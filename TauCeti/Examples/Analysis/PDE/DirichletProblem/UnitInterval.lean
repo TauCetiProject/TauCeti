@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
-import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 
 /-!
@@ -32,6 +32,17 @@ for `u ∈ H¹(0, 1)` with `∫ u' v' = ∫ v` for every `v ∈ H¹₀(0, 1)`, a
   with boundary values `0, 1` is the solution with zero boundary values plus the lifting, and the
   difference of the solution and the lifting is the zero-boundary solution
   `x (1 - x) / 2 ∈ H¹₀(0, 1)`.
+* **Perturbing the coefficient.** Replacing the coefficient `1` by a constant `1 + ε > 0`, the
+  weak solutions of `-((1 + ε) u')' = 1` in `H¹₀(0, 1)` are exactly the functions equal to
+  `x (1 - x) / (2 (1 + ε))` (`mem_w1p0Submodule_and_forall_energyFormH1_one_add_smul_eq_iff`).
+  So the solution `u_ε` is `u / (1 + ε)`
+  (`eq_inv_smul_of_forall_energyFormH1_one_add_smul_eq`), and it differs from the solution `u`
+  for the coefficient `1` by `‖u_ε - u‖ = |ε| / (1 + ε) ‖u‖` in `H¹(0, 1)`
+  (`norm_sub_eq_of_forall_energyFormH1_one_add_smul_eq`), where `u ≠ 0`
+  (`ne_zero_of_mem_w1p0Submodule_and_forall_energyFormH1_eq`): a uniform change of order `ε` in
+  the coefficient changes the solution by exactly order `ε` in `H¹`. This is the explicit
+  instance of the Lipschitz dependence of the solution on the coefficients
+  (`TauCeti.PDE.norm_sub_le_of_isWeakSolutionDirichlet`).
 
 Uniqueness in each case is the coercive Dirichlet problem with boundary values, through the
 Poincaré inequality on the bounded domain `(0, 1)`
@@ -193,5 +204,109 @@ theorem sub_mem_w1p0Submodule_and_forall_energyFormH1_eq_iff
     rw [ht, lineEquiv_apply_zero, id]
   rw [← intervalTraceL_eq_iff_sub_mem, hgtr]
   exact intervalTraceL_eq_and_forall_energyFormH1_eq_iff
+
+/-! ### Perturbing the coefficient -/
+
+/-- **The Dirichlet problem `-((1 + ε) u')' = 1`, `u(0) = u(1) = 0` on `(0, 1)`.** For a constant
+coefficient `1 + ε > 0`, an element `u ∈ H¹(0, 1)` of the interval domain is a weak solution,
+that is `u ∈ H¹₀(0, 1)` and `∫ (1 + ε) u' v' = ∫ v` for every `v ∈ H¹₀(0, 1)`, exactly when
+`u = x (1 - x) / (2 (1 + ε))`. -/
+theorem mem_w1p0Submodule_and_forall_energyFormH1_one_add_smul_eq_iff {ε : ℝ} (hε : 0 < 1 + ε)
+    {u : W1p volume (intervalDomain 0 1) 2} :
+    (u ∈ w1p0Submodule volume (intervalDomain 0 1) 2 ∧
+      ∀ v ∈ w1p0Submodule volume (intervalDomain 0 1) 2,
+        energyFormH1 (fun _ => (1 + ε) • (1 : Matrix (Fin 1) (Fin 1) ℝ)) 0 0 u v =
+          ∫ x in intervalDomain 0 1, W1p.value v x) ↔
+      W1p.value u =ᵐ[volume.restrict (intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1)))]
+        fun x => x 0 * (1 - x 0) / (2 * (1 + ε)) := by
+  -- The weak form of `-((1 + ε) u')' = 1` is that of `-u'' = 1` for `(1 + ε) u`.
+  have hform (v : W1p volume (intervalDomain 0 1) 2) :
+      energyFormH1 (fun _ => (1 + ε) • (1 : Matrix (Fin 1) (Fin 1) ℝ)) 0 0 u v =
+        energyFormH1 (fun _ => 1) 0 0 ((1 + ε) • u) v := by
+    have h := energyFormH1_smul_coefficients (mu := volume) (Omega := intervalDomain 0 1)
+      (fun _ => (1 : Matrix (Fin 1) (Fin 1) ℝ)) 0 0 (1 + ε) u v
+    rw [smul_zero, smul_zero] at h
+    rw [energyFormH1_smul_left, ← h, ← Pi.smul_def]
+  have hmem : (1 + ε) • u ∈ w1p0Submodule volume (intervalDomain 0 1) 2 ↔
+      u ∈ w1p0Submodule volume (intervalDomain 0 1) 2 :=
+    (w1p0Submodule volume (intervalDomain 0 1) 2).toSubmodule.smul_mem_iff hε.ne'
+  simp_rw [hform, ← hmem]
+  rw [mem_w1p0Submodule_and_forall_energyFormH1_eq_iff]
+  constructor <;> intro h
+  · filter_upwards [h, W1p.value_smul_ae (1 + ε) u] with x hx hs
+    rw [hs, Pi.smul_apply, smul_eq_mul] at hx
+    field_simp
+    linarith
+  · filter_upwards [h, W1p.value_smul_ae (1 + ε) u] with x hx hs
+    rw [hs, Pi.smul_apply, smul_eq_mul, hx]
+    field_simp
+
+/-- A weak solution of `-u'' = 1` on `(0, 1)` with zero boundary values is not zero: its value
+`x (1 - x) / 2` is positive on `(0, 1)`. -/
+theorem ne_zero_of_mem_w1p0Submodule_and_forall_energyFormH1_eq
+    {u : W1p volume (intervalDomain 0 1) 2}
+    (hu : u ∈ w1p0Submodule volume (intervalDomain 0 1) 2 ∧
+      ∀ v ∈ w1p0Submodule volume (intervalDomain 0 1) 2,
+        energyFormH1 (fun _ => 1) 0 0 u v = ∫ x in intervalDomain 0 1, W1p.value v x) :
+    u ≠ 0 := by
+  rintro rfl
+  have h : (fun x : EuclideanSpace ℝ (Fin 1) => x 0 * (1 - x 0) / 2) =ᵐ[volume.restrict
+      (intervalDomain 0 1 : Set (EuclideanSpace ℝ (Fin 1)))] 0 :=
+    (mem_w1p0Submodule_and_forall_energyFormH1_eq_iff.1 hu).symm.trans
+      (by rw [map_zero]; exact Lp.coeFn_zero _ _ _)
+  have hint := integral_congr_ae h
+  rw [Pi.zero_def, integral_zero, setIntegral_intervalDomain_eq_setIntegral_Ioo,
+    ← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one] at hint
+  simp only [lineEquiv_apply_zero] at hint
+  refine hint.not_gt (intervalIntegral.intervalIntegral_pos_of_pos_on
+    ((by fun_prop : Continuous fun t : ℝ => t * (1 - t) / 2).intervalIntegrable 0 1)
+    (fun t ht => ?_) zero_lt_one)
+  have := mul_pos ht.1 (sub_pos.2 ht.2)
+  positivity
+
+/-- **Perturbing the coefficient `1` to `1 + ε` divides the solution by `1 + ε`.** Let `u` be
+the weak solution of `-u'' = 1` on `(0, 1)` with zero boundary values and `u_ε` that of
+`-((1 + ε) u')' = 1`, `1 + ε > 0`. Then `u_ε = u / (1 + ε)`. -/
+theorem eq_inv_smul_of_forall_energyFormH1_one_add_smul_eq {ε : ℝ} (hε : 0 < 1 + ε)
+    {u uε : W1p volume (intervalDomain 0 1) 2}
+    (hu : u ∈ w1p0Submodule volume (intervalDomain 0 1) 2 ∧
+      ∀ v ∈ w1p0Submodule volume (intervalDomain 0 1) 2,
+        energyFormH1 (fun _ => 1) 0 0 u v = ∫ x in intervalDomain 0 1, W1p.value v x)
+    (huε : uε ∈ w1p0Submodule volume (intervalDomain 0 1) 2 ∧
+      ∀ v ∈ w1p0Submodule volume (intervalDomain 0 1) 2,
+        energyFormH1 (fun _ => (1 + ε) • (1 : Matrix (Fin 1) (Fin 1) ℝ)) 0 0 uε v =
+          ∫ x in intervalDomain 0 1, W1p.value v x) :
+    uε = (1 + ε)⁻¹ • u := by
+  have h₀ := mem_w1p0Submodule_and_forall_energyFormH1_eq_iff.1 hu
+  have hε' := (mem_w1p0Submodule_and_forall_energyFormH1_one_add_smul_eq_iff hε).1 huε
+  refine W1p.ext_value (Lp.ext ?_)
+  filter_upwards [hε', h₀, W1p.value_smul_ae (1 + ε)⁻¹ u] with x hx h0 hs
+  rw [hx, hs, Pi.smul_apply, smul_eq_mul, h0]
+  field_simp
+
+/-- **Perturbing the coefficient `1` to `1 + ε` changes the solution by a term of order `ε`.**
+Let `u` be the weak solution of `-u'' = 1` on `(0, 1)` with zero boundary values and `u_ε` that of
+`-((1 + ε) u')' = 1`, `1 + ε > 0`. Then in `H¹(0, 1)`
+
+`‖u_ε - u‖ = |ε| / (1 + ε) ‖u‖`,
+
+where `u ≠ 0` (`ne_zero_of_mem_w1p0Submodule_and_forall_energyFormH1_eq`). -/
+theorem norm_sub_eq_of_forall_energyFormH1_one_add_smul_eq {ε : ℝ} (hε : 0 < 1 + ε)
+    {u uε : W1p volume (intervalDomain 0 1) 2}
+    (hu : u ∈ w1p0Submodule volume (intervalDomain 0 1) 2 ∧
+      ∀ v ∈ w1p0Submodule volume (intervalDomain 0 1) 2,
+        energyFormH1 (fun _ => 1) 0 0 u v = ∫ x in intervalDomain 0 1, W1p.value v x)
+    (huε : uε ∈ w1p0Submodule volume (intervalDomain 0 1) 2 ∧
+      ∀ v ∈ w1p0Submodule volume (intervalDomain 0 1) 2,
+        energyFormH1 (fun _ => (1 + ε) • (1 : Matrix (Fin 1) (Fin 1) ℝ)) 0 0 uε v =
+          ∫ x in intervalDomain 0 1, W1p.value v x) :
+    ‖uε - u‖ = |ε| / (1 + ε) * ‖u‖ := by
+  have hc : -ε / (1 + ε) = (1 + ε)⁻¹ - 1 := by
+    field_simp
+    ring
+  have hsub : uε - u = (-ε / (1 + ε)) • u := by
+    rw [eq_inv_smul_of_forall_energyFormH1_one_add_smul_eq hε hu huε, hc]
+    module
+  rw [hsub, norm_smul, Real.norm_eq_abs, abs_div, abs_neg, abs_of_pos hε]
 
 end TauCeti.Examples.DirichletProblemUnitInterval

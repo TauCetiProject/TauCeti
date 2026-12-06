@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Boundary.Charts
-public import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension
+public import TauCeti.Geometry.Manifold.SmoothEmbedding.Extension.Basic
 
 /-!
 # Smooth ambient extensions of boundary data

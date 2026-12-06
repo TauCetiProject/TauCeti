@@ -8,7 +8,7 @@ module
 public import TauCeti.Combinatorics.Hypergraph.Polyad.Coarsening
 public import TauCeti.Combinatorics.Hypergraph.Polyad.Energy.Basic
 public import TauCeti.Combinatorics.Hypergraph.Polyad.Repartition
-import TauCeti.Algebra.BigOperators.Finset.Fiber
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 import TauCeti.Data.Fintype.Card.Embedding
 import Mathlib.Data.Rat.BigOperators
 import Mathlib.Tactic.Linarith

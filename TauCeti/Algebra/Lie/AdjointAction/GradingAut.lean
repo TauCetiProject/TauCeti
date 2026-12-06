@@ -160,7 +160,7 @@ theorem eq_gradingAut {s : Rˣ} {φ : L →ₗ[R] L}
     (hφ : ∀ (j : ℤ) (x : L), x ∈ (ad R L h).eigenspace (j : R) → φ x = ((s ^ j : Rˣ) : R) • x) :
     φ = ((gradingAut hh s : L ≃ₗ[R] L) : L →ₗ[R] L) :=
   LinearMap.ext_of_iSup_eq_top hh.submodule_iSup_eq_top fun j x hx ↦ by
-    rw [hφ j x hx, LinearEquiv.coe_coe, LieEquiv.coe_toLinearEquiv,
+    rw [hφ j x hx, LinearEquiv.coe_toLinearMap, LieEquiv.coe_toLinearEquiv,
       gradingAut_apply_of_mem hh s hx]
 
 /-- The grading automorphisms compose like the units: `gradingAut (s * r) = gradingAut s ∘
@@ -210,7 +210,7 @@ theorem _root_.LieHom.map_gradingAut (φ : L →ₗ⁅R⁆ L') {h : L} {h' : L'}
   have hφy : φ y ∈ (ad R L' h').eigenspace (j : R) := by
     rw [Module.End.mem_eigenspace_iff, ad_apply] at hy ⊢
     rw [← hφ, ← LieHom.map_lie, hy, map_smul]
-  simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearEquiv.coe_coe,
+  simp only [LinearMap.comp_apply, LieHom.coe_toLinearMap, LinearEquiv.coe_toLinearMap,
     LieEquiv.coe_toLinearEquiv]
   rw [gradingAut_apply_of_mem hh s hy, gradingAut_apply_of_mem hh' s hφy, map_smul]
 

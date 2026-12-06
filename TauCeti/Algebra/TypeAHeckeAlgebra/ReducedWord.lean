@@ -121,6 +121,13 @@ theorem Tw_mul_Tw {v w : W} (h : cs.length (v * w) = cs.length v + cs.length w) 
   (algEquivHeckeAlgebra R q n).injective <| by
     simpa using CoxeterMatrix.HeckeAlgebra.Tw_mul_Tw h
 
+/-- Length-additive multiplication also multiplies the length weights, for any scalar. -/
+theorem smul_Tw_mul_smul_Tw_of_length_eq_add (a : R) {v w : W}
+    (h : cs.length (v * w) = cs.length v + cs.length w) :
+    (a ^ cs.length v • Tw q cs v) * (a ^ cs.length w • Tw q cs w) =
+      a ^ cs.length (v * w) • Tw q cs (v * w) := by
+  simp only [smul_mul_smul_comm, Tw_mul_Tw cs h, h, pow_add]
+
 /-- **Left multiplication, length increase.** If `s i * w` is longer than `w`, then
 `T i * T_w = T_(s i * w)`. -/
 theorem T_mul_Tw_of_not_isLeftDescent {w : W} {i : Fin (n - 1)} (h : ¬cs.IsLeftDescent w i) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Basic
 public import TauCeti.Combinatorics.Young.Addable
+public import TauCeti.QuantumGroups.QuantumInteger.Basic
 public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Instances.Real.Lemmas
 public import Mathlib.Tactic.LinearCombination
@@ -113,6 +114,16 @@ theorem sub_one_mul_additiveContent {Q : R} (hQ : Q ≠ 0) (c : ℤ) :
     rw [sub_add_cancel] at hrec
     rw [hrec, mul_add, hpow] at ih
     linear_combination ih
+
+/-- Positive additive contents do not vanish at a generic quantum parameter. In particular,
+this supplies the separation hypothesis for the seminormal construction at every rank. -/
+theorem additiveContent_ne_zero_of_isGenericQuantumParameter {Q : R}
+    (hQ : IsGenericQuantumParameter Q) {d : ℕ} (hd : 0 < d) :
+    additiveContent Q d ≠ 0 := by
+  intro hz
+  have h := sub_one_mul_additiveContent hQ.ne_zero (d : ℤ)
+  rw [hz, mul_zero, zpow_natCast] at h
+  exact hQ.pow_ne_one hd (sub_eq_zero.mp h.symm)
 
 /-- The cocycle identity `[a + b]_Q = [a]_Q + Q ^ a * [b]_Q` of additive contents. Like
 `additiveContent_add_one`, it holds also at `Q = 1`. -/

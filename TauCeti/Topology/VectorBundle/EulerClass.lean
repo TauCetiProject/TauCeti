@@ -37,7 +37,9 @@ The Euler class is natural under maps of Thom pairs covering a map of bases
 (`TauCeti.eulerClass_naturality`), in particular under pullback of bundles
 (`TauCeti.eulerClass_pullback`). A map of Thom pairs restricting to isomorphisms of fibre pairs
 carries Thom classes to Thom classes (`TauCeti.IsThomClass.singularCohomologyMap`); in particular,
-pullback of bundles does (`TauCeti.IsThomClass.pullback`). The zero section is homotopic, through
+pullback of bundles does (`TauCeti.IsThomClass.pullback`). Coefficient postcomposition also
+preserves Thom classes when it is surjective in the Thom degree on the cohomology of each fibre
+pair (`TauCeti.IsThomClass.homologyMap_linearYonedaObjMap`). The zero section is homotopic, through
 `t • s`, to any continuous section `s` (`TauCeti.zeroSectionHomotopy`). So if `s` is nonzero off a
 set `S`, the Euler class of `u` is the image of the pull-back `s^* u ∈ Hⁿ(B, B ∖ S)`
 (`TauCeti.eulerClass_eq_singularCohomologyMap_thomPairMapOfNeZero`). In particular, a bundle with a
@@ -615,6 +617,33 @@ theorem IsThomClass.singularCohomologyMap {B' : Type w} [TopologicalSpace B'] {E
   have h := (Submodule.map_eq_top_iff (e := e)).2 (hu.2 (g b'))
   rw [← Submodule.span_image_linearEquiv e, Set.image_singleton] at h
   exact h
+
+variable {F E} in
+/-- Postcomposition by `f` sends a Thom class to a Thom class if the induced cohomology map
+is surjective in degree `finrank ℝ F` on each fibre pair. The new fibre generators are the images
+of the original ones. This reduces coefficient transport to checking surjectivity on the fibres. -/
+theorem IsThomClass.homologyMap_linearYonedaObjMap
+    {u : (thomPair F E).singularCohomology R k M (finrank ℝ F)} (hu : IsThomClass F E u)
+    {N : C} (f : M ⟶ N)
+    (hf : ∀ b : B, Function.Surjective (HomologicalComplex.homologyMap
+      (ChainComplex.linearYonedaObjMap k
+        ((TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularChainComplex R) f)
+      (finrank ℝ F))) :
+    IsThomClass F E
+      (HomologicalComplex.homologyMap (((thomPair F E).singularChainComplex R).linearYonedaObjMap
+        k f) (finrank ℝ F) u) := by
+  obtain ⟨hF, hgen⟩ := isThomClass_iff.1 hu
+  refine isThomClass_iff.2 ⟨hF, fun b ↦ ?_⟩
+  rw [← ModuleCat.comp_apply,
+    ← TopPair.singularCohomologyMap_comp_homologyMap_linearYonedaObjMap (fiberThomPairMap F E b) f,
+    ModuleCat.comp_apply]
+  let g := HomologicalComplex.homologyMap
+    (ChainComplex.linearYonedaObjMap k
+      ((TopPair.ofSubset (X := TopCat.of (E b)) ({0}ᶜ : Set (E b))).singularChainComplex R) f)
+    (finrank ℝ F)
+  have hrange : LinearMap.range g.hom = ⊤ := LinearMap.range_eq_top.2 (hf b)
+  simpa only [Submodule.map_span, Set.image_singleton, Submodule.map_top, hrange] using
+    congrArg (Submodule.map g.hom) (hgen b)
 
 end ThomClass
 

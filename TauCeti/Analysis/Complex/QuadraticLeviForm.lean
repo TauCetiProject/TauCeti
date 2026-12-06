@@ -346,7 +346,7 @@ theorem _root_.OrthonormalBasis.morseIndex_mul_norm_sq_add_re_sum_mul_inner_sq
     simp only [innerSL_apply_apply] at hhess
     rw [hhess, ← b.sum_sq_norm_inner_right]
     simp only [QuadraticMap.weightedSumSquares_apply, Fintype.sum_sum_type, re_sum,
-      Finset.mul_sum, ← Finset.sum_add_distrib, LinearMap.toFun_eq_coe, LinearEquiv.coe_coe,
+      Finset.mul_sum, ← Finset.sum_add_distrib, LinearMap.toFun_eq_coe, LinearEquiv.coe_toLinearMap,
       b.rotatedRealCoords_apply_inl, b.rotatedRealCoords_apply_inr]
     refine Finset.sum_congr rfl fun j _ ↦ ?_
     have h : ⟪b j, v⟫_ℂ = ω j * (conj (ω j) * ⟪b j, v⟫_ℂ) := by rw [← mul_assoc, hωω, one_mul]

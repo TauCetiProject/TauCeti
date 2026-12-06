@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
 import TauCeti.Algebra.Group.Subgroup.Centralizer
 import TauCeti.Analysis.Complex.Circle.Basic
+import TauCeti.Analysis.Complex.Circle.BigOperators
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary
 
@@ -61,6 +62,10 @@ the union of the conjugates of a maximal torus; for `SU(2)` the same statement i
 * `TauCeti.exists_isConj_unitaryTorusHom`: every element of `U(n)` is conjugate to
   `diag (z₁, …, zₙ)` for some points `zᵢ` of the circle.
 * `Matrix.UnitaryGroup.isSquare`: every element of `U(n)` is a square.
+* `Matrix.UnitaryGroup.detCircle_unitaryTorusHom`: the determinant of `diag (z₁, …, zₙ)` is
+  `∏ i, zᵢ`.
+* `Matrix.UnitaryGroup.detCircle_surjective`: for a nonempty index type the determinant of `U(n)`
+  is onto the circle, already on the diagonal matrices `diag (1, …, ζ, …, 1)`.
 
 ## References
 
@@ -229,6 +234,18 @@ theorem isSquare (g : unitaryGroup n ℂ) : IsSquare g := by
 
 end isSquare
 
+section detCircle
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The determinant of the diagonal unitary matrix `diag (z₁, …, zₙ)` is `∏ i, zᵢ`. -/
+@[simp]
+theorem detCircle_unitaryTorusHom (z : n → Circle) :
+    detCircle (unitaryTorusHom n z) = ∏ i, z i :=
+  Circle.ext <| by simp [det_diagonal]
+
+end detCircle
+
 variable (n : Type*) [Fintype n] [DecidableEq n] [Unique n]
 
 /-- For a one-element index type, the determinant is an isomorphism of topological groups from
@@ -241,7 +258,7 @@ noncomputable def detCircleEquivOfUnique : unitaryGroup n ℂ ≃ₜ* Circle whe
     ext i j
     rw [Subsingleton.elim i default, Subsingleton.elim j default, TauCeti.coe_unitaryTorusHom,
       diagonal_apply_eq, coe_detCircle, det_unique]
-  right_inv z := Circle.ext (by simp [det_unique])
+  right_inv z := Circle.ext (by simp)
   map_mul' := map_mul detCircle
   continuous_toFun := continuous_detCircle
   continuous_invFun := by fun_prop
@@ -260,5 +277,25 @@ theorem coe_detCircleEquivOfUnique_symm_apply (z : Circle) :
     (((detCircleEquivOfUnique n).symm z : unitaryGroup n ℂ) : Matrix n n ℂ) =
       diagonal fun _ ↦ (z : ℂ) :=
   TauCeti.coe_unitaryTorusHom _
+
+/-! ### Surjectivity of the determinant -/
+
+section Determinant
+
+variable {n : Type*} [Fintype n] [DecidableEq n]
+
+/-- The diagonal unitary matrix `diag (1, …, ζ, …, 1)`, with `ζ` in position `i`, has
+determinant `ζ`. Not `@[simp]`: `detCircle_unitaryTorusHom` rewrites its left-hand side. -/
+theorem detCircle_unitaryTorusHom_update_one (i : n) (ζ : Circle) :
+    detCircle (TauCeti.unitaryTorusHom n (Function.update 1 i ζ)) = ζ := by
+  rw [detCircle_unitaryTorusHom, Finset.prod_update_of_mem (Finset.mem_univ i)]
+  simp
+
+/-- **The determinant of `U(n)` is onto the circle** for a nonempty index type. -/
+theorem detCircle_surjective [Nonempty n] :
+    Function.Surjective (detCircle : unitaryGroup n ℂ → Circle) := fun ζ ↦
+  ⟨_, detCircle_unitaryTorusHom_update_one (Classical.arbitrary n) ζ⟩
+
+end Determinant
 
 end Matrix.UnitaryGroup

@@ -79,6 +79,9 @@ complete field they hold in particular when `p`, `φ` are analytic at `z` and `F
   local right inverse: if `h` and `w` are `C²` at `g ζ`, `g` is `C²` at `ζ`, and
   `h ∘ g = id` near `ζ`, then `u = w ∘ g` satisfies
   `h′(g ζ)² u′′(ζ) + h′′(g ζ) u′(ζ) = w′′(g ζ)`.
+* `TauCeti.hasDerivAt_deriv_comp`: the pointwise second-order chain rule for `F ∘ φ` with
+  `φ : 𝕜 → 𝕜'` and `F : 𝕜' → E`, which needs the second derivatives of `F` and `φ` only at the
+  point and does not require continuous second derivatives.
 
 The derivatives of `p · (F ∘ φ)` are adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file
@@ -280,6 +283,32 @@ theorem deriv_deriv_comp_of_comp_eventuallyEq_id {h g w : 𝕜 → 𝕜} {ζ : �
     deriv w (g ζ) * deriv h (g ζ) * h₂
 
 end RightInverse
+
+section CompSecond
+
+variable {𝕜 𝕜' E : Type*} [NontriviallyNormedField 𝕜] [NontriviallyNormedField 𝕜']
+  [NormedAlgebra 𝕜 𝕜'] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedSpace 𝕜' E]
+  [IsScalarTower 𝕜 𝕜' E] {φ : 𝕜 → 𝕜'} {F : 𝕜' → E} {z : 𝕜}
+
+/-- **The pointwise second-order chain rule**: `(F ∘ φ)′` has derivative
+`φ′(z) ^ 2 • F′′(φ z) + φ′′(z) • F′(φ z)` at `z`, when `φ` is differentiable near `z`, `F` is
+differentiable at the values of `φ` near `z`, `φ′` is differentiable at `z` and `F′` at `φ z`.
+The maps `φ : 𝕜 → 𝕜'` and `F : 𝕜' → E` may be differentiated over different fields.
+Unlike `iteratedDeriv_comp_two`, this rule needs second derivatives only at the point. -/
+theorem hasDerivAt_deriv_comp (hφ : ∀ᶠ w in 𝓝 z, DifferentiableAt 𝕜 φ w)
+    (hF : ∀ᶠ w in 𝓝 z, DifferentiableAt 𝕜' F (φ w)) (hφ' : DifferentiableAt 𝕜 (deriv φ) z)
+    (hF' : DifferentiableAt 𝕜' (deriv F) (φ z)) :
+    HasDerivAt (deriv fun w ↦ F (φ w))
+      (deriv φ z ^ 2 • deriv (deriv F) (φ z) + deriv (deriv φ) z • deriv F (φ z)) z := by
+  -- Near `z`, `(F ∘ φ)′ = φ′ • (F′ ∘ φ)`; differentiate this product once more at `z`.
+  have hev : deriv (fun w ↦ F (φ w)) =ᶠ[𝓝 z] fun w ↦ deriv φ w • deriv F (φ w) := by
+    filter_upwards [hφ, hF] with w h1 h2
+    exact (h2.hasDerivAt.scomp w h1.hasDerivAt).deriv
+  refine ((hφ'.hasDerivAt.smul (hF'.hasDerivAt.scomp z hφ.self_of_nhds.hasDerivAt))
+    |>.congr_of_eventuallyEq hev).congr_deriv ?_
+  rw [smul_smul, ← sq, Function.comp_apply]
+
+end CompSecond
 
 /-- The second derivative of the square root of a quadratic polynomial
 `Q s = a + b * s + c * s ^ 2` at a point `t` where `Q` is positive is

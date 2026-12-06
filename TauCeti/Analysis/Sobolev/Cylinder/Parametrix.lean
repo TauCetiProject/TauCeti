@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Cylinder
 public import Mathlib.Analysis.Normed.Operator.Fredholm.Basic
-import TauCeti.Analysis.Calculus.ContinuousLinearMapInverse
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.Analysis.Fredholm.CompactPerturbation
 import TauCeti.Analysis.Normed.Operator.Compact.Interpolation
@@ -57,22 +56,25 @@ regularity theory for weak solutions of the adjoint equation.
   `D (β ξ) = β D' ξ + β (M - M') (ξ, 0, 0) + β' M' (0, ξ, 0)`. Its coefficient tends to zero as
   `|s| → ∞`, because `M - Mneg` does at `-∞`, `M - Mpos` does at `+∞`, `β'` vanishes far out, and
   each cutoff vanishes at the end opposite to its model. So both remainders are compact.
+* **Small first-order errors.** The parametrix depends only on the models. If the operator differs
+  from one with the principal part of the models by a first-order operator `N` of norm less than
+  `1 / ‖Q‖`, then `Q D - 1` and `D Q - 1` are compact up to operators of norm less than one, which
+  still gives the Fredholm property
+  (`ContinuousLinearMap.IsFredholm.of_comp_eq_one_add_add`).
 
 ## Main results
 
 * `TauCeti.CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_of_isInvertible`: a first-order
   operator on the cylinder with the principal part of, and asymptotic to, invertible models at
   both ends is Fredholm on `W^{1,p}`.
+* `TauCeti.CylinderSobolev.exists_pos_forall_isFredholm_jetOperator_comp_subtypeL`: the same up to
+  a first-order error below a bound that depends only on the models, which may change the
+  principal part everywhere by a small amount.
 * `TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_tendsto_zero`:
   zeroth-order operators with coefficients vanishing at infinity are compact on `W^{1,p}`.
 * `TauCeti.CylinderSobolev.isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le`:
   zeroth-order operators with coefficients supported in a band `T₀ < s < T₁` are compact on
   `W^{1,p}`.
-* `TauCeti.CylinderSobolev.exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL`: an
-  invertible first-order operator on the cylinder stays invertible under small perturbations of
-  its coefficient field.
-* `TauCeti.CylinderSobolev.isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le`: the
-  quantitative form, with the inverse of the perturbed operator at most twice that of the original.
 
 ## References
 
@@ -197,61 +199,6 @@ theorem isCompactOperator_jetOperator_comp_subtypeL_of_eq_zero_of_le_or_le
   · exact Or.inl (by linarith [neg_abs_le T₀, le_max_left |T₀| |T₁|])
 
 end Operator
-
-/-! ### Small perturbations of an invertible operator -/
-
-section Perturbation
-
-/-- **A small perturbation of an invertible first-order operator on the cylinder is invertible,
-with a uniform bound on the inverse.** If the operator `D` of an essentially bounded coefficient
-field `G₀` is an isomorphism from `W^{1,p}` onto `Lᵖ`, and `P` is essentially bounded with
-`‖P z‖ ≤ ε` almost everywhere and `‖D⁻¹‖ ε ≤ 1 / 2`, then the operator of `G₀ + P` is an
-isomorphism whose inverse has norm at most `2 ‖D⁻¹‖`. -/
-theorem isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le [CompleteSpace V]
-    {G₀ P : ℝ × ℝ → V × V × V →L[ℝ] W} (hG₀ : MemLp G₀ ∞ stripMeasure)
-    (hP : MemLp P ∞ stripMeasure)
-    (hD : ((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).IsInvertible) {ε : ℝ}
-    (hε : 0 ≤ ε) (hPb : ∀ᵐ z ∂stripMeasure, ‖P z‖ ≤ ε)
-    (hsmall : ‖((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).inverse‖ * ε ≤ 1 / 2) :
-    ((jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL).IsInvertible ∧
-      ‖((jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL).inverse‖ ≤
-        2 * ‖((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).inverse‖ := by
-  -- The difference with the invertible operator is the operator of `P`, of norm at most `ε`.
-  have hnorm : ‖(jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL -
-      (jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL‖ ≤ ε := by
-    rw [jetOperator_add hG₀ hP, ContinuousLinearMap.add_comp,
-      add_sub_cancel_left ((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL)]
-    refine ContinuousLinearMap.opNorm_le_bound _ hε fun x ↦ ?_
-    rw [ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply, ← Submodule.norm_coe x]
-    exact norm_jetOperator_apply_le hP hPb _
-  set D := (jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL
-  set M := ‖D.inverse‖
-  have hM : 0 ≤ M := ContinuousLinearMap.opNorm_nonneg _
-  have hMB : M * ‖(jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL - D‖ ≤ 1 / 2 :=
-    (mul_le_mul_of_nonneg_left hnorm hM).trans hsmall
-  refine ⟨hD.of_mul_norm_sub_lt le_rfl (by linarith),
-    (hD.norm_inverse_le_of_mul_norm_sub_lt le_rfl (by linarith)).trans ?_⟩
-  rw [div_le_iff₀ (by linarith)]
-  nlinarith
-
-/-- **Invertibility of a first-order operator on the cylinder is stable under small perturbations
-of its coefficient field.** If the operator of an essentially bounded coefficient field `G₀` is an
-isomorphism from `W^{1,p}` onto `Lᵖ`, there is `ε > 0` such that the operator of `G₀ + P` is an
-isomorphism for every essentially bounded `P` with `‖P z‖ ≤ ε` almost everywhere. -/
-theorem exists_pos_forall_isInvertible_jetOperator_add_comp_subtypeL [CompleteSpace V]
-    {G₀ : ℝ × ℝ → V × V × V →L[ℝ] W} (hG₀ : MemLp G₀ ∞ stripMeasure)
-    (hD : ((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).IsInvertible) :
-    ∃ ε > 0, ∀ {P : ℝ × ℝ → V × V × V →L[ℝ] W}, MemLp P ∞ stripMeasure →
-      (∀ᵐ z ∂stripMeasure, ‖P z‖ ≤ ε) →
-      ((jetOperator p stripMeasure (G₀ + P)).comp (W1p V p).subtypeL).IsInvertible := by
-  set C := ‖((jetOperator p stripMeasure G₀).comp (W1p V p).subtypeL).inverse‖
-  refine ⟨1 / (2 * (C + 1)), by positivity, fun {P} hPm hPb ↦
-    (isInvertible_jetOperator_add_comp_subtypeL_and_norm_inverse_le hG₀ hPm hD (by positivity) hPb
-      ?_).1⟩
-  rw [mul_one_div, div_le_iff₀ (by positivity)]
-  linarith
-
-end Perturbation
 
 /-! ### The parametrix of an operator with invertible models at the ends -/
 
@@ -728,19 +675,24 @@ private theorem isCompactOperator_errCoeff_stepUp [FiniteDimensional ℝ V] [Com
 
 end Parametrix
 
-/-- **Fredholm property on the cylinder from invertible models at the ends.** Let `1 ≤ p < ∞`,
-let `M` be an essentially bounded coefficient field on the cylinder, with first-order operator
-`D ξ = M (ξ, ∂s ξ, ∂t ξ)` on `W^{1,p}(ℝ × S¹, V)`, and let `Mneg` and `Mpos` be essentially
-bounded coefficient fields whose operators `Dneg` and `Dpos` are invertible from
-`W^{1,p}(ℝ × S¹, V)` onto `Lᵖ(ℝ × S¹, W)`. Suppose that `M` has the same principal part as
-`Mneg` and `Mpos`, `M z (0, a, b) = Mneg z (0, a, b) = Mpos z (0, a, b)`, and that `M` is
-asymptotic to `Mneg` as `s → -∞` and to `Mpos` as `s → +∞`: for every `ε > 0` there is `R` with
-`‖M z - Mneg z‖ ≤ ε` for `s < -R` and `‖M z - Mpos z‖ ≤ ε` for `s > R`. Then `D` is Fredholm.
+variable (V p) in
+/-- The parametrix `βneg Dneg⁻¹ γneg + βpos Dpos⁻¹ γpos` spliced from the inverses of the operators
+`Dneg`, `Dpos` of two model coefficient fields with the cutoffs `γneg + γpos = 1` in `s` and
+cutoffs `βneg`, `βpos` equal to one on their supports. -/
+private def modelParametrix (Mneg Mpos : ℝ × ℝ → V × V × V →L[ℝ] W) :
+    Lp W p stripMeasure →L[ℝ] W1p V p :=
+  cutoffL (V := V) p (contDiff_stepDown (-1)) (abs_stepDown_le (-1))
+      (abs_deriv_stepDown_le (-1)) ∘L
+      ((jetOperator p stripMeasure Mneg).comp (W1p V p).subtypeL).inverse ∘L
+      mulL (W := W) (p := p) (contDiff_stepDown 0).continuous (abs_stepDown_le 0) +
+    cutoffL (V := V) p (contDiff_stepUp 1) (abs_stepUp_le 1) (abs_deriv_stepUp_le 1) ∘L
+      ((jetOperator p stripMeasure Mpos).comp (W1p V p).subtypeL).inverse ∘L
+      mulL (W := W) (p := p) (contDiff_stepUp 0).continuous (abs_stepUp_le 0)
 
-The theorem applies to the linearized Floer operator `∂s + J₀ ∂t + S(s, t)` along a trajectory
-once it is written as a `jetOperator` in a unitary frame and the stationary cylinder operators at
-the two asymptotic orbits are shown to be invertible on `W^{1,p}`. -/
-theorem isFredholm_jetOperator_comp_subtypeL_of_isInvertible [FiniteDimensional ℝ V]
+/-- **The parametrix of an operator with invertible models at the ends.** Under the hypotheses of
+`TauCeti.CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_of_isInvertible`, the parametrix
+spliced from the inverses of the models inverts `D` on both sides modulo compact operators. -/
+private theorem isCompactOperator_modelParametrix_comp_sub_one [FiniteDimensional ℝ V]
     [CompleteSpace W] (hp : p ≠ ∞) {M Mneg Mpos : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ stripMeasure)
     (hMneg : MemLp Mneg ∞ stripMeasure) (hMpos : MemLp Mpos ∞ stripMeasure)
@@ -750,7 +702,11 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_isInvertible [FiniteDimensional 
     (hppos : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = Mpos z (0, a, b))
     (hlimneg : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, z.1 < -R → ‖M z - Mneg z‖ ≤ ε)
     (hlimpos : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, R < z.1 → ‖M z - Mpos z‖ ≤ ε) :
-    ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).IsFredholm := by
+    IsCompactOperator (modelParametrix V p Mneg Mpos ∘L
+        (jetOperator p stripMeasure M).comp (W1p V p).subtypeL - 1 : W1p V p →L[ℝ] W1p V p) ∧
+      IsCompactOperator ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL ∘L
+        modelParametrix V p Mneg Mpos - 1 : Lp W p stripMeasure →L[ℝ] Lp W p stripMeasure) := by
+  unfold modelParametrix
   have hc₀ : |(0 : ℝ)| ≤ 1 := by norm_num
   have hc₁ : |(1 : ℝ)| ≤ 1 := by norm_num
   have hc₂ : |(-1 : ℝ)| ≤ 1 := by norm_num
@@ -784,13 +740,90 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_isInvertible [FiniteDimensional 
   have hKpos := (isCompactOperator_errCoeff_stepUp hp hM hMpos hlimpos hc₀).2
   have hK'neg := (isCompactOperator_errCoeff_stepDown hp hM hMneg hlimneg hc₂).1
   have hK'pos := (isCompactOperator_errCoeff_stepUp hp hM hMpos hlimpos hc₁).1
-  refine ContinuousLinearMap.IsFredholm.of_isCompactOperator_comp_sub_one
-    (S := βneg ∘L Qneg ∘L γneg + βpos ∘L Qpos ∘L γpos) ?_ ?_
+  refine ⟨?_, ?_⟩
   · -- `Q D - 1` is the image of the compact errors of commuting `γneg`, `γpos` past `D`.
     rw [hleft, FunLike.coe_add]
     exact ((hKneg.clm_comp Qneg).clm_comp βneg).add ((hKpos.clm_comp Qpos).clm_comp βpos)
   · -- `D Q - 1` is the sum of the compact errors of commuting `D` past `βneg`, `βpos`.
     rw [hright, FunLike.coe_add]
     exact (hK'neg.comp_clm (Qneg ∘L γneg)).add (hK'pos.comp_clm (Qpos ∘L γpos))
+
+/-- **Fredholm property on the cylinder from invertible models at the ends.** Let `1 ≤ p < ∞`,
+let `M` be an essentially bounded coefficient field on the cylinder, with first-order operator
+`D ξ = M (ξ, ∂s ξ, ∂t ξ)` on `W^{1,p}(ℝ × S¹, V)`, and let `Mneg` and `Mpos` be essentially
+bounded coefficient fields whose operators `Dneg` and `Dpos` are invertible from
+`W^{1,p}(ℝ × S¹, V)` onto `Lᵖ(ℝ × S¹, W)`. Suppose that `M` has the same principal part as
+`Mneg` and `Mpos`, `M z (0, a, b) = Mneg z (0, a, b) = Mpos z (0, a, b)`, and that `M` is
+asymptotic to `Mneg` as `s → -∞` and to `Mpos` as `s → +∞`: for every `ε > 0` there is `R` with
+`‖M z - Mneg z‖ ≤ ε` for `s < -R` and `‖M z - Mpos z‖ ≤ ε` for `s > R`. Then `D` is Fredholm.
+
+The theorem applies to the linearized Floer operator `∂s + J₀ ∂t + S(s, t)` along a trajectory
+once it is written as a `jetOperator` in a unitary frame and the stationary cylinder operators at
+the two asymptotic orbits are shown to be invertible on `W^{1,p}`. -/
+theorem isFredholm_jetOperator_comp_subtypeL_of_isInvertible [FiniteDimensional ℝ V]
+    [CompleteSpace W] (hp : p ≠ ∞) {M Mneg Mpos : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hM : MemLp M ∞ stripMeasure)
+    (hMneg : MemLp Mneg ∞ stripMeasure) (hMpos : MemLp Mpos ∞ stripMeasure)
+    (hDneg : ((jetOperator p stripMeasure Mneg).comp (W1p V p).subtypeL).IsInvertible)
+    (hDpos : ((jetOperator p stripMeasure Mpos).comp (W1p V p).subtypeL).IsInvertible)
+    (hpneg : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = Mneg z (0, a, b))
+    (hppos : ∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) = Mpos z (0, a, b))
+    (hlimneg : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, z.1 < -R → ‖M z - Mneg z‖ ≤ ε)
+    (hlimpos : ∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, R < z.1 → ‖M z - Mpos z‖ ≤ ε) :
+    ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).IsFredholm :=
+  have h := isCompactOperator_modelParametrix_comp_sub_one hp hM hMneg hMpos hDneg hDpos hpneg
+    hppos hlimneg hlimpos
+  ContinuousLinearMap.IsFredholm.of_isCompactOperator_comp_sub_one h.1 h.2
+
+/-- **Fredholm property on the cylinder from invertible models, up to a small first-order
+perturbation.** Let `1 ≤ p < ∞` and let `Mneg` and `Mpos` be essentially bounded coefficient
+fields whose operators are invertible from `W^{1,p}(ℝ × S¹, V)` onto `Lᵖ(ℝ × S¹, W)`. There is
+`ε > 0`, depending only on `Mneg` and `Mpos`, with the following property. Let `M` and `N` be
+essentially bounded coefficient fields with `‖N z‖ ≤ ε` almost everywhere, where `N` may act on
+the derivatives, such that `M - N` has the principal part of the models and is asymptotic to
+`Mneg` as `s → -∞` and to `Mpos` as `s → +∞`, as in
+`TauCeti.CylinderSobolev.isFredholm_jetOperator_comp_subtypeL_of_isInvertible`. Then the operator
+of `M` is Fredholm on `W^{1,p}`.
+
+The bound does not depend on `M`: the parametrix spliced from the inverses of the models inverts
+the operator of `M - N` modulo compact operators, and the operator of `N` adds an error of norm
+less than one. So the principal part of `M` may differ from that of the models by a small amount
+everywhere, not only far out. -/
+theorem exists_pos_forall_isFredholm_jetOperator_comp_subtypeL [FiniteDimensional ℝ V]
+    [CompleteSpace W] (hp : p ≠ ∞) {Mneg Mpos : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hMneg : MemLp Mneg ∞ stripMeasure) (hMpos : MemLp Mpos ∞ stripMeasure)
+    (hDneg : ((jetOperator p stripMeasure Mneg).comp (W1p V p).subtypeL).IsInvertible)
+    (hDpos : ((jetOperator p stripMeasure Mpos).comp (W1p V p).subtypeL).IsInvertible) :
+    ∃ ε > 0, ∀ M N : ℝ × ℝ → V × V × V →L[ℝ] W, MemLp M ∞ stripMeasure →
+      MemLp N ∞ stripMeasure →
+      (∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) - N z (0, a, b) = Mneg z (0, a, b)) →
+      (∀ᵐ z ∂stripMeasure, ∀ a b : V, M z (0, a, b) - N z (0, a, b) = Mpos z (0, a, b)) →
+      (∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, z.1 < -R → ‖M z - N z - Mneg z‖ ≤ ε) →
+      (∀ ε > 0, ∃ R, ∀ᵐ z ∂stripMeasure, R < z.1 → ‖M z - N z - Mpos z‖ ≤ ε) →
+      (∀ᵐ z ∂stripMeasure, ‖N z‖ ≤ ε) →
+      ((jetOperator p stripMeasure M).comp (W1p V p).subtypeL).IsFredholm := by
+  set Q := modelParametrix V p Mneg Mpos
+  have hQ : ‖Q‖ * (1 / (2 * (‖Q‖ + 1))) < 1 := by
+    rw [mul_one_div, div_lt_one (by positivity)]
+    linarith [norm_nonneg Q]
+  refine ⟨1 / (2 * (‖Q‖ + 1)), by positivity,
+    fun M N hM hN hpneg hppos hlimneg hlimpos hNε ↦ ?_⟩
+  obtain ⟨hK, hK'⟩ := isCompactOperator_modelParametrix_comp_sub_one hp (hM.sub hN) hMneg hMpos
+    hDneg hDpos hpneg hppos hlimneg hlimpos
+  set D := (jetOperator p stripMeasure (M - N)).comp (W1p V p).subtypeL
+  set P := (jetOperator p stripMeasure N).comp (W1p V p).subtypeL
+  have hP : ‖P‖ ≤ 1 / (2 * (‖Q‖ + 1)) :=
+    ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun x ↦
+      (norm_jetOperator_apply_le hN hNε (x : Lp (V × V × V) p stripMeasure)).trans_eq
+        (by rw [Submodule.norm_coe])
+  rw [← sub_add_cancel M N, jetOperator_add (hM.sub hN) hN, ContinuousLinearMap.add_comp]
+  refine ContinuousLinearMap.IsFredholm.of_comp_eq_one_add_add (S := Q) (K := Q ∘L D - 1)
+    (R := Q ∘L P) (K' := D ∘L Q - 1) (R' := P ∘L Q) (by rw [ContinuousLinearMap.comp_add]; abel)
+    hK ((ContinuousLinearMap.opNorm_comp_le _ _).trans_lt
+      ((mul_le_mul_of_nonneg_left hP (norm_nonneg _)).trans_lt hQ))
+    (by rw [ContinuousLinearMap.add_comp]; abel) hK'
+    ((ContinuousLinearMap.opNorm_comp_le _ _).trans_lt (by
+      rw [mul_comm]
+      exact (mul_le_mul_of_nonneg_left hP (norm_nonneg _)).trans_lt hQ))
 
 end TauCeti.CylinderSobolev

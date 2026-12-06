@@ -10,9 +10,11 @@ public import TauCeti.Algebra.Polynomial.Splits
 public import TauCeti.FieldTheory.FunctionField.Place.Degree
 public import TauCeti.FieldTheory.FunctionField.Place.Existence
 public import TauCeti.FieldTheory.FunctionField.Place.Extension.Existence
+public import TauCeti.FieldTheory.FunctionField.Place.Extension.ResidueField
 import TauCeti.FieldTheory.FunctionField.AffineModel.Kummer
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.RingTheory.DedekindDomain.IntegralClosure
-import TauCeti.RingTheory.Valuation.RootMonic
+import TauCeti.RingTheory.Valuation.Root.Monic
 
 /-!
 # Kummer's theorem: places over a place, from a factorization modulo that place

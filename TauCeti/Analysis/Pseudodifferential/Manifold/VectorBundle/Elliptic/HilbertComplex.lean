@@ -353,10 +353,10 @@ theorem sectionChartSobolevRealization_le_adjoint_adjoint
     (hPP' : ∀ u v, ∫ x, ⟪P u x, v x⟫_ℂ ∂μ = ∫ x, ⟪u x, P' v x⟫_ℂ ∂μ) (hm : 0 ≤ m) :
     sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm ≤
       (sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm)†† :=
-  LinearPMap.IsFormalAdjoint.le_adjoint
+  LinearPMap.le_adjoint_adjoint
+    (dense_domain_sectionChartSobolevRealization hμ he' φ t' χ hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P'
+      hm)
     (dense_adjoint_domain_sectionChartSobolevRealization hμ hψ hρψ hφ hχφ hP hP' hPP' hm)
-    (LinearPMap.adjoint_isFormalAdjoint (dense_domain_sectionChartSobolevRealization hμ he' φ t' χ
-      hχ b' hφ hχφ he ψ t ρ hρ b hψ hρψ P' hm))
 
 /-- **The weak realizations form a complex.** Let `P : Γ(E) → Γ(F)` and `Q : Γ(F) → Γ(G)` be
 classical pseudodifferential operators of order `m ≥ 0` with `Q ∘ P = 0`, and with formal adjoints
@@ -378,12 +378,13 @@ theorem range_adjoint_sectionChartSobolevRealization_le_ker
   have hdB := dense_domain_sectionChartSobolevRealization hμ he'' ϑ t'' σ hσ b'' hϑ hσϑ he' φ t' χ
     hχ b' hφ hχφ Q' hm
   rintro _ ⟨u, rfl⟩
+  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   -- `P' ∘ Q' = 0`, being formally adjoint to `Q ∘ P = 0`.
   have hPQ (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); X, G⟯) :
       ContMDiffSection.toLp 2 μ (P' (Q' w)) = 0 := by
-    have h0 : Q (P (P' (Q' w))) = 0 := LinearMap.congr_fun hQP _
-    rw [← inner_self_eq_zero (𝕜 := ℂ), ContMDiffSection.inner_toLp, ← hPP', ← hQQ', h0]
-    simp
+    rw [← LinearMap.comp_apply P' Q',
+      ContMDiffSection.comp_eq_zero_of_forall_integral_inner_eq hPP' hQQ' hQP,
+      LinearMap.zero_apply, map_zero]
   -- `⟪A† u, B z⟫ = 0` for `z` in the domain `H^m(M; G)` of `B`, by density of smooth sections.
   have horth (z : B.domain) : ⟪A†.toFun u, B z⟫_ℂ = 0 := by
     obtain ⟨y, hy⟩ := (mem_domain_sectionChartSobolevRealization_iff hμ he'' ϑ t'' σ hσ b'' hϑ hσϑ

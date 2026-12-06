@@ -234,7 +234,7 @@ theorem eval₂_blockHomogenize_of_eq_one {T : Type*} [CommSemiring T] (φ : R �
   rw [blockHomogenize_finsetSum, eval₂_sum, eval₂_sum]
   refine Finset.sum_congr rfl fun e he ↦ ?_
   rw [blockHomogenize_monomial, ite_eq_left (hf e he), blockHomogenizeExponent,
-    eval₂_monomial_sumElim_of_eq_one φ x hx]
+    eval₂_monomial_sumElim_of_eq_one φ x fun h _ ↦ hx h]
 
 /-- If `f` satisfies the block bounds, then setting every homogenizing variable of its block
 homogenization to `1` recovers `f`. -/
@@ -302,7 +302,7 @@ theorem blockHomogenize_aeval_one_X {F : MvPolynomial (B ⊕ S) R}
   have H (h : B) : a h + e.mapDomain b h = d h := by
     rw [← weight_ite_sumElim_eq_add_mapDomain_apply]
     exact hF h (mem_support_iff.mp hu)
-  rw [aeval_def, eval₂_monomial_sumElim_of_eq_one _ _ (fun _ ↦ rfl), Sum.elim_comp_inr,
+  rw [aeval_def, eval₂_monomial_sumElim_of_eq_one _ _ (fun _ _ ↦ rfl), Sum.elim_comp_inr,
     ← aeval_def, aeval_X_left_apply, blockHomogenize_monomial,
     ite_eq_left fun h ↦ H h ▸ le_add_self,
     (blockHomogenizeExponent_eq_sumElim_iff b d (a := a)).2 fun h ↦ by have := H h; omega]

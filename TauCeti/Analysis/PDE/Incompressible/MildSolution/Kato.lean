@@ -94,15 +94,6 @@ private theorem finrank_div_two_mul_sub (hd : (Module.finrank ℝ E : ℝ≥0∞
   field_simp
   norm_num
 
-omit [Fact (1 ≤ p)] [Fact (1 ≤ r)] [ENNReal.HolderTriple r r p] in
-/-- The Oseen convolution with viscosity is strongly continuous at positive times. -/
-private theorem continuousOn_oseenConvolutionL_mul_apply {q : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ q)] (hpq : p ≤ q) (hq : q ≠ ∞) (hν : 0 < ν)
-    (F : Lp (E →L[ℝ] E) p (volume : Measure E)) :
-    ContinuousOn (fun t ↦ oseenConvolutionL hpq (ν * t) F) (Ioi 0) :=
-  ((continuousOn_oseenConvolutionL hpq hq).comp (by fun_prop) fun _ ht ↦
-    mul_pos hν ht).clm_apply continuousOn_const
-
 variable (E p r) in
 /-- The hypotheses of the abstract theory of weakly singular Duhamel integrals, with one constant:
 strong continuity and the singular bound for `t ↦ e^{νtΔ} ℙ div`, as an operator from `L^d` to

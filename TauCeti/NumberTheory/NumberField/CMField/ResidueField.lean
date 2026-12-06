@@ -183,9 +183,7 @@ theorem natCard_quotient_under_mod_four_eq_three (w : Ideal (𝓞 K)) [w.IsMaxim
     (hw : w.map (ringOfIntegersComplexConj K) = w) {i : 𝓞 K} (hi : i ^ 2 = -1)
     (h2 : (2 : 𝓞 K) ∉ w) : Nat.card (𝓞 K⁺ ⧸ w.under (𝓞 K⁺)) % 4 = 3 := by
   -- `i` is a primitive fourth root of unity, and `4 = 2 * 2 ∉ w`
-  have hi4 : IsPrimitiveRoot i 4 :=
-    (TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one (θ := (i : K)) (by exact_mod_cast hi))
-      |>.of_map_of_injective (FaithfulSMul.algebraMap_injective (𝓞 K) K)
+  have hi4 : IsPrimitiveRoot i 4 := TauCeti.isPrimitiveRoot_four_of_sq_eq_neg_one hi
   have h4 : ((4 : ℕ) : 𝓞 K) ∉ w := fun h ↦
     h2 (Ideal.IsPrime.mem_of_pow_mem inferInstance 2 (by norm_num at h ⊢; exact h))
   -- so conjugation, the Frobenius at `w`, sends `i` to `i ^ q`; it also sends `i` to `-i = i ^ 3`

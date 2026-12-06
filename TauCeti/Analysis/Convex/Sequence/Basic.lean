@@ -118,18 +118,22 @@ theorem isConvexSeq_iff_two_mul_le {h : ℕ → WithTop ℝ} :
     simp only [unitSlope]
     linarith
 
-/-- Extending a real sequence by infinity outside an integer interval is convex
-when its increments on that interval are nondecreasing. -/
-theorem isConvexSeq_ite {s : Set ℕ} [DecidablePred (· ∈ s)] {f : ℕ → ℝ}
-    (hs : s.OrdConnected)
-    (hf : MonotoneOn (fun n => f (n + 1) - f n) {n | n ∈ s ∧ n + 1 ∈ s}) :
-    IsConvexSeq (fun n => if n ∈ s then (f n : WithTop ℝ) else ⊤) := by
-  refine ⟨?_, ?_⟩
-  · simpa using hs
-  · intro i hi j hj hij
-    have hi' : i ∈ s ∧ i + 1 ∈ s := by simpa using hi
-    have hj' : j ∈ s ∧ j + 1 ∈ s := by simpa using hj
-    simpa [unitSlope, hi'.1, hi'.2, hj'.1, hj'.2] using hf hi' hj' hij
+/-- A real sequence extended by infinity outside an index set is convex exactly when that set is
+an integer interval on which the increments of the sequence are nondecreasing. -/
+theorem isConvexSeq_ite_iff {s : Set ℕ} [DecidablePred (· ∈ s)] {f : ℕ → ℝ} :
+    IsConvexSeq (fun n => if n ∈ s then (f n : WithTop ℝ) else ⊤) ↔
+      s.OrdConnected ∧ MonotoneOn (fun n => f (n + 1) - f n) {n | n ∈ s ∧ n + 1 ∈ s} := by
+  have hdom : {n | (if n ∈ s then (f n : WithTop ℝ) else ⊤) ≠ ⊤} = s := by
+    ext n
+    simp
+  have hedges : finiteEdges (fun n => if n ∈ s then (f n : WithTop ℝ) else ⊤) =
+      {n | n ∈ s ∧ n + 1 ∈ s} := by
+    ext n
+    simp
+  have hslope : Set.EqOn (unitSlope fun n => if n ∈ s then (f n : WithTop ℝ) else ⊤)
+      (fun n => f (n + 1) - f n) {n | n ∈ s ∧ n + 1 ∈ s} := fun n hn => by
+    simp [unitSlope, hn.1, hn.2]
+  rw [isConvexSeq_iff, hdom, hedges, hslope.congr_monotoneOn]
 
 /-- The all-infinite height sequence, representing the empty polygon, is convex. -/
 @[simp]
@@ -145,11 +149,12 @@ theorem isConvexSeq_affine (c m : ℝ) :
     simp only [unitSlope, WithTop.untop₀_coe, Nat.cast_add, Nat.cast_one]
     linarith
 
-/-- Real affine heights on an order-connected index set, extended by infinity, are convex. -/
-theorem isConvexSeq_affine_ite {s : Set ℕ} [DecidablePred (· ∈ s)]
-    (hs : s.OrdConnected) (c m : ℝ) :
-    IsConvexSeq fun n => if n ∈ s then ((c + m * n : ℝ) : WithTop ℝ) else ⊤ :=
-  isConvexSeq_ite hs fun i _ j _ _ => by
+/-- Real affine heights on an index set, extended by infinity, are convex exactly when the index
+set is order connected. -/
+theorem isConvexSeq_affine_ite_iff {s : Set ℕ} [DecidablePred (· ∈ s)] (c m : ℝ) :
+    (IsConvexSeq fun n => if n ∈ s then ((c + m * n : ℝ) : WithTop ℝ) else ⊤) ↔
+      s.OrdConnected :=
+  isConvexSeq_ite_iff.trans <| and_iff_left fun i _ j _ _ => by
     simp only [Nat.cast_add, Nat.cast_one]
     linarith
 
@@ -734,9 +739,10 @@ theorem IsConvexSeq.comp_add_right {h : ℕ → WithTop ℝ} (hh : IsConvexSeq h
     exact (isConvexSeq_iff_two_mul_le.mp hh).2 (n + k) hn hn₂
 
 /-- Shifting heights `k` places to the right, with infinite heights at the first `k`
-indices, preserves convexity. -/
-theorem IsConvexSeq.shift {h : ℕ → WithTop ℝ} (hh : IsConvexSeq h) (k : ℕ) :
-    IsConvexSeq fun n => if k ≤ n then h (n - k) else ⊤ := by
+indices, does not change convexity. -/
+theorem isConvexSeq_shift_iff {h : ℕ → WithTop ℝ} (k : ℕ) :
+    (IsConvexSeq fun n => if k ≤ n then h (n - k) else ⊤) ↔ IsConvexSeq h := by
+  refine ⟨fun hh => by simpa using hh.comp_add_right k, fun hh => ?_⟩
   have hmem {n : ℕ} : (if k ≤ n then h (n - k) else ⊤) ≠ ⊤ ↔ k ≤ n ∧ h (n - k) ≠ ⊤ := by
     split_ifs with hkn <;> simp [hkn]
   refine isConvexSeq_iff_two_mul_le.mpr ⟨⟨fun i hi j hj l hl => ?_⟩, fun n hn hn₂ => ?_⟩
@@ -758,7 +764,7 @@ theorem isAdmissible_shift_iff {a : ℕ → WithTop ℝ} (k : ℕ) :
     IsAdmissible (fun n => if k ≤ n then a (n - k) else ⊤) ↔ IsAdmissible a := by
   simp only [← exists_convexSeq_le_iff]
   refine ⟨fun ⟨g, hg, hga⟩ => ⟨_, hg.comp_add_right k, fun n => ?_⟩,
-    fun ⟨g, hg, hga⟩ => ⟨_, hg.shift k, fun n => ?_⟩⟩
+    fun ⟨g, hg, hga⟩ => ⟨_, (isConvexSeq_shift_iff k).2 hg, fun n => ?_⟩⟩
   · simpa using hga (n + k)
   · dsimp only
     split_ifs
@@ -810,24 +816,23 @@ theorem IsConvexSeq.reflect {h : ℕ → WithTop ℝ} (hh : IsConvexSeq h) (N : 
     simp only [show n ≤ N by omega, show n + 1 ≤ N by omega, hn₂N, ite_true, e₀, e₁]
     linarith
 
-/-- Reflecting heights in `N`, when they are infinite beyond `N`, reverses the finite unit
-edges: the edge `[m, m + 1]` moves to `[N - 1 - m, N - m]`. -/
-theorem finiteEdges_reflect {h : ℕ → WithTop ℝ} {N : ℕ} (hh : ∀ n, N < n → h n = ⊤) :
-    finiteEdges (fun n => if n ≤ N then h (N - n) else ⊤) = (N - 1 - ·) '' finiteEdges h := by
+/-- Reflecting heights in `N`, with infinite heights beyond `N`, reverses the finite unit edges
+ending at most at `N`: the edge `[m, m + 1]` moves to `[N - 1 - m, N - m]`. The edges of `h`
+beyond `N` are discarded. -/
+theorem finiteEdges_reflect (h : ℕ → WithTop ℝ) (N : ℕ) :
+    finiteEdges (fun n => if n ≤ N then h (N - n) else ⊤) =
+      (N - 1 - ·) '' (finiteEdges h ∩ Set.Iio N) := by
   ext n
-  simp only [mem_finiteEdges, Set.mem_image]
+  simp only [mem_finiteEdges, Set.mem_image, Set.mem_inter_iff, Set.mem_Iio]
   constructor
   · rintro ⟨h₀, h₁⟩
     have hn : n + 1 ≤ N := by
       by_contra hn
       simp [hn] at h₁
-    refine ⟨N - 1 - n, ⟨?_, ?_⟩, by omega⟩
+    refine ⟨N - 1 - n, ⟨⟨?_, ?_⟩, by omega⟩, by omega⟩
     · simpa [hn, show N - (n + 1) = N - 1 - n by omega] using h₁
     · simpa [show n ≤ N by omega, show N - 1 - n + 1 = N - n by omega] using h₀
-  · rintro ⟨m, ⟨h₀, h₁⟩, rfl⟩
-    have hm : m + 1 ≤ N := by
-      by_contra hm
-      exact h₁ (hh _ (by omega))
+  · rintro ⟨m, ⟨⟨h₀, h₁⟩, hm⟩, rfl⟩
     simp only [show N - 1 - m ≤ N by omega, show N - 1 - m + 1 ≤ N by omega, ite_true,
       show N - (N - 1 - m) = m + 1 by omega, show N - (N - 1 - m + 1) = m by omega]
     exact ⟨h₁, h₀⟩

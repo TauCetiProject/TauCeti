@@ -23,6 +23,8 @@ cones), we need the corresponding non-unital `⋆`-algebra homomorphisms (`A →
   topology whenever `A` has a continuous `star`.
 * `ContinuousMap.compNonUnitalStarAlgHom'`: precomposition `C(Y, A) →⋆ₙₐ[𝕜] C(X, A)` along
   `f : C(X, Y)`.
+* `Homeomorph.compNonUnitalStarAlgEquiv'`: precomposition `C(Y, A) ≃⋆ₐ[𝕜] C(X, A)` along a
+  homeomorphism `f : X ≃ₜ Y`.
 * `ContinuousMap.compNonUnitalStarAlgHom`: postcomposition `C(X, A) →⋆ₙₐ[𝕜] C(X, B)` with a
   continuous `φ : A →⋆ₙₐ[𝕜] B`.
 * `ContinuousMap.evalNonUnitalStarAlgHom` and `ContinuousMap.constNonUnitalStarAlgHom`: evaluation
@@ -210,3 +212,29 @@ def nonUnitalStarAlgHomOfPointwise (f : A → C(X, B))
 end Pointwise
 
 end ContinuousMap
+
+namespace Homeomorph
+
+variable {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
+variable (𝕜 A : Type*) [TopologicalSpace A] [Add A] [ContinuousAdd A] [Mul A] [ContinuousMul A]
+  [SMul 𝕜 A] [ContinuousConstSMul 𝕜 A] [Star A] [ContinuousStar A]
+
+/-- Precomposition with a homeomorphism `f : X ≃ₜ Y` as a `⋆`-algebra equivalence
+`C(Y, A) ≃⋆ₐ[𝕜] C(X, A)`; the non-unital analogue of `Homeomorph.compStarAlgEquiv'`. -/
+def compNonUnitalStarAlgEquiv' (f : X ≃ₜ Y) : C(Y, A) ≃⋆ₐ[𝕜] C(X, A) where
+  toFun g := g.comp f.toContinuousMap
+  invFun g := g.comp f.symm.toContinuousMap
+  left_inv g := ContinuousMap.ext fun y => congrArg g (f.apply_symm_apply y)
+  right_inv g := ContinuousMap.ext fun x => congrArg g (f.symm_apply_apply x)
+  map_mul' _ _ := rfl
+  map_add' _ _ := rfl
+  map_smul' _ _ := rfl
+  map_star' _ := rfl
+
+@[simp] theorem compNonUnitalStarAlgEquiv'_apply (f : X ≃ₜ Y) (g : C(Y, A)) :
+    f.compNonUnitalStarAlgEquiv' 𝕜 A g = g.comp f.toContinuousMap := (rfl)
+
+@[simp] theorem compNonUnitalStarAlgEquiv'_symm_apply (f : X ≃ₜ Y) (g : C(X, A)) :
+    (f.compNonUnitalStarAlgEquiv' 𝕜 A).symm g = g.comp f.symm.toContinuousMap := (rfl)
+
+end Homeomorph

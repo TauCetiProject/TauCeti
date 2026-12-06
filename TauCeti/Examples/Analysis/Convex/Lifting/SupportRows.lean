@@ -30,7 +30,8 @@ Small real examples for `TauCeti.ConvexLifting.sharedRows` and
 * For the tangent rows `2 a x_j - 1` of `x_j ^ 2` at the anchors `a = ±1` on the box `[-1, 1]²`
   with budget `1/2`, independent heights cut out `|x₀ + x₁| ≤ 5/4` and shared heights cut out
   `|x₀| + |x₁| ≤ 5/4`. The point `(1, -1/2)` separates the two: shared heights enforce the mixed
-  choices of anchors, independent heights only the diagonal ones.
+  choices of anchors, independent heights only the diagonal ones. Repeating the anchor `(1, 1)`
+  repeats its rows and leaves the shared system, and so its projection, unchanged.
 -/
 
 public section
@@ -165,6 +166,26 @@ theorem exists_mem_independentRows_squareTangentRow_iff (x : Fin 2 → ℝ) :
     Matrix.cons_val_one, abs_le]
   exact and_congr_right fun _ =>
     ⟨fun h => ⟨by linarith [h.2], by linarith [h.1]⟩, fun h => ⟨by linarith, by linarith⟩⟩
+
+/-- Repeating the anchor `(1, 1)` as a third anchor repeats its tangent rows and leaves the shared
+heights unchanged: the anchors `(1, 1)`, `(-1, -1)`, `(1, 1)`, indexed through `![0, 1, 0]`, give
+the same system as the two anchors `(1, 1)` and `(-1, -1)`. -/
+theorem sharedRows_squareTangentRow_repeat :
+    sharedRows (Icc (-1) 1) (fun j (a : Fin 3) => squareTangentRow (![0, 1, 0] a) j)
+        (fun _ => Finset.univ) (1 / 2) =
+      sharedRows (Icc (-1) 1) (fun j a => squareTangentRow a j) (fun _ => Finset.univ) (1 / 2) :=
+  sharedRows_congr fun j => by
+    simp only [Finset.coe_univ, image_univ]
+    exact Function.Surjective.range_comp (by decide) fun a => squareTangentRow a j
+
+/-- With the repeated anchor, shared heights on `[-1, 1]²` with budget `1/2` still cut out
+`|x₀| + |x₁| ≤ 5/4`. -/
+theorem exists_mem_sharedRows_squareTangentRow_repeat_iff (x : Fin 2 → ℝ) :
+    (∃ y, (x, y) ∈ sharedRows (Icc (-1) 1)
+        (fun j (a : Fin 3) => squareTangentRow (![0, 1, 0] a) j) (fun _ => Finset.univ) (1 / 2)) ↔
+      x ∈ Icc (-1) 1 ∧ |x 0| + |x 1| ≤ 5 / 4 := by
+  rw [sharedRows_squareTangentRow_repeat]
+  exact exists_mem_sharedRows_squareTangentRow_iff x
 
 /-- The point `(1, -1/2)` admits independent heights but no shared heights: shared heights enforce
 the mixed choice of anchors `(1, 1)` in the first component and `(-1, -1)` in the second. -/

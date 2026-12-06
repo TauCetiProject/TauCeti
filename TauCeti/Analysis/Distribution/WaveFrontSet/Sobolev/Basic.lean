@@ -121,6 +121,13 @@ theorem mem_sobolevWaveFrontSet_iff {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E} :
     (x, ξ) ∈ T.sobolevWaveFrontSet s ↔ x ∈ Ω ∧ ξ ≠ 0 ∧ ¬ T.IsMicrolocallySobolevAt s x ξ :=
   Iff.rfl
 
+/-- A distribution is microlocally `H^s` at every point `(x, ξ)` of `Ω × (E \ {0})` outside its
+`H^s` wave front set. -/
+theorem isMicrolocallySobolevAt_of_notMem_sobolevWaveFrontSet {s : ℝ} {T : 𝓓'(Ω, ℂ)} {x ξ : E}
+    (hx : x ∈ Ω) (hξ : ξ ≠ 0) (h : (x, ξ) ∉ T.sobolevWaveFrontSet s) :
+    T.IsMicrolocallySobolevAt s x ξ :=
+  not_not.1 fun hs ↦ h ⟨hx, hξ, hs⟩
+
 /-- The `H^s` wave front set lies in `Ω × (E \ {0})`. -/
 theorem sobolevWaveFrontSet_subset (s : ℝ) (T : 𝓓'(Ω, ℂ)) :
     T.sobolevWaveFrontSet s ⊆ (Ω : Set E) ×ˢ {0}ᶜ :=

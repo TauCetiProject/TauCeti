@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Polynomial.Pochhammer
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Perron.Basic
 public import TauCeti.NumberTheory.ArithmeticDirichletSeries.Riesz.Basic
 import TauCeti.Analysis.Complex.Coordinates
@@ -12,6 +13,7 @@ import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.MellinInversion
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.NumberTheory.LSeries.Continuity
+import TauCeti.RingTheory.Polynomial.Pochhammer
 
 /-!
 # Perron–Riesz inversion for Dirichlet series
@@ -24,7 +26,7 @@ kernel
 is continuous and absolutely integrable over `t ∈ ℝ` (being
 `O((min |c| |c - 1|)² + t²)⁻¹`), and at every non-pole height decomposes by partial fractions as
 `x * perronIntegrand x (c - 1) t - perronIntegrand x c t`. For `0 ≤ x` and `c > 1`, shifting `c` by
-`1` to the Mellin inversion integral `TauCeti.integral_cpow_div_mul_add_one` yields
+`1` and applying order one of `TauCeti.integral_cpow_div_ascPochhammer` yields
 
 `((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, perronRieszKernel x c t = if 1 ≤ x then x - 1 else 0`.
 
@@ -39,6 +41,8 @@ inversion formula for the first Riesz sum:
 
 * `TauCeti.perronRieszKernel`: the Perron–Riesz kernel
   `x ^ (c + i t) / ((c + i t) * (c + i t - 1))`.
+* `TauCeti.iteratedPerronKernel`: the order-`j` kernel `x ^ s / (s * (s - 1) * ... * (s - j))`,
+  with `s = c + i t`.
 
 ## Main results
 
@@ -49,6 +53,10 @@ inversion formula for the first Riesz sum:
 * `TauCeti.integrable_perronRieszKernel`, `TauCeti.inv_mul_integral_perronRieszKernel`: full-line
   integrability for `0 ≤ x`, `c ≠ 0`, `c ≠ 1` and evaluation against `if 1 ≤ x then x - 1 else 0`
   for `0 ≤ x`, `1 < c`.
+* `TauCeti.iteratedPerronKernel_succ`: the shifted-difference recurrence for consecutive orders.
+* `TauCeti.integrable_iteratedPerronKernel`, `TauCeti.inv_mul_integral_iteratedPerronKernel`:
+  full-line integrability for `0 ≤ x`, `1 ≤ j` on lines avoiding `0, ..., j`,
+  and evaluation for `0 ≤ x`, `1 ≤ j < c` as `if 1 ≤ x then (x - 1)^j / j! else 0`.
 * `TauCeti.integrable_LSeries_mul_perronRieszKernel`,
   `TauCeti.inv_mul_integral_LSeries_mul_perronRieszKernel_eq_rieszSum`:
   absolute integrability along pole-free lines (`0 ≤ y`, `c ≠ 0`, `c ≠ 1`) and the Perron–Riesz
@@ -57,11 +65,13 @@ inversion formula for the first Riesz sum:
 ## References
 
 * H. L. Montgomery and R. C. Vaughan, *Multiplicative Number Theory I*, Chapter 5.
+* K. S. Kedlaya, *Notes on analytic number theory*, §1.6, Exercise 6.
+* E. Landau, *Handbuch der Lehre von der Verteilung der Primzahlen*, §17.
 * E. C. Titchmarsh, *The Theory of the Riemann Zeta-Function*, §3.12 and §9.
 * Alex Kontorovich, Terence Tao et al., *Prime Number Theorem and more*,
   `PrimeNumberTheoremAnd/PerronFormula.lean` (`Perron.formulaLtOne`, `Perron.formulaGtOne`) as
-  the cutoff precedent; `TauCeti.integral_cpow_div_mul_add_one` proves the first-order Mellin
-  cutoff directly via Mellin inversion rather than contour shifts.
+  the cutoff precedent; order one of `TauCeti.integral_cpow_div_ascPochhammer` gives the
+  first-order cutoff directly via Mellin inversion rather than contour shifts.
 -/
 
 public section
@@ -231,7 +241,9 @@ theorem inv_mul_integral_perronRieszKernel {x c : ℝ} (hx : 0 ≤ x) (hc : 1 < 
         (x : ℂ) * ((x : ℂ) ^ (((c - 1 : ℝ) : ℂ) + t * I) /
           ((((c - 1 : ℝ) : ℂ) + t * I) * ((((c - 1 : ℝ) : ℂ) + t * I) + 1))) :=
       funext fun t ↦ perronRieszKernel_eq_mul_shifted x c t
-    have hint := integral_cpow_div_mul_add_one (sub_pos.mpr hc) hxpos
+    have hint := integral_cpow_div_ascPochhammer 1 le_rfl (sub_pos.mpr hc) hxpos.le
+    simp only [ite_eq_right hxpos.ne', ascPochhammer_succ_eval, ascPochhammer_one,
+      Polynomial.eval_X, Nat.cast_one, pow_one, Nat.factorial_one, div_one] at hint
     rw [hshift, integral_const_mul, hint]
     have hπ : ((2 * π : ℝ) : ℂ) ≠ 0 := by exact_mod_cast mul_ne_zero two_ne_zero Real.pi_ne_zero
     have hcancel : ((2 * π : ℝ) : ℂ)⁻¹ * (x : ℂ) *
@@ -247,6 +259,118 @@ theorem inv_mul_integral_perronRieszKernel {x c : ℝ} (hx : 0 ≤ x) (hc : 1 < 
       field_simp
     · have hle : 1 - x⁻¹ ≤ 0 := sub_nonpos.mpr ((one_le_inv₀ hxpos).mpr (not_le.mp hx1).le)
       simp [hx1, max_eq_right hle]
+
+/-- The order-`j` Perron kernel at ratio `x` on the line `s = c + it`:
+`x ^ s` divided by the falling factorial `s * (s - 1) * ... * (s - j)`. -/
+noncomputable def iteratedPerronKernel (j : ℕ) (x c t : ℝ) : ℂ :=
+  (x : ℂ) ^ ((c : ℂ) + t * I) / (descPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I)
+
+/-- Defining equation of `TauCeti.iteratedPerronKernel`. -/
+theorem iteratedPerronKernel_def (j : ℕ) (x c t : ℝ) :
+    iteratedPerronKernel j x c t =
+      (x : ℂ) ^ ((c : ℂ) + t * I) / (descPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I) :=
+  (rfl)
+
+/-- At ratio zero, the iterated Perron kernel vanishes at every order. -/
+@[simp] theorem iteratedPerronKernel_zero (j : ℕ) (c t : ℝ) : iteratedPerronKernel j 0 c t = 0 := by
+  by_cases hs : (c : ℂ) + t * I = 0
+  · rw [iteratedPerronKernel_def, hs, descPochhammer_eval_zero]
+    simp
+  · rw [iteratedPerronKernel_def, Complex.ofReal_zero, Complex.zero_cpow hs, zero_div]
+
+/-- At ratio one, the iterated Perron kernel is the reciprocal of its falling factorial. -/
+@[simp] theorem iteratedPerronKernel_one (j : ℕ) (c t : ℝ) :
+    iteratedPerronKernel j 1 c t =
+      ((descPochhammer ℂ (j + 1)).eval ((c : ℂ) + t * I))⁻¹ := by
+  rw [iteratedPerronKernel_def, Complex.ofReal_one, Complex.one_cpow, one_div]
+
+/-- The order-one iterated kernel is the first Perron–Riesz kernel. -/
+@[simp] theorem iteratedPerronKernel_order_one (x c : ℝ) :
+    iteratedPerronKernel 1 x c = perronRieszKernel x c := by
+  funext t
+  rw [iteratedPerronKernel_def, perronRieszKernel_def]
+  rw [descPochhammer_succ_eval, descPochhammer_one, Polynomial.eval_X, Nat.cast_one]
+
+/-- The next iterated Perron kernel is a shifted difference divided by the new order.
+Only the two endpoint abscissae need to be excluded for this identity. -/
+theorem iteratedPerronKernel_succ (j : ℕ) (x : ℝ) {c : ℝ}
+    (hc0 : c ≠ 0) (hcj : c ≠ (j : ℝ) + 1) :
+    iteratedPerronKernel (j + 1) x c =
+      fun t ↦ ((j : ℂ) + 1)⁻¹ *
+        ((x : ℂ) * iteratedPerronKernel j x (c - 1) t - iteratedPerronKernel j x c t) := by
+  funext t
+  rcases eq_or_ne x 0 with rfl | hx
+  · simp
+  let s : ℂ := (c : ℂ) + t * I
+  have h0 : s ≠ 0 := Complex.ofReal_add_mul_I_ne_zero hc0 t
+  have hj : s - ((j : ℂ) + 1) ≠ 0 := fun h ↦
+    hcj (by simpa [s] using congrArg Complex.re (sub_eq_zero.mp h))
+  have hn : (j : ℂ) + 1 ≠ 0 := by exact_mod_cast j.succ_ne_zero
+  have hshift : (x : ℂ) * iteratedPerronKernel j x (c - 1) t =
+      (x : ℂ) ^ s / (descPochhammer ℂ (j + 1)).eval (s - 1) := by
+    rw [iteratedPerronKernel_def, mul_div_assoc', ← Complex.ofReal_add_mul_I_sub_one,
+      Complex.mul_cpow_sub_one (Complex.ofReal_ne_zero.mpr hx)]
+  let d := (descPochhammer ℂ (j + 1 + 1)).eval s
+  have hleft : (descPochhammer ℂ (j + 1)).eval (s - 1) = d / s := by
+    apply (eq_div_iff h0).mpr
+    simpa only [sub_add_cancel, mul_comm, d] using
+      (descPochhammer_succ_eval_add_one (j + 1) (s - 1)).symm
+  have hright : (descPochhammer ℂ (j + 1)).eval s = d / (s - ((j : ℂ) + 1)) := by
+    rw [eq_div_iff hj]
+    simpa only [d, Nat.cast_add, Nat.cast_one] using (descPochhammer_succ_eval (j + 1) s).symm
+  rw [hshift, iteratedPerronKernel_def, iteratedPerronKernel_def, hleft, hright]
+  simp only [s, div_div_eq_mul_div, ← sub_div, ← mul_sub, sub_sub_cancel]
+  rw [← mul_div_assoc, mul_left_comm, inv_mul_cancel₀ hn, mul_one]
+
+/-- At a nonnegative ratio, the iterated Perron kernel of order `j ≥ 1` is integrable
+on every line whose abscissa avoids the integers from `0` to `j`. -/
+theorem integrable_iteratedPerronKernel {j : ℕ} (hj : 1 ≤ j) {x c : ℝ} (hx : 0 ≤ x)
+    (hc : ∀ k : ℕ, k ≤ j → c ≠ k) : Integrable (iteratedPerronKernel j x c) := by
+  induction j, hj using Nat.le_induction generalizing c with
+  | base =>
+    rw [iteratedPerronKernel_order_one]
+    exact integrable_perronRieszKernel hx (by simpa using hc 0 (by decide))
+      (by simpa using hc 1 le_rfl)
+  | succ j _ ih =>
+    have hshift : Integrable (iteratedPerronKernel j x (c - 1)) :=
+      ih fun k hk h ↦ hc (k + 1) (Nat.succ_le_succ hk) (by push_cast; linarith)
+    have hbase : Integrable (iteratedPerronKernel j x c) :=
+      ih fun k hk ↦ hc k (Nat.le_succ_of_le hk)
+    rw [iteratedPerronKernel_succ j x (by simpa using hc 0 (Nat.zero_le _))
+      (by simpa using hc (j + 1) le_rfl)]
+    exact ((hshift.const_mul (x : ℂ)).sub hbase).const_mul _
+
+/-- For `1 ≤ j` on a line `j < c`, the normalized integral of the order-`j` Perron
+kernel at a nonnegative ratio is `(x - 1)^j / j!` for `1 ≤ x` and zero otherwise.
+This is the kernel evaluation in Kedlaya, *Notes on analytic number theory*, §1.6, Exercise 6. -/
+theorem inv_mul_integral_iteratedPerronKernel {j : ℕ} (hj : 1 ≤ j) {x c : ℝ}
+    (hx : 0 ≤ x) (hc : (j : ℝ) < c) :
+    ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, iteratedPerronKernel j x c t =
+      if 1 ≤ x then ((x : ℂ) - 1) ^ j / (j.factorial : ℂ) else 0 := by
+  induction j, hj using Nat.le_induction generalizing c with
+  | base => simpa using inv_mul_integral_perronRieszKernel hx (by simpa using hc)
+  | succ j hj ih =>
+    have hc' : (j : ℝ) + 1 < c := by exact_mod_cast hc
+    have hshift : (j : ℝ) < c - 1 := by linarith
+    have hbase : (j : ℝ) < c := by linarith
+    have hInt {d : ℝ} (hd : (j : ℝ) < d) : Integrable (iteratedPerronKernel j x d) :=
+      integrable_iteratedPerronKernel hj hx fun k hk ↦ ne_of_gt
+        ((Nat.cast_le.mpr hk).trans_lt hd)
+    have hc0 : 0 < c := (Nat.cast_nonneg j).trans_lt hbase
+    rw [iteratedPerronKernel_succ j x hc0.ne' hc'.ne', integral_const_mul,
+      integral_sub ((hInt hshift).const_mul (x : ℂ)) (hInt hbase), integral_const_mul]
+    calc
+      _ = ((j : ℂ) + 1)⁻¹ *
+          ((x : ℂ) * (((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, iteratedPerronKernel j x (c - 1) t) -
+            ((2 * π : ℝ) : ℂ)⁻¹ * ∫ t : ℝ, iteratedPerronKernel j x c t) := by ring
+      _ = _ := by
+        rw [ih hshift, ih hbase]
+        split_ifs
+        · rw [pow_succ, Nat.factorial_succ]
+          push_cast
+          simp only [div_eq_mul_inv, mul_inv_rev]
+          ring
+        · simp
 
 /-- Collecting the `n`-th `L`-series term into `TauCeti.perronRieszKernel`. -/
 theorem term_mul_perronRieszKernel (y c : ℝ) (a : ℕ → ℂ) (n : ℕ) (t : ℝ) :

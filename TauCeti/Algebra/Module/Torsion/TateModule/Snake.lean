@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.AdicCompletion.AsTensorProduct
 public import TauCeti.Algebra.Module.Torsion.Snake
 public import TauCeti.Algebra.Module.Torsion.TateModule
-public import TauCeti.NumberTheory.Padics.PadicIntAdicCompletion
+public import TauCeti.NumberTheory.Padics.PadicInt.AdicCompletion
 
 /-!
 # The Tate module of the cokernel of a short exact sequence
@@ -80,7 +80,7 @@ theorem tateModuleLevelδ_eq {n : ℕ} (x : TateModuleLevel p M₃ n) {y : M₂}
     {z : M₁} (hz : f z = ((p ^ n : ℕ) : ℤ) • y) :
     tateModuleLevelδ p hfg hf hg n x = Submodule.Quotient.mk z := by
   simp only [tateModuleLevelδ, AddMonoidHom.comp_apply, LinearMap.toAddMonoidHom_coe,
-    torsionByδ_eq hfg hf hg x hy hz, LinearEquiv.coe_coe, Submodule.quotEquivOfEq_mk]
+    torsionByδ_eq hfg hf hg x hy hz, LinearEquiv.coe_toLinearMap, Submodule.quotEquivOfEq_mk]
 
 /-- **Compatibility with the transition maps.** Multiplication by `p` on `M₃[pⁿ⁺¹] → M₃[pⁿ]`
 corresponds to reduction `M₁ ⧸ (p)ⁿ⁺¹M₁ → M₁ ⧸ (p)ⁿM₁`. -/

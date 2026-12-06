@@ -224,6 +224,8 @@ theorem typeFactorProd_bijective (Φ : CMType E)
   · simp [h₁]
   · simp [h₀]
 
+-- Instance search for the `k`-action on the product times out; it is the algebra action.
+attribute [local instance 2000] Algebra.toSMul in
 /-- The decomposition of the tensor product into the factors selected by `Φ` and its
 complementary CM type. -/
 noncomputable def typeFactorProdEquiv (Φ : CMType E)

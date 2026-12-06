@@ -279,7 +279,7 @@ theorem hasSum_zpow_sq {q : 𝕜} (hq : ‖q‖ < 1) :
     HasSum (fun k : ℤ ↦ q ^ (k ^ 2))
       ((∏' n : ℕ, (1 + q ^ (2 * n + 1))) ^ 2 * ∏' n : ℕ, (1 - (q ^ 2) ^ (n + 1))) := by
   have h := hasSum_neg_one_zpow_mul_zpow_sq (q := -q) (by rwa [norm_neg])
-  simp only [one_sub_neg_pow_odd, neg_sq] at h
+  simp only [sub_neg_pow_odd, neg_sq] at h
   refine h.congr_fun fun k ↦ ?_
   have heven : Even (k + k ^ 2) := by
     obtain ⟨m, hm⟩ := Int.even_mul_pred_self (-k)

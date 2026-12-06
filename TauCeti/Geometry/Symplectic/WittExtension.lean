@@ -158,9 +158,9 @@ theorem exists_isSymplectomorphism_map_eq [FiniteDimensional ℝ V] [FiniteDimen
         hL'.symplecticForm_apply_eq_zero (f x).property (f y).property]
   refine ⟨e, he, le_antisymm ?_ fun y hy ↦ ⟨f.symm ⟨y, hy⟩, (f.symm ⟨y, hy⟩).property, ?_⟩⟩
   · rintro _ ⟨x, hx, rfl⟩
-    rw [LinearEquiv.coe_coe, hext ⟨x, hx⟩]
+    rw [LinearEquiv.coe_toLinearMap, hext ⟨x, hx⟩]
     exact (f ⟨x, hx⟩).property
-  · rw [LinearEquiv.coe_coe, hext, LinearEquiv.apply_symm_apply]
+  · rw [LinearEquiv.coe_toLinearMap, hext, LinearEquiv.apply_symm_apply]
 
 end SymplecticForm
 

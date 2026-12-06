@@ -10,9 +10,10 @@ import Mathlib.CategoryTheory.Preadditive.FunctorCategory
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.CategoryTheory.Limits.Preserves.Shapes.Kernels
+import Mathlib.Logic.Equiv.List
 
 /-!
-# Monomorphisms out of exact sequential colimits
+# Exact sequential colimits
 
 In an abelian category in which colimits indexed by `ℕ` are exact, a morphism out of the colimit
 of a sequence is a monomorphism as soon as, at every stage, the next transition map kills
@@ -22,9 +23,32 @@ then form a sequence with zero transitions, whose colimit vanishes, and exactnes
 that colimit with the kernel of the morphism. This criterion detects injectivity on homology
 for complexes built by successively killing homology classes, such as K-flat resolutions
 obtained by attaching cells.
+
+Exactness of sequential colimits also implies exactness of countable coproducts, one index type at
+a time (`CategoryTheory.hasExactColimitsOfShape_discrete_of_nat`).
 -/
 
 public section
+
+namespace CategoryTheory
+
+open Limits
+
+/-- If colimits indexed by `ℕ` are exact, then so are coproducts indexed by a countable type `J`.
+Unlike Mathlib's `CountableAB4.of_countableAB5`, this only assumes that coproducts indexed by `J`
+exist, and it takes biproducts from the finite limits of a preadditive category. -/
+theorem hasExactColimitsOfShape_discrete_of_nat (C : Type*) [Category* C] [Preadditive C]
+    [HasFiniteLimits C] [HasColimitsOfShape ℕ C] [HasExactColimitsOfShape ℕ C]
+    (J : Type*) [Countable J] [HasColimitsOfShape (Discrete J) C] :
+    HasExactColimitsOfShape (Discrete J) C := by
+  have : HasFiniteBiproducts C := .of_hasFiniteProducts
+  have : HasColimitsOfShape (Finset (Discrete J)) C :=
+    Functor.Final.hasColimitsOfShape_of_final
+      (IsFiltered.sequentialFunctor (Finset (Discrete J)))
+  have := hasExactColimitsOfShape_of_final C (IsFiltered.sequentialFunctor (Finset (Discrete J)))
+  exact hasExactColimitsOfShape_discrete_of_hasExactColimitsOfShape_finset_discrete C J
+
+end CategoryTheory
 
 namespace CategoryTheory.Limits
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.MatrixPolynomial
 public import TauCeti.RepresentationTheory.Symmetric.TensorAction.Diagonal
-public import TauCeti.RingTheory.MvPolynomial.Homogeneous
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # The diagonal invariant model of rectangular matrix forms

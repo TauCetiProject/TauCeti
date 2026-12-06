@@ -78,7 +78,8 @@ in charts are Mathlib's `TestFunction.integralAgainstBilinCLM`, the map underlyi
   readings from a chart cover.
 * `TauCeti.BundleDistribution.ofSection`: the distributional section of a section, zero unless
   the section is locally integrable, with `TauCeti.BundleDistribution.ofSection_apply`,
-  `TauCeti.BundleDistribution.ofSection_zero`, `TauCeti.BundleDistribution.ofSection_add`,
+  `TauCeti.BundleDistribution.ofSection_zero`, `TauCeti.BundleDistribution.ofSection_add` (for
+  bundle tests `TauCeti.BundleDistribution.ofSection_coe_add`),
   `TauCeti.BundleDistribution.ofSection_smul` and `TauCeti.BundleDistribution.ofSection_sum`; it
   only depends on the readings almost everywhere (`TauCeti.BundleDistribution.ofSection_congr_ae`).
 * `TauCeti.trivializationAt_scalarDensity_apply_one`, `TauCeti.coordChangeL_scalarDensity_apply`:
@@ -164,8 +165,7 @@ theorem coordChangeL_scalarDensity_apply {α β x : M}
         (extChartAt I α x)).det| • w := by
   have hb (γ : M) (hγ : x ∈ (extChartAt I γ).source) : x ∈ (trivializationAt (ℝ →L[ℝ] ℝ)
       (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) γ).baseSet := by
-    rw [hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-      Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
+    rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
     exact ⟨by simp, by rwa [← extChartAt_source (I := I)]⟩
   ext
   rw [Trivialization.coordChangeL_apply _ _ ⟨hb β hβ, hb α hα⟩,
@@ -461,8 +461,7 @@ theorem source_subset_of_subset_baseSet :
     c.source ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
   intro x hx
   have h := hct hx
-  rw [hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-    Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet] at h
+  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt] at h
   exact ⟨h.2, h.1⟩
 
 omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Space M] in
@@ -776,6 +775,15 @@ theorem BundleDistribution.ofSection_add {u v : (x : M) → W x}
   funext x
   exact map_add (φ x) (u x) (v x)
 
+/-- The distributional section of a sum of bundle tests is the sum of their distributional
+sections. -/
+@[simp]
+theorem BundleDistribution.ofSection_coe_add (u v : BundleTest I G W) :
+    BundleDistribution.ofSection I G (⇑u + ⇑v) =
+      BundleDistribution.ofSection I G ⇑u + BundleDistribution.ofSection I G ⇑v :=
+  BundleDistribution.ofSection_add (u.contMDiff.continuous.locallyIntegrableSection I)
+    (v.contMDiff.continuous.locallyIntegrableSection I)
+
 /-- The distributional section of the zero section is zero. -/
 @[simp]
 theorem BundleDistribution.ofSection_zero :
@@ -787,9 +795,10 @@ theorem BundleDistribution.ofSection_zero :
 
 /-- The distributional section of a constant multiple of a section is the multiple of its
 distributional section. -/
+@[simp]
 theorem BundleDistribution.ofSection_smul (u : (x : M) → W x) (a : ℝ) :
-    BundleDistribution.ofSection I G (fun x ↦ a • u x) =
-      a • BundleDistribution.ofSection I G u := by
+    BundleDistribution.ofSection I G (a • u) = a • BundleDistribution.ofSection I G u := by
+  rw [Pi.smul_def]
   by_cases hu : LocallyIntegrableSection I G u
   · ext φ
     rw [smul_apply, BundleDistribution.ofSection_apply (hu.smul a),

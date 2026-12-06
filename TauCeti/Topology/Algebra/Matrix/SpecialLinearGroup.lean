@@ -26,6 +26,8 @@ a ring without zero divisors its centre is finite, hence compact.
 
 ## Main results
 
+* `RingHom.discreteTopology_range_specialLinearGroup_map`: a ring homomorphism with discrete
+  range induces a map of special linear groups with discrete range.
 * `Matrix.SpecialLinearGroup.tendsto_iff_tendsto_apply`: convergence in `SL(n, R)` is entrywise
   convergence.
 * `Matrix.SpecialLinearGroup.instContinuousSMulVec`: `SL(n, R)` acts jointly continuously on
@@ -51,6 +53,27 @@ public section
 
 open Filter Topology
 open scoped MatrixGroups
+
+/-- If the range of `f` is discrete in `S`, then the image of scalar extension
+from `SL(n, R)` to `SL(n, S)` is discrete. -/
+theorem RingHom.discreteTopology_range_specialLinearGroup_map
+    {n R S : Type*} [Fintype n] [DecidableEq n] [CommRing R] [CommRing S] [TopologicalSpace S]
+    (f : R →+* S) (hf : DiscreteTopology (Set.range f)) :
+    DiscreteTopology (Matrix.SpecialLinearGroup.map (n := n) f).range := by
+  let m := Matrix.SpecialLinearGroup.map (n := n) f
+  let entries (A : m.range) (i j : n) : Set.range f :=
+    ⟨A.val i j, by
+      obtain ⟨B, hB⟩ := A.property
+      refine ⟨B i j, ?_⟩
+      rw [← hB]
+      simp only [m, Matrix.SpecialLinearGroup.map_apply_coe, Matrix.map_apply]⟩
+  have hcoe : IsEmbedding
+      (Pi.map fun _ : n ↦ Pi.map fun _ : n ↦ (Subtype.val : Set.range f → S)) :=
+    .piMap fun _ ↦ .piMap fun _ ↦ .subtypeVal
+  have hmat : IsEmbedding (fun A : m.range ↦ (A.val : Matrix n n S)) :=
+    IsEmbedding.subtypeVal.comp IsEmbedding.subtypeVal
+  have hentries : IsEmbedding entries := hcoe.of_comp_iff.mp hmat
+  exact hentries.discreteTopology
 
 namespace Matrix.SpecialLinearGroup
 

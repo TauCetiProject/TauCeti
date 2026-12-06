@@ -238,7 +238,8 @@ private theorem continuousOn_projectionInCoordinates_of_bound
     simp only [mem_graphOn, mem_univ, true_and, mem_preimage, mem_ofPred_eq, one_smul, g, P]
     exact projectionInCoordinates_eq_iff V W hcompl e (hU x x.property) A
   exact continuousOn_iff_continuous_domRestrict.mpr <| continuousOn_univ.mp <|
-    TauCeti.continuousOn_of_isClosed_graphOn hp (isCompact_closedBall 0 R)
+    TauCeti.continuousOn_of_closure_graphOn_inter_subset
+      (Set.inter_subset_left.trans hp.closure_subset) (isCompact_closedBall 0 R)
       (fun x _ ↦ by
         simpa only [Set.domRestrict_apply, Metric.mem_closedBall, dist_zero_right]
           using hR x x.property)

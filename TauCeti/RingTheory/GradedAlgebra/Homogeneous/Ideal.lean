@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Lattice
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Idempotents
+public import Mathlib.RingTheory.Ideal.Colon
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.RingTheory.Idempotents.Primitive.Decomposition
@@ -21,7 +22,9 @@ which `TauCeti.GradedModuleCat.ofIdeal` turns into a projective graded module.
 
 This file also proves the absorption lemmas for componentwise membership: if every homogeneous
 component of `x` lies in an ideal, then so does every homogeneous component of `a * x`, and, when
-the ideal is two-sided, of `x * a`.
+the ideal is two-sided, of `x * a`. In a commutative graded ring, the colon ideal `J : y` of a
+homogeneous ideal `J` by a homogeneous element `y` is homogeneous; for `y ∉ J` this is the
+annihilator of the class of `y` in `A ⧸ J`.
 
 Finally, the irrelevant ideal `A₊` is two-sided, and in a graded algebra whose degree-zero part
 is contained in the image of the scalars, every element is its constant term plus an element of
@@ -37,6 +40,8 @@ ordered additive commutative grading monoid, the setting of Mathlib's
   homogeneous.
 * `Ideal.proj_mul_mem_left` and `Ideal.proj_mul_mem_right`: the absorption lemmas. The right one
   asks the ideal to be two-sided, through `Ideal.IsTwoSided`.
+* `Ideal.IsHomogeneous.colon_singleton`: the colon ideal of a homogeneous ideal by a homogeneous
+  element is homogeneous.
 * `CompleteOrthogonalIdempotents.mem_zero_of_isHomogeneous_span`: a complete family of orthogonal
   idempotents with homogeneous left ideals consists of degree-zero elements.
 * `TauCeti.GradedAlgebra.isTwoSided_toIdeal_irrelevant`: the irrelevant ideal is two-sided, so when
@@ -115,6 +120,25 @@ theorem proj_mul_mem_right [I.IsTwoSided] {x : A} (hx : ∀ i, GradedRing.proj �
 
 end Ideal
 
+namespace Ideal.IsHomogeneous
+
+variable {ι σ A : Type*} [CommSemiring A] [DecidableEq ι] [AddLeftCancelMonoid ι] [SetLike σ A]
+  [AddSubmonoidClass σ A] {𝒜 : ι → σ} [GradedRing 𝒜]
+
+/-- **Colon ideals of homogeneous ideals are homogeneous.** In a commutative graded ring, the
+colon ideal `J : y = {s | s * y ∈ J}` of a homogeneous ideal `J` by a homogeneous element `y` is
+homogeneous. -/
+theorem colon_singleton {J : Ideal A} (hJ : J.IsHomogeneous 𝒜) {y : A}
+    (hy : SetLike.IsHomogeneousElem 𝒜 y) : (J.colon {y}).IsHomogeneous 𝒜 := by
+  obtain ⟨d, hd⟩ := hy
+  intro i s hs
+  rw [Submodule.mem_colon_singleton, smul_eq_mul, mul_comm] at hs ⊢
+  -- the component of degree `d + i` of `y * s` is `y` times the component of degree `i` of `s`
+  rw [← DirectSum.coe_decompose_mul_add_of_left_mem 𝒜 hd]
+  exact hJ _ hs
+
+end Ideal.IsHomogeneous
+
 section CompleteOrthogonalIdempotents
 
 variable {ι σ A : Type*} [Semiring A] [DecidableEq ι] [AddMonoid ι] [SetLike σ A]
@@ -133,7 +157,7 @@ theorem CompleteOrthogonalIdempotents.mem_zero_of_isHomogeneous_span
     have hmem j : (decompose 𝒜 (e j) p : A) ∈ Ideal.span {e j} :=
       hI j p (Ideal.mem_span_singleton_self _)
     have hsum : ∑ j, (decompose 𝒜 (e j) p : A) = 0 := by
-      rw [← AddSubmonoidClass.coe_finsetSum, ← DirectSum.sum_apply, ← decompose_sum, he.complete]
+      rw [← DirectSum.coe_decompose_sum, he.complete]
       exact decompose_of_mem_ne 𝒜 SetLike.GradedOne.one_mem hp.symm
     exact he.isInternal_span_singleton.eq_of_finsetSum_eq (fun j _ ↦ hmem j)
       (fun _ _ ↦ zero_mem _) (hsum.trans Finset.sum_const_zero.symm) (Finset.mem_univ i)

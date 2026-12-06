@@ -94,7 +94,7 @@ theorem exists_eq_smul_of_apply_eq_apply {ρ : B →ₐ[K] Module.End K M}
   have hcenter : T.symm.toLinearMap ∘ₗ U ∈ Set.center (Module.End K M) := by
     refine Semigroup.mem_center_iff.2 fun g ↦ LinearMap.ext fun x ↦ ?_
     obtain ⟨b, rfl⟩ := hρ g
-    simp only [Module.End.mul_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_coe, hU]
+    simp only [Module.End.mul_eq_comp, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, hU]
     rw [T.eq_symm_apply, hT, T.apply_symm_apply]
   obtain ⟨c, hc', hc⟩ := Module.End.mem_center_iff.1 hcenter
   refine ⟨c, LinearMap.ext fun x ↦ ?_⟩

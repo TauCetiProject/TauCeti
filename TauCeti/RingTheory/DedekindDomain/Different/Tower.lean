@@ -80,17 +80,9 @@ theorem multiplicity_differentIdeal_tower (P : HeightOneSpectrum B)
   have hfiniteProd : FiniteMultiplicity Q.asIdeal
       (differentIdeal B C * (differentIdeal A B).map (algebraMap B C)) :=
     FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime Q.ne_bot Q.isPrime) hprod
-  have hfiniteMap : FiniteMultiplicity Q.asIdeal
-      ((differentIdeal A B).map (algebraMap B C)) := hfiniteProd.mul_right
-  have hfiniteAB : FiniteMultiplicity P.asIdeal (differentIdeal A B) :=
-    FiniteMultiplicity.of_prime_left (Ideal.prime_of_isPrime P.ne_bot P.isPrime) hAB
-  have he := Ideal.IsDedekindDomain.emultiplicity_map_eq_ramificationIdx'_mul hAB
-    P.irreducible Q.irreducible Q.ne_bot
-  rw [hfiniteMap.emultiplicity_eq_multiplicity, hfiniteAB.emultiplicity_eq_multiplicity,
-    P.asIdeal.ramificationIdx'_eq_ramificationIdx Q.asIdeal P.ne_bot] at he
   have hcoeff : multiplicity Q.asIdeal ((differentIdeal A B).map (algebraMap B C)) =
-      Q.asIdeal.ramificationIdx B * multiplicity P.asIdeal (differentIdeal A B) := by
-    exact_mod_cast he
+      Q.asIdeal.ramificationIdx B * multiplicity P.asIdeal (differentIdeal A B) :=
+    Ideal.IsDedekindDomain.multiplicity_map_eq_ramificationIdx_mul P.asIdeal Q.asIdeal Q.ne_bot _
   rw [differentIdeal_eq_differentIdeal_mul_differentIdeal A B C,
     multiplicity_mul (Ideal.prime_of_isPrime Q.ne_bot Q.isPrime) hfiniteProd, hcoeff]
 

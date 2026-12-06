@@ -103,6 +103,8 @@ defining `f ⋆[L] g` therefore converges almost everywhere
 * `MeasureTheory.MemLp.memLp_convolution`: `Lᵖ ⋆ Lʳ ⊆ Lᵠ` along a continuous bilinear map.
 * `MeasureTheory.MemLp.ae_convolutionExistsAt`: for `f ∈ Lᵖ` and `g ∈ Lʳ`, the integrand of the
   convolution is integrable at almost every point.
+* `ENNReal.inv_one_add_inv_sub_inv_ne_top`: for `1 ≤ p` and `q < ∞`, the exponent of the next item
+  is finite.
 * `ENNReal.inv_one_add_inv_sub_inv_spec`: for `1 ≤ p ≤ q ≤ ∞`, the exponent
   `r = (1 + 1/q - 1/p)⁻¹` satisfies `1 ≤ r` and `1/r + 1/p = 1 + 1/q`, so Young's inequality maps
   `Lᵖ` to `Lᵠ`.
@@ -475,5 +477,12 @@ theorem inv_one_add_inv_sub_inv_spec {p q : ℝ≥0∞} (hp : 1 ≤ p) (hpq : p 
   · rw [one_div, ← toReal_inv, inv_inv, toReal_sub_of_le hp1 (add_ne_top.2 ⟨one_ne_top, hq1⟩),
       toReal_add one_ne_top hq1, toReal_inv, toReal_inv, toReal_one]
     ring
+
+/-- For `1 ≤ p` and `q < ∞`, the exponent `r` of `ENNReal.inv_one_add_inv_sub_inv_spec`, given by
+`1/r = 1 + 1/q - 1/p`, is finite. -/
+theorem inv_one_add_inv_sub_inv_ne_top {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq : q ≠ ∞) :
+    (1 + q⁻¹ - p⁻¹)⁻¹ ≠ ∞ := by
+  rw [inv_ne_top, ne_eq, tsub_eq_zero_iff_le, not_le]
+  exact (ENNReal.inv_le_one.2 hp).trans_lt (lt_add_right one_ne_top (ENNReal.inv_ne_zero.2 hq))
 
 end ENNReal

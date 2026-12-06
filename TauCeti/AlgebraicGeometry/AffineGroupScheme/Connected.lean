@@ -86,6 +86,25 @@ theorem geometricallyConnectedCommHopfAlg_iff_geometricallyConnected_hopfSpec
   · intro h K _ _
     exact (pullbackSpecIso k H K).hom.homeomorph.connectedSpace_iff.mp (h K)
 
+/-- An affine group with connected spectrum is geometrically connected over its base
+field. The counit supplies the rational point of the spectrum. -/
+theorem geometricallyConnectedCommHopfAlgProperty.of_connectedSpace (k : Type u) [Field k]
+    (H : CommHopfAlgCat.{u} k) [ConnectedSpace (PrimeSpectrum H)] :
+    geometricallyConnectedCommHopfAlgProperty k H := by
+  rw [geometricallyConnectedCommHopfAlg_iff_geometricallyConnected_hopfSpec,
+    morphismProperty_hopfSpec_obj_X_hom_iff (P := @GeometricallyConnected) k H]
+  let ε := Bialgebra.counitAlgHom k H
+  have he : CommRingCat.ofHom (algebraMap k H) ≫ CommRingCat.ofHom ε.toRingHom =
+      𝟙 (CommRingCat.of k) := by
+    ext x
+    exact ε.commutes x
+  have hc : Spec.map (CommRingCat.ofHom ε.toRingHom) ≫
+      Spec.map (CommRingCat.ofHom (algebraMap k H)) = 𝟙 _ := by
+    rw [← Spec.map_comp, he, Spec.map_id]
+  let _ : ConnectedSpace (Spec (CommRingCat.of H)) :=
+    inferInstanceAs (ConnectedSpace (PrimeSpectrum H))
+  exact geometricallyConnected_of_section hc
+
 /-- Under the affine Hopf/group-scheme anti-equivalence, the inverse image of geometric
 connectedness on affine group schemes is geometric connectedness of coordinate Hopf algebras. -/
 theorem geometricallyConnectedAffineGroupSchemeProperty_inverseImage

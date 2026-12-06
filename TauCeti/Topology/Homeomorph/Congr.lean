@@ -89,23 +89,25 @@ theorem homeoCongr_symm (e : M ≃ₜ N) : (homeoCongr e).symm = homeoCongr e.sy
 
 /-- The continuous map underlying the unit self-homeomorphism is the identity. -/
 @[simp]
-theorem ofClass_one : ((1 : M ≃ₜ M) : C(M, M)) = ContinuousMap.id M :=
+theorem ofClass_one : (1 : M ≃ₜ M).toContinuousMap = ContinuousMap.id M :=
   (rfl)
 
 /-- The continuous map underlying a product of self-homeomorphisms is the composite. -/
 @[simp]
-theorem ofClass_mul (f g : M ≃ₜ M) : ((f * g : M ≃ₜ M) : C(M, M)) = (f : C(M, M)).comp g :=
+theorem ofClass_mul (f g : M ≃ₜ M) :
+    (f * g : M ≃ₜ M).toContinuousMap = f.toContinuousMap.comp g.toContinuousMap :=
   (rfl)
 
 /-- The continuous map underlying the inverse of a self-homeomorphism is its inverse map. -/
 @[simp]
-theorem ofClass_inv (f : M ≃ₜ M) : ((f⁻¹ : M ≃ₜ M) : C(M, M)) = (f.symm : C(M, M)) :=
+theorem ofClass_inv (f : M ≃ₜ M) : (f⁻¹ : M ≃ₜ M).toContinuousMap = f.symm.toContinuousMap :=
   (rfl)
 
 /-- The continuous map underlying a conjugate is `e ∘ φ ∘ e⁻¹`. -/
 @[simp]
 theorem ofClass_homeoCongr (e : M ≃ₜ N) (φ : M ≃ₜ M) :
-    (homeoCongr e φ : C(N, N)) = (e : C(M, N)).comp ((φ : C(M, M)).comp e.symm) :=
+    (homeoCongr e φ).toContinuousMap =
+      e.toContinuousMap.comp (φ.toContinuousMap.comp e.symm.toContinuousMap) :=
   (rfl)
 
 end Homeomorph

@@ -515,16 +515,6 @@ section SecondPage
 variable {B : _root_.TopCat.{u}} [T2Space B] [CWComplex (univ : Set B)] (F : _root_.TopCat.{u})
   (K : Type u) [Field K]
 
-/-- The differential of the first page into `pq` starts at `(a - 2, b + 1)`. -/
-private lemma up'_rel_two (pq : ℤ × ℤ) :
-    (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).Rel (pq.1 - 2, pq.2 + 1) pq :=
-  Prod.ext (by simp only [Prod.fst_add]; lia) (by simp only [Prod.snd_add]; lia)
-
-/-- The differential of the first page out of `pq` ends at `(a + 2, b - 1)`. -/
-private lemma up'_rel_two' (pq : ℤ × ℤ) :
-    (ComplexShape.up' ((2, 1 - 2) : ℤ × ℤ)).Rel pq (pq.1 + 2, pq.2 - 1) :=
-  Prod.ext (by simp only [Prod.fst_add]) (by simp only [Prod.snd_add]; lia)
-
 /-- The identification of the first page at the target of the first differential out of the
 column `k`; for `k = 0` both sides vanish. -/
 private def thirdIso (q : ℕ) : (k : ℕ) → (pq pq₀ : ℤ × ℤ) → pq.2 = k - 1 → pq₀.2 = k - 1 →
@@ -566,8 +556,10 @@ private def pageTwoHomologyIso (k q : ℕ) (pq pq₀ : ℤ × ℤ) (hb : pq.2 = 
       ((serreSpectralSequence univ (𝟙 B) K).page 2).homology pq₀ ⊗
         ((singularHomologyFunctor _ q).obj (ModuleCat.of K K)).obj F :=
   ((serreSpectralSequence univ (fst B F) K).page 2).homologyIsoSc' _ pq _
-      ((ComplexShape.up' _).prev_eq' (up'_rel_two pq))
-      ((ComplexShape.up' _).next_eq' (up'_rel_two' pq)) ≪≫
+      ((ComplexShape.up' _).prev_eq'
+        (ComplexShape.up'_rel_two (p' := pq.1) (q' := pq.2) (by lia) (by lia)))
+      ((ComplexShape.up' _).next_eq'
+        (ComplexShape.up'_rel_two (p := pq.1) (q := pq.2) (by lia) (by lia))) ≪≫
     ShortComplex.homologyMapIso (ShortComplex.isoMk
       (S₂ := (((serreSpectralSequence univ (𝟙 B) K).page 2).sc' (pq₀.1 - 2, pq₀.2 + 1) pq₀
         (pq₀.1 + 2, pq₀.2 - 1)).map (tensorRight _))
@@ -582,8 +574,10 @@ private def pageTwoHomologyIso (k q : ℕ) (pq pq₀ : ℤ × ℤ) (hb : pq.2 = 
       (d_comp_thirdIso_hom F K q k pq pq₀ hb hb₀ ha ha₀).symm) ≪≫
     ShortComplex.mapHomologyIso _ (tensorRight _) ≪≫
     whiskerRightIso (((serreSpectralSequence univ (𝟙 B) K).page 2).homologyIsoSc' _ pq₀ _
-      ((ComplexShape.up' _).prev_eq' (up'_rel_two pq₀))
-      ((ComplexShape.up' _).next_eq' (up'_rel_two' pq₀))).symm _
+      ((ComplexShape.up' _).prev_eq'
+        (ComplexShape.up'_rel_two (p' := pq₀.1) (q' := pq₀.2) (by lia) (by lia)))
+      ((ComplexShape.up' _).next_eq'
+        (ComplexShape.up'_rel_two (p := pq₀.1) (q := pq₀.2) (by lia) (by lia)))).symm _
 
 /-- On the class of a cycle, `pageTwoHomologyIso` is the class of the corresponding cycle of the
 first page of the skeletal filtration of `B`, tensored with `H_q(F; K)`. -/

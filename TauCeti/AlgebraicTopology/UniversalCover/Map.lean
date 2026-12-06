@@ -194,11 +194,12 @@ theorem map_basepoint (f : C(X, Y)) (hf : f x₀ = y₀)
 `e : X ≃ₜ Y` with `e x₀ = y₀` carrying the subgroup `H` of `π₁(X, x₀)` onto the subgroup `H'` of
 `π₁(Y, y₀)`. Its inverse is induced by `e.symm`. -/
 def congr (e : X ≃ₜ Y) (h : e x₀ = y₀)
-    (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H) :
+    (hH : ∀ g, FundamentalGroup.mapOfEq e.toContinuousMap h g ∈ H' ↔ g ∈ H) :
     SubgroupQuotient x₀ H ≃ₜ SubgroupQuotient y₀ H' where
-  toFun := map (e : C(X, Y)) h fun g hg ↦ (hH g).2 hg
-  invFun := map (e.symm : C(Y, X)) (e.symm_apply_eq.mpr h.symm) fun g hg ↦ (hH _).1 <| by
-    rwa [FundamentalGroup.mapOfEq_mapOfEq_of_comp_eq_id _ _ _ h e.toContinuousMap_comp_symm]
+  toFun := map e.toContinuousMap h fun g hg ↦ (hH g).2 hg
+  invFun := map e.symm.toContinuousMap (e.symm_apply_eq.mpr h.symm) fun g hg ↦ (hH _).1 <| by
+    erw [FundamentalGroup.mapOfEq_mapOfEq_of_comp_eq_id _ _ _ h e.toContinuousMap_comp_symm]
+    exact hg
   left_inv := Quotient.ind fun u ↦ congrArg Quotient.mk''
     (map_map_of_comp_eq_id _ _ h _ e.symm_comp_toContinuousMap u)
   right_inv := Quotient.ind fun u ↦ congrArg Quotient.mk''
@@ -210,22 +211,24 @@ def congr (e : X ≃ₜ Y) (h : e x₀ = y₀)
 the class of its image. -/
 @[simp]
 theorem congr_mk (e : X ≃ₜ Y) (h : e x₀ = y₀)
-    (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H) (u : UniversalCover x₀) :
+    (hH : ∀ g, FundamentalGroup.mapOfEq e.toContinuousMap h g ∈ H' ↔ g ∈ H)
+    (u : UniversalCover x₀) :
     congr e h hH (Quotient.mk'' u) =
-      Quotient.mk'' (UniversalCover.map (e : C(X, Y)) h u) :=
+      Quotient.mk'' (UniversalCover.map e.toContinuousMap h u) :=
   (rfl)
 
 /-- The inverse of the homeomorphism of subgroup quotients is induced by `e.symm`. -/
 @[simp]
 theorem congr_symm_mk (e : X ≃ₜ Y) (h : e x₀ = y₀)
-    (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H) (u : UniversalCover y₀) :
+    (hH : ∀ g, FundamentalGroup.mapOfEq e.toContinuousMap h g ∈ H' ↔ g ∈ H)
+    (u : UniversalCover y₀) :
     (congr e h hH).symm (Quotient.mk'' u) =
-      Quotient.mk'' (UniversalCover.map (e.symm : C(Y, X)) (e.symm_apply_eq.mpr h.symm) u) :=
+      Quotient.mk'' (UniversalCover.map e.symm.toContinuousMap (e.symm_apply_eq.mpr h.symm) u) :=
   (rfl)
 
 /-- The homeomorphism of subgroup quotients matches the distinguished points. -/
 theorem congr_basepoint (e : X ≃ₜ Y) (h : e x₀ = y₀)
-    (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H) :
+    (hH : ∀ g, FundamentalGroup.mapOfEq e.toContinuousMap h g ∈ H' ↔ g ∈ H) :
     congr e h hH (basepoint x₀ H) = basepoint y₀ H' :=
   map_basepoint _ _ fun g hg ↦ (hH g).2 hg
 
@@ -246,7 +249,7 @@ theorem subgroupQuotientProj_map {H : Subgroup (FundamentalGroup X x₀)}
 @[simp]
 theorem subgroupQuotientProj_congr {H : Subgroup (FundamentalGroup X x₀)}
     {H' : Subgroup (FundamentalGroup Y y₀)} (e : X ≃ₜ Y) (h : e x₀ = y₀)
-    (hH : ∀ g, FundamentalGroup.mapOfEq (e : C(X, Y)) h g ∈ H' ↔ g ∈ H)
+    (hH : ∀ g, FundamentalGroup.mapOfEq e.toContinuousMap h g ∈ H' ↔ g ∈ H)
     (q : SubgroupQuotient x₀ H) :
     subgroupQuotientProj y₀ H' (SubgroupQuotient.congr e h hH q) =
       e (subgroupQuotientProj x₀ H q) :=

@@ -48,6 +48,7 @@ space used in the definition of a triangulation (`TauCeti.IsTriangulable`).
   a closed coordinate simplex form its convex hull.
 * `mem_range_faceInclusion_carrier`, `iUnion_range_faceInclusion`: closed faces cover the
   realization, with each point in the face of its carrier.
+* `isClosedEmbedding_faceInclusion`: every closed simplex is closed embedded in the realization.
 * `isQuotientMap_sigma_faceInclusion`: the closed faces present the realization as a quotient.
   By Mathlib's `compactlyGeneratedSpace_of_coinduced`, the realization is compactly generated.
 * `isClosedMap_of_locallyFinite_faceInclusion`: a continuous map into a Hausdorff space is closed
@@ -133,6 +134,24 @@ theorem sum_faceBarycenter_eq_one_of_subset (K : AbstractSimplicialComplex ι) (
   simp only [faceBarycenter_apply]
   rw [Finset.sum_ite_mem, Finset.inter_eq_right.mpr hσs, Finset.sum_const, nsmul_eq_mul,
     mul_inv_cancel₀ hcard]
+
+/-- Pushing the barycenter of a face `σ` forward along a vertex map `f` injective on `σ` gives the
+barycenter of the image face. -/
+theorem mapDomain_faceBarycenter (K : AbstractSimplicialComplex ι) {κ : Type*} [DecidableEq κ]
+    {L : AbstractSimplicialComplex κ} {f : ι → κ} (σ : Face K) (τ : Face L)
+    (hf : Set.InjOn f σ.val) (hτ : τ.val = σ.val.image f) :
+    Finsupp.mapDomain f (faceBarycenter K σ) = faceBarycenter L τ := by
+  ext w
+  by_cases hw : w ∈ τ.val
+  · obtain ⟨v, hv, rfl⟩ := Finset.mem_image.1 (hτ ▸ hw)
+    rw [Finsupp.mapDomain_apply' σ.val _ (by rw [support_faceBarycenter]) hf hv]
+    simp only [faceBarycenter_apply, hv, ↓reduceIte, hτ, Finset.mem_image_of_mem f hv,
+      Finset.card_image_of_injOn hf]
+  · rw [faceBarycenter_apply, ite_eq_right hw, ← Finsupp.notMem_support_iff]
+    intro h
+    have := Finsupp.mapDomain_support h
+    rw [support_faceBarycenter, ← hτ] at this
+    exact hw this
 
 /-- The topology induced by the coordinatewise topology on `ι → ℝ`. These are the domain
 topologies used to define the weak topology on the whole realization. -/
@@ -246,6 +265,17 @@ barycentric coordinates. -/
 instance instT2SpaceRealization (K : AbstractSimplicialComplex ι) : T2Space (Realization K) :=
   T2Space.of_injective_continuous
     (injective_realization_coe K) (continuous_realization_coe K)
+
+/-- A face inclusion is injective: it does not change barycentric coordinates. -/
+theorem faceInclusion_injective (K : AbstractSimplicialComplex ι) (σ : Face K) :
+    Function.Injective (faceInclusion K σ) := fun x y hxy =>
+  Subtype.ext <| by simpa only [faceInclusion_val] using congrArg Subtype.val hxy
+
+/-- Every closed simplex is closed embedded in the weak realization, since it is compact and the
+realization is Hausdorff. -/
+theorem isClosedEmbedding_faceInclusion (K : AbstractSimplicialComplex ι) (σ : Face K) :
+    Topology.IsClosedEmbedding (faceInclusion K σ) :=
+  (continuous_faceInclusion K σ).isClosedEmbedding (faceInclusion_injective K σ)
 
 /-- The coordinate image of every abstract face is a face of the geometric complex. -/
 theorem image_single_mem_standardGeometricComplex_faces {K : AbstractSimplicialComplex ι}

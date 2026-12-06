@@ -5,13 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Matrix.Contraction
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.Sobolev.W1p.Zero
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 import TauCeti.Analysis.PDE.Ellipticity.Contraction
 import TauCeti.Analysis.MeanInequalities.Pow
 import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.Ball
-import TauCeti.Analysis.PDE.Regularity.Hessian.OscillationDecay
+import TauCeti.Analysis.PDE.Regularity.Hessian.Oscillation.Decay
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.Lp.Restriction
@@ -36,9 +37,10 @@ in the whole space and up to a flat boundary. Neither needs the sharp function m
   (`TauCeti.PDE.setAverage_norm_contraction_rpow_le`).
 * **One ball for constant coefficients.** Let `A` be uniformly elliptic with constants `λ, Λ`,
   `κ ≥ 1`, and `u ∈ W^{2,s}(Ω)`, `γ ≤ s`, on an open set `Ω` containing `B_{κρ} = B(c, κ ρ)`.
-  With no equation assumed, there is `C = C(n, γ, λ, Λ)` such that
+  With no equation assumed, there is `C = C(n, γ, λ, Λ)` such that, for every constant
+  endomorphism `M`,
 
-  `⨍_{B_ρ} ‖D²u - (D²u)_{B_ρ}‖^γ ≤ C κ^(-γ) ⨍_{B_{κρ}} ‖D²u‖^γ`
+  `⨍_{B_ρ} ‖D²u - (D²u)_{B_ρ}‖^γ ≤ C κ^(-γ) ⨍_{B_{κρ}} ‖D²u - M‖^γ`
   `  + C κ^(n + 1) ⨍_{B_{κρ}} |∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu|^γ`
 
   (`TauCeti.PDE.exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add`).
@@ -303,9 +305,9 @@ private theorem le_div_rpow_mul_add_mul_pow_mul {O C₀ γ κ L P Uh U W G : ℝ
 `1 < γ` and `0 < λ`. There is `C > 0`, depending only on `n`, `γ`, `λ` and `Λ`, with the
 following property. Let `A` be a constant matrix, uniformly elliptic with constants `λ, Λ`, let
 `κ ≥ 1` and `0 < ρ`, and let `u ∈ W^{2,s}(Ω)`, `γ ≤ s`, on an open set `Ω` containing the ball
-`B_{κρ} = B(c, κ ρ)`. Then
+`B_{κρ} = B(c, κ ρ)`. Then, for every constant endomorphism `M`,
 
-`⨍_{B_ρ} ‖D²u - (D²u)_{B_ρ}‖^γ ≤ C κ^(-γ) ⨍_{B_{κρ}} ‖D²u‖^γ`
+`⨍_{B_ρ} ‖D²u - (D²u)_{B_ρ}‖^γ ≤ C κ^(-γ) ⨍_{B_{κρ}} ‖D²u - M‖^γ`
 `  + C κ^(n + 1) ⨍_{B_{κρ}} |∑ᵢⱼ Aᵢⱼ ∂ᵢ∂ⱼu|^γ`,
 
 where `(D²u)_{B_ρ}` is the average of `D²u` over `B_ρ`. No equation is assumed: the last term
@@ -319,12 +321,13 @@ theorem exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add 
     ∃ C : ℝ, 0 < C ∧ ∀ {s : ℝ≥0∞} [Fact (1 ≤ s)]
       {Omega : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))}
       {A : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {c : EuclideanSpace ℝ (Fin (n + 1))} {ρ κ : ℝ}
-      (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega s 2),
+      (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) Omega s 2)
+      (M : EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))),
       ENNReal.ofReal γ ≤ s → 0 < ρ → 1 ≤ κ → ball c (κ * ρ) ⊆ Omega →
       UniformlyEllipticOn (ball c (κ * ρ)) (fun _ => A) lam Lam →
       ⨍ y in ball c ρ,
           ‖Wkp.iteratedGradient 1 u y - ⨍ z in ball c ρ, Wkp.iteratedGradient 1 u z‖ ^ γ ≤
-        C / κ ^ γ * (⨍ y in ball c (κ * ρ), ‖Wkp.iteratedGradient 1 u y‖ ^ γ) +
+        C / κ ^ γ * (⨍ y in ball c (κ * ρ), ‖Wkp.iteratedGradient 1 u y - M‖ ^ γ) +
           C * κ ^ (n + 1) *
             ⨍ y in ball c (κ * ρ), ‖Matrix.contraction A (Wkp.iteratedGradient 1 u y)‖ ^ γ := by
   have hγ0 : 0 < γ := zero_lt_one.trans hγ
@@ -337,7 +340,7 @@ theorem exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add 
   set O : ℝ := 2 ^ (3 * (n + 1) + 4) * (((n + 1 : ℕ) : ℝ) + 1) * √(Lam / lam) ^ (n + 1 + 1)
   have hO : 0 ≤ O := by positivity
   refine ⟨2 ^ γ * 2 ^ (γ - 1) * (O ^ γ * 2 ^ (γ - 1) + 1) * (C₀ ^ γ + 1), by positivity, ?_⟩
-  intro s _ Omega A c ρ κ u hγs hρ hκ hcΩ hA
+  intro s _ Omega A c ρ κ u M hγs hρ hκ hcΩ hA
   set r := κ * ρ with hr_def
   have hκ0 : 0 < κ := zero_lt_one.trans_le hκ
   have hr : 0 < r := mul_pos hκ0 hρ
@@ -347,27 +350,25 @@ theorem exists_setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_add 
   -- Split `D²u = D²h + D²w` on `B_r`; `D²h` has decaying mean oscillation in `L^γ`.
   obtain ⟨h, w, hsplit, heqh, hw⟩ := exists_iteratedGradient_ae_eq_add hC₀0 hγ hC₀ hγs u
     (hA.lower_bound (mem_ball_self hr)) hAΛ c hr hcΩ
-  have hint : Integrable (fun x => ‖Wkp.iteratedGradient 1 h x - 0‖ ^ γ)
-      (volume.restrict (ball c r)) := by
-    simpa [ENNReal.toReal_ofReal hγ0.le] using
-      (Lp.memLp (Wkp.iteratedGradient 1 h)).integrable_norm_rpow (by simpa using hγ0)
-        ENNReal.ofReal_ne_top
+  have hint : Integrable (fun x => ‖Wkp.iteratedGradient 1 h x - M‖ ^ γ)
+      (volume.restrict (ball c r)) :=
+    (Lp.memLp (Wkp.iteratedGradient 1 h)).integrableOn_norm_sub_rpow_of_subset hγ0 le_rfl
+      subset_rfl measure_ball_lt_top.ne M
   have hdec := setAverage_ball_norm_iteratedGradient_sub_setAverage_rpow_le_of_sum_mul_inner_eq_zero
     (ι := Fin (n + 1)) (Lam := Lam) hA.pos (hA.lower_bound (mem_ball_self hr))
     (fun ξ => (toQuadraticForm'_le_norm_matrixBilinearForm_mul_sq A ξ).trans (by gcongr))
     h subset_rfl heqh hγ.le hint hρ.le (le_mul_of_one_le_left hρ.le hκ)
-  simp only [Fintype.card_fin, sub_zero] at hdec
+  simp only [Fintype.card_fin] at hdec
   rw [Real.mul_rpow hO (by positivity), show ρ / r = κ⁻¹ by rw [hr_def]; field_simp,
     Real.inv_rpow hκ0.le, ← div_eq_mul_inv] at hdec
   -- The mean oscillation of `D²u` against those of `D²h` and `D²w`.
-  have hHs : MemLp (Wkp.iteratedGradient 1 u : EuclideanSpace ℝ (Fin (n + 1)) →
-      EuclideanSpace ℝ (Fin (n + 1)) →L[ℝ] EuclideanSpace ℝ (Fin (n + 1))) (ENNReal.ofReal γ)
-      (volume.restrict (ball c r)) :=
-    (((Lp.memLp (Wkp.iteratedGradient 1 u)).restrict (ball c r)).mono_measure
-      (by rw [Measure.restrict_restrict measurableSet_ball, inter_eq_left.2 hcΩ])).mono_exponent
-        hγs
-  obtain ⟨hT1, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ
-    (le_mul_of_one_le_left hρ.le hκ) hHs (Lp.memLp _) (Lp.memLp _) hsplit
+  obtain ⟨hT1, -⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ.le
+    (le_mul_of_one_le_left hρ.le hκ) (Lp.memLp _) (Lp.memLp _) hsplit
+  obtain ⟨-, hT2⟩ := setAverage_norm_sub_setAverage_rpow_le_of_ae_eq_add hγ.le hρ.le
+    (le_mul_of_one_le_left hρ.le hκ) (H := fun x => Wkp.iteratedGradient 1 u x - M)
+    (Hh := fun x => Wkp.iteratedGradient 1 h x - M) (Hw := fun x => Wkp.iteratedGradient 1 w x)
+    ((Lp.memLp (Wkp.iteratedGradient 1 h)).sub (memLp_const M))
+    (Lp.memLp _) (hsplit.mono fun x hx => by simp only [hx]; abel)
   rw [finrank_euclideanSpace_fin, show r / ρ = κ by rw [hr_def]; field_simp] at hT1
   exact le_div_rpow_mul_add_mul_pow_mul hγ0 hκ hO hC₀0 (average_nonneg fun y => by positivity)
     (average_nonneg fun y => by positivity) (average_nonneg fun y => by positivity) hT1 hdec hT2 hw

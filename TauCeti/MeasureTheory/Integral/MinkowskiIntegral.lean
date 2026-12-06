@@ -14,6 +14,8 @@ public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.MeanInequalities
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
+import Mathlib.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.SpecialFunctions.Pow.Integral
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Integral.Lebesgue.Truncation
@@ -67,6 +69,9 @@ the average over `s` of its pointwise `ℓʳ` norm (`TauCeti.tsum_setLAverage_rp
   continuous in the variable of the `Lᵖ` norm.
 * `TauCeti.tsum_setLAverage_rpow_le`: Minkowski's inequality for the averages of a countable
   family.
+
+* `TauCeti.abs_integral_pair_rpow_le_of_ae_le`:
+  two-coordinate Minkowski for Bochner integrals.
 
 ## References
 
@@ -383,5 +388,47 @@ theorem tsum_setLAverage_rpow_le {κ : Type*} [Countable κ] [SFinite μ] (s : S
   simp only [lintegral_count, ← setLAverage_eq'] at key
   rw [one_div] at key
   exact (ENNReal.rpow_inv_le_iff (by linarith)).1 key
+
+/-- If the pointwise `ℓʳ` norm of two real functions is bounded by an integrable function
+`w` a.e., then the `ℓʳ` norm of their integrals is at most the integral of `w`.
+Nonintegrable coordinates contribute zero by the convention for the Bochner integral. -/
+theorem abs_integral_pair_rpow_le_of_ae_le {r : ℝ} (hr : 1 ≤ r)
+    {u v w : α → ℝ} (hw : Integrable w μ)
+    (h : ∀ᵐ x ∂μ, (|u x| ^ r + |v x| ^ r) ^ r⁻¹ ≤ w x) :
+    (|∫ x, u x ∂μ| ^ r + |∫ x, v x ∂μ| ^ r) ^ r⁻¹ ≤ ∫ x, w x ∂μ := by
+  classical
+  let s := ENNReal.ofReal r
+  have : Fact (1 ≤ s) := ⟨by simpa [s] using ENNReal.ofReal_le_ofReal hr⟩
+  let g (f : α → ℝ) := if Integrable f μ then f else 0
+  have hg (f : α → ℝ) : Integrable (g f) μ := by
+    by_cases hf : Integrable f μ <;> simp [g, hf]
+  have hgi (f : α → ℝ) : ∫ x, f x ∂μ = ∫ x, g f x ∂μ := by
+    by_cases hf : Integrable f μ
+    · simp [g, hf]
+    · simp [g, hf, integral_undef hf]
+  have hga (f : α → ℝ) (x : α) : |g f x| ≤ |f x| := by
+    by_cases hf : Integrable f μ <;> simp [g, hf]
+  let F (x : α) := WithLp.toLp s (g u x, g v x)
+  have hs : s.toReal = r := ENNReal.toReal_ofReal (zero_le_one.trans hr)
+  have hn (z : WithLp s (ℝ × ℝ)) : ‖z‖ = (|z.fst| ^ r + |z.snd| ^ r) ^ r⁻¹ := by
+    simp only [WithLp.prod_norm_eq_add (by rw [hs]; linarith) z, hs, one_div, Real.norm_eq_abs]
+  have hdom : ∀ᵐ x ∂μ, ‖F x‖ ≤ w x := by
+    filter_upwards [h] with x hx
+    refine le_trans ?_ hx
+    rw [hn]
+    dsimp only [F, WithLp.toLp_fst, WithLp.toLp_snd]
+    gcongr (?_ ^ r + ?_ ^ r) ^ r⁻¹ <;> apply hga
+  have hF : Integrable F μ := hw.mono'
+    ((WithLp.prodContinuousLinearEquiv s ℝ ℝ ℝ).symm.continuous.comp_aestronglyMeasurable
+      ((hg u).1.prodMk (hg v).1)) hdom
+  calc
+    _ = ‖∫ x, F x ∂μ‖ := by
+      have h₁ : ∫ x, g u x ∂μ = (∫ x, F x ∂μ).fst :=
+        (WithLp.fstL s ℝ ℝ ℝ).integral_comp_comm hF
+      have h₂ : ∫ x, g v x ∂μ = (∫ x, F x ∂μ).snd :=
+        (WithLp.sndL s ℝ ℝ ℝ).integral_comp_comm hF
+      rw [hgi u, hgi v, hn, h₁, h₂]
+    _ ≤ ∫ x, ‖F x‖ ∂μ := norm_integral_le_integral_norm _
+    _ ≤ _ := integral_mono_ae hF.norm hw hdom
 
 end TauCeti

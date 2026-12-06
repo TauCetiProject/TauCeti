@@ -63,31 +63,6 @@ variable {A₁ A₂ : Type*} [DecidableEq A₁] [DecidableEq A₂]
   {E₂ : A₂ → Type v} [∀ b, NormedAddCommGroup (E₂ b)] [∀ b, NormedSpace ℝ (E₂ b)]
   [∀ b, FiniteDimensional ℝ (E₂ b)] {ρ₂ : ∀ b, Representation ℝ (Γ₂ b) (E₂ b)}
 
-omit [DecidableEq A₁] [DecidableEq A₂] [∀ a, Finite (Γ₁ a)] [∀ b, Finite (Γ₂ b)] in
-/-- **Determinants on the obstruction space of a product atlas.** An element `g` of
-`Γ_I = ∏_(α ∈ I) Γ_α`, for a finite `I ⊆ A₁ ⊕ A₂`, acts on `E_I` with determinant the product of
-the determinants of its left part on `E₁_(I.toLeft)` and of its right part on `E₂_(I.toRight)`. -/
-theorem det_externalPi_sumElimRep (I : Finset (A₁ ⊕ A₂)) (g : (α : I) → Sum.elim Γ₁ Γ₂ α) :
-    LinearMap.det (Representation.externalPi (fun α : I ↦ sumElimRep ρ₁ ρ₂ α) g) =
-      LinearMap.det (Representation.externalPi (fun a : I.toLeft ↦ ρ₁ a)
-          ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) I I.toLeft I.toRight) g).1) *
-        LinearMap.det (Representation.externalPi (fun b : I.toRight ↦ ρ₂ b)
-          ((Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) I I.toLeft I.toRight) g).2) := by
-  -- The indices of `I` are its left indices and its right indices.
-  let e : I ≃ I.toLeft ⊕ I.toRight := Equiv.subtypeSum.trans
-    (Equiv.sumCongr (Equiv.subtypeEquivRight fun _ ↦ mem_toLeft.symm)
-      (Equiv.subtypeEquivRight fun _ ↦ mem_toRight.symm))
-  let p := (Equiv.piFinsetSum (Sum.elim Γ₁ Γ₂) I I.toLeft I.toRight) g
-  -- The left and right parts `p` of `g` act on the factors of `E_I` through `ρ₁` and `ρ₂`. The
-  -- equalities are stated as terms since `Sum.elim Γ₁ Γ₂ (.inl a)` is `Γ₁ a` only up to unfolding.
-  exact (Representation.det_externalPi _ _).trans <|
-    (Fintype.prod_equiv e _ (Sum.elim (fun a ↦ LinearMap.det (ρ₁ a (p.1 a)))
-      (fun b ↦ LinearMap.det (ρ₂ b (p.2 b))))
-      (by rintro ⟨a | b, h⟩ <;> simp only [sumElimRep_inl, sumElimRep_inr] <;> rfl)).trans <|
-    (Fintype.prod_sum_type _).trans <|
-    congrArg₂ (· * ·) (Representation.det_externalPi _ _).symm
-      (Representation.det_externalPi _ _).symm
-
 variable {T₁ : Finset A₁ → Type} [∀ I, TopologicalSpace (T₁ I)] [∀ I, T2Space (T₁ I)]
   {act₁ : ∀ I : Finset A₁, ((a : I) → Γ₁ a) →* (T₁ I ≃ₜ T₁ I)}
   {X₁ : Type*} [TopologicalSpace X₁] {d₁ : ℤ}
@@ -115,9 +90,9 @@ theorem IsLocallyOrientable.prod {𝒜₁ : ImplicitAtlas Γ₁ E₁ ρ₁ T₁ 
     have := sum_finrank_sumElim (E₁ := E₁) (E₂ := E₂) I
     omega
   -- The action of `g` is the product of the actions of its two parts.
-  have hmap : ((prodAct act₁ act₂ I g : _ ≃ₜ _) : C(_, _)) =
-      (act₁ I.toLeft (e g).1 : C(T₁ I.toLeft, T₁ I.toLeft)).prodMap
-        (act₂ I.toRight (e g).2 : C(T₂ I.toRight, T₂ I.toRight)) :=
+  have hmap : (prodAct act₁ act₂ I g).toContinuousMap =
+      (act₁ I.toLeft (e g).1).toContinuousMap.prodMap
+        (act₂ I.toRight (e g).2).toContinuousMap :=
     ContinuousMap.ext fun p ↦ prodAct_apply act₁ act₂ I g p
   -- The sign of the determinant of `g` is the product of the signs of its two parts.
   have hdet := (congrArg (fun r : ℝ ↦ ((SignType.sign r : SignType) : ℤ))

@@ -93,6 +93,25 @@ theorem relativeSpectralSubspace_mono (h : Ω ⊆ Ω') :
   relativeSpectralSubspace_le_iff.mpr fun _ hμ ↦ relativeEigenspace_le_relativeSpectralSubspace
     (h hμ)
 
+/-- **Symmetries preserve relative eigenspaces.** A surjective endomorphism `T` preserving both
+`g` and `q` maps each relative eigenspace into itself. -/
+theorem mapsTo_relativeEigenspace {T : V →ₗ[R] V} (hT : Function.Surjective T)
+    (hg : ∀ v w, g (T v) (T w) = g v w) (hq : ∀ v w, q (T v) (T w) = q v w) :
+    MapsTo T (g.relativeEigenspace q μ) (g.relativeEigenspace q μ) := fun v hv ↦ by
+  rw [SetLike.mem_coe, mem_relativeEigenspace_iff] at hv ⊢
+  intro w
+  obtain ⟨w, rfl⟩ := hT w
+  rw [hq, hg, hv]
+
+/-- **Symmetries preserve relative spectral subspaces.** A surjective endomorphism `T` preserving
+both `g` and `q` maps each relative spectral subspace into itself. -/
+theorem mapsTo_relativeSpectralSubspace {T : V →ₗ[R] V} (hT : Function.Surjective T)
+    (hg : ∀ v w, g (T v) (T w) = g v w) (hq : ∀ v w, q (T v) (T w) = q v w) :
+    MapsTo T (g.relativeSpectralSubspace q Ω) (g.relativeSpectralSubspace q Ω) :=
+  (relativeSpectralSubspace_le_iff (U := (g.relativeSpectralSubspace q Ω).comap T)).2
+    fun _ hμ _ hv ↦ relativeEigenspace_le_relativeSpectralSubspace hμ
+      (mapsTo_relativeEigenspace hT hg hq hv)
+
 @[simp]
 theorem relativeSpectralSubspace_empty : g.relativeSpectralSubspace q ∅ = ⊥ := by
   simp [relativeSpectralSubspace]
@@ -138,7 +157,8 @@ theorem relativeEigenspace_compl₁₂ (e : W ≃ₗ[R] V) :
         (q.compl₁₂ (e : W →ₗ[R] V) (e : W →ₗ[R] V)) μ =
       (g.relativeEigenspace q μ).comap (e : W →ₗ[R] V) := by
   ext v
-  simp only [mem_relativeEigenspace_iff, compl₁₂_apply, LinearEquiv.coe_coe, Submodule.mem_comap]
+  simp only [mem_relativeEigenspace_iff, compl₁₂_apply, LinearEquiv.coe_toLinearMap,
+      Submodule.mem_comap]
   exact ⟨fun h w ↦ by simpa using h (e.symm w), fun h w ↦ h (e w)⟩
 
 /-- **Naturality of relative spectral subspaces.** Pulling both forms back along a linear

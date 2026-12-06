@@ -65,8 +65,8 @@ theorem cyclotomicFixedField_le_iff (E : IntermediateField ℚ L) :
     χ.cyclotomicFixedField L ≤ E ↔ ∀ σ ∈ E.fixingSubgroup, χ (galEquivZMod n L σ) = 1 := by
   let := IsCyclotomicExtension.isGalois {n} ℚ L
   rw [cyclotomicFixedField, IsGalois.fixedField_le_iff_fixingSubgroup_le]
-  simp only [IsConcreteLE.le_iff, Subgroup.mem_comap, MonoidHom.mem_ker, MulEquiv.coe_toMonoidHom,
-    ← Units.val_eq_one, MulChar.coe_toUnitHom]
+  simp only [IsMemLE.le_iff_mem_imp_mem, Subgroup.mem_comap, MonoidHom.mem_ker,
+    MulEquiv.coe_toMonoidHom, ← Units.val_eq_one, MulChar.coe_toUnitHom]
 
 /-- The trivial character cuts out the ground field. -/
 @[simp] theorem cyclotomicFixedField_one :

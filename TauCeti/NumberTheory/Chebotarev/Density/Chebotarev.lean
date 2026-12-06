@@ -86,4 +86,22 @@ theorem hasDirichletDensity_iff_of_finite_symmDiff_frobeniusPrimeSet
   rw [NumberField.Set.hasDirichletDensity_iff_of_finite_symmDiff hS]
   exact ⟨fun h ↦ h.unique hC, fun h ↦ h ▸ hC⟩
 
+open Filter IsDedekindDomain in
+variable {K L} in
+/-- A property determined by a Frobenius class holds outside finitely many primes exactly when
+it holds on every class. -/
+theorem eventually_cofinite_iff_forall_frobeniusClass
+    {P : HeightOneSpectrum (𝓞 K) → Prop} {S : ConjClasses (L ≃ₐ[K] L) → Prop}
+    (h : ∀ {v C}, v ∈ frobeniusPrimeSet K L C → (P v ↔ S C)) :
+    (∀ᶠ v in cofinite, P v) ↔ ∀ C, S C := by
+  constructor
+  · intro hp C
+    obtain ⟨v, hv, hP⟩ :=
+      ((infinite_frobeniusPrimeSet K L C).frequently_cofinite.and_eventually hp).exists
+    exact (h hv).mp hP
+  · intro hC
+    filter_upwards [(ramifiedPrimes K L).eventually_cofinite_notMem] with v hv
+    obtain ⟨C, hvC, -⟩ := existsUnique_mem_frobeniusPrimeSet hv
+    exact (h hvC).mpr (hC C)
+
 end NumberField.Chebotarev

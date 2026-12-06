@@ -277,7 +277,7 @@ theorem kerLiftBialgEquiv_symm_apply (f : H →ₐc[R] K) (hf : Function.Surject
 lift. -/
 @[simp]
 theorem kerLiftBialgEquiv_toBialgHom (f : H →ₐc[R] K) (hf : Function.Surjective f) :
-    (kerLiftBialgEquiv f hf : H ⧸ (kerOfSurjective f hf).toIdeal →ₐc[R] K) =
+    (kerLiftBialgEquiv f hf).toBialgHom =
       kerLiftBialgHom f hf := by
   ext q
   exact kerLiftBialgEquiv_apply f hf q

@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.GradedAlgebra.Homogeneous.Ideal
 public import Mathlib.RingTheory.Nilpotent.Lemmas
 public import TauCeti.LinearAlgebra.SymmetricAlgebra.Homogeneous
+import Mathlib.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # The grading of a symmetric algebra
@@ -38,9 +39,14 @@ a maximal ideal over a field.
   decompose it.
 * `toIdeal_irrelevant_eq_ker_algebraMapInv`: the irrelevant ideal is the kernel of the
   augmentation.
+* `irrelevant_eq_span_ι`: over a ring the images of any spanning family generate the
+  irrelevant ideal.
 * `isRadical_toIdeal_irrelevant`: over a reduced base, the irrelevant ideal is radical.
 * `isPrime_toIdeal_irrelevant` and `isMaximal_toIdeal_irrelevant`: over a domain, respectively a
   field, the irrelevant ideal is prime, respectively maximal.
+* `isMaximal_ker_algebraMapInv`: over a field, the augmentation ideal is maximal.
+* `Ideal.IsHomogeneous.le_ker_algebraMapInv`: over a field, a proper homogeneous ideal lies in the
+  augmentation ideal.
 * `sub_decompose_mem_wordFiltrationPrevious`: an element of degree at most `n` in the degree
   filtration agrees with its homogeneous component of degree `n` up to lower degree.
 -/
@@ -116,6 +122,34 @@ theorem toIdeal_irrelevant_eq_ker_algebraMapInv :
     projZeroRingHom_eq_algebraMap_comp_algebraMapInv, RingHom.comp_apply,
     map_eq_zero_iff _ (SymmetricAlgebra.algebraMap_leftInverse M).injective, RingHom.coe_coe]
 
+/-- The images of a spanning family generate the irrelevant ideal of the symmetric algebra. -/
+theorem irrelevant_eq_span_ι {S N κ : Type*}
+    [CommRing S] [AddCommMonoid N] [Module S N] (v : κ → N)
+    (hv : Submodule.span S (Set.range v) = ⊤) :
+    (HomogeneousIdeal.irrelevant (homogeneousSubmodule S N)).toIdeal =
+      Ideal.span (Set.range (_root_.SymmetricAlgebra.ι S N ∘ v)) := by
+  let J := Ideal.span (Set.range (_root_.SymmetricAlgebra.ι S N ∘ v))
+  let q := Ideal.Quotient.mkₐ S J
+  let ε : SymmetricAlgebra S N →ₐ[S] S := _root_.SymmetricAlgebra.algebraMapInv
+  let η := (Algebra.ofId S (_ ⧸ J)).comp ε
+  have hgen (i : κ) : q (_root_.SymmetricAlgebra.ι S N (v i)) = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.subset_span ⟨i, rfl⟩)
+  have hq : q = η := by
+    apply _root_.SymmetricAlgebra.algHom_ext
+    apply LinearMap.ext_on_range hv
+    intro i
+    -- The composed linear maps apply the underlying algebra homomorphisms to the generator.
+    change q (_root_.SymmetricAlgebra.ι S N (v i)) = η (_root_.SymmetricAlgebra.ι S N (v i))
+    dsimp only [η, ε]
+    rw [hgen, AlgHom.comp_apply, _root_.SymmetricAlgebra.algebraMapInv_ι, map_zero]
+  rw [toIdeal_irrelevant_eq_ker_algebraMapInv]
+  refine le_antisymm (fun a ha ↦ Ideal.Quotient.eq_zero_iff_mem.mp ?_) (Ideal.span_le.mpr ?_)
+  · have ha' : ε a = 0 := RingHom.mem_ker.mp ha
+    rw [← Ideal.Quotient.mkₐ_eq_mk S J]
+    simpa only [q, η, AlgHom.comp_apply, ha', map_zero] using DFunLike.congr_fun hq a
+  · rintro _ ⟨i, rfl⟩
+    exact RingHom.mem_ker.mpr (_root_.SymmetricAlgebra.algebraMapInv_ι (v i))
+
 variable {R M} in
 /-- An element is in the irrelevant ideal exactly when its augmentation is zero. -/
 theorem mem_irrelevant_iff_algebraMapInv_eq_zero {p : SymmetricAlgebra R M} :
@@ -138,12 +172,34 @@ instance isPrime_toIdeal_irrelevant [IsDomain R] :
   rw [toIdeal_irrelevant_eq_ker_algebraMapInv]
   exact RingHom.ker_isPrime _
 
+/-- Over a field, the kernel of the augmentation `SymmetricAlgebra.algebraMapInv` of a symmetric
+algebra, the augmentation ideal, is maximal: the quotient by it is the base field. -/
+instance isMaximal_ker_algebraMapInv (K : Type*) [Field K] [Module K M] :
+    (RingHom.ker (SymmetricAlgebra.algebraMapInv : SymmetricAlgebra K M →ₐ[K] K)).IsMaximal :=
+  RingHom.ker_isMaximal_of_surjective _ (SymmetricAlgebra.algebraMap_leftInverse M).surjective
+
 /-- Over a field, the irrelevant ideal of a symmetric algebra is maximal: the quotient by it is the
 base field. -/
 instance isMaximal_toIdeal_irrelevant (K : Type*) [Field K] [Module K M] :
     (HomogeneousIdeal.irrelevant (homogeneousSubmodule K M)).toIdeal.IsMaximal := by
   rw [toIdeal_irrelevant_eq_ker_algebraMapInv]
-  exact RingHom.ker_isMaximal_of_surjective _ (SymmetricAlgebra.algebraMap_leftInverse M).surjective
+  infer_instance
+
+variable {M} in
+/-- Over a field, a proper homogeneous ideal of a symmetric algebra lies in the kernel of the
+augmentation `SymmetricAlgebra.algebraMapInv`: every element of a proper homogeneous ideal has
+zero constant term. -/
+theorem _root_.Ideal.IsHomogeneous.le_ker_algebraMapInv {K : Type*} [Field K] [Module K M]
+    {I : Ideal (SymmetricAlgebra K M)} (hI : I.IsHomogeneous (homogeneousSubmodule K M))
+    (hI' : I ≠ ⊤) :
+    I ≤ RingHom.ker (SymmetricAlgebra.algebraMapInv : SymmetricAlgebra K M →ₐ[K] K) :=
+  fun p hp ↦ by
+    rw [RingHom.mem_ker]
+    by_contra h0
+    have h := hI 0 hp
+    rw [← GradedRing.projZeroRingHom_apply, projZeroRingHom_eq_algebraMap_comp_algebraMapInv,
+      RingHom.comp_apply] at h
+    exact hI' (I.eq_top_of_isUnit_mem h ((isUnit_iff_ne_zero.2 h0).map _))
 
 end TauCeti.SymmetricAlgebra
 

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.LeftCapping
 import TauCeti.Geometry.Symplectic.Complex.Line
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CappedCylinder.Action
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Normalization.Continuation
 import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
@@ -740,13 +741,10 @@ theorem setIntegral_hamiltonianCurvature_cappedExchangePerturbation_add_const
       (fun z x ↦ cappedExchangePerturbation (fun q t (_ : M) ↦ d q t) L c
         (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) thricePuncturedSphereReal := by
     simp only [ω.hamiltonianCurvature_cappedExchangePerturbation_const_eq]
-    obtain ⟨B, hB⟩ := exists_forall_abs_le_const_target (M := ℂ) hd one_ne_zero
-      fun q ↦ (hds q).continuous
     exact ((SymplecticForm.isNondegenerate_constSmooth stdComplexSymplecticForm
       ).integrable_hamiltonianCurvature_cappedExchangePerturbation (H := fun q t (_ : ℂ) ↦ d q t)
       (fun q ↦ (hd q).comp (Function.const _)) (fun q ↦ (hds q).contMDiff.comp contMDiff_fst)
-      (B := B) hB hL hc₀ hc₁ (u := fun _ ↦ (0 : ℂ))
-      continuousOn_const).integrableOn
+      hL hc₀ hc₁ (u := fun _ ↦ (0 : ℂ)) continuousOn_const).integrableOn
   rw [← ω.setIntegral_hamiltonianCurvature_cappedExchangePerturbation_const hd hds hL hc₀ hc₁ u,
     ← integral_add hu hk]
   exact setIntegral_congr_fun isOpen_thricePuncturedSphereReal.measurableSet fun z hz ↦

@@ -53,6 +53,7 @@ basic example on which the dyadic decomposition can be computed exactly.
 
 * `TemperedDistribution.fourierInv_delta`: the inverse Fourier transform of `δ_ξ` is the plane
   wave `e_ξ`.
+* `TemperedDistribution.fourierInv_delta_ne_zero`: the plane wave `𝓕⁻ δ_ξ` is nonzero.
 * `TemperedDistribution.littlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le`: a plane wave
   of dyadic frequency `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn` is its own block `Δ_{j+1}`.
 * `TemperedDistribution.homogeneousLittlewoodPaleyBlock_toTemperedDistribution_volume`: the
@@ -88,6 +89,13 @@ theorem fourierInv_delta (ξ : E) :
   ext f
   simp [SchwartzMap.fourierInv_coe, Real.fourierInv_eq, Circle.smul_def, mul_comm]
 
+/-- **A plane wave is nonzero.** The tempered distribution `𝓕⁻ δ_ξ` is nonzero, since its Fourier
+transform is `δ_ξ ≠ 0`. -/
+theorem fourierInv_delta_ne_zero (ξ : E) : 𝓕⁻ (delta ξ) ≠ 0 := fun h ↦
+  delta_ne_zero ξ <| by
+    rw [← FourierTransform.fourier_fourierInv_eq (F := 𝓢'(E, ℂ)) (delta ξ), h,
+      FourierTransform.fourier_zero]
+
 variable (φ : ContDiffBump (0 : E))
 
 /-- **A plane wave of dyadic frequency is a single block.** If `2^j φ.rOut ≤ ‖ξ‖ ≤ 2^{j+1} φ.rIn`,
@@ -95,21 +103,9 @@ then the plane wave `𝓕⁻ δ_ξ` is its own block of index `j + 1`, and all i
 theorem littlewoodPaleyBlock_fourierInv_delta_of_le_norm_of_norm_le {j : ℕ} {ξ : E}
     (h₁ : 2 ^ j * φ.rOut ≤ ‖ξ‖) (h₂ : ‖ξ‖ ≤ 2 ^ (j + 1) * φ.rIn) (k : ℕ) :
     littlewoodPaleyBlock ℂ φ k (𝓕⁻ (delta ξ)) = if k = j + 1 then 𝓕⁻ (delta ξ) else 0 := by
-  rw [littlewoodPaleyBlock_fourierInv_delta]
-  split_ifs with hk
-  · subst hk
-    rw [φ.inhomogeneousLittlewoodPaley_succ_eq_one_of_le_norm_of_norm_le h₁ h₂]
-    simp
-  · rcases le_or_gt k j with hkj | hkj
-    · rw [φ.inhomogeneousLittlewoodPaley_eq_zero_of_le_norm]
-      · simp
-      have hr : 0 < φ.rOut := φ.rOut_pos
-      exact le_trans (by gcongr; norm_num) h₁
-    · obtain ⟨m, rfl⟩ : ∃ m, k = m + 1 := ⟨k - 1, by omega⟩
-      rw [φ.inhomogeneousLittlewoodPaley_succ_eq_zero_of_norm_le]
-      · simp
-      have hr : 0 < φ.rIn := φ.rIn_pos
-      exact h₂.trans (by gcongr <;> first | omega | norm_num)
+  rw [littlewoodPaleyBlock_fourierInv_delta,
+    φ.inhomogeneousLittlewoodPaley_eq_ite_of_le_norm_of_norm_le h₁ h₂ k]
+  split_ifs <;> simp
 
 /-- **The homogeneous blocks of the constant `1` vanish.** The Fourier transform of the constant
 function `1`, the tempered distribution `volume.toTemperedDistribution`, is the Dirac mass at the

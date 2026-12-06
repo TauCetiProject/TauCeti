@@ -8,9 +8,10 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.LinearAlgebra.Dimension.Constructions
+public import Mathlib.LinearAlgebra.Dimension.LinearMap
 
 /-!
-# The dimension of an internal direct sum
+# Ranks and direct sums
 
 A module that is the internal direct sum of a finite family of finite free submodules has the sum
 of their ranks, `TauCeti.finrank_eq_sum_finrank_of_isInternal`. Finiteness is asked of the
@@ -32,6 +33,11 @@ Mathlib has `Module.finrank_directSum` for the *external* direct sum `⨁ i, M i
 `DirectSum.IsInternal` for an internal decomposition, but not the rank count that combining
 them gives; the bridge is the canonical map `DirectSum.coeLinearMap V`, an isomorphism onto `M`
 for an internal decomposition and injective with range `⨆ i, V i` for an independent family.
+
+For the *external* direct sum, `DirectSum.rank_lmap` says that the rank of the direct sum
+`DirectSum.lmap f` of a family of linear maps is the sum of their ranks, when every `f i` has a free
+range (automatic over a division ring). It is the rank count behind a direct sum of persistence
+modules, whose structure maps are such direct sums.
 -/
 
 public section
@@ -97,3 +103,24 @@ theorem finsum_finrank_eq_finrank_of_isInternal [DecidableEq ι] (h : DirectSum.
 end Ring
 
 end TauCeti
+
+namespace DirectSum
+
+variable {R ι : Type*} {M N : ι → Type*} [Semiring R] [∀ i, AddCommMonoid (M i)]
+  [∀ i, Module R (M i)] [∀ i, AddCommMonoid (N i)] [∀ i, Module R (N i)]
+
+/-- **The rank of a direct sum of linear maps is the sum of their ranks**, when every map has a
+free range, as over a division ring. -/
+theorem rank_lmap [StrongRankCondition R] (f : ∀ i, M i →ₗ[R] N i)
+    [∀ i, Module.Free R (LinearMap.range (f i))] :
+    (lmap f).rank = Cardinal.sum fun i ↦ (f i).rank := by
+  -- `lmap f` factors as the surjection onto `⨁ i, range (f i)` followed by an injection
+  have hcomp : lmap f =
+      lmap (fun i ↦ (LinearMap.range (f i)).subtype) ∘ₗ lmap (fun i ↦ (f i).rangeRestrict) := by
+    simp_rw [← lmap_comp, LinearMap.subtype_comp_rangeRestrict]
+  rw [LinearMap.rank, hcomp, LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 <|
+      (lmap_surjective _).2 fun i ↦ (f i).surjective_rangeRestrict),
+    rank_range_of_injective _ ((lmap_injective _).2 fun i ↦ Submodule.injective_subtype _),
+    rank_directSum]
+
+end DirectSum

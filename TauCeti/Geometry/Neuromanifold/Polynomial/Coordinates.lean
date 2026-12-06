@@ -113,7 +113,7 @@ theorem tupleEvaluation_comp_polynomialCoefficientTransform
         e (polynomialCoefficientMap P w) := by
     ext i
     exact eval_polynomialCoefficientTransform P e.toLinearMap w i
-  simpa only [Function.comp_def, LinearMap.comp_apply, h, LinearEquiv.coe_coe,
+  simpa only [Function.comp_def, LinearMap.comp_apply, h, LinearEquiv.coe_toLinearMap,
     LinearEquiv.symm_apply_apply] using tupleEvaluation_comp_polynomialCoefficientMap P
 
 end TauCeti.Neuromanifold

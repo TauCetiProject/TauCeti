@@ -8,8 +8,12 @@ module
 public import TauCeti.Analysis.PDE.HeatKernel.CauchyPotential
 public import TauCeti.Basic.Real.Sign
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import Mathlib.Topology.MetricSpace.UniformConvergence
+import TauCeti.Analysis.Calculus.MeanValue.SecondDerivative
+import TauCeti.Analysis.Holder.Interpolation
 import TauCeti.Analysis.InnerProductSpace.Reflection
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.PlaneWave
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 import TauCeti.MeasureTheory.Function.Sign
 
@@ -19,12 +23,21 @@ import TauCeti.MeasureTheory.Function.Sign
 On a finite-dimensional real inner product space `E`, the heat flow `S(t) g = K_t ⋆ g` attains a
 bounded uniformly continuous initial datum `g` uniformly, `‖S(t) g - g‖_∞ → 0` as `t → 0⁺`
 (`TauCeti.tendstoUniformly_heatKernel_convolution`), and the rate is governed by a modulus of
-continuity of `g`. This file records three examples showing what this does and does not cover.
+continuity of `g`. This file records examples showing what this does and does not cover.
 
 * **A Lipschitz datum.** For `g(x) = min ‖x‖ 1`, which is `1`-Lipschitz, the rate is `√t`:
   `|S(t) g (x) - g(x)| ≤ M₁ √t` with `M₁ = ∫ ‖y‖ K_1(y) dy`
   (`TauCeti.abs_heatCauchyPotential_min_norm_one_sub_le`). Here `S(t) g` is the Cauchy potential
   `TauCeti.heatCauchyPotential g t`, which is `K_t ⋆ g` for `t > 0` and `g` for `t = 0`.
+  The supremum of the second derivatives `‖D²S(t) g‖` is at most `C t^(-1/2)` for all `t > 0`
+  (`TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`). If `E` is
+  nontrivial, it is also at least `c t^(-1/2)` for small `t`
+  (`TauCeti.exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`), so it is of order
+  exactly `t^(-1/2)`; on the trivial space it vanishes. In the same way, for `α ≤ 1` the Hessian
+  `D²S(t) g` is `α`-Hölder with constant `C t^(-(1 + α)/2)`
+  (`TauCeti.exists_holderWith_iteratedFDeriv_two_heatCauchyPotential` with `β = 1`), and on a
+  nontrivial space every `α`-Hölder constant of it is at least `c t^(-(1 + α)/2)` for small `t`
+  (`TauCeti.exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`).
 * **A bounded datum that is not uniformly continuous.** For `e ≠ 0` and the sign
   `f(x) = sign ⟪e, x⟫` of a linear form, `‖S(t) f - f‖_∞ = 1` for every `t > 0`
   (`TauCeti.eLpNorm_heatKernel_convolution_sign_inner_sub`). So the heat flow is not strongly
@@ -39,6 +52,33 @@ continuity of `g`. This file records three examples showing what this does and d
   `ξ = k • e`, `k → ∞`, for any `e ≠ 0`
   (`TauCeti.tendsto_eLpNorm_heatKernel_convolution_sin_inner_smul_sub`). So a common modulus of
   continuity cannot be dropped from a uniform rate of attainment for a family of data.
+* **Plane-wave families.** For a family of sine waves `gₖ = sin ⟪ξₖ, ·⟫`, the heat flow attains
+  the data uniformly in the family, `sup_k ‖S(t) gₖ - gₖ‖_∞ → 0` as `t → 0⁺`, exactly when the
+  frequencies are bounded
+  (`TauCeti.tendsto_iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_iff`), which is exactly when
+  the family is uniformly equicontinuous (`TauCeti.uniformEquicontinuous_sin_inner_iff`). With
+  unbounded frequencies, `sup_k ‖S(t) gₖ - gₖ‖_∞ = 1` for every `t > 0`
+  (`TauCeti.iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_eq_one`). On `ℝ` the family
+  `sin (x / i)`, `i ≥ 1`, of `1`-Lipschitz waves
+  (`TauCeti.lipschitzWith_sin_div_natCast_add_one`) is attained uniformly
+  (`TauCeti.tendsto_iSup_eLpNorm_heatKernel_convolution_sin_div_natCast_add_one_sub`), while for
+  `sin (i x)` the supremum is `1` at every `t > 0`
+  (`TauCeti.iSup_eLpNorm_heatKernel_convolution_sin_natCast_add_one_mul_sub_eq_one`).
+
+## The argument for the second derivatives
+
+The upper bound is the heat-kernel derivative bound for a Lipschitz datum
+(`TauCeti.exists_norm_iteratedFDeriv_heatCauchyPotential_le`). For the lower bound, `S(t) g` is
+within `M₁ √t` of `g`, so its second difference `u(h) + u(-h) - 2 u(0)` at `‖h‖ = a √t` is at
+least `2 a √t - 4 M₁ √t`, while it is at most `sup ‖D²u‖ ‖h‖²`
+(`ContDiff.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le`).
+
+For the Hölder constant `H` of the Hessian, the second difference along `r e`, `‖e‖ = 1`, is
+`r² D²u(0)(e, e)` up to `2 H r^(2 + α)`
+(`ContDiff.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le`). At `r₁ = a √t` the second
+difference is at least `2 √t` as above, and at `r₂ = 4 a² √t` it is at most `2 r₂ + 4 M₁ √t`,
+since the datum is at most `r₂` at `±r₂ e` and `0` at `0`. The two scales give incompatible
+values of `D²u(0)(e, e)` unless `H (r₁^α + r₂^α) ≳ t^(-1/2)`, that is `H ≳ t^(-(1 + α)/2)`.
 
 ## The argument for the sign
 
@@ -63,7 +103,7 @@ measure.
 public section
 
 open MeasureTheory Filter Topology Set Real
-open scoped RealInnerProductSpace Convolution ENNReal
+open scoped RealInnerProductSpace Convolution ENNReal NNReal
 
 namespace TauCeti
 
@@ -82,6 +122,197 @@ theorem abs_heatCauchyPotential_min_norm_one_sub_le {t : ℝ} (ht : 0 ≤ t) (x 
   have h := norm_heatCauchyPotential_sub_le hlip.holderWith hlip.continuous ht x
   rw [Real.sqrt_eq_rpow]
   simpa using h
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The datum `min ‖x‖ 1` is bounded by `1`. -/
+theorem norm_min_norm_one_le (y : E) : ‖min ‖y‖ 1‖ ≤ 1 := by
+  rw [Real.norm_of_nonneg (le_min (norm_nonneg y) zero_le_one)]
+  exact min_le_right _ _
+
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- The datum `min ‖x‖ 1` is `1`-Lipschitz. -/
+theorem holderWith_min_norm_one : HolderWith 1 1 fun y : E ↦ min ‖y‖ 1 :=
+  (lipschitzWith_one_norm.min_const 1).holderWith
+
+/-- **The second derivatives of the heat flow of `min ‖x‖ 1` are `O(t^(-1/2))`.** -/
+theorem exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le :
+    ∃ C ≥ 0, ∀ {t : ℝ}, 0 < t → ∀ x : E,
+      ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x‖ ≤
+        C * t ^ (-(1 / 2 : ℝ)) := by
+  obtain ⟨C, hC, h⟩ := exists_norm_iteratedFDeriv_heatCauchyPotential_le (E := E) (F := ℝ) 1
+    two_ne_zero
+  refine ⟨C, hC, fun {t} ht x => ?_⟩
+  have := h (ae_of_all _ norm_min_norm_one_le) holderWith_min_norm_one ht x
+  norm_num at this ⊢
+  linarith
+
+/-- The second difference of the heat flow of `min ‖x‖ 1` at the origin is at least
+`2 ‖h‖ - 4 M₁ √t` for `‖h‖ ≤ 1`, where `M₁ = ∫ ‖y‖ K_1(y) dy`. -/
+private theorem two_mul_norm_sub_le_heatCauchyPotential_min_norm_one_add_sub {t : ℝ} (ht : 0 ≤ t)
+    {h : E} (hh : ‖h‖ ≤ 1) :
+    2 * ‖h‖ - 4 * heatKernelMoment E 1 * √t ≤
+      heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t h +
+        heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t (-h) -
+          2 * heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t 0 := by
+  have happ := abs_heatCauchyPotential_min_norm_one_sub_le (E := E) ht
+  have h₁ := abs_le.1 (happ h)
+  have h₂ := abs_le.1 (happ (-h))
+  have h₀ := abs_le.1 (happ 0)
+  rw [min_eq_left hh] at h₁
+  rw [norm_neg, min_eq_left hh] at h₂
+  rw [norm_zero, min_eq_left zero_le_one] at h₀
+  linarith [h₁.1, h₂.1, h₀.2]
+
+/-- The second difference of the heat flow of `min ‖x‖ 1` at the origin is at most
+`2 ‖h‖ + 4 M₁ √t`, where `M₁ = ∫ ‖y‖ K_1(y) dy`. -/
+private theorem heatCauchyPotential_min_norm_one_add_sub_le {t : ℝ} (ht : 0 ≤ t) (h : E) :
+    heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t h +
+        heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t (-h) -
+          2 * heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t 0 ≤
+      2 * ‖h‖ + 4 * heatKernelMoment E 1 * √t := by
+  have happ := abs_heatCauchyPotential_min_norm_one_sub_le (E := E) ht
+  have h₁ := abs_le.1 (happ h)
+  have h₂ := abs_le.1 (happ (-h))
+  have h₀ := abs_le.1 (happ 0)
+  rw [norm_neg] at h₂
+  rw [norm_zero, min_eq_left zero_le_one] at h₀
+  linarith [h₁.2, h₂.2, h₀.1, min_le_left ‖h‖ 1]
+
+/-- For `a > 0` and `t ≤ 1 / a²`, the scale `a √t` is at most `1`. -/
+private theorem mul_sqrt_le_one {a t : ℝ} (ha : 0 < a) (ht₀ : t ≤ 1 / a ^ 2) : a * √t ≤ 1 := by
+  have : √t ≤ 1 / a := by
+    rw [show 1 / a = √(1 / a ^ 2) by rw [Real.sqrt_div' _ (sq_nonneg a), Real.sqrt_one,
+      Real.sqrt_sq ha.le]]
+    exact Real.sqrt_le_sqrt ht₀
+  calc a * √t ≤ a * (1 / a) := by gcongr
+    _ = 1 := by field_simp
+
+/-- **The rate `t^(-1/2)` is attained.** For the heat flow `u(t)` of `min ‖x‖ 1` on a nontrivial
+space, `sup ‖D²u(t)‖ ≥ c t^(-1/2)` for all small `t > 0`. Together with
+`TauCeti.exists_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one_le`, the supremum of the
+second derivatives is of order exactly `t^(-1/2)`. -/
+theorem exists_le_norm_iteratedFDeriv_two_heatCauchyPotential_min_norm_one [Nontrivial E] :
+    ∃ c > 0, ∃ t₀ > 0, ∀ {t : ℝ}, 0 < t → t ≤ t₀ → ∃ x : E,
+      c * t ^ (-(1 / 2 : ℝ)) ≤
+        ‖iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t) x‖ := by
+  -- With `A = ∫ ‖y‖ K_1(y) dy`, the heat flow is within `A √t` of the datum.
+  set A : ℝ := (heatKernelMoment E 1 : ℝ)
+  set a : ℝ := 2 * A + 1
+  have ha : 0 < a := by positivity
+  refine ⟨1 / a ^ 2, by positivity, 1 / a ^ 2, by positivity, fun {t} ht ht₀ => ?_⟩
+  by_contra! hlt
+  set u := heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t
+  have hu : ContDiff ℝ 2 u :=
+    (contDiff_heatCauchyPotential (ae_of_all _ norm_min_norm_one_le) ht).of_le
+      (WithTop.coe_le_coe.2 le_top)
+  set N : ℝ := 1 / a ^ 2 * t ^ (-(1 / 2 : ℝ))
+  -- Test the second difference at `0` along `h = r e`, `‖e‖ = 1`, `r = a √t ≤ 1`.
+  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
+  set r : ℝ := a * √t
+  have hr : 0 ≤ r := by positivity
+  have hnorm : ‖r • e‖ = r := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
+  -- If `‖D²u‖ ≤ N = t^(-1/2) / a²`, the second difference is at most `N r² = √t`.
+  have hT := hu.abs_add_sub_two_mul_le_of_norm_iteratedFDeriv_two_le (fun y ↦ (hlt y).le) 0
+    (r • e)
+  rw [zero_add, zero_sub, hnorm] at hT
+  have hNr : N * r ^ 2 = √t := by
+    have ht' : t ^ (-(1 / 2 : ℝ)) * t = √t := by
+      rw [Real.rpow_neg ht.le, ← Real.sqrt_eq_rpow]
+      nth_rewrite 2 [← Real.mul_self_sqrt ht.le]
+      field_simp
+    calc N * r ^ 2 = t ^ (-(1 / 2 : ℝ)) * √t ^ 2 := by simp only [N, r]; field_simp
+      _ = √t := by rw [Real.sq_sqrt ht.le, ht']
+  -- But the datum makes it at least `2 a √t - 4 A √t = 2 √t`.
+  have hlow := two_mul_norm_sub_le_heatCauchyPotential_min_norm_one_add_sub ht.le
+    (hnorm.trans_le (mul_sqrt_le_one ha ht₀))
+  rw [hnorm] at hlow
+  have hs : 0 < √t := Real.sqrt_pos.2 ht
+  have hra : r = 2 * A * √t + √t := by simp only [r, a]; ring
+  linarith [(abs_le.1 hT).2, hra]
+
+/-- The power `t^(-(1 + α)/2)` is `(√t √t^α)⁻¹`. -/
+private theorem rpow_neg_one_add_div_two {t : ℝ} (ht : 0 < t) (α : ℝ) :
+    t ^ (-(1 + α) / 2) = (√t * √t ^ α)⁻¹ := by
+  rw [show -(1 + α) / 2 = -((1 + α) / 2) by ring, Real.rpow_neg ht.le, Real.sqrt_eq_rpow,
+    ← Real.rpow_mul ht.le, ← Real.rpow_add ht]
+  ring_nf
+
+/-- The two-scale comparison behind
+`TauCeti.exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one`: if a
+number `q` satisfies `2 s ≤ (a s)² q + X P (a s)²` and `(B s)² q ≤ 2 B s + 4 A s + X Q (B s)²`
+with `a = 2 A + 1`, `A ≥ 0`, `B = 4 a²` and `s > 0`, then `1 ≤ a² (P + Q) s X`. -/
+private theorem one_le_of_two_scales {A a B s q X P Q : ℝ} (hA : 0 ≤ A) (ha : a = 2 * A + 1)
+    (hB : B = 4 * a ^ 2) (hs : 0 < s)
+    (h₁ : 2 * s ≤ (a * s) ^ 2 * q + X * P * (a * s) ^ 2)
+    (h₂ : (B * s) ^ 2 * q ≤ 2 * (B * s) + 4 * A * s + X * Q * (B * s) ^ 2) :
+    1 ≤ a ^ 2 * (P + Q) * s * X := by
+  have ha₁ : 1 ≤ a := by linarith
+  have hA₂ : A ≤ 2 * a ^ 2 := by nlinarith
+  subst hB
+  have e₁ := mul_le_mul_of_nonneg_left h₁ (sq_nonneg (4 * a ^ 2))
+  have e₂ := mul_le_mul_of_nonneg_left h₂ (sq_nonneg a)
+  have e₃ := mul_le_mul_of_nonneg_left hA₂ (by positivity : (0 : ℝ) ≤ 4 * a ^ 2 * s)
+  have h16 : 16 * a ^ 4 * s * 1 ≤ 16 * a ^ 4 * s * (a ^ 2 * (P + Q) * s * X) := by
+    linarith
+  exact le_of_mul_le_mul_left h16 (by positivity)
+
+/-- **Hölder constants of the Hessian are at least of order `t^(-(1 + α)/2)`.** For the heat flow
+`u(t)` of `min ‖x‖ 1` on a nontrivial space and any `α ≥ 0`, every `α`-Hölder constant `H` of
+`D²u(t)` satisfies `H ≥ c t^(-(1 + α)/2)` for all small `t > 0`. For `α ≤ 1` the Hölder estimate for
+Lipschitz data, `TauCeti.exists_holderWith_iteratedFDeriv_two_heatCauchyPotential` with `β = 1`,
+gives a Hölder constant `C t^(-(1 + α)/2)`, so the best one is of order exactly `t^(-(1 + α)/2)`. -/
+theorem exists_le_of_holderWith_iteratedFDeriv_two_heatCauchyPotential_min_norm_one
+    [Nontrivial E] (α : ℝ≥0) :
+    ∃ c > 0, ∃ t₀ > 0, ∀ {t : ℝ}, 0 < t → t ≤ t₀ → ∀ {H : ℝ≥0},
+      HolderWith H α (iteratedFDeriv ℝ 2 (heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t)) →
+        c * t ^ (-(1 + (α : ℝ)) / 2) ≤ H := by
+  -- With `A = ∫ ‖y‖ K_1(y) dy`, compare the scales `a √t` and `B √t`.
+  set A : ℝ := (heatKernelMoment E 1 : ℝ) with hAdef
+  set a : ℝ := 2 * A + 1 with hadef
+  set B : ℝ := 4 * a ^ 2 with hBdef
+  have hA : 0 ≤ A := NNReal.coe_nonneg _
+  have ha : 0 < a := by positivity
+  have hB : 0 < B := by positivity
+  refine ⟨1 / (2 * a ^ 2 * (a ^ (α : ℝ) + B ^ (α : ℝ))), by positivity, 1 / a ^ 2, by positivity,
+    fun {t} ht ht₀ {H} hH => ?_⟩
+  set u := heatCauchyPotential (fun y : E ↦ min ‖y‖ 1) t with hudef
+  have hu : ContDiff ℝ 2 u :=
+    (contDiff_heatCauchyPotential (ae_of_all _ norm_min_norm_one_le) ht).of_le
+      (WithTop.coe_le_coe.2 le_top)
+  obtain ⟨e, he⟩ := exists_norm_eq E zero_le_one
+  set s : ℝ := √t with hsdef
+  have hs : 0 < s := Real.sqrt_pos.2 ht
+  have hnorm (r : ℝ) (hr : 0 ≤ r) : ‖r • e‖ = r := by
+    rw [norm_smul, he, mul_one, Real.norm_of_nonneg hr]
+  -- Along `r e`, the second difference at `0` is `r² q` up to `2 H r^(2 + α)`, `q = D²u(0)(e, e)`.
+  set q : ℝ := iteratedFDeriv ℝ 2 u 0 ![e, e]
+  have htaylor (r : ℝ) (hr : 0 ≤ r) :
+      |u (r • e) + u (-(r • e)) - 2 * u 0 - r ^ 2 * q| ≤ 2 * H * r ^ (α : ℝ) * r ^ 2 := by
+    have h := hu.norm_add_sub_two_smul_sub_iteratedFDeriv_two_le (x := 0) (h := r • e)
+      (hH.holderOnWith _)
+    have hq : iteratedFDeriv ℝ 2 u 0 ![r • e, r • e] = r ^ 2 * q := by
+      simp only [q, iteratedFDeriv_two_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
+        map_smul, smul_apply, smul_eq_mul]
+      ring
+    rw [zero_add, zero_sub, hnorm r hr, hq, Real.norm_eq_abs, smul_eq_mul,
+      Real.rpow_add' hr (by positivity), Real.rpow_two] at h
+    exact h.trans_eq (by ring)
+  -- At `a √t ≤ 1` the second difference is at least `2 √t`, at `B √t` at most `2 B √t + 4 A √t`.
+  have hlow := two_mul_norm_sub_le_heatCauchyPotential_min_norm_one_add_sub ht.le
+    ((hnorm _ (by positivity)).trans_le (mul_sqrt_le_one ha ht₀))
+  have hup := heatCauchyPotential_min_norm_one_add_sub_le ht.le ((B * s) • e)
+  rw [hnorm _ (by positivity), ← hAdef, ← hsdef, ← hudef] at hlow hup
+  have t₁ := (abs_le.1 (htaylor (a * s) (by positivity))).2
+  have t₂ := (abs_le.1 (htaylor (B * s) (by positivity))).1
+  rw [Real.mul_rpow ha.le hs.le] at t₁
+  rw [Real.mul_rpow hB.le hs.le] at t₂
+  have h2s : 2 * (a * s) - 4 * A * s = 2 * s := by rw [hadef]; ring
+  have hkey := one_le_of_two_scales (q := q) (X := 2 * H * s ^ (α : ℝ)) (P := a ^ (α : ℝ))
+    (Q := B ^ (α : ℝ)) hA hadef hBdef hs
+    (by linarith [h2s]) (by linarith)
+  rw [rpow_neg_one_add_div_two ht, ← hsdef, ← div_eq_mul_inv, div_div,
+    div_le_iff₀ (by positivity)]
+  exact hkey.trans_eq (by ring)
 
 /-! ### The sign of a linear form -/
 
@@ -249,12 +480,20 @@ theorem eLpNorm_heatKernel_convolution_sin_inner_sub (ht : 0 < t) (ξ : E) :
   · simp [c]
   -- At the point `x₀ = (π / 2 / ‖ξ‖²) • ξ` the sine equals `1`.
   set x₀ : E := (π / 2 / ‖ξ‖ ^ 2) • ξ
-  have hx₀ : Real.sin ⟪ξ, x₀⟫ = 1 := by
-    rw [inner_smul_right, real_inner_self_eq_norm_sq,
-      div_mul_cancel₀ _ (pow_ne_zero 2 (norm_ne_zero_iff.2 hξ)), Real.sin_pi_div_two]
+  have hx₀ : Real.sin ⟪ξ, x₀⟫ = 1 := sin_inner_smul_pi_div_two_div_norm_sq hξ
   have h := (by fun_prop : Continuous fun x : E ↦ -(c * Real.sin ⟪ξ, x⟫)).continuousAt
     |>.eNorm_le_eLpNorm_top (μ := volume) (x := x₀)
   rwa [hx₀, mul_one, eNorm_neg, Real.eNorm_of_nonneg hc] at h
+
+/-- For `t > 0`, the amount `1 - exp (-t r²)` by which the heat flow moves a sine wave of
+frequency norm `r` tends to `1` as `r → ∞`. -/
+private theorem tendsto_ofReal_one_sub_exp_neg_mul_sq (ht : 0 < t) :
+    Tendsto (fun r : ℝ ↦ ENNReal.ofReal (1 - Real.exp (-(t * r ^ 2)))) atTop (𝓝 1) := by
+  have hexp : Tendsto (fun r : ℝ ↦ Real.exp (-(t * r ^ 2))) atTop (𝓝 0) :=
+    Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp
+      ((tendsto_pow_atTop two_ne_zero).const_mul_atTop ht))
+  have h := (ENNReal.continuous_ofReal.tendsto (1 - 0)).comp (tendsto_const_nhds.sub hexp)
+  rwa [sub_zero, ENNReal.ofReal_one] at h
 
 /-- **The heat flow does not attain a bounded family uniformly without a common modulus of
 continuity.** For `e ≠ 0` and `t > 0`, the sine waves `sin ⟪k • e, ·⟫`, all bounded by `1`,
@@ -263,21 +502,128 @@ theorem tendsto_eLpNorm_heatKernel_convolution_sin_inner_smul_sub {e : E} (he : 
     (ht : 0 < t) :
     Tendsto (fun k : ℝ ↦ eLpNorm (fun x ↦ (heatKernel t ⋆ fun y ↦ Real.sin ⟪k • e, y⟫) x -
       Real.sin ⟪k • e, x⟫) ∞ volume) atTop (𝓝 1) := by
-  have hpos : 0 < t * ‖e‖ ^ 2 := mul_pos ht (pow_pos (norm_pos_iff.2 he) 2)
-  have hexp : Tendsto (fun k : ℝ ↦ Real.exp (-(t * ‖k • e‖ ^ 2))) atTop (𝓝 0) := by
-    refine Real.tendsto_exp_atBot.comp (tendsto_neg_atTop_atBot.comp ?_)
-    have hk : (fun k : ℝ ↦ t * ‖k • e‖ ^ 2) = fun k ↦ k ^ 2 * (t * ‖e‖ ^ 2) := by
-      funext k
-      simp [norm_smul, mul_pow]
-      ring
-    rw [hk]
-    exact (tendsto_pow_atTop two_ne_zero).atTop_mul_const hpos
-  have h1 : Tendsto (fun k : ℝ ↦ ENNReal.ofReal (1 - Real.exp (-(t * ‖k • e‖ ^ 2)))) atTop
-      (𝓝 1) := by
-    have h := (ENNReal.continuous_ofReal.tendsto (1 - 0)).comp
-      ((tendsto_const_nhds : Tendsto (fun _ : ℝ ↦ (1 : ℝ)) atTop (𝓝 1)).sub hexp)
-    rwa [sub_zero, ENNReal.ofReal_one] at h
-  exact h1.congr fun k ↦ (eLpNorm_heatKernel_convolution_sin_inner_sub ht (k • e)).symm
+  have hnorm : Tendsto (fun k : ℝ ↦ ‖k • e‖) atTop atTop := by
+    simp_rw [norm_smul, Real.norm_eq_abs]
+    exact tendsto_abs_atTop_atTop.atTop_mul_const (norm_pos_iff.2 he)
+  exact ((tendsto_ofReal_one_sub_exp_neg_mul_sq ht).comp hnorm).congr fun k ↦
+    (eLpNorm_heatKernel_convolution_sin_inner_sub ht (k • e)).symm
+
+/-- For `t > 0` and a frequency with `‖ξ‖ ≤ R`, the heat flow moves the sine wave `sin ⟪ξ, ·⟫` by
+at most `1 - exp (-t R²)`: `‖S(t) sin ⟪ξ, ·⟫ - sin ⟪ξ, ·⟫‖_∞ ≤ 1 - exp (-t R²)`. -/
+theorem eLpNorm_heatKernel_convolution_sin_inner_sub_le (ht : 0 < t) {ξ : E} {R : ℝ}
+    (hξ : ‖ξ‖ ≤ R) :
+    eLpNorm (fun x ↦ (heatKernel t ⋆ fun y ↦ Real.sin ⟪ξ, y⟫) x - Real.sin ⟪ξ, x⟫) ∞ volume ≤
+      ENNReal.ofReal (1 - Real.exp (-(t * R ^ 2))) := by
+  rw [eLpNorm_heatKernel_convolution_sin_inner_sub ht]
+  refine ENNReal.ofReal_le_ofReal (sub_le_sub_left (Real.exp_le_exp.2 (neg_le_neg ?_)) 1)
+  exact mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (norm_nonneg ξ) hξ 2) ht.le
+
+/-- **Plane waves of unbounded frequency are not attained uniformly.** For a family of
+frequencies `ξₖ` whose norms are unbounded and every `t > 0`, the heat flow moves the sine waves
+`sin ⟪ξₖ, ·⟫`, all bounded by `1`, by `sup_k ‖S(t) sin ⟪ξₖ, ·⟫ - sin ⟪ξₖ, ·⟫‖_∞ = 1`. -/
+theorem iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_eq_one {κ : Type*} {ξ : κ → E}
+    (hξ : ¬BddAbove (range fun k ↦ ‖ξ k‖)) (ht : 0 < t) :
+    ⨆ k, eLpNorm (fun x ↦ (heatKernel t ⋆ fun y ↦ Real.sin ⟪ξ k, y⟫) x - Real.sin ⟪ξ k, x⟫)
+      ∞ volume = 1 := by
+  simp_rw [eLpNorm_heatKernel_convolution_sin_inner_sub ht]
+  refine le_antisymm (iSup_le fun k ↦ ENNReal.ofReal_le_one.2 (sub_le_self _ (exp_pos _).le))
+    (le_of_forall_lt fun c hc ↦ ?_)
+  obtain ⟨M, hM⟩ :=
+    eventually_atTop.1 ((tendsto_ofReal_one_sub_exp_neg_mul_sq ht).eventually (lt_mem_nhds hc))
+  obtain ⟨_, ⟨k, rfl⟩, hk⟩ := not_bddAbove_iff.1 hξ M
+  exact lt_iSup_iff.2 ⟨k, hM _ hk.le⟩
+
+/-- **Uniform attainment of plane-wave data is equivalent to bounded frequencies.** For a family
+of sine waves `gₖ = sin ⟪ξₖ, ·⟫`, all bounded by `1`, the heat flow attains the data uniformly in
+the family, `sup_k ‖S(t) gₖ - gₖ‖_∞ → 0` as `t → 0⁺`, if and only if the frequencies `ξₖ` are
+bounded. By `TauCeti.uniformEquicontinuous_sin_inner_iff` this is exactly when the family `gₖ` is
+uniformly equicontinuous. -/
+theorem tendsto_iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_iff {κ : Type*} (ξ : κ → E) :
+    Tendsto (fun t ↦ ⨆ k, eLpNorm (fun x ↦ (heatKernel t ⋆ fun y ↦ Real.sin ⟪ξ k, y⟫) x -
+      Real.sin ⟪ξ k, x⟫) ∞ volume) (𝓝[>] 0) (𝓝 0) ↔ BddAbove (range fun k ↦ ‖ξ k‖) := by
+  constructor
+  · intro h
+    by_contra hξ
+    have h1 : Tendsto (fun t ↦ ⨆ k, eLpNorm (fun x ↦ (heatKernel t ⋆ fun y ↦ Real.sin ⟪ξ k, y⟫) x -
+        Real.sin ⟪ξ k, x⟫) ∞ volume) (𝓝[>] 0) (𝓝 1) :=
+      tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun (t : ℝ) (ht : t ∈ Ioi 0) ↦
+        (iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_eq_one hξ ht).symm)
+    exact one_ne_zero (tendsto_nhds_unique h1 h)
+  · rintro ⟨R, hR⟩
+    -- Every member moves by at most `1 - exp (-t R²)`, which tends to `0` as `t → 0`.
+    have hb : Tendsto (fun t : ℝ ↦ ENNReal.ofReal (1 - Real.exp (-(t * R ^ 2)))) (𝓝[>] 0)
+        (𝓝 0) := by
+      have hc : Continuous fun t : ℝ ↦ ENNReal.ofReal (1 - Real.exp (-(t * R ^ 2))) :=
+        ENNReal.continuous_ofReal.comp (by fun_prop)
+      simpa using (hc.tendsto 0).mono_left nhdsWithin_le_nhds
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds hb
+      (Eventually.of_forall fun _ ↦ zero_le) ?_
+    filter_upwards [self_mem_nhdsWithin] with t (ht : 0 < t)
+    exact iSup_le fun k ↦ eLpNorm_heatKernel_convolution_sin_inner_sub_le ht (hR (mem_range_self k))
+
+/-! #### Plane waves on the line -/
+
+/-- The frequency `1 / i`, `i ≥ 1`, of the wave `sin (x / i)` has norm at most `1`. -/
+private theorem norm_inv_natCast_add_one_le_one (i : ℕ) : ‖((i : ℝ) + 1)⁻¹‖ ≤ 1 := by
+  rw [norm_inv, Real.norm_of_nonneg (by positivity)]
+  exact inv_le_one_of_one_le₀ (by simp)
+
+/-- The frequencies `1 / i`, `i ≥ 1`, of the waves `sin (x / i)` are bounded. -/
+private theorem bddAbove_range_norm_inv_natCast_add_one :
+    BddAbove (range fun i : ℕ ↦ ‖((i : ℝ) + 1)⁻¹‖) :=
+  ⟨1, forall_mem_range.2 norm_inv_natCast_add_one_le_one⟩
+
+/-- The frequencies `i ≥ 1` of the waves `sin (i x)` are unbounded. -/
+private theorem not_bddAbove_range_norm_natCast_add_one :
+    ¬BddAbove (range fun i : ℕ ↦ ‖(i : ℝ) + 1‖) :=
+  not_bddAbove_iff.2 fun M ↦ by
+    obtain ⟨i, hi⟩ := exists_nat_gt M
+    exact ⟨_, mem_range_self i, by rw [Real.norm_of_nonneg (by positivity)]; linarith⟩
+
+/-- **The waves `sin (x / i)` have the common modulus `ω(r) = r`.** On `ℝ`, for every `i ≥ 1`,
+the wave `x ↦ sin (x / i)` is `1`-Lipschitz. -/
+theorem lipschitzWith_sin_div_natCast_add_one (i : ℕ) :
+    LipschitzWith 1 fun x : ℝ ↦ Real.sin (x / (i + 1)) := by
+  have h := (lipschitzWith_sin_inner ((i : ℝ) + 1)⁻¹).weaken (K' := 1)
+    (by rw [← NNReal.coe_le_coe, coe_nnNorm, NNReal.coe_one]
+        exact norm_inv_natCast_add_one_le_one i)
+  simpa only [RCLike.inner_apply', conj_trivial, inv_mul_eq_div] using h
+
+/-- **The waves `sin (x / i)` are uniformly equicontinuous.** On `ℝ`, the family
+`x ↦ sin (x / i)`, `i ≥ 1`, is uniformly equicontinuous, since each member is `1`-Lipschitz
+(`TauCeti.lipschitzWith_sin_div_natCast_add_one`). -/
+theorem uniformEquicontinuous_sin_div_natCast_add_one :
+    UniformEquicontinuous fun (i : ℕ) (x : ℝ) ↦ Real.sin (x / (i + 1)) :=
+  LipschitzWith.uniformEquicontinuous _ 1 lipschitzWith_sin_div_natCast_add_one
+
+/-- **The waves `sin (i x)` are not uniformly equicontinuous.** On `ℝ`, the family
+`x ↦ sin (i x)`, `i ≥ 1`, all bounded by `1`, is not uniformly equicontinuous. -/
+theorem not_uniformEquicontinuous_sin_natCast_add_one_mul :
+    ¬UniformEquicontinuous fun (i : ℕ) (x : ℝ) ↦ Real.sin ((i + 1) * x) := by
+  simpa only [RCLike.inner_apply', conj_trivial] using
+    uniformEquicontinuous_sin_inner_iff.not.2 not_bddAbove_range_norm_natCast_add_one
+
+/-- **The heat flow attains the waves `sin (x / i)` uniformly in `i ≥ 1`.** On `ℝ`,
+`sup_{i ≥ 1} ‖S(t) gᵢ - gᵢ‖_∞ → 0` as `t → 0⁺` for `gᵢ(x) = sin (x / i)`, a uniformly
+equicontinuous family (`TauCeti.uniformEquicontinuous_sin_div_natCast_add_one`). -/
+theorem tendsto_iSup_eLpNorm_heatKernel_convolution_sin_div_natCast_add_one_sub :
+    Tendsto (fun t ↦ ⨆ i : ℕ, eLpNorm (fun x : ℝ ↦
+      (heatKernel t ⋆ fun y ↦ Real.sin (y / (i + 1))) x - Real.sin (x / (i + 1))) ∞ volume)
+      (𝓝[>] 0) (𝓝 0) := by
+  have h := (tendsto_iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_iff
+    (fun i : ℕ ↦ ((i : ℝ) + 1)⁻¹)).2 bddAbove_range_norm_inv_natCast_add_one
+  simpa only [RCLike.inner_apply', conj_trivial, inv_mul_eq_div] using h
+
+/-- **The heat flow does not attain the waves `sin (i x)` uniformly in `i ≥ 1`.** On `ℝ`, for
+every `t > 0`, `sup_{i ≥ 1} ‖S(t) gᵢ - gᵢ‖_∞ = 1` for `gᵢ(x) = sin (i x)`, a family bounded by `1`
+that is not uniformly equicontinuous
+(`TauCeti.not_uniformEquicontinuous_sin_natCast_add_one_mul`). -/
+theorem iSup_eLpNorm_heatKernel_convolution_sin_natCast_add_one_mul_sub_eq_one (ht : 0 < t) :
+    ⨆ i : ℕ, eLpNorm (fun x : ℝ ↦
+      (heatKernel t ⋆ fun y ↦ Real.sin ((i + 1) * y)) x - Real.sin ((i + 1) * x)) ∞ volume = 1 := by
+  have h := iSup_eLpNorm_heatKernel_convolution_sin_inner_sub_eq_one
+    not_bddAbove_range_norm_natCast_add_one ht
+  simpa only [RCLike.inner_apply', conj_trivial] using h
 
 end PlaneWave
 
