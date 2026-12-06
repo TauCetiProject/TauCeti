@@ -50,7 +50,7 @@ isomorphic lines, hence equal first Chern classes
 For a principal `U(1)`-bundle `P`, the identity character gives back the line of `P`
 (`TauCeti.PrincipalBundle.characterFirstChernClass_id`), so the line of weight `k`, the character
 `z ↦ zᵏ`, has first Chern class `k c₁(P ×_{U(1)} ℂ)`
-(`TauCeti.PrincipalBundle.characterFirstChernClass_zpow_id`).
+(`TauCeti.PrincipalBundle.characterFirstChernClass_id_zpow`).
 
 ## Main definitions
 
@@ -66,7 +66,7 @@ For a principal `U(1)`-bundle `P`, the identity character gives back the line of
 * `TauCeti.PrincipalBundle.characterFirstChernClass_mul`: `c₁` is additive in the character.
 * `TauCeti.PrincipalBundle.characterFirstChernClass_zpow`: the line of `χ ^ k` has first Chern
   class `k c₁(P ×_χ ℂ)`.
-* `TauCeti.PrincipalBundle.characterFirstChernClass_zpow_id`: the line of weight `k` of a principal
+* `TauCeti.PrincipalBundle.characterFirstChernClass_id_zpow`: the line of weight `k` of a principal
   `U(1)`-bundle has `k` times the first Chern class of its line.
 
 ## References
@@ -259,7 +259,7 @@ theorem characterFirstChernClass_id :
 
 /-- **The line of weight `k` of a principal `U(1)`-bundle**, associated by the character
 `z ↦ zᵏ`, has `k` times the first Chern class of the line `Q ×_{U(1)} ℂ`. -/
-theorem characterFirstChernClass_zpow_id (k : ℤ) :
+theorem characterFirstChernClass_id_zpow (k : ℤ) :
     characterFirstChernClass Q (ContinuousMonoidHom.id Circle ^ k) =
       k • lineFirstChernClass ℂ (AssociatedBundle Circle Q ℂ) (finrank_self ℂ) := by
   rw [characterFirstChernClass_zpow, characterFirstChernClass_id]
