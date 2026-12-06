@@ -240,6 +240,7 @@ theorem sndWithLp_apply (p : M × N) : sndWithLp I M J N p = p.2 :=
 
 /-- The derivative of the first projection of `M × N`, for the Euclidean product model, is the
 first projection `WithLp 2 (E × E') → E`. -/
+@[simp]
 theorem mfderiv_fstWithLp (p : M × N) :
     mfderiv (I.prodWithLp J) I (fstWithLp I M J N) p = WithLp.fstL 2 𝕜 E E' := by
   have h := (I.prod J).mfderiv_transContinuousLinearEquiv I
@@ -252,6 +253,7 @@ theorem mfderiv_fstWithLp (p : M × N) :
 
 /-- The derivative of the second projection of `M × N`, for the Euclidean product model, is the
 second projection `WithLp 2 (E × E') → E'`. -/
+@[simp]
 theorem mfderiv_sndWithLp (p : M × N) :
     mfderiv (I.prodWithLp J) J (sndWithLp I M J N) p = WithLp.sndL 2 𝕜 E E' := by
   have h := (I.prod J).mfderiv_transContinuousLinearEquiv J

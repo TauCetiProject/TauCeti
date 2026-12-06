@@ -325,6 +325,18 @@ theorem bundleTensorProduct_smul (a : ℝ) :
   exact bundlePullback_smul (sndWithLp I M J N) a
     (comp_mfderiv_sndWithLp_ne_zero_of_mem_waveFrontSet T)
 
+/-- The external tensor product with zero in the first factor vanishes. -/
+@[simp]
+theorem zero_bundleTensorProduct :
+    (0 : BundleDistribution I M F V).bundleTensorProduct T = 0 := by
+  rw [← zero_smul ℝ (0 : BundleDistribution I M F V), smul_bundleTensorProduct, zero_smul]
+
+/-- The external tensor product with zero in the second factor vanishes. -/
+@[simp]
+theorem bundleTensorProduct_zero :
+    S.bundleTensorProduct (0 : BundleDistribution J N F' W) = 0 := by
+  rw [← zero_smul ℝ (0 : BundleDistribution J N F' W), bundleTensorProduct_smul, zero_smul]
+
 /-! ### The wave front set -/
 
 /-- **The wave front set of an external tensor product** (Hörmander I, Theorem 8.2.9). The wave
