@@ -148,12 +148,8 @@ private lemma coe_boundary_apply_eq_of_isCollar (o : HomologicalOrientation M E 
         (ULift.up 1) := by
   set R := ModuleCat.of ℤ (ULift.{0} ℤ)
   set P : C(I, X) := ⟨fun t ↦ c (z, τ t), hc.isOpenEmbedding.continuous.comp (by fun_prop)⟩
-  have hP₀ : P 0 ∈ ({c (z, CollarModel.half)}ᶜ : Set X) := fun h ↦
-    hτ₀.ne ((congrArg (fun q : ↥((range ι)ᶜ : Set X) × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ))
-      (hc.isOpenEmbedding.injective h)).trans CollarModel.coe_half)
-  have hP₁ : P 1 ∈ ({c (z, CollarModel.half)}ᶜ : Set X) := fun h ↦
-    hτ₁.ne' ((congrArg (fun q : ↥((range ι)ᶜ : Set X) × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ))
-      (hc.isOpenEmbedding.injective h)).trans CollarModel.coe_half)
+  have hP₀ : P 0 ∈ ({c (z, CollarModel.half)}ᶜ : Set X) := hc.apply_ne_apply_half z hτ₀.ne
+  have hP₁ : P 1 ∈ ({c (z, CollarModel.half)}ᶜ : Set X) := hc.apply_ne_apply_half z hτ₁.ne'
   have hpre : ι ⁻¹' {c (z, CollarModel.half)} ⊆ {x} := by
     rintro y (hy : ι y = _)
     exact hι.injective (hy.trans hx.symm)
@@ -168,8 +164,6 @@ private lemma coe_boundary_apply_eq_of_isCollar (o : HomologicalOrientation M E 
     have hγP : (ConcreteCategory.hom (TopCat.ofHom ⟨ι, hι.continuous⟩)).comp γ = P :=
       ContinuousMap.ext hιγ
     simp only [hγP]
-  have hL := congrArg (fun φ ↦ φ.hom (ULift.up 1))
-    (hc.cubeRelClass_pathPairHom_localHomologySuccIso_hom R z τ hτ₀ hτ₁)
   refine (o.coe_boundary_apply_eq_localHomologySuccIso hn hι hιf hf hc z hx).trans ?_
   calc (hc.localHomologySuccIso R z 0).hom (localHomologyMap R ⟨ι, hι.continuous⟩ hpre 1
           (o x).val)
@@ -177,9 +171,9 @@ private lemma coe_boundary_apply_eq_of_isCollar (o : HomologicalOrientation M E 
           (pathPairHom (X := TopCat.of X) P hP₀ hP₁) R 1).hom (ULift.up 1)) := by
         rw [ho, map_neg, hC, map_neg]
     _ = _ := by
-        refine (congrArg Neg.neg hL).trans ?_
-        simp only [ModuleCat.hom_neg, LinearMap.neg_apply, neg_neg]
-        rfl
+        rw [← ConcreteCategory.comp_apply, Category.assoc,
+          hc.cubeRelClass_pathPairHom_localHomologySuccIso_hom R z τ hτ₀ hτ₁]
+        simp only [ModuleCat.hom_neg, LinearMap.neg_apply, neg_neg, R]
 
 /-- **The boundary orientation at a local minimum of a coordinate.** Let `X` be a compact
 Hausdorff space containing a one-manifold `M` as an open subset `ι(M)` with collared complement

@@ -146,8 +146,15 @@ private lemma coe_cubeRelClass_pathPairHom_eq (hW : IsOpen W) (hg : ContinuousOn
       cubeRelClass R ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of ℝ) (B := {g x}ᶜ)
           ⟨fun t ↦ g (γ t), hg.comp_continuous γ.continuous hγ⟩ h₀ h₁) R 1 := by
+    have hgγ : (ConcreteCategory.hom (TopCat.ofHom ⟨W.domRestrict g, hj.continuous⟩)).comp γW =
+        ⟨fun t ↦ g (γ t), hg.comp_continuous γ.continuous hγ⟩ :=
+      ContinuousMap.ext fun t ↦ domRestrict_apply g W (γW t)
     rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_def,
       ← TopPair.singularHomologyMap_comp, pathPairHom_comp_ofSubsetMap]
+    simp only [hgγ]
+    -- `rfl`: the two sides differ only in the deleted point, `W.domRestrict g ⟨x, hx⟩` on the left
+    -- and `g x` on the right, which agree by `Set.domRestrict_apply`; the endpoint proofs depend
+    -- on the point, so it cannot be rewritten in place.
     rfl
   -- The inclusion of `W` carries the class of `γ` in `W` to the class of `γ`.
   have hι : cubeRelClass R ≫ TopPair.singularHomologyMap
@@ -156,9 +163,12 @@ private lemma coe_cubeRelClass_pathPairHom_eq (hW : IsOpen W) (hg : ContinuousOn
       cubeRelClass R ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of M) (B := {x}ᶜ) γ (fun h ↦ h₀ (congrArg g h))
           (fun h ↦ h₁ (congrArg g h))) R 1 := by
+    have hιγ : (ConcreteCategory.hom (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩)).comp
+        γW = γ :=
+      ContinuousMap.ext fun _ ↦ rfl
     rw [localHomologyIsoOfIsOpenEmbedding_hom, localHomologyMap_def,
       ← TopPair.singularHomologyMap_comp, pathPairHom_comp_ofSubsetMap]
-    rfl
+    simp only [hιγ]
   rw [← hg', ← hι]
   exact congrArg _ ((localHomologyIsoOfIsOpenEmbedding R hj ⟨x, hx⟩ 1).hom_inv_id_apply _).symm
 

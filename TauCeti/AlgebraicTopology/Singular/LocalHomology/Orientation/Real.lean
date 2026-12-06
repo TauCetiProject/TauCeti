@@ -191,7 +191,6 @@ theorem coe_localOrientationOfOrientedChart_refl_eq_pathPairHom (γ : C(I, ℝ))
     refine Eq.trans ?_ (neg_sub _ _).symm
     exact congr_arg₂ (· - ·) (congrArg _ e₀.symm) (congrArg _ e₁.symm)
   rw [hsum]
-  simp only [ModuleCat.hom_neg, LinearMap.neg_apply]
-  rfl
+  simp only [ModuleCat.hom_neg, LinearMap.neg_apply, R]
 
 end TauCeti

@@ -152,6 +152,10 @@ private lemma pushUp_notMem {τ : unitInterval} {q : B × Ico (0 : ℝ) 1} (hq :
     pushUp τ q ∉ segment b :=
   fun h ↦ hq ⟨h.1, (le_max_left _ _).trans h.2⟩
 
+/-- A point of `B × [0, 1)` of depth other than `1 / 2` is not the point `(b, 1 / 2)`. -/
+theorem mk_ne_mk_half {t : Ico (0 : ℝ) 1} (ht : (t : ℝ) ≠ 1 / 2) (m : B) : (m, t) ≠ (b, half) :=
+  fun h ↦ ht ((congrArg (fun q : B × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ)) h).trans coe_half)
+
 private lemma mem_segment_half : (b, half) ∈ segment b :=
   ⟨rfl, le_of_eq (rfl : ((half : Ico (0 : ℝ) 1) : ℝ) = 1 / 2)⟩
 
@@ -413,6 +417,11 @@ theorem _root_.TauCeti.IsCollar.apply_half_notMem : c (z, half) ∉ D := fun h �
   have := congrArg Subtype.val ((apply_mem_iff hc _).1 h)
   norm_num [half] at this
 
+/-- A collar `c` of `D` does not send a point of depth other than `1 / 2` to `c (z, 1 / 2)`. -/
+theorem _root_.TauCeti.IsCollar.apply_ne_apply_half {m : D} {t : Ico (0 : ℝ) 1}
+    (ht : (t : ℝ) ≠ 1 / 2) : c (m, t) ≠ c (z, half) :=
+  fun h ↦ mk_ne_mk_half z ht m (hc.isOpenEmbedding.injective h)
+
 private lemma notMem_image_segment {w : D} (hw : w ≠ z) : (w : X) ∉ c '' segment z := by
   rintro ⟨q, hq, hqw⟩
   have h0 := (apply_mem_iff hc q).1 (hqw ▸ w.property)
@@ -610,16 +619,13 @@ private lemma cubeRelClass_pathPairHom_triple_singularHomologyδ
     (τ : C(unitInterval, Ico (0 : ℝ) 1)) (h₀ : (τ 0 : ℝ) < 1 / 2) (h₁ : 1 / 2 < (τ 1 : ℝ)) :
     cubeRelClass R ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of (↥Sᶜ × Ico (0 : ℝ) 1)) ⟨fun t ↦ (z, τ t), by fun_prop⟩
-          (fun h ↦ h₀.ne (congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ)) h))
-          (fun h ↦ h₁.ne' (congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ)) h))) R 1 ≫
+          (mk_ne_mk_half z h₀.ne z) (mk_ne_mk_half z h₁.ne' z)) R 1 ≫
         (triple z).singularHomologyδ R (0 + 1) 0 rfl ≫
           inv (TopPair.singularHomologyMap (boundaryTripleInnerMap z) R 0) =
       -localHomologyPointClass R ({z} : Set ↥Sᶜ) z := by
   set σ : C(unitInterval, ↥Sᶜ × Ico (0 : ℝ) 1) := ⟨fun t ↦ (z, τ t), by fun_prop⟩
-  have hσ₀ : σ 0 ∈ ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1)) := fun h ↦
-    h₀.ne (congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ)) h)
-  have hσ₁ : σ 1 ∈ ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1)) := fun h ↦
-    h₁.ne' (congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ)) h)
+  have hσ₀ : σ 0 ∈ ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1)) := mk_ne_mk_half z h₀.ne z
+  have hσ₁ : σ 1 ∈ ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1)) := mk_ne_mk_half z h₁.ne' z
   have hb : ((z, bottom) : ↥Sᶜ × Ico (0 : ℝ) 1) ∈ ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1)) :=
     bottom_notMem_singleton z z
   have hjoin : Joined (⟨σ 0, hσ₀⟩ : ↥({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1))) ⟨_, hb⟩ := by
@@ -660,6 +666,9 @@ private lemma cubeRelClass_pathPairHom_triple_singularHomologyδ
   refine (assemble _ _ _ _ _ _ hδ).trans ((cancel _ _ _ _ _ hzero
     ((congrArg (· ≫ _) (singularHomology₀Section_eq_of_joined R hjoin)).trans hpt.symm)).trans ?_)
   rw [localHomologyPointClass_def]
+  -- `rfl`: the inner pair `TopTriple.innerPair.obj (boundaryTriple z)` of the projection is
+  -- `TopPair.ofSubset ({z}ᶜ : Set ↥Sᶜ)` after unfolding the `abbrev`s `TopTriple.innerPair` and
+  -- `TopTriple.of`, as for `boundaryTripleInnerMap`.
   rfl
 
 open CollarModel in
@@ -674,26 +683,18 @@ theorem IsCollar.cubeRelClass_pathPairHom_localHomologySuccIso_hom
     cubeRelClass R ≫ TopPair.singularHomologyMap
         (pathPairHom (X := TopCat.of X) (B := {c (z, half)}ᶜ)
           ⟨fun t ↦ c (z, τ t), hc.isOpenEmbedding.continuous.comp (by fun_prop)⟩
-          (fun h ↦ h₀.ne ((congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ))
-            (hc.isOpenEmbedding.injective h)).trans coe_half))
-          (fun h ↦ h₁.ne' ((congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ))
-            (hc.isOpenEmbedding.injective h)).trans coe_half))) R 1 ≫
+          (hc.apply_ne_apply_half z h₀.ne) (hc.apply_ne_apply_half z h₁.ne')) R 1 ≫
         (hc.localHomologySuccIso R z 0).hom =
       -localHomologyPointClass R ({z} : Set ↥Sᶜ) z := by
   -- The collar carries the class of the model path `σ : t ↦ (z, τ t)` to the given class.
   set σ : C(unitInterval, ↥Sᶜ × Ico (0 : ℝ) 1) := ⟨fun t ↦ (z, τ t), by fun_prop⟩
-  have hσ₀ : σ 0 ∈ ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1)) := fun h ↦
-    h₀.ne (congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ)) h)
-  have hσ₁ : σ 1 ∈ ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1)) := fun h ↦
-    h₁.ne' (congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ)) h)
+  have hσ₀ : σ 0 ∈ ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1)) := mk_ne_mk_half z h₀.ne z
+  have hσ₁ : σ 1 ∈ ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1)) := mk_ne_mk_half z h₁.ne' z
   have hcol : pathPairHom (X := TopCat.of (↥Sᶜ × Ico (0 : ℝ) 1)) σ hσ₀ hσ₁ ≫
       TopTriple.outerPair.map (collarTripleMap hc z) =
       pathPairHom (X := TopCat.of X) (B := {c (z, half)}ᶜ)
         ⟨fun t ↦ c (z, τ t), hc.isOpenEmbedding.continuous.comp (by fun_prop)⟩
-        (fun h ↦ h₀.ne ((congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ))
-          (hc.isOpenEmbedding.injective h)).trans coe_half))
-        (fun h ↦ h₁.ne' ((congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ))
-          (hc.isOpenEmbedding.injective h)).trans coe_half)) := by
+        (hc.apply_ne_apply_half z h₀.ne) (hc.apply_ne_apply_half z h₁.ne') := by
     have e : TopTriple.outerPair.map (collarTripleMap hc z) =
         TopPair.ofSubsetMap (X := TopCat.of (↥Sᶜ × Ico (0 : ℝ) 1)) (Y := TopCat.of X)
           (B := ({(z, half)}ᶜ : Set (↥Sᶜ × Ico (0 : ℝ) 1))) (B' := {c (z, half)}ᶜ)
@@ -708,10 +709,7 @@ theorem IsCollar.cubeRelClass_pathPairHom_localHomologySuccIso_hom
       TopPair.singularHomologyMap (TopTriple.outerPair.map (collarTripleMap hc z)) R (0 + 1) =
       TopPair.singularHomologyMap (pathPairHom (X := TopCat.of X) (B := {c (z, half)}ᶜ)
         ⟨fun t ↦ c (z, τ t), hc.isOpenEmbedding.continuous.comp (by fun_prop)⟩
-        (fun h ↦ h₀.ne ((congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ))
-          (hc.isOpenEmbedding.injective h)).trans coe_half))
-        (fun h ↦ h₁.ne' ((congrArg (fun q : ↥Sᶜ × Ico (0 : ℝ) 1 ↦ (q.2 : ℝ))
-          (hc.isOpenEmbedding.injective h)).trans coe_half))) R 1 :=
+        (hc.apply_ne_apply_half z h₀.ne) (hc.apply_ne_apply_half z h₁.ne')) R 1 :=
     (TopPair.singularHomologyMap_comp _ R _ 1).symm.trans
       (congrArg (TopPair.singularHomologyMap · R 1) hcol)
   rw [localHomologySuccIso_hom]
