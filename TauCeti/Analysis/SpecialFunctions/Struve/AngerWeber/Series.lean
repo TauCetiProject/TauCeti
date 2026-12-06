@@ -233,16 +233,24 @@ theorem hasSum_weberE (ν z : ℂ) :
     rw [harg, sin_antiperiodic.sub_nat_mul_eq, sin_sub_pi_div_two, hΓ₁, hΓ₂]
     ring
 
+/-- The Anger function has a complex derivative in its order at every order and argument. -/
+theorem hasDerivAt_angerJ_order (z ν : ℂ) :
+    HasDerivAt (fun μ => angerJ μ z) (deriv (fun μ => angerJ μ z) ν) ν :=
+  (differentiable_angerJ.comp
+    (differentiable_id.prodMk (differentiable_const z)) ν).hasDerivAt
+
+/-- The Weber function has a complex derivative in its order at every order and argument. -/
+theorem hasDerivAt_weberE_order (z ν : ℂ) :
+    HasDerivAt (fun μ => weberE μ z) (deriv (fun μ => weberE μ z) ν) ν :=
+  (differentiable_weberE.comp
+    (differentiable_id.prodMk (differentiable_const z)) ν).hasDerivAt
+
 /-- The derivative of the Weber function in the order at `ν = 0` (DLMF 11.10.28):
 `∂𝐄_ν(z)/∂ν = (π/2) J₀(z)` at `ν = 0`, for every complex `z`. -/
 theorem hasDerivAt_weberE_order_zero (z : ℂ) :
     HasDerivAt (fun ν => weberE ν z) (π / 2 * besselJ 0 z) 0 := by
-  have hJ : HasDerivAt (fun ν : ℂ => angerJ ν z) (deriv (fun ν => angerJ ν z) 0) 0 :=
-    (differentiable_angerJ.comp
-      (differentiable_id.prodMk (differentiable_const z)) 0).hasDerivAt
-  have hE : HasDerivAt (fun ν : ℂ => weberE ν z) (deriv (fun ν => weberE ν z) 0) 0 :=
-    (differentiable_weberE.comp
-      (differentiable_id.prodMk (differentiable_const z)) 0).hasDerivAt
+  have hJ := hasDerivAt_angerJ_order z 0
+  have hE := hasDerivAt_weberE_order z 0
   have hπ := (hasDerivAt_id (0 : ℂ)).const_mul (π : ℂ)
   have hd := (hE.comp_of_eq (h := fun ν : ℂ => -ν) (0 : ℂ)
     (hasDerivAt_id (0 : ℂ)).neg (neg_zero.symm)).congr_of_eventuallyEq

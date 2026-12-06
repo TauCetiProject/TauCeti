@@ -16,8 +16,8 @@ import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 At an integer order the Weber function `𝐄_ν` is the Struve function `𝐇_ν` up to sign and a
 finite sum of powers (DLMF 11.10.22–11.10.24): for `n ∈ ℕ`,
 
-`𝐄_n(z) = -𝐇_n(z) + π⁻¹ ∑_{k=0}^{m₁} Γ(k + 1/2) / Γ(n + 1/2 - k) (z/2)^{n-2k-1}`,
-for `z ≠ 0`,
+`𝐄_n(z) = -𝐇_n(z) + π⁻¹ ∑_{k=0}^{m₁} Γ(k + 1/2) / Γ(n + 1/2 - k) (z/2)^{n-2k-1}` for every `z`,
+and, for `z ≠ 0`,
 `𝐄_{-n}(z) = -𝐇_{-n}(z) + (-1)^{n+1} π⁻¹ ∑_{k=0}^{m₂} Γ(n - k - 1/2) / Γ(k + 3/2) (z/2)^{-n+2k+1}`,
 
 with `m₁ + 1 = ⌊(n + 1)/2⌋` and `m₂ + 1 = ⌊n/2⌋` terms, both sums being empty at `n = 0` and
@@ -29,11 +29,13 @@ derivatives in the order at `ν = 0` are `∂𝐉_ν(z)/∂ν = (π/2) 𝐇₀(z
 ## Main results
 
 * `Complex.weberE_natCast`: DLMF 11.10.22, for every `n ∈ ℕ` and every complex `z`.
-* `Complex.weberE_neg_natCast`: DLMF 11.10.23, for every `n ∈ ℕ` and `z ≠ 0`.
+* `Complex.weberE_neg_natCast`: DLMF 11.10.23, for `z ≠ 0`, and also at `z = 0` when
+  `n` is even or `n = 1`.
 * `Complex.weberE_zero_left`, `Complex.weberE_one_left`: `𝐄₀ = -𝐇₀` and `𝐄₁ = 2/π - 𝐇₁`
   (DLMF 11.10.26).
-* `Complex.hasDerivAt_angerJ_order_zero`, `Complex.hasDerivAt_weberE_order_zero`: the derivatives
-  in the order at `ν = 0` (DLMF 11.10.27–11.10.28).
+* `Complex.hasDerivAt_angerJ_order_zero`: the derivative in the order at `ν = 0`
+  (DLMF 11.10.27). The Weber derivative `Complex.hasDerivAt_weberE_order_zero`
+  (DLMF 11.10.28) is in `TauCeti.Analysis.SpecialFunctions.Struve.AngerWeber.Series`.
 
 ## Implementation notes
 
@@ -42,8 +44,8 @@ The two series of `Complex.weberE_eq_regularizedHGFun` combine into the single s
 order the terms with `j ≡ ν (mod 2)` vanish. For nonnegative orders, the terms with `j > ν`
 are those of `-𝐇_ν`, and the terms with `j < ν` give the finite correction. At order `-n`,
 the surviving Weber terms match the Struve tail `k ≥ n / 2`; the omitted Struve terms
-`k < n / 2` give the correction. The order derivatives at zero follow by differentiating
-`Complex.angerJ_neg` and `Complex.weberE_neg`.
+`k < n / 2` give the correction. The Anger order derivative at zero follows by differentiating
+`Complex.angerJ_neg`.
 
 The statements follow `weberE_nat`, `weberE_neg_nat`, `weberE_zero_order`, `weberE_one_order`,
 `angerJ_order_deriv_zero` and `weberE_order_deriv_zero` in
@@ -244,15 +246,20 @@ theorem weberE_neg_natCast (z : ℂ) (n : ℕ) (hz : z ≠ 0 ∨ Even n ∨ n = 
         rw [weberE_zero (neg_ne_zero.mpr (Nat.cast_ne_zero.mpr hn0)), mul_neg, cos_neg,
           hcos, sub_self, zero_div]
     · have hH : struveH (-1) 0 = 2 / π := by
-        rw [struveH_def]
-        norm_num
-        have h := inv_Gamma_mul_inv_Gamma_one_sub (1 / 2)
-        simp only [show (1 : ℂ) - 1 / 2 = 1 / 2 by ring] at h
-        rw [show (π : ℂ) * (1 / 2) = π / 2 by ring, sin_pi_div_two, one_div] at h
-        rw [show (3 / 2 : ℂ) = 1 / 2 + 1 by ring, Gamma_add_one _ (by norm_num), mul_inv]
-        norm_num only [one_div] at h ⊢
-        linear_combination 2 * h
-      norm_num [weberE_zero (by norm_num : (-1 : ℂ) ≠ 0), hH]
+        have h := Int.inv_Gamma_one_half_sub 0
+        simp only [Int.cast_zero, sub_zero, add_zero, zpow_zero, one_mul] at h
+        simp only [struveH_def, neg_add_cancel, cpow_zero, zero_div, zero_pow two_ne_zero,
+          neg_zero, regularizedHGFun_zero, Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair,
+          Nat.cast_zero, add_zero, one_mul]
+        -- Normalize the Gamma arguments for recurrence at `1/2`.
+        rw [show (-1 : ℂ) + 3 / 2 = 1 / 2 by ring, show (3 / 2 : ℂ) = 1 / 2 + 1 by ring,
+          Gamma_add_one _ (by norm_num), mul_inv]
+        have hΓ : Gamma (1 / 2) ≠ 0 := by rw [Gamma_one_half_eq]; simp [Real.pi_ne_zero]
+        field_simp at h ⊢
+        linear_combination h
+      rw [Nat.cast_one, weberE_zero (by norm_num : (-1 : ℂ) ≠ 0), hH]
+      simp only [mul_neg, mul_one, cos_neg, cos_pi, sub_neg_eq_add, Nat.reduceDiv,
+        range_zero, sum_empty, mul_zero, add_zero]
       ring
   · exact weberE_neg_natCast_of_ne_zero z n h
 
@@ -279,12 +286,8 @@ theorem weberE_one_left (z : ℂ) : weberE 1 z = 2 / π - struveH 1 z := by
 `∂𝐉_ν(z)/∂ν = (π/2) 𝐇₀(z)` at `ν = 0`, for every complex `z`. -/
 theorem hasDerivAt_angerJ_order_zero (z : ℂ) :
     HasDerivAt (fun ν => angerJ ν z) (π / 2 * struveH 0 z) 0 := by
-  have hJ : HasDerivAt (fun ν : ℂ => angerJ ν z) (deriv (fun ν => angerJ ν z) 0) 0 :=
-    (differentiable_angerJ.comp
-      (differentiable_id.prodMk (differentiable_const z)) 0).hasDerivAt
-  have hE : HasDerivAt (fun ν : ℂ => weberE ν z) (deriv (fun ν => weberE ν z) 0) 0 :=
-    (differentiable_weberE.comp
-      (differentiable_id.prodMk (differentiable_const z)) 0).hasDerivAt
+  have hJ := hasDerivAt_angerJ_order z 0
+  have hE := hasDerivAt_weberE_order z 0
   have hπ := (hasDerivAt_id (0 : ℂ)).const_mul (π : ℂ)
   have hd := (hJ.comp_of_eq (h := fun ν : ℂ => -ν) (0 : ℂ)
     (hasDerivAt_id (0 : ℂ)).neg (neg_zero.symm)).congr_of_eventuallyEq
