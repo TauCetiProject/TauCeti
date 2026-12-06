@@ -64,12 +64,13 @@ theorem ContDiff.matrix_det {M : E → Matrix ι ι 𝔸} (hM : ∀ i j, ContDif
     ContDiff 𝕜 n fun x ↦ (M x).det :=
   contDiffOn_univ.1 (ContDiffOn.matrix_det fun i j ↦ (hM i j).contDiffOn)
 
-open scoped ContDiff in
 /-- A matrix-valued map whose entries are analytic at a point has a determinant which is analytic
-there: the case `n = ω` of `ContDiffAt.matrix_det`. -/
-theorem AnalyticAt.matrix_det [CompleteSpace 𝔸] {M : E → Matrix ι ι 𝔸} {x : E}
-    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) : AnalyticAt 𝕜 (fun y ↦ (M y).det) x :=
-  (ContDiffAt.matrix_det (n := ω) fun i j ↦ (hM i j).contDiffAt).analyticAt
+there, the analytic counterpart of `ContDiffAt.matrix_det`. No completeness is needed. -/
+theorem AnalyticAt.matrix_det {M : E → Matrix ι ι 𝔸} {x : E}
+    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) : AnalyticAt 𝕜 (fun y ↦ (M y).det) x := by
+  simp_rw [Matrix.det_apply']
+  exact Finset.analyticAt_fun_sum _ fun σ _ ↦
+    analyticAt_const.mul (Finset.analyticAt_fun_prod _ fun i _ ↦ hM _ _)
 
 /-- A matrix-valued map whose entries are `C^n` on a set has an adjugate whose entries are `C^n`
 there. -/

@@ -29,8 +29,8 @@ map is analytic at every point where the matrix is invertible
 
 public section
 
-variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
-  [NormedSpace 𝕜 E] [Fintype ι] [DecidableEq ι]
+variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [Fintype ι] [DecidableEq ι]
 
 namespace Matrix
 
