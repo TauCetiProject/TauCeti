@@ -58,7 +58,7 @@ namespace TauCeti.WeilDeligneParameter
 their `B`-linear extensions along an injective base change `h : IsBaseChange B α` agree on every
 Weil pair `(s, m)` with `(deg s).toAdd = -(m : ℤ)`. -/
 theorem eq_of_endAlgHom_eq_on_nonpos_deg {E B N M W : Type*} [Field E] [CommSemiring B]
-    [Algebra E B] [AddCommGroup N] [Module E N] [AddCommGroup M] [Module E M] [Module B M]
+    [Algebra E B] [AddCommGroup N] [Module E N] [AddCommMonoid M] [Module E M] [Module B M]
     [IsScalarTower E B M] [Group W] [TopologicalSpace W] {α : N →ₗ[E] M} (h : IsBaseChange B α)
     (hα : Function.Injective α) (deg : W →* Multiplicative ℤ) (q : ℕ)
     (P₁ P₂ : TauCeti.WeilDeligneParameter E W N deg q) (hN : P₁.N = P₂.N)

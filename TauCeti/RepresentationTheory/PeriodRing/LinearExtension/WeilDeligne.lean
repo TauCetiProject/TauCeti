@@ -71,21 +71,15 @@ theorem pow_apply_coe_eq_tensorMap_pow {F B E V : Type*} [CommSemiring F] [CommS
     (hT : ∀ x : D, (T x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
     (k : ℕ) (x : D) :
     ((T ^ k) x : B ⊗[F] V) = TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
-  have hiter : ∀ (n : ℕ) (y : D),
-      ((T ^ n) y : B ⊗[F] V) =
-        (TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ n) y := by
-    intro n
-    induction n with
-    | zero => intro y; simp
-    | succ n ih =>
-      intro y
-      rw [pow_succ', mul_apply_eq_comp, hT, ih, pow_succ', mul_apply_eq_comp]
+  have hsc : Function.Semiconj (Subtype.val : D → B ⊗[F] V) T
+      (TensorProduct.map φ.toLinearMap LinearMap.id) := hT
   have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k =
       TensorProduct.map (φ ^ k).toLinearMap LinearMap.id := by
     rw [TensorProduct.map_pow]
     ext b v
     simp [pow_apply_eq_iterate]
-  rw [hiter k x, hmap]
+  rw [← hmap, pow_apply_eq_iterate, pow_apply_eq_iterate]
+  exact hsc.iterate_right k x
 
 end Submodule
 
