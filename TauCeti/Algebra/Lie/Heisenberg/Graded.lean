@@ -341,14 +341,5 @@ theorem weightOneZeroProduct_eq_zero (k : R)
     TauCeti.HeisenbergFockSpace.ncoeff_bosonField,
     TauCeti.HeisenbergFockSpace.modeOperator_zero]
 
-/-- The roadmap's generating-state zero-product check uses the reconstructed field. -/
-theorem generatingState_zeroProduct (k : R) :
-    (((gradedFormalVertexAxioms k).field
-      (ι R (ℕ →₀ R) (Finsupp.single 0 1)))[[0]])
-        (ι R (ℕ →₀ R) (Finsupp.single 0 1)) = 0 := by
-  simp [gradedFormalVertexAxioms, A,
-    TauCeti.HeisenbergFockSpace.formalVertexAxioms_field_ι_single_zero,
-    TauCeti.HeisenbergFockSpace.ncoeff_bosonField,
-    TauCeti.HeisenbergFockSpace.modeOperator_zero]
 
 end TauCeti.HeisenbergFockSpace
