@@ -10,10 +10,10 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Analysis.Calculus.WittenLaplacian.Quadratic
-import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
-import Mathlib.MeasureTheory.Integral.Pi
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Analysis.Calculus.CoordinatePlane
+import TauCeti.Analysis.SpecialFunctions.Gaussian.Pi
+import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
 # The Witten integration map on a coordinate plane
@@ -37,7 +37,8 @@ the plane `p + ℝ^{s₀}` spanned by the directions `s₀ = {i | aᵢ < 0}`, of
   (`TauCeti.euclideanWittenExtDeriv_apply_eq_exp_smul`), the integrand of `I_t(d_t φ)` is the
   `dx^s`-coefficient of an exact form, a signed sum of derivatives `∂ᵢ` in the directions `i ∈ s`
   of the plane. For `f` and `φ` of class `C¹` with `φ` compactly supported each of them integrates
-  to zero, so `I_t(d_t φ) = 0` (`TauCeti.euclideanWittenIntegral_euclideanWittenExtDeriv`). This is
+  to zero (`TauCeti.integral_fderiv_add_extendByZero_apply_single_eq_zero`), so `I_t(d_t φ) = 0`
+  (`TauCeti.euclideanWittenIntegral_euclideanWittenExtDeriv`). This is
   the local case of the cochain identity `I_t ∘ d_t = δ ∘ I_t`: the plane has no boundary, as the
   Morse coboundary of a single critical point vanishes.
 * **The ground state.** For `t > 0` the integration map sends the ground state
@@ -142,94 +143,6 @@ theorem euclideanWittenIntegral_add {f : (ι → ℝ) → ℝ} {t : ℝ} {p : ι
   simp only [euclideanWittenIntegral_def, Pi.add_apply, mul_add]
   exact integral_add hφ hψ
 
-section Plane
-
-variable {s : Finset ι}
-
-private theorem extendByZero_of_mem (y : s → ℝ) {i : ι} (hi : i ∈ s) :
-    ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y i = y ⟨i, hi⟩ :=
-  Subtype.val_injective.extend_apply y 0 ⟨i, hi⟩
-
-private theorem extendByZero_of_notMem (y : s → ℝ) {i : ι} (hi : i ∉ s) :
-    ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y i = 0 := by
-  rw [ExtendByZero.linearMap_apply, extend_apply' _ _ _ fun ⟨j, hj⟩ ↦ hi (hj ▸ j.property),
-    Pi.zero_apply]
-
-private theorem extendByZero_single [DecidableEq ι] (i : s) :
-    ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) (Pi.single i 1) = Pi.single (i : ι) 1 := by
-  ext j
-  by_cases hj : j ∈ s
-  · rw [extendByZero_of_mem _ hj]
-    simp [Pi.single_apply, Subtype.ext_iff]
-  · rw [extendByZero_of_notMem _ hj, Pi.single_eq_of_ne]
-    rintro rfl
-    exact hj i.property
-
-/-- A sum over the coordinates of a point of the plane `ℝ^s` reduces to a sum over `s`, when the
-summands vanish at the coordinate `0`. -/
-private theorem sum_extendByZero [Fintype ι] {F : ι → ℝ → ℝ} (hF : ∀ i, F i 0 = 0) (y : s → ℝ) :
-    ∑ i, F i (ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y i) = ∑ i : s, F i (y i) := by
-  rw [← Finset.sum_subset (Finset.subset_univ s) fun i _ hi ↦ by
-      rw [extendByZero_of_notMem _ hi, hF], ← Finset.sum_coe_sort s]
-  simp
-
-variable [Finite ι]
-
-private theorem isClosedEmbedding_add_extendByZero (p : ι → ℝ) :
-    IsClosedEmbedding fun y : s → ℝ ↦ p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y :=
-  have := Fintype.ofFinite ι
-  (Homeomorph.addLeft p).isClosedEmbedding.comp <| LinearMap.isClosedEmbedding_of_injective <|
-    LinearMap.ker_eq_bot.2 fun y z h ↦ funext fun i ↦ by
-      simpa using congr_fun h i
-
-variable [DecidableEq ι]
-
-/-- The derivative of a function restricted to the plane `p + ℝ^s`, in the direction of the
-coordinate `i ∈ s`, is its partial derivative `∂ᵢ`. -/
-private theorem fderiv_comp_add_extendByZero_single {g : (ι → ℝ) → ℝ} (hg : Differentiable ℝ g)
-    (p : ι → ℝ) (i : s) (y : s → ℝ) :
-    fderiv ℝ (fun y : s → ℝ ↦ g (p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y)) y
-        (Pi.single i 1) =
-      fderiv ℝ g (p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y) (Pi.single (i : ι) 1) := by
-  have := Fintype.ofFinite ι
-  set E := LinearMap.toContinuousLinearMap (ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι))
-  have h : HasFDerivAt (fun y : s → ℝ ↦ g (p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y))
-      ((fderiv ℝ g (p + E y)).comp E) y :=
-    (hg _).hasFDerivAt.comp y (E.hasFDerivAt.const_add p)
-  rw [h.fderiv, ContinuousLinearMap.comp_apply]
-  simp only [E, LinearMap.coe_toContinuousLinearMap', extendByZero_single]
-
-omit [Finite ι] in
-/-- **Stokes' theorem on a coordinate plane**: the partial derivative `∂ᵢ g` of a compactly
-supported `C¹` function, in a direction `i ∈ s` of the plane `p + ℝ^s`, integrates to zero over the
-plane. -/
-private theorem integrable_and_integral_fderiv_add_extendByZero_single_eq_zero [Fintype ι]
-    {g : (ι → ℝ) → ℝ} (hg : ContDiff ℝ 1 g) (hgc : HasCompactSupport g) (p : ι → ℝ) {i : ι}
-    (hi : i ∈ s) :
-    Integrable (fun y : s → ℝ ↦
-        fderiv ℝ g (p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y) (Pi.single i 1)) ∧
-      ∫ y : s → ℝ,
-        fderiv ℝ g (p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y) (Pi.single i 1) = 0 := by
-  have hh : ContDiff ℝ 1 fun y : s → ℝ ↦ g (p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y) :=
-    hg.comp (contDiff_const.add
-      (LinearMap.toContinuousLinearMap (ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι))).contDiff)
-  have hhc : HasCompactSupport fun y : s → ℝ ↦ g (p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y) :=
-    hgc.comp_isClosedEmbedding (isClosedEmbedding_add_extendByZero p)
-  have hd := fderiv_comp_add_extendByZero_single (hg.differentiable one_ne_zero) p ⟨i, hi⟩
-  have hint := ((hh.continuous_fderiv one_ne_zero).clm_apply
-    (continuous_const (y := Pi.single (⟨i, hi⟩ : s) (1 : ℝ)))).integrable_of_hasCompactSupport
-      (μ := volume) (hhc.fderiv_apply (𝕜 := ℝ) _)
-  -- Integrate by parts against the constant `1`.
-  have hibp := integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable (μ := volume)
-    (f := fun _ : s → ℝ ↦ (1 : ℝ)) (v := Pi.single ⟨i, hi⟩ 1)
-    (by simp) (by simpa using hint)
-    (by simpa using hh.continuous.integrable_of_hasCompactSupport hhc)
-    (fun _ _ ↦ differentiableAt_const _) (fun y _ ↦ hh.differentiable one_ne_zero y)
-  simp only [hd] at hint hibp
-  exact ⟨hint, by simpa using hibp⟩
-
-end Plane
-
 /-- For a minimum, the plane `p + ℝ^∅` is the point `p`, and the integration map is the evaluation
 `I_t(φ) = e^{t f(p)} φ(p)_∅`. -/
 @[simp]
@@ -238,7 +151,7 @@ theorem euclideanWittenIntegral_empty (f : (ι → ℝ) → ℝ) (t : ℝ) (p : 
     euclideanWittenIntegral f t p ∅ φ = Real.exp (t * f p) * φ p ∅ := by
   have h : ∀ y, ExtendByZero.linearMap ℝ ℝ ((↑) : (∅ : Finset ι) → ι) y = 0 := fun y ↦ by
     ext i
-    exact extendByZero_of_notMem _ (Finset.notMem_empty i)
+    exact ExtendByZero.linearMap_apply_of_notMem_range ℝ y (by simp)
   rw [euclideanWittenIntegral_def, integral_unique, h, add_zero, Measure.real, volume_pi,
     Measure.pi_univ]
   simp
@@ -279,39 +192,14 @@ theorem euclideanWittenIntegral_euclideanWittenExtDeriv {f : (ι → ℝ) → �
   rw [integral_finsetSum]
   · refine Finset.sum_eq_zero fun i _ ↦ ?_
     split_ifs with hi
-    · rw [integral_const_mul,
-        (integrable_and_integral_fderiv_add_extendByZero_single_eq_zero (hGu _)
-          (hGcu _) p hi).2, mul_zero]
+    · rw [integral_const_mul, integral_fderiv_add_extendByZero_apply_single_eq_zero (hGu _)
+        (hGcu _) Subtype.val_injective p ⟨i, hi⟩, mul_zero]
     · simp
   · intro i _
     split_ifs with hi
-    · exact ((integrable_and_integral_fderiv_add_extendByZero_single_eq_zero (hGu _)
-        (hGcu _) p hi).1).const_mul _
+    · exact (integrable_fderiv_add_extendByZero_apply_single (hGu _) (hGcu _)
+        Subtype.val_injective p ⟨i, hi⟩).const_mul _
     · exact integrable_zero _ _ _
-
-section Gaussian
-
-omit [Fintype ι] [LinearOrder ι]
-
-variable {s : Finset ι}
-
-/-- The Gaussian integral over a coordinate plane:
-`∫_{ℝ^s} e^{-∑_{i ∈ s} cᵢ yᵢ²} dy = ∏_{i ∈ s} √(π / cᵢ)`. -/
-private theorem integral_exp_neg_sum_mul_sq (c : ι → ℝ) :
-    ∫ y : s → ℝ, Real.exp (-∑ i : s, c i * y i ^ 2) = ∏ i ∈ s, √(π / c i) := by
-  simp_rw [← Finset.sum_neg_distrib, Real.exp_sum, ← neg_mul]
-  rw [integral_fintype_prod_volume_eq_prod (fun (i : s) (x : ℝ) ↦ Real.exp (-c i * x ^ 2))]
-  simp_rw [integral_gaussian]
-  exact Finset.prod_coe_sort s fun i ↦ √(π / c i)
-
-private theorem integrable_exp_neg_sum_mul_sq {c : ι → ℝ} (hc : ∀ i ∈ s, 0 < c i) :
-    Integrable fun y : s → ℝ ↦ Real.exp (-∑ i : s, c i * y i ^ 2) := by
-  simp_rw [← Finset.sum_neg_distrib, Real.exp_sum, ← neg_mul]
-  rw [volume_pi]
-  exact Integrable.fintype_prod (f := fun (i : s) (x : ℝ) ↦ Real.exp (-c i * x ^ 2))
-    fun i ↦ integrable_exp_neg_mul_sq (hc i i.property)
-
-end Gaussian
 
 section GroundState
 
@@ -330,19 +218,27 @@ private theorem exp_mul_diagonalQuadraticWittenEigenform_zero_add_extendByZero (
         Real.exp (-∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| * y i ^ 2) := by
   rw [diagonalQuadraticWittenEigenform_zero_apply a ht, add_sub_cancel_left, Pi.smul_apply,
     Pi.single_eq_same, smul_eq_mul, mul_one, diagonalQuadratic_apply,
-    sum_extendByZero (F := fun i x ↦ a i * x ^ 2 / 2) (fun i ↦ by simp),
-    sum_extendByZero (F := fun i x ↦ |a i| * x ^ 2) (fun i ↦ by simp)]
+    ExtendByZero.sum_linearMap_val_apply ℝ (F := fun i x ↦ a i * x ^ 2 / 2) (fun i ↦ by simp),
+    ExtendByZero.sum_linearMap_val_apply ℝ (F := fun i x ↦ |a i| * x ^ 2) (fun i ↦ by simp)]
+  set S := ∑ i : (Finset.univ.filter fun i ↦ a i < 0), |a i| * y i ^ 2 with hSdef
   -- Along the descending directions `aᵢ = -|aᵢ|`.
-  have hS : ∑ i : (Finset.univ.filter fun i ↦ a i < 0), a i * y i ^ 2 / 2 =
-      -(∑ i : (Finset.univ.filter fun i ↦ a i < 0), |a i| * y i ^ 2) / 2 := by
-    rw [neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
+  have hS : ∑ i : (Finset.univ.filter fun i ↦ a i < 0), a i * y i ^ 2 / 2 = -S / 2 := by
+    rw [hSdef, neg_div, Finset.sum_div, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     rw [abs_of_neg (Finset.mem_filter.1 i.property).2]
     ring
-  simp_rw [hS, mul_assoc t, ← Finset.mul_sum]
-  rw [div_mul_eq_mul_div, ← Real.exp_add, mul_div_assoc', mul_comm, ← Real.exp_add]
-  congr 2
-  ring
+  have hT : ∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| * y i ^ 2 = t * S := by
+    rw [hSdef, Finset.mul_sum]
+    exact Finset.sum_congr rfl fun i _ ↦ mul_assoc _ _ _
+  -- The exponents of the weight and of the ground state add up to that of the Gaussian.
+  have hexp : t * (b + -S / 2) + -(t * S) / 2 = t * b + -(t * S) := by ring
+  rw [hS, hT]
+  calc _ = Real.exp (t * (b + -S / 2) + -(t * S) / 2) / √(√π) ^ Fintype.card ι := by
+        rw [Real.exp_add]
+        ring
+    _ = _ := by
+        rw [hexp, Real.exp_add]
+        ring
 
 /-- **The integral of the ground state over its descending plane.** For `t > 0`, the integration
 map of the model `b + ∑ᵢ aᵢ (yᵢ - pᵢ)² / 2` over the plane `p + ℝ^{s₀}`, `s₀ = {i | aᵢ < 0}`, sends
@@ -358,7 +254,9 @@ theorem euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero (a p : ι 
         ∏ i ∈ Finset.univ.filter (fun i ↦ a i < 0), √(π / (t * |a i|)) := by
   simp_rw [euclideanWittenIntegral_def,
     exp_mul_diagonalQuadraticWittenEigenform_zero_add_extendByZero ht.le]
-  rw [integral_const_mul, integral_exp_neg_sum_mul_sq (fun i ↦ t * |a i|)]
+  rw [integral_const_mul,
+    integral_exp_neg_sum_mul_sq fun i : (Finset.univ.filter fun i ↦ a i < 0) ↦ t * |a i|,
+    Finset.prod_coe_sort _ fun i ↦ √(π / (t * |a i|))]
 
 /-- **The factor of two.** If the descending eigenvalues all have the same modulus, `|aᵢ| = κ` for
 `i ∈ s₀ = {i | aᵢ < 0}`, the integral of the ground state over its descending plane is
@@ -395,19 +293,7 @@ theorem euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero_pos (a p :
   rw [euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero a p b ht]
   exact groundStateIntegral_pos a b ht
 
-/-- A point of the plane `p + ℝ^s` outside the ball of radius `ρ > 0` around `p` has a coordinate
-`i ∈ s` with `ρ ≤ |yᵢ|`. -/
-private theorem exists_le_abs_of_add_extendByZero_notMem_ball {s : Finset ι} {ρ : ℝ} (hρ : 0 < ρ)
-    {y : s → ℝ} (hy : p + ExtendByZero.linearMap ℝ ℝ ((↑) : s → ι) y ∉ ball p ρ) :
-    ∃ i : s, ρ ≤ |y i| := by
-  rw [mem_ball, dist_eq_norm, add_sub_cancel_left, pi_norm_lt_iff hρ] at hy
-  simp only [not_forall, not_lt] at hy
-  obtain ⟨i, hi⟩ := hy
-  by_cases hs : i ∈ s
-  · exact ⟨⟨i, hs⟩, by rwa [extendByZero_of_mem _ hs, Real.norm_eq_abs] at hi⟩
-  · rw [extendByZero_of_notMem _ hs, norm_zero] at hi
-    exact absurd hi (not_le.2 hρ)
-
+omit [LinearOrder ι] in
 /-- Away from the ball of radius `ρ` around `p`, the Gaussian of the ground state on the
 descending plane is at most `e^{-t c ρ² / 2}` times the Gaussian of half its rate. -/
 private theorem exp_neg_sum_le_of_add_extendByZero_notMem_ball {ρ c : ℝ} (ht : 0 < t)
@@ -417,7 +303,7 @@ private theorem exp_neg_sum_le_of_add_extendByZero_notMem_ball {ρ c : ℝ} (ht 
     Real.exp (-∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| * y i ^ 2) ≤
       Real.exp (-(t * c * ρ ^ 2) / 2) *
         Real.exp (-∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| / 2 * y i ^ 2) := by
-  obtain ⟨j, hj⟩ := exists_le_abs_of_add_extendByZero_notMem_ball hρ hy
+  obtain ⟨j, hj⟩ := exists_le_abs_of_add_extendByZero_notMem_ball Subtype.val_injective hρ hy
   -- The coordinate `j` alone contributes at least `t c ρ²` to the exponent.
   have hS : t * c * ρ ^ 2 ≤ ∑ i : (Finset.univ.filter fun i ↦ a i < 0), t * |a i| * y i ^ 2 := by
     refine le_trans ?_ (Finset.single_le_sum
@@ -492,7 +378,7 @@ theorem abs_euclideanWittenIntegral_smul_diagonalQuadraticWittenEigenform_zero_s
   have hC : 0 ≤ C := by positivity
   have hpos : ∀ i ∈ s₀, 0 < t * |a i| := fun i hi ↦
     mul_pos ht (abs_pos.2 (Finset.mem_filter.1 hi).2.ne)
-  have hg := (integrable_exp_neg_sum_mul_sq hpos).const_mul C
+  have hg := (integrable_exp_neg_sum_mul_sq fun i : s₀ ↦ hpos i i.property).const_mul C
   have hm : Measurable fun y : s₀ → ℝ ↦ θ (p + E y) :=
     hθ.comp (E.continuous_of_finiteDimensional.measurable.const_add p)
   have hθI := hg.bdd_mul (c := 2) hm.aestronglyMeasurable (Eventually.of_forall fun y ↦ by
@@ -503,18 +389,21 @@ theorem abs_euclideanWittenIntegral_smul_diagonalQuadraticWittenEigenform_zero_s
   -- with `g₂` the Gaussian of half the rate.
   have hG : C * ∏ i ∈ s₀, √(π / (t * |a i|)) =
       ∫ y : s₀ → ℝ, C * Real.exp (-∑ i : s₀, t * |a i| * y i ^ 2) := by
-    rw [integral_const_mul, integral_exp_neg_sum_mul_sq (fun i ↦ t * |a i|)]
+    rw [integral_const_mul,
+    integral_exp_neg_sum_mul_sq fun i : (Finset.univ.filter fun i ↦ a i < 0) ↦ t * |a i|,
+    Finset.prod_coe_sort _ fun i ↦ √(π / (t * |a i|))]
   have hG₂ : √2 ^ s₀.card * Real.exp (-(t * c * ρ ^ 2) / 2) * (C * ∏ i ∈ s₀, √(π / (t * |a i|))) =
       ∫ y : s₀ → ℝ, Real.exp (-(t * c * ρ ^ 2) / 2) *
         (C * Real.exp (-∑ i : s₀, t * |a i| / 2 * y i ^ 2)) := by
-    rw [integral_const_mul, integral_const_mul, integral_exp_neg_sum_mul_sq (fun i ↦ t * |a i| / 2),
-      prod_sqrt_pi_div_div_two]
+    rw [integral_const_mul, integral_const_mul,
+      integral_exp_neg_sum_mul_sq (fun i : s₀ ↦ t * |a i| / 2),
+      Finset.prod_coe_sort s₀ fun i ↦ √(π / (t * |a i| / 2)), prod_sqrt_pi_div_div_two]
     ring
   rw [euclideanWittenIntegral_def, integral_congr_ae (Eventually.of_forall
       (exp_mul_smul_diagonalQuadraticWittenEigenform_zero_add_extendByZero ht.le hf)), hG₂, hG,
     ← integral_sub hθI hg, ← Real.norm_eq_abs]
-  refine norm_integral_le_of_norm_le (((integrable_exp_neg_sum_mul_sq fun i hi ↦
-    half_pos (hpos i hi)).const_mul C).const_mul _) (Eventually.of_forall fun y ↦ ?_)
+  refine norm_integral_le_of_norm_le (((integrable_exp_neg_sum_mul_sq fun i : s₀ ↦
+    half_pos (hpos i i.property)).const_mul C).const_mul _) (Eventually.of_forall fun y ↦ ?_)
   rw [← sub_one_mul, norm_mul, Real.norm_eq_abs, Real.norm_eq_abs, abs_sub_comm,
     abs_of_nonneg (by positivity : 0 ≤ C * Real.exp (-∑ i : s₀, t * |a i| * y i ^ 2))]
   by_cases hy : p + E y ∈ ball p ρ
