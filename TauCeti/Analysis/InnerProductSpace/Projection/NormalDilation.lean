@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Projection.Submodule
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Analysis.InnerProductSpace.ProdL2
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # The normal dilation along a subspace
@@ -54,6 +55,10 @@ the multiplication by `t` respectively (`Submodule.normalDilation_map_inrL2_toLp
   `Submodule.norm_normalDilationEquiv_inv_symm_le_one`: for `0 < h ≤ 1`, the automorphism
   `normalDilationEquiv V h⁻¹` stretches norms by at most `h⁻¹`, and its inverse does not increase
   norms.
+* `Submodule.normalDilation_orthogonal_span_singleton_apply`,
+  `Submodule.norm_normalDilation_orthogonal_span_singleton_apply_sq`,
+  `Submodule.det_normalDilation_orthogonal_span_singleton`: across a unit vector `e`, the normal
+  dilation along `(ℝ ∙ e)ᗮ` is `x ↦ ⟪e, x⟫ e + t (x - ⟪e, x⟫ e)`, with determinant `t ^ (n - 1)`.
 * `Submodule.normalDilation_comap_prod`: along a product subspace `p × q` of
   `WithLp 2 (E₁ × E₂)`, the normal dilation dilates each component along its factor.
 * `Submodule.normalDilation_map_inrL2_toLp`, `Submodule.normalDilation_comap_sndₗ_toLp`: the
@@ -306,6 +311,38 @@ theorem norm_normalDilationEquiv_inv_symm_le_one {h : ℝ} (hh : 0 < h) (hh₁ :
     ‖((V.normalDilationEquiv (inv_ne_zero hh.ne')).symm : E →L[ℝ] E)‖ ≤ 1 := by
   rw [normalDilationEquiv_symm, coe_normalDilationEquiv, inv_inv]
   exact V.norm_normalDilation_le_one (by rwa [abs_of_pos hh])
+
+/-! ### The normal dilation across a unit vector -/
+
+section Singleton
+
+open scoped RealInnerProductSpace
+
+variable {e : E}
+
+/-- **The normal dilation across a unit vector** `e`, along `(ℝ ∙ e)ᗮ`, fixes the component along
+`e` and multiplies the orthogonal component by `t`: `x ↦ ⟪e, x⟫ e + t (x - ⟪e, x⟫ e)`. -/
+theorem normalDilation_orthogonal_span_singleton_apply (he : ‖e‖ = 1) (t : ℝ) (x : E) :
+    (ℝ ∙ e)ᗮ.normalDilation t x = ⟪e, x⟫ • e + t • (x - ⟪e, x⟫ • e) := by
+  rw [normalDilation_apply, starProjection_orthogonal_val (K := (ℝ ∙ e)ᗮ),
+    starProjection_orthogonal_val (K := ℝ ∙ e), starProjection_unit_singleton ℝ he, sub_sub_cancel]
+
+/-- The norm of a vector dilated across a unit vector `e`, by Pythagoras:
+`‖normalDilation (ℝ ∙ e)ᗮ t x‖² = ⟪e, x⟫² + t² ‖x - ⟪e, x⟫ e‖²`. -/
+theorem norm_normalDilation_orthogonal_span_singleton_apply_sq (he : ‖e‖ = 1) (t : ℝ) (x : E) :
+    ‖(ℝ ∙ e)ᗮ.normalDilation t x‖ ^ 2 = ⟪e, x⟫ ^ 2 + t ^ 2 * ‖x - ⟪e, x⟫ • e‖ ^ 2 := by
+  rw [norm_normalDilation_apply_sq, starProjection_orthogonal_val (K := (ℝ ∙ e)ᗮ),
+    starProjection_orthogonal_val (K := ℝ ∙ e), starProjection_unit_singleton ℝ he, sub_sub_cancel,
+    norm_smul, he, mul_one, Real.norm_eq_abs, sq_abs]
+
+/-- The normal dilation by `t` across a nonzero vector `e` of an `n`-dimensional space has
+determinant `t ^ (n - 1)`. -/
+theorem det_normalDilation_orthogonal_span_singleton [FiniteDimensional ℝ E] (he : e ≠ 0)
+    (t : ℝ) :
+    LinearMap.det ((ℝ ∙ e)ᗮ.normalDilation t : E →ₗ[ℝ] E) = t ^ (finrank ℝ E - 1) := by
+  rw [det_normalDilation, finrank_orthogonal_span_singleton_eq_finrank_sub_one he]
+
+end Singleton
 
 section Prod
 
