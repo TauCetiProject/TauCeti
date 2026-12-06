@@ -9,8 +9,6 @@ public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.GroupWithZero.NonZeroDivisors
 public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.Data.Nat.Factorization.Basic
-public import Mathlib.RingTheory.Jacobson.Ideal
-import TauCeti.RingTheory.Jacobson.Basic
 
 /-!
 # Positive integers as non-zero-divisors
@@ -27,9 +25,7 @@ multiplication by each prime factor of `n` is
 (`TauCeti.isSMulRegular_natCast_iff_forall_mem_primeFactors`). So torsion-freeness at finitely many
 primes gives torsion-freeness at every integer built from them. In particular, if a natural number
 `p` is regular and every natural number coprime to `p` is a unit, then every nonzero natural number
-is regular (`IsSMulRegular.natCast_of_coprime_isUnit`); in a ring where `p`
-lies in the Jacobson radical, the coprime-unit condition holds automatically
-(`IsSMulRegular.natCast_of_mem_jacobson`).
+is regular (`IsSMulRegular.natCast_of_coprime_isUnit`).
 
 On a module over a semiring `R`, multiplication by the image `(n : R)` of a natural number is
 multiplication by `n`, so the two are injective together (`TauCeti.isSMulRegular_natCast_iff`).
@@ -100,15 +96,5 @@ theorem natCast_of_coprime_isUnit
   · have hcop' : Nat.Coprime p q :=
       ((Nat.prime_of_mem_primeFactors hq).coprime_iff_not_dvd.mpr hqp).symm
     exact (hcop q hcop').isSMulRegular (M := S)
-
-/-- If `p : ℕ` is regular in a ring `S` and lies in `Ring.jacobson S` (for instance, if `S` is
-`p`-torsion-free and `p`-adically complete), then every nonzero natural number `k` is regular in
-`S`. -/
-theorem natCast_of_mem_jacobson
-    {S : Type*} [Ring S] {p : ℕ} (hp : IsSMulRegular S (p : S))
-    (hjac : (p : S) ∈ Ring.jacobson S) {k : ℕ} (hk : k ≠ 0) :
-    IsSMulRegular S (k : S) :=
-  hp.natCast_of_coprime_isUnit
-    (fun _ hm ↦ TauCeti.Ring.isUnit_natCast_of_coprime_of_mem_jacobson hjac hm) hk
 
 end IsSMulRegular
