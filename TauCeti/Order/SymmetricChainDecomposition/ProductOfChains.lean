@@ -10,6 +10,7 @@ public import TauCeti.Order.SymmetricChainDecomposition.Sperner
 public import Mathlib.Data.Fintype.Pi
 
 import Mathlib.Algebra.BigOperators.Fin
+import TauCeti.Order.Peck.Basic
 
 /-!
 # The de Bruijn–Tengbergen–Kruyswijk decomposition of a product of chains
@@ -68,16 +69,6 @@ private theorem snocIso_apply {n : ℕ} {t : Fin (n + 1) → ℕ}
     (x : (i : Fin (n + 1)) → Fin (t i + 1)) : snocIso t x = (Fin.init x, x (Fin.last n)) := by
   simp [snocIso, Fin.snocOrderIso]
 
-/-- Splitting off the last coordinate preserves the coordinate-sum grade. -/
-private theorem grade_snocIso {n : ℕ} {t : Fin (n + 1) → ℕ}
-    (x : (i : Fin (n + 1)) → Fin (t i + 1)) : grade ℕ (snocIso t x) = grade ℕ x := by
-  have h := Pi.grade_snocOrderIso (α := fun i ↦ Fin (t i + 1))
-    (x (Fin.last n), Fin.init x)
-  have hx : Fin.snocOrderIso (fun i ↦ Fin (t i + 1)) (x (Fin.last n), Fin.init x) = x :=
-    (Fin.snocOrderIso fun i ↦ Fin (t i + 1)).apply_symm_apply x
-  rw [hx] at h
-  simpa only [snocIso_apply, Prod.grade_eq_add, Nat.add_comm] using h.symm
-
 /-- The *de Bruijn–Tengbergen–Kruyswijk decomposition* of the product of chains
 `(i : Fin n) → Fin (t i + 1)`. It is defined by induction on `n`: for `n = 0` the product is a
 point; for `n + 1`, each part of the decomposition of the first `n` coordinates is multiplied by
@@ -124,7 +115,22 @@ theorem isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk :
   | n + 1, t => by
     rw [deBruijnTengbergenKruyswijk, Fin.sum_univ_castSucc]
     exact ((isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk n
-      fun i ↦ t i.castSucc).hookDecomposition _).comap_orderIso (snocIso t) grade_snocIso
+      fun i ↦ t i.castSucc).hookDecomposition _).comap_orderIso (snocIso t) fun x ↦ by
+        simp only [snocIso_apply, Prod.grade_eq_add, Pi.grade_eq_init_add_last x]
+
+/-- Splitting off the last coordinate, the size of its hook is the size of the original
+part plus the last chain's rank, less twice the hook index. -/
+theorem card_part_deBruijnTengbergenKruyswijk_succ {n : ℕ} {t : Fin (n + 1) → ℕ}
+    (x : (i : Fin (n + 1)) → Fin (t i + 1)) :
+    #((deBruijnTengbergenKruyswijk (n + 1) t).part x) +
+        2 * (deBruijnTengbergenKruyswijk n fun i ↦ t i.castSucc).hookIndex
+          (Fin.init x, x (Fin.last n)) =
+      #((deBruijnTengbergenKruyswijk n fun i ↦ t i.castSucc).part (Fin.init x)) +
+        t (Fin.last n) := by
+  rw [deBruijnTengbergenKruyswijk, Finpartition.part_comap_copy_equiv, card_map]
+  simp only [OrderIso.coe_toEquiv, snocIso_apply]
+  exact (isSymmetricChainDecomposition_deBruijnTengbergenKruyswijk n fun i ↦ t i.castSucc)
+    |>.card_part_hookDecomposition (x (Fin.last n))
 
 /-- A product of chains `(i : ι) → Fin (t i + 1)` over a finite index type has a symmetric chain
 decomposition of total rank `∑ i, t i`: the de Bruijn–Tengbergen–Kruyswijk decomposition,
@@ -146,7 +152,7 @@ theorem card_le_of_isAntichain_piFin {s : Finset ((i : ι) → Fin (t i + 1))}
     (hs : IsAntichain (· ≤ ·) (s : Set ((i : ι) → Fin (t i + 1)))) :
     #s ≤ #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = (∑ i, t i) / 2} := by
   obtain ⟨P, hP⟩ := exists_isSymmetricChainDecomposition_piFin t
-  simpa only [grade_piFin] using hP.card_le_of_isAntichain hs
+  simpa only [grade_piFin] using hP.isPeck.card_le_of_isAntichain hs
 
 /-- **Symmetry of the rank numbers of a product of chains.** For `k ≤ ∑ i, t i`, the levels `k`
 and `∑ i, t i - k` of `(i : ι) → Fin (t i + 1)` have the same size. -/
@@ -170,7 +176,7 @@ theorem antitoneOn_card_filter_sum_eq_piFin :
     AntitoneOn (fun k ↦ #{x : (i : ι) → Fin (t i + 1) | ∑ i, (x i : ℕ) = k})
       (Set.Ici ((∑ i, t i) / 2)) := by
   obtain ⟨P, hP⟩ := exists_isSymmetricChainDecomposition_piFin t
-  simpa only [grade_piFin] using hP.antitoneOn_card_filter_grade_eq
+  simpa only [grade_piFin] using hP.isPeck.antitoneOn_card_filter_grade_eq
 
 /-- **Strong Sperner property of a product of chains.** A set `s` of `(i : ι) → Fin (t i + 1)`
 containing no chain of `k + 1` elements has at most

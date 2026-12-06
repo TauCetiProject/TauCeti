@@ -13,7 +13,6 @@ import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.Charpoly.Quotient
 import TauCeti.LinearAlgebra.LinearMap.Range
-import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.TensorProduct.Range
 
 /-!
@@ -275,16 +274,7 @@ theorem levelt_irreducible_field {K : Type*} [Field K] (p q : K[X])
       charpoly_companion hp, charpoly_companion hq, coe_mapRingHom] using
       hcop.map (mapRingHom (algebraMap K L))
   · rw [← map_sub, Matrix.toLin'_apply', Matrix.finrank_range_mulVecLin]
-    -- The companion matrices differ only in the last column, if there is one.
-    cases d with
-    | zero => simp [Subsingleton.elim A B]
-    | succ n =>
-      apply Matrix.rank_sub_le_one_of_col_eq A B (Fin.last n)
-      intro j hj
-      have hj' : (j : ℕ) ≠ n := fun heq ↦
-        hj (Fin.ext (by simpa only [Fin.val_last] using heq))
-      funext i
-      simp [A, B, Matrix.col_apply, Matrix.reindex_apply, hpdeg, hqdeg, hj']
+    exact rank_reindex_companion_map_sub_le_one hpdeg hqdeg (algebraMap K L)
 
 end Polynomial
 

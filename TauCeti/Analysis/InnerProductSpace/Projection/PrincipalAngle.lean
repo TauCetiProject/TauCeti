@@ -169,6 +169,12 @@ theorem sinThetaMap_eq_zero_iff : U.sinThetaMap V = 0 ↔ U ≤ V := by
 theorem sinThetaMap_self : U.sinThetaMap U = 0 :=
   (sinThetaMap_eq_zero_iff U U).2 le_rfl
 
+/-- The adjoint of the directed sine map `P_{Vᗮ} P_U` is `P_U P_{Vᗮ}`. -/
+theorem adjoint_sinThetaMap [CompleteSpace E] :
+    ContinuousLinearMap.adjoint (U.sinThetaMap V) = U.starProjection ∘L Vᗮ.starProjection := by
+  rw [sinThetaMap_def, ContinuousLinearMap.adjoint_comp,
+    (isSelfAdjoint_starProjection U).adjoint_eq, (isSelfAdjoint_starProjection Vᗮ).adjoint_eq]
+
 /-! ### The double-angle operator -/
 
 /-- The double-angle operator `2 P_{Uᗮ} P_V P_U` of two subspaces with orthogonal projections: the

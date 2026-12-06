@@ -458,8 +458,7 @@ theorem toOrientationCover_toFrame (s : SpinStructure F E n)
   obtain ⟨x, p⟩ := p
   -- `Spin(n)` acts on frames through `SO(n)`, by transformations of determinant `1`.
   rw [s.toFrame_mk, OrthonormalFrameBundle.toOrientationCover_eq_mk,
-    s.fiberOrientation_eq_map_frameAt
-      (fun g ↦ by simp [QuadraticMap.det_coe_specialOrthogonalGroup]) o p]
+    s.fiberOrientation_eq_map_frameAt SpinStructure.det_spinToSpecialOrthogonal_pos o p]
 
 /-- The orientation of `E x` transported from `o` along the frame of `(x, p)` is
 `s.fiberOrientation o x`. -/
@@ -472,17 +471,6 @@ theorem map_frame_toFrame (s : SpinStructure F E n)
   rw [← mk_cast_orientation_eq_toOrientationCover o (s.toFrame p) (s.proj_toFrame p),
     VectorBundleOrientationCover.mk_eq_mk_iff] at h
   exact h
-
-/-- Equivalent Spin structures induce the same orientation on every fibre. -/
-theorem _root_.TauCeti.OrthonormalFrameLift.Equiv.fiberOrientation_eq
-    {s t : SpinStructure F E n} (φ : s.Equiv t)
-    (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) (x : X) :
-    t.fiberOrientation o x = s.fiberOrientation o x := by
-  obtain ⟨p⟩ := s.nonempty_P x
-  have ht := t.toOrientationCover_toFrame o (φ.toHomeomorph ⟨x, p⟩)
-  rw [φ.toFrame_toHomeomorph, s.toOrientationCover_toFrame, φ.proj_toHomeomorph,
-    VectorBundleOrientationCover.mk_eq_mk_iff] at ht
-  exact ht.symm
 
 /-- Pulling back a Spin structure along a continuous map pulls back its induced fibre
 orientations. -/
@@ -592,7 +580,7 @@ theorem _root_.TauCeti.OrthonormalFrameLift.Equiv.orientation_eq {s t : SpinStru
     (o : Orientation ℝ (EuclideanSpace ℝ (Fin n)) (Fin n)) :
     t.orientation o = s.orientation o := by
   ext x
-  simp [φ.fiberOrientation_eq]
+  simp [φ.fiberOrientation_eq SpinStructure.det_spinToSpecialOrthogonal_pos]
 
 /-- Pulling back the bundle orientation `s.orientation o` along `f : C(Y, X)` agrees fibrewise with
 the fibre orientation of the pulled-back Spin structure `s.pullback f`. -/

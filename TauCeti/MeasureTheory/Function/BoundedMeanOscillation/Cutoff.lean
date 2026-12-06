@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import Mathlib.Analysis.Convex.Integral
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.SpecialFunctions.Ramp
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Localizing a function to a ball in BMO

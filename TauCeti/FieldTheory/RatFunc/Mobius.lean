@@ -12,7 +12,7 @@ public import TauCeti.FieldTheory.RatFunc.Basic
 import TauCeti.Algebra.Polynomial.RingDivision
 -- Non-public: `Matrix.GeneralLinearGroup.mem_center_iff_entries` identifies the kernel of the
 -- action below with the centre of `GL₂(k)`, in the proofs only.
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.CenterFinTwo
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Center.FinTwo
 -- Non-public: finiteness and order of `PGL₂` over a finite field, read through
 -- `TauCeti.RatFunc.pglEquivAlgEquiv` in the proofs only.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ProjGenLinGroup.Card

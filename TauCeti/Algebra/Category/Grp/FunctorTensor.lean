@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.Grp.TensorProduct
 public import TauCeti.Algebra.Homology.ShortComplex.FunctorCategory
+import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.CategoryTheory.Limits.FunctorCategory.EpiMono
 import Mathlib.RingTheory.Flat.Equalizer
 import Mathlib.RingTheory.Flat.TorsionFree
@@ -176,6 +177,20 @@ lemma flip_obj_comp_whiskeringLeft (N : C ⥤ AddCommGrpCat.{w}) :
 
 end Restriction
 
+/-- Right whiskering a natural transformation `η : Θ₁ ⟶ Θ₂` with an objectwise tensor product
+`N ⊗ N'` agrees with the tensor product of the right whiskerings `whiskerRight η N` and
+`whiskerRight η N'`. -/
+lemma whiskerRight_obj_obj {C' : Type u'} [Category.{v'} C'] {Θ₁ Θ₂ : C' ⥤ C} (η : Θ₁ ⟶ Θ₂)
+    (N N' : C ⥤ AddCommGrpCat.{w}) :
+    Functor.whiskerRight η (((objectwiseTensor C).obj N).obj N') =
+      (((objectwiseTensor C').map (Functor.whiskerRight η N)).app (Θ₁ ⋙ N') ≫
+        ((objectwiseTensor C').obj (Θ₂ ⋙ N)).map (Functor.whiskerRight η N') :
+          Θ₁ ⋙ ((objectwiseTensor C).obj N).obj N' ⟶ _) :=
+  -- `Θ₁ ⋙ ((objectwiseTensor C).obj N).obj N'` is definitionally
+  -- `((objectwiseTensor C').obj (Θ₁ ⋙ N)).obj (Θ₁ ⋙ N')` (`comp_obj_obj`), and on a pure tensor
+  -- `m ⊗ₜ n` both sides unfold to `N.map (η.app c) m ⊗ₜ N'.map (η.app c) n`.
+  hom_ext (C := C') (M := Θ₁ ⋙ N) (N := Θ₁ ⋙ N') fun _ _ _ ↦ rfl
+
 -- In both instances `change` unfolds `objectwiseTensor` on a pure tensor to `TensorProduct.map`,
 -- that is, to the form of `obj_map_app_tmul` and `map_app_app_tmul`; `simp` does not rewrite with
 -- these lemmas here because the sum of maps is applied before the tensor is evaluated.
@@ -299,5 +314,41 @@ lemma objectwiseTensor.shortExact_map_obj {S : ShortComplex (C ⥤ AddCommGrpCat
     exact lTensor_exact (K.obj c) (hex c) (hsurj c)
   · rw [ShortComplex.map_g, coe_obj_map_app]
     exact LinearMap.lTensor_surjective (K.obj c) (hsurj c)
+
+/-- The short complex of endofunctors on `C' ⥤ AddCommGrpCat` obtained by pulling back a short
+complex `T` along `φ : C' ⥤ C` and applying `(objectwiseTensor C').flip`. -/
+noncomputable abbrev objectwiseTensor.flipShortComplex {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) (T : ShortComplex (C ⥤ AddCommGrpCat.{w})) :
+    ShortComplex ((C' ⥤ AddCommGrpCat.{w}) ⥤ (C' ⥤ AddCommGrpCat.{w})) :=
+  ShortComplex.mk
+    ((objectwiseTensor C').flip.map (φ.whiskerLeft T.f))
+    ((objectwiseTensor C').flip.map (φ.whiskerLeft T.g))
+    (by
+      rw [← Functor.map_comp, ← Functor.whiskerLeft_comp, T.zero]
+      exact (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ ⋙
+        (objectwiseTensor C').flip).map_zero _ _))
+
+/-- For any short complex `T`, evaluating `objectwiseTensor.flipShortComplex φ T` at
+`S : C' ⥤ AddCommGrpCat` agrees with mapping the pulled-back complex by
+`(objectwiseTensor C').obj S`. -/
+lemma objectwiseTensor.map_flip_evaluation_eq {C' : Type u'} [Category.{v'} C'] (φ : C' ⥤ C)
+    (T : ShortComplex (C ⥤ AddCommGrpCat.{w})) (S : C' ⥤ AddCommGrpCat.{w}) :
+    (objectwiseTensor.flipShortComplex φ T).map ((evaluation _ _).obj S) =
+      (T.map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).map
+        ((objectwiseTensor C').obj S) :=
+  rfl
+
+/-- Pulling back a short exact sequence `T` with flat-valued quotient along `φ : C' ⥤ C` and
+applying `(objectwiseTensor C').flip` evaluated at any `S : C' ⥤ AddCommGrpCat` preserves short
+exactness. -/
+lemma objectwiseTensor.shortExact_map_flip_evaluation {C' : Type u'} [Category.{v'} C']
+    (φ : C' ⥤ C) {T : ShortComplex (C ⥤ AddCommGrpCat.{w})} (hT : T.ShortExact) [T.X₃.HasFlatValues]
+    (S : C' ⥤ AddCommGrpCat.{w}) :
+    ((objectwiseTensor.flipShortComplex φ T).map ((evaluation _ _).obj S)).ShortExact := by
+  rw [objectwiseTensor.map_flip_evaluation_eq]
+  have : (T.map ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)).X₃.HasFlatValues :=
+    inferInstanceAs (φ ⋙ T.X₃).HasFlatValues
+  exact objectwiseTensor.shortExact_map_obj
+    (hT.map_of_exact ((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ)) S
 
 end CategoryTheory

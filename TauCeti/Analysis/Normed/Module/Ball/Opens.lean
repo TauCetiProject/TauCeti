@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Convex
+public import Mathlib.MeasureTheory.Measure.OpenPos
 public import Mathlib.Topology.Sets.Opens
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
@@ -23,8 +24,12 @@ also bundled as open subsets.
 * `TauCeti.unitBallOpens`: the open unit ball, as an open subset.
 * `TauCeti.normExterior`: the complement of a closed ball about the origin.
 * `TauCeti.puncturedSpace`: the complement of the origin.
-* `TauCeti.convex_unitBallOpens`, `TauCeti.closure_unitBallOpens`: in a real normed space it is
-  convex, with closure the closed unit ball (`TauCeti.mem_closure_unitBallOpens`).
+* `TauCeti.isBounded_unitBallOpens`, `TauCeti.unitBallOpens_subset_closedBall`,
+  `TauCeti.measure_unitBallOpens_ne_zero`: it is bounded, contained in the closed unit ball, and
+  has positive measure for any measure positive on open sets.
+* `TauCeti.convex_unitBallOpens`, `TauCeti.closure_unitBallOpens`,
+  `TauCeti.frontier_unitBallOpens`: in a real normed space it is convex, with closure the closed
+  unit ball (`TauCeti.mem_closure_unitBallOpens`) and frontier the unit sphere.
 -/
 
 public section
@@ -108,6 +113,21 @@ theorem mem_unitBallOpens_iff_mem_ball {v : F} : v ∈ unitBallOpens F ↔ v ∈
 theorem zero_mem_unitBallOpens : (0 : F) ∈ unitBallOpens F :=
   mem_unitBallOpens.2 (by simp)
 
+/-- The open unit ball is bounded. -/
+theorem isBounded_unitBallOpens : Bornology.IsBounded (unitBallOpens F : Set F) := by
+  rw [coe_unitBallOpens]
+  exact isBounded_ball
+
+/-- The open unit ball lies in the closed unit ball. -/
+theorem unitBallOpens_subset_closedBall : (unitBallOpens F : Set F) ⊆ closedBall 0 1 := by
+  rw [coe_unitBallOpens]
+  exact ball_subset_closedBall
+
+/-- The open unit ball has positive measure for any measure positive on open sets. -/
+theorem measure_unitBallOpens_ne_zero [MeasurableSpace F] (μ : MeasureTheory.Measure F)
+    [μ.IsOpenPosMeasure] : μ (unitBallOpens F : Set F) ≠ 0 :=
+  (unitBallOpens F).isOpen.measure_ne_zero μ ⟨0, zero_mem_unitBallOpens F⟩
+
 variable [NormedSpace ℝ F]
 
 /-- The open unit ball of a real normed space is convex. -/
@@ -118,6 +138,10 @@ theorem convex_unitBallOpens : Convex ℝ (unitBallOpens F : Set F) := by
 /-- The closure of the open unit ball of a real normed space is the closed unit ball. -/
 theorem closure_unitBallOpens : closure (unitBallOpens F : Set F) = closedBall 0 1 := by
   rw [coe_unitBallOpens, closure_ball 0 one_ne_zero]
+
+/-- The frontier of the open unit ball of a real normed space is the unit sphere. -/
+theorem frontier_unitBallOpens : frontier (unitBallOpens F : Set F) = sphere 0 1 := by
+  rw [coe_unitBallOpens, frontier_ball 0 one_ne_zero]
 
 variable {F} in
 /-- A point of a real normed space lies in the closure of the open unit ball exactly when its norm

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
+public import TauCeti.Combinatorics.SimpleGraph.Acyclic
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Signed
 public import TauCeti.Combinatorics.SimpleGraph.Matching.Polynomial
 
@@ -25,6 +26,8 @@ of a 2-lift, with the roots of the matching polynomial.
 ## Main results
 
 * `SimpleGraph.sum_charpoly_signedAdjMatrix`: `Σ_s det(x I - A_s) = 2^|E| μ(G)`.
+* `SimpleGraph.IsAcyclic.charpoly_signedAdjMatrix`: every signing of a forest has the same
+  characteristic polynomial as its unsigned adjacency matrix.
 
 ## Implementation notes
 
@@ -280,6 +283,27 @@ private theorem sum_prod_signedAdjMatrix (σ : Perm V) [Decidable (IsMatchingPer
       rw [ite_eq_right hi, signedAdjMatrix_apply_of_not_adj s hni]
 
 /-! ### The Godsil–Gutman theorem -/
+
+/-- Every signing of a finite forest has the same characteristic polynomial as the unsigned
+adjacency matrix. -/
+theorem IsAcyclic.charpoly_signedAdjMatrix (hG : G.IsAcyclic) (s : G.edgeSet → ℤˣ) :
+    (G.signedAdjMatrix s).charpoly = (G.adjMatrix ℤ).charpoly := by
+  classical
+  rw [← signedAdjMatrix_one (G := G), charpoly, charpoly, det_apply, det_apply]
+  refine sum_congr rfl fun σ _ ↦ ?_
+  rw [prod_charmatrix_signedAdjMatrix, prod_charmatrix_signedAdjMatrix]
+  by_cases hadj : ∀ i, σ i ≠ i → G.Adj (σ i) i
+  · have hinv := hG.involutive_of_forall_adj σ fun i hi ↦ (hadj i hi).symm
+    have hσ : IsMatchingPerm G σ := fun i hi ↦ ⟨hadj i hi, hinv i⟩
+    rw [prod_signedAdjMatrix_of_isMatchingPerm hσ,
+      prod_signedAdjMatrix_of_isMatchingPerm hσ]
+  · push Not at hadj
+    obtain ⟨i, hi, hni⟩ := hadj
+    have hz (t : G.edgeSet → ℤˣ) :
+        ∏ j, (if σ j = j then 1 else G.signedAdjMatrix t (σ j) j) = 0 := by
+      refine prod_eq_zero (mem_univ i) ?_
+      rw [ite_eq_right hi, signedAdjMatrix_apply_of_not_adj t hni]
+    rw [hz, hz]
 
 variable (G) in
 /-- **Godsil–Gutman.** The characteristic polynomials of the `2^|E|` signed adjacency matrices of

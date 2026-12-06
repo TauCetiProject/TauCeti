@@ -298,6 +298,18 @@ theorem sub_mem_curveCycles (hc : H.IsConnectingChain x y c) (hd : H.IsConnectin
   rw [mem_curveCycles_iff]
   simp [hc.1, hc.2, hd.1, hd.2]
 
+/-- A domain whose boundary differs from a chain connecting `x` to `y` by a combination of whole
+curves connects `x` to `y`. -/
+theorem isDomainBetween_of_sub_mem_curveCycles (hc : H.IsConnectingChain x y c)
+    {D : Region → ℤ} (h : c - H.domainBoundary D ∈ H.curveCycles) : H.IsDomainBetween x y D := by
+  rw [mem_curveCycles_iff] at h
+  have h_alpha : H.alphaArcBoundary c.1 = H.alphaArcBoundary (H.domainBoundary D).1 :=
+    sub_eq_zero.mp (by simpa only [Prod.fst_sub, map_sub] using h.1)
+  have h_beta : H.betaArcBoundary c.2 = H.betaArcBoundary (H.domainBoundary D).2 :=
+    sub_eq_zero.mp (by simpa only [Prod.snd_sub, map_sub] using h.2)
+  apply isConnectingChain_domainBoundary_iff.mp
+  exact ⟨h_alpha.symm.trans hc.1, h_beta.symm.trans hc.2⟩
+
 end IsConnectingChain
 
 /-- Any two generators are connected by a chain. -/
@@ -359,14 +371,8 @@ theorem neg_epsilon (x y : H.Generator) : -H.epsilon x y = H.epsilon y x :=
 theorem epsilon_eq_zero_iff : H.epsilon x y = 0 ↔ ∃ D, H.IsDomainBetween x y D := by
   obtain ⟨c, hc⟩ := H.exists_isConnectingChain x y
   rw [hc.epsilon_eq, CurveHomology.mk_eq_zero_iff, mem_arcRelations_iff]
-  refine exists_congr fun D => ⟨fun h => ?_, fun h => hc.sub_mem_curveCycles h.isConnectingChain⟩
-  rw [mem_curveCycles_iff] at h
-  have h_alpha : H.alphaArcBoundary c.1 = H.alphaArcBoundary (H.domainBoundary D).1 :=
-    sub_eq_zero.mp (by simpa only [Prod.fst_sub, map_sub] using h.1)
-  have h_beta : H.betaArcBoundary c.2 = H.betaArcBoundary (H.domainBoundary D).2 :=
-    sub_eq_zero.mp (by simpa only [Prod.snd_sub, map_sub] using h.2)
-  apply isConnectingChain_domainBoundary_iff.mp
-  exact ⟨h_alpha.symm.trans hc.1, h_beta.symm.trans hc.2⟩
+  exact exists_congr fun D =>
+    ⟨hc.isDomainBetween_of_sub_mem_curveCycles, fun h => hc.sub_mem_curveCycles h.isConnectingChain⟩
 
 /-- If a domain connects `x` to `y`, then `ε(x, y) = 0`. -/
 theorem IsDomainBetween.epsilon_eq_zero {D : Region → ℤ} (hD : H.IsDomainBetween x y D) :

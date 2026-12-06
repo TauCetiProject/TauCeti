@@ -6,7 +6,9 @@ Authors: Chris Birkbeck
 module
 
 public import Mathlib.Analysis.Complex.UpperHalfPlane.Measure
+public import TauCeti.MeasureTheory.Group.QuasiInvariant
 import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
+import TauCeti.Analysis.Complex.NormSq
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 
 /-!
@@ -16,7 +18,9 @@ Comparison of Mathlib's invariant measure `volume : Measure ℍ` (`dx dy / y²`)
 pullback of the Lebesgue measure along the embedding `ℍ ↪ ℂ`: the two are mutually
 absolutely continuous, since the density `(Im τ)⁻²` is everywhere positive. Consequently
 the invariant measure is positive on nonempty open sets, and preimages of Lebesgue-null
-subsets of `ℂ` are null in `ℍ`.
+subsets of `ℂ` are null in `ℍ`. Conversely the Lebesgue measure is the invariant measure
+weighted by `(Im τ)²`, so it is not invariant under `GL(2, ℝ)` but quasi-invariant: its translate
+by `g` has density `(Im (g⁻¹ • τ) / Im τ)²`, which for `g ∈ SL(2, ℝ)` is `|a - c τ|⁻⁴`.
 
 ## Main results
 
@@ -32,6 +36,12 @@ subsets of `ℂ` are null in `ℍ`.
   null.
 * `UpperHalfPlane.volume_setOf_re_mem_and_lt_im`: for `A > 0`, the region
   `{re z ∈ S, A < im z}` has invariant measure `volume S * ENNReal.ofReal A⁻¹`.
+* `UpperHalfPlane.comap_coe_volume_eq_withDensity`: the pulled-back Lebesgue measure is the
+  invariant measure weighted by `(Im τ)²`.
+* `UpperHalfPlane.isQuasiInvariantWith_comap_coe_volume`: the pulled-back Lebesgue measure is
+  quasi-invariant under `GL(2, ℝ)`, with density `ρ(g, τ) = (Im (g⁻¹ • τ) / Im τ)²`.
+* `UpperHalfPlane.isQuasiInvariantWith_comap_coe_volume_specialLinearGroup`: for
+  `g = [[a, b], [c, d]] ∈ SL(2, ℝ)` this density is `|a - c τ|⁻⁴`, the Jacobian of `g⁻¹`.
 
 Split out of the Petersson inner-product development ported from the AINTLIB
 `LeanModularForms` project
@@ -45,9 +55,22 @@ noncomputable section
 
 open MeasureTheory Measure Set
 
-open scoped NNReal ENNReal
+open scoped NNReal ENNReal MatrixGroups
 
 namespace UpperHalfPlane
+
+/-- The extension of the identity on the upper half-plane to all of `ℂ` is measurable. -/
+@[fun_prop]
+theorem measurable_ofComplex : Measurable ofComplex := by
+  classical
+  apply measurableEmbedding_coe.measurable_comp_iff.mp
+  have h : UpperHalfPlane.coe ∘ ofComplex =
+      {w : ℂ | 0 < w.im}.piecewise id (fun _ ↦ ((Classical.choice inferInstance : ℍ) : ℂ)) := by
+    ext1 w
+    by_cases hw : 0 < w.im <;> simp [ofComplex_apply_eq_ite, hw]
+  rw [h]
+  exact measurable_id.piecewise (isOpen_lt continuous_const Complex.continuous_im).measurableSet
+    measurable_const
 
 /-- The pullback of the Lebesgue measure along `ℍ ↪ ℂ` is positive on nonempty open sets. -/
 instance : IsOpenPosMeasure (Measure.comap UpperHalfPlane.coe (volume : Measure ℂ)) :=
@@ -128,5 +151,54 @@ theorem volume_setOf_re_mem_and_lt_im (S : Set ℝ) {A : ℝ} (hA : 0 < A) :
   rw [Measure.volume_eq_prod, setLIntegral_prod _ (by fun_prop)]
   simp only
   rw [TauCeti.lintegral_Ioi_inv_sq hA, setLIntegral_const, mul_comm]
+
+/-- The pullback of the Lebesgue measure along `ℍ ↪ ℂ` is the invariant measure weighted by
+`(Im τ)²`. -/
+theorem comap_coe_volume_eq_withDensity :
+    Measure.comap UpperHalfPlane.coe (volume : Measure ℂ) =
+      (volume : Measure ℍ).withDensity fun τ ↦ ENNReal.ofReal (τ.im ^ 2) := by
+  rw [volume_def, ← withDensity_mul _ (by fun_prop) (by fun_prop)]
+  -- The densities `(Im τ)⁻²` and `(Im τ)²` cancel.
+  refine withDensity_one.symm.trans (congrArg _ (funext fun τ ↦ ?_))
+  simp [← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (inv_nonneg.2 (sq_nonneg τ.im)),
+    τ.im_pos.ne']
+
+/-- **The Lebesgue measure on `ℍ` is quasi-invariant under `GL(2, ℝ)`**, with density
+`ρ(g, τ) = (Im (g⁻¹ • τ) / Im τ)²`: pushing it forward by `g` weights it by this ratio. -/
+theorem isQuasiInvariantWith_comap_coe_volume :
+    (Measure.comap UpperHalfPlane.coe (volume : Measure ℂ)).IsQuasiInvariantWith
+      fun (g : GL (Fin 2) ℝ) τ ↦ ENNReal.ofReal ((g⁻¹ • τ).im / τ.im) ^ 2 := by
+  rw [comap_coe_volume_eq_withDensity]
+  refine (isQuasiInvariantWith_withDensity (by fun_prop) (ae_of_all _ fun τ ↦ ?_)
+    (ae_of_all _ fun τ ↦ ?_)).congr fun g ↦ ae_of_all _ fun τ ↦ ?_
+  · simp [τ.im_pos.ne']
+  · simp
+  · dsimp only
+    rw [← ENNReal.ofReal_div_of_pos (by positivity), ← ENNReal.ofReal_pow (by positivity),
+      div_pow]
+
+/-- **The Lebesgue measure on `ℍ` is quasi-invariant under `SL(2, ℝ)`**: for
+`g = [[a, b], [c, d]]` the translate by `g` has density `ρ(g, τ) = |a - c τ|⁻⁴`. -/
+theorem isQuasiInvariantWith_comap_coe_volume_specialLinearGroup :
+    (Measure.comap UpperHalfPlane.coe (volume : Measure ℂ)).IsQuasiInvariantWith
+      fun (g : SL(2, ℝ)) τ ↦ (‖(g 0 0 : ℂ) - g 1 0 * τ‖ₑ ^ 4)⁻¹ := by
+  refine isQuasiInvariantWith_iff.2 fun g ↦ ?_
+  -- `SL(2, ℝ)` acts through `mapGL`; the density for `GL(2, ℝ)` is then computed with
+  -- `g⁻¹ = [[d, -b], [-c, a]]`, so that `denom g⁻¹ τ = a - c τ`.
+  have hg : (fun τ : ℍ ↦ g • τ) = fun τ ↦ Matrix.SpecialLinearGroup.mapGL ℝ g • τ :=
+    funext fun τ ↦ MulAction.compHom_smul_def _ g τ
+  rw [hg, isQuasiInvariantWith_comap_coe_volume.map_smul]
+  congr 1
+  ext τ
+  rw [← map_inv, im_smul_eq_div_normSq]
+  have hd : denom (Matrix.SpecialLinearGroup.mapGL ℝ g⁻¹) τ = (g 0 0 : ℂ) - g 1 0 * τ := by
+    simp [denom, Matrix.inv_def, Matrix.adjugate_fin_two]
+    ring
+  have h0 : (g 0 0 : ℂ) - g 1 0 * τ ≠ 0 := hd ▸ denom_ne_zero _ τ
+  simp only [Matrix.GeneralLinearGroup.val_det_apply, Matrix.SpecialLinearGroup.mapGL_coe_matrix,
+    Matrix.SpecialLinearGroup.det_coe, abs_one, one_mul]
+  -- the density is `(Im τ / |w|² / Im τ)² = (|w|²)⁻²`; `‖w‖ₑ ^ 4` is `ENNReal.ofReal |w|²` squared
+  rw [hd, div_div_cancel_left₀ τ.im_pos.ne', ENNReal.ofReal_inv_of_pos (Complex.normSq_pos.2 h0),
+    Complex.eNorm_pow_four_eq_ofReal_normSq_sq, ENNReal.inv_pow]
 
 end UpperHalfPlane

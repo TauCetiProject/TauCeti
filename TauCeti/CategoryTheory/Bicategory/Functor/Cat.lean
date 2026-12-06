@@ -23,7 +23,8 @@ transports a formula identifying an endomorphism with a component of a central e
 (`CatCenter`) from `F.map fg` to the iterated image under `F.map f` and `F.map g`.
 
 For strict pseudofunctors, evaluating right whiskering agrees with applying the
-interpreted functor to the cell component, up to boundary equalities.
+interpreted functor to the cell component, and evaluating left whiskering agrees with the
+cell component at the image of the point, up to boundary equalities.
 
 ## Main results
 
@@ -98,5 +99,17 @@ theorem map₂_whiskerRight_app_heq (F : StrictPseudofunctor B Cat.{v', u'})
   subst G
   -- The transports are gone, and both sides are the same functor applied to the component.
   exact HEq.rfl
+
+/-- Evaluation of left whiskering is the cell component at the image of the point, up to the
+strict pseudofunctor's boundary equalities. -/
+theorem map₂_whiskerLeft_app_heq (F : StrictPseudofunctor B Cat.{v', u'})
+    {a b c : B} (h : a ⟶ b) {p q : b ⟶ c} (α : p ⟶ q) (x : F.obj a) :
+    HEq ((F.map₂ (h ◁ α)).toNatTrans.app x)
+      ((F.map₂ α).toNatTrans.app ((F.map h).toFunctor.obj x)) := by
+  simp only [Pseudofunctor.map₂_whisker_left, mapComp_eq_eqToIso,
+    eqToIso.hom, eqToIso.inv, Cat.Hom₂.comp_app, Cat.eqToHom_app, Cat.whiskerLeft_app,
+    eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+  -- The transports are gone, and both sides are the component at the image of the point.
+  rfl
 
 end CategoryTheory.StrictPseudofunctor

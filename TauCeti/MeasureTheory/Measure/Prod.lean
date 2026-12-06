@@ -65,6 +65,8 @@ For a countable first factor with measurable singletons, the converse is charact
 `MeasureTheory.Measure.aemeasurable_uncurry_prod_iff`. Mapping an indexed family over a product
 then gives a measure bind (`MeasureTheory.Measure.map_uncurry_prod_eq_bind_map`), with evaluation
 specializations for function-valued and product laws.
+Almost-everywhere properties of the two factors hold jointly at the two coordinates of almost
+every point of the product (`MeasureTheory.Measure.ae_prod_fst_and_snd`).
 
 `MeasureTheory.MeasurePreserving.prodMap_of_sfinite_imp` combines measure-preserving maps
 on both factors when s-finiteness of the right measure is reflected, using Mathlib’s
@@ -88,7 +90,12 @@ product of normed groups preserves `μ.prod ν` when the first factor is negatio
 
 A coupling that moves almost every point by less than `r` and is carried in its second marginal
 by a set `s` gives no first-marginal mass to a point at distance at least `r` from every point of
-`s` (`MeasureTheory.measure_fst_singleton_eq_zero_of_ae_edist_lt`).
+`s` (`MeasureTheory.measure_fst_singleton_eq_zero_of_ae_edist_lt`). Taking the first marginal
+commutes with scalar multiplication (`MeasureTheory.Measure.fst_smul`). If the first marginal is
+finite on compact sets, then so is every cylinder `K ×ˢ univ` over a compact set `K`
+(`MeasureTheory.Measure.measure_prod_univ_lt_top_of_isFiniteMeasureOnCompacts_fst`). On an
+`R1Space` with measurable open sets the converse holds
+(`MeasureTheory.Measure.isFiniteMeasureOnCompacts_fst_iff`).
 
 Projecting the graph pushforward along `(T, id)` onto the second coordinate recovers the original
 measure (`MeasureTheory.Measure.snd_map_prodMk_id₀` and `MeasureTheory.Measure.snd_map_prodMk_id`).
@@ -98,6 +105,9 @@ Product-measure equality cancels a factor admitting a set of finite positive mea
 single-factor invariance from product pushforward invariance
 (`MeasureTheory.Measure.map_eq_self_of_prod_map_left`,
 `MeasureTheory.Measure.map_eq_self_of_prod_map_right`).
+
+The image of `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` when `c ∈ L` and `0`
+otherwise (`MeasureTheory.Measure.map_prodMk_const_apply_prod`).
 -/
 
 public section
@@ -148,6 +158,14 @@ theorem ae_ae_snd_of_ae_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpa
     {P : α × β → Prop} (h : ∀ᵐ p ∂μ.prod ν, P p) :
     ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, P (x, y) :=
   ae_ae_of_ae_prod (measurePreserving_swap.quasiMeasurePreserving.ae h)
+
+/-- If `P` holds `μ`-a.e. and `Q` holds `ν`-a.e., then `P z.1 ∧ Q z.2` holds for
+`μ.prod ν`-a.e. `z`. -/
+theorem ae_prod_fst_and_snd {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} {P : α → Prop} {Q : β → Prop}
+    (hP : ∀ᵐ x ∂μ, P x) (hQ : ∀ᵐ y ∂ν, Q y) :
+    ∀ᵐ z ∂μ.prod ν, P z.1 ∧ Q z.2 :=
+  (quasiMeasurePreserving_fst.ae hP).and (quasiMeasurePreserving_snd.ae hQ)
 
 /-- Partitioning a measure on `X × ι` (for a countable discrete space `ι`) into vertical singleton
 slices `univ ×ˢ {i}` and projecting onto `X` recovers `μ.map Prod.fst` for every measure `μ`. -/
@@ -598,6 +616,35 @@ theorem measure_fst_singleton_eq_zero_of_ae_edist_lt {α : Type*} [PseudoEMetric
   filter_upwards [hdist, hsnd] with z hzdist hzs hz
   exact (not_lt_of_ge (ha _ hzs)) ((Set.mem_singleton_iff.mp hz) ▸ hzdist)
 
+/-- The first marginal of a scalar multiple is the scalar multiple of the first marginal. -/
+@[simp]
+theorem Measure.fst_smul {α β R : Type*} [MeasurableSpace α] [MeasurableSpace β] [SMul R ℝ≥0∞]
+    [IsScalarTower R ℝ≥0∞ ℝ≥0∞] (c : R) (π : Measure (α × β)) : (c • π).fst = c • π.fst :=
+  Measure.map_smul c measurable_fst.aemeasurable
+
+/-- If the first marginal of a measure `π` on `α × β` is finite on compact sets, then `π` gives
+finite mass to the cylinder `K ×ˢ univ` over every compact set `K`. -/
+theorem Measure.measure_prod_univ_lt_top_of_isFiniteMeasureOnCompacts_fst {α β : Type*}
+    [TopologicalSpace α] [MeasurableSpace α] [MeasurableSpace β] {π : Measure (α × β)}
+    [IsFiniteMeasureOnCompacts π.fst] {K : Set α} (hK : IsCompact K) :
+    π (K ×ˢ Set.univ) < ∞ := by
+  have hfst : π.fst K < ∞ := hK.measure_lt_top
+  rw [Measure.fst] at hfst
+  rw [Set.prod_univ]
+  exact (Measure.le_map_apply measurable_fst.aemeasurable K).trans_lt hfst
+
+/-- On an `R1Space` with measurable open sets, the first marginal of a measure `π` on `α × β` is
+finite on compact sets exactly when `π` gives finite mass to the cylinder `K ×ˢ univ` over every
+compact set `K`. -/
+theorem Measure.isFiniteMeasureOnCompacts_fst_iff {α β : Type*} [TopologicalSpace α] [R1Space α]
+    [MeasurableSpace α] [OpensMeasurableSpace α] [MeasurableSpace β] {π : Measure (α × β)} :
+    IsFiniteMeasureOnCompacts π.fst ↔ ∀ K : Set α, IsCompact K → π (K ×ˢ Set.univ) < ∞ := by
+  refine ⟨fun _ _ hK ↦ measure_prod_univ_lt_top_of_isFiniteMeasureOnCompacts_fst hK,
+    fun h ↦ ⟨fun K hK ↦ ?_⟩⟩
+  have hcl : π.fst (closure K) = π (closure K ×ˢ Set.univ) := by
+    rw [Measure.fst_apply isClosed_closure.measurableSet, Set.prod_univ]
+  exact (measure_mono subset_closure).trans_lt (hcl ▸ h _ hK.closure)
+
 end MeasureTheory
 
 /-- Almost every section of an almost-everywhere measurable function on `μ.prod ν` is
@@ -719,5 +766,15 @@ theorem map_eq_self_of_prod_map_right {α β : Type*} [MeasurableSpace α] [Meas
   eq_of_prod_eq_left hμ <| by
     conv_lhs => rw [← map_id (μ := μ)]
     rw [map_prod_map_of_aemeasurable μ η aemeasurable_id hg, hprod]
+
+/-- The image of a measure `ν` under `x ↦ (x, c)` gives a rectangle `A × L` the mass `ν A` if
+`c ∈ L` and `0` otherwise. -/
+theorem map_prodMk_const_apply_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    (ν : Measure α) (c : β) {A : Set α} (hA : MeasurableSet A) {L : Set β}
+    (hL : MeasurableSet L) :
+    (ν.map fun x ↦ (x, c)) (A ×ˢ L) = L.indicator (fun _ ↦ ν A) c := by
+  classical
+  rw [map_apply measurable_prodMk_right (hA.prod hL), Set.mk_preimage_prod_left_eq_if]
+  by_cases h : c ∈ L <;> simp [h]
 
 end MeasureTheory.Measure

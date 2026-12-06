@@ -63,6 +63,8 @@ volume form is the constant `1`, so a point factor `T^0` does not contribute to 
 ## Main definitions
 
 * `TauCeti.torusTimeForm p i`: the coordinate time form `dt_i` of the torus.
+* `TauCeti.torusPeriodForm p j`: the period form `p • dt_j` of the torus `ι → AddCircle p` of
+  equal periods.
 * `TauCeti.torusVolumeForm p`: the volume form `dt_0 ∧ ⋯ ∧ dt_(n-1)` of the torus.
 
 ## Main results
@@ -73,6 +75,9 @@ volume form is the constant `1`, so a point factor `T^0` does not contribute to 
   cotangent bundle of the torus.
 * `TauCeti.isClosed_torusTimeForm`, `TauCeti.isClosed_sum_smul_torusTimeForm`: `dt_i` and the
   constant-coefficient combinations `∑ j, c j • dt_j` are closed.
+* `TauCeti.torusPeriodForm_apply`, `TauCeti.degreeOneEquiv_torusPeriodForm_apply`,
+  `TauCeti.isClosed_torusPeriodForm`, `TauCeti.isLocalFrameOn_torusPeriodForm`: the period forms
+  `p • dt_j` send `v` to `p * v j`, are closed, and form a global frame of the cotangent bundle.
 * `TauCeti.mpullback_update_torusTimeForm_self`,
   `TauCeti.mpullback_update_torusTimeForm_of_ne`: the restrictions of the coordinate time forms
   to a coordinate fiber.
@@ -93,7 +98,8 @@ volume form is the constant `1`, so a point factor `T^0` does not contribute to 
   to `∑ k, (Aᵀ b)_k • dt_k`.
 * `TauCeti.torusVolumeForm_apply`, `TauCeti.torusVolumeForm_apply_ne_zero`: the determinant
   formula for the volume form, which vanishes nowhere, and its two-dimensional case
-  `TauCeti.torusVolumeForm_fin_two_apply`, `dt₀ ∧ dt₁ (v, w) = v₀ w₁ - w₀ v₁`;
+  `TauCeti.torusVolumeForm_fin_two_apply`, `dt₀ ∧ dt₁ (v, w) = v₀ w₁ - w₀ v₁`, with
+  `TauCeti.wedge_torusTimeForm_zero_one` identifying it with the wedge of the two time forms;
   `TauCeti.torusVolumeForm_apply_eq_apply_zero`,
   `TauCeti.smul_torusVolumeForm_apply_eq_apply_zero`: its coefficients, and those of its constant
   multiples, are constant.
@@ -348,6 +354,58 @@ theorem pathIntegral_sum_smul_torusTimeForm_update (c : ι → ℝ) (x : ∀ i, 
 
 end TimeForm
 
+section PeriodForm
+
+variable (p : ℝ) [Fact (0 < p)] {ι : Type*} [Fintype ι]
+
+/-- The **period forms** `p • dt_j` of the torus `ι → AddCircle p` of equal periods: the coordinate
+time forms scaled by the period, so that each sends the `j`-th coordinate vector to `p`. Adding an
+integer combination of them to a covector shifts each of its coordinates by an element of `p ℤ`. -/
+def torusPeriodForm (j : ι) :
+    SmoothForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) (ι → AddCircle p) ℝ 1 :=
+  p • torusTimeForm (fun _ ↦ p) j
+
+/-- The period form is the coordinate time form scaled by the period. -/
+theorem torusPeriodForm_def (j : ι) : torusPeriodForm p j = p • torusTimeForm (fun _ ↦ p) j :=
+  (rfl)
+
+/-- The period form `p • dt_j` sends a tangent vector `v : ι → ℝ` of the torus to `p * v j`. -/
+@[simp]
+theorem torusPeriodForm_apply (j : ι) (x : ι → AddCircle p)
+    (v : Fin 1 → TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :
+    (torusPeriodForm p j).val x v = p * v 0 j := by
+  simp [torusPeriodForm_def]
+
+/-- The period form `p • dt_j`, read as a covector field, sends a tangent vector `v : ι → ℝ` of the
+torus to `p * v j`. -/
+theorem degreeOneEquiv_torusPeriodForm_apply (j : ι) (x : ι → AddCircle p)
+    (v : TangentSpace (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) x) :
+    SmoothForm.degreeOneEquiv (torusPeriodForm p j) x v = p * v j := by
+  rw [SmoothForm.degreeOneEquiv_apply_apply, torusPeriodForm_apply]
+
+/-- The period forms of the torus are closed. -/
+theorem isClosed_torusPeriodForm (j : ι) : (torusPeriodForm p j).IsClosed := by
+  rw [torusPeriodForm_def]
+  exact (isClosed_torusTimeForm _ j).smul p
+
+/-- The period forms `p • dt_j` form a global frame of the cotangent bundle of the torus, being
+nonzero multiples of the coordinate time forms. -/
+theorem isLocalFrameOn_torusPeriodForm :
+    IsLocalFrameOn (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)) ((ι → ℝ) →L[ℝ] ℝ) ∞
+      (fun j : ι ↦ ⇑(SmoothForm.degreeOneEquiv (torusPeriodForm p j))) univ := by
+  have hp : IsUnit p := (Fact.out : 0 < p).ne'.isUnit
+  refine isLocalFrameOn_degreeOneEquiv_iff.2 fun x hx ↦ ?_
+  obtain ⟨hli, hspan⟩ :=
+    isLocalFrameOn_degreeOneEquiv_iff.1 (isLocalFrameOn_torusTimeForm fun _ : ι ↦ p) x hx
+  have hsmul : (fun j ↦ SmoothForm.degreeOneEquiv (torusPeriodForm p j) x) =
+      fun j ↦ p • SmoothForm.degreeOneEquiv (torusTimeForm (fun _ ↦ p) j) x := by
+    funext j
+    rw [torusPeriodForm_def, map_smul, ContMDiffSection.coe_smul, Pi.smul_apply]
+  rw [hsmul, ← Set.smul_set_range, Submodule.span_smul_eq_of_isUnit _ _ hp]
+  exact ⟨hli.units_smul fun _ ↦ hp.unit, hspan⟩
+
+end PeriodForm
+
 section VolumeForm
 
 variable {n : ℕ} (p : Fin n → ℝ) [∀ i, Fact (0 < p i)]
@@ -378,6 +436,11 @@ theorem torusVolumeForm_fin_two_apply (p : Fin 2 → ℝ) [∀ i, Fact (0 < p i)
     (torusVolumeForm p).val x ![v, w] = v 0 * w 1 - w 0 * v 1 := by
   rw [torusVolumeForm_apply, Matrix.det_fin_two]
   simp
+
+/-- On a two-torus the volume form is the wedge `dt₀ ∧ dt₁` of the two coordinate time forms. -/
+theorem wedge_torusTimeForm_zero_one (p : Fin 2 → ℝ) [∀ i, Fact (0 < p i)] :
+    RoughForm.wedge (torusTimeForm p 0).val (torusTimeForm p 1).val = (torusVolumeForm p).val := by
+  rw [torusVolumeForm_def, SmoothForm.coe_wedgeFamily, RoughForm.wedgeFamily_two]
 
 /-- The volume form of the torus has constant coefficients in the product charts: at every point
 it is the same alternating map of `Fin n → ℝ` as at `0`. -/

@@ -132,7 +132,7 @@ theorem torsionOrder_eq_of_minpoly_eq_X_sq_sub_C (hK : finrank ℚ K = 2)
 complex quadratic field is `0 + 1 - 1 = 0`. -/
 theorem torsion_eq_top_of_isTotallyComplex [IsTotallyComplex K] (hK : finrank ℚ K = 2) :
     torsion K = ⊤ :=
-  torsion_eq_top_of_rank_eq_zero
+  torsion_eq_top_iff_rank_eq_zero.2
     (rank_eq_zero_of_isTotallyComplex_of_finrank_eq_two K hK)
 
 /-- **The number of units of an imaginary quadratic field.** If `K = ℚ(θ)` is imaginary

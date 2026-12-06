@@ -240,6 +240,13 @@ theorem ArtinLocalAlg.augmentation_toCompleteLocalAlg_obj (A : ArtinLocalAlg Λ 
   -- `A.obj.left` only by unfolding `toCompleteLocalAlg`; `rfl` checks exactly that unfolding.
   rfl
 
+/-- The inclusion into complete local algebras preserves the underlying morphism
+in the over category. -/
+theorem ArtinLocalAlg.toCompleteLocalAlg_map_hom {A B : ArtinLocalAlg Λ k} (f : A ⟶ B) :
+    ((toCompleteLocalAlg Λ k).map f).hom = f.hom :=
+  -- The inclusion wraps the same underlying morphism with `ObjectProperty.homMk`.
+  (rfl)
+
 /-- The underlying algebra map of a morphism of `C_Λ`, regarded as a morphism of `\hat{C}_Λ`, is
 unchanged. -/
 @[simp]
@@ -301,6 +308,19 @@ theorem toTruncation_surjective (n : ℕ) :
     Function.Surjective (A.toTruncation n).hom.left.hom := fun x ↦ by
   obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
   exact ⟨a, A.toTruncation_hom_left_hom_apply n a⟩
+
+/-- Maps from a truncation to an Artinian coefficient algebra agree if they agree after
+precomposition with the quotient morphism. -/
+theorem toTruncation_cancel {B : ArtinLocalAlg Λ k} {n : ℕ} {f g : A.truncation n ⟶ B}
+    (h : A.toTruncation n ≫ (toCompleteLocalAlg Λ k).map f =
+      A.toTruncation n ≫ (toCompleteLocalAlg Λ k).map g) : f = g := by
+  apply ArtinLocalAlg.hom_ext
+  apply (AlgHom.cancel_right (A.toTruncation_surjective n)).mp
+  have h' := congrArg (fun φ ↦ φ.hom.left.hom) h
+  simp only [ObjectProperty.FullSubcategory.comp_hom, Over.comp_left, CommAlgCat.hom_comp,
+    toCompleteLocalAlg_map_hom_left_hom] at h'
+  -- The inclusion into complete local algebras preserves the carrier of the target.
+  exact h'
 
 variable {A} in
 /-- An element of an object of `\hat{C}_Λ` is determined by its images in all truncations. -/

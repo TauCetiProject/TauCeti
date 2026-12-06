@@ -54,6 +54,8 @@ joined by a chain of single defined steps (`List.exists_foldlM_eq_some_iff_reflT
   of a nonempty proper subset with no outgoing edge.
 * `Relation.eqvGen_iff_of_forall_symmGen_iff`: relations agreeing at every point of an
   equivalence class of one of them generate the same class.
+* `Relation.eqvGen_iff_reflTransGen_or`: in a relation with unique predecessors and successors,
+  equivalence classes are totally comparable by directed reachability.
 * `Relation.ReflTransGen.lt_of_forall_ne`: a function strictly decreasing along the edges of `r`
   between distinct points strictly decreases along chains of edges between distinct points.
 * `Relation.transGen_or_eq_and_eq_iff`: the chains of edges after adjoining one edge to `r`.
@@ -113,6 +115,29 @@ theorem eqvGen_iff_of_forall_symmGen_iff {α : Type*} {r r' : α → α → Prop
   · induction hy with
     | refl => exact .refl
     | tail _ hbc ih => exact ih.tail ((h _ ih _).2 hbc)
+
+/-- For a relation with at most one predecessor and one successor at each point, two points
+in the same equivalence class are connected by a directed chain in one direction. -/
+theorem eqvGen_iff_reflTransGen_or {α : Type*} {r : α → α → Prop} (hr : Relator.BiUnique r)
+    {a b : α} : EqvGen r a b ↔ ReflTransGen r a b ∨ ReflTransGen r b a := by
+  constructor
+  · intro h
+    induction h with
+    | rel _ _ h => exact Or.inl (.single h)
+    | refl => exact Or.inl .refl
+    | symm _ _ _ ih => exact ih.symm
+    | trans _ _ _ _ _ ih₁ ih₂ =>
+      rcases ih₁ with hab | hab <;> rcases ih₂ with hbc | hbc
+      · exact Or.inl (hab.trans hbc)
+      · have h := ReflTransGen.total_of_right_unique hr.1.flip
+          (reflTransGen_swap.mpr hab) (reflTransGen_swap.mpr hbc)
+        exact h.elim (fun hca ↦ Or.inr (reflTransGen_swap.mp hca))
+          (fun hac ↦ Or.inl (reflTransGen_swap.mp hac))
+      · exact ReflTransGen.total_of_right_unique hr.2 hab hbc
+      · exact Or.inr (hbc.trans hab)
+  · rintro (h | h)
+    · exact reflTransGen_le_eqvGen r a b h
+    · exact (reflTransGen_le_eqvGen r b a h).symm _ _
 
 /-- **Strict decrease along chains.** A function that strictly decreases along every edge of `r`
 between distinct points strictly decreases along every `r`-chain between distinct points. -/

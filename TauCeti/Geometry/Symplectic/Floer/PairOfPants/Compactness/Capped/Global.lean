@@ -239,14 +239,9 @@ private theorem exists_pos_forall_subseq_ball_cappedComparison (h₀ : σ.Compat
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (σ.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ σ.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -273,11 +268,11 @@ private theorem exists_pos_forall_subseq_ball_cappedComparison (h₀ : σ.Compat
       J hJ hJp hJs hH hHs hB (fun x ↦ (he x).mdifferentiableAt one_ne_zero) he_inj hC hC₀ hD hc
       (fun R hR z _ x v ↦ hJc R hR _ x v) (fun R hR z hz x ↦ (hL (R, z) ⟨hR, hz⟩ x).1)
       fun R hR z hz x ↦ (hL (R, z) ⟨hR, hz⟩ x).2
-  refine ⟨δ, hδ, fun R u A hRC hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨δ, hδ, fun R u A hRC hu hfl hA harea ↦ ?_⟩
   have hU : IsOpen (equivRealProdCLM.symm ⁻¹' ball (0 : ℂ) (r + 1)) :=
     isOpen_ball.preimage equivRealProdCLM.symm.continuous
   obtain ⟨φ, hφ, -, -, -, Z, -, -, hconc, hbd, v, -, hconv, -⟩ :=
-    hdisc hU (preimage_mono ball_subset_closedBall) hRC hu hfl hint hcurv harea
+    hdisc hU (preimage_mono ball_subset_closedBall) hRC hu hfl hA harea
   -- Bounds on compact sets off the bubbling points are local bounds.
   exact ⟨φ, hφ, Z, hconc, forall_exists_mem_nhds_eventually_forall_le_of_isCompact
     (hU.sdiff Z.finite_toSet.isClosed) fun K hK hKZ ↦ (hbd K hK hKZ).imp fun _ hA ↦ .of_forall hA,
@@ -305,14 +300,9 @@ private theorem exists_pos_forall_subseq_compl_closedBall_cappedComparison (h₀
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (σ.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ σ.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -361,10 +351,10 @@ private theorem exists_pos_forall_subseq_compl_closedBall_cappedComparison (h₀
     have h0 := (hstd R' hR' _ ((le_max_right _ _).trans_lt hz')).1
     rw [σ.floerEnergyDensity_congr_perturbation u' (Ks' := fun _ _ ↦ 0) (Kt' := fun _ _ ↦ 0)
       (funext fun x ↦ by simp [h0 x]) (funext fun x ↦ by simp [h0 x]), floerEnergyDensity_zero]
-  refine ⟨r, δ, hδ, fun R u A hRC hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨r, δ, hδ, fun R u A hRC hu hfl hA harea ↦ ?_⟩
   -- Read the solutions through the inversion `ι`, then carry the conclusions back.
   obtain ⟨φ, hφ, Z, hZ, -, hconc, hbd, v, -, hconv, -⟩ :=
-    hinf hΩ hΩρ hRC (fun k ↦ (hu k).of_le (by norm_num)) hfl hint hcurv harea
+    hinf hΩ hΩρ hRC (fun k ↦ (hu k).of_le (by norm_num)) hfl hA harea
       (w := fun k ↦ u k ∘ realChart (·⁻¹))
       (fun k ↦ (hu k).comp_contMDiffOn fun y hy ↦
         (TauCeti.Complex.contDiffAt_realChart_inv hy.2).contMDiffAt.contMDiffWithinAt)
@@ -378,7 +368,9 @@ private theorem exists_pos_forall_subseq_compl_closedBall_cappedComparison (h₀
         (u (φ k)))
       (fun k z _ ↦ floerEnergyDensity_nonneg h₀.isNondegenerate
         (h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _) (hfl _ z))
-      (fun k ↦ (hint _).integrableOn) (fun k z hz ↦ hdens (hRC _) _ hz) hZ hconc hbd hconv
+      (fun k ↦ ((h₀.isNondegenerate.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff
+        hH hHs _ ((hu _).of_le (by norm_num))).2 (hA _)).integrableOn)
+      (fun k z hz ↦ hdens (hRC _) _ hz) hZ hconc hbd hconv
   exact ⟨φ, hφ, _, hconc', hbd', _, hconv'⟩
 
 /-- **Solutions of the capped comparison family in a closed manifold converge off finitely many
@@ -392,8 +384,8 @@ Whitney embedding, and fix a compact window `C ⊆ [0, ∞)` of parameters. The 
 (`exists_pos_forall_mul_norm_mvfderiv_sq_le_cappedComparison`). There is a threshold `δ > 0` with
 the following property. Let `uₖ` be `C³` maps of the plane chart
 `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer equation
-`(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable energy
-density and curvature term, and symplectic area `∫ uₖ^* σ ≤ A`. Then there are a subsequence `φ`,
+`(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable
+symplectic area density and area `∫ uₖ^* σ ≤ A`. Then there are a subsequence `φ`,
 a limit `R₀ ∈ C` of the parameters `R_{φ n}`, a finite set `Z` with
 `#Z * δ ≤ A + 2 (B₀ + B₁ + B_∞)` and a map `v`, continuous off `Z`, such that along `φ` every disc
 about a point of `Z` eventually carries Floer energy at least `δ`, the energy densities are
@@ -420,14 +412,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (σ.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ σ.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -452,7 +439,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_
     J hJ hH (fun q ↦ (hHs q).of_le (by norm_num)) hB he he_inj hC hC₀ hc hJc
   obtain ⟨δ₁, hδ₁, hdisc⟩ := exists_pos_forall_subseq_ball_cappedComparison h₀ J hJ hJp hJs hH
     hHs hB he he_inj hC hC₀ hc hJc r
-  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun R u A hRC hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, fun R u A hRC hu hfl hA harea ↦ ?_⟩
   have hcover : equivRealProdCLM.symm ⁻¹' ball (0 : ℂ) (r + 1) ∪
       equivRealProdCLM.symm ⁻¹' (closedBall (0 : ℂ) r)ᶜ = univ := eq_univ_of_forall fun z ↦ by
     simp only [mem_union, mem_preimage, mem_ball_zero_iff, mem_compl_iff,
@@ -462,7 +449,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_
   have hE (k : ℕ) := hω.setIntegral_floerEnergyDensity_cappedComparisonPerturbation_le hH
     (fun q ↦ (hHs q).of_le (by norm_num)) hB (hC₀ (hRC k)) ((hu k).of_le (by norm_num))
     (fun z ↦ h₀.tames_almostComplexStructureAt_cappedComparisonAlmostComplex J hJ _ _ _) (hfl k)
-    (hint k) (hcurv k) (harea k) univ
+    (hA k) (harea k) univ
+  have hint (k : ℕ) := (hω.integrable_floerEnergyDensity_cappedComparisonPerturbation_iff hH
+    (fun q ↦ (hHs q).of_le (by norm_num)) (R k) ((hu k).of_le (by norm_num))).2 (hA k)
   -- First make the parameters converge, then run the diagonal argument over the two windows.
   obtain ⟨R₀, hR₀, ψ, hψ, hRψ⟩ := hC.tendsto_subseq hRC
   obtain ⟨φ, hφ, Z, v, -, hcard, hconc, hbd, hvc, hlim, hpt⟩ :=
@@ -481,12 +470,12 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_off_finset_cappedComparison_
         cases b
         · obtain ⟨φ, hφ, Z, hconc, hbd, v, hconv⟩ := hext (R := fun k ↦ R (ψ (ψ' k)))
             (u := fun k ↦ u (ψ (ψ' k))) (fun k ↦ hRC _) (fun k ↦ hu _) (fun k ↦ hfl _)
-            (fun k ↦ hint _) (fun k ↦ hcurv _) fun k ↦ harea _
+            (fun k ↦ hA _) fun k ↦ harea _
           exact ⟨φ, hφ, Z, fun z hz ε hε ↦ (hconc z hz ε hε).mono fun n hn ↦
             (min_le_right _ _).trans hn, hbd, v, hconv⟩
         · obtain ⟨φ, hφ, Z, hconc, hbd, v, hconv⟩ := hdisc (R := fun k ↦ R (ψ (ψ' k)))
             (u := fun k ↦ u (ψ (ψ' k))) (fun k ↦ hRC _) (fun k ↦ hu _) (fun k ↦ hfl _)
-            (fun k ↦ hint _) (fun k ↦ hcurv _) fun k ↦ harea _
+            (fun k ↦ hA _) fun k ↦ harea _
           exact ⟨φ, hφ, Z, fun z hz ε hε ↦ (hconc z hz ε hε).mono fun n hn ↦
             (min_le_left _ _).trans hn, hbd, v, hconv⟩
   rw [← compl_eq_univ_sdiff] at hbd hvc hlim hpt

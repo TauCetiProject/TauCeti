@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Sobolev.Embedding
 public import TauCeti.Data.ENNReal.Inv
 import Mathlib.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.Sobolev.GagliardoNirenberg.Parabolic
+import TauCeti.Analysis.Sobolev.GraphStep.Density
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.Analysis.Sobolev.Ladyzhenskaya.Basic
 import TauCeti.Data.ENNReal.InterpolatedExponent
@@ -31,11 +32,13 @@ Sobolev inequality `‖v‖₂ ≤ S ‖∇v‖₁`. This constant is not sharp.
 since `W^{1,2}(E)` contains unbounded functions. Dimensions `d ≥ 3` are treated in
 `TauCeti/Analysis/Sobolev/GagliardoNirenberg/L2.lean`.
 
-The inequality holds in two settings.
+The inequality holds in three settings.
 
 * For compactly supported `C¹` maps `u : E → F` into a real inner product space, where `‖∇u‖₂` is
   the `L²` norm of the pointwise operator norm of the derivative. The operator norm is at most the
   Hilbert–Schmidt norm, so the inequality also holds with the Hilbert–Schmidt norm.
+* For `u ∈ L²(E, F)` with a weak derivative in `L²`, again with the pointwise operator norm of the
+  derivative.
 * For real-valued `u` in `W^{1,2}_0(Ω)`, where `Ω ⊆ E` is any open set. For `Ω = E` this is all of
   `W^{1,2}(E)` (`TauCeti.W1p.mem_w1p0Submodule_top`).
 
@@ -60,13 +63,17 @@ inequality:
 Since `2 ≤ 2(m - 1) ≤ 2m`, the norm `‖u‖_{2(m - 1)}` is bounded by interpolation between
 `‖u‖₂` and `‖u‖_{2m}`, and the resulting power of `‖u‖_{2m}` is absorbed into the left side. The
 inequality passes to `W^{1,2}_0(Ω)` by
-`TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction`. The time integration is in
+`TauCeti.W1p.eLpNorm_value_le_mul_rpow_mul_rpow_of_forall_testFunction`, and to fields with a weak
+derivative by `TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff`. The time
+integration is in
 `TauCeti/Analysis/Sobolev/GagliardoNirenberg/Parabolic.lean`.
 
 ## Main results
 
 * `TauCeti.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow_of_finrank_eq_two`: the inequality
   for compactly supported `C¹` maps.
+* `TauCeti.HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_two`: the
+  inequality for fields in `L²` with a weak derivative in `L²`.
 * `TauCeti.W1p.eLpNorm_value_le_mul_enorm_value_rpow_mul_enorm_gradient_rpow_of_finrank_eq_two`:
   the inequality on `W^{1,2}_0(Ω)`.
 * `TauCeti.W1p0.planarLpEmbeddingL`: the embedding `W^{1,2}_0(Ω) →L[ℝ] L^q(Ω)`.
@@ -284,6 +291,26 @@ theorem eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow_of_finrank_eq_two
     refine le_mul_of_one_le_left' ?_
     rw [← ENNReal.one_rpow (1 - 2 / q : ℝ)]
     exact ENNReal.rpow_le_rpow (by simp) hθ
+
+/-- **The Gagliardo–Nirenberg inequality for weak derivatives in dimension two**, `L²` form. For
+`2 ≤ q < ∞`, a field `u ∈ L²` with values in a real inner product space and with a weak derivative
+`U ∈ L²` satisfies
+
+`‖u‖_q ≤ C(q) ‖u‖₂ ^ (2 / q) ‖U‖₂ ^ (1 - 2 / q)`
+
+with `C(q) = TauCeti.planarGagliardoNirenbergConst q`, where `‖U‖₂` is the `L²` norm of the
+pointwise operator norm. -/
+theorem HasWeakFDerivOn.eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_rpow_of_finrank_eq_two
+    (hE : finrank ℝ E = 2) {q : ℝ≥0} (hq : 2 ≤ q) {u : E → F} {U : E → E →L[ℝ] F}
+    (hu : HasWeakFDerivOn volume ⊤ u U) (hu2 : MemLp u 2) (hU : MemLp U 2) :
+    eLpNorm u q volume ≤ planarGagliardoNirenbergConst q *
+      eLpNorm u 2 volume ^ (2 / q : ℝ) * eLpNorm U 2 volume ^ (1 - 2 / q : ℝ) := by
+  have h := hu.eLpNorm_le_mul_rpow_mul_rpow_of_forall_contDiff one_le_two ENNReal.ofNat_ne_top
+    (one_sub_two_div_mem_Icc hq) (fun φ hφ hφc ↦ by
+      rw [sub_sub_cancel]
+      exact eLpNorm_le_mul_eLpNorm_rpow_mul_eLpNorm_fderiv_rpow_of_finrank_eq_two hE
+        (hφ.of_le (by exact_mod_cast le_top)) hφc hq) hu2 hU
+  rwa [sub_sub_cancel] at h
 
 /-! ### The inequality on `W^{1,2}_0(Ω)` -/
 

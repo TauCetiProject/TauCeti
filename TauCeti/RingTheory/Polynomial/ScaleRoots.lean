@@ -15,7 +15,9 @@ Scaling roots commutes with finite products over a commutative semiring without 
 divisors, and with finite products of monic polynomials over any commutative semiring.
 This transports factorizations into linear factors through integral normalization.
 Over any semiring, scaling the roots by `s` also multiplies the subleading coefficient by `s`
-on the right, so it preserves the vanishing of that coefficient.
+on the right, so it preserves the vanishing of that coefficient; over any ring, subtracting two
+same-degree polynomials after scaling roots by `s` multiplies each difference coefficient by
+`s ^ (n - i)` (`Polynomial.coeff_scaleRoots_sub_scaleRoots`).
 
 The derivative of `p.scaleRoots s` is `(derivative p).scaleRoots s` up to the factor
 `s ^ (natDegree p - 1 - natDegree p')`, so scaling the roots by a unit preserves separability.
@@ -38,6 +40,13 @@ theorem nextCoeff_scaleRoots [Semiring R] (p : R[X]) (s : R) :
   rcases Nat.eq_zero_or_pos p.natDegree with h | h
   · simp [nextCoeff, h]
   · simp [nextCoeff_of_natDegree_pos, h, Nat.sub_sub_self h]
+
+/-- For polynomials of the same degree `n`, subtracting after scaling roots multiplies each
+difference coefficient by `s ^ (n - i)`. -/
+theorem coeff_scaleRoots_sub_scaleRoots [Ring R] {p q : R[X]} {n : ℕ}
+    (hp : p.natDegree = n) (hq : q.natDegree = n) (s : R) (i : ℕ) :
+    (p.scaleRoots s - q.scaleRoots s).coeff i = (p - q).coeff i * s ^ (n - i) := by
+  rw [coeff_sub, coeff_scaleRoots, coeff_scaleRoots, hp, hq, coeff_sub, sub_mul]
 
 variable [CommSemiring R]
 

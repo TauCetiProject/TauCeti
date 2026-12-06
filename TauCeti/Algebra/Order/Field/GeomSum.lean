@@ -14,7 +14,8 @@ import Mathlib.Tactic.Linarith
 # Geometric sum bounds in ordered fields
 
 Geometric sums with a small nonnegative ratio admit a uniform first-order upper bound, also in
-the reflected form `∑ j ≤ i, a ^ (i - j)`.
+the reflected form `∑ j ≤ i, a ^ (i - j)`. Geometric sums with a ratio `x > 1` are at most
+`x ^ n / (x - 1)`.
 -/
 
 public section
@@ -41,5 +42,12 @@ theorem sum_pow_sub_le_one_add_two_mul {K : Type*} [Field K] [LinearOrder K]
   simp only [Nat.add_sub_cancel] at hr
   rw [Fin.sum_univ_eq_sum_range (fun k => a ^ (i - k)), hr]
   exact geom_sum_le_one_add_two_mul ha ha' _
+
+/-- A finite geometric sum with ratio `x > 1` is at most `x ^ n / (x - 1)`. -/
+theorem geom_sum_le_pow_div_sub_one {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {x : K} (hx : 1 < x) (n : ℕ) :
+    ∑ k ∈ Finset.range n, x ^ k ≤ x ^ n / (x - 1) := by
+  rw [geom_sum_eq hx.ne' n]
+  exact div_le_div_of_nonneg_right (by linarith) (by linarith)
 
 end TauCeti

@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Module.LinearMap.Defs
 public import Mathlib.RingTheory.Valuation.Basic
 public import Mathlib.RingTheory.WittVector.Isocrystal
+import TauCeti.Algebra.Ring.Hom
+import TauCeti.Data.Fin.Basic
 
 /-!
 # The standard Frobenius blocks `D(s, r)`
@@ -39,6 +41,8 @@ coprime. Under the functor from isocrystals to vector bundles on the Fargues–F
   is an isocrystal.
 * `TauCeti.standardBlockFrobenius_iterate_rank_apply`: if `σ` fixes `π`, then
   `Φ ^ r = π ^ s • σ ^ r`, with `σ ^ r` acting on coordinates.
+* `TauCeti.standardBlockFrobenius_one_iterate`: if `σ` fixes `π`, then the `f`-th power of the
+  Frobenius of `D(s, 1)` over `σ` is the Frobenius of `D(s * f, 1)` over `σ ^ f`.
 * `TauCeti.eq_zero_of_intertwines_standardBlock`: if `σ` fixes `π ≠ 0` and preserves a valuation
   `v` with `v π ≠ 1`, there is no nonzero Frobenius-equivariant `L`-linear map `D(s, r) → D(s', r')`
   between blocks of different slopes `s / r ≠ s' / r'`.
@@ -93,6 +97,14 @@ theorem standardBlockFrobenius_apply_succ {n : ℕ} (x : Fin (n + 1) → L) (i :
     (finRotate _).symm_apply_eq.2 (by rw [finRotate_apply, Fin.coeSucc_eq_succ])
   simp [standardBlockFrobenius_apply, hi]
 
+/-- The Frobenius of `D(s, r)` at the cyclic successor of an index: `(Φ x)_(i+1) = σ (x_i)`, times
+`π ^ s` at the wraparound `i = r - 1`. -/
+theorem standardBlockFrobenius_apply_finRotate (x : Fin r → L) (i : Fin r) :
+    standardBlockFrobenius σ π s r x (finRotate r i) =
+      (if (i : ℕ) + 1 = r then π ^ s else 1) * σ (x i) := by
+  rw [standardBlockFrobenius_apply, Equiv.symm_apply_apply, Fin.coe_finRotate_eq_ite]
+  split_ifs <;> simp_all
+
 /-- The Frobenius of `D(s, r)` moves the basis vector `e_i` to `e_(i+1)` below the last index. -/
 @[simp]
 theorem standardBlockFrobenius_single_castSucc {n : ℕ} (i : Fin n) (c : L) :
@@ -111,6 +123,27 @@ theorem standardBlockFrobenius_single_last {n : ℕ} (c : L) :
   refine Fin.cases ?_ (fun j => ?_) j
   · simp
   · simp [Fin.castSucc_ne_last, Fin.succ_ne_zero]
+
+/-- The standard basis vectors of `D(s, r)` are the iterates of the Frobenius on `e_0`:
+`Φ^i e_0 = e_i` for `i < r`. -/
+@[simp]
+theorem standardBlockFrobenius_iterate_single_zero [NeZero r] (i : Fin r) :
+    (standardBlockFrobenius σ π s r)^[i] (Pi.single 0 1) = Pi.single i 1 := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
+  induction i using Fin.induction with
+  | zero => rfl
+  | succ i ih =>
+    rw [Fin.val_succ, iterate_succ_apply', ← Fin.val_castSucc, ih,
+      standardBlockFrobenius_single_castSucc, map_one]
+
+/-- The `r`-th iterate of the Frobenius of `D(s, r)` sends `e_0` to `π ^ s • e_0`. -/
+@[simp]
+theorem standardBlockFrobenius_iterate_rank_single_zero [NeZero r] :
+    (standardBlockFrobenius σ π s r)^[r] (Pi.single 0 1) = Pi.single 0 (π ^ s) := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_add_one_of_ne_zero (NeZero.ne r)
+  have h := standardBlockFrobenius_iterate_single_zero (σ := σ) (π := π) (s := s) (Fin.last n)
+  rw [Fin.val_last] at h
+  rw [iterate_succ_apply', h, standardBlockFrobenius_single_last, map_one, mul_one]
 
 /-- For `π ≠ 0` the Frobenius of `D(s, r)` is bijective, so `D(s, r)` is an isocrystal. -/
 theorem standardBlockFrobenius_bijective (hπ : π ≠ 0) :
@@ -186,6 +219,19 @@ theorem standardBlockFrobenius_iterate_rank_mul_apply (hσπ : σ π = π) (m : 
       iterate_map_mul, iterate_fixed hσs, ← iterate_add_apply σ]
     simp only [zpow_mul, zpow_natCast, pow_succ]
     ring
+
+/-- If `σ` fixes `π` and `ρ = σ ^ f`, then the `f`-th power of the Frobenius of `D(s, 1)` over `σ`
+is the Frobenius of `D(s * f, 1)` over `ρ`. -/
+theorem standardBlockFrobenius_one_iterate {ρ : L ≃+* L} {f : ℕ}
+    (hρ : (ρ : L →+* L) = (σ : L →+* L) ^ f) (hσπ : σ π = π) (x : Fin 1 → L) :
+    (standardBlockFrobenius σ π s 1)^[f] x = standardBlockFrobenius ρ π (s * f) 1 x := by
+  ext i
+  have h := standardBlockFrobenius_iterate_rank_mul_apply (s := s) hσπ f x i
+  rw [one_mul] at h
+  rw [h, Subsingleton.elim i 0, standardBlockFrobenius_apply,
+    Subsingleton.elim ((finRotate 1).symm 0) 0, ← RingEquiv.coe_toRingHom ρ,
+    apply_eq_iterate_of_eq_pow hρ]
+  simp
 
 end Iterate
 

@@ -115,6 +115,27 @@ theorem coe_basisTw : ⇑(basisTw q cs) = (Tw q cs : W → TypeAHeckeAlgebra R q
   ext w
   simp [basisTw]
 
+/-- A length-weighted PBW sum over a finite set has the prescribed coefficients on that set
+and zero coefficients elsewhere, with any enumeration and membership decision. -/
+theorem basisTw_repr_sum_subtype (S : Set W) [Fintype S] (a : R) (w : W)
+    [Decidable (w ∈ S)] :
+    (basisTw q cs).repr (∑ z : S, a ^ cs.length (z : W) • Tw q cs z) w =
+      if w ∈ S then a ^ cs.length w else 0 := by
+  classical
+  have hrepr (z : W) : (basisTw q cs).repr (Tw q cs z) w = if z = w then 1 else 0 := by
+    rw [← coe_basisTw, Module.Basis.repr_self_apply]
+  simp only [map_sum, map_smul, Finsupp.coe_finsetSum, Finset.sum_apply,
+    Finsupp.smul_apply, hrepr, smul_eq_mul]
+  by_cases hw : w ∈ S
+  · rw [ite_eq_left hw, Finset.sum_eq_single (⟨w, hw⟩ : S)]
+    · simp
+    · intro z _ hz
+      have hne : (z : W) ≠ w := fun h ↦ hz (Subtype.ext h)
+      simp [hne]
+    · simp
+  · have hne (z : S) : (z : W) ≠ w := fun h ↦ hw (h ▸ z.property)
+    simp [hw, hne]
+
 /-- The coordinates of `x` in the basis `T_w` are those of its image under
 `TauCeti.TypeAHeckeAlgebra.algEquivHeckeAlgebra` in the basis `T_w` of the Hecke algebra of the
 Coxeter matrix. -/

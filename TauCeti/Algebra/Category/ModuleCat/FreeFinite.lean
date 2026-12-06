@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.CategoryTheory.ObjectProperty.CompleteLattice
+import Mathlib.LinearAlgebra.TensorProduct.Basis
+import TauCeti.Algebra.Category.FGModuleCat.Basic
 
 /-!
 # Finitely generated free modules
@@ -59,5 +61,24 @@ instance (M : (isFreeFiniteModule.{v} R).FullSubcategory) : Module.Free R M.obj 
 
 instance (M : (isFreeFiniteModule.{v} R).FullSubcategory) : Module.Finite R M.obj :=
   (isFreeFiniteModule_iff.1 M.property).2
+
+instance : (isFreeModule.{v} R).IsClosedUnderIsomorphisms where
+  of_iso e h := by
+    have := isFreeModule_iff.mp h
+    exact isFreeModule_iff.mpr (Module.Free.of_equiv e.toLinearEquiv)
+
+instance : (isFreeFiniteModule.{v} R).IsClosedUnderIsomorphisms := by
+  unfold isFreeFiniteModule
+  infer_instance
+
+/-- Finite free modules contain the tensor unit and are closed under tensor products. -/
+instance (S : Type u) [CommRing S] : (isFreeFiniteModule S).IsMonoidal where
+  prop_unit := isFreeFiniteModule_iff.mpr ⟨Module.Free.self S, (ModuleCat.isFG S).prop_unit⟩
+  prop_tensor M N hM hN := by
+    obtain ⟨hMfree, hMfin⟩ := isFreeFiniteModule_iff.mp hM
+    obtain ⟨hNfree, hNfin⟩ := isFreeFiniteModule_iff.mp hN
+    exact isFreeFiniteModule_iff.mpr
+      ⟨Module.Free.tensor, ObjectProperty.prop_tensor (P₁ := ModuleCat.isFG S)
+        (P₂ := ModuleCat.isFG S) (Q := ModuleCat.isFG S) (X₁ := M) (X₂ := N) hMfin hNfin⟩
 
 end TauCeti

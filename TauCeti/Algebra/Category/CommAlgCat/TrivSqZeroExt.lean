@@ -30,6 +30,8 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
 * `CommAlgCat.dualNumberBaseChange`, `CommAlgCat.dualNumber₂BaseChange`: the induced morphisms
   `A[ε] ⟶ A'[ε]` and `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]`, with their commutation with the projections, the
   fold map and multiplication of `ε` by a scalar.
+* `CommAlgCat.dualNumberFunctor`, `CommAlgCat.dualNumberFunctorFst`: the dual-number functor
+  `A ↦ A[ε]` and its natural projection to the identity.
 -/
 
 public section
@@ -289,6 +291,23 @@ lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
         sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id : A' × A' →ₗ[A'] A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
   exact sqZeroExtMap_comp_mapₛₗ φ _ _ _ _ fun m ↦ by simp
+
+variable (R) in
+/-- The dual-number functor `A ↦ A[ε]` on commutative `R`-algebras. Exposed so that its values
+are `sqZeroExt A A` and `dualNumberBaseChange φ` definitionally. -/
+@[expose, simps]
+noncomputable def dualNumberFunctor : CommAlgCat.{u} R ⥤ CommAlgCat.{u} R where
+  obj A := sqZeroExt A A
+  map φ := dualNumberBaseChange φ
+  map_id _ := dualNumberBaseChange_id
+  map_comp φ ψ := (dualNumberBaseChange_comp φ ψ).symm
+
+variable (R) in
+/-- The projections `π_A : A[ε] → A`, natural in `A`. -/
+@[expose, simps]
+noncomputable def dualNumberFunctorFst : dualNumberFunctor R ⟶ 𝟭 (CommAlgCat.{u} R) where
+  app A := sqZeroExtFst A A
+  naturality _ _ φ := dualNumberBaseChange_fst φ
 
 end DualNumber
 

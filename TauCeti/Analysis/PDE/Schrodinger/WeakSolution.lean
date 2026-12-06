@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.Duhamel
 public import TauCeti.Analysis.Semigroups.CauchyProblem.Unitary
 import Mathlib.Analysis.Distribution.FourierMultiplier
+import TauCeti.Analysis.Distribution.SchwartzSpace.Deriv
+import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.PDE.HeatKernel.Core
 
 /-!
@@ -72,6 +74,9 @@ then gives `u t = S(t) u(0) = 0`.
 * `TauCeti.inner_schrodingerDuhamel`: Duhamel's formula satisfies the weak formulation.
 * `TauCeti.inner_toLp_schrodingerDuhamel`: the weak formulation tested against Schwartz functions,
   the Schrödinger equation in the sense of distributions in space.
+* `TauCeti.toTemperedDistribution_schrodingerDuhamel_apply`: the same in the bilinear pairing
+  `w(φ) = ∫ φ w` of tempered distributions, which differs from the inner product of `L²` by the
+  complex conjugation of the test function, commuting with the Laplacian.
 * `TauCeti.eqOn_zero_of_forall_inner_toLp_eq_I_mul_setIntegral_inner_toLp_laplacian`: on a bounded
   interval `[0, T]`, a continuous weak solution of the free equation with zero initial value,
   tested against Schwartz functions only, vanishes.
@@ -212,6 +217,24 @@ theorem inner_toLp_schrodingerDuhamel (hG : LocallyIntegrableOn G (Ici 0)) (φ :
     (𝓕 φ)).coeFn_toLp 2] with ξ h₁ h₂
   rw [h₂, h₁, SchwartzMap.smulLeftCLM_apply_apply hasTemperateGrowth_laplacianSymbol,
     Complex.coe_smul]
+
+/-- **Duhamel's formula solves the Schrödinger equation in the sense of distributions**, in the
+bilinear pairing of tempered distributions: for `G` locally integrable on `[0, ∞)`, every Schwartz
+function `φ` and every `t ≥ 0`, the solution `u = TauCeti.schrodingerDuhamel f G` satisfies
+
+`u(t)(φ) = f(φ) + i ∫_{(0,t]} (u(s)(Δφ) - G(s)(φ)) ds`. -/
+theorem toTemperedDistribution_schrodingerDuhamel_apply {f : Lp ℂ 2 (volume : Measure E)}
+    {G : ℝ → Lp ℂ 2 (volume : Measure E)} (hG : LocallyIntegrableOn G (Ici 0)) (φ : 𝓢(E, ℂ))
+    {t : ℝ} (ht : 0 ≤ t) :
+    (schrodingerDuhamel f G t : 𝓢'(E, ℂ)) φ = (f : 𝓢'(E, ℂ)) φ +
+      I • ∫ s in Ioc 0 t,
+        ((schrodingerDuhamel f G s : 𝓢'(E, ℂ)) (Δ φ) - (G s : 𝓢'(E, ℂ)) φ) := by
+  have hGt : IntegrableOn G (Ioc 0 t) :=
+    (hG.integrableOn_compact_subset Icc_subset_Ici_self isCompact_Icc).mono_set Ioc_subset_Icc_self
+  simp_rw [Lp.toTemperedDistribution_apply_eq_inner, ← SchwartzMap.laplacian_conjCLM]
+  rw [inner_toLp_schrodingerDuhamel hG _ ht,
+    integral_sub ((integrableOn_schrodingerDuhamel f hGt).const_inner _) (hGt.const_inner _),
+    smul_eq_mul]
 
 /-- A weak solution of the free equation with zero initial value against Schwartz functions is
 one against every `ψ` with `Δψ ∈ L²`, since Schwartz functions are a core for the Laplacian. -/

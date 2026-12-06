@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Data.Finset.Piecewise
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 import Mathlib.Tactic.Ring
 
 /-!
@@ -19,6 +21,12 @@ change the same matrix by different scalar multiples of one rank-one matrix.
 
 The proof uses Mathlib's alternating multilinear determinant expansion. Terms choosing
 at least two rows of the perturbation vanish because those rows are proportional.
+
+For a scalar matrix the perturbed determinant is explicit: the **matrix determinant lemma**
+`det (a • 1 + vecMulVec u v) = a ^ n + (u ⬝ᵥ v) * a ^ (n - 1)` holds over every commutative
+ring, with no invertibility of `a` (`Matrix.det_smul_one_add_vecMulVec`). It evaluates Mathlib's
+characteristic polynomial of a rank-one matrix, `Matrix.charpoly_vecMulVec`, at `a`. For the
+all-ones matrix `J = vecMulVec 1 1` it gives `det (a • 1 + b • J) = a ^ n + n b a ^ (n - 1)`.
 -/
 
 public section
@@ -64,5 +72,18 @@ theorem det_add_smul_vecMulVec (A : Matrix ι ι R) (u v : ι → R) (c : R) :
     Finset.sum_add_distrib, Finset.sum_ite_eq', ← Finset.mul_sum]
   simp
   ring
+
+/-- The **matrix determinant lemma** for a scalar plus a rank-one matrix: for `n = card ι`,
+`det (a • 1 + vecMulVec u v) = a ^ n + (u ⬝ᵥ v) * a ^ (n - 1)`. No invertibility of `a` is
+needed, and the formula also holds for `n = 0`. -/
+theorem det_smul_one_add_vecMulVec (a : R) (u v : ι → R) :
+    (a • (1 : Matrix ι ι R) + vecMulVec u v).det =
+      a ^ Fintype.card ι + (u ⬝ᵥ v) * a ^ (Fintype.card ι - 1) := by
+  have h := (vecMulVec (-u) v).eval_charpoly a
+  rw [charpoly_vecMulVec] at h
+  have hM : a • (1 : Matrix ι ι R) + vecMulVec u v = scalar ι a - vecMulVec (-u) v := by
+    rw [neg_vecMulVec, sub_neg_eq_add, scalar_apply, smul_one_eq_diagonal]
+  rw [hM, ← h]
+  simp [neg_dotProduct, smul_eq_mul]
 
 end Matrix

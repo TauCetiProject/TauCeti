@@ -53,6 +53,8 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
 
 * `IsLocallyConstant.exists_forall_periodic_leAddSubgroup_uniformizer_zpow`: a locally constant
   compactly supported function on `K` is periodic under some `P ^ m`.
+* `AddChar.fourierIntegral_eq_zero_of_not_continuous`: for a discontinuous `ψ`, the Fourier
+  transform of a locally constant compactly supported function vanishes off `0`.
 * `AddChar.selfDualMeasure_integer`,
   `AddChar.selfDualMeasure_setOf_valuation_le_uniformizer_zpow`: the self-dual measure gives `O`
   mass `q ^ (-ν / 2)` and `P ^ m` mass `q ^ (-m - ν / 2)`.
@@ -71,6 +73,8 @@ zeta integrals of `f` and of `𝓕 f`. Nothing here uses the characteristic of `
   `x ∈ P ^ (-ν - m)` and `0` otherwise.
 * `AddChar.fourierIntegral_fourierIntegral_selfDualMeasure`: Fourier inversion
   `𝓕 (𝓕 f) x = f (-x)` for locally constant compactly supported `f`.
+* `AddChar.exists_fourierIntegral_eq`: for every additive Haar measure, every locally constant
+  compactly supported function is the Fourier transform of one.
 
 ## References
 
@@ -244,17 +248,40 @@ theorem isLocallyConstant_fourierIntegral (hψ : Continuous ψ) (μ : Measure K)
 
 variable [BorelSpace K]
 
-/-- For a nontrivial continuous additive character `ψ` of `K` and a translation-invariant
-measure, the Fourier transform of a locally constant compactly supported function has compact
-support. -/
-theorem hasCompactSupport_fourierIntegral (hψ : Continuous ψ) (h1 : ψ ≠ 1) (μ : Measure K)
-    [μ.IsAddRightInvariant] {f : K → E} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) :
-    HasCompactSupport (Fourier.fourierIntegral ψ μ f) := by
+/-- For a discontinuous additive character `ψ` of `K`, the Fourier transform of a locally constant
+compactly supported function vanishes off `0`: a period `u` of `f` kills `𝓕f(y)` unless
+`ψ(u y) = 1`, and `ψ` is not trivial on the neighbourhood `y P ^ m` of `0`, where `P ^ m` is a
+lattice of periods of `f`. -/
+theorem fourierIntegral_eq_zero_of_not_continuous (hψ : ¬ Continuous ψ) (μ : Measure K)
+    [μ.IsAddRightInvariant] {f : K → E} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f)
+    {y : K} (hy : y ≠ 0) : Fourier.fourierIntegral ψ μ f y = 0 := by
   obtain ⟨m, hm⟩ := hf.exists_forall_periodic_leAddSubgroup_uniformizer_zpow hfc
   rw [Fourier.fourierIntegral_eq_vectorFourierIntegral]
-  refine VectorFourier.hasCompactSupport_fourierIntegral ψ μ (LinearMap.mul K K) hm ?_
-  rw [characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1]
-  exact isCompact_leAddSubgroup K _
+  refine Function.notMem_support.1 fun hf0 ↦ hψ ?_
+  have hya := AddSubgroup.mem_characterAnnihilator.1 <|
+    VectorFourier.support_fourierIntegral_subset ψ μ (LinearMap.mul K K) hm hf0
+  have h0 : {u | ψ.mulShift y u = 1} ∈ 𝓝 (0 : K) := by
+    filter_upwards [(hasBasis_nhds_zero_valuation_le_uniformizer_zpow K).mem_of_mem
+      (i := m) trivial] with u hu
+    simpa [mul_comm] using hya u hu
+  have h := setOf_mulShift_eq_one_mem_nhds_zero h0 y⁻¹
+  rw [mulShift_mulShift, mul_inv_cancel₀ hy, mulShift_one] at h
+  exact (isLocallyConstant_of_setOf_eq_one_mem_nhds_zero h).continuous
+
+/-- For a nontrivial additive character `ψ` of `K` and a translation-invariant measure, the Fourier
+transform of a locally constant compactly supported function has compact support: for a
+discontinuous `ψ` it vanishes off `0`. -/
+theorem hasCompactSupport_fourierIntegral (h1 : ψ ≠ 1) (μ : Measure K)
+    [μ.IsAddRightInvariant] {f : K → E} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) :
+    HasCompactSupport (Fourier.fourierIntegral ψ μ f) := by
+  by_cases hψ : Continuous ψ
+  · obtain ⟨m, hm⟩ := hf.exists_forall_periodic_leAddSubgroup_uniformizer_zpow hfc
+    rw [Fourier.fourierIntegral_eq_vectorFourierIntegral]
+    refine VectorFourier.hasCompactSupport_fourierIntegral ψ μ (LinearMap.mul K K) hm ?_
+    rw [characterAnnihilator_leAddSubgroup (setOf_eq_one_mem_nhds_zero hψ) h1]
+    exact isCompact_leAddSubgroup K _
+  · exact HasCompactSupport.intro isCompact_singleton fun y hy ↦
+      fourierIntegral_eq_zero_of_not_continuous hψ μ hf hfc hy
 
 /-- **Symmetry of the Fourier pairing.** For a continuous additive character `ψ`, integrable `f`,
 `g` and every `t`, `∫ f(x) 𝓕g(x t) dμ(x) = ∫ g(x) 𝓕f(x t) dμ(x)`: this is Mathlib's
@@ -362,12 +389,12 @@ def fourierCompactlySupported (hψ : Continuous ψ) (h1 : ψ ≠ 1) :
     compactlySupported ℂ K E ≃ₗ[ℂ] compactlySupported ℂ K E where
   toFun f := ⟨⟨Fourier.fourierIntegral ψ ψ.selfDualMeasure ⇑(f : LocallyConstant K E),
       isLocallyConstant_fourierIntegral hψ _ (mem_compactlySupported.1 f.property)⟩,
-    mem_compactlySupported.2 <| hasCompactSupport_fourierIntegral hψ h1 _
+    mem_compactlySupported.2 <| hasCompactSupport_fourierIntegral h1 _
       (f : LocallyConstant K E).isLocallyConstant (mem_compactlySupported.1 f.property)⟩
   invFun g := ⟨⟨fun x ↦ Fourier.fourierIntegral ψ ψ.selfDualMeasure ⇑(g : LocallyConstant K E) (-x),
       (isLocallyConstant_fourierIntegral hψ _
         (mem_compactlySupported.1 g.property)).comp_continuous continuous_neg⟩,
-    mem_compactlySupported.2 <| (hasCompactSupport_fourierIntegral hψ h1 _
+    mem_compactlySupported.2 <| (hasCompactSupport_fourierIntegral h1 _
       (g : LocallyConstant K E).isLocallyConstant
         (mem_compactlySupported.1 g.property)).comp_homeomorph (Homeomorph.neg K)⟩
   map_add' f g := by
@@ -392,7 +419,7 @@ def fourierCompactlySupported (hψ : Continuous ψ) (h1 : ψ ≠ 1) :
     have hg : IsLocallyConstant g' := (g : LocallyConstant K E).isLocallyConstant
     have hgc : HasCompactSupport g' := mem_compactlySupported.1 g.property
     have hFg := isLocallyConstant_fourierIntegral hψ ψ.selfDualMeasure hgc
-    have hFgc := hasCompactSupport_fourierIntegral hψ h1 ψ.selfDualMeasure hg hgc
+    have hFgc := hasCompactSupport_fourierIntegral h1 ψ.selfDualMeasure hg hgc
     -- By inversion for `𝓕 g`, the function `𝓕 g (-·)` is `𝓕 (𝓕 (𝓕 g))`.
     have h3 : (fun y ↦ F g' (-y)) = F (F (F g')) :=
       funext fun y ↦ (fourierIntegral_fourierIntegral_selfDualMeasure hψ h1 hFg hFgc y).symm
@@ -401,7 +428,7 @@ def fourierCompactlySupported (hψ : Continuous ψ) (h1 : ψ ≠ 1) :
     rw [h3]
     exact (fourierIntegral_fourierIntegral_selfDualMeasure hψ h1
       (isLocallyConstant_fourierIntegral hψ _ hFgc)
-      (hasCompactSupport_fourierIntegral hψ h1 _ hFg hFgc) x).trans
+      (hasCompactSupport_fourierIntegral h1 _ hFg hFgc) x).trans
       ((fourierIntegral_fourierIntegral_selfDualMeasure hψ h1 hg hgc (-x)).trans
         (congrArg g' (neg_neg x)))
 
@@ -418,6 +445,31 @@ theorem coe_fourierCompactlySupported_symm_apply (hψ : Continuous ψ) (h1 : ψ 
     ((fourierCompactlySupported ψ hψ h1).symm g : LocallyConstant K E) x =
       Fourier.fourierIntegral ψ ψ.selfDualMeasure ⇑(g : LocallyConstant K E) (-x) :=
   (rfl)
+
+/-- **The Fourier transform of `S(K)` is onto, for every Haar measure.** For a nontrivial
+continuous additive character `ψ` and any additive Haar measure `μ` on `K`, every locally constant
+compactly supported `g : K → E` is the Fourier transform `y ↦ ∫ ψ (-(x * y)) f x dμ(x)` of a
+locally constant compactly supported `f`. -/
+theorem exists_fourierIntegral_eq (hψ : Continuous ψ) (h1 : ψ ≠ 1) (μ : Measure K)
+    [μ.IsAddHaarMeasure] {g : K → E} (hg : IsLocallyConstant g) (hgc : HasCompactSupport g) :
+    ∃ f : K → E, IsLocallyConstant f ∧ HasCompactSupport f ∧
+      Fourier.fourierIntegral ψ μ f = g := by
+  -- `μ = c • μ_ψ` for the self-dual measure `μ_ψ`; take `f = c⁻¹ • 𝓕⁻¹ g` for `μ_ψ`.
+  set c := addHaarScalarFactor μ ψ.selfDualMeasure with hc_def
+  have hc : ((c : ℝ) : ℂ) ≠ 0 := by
+    exact_mod_cast (addHaarScalarFactor_pos_of_isAddHaarMeasure μ ψ.selfDualMeasure).ne'
+  set G : compactlySupported ℂ K E := ⟨⟨g, hg⟩, mem_compactlySupported.2 hgc⟩
+  set f : compactlySupported ℂ K E := ((c : ℝ) : ℂ)⁻¹ • (fourierCompactlySupported ψ hψ h1).symm G
+  refine ⟨⇑(f : LocallyConstant K E), (f : LocallyConstant K E).isLocallyConstant,
+    mem_compactlySupported.1 f.property, funext fun y ↦ ?_⟩
+  have hG := congrArg (fun F : compactlySupported ℂ K E ↦ (F : LocallyConstant K E) y)
+    ((fourierCompactlySupported ψ hψ h1).apply_symm_apply G)
+  simp only [coe_fourierCompactlySupported_apply] at hG
+  rw [isAddLeftInvariant_eq_smul μ ψ.selfDualMeasure, ← hc_def, Fourier.fourierIntegral_def,
+    integral_smul_nnreal_measure, ← Fourier.fourierIntegral_def]
+  simp only [f, Submodule.coe_smul, LocallyConstant.coe_smul, Fourier.fourierIntegral_const_smul,
+    Pi.smul_apply, hG, NNReal.smul_def, ← Complex.coe_smul, smul_smul, mul_inv_cancel₀ hc, one_smul,
+    G, LocallyConstant.coe_mk]
 
 end Fourier
 

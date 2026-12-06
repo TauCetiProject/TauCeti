@@ -18,7 +18,8 @@ This file collects extensions to `Mathlib/FieldTheory/Galois/Basic.lean`:
   `L / K` is a power of `g` if and only if it is `g ^ p` for some `p < [L : K]`, since
   `orderOf g ≤ #Aut(L/K) ≤ [L : K]`.
 * Material for a quadratic extension `L / K`: it has at most two automorphisms, so the identity and
-  any one nontrivial automorphism exhaust `Gal(L/K)` and every automorphism is an involution. A
+  any one nontrivial automorphism exhaust `Gal(L/K)` and every automorphism is an involution
+  (registered as the instance `Algebra.IsQuadraticExtension.ringHomInvPair`). A
   nontrivial automorphism makes `L/K` Galois, so an element it fixes lies in the base field. Only
   the existence of a nontrivial automorphism (equivalently, `Gal(L/K)` having exactly two elements)
   assumes separability. `Algebra.IsQuadraticExtension.quadraticCharacter` records the resulting
@@ -108,6 +109,14 @@ theorem algEquiv_mul_self (σ : L ≃ₐ[K] L) : σ * σ = 1 := by
   rcases eq_or_ne σ 1 with rfl | hσ
   · exact one_mul 1
   · exact (algEquiv_eq_one_or_eq K L hσ (σ * σ)).resolve_right (by simpa using hσ)
+
+/-- An automorphism of a quadratic extension is its own inverse as a ring homomorphism, by
+`algEquiv_mul_self`. This lets `σ`-sesquilinear constructions requiring
+`RingHomInvPair σ σ` apply to any `σ : Gal(L/K)`. -/
+instance ringHomInvPair (σ : L ≃ₐ[K] L) : RingHomInvPair (σ : L →+* L) (σ : L →+* L) :=
+  have h (x : L) : σ (σ x) = x := by
+    rw [← AlgEquiv.mul_apply, algEquiv_mul_self, AlgEquiv.one_apply]
+  ⟨RingHom.ext h, RingHom.ext h⟩
 
 /-- The nontrivial automorphism of a quadratic extension has order `2`. -/
 theorem orderOf_algEquiv_eq_two {σ : L ≃ₐ[K] L} (hσ : σ ≠ 1) : orderOf σ = 2 :=

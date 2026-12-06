@@ -25,6 +25,8 @@ antisymmetric part is `⟪F, eⱼ ∧ eₖ⟫ z`, the algebraic step of the Weit
 * `CliffordAlgebra.sum_ι_sum_ι_apply`: the Clifford contraction of a two-index family.
 * `CliffordAlgebra.sum_sum_inner_smul_ι_apply_ι_apply`: the Clifford action of a two-vector as a
   double sum over an orthonormal basis.
+* `CliffordAlgebra.two_smul_bivectorExterior_apply_eq_sum`: the Clifford action of the two-vector
+  of the bilinear form `⟪A ·, ·⟫` of an endomorphism `A`, `2 c₂(x) z = ∑ⱼ c(eⱼ) c(A eⱼ) z`.
 
 ## References
 
@@ -117,5 +119,18 @@ theorem sum_sum_inner_smul_ι_apply_ι_apply (hQ : ∀ v, Q v = -‖v‖ ^ 2) {�
       rw [exteriorPower.ιMulti_two_swap (e j) (e k), inner_neg_right]
       module
   simpa [map_sum, LinearMap.map_smul_of_tower] using h
+
+/-- **The Clifford action of the two-vector of an endomorphism.** If the two-vector `x` represents
+the bilinear form `(a, b) ↦ ⟪A a, b⟫`, then for every orthonormal basis `e`,
+`2 c₂(x) z = ∑ⱼ c(eⱼ) c(A eⱼ) z`. -/
+theorem two_smul_bivectorExterior_apply_eq_sum (hQ : ∀ v, Q v = -‖v‖ ^ 2) {κ : Type*}
+    [Fintype κ] (e : OrthonormalBasis κ ℝ V) {x : ⋀[ℝ]^2 V} {A : V →ₗ[ℝ] V}
+    (hx : ∀ a b, ⟪x, exteriorPower.ιMulti ℝ 2 ![a, b]⟫ = ⟪A a, b⟫) (z : W) :
+    (2 : ℝ) • ρ (bivectorExterior Q x) z = ∑ j, ρ (ι Q (e j)) (ρ (ι Q (A (e j))) z) := by
+  rw [← sum_sum_inner_smul_ι_apply_ι_apply ρ hQ e x z]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  conv_rhs => rw [← e.sum_repr' (A (e j))]
+  simp only [hx, map_sum, map_smul, LinearMap.map_smul_of_tower, LinearMap.sum_apply,
+    LinearMap.smul_apply, real_inner_comm (e _)]
 
 end CliffordAlgebra

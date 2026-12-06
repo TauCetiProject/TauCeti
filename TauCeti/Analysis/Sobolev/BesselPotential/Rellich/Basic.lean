@@ -39,7 +39,10 @@ Without such a localization the inclusion `H^{s,p} ⊆ H^{r,p}` is not compact, 
 `1 ≤ p ≤ ∞` (`BesselPotentialSpace.not_isCompactOperator_inclusion`). The translates
 `u (· - k v)`, `k ∈ ℕ`, of a fixed nonzero Schwartz function all have the same `H^{s,p}` and
 `H^{r,p}` norms, but they tend to `0` as tempered distributions, so no subsequence converges in
-`H^{r,p}`.
+`H^{r,p}`. The same argument shows that no nonzero operator commuting with translations is compact
+from `H^{s,p}` to `H^{r,q}`, whatever the orders and exponents
+(`BesselPotentialSpace.not_isCompactOperator_of_comp_eq`): nonzero Fourier multipliers, for
+instance convolutions with nonzero Schwartz kernels, are never compact on the whole space.
 
 Combined with Ehrling's lemma, Rellich's theorem gives **Ehrling's inequality for a common compact
 support**: for `t ≤ r < s` and every `ε > 0` there is `C` with
@@ -81,6 +84,8 @@ is compact.
 * `BesselPotentialSpace.isCompactOperator_rangeClosureMap_piMap_inclusion`: the componentwise
   inclusion between the closures of the ranges of linear maps into `⨁ₖ H^s` and `⨁ₖ H^r` is
   compact when multiplication by `φ` fixes the components of the values.
+* `BesselPotentialSpace.not_isCompactOperator_of_comp_eq`: an operator `H^{s,p} → H^{r,q}` on the
+  whole space extending a nonzero translation-invariant operator of Schwartz spaces is not compact.
 * `BesselPotentialSpace.not_isCompactOperator_inclusion`: the inclusion `H^{s,p} ⊆ H^{r,p}` on the
   whole space is not compact.
 * `BesselPotentialSpace.exists_norm_inclusion_smulLeftCLM_le`,
@@ -435,29 +440,32 @@ theorem isCompactOperator_rangeClosureMap_piMap_inclusion [FiniteDimensional ℂ
 
 section NotCompact
 
-variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G] {p : ℝ≥0∞}
-  [Fact (1 ≤ p)]
+variable {G G' : Type*} [NormedAddCommGroup G] [NormedSpace ℂ G] [CompleteSpace G]
+  [NormedAddCommGroup G'] [NormedSpace ℂ G'] [CompleteSpace G'] {p q : ℝ≥0∞} [Fact (1 ≤ p)]
+  [Fact (1 ≤ q)]
 
-/-- **Rellich's theorem fails on the whole space.** For a nonzero space `E`, a nonzero `G`, real
-orders `r ≤ s` and `1 ≤ p ≤ ∞`, the inclusion `H^{s,p}(E, G) ⊆ H^{r,p}(E, G)` is not a compact
-operator: the translates of a fixed nonzero Schwartz function form a bounded sequence in
-`H^{s,p}` with no convergent subsequence in `H^{r,p}`. A common compact support restores
-compactness (`BesselPotentialSpace.isCompactOperator_inclusion_comp_smulLeftCLM`). -/
-theorem not_isCompactOperator_inclusion [Nontrivial E] [Nontrivial G] (h : r ≤ s) :
-    ¬IsCompactOperator (inclusion h : H^{s, p}(E, G) →L[ℂ] H^{r, p}(E, G)) := by
+/-- **Translation-invariant operators on the whole space are not compact.** Let `A` be a nonzero
+continuous linear map of Schwartz spaces commuting with the translations `u ↦ u (· - a)`, and let
+`T : H^{s,p}(E, G) → H^{r,q}(E, G')` extend it, for any real orders `s`, `r` and exponents
+`1 ≤ p, q ≤ ∞`. If `E` is nonzero, `T` is not a compact operator. -/
+theorem not_isCompactOperator_of_comp_eq [Nontrivial E] {A : 𝓢(E, G) →L[ℂ] 𝓢(E, G')}
+    (hA : A ≠ 0)
+    (hτ : ∀ (a : E) (u : 𝓢(E, G)), A (u.compSubConstCLM ℂ a) = (A u).compSubConstCLM ℂ a)
+    {T : H^{s, p}(E, G) →L[ℂ] H^{r, q}(E, G')}
+    (hT : T ∘L SchwartzMap.toBesselPotentialSpaceCLM s p =
+      SchwartzMap.toBesselPotentialSpaceCLM r q ∘L A) :
+    ¬IsCompactOperator T := by
   intro hK
-  -- A nonzero Schwartz function `u`: a bump function times a nonzero vector.
-  obtain ⟨w, hw⟩ := exists_ne (0 : G)
-  let b : ContDiffBump (0 : E) := ⟨1, 2, one_pos, one_lt_two⟩
-  let u : 𝓢(E, G) := (b.hasCompactSupport.smul_right (f' := fun _ ↦ w)).toSchwartzMap
-    (b.contDiff.smul contDiff_const)
-  have hu : SchwartzMap.toBesselPotentialSpaceCLM r p u ≠ 0 := by
-    rw [← map_zero (SchwartzMap.toBesselPotentialSpaceCLM r p),
-      (SchwartzMap.toBesselPotentialSpaceCLM_injective r p).ne_iff]
-    intro h0
-    have h00 := congrArg (· 0) h0
-    simp [u, b.one_of_mem_closedBall (by simp : (0 : E) ∈ Metric.closedBall 0 1), hw] at h00
-  -- Its translates by `k v`, `k ∈ ℕ`, for a nonzero vector `v`, leave every compact set.
+  -- For a Schwartz function `u` with `A u ≠ 0`, the translates of `u` by `k v`, `k ∈ ℕ`, form a
+  -- bounded sequence whose images, the translates of `A u`, all have the same nonzero norm but
+  -- tend to `0` as tempered distributions, so no subsequence of the images converges.
+  obtain ⟨u, hu⟩ : ∃ u, A u ≠ 0 := by
+    by_contra! h
+    exact hA (ContinuousLinearMap.ext h)
+  have hAu : SchwartzMap.toBesselPotentialSpaceCLM r q (A u) ≠ 0 := by
+    rwa [← map_zero (SchwartzMap.toBesselPotentialSpaceCLM r q),
+      (SchwartzMap.toBesselPotentialSpaceCLM_injective r q).ne_iff]
+  -- The translates of `u` by `k v`, `k ∈ ℕ`, for a nonzero vector `v`, leave every compact set.
   obtain ⟨v, hv⟩ := exists_ne (0 : E)
   have ha : Tendsto (fun k : ℕ ↦ (k : ℝ) • v) atTop (cocompact E) := by
     rw [← Metric.cobounded_eq_cocompact, ← comap_norm_atTop, tendsto_comap_iff]
@@ -467,23 +475,43 @@ theorem not_isCompactOperator_inclusion [Nontrivial E] [Nontrivial G] (h : r ≤
     SchwartzMap.toBesselPotentialSpaceCLM s p (u.compSubConstCLM ℂ ((k : ℝ) • v))
   have hx (k : ℕ) : ‖x k‖ ≤ ‖SchwartzMap.toBesselPotentialSpaceCLM s p u‖ :=
     (SchwartzMap.norm_toBesselPotentialSpaceCLM_compSubConstCLM s u _).le
+  -- `T` sends them to the translates of `A u`.
+  have hTx (k : ℕ) : T (x k) = SchwartzMap.toBesselPotentialSpaceCLM r q
+      ((A u).compSubConstCLM ℂ ((k : ℝ) • v)) := by
+    rw [← hτ]
+    exact DFunLike.congr_fun hT _
   obtain ⟨y, φ, hφ, hy⟩ := hK.exists_subseq_tendsto hx
   -- The limit is `0`, since the translates tend to `0` as tempered distributions.
   have hy0 : y = 0 := by
-    have h1 := ((toDistrCLM E G r p).continuous.tendsto y).comp hy
-    have h2 := (SchwartzMap.tendsto_toTemperedDistributionCLM_compSubConstCLM volume u).comp
+    have h1 := ((toDistrCLM E G' r q).continuous.tendsto y).comp hy
+    have h2 := (SchwartzMap.tendsto_toTemperedDistributionCLM_compSubConstCLM volume (A u)).comp
       (ha.comp hφ.tendsto_atTop)
     refine toDistrCLM_injective (tendsto_nhds_unique (h1.congr fun k ↦ ?_) h2 |>.trans
       (map_zero _).symm)
-    simp [x, Function.comp_def]
+    simp [hTx, Function.comp_def]
   subst hy0
-  -- But the translates all have the same nonzero norm in `H^{r,p}`.
-  have hnorm : Tendsto (fun k ↦ ‖inclusion h (x (φ k))‖) atTop (𝓝 0) := by
+  -- But the translates of `A u` all have the same nonzero norm in `H^{r,q}`.
+  have hnorm : Tendsto (fun k ↦ ‖T (x (φ k))‖) atTop (𝓝 0) := by
     simpa [Function.comp_def] using (continuous_norm.tendsto _).comp hy
   have hconst (k : ℕ) :
-      ‖inclusion h (x (φ k))‖ = ‖SchwartzMap.toBesselPotentialSpaceCLM r p u‖ := by
-    simp [x]
-  exact hu (norm_eq_zero.1 (tendsto_const_nhds_iff.1 (hnorm.congr hconst)))
+      ‖T (x (φ k))‖ = ‖SchwartzMap.toBesselPotentialSpaceCLM r q (A u)‖ := by
+    rw [hTx, SchwartzMap.norm_toBesselPotentialSpaceCLM_compSubConstCLM]
+  exact hAu (norm_eq_zero.1 (tendsto_const_nhds_iff.1 (hnorm.congr hconst)))
+
+/-- **Rellich's theorem fails on the whole space.** For a nonzero space `E`, a nonzero `G`, real
+orders `r ≤ s` and `1 ≤ p ≤ ∞`, the inclusion `H^{s,p}(E, G) ⊆ H^{r,p}(E, G)` is not a compact
+operator: the translates of a fixed nonzero Schwartz function form a bounded sequence in
+`H^{s,p}` with no convergent subsequence in `H^{r,p}`. A common compact support restores
+compactness (`BesselPotentialSpace.isCompactOperator_inclusion_comp_smulLeftCLM`). -/
+theorem not_isCompactOperator_inclusion [Nontrivial E] [Nontrivial G] (h : r ≤ s) :
+    ¬IsCompactOperator (inclusion h : H^{s, p}(E, G) →L[ℂ] H^{r, p}(E, G)) := by
+  refine not_isCompactOperator_of_comp_eq (A := ContinuousLinearMap.id ℂ 𝓢(E, G)) ?_
+    (fun _ _ ↦ rfl) (by ext1 u; simp)
+  -- A Schwartz function with a nonzero value `w` at the origin.
+  obtain ⟨w, hw⟩ := exists_ne (0 : G)
+  obtain ⟨u, hu⟩ := SchwartzMap.exists_apply_eq (0 : E) w
+  intro h0
+  exact hw (by simpa [hu] using congrArg (fun A : 𝓢(E, G) →L[ℂ] 𝓢(E, G) ↦ A u 0) h0)
 
 end NotCompact
 
