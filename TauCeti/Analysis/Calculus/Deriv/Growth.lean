@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Asymptotics.Defs
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Order.Filter.AtTopBot.Defs
 import Mathlib.Analysis.Calculus.Deriv.Comp
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.Normed.Module.Basic
 import Mathlib.Topology.Algebra.Order.Field
@@ -31,9 +32,10 @@ or at `-∞` is a zero of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDer
 
 A function whose derivative tends to `b` at `+∞` outgrows every line of smaller slope:
 `c x - f x → -∞` for `c < b` (`TauCeti.tendsto_mul_sub_atTop_atBot_of_tendsto_deriv`). So a
-function whose derivative tends to `a` at `-∞` and to `b` at `+∞` lies above `c x` up to a
-constant for every `a < c < b` (`TauCeti.exists_forall_mul_sub_le_of_tendsto_deriv`), as a decay
-weight `δ |s|` does for `|c| < δ`.
+continuous function, differentiable near both ends, whose derivative tends to `a` at `-∞` and to
+`b` at `+∞` lies above `c x` up to a constant for every `a < c < b`
+(`TauCeti.exists_forall_mul_sub_le_of_tendsto_deriv`), as a decay weight `δ |s|` does for
+`|c| < δ`.
 
 More generally, the comparison form of the `∞ / ∞` rule holds for any real denominator: if
 `g → +∞` with `g' ≥ 0` eventually, and `f' = o(g')`, then `f = o(g)`
@@ -171,26 +173,30 @@ theorem tendsto_mul_sub_atTop_atBot_of_tendsto_deriv {f : ℝ → ℝ} {b c : �
   field_simp
 
 /-- **A function with convergent slopes lies above every line of intermediate slope, up to a
-constant.** If the derivative of a differentiable `f` tends to `a` at `-∞` and to `b` at `+∞`, then
-for every `c` with `a < c < b` the function `x ↦ c x - f x` is bounded above, since it tends to
-`-∞` at both ends. For a weight `w` with slopes `-δ` and `δ`, such as `δ |s|` smoothed near `0`,
-this says that `exp (c s - w s)` is bounded for `|c| < δ`. -/
-theorem exists_forall_mul_sub_le_of_tendsto_deriv {f : ℝ → ℝ} (hf : Differentiable ℝ f)
-    {a b c : ℝ} (ha : Tendsto (deriv f) atBot (𝓝 a)) (hb : Tendsto (deriv f) atTop (𝓝 b))
-    (hac : a < c) (hcb : c < b) : ∃ M, ∀ x, c * x - f x ≤ M := by
-  have htop := tendsto_mul_sub_atTop_atBot_of_tendsto_deriv
-    (Eventually.of_forall fun x ↦ (hf x).hasDerivAt) hb hcb
+constant.** If a continuous `f` is differentiable near `-∞` and near `+∞`, and its derivative tends
+to `a` at `-∞` and to `b` at `+∞`, then for every `c` with `a < c < b` the function
+`x ↦ c x - f x` is bounded above, since it tends to `-∞` at both ends. Corners on a compact set, as
+for `|x|`, are allowed. For a weight `w` with slopes `-δ` and `δ`, such as `δ |s|`, this says that
+`exp (c s - w s)` is bounded for `|c| < δ`. -/
+theorem exists_forall_mul_sub_le_of_tendsto_deriv {f : ℝ → ℝ} (hf : Continuous f)
+    (hfbot : ∀ᶠ x in atBot, HasDerivAt f (deriv f x) x)
+    (hftop : ∀ᶠ x in atTop, HasDerivAt f (deriv f x) x) {a b c : ℝ}
+    (ha : Tendsto (deriv f) atBot (𝓝 a)) (hb : Tendsto (deriv f) atTop (𝓝 b)) (hac : a < c)
+    (hcb : c < b) : ∃ M, ∀ x, c * x - f x ≤ M := by
+  have htop := tendsto_mul_sub_atTop_atBot_of_tendsto_deriv hftop hb hcb
   -- At `-∞`, apply the same to `x ↦ f (-x)`, whose derivative `-f' (-x)` tends to `-a > -c`.
-  have hneg (x : ℝ) : HasDerivAt (fun x ↦ f (-x)) (-deriv f (-x)) x := by
-    simpa [Function.comp_def] using (hf (-x)).hasDerivAt.scomp x (hasDerivAt_neg x)
-  have hderiv : deriv (fun x ↦ f (-x)) = fun x ↦ -deriv f (-x) := funext fun x ↦ (hneg x).deriv
-  have hbot := tendsto_mul_sub_atTop_atBot_of_tendsto_deriv (c := -c)
-    (Eventually.of_forall fun x ↦ by rw [hderiv]; exact hneg x)
+  have hderiv : deriv (fun x ↦ f (-x)) = fun x ↦ -deriv f (-x) :=
+    funext fun x ↦ deriv_comp_neg f x
+  have hneg : ∀ᶠ x in atTop, HasDerivAt (fun x ↦ f (-x)) (deriv (fun x ↦ f (-x)) x) x := by
+    filter_upwards [tendsto_neg_atTop_atBot.eventually hfbot] with x hx
+    rw [hderiv]
+    simpa [Function.comp_def] using hx.scomp x (hasDerivAt_neg x)
+  have hbot := tendsto_mul_sub_atTop_atBot_of_tendsto_deriv (c := -c) hneg
     (by rw [hderiv]; exact (ha.comp tendsto_neg_atTop_atBot).neg) (neg_lt_neg hac)
   have hbot' : Tendsto (fun x ↦ c * x - f x) atBot atBot := by
     refine (hbot.comp tendsto_neg_atBot_atTop).congr fun x ↦ ?_
     simp
-  obtain ⟨x₀, hx₀⟩ := ((continuous_const.mul continuous_id).sub hf.continuous).exists_forall_ge
+  obtain ⟨x₀, hx₀⟩ := ((continuous_const.mul continuous_id).sub hf).exists_forall_ge
     (by rw [cocompact_eq_atBot_atTop]; exact hbot'.sup htop)
   exact ⟨_, hx₀⟩
 

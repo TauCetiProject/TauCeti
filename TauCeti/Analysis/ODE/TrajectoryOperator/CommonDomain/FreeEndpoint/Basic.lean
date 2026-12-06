@@ -10,6 +10,8 @@ public import TauCeti.Analysis.ODE.TrajectoryOperator.FreeEndpoint
 import TauCeti.Analysis.Calculus.Deriv.Growth
 import TauCeti.Analysis.Fredholm.Stabilization
 import TauCeti.Analysis.Sobolev.Leibniz
+import TauCeti.MeasureTheory.Function.LpSeminorm.SMul
+import TauCeti.MeasureTheory.Integral.Exp.Decay
 
 /-!
 # Free endpoint variables for the trajectory operator over a common domain
@@ -300,45 +302,6 @@ theorem ae_eq_zero_of_hasWeakLineDerivOn_of_memLp_exp_mul_smul {B : D →L[ℝ] 
   rw [hy, hs, Pi.zero_apply, smul_eq_zero] at h0
   exact h0.resolve_left (Real.exp_pos _).ne'
 
-omit [CompleteSpace H] [Fact (1 ≤ p)] in
-/-- A path `x` equal almost everywhere to `-(f s) • d`, with `x ∈ Lᵖ` and the continuous scalar
-function `f` not in `Lᵖ`, forces `d = 0`. -/
-private theorem eq_zero_of_ae_eq_neg_smul {f : ℝ → ℝ} (hf : Continuous f)
-    (hfp : ¬MemLp f p) {x : Lp D p μ⊤} {d : D} (hx : ∀ᵐ s ∂μ⊤, x s = -(f s) • d) : d = 0 := by
-  have hμ : μ⊤ = volume := by rw [Opens.coe_top, Measure.restrict_univ]
-  by_contra hd
-  refine hfp ?_
-  have hmemx : MemLp (fun s ↦ f s • d) p := by
-    rw [← hμ]
-    exact (Lp.memLp x).neg.ae_eq (by filter_upwards [hx] with s hs; simp [hs])
-  have hnorm := ((memLp_norm_iff hmemx.aestronglyMeasurable).2 hmemx).mul_const ‖d‖⁻¹
-  simp only [norm_smul, mul_assoc, mul_inv_cancel₀ (norm_ne_zero_iff.2 hd), mul_one] at hnorm
-  exact (memLp_norm_iff hf.aestronglyMeasurable).1 hnorm
-
-omit [CompleteSpace H] [Fact (1 ≤ p)] in
-/-- If `exp (c s - w s)` is bounded and `exp (c s) χ s` lies in `Lᵖ`, then the rescaling by
-`exp (c s)` of `exp (-w) • x + χ • d` lies in `Lᵖ(ℝ, D)` for every `x ∈ Lᵖ(ℝ, D)`. -/
-private theorem memLp_exp_mul_smul_exp_neg_smul_add_smul {χ : ℝ → ℝ} {c : ℝ}
-    (hw : Continuous w) (hbdd : ∃ M, ∀ s, c * s - w s ≤ M)
-    (hχc : MemLp (fun s ↦ Real.exp (c * s) * χ s) p) (x : Lp D p μ⊤) (d : D) :
-    MemLp (fun s ↦ Real.exp (c * s) • (Real.exp (-w s) • x s + χ s • d)) p μ⊤ := by
-  have hμ : μ⊤ = volume := by rw [Opens.coe_top, Measure.restrict_univ]
-  obtain ⟨M, hM⟩ := hbdd
-  have hζ (s : ℝ) : Real.exp (c * s) • (Real.exp (-w s) • x s + χ s • d) =
-      Real.exp (c * s - w s) • x s + (Real.exp (c * s) * χ s) • d := by
-    rw [smul_add, smul_smul, smul_smul, ← Real.exp_add, ← sub_eq_add_neg]
-  simp_rw [hζ]
-  refine MemLp.add ?_ ?_
-  · refine (Lp.memLp x).of_le_mul (c := Real.exp M)
-      ((((continuous_const.mul continuous_id).sub hw).rexp).aestronglyMeasurable.smul
-        (Lp.aestronglyMeasurable x)) (.of_forall fun s ↦ ?_)
-    rw [norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
-    exact mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (hM s)) (norm_nonneg _)
-  · rw [hμ]
-    refine hχc.of_le_mul (c := ‖d‖) (hχc.aestronglyMeasurable.smul_const d)
-      (.of_forall fun s ↦ ?_)
-    rw [norm_smul, mul_comm]
-
 /-- **The kernel of the extended operator of a constant coefficient.** Let `B` be a constant
 coefficient and adjoin free endpoint variables `K 0, K 1 ⊆ ker B` through cutoffs `χ 0` and
 `χ 1 = 1 - χ 0`. Suppose that the weight `exp w` grows at both ends faster than `exp (c s)`, in the
@@ -376,7 +339,7 @@ theorem coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_sm
   set d : D := (v 0 : D) - v 1
   have hu (s : ℝ) : Real.exp (-w s) • x s + ∑ i, χ i s • (v i : D) =
       (Real.exp (-w s) • x s + χ 0 s • d) + (v 1 : D) := by
-    rw [Fin.sum_univ_two, show χ 1 s = 1 - χ 0 s by linarith [hsum s]]
+    rw [Fin.sum_univ_two, eq_sub_of_add_eq' (hsum s)]
     simp only [d, smul_sub, sub_smul, one_smul]
     abel
   have hY : HasWeakLineDerivOn volume ⊤ (fun s ↦ ι (Real.exp (-w s) • x s + χ 0 s • d))
@@ -387,7 +350,8 @@ theorem coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_sm
     · have hBv : B (v 1) = 0 := hK 1 (v 1).property
       simp only [Pi.sub_apply, hu, map_add, hBv, add_zero, sub_zero]
   -- The rescaling `exp (c s) • Y` lies in `Lᵖ(ℝ, D)`, so `Y` vanishes.
-  have hmemζ := memLp_exp_mul_smul_exp_neg_smul_add_smul hw.continuous hbdd hχc x d
+  have hmemζ := memLp_exp_mul_smul_exp_neg_smul_add_smul hw.continuous hbdd (hχc.restrict _)
+    (Lp.memLp x) d
   have hY0 := ae_eq_zero_of_hasWeakLineDerivOn_of_memLp_exp_mul_smul hinj hY hmemζ
   -- So `x = -(exp w • χ 0) • d` almost everywhere, which forces `d = 0` and then `x = 0`.
   have hx : ∀ᵐ s ∂μ⊤, x s = -(Real.exp (w s) * χ 0 s) • d := by
@@ -396,7 +360,11 @@ theorem coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_sm
     simp only [Pi.zero_apply, smul_add, smul_smul, ← Real.exp_add, add_neg_cancel,
       Real.exp_zero, one_smul, smul_zero] at h1
     rw [neg_smul, eq_neg_iff_add_eq_zero, h1]
-  have hd : d = 0 := eq_zero_of_ae_eq_neg_smul (hw.continuous.rexp.mul (hχ 0).continuous) hχw hx
+  have hd : d = 0 := by
+    by_contra hd
+    refine hχw ((memLp_smul_const_iff hd).1 ?_)
+    rw [← Measure.restrict_univ (μ := volume), ← Opens.coe_top]
+    exact (Lp.memLp x).neg.ae_eq (by filter_upwards [hx] with s hs; simp [hs])
   refine ⟨prev_injective _ ?_, sub_eq_zero.1 hd⟩
   rw [prev_zero]
   refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
@@ -470,11 +438,11 @@ theorem coprod_endTailL_eq_zero_iff_of_forall_isInvertible_sub_smul
       inner_sub_right, real_inner_smul_left, real_inner_smul_right, hSymm x y]
   -- At `c = δ / 2` the autonomous operator of `B - c • ι` is bijective, the weight grows faster
   -- than `exp (c s)` at both ends, and it is bounded below.
-  have hdiff := hw.differentiable one_ne_zero
-  obtain ⟨M, hM⟩ := exists_forall_mul_sub_le_of_tendsto_deriv hdiff hbot htop (c := δ / 2)
-    (by linarith) (by linarith)
-  obtain ⟨m, hm⟩ := exists_forall_mul_sub_le_of_tendsto_deriv hdiff hbot htop (c := 0)
-    (by linarith) hδ
+  have hd (s : ℝ) : HasDerivAt w (deriv w s) s := (hw.differentiable one_ne_zero s).hasDerivAt
+  obtain ⟨M, hM⟩ := exists_forall_mul_sub_le_of_tendsto_deriv hw.continuous (.of_forall hd)
+    (.of_forall hd) hbot htop (c := δ / 2) (by linarith) (by linarith)
+  obtain ⟨m, hm⟩ := exists_forall_mul_sub_le_of_tendsto_deriv hw.continuous (.of_forall hd)
+    (.of_forall hd) hbot htop (c := 0) (by linarith) hδ
   rw [coprod_endTailL_eq_zero_iff_of_injective_domainTrajectoryOperator_sub_smul hw hχ hsum
     (fun _ ↦ le_rfl) hAL hmem (bijective_domainTrajectoryOperator hSymm' hc).1 ⟨M, hM⟩
     (memLp_exp_mul_mul_of_eventually_eq (half_pos hδ) (hχ 0).continuous hχbot hχtop)

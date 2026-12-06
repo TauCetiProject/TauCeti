@@ -57,12 +57,6 @@ with `AL` the class of `A - w' • id`. The results are:
   tail of `v` is at most `(exp w * |χ'| * ‖ι‖ + b) * ‖v‖` (`TauCeti.norm_endTail_le`). For a
   constant coefficient `A = A₀` the condition holds for every continuous weight
   (`TauCeti.memLp_endTail_const`);
-* **cutoffs against weights**: a cutoff `χ` equal to `1` near `-∞` and `0` near `+∞` stays square
-  integrable against a growing exponential, `exp (c s) χ s` for `c > 0`
-  (`TauCeti.memLp_exp_mul_mul_of_eventually_eq`), but against a weight `w` bounded below near
-  `-∞` the product `exp (w s) χ s` is in no `Lᵖ` with `0 < p < ∞`
-  (`TauCeti.not_memLp_exp_mul_of_eventually_eq_one`), so a nonzero free variable is never in the
-  weighted space;
 * **the kernel of the extended operator** (`TauCeti.WeakDerivStep.coprod_endTailL_eq_zero_iff`):
   `(ξ, v)` lies in it exactly when `u = exp (-w) • ξ + ∑ i, χ i • v i` solves `u' + A u = 0`. So
   the kernel corresponds to the solutions of this form. For a weight bounded below, `u` tends at
@@ -252,58 +246,6 @@ theorem memLp_endTail_const {p : ℝ≥0∞} (hw : Continuous w) (hχ : ContDiff
     (hχ' : HasCompactSupport (deriv χ)) {B : D →L[ℝ] H} {v : D} (hv : B v = 0) :
     MemLp (endTail w χ ι (fun _ ↦ B) v) p :=
   memLp_endTail (A₀ := B) (C := 0) hw hχ hχ' continuous_const hv one_pos fun s ↦ by simp
-
-/-- **A cutoff at `-∞` against a growing exponential.** If the continuous cutoff `χ` is `1` near
-`-∞` and `0` near `+∞`, then `exp (c s) χ s` is square integrable for every `c > 0`: it vanishes
-near `+∞` and decays like `exp (c s)` at `-∞`. -/
-theorem memLp_exp_mul_mul_of_eventually_eq {c : ℝ} (hc : 0 < c) (hχ : Continuous χ)
-    (hbot : ∀ᶠ s in atBot, χ s = 1) (htop : ∀ᶠ s in atTop, χ s = 0) :
-    MemLp (fun s ↦ Real.exp (c * s) * χ s) 2 := by
-  obtain ⟨a, ha⟩ := eventually_atTop.1 htop
-  obtain ⟨b, hb⟩ := eventually_atBot.1 hbot
-  -- The cutoff is bounded: it is constant outside the compact interval `[b, a]`.
-  obtain ⟨K, hK⟩ := isCompact_Icc.exists_bound_of_continuousOn (s := Icc b a) hχ.continuousOn
-  have hbd (s : ℝ) : |χ s| ≤ max K 1 := by
-    rcases lt_or_ge s b with hs | hs
-    · rw [hb s hs.le, abs_one]
-      exact le_max_right _ _
-    rcases le_or_gt s a with hs' | hs'
-    · exact (hK s ⟨hs, hs'⟩).trans (le_max_left _ _)
-    · rw [ha s hs'.le, abs_zero]
-      exact (zero_le_one.trans (le_max_right _ _))
-  have hmeas : AEStronglyMeasurable (fun s ↦ Real.exp (c * s) * χ s) volume :=
-    ((continuous_const.mul continuous_id).rexp.mul hχ).aestronglyMeasurable
-  rw [memLp_two_iff_integrable_sq hmeas]
-  have hint : IntegrableOn (fun s ↦ max K 1 ^ 2 * Real.exp (2 * c * s)) (Iic a) :=
-    (integrableOn_exp_mul_Iic (mul_pos two_pos hc) a).const_mul _
-  refine Integrable.mono' (hint.integrable_indicator measurableSet_Iic) (hmeas.pow 2)
-    (.of_forall fun s ↦ ?_)
-  rw [Real.norm_eq_abs, abs_of_nonneg (sq_nonneg _), mul_pow, ← Real.exp_natCast_mul,
-    show ((2 : ℕ) : ℝ) * (c * s) = 2 * c * s by push_cast; ring]
-  rcases le_or_gt s a with hs | hs
-  · rw [indicator_of_mem (mem_Iic.2 hs), mul_comm (max K 1 ^ 2)]
-    refine mul_le_mul_of_nonneg_left ?_ (Real.exp_pos _).le
-    rw [← sq_abs]
-    exact pow_le_pow_left₀ (abs_nonneg _) (hbd s) 2
-  · rw [indicator_of_notMem (notMem_Iic.2 hs), ha s hs.le]
-    simp
-
-/-- **A cutoff at `-∞` against a weight bounded below.** If the cutoff `χ` is `1` near `-∞` and
-the weight `w` is bounded below there, then `exp (w s) χ s` is in no `Lᵖ` with `0 < p < ∞`: it is
-at least `exp m` on a half-line. So a free variable extended into the line by `χ` is never in the
-weighted space. -/
-theorem not_memLp_exp_mul_of_eventually_eq_one {p : ℝ≥0∞} (hp0 : p ≠ 0) (hp : p ≠ ∞) {m : ℝ}
-    (hw : ∀ᶠ s in atBot, m ≤ w s) (hχ : ∀ᶠ s in atBot, χ s = 1) :
-    ¬MemLp (fun s ↦ Real.exp (w s) * χ s) p := by
-  intro h
-  have hfin := h.meas_ge_lt_top hp0 hp (Real.toNNReal_pos.2 (Real.exp_pos m)).ne'
-  obtain ⟨b, hb⟩ := eventually_atBot.1 (hw.and hχ)
-  refine (measure_mono (μ := volume) fun s (hs : s ∈ Iic b) ↦ ?_).trans_lt hfin |>.ne
-    (by rw [Real.volume_Iic])
-  obtain ⟨hws, hχs⟩ := hb s hs
-  refine Real.toNNReal_le_iff_le_coe.2 ?_
-  rw [coe_nnNorm, hχs, mul_one, Real.norm_of_nonneg (Real.exp_pos _).le]
-  exact Real.exp_le_exp.2 hws
 
 end EndTail
 
