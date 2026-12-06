@@ -48,10 +48,11 @@ commutative ring `R`.
   `TauCeti.DualWeylModule.kroneckerPi_leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector`:
   evaluation compatibility for one place and for a finite family of places with independent cutoffs
   `q τ`, over every commutative ring `R`.
-* `TauCeti.DualWeylModule.exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix` and
-  `TauCeti.DualWeylModule.exists_kroneckerPi_tensorEmbedding_mulVec_eq`: tensor-image preservation
-  for one place and for a finite family of places with independent cutoffs `q τ`, over every
-  commutative ring `R`.
+* `TauCeti.DualWeylModule.tensorEmbedding_mul_submatrix_leadingWedgeMatrix`,
+  `TauCeti.DualWeylModule.exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix`, and
+  `TauCeti.DualWeylModule.exists_kroneckerPi_tensorEmbedding_mulVec_eq`: matrix intertwining
+  identity and tensor-image preservation for one place and for a finite family of places with
+  independent cutoffs `q τ`, over every commutative ring `R`.
 
 ## Provenance
 
@@ -276,14 +277,16 @@ theorem leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector
   · rw [leadingWedgeMatrix_mulVec_of_notMem_range _ hS,
       eval_bideterminant_fromBlocksOne_eq_zero hμ y hS]
 
-/-- **Tensor-image preservation:** over every commutative ring `R`, `leadingWedgeMatrix R q M μ`
-maps the image of `tensorEmbedding R M (μ.dropRows q)` into the image of
-`tensorEmbedding R (q + M) μ`. -/
-theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix
-    [DecidableEq (ColumnStrictFilling (q + M) μ)] (ζ : BoundedSSYT M (μ.dropRows q) → R) :
-    ∃ η : BoundedSSYT (q + M) μ → R,
-      tensorEmbedding R (q + M) μ *ᵥ η =
-        leadingWedgeMatrix R q M μ *ᵥ (tensorEmbedding R M (μ.dropRows q) *ᵥ ζ) := by
+/-- **Matrix intertwining for `leadingWedgeMatrix`:** over every commutative ring `R`, the SSYT
+submatrix of `leadingWedgeMatrix R q M μ * tensorEmbedding R M (μ.dropRows q)` intertwines
+`tensorEmbedding R (q + M) μ` with
+`leadingWedgeMatrix R q M μ * tensorEmbedding R M (μ.dropRows q)`. -/
+theorem tensorEmbedding_mul_submatrix_leadingWedgeMatrix
+    [DecidableEq (ColumnStrictFilling (q + M) μ)] :
+    tensorEmbedding R (q + M) μ *
+        (leadingWedgeMatrix R q M μ * tensorEmbedding R M (μ.dropRows q)).submatrix
+          ofBoundedSSYT id =
+      leadingWedgeMatrix R q M μ * tensorEmbedding R M (μ.dropRows q) := by
   classical
   -- 1. Build the candidate integer matrix `Φ` from the SSYT rows of `leadingWedgeMatrix * ι`.
   let Φ : Matrix (BoundedSSYT (q + M) μ) (BoundedSSYT M (μ.dropRows q)) ℤ :=
@@ -326,10 +329,22 @@ theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix
       ← leadingWedgeMatrix_map (Int.castRingHom ℚ), ← Matrix.map_mul, ← Matrix.map_mul,
       Matrix.map_apply, Matrix.map_apply] at h
     simpa using h
-  refine ⟨Φ.map (Int.castRingHom R) *ᵥ ζ, ?_⟩
   have hR := congrArg (Matrix.map · (Int.castRingHom R)) hZ
-  simp only [Matrix.map_mul, tensorEmbedding_map, leadingWedgeMatrix_map] at hR
-  rw [Matrix.mulVec_mulVec, hR, ← Matrix.mulVec_mulVec]
+  simpa only [Φ, Matrix.map_mul, ← Matrix.submatrix_map, tensorEmbedding_map,
+    leadingWedgeMatrix_map] using hR
+
+/-- **Tensor-image preservation:** over every commutative ring `R`, `leadingWedgeMatrix R q M μ`
+maps the image of `tensorEmbedding R M (μ.dropRows q)` into the image of
+`tensorEmbedding R (q + M) μ`. -/
+theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix
+    [DecidableEq (ColumnStrictFilling (q + M) μ)] (ζ : BoundedSSYT M (μ.dropRows q) → R) :
+    ∃ η : BoundedSSYT (q + M) μ → R,
+      tensorEmbedding R (q + M) μ *ᵥ η =
+        leadingWedgeMatrix R q M μ *ᵥ (tensorEmbedding R M (μ.dropRows q) *ᵥ ζ) :=
+  ⟨(leadingWedgeMatrix R q M μ * tensorEmbedding R M (μ.dropRows q)).submatrix
+      ofBoundedSSYT id *ᵥ ζ, by
+    rw [Matrix.mulVec_mulVec, tensorEmbedding_mul_submatrix_leadingWedgeMatrix,
+      ← Matrix.mulVec_mulVec]⟩
 
 end Evaluation
 
@@ -393,30 +408,13 @@ theorem exists_kroneckerPi_tensorEmbedding_mulVec_eq [Fintype Φ] [DecidableEq �
       kroneckerPi (fun τ ↦ tensorEmbedding R (q τ + M τ) (μ τ)) *ᵥ η =
         kroneckerPi (fun τ ↦ leadingWedgeMatrix R (q τ) (M τ) (μ τ)) *ᵥ
           (kroneckerPi (fun τ ↦ tensorEmbedding R (M τ) ((μ τ).dropRows (q τ))) *ᵥ ζ) := by
-  classical
-  let A : ∀ τ, Matrix (BoundedSSYT (q τ + M τ) (μ τ))
-      (BoundedSSYT (M τ) ((μ τ).dropRows (q τ))) R := fun τ U U₀ ↦
-    (exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix (R := R) (q := q τ) (M := M τ) (μ := μ τ)
-      (Pi.single U₀ 1)).choose U
-  have hA (τ : Φ) :
-      tensorEmbedding R (q τ + M τ) (μ τ) * A τ =
-        leadingWedgeMatrix R (q τ) (M τ) (μ τ) *
-          tensorEmbedding R (M τ) ((μ τ).dropRows (q τ)) := by
-    ext S U₀
-    have hL : (tensorEmbedding R (q τ + M τ) (μ τ) * A τ) S U₀ =
-        (tensorEmbedding R (q τ + M τ) (μ τ) *ᵥ fun U ↦ A τ U U₀) S := rfl
-    have hR : (leadingWedgeMatrix R (q τ) (M τ) (μ τ) *
-          tensorEmbedding R (M τ) ((μ τ).dropRows (q τ))) S U₀ =
-        (leadingWedgeMatrix R (q τ) (M τ) (μ τ) *ᵥ
-          (tensorEmbedding R (M τ) ((μ τ).dropRows (q τ)) *ᵥ Pi.single U₀ 1)) S := by
-      rw [Matrix.mulVec_mulVec, Matrix.mulVec_single_one, Matrix.col_apply]
-    rw [hL, hR]
-    exact congrFun
-      (exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix (R := R) (q := q τ) (M := M τ)
-        (μ := μ τ) (Pi.single U₀ 1)).choose_spec S
-  refine ⟨kroneckerPi A *ᵥ ζ, ?_⟩
-  rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← kroneckerPi_mul, ← kroneckerPi_mul,
-    congrArg kroneckerPi (funext hA)]
+  refine ⟨kroneckerPi (fun τ ↦
+      (leadingWedgeMatrix R (q τ) (M τ) (μ τ) *
+        tensorEmbedding R (M τ) ((μ τ).dropRows (q τ))).submatrix ofBoundedSSYT id) *ᵥ ζ, ?_⟩
+  rw [Matrix.mulVec_mulVec, Matrix.mulVec_mulVec, ← kroneckerPi_mul, ← kroneckerPi_mul]
+  congr 2
+  funext τ
+  exact tensorEmbedding_mul_submatrix_leadingWedgeMatrix
 
 end MultiPlace
 
