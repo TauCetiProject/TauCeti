@@ -130,6 +130,7 @@ theorem minimaxRisk_ge_of_tvDist [OpensMeasurableSpace Y] {Θ : Type*} [Measurab
     (hs : 2 * s ≤ dist (g θ₀) (g θ₁)) :
     ENNReal.ofReal (s ^ 2 * (1 - tvDist (P θ₀) (P θ₁) / 2) / 2) ≤
       minimaxRisk (fun θ y ↦ ENNReal.ofReal (dist y (g θ) ^ 2)) P := by
+  rw [minimaxRisk]
   refine le_iInf₂ fun κ _ ↦ ?_
   -- the risk at `θ` is at least `s²` times the probability of missing `g θ` by at least `s`
   have hrisk (θ : Θ) : ENNReal.ofReal (s ^ 2 * (κ ∘ₘ P θ).real {y | s ≤ dist y (g θ)}) ≤
