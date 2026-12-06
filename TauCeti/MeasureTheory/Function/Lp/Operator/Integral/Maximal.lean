@@ -49,6 +49,7 @@ def kernelIntegral (ν : Measure β) (K : α × β → 𝕜) (f : Lp 𝕜 2 ν) 
 
 /-- The row integral of the zero L² class is zero at every row. -/
 @[simp]
+omit [MeasurableSpace α] in
 theorem kernelIntegral_zero (ν : Measure β) (K : α × β → 𝕜) :
     kernelIntegral ν K 0 = 0 := by
   funext x
@@ -56,7 +57,7 @@ theorem kernelIntegral_zero (ν : Measure β) (K : α × β → 𝕜) :
   calc
     _ = ∫ _, (0 : 𝕜) ∂ν := integral_congr_ae
       ((Lp.coeFn_zero 𝕜 2 ν).mono fun y hy ↦ by simp only [hy, Pi.zero_apply, mul_zero])
-    _ = 0 := integral_zero
+    _ = 0 := integral_zero β 𝕜
 
 /-- Row integrals are additive almost everywhere when both original rows are integrable. -/
 theorem kernelIntegral_add {μ : Measure α} {ν : Measure β} (K : α × β → 𝕜)
@@ -72,6 +73,7 @@ theorem kernelIntegral_add {μ : Measure α} {ν : Measure β} (K : α × β →
   simp only [hy, Pi.add_apply, mul_add]
 
 /-- Scalar multiplication of an L² class commutes with each total row integral. -/
+omit [MeasurableSpace α] in
 theorem kernelIntegral_smul (ν : Measure β) (K : α × β → 𝕜) (c : 𝕜) (f : Lp 𝕜 2 ν) :
     kernelIntegral ν K (c • f) = c • kernelIntegral ν K f := by
   funext x
@@ -88,12 +90,16 @@ def maximalKernelGraph (μ : Measure α) (ν : Measure β) (K : α × β → �
   carrier := {w | (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * w.1 y) ν) ∧
     w.2 =ᵐ[μ] kernelIntegral ν K w.1}
   zero_mem' := by
+    change (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (0 : Lp 𝕜 2 ν) y) ν) ∧
+      (0 : Lp 𝕜 2 μ) =ᵐ[μ] kernelIntegral ν K (0 : Lp 𝕜 2 ν)
     constructor
-    · exact Eventually.of_forall fun x ↦ integrable_zero.congr
+    · exact Eventually.of_forall fun x ↦ (integrable_zero ν).congr
         ((Lp.coeFn_zero 𝕜 2 ν).mono fun y hy ↦ by
           simp only [hy, Pi.zero_apply, mul_zero]).symm
     · simpa only [kernelIntegral_zero] using Lp.coeFn_zero 𝕜 2 μ
   add_mem' {u v} hu hv := by
+    change (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (u.1 + v.1) y) ν) ∧
+      (u.2 + v.2) =ᵐ[μ] kernelIntegral ν K (u.1 + v.1)
     constructor
     · filter_upwards [hu.1, hv.1] with x hx hy
       refine (hx.add hy).congr ?_
@@ -102,13 +108,15 @@ def maximalKernelGraph (μ : Measure α) (ν : Measure β) (K : α × β → �
     · exact ((Lp.coeFn_add u.2 v.2).trans (hu.2.add hv.2)).trans
         (kernelIntegral_add K u.1 v.1 hu.1 hv.1).symm
   smul_mem' c {u} hu := by
+    change (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (c • u.1) y) ν) ∧
+      (c • u.2) =ᵐ[μ] kernelIntegral ν K (c • u.1)
     constructor
     · filter_upwards [hu.1] with x hx
-      refine (hx.const_smul c).congr ?_
+      refine (hx.smul c).congr ?_
       filter_upwards [Lp.coeFn_smul c u.1] with y hy
       simp only [hy, Pi.smul_apply, smul_eq_mul]
       ring
-    · simpa only [kernelIntegral_smul] using
+    · simpa only [kernelIntegral_smul, Function.comp_def, Pi.smul_apply] using
         (Lp.coeFn_smul c u.2).trans (hu.2.fun_comp fun z ↦ c • z)
 
 /-- The maximal partial kernel operator, requiring integrable rows and an L² output. -/
@@ -167,7 +175,9 @@ theorem maximalKernel_congr_ae {μ : Measure α} {ν : Measure β} [SFinite ν]
   have hrow : ∀ᵐ x ∂μ,
       (fun y ↦ K (x, y) * w.1 y) =ᵐ[ν] fun y ↦ L (x, y) * w.1 y := by
     filter_upwards [Measure.ae_ae_of_ae_prod hKL] with x hx
-    exact hx.mono fun y hy ↦ by rw [hy]
+    exact hx.mono fun y hy ↦ by
+      change K (x, y) * w.1 y = L (x, y) * w.1 y
+      rw [hy]
   have hq : kernelIntegral ν K w.1 =ᵐ[μ] kernelIntegral ν L w.1 :=
     hrow.mono fun _ hx ↦ integral_congr_ae hx
   constructor
