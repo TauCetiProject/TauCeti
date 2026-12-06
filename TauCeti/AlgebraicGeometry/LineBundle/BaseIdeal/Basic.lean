@@ -23,8 +23,9 @@ import TauCeti.Topology.Sets.Closeds
 # Base ideals of sections of a line bundle
 
 A section of a line bundle has a zero scheme whose ideal sheaf is the image of evaluation at
-the section on the dual bundle. The zero scheme is unchanged by transport along a line-bundle
-isomorphism (`InvertibleSheaf.zeroIdealSheaf_hom_app`) and by multiplication by a global unit
+the section on the dual bundle (`InvertibleSheaf.evaluationEquiv`). The zero scheme is unchanged
+by transport along a line-bundle isomorphism (`InvertibleSheaf.zeroIdealSheaf_hom_app`) and by
+multiplication by a global unit
 (`InvertibleSheaf.zeroIdealSheaf_units_smul`). The base ideal of a family of sections is the sum
 of these ideals; it is the scheme-theoretic base locus used as the centre of a blowup resolving
 a linear system.
@@ -57,16 +58,54 @@ namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 variable {X Y : Scheme.{u}} (L : InvertibleSheaf X)
 
+/-- Global sections of a line bundle correspond to functionals on its internal-Hom dual by
+evaluation at the section. -/
+def evaluationEquiv :
+    Γ(L.obj, ⊤) ≃ ((ihom L.obj).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules) :=
+  L.obj.unitHomEquivTop.symm.trans (dualHomUnitEquiv L.obj).symm
+
+/-- Evaluation at a section is obtained by identifying the section with a morphism out of the
+structure sheaf and then dualizing that morphism. -/
+theorem evaluationEquiv_apply (s : Γ(L.obj, ⊤)) :
+    L.evaluationEquiv s = (dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s) :=
+  (rfl)
+
+/-- Evaluation at the zero section is the zero functional. -/
+@[simp]
+theorem evaluationEquiv_zero : L.evaluationEquiv 0 = 0 := by
+  apply L.evaluationEquiv.symm.injective
+  rw [Equiv.symm_apply_apply]
+  exact ((congrArg L.obj.unitHomEquivTop (dualHomUnitEquiv_zero L.obj)).trans
+    (unitHomEquivTop_zero L.obj)).symm
+
+/-- Evaluation at `a • s` is evaluation at `s` followed by multiplication by `a`. -/
+theorem evaluationEquiv_smul (a : Γ(X, ⊤)) (s : Γ(L.obj, ⊤)) :
+    L.evaluationEquiv (a • s) = L.evaluationEquiv s ≫ globalSectionsSmul _ a := by
+  let t := L.obj.unitHomEquivTop.symm s
+  have h : L.obj.unitHomEquivTop.symm (a • s) = t ≫ L.obj.globalSectionsSmul a := by
+    rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply,
+      globalSectionsSmul_app_top_apply]
+  -- The two sides are compared in `𝟙_ X.Modules ⟶ L.obj`, which `rw` does not identify with the
+  -- type of morphisms out of `SheafOfModules.unit`.
+  refine (congrArg (dualHomUnitEquiv L.obj).symm h).trans
+    ((dualHomUnitEquiv L.obj).symm_apply_eq.mpr ?_)
+  exact ((dualHomUnitEquiv_comp_globalSectionsSmul L.obj _ a).trans
+    (congrArg (· ≫ L.obj.globalSectionsSmul a) ((dualHomUnitEquiv L.obj).apply_symm_apply t))).symm
+
 /-- The ideal sheaf of the zero scheme of a section: the image of evaluation at the section on
 the dual line bundle. -/
 def zeroIdealSheaf (s : Γ(L.obj, ⊤)) : X.IdealSheafData :=
-  ((dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s)).imageIdealSheaf
+  (L.evaluationEquiv s).imageIdealSheaf
+
+/-- The zero ideal sheaf of a section is the image ideal of evaluation at the section. -/
+theorem zeroIdealSheaf_def (s : Γ(L.obj, ⊤)) :
+    L.zeroIdealSheaf s = (L.evaluationEquiv s).imageIdealSheaf :=
+  (rfl)
 
 /-- On an affine open, the zero ideal sheaf consists of functions obtained by evaluating local
 functionals at the section. -/
 theorem zeroIdealSheaf_ideal (s : Γ(L.obj, ⊤)) (U : X.affineOpens) :
-    (L.zeroIdealSheaf s).ideal U =
-      ((dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s)).imageIdeal U :=
+    (L.zeroIdealSheaf s).ideal U = (L.evaluationEquiv s).imageIdeal U :=
   Hom.imageIdealSheaf_ideal _ _
 
 /-- Transporting a section along an isomorphism of line bundles does not change its zero
@@ -80,13 +119,10 @@ theorem zeroIdealSheaf_hom_app {K : InvertibleSheaf X} (e : L.obj ≅ K.obj) (s 
   have he :
       K.obj.unitHomEquivTop.symm (e.hom.app ⊤ s) = L.obj.unitHomEquivTop.symm s ≫ e.hom := by
     rw [Equiv.symm_apply_eq, unitHomEquivTop_comp, Equiv.apply_symm_apply]
-  let φ := (dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s)
-  have h : (dualHomUnitEquiv K.obj).symm (K.obj.unitHomEquivTop.symm (e.hom.app ⊤ s)) =
-      d.hom ≫ φ :=
-    (congrArg (dualHomUnitEquiv K.obj).symm he).trans
-      (dualHomUnitEquiv_symm_comp (L.obj.unitHomEquivTop.symm s) e.hom)
-  simp only [zeroIdealSheaf, h]
-  exact Hom.imageIdealSheaf_comp_iso φ d
+  have h : K.evaluationEquiv (e.hom.app ⊤ s) = d.hom ≫ L.evaluationEquiv s := by
+    rw [evaluationEquiv_apply, evaluationEquiv_apply, he]
+    exact dualHomUnitEquiv_symm_comp (L.obj.unitHomEquivTop.symm s) e.hom
+  rw [zeroIdealSheaf_def, zeroIdealSheaf_def, h, Hom.imageIdealSheaf_comp_iso]
 
 /-- Multiplying a section by a global unit does not change its zero scheme. -/
 @[simp]
@@ -111,8 +147,7 @@ theorem baseIdeal_le_iff {ι : Type v} (s : ι → Γ(L.obj, ⊤)) (J : X.IdealS
 
 /-- On an affine open the base ideal is the sum of the images of the section functionals. -/
 theorem baseIdeal_ideal {ι : Type v} (s : ι → Γ(L.obj, ⊤)) (U : X.affineOpens) :
-    (L.baseIdeal s).ideal U =
-      ⨆ i, ((dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm (s i))).imageIdeal U := by
+    (L.baseIdeal s).ideal U = ⨆ i, (L.evaluationEquiv (s i)).imageIdeal U := by
   simp only [baseIdeal, Scheme.IdealSheafData.ideal_iSup, iSup_apply, zeroIdealSheaf_ideal]
 
 /-- Pulling back a section pulls back its zero scheme as a closed subscheme. -/
@@ -151,14 +186,8 @@ theorem baseIdeal_pullbackSections {ι : Type v} (f : Y ⟶ X) (s : ι → Γ(L.
 /-- The zero scheme is defined by the zero ideal exactly when the section is zero. -/
 @[simp]
 theorem zeroIdealSheaf_eq_bot_iff (s : Γ(L.obj, ⊤)) : L.zeroIdealSheaf s = ⊥ ↔ s = 0 := by
-  rw [zeroIdealSheaf, Hom.imageIdealSheaf_eq_bot_iff]
-  let e := (dualHomUnitEquiv L.obj).trans L.obj.unitHomEquivTop
-  have he : e 0 = 0 :=
-    (congrArg L.obj.unitHomEquivTop (dualHomUnitEquiv_zero L.obj)).trans
-      (unitHomEquivTop_zero L.obj)
-  have hs : e.symm s = (dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s) :=
-    Equiv.symm_trans_apply _ _ s
-  rw [← hs, e.symm_apply_eq, he]
+  rw [zeroIdealSheaf_def, Hom.imageIdealSheaf_eq_bot_iff, ← L.evaluationEquiv_zero,
+    Equiv.apply_eq_iff_eq]
 
 /-- The zero section cuts out the whole scheme, with ideal sheaf `⊥`. -/
 @[simp]

@@ -142,37 +142,6 @@ end TwistedToUnit
 local instance : SheafOfModules.isInvertible X ((ihom L.obj).obj (𝟙_ X.Modules)) :=
   SheafOfModules.IsInvertible.dual L.obj
 
-section Evaluation
-
-/-- Global sections of `L` are functionals on its internal-Hom dual: a section `s` corresponds to
-evaluation at `s`. -/
-private def evaluationEquiv :
-    Γ(L.obj, ⊤) ≃ ((ihom L.obj).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules) :=
-  L.obj.unitHomEquivTop.symm.trans (Scheme.Modules.dualHomUnitEquiv L.obj).symm
-
-/-- The zero ideal sheaf of a section is the image ideal of evaluation at the section. -/
-private lemma imageIdealSheaf_evaluationEquiv (s : Γ(L.obj, ⊤)) :
-    (L.evaluationEquiv s).imageIdealSheaf = L.zeroIdealSheaf s := by
-  ext U : 2
-  rw [zeroIdealSheaf_ideal]
-  exact Scheme.Modules.Hom.imageIdealSheaf_ideal _ _
-
-/-- Evaluation at `a • s` is evaluation at `s` followed by multiplication by `a`. -/
-private lemma evaluationEquiv_smul (a : Γ(X, ⊤)) (s : Γ(L.obj, ⊤)) :
-    L.evaluationEquiv (a • s) =
-      L.evaluationEquiv s ≫ Scheme.Modules.globalSectionsSmul _ a := by
-  let t := L.obj.unitHomEquivTop.symm s
-  have h : L.obj.unitHomEquivTop.symm (a • s) = t ≫ L.obj.globalSectionsSmul a := by
-    rw [Equiv.symm_apply_eq, Scheme.Modules.unitHomEquivTop_comp, Equiv.apply_symm_apply,
-      Scheme.Modules.globalSectionsSmul_app_top_apply]
-  -- The two sides are compared in `𝟙_ X.Modules ⟶ L.obj`, which `rw` does not identify with the
-  -- type of morphisms out of `SheafOfModules.unit`.
-  refine (congrArg (Scheme.Modules.dualHomUnitEquiv L.obj).symm h).trans
-    ((Scheme.Modules.dualHomUnitEquiv L.obj).symm_apply_eq.mpr ?_)
-  exact ((Scheme.Modules.dualHomUnitEquiv_comp_globalSectionsSmul L.obj _ a).trans
-    (congrArg (· ≫ L.obj.globalSectionsSmul a)
-      ((Scheme.Modules.dualHomUnitEquiv L.obj).apply_symm_apply t))).symm
-
 /-- Every effective Cartier ideal `I` whose ideal sheaf, the line bundle `𝒪_X(-D)` of the divisor
 `D` it cuts out, has class `L⁻¹` is the zero ideal sheaf of a section of `L`. No integrality is
 needed. -/
@@ -186,11 +155,9 @@ theorem exists_zeroIdealSheaf_eq {I : X.IdealSheafData} (hI : I.IsEffectiveCarti
   let e' : (ihom L.obj).obj (𝟙_ X.Modules) ≅ I.sheaf :=
     (eqToIso (dual_obj L)).symm ≪≫ e.symm ≪≫ eqToIso hI.toInvertibleSheaf_obj
   refine ⟨L.evaluationEquiv.symm (e'.hom ≫ I.sheafιUnit), ?_⟩
-  rw [← imageIdealSheaf_evaluationEquiv, Equiv.apply_symm_apply,
+  rw [zeroIdealSheaf_def, Equiv.apply_symm_apply,
     Scheme.Modules.Hom.imageIdealSheaf_comp_iso, Scheme.IdealSheafData.sheafιUnit_def,
     Scheme.IdealSheafData.imageIdealSheaf_sheafι]
-
-end Evaluation
 
 variable [IsIntegral X]
 
@@ -198,16 +165,8 @@ variable [IsIntegral X]
 bundle in the structure sheaf. -/
 private theorem mono_evaluationEquiv {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
     Mono (L.evaluationEquiv s) := by
-  have hφ₀ : L.evaluationEquiv s ≠ 0 := by
-    intro hz
-    apply hs
-    calc
-      s = L.evaluationEquiv.symm (L.evaluationEquiv s) :=
-        (L.evaluationEquiv.symm_apply_apply s).symm
-      _ = 0 := by
-        rw [hz]
-        exact (congrArg L.obj.unitHomEquivTop (Scheme.Modules.dualHomUnitEquiv_zero L.obj)).trans
-          (Scheme.Modules.unitHomEquivTop_zero L.obj)
+  have hφ₀ : L.evaluationEquiv s ≠ 0 :=
+    fun hz ↦ hs (L.evaluationEquiv.injective (hz.trans L.evaluationEquiv_zero.symm))
   -- `dual_obj` compares the bundled dual with the internal Hom used by evaluation.
   let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
   have hφ : e.hom ≫ L.evaluationEquiv s ≠ 0 :=
@@ -222,7 +181,7 @@ private theorem exists_mono_imageIdealSheaf_eq_zeroIdealSheaf {s : Γ(L.obj, ⊤
   have := L.mono_evaluationEquiv hs
   let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
   exact ⟨e.hom ≫ L.evaluationEquiv s, mono_comp _ _,
-    (Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ e).trans (L.imageIdealSheaf_evaluationEquiv s)⟩
+    (Scheme.Modules.Hom.imageIdealSheaf_comp_iso _ e).trans (L.zeroIdealSheaf_def s).symm⟩
 
 /-- On an integral scheme, the zero scheme of a nonzero section of a line bundle is an effective
 Cartier divisor. -/
@@ -266,7 +225,7 @@ theorem zeroIdealSheaf_eq_zeroIdealSheaf_iff {s t : Γ(L.obj, ⊤)} :
     exact hs h
   have := L.mono_evaluationEquiv hs
   have := L.mono_evaluationEquiv ht
-  rw [← L.imageIdealSheaf_evaluationEquiv, ← L.imageIdealSheaf_evaluationEquiv,
+  rw [zeroIdealSheaf_def, zeroIdealSheaf_def,
     Scheme.Modules.Hom.imageIdealSheaf_eq_iff_exists_iso_comp_eq] at h
   obtain ⟨α, hα⟩ := h
   -- The automorphism `α` of the dual line bundle is multiplication by a global unit `u`.
