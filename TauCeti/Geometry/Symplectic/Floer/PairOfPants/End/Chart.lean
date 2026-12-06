@@ -66,6 +66,9 @@ The sign-normalized charts and their Hamiltonians are developed in
 * `TauCeti.Floer.endChart_mem_thricePuncturedSphereReal`, `TauCeti.Floer.re_endCoord_endChart`,
   and `TauCeti.Floer.fst_positiveEndCoord_endChart_nonpos_of_ne`: the closed end maps into `S`,
   preserves its longitudinal coordinate, and has nonpositive height in each other end.
+* `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter` and
+  `TauCeti.Floer.norm_equivRealProdCLM_symm_endChart_zero_le`: the circle at height zero has
+  radius `‖p.endScale‖` about its end center and lies in the closed disc of radius two about zero.
 * `TauCeti.Floer.injOn_endChart_univ_prod_Ico` and `TauCeti.Floer.det_fderiv_endChart`: the chart
   is injective on bands of angular width one and has Jacobian `4π² |φ_q - c_q|²`.
 * `TauCeti.Floer.pairwise_disjoint_image_endChart` and `TauCeti.Floer.mem_image_endChart`:
@@ -514,6 +517,23 @@ theorem equivRealProdCLM_symm_endChart (q : Puncture) (z : ℝ × ℝ) :
     Complex.equivRealProdCLM.symm (endChart q z) =
       q.cylindricalEndLift (Complex.equivRealProdCLM.symm z) := by
   rw [endChart_apply, ContinuousLinearEquiv.symm_apply_apply]
+
+/-- The circle at height `0` of the end `p` is the circle of radius `‖p.endScale‖` about its
+center. -/
+theorem norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter (p : Puncture) (t : ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ = ‖p.endScale‖ := by
+  rw [endChart_mk, ContinuousLinearEquiv.symm_apply_apply, norm_cylindricalEndLift_sub_endCenter]
+  simp [endRadius_def]
+
+/-- The circles at height `0` of the three ends lie in the disc `‖w‖ ≤ 2`. -/
+theorem norm_equivRealProdCLM_symm_endChart_zero_le (p : Puncture) (t : ℝ) :
+    ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖ ≤ 2 := by
+  calc ‖Complex.equivRealProdCLM.symm (endChart p (0, t))‖
+      ≤ ‖p.endCenter‖ + ‖Complex.equivRealProdCLM.symm (endChart p (0, t)) - p.endCenter‖ :=
+        norm_le_norm_add_norm_sub' _ _
+    _ = ‖p.endCenter‖ + ‖p.endScale‖ := by
+        rw [norm_equivRealProdCLM_symm_endChart_zero_sub_endCenter]
+    _ ≤ 2 := by cases p <;> norm_num
 
 /-- The end chart of `q` avoids the center of the end. -/
 theorem equivRealProdCLM_symm_endChart_ne_endCenter (q : Puncture) (z : ℝ × ℝ) :

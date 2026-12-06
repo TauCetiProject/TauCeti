@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 
@@ -392,17 +393,22 @@ theorem fderiv_truncationCutoff_eq_zero {T : ℝ} (hT : 1 / 2 ≤ T) {z : ℝ ×
 tend to its integral, by dominated convergence. -/
 theorem tendsto_integral_truncationCutoff_mul {f : ℝ × ℝ → ℝ} (hf : Integrable f) :
     Tendsto (fun T ↦ ∫ z, truncationCutoff T z * f z) atTop (𝓝 (∫ z, f z)) := by
-  refine tendsto_integral_filter_of_dominated_convergence (fun z ↦ ‖f z‖)
-    (Eventually.of_forall fun T ↦
-      (contDiff_truncationCutoff T (n := 1)).continuous.aestronglyMeasurable.mul
-        hf.aestronglyMeasurable)
-    (Eventually.of_forall fun T ↦ ae_of_all _ fun z ↦ ?_) hf.norm ?_
-  · rw [norm_mul]
-    exact mul_le_of_le_one_left (norm_nonneg _) (by
-      rw [Real.norm_of_nonneg (truncationCutoff_mem_Icc T z).1]
-      exact (truncationCutoff_mem_Icc T z).2)
-  · filter_upwards [ae_mem_thricePuncturedSphereReal] with z hz
-    simpa using (tendsto_truncationCutoff hz).mul_const (f z)
+  -- On the full-measure punctured sphere, the cutoff tends to one at every point.
+  have hS := isOpen_thricePuncturedSphereReal.measurableSet
+  have hlim := tendsto_integral_mul_of_bounded_cutoff
+    ((integrableOn_iff_comap_subtypeVal hS).1 hf.integrableOn)
+    (χ := fun T (z : thricePuncturedSphereReal) ↦ truncationCutoff T z)
+    (fun T ↦ ((contDiff_truncationCutoff T (n := 0)).continuous.comp
+      continuous_subtypeVal).aestronglyMeasurable)
+    (fun T z ↦ (abs_of_nonneg (truncationCutoff_mem_Icc T z).1).trans_le
+      (truncationCutoff_mem_Icc T z).2)
+    (fun z ↦ tendsto_truncationCutoff z.property)
+  have hIntegral (g : ℝ × ℝ → ℝ) :
+      ∫ z : thricePuncturedSphereReal, g z ∂volume.comap Subtype.val = ∫ z, g z := by
+    rw [integral_subtype_comap hS,
+      Measure.restrict_eq_self_of_ae_mem ae_mem_thricePuncturedSphereReal]
+  rw [← hIntegral f]
+  exact hlim.congr fun T ↦ hIntegral (fun z ↦ truncationCutoff T z * f z)
 
 /-- The integral of an integrable function against a cutoff is bounded in norm by its `L¹` norm. -/
 theorem norm_integral_truncationCutoff_mul_le {f : ℝ × ℝ → ℝ} (hf : Integrable f) (T : ℝ) :
