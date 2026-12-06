@@ -27,8 +27,10 @@ functor `ℤ[V] / ℤ[U]` is `cokernel (Functor.whiskerRight U.ι AddCommGrpCat.
 ## Main results
 
 * `CategoryTheory.Subfunctor.relativeFreeMap`, `CategoryTheory.Subfunctor.π_comp_relativeFreeMap`,
-  `CategoryTheory.Subfunctor.relativeFreeMap_id`, `CategoryTheory.Subfunctor.relativeFreeMap_comp`:
-  functoriality of `ℤ[V] / ℤ[U]` for maps of pairs `(V', U') ⟶ (V, U)`.
+  `CategoryTheory.Subfunctor.relativeFreeMap_id`, `CategoryTheory.Subfunctor.relativeFreeMap_comp`,
+  `CategoryTheory.Subfunctor.relativeFreeIsoOfEq`:
+  functoriality of `ℤ[V] / ℤ[U]` for maps of pairs `(V', U') ⟶ (V, U)` and isomorphism for equal
+  subfunctors.
 * `CategoryTheory.Subfunctor.isPushout_free_preimage`,
   `CategoryTheory.Subfunctor.relativeFreeExcisionIso`,
   `CategoryTheory.Subfunctor.π_comp_relativeFreeExcisionIso_hom`: for a monomorphism `u : V' ⟶ V`
@@ -179,6 +181,33 @@ lemma Subfunctor.relativeFreeMap_comp_relativeFreeMap_eq_zero {V' V : C ⥤ Type
   rw [← whiskerRight_lift_ι u U]
   simp
 
+/-- Equal subfunctors `U₁ = U₂` of `V` induce an isomorphism `ℤ[V] / ℤ[U₁] ≅ ℤ[V] / ℤ[U₂]`. -/
+noncomputable def Subfunctor.relativeFreeIsoOfEq {V : C ⥤ Type w} {U₁ U₂ : Subfunctor V}
+    (h : U₁ = U₂) :
+    cokernel (Functor.whiskerRight U₁.ι AddCommGrpCat.free) ≅
+      cokernel (Functor.whiskerRight U₂.ι AddCommGrpCat.free) where
+  hom := Subfunctor.relativeFreeMap (𝟙 V) (Subfunctor.le_preimage_id_of_le h.le)
+  inv := Subfunctor.relativeFreeMap (𝟙 V) (Subfunctor.le_preimage_id_of_le h.ge)
+  hom_inv_id := by simp
+  inv_hom_id := by simp
+
+/-- The forward morphism of `Subfunctor.relativeFreeIsoOfEq h` is `relativeFreeMap (𝟙 V)`. -/
+@[simp]
+theorem Subfunctor.relativeFreeIsoOfEq_hom {V : C ⥤ Type w} {U₁ U₂ : Subfunctor V} (h : U₁ = U₂) :
+    (Subfunctor.relativeFreeIsoOfEq h).hom =
+      Subfunctor.relativeFreeMap (𝟙 V) (Subfunctor.le_preimage_id_of_le h.le) :=
+  (rfl)
+
+/-- Composing the cokernel projection with `(Subfunctor.relativeFreeIsoOfEq h).hom` yields the
+cokernel projection for `U₂`. -/
+@[reassoc (attr := simp)]
+theorem Subfunctor.π_comp_relativeFreeIsoOfEq_hom {V : C ⥤ Type w} {U₁ U₂ : Subfunctor V}
+    (h : U₁ = U₂) :
+    cokernel.π (Functor.whiskerRight U₁.ι AddCommGrpCat.free) ≫
+        (Subfunctor.relativeFreeIsoOfEq h).hom =
+      cokernel.π (Functor.whiskerRight U₂.ι AddCommGrpCat.free) := by
+  simp [Subfunctor.relativeFreeIsoOfEq]
+
 /-- For a monomorphism `u : V' ⟶ V` and a subfunctor `U : Subfunctor V`, the sequence of triples
 `0 ⟶ ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U] ⟶ ℤ[V] / ℤ[range u ⊔ U] ⟶ 0` is short exact. -/
 theorem Subfunctor.shortExact_mk_relativeFreeMap {V' V : C ⥤ Type w}
@@ -197,23 +226,15 @@ theorem Subfunctor.shortExact_mk_relativeFreeMap {V' V : C ⥤ Type w}
     cokernel.mapIso _ _ (Iso.refl _) (Iso.refl _) (by simp [hab])
   have h2 : cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free) ≫ e₂.hom =
       cokernel.π (a ≫ b) := by simp [e₂]
-  let e : ShortComplex.mk
-      (Subfunctor.relativeFreeMap u (le_rfl : U.preimage u ≤ U.preimage u))
-      (Subfunctor.relativeFreeMap (U' := U) (U := W ⊔ U) (𝟙 V)
-        (Subfunctor.le_preimage_id_of_le le_sup_right))
-      (Subfunctor.relativeFreeMap_comp_relativeFreeMap_eq_zero u U) ≅
-      TauCeti.cokernelCompSequence a b :=
-    ShortComplex.isoMk (Subfunctor.relativeFreeExcisionIso u U) e₂ (Iso.refl _)
-      (by
-        refine (cancel_epi (cokernel.π (Functor.whiskerRight (U.preimage u).ι
-          AddCommGrpCat.free))).mp ?_
-        rw [TauCeti.cokernelCompSequence_f, Subfunctor.π_comp_relativeFreeExcisionIso_hom_assoc,
-          cokernel.π_desc]
-        simp [h2, b, W, reassoc_of% (whiskerRight_lift_ι u U)])
-      (by
-        refine (cancel_epi (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))).mp ?_
-        rw [TauCeti.cokernelCompSequence_g, reassoc_of% h2, cokernel.π_desc]
-        simp [b, W])
-  exact ShortComplex.shortExact_of_iso e.symm (TauCeti.cokernelCompSequence_shortExact a b)
+  refine ShortComplex.shortExact_of_iso (Iso.symm ?_) (TauCeti.cokernelCompSequence_shortExact a b)
+  refine ShortComplex.isoMk (Subfunctor.relativeFreeExcisionIso u U) e₂ (Iso.refl _) ?_ ?_
+  · refine (cancel_epi (cokernel.π (Functor.whiskerRight (U.preimage u).ι
+      AddCommGrpCat.free))).mp ?_
+    rw [TauCeti.cokernelCompSequence_f, Subfunctor.π_comp_relativeFreeExcisionIso_hom_assoc,
+      cokernel.π_desc]
+    simp [h2, b, W, reassoc_of% (whiskerRight_lift_ι u U)]
+  · refine (cancel_epi (cokernel.π (Functor.whiskerRight U.ι AddCommGrpCat.free))).mp ?_
+    rw [TauCeti.cokernelCompSequence_g, reassoc_of% h2, cokernel.π_desc]
+    simp [b, W]
 
 end CategoryTheory

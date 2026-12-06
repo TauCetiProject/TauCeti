@@ -72,20 +72,7 @@ theorem Subfunctor.isExtEquivFor_relativeFreeMap_of_le [HasExt.{t} (C ⥤ AddCom
       (Subfunctor.relativeFreeMap (U' := U') (U := Subfunctor.range U.ι ⊔ U') (𝟙 V)
         (Subfunctor.le_preimage_id_of_le le_sup_right)) :=
     (isExtEquivFor_g_iff_of_shortExact hS).mpr h₁
-  let isoU : cokernel (Functor.whiskerRight (Subfunctor.range U.ι ⊔ U').ι AddCommGrpCat.free) ≅
-      cokernel (Functor.whiskerRight U.ι AddCommGrpCat.free) :=
-    { hom := Subfunctor.relativeFreeMap (𝟙 V) (Subfunctor.le_preimage_id_of_le hU.le)
-      inv := Subfunctor.relativeFreeMap (𝟙 V) (Subfunctor.le_preimage_id_of_le hU.ge)
-      hom_inv_id := by simp
-      inv_hom_id := by simp }
-  have hfac : Subfunctor.relativeFreeMap (U' := U') (U := Subfunctor.range U.ι ⊔ U') (𝟙 V)
-      (Subfunctor.le_preimage_id_of_le le_sup_right) ≫ isoU.hom =
-      Subfunctor.relativeFreeMap (U' := U') (U := U) (𝟙 V)
-        (Subfunctor.le_preimage_id_of_le h_le) := by
-    simp [isoU]
-  rw [← hfac]
-  have : IsIso isoU.hom := Iso.isIso_hom isoU
-  exact hg.comp (isExtEquivFor_of_isIso (F := F) isoU.hom)
+  simpa using hg.comp (isExtEquivFor_of_isIso (F := F) (Subfunctor.relativeFreeIsoOfEq hU).hom)
 
 /-- **Excision** for relative free abelian functors: if `u : V' ⟶ V` is a monomorphism and
 `ℤ[range u ⊔ U] ⟶ ℤ[V]` is an Ext-equivalence for `F`, then `ℤ[V'] / ℤ[u⁻¹ U] ⟶ ℤ[V] / ℤ[U]`
