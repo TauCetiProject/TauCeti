@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Action.End
 public import Mathlib.Algebra.Group.Subgroup.Actions
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.Algebra.Group.Subgroup.ZPowers.Basic
@@ -57,6 +58,8 @@ the orbit under `Subgroup.zpowers g` consists of the points `g ^ n • x`, `n : 
   simultaneous conjugation of the acting element and translation of the basepoint.
 * `MulAction.orbit_iterateMulAct`: the orbit under `IterateMulAct f` is the forward orbit of `f`.
 * `MulAction.mem_orbit_zpowers_iff`: membership in the orbit under `Subgroup.zpowers g`.
+* `MulAction.orbit_map_permCongrHom`: conjugating a permutation group by an equivalence `e`
+  carries orbits to their images under `e`.
 -/
 
 public section
@@ -177,5 +180,18 @@ points `n • g +ᵥ x`, `n : ℤ`. -/]
 theorem mem_orbit_zpowers_iff {G α : Type*} [Group G] [MulAction G α] {g : G} {x y : α} :
     y ∈ orbit (Subgroup.zpowers g) x ↔ ∃ n : ℤ, g ^ n • x = y := by
   simp only [mem_orbit_iff, Subgroup.exists_zpowers, Subgroup.smul_def]
+
+/-- Conjugating a permutation group by an equivalence `e` transports its orbits: the orbit of
+`e a` under `H.map e.permCongrHom` is the image under `e` of the orbit of `a` under `H`. -/
+theorem orbit_map_permCongrHom {α β : Type*} (e : α ≃ β) (H : Subgroup (Equiv.Perm α)) (a : α) :
+    orbit (H.map e.permCongrHom.toMonoidHom) (e a) = e '' orbit H a := by
+  ext b
+  simp only [mem_orbit_iff, Set.mem_image, Subtype.exists, Subgroup.mk_smul, Subgroup.mem_map,
+    Equiv.Perm.smul_def]
+  constructor
+  · rintro ⟨_, ⟨γ, hγ, rfl⟩, rfl⟩
+    exact ⟨γ a, ⟨γ, hγ, rfl⟩, by simp⟩
+  · rintro ⟨_, ⟨γ, hγ, rfl⟩, rfl⟩
+    exact ⟨_, ⟨γ, hγ, rfl⟩, by simp⟩
 
 end MulAction
