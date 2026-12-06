@@ -13,7 +13,7 @@ public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex
 public import TauCeti.RepresentationTheory.Continuous.EquivariantIndex.GraphSpace
 public import TauCeti.RepresentationTheory.Continuous.GraphSpace
 import TauCeti.Analysis.Fredholm.Basic
-import TauCeti.Analysis.Pseudodifferential.Manifold.ContinuousQuantization
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ContinuousQuantization
 
 /-!
 # The equivariant index of an equivariant elliptic operator between bundles
@@ -641,9 +641,8 @@ theorem sectionChartSobolevEquivariantIndex_eq_of_contDiffOn_homotopy {Y : Type*
   exact (isLocallyConstant_sectionChartSobolevEquivariantIndex_of_sectionClassicalPrincipalSymbol_eq
     hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ hμG (a := fun p : S ↦ c p)
     (fun t₀ _ ψ₀ hψ₀ v t₀' _ χ₀ hχ₀ ℓ e₀ he₀ θ₀ ↦
-      (e₀.continuous_chartHomogeneousSymbol_of_contDiffOn he₀ (fun p ↦
-        mem_sectionHomogeneousCotangentSymbols_iff.1 (c p).property t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ)
-        (hc t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀) θ₀).comp continuous_subtypeVal)
+      (continuous_sectionChartHomogeneousSymbol_of_contDiffOn hc t₀ ψ₀ hψ₀ v t₀' χ₀ hχ₀ ℓ e₀ he₀
+        θ₀).comp continuous_subtypeVal)
     (A := fun p : S ↦ A p) (fun p ↦ hA p p.property) (fun p ↦ hAe p p.property)
     (fun p ↦ hAc p p.property) hΦ (fun p ↦ hAG p p.property) hcE
     hcF).apply_eq_of_preconnectedSpace ⟨p₀, hp₀⟩ ⟨p₁, hp₁⟩
