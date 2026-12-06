@@ -18,12 +18,14 @@ the components of `T`. It is an idempotent commuting with `T`, natural in equiva
 and it computes the ordinary part of homology: on `H_i(C)` it induces the ordinary projector of
 the endomorphism `H_i(T)` (`HomologicalComplex.homologyMap_ordinaryProjection`).
 
-Consequently, for any splitting `C ⇄ D` of the idempotent `e_T` (which exists because complexes of
-modules form an idempotent complete category, `CategoryTheory.IsIdempotentComplete`), the
-inclusion of the summand `D = C_ord` maps `H_i(C_ord)` isomorphically onto the ordinary part
-`H_i(C)_ord` (`HomologicalComplex.homologyOrdinaryEquiv`). Likewise a splitting of `𝟙 - e_T`
-identifies `H_i(C_nord)` with the non-ordinary part of `H_i(C)`
-(`HomologicalComplex.homologyNonOrdinaryEquiv`).
+Consequently, for any splitting `C ⇄ D` of the idempotent `e_T`, the inclusion of the summand
+`D = C_ord` maps `H_i(C_ord)` isomorphically onto the ordinary part `H_i(C)_ord`
+(`HomologicalComplex.homologyOrdinaryEquiv`). Likewise a splitting of `𝟙 - e_T` identifies
+`H_i(C_nord)` with the non-ordinary part of `H_i(C)`
+(`HomologicalComplex.homologyNonOrdinaryEquiv`). The canonical summands are the kernels
+`C_ord = ker (𝟙 - e_T)` and `C_nord = ker e_T` (`HomologicalComplex.ordinaryPart`,
+`HomologicalComplex.nonOrdinaryPart`), and `C = C_ord ⊕ C_nord`
+(`HomologicalComplex.isoBiprodOrdinaryPart`).
 
 The key point is that `e_T` agrees with the factorial power `T ^ n !` in degree `i` once `n` is
 at least `|C_i|`, while `H_i(T) ^ n !` is the ordinary projector of `H_i(T)` once `n` is at least
@@ -42,6 +44,13 @@ so it applies to each layer `R ⧸ 𝔪 ^ n` of a complete local coefficient rin
   is the ordinary part of the homology.
 * `HomologicalComplex.homologyNonOrdinaryEquiv`: the homology of the non-ordinary summand of a
   complex is the non-ordinary part of the homology.
+* `HomologicalComplex.ordinaryPart` and `HomologicalComplex.nonOrdinaryPart`: the summands
+  `C_ord` and `C_nord`, with retracts `HomologicalComplex.ordinaryRetract` and
+  `HomologicalComplex.nonOrdinaryRetract` cut out by `e_T` and `𝟙 - e_T`.
+* `HomologicalComplex.isoBiprodOrdinaryPart`: the decomposition `C ≅ C_ord ⊞ C_nord`.
+* `HomologicalComplex.homologyOrdinaryPartEquiv` and
+  `HomologicalComplex.homologyNonOrdinaryPartEquiv`: `H_i(C_ord) ≅ H_i(C)_ord` and
+  `H_i(C_nord) ≅ H_i(C)_nord`.
 
 ## Main results
 
@@ -202,6 +211,117 @@ of the non-ordinary summand. -/
 theorem coe_homologyNonOrdinaryEquiv_apply {T : C ⟶ C} (h : Retract D C)
     (he : h.r ≫ h.i = 𝟙 C - ordinaryProjection T) (i : ι) (x : D.homology i) :
     (homologyNonOrdinaryEquiv h he i x : C.homology i) = homologyMap h.i i x :=
+  (rfl)
+
+/-! ### The ordinary and non-ordinary summands -/
+
+open Limits
+
+/-- The ordinary summand `C_ord` of a complex of finite modules for the chain endomorphism `T`:
+the kernel of `𝟙 - e_T`, the subcomplex on which the ordinary projector acts as the identity. -/
+noncomputable abbrev ordinaryPart (T : C ⟶ C) : HomologicalComplex (ModuleCat R) c :=
+  kernel (𝟙 C - ordinaryProjection T)
+
+/-- The non-ordinary summand `C_nord` of a complex of finite modules for the chain endomorphism
+`T`: the kernel of the ordinary projector `e_T`. -/
+noncomputable abbrev nonOrdinaryPart (T : C ⟶ C) : HomologicalComplex (ModuleCat R) c :=
+  kernel (ordinaryProjection T)
+
+/-- The ordinary summand is a retract of `C`: the inclusion is the kernel inclusion and the
+retraction is the corestriction of the ordinary projector. -/
+noncomputable def ordinaryRetract (T : C ⟶ C) : Retract (ordinaryPart T) C where
+  i := kernel.ι _
+  r := kernel.lift _ (ordinaryProjection T) (by simp [Preadditive.comp_sub])
+  retract := by
+    rw [← cancel_mono (kernel.ι (𝟙 C - ordinaryProjection T)), Category.assoc, kernel.lift_ι,
+      Category.id_comp]
+    -- The kernel inclusion of `𝟙 - e_T` is fixed by `e_T`.
+    have h := kernel.condition (𝟙 C - ordinaryProjection T)
+    rwa [Preadditive.comp_sub, Category.comp_id, sub_eq_zero, eq_comm] at h
+
+/-- The non-ordinary summand is a retract of `C`: the inclusion is the kernel inclusion and the
+retraction is the corestriction of `𝟙 - e_T`. -/
+noncomputable def nonOrdinaryRetract (T : C ⟶ C) : Retract (nonOrdinaryPart T) C where
+  i := kernel.ι _
+  r := kernel.lift _ (𝟙 C - ordinaryProjection T) (by simp [Preadditive.sub_comp])
+  retract := by
+    rw [← cancel_mono (kernel.ι (ordinaryProjection T)), Category.assoc, kernel.lift_ι,
+      Category.id_comp]
+    -- The kernel inclusion of `e_T` is killed by `e_T`.
+    simp [Preadditive.comp_sub, kernel.condition]
+
+/-- The ordinary summand is cut out by the ordinary projector. -/
+@[reassoc (attr := simp)]
+theorem ordinaryRetract_r_i (T : C ⟶ C) :
+    (ordinaryRetract T).r ≫ (ordinaryRetract T).i = ordinaryProjection T :=
+  kernel.lift_ι _ _ _
+
+/-- The non-ordinary summand is cut out by `𝟙 - e_T`. -/
+@[reassoc (attr := simp)]
+theorem nonOrdinaryRetract_r_i (T : C ⟶ C) :
+    (nonOrdinaryRetract T).r ≫ (nonOrdinaryRetract T).i = 𝟙 C - ordinaryProjection T :=
+  kernel.lift_ι _ _ _
+
+/-- The decomposition `C = C_ord ⊕ C_nord` as a binary bicone with cone point `C`, whose
+inclusions and projections are those of `ordinaryRetract T` and `nonOrdinaryRetract T`. -/
+@[expose, simps]
+noncomputable def ordinaryBinaryBicone (T : C ⟶ C) :
+    BinaryBicone (ordinaryPart T) (nonOrdinaryPart T) where
+  pt := C
+  fst := (ordinaryRetract T).r
+  snd := (nonOrdinaryRetract T).r
+  inl := (ordinaryRetract T).i
+  inr := (nonOrdinaryRetract T).i
+  inl_fst := (ordinaryRetract T).retract
+  inl_snd := by
+    rw [← cancel_mono (nonOrdinaryRetract T).i, Category.assoc, nonOrdinaryRetract_r_i]
+    exact (kernel.condition _).trans zero_comp.symm
+  inr_fst := by
+    rw [← cancel_mono (ordinaryRetract T).i, Category.assoc, ordinaryRetract_r_i]
+    exact (kernel.condition _).trans zero_comp.symm
+  inr_snd := (nonOrdinaryRetract T).retract
+
+/-- The bicone `ordinaryBinaryBicone T` is a biproduct: `C = C_ord ⊕ C_nord`, because
+`e_T + (𝟙 - e_T) = 𝟙`. -/
+noncomputable def isBilimitOrdinaryBinaryBicone (T : C ⟶ C) :
+    (ordinaryBinaryBicone T).IsBilimit :=
+  isBinaryBilimitOfTotal _ <| by
+    simp only [ordinaryBinaryBicone, ordinaryRetract_r_i, nonOrdinaryRetract_r_i]
+    exact add_sub_cancel _ _
+
+/-- A complex of finite modules is the biproduct of its ordinary and non-ordinary summands. -/
+noncomputable def isoBiprodOrdinaryPart (T : C ⟶ C) : C ≅ ordinaryPart T ⊞ nonOrdinaryPart T :=
+  biprod.uniqueUpToIso _ _ (isBilimitOrdinaryBinaryBicone T)
+
+/-- The homology of the ordinary summand `C_ord` is the ordinary part of the homology of `C` for
+the endomorphism `H_i(T)`, through the map induced by the inclusion. -/
+noncomputable def homologyOrdinaryPartEquiv (T : C ⟶ C) (i : ι) :
+    (ordinaryPart T).homology i ≃ₗ[R]
+      LinearMap.range (Module.End.ordinaryProjection (homologyMap T i).hom) :=
+  homologyOrdinaryEquiv (ordinaryRetract T) (ordinaryRetract_r_i T) i
+
+/-- The identification `homologyOrdinaryPartEquiv` is the map induced on homology by the
+inclusion of the ordinary summand. -/
+@[simp]
+theorem coe_homologyOrdinaryPartEquiv_apply (T : C ⟶ C) (i : ι)
+    (x : (ordinaryPart T).homology i) :
+    (homologyOrdinaryPartEquiv T i x : C.homology i) = homologyMap (ordinaryRetract T).i i x :=
+  (rfl)
+
+/-- The homology of the non-ordinary summand `C_nord` is the non-ordinary part of the homology of
+`C` for the endomorphism `H_i(T)`, through the map induced by the inclusion. -/
+noncomputable def homologyNonOrdinaryPartEquiv (T : C ⟶ C) (i : ι) :
+    (nonOrdinaryPart T).homology i ≃ₗ[R]
+      LinearMap.ker (Module.End.ordinaryProjection (homologyMap T i).hom) :=
+  homologyNonOrdinaryEquiv (nonOrdinaryRetract T) (nonOrdinaryRetract_r_i T) i
+
+/-- The identification `homologyNonOrdinaryPartEquiv` is the map induced on homology by the
+inclusion of the non-ordinary summand. -/
+@[simp]
+theorem coe_homologyNonOrdinaryPartEquiv_apply (T : C ⟶ C) (i : ι)
+    (x : (nonOrdinaryPart T).homology i) :
+    (homologyNonOrdinaryPartEquiv T i x : C.homology i) =
+      homologyMap (nonOrdinaryRetract T).i i x :=
   (rfl)
 
 end HomologicalComplex

@@ -49,6 +49,9 @@ instance finite_tateCohomology (M : Rep R G) [Finite M] (n : ℤ) : Finite (tate
       infer_instance
     · change Finite ((Fin n → G) →₀ M)
       exact Finite.of_injective _ DFunLike.coe_injective
+  -- Mathlib's `tateCohomologyFunctor n` is by definition `tateComplexFunctor ⋙ homologyFunctor`,
+  -- so `tateCohomology M n` unfolds to `(tateComplex M).homology n`, which is finite by
+  -- `HomologicalComplex.finite_homology`.
   exact inferInstanceAs (Finite ((tateComplex M).homology n))
 
 /-- For a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` of representations and `m = n + 1`, if
