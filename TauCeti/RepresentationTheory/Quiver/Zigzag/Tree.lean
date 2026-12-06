@@ -14,9 +14,9 @@ public import TauCeti.RepresentationTheory.Quiver.Zigzag.Cohomology
 
 A skew-zigzag parameter is gauge trivial exactly when its cohomology class in `H¹(G, kˣ)` is
 trivial (`TauCeti.SkewZigzagParameter.cohomologyClass_eq_one_iff`), and the first cohomology of a
-forest is trivial (`SimpleGraph.IsAcyclic.mk_eq_one`). So every skew-zigzag parameter on a forest is
-gauge equivalent to the constant parameter, and its relation quotient is isomorphic to the ordinary
-zigzag relation quotient.
+forest is trivial (`SimpleGraph.IsAcyclic.firstCohomology_mk_eq_one`). So every skew-zigzag
+parameter on a forest is gauge equivalent to the constant parameter, and its relation quotient is
+isomorphic to the ordinary zigzag relation quotient.
 
 ## Main results
 
@@ -49,7 +49,8 @@ variable {k : Type w} [CommMonoid k] {V : Type u} {G : SimpleGraph V}
 includes graphs with isolated vertices, at which there are no incident-edge ratios to trivialize. -/
 theorem isGaugeEquivalent_one_of_isAcyclic (c : SkewZigzagParameter k G) (hG : G.IsAcyclic) :
     IsGaugeEquivalent (1 : SkewZigzagParameter k G) c :=
-  cohomologyClass_eq_one_iff.mp (by rw [cohomologyClass_apply]; exact hG.mk_eq_one _)
+  cohomologyClass_eq_one_iff.mp <| by
+    rw [cohomologyClass_apply]; exact hG.firstCohomology_mk_eq_one _
 
 end SkewZigzagParameter
 

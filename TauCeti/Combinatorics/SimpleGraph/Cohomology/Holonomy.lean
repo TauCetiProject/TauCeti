@@ -41,20 +41,15 @@ algebra.
   when its holonomy along every closed walk is trivial.
 * `SimpleGraph.FirstCohomology.mk_eq_mk_iff_forall_holonomy`: two cochains have the same class
   exactly when they have the same holonomy along every closed walk.
-* `SimpleGraph.IsAcyclic.mk_eq_one`, `SimpleGraph.IsAcyclic.subsingleton_firstCohomology`: the
-  first cohomology of a forest is trivial.
+* `SimpleGraph.IsAcyclic.firstCohomology_mk_eq_one`,
+  `SimpleGraph.IsAcyclic.subsingleton_firstCohomology`: the first cohomology of a forest is
+  trivial.
 
 ## References
 
 C. Couture, *Skew-Zigzag Algebras*, Section 4, https://arxiv.org/abs/1509.08405, for the first
 cohomology of a graph with coefficients in the units of a field, and the integration of a cochain
 along paths from a root of every connected component.
-
-The proof of `SimpleGraph.FirstCohomology.mk_eq_one_of_forall_isPath` restates for graph cochains
-the integration of transition factors along the paths `SimpleGraph.componentPath` that Tau Ceti
-first gave for skew-zigzag parameters, as `isGaugeEquivalent_one_of_walkTransition_eq` in
-`TauCeti/RepresentationTheory/Quiver/Zigzag/Potential.lean`; that file now derives its results
-from this one.
 -/
 
 public section
@@ -167,7 +162,7 @@ end FirstCohomology
 
 /-- **Every cochain on a forest is a coboundary**, since a path in a forest is determined by its
 endpoints. -/
-theorem IsAcyclic.mk_eq_one (hG : G.IsAcyclic) (σ : G.oneCochains A) :
+theorem IsAcyclic.firstCohomology_mk_eq_one (hG : G.IsAcyclic) (σ : G.oneCochains A) :
     FirstCohomology.mk G A σ = 1 :=
   FirstCohomology.mk_eq_one_of_forall_isPath fun u v p q hp hq ↦
     congrArg (fun r : G.Path u v ↦ r.val.holonomy σ)
@@ -179,6 +174,6 @@ theorem IsAcyclic.subsingleton_firstCohomology (hG : G.IsAcyclic) :
   refine ⟨fun x y ↦ ?_⟩
   obtain ⟨σ, rfl⟩ := FirstCohomology.mk_surjective x
   obtain ⟨τ, rfl⟩ := FirstCohomology.mk_surjective y
-  rw [hG.mk_eq_one σ, hG.mk_eq_one τ]
+  rw [hG.firstCohomology_mk_eq_one σ, hG.firstCohomology_mk_eq_one τ]
 
 end SimpleGraph
