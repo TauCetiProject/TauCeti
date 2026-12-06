@@ -32,7 +32,7 @@ either. This image is Duistermaat's **Lagrangian class** of `π`
   (`IsLagrangianTorusFibration.toCechCohomology_toHomology_torsorCocycle`). Such covers exist,
   since local Lagrangian sections exist near every point of `B`
   (`IsLagrangianTorusFibration.exists_isOpenCover_contMDiffOn_section_eval₂_mfderiv_eq_zero`).
-* **Vanishing.** Since `Z¹/Λ` is a sheaf (`TauCeti.closedFormModPresheaf.isSheaf`), the map from
+* **Vanishing.** Since `Z¹/Λ` is a sheaf (`TauCeti.formModPresheaf.isSheaf`), the map from
   the Čech cohomology of a cover to `H¹(B; Z¹/Λ)` is injective, so the Lagrangian class vanishes
   exactly when the torsor cocycle on one, or any, cover with local Lagrangian sections is a
   coboundary (`IsLagrangianTorusFibration.lagrangianClass_eq_zero_iff`). Hence it vanishes exactly
@@ -140,9 +140,9 @@ theorem cocyclesMap₁_torsorCocycle :
       h.torsorCocycle hσc (fun k ↦ (hsm (φ.f k)).mono (leOfHom (φ.φ k)))
         (fun k b hb ↦ hs (φ.f k) b (leOfHom (φ.φ k) hb))
         (fun k b hb ↦ hL (φ.f k) b (leOfHom (φ.φ k) hb)) :=
-  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ closedFormModPresheaf.ext fun _ ↦ by
+  Subtype.ext <| funext fun _ ↦ funext fun _ ↦ formModPresheaf.ext fun _ ↦ by
     rw [Topology.CechOne.cocyclesMap₁_apply_coe, Topology.CechOne.cochainsMap₁_apply,
-      closedFormModPresheaf_map_apply, coe_torsorCocycle, coe_torsorCocycle, torsorCochain_apply,
+      formModPresheaf_map_apply, coe_torsorCocycle, coe_torsorCocycle, torsorCochain_apply,
       torsorCochain_apply]
 
 end Refinement
@@ -281,7 +281,7 @@ theorem lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech [Sigm
     {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b) (hs₀m : ContMDiff J I ∞ s₀) :
     h.lagrangianClass hσc =
       (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-        (closedFormModPresheafMap J fun _ ↦ bot_le)
+        (formModPresheafMap J (closedAtForms J 1) fun _ ↦ bot_le)
         (deRhamCohomologyTwoEquivCech J B (deRhamCohomology.mk J 2
           ⟨SmoothForm.mpullback s₀ hs₀m σ, (hσc.mpullback s₀ hs₀m).mem_closedForms⟩)) := by
   rw [deRhamCohomologyTwoEquivCech_apply, cechCohomology_map_primitiveCechClassHom,
@@ -333,7 +333,8 @@ by `Z¹ → Z¹/Λ`. Every class of `H¹(B; Z¹)` is the class of a closed two-f
 theorem exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass [SigmaCompactSpace B] :
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔
       ∃ c, (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-          (closedFormModPresheafMap J fun b ↦ (bot_le : ⊥ ≤ h.periodLatticeFamily hσc b)) c =
+          (formModPresheafMap J (closedAtForms J 1)
+            fun b ↦ (bot_le : ⊥ ≤ h.periodLatticeFamily hσc b)) c =
         h.lagrangianClass hσc := by
   refine ⟨fun ⟨s₀, hs₀m, hs₀⟩ ↦ ⟨_,
     (h.lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech hσc hs₀ hs₀m).symm⟩,
