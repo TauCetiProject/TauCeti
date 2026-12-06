@@ -95,8 +95,7 @@ theorem parabolicCylinderU_mul_deriv_parabolicCylinderV_sub (a z : ℂ) :
     rw [ofNat_cpow_one_half, ← ofReal_mul, ← Real.sqrt_mul (by positivity),
       div_mul_cancel₀ _ Real.pi_ne_zero]
   have hπ := sq_ofReal_sqrt Real.pi_pos.le
-  have h₁ := natCast_add_one_cpow_ne_zero 1 (a / 2 - 1 / 4)
-  norm_num only [Nat.cast_one, one_add_one_eq_two] at h₁
+  have h₁ : (2 : ℂ) ^ (a / 2 - 1 / 4) ≠ 0 := cpow_ne_zero_iff.2 (.inl two_ne_zero)
   rw [p₁, parabolicCylinder_two_cpow_add_quarter, ← hR]
   generalize (2 : ℂ) ^ (a / 2 - 1 / 4) = P at h₁ ⊢
   generalize Gamma (3 / 4 + a / 2) = A at q₁ ⊢
@@ -134,14 +133,14 @@ theorem parabolicCylinderU_mul_deriv_parabolicCylinderU_neg_sub (a z : ℂ) :
   have h2π : (Real.sqrt (2 * π) : ℂ) = 2 ^ (1 / 2 : ℂ) * Real.sqrt π := by
     rw [ofNat_cpow_one_half, Real.sqrt_mul zero_le_two, ofReal_mul]
   have hπ₀ := ofReal_sqrt_ne_zero Real.pi_pos
+  have hP : (2 : ℂ) ^ (a / 2 - 1 / 4) ≠ 0 := cpow_ne_zero_iff.2 (.inl two_ne_zero)
   rw [parabolicCylinder_two_cpow_add_quarter, h2π]
-  generalize (2 : ℂ) ^ (a / 2 - 1 / 4) = P at p₂ ⊢
+  generalize (2 : ℂ) ^ (a / 2 - 1 / 4) = P at hP p₂ ⊢
   generalize (2 : ℂ) ^ (1 / 2 : ℂ) = Q at hQ ⊢
   generalize (2 : ℂ) ^ (1 / 2 - a) = T at p₂ hd
   generalize Gamma (3 / 4 + a / 2) = A at hd ⊢
   generalize Gamma (1 / 4 + a / 2) = C at hd ⊢
   generalize Gamma (1 / 2 + a) = G at hd ⊢
-  have hP : P ≠ 0 := by rintro rfl; simp at p₂
   have hT : T ≠ 0 := by rintro rfl; simp at p₂
   have hQ₀ : Q ≠ 0 := by rintro rfl; norm_num at hQ
   have hinv : Real.sqrt π * (C⁻¹ * A⁻¹) = P ^ 2 * G⁻¹ := by
@@ -181,9 +180,8 @@ private theorem parabolicCylinderU_mul_deriv_parabolicCylinderU_mul_sub {c : ℂ
   have hπ := sq_ofReal_sqrt Real.pi_pos.le
   rw [e₁, e₂, show (1 / 4 : ℂ) + -a / 2 = 1 / 4 - a / 2 by ring,
     show (3 / 4 : ℂ) + -a / 2 = 3 / 4 - a / 2 by ring]
-  have h₁ := natCast_add_one_cpow_ne_zero 1 (a / 2 + 1 / 4)
-  have h₂ := natCast_add_one_cpow_ne_zero 1 (a / 2 - 1 / 4)
-  norm_num only [Nat.cast_one, one_add_one_eq_two] at h₁ h₂
+  have h₁ : (2 : ℂ) ^ (a / 2 + 1 / 4) ≠ 0 := cpow_ne_zero_iff.2 (.inl two_ne_zero)
+  have h₂ : (2 : ℂ) ^ (a / 2 - 1 / 4) ≠ 0 := cpow_ne_zero_iff.2 (.inl two_ne_zero)
   generalize (2 : ℂ) ^ (a / 2 + 1 / 4) = P at h₁ ⊢
   generalize (2 : ℂ) ^ (a / 2 - 1 / 4) = P' at h₂ ⊢
   generalize Gamma (3 / 4 + a / 2) = A at q₁ ⊢
