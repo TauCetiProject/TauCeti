@@ -24,7 +24,7 @@ isogenies of elliptic curves:
   `𝒪`, and linear coefficient in `𝒪` whenever `coeff 1 y ∈ 𝒪`.
 * `PowerSeries.coeff_two_mem_of_mem_substSubring`: if moreover `coeff 1 y` is right-regular, an
   element of `𝒪⟦y⟧` with vanishing linear coefficient has quadratic coefficient in `𝒪`.
-* `PowerSeries.injective_subst_map_subtype`: for `y ≠ 0` over a ring without zero divisors,
+* `PowerSeries.subst_map_subtype_injective`: for `y ≠ 0` over a ring without zero divisors,
   `g ↦ g (y)` is injective on `𝒪⟦X⟧`.
 * `PowerSeries.exists_mul_eq_one_of_mem_substSubring`: an element `f ∈ 𝒪⟦y⟧` whose constant term
   is a unit of `𝒪` (in particular, `constantCoeff f = 1`) has an inverse in `𝒪⟦y⟧`.
@@ -42,6 +42,11 @@ Copyright 2026 Anthropic, PBC), `src/Lib/CM/Integrality/IsogenyIntegrality.lean`
 `New.CMLattice.rescale_translatedY_mem_integralSeriesRing` and
 `New.CMLattice.norm_le_one_of_mapsTo_lattice`, generalized from `ℂ_[p]` and `k = 3` to arbitrary
 subrings `𝒪 ≤ K` of a commutative ring `K` and arbitrary exponent `k : ℕ`.
+`PowerSeries.coeff_two_mem_of_mem_substSubring` and `PowerSeries.subst_map_subtype_injective` are
+adapted from `New.IsSeriesGenerator.norm_coeff_two_le_one` in
+`src/Lib/CM/Integrality/LogTheta.lean` and `New.IsSeriesGenerator.subst_injective` in
+`src/Lib/CM/FormalGroup/IntegralParameter.lean` (same commit), generalized from series
+generators over `ℂ_[p]` to arbitrary subrings `𝒪 ≤ K`.
 -/
 
 public section
@@ -114,7 +119,7 @@ theorem coeff_two_mem_of_mem_substSubring {hy₀ : constantCoeff y = 0} (hy₁ :
 
 /-- For `y ≠ 0` over a ring without zero divisors, `g ↦ g (y)` is injective on `𝒪⟦X⟧`: every
 element of `𝒪⟦y⟧` has a unique representative. -/
-theorem injective_subst_map_subtype [NoZeroDivisors K] (hy₀ : constantCoeff y = 0) (hy : y ≠ 0) :
+theorem subst_map_subtype_injective [NoZeroDivisors K] (hy₀ : constantCoeff y = 0) (hy : y ≠ 0) :
     Function.Injective fun g : 𝒪⟦X⟧ ↦ (g.map 𝒪.subtype).subst y := by
   have h := (substAlgHom_injective (R := K) (HasSubst.of_constantCoeff_zero' hy₀) hy).comp
     (map_injective 𝒪.subtype Subtype.val_injective)
