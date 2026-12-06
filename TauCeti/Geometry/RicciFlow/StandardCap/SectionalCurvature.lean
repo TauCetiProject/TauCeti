@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.RicciFlow.StandardCap.Metric
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Pullback
 import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.FourTensor.Regularity
+import TauCeti.LinearAlgebra.Dimension.FactFinrank
 
 /-!
 # Sectional curvature of the standard cap
@@ -189,7 +190,7 @@ theorem sectionalCurvature_metric_nonneg (x : V) (u v : TangentSpace 𝓘(ℝ, V
       not_not.mp (Matrix.det_gram_ne_zero_iff_linearIndependent.not.mpr huv), div_zero]
   have hV : 2 ≤ finrank ℝ V := by simpa using huv.fintype_card_le_finrank
   have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨n, _⟩ := exists_fact_finrank_eq_succ (V := V)
+  obtain ⟨n, _⟩ := exists_fact_finrank_eq_succ (R := ℝ) (M := V)
   refine (leviCivitaConnection 𝓘(ℝ, V) V).le_sectionalCurvature_of_dense _
     (torsion_leviCivitaConnection_eq_zero 𝓘(ℝ, V)) (dense_compl_singleton 0)
     (fun y hy u v _ ↦ ?_) x huv
@@ -213,7 +214,7 @@ theorem exists_hasSectionalCurvatureAt_metric_round :
   · exact ⟨1, one_pos, fun x _ ↦ hasSectionalCurvatureAt_of_finrank_le_one _ _ x _
       (by rw [TauCeti.finrank_tangentSpace]; omega)⟩
   have : Nontrivial V := Module.nontrivial_of_finrank_pos (R := ℝ) (by omega)
-  obtain ⟨n, _⟩ := exists_fact_finrank_eq_succ (V := V)
+  obtain ⟨n, _⟩ := exists_fact_finrank_eq_succ (R := ℝ) (M := V)
   obtain ⟨r₀, hr₀, h⟩ := hf.exists_hasSectionalCurvatureAt_puncturedMetric_round (V := V) (n := n)
   have hne (x : V) (hx : ‖x‖ < r₀) (hx0 : x ≠ 0) :
       (leviCivitaConnection 𝓘(ℝ, V) V).HasSectionalCurvatureAt
