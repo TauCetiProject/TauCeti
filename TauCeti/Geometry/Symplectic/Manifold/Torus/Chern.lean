@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.Euclidean.Finrank
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Vertical.Refl
 public import TauCeti.Geometry.Symplectic.Manifold.Torus.AlmostComplex
 import Mathlib.Topology.Homotopy.Lifting
@@ -36,7 +37,7 @@ symplectic atoroidality through its area alone, not through its first Chern clas
 
 For the identity of `T`, whose seamed paths are the free loops of `T`, the Chern transgression of
 every loop of free loops vanishes
-(`TauCeti.SmoothMappingTorus.chernTransgression_refl_torusSymplecticForm`): it is the first
+(`TauCeti.SmoothMappingTorus.chernTransgression_refl_torusSymplecticForm_eq_zero`): it is the first
 Chern number of `T` on the torus that the loop sweeps out
 (`TauCeti.SmoothMappingTorus.chernTransgression_refl_ofMul_mk`). In particular the Chern half
 `ψ_c(A)` of the index shift of the class `A` of the degree-one sweep of `T²` in `T² × S¹` is `0`,
@@ -46,11 +47,8 @@ whereas it is `⟨c₁(TS²), [S²]⟩ = 2` for `S²`.
 
 * `TauCeti.torusChernNumber_torusSymplecticForm_eq_zero`: the first Chern number of the standard
   symplectic torus vanishes on every map of the torus.
-* `TauCeti.SmoothMappingTorus.chernTransgression_refl_torusSymplecticForm`: the Chern
+* `TauCeti.SmoothMappingTorus.chernTransgression_refl_torusSymplecticForm_eq_zero`: the Chern
   transgression of the identity of the torus vanishes.
-* `TauCeti.finrank_sum_eq_two_mul_finrank_complex`: the real dimension of the torus is twice the
-  complex dimension of `ι → ℂ`, with `Fact` instances for the dimension conditions of the Chern
-  number API with model fibre `ι → ℂ`.
 
 ## References
 
@@ -70,30 +68,6 @@ open scoped Manifold ContDiff Topology.Homotopy
 namespace TauCeti
 
 variable {ι : Type*} [Fintype ι] (p : ι ⊕ ι → ℝ) [∀ i, Fact (0 < p i)]
-
-omit [Fintype ι] in
-/-- The real dimension of the torus `∀ i : ι ⊕ ι, AddCircle (p i)` is twice the complex dimension
-of `ι → ℂ`. -/
-theorem finrank_sum_eq_two_mul_finrank_complex [Finite ι] :
-    finrank ℝ (ι ⊕ ι → ℝ) = 2 * finrank ℂ (ι → ℂ) := by
-  cases nonempty_fintype ι
-  simp only [finrank_fintype_fun_eq_card, Fintype.card_sum]
-  ring
-
-omit [Fintype ι] in
-/-- The dimension condition of `TauCeti.torusClutchingNumber` for the standard torus with model
-fibre `ι → ℂ`. -/
-instance fact_finrank_sum_eq_two_mul_finrank_complex [Finite ι] :
-    Fact (finrank ℝ (ι ⊕ ι → ℝ) = 2 * finrank ℂ (ι → ℂ)) :=
-  ⟨finrank_sum_eq_two_mul_finrank_complex⟩
-
-omit [Fintype ι] in
-/-- The dimension condition of the vertical bundle of a mapping torus of the standard torus, with
-model fibre `ι → ℂ`, as required by
-`TauCeti.SmoothMappingTorus.chernTransgression_refl_torusSymplecticForm`. -/
-instance fact_finrank_fin_finrank_sum_eq_two_mul_finrank_complex [Finite ι] :
-    Fact (finrank ℝ (Fin (finrank ℝ (ι ⊕ ι → ℝ)) → ℝ) = 2 * finrank ℂ (ι → ℂ)) :=
-  ⟨by rw [finrank_fin_fun]; exact finrank_sum_eq_two_mul_finrank_complex⟩
 
 /-- **The tangent bundle of the standard torus has torus clutching number `0`.** For the standard
 almost complex structure `J_T`, with model fibre `ι → ℂ`, the isomorphism `(ι → ℂ) ≃ T_x T` given
@@ -166,7 +140,7 @@ namespace SmoothMappingTorus
 standard symplectic torus `T`, whose seamed paths are the free loops of `T`, the Chern
 transgression `π₁(𝓛T, γ) → ℤ` is zero at every free loop `γ`: on a loop of free loops it is the
 first Chern number of `T` on the torus it sweeps out, which vanishes. -/
-theorem chernTransgression_refl_torusSymplecticForm (G : Type*) [NormedAddCommGroup G]
+theorem chernTransgression_refl_torusSymplecticForm_eq_zero (G : Type*) [NormedAddCommGroup G]
     [NormedSpace ℂ G] [FiniteDimensional ℂ G]
     [Fact (finrank ℝ (Fin (finrank ℝ (ι ⊕ ι → ℝ)) → ℝ) = 2 * finrank ℂ G)]
     (γ : SeamedPath (Diffeomorph.refl (ModelWithCorners.pi fun _ : ι ⊕ ι ↦ 𝓘(ℝ))
