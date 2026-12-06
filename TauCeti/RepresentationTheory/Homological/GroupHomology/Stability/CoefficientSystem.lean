@@ -348,9 +348,9 @@ attribute [local instance 1100] Submodule.Quotient.module
 `σ_n ⧸ f(ρ_n)`, with the actions and structure maps induced from `σ`. -/
 @[expose]
 def coker : GLCoefficientSystem.{u, w} R where
-  obj n := Rep.of ((σ.obj n).ρ.quotient (LinearMap.range (f.app n).hom.toLinearMap) fun g ↦ by
+  obj n := (σ.obj n).quotient (LinearMap.range (f.app n).hom.toLinearMap) fun g ↦ by
     rintro _ ⟨x, rfl⟩
-    exact ⟨(ρ.obj n).ρ g x, Rep.hom_comm_apply _ _ _⟩)
+    exact ⟨(ρ.obj n).ρ g x, Rep.hom_comm_apply _ _ _⟩
   map n := Submodule.mapQ _ _ (σ.map n) (by
     rintro _ ⟨x, rfl⟩
     exact ⟨ρ.map n x, (f.comm n x).symm⟩)
@@ -371,7 +371,7 @@ theorem coker_map_mk (n : ℕ) (y : σ.obj n) :
 
 /-- The projection `σ ⟶ coker f` onto the cokernel. -/
 def toCoker : σ ⟶ coker f where
-  app _ := Rep.ofHom ((Submodule.mkQ _).intertwiningMap_of_isIntertwiningMap _ _ fun _ _ ↦ rfl)
+  app n := (σ.obj n).mkQ _ _
   comm _ _ := rfl
 
 /-- The projection onto the cokernel is the quotient map. -/
