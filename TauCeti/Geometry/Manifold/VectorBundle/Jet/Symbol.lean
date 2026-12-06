@@ -69,10 +69,13 @@ on the diagonals.
 * `TauCeti.JetBundle.ofTop_eq_zero_iff`, `TauCeti.JetBundle.truncate_ofTop`,
   `TauCeti.JetBundle.range_ofTop`, `TauCeti.JetBundle.truncate_surjective`: the exact sequence
   above.
+* `TauCeti.JetBundle.ofTop_symmetrize`, `TauCeti.JetBundle.ofTop_eq_zero_iff_of_mem_symmetric`:
+  `ofTop` only sees the symmetrization and is injective on symmetric maps.
 * `TauCeti.JetBundle.coordChange_ofTop`, `TauCeti.JetBundle.trivializationAt_ofTop`: the
   tensorial transformation law of top-order jets.
 * `TauCeti.JetBundle.contMDiff_totalSpace_ofTop`: the inclusion of the top-order jets is smooth.
-* `TauCeti.JetBundle.jet_prod_smul`: the jet of `f₁ ⋯ fᵣ s` for functions `fᵢ` vanishing at `x`.
+* `TauCeti.JetBundle.jet_prod_smul`, `TauCeti.JetBundle.jet_prod_smul_mem_ker_truncate`: the jet
+  of `f₁ ⋯ fᵣ s` for functions `fᵢ` vanishing at `x`, a top-order jet.
 
 ## References
 
@@ -149,6 +152,45 @@ theorem ofTop_eq_zero_iff (x : M)
     ofTop I F V r x A = 0 ↔ ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) E F
       (((trivializationAt F V x).continuousLinearMapAt 𝕜 x).compContinuousMultilinearMap A) = 0 :=
   SymmetricJet.ofTop_eq_zero_iff _
+
+omit [I.Boundaryless] [IsManifold I r M] [ContMDiffVectorBundle r F V I] in
+/-- Symmetrizing a multilinear map on `TₓM` with values in `Vₓ` and reading it in the
+trivialization of `V` at `x` is symmetrizing its reading, a multilinear map on the model space
+`E` (which is `TₓM` by definition). -/
+private theorem symmetrize_continuousLinearMapAt_comp (x : M)
+    (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ TangentSpace I x) (V x)) :
+    ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) E F
+        (((trivializationAt F V x).continuousLinearMapAt 𝕜 x).compContinuousMultilinearMap A) =
+      ((trivializationAt F V x).continuousLinearMapAt 𝕜 x).compContinuousMultilinearMap
+        (ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) (TangentSpace I x) (V x) A) :=
+  ContinuousMultilinearMap.symmetrize_compContinuousMultilinearMap _ A
+
+/-- `ofTop A` only depends on the symmetrization of `A`. -/
+@[simp]
+theorem ofTop_symmetrize (x : M)
+    (A : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ TangentSpace I x) (V x)) :
+    ofTop I F V r x (ContinuousMultilinearMap.symmetrize 𝕜 (Fin r) _ _ A) = ofTop I F V r x A := by
+  rw [ofTop_apply, ofTop_apply]
+  -- After unfolding, `symmetrize A` is read as a multilinear map on `E`; `rw` cannot see through
+  -- this, so the two steps are chained by `exact`.
+  exact (congrArg (SymmetricJet.ofTop 𝕜 E F r)
+    (symmetrize_continuousLinearMapAt_comp x A).symm).trans (SymmetricJet.ofTop_symmetrize _)
+
+/-- On symmetric maps, `ofTop` is injective. -/
+theorem ofTop_eq_zero_iff_of_mem_symmetric {x : M}
+    {A : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ TangentSpace I x) (V x)}
+    (hA : A ∈ ContinuousMultilinearMap.symmetric 𝕜 (TangentSpace I x) (V x) (Fin r)) :
+    ofTop I F V r x A = 0 ↔ A = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ map_zero _⟩
+  rw [ofTop_eq_zero_iff, symmetrize_continuousLinearMapAt_comp,
+    ContinuousMultilinearMap.symmetrize_eq_self_iff.2 hA] at h
+  -- `A` vanishes since its reading in the trivialization at `x` does.
+  ext v
+  have hv : (trivializationAt F V x).continuousLinearEquivAt 𝕜 x
+      (mem_baseSet_trivializationAt F V x) (A v) = 0 := by
+    rw [Trivialization.coe_continuousLinearEquivAt_eq]
+    exact congrArg (fun B : ContinuousMultilinearMap 𝕜 (fun _ : Fin r ↦ E) F ↦ B v) h
+  exact (map_eq_zero_iff _ (ContinuousLinearEquiv.injective _)).1 hv
 
 end Order
 
@@ -324,6 +366,15 @@ theorem jet_prod_smul {x : M} (f : Fin r → C^∞⟮I, M; ℝ⟯) (hf : ∀ i, 
     exact (htop h).symm
   · rw [Pi.single_eq_of_ne hk, iteratedFDeriv_prod_smul_eq_zero_of_lt
       (fun i ↦ (hg i).contDiffAt) hw.contDiffAt hg0 (Fin.val_lt_last hk)]
+
+/-- The `(r+1)`-jet of `f₁ ⋯ f_{r+1} t` at `x`, for smooth functions `fᵢ` vanishing at `x` and a
+smooth section `t`, is a top-order jet: it truncates to zero in order `r`. -/
+theorem jet_prod_smul_mem_ker_truncate {x : M} (f : Fin (r + 1) → C^∞⟮I, M; ℝ⟯)
+    (hf : ∀ i, f i x = 0) (t : Cₛ^∞⟮I; F, V⟯) :
+    jet I F (r + 1) (fun y ↦ (∏ i, f i y) • t y) x ∈
+      (truncate (I := I) (F := F) (V := V) (Nat.le_add_right r 1) x).ker := by
+  rw [LinearMap.mem_ker, jet_prod_smul f hf t]
+  exact truncate_ofTop (Nat.lt_succ_self r) x _
 
 end Real
 
