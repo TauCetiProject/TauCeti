@@ -91,8 +91,8 @@ theorem projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveDiagonalAction (
 theorem contMDiff_projectiveBlownUpPlaneCircleAction_real (t : ℝ) :
     ContMDiff (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) ∞
       (projectiveBlownUpPlaneCircleAction t) := by
-  rw [projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveDiagonalAction]
-  exact (contMDiff_projectiveDiagonalAction _ t).prodMap (contMDiff_projectiveDiagonalAction _ t)
+  simpa only [ModelWithCorners.restrictScalars_prod, modelWithCornersSelf_restrictScalars] using
+    (contMDiff_projectiveBlownUpPlaneCircleAction t ∞).restrictScalars ℝ
 
 /-- **The circle action preserves the ambient form** `2π (pr₁^* ω_FS + ε pr₂^* ω_FS)` of
 `ℂP² × ℂP¹`. -/
@@ -202,28 +202,18 @@ private theorem isHamiltonianVectorField_projectiveBlownUpPlaneAmbientForm (ε :
   have h₁ := isHamiltonianVectorField_projectiveDiagonalVectorField (n := 1) ![1, -1]
   rw [hw₂] at h₂
   rw [hw₁] at h₁
-  -- Rescale the form on `ℂP¹` by `ε`, which rescales its Hamiltonians by `ε`.
-  have h₁ε : (ε • ((2 * Real.pi) • projectivizationFubiniStudyForm 1)).IsHamiltonianVectorField
-      (fun q ↦ ε * projectiveMomentFunction ℂ ![-1, 1] q)
-      (projectiveDiagonalVectorField ![1, -1]) :=
-    SmoothTwoForm.isHamiltonianVectorField_iff.2 fun q v ↦ by
-      rw [SmoothForm.eval₂_smul, SmoothTwoForm.isHamiltonianVectorField_iff.1 h₁, smul_eq_mul,
-        show (fun q ↦ ε * projectiveMomentFunction ℂ ![-1, 1] q) =
-          ε • projectiveMomentFunction ℂ ![-1, 1] from rfl, mvfderiv_const_smul_field,
-        smul_apply, smul_eq_mul]
   have hform : projectiveBlownUpPlaneAmbientForm ε =
       ((2 * Real.pi) • projectivizationFubiniStudyForm 2).prod
         (ε • ((2 * Real.pi) • projectivizationFubiniStudyForm 1)) := by
-    rw [projectiveBlownUpPlaneAmbientForm_def, SmoothTwoForm.prod_def, SmoothTwoForm.prod_def,
-      smul_add, SmoothForm.mpullback_smul, SmoothForm.mpullback_smul, SmoothForm.mpullback_smul,
+    simp only [projectiveBlownUpPlaneAmbientForm_def, SmoothTwoForm.prod_def, smul_add,
       SmoothForm.mpullback_smul, smul_comm ε]
   rw [hform]
   have hM₂ : ContMDiff 𝓘(ℝ, Fin 2 → ℂ) 𝓘(ℝ) ∞ (projectiveMomentFunction ℂ ![-1, 0, 1]) :=
     contMDiff_projectiveMomentFunction _
-  have hM₁ : ContMDiff 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ) ∞
-      (fun q ↦ ε * projectiveMomentFunction ℂ ![-1, 1] q) :=
-    contMDiff_const.mul (contMDiff_projectiveMomentFunction _)
-  exact h₂.prod h₁ε (hM₂.mdifferentiable (by simp)) (hM₁.mdifferentiable (by simp))
+  have hM₁ : ContMDiff 𝓘(ℝ, Fin 1 → ℂ) 𝓘(ℝ) ∞ (ε • projectiveMomentFunction ℂ ![-1, 1]) :=
+    (contMDiff_projectiveMomentFunction _).const_smul ε
+  -- Rescaling the form on `ℂP¹` by `ε` rescales its Hamiltonian by `ε`.
+  exact h₂.prod (h₁.smul_form ε) (hM₂.mdifferentiable (by simp)) (hM₁.mdifferentiable (by simp))
 
 /-- **The height is the moment map of the circle action on the blown-up plane.** For every real
 `ε`, the velocity `X` of the circle action is the Hamiltonian vector field of the height `f` for

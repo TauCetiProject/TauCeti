@@ -44,11 +44,11 @@ restrictions to invariant complex submanifolds, such as the blown-up plane.
 Both statements are read off the unitary action of `U(n + 1)` on the sphere-quotient model `CPⁿ`.
 The action of `t` is conjugate, by the biholomorphism
 `TauCeti.ComplexProjectiveSpace.homeomorphProjectivization` between the two models, to the action
-of the diagonal unitary matrix `diag(e^{i kⱼ t})`, which preserves `ω_FS`
-(`TauCeti.ComplexProjectiveSpace.mpullback_smul_fubiniStudyForm`). At the line spanned by a unit
-vector `y`, the velocity of `t ↦ [diag(e^{i kⱼ t}) y]` is the image under the Hopf projection of
-the velocity `X y` of `t ↦ diag(e^{i kⱼ t}) y` on the sphere, where `X = diag(i kⱼ)` is
-skew-Hermitian; this is the generator of the infinitesimal unitary action, the Hamiltonian vector
+of the diagonal unitary matrix `diag(e^{i kⱼ t})` (`TauCeti.unitaryTorusHom`), which preserves
+`ω_FS` (`TauCeti.ComplexProjectiveSpace.mpullback_smul_fubiniStudyForm`). At the line spanned by
+a unit vector `y`, the velocity of `t ↦ [diag(e^{i kⱼ t}) y]` is the image under the Hopf
+projection of the velocity `X y` of `t ↦ diag(e^{i kⱼ t}) y` on the sphere, where `X = diag(i kⱼ)`
+is skew-Hermitian; this is the generator of the infinitesimal unitary action, the Hamiltonian vector
 field of `μ_X([y]) = Im ⟪y, X y⟫ = ∑ⱼ kⱼ |yⱼ|²` for `-2π ω_FS`
 (`TauCeti.ComplexProjectiveSpace.isMomentMap_unitaryMomentMap`). Changing the sign of the form
 changes the sign of the Hamiltonian.
@@ -158,37 +158,26 @@ theorem contMDiff_projectiveDiagonalAction (k : Fin (n + 1) → ℝ) (t : ℝ) {
       LinearEquiv.smulOfNeZero ℂ ℂ (exp (k j * t * I)) (exp_ne_zero _)).toLinearMap
         (LinearEquiv.injective _) r).restrictScalars ℝ
 
-/-- The diagonal unitary matrix `diag(e^{i kⱼ t})`. -/
-private def diagonalUnitary (k : Fin (n + 1) → ℝ) (t : ℝ) : unitaryGroup (Fin (n + 1)) ℂ :=
-  ⟨diagonal fun j ↦ exp (k j * t * I), by
-    rw [mem_unitaryGroup_iff, star_eq_conjTranspose, diagonal_conjTranspose, diagonal_mul_diagonal,
-      ← diagonal_one]
-    congr 1
-    funext j
-    rw [Pi.star_apply, RCLike.star_def, ← exp_conj, ← exp_add]
-    simp [conj_ofReal]⟩
-
-private theorem coe_diagonalUnitary (k : Fin (n + 1) → ℝ) (t : ℝ) :
-    (diagonalUnitary k t : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) =
-      diagonal fun j ↦ exp (k j * t * I) :=
-  (rfl)
-
-/-- The diagonal unitary matrix acts on a unit vector `y` by `y ↦ (e^{i kⱼ t} yⱼ)ⱼ`. -/
-private theorem coe_toLinearIsometryEquiv_diagonalUnitary_smul (k : Fin (n + 1) → ℝ) (t : ℝ)
+/-- The diagonal unitary matrix `diag(e^{i kⱼ t})` acts on a unit vector `y` by
+`y ↦ (e^{i kⱼ t} yⱼ)ⱼ`. -/
+private theorem coe_toLinearIsometryEquiv_unitaryTorusHom_smul (k : Fin (n + 1) → ℝ) (t : ℝ)
     (y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
-    ((UnitaryGroup.toLinearIsometryEquiv (diagonalUnitary k t) • y :
+    ((UnitaryGroup.toLinearIsometryEquiv
+          (unitaryTorusHom (Fin (n + 1)) fun j ↦ Circle.exp (k j * t)) • y :
         sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) : EuclideanSpace ℂ (Fin (n + 1))) =
       WithLp.toLp 2 fun j ↦ exp (k j * t * I) * (y : EuclideanSpace ℂ (Fin (n + 1))) j := by
   rw [LinearIsometryEquiv.coe_smul_unitSphere, UnitaryGroup.toLinearIsometryEquiv_apply,
-    coe_diagonalUnitary]
-  exact congrArg (WithLp.toLp 2) (funext fun j ↦ mulVec_diagonal _ _ j)
+    coe_unitaryTorusHom]
+  refine congrArg (WithLp.toLp 2) (funext fun j ↦ ?_)
+  rw [mulVec_diagonal, Circle.coe_exp, ofReal_mul]
 
 /-- The diagonal action is conjugate, by the biholomorphism between the two models of
 complex projective space, to the action of the diagonal unitary matrix `diag(e^{i kⱼ t})`. -/
 private theorem homeomorphProjectivization_symm_projectiveDiagonalAction (k : Fin (n + 1) → ℝ)
     (t : ℝ) (p : ℙ ℂ (Fin (n + 1) → ℂ)) :
     (homeomorphProjectivization n).symm (projectiveDiagonalAction k t p) =
-      diagonalUnitary k t • (homeomorphProjectivization n).symm p := by
+      unitaryTorusHom (Fin (n + 1)) (fun j ↦ Circle.exp (k j * t)) •
+        (homeomorphProjectivization n).symm p := by
   obtain ⟨y, hy⟩ := mk_surjective n ((homeomorphProjectivization n).symm p)
   have hp : p = homeomorphProjectivization n (mk n y) := by rw [hy, Homeomorph.apply_symm_apply]
   rw [← hy, smul_mk, Homeomorph.symm_apply_eq, homeomorphProjectivization_mk]
@@ -196,7 +185,7 @@ private theorem homeomorphProjectivization_symm_projectiveDiagonalAction (k : Fi
   subst hp
   rw [projectiveDiagonalAction_mk]
   refine (Projectivization.mk_eq_mk_iff' ℂ _ _ _ _).2 ⟨1, ?_⟩
-  rw [one_smul, coe_toLinearIsometryEquiv_diagonalUnitary_smul]
+  rw [one_smul, coe_toLinearIsometryEquiv_unitaryTorusHom_smul]
 
 /-- **The diagonal action preserves the Fubini–Study form.** -/
 @[simp]
@@ -217,7 +206,8 @@ private theorem homeomorphProjectivization_symm_projectiveDiagonalAction_eq_mk (
     {p : ℙ ℂ (Fin (n + 1) → ℂ)} {y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1}
     (hy : mk n y = (homeomorphProjectivization n).symm p) (t : ℝ) :
     (homeomorphProjectivization n).symm (projectiveDiagonalAction k t p) =
-      mk n (UnitaryGroup.toLinearIsometryEquiv (diagonalUnitary k t) • y) := by
+      mk n (UnitaryGroup.toLinearIsometryEquiv
+        (unitaryTorusHom (Fin (n + 1)) fun j ↦ Circle.exp (k j * t)) • y) := by
   rw [homeomorphProjectivization_symm_projectiveDiagonalAction, ← hy, smul_mk]
 
 /-! ### The velocity of the action and its Hamiltonian -/
@@ -233,17 +223,6 @@ theorem projectiveDiagonalVectorField_def (k : Fin (n + 1) → ℝ) (p : ℙ ℂ
     projectiveDiagonalVectorField k p =
       Manifold.curveVelocity 𝓘(ℝ, Fin n → ℂ) (fun t ↦ projectiveDiagonalAction k t p) 0 :=
   (rfl)
-
-/-- The skew-Hermitian matrix `diag(i kⱼ)` acts on `y` by `y ↦ (i kⱼ yⱼ)ⱼ`. -/
-private theorem toEuclideanCLM_unitaryTorusLieMap (k : Fin (n + 1) → ℝ)
-    (y : EuclideanSpace ℂ (Fin (n + 1))) :
-    toEuclideanCLM (𝕜 := ℂ)
-        (unitaryTorusLieMap (Fin (n + 1)) k : Matrix (Fin (n + 1)) (Fin (n + 1)) ℂ) y =
-      WithLp.toLp 2 fun j ↦ (k j : ℂ) * I * y j := by
-  ext j
-  rw [toEuclideanCLM_apply_apply, coe_unitaryTorusLieMap_apply,
-    Finset.sum_eq_single j (fun l _ hl ↦ by simp [diagonal_apply_ne _ hl.symm]) (by simp)]
-  simp [mul_comm I]
 
 /-- The component of the unitary moment map along `diag(i kⱼ)` at the line spanned by a unit
 vector `y` is `∑ⱼ kⱼ |yⱼ|²`. -/
@@ -277,7 +256,8 @@ private theorem exists_curve_sphere (k : Fin (n + 1) → ℝ)
     (y : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1) :
     ∃ s : ℝ → sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1,
       ContMDiff 𝓘(ℝ) (𝓡 (2 * n + 1)) ∞ s ∧ s 0 = y ∧
-      (∀ t, s t = UnitaryGroup.toLinearIsometryEquiv (diagonalUnitary k t) • y) ∧
+      (∀ t, s t = UnitaryGroup.toLinearIsometryEquiv
+        (unitaryTorusHom (Fin (n + 1)) fun j ↦ Circle.exp (k j * t)) • y) ∧
       mvfderiv (𝓡 (2 * n + 1))
           ((↑) : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 → EuclideanSpace ℂ (Fin (n + 1)))
           (s 0) (Manifold.curveVelocity (𝓡 (2 * n + 1)) s 0) =
@@ -286,13 +266,14 @@ private theorem exists_curve_sphere (k : Fin (n + 1) → ℝ)
   set f : ℝ → EuclideanSpace ℂ (Fin (n + 1)) := fun t ↦
     WithLp.toLp 2 fun j ↦ exp (k j * t * I) * (y : EuclideanSpace ℂ (Fin (n + 1))) j with hf
   have hfs (t : ℝ) : f t ∈ sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 := by
-    have h := (UnitaryGroup.toLinearIsometryEquiv (diagonalUnitary k t) • y).property
-    rwa [coe_toLinearIsometryEquiv_diagonalUnitary_smul] at h
+    have h := (UnitaryGroup.toLinearIsometryEquiv
+      (unitaryTorusHom (Fin (n + 1)) fun j ↦ Circle.exp (k j * t)) • y).property
+    rwa [coe_toLinearIsometryEquiv_unitaryTorusHom_smul] at h
   have hfc : ContDiff ℝ ∞ f := (contDiff_piLp 2).2 fun j ↦
     (((contDiff_const.mul ofRealCLM.contDiff).mul contDiff_const).cexp).mul contDiff_const
   have hs := hfc.contMDiff.codRestrict_sphere (n := 2 * n + 1) hfs
   refine ⟨Set.codRestrict f _ hfs, hs, Subtype.ext (by simp [hf]), fun t ↦
-    Subtype.ext (coe_toLinearIsometryEquiv_diagonalUnitary_smul k t y).symm, ?_⟩
+    Subtype.ext (coe_toLinearIsometryEquiv_unitaryTorusHom_smul k t y).symm, ?_⟩
   have hcoe : MDifferentiableAt (𝓡 (2 * n + 1)) 𝓘(ℝ, EuclideanSpace ℂ (Fin (n + 1)))
       ((↑) : sphere (0 : EuclideanSpace ℂ (Fin (n + 1))) 1 → EuclideanSpace ℂ (Fin (n + 1)))
       (Set.codRestrict f _ hfs 0) :=
@@ -319,7 +300,8 @@ theorem contMDiff_projectiveDiagonalAction_apply (k : Fin (n + 1) → ℝ) (p : 
       ← homeomorphProjectivization_symm_projectiveDiagonalAction_eq_mk k hy t,
       Homeomorph.apply_symm_apply]
   rw [horbit]
-  exact (contMDiff_homeomorphProjectivization_real n ∞).comp ((contMDiff_mk ∞).comp hs)
+  exact (isLocalDiffeomorph_homeomorphProjectivization n ∞).contMDiff.comp
+    ((contMDiff_mk ∞).comp hs)
 
 /-- **The velocity of the diagonal action**, read in the sphere-quotient model `CPⁿ`, is
 the generator of the infinitesimal unitary action of `diag(i kⱼ)`. -/
@@ -354,18 +336,16 @@ theorem isHamiltonianVectorField_projectiveDiagonalVectorField (k : Fin (n + 1) 
     ((2 * Real.pi) • projectivizationFubiniStudyForm n).IsHamiltonianVectorField
       (projectiveMomentFunction ℂ (-k)) (projectiveDiagonalVectorField k) := by
   -- For `2π ω_FS` on `CPⁿ` the generator of `X = diag(i kⱼ)` is the Hamiltonian vector field
-  -- of `-μ_X`, since it is that of `μ_X` for `-2π ω_FS`.
+  -- of `-μ_X`, since `μ` is a moment map for `-2π ω_FS`.
   have hY : ((2 * Real.pi) • fubiniStudyForm n).IsHamiltonianVectorField
       (fun q ↦ -unitaryMomentMap n q (unitaryTorusLieMap (Fin (n + 1)) k))
-      (unitaryAction n (unitaryTorusLieMap (Fin (n + 1)) k)) :=
-    SmoothTwoForm.isHamiltonianVectorField_iff.2 fun q v ↦ by
-      have h := (isMomentMap_unitaryMomentMap (n := n)).eval₂_apply
-        (unitaryTorusLieMap (Fin (n + 1)) k) q v
-      rw [SmoothForm.eval₂_smul, smul_eq_mul] at h ⊢
-      rw [show (fun q ↦ -unitaryMomentMap n q (unitaryTorusLieMap (Fin (n + 1)) k)) =
-        -fun q ↦ unitaryMomentMap n q (unitaryTorusLieMap (Fin (n + 1)) k) from rfl, mvfderiv_neg,
-        neg_apply, ← h]
-      ring
+      (unitaryAction n (unitaryTorusLieMap (Fin (n + 1)) k)) := by
+    have h := (isMomentMap_unitaryMomentMap (n := n)).neg.isHamiltonianVectorField
+      (unitaryTorusLieMap (Fin (n + 1)) k)
+    -- Rewrite the form `-(-(2π) • ω_FS)` as `2π • ω_FS`.
+    rw [← neg_one_smul ℝ ((-(2 * Real.pi)) • fubiniStudyForm n), smul_smul, neg_one_mul,
+      neg_neg] at h
+    simpa only [LinearMap.neg_apply] using h
   rw [projectivizationFubiniStudyForm_def, ← SmoothForm.mpullback_smul,
     projectiveMomentFunction_neg_eq]
   exact hY.mpullback _ (fun p ↦ ((contMDiff_unitaryMomentMap_apply _).neg _).mdifferentiableAt
