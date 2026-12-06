@@ -32,7 +32,7 @@ Heun's equation analytic at `0` with value `1` there when `a ≠ 0` and
 ## Main results
 
 * `TauCeti.mul_heunLocalCoeff_one`, `TauCeti.heunR_mul_heunLocalCoeff_add_two`: the recurrence.
-* `TauCeti.le_radius_heunLocalCoeff`, `TauCeti.hasSum_heunLocal`,
+* `TauCeti.le_radius_heunLocalSeries`, `TauCeti.hasSum_heunLocal`,
   `TauCeti.analyticOnNhd_heunLocal`: the series converges on `‖z‖ < min 1 ‖a‖` and its sum is
   analytic there.
 * `TauCeti.isHeunSolutionOn_heunLocal`: for `γ ∉ {0, -1, -2, …}` the sum solves Heun's equation
@@ -194,6 +194,8 @@ private theorem eventually_heunR_ne_zero (ha : a ≠ 0) :
 private theorem tendsto_heun_ratio_sum (a q α β γ δ : ℂ) (ha : a ≠ 0) :
     Tendsto (fun n : ℕ ↦ (heunQ a α β γ δ (n + 1) + q) / heunR a γ (n + 1) +
       -heunP α β (n + 1) / heunR a γ (n + 1) - 1) atTop (𝓝 0) := by
+  -- The quadratic terms cancel in `Qⱼ + q - Pⱼ - Rⱼ`, leaving `u * j + v`, where
+  -- `u = aδ - 2a - δ + 2` and `v = -aγ - αβ + α + β + q - 1`.
   have h := (tendsto_div_heunR (a := a) (γ := γ) (a * δ - 2 * a - δ + 2)
     (-a * γ - α * β + α + β + q - 1)).comp (tendsto_add_atTop_nat 1)
   refine h.congr' ?_
@@ -209,6 +211,9 @@ private theorem tendsto_neg_heunP_div_heunR_add_inv (a α β γ : ℂ) :
     Tendsto (fun n : ℕ ↦ -heunP α β (n + 1) / heunR a γ (n + 1) + 1 / a) atTop (𝓝 0) := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp [heunR]
+  -- Dividing `-Pⱼ + Rⱼ / a` by `Rⱼ` gives `-Pⱼ / Rⱼ + 1 / a`.
+  -- Its numerator is `u * j + v`, where `u = -α - β + γ + 3` and
+  -- `v = -αβ + α + β + γ - 1`; the displayed coefficients use `a / a = 1`.
   have h := (tendsto_div_heunR (a := a) (γ := γ) ((-a * α - a * β + a * γ + 3 * a) / a)
     ((-a * α * β + a * α + a * β + a * γ - a) / a)).comp (tendsto_add_atTop_nat 1)
   refine h.congr' ?_
@@ -292,7 +297,7 @@ private theorem summable_norm_heunLocalCoeff_mul_pow {t : ℝ} (ht0 : 0 ≤ t)
   exact (summable_nat_add_iff 1).1 h1
 
 /-- The Maclaurin series of `Hl` has radius of convergence at least `min 1 ‖a‖`. -/
-theorem le_radius_heunLocalCoeff :
+theorem le_radius_heunLocalSeries :
     ENNReal.ofReal (min 1 ‖a‖) ≤ (ofScalars ℂ (heunLocalCoeff a q α β γ δ)).radius := by
   rcases eq_or_ne a 0 with rfl | ha
   · simp
@@ -300,11 +305,9 @@ theorem le_radius_heunLocalCoeff :
   refine (ofScalars ℂ (heunLocalCoeff a q α β γ δ)).le_radius_of_summable ?_
   have ht' : (t : ℝ) < min 1 ‖a‖ := by
     rwa [← ENNReal.ofReal_coe_nnreal, ENNReal.ofReal_lt_ofReal_iff (by positivity)] at ht
-  refine (summable_norm_heunLocalCoeff_mul_pow (q := q) (α := α) (β := β) (γ := γ) (δ := δ)
-    t.property ht').congr fun n ↦ ?_
-  -- `rw` leaves the two sides equal up to unfolding the norm instances
-  rw [ofScalars_norm]
-  rfl
+  simpa [ofScalars_norm] using
+    (summable_norm_heunLocalCoeff_mul_pow (q := q) (α := α) (β := β) (γ := γ) (δ := δ)
+      t.property ht')
 
 /-- For `a ≠ 0`, `Hl` is the sum of its Maclaurin series on the disc `‖z‖ < min 1 ‖a‖`. -/
 theorem hasFPowerSeriesOnBall_heunLocal (ha : a ≠ 0) :
@@ -312,7 +315,7 @@ theorem hasFPowerSeriesOnBall_heunLocal (ha : a ≠ 0) :
       (ENNReal.ofReal (min 1 ‖a‖)) := by
   have hpos : 0 < ENNReal.ofReal (min 1 ‖a‖) :=
     ENNReal.ofReal_pos.2 (lt_min one_pos (norm_pos_iff.2 ha))
-  exact hasFPowerSeriesOnBall_tsum_mul_pow _ hpos le_radius_heunLocalCoeff
+  exact hasFPowerSeriesOnBall_tsum_mul_pow _ hpos le_radius_heunLocalSeries
 
 /-- The Maclaurin series of `Hl(a, q; α, β, γ, δ; z)` converges to it on `‖z‖ < min 1 ‖a‖`
 (DLMF 31.3.1). For `a = 0` this disc is empty. -/
