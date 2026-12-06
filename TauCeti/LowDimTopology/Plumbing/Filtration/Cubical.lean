@@ -178,7 +178,7 @@ theorem cubicalBoundary_faceSum (C : PlumbingCube V) : cubicalBoundary V C.faceS
   refine Finset.sum_involution (fun p _ => ⟨p.2, p.1⟩) (fun p _ => ?_) (fun p hp _ h => ?_)
     (fun p hp => ?_) fun _ _ => rfl
   · rw [squareCorners_comm C.base C.directions p.1, ← two_smul (ZMod 2),
-      show (2 : ZMod 2) = 0 from rfl, zero_smul]
+      CharTwo.two_eq_zero (R := ZMod 2), zero_smul]
   · simp only [Finset.mem_sigma, Finset.mem_erase] at hp
     exact hp.2.1 (congrArg Sigma.fst h)
   · simp only [Finset.mem_sigma, Finset.mem_erase] at hp ⊢
@@ -212,6 +212,7 @@ noncomputable def sublevelCubeChains (n : ℤ) : Submodule (ZMod 2) (PlumbingCub
 
 variable {P k} in
 /-- A chain lies on `S_n` exactly when every cube of its support has weight at most `n`. -/
+@[simp]
 theorem mem_sublevelCubeChains {n : ℤ} {c : PlumbingCube V →₀ ZMod 2} :
     c ∈ P.sublevelCubeChains k n ↔ ∀ C ∈ c.support, C.characteristicWeight P k ≤ n := by
   simp [sublevelCubeChains, Finsupp.mem_supported, Set.subset_def]
@@ -283,6 +284,7 @@ theorem characteristicWeightEmbedding_single (n : ℤ) (C : PlumbingCube V) (a :
 
 /-- The coefficient of the cube `C` in the weight-`n` embedding is `U ^ (n - w(C))` times its old
 coefficient. -/
+@[simp]
 theorem characteristicWeightEmbedding_apply (n : ℤ) (c : PlumbingCube V →₀ ZMod 2)
     (C : PlumbingCube V) :
     P.characteristicWeightEmbedding k n c C =
@@ -309,6 +311,7 @@ noncomputable def characteristicWeightProjection (n : ℤ) :
 
 /-- The weight-`n` projection of `p C` is the coefficient of `U ^ (n - w(C))` in `p`, for a cube
 `C` of `S_n`, and zero otherwise. -/
+@[simp]
 theorem characteristicWeightProjection_single (n : ℤ) (C : PlumbingCube V)
     (p : PlumbingCoefficient) :
     P.characteristicWeightProjection k n (Finsupp.single C p) =
@@ -320,6 +323,7 @@ theorem characteristicWeightProjection_single (n : ℤ) (C : PlumbingCube V)
 
 /-- The coefficient of the cube `C` in the weight-`n` projection of a chain `c`: the coefficient
 of `U ^ (n - w(C)) C` in `c` when `w(C) ≤ n`, and zero otherwise. -/
+@[simp]
 theorem characteristicWeightProjection_apply (n : ℤ) (c : PlumbingChain V) (C : PlumbingCube V) :
     P.characteristicWeightProjection k n c C =
       if C.characteristicWeight P k ≤ n then
@@ -382,10 +386,6 @@ theorem characteristicWeightProjection_characteristicWeightEmbedding_of_ne {n m 
 
 /-! ### Multiplication by `U` -/
 
--- Raising the level by one raises the exponent `n - w` by one, for `w ≤ n`.
-private theorem toNat_add_one_sub {n w : ℤ} (h : w ≤ n) : (n + 1 - w).toNat = (n - w).toNat + 1 :=
-  by omega
-
 /-- **`U` is the inclusion `S_n ⊆ S_{n + 1}`.** Multiplying the weight-`n` embedding of a chain of
 `S_n` by `U` gives the weight-`(n + 1)` embedding of the same chain. -/
 theorem X_smul_characteristicWeightEmbedding {n : ℤ} {c : PlumbingCube V →₀ ZMod 2}
@@ -397,7 +397,10 @@ theorem X_smul_characteristicWeightEmbedding {n : ℤ} {c : PlumbingCube V →�
     smul_eq_mul, X_mul_monomial]
   by_cases hC : c C = 0
   · simp [hC]
-  rw [toNat_add_one_sub (characteristicWeight_le_of_apply_ne_zero hc hC)]
+  have hCn := characteristicWeight_le_of_apply_ne_zero hc hC
+  have hexp : (n + 1 - C.characteristicWeight P k).toNat =
+      (n - C.characteristicWeight P k).toNat + 1 := by omega
+  rw [hexp]
 
 /-- The weight-`(n + 1)` projection of `U • c` is the weight-`n` projection of `c`. -/
 theorem characteristicWeightProjection_X_smul (n : ℤ) (c : PlumbingChain V) :
@@ -408,11 +411,14 @@ theorem characteristicWeightProjection_X_smul (n : ℤ) (c : PlumbingChain V) :
     Finsupp.smul_apply, smul_eq_mul]
   by_cases hn : C.characteristicWeight P k ≤ n
   · have hn' : C.characteristicWeight P k ≤ n + 1 := by omega
+    have hexp : (n + 1 - C.characteristicWeight P k).toNat =
+        (n - C.characteristicWeight P k).toNat + 1 := by omega
     simp only [hn, hn', ite_true]
-    rw [toNat_add_one_sub hn, coeff_X_mul]
+    rw [hexp, coeff_X_mul]
   · simp only [hn, ite_false]
     split_ifs with hn'
-    · rw [show (n + 1 - C.characteristicWeight P k).toNat = 0 by omega, coeff_X_mul_zero]
+    · have hexp : (n + 1 - C.characteristicWeight P k).toNat = 0 := by omega
+      rw [hexp, coeff_X_mul_zero]
     · rfl
 
 /-! ### The lattice differential -/
@@ -480,9 +486,9 @@ private theorem single_monomial_mem_range_toModule (C : PlumbingCube V) (j : ℕ
   refine ⟨DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeChains k n)
     (C.characteristicWeight P k + j) ⟨Finsupp.single C a, single_mem_sublevelCubeChains
       (by omega) a⟩, ?_⟩
+  have hexp : (C.characteristicWeight P k + j - C.characteristicWeight P k).toNat = j := by omega
   rw [DirectSum.toModule_lof, LinearMap.comp_apply, Submodule.subtype_apply,
-    characteristicWeightEmbedding_single, show (C.characteristicWeight P k + j -
-      C.characteristicWeight P k).toNat = j by omega]
+    characteristicWeightEmbedding_single, hexp]
 
 /-- **The lattice complex is the direct sum of the cubical chains of the sublevel sets.** Over
 `𝔽₂`, the chains of the lattice complex are the direct sum over `n : ℤ` of the chains of the
@@ -621,6 +627,7 @@ noncomputable def sublevelCubeDegreeChains (n : ℤ) (q : ℕ) :
 variable {P k} in
 /-- A chain lies on `S_n` in cubical degree `q` exactly when every cube of its support has weight at
 most `n` and dimension `q`. -/
+@[simp]
 theorem mem_sublevelCubeDegreeChains {n : ℤ} {q : ℕ} {c : PlumbingCube V →₀ ZMod 2} :
     c ∈ P.sublevelCubeDegreeChains k n q ↔
       ∀ C ∈ c.support, C.characteristicWeight P k ≤ n ∧ C.dimension = q := by
