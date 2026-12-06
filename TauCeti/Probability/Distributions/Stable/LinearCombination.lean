@@ -10,7 +10,6 @@ public import Mathlib.Probability.Independence.Basic
 public import TauCeti.Probability.Distributions.Stable.Basic
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.MeasureTheory.Function.Lp.Basic
-import TauCeti.Probability.Distributions.Stable.Moments
 import TauCeti.Probability.Distributions.Stable.Operations
 import TauCeti.Probability.HasLaw
 

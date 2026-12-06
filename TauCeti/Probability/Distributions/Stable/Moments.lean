@@ -171,11 +171,12 @@ theorem integral_abs_sub_rpow_stableMeasure (hα : α ∈ Ioc 0 2) (hq : 0 < q) 
 
 /-! ### `Lᵖ` norms of the laws -/
 
-/-- A valid scalar stable law lies in `Lᵖ`, `0 < p < ∞`, exactly when `p` is below its shape,
+/-- A valid scalar stable law lies in `Lᵖ`, `p < ∞`, exactly when `p` is below its shape,
 except that zero-scale and Gaussian laws lie in every such `Lᵖ`. -/
-theorem memLp_id_stableMeasure_iff (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) {p : ℝ≥0∞} (hp₀ : p ≠ 0)
-    (hp : p ≠ ∞) :
+theorem memLp_id_stableMeasure_iff (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp id p (stableMeasure α β s m) ↔ s = 0 ∨ α = 2 ∨ p.toReal < α := by
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · simp [memLp_zero_iff_aestronglyMeasurable, aestronglyMeasurable_id, hα.1]
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
   have h := memLp_id_ofReal_iff_integrable_abs_rpow hp' (stableMeasure α β s m)
   rw [ENNReal.ofReal_toReal hp] at h
@@ -190,7 +191,7 @@ theorem eLpNorm_id_stableMeasure (hα : α ∈ Ioc 0 2) (s : ℝ≥0) {p : ℝ�
         (√π * Gamma (1 - p.toReal / 2))) ^ p.toReal⁻¹) := by
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
   have hmem : MemLp id p (stableMeasure α 0 s 0) :=
-    (memLp_id_stableMeasure_iff hα (by simp) hp₀ hp).2 (Or.inr (Or.inr hpα))
+    (memLp_id_stableMeasure_iff hα (by simp) hp).2 (Or.inr (Or.inr hpα))
   have hΓα : 0 < Gamma (1 - p.toReal / α) :=
     Gamma_pos_of_pos (by rw [sub_pos, div_lt_one (hα.1)]; exact hpα)
   have hΓ₂ : 0 < Gamma (1 - p.toReal / 2) :=
@@ -208,11 +209,8 @@ theorem eLpNorm_id_stableMeasure (hα : α ∈ Ioc 0 2) (s : ℝ≥0) {p : ℝ�
 
 /-- The `Lᵖ` norm of a valid scalar stable law is finite for `p < α`, `p ≠ ∞`. -/
 theorem eLpNorm_id_stableMeasure_lt_top (hα : α ∈ Ioc 0 2) (hβ : |β| ≤ 1) (s : ℝ≥0) (m : ℝ)
-    {p : ℝ≥0∞} (hp : p ≠ ∞) (hpα : p.toReal < α) : eLpNorm id p (stableMeasure α β s m) < ∞ := by
-  rcases eq_or_ne p 0 with rfl | hp₀
-  · rw [eLpNorm_exponent_zero aestronglyMeasurable_id]
-    exact ENNReal.zero_lt_top
-  · exact ((memLp_id_stableMeasure_iff hα hβ hp₀ hp).2 (Or.inr (Or.inr hpα))).eLpNorm_lt_top
+    {p : ℝ≥0∞} (hp : p ≠ ∞) (hpα : p.toReal < α) : eLpNorm id p (stableMeasure α β s m) < ∞ :=
+  ((memLp_id_stableMeasure_iff hα hβ hp).2 (Or.inr (Or.inr hpα))).eLpNorm_lt_top
 
 /-- A valid scalar stable law of nonzero scale has nonzero `Lᵖ` norm, for every `p ≠ 0`: it gives
 the singleton `{0}` zero mass, so it is not the Dirac mass at the origin. -/
