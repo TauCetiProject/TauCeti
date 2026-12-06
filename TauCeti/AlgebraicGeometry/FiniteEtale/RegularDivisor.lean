@@ -10,11 +10,11 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.RingTheory.RamificationInertia.TamelyRamifiedAlong
 import Mathlib.RingTheory.Etale.Locus
 import Mathlib.RingTheory.Flat.Localization
-import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.KrullDimension.Field
 import TauCeti.AlgebraicGeometry.FiniteEtale.BranchPurity
 import TauCeti.AlgebraicGeometry.FiniteEtale.Purity
 import TauCeti.RingTheory.Etale.Locus
+import TauCeti.RingTheory.Flat.TorsionFree
 import TauCeti.RingTheory.Ideal.Height
 import TauCeti.RingTheory.IntegralClosure.GoingDown
 import TauCeti.RingTheory.KrullDimension.Integral

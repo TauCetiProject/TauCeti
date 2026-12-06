@@ -39,8 +39,6 @@ at `q`; with formal unramifiedness it is étale over `R` at `q`.
   Mathlib's `Algebra.IsEtaleAt.of_isUnramifiedAt_of_flat`.
 * `Algebra.isEtaleAt_of_formallyEtale_away_of_notMem`: if `S_f` is formally étale over `R`, then
   `S` is étale over `R` at every prime not containing `f`.
-* `Module.IsTorsionFree.of_flat_localization`: if the localization of `S` at a submonoid of
-  nonzerodivisors is flat over `R`, for instance étale, then `S` is torsion free over `R`.
 * `Algebra.isEtaleAt_localization_iff`: after localizing the base at a submonoid `M`, `Sₘ` is
   étale over `Rₘ` at a prime `q` iff `S` is étale over `R` at `q ∩ S`, the étale counterpart
   of `Algebra.isUnramifiedAt_localization_iff`.
@@ -130,13 +128,6 @@ theorem isEtaleAt_of_formallyEtale_away_of_notMem {f : S} [FormallyEtale R (Loca
     (q : Ideal S) [q.IsPrime] (hq : f ∉ q) : IsEtaleAt R q :=
   mem_etaleLocus_iff.mp (basicOpen_subset_etaleLocus_iff.mpr ‹_›
     ((PrimeSpectrum.mem_basicOpen _ ⟨q, ‹_›⟩).mpr hq))
-
-/-- If `S` is localized at a submonoid `M` of nonzerodivisors and `S_M` is flat over `R`, for
-instance étale, then `S` is torsion free over `R`: it embeds in `S_M`. -/
-theorem _root_.Module.IsTorsionFree.of_flat_localization {M : Submonoid S}
-    (hM : M ≤ nonZeroDivisors S) [Module.Flat R (Localization M)] : Module.IsTorsionFree R S :=
-  let g := IsScalarTower.toAlgHom R S (Localization M)
-  Function.Injective.moduleIsTorsionFree g (IsLocalization.injective _ hM) (map_smul g)
 
 section Localization
 
