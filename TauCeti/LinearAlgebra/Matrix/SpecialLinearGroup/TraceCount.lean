@@ -102,7 +102,7 @@ private theorem ncard_setOf_SL_fin_two_trace_eq_two_mul {u : F} (hu : u ^ 2 = 1)
     have : (a - u) ^ 2 = 0 := by linear_combination -ha + hu
     exact sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 this)
   have hq (n : ℕ) : n * (n - 1) + n = n ^ 2 := by
-    rw [Nat.mul_sub_one, sq, Nat.sub_add_cancel (Nat.le_mul_self n)]
+    cases n <;> simp [sq, Nat.mul_succ]
   rw [ncard_setOf_SL_fin_two_trace_eq, hroot, Set.ncard_singleton, mul_one, hq]
 
 /-- **`SL₂(𝔽_q)` has `q²` elements of trace `2`.** For an infinite field both sides vanish. -/
@@ -136,10 +136,11 @@ theorem exists_forall_trace_ne_two_and_ne_neg_two_of_surjective {Γ ι : Type*} 
     have hd : 2 * (Nat.card ι : ℚ) + 1 ≤ Nat.card F := by exact_mod_cast hF
     have hB' : (B.ncard : ℚ) ≤ 2 * (Nat.card F : ℚ) ^ 2 := by exact_mod_cast hB
     have hSL : (Nat.card SL(2, F) : ℚ) = Nat.card F * ((Nat.card F : ℚ) ^ 2 - 1) := by
-      rw [natCard_SL_fin_two, Nat.cast_mul, Nat.cast_sub (Nat.one_le_pow _ _ Nat.card_pos),
-        Nat.cast_pow, Nat.cast_one]
-    rw [Finset.sum_const, Finset.card_univ, ← Nat.card_eq_fintype_card, nsmul_eq_mul, hSL,
-      mul_div_assoc', div_lt_one (by nlinarith)]
+      rw [natCard_SL_fin_two]
+      push_cast [Nat.one_le_pow _ _ Nat.card_pos]
+      ring
+    simp only [Finset.sum_const, Finset.card_univ, nsmul_eq_mul, ← Nat.card_eq_fintype_card]
+    rw [hSL, mul_div_assoc', div_lt_one (by nlinarith)]
     nlinarith [Nat.cast_nonneg (α := ℚ) (Nat.card ι)]
   obtain ⟨γ, hγ⟩ := exists_forall_apply_notMem_of_sum_ncard_div_lt_one ρ hρ (fun _ ↦ B) hsum
   exact ⟨γ, fun i ↦ by simpa [B, not_or] using hγ i⟩

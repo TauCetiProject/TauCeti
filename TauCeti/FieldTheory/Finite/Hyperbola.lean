@@ -46,8 +46,8 @@ theorem ncard_setOf_fst_mul_snd_eq [DecidableEq F] (r : F) :
         simp
       · subst hx
         simp [Ne.symm hr]
-      · exact Nat.card_eq_one_iff_exists.2 ⟨⟨x⁻¹ * r, by rw [← mul_assoc, mul_inv_cancel₀ hx,
-          one_mul]⟩, fun y ↦ Subtype.ext ((eq_inv_mul_iff_mul_eq₀ hx).2 y.property)⟩
+      · exact Nat.card_eq_one_iff_exists.2 ⟨⟨x⁻¹ * r, mul_inv_cancel_left₀ hx r⟩,
+          fun y ↦ Subtype.ext ((eq_inv_mul_iff_mul_eq₀ hx).2 y.property)⟩
     rw [← Nat.card_coe_set_eq, Set.coe_ofPred,
       Nat.card_congr (Equiv.subtypeProdEquivSigmaSubtype fun x y ↦ x * y = r), Nat.card_sigma]
     simp_rw [hfib]
