@@ -22,10 +22,12 @@ at `j` moves each of these energies by at most `δ = ∑_{B ∋ i, j} δ(Φ_B)`,
 by at most `δ / 2` in total variation when its energies move by at most `δ`
 (`TauCeti.abs_sum_exp_div_sub_sum_exp_div_le`). Since `c_{ii} = 0`, summing over `j` counts each set
 `B ∋ i` once for each of its other `|B| - 1` sites
-(`TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernel_le`).
+(`TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernel_le`), provided the weighted oscillation
+series `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is summable.
 
 At high temperature this gives uniqueness of the Gibbs measure: if
-`∑_{B ∋ i} (|B| - 1) ‖Φ_B‖∞ ≤ b` at every site and `2 |β| b < 1`, then `δ(βΦ_B) ≤ 2 |β| ‖Φ_B‖∞`
+the weighted sup-norm series `∑_{B ∋ i} (|B| - 1) ‖Φ_B‖∞` is summable and bounded by a
+uniform `b` at every site, and `2 |β| b < 1`, then `δ(βΦ_B) ≤ 2 |β| ‖Φ_B‖∞`
 gives `∑_j c_{ij} ≤ |β| b < 1`, and Dobrushin's uniqueness theorem applies to the potential `βΦ`
 (`TauCeti.Potential.existsUnique_isGibbs_of_highTemperature`).
 
@@ -36,15 +38,18 @@ gives `∑_j c_{ij} ≤ |β| b < 1`, and Dobrushin's uniqueness theorem applies 
 * `TauCeti.Potential.dobrushinCoeff_gibbsKernel_le`: `c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)`.
 * `TauCeti.Potential.dobrushinCoeff_gibbsKernel_self`: `c_{ii} = 0`.
 * `TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernel_le`:
-  `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`.
+  `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`, assuming the weighted oscillation series
+  is summable at `i`.
 * `TauCeti.Potential.existsUnique_isGibbs_of_highTemperature`: uniqueness of the Gibbs measure
-  of `βΦ` when `2 |β| sup_i ∑_{B ∋ i} (|B| - 1) ‖Φ_B‖∞ < 1`.
+  of `βΦ` when the weighted sup-norm series is summable at every site, each sum is at most
+  a uniform real bound `b`, and `2 |β| b < 1`.
 
 ## Implementation notes
 
-The Boltzmann probability of an event `A` with energies `-f` is the sigmoid of
-`log ∑_{s ∈ A} exp (f s) - log ∑_{s ∉ A} exp (f s)`; both logarithms move by at most `δ`, and the
-sigmoid is `1/4`-Lipschitz (`Real.lipschitzWith_sigmoid`).
+When both an event `A` and its complement are nonempty, its Boltzmann probability with energies
+`-f` is the sigmoid of `log ∑_{s ∈ A} exp (f s) - log ∑_{s ∉ A} exp (f s)`; both logarithms
+move by at most `δ`, and the sigmoid is `1/4`-Lipschitz (`Real.lipschitzWith_sigmoid`).
+The empty and full events have probabilities `0` and `1` and are handled directly.
 
 ## References
 
@@ -129,7 +134,7 @@ variable {I S : Type*} {Φ : Potential I S}
 
 section SingleSite
 
-variable [MeasurableSpace S] [Countable I] [MeasurableSingletonClass S]
+variable [MeasurableSpace S] [MeasurableSingletonClass S]
 
 variable (Φ) in
 /-- **The single-site Gibbs law.** Under `γ_{i}(· | ω)`, the spin at `i` lies in `A` with the
@@ -145,17 +150,18 @@ theorem gibbsDistribution_singleton_setOf_mem [Fintype S] [DecidableEq I] (i : I
     exact Fintype.sum_equiv (Equiv.funUnique ({i} : Finset I) S) _ _ fun ζ ↦ by
       rw [updateFinset_singleton]
       rfl
-  rw [gibbsDistribution_apply_eq_sum_updateFinset, Finset.sum_div,
+  have hA : MeasurableSet {x : I → S | x i ∈ A} :=
+    A.measurableSet.preimage (measurable_pi_apply i)
+  rw [gibbsDistribution_def, finiteBoltzmannMeasure_apply' _ _ hA,
+    ← partitionFunction_def, Finset.sum_toFinset_setOf_forall_notMem_eq, Finset.sum_div,
     ENNReal.ofReal_sum_of_nonneg fun _ _ ↦ by positivity,
     ← Finset.sum_indicator_subset _ (Finset.subset_univ A)]
   refine Fintype.sum_equiv (Equiv.funUnique ({i} : Finset I) S) _ _ fun ζ ↦ ?_
   rw [updateFinset_singleton]
   change _ = (A : Set S).indicator _ (ζ default)
   generalize ζ default = s
-  have hZs : Φ.partitionFunction {i} (update ω i s) = Φ.partitionFunction {i} ω :=
-    Φ.partitionFunction_congr fun k hk ↦ update_of_ne (by simpa using hk) _ _
   by_cases hs : s ∈ A
-  · simp [hs, hZs, hZ]
+  · simp [hs, hZ]
   · simp [hs]
 
 end SingleSite
@@ -188,7 +194,8 @@ theorem dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i j : I) :
       -Φ.hamiltonian {i} (update ω'.val i s)| ≤
         ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.osc B := by
     rw [neg_sub_neg, ← hT]
-    refine hΦ.abs_hamiltonian_sub_le_tsum_osc Φ.bddAbove_range_abs_apply {i} fun k hk ↦ ?_
+    refine hΦ.abs_hamiltonian_sub_le_tsum_osc {i}
+      (fun B _ ↦ Φ.bddAbove_range_abs_apply B) fun k hk ↦ ?_
     by_cases hki : k = i
     · simp [hki]
     · simp [update_of_ne hki, hωω' k hk]
@@ -210,7 +217,8 @@ theorem dobrushinCoeff_gibbsKernel_self (hΦ : Φ.IsAbsSummable) (i : I) :
   simp
 
 /-- **Dobrushin's row sums for a potential**: `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`, since
-`c_{ii} = 0` and each set `B ∋ i` contains `|B| - 1` sites `j ≠ i`. -/
+`c_{ii} = 0` and each set `B ∋ i` contains `|B| - 1` sites `j ≠ i`. The weighted oscillation
+series on the right is assumed summable. -/
 theorem tsum_dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i : I)
     (hsum : Summable fun B : {B : Finset I // i ∈ B} ↦ (((B : Finset I).card : ℝ) - 1) * Φ.osc B) :
     ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernel Γ hΦ Λ)) i j ≤
@@ -263,8 +271,9 @@ theorem tsum_dobrushinCoeff_gibbsKernel_le (hΦ : Φ.IsAbsSummable) (i : I)
           positivity
 
 /-- **Uniqueness of the Gibbs measure at high temperature.** Let `Φ` be an absolutely summable
-potential over a finite spin space with `∑_{B ∋ i} (|B| - 1) ‖Φ_B‖∞ ≤ b` at every site. If
-`2 |β| b < 1`, the potential `βΦ` has exactly one Gibbs probability measure. -/
+potential over a finite spin space. Assume the weighted sup-norm series
+`∑_{B ∋ i} (|B| - 1) ‖Φ_B‖∞` is summable at every site, with each sum at most a uniform
+real bound `b`. If `2 |β| b < 1`, the potential `βΦ` has exactly one Gibbs probability measure. -/
 theorem existsUnique_isGibbs_of_highTemperature [Nonempty S] [DiscreteMeasurableSpace S]
     [DiscreteTopology S] (hΦ : Φ.IsAbsSummable) {b β : ℝ}
     (hsum : ∀ i : I, Summable fun B : {B : Finset I // i ∈ B} ↦

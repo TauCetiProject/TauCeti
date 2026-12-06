@@ -289,25 +289,28 @@ theorem IsAbsSummable.abs_hamiltonian_le (hΦ : Φ.IsAbsSummable)
         simp_rw [tsum_subtype]
 
 /-- Changing a configuration only at the site `j` changes the Hamiltonian in `Λ` of an absolutely
-summable potential with bounded energies by at most the summed oscillations of the energies of the
-sets that meet `Λ` and contain `j`. -/
+summable potential by at most the summed oscillations of the energies of the sets that meet `Λ`
+and contain `j`, assuming bounded energies only for sets meeting `Λ`. -/
 theorem IsAbsSummable.abs_hamiltonian_sub_le_tsum_osc (hΦ : Φ.IsAbsSummable)
-    (hb : ∀ B, BddAbove (range fun ω ↦ |Φ B ω|)) (Λ : Finset I) {j : I} {ω η : I → S}
+    (Λ : Finset I) (hb : ∀ B, ¬Disjoint B Λ → BddAbove (range fun ω ↦ |Φ B ω|))
+    {j : I} {ω η : I → S}
     (h : ∀ k, k ≠ j → ω k = η k) :
     |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
       ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
   set T := {B : Finset I | ¬Disjoint B Λ}
+  have hs (x : I → S) : HasSum (fun B : T ↦ Φ B x) (Φ.hamiltonian Λ x) :=
+    (Summable.of_norm_bounded (hΦ.summable_supNorm Λ) fun B ↦
+      (Real.norm_eq_abs _).le.trans (Φ.abs_apply_le_supNorm (hb B B.property) x)).hasSum
   have hg : Summable fun B : T ↦ {B : Finset I | j ∈ B}.indicator Φ.osc B :=
     Summable.of_nonneg_of_le (fun _ ↦ indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
       (fun B ↦ (indicator_le_self' (fun _ _ ↦ Φ.osc_nonneg _) (B : Finset I)).trans
         (Φ.osc_le_two_mul_supNorm _)) ((hΦ.summable_supNorm Λ).mul_left 2)
   calc |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η|
       ≤ ∑' B : T, {B : Finset I | j ∈ B}.indicator Φ.osc B := by
-        refine ((hΦ.hasSum_hamiltonian hb Λ ω).sub
-          (hΦ.hasSum_hamiltonian hb Λ η)).norm_le_of_bounded hg.hasSum fun B ↦ ?_
+        refine ((hs ω).sub (hs η)).norm_le_of_bounded hg.hasSum fun B ↦ ?_
         by_cases hjB : j ∈ (B : Finset I)
         · rw [indicator_of_mem (s := {B : Finset I | j ∈ B}) hjB]
-          exact Φ.abs_sub_le_osc (hb B) ω η
+          exact Φ.abs_sub_le_osc (hb B B.property) ω η
         · rw [Φ.dependsOn B fun k hk ↦ h k (ne_of_mem_of_not_mem hk hjB), sub_self]
           exact (norm_zero (E := ℝ)).le.trans (indicator_nonneg (fun _ _ ↦ Φ.osc_nonneg _) _)
     _ = ∑' B : {B : Finset I // ¬Disjoint B Λ ∧ j ∈ B}, Φ.osc B := by
