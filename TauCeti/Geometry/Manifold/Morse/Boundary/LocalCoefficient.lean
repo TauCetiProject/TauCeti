@@ -589,6 +589,15 @@ theorem _root_.TauCeti.mem_twistedMorseGrading_iff {n : ℤ}
   exact forall_congr' fun p ↦ by rw [ne_eq, neg_eq_iff_eq_neg]
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+variable (f L) in
+/-- The Morse-index grading is the grading of the product by the degree `p ↦ -ind p`. -/
+theorem _root_.TauCeti.twistedMorseGrading_eq_piDegreePiece :
+    twistedMorseGrading f L =
+      piDegreePiece R _ fun p : criticalPoints 𝓘(ℝ, E) f ↦
+        -(manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) :=
+  (rfl)
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- **The Morse-index grading is an internal direct sum** of the chains with coefficients in `L`
 (`TauCeti.isInternal_piDegreePiece`), since a Morse index lies between zero and the dimension. -/
 theorem _root_.TauCeti.isInternal_twistedMorseGrading :

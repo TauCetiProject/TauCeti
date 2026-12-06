@@ -77,6 +77,9 @@ transformations `resNatTrans` and `inflNatTrans`, matching the shape of Mathlib'
 * `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_one_apply` and
   `TauCeti.ContinuousCohomology.iCycles_cocyclesMap_two_apply`: evaluation of mapped homogeneous
   cocycles in degrees one and two.
+* `TauCeti.ContinuousCohomology.cochainsMap_f_zero_apply` and
+  `TauCeti.ContinuousCohomology.cochainsMap_f_one_apply`: evaluation of mapped homogeneous
+  cochains in degrees zero and one.
 -/
 
 public section
@@ -629,6 +632,21 @@ theorem coe_cochainsMap_f_apply (i : ℕ) (v : (TopRep.homogeneousCochains X).X 
     Subtype.val ((_root_.ContinuousCohomology.cochainsMap φ f).f i v) =
       (_root_.ContinuousCohomology.resolutionMap φ f (i + 1)) v.val :=
   rfl
+
+/-- The cochain map of a compatible pair in degree `0`: the image of a homogeneous `0`-cochain
+takes at `h` the image under `f` of its value at `φ h`. -/
+theorem cochainsMap_f_zero_apply (v : (TopRep.homogeneousCochains X).X 0) (h : H) :
+    ((_root_.ContinuousCohomology.cochainsMap φ f).f 0 v).val h = f.hom (v.val (φ h)) := by
+  rw [coe_cochainsMap_f_apply, resolutionMap_succ_apply,
+    _root_.ContinuousCohomology.resolutionMap_zero]
+
+/-- The cochain map of a compatible pair in degree `1`: the image of a homogeneous `1`-cochain
+takes at `(h₀, h₁)` the image under `f` of its value at `(φ h₀, φ h₁)`. -/
+theorem cochainsMap_f_one_apply (v : (TopRep.homogeneousCochains X).X 1) (h₀ h₁ : H) :
+    ((_root_.ContinuousCohomology.cochainsMap φ f).f 1 v).val h₀ h₁ =
+      f.hom (v.val (φ h₀) (φ h₁)) := by
+  rw [coe_cochainsMap_f_apply, resolutionMap_succ_apply, resolutionMap_succ_apply,
+    _root_.ContinuousCohomology.resolutionMap_zero]
 
 /-- The map on continuous cohomology induced by a compatible pair, on the class of a cocycle: it
 is the class of the image of the cocycle. -/

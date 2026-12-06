@@ -8,22 +8,22 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Orthonormal
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
+public import TauCeti.MeasureTheory.Function.Lp.Norm
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
-import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.LinearAlgebra.TensorProduct.Basic
 import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.MeasureTheory.Function.LpOrder
 import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
-import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.Analysis.Normed.Module.Quotient
 import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Indicator
-import TauCeti.MeasureTheory.Function.Lp.Norm
 public import TauCeti.MeasureTheory.Function.Lp.Submodule
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.AEScalarTests
+import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 
 /-!
 # Tensor extensions of operators between scalar Lebesgue spaces
@@ -70,29 +70,40 @@ General properties of the extension:
   space `Y`), of norm at most `‖T_Y‖`
   (`ContinuousLinearMap.HasTensorExtension.norm_tensorExtension_quotient_le`).
 
-The main result concerns positive operators over `𝕜 = ℝ` or `ℂ`
-(`ContinuousLinearMap.IsPositiveOnLp`): operators sending almost everywhere nonnegative real
-classes to such classes, in the order of `RCLike` (`open scoped ComplexOrder`). They are monotone
-(`ContinuousLinearMap.IsPositiveOnLp.ae_le_of_ae_le`) and satisfy `|re (T h)| ≤ re (T F)` whenever
-`|h| ≤ F` (`ContinuousLinearMap.IsPositiveOnLp.ae_abs_re_le_of_ae_norm_le`). For `1 ≤ p < ∞`,
-`1 ≤ q ≤ ∞` and every Banach space `X`, a positive `T` has a tensor extension to `X`
-(`ContinuousLinearMap.IsPositiveOnLp.hasTensorExtension`). It is dominated pointwise by `T`
-(`ContinuousLinearMap.IsPositiveOnLp.ae_norm_tensorExtension_le`): if `F ∈ Lᵖ(μ)` satisfies
-`‖f(s)‖ ≤ F(s)` almost everywhere, then `‖T_X f(t)‖ ≤ (T F)(t)` almost everywhere. Hence
-`‖T_X‖ ≤ ‖T‖`, with equality for a nonzero fibre
-(`ContinuousLinearMap.IsPositiveOnLp.norm_tensorExtension`).
+The main results hold over `𝕜 = ℝ` or `ℂ`, for `1 ≤ p < ∞`, `1 ≤ q ≤ ∞` and every Banach space
+`X`. Positivity of an operator (`ContinuousLinearMap.IsPositiveOnLp`) means that it sends almost
+everywhere nonnegative real classes to such classes, in the order of `RCLike`
+(`open scoped ComplexOrder`).
+
+* **Positive majorants.** Let `D : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` be a positive real operator with
+  `|T φ| ≤ D |φ|` almost everywhere for every `φ`. Then `T` has a tensor extension to `X`
+  (`ContinuousLinearMap.hasTensorExtension_of_ae_norm_le`), dominated pointwise by `D`: if
+  `‖f(s)‖ ≤ F(s)` almost everywhere, then `‖T_X f(t)‖ ≤ (D F)(t)` almost everywhere
+  (`ContinuousLinearMap.ae_norm_tensorExtension_le_of_ae_norm_le`). Hence `‖T_X‖ ≤ ‖D‖`
+  (`ContinuousLinearMap.norm_tensorExtension_le_of_ae_norm_le`). At `q = ∞`, if `D` takes values
+  in `TauCeti.linftySigma`, so does `T_X`
+  (`ContinuousLinearMap.tensorExtension_mem_linftySigma_of_ae_norm_le`).
+* **Positive operators.** A positive `T` is monotone
+  (`ContinuousLinearMap.IsPositiveOnLp.ae_le_of_ae_le`) and satisfies `|T h| ≤ re (T F)` whenever
+  `|h| ≤ F` (`ContinuousLinearMap.IsPositiveOnLp.ae_norm_le_re_of_ae_norm_le`), so `g ↦ re (T g)`
+  is a positive majorant of `T`. Hence `T` has a tensor extension to `X`
+  (`ContinuousLinearMap.IsPositiveOnLp.hasTensorExtension`), dominated pointwise by `T`
+  (`ContinuousLinearMap.IsPositiveOnLp.ae_norm_tensorExtension_le`), and `‖T_X‖ = ‖T‖` for a
+  nonzero fibre (`ContinuousLinearMap.IsPositiveOnLp.norm_tensorExtension`).
 
 ## Implementation notes
 
 The extension is built on the algebraic tensor product `Lᵖ(μ) ⊗ X`, which maps onto the span of
-the elementary tensors in `Lᵖ(μ; X)`. For a positive `T` the pointwise domination is first proved
-on finite sums of elementary tensors. A finite sum `g = ∑ (T φᵢ) ⊗ xᵢ` is almost everywhere
-separably valued, so countably many real functionals of norm at most one recover its norm
-(`TopologicalSpace.IsSeparable.exists_countable_dual_norming`). Each such functional `ψ`, extended
-to a `𝕜`-linear functional `φ` with real part `ψ`, satisfies `φ ∘ g = T (φ ∘ f)` for
-`f = ∑ φᵢ ⊗ xᵢ`, and positivity bounds the real part of `T (φ ∘ f)` by `T ‖f‖`. This gives the
-norm bound needed to extend by continuity (`LinearMap.extendOfBound`), and the domination passes
-to all of `Lᵖ(μ; X)` because real `L^q` is order closed.
+the elementary tensors in `Lᵖ(μ; X)`. For an operator `T` with a positive majorant `D` the
+pointwise domination is first proved on finite sums of elementary tensors. A finite sum
+`g = ∑ (T φᵢ) ⊗ xᵢ` is almost everywhere separably valued, so it is enough to bound the real
+parts of its scalar tests of norm at most one
+(`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`). Each scalar test `l`
+satisfies `l ∘ g = T (l ∘ f)` for `f = ∑ φᵢ ⊗ xᵢ`, and `|T (l ∘ f)| ≤ D |l ∘ f| ≤ D ‖f‖`. This
+gives the norm bound needed to extend by continuity (`LinearMap.extendOfBound`), and the
+domination passes to all of `Lᵖ(μ; X)` because real `L^q` is order closed. The same reduction to
+real parts of scalar tests on the scalar field shows that a positive operator is majorized by its
+real part.
 
 For a quotient `Y ⧸ N` by a closed subspace, a simple function with values in `Y ⧸ N` lifts,
 value by value, to a simple `Y`-valued function whose norm is at most `1 + ε` times its own. Two
@@ -599,40 +610,179 @@ theorem IsPositiveOnLp.ae_abs_re_le_of_ae_norm_le (hT : T.IsPositiveOnLp) {h F :
   rw [hre]
   exact abs_le.2 ⟨by linarith [h₂.1], h₁.1⟩
 
-/-- On finite sums of elementary tensors `f`, the termwise action of a positive operator is
-dominated pointwise by `T ‖f‖`. -/
-private theorem ae_norm_tensorToLp_rTensor_le (hT : T.IsPositiveOnLp) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
+/-- **Positive operators dominate their action on moduli.** If `T` is positive and `|h| ≤ F`,
+then `|T h| ≤ re (T F)` almost everywhere. -/
+theorem IsPositiveOnLp.ae_norm_le_re_of_ae_norm_le (hT : T.IsPositiveOnLp) {h F : Lp 𝕜 p μ}
+    (hF : ∀ᵐ s ∂μ, (‖h s‖ : 𝕜) ≤ F s) : ∀ᵐ t ∂ν, ‖T h t‖ ≤ re (T F t) := by
+  -- A functional `l` on `𝕜` of norm at most one is multiplication by `c = l 1`, with `‖c‖ ≤ 1`,
+  -- and `T` commutes with multiplication by `c`.
+  refine (Lp.aestronglyMeasurable _).ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) fun l hl ↦ ?_
+  have hc : ‖l 1‖ ≤ 1 := by simpa using l.le_of_opNorm_le hl 1
+  have hlz (z : 𝕜) : l z = l 1 * z := by simpa [mul_comm] using map_smul l z 1
+  have hre := hT.ae_abs_re_le_of_ae_norm_le (h := l 1 • h) (F := F) (by
+    filter_upwards [Lp.coeFn_smul (l 1) h, hF] with s hs hs'
+    rw [hs, Pi.smul_apply, smul_eq_mul, norm_mul]
+    exact (ofReal_le_ofReal.2 (mul_le_of_le_one_left (norm_nonneg _) hc)).trans hs')
+  filter_upwards [hre, Lp.coeFn_smul (l 1) (T h)] with t ht ht'
+  calc |re (l (T h t))| = |re (T (l 1 • h) t)| := by simp [hlz (T h t), ht']
+    _ ≤ re (T F t) := ht
+
+section Majorant
+
+/-! ### Operators with a positive majorant -/
+
+variable {D : Lp ℝ p μ →L[ℝ] Lp ℝ q ν}
+
+/-- On finite sums of elementary tensors `f`, the termwise action of an operator `T` with
+`|T φ| ≤ D |φ|` is dominated pointwise by `D ‖f‖`, for a positive real operator `D`. -/
+private theorem ae_norm_tensorToLp_rTensor_le (hD : D.IsPositiveOnLp)
+    (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
     ∀ᵐ r ∂ν, ‖Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t) r‖ ≤
-      re (T (Lp.ofRealLI 𝕜 p μ (Lp.normLp (Lp.tensorToLp 𝕜 X p μ t))) r) := by
+      D (Lp.normLp (Lp.tensorToLp 𝕜 X p μ t)) r := by
   set f := Lp.tensorToLp 𝕜 X p μ t
   set g := Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)
   -- Scalar tests commute with the termwise action.
-  have key (φ : StrongDual 𝕜 X) : φ.compLp g = T (φ.compLp f) := by
-    have : (φ.compLpL q ν : Lp X q ν →ₗ[𝕜] Lp 𝕜 q ν) ∘ₗ Lp.tensorToLp 𝕜 X q ν ∘ₗ
+  have key (l : StrongDual 𝕜 X) : l.compLp g = T (l.compLp f) := by
+    have : (l.compLpL q ν : Lp X q ν →ₗ[𝕜] Lp 𝕜 q ν) ∘ₗ Lp.tensorToLp 𝕜 X q ν ∘ₗ
         (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X =
-        (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν) ∘ₗ (φ.compLpL p μ : Lp X p μ →ₗ[𝕜] Lp 𝕜 p μ) ∘ₗ
+        (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν) ∘ₗ (l.compLpL p μ : Lp X p μ →ₗ[𝕜] Lp 𝕜 p μ) ∘ₗ
           Lp.tensorToLp 𝕜 X p μ :=
       TensorProduct.ext' fun ψ x ↦ by simp
     exact LinearMap.congr_fun this t
-  -- Countably many real functionals recover the norm on an a.e. range of `g`.
-  obtain ⟨K, hK, hgK⟩ := (Lp.aestronglyMeasurable g).isSeparable_ae_range
-  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
-  have := IsScalarTower.restrictScalars ℝ 𝕜 X
-  obtain ⟨D, hDc, hD₁, hDn⟩ := hK.exists_countable_dual_norming (𝕜 := ℝ)
-  have hψ : ∀ ψ ∈ D, ∀ᵐ r ∂ν, ‖ψ (g r)‖ ≤ re (T (Lp.ofRealLI 𝕜 p μ (Lp.normLp f)) r) := by
-    intro ψ hψ
-    set φ : StrongDual 𝕜 X := ψ.extendRCLike
-    have hφ : ‖φ‖ ≤ 1 := (StrongDual.norm_extendRCLike ψ).trans_le (hD₁ ψ hψ)
-    have hre := hT.ae_abs_re_le_of_ae_norm_le (h := φ.compLp f)
-      (F := Lp.ofRealLI 𝕜 p μ (Lp.normLp f)) (by
-        filter_upwards [φ.coeFn_compLp f, Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) f] with s hs hs'
-        rw [hs, hs', ofReal_le_ofReal]
-        exact (φ.le_of_opNorm_le hφ (f s)).trans_eq (one_mul _))
-    rw [← key] at hre
-    filter_upwards [hre, φ.coeFn_compLp g] with r hr hr'
-    rwa [hr', StrongDual.re_extendRCLike_apply, ← Real.norm_eq_abs] at hr
-  filter_upwards [hgK, (ae_ball_iff hDc).2 hψ] with r hr hr'
-  exact (hDn _ hr).2 fun _ ⟨ψ, hψ, hψr⟩ ↦ hψr ▸ hr' ψ hψ
+  -- Functionals of norm at most one recover the norm of `g`.
+  refine (Lp.aestronglyMeasurable g).ae_norm_le_of_forall_ae_abs_re_le (𝕜 := 𝕜) fun l hl ↦ ?_
+  -- `‖l ∘ f‖ ≤ ‖f‖` pointwise, and the positive operator `D` is monotone.
+  have hmono := hD.ae_le_of_ae_le (φ := Lp.normLp (l.compLp f)) (ψ := Lp.normLp f) (by
+    filter_upwards [Lp.coeFn_normLp (l.compLp f), Lp.coeFn_normLp f, l.coeFn_compLp f]
+      with s h₁ h₂ h₃
+    rw [h₁, h₂, h₃]
+    exact (l.le_of_opNorm_le hl (f s)).trans_eq (one_mul _))
+  filter_upwards [hTD (l.compLp f), hmono, l.coeFn_compLp g] with r hr hm hg
+  rw [← key, hg] at hr
+  exact (abs_re_le_norm _).trans (hr.trans hm)
+
+omit [NormedSpace 𝕜 X] in
+/-- A pointwise bound by `D ‖f‖` gives the norm bound `‖D‖ ‖f‖`. -/
+private theorem norm_le_of_ae_norm_le {u : Lp X q ν} {f : Lp X p μ}
+    (hu : ∀ᵐ r ∂ν, ‖u r‖ ≤ D (Lp.normLp f) r) : ‖u‖ ≤ ‖D‖ * ‖f‖ :=
+  calc ‖u‖ ≤ ‖D (Lp.normLp f)‖ :=
+        Lp.norm_le_norm_of_ae_le (by
+          filter_upwards [hu] with r hr
+          exact hr.trans (Real.le_norm_self _))
+    _ ≤ ‖D‖ * ‖Lp.normLp f‖ := le_opNorm _ _
+    _ = ‖D‖ * ‖f‖ := by rw [Lp.norm_normLp]
+
+variable (X) in
+/-- **Operators with a positive majorant extend to Bochner spaces.** For `p < ∞`, if a positive
+real operator `D : Lᵖ(μ; ℝ) → L^q(ν; ℝ)` satisfies `|T φ| ≤ D |φ|` almost everywhere for every
+`φ`, then `T : Lᵖ(μ) → L^q(ν)` has a tensor extension to every Banach space `X`. -/
+theorem hasTensorExtension_of_ae_norm_le [CompleteSpace X] (hp : p ≠ ∞) (hD : D.IsPositiveOnLp)
+    (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) : T.HasTensorExtension X :=
+  hasTensorExtension_of_norm_le hp fun t ↦
+    norm_le_of_ae_norm_le (ae_norm_tensorToLp_rTensor_le hD hTD t)
+
+/-- The extension of an operator with a positive majorant `D` is dominated by `D ‖f‖`. -/
+private theorem ae_norm_tensorExtension_le_normLp (hp : p ≠ ∞) (hD : D.IsPositiveOnLp)
+    (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) (f : Lp X p μ) :
+    ∀ᵐ t ∂ν, ‖T.tensorExtension X f t‖ ≤ D (Lp.normLp f) t := by
+  by_cases h : T.HasTensorExtension X
+  swap
+  · -- Without an extension, `T_X f = 0`.
+    have h0 : T.tensorExtension X f = 0 := by
+      rw [tensorExtension_zero_of_not_hasTensorExtension h, zero_apply]
+    filter_upwards [hD.ae_nonneg ((Lp.coeFn_nonneg _).2 (Lp.normLp_nonneg f)),
+      Lp.coeFn_zero X q ν] with t ht ht0
+    rwa [h0, ht0, Pi.zero_apply, norm_zero]
+  -- Compare the two sides in real `L^q`, which is order closed.
+  have hmem (f : Lp X p μ) : Lp.normLp (T.tensorExtension X f) ≤ D (Lp.normLp f) ↔
+      ∀ᵐ t ∂ν, ‖T.tensorExtension X f t‖ ≤ D (Lp.normLp f) t := by
+    rw [← Lp.coeFn_le]
+    refine Filter.eventually_congr ?_
+    filter_upwards [Lp.coeFn_normLp (T.tensorExtension X f)] with t ht
+    rw [ht]
+  have hclosed : IsClosed {f : Lp X p μ | Lp.normLp (T.tensorExtension X f) ≤ D (Lp.normLp f)} :=
+    isClosed_le (Lp.continuous_normLp.comp (T.tensorExtension X).continuous)
+      (D.continuous.comp Lp.continuous_normLp)
+  refine (hmem f).1 <| (Lp.denseRange_tensorToLp (𝕜 := 𝕜) hp).induction_on f hclosed fun t ↦ ?_
+  rw [hmem, h.tensorExtension_tensorToLp]
+  exact ae_norm_tensorToLp_rTensor_le hD hTD t
+
+/-- **Pointwise domination by a positive majorant.** For `p < ∞`, if a positive real operator `D`
+satisfies `|T φ| ≤ D |φ|` almost everywhere, then the extension of `T` satisfies
+`‖T_X f(t)‖ ≤ (D F)(t)` almost everywhere whenever `‖f(s)‖ ≤ F(s)` almost everywhere. -/
+theorem ae_norm_tensorExtension_le_of_ae_norm_le (hp : p ≠ ∞) (hD : D.IsPositiveOnLp)
+    (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) {f : Lp X p μ}
+    {F : Lp ℝ p μ} (hF : ∀ᵐ s ∂μ, ‖f s‖ ≤ F s) :
+    ∀ᵐ t ∂ν, ‖T.tensorExtension X f t‖ ≤ D F t := by
+  have hle := hD.ae_le_of_ae_le (φ := Lp.normLp f) (ψ := F) (by
+    filter_upwards [Lp.coeFn_normLp f, hF] with s hs hs'
+    rwa [hs])
+  filter_upwards [ae_norm_tensorExtension_le_normLp hp hD hTD f, hle] with t ht hle
+  exact ht.trans hle
+
+/-- For `p < ∞`, the extension of an operator with a positive majorant `D` has norm at most
+`‖D‖`. -/
+theorem norm_tensorExtension_le_of_ae_norm_le (hp : p ≠ ∞) (hD : D.IsPositiveOnLp)
+    (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t) :
+    ‖T.tensorExtension X‖ ≤ ‖D‖ :=
+  opNorm_le_bound _ (norm_nonneg _) fun f ↦
+    norm_le_of_ae_norm_le (ae_norm_tensorExtension_le_normLp hp hD hTD f)
+
+/-- At `q = ∞` and `p < ∞`, if a positive majorant of `T` takes values in the classes supported
+on a σ-finite set (`TauCeti.linftySigma`), then so does the extension of `T`. -/
+theorem tensorExtension_mem_linftySigma_of_ae_norm_le (hp : p ≠ ∞)
+    {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 ∞ ν} {D : Lp ℝ p μ →L[ℝ] Lp ℝ ∞ ν} (hD : D.IsPositiveOnLp)
+    (hTD : ∀ φ : Lp 𝕜 p μ, ∀ᵐ t ∂ν, ‖T φ t‖ ≤ D (Lp.normLp φ) t)
+    (hDσ : ∀ g, D g ∈ linftySigma ℝ ℝ ν) (f : Lp X p μ) :
+    T.tensorExtension X f ∈ linftySigma 𝕜 X ν := by
+  refine mem_linftySigma_iff.2 <| AEFinStronglyMeasurable.mono
+    (mem_linftySigma_iff.1 (hDσ (Lp.normLp f))) (Lp.aestronglyMeasurable _) ?_
+  filter_upwards [ae_norm_tensorExtension_le_normLp hp hD hTD f] with t ht
+  exact ht.trans (Real.le_norm_self _)
+
+end Majorant
+
+/-! ### Positive operators -/
+
+/-- The real operator `g ↦ re (T g)` on real classes: a positive majorant of `T` when `T` is
+positive. -/
+private def reRestrict (T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν) : Lp ℝ p μ →L[ℝ] Lp ℝ q ν :=
+  Lp.reCLM 𝕜 q ν ∘L T.restrictScalars ℝ ∘L (Lp.ofRealLI 𝕜 p μ).toContinuousLinearMap
+
+private theorem coeFn_reRestrict (g : Lp ℝ p μ) :
+    reRestrict T g =ᵐ[ν] fun t ↦ re (T (Lp.ofRealLI 𝕜 p μ g) t) :=
+  Lp.coeFn_reCLM _
+
+private theorem norm_reRestrict_le : ‖reRestrict T‖ ≤ ‖T‖ :=
+  opNorm_le_bound _ (norm_nonneg _) fun g ↦
+    calc ‖reRestrict T g‖ ≤ ‖T (Lp.ofRealLI 𝕜 p μ g)‖ :=
+          Lp.norm_le_norm_of_ae_le (by
+            filter_upwards [coeFn_reRestrict (T := T) g] with t ht
+            rw [ht, Real.norm_eq_abs]
+            exact abs_re_le_norm _)
+      _ ≤ ‖T‖ * ‖g‖ := (le_opNorm _ _).trans_eq (by rw [LinearIsometry.norm_map])
+
+private theorem IsPositiveOnLp.isPositiveOnLp_reRestrict (hT : T.IsPositiveOnLp) :
+    (reRestrict T).IsPositiveOnLp := fun g hg ↦ by
+  filter_upwards [coeFn_reRestrict (T := T) g, hT.ae_nonneg (φ := Lp.ofRealLI 𝕜 p μ g) (by
+    filter_upwards [Lp.coeFn_ofRealLI (𝕜 := 𝕜) g, hg] with s hs hs'
+    rw [hs]
+    exact ofReal_nonneg.2 hs')] with t ht ht'
+  rw [ht]
+  exact (nonneg_iff.1 ht').1
+
+private theorem IsPositiveOnLp.ae_norm_le_reRestrict (hT : T.IsPositiveOnLp) (φ : Lp 𝕜 p μ) :
+    ∀ᵐ t ∂ν, ‖T φ t‖ ≤ reRestrict T (Lp.normLp φ) t := by
+  filter_upwards [hT.ae_norm_le_re_of_ae_norm_le (Lp.coeFn_ofRealLI_normLp φ).symm.le,
+    coeFn_reRestrict (T := T) (Lp.normLp φ)] with t ht ht'
+  rwa [ht']
+
+variable (X) in
+/-- **Positive operators extend to Bochner spaces.** For `p < ∞`, a positive operator
+`T : Lᵖ(μ) → L^q(ν)` has a tensor extension to every Banach space `X`. -/
+theorem IsPositiveOnLp.hasTensorExtension [CompleteSpace X] (hp : p ≠ ∞)
+    (hT : T.IsPositiveOnLp) : T.HasTensorExtension X :=
+  hasTensorExtension_of_ae_norm_le X hp hT.isPositiveOnLp_reRestrict hT.ae_norm_le_reRestrict
 
 omit [NormedSpace 𝕜 X] in
 /-- A positive operator sends the class of `s ↦ ‖f(s)‖` to an almost everywhere nonnegative
@@ -644,55 +794,6 @@ private theorem ae_nonneg_ofRealLI_normLp (hT : T.IsPositiveOnLp) (f : Lp X p μ
     rw [hs]
     exact ofReal_nonneg.2 (norm_nonneg _))
 
-omit [NormedSpace 𝕜 X] in
-/-- A pointwise bound by `re (T ‖f‖)` gives the norm bound `‖T‖ ‖f‖`. -/
-private theorem norm_le_of_ae_norm_le_re {u : Lp X q ν} {f : Lp X p μ}
-    (hu : ∀ᵐ r ∂ν, ‖u r‖ ≤ re (T (Lp.ofRealLI 𝕜 p μ (Lp.normLp f)) r)) : ‖u‖ ≤ ‖T‖ * ‖f‖ :=
-  calc ‖u‖ ≤ ‖T (Lp.ofRealLI 𝕜 p μ (Lp.normLp f))‖ :=
-        Lp.norm_le_norm_of_ae_le (by
-          filter_upwards [hu] with r hr
-          exact hr.trans (re_le_norm _))
-    _ ≤ ‖T‖ * ‖Lp.ofRealLI 𝕜 p μ (Lp.normLp f)‖ := le_opNorm _ _
-    _ = ‖T‖ * ‖f‖ := by rw [LinearIsometry.norm_map, Lp.norm_normLp]
-
-variable (X) in
-/-- **Positive operators extend to Bochner spaces.** For `p < ∞`, a positive operator
-`T : Lᵖ(μ) → L^q(ν)` has a tensor extension to every Banach space `X`. -/
-theorem IsPositiveOnLp.hasTensorExtension [CompleteSpace X] (hp : p ≠ ∞)
-    (hT : T.IsPositiveOnLp) : T.HasTensorExtension X :=
-  hasTensorExtension_of_norm_le hp fun t ↦
-    norm_le_of_ae_norm_le_re (ae_norm_tensorToLp_rTensor_le hT t)
-
-/-- The extension of a positive operator is dominated by `T ‖f‖`, with real parts. -/
-private theorem ae_norm_tensorExtension_le_re (hp : p ≠ ∞) (hT : T.IsPositiveOnLp)
-    (f : Lp X p μ) :
-    ∀ᵐ t ∂ν, ‖T.tensorExtension X f t‖ ≤ re (T (Lp.ofRealLI 𝕜 p μ (Lp.normLp f)) t) := by
-  by_cases h : T.HasTensorExtension X
-  swap
-  · -- Without an extension, `T_X f = 0`.
-    have h0 : T.tensorExtension X f = 0 := by
-      rw [tensorExtension_zero_of_not_hasTensorExtension h, zero_apply]
-    filter_upwards [ae_nonneg_ofRealLI_normLp hT f, Lp.coeFn_zero X q ν] with t ht ht0
-    rw [h0, ht0, Pi.zero_apply, norm_zero]
-    exact (nonneg_iff.1 ht).1
-  -- Compare the two sides in real `L^q`, which is order closed.
-  have hmem (f : Lp X p μ) : Lp.normLp (T.tensorExtension X f) ≤
-      Lp.reCLM 𝕜 q ν (T (Lp.ofRealLI 𝕜 p μ (Lp.normLp f))) ↔
-      ∀ᵐ t ∂ν, ‖T.tensorExtension X f t‖ ≤ re (T (Lp.ofRealLI 𝕜 p μ (Lp.normLp f)) t) := by
-    rw [← Lp.coeFn_le]
-    refine Filter.eventually_congr ?_
-    filter_upwards [Lp.coeFn_normLp (T.tensorExtension X f),
-      Lp.coeFn_reCLM (T (Lp.ofRealLI 𝕜 p μ (Lp.normLp f)))] with t ht ht'
-    rw [ht, ht']
-  have hclosed : IsClosed {f : Lp X p μ | Lp.normLp (T.tensorExtension X f) ≤
-      Lp.reCLM 𝕜 q ν (T (Lp.ofRealLI 𝕜 p μ (Lp.normLp f)))} :=
-    isClosed_le (Lp.continuous_normLp.comp (T.tensorExtension X).continuous)
-      ((Lp.reCLM 𝕜 q ν).continuous.comp
-        (T.continuous.comp ((Lp.ofRealLI 𝕜 p μ).continuous.comp Lp.continuous_normLp)))
-  refine (hmem f).1 <| (Lp.denseRange_tensorToLp (𝕜 := 𝕜) hp).induction_on f hclosed fun t ↦ ?_
-  rw [hmem, h.tensorExtension_tensorToLp]
-  exact ae_norm_tensorToLp_rTensor_le hT t
-
 /-- **Pointwise domination.** For `p < ∞`, the extension of a positive operator `T` satisfies
 `‖T_X f(t)‖ ≤ (T F)(t)` almost everywhere whenever `‖f(s)‖ ≤ F(s)` almost everywhere, in the
 order of `RCLike`. In particular this holds for `F` the class of `s ↦ ‖f(s)‖`. -/
@@ -702,8 +803,10 @@ theorem IsPositiveOnLp.ae_norm_tensorExtension_le (hp : p ≠ ∞) (hT : T.IsPos
   have hle := hT.ae_le_of_ae_le (φ := Lp.ofRealLI 𝕜 p μ (Lp.normLp f)) (ψ := F) (by
     filter_upwards [Lp.coeFn_ofRealLI_normLp (𝕜 := 𝕜) f, hF] with s hs hs'
     rwa [hs])
-  filter_upwards [ae_norm_tensorExtension_le_re hp hT f, hle, ae_nonneg_ofRealLI_normLp hT f]
-    with t ht hle hnonneg
+  filter_upwards [ae_norm_tensorExtension_le_normLp hp hT.isPositiveOnLp_reRestrict
+      hT.ae_norm_le_reRestrict f, coeFn_reRestrict (T := T) (Lp.normLp f), hle,
+    ae_nonneg_ofRealLI_normLp hT f] with t ht hre hle hnonneg
+  rw [hre] at ht
   refine le_trans ?_ hle
   rw [le_iff_re_im] at hnonneg ⊢
   rw [ofReal_re, ofReal_im, ← hnonneg.2, map_zero]
@@ -712,8 +815,8 @@ theorem IsPositiveOnLp.ae_norm_tensorExtension_le (hp : p ≠ ∞) (hT : T.IsPos
 /-- For `p < ∞`, the extension of a positive operator has norm at most `‖T‖`. -/
 theorem IsPositiveOnLp.norm_tensorExtension_le (hp : p ≠ ∞) (hT : T.IsPositiveOnLp) :
     ‖T.tensorExtension X‖ ≤ ‖T‖ :=
-  opNorm_le_bound _ (norm_nonneg _) fun f ↦
-    norm_le_of_ae_norm_le_re (ae_norm_tensorExtension_le_re hp hT f)
+  (norm_tensorExtension_le_of_ae_norm_le hp hT.isPositiveOnLp_reRestrict
+    hT.ae_norm_le_reRestrict).trans norm_reRestrict_le
 
 /-- **The extension is isometric.** For `p < ∞` and a nonzero fibre, the extension of a positive
 operator `T` has norm `‖T‖`. -/

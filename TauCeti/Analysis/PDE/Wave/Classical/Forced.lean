@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Wave.Classical.Basic
-public import TauCeti.Analysis.PDE.Wave.WeakSolution
+public import TauCeti.Analysis.PDE.Wave.Duhamel.Basic
 import TauCeti.Analysis.Calculus.IntervalIntegral.ParametricPrimitive
 import TauCeti.Analysis.Distribution.SchwartzSpace.ContinuousFamily
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp

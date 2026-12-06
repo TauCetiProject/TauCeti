@@ -37,11 +37,13 @@ masses `f ω / Σ_{ω' ∈ S} f ω'`.
 
 ## Main definitions
 
+* `TauCeti.IsDegenerate` — a measure is degenerate when it is a point mass.
 * `TauCeti.finiteBoltzmannMeasure` — the measure on a finite set with masses proportional to a
   real weight.
 
 ## Main results
 
+* `TauCeti.IsDegenerate.map` — an a.e.-measurable image of a degenerate measure is degenerate.
 * `MeasureTheory.StronglyMeasurable.integrable_sum_dirac` — summability of weighted norms
   implies integrability against an arbitrarily indexed sum of finite Dirac masses.
 * `MeasureTheory.Measure.dirac_real_Iic` — the cumulative mass of a Dirac measure on a preorder.
@@ -245,6 +247,34 @@ theorem support_sum_subtype_smul_dirac [OpensMeasurableSpace X] {S : Set X} {w :
 end SumDirac
 
 end MeasureTheory.Measure
+
+namespace TauCeti
+
+section Degenerate
+
+variable {α : Type*} [MeasurableSpace α]
+
+/-- A measure is degenerate when it is a point mass. -/
+def IsDegenerate (μ : Measure α) : Prop := ∃ c : α, μ = Measure.dirac c
+
+/-- The defining property of a degenerate measure. -/
+theorem isDegenerate_iff {μ : Measure α} : IsDegenerate μ ↔ ∃ c : α, μ = Measure.dirac c :=
+  Iff.rfl
+
+/-- A Dirac measure is degenerate. -/
+@[simp]
+theorem isDegenerate_dirac (c : α) : IsDegenerate (Measure.dirac c) :=
+  ⟨c, rfl⟩
+
+/-- The image of a degenerate measure under an almost everywhere measurable map is degenerate. -/
+theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h : IsDegenerate μ)
+    {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
+  obtain ⟨c, rfl⟩ := h
+  exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
+
+end Degenerate
+
+end TauCeti
 
 /-! ### Counting measures of multisets -/
 
