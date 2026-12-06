@@ -46,6 +46,8 @@ it, and two such cocycles have the same class exactly when they differ by a homo
   additive inverses has the same property.
 * `TopRep.homogeneousCochains.eq_d_zero_apply_of_d_eq_zero`: a homogeneous zero-cocycle is
   constant.
+* `TopRep.homogeneousCochains.zero_apply_eq_ρ_apply_one`: a homogeneous zero-cochain is
+  determined by its value at `1`: `a g = g • a 1`.
 * `TopRep.homogeneousCochains.apply_eq_ρ_apply_one`: a homogeneous one-cochain is determined by
   its values at `(1, g)`: `a g₀ g₁ = g₀ • a 1 (g₀⁻¹ * g₁)`.
 * `TopRep.homogeneousCochains.d_zero_apply`: the differential of a homogeneous zero-cochain,
@@ -146,6 +148,13 @@ theorem homogeneousCochains.eq_d_zero_apply_of_d_eq_zero
   have h := congrArg (fun F : (resolutionX X 2).V ↦ F 1) hd
   rw [hom_d_succ_apply_apply, ContinuousMap.zero_apply] at h
   exact sub_eq_zero.mp h
+
+/-- A homogeneous zero-cochain is determined by its value at `1`: `a g = g • a 1`, by invariance
+under `g`. -/
+theorem homogeneousCochains.zero_apply_eq_ρ_apply_one (a : (homogeneousCochains X).X 0) (g : G) :
+    a.val g = X.ρ g (a.val 1) := by
+  have h := congrArg (fun F : C(G, X.V) ↦ F g) (a.property g)
+  simpa only [ContRepresentation.coind₁_apply_apply, inv_mul_cancel] using h.symm
 
 /-- A homogeneous one-cochain is determined by its values at `(1, g)`:
 `a g₀ g₁ = g₀ • a 1 (g₀⁻¹ * g₁)`, by invariance under `g₀`. -/

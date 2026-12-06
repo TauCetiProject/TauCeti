@@ -195,20 +195,15 @@ theorem splittingClass_eq_zero_iff [Nonempty S.AddSection] :
       TopRep.cochainClass_eq_cochainClass_iff (j := 0) rfl] at h
     obtain ⟨b, hb⟩ : ∃ b, S.splittingCochain s - 0 =
         ((TopRep.homogeneousCochains (PointwiseHom.topRep G C A)).d 0 1).hom b := h
-    -- a homogeneous `0`-cochain is `g ↦ g • u` for its value `u` at `1`
-    have hbg (g : G) : b.val g = (PointwiseHom.topRep G C A).ρ g (b.val 1) := by
-      have h := congrArg (fun F : C(G, (PointwiseHom.topRep G C A).V) => F g) (b.property g)
-      simpa only [ContRepresentation.coind₁_apply_apply, inv_mul_cancel] using h.symm
-    obtain ⟨u, hu⟩ : ∃ u : PointwiseHom G C A, u = b.val 1 := ⟨_, rfl⟩
-    refine ⟨(-u) +ᵥ s, fun g => ?_⟩
+    -- `b` is `g ↦ g • u` for its value `u` at `1`, read in `Hom_pt(C, A)`
+    let u : PointwiseHom G C A := b.val 1
+    refine ⟨-u +ᵥ s, fun g => ?_⟩
     have hg : (g • s -ᵥ s : PointwiseHom G C A) = g • u - u := by
-      have h1 := congrArg (fun z : (TopRep.homogeneousCochains (PointwiseHom.topRep G C A)).X 1 =>
-        (z.val : C(G, C(G, (PointwiseHom.topRep G C A).V))) 1 g) hb
-      beta_reduce at h1
-      rw [sub_zero, TopRep.homogeneousCochains.d_zero_apply, hbg, ← hu,
-        PointwiseHom.topRep_ρ_apply] at h1
-      refine Eq.trans ?_ h1
-      rw [splittingCochain_apply, one_smul]
+      have h1 := congr(($hb).val 1 g)
+      rw [sub_zero, TopRep.homogeneousCochains.d_zero_apply,
+        TopRep.homogeneousCochains.zero_apply_eq_ρ_apply_one b g, PointwiseHom.topRep_ρ_apply g u,
+        splittingCochain_apply, one_smul] at h1
+      exact h1
     rw [← vsub_eq_zero_iff_eq, AddSection.smul_vadd, vadd_vsub_vadd_comm, hg, smul_neg]
     abel
   · rintro ⟨s, hs⟩
@@ -267,7 +262,13 @@ private theorem cochainsMap_incl_splittingCochain (s : S.AddSection) :
     (d_orbitCochain_apply (PointwiseHom.topRep G C B) _ _ g₀ g₁).symm
   rw [PointwiseHom.topRep_ρ_apply, PointwiseHom.topRep_ρ_apply]
   -- in degree `1` the cochain map of `topRepMap S.incl _` applies it pointwise
-  -- (`coe_cochainsMap_f_apply`, `resolutionMap_succ_apply`, `resolutionMap_zero`)
+  refine (congrArg (fun F : C(G, C(G, (PointwiseHom.topRep G C B).V)) => F g₀ g₁)
+    (coe_cochainsMap_f_apply _ _ 1 (S.splittingCochain s))).trans ?_
+  refine (congrArg (fun F : C(G, (PointwiseHom.topRep G C B).V) => F g₁)
+    (resolutionMap_succ_apply _ _ 1 _ g₀)).trans ?_
+  refine (resolutionMap_succ_apply _ _ 0 _ g₁).trans ?_
+  refine (congrArg (fun φ : _ ⟶ PointwiseHom.topRep G C B => φ.hom _)
+    (resolutionMap_zero _ _)).trans ?_
   refine (PointwiseHom.topRepMap_hom_apply S.incl S.incl_equivariant _).trans ?_
   refine PointwiseHom.ext fun c' => ?_
   have key : S.incl ((g₁ • s -ᵥ g₀ • s : PointwiseHom G C A) c') =

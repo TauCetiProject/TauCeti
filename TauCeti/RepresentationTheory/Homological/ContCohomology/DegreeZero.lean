@@ -49,7 +49,8 @@ functoriality precomposes with `φ`, and `φ 1 = 1`, which is the whole content.
   vector, a representative of its degree-zero class (`π_degreeZeroCocycle`).
 * `TauCeti.ContinuousCohomology.zeroIsoNatIso`: `H⁰_cont(G, -) ≅ (-)^G` as functors.
 * `TauCeti.ContinuousCohomology.orbitCochain`: the homogeneous `0`-cochain `g ↦ g • v` of a vector
-  with continuous orbit map, with its differential `d_orbitCochain_apply`.
+  with continuous orbit map, with its differential `d_orbitCochain_apply`; every homogeneous
+  `0`-cochain is one (`eq_orbitCochain`).
 
 ## Main results
 
@@ -303,7 +304,8 @@ end Class
 section OrbitCochain
 
 /-- **The homogeneous `0`-cochain of a vector with continuous orbit map**: `g ↦ g • v`. Every
-homogeneous `0`-cochain is of this form, for `v` its value at `1`. It is a cocycle exactly when
+homogeneous `0`-cochain is of this form, for `v` its value at `1`
+(`TauCeti.ContinuousCohomology.eq_orbitCochain`). It is a cocycle exactly when
 `v` is invariant, when it is the constant cocycle `degreeZeroCocycle X v`
 (`TauCeti.ContinuousCohomology.orbitCochain_eq_iCycles_degreeZeroCocycle`), and its differential is
 `(g₀, g₁) ↦ g₁ • v - g₀ • v` (`TauCeti.ContinuousCohomology.d_orbitCochain_apply`). -/
@@ -319,6 +321,11 @@ def orbitCochain (X : TopRep R G) (v : X.V) (hv : Continuous fun g => X.ρ g v) 
 theorem orbitCochain_apply (X : TopRep R G) (v : X.V) (hv : Continuous fun g => X.ρ g v) (g : G) :
     (orbitCochain X v hv).val g = X.ρ g v := (rfl)
 
+/-- Every homogeneous `0`-cochain is the homogeneous `0`-cochain of its value at `1`. -/
+theorem eq_orbitCochain {X : TopRep R G} (a : (homogeneousCochains X).X 0)
+    (hv : Continuous fun g => X.ρ g (a.val 1)) : a = orbitCochain X (a.val 1) hv :=
+  Subtype.ext (ContinuousMap.ext (homogeneousCochains.zero_apply_eq_ρ_apply_one a))
+
 /-- The differential of the homogeneous `0`-cochain of `v` is `(g₀, g₁) ↦ g₁ • v - g₀ • v`. -/
 theorem d_orbitCochain_apply (X : TopRep R G) (v : X.V) (hv : Continuous fun g => X.ρ g v)
     (g₀ g₁ : G) :
@@ -332,9 +339,15 @@ theorem cochainsMap_orbitCochain {X Y : TopRep R G} (f : X ⟶ Y) {v : X.V}
     (hfv : f.hom v = w) :
     (cochainsMap (ContinuousMonoidHom.id G) f).f 0 (orbitCochain X v hv) = orbitCochain Y w hw := by
   subst hfv
-  -- in degree `0` the cochain map of `f` is postcomposition with `f` (`coe_cochainsMap_f_apply`,
-  -- `resolutionMap_succ_apply`, `resolutionMap_zero`), so this is `f (g • v) = g • f v`
-  exact Subtype.ext (ContinuousMap.ext fun g => f.hom.isIntertwining g v)
+  refine Subtype.ext (ContinuousMap.ext fun g => ?_)
+  -- in degree `0` the cochain map of `f` is postcomposition with `f`, so this is
+  -- `f (g • v) = g • f v`
+  refine (congrArg (fun F : C(G, Y.V) => F g)
+    (coe_cochainsMap_f_apply (ContinuousMonoidHom.id G) f 0 (orbitCochain X v hv))).trans ?_
+  refine (resolutionMap_succ_apply (ContinuousMonoidHom.id G) f 0 _ g).trans ?_
+  refine (congrArg (fun φ : _ ⟶ Y => φ.hom _)
+    (resolutionMap_zero (ContinuousMonoidHom.id G) f)).trans ?_
+  exact f.hom.isIntertwining g v
 
 /-- The homogeneous `0`-cochain of an invariant vector is its constant `0`-cocycle. -/
 theorem orbitCochain_eq_iCycles_degreeZeroCocycle (X : TopRep R G) (v : X.V)
