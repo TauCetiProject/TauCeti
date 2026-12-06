@@ -151,6 +151,22 @@ theorem periodAction_baseChange {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module
   | tmul b v => simp [f.isIntertwining]
   | add x y hx hy => simp [hx, hy]
 
+/-- Base change along a `G`-equivariant linear equivalence `e : V₁ ≃ₗ[F] V₂` preserves and reflects
+eigenvectors of the diagonal `G`-action `periodAction B`. -/
+theorem periodAction_eq_smul_iff_of_equiv {V₁ V₂ : Type*} [AddCommMonoid V₁] [Module F V₁]
+    [AddCommMonoid V₂] [Module F V₂] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
+    (e : V₁ ≃ₗ[F] V₂) (he : ∀ (g : G) (v : V₁), ρ₂ g (e v) = e (ρ₁ g v)) (g : G) (c : B)
+    (v : B ⊗[F] V₁) :
+    ρ₂.periodAction B g (e.toLinearMap.baseChange B v) = c • e.toLinearMap.baseChange B v ↔
+      ρ₁.periodAction B g v = c • v := by
+  let p : ρ₁.IntertwiningMap ρ₂ :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap ρ₁ ρ₂ e.toLinearMap (fun g x ↦ (he g x).symm)
+  have hact : ρ₂.periodAction B g (e.toLinearMap.baseChange B v) =
+      e.toLinearMap.baseChange B (ρ₁.periodAction B g v) :=
+    periodAction_baseChange p g v
+  rw [hact, ← map_smul, ← LinearEquiv.coe_baseChange]
+  exact (e.baseChange F B V₁ V₂).injective.eq_iff
+
 variable (B) in
 /-- The diagonal period action on `B ⊗[F] V`, packaged as an `F`-linear representation of `G`. -/
 noncomputable def periodRepresentation : Representation F G (B ⊗[F] V) :=
@@ -235,6 +251,43 @@ theorem periodInvariants.map_comp (g : ρ₂.IntertwiningMap ρ₃) (f : ρ₁.I
       (periodInvariants.map B E g).comp (periodInvariants.map B E f) := by
   ext x
   simp [LinearMap.baseChange_comp]
+
+/-- A `G`-equivariant linear equivalence `e : V₁ ≃ₗ[F] V₂` induces an `E`-linear equivalence
+between the period invariants `ρ₁.periodInvariants B E` and `ρ₂.periodInvariants B E`. -/
+def periodInvariantsEquiv (e : V₁ ≃ₗ[F] V₂) (he : ∀ (g : G) (v : V₁), ρ₂ g (e v) = e (ρ₁ g v)) :
+    ρ₁.periodInvariants B E ≃ₗ[E] ρ₂.periodInvariants B E :=
+  let p : ρ₁.IntertwiningMap ρ₂ :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap ρ₁ ρ₂ e.toLinearMap (fun g x ↦ (he g x).symm)
+  let q : ρ₂.IntertwiningMap ρ₁ :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap ρ₂ ρ₁ e.symm.toLinearMap
+      (fun g y ↦ e.injective <| by simp [← he g])
+  LinearEquiv.ofLinearMap (periodInvariants.map B E p) (periodInvariants.map B E q)
+    (by
+      rw [← periodInvariants.map_comp]
+      have hpq : p.comp q = IntertwiningMap.id ρ₂ := by ext y; simp [p, q]
+      rw [hpq, periodInvariants.map_id])
+    (by
+      rw [← periodInvariants.map_comp]
+      have hqp : q.comp p = IntertwiningMap.id ρ₁ := by ext x; simp [p, q]
+      rw [hqp, periodInvariants.map_id])
+
+/-- Applying `periodInvariantsEquiv` agrees with `e.toLinearMap.baseChange B` on underlying
+elements of `B ⊗[F] V₁`. -/
+@[simp]
+theorem periodInvariantsEquiv_apply_coe (e : V₁ ≃ₗ[F] V₂)
+    (he : ∀ (g : G) (v : V₁), ρ₂ g (e v) = e (ρ₁ g v)) (x : ρ₁.periodInvariants B E) :
+    (periodInvariantsEquiv B E e he x : B ⊗[F] V₂) = e.toLinearMap.baseChange B x := by
+  simp [periodInvariantsEquiv, periodInvariants.coe_map]
+  rfl
+
+/-- Applying the inverse of `periodInvariantsEquiv` agrees with `e.symm.toLinearMap.baseChange B`
+on underlying elements of `B ⊗[F] V₂`. -/
+@[simp]
+theorem periodInvariantsEquiv_symm_apply_coe (e : V₁ ≃ₗ[F] V₂)
+    (he : ∀ (g : G) (v : V₁), ρ₂ g (e v) = e (ρ₁ g v)) (y : ρ₂.periodInvariants B E) :
+    ((periodInvariantsEquiv B E e he).symm y : B ⊗[F] V₁) = e.symm.toLinearMap.baseChange B y := by
+  simp [periodInvariantsEquiv, periodInvariants.coe_map]
+  rfl
 
 end Functoriality
 
@@ -362,6 +415,20 @@ theorem periodComparison_bijective_of_retract (r : ρ₁.IntertwiningMap ρ₂)
     periodComparison_surjective_of_surjective B E r.toLinearMap r.isIntertwining
       (Function.RightInverse.surjective (g := s.toLinearMap) fun y ↦
         congrArg (fun φ : ρ₂.IntertwiningMap ρ₂ ↦ φ y) hrs) hbij.2⟩
+
+/-- Bijectivity (`B`-admissibility) of Fontaine's comparison map is invariant under `G`-equivariant
+linear equivalences. -/
+theorem periodComparison_bijective_iff_of_equiv (e : V₁ ≃ₗ[F] V₂)
+    (he : ∀ (g : G) (v : V₁), ρ₂ g (e v) = e (ρ₁ g v)) :
+    Function.Bijective (ρ₁.periodComparison B E) ↔
+      Function.Bijective (ρ₂.periodComparison B E) := by
+  let p : ρ₁.IntertwiningMap ρ₂ :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap ρ₁ ρ₂ e.toLinearMap (fun g x ↦ (he g x).symm)
+  let q : ρ₂.IntertwiningMap ρ₁ :=
+    LinearMap.intertwiningMap_of_isIntertwiningMap ρ₂ ρ₁ e.symm.toLinearMap
+      (fun g y ↦ e.injective <| by simp [← he g])
+  exact ⟨periodComparison_bijective_of_retract B E p q (by ext y; simp [p, q]),
+    periodComparison_bijective_of_retract B E q p (by ext x; simp [p, q])⟩
 
 end ComparisonFunctoriality
 
