@@ -22,8 +22,8 @@ Hecke eigenvectors `Representation.HasHeckeEigenvector`, and apply
 
 ## Main definitions & results
 
-* `Representation.heckeMaxGenEigenspace`, `Representation.mem_heckeMaxGenEigenspace`,
-  `Representation.HasHeckeEigenvector`,
+* `Representation.heckeMaxGenEigenspace`, `Representation.heckeMaxGenEigenspace_def`,
+  `Representation.mem_heckeMaxGenEigenspace`, `Representation.HasHeckeEigenvector`,
   `Representation.HasHeckeEigenvector.mem_heckeMaxGenEigenspace`: joint maximal generalized Hecke
   eigenspaces and nonzero joint Hecke eigenvectors.
 * `Representation.HasNonzeroTraceAround.trace_restrict_inf_iInf_maxGenEigenspace_sum_ne_zero`:
@@ -45,6 +45,17 @@ open Module
 
 namespace Representation
 
+/-- A nonzero `K`-invariant joint eigenvector of the Hecke operators of `F` with eigenvalues `θ`. -/
+structure HasHeckeEigenvector {R G V : Type*} [CommSemiring R] [Group G] [AddCommMonoid V]
+    [Module R V] (ρ : Representation R G V) (K : Subgroup G) {ι : Type*} (F : ι → G → R)
+    (θ : ι → R) (v : V) : Prop where
+  /-- `v` is nonzero. -/
+  ne_zero : v ≠ 0
+  /-- `v` is fixed by `K`. -/
+  mem_weightSpace : v ∈ weightSpace (ρ.comp K.subtype) 1
+  /-- The Hecke operator of `F i` scales `v` by `θ i`. -/
+  heckeOperator_apply (i : ι) : ρ.heckeOperator K (F i) v = θ i • v
+
 variable {R G V : Type*} [CommRing R] [Group G] [AddCommGroup V] [Module R V]
 
 /-- The joint maximal generalized eigenspace of Hecke operators `F` with eigenvalues `θ` inside
@@ -53,22 +64,19 @@ noncomputable def heckeMaxGenEigenspace (ρ : Representation R G V) (K : Subgrou
     {ι : Type*} (F : ι → G → R) (θ : ι → R) : Submodule R V :=
   weightSpace (ρ.comp K.subtype) 1 ⊓ ⨅ i, (ρ.heckeOperator K (F i)).maxGenEigenspace (θ i)
 
+/-- Defining intersection of `Representation.heckeMaxGenEigenspace`. -/
+theorem heckeMaxGenEigenspace_def (ρ : Representation R G V) (K : Subgroup G)
+    {ι : Type*} (F : ι → G → R) (θ : ι → R) :
+    ρ.heckeMaxGenEigenspace K F θ =
+      weightSpace (ρ.comp K.subtype) 1 ⊓ ⨅ i, (ρ.heckeOperator K (F i)).maxGenEigenspace (θ i) :=
+  (rfl)
+
 /-- Membership in `Representation.heckeMaxGenEigenspace`. -/
 @[simp] theorem mem_heckeMaxGenEigenspace {ρ : Representation R G V} {K : Subgroup G}
     {ι : Type*} {F : ι → G → R} {θ : ι → R} {v : V} :
     v ∈ ρ.heckeMaxGenEigenspace K F θ ↔ v ∈ weightSpace (ρ.comp K.subtype) 1 ∧
       ∀ i, v ∈ (ρ.heckeOperator K (F i)).maxGenEigenspace (θ i) := by
-  simp only [heckeMaxGenEigenspace, Submodule.mem_inf, Submodule.mem_iInf]
-
-/-- A nonzero `K`-invariant joint eigenvector of the Hecke operators of `F` with eigenvalues `θ`. -/
-structure HasHeckeEigenvector (ρ : Representation R G V) (K : Subgroup G)
-    {ι : Type*} (F : ι → G → R) (θ : ι → R) (v : V) : Prop where
-  /-- `v` is nonzero. -/
-  ne_zero : v ≠ 0
-  /-- `v` is fixed by `K`. -/
-  mem_weightSpace : v ∈ weightSpace (ρ.comp K.subtype) 1
-  /-- The Hecke operator of `F i` scales `v` by `θ i`. -/
-  heckeOperator_apply (i : ι) : ρ.heckeOperator K (F i) v = θ i • v
+  simp only [heckeMaxGenEigenspace_def, Submodule.mem_inf, Submodule.mem_iInf]
 
 /-- Every joint Hecke eigenvector lies in the corresponding joint maximal generalized Hecke
 eigenspace. -/
@@ -104,7 +112,7 @@ theorem HasNonzeroTraceAround.trace_restrict_inf_iInf_maxGenEigenspace_sum_ne_ze
       (Sum.elim (fun a ↦ ρ.heckeOperator K (F a)) S i).maxGenEigenspace (Sum.elim θ ev i) =
       ρ.heckeMaxGenEigenspace K F θ ⊓ V₀.toSubmodule ⊓ ⨅ y : κ, (S y).genEigenspace (ev y) ⊤ := by
     rw [iInf_sum]
-    simp only [Sum.elim_inl, Sum.elim_inr, heckeMaxGenEigenspace, Module.End.maxGenEigenspace]
+    simp only [Sum.elim_inl, Sum.elim_inr, heckeMaxGenEigenspace_def, Module.End.maxGenEigenspace]
     ac_rfl
   revert h_maps
   rw [h_space]
