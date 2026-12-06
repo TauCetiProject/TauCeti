@@ -1389,6 +1389,10 @@ end TauCeti
 theorem Fin.covBy_of_val_add_one_eq {n : ℕ} {a b : Fin n} (h : (a : ℕ) + 1 = b) : a ⋖ b :=
   Fin.covBy_iff.mpr (Nat.covBy_iff_add_one_eq.mpr h)
 
+/-- A cover pair `a ⋖ b` in `Fin n` consists of consecutive elements: `(a : ℕ) + 1 = b`. -/
+theorem Fin.val_add_one_eq_of_covBy {n : ℕ} {a b : Fin n} (h : a ⋖ b) : (a : ℕ) + 1 = b :=
+  Nat.covBy_iff_add_one_eq.mp h.coe_fin
+
 /-- `i.castSucc` is covered by `i.succ` in `Fin (n + 1)`. -/
 theorem Fin.castSucc_covBy_succ {n : ℕ} (i : Fin n) : i.castSucc ⋖ i.succ :=
   Fin.covBy_of_val_add_one_eq rfl

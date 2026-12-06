@@ -175,10 +175,6 @@ end IsPrimitive
 
 /-! ### De Bruijn's criterion -/
 
-/-- A wire `i'` covering the wire `i` is the next wire `i + 1`. -/
-private theorem val_eq_add_one_of_covBy {i i' : Fin n} (h : i ⋖ i') : (i' : ℕ) = i + 1 :=
-  (Nat.covBy_iff_add_one_eq.1 h.coe_fin).symm
-
 /-- The number of ones of `x` on the wires below `j`. -/
 private def onesBelow (x : Fin n → Bool) (j : ℕ) : ℕ :=
   #{s ∈ ({k | x k = true} : Finset (Fin n)) | s.val < j}
@@ -228,7 +224,7 @@ private theorem onesBelow_eq_add_of_forall_le (x : Fin n → Bool) {j m : ℕ} (
 /-- A comparator `(i, i')` with `i ⋖ i'` keeps the number of ones below every `j ≠ i'`. -/
 private theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool)
     {j : ℕ} (hj : j ≠ i') : onesBelow (comparator (i, i') x) j = onesBelow x j := by
-  have hii' := val_eq_add_one_of_covBy hi
+  have hii' := Fin.val_add_one_eq_of_covBy hi
   rw [comparator_eq_ite]
   split_ifs
   · rfl
@@ -247,8 +243,8 @@ private theorem onesBelow_comparator_of_ne {i i' : Fin n} (hi : i ⋖ i') (x : F
 /-- The number of ones below the wire `i'` after a comparator `(i, i')` with `i ⋖ i'`. -/
 private theorem onesBelow_comparator {i i' : Fin n} (hi : i ⋖ i') (x : Fin n → Bool) :
     onesBelow (comparator (i, i') x) i' = onesBelow x i + (min (x i) (x i')).toNat := by
-  have hii' := val_eq_add_one_of_covBy hi
-  rw [hii', onesBelow_succ, comparator_mk_apply_fst, onesBelow_comparator_of_ne hi x (by omega)]
+  have hii' := Fin.val_add_one_eq_of_covBy hi
+  rw [← hii', onesBelow_succ, comparator_mk_apply_fst, onesBelow_comparator_of_ne hi x (by omega)]
 
 /-- A comparator `(i, i')` with `i ⋖ i'` preserves the comparison of the numbers of ones below
 every wire. -/
@@ -256,10 +252,10 @@ private theorem onesBelow_comparator_le {i i' : Fin n} (hi : i ⋖ i') {x y : Fi
     (h : ∀ j, onesBelow x j ≤ onesBelow y j) (j : ℕ) :
     onesBelow (comparator (i, i') x) j ≤ onesBelow (comparator (i, i') y) j := by
   rcases eq_or_ne j i' with rfl | hj
-  · have hii' := val_eq_add_one_of_covBy hi
+  · have hii' := Fin.val_add_one_eq_of_covBy hi
     have h₁ := h i
     have h₂ := h (i' + 1)
-    rw [onesBelow_succ, onesBelow_succ, hii', onesBelow_succ, onesBelow_succ] at h₂
+    rw [onesBelow_succ, onesBelow_succ, ← hii', onesBelow_succ, onesBelow_succ] at h₂
     rw [onesBelow_comparator hi, onesBelow_comparator hi]
     revert h₂
     cases x i <;> cases x i' <;> cases y i <;> cases y i' <;> simp <;> omega
