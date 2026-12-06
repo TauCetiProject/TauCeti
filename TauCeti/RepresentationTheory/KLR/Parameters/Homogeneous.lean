@@ -100,6 +100,12 @@ theorem isHomogeneous_homogeneousPart : P.homogeneousPart.IsHomogeneous := by
   intro i j h p q hw
   simp [hw]
 
+/-- The parameter family obtained by deleting coefficients of the wrong weight is homogeneous, so
+instances requiring homogeneous parameters, such as the grading of its quiver Hecke algebra, apply
+to it. -/
+instance : Fact P.homogeneousPart.IsHomogeneous :=
+  ⟨P.isHomogeneous_homogeneousPart⟩
+
 /-- A family is unchanged by coefficient deletion exactly when it is homogeneous. -/
 @[simp]
 theorem homogeneousPart_eq_self_iff : P.homogeneousPart = P ↔ P.IsHomogeneous := by
