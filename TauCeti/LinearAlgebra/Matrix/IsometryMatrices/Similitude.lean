@@ -187,10 +187,13 @@ theorem natCard_projSimilitudeGroup_reindex {m : Type*} [Fintype m] [DecidableEq
     Nat.card (projSimilitudeGroup (reindex e e A)) = Nat.card (projSimilitudeGroup A) := by
   let φ : PGL(n, R) ≃* PGL(m, R) := QuotientGroup.congr _ _
     (GeneralLinearGroup.reindex R e) (Subgroup.map_center_eq _)
+  -- `ProjGenLinGroup.mk` is defined as `QuotientGroup.mk'`, so `congr_mk'` applies directly.
+  have hφ (g : GL n R) :
+      φ (ProjGenLinGroup.mk g) = ProjGenLinGroup.mk (GeneralLinearGroup.reindex R e g) :=
+    QuotientGroup.congr_mk' _ _ _ _ g
   refine (Nat.card_congr (φ.toEquiv.subtypeEquiv fun x ↦ ?_)).symm
   obtain ⟨g, rfl⟩ := ProjGenLinGroup.mk_surjective x
-  change _ ↔ ProjGenLinGroup.mk (GeneralLinearGroup.reindex R e g) ∈ _
-  simp only [mk_mem_projSimilitudeGroup_iff]
+  simp only [MulEquiv.toEquiv_eq_coe, EquivLike.coe_coe, hφ, mk_mem_projSimilitudeGroup_iff]
   refine exists_congr fun c ↦ ?_
   rw [← (reindex e e).apply_eq_iff_eq]
   simp [GeneralLinearGroup.reindex, reindex_apply, submatrix_mul_equiv, transpose_submatrix,
