@@ -44,6 +44,8 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   subgroup fixing `e⁻¹(E)` onto the subgroup fixing `E`.
 * `AlgEquiv.continuous_autCongr`: an isomorphism of field extensions `L ≃ₐ[K] L'` induces a
   continuous isomorphism `Gal(L/K) ≃* Gal(L'/K)` by conjugation.
+* `AlgEquiv.continuous_restrictScalarsHom`: restriction of scalars `Gal(E/L) →* Gal(E/K)` is
+  continuous for the Krull topologies on any tower of fields `E/L/K`.
 * `AlgEquiv.autCongrContinuousMulEquiv`: that conjugation, as an isomorphism of topological
   groups `Gal(L/K) ≃ₜ* Gal(L'/K)`.
 * `IntermediateField.isOpen_ker_comp_restrictNormalHom`: an additive homomorphism from
@@ -166,6 +168,40 @@ theorem AlgEquiv.continuous_autCongr {L' : Type*} [Field L'] [Algebra K L'] (e :
   refine Filter.mem_map.2 <| (krullTopology_mem_nhds_one_iff K L _).2
     ⟨E.map e.symm.toAlgHom, inferInstance,
       fun σ hσ ↦ hEs ((e.autCongr_mem_fixingSubgroup_iff E).2 hσ)⟩
+
+/-- **Restriction of scalars is continuous for the Krull topologies.** For any tower of fields
+`E / L / K` (possibly transcendental), `AlgEquiv.restrictScalarsHom K : Gal(E/L) →* Gal(E/K)`
+is continuous for the Krull topologies. -/
+theorem AlgEquiv.continuous_restrictScalarsHom (K L E : Type*) [Field K] [Field L] [Field E]
+    [Algebra K L] [Algebra L E] [Algebra K E] [IsScalarTower K L E] :
+    Continuous (AlgEquiv.restrictScalarsHom K : (E ≃ₐ[L] E) →* (E ≃ₐ[K] E)) := by
+  refine continuous_of_continuousAt_one _ ?_
+  rw [ContinuousAt, map_one]
+  intro s hs
+  obtain ⟨F, hFfin, hFs⟩ := (krullTopology_mem_nhds_one_iff K E s).mp hs
+  have : FiniteDimensional K F := hFfin
+  let b := Module.finBasis K F
+  let S : Set E := Set.range fun i ↦ (b i : E)
+  have : Finite S := (Set.finite_range _).to_subtype
+  let F' : IntermediateField L E := IntermediateField.adjoin L S
+  have : FiniteDimensional L F' :=
+    IntermediateField.finiteDimensional_adjoin fun x hx ↦ by
+      obtain ⟨i, rfl⟩ := hx
+      exact ((IsIntegral.of_finite K (b i)).map (IsScalarTower.toAlgHom K F E)).tower_top
+  rw [Filter.mem_map]
+  refine Filter.mem_of_superset (F'.fixingSubgroup_isOpen.mem_nhds (one_mem _)) fun g hg ↦ hFs ?_
+  rintro ⟨x, hx⟩
+  have hfix : ∀ y : F, (AlgEquiv.restrictScalarsHom K g) • (y : E) = (y : E) := fun y ↦ by
+    have hy : y ∈ Submodule.span K (Set.range b) := by rw [b.span_eq]; exact Submodule.mem_top
+    refine Submodule.span_induction ?_ (by simp) (fun y₁ y₂ _ _ hy₁ hy₂ ↦ ?_)
+      (fun r y₁ _ hy₁ ↦ ?_) hy
+    · rintro _ ⟨i, rfl⟩
+      exact hg ⟨(b i : E), IntermediateField.subset_adjoin L S ⟨i, rfl⟩⟩
+    · simp only [IntermediateField.coe_add, AlgEquiv.smul_def, map_add] at hy₁ hy₂ ⊢
+      rw [hy₁, hy₂]
+    · simp only [IntermediateField.coe_smul, AlgEquiv.smul_def, map_smul] at hy₁ ⊢
+      rw [hy₁]
+  exact hfix ⟨x, hx⟩
 
 /-- **Galois groups of isomorphic extensions are isomorphic topological groups.** An isomorphism
 `e : L ≃ₐ[K] L'` of field extensions of `K` conjugates `Gal(L/K)` onto `Gal(L'/K)`,
