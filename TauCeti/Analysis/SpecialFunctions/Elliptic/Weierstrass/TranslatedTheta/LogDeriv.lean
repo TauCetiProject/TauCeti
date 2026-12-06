@@ -23,10 +23,15 @@ For any period pair `L : PeriodPair`, non-period translate `t ∉ L.lattice`, an
 * `PeriodPair.deriv_logDeriv_translatedTheta_sub_deriv_logDeriv_translatedTheta`: for a second
   point `w` with `w + t ∉ L.lattice`, `(θ' / θ)'(w) - (θ' / θ)'(z) = ℘(z + t) - ℘(w + t)`;
   subtracting the two second logarithmic derivatives cancels `L.sigmaCorrection`.
-* `PeriodPair.logDeriv_translatedTheta_zero_of_two_mul_mem`: at a half-period
+
+At the basepoint `0`:
+* `PeriodPair.logDeriv_translatedTheta_zero_of_two_mul_mem`: for any `t` with
   `2 * t ∈ L.lattice`, `(θ' / θ)(0) = 0`, as `θ` is even.
-* `PeriodPair.derivative_taylorSeries_logDeriv_translatedTheta`: the Taylor series of `θ' / θ` at
-  `0` satisfies `(θ' / θ)' = C (-℘(t) - s₂) - taylorSeries (L.translatedX t) 0`.
+* `PeriodPair.derivative_taylorSeries_logDeriv_translatedTheta`: for `t ∉ L.lattice`, the Taylor
+  series of `θ' / θ` at `0` satisfies
+  `(θ' / θ)' = C (-℘(t) - s₂) - taylorSeries (L.translatedX t) 0`.
+* `PeriodPair.coeff_one_taylorSeries_logDeriv_translatedTheta`: for `t ∉ L.lattice`, the
+  coefficient of `X` in the Taylor series of `θ' / θ` at `0` is `-℘(t) - s₂`.
 
 ## Provenance
 
