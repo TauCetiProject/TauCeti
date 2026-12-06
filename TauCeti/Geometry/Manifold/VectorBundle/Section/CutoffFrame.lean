@@ -575,6 +575,25 @@ theorem chartCutoffSection_smulLeftCLM {χ φ : 𝓓(⟨e.target, e.open_target�
     · rw [hχφ _ (subset_tsupport _ hφ), one_smul]
   · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
 
+/-- **Absorbing the cutoff of a chart cut-off section.** If `χ = 1` on the support of `φ`, the
+chart cut-off section by `χ` of `u`, multiplied by `φ` read on `M` through the chart, is the chart
+cut-off section by `φ` of `u`. -/
+theorem complexCutoffPullback_smul_chartCutoffSection_of_eq_one
+    {χ φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχφ : ∀ y ∈ tsupport φ, χ y = 1) (u : 𝓢(EM, F)) :
+    e.complexCutoffPullback he φ 1 • t.chartCutoffSection he hE χ u =
+      t.chartCutoffSection he hE φ u := by
+  ext x
+  rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+  by_cases hx : x ∈ e.source
+  · rw [t.chartCutoffSection_apply_of_mem he hE _ _ hx,
+      t.chartCutoffSection_apply_of_mem he hE _ _ hx,
+      e.complexCutoffPullback_apply_of_mem he _ _ hx, ← t.symm_apply_smul (R := ℂ) (hE hx)]
+    congr 1
+    by_cases hφx : φ (e x) = 0
+    · simp [hφx]
+    · simp [hχφ _ (subset_tsupport _ hφx), Complex.coe_smul]
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
+
 /-- **A chart cut-off section in a frame.** Let `ρ` be a real smooth function on `M`, supported in
 the base set of `t`, which equals `1` on `e⁻¹(supp ψ)`, and `(bᵢ)` a basis of the model fibre `F`
 with coordinate functionals `bᵢ*`. Then the chart cut-off section of `u` is the sum over `i` of the

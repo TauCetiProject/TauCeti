@@ -324,20 +324,8 @@ private theorem apply_smul_comp_smul_chartCutoffSection
           (t₂.chartCutoffSection he' hE₂ τ₀ u) (e'.symm y)) =
       ρ y • t₂'.continuousLinearMapAt ℂ (e'.symm y)
         (Q (t₂.chartCutoffSection he' hE₂ τ u) (e'.symm y)) := by
-  have hsec : e'.complexCutoffPullback he' τ 1 • t₂.chartCutoffSection he' hE₂ τ₀ u =
-      t₂.chartCutoffSection he' hE₂ τ u := by
-    ext x
-    rw [ContMDiffSection.smul_apply_of_normedAlgebra]
-    by_cases hx : x ∈ e'.source
-    · rw [t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ hx,
-        t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ hx,
-        e'.complexCutoffPullback_apply_of_mem he' _ _ hx, ← t₂.symm_apply_smul (R := ℂ) (hE₂ hx)]
-      congr 1
-      by_cases hτx : τ (e' x) = 0
-      · simp [hτx]
-      · simp [hτ₀ _ (subset_tsupport _ hτx), Complex.coe_smul]
-    · simp [t₂.chartCutoffSection_apply_of_notMem he' hE₂ _ _ hx]
-  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply, hsec,
+  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    t₂.complexCutoffPullback_smul_chartCutoffSection_of_eq_one he' hE₂ hτ₀,
     ContMDiffSection.smul_apply_of_normedAlgebra]
   by_cases hy : y ∈ e'.target
   · rw [e'.complexCutoffPullback_apply_of_mem he' _ _ (e'.map_target hy), e'.right_inv hy, map_smul]
@@ -376,16 +364,20 @@ private theorem quantizeSchwartzValue_compress_overlapCutoff
     ext z
     rw [OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
       SchwartzMap.smulLeftCLM_apply_apply (hΨc.hasTemperateGrowth hΨ),
-      OpenPartialHomeomorph.overlapCutoff_apply, ContMDiffSection.smul_apply_of_normedAlgebra]
+      OpenPartialHomeomorph.overlapCutoff_apply]
     by_cases hz : z ∈ e'.target
     · have hx := e'.map_target hz
-      rw [t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ hx, e'.right_inv hz,
+      have hτz : e'.complexCutoffPullback he' τ 1 (e'.symm z) = τ z := by
+        simp [e'.complexCutoffPullback_apply_of_mem he' _ _ hx, e'.right_inv hz]
+      -- Multiplying by `τ` absorbs `τ₀` in the section.
+      rw [← Complex.coe_smul, ← map_smul, ← hτz, ← ContMDiffSection.smul_apply_of_normedAlgebra,
+        smul_comm, t₂.complexCutoffPullback_smul_chartCutoffSection_of_eq_one he' hE₂ hτ₀,
+        ContMDiffSection.smul_apply_of_normedAlgebra,
+        t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ hx, e'.right_inv hz,
         OpenPartialHomeomorph.complexCutoffPullback_one_apply,
         ← t₂.symm_apply_smul (R := ℂ) (hE₂ hx), ← t₂.symmL_apply (R := ℂ) (hE₂ hx),
         t₂.continuousLinearMapAt_symmL (hE₂ hx)]
-      by_cases hτz : τ z = 0
-      · simp [hτz]
-      · simp [hτ₀ z (subset_tsupport _ hτz), Complex.coe_smul, smul_smul]
+      simp [Complex.coe_smul, smul_smul, mul_comm]
     · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hz (τ.tsupport_subset h)]
   rw [Symbol.quantizeSchwartzValue_compress, LinearMap.smul_apply,
     ContMDiffSection.smul_apply_of_normedAlgebra, LinearMap.comp_apply, LinearMap.smul_apply,
@@ -440,35 +432,15 @@ private theorem smul_comp_sub_comp_smul_eq (φ ψ : 𝓓(⟨e.target, e.open_tar
   -- The chart quantization in `e'` only reads its input on `e'⁻¹(supp τ)`, where `τ₀ = 1`, and
   -- its output lies in `e'⁻¹(supp ρ)`, where `ρ₀ = 1`.
   have hin (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : C' (T₀ • w) = C' w := by
-    have hread : e'.sectionCutoffPushforwardSchwartz he' t₂ τ
-        ((e'.symm_image_tsupport_subset_source τ).trans hE₂) (T₀ • w) =
-          e'.sectionCutoffPushforwardSchwartz he' t₂ τ
-            ((e'.symm_image_tsupport_subset_source τ).trans hE₂) w := by
-      ext z
-      rw [OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
-        OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
-        ContMDiffSection.smul_apply_of_normedAlgebra]
-      by_cases hτz : τ z = 0
-      · simp [hτz]
-      have hz := τ.tsupport_subset (subset_tsupport _ hτz)
-      rw [e'.complexCutoffPullback_apply_of_mem he' _ _ (e'.map_target hz), e'.right_inv hz,
-        hτ₀ z (subset_tsupport _ hτz)]
-      simp
-    ext x
-    rw [OpenPartialHomeomorph.sectionChartQuantization_apply,
-      OpenPartialHomeomorph.sectionChartQuantization_apply, hread]
-  have hout (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : R₀ • C' w = C' w := by
-    ext x
-    rw [ContMDiffSection.smul_apply_of_normedAlgebra]
-    by_cases hx : x ∈ e'.source
-    · rw [OpenPartialHomeomorph.sectionChartQuantization_apply_of_mem he' t₂ t₂' _ _ _ _ a' _ hx,
-        e'.complexCutoffPullback_apply_of_mem he' _ _ hx, ← map_smul]
-      congr 1
-      by_cases hρx : ρ (e' x) = 0
-      · simp [hρx]
-      · simp [hρ₀ _ (subset_tsupport _ hρx)]
-    · rw [OpenPartialHomeomorph.sectionChartQuantization_apply_of_notMem he' t₂ t₂' _ _ _ _ a' _ hx,
-        smul_zero]
+    refine e'.sectionChartQuantization_apply_congr he' t₂ t₂' ρ τ _ _ a' ?_
+    rintro _ ⟨z, hz, rfl⟩
+    have hz' := τ.tsupport_subset hz
+    rw [ContMDiffSection.smul_apply_of_normedAlgebra,
+      e'.complexCutoffPullback_apply_of_mem he' _ _ (e'.map_target hz'), e'.right_inv hz',
+      hτ₀ z hz]
+    simp
+  have hout (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : R₀ • C' w = C' w :=
+    e'.complexCutoffPullback_smul_sectionChartQuantization_of_eq_one he' t₂ t₂' ρ τ _ _ a' hρ₀ w
   refine LinearMap.ext fun s ↦ ?_
   simp only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.id_apply,
     smul_sub]
