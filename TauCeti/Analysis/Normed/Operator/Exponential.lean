@@ -42,8 +42,10 @@ space. The norm bounds for exponentials in a general normed algebra live in
   automorphism with inverse `exp (-B)`, with `ContinuousLinearMap.coe_expEquiv` and
   `ContinuousLinearMap.coe_expEquiv_symm` identifying it and its inverse with `exp B` and
   `exp (-B)`.
-* `ContinuousLinearMap.exp_apply_of_apply_eq_smul`: the exponential of an operator acts on an
-  eigenvector by the scalar exponential of the eigenvalue.
+* `ContinuousLinearMap.exp_apply_of_apply_eq_smul` and
+  `ContinuousLinearMap.exp_apply_of_apply_eq_smul_of_finiteDimensional`: the exponential of an
+  operator acts on an eigenvector by the scalar exponential of the eigenvalue, in a Banach space
+  and in a finite-dimensional Hausdorff topological vector space.
 * `ContinuousLinearMap.exp_apply_eq_cos_smul_add_sin_smul`: the exponential of a real operator
   acting on a pair of vectors `x, y` by `x ↦ a y`, `y ↦ -a x` rotates `x` by the angle `a`.
 * `ContinuousLinearMap.exp_apply_of_apply_eq_zero`: the exponential of an operator fixes its kernel.
@@ -326,6 +328,40 @@ theorem eq_exp_smul_apply_of_hasDerivWithinAt {A : X →L[ℝ] X}
     (fun _ _ ↦ Set.mem_univ _) (by simp) ⟨ht, le_rfl⟩
 
 end Real
+
+section FiniteDimensionalTVS
+
+/-- **Eigenvectors of the operator exponential in a finite-dimensional TVS.** For a continuous
+endomorphism `A` of a finite-dimensional Hausdorff topological vector space `F` over `ℝ` or `ℂ`
+whose endomorphism ring is a topological ring, if `A w = μ • w` then `exp A w = exp μ • w`. -/
+theorem exp_apply_of_apply_eq_smul_of_finiteDimensional {𝕜 F : Type*} [RCLike 𝕜]
+    [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+    [ContinuousSMul 𝕜 F] [T2Space F] [FiniteDimensional 𝕜 F]
+    [IsTopologicalRing (F →L[𝕜] F)]
+    (A : F →L[𝕜] F) {w : F} {μ : 𝕜} (hw : A w = μ • w) :
+    exp A w = exp μ • w := by
+  let e : EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 F)) ≃L[𝕜] F :=
+    ((EuclideanSpace.basisFun (Fin (Module.finrank 𝕜 F)) 𝕜).toBasis.equiv
+      (Module.finBasis 𝕜 F) (Equiv.refl _)).toContinuousLinearEquiv
+  let B : EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 F)) →L[𝕜]
+      EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 F)) :=
+    e.symm.conjContinuousAlgEquiv A
+  have : CompleteSpace (EuclideanSpace 𝕜 (Fin (Module.finrank 𝕜 F))) :=
+    FiniteDimensional.completeSpace 𝕜 _
+  have hexpA : exp A = e.conjContinuousAlgEquiv (exp B) := by
+    have hconj : e.conjContinuousAlgEquiv B = A := by
+      ext x
+      simp [B]
+    rw [← hconj]
+    exact (map_exp_of_isTopologicalRing (𝕜 := 𝕜) e.conjContinuousAlgEquiv
+      e.conjContinuousAlgEquiv.continuous B).symm
+  have hBw : B (e.symm w) = μ • e.symm w := by
+    simp [B, hw]
+  have h1 : exp B (e.symm w) = exp μ • e.symm w := B.exp_apply_of_apply_eq_smul hBw
+  rw [hexpA, ContinuousLinearEquiv.conjContinuousAlgEquiv_apply_apply, h1, map_smul,
+    e.apply_symm_apply]
+
+end FiniteDimensionalTVS
 
 end ContinuousLinearMap
 
