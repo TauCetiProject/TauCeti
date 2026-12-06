@@ -104,15 +104,6 @@ theorem mapLinearMap_apply_eq_zero_of_eventuallyEq (ϕ : ∀ x, V x →ₗ[𝕜]
     {s : Cₛ^n⟮I; F, V⟯} {x : M} (hs : ∀ᶠ y in 𝓝 x, s y = 0) : mapLinearMap ϕ hϕ s x = 0 := by
   simp [hs.self_of_nhds]
 
-/-- **Multiplying by a section is a bundle map.** For a `C^n` section `s` of `V`, the fibre maps
-`r ↦ r • s x` form a `C^n` bundle map from the trivial line bundle to `V`. -/
-theorem contMDiff_toSpanSingleton_totalSpace (s : Cₛ^n⟮I; F, V⟯) :
-    ContMDiff (I.prod 𝓘(𝕜, 𝕜)) (I.prod 𝓘(𝕜, F)) n
-      (fun p : TotalSpace 𝕜 (Trivial M 𝕜) ↦
-        (⟨p.proj, LinearMap.toSpanSingleton 𝕜 (V p.proj) (s p.proj) p.snd⟩ : TotalSpace F V)) :=
-  (Trivial.contMDiff_mk_iff.mp contMDiff_id).2.smul_totalSpace
-    (s.contMDiff.comp (Bundle.contMDiff_proj (Trivial M 𝕜)))
-
 end ContMDiffSection
 
 namespace TauCeti
