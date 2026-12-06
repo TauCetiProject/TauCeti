@@ -282,18 +282,6 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_capping_pa
     (setIntegral_mono_set hvint (ae_restrict_of_forall_mem hS'm hv0)
       hsub.eventuallySubset).trans hvE⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- On the end `r`, beyond the height `2`, the structure `J` is the end structure `J_r(t)`, read in
-the end chart `φ_r(±s, t)`. -/
-private theorem eq_almostComplexStructureAt_of_endChart
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {Jq : Puncture → ℝ → SmoothAlmostComplexStructure I M}
-    (hJend : ∀ r (ζ : ℝ × ℝ), 2 ≤ ζ.1 →
-      J (positiveEndChart r ζ) = (Jq r (r.endSign * ζ.2)).almostComplexStructureAt)
-    (r : Puncture) (s t : ℝ) (x : M) (hs : 2 ≤ s) :
-    J (endChart r (r.endSign * s, t)) x = (Jq r t).almostComplexStructureAt x := by
-  rw [endChart_eq_positiveEndChart, hJend r _ hs, endSign_mul_endSign_mul]
-
 /-- **At the long-neck end of a capping family, the limit on the whole pair of pants breaks off a
 periodic orbit at each end.** Under the hypotheses of
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_finset_capping_pairOfPants`, and for `e`
@@ -395,7 +383,10 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_endChart_off_finset_cappi
     fun r ↦ ?_⟩
   -- Beyond the height `2` on the end `r` the structure is the end structure, uniformly tame since
   -- the circles of the end are compact in `S`, and the datum is `Hb r (t) dt`.
-  have hJe := eq_almostComplexStructureAt_of_endChart hJend r
+  have hJe (s t : ℝ) (x : M) (hs : 2 ≤ s) :
+      J (endChart r (r.endSign * s, t)) x = (Jq r t).almostComplexStructureAt x :=
+    congrFun (apply_endChart_eq_of_positiveEndChart
+      (Jq := fun t ↦ (Jq r t).almostComplexStructureAt) (hJend r) hs t) x
   obtain ⟨c, hc, hJqc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc hJe
   obtain ⟨y, hy, -, hys⟩ :=
     hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset r (T₀ := 2)
@@ -521,7 +512,10 @@ theorem exists_pos_forall_tendstoUniformly_endChart_atTop_off_finset_capping_pai
       (fun z hz x ↦ contMDiffAt_uncurry_pairOfPantsPerturbation hHb hHbs hz x w) α).mono (hSZ α)
   -- Beyond the height `2` on the end `r` the structure is the end structure, uniformly tame since
   -- the circles of the end are compact in `S`, and the datum is `Hb r (t) dt`.
-  have hJe := eq_almostComplexStructureAt_of_endChart hJend r
+  have hJe (s t : ℝ) (x : M) (hs : 2 ≤ s) :
+      J (endChart r (r.endSign * s, t)) x = (Jq r t).almostComplexStructureAt x :=
+    congrFun (apply_endChart_eq_of_positiveEndChart
+      (Jq := fun t ↦ (Jq r t).almostComplexStructureAt) (hJend r) hs t) x
   obtain ⟨c, hc, hJqc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc hJe
   exact hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_atTop_of_floer_of_finset r
     (T₀ := 2) (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) (hHb r)

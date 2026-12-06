@@ -137,6 +137,14 @@ theorem eq_comp_positiveEndChart {α β : Type*} {u : ℝ × ℝ → α} {J : �
   simp only [comp_apply, positiveEndChart_mk]
   exact hJ s _ hz
 
+/-- A family which is `J_q(±t)` in the positive end chart beyond `T₀` is `J_q(t)` along the end `q`
+beyond `T₀`, read in the end chart `φ_q(±s, t)`. -/
+theorem apply_endChart_eq_of_positiveEndChart {β : Type*} {J : ℝ × ℝ → β} {Jq : ℝ → β}
+    {q : Puncture} {T₀ : ℝ}
+    (hJ : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → J (positiveEndChart q ζ) = Jq (q.endSign * ζ.2)) {s : ℝ}
+    (hs : T₀ ≤ s) (t : ℝ) : J (endChart q (q.endSign * s, t)) = Jq t := by
+  rw [endChart_eq_positiveEndChart, hJ _ hs, endSign_mul_endSign_mul]
+
 /-- If the end loops `t ↦ u(φ_q(±s, t))` converge uniformly to `y`, then the loops of `u ∘ φ'_q`
 converge uniformly to `t ↦ y(±t)`. -/
 theorem tendstoUniformly_comp_positiveEndChart {α : Type*} [UniformSpace α] {u : ℝ × ℝ → α}
