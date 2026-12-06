@@ -63,7 +63,6 @@ augmented twisted homology misses, generates `Tor₁^R(R ⧸ (1 + t), 𝔽₂) =
 
 ## Main definitions
 
-* `TauCeti.HeegaardRegionSystem.circleTimesSpherePeriodicDomain`: the periodic domain `B₁ - B₂`.
 * `TauCeti.HeegaardRegionSystem.circleTimesSphereReferenceDomains`: the reference domains `0` at
   `p₀` and `B₂` at `p₁`.
 
@@ -116,24 +115,6 @@ open MonoidAlgebra
 namespace TauCeti
 
 namespace HeegaardRegionSystem
-
-/-- The periodic domain `B₁ - B₂` of the genus-one diagram of `S¹ × S²` with its basepoint in the
-annulus, the difference of its two bigons. -/
-def circleTimesSpherePeriodicDomain : (circleTimesSphere 0).periodicDomains :=
-  ⟨Pi.single 1 1 - Pi.single 2 1, by
-    rw [periodicDomains_circleTimesSphere_zero]
-    exact AddSubgroup.mem_zmultiples _⟩
-
-@[simp]
-theorem coe_circleTimesSpherePeriodicDomain :
-    (circleTimesSpherePeriodicDomain : Fin 3 → ℤ) = Pi.single 1 1 - Pi.single 2 1 :=
-  (rfl)
-
-/-- The periodic domain `B₁ - B₂` is not zero. -/
-theorem circleTimesSpherePeriodicDomain_ne_zero : circleTimesSpherePeriodicDomain ≠ 0 := by
-  intro h
-  have := congrFun (congrArg Subtype.val h) 1
-  simp at this
 
 /-- The monomial `t` of the periodic domain `B₁ - B₂` generates the group of periodic domains,
 written multiplicatively. -/
