@@ -142,7 +142,10 @@ theorem _root_.IsSelfAdjoint.norm_sq_positiveSqrt_apply {A : H →ₗ.[ℂ] H}
   have hI := ofReal_integral_eq_lintegral_ofReal hi
     (Eventually.of_forall fun t ↦ le_max_right t 0)
   rw [← hI, ENNReal.toReal_ofReal (integral_nonneg fun t ↦ le_max_right t 0)]
-  change ‖P.spectralIntegral squareRootSymbol squareRootSymbol_measurable x‖ ^ 2 = _
+  have hx : (x : H) ∈ (P.spectralIntegral squareRootSymbol squareRootSymbol_measurable).domain :=
+    x.property
+  change ‖P.spectralIntegral squareRootSymbol squareRootSymbol_measurable
+    ⟨(x : H), hx⟩‖ ^ 2 = _
   rw [P.norm_sq_spectralIntegral_apply]
   simp only [norm_squareRootSymbol_sq]
 
