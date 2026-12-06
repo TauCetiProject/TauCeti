@@ -19,7 +19,7 @@ forcing `v a' = v a`, whence `v (2 * y) = v (a' + a) ≤ v a` and
 `v (4 * y ^ 2) ≤ v a * v a' = v (y ^ 2 - c ^ 2)` (`Valuation.val_four_mul_sq_le_of_apply_eq_neg`).
 
 Consequently, `v (y ^ 2 - c ^ 2) < v (4 * y ^ 2)` forces `s = 1` whenever `g c = s • c` with
-`s : ℤˣ` (`Valuation.eq_one_of_sq_sub_lt`), and when `L` has no zero divisors and
+`s : ℤˣ` (`Valuation.eq_one_of_apply_eq_zsmul_of_sq_sub_lt`), and when `L` has no zero divisors and
 `g (c ^ 2) = c ^ 2`, it forces `g c = c` (`Valuation.apply_eq_self_of_sq_sub_lt`). Applying this
 to `c * u` and `y = 1` gives the multiplicative form `v (1 - c ^ 2 * u ^ 2) < v 4`
 (`Valuation.apply_eq_self_of_one_sub_mul_sq_lt`). These specialize to any `ValuationSubring A` with
@@ -31,8 +31,8 @@ Dedekind domain (`IsDedekindDomain.HeightOneSpectrum.apply_eq_self_of_one_sub_mu
 
 * `Valuation.val_four_mul_sq_le_of_apply_eq_neg`: if `(v.comap g).IsEquiv v`, `g c = -c`, and
   `g y = y`, then `v (4 * y ^ 2) ≤ v (y ^ 2 - c ^ 2)`.
-* `Valuation.eq_one_of_sq_sub_lt`: sign triviality (`s = 1` when `g c = s • c`) under the
-  valuation bound.
+* `Valuation.eq_one_of_apply_eq_zsmul_of_sq_sub_lt`: sign triviality (`s = 1` when `g c = s • c`)
+  under the valuation bound.
 * `Valuation.apply_eq_self_of_sq_sub_lt`, `Valuation.apply_eq_self_of_one_sub_mul_sq_lt`:
   valuation-equivalence criteria forcing `g c = c`.
 * `ValuationSubring.isEquiv_comap_valuation`, `ValuationSubring.apply_eq_self_of_sq_sub_lt`,
@@ -83,8 +83,8 @@ theorem val_four_mul_sq_le_of_apply_eq_neg (v : Valuation L Γ₀) {g : L →+* 
 
 /-- **Sign triviality from a valuation bound.** If `(v.comap g).IsEquiv v`, `g y = y`,
 `v (y ^ 2 - c ^ 2) < v (4 * y ^ 2)`, and `g c = s • c` with `s : ℤˣ`, then `s = 1`. -/
-theorem eq_one_of_sq_sub_lt (v : Valuation L Γ₀) {g : L →+* L} (hv : (v.comap g).IsEquiv v)
-    {c y : L} (hy : g y = y) (hlt : v (y ^ 2 - c ^ 2) < v (4 * y ^ 2))
+theorem eq_one_of_apply_eq_zsmul_of_sq_sub_lt (v : Valuation L Γ₀) {g : L →+* L}
+    (hv : (v.comap g).IsEquiv v) {c y : L} (hy : g y = y) (hlt : v (y ^ 2 - c ^ 2) < v (4 * y ^ 2))
     {s : ℤˣ} (hg : g c = (s : ℤ) • c) : s = 1 := by
   rcases Int.units_eq_one_or s with rfl | rfl
   · rfl
