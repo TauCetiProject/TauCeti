@@ -228,8 +228,8 @@ lemma sqZeroExtMap_smul_dualNumberBaseChange (φ : A ⟶ A') (c : A) :
     sqZeroExtMap (c • LinearMap.id : A →ₗ[A] A) ≫ dualNumberBaseChange φ =
       dualNumberBaseChange φ ≫ sqZeroExtMap (φ c • LinearMap.id : A' →ₗ[A'] A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  -- Uses definitional equalities `(c • LinearMap.id) m = c * m` and `toSemilinearMap x = φ.hom x`.
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun m ↦ map_mul φ.hom c m
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun m ↦ by
+    rw [RingHom.coe_toSemilinearMap]; simp
 
 /-- Base change commutes with the first projection `A[ε₁, ε₂] → A[ε]`. -/
 lemma sqZeroExtMap_linearMapFst_dualNumberBaseChange (φ : A ⟶ A') :
@@ -252,9 +252,11 @@ lemma sqZeroExtMap_fold_dualNumberBaseChange (φ : A ⟶ A') :
       dualNumber₂BaseChange φ ≫
         sqZeroExtMap (LinearMap.coprod LinearMap.id LinearMap.id : A' × A' →ₗ[A'] A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  -- Uses definitional equalities `LinearMap.coprod id id m = m.1 + m.2` and
-  -- `toSemilinearMap x = φ.hom x`.
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun m ↦ map_add φ.hom m.1 m.2
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun m ↦ by
+    rw [RingHom.coe_toSemilinearMap]
+    simp only [LinearMap.coprod_apply, LinearMap.id_apply, map_add]
+    -- Evaluates the anonymous `LinearMap` `{ toFun := Prod.map φ.hom φ.hom, .. }` on `m`.
+    rfl
 
 variable (R) in
 /-- The dual-number functor `A ↦ A[ε]` on commutative `R`-algebras. Exposed so that its values
