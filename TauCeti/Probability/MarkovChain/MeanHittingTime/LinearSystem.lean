@@ -49,8 +49,6 @@ and the first-step equation there, `h x = 1 + h x`, has no real solution.
   every `E_x τ_A` is finite.
 * `ProbabilityTheory.Kernel.toReal_meanHittingTime_dirac_of_notMem`: the first-step equation for
   the real number `E_x τ_A`, when it is finite.
-* `ProbabilityTheory.Kernel.nonpos_of_forall_le_sum_measureReal_mul`: the maximum principle for
-  functions subharmonic off a set that is reachable from every state.
 * `ProbabilityTheory.Kernel.eq_toReal_meanHittingTime_iff`: the real mean hitting times are the
   unique real solution of the first-step equations;
   `ProbabilityTheory.Kernel.meanHittingTime_ne_top_and_eq_iff` combines it with finiteness.
@@ -87,7 +85,7 @@ theorem meanHittingTime_dirac_le_ofReal {h : S → ℝ} (hA0 : ∀ a ∈ A, 0 �
     by_contra hneg
     have hy₀A : y₀ ∉ A := fun hy => hneg (hA0 y₀ hy)
     have havg := le_transitionMatrix_mulVec_apply_of_forall_le (κ := κ) hy₀ y₀
-    simp only [Matrix.mulVec, dotProduct, transitionMatrix_apply] at havg
+    rw [transitionMatrix_mulVec_apply] at havg
     linarith [hh y₀ hy₀A]
   have hterm (y z : S) : 0 ≤ (κ y).real {z} * h z := mul_nonneg measureReal_nonneg (h0 z)
   refine meanHittingTime_dirac_le (κ := κ) (h := fun z => ENNReal.ofReal (h z))
@@ -147,9 +145,7 @@ theorem meanHittingTime_dirac_ne_top [Finite S] (hA : ∀ x, ∃ n : ℕ, 0 < (�
   have hstep (y : S) (hy : y ∉ A) : ∃ z, 0 < (κ y).real {z} ∧ d z < d y := by
     have hspec : 0 < (κ ^ d y) y A := Nat.find_spec (hA y)
     obtain ⟨n, hn⟩ : ∃ n, d y = n + 1 := Nat.exists_eq_succ_of_ne_zero fun h0 => by
-      rw [h0, pow_zero, one_def, id_apply, Measure.dirac_apply' _ A.toFinite.measurableSet,
-        Set.indicator_of_notMem hy] at hspec
-      exact lt_irrefl 0 hspec
+      simp [h0, hy, A.toFinite.measurableSet] at hspec
     -- Some state `z` charged in one step charges `A` after `n` more steps.
     rw [hn, add_comm, pow_add_apply_eq_lintegral κ 1 n y A.toFinite.measurableSet, pow_one,
       lintegral_fintype] at hspec
@@ -191,56 +187,6 @@ theorem toReal_meanHittingTime_dirac_of_notMem {x : S} (hx : x ∉ A)
     ENNReal.toReal_sum fun y _ => ENNReal.sum_ne_top.1 hsum y (Finset.mem_univ y)]
   refine congrArg _ (Finset.sum_congr rfl fun y _ => ?_)
   rw [ENNReal.toReal_mul, mul_comm, measureReal_def]
-
-/-- **The maximum principle off a reachable set.** On a finite state space, let `A` be reachable
-from every state. A function `u : S → ℝ` that is nonpositive on `A` and subharmonic off `A`,
-`u x ≤ ∑ y, κ(x, y) u y` for every state `x ∉ A`, is nonpositive everywhere. -/
-theorem nonpos_of_forall_le_sum_measureReal_mul (hA : ∀ x, ∃ n : ℕ, 0 < (κ ^ n) x A)
-    {u : S → ℝ} (hA0 : ∀ a ∈ A, u a ≤ 0) (hu : ∀ x ∉ A, u x ≤ ∑ y, (κ x).real {y} * u y)
-    (x : S) : u x ≤ 0 := by
-  classical
-  have : Nonempty S := ⟨x⟩
-  -- One step of the chain is monotone.
-  have hmono {g g' : S → ℝ} (hg : g ≤ g') (y : S) :
-      (κ.transitionMatrix *ᵥ g) y ≤ (κ.transitionMatrix *ᵥ g') y :=
-    dotProduct_le_dotProduct_of_nonneg_left hg (transitionMatrix_nonneg κ y)
-  -- The positive part `f` of `u` is subharmonic everywhere, hence for every power of the chain.
-  set f : S → ℝ := fun y => max (u y) 0 with hf
-  have hsub (y : S) : f y ≤ (κ.transitionMatrix *ᵥ f) y := by
-    have hnn : 0 ≤ (κ.transitionMatrix *ᵥ f) y :=
-      le_transitionMatrix_mulVec_apply_of_forall_le (fun z => le_max_right _ _) y
-    by_cases hy : y ∈ A
-    · exact (max_eq_right (hA0 y hy)).trans_le hnn
-    · refine max_le ((hu y hy).trans ?_) hnn
-      simpa only [Matrix.mulVec, dotProduct, transitionMatrix_apply] using
-        hmono (g := u) (fun z => le_max_left _ _) y
-  have hpow (n : ℕ) (y : S) : f y ≤ ((κ ^ n).transitionMatrix *ᵥ f) y := by
-    rw [transitionMatrix_pow]
-    induction n generalizing y with
-    | zero => simp
-    | succ n ih =>
-      rw [pow_succ', ← Matrix.mulVec_mulVec]
-      exact (hsub y).trans (hmono ih y)
-  -- At a maximum `x₀` of `f`, the law after `n` steps charges `A`, where `f` vanishes.
-  obtain ⟨x₀, hx₀⟩ := Finite.exists_max f
-  obtain ⟨n, hn⟩ := hA x₀
-  have hAm : MeasurableSet A := A.toFinite.measurableSet
-  have hle : f x₀ ≤ f x₀ - ((κ ^ n) x₀).real A * f x₀ :=
-    calc f x₀ ≤ ((κ ^ n).transitionMatrix *ᵥ f) x₀ := hpow n x₀
-      _ = ∫ y, f y ∂(κ ^ n) x₀ := by rw [transitionMatrix_mulVec]
-      _ ≤ ∫ y, (f x₀ - A.indicator (fun _ => f x₀) y) ∂(κ ^ n) x₀ := by
-          refine integral_mono Integrable.of_finite Integrable.of_finite fun y => ?_
-          by_cases hy : y ∈ A
-          · simp only [Set.indicator_of_mem hy, sub_self, hf, max_eq_right (hA0 y hy), le_rfl]
-          · simpa only [Set.indicator_of_notMem hy, sub_zero] using hx₀ y
-      _ = f x₀ - ((κ ^ n) x₀).real A * f x₀ := by
-          rw [integral_sub Integrable.of_finite Integrable.of_finite, integral_const,
-            integral_indicator_const _ hAm, probReal_univ, one_smul, smul_eq_mul]
-  have hpos : 0 < ((κ ^ n) x₀).real A := by
-    rw [measureReal_def]
-    exact ENNReal.toReal_pos hn.ne' (measure_ne_top _ _)
-  have hmax : f x₀ ≤ 0 := by nlinarith
-  exact (le_max_left _ _).trans ((hx₀ x).trans hmax)
 
 /-- **The real mean hitting times are the unique real solution of the first-step equations.** On
 a finite state space, if `A` is reachable from every state, a function `h : S → ℝ` is

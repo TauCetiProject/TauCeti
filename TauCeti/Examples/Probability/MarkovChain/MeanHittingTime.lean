@@ -113,7 +113,10 @@ example (p : unitInterval) (hp : (p : ℝ) < 1) :
     1 / (1 - p))).2 ⟨fun a ha => by simp_all, fun x hx => ?_⟩
   · simpa using (congrFun hsol false).symm
   obtain rfl : x = false := by simpa using hx
-  simp
+  simp only [Bool.false_eq_true, ↓reduceIte, one_div, Fintype.univ_bool, absorbingChain_false,
+    MeasurableSpace.measurableSet_top, mul_ite, mul_zero, Finset.mem_singleton,
+    Bool.true_eq_false, not_false_eq_true, Finset.sum_insert, Finset.sum_singleton,
+    Set.mem_singleton_iff, bernoulliMeasure_real_apply_of_mem_of_notMem, zero_add]
   field_simp
   ring
 
