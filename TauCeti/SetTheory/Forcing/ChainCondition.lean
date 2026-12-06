@@ -32,12 +32,13 @@ form the implication diagram
 Every countable preorder is countably centered (`TauCeti.Forcing.IsCountablyCentered.of_countable`).
 
 All four properties of the preorder depend only on compatibility, and they are invariant under
-dense maps. A monotone map `f : P → Q` with dense range (every `q` lies above some `f p`) carries
-each of them from `P` to `Q`. Countable linkedness, the Knaster property and ccc pass back from `Q`
-to `P` along any map which reflects compatibility; countable centeredness passes back along a
-monotone, compatibility-reflecting map with dense range. Hence order isomorphisms and dense
-embeddings, such as the passage to the separative quotient or to a completion, preserve and reflect
-all four properties. Linked and centered *sets*, by contrast, belong to a chosen presentation.
+monotone, compatibility-reflecting maps with dense range. A monotone map `f : P → Q` with
+dense range (every `q` lies above some `f p`) already carries each of them forward from `P` to
+`Q`. Countable linkedness, the Knaster property and ccc pass back from `Q` to `P` along any map
+which reflects compatibility; countable centeredness passes back along a monotone,
+compatibility-reflecting map with dense range. Hence order isomorphisms and dense embeddings, such
+as the passage to the separative quotient or to a completion, preserve and reflect all four
+properties. Linked and centered *sets*, by contrast, belong to a chosen presentation.
 
 The reflection of centeredness rests on a lemma valid in every preorder
 (`TauCeti.Forcing.exists_le_forall_le_of_forall_compatible`): if every strengthening of `p` is
@@ -54,7 +55,8 @@ member of `u`.
 * `TauCeti.Forcing.IsCountablyCentered.isCountablyLinked`,
   `TauCeti.Forcing.IsCountablyLinked.isKnaster`, `TauCeti.Forcing.IsKnaster.isCCC`: the
   implication diagram.
-* `TauCeti.Forcing.isKnaster_iff_of_dense` and its siblings: invariance under dense maps.
+* `TauCeti.Forcing.isKnaster_iff_of_dense` and its siblings: invariance under monotone,
+  compatibility-reflecting maps with dense range.
 
 ## References
 
@@ -127,14 +129,6 @@ theorem IsCentered.isLinked (h : IsCentered s) : IsLinked s := by
 theorem isLinked_singleton (p : P) : IsLinked ({p} : Set P) :=
   (isCentered_singleton p).isLinked
 
-/-- A linked set which is an antichain of pairwise incompatible conditions has at most one
-member. -/
-theorem IsLinked.subsingleton_of_isAntichain (h : IsLinked s)
-    (hs : IsAntichain (fun p q ↦ ∃ r, r ≤ p ∧ r ≤ q) s) : s.Subsingleton := by
-  intro p hp q hq
-  by_contra hne
-  exact hs hp hq hne (h p hp q hq)
-
 theorem IsLinked.image {f : P → Q} (hf : Monotone f) (h : IsLinked s) : IsLinked (f '' s) := by
   rintro _ ⟨p, hp, rfl⟩ _ ⟨q, hq, rfl⟩
   obtain ⟨r, hrp, hrq⟩ := h p hp q hq
@@ -164,6 +158,14 @@ theorem IsCentered.upperClosure (h : IsCentered s) : IsCentered (upperClosure s 
   obtain ⟨r, hr⟩ := h (u.image g)
     (by rw [Finset.coe_image]; exact image_subset_iff.2 fun q hq ↦ hgs q hq) (hne.image g)
   exact ⟨r, fun q hq ↦ (hr (Finset.mem_coe.2 (Finset.mem_image_of_mem g hq))).trans (hgu q hq)⟩
+
+@[simp]
+theorem isLinked_upperClosure : IsLinked (upperClosure s : Set P) ↔ IsLinked s :=
+  ⟨fun h ↦ h.mono subset_upperClosure, IsLinked.upperClosure⟩
+
+@[simp]
+theorem isCentered_upperClosure : IsCentered (upperClosure s : Set P) ↔ IsCentered s :=
+  ⟨fun h ↦ h.mono subset_upperClosure, IsCentered.upperClosure⟩
 
 /-- The preimage of a linked set under a map reflecting compatibility is linked. -/
 theorem IsLinked.preimage {f : P → Q} (hf : ∀ p p', (∃ r, r ≤ f p ∧ r ≤ f p') → ∃ r, r ≤ p ∧ r ≤ p')
@@ -270,35 +272,34 @@ theorem IsCountablyCentered.of_countable [Countable P] : IsCountablyCentered P :
 /-! ### The implication diagram -/
 
 /-- A countably centered preorder is countably linked. -/
+@[grind →]
 theorem IsCountablyCentered.isCountablyLinked (h : IsCountablyCentered P) :
     IsCountablyLinked P :=
   let ⟨s, hs, hU⟩ := h
   ⟨s, fun n ↦ (hs n).isLinked, hU⟩
 
 /-- A countably linked preorder has the Knaster property. -/
+@[grind →]
 theorem IsCountablyLinked.isKnaster (h : IsCountablyLinked P) : IsKnaster P := by
   obtain ⟨s, hs, hU⟩ := h
   intro A hA
   -- An uncountable set meets one of the countably many linked sets of the cover uncountably.
   obtain ⟨n, hn⟩ : ∃ n, ¬(A ∩ s n).Countable := by
     by_contra! H
-    refine hA ((countable_iUnion H).mono fun p hp ↦ ?_)
-    obtain ⟨n, hn⟩ := mem_iUnion.1 (hU ▸ mem_univ p)
-    exact mem_iUnion.2 ⟨n, hp, hn⟩
+    have := countable_iUnion H
+    rw [← inter_iUnion, hU, inter_univ] at this
+    exact hA this
   exact ⟨A ∩ s n, inter_subset_left, hn, (hs n).mono inter_subset_right⟩
 
 /-- A preorder with the Knaster property satisfies the countable chain condition. -/
+@[grind →]
 theorem IsKnaster.isCCC (h : IsKnaster P) : IsCCC P := by
   intro A hA
   by_contra hAc
   -- An uncountable antichain would contain an uncountable linked subset, but a linked antichain
   -- has at most one member.
   obtain ⟨B, hBA, hB, hBl⟩ := h A hAc
-  exact hB (hBl.subsingleton_of_isAntichain (hA.subset hBA)).countable
-
-/-- A countably linked preorder satisfies the countable chain condition. -/
-theorem IsCountablyLinked.isCCC (h : IsCountablyLinked P) : IsCCC P :=
-  h.isKnaster.isCCC
+  exact hB (Subsingleton.countable fun p hp q hq ↦ (hA.subset hBA).eq hp hq (hBl p hp q hq))
 
 /-! ### Reflection along maps reflecting compatibility -/
 
@@ -318,13 +319,13 @@ theorem IsKnaster.of_reflect_compatible (h : IsKnaster Q) (f : P → Q)
   obtain ⟨C, hC, hAC⟩ : ∃ C : Set Q, IsLinked C ∧ ¬(A ∩ f ⁻¹' C).Countable := by
     by_cases hfA : (f '' A).Countable
     · by_contra! H
-      refine hA ((hfA.biUnion fun q _ ↦ H {q} (isLinked_singleton q)).mono fun p hp ↦ ?_)
-      exact mem_biUnion (mem_image_of_mem f hp) ⟨hp, mem_singleton _⟩
+      have := hfA.biUnion fun q _ ↦ H {q} (isLinked_singleton q)
+      rw [← inter_iUnion₂, biUnion_preimage_singleton,
+        inter_eq_left.2 (subset_preimage_image f A)] at this
+      exact hA this
     · obtain ⟨C, hCA, hC, hCl⟩ := h _ hfA
-      refine ⟨C, hCl, fun hc ↦ hC ((hc.image f).mono ?_)⟩
-      rintro q hq
-      obtain ⟨p, hp, rfl⟩ := hCA hq
-      exact ⟨p, ⟨hp, hq⟩, rfl⟩
+      refine ⟨C, hCl, fun hc ↦ hC ?_⟩
+      simpa [image_inter_preimage, inter_eq_right.2 hCA] using hc.image f
   exact ⟨A ∩ f ⁻¹' C, inter_subset_left, hAC, (hC.preimage hf).mono inter_subset_right⟩
 
 /-- The countable chain condition passes back along any map which reflects compatibility. -/
@@ -332,9 +333,7 @@ theorem IsCCC.of_reflect_compatible (h : IsCCC Q) (f : P → Q)
     (hf : ∀ p p', (∃ r, r ≤ f p ∧ r ≤ f p') → ∃ r, r ≤ p ∧ r ≤ p') : IsCCC P := by
   intro A hA
   -- Such a map is injective on an antichain and sends it to an antichain.
-  have hinj : InjOn f A := fun p hp p' hp' hpp' ↦ by
-    by_contra hne
-    exact hA hp hp' hne (hf p p' ⟨f p, le_rfl, hpp'.le⟩)
+  have hinj : InjOn f A := fun p hp p' hp' hpp' ↦ hA.eq hp hp' (hf p p' ⟨f p, le_rfl, hpp'.le⟩)
   exact countable_of_injective_of_countable_image hinj (h _ (hA.image f fun p p' ↦ hf p p'))
 
 /-- Countable centeredness passes back along a monotone map which reflects compatibility and has
@@ -348,18 +347,20 @@ theorem IsCountablyCentered.of_reflect_compatible (h : IsCountablyCentered Q) (f
 
 /-! ### Transfer along monotone maps with dense range -/
 
-/-- A choice of a condition below each member of the dense range of a monotone map reflects
-compatibility. -/
-private theorem reflect_compatible_choose {f : P → Q} (hf : Monotone f)
-    (hd : ∀ q, ∃ p, f p ≤ q) (q q' : Q)
-    (h : ∃ r, r ≤ (hd q).choose ∧ r ≤ (hd q').choose) : ∃ r, r ≤ q ∧ r ≤ q' :=
+/-- If `f : P → Q` is monotone and `g : Q → P` satisfies `f (g q) ≤ q` for every `q : Q`, then
+`g` reflects compatibility: whenever `g q` and `g q'` are compatible in `P`, so are `q` and `q'`.
+For a monotone `f` with dense range, choosing for every `q : Q` some `g q` with `f (g q) ≤ q` gives
+such a map. -/
+theorem reflect_compatible_of_map_le {f : P → Q} (hf : Monotone f) {g : Q → P}
+    (hg : ∀ q, f (g q) ≤ q) (q q' : Q) (h : ∃ r, r ≤ g q ∧ r ≤ g q') : ∃ r, r ≤ q ∧ r ≤ q' :=
   let ⟨r, hr, hr'⟩ := h
-  ⟨f r, (hf hr).trans (hd q).choose_spec, (hf hr').trans (hd q').choose_spec⟩
+  ⟨f r, (hf hr).trans (hg q), (hf hr').trans (hg q')⟩
 
 /-- Countable linkedness passes forward along a monotone map with dense range. -/
 theorem IsCountablyLinked.of_dense (h : IsCountablyLinked P) (f : P → Q) (hf : Monotone f)
     (hd : ∀ q, ∃ p, f p ≤ q) : IsCountablyLinked Q :=
-  h.of_reflect_compatible _ (reflect_compatible_choose hf hd)
+  h.of_reflect_compatible (fun q ↦ (hd q).choose)
+    (reflect_compatible_of_map_le hf fun q ↦ (hd q).choose_spec)
 
 /-- Countable centeredness passes forward along a monotone map with dense range. -/
 theorem IsCountablyCentered.of_dense (h : IsCountablyCentered P) (f : P → Q) (hf : Monotone f)
@@ -375,12 +376,14 @@ theorem IsCountablyCentered.of_dense (h : IsCountablyCentered P) (f : P → Q) (
 /-- The Knaster property passes forward along a monotone map with dense range. -/
 theorem IsKnaster.of_dense (h : IsKnaster P) (f : P → Q) (hf : Monotone f)
     (hd : ∀ q, ∃ p, f p ≤ q) : IsKnaster Q :=
-  h.of_reflect_compatible _ (reflect_compatible_choose hf hd)
+  h.of_reflect_compatible (fun q ↦ (hd q).choose)
+    (reflect_compatible_of_map_le hf fun q ↦ (hd q).choose_spec)
 
 /-- The countable chain condition passes forward along a monotone map with dense range. -/
 theorem IsCCC.of_dense (h : IsCCC P) (f : P → Q) (hf : Monotone f)
     (hd : ∀ q, ∃ p, f p ≤ q) : IsCCC Q :=
-  h.of_reflect_compatible _ (reflect_compatible_choose hf hd)
+  h.of_reflect_compatible (fun q ↦ (hd q).choose)
+    (reflect_compatible_of_map_le hf fun q ↦ (hd q).choose_spec)
 
 /-! ### Invariance under dense maps -/
 
@@ -424,30 +427,53 @@ open TauCeti.Forcing
 
 variable {P Q : Type*} [Preorder P] [Preorder Q]
 
-/-- An order isomorphism reflects compatibility. -/
-private theorem reflect_compatible (e : P ≃o Q) (p p' : P) (h : ∃ r, r ≤ e p ∧ r ≤ e p') :
-    ∃ r, r ≤ p ∧ r ≤ p' :=
-  let ⟨r, hr, hr'⟩ := h
-  ⟨e.symm r, e.symm_apply_le.2 hr, e.symm_apply_le.2 hr'⟩
+@[simp]
+theorem isLinked_image (e : P ≃o Q) {s : Set P} : IsLinked (e '' s) ↔ IsLinked s :=
+  ⟨fun h ↦ e.preimage_image s ▸
+    h.preimage (reflect_compatible_of_map_le e.symm.monotone fun p ↦ (e.symm_apply_apply p).le),
+    fun h ↦ h.image e.monotone⟩
+
+@[simp]
+theorem isLinked_preimage (e : P ≃o Q) {s : Set Q} : IsLinked (e ⁻¹' s) ↔ IsLinked s :=
+  ⟨fun h ↦ e.image_preimage s ▸ h.image e.monotone,
+    (·.preimage (reflect_compatible_of_map_le e.symm.monotone fun p ↦ (e.symm_apply_apply p).le))⟩
+
+@[simp]
+theorem isCentered_image (e : P ≃o Q) {s : Set P} : IsCentered (e '' s) ↔ IsCentered s :=
+  ⟨fun h ↦ e.preimage_image s ▸ h.preimage e.monotone
+    (reflect_compatible_of_map_le e.symm.monotone fun p ↦ (e.symm_apply_apply p).le)
+    fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩,
+    fun h ↦ h.image e.monotone⟩
+
+@[simp]
+theorem isCentered_preimage (e : P ≃o Q) {s : Set Q} : IsCentered (e ⁻¹' s) ↔ IsCentered s :=
+  ⟨fun h ↦ e.image_preimage s ▸ h.image e.monotone,
+    (·.preimage e.monotone
+      (reflect_compatible_of_map_le e.symm.monotone fun p ↦ (e.symm_apply_apply p).le)
+      fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩)⟩
 
 /-- Countable linkedness is invariant under order isomorphisms. -/
 theorem isCountablyLinked_iff (e : P ≃o Q) : IsCountablyLinked P ↔ IsCountablyLinked Q :=
-  isCountablyLinked_iff_of_dense e e.monotone e.reflect_compatible
+  isCountablyLinked_iff_of_dense e e.monotone
+    (reflect_compatible_of_map_le e.symm.monotone fun p ↦ (e.symm_apply_apply p).le)
     fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩
 
 /-- Countable centeredness is invariant under order isomorphisms. -/
 theorem isCountablyCentered_iff (e : P ≃o Q) : IsCountablyCentered P ↔ IsCountablyCentered Q :=
-  isCountablyCentered_iff_of_dense e e.monotone e.reflect_compatible
+  isCountablyCentered_iff_of_dense e e.monotone
+    (reflect_compatible_of_map_le e.symm.monotone fun p ↦ (e.symm_apply_apply p).le)
     fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩
 
 /-- The Knaster property is invariant under order isomorphisms. -/
 theorem isKnaster_iff (e : P ≃o Q) : IsKnaster P ↔ IsKnaster Q :=
-  isKnaster_iff_of_dense e e.monotone e.reflect_compatible
+  isKnaster_iff_of_dense e e.monotone
+    (reflect_compatible_of_map_le e.symm.monotone fun p ↦ (e.symm_apply_apply p).le)
     fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩
 
 /-- The countable chain condition is invariant under order isomorphisms. -/
 theorem isCCC_iff (e : P ≃o Q) : IsCCC P ↔ IsCCC Q :=
-  isCCC_iff_of_dense e e.monotone e.reflect_compatible
+  isCCC_iff_of_dense e e.monotone
+    (reflect_compatible_of_map_le e.symm.monotone fun p ↦ (e.symm_apply_apply p).le)
     fun q ↦ ⟨e.symm q, (e.apply_symm_apply q).le⟩
 
 end OrderIso
