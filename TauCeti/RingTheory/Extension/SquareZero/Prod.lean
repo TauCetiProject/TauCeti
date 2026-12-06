@@ -95,11 +95,11 @@ def prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) : (E.prod F).Ring :=
 
 @[simp] theorem coe_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
     (prodMk E F x y h : E.Ring × F.Ring) = (x, y) := (rfl)
-theorem pullbackFst_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
+@[simp] theorem pullbackFst_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
     AlgHom.pullbackFst E.π F.π (prodMk E F x y h) = x := (rfl)
-theorem pullbackSnd_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
+@[simp] theorem pullbackSnd_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
     AlgHom.pullbackSnd E.π F.π (prodMk E F x y h) = y := (rfl)
-theorem π_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
+@[simp] theorem π_prodMk (x : E.Ring) (y : F.Ring) (h : E.π x = F.π y) :
     (E.prod F).π (prodMk E F x y h) = E.π x := (rfl)
 @[simp] theorem prodMk_coe (z : (E.prod F).Ring)
     (h : E.π (z : E.Ring × F.Ring).fst = F.π (z : E.Ring × F.Ring).snd) :
@@ -121,8 +121,10 @@ theorem π_pullbackSnd (x : (E.prod F).Ring) :
 theorem prod_ring_ext {E : SquareZeroExtension.{w} A B M} {F : SquareZeroExtension.{w'} A B N}
     {x y : (E.prod F).Ring}
     (h₁ : AlgHom.pullbackFst E.π F.π x = AlgHom.pullbackFst E.π F.π y)
-    (h₂ : AlgHom.pullbackSnd E.π F.π x = AlgHom.pullbackSnd E.π F.π y) : x = y :=
-  Subtype.ext (Prod.ext (by simpa using h₁) (by simpa using h₂))
+    (h₂ : AlgHom.pullbackSnd E.π F.π x = AlgHom.pullbackSnd E.π F.π y) : x = y := by
+  rw [AlgHom.pullbackFst_apply, AlgHom.pullbackFst_apply] at h₁
+  rw [AlgHom.pullbackSnd_apply, AlgHom.pullbackSnd_apply] at h₂
+  exact Subtype.ext (Prod.ext h₁ h₂)
 
 end Prod
 
@@ -165,17 +167,19 @@ def prodMap : E.prod F ⟶ E'.prod F' where
     ext <;> simp
 
 @[simp]
-theorem coe_prodMap (x : (E.prod F).Ring) :
-    ((prodMap e f).toAlgHom x : E'.Ring × F'.Ring) =
-      (e.toAlgHom (x : E.Ring × F.Ring).fst, f.toAlgHom (x : E.Ring × F.Ring).snd) :=
+theorem coe_prodMap (x : AlgHom.pullback E.π F.π) :
+    ((prodMap e f).toAlgHom x).val =
+      (e.toAlgHom x.val.fst, f.toAlgHom x.val.snd) :=
   AlgHom.coe_pullbackMap_apply _ _ _ _ _ x
 
-theorem pullbackFst_prodMap (x : (E.prod F).Ring) :
+@[simp]
+theorem pullbackFst_prodMap (x : AlgHom.pullback E.π F.π) :
     AlgHom.pullbackFst E'.π F'.π ((prodMap e f).toAlgHom x) =
       e.toAlgHom (AlgHom.pullbackFst E.π F.π x) :=
   AlgHom.congr_fun (AlgHom.pullbackFst_comp_pullbackMap ..) x
 
-theorem pullbackSnd_prodMap (x : (E.prod F).Ring) :
+@[simp]
+theorem pullbackSnd_prodMap (x : AlgHom.pullback E.π F.π) :
     AlgHom.pullbackSnd E'.π F'.π ((prodMap e f).toAlgHom x) =
       f.toAlgHom (AlgHom.pullbackSnd E.π F.π x) :=
   AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackMap ..) x

@@ -238,10 +238,13 @@ variable {E E' F F' G : SquareZeroExtension.{w} A B M}
 /-- The Baer sum is functorial in morphisms of extensions. -/
 noncomputable def baerSumMap (e : E ⟶ E') (f : F ⟶ F') : baerSum E F ⟶ baerSum E' F' :=
   baerSumLift ((baerSumMk E' F').comp (prodMap e f).toAlgHom)
-    (fun p ↦ by simp only [AlgHom.comp_apply, π_baerSumMk]; rw [coe_prodMap]; simp)
+    (fun p ↦ by
+      rw [AlgHom.comp_apply, π_baerSumMk, ← AlgHom.pullbackFst_apply, pullbackFst_prodMap]; simp)
     (fun m n ↦ by
       rw [AlgHom.comp_apply, ← baerSumMk_ι_ι]
-      exact congrArg (baerSumMk E' F') (Subtype.ext <| by rw [coe_prodMap]; simp))
+      congr 1; apply prod_ring_ext
+      · rw [pullbackFst_prodMap]; simp
+      · rw [pullbackSnd_prodMap]; simp)
 
 @[simp]
 theorem baerSumMap_toAlgHom_baerSumMk (e : E ⟶ E') (f : F ⟶ F') (p : AlgHom.pullback E.π F.π) :
@@ -249,7 +252,9 @@ theorem baerSumMap_toAlgHom_baerSumMk (e : E ⟶ E') (f : F ⟶ F') (p : AlgHom.
       baerSumMk E' F' (prodMk E' F' (e.toAlgHom p.val.1) (f.toAlgHom p.val.2)
         (by simpa using AlgHom.pullback_comm_sq_apply E.π F.π p)) := by
   rw [baerSumMap, baerSumLift_toAlgHom_baerSumMk, AlgHom.comp_apply]
-  exact congrArg (baerSumMk E' F') (Subtype.ext <| by rw [coe_prodMap, coe_prodMk])
+  congr 1; apply prod_ring_ext
+  · rw [pullbackFst_prodMap]; simp
+  · rw [pullbackSnd_prodMap]; simp
 
 /-- The Baer sum is commutative: `(x, y) ↦ (y, x)` induces a morphism `E + F ⟶ F + E`. -/
 noncomputable def baerSumComm (E F : SquareZeroExtension.{w} A B M) : baerSum E F ⟶ baerSum F E :=
@@ -259,7 +264,7 @@ noncomputable def baerSumComm (E F : SquareZeroExtension.{w} A B M) : baerSum E 
     (fun p ↦ by simpa using (AlgHom.pullback_comm_sq_apply E.π F.π p).symm)
     (fun m n ↦ by
       rw [AlgHom.comp_apply, add_comm, ← baerSumMk_ι_ι]
-      exact congrArg (baerSumMk F E) (Subtype.ext (by simp)))
+      congr 1; ext <;> simp)
 
 @[simp]
 theorem baerSumComm_toAlgHom_baerSumMk (p : AlgHom.pullback E.π F.π) :
@@ -319,7 +324,7 @@ theorem baerSumNegSplitting_toAlgHom_π (E : SquareZeroExtension.{w} A B M) (x :
     (baerSumNegSplitting E).toAlgHom (E.π x) =
       baerSumMk E (neg E) (prodMk E (neg E) x x rfl) := by
   simp only [baerSumNegSplitting, AlgHom.liftOfSurjective_apply, AlgHom.comp_apply]
-  exact congrArg (baerSumMk E (neg E)) (Subtype.ext (by simp))
+  congr 1; ext <;> simp
 
 /-- The morphism `x ↦ (x, s (π x))` from an extension to its Baer sum with an extension split
 by `s`. -/
@@ -420,7 +425,8 @@ private theorem coe_tripleToLeft_apply (q : triple E F G) :
       (baerSumMk E F ⟨(q.val.1, q.val.2.1),
         AlgHom.mem_pullback_iff.2 (mem_triple.1 q.property).1⟩, q.val.2.2) := by
   simp only [tripleToLeft, AlgHom.coe_pullbackLift_apply, AlgHom.comp_apply, t₃_apply]
-  exact Prod.ext (congrArg (baerSumMk E F) (Subtype.ext (coe_tripleXY_apply E F G q))) rfl
+  congr 2
+  exact Subtype.ext (coe_tripleXY_apply E F G q)
 
 private theorem π_tripleToRight (q : triple E F G) :
     (baerSum E (baerSum F G)).π (tripleToRight E F G q) = E.π q.val.1 := by
@@ -495,18 +501,19 @@ theorem baerSumAssoc_toAlgHom_baerSumMk (x : E.Ring) (y : F.Ring) (z : G.Ring)
           (by simpa using hxy)) := by
   rw [baerSumAssoc, baerSumLift_toAlgHom_baerSumMk]
   let q : triple E F G := ⟨(x, y, z), mem_triple.2 ⟨hxy, hxy.trans hyz⟩⟩
-  have h := assocAux_tripleToLeft (E := E) (F := F) (G := G) q
   have hq : tripleToLeft E F G q = prodMk (baerSum E F) G
       (baerSumMk E F (prodMk E F x y hxy)) z (by simpa using hxy.trans hyz) := by
-    apply Subtype.ext
-    rw [coe_tripleToLeft_apply, coe_prodMk]
-    exact Prod.ext (congrArg (baerSumMk E F) (Subtype.ext (by simp [q]))) rfl
-  rw [hq] at h
-  refine h.trans ?_
-  simp only [tripleToRight, AlgHom.comp_apply, AlgHom.pullbackLift_apply, t₁_apply]
-  refine congrArg (baerSumMk E (baerSum F G)) (Subtype.ext ?_)
-  rw [coe_prodMk]
-  exact Prod.ext rfl (congrArg (baerSumMk F G) (Subtype.ext (by simp [coe_tripleYZ_apply, q])))
+    apply prod_ring_ext
+    · rw [AlgHom.pullbackFst_apply, coe_tripleToLeft_apply, pullbackFst_prodMk]
+      dsimp only; congr 1; apply prod_ring_ext <;> simp [q]
+    · rw [AlgHom.pullbackSnd_apply, coe_tripleToLeft_apply, pullbackSnd_prodMk]
+  rw [← hq, assocAux_tripleToLeft]
+  simp only [tripleToRight, AlgHom.comp_apply]
+  congr 1; apply prod_ring_ext
+  · rw [AlgHom.pullbackFst_apply, AlgHom.coe_pullbackLift_apply, pullbackFst_prodMk, t₁_apply]
+  · rw [AlgHom.pullbackSnd_apply, AlgHom.coe_pullbackLift_apply, pullbackSnd_prodMk,
+      AlgHom.comp_apply]
+    dsimp only; congr 1; apply prod_ring_ext <;> simp [q, coe_tripleYZ_apply]
 
 end Assoc
 

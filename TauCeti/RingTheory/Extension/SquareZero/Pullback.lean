@@ -81,6 +81,44 @@ def pullback : SquareZeroExtension.{max w v'} A T M where
 def pullbackFst : (E.pullback T).Ring →ₐ[A] E.Ring :=
   AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B)
 
+theorem pullbackFst_def :
+    E.pullbackFst T = AlgHom.pullbackFst E.π (IsScalarTower.toAlgHom A T B) := by
+  rw [pullbackFst]
+
+theorem pullback_π :
+    (E.pullback T).π = AlgHom.pullbackSnd E.π (IsScalarTower.toAlgHom A T B) :=
+  rfl
+
+@[simp]
+theorem pullbackFst_comp_pullbackLift {C : Type*} [Semiring C] [Algebra A C]
+    (f : C →ₐ[A] E.Ring) (g : C →ₐ[A] T)
+    (h : E.π.comp f = (IsScalarTower.toAlgHom A T B).comp g) :
+    (E.pullbackFst T).comp (AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A T B) f g h) = f := by
+  rw [pullbackFst_def]
+  exact AlgHom.pullbackFst_comp_pullbackLift ..
+
+@[simp]
+theorem π_comp_pullbackLift {C : Type*} [Semiring C] [Algebra A C]
+    (f : C →ₐ[A] E.Ring) (g : C →ₐ[A] T)
+    (h : E.π.comp f = (IsScalarTower.toAlgHom A T B).comp g) :
+    (E.pullback T).π.comp (AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A T B) f g h) = g := by
+  rw [pullback_π]
+  exact AlgHom.pullbackSnd_comp_pullbackLift ..
+
+@[simp]
+theorem pullbackFst_pullbackLift_apply {C : Type*} [Semiring C] [Algebra A C]
+    (f : C →ₐ[A] E.Ring) (g : C →ₐ[A] T)
+    (h : E.π.comp f = (IsScalarTower.toAlgHom A T B).comp g) (c : C) :
+    E.pullbackFst T (AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A T B) f g h c) = f c :=
+  AlgHom.congr_fun (E.pullbackFst_comp_pullbackLift T f g h) c
+
+@[simp]
+theorem π_pullbackLift_apply {C : Type*} [Semiring C] [Algebra A C]
+    (f : C →ₐ[A] E.Ring) (g : C →ₐ[A] T)
+    (h : E.π.comp f = (IsScalarTower.toAlgHom A T B).comp g) (c : C) :
+    (E.pullback T).π (AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A T B) f g h c) = g c :=
+  AlgHom.congr_fun (E.π_comp_pullbackLift T f g h) c
+
 /-- The defining commutative square of the pullback. -/
 @[simp]
 theorem π_pullbackFst (x : (E.pullback T).Ring) :
@@ -107,14 +145,15 @@ def splittingPullbackEquiv :
   invFun g :=
     { toAlgHom := AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A T B)
         g.val (AlgHom.id A T) (by simpa using g.property)
-      π_toAlgHom x := AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) x }
+      π_toAlgHom x := E.π_pullbackLift_apply T _ _ _ x }
   left_inv s := by
     apply Splitting.ext
     apply AlgHom.pullback_hom_ext
-    · exact AlgHom.pullbackFst_comp_pullbackLift ..
-    · exact (AlgHom.pullbackSnd_comp_pullbackLift ..).trans
-        (AlgHom.ext fun x ↦ (s.π_toAlgHom x).symm)
-  right_inv g := Subtype.ext (AlgHom.pullbackFst_comp_pullbackLift ..)
+    · rw [← pullbackFst_def]
+      exact E.pullbackFst_comp_pullbackLift T ..
+    · rw [← pullback_π]
+      exact (E.π_comp_pullbackLift T ..).trans (AlgHom.ext fun x ↦ (s.π_toAlgHom x).symm)
+  right_inv g := Subtype.ext (E.pullbackFst_comp_pullbackLift T ..)
 
 @[simp]
 theorem splittingPullbackEquiv_apply (s : (E.pullback T).Splitting) :
@@ -140,7 +179,7 @@ def Splitting.pullback (s : E.Splitting) : (E.pullback T).Splitting :=
 theorem Splitting.pullbackFst_comp_pullback_toAlgHom (s : E.Splitting) :
     (E.pullbackFst T).comp (s.pullback T).toAlgHom =
       s.toAlgHom.comp (IsScalarTower.toAlgHom A T B) :=
-  AlgHom.pullbackFst_comp_pullbackLift ..
+  E.pullbackFst_comp_pullbackLift T ..
 
 @[simp]
 theorem Splitting.pullbackFst_pullback_toAlgHom_apply (s : E.Splitting) (x : T) :
@@ -153,16 +192,16 @@ variable {F : SquareZeroExtension.{w} A B M}
 def pullbackMap (g : E ⟶ F) : E.pullback T ⟶ F.pullback T where
   toAlgHom := AlgHom.pullbackLift F.π (IsScalarTower.toAlgHom A T B)
     (g.toAlgHom.comp (E.pullbackFst T)) (E.pullback T).π (by ext x; simp)
-  π_toAlgHom x := AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) x
+  π_toAlgHom x := F.π_pullbackLift_apply T _ _ _ x
   toAlgHom_ι m := by
     apply F.pullback_ext T
-    · exact (AlgHom.congr_fun (AlgHom.pullbackFst_comp_pullbackLift ..) _).trans (by simp)
-    · exact (AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) _).trans (by simp)
+    · exact (F.pullbackFst_pullbackLift_apply T _ _ _ _).trans (by simp)
+    · exact (F.π_pullbackLift_apply T _ _ _ _).trans (by simp)
 
 @[simp]
 theorem pullbackFst_comp_pullbackMap (g : E ⟶ F) :
     (F.pullbackFst T).comp (pullbackMap T g).toAlgHom = g.toAlgHom.comp (E.pullbackFst T) :=
-  AlgHom.pullbackFst_comp_pullbackLift ..
+  F.pullbackFst_comp_pullbackLift T ..
 
 @[simp]
 theorem pullbackFst_pullbackMap_apply (g : E ⟶ F) (x : (E.pullback T).Ring) :
@@ -267,13 +306,11 @@ theorem pullback_pullback (U : Type v) [CommRing U] [Algebra A U] [Algebra U T]
       toAlgHom := AlgHom.pullbackLift E.π (IsScalarTower.toAlgHom A U B)
         ((E.pullbackFst T).comp g) ((E.pullback T).pullback U).π
         (by ext y; simp [g, ← IsScalarTower.algebraMap_apply U T B])
-      π_toAlgHom y := AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) y
+      π_toAlgHom y := E.π_pullbackLift_apply U _ _ _ y
       toAlgHom_ι m := by
         apply E.pullback_ext U
-        · exact (AlgHom.congr_fun (AlgHom.pullbackFst_comp_pullbackLift ..) _).trans
-            (by simp [g])
-        · exact (AlgHom.congr_fun (AlgHom.pullbackSnd_comp_pullbackLift ..) _).trans
-            (by simp) }⟩
+        · exact (E.pullbackFst_pullbackLift_apply U _ _ _ _).trans (by simp [g])
+        · exact (E.π_pullbackLift_apply U _ _ _ _).trans (by simp) }⟩
 
 /-- Pullback preserves the split class. -/
 @[simp]
