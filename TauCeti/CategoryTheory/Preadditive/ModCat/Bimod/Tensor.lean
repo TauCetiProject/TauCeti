@@ -125,33 +125,14 @@ instance (M : Bimod.{w} D C) : PreservesColimitsOfSize.{w, w} (tensorLeft M) :=
 acts on the first factor of each pure tensor. -/
 def tensorLeftMap {M M' : Bimod.{w} D C} (m : M ⟶ M') : tensorLeft M ⟶ tensorLeft M' where
   app F := ObjectProperty.homMk
-    { app d := (ModCat.tensor.map ((LinearBimod.sliceRightFunctor d.unop).map m)).app F
-      naturality d d' f := by
-        apply ModCat.tensorObj_hom_ext
-        intro c x y
-        -- Both composites are evaluated on a pure tensor, one map at a time. The goal only
-        -- typechecks after unfolding `tensorLeft`, so `rw` and `simp` cannot rewrite in it and
-        -- the steps are chained with `Eq.trans`.
-        let m' := (LinearBimod.sliceRightFunctor d'.unop).map m
-        refine (congrArg ((ModCat.tensor.map m').app F)
-          (tensorLeft_obj_obj_map_tmul M F f c x y)).trans
-          (((ModCat.tensor_map_app_tmul _ F c _ y).trans ?_).trans
-          (congrArg (((tensorLeft M').obj F).obj.map f)
-            (ModCat.tensor_map_app_tmul _ F c x y)).symm)
-        refine (congrArg (fun z ↦ ModCat.tmul (G := M'.sliceRight d'.unop) c z y)
-          (ConcreteCategory.congr_hom (m.hom.naturality _) x)).trans ?_
-        exact (tensorLeft_obj_obj_map_tmul M' F f c _ y).symm }
+    (whiskerRight ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom
+      (ModCat.tensor.flip.obj F))
   naturality F F' f := by
     apply ObjectProperty.hom_ext
     apply NatTrans.ext
     funext d
-    apply ModCat.tensorObj_hom_ext
-    intro c x y
-    exact (congrArg ((ModCat.tensor.map ((LinearBimod.sliceRightFunctor d.unop).map m)).app F')
-      (tensorLeft_map_hom_app_tmul M f d c x y)).trans
-      (((ModCat.tensor_map_app_tmul _ F' c x _)).trans
-      ((tensorLeft_map_hom_app_tmul M' f d c _ y).symm.trans
-      (congrArg (((tensorLeft M').map f).hom.app d) (ModCat.tensor_map_app_tmul _ F c x y)).symm))
+    exact ((ModCat.tensor.flip.map f).naturality
+      (((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom.app d)).symm
 
 /-- The transformation induced by a bimodule morphism applies it to the first factor of a pure
 tensor. -/
@@ -177,17 +158,20 @@ theorem tensorLeft_hom_ext {M : Bimod.{w} D C} {G : ModCat.{w} C ⥤ ModCat.{w} 
   exact ModCat.tensorObj_hom_ext (h F d)
 
 @[simp]
-theorem tensorLeftMap_id (M : Bimod.{w} D C) : tensorLeftMap (𝟙 M) = 𝟙 (tensorLeft M) :=
-  tensorLeft_hom_ext fun F d c x y ↦ tensorLeftMap_app_hom_app_tmul (𝟙 M) F d c x y
+theorem tensorLeftMap_id (M : Bimod.{w} D C) : tensorLeftMap (𝟙 M) = 𝟙 (tensorLeft M) := by
+  apply NatTrans.ext
+  funext F
+  apply ObjectProperty.hom_ext
+  exact whiskerRight_id' (ModCat.tensor.flip.obj F)
 
 @[simp, reassoc]
 theorem tensorLeftMap_comp {M M' M'' : Bimod.{w} D C} (m : M ⟶ M') (m' : M' ⟶ M'') :
-    tensorLeftMap (m ≫ m') = tensorLeftMap m ≫ tensorLeftMap m' :=
-  tensorLeft_hom_ext fun F d c x y ↦
-    (tensorLeftMap_app_hom_app_tmul (m ≫ m') F d c x y).trans
-      ((tensorLeftMap_app_hom_app_tmul m' F d c _ y).symm.trans
-      (congrArg (((tensorLeftMap m').app F).hom.app d)
-        (tensorLeftMap_app_hom_app_tmul m F d c x y)).symm)
+    tensorLeftMap (m ≫ m') = tensorLeftMap m ≫ tensorLeftMap m' := by
+  apply NatTrans.ext
+  funext F
+  apply ObjectProperty.hom_ext
+  exact whiskerRight_comp ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m).hom
+    ((LinearTensor.curryLeft D Cᵒᵖ AddCommGrpCat).map m').hom (ModCat.tensor.flip.obj F)
 
 /-- An isomorphism of bimodules induces an isomorphism between tensoring with them. -/
 @[expose, simps]

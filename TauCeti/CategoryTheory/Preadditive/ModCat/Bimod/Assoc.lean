@@ -308,16 +308,29 @@ section Regular
 
 variable (C : Type u₂) [Category.{v₂} C] [Preadditive C] [EssentiallySmall.{v₂} C]
 
+/-- The unit isomorphism at `c`, natural in `F`: `C(c, -) ⊗_C F ≅ F(c)`. -/
+private def regularIsoEval (c : C) :
+    ModCat.tensor.obj ((regularBimod C).sliceRight c) ≅
+      (additiveFunctor _ _).ι ⋙ (evaluation _ _).obj (op c) :=
+  ModCat.tensor.mapIso (linearRegularBimodSliceRightIso ℤ C c) ≪≫ ModCat.yonedaTensorIso c
+
 /-- The component at `c` of the unit isomorphism: `C(c, -) ⊗_C F ≅ F(c)`. -/
 private def regularIsoApp (F : ModCat.{v₂} C) (c : C) :
     tensorObj ((regularBimod C).sliceRight c) F ≅ F.obj.obj (op c) :=
-  (ModCat.tensor.mapIso (linearRegularBimodSliceRightIso ℤ C c)).app F ≪≫ yonedaTensorObjIso c F
+  (regularIsoEval C c).app F
+
+private theorem regularIsoApp_eq (F : ModCat.{v₂} C) (c : C) :
+    regularIsoApp C F c =
+      (ModCat.tensor.mapIso (linearRegularBimodSliceRightIso ℤ C c)).app F ≪≫
+        yonedaTensorObjIso c F := by
+  rw [regularIsoApp, regularIsoEval, NatIso.trans_app, ModCat.yonedaTensorIso_app]
 
 private theorem regularIsoApp_hom_tmul (F : ModCat.{v₂} C) {c c' : C} (h : c ⟶ c')
     (y : F.obj.obj (op c')) :
     (regularIsoApp C F c).hom (ModCat.tmul (G := (regularBimod C).sliceRight c) c' h y) =
-      F.obj.map h.op y :=
-  (congrArg (yonedaTensorObjIso c F).hom
+      F.obj.map h.op y := by
+  rw [regularIsoApp_eq]
+  exact (congrArg (yonedaTensorObjIso c F).hom
     ((ModCat.tensor_map_app_tmul (linearRegularBimodSliceRightIso ℤ C c).hom F c' h y).trans
       (congrArg (fun z ↦ ModCat.tmul (G := (yoneda Cᵒᵖ).obj (op c)) (F := F) c' z y)
         ((congrArg (fun φ ↦ φ h)
@@ -345,13 +358,7 @@ def tensorLeftRegularIso : tensorLeft (regularBimod C) ≅ 𝟭 (ModCat.{v₂} C
       apply ObjectProperty.hom_ext
       apply NatTrans.ext
       funext c
-      apply ModCat.tensorObj_hom_ext
-      intro c' h y
-      exact ((congrArg (regularIsoApp C F' c.unop).hom
-        (tensorLeft_map_hom_app_tmul (regularBimod C) β c c' h y)).trans
-        (regularIsoApp_hom_tmul C F' h _)).trans
-        ((ConcreteCategory.congr_hom (β.hom.naturality h.op) y).symm.trans
-          (congrArg (β.hom.app c) (regularIsoApp_hom_tmul C F h y)).symm))
+      exact (regularIsoEval C c.unop).hom.naturality β)
 
 /-- The unit isomorphism sends `h ⊗ y` to `F(h) y`. -/
 -- Reduce the identity functor in the implicit types so the simp rule applies.
@@ -372,6 +379,7 @@ theorem tensorLeftRegularIso_inv_app_hom_app_apply (F : ModCat.{v₂} C) (c : C�
     dsimp% only [Functor.id_obj]
       (((tensorLeftRegularIso C).inv.app F).hom.app c y =
       ModCat.tmul (G := (regularBimod C).sliceRight c.unop) c.unop (𝟙 c.unop) y) :=
+  (congrArg (fun i ↦ i.inv y) (regularIsoApp_eq C F c.unop)).trans <|
   (congrArg ((ModCat.tensor.map (linearRegularBimodSliceRightIso ℤ C c.unop).inv).app F)
     (yonedaTensorObjIso_inv_apply c.unop F y)).trans
     ((ModCat.tensor_map_app_tmul (linearRegularBimodSliceRightIso ℤ C c.unop).inv F c.unop
