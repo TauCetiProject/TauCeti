@@ -11,8 +11,8 @@ import Mathlib.Data.Set.Finite.Basic
 /-!
 # Permutations of pairs of finite subsets
 
-Two ordered pairs of finite subsets of a type lie in the same permutation orbit exactly
-when their individual cardinalities and intersection cardinalities agree. This gives the
+Two ordered pairs of finite subsets with equal individual and intersection cardinalities
+lie in the same permutation orbit. This gives the
 pair transitivity used to show that intersection counts of fixed-cardinality subsets
 depend only on the size of their intersection.
 -/
@@ -36,6 +36,15 @@ theorem exists_perm_map_eq_pair {s t s' t' : Finset α}
     dsimp only [f]
     rw [Fintype.card_subtype, univ_eq_attach,
       filter_attach (fun a ↦ (decide (a ∈ u), decide (a ∈ v)) = b), card_map, card_attach]
+  have hfilter (u v : Finset α) (b : Bool × Bool) :
+      ((u ∪ v).filter fun a ↦ (decide (a ∈ u), decide (a ∈ v)) = b) =
+        match b with
+        | (false, false) => ∅
+        | (false, true) => v \ u
+        | (true, false) => u \ v
+        | (true, true) => u ∩ v := by
+    rcases b with ⟨b, c⟩
+    cases b <;> cases c <;> ext a <;> simp <;> tauto
   have hsd : #(s \ t) = #(s' \ t') := by
     have := card_sdiff_add_card_inter s t
     have := card_sdiff_add_card_inter s' t'
@@ -47,18 +56,20 @@ theorem exists_perm_map_eq_pair {s t s' t' : Finset α}
     omega
   have hc (b : Bool × Bool) :
       Fintype.card {a // f s t a = b} = Fintype.card {a // f s' t' a = b} := by
-    rw [hf, hf]
+    rw [hf, hf, hfilter, hfilter]
     rcases b with ⟨b, c⟩
     cases b <;> cases c
-    · convert (rfl : #(∅ : Finset α) = #∅) using 2 <;> ext a <;> simp <;> tauto
-    · convert htd using 2 <;> ext a <;> simp <;> tauto
-    · convert hsd using 2 <;> ext a <;> simp <;> tauto
-    · convert hst using 2 <;> ext a <;> simp <;> tauto
+    · rfl
+    · exact htd
+    · exact hsd
+    · exact hst
   let e := Equiv.ofFiberEquiv fun b ↦ Fintype.equivOfCardEq (hc b)
   let σ := e.extendSubtype
   have he (a : ↥(s ∪ t)) : f s' t' (e a) = f s t a := Equiv.ofFiberEquiv_map _ a
   have hm (a : ↥(s ∪ t)) : (σ a ∈ s' ↔ a.val ∈ s) ∧ (σ a ∈ t' ↔ a.val ∈ t) := by
-    simpa [f, σ, Equiv.extendSubtype_apply_of_mem, Prod.mk.injEq] using he a
+    rw [Equiv.extendSubtype_apply_of_mem e a.val a.property]
+    exact ⟨decide_eq_decide.mp (congrArg Prod.fst (he a)),
+      decide_eq_decide.mp (congrArg Prod.snd (he a))⟩
   refine ⟨σ, eq_of_subset_of_card_le ?_ (by simp [hs]),
     eq_of_subset_of_card_le ?_ (by simp [ht])⟩
   · rintro _ hb

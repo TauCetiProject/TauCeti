@@ -141,14 +141,15 @@ theorem exists_johnsonRel_eq (hn : 2 * k ≤ Fintype.card α)
   exact ⟨B, (mem_filter.mp hB).2⟩
 
 /-- Johnson intersection counts depend only on the class of the pair. -/
-theorem card_filter_johnsonRel_eq (i j : Fin (k + 1))
+theorem card_filter_johnsonRel_and_eq_of_johnsonRel_eq (i j : Fin (k + 1))
     (A B A' B' : Set.powersetCard α k) (h : johnsonRel A B = johnsonRel A' B') :
     #{C | johnsonRel A C = i ∧ johnsonRel C B = j} =
       #{C | johnsonRel A' C = i ∧ johnsonRel C B' = j} := by
   obtain ⟨σ, hA, hB⟩ := exists_perm_map_eq_of_johnsonRel_eq A B A' B' h
   let e : Set.powersetCard α k ≃ Set.powersetCard α k :=
     σ.finsetCongr.subtypeEquiv (by intro s; simp)
-  have he (C : Set.powersetCard α k) : e C = Set.powersetCard.map k σ.toEmbedding C := rfl
+  have he (C : Set.powersetCard α k) : e C = Set.powersetCard.map k σ.toEmbedding C :=
+    Subtype.ext (Equiv.finsetCongr_apply σ C.val)
   apply card_equiv e
   intro C
   rw [mem_filter, mem_filter]
@@ -166,7 +167,7 @@ theorem isAssocScheme_johnsonRel (hn : 2 * k ≤ Fintype.card α) :
     let A' : Set.powersetCard α k := ⟨A, hA⟩
     obtain ⟨B, hB⟩ := exists_johnsonRel_eq hn A' i
     exact ⟨A', B, hB⟩
-  card_eq := card_filter_johnsonRel_eq
+  card_eq := card_filter_johnsonRel_and_eq_of_johnsonRel_eq
 
 /-- The Johnson relations form a scheme exactly when the ground type has at least
 `2 * k` elements. -/
