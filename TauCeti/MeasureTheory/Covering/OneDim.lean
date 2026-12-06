@@ -14,8 +14,8 @@ import Mathlib.MeasureTheory.Covering.Vitali
 A family of nondegenerate closed intervals `[cᵢ, dᵢ]` (in either orientation) covers a set
 `s ⊆ ℝ` in the sense of Vitali, with each interval attached at its endpoint `cᵢ`, when every
 point of `s` is the endpoint `cᵢ` of intervals of the family of arbitrarily small length.
-`TauCeti.volume_le_of_forall_sum_le` bounds the outer Lebesgue measure of `s` by any bound on the
-total length of the finite pairwise disjoint subfamilies.
+`TauCeti.Real.volume_le_of_vitali_uIcc_cover` bounds the outer Lebesgue measure of `s` by any
+bound on the total length of the finite pairwise disjoint subfamilies.
 
 This is the form in which the Vitali covering theorem enters the theory of the
 Henstock–Kurzweil integral: an interval attached at `cᵢ` is subordinate to a gauge at the tag
@@ -39,13 +39,13 @@ public section
 open MeasureTheory Set Metric
 open scoped ENNReal
 
-namespace TauCeti
+namespace TauCeti.Real
 
 /-- **The Vitali covering theorem for intervals on the real line.** Let `t` index nondegenerate
 closed intervals `uIcc (c i) (d i)` such that every point `x ∈ s` is the endpoint `c i` of
 intervals of the family of arbitrarily small length. If every finite subfamily of pairwise disjoint
 intervals has total length at most `L`, then the outer Lebesgue measure of `s` is at most `L`. -/
-theorem volume_le_of_forall_sum_le {ι : Type*} {s : Set ℝ} {t : Set ι} {c d : ι → ℝ}
+theorem volume_le_of_vitali_uIcc_cover {ι : Type*} {s : Set ℝ} {t : Set ι} {c d : ι → ℝ}
     {L : ℝ≥0∞} (hne : ∀ i ∈ t, c i ≠ d i)
     (hfine : ∀ x ∈ s, ∀ ε > (0 : ℝ), ∃ i ∈ t, c i = x ∧ |d i - c i| ≤ ε)
     (hsum : ∀ u : Finset ι, ↑u ⊆ t → (u : Set ι).PairwiseDisjoint (fun i ↦ uIcc (c i) (d i)) →
@@ -79,4 +79,4 @@ theorem volume_le_of_forall_sum_le {ι : Type*} {s : Set ℝ} {t : Set ι} {c d 
       simpa only [Finset.sum_map, Function.Embedding.subtype_apply] using
         hsum _ (hFu.trans hut) (hud.subset hFu)
 
-end TauCeti
+end TauCeti.Real

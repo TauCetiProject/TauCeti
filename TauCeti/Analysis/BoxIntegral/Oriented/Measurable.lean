@@ -9,7 +9,7 @@ public import TauCeti.Analysis.BoxIntegral.Oriented.SaksHenstock
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
-import TauCeti.MeasureTheory.Covering.VitaliInterval
+import TauCeti.MeasureTheory.Covering.OneDim
 
 /-!
 # The derivative of the indefinite Henstock integral, and measurability
@@ -37,7 +37,7 @@ Following Bogachev, fix `c > 0` and consider the points `x ∈ (a, b)` at which 
 are short for the gauge of the Saks–Henstock lemma
 (`TauCeti.BoxIntegral.exists_pos_sum_abs_sub_le_of_hasHenstockIntervalIntegral`) with error `c η`
 form a Vitali cover of this set, and every disjoint finite subfamily has total length at most `η`;
-`TauCeti.volume_le_of_forall_sum_le` then bounds its measure by `η`.
+`TauCeti.Real.volume_le_of_vitali_uIcc_cover` then bounds its measure by `η`.
 
 ## References
 
@@ -62,8 +62,8 @@ private theorem volume_setOf_frequently_lt_abs_sub_eq_zero
   set S := {x | x ∈ Ioo a b ∧ ∃ᶠ y in 𝓝 x, c * |y - x| < |F y - F x - f x * (y - x)|}
   refine nonpos_iff_eq_zero.1 (ENNReal.le_of_forall_pos_le_add fun η hη _ ↦ ?_)
   rw [zero_add]
-  obtain ⟨δ, hδ, hsum⟩ :=
-    exists_pos_sum_abs_sub_le_of_hasHenstockIntervalIntegral hF (mul_pos hc hη)
+  obtain ⟨δ, hδ, hsum⟩ := exists_pos_sum_abs_sub_le_of_hasHenstockIntervalIntegral hF
+    (mul_pos hc (NNReal.coe_pos.2 hη))
   -- the intervals from `x ∈ S` to the points `y` witnessing the defect, short for `δ x`
   let t : Set (ℝ × ℝ) := {p | p.1 ∈ S ∧ p.2 ∈ Icc a b ∧ |p.2 - p.1| ≤ δ p.1 ∧
     c * |p.2 - p.1| < |F p.2 - F p.1 - f p.1 * (p.2 - p.1)|}
@@ -78,7 +78,7 @@ private theorem volume_setOf_frequently_lt_abs_sub_eq_zero
       rw [Finset.mul_sum]
       exact Finset.sum_le_sum fun p hp ↦ (hut hp).2.2.2.le
     exact le_of_mul_le_mul_left (hlt.trans hS) hc
-  refine volume_le_of_forall_sum_le (t := t) (c := Prod.fst) (d := Prod.snd)
+  refine Real.volume_le_of_vitali_uIcc_cover (t := t) (c := Prod.fst) (d := Prod.snd)
     (fun p hp hpp ↦ ?_) (fun x hx ε hε ↦ ?_) (fun u hut hu ↦ ?_)
   · have := hp.2.2.2
     simp [hpp] at this
@@ -110,10 +110,14 @@ theorem ae_hasDerivAt_henstockPrimitive
   exact lt_of_le_of_lt (mul_le_mul_of_nonneg_right hn.le (abs_nonneg _)) hy
 
 /-- **Henstock–Kurzweil integrable functions are measurable.** A function with a
-Henstock–Kurzweil integral on `[a, b]` is almost everywhere measurable for Lebesgue measure on
-`[a, b]`. -/
+Henstock–Kurzweil integral from `a` to `b` is almost everywhere measurable for Lebesgue measure on
+the interval `uIcc a b` between them, in either orientation. -/
 theorem HenstockIntervalIntegrable.aemeasurable (hf : HenstockIntervalIntegrable f a b) :
-    AEMeasurable f (volume.restrict (Icc a b)) := by
+    AEMeasurable f (volume.restrict (uIcc a b)) := by
+  wlog hab : a ≤ b generalizing a b
+  · rw [uIcc_comm]
+    exact this hf.symm (le_of_not_ge hab)
+  rw [uIcc_of_le hab]
   -- a primitive of `f` on `[a, b]`, from integrability on the subintervals `[a, x]`
   have h (x : ℝ) : ∃ y, x ∈ Icc a b → HasHenstockIntervalIntegral f a x y := by
     by_cases hx : x ∈ Icc a b

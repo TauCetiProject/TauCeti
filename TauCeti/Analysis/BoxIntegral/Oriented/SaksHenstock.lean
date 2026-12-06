@@ -132,7 +132,8 @@ private theorem abs_sub_eq_of_intervalBox_inf_sup {f F : ℝ → ℝ} {x y : ℝ
   rcases le_total x y with hxy | hyx
   · rw [inf_eq_left.2 hxy, sup_eq_right.2 hxy, abs_sub_comm]
   · rw [inf_eq_right.2 hyx, sup_eq_left.2 hyx]
-    ring_nf
+    congr 1
+    ring
 
 open scoped Classical in
 /-- A finite family of nonoverlapping nondegenerate intervals with endpoints `xᵢ`, `yᵢ` in
