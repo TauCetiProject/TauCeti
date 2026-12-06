@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Lie.SkewAdjoint
 public import Mathlib.LinearAlgebra.BilinearForm.Properties
 public import Mathlib.LinearAlgebra.Transvection.Basic
 
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 import Mathlib.Algebra.Lie.Semisimple.Basic
 import Mathlib.Order.Minimal
 import TauCeti.LinearAlgebra.Transvection
@@ -27,6 +28,10 @@ is skew-adjoint for `B` and squares to zero, so `1 + c • N(δ)` is the symplec
 (`LinearMap.BilinForm.transvection_smul_flip_eq_one_add`), with logarithm `c • N(δ)`. These are
 the elements of the symplectic Lie algebra `skewAdjointLieSubalgebra B` that the local monodromy
 of a family acquiring an ordinary double point contributes, by the Picard–Lefschetz formula.
+
+For a skew-adjoint endomorphism `X`, the bracket with `N(v)` is the polarized operator
+`transvectionPolar B v (X v)`. Over an integral domain with `2 ≠ 0`, on a torsion-free module,
+this bracket vanishes exactly when `X v = 0` provided that the functional `B.flip v` is nonzero.
 
 The main theorem, `LinearMap.BilinForm.lieSpan_smulRight_flip_eq_skewAdjointLieSubalgebra`, is a
 lemma of Deligne: if `B` is nondegenerate on a finite-dimensional vector space `V` and `V` is an
@@ -78,6 +83,60 @@ open Submodule
 
 attribute [local instance 100] LieRing.ofAssociativeRing
 
+/-! ### Polarization of infinitesimal transvections -/
+
+section Polarization
+
+/-- The polarization of the quadratic family of transvection generators at `v` and `w`. -/
+def transvectionPolar {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+    (B : BilinForm R V) (v w : V) : Module.End R V :=
+  (B.flip w).smulRight v + (B.flip v).smulRight w
+
+variable {R V : Type*} [CommSemiring R] [AddCommMonoid V] [Module R V]
+
+/-- Evaluation of the polarized operator is the sum of its two rank-one summands. -/
+@[simp] theorem transvectionPolar_apply (B : BilinForm R V) (v w z : V) :
+    transvectionPolar B v w z = B z w • v + B z v • w := by simp [transvectionPolar]
+
+/-- The polarization is symmetric in the two generating vectors. -/
+theorem transvectionPolar_comm (B : BilinForm R V) (v w : V) :
+    transvectionPolar B v w = transvectionPolar B w v := add_comm _ _
+
+/-- Polarizing with the zero vector on the left gives the zero operator. -/
+@[simp] theorem transvectionPolar_zero_left (B : BilinForm R V) (w : V) :
+    transvectionPolar B 0 w = 0 := by ext; simp
+
+/-- Polarizing with the zero vector on the right gives the zero operator. -/
+@[simp] theorem transvectionPolar_zero_right (B : BilinForm R V) (v : V) :
+    transvectionPolar B v 0 = 0 := by rw [transvectionPolar_comm, transvectionPolar_zero_left]
+
+/-- Polarization is additive in the first vector. -/
+theorem transvectionPolar_add_left (B : BilinForm R V) (v w u : V) :
+    transvectionPolar B (v + w) u = transvectionPolar B v u + transvectionPolar B w u := by
+  ext z
+  simp only [transvectionPolar_apply, LinearMap.add_apply, map_add, add_smul, smul_add]
+  abel
+
+/-- Polarization is additive in the second vector. -/
+theorem transvectionPolar_add_right (B : BilinForm R V) (u v w : V) :
+    transvectionPolar B u (v + w) = transvectionPolar B u v + transvectionPolar B u w := by
+  rw [transvectionPolar_comm, transvectionPolar_add_left, transvectionPolar_comm B v,
+    transvectionPolar_comm B w]
+
+/-- Polarization is homogeneous of degree one in the first vector. -/
+theorem transvectionPolar_smul_left (B : BilinForm R V) (a : R) (v w : V) :
+    transvectionPolar B (a • v) w = a • transvectionPolar B v w := by
+  ext z
+  simp only [transvectionPolar_apply, LinearMap.smul_apply, map_smul, smul_eq_mul, smul_add,
+    smul_smul, mul_comm a]
+
+/-- Polarization is homogeneous of degree one in the second vector. -/
+theorem transvectionPolar_smul_right (B : BilinForm R V) (a : R) (v w : V) :
+    transvectionPolar B v (a • w) = a • transvectionPolar B v w := by
+  rw [transvectionPolar_comm, transvectionPolar_smul_left, transvectionPolar_comm B w]
+
+end Polarization
+
 section CommSemiring
 
 variable {R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] {B : BilinForm R M}
@@ -105,7 +164,7 @@ theorem smulRight_flip_smul (t : R) (δ : M) :
 values plus the polarization `x ↦ B x b • a + B x a • b`. -/
 theorem smulRight_flip_add (a b : M) :
     (B.flip (a + b)).smulRight (a + b) = (B.flip a).smulRight a + (B.flip b).smulRight b +
-      ((B.flip b).smulRight a + (B.flip a).smulRight b) := by
+      transvectionPolar B a b := by
   ext x
   simp [add_smul, smul_add]
   abel
@@ -127,7 +186,7 @@ theorem smulRight_flip_mem_skewAdjointSubmodule (hB : B.IsAlt) (δ : M) :
 times the polarization `x ↦ B x b • a + B x a • b`. -/
 theorem lie_smulRight_flip (hB : B.IsAlt) (a b : M) :
     ⁅(B.flip a).smulRight a, (B.flip b).smulRight b⁆ =
-      B b a • ((B.flip b).smulRight a + (B.flip a).smulRight b) := by
+      B b a • transvectionPolar B a b := by
   ext x
   simp [LieRing.of_associative_ring_bracket, ← hB.neg_eq b a, smul_smul, mul_comm, sub_eq_add_neg]
 
@@ -155,7 +214,7 @@ theorem IsAlt.not_isLieAbelian_skewAdjointLieSubalgebra [IsReduced R]
 endomorphisms `x ↦ B x δ • δ`. -/
 private theorem polarization_mem {S : Submodule R (Module.End R M)}
     (hS : ∀ δ, (B.flip δ).smulRight δ ∈ S) (a b : M) :
-    (B.flip b).smulRight a + (B.flip a).smulRight b ∈ S := by
+    transvectionPolar B a b ∈ S := by
   have h := sub_mem (sub_mem (hS (a + b)) (hS a)) (hS b)
   rw [smulRight_flip_add] at h
   convert h using 1
@@ -184,6 +243,175 @@ private theorem sum_sum_smul_smulRight_flip_mem {S : Submodule R (Module.End R M
     exact add_mem hrow ih
 
 end CommRing
+
+/-! ### Bundled transvections and brackets with skew-adjoint operators -/
+
+section Generators
+
+variable {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V] {B : BilinForm R V}
+
+/-- The infinitesimal transvection `z ↦ B z v • v`, as an element of the symplectic Lie algebra. -/
+def transvectionGenerator (hB : B.IsAlt) (v : V) : skewAdjointLieSubalgebra B :=
+  ⟨(B.flip v).smulRight v, smulRight_flip_mem_skewAdjointSubmodule hB v⟩
+
+/-- The underlying endomorphism of a bundled infinitesimal transvection. -/
+@[simp] theorem coe_transvectionGenerator (hB : B.IsAlt) (v : V) :
+    (transvectionGenerator hB v : Module.End R V) = (B.flip v).smulRight v := by rfl
+
+/-- The zero vector has zero transvection generator over any commutative ring. -/
+@[simp] theorem transvectionGenerator_zero (hB : B.IsAlt) : transvectionGenerator hB 0 = 0 := by
+  apply Subtype.ext
+  simp
+
+/-- Over a domain, the transvection generator of a vector in a torsion-free module vanishes
+exactly when the vector belongs to the right radical of the form. -/
+theorem transvectionGenerator_eq_zero_iff [IsDomain R] [Module.IsTorsionFree R V]
+    (hB : B.IsAlt) (v : V) : transvectionGenerator hB v = 0 ↔ B.flip v = 0 := by
+  rw [← LieSubalgebra.coe_zero_iff_zero, coe_transvectionGenerator, smulRight_apply_eq_zero_iff]
+  exact ⟨fun h ↦ h.elim (fun h₀ ↦ h₀) fun hv ↦ by simp [hv], Or.inl⟩
+
+/-- Polarization is the difference of three transvection generators. -/
+theorem transvectionPolar_eq_smulRight_flip_sub (B : BilinForm R V) (v w : V) :
+    transvectionPolar B v w = (B.flip (v + w)).smulRight (v + w) -
+      (B.flip v).smulRight v - (B.flip w).smulRight w := by
+  rw [smulRight_flip_add]
+  abel
+
+/-- Bracketing a mixed rank-one operator with a skew-adjoint operator differentiates each vector. -/
+theorem lie_smulRight_mixed (X : Module.End R V) (hX : X ∈ B.skewAdjointSubmodule)
+    (v w : V) :
+    ⁅X, (B.flip v).smulRight w⁆ =
+      (B.flip (X v)).smulRight w + (B.flip v).smulRight (X w) := by
+  have hsk : ∀ z, B (X z) v = -(B z (X v)) := fun z ↦ by
+    simpa using (mem_skewAdjointSubmodule (B := B) X).mp hX z v
+  ext z
+  simp only [LieRing.of_associative_ring_bracket, LinearMap.sub_apply, mul_apply_eq_comp,
+    smulRight_apply, flip_apply, map_smul, LinearMap.add_apply, hsk, neg_smul]
+  abel
+
+/-- Bracketing a transvection generator with a skew-adjoint `X` polarizes at `v` and `X v`. -/
+theorem lie_smulRight_flip_eq_transvectionPolar (B : BilinForm R V) (X : Module.End R V)
+    (hX : X ∈ B.skewAdjointSubmodule) (v : V) :
+    ⁅X, (B.flip v).smulRight v⁆ = transvectionPolar B v (X v) :=
+  lie_smulRight_mixed X hX v v
+
+/-- The double bracket acts by terms of total degree two in the skew-adjoint map `X`. -/
+theorem lie_lie_smulRight_flip_apply (X : Module.End R V) (hX : X ∈ B.skewAdjointSubmodule)
+    (v z : V) :
+    ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ z =
+      B z (X (X v)) • v + B z (X v) • X v + (B z (X v) • X v + B z v • X (X v)) := by
+  simp only [lie_smulRight_mixed X hX, lie_add, LinearMap.add_apply, smulRight_apply, flip_apply]
+
+/-- When `X²` annihilates `v`, the double bracket is twice the generator at `X v`. -/
+theorem lie_lie_smulRight_flip_of_apply_apply_eq_zero (X : Module.End R V)
+    (hX : X ∈ B.skewAdjointSubmodule) (v : V) (hv : X (X v) = 0) :
+    ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ = (2 : R) • (B.flip (X v)).smulRight (X v) := by
+  ext z
+  simp [lie_lie_smulRight_flip_apply X hX, hv, two_smul]
+
+/-- The double bracket with the infinitesimal transvection at `v` is a multiple of it. -/
+theorem lie_lie_smulRight_flip_eq_smul {v : V} (hv : B v v = 0) (Y : Module.End R V) :
+    ⁅(B.flip v).smulRight v, ⁅(B.flip v).smulRight v, Y⁆⁆ =
+      (-(2 : R) * B (Y v) v) • (B.flip v).smulRight v := by
+  ext z
+  simp only [LieRing.of_associative_ring_bracket, mul_apply_eq_comp, LinearMap.sub_apply,
+    smulRight_apply, flip_apply, map_sub, map_smul, hv, smul_zero, zero_smul,
+    zero_sub, map_zero, sub_zero, LinearMap.smul_apply]
+  module
+
+/-- If the square of a skew-adjoint operator kills a vector, its double bracket with the
+corresponding generator is twice the generator of the image vector. -/
+theorem lie_lie_transvectionGenerator_of_apply_apply_eq_zero (hB : B.IsAlt)
+    (X : skewAdjointLieSubalgebra B) (v : V) (hv : X.val (X.val v) = 0) :
+    ⁅X, ⁅X, transvectionGenerator hB v⁆⁆ = (2 : R) • transvectionGenerator hB (X.val v) := by
+  apply Subtype.ext
+  simpa only [LieSubalgebra.coe_bracket, coe_transvectionGenerator, SetLike.val_smul] using
+    lie_lie_smulRight_flip_of_apply_apply_eq_zero X.val X.property v hv
+
+variable [IsDomain R] [Module.IsTorsionFree R V] [NeZero (2 : R)]
+
+/-- If pairing with `v` is nonzero, the polarized rank-one operator determines its other input. -/
+theorem transvectionPolar_injective {v : V} (hv : B.flip v ≠ 0) :
+    Function.Injective (transvectionPolar B v) := by
+  obtain ⟨z, hz⟩ : ∃ z, B z v ≠ 0 := DFunLike.ne_iff.mp hv
+  intro w w' hw
+  have h : B z w • v + B z v • w = B z w' • v + B z v • w' := LinearMap.congr_fun hw z
+  have hh := congrArg (B z) h
+  simp only [map_add, map_smul, smul_eq_mul] at hh
+  have he : B z w = B z w' := by
+    apply mul_left_cancel₀ (mul_ne_zero (NeZero.ne (2 : R)) hz)
+    linear_combination hh
+  rw [he] at h
+  exact smul_right_injective V hz (add_left_cancel h)
+
+/-- A skew-adjoint operator commutes with the generator at `v` exactly when it annihilates `v`,
+provided the functional `B(·,v)` is nonzero. -/
+theorem lie_smulRight_flip_eq_zero_iff {v : V} (hv : B.flip v ≠ 0)
+    (X : Module.End R V) (hX : X ∈ B.skewAdjointSubmodule) :
+    ⁅X, (B.flip v).smulRight v⁆ = 0 ↔ X v = 0 := by
+  rw [lie_smulRight_flip_eq_transvectionPolar B X hX]
+  rw [← transvectionPolar_zero_right B v]
+  exact (transvectionPolar_injective hv).eq_iff
+
+/-- The bracket test for annihilating a vector, expressed inside the skew-adjoint Lie algebra. -/
+theorem lie_transvectionGenerator_eq_zero_iff (hB : B.IsAlt) {v : V} (hv : B.flip v ≠ 0)
+    (X : skewAdjointLieSubalgebra B) : ⁅X, transvectionGenerator hB v⁆ = 0 ↔ X.val v = 0 :=
+  Subtype.ext_iff.trans (lie_smulRight_flip_eq_zero_iff hv X.val X.property)
+
+end Generators
+
+section CommRing
+
+variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M] {B : BilinForm R M}
+
+/-- A vector admitting a unit pairing can be evaluated to any prescribed vector by some
+skew-adjoint endomorphism. -/
+theorem skewAdjointLieSubalgebra_apply_surjective_of_apply_eq_one (hB : B.IsAlt) {e w : M}
+    (hw : B e w = 1) :
+    Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ X.val e) := by
+  intro v
+  refine ⟨transvectionGenerator hB (w + v) - transvectionGenerator hB w -
+    transvectionGenerator hB v - B e v • transvectionGenerator hB w, ?_⟩
+  simp only [AddSubgroupClass.coe_sub, SetLike.val_smul, coe_transvectionGenerator,
+    LinearMap.sub_apply, LinearMap.smul_apply, smulRight_apply, flip_apply]
+  rw [map_add, hw]
+  simp only [add_smul, smul_add, one_smul]
+  abel
+
+/-- The rank-one endomorphisms satisfy the parallelogram identity inside the Lie algebra. -/
+theorem transvectionGenerator_add_sub (hB : B.IsAlt) (v w : M) :
+    transvectionGenerator hB (v + w) + transvectionGenerator hB (v - w) =
+      (2 : R) • transvectionGenerator hB v + (2 : R) • transvectionGenerator hB w := by
+  apply Subtype.ext
+  ext x
+  simp only [AddMemClass.coe_add, SetLike.val_smul, coe_transvectionGenerator,
+    LinearMap.add_apply, LinearMap.smul_apply, smulRight_apply, flip_apply]
+  simp only [map_add, map_sub, add_smul, smul_add, sub_smul, smul_sub, two_smul]
+  abel
+
+/-- A scalar multiple of an infinitesimal transvection has square zero. -/
+theorem smul_transvectionGenerator_mul_self (hB : B.IsAlt) (a : R) (v : M) :
+    (a • transvectionGenerator hB v).val * (a • transvectionGenerator hB v).val = 0 := by
+  rw [SetLike.val_smul, coe_transvectionGenerator]
+  rw [smul_mul_assoc, mul_smul_comm, smulRight_flip_mul_self hB, smul_zero, smul_zero]
+
+end CommRing
+
+/-! ### Evaluation on vectors with nonzero pairing -/
+
+section Evaluation
+
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : BilinForm K V}
+
+/-- Over a field, evaluation at a vector with nonzero pairing is surjective. -/
+theorem skewAdjointLieSubalgebra_apply_surjective (hB : B.IsAlt) {e : V} (he : B.flip e ≠ 0) :
+    Function.Surjective (fun X : skewAdjointLieSubalgebra B ↦ X.val e) := by
+  obtain ⟨w, hw⟩ : ∃ w, B w e ≠ 0 := DFunLike.ne_iff.mp he
+  have hew : B e w ≠ 0 := by rwa [← hB.neg_eq w e, neg_ne_zero]
+  exact skewAdjointLieSubalgebra_apply_surjective_of_apply_eq_one hB
+    (w := (B e w)⁻¹ • w) (by simp [hew])
+
+end Evaluation
 
 section Field
 
@@ -224,7 +452,7 @@ theorem span_smulRight_flip_eq_skewAdjointSubmodule [FiniteDimensional K V] (hB 
 polarization `x ↦ B x b • a + B x a • b`. -/
 private theorem polarization_mem_of_ne_zero (hB : B.IsAlt) {L : LieSubalgebra K (Module.End K V)}
     {a b : V} (ha : (B.flip a).smulRight a ∈ L) (hb : (B.flip b).smulRight b ∈ L)
-    (hab : B a b ≠ 0) : (B.flip b).smulRight a + (B.flip a).smulRight b ∈ L := by
+    (hab : B a b ≠ 0) : transvectionPolar B a b ∈ L := by
   have hba : B b a ≠ 0 := by rwa [← hB.neg_eq, neg_ne_zero]
   have h := L.smul_mem (B b a)⁻¹ (L.lie_mem ha hb)
   rwa [lie_smulRight_flip hB, inv_smul_smul₀ hba] at h
@@ -240,23 +468,18 @@ private theorem smulRight_flip_mem_of_mem_sup (hB : B.IsAlt)
   intro x hx
   obtain ⟨u, hu, y, hy, rfl⟩ := mem_sup.1 hx
   obtain ⟨t, rfl⟩ := mem_span_singleton.1 hy
-  have hub : (B.flip b).smulRight u + (B.flip u).smulRight b ∈ L := by
+  have hub : transvectionPolar B u b ∈ L := by
     by_cases hub : B u b = 0
     · -- Shift `u` by `u₀` to make the pairing with `b` nonzero, then subtract.
       have h := sub_mem
         (polarization_mem_of_ne_zero hB (hU _ (add_mem hu hu₀)) hb (by simpa [hub] using h₀))
         (polarization_mem_of_ne_zero hB (hU _ hu₀) hb h₀)
-      convert h using 1
-      ext z
-      simp only [smulRight_apply, flip_apply, map_add, LinearMap.add_apply, LinearMap.sub_apply]
-      module
+      simpa only [transvectionPolar_add_left, add_sub_cancel_right] using h
     · exact polarization_mem_of_ne_zero hB (hU _ hu) hb hub
   rw [smulRight_flip_add, smulRight_flip_smul]
   refine add_mem (add_mem (hU _ hu) (L.smul_mem _ hb)) ?_
-  convert L.smul_mem t hub using 1
-  ext z
-  simp only [smulRight_apply, flip_apply, map_smul, LinearMap.add_apply, LinearMap.smul_apply]
-  module
+  rw [transvectionPolar_smul_right]
+  exact L.smul_mem t hub
 
 /-- A Lie algebra of endomorphisms for which `V` is irreducible is nonzero when `V` carries a
 nondegenerate alternating form: otherwise every line would be a submodule, while `V` has
