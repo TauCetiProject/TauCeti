@@ -60,6 +60,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
 * `RingHom.exists_valuationSubring_mem_and_mem_nonunits_iff`: for a ring map `φ` to a field and
   a prime `𝔭` containing its kernel, some valuation subring contains `φ(R)`, and `φ r` is a
   nonunit of it exactly when `r ∈ 𝔭`.
+* `RingEquiv.valuationSubringComap`: a field isomorphism `e` restricts to a ring isomorphism from
+  the pullback `O.comap e` of a valuation subring onto `O`.
 * `ValuationSubring.pointwise_smul_eq_comap`: the translate `g • A` is the pullback of `A` along
   the action of `g⁻¹`.
 * `ValuationSubring.comap_algebraMap_pointwise_smul`: translates of `A` by automorphisms fixing
@@ -319,6 +321,19 @@ theorem isField_of_forall_valuationSubring_eq_top {R L : Type*} [CommRing R] [Fi
     fun h' ↦ h' (ValuationSubring.mem_top _)
 
 end RingHom
+
+namespace RingEquiv
+
+variable {K L : Type*} [Field K] [Field L]
+
+/-- A field isomorphism `e : K ≃+* L` restricts to a ring isomorphism from the pullback
+`O.comap e` of a valuation subring `O` of `L` onto `O`. -/
+@[expose, simps!]
+def valuationSubringComap (e : K ≃+* L) (O : ValuationSubring L) :
+    O.comap (e : K →+* L) ≃+* O :=
+  e.restrict _ _ fun _ ↦ ValuationSubring.mem_comap
+
+end RingEquiv
 
 namespace ValuationSubring
 

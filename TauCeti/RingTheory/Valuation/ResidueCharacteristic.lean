@@ -26,6 +26,8 @@ field `algebraicClosure (⊥ : Subfield K) K` of `K`. For instance the `p`-adic 
   characteristic of `K` exactly when `O` contains the prime subfield of `K`.
 * `ValuationSubring.ringChar_residueField_eq_iff_algebraicClosure_subset`: equivalently, when `O`
   contains the constant field of `K`.
+* `ValuationSubring.ringChar_residueField_comap`: pulling a valuation subring back along a field
+  isomorphism does not change the characteristic of its residue field.
 
 ## References
 
@@ -92,5 +94,12 @@ theorem ringChar_residueField_eq_iff_algebraicClosure_subset :
   refine ⟨fun h x hx ↦ O.mem_of_isAlgebraic (fun c ↦ h c.property) (mem_algebraicClosure_iff.1 hx),
     fun h x hx ↦ h ?_⟩
   exact (algebraicClosure (⊥ : Subfield K) K).algebraMap_mem ⟨x, hx⟩
+
+/-- The residue fields of `O.comap e` and of `O` have the same characteristic, for a field
+isomorphism `e : K ≃+* L` and a valuation subring `O` of `L`. -/
+theorem ringChar_residueField_comap {L : Type*} [Field L] (e : K ≃+* L) (O : ValuationSubring L) :
+    ringChar (ResidueField (O.comap (e : K →+* L))) = ringChar (ResidueField O) :=
+  letI := (ResidueField.mapEquiv (e.valuationSubringComap O)).toRingHom.toAlgebra
+  Algebra.ringChar_eq _ _
 
 end ValuationSubring

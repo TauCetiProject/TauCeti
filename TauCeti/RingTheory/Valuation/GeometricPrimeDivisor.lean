@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.FieldTheory.KroneckerDimension
 import TauCeti.RingTheory.Valuation.ResidueCharacteristic
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Prime divisors and geometric prime divisors of a field
@@ -48,8 +49,6 @@ divisor, as it is a field.
 * `ValuationSubring.IsPrimeDivisor.ne_top`: a prime divisor is a proper valuation subring.
 * `ValuationSubring.not_isGeometricPrimeDivisor_of_isAlgebraic`: a field algebraic over its prime
   field has no geometric prime divisor.
-* `RingEquiv.valuationSubringComap`: a field isomorphism `e` restricts to a ring isomorphism from
-  the pullback `O.comap e` of a valuation subring onto `O`.
 * `ValuationSubring.isPrimeDivisor_comap_iff` and
   `ValuationSubring.isGeometricPrimeDivisor_comap_iff`: field isomorphisms transport prime
   divisors and geometric prime divisors.
@@ -145,36 +144,9 @@ end ValuationSubring
 
 /-! ### Transport along field isomorphisms -/
 
-namespace RingEquiv
-
-variable {K L : Type*} [Field K] [Field L]
-
-/-- A field isomorphism `e : K ≃+* L` restricts to a ring isomorphism from the pullback
-`O.comap e` of a valuation subring `O` of `L` onto `O`. -/
-@[expose, simps!]
-def valuationSubringComap (e : K ≃+* L) (O : ValuationSubring L) :
-    O.comap (e : K →+* L) ≃+* O :=
-  e.restrict _ _ fun _ ↦ ValuationSubring.mem_comap
-
-end RingEquiv
-
 namespace ValuationSubring
 
 variable {K : Type u} {L : Type v} [Field K] [Field L]
-
-/-- The residue fields of `O.comap e` and of `O` have the same Kronecker dimension, for a field
-isomorphism `e : K ≃+* L` and a valuation subring `O` of `L`. -/
-theorem lift_kroneckerDimension_residueField_comap (e : K ≃+* L) (O : ValuationSubring L) :
-    Cardinal.lift.{v} (kroneckerDimension (ResidueField (O.comap (e : K →+* L)))) =
-      Cardinal.lift.{u} (kroneckerDimension (ResidueField O)) :=
-  (ResidueField.mapEquiv (e.valuationSubringComap O)).lift_kroneckerDimension_eq
-
-/-- The residue fields of `O.comap e` and of `O` have the same characteristic, for a field
-isomorphism `e : K ≃+* L` and a valuation subring `O` of `L`. -/
-theorem ringChar_residueField_comap (e : K ≃+* L) (O : ValuationSubring L) :
-    ringChar (ResidueField (O.comap (e : K →+* L))) = ringChar (ResidueField O) :=
-  letI := (ResidueField.mapEquiv (e.valuationSubringComap O)).toRingHom.toAlgebra
-  Algebra.ringChar_eq _ _
 
 /-- A field isomorphism `e : K ≃+* L` carries prime divisors of `L` to prime divisors of `K`, and
 conversely. -/
@@ -182,10 +154,11 @@ conversely. -/
 theorem isPrimeDivisor_comap_iff (e : K ≃+* L) {O : ValuationSubring L} :
     (O.comap (e : K →+* L)).IsPrimeDivisor ↔ O.IsPrimeDivisor := by
   let φ := e.valuationSubringComap O
+  -- The residue fields of `O.comap e` and of `O` have the same Kronecker dimension.
+  have hres := (ResidueField.mapEquiv φ).lift_kroneckerDimension_eq
   rw [isPrimeDivisor_iff, isPrimeDivisor_iff, ← Cardinal.lift_inj.{u, v},
     ← Cardinal.lift_inj.{v, u}]
-  simp only [Cardinal.lift_add, Cardinal.lift_one, lift_kroneckerDimension_residueField_comap,
-    e.lift_kroneckerDimension_eq]
+  simp only [Cardinal.lift_add, Cardinal.lift_one, hres, e.lift_kroneckerDimension_eq]
   exact and_congr_left' ⟨fun _ ↦ IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing φ,
     fun _ ↦ IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing φ.symm⟩
 
