@@ -759,7 +759,7 @@ theorem addMonoidAlgebraRingEquiv_apply (hN : N = 0) (x : AddMonoidAlgebra R H) 
 
 /-- The inverse of the group-ring isomorphism for the zero period map keeps the coefficients. -/
 @[simp]
-theorem addMonoidAlgebraRingEquiv_symm_apply (hN : N = 0) (a : NovikovSeries R H N) (h : H) :
+theorem coeff_addMonoidAlgebraRingEquiv_symm_apply (hN : N = 0) (a : NovikovSeries R H N) (h : H) :
     ((addMonoidAlgebraRingEquiv hN).symm a).coeff h = a.coeff h := by
   rw [← coeff_ofAddMonoidAlgebra (N := N), ← addMonoidAlgebraRingEquiv_apply hN,
     RingEquiv.apply_symm_apply]
