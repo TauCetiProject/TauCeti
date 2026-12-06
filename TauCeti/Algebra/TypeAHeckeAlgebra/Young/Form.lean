@@ -94,6 +94,52 @@ theorem youngPermutationModuleForm_smul (a : TypeAHeckeAlgebra R q μ.card)
   simp only [youngPermutationModuleForm_eq_parabolic, map_smul]
   exact permutationModuleForm_smul _ _ a _ _
 
+/-- Reversal is also the adjoint of the Hecke action in the second argument of the form. -/
+theorem youngPermutationModuleForm_smul_right (a : TypeAHeckeAlgebra R q μ.card)
+    (x y : youngPermutationModule q (shapePartition μ)) :
+    youngPermutationModuleForm q μ x (a • y) =
+      youngPermutationModuleForm q μ (reverse q a • x) y := by
+  rw [youngPermutationModuleForm_smul, reverse_reverse]
+
+/-- Every parabolic weighted sum is self-adjoint for the integral form, since reversal fixes
+it. In particular this applies to row symmetrizers and column antisymmetrizers. -/
+theorem youngPermutationModuleForm_parabolicEigenSum_smul (J : Set (Fin (μ.card - 1))) (a : R)
+    (x y : youngPermutationModule q (shapePartition μ)) :
+    youngPermutationModuleForm q μ (parabolicEigenSum (q := q) (permCoxeterSystem μ.card) J a • x)
+        y =
+      youngPermutationModuleForm q μ x
+        (parabolicEigenSum (q := q) (permCoxeterSystem μ.card) J a • y) := by
+  rw [youngPermutationModuleForm_smul, reverse_parabolicEigenSum]
+
+/-- The orthogonal complement of a Hecke submodule of the Young permutation module for the
+integral form. It is again a Hecke submodule, since reversal is adjoint to the action. -/
+noncomputable def youngPermutationModuleOrthogonal
+    (N : Submodule (TypeAHeckeAlgebra R q μ.card) (youngPermutationModule q (shapePartition μ))) :
+    Submodule (TypeAHeckeAlgebra R q μ.card) (youngPermutationModule q (shapePartition μ)) where
+  toAddSubmonoid :=
+    ((youngPermutationModuleForm q μ).orthogonal (N.restrictScalars R)).toAddSubmonoid
+  smul_mem' a y hy x hx := by
+    rw [youngPermutationModuleForm_smul_right]
+    exact hy _ (N.smul_mem _ hx)
+
+/-- A vector lies in the Hecke orthogonal complement exactly when it pairs to zero with every
+vector of the submodule. -/
+@[simp]
+theorem mem_youngPermutationModuleOrthogonal
+    {N : Submodule (TypeAHeckeAlgebra R q μ.card) (youngPermutationModule q (shapePartition μ))}
+    {y : youngPermutationModule q (shapePartition μ)} :
+    y ∈ youngPermutationModuleOrthogonal q μ N ↔
+      ∀ x ∈ N, youngPermutationModuleForm q μ x y = 0 :=
+  Iff.rfl
+
+/-- As a coefficient module, the Hecke orthogonal complement is the orthogonal complement of the
+integral form. -/
+theorem restrictScalars_youngPermutationModuleOrthogonal
+    (N : Submodule (TypeAHeckeAlgebra R q μ.card) (youngPermutationModule q (shapePartition μ))) :
+    (youngPermutationModuleOrthogonal q μ N).restrictScalars R =
+      (youngPermutationModuleForm q μ).orthogonal (N.restrictScalars R) :=
+  (rfl)
+
 /-- The canonical trace restricted to a Young permutation module is its integral form
 times the product of the quantum factorials of the row lengths evaluated at `q²`. -/
 theorem canonicalTrace_reverse_mul_youngPermutationModule

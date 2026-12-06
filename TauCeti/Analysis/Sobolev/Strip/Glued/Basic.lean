@@ -10,9 +10,9 @@ public import TauCeti.Analysis.Sobolev.Strip.Cutoff
 public import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 public import TauCeti.MeasureTheory.Function.Lp.Operator.LpMultiplication
 import Mathlib.Analysis.Normed.Operator.Prod
-import TauCeti.Analysis.Normed.Operator.FiniteDimensional
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.Normed.Operator.Surjective
+import TauCeti.MeasureTheory.Function.Lp.Operator.IndicatorTail
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Coprod
 
 /-!
@@ -729,21 +729,10 @@ theorem eventually_forall_norm_indicatorMultiplication_le {E : Type*} [NormedAdd
         (measurableSet_le measurable_const measurable_fst) f‖ ≤ θ * ‖f‖) ∧
       ∀ᶠ R in atTop, ∀ f ∈ K, ‖Lp.indicatorMultiplication ℝ p (s := {z : ℝ × ℝ | z.1 ≤ -R})
         (measurableSet_le measurable_fst measurable_const) f‖ ≤ θ * ‖f‖ := by
-  -- The cut-offs to a decreasing family of sets with empty intersection, as operators on `K`,
-  -- tend to zero in operator norm.
-  have key {s : ℝ → Set (ℝ × ℝ)} (hs : ∀ R, MeasurableSet (s R)) (hanti : Antitone s)
-      (hempty : ⋂ R, s R = ∅) : ∀ᶠ R in atTop, ∀ f ∈ K,
-        ‖Lp.indicatorMultiplication ℝ p (hs R) f‖ ≤ θ * ‖f‖ := by
-    let T (R : ℝ) : K →L[ℝ] Lp E p stripMeasure :=
-      (Lp.indicatorMultiplication ℝ p (hs R)).comp K.subtypeL
-    have hT : Tendsto (fun R ↦ ‖T R‖) atTop (𝓝 0) :=
-      ContinuousLinearMap.tendsto_opNorm_zero_of_forall_tendsto_zero fun f ↦
-        tendsto_zero_iff_norm_tendsto_zero.2
-          (Lp.tendsto_norm_indicatorMultiplication hp hs hanti hempty _)
-    filter_upwards [hT.eventually (ge_mem_nhds hθ)] with R hR f hf
-    exact ((T R).le_opNorm ⟨f, hf⟩).trans (mul_le_mul_of_nonneg_right hR (norm_nonneg _))
-  refine ⟨key _ (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith) ?_,
-    key _ (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith) ?_⟩
+  refine ⟨Lp.eventually_forall_norm_indicatorMultiplication_le_mul hp K _
+      (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith) ?_ hθ,
+    Lp.eventually_forall_norm_indicatorMultiplication_le_mul hp K _
+      (fun _ _ hab _ h ↦ by simp only [mem_ofPred_eq] at h ⊢; linarith) ?_ hθ⟩
   · refine eq_empty_of_forall_notMem fun z hz ↦ ?_
     have := mem_iInter.1 hz (z.1 + 1)
     simp only [mem_ofPred_eq] at this

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.GroupAction.Trivial
 public import TauCeti.GroupTheory.GroupExtension.Cohomology
+public import TauCeti.GroupTheory.GroupExtension.Cohomology.Comap
 public import TauCeti.GroupTheory.GroupExtension.Pullback
 public import TauCeti.GroupTheory.GroupExtension.Splitting
 
@@ -34,6 +35,7 @@ Two lifts then differ by a unique homomorphism `G →* M`, by centrality
 * `GroupExtension.liftObstruction_eq_zero_iff`: **the class vanishes exactly when `q` lifts.**
 * `GroupExtension.existsUnique_monoidHom_of_lifts`: two lifts differ by a unique homomorphism to
   the kernel.
+* `GroupExtension.liftObstruction_comp`: **naturality of the class under pullback.**
 -/
 
 public section
@@ -98,5 +100,52 @@ theorem liftObstruction_eq_zero_iff :
     (S.inducesAction_pullback hS q)).nonempty_splitting_iff
 
 end Obstruction
+
+section Naturality
+
+variable {M G G' : Type} {E Q : Type*} [CommGroup M] [Group E] [Group Q] [Group G] [Group G']
+  (S : GroupExtension M E Q) (q : G →* Q) (f : G' →* G)
+
+variable (hS : S.inl.range ≤ Subgroup.center E)
+
+include hS
+
+/-- The factor set of `GroupExtension.pullbackSectionComap` is the factor set of the
+original section, read along `f`. -/
+theorem factorSet_pullbackSectionComap (σ : (S.pullback q).Section) (hσ : σ 1 = 1)
+    (p : G' × G') :
+    factorSet (S.pullbackSectionComap q f σ) (S.pullbackSectionComap_apply_one q f hσ)
+        (S.inducesAction_pullback hS (q.comp f)) p =
+      factorSet σ hσ (S.inducesAction_pullback hS q) (f p.1, f p.2) := by
+  obtain ⟨a, b⟩ := p
+  have h₁ := congrArg (S.pullbackSnd (q.comp f)) (inl_factorSet (S.pullbackSectionComap q f σ)
+    (S.pullbackSectionComap_apply_one q f hσ) (S.inducesAction_pullback hS (q.comp f)) a b)
+  have h₂ := congrArg (S.pullbackSnd q) (inl_factorSet σ hσ (S.inducesAction_pullback hS q)
+    (f a) (f b))
+  rw [← MonoidHom.comp_apply, pullbackSnd_comp_inl] at h₁ h₂
+  apply S.inl_injective
+  rw [h₁, h₂]
+  simp only [map_mul, map_inv, pullbackSnd_apply, coe_pullbackSectionComap_apply]
+
+/-- **Naturality of the lifting obstruction under pullback**: the obstruction to lifting
+`q.comp f` through `S` is the image of the obstruction to lifting `q` under the map
+`H²(G, M) → H²(G', M)` induced by `f` and the identity of `M`
+(`TauCeti.Rep.resOfMulDistribMulActionHom`). -/
+theorem liftObstruction_comp :
+    S.liftObstruction hS (q.comp f) =
+      groupCohomology.map f (Rep.resOfMulDistribMulActionHom f fun _ _ => rfl) 2
+        (S.liftObstruction hS q) := by
+  set σ := normalizeSection (S.pullback q).surjInvRightHom
+  have hσ : σ 1 = 1 := normalizeSection_one _
+  rw [S.liftObstruction_eq_cohomologyClass_factorSet hS (q.comp f) _
+      (S.pullbackSectionComap_apply_one q f hσ),
+    S.liftObstruction_eq_cohomologyClass_factorSet hS q σ hσ,
+    ← FactorSet.cohomologyClass_comap]
+  congr 1
+  ext p
+  rw [FactorSet.comap_apply]
+  exact S.factorSet_pullbackSectionComap q f hS σ hσ p
+
+end Naturality
 
 end GroupExtension

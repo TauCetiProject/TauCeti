@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.Algebra.Group.End
 public import Mathlib.GroupTheory.Index
-public import TauCeti.GroupTheory.Automorphism.Outer
+public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.Finiteness
 import TauCeti.GroupTheory.GroupAction.ConjugacyClassHom
 import TauCeti.GroupTheory.GroupAction.Orbit.Basic

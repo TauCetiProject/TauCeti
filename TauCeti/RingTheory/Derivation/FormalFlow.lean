@@ -1,0 +1,257 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.Derivation.TaylorExp
+public import TauCeti.RingTheory.PowerSeries.Jet
+import TauCeti.Algebra.Algebra.Hom
+public import Mathlib.RingTheory.PowerSeries.Derivative
+import Mathlib.RingTheory.Ideal.IsPrimary
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+
+/-!
+# Formal curves of derivations and their multiplicities
+
+For a derivation `D` in characteristic zero, the formal Taylor expansion
+`a ↦ ∑ Dⁿ(a) Xⁿ / n!` is an algebra homomorphism, without a local nilpotence
+assumption. Composing with a point `ε : A →ₐ[k] k` gives its formal integral curve.
+The kernel of its `N`-jet consists exactly of the elements whose first `N`
+derivatives vanish at `ε`.
+
+If `D x = 1`, this jet map is surjective: the centered coordinate `x - ε(x)`
+maps to `X`. Consequently the jet ideal has colength exactly `N`. For positive `N`
+its radical is the maximal ideal of `ε`, so it is primary. This is the local
+multiplicity calculation for a nonsingular direction, including the direction
+`∂/∂z₀ + Y ∂/∂Y` on an additive group times a torus; the torus coordinate need
+not be killed by any iterate of the derivation.
+
+For finitely many distinct points the combined colength is the sum of the jet
+lengths, by the Chinese remainder theorem.
+
+The finite locally nilpotent version is `Derivation.taylorExpPolynomial`;
+the divided Leibniz formula is reused from that construction.
+
+## References
+
+* M. Waldschmidt, *Diophantine Approximation on Linear Algebraic Groups*,
+  Springer (2000), Chapter 5 and §9.2.3, for directional multiplicities.
+-/
+
+public section
+
+open scoped PowerSeries Polynomial
+
+namespace Derivation
+
+section Taylor
+
+variable {R A : Type*} [CommSemiring R] [CommRing A] [Algebra R A] [Algebra ℚ A]
+
+/-- The formal Taylor expansion of a derivation, with no nilpotence hypothesis. -/
+noncomputable def formalTaylor (D : Derivation R A A) : A →ₐ[R] A⟦X⟧ where
+  toFun a := PowerSeries.mk fun n ↦ (n.factorial : ℚ)⁻¹ • D^[n] a
+  map_one' := by
+    ext n
+    cases n <;> simp [Function.iterate_succ_apply, iterate_map_zero]
+  map_mul' a b := by
+    ext n
+    simp only [PowerSeries.coeff_mk, PowerSeries.coeff_mul,
+      inv_factorial_smul_iterate_apply_mul]
+  map_zero' := by ext n; simp [iterate_map_zero]
+  map_add' a b := by ext n; simp [iterate_map_add, smul_add]
+  commutes' r := by
+    ext n
+    cases n <;> simp [Function.iterate_succ_apply, iterate_map_zero,
+      PowerSeries.algebraMap_apply]
+
+/-- The coefficient of degree `n` is the divided `n`-th derivative. -/
+@[simp]
+theorem coeff_formalTaylor (D : Derivation R A A) (a : A) (n : ℕ) :
+    PowerSeries.coeff n (D.formalTaylor a) = (n.factorial : ℚ)⁻¹ • D^[n] a := by
+  simp [formalTaylor]
+
+/-- The formal integral curve starts at the identity. -/
+@[simp]
+theorem constantCoeff_formalTaylor (D : Derivation R A A) (a : A) :
+    PowerSeries.constantCoeff (D.formalTaylor a) = a := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_formalTaylor]
+  simp
+
+end Taylor
+
+section Point
+
+variable {k A : Type*} [CommRing A] [Field k] [CharZero k] [Algebra k A]
+  (D : Derivation k A A) (ε : A →ₐ[k] k)
+
+/-- The formal integral curve of `D` starting at the point `ε`. -/
+noncomputable def formalCurve : A →ₐ[k] k⟦X⟧ :=
+  letI : Algebra ℚ A := ((algebraMap k A).comp (algebraMap ℚ k)).toAlgebra
+  (PowerSeries.mapAlgHom ε).comp D.formalTaylor
+
+/-- The coefficients of the curve are the derivatives evaluated at its starting point. -/
+@[simp]
+theorem coeff_formalCurve (a : A) (n : ℕ) :
+    PowerSeries.coeff n (D.formalCurve ε a) =
+      (n.factorial : k)⁻¹ * ε (D^[n] a) := by
+  let : Algebra ℚ A := ((algebraMap k A).comp (algebraMap ℚ k)).toAlgebra
+  have hrat (q : ℚ) : ε (algebraMap ℚ A q) = algebraMap ℚ k q :=
+    RingHom.map_rat_algebraMap ε.toRingHom q
+  simp [formalCurve, PowerSeries.mapAlgHom_apply, Algebra.smul_def, hrat]
+
+/-- The formal curve starts at `ε`. -/
+@[simp]
+theorem constantCoeff_formalCurve (a : A) :
+    PowerSeries.constantCoeff (D.formalCurve ε a) = ε a := by
+  rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_formalCurve]
+  simp
+
+/-- Differentiating the formal curve corresponds to applying the derivation. -/
+@[simp]
+theorem derivative_formalCurve (a : A) :
+    PowerSeries.derivative (D.formalCurve ε a) = D.formalCurve ε (D a) := by
+  ext n
+  rw [PowerSeries.coeff_derivative, coeff_formalCurve, coeff_formalCurve,
+    Function.iterate_succ_apply', Nat.factorial_succ]
+  push_cast
+  have hn : (n : k) + 1 ≠ 0 := Nat.cast_add_one_ne_zero n
+  rw [← Function.iterate_succ_apply, Function.iterate_succ_apply']
+  field_simp
+
+/-- The `N`-jet of the formal integral curve. -/
+noncomputable def curveJet (N : ℕ) : A →ₐ[k] AdjoinRoot (Polynomial.X ^ N : k[X]) :=
+  (PowerSeries.jet k N).comp (D.formalCurve ε)
+
+/-- A curve jet is the truncation of the formal integral curve. -/
+theorem curveJet_apply (N : ℕ) (a : A) :
+    D.curveJet ε N a = PowerSeries.jet k N (D.formalCurve ε a) := (rfl)
+
+/-- A curve jet is zero precisely when all derivatives of order below its length vanish. -/
+@[simp]
+theorem curveJet_eq_zero_iff (N : ℕ) (a : A) :
+    D.curveJet ε N a = 0 ↔ ∀ n < N, ε (D^[n] a) = 0 := by
+  rw [curveJet_apply, ← map_zero (PowerSeries.jet k N),
+    PowerSeries.jet_eq_jet_iff]
+  simp [Nat.factorial_ne_zero]
+
+/-- A jet of length zero imposes no condition. -/
+@[simp]
+theorem ker_curveJet_zero : RingHom.ker (D.curveJet ε 0) = ⊤ := by
+  ext a
+  simp [RingHom.mem_ker, curveJet_eq_zero_iff]
+
+/-- A slice coordinate centered at the point parametrizes its formal curve. -/
+theorem formalCurve_apply_of_apply_eq_one {x : A} (hx : D x = 1) (hε : ε x = 0) :
+    D.formalCurve ε x = PowerSeries.X := by
+  ext n
+  cases n with
+  | zero => simp [hε]
+  | succ n =>
+    cases n with
+    | zero => simp [hx]
+    | succ n =>
+      simp [Function.iterate_succ_apply, hx, iterate_map_zero, PowerSeries.coeff_X]
+
+/-- A slice through the point makes every finite jet attainable. -/
+theorem curveJet_surjective {x : A} (hx : D x = 1) (N : ℕ) :
+    Function.Surjective (D.curveJet ε N) := by
+  intro y
+  obtain ⟨p, rfl⟩ := AdjoinRoot.mk_surjective y
+  let y := x - algebraMap k A (ε x)
+  have hy : D y = 1 := by simp [y, hx]
+  have hεy : ε y = 0 := by simp [y]
+  refine ⟨Polynomial.aeval y p, ?_⟩
+  have hcomp : (D.curveJet ε N).comp (Polynomial.aeval y) =
+      AdjoinRoot.mkₐ (Polynomial.X ^ N : k[X]) := by
+    ext
+    simp [curveJet_apply, formalCurve_apply_of_apply_eq_one D ε hy hεy]
+  exact congrArg (fun f : k[X] →ₐ[k] AdjoinRoot (Polynomial.X ^ N : k[X]) ↦ f p) hcomp
+
+/-- The quotient by the directional jet ideal has dimension exactly its jet length. -/
+theorem finrank_quotient_ker_curveJet {x : A} (hx : D x = 1) (N : ℕ) :
+    Module.finrank k (A ⧸ RingHom.ker (D.curveJet ε N)) = N := by
+  let e := Ideal.quotientKerAlgEquivOfSurjective (D.curveJet_surjective ε hx N)
+  rw [e.toLinearEquiv.finrank_eq]
+  exact (AdjoinRoot.powerBasis' (Polynomial.monic_X_pow N)).finrank.trans (by simp)
+
+/-- For positive jet length, the directional jet ideal is supported at its starting point. -/
+theorem radical_ker_curveJet {N : ℕ} (hN : N ≠ 0) :
+    (RingHom.ker (D.curveJet ε N)).radical = RingHom.ker ε := by
+  ext a
+  constructor
+  · rintro ⟨m, hm⟩
+    have h := (D.curveJet_eq_zero_iff ε N (a ^ m)).1 hm 0 (Nat.pos_of_ne_zero hN)
+    exact (by simpa using h : ε a = 0 ∧ m ≠ 0).1
+  · intro ha
+    refine ⟨N, ?_⟩
+    rw [RingHom.mem_ker, curveJet_apply, PowerSeries.jet_eq_zero_iff, map_pow]
+    exact pow_dvd_pow_of_dvd (PowerSeries.X_dvd_iff.2 (by simpa using ha)) N
+
+/-- Vanishing to any positive finite order along a formal curve defines a primary ideal. -/
+theorem isPrimary_ker_curveJet {N : ℕ} (hN : N ≠ 0) :
+    (RingHom.ker (D.curveJet ε N)).IsPrimary := by
+  apply Ideal.isPrimary_of_isMaximal_radical
+  rw [D.radical_ker_curveJet ε hN]
+  exact _root_.AlgHom.ker_isMaximal ε
+
+/-- Directional jet ideals at distinct points are coprime, for arbitrary jet lengths. -/
+theorem isCoprime_ker_curveJet {η : A →ₐ[k] k} (h : ε ≠ η) (M N : ℕ) :
+    IsCoprime (RingHom.ker (D.curveJet ε M)) (RingHom.ker (D.curveJet η N)) := by
+  rcases eq_or_ne M 0 with rfl | hM
+  · simpa using (isCoprime_one_left : IsCoprime (1 : Ideal A) _)
+  rcases eq_or_ne N 0 with rfl | hN
+  · simpa using (isCoprime_one_right : IsCoprime _ (1 : Ideal A))
+  have hker : RingHom.ker ε ≠ RingHom.ker η := by
+    intro heq
+    apply h
+    ext a
+    have ha : a - algebraMap k A (η a) ∈ RingHom.ker η := by simp
+    rw [← heq] at ha
+    simpa [sub_eq_zero] using ha
+  let : (RingHom.ker ε).IsMaximal := _root_.AlgHom.ker_isMaximal ε
+  let : (RingHom.ker η).IsMaximal := _root_.AlgHom.ker_isMaximal η
+  have hcop : IsCoprime (RingHom.ker ε) (RingHom.ker η) :=
+    Ideal.isCoprime_of_isMaximal hker
+  apply Ideal.isCoprime_iff_sup_eq.2
+  rw [← Ideal.radical_eq_top, Ideal.radical_sup,
+    D.radical_ker_curveJet ε hM, D.radical_ker_curveJet η hN]
+  rw [Ideal.isCoprime_iff_sup_eq.mp hcop, Ideal.radical_top]
+
+/-- Independent jet conditions at finitely many distinct points have total colength equal
+to the sum of their lengths, provided `D` admits a slice. -/
+theorem finrank_quotient_iInf_ker_curveJet {ι : Type*} [Fintype ι]
+    (ε : ι → A →ₐ[k] k) (hε : Function.Injective ε) {x : A} (hx : D x = 1) (N : ι → ℕ) :
+    Module.finrank k (A ⧸ ⨅ i, RingHom.ker (D.curveJet (ε i) (N i))) = ∑ i, N i := by
+  let I := fun i ↦ RingHom.ker (D.curveJet (ε i) (N i))
+  let e (i : ι) : (A ⧸ I i) ≃ₐ[k] AdjoinRoot (Polynomial.X ^ N i : k[X]) :=
+    Ideal.quotientKerAlgEquivOfSurjective
+      (D.curveJet_surjective (ε i) hx (N i))
+  have (i : ι) : Module.Finite k (A ⧸ I i) :=
+    Module.Finite.equiv (e i).toLinearEquiv.symm
+  have hI : Pairwise (Function.onFun IsCoprime I) :=
+    fun i j hij ↦ D.isCoprime_ker_curveJet (ε i) (fun h ↦ hij (hε h)) (N i) (N j)
+  let E : (A ⧸ ⨅ i, I i) ≃ₐ[k] ∀ i, A ⧸ I i :=
+    { Ideal.quotientInfRingEquivPiQuotient I hI with
+      map_smul' r a := by
+        obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
+        rw [← Ideal.Quotient.mkₐ_eq_mk k (⨅ i, I i),
+          ← _root_.map_smul (Ideal.Quotient.mkₐ k (⨅ i, I i)),
+          Ideal.Quotient.mkₐ_eq_mk]
+        ext i
+        calc
+          _ = Ideal.Quotient.mk (I i) (r • a) :=
+            Ideal.quotientInfRingEquivPiQuotient_mk_apply hI (r • a) i
+          _ = r • Ideal.Quotient.mk (I i) a :=
+            _root_.map_smul (Ideal.Quotient.mkₐ k (I i)) r a
+          _ = _ := congrArg (r • ·)
+            (Ideal.quotientInfRingEquivPiQuotient_mk_apply hI a i).symm }
+  rw [E.toLinearEquiv.finrank_eq, Module.finrank_pi_fintype]
+  exact Finset.sum_congr rfl fun i _ ↦
+    D.finrank_quotient_ker_curveJet (ε i) hx (N i)
+
+end Point
+
+end Derivation

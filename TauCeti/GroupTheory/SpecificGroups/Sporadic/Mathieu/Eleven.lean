@@ -435,11 +435,9 @@ theorem normalClosure_a_mul_b_eq_top :
   have hb : (⟨b, b_mem⟩ : M11) ∈ N := by
     convert mul_mem (inv_mem ha) hr using 1
     exact Subtype.ext (by simp)
-  -- Since `a` and `b` generate `M11`, so do their copies in the subtype.
-  refine eq_top_iff.mpr ((Subgroup.closure_closure_coe_preimage (k := {a, b})).ge.trans
-    ((Subgroup.closure_le N).mpr ?_))
-  rintro ⟨x, hx⟩ (rfl | rfl : x = a ∨ x = b)
-  exacts [ha, hb]
+  rw [eq_top_iff, ← Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem M11_def,
+    Subgroup.closure_le, Set.insert_subset_iff, Set.singleton_subset_iff]
+  exact ⟨ha, hb⟩
 
 end M11
 
