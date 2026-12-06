@@ -53,7 +53,7 @@ exponential in the sine stays in phase with the transport and `|A(ξ)| ≥ 1 / (
 `ξ ↦ l ⟪v, ξ⟫ v + √l (ξ - ⟪v, ξ⟫ v)`, so it has volume of order `l ^ ((n + 1) / 2) ≥ l²`, and each
 of the disjoint slabs at `l = 4, 4², 4³, …` contributes a fixed amount to `∫ |A|²`, which is
 therefore infinite. For the Gaussians `g_c(x) = exp(-c ‖x‖²)` the ratio
-`|𝓕g_c(ξ)|² / ‖g_c‖²_{L¹} = exp(-2π² ‖ξ‖² / c)` increases to `1` as `c → 0`, so a dual estimate
+`|𝓕g_c(ξ)|² / ‖g_c‖²_{L¹} = exp(-2π² ‖ξ‖² / c)` increases to `1` as `c → ∞`, so a dual estimate
 with constant `C` would bound `∫ |A|²` by `C²` (monotone convergence). The homogeneous estimate
 implies the dual one for such profiles, by pairing the dual integral with itself.
 
@@ -488,7 +488,7 @@ private theorem lintegral_enorm_dualSymbol_sq_mul_le {v : E} {C : ℝ≥0} {c : 
 
 /-- **No dual estimate holds for the moving Gaussians.** In dimension `n ≥ 3`, no constant `C`
 bounds `‖∫₀¹ D⁻¹ sin(sD) g_c(· - s v) ds‖_{L²}` by `C ‖g_c‖_{L¹}` for all the Gaussians
-`g_c(x) = exp(-c ‖x‖²)`, `c > 0`. As `c → 0` the weighted integrals of
+`g_c(x) = exp(-c ‖x‖²)`, `c > 0`. As `c → ∞` the weighted integrals of
 `lintegral_enorm_dualSymbol_sq_mul_le` increase to `∫ ‖dualSymbol v ξ‖² dξ`, which is infinite. -/
 private theorem not_forall_enorm_setIntegral_gaussian_le {v : E} (hv : ‖v‖ = 1)
     (hn : 3 ≤ finrank ℝ E) (C : ℝ≥0) :
