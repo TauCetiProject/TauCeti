@@ -51,6 +51,32 @@ open scoped Real
 
 namespace TauCeti
 
+-- Reflection at the two Gamma arguments in the initial values; the factor π avoids division.
+private theorem parabolicCylinder_inv_Gamma_mul_cos (a : ℂ) :
+    (Gamma (1 / 4 - a / 2))⁻¹ * (Gamma (3 / 4 + a / 2))⁻¹ * π =
+      cos (π * (a / 2 + 1 / 4)) := by
+  have h := inv_Gamma_mul_inv_Gamma_one_sub (1 / 4 - a / 2)
+  -- Normalize the complementary argument and angle for the reflection formula.
+  rw [show 1 - (1 / 4 - a / 2) = 3 / 4 + a / 2 by ring,
+    show π * (1 / 4 - a / 2) = π / 2 - π * (a / 2 + 1 / 4) by ring,
+    sin_pi_div_two_sub] at h
+  exact (eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero)).mp h
+
+private theorem parabolicCylinder_inv_Gamma_mul_sin (a : ℂ) :
+    (Gamma (1 / 4 + a / 2))⁻¹ * (Gamma (3 / 4 - a / 2))⁻¹ * π =
+      sin (π * (a / 2 + 1 / 4)) := by
+  have h := inv_Gamma_mul_inv_Gamma_one_sub (1 / 4 + a / 2)
+  -- Normalize the complementary argument and angle for the reflection formula.
+  rw [show 1 - (1 / 4 + a / 2) = 3 / 4 - a / 2 by ring,
+    show π * (1 / 4 + a / 2) = π * (a / 2 + 1 / 4) by ring] at h
+  exact (eq_div_iff (ofReal_ne_zero.2 Real.pi_ne_zero)).mp h
+
+-- The half-power shift shared by the U/V and U/U(-·) initial-value calculations.
+private theorem parabolicCylinder_two_cpow_add_quarter (a : ℂ) :
+    (2 : ℂ) ^ (a / 2 + 1 / 4) = 2 ^ (a / 2 - 1 / 4) * 2 ^ (1 / 2 : ℂ) := by
+  rw [← cpow_add _ _ two_ne_zero]
+  ring_nf
+
 /-- **DLMF 12.2.10**: the Wronskian of Weber's functions is
 `U(a, z) V′(a, z) − U′(a, z) V(a, z) = √(2/π)`, for all complex `a` and `z`. -/
 theorem parabolicCylinderU_mul_deriv_parabolicCylinderV_sub (a z : ℂ) :
@@ -61,34 +87,28 @@ theorem parabolicCylinderU_mul_deriv_parabolicCylinderV_sub (a z : ℂ) :
     (deriv_deriv_parabolicCylinderV a) z 0, parabolicCylinderU_zero_right,
     deriv_parabolicCylinderU_zero_right, parabolicCylinderV_zero_right,
     deriv_parabolicCylinderV_zero_right]
-  -- the reflection formula at `¼ ∓ a/2`, with `sin(π(¼ − a/2)) = cos(π(¼ + a/2))`
-  have q₁ := inv_Gamma_mul_inv_Gamma_one_sub (1 / 4 - a / 2)
-  have q₂ := inv_Gamma_mul_inv_Gamma_one_sub (1 / 4 + a / 2)
-  rw [show 1 - (1 / 4 - a / 2) = 3 / 4 + a / 2 by ring,
-    show π * (1 / 4 - a / 2) = π / 2 - π * (1 / 4 + a / 2) by ring, sin_pi_div_two_sub] at q₁
-  rw [show 1 - (1 / 4 + a / 2) = 3 / 4 - a / 2 by ring] at q₂
-  have hπ' : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  rw [eq_div_iff hπ'] at q₁ q₂
+  have q₁ := parabolicCylinder_inv_Gamma_mul_cos a
+  have q₂ := parabolicCylinder_inv_Gamma_mul_sin a
   have p₁ : (2 : ℂ) ^ (a / 2 + 3 / 4) = 2 ^ (a / 2 + 1 / 4) * 2 ^ (1 / 2 : ℂ) := by
-    rw [← cpow_add _ _ two_ne_zero]; ring_nf
-  have p₂ : (2 : ℂ) ^ (a / 2 + 1 / 4) = 2 ^ (a / 2 - 1 / 4) * 2 ^ (1 / 2 : ℂ) := by
     rw [← cpow_add _ _ two_ne_zero]; ring_nf
   have hR : (Real.sqrt (2 / π) : ℂ) * Real.sqrt π = 2 ^ (1 / 2 : ℂ) := by
     rw [ofNat_cpow_one_half, ← ofReal_mul, ← Real.sqrt_mul (by positivity),
       div_mul_cancel₀ _ Real.pi_ne_zero]
-  have hπ : (Real.sqrt π : ℂ) ^ 2 = π := by
-    rw [← ofReal_pow, Real.sq_sqrt Real.pi_pos.le]
-  have h₁ : (2 : ℂ) ^ (a / 2 - 1 / 4) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
-  rw [p₁, p₂, ← hR]
+  have hπ := sq_ofReal_sqrt Real.pi_pos.le
+  have h₁ := natCast_add_one_cpow_ne_zero 1 (a / 2 - 1 / 4)
+  norm_num only [Nat.cast_one, one_add_one_eq_two] at h₁
+  rw [p₁, parabolicCylinder_two_cpow_add_quarter, ← hR]
   generalize (2 : ℂ) ^ (a / 2 - 1 / 4) = P at h₁ ⊢
   generalize Gamma (3 / 4 + a / 2) = A at q₁ ⊢
   generalize Gamma (1 / 4 - a / 2) = B at q₁ ⊢
   generalize Gamma (1 / 4 + a / 2) = C at q₂ ⊢
   generalize Gamma (3 / 4 - a / 2) = D at q₂ ⊢
   field_simp
+  -- Replace π by (√π)², then use x² − y² = (x + y)(x − y) for each
+  -- reflection identity; the remaining sin² + cos² is 1.
   linear_combination (π * ((B⁻¹ * A⁻¹) ^ 2 + (C⁻¹ * D⁻¹) ^ 2)) * hπ +
-    (B⁻¹ * A⁻¹ * π + cos (π * (1 / 4 + a / 2))) * q₁ +
-    (C⁻¹ * D⁻¹ * π + sin (π * (1 / 4 + a / 2))) * q₂ + sin_sq_add_cos_sq (π * (1 / 4 + a / 2))
+    (B⁻¹ * A⁻¹ * π + cos (π * (a / 2 + 1 / 4))) * q₁ +
+    (C⁻¹ * D⁻¹ * π + sin (π * (a / 2 + 1 / 4))) * q₂ + sin_sq_add_cos_sq (π * (a / 2 + 1 / 4))
 
 /-- **DLMF 12.2.11**: the Wronskian of `U(a, z)` and `U(a, −z)` is
 `𝒲{U(a, z), U(a, −z)} = √(2π)/Γ(½ + a)`, for all complex `a` and `z`; at the poles of
@@ -107,16 +127,14 @@ theorem parabolicCylinderU_mul_deriv_parabolicCylinderU_neg_sub (a z : ℂ) :
   rw [show 1 / 4 + a / 2 + 1 / 2 = 3 / 4 + a / 2 by ring,
     show 2 * (1 / 4 + a / 2) = 1 / 2 + a by ring,
     show 1 - (1 / 2 + a) = 1 / 2 - a by ring] at hd
-  have p₁ : (2 : ℂ) ^ (a / 2 + 1 / 4) = 2 ^ (a / 2 - 1 / 4) * 2 ^ (1 / 2 : ℂ) := by
-    rw [← cpow_add _ _ two_ne_zero]; ring_nf
   have p₂ : (2 : ℂ) ^ (a / 2 - 1 / 4) * 2 ^ (a / 2 - 1 / 4) * 2 ^ (1 / 2 - a) = 1 := by
     rw [← cpow_add _ _ two_ne_zero, ← cpow_add _ _ two_ne_zero]; ring_nf; exact cpow_zero 2
   have hQ : (2 : ℂ) ^ (1 / 2 : ℂ) * 2 ^ (1 / 2 : ℂ) = 2 := by
     rw [← cpow_add _ _ two_ne_zero]; norm_num
   have h2π : (Real.sqrt (2 * π) : ℂ) = 2 ^ (1 / 2 : ℂ) * Real.sqrt π := by
     rw [ofNat_cpow_one_half, Real.sqrt_mul zero_le_two, ofReal_mul]
-  have hπ₀ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
-  rw [p₁, h2π]
+  have hπ₀ := ofReal_sqrt_ne_zero Real.pi_pos
+  rw [parabolicCylinder_two_cpow_add_quarter, h2π]
   generalize (2 : ℂ) ^ (a / 2 - 1 / 4) = P at p₂ ⊢
   generalize (2 : ℂ) ^ (1 / 2 : ℂ) = Q at hQ ⊢
   generalize (2 : ℂ) ^ (1 / 2 - a) = T at p₂ hd
@@ -129,9 +147,11 @@ theorem parabolicCylinderU_mul_deriv_parabolicCylinderU_neg_sub (a z : ℂ) :
   have hinv : Real.sqrt π * (C⁻¹ * A⁻¹) = P ^ 2 * G⁻¹ := by
     rw [← mul_inv, hd, mul_inv, mul_inv]
     field_simp
+    -- Inverting duplication leaves T⁻¹ = P², since P² T = 1 (p₂).
     linear_combination -G⁻¹ * p₂
   simp only [div_eq_mul_inv, mul_inv]
   field_simp
+  -- Twice reciprocal duplication gives 2√π/(CA) = 2P²/G; hQ replaces 2 by Q².
   linear_combination 2 * hinv - P ^ 2 * G⁻¹ * hQ
 
 /-- The Wronskian `𝒲{U(a, z), U(−a, c z)}` for a square root `c` of `−1`, from the initial values
@@ -152,24 +172,18 @@ private theorem parabolicCylinderU_mul_deriv_parabolicCylinderU_mul_sub {c : ℂ
     (deriv_deriv_parabolicCylinderU a) hode z 0, deriv_comp_mul_left, smul_eq_mul, mul_zero,
     parabolicCylinderU_zero_right, deriv_parabolicCylinderU_zero_right,
     parabolicCylinderU_zero_right, deriv_parabolicCylinderU_zero_right]
-  have q₁ := inv_Gamma_mul_inv_Gamma_one_sub (1 / 4 - a / 2)
-  have q₂ := inv_Gamma_mul_inv_Gamma_one_sub (1 / 4 + a / 2)
-  rw [show 1 - (1 / 4 - a / 2) = 3 / 4 + a / 2 by ring,
-    show π * (1 / 4 - a / 2) = π / 2 - π * (a / 2 + 1 / 4) by ring, sin_pi_div_two_sub] at q₁
-  rw [show 1 - (1 / 4 + a / 2) = 3 / 4 - a / 2 by ring,
-    show π * (1 / 4 + a / 2) = π * (a / 2 + 1 / 4) by ring] at q₂
+  have q₁ := parabolicCylinder_inv_Gamma_mul_cos a
+  have q₂ := parabolicCylinder_inv_Gamma_mul_sin a
   have e₁ : (2 : ℂ) ^ (-a / 2 - 1 / 4) = (2 ^ (a / 2 + 1 / 4))⁻¹ := by
     rw [← cpow_neg]; ring_nf
   have e₂ : (2 : ℂ) ^ (-a / 2 + 1 / 4) = (2 ^ (a / 2 - 1 / 4))⁻¹ := by
     rw [← cpow_neg]; ring_nf
-  have hπ : (Real.sqrt π : ℂ) ^ 2 = π := by
-    rw [← ofReal_pow, Real.sq_sqrt Real.pi_pos.le]
-  have hπ' : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  rw [eq_div_iff hπ'] at q₁ q₂
+  have hπ := sq_ofReal_sqrt Real.pi_pos.le
   rw [e₁, e₂, show (1 / 4 : ℂ) + -a / 2 = 1 / 4 - a / 2 by ring,
     show (3 / 4 : ℂ) + -a / 2 = 3 / 4 - a / 2 by ring]
-  have h₁ : (2 : ℂ) ^ (a / 2 + 1 / 4) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
-  have h₂ : (2 : ℂ) ^ (a / 2 - 1 / 4) ≠ 0 := cpow_ne_zero_iff.2 (Or.inl two_ne_zero)
+  have h₁ := natCast_add_one_cpow_ne_zero 1 (a / 2 + 1 / 4)
+  have h₂ := natCast_add_one_cpow_ne_zero 1 (a / 2 - 1 / 4)
+  norm_num only [Nat.cast_one, one_add_one_eq_two] at h₁ h₂
   generalize (2 : ℂ) ^ (a / 2 + 1 / 4) = P at h₁ ⊢
   generalize (2 : ℂ) ^ (a / 2 - 1 / 4) = P' at h₂ ⊢
   generalize Gamma (3 / 4 + a / 2) = A at q₁ ⊢
@@ -180,6 +194,7 @@ private theorem parabolicCylinderU_mul_deriv_parabolicCylinderU_mul_sub {c : ℂ
   generalize cos (π * (a / 2 + 1 / 4)) = K at q₁ ⊢
   simp only [div_eq_mul_inv, mul_inv]
   field_simp
+  -- The initial products reduce to π(C⁻¹D⁻¹ − cB⁻¹A⁻¹); reflection gives S − cK.
   linear_combination (-c * (B⁻¹ * A⁻¹) + C⁻¹ * D⁻¹) * hπ - c * q₁ + q₂
 
 /-- **DLMF 12.2.12, upper signs**: `𝒲{U(a, z), U(−a, i z)} = −i e^{i π (a/2 + ¼)}`, for all
