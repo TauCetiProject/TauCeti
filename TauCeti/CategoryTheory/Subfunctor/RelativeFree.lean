@@ -91,16 +91,19 @@ lemma Subfunctor.relativeFreeMap_id {V : C ⥤ Type w} (U : Subfunctor V)
     Subfunctor.relativeFreeMap (U' := U) (U := U) (𝟙 V) h = 𝟙 _ := by
   apply coequalizer.hom_ext; simp
 
+/-- Preimage of subfunctors along `u : V' ⟶ V` is monotone. -/
+lemma Subfunctor.preimage_mono {V' V : C ⥤ Type w} {U₁ U₂ : Subfunctor V}
+    (h : U₁ ≤ U₂) (u : V' ⟶ V) : U₁.preimage u ≤ U₂.preimage u := fun c ↦ by
+  rw [Subfunctor.preimage_obj, Subfunctor.preimage_obj]
+  exact Set.preimage_mono (h c)
+
 @[simp]
 lemma Subfunctor.relativeFreeMap_comp {V'' V' V : C ⥤ Type w}
     {U'' : Subfunctor V''} {U' : Subfunctor V'} {U : Subfunctor V}
     (v : V'' ⟶ V') (u : V' ⟶ V) (h₁ : U'' ≤ U'.preimage v) (h₂ : U' ≤ U.preimage u) :
     Subfunctor.relativeFreeMap v h₁ ≫ Subfunctor.relativeFreeMap u h₂ =
-      Subfunctor.relativeFreeMap (v ≫ u) (by
-        rw [Subfunctor.preimage_comp]
-        exact h₁.trans fun c ↦ by
-          rw [Subfunctor.preimage_obj, Subfunctor.preimage_obj]
-          exact Set.preimage_mono (h₂ c)) := by
+      Subfunctor.relativeFreeMap (v ≫ u)
+        (by rw [Subfunctor.preimage_comp]; exact h₁.trans (Subfunctor.preimage_mono h₂ v)) := by
   apply coequalizer.hom_ext; simp [Functor.whiskerRight_comp]
 
 /-- For a monomorphism `u : V' ⟶ V` and `U : Subfunctor V`, the square of free abelian functors
