@@ -69,6 +69,7 @@ theorem dualNumberMap_eq_trivSqZeroExtMapAlgHom {A' B' : Type*} [CommSemiring A'
   AlgHom.ext fun _ ↦ by
     ext
     · rw [AlgHom.trivSqZeroExtMapAlgHom_apply]; simp
+    -- `simp` rewrites `f.toRingHom` before `RingHom.coe_toSemilinearMap` fires, so use `rw`.
     · rw [AlgHom.trivSqZeroExtMapAlgHom_apply, RingHom.coe_toSemilinearMap]
       simp
 

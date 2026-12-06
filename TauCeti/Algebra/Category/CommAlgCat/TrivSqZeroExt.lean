@@ -238,7 +238,9 @@ lemma sqZeroExtMap_smul_dualNumberBaseChange (φ : A ⟶ A') (c : A) :
     sqZeroExtMap (c • LinearMap.id : A →ₗ[A] A) ≫ dualNumberBaseChange φ =
       dualNumberBaseChange φ ≫ sqZeroExtMap (φ c • LinearMap.id : A' →ₗ[A'] A') := by
   rw [dualNumberBaseChange_eq_sqZeroExtMapₛₗ]
-  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun m ↦ by
+  exact sqZeroExtMap_comp_mapₛₗ φ _ _ fun _ ↦ by
+    -- `simp` does not reduce `RingHom.toSemilinearMap` or `dualNumber₂BaseChangeLinearMap`
+    -- inside `LinearMap.comp`/coercions without explicit rewrites first.
     rw [RingHom.coe_toSemilinearMap]; simp
 
 /-- Base change commutes with the first projection `A[ε₁, ε₂] → A[ε]`. -/
