@@ -219,6 +219,14 @@ theorem tensor_e_eq_none_iff :
   dsimp only
   omega
 
+/-- Lowering is undefined on `x₁ ⊗ x₂` exactly when it is undefined on `x₂` and the lowering string
+length of `x₁` is at most the raising string length of `x₂`. -/
+theorem tensor_f_eq_none_iff :
+    (c.tensor d).f i (x₁, x₂) = none ↔ d.f i x₂ = none ∧ c.φ i x₁ ≤ d.ε i x₂ := by
+  rw [← NormalCrystal.φ_eq_zero_iff, tensor_φ, ← d.φ_eq_zero_iff]
+  dsimp only
+  omega
+
 /-- Kashiwara's form of the raising string length of a tensor product:
 `ε i (x₁ ⊗ x₂) = max (ε i x₁) (ε i x₂ - ⟨wt x₁, α_i^∨⟩)`. -/
 theorem tensor_ε_eq_max (i : b.support) (x : B₁ × B₂) :

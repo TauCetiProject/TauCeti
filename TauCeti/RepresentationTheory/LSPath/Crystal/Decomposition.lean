@@ -7,8 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.LSPath.Crystal.Character
 import TauCeti.LinearAlgebra.Dual.BaseChange
-import TauCeti.RepresentationTheory.LSPath.Concatenation
-import TauCeti.RepresentationTheory.LSPath.SimpleRootString
+import TauCeti.RepresentationTheory.LSPath.Crystal.Operations
 
 /-!
 # Littelmann's decomposition formula
@@ -25,10 +24,10 @@ the sum running over the paths `η ∈ B(μ)` with `λ + η(t)` dominant for eve
 integral group ring of the weight lattice. This is Littelmann's generalization of the
 Littlewood–Richardson rule to all finite reduced root data.
 
-The proof follows Littelmann. Concatenation of realized paths carries the crystal tensor product
-`B(λ) ⊗ B(μ)` to Littelmann's root operators (`TauCeti.LSPath.raise_toPLPath_mul`,
-`TauCeti.LSPath.lower_toPLPath_mul`), so the character formula for path crystals applies to the
-tensor product. Its highest elements are the pairs `(straight λ, η)` with
+The proof follows Littelmann. Realizing paths and concatenating them is a strict crystal
+morphism from the crystal tensor product `B(λ) ⊗ B(μ)` to the crystal of integral paths
+(`TauCeti.LSPath.toPLPathHom`, `TauCeti.PLPath.mulHom`), so the character formula for path
+crystals applies to the tensor product. Its highest elements are the pairs `(straight λ, η)` with
 `ε_i(η) ≤ ⟨λ, α_i^∨⟩` for every `i` (`TauCeti.LSPath.forall_crystal_tensor_e_eq_none_iff`), so
 `Δ · char B(λ) · char B(μ)` is the sum of the dot alternatizations `J(e^{λ + η(1)})`. Each of them
 is `Δ · char B(λ + η(1))` by the character formula for `B(λ + η(1))`, and `Δ` is cancelled, being
@@ -49,79 +48,6 @@ namespace TauCeti.LSPath
 variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y]
   {P : RootDatum ι X Y} {b : P.Base} [Finite ι] [P.IsReduced] {lam mu : X}
   (hlam : lam ∈ dominantChamber P b) (hmu : mu ∈ dominantChamber P b)
-
-/-! ### Concatenation realizes the tensor product -/
-
-section Realization
-
-variable {𝕜 V : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜]
-  [AddCommGroup V] [Module 𝕜 V] (f : X →+ V) (i : b.support) (F : Dual 𝕜 V)
-  (hF : ∀ x, F (f x) = (P.coroot' i x : 𝕜))
-
-include hF
-
-/-- In a compatible realization, the comparison of the string lengths `ε_i(η)` and `φ_i(π)` that
-decides the crystal tensor product rule is the comparison of the corresponding path heights. -/
-private theorem crystal_ε_le_crystal_φ_iff (π : LSPath P b lam) (η : LSPath P b mu) :
-    (crystal hmu).ε i η ≤ (crystal hlam).φ i π ↔
-      -(η.toPLPath 𝕜 f).minHeight F ≤
-        F (π.toPLPath 𝕜 f).endpoint - (π.toPLPath 𝕜 f).minHeight F := by
-  rw [minHeight_toPLPath_eq_neg_crystal_ε hmu f i F hF,
-    apply_endpoint_sub_minHeight_toPLPath_eq_crystal_φ hlam f i F hF, neg_neg, Nat.cast_le]
-
-include hlam hmu
-
-/-- **Concatenation realizes the crystal tensor product, raising.** In a compatible realization,
-Littelmann's raising operator `e_i` on the concatenation of the realized paths of `π ∈ B(λ)` and
-`η ∈ B(μ)` is the raising operator of the crystal tensor product `B(λ) ⊗ B(μ)` at `(π, η)`,
-read through concatenation. -/
-theorem raise_toPLPath_mul (π : LSPath P b lam) (η : LSPath P b mu) :
-    PLPath.raise F (f (P.root i)) (π.toPLPath 𝕜 f * η.toPLPath 𝕜 f) =
-      (((crystal hlam).tensor (crystal hmu)).e i (π, η)).map
-        fun x ↦ x.1.toPLPath 𝕜 f * x.2.toPLPath 𝕜 f := by
-  by_cases hle : (crystal hmu).ε i η ≤ (crystal hlam).φ i π
-  · rw [PLPath.raise_mul_of_le ((crystal_ε_le_crystal_φ_iff hlam hmu f i F hF π η).mp hle),
-      raise_toPLPath hlam f i F hF, NormalCrystal.tensor_e_of_le hle, Option.map_map,
-      Option.map_map]
-    simp only [Function.comp_def]
-  · have hlt := Nat.lt_of_not_ge hle
-    have hr : F (π.toPLPath 𝕜 f).endpoint - (π.toPLPath 𝕜 f).minHeight F + 1 ≤
-        -(η.toPLPath 𝕜 f).minHeight F := by
-      rw [minHeight_toPLPath_eq_neg_crystal_ε hmu f i F hF,
-        apply_endpoint_sub_minHeight_toPLPath_eq_crystal_φ hlam f i F hF, neg_neg]
-      exact_mod_cast hlt
-    rw [PLPath.raise_mul_of_add_one_le hr, raise_toPLPath hmu f i F hF,
-      NormalCrystal.tensor_e_of_lt hlt, Option.map_map, Option.map_map]
-    simp only [Function.comp_def]
-
-/-- **Concatenation realizes the crystal tensor product, lowering.** In a compatible realization,
-Littelmann's lowering operator `f_i` on the concatenation of the realized paths of `π ∈ B(λ)` and
-`η ∈ B(μ)` is the lowering operator of the crystal tensor product `B(λ) ⊗ B(μ)` at `(π, η)`,
-read through concatenation. -/
-theorem lower_toPLPath_mul (π : LSPath P b lam) (η : LSPath P b mu) :
-    PLPath.lower F (f (P.root i)) (π.toPLPath 𝕜 f * η.toPLPath 𝕜 f) =
-      (((crystal hlam).tensor (crystal hmu)).f i (π, η)).map
-        fun x ↦ x.1.toPLPath 𝕜 f * x.2.toPLPath 𝕜 f := by
-  by_cases hle : (crystal hlam).φ i π ≤ (crystal hmu).ε i η
-  · have hr : F (π.toPLPath 𝕜 f).endpoint - (π.toPLPath 𝕜 f).minHeight F ≤
-        -(η.toPLPath 𝕜 f).minHeight F := by
-      rw [minHeight_toPLPath_eq_neg_crystal_ε hmu f i F hF,
-        apply_endpoint_sub_minHeight_toPLPath_eq_crystal_φ hlam f i F hF, neg_neg]
-      exact_mod_cast hle
-    rw [PLPath.lower_mul_of_le hr, lower_toPLPath hmu f i F hF,
-      NormalCrystal.tensor_f_of_le hle, Option.map_map, Option.map_map]
-    simp only [Function.comp_def]
-  · have hlt := Nat.lt_of_not_ge hle
-    have hr : -(η.toPLPath 𝕜 f).minHeight F + 1 ≤
-        F (π.toPLPath 𝕜 f).endpoint - (π.toPLPath 𝕜 f).minHeight F := by
-      rw [minHeight_toPLPath_eq_neg_crystal_ε hmu f i F hF,
-        apply_endpoint_sub_minHeight_toPLPath_eq_crystal_φ hlam f i F hF, neg_neg]
-      exact_mod_cast hlt
-    rw [PLPath.lower_mul_of_add_one_le hr, lower_toPLPath hlam f i F hF,
-      NormalCrystal.tensor_f_of_lt hlt, Option.map_map, Option.map_map]
-    simp only [Function.comp_def]
-
-end Realization
 
 /-! ### Highest elements of the tensor product -/
 
@@ -165,18 +91,16 @@ private theorem weylDenominator_mul_finsum_mul_finsum [Fintype P.weylGroup]
   have hF : ∀ (i : b.support) (x : X), Dual.baseChange ℚ (P.coroot' i)
       ((TensorProduct.mk ℤ ℚ X 1).toAddMonoidHom x) = (P.coroot' i x : ℚ) :=
     fun i ↦ Dual.baseChange_apply_toAddMonoidHom_mk_one (P.coroot' i)
-  have hchar : ∀ {nu : X} (hnu : nu ∈ dominantChamber P b) [Fintype (LSPath P b nu)],
-      ∑ᶠ π : LSPath P b nu, AddMonoidAlgebra.single π.weight (1 : ℤ) =
-        (crystal hnu).formalCharacter := by
-    intro nu hnu _
-    simp only [finsum_eq_sum_of_fintype, NormalCrystal.formalCharacter_def, crystal_wt]
-  rw [hchar hlam, hchar hmu, ← NormalCrystal.formalCharacter_tensor,
+  have hinj : Function.Injective (TensorProduct.mk ℤ ℚ X 1).toAddMonoidHom :=
+    P.tensorProduct_mk_injective ℚ
+  let ψ := (PLPath.mulHom hinj hF).comp
+    ((toPLPathHom hlam hinj hF).tensor (toPLPathHom hmu hinj hF))
+  rw [finsum_single_weight_eq_formalCharacter_crystal hlam,
+    finsum_single_weight_eq_formalCharacter_crystal hmu, ← NormalCrystal.formalCharacter_tensor,
     NormalCrystal.weylDenominator_mul_formalCharacter_of_raise_of_lower
-      (PLPath.apply_root_eq_two hF)
-      (ψ := fun x ↦ x.1.toPLPath ℚ (TensorProduct.mk ℤ ℚ X 1).toAddMonoidHom *
-        x.2.toPLPath ℚ (TensorProduct.mk ℤ ℚ X 1).toAddMonoidHom)
-      (fun i x ↦ raise_toPLPath_mul hlam hmu _ i _ (hF i) x.1 x.2)
-      (fun i x ↦ lower_toPLPath_mul hlam hmu _ i _ (hF i) x.1 x.2),
+      (PLPath.apply_root_eq_two hF) (ψ := fun x ↦ (ψ x).val)
+      (fun i x ↦ PLPath.normalCrystalOn_e_eq_map_iff.mp (ψ.e_apply i x))
+      (fun i x ↦ PLPath.normalCrystalOn_f_eq_map_iff.mp (ψ.f_apply i x)),
     Finset.sum_filter, Finset.sum_filter, Fintype.sum_prod_type]
   simp only [forall_crystal_tensor_e_eq_none_iff hlam hmu, ite_and, NormalCrystal.tensor_wt,
     crystal_wt]
