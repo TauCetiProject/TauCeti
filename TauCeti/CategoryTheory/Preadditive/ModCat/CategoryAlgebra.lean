@@ -494,7 +494,7 @@ variable (C) in
 objects, right modules over the category algebra are covariant additive functors on `C`, that is,
 modules over `Cᵒᵖ`, through `TauCeti.CategoryAlgebra.opRingEquiv` and
 `TauCeti.CategoryAlgebra.moduleCatEquivModCat` for `Cᵒᵖ`. -/
-def moduleCatMulOppositeEquivModCatOp :
+@[expose] def moduleCatMulOppositeEquivModCatOp :
     ModuleCat.{w} (CategoryAlgebra C)ᵐᵒᵖ ≌ ModCat.{w} Cᵒᵖ :=
   (ModuleCat.restrictScalarsEquivalenceOfRingEquiv (opRingEquiv C)).trans
     (moduleCatEquivModCat Cᵒᵖ)
