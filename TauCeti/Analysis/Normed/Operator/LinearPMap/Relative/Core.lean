@@ -82,11 +82,13 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
     obtain ⟨z, hzD, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure hD x
     have hrel : B.IsRelativelyBounded (A.domRestrict D) a b := by
       refine ⟨fun u hu ↦ hBD hu.1, fun u ↦ ?_⟩
-      simpa only [domRestrict_apply rfl] using hbound ⟨u, u.property.1⟩
+      have hu : (A.domRestrict D) u = A ⟨u, u.property.2⟩ := domRestrict_apply rfl
+      simpa only [hu] using hbound ⟨u, u.property.1⟩
     let w : ℕ → (A.domRestrict D).domain := fun n ↦ ⟨z n, hzD n, (z n).property⟩
     have hwfst : CauchySeq (fun n ↦ (w n : E)) := hfst.cauchySeq
     have hwsnd : CauchySeq (fun n ↦ (A.domRestrict D) (w n)) := by
-      simpa only [w, domRestrict_apply rfl] using hsnd.cauchySeq
+      have hw (n : ℕ) : (A.domRestrict D) (w n) = A (z n) := domRestrict_apply rfl
+      simpa only [hw] using hsnd.cauchySeq
     obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete (hrel.cauchySeq_apply w hwfst hwsnd)
     obtain ⟨hx, hvalue⟩ := LinearPMap.IsClosed.mem_domain_of_tendsto hB
       (fun n ↦ hBD (hzD n)) hfst hy

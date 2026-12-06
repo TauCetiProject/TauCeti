@@ -6,8 +6,7 @@ Authors: Jin Guu
 module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
-public import Mathlib.Analysis.Normed.Group.Defs
-import Mathlib.Analysis.Normed.Group.Uniform
+public import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!
 # Norm equality on graph-dense restrictions and cores
@@ -118,7 +117,7 @@ theorem domain_eq_and_norm_eq_of_graph_subset_closure [CompleteSpace F]
     (fun u ↦ (hnorm u).symm)
   refine ⟨le_antisymm (fun x hx ↦ (hAB ⟨x, hx⟩).choose)
     (fun x hx ↦ (hBA ⟨x, hx⟩).choose), ?_⟩
-  intro x hx hy
+  intro x hx _hy
   exact (hAB ⟨x, hx⟩).choose_spec.symm
 
 end GraphDensity
