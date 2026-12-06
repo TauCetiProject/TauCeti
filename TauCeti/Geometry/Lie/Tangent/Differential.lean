@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Geometry.Manifold.GroupLieAlgebra
+public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 
 /-!
 # The differential at the identity of a group homomorphism
@@ -21,6 +22,8 @@ identify the tangent Lie algebra of `G × K` with the product of those of `G` an
 
 * `MonoidHom.groupLieAlgebraMap`: the differential at the identity of a group homomorphism, as a
   continuous linear map between tangent Lie algebras.
+* `MonoidHom.groupLieAlgebraEquivOfIsLocalDiffeomorphAt`: the differential at the identity of a
+  homomorphism that is a local diffeomorphism there, as a continuous linear equivalence.
 
 ## Main results
 
@@ -112,6 +115,25 @@ theorem groupLieAlgebraMap_comp_groupLieAlgebraMap_eq_zero {F' HK' : Type*}
     · rw [groupLieAlgebraMap_eq_zero_of_not_mdifferentiableAt ψ hψ,
         ContinuousLinearMap.zero_comp]
   · rw [groupLieAlgebraMap_eq_zero_of_not_mdifferentiableAt φ hφ, ContinuousLinearMap.comp_zero]
+
+/-- The differential `dφ : Lie(K) ≃ Lie(G)` at the identity of a group homomorphism `φ : K →* G`
+that is a `C^n` local diffeomorphism at the identity, for `n ≠ 0`, as a continuous linear
+equivalence between the tangent Lie algebras. It does not assert that `dφ` preserves brackets. -/
+def groupLieAlgebraEquivOfIsLocalDiffeomorphAt {J : ModelWithCorners 𝕜 F HK} (φ : K →* G)
+    {n : WithTop ℕ∞} (hφ : IsLocalDiffeomorphAt J I n φ 1) (hn : n ≠ 0) :
+    GroupLieAlgebra J K ≃L[𝕜] GroupLieAlgebra I G :=
+  -- The tangent space of `G` at `φ 1` is the model space of `G` by definition, as is
+  -- `GroupLieAlgebra I G`.
+  hφ.mfderivToContinuousLinearEquiv hn
+
+/-- The equivalence `Lie(K) ≃ Lie(G)` induced by a local diffeomorphism at the identity is the
+differential `φ.groupLieAlgebraMap J I`. -/
+@[simp]
+theorem coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt {J : ModelWithCorners 𝕜 F HK}
+    (φ : K →* G) {n : WithTop ℕ∞} (hφ : IsLocalDiffeomorphAt J I n φ 1) (hn : n ≠ 0) :
+    (φ.groupLieAlgebraEquivOfIsLocalDiffeomorphAt hφ hn :
+        GroupLieAlgebra J K →L[𝕜] GroupLieAlgebra I G) = φ.groupLieAlgebraMap J I :=
+  hφ.mfderivToContinuousLinearEquiv_coe hn
 
 /-! ### Products
 

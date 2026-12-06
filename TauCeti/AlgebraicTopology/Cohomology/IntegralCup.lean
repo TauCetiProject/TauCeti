@@ -429,6 +429,18 @@ def integralCohomologyEquiv (n : ℕ) :
     (X.singularCohomologyChainCoefficientIso ℤ (𝟙_ (ModuleCat.{0} ℤ)) integralCoeffIso n).symm
     ).toLinearEquiv
 
+/-- `TopCat.integralCohomologyEquiv` changes the `ℤ`-linear structure along its uniqueness
+(`eqToHom`) and then the chain coefficients along `TauCeti.integralCoeffIso`. -/
+theorem integralCohomologyEquiv_apply (n : ℕ) (a : X.integralCohomology n) :
+    X.integralCohomologyEquiv n a =
+      X.singularCohomologyChainCoefficientMap ℤ (𝟙_ (ModuleCat.{0} ℤ)) integralCoeffIso.inv n
+        (eqToHom (congrArg (fun L : Linear ℤ (ModuleCat.{0} ℤ) ↦
+          @TopCat.singularCohomology _ _ _ _ (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ L
+            (ModuleCat.of ℤ ℤ) X n) (Subsingleton.elim Linear.preadditiveIntLinear
+              ModuleCat.instLinear)) a) := by
+  simp only [integralCohomologyEquiv, Iso.toLinearEquiv_apply, Iso.trans_hom, Iso.symm_hom,
+    singularCohomologyChainCoefficientIso_inv, ConcreteCategory.comp_apply, eqToIso.hom]
+
 /-- **Naturality of `TopCat.integralCohomologyEquiv`**: the comparison of integral cohomology with
 the cohomology with unit coefficients commutes with the maps induced by continuous maps. -/
 theorem integralCohomologyEquiv_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (n : ℕ)
@@ -437,12 +449,12 @@ theorem integralCohomologyEquiv_naturality {Y : TopCat.{0}} (f : X ⟶ Y) (n : �
         (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ _ Linear.preadditiveIntLinear (ModuleCat.of ℤ ℤ) X Y f
         n a) =
       TopCat.singularCohomologyMap f n (Y.integralCohomologyEquiv n a) := by
-  have h₁ := ConcreteCategory.congr_hom (singularCohomologyMap_comp_eqToHom
+  have h₁ := singularCohomologyMap_comp_eqToHom_apply
     (ModuleCat.of ℤ (ULift.{0} ℤ)) (ModuleCat.of ℤ ℤ) Linear.preadditiveIntLinear
-    ModuleCat.instLinear (Subsingleton.elim _ _) f n) a
+    ModuleCat.instLinear (Subsingleton.elim _ _) f n a
   have h₂ := ConcreteCategory.congr_hom (singularCohomologyChainCoefficientMap_naturality f ℤ
     (𝟙_ (ModuleCat.{0} ℤ)) integralCoeffIso.inv n)
-  simp only [ConcreteCategory.comp_apply] at h₁ h₂
+  simp only [ConcreteCategory.comp_apply] at h₂
   simp only [integralCohomologyEquiv, Iso.toLinearEquiv_apply, Iso.trans_hom, Iso.symm_hom,
     singularCohomologyChainCoefficientIso_inv, ConcreteCategory.comp_apply, eqToIso.hom]
   rw [h₁]

@@ -43,6 +43,9 @@ disconnected graph pairs in different components count as pairs at distance `0`.
 * `SimpleGraph.IsDistanceRegular.card_adj_dist_eq_intersectionCount`: for `x`, `y` at distance
   `i`, `y` has `intersectionCount i j` neighbours at distance `j` from `x`; in particular `b_i`,
   `a_i`, `c_i` neighbours at distance `i + 1`, `i`, `i - 1`.
+* `SimpleGraph.isDistanceRegular_iff_card_adj_dist_eq`: a graph is distance-regular exactly when
+  it is connected and, for every `j`, the number of neighbours of `y` at distance `j` from `x`
+  depends only on the distance from `x` to `y`.
 * `SimpleGraph.intersectionCount_eq_zero`: `intersectionCount i j = 0` unless `j` is `i - 1`,
   `i` or `i + 1`, for every graph.
 * `SimpleGraph.IsDistanceRegular.isRegularOfDegree`: a distance-regular graph is `b_0`-regular.
@@ -220,6 +223,11 @@ include hG
 /-- A distance-regular graph is connected. -/
 theorem connected : G.Connected := hG.1
 
+/-- A distance-regular graph has finite extended diameter. -/
+theorem ediam_ne_top : G.ediam ≠ ⊤ :=
+  have := hG.connected.nonempty
+  connected_iff_ediam_ne_top.1 hG.connected
+
 /-- In a distance-regular graph the number of neighbours of `y` at distance `j` from `x` depends
 only on `j` and the distance of `x` and `y`. -/
 private theorem card_adj_dist_congr {x y x' y' : V} (h : G.dist x y = G.dist x' y') (j : ℕ) :
@@ -259,6 +267,26 @@ theorem card_adj_dist_eq_intersectionCount (x y : V) (j : ℕ) :
     #{z | G.Adj y z ∧ G.dist x z = j} = G.intersectionCount (G.dist x y) j :=
   le_antisymm (card_adj_dist_le_intersectionCount x y j) <| intersectionCount_le_iff.2
     fun _ _ h ↦ (hG.card_adj_dist_congr h j).le
+
+end IsDistanceRegular
+
+/-- A graph is distance-regular exactly when it is connected and, for every `j`, the number of
+neighbours of `y` at distance `j` from `x` depends only on the distance from `x` to `y`. -/
+theorem isDistanceRegular_iff_card_adj_dist_eq :
+    G.IsDistanceRegular ↔ G.Connected ∧ ∀ x y x' y' : V, G.dist x y = G.dist x' y' → ∀ j,
+      #{z | G.Adj y z ∧ G.dist x z = j} = #{z | G.Adj y' z ∧ G.dist x' z = j} := by
+  refine ⟨fun hG ↦ ⟨hG.connected, fun x y x' y' h j ↦ ?_⟩, fun ⟨hc, hG⟩ ↦ ?_⟩
+  · rw [hG.card_adj_dist_eq_intersectionCount, hG.card_adj_dist_eq_intersectionCount, h]
+  refine (isDistanceRegular_def G).2 ⟨hc, fun x y x' y' h ↦
+    ⟨?_, by simpa only [h] using hG x y x' y' h (G.dist x y + 1)⟩⟩
+  rw [card_adj_dist_add_one_eq_card_sub_one (hc x y),
+    card_adj_dist_add_one_eq_card_sub_one (hc x' y')]
+  simpa only [h] using hG x y x' y' h (G.dist x y - 1)
+
+namespace IsDistanceRegular
+
+variable (hG : G.IsDistanceRegular)
+include hG
 
 /-- In a distance-regular graph `y` has `b_i` neighbours at distance `i + 1` from `x`, where
 `i = dist x y`. -/
@@ -313,7 +341,7 @@ theorem intersectionB_antitone : Antitone G.intersectionB := by
     rw [dist_eq_one_iff_adj.2 hz.1] at h1
     rw [dist_eq_one_iff_adj.2 hxu] at h2
     exact ⟨hz.1, by omega⟩
-  · rw [intersectionB_eq_zero ((connected_iff_ediam_ne_top).1 hG.connected) (by omega)]
+  · rw [intersectionB_eq_zero hG.ediam_ne_top (by omega)]
     exact Nat.zero_le _
 
 /-- In a distance-regular graph `c_i ≤ c_(i+1)` for `i < diam`. -/

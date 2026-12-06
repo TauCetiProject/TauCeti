@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Extension
-public import TauCeti.Geometry.Symplectic.Manifold.Suspension.SeamFamily
+public import TauCeti.Geometry.Symplectic.Manifold.Suspension.Seam.Family
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!

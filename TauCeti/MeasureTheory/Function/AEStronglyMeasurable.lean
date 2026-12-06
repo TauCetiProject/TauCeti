@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Group.Defs
 public import Mathlib.MeasureTheory.Measure.Prod
 import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
 import Mathlib.MeasureTheory.Group.Measure
+import Mathlib.Order.Filter.IndicatorFunction
 import Mathlib.Topology.Metrizable.Urysohn
 import TauCeti.MeasureTheory.Group.Arithmetic
 
@@ -36,6 +37,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.congr_inseparable`: a function almost everywhere pointwise
   inseparable from an `AEStronglyMeasurable[m]` function is `AEStronglyMeasurable[m]`, the
   `Inseparable` analogue of `AEStronglyMeasurable.congr` for codomains that are not T₀.
+- `MeasureTheory.AEStronglyMeasurable.indicator'`: extending an `AEStronglyMeasurable[m]`
+  function by zero outside an `m`-measurable set, for an arbitrary measurable space `m`.
 - `MeasureTheory.aestronglyMeasurable_of_forall_restrict`: on a σ-finite measure space, a function
   that is a.e. strongly measurable on every measurable set of finite measure is a.e. strongly
   measurable.
@@ -53,6 +56,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
 - `MeasureTheory.AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le`: an a.e. strongly
   measurable function with `‖f‖ ≤ C` almost everywhere agrees almost everywhere with a strongly
   measurable function bounded everywhere by `max C 0`.
+- `MeasureTheory.AEStronglyMeasurable.comap_self`: an a.e. strongly measurable function is a.e.
+  strongly measurable for the σ-algebra it generates.
 - `MeasureTheory.AEStronglyMeasurable.of_smul_restrict_norm_ne_zero`: over a seminormed ring `𝕜`
   acting on a seminormed module `E` with `‖c • x‖ = ‖c‖ * ‖x‖`, if `t ↦ f t • u t` and `u` are
   a.e. strongly measurable, then `f` is a.e. strongly measurable on `{t | ‖u t‖ ≠ 0}`, with no
@@ -63,6 +68,8 @@ of translations, and star-scalar-product lemmas show that replacing a scalar mul
   instance a normed space over a normed field, or a quaternionic module), for an a.e. strongly
   measurable `u : α → E`, `t ↦ star (f t) • u t` is a.e. strongly measurable if and only if
   `t ↦ f t • u t` is, with no measurability hypothesis on `f`.
+- `MeasureTheory.AEStronglyMeasurable.of_id_mul`: a real function `f` is a.e. strongly
+  measurable whenever `x ↦ x * f x` is, including for measures with an atom at zero.
 - `TauCeti.not_aestronglyMeasurable_restrict_of_pairwise_le_dist`: under a null-singleton measure, a
   map sending a set of nonzero measure to pairwise `ε`-separated points (`ε > 0`) is not a.e.
   strongly measurable on that set.
@@ -229,6 +236,18 @@ theorem AEStronglyMeasurable.congr_inseparable {α γ : Type*} {m m₀ : Measura
   · filter_upwards [hg.ae_eq_mk, hgh] with t ht hi
     simp [← ht, hi]
 
+/-- Extending an `AEStronglyMeasurable[m]` function by zero outside an `m`-measurable set gives
+an `AEStronglyMeasurable[m]` function, for an arbitrary measurable space `m` on `α`, unrelated to
+the measure's ambient σ-algebra `m₀`. Mathlib's `AEStronglyMeasurable.indicator` covers only the
+`m = m₀` case. -/
+@[fun_prop]
+theorem AEStronglyMeasurable.indicator' {α γ : Type*} {m m₀ : MeasurableSpace α}
+    {μ : Measure[m₀] α} [TopologicalSpace γ] [Zero γ] {f : α → γ}
+    (hf : AEStronglyMeasurable[m] f μ) {s : Set α} (hs : MeasurableSet[m] s) :
+    AEStronglyMeasurable[m] (s.indicator f) μ :=
+  ⟨s.indicator (hf.mk f), hf.stronglyMeasurable_mk.indicator hs,
+    hf.ae_eq_mk.indicator⟩
+
 open scoped ENNReal in
 /-- On a σ-finite measure space, a function that is a.e. strongly measurable on every measurable
 set of finite measure is a.e. strongly measurable: glue it over the spanning sets of `μ`. -/
@@ -332,9 +351,42 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
     · rw [Set.indicator_of_notMem hx g, norm_zero]
       exact le_max_right _ _
 
+/-- An almost everywhere strongly measurable function is almost everywhere strongly measurable for
+the σ-algebra it generates. -/
+theorem AEStronglyMeasurable.comap_self {E : Type*} [TopologicalSpace E]
+    [TopologicalSpace.PseudoMetrizableSpace E] [Zero E] [mE : MeasurableSpace E] [BorelSpace E]
+    {f : α → E} (hf : AEStronglyMeasurable f μ) :
+    AEStronglyMeasurable[mE.comap f] f μ := by
+  -- Almost all values of `f` lie in the closure of a separable set `t`, and `f` is a.e. equal to
+  -- its restriction to the preimage of that closure.
+  obtain ⟨-, t, ht, hft⟩ := aestronglyMeasurable_iff_aemeasurable_separable.1 hf
+  have hc : MeasurableSet[mE.comap f] (f ⁻¹' closure t) :=
+    ⟨_, isClosed_closure.measurableSet, rfl⟩
+  refine ⟨(f ⁻¹' closure t).indicator f, ?_, ?_⟩
+  · -- The restriction takes values in the separable set `closure t ∪ {0}`.
+    refine stronglyMeasurable_iff_measurable_separable.2
+      ⟨(comap_measurable f).indicator hc,
+        (ht.closure.union (Set.finite_singleton 0).isSeparable).mono
+          (Set.range_subset_iff.2 fun x ↦ ?_)⟩
+    by_cases hx : x ∈ f ⁻¹' closure t
+    · exact Or.inl (by rwa [Set.indicator_of_mem hx])
+    · exact Or.inr (by rw [Set.indicator_of_notMem hx, Set.mem_singleton_iff])
+  · filter_upwards [hft] with x hx
+    exact (Set.indicator_of_mem (show x ∈ f ⁻¹' closure t from subset_closure hx) f).symm
+
 end MeasureTheory
 
 namespace MeasureTheory
+
+/-- A real function is a.e. strongly measurable whenever its product with the identity is.
+The value at zero is recovered separately, so the measure may have an atom there. -/
+theorem AEStronglyMeasurable.of_id_mul {μ : Measure ℝ} {f : ℝ → ℝ}
+    (h : AEStronglyMeasurable (fun x ↦ x * f x) μ) : AEStronglyMeasurable f μ := by
+  refine ((aestronglyMeasurable_const (b := f 0)).piecewise
+    (measurableSet_singleton (0 : ℝ)).nullMeasurableSet
+    (measurable_inv.aestronglyMeasurable.mul h).restrict).congr
+    (ae_of_all _ fun x ↦ ?_)
+  by_cases hx : x = 0 <;> simp [Set.piecewise, hx]
 
 section StarSMul
 

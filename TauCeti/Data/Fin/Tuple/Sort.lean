@@ -6,17 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fin.Tuple.Sort
+public import Mathlib.GroupTheory.Perm.Sign
 import Mathlib.Algebra.BigOperators.Fin
-import Mathlib.Data.Fintype.Fin
 import TauCeti.Data.Finset.Sort
 import TauCeti.Data.Set.Finite
+import TauCeti.Order.Monotone.FiberCard
 
 /-!
 # Sorted tuples
-
-A monotone tuple `f : Fin n → α` is the sorted arrangement of its values, so it is determined by
-how often each value occurs. Two monotone tuples in which every value `a` occurs equally often,
-`#{i | f i = a} = #{i | g i = a}`, are therefore equal; the same holds for antitone tuples.
 
 For an injective tuple `b` in a linear order, the increasing rearrangement `b ∘ Tuple.sort b` is
 the increasing enumeration of the set of entries of `b`, so it only depends on that set. The entry
@@ -25,33 +22,20 @@ deleting the entry at `k` from `b` deletes the entry at that position from the r
 
 ## Main results
 
-* `Monotone.eq_of_card_filter_eq`: two monotone tuples with the same fibre cardinalities are equal.
-* `Antitone.eq_of_card_filter_eq`: two antitone tuples with the same fibre cardinalities are equal.
 * `Tuple.comp_sort_eq_comp_sort_of_range_eq`: injective tuples with the same set of entries have
   the same increasing rearrangement.
-* `Tuple.val_sort_symm_apply`: the position of `b k` in the increasing rearrangement of an
-  injective tuple `b` is the number of entries below `b k`.
+* `Tuple.val_sort_symm_apply`: the position of an entry `b k` that occurs only once in the
+  increasing rearrangement of `b` is the number of entries below `b k`.
 * `Tuple.comp_succAbove_comp_sort`: deleting an entry of a tuple commutes with the increasing
   rearrangement.
+* `Tuple.sort_comp_swap`, `Tuple.sign_sort_comp_swap`: exchanging two adjacent entries with
+  different values composes the sorting permutation with their transposition, so it changes the
+  sign of the sorting permutation.
 -/
 
 public section
 
 open Finset
-
-variable {n : ℕ} {α : Type*} [PartialOrder α] [DecidableEq α] {f g : Fin n → α}
-
-/-- Two monotone tuples in which every value occurs equally often are equal. -/
-theorem Monotone.eq_of_card_filter_eq (hf : Monotone f) (hg : Monotone g)
-    (h : ∀ a, #{i | f i = a} = #{i | g i = a}) : f = g := by
-  refine List.ofFn_injective ((List.perm_iff_count.2 fun a ↦ ?_).eq_of_sortedLE
-    hf.sortedLE_ofFn hg.sortedLE_ofFn)
-  rw [List.count_ofFn, List.count_ofFn, h]
-
-/-- Two antitone tuples in which every value occurs equally often are equal. -/
-theorem Antitone.eq_of_card_filter_eq (hf : Antitone f) (hg : Antitone g)
-    (h : ∀ a, #{i | f i = a} = #{i | g i = a}) : f = g :=
-  Monotone.eq_of_card_filter_eq (α := αᵒᵈ) hf hg h
 
 namespace Tuple
 
@@ -87,15 +71,21 @@ theorem comp_sort_eq_orderEmbOfFin {b : Fin m → β} (hb : Function.Injective b
     b ∘ sort b = (univ.image b).orderEmbOfFin (by rw [card_image_of_injective _ hb, card_fin]) :=
   orderEmbOfFin_unique _ (fun _ ↦ mem_image_of_mem _ (mem_univ _)) (strictMono_comp_sort hb)
 
-/-- The position of the entry `b k` in the increasing rearrangement of an injective tuple `b` is
-the number of entries smaller than `b k`. -/
-theorem val_sort_symm_apply {b : Fin m → β} (hb : Function.Injective b) (k : Fin m) :
+/-- The position of an entry `b k` that occurs only once in a tuple `b`, for instance an entry of
+an injective tuple, in the increasing rearrangement of `b` is the number of entries smaller than
+`b k`. -/
+theorem val_sort_symm_apply {b : Fin m → β} {k : Fin m} (hk : ∀ i, b i = b k → i = k) :
     ((sort b).symm k : ℕ) = #{i | b i < b k} := by
-  have h := card_filter_lt_orderEmbOfFin (univ.image b)
-    (by rw [card_image_of_injective _ hb, card_fin]) ((sort b).symm k)
-  rw [← comp_sort_eq_orderEmbOfFin hb, Function.comp_apply, Equiv.apply_symm_apply,
-    filter_image, card_image_of_injective _ hb] at h
-  exact h.symm
+  set p := (sort b).symm k
+  have hp : sort b p = k := (sort b).apply_symm_apply k
+  -- The increasing rearrangement puts the entries below `b k` exactly at the positions before `p`.
+  have hlt (q : Fin m) : b (sort b q) < b k ↔ q < p := by
+    refine ⟨fun h ↦ lt_of_not_ge fun hpq ↦ h.not_ge ?_, fun hqp ↦ ?_⟩
+    · simpa [hp] using monotone_sort b hpq
+    · refine lt_of_le_of_ne (by simpa [hp] using monotone_sort b hqp.le) fun h ↦ hqp.ne ?_
+      exact (sort b).injective ((hk _ h).trans hp.symm)
+  rw [← Fin.card_Iio p]
+  exact card_equiv (sort b) fun q ↦ by simp [hlt]
 
 /-- Deleting the entry at `k` from a tuple `b` deletes the entry at `(sort b).symm k` from its
 increasing rearrangement. -/
@@ -116,5 +106,31 @@ theorem comp_succAbove_comp_sort {n : ℕ} {b : Fin (n + 1) → β} (k : Fin (n 
   -- `(sort b).symm k` from it, and `h4` reindexes the left-hand side along
   -- `sort (b ∘ k.succAbove)`.
   omega
+
+/-- Exchanging two adjacent entries of different values of a tuple composes its sorting
+permutation with the transposition of their positions. -/
+theorem sort_comp_swap {b : Fin m → β} {i j : Fin m} (hij : (j : ℕ) = i + 1) (hb : b i ≠ b j) :
+    sort (b ∘ Equiv.swap i j) = Equiv.swap i j * sort b := by
+  refine (eq_sort_iff.mpr ⟨?_, fun x y hxy hxy' ↦ ?_⟩).symm
+  · convert monotone_sort b using 1
+    ext x
+    simp
+  · simp only [Function.comp_apply, Equiv.Perm.mul_apply, Equiv.swap_apply_self] at hxy' ⊢
+    have hle := isStable_sort b hxy hxy'
+    -- The transposition of adjacent positions preserves the order of every other pair; the pair
+    -- `i < j` itself carries different values, so it cannot occur here.
+    have hne : ¬(sort b x = i ∧ sort b y = j) := fun h ↦ hb (by rw [← h.1, ← h.2, hxy'])
+    rw [Fin.le_iff_val_le_val] at hle ⊢
+    rw [Equiv.swap_apply_def, Equiv.swap_apply_def]
+    simp only [Fin.ext_iff] at hne ⊢
+    split_ifs <;> omega
+
+/-- Exchanging two adjacent entries of different values of a tuple changes the sign of its
+sorting permutation. -/
+theorem sign_sort_comp_swap {b : Fin m → β} {i j : Fin m} (hij : (j : ℕ) = i + 1)
+    (hb : b i ≠ b j) :
+    Equiv.Perm.sign (sort (b ∘ Equiv.swap i j)) = -Equiv.Perm.sign (sort b) := by
+  rw [sort_comp_swap hij hb, Equiv.Perm.sign_mul, Equiv.Perm.sign_swap
+    (fun h ↦ by simp [h] at hij), neg_one_mul]
 
 end Tuple

@@ -289,7 +289,7 @@ private theorem setIntegral_sobolevDensity_covectorPullback_le_of_cappedEndCutof
         Ce * ∫ z, w z * ‖ω.floerLinearizationAdjoint J Ks Kt u η z‖ ^ 2)
     {M B Λ : ℝ}
     (hM : ∀ z ∈ cappedCore c (R₀ + 1), ‖fderiv ℝ (cappedEndCutoff c R₀ e) z‖ ≤ M)
-    (hB : ∀ z ∈ cappedCore c (R₀ + 1), ‖J z (u z)‖ ≤ B) (hΛ₀ : 0 ≤ Λ)
+    (hB : ∀ z ∈ cappedCore c (R₀ + 1), ‖J z (u z)‖ ≤ B)
     (hΛ : ∀ z ∈ cappedCore c (R₀ + 1), w z ≤ Λ) {η : ℝ × ℝ → V →L[ℝ] ℝ}
     (hη : ContDiff ℝ 2 η) (hηc : HasCompactSupport η) (hηU : tsupport η ⊆ cappedDomain) :
     ∫ ζ in Ioi (R₀ + 1) ×ˢ Icc (0 : ℝ) 1,
@@ -330,7 +330,7 @@ private theorem setIntegral_sobolevDensity_covectorPullback_le_of_cappedEndCutof
           (fun z _ ↦ abs_le.2 ⟨by linarith [cappedEndCutoff_nonneg (c := c) R₀ e z],
             cappedEndCutoff_le_one R₀ e z⟩)
           (fun z hz ↦ mem_cappedCore_of_fderiv_cappedEndCutoff_ne_zero hc₀ hc₁ (by linarith) hz)
-          hM hB hw hwc hΛ₀ hΛ (hη.of_le one_le_two) hηc hηU) (le_max_right _ _))
+          hM hB hw hwc hΛ (hη.of_le one_le_two) hηc hηU) (le_max_right _ _))
 
 /-! ### Patching -/
 
@@ -391,7 +391,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_capped_aux
   have hY : 0 ≤ Y := setIntegral_nonneg hK.measurableSet fun _ _ ↦ sq_nonneg _
   -- The ends and the core, through their cutoffs.
   have hends (e : Bool) := ω.setIntegral_sobolevDensity_covectorPullback_le_of_cappedEndCutoff
-    hc₀ hc₁ (J := J') hJ hKs hKt hu hw hwc hR₀ e (hR e) (hend e) (hMe e) hB hΛ₀
+    hc₀ hc₁ (J := J') hJ hKs hKt hu hw hwc hR₀ e (hR e) (hend e) (hMe e) hB
     (fun z hz ↦ (hΛ z hz).1) hη hηc hηU
   have hcore : ∫ z in cappedCore c R₀, sobolevDensity η z ≤
       C₀ * (Λ * (2 * X + 2 * c' ^ 2 * Λ * Y) + Y) :=
@@ -409,7 +409,7 @@ private theorem exists_forall_sum_setIntegral_add_setIntegral_le_of_capped_aux
         (fun z hz ↦ contDiffAt_cappedCoreCutoff (by linarith) hz)
         (fun z _ ↦ abs_cappedCoreCutoff_le_one hc₀ hc₁ (by linarith) z)
         (fun z hz ↦ mem_cappedCore_of_fderiv_cappedCoreCutoff_ne_zero hc₀ hc₁ (by linarith) hz)
-        hMc hB hw hwc hΛ₀ (fun z hz ↦ (hΛ z hz).1) (hη.of_le one_le_two) hηc hηU)
+        hMc hB hw hwc (fun z hz ↦ (hΛ z hz).1) (hη.of_le one_le_two) hηc hηU)
   -- Summing the pieces.
   exact sum_add_le_mul_add_of_weight (fun e ↦ le_max_right (C e) 0) hC₀ hΛ₀ hX hY hends hcore
 

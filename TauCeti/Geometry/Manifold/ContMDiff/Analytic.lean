@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 public import Mathlib.Geometry.Manifold.ContMDiff.NormedSpace
 public import TauCeti.Geometry.Manifold.ContMDiff.Defs
 public import TauCeti.Geometry.Manifold.ExtChartAt
+public import TauCeti.Geometry.Manifold.ExtChartAt.ExtendTrans
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 
@@ -120,10 +121,10 @@ theorem OpenPartialHomeomorph.analyticOnNhd_extendTrans_symm_trans_map [I'.Bound
     ((contDiffOn_omega_iff_analyticOn T.open_source.uniqueDiffOn).1 ?_)
   rw [← contMDiffOn_iff_contDiffOn]
   have hstep0 : ContMDiffOn 𝓘(𝕜, F) I ω C_I.symm T.source :=
-    (c.contMDiffOn_extendTrans_symm hc hΨ).mono fun _ hv ↦ hv.1
+    (c.contMDiffOn_extendTrans_symm hc hΨ.contDiffOn).mono fun _ hv ↦ hv.1
   have hstep1 : ContMDiffOn 𝓘(𝕜, F) I' ω (Φ ∘ C_I.symm) T.source :=
     hΦ.comp hstep0 fun _ hv ↦ hv.2.1
-  exact ((c'.contMDiffOn_extendTrans hc' hΨ').comp hstep1 fun _ hv ↦ hv.2.2).congr
+  exact ((c'.contMDiffOn_extendTrans hc' hΨ'.contDiffOn).comp hstep1 fun _ hv ↦ hv.2.2).congr
     fun _ _ ↦ rfl
 
 /-- For a boundaryless model, the transition map between two maximal `C^ω`-atlas charts

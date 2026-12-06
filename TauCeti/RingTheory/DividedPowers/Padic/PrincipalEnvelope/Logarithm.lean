@@ -5,11 +5,8 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Completion
-public import TauCeti.RingTheory.AdicCompletion.AlgHom
+public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 public import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Factorial
-import TauCeti.RingTheory.AdicCompletion.Algebra
-import TauCeti.Topology.Algebra.Nonarchimedean.AdicTopology.Basic
 
 /-!
 # The logarithmic series in the completed Fontaine envelope
@@ -74,28 +71,21 @@ theorem hasSum_logOneAdd (x : periodPDEnvelope.pdIdeal p A ξ) :
 /-- The canonical map on completions induced by a divided-power morphism commutes with the
 logarithm of `1 + x`. This applies in particular to changes of principal generator. -/
 theorem map_logOneAdd {B : Type*} [CommRing B] [Algebra ℤ_[p] B] {η : B}
-    (f : D →ₐ[ℤ] periodPDEnvelope p B η)
+    (f : D →+* periodPDEnvelope p B η)
     (hf : DividedPowers.IsDPMorphism (γ) (periodPDEnvelope.dividedPowers p B η) f)
     (x : periodPDEnvelope.pdIdeal p A ξ) :
-    AdicCompletion.mapₐ f Ideal.span_natCast_le_comap (logOneAdd p A ξ x) =
+    f.mapPeriodPDEnvelopeCompletion (logOneAdd p A ξ x) =
       logOneAdd p B η ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩ := by
-  let F := AdicCompletion.mapₐ f
-    (Ideal.span_natCast_le_comap (n := p))
-  have hF : Continuous F.toRingHom :=
-    ((isAdic p A ξ).continuous_iff_exists_pos_pow_map_le (isAdic p B η)).mpr
-      ⟨1, Nat.one_pos, by simp only [pow_one, Ideal.map_span_natCast]; exact le_rfl⟩
-  have hι (z : D) : F (ι z) = algebraMap (periodPDEnvelope p B η)
-      (periodPDEnvelopeCompletion p B η) (f z) :=
-    AdicCompletion.mapₐ_of f Ideal.span_natCast_le_comap z
   have hdp (n : ℕ) : f ((γ).dpow n x) =
       (periodPDEnvelope.dividedPowers p B η).dpow n (f x) := hf.map_dpow x.property
-  have h := (hasSum_logOneAdd p A ξ x).map F.toRingHom hF
+  have h := (hasSum_logOneAdd p A ξ x).map f.mapPeriodPDEnvelopeCompletion
+    f.continuous_mapPeriodPDEnvelopeCompletion
   have h' : HasSum (fun n : ℕ ↦ algebraMap (periodPDEnvelope p B η)
       (periodPDEnvelopeCompletion p B η)
         ((-1 : periodPDEnvelope p B η) ^ n * (n.factorial : periodPDEnvelope p B η) *
           (periodPDEnvelope.dividedPowers p B η).dpow (n + 1) (f x)))
-      (F (logOneAdd p A ξ x)) := by
-    simpa only [Function.comp_def, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, hι, map_mul, map_pow,
+      (f.mapPeriodPDEnvelopeCompletion (logOneAdd p A ξ x)) := by
+    simpa only [Function.comp_def, f.mapPeriodPDEnvelopeCompletion_of, map_mul, map_pow,
       map_neg, map_one, map_natCast, hdp] using h
   exact h'.unique (hasSum_logOneAdd p B η
     ⟨f x, hf.ideal_comp (Ideal.mem_map_of_mem f x.property)⟩)

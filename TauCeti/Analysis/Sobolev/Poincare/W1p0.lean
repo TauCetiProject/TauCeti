@@ -110,12 +110,12 @@ theorem W1p.norm_value_le_mul_norm_gradient_of_subset_slab {i : Fin (n + 1)}
     {u : W1p volume Omega p} (hu : u ∈ w1p0Submodule volume Omega p) :
     ‖W1p.value u‖ ≤ (b - a) * ‖W1p.gradient u‖ := by
   have hclosedL : IsClosed {v : W1p volume Omega p |
-      ‖W1p.valueL v‖ ≤ (b - a) * ‖W1p.gradientL v‖} :=
-    isClosed_le (W1p.valueL (mu := volume) (Omega := Omega) (p := p)).continuous.norm
-      ((W1p.gradientL (mu := volume) (Omega := Omega) (p := p)).continuous.norm.const_mul _)
+      ‖W1p.value v‖ ≤ (b - a) * ‖W1p.gradient v‖} :=
+    isClosed_le (W1p.value (mu := volume) (Omega := Omega) (p := p)).continuous.norm
+      ((W1p.gradient (mu := volume) (Omega := Omega) (p := p)).continuous.norm.const_mul _)
   have hclosed : IsClosed {v : W1p volume Omega p |
       ‖W1p.value v‖ ≤ (b - a) * ‖W1p.gradient v‖} := by
-    simpa only [W1p.valueL_apply, W1p.gradientL_apply] using hclosedL
+    exact hclosedL
   refine w1p0Submodule_subset_of_isClosed hclosed (fun phi => ?_) hu
   simpa using norm_testFunctionLp_le_of_subset_slab hOmega phi
 

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Ring.CayleyChart
-public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.LinearAlgebra.Prod.Diagonal
 public import TauCeti.Geometry.Symplectic.Cotangent.Basic
 public import TauCeti.Geometry.Symplectic.Duality
 public import TauCeti.Geometry.Symplectic.Prod.Basic

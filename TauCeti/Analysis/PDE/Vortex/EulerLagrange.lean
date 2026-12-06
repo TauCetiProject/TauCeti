@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.Reduced.Functional
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import TauCeti.Analysis.PDE.Vortex.Variational
 
@@ -237,7 +238,7 @@ private theorem sobolevReducedFunctional_add_smul_le (hm : 0 < P.natDegree)
     filter_upwards [h1, h2] with z hz1 hz2
     rw [hz1, Pi.add_apply, hz2, Pi.smul_apply, smul_eq_mul]
   have hgrad : W1p.gradient (u + t • v) = W1p.gradient u + t • W1p.gradient v := by
-    rw [← W1p.gradientL_apply, map_add, map_smul, W1p.gradientL_apply, W1p.gradientL_apply]
+    rw [map_add, map_smul]
   -- The potential, the linear term and the Dirichlet energy along the line.
   obtain ⟨hint, hle⟩ := integral_mul_exp_sub_one_sub_add_le
     ((continuous_backgroundWeight P.continuous).congr (backgroundWeight_def _))

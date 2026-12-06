@@ -1,0 +1,323 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.VectorBundle.CauchyRiemann.ZeroOne.Adjoint
+import TauCeti.Analysis.Complex.CauchyRiemann.UniqueContinuation.VariableStructure
+import TauCeti.Analysis.Normed.Operator.ComplexLinearPart
+import TauCeti.Topology.Connected.Basic
+import TauCeti.Topology.DiscreteSubset
+import TauCeti.Topology.OpenPartialHomeomorph.Continuity
+import Mathlib.Analysis.Normed.Module.Connected
+
+/-!
+# Unique continuation for the formal adjoint of a real Cauchy–Riemann operator
+
+Let `M` be a complex curve without boundary, `V → M` a complex vector bundle with
+finite-dimensional model fibre `F`, smooth as a real vector bundle, with a finite bundle atlas `A`
+(so `M` is compact), smooth metrics on `TM` and `V` for which `i` is orthogonal, and `D` a smooth
+real Cauchy–Riemann operator on `V` with formal adjoint `D*`
+(`TauCeti.IsRealCauchyRiemannOperator.formalAdjoint`, built from a smooth connection). For a metric
+connection, the smooth `(0,1)`-forms `η` with `D* η = 0`
+(`TauCeti.IsRealCauchyRiemannOperator.kerFormalAdjoint`) are the cokernel of `D`. This file
+proves for them, for any smooth connection, the unique continuation that the kernel of `D` has
+(`TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_eqOn_zero`):
+
+* on a connected `M`, such an `η` vanishing on a nonempty open set vanishes identically
+  (`TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_eqOn_zero_of_mem_kerFormalAdjoint`), and so does
+  one whose reading in a chart of `A` vanishes to infinite order at a point
+  (`TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_forall_isBigO_of_mem_kerFormalAdjoint`);
+* near every point, such an `η` vanishes identically or has no other zero
+  (`TauCeti.IsRealCauchyRiemannOperator.`
+  `eventually_eq_zero_or_eventually_ne_zero_of_mem_kerFormalAdjoint`),
+  so on a connected `M` a nonzero `η` has finitely many zeros
+  (`TauCeti.IsRealCauchyRiemannOperator.finite_setOf_eq_zero_of_mem_kerFormalAdjoint`).
+
+These are the two inputs from the cokernel side in McDuff–Salamon's proof of Riemann–Roch and of
+the vanishing theorem on a line bundle (Theorem C.1.10): exactness of the sequence comparing the
+cokernels before and after twisting at a point uses unique continuation for `D*`, and the zero
+count of a nonzero element of `ker D*` needs its zeros to be finite in number.
+
+**The equation in a chart.** In chart `i`, a `(0,1)`-form `η` is determined by the field
+`r = ηᵢ(·)(1)` of its values at `1`, and `D*` reads
+`(D* η)ᵢ = Kᵢ r - λᵢ⁻¹ (∂ₛ r - i ∂ₜ r)`, with `λᵢ > 0` the conformal factor of the metric and `Kᵢ`
+a smooth zeroth-order term (`TauCeti.FiniteBundleAtlas.coord_formalAdjoint_eq`). So `D* η = 0`
+reads
+
+`∂ₛ r - i ∂ₜ r = λᵢ Kᵢ r`
+
+(`TauCeti.FiniteBundleAtlas.fderiv_coord_apply_one_sub_I_smul_eq_of_mem_kerFormalAdjoint`). This is
+a linear Cauchy–Riemann equation `∂ₛ r + J ∂ₜ r + C r = 0` for the constant complex structure
+`J = -i` on `F`, so the Carleman similarity principle applies to `r` exactly as it applies to the
+readings of sections in the kernel of `D`, for the complex structure `i`
+(`TauCeti.eqOn_zero_of_contDiffOn_of_eqOn_zero_of_complexStructure`,
+`TauCeti.eqOn_zero_of_contDiffOn_of_forall_isBigO_of_complexStructure`,
+`TauCeti.eventually_eq_zero_or_eventually_ne_zero_of_contDiffOn_of_complexStructure`). Since a
+`(0,1)`-form is complex antilinear, `η` vanishes at a point exactly when `r` vanishes there
+(`TauCeti.FiniteBundleAtlas.coord_tangentHom_apply_one_eq_zero_iff`). In terms of the
+complex-linear Wirtinger derivative `∂r`, the equation is the Cauchy–Riemann inequality
+`‖∂r‖ ≤ (λᵢ ‖Kᵢ‖ / 2) ‖r‖` (`TauCeti.FiniteBundleAtlas.`
+`norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`), the input of the
+zero count for sections solving it
+(`TauCeti.Topology.VectorBundle.Orientation.SectionIndex.AntiCauchyRiemann`).
+
+## Main results
+
+* `TauCeti.FiniteBundleAtlas.fderiv_coord_apply_one_sub_I_smul_eq_of_mem_kerFormalAdjoint`: the
+  equation `∂ₛ r - i ∂ₜ r = λᵢ Kᵢ r` in a chart.
+* `TauCeti.FiniteBundleAtlas.`
+  `norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint`: the equation as the
+  inequality `‖∂r‖ ≤ (λᵢ ‖Kᵢ‖ / 2) ‖r‖`.
+* `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_eqOn_zero_of_mem_kerFormalAdjoint`: unique
+  continuation from a nonempty open set.
+* `TauCeti.IsRealCauchyRiemannOperator.eq_zero_of_forall_isBigO_of_mem_kerFormalAdjoint`: unique
+  continuation from a zero of infinite order in a chart.
+* `TauCeti.IsRealCauchyRiemannOperator.`
+  `eventually_eq_zero_or_eventually_ne_zero_of_mem_kerFormalAdjoint`
+  and `TauCeti.IsRealCauchyRiemannOperator.finite_setOf_eq_zero_of_mem_kerFormalAdjoint`: isolated
+  zeros, and finitely many of them on a connected surface.
+
+## References
+
+* D. McDuff, D. Salamon, *J-holomorphic Curves and Symplectic Topology*, second edition, AMS
+  Colloquium Publications 52 (2012), Theorem 2.3.5 (the similarity principle), Appendix C.1 (the
+  formal adjoint as an operator of `∂`-type) and Theorem C.1.10.
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Filter Metric Module Set
+open ContinuousLinearMap (antilinearOfOneL)
+open scoped Manifold ContDiff Topology RealInnerProductSpace TauCeti.ComplexManifold
+
+namespace TauCeti
+
+open SmoothAlmostComplexStructure FiniteBundleAtlas
+
+variable {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℂ) ∞ M] [T2Space M]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [NormedSpace ℂ F] [IsScalarTower ℝ ℂ F]
+  [FiniteDimensional ℝ F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [∀ x, Module ℂ (V x)] [∀ x, IsScalarTower ℝ ℂ (V x)]
+  [∀ x, TopologicalSpace (V x)] [∀ x, IsTopologicalAddGroup (V x)] [∀ x, ContinuousSMul ℝ (V x)]
+  [FiberBundle F V] [VectorBundle ℂ F V]
+
+local instance instVectorBundleRealAdjointUniqueContinuation : VectorBundle ℝ F V :=
+  VectorBundle.restrictScalars ℝ ℂ F V
+
+variable [RiemannianBundle V] [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
+  [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ ℂ (fun x : M ↦ TangentSpace 𝓘(ℝ, ℂ) x)]
+  [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, ℂ)] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V]
+  [∀ x, ContinuousSMul ℂ (V x)]
+  (A : FiniteBundleAtlas ℂ M F V)
+  {D : (Π x : M, V x) → Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+  (hD : IsRealCauchyRiemannOperator F (ofComplexManifold ℂ M) D)
+  (cov : _root_.CovariantDerivative 𝓘(ℝ, ℂ) F V)
+  (hJ : ∀ x (u v : TangentSpace 𝓘(ℝ, ℂ) x),
+    ⟪ofComplexManifold ℂ M x u, ofComplexManifold ℂ M x v⟫ = ⟪u, v⟫)
+  {η : Π x : M, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V x}
+
+/-! ### The equation in a chart -/
+
+omit [T2Space M] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V] in
+include hJ in
+/-- **The adjoint equation in a chart.** For an orthogonal almost complex structure and a smooth
+`(0,1)`-form `η` with `D* η = 0`, the field `r z = ηᵢ(z)(1)` of the values at `1` of the readings
+of `η` in chart `i` satisfies, at every point `y` of the chart image,
+
+`∂ₛ r(y) - i ∂ₜ r(y) = λᵢ(y) Kᵢ(y) (r y)`,
+
+where `λᵢ` is the conformal factor of the metric (`TauCeti.FiniteBundleAtlas.chartConformalFactor`)
+and `Kᵢ` the zeroth-order term of `D*` in chart `i`
+(`TauCeti.FiniteBundleAtlas.chartZeroOneZeroOrder`). -/
+theorem FiniteBundleAtlas.fderiv_coord_apply_one_sub_I_smul_eq_of_mem_kerFormalAdjoint
+    (hη : η ∈ hD.kerFormalAdjoint cov) (i : Fin A.n) {y : ℂ} (hy : y ∈ A.image i) :
+    fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y 1 -
+        Complex.I • fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y Complex.I =
+      A.chartConformalFactor i y •
+        A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y (A.tangentHom.coord i η y 1) := by
+  obtain ⟨hηs, hη01, hη0⟩ := (hD.mem_kerFormalAdjoint cov).1 hη
+  have h := A.coord_formalAdjoint_eq i hD cov hJ hηs hη01 hy
+  have h0 : hD.formalAdjoint cov η = 0 := funext hη0
+  rw [h0, A.coord_zero i hy, eq_comm, sub_eq_zero] at h
+  have hlam : A.chartConformalFactor i y ≠ 0 :=
+    (A.chartConformalFactor_pos i (A.image_subset_target_inter_preimage_baseSet i hy).1).ne'
+  rw [h, smul_inv_smul₀ hlam]
+
+omit [T2Space M] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V] in
+include hJ in
+/-- **The adjoint equation as a Cauchy–Riemann inequality for `∂`.** For an orthogonal almost
+complex structure and a smooth `(0,1)`-form `η` with `D* η = 0`, the field `r z = ηᵢ(z)(1)` of the
+values at `1` of the readings of `η` in chart `i` satisfies, at every point `y` of the chart image,
+
+`‖∂r(y)‖ ≤ (λᵢ(y) ‖Kᵢ(y)‖ / 2) ‖r y‖`,
+
+where `∂r(y)` is the complex-linear part of the real derivative of `r`, `λᵢ` the conformal factor
+and `Kᵢ` the zeroth-order term of `D*` in chart `i`. So `r` solves a Cauchy–Riemann inequality for
+the complex-linear Wirtinger derivative `∂`, where the readings of the kernel of `D` solve one for
+`\bar∂` (`TauCeti.FiniteBundleAtlas.exists_norm_complexAntilinearPartL_fderiv_coord_le`). -/
+theorem FiniteBundleAtlas.norm_complexLinearPartL_fderiv_coord_apply_one_le_of_mem_kerFormalAdjoint
+    (hη : η ∈ hD.kerFormalAdjoint cov) (i : Fin A.n) {y : ℂ} (hy : y ∈ A.image i) :
+    ‖ContinuousLinearMap.complexLinearPartL (fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y)‖ ≤
+      A.chartConformalFactor i y * ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ / 2 *
+        ‖A.tangentHom.coord i η y 1‖ := by
+  have hlam : 0 < A.chartConformalFactor i y :=
+    A.chartConformalFactor_pos i (A.image_subset_target_inter_preimage_baseSet i hy).1
+  set L := ContinuousLinearMap.complexLinearPartL
+    (fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) y)
+  have h1 : L 1 = (2⁻¹ : ℝ) • A.chartConformalFactor i y •
+      A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y (A.tangentHom.coord i η y 1) := by
+    simp only [L, ContinuousLinearMap.complexLinearPartL_apply,
+      ContinuousLinearMap.complexLinearPart_apply, smul_eq_mul, mul_one]
+    rw [A.fderiv_coord_apply_one_sub_I_smul_eq_of_mem_kerFormalAdjoint hD cov hJ hη i hy]
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  -- A complex-linear map on `ℂ` is determined by its value at `1`.
+  have hv : L v = v • L 1 := by rw [← L.map_smul, smul_eq_mul, mul_one]
+  rw [hv, h1, norm_smul, norm_smul, norm_smul, Real.norm_of_nonneg hlam.le, norm_inv,
+    Real.norm_two]
+  have := (A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y).le_opNorm
+    (A.tangentHom.coord i η y 1)
+  calc ‖v‖ * (2⁻¹ * (A.chartConformalFactor i y *
+          ‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y (A.tangentHom.coord i η y 1)‖))
+      ≤ ‖v‖ * (2⁻¹ * (A.chartConformalFactor i y *
+          (‖A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) y‖ *
+            ‖A.tangentHom.coord i η y 1‖))) := by gcongr
+    _ = _ := by ring
+
+/-! ### The Carleman equation of a reading -/
+
+/-- The coefficient `-λᵢ Kᵢ` of the equation `∂ₛ r - i ∂ₜ r - λᵢ Kᵢ r = 0` in chart `i`. -/
+private def coeff (i : Fin A.n) (z : ℂ) : F →L[ℝ] F :=
+  -(A.chartConformalFactor i z • A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) z)
+
+omit [T2Space M] [IsContMDiffRiemannianBundle 𝓘(ℝ, ℂ) ∞ F V] in
+private theorem coeff_apply (i : Fin A.n) (z : ℂ) (v : F) :
+    coeff A hD cov i z v =
+      -(A.chartConformalFactor i z • A.chartZeroOneZeroOrder i (hD.formalAdjoint cov) z v) :=
+  rfl
+
+include hJ in
+/-- **The reading of a kernel element solves a Carleman equation.** On the image of chart `i`, the
+field `r` of values at `1` of the readings of a smooth `(0,1)`-form `η` with `D* η = 0` is smooth
+and solves `∂ₛ r + J ∂ₜ r + C r = 0` for the constant complex structure `J = -i` on `F` and the
+continuous coefficient `C = -λᵢ Kᵢ`, which is measurable and locally bounded. -/
+private theorem coord_equation [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+    (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+    (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
+    (hη : η ∈ hD.kerFormalAdjoint cov) (i : Fin A.n) :
+    ContDiffOn ℝ 1 (fun z ↦ A.tangentHom.coord i η z 1) (A.image i) ∧
+      MeasureTheory.AEStronglyMeasurable (coeff A hD cov i)
+        (MeasureTheory.volume.restrict (A.image i)) ∧
+      (∀ z ∈ A.image i, ∃ K, ∀ᶠ w in 𝓝 z, ‖coeff A hD cov i w‖ ≤ K) ∧
+      ∀ z ∈ A.image i, fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) z 1 +
+        (-ContinuousLinearMap.lsmul ℝ ℂ Complex.I : F →L[ℝ] F)
+          (fderiv ℝ (fun z ↦ A.tangentHom.coord i η z 1) z Complex.I) +
+        coeff A hD cov i z (A.tangentHom.coord i η z 1) = 0 := by
+  have : IsManifold 𝓘(ℝ, ℂ) ∞ M := IsManifold.restrictScalars ℝ ‹_›
+  have hηs := ((hD.mem_kerFormalAdjoint cov).1 hη).1
+  have hsub : (A.image i : Set ℂ) ⊆
+      (A.chart i).target ∩ (A.chart i).symm ⁻¹' (A.tangentHom.triv i).baseSet := by
+    simpa only [image_tangentHom, chart_tangentHom] using
+      A.tangentHom.image_subset_target_inter_preimage_baseSet i
+  have hr : ContDiffOn ℝ 1 (fun z ↦ A.tangentHom.coord i η z 1) (A.image i) :=
+    (((A.tangentHom.contDiffOn_coord hηs i).clm_apply contDiffOn_const).mono hsub).of_le
+      (by simp)
+  have hC : ContinuousOn (coeff A hD cov i) (A.image i) :=
+    ((A.contDiffOn_chartConformalFactor i).continuousOn.mono fun z hz ↦ (hsub hz).1).smul
+      ((A.contDiffOn_chartZeroOneZeroOrder i hD cov hDs hJ hV).continuousOn.mono hsub) |>.neg
+  refine ⟨hr, hC.aestronglyMeasurable (A.image i).isOpen.measurableSet, fun w hw ↦ ?_,
+    fun w hw ↦ ?_⟩
+  · exact ⟨‖coeff A hD cov i w‖ + 1, ((hC.continuousAt
+      ((A.image i).isOpen.mem_nhds hw)).norm.eventually (Iic_mem_nhds (lt_add_one _)))⟩
+  · have h := A.fderiv_coord_apply_one_sub_I_smul_eq_of_mem_kerFormalAdjoint hD cov hJ hη i hw
+    rw [_root_.neg_apply, ContinuousLinearMap.lsmul_apply, coeff_apply, ← h]
+    abel
+
+variable [_root_.CovariantDerivative.ContMDiffCovariantDerivative cov ∞]
+  (hDs : ContMDiffCovariantDerivativeOn F ∞ D univ)
+  (hV : ∀ x (u v : V x), ⟪Complex.I • u, Complex.I • v⟫ = ⟪u, v⟫)
+
+/-! ### Isolated zeros -/
+
+include hD hJ hDs hV in
+/-- **The zeros of a kernel element of the formal adjoint are isolated.** On a compact complex
+curve, with compatible metrics and a smooth connection, a smooth `(0,1)`-form `η` with `D* η = 0`
+either vanishes on a neighbourhood of a point, or has no zero on a punctured neighbourhood of
+it. -/
+theorem IsRealCauchyRiemannOperator.eventually_eq_zero_or_eventually_ne_zero_of_mem_kerFormalAdjoint
+    [CompactSpace M] (hη : η ∈ hD.kerFormalAdjoint cov) (x : M) :
+    (∀ᶠ y in 𝓝 x, η y = 0) ∨ ∀ᶠ y in 𝓝[≠] x, η y ≠ 0 := by
+  obtain ⟨A⟩ := FiniteBundleAtlas.nonempty (E := ℂ) (M := M) (F := F) (V := V)
+  have hη01 := ((hD.mem_kerFormalAdjoint cov).1 hη).2.1
+  obtain ⟨i, hxi⟩ := mem_iUnion.1 (A.iUnion_dom ▸ mem_univ x)
+  have hyi : A.chart i x ∈ A.image i := A.mem_image.2 ⟨x, hxi, rfl⟩
+  obtain ⟨hu, hCm, hCb, heq⟩ := coord_equation A hD cov hJ hDs hV hη i
+  -- On `F →L[ℝ] F`, `∘L` is `*` and `-id` is `-1`, so `(-i)² = i² = -1` closes `J ∘L J = -id`.
+  have hdich := eventually_eq_zero_or_eventually_ne_zero_of_contDiffOn_of_complexStructure
+    (A.image i).isOpen contDiffOn_const
+    (fun _ _ ↦ (neg_mul_neg _ _).trans ContinuousLinearMap.lsmul_I_mul_lsmul_I) hu hCm hCb heq hyi
+  -- Transfer both alternatives for the reading at `A.chart i x` back to `η` near `x`.
+  have hxs := A.dom_subset_chart_source i hxi
+  have hN : A.dom i ∈ 𝓝 x := (A.isOpen_dom i).mem_nhds hxi
+  refine hdich.imp (fun h ↦ ?_) fun h ↦ ?_
+  · filter_upwards [((A.chart i).continuousAt hxs).eventually h, hN] with x' hx' hx'N
+    exact (A.coord_tangentHom_apply_one_eq_zero_iff i (hη01 x') hx'N).1 hx'
+  · filter_upwards [((A.chart i).tendsto_nhdsNE hxs).eventually h, nhdsWithin_le_nhds hN]
+      with x' hx' hx'N
+    exact fun h ↦ hx' ((A.coord_tangentHom_apply_one_eq_zero_iff i (hη01 x') hx'N).2 h)
+
+include hD hJ hDs hV in
+/-- **A nonzero kernel element of the formal adjoint has finitely many zeros.** On a compact
+connected complex curve, with compatible metrics and a smooth connection, a smooth `(0,1)`-form
+`η` with `D* η = 0` which is not identically zero vanishes at only finitely many points. -/
+theorem IsRealCauchyRiemannOperator.finite_setOf_eq_zero_of_mem_kerFormalAdjoint [CompactSpace M]
+    [ConnectedSpace M] (hη : η ∈ hD.kerFormalAdjoint cov) (hne : ∃ x, η x ≠ 0) :
+    {x | η x = 0}.Finite := by
+  exact finite_setOf_eq_zero_of_forall_eventually
+    (hD.eventually_eq_zero_or_eventually_ne_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη) hne
+
+/-! ### Unique continuation -/
+
+include hD hJ hDs hV in
+/-- **Unique continuation for the kernel of the formal adjoint.** On a compact connected complex
+curve, with compatible metrics and a smooth connection, a smooth `(0,1)`-form `η` with `D* η = 0`
+that vanishes on a nonempty open set vanishes identically. -/
+theorem IsRealCauchyRiemannOperator.eq_zero_of_eqOn_zero_of_mem_kerFormalAdjoint
+    [CompactSpace M] [ConnectedSpace M] (hη : η ∈ hD.kerFormalAdjoint cov) {U : Set M}
+    (hU : IsOpen U) (hUne : U.Nonempty) (hηU : ∀ x ∈ U, η x = 0) : η = 0 := by
+  obtain ⟨x₀, hx₀⟩ := hUne
+  exact eq_zero_of_eventually_eq_zero_of_forall_eventually
+    (hD.eventually_eq_zero_or_eventually_ne_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη)
+    (eventually_of_mem (hU.mem_nhds hx₀) hηU)
+
+include hD hJ hDs hV in
+/-- **Unique continuation for the kernel of the formal adjoint from a zero of infinite order.** On
+a connected complex curve with a finite bundle atlas `A` of `V`, with compatible metrics and a
+smooth connection, a smooth `(0,1)`-form `η` with `D* η = 0`, the values at `1` of whose readings
+in a chart of `A` vanish to infinite order at a point of the chart domain, vanishes identically. -/
+theorem IsRealCauchyRiemannOperator.eq_zero_of_forall_isBigO_of_mem_kerFormalAdjoint
+    [ConnectedSpace M] (hη : η ∈ hD.kerFormalAdjoint cov) {i : Fin A.n} {x₀ : M}
+    (hx₀ : x₀ ∈ A.dom i)
+    (h₀ : ∀ n : ℕ, (fun z ↦ A.tangentHom.coord i η z 1) =O[𝓝 (A.chart i x₀)]
+      fun z ↦ (z - A.chart i x₀) ^ n) :
+    η = 0 := by
+  have hy : A.chart i x₀ ∈ A.image i := A.mem_image.2 ⟨x₀, hx₀, rfl⟩
+  obtain ⟨ρ, hρ, hρi⟩ := isOpen_iff.1 (A.image i).isOpen _ hy
+  obtain ⟨hu, hCm, hCb, heq⟩ := coord_equation A hD cov hJ hDs hV hη i
+  have hzero := eqOn_zero_of_contDiffOn_of_forall_isBigO_of_complexStructure isOpen_ball
+    isPreconnected_ball contDiffOn_const
+    (fun _ _ ↦ (neg_mul_neg _ _).trans ContinuousLinearMap.lsmul_I_mul_lsmul_I)
+    (hu.mono hρi) (hCm.mono_set hρi) (fun z hz ↦ hCb z (hρi hz)) (fun z hz ↦ heq z (hρi hz))
+    (mem_ball_self hρ) h₀
+  have := A.compactSpace
+  refine hD.eq_zero_of_eqOn_zero_of_mem_kerFormalAdjoint cov hJ hDs hV hη
+    (A.isOpen_dom_inter_preimage i isOpen_ball) ⟨x₀, hx₀, mem_ball_self hρ⟩
+    fun x ⟨hx, hxb⟩ ↦ (A.coord_tangentHom_apply_one_eq_zero_iff i
+      (((hD.mem_kerFormalAdjoint cov).1 hη).2.1 x) hx).1 (hzero hxb)
+
+end TauCeti

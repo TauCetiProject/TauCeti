@@ -1,0 +1,176 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Data.Matrix.Mul
+public import Mathlib.Data.Fintype.Sigma
+public import Mathlib.Data.Fintype.Prod
+
+/-!
+# Fusion rules and pre-F-symbols
+
+Fusion rules specify the multiplicities of the simple summands of tensor products. Pre-F-symbols
+supply invertible changes of fusion basis and the middle-unit triangle, without requiring the
+pentagon. Thus an associator can be constructed and its coherence investigated before a monoidal
+category is available.
+
+`TauCeti.PreFSymbols.PentagonAt` expresses the pentagon at five fixed outer indices, with every
+internal channel quantified. `TauCeti.PreFSymbols.ext` says that the forward matrices determine
+all the data, because their two-sided inverses are unique.
+
+## References
+
+* A. Kitaev, *Anyons in an exactly solved model and beyond*, Ann. Physics 321 (2006),
+  Appendix E, §E.1, eq. (177) and Fig. 17a: fusion-basis conventions and the pentagon equation.
+* P. Etingof, S. Gelaki, D. Nikshych, V. Ostrik, *Tensor categories*, Mathematical Surveys and
+  Monographs 205, AMS (2015), §4.9.
+-/
+
+public section
+
+namespace TauCeti
+
+universe u v
+
+/-- **Fusion rules** on an index type `ι` of simple objects: a unit index `unit` and the
+multiplicity `N a b c = N_{ab}^c` of the simple object `c` in the tensor product of `a` and `b`,
+satisfying the unit laws `N_{ua}^b = N_{au}^b = [a = b]`. The unit laws are stated as four fields so
+that no decidable equality on `ι` is built in; `TauCeti.FusionRules.N_unit_left` and
+`TauCeti.FusionRules.N_unit_right` restate them with `if`. -/
+@[ext]
+structure FusionRules (ι : Type u) where
+  /-- The index of the tensor unit. -/
+  unit : ι
+  /-- The multiplicity `N_{ab}^c` of `c` in the tensor product of `a` and `b`. -/
+  N : ι → ι → ι → ℕ
+  /-- The unit is a left unit: `N_{ua}^a = 1`. -/
+  N_unit_left_self : ∀ a, N unit a a = 1
+  /-- The unit is a left unit: `N_{ua}^b = 0` for `a ≠ b`. -/
+  N_unit_left_of_ne : ∀ a b, a ≠ b → N unit a b = 0
+  /-- The unit is a right unit: `N_{au}^a = 1`. -/
+  N_unit_right_self : ∀ a, N a unit a = 1
+  /-- The unit is a right unit: `N_{au}^b = 0` for `a ≠ b`. -/
+  N_unit_right_of_ne : ∀ a b, a ≠ b → N a unit b = 0
+
+namespace FusionRules
+
+variable {ι : Type u} (N : FusionRules ι)
+
+attribute [simp] N_unit_left_self N_unit_right_self
+
+/-- The left unit law in the form `N_{ua}^b = [a = b]`. -/
+theorem N_unit_left [DecidableEq ι] (a b : ι) : N.N N.unit a b = if a = b then 1 else 0 := by
+  split_ifs with h
+  · exact h ▸ N.N_unit_left_self a
+  · exact N.N_unit_left_of_ne a b h
+
+/-- The right unit law in the form `N_{au}^b = [a = b]`. -/
+theorem N_unit_right [DecidableEq ι] (a b : ι) : N.N a N.unit b = if a = b then 1 else 0 := by
+  split_ifs with h
+  · exact h ▸ N.N_unit_right_self a
+  · exact N.N_unit_right_of_ne a b h
+
+/-- Row indices of `F^{abc}_d`: the triples `(e, i, j)` with `i : Fin N_{ab}^e` and
+`j : Fin N_{ec}^d`, indexing the left basis `(φ^{ab→e}_i ▷ c) ≫ φ^{ec→d}_j` of
+`Hom((a ⊗ b) ⊗ c, d)`. -/
+abbrev Left (a b c d : ι) : Type u := Σ e : ι, Fin (N.N a b e) × Fin (N.N e c d)
+
+/-- Column indices of `F^{abc}_d`: the triples `(f, k, l)` with `k : Fin N_{bc}^f` and
+`l : Fin N_{af}^d`, indexing the right basis `(a ◁ φ^{bc→f}_k) ≫ φ^{af→d}_l` of
+`Hom(a ⊗ (b ⊗ c), d)`. -/
+abbrev Right (a b c d : ι) : Type u := Σ f : ι, Fin (N.N b c f) × Fin (N.N a f d)
+
+/-- The unique index of `Hom(u ⊗ a, a)`, whose basis vector is normalized to the left unitor. -/
+def unitLeft (a : ι) : Fin (N.N N.unit a a) := ⟨0, by simp⟩
+
+/-- The unique index of `Hom(a ⊗ u, a)`, whose basis vector is normalized to the right unitor. -/
+def unitRight (a : ι) : Fin (N.N a N.unit a) := ⟨0, by simp⟩
+
+@[simp]
+theorem unitLeft_val (a : ι) : (N.unitLeft a : ℕ) = 0 := (rfl)
+
+@[simp]
+theorem unitRight_val (a : ι) : (N.unitRight a : ℕ) = 0 := (rfl)
+
+/-- `TauCeti.FusionRules.unitLeft a` is the only index of `Hom(u ⊗ a, a)`. -/
+instance (a : ι) : Unique (Fin (N.N N.unit a a)) where
+  default := N.unitLeft a
+  uniq i := Fin.ext <| by simpa using i.isLt
+
+/-- `TauCeti.FusionRules.unitRight a` is the only index of `Hom(a ⊗ u, a)`. -/
+instance (a : ι) : Unique (Fin (N.N a N.unit a)) where
+  default := N.unitRight a
+  uniq i := Fin.ext <| by simpa using i.isLt
+
+end FusionRules
+
+variable {ι : Type u} [Fintype ι] [DecidableEq ι]
+
+/-- Invertible F-matrices satisfying the middle-unit triangle, before imposing the pentagon.
+The rows and columns use the fusion bases of `(a ⊗ b) ⊗ c` and `a ⊗ (b ⊗ c)`, respectively.
+The inverse is determined by the forward matrices (`TauCeti.PreFSymbols.ext`). -/
+structure PreFSymbols (R : Type v) [CommSemiring R] (N : FusionRules ι) where
+  /-- The F-matrix `F^{abc}_d`, rows `Left`, columns `Right`. -/
+  F : ∀ a b c d : ι, Matrix (N.Left a b c d) (N.Right a b c d) R
+  /-- The inverse F-matrix `(F^{abc}_d)⁻¹`, rows `Right`, columns `Left`. -/
+  Finv : ∀ a b c d : ι, Matrix (N.Right a b c d) (N.Left a b c d) R
+  /-- `(F^{abc}_d)⁻¹` is a right inverse of `F^{abc}_d`. -/
+  F_mul_Finv : ∀ a b c d, F a b c d * Finv a b c d = 1
+  /-- `(F^{abc}_d)⁻¹` is a left inverse of `F^{abc}_d`. -/
+  Finv_mul_F : ∀ a b c d, Finv a b c d * F a b c d = 1
+  /-- The triangle equation: `F^{auc}_d[(a,0,j),(c,0,l)] = [j = l]`. -/
+  triangle : ∀ (a c d : ι) (j l : Fin (N.N a c d)),
+    F a N.unit c d ⟨a, N.unitRight a, j⟩ ⟨c, N.unitLeft c, l⟩ = if j = l then 1 else 0
+
+namespace PreFSymbols
+
+variable {R : Type v} [CommSemiring R] {N : FusionRules ι}
+
+/-- The pentagon at five fixed outer indices, for all internal fusion channels.
+The two sides correspond to `α_{AB,C,D} ≫ α_{A,B,CD}` and
+`(α_{A,B,C} ▷ D) ≫ α_{A,BC,D} ≫ (A ◁ α_{B,C,D})`, in the fusion-basis convention. -/
+def PentagonAt (P : PreFSymbols R N) (A B C D E : ι) : Prop :=
+  ∀ (p q r s : ι) (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
+    (i₃ : Fin (N.N q D E)) (k : Fin (N.N C D r)) (m : Fin (N.N B r s)) (n : Fin (N.N A s E)),
+    ∑ l : Fin (N.N p r E),
+        P.F p C D E ⟨q, i₂, i₃⟩ ⟨r, k, l⟩ * P.F A B r E ⟨p, i₁, l⟩ ⟨s, m, n⟩ =
+      ∑ t : ι, ∑ x : Fin (N.N B C t), ∑ y : Fin (N.N A t q), ∑ z : Fin (N.N t D s),
+        P.F A B C q ⟨p, i₁, i₂⟩ ⟨t, x, y⟩ * P.F A t D E ⟨q, y, i₃⟩ ⟨s, z, n⟩ *
+          P.F B C D s ⟨t, x, z⟩ ⟨r, k, m⟩
+
+/-- The entrywise equation characterizing the pentagon at fixed outer indices. -/
+theorem pentagonAt_iff (P : PreFSymbols R N) (A B C D E : ι) :
+    P.PentagonAt A B C D E ↔
+      ∀ (p q r s : ι) (i₁ : Fin (N.N A B p)) (i₂ : Fin (N.N p C q))
+        (i₃ : Fin (N.N q D E)) (k : Fin (N.N C D r)) (m : Fin (N.N B r s))
+        (n : Fin (N.N A s E)),
+        ∑ l : Fin (N.N p r E),
+            P.F p C D E ⟨q, i₂, i₃⟩ ⟨r, k, l⟩ * P.F A B r E ⟨p, i₁, l⟩ ⟨s, m, n⟩ =
+          ∑ t : ι, ∑ x : Fin (N.N B C t), ∑ y : Fin (N.N A t q), ∑ z : Fin (N.N t D s),
+            P.F A B C q ⟨p, i₁, i₂⟩ ⟨t, x, y⟩ * P.F A t D E ⟨q, y, i₃⟩ ⟨s, z, n⟩ *
+              P.F B C D s ⟨t, x, z⟩ ⟨r, k, m⟩ := Iff.rfl
+
+/-- The inverse F-matrix is the only left inverse of the F-matrix. -/
+theorem Finv_eq_of_mul_eq_one (P : PreFSymbols R N) {a b c d : ι}
+    {M : Matrix (N.Right a b c d) (N.Left a b c d) R} (h : M * P.F a b c d = 1) :
+    P.Finv a b c d = M := by
+  rw [← Matrix.one_mul (P.Finv a b c d), ← h, Matrix.mul_assoc, P.F_mul_Finv, Matrix.mul_one]
+
+/-- Pre-F-symbols are determined by their F-matrices. -/
+@[ext]
+theorem ext {P Q : PreFSymbols R N} (h : P.F = Q.F) : P = Q := by
+  have hinv : Q.Finv = P.Finv := by
+    funext a b c d
+    exact Q.Finv_eq_of_mul_eq_one (by rw [← h, P.Finv_mul_F])
+  cases P
+  cases Q
+  cases h
+  cases hinv
+  rfl
+
+end PreFSymbols
+
+end TauCeti

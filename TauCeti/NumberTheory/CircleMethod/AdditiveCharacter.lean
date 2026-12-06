@@ -9,7 +9,6 @@ public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.Analysis.Normed.Group.AddCircle
 public import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-public import TauCeti.Analysis.Complex.UpperHalfPlane.Exp
 import TauCeti.Analysis.Normed.Group.AddCircle.Trigonometric
 import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
 
@@ -159,7 +158,7 @@ theorem continuous_expTwoPiI : Continuous expTwoPiI :=
 
 /-- `‖e(α) - 1‖ = 2 |sin (πα)|`. -/
 theorem norm_expTwoPiI_sub_one (α : ℝ) : ‖expTwoPiI α - 1‖ = 2 * |Real.sin (π * α)| := by
-  rw [norm_sub_rev, expTwoPiI_def, UpperHalfPlane.norm_one_sub_exp_two_pi_I_mul, abs_mul,
+  rw [norm_sub_rev, expTwoPiI_def, Complex.norm_one_sub_exp_two_pi_mul_I_mul_ofReal, abs_mul,
     abs_two]
 
 /-- **Orthogonality** on `ℝ / ℤ`: `∫₀¹ e(mα) dα = 1` if `m = 0` and `0` otherwise. -/

@@ -74,6 +74,8 @@ the least positive power of `g` lying in `K`; otherwise `d = 0` and `g ^ d = 1`.
   image of `g` in a quotient `G ⧸ K` divides `n` exactly when `g ^ n ∈ K`.
 * `Subgroup.mem_of_pow_mem_of_coprime_index`, and its additive counterpart: a normal subgroup
   contains `g` as soon as it contains a power of `g` with exponent coprime to its index.
+* `TauCeti.bijective_pow_of_prime_natCard`: in a group of prime order `p`, the powers
+  `j ↦ g ^ j.val` (`j : Fin p`) of any non-identity element `g` enumerate the group.
 * `TauCeti.mem_of_pow_eq_one_of_dvd_natCard_of_not_sq_dvd`: for a prime `p` whose square does not
   divide the order of the group, a normal subgroup of order divisible by `p` contains every
   element whose `p`-th power is `1`.
@@ -250,6 +252,14 @@ theorem Subgroup.mem_of_pow_mem_of_coprime_index {G : Type*} [Group G] {K : Subg
     Nat.eq_one_of_dvd_coprimes hn (K.index_eq_card ▸ _root_.orderOf_dvd_natCard _)
       ((QuotientGroup.orderOf_mk_dvd_iff_pow_mem K g n).mpr hg)
   exact (QuotientGroup.eq_one_iff g).mp (orderOf_eq_one_iff.mp horder)
+
+/-- An element of a subgroup whose underlying element is conjugate to `g` has the order of `g`. -/
+@[to_additive /-- An element of an additive subgroup whose underlying element is additively
+conjugate to `g` has the additive order of `g`. -/]
+theorem Subgroup.orderOf_eq_of_coe_eq_conj {G : Type*} [Group G] {K : Subgroup G} {s : K}
+    {x g : G} (hs : (s : G) = x * g * x⁻¹) : orderOf s = orderOf g := by
+  rw [← Subgroup.orderOf_coe, hs]
+  exact ((SemiconjBy.conj_mk x g).orderOf_eq x).symm
 
 namespace Subgroup
 
@@ -454,5 +464,19 @@ theorem mem_normalizer_zpowers_of_mul_mul_inv_eq_pow (ht : IsOfFinOrder t)
     rw [hx', ← conj_zpow, inv_inv, hinv, zpow_mul, zpow_natCast]
 
 end Conj
+
+/-- In a group of prime order `p`, the powers `g ^ j` for `j : Fin p` of any non-identity element
+`g` enumerate the group. -/
+theorem bijective_pow_of_prime_natCard {G : Type*} [Group G] {p : ℕ}
+    (hp : p.Prime) (hcard : Nat.card G = p) {g : G} (hg : g ≠ 1) :
+    Function.Bijective (fun j : Fin p ↦ g ^ j.val) := by
+  have : Finite G := Nat.finite_of_card_ne_zero (hcard ▸ hp.ne_zero)
+  let : Fintype G := Fintype.ofFinite G
+  have hord : orderOf g = p :=
+    (hp.eq_one_or_self_of_dvd _ (hcard ▸ orderOf_dvd_natCard g)).resolve_left
+      (fun h ↦ hg (orderOf_eq_one_iff.mp h))
+  refine (Fintype.bijective_iff_injective_and_card _).mpr
+    ⟨fun a b hab ↦ Fin.ext (pow_injOn_Iio_orderOf (hord ▸ a.isLt) (hord ▸ b.isLt) hab), ?_⟩
+  rw [Fintype.card_fin, ← Nat.card_eq_fintype_card, hcard]
 
 end TauCeti

@@ -35,10 +35,18 @@ that restriction a factor `Γ(bᵢ)` may be the junk value `0` while the finite 
 `m = 1`, `a = []`, `b = [-2]` and `z = 1` the sum is `3/2`). The hypothesis on `1 − m − a` is
 equivalent to `(a)ₘ ≠ 0`, and with the one on `b` it makes every denominator nonzero.
 
+## Main definitions
+
+* `List.terminatingSum a b n`: the finite sum `∑_{k ≤ n} (a)ₖ/((b)ₖ k!)`. When `−n` is among
+  the upper parameters `a` and the lower Pochhammer factors are nonzero, it is the value at `1`
+  of the terminating series.
+
 ## Main results
 
 * `List.terminatingSum_reverse_16_2_3`: DLMF 16.2.3.
 * `List.partialSum_reverse_16_2_4`: DLMF 16.2.4.
+* `List.terminatingSum_neg_natCast_cons_mul_prod`: a terminating sum with upper parameter `−n`,
+  multiplied by `(b)ₙ`, as a sum without denominators.
 
 ## Implementation notes
 
@@ -162,5 +170,66 @@ theorem partialSum_reverse_16_2_4 (a b : List K) (m : ℕ)
     simp only [mul_assoc]
     field_simp
     ring
+
+end List
+
+namespace List
+
+/-! ### Terminating sums as finite sums -/
+
+variable {K : Type*} [DivisionRing K]
+
+/-- The terminating sum `∑_{k ≤ n} (a)ₖ/((b)ₖ k!)` for lists `a` and `b` of parameters, where
+`(a)ₖ` is the product of the rising factorials `(aᵢ)ₖ` over the list. When one upper parameter is
+`−n`, this is the value at `1` of the terminating generalized hypergeometric series; the sum is
+cut off at `n` in every case, and a term whose denominator vanishes has the value `0`. -/
+def terminatingSum (a b : List K) (n : ℕ) : K :=
+  ∑ k ∈ Finset.range (n + 1),
+    (a.map fun x => (ascPochhammer K k).eval x).prod /
+      ((b.map fun x => (ascPochhammer K k).eval x).prod * (k ! : K))
+
+/-- The defining formula of `List.terminatingSum`. -/
+theorem terminatingSum_def (a b : List K) (n : ℕ) :
+    terminatingSum a b n = ∑ k ∈ Finset.range (n + 1),
+      (a.map fun x => (ascPochhammer K k).eval x).prod /
+        ((b.map fun x => (ascPochhammer K k).eval x).prod * (k ! : K)) := (rfl)
+
+/-- The terminating sum cut off at `0` is its constant term `1`. -/
+@[simp]
+theorem terminatingSum_zero (a b : List K) : terminatingSum a b 0 = 1 := by
+  simp [terminatingSum]
+
+/-- The terminating sum cut off at `n + 1` adds the term of index `n + 1`. -/
+theorem terminatingSum_succ (a b : List K) (n : ℕ) :
+    terminatingSum a b (n + 1) = terminatingSum a b n +
+      (a.map fun x => (ascPochhammer K (n + 1)).eval x).prod /
+        ((b.map fun x => (ascPochhammer K (n + 1)).eval x).prod * ((n + 1)! : K)) :=
+  Finset.sum_range_succ _ _
+
+/-- **Clearing the lower parameters** of a terminating sum with upper parameter `−n`: over a field
+of characteristic zero, if `(b)ₙ ≠ 0`, then
+`(∑_{j ≤ n} (−n)ⱼ (a)ⱼ/((b)ⱼ j!)) (b)ₙ = ∑_{j ≤ n} (−1)ʲ C(n, j) (a)ⱼ (b + j)ₙ₋ⱼ`, where
+`(b + j)ₙ₋ⱼ` is the product of the `(bᵢ + j)ₙ₋ⱼ` over the list `b`. -/
+theorem terminatingSum_neg_natCast_cons_mul_prod {K : Type*} [Field K] [CharZero K] (n : ℕ)
+    (a b : List K) (hb : (b.map fun x => (ascPochhammer K n).eval x).prod ≠ 0) :
+    terminatingSum (-(n : K) :: a) b n * (b.map fun x => (ascPochhammer K n).eval x).prod =
+      ∑ j ∈ Finset.range (n + 1), (-1) ^ j * (n.choose j : K) *
+        (a.map fun x => (ascPochhammer K j).eval x).prod *
+          (b.map fun x => (ascPochhammer K (n - j)).eval (x + (j : K))).prod := by
+  rw [terminatingSum_def, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun j hj => ?_
+  have hjn : j ≤ n := Nat.lt_succ_iff.1 (Finset.mem_range.1 hj)
+  -- `(b)ₙ = (b)ⱼ (b + j)ₙ₋ⱼ` factor by factor
+  have hsplit : (b.map fun x => (ascPochhammer K n).eval x).prod =
+      (b.map fun x => (ascPochhammer K j).eval x).prod *
+        (b.map fun x => (ascPochhammer K (n - j)).eval (x + (j : K))).prod := by
+    rw [← List.prod_map_mul]
+    congr 1
+    refine List.map_congr_left fun x _ => ?_
+    rw [← TauCeti.ascPochhammer_add_eval, Nat.add_sub_cancel' hjn]
+  have hbj := left_ne_zero_of_mul (hsplit ▸ hb)
+  have hfac : (j ! : K) ≠ 0 := Nat.cast_ne_zero.2 j.factorial_ne_zero
+  rw [map_cons, prod_cons, TauCeti.ascPochhammer_eval_neg_natCast, hsplit]
+  field_simp
 
 end List

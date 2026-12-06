@@ -218,6 +218,24 @@ theorem fourier_coe_half_period (hT : T ≠ 0) (n : ℤ) :
       Circle.coe_neg,
     Circle.coe_one]
 
+/-- At a half-integer, the real Fourier character of integer frequency `n` equals `(-1)^n`. -/
+theorem fourierChar_halfInteger (n : ℤ) {x : ℝ}
+    (hx : ∃ k : ℤ, x = (k : ℝ) + 1 / 2) :
+    (Real.fourierChar ((n : ℝ) * x) : ℂ) = (-1 : ℂ) ^ n := by
+  obtain ⟨k, rfl⟩ := hx
+  have hk : ((k : ℝ) : AddCircle (1 : ℝ)) = 0 := by
+    have hkReal : (k : ℝ) = k • (1 : ℝ) := by simp
+    rw [hkReal, AddCircle.coe_zsmul, AddCircle.coe_period, zsmul_zero]
+  have hcoe : (((k : ℝ) + 1 / 2 : ℝ) : AddCircle (1 : ℝ)) = ((1 / 2 : ℝ) : AddCircle (1 : ℝ)) := by
+    rw [AddCircle.coe_add, hk, zero_add]
+  calc
+    _ = AddCircle.fourier n (((k : ℝ) + 1 / 2 : ℝ) : AddCircle (1 : ℝ)) := by
+      rw [Real.fourierChar_apply, AddCircle.fourier_coe_apply]
+      push_cast
+      congr 1
+      ring
+    _ = _ := hcoe ▸ (fourier_coe_half_period (T := (1 : ℝ)) one_ne_zero n)
+
 /-- The Fourier monomials take values in the unit circle, so they vanish nowhere. -/
 theorem fourier_apply_ne_zero (n : ℤ) (x : AddCircle T) : AddCircle.fourier n x ≠ 0 := by
   rw [AddCircle.fourier_apply]

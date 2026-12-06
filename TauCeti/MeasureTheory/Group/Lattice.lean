@@ -232,8 +232,8 @@ theorem isUniformLattice_iff_discreteTopology_and_compactSpace [IsTopologicalGro
   -- `K * Γ = G` says the right `Γ`-translates of `K` cover `G`
   have hcov : s ⊆ ⋃ γ : Γ.op, γ • K := fun x _ ↦ by
     obtain ⟨k, hk, γ, hγ, rfl⟩ : x ∈ K * (Γ : Set G) := hKΓ ▸ mem_univ x
-    refine mem_iUnion.mpr ⟨⟨MulOpposite.op γ, Subgroup.mem_op.mpr hγ⟩, k, hk, ?_⟩
-    simp only [Subgroup.mk_smul, op_smul_eq_mul]
+    -- `⟨op γ, _⟩ • k = k * γ` is `rfl`, as are `Subgroup.mk_smul` and `op_smul_eq_mul`
+    exact mem_iUnion.mpr ⟨⟨MulOpposite.op γ, Subgroup.mem_op.mpr hγ⟩, k, hk, rfl⟩
   exact ⟨⟨inferInstance, inferInstance, hd, s, hs,
     (hs.measure_le_of_subset_iUnion_smul hcov).trans_lt hK.measure_lt_top⟩, K, hK, hKΓ⟩
 

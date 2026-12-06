@@ -51,6 +51,8 @@ to standard simplices.
   `i : L ⟶ K` and `p : X ⟶ S`, the map `j` lifts against every relative slice map for `i` exactly
   when the map `(A ⋆ K) ⨿_{A ⋆ L} (B ⋆ L) ⟶ B ⋆ K` from the pushout-join of `j` and `i` lifts
   against `p`.
+* `SSet.slice.forall_hasLiftingProperty_map_id_iff`: the map `j` lifts against `X_{/σ} ⟶ S_{/σ ≫ p}`
+  for every `σ : K ⟶ X` exactly when `j ⋆ K` lifts against `p`.
 
 ## Implementation notes
 
@@ -592,6 +594,31 @@ theorem forall_hasLiftingProperty_restrictionMap_iff_of_isPushout (j : A ⟶ B) 
     calc join.inr B K ≫ sq'.lift = join.inr A K ≫ join.map j (𝟙 K) ≫ sq'.lift := by
           rw [join.inr_map_assoc, Category.id_comp]
       _ = σ := by rw [hl₁, (homEquiv a).property]
+
+/-- **Lifting problems for maps of slices are lifting problems along a join.** A map `j : A ⟶ B`
+lifts against `X_{/σ} ⟶ S_{/σ ≫ p}` for every diagram `σ : K ⟶ X` exactly when
+`j ⋆ K : A ⋆ K ⟶ B ⋆ K` lifts against `p : X ⟶ S`. -/
+theorem forall_hasLiftingProperty_map_id_iff (j : A ⟶ B) (p : X ⟶ S) :
+    (∀ σ : K ⟶ X, HasLiftingProperty j
+      (map (𝟙 K) p (Category.id_comp _) : slice σ ⟶ slice (σ ≫ p))) ↔
+      HasLiftingProperty (join.map j (𝟙 K)) p := by
+  refine ⟨fun H ↦ ⟨fun {t b} sq ↦ ?_⟩, fun H σ ↦ ⟨fun {a b} sq ↦ ?_⟩⟩
+  · have hb : join.inr B K ≫ b = (join.inr A K ≫ t) ≫ p := by
+      rw [Category.assoc, sq.w, join.inr_map_assoc, Category.id_comp]
+    have sq' : CommSq (homEquiv.symm ⟨t, rfl⟩) j
+        (map (𝟙 K) p (Category.id_comp _) : slice (join.inr A K ≫ t) ⟶ _)
+        (homEquiv.symm ⟨b, hb⟩) :=
+      ⟨hom_ext (by simp [sq.w])⟩
+    have := H (join.inr A K ≫ t)
+    exact ⟨⟨⟨(homEquiv sq'.lift).val, by rw [← homEquiv_comp_coe, sq'.fac_left]; simp,
+      by simpa only [homEquiv_comp_map_coe, join.map_id, Category.id_comp, Equiv.apply_symm_apply]
+        using congrArg (fun F ↦ (homEquiv F).val) sq'.fac_right⟩⟩⟩
+  · have sq' : CommSq (homEquiv a).val (join.map j (𝟙 K)) p (homEquiv b).val :=
+      ⟨by simpa using congrArg (fun F ↦ (homEquiv F).val) sq.w⟩
+    refine ⟨⟨⟨homEquiv.symm ⟨sq'.lift, ?_⟩, hom_ext (by simp), hom_ext (by simp)⟩⟩⟩
+    calc join.inr B K ≫ sq'.lift = join.inr A K ≫ join.map j (𝟙 K) ≫ sq'.lift := by
+          rw [join.inr_map_assoc, Category.id_comp]
+      _ = σ := by rw [sq'.fac_left, (homEquiv a).property]
 
 end lifting
 

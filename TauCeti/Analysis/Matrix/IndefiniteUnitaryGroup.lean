@@ -52,11 +52,17 @@ that use the topology or the order of `ℝ` and `ℂ`.
   `unitaryGroupOf A`, for Hermitian `A`, as the preservation of the values `⟨z, z⟩`.
 * `LieAlgebra.Orthogonal.star_dotProduct_indefiniteDiagonal_mulVec_self`: the values of the
   indefinite Hermitian form.
+* `Matrix.sum_norm_sq_mulVec_of_mem_unitaryGroupOf_one`: over `ℝ` or `ℂ`, `unitaryGroupOf 1`
+  preserves the squared Euclidean norm `∑ i, ‖v i‖ ^ 2`.
 * `Matrix.norm_det_eq_one_of_mem_unitaryGroupOf`: over `ℝ` or `ℂ` and for invertible `A`,
   `‖det g‖ = 1`.
 * `Matrix.norm_val_inv_of_mem_unitaryGroupOf`: for unitary `A`, `‖g⁻¹‖ = ‖g‖` in the operator
   norm.
 * `Matrix.one_le_norm_val_of_mem_unitaryGroupOf`: for unitary `A`, `1 ≤ ‖g‖` in the operator norm.
+* `Matrix.unitaryGroupOf.isCompact_setOf_norm_sub_le` and
+  `Matrix.unitaryGroupOf.isCompact_setOf_norm_le`:
+  for invertible `A`, closed balls and norm balls `{g | ‖g‖ ≤ T}` of `unitaryGroupOf A` in the
+  operator norm are compact.
 * `Matrix.unitaryGroupOf.continuous_conjEquiv`, `Matrix.unitaryGroupOf.continuous_transport`: the
   conjugation and transport maps between unitary groups of congruent forms are continuous.
 * `TauCeti.Matrix.indefiniteUnitaryGroup.continuous_fromBlocksHom`: the block-diagonal embedding
@@ -74,7 +80,9 @@ adapted from `New.U.norm_inv` and `New.U.one_le_norm` (file
 `src/Lib/General/LinearAlgebra/HermitianMatrices.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC); the source
 treats complex Hermitian involutions `J`, and the generalisation to unitary Gram matrices over `ℝ`
-or `ℂ` is new here.
+or `ℂ` is new here. `Matrix.unitaryGroupOf.isCompact_setOf_norm_le` is adapted from
+`New.isCompact_U_norm_le` (file `src/Lib/DiscreteSeries/Haar/TotalMass.lean`) there, stated for
+any invertible Gram matrix over `ℝ` or `ℂ` and generalised to closed balls around any matrix.
 -/
 
 public section
@@ -125,6 +133,15 @@ theorem mem_unitaryGroupOf_iff_forall_dotProduct_self {𝕜 : Type*} [RCLike �
   rw [sub_mulVec, dotProduct_sub, sub_eq_zero, ← h z, star_eq_conjTranspose,
     star_dotProduct_conjTranspose_mul_mul_mulVec]
 
+/-- Over `ℝ` or `ℂ`, an element of the unitary group `unitaryGroupOf 1` preserves the squared
+Euclidean norm `∑ i, ‖v i‖ ^ 2` of every vector `v`. -/
+theorem sum_norm_sq_mulVec_of_mem_unitaryGroupOf_one {𝕜 : Type*} [RCLike 𝕜] {g : GL n 𝕜}
+    (hg : g ∈ unitaryGroupOf (1 : Matrix n n 𝕜)) (v : n → 𝕜) :
+    ∑ i, ‖((g : Matrix n n 𝕜) *ᵥ v) i‖ ^ 2 = ∑ i, ‖v i‖ ^ 2 := by
+  have h := (mem_unitaryGroupOf_iff_forall_dotProduct_self isHermitian_one).mp hg v
+  simp only [one_mulVec, dotProduct, Pi.star_apply, RCLike.star_def, RCLike.conj_mul] at h
+  exact_mod_cast h
+
 /-- Over `ℝ` or `ℂ`, an element of `unitaryGroupOf A`, for invertible `A`, has determinant of
 norm `1`: the determinant is a unitary scalar (`Matrix.det_mem_unitary_of_mem_unitaryGroupOf`). -/
 theorem norm_det_eq_one_of_mem_unitaryGroupOf {𝕜 : Type*} [RCLike 𝕜] {A : Matrix n n 𝕜}
@@ -157,6 +174,25 @@ theorem one_le_norm_val_of_mem_unitaryGroupOf [Nonempty n] (hA : A ∈ unitary (
         exact norm_mul_le _ _
       _ = ‖(g : Matrix n n 𝕜)‖ ^ 2 := by rw [norm_val_inv_of_mem_unitaryGroupOf hA hg, sq]
   exact (one_le_sq_iff₀ (norm_nonneg _)).1 h
+
+/-- **Closed balls of `unitaryGroupOf A` are compact.** For an invertible matrix `A`, the elements
+`g` of `unitaryGroupOf A` with `‖g - x‖ ≤ r` in the operator norm form a compact set, as
+`unitaryGroupOf A` is closed in the matrices. -/
+theorem unitaryGroupOf.isCompact_setOf_norm_sub_le (hA : IsUnit A) (x : Matrix n n 𝕜) (r : ℝ) :
+    IsCompact {g : unitaryGroupOf A | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - x‖ ≤ r} := by
+  have : ProperSpace (Matrix n n 𝕜) := FiniteDimensional.proper_rclike 𝕜 _
+  have hset : {g : unitaryGroupOf A | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - x‖ ≤ r} =
+      (fun g : unitaryGroupOf A ↦ ((g : GL n 𝕜) : Matrix n n 𝕜)) ⁻¹' Metric.closedBall x r := by
+    ext g
+    exact mem_closedBall_iff_norm.symm
+  rw [hset]
+  exact (unitaryGroupOf.isClosedEmbedding_val hA).isCompact_preimage (isCompact_closedBall x r)
+
+/-- **Norm balls of `unitaryGroupOf A` are compact.** For an invertible matrix `A`, the elements
+`g` of `unitaryGroupOf A` with `‖g‖ ≤ T` in the operator norm form a compact set. -/
+theorem unitaryGroupOf.isCompact_setOf_norm_le (hA : IsUnit A) (T : ℝ) :
+    IsCompact {g : unitaryGroupOf A | ‖((g : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ T} := by
+  simpa using unitaryGroupOf.isCompact_setOf_norm_sub_le hA 0 T
 
 end OperatorNorm
 

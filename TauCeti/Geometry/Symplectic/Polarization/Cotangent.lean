@@ -5,320 +5,169 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Cotangent.Liouville
-public import TauCeti.Geometry.Symplectic.Cotangent.Reflexive
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Symplectic.Polarization.Basic
 public import TauCeti.Geometry.Symplectic.Polarization.Section
-import TauCeti.Geometry.Manifold.DifferentialForm.ExtDeriv
-import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
-import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Distribution.Kernel
+import TauCeti.Geometry.Manifold.Distribution.Submersion
+import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.MFDeriv
 
 /-!
-# The vertical polarization of the linear cotangent space
+# The vertical polarization of a cotangent bundle
 
-On the linear cotangent space `V × V*`, with `V* = StrongDual ℝ V` and the canonical symplectic
-form `ω((q, α), (q', β)) = β(q) - α(q')` (`TauCeti.strongDualCotangentSmoothForm`), the
-Liouville form `λ_(q, α)(δq, δα) = α(δq)` is a primitive, `ω = -dλ`. Its exact prequantum line
-`d + iλ/ℏ` (`TauCeti.exactPrequantumConnection`) therefore has curvature `-iω/ℏ`
-(`TauCeti.curvatureOperator_exactPrequantumConnection_of_mextDeriv_eq_neg`). The vertical
-distribution, the cotangent fibre `0 × V*` at every point, is a real polarization: the
-**Schrödinger** or vertical polarization. Since the cotangent bundle of a finite-dimensional space
-`Q` is globally `Q × Q*` (`TauCeti.CotangentBundle.mpullback_modelSpaceDiffeomorph_constSmooth`),
-this is the coordinate description of the vertical polarization of `T*Q` for Euclidean `Q`.
+Let `π : T*M → M` be the cotangent bundle of a manifold `M` modelled on a finite-dimensional space,
+with its canonical symplectic form `ω = -dλ`, where `λ` is the Liouville form. The **vertical
+distribution** `z ↦ ker dπ_z` of tangent vectors to the fibres is a real polarization of `ω`
+(`TauCeti.CotangentBundle.isRealPolarization_ker_mfderiv_proj`): its fibres are Lagrangian, it is
+the smooth kernel distribution of the submersion `π`, and it is involutive as the kernel
+distribution of a smooth map. This is the Schrödinger, or vertical, polarization of geometric
+quantization of a cotangent bundle.
 
-This file identifies the polarized sections and the action of the position and momentum
-observables on them.
+Since `ω = -dλ` is exact, the trivial complex line on `T*M` with the connection `∇ = d + iλ/ℏ`
+(`TauCeti.exactPrequantumConnection`) is a prequantum line. The Liouville form vanishes on vertical
+vectors (`TauCeti.CotangentBundle.liouvilleForm_apply_eq_zero_of_mem_ker`), so along the vertical
+polarization `∇` is the ordinary derivative. As the fibres are vector spaces, hence connected, the
+polarized sections are exactly the functions constant on the fibres:
 
-* The Liouville form vanishes on vertical vectors, so along them the connection is the ordinary
-  derivative. A differentiable section is therefore polarized exactly when it is constant along
-  each cotangent fibre, and the polarized differentiable sections are exactly the functions
-  `φ ∘ Prod.fst` of the position, for differentiable `φ : V → ℂ`: quantum states are wave
-  functions on the configuration space.
-* For `a ∈ V*`, the Hamiltonian vector field of the position coordinate `a(q)` is the vertical
-  field `(0, -a)`, so `Q_{a(q)}` acts on polarized sections by multiplication by `a(q)`.
-* For `b ∈ V`, the Hamiltonian vector field of the momentum coordinate `α(b)` is `(b, 0)`, and the
-  Liouville term cancels the function term: `Q_{α(b)} = iℏ ∂_b` on all sections. On a wave
-  function, `Q_{α(b)} (φ ∘ Prod.fst) = iℏ (∂_b φ) ∘ Prod.fst`.
-* The position and momentum coordinates have Poisson bracket `{a(q), α(b)} = a(b)`, and the
-  operators satisfy the canonical commutation relation `[Q_{a(q)}, Q_{α(b)}] = -iℏ a(b)` on `C²`
-  sections.
+* a differentiable function on `T*M` whose derivative vanishes on vertical vectors takes at every
+  covector its value at the zero covector of the same fibre
+  (`TauCeti.Manifold.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero`, stated for any vector
+  bundle);
+* a differentiable section of the prequantum line is polarized exactly when it is the pullback
+  `φ ∘ π` of a function `φ` on the base
+  (`TauCeti.CotangentBundle.isPolarizedSection_iff_exists_comp_proj`), and then `φ` is its
+  restriction to the zero section
+  (`TauCeti.CotangentBundle.apply_eq_apply_zeroSection_of_isPolarizedSection`);
+* for `1 ≤ n`, a `Cⁿ` section is polarized exactly when it is the pullback of a `Cⁿ` function on
+  the base
+  (`TauCeti.CotangentBundle.isPolarizedSection_iff_exists_contMDiff_comp_proj`).
 
-## Main declarations
-
-* `TauCeti.cotangentLiouvilleSmoothForm`: the Liouville form as a smooth one-form on the model
-  manifold `V × V*`, with `TauCeti.mextDeriv_cotangentLiouvilleSmoothForm` (`dλ = -ω`).
-* `TauCeti.isRealPolarization_strongDualCotangentFiber`: the vertical polarization.
-* `TauCeti.isPolarizedSection_strongDualCotangentFiber_iff` and
-  `TauCeti.mem_complexPolarizedSections_strongDualCotangentFiber_iff`: polarized sections are the
-  functions of the position.
-* `TauCeti.hamiltonianVectorField_strongDualCotangentSmoothForm_position`,
-  `TauCeti.hamiltonianVectorField_strongDualCotangentSmoothForm_momentum` and
-  `TauCeti.poissonBracket_strongDualCotangentSmoothForm_position_momentum`: the Hamiltonian
-  vector fields and the canonical Poisson bracket of the coordinates.
-* `TauCeti.prequantumOperator_position_of_isPolarizedSection`,
-  `TauCeti.prequantumOperator_momentum_apply`, `TauCeti.prequantumOperator_momentum_comp_fst` and
-  `TauCeti.prequantumOperator_position_momentum_commutator`: the Schrödinger representation of the
-  position and momentum observables and its canonical commutation relation.
+So the quantum states of the vertical polarization of `T*M`, before any half-density correction,
+are the functions on the configuration space `M`. Nothing depends on the value of `ℏ`.
 
 ## References
 
-* M. Schottenloher, *Lecture Notes on Geometric Quantization*, version 15.6, Example 7.3 and
-  Section 9.
-* N. M. J. Woodhouse, *Geometric Quantization*, second edition, Oxford, 1992, Section 5.4.
+* M. Schottenloher, *Lecture Notes on Geometric Quantization*, version 15.6, Definition 9.8 and
+  Definition 10.1.
+* N. M. J. Woodhouse, *Geometric Quantization*, second edition, Oxford, 1992, Sections 5.4
+  and 9.2.
 -/
 
-public noncomputable section
+public section
 
-open Bundle NormedSpace VectorField
+open Bundle
 open scoped ContDiff Manifold
 
-namespace TauCeti
+namespace TauCeti.CotangentBundle
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
 
-/-! ### The Liouville form as a smooth form -/
+section Connection
 
-variable (V) in
-/-- The Liouville form `λ_(q, α)(δq, δα) = α(δq)` (`TauCeti.cotangentLiouvilleForm`) as a smooth
-one-form on the model manifold `V × V*`. -/
-def cotangentLiouvilleSmoothForm :
-    SmoothForm 𝓘(ℝ, V × StrongDual ℝ V) (V × StrongDual ℝ V) ℝ 1 :=
-  ⟨cotangentLiouvilleForm, IsSmoothForm.mem_smoothBundleForms <|
-    isSmoothForm_modelSpace_iff.2 contDiff_cotangentLiouvilleForm⟩
+variable [IsManifold I 2 M]
 
-/-- The underlying rough form of the smooth Liouville form is `TauCeti.cotangentLiouvilleForm`. -/
-theorem cotangentLiouvilleSmoothForm_val :
-    (cotangentLiouvilleSmoothForm V).val =
-      (cotangentLiouvilleForm : RoughForm 𝓘(ℝ, V × StrongDual ℝ V) (V × StrongDual ℝ V) ℝ 1) :=
-  (rfl)
+/-- On vertical vectors, the connection `d + iλ/ℏ` of the exact prequantum line of `T*M` is the
+ordinary derivative. -/
+theorem exactPrequantumConnection_liouvilleForm_apply_of_mem_ker (ℏ : ℝ)
+    (s : CotangentBundle I M → ℂ) {z : CotangentBundle I M}
+    {v : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z}
+    (hv : v ∈ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+      (TotalSpace.proj : CotangentBundle I M → M) z).ker) :
+    exactPrequantumConnection (liouvilleForm I M) ℏ s z v =
+      mvfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) s z v := by
+  rw [exactPrequantumConnection_apply, liouvilleForm_apply_eq_zero_of_mem_ker hv, zero_div,
+    zero_smul, add_zero]
 
-/-- The smooth Liouville form evaluates a tangent vector `(δq, δα)` at `(q, α)` to `α(δq)`. -/
-@[simp]
-theorem cotangentLiouvilleSmoothForm_apply (x : V × StrongDual ℝ V)
-    (v : Fin 1 → TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x) :
-    (cotangentLiouvilleSmoothForm V).val x v = x.2 (fromTangentSpace x (v 0)).1 := by
-  rw [cotangentLiouvilleSmoothForm_val, fromTangentSpace_apply]
-  -- The tangent vectors of the model manifold are elements of `V × V*` by definition.
-  exact cotangentLiouvilleForm_apply x v
+/-- The pullback `φ ∘ π` of a differentiable function `φ` on the base is a polarized section of the
+exact prequantum line of `T*M` along the vertical polarization. -/
+theorem isPolarizedSection_comp_proj (ℏ : ℝ) {φ : M → ℂ} (hφ : MDifferentiable I 𝓘(ℝ, ℂ) φ) :
+    (exactPrequantumConnection (liouvilleForm I M) ℏ).IsPolarizedSection
+      (fun z ↦ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+        (TotalSpace.proj : CotangentBundle I M → M) z).ker)
+      (φ ∘ (TotalSpace.proj : CotangentBundle I M → M)) := by
+  refine CovariantDerivative.isPolarizedSection_of_forall_mem fun z v hv ↦ ?_
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
+  rw [exactPrequantumConnection_liouvilleForm_apply_of_mem_ker ℏ _ hv,
+    mvfderiv_comp_apply z (hφ _) ((Bundle.contMDiff_proj (n := 1) _).mdifferentiableAt one_ne_zero),
+    hv, map_zero]
 
-/-- **The Liouville form is a primitive of the canonical form**: `dλ = -ω`. -/
-theorem mextDeriv_cotangentLiouvilleSmoothForm (x : V × StrongDual ℝ V) :
-    mextDeriv (cotangentLiouvilleSmoothForm V).val x =
-      -(strongDualCotangentSmoothForm V).val x := by
-  ext v
-  have hv : ![v 0, v 1] = v := by ext i; fin_cases i <;> rfl
-  rw [mextDeriv_eq_extDeriv, cotangentLiouvilleSmoothForm_val, neg_apply, ← hv,
-    strongDualCotangentSmoothForm_apply, fromTangentSpace_apply, fromTangentSpace_apply]
-  -- The goal is stated on the tangent space of the model manifold, which Mathlib identifies with
-  -- `V × V*` by definition, so the linear identity closes it as a term.
-  exact neg_eq_iff_eq_neg.1 (neg_extDeriv_cotangentLiouvilleForm_apply x ![v 0, v 1])
+end Connection
 
-/-- The Liouville form vanishes on vertical vectors. -/
-theorem cotangentLiouvilleSmoothForm_apply_of_mem_strongDualCotangentFiber
-    {x : V × StrongDual ℝ V} {v : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x}
-    (hv : v ∈ strongDualCotangentFiber) :
-    (cotangentLiouvilleSmoothForm V).val x ![v] = 0 := by
-  rw [cotangentLiouvilleSmoothForm_apply, Matrix.cons_val_zero, fromTangentSpace_apply,
-    (mem_strongDualCotangentFiber_iff v).1 hv, map_zero]
+section Polarization
 
-/-! ### The vertical polarization -/
+variable [IsManifold I ∞ M]
 
-/-- **The vertical polarization.** On a finite-dimensional space `V`, the cotangent fibre `0 × V*`,
-taken at every point of `V × V*`, is a real polarization of the canonical symplectic form. -/
-theorem isRealPolarization_strongDualCotangentFiber [FiniteDimensional ℝ V] :
-    (isNondegenerate_strongDualCotangentSmoothForm (V := V)).IsRealPolarization
-      fun _ ↦ strongDualCotangentFiber := by
-  have h := SymplecticForm.isRealPolarization_const (V := V × StrongDual ℝ V)
-    (isLagrangian_strongDualCotangentFiber (V := V))
-  -- The canonical form is the constant form, and the polarization predicate depends on the
-  -- nondegeneracy proof only through the form.
-  generalize isNondegenerate_strongDualCotangentSmoothForm (V := V) = hσ
-  revert hσ
-  rw [strongDualCotangentSmoothForm_eq_constSmooth]
-  exact fun _ ↦ h
+/-- **The vertical polarization.** The tangent spaces to the fibres of a cotangent bundle, the
+kernels of the differential of the projection `T*M → M`, form a real polarization of the canonical
+symplectic form: they are Lagrangian, they form a smooth distribution, as the kernel distribution
+of a submersion, and they are involutive. -/
+theorem isRealPolarization_ker_mfderiv_proj [FiniteDimensional ℝ E] :
+    (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate.IsRealPolarization fun z ↦
+      (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (TotalSpace.proj : CotangentBundle I M → M) z).ker where
+  isLagrangian := isLagrangian_ker_mfderiv_proj
+  exists_isContMDiffDistribution :=
+    ⟨_, (Bundle.isSubmersion_proj (n := ∞)).isContMDiffDistribution_ker_mfderiv (m := ∞)
+      (by simp)⟩
+  isInvolutive :=
+    have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
+    have : IsManifold (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (minSmoothness ℝ 2) (CotangentBundle I M) :=
+      IsManifold.of_le (n := ∞) (by simp)
+    (Bundle.contMDiff_proj (n := ∞) _).isInvolutiveDistribution_ker_mfderiv (by simp)
 
-/-! ### Polarized sections are wave functions -/
+/-- A differentiable section of the exact prequantum line of `T*M` that is polarized along the
+vertical polarization takes at every covector its value at the zero covector of the same fibre. -/
+theorem apply_eq_apply_zeroSection_of_isPolarizedSection [FiniteDimensional ℝ E] {ℏ : ℝ}
+    {s : CotangentBundle I M → ℂ}
+    (hs : MDifferentiable (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, ℂ) s)
+    (hP : (exactPrequantumConnection (liouvilleForm I M) ℏ).IsPolarizedSection
+      (fun z ↦ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+        (TotalSpace.proj : CotangentBundle I M → M) z).ker) s)
+    (z : CotangentBundle I M) :
+    s z = s (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) z.proj) := by
+  refine Manifold.apply_eq_apply_zeroSection_of_mvfderiv_eq_zero hs (fun z v hv ↦ ?_) z
+  rw [← exactPrequantumConnection_liouvilleForm_apply_of_mem_ker ℏ s hv]
+  exact hP.apply_eq_zero_of_mem
+    isRealPolarization_ker_mfderiv_proj.isContMDiffDistribution hv
 
-/-- Along a vertical vector, the connection `d + iλ/ℏ` of the Liouville form is the ordinary
-derivative. -/
-theorem exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem (ℏ : ℝ)
-    (s : V × StrongDual ℝ V → ℂ) {x : V × StrongDual ℝ V}
-    {v : TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) x}
-    (hv : v ∈ strongDualCotangentFiber) :
-    exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ s x v = fderiv ℝ s x v := by
-  rw [exactPrequantumConnection_apply,
-    cotangentLiouvilleSmoothForm_apply_of_mem_strongDualCotangentFiber hv, zero_div, zero_smul,
-    add_zero, mvfderiv_eq_fderiv_apply]
+variable [FiniteDimensional ℝ E]
 
-/-- **Polarized sections are constant along the fibres.** A differentiable section of the exact
-prequantum line of the Liouville form is polarized along the vertical polarization exactly when
-it is constant on each cotangent fibre. -/
-theorem isPolarizedSection_strongDualCotangentFiber_iff (ℏ : ℝ) {s : V × StrongDual ℝ V → ℂ}
-    (hs : Differentiable ℝ s) :
-    (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ).IsPolarizedSection
-        (fun _ ↦ strongDualCotangentFiber) s ↔
-      ∀ (q : V) (α β : StrongDual ℝ V), s (q, α) = s (q, β) := by
-  constructor
-  · intro hP q
-    -- Test polarization against the constant vertical field `(0, β)`.
-    have hd (α β : StrongDual ℝ V) : fderiv ℝ s (q, α) (0, β) = 0 := by
-      let Z : Π y : V × StrongDual ℝ V, TangentSpace 𝓘(ℝ, V × StrongDual ℝ V) y := fun _ ↦ (0, β)
-      have hZ (y : V × StrongDual ℝ V) : Z y ∈ strongDualCotangentFiber :=
-        (mem_strongDualCotangentFiber_iff (0, β)).2 rfl
-      rw [← exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem ℏ s (hZ (q, α))]
-      exact hP.apply_eq_zero isOpen_univ (contMDiffOn_vectorSpace_iff_contDiffOn.2 contDiffOn_const)
-        (fun y _ ↦ hZ y) (Set.mem_univ _)
-    -- Restricted to the fibre over `q`, `s` has zero derivative, so it is constant there.
-    refine is_const_of_fderiv_eq_zero
-      (hs.comp ((differentiable_const q).prodMk differentiable_id)) fun α ↦ ?_
-    ext β
-    rw [(show HasFDerivAt (fun α ↦ s (q, α)) _ α from
-      (hs (q, α)).hasFDerivAt.comp α (hasFDerivAt_prodMk_right q α)).fderiv]
-    simpa using hd α β
-  · intro hconst
-    refine CovariantDerivative.isPolarizedSection_of_forall_mem fun x v hv ↦ ?_
-    rw [exactPrequantumConnection_cotangentLiouvilleSmoothForm_apply_of_mem ℏ s hv]
-    -- `s` factors through the linear projection `L(q, α) = (q, 0)`, which kills vertical vectors.
-    let L := (ContinuousLinearMap.inl ℝ V (StrongDual ℝ V)).comp
-      (ContinuousLinearMap.fst ℝ V (StrongDual ℝ V))
-    have hsL : s ∘ L = s := funext fun y ↦ hconst y.1 0 y.2
-    rw [← hsL, fderiv_comp x (hs (L x)) L.differentiableAt, L.fderiv,
-      ContinuousLinearMap.comp_apply]
-    obtain ⟨β, rfl⟩ : ∃ β : StrongDual ℝ V, v = (0, β) :=
-      ⟨v.2, Prod.ext ((mem_strongDualCotangentFiber_iff v).1 hv) rfl⟩
-    simp [L, Prod.mk_zero_zero]
+/-- **Polarized sections of the vertical polarization are functions on the base.** A
+differentiable section `s` of the exact prequantum line `d + iλ/ℏ` of `T*M` is polarized along the
+vertical polarization exactly when it is the pullback `φ ∘ π` of a function `φ` on `M`. -/
+theorem isPolarizedSection_iff_exists_comp_proj (ℏ : ℝ)
+    {s : CotangentBundle I M → ℂ} (hs : MDifferentiable (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, ℂ) s) :
+    (exactPrequantumConnection (liouvilleForm I M) ℏ).IsPolarizedSection
+        (fun z ↦ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+          (TotalSpace.proj : CotangentBundle I M → M) z).ker) s ↔
+      ∃ φ : M → ℂ, s = φ ∘ (TotalSpace.proj : CotangentBundle I M → M) := by
+  refine ⟨fun hP ↦ ⟨fun x ↦ s (zeroSection (E →L[ℝ] ℝ) _ x),
+    funext (apply_eq_apply_zeroSection_of_isPolarizedSection hs hP)⟩, ?_⟩
+  rintro ⟨φ, rfl⟩
+  -- `φ` is the restriction of `φ ∘ π` to the zero section, hence differentiable.
+  refine isPolarizedSection_comp_proj ℏ fun x ↦ ?_
+  exact (hs _).comp x
+    ((Bundle.contMDiff_zeroSection (n := 1) _ _).mdifferentiableAt one_ne_zero)
 
-/-- **Polarized sections are wave functions on the configuration space.** The differentiable
-sections of the exact prequantum line of the Liouville form that are polarized along the vertical
-polarization are exactly the functions `φ ∘ Prod.fst` of the position, for differentiable
-`φ : V → ℂ`. -/
-theorem mem_complexPolarizedSections_strongDualCotangentFiber_iff (ℏ : ℝ)
-    {s : V × StrongDual ℝ V → ℂ} :
-    s ∈ (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ).complexPolarizedSections
-        (fun _ ↦ strongDualCotangentFiber)
-        (fun c t ↦ exactPrequantumConnection_const_smul _ ℏ t c) ↔
-      ∃ φ : V → ℂ, Differentiable ℝ φ ∧ s = φ ∘ Prod.fst := by
-  refine (CovariantDerivative.mem_complexPolarizedSections_iff _).trans ?_
-  rw [mdifferentiable_iff_differentiable]
-  constructor
-  · rintro ⟨hs, hP⟩
-    refine ⟨fun q ↦ s (q, 0), hs.comp ((differentiable_id).prodMk (differentiable_const 0)),
-      funext fun x ↦ ?_⟩
-    exact (isPolarizedSection_strongDualCotangentFiber_iff ℏ hs).1 hP x.1 x.2 0
-  · rintro ⟨φ, hφ, rfl⟩
-    have hs : Differentiable ℝ (φ ∘ Prod.fst) :=
-      hφ.comp (differentiable_fst : Differentiable ℝ (Prod.fst : V × StrongDual ℝ V → V))
-    exact ⟨hs, (isPolarizedSection_strongDualCotangentFiber_iff ℏ hs).2 fun _ _ _ ↦ rfl⟩
+/-- **Polarized `Cⁿ` sections are `Cⁿ` functions on the base.** For `1 ≤ n`, a `Cⁿ` section `s`
+of the exact prequantum line `d + iλ/ℏ` of `T*M` is polarized along the vertical polarization
+exactly when it is the pullback `φ ∘ π` of a `Cⁿ` function `φ` on `M`. -/
+theorem isPolarizedSection_iff_exists_contMDiff_comp_proj (ℏ : ℝ)
+    {n : ℕ∞} (hn : 1 ≤ n) {s : CotangentBundle I M → ℂ}
+    (hs : ContMDiff (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, ℂ) n s) :
+    (exactPrequantumConnection (liouvilleForm I M) ℏ).IsPolarizedSection
+        (fun z ↦ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+          (TotalSpace.proj : CotangentBundle I M → M) z).ker) s ↔
+      ∃ φ : M → ℂ, ContMDiff I 𝓘(ℝ, ℂ) n φ ∧
+        s = φ ∘ (TotalSpace.proj : CotangentBundle I M → M) := by
+  have hs' : MDifferentiable (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 𝓘(ℝ, ℂ) s :=
+    hs.mdifferentiable (by exact_mod_cast (zero_lt_one.trans_le hn).ne')
+  refine ⟨fun hP ↦ ⟨fun x ↦ s (zeroSection (E →L[ℝ] ℝ) _ x), ?_,
+    funext (apply_eq_apply_zeroSection_of_isPolarizedSection hs' hP)⟩, ?_⟩
+  · exact hs.comp ((Bundle.contMDiff_zeroSection (n := ∞) _ _).of_le (by exact_mod_cast le_top))
+  · rintro ⟨φ, -, rfl⟩
+    exact (isPolarizedSection_iff_exists_comp_proj ℏ hs').2 ⟨φ, rfl⟩
 
-/-! ### Position and momentum -/
+end Polarization
 
-section FiniteDimensional
-
-variable [FiniteDimensional ℝ V]
-
-/-- The Hamiltonian vector field of the position coordinate `(q, α) ↦ a(q)` is the vertical
-field `(0, -a)`. -/
-theorem hamiltonianVectorField_strongDualCotangentSmoothForm_position (a : StrongDual ℝ V)
-    (x : V × StrongDual ℝ V) :
-    (strongDualCotangentSmoothForm V).hamiltonianVectorField (fun y ↦ a y.1) x =
-      (fromTangentSpace x).symm (0, -a) := by
-  have h := isHamiltonianVectorField_strongDualCotangentSmoothForm a 0
-  simp only [map_zero, add_zero] at h
-  exact congrFun (isNondegenerate_strongDualCotangentSmoothForm.isHamiltonianVectorField_iff_eq.1
-    h).symm x
-
-/-- The Hamiltonian vector field of the momentum coordinate `(q, α) ↦ α(b)` is the horizontal
-field `(b, 0)`. -/
-theorem hamiltonianVectorField_strongDualCotangentSmoothForm_momentum (b : V)
-    (x : V × StrongDual ℝ V) :
-    (strongDualCotangentSmoothForm V).hamiltonianVectorField (fun y ↦ y.2 b) x =
-      (fromTangentSpace x).symm (b, 0) := by
-  have h := isHamiltonianVectorField_strongDualCotangentSmoothForm 0 b
-  simp only [zero_apply, zero_add, neg_zero] at h
-  exact congrFun (isNondegenerate_strongDualCotangentSmoothForm.isHamiltonianVectorField_iff_eq.1
-    h).symm x
-
-/-- **The canonical Poisson bracket** of the position coordinate `a(q)` and the momentum
-coordinate `α(b)` is the constant `a(b)`. -/
-theorem poissonBracket_strongDualCotangentSmoothForm_position_momentum (a : StrongDual ℝ V)
-    (b : V) :
-    (strongDualCotangentSmoothForm V).poissonBracket (fun y ↦ a y.1) (fun y ↦ y.2 b) =
-      fun _ ↦ a b := by
-  funext x
-  rw [SmoothTwoForm.poissonBracket_def,
-    hamiltonianVectorField_strongDualCotangentSmoothForm_position,
-    hamiltonianVectorField_strongDualCotangentSmoothForm_momentum,
-    eval₂_strongDualCotangentSmoothForm_position_momentum]
-
-/-- **Position acts by multiplication.** On a section polarized along the vertical polarization,
-the prequantum operator of the position coordinate `a(q)` is multiplication by `a(q)`. -/
-theorem prequantumOperator_position_of_isPolarizedSection (ℏ : ℝ) (a : StrongDual ℝ V)
-    {s : V × StrongDual ℝ V → ℂ}
-    (hs : (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ).IsPolarizedSection
-      (fun _ ↦ strongDualCotangentFiber) s) (x : V × StrongDual ℝ V) :
-    (strongDualCotangentSmoothForm V).prequantumOperator
-        (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ a y.1) s x =
-      a x.1 * s x := by
-  have hv : (fromTangentSpace (𝕜 := ℝ) x).symm (0, -a) ∈ strongDualCotangentFiber :=
-    (mem_strongDualCotangentFiber_iff _).2 rfl
-  rw [SmoothTwoForm.prequantumOperator_def,
-    hamiltonianVectorField_strongDualCotangentSmoothForm_position,
-    hs.apply_eq_zero_of_mem isRealPolarization_strongDualCotangentFiber.isContMDiffDistribution hv,
-    mul_zero, zero_add]
-
-/-- **Momentum acts by differentiation.** For `ℏ ≠ 0`, the prequantum operator of the momentum
-coordinate `α(b)` is `iℏ ∂_b`: the Liouville term of the connection cancels the function term. -/
-theorem prequantumOperator_momentum_apply {ℏ : ℝ} (hℏ : ℏ ≠ 0) (b : V)
-    (s : V × StrongDual ℝ V → ℂ) (x : V × StrongDual ℝ V) :
-    (strongDualCotangentSmoothForm V).prequantumOperator
-        (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ y.2 b) s x =
-      Complex.I * ℏ * fderiv ℝ s x (b, 0) := by
-  have hℏ' : (ℏ : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hℏ
-  rw [SmoothTwoForm.prequantumOperator_def,
-    hamiltonianVectorField_strongDualCotangentSmoothForm_momentum, exactPrequantumConnection_apply,
-    cotangentLiouvilleSmoothForm_apply, mvfderiv_eq_fderiv_apply]
-  simp only [Matrix.cons_val_zero, ContinuousLinearEquiv.apply_symm_apply]
-  simp only [fromTangentSpace_symm_apply, Complex.real_smul, Complex.ofReal_div]
-  field_simp
-  linear_combination (x.2 b : ℂ) * s x * Complex.I_sq
-
-/-- **Momentum on wave functions.** For `ℏ ≠ 0` and a function `φ` on the configuration space,
-differentiable at `q`, the momentum coordinate `α(b)` acts on `φ ∘ Prod.fst` at `(q, α)` by
-`iℏ ∂_b φ(q)`. -/
-theorem prequantumOperator_momentum_comp_fst {ℏ : ℝ} (hℏ : ℏ ≠ 0) (b : V) {φ : V → ℂ}
-    {x : V × StrongDual ℝ V} (hφ : DifferentiableAt ℝ φ x.1) :
-    (strongDualCotangentSmoothForm V).prequantumOperator
-        (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ y.2 b)
-        (φ ∘ Prod.fst) x =
-      Complex.I * ℏ * fderiv ℝ φ x.1 b := by
-  rw [prequantumOperator_momentum_apply hℏ, fderiv_comp x hφ differentiableAt_fst, fderiv_fst,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst']
-
-/-- **The canonical commutation relation.** On `C²` sections of the exact prequantum line of the
-Liouville form, the prequantum operators of the position coordinate `a(q)` and the momentum
-coordinate `α(b)` satisfy `[Q_{a(q)}, Q_{α(b)}] = -iℏ a(b)`. -/
-theorem prequantumOperator_position_momentum_commutator (ℏ : ℝ) (a : StrongDual ℝ V) (b : V)
-    {s : V × StrongDual ℝ V → ℂ} (hs : ContDiff ℝ 2 s) (x : V × StrongDual ℝ V) :
-    (strongDualCotangentSmoothForm V).prequantumOperator
-          (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ a y.1)
-          ((strongDualCotangentSmoothForm V).prequantumOperator
-            (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ y.2 b) s)
-          x -
-        (strongDualCotangentSmoothForm V).prequantumOperator
-          (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ y.2 b)
-          ((strongDualCotangentSmoothForm V).prequantumOperator
-            (exactPrequantumConnection (cotangentLiouvilleSmoothForm V) ℏ) ℏ (fun y ↦ a y.1) s)
-          x =
-      -(Complex.I * ℏ) * (a b * s x) := by
-  have hq : ContDiff ℝ 2 fun y : V × StrongDual ℝ V ↦ a y.1 := a.contDiff.comp contDiff_fst
-  have hp : ContDiff ℝ 2 fun y : V × StrongDual ℝ V ↦ y.2 b :=
-    (ContinuousLinearMap.apply ℝ ℝ b).contDiff.comp contDiff_snd
-  rw [(strongDualCotangentSmoothForm V).prequantumOperator_exactPrequantumConnection_commutator ℏ
-      isSymplectic_strongDualCotangentSmoothForm _ (mextDeriv_cotangentLiouvilleSmoothForm x)
-      hq.contMDiff hp.contMDiff hs.contMDiff,
-    poissonBracket_strongDualCotangentSmoothForm_position_momentum,
-    SmoothTwoForm.prequantumOperator_const]
-
-end FiniteDimensional
-
-end TauCeti
+end TauCeti.CotangentBundle

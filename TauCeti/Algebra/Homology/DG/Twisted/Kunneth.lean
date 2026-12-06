@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
 public import TauCeti.Algebra.Homology.DG.Twisted.Filtration
 public import TauCeti.Algebra.Homology.DG.Twisted.TrivialAction
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
@@ -48,9 +49,10 @@ computes the homology of the twisted complex. This file proves two versions.
 
   where `𝒞` is the underlying cochain complex of `(ℳ, dM)` and `𝒦_c` is the complex of free
   `R`-modules on `P` whose differential has the matrix `c`, the generator `x` sitting in degree
-  `-ind x` (`TauCeti.gradedMatrixComplex`). The isomorphism sends `α ⊗ x` to `α ⊗ x`. So over a
-  semisimple ring, for instance a field, the Künneth theorem computes the homology of the
-  twisted complex (`TauCeti.TwistingCocycle.twistedHomologyKunnethIso`):
+  `-ind x` (`TauCeti.gradedMatrixComplex`). The isomorphism sends `α ⊗ x` to `α ⊗ x`. So whenever
+  the Künneth map is an isomorphism, for instance over a semisimple ring such as a field, the
+  Künneth theorem computes the homology of the twisted complex
+  (`TauCeti.TwistingCocycle.twistedHomologyKunnethIso`):
 
   `⨁_{p + q = n} Hᵖ(𝒞) ⊗ H^q(𝒦_c) ≅ Hⁿ(ℳ ⊗ ⟨P⟩)`.
 
@@ -83,8 +85,8 @@ which the loops act trivially, this is the Künneth formula for DG Morse homolog
   `⨁_{p + q = n} Hᵖ(M) ⊗ H^q(k ⊗ ⟨P⟩) ≅ Hⁿ(M ⊗ ⟨P⟩)` over a field.
 * `TauCeti.TwistingCocycle.twistedCochainComplexMatrixTensorIso`: the twisted complex of a cocycle
   acting by scalars is the tensor product of the coefficients with the complex of the graded matrix.
-* `TauCeti.TwistingCocycle.twistedHomologyKunnethIso`: its Künneth isomorphism over a semisimple
-  ring.
+* `TauCeti.TwistingCocycle.twistedHomologyKunnethIso`: its Künneth isomorphism, whenever the
+  Künneth map is an isomorphism, for instance over a semisimple ring.
 * `TauCeti.TwistingCocycle.augmentedCochainComplex`: the complex of the augmented matrix
   `ε(m x y)` of a cocycle (`TauCeti.TwistingCocycle.augmentedMatrix`).
 * `TauCeti.TwistingCocycle.mapTrivialActionTensorIso`: the twisted complex of `ε ∘ m` is the tensor
@@ -100,6 +102,8 @@ In the namespace `TauCeti.TwistingCocycle`:
   inverse sends `f` to `Σ_x f x ⊗ x`.
 * `ι_twistedCochainComplexHomologyKunnethIso_hom`: on each summand the Künneth isomorphism is the
   homology cross product.
+* `tensorHom_toCochainMap_twistedCochainComplexMatrixTensorIso_hom`: the isomorphism
+  `twistedCochainComplexMatrixTensorIso` is natural in the coefficients.
 
 ## References
 
@@ -800,14 +804,54 @@ theorem twistedCochainComplexMatrixTensorIso_inv_f_twistedCochainComplexXEquiv_s
     Iso.hom_inv_id, HomologicalComplex.id_f]
   exact ModuleCat.id_apply _ _
 
-/-- **The Künneth theorem for a twisted complex of a cocycle acting by scalars.** Over a semisimple
-ring, for instance a field, the cross products of the homology of the coefficients with the
-homology of the complex of the graded matrix `c` assemble into an isomorphism
-`⨁_{p + q = n} Hᵖ(ℳ) ⊗ H^q(𝒦_c) ≅ Hⁿ(ℳ ⊗ ⟨P⟩)`: the Künneth map
+/-- **Naturality of `twistedCochainComplexMatrixTensorIso` in the coefficients.** For a morphism
+`φ : M ⟶ N` of DG right modules on both of which every entry of `m` acts by the scalar `c x y`, the
+isomorphisms for `M` and `N` intertwine `φ ⊗ 𝒦_c` with the morphism of twisted complexes induced
+by `φ` (`TauCeti.TwistingCocycle.twistedCochainComplexMap`). -/
+@[reassoc]
+theorem tensorHom_toCochainMap_twistedCochainComplexMatrixTensorIso_hom
+    {M N : DGRightModuleCat.{u, uA, u} h} (φ : M ⟶ N)
+    (hmcM : ∀ x y (α : M), op (m.m x y) • α = c x y • α)
+    (hmcN : ∀ x y (α : N), op (m.m x y) • α = c x y • α) :
+    HomologicalComplex.tensorHom (DGRightModuleCat.toCochainMap φ) (𝟙 𝒦) ≫
+        (twistedCochainComplexMatrixTensorIso N.isDGRightModule m c hc hcc hmcN).hom =
+      (twistedCochainComplexMatrixTensorIso M.isDGRightModule m c hc hcc hmcM).hom ≫
+        m.twistedCochainComplexMap M.isDGRightModule N.isDGRightModule φ := by
+  classical
+  ext n : 1
+  refine mapBifunctor.hom_ext fun p q hpq ↦ ModuleCat.hom_ext <| TensorProduct.ext <|
+    LinearMap.ext fun a ↦ (bK q).ext fun x ↦ ?_
+  refine (twistedCochainComplexXEquiv m.mem_graded m.twisting N.isDGRightModule n).injective
+    (Subtype.ext ?_)
+  rw [HomologicalComplex.comp_f, ι_mapBifunctorMap_assoc, HomologicalComplex.comp_f]
+  simp only [ModuleCat.hom_comp, LinearMap.compr₂ₛₗ_apply, TensorProduct.mk_apply,
+    LinearMap.comp_apply, HomologicalComplex.id_f, MonoidalCategory.whiskerLeft_id,
+    curriedTensor_map_app, curriedTensor_obj_map,
+    twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply]
+  -- `ιMapBifunctor` of the tensor product functor is `ιTensorObj`, and the whiskering of `φ`
+  -- acts on `a ⊗ x` through `a`: both sides are `Pi.single x (φ a)`.
+  refine Eq.trans
+    (twistedCochainComplexXEquiv_twistedCochainComplexMatrixTensorIso_hom_f_ιTensorObj_tmul_basis
+      N.isDGRightModule m c hc hcc hmcN p q n hpq (((DGRightModuleCat.toCochainMap φ).f p).hom a)
+        x) ?_
+  refine Eq.trans ?_ (congrArg (φ ∘ ·)
+    (twistedCochainComplexXEquiv_twistedCochainComplexMatrixTensorIso_hom_f_ιTensorObj_tmul_basis
+      M.isDGRightModule m c hc hcc hmcM p q n hpq a x).symm)
+  ext y
+  rcases eq_or_ne y x.val with rfl | hy
+  · simp
+  · simp [Pi.single_eq_of_ne hy]
+
+/-- **The Künneth theorem for a twisted complex of a cocycle acting by scalars.** Whenever the
+Künneth map is an isomorphism, for instance over a semisimple ring such as a field, or when the
+coefficients have zero differential and flat terms
+(`CochainComplex.isIso_homologyKunneth_of_d_eq_zero_of_flat`), the cross products of the homology
+of the coefficients with the homology of the complex of the graded matrix `c` assemble into an
+isomorphism `⨁_{p + q = n} Hᵖ(ℳ) ⊗ H^q(𝒦_c) ≅ Hⁿ(ℳ ⊗ ⟨P⟩)`: the Künneth map
 `HomologicalComplex.homologyKunneth`, followed by the map in homology of
 `twistedCochainComplexMatrixTensorIso`. -/
-def twistedHomologyKunnethIso [IsSemisimpleRing R]
-    (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ) :
+def twistedHomologyKunnethIso (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (n : ℤ)
+    [IsIso (homologyKunneth 𝒞 𝒦 n)] :
     GradedObject.Monoidal.tensorObj (fun p ↦ (𝒞).homology p) (fun q ↦ (𝒦).homology q) n ≅
       (𝒯).homology n :=
   asIso (homologyKunneth 𝒞 𝒦 n) ≪≫
@@ -816,8 +860,8 @@ def twistedHomologyKunnethIso [IsSemisimpleRing R]
 /-- On the summand `Hᵖ(ℳ) ⊗ H^q(𝒦_c)`, the Künneth isomorphism is the cross product followed by the
 map in homology of `twistedCochainComplexMatrixTensorIso`. -/
 @[reassoc (attr := simp)]
-theorem ι_twistedHomologyKunnethIso_hom [IsSemisimpleRing R]
-    (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α) (p q n : ℤ) (hpq : p + q = n) :
+theorem ι_twistedHomologyKunnethIso_hom (hmc : ∀ x y (α : M), op (m.m x y) • α = c x y • α)
+    (p q n : ℤ) (hpq : p + q = n) [IsIso (homologyKunneth 𝒞 𝒦 n)] :
     GradedObject.Monoidal.ιTensorObj (fun p ↦ (𝒞).homology p) (fun q ↦ (𝒦).homology q) p q n hpq ≫
         (twistedHomologyKunnethIso hM m c hc hcc hmc n).hom =
       homologyCross 𝒞 𝒦 p q n hpq ≫

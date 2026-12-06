@@ -142,6 +142,22 @@ theorem SameBetaComponent.trans {r r' r'' : Region} (h : H.SameBetaComponent r r
     (h' : H.SameBetaComponent r' r'') : H.SameBetaComponent r r'' :=
   Relation.EqvGen.trans r r' r'' h h'
 
+/-- **Transport of components of `Σ - β`.** A map of regions into another region system `H'`
+sending the two sides of every `α`-arc of `H` into a common component of `Σ - β` of `H'` sends
+two regions of a common component into a common component. -/
+theorem SameBetaComponent.map {n' : ℕ} {Point' Region' Basepoint' : Type*}
+    {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} {f : Region → Region'}
+    (hf : ∀ p, H'.SameBetaComponent (f (H.alphaLeft p)) (f (H.alphaRight p))) {r r' : Region}
+    (h : H.SameBetaComponent r r') : H'.SameBetaComponent (f r) (f r') := by
+  rw [sameBetaComponent_iff] at h
+  induction h with
+  | rel a b hab =>
+    obtain ⟨p, rfl, rfl⟩ := hab
+    exact hf p
+  | refl => rfl
+  | symm _ _ _ ih => exact ih.symm
+  | trans _ _ _ _ _ ih ih' => exact ih.trans ih'
+
 /-- **A domain without `α`-boundary vanishes.** When every component of `Σ - β` contains a
 basepoint, a domain with no `α`-boundary and multiplicity zero at the basepoints is zero: it is
 constant on each component of `Σ - β`. -/

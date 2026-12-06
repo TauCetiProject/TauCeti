@@ -43,6 +43,8 @@ differentiability criterion for maps whose tangent maps preserve inner products.
   analytic.
 * `TauCeti.mdifferentiableAt_of_inner_mfderiv`: a map whose tangent map preserves the inner
   products is differentiable.
+* `TauCeti.exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible`: an invertible differential
+  preserving the inner products is a linear isometric equivalence of tangent spaces.
 * `ContMDiffOn.continuousOn_norm_mfderiv_apply`: the norm `‖df_z ξ‖` is jointly continuous
   in `z` and `ξ` on an open domain.
 * `ContMDiffOn.continuousOn_norm_mfderiv`: for a `C¹` map `f` from an open subset of a normed space
@@ -253,6 +255,17 @@ theorem mdifferentiableAt_of_inner_mfderiv {Φ : M → N} {x : M}
   have h := hinner v
   rw [hv, inner_zero_left] at h
   exact inner_self_eq_zero (𝕜 := ℝ) (E := TangentSpace I x) |>.1 h.symm
+
+/-- At a point where the differential of `Φ` is invertible and preserves the Riemannian inner
+products, it is a linear isometric equivalence of tangent spaces. -/
+theorem exists_linearIsometryEquiv_eq_mfderiv_of_isInvertible {Φ : M → N} {x : M}
+    (hinv : (mfderiv I I' Φ x).IsInvertible)
+    (hinner : ∀ v w : TangentSpace I x, ⟪mfderiv I I' Φ x v, mfderiv I I' Φ x w⟫_ℝ = ⟪v, w⟫_ℝ) :
+    ∃ e : TangentSpace I x ≃ₗᵢ[ℝ] TangentSpace I' (Φ x), ∀ v, e v = mfderiv I I' Φ x v := by
+  obtain ⟨A, hA⟩ := hinv
+  have hAv : ∀ v, A v = mfderiv I I' Φ x v := fun v ↦ by rw [← hA, ContinuousLinearEquiv.coe_coe]
+  refine ⟨LinearEquiv.isometryOfInner A.toLinearEquiv fun v w ↦ ?_, hAv⟩
+  simpa only [ContinuousLinearEquiv.coe_toLinearEquiv, hAv] using hinner v w
 
 /-- The standard Riemannian metric of a real inner product space pairs two tangent vectors by the
 inner product of the corresponding vectors of the space. -/

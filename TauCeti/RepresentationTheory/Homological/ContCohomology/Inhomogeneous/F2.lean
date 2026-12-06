@@ -344,10 +344,6 @@ open CategoryTheory
 
 attribute [local instance] TopRep.distribMulAction
 
-/-- `G` acts continuously on the trivial coefficients `𝔽₂`, which are smooth discrete. -/
-local instance : ContinuousSMul G (trivialF2 G).V :=
-  (isSmoothDiscrete_trivialF2 G).continuousSMul
-
 /-- **The explicit degree-one class of a trivial-`𝔽₂` cocycle is its canonical cochain class.** If
 the continuous cocycle `c` is the formula `f : G → ZMod 2` lifted to the carrier of `trivialF2 G`,
 the degree-one comparison sends its class to the `TopRep.cochainClass` of

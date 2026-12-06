@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import Mathlib.Analysis.Normed.Operator.Banach
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.ChangeOfVariables
 import TauCeti.Analysis.PDE.Regularity.HigherOrder
 import TauCeti.Analysis.PDE.Regularity.Interior.Basic
@@ -863,10 +864,10 @@ private theorem UniformlyEllipticOn.exists_norm_le_of_value_eq_value_of_contDiff
     simp [S, P, -dirichletForcing_apply, dirichletForcing_apply_eq_setIntegral, Wkp.valueL_apply]
   -- `H^{m+2}` regularity factors the value of the solution through `W^{m+2,2}(Ω)`.
   let f : S →L[ℝ] Lp ℝ 2 (mu.restrict Omega) :=
-    W1p.valueL.comp ((ContinuousLinearMap.fst ℝ _ _).comp S.subtypeL)
+    W1p.value.comp ((ContinuousLinearMap.fst ℝ _ _).comp S.subtypeL)
   have hf (p : S) : f p = W1p.value (p : W1p mu Omega 2 × Wkp mu Omega 2 m).1 := by
     simp only [f, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
-      Submodule.subtypeL_apply, W1p.valueL_apply]
+      Submodule.subtypeL_apply]
   obtain ⟨C, hC⟩ := Wkp.exists_norm_le_of_forall_exists_value_ae_eq (k := m + 2) f fun p => by
     obtain ⟨hp0, hp⟩ := (hmem p).1 p.property
     obtain ⟨w, hw⟩ := ha.exists_value_eq_value_of_contDiff_graph hΩ m hbdry hW hdiff hb hc hp0 hp

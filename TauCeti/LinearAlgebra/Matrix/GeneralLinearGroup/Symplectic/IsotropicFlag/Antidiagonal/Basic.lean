@@ -217,6 +217,22 @@ theorem JAntidiag_map {S F : Type*} [CommRing S] [FunLike F R S] [AddMonoidHomCl
   rw [JAntidiag_eq_submatrix, JAntidiag_eq_submatrix, ← submatrix_map,
     Matrix.map_neg _ (map_neg f), map_J]
 
+variable {R} in
+/-- The `u_i`-coordinate of `Q y` is the `f_i`-coordinate of `y`. -/
+@[simp]
+theorem JAntidiag_mulVec_castAdd (y : Fin (m + m) → R) (i : Fin m) :
+    (JAntidiag m R *ᵥ y) (i.castAdd m) = y (i.rev.addNat m) := by
+  simp [mulVec, dotProduct, Fin.sum_univ_add, Fin.natAdd_eq_addNat, ← Fin.rev_eq_iff]
+
+variable {R} in
+/-- The `(i.addNat m)`-coordinate of `Q y` is minus the `(i.rev.castAdd m)`-coordinate of `y`.
+With `u_j = j.castAdd m` and `f_j = (rev j).addNat m`, the `f_(rev i)`-coordinate of `Q y` is
+minus the `u_(rev i)`-coordinate of `y`. -/
+@[simp]
+theorem JAntidiag_mulVec_addNat (y : Fin (m + m) → R) (i : Fin m) :
+    (JAntidiag m R *ᵥ y) (i.addNat m) = -y (i.rev.castAdd m) := by
+  simp [mulVec, dotProduct, Fin.sum_univ_add, Fin.natAdd_eq_addNat, ← Fin.rev_eq_iff]
+
 /-! ### Comparison of the symplectic groups -/
 
 variable {R}

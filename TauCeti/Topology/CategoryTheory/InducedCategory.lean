@@ -38,7 +38,9 @@ arrow of `D` and its two endpoints. With these topologies:
   `f × f`;
 * the source is a local homeomorphism when `f` and the source of `D` are and the target of `D` is
   continuous (`CategoryTheory.InducedCategory.isLocalHomeomorph_source`), and so is the target for
-  a topological groupoid `D` (`CategoryTheory.InducedCategory.isLocalHomeomorph_target`).
+  a topological groupoid `D` (`CategoryTheory.InducedCategory.isLocalHomeomorph_target`), and
+  then the induced functor is a local homeomorphism on total arrows
+  (`CategoryTheory.InducedCategory.isLocalHomeomorph_mapTotal_inducedFunctor`).
 
 So the pullback of a Hausdorff proper étale groupoid along a local homeomorphism from a Hausdorff
 space is again a Hausdorff proper étale groupoid.
@@ -266,6 +268,19 @@ theorem isLocalHomeomorph_target [IsGroupoid D] [TopologicalSpace D]
   have := isTopologicalGroupoid hf.continuous
   (TauCeti.IsTopologicalGroupoid.isLocalHomeomorph_source_iff_target _).mp
     (isLocalHomeomorph_source hf hs TauCeti.IsTopologicalGroupoid.continuous_target)
+
+/-- If `f` and the source of `D` are local homeomorphisms and the target of `D` is continuous,
+the induced functor is a local homeomorphism on total arrows: followed by the source of `D`, it is
+the source of the pullback followed by `f`. -/
+theorem isLocalHomeomorph_mapTotal_inducedFunctor [TopologicalSpace D] (hf : IsLocalHomeomorph f)
+    (hs : IsLocalHomeomorph (Quiver.Total.left : Quiver.Total D → D))
+    (ht : Continuous (Quiver.Total.right : Quiver.Total D → D)) :
+    IsLocalHomeomorph (inducedFunctor f).toPrefunctor.mapTotal := by
+  have hc := hf.comp (isLocalHomeomorph_source hf hs ht)
+  rw [show f ∘ (Quiver.Total.left : Quiver.Total (InducedCategory D f) → _) =
+      Quiver.Total.left ∘ (inducedFunctor f).toPrefunctor.mapTotal from
+      funext fun _ ↦ by simp] at hc
+  exact .of_comp hc hs (continuous_mapTotal_inducedFunctor f)
 
 end Topology
 

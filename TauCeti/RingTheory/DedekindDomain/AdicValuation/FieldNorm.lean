@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.DedekindDomain.AdicValuation.Completion
 public import Mathlib.RingTheory.Ideal.Norm.RelNorm
+import TauCeti.Algebra.BigOperators.WithZero
 import TauCeti.RingTheory.Ideal.Norm.RelNorm
 
 /-!
@@ -77,12 +78,8 @@ private lemma valuation_norm_algebraMap {r : B} (hr : r ≠ 0) :
   rw [← Algebra.algebraMap_intNorm (A := R) (K := K), valuation_of_algebraMap,
     intValuation_eq_exp_neg_multiplicity v hN, ← Ideal.relNorm_singleton,
     TauCeti.multiplicity_relNorm B v.asIdeal]
-  have hexp (s : Finset {w : HeightOneSpectrum B // w.asIdeal.LiesOver v.asIdeal})
-      (g : {w : HeightOneSpectrum B // w.asIdeal.LiesOver v.asIdeal} → ℤ) :
-      ∏ i ∈ s, exp (g i) = exp (∑ i ∈ s, g i) := by
-    simp only [exp_eq_coe_ofAdd, ofAdd_sum]
-    exact (map_prod (WithZero.coeMonoidHom (α := Multiplicative ℤ)) _ _).symm
-  simp_rw [valuation_of_algebraMap, intValuation_eq_exp_neg_multiplicity _ hr, ← exp_nsmul, hexp]
+  simp_rw [valuation_of_algebraMap, intValuation_eq_exp_neg_multiplicity _ hr, ← exp_nsmul,
+    ← WithZero.exp_sum]
   congr 1
   push_cast
   rw [← Finset.sum_neg_distrib, Finset.sum_subtype _ fun _ ↦ Set.mem_toFinset]

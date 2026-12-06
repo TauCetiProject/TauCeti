@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Fourier.LittlewoodPaley
 public import TauCeti.MeasureTheory.Function.Lp.SquareFunction
+import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
@@ -83,8 +85,8 @@ private theorem pieceSymbol_apply (v : F) (k : ℤ) (ξ : V) :
 /-- The piece peaks at the origin with value `v`: the inverse Fourier transform at `0` is the
 integral, `∫ (ψₖ / ∫ ψₖ) • v = v`. -/
 private theorem piece_apply_zero [Nontrivial V] (v : F) (k : ℤ) : φ.piece v k 0 = v := by
-  rw [piece, SchwartzMap.fourierInv_coe, Real.fourierInv_eq]
-  simp only [inner_zero_right, AddChar.map_zero_eq_one, one_smul, pieceSymbol_apply]
+  rw [piece, SchwartzMap.fourierInv_coe, Real.fourierInv_apply_zero]
+  simp only [pieceSymbol_apply]
   rw [integral_smul_const, integral_const_mul,
     inv_mul_cancel₀ (φ.integral_littlewoodPaley_pos volume k).ne', one_smul]
 

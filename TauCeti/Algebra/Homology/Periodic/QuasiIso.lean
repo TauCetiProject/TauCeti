@@ -38,27 +38,14 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {n : ℕ}
 cone is acyclic. -/
 theorem quasiIso_iff_acyclic_homotopyCofiber (f : X ⟶ Y) :
     QuasiIso f ↔ (homotopyCofiber f).Acyclic := by
-  let α : Arrow.mk (𝟙 X) ⟶ Arrow.mk f := Arrow.homMk (𝟙 X) f (by simp)
-  let coneMap := homotopyCofiber.mapArrowHom (𝟙 X) f
-    (fun j ↦ ⟨j - 1, by simp⟩) α
-  have hId : (homotopyCofiber (𝟙 X)).Acyclic :=
-    homotopyCofiber.acyclic_id X (fun j ↦ ⟨j - 1, by simp⟩)
-  constructor
-  · intro hf
-    let _ : QuasiIso f := hf
-    let _ : QuasiIso α.left := by
-      -- The local arrow abbreviation hides that its left component is the identity.
-      change QuasiIso (𝟙 X)
-      infer_instance
-    let _ : QuasiIso α.right := by
-      -- The local arrow abbreviation similarly hides its right component from typeclass search.
-      change QuasiIso f
-      exact hf
-    have hConeMap : QuasiIso coneMap :=
-      homotopyCofiber.quasiIso_mapArrowHom (𝟙 X) f (fun j ↦ ⟨j - 1, by simp⟩) α
-    intro i
-    exact (exactAt_iff_of_quasiIsoAt coneMap i).mp (hId i)
-  · intro hCone
+  refine ⟨fun hf ↦ ?_, fun hCone ↦ ?_⟩
+  · have := hf
+    exact homotopyCofiber.acyclic_of_quasiIso f (fun j ↦ ⟨j - 1, by simp⟩)
+  · let α : Arrow.mk (𝟙 X) ⟶ Arrow.mk f := Arrow.homMk (𝟙 X) f (by simp)
+    let coneMap := homotopyCofiber.mapArrowHom (𝟙 X) f
+      (fun j ↦ ⟨j - 1, by simp⟩) α
+    have hId : (homotopyCofiber (𝟙 X)).Acyclic :=
+      homotopyCofiber.acyclic_id X (fun j ↦ ⟨j - 1, by simp⟩)
     have coneSequence_shortExact {X' Y' : CochainComplex C (ZMod n)} (g : X' ⟶ Y') :
         (coneSequence g).ShortExact :=
       (HomologicalComplex.shortExact_iff_degreewise_shortExact _).mpr fun i ↦

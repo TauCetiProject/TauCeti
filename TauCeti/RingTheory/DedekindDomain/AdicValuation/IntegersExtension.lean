@@ -39,6 +39,9 @@ extends to `𝔪_w ^ e(w ∣ v)`, divisibility by a uniformizer of `𝒪_v` and 
 
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_injective`: the map on
   completed integer rings is injective.
+* `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_surjective_of_surjective`:
+  if `adicCompletionExtension` is surjective, then `adicCompletionIntegersExtension` is
+  surjective.
 * `IsDedekindDomain.HeightOneSpectrum.adicCompletionIntegersExtension_algebraMap` and
   `IsDedekindDomain.HeightOneSpectrum.algebraMap_adicCompletionExtension_algebraMap`: the completed
   integer and field maps extend the global maps `R → B` and `K → L`.
@@ -94,6 +97,24 @@ theorem adicCompletionIntegersExtension_injective :
   apply Subtype.val_injective
   apply (adicCompletionExtension K L v w).injective
   rw [← coe_adicCompletionIntegersExtension, ← coe_adicCompletionIntegersExtension, h]
+
+/-- If the canonical map `K_v → L_w` on completions is surjective, then its restriction
+`𝒪_v → 𝒪_w` to the completed integer rings is surjective. -/
+theorem adicCompletionIntegersExtension_surjective_of_surjective
+    (h : Function.Surjective (adicCompletionExtension K L v w)) :
+    Function.Surjective (adicCompletionIntegersExtension K L v w) := by
+  have : FaithfulSMul R B := FaithfulSMul.of_field_isFractionRing R B K L
+  intro y
+  obtain ⟨x, hx⟩ := h y.val
+  have hx_mem : x ∈ v.adicCompletionIntegers K := by
+    rw [mem_adicCompletionIntegers]
+    have hpow : (Valued.v x) ^ Ideal.ramificationIdx w.asIdeal R ≤ 1 := by
+      rw [← valued_adicCompletionExtension K L v w x, hx]
+      exact (mem_adicCompletionIntegers B L w).mp y.property
+    exact (pow_le_one_iff
+      (Ideal.ramificationIdx_pos_of_isDedekindDomain' w.asIdeal v.ne_bot).ne').mp hpow
+  exact ⟨⟨x, hx_mem⟩, Subtype.ext ((coe_adicCompletionIntegersExtension K L v w
+    ⟨x, hx_mem⟩).trans hx)⟩
 
 /-- The map `𝒪_v → 𝒪_w` on completed integer rings extends the global map `R → B`. -/
 @[simp]

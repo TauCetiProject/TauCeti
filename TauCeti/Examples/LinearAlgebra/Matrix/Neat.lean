@@ -9,12 +9,15 @@ public import Mathlib.Analysis.Complex.Polynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Neat
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Neat.TwoPrimes
+import Mathlib.RingTheory.Ideal.Int
 
 /-!
 # Examples of neat and non-neat complex matrices
 
 Neatness of a rational matrix is tested on its complex eigenvalues. This file computes three
-standard examples in `GL₂(ℂ)`:
+standard examples in `GL₂(ℂ)`, and tests the criterion that congruences at two primes force
+neatness:
 
 * `TauCeti.isNeat_toLin_diagGL_two_inv_two`: `diag(2, 1/2)` is neat, since its eigenvalues
   generate the infinite cyclic group `2 ^ ℤ`.
@@ -25,10 +28,16 @@ standard examples in `GL₂(ℂ)`:
   is not neat. Its eigenvalues are `2ω` and `2ω⁻¹` for a primitive sixth root of unity `ω`, and
   their quotient `ω²` is a primitive cube root of unity. So neatness is strictly stronger than
   generating a torsion-free cyclic group.
+* `TauCeti.isNeat_toLin_map_of_mem_upperUnitriangularCongruenceSubgroup_two_three`: an element of
+  `GLₙ(ℤ)` that is upper unitriangular modulo `2` and modulo `3` is neat.
+* `TauCeti.exists_mem_upperUnitriangularCongruenceSubgroup_three_not_isNeat`: one prime does not
+  suffice, since `(1, 1; -3, -2)` is upper unitriangular modulo `3` and has order three.
 
 ## References
 
 * J. S. Milne, *Introduction to Shimura varieties*, §3, p. 34.
+* P. Allen et al., *Potential automorphy over CM fields*, Ann. of Math. 197 (2023), §6.5.1,
+  Lemma 6.5.2.
 -/
 
 public section
@@ -139,5 +148,43 @@ theorem not_isOfFinOrder_twoMulOrderSix :
     (by rw [← Units.val_pow_eq_pow_val, hpow, Units.val_one] : (_ : ℂ) ^ m = 1) hm.ne'
   rw [hdet] at hnorm
   norm_num at hnorm
+
+/-- An element of `GLₙ(ℤ)` that is upper unitriangular modulo `2` and modulo `3`, that is, an
+integral point of the product of the pro-`2` and pro-`3` Iwahori subgroups, is neat in `GLₙ(ℂ)`. -/
+theorem isNeat_toLin_map_of_mem_upperUnitriangularCongruenceSubgroup_two_three {n : Type*}
+    [Fintype n] [LinearOrder n] {g : GL n ℤ}
+    (h2 : g ∈ upperUnitriangularCongruenceSubgroup n (Ideal.span {2}))
+    (h3 : g ∈ upperUnitriangularCongruenceSubgroup n (Ideal.span {3})) :
+    IsNeat (toLin (map (algebraMap ℤ ℂ) g)) := by
+  have : CharP (ℤ ⧸ Ideal.span {(2 : ℤ)}) 2 := ringChar.of_eq (Int.ringChar_idealQuot 2)
+  have : CharP (ℤ ⧸ Ideal.span {(3 : ℤ)}) 3 := ringChar.of_eq (Int.ringChar_idealQuot 3)
+  exact isNeat_toLin_map_of_mem_upperUnitriangularCongruenceSubgroup (q := 2) (q' := 3)
+    (by norm_num) h2 h3
+
+/-- A congruence at a single prime does not force neatness: the matrix `(1, 1; -3, -2)` of
+`SL₂(ℤ)` is upper unitriangular modulo `3`, but it has order three, so it is not neat in
+`GL₂(ℂ)`. -/
+theorem exists_mem_upperUnitriangularCongruenceSubgroup_three_not_isNeat :
+    ∃ g ∈ upperUnitriangularCongruenceSubgroup (Fin 2) (Ideal.span {(3 : ℤ)}),
+      ¬ IsNeat (toLin (map (algebraMap ℤ ℂ) g)) := by
+  let g : GL (Fin 2) ℤ :=
+    Matrix.SpecialLinearGroup.toGL ⟨!![1, 1; -3, -2], by simp [Matrix.det_fin_two]⟩
+  have hcoe : (g : Matrix (Fin 2) (Fin 2) ℤ) = !![1, 1; -3, -2] :=
+    Matrix.SpecialLinearGroup.coe_GL_coe_matrix _
+  refine ⟨g, ?_, fun hneat ↦ ?_⟩
+  · rw [mem_upperUnitriangularCongruenceSubgroup_iff, hcoe]
+    refine ⟨fun i j hij ↦ ?_, fun i ↦ ?_⟩
+    · fin_cases i <;> fin_cases j <;> simp_all
+    · fin_cases i <;> simp
+  have hg3 : g ^ 3 = 1 := by
+    refine Units.ext ?_
+    rw [Units.val_pow_eq_pow_val, hcoe, Units.val_one]
+    simp [pow_succ, Matrix.one_fin_two]
+  have hfin : IsOfFinOrder (toLin (map (algebraMap ℤ ℂ) g)) :=
+    isOfFinOrder_iff_pow_eq_one.mpr ⟨3, by norm_num, by simp [← map_pow, hg3]⟩
+  -- A neat element of finite order is trivial, but the upper right entry of `g` is `1`.
+  have h1 := congr(((toLin.symm $(hneat.eq_one_of_isOfFinOrder hfin) : GL (Fin 2) ℂ) :
+    Matrix (Fin 2) (Fin 2) ℂ) 0 1)
+  simp [hcoe, Matrix.GeneralLinearGroup.map_apply] at h1
 
 end TauCeti

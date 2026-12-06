@@ -10,6 +10,7 @@ public import Mathlib.Probability.Moments.Variance
 public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Basic.Real.Pointwise
 import Mathlib.Topology.Order.Compact
+import TauCeti.Probability.Kernel.Composition.MeasureCompProd
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.Moments.Variance
 
@@ -45,7 +46,15 @@ reversible chain and Cheeger's inequality.
   defining `γ` is attained.
 * `ProbabilityTheory.Kernel.dirichletForm_comp_le`: a `1`-Lipschitz map does not increase the
   Dirichlet form.
+* `ProbabilityTheory.Kernel.dirichletForm_posPart_add_dirichletForm_negPart_le`: splitting `f`
+  into its positive and negative parts does not increase the Dirichlet form.
+* `ProbabilityTheory.Kernel.dirichletForm_indicator_one` and
+  `ProbabilityTheory.Kernel.Invariant.dirichletForm_indicator_one`: the Dirichlet form of the
+  indicator of `A` is the average `(Q(A, Aᶜ) + Q(Aᶜ, A)) / 2` of the edge masses across the
+  boundary of `A`, where `Q = π ⊗ₘ κ`, and it is `Q(A, Aᶜ)` for an invariant `π`.
 * `ProbabilityTheory.Kernel.Invariant.spectralGap_le_two`: `γ ≤ 2` for an invariant `π`.
+* `ProbabilityTheory.Kernel.dirichletForm_const_kernel`: the Dirichlet form of the kernel all of
+  whose rows are `π` is the variance under `π`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
 
@@ -61,7 +70,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal Matrix Pointwise
+open scoped ENNReal Matrix NNReal Pointwise
 
 namespace ProbabilityTheory.Kernel
 
@@ -109,6 +118,24 @@ theorem dirichletForm_sub_const (c : ℝ) :
 theorem dirichletForm_const (c : ℝ) : κ.dirichletForm π (fun _ => c) = 0 := by
   simp [dirichletForm_def]
 
+/-- The Dirichlet form of a finite nonnegative combination of finite kernels is the same
+combination of their Dirichlet forms. -/
+theorem dirichletForm_of_apply_eq_sum_smul {ι : Type*}
+    (s : Finset ι) (w : ι → ℝ≥0) (η : ι → Kernel S S) [∀ i, IsFiniteKernel (η i)]
+    (hκ : ∀ x, κ x = ∑ i ∈ s, (w i : ℝ≥0∞) • η i x) :
+    κ.dirichletForm π f = ∑ i ∈ s, (w i : ℝ) * (η i).dirichletForm π f := by
+  have hrow (x y : S) : (κ x).real {y} = ∑ i ∈ s, (w i : ℝ) * (η i x).real {y} := by
+    rw [measureReal_def, hκ]
+    simp only [FunLike.coe_sum, Finset.sum_apply]
+    rw [ENNReal.toReal_sum]
+    · simp [measureReal_def, ENNReal.toReal_mul]
+    · intro i _
+      exact ENNReal.mul_ne_top ENNReal.coe_ne_top (measure_ne_top _ _)
+  simp only [dirichletForm_def, hrow, Finset.mul_sum, Finset.sum_div, ← mul_div_assoc]
+  simp_rw [Finset.sum_comm (s := (Finset.univ : Finset S)) (t := s)]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun x _ => ?_
+  exact Finset.sum_congr rfl fun y _ => by ring
+
 /-- Negating `f` does not change its Dirichlet form. -/
 @[simp]
 theorem dirichletForm_neg : κ.dirichletForm π (-f) = κ.dirichletForm π f := by
@@ -124,6 +151,22 @@ theorem dirichletForm_comp_le {φ : ℝ → ℝ} (hφ : LipschitzWith 1 φ) :
   rw [NNReal.coe_one, one_mul, Real.dist_eq, Real.dist_eq] at h
   exact mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right (sq_le_sq.2 h) measureReal_nonneg)
     measureReal_nonneg
+
+/-- Splitting a function into its positive and negative parts does not increase the Dirichlet
+form: `E(f⁺) + E(f⁻) ≤ E(f)`. -/
+theorem dirichletForm_posPart_add_dirichletForm_negPart_le :
+    κ.dirichletForm π f⁺ + κ.dirichletForm π f⁻ ≤ κ.dirichletForm π f := by
+  simp only [dirichletForm_def, ← add_div, ← Finset.sum_add_distrib]
+  refine div_le_div_of_nonneg_right
+    (Finset.sum_le_sum fun x _ => Finset.sum_le_sum fun y _ => ?_) zero_le_two
+  rw [← add_mul, ← add_mul]
+  refine mul_le_mul_of_nonneg_right (mul_le_mul_of_nonneg_right ?_ measureReal_nonneg)
+    measureReal_nonneg
+  simp only [Pi.posPart_apply, Pi.negPart_apply]
+  rcases le_total (f x) 0 with hx | hx <;> rcases le_total (f y) 0 with hy | hy <;>
+    simp only [posPart_of_nonpos, posPart_of_nonneg, negPart_of_nonpos, negPart_of_nonneg, hx,
+      hy] <;>
+    nlinarith
 
 /-- The Dirichlet form is continuous in the function. -/
 @[fun_prop]
@@ -195,6 +238,52 @@ theorem Invariant.dirichletForm_le_two_mul_variance (hπ : κ.Invariant π) (f :
         simp only [mul_comm (g _)]
 
 end Invariant
+
+section Const
+
+variable [MeasurableSingletonClass S] (π : Measure S) [IsProbabilityMeasure π]
+
+/-- The Dirichlet form of the kernel all of whose rows are `π`, the chain of independent draws
+from `π`, is the variance under `π`. -/
+@[simp]
+theorem dirichletForm_const_kernel (f : S → ℝ) :
+    (Kernel.const S π).dirichletForm π f = Var[f; π] := by
+  -- Both sides are `E_π[f ^ 2] - (E_π f) ^ 2`.
+  rw [(invariant_const π).dirichletForm_eq_sum_sub_sum_mulVec, transitionMatrix_mulVec,
+    variance_eq_sub MemLp.of_discrete]
+  simp only [const_apply, integral_fintype Integrable.of_finite, smul_eq_mul, Pi.pow_apply, sq,
+    Finset.sum_mul]
+  congr 1 <;> exact Finset.sum_congr rfl fun x _ => by ring
+
+end Const
+
+section Indicator
+
+variable [MeasurableSingletonClass S] {κ : Kernel S S} {π : Measure S}
+
+/-- The Dirichlet form of the indicator of `A` is the average `(Q(A, Aᶜ) + Q(Aᶜ, A)) / 2` of the
+edge masses of the transitions across the boundary of `A`, where `Q = π ⊗ₘ κ`. -/
+theorem dirichletForm_indicator_one [IsFiniteKernel κ] [IsFiniteMeasure π] (A : Set S) :
+    κ.dirichletForm π (A.indicator 1) =
+      ((π ⊗ₘ κ).real (A ×ˢ Aᶜ) + (π ⊗ₘ κ).real (Aᶜ ×ˢ A)) / 2 := by
+  rw [dirichletForm_def, Measure.measureReal_compProd_prod, Measure.measureReal_compProd_prod,
+    ← Finset.sum_add_distrib]
+  congr 1
+  refine Finset.sum_congr rfl fun x _ => ?_
+  rw [← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun y _ => ?_
+  by_cases hx : x ∈ A <;> by_cases hy : y ∈ A <;> simp [hx, hy]
+
+/-- For an invariant finite measure `π` of a Markov kernel, the Dirichlet form of the indicator of
+`A` is the edge mass `Q(A, Aᶜ)` of the transitions out of `A`. -/
+theorem Invariant.dirichletForm_indicator_one [IsMarkovKernel κ] [IsFiniteMeasure π]
+    (hπ : κ.Invariant π) (A : Set S) :
+    κ.dirichletForm π (A.indicator 1) = (π ⊗ₘ κ).real (A ×ˢ Aᶜ) := by
+  rw [Kernel.dirichletForm_indicator_one, measureReal_def, measureReal_def,
+    ← hπ.compProd_prod_compl_comm A.toFinite.measurableSet]
+  ring
+
+end Indicator
 
 section SpectralGap
 

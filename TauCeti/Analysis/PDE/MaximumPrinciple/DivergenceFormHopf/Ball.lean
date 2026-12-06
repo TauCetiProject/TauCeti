@@ -403,8 +403,9 @@ theorem exists_pos_mul_le_sub_of_forall_energyFormH1_nonneg_of_memLp {Ω : Opens
   set κ := 2 * |(a x₀).trace| / lam + 1
   have hκ : 0 < κ := by positivity
   have hκ1 : 1 ≤ κ := le_add_of_nonneg_left (by positivity)
-  have hκT : 2 * |(a x₀).trace| + lam ≤ lam * κ := by
+  have hκT : 2 * |(a x₀).trace| ≤ lam * κ := by
     rw [mul_add, mul_div_cancel₀ _ hlam.ne', mul_one]
+    exact le_add_of_nonneg_right hlam.le
   obtain ⟨C, D, hC, hD, HF⟩ := exists_add_mul_le_of_forall_energyFormH1_nonneg_unitAnnulus
     (n := n) ν hν hα₁ hα₁1 hq2 hqn hlam Lam hκ1
   -- A scale `ε` at which the rescaled coefficients are close enough to the frozen matrix and at

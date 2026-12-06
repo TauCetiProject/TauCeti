@@ -42,7 +42,8 @@ values. The one-variable counterpart is `Polynomial.l1Norm`.
 * `MvPolynomial.l1Norm_aeval_le`: the substitution bound
   `ℓ(p(f)) ≤ ∑ₘ ‖cₘ‖ ∏ᵢ ℓ(fᵢ) ^ mᵢ`.
 * `MvPolynomial.norm_eval_le_l1Norm_mul_max_one_pow`: the evaluation bound
-  `‖p(l)‖ ≤ ℓ(p) max(1, ‖l‖) ^ deg p` for the sup norm on a finite product.
+  `‖p(l)‖ ≤ ℓ(p) max(1, ‖l‖) ^ deg p` for the sup norm on a finite product, and its weakening
+  `MvPolynomial.norm_eval_le_l1Norm_mul_one_add_norm_pow` with weight `1 + ‖l‖`.
 -/
 
 public section
@@ -227,5 +228,14 @@ theorem norm_eval_le_l1Norm_mul_max_one_pow [NormOneClass R] [Fintype σ] (p : M
     _ ≤ max 1 ‖l‖ ^ p.totalDegree := by
         rw [prod_pow_eq_pow_sum]
         exact pow_le_pow_right₀ (le_max_left _ _) h_deg
+
+/-- The evaluation bound with the weight `1 + ‖l‖`: `‖p(l)‖ ≤ ℓ(p) (1 + ‖l‖) ^ deg p`. -/
+theorem norm_eval_le_l1Norm_mul_one_add_norm_pow [NormOneClass R] [Fintype σ]
+    (p : MvPolynomial σ R) (l : σ → R) :
+    ‖eval l p‖ ≤ p.l1Norm * (1 + ‖l‖) ^ p.totalDegree :=
+  (p.norm_eval_le_l1Norm_mul_max_one_pow l).trans <|
+    mul_le_mul_of_nonneg_left (pow_le_pow_left₀ (by positivity)
+      (max_le (le_add_of_nonneg_right (norm_nonneg l)) (le_add_of_nonneg_left zero_le_one)) _)
+      (l1Norm_nonneg p)
 
 end MvPolynomial

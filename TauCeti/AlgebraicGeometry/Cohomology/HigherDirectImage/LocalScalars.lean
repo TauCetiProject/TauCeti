@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.Cohomology.HigherDirectImage.Quasicoherent
 public import TauCeti.AlgebraicGeometry.Cohomology.Pullback.Opens
 import TauCeti.Algebra.Homology.ShortComplex.PreservesHomology
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 
 /-!
 # Local functions acting on higher direct image presheaves
@@ -29,7 +30,9 @@ handles arbitrary functions on `V`, after applying `cohomologyOnPullbackι`. For
 quasi-separated `f`, quasi-coherent `M` and affine `V`, the same holds for the sections of the
 sheafification `Rⁿ f_* M` over `V`, read in `Hⁿ(f⁻¹ V, M)` through
 `AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsAddEquiv`
-(`Scheme.Hom.cohomologyOnPullbackι_higherDirectImageSectionsAddEquiv_symm_smul`).
+(`Scheme.Hom.cohomologyOnPullbackι_higherDirectImageSectionsAddEquiv_symm_smul`). Packaged, this
+is a `Γ(Y, V)`-linear equivalence between these sections and the cohomology of the open subscheme
+`f⁻¹ V` (`AlgebraicGeometry.Scheme.Hom.higherDirectImageSectionsLinearEquiv`).
 
 The proof computes the identification on homology classes of cycles of the injective resolution
 used to build the presheaf: the class of a cycle `s ∈ Γ(f⁻¹ V, Pⁿ)` goes to the class of `s` in
@@ -256,5 +259,35 @@ theorem cohomologyOnPullbackι_higherDirectImageSectionsAddEquiv_symm_smul [Quas
         _ _ _ _ _).symm
   rw [← LinearEquiv.map_smul, e, e]
   exact cohomologyOnPullbackι_higherDirectImagePresheafToPresheafIso_hom_app_smul f M n V r x
+
+/-- The sections of `Rⁿ f_* M` over an affine open `V` of the base, read `Γ(Y, V)`-linearly in the
+cohomology of the open subscheme `f⁻¹ V` with coefficients in the restriction of `M`, on which
+`Γ(Y, V)` acts through `f⁻¹ V ⟶ V ≅ Spec Γ(Y, V)`. This packages
+`cohomologyOnPullbackι_higherDirectImageSectionsAddEquiv_symm_smul` as a linear equivalence. -/
+def higherDirectImageSectionsLinearEquiv [QuasiCompact f] [QuasiSeparated f] (M : X.Modules)
+    [M.IsQuasicoherent] (n : ℕ) {V : Y.Opens} (hV : IsAffineOpen V) :
+    letI : (f ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(Y, V))) :=
+      ⟨f.resLE V (f ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
+    Γ((f.higherDirectImage n).obj M, V) ≃ₗ[Γ(Y, V)]
+      cohomologyOn ((Modules.pullback (f ⁻¹ᵁ V).ι).obj M) n ⊤ :=
+  letI : (f ⁻¹ᵁ V).toScheme.Over (Spec (.of Γ(Y, V))) :=
+    ⟨f.resLE V (f ⁻¹ᵁ V) le_rfl ≫ hV.isoSpec.hom⟩
+  ((f.higherDirectImageSectionsAddEquiv M n hV).symm.trans
+    (AddEquiv.ofBijective ((f ⁻¹ᵁ V).cohomologyOnPullbackι M n).hom
+      ((f ⁻¹ᵁ V).cohomologyOnPullbackι_bijective M n))).toLinearEquiv fun a y ↦ by
+    -- Unfold the composite of additive equivalences to its two component maps.
+    change (f ⁻¹ᵁ V).cohomologyOnPullbackι M n _ = a • (f ⁻¹ᵁ V).cohomologyOnPullbackι M n _
+    rw [Modules.base_smul_cohomologyOn, baseRingToGlobalSections_preimage]
+    exact cohomologyOnPullbackι_higherDirectImageSectionsAddEquiv_symm_smul f M n hV a y
+
+/-- `higherDirectImageSectionsLinearEquiv` sends the section defined by a class `c` in
+`Hⁿ(f⁻¹ V, M)` to `c` read in the cohomology of the open subscheme `f⁻¹ V`. -/
+@[simp]
+lemma higherDirectImageSectionsLinearEquiv_higherDirectImageSectionsAddEquiv [QuasiCompact f]
+    [QuasiSeparated f] (M : X.Modules) [M.IsQuasicoherent] (n : ℕ) {V : Y.Opens}
+    (hV : IsAffineOpen V) (c : cohomologyOn M n (f ⁻¹ᵁ V)) :
+    f.higherDirectImageSectionsLinearEquiv M n hV (f.higherDirectImageSectionsAddEquiv M n hV c) =
+      (f ⁻¹ᵁ V).cohomologyOnPullbackι M n c :=
+  congrArg _ (AddEquiv.symm_apply_apply _ c)
 
 end AlgebraicGeometry.Scheme.Hom

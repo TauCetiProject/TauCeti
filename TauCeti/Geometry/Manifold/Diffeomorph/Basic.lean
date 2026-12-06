@@ -8,6 +8,9 @@ module
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import Mathlib.Geometry.Manifold.VectorField.Pullback
 
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+
 -- Access the constructor only to supply its missing public characterization.
 import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 
@@ -19,12 +22,13 @@ nonzero exactly where the tangent space is nontrivial, pulls back only the zero 
 (`Diffeomorph.comp_mfderiv_eq_zero_iff`), pulls back covectors bijectively
 (`Diffeomorph.comp_mfderiv_bijective`), and undoes the pullback of vector fields along the
 diffeomorphism.
-Differentiability at a point is also preserved by precomposition and postcomposition with a
-diffeomorphism, so the chain rule for such compositions holds without differentiability
-assumptions, including for maps intertwined by diffeomorphisms near a point, injectivity of the
-differential is preserved by precomposition and postcomposition, and the tangent images of a map,
-the ranges of its differentials, are unchanged by precomposition with a diffeomorphism and are
-mapped by the differential under postcomposition.
+Differentiability at a point is also preserved by postcomposition with a diffeomorphism, so the
+chain rule for postcomposition holds without differentiability assumptions (both for `mfderiv`
+and for vector-valued maps via `Diffeomorph.mvfderiv_diffeomorph_comp`), including for maps
+intertwined by diffeomorphisms near a point, injectivity of the differential is preserved by
+postcomposition, and the tangent images of a map, the ranges of its differentials, are mapped by
+the differential under postcomposition. (The corresponding precomposition results hold more
+generally for local diffeomorphisms in `TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition`.)
 These facts support inverse isometries, calibrated immersions, and transport of curve
 differentiability through diffeomorphisms. The underlying equivalence and function of a
 diffeomorphism viewed as a partial diffeomorphism are also characterized, for composition with
@@ -218,23 +222,6 @@ theorem mdifferentiableAt_diffeomorph_comp_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn 
   · intro hf
     exact (h.mdifferentiable hn (f x)).comp x hf
 
-/-- Precomposition with a diffeomorphism preserves differentiability at the corresponding point. -/
-theorem mdifferentiableAt_comp_diffeomorph_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0)
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
-    {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners 𝕜 E' H''}
-    {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
-    {f : N → P} {x : M} :
-    MDifferentiableAt I K (f ∘ h) x ↔ MDifferentiableAt J K f (h x) := by
-  constructor
-  · intro hfh
-    have hfh' : MDifferentiableAt I K (f ∘ h) (h.symm (h x)) := by
-      rwa [h.symm_apply_apply]
-    have hg := hfh'.comp (h x) (h.symm.mdifferentiable hn (h x))
-    have heq : (f ∘ h) ∘ h.symm = f := funext fun y ↦ congrArg f (h.apply_symm_apply y)
-    rwa [heq] at hg
-  · intro hf
-    exact hf.comp x (h.mdifferentiable hn x)
-
 /-- The linear map underlying the differential of a diffeomorphism, viewed as a linear equivalence,
 is the differential. -/
 theorem mfderivToContinuousLinearEquiv_toLinearMap (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (x : M) :
@@ -263,25 +250,22 @@ theorem mfderiv_diffeomorph_comp (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (f 
     rw [mfderiv_zero_of_not_mdifferentiableAt hf, mfderiv_zero_of_not_mdifferentiableAt hhf,
       ContinuousLinearMap.comp_zero]
 
-/-- **Chain rule for precomposition with a diffeomorphism.** The differential of `f ∘ h` at `x`
-is `df ∘ dh`. No differentiability of `f` is assumed: when `f` is not differentiable at `h x`,
-`f ∘ h` is not differentiable at `x`, and both sides are zero. -/
-theorem mfderiv_comp_diffeomorph (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (f : N → P) (x : M) :
-    mfderiv I K (f ∘ h) x = (mfderiv J K f (h x)).comp (mfderiv I J h x) := by
-  by_cases hf : MDifferentiableAt J K f (h x)
-  · exact mfderiv_comp x hf (h.mdifferentiable hn x)
-  · have hfh : ¬MDifferentiableAt I K (f ∘ h) x :=
-      (h.mdifferentiableAt_comp_diffeomorph_iff hn).not.mpr hf
-    rw [mfderiv_zero_of_not_mdifferentiableAt hf, mfderiv_zero_of_not_mdifferentiableAt hfh,
-      ContinuousLinearMap.zero_comp]
-
-/-- **Chain rule for precomposition with a diffeomorphism, for vector-valued functions.** The
-differential of `f ∘ h` at `x`, with values in `E'`, is `df ∘ dh`. No differentiability of `f` is
-assumed. -/
-theorem mvfderiv_comp_diffeomorph (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (f : N → E') (x : M) :
-    mvfderiv I (f ∘ h) x = (mvfderiv J f (h x)).comp (mfderiv I J h x) := by
-  rw [mvfderiv, mvfderiv, h.mfderiv_comp_diffeomorph hn, ContinuousLinearMap.comp_assoc,
-    Function.comp_apply]
+/-- **Chain rule for postcomposition with a normed-space diffeomorphism.** For a map `f` from a
+manifold to `E`, the derivative of `h ∘ f` at `x`, read in `F`, is `Dh(f x) ∘ df`. No
+differentiability of `f` is assumed: when `f` is not differentiable at `x`, neither is `h ∘ f`,
+and both sides vanish. -/
+theorem mvfderiv_diffeomorph_comp (h : E ≃ₘ^n⟮𝓘(𝕜, E), 𝓘(𝕜, F)⟯ F) (hn : n ≠ 0)
+    (f : P → E) (x : P) :
+    mvfderiv K (h ∘ f) x = (fderiv 𝕜 h (f x)).comp (mvfderiv K f x) := by
+  by_cases hf : MDifferentiableAt K 𝓘(𝕜, E) f x
+  · ext v
+    exact TauCeti.mvfderiv_comp_apply_of_differentiableAt
+      (h.mdifferentiable hn (f x)).differentiableAt hf v
+  · have hhf : ¬MDifferentiableAt K 𝓘(𝕜, F) (h ∘ f) x :=
+      (h.mdifferentiableAt_diffeomorph_comp_iff hn).not.mpr hf
+    rw [TauCeti.mvfderiv_eq_zero_iff.mpr (mfderiv_zero_of_not_mdifferentiableAt hf),
+      TauCeti.mvfderiv_eq_zero_iff.mpr (mfderiv_zero_of_not_mdifferentiableAt hhf),
+      ContinuousLinearMap.comp_zero]
 
 /-- The linear equivalence `Diffeomorph.mfderivToContinuousLinearEquiv` acts on tangent vectors
 by the differential. -/
@@ -298,7 +282,7 @@ theorem mfderiv_apply_mfderiv_of_comp_eventuallyEq (h : M ≃ₘ^n⟮I, J⟯ N)
     (hfg : h' ∘ f =ᶠ[𝓝 x] g ∘ h) (v : TangentSpace I x) :
     mfderiv J L g (h x) (mfderiv I J h x v) = mfderiv K L h' (f x) (mfderiv I K f x v) := by
   have h₁ := h'.mfderiv_diffeomorph_comp (K := I) hn f x
-  have h₂ := h.mfderiv_comp_diffeomorph (K := L) hn g x
+  have h₂ := (h.isLocalDiffeomorph x).mfderiv_comp (I' := L) hn g
   have h₃ := congrArg (· v) (hfg.mfderiv_eq (I := I) (I' := L))
   simp only [h₁, h₂, ContinuousLinearMap.comp_apply] at h₃
   exact h₃.symm
@@ -314,25 +298,6 @@ theorem range_mfderiv_diffeomorph_comp (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 
   rw [h.mfderiv_diffeomorph_comp hn, ContinuousLinearMap.toLinearMap_comp, LinearMap.range_comp,
     h.mfderivToContinuousLinearEquiv_toLinearMap hn]
 
-/-- Precomposition with a diffeomorphism does not change tangent images: the range of the
-differential of `f ∘ h` at `x` is the range of the differential of `f` at `h x`. No
-differentiability of `f` is assumed. -/
-theorem range_mfderiv_comp_diffeomorph (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (f : N → P) (x : M) :
-    LinearMap.range (mfderiv I K (f ∘ h) x).toLinearMap =
-      LinearMap.range (mfderiv J K f (h x)).toLinearMap := by
-  rw [h.mfderiv_comp_diffeomorph hn, ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.range_comp_of_range_eq_top]
-  exact LinearMap.range_eq_top.mpr (h.isInvertible_mfderiv hn).surjective
-
-/-- Precomposition with a diffeomorphism does not change the range of the differential of a
-vector-valued map: the range of `mvfderiv I (f ∘ h) x` is the range of `mvfderiv J f (h x)`. No
-differentiability of `f` is assumed. -/
-theorem range_mvfderiv_comp_diffeomorph (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) (f : N → E') (x : M) :
-    (mvfderiv I (f ∘ h) x).range = (mvfderiv J f (h x)).range := by
-  rw [h.mvfderiv_comp_diffeomorph hn, ContinuousLinearMap.toLinearMap_comp,
-    LinearMap.range_comp_of_range_eq_top]
-  exact LinearMap.range_eq_top.2 (h.isInvertible_mfderiv hn).surjective
-
 /-- Postcomposition with a diffeomorphism preserves injectivity of the differential at the point.
 No differentiability of `f` is assumed. -/
 theorem mfderiv_diffeomorph_comp_injective_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {f : P → M}
@@ -340,14 +305,6 @@ theorem mfderiv_diffeomorph_comp_injective_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn 
     Function.Injective (mfderiv K J (h ∘ f) x) ↔ Function.Injective (mfderiv K I f x) := by
   rw [h.mfderiv_diffeomorph_comp hn, ContinuousLinearMap.coe_comp]
   exact (h.isInvertible_mfderiv hn).injective.of_comp_iff _
-
-/-- Precomposition with a diffeomorphism preserves injectivity of the differential at the
-corresponding point. No differentiability of `f` is assumed. -/
-theorem mfderiv_comp_diffeomorph_injective_iff (h : M ≃ₘ^n⟮I, J⟯ N) (hn : n ≠ 0) {f : N → P}
-    {x : M} :
-    Function.Injective (mfderiv I K (f ∘ h) x) ↔ Function.Injective (mfderiv J K f (h x)) := by
-  rw [h.mfderiv_comp_diffeomorph hn, ContinuousLinearMap.coe_comp]
-  exact Function.Injective.of_comp_iff' _ (h.isInvertible_mfderiv hn).bijective
 
 end TangentImage
 

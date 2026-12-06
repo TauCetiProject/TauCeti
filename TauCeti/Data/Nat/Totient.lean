@@ -1,5 +1,5 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors, Xiangmiao Yin. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
@@ -35,6 +35,11 @@ positive powers of any `n > 1` are strictly increasing.
 * `Nat.strictMono_totient_pow_succ`: `φ(n ^ (k + 1))` strictly increases with `k` for `n > 1`.
 * `Nat.Coprime.mul_div_totient_mul`: for coprime `m` and `n`,
   `m n / φ(m n) = (m / φ(m)) (n / φ(n))`.
+
+## Provenance
+
+The lemmas counting residues coprime to a divisor adapt the totient count in Xiangmiao Yin’s
+[count of Cox representatives](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/CoxMatrices/Cardinality.lean#L1-L257).
 -/
 
 public section
@@ -150,5 +155,21 @@ theorem Coprime.mul_div_totient_mul {K : Type*} [DivisionSemiring K] {m n : ℕ}
   rw [totient_mul h]
   push_cast
   exact (cast_commute _ _).mul_div_mul_comm (cast_commute _ _).inv_right₀
+
+/-- Among the natural numbers below `k * g`, exactly `k * g.totient` are coprime to `g`. -/
+theorem card_filter_range_coprime_mul (g k : ℕ) :
+    ((Finset.range (k * g)).filter (g.Coprime ·)).card = k * g.totient := by
+  rw [← Nat.count_eq_card_filter_range]
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [Nat.succ_mul, Nat.count_add']
+    simp only [Nat.coprime_add_self_right]
+    rw [ih, Nat.count_eq_card_filter_range, ← Nat.totient_eq_card_coprime, Nat.succ_mul]
+
+/-- If `g ∣ d`, there are `d / g * g.totient` numbers below `d` coprime to `g`. -/
+theorem card_filter_range_coprime_of_dvd {g d : ℕ} (h : g ∣ d) :
+    ((Finset.range d).filter (g.Coprime ·)).card = d / g * g.totient := by
+  simpa only [Nat.div_mul_cancel h] using card_filter_range_coprime_mul g (d / g)
 
 end Nat

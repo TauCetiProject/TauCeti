@@ -27,8 +27,10 @@ Whitney embedding of a closed manifold
 (`TauCeti.SmoothEmbedding.exists_nonempty_euclidean_of_compact`), as in
 `TauCeti.Geometry.Symplectic.Floer.Compactness.BoundedDensity`. The data are read in the charts
 of `M`, where they are assumed `C²`; for the Hamiltonian vector fields this holds as soon as the
-Hamiltonians are `C³` (`IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`). The results
-are in the namespace `TauCeti.SmoothTwoForm`.
+Hamiltonians are `C³` (`IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`), and then
+the energy density of a `C³` solution for one member of the family is continuous
+(`continuousOn_floerEnergyDensity_of_parametric`). The results are in the namespace
+`TauCeti.SmoothTwoForm`.
 
 * **The mean-value inequality on a closed manifold.** Since `e` embeds the compact space `M`, a
   Lebesgue number `l` of a finite cover of `e(M)` by images of chart pieces places every set
@@ -265,7 +267,7 @@ omit [FiniteDimensional ℝ E] [CompactSpace M] [FiniteDimensional ℝ P] in
 /-- The Floer energy density of a `C³` map for one member `K_p` of a family is continuous on an
 open set `Ω` with `{p} × Ω ⊆ W`, where the Hamiltonian vector fields of the family, read in every
 chart, are `C²` jointly in the parameter. -/
-private theorem continuousOn_floerEnergyDensity_of_parametric {W : Set (P × (ℝ × ℝ))}
+theorem continuousOn_floerEnergyDensity_of_parametric {W : Set (P × (ℝ × ℝ))}
     {Ω : Set (ℝ × ℝ)} {p : P} {u : ℝ × ℝ → M}
     (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
       (W ×ˢ (extChartAt I α).target))
@@ -278,6 +280,24 @@ private theorem continuousOn_floerEnergyDensity_of_parametric {W : Set (P × (�
       fun y hy ↦ ⟨hpΩ y.1 hy.1, hy.2⟩)
     (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α).continuousOn
       fun y hy ↦ ⟨hpΩ y.1 hy.1, hy.2⟩)
+
+omit [FiniteDimensional ℝ E] [CompactSpace M] [FiniteDimensional ℝ P] in
+/-- The energy density `ε² ρ(z + ε v)` of the rescaling `v ↦ u(z + ε v)` of a `C³` map `u` on an
+open set `Ω`, for one member `K_p` of a family as in
+`continuousOn_floerEnergyDensity_of_parametric`, is continuous on every set `s` whose rescaled
+image `z + ε • s` lies in `Ω`, with `{p} × (z + ε • s) ⊆ W` for an open set `W`. -/
+theorem continuousOn_floerEnergyDensity_rescale_of_parametric {W : Set (P × (ℝ × ℝ))}
+    {Ω s : Set (ℝ × ℝ)} {p : P} {u : ℝ × ℝ → M} {z : ℝ × ℝ} {ε : ℝ}
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    (hW : IsOpen W) (hΩ : IsOpen Ω) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω)
+    (hs : ∀ v ∈ s, z + ε • v ∈ Ω ∧ (p, z + ε • v) ∈ W) :
+    ContinuousOn (fun v ↦ ε ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u (z + ε • v)) s :=
+  continuousOn_const.mul ((continuousOn_floerEnergyDensity_of_parametric hXs hXt
+    (hΩ.inter (hW.preimage (by fun_prop))) (fun _ hy ↦ hy.2) (hu.mono inter_subset_left)).comp
+      (by fun_prop) hs)
 
 /-- **Energy on the discs of Hofer's lemma, over a compact parameter window.** Under the hypotheses
 of the mean-value inequality on a closed manifold

@@ -129,6 +129,17 @@ theorem fiberSubgroup_map_conj {f : α → ι} {g : α → κ} (e : Equiv.Perm �
     simpa only [MulAut.conj_symm_apply, Equiv.Perm.coe_mul, Function.comp_apply,
       Equiv.Perm.coe_inv, Equiv.apply_symm_apply] using hσ (e a)
 
+/-- Pulling back the fiber subgroup of `f` along conjugation by `e` gives the subgroup
+preserving the fibers of `f ∘ e`. -/
+theorem fiberSubgroup_comap_conj (f : α → ι) (e : Equiv.Perm α) :
+    (fiberSubgroup f).comap (MulAut.conj e).toMonoidHom = fiberSubgroup (f ∘ e) := by
+  rw [Subgroup.comap_equiv_eq_map_symm']
+  have he : (MulAut.conj e).symm = MulAut.conj e⁻¹ := by
+    ext w
+    simp
+  rw [he]
+  exact fiberSubgroup_map_conj e⁻¹ (fun a b => by simp)
+
 /-- Composing with an injective map does not change the fibers of `f`, hence neither the
 permutations preserving them. -/
 theorem fiberSubgroup_comp_of_injective {g : ι → κ} (hg : Function.Injective g) (f : α → ι) :
