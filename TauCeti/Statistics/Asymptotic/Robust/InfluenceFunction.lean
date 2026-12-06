@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.Deriv.Inverse
 import Mathlib.Analysis.Calculus.TangentCone.Real
+import TauCeti.MeasureTheory.Integral.Bochner.Dirac
 
 /-!
 # Influence functions
@@ -112,11 +113,8 @@ theorem hasInfluenceFunction_mFunctional (ψ : ℝ → ℝ) (hψc : Continuous �
   -- along the contamination, `(1 - ε) λ(θ_ε) + ε ψ(x - θ_ε) = 0`
   have heq : ∀ᶠ ε in 𝓝[≥] 0, (1 - ε) * lam (g ε) + ε * ψ (x - g ε) = 0 := by
     filter_upwards [hT x, hgc.eventually hint', Icc_mem_nhdsGE one_pos] with ε hε hi hε1
-    rw [← hε, integral_add_measure (hi.smul_measure ENNReal.ofReal_ne_top)
-      ((integrable_dirac (by simp)).smul_measure ENNReal.ofReal_ne_top),
-      integral_smul_measure, integral_smul_measure, integral_dirac,
-      ENNReal.toReal_ofReal (sub_nonneg.2 hε1.2), ENNReal.toReal_ofReal hε1.1, smul_eq_mul,
-      smul_eq_mul]
+    rw [← hε, integral_ofReal_smul_add_ofReal_smul_dirac hi hε1.1 hε1.2]
+    simp only [smul_eq_mul, lam]
   -- the difference quotient of `λ ∘ θ` at `0` tends both to `-γ IF(x)` and to `-ψ(x - θ₀)`
   have hslope := (hasDerivWithinAt_iff_tendsto_slope' (lt_irrefl 0)).1
     (hasDerivWithinAt_Ioi_iff_Ici.2 (hlam'.comp_hasDerivWithinAt (x := (0 : ℝ)) hd))
