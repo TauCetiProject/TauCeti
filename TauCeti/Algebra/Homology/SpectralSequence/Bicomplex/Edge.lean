@@ -28,9 +28,11 @@ edge maps of consecutive pages are compatible with the passage from a page to it
 
 For the column filtration, `HomologicalComplex₂.columnFiltrationEdge` is the edge map of the row
 filtration of `K.flip`, followed by the comparison of the total complexes of `K.flip` and `K`. Its
-object at `(-k, 0)` on the first page is the homology of the column `K.X 0`, and for an
-augmentation `ε : K.X 0 ⟶ E` of the column `0`, the edge map followed by the map induced by the
-augmentation of the total complex is the map induced by `ε`
+object at `(-k, 0)` on the first page is the homology of the column `K.X 0`, and there the edge map
+is induced by the inclusion of the column `0` into the total complex
+(`HomologicalComplex₂.columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge`).
+For an augmentation `ε : K.X 0 ⟶ E` of the column `0`, the edge map followed by the map induced by
+the augmentation of the total complex is the map induced by `ε`
 (`columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_totalAugmentation`).
 
 **Collapse.** The differentials of the page `r` change the row by `r - 1`. If a page `r ≥ s + 1`
@@ -59,6 +61,7 @@ The same holds for the column filtration
 * `HomologicalComplex₂.rowFiltrationEdge`, `HomologicalComplex₂.columnFiltrationEdge`: the edge
   maps of the spectral sequences of the row and column filtrations.
 * `HomologicalComplex₂.rowFiltrationSpectralSequenceFirstPageXIso_inv_rowFiltrationEdge`,
+  `HomologicalComplex₂.columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge`,
   `columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_totalAugmentation`:
   the edge maps on the first page.
 * `HomologicalComplex₂.homologyπ_iso_hom_rowFiltrationEdge`,
@@ -118,64 +121,35 @@ lemma rowFiltrationEdge_def (r : ℤ) (hr : 2 ≤ r) (pq : ℤ × ℤ) (k : ℕ)
         ((K.total (down ℕ)).extendHomologyIso embeddingDownNat (by subst hpq; simp)).hom :=
   (rfl)
 
+open CochainComplex in
 /-- **The edge map of the row filtration on the first page.** On the first page, whose object at
 `(-k, 0)` is the homology of the row `0` in degree `k`, the edge map is the map induced on homology
 by the inclusion `HomologicalComplex₂.rowZeroι` of the row `0` into the total complex. -/
+@[reassoc]
 theorem rowFiltrationSpectralSequenceFirstPageXIso_inv_rowFiltrationEdge (p : ℤ) (k : ℕ)
     (hp : p + 2 * ((0 : ℕ) : ℤ) + k = 0) :
     (K.rowFiltrationSpectralSequenceFirstPageXIso p 0 k hp).inv ≫
       K.rowFiltrationEdge 2 le_rfl (p, ((0 : ℕ) : ℤ)) k (Prod.ext (by simp; omega) (by simp)) =
     HomologicalComplex.homologyMap K.rowZeroι k := by
-  have hF := CochainComplex.homologyMap_comp_spectralSequencePageXToEInfty_EInftyToAbutment
-    K.rowFiltration K.monotone_rowFiltration (p, ((0 : ℕ) : ℤ)) _ rfl
-    (Subobject.isZero_homology_of_eq_bot _ (K.rowFiltration_eq_bot _ (by simp)) _)
-    (K.isZero_rowFiltration_abutmentFiltration _ (by simp) _)
-  -- reduce the projections of the pair `(p, 0)`
-  dsimp only at hF
   have hG := K.π_rowFiltrationGradedIso_hom_totalRowι 0
   rw [toTotalRowsGE_zero, HomologicalComplex.extendMap_id, Category.comp_id] at hG
-  -- the row `0` of the filtration is the bottom piece, so the projection onto the graded piece is
-  -- an isomorphism
-  have hz : IsZero ((CochainComplex.filtrationFunctor K.rowFiltration K.monotone_rowFiltration).obj
-      (((0 : ℕ) : ℤ) : EInt)) := by
-    rw [CochainComplex.filtrationFunctor_obj_coe, K.rowFiltration_eq_bot _ (by simp)]
-    exact IsZero.of_iso (isZero_zero _) Subobject.botCoeIsoZero
-  -- the projection onto the cokernel of the zero map is an isomorphism, hence an epimorphism;
-  -- this supplies the instance used by `cancel_epi` below
-  have hπ := cokernel.π_of_zero (hz.eq_of_src
-    ((CochainComplex.filtrationFunctor K.rowFiltration K.monotone_rowFiltration).map
-      (homOfLE (CochainComplex.coe_le_coe_of_eq_add_one (rfl : (((0 : ℕ) : ℤ)) = _) rfl))) 0)
-  -- on the homology of the row `0`, placed in the degrees of the total complex, the edge map is
-  -- induced by the inclusion of the row `0`
-  have key : HomologicalComplex.homologyMap (K.rowFiltrationGradedIso 0).inv (p + (0 : ℕ)) ≫
-      (CochainComplex.spectralSequenceFirstPageXIsoCokernel _ (p, (0 : ℕ)) (0 : ℕ) ((0 : ℕ) + 1)
-        rfl rfl (p + (0 : ℕ)) rfl).inv ≫
-      K.rowFiltrationSpectralObject.spectralSequencePageXToEInfty 2 le_rfl (p, (0 : ℕ))
-        (p + (0 : ℕ)) rfl (K.isZero_rowFiltrationSpectralObject_H_bot _ _ (by simp)) ≫
-      K.rowFiltrationSpectralObject.EInftyToAbutment ((0 : ℕ) : ℤ) (p + (0 : ℕ))
-        (K.isZero_rowFiltration_abutmentFiltration _ (by simp) _) ≫
-      (CochainComplex.filtrationAbutmentIso _ K.monotone_rowFiltration (p + (0 : ℕ))).hom =
-      HomologicalComplex.homologyMap
-        (HomologicalComplex.extendMap (K.totalRowι 0) embeddingDownNat) (p + (0 : ℕ)) := by
-    rw [← cancel_epi (HomologicalComplex.homologyMap (eqToHom
-      (CochainComplex.filtrationFunctor_obj_coe K.rowFiltration K.monotone_rowFiltration
-        (((0 : ℕ) : ℤ) + 1)).symm ≫ cokernel.π _ ≫ (K.rowFiltrationGradedIso 0).hom)
-        (p + (0 : ℕ)))]
-    -- merge the maps on the left and cancel the graded-piece identification with its inverse
-    simp only [← HomologicalComplex.homologyMap_comp_assoc, Category.assoc, Iso.hom_inv_id,
-      Category.comp_id]
-    rw [hF]
-    simp only [← HomologicalComplex.homologyMap_comp, Category.assoc, hG]
-    -- `filtrationFunctorArrow` is by definition the identification of the object of the
-    -- functor of the filtration with the subcomplex, followed by its inclusion
-    exact congrArg (HomologicalComplex.homologyMap · (p + (0 : ℕ)))
-      (CochainComplex.eqToHom_comp_filtrationFunctorArrow K.rowFiltration K.monotone_rowFiltration
-        (((0 : ℕ) : ℤ) + 1)).symm
+  -- the inclusion of the bottom piece of the filtration, read on the graded piece, is the
+  -- inclusion of the row `0`
+  have h : ∀ w, (K.rowFiltrationGradedIso 0).inv ≫ cokernel.desc _
+      (CochainComplex.filtrationFunctorArrow K.rowFiltration K.monotone_rowFiltration
+        ((((0 : ℕ) : ℤ) + 1 : ℤ) : EInt)) w =
+      HomologicalComplex.extendMap (K.totalRowι 0) embeddingDownNat := fun w ↦ by
+    rw [Iso.inv_comp_eq]
+    -- the `rfl` closing the `rw` uses that the abbreviation `filtrationFunctorArrow` unfolds to
+    -- the identification of the object of the functor with the subcomplex, then its inclusion
+    exact coequalizer.hom_ext (by rw [cokernel.π_desc, hG])
   simp only [rowFiltrationSpectralSequenceFirstPageXIso_eq,
     rowFiltrationSpectralSequenceFirstPageXIsoTotalRow_eq, Iso.trans_inv, totalRowHomologyIso_zero,
     Iso.refl_inv, HomologicalComplex.homologyMapIso_inv, Category.assoc, rowFiltrationEdge_def]
-  rw [reassoc_of% key, HomologicalComplex.extendHomologyIso_hom_naturality,
-    Iso.inv_hom_id_assoc, totalRowι_zero]
+  rw [spectralSequenceFirstPageXIsoCokernel_inv_spectralSequencePageXToEInfty_EInftyToAbutment_assoc
+      _ _ _ _ rfl (K.rowFiltration_eq_bot _ (by simp)),
+    ← HomologicalComplex.homologyMap_comp_assoc, h,
+    HomologicalComplex.extendHomologyIso_hom_naturality, Iso.inv_hom_id_assoc, totalRowι_zero]
   -- `k + 0` is `k` by definition
   exact Category.id_comp _
 
@@ -354,10 +328,14 @@ theorem rowFiltrationEdge_shortExact (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) 
   have h₀ := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_of_isZero r 2 (by omega) pq _ rfl
     (by subst hpq; simp) (by subst hpq; simp) h
   have h₁ := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_rowOne r hr pq k hpq h
-  refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk (@asIso _ _ _ _ _ h₀).symm
+  -- the proof arguments of the two maps `spectralSequencePageXToEInfty` are left to unification
+  -- with the instances `h₀` and `h₁`
+  refine ShortComplex.shortExact_of_iso (ShortComplex.isoMk
+    (asIso (K.rowFiltrationSpectralObject.spectralSequencePageXToEInfty r _ pq _ rfl _)).symm
     (CochainComplex.filtrationAbutmentIso _ K.monotone_rowFiltration (pq.1 + pq.2) ≪≫
       (K.total (down ℕ)).extendHomologyIso embeddingDownNat (by subst hpq; simp))
-    (@asIso _ _ _ _ _ h₁).symm ?_ ?_)
+    (asIso (K.rowFiltrationSpectralObject.spectralSequencePageXToEInfty r _
+      (pq.1 - 1, pq.2 + 1) (pq.1 + pq.2) _ _)).symm ?_ ?_)
     (K.rowFiltrationSpectralObject.EInftyToAbutment_shortExact pq.2 (pq.1 + pq.2)
       (K.isZero_rowFiltration_abutmentFiltration _ (by subst hpq; simp) _))
   · simp [rowFiltrationEdge_def]
@@ -394,11 +372,29 @@ lemma homologyπ_iso_hom_columnFiltrationEdge (r r' : ℤ) (hrr' : r + 1 = r') (
   simp only [columnFiltrationEdge_def,
     K.flip.homologyπ_iso_hom_rowFiltrationEdge_assoc r r' hrr' hr]
 
-/-- **The edge map of the column filtration on the first page.** Let `ε : K.X 0 ⟶ E` be an
-augmentation of the column `0` with `K.d 1 0 ≫ ε = 0`. On the first page, whose object at
-`(-k, 0)` is the homology of the column `K.X 0` in degree `k`, the edge map followed by the map
-induced by the augmentation `HomologicalComplex₂.totalAugmentation` of the total complex is the
-map induced by `ε`. -/
+/-- **The edge map of the column filtration on the first page.** On the first page, whose object at
+`(-k, 0)` is the homology of the column `K.X 0` in degree `k`, the edge map is the map induced on
+homology by the inclusion of the column `0` into the total complex: the identification
+`HomologicalComplex₂.flipRowIso` of the column with the row `0` of `K.flip`, its inclusion
+`HomologicalComplex₂.rowZeroι` into the total complex of `K.flip`, and the comparison
+`HomologicalComplex₂.totalFlipIso` of the total complexes of `K.flip` and `K`. -/
+@[reassoc]
+theorem columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge (k : ℕ) :
+    (K.columnFiltrationSpectralSequenceFirstPageXIso 0 k).inv ≫
+      K.columnFiltrationEdge 2 le_rfl (-(k : ℤ) - 2 * ((0 : ℕ) : ℤ), ((0 : ℕ) : ℤ)) k
+        (Prod.ext (by simp) (by simp)) =
+    HomologicalComplex.homologyMap
+      ((K.flipRowIso 0).inv ≫ K.flip.rowZeroι ≫ (K.totalFlipIso (down ℕ)).hom) k := by
+  rw [columnFiltrationSpectralSequenceFirstPageXIso_eq, Iso.trans_inv,
+    HomologicalComplex.homologyMapIso_inv, Category.assoc, columnFiltrationEdge_def,
+    K.flip.rowFiltrationSpectralSequenceFirstPageXIso_inv_rowFiltrationEdge_assoc]
+  simp only [← HomologicalComplex.homologyMap_comp]
+
+/-- **The edge map of the column filtration on the first page, after an augmentation.** Let
+`ε : K.X 0 ⟶ E` be an augmentation of the column `0` with `K.d 1 0 ≫ ε = 0`. On the first page,
+whose object at `(-k, 0)` is the homology of the column `K.X 0` in degree `k`, the edge map
+followed by the map induced by the augmentation `HomologicalComplex₂.totalAugmentation` of the
+total complex is the map induced by `ε`. -/
 theorem columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_totalAugmentation
     {E : ChainComplex C ℕ} (ε : K.X 0 ⟶ E) (hε : K.d 1 0 ≫ ε = 0) (k : ℕ) :
     (K.columnFiltrationSpectralSequenceFirstPageXIso 0 k).inv ≫
@@ -410,11 +406,8 @@ theorem columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_t
       K.totalAugmentation ε hε = ε := by
     ext n
     simp [ιTotal_totalFlipIso_f_hom_assoc]
-  rw [columnFiltrationSpectralSequenceFirstPageXIso_eq, Iso.trans_inv,
-    HomologicalComplex.homologyMapIso_inv, Category.assoc, columnFiltrationEdge_def,
-    Category.assoc,
-    reassoc_of% (K.flip.rowFiltrationSpectralSequenceFirstPageXIso_inv_rowFiltrationEdge _ k _)]
-  simp only [← HomologicalComplex.homologyMap_comp, h]
+  rw [K.columnFiltrationSpectralSequenceFirstPageXIso_inv_columnFiltrationEdge_assoc]
+  simp only [← HomologicalComplex.homologyMap_comp, Category.assoc, h]
 
 /-- **Collapse onto the column `0`.** If the page `r ≥ 2` of the spectral sequence of the column
 filtration vanishes in the columns `≥ 1`, the edge map from the page `r` is an isomorphism. -/
