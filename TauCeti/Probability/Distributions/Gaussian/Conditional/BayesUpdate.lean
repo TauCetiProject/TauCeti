@@ -96,16 +96,6 @@ theorem gaussianKernel_apply (c v : ℝ) (x : EuclideanSpace ℝ ι) :
 instance (c v : ℝ) : IsMarkovKernel (gaussianKernel (ι := ι) c v) :=
   ⟨fun x ↦ by rw [gaussianKernel_apply]; infer_instance⟩
 
-/-- Binding a nonzero measure with a Gaussian observation kernel preserves nonzeroness. -/
-instance neZero_bind_gaussianKernel {μ₀ : Measure (EuclideanSpace ℝ ι)} [NeZero μ₀]
-    (c v : ℝ) : NeZero (μ₀.bind (gaussianKernel c v)) := by
-  refine ⟨fun h0 ↦ NeZero.ne μ₀ ?_⟩
-  have h1 := congrArg (fun ν : Measure (EuclideanSpace ℝ ι) ↦ ν Set.univ) h0
-  simp only [FunLike.coe_zero, Pi.zero_apply,
-    Measure.bind_apply MeasurableSet.univ (Kernel.aemeasurable _),
-    measure_univ, lintegral_one] at h1
-  exact Measure.measure_univ_eq_zero.1 h1
-
 /-- **Composition of Gaussian observation kernels.** Observing `N(c • x, v)` and then
 `N(c' • y, v')` is observing `N((c' * c) • x, c' ^ 2 * v + v')`: the first noise is rescaled by
 `c'` and the two independent noises add. Neither variance may be negative, since a negative

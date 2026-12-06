@@ -51,6 +51,10 @@ the constant function `1`.
   `C t^(-m / 2) K_{2t}(x)`.
 * `TauCeti.exists_norm_iteratedFDeriv_heatKernel_mul_rpow_le`: the weighted bound by
   `C t^((α - m) / 2) K_{4t}(x)`.
+* `TauCeti.exists_norm_iteratedFDeriv_heatKernel_le_mul_heatKernel_Ioc`,
+  `TauCeti.exists_norm_iteratedFDeriv_heatKernel_le_Ioc` and
+  `TauCeti.exists_integral_norm_iteratedFDeriv_heatKernel_le_Ioc`: pointwise Gaussian domination,
+  uniform spatial bounds and uniform `L¹` bounds on the time interval `(t₀ / 2, 2 * t₀]`.
 * `TauCeti.exists_eventually_norm_iteratedFDeriv_heatKernel_mul_rpow_le`: weighted derivative
   bounds uniform in space for times near a positive time.
 * `TauCeti.integrable_norm_iteratedFDeriv_heatKernel_mul_rpow`: integrability of the weighted

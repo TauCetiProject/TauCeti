@@ -10,6 +10,7 @@ public import TauCeti.Probability.ScoreBasedDiffusion.Denoiser
 public import TauCeti.Probability.ScoreBasedDiffusion.NoisingPath
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.Probability.Kernel.Composition.IntegralCompProd
+import TauCeti.Probability.Kernel.Composition.MeasureComp
 
 /-!
 # Two-time laws and backward kernels of Gaussian noising paths

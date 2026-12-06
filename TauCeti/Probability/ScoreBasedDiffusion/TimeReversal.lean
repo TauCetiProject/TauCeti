@@ -839,8 +839,8 @@ private theorem trace_fderiv_reverseFlux {μ₀ : Measure (EuclideanSpace ℝ ι
     LinearMap.trace_id, LinearMap.trace_smulRight, ← hΔ, ContinuousLinearMap.coe_coe, hgrad,
     finrank_euclideanSpace, smul_eq_mul, mul_comm (p y)]
 
-/-- **Classical reverse-time Fokker–Planck equation in divergence form.** When `c` and `s` satisfy
-the forward path hypotheses at `r := T - u`, the time-reversed density
+/-- **Classical reverse-time Fokker–Planck equation in divergence form.** When `c` and `s` have
+derivatives `c'` and `s'` at `r := T - u` and `c r ≠ 0` and `s r ≠ 0`, the time-reversed density
 `t ↦ smoothedDensity μ₀ (c (T - t)) (s (T - t)) y` satisfies at `u` the divergence-form PDE
 `∂_t q = -∇·(q ((-a) y + G ∇ log q)) + (G / 2) Δ q`, where `a = c' / c r`,
 `G = 2 * (s r * s' - s r ^ 2 * c' / c r)`, and the divergence is the trace of `fderiv`. -/
