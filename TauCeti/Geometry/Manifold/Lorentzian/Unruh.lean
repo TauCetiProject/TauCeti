@@ -136,7 +136,7 @@ noncomputable def timeC (a : ℝ) (τ : ℂ) : ℂ := Complex.sinh (a * τ) / a
 /-- The space coordinate of the worldline continued to complex proper time. -/
 noncomputable def spaceC (a : ℝ) (τ : ℂ) : ℂ := Complex.cosh (a * τ) / a
 
-/-- The shift of the proper time by `β i` with `a β = n π`. -/
+/-- Scaling a shift of the proper time by `β i` with `a`. -/
 lemma mul_add_mul_I (τ : ℂ) (β : ℝ) :
     (a : ℂ) * (τ + β * I) = a * τ + (a * β : ℝ) * I := by
   push_cast
@@ -214,7 +214,7 @@ lemma period_ge (ha : 0 < a) {β : ℝ} (hβ : 0 < β) (hper : PeriodicInImagina
 the inverse of the imaginary period `2π / a`. -/
 noncomputable def unruhTemperature (a : ℝ) : ℝ := a / (2 * π)
 
-/-- **The Unruh temperature is the inverse of the shortest imaginary period.** -/
+/-- The Unruh temperature `a / (2π)` is the inverse of `2π / a`. -/
 lemma unruhTemperature_mul_period (ha : a ≠ 0) : unruhTemperature a * (2 * π / a) = 1 := by
   unfold unruhTemperature
   field_simp
