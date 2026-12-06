@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Regular.Pi
 public import TauCeti.RingTheory.Perfectoid.Integral.FullyFaithful
 public import TauCeti.RingTheory.Perfectoid.Integral.Pi
 public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
