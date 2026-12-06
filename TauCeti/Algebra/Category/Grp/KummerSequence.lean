@@ -351,4 +351,35 @@ theorem kummerShortComplex_shortExact (g : C ⥤ CommRingCat.{w})
     ⟨Additive.ofMul (RootableBy.root (A := (g.obj c)ˣ) x.toMul n),
       congrArg Additive.ofMul (RootableBy.root_cancel (A := (g.obj c)ˣ) x.toMul hn)⟩
 
+/-- Whiskering `G.tateFunctor` on the left by `φ` equals `(φ ⋙ G).tateFunctor`. -/
+@[simp]
+theorem tateFunctor_whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+    (G : C ⥤ AddCommGrpCat.{w}) :
+    φ ⋙ G.tateFunctor = (φ ⋙ G).tateFunctor :=
+  rfl
+
+/-- Whiskering `G.homRatFunctor` on the left by `φ` equals `(φ ⋙ G).homRatFunctor`. -/
+@[simp]
+theorem homRatFunctor_whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+    (G : C ⥤ AddCommGrpCat.{w}) :
+    φ ⋙ G.homRatFunctor = (φ ⋙ G).homRatFunctor :=
+  rfl
+
+/-- Whiskering `G.evalOneNatTrans` on the left by `φ` equals `(φ ⋙ G).evalOneNatTrans`. -/
+@[simp]
+theorem evalOneNatTrans_whiskerLeft {C' : Type*} [Category* C'] (φ : C' ⥤ C)
+    (G : C ⥤ AddCommGrpCat.{w}) :
+    Functor.whiskerLeft φ G.evalOneNatTrans = (φ ⋙ G).evalOneNatTrans :=
+  NatTrans.ext <| funext fun _ ↦ rfl
+
+/-- Applying `whiskeringLeft.obj φ` to `G.tateShortComplex` gives `(φ ⋙ G).tateShortComplex`. -/
+@[simp]
+theorem mapShortComplex_whiskeringLeft_tateShortComplex {C' : Type*} [Category* C']
+    (φ : C' ⥤ C) (G : C ⥤ AddCommGrpCat.{w}) :
+    (((Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ).mapShortComplex).obj
+        G.tateShortComplex =
+      (φ ⋙ G).tateShortComplex := by
+  dsimp only [Functor.mapShortComplex_obj, tateShortComplex]
+  congr 1
+
 end CategoryTheory.Functor

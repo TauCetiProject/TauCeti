@@ -25,19 +25,23 @@ the first Chern class
 `TauCeti.projLine.firstChernClass g ∈ Ext²(ℤ[g ⋙ ℙ¹], 𝕋)`.
 
 This file proves restriction naturality of `projLine.cocycle` and `projLine.firstChernClass` along
-any functor `φ : C' ⥤ C`, coboundary trivialization of the `𝒪(1)` extension class by a family of
-units multiplying with `rowUnit`, and vanishing of both `(projLine.cocycle g).extClass` and
-`projLine.firstChernClass g` when pulled back into either standard chart of `ℙ¹` (where the first
-or second coordinate of `unimodularRow` is a unit).
+any functor `φ : C' ⥤ C`, coboundary trivialization of both `(projLine.cocycle g).extClass` and
+`projLine.firstChernClass g` by a family of units multiplying with `rowUnit`, and vanishing of both
+classes when pulled back into either standard chart of `ℙ¹` (where the first or second coordinate
+of `unimodularRow` is a unit).
 
 ## Main definitions and results
 
+* `TauCeti.projLine.cocycleComponent`, `TauCeti.projLine.cocycleComponent_of`: component map of the
+  `𝒪(1)` 1-cocycle on a morphism `f : c ⟶ d`, sending `q` to `rowUnit (g.map f) q`.
 * `TauCeti.projLine.cocycle`: the 1-cocycle of `𝒪(1)` from `ℤ[g ⋙ ℙ¹]` to `g ⋙ G_m`, with
   `cocycle_component_of` and `cocycle_whiskerLeft`.
 * `TauCeti.projLine.firstChernClass`: the degree-2 first Chern class `η ∈ Ext²(ℤ[g ⋙ ℙ¹], 𝕋)`,
   with `firstChernClass_def` and `mapExactFunctor_firstChernClass_whiskeringLeft`.
-* `TauCeti.projLine.mk₀_comp_cocycle_extClass_eq_zero_of_mul_rowUnit`: trivialization of the
-  `𝒪(1)` extension class along any map `b : Y ⟶ g ⋙ ℙ¹` whose `rowUnit` is a coboundary.
+* `TauCeti.projLine.mk₀_comp_cocycle_extClass_eq_zero_of_mul_rowUnit` and
+  `TauCeti.projLine.mk₀_comp_firstChernClass_eq_zero_of_mul_rowUnit`: trivialization of the `𝒪(1)`
+  extension class and of `firstChernClass` along any map `b : Y ⟶ g ⋙ ℙ¹` whose `rowUnit` is a
+  coboundary.
 * `TauCeti.projLine.mk₀_comp_cocycle_extClass_eq_zero_of_isUnit_fst`,
   `TauCeti.projLine.mk₀_comp_cocycle_extClass_eq_zero_of_isUnit_snd`,
   `TauCeti.projLine.mk₀_comp_firstChernClass_eq_zero_of_isUnit_fst`,
@@ -71,34 +75,39 @@ section Cocycle
 
 variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
 
+/-- The component of the `𝒪(1)` 1-cocycle along `g : C ⥤ CommRingCat.{w}` at a morphism
+`f : c ⟶ d`, sending a generator `q` to `Additive.ofMul (rowUnit (g.map f) q)`. -/
+noncomputable def cocycleComponent (g : C ⥤ CommRingCat.{w}) {c d : C} (f : c ⟶ d) :
+    ((g ⋙ projLine) ⋙ AddCommGrpCat.free).obj c ⟶ (g ⋙ CommRingCat.additiveUnits).obj d :=
+  AddCommGrpCat.ofHom <| FreeAddCommGroup.lift fun q ↦ Additive.ofMul (rowUnit (g.map f) q)
+
+/-- Evaluation of `cocycleComponent` on a generator `q : projLine.obj (g.obj c)`. -/
+@[simp]
+theorem cocycleComponent_of (g : C ⥤ CommRingCat.{w}) {c d : C} (f : c ⟶ d)
+    (q : projLine.obj (g.obj c)) :
+    (cocycleComponent g f).hom (FreeAddCommGroup.of q) = Additive.ofMul (rowUnit (g.map f) q) :=
+  FreeAddCommGroup.lift_apply_of _ q
+
 /-- The 1-cocycle of `𝒪(1)` along `g : C ⥤ CommRingCat.{w}`: on a morphism `f : c ⟶ d`, it sends a
 generator `q : projLine.obj (g.obj c)` to its row-transition unit `rowUnit (g.map f) q` written
 additively. -/
 noncomputable def cocycle (g : C ⥤ CommRingCat.{w}) :
     FunctorCocycle ((g ⋙ projLine) ⋙ AddCommGrpCat.free) (g ⋙ CommRingCat.additiveUnits) where
-  component f := AddCommGrpCat.ofHom <|
-    FreeAddCommGroup.lift fun q ↦ Additive.ofMul (rowUnit (g.map f) q)
+  component f := cocycleComponent g f
   cocycle_comp {c d e} f h := by
-    let α₁ : ((g ⋙ projLine) ⋙ AddCommGrpCat.free).obj c ⟶ (g ⋙ CommRingCat.additiveUnits).obj d :=
-      AddCommGrpCat.ofHom <| FreeAddCommGroup.lift fun q ↦ Additive.ofMul (rowUnit (g.map f) q)
-    let α₂ : ((g ⋙ projLine) ⋙ AddCommGrpCat.free).obj d ⟶ (g ⋙ CommRingCat.additiveUnits).obj e :=
-      AddCommGrpCat.ofHom <| FreeAddCommGroup.lift fun q ↦ Additive.ofMul (rowUnit (g.map h) q)
-    let α₁₂ : ((g ⋙ projLine) ⋙ AddCommGrpCat.free).obj c ⟶
-        (g ⋙ CommRingCat.additiveUnits).obj e :=
-      AddCommGrpCat.ofHom <|
-        FreeAddCommGroup.lift fun q ↦ Additive.ofMul (rowUnit (g.map (f ≫ h)) q)
     refine AddCommGrpCat.hom_ext <| FreeAddCommGroup.lift_ext _ _ fun q ↦ ?_
-    have h₁ : α₁₂.hom (FreeAddCommGroup.of q) = Additive.ofMul (rowUnit (g.map (f ≫ h)) q) :=
-      FreeAddCommGroup.lift_apply_of _ q
-    have h₂ : (α₁ ≫ (g ⋙ CommRingCat.additiveUnits).map h +
-        ((g ⋙ projLine) ⋙ AddCommGrpCat.free).map f ≫ α₂).hom (FreeAddCommGroup.of q) =
-      Additive.ofMul (Units.map (g.map h).hom (rowUnit (g.map f) q)) +
-        Additive.ofMul (rowUnit (g.map h) (projLine.map (g.map f) q)) := by
+    have h₁ : (cocycleComponent g (f ≫ h)).hom (FreeAddCommGroup.of q) =
+        Additive.ofMul (rowUnit (g.map (f ≫ h)) q) :=
+      cocycleComponent_of g (f ≫ h) q
+    have h₂ : (cocycleComponent g f ≫ (g ⋙ CommRingCat.additiveUnits).map h +
+        ((g ⋙ projLine) ⋙ AddCommGrpCat.free).map f ≫ cocycleComponent g h).hom
+          (FreeAddCommGroup.of q) =
+        Additive.ofMul (Units.map (g.map h).hom (rowUnit (g.map f) q)) +
+          Additive.ofMul (rowUnit (g.map h) (projLine.map (g.map f) q)) := by
       refine congrArg₂ (HAdd.hAdd (α := (g ⋙ CommRingCat.additiveUnits).obj e)) ?_ ?_
-      · exact congrArg ((g ⋙ CommRingCat.additiveUnits).map h).hom
-          (FreeAddCommGroup.lift_apply_of _ q)
-      · exact (congrArg α₂.hom (FreeAddCommGroup.map_of_apply q)).trans
-          (FreeAddCommGroup.lift_apply_of _ _)
+      · exact congrArg ((g ⋙ CommRingCat.additiveUnits).map h).hom (cocycleComponent_of g f q)
+      · exact (congrArg (cocycleComponent g h).hom (FreeAddCommGroup.map_of_apply q)).trans
+          (cocycleComponent_of g h _)
     have h₃ : Additive.ofMul (rowUnit (g.map (f ≫ h)) q) =
         Additive.ofMul (Units.map (g.map h).hom (rowUnit (g.map f) q)) +
           Additive.ofMul (rowUnit (g.map h) (projLine.map (g.map f) q)) := by
@@ -106,22 +115,20 @@ noncomputable def cocycle (g : C ⥤ CommRingCat.{w}) :
     exact h₁.trans (h₃.trans h₂.symm)
 
 /-- On a generator `q`, the component of `projLine.cocycle g` at `f` is `rowUnit (g.map f) q`. -/
+@[simp]
 theorem cocycle_component_of (g : C ⥤ CommRingCat.{w}) {c d : C} (f : c ⟶ d)
     (q : projLine.obj (g.obj c)) :
     (cocycle g).component f (FreeAddCommGroup.of q) = Additive.ofMul (rowUnit (g.map f) q) :=
-  FreeAddCommGroup.lift_apply_of _ q
+  cocycleComponent_of g f q
 
 /-- Whiskering `projLine.cocycle g` on the left by `φ : C' ⥤ C` gives `projLine.cocycle (φ ⋙ g)`. -/
 @[simp]
 theorem cocycle_whiskerLeft (φ : C' ⥤ C) (g : C ⥤ CommRingCat.{w}) :
     (cocycle g).whiskerLeft φ = cocycle (φ ⋙ g) := by
-  refine FunctorCocycle.ext ?_
-  funext c d f
-  apply AddCommGrpCat.hom_ext
-  apply FreeAddCommGroup.lift.symm.injective
-  funext q
+  refine FunctorCocycle.ext <| funext fun c ↦ funext fun d ↦ funext fun f ↦ ?_
+  refine AddCommGrpCat.hom_ext <| FreeAddCommGroup.lift_ext _ _ fun q ↦ ?_
   simp only [FunctorCocycle.whiskerLeft_component]
-  rfl
+  exact (cocycle_component_of g (φ.map f) q).trans (cocycle_component_of (φ ⋙ g) f q).symm
 
 end Cocycle
 
@@ -172,39 +179,23 @@ theorem mapExactFunctor_firstChernClass_whiskeringLeft (φ : C' ⥤ C) (g : C �
   let W := (Functor.whiskeringLeft C' C AddCommGrpCat.{w}).obj φ
   let G := g ⋙ CommRingCat.additiveUnits
   let G' := (φ ⋙ g) ⋙ CommRingCat.additiveUnits
-  have hX₁ : W.obj G.tateShortComplex.X₁ = G'.tateShortComplex.X₁ := by
-    simp only [W, G, G', Functor.whiskeringLeft_obj_obj, Functor.tateShortComplex_X₁]; rfl
-  have hX₂ : W.obj G.tateShortComplex.X₂ = G'.tateShortComplex.X₂ := by
-    simp only [W, G, G', Functor.whiskeringLeft_obj_obj, Functor.tateShortComplex_X₂]; rfl
-  have hX₃ : W.obj G.tateShortComplex.X₃ = G'.tateShortComplex.X₃ := by
-    simp only [W, G, G', Functor.whiskeringLeft_obj_obj, Functor.tateShortComplex_X₃]; rfl
-  have hcomm₁₂ :
-      eqToHom hX₁ ≫ G'.tateShortComplex.f = W.map G.tateShortComplex.f ≫ eqToHom hX₂ := by
-    refine NatTrans.ext <| funext fun c ↦ ?_
-    simp only [W, G, G', Functor.whiskeringLeft_obj_map, Functor.whiskerLeft_app, NatTrans.comp_app,
-      eqToHom_app, Functor.tateShortComplex_f_app, eqToHom_trans_assoc]
-    exact congrArg (_ ≫ ·)
-      ((Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (eqToHom_trans _ _))).symm
-  have hcomm₂₃ :
-      eqToHom hX₂ ≫ G'.tateShortComplex.g = W.map G.tateShortComplex.g ≫ eqToHom hX₃ := by
-    have heval : G'.evalOneNatTrans = W.map G.evalOneNatTrans := NatTrans.ext <| funext fun c ↦ by
-      simp only [W, G, G', Functor.whiskeringLeft_obj_map, Functor.whiskerLeft_app,
-        Functor.evalOneNatTrans_app]; rfl
-    rw [Functor.tateShortComplex_g, Functor.tateShortComplex_g, Functor.map_comp, Functor.map_comp,
-      eqToHom_map, eqToHom_map, eqToHom_trans_assoc, Category.assoc, Category.assoc, eqToHom_trans,
-      heval]; rfl
+  have hS : W.mapShortComplex.obj G.tateShortComplex = G'.tateShortComplex :=
+    Functor.mapShortComplex_whiskeringLeft_tateShortComplex φ G
   have hnat := ((Functor.kummerShortComplex_shortExact g).map_of_exact W).extClass_naturality
-    (Functor.kummerShortComplex_shortExact (φ ⋙ g))
-    ⟨eqToHom hX₁, eqToHom hX₂, eqToHom hX₃, hcomm₁₂, hcomm₂₃⟩
-  have h₁ : (Ext.mk₀ (eqToHom hX₁)).comp
-      (Ext.mk₀ (eqToHom ((Functor.tateShortComplex_X₁ G').trans rfl :
-        G'.tateShortComplex.X₁ = W.obj G.tateFunctor))) (zero_add 0) =
+    (Functor.kummerShortComplex_shortExact (φ ⋙ g)) (eqToHom hS)
+  have hτ₁ : ∀ {S₁ S₂ : ShortComplex (C' ⥤ AddCommGrpCat.{w})} (h : S₁ = S₂),
+      (eqToHom h).τ₁ = eqToHom (congrArg ShortComplex.X₁ h) := by rintro S _ rfl; simp
+  have hτ₃ : ∀ {S₁ S₂ : ShortComplex (C' ⥤ AddCommGrpCat.{w})} (h : S₁ = S₂),
+      (eqToHom h).τ₃ = eqToHom (congrArg ShortComplex.X₃ h) := by rintro S _ rfl; simp
+  have h₁ : (Ext.mk₀ (eqToHom hS).τ₁).comp
+      (Ext.mk₀ (eqToHom ((Functor.tateShortComplex_X₁ G').trans
+        (Functor.tateFunctor_whiskerLeft φ G).symm))) (zero_add 0) =
       Ext.mk₀ (W.map (eqToHom (Functor.tateShortComplex_X₁ G))) := by
-    rw [Ext.mk₀_comp_mk₀, eqToHom_trans, ← eqToHom_map]
+    rw [Ext.mk₀_comp_mk₀, hτ₁ hS, eqToHom_trans, eqToHom_map]
   have h₃ : (Ext.mk₀ (W.map (eqToHom (Functor.tateShortComplex_X₃ G).symm))).comp
-      (Ext.mk₀ (eqToHom hX₃)) (zero_add 0) =
+      (Ext.mk₀ (eqToHom hS).τ₃) (zero_add 0) =
       Ext.mk₀ (eqToHom (Functor.tateShortComplex_X₃ G').symm) := by
-    rw [Ext.mk₀_comp_mk₀, eqToHom_map, eqToHom_trans]
+    rw [Ext.mk₀_comp_mk₀, hτ₃ hS, eqToHom_map, eqToHom_trans]
   rw [firstChernClass_def, firstChernClass_def, Ext.mapExactFunctor_comp, Ext.mapExactFunctor_comp,
     Ext.mapExactFunctor_comp, FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft,
     cocycle_whiskerLeft, Ext.mapExactFunctor_mk₀, Ext.mapExactFunctor_mk₀,
@@ -212,7 +203,9 @@ theorem mapExactFunctor_firstChernClass_whiskeringLeft (φ : C' ⥤ C) (g : C �
   refine congrArg ((cocycle (φ ⋙ g)).extClass.comp · rfl) ?_
   rw [← h₁, ← Ext.comp_assoc _ _ _ (add_zero 1) (zero_add 0) (add_zero 1), hnat,
     Ext.comp_assoc _ _ _ (zero_add 1) (add_zero 1) (zero_add 1),
-    ← Ext.comp_assoc _ _ _ (zero_add 0) (zero_add 1) (zero_add 1), h₃]; rfl
+    ← Ext.comp_assoc _ _ _ (zero_add 0) (zero_add 1) (zero_add 1), h₃]
+  -- `G'.tateFunctor` is definitionally `W.obj G.tateFunctor` (`Functor.tateFunctor_whiskerLeft`).
+  rfl
 
 end FirstChernClass
 
@@ -230,49 +223,39 @@ theorem mk₀_comp_cocycle_extClass_eq_zero_of_mul_rowUnit (g : C ⥤ CommRingCa
       Units.map (g.map f).hom (u c x) = rowUnit (g.map f) (b.app c x) * u d (Y.map f x)) :
     (Ext.mk₀ (Functor.whiskerRight b AddCommGrpCat.free)).comp
       (cocycle g).extClass (zero_add 1) = 0 := by
-  let D := cocycle g
-  let α := Functor.whiskerRight b AddCommGrpCat.free
   let uHom (c : C) : (Y ⋙ AddCommGrpCat.free).obj c ⟶ (g ⋙ CommRingCat.additiveUnits).obj c :=
     AddCommGrpCat.ofHom <| FreeAddCommGroup.lift fun x ↦ Additive.ofMul (u c x)
-  have huHom : ∀ {c d : C} (f : c ⟶ d),
-      uHom c ≫ (g ⋙ CommRingCat.additiveUnits).map f =
-        α.app c ≫ D.component f + (Y ⋙ AddCommGrpCat.free).map f ≫ uHom d := by
-    intro c d f
-    refine AddCommGrpCat.hom_ext <| FreeAddCommGroup.lift_ext _ _ fun x ↦ ?_
-    have h₁ : (uHom c ≫ (g ⋙ CommRingCat.additiveUnits).map f).hom (FreeAddCommGroup.of x) =
-        Additive.ofMul (Units.map (g.map f).hom (u c x)) :=
-      congrArg ((g ⋙ CommRingCat.additiveUnits).map f).hom (FreeAddCommGroup.lift_apply_of _ x)
-    have h₂ : (α.app c ≫ D.component f + (Y ⋙ AddCommGrpCat.free).map f ≫ uHom d).hom
-        (FreeAddCommGroup.of x) =
-        Additive.ofMul (rowUnit (g.map f) (b.app c x)) + Additive.ofMul (u d (Y.map f x)) := by
-      refine congrArg₂ (HAdd.hAdd (α := (g ⋙ CommRingCat.additiveUnits).obj d)) ?_ ?_
-      · exact (congrArg (D.component f).hom (FreeAddCommGroup.map_of_apply x)).trans
-          (FreeAddCommGroup.lift_apply_of _ _)
-      · exact (congrArg (uHom d).hom (FreeAddCommGroup.map_of_apply x)).trans
-          (FreeAddCommGroup.lift_apply_of _ _)
-    have h₃ : Additive.ofMul (Units.map (g.map f).hom (u c x)) =
-        Additive.ofMul (rowUnit (g.map f) (b.app c x)) + Additive.ofMul (u d (Y.map f x)) := by
-      rw [hu f x, ofMul_mul]
-    exact h₁.trans (h₃.trans h₂.symm)
-  let s : Y ⋙ AddCommGrpCat.free ⟶ D.extensionFunctor :=
-    { app c := -uHom c ≫ D.extensionInl.app c + α.app c ≫ D.extensionInr c
-      naturality c d f := by
-        rw [Preadditive.add_comp, Preadditive.neg_comp, Category.assoc, Category.assoc,
-          ← D.extensionInl.naturality, D.extensionInr_comp_map, Preadditive.comp_add,
-          Preadditive.comp_add, Preadditive.comp_neg, ← α.naturality_assoc,
-          ← Category.assoc (uHom c), huHom f, Preadditive.add_comp, Category.assoc,
-          Category.assoc]
-        abel }
-  have hs : s ≫ D.extension.g = Functor.whiskerRight b AddCommGrpCat.free := by
-    refine NatTrans.ext <| funext fun c ↦ ?_
-    have hinl : D.extensionInl.app c ≫ D.extensionSnd.app c = 0 :=
-      NatTrans.congr_app D.extensionInl_comp_extensionSnd c
-    simp only [NatTrans.comp_app, s, Preadditive.add_comp, Preadditive.neg_comp, Category.assoc,
-      hinl, D.extensionInr_comp_extensionSnd, comp_zero, neg_zero, zero_add, Category.comp_id]; rfl
-  rw [← hs, ← Ext.mk₀_comp_mk₀, FunctorCocycle.extClass_def,
-    Ext.comp_assoc (Ext.mk₀ s) (Ext.mk₀ D.extension.g) D.shortExact_extension.extClass
-      (zero_add 0) (zero_add 1) (zero_add 1),
-    D.shortExact_extension.comp_extClass, Ext.comp_zero]
+  refine (cocycle g).mk₀_comp_extClass_eq_zero_of_coboundary
+    (Functor.whiskerRight b AddCommGrpCat.free) uHom fun {c d} f ↦ ?_
+  refine AddCommGrpCat.hom_ext <| FreeAddCommGroup.lift_ext _ _ fun x ↦ ?_
+  have h₁ : (uHom c ≫ (g ⋙ CommRingCat.additiveUnits).map f).hom (FreeAddCommGroup.of x) =
+      Additive.ofMul (Units.map (g.map f).hom (u c x)) :=
+    congrArg ((g ⋙ CommRingCat.additiveUnits).map f).hom (FreeAddCommGroup.lift_apply_of _ x)
+  have h₂ : ((Functor.whiskerRight b AddCommGrpCat.free).app c ≫ (cocycle g).component f +
+      (Y ⋙ AddCommGrpCat.free).map f ≫ uHom d).hom (FreeAddCommGroup.of x) =
+      Additive.ofMul (rowUnit (g.map f) (b.app c x)) + Additive.ofMul (u d (Y.map f x)) := by
+    refine congrArg₂ (HAdd.hAdd (α := (g ⋙ CommRingCat.additiveUnits).obj d)) ?_ ?_
+    · exact (congrArg ((cocycle g).component f).hom (FreeAddCommGroup.map_of_apply x)).trans
+        (cocycle_component_of g f _)
+    · exact (congrArg (uHom d).hom (FreeAddCommGroup.map_of_apply x)).trans
+        (FreeAddCommGroup.lift_apply_of _ _)
+  have h₃ : Additive.ofMul (Units.map (g.map f).hom (u c x)) =
+      Additive.ofMul (rowUnit (g.map f) (b.app c x)) + Additive.ofMul (u d (Y.map f x)) := by
+    rw [hu f x, ofMul_mul]
+  exact h₁.trans (h₃.trans h₂.symm)
+
+/-- If a natural transformation `b : Y ⟶ g ⋙ projLine` admits a family of units
+`u c x : (g.obj c)ˣ` trivializing `rowUnit` along every morphism `f : c ⟶ d`, then pulling back
+`firstChernClass g` along `ℤ[b]` gives zero in `Ext²(ℤ[Y], 𝕋)`. -/
+theorem mk₀_comp_firstChernClass_eq_zero_of_mul_rowUnit (g : C ⥤ CommRingCat.{w})
+    [∀ c, IsAbsolutelyIntegrallyClosed (g.obj c)] [HasExt.{t} (C ⥤ AddCommGrpCat.{w})]
+    {Y : C ⥤ Type w} (b : Y ⟶ g ⋙ projLine) (u : ∀ c : C, Y.obj c → (g.obj c)ˣ)
+    (hu : ∀ {c d : C} (f : c ⟶ d) (x : Y.obj c),
+      Units.map (g.map f).hom (u c x) = rowUnit (g.map f) (b.app c x) * u d (Y.map f x)) :
+    (Ext.mk₀ (Functor.whiskerRight b AddCommGrpCat.free)).comp
+      (firstChernClass.{t} g) (zero_add 2) = 0 := by
+  rw [firstChernClass_def, ← Ext.comp_assoc _ _ _ (zero_add 1) rfl (zero_add 2),
+    mk₀_comp_cocycle_extClass_eq_zero_of_mul_rowUnit g b u hu, Ext.zero_comp]
 
 /-- The `𝒪(1)` 1-cocycle class pulls back to zero along any map `b : Y ⟶ g ⋙ projLine` landing in
 the affine chart (where the first coordinate of `unimodularRow` is a unit). -/
@@ -313,8 +296,13 @@ theorem mk₀_comp_firstChernClass_eq_zero_of_isUnit_fst (g : C ⥤ CommRingCat.
     (hb : ∀ (c : C) (x : Y.obj c), IsUnit (unimodularRow (b.app c x)).fst) :
     (Ext.mk₀ (Functor.whiskerRight b AddCommGrpCat.free)).comp
       (firstChernClass.{t} g) (zero_add 2) = 0 := by
-  rw [firstChernClass_def, ← Ext.comp_assoc _ _ _ (zero_add 1) rfl (zero_add 2),
-    mk₀_comp_cocycle_extClass_eq_zero_of_isUnit_fst g b hb, Ext.zero_comp]
+  refine mk₀_comp_firstChernClass_eq_zero_of_mul_rowUnit g b (fun c x ↦ (hb c x).unit)
+    fun {c d} f x ↦ Units.ext ?_
+  have hnat : projLine.map (g.map f) (b.app c x) = b.app d (Y.map f x) :=
+    (ConcreteCategory.congr_hom (b.naturality f) x).symm
+  rw [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, IsUnit.unit_spec, IsUnit.unit_spec,
+    ← hnat]
+  exact fst_unimodularRow_map (g.map f) (b.app c x)
 
 /-- The first Chern class `projLine.firstChernClass g` pulls back to zero along any map
 `b : Y ⟶ g ⋙ projLine` landing in the infinity chart (where the second coordinate of
@@ -325,8 +313,13 @@ theorem mk₀_comp_firstChernClass_eq_zero_of_isUnit_snd (g : C ⥤ CommRingCat.
     (hb : ∀ (c : C) (x : Y.obj c), IsUnit (unimodularRow (b.app c x)).snd) :
     (Ext.mk₀ (Functor.whiskerRight b AddCommGrpCat.free)).comp
       (firstChernClass.{t} g) (zero_add 2) = 0 := by
-  rw [firstChernClass_def, ← Ext.comp_assoc _ _ _ (zero_add 1) rfl (zero_add 2),
-    mk₀_comp_cocycle_extClass_eq_zero_of_isUnit_snd g b hb, Ext.zero_comp]
+  refine mk₀_comp_firstChernClass_eq_zero_of_mul_rowUnit g b (fun c x ↦ (hb c x).unit)
+    fun {c d} f x ↦ Units.ext ?_
+  have hnat : projLine.map (g.map f) (b.app c x) = b.app d (Y.map f x) :=
+    (ConcreteCategory.congr_hom (b.naturality f) x).symm
+  rw [Units.val_mul, Units.coe_map, MonoidHom.coe_ofClass, IsUnit.unit_spec, IsUnit.unit_spec,
+    ← hnat]
+  exact snd_unimodularRow_map (g.map f) (b.app c x)
 
 end Vanishing
 

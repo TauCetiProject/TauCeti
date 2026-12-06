@@ -104,4 +104,31 @@ theorem mapExactFunctor_extClass_whiskeringLeft {C' : Type u₃} [Category.{v₃
     (fun {c d} f ↦ by simpa using D.extensionInr_comp_map (φ.map f))
   simpa [extClass_def, Ext.mapExactFunctor_extClass] using h.symm
 
+/-- If `α : F' ⟶ F` trivializes a 1-cocycle `D` as a coboundary via maps
+`u c : F'.obj c ⟶ G.obj c` (`u c ≫ G.map f = α.app c ≫ D.component f + F'.map f ≫ u d`), then
+pulling back `D.extClass` along `α` vanishes in `Ext¹(F', G)`. -/
+theorem mk₀_comp_extClass_eq_zero_of_coboundary {F' F G : C ⥤ 𝒜}
+    (D : FunctorCocycle F G) (α : F' ⟶ F) (u : ∀ c : C, F'.obj c ⟶ G.obj c)
+    (hu : ∀ {c d : C} (f : c ⟶ d),
+      u c ≫ G.map f = α.app c ≫ D.component f + F'.map f ≫ u d) :
+    (Ext.mk₀ α).comp D.extClass (zero_add 1) = 0 := by
+  let s : F' ⟶ D.extensionFunctor :=
+    { app c := -u c ≫ D.extensionInl.app c + α.app c ≫ D.extensionInr c
+      naturality c d f := by
+        rw [Preadditive.add_comp, Preadditive.neg_comp, Category.assoc, Category.assoc,
+          ← D.extensionInl.naturality, D.extensionInr_comp_map, Preadditive.comp_add,
+          Preadditive.comp_add, Preadditive.comp_neg, ← α.naturality_assoc,
+          ← Category.assoc (u c), hu f, Preadditive.add_comp, Category.assoc, Category.assoc]
+        abel }
+  have hs : s ≫ D.extension.g = α := by
+    refine NatTrans.ext <| funext fun c ↦ ?_
+    have hinl : D.extensionInl.app c ≫ D.extensionSnd.app c = 0 :=
+      NatTrans.congr_app D.extensionInl_comp_extensionSnd c
+    simp only [NatTrans.comp_app, s, Preadditive.add_comp, Preadditive.neg_comp, Category.assoc,
+      hinl, D.extensionInr_comp_extensionSnd, comp_zero, neg_zero, zero_add, Category.comp_id]
+  rw [← hs, ← Ext.mk₀_comp_mk₀, FunctorCocycle.extClass_def,
+    Ext.comp_assoc (Ext.mk₀ s) (Ext.mk₀ D.extension.g) D.shortExact_extension.extClass
+      (zero_add 0) (zero_add 1) (zero_add 1),
+    D.shortExact_extension.comp_extClass, Ext.comp_zero]
+
 end TauCeti.FunctorCocycle
