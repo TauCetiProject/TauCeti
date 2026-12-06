@@ -32,7 +32,9 @@ pants itself (`TauCeti.Floer.preglueAffineEnd_zero_one`).
 * **Away from the neck it is `u`.** Where the longitudinal coordinate of `A⁻¹ z` on the end `q` is
   at most `R - 1` it is `u` (`TauCeti.Floer.preglueAffineEnd_of_le`), and near such points other
   than the moved centre `c + a e_q` of the end, where the coordinate is less than `R - 1`, it agrees
-  with `u` (`TauCeti.Floer.preglueAffineEnd_eventuallyEq_of_lt`).
+  with `u` (`TauCeti.Floer.preglueAffineEnd_eventuallyEq_of_lt`). On the output end recentred at a
+  real `c` it agrees with `u` near every point below the height `R - 1`, the recentred centre
+  included (`TauCeti.Floer.preglueAffineEnd_eventuallyEq_of_fst_positiveEndCoord_sub_lt`).
 * **In the moved end chart it is the translated pre-glued cylinder** for `R ≥ 1`
   (`TauCeti.Floer.preglueAffineEnd_comp_realChart_add_mul_comp_positiveEndChart`), and the
   translate `v(s - 2R, t)` beyond the height `R + 1`
@@ -255,6 +257,22 @@ theorem preglueAffineEnd_inf_eventuallyEq (ha : a ≠ 0) (hR : 1 ≤ R) :
     have h2 := (lt_fst_positiveEndCoord_inf_iff hz0).1 hlt
     rw [mul_zero, Real.exp_zero, mul_one] at h2
     exact absurd hz (not_lt.2 h2.le)
+
+/-- **Below the neck, the map pre-glued at the recentred output end is `u`.** For `R ≥ 1` and a
+real `c`, near every point whose longitudinal coordinate on the output end recentred at `c` is below
+`R - 1`, including the recentred centre `c`, the map `preglueAffineEnd c 1 ∞ x u v R` is `u`. -/
+theorem preglueAffineEnd_eventuallyEq_of_fst_positiveEndCoord_sub_lt {c : ℝ} (hR : 1 ≤ R)
+    (hz : (positiveEndCoord inf (z - (c, 0))).1 < R - 1) :
+    preglueAffineEnd c 1 inf x u v R =ᶠ[𝓝 z] u := by
+  by_cases hzc : Complex.equivRealProdCLM.symm z = c + 1 * inf.endCenter
+  · rw [endCenter_inf, mul_zero, add_zero] at hzc
+    -- Back in real coordinates, `z` is the recentred centre `c`.
+    have hz' : z = Complex.equivRealProdCLM c := by
+      rw [← hzc, ContinuousLinearEquiv.apply_symm_apply]
+    rw [hz']
+    exact preglueAffineEnd_inf_eventuallyEq one_ne_zero hR
+  · exact preglueAffineEnd_eventuallyEq_of_lt one_ne_zero hzc
+      (by rwa [TauCeti.Complex.realChart_sub_ofReal_div_one])
 
 /-- **The pre-glued map at a moved end is smooth.** If `u` is `Cⁿ` on an open set `U` avoiding the
 moved centre `c + a e_q` of the end `q`, the loop `x` and the map `v` are `Cⁿ` and of period one in
