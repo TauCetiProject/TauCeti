@@ -49,6 +49,8 @@ follow from the exact homotopy sequence of the pair `(C, Xⁿ)`.
 * `TauCeti.injective_homotopyGroupMap_skeletonLT`: `π_k(Xⁿ, a) → π_k(C, a)` is injective for
   `k < n`.
 * `TauCeti.isNConnected_inclusion_skeletonLT`: the inclusion `Xⁿ ↪ C` is an `n`-connected map.
+* `TauCeti.isNConnected_of_range_eq_skeletonLT`: an embedding onto the `n`-skeleton of a CW
+  structure on the whole space is `n`-connected.
 
 ## References
 
@@ -165,5 +167,23 @@ theorem isNConnected_inclusion_skeletonLT (hA : (skeletonLT C (n + 1) : Set X) =
   exists_joined := exists_joined_skeletonLT hA hAC
   injective k hk := injective_homotopyGroupMap_skeletonLT (by simpa using hk) hA hAC
   surjective k hk := surjective_homotopyGroupMap_skeletonLT (by simpa using hk) hA hAC
+
+/-- **An embedding onto the `n`-skeleton is `n`-connected.** If a CW structure `C`, relative to
+`D`, fills the whole space `X`, and an embedding `f : Z → X` maps onto its `n`-skeleton
+`skeletonLT C (n + 1)`, then `f` is an `n`-connected map: up to homeomorphisms of the source and of
+the target it is the inclusion of the skeleton. -/
+theorem isNConnected_of_range_eq_skeletonLT {Z : Type u} [TopologicalSpace Z] {f : C(Z, X)}
+    (hf : IsEmbedding f) (hC : C = univ) (hA : range f = skeletonLT C (n + 1)) :
+    f.IsNConnected n := by
+  subst hC
+  let e : Z ≃ₜ (skeletonLT (univ : Set X) (n + 1) : Set X) :=
+    hf.toHomeomorph.trans (Homeomorph.setCongr hA)
+  have hfe : f = (Homeomorph.Set.univ X).toContinuousMap.comp
+      ((ContinuousMap.inclusion (subset_univ _)).comp e.toContinuousMap) := by
+    ext z
+    rfl
+  rw [hfe, (Homeomorph.Set.univ X).isWeakHomotopyEquivalence.isNConnected_comp_iff,
+    e.isWeakHomotopyEquivalence.isNConnected_comp_iff']
+  exact isNConnected_inclusion_skeletonLT rfl (subset_univ _)
 
 end TauCeti

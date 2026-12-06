@@ -50,6 +50,10 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
   `(1 : Matrix n n α).submatrix id f` is injective over any non-associative semiring `α`.
 * `Matrix.submatrix_mul_submatrix_eq_one`: a left inverse restricts to any injectively indexed
   family of columns.
+* `Matrix.submatrix_one_mul_apply_eq_zero`, `Matrix.mul_submatrix_one_apply_eq_zero`,
+  `Matrix.apply_eq_zero_of_sub_one_eq_submatrix_one_mul`,
+  `Matrix.diagonal_mul_submatrix_one_eq_zero`: row/column support vanishing and diagonal
+  annihilation for coordinate-inclusion matrices `(1 : Matrix n n α).submatrix id σ`.
 
 ## Provenance
 
@@ -58,6 +62,14 @@ indices `e (β)` of a splitting `e : β ⊕ α ≃ ν` only sees the columns `e 
   of `grh-lean` (commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026
   Anthropic, PBC) from fields to any `[NonAssocSemiring α]` without `[Fintype n]` or
   `[DecidableEq m]`.
+* `Matrix.submatrix_one_mul_apply_eq_zero`, `Matrix.mul_submatrix_one_apply_eq_zero`,
+  `Matrix.apply_eq_zero_of_sub_one_eq_submatrix_one_mul`, and
+  `Matrix.diagonal_mul_submatrix_one_eq_zero` are adapted from
+  `New.DiscreteSeries.inclMatrix_mul_mul_conjTranspose_apply_eq_zero`,
+  `New.DiscreteSeries.apply_eq_zero_of_sub_one_eq_inclMatrix`, and
+  `New.DiscreteSeries.intDiagonal_mul_sub_one_eq_zero` in
+  `src/New/Appendix/DiscreteSeries/Localization.lean` of `grh-lean`
+  (commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -185,6 +197,49 @@ theorem submatrix_mul_submatrix_eq_one {l m n α : Type*} [Fintype n] [Decidable
     [DecidableEq m] [NonAssocSemiring α] {T : Matrix m n α} {v : Matrix n m α} {e : l → m}
     (he : Function.Injective e) (hT : T * v = 1) : T.submatrix e id * v.submatrix id e = 1 := by
   rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, hT, submatrix_one _ he]
+
+/-- Left multiplication by `(1 : Matrix n n α).submatrix id σ` vanishes on every row outside
+`Set.range σ`. -/
+theorem submatrix_one_mul_apply_eq_zero {m n p α : Type*} [Fintype m] [DecidableEq n]
+    [NonAssocSemiring α] {σ : m → n} (B : Matrix m p α) {i : n} (hi : i ∉ Set.range σ) (j : p) :
+    ((1 : Matrix n n α).submatrix id σ * B) i j = 0 := by
+  simp only [Matrix.mul_apply, submatrix_apply, id_eq, Matrix.one_apply]
+  refine Finset.sum_eq_zero fun x _ ↦ ?_
+  have hne : i ≠ σ x := fun h ↦ hi ⟨x, h.symm⟩
+  simp [hne]
+
+/-- Right multiplication by `(1 : Matrix p p α).submatrix τ id` vanishes on every column outside
+`Set.range τ`. -/
+theorem mul_submatrix_one_apply_eq_zero {n l p α : Type*} [Fintype l] [DecidableEq p]
+    [NonAssocSemiring α] {τ : l → p} (B : Matrix n l α) (i : n) {j : p} (hj : j ∉ Set.range τ) :
+    (B * (1 : Matrix p p α).submatrix τ id) i j = 0 := by
+  simp only [Matrix.mul_apply, submatrix_apply, id_eq, Matrix.one_apply]
+  refine Finset.sum_eq_zero fun x _ ↦ ?_
+  have hne : τ x ≠ j := fun h ↦ hj ⟨x, h⟩
+  simp [hne]
+
+/-- If `A - 1` is supported on the block `σ(m) × σ(m)` via `(1).submatrix id σ * (u * (1).submatrix
+σ id)`, then every off-diagonal entry `A i j` (`i ≠ j`) with `i ∉ Set.range σ` or
+`j ∉ Set.range σ` vanishes. -/
+theorem apply_eq_zero_of_sub_one_eq_submatrix_one_mul {m n α : Type*} [Fintype m]
+    [DecidableEq n] [NonAssocRing α] {σ : m → n} {u : Matrix m m α} {A : Matrix n n α}
+    (hA : A - 1 = (1 : Matrix n n α).submatrix id σ * (u * (1 : Matrix n n α).submatrix σ id))
+    {i j : n} (hij : i ≠ j) (h : i ∉ Set.range σ ∨ j ∉ Set.range σ) : A i j = 0 := by
+  have hsub : (A - 1) i j = A i j := by simp [hij]
+  rw [← hsub, hA]
+  rcases h with hi | hj
+  · exact submatrix_one_mul_apply_eq_zero _ hi j
+  · rw [Matrix.mul_apply]
+    exact Finset.sum_eq_zero fun y _ ↦ by
+      rw [mul_submatrix_one_apply_eq_zero u y hj, mul_zero]
+
+/-- A diagonal matrix vanishing on `σ(m)` annihilates `(1 : Matrix n n α).submatrix id σ` on the
+left. -/
+theorem diagonal_mul_submatrix_one_eq_zero {m n α : Type*} [Fintype n] [DecidableEq n]
+    [NonAssocSemiring α] {d : n → α} {σ : m → n} (hd : ∀ x : m, d (σ x) = 0) :
+    Matrix.diagonal d * (1 : Matrix n n α).submatrix id σ = 0 := by
+  ext i x
+  by_cases hi : i = σ x <;> simp [diagonal_mul, Matrix.one_apply, hi, hd]
 
 /-- `Matrix.submatrix` with fixed reindexings `r` of the rows and `c` of the columns, as an
 `R`-linear map. -/

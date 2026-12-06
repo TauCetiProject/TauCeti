@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Basic
-public import TauCeti.MeasureTheory.Function.Campanato
+public import TauCeti.MeasureTheory.Function.Campanato.HolderSpace
 import Mathlib.Topology.MetricSpace.Pseudo.Lemmas
 import TauCeti.Analysis.Normed.Module.InfDist
 
@@ -28,6 +28,9 @@ characterization of Hölder continuity, proved in `TauCeti.MeasureTheory.Functio
 with the measure density property, holds on every bounded Lipschitz domain: for `p ≥ 1` and
 `α > 0`, a locally integrable function on `Ω` agrees almost everywhere with an `α`-Hölder function
 on `Ω` exactly when it lies in the Campanato space `𝓛^{p, n + p α}(Ω)`, where `n` is the dimension.
+By the norm bounds of `TauCeti.MeasureTheory.Function.Campanato.HolderSpace`, on `Lᵖ(Ω)` the
+Campanato norm `‖f‖_{Lᵖ(Ω)} + [f]_{p, n + p α}` is moreover equivalent to the norm of the
+continuous representative in the bounded Hölder space `C^{0,α}(closure Ω)`.
 
 The exterior `(closure Ω)ᶜ` of a Lipschitz domain is again a Lipschitz domain with the same
 frontier, and its closure is `Ωᶜ` (see `TauCeti.Analysis.Sobolev.LipschitzDomain.Basic`). Applied
@@ -71,6 +74,11 @@ to `R` reduce to the radius `ρ` at the cost of the factor `ρ / R`.
   form `c μ(B(x, r)) ≤ μ(B(x, r) \ Ω)`, the exterior density hypothesis of the boundary estimates.
 * `Set.IsLipschitzDomain.exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top`: Campanato's
   characterization `𝓛^{p, n + p α}(Ω) = C^{0,α}(Ω)` on a bounded Lipschitz domain.
+* `exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormPow_rpow`, in the
+  namespace `Set.IsLipschitzDomain`: the norm of the Hölder representative in `C^{0,α}(closure Ω)`
+  is bounded by the Campanato norm, on a Lipschitz domain with compact frontier; the reverse bound
+  holds on every null-measurable set, with a finite constant when `μ(Ω) < ∞`
+  (`TauCeti.MeasureTheory.eLpNorm_add_campanatoSeminormPow_rpow_le_mul_enorm`).
 
 ## References
 
@@ -323,6 +331,31 @@ theorem exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top (hΩ : Ω.IsLi
   refine TauCeti.MeasureTheory.exists_holderOnWith_ae_eq_iff_campanatoSeminormPow_ne_top hα hp hc
     hΩ.isOpen.nullMeasurableSet hf fun x hx r hr hr' ↦ hdens x (subset_closure hx) r hr ?_
   linarith [(ENNReal.ofReal_le_iff_le_toReal hdiam).1 hr']
+
+/-- **Campanato's characterization with norms on a Lipschitz domain.** Let `Ω` be a Lipschitz
+domain with compact frontier, for instance a bounded one, in a space of dimension `n`, and let
+`α > 0` and `p ≥ 1`. There is a constant `C` such that every `f ∈ Lᵖ(Ω)` in the Campanato space
+`𝓛^{p,λ}(Ω)`, `λ = n + p α`, agrees almost everywhere on `Ω` with an element `g` of the bounded
+Hölder space `C^{0,α}(closure Ω)` of norm `‖g‖_∞ + [g]_α ≤ C (‖f‖_{Lᵖ(Ω)} + [f]_{p,λ})`, where
+`[f]_{p,λ}` is the `p`-th root of `campanatoSeminormPow`. On a bounded `Ω`, the reverse bound
+`TauCeti.MeasureTheory.eLpNorm_add_campanatoSeminormPow_rpow_le_mul_enorm` has a finite constant,
+and the two bounds identify `𝓛^{p,λ}(Ω)` with `C^{0,α}(closure Ω)` with equivalent norms. On an
+unbounded `Ω`, such as an exterior domain, `μ(Ω) = ∞` and the reverse bound is vacuous: only the
+bound above holds in general. -/
+theorem exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormPow_rpow
+    (hΩ : Ω.IsLipschitzDomain E) (hK : IsCompact (frontier Ω)) {α : ℝ≥0} (hα : 0 < α) {p : ℝ}
+    (hp : 1 ≤ p) :
+    ∃ C : ℝ≥0, ∀ f : F → G, MemLp f (ENNReal.ofReal p) (μ.restrict Ω) →
+      TauCeti.MeasureTheory.campanatoSeminormPow μ Ω p (finrank ℝ F + p * α) f ≠ ⊤ →
+      ∃ g : HolderSpace α (closure Ω) G,
+        (∀ᵐ x ∂μ.restrict Ω, ∀ hx : x ∈ closure Ω, g ⟨x, hx⟩ = f x) ∧
+        ‖g‖ₑ ≤ C * (eLpNorm f (ENNReal.ofReal p) (μ.restrict Ω) +
+          TauCeti.MeasureTheory.campanatoSeminormPow μ Ω p (finrank ℝ F + p * α) f ^ p⁻¹) := by
+  obtain ⟨c, hc, hdens⟩ := hΩ.exists_pos_mul_measure_closedBall_le_measure_closedBall_inter
+    (μ := μ) hK one_pos
+  exact
+    MeasureTheory.exists_holderSpace_ae_eq_and_enorm_le_mul_eLpNorm_add_campanatoSeminormPow_rpow
+      hα hp hc one_pos hΩ.isOpen.nullMeasurableSet fun x hx ↦ hdens x (subset_closure hx)
 
 end IsLipschitzDomain
 

@@ -165,6 +165,8 @@ Subgroup invariants restrict along subgroup inclusions via `Rep.invariantsInclus
   kernel of the action of a generator minus the identity.
 * `Representation.mem_invariants_iff_of_closure_eq_top`: invariance may be tested on a generating
   set.
+* `Representation.sub_mem_invariants_iff`: a difference `x - y` is invariant iff `x` and `y` have
+  the same coboundary.
 * `Representation.IsIrreducible.invariants_eq_bot`: a nontrivial irreducible representation has no
   nonzero invariant vector.
 * `Representation.IsIrreducible.invariants_eq_bot_of_finrank_ne_one`: the dimension-based
@@ -369,6 +371,13 @@ theorem mem_invariants_iff_of_closure_eq_top {k G V : Type*} [CommRing k] [Group
   | inv g _ hg =>
     conv_lhs => rw [← hg]
     rw [← mul_apply_eq_comp, ← map_mul, inv_mul_cancel, map_one, one_apply_eq_self]
+
+/-- A difference `x - y` is invariant exactly when `x` and `y` have the same coboundary
+`g ↦ ρ g x - x`. -/
+theorem sub_mem_invariants_iff {k G V : Type*} [CommRing k] [Group G] [AddCommGroup V]
+    [Module k V] (ρ : Representation k G V) {x y : V} :
+    x - y ∈ ρ.invariants ↔ ∀ g, ρ g x - x = ρ g y - y := by
+  simp only [mem_invariants, map_sub, sub_eq_sub_iff_sub_eq_sub]
 
 section Subrepresentation
 

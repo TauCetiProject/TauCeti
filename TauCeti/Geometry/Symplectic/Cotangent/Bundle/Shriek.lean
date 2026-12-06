@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Shriek.Lefschetz
+public import TauCeti.AlgebraicTopology.Cohomology.Shriek.Relative
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.OpenEmbedding
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.Orientation.Smooth
 public import TauCeti.Geometry.Manifold.FiberBundle.ChartedSpaceProd
@@ -53,7 +53,20 @@ The three inputs are the following.
   cohomology.
 
 With these, `π_!` is the composite of the inverse of Poincaré duality of `M`, the isomorphism
-`π^*` and Lefschetz duality of `D*M` (`TauCeti.HomologicalOrientation.bijective_shriekIntoRel`).
+`π^*` and Lefschetz duality of `D*M` (`TauCeti.HomologicalOrientation.bijective_shriekIntoRel`),
+for any orientation of the interior of `D*M`.
+
+For a continuous one-form `σ` and `0 < c` with `‖σ‖ + c ≤ 1`, let `Ū = {‖p - σ‖ ≤ c} ⊆ D*M` be
+the codisc bundle of radius `c` centred at `σ` (`TauCeti.CotangentBundle.centeredCodiscMap`). Its
+map `π_{U!} = j_{U!} ∘ π_!` in the cotangent criterion is bijective
+(`TauCeti.CotangentBundle.bijective_subdomainShriek_shriekIntoRel_centeredCodiscMap`): it is the
+shriek map of the projection `Ū → M`
+(`TauCeti.HomologicalOrientation.subdomainShriek_shriekIntoRel`), and `Ū` is a copy of `D*M` over
+`M`. So `ker π_{U!} = 0`. This holds also when `c < ‖σ‖`
+everywhere, so that `Ū` misses the zero section
+(`TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`), for instance for a suitably scaled
+one-form without zeros, which exists on `S³`: the criterion's shriek condition is not confined to
+domains containing the zero section (Barraud, Damian, Humilière and Oancea, Proposition 5.13).
 
 ## Main definitions
 
@@ -64,11 +77,14 @@ With these, `π_!` is the composite of the inverse of Poincaré duality of `M`, 
 
 * `TauCeti.CotangentBundle.bijective_shriekIntoRel_codiscBundle`: the shriek map of the
   projection `D*M → M` is bijective.
+* `TauCeti.CotangentBundle.bijective_subdomainShriek_shriekIntoRel_centeredCodiscMap`: the map
+  `π_{U!}` of a codisc bundle centred at a one-form is bijective.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953, Proposition 5.9 and its proof.
+  Applications to cotangent bundles*, arXiv:2404.07953, Proposition 5.9 and its proof, and
+  Proposition 5.13.
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   Section 3.3, Theorem 3.43 (Lefschetz duality), and Section 4.D (the Thom isomorphism).
 -/
@@ -122,22 +138,24 @@ variable [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentS
 manifold `M` without boundary of dimension `n`, with a homological orientation, the shriek map of
 the projection `π : D*M → M`,
 `π_! = D_{D*M} ∘ π^* ∘ D_M⁻¹ : H_q(M; L) → H_{q'}(D*M, S*M; L)` for `p + q = n` and
-`p + q' = dim T*M`, is bijective, for every abelian group `L`. Here `D*M` is oriented on its
-interior by the canonical symplectic form (`TauCeti.CotangentBundle.openCodiscOrientation`) and
-its boundary `S*M` is collared (`TauCeti.CotangentBundle.isCollared_inclusion_cosphereBundle`).
-This is the Thom isomorphism through which Barraud, Damian, Humilière and Oancea read the shriek
-maps of domains of `T*M` in their cotangent criterion. -/
+`p + q' = dim T*M`, is bijective, for every abelian group `L` and every homological orientation
+`o` of the interior of `D*M`, such as its orientation by the canonical symplectic form
+(`TauCeti.CotangentBundle.openCodiscOrientation`). Here the boundary `S*M` of `D*M` is collared
+(`TauCeti.CotangentBundle.isCollared_inclusion_cosphereBundle`). This is the Thom isomorphism
+through which Barraud, Damian, Humilière and Oancea read the shriek maps of domains of `T*M` in
+their cotangent criterion. -/
 theorem bijective_shriekIntoRel_codiscBundle [CompactSpace M] {n d : ℕ}
     (oM : HomologicalOrientation M E n) (hn : finrank ℝ E = n)
-    (hd : finrank ℝ (E × (E →L[ℝ] ℝ)) = d + 1) (L : ModuleCat.{0} ℤ) {p q q' : ℕ}
-    (hq : p + q = n) (hq' : p + q' = d + 1) :
-    Function.Bijective ((openCodiscOrientation hd).shriekIntoRel hd
+    (hd : finrank ℝ (E × (E →L[ℝ] ℝ)) = d + 1)
+    (o : HomologicalOrientation (openCodiscBundle 𝓘(ℝ, E) M) (E × (E →L[ℝ] ℝ)) (d + 1))
+    (L : ModuleCat.{0} ℤ) {p q q' : ℕ} (hq : p + q = n) (hq' : p + q' = d + 1) :
+    Function.Bijective (o.shriekIntoRel hd
       isOpenEmbedding_inclusion_openCodiscBundle range_inclusion_openCodiscBundle
       isCollared_inclusion_cosphereBundle oM hn L (codiscBundleProjHomotopyEquiv 𝓘(ℝ, E) M).toFun
       hq hq') := by
   -- `S*M` is a manifold of dimension `d`, one less than `T*M`; its manifold structure
   -- (`TauCeti.CotangentBundle.instIsManifoldCosphereBundle`) needs a smooth metric.
-  refine (openCodiscOrientation hd).bijective_shriekIntoRel hd
+  refine o.bijective_shriekIntoRel hd
     isOpenEmbedding_inclusion_openCodiscBundle range_inclusion_openCodiscBundle
     isCollared_inclusion_cosphereBundle oM hn L
     (G := Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ)
@@ -146,6 +164,60 @@ theorem bijective_shriekIntoRel_codiscBundle [CompactSpace M] {n d : ℕ}
   have := (codiscBundleProjHomotopyEquiv 𝓘(ℝ, E) M).isIso_singularCohomologyMap
     (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L p
   exact ConcreteCategory.bijective_of_isIso _
+
+/-! ### The shriek map of a codisc bundle centred at a one-form -/
+
+section Centered
+
+variable {σ : ∀ x : M, TangentSpace 𝓘(ℝ, E) x →L[ℝ] ℝ}
+  (hσ : Continuous fun x ↦ (TotalSpace.mk' (E →L[ℝ] ℝ) x (σ x) : CotangentBundle 𝓘(ℝ, E) M))
+  {c : ℝ} (hc : 0 < c) (hσc : ∀ x, ‖σ x‖ + c ≤ 1)
+
+/-- **The shriek map `π_{U!}` of a codisc bundle centred at a one-form is an isomorphism.** Let
+`M` be a compact oriented Riemannian manifold without boundary of dimension `n`, `σ` a continuous
+one-form and `0 < c` with `‖σ‖ + c ≤ 1`, and let `Ū = {‖p - σ‖ ≤ c} ⊆ D*M` be the codisc bundle of
+radius `c` centred at `σ`, embedded by `TauCeti.CotangentBundle.centeredCodiscMap`. For any
+orientation `o` of the interior of `D*M`, such as `TauCeti.CotangentBundle.openCodiscOrientation`,
+the Thom isomorphism `π_! : H_q(M; L) → H_{q'}(D*M, S*M; L)`
+followed by the codimension-zero shriek map `j_{U!} : H_{q'}(D*M, S*M; L) → H_{q'}(Ū, ∂U; L)`
+(`TauCeti.subdomainShriek`) is bijective, for every abelian group `L`: it is the shriek map of the
+projection `Ū → M`, a homotopy equivalence. So its kernel vanishes, also when `Ū` misses the zero
+section (`TauCeti.CotangentBundle.snd_centeredCodiscMap_ne_zero`); compare Barraud, Damian,
+Humilière and Oancea, Proposition 5.13. -/
+theorem bijective_subdomainShriek_shriekIntoRel_centeredCodiscMap [CompactSpace M] {n d : ℕ}
+    (oM : HomologicalOrientation M E n) (hn : finrank ℝ E = n)
+    (hd : finrank ℝ (E × (E →L[ℝ] ℝ)) = d + 1)
+    (o : HomologicalOrientation (openCodiscBundle 𝓘(ℝ, E) M) (E × (E →L[ℝ] ℝ)) (d + 1))
+    (L : ModuleCat.{0} ℤ) {p q q' : ℕ} (hq : p + q = n) (hq' : p + q' = d + 1) :
+    Function.Bijective fun y ↦
+      subdomainShriek L ((centeredCodiscMap hσ hc hσc).continuous.isClosedEmbedding
+          (injective_centeredCodiscMap hσ hc hσc))
+        isOpenEmbedding_inclusion_openCodiscBundle isCollared_inclusion_cosphereBundle
+        range_inclusion_openCodiscBundle
+        (isOpenEmbedding_centeredCodiscMap_comp_inclusion hσ hc hσc)
+        (range_centeredCodiscMap_comp_inclusion_subset hσ hc hσc) q'
+        (o.shriekIntoRel hd isOpenEmbedding_inclusion_openCodiscBundle
+          range_inclusion_openCodiscBundle isCollared_inclusion_cosphereBundle oM hn L
+          (codiscBundleProjHomotopyEquiv 𝓘(ℝ, E) M).toFun hq hq' y) := by
+  -- `j_{U!} ∘ π_!` is the shriek map of `π ∘ g`, and `π ∘ g` is the projection of `D*M`.
+  have hcomp : (codiscBundleProjHomotopyEquiv 𝓘(ℝ, E) M).toFun.comp (centeredCodiscMap hσ hc hσc) =
+      (codiscBundleProjHomotopyEquiv 𝓘(ℝ, E) M).toFun := by
+    ext z
+    rw [ContinuousMap.comp_apply]
+    exact (codiscBundleProjHomotopyEquiv_apply _).trans
+      ((proj_centeredCodiscMap hσ hc hσc z).trans (codiscBundleProjHomotopyEquiv_apply z).symm)
+  -- The interior of `Ū` is named as an open subset, whose charts come from those of `T*M`.
+  simp_rw [o.subdomainShriek_shriekIntoRel
+    (V := openCodiscBundle 𝓘(ℝ, E) M) hd
+    isOpenEmbedding_inclusion_openCodiscBundle range_inclusion_openCodiscBundle
+    isCollared_inclusion_cosphereBundle (injective_centeredCodiscMap hσ hc hσc)
+    isOpenEmbedding_inclusion_openCodiscBundle range_inclusion_openCodiscBundle
+    isCollared_inclusion_cosphereBundle (isOpenEmbedding_centeredOpenCodiscMap hσ hc hσc)
+    (inclusion_comp_centeredOpenCodiscMap hσ hc hσc) L oM hn _ hq hq', hcomp]
+  exact bijective_shriekIntoRel_codiscBundle oM hn hd
+    (o.comap (isOpenEmbedding_centeredOpenCodiscMap hσ hc hσc)) L hq hq'
+
+end Centered
 
 end CotangentBundle
 

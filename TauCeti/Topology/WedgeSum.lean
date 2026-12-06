@@ -49,6 +49,7 @@ the universal property `TauCeti.WedgeSum.lift`.
 * `TauCeti.WedgeSum.proj`: the retraction of a wedge sum onto one summand, collapsing the others
   to the base point. The retractions separate points, so a wedge sum of Hausdorff spaces is
   Hausdorff.
+* A finite wedge sum of compact spaces is compact, as a quotient of their disjoint union.
 * `TauCeti.WedgeSum.locallyPathConnectedSpace`: a wedge sum of locally path-connected spaces is
   locally path-connected.
 * `TauCeti.WedgeSum.contractibleSpace`: a wedge sum of spaces which deformation retract onto their
@@ -491,6 +492,11 @@ instance [∀ i, T2Space (X i)] : T2Space (WedgeSum x) :=
   .of_injective_continuous proj_injective (continuous_pi fun i => (proj x i).continuous)
 
 end Proj
+
+/-- **A finite wedge sum of compact spaces is compact**, as a quotient of the compact space
+`Unit ⊕ Σ i, X i`. -/
+instance [Finite ι] [∀ i, CompactSpace (X i)] : CompactSpace (WedgeSum x) :=
+  isQuotientMap_sumElim.surjective.compactSpace isQuotientMap_sumElim.continuous
 
 /-- **The wedge sum of path-connected spaces is path connected.** -/
 instance [∀ i, PathConnectedSpace (X i)] : PathConnectedSpace (WedgeSum x) := by

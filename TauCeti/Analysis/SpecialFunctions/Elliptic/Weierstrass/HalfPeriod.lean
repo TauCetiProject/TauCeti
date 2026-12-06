@@ -45,6 +45,8 @@ every prime.
 * `PeriodPair.deriv_derivWeierstrassP_eq_mul`: `℘''(u₁) = 2 (e₁ - e₂) (e₁ - e₃)`.
 * `PeriodPair.deriv_derivWeierstrassP_ne_zero`: `℘''(u) ≠ 0` at a point of order two, and
   `PeriodPair.scaledDiscr_mul_pow_three_eq_eight_mul_Δ`: `s_Λ(u) ℘''(u)³ = 8 Δ(Λ)` there.
+* `PeriodPair.weierstrassP_add_sub_mul_weierstrassP_sub`: the half-period involution
+  `(℘(z + t) - ℘(t)) (℘(z) - ℘(t)) = 3 ℘(t)² - g₂ / 4` at a point `t` of order two.
 * `PeriodPair.scaledDiscr_smul`: `s_{cΛ}(c u) = s_Λ(u)`, and `PeriodPair.scaledDiscr_add_coe`:
   `s_Λ(u + l) = s_Λ(u)` for `l ∈ Λ`.
 * `PeriodPair.scaledDiscr_add_add_eq`, `PeriodPair.scaledDiscr_mul_mul_eq`: over the three points
@@ -64,6 +66,9 @@ every prime.
   https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207
   (`PeriodPair.scaledDisc`, `PeriodPair.IsOrderTwo.scaledDisc_sum_prod`,
   `PeriodPair.IsOrderTwo.scaledDisc_mul_of_isogeny`).
+* The half-period involution follows `New.CMLattice.translatedX_mul_translatedX_add_t` in
+  `Lib/CM/Sigma/ThetaSections.lean` of the same folder and commit, there for a lattice normalised
+  by `℘''(t) = 2`.
 -/
 
 public noncomputable section
@@ -158,6 +163,19 @@ theorem deriv_derivWeierstrassP_ne_zero (hu : u ∉ L.lattice) (h2u : 2 * u ∈ 
   intro h0
   apply h.resolve_right (by norm_num)
   linear_combination -h0 / 2
+
+/-- **The half-period involution of `℘`.** At a point `t ∉ Λ` of order two,
+`(℘ (z + t) - ℘ (t)) (℘ (z) - ℘ (t)) = 3 ℘ (t)² - g₂ / 4` away from `Λ ∪ (t + Λ)`; the right side
+is `℘'' (t) / 2`. This is the addition theorem of `℘` with `℘' (t) = 0`. -/
+theorem weierstrassP_add_sub_mul_weierstrassP_sub {t z : ℂ} (ht : t ∉ L.lattice)
+    (h2t : 2 * t ∈ L.lattice) (hz : z ∉ L.lattice) (hzt : z + t ∉ L.lattice) :
+    (℘[L] (z + t) - ℘[L] t) * (℘[L] z - ℘[L] t) = 3 * ℘[L] t ^ 2 - L.g₂ / 4 := by
+  have hzt' : z - t ∉ L.lattice := fun h ↦ hzt (by
+    simpa [sub_add_eq_add_sub, two_mul, add_sub_assoc] using add_mem h h2t)
+  have hne := sub_ne_zero.mpr (L.weierstrassP_ne_of_sub_notMem hz ht h2t hzt')
+  rw [L.weierstrassP_add hz ht (sub_ne_zero.mp hne), (L.derivWeierstrassP_eq_zero_iff t).mpr h2t]
+  field_simp
+  linear_combination L.derivWeierstrassP_sq z hz + L.weierstrassP_cubic_eq_zero ht h2t
 
 /-! ### The scaled discriminant at a point -/
 

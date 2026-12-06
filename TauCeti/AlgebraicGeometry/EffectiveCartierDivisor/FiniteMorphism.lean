@@ -85,8 +85,8 @@ theorem IsEffectiveCartier.exists_principal_preimage (hI : I.IsEffectiveCartier)
   obtain ⟨a, ha⟩ := exists_principal_map_at_basePrime hI f ⟨U, hU⟩ p
   obtain ⟨b, hb, hspan⟩ := (I.ideal V).exists_mem_map_eq_span_singleton
     (Algebra.algebraMapSubmonoid A p.primeCompl) ha
-  obtain ⟨r, hr, hmul⟩ := Ideal.exists_notMem_smul_le_span_singleton_of_map_le_algebra
-    p (hI.fg_ideal V) hspan.le
+  obtain ⟨r, hr, hmul⟩ := Ideal.exists_mem_mul_mem_of_map_le_algebra p.primeCompl (hI.fg_ideal V)
+    (hspan.le.trans_eq (by rw [Ideal.map_span, Set.image_singleton]))
   let W := Y.affineBasicOpen (U := ⟨U, hU⟩) r
   have hyW : y ∈ W.val := (hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨y, hy⟩ r).mpr hr
   let a' : A := f.app U r

@@ -89,13 +89,16 @@ loops `-π i` in `TauCeti.CylinderSobolev.familyDomainTrajectoryOperator_sliceH1
 private theorem ae_cylinderOperator_shiftLoop_sliceH1L (x : H1 F) :
     ∀ᵐ s ∂μ₀, CircleSobolev.cylinderOperator 1 shiftLoop (sliceH1L F x) s =
       sliceLpₗᵢ (shiftOperator x) s := by
+  have hM : ∀ᵐ z ∂stripMeasure, ∀ v : F × F × F,
+      Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
+        (fun t : ℝ ↦ shiftLoop t) z v =
+        v.2.1 + Complex.I • (v.2.2 - (fun _ : ℝ ↦ shiftLoop (F := F)) z.1 z.2 v.1) :=
+    ae_of_all _ fun z v ↦ by
+      rw [Floer.stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply]
   have h := familyDomainTrajectoryOperator_sliceH1L_ae_eq (S := fun _ ↦ shiftLoop)
-    (M := Floer.stationaryJetCoeff (fun _ ↦ AlmostComplexStructure.ofComplexModule F)
-      fun t : ℝ ↦ shiftLoop t) continuous_const
-    ⟨‖shiftLoop (F := F)‖, fun _ ↦ shiftLoop.norm_coe_le_norm⟩
-    (ae_of_all _ fun z v ↦ by
-      rw [Floer.stationaryJetCoeff_apply, AlmostComplexStructure.ofComplexModule_apply])
-    (memLp_top_const _).coeFn_toLp x
+    (memLp_of_ae_apply_eq continuous_const
+      ⟨‖shiftLoop (F := F)‖, fun _ ↦ shiftLoop.norm_coe_le_norm⟩ hM)
+    hM (memLp_top_const _).coeFn_toLp x
   rw [WeakDerivStep.familyDomainTrajectoryOperator_toLp_const,
     ← CircleSobolev.cylinderOperator_def] at h
   rwa [shiftOperator, Floer.stationarySobolevOperator_def, ContinuousLinearMap.comp_apply,

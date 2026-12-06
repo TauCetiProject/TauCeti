@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy
+public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Basic
 
 /-!
 # Row sorting of PBW translates of Young symmetrizers

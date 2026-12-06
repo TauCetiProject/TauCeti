@@ -9,6 +9,7 @@ public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Matrix.Block
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
@@ -65,6 +66,10 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   `Matrix.principalMinorProd_transpose`, `Matrix.principalMinorProd_map`: the weight zero, the
   identity matrix, constant weights (`m_k(g) = det(g)^k`), scalar multiples, transposition and
   field homomorphisms.
+* `Matrix.principalMinorProd_eq_one_of_eq_one_of_ne_zero`,
+  `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero`: an invertible matrix equal to the
+  identity on all nonzero-weight rows has `m_w(x) = 1`, and if it is also block triangular for `w`,
+  left multiplication by `x` preserves `m_w`.
 
 ## References
 
@@ -72,8 +77,13 @@ ranking of the indices, then `m_w(b) = ∏_a b_aa ^ w_a`
   253–311.
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
-  (Apache 2.0): the definition here follows `New.weightMinors`, and `Matrix.diagChar`
-  follows `New.diagChar`, in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`.
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): the definition here follows `New.weightMinors`,
+  `Matrix.diagChar` follows `New.diagChar` in `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`,
+  and `Matrix.principalMinorProd_eq_one_of_eq_one_of_ne_zero` /
+  `Matrix.principalMinorProd_mul_of_eq_one_of_ne_zero` are adapted from
+  `New.DiscreteSeries.principalMinor_eq_ite_det` and
+  `New.DiscreteSeries.weightMinors_mul_eq_of_zero_weight_block` in
+  `src/New/Appendix/DiscreteSeries/Localization.lean`.
 -/
 
 public section
@@ -277,7 +287,7 @@ theorem principalMinorProd_const (g : Matrix ι ι K) (k : ℤ) :
     rcases eq_or_ne k 0 with rfl | hk
     · exact (principalMinorProd_zero g).trans (zpow_zero _).symm
     obtain ⟨a⟩ : Nonempty ι := not_isEmpty_iff.mp fun _ ↦ one_ne_zero (det_isEmpty.symm.trans hg)
-    rw [principalMinorProd_eq_zero_of_det_eq_zero hg (a := a) hk, hg, zero_zpow k hk]
+    rw [principalMinorProd_eq_zero_of_det_eq_zero hg (a := a) hk, hg, _root_.zero_zpow k hk]
   rw [principalMinorProd_eq_prod_Ioc hg (N := k.natAbs) fun _ ↦ le_rfl,
     ← prod_Ioc_ite_div_ite_eq_zpow hg le_rfl]
   refine prod_congr rfl fun t _ ↦ ?_
@@ -292,6 +302,40 @@ theorem principalMinorProd_smul {c : K} (hc : c ≠ 0) (g : Matrix ι ι K) (w :
     (c • g).principalMinorProd w = c ^ (∑ a, w a) * g.principalMinorProd w := by
   rw [smul_eq_diagonal_mul, (blockTriangular_diagonal _).principalMinorProd_mul_left,
     principalMinorProd_diagonal fun _ ↦ hc, prod_zpow_eq_zpow_sum_of_isUnit _ hc.isUnit]
+
+/-- An invertible matrix that agrees with the identity on every row `i` with `w i ≠ 0` has
+`m_w(x) = 1`: its superlevel principal minor on `{a | t ≤ w a}` is `det x` for `t ≤ 0` and `1`
+for `t > 0`. -/
+theorem principalMinorProd_eq_one_of_eq_one_of_ne_zero {x : Matrix ι ι K} (hx_det : x.det ≠ 0)
+    {w : ι → ℤ} (hx : ∀ i j : ι, w i ≠ 0 → x i j = (1 : Matrix ι ι K) i j) :
+    x.principalMinorProd w = 1 := by
+  rw [principalMinorProd_def]
+  refine prod_eq_one fun t _ ↦ ?_
+  set s : Finset ι := univ.filter fun a ↦ t ≤ w a
+  have hs : ∀ i, w i = 0 → (i ∈ s ↔ t ≤ 0) := fun i hi ↦ by simp [s, hi]
+  clear_value s
+  by_cases ht : t ≤ 0
+  · have hcol : ∀ k ∉ Set.range (Function.Embedding.subtype (· ∈ s)), ∀ i,
+        xᵀ i k = (1 : Matrix ι ι K) i k := fun k hk i ↦ by
+      rw [← transpose_one, transpose_apply, transpose_apply]
+      exact hx k i fun h0 ↦ hk ⟨⟨k, (hs k h0).2 ht⟩, rfl⟩
+    rw [ite_eq_left ht, div_eq_one_iff_eq hx_det, ← det_transpose,
+      det_eq_det_submatrix_of_col_eq_one xᵀ _ hcol, principalMinor_def, ← transpose_submatrix,
+      det_transpose, Function.Embedding.coe_subtype]
+  · rw [ite_eq_right ht, div_one]
+    have h1 : x.submatrix (Subtype.val : s → ι) (Subtype.val : s → ι) = 1 := by
+      ext ⟨i, hi⟩ ⟨j, hj⟩
+      simp [hx i j fun h0 ↦ ht ((hs i h0).1 hi), Matrix.one_apply, Subtype.ext_iff]
+    rw [principalMinor_def, h1, det_one]
+
+/-- Left multiplication by an invertible matrix `x` that is block triangular for `w` and agrees
+with the identity on all nonzero-weight rows preserves `m_w`. -/
+theorem principalMinorProd_mul_of_eq_one_of_ne_zero {x : Matrix ι ι K} (hx_det : x.det ≠ 0)
+    {w : ι → ℤ} (hx_tri : x.BlockTriangular w)
+    (hx : ∀ i j : ι, w i ≠ 0 → x i j = (1 : Matrix ι ι K) i j) (y : Matrix ι ι K) :
+    (x * y).principalMinorProd w = y.principalMinorProd w := by
+  rw [hx_tri.principalMinorProd_mul_left, principalMinorProd_eq_one_of_eq_one_of_ne_zero hx_det hx,
+    one_mul]
 
 section DiagCharAdd
 

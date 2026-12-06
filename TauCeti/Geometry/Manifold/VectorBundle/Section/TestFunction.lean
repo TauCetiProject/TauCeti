@@ -12,6 +12,7 @@ import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Distribution.TestFunction.Basic
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Distribution.TestFunction.SmulLeft
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalFrameCoeff
 
 /-!
 # Native test functions in bundle charts
@@ -318,15 +319,10 @@ private theorem contDiff_chartCoeffFun {L₀ : Compacts E} (hL₀ : (L₀ : Set 
   rw [contDiff_iff_contDiffAt]
   intro y
   by_cases hy : y ∈ c.target
-  · have hsec : ContMDiffAt I 𝓘(ℝ, F) n (fun x ↦ (t ⟨x, s x⟩).2) (c.symm y) :=
-      (t.contMDiffAt_section_iff (hct (c.map_target hy))).1 (s.contMDiff (c.symm y))
-    have hcomp : ContDiffAt ℝ n (fun z ↦ (t ⟨c.symm z, s (c.symm z)⟩).2) y :=
-      contMDiffAt_iff_contDiffAt.1 <|
-        hsec.comp y (hc_symm.contMDiffAt (c.open_target.mem_nhds hy))
-    refine hcomp.congr_of_eventuallyEq ?_
+  · refine (c.contDiffAt_continuousLinearMapAt_symm_apply t hc_symm s hy
+      (hct (c.map_target hy))).congr_of_eventuallyEq ?_
     filter_upwards [c.open_target.mem_nhds hy] with z hz
-    simp only [chartCoeffFun, hz, ↓reduceIte,
-      t.continuousLinearMapAt_apply_of_mem (R := ℝ) (hct (c.map_target hz))]
+    exact chartCoeffFun_of_mem t c s hz
   · have hyL₀ : y ∉ (L₀ : Set E) := fun h ↦ hy (hL₀ h)
     refine (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_
     filter_upwards [L₀.isCompact.isClosed.isOpen_compl.mem_nhds hyL₀] with z hz

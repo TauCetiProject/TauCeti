@@ -47,6 +47,8 @@ and nothing here assumes finite dimension.
 
 * `TauCeti.CotangentBundle.liouvilleForm`: the Liouville one-form on `T*M`.
 * `TauCeti.CotangentBundle.inChartAt_liouvilleForm`: its chart formula `Σ pᵢ dqᵢ`.
+* `TauCeti.CotangentBundle.liouvilleForm_apply_eq_zero_of_mem_ker`: it vanishes on vertical
+  vectors.
 * `TauCeti.CotangentBundle.mpullback_liouvilleForm`: its pullback by the section of a one-form.
 * `TauCeti.CotangentBundle.symplecticForm`: the canonical symplectic form `ω = -dλ`.
 * `TauCeti.CotangentBundle.inChartAt_symplecticForm_apply`: its chart formula.
@@ -164,6 +166,16 @@ theorem liouvilleForm_apply (z : CotangentBundle I M)
       z.snd (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I (π (E →L[ℝ] ℝ)
         (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) z (v 0)) :=
   (rfl)
+
+/-- **The Liouville form vanishes on vertical vectors.** At a covector `z`, `λ_z(v) = z(dπ v)`
+is zero when `v` is tangent to the fibre. -/
+theorem liouvilleForm_apply_eq_zero_of_mem_ker {z : CotangentBundle I M}
+    {v : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z}
+    (hv : v ∈ (mfderiv (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) I
+      (TotalSpace.proj : CotangentBundle I M → M) z).ker) :
+    (liouvilleForm I M).val z ![v] = 0 := by
+  rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
+  rw [liouvilleForm_apply, Matrix.cons_val_zero, hv, map_zero]
 
 /-- **Chart formula for the Liouville form.** In every preferred chart of the cotangent bundle,
 with coordinates `(q, p)`, the Liouville form is the linear Liouville form

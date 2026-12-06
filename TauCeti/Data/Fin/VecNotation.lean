@@ -33,6 +33,8 @@ multilinear map in four arguments is stated as `f (m ∘ σ) = c • f m`.
 * `Matrix.comp_vec2`: `f ∘ ![a₀, a₁] = ![f a₀, f a₁]`.
 * `TauCeti.eq_of_smul_vecCons_one_eq`: rows of the form `![x, 1]` have unique first coordinates
   up to scalar rescaling.
+* `TauCeti.update_const_finCongr_symm_one`: a family on `Fin n`, `n = 2`, constant except at
+  slot `1`, is the pair `![a, b]` reindexed along `finCongr`.
 * `Matrix.update_vec4_zero`, `Matrix.update_vec4_one`, `Matrix.update_vec4_two`,
   `Matrix.update_vec4_three`: `Function.update ![a₀, a₁, a₂, a₃] i p` for each slot `i`.
 * `Matrix.vec4_comp_swap_pairs`: a four-tuple precomposed with `Equiv.swap 0 2 * Equiv.swap 1 3`.
@@ -94,3 +96,12 @@ theorem TauCeti.eq_of_smul_vecCons_one_eq {R : Type*} [Monoid R] {x y : R} {a : 
   have ha : a = 1 := by
     simpa [Pi.smul_apply, smul_eq_mul] using congrFun h 1
   simpa [ha] using congrFun h 0
+
+/-- A family on `Fin n`, `n = 2`, constant except at slot `1`, is the pair `![a, b]` reindexed
+along `finCongr`. This is the form in which a multilinear map in `n = 2` arguments, used as a
+linear map in its second slot, is evaluated on a pair. -/
+theorem TauCeti.update_const_finCongr_symm_one {α : Type*} {n : ℕ} (h : n = 2) (a b : α) :
+    Function.update (fun _ : Fin n ↦ a) ((finCongr h).symm 1) b = ![a, b] ∘ finCongr h := by
+  subst h
+  funext i
+  fin_cases i <;> rfl

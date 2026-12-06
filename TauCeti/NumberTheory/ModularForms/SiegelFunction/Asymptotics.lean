@@ -28,6 +28,9 @@ expansion in `q`. In the same way every integral power `g_r^m` with `r ∉ ℤ²
 change `‖g_r‖` (`TauCeti.ModularForm.norm_siegelFunction_fract`); this bounds products of Siegel
 functions at the cusps, so that they extend to meromorphic functions on modular curves.
 
+The logarithmic limit at infinity also holds for arbitrary real parameters outside `ℤ²`,
+with logarithmic order `B₂({r₁})/2`.
+
 ## References
 
 * D. S. Kubert, S. Lang, *Modular Units*, Chapter 2, §1.
@@ -36,7 +39,7 @@ functions at the cusps, so that they extend to meromorphic functions on modular 
 
 public section
 
-open Complex Filter
+open Complex Filter Matrix
 open UpperHalfPlane hiding I
 open scoped Real Topology
 
@@ -162,6 +165,15 @@ private theorem eq_fract_add_floor (r : Fin 2 → ℝ) :
     r = ![Int.fract (r 0), r 1] + fun i ↦ ((![⌊r 0⌋, 0] : Fin 2 → ℤ) i : ℝ) := by
   ext i; fin_cases i <;> simp [Int.fract_add_floor]
 
+/-- Taking the fractional part of the first coordinate preserves nonintegrality in `ℤ²`. -/
+private theorem fract_vec_ne_intCast {r : Fin 2 → ℝ}
+    (hr : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ)) :
+    ∀ s : Fin 2 → ℤ, ![Int.fract (r 0), r 1] ≠ fun i ↦ (s i : ℝ) :=
+  fun s h ↦ hr (s + ![⌊r 0⌋, 0]) <| (eq_fract_add_floor r).trans <| by
+    rw [h]
+    ext i
+    simp
+
 /-- Moving `r₁` into `[0, 1)` by an integral translation does not change `‖g_r‖`. -/
 theorem norm_siegelFunction_fract (r : Fin 2 → ℝ) {τ : ℂ} (hτ : 0 < τ.im) :
     ‖siegelFunction r τ‖ = ‖siegelFunction ![Int.fract (r 0), r 1] τ‖ := by
@@ -176,11 +188,7 @@ theorem isBigO_siegelFunction_zpow {r : Fin 2 → ℝ} (hr : ∀ s : Fin 2 → �
     (fun τ : ℍ ↦ siegelFunction r τ ^ m) =O[atImInfty]
       fun τ ↦ Real.exp (-(π * m * bernoulliFun 2 (Int.fract (r 0))) * τ.im) := by
   set r' : Fin 2 → ℝ := ![Int.fract (r 0), r 1]
-  have hr' : ∀ s : Fin 2 → ℤ, r' ≠ fun i ↦ (s i : ℝ) := fun s h ↦
-    hr (s + ![⌊r 0⌋, 0]) <| (eq_fract_add_floor r).trans <| by
-      rw [show ![Int.fract (r 0), r 1] = r' from rfl, h]
-      ext i
-      simp
+  have hr' := fract_vec_ne_intCast hr
   have hlim := tendsto_norm_siegelFunction_div_rpow (r := r') (Int.fract_nonneg _)
     (Int.fract_lt_one _)
   have hbdd := ((hlim.zpow₀ m (Or.inl (leadingCoeff_ne_zero hr'))).isBigO_one ℝ).mul
@@ -197,5 +205,17 @@ theorem isBigO_siegelFunction_zpow {r : Fin 2 → ℝ} (hr : ∀ s : Fin 2 → �
     ring_nf
   rw [← hpow, div_zpow, div_mul_cancel₀ _ (zpow_ne_zero _ (Real.rpow_pos_of_pos hA _).ne'),
     norm_zpow, norm_siegelFunction_fract r τ.im_pos]
+
+/-- The logarithmic q-order at infinity for an arbitrary parameter outside `ℤ²` is
+`B₂({r₁})/2`; no choice of representative for `r₁` is needed. -/
+theorem tendsto_log_norm_siegelFunction_div_log_norm_q_fract {r : Fin 2 → ℝ}
+    (hr : ∀ s : Fin 2 → ℤ, r ≠ fun i ↦ (s i : ℝ)) :
+    Tendsto (fun τ : ℍ ↦ Real.log ‖siegelFunction r τ‖ /
+      Real.log ‖cexp (2 * π * I * (τ : ℂ))‖) atImInfty
+      (𝓝 (bernoulliFun 2 (Int.fract (r 0)) / 2)) := by
+  have h := tendsto_log_norm_siegelFunction_div_log_norm_q
+    (r := ![Int.fract (r 0), r 1]) (Int.fract_nonneg _) (Int.fract_lt_one _)
+    (fract_vec_ne_intCast hr)
+  exact h.congr (fun τ ↦ by rw [norm_siegelFunction_fract r τ.im_pos])
 
 end TauCeti.ModularForm

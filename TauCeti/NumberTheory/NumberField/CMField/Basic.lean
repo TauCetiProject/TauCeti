@@ -58,6 +58,7 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.star_eq_complexConj`: the star structure of a CM field is its complex
   conjugation, `TauCeti.NumberField.IsCMField.exists_star_ne_self`: it is not the identity, and
   `NumberField.IsCMField.complexConj_trans_complexConj`: it is an involution.
+* `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
 * `AlgEquiv.eq_one_or_eq_restrictScalars_complexConj`: the two automorphisms of an imaginary
@@ -141,6 +142,11 @@ conjugation. -/
 @[simp]
 theorem star_eq_complexConj (x : K) : star x = complexConj K x :=
   (rfl)
+
+variable {K} in
+/-- `x · conj x` lies in the maximal real subfield. -/
+theorem mul_star_mem_maximalRealSubfield (x : K) : x * star x ∈ K⁺ := by
+  rw [← complexConj_eq_self_iff, ← star_eq_complexConj, star_mul, star_star, mul_comm]
 
 /-- Complex conjugation on a CM field is not the identity. -/
 theorem _root_.TauCeti.NumberField.IsCMField.exists_star_ne_self : ∃ z : K, star z ≠ z := by

@@ -15,7 +15,8 @@ invariance of the range of a group homomorphism under precomposition with a surj
 commutativity of the range as pairwise commutation of values, the compatibility of ranges and
 kernels with a commutative square, the range and kernel of the pointwise inverse of a homomorphism
 into a commutative group, the kernel of a pointwise product of homomorphisms, the kernel of a
-homomorphism into a product, and the homomorphism between the ranges of two homomorphisms out of the
+homomorphism into a product, the kernel of a homomorphism into `Multiplicative A` as an additive
+homomorphism, and the homomorphism between the ranges of two homomorphisms out of the
 same group when the first kernel lies in the second, an isomorphism when the kernels are equal (from
 the codomain of the first when it is surjective).
 
@@ -40,12 +41,16 @@ the codomain of the first when it is surjective).
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
+* `MonoidHom.ker_toAdditiveLeft`: the kernel of `f : G →* Multiplicative A` viewed as an additive
+  homomorphism is its kernel viewed as an additive subgroup.
 * `MonoidHom.rangeHom`: for `f : C →* N` and `g : C →* N'` with `f.ker ≤ g.ker`, the
   homomorphism `f.range →* g.range` sending `f c` to `g c`.
 * `MonoidHom.rangeEquivRange`: for `f.ker = g.ker`, the isomorphism `f.range ≃* g.range` sending
   `f c` to `g c`.
 * `MonoidHom.equivRangeOfSurjective`: for surjective `f : C →* N` with `f.ker = g.ker`, the
   isomorphism `N ≃* g.range` sending `f c` to `g c`.
+* `MonoidHom.extend_subtype_comp_mul_of_mem_map_ker`: extending `f ∘ red` from a subgroup `H ≤ G`
+  by zero is right-invariant under `red.ker.map H.subtype`.
 * `Subgroup.sup_hom_ext`: homomorphisms out of a join are determined by their restrictions.
 -/
 
@@ -156,6 +161,14 @@ theorem ker_pi {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)] (f : �
   ext x
   simp [mem_ker, Subgroup.mem_iInf, funext_iff]
 
+/-- The kernel of `f : G →* Multiplicative A`, viewed as an additive homomorphism
+`Additive G →+ A`, is the kernel of `f` viewed as an additive subgroup. This is the
+`toAdditiveLeft` version of `MonoidHom.coe_toAdditive_ker`. -/
+@[simp]
+theorem ker_toAdditiveLeft {A : Type*} [AddZeroClass A] (f : G →* Multiplicative A) :
+    (MonoidHom.toAdditiveLeft f).ker = Subgroup.toAddSubgroup f.ker :=
+  rfl
+
 section rangeEquivRange
 
 variable {C N N' : Type*} [Group C] [Group N] [Group N'] (f : C →* N) (g : C →* N')
@@ -249,6 +262,21 @@ theorem equivRangeOfSurjective_symm_rangeRestrict (hf : Function.Surjective f)
   rw [MulEquiv.symm_apply_eq, equivRangeOfSurjective_apply]
 
 end rangeEquivRange
+
+/-- Extending `f ∘ red` from a subgroup `H ≤ G` by zero is right-invariant under
+`red.ker.map H.subtype`. -/
+theorem extend_subtype_comp_mul_of_mem_map_ker {Q A : Type*} [Group Q] [Zero A]
+    {H : Subgroup G} (red : H →* Q) (f : Q → A) (g k : G)
+    (hk : k ∈ red.ker.map H.subtype) :
+    Function.extend H.subtype (f ∘ red) 0 (g * k) =
+      Function.extend H.subtype (f ∘ red) 0 g := by
+  rcases hk with ⟨k, hk, rfl⟩
+  by_cases hg : g ∈ H
+  · lift g to H using hg
+    rw [H.subtype_apply, ← H.coe_mul]
+    simp only [Subgroup.coe_subtype, Subtype.val_injective.extend_apply, Function.comp_apply,
+      map_mul, MonoidHom.mem_ker.mp hk, mul_one]
+  · simp [H.mul_mem_cancel_right k.property, hg]
 
 end MonoidHom
 

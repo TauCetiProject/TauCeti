@@ -19,10 +19,12 @@ Characteristic-map lemmas describe their continuity on the closed unit ball (bun
 `0`-skeleton, or `TauCeti.cellPathIn` with values in the complex), how open cells sit outside the
 lower skeleton, how their coordinates are unique, and how cells account for points in consecutive
 skeleta, so that a map sends `skeletonLT C (n + 1)` into a set exactly when it does so on
-`skeletonLT C n` and on the closed `n`-cells (`TauCeti.mapsTo_skeletonLT_succ_iff`). Every point of
-the complex lies in some skeleton above any given level, which gives induction principles over the
-skeleta (`TauCeti.forall_mem_skeletonLT_of_map`, `TauCeti.forall_mem_complex_of_map`). With a single
-`0`-cell, the `0`-skeleton is the base together with that point
+`skeletonLT C n` and on the closed `n`-cells (`TauCeti.mapsTo_skeletonLT_succ_iff`). The cells of
+dimension below `n + 1` are the `n`-cells and those of dimension below `n`
+(`TauCeti.cellLtSuccEquiv`). Every point of the complex lies in some skeleton above any given
+level, which gives induction principles over the skeleta (`TauCeti.forall_mem_skeletonLT_of_map`,
+`TauCeti.forall_mem_complex_of_map`). With a single `0`-cell, the `0`-skeleton is the base together
+with that point
 (`TauCeti.skeletonLT_one_eq_insert`); the centre of a `0`-cell is a point of the `0`-skeleton
 (`TauCeti.zeroCellCenter`). A subset of the `0`-skeleton is closed exactly when its trace on the
 base is (`TauCeti.isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one`), so a map from a
@@ -141,6 +143,46 @@ def cellPathIn (j : cell C 1) :
 lemma coe_cellPathIn_apply (j : cell C 1) (t : unitInterval) :
     (cellPathIn C j t : X) = cellPath C j t :=
   (rfl)
+
+variable (C) in
+/-- The cells of dimension below `n + 1` are the `n`-cells and the cells of dimension below `n`. -/
+@[expose] def cellLtSuccEquiv (n : ℕ) :
+    cell C n ⊕ {c : Σ m, cell C m // c.fst < n} ≃ {c : Σ m, cell C m // c.fst < n + 1} where
+  toFun := Sum.elim (fun j ↦ ⟨⟨n, j⟩, Nat.lt_succ_self n⟩)
+    fun c ↦ ⟨c.val, c.property.trans (Nat.lt_succ_self n)⟩
+  invFun c := if h : c.val.fst < n then .inr ⟨c.val, h⟩ else
+    .inl (cast (congrArg (cell C) (by have := c.property; lia)) c.val.snd)
+  left_inv x := by
+    rcases x with j | c
+    · simp only [Sum.elim_inl, Nat.lt_irrefl, ↓reduceDIte]
+      exact congrArg Sum.inl (cast_eq _ _)
+    · simp [c.property]
+  right_inv := by
+    rintro ⟨⟨m, j⟩, hm⟩
+    by_cases h : m < n
+    · simp [h]
+    · obtain rfl : m = n := by lia
+      simp
+
+@[simp]
+lemma cellLtSuccEquiv_apply_inl (n : ℕ) (j : cell C n) :
+    cellLtSuccEquiv C n (.inl j) = ⟨⟨n, j⟩, Nat.lt_succ_self n⟩ :=
+  (rfl)
+
+@[simp]
+lemma cellLtSuccEquiv_apply_inr (n : ℕ) (c : {c : Σ m, cell C m // c.fst < n}) :
+    cellLtSuccEquiv C n (.inr c) = ⟨c.val, c.property.trans (Nat.lt_succ_self n)⟩ :=
+  (rfl)
+
+@[simp]
+lemma cellLtSuccEquiv_symm_apply_mk_self (n : ℕ) (j : cell C n) (h : n < n + 1) :
+    (cellLtSuccEquiv C n).symm ⟨⟨n, j⟩, h⟩ = .inl j :=
+  (Equiv.symm_apply_eq _).2 rfl
+
+@[simp]
+lemma cellLtSuccEquiv_symm_apply_of_lt (n : ℕ) (c : Σ m, cell C m) (h : c.fst < n + 1)
+    (hc : c.fst < n) : (cellLtSuccEquiv C n).symm ⟨c, h⟩ = .inr ⟨c, hc⟩ :=
+  (Equiv.symm_apply_eq _).2 rfl
 
 variable [T2Space X] (C)
 
