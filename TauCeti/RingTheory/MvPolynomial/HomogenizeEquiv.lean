@@ -248,6 +248,7 @@ theorem eval_aeval_option_elim_one_X (x : σ → R) (F : MvPolynomial (Option σ
   simpa only [aeval_eq_eval] using aeval_aeval_option_elim_one_X x F
 
 /-- Differentiating in an affine variable `Xⱼ` commutes with setting `X₀ = 1`. -/
+@[simp]
 theorem pderiv_aeval_option_elim_one_X (j : σ) (F : MvPolynomial (Option σ) R) :
     pderiv j (aeval (Option.elim' 1 X) F) =
       aeval (Option.elim' 1 (X : σ → MvPolynomial σ R)) (pderiv (some j) F) := by
@@ -315,9 +316,8 @@ theorem aeval_coneChartHomogenize_of_eq_one {w : ι → A} {i : ι} (hw : w i = 
           rw [coneChartHomogenize, aeval_rename]
           congr 1; ext (_ | l) <;> simp [hw]
     _ = aeval w (aeval (Option.elim' 1 X)
-          (homogenizeEquiv ι k P.totalDegree f : MvPolynomial (Option ι) k)) := by
-          rw [comp_aeval_apply]
-          congr 1; ext (_ | l) <;> simp
+          (homogenizeEquiv ι k P.totalDegree f : MvPolynomial (Option ι) k)) :=
+          (aeval_aeval_option_elim_one_X w _).symm
     _ = aeval w P := by
           rw [aeval_homogenizeEquiv_one_X]
 
