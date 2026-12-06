@@ -331,12 +331,12 @@ theorem orthogonalSum_mem_discriminantKernel_iff {f : Isometry L L} {g : Isometr
       f ∈ discriminantKernel L ∧ g ∈ discriminantKernel M := by
   simp only [discriminantKernel, MonoidHom.mem_ker, discriminantGroupHom_apply]
   refine ⟨fun h ↦ ⟨LinearEquiv.ext fun a ↦ ?_, LinearEquiv.ext fun b ↦ ?_⟩, fun ⟨hf, hg⟩ ↦ ?_⟩
-  · simpa [h] using (congrArg Prod.fst (discriminantGroupOrthogonalSumEquiv_discriminantGroupEquiv
+  · simpa [h] using (congrArg Prod.fst (discriminantGroupOrthogonalSumEquiv_orthogonalSum
       f g ((L.discriminantGroupOrthogonalSumEquiv M).symm (a, 0)))).symm
-  · simpa [h] using (congrArg Prod.snd (discriminantGroupOrthogonalSumEquiv_discriminantGroupEquiv
+  · simpa [h] using (congrArg Prod.snd (discriminantGroupOrthogonalSumEquiv_orthogonalSum
       f g ((L.discriminantGroupOrthogonalSumEquiv M).symm (0, b)))).symm
   · refine LinearEquiv.ext fun c ↦ (L.discriminantGroupOrthogonalSumEquiv M).injective ?_
-    rw [discriminantGroupOrthogonalSumEquiv_discriminantGroupEquiv, hf, hg]
+    rw [discriminantGroupOrthogonalSumEquiv_orthogonalSum, hf, hg]
     simp only [FunLike.coe_one_eq_id, id_eq]
 
 end Isometry
@@ -358,8 +358,7 @@ variable {W : Type*} [AddCommGroup W] [Module ℚ W] {L : IntegralLattice V} {M 
 /-- **Adding an even unimodular summand preserves discriminant surjectivity.** Let `L` be even
 unimodular and `M` even nondegenerate. If every isometry of the discriminant form of `M` is induced
 by an isometry of `M`, then every isometry of the discriminant form of `L ⊥ M` is induced by an
-isometry of `L ⊥ M`, namely by one of the form `1 ⊥ g` with `g ∈ O(M)`. Indeed `A_L = 0`, so
-the discriminant form of `L ⊥ M` is that of `M`, and `1 ⊥ g` acts on it as `g` does. -/
+isometry of `L ⊥ M`. -/
 theorem IsUnimodular.discriminantOrthogonalHom_orthogonalSum_surjective (hLu : L.IsUnimodular)
     (hL : L.IsEven) (hM : M.IsEven) [M.IsNondegenerate] [(L.orthogonalSum M).IsNondegenerate]
     (h : Function.Surjective (Isometry.discriminantOrthogonalHom M hM)) :
@@ -371,6 +370,7 @@ theorem IsUnimodular.discriminantOrthogonalHom_orthogonalSum_surjective (hLu : L
   -- The discriminant form of `L ⊥ M` is that of `M`, by deleting the trivial factor `A_L`.
   let ψ := (discriminantQuadraticIsometryOrthogonalSum L M hL hM).trans
     (QuadraticMap.IsometryEquiv.uniqueProd _ _)
+  -- Since `A_L = 0`, a preimage of `σ` is `1 ⊥ g`, where `g ∈ O(M)` induces `σ` read on `A_M`.
   intro σ
   obtain ⟨g, hg⟩ := h (ψ.orthogonalGroupCongr σ)
   refine ⟨(1 : Isometry L L).orthogonalSum g, ψ.orthogonalGroupCongr.injective ?_⟩
@@ -386,7 +386,7 @@ theorem IsUnimodular.discriminantOrthogonalHom_orthogonalSum_surjective (hLu : L
   rw [QuadraticMap.IsometryEquiv.symm_apply_apply, hψ, hψ]
   -- The carrier of the discriminant quadratic module is definitionally the discriminant group,
   -- which `rw` cannot see through; the naturality statement applies up to this unfolding.
-  exact congrArg Prod.snd (discriminantGroupOrthogonalSumEquiv_discriminantGroupEquiv 1 g c)
+  exact congrArg Prod.snd (discriminantGroupOrthogonalSumEquiv_orthogonalSum 1 g c)
 
 end IntegralLattice
 

@@ -153,8 +153,7 @@ theorem discriminantOrthogonalHom_surjective_of_isometry_scale_two (S : Integral
 /-- **Discriminant surjectivity for `U ⊕ U(2) ⊕ E₈(-2)`.** For every even nondegenerate lattice `T`
 isometric to the orthogonal sum of the hyperbolic plane `U` and the rescaling by two of
 `U ⊕ E₈(-1)`, every isometry of the discriminant quadratic form of `T` is induced by an integral
-isometry of `T`: the homomorphism `O(T) → O(q_T)` is surjective. Since `U` is unimodular, the
-isometries `1 ⊥ g` with `g` an isometry of `U(2) ⊕ E₈(-2)` already induce all of them.
+isometry of `T`: the homomorphism `O(T) → O(q_T)` is surjective.
 Gritsenko–Hulek, *Moduli of polarized Enriques surfaces*, §2. -/
 theorem discriminantOrthogonalHom_surjective_of_isometry_hyperbolicPlane_orthogonalSum_scale_two
     (T : IntegralLattice V) [T.IsNondegenerate] (hT : T.IsEven)
@@ -164,6 +163,7 @@ theorem discriminantOrthogonalHom_surjective_of_isometry_hyperbolicPlane_orthogo
   have := e.isNondegenerate
   have hUS := e.isEven_iff.mp hT
   rw [Isometry.discriminantOrthogonalHom_surjective_iff hT hUS e]
+  -- `U` is even unimodular, so the case of `U(2) ⊕ E₈(-2)` transfers to `U ⊕ U(2) ⊕ E₈(-2)`.
   have := ((isNondegenerate_orthogonalSum_iff _ _).mp this).2
   have hS := ((isEven_orthogonalSum_iff _ _).mp hUS).2
   exact isUnimodular_hyperbolicPlane.discriminantOrthogonalHom_orthogonalSum_surjective
