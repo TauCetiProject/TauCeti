@@ -58,7 +58,7 @@ public section
 
 open Filter Set Function ContinuousLinearMap TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
-open TauCeti.Complex (realChart realChart_ofReal_add realChart_ofReal_add_one_mul)
+open TauCeti.Complex (realChart realChart_ofReal_add_one_mul)
 
 namespace TauCeti
 
@@ -133,8 +133,8 @@ theorem exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_cappedE
         (fun ζ ↦ preglueAffineEnd c 1 inf x u v R (positiveEndChart inf ζ + (c, 0))) z‖ ≤
           C' * Real.exp (-(κ * R)) := by
   -- The recentred chart `w ↦ c + 1 w` is the translation by `(c, 0)`.
-  have hA (z : ℝ × ℝ) : realChart (fun w ↦ (c : ℂ) + 1 * w) z = z + (c, 0) := by
-    simp only [one_mul, realChart_ofReal_add]
+  have hA (z : ℝ × ℝ) : realChart (fun w ↦ (c : ℂ) + 1 * w) z = z + (c, 0) :=
+    realChart_ofReal_add_one_mul c z
   simp only [← hA] at hJq hu hfloer hu' hdu
   simpa only [comp_def, hA] using
     ω.exists_eventually_norm_floerOperator_preglueAffineEnd_comp_le_of_floer one_ne_zero
@@ -221,10 +221,8 @@ eventually_le_mul_integral_floerLinearizationAdjoint_cappedExchangePerturbation_
   -- translation by `-(c, 0)`.
   have hA (z : ℝ × ℝ) : realChart (fun w ↦ (c : ℂ) + 1 * w) z = z + (c, 0) :=
     realChart_ofReal_add_one_mul c z
-  have hA' (z : ℝ × ℝ) : realChart (fun w ↦ (w - c) / 1) z = z - (c, 0) := by
-    apply Complex.equivRealProdCLM.symm.injective
-    rw [TauCeti.Complex.equivRealProdCLM_symm_realChart, div_one,
-      TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero]
+  have hA' (z : ℝ × ℝ) : realChart (fun w ↦ (w - c) / 1) z = z - (c, 0) :=
+    TauCeti.Complex.realChart_sub_ofReal_div_one c z
   -- Beyond the height `2` the recentred output end avoids the remaining input `1`, off which the
   -- capped datum is smooth.
   have hKs (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) (y : V) (e : ℂ) : ContDiffAt ℝ 2
