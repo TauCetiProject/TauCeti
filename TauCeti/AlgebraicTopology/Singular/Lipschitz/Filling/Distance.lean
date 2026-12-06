@@ -39,9 +39,9 @@ gives `f y₁ - f y₀ ≤ mass β` (`LipschitzWith.ofReal_sub_le_lipschitzSingu
 function `f y = min (edist y₀ y) R`, for real `R` (`TauCeti.lipschitzWith_toReal_min_edist`),
 then gives `edist y₀ y₁ ≤ mass β`.
 
-This is the check `FV₁(⟨y₁⟩ - ⟨y₀⟩) = |y₁ - y₀|` of Leuzinger and Young's filling volume,
-with the projection onto the line through `y₀` and `y₁` replaced by the distance from `y₀`, so
-that the lower bound holds in every extended metric space.
+For Leuzinger and Young's filling volume this gives `FV₁(⟨y₁⟩ - ⟨y₀⟩) = |y₁ - y₀|` in `ℝⁿ`.
+Using the distance from `y₀` instead of the projection onto the line through `y₀` and `y₁` makes
+the lower bound hold in every extended metric space.
 
 ## Main results
 
@@ -76,23 +76,6 @@ open _root_.TopCat _root_.Convexity TauCeti.Convexity.StdSimplex
 section ZeroChainEval
 
 variable {Y : Type u} [PseudoEMetricSpace Y]
-
-/-- The boundary of a Lipschitz one-simplex `σ` with coefficient `a` is
-`a ⟨σ(e₁)⟩ - a ⟨σ(e₀)⟩`, written with the two faces of `σ`. -/
-private theorem ιChainComplex_d_one_apply (σ : LipschitzSingularSimplex Y 1) (a : ℤ) :
-    (lipschitzSingularChainComplex Y).d 1 0 ((lipschitzSingularSubcomplex Y).toSSet.ιChainComplex
-      (R := ModuleCat.of ℤ (ULift.{u} ℤ)) σ (ULift.up a)) =
-      (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ))
-          ((lipschitzSingularSubcomplex Y).toSSet.δ 0 σ) (ULift.up a) -
-        (lipschitzSingularSubcomplex Y).toSSet.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ))
-          ((lipschitzSingularSubcomplex Y).toSSet.δ 1 σ) (ULift.up a) := by
-  let L := (lipschitzSingularSubcomplex Y).toSSet
-  let R := ModuleCat.of ℤ (ULift.{u} ℤ)
-  have hd : L.ιChainComplex σ ≫ (L.chainComplex R).d 1 0 =
-      L.ιChainComplex (L.δ 0 σ) - L.ιChainComplex (L.δ 1 σ) := by
-    rw [SSet.ιChainComplex_d, Fin.sum_univ_two]
-    simp [sub_eq_add_neg]
-  exact congrArg (fun k ↦ (ModuleCat.Hom.hom k) (ULift.up a)) hd
 
 /-- Evaluation of an integer-valued function `g` on Lipschitz zero-chains:
 `∑ᵢ aᵢ ⟨yᵢ⟩ ↦ ∑ᵢ aᵢ g(yᵢ)`. -/
@@ -132,13 +115,12 @@ private theorem zeroChainEval_d (g : Y → ℤ) (b : (lipschitzSingularChainComp
     -- Read the bundled boundary morphism in `F₁` as a function on the generator.
     change zeroChainEval g ((lipschitzSingularChainComplex Y).d 1 0
       (L.ιChainComplex (R := R) σ (ULift.up a))) = F₂ _
-    rw [ιChainComplex_d_one_apply, map_sub, zeroChainEval_ι, zeroChainEval_ι]
+    rw [lipschitzSingularChainComplex_d_ιChainComplex_one, map_sub, zeroChainEval_ι,
+      zeroChainEval_ι]
     simp only [F₂, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
     rw [lipschitzSingularChainCoefficients_ι, Finsupp.linearCombination_single, smul_eq_mul]
-    -- The faces of the Lipschitz simplex are the faces of the underlying singular simplex.
-    have h₀ : toSSetObj₀Equiv (L.δ 0 σ).val = target₁ σ.val := toSSetObj₀Equiv_δ_zero σ.val
-    have h₁ : toSSetObj₀Equiv (L.δ 1 σ).val = source₁ σ.val := toSSetObj₀Equiv_δ_one σ.val
-    rw [h₀, h₁, mul_sub]
+    rw [lipschitzSingularSubcomplex_δ_val, lipschitzSingularSubcomplex_δ_val,
+      toSSetObj₀Equiv_δ_zero, toSSetObj₀Equiv_δ_one, mul_sub]
   have hb := congrArg (· b) h
   simpa [F₁, F₂, Finsupp.linearCombination_apply, smul_eq_mul] using hb
 
@@ -259,8 +241,7 @@ theorem edist_le_lipschitzSingularChainMass {y₀ y₁ : Y}
     edist y₀ y₁ ≤ lipschitzSingularChainMass b := by
   refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
   have h := (lipschitzWith_toReal_min_edist y₀ r).ofReal_sub_le_lipschitzSingularChainMass hb
-  rwa [edist_self, min_eq_left zero_le, ENNReal.toReal_zero, sub_zero, min_eq_right hr.le,
-    ENNReal.coe_toReal, ENNReal.ofReal_coe_nnreal] at h
+  simpa [min_eq_right hr.le] using h
 
 /-- **The filling volume of a pair of points is at least their distance**:
 `edist y₀ y₁ ≤ FV₁(⟨y₁⟩ - ⟨y₀⟩)`. -/
@@ -332,6 +313,11 @@ def lipschitzSegmentChain (y₀ y₁ : E) : (lipschitzSingularChainComplex E).X 
   (lipschitzSingularSubcomplex E).toSSet.ιChainComplex (R := ModuleCat.of ℤ (ULift.{u} ℤ))
     (lipschitzSegmentSimplex y₀ y₁) (ULift.up 1)
 
+/-- The segment chain is the unit generator at the segment simplex. -/
+theorem lipschitzSegmentChain_def (y₀ y₁ : E) :
+    lipschitzSegmentChain y₀ y₁ = (lipschitzSingularSubcomplex E).toSSet.ιChainComplex
+      (R := ModuleCat.of ℤ (ULift.{u} ℤ)) (lipschitzSegmentSimplex y₀ y₁) (ULift.up 1) := (rfl)
+
 /-- The boundary of the segment from `y₀` to `y₁` is `⟨y₁⟩ - ⟨y₀⟩`. -/
 theorem lipschitzSingularChainComplex_d_lipschitzSegmentChain (y₀ y₁ : E) :
     (lipschitzSingularChainComplex E).d 1 0 (lipschitzSegmentChain y₀ y₁) =
@@ -344,21 +330,20 @@ theorem lipschitzSingularChainComplex_d_lipschitzSegmentChain (y₀ y₁ : E) :
       L.δ i (lipschitzSegmentSimplex y₀ y₁) = lipschitzPointSimplex y := by
     apply Subtype.ext
     rw [lipschitzPointSimplex_val]
-    -- Faces in the Lipschitz subcomplex are the faces in the singular simplicial set.
-    change (toSSet.obj (of E)).δ i (lipschitzSegmentSimplex y₀ y₁).val = _
+    rw [lipschitzSingularSubcomplex_δ_val]
     rw [← Equiv.symm_apply_apply ((of E).toSSetObjEquiv (.op ⦋1⦌))
       (lipschitzSegmentSimplex y₀ y₁).val]
     refine δ_toSSetObjEquiv_symm_eq _ i _ fun z ↦ ?_
     rw [toSSetObjEquiv_lipschitzSegmentSimplex_apply, ContinuousMap.const_apply,
       Subsingleton.elim z (StdSimplex.single 0), StdSimplex.map_single, hy]
-  rw [lipschitzSegmentChain, ιChainComplex_d_one_apply, hface 0 y₁ (by simp),
-    hface 1 y₀ (by simp), lipschitzPointChain_def, lipschitzPointChain_def]
+  rw [lipschitzSegmentChain_def, lipschitzSingularChainComplex_d_ιChainComplex_one,
+    hface 0 y₁ (by simp), hface 1 y₀ (by simp), lipschitzPointChain_def, lipschitzPointChain_def]
 
 /-- The affine segment from `y₀` to `y₁` has mass `edist y₀ y₁`. -/
 @[simp]
 theorem lipschitzSingularChainMass_lipschitzSegmentChain [MeasurableSpace E] [BorelSpace E]
     (y₀ y₁ : E) : lipschitzSingularChainMass (lipschitzSegmentChain y₀ y₁) = edist y₀ y₁ := by
-  rw [lipschitzSegmentChain, lipschitzSingularChainMass_ι,
+  rw [lipschitzSegmentChain_def, lipschitzSingularChainMass_ι,
     lipschitzSimplexVolume_lipschitzSegmentSimplex]
   simp
 
