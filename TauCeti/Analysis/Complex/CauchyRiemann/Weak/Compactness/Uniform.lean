@@ -329,21 +329,6 @@ theorem exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn {p : ℝ≥0∞} (hp : 2 <
 
 /-! ### Compactness -/
 
-/-- Bounds for the `u n` in `W^{k,p}(W)` bound their coordinates in a basis in the space
-`Wkp volume W p k`, uniformly in `n`. -/
-private theorem exists_forall_wkp_repr_le {p : ℝ≥0∞} [Fact (1 ≤ p)] {k : ℕ} {W : Opens ℂ}
-    {ι : Type*} (b : Module.Basis ι ℝ V) (i : ι) {u : ℕ → ℂ → V} {R : ℝ≥0}
-    (hR : ∀ n, eLpNormWkp p W k (u n) ≤ R) :
-    ∃ R' : ℝ, ∀ n, ∃ y : Wkp volume W p k,
-      ‖y‖ ≤ R' ∧ Wkp.value k y =ᵐ[volume.restrict W] fun z => b.repr (u n z) i := by
-  let c : V →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (b.coord i)
-  have hcR : ‖c‖ₑ * (R : ℝ≥0∞) ≠ ∞ := ENNReal.mul_ne_top eNorm_ne_top ENNReal.coe_ne_top
-  refine ⟨(‖c‖ₑ * R).toReal, fun n => ?_⟩
-  have hcn : eLpNormWkp p W k (fun z => c (u n z)) ≤ ‖c‖ₑ * R :=
-    (eLpNormWkp_clm_comp_le c).trans (by gcongr; exact hR n)
-  obtain ⟨y, hy, hyn⟩ := exists_wkp_norm_le_eLpNormWkp (ne_top_of_le_ne_top hcR hcn)
-  exact ⟨y, (ENNReal.ofReal_le_iff_le_toReal hcR).1 (hyn.trans hcn), by simpa [c] using hy⟩
-
 omit [FiniteDimensional ℝ V] in
 /-- If the derivatives of order `0` of continuous maps `g n` converge locally uniformly to those
 of `g₀`, then `g₀` is continuous and `g (φ n) → g₀` locally uniformly along every `φ → ∞`. -/
@@ -401,7 +386,7 @@ private theorem exists_subseq_tendstoLocallyUniformlyOn_iteratedFDeriv {p : ℝ�
   obtain ⟨φ, hφ, v, -, hv, hconv⟩ :=
     (Module.finBasis ℝ V).exists_subseq_memWkpLoc_tendstoLocallyUniformlyOn_iteratedFDeriv hp
       fun W hWc hWΩ i => (exists_eLpNormWkp_le_of_isWeakCauchyRiemannOn hp hp' hJ hη hBJ hBη hJ2 hu
-        hK hd hWc hWΩ).elim fun _ hR => exists_forall_wkp_repr_le _ i hR
+        hK hd hWc hWΩ).elim fun _ hR => (Module.finBasis ℝ V).exists_forall_wkp_repr_le i hR
   exact ⟨φ, v, hφ, hv, hconv u (fun n => (hu n).continuousOn) fun n => .rfl⟩
 
 /-- **Compactness for the nonlinear Cauchy–Riemann equation** (McDuff–Salamon, Theorem B.4.2
