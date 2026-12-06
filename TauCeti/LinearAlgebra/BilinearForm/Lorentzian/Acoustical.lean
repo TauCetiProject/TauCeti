@@ -242,6 +242,17 @@ theorem isSpacelike_acousticalForm_of_mem_ker_fst (hpos : h.toQuadraticMap.PosDe
   · exact isSpacelike_iff.mpr (Or.inr (Prod.ext h1 h2))
   · exact isSpacelike_iff.mpr (Or.inl (by simpa [h1] using hpos p.2 h2))
 
+/-- **Causal vectors have nonzero time component.** For positive definite `h`, a causal vector of
+the acoustical form is transverse to the slices: `dt(p) ≠ 0`. -/
+theorem fst_ne_zero_of_isCausal_acousticalForm (hpos : h.toQuadraticMap.PosDef) {p : R × V}
+    (hp : (h.acousticalForm c v).IsCausal p) : p.1 ≠ 0 := fun h1 ↦ by
+  rcases isSpacelike_iff.mp (isSpacelike_acousticalForm_of_mem_ker_fst (c := c) (v := v) hpos h1)
+    with hs | hs
+  · rcases isCausal_iff_or.mp hp with ht | hn
+    · exact lt_asymm hs (isTimelike_iff.mp ht)
+    · exact hs.ne' (isNull_iff.mp hn).1
+  · exact hp.ne_zero hs
+
 variable [IsOrderedAddMonoid R]
 
 /-- **The open sound cone.** The vector `(1, Y)`, that is `∂ₜ + Y`, is timelike for the acoustical
@@ -263,12 +274,6 @@ section LinearOrder
 
 variable {R V : Type*} [CommRing R] [LinearOrder R] [AddCommGroup V] [Module R V]
   {h : LinearMap.BilinForm R V} {c : R} {v : V}
-
-/-- **Causal vectors have nonzero time component.** For positive definite `h`, a causal vector of
-the acoustical form is transverse to the slices: `dt(p) ≠ 0`. -/
-theorem fst_ne_zero_of_isCausal_acousticalForm (hpos : h.toQuadraticMap.PosDef) {p : R × V}
-    (hp : (h.acousticalForm c v).IsCausal p) : p.1 ≠ 0 := fun h1 ↦
-  hp.not_isSpacelike (isSpacelike_acousticalForm_of_mem_ker_fst hpos h1)
 
 /-- **The closed sound cone.** The vector `(1, Y)`, that is `∂ₜ + Y`, is causal for the acoustical
 form exactly when `h (Y - v) (Y - v) ≤ c²`, that is `|Y - v|_h ≤ |c|`. -/
