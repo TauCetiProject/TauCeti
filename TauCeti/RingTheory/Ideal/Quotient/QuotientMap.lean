@@ -7,6 +7,8 @@ module
 
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 
+import TauCeti.RingTheory.AdicCompletion.Surjective
+
 /-!
 # Quotient maps which become bijective modulo an ideal
 
@@ -56,27 +58,21 @@ theorem quotientMap_pow_bijective (f : R →+* S) {I : Ideal R} {ξ : R} (hI : I
       rw [hI, span_singleton_pow, span_singleton_pow, span_singleton_le_iff_mem, mem_comap,
         mem_span_singleton, map_pow])) := by
   subst hI
-  refine ⟨(injective_iff_map_eq_zero _).mpr fun q hq ↦ ?_, fun q ↦ ?_⟩
-  · obtain ⟨x, rfl⟩ := Ideal.Quotient.mk_surjective q
-    rw [Ideal.quotientMap_mk, Ideal.Quotient.eq_zero_iff_mem, span_singleton_pow,
-      mem_span_singleton] at hq
-    rw [Ideal.Quotient.eq_zero_iff_mem, span_singleton_pow, mem_span_singleton]
-    exact hdvd x hq
-  · obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective q
-    suffices ∀ m : ℕ, ∃ x : R, f ξ ^ m ∣ y - f x by
-      obtain ⟨x, hx⟩ := this n
-      refine ⟨Ideal.Quotient.mk _ x, ?_⟩
-      rw [Ideal.quotientMap_mk, eq_comm, Ideal.Quotient.eq, span_singleton_pow, mem_span_singleton]
+  refine ⟨Ideal.quotientMap_injective' fun x hx ↦ ?_, ?_⟩
+  · rw [mem_comap, span_singleton_pow, mem_span_singleton] at hx
+    rw [span_singleton_pow, mem_span_singleton]
+    exact hdvd x hx
+  · have hmap : (span {ξ}).map f = span {f ξ} := by rw [map_span, Set.image_singleton]
+    have h1 : Function.Surjective ((Ideal.Quotient.mk ((span {ξ}).map f)).comp f) := fun q ↦ by
+      obtain ⟨y, rfl⟩ := Ideal.Quotient.mk_surjective q
+      obtain ⟨x, hx⟩ := hsurj y
+      refine ⟨x, ?_⟩
+      rw [RingHom.comp_apply, eq_comm, Ideal.Quotient.eq, hmap, mem_span_singleton]
       exact hx
-    intro m
-    induction m with
-    | zero => exact ⟨0, by simp⟩
-    | succ m ih =>
-      obtain ⟨x, z, hz⟩ := ih
-      obtain ⟨a, w, hw⟩ := hsurj z
-      refine ⟨x + ξ ^ m * a, w, ?_⟩
-      have h1 : y - f (x + ξ ^ m * a) = (y - f x) - f ξ ^ m * f a := by
-        rw [map_add, map_mul, map_pow, sub_sub]
-      rw [h1, hz, ← mul_sub, hw, pow_succ, mul_assoc]
+    have hn := Ideal.mk_map_pow_comp_surjective h1 n
+    rw [hmap] at hn
+    intro q
+    obtain ⟨x, hx⟩ := hn q
+    exact ⟨Ideal.Quotient.mk _ x, by rwa [Ideal.quotientMap_mk]⟩
 
 end Ideal

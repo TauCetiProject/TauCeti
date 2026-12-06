@@ -143,27 +143,29 @@ theorem bDeRhamPlusEquiv_fontaineThetaBDeRhamPlus (θB : B →+* Localization.Aw
       Ideal.Quotient.mk (span {f ξ} ^ 1) (f x) := by
     rw [evalₐ_bDeRhamPlusEquiv, ← hx, Ideal.quotientMap_mk]; rfl
   have hbfx : Ideal.Quotient.mk (span {f ξ}) b = Ideal.Quotient.mk (span {f ξ}) (f x) := by
-    rw [← hb, AdicCompletion.evalOneₐ, AlgHom.comp_apply, hmap]
+    rw [← hb, ← AdicCompletion.factorₐ_evalₐ_one, hmap]
     exact Ideal.Quotient.factor_mk (le_of_eq (pow_one _)) (f x)
   have hθb : θB b = fontaineThetaInvertP R p x := by
     have hsub : b - f x ∈ RingHom.ker θB :=
       span_le_ker_of_comp_eq f hI θB hθ (Ideal.Quotient.eq.mp hbfx)
     rw [RingHom.mem_ker, map_sub, sub_eq_zero] at hsub
     exact hsub.trans (RingHom.congr_fun hθ x)
-  -- `BDeRhamPlus R p` is definitionally `AdicCompletion (ker (fontaineThetaInvertP R p)) _`.
-  let z' : AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
-      (Localization.Away (p : WittVector p (PreTilt R p))) := z
-  let ox : AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
-      (Localization.Away (p : WittVector p (PreTilt R p))) :=
-    AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ x
-  have h1 : AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) 1 (z' - ox) = 0 := by
-    rw [map_sub, ← hx, AdicCompletion.evalₐ_of, sub_self]
-  have hker : fontaineThetaBDeRhamPlus R p (z' - ox) = 0 :=
-    RingHom.mem_ker.mp <| (ker_fontaineThetaBDeRhamPlus (R := R) (p := p)).symm ▸
-      RingHom.mem_ker.mpr ((AlgHom.comp_apply _ _ (z' - ox)).trans (by rw [h1, map_zero]))
-  have hθz : fontaineThetaBDeRhamPlus R p z = fontaineThetaInvertP R p x :=
-    (sub_eq_zero.mp (((fontaineThetaBDeRhamPlus R p).map_sub z ox).symm.trans hker)).trans
-      (fontaineThetaBDeRhamPlus_of (R := R) (p := p) x)
+  have hθz : fontaineThetaBDeRhamPlus R p z = fontaineThetaInvertP R p x := by
+    -- `BDeRhamPlus R p` is definitionally `AdicCompletion (ker (fontaineThetaInvertP R p)) _`,
+    -- and `fontaineThetaBDeRhamPlus` is non-exposed, so we go via `ker_fontaineThetaBDeRhamPlus`.
+    let z' : AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
+        (Localization.Away (p : WittVector p (PreTilt R p))) := z
+    let ox : AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
+        (Localization.Away (p : WittVector p (PreTilt R p))) :=
+      AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ x
+    let oxB : BDeRhamPlus R p := ox
+    have hker : z - oxB ∈ RingHom.ker (fontaineThetaBDeRhamPlus R p) := by
+      rw [ker_fontaineThetaBDeRhamPlus]
+      have h1 : AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) 1 (z' - ox) = 0 := by
+        rw [map_sub, ← hx, AdicCompletion.evalₐ_of, sub_self]
+      exact (AdicCompletion.factorₐ_evalₐ_one _ (z' - ox)).symm.trans (by rw [h1, map_zero])
+    rw [RingHom.mem_ker, map_sub, fontaineThetaBDeRhamPlus_of, sub_eq_zero] at hker
+    exact hker
   exact hθb.trans hθz.symm
 
 /-- Compatibility of `bDeRhamPlusEquiv` with commuting endomorphisms via
