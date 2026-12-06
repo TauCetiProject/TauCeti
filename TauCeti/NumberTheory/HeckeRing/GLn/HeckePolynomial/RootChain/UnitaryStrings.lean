@@ -36,8 +36,6 @@ This file proves the two root-chain consequences of such a string decomposition:
 * `TauCeti.IsComplementaryRootString` and `TauCeti.isComplementaryRootString_iff`: the
   complementary-series norm condition `q ^ (N + m - 3) < ‖c‖ ^ 2 < q ^ (N + m - 1)` with
   `‖c‖ ^ 2 ≠ q ^ (N + m - 2)` and its characterization.
-* `TauCeti.norm_sq_mul_zpow_neg`: squared norm of a string element
-  `‖c₀ * (q : ℂ) ^ (-i)‖ ^ 2 = ‖c₀‖ ^ 2 * q ^ (-(2 * i))`.
 * `TauCeti.not_isComplementaryRootString_of_norm_sq_eq_zpow`: a complementary-series string
   cannot have `‖c₀‖ ^ 2` equal to an integer power of `q`.
 * `TauCeti.eq_of_mem_rootString_of_mul_notMem`: an element of a string whose `q`-multiple
@@ -103,7 +101,7 @@ theorem isComplementaryRootString_iff {q : ℝ} {N : ℤ} {c : ℂ} {m : ℕ} :
   Iff.rfl
 
 /-- Squared norm of a string element `c₀ * q ^ (-i)` for a real scale `q`. -/
-theorem norm_sq_mul_zpow_neg (q : ℝ) (c₀ : ℂ) (i : ℕ) :
+private theorem norm_sq_mul_zpow_neg (q : ℝ) (c₀ : ℂ) (i : ℕ) :
     ‖c₀ * (q : ℂ) ^ (-(i : ℤ))‖ ^ 2 = ‖c₀‖ ^ 2 * q ^ (-(2 * (i : ℤ))) := by
   have h : (|q| ^ i) ^ 2 = q ^ (2 * (i : ℤ)) := by
     rw [← pow_mul, mul_comm i 2, pow_mul, sq_abs, ← pow_mul]
