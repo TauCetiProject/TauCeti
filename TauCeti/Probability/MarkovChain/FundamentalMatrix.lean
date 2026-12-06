@@ -41,6 +41,9 @@ transition matrix `(1 + P) / 2`, has fundamental matrix `2 Z`.
 
 * `ProbabilityTheory.Kernel.transitionMatrix_mulVec_eq_self_iff`: the functions fixed by the
   transition matrix of an irreducible Markov kernel are the constants.
+* `ProbabilityTheory.Kernel.transitionMatrix_map_mulVec_eq_self_iff`: the same for complex
+  functions and the complexified transition matrix, which fixes the constants for every Markov
+  kernel (`ProbabilityTheory.Kernel.transitionMatrix_map_mulVec_const`).
 * `ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`: `1 - P + Π`
   is invertible for an irreducible Markov kernel and a nonzero finite measure.
 * `ProbabilityTheory.Kernel.Invariant.smul_stationaryMatrix_mul_inv` and
@@ -109,6 +112,35 @@ theorem transitionMatrix_mulVec_eq_self_iff {v : S → ℝ} :
     exact apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le (congrFun (hpow n) x₀) hx₀ hn
   · rintro ⟨c, rfl⟩
     exact transitionMatrix_mulVec_const κ c
+
+omit [IsIrreducible Measure.count κ] in
+variable (κ) in
+/-- The complexified transition matrix of a Markov kernel fixes the constant functions. -/
+theorem transitionMatrix_map_mulVec_const (c : ℂ) :
+    κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ (fun _ ↦ c) = fun _ ↦ c := by
+  funext x
+  have h : ∑ y, (κ x).real {y} = 1 := by
+    simpa only [transitionMatrix_apply] using sum_transitionMatrix_apply κ x
+  simp [Matrix.mulVec, dotProduct, ← Finset.sum_mul, ← Complex.ofReal_sum, h]
+
+/-- **Maximum principle**, complex form. The complex functions fixed by the transition matrix of an
+irreducible Markov kernel on a finite state space are exactly the constants. -/
+theorem transitionMatrix_map_mulVec_eq_self_iff {v : S → ℂ} :
+    κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ v = v ↔ ∃ c : ℂ, v = fun _ ↦ c := by
+  constructor
+  · intro hv
+    -- The real and imaginary parts are fixed by the real transition matrix.
+    have hre : κ.transitionMatrix *ᵥ (fun y ↦ (v y).re) = fun y ↦ (v y).re := by
+      funext x
+      simpa [Matrix.mulVec, dotProduct, Complex.re_sum] using congrArg Complex.re (congrFun hv x)
+    have him : κ.transitionMatrix *ᵥ (fun y ↦ (v y).im) = fun y ↦ (v y).im := by
+      funext x
+      simpa [Matrix.mulVec, dotProduct, Complex.im_sum] using congrArg Complex.im (congrFun hv x)
+    obtain ⟨a, ha⟩ := transitionMatrix_mulVec_eq_self_iff.1 hre
+    obtain ⟨b, hb⟩ := transitionMatrix_mulVec_eq_self_iff.1 him
+    exact ⟨⟨a, b⟩, funext fun x ↦ Complex.ext (congrFun ha x) (congrFun hb x)⟩
+  · rintro ⟨c, rfl⟩
+    exact transitionMatrix_map_mulVec_const κ c
 
 /-- For an irreducible Markov kernel and a nonzero finite measure `π`, the matrix `1 - P + Π`
 is invertible. Stationarity of `π` is not needed. -/
