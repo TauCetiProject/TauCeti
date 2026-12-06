@@ -13,6 +13,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.FinitePresentation
 public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 public import Mathlib.RingTheory.Extension.Cotangent.Basic
 public import Mathlib.CategoryTheory.Sites.Spaces
+import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.FiniteType
 import TauCeti.AlgebraicGeometry.Scheme.BaseAlgebra
 
 /-!
@@ -229,6 +230,13 @@ instance finite_relativeDifferentials_sections [LocallyOfFiniteType (X ↘ Spec 
     ((X.baseRingToStructurePresheaf R).app (op U.val)).hom.toAlgebra
   have := finiteType_sections_of_locallyOfFiniteType R X U
   exact Module.Finite.equiv (relativeDifferentialsSectionsEquiv R X U)
+
+/-- Relative differentials of a scheme locally of finite type over an affine base are
+of finite type as a sheaf of modules. -/
+instance isFiniteType_relativeDifferentials [LocallyOfFiniteType (X ↘ Spec (.of R))] :
+    (X.relativeDifferentials R).IsFiniteType :=
+  Scheme.Modules.isFiniteType_of_finite_sections _ fun U hU ↦
+    finite_relativeDifferentials_sections R X ⟨U, hU⟩
 
 end
 
