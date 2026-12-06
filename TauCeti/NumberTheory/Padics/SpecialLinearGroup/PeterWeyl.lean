@@ -10,11 +10,11 @@ public import Mathlib.NumberTheory.Padics.ProperSpace
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.MetricSpace.Ultra.TotallySeparated
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.CompletedGroupAlgebra.ContinuousLift
 import Mathlib.Topology.Instances.Matrix
-import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Lift
 import TauCeti.NumberTheory.Padics.SpecialLinearGroup.SymmetricPower
 import TauCeti.RepresentationTheory.ClassicalGroups.SymmetricPower.MatrixCoefficient
@@ -96,12 +96,22 @@ noncomputable def symPowerMatrix [Fintype ι] [DecidableEq ι] :
     simp only [Subgroup.coe_mul, Pi.mul_apply, map_mul, LinearMap.toMatrix_mul]
     exact kroneckerPi_mul _ _
 
+/-- The value of `symPowerMatrix` at `h ∈ H`: the Kronecker product of the matrices of
+`Sym^{kᵢ}(hᵢ)` on `Sym^{kᵢ}(ℤ_pⁿ)`. -/
+@[simp]
+theorem symPowerMatrix_apply [Fintype ι] [DecidableEq ι] (h : H) :
+    symPowerMatrix H k h = Matrix.kroneckerPi fun i ↦ LinearMap.toMatrix
+      ((Pi.basisFun ℤ_[p] (Fin n)).symmetricPower (k i))
+      ((Pi.basisFun ℤ_[p] (Fin n)).symmetricPower (k i))
+      (symPowerRep ℤ_[p] n (k i) (SpecialLinearGroup.toGL (h.val i))) :=
+  (rfl)
+
 /-- The integral form `symPowerMatrix` of the action is continuous, so it extends to `ℤ_p[[H]]`
 for compact `H`. -/
 theorem continuous_symPowerMatrix [Fintype ι] [DecidableEq ι] :
     Continuous (symPowerMatrix H k) := by
   refine continuous_pi fun β ↦ continuous_pi fun α ↦ ?_
-  simp only [symPowerMatrix, MonoidHom.coe_mk, OneHom.coe_mk, kroneckerPi_apply]
+  simp only [symPowerMatrix_apply, kroneckerPi_apply]
   refine continuous_finsetProd _ fun i _ ↦ ?_
   exact ((continuous_toMatrix_symPowerRep.comp (SpecialLinearGroup.continuous_toGL.comp
     ((continuous_apply i).comp continuous_subtypeVal))).matrix_elem _ _)
@@ -116,7 +126,7 @@ theorem map_symPowerMatrix [Fintype ι] [DecidableEq ι] (K : Type) [CommRing K]
         (Basis.piTensorProduct fun i ↦ (Pi.basisFun K (Fin n)).symmetricPower (k i))
         (PiTensorProduct.map fun i ↦ symPowerRep K n (k i)
           (SpecialLinearGroup.toGL (SpecialLinearGroup.map (algebraMap ℤ_[p] K) (h.val i)))) := by
-  simp only [symPowerMatrix, MonoidHom.coe_mk, OneHom.coe_mk, map_kroneckerPi,
+  simp only [symPowerMatrix_apply, map_kroneckerPi,
     PiTensorProduct.toMatrix_map, SpecialLinearGroup.toGL_map, toMatrix_symPowerRep_map]
 
 variable [CompactSpace H] (K : Type) [CommRing K] [Algebra ℤ_[p] K]

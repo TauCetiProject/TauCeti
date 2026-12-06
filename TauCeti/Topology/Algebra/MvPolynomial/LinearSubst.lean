@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RingTheory.MvPolynomial.LinearSubst
+import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import Mathlib.Topology.Algebra.MvPolynomial
 
 /-!
@@ -40,14 +41,11 @@ coefficient of the substitution by the generic matrix, whose entries are the var
 theorem continuous_coeff_linearSubst (p : MvPolynomial σ R) (s : σ →₀ ℕ) :
     Continuous fun M : Matrix σ σ R ↦ (linearSubst M p).coeff s := by
   -- The substitution by the generic matrix, over the polynomial ring in the matrix entries.
-  let A : Matrix σ σ (MvPolynomial (σ × σ) R) := Matrix.of fun i j ↦ X (i, j)
-  let P := linearSubst A (map C p)
+  let P := linearSubst (mvPolynomialX σ σ R) (map C p)
   have h (M : Matrix σ σ R) :
       (linearSubst M p).coeff s = eval (fun ij ↦ M ij.1 ij.2) (P.coeff s) := by
     let e : MvPolynomial (σ × σ) R →+* R := eval fun ij ↦ M ij.1 ij.2
-    have hA : A.map e = M := by
-      ext i j
-      simp [A, e]
+    have hA : (mvPolynomialX σ σ R).map e = M := mvPolynomialX_map_eval₂ (RingHom.id R) M
     have hp : map e (map C p) = p := by
       rw [map_map]
       convert map_id p
