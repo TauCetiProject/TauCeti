@@ -10,7 +10,7 @@ public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
 import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.DotProduct
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 import Mathlib.Analysis.Complex.Order
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 

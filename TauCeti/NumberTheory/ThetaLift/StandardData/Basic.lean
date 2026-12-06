@@ -9,7 +9,7 @@ public import Mathlib.NumberTheory.MulChar.Basic
 public import TauCeti.LinearAlgebra.Matrix.Determinant.RowCompletion
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 public import TauCeti.LinearAlgebra.Matrix.MatchedFunctions
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Standard row and column data
