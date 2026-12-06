@@ -133,7 +133,8 @@ theorem mvfderiv_specialOrthogonalGroup_val_mem_so
   have hval : MDifferentiableAt (Unitary.model (Matrix n n ℝ)) 𝓘(ℝ, Matrix n n ℝ)
       (Subtype.val : unitary (Matrix n n ℝ) → Matrix n n ℝ) 1 :=
     Unitary.contMDiff_val.mdifferentiableAt (by simp)
-  rw [hcomp, mvfderiv_apply_eq_mfderiv_apply, mfderiv_comp_of_eq hval hι (map_one ι)]
+  rw [hcomp, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mfderiv_comp_of_eq hval hι (map_one ι)]
   exact (Matrix.mem_so_iff_mem_skewAdjoint _).2
     (Unitary.tangentSpaceCastModel_mfderiv_val_mem_skewAdjoint _)
 
@@ -192,7 +193,8 @@ private theorem surjective_specialOrthogonalLieAlgebraMap :
       ∀ v, mfderiv (Matrix.specialUnitaryGroup.model n ℝ) 𝓘(ℝ, Matrix n n ℝ) Subtype.val e v =
         (specialOrthogonalLieAlgebraMap n v : Matrix n n ℝ) := by
     rintro e rfl v
-    rw [coe_specialOrthogonalLieAlgebraMap_apply, mvfderiv_apply_eq_mfderiv_apply]
+    rw [coe_specialOrthogonalLieAlgebraMap_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply]
   refine ⟨mfderiv 𝓘(ℝ) (Matrix.specialUnitaryGroup.model n ℝ) γ 0 (1 : ℝ), Subtype.ext ?_⟩
   rw [← h2 _ hγ0]
   -- Both sides of `h1` evaluate by definition: `(L ∘ M) 1 = L (M 1)` and `(t ↦ t • A) 1 = 1 • A`.
@@ -217,7 +219,9 @@ private theorem groupLieAlgebraMap_toUnitsSmoothHom
       (Units.val : (Matrix n n ℝ)ˣ → Matrix n n ℝ) ∘
         Matrix.specialUnitaryGroup.toUnitsSmoothHom n ℝ :=
     funext fun g ↦ (Matrix.specialUnitaryGroup.val_toUnitsSmoothHom_apply g).symm
-  rw [coe_specialOrthogonalLieAlgebraMap_apply, mvfderiv_apply_eq_mfderiv_apply, hcomp,
+  rw [coe_specialOrthogonalLieAlgebraMap_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply,
+    hcomp,
     mfderiv_comp 1 ((Units.hasMFDerivAt_val (𝕜 := ℝ) _).mdifferentiableAt) hφ,
     (Units.hasMFDerivAt_val (𝕜 := ℝ) _).mfderiv, MonoidHom.groupLieAlgebraMap_apply]
   -- What is left is `id (dφ ξ) = dφ ξ`, both sides read in `Matrix n n ℝ`, which is the tangent

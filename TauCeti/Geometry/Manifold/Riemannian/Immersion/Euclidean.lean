@@ -132,15 +132,15 @@ theorem immersionSecondFundamentalFormAt_model_space_eq_sub {f : M → F} {x : M
       mvfderiv I (fun y ↦ mvfderiv I f y (W y)) x (V x) -
         mvfderiv I f x (leviCivitaConnection I M W x (V x)) := by
   have hdW : MDifferentiableAt I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x := by
-    simpa only [mvfderiv_apply_eq_mfderiv_apply] using
-      mdifferentiableAt_mvfderiv_apply hf le_rfl hW
+    simpa only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      NormedSpace.fromTangentSpace_apply] using mdifferentiableAt_mvfderiv_apply hf le_rfl hW
   -- `immersionSecondFundamentalForm_model_space` is stated with `mfderiv`; `hD` restates its
   -- ambient derivative `D_v (df W)` with `mvfderiv`. After rewriting the outer `mvfderiv`, the
   -- two maps `y ↦ df_y (W y)` agree up to the identification of `TangentSpace 𝓘(ℝ, F) _` with
   -- `F`, which `congr` closes.
   have hD : (mfderiv I 𝓘(ℝ, F) (fun y ↦ (mfderiv I 𝓘(ℝ, F) f y (W y) : F)) x (V x) : F) =
       mvfderiv I (fun y ↦ mvfderiv I f y (W y)) x (V x) := by
-    rw [mvfderiv_apply_eq_mfderiv_apply]
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
     congr 2
   rw [immersionSecondFundamentalFormAt_apply hf hV hW,
     immersionSecondFundamentalForm_model_space (hf.mdifferentiableAt two_ne_zero) hdW, hD]
@@ -156,10 +156,11 @@ theorem immersionSecondFundamentalFormAt_model_space_eq_sub {f : M → F} {x : M
       hf hg hV hW u
     have h : ⟪mvfderiv I f x u, D - T⟫_ℝ = 0 := by
       rw [inner_sub_right, real_inner_comm, ← hG, ← hg, real_inner_comm, sub_self]
-    rwa [mvfderiv_apply_eq_mfderiv_apply] at h
+    rwa [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply] at h
   · -- `df (∇_v W)` is tangent, so orthogonal to the normal space.
     have h := mem_orthogonalNormalSpace_iff.1 hz (leviCivitaConnection I M W x (V x))
-    rwa [← mvfderiv_apply_eq_mfderiv_apply, ← hT, ← sub_sub_cancel D T] at h
+    rwa [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+      NormedSpace.fromTangentSpace_symm_apply, ← hT, ← sub_sub_cancel D T] at h
 
 end Flat
 
@@ -177,7 +178,8 @@ theorem orthogonalNormalSpace_model_space (f : E → F) (x : E) :
   rw [orthogonalNormalSpace_def]
   congr 1
   exact congrArg LinearMap.range (LinearMap.ext fun v ↦
-    (mvfderiv_apply_eq_mfderiv_apply f x v).symm.trans (mvfderiv_eq_fderiv_apply f x v))
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply f x v).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm.trans (mvfderiv_eq_fderiv_apply f x v))
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
 
@@ -194,7 +196,8 @@ theorem immersionSecondFundamentalFormAt_eq_secondFundamentalForm {f : E → F} 
     ((contMDiff_constVectorField (n := ∞) w).mdifferentiable (by simp) x)
   simp only [constVectorField_eq] at h
   have hm (g : E → F) (z a : E) : (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) g z a : F) = fderiv ℝ g z a :=
-    (mvfderiv_apply_eq_mfderiv_apply g z a).symm.trans (mvfderiv_eq_fderiv_apply g z a)
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply g z a).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).symm.trans (mvfderiv_eq_fderiv_apply g z a)
   have hd : MDifferentiableAt 𝓘(ℝ, E) 𝓘(ℝ, F) (fun y ↦ (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, F) f y w : F)) x := by
     simpa only [hm] using hw.differentiableAt.mdifferentiableAt
   have h' := immersionSecondFundamentalForm_model_space (X := fun _ ↦ v) (Y := fun _ ↦ w)
@@ -290,10 +293,11 @@ omit [FiniteDimensional ℝ E] in
 @[simp]
 theorem orthogonalNormalSpace_subtypeVal_sphere (x : sphere (0 : E) 1) :
     orthogonalNormalSpace (𝓡 n) 𝓘(ℝ, E) ((↑) : sphere (0 : E) 1 → E) x = ℝ ∙ (x : E) := by
-  -- Transfer the tangent image of the sphere, computed for `mvfderiv`, to `mfderiv`.
-  rw [orthogonalNormalSpace_def, LinearMap.range_eq_map,
-    ← Submodule.map_mvfderiv_eq_map_mfderiv, ← LinearMap.range_eq_map,
-    range_mvfderiv_subtypeVal (n := n) x]
+  -- Transfer the tangent image of the sphere, computed for `mvfderiv`, to `mfderiv`: the two
+  -- derivatives differ only by the identification of the tangent space of `E` with `E`.
+  rw [orthogonalNormalSpace_def]
+  change (LinearMap.range (mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) x).toLinearMap)ᗮ = _
+  rw [range_mvfderiv_subtypeVal (n := n) x]
   exact (ℝ ∙ (x : E)).orthogonal_orthogonal
 
 /-- The Weingarten pairing of the sphere with the outward position field `ν y = y`: its shape
@@ -326,7 +330,8 @@ private theorem inner_immersionSecondFundamentalForm_subtypeVal_sphere (x : sphe
   have hmem : mfderiv (𝓡 n) 𝓘(ℝ, E) ι x (X x) ∈
       LinearMap.range (mfderiv (𝓡 n) 𝓘(ℝ, E) ι x).toLinearMap := LinearMap.mem_range_self _ _
   rw [Submodule.starProjection_eq_self_iff.mpr hmem, inner_neg_left, inner_tangentSpace_sphere,
-    mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   -- The two sides differ only by unfolding the local name `ι` for the inclusion.
   rfl
 

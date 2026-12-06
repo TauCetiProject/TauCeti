@@ -99,7 +99,7 @@ theorem spatialFDeriv_mulInvariantExp_mul_mulInvariantExp
           (mulInvariantExp (I := I) (G := G) (s • X) * g))) 0 := by
     -- Naming the hypothesis makes the canonical real scalar-structure identification explicit.
     exact hdirection
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hpartial.unique hdirection'
 
 /-- Differentiating the first exponential parameter gives right-invariant differentiation by
@@ -138,7 +138,7 @@ theorem timeFDeriv_mulInvariantExp_mul_mulInvariantExp
       funext s
       simp only [F, mul_assoc]]
     exact hdirection
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hpartial.unique hdirection'
 
 /-- Left- and right-invariant scalar differentiation commute at every group point. -/
@@ -179,7 +179,8 @@ theorem mvfderiv_mulRightInvariantVectorField_mulInvariantVectorField_commute
   have hRX := HasMFDerivAt.hasDerivAt_comp_mul_mulInvariantExp_smul_zero
     (RXf.contMDiff.mdifferentiable (by simp) g |>.hasMFDerivAt) Y
   rw [hLY.deriv, hRX.deriv] at hmixed
-  rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact hmixed
 
 end Complete

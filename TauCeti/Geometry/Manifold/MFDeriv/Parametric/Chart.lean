@@ -98,7 +98,7 @@ theorem isOpen_and_contDiffOn_and_hasFDerivAt_chart_comp_extChartAt_symm (hn : 1
   refine hd.hasFDerivAt.congr_fderiv ?_
   rw [hHe, ← hfd]
   refine ContinuousLinearMap.ext fun v ↦ ?_
-  rw [mvfderiv_apply_eq_mfderiv_apply, hmf.mfderiv]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hmf.mfderiv]
   -- The two sides differ only by the identification of `TangentSpace` with the model space.
   rfl
 

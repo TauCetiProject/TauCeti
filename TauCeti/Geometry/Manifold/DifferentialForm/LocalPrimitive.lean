@@ -120,7 +120,8 @@ theorem IsPrimitiveOn.add (hg : IsPrimitiveOn φ g U) (hh : IsPrimitiveOn ψ h V
   rw [Pi.add_apply, ← hg.mextDeriv_eq y hyU, ← hh.mextDeriv_eq y hyV]
   ext v
   simp only [mextDeriv_ofFunction, _root_.add_apply,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply,
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
     mfderiv_add hgy hhy]
   -- `NormedSpace.fromTangentSpace` is the identity of `F`
   rfl
@@ -142,7 +143,9 @@ theorem IsPrimitiveOn.mapCoeff {G : Type*} [NormedAddCommGroup G] [NormedSpace �
   ext v
   rw [RoughForm.mapCoeff_apply, ← hg.mextDeriv_eq y hy]
   simp only [mextDeriv_ofFunction, ContinuousAlternatingMap.ofSubsingleton_apply_apply,
-    mvfderiv_apply_eq_mfderiv_apply, mfderiv_comp y L.mdifferentiableAt hgy, L.mfderiv_eq]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mfderiv_comp y L.mdifferentiableAt hgy,
+    L.mfderiv_eq]
   exact L.comp_apply _ _
 
 section Chart

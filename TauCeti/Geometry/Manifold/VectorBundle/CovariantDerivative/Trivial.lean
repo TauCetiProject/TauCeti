@@ -133,7 +133,8 @@ theorem apply_eq_mvfderiv_add_smul_one (cov : CovariantDerivative I ℝ (Bundle.
   rw [h, add_comm]
   congr 1
   ext v
-  simp only [ContinuousLinearMap.smulRight_apply, Pi.one_apply, mvfderiv_apply_eq_mfderiv_apply]
+  simp only [ContinuousLinearMap.smulRight_apply, Pi.one_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   exact mul_one _
 
 /-- The canonical connection `d` on a trivial bundle whose fibre is a finite-dimensional real

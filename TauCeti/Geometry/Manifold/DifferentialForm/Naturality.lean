@@ -60,7 +60,8 @@ theorem mpullback_mextDeriv_ofFunction_apply {f : M → M'} {x : M} (hf : MDiffe
       mextDeriv (RoughForm.ofFunction I (g ∘ f)) x := by
   ext v
   simp only [mpullback_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply]
   rw [mfderiv_comp x hg hf]
   -- `NormedSpace.fromTangentSpace` is the identity of `F`
   rfl
@@ -80,7 +81,8 @@ theorem SmoothForm.mpullback_realLineCoordForm (h : M → ℝ) :
     TauCeti.mpullback I 𝓘(ℝ) h realLineCoordForm.val = mextDeriv (RoughForm.ofFunction I h) := by
   ext x v
   rw [TauCeti.mpullback_apply, realLineCoordForm_apply, mextDeriv_ofFunction,
-    ContinuousAlternatingMap.ofSubsingleton_apply_apply, mvfderiv_apply_eq_mfderiv_apply]
+    ContinuousAlternatingMap.ofSubsingleton_apply_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
 
 variable [IsManifold I 2 M] [IsManifold I' 2 M']
 

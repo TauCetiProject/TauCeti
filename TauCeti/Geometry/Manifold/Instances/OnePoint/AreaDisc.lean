@@ -179,7 +179,8 @@ theorem mvfderiv_areaDiscChart_coe {a : ℝ} (ha : 0 < a) (z v : ℂ) :
       OpenPartialHomeomorph.univBall (0 : ℂ) √(a / Real.pi) := by
     funext w
     simp [writtenInExtChartAt, chartAt_coe, areaDiscChart_apply]
-  refine (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans ?_
+  refine ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+    (NormedSpace.fromTangentSpace_apply _ _)).trans ?_
   rw [hd.mfderiv, hw]
   simp only [modelWithCornersSelf_coe, range_id, fderivWithin_univ, extChartAt_coe, chartAt_coe,
     Function.comp_apply, id_eq, affineChart_coe, hf.fderiv]
@@ -246,8 +247,9 @@ theorem eval₂_smul_fubiniStudyForm_mfderiv_areaDiscChart_symm {a : ℝ} (ha : 
   have hinv (u : TangentSpace 𝓘(ℝ, ℂ) y) :
       mvfderiv 𝓘(ℝ, ℂ) (areaDiscChart a) ((areaDiscChart a).symm y)
         (mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) (areaDiscChart a).symm y u) = u :=
-    (mvfderiv_apply_eq_mfderiv_apply _ _ _).trans
-      ((areaDiscChart a).mfderiv_apply_mfderiv_symm_apply (by simp) hy' u)
+    ((mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply _ _ _).trans
+      (NormedSpace.fromTangentSpace_apply _ _)).trans
+        ((areaDiscChart a).mfderiv_apply_mfderiv_symm_apply (by simp) hy' u)
   exact (eval₂_smul_fubiniStudyForm_eq_mvfderiv_areaDiscChart ha _
     ((areaDiscChart a).map_target hy') _ _).trans
     (congrArg₂ (fun v' w' : ℂ ↦ stdComplexSymplecticForm v' w') (hinv v) (hinv w))

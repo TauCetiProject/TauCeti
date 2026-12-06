@@ -191,8 +191,9 @@ theorem IsIntegralManifold.continuous_of_comp_eq_of_isHorizontalMap
     hinv.exists_flatChart_extend (m := m) (n := r) hm hmr hD
       (BoundarylessManifold.isInteriorPoint (I := I) (x := g x))
   have hDp (z : M) (hz : z ∈ Φ.source) : (D z).map (mvfderiv I Φ z).toLinearMap ≤ W := by
-    rw [(D z).map_mvfderiv_eq_map_mfderiv (I := I) (x := z) Φ]
-    exact (hflatΦ z hz).le
+    rw [(D z).map_mvfderiv Φ, hflatΦ z hz]
+    -- The identification of the tangent space of `E` with `E` is the identity map.
+    exact (Submodule.map_id W).le
   have hstay := hg_hor.eventually_sub_mem hg_diff.mdifferentiableOn isOpen_univ
     (hΦsmooth.mdifferentiableOn hm0) hΦopen W.isClosed_of_finiteDimensional hDp (mem_univ x) hxΦ
   exact continuousAt_factor_of_flatChart hf hm hinj Φ hΦopen hΦsmooth W hflatΦ

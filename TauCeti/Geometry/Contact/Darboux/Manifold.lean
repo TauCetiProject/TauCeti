@@ -235,7 +235,9 @@ theorem IsContactDistribution.exists_darbouxChart_of_isInteriorPoint
   refine ⟨n, chart, hdim, hx₀', h0, fun x hx ↦ ?_⟩
   ext v
   rw [← (hαD x (hsU hx)).1, Submodule.mem_comap, SmoothForm.mem_kerDistribution,
-    ContinuousLinearMap.coe_coe, ← mvfderiv_apply_eq_mfderiv_apply, RoughForm.mem_ker,
+    ContinuousLinearMap.coe_coe, mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply,
+    RoughForm.mem_ker,
     (hchart x hx).2 v, mul_eq_zero, or_iff_right (hchart x hx).1.ne']
 
 /-- **The contact Darboux theorem at an interior point, in dimension `2 n + 1`.** On a manifold of

@@ -141,7 +141,8 @@ private theorem hasMFDerivAt_localRep_extChartAt_proj {Φ : ∀ y, V y →L[𝕜
   refine ((hφ.comp j hq.hasMFDerivWithinAt fun _ _ ↦ mem_range_self _).hasMFDerivAt
     (s := univ) univ_mem).congr_mfderiv (ContinuousLinearMap.ext fun v ↦ ?_)
   have hv₁ := Manifold.mvfderiv_extChartAt_proj_apply hx v
-  rw [mvfderiv_apply_eq_mfderiv_apply, tangentCoordChange_self (mem_extChartAt_source _)] at hv₁
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    tangentCoordChange_self (mem_extChartAt_source _)] at hv₁
   exact congrArg _ hv₁
 
 /-- The differential of a prolongation keeps the base component of a tangent vector, read in the
@@ -195,13 +196,15 @@ theorem fst_snd_mfderiv_totalSpaceMap {Φ : ∀ y, V y →L[𝕜] W y}
     (congrArg (fun S ↦ S v) h.2.mfderiv).symm
   calc _ = (mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
           (fun z ↦ (eW (totalSpaceMap I F G Φ z)).2) j v).1 := by
-        rw [hL₂, mvfderiv_apply_eq_mfderiv_apply]
+        rw [hL₂, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+          NormedSpace.fromTangentSpace_apply]
     _ = mvfderiv (I.prod 𝓘(𝕜, F × (E →L[𝕜] F)))
           (fun z ↦ (eW (totalSpaceMap I F G Φ z)).2.1) j v :=
         (heW.mvfderiv_fst_apply v).symm
     _ = _ := by
         rw [(trivializationAt_totalSpaceMap_snd_fst_eventuallyEq hΦ).mvfderiv_eq,
-          mvfderiv_clm_apply hφ.mdifferentiableAt heV, mvfderiv_apply_eq_mfderiv_apply,
+          mvfderiv_clm_apply hφ.mdifferentiableAt heV,
+          mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
           hφ.mfderiv, mvfderiv_trivializationAt_proj_snd_fst_apply, heVj]
         -- This is `ContinuousLinearMap.comp_apply` for `D ∘ fst`, which does not rewrite here
         -- because the tangent space at `j` is a type synonym of the model space.

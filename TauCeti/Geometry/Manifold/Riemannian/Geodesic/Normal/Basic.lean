@@ -633,8 +633,9 @@ theorem riemannianLog_eq_neg_mfderiv_riemannianExp_radial
 @[simp] theorem mvfderiv_riemannianLog_self (h : IsNormalDomain I M p U) :
     mvfderiv I (riemannianLog I M p U) p = ContinuousLinearMap.id ℝ (TangentSpace I p) := by
   ext v
-  simp only [mvfderiv_apply_eq_mfderiv_apply, h.mfderiv_riemannianLog_self_apply,
+  simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, h.mfderiv_riemannianLog_self_apply,
     ContinuousLinearMap.id_apply]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- At the center, composition with the logarithm preserves the scalar differential. -/
 theorem mvfderiv_comp_riemannianLog_self (h : IsNormalDomain I M p U)

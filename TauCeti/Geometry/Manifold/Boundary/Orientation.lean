@@ -159,7 +159,7 @@ theorem mvfderiv_chartAt_normal_apply (x : M) (v : TangentSpace (𝓡∂ (n + 1)
       EuclideanSpace.proj (0 : Fin (n + 1)) ∘ extChartAt (𝓡∂ (n + 1)) x :=
     normal_eq_proj_comp_extend _
   rw [hfun, (EuclideanSpace.proj (0 : Fin (n + 1))).mvfderiv_comp_apply (I := 𝓡∂ (n + 1)) hext]
-  simp only [mvfderiv_apply_eq_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+  simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   -- The tangent fibre of the half-space model is the model space itself, on which `proj 0` is
   -- evaluation in slot `0`; the tangent-space wrapper blocks the rewriting lemmas for both.
   rfl
@@ -200,7 +200,8 @@ theorem mvfderiv_neg_chartAt_normal_apply [IsManifold (𝓡∂ (n + 1)) 1 M] {α
   have hext := hasMFDerivAt_extChartAt (I := 𝓡∂ (n + 1)) hq
   rw [neg_normal_eq_neg_proj_comp_extChartAt,
     ContinuousLinearMap.mvfderiv_comp_apply _ hext.mdifferentiableAt,
-    mvfderiv_apply_eq_mfderiv_apply, hext.mfderiv, mfderiv_chartAt_eq_tangentCoordChange hq]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hext.mfderiv,
+    mfderiv_chartAt_eq_tangentCoordChange hq]
   -- The tangent fibre of the half-space model is the model space itself, on which `-proj 0` is
   -- minus evaluation in slot `0`. The tangent-space wrapper makes `neg_apply` fail to typecheck
   -- and `simp` unfolds `tangentCoordChange` instead, so close the goal definitionally.
@@ -448,7 +449,7 @@ theorem mvfderiv_nonneg_of_isLocalMin {f : M → ℝ} {q : M}
   simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
     Function.id_comp] at hd
   rw [isOutwardPointing_iff_proj hq, not_lt] at hv
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   -- The tangent space at `q` is the model space, in which `v` is a vector with `0 ≤ v 0`.
   exact hasFDerivWithinAt_nonneg_of_isLocalMin (v := (v : EuclideanSpace ℝ (Fin (n + 1)))) hq
     (mem_extChartAt_source q) hmin hd hv
@@ -523,8 +524,9 @@ theorem mvfderiv_normal_ne_zero
   intro h0
   have h := (EuclideanSpace.proj (0 : Fin (n + 1))).mvfderiv_comp_apply (I := 𝓡∂ (n + 1))
     (e.mdifferentiableAt_extend he hqe) u
-  rw [← normal_eq_proj_comp_extend, mvfderiv_apply_eq_mfderiv_apply (f := e.extend (𝓡∂ (n + 1))),
-    hu, h0] at h
+  rw [← normal_eq_proj_comp_extend,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (f := e.extend (𝓡∂ (n + 1))),
+    NormedSpace.fromTangentSpace_apply, hu, h0] at h
   simp at h
 
 /-- The differential of the normal coordinate of a chart of the maximal atlas is a positive

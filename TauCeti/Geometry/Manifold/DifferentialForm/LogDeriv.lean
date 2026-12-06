@@ -176,7 +176,8 @@ theorem mlogDeriv_mul {u v : M → ℂ} {x : M} (hu : MDifferentiableAt I 𝓘(�
   -- The product rule `d(uv) = u dv + v du`, evaluated on the tangent vector.
   have hd : mvfderiv I (u * v) x (w 0) =
       u x * mvfderiv I v x (w 0) + v x * mvfderiv I u x (w 0) := by
-    simp only [mvfderiv_apply_eq_mfderiv_apply, (hu.hasMFDerivAt.mul hv.hasMFDerivAt).mfderiv]
+    simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+      (hu.hasMFDerivAt.mul hv.hasMFDerivAt).mfderiv]
     -- The sum of scalar multiples of linear maps is evaluated pointwise; the evaluation lemmas do
     -- not fire because the maps are typed into the tangent space of `ℂ`, which is `ℂ` itself.
     rfl

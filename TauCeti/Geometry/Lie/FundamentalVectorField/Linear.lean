@@ -146,7 +146,8 @@ canonical identification of the tangent spaces of `V` with `V`. -/
 theorem fundamentalLinearMap_apply_eq_fundamentalVectorField (ξ : GroupLieAlgebra I G) (v : V) :
     fundamentalLinearMap I G V ξ v =
       NormedSpace.fromTangentSpace v (fundamentalVectorField 𝓘(𝕜, V) ξ v) := by
-  rw [fundamentalLinearMap_apply, mvfderiv_apply_eq_mfderiv_apply, fundamentalVectorField_apply]
+  rw [fundamentalLinearMap_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    fundamentalVectorField_apply]
   exact (NormedSpace.fromTangentSpace_apply (𝕜 := 𝕜) v _).symm
 
 variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace 𝕜 EM]
@@ -178,12 +179,15 @@ theorem mvfderiv_smul_apply_eq_smul_add_fundamentalLinearMap [ContMDiffMul I 1 G
   -- of `ξ = θ (dg v)` at `g x`, to the action of `g x` on the fundamental vector field of `ξ`.
   set ξ : GroupLieAlgebra I G := mfderiv I I ((g x)⁻¹ * ·) (g x) (mfderiv IM I g x v)
   have hgroup := mfderiv_smul_mulInvariantVectorField (I := I) (I' := 𝓘(𝕜, V)) ξ (g x) (u x)
-  rw [mulInvariantVectorField_mfderiv_inv_mul, ← mvfderiv_apply_eq_mfderiv_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply] at hgroup
+  rw [mulInvariantVectorField_mfderiv_inv_mul,
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, NormedSpace.fromTangentSpace_symm_apply,
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply] at hgroup
   -- The partial derivative in the vector variable is the action of `g x`, which is linear.
   rw [hgroup, mvfderiv_smul_left, mvfderiv_smul_left,
     ← fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply,
-    ← mvfderiv_apply_eq_mfderiv_apply, smul_add, add_comm]
+    mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply, NormedSpace.fromTangentSpace_symm_apply,
+    smul_add, add_comm]
 
 /-- **The infinitesimal action along a map through the identity.** If `φ : M → G` is
 differentiable at `x` with `φ x = 1`, the image `dφ_x v` acts on `u` by the derivative at `x` of
@@ -265,7 +269,8 @@ theorem smul_fundamentalLinearMap [LieGroup I 1 G] (g : G) (ξ : GroupLieAlgebra
   have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (G := G) (M := V) 1
   have h := mfderiv_smul_fundamentalVectorField (I := I) (I' := 𝓘(ℝ, V)) g ξ v
   -- The action of `g` on `V` is linear, so it is its own derivative.
-  conv_lhs at h => rw [← mvfderiv_apply_eq_mfderiv_apply, mvfderiv_smul_left,
+  conv_lhs at h => rw [mfderiv_apply_eq_fromTangentSpace_symm_mvfderiv_apply,
+    NormedSpace.fromTangentSpace_symm_apply, mvfderiv_smul_left,
     ← fundamentalLinearMap_apply_eq_fundamentalVectorField]
   rw [h, fundamentalLinearMap_apply_eq_fundamentalVectorField, NormedSpace.fromTangentSpace_apply]
 

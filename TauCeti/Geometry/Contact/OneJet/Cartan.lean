@@ -218,7 +218,8 @@ theorem eventually_cartanDistribution_eq_comap_kerDistribution
   ext v
   rw [cartanDistribution_eq_comap_mvfderiv_extChartAt hj' hκ]
   simp only [Submodule.mem_comap, ContinuousLinearMap.coe_coe,
-    mem_kerDistribution_firstJetContactForm, mvfderiv_apply_eq_mfderiv_apply]
+    mem_kerDistribution_firstJetContactForm, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   exact LinearMap.mem_ker.trans ((Eq.congr_left (coordCartanForm_apply _ _)).trans sub_eq_zero)
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]

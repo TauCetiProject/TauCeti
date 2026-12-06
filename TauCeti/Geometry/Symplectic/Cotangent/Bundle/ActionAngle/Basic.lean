@@ -362,7 +362,9 @@ theorem mpullback_actionAngleCover_zero_comp_symplecticForm (ha : ContMDiff J �
       (mfderiv J 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) (fun b ↦ ((0 : ι → ℝ), a b)) b u).1 = 0 := by
     have h1 := congrArg Prod.fst (MDifferentiableAt.mvfderiv_prodMk_apply
       (f := fun _ ↦ (0 : ι → ℝ)) mdifferentiableAt_const ((ha b).mdifferentiableAt (by simp)) u)
-    rw [mvfderiv_apply_eq_mfderiv_apply, mvfderiv_apply_eq_mfderiv_apply, mfderiv_const] at h1
+    rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+      mfderiv_const] at h1
     exact h1
   rw [SmoothForm.eval₂_mpullback, SmoothForm.eval₂_mpullback,
     eval₂_symplecticForm_mfderiv_actionAngleCover, h0, h0]

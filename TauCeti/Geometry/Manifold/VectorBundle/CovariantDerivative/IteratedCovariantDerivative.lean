@@ -342,7 +342,7 @@ theorem sectionPrincipalSymbol_iteratedCovariantDerivativeLinearMap (hx : I.IsIn
     obtain ⟨σ, rfl⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) (V := V) ∞ x v
     ext u
     rw [ContMDiffSection.evalLinearMap_apply, sectionPrincipalSymbol_mvfderiv]
-    simp [-mvfderiv_apply_eq_mfderiv_apply]
+    simp
   | succ j ih =>
     have h := sectionPrincipalSymbol_comp hx
       ⟨_, totalCovariantDerivativeLinearMap_mem_differentialOperators_one covT cov j⟩

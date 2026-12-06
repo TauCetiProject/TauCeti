@@ -121,7 +121,7 @@ theorem firstOrderOperators.apply_eq_mvfderiv_add_mul
     D.val f x =
       mvfderiv I f x ((firstOrderOperatorsEquivSmoothVectorFieldProd D).1 x) +
         f x * D.val 1 x := by
-  simp [mul_comm]
+  simp [Derivation.mvfderiv_vectorField, mul_comm]
 
 /-- Differentiating along the vector-field coordinate subtracts the multiplication part. -/
 theorem mvfderiv_firstOrderOperatorsEquivSmoothVectorFieldProd_fst

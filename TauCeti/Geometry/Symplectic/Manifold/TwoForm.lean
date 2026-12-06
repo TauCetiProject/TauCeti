@@ -571,8 +571,8 @@ theorem eval₂_constSmooth_mfderiv_eq (omegaForm : SymplecticForm V) (f : M →
     (v w : TangentSpace I x) :
     omegaForm.constSmooth.eval₂ (f x) (mfderiv I 𝓘(ℝ, V) f x v) (mfderiv I 𝓘(ℝ, V) f x w) =
       omegaForm (mvfderiv I f x v) (mvfderiv I f x w) := by
-  rw [fromTangentSpace_constSmooth_apply, mvfderiv_apply_eq_mfderiv_apply,
-    mvfderiv_apply_eq_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+  rw [fromTangentSpace_constSmooth_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
     NormedSpace.fromTangentSpace_apply]
 
 /-- Evaluating the constant smooth two-form `omegaForm.constSmooth` on `mfderiv` of a continuous
