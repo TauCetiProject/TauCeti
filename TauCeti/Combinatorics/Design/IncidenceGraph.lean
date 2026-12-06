@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Design.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Data.Matrix.SupportGraph
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
-import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.BipartiteSpectrum
 import TauCeti.LinearAlgebra.Charpoly.CyclicBlock
 
 /-!
@@ -22,10 +21,10 @@ adjacency matrix is `[[0, N], [Nᵀ, 0]]`, for `N` the incidence matrix, and its
 
 For a `2`-`(v, k, ℓ)` design with replication number `r`, the Gram identity
 `N Nᵀ = (r - ℓ) I + ℓ J` gives the characteristic polynomial
-`(X - r k) (X - (r - ℓ))^(v - 1)` of `N Nᵀ`. For a symmetric design `r = k`, `Nᵀ N` has the same
-characteristic polynomial, and since a bipartite graph has the same characteristic polynomial as
-its negative, `χ_A(X)² = χ_{A²}(X²)` determines `χ_A`: the incidence graph of a symmetric
-`2`-`(v, k, ℓ)` design has spectrum `k¹ (-k)¹ (√(k - ℓ))^(v - 1) (-√(k - ℓ))^(v - 1)`.
+`(X - r k) (X - (r - ℓ))^(v - 1)` of `N Nᵀ`. A symmetric design has `r = k` and as many points as
+blocks, and since `A` exchanges the points and the blocks, the cyclic block
+identity gives `χ_A(X) = χ_{N Nᵀ}(X²)`: the incidence graph of a symmetric `2`-`(v, k, ℓ)` design
+has spectrum `k¹ (-k)¹ (√(k - ℓ))^(v - 1) (-√(k - ℓ))^(v - 1)`.
 
 ## Main definitions
 
@@ -148,10 +147,9 @@ theorem IsTwoDesign.charpoly_incMatrix_mul_transpose [Fintype P] [Fintype L] [De
     rw [h.incMatrix_mul_transpose]
     ext p q
     by_cases hpq : p = q <;> simp [hpq, add_comm, r]
-  rw [hM, charpoly_sub_scalar, charpoly_vecMulVec, hv, add_tsub_cancel_right, hrk]
-  simp only [dotProduct_one, Finset.sum_const, Finset.card_univ, hv, sub_comp, pow_comp, X_comp,
-    smul_eq_C_mul, mul_comp, C_comp, map_neg, ← sub_eq_add_neg]
-  rw [pow_succ, nsmul_eq_mul, map_add]
+  have hdot : (fun _ : P ↦ (ℓ : R)) ⬝ᵥ 1 = (v + 1 : ℕ) * ℓ := by simp [dotProduct_one, hv]
+  rw [hM, charpoly_sub_scalar, charpoly_vecMulVec, hv, hrk, hdot]
+  simp [smul_eq_C_mul]
   ring
 
 /-- **The characteristic polynomial of the incidence graph** of a symmetric `2`-`(v, k, ℓ)` design
@@ -173,26 +171,39 @@ theorem IsSymmetricDesign.charpoly_adjMatrix_incidenceGraph [Fintype P] [Fintype
   have hNN : (N * Nᵀ).charpoly = q := by
     rw [h.toIsTwoDesign.charpoly_incMatrix_mul_transpose, h.replication_eq, ← sq]
     simp only [q, Nat.cast_pow]
-  have hNtN : (Nᵀ * N).charpoly = q := by
-    have h' := charpoly_mul_comm' N Nᵀ
-    rw [hcard, hNN] at h'
-    exact ((isRegular_X_pow _).left.eq_iff.mp h').symm
   have hA2 : (incidenceGraph inc).adjMatrix ℤ ^ 2 = fromBlocks (N * Nᵀ) 0 0 (Nᵀ * N) := by
     rw [adjMatrix_incidenceGraph, sq, fromBlocks_multiply]
     simp only [N, Matrix.zero_mul, Matrix.mul_zero, add_zero, zero_add]
-  -- `χ_A(X)² = χ_{A²}(X²)`, since `A` and `-A` have the same characteristic polynomial
-  have hsq : ((incidenceGraph inc).adjMatrix ℤ).charpoly ^ 2 = (expand ℤ 2 q) ^ 2 := by
-    rw [sq]
-    nth_rw 2 [← (isBipartite_incidenceGraph inc).charpoly_neg_adjMatrix ℤ]
-    rw [← expand_charpoly_sq, hA2, charpoly_fromBlocks_zero₁₂, hNN, hNtN, ← sq, map_pow]
-  have hq : (expand ℤ 2 q).Monic := ((monic_X_sub_C _).mul ((monic_X_sub_C _).pow _)).expand
-    two_pos
-  rcases sq_eq_sq_iff_eq_or_eq_neg.mp hsq with h' | h'
-  · rw [h']
-    simp [q]
-  · have hlc := congrArg leadingCoeff h'
-    rw [(charpoly_monic _).leadingCoeff, leadingCoeff_neg, hq.leadingCoeff] at hlc
-    norm_num at hlc
+  -- `A` maps the points (residue `0`) to the blocks (residue `1`) and back, so the cyclic block
+  -- identity with `f = 2` gives `χ_A(X) = χ_{N Nᵀ}(X²)`, up to powers of `X`
+  let b : P ⊕ L → ZMod 2 := Sum.elim 0 1
+  have hM : ∀ r c, b r ≠ b c + 1 → (incidenceGraph inc).adjMatrix ℤ r c = 0 := by
+    rintro (p | l) (q | m) h
+    · simp [SimpleGraph.adjMatrix_apply]
+    -- a point and a block: `b r = b c + 1` holds by computation in `ZMod 2`
+    · exact (h rfl).elim
+    · exact (h rfl).elim
+    · simp [SimpleGraph.adjMatrix_apply]
+  let e : P ≃ {r // b r = 0} := Equiv.ofBijective (fun p ↦ ⟨.inl p, rfl⟩)
+    ⟨fun p p' h ↦ Sum.inl_injective (congrArg Subtype.val h), by
+      rintro ⟨p | l, h⟩
+      -- a block has residue `b (.inr l) = 1`, which is not `0`
+      exacts [⟨p, rfl⟩, absurd h one_ne_zero]⟩
+  -- `e p` is `.inl p` by the definition of `e`
+  have he (p : P) : (e p : P ⊕ L) = .inl p := rfl
+  have hP : Fintype.card {r // b r = 0} = Fintype.card P := (Fintype.card_congr e).symm
+  have hL : Fintype.card {r // b r ≠ 0} = Fintype.card P := by
+    rw [Fintype.card_subtype_compl, hP, Fintype.card_sum, hcard, Nat.add_sub_cancel]
+  -- the block of `A²` at the points is `N Nᵀ`
+  have hblock : (((incidenceGraph inc).adjMatrix ℤ ^ 2).toSquareBlock b 0).charpoly = q := by
+    rw [← hNN, ← charpoly_reindex e.symm]
+    congr 1
+    ext p p'
+    simp [hA2, he, toSquareBlock_def]
+  have h := X_pow_mul_charpoly_eq_X_pow_mul_expand (f := 2) hM 0
+  simp only [hP, hL, hblock, Nat.reduceSub, one_mul] at h
+  rw [(isRegular_X_pow _).left.eq_iff.mp h]
+  simp [q]
 
 /-- **The spectrum of the incidence graph** of a symmetric `2`-`(v, k, ℓ)` design: `±k` once
 each and `±√(k - ℓ)` each `v - 1` times. -/
