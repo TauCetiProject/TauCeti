@@ -65,6 +65,8 @@ modules exactly when the matrices are equivalent.
   `Matrix.idempotentEquivalent_self_iff`, `Matrix.idempotentEquivalent_single_one`,
   `Matrix.idempotentEquivalent_fromBlocks_one_sub`: zero matrices, zero-block padding,
   self-equivalence, diagonal matrix units, and `f ⊕ (1 - f) ∼ 1`.
+* `Matrix.isIdempotentElem_diagonal_indicator_one`: the coordinate projector onto the coordinates
+  in a set of indices is idempotent.
 * `IsIdempotentElem.mem_range_vecMulLinear_iff`: the range of an idempotent matrix consists of its
   fixed row vectors.
 * `Matrix.BlockTriangular.bijOn_range_blockDiagonalPart`: a block triangular idempotent matrix
@@ -118,6 +120,16 @@ theorem IsIdempotentElem.matrix_map_piSingle {J : Type*} [DecidableEq J] {R : J 
   simpa using he.matrix_map (NonUnitalRingHom.single R j)
 
 end NonUnitalNonAssocSemiring
+
+/-- The coordinate projector `diagonal (s.indicator 1)`, with diagonal entries `1` at the indices
+in `s` and `0` elsewhere, is idempotent. -/
+theorem Matrix.isIdempotentElem_diagonal_indicator_one {A ι : Type*} [NonAssocSemiring A]
+    [Fintype ι] [DecidableEq ι] (s : Set ι) :
+    IsIdempotentElem (diagonal (s.indicator 1) : Matrix ι ι A) := by
+  rw [IsIdempotentElem, diagonal_mul_diagonal]
+  congr 1
+  ext i
+  by_cases hi : i ∈ s <;> simp [hi]
 
 section Idempotent
 
@@ -508,7 +520,8 @@ private theorem rowImage_mul_rowImage_symm {e : Matrix ι ι A} {f : Matrix κ �
   rw [mul_apply_eq_vecMul]
   have h := hf.linearMap_apply_eq_vecMul ((range e.vecMulLinear).subtype ∘ₗ ψ.symm.toLinearMap)
     (ψ ⟨e i, e.row_mem_range_vecMulLinear i⟩).property
-  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_coe, Subtype.coe_eta,
+  simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
+      Subtype.coe_eta,
     LinearEquiv.symm_apply_apply] at h
   exact congrFun h.symm j
 
@@ -597,14 +610,14 @@ theorem BlockTriangular.bijOn_range_blockDiagonalPart {R : Type*} [CommRing R] [
     have : M₀ * M * M₀ - M₀ = M₀ * (M - M₀) * M₀ := by
       rw [mul_sub, sub_mul, hM₀M₀.eq, hM₀M₀.eq]
     rw [this]
-    exact isNilpotent_of_apply_eq_zero_of_le
-      (hM₀.mul_apply_eq_zero_of_le' (hM₀.mul_apply_eq_zero_of_le hN))
+    have hS := (hM₀.mul_strictBlockTriangular hN).mul_blockTriangular hM₀
+    exact isNilpotent_of_apply_eq_zero_of_le fun _ _ h ↦ hS h
   have hnil₂ : _root_.IsNilpotent (M * M₀ * M - M) := by
     have : M * M₀ * M - M = -(M * (M - M₀) * M) := by
       rw [mul_sub, sub_mul, hMM.eq, hMM.eq, neg_sub]
     rw [this]
-    exact (isNilpotent_of_apply_eq_zero_of_le
-      (hM.mul_apply_eq_zero_of_le' (hM.mul_apply_eq_zero_of_le hN))).neg
+    have hS := (hM.mul_strictBlockTriangular hN).mul_blockTriangular hM
+    exact .neg (isNilpotent_of_apply_eq_zero_of_le fun _ _ h ↦ hS h)
   have hlin (N : Matrix m m R) : toLinAlgEquiv' N = N.mulVecLin :=
     LinearMap.ext fun v ↦ by rw [toLinAlgEquiv'_apply, mulVecLin_apply]
   rw [← hlin, ← hlin]

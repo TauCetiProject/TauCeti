@@ -210,7 +210,7 @@ theorem zmodChar_eq_one_of_transfer_eq_one (hp : p.Prime)
   -- It is the corestriction of a `p`-primary class of `H²(V, ℤ)`, the Bockstein of a character
   -- `ψ` of `V`; so it is the Bockstein of the transfer of `ψ`.
   obtain ⟨y, hy, hyx⟩ := corestriction_surjOn_primaryComponent_of_strictCohomologicalDimensionAt_le
-    hp h hV (ULift.{u} ℤ) hx
+    h hV (ULift.{u} ℤ) hx
   obtain ⟨m, d, rfl⟩ := (mem_primaryComponent_iff_exists_integralBockstein V p y).1 hy
   obtain ⟨ψ, rfl⟩ := (charClass V (p ^ m)).surjective d
   let ψT : G →ₜ* Multiplicative (ULift.{u} (ZMod (p ^ m))) :=
@@ -298,7 +298,7 @@ private theorem map_conjNormalMap_sub_eq_zero [NeZero p] (hV : IsOpen (V : Set G
   obtain ⟨j, d, rfl⟩ := (mem_primaryComponent_iff_exists_integralBockstein V p w).1 hw
   obtain ⟨φ, rfl⟩ := (charClass V (p ^ j)).surjective d
   set κ : V →ₜ* V :=
-    ContinuousMonoidHom.toContinuousMonoidHom (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V)
+    ContinuousMonoidHom.ofClass (ContinuousAut.conjNormal g⁻¹ : ContinuousAut V)
   set ι : Z →ₜ* V := ContinuousMonoidHom.subgroupSubtype Z
   -- On `Z`, the character `φ` does not see the conjugation `κ`.
   obtain ⟨φ', hφ'⟩ := exists_comp_abelianizationProPMk hV (Additive.toMul φ)

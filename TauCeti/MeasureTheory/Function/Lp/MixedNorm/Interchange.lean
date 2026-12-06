@@ -8,11 +8,15 @@ module
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 public import Mathlib.MeasureTheory.Function.LpSpace.Indicator
+public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Measure.Prod
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Iterated
+import TauCeti.MeasureTheory.Function.Lp.Restriction
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
 /-!
@@ -44,6 +48,17 @@ commutes with bounded linear maps of `X` (`TauCeti.minkowskiContraction_comp_com
 the two interchanges are mutually inverse, which gives the linear isometric equivalence
 `TauCeti.lpLpComm 𝕜 X μ ν p : Lᵖ(μ; Lᵖ(ν; X)) ≃ₗᵢ[𝕜] Lᵖ(ν; Lᵖ(μ; X))`.
 
+When `X` is also a real normed space, integrating the rectangle tensor `𝟙_{A'} (𝟙_{B'} x)` over
+measurable sets `A` and then `B` gives `μ(A' ∩ A) ν(B' ∩ B) x`
+(`TauCeti.setIntegral_setIntegral_indicatorConstLp_indicatorConstLp`). Hence the contraction
+preserves iterated integrals over rectangles `A × B` whose sides `A` and `B` are measurable and of
+finite measure (`TauCeti.setIntegral_setIntegral_minkowskiContraction`). An element of a
+Banach-valued Bochner space `Lʳ` with `1 ≤ r < ∞` is determined by its integrals over measurable
+sets of finite measure (`MeasureTheory.Lp.ae_eq_zero_of_forall_setIntegral_eq_zero`). Applied once
+in each variable, this shows that for `1 ≤ p ≤ q < ∞` the contraction is injective when `𝕜` is a
+normed `ℝ`-algebra, such as `ℝ`, `ℂ` or any `RCLike` field
+(`TauCeti.minkowskiContraction_injective`).
+
 No σ-finiteness is assumed: a finite sum of rectangle tensors is supported in a product of two
 sets of finite measure, where the mixed-norm inequality applies.
 
@@ -52,7 +67,10 @@ sets of finite measure, where the mixed-norm inequality applies.
 * `TauCeti.eLpNorm_eLpNorm_swap_le`: Minkowski's inequality for mixed norms.
 * `TauCeti.minkowskiContraction`: the interchange `Lᵖ(μ; L^q(ν; X)) → L^q(ν; Lᵖ(μ; X))`.
 * `TauCeti.minkowskiContraction_indicatorConstLp`: its value on rectangle tensors.
+* `TauCeti.minkowskiContraction_toSpanSingleton_compLp`: its value on scalar elementary tensors.
 * `TauCeti.norm_minkowskiContraction_le`: it is a contraction.
+* `TauCeti.setIntegral_setIntegral_minkowskiContraction`: it preserves rectangle integrals.
+* `TauCeti.minkowskiContraction_injective`: it is injective.
 * `TauCeti.lpLpComm`: the isometric interchange for equal exponents.
 
 ## References
@@ -109,8 +127,6 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
   -- Minkowski's integral inequality for `‖F‖ ^ a` with exponent `b / a ≥ 1`.
   have key := lintegral_Lp_lintegral_le (μ := ν) (ν := μ) (f := fun y x ↦ ‖F (x, y)‖ₑ ^ a)
     (hF.prod_swap.aestronglyMeasurable.eNorm.pow_const a) ((one_le_div ha).2 hab)
-  have e₁ (z : ℝ≥0∞) : (z ^ a) ^ (b / a) = z ^ b := by
-    rw [← ENNReal.rpow_mul, mul_div_cancel₀ _ ha.ne']
   have e₂ (z : ℝ≥0∞) : (z ^ (1 / a)) ^ b = z ^ (b / a) := by
     rw [← ENNReal.rpow_mul, one_div_mul_eq_div]
   have e₃ (z : ℝ≥0∞) : (z ^ (1 / b)) ^ a = z ^ (1 / (b / a)) := by
@@ -119,7 +135,7 @@ private theorem eLpNorm_eLpNorm_swap_le_of_stronglyMeasurable [ContinuousENorm �
     rw [← ENNReal.rpow_mul]
     congr 1
     field_simp
-  simp only [e₁] at key
+  simp only [ENNReal.rpow_rpow_div_cancel _ b ha.ne'] at key
   simp only [e₂, e₃]
   rw [e₄]
   exact ENNReal.rpow_le_rpow key (by positivity)
@@ -459,6 +475,109 @@ theorem minkowskiContraction_comp_minkowskiContraction (hp : p ≠ ∞) :
   refine continuousLinearMap_ext_indicatorConstLp_indicatorConstLp hp hp
     fun A B hA hB hμA hνB x ↦ ?_
   simp [minkowskiContraction_indicatorConstLp le_rfl hp]
+
+/-- Minkowski's contraction interchanges the factors of a scalar elementary tensor: it sends the
+class of `s ↦ φ(s) x` in `Lᵖ(μ; L^q(ν))` to the class of `t ↦ x(t) φ` in `L^q(ν; Lᵖ(μ))`. -/
+@[simp]
+theorem minkowskiContraction_toSpanSingleton_compLp [CompleteSpace 𝕜] (hpq : p ≤ q)
+    (hq : q ≠ ∞) (φ : Lp 𝕜 p μ) (x : Lp 𝕜 q ν) :
+    minkowskiContraction 𝕜 𝕜 μ ν p q ((ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ) =
+      (ContinuousLinearMap.toSpanSingleton 𝕜 φ).compLp x := by
+  have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+  -- Both sides are continuous and bilinear in `(φ, x)`, so it suffices to compare them on
+  -- indicator classes, where the rectangle formula applies.
+  set Bμ := ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip :
+    Lp 𝕜 q ν →L[𝕜] 𝕜 →L[𝕜] Lp 𝕜 q ν).compLpL₂ p μ
+  set Bν := ((ContinuousLinearMap.lsmul 𝕜 𝕜).flip :
+    Lp 𝕜 p μ →L[𝕜] 𝕜 →L[𝕜] Lp 𝕜 p μ).compLpL₂ q ν
+  have hBμ (x : Lp 𝕜 q ν) (φ : Lp 𝕜 p μ) :
+      Bμ x φ = (ContinuousLinearMap.toSpanSingleton 𝕜 x).compLp φ := by
+    simp [Bμ, ContinuousLinearMap.lsmul_flip_apply]
+  have hBν (φ : Lp 𝕜 p μ) (x : Lp 𝕜 q ν) :
+      Bν φ x = (ContinuousLinearMap.toSpanSingleton 𝕜 φ).compLp x := by
+    simp [Bν, ContinuousLinearMap.lsmul_flip_apply]
+  suffices h : ∀ x : Lp 𝕜 q ν, (minkowskiContraction 𝕜 𝕜 μ ν p q).comp (Bμ x) = Bν.flip x by
+    simpa [hBμ, hBν] using congr($(h x) φ)
+  intro x
+  refine ContinuousLinearMap.ext_indicatorConstLp hp fun A hA hμA c ↦ ?_
+  suffices h : (minkowskiContraction 𝕜 𝕜 μ ν p q).comp (Bμ.flip (indicatorConstLp p hA hμA c)) =
+      Bν (indicatorConstLp p hA hμA c) by
+    simpa using congr($h x)
+  refine ContinuousLinearMap.ext_indicatorConstLp hq fun B hB hνB d ↦ ?_
+  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.flip_apply, hBμ, hBν,
+    ContinuousLinearMap.compLp_indicatorConstLp, ContinuousLinearMap.toSpanSingleton_apply,
+    ← indicatorConstLp_smul, minkowskiContraction_indicatorConstLp hpq hq, smul_eq_mul, mul_comm]
+
+section RectangleIntegrals
+
+variable [NormedSpace ℝ X]
+
+omit [Fact (1 ≤ p)] in
+/-- The iterated integral of the rectangle tensor `𝟙_{A'} (𝟙_{B'} x) ∈ Lᵖ(μ; L^q(ν; X))` over
+measurable sets `A` and `B` is `μ(A' ∩ A) ν(B' ∩ B) x`. -/
+theorem setIntegral_setIntegral_indicatorConstLp_indicatorConstLp
+    {A A' : Set S} {B B' : Set T} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hA' : MeasurableSet A') (hB' : MeasurableSet B') (hμA' : μ A' ≠ ∞) (hνB' : ν B' ≠ ∞)
+    (x : X) :
+    ∫ t in B, (∫ s in A, indicatorConstLp p hA' hμA' (indicatorConstLp q hB' hνB' x) s ∂μ) t ∂ν =
+      μ.real (A' ∩ A) • ν.real (B' ∩ B) • x := by
+  rw [setIntegral_indicatorConstLp hA, ← indicatorConstLp_smul, setIntegral_indicatorConstLp hB]
+  exact smul_comm _ _ _
+
+/-- **Minkowski's contraction preserves rectangle integrals.** Let `1 ≤ p ≤ q < ∞` and let the
+Banach space `X` also carry a real normed-space structure, so that the Bochner integrals below are
+defined. For measurable sets `A ⊆ S` and `B ⊆ T` of finite measure, integrating
+`Φ ∈ Lᵖ(μ; L^q(ν; X))` over `A` and the result over `B` gives the same vector as integrating its
+interchange over `B` and the result over `A`. -/
+theorem setIntegral_setIntegral_minkowskiContraction (hpq : p ≤ q) (hq : q ≠ ∞)
+    (Φ : Lp (Lp X q ν) p μ) {A : Set S} {B : Set T} (hA : MeasurableSet A) (hB : MeasurableSet B)
+    (hμA : μ A ≠ ∞) (hνB : ν B ≠ ∞) :
+    ∫ s in A, (∫ t in B, minkowskiContraction 𝕜 X μ ν p q Φ t ∂ν) s ∂μ =
+      ∫ t in B, (∫ s in A, Φ s ∂μ) t ∂ν := by
+  -- Both sides are continuous and real-linear in `Φ`, and they agree on rectangle tensors.
+  let IA : Lp (Lp X q ν) p μ →L[ℝ] Lp X q ν := setIntegralLp A hμA.lt_top
+  let IB : Lp X q ν →L[ℝ] X := setIntegralLp B hνB.lt_top
+  let IA' : Lp X p μ →L[ℝ] X := setIntegralLp A hμA.lt_top
+  let IB' : Lp (Lp X p μ) q ν →L[ℝ] Lp X p μ := setIntegralLp B hνB.lt_top
+  let L : Lp (Lp X q ν) p μ →L[ℝ] Lp (Lp X p μ) q ν :=
+    AddMonoidHom.toRealLinearMap (minkowskiContraction 𝕜 X μ ν p q)
+      (minkowskiContraction 𝕜 X μ ν p q).continuous
+  have hL (Ψ : Lp (Lp X q ν) p μ) : (IA'.comp IB').comp L Ψ =
+      ∫ s in A, (∫ t in B, minkowskiContraction 𝕜 X μ ν p q Ψ t ∂ν) s ∂μ := by
+    simp [IA', IB', L]
+  have hR (Ψ : Lp (Lp X q ν) p μ) : IB.comp IA Ψ = ∫ t in B, (∫ s in A, Ψ s ∂μ) t ∂ν := by
+    simp [IA, IB]
+  have h : (IA'.comp IB').comp L = IB.comp IA := by
+    refine continuousLinearMap_ext_indicatorConstLp_indicatorConstLp
+      (ne_top_of_le_ne_top hq hpq) hq fun A' B' hA' hB' hμA' hνB' x ↦ ?_
+    rw [hL, hR, minkowskiContraction_indicatorConstLp hpq hq,
+      setIntegral_setIntegral_indicatorConstLp_indicatorConstLp hA hB hA' hB' hμA' hνB',
+      setIntegral_setIntegral_indicatorConstLp_indicatorConstLp hB hA hB' hA' hνB' hμA']
+    exact smul_comm _ _ _
+  rw [← hL, h, hR]
+
+end RectangleIntegrals
+
+/-- **Minkowski's contraction is injective.** For `1 ≤ p ≤ q < ∞`, arbitrary measure spaces and
+a Banach space `X` over a normed `ℝ`-algebra such as `ℝ` or `ℂ`, the interchange
+`Lᵖ(μ; L^q(ν; X)) → L^q(ν; Lᵖ(μ; X))` is injective. -/
+theorem minkowskiContraction_injective [NormedAlgebra ℝ 𝕜] (hpq : p ≤ q) (hq : q ≠ ∞) :
+    Function.Injective (minkowskiContraction 𝕜 X μ ν p q) := by
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  have hp : p ≠ ∞ := ne_top_of_le_ne_top hq hpq
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  have hq0 : q ≠ 0 := (zero_lt_one.trans_le Fact.out).ne'
+  refine (injective_iff_map_eq_zero (minkowskiContraction 𝕜 X μ ν p q)).2 fun Φ hΦ ↦ ?_
+  -- For each finite-measure `A`, the integral of `Φ` over `A` has vanishing set integrals, so it
+  -- vanishes; then `Φ` itself has vanishing set integrals.
+  have hA (A : Set S) (hA : MeasurableSet A) (hμA : μ A < ∞) : ∫ s in A, Φ s ∂μ = 0 := by
+    refine (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hq0 hq
+      (fun _ _ hνB ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hνB.ne) fun B hB hνB ↦ ?_
+    rw [← setIntegral_setIntegral_minkowskiContraction (𝕜 := 𝕜) hpq hq Φ hA hB hμA.ne hνB.ne, hΦ,
+      ← setIntegralLp_apply (𝕜 := ℝ) B hνB, map_zero, ← setIntegralLp_apply (𝕜 := ℝ) A hμA,
+      map_zero]
+  exact (Lp.eq_zero_iff_ae_eq_zero).2 <| Lp.ae_eq_zero_of_forall_setIntegral_eq_zero _ hp0 hp
+    (fun _ _ hμA ↦ integrableOn_Lp_of_measure_ne_top _ Fact.out hμA.ne) hA
 
 variable (𝕜 X μ ν p) in
 /-- For a finite exponent `p ≥ 1` and arbitrary measure spaces, interchanging the variables is a

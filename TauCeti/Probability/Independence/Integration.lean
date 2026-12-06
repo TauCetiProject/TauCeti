@@ -11,6 +11,9 @@ public import Mathlib.MeasureTheory.Function.L2Space
 public import Mathlib.Probability.Independence.Integration
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Data.Finset.Card
+import TauCeti.MeasureTheory.Function.AEStronglyMeasurable
+import TauCeti.MeasureTheory.Integral.PiSystem
+import TauCeti.MeasureTheory.MeasurableSpace.Sup
 
 /-!
 # Integrability and expectations of products and quadratic forms under independence
@@ -41,6 +44,17 @@ used to evaluate expected products of entries of random matrices along trace wor
 member read is read at least twice, with moments controlled by the number of readings, the
 expected product is bounded accordingly
 (`ProbabilityTheory.iIndepFun.norm_integral_fun_prod_comp_le_of_no_singleton_fiber`).
+
+For sub-σ-algebras `m₁` and `m₂` of the ambient σ-algebra that are independent under `μ`, the
+integral over an event `A` of `m₁` of a function `f` that is almost everywhere strongly
+`m₂`-measurable factorises as `μ.real A • ∫ f`
+(`ProbabilityTheory.Indep.setIntegral_eq_smul_of_aestronglyMeasurable`), the form of Mathlib's
+`ProbabilityTheory.Indep.setIntegral_eq_smul` for a function known to `m₂` rather than a
+composition with a random variable. Consequently, if `m ≤ m₁`, two integrable functions known to
+`m₁` with the same integrals over the events of `m` have the same integrals over the events of
+`m ⊔ m₂` (`ProbabilityTheory.Indep.setIntegral_eq_of_measurableSet_sup`). Neither statement needs
+a finite measure; in fact, when `μ` has infinite total mass, every integrable function known to
+`m₁` vanishes almost everywhere (`ProbabilityTheory.Indep.ae_eq_zero_of_measure_univ_eq_top`).
 -/
 
 public section
@@ -246,6 +260,75 @@ theorem measureReal_preimage_le {Ω α β : Type*}
       exact (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) hb).2 hx
     _ = ENNReal.ofReal b := by simp
 
+/-- For two independent variables, a uniform bound on the sections outside an exceptional
+event bounds the joint probability up to the outer probability of that event. -/
+theorem measureReal_preimage_le_add {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {s : Set (α × β)} (hs : MeasurableSet s) {b : ℝ} (hb : 0 ≤ b) {bad : Set Ω}
+    (h : ∀ ω ∉ bad, P.real (Y ⁻¹' (Prod.mk (X ω) ⁻¹' s)) ≤ b) :
+    P.real ((fun ω ↦ (X ω, Y ω)) ⁻¹' s) ≤ b + P.real bad := by
+  let := (Measure.isProbabilityMeasure_map_iff hX).2 ‹IsProbabilityMeasure P›
+  let := (Measure.isProbabilityMeasure_map_iff hY).2 ‹IsProbabilityMeasure P›
+  let f (x : α) := P.map Y (Prod.mk x ⁻¹' s)
+  let t : Set α := {x | ENNReal.ofReal b < f x}
+  have ht : MeasurableSet t := measurableSet_lt measurable_const (measurable_measure_prodMk_left hs)
+  have htbad : X ⁻¹' t ⊆ bad := by
+    intro ω hω
+    by_contra hgood
+    have hle := (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) hb).2 (h ω hgood)
+    have hmap : f (X ω) = P (Y ⁻¹' (Prod.mk (X ω) ⁻¹' s)) :=
+      Measure.map_apply_of_aemeasurable hY (hs.preimage measurable_prodMk_left)
+    have hgt : ENNReal.ofReal b < f (X ω) := Set.mem_ofPred.mp (Set.mem_preimage.mp hω)
+    exact hgt.not_ge (hmap.trans_le hle)
+  have hmajor (x : α) : f x ≤ ENNReal.ofReal b + t.indicator (fun _ ↦ 1) x := by
+    by_cases hx : x ∈ t
+    · rw [Set.indicator_of_mem hx]
+      exact (prob_le_one : P.map Y _ ≤ 1).trans (le_add_left le_rfl)
+    · rw [Set.indicator_of_notMem hx, add_zero]
+      exact le_of_not_gt hx
+  rw [← map_measureReal_apply_of_aemeasurable (hX.prodMk hY) hs,
+    hXY.map_prod_eq_prod_map_map hX hY]
+  have hbound : (P.map X).prod (P.map Y) s ≤ ENNReal.ofReal b + P bad := by
+    rw [Measure.prod_apply hs]
+    refine (lintegral_mono hmajor).trans ?_
+    rw [lintegral_add_left measurable_const, lintegral_const, lintegral_indicator_const ht,
+      measure_univ, mul_one, one_mul, Measure.map_apply_of_aemeasurable hX ht]
+    exact add_le_add le_rfl (measure_mono htbad)
+  simpa [measureReal_def, ENNReal.toReal_add ENNReal.ofReal_ne_top (measure_ne_top _ _), hb] using
+    ENNReal.toReal_mono (ENNReal.add_ne_top.2 ⟨ENNReal.ofReal_ne_top, measure_ne_top _ _⟩) hbound
+
+/-- A lower bound on the sections over a measurable set of first coordinates gives
+a joint-event lower bound weighted by the probability of that set. -/
+theorem mul_measureReal_preimage_le {Ω α β : Type*}
+    [MeasurableSpace Ω] [MeasurableSpace α] [MeasurableSpace β]
+    {P : Measure Ω} [IsFiniteMeasure P] {X : Ω → α} {Y : Ω → β}
+    (hXY : IndepFun X Y P) (hX : AEMeasurable X P) (hY : AEMeasurable Y P)
+    {s : Set (α × β)} (hs : MeasurableSet s) {u : Set α} (hu : MeasurableSet u) {b : ℝ}
+    (h : ∀ x ∈ u, b ≤ P.real (Y ⁻¹' (Prod.mk x ⁻¹' s))) :
+    b * P.real (X ⁻¹' u) ≤ P.real ((fun ω ↦ (X ω, Y ω)) ⁻¹' s) := by
+  by_cases hb : 0 ≤ b
+  swap
+  · exact (mul_nonpos_of_nonpos_of_nonneg (le_of_not_ge hb) measureReal_nonneg).trans
+      measureReal_nonneg
+  rw [← map_measureReal_apply_of_aemeasurable (hX.prodMk hY) hs,
+    hXY.map_prod_eq_prod_map_map hX hY]
+  have hsub (x : α) : u.indicator (fun _ ↦ ENNReal.ofReal b) x ≤ P.map Y (Prod.mk x ⁻¹' s) := by
+    by_cases hx : x ∈ u
+    · rw [Set.indicator_of_mem hx, Measure.map_apply_of_aemeasurable hY
+        (hs.preimage measurable_prodMk_left)]
+      rw [← ENNReal.ofReal_toReal (measure_ne_top P (Y ⁻¹' (Prod.mk x ⁻¹' s)))]
+      exact ENNReal.ofReal_le_ofReal (h x hx)
+    · rw [Set.indicator_of_notMem hx]
+      exact bot_le
+  have hbound : ENNReal.ofReal b * P (X ⁻¹' u) ≤ (P.map X).prod (P.map Y) s := by
+    rw [Measure.prod_apply hs, ← Measure.map_apply_of_aemeasurable hX hu,
+      ← lintegral_indicator_const hu]
+    exact lintegral_mono hsub
+  simpa [measureReal_def, ENNReal.toReal_mul, hb] using
+    ENNReal.toReal_mono (measure_ne_top _ _) hbound
+
 /-- For independent random variables, a uniform bound on the probabilities of the sections
 of a measurable set in the product space bounds the measure of that set by the bound times
 the mass of the underlying measure. -/
@@ -420,3 +503,71 @@ theorem integral_star_dotProduct_mulVec_eq_sum_diag_of_pairwise_indepFun {Ω ι 
   simpa only [Function.comp_def, id_eq, hW_mean j, mul_zero] using hmul
 
 end TauCeti
+
+namespace ProbabilityTheory.Indep
+
+variable {Ω E : Type*} {m m₁ m₂ mΩ : MeasurableSpace Ω} {μ : Measure Ω} [NormedAddCommGroup E]
+
+/-- If a σ-algebra `m₁` is independent of some `m₂` under a measure `μ` of infinite total mass,
+then every `m₁`-measurable set has measure `0` or `∞`. Hence an integrable function that is almost
+everywhere strongly `m₁`-measurable vanishes `μ`-almost everywhere. -/
+theorem ae_eq_zero_of_measure_univ_eq_top (h : Indep m₁ m₂ μ) (hμ : μ Set.univ = ∞)
+    {f : Ω → E} (hf : Integrable f μ) (hfm : AEStronglyMeasurable[m₁] f μ) : f =ᵐ[μ] 0 := by
+  have hnull {t : Set Ω} (ht : MeasurableSet[m₁] t) (hfin : μ t < ∞) : μ t = 0 := by
+    have htu := (Indep_iff _ _ _).1 h t Set.univ ht MeasurableSet.univ
+    rw [Set.inter_univ, hμ] at htu
+    by_contra h0
+    exact hfin.ne (htu.trans (ENNReal.mul_top h0))
+  have hf₀ : Integrable (hfm.mk f) μ := hf.congr hfm.ae_eq_mk
+  -- The sets where `‖hfm.mk f‖ ≥ 1 / (n + 1)` are `m₁`-measurable and of finite measure.
+  have hn (n : ℕ) : μ {x | 1 / (n + 1 : ℝ) ≤ ‖hfm.mk f x‖} = 0 :=
+    hnull (hfm.stronglyMeasurable_mk.norm.measurable measurableSet_Ici)
+      (hf₀.measure_norm_ge_lt_top (by positivity))
+  refine hfm.ae_eq_mk.trans (ae_iff.2 (measure_mono_null (fun x hx ↦ ?_) (measure_iUnion_null hn)))
+  obtain ⟨n, hn⟩ := exists_nat_one_div_lt (norm_pos_iff.2 hx)
+  exact Set.mem_iUnion.2 ⟨n, hn.le⟩
+
+variable [NormedSpace ℝ E]
+
+/-- Let `m₁` and `m₂` be independent sub-σ-algebras of the ambient σ-algebra. The integral over an
+`m₁`-measurable set `A` of a function `f` that is almost everywhere strongly `m₂`-measurable
+factorises: `∫_A f = μ.real A • ∫ f`. This is Mathlib's
+`ProbabilityTheory.Indep.setIntegral_eq_smul` applied to the identity map into `(Ω, m₂)` and a
+strongly measurable representative of `f`. -/
+theorem setIntegral_eq_smul_of_aestronglyMeasurable (h : Indep m₁ m₂ μ) (h₁ : m₁ ≤ mΩ)
+    (h₂ : m₂ ≤ mΩ) {A : Set Ω} (hA : MeasurableSet[m₁] A) {f : Ω → E}
+    (hf : AEStronglyMeasurable[m₂] f μ) : ∫ x in A, f x ∂μ = μ.real A • ∫ x, f x ∂μ := by
+  rw [integral_congr_ae (ae_restrict_of_ae hf.ae_eq_mk), integral_congr_ae hf.ae_eq_mk]
+  -- The target `(Ω, m₂)` of the identity map is not the ambient instance, so it is named.
+  exact Indep.setIntegral_eq_smul (m𝓧 := m₂) (X := id) h₁ (by rwa [MeasurableSpace.comap_id])
+    ⟨id, measurable_id'' h₂, .rfl⟩ hA hf.stronglyMeasurable_mk.aestronglyMeasurable
+
+/-- Let `m₁` and `m₂` be sub-σ-algebras of the ambient σ-algebra that are independent under `μ`,
+and let `m ≤ m₁`. Two integrable functions that are almost everywhere strongly `m₁`-measurable and
+have the same integral over every `m`-measurable set have the same integral over every
+`m ⊔ m₂`-measurable set. -/
+theorem setIntegral_eq_of_measurableSet_sup (h : Indep m₁ m₂ μ) (hm : m ≤ m₁) (h₁ : m₁ ≤ mΩ)
+    (h₂ : m₂ ≤ mΩ) {f g : Ω → E} (hf : Integrable f μ) (hg : Integrable g μ)
+    (hfm : AEStronglyMeasurable[m₁] f μ) (hgm : AEStronglyMeasurable[m₁] g μ)
+    (hfg : ∀ s, MeasurableSet[m] s → ∫ x in s, f x ∂μ = ∫ x in s, g x ∂μ) {s : Set Ω}
+    (hs : MeasurableSet[m ⊔ m₂] s) : ∫ x in s, f x ∂μ = ∫ x in s, g x ∂μ := by
+  -- The integral of `f - g` over an intersection `t ∩ u` with `t` in `m` and `u` in `m₂`
+  -- factorises (`setIntegral_eq_smul_of_aestronglyMeasurable`) and so vanishes. These
+  -- intersections form a π-system generating `m ⊔ m₂`, so the Dynkin argument
+  -- `TauCeti.setIntegral_eq_zero_of_isPiSystem` extends the vanishing to all of `m ⊔ m₂`.
+  -- The difference `f - g` has vanishing integral over every event of `m`.
+  have hm0 (t : Set Ω) (ht : MeasurableSet[m] t) : ∫ x in t, (f - g) x ∂μ = 0 := by
+    simp only [Pi.sub_apply, integral_sub hf.integrableOn hg.integrableOn, hfg t ht, sub_self]
+  have hsup := TauCeti.setIntegral_eq_zero_of_isPiSystem (sup_le (hm.trans h₁) h₂)
+    (MeasurableSpace.sup_eq_generateFrom_inter_measurableSet m m₂)
+    (MeasurableSpace.isPiSystem_inter_measurableSet m m₂) (hf.sub hg)
+    (by rw [← setIntegral_univ]; exact hm0 _ MeasurableSet.univ) ?_ s hs
+  · simpa only [Pi.sub_apply, integral_sub hf.integrableOn hg.integrableOn, sub_eq_zero] using hsup
+  rintro _ ⟨t, u, ht, hu, rfl⟩
+  have htΩ : MeasurableSet t := h₁ t (hm t ht)
+  rw [Set.inter_comm, ← setIntegral_indicator htΩ,
+    h.symm.setIntegral_eq_smul_of_aestronglyMeasurable h₂ h₁ hu
+      ((hfm.sub hgm).indicator' (hm t ht)),
+    integral_indicator htΩ, hm0 t ht, smul_zero]
+
+end ProbabilityTheory.Indep

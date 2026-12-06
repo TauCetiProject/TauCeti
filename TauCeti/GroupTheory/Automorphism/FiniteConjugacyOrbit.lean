@@ -8,8 +8,11 @@ module
 public import Mathlib.GroupTheory.Finiteness
 public import TauCeti.Algebra.Group.End
 public import Mathlib.GroupTheory.Index
-public import TauCeti.GroupTheory.Automorphism.Outer
+public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 import TauCeti.GroupTheory.Finiteness
+import TauCeti.GroupTheory.GroupAction.ConjugacyClassHom
+import TauCeti.GroupTheory.GroupAction.Orbit.Basic
+import TauCeti.GroupTheory.GroupAction.Orbit.Card
 
 /-!
 # Finite orbits of conjugacy classes of homomorphisms
@@ -24,6 +27,11 @@ Inner automorphisms act trivially, so the action factors through the outer autom
 * `TauCeti.HasFiniteConjugacyOrbitUnder`: finiteness of the orbit of a class under pullback.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_finiteIndex`: the orbit-stabilizer criterion.
 * `TauCeti.hasFiniteConjugacyOrbitUnder_iff_outer`: the equivalent condition on the outer orbit.
+* `TauCeti.hasFiniteConjugacyOrbitUnder_comap_map_iff`: for `f : M →* Out(G)` and `Γ ≤ M`,
+  finiteness for the automorphisms representing `f(Γ)` is finiteness of the orbit under `Γ`
+  acting through `f`.
+* `TauCeti.HasFiniteConjugacyOrbitUnder.exists_pow_smul_conjugacyClass_eq`: some positive power of
+  each automorphism of the subgroup fixes the class.
 
 ## References
 
@@ -61,7 +69,7 @@ theorem hasFiniteConjugacyOrbitUnder_iff_exists_finite :
     refine ⟨Quotient.out '' orbit H ρ.conjugacyClass, h.image _, fun φ hφ ↦ ?_⟩
     have hmem : (ρ.comp φ.toMonoidHom).conjugacyClass ∈ orbit H ρ.conjugacyClass :=
       ⟨(⟨φ, hφ⟩ : H)⁻¹, by
-        simp [Subgroup.smul_def, MulAut.inv_symm]⟩
+        simp [Subgroup.smul_def, MulAut.inv_symm, MonoidHom.mulAut_smul_def]⟩
     refine ⟨_, ⟨_, hmem, rfl⟩, conjugacyClass_eq_iff.mp ?_⟩
     exact (ConjugacyClass.out_conjugacyClass _).symm
   · rintro ⟨S, hS, hcover⟩
@@ -70,13 +78,13 @@ theorem hasFiniteConjugacyOrbitUnder_iff_exists_finite :
     obtain ⟨σ, hσ, hk⟩ := hcover ((φ⁻¹ : H) : MulAut G) (φ⁻¹ : H).property
     exact ⟨σ, hσ, (conjugacyClass_eq_iff.mpr hk).symm.trans (by
       dsimp only
-      rw [Subgroup.smul_def, ConjugacyClass.smul_conjugacyClass, Subgroup.coe_inv, MulAut.inv_def])⟩
+      rw [Subgroup.smul_def, ConjugacyClass.smul_conjugacyClass, MonoidHom.mulAut_smul_def,
+        Subgroup.coe_inv, MulAut.inv_def])⟩
 
 /-- A conjugacy class has finite pullback orbit precisely when its stabilizer has finite index. -/
 theorem hasFiniteConjugacyOrbitUnder_iff_finiteIndex :
-    HasFiniteConjugacyOrbitUnder H ρ ↔ (stabilizer H ρ.conjugacyClass).FiniteIndex := by
-  rw [HasFiniteConjugacyOrbitUnder, ← Set.finite_coe_iff, Subgroup.finiteIndex_iff_finite_quotient]
-  exact (orbitEquivQuotientStabilizer H ρ.conjugacyClass).finite_iff
+    HasFiniteConjugacyOrbitUnder H ρ ↔ (stabilizer H ρ.conjugacyClass).FiniteIndex :=
+  finite_orbit_iff_finiteIndex_stabilizer _
 
 namespace HasFiniteConjugacyOrbitUnder
 
@@ -87,17 +95,13 @@ theorem congr (h : HasFiniteConjugacyOrbitUnder H ρ)
 
 /-- Passing to a smaller subgroup preserves finiteness of the orbit. -/
 theorem mono (h : HasFiniteConjugacyOrbitUnder H ρ) (hLH : L ≤ H) :
-    HasFiniteConjugacyOrbitUnder L ρ := by
-  refine h.subset ?_
-  rintro _ ⟨φ, rfl⟩
-  exact ⟨⟨φ, hLH φ.property⟩, rfl⟩
+    HasFiniteConjugacyOrbitUnder L ρ :=
+  h.subset (orbit_subgroup_mono hLH _)
 
 /-- Finiteness for a subgroup of finite index implies finiteness for the larger group. -/
 theorem of_finiteRelIndex (h : HasFiniteConjugacyOrbitUnder L ρ)
-    (hLH : L.IsFiniteRelIndex H) : HasFiniteConjugacyOrbitUnder H ρ := by
-  rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex, ← stabilizer_subgroupOf,
-    ← Subgroup.isFiniteRelIndex_iff_finiteIndex] at h ⊢
-  exact h.trans hLH
+    (hLH : L.IsFiniteRelIndex H) : HasFiniteConjugacyOrbitUnder H ρ :=
+  finite_orbit_of_isFiniteRelIndex h hLH
 
 /-- Postcomposition by a group homomorphism preserves finite conjugacy orbits. -/
 theorem comp (h : HasFiniteConjugacyOrbitUnder H ρ) (f : K →* K') :
@@ -123,6 +127,23 @@ theorem transport (h : HasFiniteConjugacyOrbitUnder H ρ) (e : G ≃* G') :
   refine ⟨σ.comp e.symm.toMonoidHom, ⟨σ, hσ, rfl⟩, k, ?_⟩
   ext x
   simpa using DFunLike.congr_fun hk (e.symm x)
+
+/-- Some positive power of an automorphism in `H` fixes a conjugacy class with finite orbit. -/
+theorem exists_pow_smul_conjugacyClass_eq (h : HasFiniteConjugacyOrbitUnder H ρ) {φ : MulAut G}
+    (hφ : φ ∈ H) : ∃ n, 0 < n ∧ (φ ^ n) • ρ.conjugacyClass = ρ.conjugacyClass := by
+  rw [hasFiniteConjugacyOrbitUnder_iff_finiteIndex] at h
+  obtain ⟨n, hn, -, hmem⟩ :=
+    Subgroup.exists_pow_mem_of_index_ne_zero h.index_ne_zero (⟨φ, hφ⟩ : H)
+  exact ⟨n, hn, mem_stabilizer_iff.1 hmem⟩
+
+/-- For a commutative target, some positive power of an automorphism in `H` fixes a homomorphism
+with finite orbit. -/
+theorem exists_pow_comp_eq [IsMulCommutative K] (h : HasFiniteConjugacyOrbitUnder H ρ)
+    {φ : MulAut G} (hφ : φ ∈ H) : ∃ n, 0 < n ∧ ρ.comp (φ ^ n).toMonoidHom = ρ := by
+  obtain ⟨n, hn, hfix⟩ := h.exists_pow_smul_conjugacyClass_eq hφ
+  rw [ConjugacyClass.smul_conjugacyClass, conjugacyClass_inj] at hfix
+  refine ⟨n, hn, MonoidHom.ext fun x ↦ ?_⟩
+  simpa using (DFunLike.congr_fun hfix ((φ ^ n) x)).symm
 
 end HasFiniteConjugacyOrbitUnder
 
@@ -215,5 +236,16 @@ theorem hasFiniteConjugacyOrbitUnder_iff_outer :
       refine ⟨⟨OuterAut.mk φ, ⟨φ, φ.property, rfl⟩⟩, ?_⟩
       exact ConjugacyClass.outerAut_coe_smul _ _
   rw [horbit, HasFiniteConjugacyOrbitUnder]
+
+/-- **Finite orbits under a group of outer automorphisms.** A homomorphism has finite conjugacy
+orbit under the automorphisms whose outer classes come from `Γ` exactly when its class has finite
+orbit under `Γ` acting through `f : M →* Out(G)`. -/
+theorem hasFiniteConjugacyOrbitUnder_comap_map_iff {M : Type*} [Group M] (f : M →* OuterAut G)
+    (Γ : Subgroup M) (ρ : G →* K) :
+    HasFiniteConjugacyOrbitUnder ((Γ.map f).comap (OuterAut.mk (G := G))) ρ ↔
+      (Set.range fun γ : Γ ↦ f γ • ρ.conjugacyClass).Finite := by
+  rw [hasFiniteConjugacyOrbitUnder_iff_outer,
+    Subgroup.map_comap_eq_self_of_surjective (QuotientGroup.mk'_surjective _),
+    orbit_subgroup_map]
 
 end TauCeti

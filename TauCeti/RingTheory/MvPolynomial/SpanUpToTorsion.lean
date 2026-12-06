@@ -29,6 +29,8 @@ feeds generic freeness over a domain in `TauCeti.RingTheory.Spectrum.Prime.Gener
 * `Submodule.exists_finset_smul_mem_span_of_isDomain`: over a domain `A`, a submodule of a finite
   free module over a polynomial ring in finitely many variables is finitely generated up to
   `A`-torsion.
+* `Ideal.exists_finset_smul_mem_span_of_isDomain`: the corresponding result for ideals of the
+  polynomial ring.
 -/
 
 public section
@@ -63,3 +65,30 @@ theorem exists_finset_smul_mem_span_of_isDomain {A : Type*} [CommRing A] [IsDoma
   exact ⟨b, hb, by rwa [← MvPolynomial.algebraMap_eq, IsScalarTower.algebraMap_smul P b x] at hbx⟩
 
 end Submodule
+
+namespace Ideal
+
+/-- Over a domain `A`, an ideal of a polynomial ring in finitely many variables contains a finite
+set whose ideal span contains a nonzero `A`-multiple of every element of the ideal. -/
+theorem exists_finset_smul_mem_span_of_isDomain {A σ : Type*} [CommRing A] [IsDomain A] [Finite σ]
+    (I : Ideal (MvPolynomial σ A)) :
+    ∃ s : Finset (MvPolynomial σ A), (s : Set (MvPolynomial σ A)) ⊆ I ∧
+      ∀ x ∈ I, ∃ b : A, b ≠ 0 ∧ b • x ∈ Ideal.span (s : Set (MvPolynomial σ A)) := by
+  classical
+  let P := MvPolynomial σ A
+  let e := LinearEquiv.funUnique Unit P P
+  let K := Submodule.comap e.toLinearMap I
+  obtain ⟨s, hs, hspan⟩ := K.exists_finset_smul_mem_span_of_isDomain
+  refine ⟨s.image e, ?_, fun x hx ↦ ?_⟩
+  · rw [Finset.coe_image]
+    exact Set.image_subset_iff.mpr hs
+  have hx' : e.symm x ∈ K :=
+    Submodule.mem_comap.mpr (by simpa only [LinearEquiv.coe_toLinearMap, e.apply_symm_apply]
+        using hx)
+  obtain ⟨b, hb, hbx⟩ := hspan (e.symm x) hx'
+  have himage := Submodule.apply_mem_span_image_of_mem_span e.toLinearMap hbx
+  rw [LinearEquiv.coe_toLinearMap, LinearMapClass.map_smul_of_tower, e.apply_symm_apply,
+    ← Finset.coe_image, Ideal.submodule_span_eq] at himage
+  exact ⟨b, nonZeroDivisors.ne_zero hb, himage⟩
+
+end Ideal

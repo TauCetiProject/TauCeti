@@ -207,10 +207,7 @@ theorem hsymmPart_eq_sum_kostkaNumber_smul_schurPoly (σ : Type*) [Fintype σ] [
     rw [rowLenWeight_apply, ← YoungDiagram.getD_rowLens]
     exact List.getD_eq_getElem l 0 i.isLt
   have hdeg : (rowLenWeight l.length (ofPartition ν)).degree = n := by
-    rw [Finsupp.degree_eq_sum]
-    simp only [hl_apply]
-    refine (Fin.sum_univ_fun_getElem l id).trans ?_
-    rw [List.map_id, hl, YoungDiagram.sum_rowLens_eq_card, card_ofPartition]
+    rw [degree_rowLenWeight (by rw [hl, YoungDiagram.length_rowLens]), card_ofPartition]
   have hprod : hsymmPart σ R ν = ∏ i, hsymm σ R (rowLenWeight l.length (ofPartition ν) i) := by
     simp only [hl_apply]
     rw [Fin.prod_univ_fun_getElem, hsymmPart, hl, YoungDiagram.rowLens_ofPartition_eq_sort_parts,

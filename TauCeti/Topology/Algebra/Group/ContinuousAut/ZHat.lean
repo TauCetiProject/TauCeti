@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
-public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow
+public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Pow.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.ZHat.Units
 
 /-!
@@ -101,7 +101,7 @@ canonical generator. -/
 private theorem continuousAut_apply_eq_lift (φ : ContinuousAut zHat.{u}) (x : zHat.{u}) :
     φ x = lift (φ gen) x :=
   DFunLike.congr_fun
-    (lift_unique (φ gen) (ContinuousMonoidHom.toContinuousMonoidHom φ) rfl) x
+    (lift_unique (φ gen) (ContinuousMonoidHom.ofClass φ) rfl) x
 
 private theorem unitsToContinuousAut_injective :
     Function.Injective (unitsToContinuousAut : (Additive zHat.{u})ˣ →* ContinuousAut zHat.{u}) :=

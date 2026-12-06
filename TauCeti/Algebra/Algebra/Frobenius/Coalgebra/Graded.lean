@@ -76,7 +76,7 @@ private theorem isHomogeneous_lidCounitMulLeft [CoalgebraStruct R A] {d p : ℤ}
       (fun q u hu v hv => ?_) hz
   rw [InternalGrading.ofDecomposition_piece] at hu hv
   simp only [Submodule.mem_comap, lidCounitMulLeft, LinearMap.coe_mk, AddHom.coe_mk,
-    LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_coe,
+    LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearEquiv.coe_toLinearMap,
     _root_.LinearMap.mulLeft_apply, _root_.TensorProduct.lid_tmul]
   by_cases hpq : p + q + -d = 0
   · have hdeg : m + (p - d) = m - q := by omega

@@ -58,8 +58,8 @@ not depend on the choice of cylinder or cap within a homotopy class.
 This is the two-dimensional analogue of the line integral `TauCeti.pathIntegral`: it integrates
 along an arbitrary map of the plane, without the integrability conditions of the integral of a top
 form over the rectangle manifold. Like the line integral, it is additive over adjacent rectangles
-(`TauCeti.rectangleIntegral_add_adjacent`), invariant under `C¹` reparametrization
-(`TauCeti.rectangleIntegral_comp_prodMap`, in the first coordinate, and
+(`TauCeti.rectangleIntegral_add_adjacent_fst`, in `Integration.Cylinder`), invariant under `C¹`
+reparametrization (`TauCeti.rectangleIntegral_comp_prodMap`, in the first coordinate, and
 `TauCeti.rectangleIntegral_comp_prodMap_of_contDiff` for a `C¹` function) and under translation
 of the plane together with the rectangle (`TauCeti.rectangleIntegral_comp_add_right`), and the two
 are
@@ -101,7 +101,6 @@ contracts with `∂ₜ` first.
   when the Jacobian determinant of `v` does, and
   `TauCeti.rectangleIntegral_comp_eq_zero_of_sq_add_sq_eq` when `v` factors through a circle of
   the plane.
-* `TauCeti.rectangleIntegral_add_adjacent`: additivity over adjacent rectangles.
 * `TauCeti.rectangleIntegral_comp_prodMap`: reparametrization invariance in the first coordinate,
   and `TauCeti.rectangleIntegral_comp_prodMap_of_contDiff` for a `C¹` change of parameter.
 * `TauCeti.rectangleIntegral_mextDeriv`: Stokes' formula for the integral of an exact form, in
@@ -163,6 +162,19 @@ theorem rectangleIntegral_eq (φ : RoughForm I M F 2) (u : ℝ × ℝ → M) (a 
   congr 1
   funext i
   fin_cases i <;> rfl
+
+/-- The integrand `φ_{f(z)}(∂_s f, ∂_t f)` of the integral over `f` only depends on the germ of
+`f`: on a measurable set near each point of which `f` and `g` agree, the integrands of `f` and `g`
+have the same integral. -/
+theorem setIntegral_apply_mfderiv_congr (φ : RoughForm I M F 2) {f g : ℝ × ℝ → M}
+    {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) (h : ∀ z ∈ s, f =ᶠ[𝓝 z] g) :
+    ∫ z in s, φ (f z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I f z (0, 1)] =
+      ∫ z in s, φ (g z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I g z (0, 1)] :=
+  setIntegral_congr_fun hs fun z hz ↦
+    (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) f φ z (1, 0) (0, 1)).symm.trans
+      ((congrArg (fun η ↦ η ![(1, 0), (0, 1)])
+        ((h z hz).mpullback_eq (I := 𝓘(ℝ, ℝ × ℝ)) φ)).trans
+        (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) g φ z (1, 0) (0, 1)))
 
 /-- For a continuous form `φ` and a `C¹` map `u`, the integral over `u` on a rectangle is, by
 Fubini, the integral of `φ_{u(z)}(∂_s u, ∂_t u)` over the rectangle. -/
@@ -241,8 +253,8 @@ theorem rectangleIntegral_add {φ ψ : RoughForm I M F 2} {u : ℝ × ℝ → M}
     (hψ' : IntervalIntegrable (fun s ↦ ∫ t in a.2..b.2,
       mpullback 𝓘(ℝ, ℝ × ℝ) I u ψ (s, t) ![(1, 0), (0, 1)]) volume a.1 b.1) :
     rectangleIntegral (φ + ψ) u a b = rectangleIntegral φ u a b + rectangleIntegral ψ u a b := by
-  simp only [rectangleIntegral_def, mpullback_add, Pi.add_apply,
-    ContinuousAlternatingMap.add_apply]
+  simp only [rectangleIntegral_def, map_add, Pi.add_apply,
+    _root_.add_apply]
   rw [← intervalIntegral.integral_add hφ' hψ']
   exact intervalIntegral.integral_congr fun s hs ↦ intervalIntegral.integral_add (hφ s hs) (hψ s hs)
 
@@ -434,23 +446,12 @@ variable [IsManifold I 1 M]
 
 /-- For a continuous form and a `C¹` map of the plane, the inner integral defining
 `TauCeti.rectangleIntegral` is a continuous function of the first coordinate. -/
-private theorem continuous_integral_mpullback_apply {φ : RoughForm I M F 2}
+theorem continuous_integral_mpullback {φ : RoughForm I M F 2}
     (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (c d : ℝ) :
-    Continuous fun s ↦ ∫ t in c..d, mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (s, t) ![(1, 0), (0, 1)] := by
-  have h := isSmoothForm_modelSpace_iff.mp (hφ.mpullback (by simpa using hu))
-  have hG : Continuous fun z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I u φ z ![(1, 0), (0, 1)] :=
-    (ContinuousAlternatingMap.apply ℝ (ℝ × ℝ) F ![(1, 0), (0, 1)]).continuous.comp h.continuous
-  exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (by exact hG) c d
-
-/-- Integrals over adjacent rectangles `[a.1, b] × [a.2, c.2]` and `[b, c.1] × [a.2, c.2]` add
-up, for a continuous form and a `C¹` map of the plane. -/
-theorem rectangleIntegral_add_adjacent {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
-    {u : ℝ × ℝ → M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) (a : ℝ × ℝ) (b : ℝ) (c : ℝ × ℝ) :
-    rectangleIntegral φ u a (b, c.2) + rectangleIntegral φ u (b, a.2) c =
-      rectangleIntegral φ u a c := by
-  have h := continuous_integral_mpullback_apply hφ hu a.2 c.2
-  exact intervalIntegral.integral_add_adjacent_intervals (h.intervalIntegrable _ _)
-    (h.intervalIntegrable _ _)
+    Continuous fun s ↦ ∫ t in c..d, mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (s, t) ![(1, 0), (0, 1)] :=
+  -- `congr` only uncurries the integrand `z ↦ … z` to `s ↦ … (s, t)`.
+  intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (μ := volume)
+    ((hφ.continuous_mpullback_apply hu ![(1, 0), (0, 1)]).congr fun _ ↦ rfl) c d
 
 /-- **Reparametrization invariance in the first coordinate.** For a continuous form `φ`, a `C¹`
 map `u` of the plane and a `C¹` change of parameter `σ`, the integral over
@@ -463,7 +464,7 @@ theorem rectangleIntegral_comp_prodMap {φ : RoughForm I M F 2} (hφ : IsSmoothF
       rectangleIntegral φ u (σ a.1, a.2) (σ b.1, b.2) := by
   rw [rectangleIntegral_def, rectangleIntegral_def,
     ← intervalIntegral.integral_deriv_smul_comp hσ hσ'
-      (continuous_integral_mpullback_apply hφ hu a.2 b.2)]
+      (continuous_integral_mpullback hφ hu a.2 b.2)]
   refine intervalIntegral.integral_congr fun s hs ↦ ?_
   rw [Function.comp_apply, ← intervalIntegral.integral_smul]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
@@ -582,7 +583,7 @@ theorem rectangleIntegral_sub_rectangleIntegral_eq_sides {φ : RoughForm I M F 2
     funext x
     rw [← mextDeriv_eq_extDeriv,
       ← mpullback_mextDeriv hΦ ((isSmoothBundleForm_def _ _).mpr hφ.contMDiff), hdφ,
-      mpullback_zero]
+      map_zero]
     -- Both sides are the zero form at `x`, as a manifold form and as a flat form.
     rfl
   -- Every face is a composite `Φ ∘ L` with `L` affine, and its integral is the iterated integral

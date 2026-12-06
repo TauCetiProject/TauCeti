@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.KrullDimension.Zero
 public import Mathlib.RingTheory.Spectrum.Prime.RingHom
 public import TauCeti.RingTheory.Norm.FractionRing
 public import TauCeti.RingTheory.NovikovSeries.Functoriality
+public import TauCeti.RingTheory.NovikovSeries.PeriodKernel
 public import TauCeti.RingTheory.NovikovSeries.TotalQuotient
 import Mathlib.Algebra.MonoidAlgebra.NoZeroDivisors
 import Mathlib.Data.DFinsupp.FiniteInfinite
@@ -37,13 +38,13 @@ homomorphism and `R` a Noetherian ring, for instance `R = ℤ`. Two minimal prim
 `Spec Nov(R, H, N)` are separated by the finite group ring `R[T]` alone.
 
 To see this, split `H ≃ F × T` with `F` free. The period map vanishes on the finite group `T`,
-and a Novikov series on `H` is a Novikov series on `F` with coefficients in `R[T]`. Reducing these
-coefficients modulo a minimal prime `𝔭` of `R[T]` gives a ring homomorphism
-`Nov(R, H, N) → Nov(R[T] ⧸ 𝔭, F, N|F)` into a domain, whose kernel `P_𝔭` is a prime meeting
-`R[T]` in `𝔭`. A series in every `P_𝔭` has its coefficients in the nilradical of `R[T]`, which is
-nilpotent since `R[T]` is Noetherian, so the series is nilpotent. As `R[T]` has finitely many
-minimal primes, every minimal prime of `Nov(R, H, N)` is then one of the `P_𝔭`, and is determined
-by its intersection with `R[T]`.
+and a Novikov series on `H` is a Novikov series on `F` with coefficients in `R[T]`
+(`TauCeti.NovikovSeries.splitRingEquiv`). Reducing these coefficients modulo a minimal prime `𝔭`
+of `R[T]` gives a ring homomorphism `Nov(R, H, N) → Nov(R[T] ⧸ 𝔭, F, N|F)` into a domain, whose
+kernel `P_𝔭` is a prime meeting `R[T]` in `𝔭`. A series in every `P_𝔭` has its coefficients in the
+nilradical of `R[T]`, which is nilpotent since `R[T]` is Noetherian, so the series is nilpotent.
+As `R[T]` has finitely many minimal primes, every minimal prime of `Nov(R, H, N)` is then one of
+the `P_𝔭`, and is determined by its intersection with `R[T]`.
 
 Now let `K ≤ H` be a subgroup of finite index containing `T`, so that `R[T] ⊆ Nov(R, K, N|K)`, and
 let `R` be a domain. The total ring of fractions `Q(Nov(R, H, N))` is finite free over
@@ -98,50 +99,6 @@ section Splitting
 variable {R H F T : Type*} [CommRing R] [AddCommGroup H] [AddCommGroup F] [AddCommGroup T]
   [Finite T] {N : H →+ ℝ} (e : H ≃+ F × T)
 
-/-- The period map on the free factor of a splitting `H ≃ F × T`. -/
-private def splitPeriod (N : H →+ ℝ) (e : H ≃+ F × T) : F →+ ℝ :=
-  N.comp (e.symm.toAddMonoidHom.comp (AddMonoidHom.inl F T))
-
-/-- The period map vanishes on the finite factor, so it factors through the free factor. -/
-private theorem period_eq_splitPeriod (h : H) : N h = splitPeriod N e (e h).1 :=
-  N.apply_eq_apply_symm_fst e h
-
-/-- The character `h ↦ e^t` of `H` with values in `R[T]`, for the `T`-component `t` of `e h`. -/
-private def splitCharacter (R : Type*) [CommRing R] (e : H ≃+ F × T) :
-    Multiplicative H →* AddMonoidAlgebra R T :=
-  (AddMonoidAlgebra.of R T).comp
-    (AddMonoidHom.toMultiplicative ((AddMonoidHom.snd F T).comp e.toAddMonoidHom))
-
-/-- A Novikov series on `H ≃ F × T` as a Novikov series on `F` with coefficients in `R[T]`. -/
-private def splitRingHom : NovikovSeries R H N →+*
-    NovikovSeries (AddMonoidAlgebra R T) F (splitPeriod N e) :=
-  (mapRingHom (RingHom.id _) ((AddMonoidHom.fst F T).comp e.toAddMonoidHom)
-      ⟨1, one_pos, fun h => by simp [period_eq_splitPeriod e h]⟩).comp
-    ((twist (splitCharacter R e)).comp
-      (mapRingHom (algebraMap R (AddMonoidAlgebra R T)) (AddMonoidHom.id H)
-        exists_period_rescale_id))
-
-private theorem splitRingHom_single (g : H) (r : R) :
-    splitRingHom e (single g r : NovikovSeries R H N) =
-      single (e g).1 (AddMonoidAlgebra.single (e g).2 r) := by
-  simp [splitRingHom, splitCharacter, mapRingHom_apply, map_single, twist_single,
-    AddMonoidAlgebra.single_mul_single]
-
-/-- The coefficient of the split series at `f` collects the coefficients of the series on the
-coset `e⁻¹ (f, T)`. -/
-private theorem coeff_splitRingHom_apply (a : NovikovSeries R H N) (f : F) (t : T) :
-    ((splitRingHom e a).coeff f).coeff t = a.coeff (e.symm (f, t)) := by
-  have := Fintype.ofFinite T
-  classical
-  rw [splitRingHom, RingHom.comp_apply, mapRingHom_apply,
-    coeff_map_eq_sum _ _ _ _ (Finset.univ.image fun t' : T => e.symm (f, t'))
-      (fun h hh => Finset.mem_image.2 ⟨(e h).2, Finset.mem_univ _, by
-        rw [← hh.2, AddMonoidHom.coe_comp, Function.comp_apply, AddMonoidHom.coe_fst]
-        simp⟩)
-      (fun h hh => by obtain ⟨t', -, rfl⟩ := Finset.mem_image.1 hh; simp),
-    Finset.sum_image fun _ _ _ _ h => by simpa using h]
-  simp [splitCharacter, AddMonoidAlgebra.coeff_sum, Finsupp.single_apply]
-
 /-- The inclusion of the group ring of the finite factor into the Novikov ring. -/
 private def splitInclusion : AddMonoidAlgebra R T →+* NovikovSeries R H N :=
   ofAddMonoidAlgebra.comp (AddMonoidAlgebra.mapDomainRingHom R
@@ -153,14 +110,15 @@ variable {D : Type*} [CommRing D]
 homomorphism `ψ : R[T] →+* D`. -/
 private def splitReduction (ψ : AddMonoidAlgebra R T →+* D) :
     NovikovSeries R H N →+* NovikovSeries D F (splitPeriod N e) :=
-  (mapRingHom ψ (AddMonoidHom.id F) exists_period_rescale_id).comp (splitRingHom e)
+  (mapRingHom ψ (AddMonoidHom.id F) exists_period_rescale_id).comp
+    (splitRingEquiv e (N.apply_symm_zero_eq_zero e)).toRingHom
 
 /-- The kernel of the reduction of the torsion coefficients along `ψ`. -/
 private def splitKer (ψ : AddMonoidAlgebra R T →+* D) : Ideal (NovikovSeries R H N) :=
   RingHom.ker (splitReduction e ψ)
 
 private theorem mem_splitKer_iff {ψ : AddMonoidAlgebra R T →+* D} {a : NovikovSeries R H N} :
-    a ∈ splitKer e ψ ↔ ∀ f, ψ ((splitRingHom e a).coeff f) = 0 := by
+    a ∈ splitKer e ψ ↔ ∀ f, ψ ((splitRingEquiv e (N.apply_symm_zero_eq_zero e) a).coeff f) = 0 := by
   simp [splitKer, splitReduction, NovikovSeries.ext_iff]
 
 /-- On the group ring of the finite factor, the reduction along `ψ` is `ψ`, followed by the
@@ -169,7 +127,7 @@ private theorem splitReduction_comp_splitInclusion (ψ : AddMonoidAlgebra R T �
     (splitReduction (N := N) e ψ).comp (splitInclusion e) =
       (algebraMap D (NovikovSeries D F (splitPeriod N e))).comp ψ := by
   refine AddMonoidAlgebra.ringHom_ext (fun r => ?_) fun t => ?_ <;>
-  simp [splitReduction, splitInclusion, splitRingHom_single, ofAddMonoidAlgebra_single,
+  simp [splitReduction, splitInclusion, splitRingEquiv_single, ofAddMonoidAlgebra_single,
     map_single]
 
 /-- The kernel of the reduction along `ψ` meets `R[T]` in the kernel of `ψ`. -/
@@ -185,13 +143,6 @@ private theorem isPrime_splitKer [IsDomain D] [UniqueSums F] (ψ : AddMonoidAlge
     (splitKer (N := N) e ψ).IsPrime :=
   RingHom.ker_isPrime _
 
-/-- Splitting the exponents is injective: it keeps every coefficient. -/
-private theorem splitRingHom_injective :
-    Function.Injective (splitRingHom (R := R) (N := N) e) :=
-  fun a b hab => ext fun h => by
-    have := congrArg (fun c => (c.coeff (e h).1).coeff (e h).2) hab
-    simpa [coeff_splitRingHom_apply] using this
-
 variable [IsNoetherianRing (AddMonoidAlgebra R T)]
 
 /-- A series killed by the reductions modulo all minimal primes of `R[T]` is nilpotent: the
@@ -200,11 +151,13 @@ private theorem isNilpotent_of_forall_mem_splitKer (a : NovikovSeries R H N)
     (ha : ∀ 𝔭 ∈ minimalPrimes (AddMonoidAlgebra R T), a ∈ splitKer e (Ideal.Quotient.mk 𝔭)) :
     IsNilpotent a := by
   obtain ⟨k, hk⟩ := IsNoetherianRing.isNilpotent_nilradical (AddMonoidAlgebra R T)
-  have hcoeff (f : F) : (splitRingHom e a).coeff f ∈ nilradical (AddMonoidAlgebra R T) := by
+  have hcoeff (f : F) :
+      (splitRingEquiv e (N.apply_symm_zero_eq_zero e) a).coeff f ∈
+        nilradical (AddMonoidAlgebra R T) := by
     rw [nilradical, ← Ideal.sInf_minimalPrimes]
     exact Submodule.mem_sInf.2 fun 𝔭 h𝔭 =>
       Ideal.Quotient.eq_zero_iff_mem.1 ((mem_splitKer_iff e).1 (ha 𝔭 h𝔭) f)
-  refine ⟨k, splitRingHom_injective e ?_⟩
+  refine ⟨k, (splitRingEquiv e (N.apply_symm_zero_eq_zero e)).injective ?_⟩
   ext f
   have := coeff_pow_mem_pow hcoeff k f
   rw [hk, Ideal.zero_eq_bot, Ideal.mem_bot] at this

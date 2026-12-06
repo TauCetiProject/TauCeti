@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.FormalComposition
+public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Homogeneous
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Resolvent
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.AsymptoticSum
 import TauCeti.Algebra.BigOperators.NatAntidiagonal
@@ -85,6 +86,15 @@ identities the remainder is stated with the factor `r` in front, as in the recur
 
 The truncated parametrices follow `TauCeti.ParameterSymbol.leftParametrix` and
 `TauCeti.ParameterSymbol.rightParametrix`.
+
+If `p` is homogeneous of degree `d` at large frequencies, the terms are weakly homogeneous: `qₖ` is
+quasi-homogeneous of degree `-k` under `(ξ, r) ↦ (t ξ, t ^ (-d) r)` above every radius larger
+than that of `p`
+(`TauCeti.WeakParameterSymbol.isQuasiHomogeneousAbove_leftNormalizedResolventTerms`,
+`TauCeti.WeakParameterSymbol.isQuasiHomogeneousAbove_rightNormalizedResolventTerms`), since the
+composition terms of quasi-homogeneous symbols are quasi-homogeneous
+(`TauCeti.WeakParameterSymbol.IsQuasiHomogeneousAbove.sharpTerm`). This follows
+`TauCeti.ParameterSymbol.isQuasiHomogeneousAbove_leftInverseTerms`.
 
 ## References
 
@@ -309,6 +319,80 @@ theorem sum_coefficient_sharpTerm_rightNormalizedResolventTerms {μ : ℝ} {r : 
 
 end Right
 
+/-! ### Quasi-homogeneity of the parametrix -/
+
+section QuasiHomogeneous
+
+omit [CompleteSpace V] in
+/-- The terms of the composition expansion of symbols quasi-homogeneous of degrees `μ'` and `μ`
+above the radius `ρ`: `sharpTerm b a k` is quasi-homogeneous of degree `μ' + μ - k` above every
+larger radius `ρ'`. The radius grows because frequency derivatives are only quasi-homogeneous above
+larger radii. -/
+theorem IsQuasiHomogeneousAbove.sharpTerm {W U : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W]
+    [CompleteSpace W] [NormedAddCommGroup U] [NormedSpace ℂ U] [CompleteSpace U]
+    {m m' μ μ' ρ ρ' : ℝ} {b : WeakParameterSymbol n R W U d m'}
+    {a : WeakParameterSymbol n R V W d m} (hb : b.IsQuasiHomogeneousAbove μ' ρ)
+    (ha : a.IsQuasiHomogeneousAbove μ ρ) (hρ : ρ < ρ') (k : ℕ) :
+    (b.sharpTerm a k).IsQuasiHomogeneousAbove (μ' + μ - k) ρ' := by
+  induction k generalizing m' μ' b μ a ρ with
+  | zero =>
+    rw [sharpTerm_zero]
+    exact (((hb.comp ha).mono hρ.le).inclusion _).congr_degree (by simp)
+  | succ k ih =>
+    rw [sharpTerm_succ]
+    refine (IsQuasiHomogeneousAbove.sum fun j _ => ?_).smul _
+    have hρ₁ : ρ < (ρ + ρ') / 2 := by linarith
+    have hρ₂ : (ρ + ρ') / 2 < ρ' := by linarith
+    exact ((ih (hb.frequencyDeriv hρ₁ j) ((ha.spatialDeriv j).mono hρ₁.le) hρ₂).inclusion
+      _).congr_degree (by push_cast; ring)
+
+variable {p : Symbol n V V d} {hp : p.IsParameterElliptic R} {ρ ρ' : ℝ}
+
+/-- **Quasi-homogeneity of the left parametrix.** If `p` is homogeneous of degree `d` above the
+radius `ρ`, the term `qₖ` of the formal left parametrix of `1 - r p` is quasi-homogeneous of degree
+`-k` above every larger radius `ρ'`. These are the weakly homogeneous terms of Seeley's resolvent
+symbol. -/
+theorem isQuasiHomogeneousAbove_leftNormalizedResolventTerms (hpd : p.IsHomogeneousAbove d ρ)
+    (hρ : ρ < ρ') (k : ℕ) :
+    (leftNormalizedResolventTerms p hp k).IsQuasiHomogeneousAbove (-k) ρ' := by
+  induction k using Nat.strong_induction_on generalizing ρ' with
+  | _ k ih =>
+  rcases k with _ | k
+  · rw [leftNormalizedResolventTerms]
+    exact (((isQuasiHomogeneousAbove_normalizedResolvent hpd).mono hρ.le).inclusion _).congr_degree
+      (by simp)
+  · rw [leftNormalizedResolventTerms]
+    have hρ₁ : ρ < (ρ + ρ') / 2 := by linarith
+    have hρ₂ : (ρ + ρ') / 2 < ρ' := by linarith
+    refine ((IsQuasiHomogeneousAbove.comp (μ' := d - (k + 1 : ℕ))
+      (IsQuasiHomogeneousAbove.sum fun j _ => ?_)
+      ((isQuasiHomogeneousAbove_resolvent hpd).mono hρ.le)).inclusion _).congr_degree (by ring)
+    exact (((ih j j.isLt hρ₁).sharpTerm ((isQuasiHomogeneousAbove_ofSymbol hpd).mono hρ₁.le) hρ₂
+      _).inclusion _).congr_degree (by rw [Nat.cast_sub j.isLt.le]; ring)
+
+/-- **Quasi-homogeneity of the right parametrix.** If `p` is homogeneous of degree `d` above the
+radius `ρ`, the term `qₖ` of the formal right parametrix of `1 - r p` is quasi-homogeneous of degree
+`-k` above every larger radius `ρ'`. -/
+theorem isQuasiHomogeneousAbove_rightNormalizedResolventTerms (hpd : p.IsHomogeneousAbove d ρ)
+    (hρ : ρ < ρ') (k : ℕ) :
+    (rightNormalizedResolventTerms p hp k).IsQuasiHomogeneousAbove (-k) ρ' := by
+  induction k using Nat.strong_induction_on generalizing ρ' with
+  | _ k ih =>
+  rcases k with _ | k
+  · rw [rightNormalizedResolventTerms]
+    exact (((isQuasiHomogeneousAbove_normalizedResolvent hpd).mono hρ.le).inclusion _).congr_degree
+      (by simp)
+  · rw [rightNormalizedResolventTerms]
+    have hρ₁ : ρ < (ρ + ρ') / 2 := by linarith
+    have hρ₂ : (ρ + ρ') / 2 < ρ' := by linarith
+    refine ((IsQuasiHomogeneousAbove.comp (μ := d - (k + 1 : ℕ))
+      ((isQuasiHomogeneousAbove_resolvent hpd).mono hρ.le)
+      (IsQuasiHomogeneousAbove.sum fun j _ => ?_)).inclusion _).congr_degree (by ring)
+    exact ((((isQuasiHomogeneousAbove_ofSymbol hpd).mono hρ₁.le).sharpTerm (ih j j.isLt hρ₁) hρ₂
+      _).inclusion _).congr_degree (by rw [Nat.cast_sub j.isLt.le]; ring)
+
+end QuasiHomogeneous
+
 /-! ### Truncated parametrices -/
 
 section Truncated
@@ -318,7 +402,7 @@ variable {p : Symbol n V V d} {hp : p.IsParameterElliptic R}
 /-- The first `K ≥ 1` composition terms of the value `c(r)` of a weakly parameter-dependent symbol
 with a symbol `a` with coefficient `1 - r p` add up to `c(r)` minus `r` times those of `c` with
 `p`: the constant `1` only contributes to the term without derivatives. -/
-private theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul {μ μ' : ℝ}
+theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul {μ μ' : ℝ}
     (c : WeakParameterSymbol n R V V d μ') {r : ℂ} (hr : r ∈ R) {a : Symbol n V V μ}
     (ha : a.coefficient = fun q ↦ 1 - r • p.coefficient q) {K : ℕ} (hK : K ≠ 0)
     (q : CoordinateSpace n × CoordinateSpace n) :
@@ -335,7 +419,7 @@ private theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul {μ μ'
 /-- The first `K ≥ 1` composition terms of a symbol `a` with coefficient `1 - r p` with the value
 `c(r)` of a weakly parameter-dependent symbol add up to `c(r)` minus `r` times those of `p` with
 `c`: the constant `1` only contributes to the term without derivatives. -/
-private theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_left {μ μ' : ℝ}
+theorem sum_coefficient_sharpTerm_of_coefficient_eq_one_sub_smul_left {μ μ' : ℝ}
     (c : WeakParameterSymbol n R V V d μ') {r : ℂ} (hr : r ∈ R) {a : Symbol n V V μ}
     (ha : a.coefficient = fun q ↦ 1 - r • p.coefficient q) {K : ℕ} (hK : K ≠ 0)
     (q : CoordinateSpace n × CoordinateSpace n) :

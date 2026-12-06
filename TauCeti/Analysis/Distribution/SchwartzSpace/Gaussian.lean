@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.InnerProductSpace.Calculus
+import Mathlib.Analysis.InnerProductSpace.EuclideanDist
 import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.Analysis.SpecialFunctions.Exp.Deriv
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
@@ -41,10 +42,13 @@ and `TauCeti.Analysis.SpecialFunctions.Gaussian.Basic`.
 * `SchwartzMap.gaussian`: the Gaussian `x ↦ exp (-b ‖x‖²)`, `0 < b.re`, as a Schwartz function.
 * `SchwartzMap.gaussian_apply`, `SchwartzMap.coe_gaussian`, `SchwartzMap.coe_gaussian_ofReal`:
   its values.
+* `SchwartzMap.exists_apply_zero_ne_zero`: every finite-dimensional real normed space carries a
+  complex Schwartz function not vanishing at the origin.
 * `SchwartzMap.norm_gaussian_apply`, `SchwartzMap.norm_gaussian_apply_sq`: its modulus
   `exp (-b.re ‖x‖²)` and squared modulus `exp (-2 b.re ‖x‖²)`.
 * `SchwartzMap.fourierInv_gaussian`: its inverse Fourier transform
   `(π / b)^(n/2) exp (-π² ‖x‖² / b)`, where `n` is the dimension.
+* `SchwartzMap.fourier_gaussian_pi`: at `b = π`, the Gaussian is fixed by Fourier transform.
 * `SchwartzMap.eLpNorm_gaussian`, `SchwartzMap.eLpNorm_gaussian_top`: its `Lᵖ` norms
   `(π / (p b.re))^(n/(2p))`, `0 < p < ∞`, and its `L^∞` norm `1`.
 * `TauCeti.norm_toLp_gaussian_sq`: its squared `L²` norm `(π / (2 b.re))^(n/2)`.
@@ -150,6 +154,13 @@ theorem coe_gaussian_ofReal {c : ℝ} (hb : 0 < (c : ℂ).re) :
   push_cast
   ring_nf
 
+/-- On every finite-dimensional real normed space there is a complex Schwartz function which does
+not vanish at the origin: a Gaussian in the coordinates of `toEuclidean`. -/
+theorem exists_apply_zero_ne_zero (W : Type*) [NormedAddCommGroup W] [NormedSpace ℝ W]
+    [FiniteDimensional ℝ W] : ∃ g : 𝓢(W, ℂ), g 0 ≠ 0 :=
+  ⟨compCLMOfContinuousLinearEquiv ℂ (toEuclidean : W ≃L[ℝ] _)
+    (gaussian (b := Real.pi) (by simpa using Real.pi_pos)), by simp⟩
+
 /-- The inverse Fourier transform of the Schwartz Gaussian `exp (-b ‖ξ‖²)`, `0 < b.re`, on a
 real inner product space of dimension `n` is the Gaussian `(π / b)^(n/2) exp (-π² ‖x‖² / b)`. -/
 theorem fourierInv_gaussian [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] {b : ℂ}
@@ -158,6 +169,47 @@ theorem fourierInv_gaussian [FiniteDimensional ℝ V] [MeasurableSpace V] [Borel
       (Real.pi / b) ^ (Module.finrank ℝ V / 2 : ℂ) * cexp (-Real.pi ^ 2 * ‖x‖ ^ 2 / b) := by
   rw [fourierInv_coe, Real.fourierInv_eq_fourier_neg, coe_gaussian,
     fourier_gaussian_innerProductSpace hb, norm_neg]
+
+/-- The unit-scale Schwartz Gaussian `exp (-π ‖x‖²)` is its own Fourier transform. -/
+@[simp]
+theorem fourier_gaussian_pi [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] :
+    𝓕 (gaussian (b := Real.pi) (by simpa using Real.pi_pos) : 𝓢(V, ℂ)) =
+      gaussian (b := Real.pi) (by simpa using Real.pi_pos) := by
+  have hπ : 0 < (Real.pi : ℂ).re := by simpa using Real.pi_pos
+  have hπ₀ : (Real.pi : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  ext x
+  rw [fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hπ]
+  have hexponent : -((Real.pi : ℂ) ^ 2 * (‖x‖ : ℂ) ^ 2) / Real.pi =
+      -((Real.pi : ℂ) * (‖x‖ : ℂ) ^ 2) := by
+    field_simp
+  simp [hπ₀, hexponent]
+
+/-- The squared modulus of the Fourier transform of the Schwartz Gaussian `exp (-b ‖x‖²)`,
+`0 < b.re`, on a real inner product space of dimension `n` is the real Gaussian
+`(π / |b|)ⁿ exp (-2π² (Re b / |b|²) ‖ξ‖²)`. -/
+theorem norm_fourier_gaussian_apply_sq [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
+    {b : ℂ} (hb : 0 < b.re) (ξ : V) :
+    ‖𝓕 (gaussian hb : 𝓢(V, ℂ)) ξ‖ ^ 2 =
+      (Real.pi / ‖b‖) ^ Module.finrank ℝ V *
+        Real.exp (-(2 * Real.pi ^ 2 * b.re / ‖b‖ ^ 2) * ‖ξ‖ ^ 2) := by
+  have hprefactor : ‖((Real.pi : ℂ) / b) ^ (Module.finrank ℝ V / 2 : ℂ)‖ ^ 2 =
+      (Real.pi / ‖b‖) ^ Module.finrank ℝ V := by
+    have hexp : (Module.finrank ℝ V / 2 : ℂ) = ((Module.finrank ℝ V / 2 : ℝ) : ℂ) := by
+      push_cast
+      ring
+    rw [hexp, norm_cpow_real, norm_div, Complex.norm_real, Real.norm_of_nonneg Real.pi_pos.le,
+      ← Real.rpow_natCast, ← Real.rpow_mul (by positivity)]
+    norm_num
+  have hexponent : ‖cexp (-Real.pi ^ 2 * ‖ξ‖ ^ 2 / b)‖ ^ 2 =
+      Real.exp (-(2 * Real.pi ^ 2 * b.re / ‖b‖ ^ 2) * ‖ξ‖ ^ 2) := by
+    rw [Complex.norm_exp, ← Real.exp_natCast_mul]
+    congr 1
+    simp only [← Complex.ofReal_pow, ← Complex.ofReal_neg, ← Complex.ofReal_mul, Complex.div_re,
+      Complex.ofReal_re, Complex.ofReal_im, Complex.normSq_eq_norm_sq]
+    push_cast
+    ring
+  rw [fourier_coe, coe_gaussian, fourier_gaussian_innerProductSpace hb, norm_mul, mul_pow,
+    hprefactor, hexponent]
 
 open MeasureTheory Filter in
 open scoped ENNReal in

@@ -19,9 +19,9 @@ colength of `N` in `M` divides `z`*, written `M ⊸_z N` in the comments, when e
 `Φ_1, …, Φ_n` of elements of `M` is carried into `N` by an `n × n` matrix over `O` whose determinant
 divides `z`: `∑ k, m i k • Φ k ∈ N` for every `i`. It needs neither bases nor an inclusion between
 `M` and `N`, and makes sense over any commutative ring. It stands for a bound on the colength of
-`M ⊓ N` in `M`: over a discrete valuation ring and for finitely generated `M`, applying it to a
-generating family bounds the length of `M ⧸ (M ⊓ N)` by that of `O ⧸ (z)`
-(`Submodule.ColengthDvd.length_quotient_le` in `TauCeti.RingTheory.Length.ColengthDvd`). Tau Ceti's
+`M ⊓ N` in `M`: over a discrete valuation ring it holds exactly when the length of `M ⧸ (M ⊓ N)`
+is at most that of `O ⧸ (z)` (`Submodule.colengthDvd_iff_length_quotient_le` in
+`TauCeti.RingTheory.Length.ColengthDvd`). Tau Ceti's
 lemmas on module length, such as `TauCeti.length_quotient_comap_subtype_map_list_prod_le`, give the
 analogous bounds for lengths. The bounds over a valuation domain that come from the Smith normal
 form are in `TauCeti.RingTheory.Valuation.ColengthDvd`.
@@ -42,6 +42,8 @@ An endomorphism `y` of `V` is *onto `M` modulo `p ^ n` up to colength `c`* (`p �
 * `Submodule.ColengthDvd.exists_matrix`: the condition for families indexed by any finite type, and
   `Submodule.ColengthDvd.exists_smul_mem`: each `x ∈ M` has a multiple `a • x ∈ N` with `a ∣ z`,
   so `z • M ≤ N` (`Submodule.ColengthDvd.smul_le`).
+* `Submodule.ColengthDvd.exists_matrix_det_eq`: for a nonempty family, the matrix can be chosen
+  with determinant exactly `z`.
 * `Submodule.ColengthDvd.trans`: `M ⊸_z N` and `N ⊸_a P` give `M ⊸_{z * a} P`.
 * `Submodule.ColengthDvd.inf`, `Finset.colengthDvd_biInf`, `Submodule.ColengthDvd.iInf`:
   the bounds multiply under finite intersections of target submodules.
@@ -99,6 +101,21 @@ theorem ColengthDvd.exists_matrix (h : M.ColengthDvd N z) {ι : Type*} [Fintype 
   refine ⟨reindex e.symm e.symm m, by rwa [det_reindex_self], fun i => ?_⟩
   rw [← e.symm.sum_comp]
   simpa using hm (e i)
+
+/-- For a nonempty finite family of elements of `M`, a colength bound `M ⊸_z N` gives a matrix
+of row combinations in `N` whose determinant is exactly `z`. -/
+theorem ColengthDvd.exists_matrix_det_eq (h : M.ColengthDvd N z) {ι : Type*} [Fintype ι]
+    [DecidableEq ι] [Nonempty ι] (Φ : ι → V) (hΦ : ∀ k, Φ k ∈ M) :
+    ∃ m : Matrix ι ι O, m.det = z ∧ ∀ i, ∑ k, m i k • Φ k ∈ N := by
+  obtain ⟨m, ⟨c, rfl⟩, hm⟩ := h.exists_matrix Φ hΦ
+  let i₀ : ι := Classical.choice ‹Nonempty ι›
+  refine ⟨m.updateRow i₀ (c • m i₀), ?_, ?_⟩
+  · rw [det_updateRow_smul, updateRow_eq_self, mul_comm]
+  · intro i
+    rcases eq_or_ne i i₀ with rfl | hi
+    · simp only [updateRow_self, Pi.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum]
+      exact N.smul_mem c (hm i₀)
+    · simpa only [updateRow_ne hi] using hm i
 
 /-- If `M ⊸_z N`, every `x ∈ M` has a multiple `a • x ∈ N` with `a ∣ z` (the case of families
 of one element). -/

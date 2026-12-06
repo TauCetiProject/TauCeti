@@ -66,8 +66,13 @@ In the compatible case the coordinate `η` is moreover self-adjoint for the metr
 `g₀ = σ(·, J₀ ·)`, so the chart of compatible structures is modelled on the sections that
 anticommute with `J₀` and are `g₀`-self-adjoint.
 
-The charts are bijections preserving the regularity `Cⁿ`; no topology is put on the spaces of
-sections and structures here, so continuity of the charts for a `Cⁿ` topology is not asserted.
+The charts are bijections preserving the regularity `Cⁿ`. No topology is put on the spaces of
+sections and structures here; for a finite-dimensional model, the charts are homeomorphisms for
+the `Cⁿ` frame topologies
+(`TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_cayleyEquiv_frameTopology`,
+`TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_tameCayleyEquiv_frameTopology`,
+`TauCeti.ContMDiffAlmostComplexStructure.isHomeomorph_compatibleCayleyEquiv_frameTopology`, in
+`TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Topology`).
 
 ## Main definitions
 

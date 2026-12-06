@@ -7,9 +7,11 @@ module
 
 public import Mathlib.RingTheory.AlgebraicIndependent.TranscendenceBasis
 public import Mathlib.RingTheory.AlgebraicIndependent.Transcendental
+import Mathlib.Algebra.Ring.Hom.InjSurj
 import Mathlib.RingTheory.Algebraic.Cardinality
 import Mathlib.RingTheory.AlgebraicIndependent.AlgebraicClosure
 import Mathlib.RingTheory.AlgebraicIndependent.RankAndCardinality
+import TauCeti.Algebra.Field.Subfield.Basic
 
 /-!
 # Transcendence bases and transcendence degree in towers
@@ -21,6 +23,8 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
 
 ## Main results
 
+* `RingHom.lift_trdeg_bot_le` and `RingHom.trdeg_bot_le`: a field homomorphism cannot decrease
+  transcendence degree over the prime subfields.
 * `TauCeti.trdeg_eq_of_isAlgebraic_base`: an injective algebraic extension of the base ring
   preserves transcendence degree in any commutative algebra over the larger base.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
@@ -41,6 +45,27 @@ acting faithfully, the transcendence degree of an uncountable domain equals its 
 -/
 
 public section
+
+/-- A field homomorphism cannot decrease transcendence degree over the prime subfields,
+with cardinal lifts allowing the fields to lie in different universes. -/
+theorem RingHom.lift_trdeg_bot_le {K : Type u} {L : Type v} [Field K] [Field L] (f : K →+* L) :
+    Cardinal.lift.{v} (Algebra.trdeg ↥(⊥ : Subfield K) K) ≤
+      Cardinal.lift.{u} (Algebra.trdeg ↥(⊥ : Subfield L) L) := by
+  have hcomp : (algebraMap ↥(⊥ : Subfield L) L).comp f.botSubfieldEquiv.toRingHom =
+      f.comp (algebraMap ↥(⊥ : Subfield K) K) := by
+    ext x
+    simp only [RingHom.comp_apply, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype,
+      RingEquiv.toRingHom_eq_coe, RingEquiv.coe_toRingHom, RingHom.botSubfieldEquiv_apply_coe]
+  obtain ⟨s, hs⟩ := exists_isTranscendenceBasis (↥(⊥ : Subfield K)) K
+  rw [← congrArg Cardinal.lift.{v} hs.cardinalMk_eq_trdeg]
+  exact (hs.1.ringHom_of_comp_eq f.botSubfieldEquiv.toRingHom f
+    f.botSubfieldEquiv.surjective f.injective hcomp).lift_cardinalMk_le_trdeg
+
+/-- A field homomorphism between fields in the same universe cannot decrease transcendence
+degree over the prime subfields. -/
+theorem RingHom.trdeg_bot_le {K L : Type u} [Field K] [Field L] (f : K →+* L) :
+    Algebra.trdeg ↥(⊥ : Subfield K) K ≤ Algebra.trdeg ↥(⊥ : Subfield L) L := by
+  simpa only [Cardinal.lift_id] using f.lift_trdeg_bot_le
 
 namespace TauCeti
 

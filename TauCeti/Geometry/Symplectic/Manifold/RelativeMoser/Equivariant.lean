@@ -149,7 +149,7 @@ theorem exists_equivariant_diffeomorph_fix_eventually_mpullback_eq {σ₀ σ₁ 
     ext v
     have hpull (a : G) : (mextDeriv β.val) (a • x) (fun i ↦ mfderiv I I (a • ·) x (v i)) =
         (σ₁ - σ₀).val x v := by
-      rw [hβ _ (hx a), ← mpullback_apply, AddSubgroupClass.coe_sub, mpullback_sub, hG₀, hG₁]
+      rw [hβ _ (hx a), ← mpullback_apply, AddSubgroupClass.coe_sub, map_sub, hG₀, hG₁]
     simp [SmoothForm.measureAverage_apply, mextDerivₗ_apply, hpull]
   -- An invariant cut-off supported where `dβ' = σ₁ - σ₀` and the path is nondegenerate.
   obtain ⟨N, hN, hKN, hndN⟩ := exists_isOpen_forall_nondegenerate hK hnd
@@ -193,21 +193,16 @@ private theorem exists_equivariant_diffeomorph_of_opens [ContinuousSMul G M] (W 
   let U := W.invariantCore G
   let res := SmoothForm.mpullback (I := I) (I' := I) (F := ℝ) (k := 2) (Subtype.val : U → M)
     contMDiff_subtypeVal
-  have hval : MDifferentiable I I (Subtype.val : U → M) :=
-    (contMDiff_subtypeVal (n := 1)).mdifferentiable one_ne_zero
   -- The restrictions of invariant forms to `U` are invariant.
-  have hres (σ : SmoothTwoForm I M) (hσ : ∀ a : G, mpullback I I (a • ·) σ.val = σ.val) (a : G) :
-      mpullback I I (a • ·) (res σ).val = (res σ).val := by
-    have hcomp : (Subtype.val : U → M) ∘ (a • ·) = (a • ·) ∘ Subtype.val :=
-      funext (Opens.coe_smul_invariantCore W a)
-    have hdM : MDifferentiable I I fun x : M ↦ a • x :=
-      ContMDiffSMul.mdifferentiable_const_smul (I := IG) (n := ∞) (by simp) a
-    have hdU : MDifferentiable I I fun x : U ↦ a • x :=
-      ContMDiffSMul.mdifferentiable_const_smul (I := IG) (n := ∞) (by simp) a
-    rw [SmoothForm.coe_mpullback, ← mpullback_comp hdU hval, hcomp, mpullback_comp hval hdM, hσ]
+  have := ContMDiffSMul.contMDiffConstSMul IG (I' := I) (G := G) (M := M) (n := ∞)
+  have := ContMDiffSMul.contMDiffConstSMul IG (I' := I) (G := G) (M := U) (n := ∞)
   obtain ⟨Ψ, hΨK, ⟨C, hC, hΨC⟩, hΨ, hΨ1, hΨG⟩ :=
     exists_equivariant_diffeomorph_fix_eventually_mpullback_eq G IG (σ₀ := res σ₀)
-      (σ₁ := res σ₁) (h₀.mpullback _ _) (h₁.mpullback _ _) (hres σ₀ hG₀) (hres σ₁ hG₁)
+      (σ₁ := res σ₁) (h₀.mpullback _ _) (h₁.mpullback _ _)
+      (fun a ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul _
+        (Opens.coe_smul_invariantCore W a) (hG₀ a))
+      (fun a ↦ SmoothForm.mpullback_smul_mpullback_of_map_smul _
+        (Opens.coe_smul_invariantCore W a) (hG₁ a))
       isOpen_univ (fun x _ ↦ by rw [← map_sub, SmoothForm.coe_mpullback, hβ]) hK hKG
       (subset_univ _) hβK fun x hx s hs ↦ by
         rw [← map_sub, ← map_smul, ← map_add]
@@ -295,7 +290,7 @@ theorem exists_equivariant_diffeomorph_fix_embedding_eventually_mpullback_eq_of_
   have hη : (σ₁ - σ₀).val (f (hfG a q).choose) = 0 := by
     rw [(hfG a q).choose_spec]
     refine RoughForm.apply_smul_eq_zero_of_mpullback_inv_smul_eq ?_ ?_
-    · rw [AddSubgroupClass.coe_sub, mpullback_sub, hG₀, hG₁]
+    · rw [AddSubgroupClass.coe_sub, map_sub, hG₀, hG₁]
     · rw [AddSubgroupClass.coe_sub, Pi.sub_apply, hq, sub_self]
   rw [hgG, hβval, ← hasFDerivWithinAt_univ, ← ModelWithCorners.range_eq_univ I]
   exact hasFDerivWithinAt_inChartAt_mpullback_of_apply_eq_zero

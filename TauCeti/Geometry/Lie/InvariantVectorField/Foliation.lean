@@ -61,8 +61,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
 attribute [local instance] ContMDiffMul.boundarylessManifold
 
-noncomputable local instance : CompleteSpace E := FiniteDimensional.completeSpace ℝ E
-
 local instance : IsManifold I (1 + 1) G := inferInstanceAs (IsManifold I 2 G)
 
 private noncomputable def tangentLieSubalgebra
@@ -123,9 +121,10 @@ theorem joinedByTangentCurve_mul_left (S : LieSubalgebra ℝ (LeftInvariantDeriv
     (h : G) {x y : G}
     (hxy : (S.mulInvariantFoliation (I := I)).JoinedByTangentCurve x y) :
     (S.mulInvariantFoliation (I := I)).JoinedByTangentCurve (h * x) (h * y) := by
-  obtain ⟨γ, hγ, htan, rfl, rfl⟩ := TauCeti.Foliation.joinedByTangentCurve_iff.mp hxy
+  obtain ⟨γ, hγ, rfl, rfl⟩ := TauCeti.Foliation.joinedByTangentCurve_iff.mp hxy
+  obtain ⟨hγ, htan⟩ := TauCeti.Foliation.isLeafwisePath_iff.mp hγ
   apply TauCeti.Foliation.joinedByTangentCurve_iff.mpr
-  refine ⟨(h * ·) ∘ γ, ?_, ?_, ?_, ?_⟩
+  refine ⟨(h * ·) ∘ γ, .of_contMDiffOn ?_ ?_, ?_, ?_⟩
   · exact (contMDiff_mul_left (I := I) (n := 1)).comp_contMDiffOn hγ
   · intro t ht
     rw [curveVelocityWithin_map (mdifferentiableAt_mul_left (I := I))

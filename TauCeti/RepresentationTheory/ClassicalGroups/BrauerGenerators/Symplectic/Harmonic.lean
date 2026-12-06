@@ -112,7 +112,7 @@ theorem symplecticHarmonicTensors_two_eq_ker_symplecticCap :
       apply PiTensorProduct.ext
       ext v
       simp only [LinearMap.compMultilinearMap_apply, LinearMap.comp_apply,
-        LinearMap.contractTensorPair_tprod, LinearEquiv.coe_coe, map_smul,
+        LinearMap.contractTensorPair_tprod, LinearEquiv.coe_toLinearMap, map_smul,
         ht, smul_eq_mul, mul_one, LinearMap.smul_apply, symplecticCap_tprod]
       fin_cases i <;> fin_cases j
       · exact (hij rfl).elim
@@ -123,7 +123,7 @@ theorem symplecticHarmonicTensors_two_eq_ker_symplecticCap :
     have hezero := e.map_eq_zero_iff
       (x := (stdSymplecticBilinForm k n).contractTensorPair i j hij x)
     have h := LinearMap.congr_fun he x
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearEquiv.coe_coe] at h
+    simp only [LinearMap.comp_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap] at h
     rw [LinearMap.mem_ker, LinearMap.mem_ker, ← hezero, h]
     split_ifs <;> simp
   ext x

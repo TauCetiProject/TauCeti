@@ -17,6 +17,7 @@ public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Differential
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Horizontal
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
+import TauCeti.Data.Int.MulPred
 
 /-!
 # The grading of the strands algebra
@@ -80,6 +81,7 @@ product.
 * `TauCeti.StrandGradingGroup.linkingFactorSet`: `L` as a factor set for the trivial action.
 * `TauCeti.StrandGradingGroup.lambda`: the central element `λ = (1, 0)`.
 * `TauCeti.StrandGradingGroup.gPrime`: the subgroup `G'(n)`.
+* `TauCeti.StrandGradingGroup.negBoundary`: the automorphism `(j, β) ↦ (j, -β)` negating the class.
 * `TauCeti.StrandDiagram.boundary`: the boundary of the class of the strands of a diagram.
 * `TauCeti.StrandDiagram.length`: the total length of the strands of a diagram.
 * `TauCeti.StrandDiagram.grading`: the grading `gr(φ)` of a strand diagram.
@@ -99,6 +101,8 @@ product.
 * `TauCeti.StrandGradingGroup.mem_zpowers_lambda_iff`: the elements of `G'(n)` with zero class
   are the powers of `λ`.
 * `TauCeti.StrandDiagram.grading_trans`: the grading is multiplicative on composable diagrams.
+* `TauCeti.StrandDiagram.grading_single_eq_mul`: the grading of a single strand is the product of
+  the gradings of its two halves at an intermediate point.
 * `TauCeti.StrandDiagram.grading_idOn`: the identity diagrams have grading `1`.
 * `TauCeti.StrandDiagram.grading_mem_gPrime`: every grading of a diagram lies in `G'(n)`.
 * `TauCeti.StrandDiagram.grading_eq_lambda_zpow_mul`: diagrams with the same ends differ in
@@ -114,7 +118,9 @@ product.
 * `TauCeti.StrandsAlgebra.mul_mem_gradedPart`, `TauCeti.StrandsAlgebra.one_mem_gradedPart`,
   `TauCeti.StrandsAlgebra.iSup_gradedPart`: the graded parts multiply according to the group law,
   contain the unit in degree `1`, and span the algebra; a strand diagram lies in the part of its
-  own grading only (`TauCeti.StrandsAlgebra.of_mem_gradedPart_iff`).
+  own grading only (`TauCeti.StrandsAlgebra.of_mem_gradedPart_iff`). Products of lists of
+  homogeneous elements have the product grading
+  (`TauCeti.StrandsAlgebra.list_prod_map_mem_gradedPart`).
 * `TauCeti.StrandsAlgebra.iSupIndep_gradedPart`, `TauCeti.StrandsAlgebra.isInternal_gradedPart`:
   the graded parts are independent, so over a ring the algebra is their internal direct sum.
 * `TauCeti.StrandsAlgebra.mem_gradedPartBy_iff_of_basis`: a linear isomorphism of strands algebras
@@ -363,6 +369,19 @@ theorem inv_maslov (g : StrandGradingGroup α) :
 theorem inv_boundary (g : StrandGradingGroup α) : g⁻¹.boundary = -g.boundary :=
   (rfl)
 
+/-- The boundary of a power is the multiple of the boundary: the boundary is a homomorphism to
+the group of boundaries. -/
+@[simp]
+theorem pow_boundary (g : StrandGradingGroup α) (n : ℕ) : (g ^ n).boundary = n • g.boundary := by
+  rw [boundary, boundary, ← FactorSet.rightHom_apply, map_pow, FactorSet.rightHom_apply,
+    toAdd_pow]
+
+/-- The boundary of an integer power is the multiple of the boundary. -/
+@[simp]
+theorem zpow_boundary (g : StrandGradingGroup α) (n : ℤ) : (g ^ n).boundary = n • g.boundary := by
+  rw [boundary, boundary, ← FactorSet.rightHom_apply, map_zpow, FactorSet.rightHom_apply,
+    toAdd_zpow]
+
 /-- The central element `λ = (1, 0)` of the grading group, the image of `1` under the inclusion
 of the Maslov component, which shifts the Maslov component by one. The differential of the
 strands algebra has degree `λ⁻¹`. -/
@@ -395,6 +414,17 @@ theorem mul_lambda_zpow (g : StrandGradingGroup α) (n : ℤ) :
 /-- `λ` is central. -/
 theorem lambda_mem_center : (lambda : StrandGradingGroup α) ∈ Subgroup.center _ :=
   (FactorSet.range_inl_le_center_iff _).2 trivialMulDistribMulAction_smul ⟨_, rfl⟩
+
+/-- `λ` commutes with every element of the grading group. -/
+theorem commute_lambda (g : StrandGradingGroup α) : Commute lambda g :=
+  (Subgroup.mem_center_iff.1 lambda_mem_center g).symm
+
+/-- Since `λ` is central, the action of `λ⁻¹` commutes with the action of any element of the
+grading group. -/
+theorem smul_lambda_inv_smul_comm {T : Type*} [MulAction (StrandGradingGroup α) T]
+    (g : StrandGradingGroup α) (t : T) :
+    g • (lambda⁻¹ : StrandGradingGroup α) • t = (lambda⁻¹ : StrandGradingGroup α) • g • t := by
+  rw [smul_smul, smul_smul, (commute_lambda g).inv_left.symm.eq]
 
 /-- The grading group `G'(n)` of Lipshitz, Ozsváth and Thurston, for `α = Fin n`: the subgroup of
 the elements `(j, β)` with boundary of total sum zero and `j ≡ ε(β) (mod 1)`, where `ε(β)` is a
@@ -442,14 +472,10 @@ theorem mem_gPrime_iff_sum_sq {g : StrandGradingGroup α} :
 theorem exists_maslov_eq_of_mem_gPrime {g : StrandGradingGroup α} (hg : g ∈ gPrime) :
     ∃ k : ℤ, g.maslov = k / 2 := by
   obtain ⟨⟨k, hk⟩, hs⟩ := mem_gPrime_iff_sum_sq.1 hg
-  choose m hm using fun x ↦ Int.even_mul_pred_self (g.boundary x)
-  have hsq : ∑ x, g.boundary x ^ 2 = 2 * ∑ x, m x := by
-    rw [← zero_add (2 * _), ← hs, Finset.mul_sum, ← Finset.sum_add_distrib]
-    refine Finset.sum_congr rfl fun x _ ↦ ?_
-    linear_combination hm x
-  have hsq' : ∑ x, (g.boundary x : ℚ) ^ 2 = 2 * ∑ x, m x := by exact_mod_cast hsq
-  refine ⟨2 * k + ∑ x, m x, ?_⟩
-  rw [hk, hsq']
+  obtain ⟨m, hm⟩ := (Int.even_sum_sq_iff Finset.univ g.boundary).2 (by simp [hs])
+  have hsq : ∑ x, (g.boundary x : ℚ) ^ 2 = m + m := by exact_mod_cast hm
+  refine ⟨2 * k + m, ?_⟩
+  rw [hk, hsq]
   push_cast
   ring
 
@@ -475,6 +501,63 @@ theorem mem_zpowers_lambda_iff {g : StrandGradingGroup α} :
     ext
     · simp [hk, hb]
     · simp [hb]
+
+/-- **Negating the class.** The automorphism `(j, β) ↦ (j, -β)` of the grading group, keeping the
+Maslov component and negating the boundary. It is multiplicative because the form `L` is
+bilinear, so `L(-β₁, -β₂) = L(β₁, β₂)`. -/
+def negBoundary : StrandGradingGroup α ≃* StrandGradingGroup α where
+  toFun g := mk g.maslov (-g.boundary)
+  invFun g := mk g.maslov (-g.boundary)
+  left_inv g := by ext <;> simp
+  right_inv g := by ext <;> simp
+  map_mul' g h := by ext <;> simp [add_comm]
+
+@[simp]
+theorem negBoundary_maslov (g : StrandGradingGroup α) : (negBoundary g).maslov = g.maslov :=
+  (rfl)
+
+@[simp]
+theorem negBoundary_boundary (g : StrandGradingGroup α) :
+    (negBoundary g).boundary = -g.boundary :=
+  (rfl)
+
+@[simp]
+theorem negBoundary_negBoundary (g : StrandGradingGroup α) : negBoundary (negBoundary g) = g := by
+  ext <;> simp
+
+@[simp]
+theorem negBoundary_symm : (negBoundary (α := α)).symm = negBoundary :=
+  (rfl)
+
+@[simp]
+theorem negBoundary_lambda : negBoundary (lambda : StrandGradingGroup α) = lambda := by
+  ext <;> simp
+
+/-- **A product times its negated reversal lies on the central axis.** For a list
+`g₁, …, gₖ`, the product `g₁ ⋯ gₖ N(gₖ) ⋯ N(g₁)` telescopes from the middle, each `gᵢ N(gᵢ)`
+having class zero and Maslov component `2 jᵢ + (∑ ∂βᵢ)² / 2`, so central: it has class zero and
+Maslov component `∑ᵢ (2 jᵢ + (∑ ∂βᵢ)² / 2)`. -/
+theorem list_prod_mul_negBoundary_reverse_prod (l : List (StrandGradingGroup α)) :
+    l.prod * negBoundary l.reverse.prod =
+      mk (l.map fun g ↦ 2 * g.maslov + (∑ x, (g.boundary x : ℚ)) ^ 2 / 2).sum 0 := by
+  induction l with
+  | nil => ext <;> simp
+  | cons a l ih =>
+    rw [List.prod_cons, List.reverse_cons, List.prod_append, List.prod_singleton, map_mul,
+      mul_assoc, ← mul_assoc l.prod, ih]
+    ext
+    · simp only [mul_maslov, mk_maslov, negBoundary_maslov, mul_boundary, mk_boundary,
+        negBoundary_boundary, zero_add, map_zero, map_neg, AddMonoidHom.zero_apply,
+        linking_self, List.map_cons, List.sum_cons]
+      ring
+    · simp
+
+/-- Negating the class preserves `G'(n)`. -/
+@[simp]
+theorem negBoundary_mem_gPrime_iff {g : StrandGradingGroup α} :
+    negBoundary g ∈ gPrime ↔ g ∈ gPrime := by
+  simp only [mem_gPrime, negBoundary_maslov, negBoundary_boundary, Pi.neg_apply, odd_neg,
+    Finset.sum_neg_distrib, neg_eq_zero]
 
 end StrandGradingGroup
 
@@ -762,6 +845,12 @@ theorem grading_trans {φ ψ : StrandDiagram α} (h : φ.Composable ψ) :
     ring
   · simp [boundary_trans_of_target_eq h.target_eq]
 
+/-- The grading of the single strand from `k` to `j` is the product of the gradings of the single
+strands from `k` to `i` and from `i` to `j`, for `k ≤ i ≤ j`. -/
+theorem grading_single_eq_mul {k i j : α} (hki : k ≤ i) (hij : i ≤ j) :
+    (single k j (hki.trans hij)).grading = (single k i hki).grading * (single i j hij).grading := by
+  rw [← grading_trans (composable_single_single hki hij), single_trans_single]
+
 /-- **Diagrams with the same ends differ in grading by a power of `λ`.** Two diagrams with the
 same starting and end points have the same class, and their gradings differ by `λ` raised to the
 difference of their crossing numbers. In particular a diagram obtained by resolving one crossing
@@ -1014,7 +1103,7 @@ theorem mem_gradedPartBy_iff_of_basis {γ G' : Type*} [LinearOrder γ]
   have hmap : (gradedPartBy R d g).map (L : StrandsAlgebra R α →ₗ[R] StrandsAlgebra R γ) =
       gradedPartBy R d' (F g) := by
     rw [gradedPartBy_eq_span, gradedPartBy_eq_span, Submodule.map_span, Set.image_image]
-    simp only [LinearEquiv.coe_coe, hL]
+    simp only [LinearEquiv.coe_toLinearMap, hL]
     rw [← Set.image_image of E, himage]
   rw [← hmap, Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
 
@@ -1112,6 +1201,16 @@ gradings `g` and `h` has grading `g * h`. -/
 theorem mul_mem_gradedPart {g h : StrandGradingGroup α} {x y : StrandsAlgebra R α}
     (hx : x ∈ gradedPart R g) (hy : y ∈ gradedPart R h) : x * y ∈ gradedPart R (g * h) :=
   mul_mem_gradedPartBy grading_trans hx hy
+
+/-- A product `x₁ ⋯ xₖ` of elements of gradings `g₁, …, gₖ` has grading `g₁ ⋯ gₖ`. -/
+theorem list_prod_map_mem_gradedPart {ι : Type*} (l : List ι) {f : ι → StrandsAlgebra R α}
+    {g : ι → StrandGradingGroup α} (h : ∀ i ∈ l, f i ∈ gradedPart R (g i)) :
+    (l.map f).prod ∈ gradedPart R (l.map g).prod := by
+  induction l with
+  | nil => simpa using one_mem_gradedPart
+  | cons i l ih =>
+    simpa using mul_mem_gradedPart (h i List.mem_cons_self)
+      (ih fun j hj ↦ h j (List.mem_cons_of_mem i hj))
 
 /-- Every element of the strands algebra is a sum of homogeneous elements. -/
 theorem iSup_gradedPart : ⨆ g : StrandGradingGroup α, gradedPart R g = ⊤ :=

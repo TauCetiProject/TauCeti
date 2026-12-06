@@ -93,7 +93,7 @@ theorem pow_differential_apply (d : Derivation R H (Bialgebra.CounitAlgebra R H 
   rw [← rid_lTensor_counit_coact (R := R) (C := H)
       (((differential (R := R) (H := H) (M := M) d) ^ n) m),
     coact_pow_differential, ← LinearMap.lTensor_comp_apply, LinearMap.tensorComponent_def,
-    LinearMap.comp_apply, LinearEquiv.coe_coe]
+    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
 
 omit [Comodule R H M] in
 /-- Any tensor in `M ⊗ H` is annihilated in its `H`-factor by a uniform iterate of a locally

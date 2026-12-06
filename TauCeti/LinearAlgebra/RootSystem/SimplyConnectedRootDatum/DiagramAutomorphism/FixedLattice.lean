@@ -82,7 +82,7 @@ theorem diagramFixedProjection_apply (hσ : σ ∈ t.diagramSymmetry)
     (r : Quotient (Equiv.Perm.SameCycle.setoid σ) → Fin t.rank)
     (v : Fin t.rank → ℤ) (i : Fin t.rank) :
     (diagramFixedProjection ht hσ r v).val i = v (r (Quotient.mk _ i)) := by
-  simp only [diagramFixedProjection, LinearMap.comp_apply, LinearEquiv.coe_coe,
+  simp only [diagramFixedProjection, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     LinearEquiv.coe_ofEq_apply, Equiv.Perm.permutationFixedProjection_apply]
 
 /-- A section of the node quotient makes the native projection a retraction. -/

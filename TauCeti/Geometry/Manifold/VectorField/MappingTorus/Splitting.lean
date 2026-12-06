@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Distribution.VectorBundle
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.Submersion
-import TauCeti.Geometry.Manifold.VectorBundle.ComplementarySubbundle
+import TauCeti.Geometry.Manifold.VectorBundle.Complementary.Subbundle
 
 /-!
 # The splitting of the tangent bundle of a mapping torus

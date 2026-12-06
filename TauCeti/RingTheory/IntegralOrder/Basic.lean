@@ -13,6 +13,8 @@ public import Mathlib.Data.Matrix.Basis
 public import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 public import TauCeti.LinearAlgebra.BilinearForm.Dual.Lattice
 public import TauCeti.RingTheory.Trace.Regular
+import TauCeti.Algebra.Algebra.Subalgebra.Lattice
+import TauCeti.Algebra.Module.LocalizedModule.Submodule
 import TauCeti.RingTheory.IntegralClosure.TensorProduct
 
 /-!
@@ -34,6 +36,12 @@ spans `E` and consists of integral elements, but is not finitely generated over 
 regular-trace hypothesis is stronger than necessary: it excludes `M_p(F)` in characteristic `p`,
 whose regular trace form vanishes, although the conclusion holds there via the reduced trace.
 
+The same dual-basis bound applies to the `R`-span of a submonoid `M` spanning `E` over `F` on which
+a nondegenerate bilinear form takes values in `R`, for instance the regular trace form when every
+element of `M` has regular trace in `R`. Since `M` is closed under multiplication, its `R`-span is
+the `R`-subalgebra it generates, and over a noetherian `R` it is an order. This is how a group of
+units with integral traces, such as a group of reduced-norm-one quaternions, spans an order.
+
 ## Main definitions
 
 * `TauCeti.IntegralOrder.IsOrder F Λ`: the `R`-subalgebra `Λ` of `E` is an `R`-order in `E`.
@@ -44,23 +52,29 @@ whose regular trace form vanishes, although the conclusion holds there via the r
 
 * `TauCeti.IntegralOrder.isOrder_iff`: `Λ` is an order iff it is finite over `R` and spans `E`.
 * `TauCeti.IntegralOrder.isOrder_op_iff`: `Λᵒᵖ` is an order in `Eᵐᵒᵖ` iff `Λ` is an order in `E`.
+* `TauCeti.IntegralOrder.isOrder_map_iff`: an isomorphism of `F`-algebras carries orders to orders.
 * `TauCeti.IntegralOrder.IsOrder.isIntegral`: every element of an order is integral over `R`.
 * `TauCeti.IntegralOrder.not_isOrder_top_rat`: `ℚ` is not a `ℤ`-order in itself.
 * `TauCeti.IntegralOrder.IsOrder.le_integralClosure`: in a commutative algebra, every order lies in
   the integral closure of `R`.
+* `TauCeti.IntegralOrder.IsOrder.colon_integralClosure_ne_bot`: if the integral closure `𝒪_E` of
+  `R` is finitely generated, the conductor `(Λ : 𝒪_E)` of an order `Λ` is nonzero.
 * `TauCeti.IntegralOrder.toSubmodule_le_dualSubmodule_regularTraceForm`: over an integrally closed
   `R`, a subalgebra of integral elements lies in its own dual for the regular trace form.
 * `TauCeti.IntegralOrder.toSubmodule_le_span_dualBasis`: such a subalgebra containing an `F`-basis
   `b` of `E` lies in the `R`-span of the regular-trace dual basis of `b`.
 * `TauCeti.IntegralOrder.isOrder_of_isIntegral`: a spanning subalgebra of integral elements is an
   order when `R` is integrally closed and noetherian and the regular trace form is nondegenerate.
+* `TauCeti.IntegralOrder.isOrder_adjoin_of_forall_mem_range` and
+  `TauCeti.IntegralOrder.isOrder_adjoin_of_trace_mem_range`: over a noetherian `R`, a spanning
+  submonoid on which a nondegenerate bilinear form takes values in `R`, for instance one whose
+  regular traces lie in `R`, generates an order; no element of the submonoid needs to be known
+  integral in advance.
 * `TauCeti.IntegralOrder.mem_groupRingSubalgebra`: `x ∈ F[G]` lies in `R[G]` iff all its
   coefficients come from `R`.
 * `TauCeti.IntegralOrder.groupRing_isOrder`: `R[G]` is an order in `F[G]` for a finite monoid `G`.
 * `TauCeti.IntegralOrder.IsOrder.matrix`: if `Λ` is an order in `E`, the matrices with entries in
   `Λ` form an order in `Matrix n n E`; in particular `M_n(R)` is an order in `M_n(F)`.
-* `TauCeti.IntegralOrder.integralClosure_isOrder`: the integral closure of an integrally closed
-  noetherian `R` in a finite separable extension of `F` is an order.
 
 ## References
 
@@ -133,6 +147,19 @@ theorem isOrder_op_iff {Λ : Subalgebra R E} : IsOrder F Λ.op ↔ IsOrder F Λ 
   rw [isOrder_iff, isOrder_iff, hspan, Submodule.map_eq_top_iff,
     Module.Finite.equiv_iff Λ.linearEquivOp]
 
+/-- **Orders are transported by isomorphisms.** For an isomorphism `e : E ≃ₐ[F] E'` of
+`F`-algebras, the image of `Λ` under `e` is an `R`-order in `E'` exactly when `Λ` is an `R`-order
+in `E`. Conjugation by an invertible element of `E` is the main example. -/
+theorem isOrder_map_iff [Algebra R F] [IsScalarTower R F E] {E' : Type*} [Ring E'] [Algebra F E']
+    [Algebra R E'] [IsScalarTower R F E'] (e : E ≃ₐ[F] E') {Λ : Subalgebra R E} :
+    IsOrder F (Λ.map (e.restrictScalars R : E →ₐ[R] E')) ↔ IsOrder F Λ := by
+  have hspan : span F (Λ.map (e.restrictScalars R : E →ₐ[R] E') : Set E') =
+      (span F (Λ : Set E)).map (e.toLinearEquiv : E →ₗ[F] E') := by
+    simp [Submodule.map_span]
+  rw [isOrder_iff, isOrder_iff, hspan, Submodule.map_eq_top_iff,
+    Module.Finite.equiv_iff
+      (Λ.equivMapOfInjective (e.restrictScalars R : E →ₐ[R] E') e.injective).toLinearEquiv]
+
 omit [Algebra F E] [Algebra R E] in
 /-- The image of `R` is an `R`-order in `F`. -/
 theorem isOrder_bot [Algebra R F] : IsOrder F (⊥ : Subalgebra R F) := by
@@ -152,6 +179,28 @@ theorem IsOrder.le_integralClosure {Λ : Subalgebra R E} (h : IsOrder F Λ) :
   fun _ hx => h.isIntegral hx
 
 end Commutative
+
+section Conductor
+
+variable {R F E : Type*} [CommRing R] [Field F] [Algebra R F] [IsFractionRing R F] [CommRing E]
+  [Algebra F E] [Algebra R E] [IsScalarTower R F E]
+
+/-- **The conductor of an order is nonzero.** Over a domain `R` with fraction field `F`, if the
+integral closure `𝒪_E` of `R` in `E` is a finitely generated `R`-module, then the conductor
+`(Λ : 𝒪_E)` of an `R`-order `Λ` in `E` is nonzero: some nonzero `r ∈ R` satisfies `r 𝒪_E ⊆ Λ`. -/
+theorem IsOrder.colon_integralClosure_ne_bot {Λ : Subalgebra R E} (h : IsOrder F Λ)
+    [Module.Finite R (integralClosure R E)] :
+    (Subalgebra.toSubmodule Λ).colon (integralClosure R E : Set E) ≠ ⊥ := by
+  have : IsDomain R := (IsFractionRing.isDomain_iff_isField (K := F)).2 (Field.toIsField F)
+  have hfg := Module.Finite.iff_fg (N := Subalgebra.toSubmodule (integralClosure R E)) |>.1
+    inferInstance
+  obtain ⟨r, hr, hrx⟩ := hfg.exists_smul_mem_of_le_span (F := F) (nonZeroDivisors R)
+    (M := Subalgebra.toSubmodule Λ) fun v _ => by simp [h.span_eq_top]
+  refine fun hbot => nonZeroDivisors.ne_zero hr ?_
+  rw [← Submodule.mem_bot R, ← hbot]
+  exact mem_colon.2 hrx
+
+end Conductor
 
 section Lattice
 
@@ -218,16 +267,43 @@ theorem isOrder_of_isIntegral [IsIntegrallyClosed R] [IsNoetherianRing R]
   have hle := toSubmodule_le_span_dualBasis hB b (fun i => Basis.ofSpan_subset _ ⟨i, rfl⟩) hint
   exact isOrder_iff.2 ⟨Module.Finite.iff_fg.2 ((fg_span (Set.finite_range _)).of_le hle), hspan⟩
 
-/-- **Integral closures are orders.** The integral closure of an integrally closed noetherian domain
-`R` in a finite separable extension `L` of its fraction field `F` is an `R`-order in `L`. -/
-theorem integralClosure_isOrder [IsIntegrallyClosed R] [IsNoetherianRing R]
-    (L : Type*) [Field L] [Algebra F L] [Algebra R L] [IsScalarTower R F L] [FiniteDimensional F L]
-    [Algebra.IsSeparable F L] : IsOrder F (integralClosure R L) := by
-  have := IsDomain.of_faithfulSMul R F
-  exact isOrder_iff.2 ⟨IsIntegralClosure.finite R F L (integralClosure R L),
-    span_integralClosure_eq_top⟩
-
 end Integral
+
+section Adjoin
+
+variable {R F E : Type*} [CommRing R] [Field F] [Ring E]
+  [Algebra R F] [Algebra F E] [Algebra R E] [IsScalarTower R F E] [FiniteDimensional F E]
+
+/-- **Orders generated by a monoid with integral pairings.** Let `R` be a noetherian ring, `B` a
+nondegenerate bilinear form on the finite-dimensional `F`-algebra `E`, and `M` a submonoid of `E`
+spanning `E` over `F` such that `B x y ∈ R` for all `x, y ∈ M`. Then the `R`-subalgebra generated
+by `M`, which is the `R`-span of `M`, is an `R`-order in `E`: it lies in its own dual for `B`. -/
+theorem isOrder_adjoin_of_forall_mem_range [IsNoetherianRing R] {B : LinearMap.BilinForm F E}
+    (hB : B.Nondegenerate) {M : Submonoid E}
+    (hM : ∀ x ∈ M, ∀ y ∈ M, B x y ∈ (algebraMap R F).range)
+    (hspan : span F (M : Set E) = ⊤) : IsOrder F (Algebra.adjoin R (M : Set E)) := by
+  refine ⟨?_, eq_top_mono (span_mono Algebra.subset_adjoin) hspan⟩
+  rw [Algebra.adjoin_coe_eq_span]
+  refine LinearMap.BilinForm.fg_of_le_dualSubmodule hB (by rwa [span_span_of_tower]) <|
+    span_le.2 fun x hx y hy => ?_
+  induction hy using span_induction with
+  | mem y hy => exact mem_one.2 (RingHom.mem_range.1 (hM x hx y hy))
+  | zero => simp
+  | add y z _ _ hy hz => simpa using add_mem hy hz
+  | smul r y _ hy => simpa using smul_mem _ r hy
+
+/-- **Orders generated by a monoid with integral traces.** Let `R` be a noetherian ring and `E` a
+finite-dimensional `F`-algebra with nondegenerate regular trace form. If `M` is a submonoid of `E`
+spanning `E` over `F` whose elements all have regular trace `Tr_F (x)` in `R`, then the
+`R`-subalgebra generated by `M`, its `R`-span, is an `R`-order in `E`. -/
+theorem isOrder_adjoin_of_trace_mem_range [IsNoetherianRing R]
+    (hB : (Algebra.regularTraceForm F E).Nondegenerate) {M : Submonoid E}
+    (htr : ∀ x ∈ M, LinearMap.trace F E (Algebra.lmul F E x) ∈ (algebraMap R F).range)
+    (hspan : span F (M : Set E) = ⊤) : IsOrder F (Algebra.adjoin R (M : Set E)) :=
+  isOrder_adjoin_of_forall_mem_range hB
+    (fun x hx y hy => by simpa using htr _ (M.mul_mem hx hy)) hspan
+
+end Adjoin
 
 section GroupRing
 

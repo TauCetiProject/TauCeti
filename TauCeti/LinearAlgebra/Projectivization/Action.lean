@@ -25,7 +25,9 @@ The argument generalizes the scalarity step in Mathlib's `Projectivization.SL_mu
 using `LinearMap.exists_eq_smul_id_of_forall_notLinearIndependent`.
 
 Moving a line by a group element and then by a semilinear equivalence `f` is moving it by the
-composite of the linear action of that element with `f` (`LinearEquiv.mapProjectivization_smul`).
+composite of the linear action of that element with `f` (`LinearEquiv.mapProjectivization_smul`),
+and likewise for the map induced by an injective semilinear map
+(`Projectivization.map_smul_eq_map_comp`).
 -/
 
 public section
@@ -48,6 +50,21 @@ theorem mapProjectivization_smul (f : V ≃ₛₗ[σ] W) (g : G) (x : ℙ K V) :
   induction x using ind with | h v hv => simp [smul_mk]
 
 end LinearEquiv
+
+namespace Projectivization
+
+variable {G K L V W : Type*} [Group G] [DivisionRing K] [DivisionRing L] [AddCommGroup V]
+  [Module K V] [AddCommGroup W] [Module L W] [DistribMulAction G V] [SMulCommClass G K V]
+  {σ : K →+* L}
+
+/-- Moving a line by `g` and then mapping it by an injective semilinear map `f` is mapping it by the
+composite of the linear action of `g` with `f`. -/
+theorem map_smul_eq_map_comp (f : V →ₛₗ[σ] W) (hf : Function.Injective f) (g : G) (x : ℙ K V) :
+    map f hf (g • x) = map (f.comp (DistribMulAction.toLinearEquiv K V g).toLinearMap)
+      (hf.comp (DistribMulAction.toLinearEquiv K V g).injective) x := by
+  induction x using ind with | h v hv => simp [smul_mk, map_mk]
+
+end Projectivization
 
 namespace TauCeti.Projectivization
 

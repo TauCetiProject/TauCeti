@@ -5,18 +5,22 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Basic
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Filtration
+public import Mathlib.RingTheory.Grassmannian
 public import Mathlib.RingTheory.Length
 public import Mathlib.RingTheory.Spectrum.Prime.FreeLocus
 public import TauCeti.Combinatorics.Enumerative.Partition.Dominance
+public import TauCeti.RingTheory.Grassmannian.SMulTop
 import Mathlib.Data.Nat.Count
-import Mathlib.LinearAlgebra.TensorProduct.Quotient
 import Mathlib.RingTheory.Ideal.Colon
 import TauCeti.Algebra.Module.DiscreteValuationRing.ElementaryDivisors
+import TauCeti.Algebra.Module.Submodule.Quotient
 import TauCeti.Algebra.Order.BigOperators.Sum.Min
 import TauCeti.Combinatorics.Enumerative.GaleRyser
 import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
+import TauCeti.LinearAlgebra.TensorProduct.Quotient
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.Length.SMulTop
@@ -37,6 +41,19 @@ For the Witt vectors `A = W(R)` of a perfect ring `R`, the ideal `I = (p)` and a
 `M = W(R)ⁿ ⧸ Λ`, these filtrations are the points of the Demazure resolution of the bounded Witt
 vector affine Grassmannian of Bhatt and Scholze: the resolution classifies a lattice together
 with such a filtration of its quotient, and maps onto the locus of quotient type `≤ μ`.
+
+Over an arbitrary base, a Demazure filtration is built one step at a time; this is the pointwise
+form of the description of the resolution as an iterated Grassmannian bundle. Its first step
+`N 1` contains `I • M`, and `M ⧸ N 1` is a quotient of `M ⧸ I • M` which is finite locally free of
+rank `#{j | 0 < μ j}` over `A ⧸ I`, a point of Mathlib's Grassmannian `Module.Grassmannian`
+(`Ideal.DemazureFiltration.toGrassmannian`). The remaining steps form a Demazure filtration of
+the shifted type `μ - 1`, with parts `μ j - 1`, on `N 1` (`Ideal.DemazureFiltration.tail`).
+Conversely, a point `x` of that Grassmannian and a Demazure filtration of type `μ - 1` on the
+kernel `x.comapMkQ` of `M → (M ⧸ I • M) ⧸ x` assemble into a Demazure filtration of type `μ`
+(`Ideal.DemazureFiltration.cons`). So the filtrations of type `μ` are the points `x` of the
+Grassmannian of rank-`#{j | 0 < μ j}` quotients of `M ⧸ I • M` together with a filtration of type
+`μ - 1` on `x.comapMkQ` (`Ideal.DemazureFiltration.equivSigma`). Each step removes one column of
+`μ`, and a filtration of type zero lives only on the zero module.
 
 At a geometric point the base is a field, and this file shows which modules carry a Demazure
 filtration of type `μ`, and that the filtration is determined by its type whenever the module has
@@ -66,12 +83,24 @@ itself.
 ## Main definitions
 
 * `Ideal.DemazureFiltration I μ M`: the Demazure filtrations of type `μ` on `M`.
+* `Ideal.DemazureFiltration.toGrassmannian`: the first step of a Demazure filtration, a point of
+  the Grassmannian of quotients of `M ⧸ I • M` of rank `#{j | 0 < μ j}`.
+* `Ideal.DemazureFiltration.tail`: the remaining steps, a Demazure filtration of type `μ - 1` on
+  `N 1`.
+* `Ideal.DemazureFiltration.cons`: the Demazure filtration of type `μ` with a prescribed first step
+  and a prescribed filtration of type `μ - 1` on its kernel.
+* `Ideal.DemazureFiltration.fiberEquiv`: the filtrations with first step `x` are the filtrations of
+  type `μ - 1` on `x.comapMkQ`.
+* `Ideal.DemazureFiltration.equivSigma`: Demazure filtrations of type `μ` as pairs of a
+  Grassmannian point and a filtration of type `μ - 1` on its kernel.
 * `Ideal.DemazureFiltration.adic`: over a discrete valuation ring, the `𝔪`-adic filtration of a
   module of exact type `μ`.
 
 ## Main results
 
 * `Ideal.DemazureFiltration.pow_smul_top_le`: `I ^ i • ⊤ ≤ N i`.
+* `Ideal.DemazureFiltration.toGrassmannian_eq_iff`: the first step is `x` exactly when
+  `N 1 = x.comapMkQ`.
 * `Ideal.DemazureFiltration.subsingleton_of_forall_eq_zero`: a filtration of type zero forces
   `M = 0`.
 * `Ideal.DemazureFiltration.nonempty_iff_of_forall_le_one`: a one-column filtration exists exactly
@@ -174,12 +203,6 @@ theorem subsingleton_of_forall_eq_zero (F : I.DemazureFiltration μ M) (hμ : �
   rw [F.N_zero] at h
   exact (Submodule.subsingleton_iff A).1 (subsingleton_iff_bot_eq_top.1 h.symm)
 
-/-- A graded piece `P ⧸ Q` with `P = ⊤` and `Q = ⊥` is the whole module. -/
-private noncomputable def grEquivOfEqTop {P Q : Submodule A M} (hP : P = ⊤) (hQ : Q = ⊥) :
-    (↥P ⧸ Q.comap P.subtype) ≃ₗ[A] M := by
-  subst hP hQ
-  exact Submodule.quotEquivOfEqBot _ (by simp) ≪≫ₗ LinearEquiv.ofTop ⊤ rfl
-
 /-- A graded piece `P ⧸ Q` with `P = ⊥` is zero, so its base change is finite projective of
 rank zero. -/
 private theorem gr_of_eq_bot {P Q : Submodule A M} (hP : P = ⊥) :
@@ -199,7 +222,8 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
   constructor
   · rintro ⟨F⟩
     have h₁ : F.N 1 = ⊥ := F.N_eq_bot_of_forall_le 1 hμ
-    let e := (grEquivOfEqTop F.N_zero h₁).baseChange A (A ⧸ I)
+    let e := (Submodule.subquotientEquivOfEqTop _ F.N_zero ≪≫ₗ
+      Submodule.quotEquivOfEqBot _ h₁).baseChange A (A ⧸ I)
     have := F.finite_gr 0
     have := F.projective_gr 0
     refine ⟨eq_bot_iff.2 ?_, Module.Finite.equiv e, Module.Projective.of_equiv' e, fun 𝔭 ↦ ?_⟩
@@ -207,8 +231,10 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
     · rw [← rankAtStalk_eq_of_equiv e, F.rankAtStalk_gr]
   · rintro ⟨hI, _, _, hrank⟩
     -- The filtration `M ⊇ 0 ⊇ 0 ⊇ ⋯`; its zeroth graded piece is `M`, the later ones vanish.
-    let e := (grEquivOfEqTop (ite_eq_left rfl : (if 0 = 0 then ⊤ else ⊥ : Submodule A M) = ⊤)
-      (ite_eq_right one_ne_zero : (if 1 = 0 then ⊤ else ⊥ : Submodule A M) = ⊥)).baseChange A
+    let e := (Submodule.subquotientEquivOfEqTop _
+      (ite_eq_left rfl : (if 0 = 0 then ⊤ else ⊥ : Submodule A M) = ⊤) ≪≫ₗ
+      Submodule.quotEquivOfEqBot _
+        (ite_eq_right one_ne_zero : (if 1 = 0 then ⊤ else ⊥ : Submodule A M) = ⊥)).baseChange A
         (A ⧸ I)
     refine ⟨{
       N := fun i ↦ if i = 0 then ⊤ else ⊥
@@ -240,6 +266,253 @@ theorem nonempty_iff_of_forall_le_one (hμ : ∀ j, μ j ≤ 1) :
       · rw [(gr_of_eq_bot (ite_eq_right i.succ_ne_zero)).2.2, eq_comm, card_eq_zero,
           filter_eq_empty_iff]
         exact fun j _ ↦ ((hμ j).trans (Nat.le_add_left 1 i)).not_gt
+
+section Grassmannian
+
+/-- Finiteness, projectivity and constant rank over `A ⧸ I` of a base change `(A ⧸ I) ⊗[A] X`,
+transported along an isomorphism. -/
+private theorem gr_of_linearEquiv {X Y : Type*} [AddCommGroup X] [Module A X] [AddCommGroup Y]
+    [Module (A ⧸ I) Y] [Module.Finite (A ⧸ I) Y] [Module.Projective (A ⧸ I) Y] {r : ℕ}
+    (hY : ∀ 𝔭, rankAtStalk (R := A ⧸ I) Y 𝔭 = r) (e : (A ⧸ I) ⊗[A] X ≃ₗ[A ⧸ I] Y) :
+    Module.Finite (A ⧸ I) ((A ⧸ I) ⊗[A] X) ∧ Module.Projective (A ⧸ I) ((A ⧸ I) ⊗[A] X) ∧
+      ∀ 𝔭, rankAtStalk (R := A ⧸ I) ((A ⧸ I) ⊗[A] X) 𝔭 = r :=
+  ⟨Module.Finite.equiv e.symm, Module.Projective.of_equiv' e.symm,
+    fun 𝔭 ↦ (congrFun (rankAtStalk_eq_of_equiv e) 𝔭).trans (hY 𝔭)⟩
+
+/-- The columns of `μ - 1` are those of `μ`, shifted by one. -/
+private theorem card_filter_lt_sub_one (i : ℕ) : #{j | i < (μ - 1) j} = #{j | i + 1 < μ j} := by
+  simp only [Pi.sub_apply, Pi.one_apply, lt_tsub_iff_right]
+
+omit [Fintype ι] in
+/-- Every part of `μ - 1` is at most `i` exactly when every part of `μ` is at most `i + 1`. -/
+private theorem forall_sub_one_le_iff (i : ℕ) : (∀ j, (μ - 1) j ≤ i) ↔ ∀ j, μ j ≤ i + 1 := by
+  simp only [Pi.sub_apply, Pi.one_apply, tsub_le_iff_right]
+
+section toGrassmannian
+
+variable (F : I.DemazureFiltration μ M)
+
+/-- The first step `N 1` of a Demazure filtration contains `I • M`. -/
+theorem smul_top_le_N_one : I • ⊤ ≤ F.N 1 := by
+  simpa using F.pow_smul_top_le 1
+
+/-- **The first step of a Demazure filtration**, as a point of the Grassmannian: the quotient
+`M ⧸ N 1` of `M ⧸ I • M`, which is finite locally free of rank `#{j | 0 < μ j}` over `A ⧸ I`. -/
+noncomputable def toGrassmannian :
+    Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j} :=
+  have e := (Submodule.subquotientEquivOfEqTop (F.N 1) F.N_zero).baseChange A (A ⧸ I) ≪≫ₗ
+    quotTensorQuotEquivQuotQuot F.smul_top_le_N_one
+      ((Submodule.orderIsoOfAlgebraMapSurjective Ideal.Quotient.mk_surjective).symm
+        ((F.N 1).map (I • ⊤ : Submodule A M).mkQ)) (by
+      rw [← Submodule.orderIsoOfAlgebraMapSurjective_apply Ideal.Quotient.mk_surjective]
+      exact OrderIso.apply_symm_apply _ _)
+  have := F.finite_gr 0
+  have := F.projective_gr 0
+  { toSubmodule := (Submodule.orderIsoOfAlgebraMapSurjective Ideal.Quotient.mk_surjective).symm
+      ((F.N 1).map (I • ⊤ : Submodule A M).mkQ)
+    finite_quotient := Module.Finite.equiv e
+    projective_quotient := Module.Projective.of_equiv' e
+    rankAtStalk_eq 𝔭 := by rw [← rankAtStalk_eq_of_equiv e, F.rankAtStalk_gr] }
+
+/-- The underlying `A`-submodule of the first step `F.toGrassmannian` is the image of `N 1` in
+`M ⧸ I • M`. -/
+theorem restrictScalars_toGrassmannian :
+    F.toGrassmannian.toSubmodule.restrictScalars A = (F.N 1).map (I • ⊤ : Submodule A M).mkQ := by
+  rw [← Submodule.orderIsoOfAlgebraMapSurjective_apply Ideal.Quotient.mk_surjective]
+  exact OrderIso.apply_symm_apply _ _
+
+@[simp]
+theorem comapMkQ_toGrassmannian : F.toGrassmannian.comapMkQ = F.N 1 := by
+  rw [Grassmannian.comapMkQ_def, restrictScalars_toGrassmannian, Submodule.comap_map_mkQ,
+    sup_eq_right.2 F.smul_top_le_N_one]
+
+/-- The first step of `F` is the Grassmannian point `x` exactly when `N 1 = x.comapMkQ`. -/
+theorem toGrassmannian_eq_iff
+    {x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j}} :
+    F.toGrassmannian = x ↔ F.N 1 = x.comapMkQ := by
+  rw [← Grassmannian.comapMkQ_inj, comapMkQ_toGrassmannian]
+
+/-- The steps `N (i + 1)` lie in `P = N 1`, so restricting them to `P` and mapping back to `M` gives
+them again. -/
+theorem map_subtype_comap_N_succ {P : Submodule A M} (hP : F.N 1 = P) (i : ℕ) :
+    ((F.N (i + 1)).comap P.subtype).map P.subtype = F.N (i + 1) := by
+  rw [Submodule.map_comap_subtype, inf_eq_right, ← hP]
+  exact F.antitone (Nat.le_add_left 1 i)
+
+/-- The graded pieces of the tail are those of the original filtration, one step further. -/
+private theorem gr_tail {P : Submodule A M} (hP : F.N 1 = P) (i : ℕ) :
+    Module.Finite (A ⧸ I) ((A ⧸ I) ⊗[A] (↥((F.N (i + 1)).comap P.subtype) ⧸
+      ((F.N (i + 1 + 1)).comap P.subtype).comap ((F.N (i + 1)).comap P.subtype).subtype)) ∧
+    Module.Projective (A ⧸ I) ((A ⧸ I) ⊗[A] (↥((F.N (i + 1)).comap P.subtype) ⧸
+      ((F.N (i + 1 + 1)).comap P.subtype).comap ((F.N (i + 1)).comap P.subtype).subtype)) ∧
+    ∀ 𝔭, rankAtStalk (R := A ⧸ I) ((A ⧸ I) ⊗[A] (↥((F.N (i + 1)).comap P.subtype) ⧸
+      ((F.N (i + 1 + 1)).comap P.subtype).comap ((F.N (i + 1)).comap P.subtype).subtype)) 𝔭 =
+      #{j | i < (μ - 1) j} := by
+  have := F.finite_gr (i + 1)
+  have := F.projective_gr (i + 1)
+  refine gr_of_linearEquiv (fun 𝔭 ↦ (F.rankAtStalk_gr (i + 1) 𝔭).trans
+      (card_filter_lt_sub_one i).symm)
+    (((P.subtype.mapSubquotientEquivOfInjective P.injective_subtype _ _).symm ≪≫ₗ
+      Submodule.subquotientEquivOfEq _ _ _ _ (F.map_subtype_comap_N_succ hP (i + 1))
+        (F.map_subtype_comap_N_succ hP i)).baseChange A (A ⧸ I))
+
+/-- **The rest of a Demazure filtration.** The steps `N (i + 1)` of a Demazure filtration of type
+`μ` on `M`, restricted to `P = N 1`, form a Demazure filtration of the shifted type `μ - 1` on `P`.
+The submodule `P` is a parameter, so that the tail can be stated on any submodule known to be
+equal to `N 1`. -/
+noncomputable def tail {P : Submodule A M} (hP : F.N 1 = P) : I.DemazureFiltration (μ - 1) P where
+  N i := (F.N (i + 1)).comap P.subtype
+  mono i := Submodule.comap_mono (F.mono (i + 1))
+  smul_le i := (Submodule.smul_comap_le_comap_smul _ _ _).trans
+    (Submodule.comap_mono (F.smul_le (i + 1)))
+  N_zero := by rw [hP, Submodule.comap_subtype_self]
+  N_eq_bot_of_forall_le i hi := by
+    rw [F.N_eq_bot_of_forall_le (i + 1) ((forall_sub_one_le_iff i).1 hi), Submodule.comap_bot,
+      Submodule.ker_subtype]
+  finite_gr i := (gr_tail F hP i).1
+  projective_gr i := (gr_tail F hP i).2.1
+  rankAtStalk_gr i := (gr_tail F hP i).2.2
+
+@[simp]
+theorem tail_N {P : Submodule A M} (hP : F.N 1 = P) (i : ℕ) :
+    (F.tail hP).N i = (F.N (i + 1)).comap P.subtype :=
+  (rfl)
+
+end toGrassmannian
+
+section cons
+
+variable (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j})
+  (G : I.DemazureFiltration (μ - 1) x.comapMkQ)
+
+/-- The steps of `cons x G`: `M`, then the images in `M` of the steps of `G`. -/
+private def consN : ℕ → Submodule A M
+  | 0 => ⊤
+  | i + 1 => (G.N i).map x.comapMkQ.subtype
+
+/-- The graded pieces of `cons x G`: the zeroth is `M ⧸ x.comapMkQ`, whose base change to `A ⧸ I`
+is the quotient of `M ⧸ I • M` by `x`, and the later ones are those of `G`. -/
+private theorem gr_cons (i : ℕ) :
+    Module.Finite (A ⧸ I) ((A ⧸ I) ⊗[A] (↥(consN x G i) ⧸
+      (consN x G (i + 1)).comap (consN x G i).subtype)) ∧
+    Module.Projective (A ⧸ I) ((A ⧸ I) ⊗[A] (↥(consN x G i) ⧸
+      (consN x G (i + 1)).comap (consN x G i).subtype)) ∧
+    ∀ 𝔭, rankAtStalk (R := A ⧸ I) ((A ⧸ I) ⊗[A] (↥(consN x G i) ⧸
+      (consN x G (i + 1)).comap (consN x G i).subtype)) 𝔭 = #{j | i < μ j} := by
+  rcases i with _ | i
+  · have h : consN x G 1 = x.comapMkQ := by
+      rw [consN, G.N_zero, Submodule.map_subtype_top]
+    exact gr_of_linearEquiv x.rankAtStalk_eq
+      ((Submodule.subquotientEquivOfEqTop (consN x G 1) rfl ≪≫ₗ
+        Submodule.quotEquivOfEq _ _ h).baseChange A (A ⧸ I) ≪≫ₗ
+      quotTensorQuotEquivQuotQuot x.smul_top_le_comapMkQ x.toSubmodule x.map_mkQ_comapMkQ.symm)
+  · have := G.finite_gr i
+    have := G.projective_gr i
+    exact gr_of_linearEquiv (fun 𝔭 ↦ (G.rankAtStalk_gr i 𝔭).trans (card_filter_lt_sub_one i))
+      ((x.comapMkQ.subtype.mapSubquotientEquivOfInjective x.comapMkQ.injective_subtype
+        (G.N (i + 1)) (G.N i)).baseChange A (A ⧸ I))
+
+/-- **Extending a Demazure filtration by a first step.** For a quotient `x` of `M ⧸ I • M` which is
+finite locally free of rank `#{j | 0 < μ j}` over `A ⧸ I`, and a Demazure filtration `G` of type
+`μ - 1` on the kernel `x.comapMkQ` of `M → (M ⧸ I • M) ⧸ x`, the filtration
+`M ⊇ G 0 ⊇ G 1 ⊇ ⋯` is a Demazure filtration of type `μ` on `M`. -/
+noncomputable def cons : I.DemazureFiltration μ M where
+  N := consN x G
+  mono
+    | 0 => le_top
+    | i + 1 => Submodule.map_mono (G.mono i)
+  smul_le
+    | 0 => by
+      rw [consN, consN, G.N_zero, Submodule.map_subtype_top]
+      exact x.smul_top_le_comapMkQ
+    | i + 1 => by
+      rw [consN, consN, ← Submodule.map_smul'']
+      exact Submodule.map_mono (G.smul_le i)
+  N_zero := rfl
+  N_eq_bot_of_forall_le
+    | 0, hi => by
+      -- Type zero: `x` has rank zero, so `x.comapMkQ = M`, while `G` forces `x.comapMkQ = 0`.
+      have h₀ (j : ι) : μ j = 0 := Nat.le_zero.1 (hi j)
+      have : Subsingleton x.comapMkQ := G.subsingleton_of_forall_eq_zero fun j ↦ by simp [h₀ j]
+      have hrank : rankAtStalk (R := A ⧸ I) ((M ⧸ I • (⊤ : Submodule A M)) ⧸ x.toSubmodule) = 0 :=
+        funext fun 𝔭 ↦ by simp [x.rankAtStalk_eq 𝔭, h₀]
+      have hx : x.toSubmodule = ⊤ := Submodule.Quotient.subsingleton_iff.1
+        (rankAtStalk_eq_zero_iff_subsingleton.1 hrank)
+      have htop : x.comapMkQ = ⊤ := by
+        rw [Grassmannian.comapMkQ_def, hx, Submodule.restrictScalars_top, Submodule.comap_top]
+      exact htop.symm.trans Submodule.eq_bot_of_subsingleton
+    | i + 1, hi => by
+      rw [consN, G.N_eq_bot_of_forall_le i ((forall_sub_one_le_iff i).2 hi), Submodule.map_bot]
+  finite_gr i := (gr_cons x G i).1
+  projective_gr i := (gr_cons x G i).2.1
+  rankAtStalk_gr i := (gr_cons x G i).2.2
+
+@[simp]
+theorem cons_N_succ (i : ℕ) : (cons x G).N (i + 1) = (G.N i).map x.comapMkQ.subtype :=
+  (rfl)
+
+theorem cons_N_one : (cons x G).N 1 = x.comapMkQ := by
+  rw [cons_N_succ, G.N_zero, Submodule.map_subtype_top]
+
+@[simp]
+theorem toGrassmannian_cons : (cons x G).toGrassmannian = x :=
+  (toGrassmannian_eq_iff _).2 (cons_N_one x G)
+
+end cons
+
+/-- **The fibres of the first step.** The Demazure filtrations of type `μ` on `M` whose first step
+is `x` are the Demazure filtrations of type `μ - 1` on the kernel `x.comapMkQ` of
+`M → (M ⧸ I • M) ⧸ x`. -/
+noncomputable def fiberEquiv
+    (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j}) :
+    {F : I.DemazureFiltration μ M // F.toGrassmannian = x} ≃
+      I.DemazureFiltration (μ - 1) x.comapMkQ where
+  toFun F := F.val.tail ((toGrassmannian_eq_iff _).1 F.property)
+  invFun G := ⟨cons x G, toGrassmannian_cons x G⟩
+  left_inv F := Subtype.ext <| ext fun
+    | 0 => by rw [N_zero, N_zero]
+    | i + 1 => by
+      rw [cons_N_succ, tail_N,
+        F.val.map_subtype_comap_N_succ ((toGrassmannian_eq_iff _).1 F.property)]
+  right_inv G := ext fun i ↦ by
+    rw [tail_N, cons_N_succ, Submodule.comap_map_eq_of_injective x.comapMkQ.injective_subtype]
+
+@[simp]
+theorem fiberEquiv_apply
+    (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j})
+    (F : {F : I.DemazureFiltration μ M // F.toGrassmannian = x}) :
+    fiberEquiv x F = F.val.tail ((toGrassmannian_eq_iff _).1 F.property) :=
+  (rfl)
+
+@[simp]
+theorem coe_fiberEquiv_symm_apply
+    (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j})
+    (G : I.DemazureFiltration (μ - 1) x.comapMkQ) :
+    ((fiberEquiv x).symm G : I.DemazureFiltration μ M) = cons x G :=
+  (rfl)
+
+/-- **Demazure filtrations by their first step.** A Demazure filtration of type `μ` on `M` is the
+same as a point `x` of the Grassmannian of quotients of `M ⧸ I • M` which are finite locally free
+of rank `#{j | 0 < μ j}` over `A ⧸ I`, together with a Demazure filtration of type `μ - 1` on the
+kernel `x.comapMkQ` of `M → (M ⧸ I • M) ⧸ x`. -/
+noncomputable def equivSigma : I.DemazureFiltration μ M ≃
+    Σ x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j},
+      I.DemazureFiltration (μ - 1) x.comapMkQ :=
+  (Equiv.sigmaFiberEquiv toGrassmannian).symm.trans (Equiv.sigmaCongrRight fiberEquiv)
+
+@[simp]
+theorem equivSigma_apply (F : I.DemazureFiltration μ M) :
+    equivSigma F = ⟨F.toGrassmannian, F.tail F.comapMkQ_toGrassmannian.symm⟩ :=
+  (rfl)
+
+@[simp]
+theorem equivSigma_symm_apply
+    (x : Grassmannian (A ⧸ I) (M ⧸ I • (⊤ : Submodule A M)) #{j | 0 < μ j})
+    (G : I.DemazureFiltration (μ - 1) x.comapMkQ) :
+    equivSigma.symm ⟨x, G⟩ = cons x G :=
+  (rfl)
+
+end Grassmannian
 
 end DemazureFiltration
 
@@ -400,8 +673,7 @@ length of `M`. -/
 theorem sum_eq (F : (maximalIdeal A).DemazureFiltration μ M)
     (f : M ≃ₗ[A] ∀ l, A ⧸ maximalIdeal A ^ ν l) : ∑ j, μ j = ∑ l, ν l := by
   have h := F.length_eq_sum
-  rw [f.length_eq, Module.length_pi_of_fintype] at h
-  simp only [_root_.IsDiscreteValuationRing.length_quotient_pow_maximalIdeal] at h
+  rw [f.length_eq, TauCeti.IsDiscreteValuationRing.length_pi_quotient_pow_maximalIdeal] at h
   exact_mod_cast h.symm
 
 /-- For `M ≃ ∏ l, A ⧸ 𝔪 ^ ν l` and finite sets `S l ⊆ ℕ`, the `𝔪`-filtration of `M` whose

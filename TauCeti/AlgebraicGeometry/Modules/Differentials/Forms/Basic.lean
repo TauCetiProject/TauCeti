@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Pullback
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Rank
-public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Quasicoherent
+public import TauCeti.AlgebraicGeometry.Modules.ExteriorPower.Pullback.Basic
 public import TauCeti.AlgebraicGeometry.VectorBundle.Determinant.LocallyConstantRank
 public import TauCeti.AlgebraicGeometry.VectorBundle.ExteriorPower.Basic
 
@@ -43,6 +43,7 @@ square `X' = X ×_{Spec R} Spec S`, the pullback of `Ωᵖ_{X/R}` is `Ωᵖ_{X'/
 * `isZero_differentialForms`: `Ωᵖ_{X/R} = 0` for `p` above the relative dimension;
 * `isInvertible_differentialForms` and `differentialFormsIsoDet`: the top-degree forms are
   invertible and are the determinant of `Ω_{X/R}`;
+* `AlgebraicGeometry.Scheme.canonicalBundle`: the top-degree forms as a line bundle;
 * `differentialFormsBaseChangeIso`: `g^* Ωᵖ_{X/R} ≅ Ωᵖ_{X'/S}` for a base change
   `X' = X ×_{Spec R} Spec S` along any ring homomorphism `R → S`.
 
@@ -155,6 +156,19 @@ theorem isInvertible_differentialForms (n : ℕ) [SmoothOfRelativeDimension n (X
   rw [← FiniteLocallyFreeSheaf.differentialForms_obj]
   exact (FiniteLocallyFreeSheaf.differentialForms R X n).isInvertible_iff_forall_rank_eq_one.2
     fun x ↦ by rw [FiniteLocallyFreeSheaf.rank_differentialForms_apply R n, Nat.choose_self]
+
+/-- The canonical line bundle of a smooth scheme of relative dimension `n` over `Spec R` is
+its sheaf of differential `n`-forms. -/
+def _root_.AlgebraicGeometry.Scheme.canonicalBundle (n : ℕ)
+    [SmoothOfRelativeDimension n (X ↘ Spec (.of R))] : InvertibleSheaf X :=
+  ⟨differentialForms R (X ↘ Spec (.of R)) n, isInvertible_differentialForms R X n⟩
+
+/-- The underlying module of the canonical line bundle is the sheaf of top forms. -/
+@[simp]
+lemma _root_.AlgebraicGeometry.Scheme.canonicalBundle_obj (n : ℕ)
+    [SmoothOfRelativeDimension n (X ↘ Spec (.of R))] :
+    (X.canonicalBundle R n).obj = differentialForms R (X ↘ Spec (.of R)) n :=
+  (rfl)
 
 /-- On a scheme smooth of relative dimension `n` over `Spec R`, the sheaf `Ωⁿ_{X/R}` of top-degree
 differential forms is the determinant `det Ω_{X/R}` of the sheaf of relative differentials: the

@@ -6,10 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
+import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
 import TauCeti.Analysis.Calculus.Deriv.Complex
 import TauCeti.Analysis.Calculus.Deriv.ZPow
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.ParametricIntegral
 
@@ -35,6 +37,11 @@ We also evaluate the shifted inverse-power family `∫_{t > 0} 1 / (a + t) ^ (j 
 `0 < a`, as well as its complex slit-plane extension
 `∫_{u > 0} 1 / (u + z) ^ (j + 2) du = 1 / ((j + 1) * z ^ (j + 1))` for `z ∈ Complex.slitPlane`.
 
+Finally, for `c > 0` and `z ≠ 0` with `c + z` in the slit plane,
+`∫_c^∞ t⁻¹ (t + z)⁻¹ dt = z⁻¹ (log (c + z) - log c)` with the principal logarithm, from the
+antiderivative `z⁻¹ (log t - log (t + z))`, which tends to `0` at `+∞`. This is the model
+integral of the Stieltjes transform of `t⁻¹`, which diverges at `0`.
+
 ## Main results
 
 * `TauCeti.hasDerivAt_mul_arctan_div`: `a arctan (y / a)` is an antiderivative of
@@ -47,7 +54,13 @@ We also evaluate the shifted inverse-power family `∫_{t > 0} 1 / (a + t) ^ (j 
   integrability criterion and exact value of `∫_{t > 0} 1 / (a + t) ^ (j + 2) dt`;
 * `TauCeti.integrableOn_Ioi_one_div_ofReal_add_pow` and
   `TauCeti.integral_Ioi_one_div_ofReal_add_pow`: integrability and exact value of
-  `∫_{u > 0} 1 / (u + z) ^ (j + 2) du` on `Complex.slitPlane`.
+  `∫_{u > 0} 1 / (u + z) ^ (j + 2) du` on `Complex.slitPlane`;
+* `TauCeti.integrableOn_Ioi_inv_mul_inv_add` and `TauCeti.integral_Ioi_inv_mul_inv_add`:
+  integrability and exact value `z⁻¹ (log (c + z) - log c)` of `∫_c^∞ t⁻¹ (t + z)⁻¹ dt` for `c > 0`
+  and `c + z ∈ Complex.slitPlane`, the value formula also for `z ≠ 0`;
+* `TauCeti.integrableOn_Ioi_one_div_mul_add` and `TauCeti.integral_Ioi_one_div_mul_add`: the real
+  case `∫_c^∞ 1 / (t (t + r)) dt = (log (c + r) - log c) / r` for `c > 0`, `c + r > 0` and
+  `r ≠ 0`.
 -/
 
 public section
@@ -248,5 +261,99 @@ theorem integral_Ioi_one_div_ofReal_add_pow {z : ℂ} (hz : z ∈ Complex.slitPl
   have h := integral_Ioi_of_hasDerivAt_of_tendsto' hderiv
     (integrableOn_Ioi_one_div_ofReal_add_pow hz j) htend
   simpa [F, div_eq_mul_inv, mul_comm] using h
+
+/-- For `t ≥ c`, `t + z` is the translate of `c + z` by `t - c ≥ 0`. -/
+private theorem ofReal_sub_add_ofReal_add (t c : ℝ) (z : ℂ) :
+    ((t - c : ℝ) : ℂ) + ((c : ℂ) + z) = (t : ℂ) + z := by
+  push_cast
+  ring
+
+/-- For real `c + r > 0`, the complex number `c + r` lies in the slit plane. -/
+private theorem ofReal_add_ofReal_mem_slitPlane {c r : ℝ} (hcr : 0 < c + r) :
+    (c : ℂ) + (r : ℂ) ∈ Complex.slitPlane := by
+  rw [← Complex.ofReal_add]
+  exact Complex.ofReal_mem_slitPlane.mpr hcr
+
+/-- The real kernel `1 / (t (t + r))`, cast to `ℂ`, is `t⁻¹ (t + r)⁻¹`. -/
+private theorem ofReal_one_div_mul_add (t r : ℝ) :
+    ((1 / (t * (t + r)) : ℝ) : ℂ) = (t : ℂ)⁻¹ * ((t : ℂ) + (r : ℂ))⁻¹ := by
+  push_cast
+  rw [one_div, mul_inv]
+
+/-- For `c > 0` and `c + z` in the slit plane, `t ↦ t⁻¹ (t + z)⁻¹` is integrable on `(c, ∞)`. -/
+theorem integrableOn_Ioi_inv_mul_inv_add {c : ℝ} (hc : 0 < c) {z : ℂ}
+    (hz : (c : ℂ) + z ∈ Complex.slitPlane) :
+    IntegrableOn (fun t : ℝ ↦ (t : ℂ)⁻¹ * ((t : ℂ) + z)⁻¹) (Ioi c) := by
+  obtain ⟨C, hC, hCz⟩ := exists_norm_inv_ofReal_add_le hz
+  refine ((integrableOn_Ioi_rpow_of_lt (by norm_num : (-2 : ℝ) < -1) hc).const_mul
+    (C * (c + 1))).mono' ?_ ?_
+  · exact (by fun_prop : Measurable fun t : ℝ ↦
+      (t : ℂ)⁻¹ * ((t : ℂ) + z)⁻¹).aestronglyMeasurable
+  · filter_upwards [ae_restrict_mem measurableSet_Ioi] with t (ht : c < t)
+    have ht0 : 0 < t := hc.trans ht
+    have hinv : ‖((t : ℂ) + z)⁻¹‖ ≤ C * (1 + (t - c))⁻¹ := by
+      simpa only [ofReal_sub_add_ofReal_add] using hCz (t - c) (sub_nonneg.mpr ht.le)
+    -- `(1 + (t - c))⁻¹ ≤ (c + 1) t⁻¹`, since `t ≤ (c + 1) (1 + (t - c))`
+    have hle : (1 + (t - c))⁻¹ ≤ (c + 1) * t⁻¹ := by
+      rw [inv_eq_one_div, ← div_eq_mul_inv, div_le_div_iff₀ (by linarith) ht0]
+      nlinarith [mul_pos hc (sub_pos.mpr ht)]
+    rw [norm_mul, norm_inv, Complex.norm_real, Real.norm_of_nonneg ht0.le, Real.rpow_neg ht0.le,
+      Real.rpow_two]
+    calc t⁻¹ * ‖((t : ℂ) + z)⁻¹‖ ≤ t⁻¹ * (C * ((c + 1) * t⁻¹)) := by
+          gcongr
+          exact hinv.trans (by gcongr)
+      _ = C * (c + 1) * (t ^ 2)⁻¹ := by rw [sq, mul_inv]; ring
+
+/-- **The Stieltjes transform of `t⁻¹` on `(c, ∞)`.** For `c > 0` and `z ≠ 0` with `c + z` in
+the slit plane, `∫_c^∞ t⁻¹ (t + z)⁻¹ dt = z⁻¹ (log (c + z) - log c)`, with the principal
+logarithm. -/
+theorem integral_Ioi_inv_mul_inv_add {c : ℝ} (hc : 0 < c) {z : ℂ}
+    (hz : (c : ℂ) + z ∈ Complex.slitPlane) (hz0 : z ≠ 0) :
+    ∫ t in Ioi c, (t : ℂ)⁻¹ * ((t : ℂ) + z)⁻¹ =
+      z⁻¹ * (Complex.log (c + z) - Complex.log c) := by
+  have hmem {t : ℝ} (ht : c ≤ t) : (t : ℂ) + z ∈ Complex.slitPlane := by
+    simpa only [ofReal_sub_add_ofReal_add] using ofReal_add_mem_slitPlane hz (sub_nonneg.mpr ht)
+  -- the antiderivative `z⁻¹ (log t - log (t + z))` tends to `0` at `+∞`
+  have hderiv : ∀ t ∈ Ici c, HasDerivAt
+      (fun t : ℝ ↦ z⁻¹ * (Complex.log (t : ℂ) - Complex.log ((t : ℂ) + z)))
+      ((t : ℂ)⁻¹ * ((t : ℂ) + z)⁻¹) t := by
+    intro t (ht : c ≤ t)
+    have ht0 : 0 < t := hc.trans_le ht
+    have h₁ := HasDerivAt.clog_real (Complex.ofRealCLM.hasDerivAt (x := t))
+      (Complex.ofReal_mem_slitPlane.mpr ht0)
+    simp only [Complex.ofRealCLM_apply, Complex.ofReal_one] at h₁
+    have h₂ := HasDerivAt.clog_real (hasDerivAt_ofReal_add t z) (hmem ht)
+    have ht' : (t : ℂ) ≠ 0 := Complex.ofReal_ne_zero.mpr ht0.ne'
+    have htz : (t : ℂ) + z ≠ 0 := Complex.slitPlane_ne_zero (hmem ht)
+    refine ((h₁.sub h₂).const_mul z⁻¹).congr_deriv ?_
+    field_simp
+    ring
+  have hlim : Tendsto (fun t : ℝ ↦ z⁻¹ * (Complex.log (t : ℂ) - Complex.log ((t : ℂ) + z)))
+      atTop (𝓝 0) := by
+    have h := (Complex.tendsto_log_ofReal_add_sub_log_ofReal z).const_mul (-z⁻¹)
+    rw [mul_zero] at h
+    exact h.congr fun t ↦ by ring
+  rw [integral_Ioi_of_hasDerivAt_of_tendsto' hderiv (integrableOn_Ioi_inv_mul_inv_add hc hz)
+    hlim]
+  ring
+
+/-- For `c > 0` and `c + r > 0`, `t ↦ 1 / (t (t + r))` is integrable on `(c, ∞)`. -/
+theorem integrableOn_Ioi_one_div_mul_add {c r : ℝ} (hc : 0 < c) (hcr : 0 < c + r) :
+    IntegrableOn (fun t : ℝ ↦ 1 / (t * (t + r))) (Ioi c) := by
+  refine (integrableOn_Ioi_inv_mul_inv_add hc (ofReal_add_ofReal_mem_slitPlane hcr)).re.congr_fun
+    (fun t _ ↦ ?_) measurableSet_Ioi
+  simp only [← ofReal_one_div_mul_add, RCLike.re_to_complex, Complex.ofReal_re]
+
+/-- The real case of `TauCeti.integral_Ioi_inv_mul_inv_add`: for `c > 0`, `c + r > 0` and
+`r ≠ 0`, `∫_c^∞ 1 / (t (t + r)) dt = (log (c + r) - log c) / r`. -/
+theorem integral_Ioi_one_div_mul_add {c r : ℝ} (hc : 0 < c) (hcr : 0 < c + r) (hr : r ≠ 0) :
+    ∫ t in Ioi c, 1 / (t * (t + r)) = (Real.log (c + r) - Real.log c) / r := by
+  have h := integral_Ioi_inv_mul_inv_add hc (ofReal_add_ofReal_mem_slitPlane hcr)
+    (Complex.ofReal_ne_zero.mpr hr)
+  simp only [← ofReal_one_div_mul_add, integral_complex_ofReal] at h
+  refine Complex.ofReal_injective (h.trans ?_)
+  rw [← Complex.ofReal_add, ← Complex.ofReal_log hc.le, ← Complex.ofReal_log hcr.le]
+  push_cast
+  ring
 
 end TauCeti

@@ -405,7 +405,7 @@ theorem dualCotangentMap_map_cotangentDualBaseChangeEquiv_tmul {L : Type*} [Comm
 `R ⊗[R] Lie(G) ≃ Lie(G)`. -/
 theorem dualCotangentMap_lid_symm_cotangentDualBaseChangeEquiv
     (z : R ⊗[R] Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    dualCotangentMap ((Bialgebra.TensorProduct.lid R H).symm : H →ₐc[R] R ⊗[R] H)
+    dualCotangentMap (Bialgebra.TensorProduct.lid R H).symm.toBialgHom
         (cotangentDualBaseChangeEquiv R R H z) =
       TensorProduct.lid R _ z := by
   induction z using TensorProduct.inductionOn with
@@ -427,8 +427,7 @@ theorem dualCotangentMap_baseChangeTowerBialgEquiv_cotangentDualBaseChangeEquiv_
     [Module.Finite S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
     [Module.Projective S (Bialgebra.CotangentSpace S (S ⊗[R] H))]
     (t : T) (x : Module.Dual R (Bialgebra.CotangentSpace R H)) :
-    dualCotangentMap (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T :
-          T ⊗[S] (S ⊗[R] H) →ₐc[T] T ⊗[R] H)
+    dualCotangentMap (Bialgebra.TensorProduct.baseChangeTowerBialgEquiv R S H T).toBialgHom
         (cotangentDualBaseChangeEquiv R T H (t ⊗ₜ x)) =
       cotangentDualBaseChangeEquiv S T (S ⊗[R] H)
         (t ⊗ₜ cotangentDualBaseChangeEquiv R S H (1 ⊗ₜ x)) := by

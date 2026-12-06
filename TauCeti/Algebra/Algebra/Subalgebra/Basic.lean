@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Bilinear
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Algebra.Module.Equiv.Defs
+public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Module.Equiv.Basic
 
 /-!
@@ -25,6 +27,11 @@ equivalence of a subalgebra with its image.
 A subalgebra over `K` is also closed under division by a natural number `m` that is a unit in `K`:
 it contains `m * t` exactly when it contains `t`.
 
+An element of a subalgebra which is cancellable in the ambient algebra is cancellable in the
+subalgebra.
+
+Right translates of a basis of a subalgebra `O` span the right translate of `O`.
+
 ## Main results
 
 * `Subalgebra.equivMapSemilinear`: ambient semilinear transport over the equivalence of a
@@ -36,6 +43,10 @@ it contains `m * t` exactly when it contains `t`.
   isomorphism and its inverse commute with the inclusions into `A`.
 * `Subalgebra.natCast_mul_mem_iff`: if `(m : K)` is a unit, a `K`-subalgebra contains `m * t`
   exactly when it contains `t`.
+* `Subalgebra.isSMulRegular_of_coe`: an element of a subalgebra which is regular in the ambient
+  algebra is regular in the subalgebra.
+* `Module.Basis.mem_span_range_mul_iff`: for a basis `b` of a subalgebra `O`, the span of the
+  products `b i * μ` is `O * μ`.
 -/
 
 public section
@@ -118,4 +129,28 @@ theorem natCast_mul_mem_iff {K L : Type*} [CommSemiring K] [Semiring L] [Algebra
   rw [← nsmul_eq_mul, ← Nat.cast_smul_eq_nsmul K]
   exact Submodule.smul_mem_iff_of_isUnit (Subalgebra.toSubmodule T) hm
 
+/-- An element of a subalgebra which is a regular element of the ambient algebra is a regular
+element of the subalgebra. -/
+theorem isSMulRegular_of_coe {R B : Type*} [CommSemiring R] [Semiring B] [Algebra R B]
+    {S : Subalgebra R B} {x : S} (hx : IsSMulRegular B (x : B)) : IsSMulRegular S x :=
+  fun _ _ h ↦ Subtype.val_injective (hx (congrArg Subtype.val h))
+
 end Subalgebra
+
+namespace Module.Basis
+
+/-- For a basis `b` of a subalgebra `O` and an element `μ`, the span of the products `b i * μ` is
+the set `O * μ` of products `o * μ` with `o ∈ O`. -/
+theorem mem_span_range_mul_iff {S A ι : Type*} [CommSemiring S] [Semiring A] [Algebra S A]
+    {O : Subalgebra S A} (b : Module.Basis ι S O) {μ x : A} :
+    x ∈ Submodule.span S (Set.range fun i => (b i : A) * μ) ↔ ∃ o : O, (o : A) * μ = x := by
+  have h : (Set.range fun i => (b i : A) * μ) =
+      (LinearMap.mulRight S μ ∘ₗ O.val.toLinearMap) '' Set.range b := by
+    rw [← Set.range_comp]
+    simp only [Function.comp_def, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
+      Subalgebra.coe_val, LinearMap.mulRight_apply]
+  rw [h, Submodule.span_image, b.span_eq, Submodule.map_top, LinearMap.mem_range]
+  simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, Subalgebra.coe_val,
+    LinearMap.mulRight_apply]
+
+end Module.Basis

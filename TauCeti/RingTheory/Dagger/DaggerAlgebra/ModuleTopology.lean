@@ -176,7 +176,7 @@ private theorem ker_piBaseChange_eq_span {r : ℕ} (q : (Fin r → A) →ₗ[A] 
     suffices h : ⇑(TensorProduct.piScalarRight A (completion K A) (completion K A) (Fin r)) ''
           ((LinearMap.ker q).map (TensorProduct.mk A (completion K A) (Fin r → A) 1) : Set _) =
         algebraMap (Fin r → A) (Fin r → completion K A) '' (LinearMap.ker q : Set _) by
-      rw [LinearEquiv.coe_coe, h]
+      rw [LinearEquiv.coe_toLinearMap, h]
     rw [Submodule.map_coe, Set.image_image]
     exact Set.image_congr fun u _ ↦
       (LinearEquiv.eq_symm_apply _).mp

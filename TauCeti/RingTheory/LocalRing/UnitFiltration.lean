@@ -135,7 +135,7 @@ noncomputable def unitFiltrationGradedZeroEquivResidueFieldUnits :
     (by
       ext v
       simp [unitFiltration_one, Subgroup.mem_subgroupOf])).trans
-    (Ideal.unitsQuotientPrincipalUnitGroupEquiv (maximalIdeal_le_jacobson (⊥ : Ideal S)))
+    (Ideal.unitsQuotientPrincipalUnitGroupEquiv (ringJacobson_eq_maximalIdeal S).ge)
 
 /-- Evaluates `unitFiltrationGradedZeroEquivResidueFieldUnits` on the class of `u` via `Units.map`
 along `residue S`. -/
@@ -146,7 +146,7 @@ theorem unitFiltrationGradedZeroEquivResidueFieldUnits_mk (u : unitFiltration S 
   (MulEquiv.trans_apply ..).trans <|
     (congrArg _ (QuotientGroup.congr_mk ..)).trans <|
       Ideal.unitsQuotientPrincipalUnitGroupEquiv_mk
-        (maximalIdeal_le_jacobson (⊥ : Ideal S)) (u : Sˣ)
+        (ringJacobson_eq_maximalIdeal S).ge (u : Sˣ)
 
 /-- The underlying residue-field value of `unitFiltrationGradedZeroEquivResidueFieldUnits` on the
 class of `u` is `residue S u`. -/
@@ -163,7 +163,7 @@ noncomputable def unitFiltrationGradedSuccEquivMaximalIdealGraded (n : ℕ) :
     UnitFiltrationGraded S (n + 1) ≃*
       Multiplicative ((maximalIdeal S ^ (n + 1) : Ideal S) ⧸
         (maximalIdeal S • ⊤ : Submodule S (maximalIdeal S ^ (n + 1) : Ideal S))) :=
-  (Ideal.principalUnitGroupPowQuotientEquiv (maximalIdeal_le_jacobson (⊥ : Ideal S)) n).trans
+  (Ideal.principalUnitGroupPowQuotientEquiv (ringJacobson_eq_maximalIdeal S).ge n).trans
     (Submodule.quotEquivOfEq _ _
       (by simpa only [pow_succ] using
         (Ideal.smul_top_eq_comap_mul (maximalIdeal S ^ (n + 1))

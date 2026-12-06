@@ -302,7 +302,9 @@ theorem denseRange_artinMap : DenseRange (artinMap K) := by
       Additive.ofMul :=
     funext (artinMap_apply K)
   rw [hfun, DenseRange, ← Function.comp_assoc,
-    ((unitsLevelEquiv _ _).surjective.comp Additive.ofMul.surjective).range_comp]
+    ((unitsLevelEquiv (Algebra.ofId K (SeparableClosure K))
+      (fixedField_toSubgroup_top_eq_fieldRange K)).surjective.comp
+        Additive.ofMul.surjective).range_comp]
   exact (ContinuousMulEquiv.surjective _).denseRange.comp
     (localClassFormation K).denseRange_absoluteArtinMap (map_continuous _)
 
@@ -513,7 +515,7 @@ theorem artinMap_congr (e : K ≃+* K') (he : Continuous e)
       artinMap K' (Units.map e.toMonoidHom x) := by
   -- Regard `K` as an extension of degree one of `K'` along `e⁻¹`.
   let _ : Algebra K' K := e.symm.toRingHom.toAlgebra
-  let eA : K' ≃ₐ[K'] K := AlgEquiv.ofRingEquiv (f := e.symm) fun _ ↦ rfl
+  let eA : K' ≃ₐ[K'] K := AlgEquiv.ofCommutes (e := e.symm) fun _ ↦ rfl
   have : FiniteDimensional K' K := eA.toLinearEquiv.finiteDimensional
   have : ValuativeExtension K' K := ⟨fun {a b} ↦ by
     rw [RingHom.algebraMap_toAlgebra, ← e.toRingHom.map_vle_map_iff_of_continuous he]

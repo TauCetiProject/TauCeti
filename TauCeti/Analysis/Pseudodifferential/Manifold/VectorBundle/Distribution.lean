@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartCutoffs
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalOperator
-import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basis.Basic
 import TauCeti.Analysis.Sobolev.BesselPotential.Embedding.Schwartz
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartReading
@@ -52,9 +52,12 @@ bounds these by the `H^{r + m}` norms of the coordinates of `φ`, which depend c
 
 * `TauCeti.BundleTest.sectionPseudodifferentialCLM`: the action of `P` on bundle tests, as a
   continuous linear map, with `TauCeti.BundleTest.sectionPseudodifferentialCLM_apply`, the
-  identity, addition and composition rules `TauCeti.BundleTest.sectionPseudodifferentialCLM_id`,
-  `TauCeti.BundleTest.sectionPseudodifferentialCLM_add` and
-  `TauCeti.BundleTest.sectionPseudodifferentialCLM_comp`, and the comparison
+  identity, linearity and composition rules `TauCeti.BundleTest.sectionPseudodifferentialCLM_id`,
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_add`,
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_zero`,
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_ofReal_smul` and
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_comp`, the cutoff rule
+  `TauCeti.BundleTest.sectionPseudodifferentialCLM_smul_comp_smul`, and the comparison
   `TauCeti.BundleTest.sectionPseudodifferentialCLM_eq_localOperatorCLM`.
 * `TauCeti.BundleTest.sectionPseudodifferentialDualCLM`: its transpose on functionals on bundle
   tests, with `TauCeti.BundleTest.sectionPseudodifferentialDualCLM_apply`, the identity, addition
@@ -82,31 +85,6 @@ open scoped ContDiff Manifold Distributions SchwartzMap BesselPotentialSpace Com
 namespace TauCeti
 
 variable {n : ℕ}
-
-section ChartCutoffs
-
-variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M] [T2Space M]
-  [SigmaCompactSpace M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
-  {V : Type*} [TopologicalSpace V] {E : M → Type*} [∀ x, TopologicalSpace (E x)]
-  [TopologicalSpace (TotalSpace V E)] [FiberBundle V E]
-  {W : Type*} [TopologicalSpace W] {F : M → Type*} [∀ x, TopologicalSpace (F x)]
-  [TopologicalSpace (TotalSpace W F)] [FiberBundle W F]
-
-/-- Chart cutoffs whose charts lie in the maximal atlas, with sources inside the base sets of the
-trivializations of `E` and of `F` at their points. -/
-private theorem exists_chartCutoffs :
-    ∃ A : ChartCutoffs 𝓘(ℝ, CoordinateSpace n) M ⊤ M,
-      (∀ x, A.chart x ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M) ∧
-      (∀ x, (A.chart x).source ⊆ (trivializationAt V E x).baseSet) ∧
-      ∀ x, (A.chart x).source ⊆ (trivializationAt W F x).baseSet := by
-  choose c hc hxc hcE hcF using fun x : M ↦
-    exists_mem_maximalAtlas_source_subset_baseSet 𝓘(ℝ, CoordinateSpace n) ∞ V E W F x
-  obtain ⟨A, rfl⟩ := ChartCutoffs.exists_chart_eq (n := ⊤) c
-    (fun x ↦ contMDiffOn_of_mem_maximalAtlas (hc x))
-    (fun x ↦ contMDiffOn_symm_of_mem_maximalAtlas (hc x)) hxc
-  exact ⟨A, hc, hcE, hcF⟩
-
-end ChartCutoffs
 
 variable {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpace n) M]
   [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M]
@@ -312,8 +290,15 @@ variable [SigmaCompactSpace M]
 tests. -/
 private theorem continuous_testLinearMap (hP : P ∈ sectionClassicalPseudodifferentialOperators m) :
     Continuous (testLinearMap (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1) := by
-  obtain ⟨A, hA, hAE, hAF⟩ :=
-    exists_chartCutoffs (n := n) (M := M) (V := V) (E := E) (W := W) (F := F)
+  obtain ⟨A, hA, hAEF⟩ := ChartCutoffs.exists_mem_maximalAtlas_source_subset
+    (E := CoordinateSpace n) (n := ⊤)
+    (fun x ↦ (trivializationAt V E x).open_baseSet.inter (trivializationAt W F x).open_baseSet)
+    fun x ↦ ⟨FiberBundle.mem_baseSet_trivializationAt' x,
+      FiberBundle.mem_baseSet_trivializationAt' x⟩
+  have hAE x : (A.chart x).source ⊆ (trivializationAt V E x).baseSet :=
+    (hAEF x).trans inter_subset_left
+  have hAF x : (A.chart x).source ⊆ (trivializationAt W F x).baseSet :=
+    (hAEF x).trans inter_subset_right
   set hP' := (mem_sectionClassicalPseudodifferentialOperators_iff.1 hP).1
   let := frameTopology (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
     (fun x : M ↦ trivializationAt V E x) (fun x ↦ ⟨_, (trivializationAt V E x).open_baseSet⟩)
@@ -377,16 +362,51 @@ theorem sectionPseudodifferentialCLM_id
   ext
   simp
 
-/-- The action on bundle tests of a sum is the sum of the actions. -/
-theorem sectionPseudodifferentialCLM_add
+/-- The action on bundle tests of a sum is the sum of the actions, at any orders. -/
+theorem sectionPseudodifferentialCLM_add {m' m'' : ℝ}
     {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m := add_mem hP hP') :
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m'') :
     sectionPseudodifferentialCLM (P + P') hPP' =
       sectionPseudodifferentialCLM P hP + sectionPseudodifferentialCLM P' hP' := by
   ext
   simp
+
+/-- The zero operator acts on bundle tests as zero. -/
+@[simp]
+theorem sectionPseudodifferentialCLM_zero
+    (h : (0 : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) ∈
+      sectionClassicalPseudodifferentialOperators m := zero_mem _) :
+    sectionPseudodifferentialCLM 0 h = 0 := by
+  ext
+  simp
+
+/-- The action on bundle tests of a real multiple is the multiple of the action, at any orders. -/
+theorem sectionPseudodifferentialCLM_ofReal_smul (c : ℝ) {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hcP : (c : ℂ) • P ∈ sectionClassicalPseudodifferentialOperators m') :
+    sectionPseudodifferentialCLM ((c : ℂ) • P) hcP = c • sectionPseudodifferentialCLM P hP := by
+  ext s x
+  -- Keep the complex scalar `(c : ℂ)` on the operator side, matching the real scalar pointwise.
+  simp [-Complex.coe_smul, RCLike.real_smul_eq_coe_smul (K := ℂ)]
+
+/-- Cutting off `P` by smooth functions `f` and `g` cuts off its action on bundle tests by `f`
+and `g`. -/
+theorem sectionPseudodifferentialCLM_smul_comp_smul {f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯}
+    {m' : ℝ} (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : ContMDiffMap.ofReal f • (P ∘ₗ (ContMDiffMap.ofReal g • LinearMap.id)) ∈
+      sectionClassicalPseudodifferentialOperators m') :
+    sectionPseudodifferentialCLM _ hQ =
+      smulLeftCLM f ∘L sectionPseudodifferentialCLM P hP ∘L smulLeftCLM g := by
+  ext s x
+  simp only [sectionPseudodifferentialCLM_apply, LinearMap.smul_apply, LinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, smulLeftCLM_apply, smul_apply_of_normedAlgebra,
+    ContMDiffMap.ofReal_apply, RCLike.real_smul_eq_coe_smul (K := ℂ)]
+  -- Both sides cut off the section by `g` pointwise.
+  congr 3
+  ext z
+  simp [RCLike.real_smul_eq_coe_smul (K := ℂ)]
 
 /-- The action on bundle tests of a composite is the composite of the actions. -/
 theorem sectionPseudodifferentialCLM_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
@@ -451,16 +471,16 @@ theorem sectionPseudodifferentialDualCLM_id
   ext
   simp
 
-/-- The transpose of a sum is the sum of the transposes. -/
-theorem sectionPseudodifferentialDualCLM_add
+/-- The transpose of a sum is the sum of the transposes, at any orders. -/
+theorem sectionPseudodifferentialDualCLM_add {m' m'' : ℝ}
     {P' : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
-    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m)
-    (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m := add_mem hP hP') :
+    (hP' : P' ∈ sectionClassicalPseudodifferentialOperators m')
+    (hPP' : P + P' ∈ sectionClassicalPseudodifferentialOperators m'') :
     sectionPseudodifferentialDualCLM (G := G) (P + P') hPP' =
       sectionPseudodifferentialDualCLM P hP + sectionPseudodifferentialDualCLM P' hP' := by
   ext
-  simp [sectionPseudodifferentialCLM_add hP hP']
+  simp [sectionPseudodifferentialCLM_add hP hP' hPP']
 
 /-- The transpose of a composite is the composite of the transposes, in the reverse order. -/
 theorem sectionPseudodifferentialDualCLM_comp {U : Type*} [NormedAddCommGroup U] [NormedSpace ℂ U]
@@ -478,6 +498,24 @@ theorem sectionPseudodifferentialDualCLM_comp {U : Type*} [NormedAddCommGroup U]
         (sectionPseudodifferentialDualCLM (G := G) R hR) := by
   ext T Φ
   simp [sectionPseudodifferentialCLM_comp hR hP hRP]
+
+/-- **Transposing a right parametrix.** If `Q : Γ(F) → Γ(E)` is a classical pseudodifferential
+operator, then every functional `T` on the bundle tests of `F` is
+`T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`. This is how a right parametrix `Q` of `P`, with `P ∘ Q - 1`
+of low order, recovers the regularity of `T` from that of its transpose `T ∘ P`. -/
+theorem eq_sectionPseudodifferentialDualCLM_comp_sub {m' m'' : ℝ}
+    {Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hQ : Q ∈ sectionClassicalPseudodifferentialOperators m')
+    (hR : P ∘ₗ Q - LinearMap.id ∈ sectionClassicalPseudodifferentialOperators m'')
+    (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] G) :
+    T = sectionPseudodifferentialDualCLM Q hQ (sectionPseudodifferentialDualCLM P hP T) -
+      sectionPseudodifferentialDualCLM _ hR T := by
+  ext Φ
+  simp only [_root_.sub_apply, sectionPseudodifferentialDualCLM_apply]
+  rw [← map_sub, ← ContinuousLinearMap.comp_apply, ← sectionPseudodifferentialCLM_comp hP hQ]
+  congr 1
+  exact BundleTest.ext fun p ↦ by simp [sectionPseudodifferentialCLM_apply]
 
 end Dual
 

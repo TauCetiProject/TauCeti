@@ -6,9 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Galois.Basic
+public import TauCeti.Algebra.GroupAction.AlgHom
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.FieldTheory.KrullTopology
+import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.Index.Basic
 
 /-!
@@ -42,6 +45,8 @@ restriction, and conjugation transport properties.
   the composite of the restrictions.
 * `IntermediateField.restrictNormalHom_inclusion`: restricting through a larger normal
   intermediate field agrees with direct restriction.
+* `IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion`: restriction along
+  inclusions of intermediate fields is transitive.
 * `IntermediateField.normalClosure_eq_fieldRange` and `AlgHom.exists_comp_eq_of_normal`: the
   embeddings of a normal extension all have the same image and differ by automorphisms.
 * `AlgHom.restrictNormalHom_surjective` and `AlgHom.ker_restrictNormalHom`: for a normal `K/F`
@@ -53,7 +58,8 @@ restriction, and conjugation transport properties.
   normal intermediate field `N` of `K` lying in the image of `f`, with
   `AlgHom.coe_restrictNormalHomOfLE_apply` and `AlgHom.restrictNormalHomOfLE_surjective`.
 * `TauCeti.embeddingSubgroup`: the subgroup `Gal(M/L) ≤ Gal(M/K)` fixing the image of `L` in `M`,
-  with `TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup`,
+  with `TauCeti.stabilizer_toAlgHom_eq_embeddingSubgroup`,
+  `TauCeti.range_restrictScalarsHom_eq_embeddingSubgroup`,
   `TauCeti.embeddingSubgroup_normal`, `TauCeti.algEquivEquivEmbeddingSubgroup`,
   `TauCeti.equivFixedFieldEmbeddingSubgroup`, `TauCeti.coe_equivFixedFieldEmbeddingSubgroup_apply`,
   `TauCeti.autCongr_equivFixedFieldEmbeddingSubgroup_comp_restrictNormalHom`,
@@ -194,6 +200,16 @@ theorem _root_.IntermediateField.restrictNormalHom_inclusion
   rw [← IntermediateField.restrictNormalHom_val N,
     AlgHom.restrictNormalHom_restrictNormalHom, hcomp, IntermediateField.restrictNormalHom_val]
 
+/-- **Restriction along inclusions is transitive**: for normal intermediate fields `E₁ ≤ E₂ ≤ E₃`
+of `K / F`, restricting from `E₃` to `E₂` and then to `E₁` is restricting from `E₃` to `E₁`. -/
+theorem _root_.IntermediateField.restrictNormalHom_inclusion_restrictNormalHom_inclusion
+    {E₁ E₂ E₃ : IntermediateField F K} [Normal F E₁] [Normal F E₂] (h₁₂ : E₁ ≤ E₂) (h₂₃ : E₂ ≤ E₃)
+    (σ : Gal(E₃/F)) :
+    (IntermediateField.inclusion h₁₂).restrictNormalHom
+        ((IntermediateField.inclusion h₂₃).restrictNormalHom σ) =
+      (IntermediateField.inclusion (h₁₂.trans h₂₃)).restrictNormalHom σ := by
+  rw [AlgHom.restrictNormalHom_restrictNormalHom, IntermediateField.inclusion_comp_inclusion]
+
 /-- **The normal closure of a normal extension is its image**: every `F`-embedding of a normal
 extension `M/F` into `K` has image the normal closure of `M` in `K`, so all of them have the
 same image. -/
@@ -263,6 +279,13 @@ noncomputable def embeddingSubgroup : Subgroup (M ≃ₐ[K] M) :=
 theorem embeddingSubgroup_def :
     embeddingSubgroup K L M = (IsScalarTower.toAlgHom K L M).fieldRange.fixingSubgroup := (rfl)
 
+/-- The stabilizer of the inclusion of `L` in `M` under postcomposition is `Gal(M/L)` as a
+subgroup of `Gal(M/K)`. -/
+@[simp]
+theorem stabilizer_toAlgHom_eq_embeddingSubgroup :
+    MulAction.stabilizer (M ≃ₐ[K] M) (IsScalarTower.toAlgHom K L M) = embeddingSubgroup K L M := by
+  rw [FieldTheory.stabilizer_algHom_eq_fixingSubgroup, embeddingSubgroup_def]
+
 variable {K L M} in
 /-- An automorphism `σ : M ≃ₐ[K] M` belongs to `embeddingSubgroup K L M` iff it fixes every
 element in the image of `L`. -/
@@ -278,7 +301,7 @@ theorem range_restrictScalarsHom_eq_embeddingSubgroup :
     (AlgEquiv.restrictScalarsHom (S := L) K : (M ≃ₐ[L] M) →* (M ≃ₐ[K] M)).range =
       embeddingSubgroup K L M := by
   ext σ; rw [MonoidHom.mem_range, mem_embeddingSubgroup_iff]
-  exact ⟨fun ⟨τ, h⟩ x ↦ h ▸ τ.commutes x, fun h ↦ ⟨{ σ with commutes' := h }, rfl⟩⟩
+  exact ⟨fun ⟨τ, h⟩ x ↦ h ▸ τ.commutes x, fun h ↦ ⟨.ofCommutes σ.toRingEquiv h, rfl⟩⟩
 
 /-- For `L = M`, the fixing subgroup of `M` in `Gal(M/K)` is trivial. -/
 @[simp]
@@ -476,7 +499,7 @@ theorem AlgEquiv.mem_range_restrictScalarsHom_iff_restrictNormal_eq_one
     intro x
     exact τ.commutes x
   · intro h
-    let τ : M ≃ₐ[L] M := AlgEquiv.ofRingEquiv (f := σ.toRingEquiv)
+    let τ : M ≃ₐ[L] M := AlgEquiv.ofCommutes (e := σ.toRingEquiv)
       ((AlgEquiv.restrictNormal_eq_one_iff_algebraMap K L M σ).1 h)
     exact ⟨τ, AlgEquiv.ext fun x ↦ by simp [τ]⟩
 

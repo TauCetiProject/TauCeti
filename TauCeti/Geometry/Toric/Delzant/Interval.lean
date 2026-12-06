@@ -27,6 +27,8 @@ and are not vertices.
 ## Main results
 
 * `TauCeti.Toric.mem_facetPolyhedron_interval_iff`: the polyhedron is the interval `[0, a]`.
+* `TauCeti.Toric.isSmoothVertex_interval_of_activeSet_eq`: a point at which exactly one
+  constraint is active satisfies the smoothness condition.
 * `TauCeti.Toric.activeSet_interval_of_eq_zero`, `TauCeti.Toric.activeSet_interval_of_eq`: for
   `a ≠ 0`, the constraint active at the points `0` and `a`, the endpoints when `0 < a`.
 * `TauCeti.Toric.isDelzant_interval`: for `a > 0` it is a Delzant polytope.
@@ -47,7 +49,7 @@ theorem mem_facetPolyhedron_interval_iff {x : StrongDual ℝ ℝ} :
   simp [Fin.forall_fin_two]
 
 /-- At a point where only one constraint is active, the active normal `±1` is a basis of `ℤ`. -/
-private theorem isSmoothVertex_interval_of_activeSet_eq {x : StrongDual ℝ ℝ} {j : Fin 2}
+theorem isSmoothVertex_interval_of_activeSet_eq {x : StrongDual ℝ ℝ} {j : Fin 2}
     (hx : activeSet (facetPairing (Int.castAddHom ℝ) ![1, -1]) ![0, -a] x = {j}) :
     IsSmoothVertex (Int.castAddHom ℝ) ![1, -1] ![0, -a] x := by
   rw [isSmoothVertex_iff_linearIndepOn, hx, linearIndepOn_singleton_iff, image_singleton]

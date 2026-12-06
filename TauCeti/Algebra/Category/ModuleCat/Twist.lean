@@ -214,7 +214,7 @@ lemma linear_actionLeft_restrictScalarsMonoidalLeftAction (R : Type*) [CommSemir
     [Algebra R A] (ha : ∀ h r, a h (algebraMap R A r) = algebraMap R A r) (c : Discrete H) :
     letI := a.restrictScalarsMonoidalLeftAction.{v}
     (actionLeft (ModuleCat.{v} A) c).Linear R :=
-  let e : A ≃ₐ[R] A := AlgEquiv.ofRingEquiv (f := (a c.as).symm) fun r => by
+  let e : A ≃ₐ[R] A := AlgEquiv.ofCommutes (e := (a c.as).symm) fun r => by
     rw [RingEquiv.symm_apply_eq, ha]
   inferInstanceAs ((ModuleCat.restrictScalars e.toAlgHom.toRingHom).Linear R)
 

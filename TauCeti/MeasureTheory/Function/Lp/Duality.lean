@@ -13,15 +13,17 @@ public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
 public import TauCeti.Analysis.Normed.Module.DualitySet
 import Mathlib.Analysis.InnerProductSpace.LinearMap
-import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.ExtremalRpow
+import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.Analysis.Normed.Module.RCLike.Rpow
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.MeasureTheory.Function.LpSeminorm.Indicator
+import TauCeti.MeasureTheory.Function.LpSeminorm.Multiplier
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.SpanningSets
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space
@@ -38,9 +40,10 @@ file proves the half of that duality which is used to bound a norm: if
 For `q < ∞` this holds for every `h ∈ L^q`, on any measure space. The test function is the
 extremal one `conj g * |g| ^ (q - 2)` of a simple approximation `g` of `h`; the scalar statement
 is the case `H = 𝕜` of the inner product version below, applied to `conj h`. For `q = ∞` it
-needs the measure to be σ-finite (on a measure with an atom of infinite measure every integrable
-`g` vanishes on the atom), and it reduces to the case `q = 1` on a set of finite positive measure
-where `‖h‖` is close to its essential supremum.
+needs the measure to be semifinite, for instance σ-finite: every measurable set of nonzero measure
+must contain one of finite nonzero measure (on a measure with an atom of infinite measure every
+integrable `g` vanishes on the atom). It then reduces to the case `q = 1` on a set of finite
+positive measure where `‖h‖` is close to its essential supremum.
 
 Testing against simple functions only, rather than against all of `L^{q'}`, is what makes the
 statement usable when the pairings can only be computed on simple functions, as in the
@@ -57,6 +60,14 @@ As a corollary, for every `1 ≤ q ≤ ∞` the same bound holds against bounded
 vanish off a set of finite measure, again without assuming `h ∈ L^q` in advance; the case `q = ∞`
 tests `‖h‖` through `g • (h / ‖h‖)`. This is the form needed to prove that an operator defined on
 `L²` maps `L² ∩ Lᵖ` into `L^q` by duality.
+
+For functions `h` with values in a normed space `X`, paired with `X⋆`-valued test functions by
+`∫ g x (h x)`, the same duality bound holds against simple test functions with values in any
+linear subspace `Y ⊆ X⋆` that norms `X`: for `q < ∞` on any measure space, and for every
+`1 ≤ q ≤ ∞` on a σ-finite one. For `q < ∞`, a simple approximation `φ` of `h` is tested against
+functionals of `Y` that almost norm its finitely many values, which reduces the bound to the
+scalar case; for `q = ∞` the case `q = 1` is applied on the sets where `h` is bounded. With
+`Y = X⋆` this says that the integral pairing of `L^{q'}(μ; X⋆)` with `L^q(μ; X)` is norming.
 
 For `h ∈ L²` and every `1 ≤ q ≤ ∞`, the `L^q` norm of `h` is the supremum of the real parts
 of the `L²` pairings `⟪h, g⟫` over the `g ∈ L²` in the unit ball of `L^{q'}`, the form used to
@@ -78,8 +89,10 @@ is `∞` outside the almost everywhere strongly measurable functions.
 * `TauCeti.enorm_integral_mul_le`: Hölder's inequality `‖∫ u v‖ ≤ ‖u‖_p ‖v‖_q` for an integral.
 * `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top`: the duality bound
   for `q < ∞`.
-* `MeasureTheory.AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le`: the duality
-  bound for `q = ∞` on a σ-finite measure space, without assuming `h ∈ L^∞` in advance.
+* `MeasureTheory.AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le_of_semifinite`
+  and `MeasureTheory.AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le`: the
+  duality bound for `q = ∞` on a semifinite and on a σ-finite measure space, without assuming
+  `h ∈ L^∞` in advance.
 * `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_mul_le`: the duality bound for every
   `1 ≤ q ≤ ∞` on a σ-finite measure space.
 * `MeasureTheory.Lp.enorm_integral_mul_le_of_apply_eq`: a continuous linear functional on
@@ -94,6 +107,9 @@ is `∞` outside the almost everywhere strongly measurable functions.
 * `TauCeti.enorm_integral_inner_comm`: `‖∫ ⟪u, v⟫‖ = ‖∫ ⟪v, u⟫‖`.
 * `TauCeti.tendsto_integral_inner_of_tendsto_eLpNorm_sub`: if `Gᵢ → F` in `Lᵖ` then
   `∫ ⟪Gᵢ, g⟫ → ∫ ⟪F, g⟫` for every `g ∈ L^q`.
+* `TauCeti.aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub`: the pairing
+  `b ↦ ∫ ⟪χ, U(b)⟫` of an almost everywhere limit `U(b)` in `Lˢ` of a family `uᵢ(b)` is almost
+  everywhere strongly measurable when those of the `uᵢ` are.
 * `TauCeti.tendsto_integral_mul_integral_inner_of_tendsto_eLpNorm_eLpNorm_sub`: the same for
   families converging in a mixed norm `L^q_b Lˢ_x` and almost everywhere in `b`, tested against
   `θ(b) χ(x)`.
@@ -104,6 +120,9 @@ is `∞` outside the almost everywhere strongly measurable functions.
   bound for `q = ∞` and for every `1 ≤ q ≤ ∞`, on a σ-finite measure space, for inner product
   space valued functions, against bounded test functions of finite-measure support, without
   assuming `h ∈ L^q`.
+* `AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le`: on a σ-finite measure space, an
+  `ℝ≥0∞`-valued `U` with `∫⁻ U f ≤ K ‖f‖_p` for every `f` of finite `L^p` norm has
+  `‖U‖_{p'} ≤ K`.
 * `MeasureTheory.MemLp.innerLpCLM`: integration against `G ∈ L^q`, `f ↦ ∫ ⟪G, f⟫`, as a
   continuous linear functional on `L^{q'}` of norm at most `‖G‖_q`.
 * `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_inner_le_of_ne_top`,
@@ -111,17 +130,30 @@ is `∞` outside the almost everywhere strongly measurable functions.
   the duality bound for `q < ∞` for inner product space valued functions, against integrable
   simple test functions, for `h ∈ L^q` and, on a σ-finite measure space, without assuming
   `h ∈ L^q`.
+* `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top`,
+  `MeasureTheory.AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le`,
+  `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le`: the duality
+  bound for functions with values in a normed space `X`, against simple test functions with values
+  in a norming subspace of `X⋆`, for `h ∈ L^q` with `q < ∞` on any measure space, and on a
+  σ-finite measure space for `q = ∞` and for every `1 ≤ q ≤ ∞` without assuming `h ∈ L^q`.
+* `MeasureTheory.MemLp.exists_simpleFunc_lt_enorm_integral_apply_of_lt_eLpNorm`: on any measure
+  space, the `Y`-valued integrable simple functions of essential norm at most one norm
+  `L¹(μ; X)`.
 * `MeasureTheory.Lp.exists_eLpNorm_le_one_and_lt_re_inner`: for `1 ≤ q ≤ ∞`, the `L^q` norm of
   `h ∈ L²`, finite or not, is the supremum of `re ⟪h, g⟫` over the `g ∈ L²` in the unit ball of
   `L^{q'}`.
 * `TopologicalSpace.IsSeparable.exists_seq_eLpNorm_eq_iSup_ofReal_re_inner`: a countable family
   of such `g` norms every element of a separable subset of `L²` in `L^q`.
+* `MeasureTheory.Lp.exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul`: the extremal function
+  `|u| ^ (p - 2) u` of `u ∈ Lᵖ` as an element of `L^{p'}` of norm at most `‖u‖_p ^ (p - 1)`.
 * `MeasureTheory.Lp.exists_mem_dualitySet_apply_eq_integral`: integration against
   `‖u‖_p ^ (2 - p) |u| ^ (p - 2) u` lies in the duality set of `u ∈ Lᵖ`.
 
 ## References
 
 * G. B. Folland, *Real Analysis*, second edition, Theorem 6.14.
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Proposition 1.3.1 (the norming property of the duality pairing of Bochner spaces).
 * K.-J. Engel and R. Nagel, *One-Parameter Semigroups for Linear Evolution Equations*,
   Example II.3.26 (the duality set of an `Lᵖ` function).
 * A. Pazy, *Semigroups of Linear Operators and Applications to Partial Differential Equations*,
@@ -181,6 +213,45 @@ theorem tendsto_integral_inner_of_tendsto_eLpNorm_sub {𝕜 H β : Type*} [RCLik
   simp_rw [← inner_sub_left]
   exact enorm_integral_inner_le (u := G i - F)
 
+/-- Hölder's inequality for the difference of the pairings with `χ` of `U(b)` and of `uᵢ(b)`, at
+almost every `b`. -/
+private theorem ae_forall_enorm_integral_inner_sub_integral_inner_le {𝕜 H β ι : Type*}
+    [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {mβ : MeasurableSpace β}
+    {ρ : Measure β} {r s : ℝ≥0∞} [r.HolderConjugate s] {χ : α → H} {U : β → α → H}
+    {u : ι → β → α → H} (hχ : MemLp χ r μ) (hU : ∀ᵐ b ∂ρ, MemLp (U b) s μ)
+    (hu : ∀ᵐ b ∂ρ, ∀ i, Integrable (fun x ↦ ⟪χ x, u i b x⟫_𝕜) μ) :
+    ∀ᵐ b ∂ρ, ∀ i, ‖∫ x, ⟪χ x, U b x⟫_𝕜 ∂μ - ∫ x, ⟪χ x, u i b x⟫_𝕜 ∂μ‖ₑ ≤
+      eLpNorm χ r μ * eLpNorm (U b - u i b) s μ := by
+  filter_upwards [hU, hu] with b hb hb' i
+  rw [← integral_sub (hχ.integrable_inner_of_holderConjugate hb) (hb' i)]
+  simp_rw [← inner_sub_right]
+  exact enorm_integral_inner_le (u := χ) (v := U b - u i b)
+
+open Filter Topology in
+/-- **Pairings with a fixed function are measurable at almost everywhere limits in `Lˢ`.** Let
+`uᵢ, U : β → α → H` be families of functions such that, along a countably generated filter,
+`uᵢ(b) → U(b)` in `Lˢ(μ)` for `ρ`-almost every `b`, where `U(b) ∈ Lˢ(μ)` for almost every `b`.
+For `χ ∈ L^r(μ)`, `r` and `s` Hölder conjugate, if the pairings `b ↦ ∫ ⟪χ, uᵢ(b)⟫ dμ` exist and
+are almost everywhere strongly measurable, then so is `b ↦ ∫ ⟪χ, U(b)⟫ dμ`, their almost
+everywhere limit. -/
+theorem aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub {𝕜 H β ι : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {mβ : MeasurableSpace β} {ρ : Measure β}
+    {r s : ℝ≥0∞} [r.HolderConjugate s] {l : Filter ι} [l.IsCountablyGenerated] [l.NeBot]
+    {χ : α → H} {U : β → α → H} {u : ι → β → α → H} (hχ : MemLp χ r μ)
+    (hU : ∀ᵐ b ∂ρ, MemLp (U b) s μ) (hu : ∀ᵐ b ∂ρ, ∀ i, Integrable (fun x ↦ ⟪χ x, u i b x⟫_𝕜) μ)
+    (hum : ∀ i, AEStronglyMeasurable (fun b ↦ ∫ x, ⟪χ x, u i b x⟫_𝕜 ∂μ) ρ)
+    (hae : ∀ᵐ b ∂ρ, Tendsto (fun i ↦ eLpNorm (U b - u i b) s μ) l (𝓝 0)) :
+    AEStronglyMeasurable (fun b ↦ ∫ x, ⟪χ x, U b x⟫_𝕜 ∂μ) ρ := by
+  refine aestronglyMeasurable_of_tendsto_ae l hum ?_
+  -- Hölder's inequality in `x` bounds the pairings with `U(b) - uᵢ(b)`.
+  filter_upwards [ae_forall_enorm_integral_inner_sub_integral_inner_le hχ hU hu, hae] with b hb hb'
+  rw [tendsto_iff_edist_tendsto_0]
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (by simpa using ENNReal.Tendsto.const_mul hb' (Or.inr hχ.eLpNorm_ne_top)) (fun _ ↦ zero_le)
+    fun i ↦ ?_
+  rw [edist_comm, eDist_eq_eNorm_sub]
+  exact hb i
+
 open Filter Topology in
 /-- **Continuity of the pairings `∫ θ(b) ∫ ⟪χ, u(b)⟫` in mixed norm.** Let `uᵢ, U : β → α → H` be
 families of functions such that, along a countably generated filter, `uᵢ(b) → U(b)` in `Lˢ(μ)` for
@@ -207,19 +278,10 @@ theorem tendsto_integral_mul_integral_inner_of_tendsto_eLpNorm_eLpNorm_sub {𝕜
   set w : ι → β → 𝕜 := fun i b ↦ ∫ x, ⟪χ x, u i b x⟫_𝕜 ∂μ
   have hχ' : eLpNorm χ r μ ≠ ⊤ := hχ.eLpNorm_ne_top
   -- Hölder's inequality in `x` bounds the pairings with `U(b) - uᵢ(b)`.
-  have hle : ∀ᵐ b ∂ρ, ∀ i, ‖P b - w i b‖ₑ ≤ eLpNorm χ r μ * eLpNorm (U b - u i b) s μ := by
-    filter_upwards [hU, hu] with b hb hb' i
-    rw [← integral_sub (hχ.integrable_inner_of_holderConjugate hb) (hb' i)]
-    simp_rw [← inner_sub_right]
-    exact enorm_integral_inner_le (u := χ) (v := U b - u i b)
-  have hP : AEStronglyMeasurable P ρ := by
-    refine aestronglyMeasurable_of_tendsto_ae l hum ?_
-    filter_upwards [hle, hae] with b hb hb'
-    rw [tendsto_iff_edist_tendsto_0]
-    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
-      (by simpa using ENNReal.Tendsto.const_mul hb' (Or.inr hχ')) (fun _ ↦ zero_le) fun i ↦ ?_
-    rw [edist_comm, eDist_eq_eNorm_sub]
-    exact hb i
+  have hle : ∀ᵐ b ∂ρ, ∀ i, ‖P b - w i b‖ₑ ≤ eLpNorm χ r μ * eLpNorm (U b - u i b) s μ :=
+    ae_forall_enorm_integral_inner_sub_integral_inner_le hχ hU hu
+  have hP : AEStronglyMeasurable P ρ :=
+    aestronglyMeasurable_integral_inner_of_tendsto_eLpNorm_sub hχ hU hu hum hae
   -- Hölder's inequality in `b` then bounds the pairings against `θ` by the mixed norm.
   have hmix (i : ι) : eLpNorm (P - w i) q ρ ≤
       eLpNorm χ r μ * eLpNorm (fun b ↦ eLpNorm (U b - u i b) s μ) q ρ :=
@@ -331,12 +393,13 @@ private theorem exists_simpleFunc_inner_eq_rpow {H : Type*} [NormedAddCommGroup 
       ∀ x, ⟪φ x, g x⟫_𝕜 = ((‖φ x‖ ^ q.toReal : ℝ) : 𝕜) := by
   have hr1 : 1 ≤ q.toReal := by simpa using ENNReal.toReal_mono hq hqq.one_le
   set g : SimpleFunc α H := φ.map fun c => ((‖c‖ ^ (q.toReal - 2) : ℝ) : 𝕜) • c
-  have hgX : eLpNorm g q' μ ≤ eLpNorm φ q μ ^ (q.toReal - 1) :=
-    eLpNorm_le_eLpNorm_rpow_toReal_sub_one hq g.aestronglyMeasurable (ae_of_all _ fun x => by
-      simpa [g] using norm_ofReal_rpow_sub_two_smul_le (𝕜 := 𝕜) q.toReal (φ x))
+  have hg : ⇑g = fun x ↦ ((‖φ x‖ ^ (q.toReal - 2) : ℝ) : 𝕜) • φ x := by
+    ext x
+    simp [g]
   -- The extremal function vanishes where `φ` does, so it has finite-measure support.
-  refine ⟨g, SimpleFunc.FinMeasSupp.integrable ?_, memLp_iff.2 (hgX.trans_lt
-    (ENNReal.rpow_lt_top_of_nonneg (by linarith) hφ.eLpNorm_lt_top.ne)), hgX, fun x => ?_⟩
+  refine ⟨g, SimpleFunc.FinMeasSupp.integrable ?_,
+    by rw [hg]; exact hφ.ofReal_rpow_sub_two_smul 𝕜 hq,
+    by rw [hg]; exact hφ.eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 hq, fun x => ?_⟩
   · exact ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ).map (by simp)
   · simpa [g] using inner_ofReal_rpow_sub_two_smul (𝕜 := 𝕜) (by linarith : q.toReal ≠ 0) (φ x)
 
@@ -411,13 +474,10 @@ theorem AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_simpleFun
   -- The truncation `1_S h` lies in `L^q`; testing it against `g` tests `h` against `1_S g`.
   set S := spanningSets μ N ∩ {x | ‖h' x‖ ≤ N}
   have hS : MeasurableSet S := measurableSet_spanningSets_inter_norm_le hh' N
-  have hmem : MemLp (S.indicator h') q μ := by
-    refine memLp_of_norm_le_of_measure_support_ne_top (hh'.indicator hS).aestronglyMeasurable
-      (c := N) (ae_of_all _ fun x => ?_) (measure_spanningSets_lt_top μ N).ne
-      (fun x hx => Set.indicator_of_notMem (fun h => hx (Set.mem_of_mem_inter_left h)) _) q
-    by_cases hx : x ∈ S
-    · simpa [Set.indicator_of_mem hx] using hx.2
-    · simp [Set.indicator_of_notMem hx]
+  have hmem : MemLp (S.indicator h') q μ :=
+    memLp_indicator_of_forall_norm_le hh'.aestronglyMeasurable hS
+      ((measure_mono Set.inter_subset_left).trans_lt (measure_spanningSets_lt_top μ N)).ne
+      (fun _ hx => hx.2) q
   refine hmem.eLpNorm_le_of_forall_enorm_integral_inner_le_of_ne_top (𝕜 := 𝕜) (q' := q') hq
     fun g hg => ?_
   calc ‖∫ x, ⟪S.indicator h' x, g x⟫_𝕜 ∂μ‖ₑ = ‖∫ x, ⟪h x, g.restrict S x⟫_𝕜 ∂μ‖ₑ := by
@@ -447,20 +507,52 @@ theorem MemLp.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top {q q' : ℝ�
   simpa [RCLike.inner_apply', mul_comm] using
     hC g (SimpleFunc.memLp_of_finite_measure_preimage _ (SimpleFunc.integrable_iff.1 hg))
 
-/-- **Norming by simple functions, `q = ∞`.** On a σ-finite measure space, let `h` be almost
-everywhere strongly measurable. If `h` satisfies
-`‖∫ h g‖ ≤ C ‖g‖₁` for every simple function `g ∈ L¹`, then `‖h‖_∞ ≤ C`. In particular `h ∈ L^∞`
-as soon as `C < ∞`. -/
-theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le [SigmaFinite μ]
-    {h : α → 𝕜} (hmeas : AEStronglyMeasurable h μ)
+/-- The finite-measure step of the `q = ∞` norming lemmas: if `h` is normed against simple
+functions in `L¹` with the constant `C`, then for a measurable set `F` of finite measure with
+`1_F h ∈ L¹`, testing `1_F h` against simple functions in `L∞` gives `‖1_F h‖₁ ≤ C μ(F)`. -/
+private theorem eLpNorm_indicator_le_mul_measure_of_forall_enorm_integral_mul_le {h : α → 𝕜}
+    {F : Set α} (hFm : MeasurableSet F) (hFtop : μ F < ∞) (hk : MemLp (F.indicator h) 1 μ)
     {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α 𝕜, MemLp g 1 μ → ‖∫ x, h x * g x ∂μ‖ₑ ≤ C * eLpNorm g 1 μ) :
+    eLpNorm (F.indicator h) 1 μ ≤ C * μ F := by
+  refine hk.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top (q' := ∞) ENNReal.one_ne_top
+    fun g _ => ?_
+  have hgF : eLpNorm (g.restrict F) 1 μ ≤ μ F * eLpNorm g ∞ μ := by
+    rw [SimpleFunc.coe_restrict _ hFm]
+    refine (eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top (f := g)
+      (g.aestronglyMeasurable.indicator hFm) 1).trans ?_
+    rw [ENNReal.toReal_one, div_one, ENNReal.rpow_one]
+    gcongr
+    exact Measure.restrict_le_self
+  have hgmem : MemLp (g.restrict F) 1 μ :=
+    memLp_iff.2 (hgF.trans_lt (ENNReal.mul_lt_top hFtop (g.memLp_top μ).eLpNorm_lt_top))
+  calc ‖∫ x, F.indicator h x * g x ∂μ‖ₑ = ‖∫ x, h x * g.restrict F x ∂μ‖ₑ := by
+        congr 2 with x
+        rw [SimpleFunc.restrict_apply _ hFm]
+        by_cases hx : x ∈ F <;> simp [hx]
+    _ ≤ C * eLpNorm (g.restrict F) 1 μ := hC _ hgmem
+    _ ≤ C * (μ F * eLpNorm g ∞ μ) := by gcongr
+    _ = C * μ F * eLpNorm g ∞ μ := (mul_assoc _ _ _).symm
+
+/-- **Norming by simple functions, `q = ∞`, on a semifinite measure space.** Let `μ` be
+semifinite, in the sense that every measurable set of nonzero measure contains a measurable
+subset of finite nonzero measure, and let `h` be almost everywhere strongly measurable. If `h`
+satisfies `‖∫ h g‖ ≤ C ‖g‖₁` for every simple function `g ∈ L¹`, then `‖h‖_∞ ≤ C`. In particular
+`h ∈ L^∞` as soon as `C < ∞`.
+
+Some hypothesis on `μ` is needed: if `μ` takes only the values `0` and `∞`, then every simple
+function in `L¹` vanishes almost everywhere, so the hypothesis on `h` holds with `C = 0` for every
+`h`. -/
+theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le_of_semifinite
+    (hμ : ∀ s, MeasurableSet s → μ s ≠ 0 → ∃ t ⊆ s, MeasurableSet t ∧ μ t ≠ 0 ∧ μ t < ∞)
+    {h : α → 𝕜} (hmeas : AEStronglyMeasurable h μ) {C : ℝ≥0∞}
     (hC : ∀ g : SimpleFunc α 𝕜, MemLp g 1 μ → ‖∫ x, h x * g x ∂μ‖ₑ ≤ C * eLpNorm g 1 μ) :
     eLpNorm h ∞ μ ≤ C := by
   by_contra! hlt
   obtain ⟨t, hCt, htN⟩ := exists_between hlt
   set h' := hmeas.mk h
   have hhh' : h =ᵐ[μ] h' := hmeas.ae_eq_mk
-  -- The set `{t < ‖h‖}` has positive measure, so by σ-finiteness it contains a set of finite
+  -- The set `{t < ‖h‖}` has positive measure, so by semifiniteness it contains a set of finite
   -- positive measure; we first cut it down to a set on which `h` is bounded.
   have hE : MeasurableSet {x | t < ‖h' x‖ₑ} :=
     measurableSet_lt measurable_const hmeas.stronglyMeasurable_mk.measurable.eNorm
@@ -479,8 +571,7 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le [Sig
     exact Set.mem_iUnion.2 ⟨N, hx, hN.le⟩
   obtain ⟨N, hNpos⟩ := exists_measure_pos_of_not_measure_iUnion_null
     (hpos.trans_le (measure_mono hcover)).ne'
-  obtain ⟨F, hFm, hFE, hFpos, hFtop⟩ :=
-    Measure.exists_subset_measure_lt_top (hE.inter (hG N)) hNpos
+  obtain ⟨F, hFE, hFm, hF0, hFtop⟩ := hμ _ (hE.inter (hG N)) hNpos.ne'
   -- The case `q = 1`, applied to `1_F h`, bounds `∫_F ‖h‖` by `C μ(F)`.
   have hk : MemLp (F.indicator h) 1 μ := by
     rw [memLp_indicator_iff_restrict hFm.nullMeasurableSet, memLp_one_iff_integrable]
@@ -489,31 +580,7 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le [Sig
     have h2 : ‖h' x‖ₑ ≤ (N : ℝ≥0∞) := (hFE hxF).2
     rw [hx]
     simpa [← ofReal_norm] using h2
-  have hkC : eLpNorm (F.indicator h) 1 μ ≤ C * μ F := by
-    refine hk.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top (q' := ∞) ENNReal.one_ne_top
-      fun g _ => ?_
-    have hgF : eLpNorm (g.restrict F) 1 μ ≤ μ F * eLpNorm g ∞ μ := by
-      rw [SimpleFunc.coe_restrict _ hFm,
-        eLpNorm_indicator_eq_eLpNorm_restrict hFm.nullMeasurableSet]
-      calc eLpNorm g 1 (μ.restrict F)
-          ≤ eLpNorm g ∞ (μ.restrict F) * μ.restrict F Set.univ ^ (1 / (1 : ℝ≥0∞).toReal -
-              1 / (∞ : ℝ≥0∞).toReal) :=
-            eLpNorm_le_eLpNorm_mul_rpow_measure_univ le_top g.aestronglyMeasurable
-        _ ≤ eLpNorm g ∞ μ * μ F := by
-            simp only [ENNReal.toReal_one, ENNReal.toReal_top, div_zero, sub_zero, div_one,
-              ENNReal.rpow_one, Measure.restrict_apply_univ]
-            gcongr
-            exact Measure.restrict_le_self
-        _ = μ F * eLpNorm g ∞ μ := mul_comm _ _
-    have hgmem : MemLp (g.restrict F) 1 μ :=
-      memLp_iff.2 (hgF.trans_lt (ENNReal.mul_lt_top hFtop (g.memLp_top μ).eLpNorm_lt_top))
-    calc ‖∫ x, F.indicator h x * g x ∂μ‖ₑ = ‖∫ x, h x * g.restrict F x ∂μ‖ₑ := by
-          congr 2 with x
-          rw [SimpleFunc.restrict_apply _ hFm]
-          by_cases hx : x ∈ F <;> simp [hx]
-      _ ≤ C * eLpNorm (g.restrict F) 1 μ := hC _ hgmem
-      _ ≤ C * (μ F * eLpNorm g ∞ μ) := by gcongr
-      _ = C * μ F * eLpNorm g ∞ μ := (mul_assoc _ _ _).symm
+  have hkC := eLpNorm_indicator_le_mul_measure_of_forall_enorm_integral_mul_le hFm hFtop hk hC
   -- On the other hand `‖h‖ > t` on `F`, so `t μ(F) ≤ C μ(F)`, contradicting `C < t`.
   have hlow : t * μ F ≤ eLpNorm (F.indicator h) 1 μ := by
     rw [eLpNorm_indicator_eq_eLpNorm_restrict hFm.nullMeasurableSet,
@@ -522,7 +589,45 @@ theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le [Sig
     filter_upwards [hhh'] with x hx hxF
     rw [hx]
     exact (hFE hxF).1.le
-  exact ((ENNReal.mul_le_mul_iff_left hFpos.ne' hFtop.ne).1 (hlow.trans hkC)).not_gt hCt
+  exact ((ENNReal.mul_le_mul_iff_left hF0 hFtop.ne).1 (hlow.trans hkC)).not_gt hCt
+
+/-- **Norming by simple functions, `q = ∞`.** On a σ-finite measure space, let `h` be almost
+everywhere strongly measurable. If `h` satisfies
+`‖∫ h g‖ ≤ C ‖g‖₁` for every simple function `g ∈ L¹`, then `‖h‖_∞ ≤ C`. In particular `h ∈ L^∞`
+as soon as `C < ∞`. -/
+theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le [SigmaFinite μ]
+    {h : α → 𝕜} (hmeas : AEStronglyMeasurable h μ)
+    {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α 𝕜, MemLp g 1 μ → ‖∫ x, h x * g x ∂μ‖ₑ ≤ C * eLpNorm g 1 μ) :
+    eLpNorm h ∞ μ ≤ C := by
+  refine hmeas.eLpNorm_top_le_of_forall_enorm_integral_mul_le_of_semifinite (fun s hs hs0 ↦ ?_) hC
+  obtain ⟨t, ht, hts, ht0, htop⟩ :=
+    Measure.exists_subset_measure_lt_top hs (pos_iff_ne_zero.2 hs0)
+  exact ⟨t, hts, ht, ht0.ne', htop⟩
+
+/-- **Norming by simple functions, `q = ∞`, on a σ-finite support.** On an arbitrary measure
+space, let `h` be almost everywhere strongly measurable and vanish almost everywhere off a
+measurable set `t` on which `μ` is σ-finite. If `h` satisfies `‖∫ h g‖ₑ ≤ C * eLpNorm g 1 μ` for
+every simple function `g ∈ L¹` and some `C : ℝ≥0∞`, then the extended essential supremum
+`eLpNorm h ∞ μ` is at most `C`. -/
+theorem
+    AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le_of_restrict_compl_ae_eq_zero
+    {t : Set α} (ht : MeasurableSet t) [SigmaFinite (μ.restrict t)] {h : α → 𝕜}
+    (hmeas : AEStronglyMeasurable h μ) (hvan : h =ᵐ[μ.restrict tᶜ] 0) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α 𝕜, MemLp g 1 μ → ‖∫ x, h x * g x ∂μ‖ₑ ≤ C * eLpNorm g 1 μ) :
+    eLpNorm h ∞ μ ≤ C := by
+  rw [eLpNorm_congr_ae (indicator_ae_eq_of_restrict_compl_ae_eq_zero ht hvan).symm,
+    eLpNorm_indicator_eq_eLpNorm_restrict ht.nullMeasurableSet]
+  -- On `μ.restrict t` the σ-finite case applies, tested through the simple functions `1_t g`.
+  refine hmeas.restrict.eLpNorm_top_le_of_forall_enorm_integral_mul_le fun g hg ↦ ?_
+  have hgt : MemLp (g.restrict t) 1 μ := by
+    rwa [SimpleFunc.coe_restrict _ ht, memLp_indicator_iff_restrict ht.nullMeasurableSet]
+  calc ‖∫ x in t, h x * g x ∂μ‖ₑ = ‖∫ x, h x * g.restrict t x ∂μ‖ₑ := by
+        simp only [SimpleFunc.coe_restrict _ ht, ← integral_indicator ht, Set.indicator_mul_right]
+    _ ≤ C * eLpNorm (g.restrict t) 1 μ := hC _ hgt
+    _ = C * eLpNorm g 1 (μ.restrict t) := by
+        rw [SimpleFunc.coe_restrict _ ht,
+          eLpNorm_indicator_eq_eLpNorm_restrict ht.nullMeasurableSet]
 
 /-- **Norming by bounded functions of finite-measure support, `q = ∞`.** On a σ-finite measure
 space, if an almost everywhere strongly measurable `h` with values in an inner product space
@@ -598,6 +703,324 @@ theorem MemLp.eLpNorm_le_of_forall_enorm_integral_mul_le [SigmaFinite μ] {q q' 
   · obtain rfl : q' = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one ∞ q').1 rfl
     exact hh.aestronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_mul_le hC
   · exact hh.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top hq hC
+
+/-- If `∫ U f ≤ K ‖f‖_p` for every `f` of finite `L^p` norm, with `K < ∞`, then `U < ∞` almost
+everywhere. -/
+private theorem ae_lt_top_of_forall_lintegral_mul_le [SigmaFinite μ] {p : ℝ≥0∞}
+    {U : α → ℝ≥0∞} (hU : AEMeasurable U μ) {K : ℝ≥0∞} (hK : K ≠ ∞)
+    (h : ∀ f : α → ℝ≥0∞, AEMeasurable f μ → eLpNorm f p μ ≠ ∞ →
+      ∫⁻ x, U x * f x ∂μ ≤ K * eLpNorm f p μ) :
+    ∀ᵐ x ∂μ, U x < ∞ := by
+  refine ae_of_forall_measure_lt_top_ae_restrict _ fun E hE hEfin ↦ ae_lt_top' hU.restrict ?_
+  have hUE : (fun x ↦ U x * E.indicator (fun _ ↦ (1 : ℝ≥0∞)) x) = E.indicator U := by
+    ext x
+    by_cases hx : x ∈ E <;> simp [hx]
+  have h1 : eLpNorm (E.indicator fun _ ↦ (1 : ℝ≥0∞)) p μ ≠ ∞ := by
+    refine ne_top_of_le_ne_top ?_ (eLpNorm_indicator_const_le (1 : ℝ≥0∞) p hE.nullMeasurableSet)
+    exact ENNReal.mul_ne_top (by simp) (ENNReal.rpow_ne_top_of_nonneg (by positivity) hEfin.ne)
+  have hE1 := h _ (aemeasurable_const.indicator hE) h1
+  rw [hUE, lintegral_indicator hE] at hE1
+  exact ne_top_of_le_ne_top (ENNReal.mul_ne_top hK h1) hE1
+
+/-- **Norming of a nonnegative function.** On a σ-finite measure space, let `p` and `p'` be
+Hölder conjugate. If an almost everywhere measurable `U : α → ℝ≥0∞` satisfies
+`∫ U f ≤ K ‖f‖_p` for every almost everywhere measurable `f : α → ℝ≥0∞` with `‖f‖_p < ∞`, then
+`‖U‖_{p'} ≤ K`. -/
+theorem _root_.AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le [SigmaFinite μ]
+    {p p' : ℝ≥0∞} [hpp : p.HolderConjugate p'] {U : α → ℝ≥0∞} (hU : AEMeasurable U μ)
+    {K : ℝ≥0∞}
+    (h : ∀ f : α → ℝ≥0∞, AEMeasurable f μ → eLpNorm f p μ ≠ ∞ →
+      ∫⁻ x, U x * f x ∂μ ≤ K * eLpNorm f p μ) :
+    eLpNorm U p' μ ≤ K := by
+  rcases eq_or_ne K ∞ with rfl | hK
+  · exact le_top
+  have : p'.HolderConjugate p := hpp.symm
+  -- `U` is finite almost everywhere, so it has the norm of the real function `U.toReal`.
+  have hfin := ae_lt_top_of_forall_lintegral_mul_le hU hK h
+  have hUh : eLpNorm U p' μ = eLpNorm (fun x ↦ (U x).toReal) p' μ := by
+    refine eLpNorm_congr_eNorm_ae hU.aestronglyMeasurable
+      hU.ennreal_toReal.aestronglyMeasurable (hfin.mono fun x hx ↦ ?_)
+    rw [eNorm_eq_self, Real.eNorm_of_nonneg ENNReal.toReal_nonneg, ENNReal.ofReal_toReal hx.ne]
+  rw [hUh]
+  refine hU.ennreal_toReal.aestronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_le
+    (𝕜 := ℝ) (q' := p) fun w s hs hws hw ↦ ?_
+  have hwp : eLpNorm w p μ ≠ ∞ :=
+    (hw.mono_exponent_of_measure_support_ne_top hws hs le_top).eLpNorm_ne_top
+  -- The one real step: `|⟪U.toReal, w⟫| = U.toReal |w| ≤ U |w|`.
+  have hpt : ∀ x, ‖⟪(U x).toReal, w x⟫_ℝ‖ₑ ≤ U x * ‖w x‖ₑ := fun x ↦ by
+    calc ‖⟪(U x).toReal, w x⟫_ℝ‖ₑ = ENNReal.ofReal (U x).toReal * ‖w x‖ₑ := by
+          simp [eNorm_mul, Real.eNorm_of_nonneg ENNReal.toReal_nonneg, mul_comm]
+      _ ≤ U x * ‖w x‖ₑ := by gcongr; exact ENNReal.ofReal_toReal_le
+  have hw' := h (fun x ↦ ‖w x‖ₑ) hw.aestronglyMeasurable.eNorm
+    (by rwa [eLpNorm_eNorm w hw.aestronglyMeasurable])
+  rw [eLpNorm_eNorm w hw.aestronglyMeasurable] at hw'
+  exact (eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_mono hpt).trans hw')
+
+section NormingSubspace
+
+/-! ### Norming by simple functions with values in a norming subspace of the dual
+
+Let `Y` be a linear subspace of `X⋆` that norms `X`, that is, `‖x‖` is the supremum of `‖y x‖`
+over the `y ∈ Y` with `‖y‖ ≤ 1`. Then the simple functions with values in `Y`, paired with
+`h : α → X` by `∫ g x (h x) dμ`, already norm `h` in `L^q`: for `q < ∞` on any measure space,
+and for every `q` on a σ-finite one. The case `Y = X⋆` says that the integral pairing of
+`L^{q'}(μ; X⋆)` with `L^q(μ; X)` is norming. -/
+
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {Y : Submodule 𝕜 (StrongDual 𝕜 X)}
+
+/-- Let `φ` be a simple function vanishing off a set of finite measure, and let `ψ` send each
+value of `φ` to a functional in `Y` of norm at most one, with `ψ 0 = 0`. Under the hypothesis of
+the norming theorems, the scalar function `x ↦ ψ (φ x) (h x)` has `L^q` norm at most `C`: pairing
+it with a scalar simple function `g` is pairing `h` with the `Y`-valued simple function
+`x ↦ g x • ψ (φ x)`. -/
+private theorem eLpNorm_apply_comp_le {q q' : ℝ≥0∞} [q.HolderConjugate q'] {h : α → X}
+    (hh : MemLp h q μ) (hq : q ≠ ∞) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g q' μ)
+    {φ : SimpleFunc α X} (hφ : μ (Function.support φ) < ∞) {ψ : X → StrongDual 𝕜 X}
+    (hψ0 : ψ 0 = 0) (hψY : ∀ c, ψ c ∈ Y) (hψ1 : ∀ c, ‖ψ c‖ ≤ 1) :
+    eLpNorm (fun x ↦ (φ.map ψ) x (h x)) q μ ≤ C := by
+  have hkm : AEStronglyMeasurable (fun x ↦ (φ.map ψ) x (h x)) μ :=
+    isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable₂
+      (φ.map ψ).aestronglyMeasurable hh.aestronglyMeasurable
+  have hk : MemLp (fun x ↦ (φ.map ψ) x (h x)) q μ := hh.of_le hkm <| ae_of_all _ fun x ↦
+    (((φ.map ψ) x).le_of_opNorm_le (by simpa using hψ1 (φ x)) (h x)).trans_eq (one_mul _)
+  refine hk.eLpNorm_le_of_forall_enorm_integral_mul_le_of_ne_top (q' := q') hq fun g _ ↦ ?_
+  set G : SimpleFunc α (StrongDual 𝕜 X) := (g.pair φ).map fun p ↦ p.1 • ψ p.2
+  have hG (x : α) : G x = g x • ψ (φ x) := by simp [G]
+  -- `G` vanishes where `φ` does, hence off a set of finite measure.
+  have hGint : Integrable G μ := by
+    refine SimpleFunc.integrable_iff_finMeasSupp.2 (SimpleFunc.finMeasSupp_iff_support.2 ?_)
+    have hGfun : (G : α → StrongDual 𝕜 X) = (g : α → 𝕜) • (ψ ∘ φ) := funext hG
+    refine (measure_mono ?_).trans_lt hφ
+    rw [hGfun]
+    exact (Function.support_smul_subset_right (g : α → 𝕜) _).trans
+      (Function.support_comp_subset hψ0 _)
+  have hGg (x : α) : ‖G x‖ ≤ ‖g x‖ := by
+    rw [hG, norm_smul]
+    exact mul_le_of_le_one_right (norm_nonneg _) (hψ1 _)
+  calc ‖∫ x, (φ.map ψ) x (h x) * g x ∂μ‖ₑ = ‖∫ x, G x (h x) ∂μ‖ₑ := by
+        congr 2 with x
+        simp [hG, mul_comm]
+    _ ≤ C * eLpNorm G q' μ := hC G (fun x ↦ hG x ▸ Y.smul_mem _ (hψY _)) hGint
+    _ ≤ C * eLpNorm g q' μ := by gcongr; exact eLpNorm_mono G.aestronglyMeasurable hGg
+
+/-- The main step of `MemLp.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top`: a simple
+function `φ ∈ L^q` satisfies `‖φ‖_q ≤ C + ‖h - φ‖_q`. Test `h` against functionals `ψ (φ x) ∈ Y`
+with `a ‖φ x‖ ≤ ‖ψ (φ x) (φ x)‖` for `a < 1`, and let `a` tend to one. -/
+private theorem eLpNorm_simpleFunc_le_add_eLpNorm_sub
+    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {q q' : ℝ≥0∞}
+    [hqq : q.HolderConjugate q'] {h : α → X} (hh : MemLp h q μ) (hq : q ≠ ∞) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g q' μ)
+    {φ : SimpleFunc α X} (hφ : MemLp φ q μ) :
+    eLpNorm φ q μ ≤ C + eLpNorm (h - ⇑φ) q μ := by
+  have hφfin : μ (Function.support φ) < ∞ := SimpleFunc.finMeasSupp_iff_support.1
+    ((SimpleFunc.memLp_iff_finMeasSupp hqq.ne_zero hq).1 hφ)
+  have hsub : AEStronglyMeasurable (h - ⇑φ) μ :=
+    hh.aestronglyMeasurable.sub φ.aestronglyMeasurable
+  refine ENNReal.le_of_forall_lt_one_mul_le fun a ha ↦ ?_
+  have ha' : a ≠ ∞ := ne_top_of_lt ha
+  obtain ⟨ψ, hψ0, hψ⟩ := exists_norming_selection hY (t := a.toReal)
+    (by simpa using (ENNReal.toReal_lt_toReal ha' ENNReal.one_ne_top).2 ha)
+  set k : α → 𝕜 := fun x ↦ (φ.map ψ) x (h x)
+  have hkm : AEStronglyMeasurable k μ :=
+    isBoundedBilinearMap_apply.continuous.comp_aestronglyMeasurable₂
+      (φ.map ψ).aestronglyMeasurable hh.aestronglyMeasurable
+  have hkC : eLpNorm k q μ ≤ C := eLpNorm_apply_comp_le hh hq hC hφfin hψ0 (fun c ↦ (hψ c).1)
+    (fun c ↦ (hψ c).2.1)
+  -- Pointwise, `a ‖φ x‖ ≤ ‖ψ (φ x) (φ x)‖ ≤ ‖k x‖ + ‖h x - φ x‖`.
+  have hpt (x : α) : ‖a.toReal * ‖φ x‖‖ ≤ ‖k x‖ + ‖(h - ⇑φ) x‖ := by
+    have hsplit : ψ (φ x) (φ x) = k x - ψ (φ x) ((h - ⇑φ) x) := by simp [k]
+    rw [Real.norm_of_nonneg (by positivity)]
+    calc a.toReal * ‖φ x‖ ≤ ‖ψ (φ x) (φ x)‖ := (hψ (φ x)).2.2
+      _ ≤ ‖k x‖ + ‖ψ (φ x) ((h - ⇑φ) x)‖ := hsplit ▸ norm_sub_le _ _
+      _ ≤ ‖k x‖ + ‖(h - ⇑φ) x‖ := by
+          gcongr
+          simpa using (ψ (φ x)).le_of_opNorm_le (hψ (φ x)).2.1 ((h - ⇑φ) x)
+  have hscale : eLpNorm (fun x ↦ a.toReal * ‖φ x‖) q μ = a * eLpNorm φ q μ := by
+    have hfun : (fun x ↦ a.toReal * ‖φ x‖) = a.toReal • fun x ↦ ‖φ x‖ := by
+      ext x
+      rw [Pi.smul_apply, smul_eq_mul]
+    rw [hfun, eLpNorm_const_smul, Real.eNorm_of_nonneg ENNReal.toReal_nonneg,
+      ENNReal.ofReal_toReal ha', eLpNorm_norm _ φ.aestronglyMeasurable]
+  calc a * eLpNorm φ q μ = eLpNorm (fun x ↦ a.toReal * ‖φ x‖) q μ := hscale.symm
+    _ ≤ eLpNorm ((fun x ↦ ‖k x‖) + fun x ↦ ‖(h - ⇑φ) x‖) q μ :=
+        eLpNorm_mono_real (by fun_prop) hpt
+    _ ≤ eLpNorm (fun x ↦ ‖k x‖) q μ + eLpNorm (fun x ↦ ‖(h - ⇑φ) x‖) q μ :=
+        eLpNorm_add_le hqq.one_le
+    _ = eLpNorm k q μ + eLpNorm (h - ⇑φ) q μ := by
+        rw [eLpNorm_norm _ hkm, eLpNorm_norm _ hsub]
+    _ ≤ C + eLpNorm (h - ⇑φ) q μ := by gcongr
+
+/-- **Norming by simple functions with values in a norming subspace, `q < ∞`.** Let `Y` be a
+linear subspace of `X⋆` that norms `X`, and let `q < ∞` and `q'` be Hölder conjugate. If
+`h ∈ L^q(μ; X)` satisfies `‖∫ g x (h x) dμ‖ ≤ C ‖g‖_{q'}` for every integrable simple function
+`g` with values in `Y`, then `‖h‖_q ≤ C`. This holds on any measure space. -/
+theorem MemLp.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top
+    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {q q' : ℝ≥0∞}
+    [hqq : q.HolderConjugate q'] {h : α → X} (hh : MemLp h q μ) (hq : q ≠ ∞) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g q' μ) :
+    eLpNorm h q μ ≤ C := by
+  refine ENNReal.le_of_forall_pos_le_add fun ε hε _ ↦ ?_
+  have hε2 : (ε : ℝ≥0∞) / 2 ≠ 0 := by simp [hε.ne']
+  -- Approximate `h` by a simple function `φ`, and bound `‖φ‖_q` by `C + ‖h - φ‖_q`.
+  obtain ⟨φ, hφ, hφmem⟩ := hh.exists_simpleFunc_eLpNorm_sub_lt hq hε2
+  have key := eLpNorm_simpleFunc_le_add_eLpNorm_sub hY hh hq hC hφmem
+  calc eLpNorm h q μ = eLpNorm ((h - ⇑φ) + ⇑φ) q μ := by simp
+    _ ≤ eLpNorm (h - ⇑φ) q μ + eLpNorm φ q μ := eLpNorm_add_le hqq.one_le
+    _ ≤ ε / 2 + (C + ε / 2) := by
+        gcongr
+        exact key.trans (by gcongr)
+    _ = C + ε := by rw [add_comm, add_assoc, ENNReal.add_halves]
+
+/-- **Norming `L¹` by simple functions of essential norm at most one.** Let `Y` be a linear
+subspace of `X⋆` that norms `X`. On any measure space, for `h ∈ L¹(μ; X)` and every
+`r < ‖h‖₁` there is an integrable simple function `g` with values in `Y` and `‖g‖_∞ ≤ 1` such
+that `r < ‖∫ g x (h x) dμ‖`. -/
+theorem MemLp.exists_simpleFunc_lt_enorm_integral_apply_of_lt_eLpNorm
+    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {h : α → X} (hh : MemLp h 1 μ)
+    {r : ℝ≥0∞} (hr : r < eLpNorm h 1 μ) :
+    ∃ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) ∧ Integrable g μ ∧
+      eLpNorm g ∞ μ ≤ 1 ∧ r < ‖∫ x, g x (h x) ∂μ‖ₑ := by
+  by_contra! H
+  -- Otherwise `‖∫ g x (h x)‖ ≤ r ‖g‖_∞` for every test `g`, so `‖h‖₁ ≤ r`.
+  refine hr.not_ge (hh.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top hY (q' := ∞)
+    ENNReal.one_ne_top fun g hgY hg ↦ ?_)
+  set a := eLpNorm g ∞ μ
+  have ha : a ≠ ∞ := (g.memLp_top μ).eLpNorm_ne_top
+  rcases eq_or_ne a 0 with ha0 | ha0
+  · have hg0 : (g : α → StrongDual 𝕜 X) =ᵐ[μ] 0 :=
+      (eLpNorm_eq_zero_iff (f := (g : α → StrongDual 𝕜 X)) (p := ∞) (μ := μ)
+        ENNReal.top_ne_zero).1 ha0
+    have hI : ∫ x, g x (h x) ∂μ = ∫ _, (0 : 𝕜) ∂μ :=
+      integral_congr_ae (hg0.mono fun x hx ↦ by simp [hx])
+    simp [hI]
+  -- Rescale `g` to essential norm one.
+  set c : 𝕜 := ((a.toReal⁻¹ : ℝ) : 𝕜)
+  have hc : ‖c‖ₑ = a⁻¹ := by
+    rw [← ofReal_norm, RCLike.norm_ofReal, abs_of_nonneg (by positivity),
+      ENNReal.ofReal_inv_of_pos (ENNReal.toReal_pos ha0 ha), ENNReal.ofReal_toReal ha]
+  have hcg : eLpNorm ⇑(c • g) ∞ μ ≤ 1 := by
+    rw [FunLike.coe_smul, eLpNorm_const_smul c (g : α → StrongDual 𝕜 X), hc,
+      ENNReal.inv_mul_cancel ha0 ha]
+  have hint : ∫ x, (c • g) x (h x) ∂μ = c • ∫ x, g x (h x) ∂μ := by
+    rw [← integral_smul]
+    exact integral_congr_ae (ae_of_all _ fun x ↦ by simp)
+  have key := H (c • g) (fun x ↦ Y.smul_mem c (hgY x)) (by simpa using hg.smul c) hcg
+  rw [hint, eNorm_smul, hc] at key
+  calc ‖∫ x, g x (h x) ∂μ‖ₑ = a * (a⁻¹ * ‖∫ x, g x (h x) ∂μ‖ₑ) := by
+        rw [← mul_assoc, ENNReal.mul_inv_cancel ha0 ha, one_mul]
+    _ ≤ a * r := by gcongr
+    _ = r * a := mul_comm _ _
+
+/-- Testing the truncation `1_S h'` of a representative `h'` of `h` against a `Y`-valued simple
+function `g` is testing `h` against `1_S g`. -/
+private theorem enorm_integral_apply_indicator_le {r : ℝ≥0∞} {h : α → X}
+    (hh : AEStronglyMeasurable h μ) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g r μ)
+    {S : Set α} (hS : MeasurableSet S) {g : SimpleFunc α (StrongDual 𝕜 X)} (hgY : ∀ x, g x ∈ Y)
+    (hg : Integrable g μ) :
+    ‖∫ x, g x (S.indicator (hh.mk h) x) ∂μ‖ₑ ≤ C * eLpNorm (S.indicator g) r μ := by
+  calc ‖∫ x, g x (S.indicator (hh.mk h) x) ∂μ‖ₑ = ‖∫ x, g.restrict S x (h x) ∂μ‖ₑ := by
+        congr 1
+        refine integral_congr_ae ?_
+        filter_upwards [hh.ae_eq_mk] with x hx
+        rw [g.restrict_apply hS]
+        by_cases hxS : x ∈ S <;> simp [hxS, hx]
+    _ ≤ C * eLpNorm (g.restrict S) r μ := by
+        refine hC _ (fun x ↦ ?_) (by rw [g.coe_restrict hS]; exact hg.indicator hS)
+        rw [g.restrict_apply hS]
+        by_cases hxS : x ∈ S
+        · simpa [hxS] using hgY x
+        · simp [hxS]
+    _ = C * eLpNorm (S.indicator g) r μ := by rw [g.coe_restrict hS]
+
+/-- **Norming by simple functions with values in a norming subspace, `q = ∞`.** On a σ-finite
+measure space, let `Y` be a linear subspace of `X⋆` that norms `X`. If an almost everywhere
+strongly measurable `h` satisfies `‖∫ g x (h x) dμ‖ ≤ C ‖g‖₁` for every integrable simple function
+`g` with values in `Y`, then `‖h‖_∞ ≤ C`. In particular `h ∈ L^∞(μ; X)` as soon as `C < ∞`. -/
+theorem AEStronglyMeasurable.eLpNorm_top_le_of_forall_enorm_integral_apply_le [SigmaFinite μ]
+    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {h : α → X}
+    (hh : AEStronglyMeasurable h μ) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g 1 μ) :
+    eLpNorm h ∞ μ ≤ C := by
+  set h' := hh.mk h
+  have hh' : StronglyMeasurable h' := hh.stronglyMeasurable_mk
+  rw [eLpNorm_congr_ae hh.ae_eq_mk]
+  -- Exhaust `h'` by its restrictions to the sets `{‖h'‖ ≤ N}`, which contain every point
+  -- eventually.
+  refine TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le hh'.aestronglyMeasurable
+    (A := fun N : ℕ ↦ {x | ‖h' x‖ ≤ N})
+    (fun N ↦ measurableSet_le hh'.norm.measurable measurable_const) (fun N ↦ ?_)
+    (ae_of_all _ fun x _ ↦ tendsto_natCast_atTop_atTop.eventually_ge_atTop ‖h' x‖)
+  set G := {x | ‖h' x‖ ≤ (N : ℝ)}
+  have hG : MeasurableSet G := measurableSet_le hh'.norm.measurable measurable_const
+  -- On each set `s` of finite measure, the case `q = 1` gives `‖1_s 1_G h'‖₁ ≤ C μ s`.
+  refine eLpNorm_top_le_of_forall_eLpNorm_indicator_le (hh'.indicator hG).aestronglyMeasurable
+    one_ne_zero fun s hs hμs ↦ ?_
+  have hF : MeasurableSet (s ∩ G) := hs.inter hG
+  have hFmem : MemLp ((s ∩ G).indicator h') 1 μ :=
+    memLp_indicator_of_forall_norm_le hh'.aestronglyMeasurable hF
+      ((measure_mono Set.inter_subset_left).trans_lt hμs).ne (fun _ hx ↦ hx.2) 1
+  rw [Set.indicator_indicator]
+  calc eLpNorm ((s ∩ G).indicator h') 1 μ ≤ C * μ (s ∩ G) := by
+        -- A test function `1_{s ∩ G} g` has `L¹` norm at most `μ (s ∩ G) ‖g‖_∞`.
+        refine hFmem.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top hY (q' := ∞)
+          ENNReal.one_ne_top fun g hgY hg ↦
+            (enorm_integral_apply_indicator_le hh hC hF hgY hg).trans ?_
+        rw [mul_assoc]
+        gcongr
+        simpa using (eLpNorm_indicator_le_measure_rpow_mul_eLpNorm_top (f := g)
+          (g.aestronglyMeasurable.indicator hF) 1).trans
+            (mul_le_mul_right (eLpNorm_mono_measure (g : α → _) Measure.restrict_le_self) _)
+    _ ≤ C * μ s ^ (1 / (1 : ℝ≥0∞).toReal) := by
+        rw [ENNReal.toReal_one, div_one, ENNReal.rpow_one]
+        gcongr
+        exact Set.inter_subset_left
+
+/-- **Norming by simple functions with values in a norming subspace.** On a σ-finite measure
+space, let `Y` be a linear subspace of `X⋆` that norms `X`, and let `q` and `q'` be Hölder
+conjugate. If an almost everywhere strongly measurable `h` satisfies
+`‖∫ g x (h x) dμ‖ ≤ C ‖g‖_{q'}` for every integrable simple function `g` with values in `Y`, then
+`‖h‖_q ≤ C`.
+
+Unlike `MemLp.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top`, `h` is not assumed to lie
+in `L^q`: for `q < ∞` the bound is first proved for the truncations of `h` to the sets where it is
+bounded inside a spanning set of the measure. -/
+theorem AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_apply_le [SigmaFinite μ]
+    (hY : ∀ x : X, ∀ r < ‖x‖, ∃ y ∈ Y, ‖y‖ ≤ 1 ∧ r < ‖y x‖) {q q' : ℝ≥0∞}
+    [hqq : q.HolderConjugate q'] {h : α → X} (hh : AEStronglyMeasurable h μ) {C : ℝ≥0∞}
+    (hC : ∀ g : SimpleFunc α (StrongDual 𝕜 X), (∀ x, g x ∈ Y) → Integrable g μ →
+      ‖∫ x, g x (h x) ∂μ‖ₑ ≤ C * eLpNorm g q' μ) :
+    eLpNorm h q μ ≤ C := by
+  rcases eq_or_ne q ∞ with rfl | hq
+  · obtain rfl : q' = 1 := (ENNReal.HolderConjugate.eq_top_iff_eq_one ∞ q').1 rfl
+    exact hh.eLpNorm_top_le_of_forall_enorm_integral_apply_le hY hC
+  set h' := hh.mk h
+  have hh' : StronglyMeasurable h' := hh.stronglyMeasurable_mk
+  rw [eLpNorm_congr_ae hh.ae_eq_mk]
+  refine Lp.eLpNorm_le_of_ae_tendsto (u := Filter.atTop)
+    (f := fun N ↦ (spanningSets μ N ∩ {x | ‖h' x‖ ≤ N}).indicator h')
+    (Filter.Eventually.of_forall fun N ↦ ?_)
+    (fun N ↦ (hh'.indicator (measurableSet_spanningSets_inter_norm_le hh' N)).aestronglyMeasurable)
+    hh'.aestronglyMeasurable
+    (ae_of_all _ fun x ↦ tendsto_indicator_spanningSets_inter_norm_le h' x)
+  -- Each truncation `1_S h'` lies in `L^q`, so the case `h ∈ L^q` applies to it.
+  set S := spanningSets μ N ∩ {x | ‖h' x‖ ≤ N}
+  have hS : MeasurableSet S := measurableSet_spanningSets_inter_norm_le hh' N
+  have hmem : MemLp (S.indicator h') q μ :=
+    memLp_indicator_of_forall_norm_le hh'.aestronglyMeasurable hS
+      ((measure_mono Set.inter_subset_left).trans_lt (measure_spanningSets_lt_top μ N)).ne
+      (fun _ hx ↦ hx.2) q
+  exact hmem.eLpNorm_le_of_forall_enorm_integral_apply_le_of_ne_top hY (q' := q') hq
+    fun g hgY hg ↦ (enorm_integral_apply_indicator_le hh hC hS hgY hg).trans
+      (by gcongr; exact eLpNorm_indicator_le (⇑g) hS.nullMeasurableSet)
+
+end NormingSubspace
 
 /-- If a continuous linear functional `Λ` on `L^q'(μ)` is integration against `h` at the class of
 `σ`, then `‖∫ h σ‖ ≤ ‖Λ‖ ‖σ‖_q'`. This is the hypothesis of the norming lemmas above. -/
@@ -916,53 +1339,63 @@ section DualitySet
 
 open TauCeti
 
-variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p : ℝ≥0∞} [Fact (1 ≤ p)]
+variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace 𝕜 H] {p : ℝ≥0∞}
+
+variable (𝕜) in
+/-- **The extremal function of an `Lᵖ` function.** For `1 ≤ p < ∞`, `q` Hölder conjugate to `p`
+and `u ∈ Lᵖ(μ)`, the function `|u| ^ (p - 2) u`, which vanishes where `u` does, is an element `Φ`
+of `L^q` with `‖Φ‖ ≤ ‖u‖ ^ (p - 1)` and `⟪u, Φ⟫ = |u| ^ p` almost everywhere. -/
+theorem exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul {q : ℝ≥0∞} [hpq : p.HolderConjugate q]
+    (hp : p ≠ ∞) (u : Lp H p μ) :
+    ∃ Φ : Lp H q μ, ‖Φ‖ ≤ ‖u‖ ^ (p.toReal - 1) ∧
+      (Φ =ᵐ[μ] fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x) ∧
+      ∀ᵐ x ∂μ, ⟪u x, Φ x⟫_𝕜 = ((‖u x‖ ^ p.toReal : ℝ) : 𝕜) := by
+  have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hpq.one_le
+  have hwq := (Lp.memLp u).eLpNorm_ofReal_rpow_sub_two_smul_le 𝕜 (q := q) hp
+  have hwmem := (Lp.memLp u).ofReal_rpow_sub_two_smul 𝕜 (q := q) hp
+  refine ⟨hwmem.toLp, ?_, hwmem.coeFn_toLp, ?_⟩
+  · rw [Lp.norm_toLp, Lp.norm_def, ENNReal.toReal_rpow]
+    exact ENNReal.toReal_mono
+      (ENNReal.rpow_ne_top_of_nonneg (by linarith) (Lp.eLpNorm_ne_top u)) hwq
+  · filter_upwards [hwmem.coeFn_toLp] with x hx
+    rw [hx]
+    exact inner_ofReal_rpow_sub_two_smul (by linarith) (u x)
 
 variable (𝕜) in
 /-- **An element of the duality set of an `Lᵖ` function.** For `1 ≤ p < ∞` and `u ∈ Lᵖ(μ)`, some
 element `f` of the duality set of `u` is the functional
 `v ↦ ‖u‖ ^ (2 - p) ∫ ⟪|u| ^ (p - 2) u, v⟫ dμ`, where `|u| ^ (p - 2) u` vanishes where `u` does. -/
-theorem exists_mem_dualitySet_apply_eq_integral (hp : p ≠ ∞) (u : Lp H p μ) :
+theorem exists_mem_dualitySet_apply_eq_integral [Fact (1 ≤ p)] (hp : p ≠ ∞) (u : Lp H p μ) :
     ∃ f ∈ dualitySet 𝕜 u, ∀ v : Lp H p μ, f v = ((‖u‖ ^ (2 - p.toReal) : ℝ) : 𝕜) *
       ∫ x, ⟪((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x, v x⟫_𝕜 ∂μ := by
   have hp1 : 1 ≤ p := Fact.out
-  have hr1 : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hp1
   -- The conjugate exponent `q`, with `1 / p + 1 / q = 1`.
   set q : ℝ≥0∞ := (1 - p⁻¹)⁻¹
   have : p.HolderConjugate q := ENNReal.HolderConjugate.inv_one_sub_inv' hp1
-  -- `w = |u| ^ (p - 2) u` lies in `L^q`, with `‖w‖_q ≤ ‖u‖_p ^ (p - 1)`.
-  set w : α → H := fun x ↦ ((‖u x‖ ^ (p.toReal - 2) : ℝ) : 𝕜) • u x
-  have hwq : eLpNorm w q μ ≤ eLpNorm u p μ ^ (p.toReal - 1) :=
-    eLpNorm_le_eLpNorm_rpow_toReal_sub_one hp
-      ((RCLike.continuous_ofReal.comp_aestronglyMeasurable
-        ((Lp.aestronglyMeasurable u).norm.aemeasurable.pow_const _).aestronglyMeasurable).smul
-        (Lp.aestronglyMeasurable u))
-      (ae_of_all _ fun x ↦ norm_ofReal_rpow_sub_two_smul_le p.toReal (u x))
-  have hwmem : MemLp w q μ :=
-    hwq.trans_lt (ENNReal.rpow_lt_top_of_nonneg (by linarith) (Lp.eLpNorm_ne_top u))
-  -- Integration against `w` has norm at most `‖u‖ ^ (p - 1)`, by Hölder.
-  have hgnorm : ‖hwmem.innerLpCLM 𝕜 (q' := p)‖ ≤ ‖u‖ ^ (p.toReal - 1) := by
-    refine (MemLp.norm_innerLpCLM_le hwmem).trans ?_
-    rw [Lp.norm_def, ENNReal.toReal_rpow]
-    exact ENNReal.toReal_mono
-      (ENNReal.rpow_ne_top_of_nonneg (by linarith) (Lp.eLpNorm_ne_top u)) hwq
-  refine ⟨((‖u‖ ^ (2 - p.toReal) : ℝ) : 𝕜) • hwmem.innerLpCLM 𝕜 (q' := p),
-    mem_dualitySet_iff_norm_le.2 ⟨?_, ?_⟩, fun v ↦ by simp [w]⟩
-  · have hwu : ∫ x, ⟪w x, u x⟫_𝕜 ∂μ = ((‖u‖ ^ p.toReal : ℝ) : 𝕜) := by
+  -- `Φ = |u| ^ (p - 2) u` lies in `L^q`, with `‖Φ‖_q ≤ ‖u‖_p ^ (p - 1)`.
+  obtain ⟨Φ, hΦ, hΦw, hΦu⟩ := exists_norm_le_rpow_and_ae_eq_rpow_sub_two_smul 𝕜 (q := q) hp u
+  -- Integration against `Φ` has norm at most `‖u‖ ^ (p - 1)`, by Hölder.
+  have hgnorm : ‖(Lp.memLp Φ).innerLpCLM 𝕜 (q' := p)‖ ≤ ‖u‖ ^ (p.toReal - 1) :=
+    (MemLp.norm_innerLpCLM_le _).trans hΦ
+  refine ⟨((‖u‖ ^ (2 - p.toReal) : ℝ) : 𝕜) • (Lp.memLp Φ).innerLpCLM 𝕜 (q' := p),
+    mem_dualitySet_iff_norm_le.2 ⟨?_, ?_⟩, fun v ↦ ?_⟩
+  · have hwu : ∫ x, ⟪Φ x, u x⟫_𝕜 ∂μ = ((‖u‖ ^ p.toReal : ℝ) : 𝕜) := by
       rw [← Lp.integral_norm_rpow_eq_norm_rpow (zero_lt_one.trans_le hp1).ne' hp,
         ← integral_ofReal]
-      refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-      dsimp only [w]
-      rw [← inner_conj_symm, inner_ofReal_rpow_sub_two_smul (by linarith), RCLike.conj_ofReal]
+      refine integral_congr_ae (hΦu.mono fun x hx ↦ ?_)
+      dsimp only
+      rw [← inner_conj_symm, hx, RCLike.conj_ofReal]
     rw [smul_apply, MemLp.innerLpCLM_apply, hwu, smul_eq_mul, ← RCLike.ofReal_mul,
       ← Real.rpow_add' (norm_nonneg _) (by norm_num)]
     norm_num
   · rw [norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-    calc ‖u‖ ^ (2 - p.toReal) * ‖hwmem.innerLpCLM 𝕜 (q' := p)‖
+    calc ‖u‖ ^ (2 - p.toReal) * ‖(Lp.memLp Φ).innerLpCLM 𝕜 (q' := p)‖
         ≤ ‖u‖ ^ (2 - p.toReal) * ‖u‖ ^ (p.toReal - 1) := by gcongr
       _ = ‖u‖ := by
         rw [← Real.rpow_add' (norm_nonneg _) (by norm_num)]
         norm_num
+  · rw [smul_apply, MemLp.innerLpCLM_apply, smul_eq_mul]
+    exact congrArg _ (integral_congr_ae (hΦw.mono fun x hx ↦ by simp only [hx]))
 
 end DualitySet
 

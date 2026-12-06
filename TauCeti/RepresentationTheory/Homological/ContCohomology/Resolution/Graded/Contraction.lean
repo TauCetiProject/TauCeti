@@ -117,20 +117,20 @@ noncomputable def ofGraded (X : TopRep.{max v w} k G) (ι : X ⟶ M) (hι : ∀ 
   ι := M.gradedCochainComplexLift ℳ hρ d hd hdd 0 ι hι
   proj := π ∘ₗ (M.gradedCochainComplexι ℳ hρ d hd hdd 0).hom.toLinearMap
   hom n := M.gradedCochainComplexRestrict ℳ hρ d hd hdd h hh (by push_cast; ring)
-  proj_ι x := by simp [ContIntertwiningMap.toContinuousLinearMap_apply, hπι]
+  proj_ι x := by simp [hπι]
   ι_proj_add_hom_d v := by
     apply gradedCochainComplexι_injective M ℳ hρ d hd hdd 0
     have hv := hdh v.val
     rw [hh₀ v.val v.property, map_zero, zero_add] at hv
     rw [map_add]
-    simp [ContIntertwiningMap.toContinuousLinearMap_apply, hv]
+    simp [hv]
   d_hom_add_hom_d n v := by
     apply gradedCochainComplexι_injective M ℳ hρ d hd hdd (n + 1)
     rw [map_add]
     simp [hdh, hπ n v.val v.property]
   continuous_proj :=
     (continuous_conj_restrict (hρ := hρ) (hd := hd) (hdd := hdd) hπc 0).congr fun p ↦ by
-      simp [ContIntertwiningMap.toContinuousLinearMap_apply]
+      simp
   continuous_hom n := (continuous_gradedCochainComplex_X_iff M ℳ hρ d hd hdd n _).2 <|
     (continuous_conj_restrict (hρ := hρ) (hd := hd) (hdd := hdd) hhc (n + 1)).congr fun p ↦ by
       simp

@@ -7,9 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 public import TauCeti.Analysis.PDE.Regularity.Harnack
+public import TauCeti.Analysis.PDE.Regularity.HigherIntegrability
 public import TauCeti.Analysis.PDE.Regularity.HolderContinuity
 public import TauCeti.Analysis.PDE.Regularity.Inhomogeneous
-import TauCeti.Analysis.PDE.Regularity.HigherIntegrability
+import TauCeti.Analysis.PDE.Regularity.LocalBoundedness.Basic
+import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.MeasureTheory.Measure.Restrict.Chain
 
 /-!
@@ -97,7 +99,7 @@ depends only on the dimension, so the constant does too.
 
 public section
 
-open MeasureTheory Metric Set TopologicalSpace TauCeti.MeasureTheory
+open MeasureTheory Metric Module Set TopologicalSpace TauCeti.MeasureTheory
 open scoped ENNReal NNReal InnerProductSpace
 
 namespace TauCeti.PDE
@@ -132,6 +134,7 @@ theorem exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllip
     exists_ae_value_le_add_mul_rpow_mul_sqrt_setIntegral (mu := mu) (lam := 1) (Lam := ratio)
   refine ⟨D, hD, fun {lam Lam Omega a u k x₀ R} h hratio ha hu hR hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonpos hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hbound h' ha' hu' hR hball
 
 /-- **Local boundedness of weak solutions (De Giorgi).** Fix a bound `ratio` for the ellipticity
@@ -159,6 +162,7 @@ theorem exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral_of_isUniformlyEllip
     exists_ae_abs_value_le_mul_rpow_mul_sqrt_setIntegral (mu := mu) (lam := 1) (Lam := ratio)
   refine ⟨D, hD, fun {lam Lam Omega a u x₀ R} h hratio ha hu hR hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hbound h' ha' hu' hR hball
 
 /-- **De Giorgi's theorem on a ball.** Fix a bound `ratio` for the ellipticity ratio. There are
@@ -192,6 +196,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_isUniformlyEllipticAE (rati
   · simp [ball_eq_empty.2 hr]
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero
     (Omega := ⟨ball x₀ (2 * r), isOpen_ball⟩) hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   -- The closed `r / 2`-thickening of `B(x₀, r)` lies in `B(x₀, 2r)`.
   have hthick : cthickening (r / 2) (ball x₀ r) ⊆ ball x₀ (2 * r) :=
     (cthickening_subset_of_subset _ ball_subset_closedBall).trans
@@ -237,6 +242,7 @@ theorem exists_ae_setAverage_rpow_rpow_inv_le_mul_value_of_isUniformlyEllipticAE
     (lam := 1) (Lam := ratio) hs hsn
   refine ⟨C, hC, fun {lam Lam Omega a u x₀ r} h hratio ha hu hu0 hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_nonneg hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   exact hweak h' ha' hu' hu0 hball
 
 /-- **Moser's Harnack inequality on a ball.** Fix a bound `ratio` for the ellipticity ratio.
@@ -279,6 +285,7 @@ theorem exists_ae_ae_value_le_mul_value_of_isUniformlyEllipticAE (ratio : ℝ) :
   · simp [ball_eq_empty.2 hr]
   obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero
     (Omega := ⟨ball x₀ (4 * r), isOpen_ball⟩) hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   have : 0 < √(Fintype.card ι : ℝ) := Real.sqrt_pos.2 (Nat.cast_pos.2 Fintype.card_pos)
   have hρ : 0 < r / (8 * √(Fintype.card ι : ℝ)) := by positivity
   refine ae_ae_le_pow_mul_of_forall_mem_closedBall hC₀.le hρ ?_ fun z hz => ?_
@@ -294,20 +301,23 @@ theorem exists_ae_ae_value_le_mul_value_of_isUniformlyEllipticAE (ratio : ℝ) :
     field_simp; ring
   linarith
 
-/-- **Meyers' higher integrability estimate.** Fix a bound `ratio` for the ellipticity ratio. In
-every dimension `n ≥ 1` there is `ε₀ > 0`, and for each `0 < ε ≤ ε₀` a constant `C`, depending
-only on `ratio`, `ε`, the dimension and the normalization of the additive Haar measure `mu`, such
-that the following holds. Let `a` be measurable and uniformly elliptic on `Ω` in the
-inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let
-`F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`, that is
+/-- **Meyers' higher integrability estimate.** In every dimension `n ≥ 1` there is a constant `A`,
+depending only on the dimension and the normalization of the additive Haar measure `mu`, with the
+following property. Fix a bound `ratio` for the ellipticity ratio and
+`0 < ε ≤ meyersGain n (A (1 + ratio²))`. There is a constant `C`, depending only on the
+dimension, the normalization of `mu`, `ratio` and `ε`, such that the following holds. Let `a` be
+measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`,
+`Λ ≤ ratio · λ`, not necessarily symmetric, let `F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` be a weak
+solution of `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ`, that is
 `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every `v ∈ H¹₀(Ω)`. Then for every ball `B(x₀, R) ⊆ Ω`,
 
 `⨍_{B(x₀, R/2)} ‖∇u‖^(2+ε) ≤ C ((⨍_{B(x₀, R)} ‖∇u‖²)^((2+ε)/2) + ⨍_{B(x₀, R)} (‖F‖/λ)^(2+ε))`.
 
 The averages are extended-valued. -/
 theorem exists_setLAverage_enorm_gradient_rpow_le_divergence_of_isUniformlyEllipticAE
-    [Nonempty ι] (ratio : ℝ) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ → ∃ C : ℝ≥0,
+    [Nonempty ι] :
+    ∃ A : ℝ≥0, ∀ ratio ε : ℝ, 0 < ε →
+      ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + ratio ^ 2)) → ∃ C : ℝ≥0,
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
         {lam Lam : ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
         {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
@@ -319,12 +329,13 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence_of_isUniformlyEllip
       ⨍⁻ x in ball x₀ (R / 2), ‖W1p.gradient u x‖ₑ ^ (2 + ε) ∂mu ≤
         C * ((⨍⁻ x in ball x₀ R, ‖W1p.gradient u x‖ₑ ^ (2 : ℝ) ∂mu) ^ ((2 + ε) / 2) +
           ⨍⁻ x in ball x₀ R, (‖F x‖ₑ / ENNReal.ofReal lam) ^ (2 + ε) ∂mu) := by
-  obtain ⟨ε₀, hε₀, hM⟩ := exists_setLAverage_enorm_gradient_rpow_le_divergence (mu := mu) ratio
-  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
-  obtain ⟨C, hC⟩ := hM ε hε hεle
+  obtain ⟨A, hM⟩ := exists_setLAverage_enorm_gradient_rpow_le_divergence (mu := mu)
+  refine ⟨A, fun ratio ε hε hεle => ?_⟩
+  obtain ⟨C, hC⟩ := hM ratio ε hε hεle
   refine ⟨C, fun {Omega a lam Lam F u x₀ R} h hratio ha hF hu hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   have key := hC h' (le_of_eq (mul_one ratio).symm) ha' (hF.const_smul lam⁻¹) hu' hball
   -- The datum `λ⁻¹ F` of the normalized equation has `‖λ⁻¹ F‖ / 1 = ‖F‖ / λ`.
   have hF' : ∀ x, ‖(lam⁻¹ • F) x‖ₑ / ENNReal.ofReal 1 = ‖F x‖ₑ / ENNReal.ofReal lam := fun x => by
@@ -332,16 +343,16 @@ theorem exists_setLAverage_enorm_gradient_rpow_le_divergence_of_isUniformlyEllip
       ENNReal.ofReal_inv_of_pos h.pos, div_eq_mul_inv, mul_comm]
   simpa only [hF'] using key
 
-/-- **Meyers' theorem: higher integrability of the gradient.** Fix a bound `ratio` for the
-ellipticity ratio. In every dimension `n ≥ 1` there is `ε₀ > 0`, depending only on `ratio` and
-the dimension, such that the following holds. Let `a` be measurable and uniformly elliptic on
-`Ω` in the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not necessarily
-symmetric, let `F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` satisfy `a(u, v) = -∫_Ω ⟪F, ∇v⟫` for every
-`v ∈ H¹₀(Ω)`. If `B(x₀, R) ⊆ Ω`, `0 < ε ≤ ε₀` and `F` lies in `L^{2+ε}(B(x₀, R))`, then `∇u`
-lies in `L^{2+ε}(B(x₀, R/2))`. -/
-theorem exists_memLp_gradient_ball_divergence_of_isUniformlyEllipticAE [Nonempty ι]
-    (ratio : ℝ) :
-    ∃ ε₀ : ℝ, 0 < ε₀ ∧ ∀ ε : ℝ, 0 < ε → ε ≤ ε₀ →
+/-- **Meyers' theorem: higher integrability of the gradient.** In every dimension `n ≥ 1` there is
+a constant `A`, depending only on the dimension and the normalization of `mu`, with the following
+property. Fix a bound `ratio` for the ellipticity ratio. Let `a` be measurable and uniformly
+elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`, `Λ ≤ ratio · λ`, not
+necessarily symmetric, let `F ∈ L²(Ω; ℝⁿ)`, and let `u ∈ H¹(Ω)` satisfy `a(u, v) = -∫_Ω ⟪F, ∇v⟫`
+for every `v ∈ H¹₀(Ω)`. If `B(x₀, R) ⊆ Ω`, `0 < ε ≤ meyersGain n (A (1 + ratio²))` and `F` lies
+in `L^{2+ε}(B(x₀, R))`, then `∇u` lies in `L^{2+ε}(B(x₀, R/2))`. -/
+theorem exists_memLp_gradient_ball_divergence_of_isUniformlyEllipticAE [Nonempty ι] :
+    ∃ A : ℝ≥0, ∀ ratio ε : ℝ, 0 < ε →
+      ε ≤ meyersGain (finrank ℝ (EuclideanSpace ℝ ι)) (A * (1 + ratio ^ 2)) →
       ∀ {Omega : Opens (EuclideanSpace ℝ ι)} {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
         {lam Lam : ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {u : W1p mu Omega 2}
         {x₀ : EuclideanSpace ℝ ι} {R : ℝ},
@@ -352,12 +363,13 @@ theorem exists_memLp_gradient_ball_divergence_of_isUniformlyEllipticAE [Nonempty
       ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
       MemLp F (ENNReal.ofReal (2 + ε)) (mu.restrict (ball x₀ R)) →
       MemLp (W1p.gradient u) (ENNReal.ofReal (2 + ε)) (mu.restrict (ball x₀ (R / 2))) := by
-  obtain ⟨ε₀, hε₀, hM⟩ := exists_memLp_gradient_ball_divergence (mu := mu) ratio
-  refine ⟨ε₀, hε₀, fun ε hε hεle => ?_⟩
+  obtain ⟨A, hM⟩ := exists_memLp_gradient_ball_divergence (mu := mu)
+  refine ⟨A, fun ratio ε hε hεle => ?_⟩
   intro Omega a lam Lam F u x₀ R h hratio ha hF hu hball hFp
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_divergence hratio ha hu
-  exact hM ε hε hεle h' (le_of_eq (mul_one ratio).symm) ha' (hF.const_smul lam⁻¹) hu' hball
+  rw [smul_zero, smul_zero] at hu'
+  exact hM ratio ε hε hεle h' (le_of_eq (mul_one ratio).symm) ha' (hF.const_smul lam⁻¹) hu' hball
     (hFp.const_smul lam⁻¹)
 
 /-! ### A right-hand side `f + ∂ᵢFⁱ` -/
@@ -397,6 +409,7 @@ theorem exists_ae_abs_value_le_mul_add_of_memLp_add_divergence_of_isUniformlyEll
   refine ⟨D, hD, fun {lam Lam Omega a f F u x₀ R} h hratio ha hf hF hu hR hball => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   refine (hbound h' ha' (hf.const_smul lam⁻¹) (hF.const_smul lam⁻¹) hu' hR hball).mono
     fun x hx => hx.trans_eq ?_
   -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
@@ -446,6 +459,7 @@ theorem exists_holderOnWith_preciseRepresentative_of_memLp_add_divergence_of_isU
   refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a f F u K R} h hratio ha hf hF hu hR hRK => ?_⟩
   obtain ⟨a', h', ha', hu'⟩ :=
     h.exists_uniformlyEllipticOn_energyFormH1_eq_add_divergence hratio ha hu
+  rw [smul_zero, smul_zero] at hu'
   have key := hhol h' ha' (hf.const_smul lam⁻¹) (hF.const_smul lam⁻¹) hu' hR hRK
   -- The normalized data `λ⁻¹ f` and `λ⁻¹ F` have norms `‖f‖ / λ` and `‖F‖ / λ`.
   simp only [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm, norm_inv,

@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.Galois.Basic
 public import Mathlib.FieldTheory.KrullTopology
 public import Mathlib.FieldTheory.PurelyInseparable.PerfectClosure
 public import TauCeti.Algebra.Group.Subgroup.ZPowers
+import TauCeti.FieldTheory.Normal.Embeddings
 import Mathlib.FieldTheory.Galois.Infinite
 import Mathlib.RingTheory.Invariant.Basic
 import Mathlib.Topology.Algebra.OpenSubgroup
@@ -36,7 +37,8 @@ With no hypothesis on `M / K`, the fixers of an arbitrary join of intermediate f
 automorphisms fixing each of them.
 
 The correspondence is equivariant for conjugation: the fixed field of a conjugate subgroup is the
-image of the fixed field under the conjugating automorphism.
+image of the fixed field under the conjugating automorphism. Hence, over a normal extension, a
+normal subgroup fixes a normal subextension.
 
 The correspondence between subgroups and their fixed fields also holds with no hypothesis on
 `M / K` at all, provided the subgroup is finite: Artin's theorem makes `M` finite Galois over the
@@ -74,6 +76,8 @@ the closure of `H`.
 * `Subgroup.fixedField_iInf` and `Subgroup.fixedField_iSup`
 * `Subgroup.fixedField_sup_eq_top_iff`
 * `Subgroup.fixedField_map_conj`
+* `IntermediateField.normal_fixedField`: the fixed field of a normal subgroup is normal, over a
+  normal extension of any degree
 * `IntermediateField.fixingSubgroup_inf`
 * `IntermediateField.fixingSubgroup_iSup`
 * `IntermediateField.fixingSubgroup_isClosed_of_isAlgebraic`
@@ -83,9 +87,16 @@ the closure of `H`.
 * `IntermediateField.fixingSubgroup_inf_separableClosure`
 * `IntermediateField.fixedField_fixingSubgroup`: the correspondence over an intermediate field
   with Galois extension above it, without a Galois assumption on the original base
+* `IntermediateField.fixingSubgroup_eq_top_iff` and `IntermediateField.fixingSubgroup_eq_bot_iff`:
+  in a Galois extension only `⊥` has fixing subgroup `⊤`, and, when `M / E` is Galois, only `⊤`
+  has trivial fixing subgroup.
+* `InfiniteGalois.fixingSubgroup_injective`: in a Galois extension, possibly infinite, an
+  intermediate field is determined by its fixing subgroup.
 * `IntermediateField.fixingSubgroup_fixedField_of_finite`
 * `IntermediateField.finiteDimensional_fixedField` and `IntermediateField.isGalois_fixedField`:
   Artin's theorem on the fixed field of a finite subgroup, with no hypothesis on `M / K`
+* `IntermediateField.finiteIndex_fixingSubgroup`: a finite-degree intermediate field has a
+  finite-index fixing subgroup
 * `IntermediateField.finite_of_finiteDimensional_fixedField`
 * `IntermediateField.fixedField_le_iff_fixingSubgroup_le_of_isClosed` and
   `IntermediateField.finiteDimensional_fixedField_of_isOpen`: the infinite Galois correspondence
@@ -163,6 +174,20 @@ theorem fixedField_fixingSubgroup (E : IntermediateField K M) [IsGalois E M] :
     exact y.property
   · exact (le_fixedField_iff_le_fixingSubgroup _ _).mpr le_rfl
 
+/-- In a Galois extension, an intermediate field is fixed by every automorphism exactly when it
+is `⊥`. -/
+theorem fixingSubgroup_eq_top_iff [IsGalois K M] {E : IntermediateField K M} :
+    E.fixingSubgroup = ⊤ ↔ E = ⊥ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ fixingSubgroup_bot⟩
+  rw [← fixedField_fixingSubgroup E, h, InfiniteGalois.fixedField_bot]
+
+/-- An intermediate field `E` with `M / E` Galois is fixed by no automorphism other than the
+identity exactly when it is `⊤`. -/
+theorem fixingSubgroup_eq_bot_iff {E : IntermediateField K M} [IsGalois E M] :
+    E.fixingSubgroup = ⊥ ↔ E = ⊤ := by
+  refine ⟨fun h ↦ ?_, fun h ↦ h ▸ fixingSubgroup_top⟩
+  rw [← fixedField_fixingSubgroup E, h, fixedField_bot]
+
 /-- **A finite group of automorphisms is the whole fixing subgroup of its fixed field.** Every
 `K`-automorphism of `M` that fixes `M ^ H` pointwise already lies in `H`.
 
@@ -175,7 +200,7 @@ theorem fixingSubgroup_fixedField_of_finite (H : Subgroup (M ≃ₐ[K] M)) [Fini
   refine le_antisymm (fun σ hσ ↦ ?_) ((le_fixedField_iff_le_fixingSubgroup _ _).mp le_rfl)
   rw [mem_fixingSubgroup_iff] at hσ
   obtain ⟨g, hg⟩ := FixedPoints.toAlgAut_surjective H M
-    (AlgEquiv.ofRingEquiv (f := σ.toRingEquiv) fun x ↦ hσ x x.property)
+    (AlgEquiv.ofCommutes (e := σ.toRingEquiv) fun x ↦ hσ x x.property)
   have hgσ : (g : M ≃ₐ[K] M) = σ := AlgEquiv.ext fun z ↦ congrArg (fun τ ↦ τ z) hg
   exact hgσ ▸ g.property
 
@@ -240,6 +265,17 @@ theorem finrank_fixedField_stabilizer_of_isOpen [IsGalois K M] {X : Type*}
   rw [finrank_fixedField_of_isOpen hx, MulAction.index_stabilizer, Nat.card_coe_set_eq]
 
 end IntermediateField
+
+namespace InfiniteGalois
+
+/-- In a Galois extension `E/F`, possibly infinite, an intermediate field is determined by its
+fixing subgroup. -/
+theorem fixingSubgroup_injective {F E : Type*} [Field F] [Field E] [Algebra F E] [IsGalois F E] :
+    Function.Injective (IntermediateField.fixingSubgroup : IntermediateField F E → _) :=
+  Function.LeftInverse.injective (g := IntermediateField.fixedField)
+    fun L ↦ fixedField_fixingSubgroup L
+
+end InfiniteGalois
 
 namespace Subgroup
 
@@ -408,6 +444,15 @@ of the automorphism group of the finite extension `M / E`. -/
 instance finite_fixingSubgroup (E : IntermediateField K M) [FiniteDimensional E M] :
     Finite (fixingSubgroup E) :=
   .of_equiv _ (fixingSubgroupEquiv E).symm.toEquiv
+
+/-- The fixing subgroup of a finite-degree intermediate field has finite index, with no
+hypothesis on `M / K`. -/
+instance finiteIndex_fixingSubgroup (E : IntermediateField K M) [FiniteDimensional K E] :
+    E.fixingSubgroup.FiniteIndex := by
+  rw [← E.fieldRange_val, ← TauCeti.FieldTheory.stabilizer_algHom_eq_fixingSubgroup E.val]
+  have : Finite ((M ≃ₐ[K] M) ⧸ MulAction.stabilizer (M ≃ₐ[K] M) E.val) :=
+    .of_equiv _ (MulAction.orbitEquivQuotientStabilizer (M ≃ₐ[K] M) E.val)
+  exact Subgroup.finiteIndex_of_finite_quotient
 
 /-- **A group of automorphisms whose fixed field has finite codegree is finite.** Thus a subgroup
 of `K`-automorphisms cannot be infinite when `M` is finite over its fixed field. -/
@@ -619,6 +664,16 @@ theorem fixedField_stabilizer_smul {X : Type*} [MulAction (M ≃ₐ[K] M) X]
       (fixedField (MulAction.stabilizer (M ≃ₐ[K] M) x)).map σ.toAlgHom := by
   rw [MulAction.stabilizer_smul_eq_stabilizer_map_conj, MulEquiv.toMonoidHom_eq_coe,
     Subgroup.fixedField_map_conj]
+
+/-- **The fixed field of a normal subgroup is normal** over `K`, for a normal extension `M / K`
+of any degree, separable or not: for `τ ∈ H` and `σ ∈ Gal(M/K)` also `σ⁻¹ τ σ ∈ H`, so `σ` maps
+`fixedField H` into itself. Mathlib's `IsGalois.of_fixedField_normal_subgroup` is the case of a
+Galois extension `M / K`, where the fixed field is moreover separable. -/
+instance normal_fixedField [Normal K M] (H : Subgroup (M ≃ₐ[K] M)) [hH : H.Normal] :
+    Normal K (fixedField H) :=
+  normal_iff_forall_map_le'.mpr <| by
+    rintro σ _ ⟨x, hx, rfl⟩ τ
+    exact (AlgEquiv.symm_apply_eq σ).mp (hx ⟨σ⁻¹ * τ * σ, hH.conj_mem' τ.val τ.property σ⟩)
 
 end IntermediateField
 

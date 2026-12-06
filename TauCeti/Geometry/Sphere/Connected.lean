@@ -20,8 +20,10 @@ normed spaces of dimension at least two are connected. In particular, the unit s
 `EuclideanSpace ℝ ι` is connected when `ι` has at least two elements.
 `TauCeti.connectedSpace_sphere` and `TauCeti.connectedSpace_euclideanSphere` supply the
 connected-space instances used by covering-space, separation and orientation arguments on spheres,
-independently of their manifold structure. Every sphere of nonzero radius in a real normed space of
-rank greater than one also contains a point distinct from any given antipodal pair
+independently of their manifold structure, and the instance
+`TauCeti.pathConnectedSpace_euclideanSphere` makes the unit spheres of
+`EuclideanSpace ℝ (Fin (n + 2))` path-connected spaces. Every sphere of nonzero radius in a real
+normed space of rank greater than one also contains a point distinct from any given antipodal pair
 (`TauCeti.exists_sphere_ne_and_ne_neg_of_one_lt_rank`, `TauCeti.exists_sphere_ne_and_ne_neg`).
 -/
 
@@ -84,5 +86,13 @@ theorem connectedSpace_euclideanSphere {ι : Type*} [Fintype ι] (hι : 1 < Fint
   isConnected_iff_connectedSpace.1 <| isConnected_sphere (by
     rw [← finrank_eq_rank, finrank_euclideanSpace]
     exact_mod_cast hι) 0 zero_le_one
+
+/-- The unit sphere about any point of `EuclideanSpace ℝ (Fin (n + 2))`, of dimension at least two,
+is path-connected. In particular the unit circle of `ℝ²` is path-connected. -/
+instance pathConnectedSpace_euclideanSphere (n : ℕ) (x : EuclideanSpace ℝ (Fin (n + 2))) :
+    PathConnectedSpace (sphere x 1) :=
+  isPathConnected_iff_pathConnectedSpace.1 <| isPathConnected_sphere (by
+    rw [← finrank_eq_rank, finrank_euclideanSpace_fin]
+    exact_mod_cast (by omega : 1 < n + 2)) x zero_le_one
 
 end TauCeti

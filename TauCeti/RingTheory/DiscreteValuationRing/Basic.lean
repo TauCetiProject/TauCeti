@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Ideal.Quotient.HasFiniteQuotients.Basic
 public import Mathlib.RingTheory.LocalRing.Quotient
 import Mathlib.RingTheory.Ideal.GoingUp
 import Mathlib.RingTheory.Ideal.IsPrincipalPowQuotient
+import TauCeti.Algebra.CharP.LocalRing
 
 /-!
 # Powers of the maximal ideal of a discrete valuation ring
@@ -35,6 +36,12 @@ which a natural number generates a positive power of the maximal ideal has chara
   `c * ϖ ^ n ∈ 𝔪 ^ (n + 1)` for a uniformizer `ϖ`, then `c ∈ 𝔪`.
 * `TauCeti.IsDiscreteValuationRing.mem_maximalIdeal_pow_iff_le_addVal`: `x ∈ 𝔪 ^ n` is
   `n ≤ addVal x`.
+* `TauCeti.IsDiscreteValuationRing.one_le_addVal_natCast_ringChar`: the residue characteristic
+  `p` has `1 ≤ addVal p`.
+* `TauCeti.IsDiscreteValuationRing.addVal_natCast_eq_factorization_nsmul`: for `n ≠ 0`,
+  `addVal n = v_p(n) • addVal p` for the residue characteristic `p`.
+* `Irreducible.dvd_iff_forall_pow_dvd`: in a DVR with uniformizer `ξ`,
+  `x ∣ y` iff every power of `ξ` dividing `x` divides `y`.
 * `TauCeti.IsDiscreteValuationRing.addVal_eq_multiplicity_span_singleton`: for `x ≠ 0`,
   `addVal x` is the multiplicity of `𝔪` in the ideal `(x)`.
 * `TauCeti.IsDiscreteValuationRing.addVal_eq_one_iff_irreducible`: the uniformizers are the
@@ -61,10 +68,19 @@ which a natural number generates a positive power of the maximal ideal has chara
 * `Irreducible.notMem_maximalIdeal_sq`: a uniformizer does not lie in `𝔪 ^ 2`.
 * `TauCeti.IsDiscreteValuationRing.infinite`: a discrete valuation ring is infinite, since the
   powers of a uniformizer are pairwise distinct.
+* `TauCeti.IsDiscreteValuationRing.injective_of_not_isNilpotent_map`: a ring map to a semiring
+  that sends a uniformizer `x` to a non-nilpotent element is injective.
 * `TauCeti.IsDiscreteValuationRing.injective_of_map_ne_zero`: a ring map to a reduced semiring
   that sends a uniformizer `x` to a nonzero element is injective.
+* `TauCeti.IsDiscreteValuationRing.injective_algebraMap_of_irreducible`: the algebra map to a
+  nontrivial reduced algebra is injective when it sends a uniformizer to a unit.
 * `TauCeti.IsDiscreteValuationRing.map_dvd_iff`: a ring map to a cancellative commutative
   semiring that sends a uniformizer `x` to a nonzero nonunit reflects divisibility.
+* `TauCeti.IsDiscreteValuationRing.isLocalHom_of_not_isUnit_map`: a ring map to a semiring that
+  sends a uniformizer to a nonunit is local.
+* `TauCeti.IsDiscreteValuationRing.inv_mul_algebraMap_mem_range_iff`: for a uniformizer `ϖ`
+  with nonzero image `π` in a field, `π⁻¹ r` lies in the image of the ring exactly when `r` lies
+  in the maximal ideal.
 * `TauCeti.IsDiscreteValuationRing.faithfulSMul_of_isIntegral`: an integral extension of a ring
   of dimension at most one in a discrete valuation ring is injective.
 * `TauCeti.IsDiscreteValuationRing.charZero_of_span_natCast_eq_maximalIdeal_pow`: if
@@ -108,6 +124,43 @@ theorem mem_maximalIdeal_pow_iff_le_addVal {n : ℕ} {x : S} :
   obtain ⟨ϖ, hϖ⟩ := _root_.IsDiscreteValuationRing.exists_irreducible S
   rw [hϖ.maximalIdeal_eq, Ideal.span_singleton_pow, Ideal.mem_span_singleton,
     ← _root_.IsDiscreteValuationRing.addVal_le_iff_dvd, hϖ.addVal_pow]
+
+variable (S) in
+/-- The residue characteristic of a discrete valuation ring has positive additive valuation. -/
+theorem one_le_addVal_natCast_ringChar :
+    1 ≤ _root_.IsDiscreteValuationRing.addVal S (ringChar (ResidueField S) : S) := by
+  simpa using mem_maximalIdeal_pow_iff_le_addVal (n := 1).mp
+    (by simpa using natCast_ringChar_mem_maximalIdeal S)
+
+/-- The additive valuation of a nonzero natural number `n` in a discrete valuation ring is
+`v_p(n) v(p)` for the residue characteristic `p`. This needs no hypothesis `(n : S) ≠ 0`: in equal
+characteristic both sides are `⊤` exactly when `p ∣ n`, and in residue characteristic zero both
+sides vanish. -/
+theorem addVal_natCast_eq_factorization_nsmul {n : ℕ} (hn : n ≠ 0) :
+    _root_.IsDiscreteValuationRing.addVal S (n : S) =
+      n.factorization (ringChar (ResidueField S)) •
+        _root_.IsDiscreteValuationRing.addVal S (ringChar (ResidueField S) : S) := by
+  rcases CharP.char_is_prime_or_zero (ResidueField S) (ringChar (ResidueField S)) with hp | hp0
+  · have hu : IsUnit ((n / ringChar (ResidueField S) ^
+        n.factorization (ringChar (ResidueField S)) : ℕ) : S) :=
+      isUnit_natCast_iff_not_dvd.mpr (Nat.not_dvd_ordCompl hp hn)
+    conv_lhs => rw [← Nat.ordProj_mul_ordCompl_eq_self n (ringChar (ResidueField S))]
+    rw [Nat.cast_mul, Nat.cast_pow, _root_.IsDiscreteValuationRing.addVal_mul,
+      _root_.IsDiscreteValuationRing.addVal_pow,
+      _root_.IsDiscreteValuationRing.addVal_eq_zero_iff.mpr hu, add_zero]
+  · rw [hp0, Nat.factorization_zero_right, zero_smul,
+      _root_.IsDiscreteValuationRing.addVal_eq_zero_iff]
+    exact isUnit_natCast_iff_not_dvd.mpr (by rwa [hp0, zero_dvd_iff])
+
+/-- In a discrete valuation ring with uniformizer `ξ`, `x ∣ y` if and only if every power of `ξ`
+dividing `x` also divides `y`. -/
+theorem _root_.Irreducible.dvd_iff_forall_pow_dvd {ξ x y : S} (hξ : Irreducible ξ) :
+    x ∣ y ↔ ∀ m : ℕ, ξ ^ m ∣ x → ξ ^ m ∣ y := by
+  refine ⟨fun hxy m hmx ↦ hmx.trans hxy, fun h ↦ ?_⟩
+  rw [← _root_.IsDiscreteValuationRing.addVal_le_iff_dvd, ← ENat.forall_natCast_le_iff_le]
+  intro m hm
+  rw [← hξ.addVal_pow m, _root_.IsDiscreteValuationRing.addVal_le_iff_dvd] at hm ⊢
+  exact h m hm
 
 /-- Equality of two classes modulo a maximal-ideal power is measured by the additive valuation
 of the difference of their representatives. -/
@@ -245,14 +298,20 @@ section Map
 
 variable {T F : Type*} [FunLike F S T] {x : S}
 
-/-- A ring map from a discrete valuation ring to a reduced semiring is injective as soon as it
-does not kill a uniformizer. -/
-theorem injective_of_map_ne_zero [Semiring T] [IsReduced T] [RingHomClass F S T] (f : F)
-    (hx : Irreducible x) (hfx : f x ≠ 0) : Function.Injective f := by
+/-- A ring map from a discrete valuation ring to a semiring is injective as soon as the image of
+a uniformizer is not nilpotent. -/
+theorem injective_of_not_isNilpotent_map [Semiring T] [RingHomClass F S T] (f : F)
+    (hx : Irreducible x) (hfx : ¬IsNilpotent (f x)) : Function.Injective f := by
   refine (injective_iff_map_eq_zero f).mpr fun t ht ↦ by_contra fun ht₀ ↦ ?_
   obtain ⟨j, w, rfl⟩ := _root_.IsDiscreteValuationRing.eq_unit_mul_pow_irreducible ht₀ hx
   rw [map_mul, map_pow, (w.isUnit.map f).mul_right_eq_zero] at ht
-  exact pow_ne_zero j hfx ht
+  exact hfx ⟨j, ht⟩
+
+/-- A ring map from a discrete valuation ring to a reduced semiring is injective as soon as it
+does not kill a uniformizer. -/
+theorem injective_of_map_ne_zero [Semiring T] [IsReduced T] [RingHomClass F S T] (f : F)
+    (hx : Irreducible x) (hfx : f x ≠ 0) : Function.Injective f :=
+  injective_of_not_isNilpotent_map f hx (by rwa [isNilpotent_iff_eq_zero])
 
 /-- Let `f` be a ring map from a discrete valuation ring to a cancellative commutative semiring
 sending a uniformizer `x` to a nonzero nonunit. Then `f a` divides `f b` exactly when `a`
@@ -272,7 +331,37 @@ theorem map_dvd_iff [CommSemiring T] [IsCancelMulZero T] [RingHomClass F S T] (f
     v.isUnit.mul_left_dvd, w.isUnit.dvd_mul_left] at h ⊢
   exact pow_dvd_pow x ((pow_dvd_pow_iff hfx₀ hfx).mp h)
 
+/-- A ring map from a discrete valuation ring to a semiring sending a uniformizer `x` to a nonunit
+is local: every nonunit is a multiple of `x`. -/
+theorem isLocalHom_of_not_isUnit_map [Semiring T] [RingHomClass F S T] (f : F)
+    (hx : Irreducible x) (hfx : ¬IsUnit (f x)) : IsLocalHom f := by
+  refine ⟨fun a ha ↦ by_contra fun h ↦ hfx ?_⟩
+  obtain ⟨b, rfl⟩ := (hx.residue_eq_zero_iff_dvd a).1 ((residue_eq_zero_iff a).2 h)
+  rw [map_mul] at ha
+  exact (((Commute.all x b).map f).isUnit_mul_iff.1 ha).1
+
+/-- A uniformizer `ϖ` of a discrete valuation ring `S` mapping to a unit `π` of a nontrivial
+reduced `S`-algebra `K` makes `algebraMap S K` injective. -/
+theorem injective_algebraMap_of_irreducible {K : Type*} [Semiring K] [Nontrivial K] [IsReduced K]
+    [Algebra S K] {ϖ : S} (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) :
+    Function.Injective (algebraMap S K) :=
+  injective_of_map_ne_zero _ hϖ (hπ ▸ π.ne_zero)
+
 end Map
+
+/-- Let `ϖ` be a uniformizer of a discrete valuation ring `S` with image the unit `π` of a field
+`K`. Then `π⁻¹ r` lies in the image of `S` exactly when `r` lies in the maximal ideal. -/
+theorem inv_mul_algebraMap_mem_range_iff {K : Type*} [Field K] [Algebra S K] {ϖ : S}
+    (hϖ : Irreducible ϖ) {π : Kˣ} (hπ : algebraMap S K ϖ = π) (r : S) :
+    (π : K)⁻¹ * algebraMap S K r ∈ (algebraMap S K).range ↔ r ∈ maximalIdeal S := by
+  have hinj := injective_algebraMap_of_irreducible hϖ hπ
+  rw [hϖ.maximalIdeal_eq, Ideal.mem_span_singleton', RingHom.mem_range]
+  constructor
+  · rintro ⟨x, hx⟩
+    refine ⟨x, hinj ?_⟩
+    rw [map_mul, hx, hπ, mul_right_comm, inv_mul_cancel₀ π.ne_zero, one_mul]
+  · rintro ⟨x, rfl⟩
+    exact ⟨x, by rw [map_mul, hπ, mul_comm (algebraMap S K x), inv_mul_cancel_left₀ π.ne_zero]⟩
 
 /-- An integral extension of a ring of dimension at most one in a discrete valuation ring is
 injective: its kernel is a prime strictly below the contraction of the maximal ideal. -/

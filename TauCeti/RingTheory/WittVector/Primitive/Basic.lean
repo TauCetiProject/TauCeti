@@ -30,7 +30,7 @@ of a primitive element of degree one.
 
 The remaining results assume that `S` has characteristic `p`, that every topologically nilpotent
 element of `S` lies in the Jacobson radical (for instance, `S` is adically complete with respect to
-an open ideal, by `topologicalNilradical_le_jacobson_bot`), and that the topology of `S` is linear.
+an open ideal, by `topologicalNilradical_le_jacobson`), and that the topology of `S` is linear.
 In characteristic `p` the first Witt coordinate of a product is `(x y)₁ = x₀ ^ p y₁ + y₀ ^ p x₁`
 (`WittVector.mul_coeff_one_charP`). So when `ξ₀` lies in the Jacobson radical, `y ξ` is
 distinguished exactly when `y` is a unit and `ξ` is distinguished, with no topology involved.
@@ -64,8 +64,11 @@ to construct the untilt `𝕎 R⁺ ⧸ (ξ)`.
   over a nonzero ring no element of `(p ^ 2)` and no Teichmüller representative is.
 * `WittVector.isDistinguished_sum_teichmuller_pow_of_pow_eq_one`: a Teichmüller geometric sum
   for a `p`-th root of one is distinguished.
+* `WittVector.isDistinguished_map_iff`: local ring homomorphisms, such as ring isomorphisms,
+  preserve and reflect distinguished elements.
 * `WittVector.IsPrimitive.map`, `WittVector.IsPrimitive.frobenius`: functoriality and Frobenius;
-  `WittVector.isDistinguished_frobenius_iff`: Frobenius preserves and reflects distinguishedness.
+  `WittVector.isDistinguished_frobenius_iff`, `WittVector.isDistinguished_frobeniusEquiv_pow_iff`:
+  Frobenius and its iterates preserve and reflect distinguishedness.
 * `WittVector.isPrimitive_p_add_teichmuller_mul`,
   `WittVector.isPrimitive_p_add_teichmuller_mul_of_isAdic`,
   `WittVector.isDistinguished_p_add_teichmuller_mul_of_isAdicComplete`: `p + [ϖ] α` is primitive
@@ -176,6 +179,13 @@ theorem IsDistinguished.map {S' : Type*} [CommRing S'] {ξ : 𝕎 S} (h : ξ.IsD
   rw [isDistinguished_iff, map_coeff]
   exact IsUnit.map f h
 
+/-- A local ring homomorphism `f`, such as a ring isomorphism, preserves and reflects
+distinguished Witt vectors: `W(f) ξ` is distinguished exactly when `ξ` is. -/
+@[simp]
+theorem isDistinguished_map_iff {S' : Type*} [CommRing S'] (f : S →+* S') [IsLocalHom f]
+    (ξ : 𝕎 S) : (map f ξ).IsDistinguished ↔ ξ.IsDistinguished := by
+  rw [isDistinguished_iff, isDistinguished_iff, map_coeff, isUnit_map_iff]
+
 /-- A continuous ring homomorphism carries primitive Witt vectors to primitive Witt vectors. -/
 theorem IsPrimitive.map [TopologicalSpace S] {S' : Type*} [CommRing S'] [TopologicalSpace S']
     {ξ : 𝕎 S} (h : ξ.IsPrimitive) {f : S →+* S'} (hf : Continuous f) : (map f ξ).IsPrimitive :=
@@ -192,6 +202,12 @@ theorem not_isDistinguished_teichmuller [Nontrivial S] (a : S) :
 section CharP
 
 variable [CharP S p]
+
+/-- In characteristic `p`, the shift `ξ.shift 1` of a distinguished Witt vector is a unit. -/
+theorem IsDistinguished.isUnit_shift_one {ξ : 𝕎 S} (h : ξ.IsDistinguished) :
+    IsUnit (ξ.shift 1) := by
+  rw [isUnit_iff_isUnit_coeff_zero, shift_coeff, add_zero]
+  exact isDistinguished_iff.mp h
 
 /-- In characteristic `p`, `[a] + p u` is distinguished exactly when `u₀` is a unit. -/
 @[simp]
@@ -227,6 +243,15 @@ theorem isDistinguished_frobenius_iff {ξ : 𝕎 S} :
   rw [isDistinguished_iff, isDistinguished_iff, coeff_frobenius_charP,
     isUnit_pow_iff hp.out.ne_zero]
 
+/-- Over a perfect ring of characteristic `p`, every power of `WittVector.frobeniusEquiv` preserves
+and reflects distinguishedness. -/
+theorem isDistinguished_frobeniusEquiv_pow_iff [PerfectRing S p] (n : ℕ) {ξ : 𝕎 S} :
+    ((frobeniusEquiv p S ^ n) ξ).IsDistinguished ↔ ξ.IsDistinguished := by
+  induction n with
+  | zero => rw [pow_zero, RingAut.one_apply]
+  | succ n ih =>
+    rw [pow_succ', RingAut.mul_apply, frobeniusEquiv_apply, isDistinguished_frobenius_iff, ih]
+
 /-- In characteristic `p`, the Witt vector Frobenius carries primitive elements to primitive
 elements: it raises every Witt coordinate to the `p`-th power. -/
 theorem IsPrimitive.frobenius [TopologicalSpace S] {ξ : 𝕎 S} (h : ξ.IsPrimitive) :
@@ -261,7 +286,8 @@ adically complete with respect to an open ideal). If `ϖ` is topologically nilpo
 Definition 3.15). -/
 theorem isPrimitive_p_add_teichmuller_mul {ϖ : S} (hϖ : IsTopologicallyNilpotent ϖ)
     (α : 𝕎 S) : ((p : 𝕎 S) + teichmuller p ϖ * α).IsPrimitive := by
-  obtain ⟨w, hw⟩ := exists_eq_teichmuller_add_verschiebung (teichmuller p ϖ * α)
+  have hw := eq_teichmuller_add_verschiebung_shift (teichmuller p ϖ * α)
+  generalize (teichmuller p ϖ * α).shift 1 = w at hw
   have hw₀ : w.coeff 0 = (teichmuller p ϖ * α).coeff 1 := by
     rw [hw, teichmuller_add_verschiebung_coeff_succ]
   have h : (p : 𝕎 S) + teichmuller p ϖ * α =
@@ -275,8 +301,7 @@ theorem isPrimitive_p_add_teichmuller_mul {ϖ : S} (hϖ : IsTopologicallyNilpote
   · rw [isDistinguished_iff, teichmuller_add_verschiebung_coeff_succ, add_coeff_zero,
       one_coeff_zero, hw₀, mul_coeff_one_charP, teichmuller_coeff_pos p ϖ 1 one_pos, mul_zero,
       add_zero]
-    exact ((hϖ.pow hp.out.ne_zero).mul_right _).isUnit_add_left
-      (by simpa only [Ideal.jacobson_bot] using hS) isUnit_one
+    exact (((hϖ.pow hp.out.ne_zero).mul_right _).isUnit_add_left_iff hS).mpr isUnit_one
 
 /-- **Primitivity is invariant under multiplication by units.** This holds when `S` has
 characteristic `p` and a linear topology, and its topological nilradical lies in the Jacobson
@@ -289,9 +314,9 @@ theorem isPrimitive_units_mul (u : (𝕎 S)ˣ) {ξ : 𝕎 S} :
   intro u ξ h
   refine ⟨by rw [mul_coeff_zero]; exact h.isTopologicallyNilpotent_coeff_zero.mul_left _, ?_⟩
   rw [isDistinguished_iff, mul_coeff_one_charP]
-  exact ((h.isTopologicallyNilpotent_coeff_zero.pow hp.out.ne_zero).mul_right _).isUnit_add_left
-      (by simpa only [Ideal.jacobson_bot] using hS)
-    (((isUnit_iff_isUnit_coeff_zero.mp u.isUnit).pow p).mul h.isDistinguished)
+  exact (IsTopologicallyNilpotent.isUnit_add_left_iff hS
+    ((h.isTopologicallyNilpotent_coeff_zero.pow hp.out.ne_zero).mul_right _)).mpr
+      (((isUnit_iff_isUnit_coeff_zero.mp u.isUnit).pow p).mul h.isDistinguished)
 
 /-- **The unit criterion.** Let `S` have characteristic `p` and a linear topology, and suppose its
 topological nilradical lies in the Jacobson radical (for instance, `S` is adically complete with

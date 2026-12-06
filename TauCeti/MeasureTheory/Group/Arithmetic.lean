@@ -21,8 +21,9 @@ inherits `MeasurableMul`, `MeasurableMul₂`, and `MeasurableInv` (and their add
 from the ambient measurable space with respect to the subtype σ-algebra. Likewise the restriction of
 a jointly measurable action to an invariant subset (a `SubMulAction`) is jointly measurable, and
 the diagonal action on a product of spaces with measurable constant scalar multiplications has
-measurable constant scalar multiplications. An action on configurations `I → S` induced by an
-action on the index set, `(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps.
+measurable constant scalar multiplications. An action on configurations `I → S` by reindexing,
+`m • ω = ω ∘ σ m`, such as one induced by an action on the index set,
+`(g • ω) i = ω (g⁻¹ • i)`, is by measurable maps.
 
 ## Main declarations
 
@@ -36,14 +37,20 @@ action on the index set, `(g • ω) i = ω (g⁻¹ • i)`, is by measurable ma
   action on a `SubMulAction` / `SubAddAction`.
 * `Prod.instMeasurableConstSMul`, `Prod.instMeasurableConstVAdd`: the diagonal action on a
   product of spaces with measurable constant scalar multiplications.
+* `Units.instDiscreteMeasurableSpace`, `AddUnits.instDiscreteMeasurableSpace`: the units of a
+  monoid with the discrete σ-algebra have the discrete σ-algebra.
 * `TauCeti.measurableAdd_of_measurableSub`: on an additive group, separately measurable
   subtraction gives separately measurable addition.
 * `TauCeti.measurableAdd₂_of_measurableSub₂`: on an additive group, jointly measurable subtraction
   gives jointly measurable addition.
 * `TauCeti.measurableEmbedding_divLeft₀`: division of a nonzero constant by the variable is a
   measurable embedding on a group with zero.
-* `TauCeti.measurableConstSMul_of_smul_apply`: an action on `I → S` given by
-  `(g • ω) i = ω (g⁻¹ • i)` has measurable constant scalar multiplications.
+* `TauCeti.measurableConstSMul_of_reindex`, `TauCeti.measurableConstVAdd_of_reindex`: an action
+  on `I → S` by reindexing, `m • ω = ω ∘ σ m`, has measurable constant scalar multiplications,
+  and likewise for additive actions.
+* `TauCeti.measurableConstSMul_of_smul_apply`, `TauCeti.measurableConstVAdd_of_vadd_apply`: an
+  action on `I → S` given by `(g • ω) i = ω (g⁻¹ • i)` has measurable constant scalar
+  multiplications, and likewise for additive actions.
 -/
 
 public section
@@ -83,6 +90,16 @@ instance Prod.instMeasurableConstSMul {M X Y : Type*} [SMul M X] [SMul M Y] [Mea
     MeasurableConstSMul M (X × Y) :=
   ⟨fun c ↦ (measurable_fst.const_smul c).prodMk (measurable_snd.const_smul c)⟩
 
+/-- The units of a monoid with the discrete σ-algebra have the discrete σ-algebra: since
+`Units.val` is injective, every set of units is the preimage of its image. With a discrete
+topology the units are then a Borel space, as for the reflection group `ℤˣ = {±1}`. -/
+@[to_additive /-- The additive units of an additive monoid with the discrete σ-algebra have the
+discrete σ-algebra: since `AddUnits.val` is injective, every set of additive units is the preimage
+of its image. -/]
+instance Units.instDiscreteMeasurableSpace {M : Type*} [Monoid M] [MeasurableSpace M]
+    [DiscreteMeasurableSpace M] : DiscreteMeasurableSpace Mˣ where
+  forall_measurableSet s := ⟨Units.val '' s, .of_discrete, Units.val_injective.preimage_image s⟩
+
 namespace TauCeti
 
 /-- On an additive group, separately measurable subtraction gives separately measurable
@@ -114,14 +131,23 @@ theorem measurableEmbedding_divLeft₀ {G₀ : Type*} [GroupWithZero G₀] [Meas
   simpa only [Function.comp_def, smul_eq_mul, div_eq_mul_inv] using
     (measurableEmbedding_const_smul₀ (α := G₀) hc).comp measurableEmbedding_inv
 
+/-- An action on configurations by reindexing, `m • ω = ω ∘ σ m`, is by measurable maps. -/
+@[to_additive /-- An additive action on configurations by reindexing, `m +ᵥ ω = ω ∘ σ m`, is by
+measurable maps. -/]
+theorem measurableConstSMul_of_reindex {M I S : Type*} [MeasurableSpace S] [SMul M (I → S)]
+    {σ : M → I → I} (hsmul : ∀ (m : M) (ω : I → S), m • ω = ω ∘ σ m) :
+    MeasurableConstSMul M (I → S) where
+  measurable_const_smul m := by
+    rw [show (fun ω : I → S => m • ω) = fun ω i => ω (σ m i) from funext (hsmul m)]
+    exact Measurable.of_eval fun i => measurable_pi_apply _
+
 /-- An action on configurations given by `(g • ω) i = ω (g⁻¹ • i)`, such as Mathlib's
 `arrowAction`, is by measurable maps. -/
+@[to_additive /-- An additive action on configurations given by `(g +ᵥ ω) i = ω (-g +ᵥ i)` is by
+measurable maps. -/]
 theorem measurableConstSMul_of_smul_apply {Γ I S : Type*} [Group Γ] [MulAction Γ I]
     [MeasurableSpace S] [SMul Γ (I → S)] (hσ : ∀ (g : Γ) (ω : I → S) i, (g • ω) i = ω (g⁻¹ • i)) :
-    MeasurableConstSMul Γ (I → S) where
-  measurable_const_smul g := by
-    rw [show (fun ω : I → S => g • ω) = fun ω i => ω (g⁻¹ • i) from
-      funext fun ω => funext (hσ g ω)]
-    exact Measurable.of_eval fun i => measurable_pi_apply _
+    MeasurableConstSMul Γ (I → S) :=
+  measurableConstSMul_of_reindex (σ := fun g i => g⁻¹ • i) fun g ω => funext (hσ g ω)
 
 end TauCeti

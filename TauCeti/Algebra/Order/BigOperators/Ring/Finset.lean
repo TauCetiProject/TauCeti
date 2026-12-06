@@ -7,9 +7,14 @@ module
 
 public import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 public import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Positivity
+import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Data.Finset.Max
 
 /-!
-# Bounds on sums of squares, multiplicative-growth sums, simple poles, and signs of products
+# Bounds on finite sums: squares, growth, poles, signs, bipartition gaps, Bergström equality
 
 `Finset.sum_sq_le_sum_mul` bounds the sum of squares of nonnegative elements by their sum
 times a common upper bound, in a partially ordered semiring.
@@ -18,13 +23,27 @@ along a monotone prefix in a partially ordered ring, bounding the sum of their s
 the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
 
+`Finset.sum_filter_one_le_le_sum_mul` is Markov's inequality for finite sums in a partially
+ordered, not necessarily associative semiring: for nonnegative `c` and `g` on `s`, the indices
+`i ∈ s` with `1 ≤ g i` have total weight `∑ c i` at most `∑ i ∈ s, c i * g i`. It bounds the cost
+of a threshold rounding.
+
 `Finset.prod_abs_eq_neg_one_pow_card_filter_neg_mul_prod` computes the sign of a finite product in
 a linearly ordered commutative ring: the product of the absolute values is the product times `-1`
 to the number of negative factors.
 
+`Finset.mul_eq_zero_of_sum_mul_sq_eq_zero`: if a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative
+weights vanishes, then every product `w i * c i` vanishes.
+
 `TauCeti.eq_zero_of_sum_mul_self_le`: in a linearly ordered ring, a sum of squares that is at most
 one of its terms has every other term zero, as all the other squares are nonnegative; this is how
 a vector of integers of norm `1` is seen to be `±` a basis vector.
+
+`TauCeti.mul_add_mul_sq_div_le` is the joint convexity of the quadratic-over-linear function
+`(x, u) ↦ x ^ 2 / u` on `u > 0` in a linearly ordered field: the two-term case of Sedrakyan's lemma
+`Finset.sq_sum_div_le_sum_sq_div`, with weights allowed to vanish. It shows that the square of an
+affine function divided by a positive concave function is convex, as in the concavity of Hessian
+quotients.
 
 `Finset.sum_div_sub_lt_sum_div_sub` is the strict monotonicity of a sum of simple poles
 `∑ i ∈ s, w i / (f i - t)` with nonnegative weights, not all zero, in `t` above every pole.
@@ -33,11 +52,58 @@ a vector of integers of norm `1` is seen to be `±` a basis vector.
 `(c - 1) * ∑ j ∈ Finset.Ico M m, f j + f M ≤ f m` for a sequence `f : ℕ → R` in a preordered,
 not necessarily associative ring with monotone addition satisfying `c * f k ≤ f (k + 1)` on
 `Finset.Ico M m` (`M ≤ m`).
+
+`TauCeti.sum_mul_le_of_bipartition_gap` bounds `∑ k ∈ S, L k * u k` for a zero-sum family `L`,
+nonnegative on `p` and nonpositive on `¬p`, when `u` jumps by at least `δ` from `p` to `¬p`.
+
+`TauCeti.sq_sum_div_eq_sum_sq_div_iff` is the equality case of Bergström's inequality (also called
+Sedrakyan's or Titu's lemma) `Finset.sq_sum_div_le_sum_sq_div`: in a linearly ordered semifield
+with `ExistsAddOfLE`, if `b > 0` on `s`, then `(∑ a i) ^ 2 / ∑ b i = ∑ a i ^ 2 / b i` if and only
+if `a i = c * b i` on `s` for some `c`. For nonempty `s` the constant is then necessarily
+`c = (∑ a i) / ∑ b i`, since summing `a i = c * b i` gives `∑ a i = c * ∑ b i` with `∑ b i > 0`.
+Over a field, `Finset.sum_sq_div_sub_sq_sum_div` measures how far the inequality is from equality:
+the deficit is the weighted sum of squared residuals `∑ (a i - c * b i) ^ 2 / b i` for that `c`.
+
+## References
+
+For the equality case of Bergström's inequality, the Cauchy-Schwarz equality case
+`DLMF.AlgebraicAnalytic.sq_sum_mul_eq_iff` of lean-DLMF
+(<https://github.com/bjbraams/lean-DLMF>, `DLMF/AlgebraicAnalytic/Calculus/Inequalities.lean`)
+was consulted.
 -/
 
 public section
 
 namespace Finset
+
+/-- The product of `1 + a i` bounds one plus the sum of the nonnegative terms `a i`. -/
+theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]
+    (t : Finset ι) (a : ι → R) (ha : ∀ i ∈ t, 0 ≤ a i) :
+    1 + ∑ i ∈ t, a i ≤ ∏ i ∈ t, (1 + a i) := by
+  classical
+  induction t using Finset.induction_on with
+  | empty => simp
+  | insert i t hi ih =>
+    have hi₀ := ha i (mem_insert_self i t)
+    have ht (k) (hk : k ∈ t) := ha k (mem_insert_of_mem hk)
+    rw [prod_insert hi, sum_insert hi, ← add_assoc]
+    calc
+      _ ≤ (1 + a i) + (1 + a i) * ∑ k ∈ t, a k := by
+        rw [add_mul, one_mul]
+        exact add_le_add_right (le_add_of_nonneg_right (mul_nonneg hi₀ (sum_nonneg ht))) _
+      _ = (1 + a i) * (1 + ∑ k ∈ t, a k) := by rw [mul_add, mul_one]
+      _ ≤ _ := mul_le_mul_of_nonneg_left (ih ht) (add_nonneg zero_le_one hi₀)
+
+/-- If a sum `∑ i ∈ s, w i * c i ^ 2` with nonnegative weights vanishes, then every product
+`w i * c i` vanishes. -/
+theorem mul_eq_zero_of_sum_mul_sq_eq_zero {ι R : Type*} [Semiring R] [LinearOrder R]
+    [IsStrictOrderedRing R] [ExistsAddOfLE R] {s : Finset ι} {w c : ι → R}
+    (hw : ∀ i ∈ s, 0 ≤ w i) (h : ∑ i ∈ s, w i * c i ^ 2 = 0) : ∀ i ∈ s, w i * c i = 0 := by
+  intro i hi
+  rcases mul_eq_zero.1 ((sum_eq_zero_iff_of_nonneg fun j hj ↦
+      mul_nonneg (hw j hj) (sq_nonneg _)).1 h i hi) with h0 | h0
+  · rw [h0, zero_mul]
+  · rw [pow_eq_zero_iff two_ne_zero |>.1 h0, mul_zero]
 
 /-- The sum of squares of nonnegative elements is at most their sum times a common
 upper bound. -/
@@ -48,6 +114,18 @@ theorem sum_sq_le_sum_mul {ι R : Type*} [Semiring R] [PartialOrder R] [IsOrdere
   rw [sum_mul]
   exact sum_le_sum fun i hi ↦ by
     simpa only [pow_two] using mul_le_mul_of_nonneg_left (hδ i hi) (hf i hi)
+
+/-- Markov's inequality for finite sums. If `c` and `g` are nonnegative on `s`, then the indices
+`i ∈ s` with `1 ≤ g i` have total weight at most `∑ i ∈ s, c i * g i`. -/
+theorem sum_filter_one_le_le_sum_mul {ι R : Type*} [NonAssocSemiring R] [PartialOrder R]
+    [IsOrderedAddMonoid R] [PosMulMono R] (s : Finset ι) {c g : ι → R}
+    [DecidablePred fun i ↦ 1 ≤ g i]
+    (hc : ∀ i ∈ s, 0 ≤ c i) (hg : ∀ i ∈ s, 0 ≤ g i) :
+    ∑ i ∈ s with 1 ≤ g i, c i ≤ ∑ i ∈ s, c i * g i := by
+  refine (sum_le_sum fun i hi ↦ ?_).trans
+    (sum_le_sum_of_subset_of_nonneg (filter_subset _ s) fun i hi _ ↦ mul_nonneg (hc i hi) (hg i hi))
+  obtain ⟨his, hgi⟩ := mem_filter.mp hi
+  exact le_mul_of_one_le_right (hc i his) hgi
 
 /-- Along a monotone prefix, the sum of squared successive differences is at most the
 endpoint difference times any common upper bound on the successive differences. -/
@@ -121,5 +199,88 @@ theorem sub_one_mul_sum_Ico_add_le_of_mul_le {R : Type*} [NonAssocRing R] [Preor
       exact sub_le_sub_right (hstep k hk) (f k)
   rw [← mul_sum, sum_Ico_sub f hm] at hle
   exact (add_le_add_left hle (f M)).trans_eq (sub_add_cancel (f m) (f M))
+
+/-- **Equality case of Bergström's inequality** (Sedrakyan's or Titu's lemma). In a linearly
+ordered semifield with `ExistsAddOfLE`, if `b > 0` on `s`, then
+`(∑ a i) ^ 2 / ∑ b i = ∑ a i ^ 2 / b i` if and only if `a` is a constant multiple of `b` on `s`.
+For empty `s` both sides are `0` and the condition holds. The inequality itself is
+`Finset.sq_sum_div_le_sum_sq_div`. -/
+theorem sq_sum_div_eq_sum_sq_div_iff {ι K : Type*} [Semifield K] [LinearOrder K]
+    [IsStrictOrderedRing K] [ExistsAddOfLE K] {s : Finset ι} {a b : ι → K}
+    (hb : ∀ i ∈ s, 0 < b i) :
+    (∑ i ∈ s, a i) ^ 2 / ∑ i ∈ s, b i = ∑ i ∈ s, a i ^ 2 / b i ↔
+      ∃ c : K, ∀ i ∈ s, a i = c * b i := by
+  constructor
+  · intro h
+    rcases s.eq_empty_or_nonempty with rfl | hs
+    · exact ⟨0, by simp⟩
+    set A := ∑ i ∈ s, a i
+    set B := ∑ i ∈ s, b i
+    have hB : 0 < B := sum_pos hb hs
+    refine ⟨A / B, fun i hi ↦ ?_⟩
+    -- Termwise AM-GM: `2 c a j ≤ a j ^ 2 / b j + c ^ 2 b j` with `c = A / B`. The two sides
+    -- have equal sums by `h`, so every term is an equality.
+    have hle : ∀ j ∈ s, 2 * (A / B) * a j ≤ a j ^ 2 / b j + (A / B) ^ 2 * b j := fun j hj ↦ by
+      have := two_mul_le_add_sq (a j) (A / B * b j)
+      rw [← mul_le_mul_iff_of_pos_right (hb j hj)]
+      convert this using 1 <;> field_simp [(hb j hj).ne']
+    have hsum : ∑ j ∈ s, 2 * (A / B) * a j = ∑ j ∈ s, (a j ^ 2 / b j + (A / B) ^ 2 * b j) := by
+      rw [sum_add_distrib, ← mul_sum, ← mul_sum, ← h]
+      field_simp
+      ring
+    have heq := congrArg (· * b i) ((sum_eq_sum_iff_of_le hle).mp hsum i hi)
+    refine two_mul_eq_add_sq_iff.mp ?_
+    convert heq using 1 <;> field_simp [(hb i hi).ne']
+  · rintro ⟨c, hc⟩
+    have hA : ∑ i ∈ s, a i = c * ∑ i ∈ s, b i := by
+      rw [mul_sum]
+      exact sum_congr rfl hc
+    have hA2 : ∑ i ∈ s, a i ^ 2 / b i = c ^ 2 * ∑ i ∈ s, b i := by
+      rw [mul_sum]
+      refine sum_congr rfl fun i hi ↦ ?_
+      rw [hc i hi]
+      field_simp [(hb i hi).ne']
+    rw [hA, hA2, mul_pow, sq (∑ i ∈ s, b i), mul_div_assoc, mul_self_div_self]
+
+/-- **Joint convexity of `x ^ 2 / u`.** For nonnegative weights `a` and `b` and positive `u`
+and `v`, `(a x + b y) ^ 2 / (a u + b v) ≤ a (x ^ 2 / u) + b (y ^ 2 / v)`. For positive weights
+this is the two-term case of Sedrakyan's lemma `Finset.sq_sum_div_le_sum_sq_div`; the weights may
+also vanish. -/
+theorem mul_add_mul_sq_div_le {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
+    {a b x y u v : K} (ha : 0 ≤ a) (hb : 0 ≤ b) (hu : 0 < u) (hv : 0 < v) :
+    (a * x + b * y) ^ 2 / (a * u + b * v) ≤ a * (x ^ 2 / u) + b * (y ^ 2 / v) := by
+  rcases (by positivity : 0 ≤ a * u + b * v).eq_or_lt with hden | hden
+  · rw [← hden, div_zero]
+    positivity
+  have he : a * (x ^ 2 / u) + b * (y ^ 2 / v) - (a * x + b * y) ^ 2 / (a * u + b * v) =
+      a * b * (x * v - y * u) ^ 2 / (u * v * (a * u + b * v)) := by
+    field_simp
+    ring
+  exact sub_nonneg.mp (he ▸ by positivity)
+
+/-- **Bipartition gap estimate for a zero-sum signed family.** If `∑ k ∈ S, L k = 0` with `L ≥ 0`
+on `p` and `L ≤ 0` on `¬p`, and `u i + δ ≤ u j` whenever `p i` and `¬p j`, then
+`∑ k ∈ S, L k * u k ≤ -(δ * ∑ k ∈ S with p k, L k)`. -/
+theorem sum_mul_le_of_bipartition_gap {ι R : Type*} [CommRing R] [LinearOrder R]
+    [IsOrderedRing R] {S : Finset ι} {p : ι → Prop} [DecidablePred p] {L u : ι → R} {δ : R}
+    (hu : ∀ i ∈ S, ∀ j ∈ S, p i → ¬p j → u i + δ ≤ u j) (hsum : ∑ k ∈ S, L k = 0)
+    (hpos : ∀ k ∈ S, p k → 0 ≤ L k) (hneg : ∀ k ∈ S, ¬p k → L k ≤ 0) :
+    ∑ k ∈ S, L k * u k ≤ -(δ * ∑ k ∈ S with p k, L k) := by
+  obtain ⟨A, hA_pos, hA_neg⟩ := exists_between_image_of_forall_le
+    (s := S.filter p) (t := S.filter fun j ↦ ¬p j) (f := fun i ↦ u i + δ) (g := u) (fun i hi j hj ↦
+      hu i (Finset.mem_filter.mp hi).1 j (Finset.mem_filter.mp hj).1
+        (Finset.mem_filter.mp hi).2 (Finset.mem_filter.mp hj).2)
+  have hterm (k : ι) (hk : k ∈ S) : L k * u k ≤ L k * A - δ * if p k then L k else 0 := by
+    split_ifs with hp
+    · have hle : u k + δ ≤ A := hA_pos k (Finset.mem_filter.mpr ⟨hk, hp⟩)
+      have h1 : L k * (u k + δ) ≤ L k * A := mul_le_mul_of_nonneg_left hle (hpos k hk hp)
+      rw [mul_add, mul_comm (L k) δ] at h1
+      exact le_sub_iff_add_le.mpr h1
+    · have hle : A ≤ u k := hA_neg k (Finset.mem_filter.mpr ⟨hk, hp⟩)
+      rw [mul_zero, sub_zero]
+      exact mul_le_mul_of_nonpos_left hle (hneg k hk hp)
+  refine (Finset.sum_le_sum hterm).trans_eq ?_
+  simp only [Finset.sum_sub_distrib, ← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_filter, hsum,
+    zero_mul, zero_sub]
 
 end TauCeti

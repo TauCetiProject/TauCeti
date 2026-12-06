@@ -14,6 +14,8 @@ import Mathlib.Algebra.Order.Chebyshev
 The squared norm of a finite sum of pairwise orthogonal vectors is the sum of their squared
 norms, `‖∑ i ∈ s, v i‖² = ∑ i ∈ s, ‖v i‖²`, and passing to the limit gives the same identity for a
 convergent series of pairwise orthogonal vectors. Both hold in a seminormed inner product space.
+Without orthogonality, `‖∑ i ∈ s, v i‖²` is the real part of `∑ i ∈ s, ∑ j ∈ s, ⟪v i, v j⟫`
+(`TauCeti.norm_sum_sq_eq_re_sum_inner`); the Hadamard-pairing Gram bounds use this identity.
 
 Vectors are pairwise orthogonal exactly when their spans form an `OrthogonalFamily`
 (`orthogonalFamily_span_singleton_iff`); this equivalence also holds in a seminormed inner product
@@ -21,6 +23,10 @@ space. When the space is normed, it allows orthogonal-series results for subspac
 directly to a vector family, including one with zero terms: the span of a zero vector is the zero
 subspace. The normed hypothesis is needed there because Mathlib's `OrthogonalFamily` lemmas ask
 each subspace to be a `NormedAddCommGroup`, which a cyclic span is only when the space is normed.
+
+For the vectors themselves, completeness is enough: finite Pythagoras gives
+`summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero`, the summability criterion in terms of
+squared norms, without requiring the seminorm to separate points.
 
 Normalizing the nonzero vectors of a pairwise orthogonal family gives an orthonormal family.
 
@@ -64,6 +70,12 @@ theorem norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero {v : ι → E} {s :
       Finset.sum_eq_single_of_mem i hi fun j hj hji ↦ hv hj hi hji
   exact mod_cast h
 
+/-- The squared norm of a finite sum is the real part of the sum of all pairwise inner products. -/
+theorem norm_sum_sq_eq_re_sum_inner (v : ι → E) (s : Finset ι) :
+    ‖∑ i ∈ s, v i‖ ^ 2 = RCLike.re (∑ i ∈ s, ∑ j ∈ s, ⟪v i, v j⟫_𝕜) := by
+  rw [← inner_self_eq_norm_sq (𝕜 := 𝕜), sum_inner]
+  simp_rw [inner_sum]
+
 /-- **Pythagoras for an orthogonal series.** If pairwise orthogonal vectors sum to `y`, then
 their squared norms sum to `‖y‖²`. -/
 theorem hasSum_norm_sq_of_pairwise_inner_eq_zero {v : ι → E}
@@ -71,6 +83,22 @@ theorem hasSum_norm_sq_of_pairwise_inner_eq_zero {v : ι → E}
     HasSum (fun i ↦ ‖v i‖ ^ 2) (‖y‖ ^ 2) :=
   ((Filter.Tendsto.norm hy).pow 2).congr fun _ ↦
     norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero (hv.set_pairwise _)
+
+/-- In a complete seminormed inner product space, a pairwise orthogonal family `v` is summable
+if and only if its squared norms `‖v i‖ ^ 2` are summable. -/
+theorem summable_iff_summable_norm_sq_of_pairwise_inner_eq_zero [CompleteSpace E] {v : ι → E}
+    (hv : Pairwise fun i j ↦ ⟪v i, v j⟫_𝕜 = 0) :
+    Summable v ↔ Summable (fun i ↦ ‖v i‖ ^ 2) := by
+  refine ⟨fun h ↦ (hasSum_norm_sq_of_pairwise_inner_eq_zero hv h.hasSum).summable, ?_⟩
+  intro h
+  refine summable_iff_vanishing_norm.2 fun ε hε ↦ ?_
+  obtain ⟨s, hs⟩ := summable_iff_vanishing_norm.1 h (ε ^ 2) (by positivity)
+  refine ⟨s, fun t ht ↦ ?_⟩
+  have hnonneg : 0 ≤ ∑ i ∈ t, ‖v i‖ ^ 2 := Finset.sum_nonneg fun i _ ↦ sq_nonneg ‖v i‖
+  have hsq : ‖∑ i ∈ t, v i‖ ^ 2 < ε ^ 2 := by
+    rw [norm_sum_sq_eq_sum_norm_sq_of_pairwise_inner_eq_zero (hv.set_pairwise t)]
+    simpa only [Real.norm_of_nonneg hnonneg] using hs t ht
+  exact (pow_lt_pow_iff_left₀ (norm_nonneg _) hε.le two_ne_zero).1 hsq
 
 /-- **Almost orthogonal vectors.** If `⟪v i, v j⟫ = 0` for `i, j ∈ s` with `i + L ≤ j`, then
 `‖∑ i ∈ s, v i‖² ≤ L ∑ i ∈ s, ‖v i‖²`: the vectors whose indices have a fixed residue modulo `L`

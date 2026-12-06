@@ -453,9 +453,8 @@ theorem apply_eq_apply_of_apply_eq_of_mem {p r p' r' a b : M} {c : ι → ℝ} {
     (hi : c i ∈ Ioo (f b) (f a)) : w i = w' i := by
   obtain ⟨t, ht⟩ := hX.exists_flow_eq_of_apply_mem_unstableSet_inter_stableSet hw hi₀ hi
   obtain ⟨t', ht'⟩ := hX.exists_flow_eq_of_apply_mem_unstableSet_inter_stableSet hw' (h₀ ▸ hi₀) hi
-  have hab : a ≠ b := fun h ↦ (hi.1.trans hi.2).ne (by rw [h])
   obtain rfl : t = t' :=
-    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hab hi₀ hi.1 hi.2).unique
+    (hX.existsUnique_flow_eq_of_mem_unstableSet_inter_stableSet hi₀ hi.1 hi.2).unique
       (by rw [ht, hX.value_apply_eq_of_mem_morseBrokenTrajectoryRecords hw])
       (by rw [h₀, ht', hX.value_apply_eq_of_mem_morseBrokenTrajectoryRecords hw'])
   rw [← ht, ← ht', h₀]

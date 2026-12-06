@@ -15,7 +15,7 @@ import TauCeti.Analysis.PDE.Spectrum.CompleteFamily
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Rectangle
-import TauCeti.MeasureTheory.Integral.Prod
+import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
 # The mixed spectrum of `-Δ` on the unit square with one Dirichlet side
@@ -337,9 +337,9 @@ private theorem inner_gradient_eq_of_value_ae_eq_squareMode (m l : ℕ)
   refine w1pVanishingOnSubmodule_subset_of_isClosed (s := {w | ⟪W1p.gradient u,
       W1p.gradient w⟫_ℝ = (((2 * m + 1) * π / 2) ^ 2 + (l * π) ^ 2) *
         ⟪W1p.value u, W1p.value w⟫_ℝ})
-    (isClosed_eq (continuous_const.inner (W1p.gradientL.continuous.congr W1p.gradientL_apply))
+    (isClosed_eq (continuous_const.inner (W1p.gradient.continuous))
       (continuous_const.mul (continuous_const.inner
-        (W1p.valueL.continuous.congr W1p.valueL_apply)))) (fun ψ hψ => ?_) hv
+        (W1p.value.continuous)))) (fun ψ hψ => ?_) hv
   have hψ0 : ∀ s ∈ Icc (0 : ℝ) 1, ψ (WithLp.toLp 2 (0, s)) = 0 := fun s hs =>
     image_eq_zero_of_notMem_tsupport fun h => hψ.notMem_of_mem_left h (by
       rw [closure_squareLeftPart, closure_Ioo zero_ne_one]

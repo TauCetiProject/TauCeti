@@ -6,6 +6,7 @@ Authors: Tau Ceti contributors
 module
 
 public import Mathlib.Condensed.Light.AB
+public import TauCeti.CategoryTheory.Localization.Bousfield
 public import TauCeti.Condensed.Light.Colimits
 public import TauCeti.Condensed.Light.Solid.Abelian
 
@@ -19,7 +20,8 @@ import TauCeti.CategoryTheory.ObjectProperty.ColimitsOfShape
 Each null-sequence test map is an endomorphism of a retract of a free module on
 a light profinite test space. These retracts are finitely presentable. Mathlib's
 orthogonal reflection (`MorphismProperty.isRightAdjoint_ι_isLocal`) gives the left adjoint
-to the inclusion of light solid modules. Its local-object theorem gives closure under
+to the inclusion of light solid modules. This left adjoint is a localization at the
+maps inducing bijections into all solid objects. The local-object theorem gives closure under
 filtered colimits. Closure under finite and filtered colimits gives closure under all
 small colimits, and filtered exactness and reflection yield the Grothendieck structure.
 

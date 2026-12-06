@@ -113,6 +113,24 @@ theorem vId_def {a b : O} (p : @Quiver.Hom O H a b) :
     R.vId p = D.changeRight (R.vertical.unitIso b)
       (D.changeLeft (R.vertical.unitIso a) (D.vId (@Quiver.Hom.toPath O H _ _ p))) := (rfl)
 
+/-- Horizontal square pasting in the transpose is vertical square pasting. -/
+@[simp]
+theorem transpose_hComp {a b c d e f : O}
+    {p : @Quiver.Hom O H a b} {q : @Quiver.Hom O H c d} {r : @Quiver.Hom O H e f}
+    {l : @Quiver.Hom O V a c} {m : @Quiver.Hom O V b d}
+    {n : @Quiver.Hom O V c e} {t : @Quiver.Hom O V d f}
+    (α : D.Square p q l m) (β : D.Square q r n t) :
+    R.transpose.hComp α β = R.vComp α β := by
+  erw [hComp_def, DoubleCategoryStruct.transpose_hComp]
+  rw [vComp_def, D.changeRight_eq_transpose_changeBottom, D.changeLeft_eq_transpose_changeTop]
+
+/-- Horizontal identity squares in the transpose are vertical identity squares. -/
+@[simp]
+theorem transpose_hId {a b : O} (p : @Quiver.Hom O H a b) :
+    R.transpose.hId p = R.vId p := by
+  erw [hId_def, DoubleCategoryStruct.transpose_hId]
+  rw [vId_def, D.changeRight_eq_transpose_changeBottom, D.changeLeft_eq_transpose_changeTop]
+
 /-- The two represented identity squares at an object agree, including their four chosen
 identity generators and both nullary comparison families. -/
 @[simp]
@@ -141,6 +159,28 @@ theorem interchange {a b c d e f g k i : O}
     ← D.changeTop_vComp, ← D.changeBottom_vComp, D.vComp_changeBottom_changeTop,
     ← D.changeLeft_hComp, ← D.changeRight_hComp, D.hComp_changeRight_changeLeft]
   rw [D.interchange]
+
+/-- Vertical identity squares preserve horizontal composition of generators. -/
+theorem vId_mul {a b c : O} (p : @Quiver.Hom O H a b) (q : @Quiver.Hom O H b c) :
+    R.vId (R.horizontal.mul p q) = R.hComp (R.vId p) (R.vId q) := by
+  simp only [vId_def, hComp_def]
+  symm
+  rw [D.changeRight_changeLeft, ← D.changeLeft_hComp, ← D.changeRight_hComp,
+    D.hComp_changeRight_changeLeft, ← D.vId_comp]
+  simp only [← D.changeRight_changeTop, ← D.changeRight_changeBottom,
+    ← D.changeLeft_changeTop, ← D.changeLeft_changeBottom, D.changeBottom_changeTop_vId,
+    D.changeRight_changeLeft]
+
+/-- Horizontal identity squares preserve vertical composition of generators. -/
+theorem hId_mul {a b c : O} (p : @Quiver.Hom O V a b) (q : @Quiver.Hom O V b c) :
+    R.hId (R.vertical.mul p q) = R.vComp (R.hId p) (R.hId q) := by
+  simp only [hId_def, vComp_def]
+  symm
+  rw [D.changeBottom_changeTop, ← D.changeTop_vComp, ← D.changeBottom_vComp,
+    D.vComp_changeBottom_changeTop, ← D.hId_comp]
+  simp only [D.changeRight_changeTop, D.changeRight_changeBottom,
+    D.changeLeft_changeTop, D.changeLeft_changeBottom, D.changeRight_changeLeft_hId,
+    D.changeBottom_changeTop]
 
 end Representation
 

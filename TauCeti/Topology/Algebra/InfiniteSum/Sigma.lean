@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Antidiag.Prod
+public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.Topology.Algebra.InfiniteSum.Basic
 import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
-import Mathlib.Order.Filter.AtTopBot.Finset
 import TauCeti.Data.Nat.GapFiber
 import TauCeti.Order.Filter.AtTopBot.Finset
 
@@ -28,6 +28,8 @@ In particular a series over `A × A` can be regrouped along the antidiagonals `i
   antidiagonals.
 * `HasSum.sum_fiberwise_of_finite`: regroup along the finite fibres of a map.
 * `HasSum.sum_fiberwise_nat_pair_gap`: regroup a double series by the gap and smaller index.
+* `HasProd.pow_natCard_fiber`: a product of factors `F (g c)` depending only on `g c`, for a map
+  `g` with finite fibres, is the product of the powers `F r ^ Nat.card (g ⁻¹' {r})`.
 -/
 
 public section
@@ -64,14 +66,9 @@ theorem HasProd.prod_fiberwise_of_finite {A ι κ : Type*} [CommMonoid A] [Topol
     (hg : ∀ k, {i | g i = k}.Finite) :
     HasProd (fun k ↦ ∏ i ∈ (hg k).toFinset, f i) a := by
   classical
-  let fibers (s : Finset κ) := s.biUnion fun k ↦ (hg k).toFinset
-  have hfibers : Tendsto fibers atTop atTop :=
-    tendsto_atTop_finset_of_monotone (fun _ _ hst ↦ biUnion_subset_biUnion_of_subset_left _ hst)
-      (fun i ↦ ⟨{g i}, mem_biUnion.mpr ⟨g i, mem_singleton_self _, (hg _).mem_toFinset.mpr rfl⟩⟩)
-  refine (h.comp hfibers).congr fun s ↦ ?_
-  simp only [Function.comp_apply, fibers]
-  rw [prod_biUnion (fun x _ y _ hxy ↦ disjoint_left.mpr fun i hx hy ↦
-    hxy (((hg x).mem_toFinset.mp hx).symm.trans ((hg y).mem_toFinset.mp hy)))]
+  let (k : κ) : Fintype {i // g i = k} := (hg k).fintype
+  refine ((Equiv.sigmaFiberEquiv g).hasProd_iff.mpr h).sigma_of_finite.congr_fun fun k ↦ ?_
+  exact prod_subtype (hg k).toFinset (fun _ ↦ (hg k).mem_toFinset) f
 
 /-- Regroup an unconditionally convergent double series by the gap `e` and smaller index `j`.
 On the diagonal (`e = 0`) take `f (j,j)` once; elsewhere add the two orders of the pair. -/
@@ -98,3 +95,22 @@ theorem HasSum.sum_fiberwise_nat_pair_gap {A : Type*} [AddCommMonoid A] [Topolog
       have hfst : j = j + e := congrArg Prod.fst hpair
       omega
     simp [he, hne]
+
+/-- **Regrouping along the finite fibres of a map.** If every fibre of `g : ι → κ` is finite and
+the factors `F (g c)` have product `a`, then so do the powers `F r ^ Nat.card (g ⁻¹' {r})`. -/
+@[to_additive /-- **Regrouping along the finite fibres of a map.** If every fibre of `g : ι → κ`
+is finite and the terms `F (g c)` sum to `a`, then so do the multiples
+`Nat.card (g ⁻¹' {r}) • F r`. -/]
+theorem HasProd.pow_natCard_fiber {α ι κ : Type*} [CommMonoid α] [TopologicalSpace α]
+    {g : ι → κ} (hg : ∀ r, (g ⁻¹' {r}).Finite) {F : κ → α} {a : α}
+    (ha : HasProd (fun c ↦ F (g c)) a) : HasProd (fun r ↦ F r ^ Nat.card (g ⁻¹' {r})) a := by
+  classical
+  -- the fibre `g ⁻¹' {r}` as the subtype `{c // g c = r}` used by `Equiv.sigmaFiberEquiv`
+  let e (r : κ) : g ⁻¹' {r} ≃ {c // g c = r} :=
+    Equiv.subtypeEquivRight fun _ ↦ Set.mem_preimage.trans Set.mem_singleton_iff
+  have (r : κ) : Finite {c // g c = r} := (e r).finite_iff.mp (hg r).to_subtype
+  let (r : κ) : Fintype {c // g c = r} := Fintype.ofFinite _
+  refine ((Equiv.sigmaFiberEquiv g).hasProd_iff.mpr ha).sigma_of_finite.congr_fun fun r ↦ ?_
+  calc F r ^ Nat.card (g ⁻¹' {r}) = ∏ _c : {c // g c = r}, F r := by
+        rw [prod_const, card_univ, ← Nat.card_eq_fintype_card, Nat.card_congr (e r)]
+    _ = _ := prod_congr rfl fun c _ ↦ (congrArg F c.property).symm

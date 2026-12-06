@@ -136,7 +136,8 @@ theorem isProperMap_cylinderRetraction (N : NDRPair A) (hN : IsProperMap N.defor
     IsProperMap N.cylinderRetraction := by
   refine isProperMap_of_comp_of_inj N.cylinderRetraction.continuous continuous_subtypeVal ?_
     Subtype.val_injective
-  convert (N.isProperMap_cylinderDeformation hN).comp (isProperMap_prodMk_left (1 : I)) using 1
+  convert (N.isProperMap_cylinderDeformation hN).comp
+    (isClosed_singleton (x := (1 : I))).isProperMap_prodMk_left using 1
   funext z
   exact N.coe_cylinderRetraction_apply z
 
@@ -378,7 +379,7 @@ theorem HasProperHomotopyExtensionProperty.exists_homotopyRel_isProperMap_of_ret
               rw [retraceBoundary_of_mem F G hretrace (1, ⟨(t, x), Or.inr ⟨mem_univ t, hx⟩⟩) hx,
                 retraceTime_one_left, F.apply_zero] at h
               simpa using h },
-    hEp.comp (isProperMap_prodMk_left (1 : I))⟩
+    hEp.comp (isClosed_singleton (x := (1 : I))).isProperMap_prodMk_left⟩
 
 end Retracing
 

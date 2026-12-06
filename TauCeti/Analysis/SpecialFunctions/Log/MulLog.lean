@@ -6,6 +6,8 @@ Authors: the Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Log.NegMulLog
+import Mathlib.Analysis.Convex.Jensen
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 
 /-!
 # Estimates for `x ↦ x * log x` and the logarithm
@@ -22,10 +24,13 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
 
 ## Main results
 
+* `Real.mul_normalized_mul_log`: the `x log x` transform under nonzero scaling.
 * `Real.mul_log_sub_mul_log_ge`: for `0 < a` and `0 ≤ u`,
   `u * log u - a * log a ≥ (u - a) * (log a + 1)`.
 * `Real.sub_le_mul_log_sub_mul_log`: for `0 ≤ a, b` with `a = 0` whenever `b = 0`,
   `a - b ≤ a * log a - a * log b`, the scalar form of Klein's inequality.
+* `Real.mul_log_le_mul_log_add`, `Real.mul_log_add_le_mul_log_add`: for `x, s ≥ 0`,
+  `x * log x ≤ x * log (x + s) ≤ x * log x + s`.
 * `Real.mul_negMulLog_div`, `Real.mul_log_div_nonneg`: `q * negMulLog (p / q) = p * log (q / p)`,
   and `0 ≤ p * log (q / p)` for `0 ≤ p ≤ q`, the terms of a conditional entropy.
 * `Real.mul_sum_negMulLog_div`: for `rⱼ ≥ 0` summing to `p`,
@@ -43,6 +48,7 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `m * (log p - log q) ^ 2 ≤ (p - q) * (log p - log q)`, the strong monotonicity of the
   exponential on `[log m, ∞)`.
 * `Real.abs_mul_log_le_one_add_sq`: `|x * log x| ≤ 1 + x ^ 2` for every real `x`.
+* `Real.abs_mul_log_max_le`: for `0 ≤ x` and `ε ≤ 1`, `|x * log (max x ε)| ≤ |x * log x|`.
 * `Real.abs_add_mul_log_add_add_sub_mul_log_sub_sub_two_mul_mul_log_le`: Zygmund's condition
   `|(x + h) log (x + h) + (x - h) log (x - h) - 2 x log x| ≤ 30 |h|`.
 * `Real.ofReal_negMulLog`: for `0 ≤ x`, `ofReal (negMulLog x) = ofReal x * ofReal (-log x)`, the
@@ -53,6 +59,8 @@ second differences are `O(|h|)`, although it is not Lipschitz near `0`.
   `m ≤ (a - b) / (log a - log b)`, the difference quotient form of the preceding estimate.
 * `Real.mul_abs_log_sub_log_le`, `Real.abs_log_sub_log_le`: Lipschitz bounds
   `m * |log a - log b| ≤ |a - b|` for `m ≤ a, b` and `|log a - log b| ≤ |a - b|` on `[1, ∞)`.
+* `Real.monotoneOn_mul_one_sub_log`: `r ↦ r * (1 - log r)` is nondecreasing on `[0, 1]`.
+* `Real.tendsto_negMulLog_div_atTop_atBot`: `negMulLog x / x` tends to `-∞` as `x → ∞`.
 
 `Real.mul_log_sub_mul_log_ge` is the tangent line at `a`, whose slope `log a + 1` is the
 derivative `Real.deriv_mul_log` of the function. It is stated for `u = 0` as well, where the
@@ -75,6 +83,50 @@ matching upper bound by the `χ²` integrand `(u - a) ^ 2 / a`.
 public section
 
 namespace Real
+
+/-- The `x log x` transform of a product, including zero and signed inputs. -/
+theorem mul_log_mul (c t : ℝ) :
+    (c * t) * log (c * t) = c * (t * log t) + (c * log c) * t := by
+  have h := negMulLog_mul c t
+  simp only [negMulLog_eq_neg] at h
+  linear_combination -h
+
+/-- The `x log x` transform under normalization by a nonzero scalar. -/
+theorem mul_normalized_mul_log (c a : ℝ) (hc : c ≠ 0) :
+    c * ((c⁻¹ * a) * log (c⁻¹ * a)) = a * log a - a * log c := by
+  have h := congrArg (fun t : ℝ ↦ c * t) (mul_log_mul c⁻¹ a)
+  simp only [log_inv] at h
+  field_simp [hc] at h ⊢
+  linarith
+
+/-- The weighted logarithm of a quotient splits when a zero denominator forces the numerator
+to vanish, including at zero. -/
+theorem mul_log_div_of_zero_imp (a b : ℝ) (h : b = 0 → a = 0) :
+    a * log (a / b) = a * log a - a * log b := by
+  by_cases ha : a = 0
+  · simp [ha]
+  · have hb : b ≠ 0 := fun hb ↦ ha (h hb)
+    exact mul_log_div _ hb
+
+/-- If `|s| ≤ t`, then `‖s * log s‖ ≤ ‖t * log t‖ + 1`. The additive constant bounds
+the negative part of `x * log x` on nonnegative inputs. -/
+theorem norm_mul_log_le_of_abs_le {s t : ℝ} (hst : |s| ≤ t) :
+    ‖s * log s‖ ≤ ‖t * log t‖ + 1 := by
+  have ht : 0 ≤ t := (abs_nonneg s).trans hst
+  have hnorm : ‖s * log s‖ = ‖|s| * log |s|‖ := by simp [log_abs]
+  rw [hnorm, Real.norm_eq_abs]
+  have hupper := convexOn_mul_log.le_max_of_mem_Icc
+    (Set.mem_Ici.mpr (le_refl 0)) (Set.mem_Ici.mpr ht)
+    (Set.mem_Icc.mpr ⟨abs_nonneg s, hst⟩)
+  have hlower := self_sub_one_le_mul_log (abs_nonneg s)
+  simp only [zero_mul, log_zero] at hupper
+  apply abs_le.mpr
+  constructor
+  · linarith [norm_nonneg (t * log t), abs_nonneg s]
+  · have hmax : max 0 (t * log t) ≤ ‖t * log t‖ := by
+      rw [Real.norm_eq_abs]
+      exact max_le (abs_nonneg _) (le_abs_self _)
+    linarith
 
 /-- The supporting line of the convex function `u ↦ u * log u` at a positive point `a` lies below
 the graph at every nonnegative `u`: with the slope `log a + 1` of `Real.deriv_mul_log`,
@@ -99,6 +151,19 @@ theorem sub_le_mul_log_sub_mul_log {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) (ha
   rcases hb.eq_or_lt with rfl | hb
   · simp [hab rfl]
   nlinarith [mul_log_sub_mul_log_ge hb ha]
+
+/-- Adding a nonnegative amount to the argument of the logarithm increases `x * log x`
+when `x` is nonnegative. -/
+theorem mul_log_le_mul_log_add {x s : ℝ} (hx : 0 ≤ x) (hs : 0 ≤ s) :
+    x * log x ≤ x * log (x + s) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  exact mul_le_mul_of_nonneg_left (log_le_log hx (le_add_of_nonneg_right hs)) hx.le
+
+/-- Adding `s ≥ 0` inside the logarithm increases `x * log x` by at most `s` for `x ≥ 0`. -/
+theorem mul_log_add_le_mul_log_add {x s : ℝ} (hx : 0 ≤ x) (hs : 0 ≤ s) :
+    x * log (x + s) ≤ x * log x + s := by
+  linarith [sub_le_mul_log_sub_mul_log hx (add_nonneg hx hs) (fun h ↦ by linarith)]
 
 /-- `q * negMulLog (p / q) = p * log (q / p)`: the `negMulLog` of a ratio, rescaled, as a term of
 the conditional entropy. Both sides vanish when `q = 0`. -/
@@ -250,6 +315,18 @@ theorem abs_mul_log_le_one_add_sq (x : ℝ) : |x * log x| ≤ 1 + x ^ 2 := by
     rw [abs_of_nonneg hlog, ← sq_abs x, sq]
     nlinarith [abs_nonneg x]
 
+/-- For `0 ≤ x` and `ε ≤ 1`, raising `x` to at least `ε` inside the logarithm does not increase
+`|x log x|`: below `ε`, `|log ε| ≤ |log x|`. -/
+theorem abs_mul_log_max_le {x ε : ℝ} (hx : 0 ≤ x) (hε : ε ≤ 1) :
+    |x * log (max x ε)| ≤ |x * log x| := by
+  rcases le_total ε x with hεx | hxε
+  · rw [max_eq_left hεx]
+  rcases hx.eq_or_lt with rfl | hx
+  · simp
+  rw [max_eq_right hxε, abs_mul, abs_mul, abs_of_nonpos (log_nonpos (hx.le.trans hxε) hε),
+    abs_of_nonpos (log_nonpos hx.le (hxε.trans hε))]
+  exact mul_le_mul_of_nonneg_left (neg_le_neg (log_le_log hx hxε)) (abs_nonneg x)
+
 /-- For `t ≥ 2` the second difference of `x ↦ x * log x` with step `1` is at most `2` in absolute
 value. -/
 private theorem abs_add_one_mul_log_add_add_sub_one_mul_log_sub_sub_two_mul_mul_log_le_two
@@ -360,19 +437,33 @@ theorem ofReal_negMulLog {x : ℝ} (hx : 0 ≤ x) :
 /-- `negMulLog` is subadditive on `[0, ∞)`: `negMulLog (x + y) ≤ negMulLog x + negMulLog y`. -/
 theorem negMulLog_add_le {x y : ℝ} (hx : 0 ≤ x) (hy : 0 ≤ y) :
     negMulLog (x + y) ≤ negMulLog x + negMulLog y := by
-  have key : ∀ {x y : ℝ}, 0 ≤ x → 0 ≤ y → -(x * log (x + y)) ≤ -(x * log x) := by
-    intro x y hx hy
-    rcases hx.eq_or_lt with rfl | hx'
-    · simp
-    · exact neg_le_neg (mul_le_mul_of_nonneg_left (log_le_log hx' (by linarith)) hx)
-  have h1 := key hx hy
-  have h2 := key hy hx
+  have h1 := mul_log_le_mul_log_add hx hy
+  have h2 := mul_log_le_mul_log_add hy hx
   rw [add_comm y x] at h2
   have e : negMulLog (x + y) = -(x * log (x + y)) + -(y * log (x + y)) := by
     rw [negMulLog]
     ring
   rw [e, negMulLog, negMulLog]
   linarith
+
+/-- The log-Lipschitz modulus `r ↦ r * (1 - log r)` is nondecreasing on `[0, 1]`. -/
+theorem monotoneOn_mul_one_sub_log :
+    MonotoneOn (fun r : ℝ ↦ r * (1 - log r)) (Set.Icc 0 1) := by
+  intro x hx y hy hxy
+  rcases hy.1.eq_or_lt with rfl | hy0
+  · rw [le_antisymm hxy hx.1]
+  -- The supporting line of `u ↦ u * log u` at `y` has slope `log y + 1 ≤ 1`.
+  have h := mul_log_sub_mul_log_ge hy0 hx.1
+  have hlog := mul_nonneg (sub_nonneg.2 hxy) (neg_nonneg.2 (log_nonpos hy.1 hy.2))
+  linarith
+
+/-- `negMulLog x / x` tends to `-∞` as `x → ∞`. -/
+theorem tendsto_negMulLog_div_atTop_atBot :
+    Filter.Tendsto (fun x ↦ negMulLog x / x) Filter.atTop Filter.atBot := by
+  refine (Filter.tendsto_neg_atTop_atBot.comp tendsto_log_atTop).congr' ?_
+  filter_upwards [Filter.eventually_ne_atTop 0] with x hx
+  rw [Function.comp_apply, negMulLog]
+  field_simp
 
 end Real
 

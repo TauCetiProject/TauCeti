@@ -71,6 +71,10 @@ end Unit
 
 section Split
 
+-- The `ℤ`-actions here are those of the `ℤ`-algebra structures, as in
+-- `CompletedTensor.baseChangeEquiv`, not the `zsmul` actions that instance search finds first.
+attribute [local instance 2000] Algebra.toSMul
+
 local instance : IsAdicHom (algebraMap ℤ (ℤ × ℤ)) :=
   IsAdicHom.of_discrete_iff.mpr inferInstance
 

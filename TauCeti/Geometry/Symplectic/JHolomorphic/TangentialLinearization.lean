@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
+import TauCeti.Analysis.Calculus.LeftInverseAlong
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
 
 /-!
 # Tangential Cauchy–Riemann linearization
@@ -14,7 +16,11 @@ public import TauCeti.Geometry.Symplectic.JHolomorphic.Linearization
 In a holomorphic source coordinate, the half-normalized linearization on an
 infinitesimal reparametrization is the differential applied to the conjugate
 Wirtinger derivative of the source field. The identity and the commutation
-with the complex structures hold at critical points as well.
+with the complex structures hold at critical points as well. At a point with injective
+differential, the commutation holds on every differentiable field tangent near the point.
+By continuity of the linearization, it extends across an isolated branch point, a point where
+the map is immersed on a punctured neighbourhood, for continuously differentiable fields tangent
+on that punctured neighbourhood.
 
 See Wendl, *Automatic transversality and orbifolds of punctured holomorphic
 curves in dimension four*, Lemma 3.8, for the unhalved convention.
@@ -22,7 +28,7 @@ curves in dimension four*, Lemma 3.8, for the unhalved convention.
 
 public noncomputable section
 
-open ContinuousLinearMap Filter
+open ContinuousLinearMap Filter Set TopologicalSpace
 open scoped ContDiff Topology
 
 namespace TauCeti
@@ -95,5 +101,59 @@ theorem zeroOrder_eq_zero_on_fderiv_of_normalizedCauchyRiemannLinearization
   have h_apply := congrArg (J (u x)) h_test
   rw [map_zero, map_smul, hJ_sq, smul_neg, ← neg_smul, neg_neg] at h_apply
   exact (smul_eq_zero.mp h_apply.symm).resolve_left (by norm_num)
+
+local notation "j₀" => (lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
+
+/-- At a point with injective differential, the normalized linearization commutes with the
+complex structures on a direction that lies in the differential range near the point. -/
+theorem normalizedCauchyRiemannLinearization_commutes_of_injective
+    {J : V → V →L[ℝ] V} {u ξ : ℂ → V} {x : ℂ}
+    (hu : ContDiffAt ℝ 2 u x) (hJ : DifferentiableAt ℝ J (u x)) (hξ : DifferentiableAt ℝ ξ x)
+    (hinj : Function.Injective (fderiv ℝ u x))
+    (hr : ∀ᶠ y in 𝓝 x, ξ y ∈ (fderiv ℝ u y).toLinearMap.range)
+    (hhol : ∀ᶠ y in 𝓝 x, cauchyRiemannOperator j₀ J u y = 0) (v : ℂ) :
+    normalizedCauchyRiemannLinearization j₀ J u (fun y ↦ J (u y) (ξ y)) x v =
+      J (u x) (normalizedCauchyRiemannLinearization j₀ J u ξ x v) := by
+  have hd := (hu.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  obtain ⟨a, ha, hEq⟩ := hd.exists_differentiableAt_eventually_eq_apply
+    (.of_injective_of_finiteDimensional_domain hinj) hξ hr
+  have hηEq : (fun y ↦ J (u y) (ξ y)) =ᶠ[𝓝 x] fun y ↦ J (u y) (fderiv ℝ u y (a y)) :=
+    hEq.mono fun y h ↦ congrArg (J (u y)) h
+  have hEq' : ξ =ᶠ[𝓝 x] fun y ↦ fderiv ℝ u y (a y) := hEq
+  rw [hηEq.normalizedCauchyRiemannLinearization_eq, hEq'.normalizedCauchyRiemannLinearization_eq]
+  exact normalizedCauchyRiemannLinearization_fderiv_apply_complex hu ha hJ hhol v
+
+/-- The normalized linearization is complex-linear on tangent directions across an isolated
+branch point. The direction need only lie in the differential range on the punctured
+neighbourhood. -/
+theorem normalizedCauchyRiemannLinearization_commutes_on_tangent
+    {Ω : Opens ℂ} {u ξ : ℂ → V} {J : V → V →L[ℝ] V}
+    {x : ℂ} (hx : x ∈ Ω)
+    (hu : ContDiffOn ℝ 2 u Ω) (hJ : ∀ z ∈ Ω, ContDiffAt ℝ 1 J (u z)) (hξ : ContDiffOn ℝ 1 ξ Ω)
+    (hhol : ∀ z ∈ Ω, cauchyRiemannOperator j₀ J u z = 0)
+    (ht : ∀ z ∈ Ω, z ≠ x → Function.Injective (fderiv ℝ u z) ∧
+      ξ z ∈ (fderiv ℝ u z).toLinearMap.range) (v : ℂ) :
+    normalizedCauchyRiemannLinearization j₀ J u (fun z ↦ J (u z) (ξ z)) x v =
+      J (u x) (normalizedCauchyRiemannLinearization j₀ J u ξ x v) := by
+  have hNx := Ω.isOpen.mem_nhds hx
+  have hu₁ : ContDiffAt ℝ 1 u x := (hu.contDiffAt hNx).of_le (by norm_num)
+  have hξx := hξ.contDiffAt hNx
+  have hη : ContDiffAt ℝ 1 (fun z ↦ J (u z) (ξ z)) x := ((hJ x hx).comp x hu₁).clm_apply hξx
+  have hv : ContinuousAt (fun _ : ℂ ↦ v) x := continuousAt_const
+  have hL := (hu₁.continuousAt_normalizedCauchyRiemannLinearization (j := j₀) hη
+    (hJ x hx)).clm_apply hv
+  have hR := ((hJ x hx).continuousAt.comp hu₁.continuousAt).clm_apply
+    ((hu₁.continuousAt_normalizedCauchyRiemannLinearization (j := j₀) hξx (hJ x hx)).clm_apply hv)
+  apply tendsto_nhds_unique_of_eventuallyEq (l := 𝓝[≠] x)
+    hL.continuousWithinAt hR.continuousWithinAt
+  filter_upwards [self_mem_nhdsWithin (a := x) (s := ({x} : Set ℂ)ᶜ),
+    mem_nhdsWithin_of_mem_nhds hNx] with z hzx hz
+  have hz' : z ≠ x := hzx
+  have hzN := Ω.isOpen.mem_nhds hz
+  refine normalizedCauchyRiemannLinearization_commutes_of_injective (hu.contDiffAt hzN)
+    ((hJ z hz).differentiableAt one_ne_zero) ((hξ.contDiffAt hzN).differentiableAt one_ne_zero)
+    (ht z hz hz').1 ?_ ?_ v
+  · filter_upwards [hzN, isOpen_ne.mem_nhds hz'] with y hy hy' using (ht y hy hy').2
+  · filter_upwards [hzN] with y hy using hhol y hy
 
 end TauCeti

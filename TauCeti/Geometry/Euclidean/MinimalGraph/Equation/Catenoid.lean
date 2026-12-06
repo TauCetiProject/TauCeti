@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Giada Franz, The Tau Ceti contributors
 -/
 module
 
@@ -11,6 +11,8 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Trace
 import TauCeti.Analysis.InnerProductSpace.NormPow
+import TauCeti.Analysis.Normed.Module.Ball
+public import TauCeti.Geometry.Euclidean.MinimalGraph.Equation.Scaling
 
 /-!
 # The upper half-catenoid as a minimal graph
@@ -19,7 +21,13 @@ For the height `arcosh ρ` on `ρ > 1`, the planar flux through radius `ρ` per 
 The graph flux is `x/‖x‖²` in every dimension, with divergence `(finrank ℝ E - 2)/‖x‖²`.
 On the graph domain this divergence vanishes exactly in dimension two.
 
+The scaled height `a arcosh (‖x‖ / a)` is smooth on `a < ‖x‖` for `a > 0` and solves
+both forms of the minimal-surface equation in dimension two.
+
 ## References
+
+The scaled-height API is adapted from Giada Franz's ColdingMinicozziTheory formalization
+at revision `1df23886`.
 
 * T. H. Colding and W. Minicozzi II, *A course in minimal surfaces*, Section 1.1.
 -/
@@ -29,6 +37,8 @@ public noncomputable section
 open scoped Gradient Topology
 
 namespace TauCeti.MinimalGraph
+
+section
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [CompleteSpace E]
@@ -158,5 +168,66 @@ theorem nondivergenceOperator_upperCatenoidHeight_eq_zero [FiniteDimensional ℝ
   have hu : ContDiffAt ℝ 2 upperCatenoidHeight x := contDiffAt_upperCatenoidHeight hx
   have hgrad := (hu.gradient_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
   exact (fluxDivergence_eq_zero_iff hgrad).1 (fluxDivergence_upperCatenoidHeight_eq_zero hE hx)
+
+end
+
+variable {E : Type*} [NormedAddCommGroup E]
+
+/-- The upper half-catenoid height of waist radius `a`, on the region `a ≤ ‖x‖`. -/
+def scaledUpperCatenoidHeight (a : ℝ) (x : E) : ℝ := a * Real.arcosh (‖x‖ / a)
+
+/-- The scaled upper half-catenoid height evaluated at a point. -/
+@[simp] theorem scaledUpperCatenoidHeight_apply (a : ℝ) (x : E) :
+    scaledUpperCatenoidHeight a x = a * Real.arcosh (‖x‖ / a) := (rfl)
+
+/-- At unit waist radius, the scaled height is the upper half-catenoid height. -/
+@[simp] theorem scaledUpperCatenoidHeight_one :
+    scaledUpperCatenoidHeight (E := E) 1 = upperCatenoidHeight := by
+  ext x
+  simp
+
+/-- Radial rescaling relates the scaled height to the unit-radius upper half-catenoid. -/
+theorem scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight [NormedSpace ℝ E]
+    {a : ℝ} (ha : 0 ≤ a) (x : E) :
+    scaledUpperCatenoidHeight a x = a * upperCatenoidHeight (a⁻¹ • x) := by
+  simp [norm_smul, Real.norm_of_nonneg (inv_nonneg.mpr ha), div_eq_mul_inv, mul_comm]
+
+/-- The scaled upper half-catenoid height is the simultaneous dilation of the unit-radius
+height. -/
+theorem scaledUpperCatenoidHeight_eq_dilatedHeight [NormedSpace ℝ E] {a : ℝ} (ha : 0 ≤ a) :
+    scaledUpperCatenoidHeight (E := E) a = dilatedHeight upperCatenoidHeight a := by
+  ext x
+  rw [scaledUpperCatenoidHeight_eq_mul_upperCatenoidHeight ha, dilatedHeight_apply]
+
+variable [InnerProductSpace ℝ E]
+
+/-- The scaled upper half-catenoid height is smooth outside its waist circle. -/
+theorem contDiffAt_scaledUpperCatenoidHeight {n : WithTop ℕ∞} {a : ℝ} (ha : 0 < a)
+    {x : E} (hx : a < ‖x‖) : ContDiffAt ℝ n (scaledUpperCatenoidHeight a) x := by
+  have hx' : 1 < ‖a⁻¹ • x‖ := by
+    simpa only [TauCeti.norm_inv_smul_of_nonneg ha.le, one_lt_div ha] using hx
+  rw [scaledUpperCatenoidHeight_eq_dilatedHeight ha.le,
+    funext (dilatedHeight_apply upperCatenoidHeight a)]
+  exact contDiffAt_const.mul ((contDiffAt_upperCatenoidHeight hx').comp x
+    (contDiffAt_id.const_smul a⁻¹))
+
+/-- The scaled upper half-catenoid solves the two-dimensional nondivergence equation. -/
+theorem nondivergenceOperator_scaledUpperCatenoidHeight_eq_zero [FiniteDimensional ℝ E]
+    (hE : Module.finrank ℝ E = 2) {a : ℝ} (ha : 0 < a) {x : E} (hx : a < ‖x‖) :
+    nondivergenceOperator (scaledUpperCatenoidHeight a) x = 0 := by
+  have hx' : 1 < ‖a⁻¹ • x‖ := by
+    simpa only [TauCeti.norm_inv_smul_of_nonneg ha.le, one_lt_div ha] using hx
+  rw [scaledUpperCatenoidHeight_eq_dilatedHeight ha.le, nondivergenceOperator_dilatedHeight,
+    nondivergenceOperator_upperCatenoidHeight_eq_zero hE hx', mul_zero]
+
+/-- The scaled upper half-catenoid solves the two-dimensional divergence equation. -/
+theorem fluxDivergence_scaledUpperCatenoidHeight_eq_zero [FiniteDimensional ℝ E]
+    (hE : Module.finrank ℝ E = 2) {a : ℝ} (ha : 0 < a) {x : E} (hx : a < ‖x‖) :
+    fluxDivergence (scaledUpperCatenoidHeight a) x = 0 := by
+  have hu : ContDiffAt ℝ 2 (scaledUpperCatenoidHeight a) x :=
+    contDiffAt_scaledUpperCatenoidHeight ha hx
+  have hgrad := (hu.gradient_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  exact (fluxDivergence_eq_zero_iff hgrad).2
+    (nondivergenceOperator_scaledUpperCatenoidHeight_eq_zero hE ha hx)
 
 end TauCeti.MinimalGraph

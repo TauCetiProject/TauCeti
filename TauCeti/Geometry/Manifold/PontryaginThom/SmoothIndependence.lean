@@ -12,6 +12,7 @@ import Mathlib.Geometry.Manifold.MFDeriv.FDeriv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
 import TauCeti.Geometry.Manifold.ContMDiff.PartialDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 import TauCeti.Topology.Compactness.Normed
 
@@ -174,14 +175,11 @@ theorem transitionFDeriv_comp_transitionFDeriv {τ₀ τ₁ : S × V → M} {x :
     transitionFDeriv I J τ₀ τ₁ x ∘L transitionFDeriv I J τ₁ τ₀ x = ContinuousLinearMap.id ℝ V := by
   -- Both tubes restrict to the same map on the core, so by the chain rule their differentials
   -- agree on the base `E`.
-  have hz : HasMFDerivAt I (I.prod 𝓘(ℝ, V)) (fun y ↦ (y, (0 : V))) x
-      (ContinuousLinearMap.inl ℝ E V) :=
-    (hasMFDerivAt_id x).prodMk (hasMFDerivAt_const (0 : V) x)
   have hbase : mfderiv (I.prod 𝓘(ℝ, V)) J τ₀ (x, 0) ∘L ContinuousLinearMap.inl ℝ E V =
       mfderiv (I.prod 𝓘(ℝ, V)) J τ₁ (x, 0) ∘L ContinuousLinearMap.inl ℝ E V :=
-    ((hτ₀.mdifferentiableAt hn).hasMFDerivAt.comp x hz).mfderiv.symm.trans
-      (((hτ₁.mdifferentiableAt hn).hasMFDerivAt.comp x hz).congr_of_eventuallyEq_abuse
-        hcore.symm).mfderiv
+    ContinuousLinearMap.ext fun u ↦
+      ((hτ₀.mdifferentiableAt hn).mfderiv_apply_inl_eq_of_eventuallyEq .rfl u).trans
+        ((hτ₁.mdifferentiableAt hn).mfderiv_apply_inl_eq_of_eventuallyEq hcore u).symm
   exact (hτ₀.isInvertible_mfderiv hn).snd_comp_inverse_comp_inr_comp_snd_comp_inverse_comp_inr
     (hτ₁.isInvertible_mfderiv hn) hbase
 

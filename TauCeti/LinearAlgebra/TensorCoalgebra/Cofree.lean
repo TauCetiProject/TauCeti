@@ -157,7 +157,7 @@ private theorem component_one_eq : component R N 1 = component R N ⟨0 + 1, Nat
 @[simp]
 theorem letter_cofreeLift (c : C) : letter R N (hΔ.cofreeLift f c) = f c := by
   rw [letter_apply, component_one_eq, component_cofreeLift, LinearMap.iteratedComul_zero,
-    TensorPower.oneEquiv_map, LinearEquiv.coe_coe, LinearEquiv.apply_symm_apply]
+    TensorPower.oneEquiv_map, LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply]
 
 /-- The projection of the cofree lift of `f` onto single letters is `f`, as an equality of linear
 maps. -/
@@ -187,7 +187,7 @@ theorem deconcatenation_comp_cofreeLift
     component_comp_cofreeLift, LinearMap.comp_apply]
   dsimp only
   rw [hc, LinearMap.iteratedComul_succ_add hcoassoc]
-  simp only [LinearMap.comp_apply, LinearEquiv.coe_coe] at hmul ⊢
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hmul ⊢
   rw [LinearEquiv.symm_apply_eq, ← TensorProduct.map_map]
   exact hmul.symm
 
@@ -201,7 +201,7 @@ private theorem component_comp_eq_of_deconcatenation_comp {F : C →ₗ[R] Reduc
       (TauCeti.TensorPower.oneEquiv R N).symm.toLinearMap ∘ₗ letter R N ∘ₗ F := by
     refine LinearMap.ext fun c ↦ ?_
     rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.comp_apply, letter_apply,
-      LinearEquiv.coe_coe, LinearEquiv.symm_apply_apply]
+      LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
   induction n with
   | zero =>
     rw [LinearMap.iteratedComul_zero, ← TauCeti.TensorPower.oneEquiv_symm_comp]

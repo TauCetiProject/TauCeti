@@ -79,6 +79,7 @@ singularity of `log (1 - t z)` along a real ray into `|log |t - Re(z⁻¹)||`.
   positive vertical strip, including empty and singleton strips.
 * `Complex.abs_log_norm_ofReal_add_mul_I_sub_le`: for `2 ≤ x` and `t : ℝ`,
   `|Real.log ‖(x : ℂ) + t * I‖ - Real.log (1 + |t|)| ≤ Real.log x`.
+* `Complex.log_norm_sub_log_abs_im`: the exact logarithmic correction off the real axis.
 * `Complex.abs_log_norm_sub_log_abs_im_le`: off the real axis,
   `|Real.log ‖z‖ - Real.log |im z|| ≤ (re z / im z) ^ 2 / 2`.
 -/
@@ -318,26 +319,24 @@ theorem abs_log_norm_ofReal_add_mul_I_sub_le {x : ℝ} (hx : 2 ≤ x) (t : ℝ) 
     rw [Real.log_mul hx0.ne' ht1.ne'] at h
     linarith
 
+/-- Off the real axis, the difference between `Real.log ‖z‖` and `Real.log |im z|`
+is half the logarithm of `1 + (re z / im z) ^ 2`. -/
+theorem log_norm_sub_log_abs_im {z : ℂ} (hz : z.im ≠ 0) :
+    Real.log ‖z‖ - Real.log |z.im| = Real.log (1 + (z.re / z.im) ^ 2) / 2 := by
+  have him : 0 < |z.im| := abs_pos.mpr hz
+  have hnorm : 0 < ‖z‖ := him.trans_le (abs_im_le_norm z)
+  have hsq : (‖z‖ / |z.im|) ^ 2 = 1 + (z.re / z.im) ^ 2 := by
+    rw [div_pow, div_pow, sq_abs, ← normSq_eq_norm_sq, normSq_apply]
+    field
+  rw [← hsq, Real.log_pow, Real.log_div hnorm.ne' him.ne']
+  norm_num
+
 /-- Off the real axis, `Real.log ‖z‖` differs from `Real.log |im z|` by at most
-`(re z / im z) ^ 2 / 2`, since `(‖z‖ / |im z|) ^ 2 = 1 + (re z / im z) ^ 2`. -/
+`(re z / im z) ^ 2 / 2`, by the exact logarithmic correction and `log (1 + x) ≤ x`. -/
 theorem abs_log_norm_sub_log_abs_im_le {z : ℂ} (hz : z.im ≠ 0) :
     abs (Real.log ‖z‖ - Real.log |z.im|) ≤ (z.re / z.im) ^ 2 / 2 := by
-  have upper {w : ℂ} (hw : 0 < w.im) :
-      Real.log ‖w‖ - Real.log w.im ≤ (w.re / w.im) ^ 2 / 2 := by
-    have hw0 : 0 < ‖w‖ := hw.trans_le (im_le_norm w)
-    have hq : (‖w‖ / w.im) ^ 2 = 1 + (w.re / w.im) ^ 2 := by
-      rw [div_pow, div_pow, ← normSq_eq_norm_sq, normSq_apply]
-      field_simp
-      ring
-    have h := Real.log_le_sub_one_of_pos (pow_pos (div_pos hw0 hw) 2)
-    rw [Real.log_pow, Real.log_div hw0.ne' hw.ne', hq] at h
-    push_cast at h
-    linarith
   rw [abs_of_nonneg (sub_nonneg.mpr
-    (Real.log_le_log (abs_pos.mpr hz) (abs_im_le_norm z)))]
-  rcases hz.lt_or_gt with hz | hz
-  · simpa [abs_of_neg hz, div_neg] using
-      (upper (w := (starRingEnd ℂ) z) (by simpa using hz))
-  · simpa [abs_of_pos hz] using upper hz
+    (Real.log_le_log (abs_pos.mpr hz) (abs_im_le_norm z))), log_norm_sub_log_abs_im hz]
+  linarith [Real.log_le_sub_one_of_pos (by positivity : 0 < 1 + (z.re / z.im) ^ 2)]
 
 end Complex

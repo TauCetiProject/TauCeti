@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Basic
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Smoothing
 
 /-!
 # Images of symbols under maps of the coefficient spaces
@@ -66,6 +66,15 @@ def map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : Symbol n V W m) 
 theorem coefficient_map (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a : Symbol n V W m)
     (p : CoordinateSpace n × CoordinateSpace n) : (a.map Φ).coefficient p = Φ (a.coefficient p) :=
   (rfl)
+
+/-- The image under a continuous linear map of a difference of symbols is the difference of the
+images. -/
+@[simp]
+protected theorem map_sub (Φ : (V →L[ℂ] W) →L[ℝ] (V' →L[ℂ] W')) (a b : Symbol n V W m) :
+    (a - b).map Φ = a.map Φ - b.map Φ := by
+  ext1
+  funext p
+  simp
 
 /-- Mixed derivatives commute with the image under a continuous linear map. -/
 @[simp]
@@ -209,6 +218,13 @@ theorem coefficient_smulLeft_ofReal {ψ : CoordinateSpace n → ℝ}
     (p : CoordinateSpace n × CoordinateSpace n) :
     (smulLeft hψ a).coefficient p = ψ p.1 • a.coefficient p := by
   simp [Complex.coe_smul]
+
+/-- Multiplying by a smooth function of the position commutes with raising the order. -/
+@[simp]
+theorem smulLeft_inclusion {m' : ℝ} (h : m ≤ m') {ψ : CoordinateSpace n → ℂ}
+    (hψ : ContDiff ℝ ∞ ψ) (a : Symbol n V W m) :
+    smulLeft hψ (inclusion h a) = inclusion h (smulLeft hψ a) :=
+  Symbol.ext (funext fun p ↦ by simp [coefficient_inclusion])
 
 /-- Multiplying a symbol with compact spatial support by a smooth function of the position keeps
 compact spatial support. -/

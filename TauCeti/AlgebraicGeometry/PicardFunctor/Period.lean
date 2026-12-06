@@ -28,14 +28,20 @@ point.
   degrees of all rational divisors.
 
 A divisor of degree `d` has a class of degree `d`, so **the period divides the index**
-(`curvePeriod_dvd_curveIndex`); both are `1` when `f` has a section. The period can be strictly
-smaller, since a rational divisor class need not be the class of a rational divisor (Poonen–Stoll,
-Section 8).
+(`curvePeriod_dvd_curveIndex`); both are `1` when `f` has a section. Over a field `k`, the
+class of a line bundle on `X` itself is a `k`-rational divisor class of the same degree, so the
+period also divides the degree of every line bundle on `X` (`curvePeriod_dvd_eulerDegree`). The
+period can be strictly smaller than the index, since a rational divisor class need not be the
+class of a rational divisor (Poonen–Stoll, Section 8).
 
 The period governs the torsors `Picᵈ_{X/S}` under `Pic⁰_{X/S}` (`isTorsor_picardComponent`): when
 these components are representable, `picardComponent f d` has a section over `S` exactly when the
 period divides `d` (`exists_section_picardComponent_iff`), equivalently when its class in
-`Sheaf.NonabelianH1` is trivial (`mk_toTorsor_picardComponent_eq_one_iff`).
+`Sheaf.NonabelianH1` is trivial (`mk_toTorsor_picardComponent_eq_one_iff`). When every component
+is representable, the class of `Picⁿ_{X/S}` is the `n`-th power of the class of `Pic¹_{X/S}`
+under the contracted product (`mk_toTorsor_picardComponent_one_pow`), so **the class of
+`Pic¹_{X/S}` has order the period** (`orderOf_mk_toTorsor_picardComponent_one`), which divides the
+index.
 
 ## Main declarations
 
@@ -51,9 +57,16 @@ period divides `d` (`exists_section_picardComponent_iff`), equivalently when its
 * `TauCeti.AlgebraicGeometry.curveIndex_eq_one_of_comp_eq_id`,
   `TauCeti.AlgebraicGeometry.curvePeriod_eq_one_of_comp_eq_id`: both are `1` when `f` has a
   section;
+* `TauCeti.AlgebraicGeometry.eulerDegree_mem_curvePeriodSubgroup`,
+  `TauCeti.AlgebraicGeometry.curvePeriod_dvd_eulerDegree`: over a field, the degree of a line
+  bundle on `X` is the degree of a rational divisor class, so the period divides it;
 * `TauCeti.AlgebraicGeometry.exists_section_picardComponent_iff`,
   `TauCeti.AlgebraicGeometry.mk_toTorsor_picardComponent_eq_one_iff`: `Picᵈ_{X/S}` has a section,
-  equivalently is the trivial torsor, exactly when the period divides `d`.
+  equivalently is the trivial torsor, exactly when the period divides `d`;
+* `TauCeti.AlgebraicGeometry.mk_toTorsor_picardComponent_one_pow`: the class of `Picⁿ_{X/S}` is
+  the `n`-th power of the class of `Pic¹_{X/S}`;
+* `TauCeti.AlgebraicGeometry.orderOf_mk_toTorsor_picardComponent_one`: the class of `Pic¹_{X/S}`
+  has order the period.
 
 ## References
 
@@ -223,6 +236,28 @@ theorem curvePeriod_eq_one_of_comp_eq_id (x₀ : S ⟶ X) (hx₀ : x₀ ≫ f = 
 
 end Period
 
+section Field
+
+variable {k : Type u} [Field k] [X.Over (Spec (.of k))] [IsProper (X ↘ Spec (.of k))]
+  [SmoothOfRelativeDimension 1 (X ↘ Spec (.of k))] [GeometricallyConnected (X ↘ Spec (.of k))]
+
+/-- **Line bundles give rational divisor classes of their degree**: for a smooth proper
+geometrically connected curve `X` over `k`, the degree of every line bundle on `X` is the degree
+of a `k`-rational divisor class, namely its class in `Pic_{X/k}(k)`. -/
+theorem eulerDegree_mem_curvePeriodSubgroup (a : LineBundleClass X) :
+    a.eulerDegree k ∈ curvePeriodSubgroup (X ↘ Spec (.of k)) :=
+  (mem_curvePeriodSubgroup_iff _).2
+    ⟨_, (picardSheafPoints.ofLineBundleClass_mem_relativePicardDegreeFppfSubfunctor_iff a).2 rfl⟩
+
+/-- **The period divides the degree of every line bundle** on a smooth proper geometrically
+connected curve over `k`. -/
+theorem curvePeriod_dvd_eulerDegree (a : LineBundleClass X) :
+    (curvePeriod (X ↘ Spec (.of k)) : ℤ) ∣ a.eulerDegree k :=
+  (curvePeriod_dvd_iff _).2
+    ((mem_curvePeriodSubgroup_iff _).1 (eulerDegree_mem_curvePeriodSubgroup a))
+
+end Field
+
 section Torsor
 
 variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
@@ -252,6 +287,42 @@ theorem mk_toTorsor_picardComponent_eq_one_iff [HasPicardComponent f 0] :
   rw [GroupScheme.mk_toTorsor_eq_one_iff, exists_section_picardComponent_iff]
 
 end Torsor
+
+section TorsorClass
+
+variable [IsProper f] [SmoothOfRelativeDimension 1 f] [GeometricallyConnected f]
+  [∀ d, HasPicardComponent f d] [HasWeakSheafify (Scheme.fppfTopology.over S) (Type (max u w))]
+  [(Scheme.fppfTopology.over S).WEqualsLocallyBijective (Type (max u w))]
+
+/-- **The class of `Picⁿ_{X/S}` is the `n`-th power of the class of `Pic¹_{X/S}`** in the
+commutative monoid of `Pic⁰_{X/S}`-torsor classes under the contracted product. -/
+theorem mk_toTorsor_picardComponent_one_pow (n : ℕ) :
+    Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
+        (isTorsor_picardComponent f 1)) ^ n =
+      Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
+        (isTorsor_picardComponent f n)) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, eq_comm, mk_toTorsor_picardComponent_eq_one_iff, Nat.cast_zero]
+    exact dvd_zero _
+  | succ n ih =>
+    rw [pow_succ, ih, mk_toTorsor_picardComponent_mul_mk_toTorsor_picardComponent, Nat.cast_succ]
+
+/-- **The class of `Pic¹_{X/S}` has order the period** (Poonen–Stoll, Section 8; Milne, III,
+Remark 1.11): in the commutative monoid of `Pic⁰_{X/S}`-torsor classes under the contracted
+product, the order of the class of `Pic¹_{X/S}` is the period of `f`, the gcd of the degrees of the
+`S`-rational divisor classes. In particular it divides the index (`curvePeriod_dvd_curveIndex`). -/
+theorem orderOf_mk_toTorsor_picardComponent_one :
+    orderOf (Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
+      (isTorsor_picardComponent f 1))) = curvePeriod f := by
+  have h (n : ℕ) : Sheaf.NonabelianH1.mk (GrothendieckTopology.IsTorsor.toTorsor.{w}
+      (isTorsor_picardComponent f 1)) ^ n = 1 ↔ curvePeriod f ∣ n := by
+    rw [mk_toTorsor_picardComponent_one_pow, mk_toTorsor_picardComponent_eq_one_iff,
+      Int.natCast_dvd_natCast]
+  exact Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one ((h _).2 dvd_rfl))
+    ((h _).1 (pow_orderOf_eq_one _))
+
+end TorsorClass
 
 end
 

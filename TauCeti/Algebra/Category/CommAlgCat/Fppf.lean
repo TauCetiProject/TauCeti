@@ -36,8 +36,10 @@ points is fppf locally surjective is surjective, because fppf covers are jointly
 * `TauCeti.CommAlgCat.fppfTopology_subcanonical`: affine representable functors are fppf sheaves.
 * `TauCeti.CommAlgCat.isContinuous_algSpec`: fppf sheaves on schemes over `Spec R` restrict to
   affine fppf sheaves; in particular every scheme over `Spec R` has an fppf sheaf of points.
-* `TauCeti.CommAlgCat.isCoverDense_algSpec`: relative spectra of `R`-algebras are cover-dense
-  among schemes over `Spec R`, so a sieve is an affine fppf cover exactly when its image is.
+* `TauCeti.CommAlgCat.isCoverDense_algSpec_of_le`: relative spectra of `R`-algebras are cover-dense
+  among schemes over `Spec R` for every topology finer than the Zariski topology,
+  in particular for the fppf topology (`TauCeti.CommAlgCat.isCoverDense_algSpec`), so a sieve is
+  an affine fppf cover exactly when its image is.
 * `TauCeti.CommAlgCat.isDenseSubsite_algSpec`: the affine fppf site is a dense subsite of
   schemes over `Spec R` with the fppf topology.
 * `TauCeti.CommAlgCat.fppfSheafEquiv`: equivalence between `A`-valued affine fppf sheaves and
@@ -46,6 +48,8 @@ points is fppf locally surjective is surjective, because fppf covers are jointly
 * `TauCeti.CommAlgCat.pointsSheafFunctor` and `TauCeti.CommAlgCat.fullyFaithfulPointsSheafFunctor`:
   the functor of points to affine fppf sheaves is fully faithful, so a morphism of sheaves of
   points is a morphism of schemes over `Spec R`.
+* `TauCeti.CommAlgCat.over_hom_ext_of_spec`: morphisms of schemes over `Spec R` are determined
+  by their affine points.
 * `TauCeti.CommAlgCat.surjective_of_isLocallySurjective_pointsSheafFunctor_map`: a morphism
   inducing a locally surjective map of fppf sheaves of points is surjective.
 * `TauCeti.CommAlgCat.generate_singleton_op_mem_fppfTopology`: a faithfully flat, finitely
@@ -92,18 +96,14 @@ theorem fppfTopology_def (R : Type u) [CommRing R] :
     fppfTopology R =
       (AlgebraicGeometry.algSpec (CommRingCat.of R)).inducedTopology
         (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) :=
-  by
-    unfold fppfTopology
-    rfl
+  (rfl)
 
 /-- **The affine fppf topology is subcanonical.** Every presheaf represented by an affine scheme
 over `Spec R` is an fppf sheaf. -/
 noncomputable instance fppfTopology_subcanonical (R : Type u) [CommRing R] :
     (fppfTopology R).Subcanonical := by
-  let _ : (AlgebraicGeometry.algSpec (CommRingCat.of R)).Full :=
-    (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).full
-  let _ : (AlgebraicGeometry.algSpec (CommRingCat.of R)).Faithful :=
-    (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   rw [fppfTopology_def]
   exact GrothendieckTopology.subcanonical_of_full_of_faithful
     (AlgebraicGeometry.algSpec (CommRingCat.of R)) _
@@ -117,18 +117,19 @@ instance isContinuous_algSpec (R : Type u) [CommRing R] :
   rw [fppfTopology_def]
   infer_instance
 
-/-- Every scheme over `Spec R` is covered by affine opens, and an affine open, with the
-`R`-algebra structure induced by its structure morphism, is the relative spectrum of an
-`R`-algebra. So relative spectra are cover-dense for the fppf topology over `Spec R`. -/
-instance isCoverDense_algSpec (R : Type u) [CommRing R] :
-    (algSpec (CommRingCat.of R)).IsCoverDense
-      (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) where
+/-- **Relative spectra are cover-dense for every topology finer than the Zariski topology.** Every
+covering of a scheme over `Spec R` in such a topology `J` is refined by morphisms from relative
+spectra `algSpec A`. -/
+theorem isCoverDense_algSpec_of_le (R : Type u) [CommRing R]
+    {J : GrothendieckTopology Scheme.{u}} (hJ : Scheme.zariskiTopology ≤ J) :
+    (algSpec (CommRingCat.of R)).IsCoverDense (J.over (Spec (CommRingCat.of R))) where
   is_cover U := by
+    -- Every scheme over `Spec R` is covered by affine opens, and an affine open, with the
+    -- `R`-algebra structure induced by its structure morphism, is the relative spectrum of an
+    -- `R`-algebra.
     rw [GrothendieckTopology.mem_over_iff]
     let 𝒰 := U.left.affineOpenCover
-    refine GrothendieckTopology.superset_covering _ ?_
-      (Precoverage.generate_mem_toGrothendieck
-        (Scheme.zariskiPrecoverage_le_fppfPrecoverage _ 𝒰.openCover.mem₀))
+    refine GrothendieckTopology.superset_covering _ ?_ (hJ _ 𝒰.openCover.mem_grothendieckTopology)
     rw [Sieve.generate_le_iff]; rintro _ _ ⟨i⟩; rw [Sieve.overEquiv_iff]
     let φ : CommRingCat.of R ⟶ 𝒰.X i := Spec.preimage (𝒰.f i ≫ U.hom)
     let _ : Algebra R (𝒰.X i) := φ.hom.toAlgebra
@@ -139,6 +140,12 @@ instance isCoverDense_algSpec (R : Type u) [CommRing R] :
     exact ⟨⟨Opposite.op (CommAlgCat.of R (𝒰.X i)),
       Over.homMk (𝟙 _) ((Category.id_comp _).trans hφ), Over.homMk (𝒰.f i) hφ.symm,
         by ext; exact Category.id_comp _⟩⟩
+
+/-- Relative spectra are cover-dense among schemes over `Spec R` for the fppf topology. -/
+instance isCoverDense_algSpec (R : Type u) [CommRing R] :
+    (algSpec (CommRingCat.of R)).IsCoverDense
+      (Scheme.fppfTopology.over (Spec (CommRingCat.of R))) :=
+  isCoverDense_algSpec_of_le R Scheme.zariskiTopology_le_fppfTopology
 
 /-- Relative spectra of commutative `R`-algebras form a dense subsite of schemes over `Spec R`
 for the fppf topology. -/
@@ -222,21 +229,14 @@ theorem generate_singleton_op_mem_fppfTopology {R : Type u} [CommRing R]
     (hfp : φ.hom.toRingHom.FinitePresentation) :
     Sieve.generate (Presieve.singleton φ.op) ∈ fppfTopology R (Opposite.op A) := by
   let ψ := ((AlgebraicGeometry.algSpec (CommRingCat.of R)).map φ.op).left
-  have hψ : Flat ψ ∧ Surjective ψ := (flat_and_surjective_SpecMap_iff _).2 hflat
-  have : Flat ψ := hψ.1
-  have : Surjective ψ := hψ.2
+  obtain ⟨_, _⟩ : Flat ψ ∧ Surjective ψ := (flat_and_surjective_SpecMap_iff _).2 hflat
   have : LocallyOfFinitePresentation ψ :=
     (HasRingHomProperty.Spec_iff (P := @LocallyOfFinitePresentation)).2 hfp
-  let _ : (AlgebraicGeometry.algSpec (CommRingCat.of R)).Full :=
-    (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).full
-  let _ : (AlgebraicGeometry.algSpec (CommRingCat.of R)).Faithful :=
-    (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   rw [fppfTopology_def, Functor.mem_inducedTopology_iff_of_isCoverDense,
-    ← Presieve.ofArrows_pUnit.{0}]
-  -- `Sieve.ofArrows` is by definition the sieve generated by the presieve of arrows.
-  change Sieve.functorPushforward _ (Sieve.ofArrows _ _) ∈ _
-  rw [Sieve.functorPushforward_ofArrows, GrothendieckTopology.mem_over_iff,
-    Sieve.overEquiv_ofArrows]
+    ← Presieve.ofArrows_pUnit.{0}, ← Sieve.ofArrows, Sieve.functorPushforward_ofArrows,
+    GrothendieckTopology.mem_over_iff, Sieve.overEquiv_ofArrows]
   refine Precoverage.generate_mem_toGrothendieck ?_
   rw [Presieve.ofArrows_pUnit]
   exact ψ.singleton_mem_fppfPrecoverage
@@ -270,19 +270,12 @@ theorem exists_over_comp_left_eq_of_mem_fppfTopology {R : Type u} [CommRing R]
           eqToHom (algSpec_obj_left (R := CommRingCat.of R) (Opposite.op A)) = g := by
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
   let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
-  have : Scheme.fppfPrecoverage.HasIsos := ⟨fun g _ ↦ g.singleton_mem_fppfPrecoverage⟩
   rw [fppfTopology_def, Functor.mem_inducedTopology_iff_of_isCoverDense,
-    GrothendieckTopology.mem_over_iff,
-    Precoverage.mem_toGrothendieck_iff_of_isStableUnderComposition] at hS
-  obtain ⟨P, ⟨hsurj, -⟩, hPS⟩ := hS
-  rw [Scheme.jointlySurjectivePrecoverage,
-    Presieve.mem_comap_jointlySurjectivePrecoverage_iff] at hsurj
+    GrothendieckTopology.mem_over_iff] at hS
   have hleftA := algSpec_obj_left (R := CommRingCat.of R) (Opposite.op A)
-  obtain ⟨Z, g, hgP, hz⟩ := hsurj ((Scheme.forget_obj _).symm ▸ eqToHom hleftA.symm z₀)
-  simp only [Scheme.forget_obj, Scheme.forget_map, TypeCat.hom_ofHom, TypeCat.Fun.coe_mk,
-    Set.mem_range] at hz
-  obtain ⟨z, hgz⟩ := hz
-  obtain ⟨B, ψ, hB, hψS, hfac⟩ := (Sieve.overEquiv_iff _ _).mp (hPS Z g hgP)
+  obtain ⟨Z, g, hgS, z, hgz⟩ :=
+    Scheme.exists_mem_range_of_mem_fppfTopology hS (eqToHom hleftA.symm z₀)
+  obtain ⟨B, ψ, hB, hψS, hfac⟩ := (Sieve.overEquiv_iff _ _).mp hgS
   refine ⟨Z, g ≫ ((algSpec (CommRingCat.of R)).obj (Opposite.op A)).hom, z,
     g ≫ eqToHom hleftA, B, ψ, hB, ?_, hψS, ?_⟩
   · rw [Scheme.Hom.comp_apply, hgz, ← Scheme.Hom.comp_apply, eqToHom_trans, eqToHom_refl]; rfl
@@ -323,7 +316,7 @@ theorem pointsSheaf_obj (X : Over (Spec (CommRingCat.of R))) :
 
 /-- Restricting the subcanonical `uliftYoneda` sheaf of an `R`-scheme along `algSpec` gives
 `pointsSheaf`. -/
-@[simp] theorem sheafPushforwardContinuous_algSpec_obj_uliftYoneda {R : Type u} [CommRing R]
+@[simp] theorem sheafPushforwardContinuous_algSpec_obj_uliftYoneda
     (X : Over (Spec (CommRingCat.of R))) :
     (Functor.sheafPushforwardContinuous (C := (CommAlgCat.{u} R)ᵒᵖ)
         (algSpec (CommRingCat.of R)) (Type (u + 1))
@@ -333,7 +326,7 @@ theorem pointsSheaf_obj (X : Over (Spec (CommRingCat.of R))) :
 
 /-- Restricting the subcanonical `uliftYoneda` sheaf of an `R`-scheme along
 `(fppfSheafEquiv R (Type (u + 1))).inverse` gives `pointsSheaf`. -/
-theorem fppfSheafEquiv_inverse_obj_uliftYoneda {R : Type u} [CommRing R]
+theorem fppfSheafEquiv_inverse_obj_uliftYoneda
     (X : Over (Spec (CommRingCat.of R))) :
     (fppfSheafEquiv R (Type (u + 1))).inverse.obj
         ((Scheme.fppfTopology.over (Spec (CommRingCat.of R))).uliftYoneda.{u + 1}.obj X) =
@@ -369,16 +362,25 @@ instance : (pointsSheafFunctor R).Full := (fullyFaithfulPointsSheafFunctor R).fu
 instance : (pointsSheafFunctor R).Faithful := (fullyFaithfulPointsSheafFunctor R).faithful
 
 variable {R} in
+/-- Two morphisms of schemes over `Spec R` are equal when they agree on all affine points, that is,
+after precomposition with every morphism `Spec A ⟶ W` over `Spec R`. -/
+theorem over_hom_ext_of_spec {W Y : Over (Spec (CommRingCat.of R))} {f₁ f₂ : W ⟶ Y}
+    (h : ∀ (A : CommAlgCat.{u} R)
+      (p : (Spec (CommRingCat.of A)).asOver (Spec (CommRingCat.of R)) ⟶ W), p ≫ f₁ = p ≫ f₂) :
+    f₁ = f₂ := by
+  apply (pointsSheafFunctor R).map_injective
+  ext A ⟨p⟩
+  exact congrArg ULift.up (h A.unop.unop p)
+
+variable {R} in
 /-- **Locally surjective maps of points come from surjective morphisms.** If a morphism of
 schemes over `Spec R` induces an fppf locally surjective map of sheaves of points, then it is
 surjective. -/
 theorem surjective_of_isLocallySurjective_pointsSheafFunctor_map
     {X Y : Over (Spec (CommRingCat.of R))} (f : X ⟶ Y)
     [Sheaf.IsLocallySurjective ((pointsSheafFunctor R).map f)] : Surjective f.left := by
-  let _ : (AlgebraicGeometry.algSpec (CommRingCat.of R)).Full :=
-    (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).full
-  let _ : (AlgebraicGeometry.algSpec (CommRingCat.of R)).Faithful :=
-    (AlgebraicGeometry.algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).full
+  let _ := (algSpec.fullyFaithful (R := CommRingCat.of R)).faithful
   refine ⟨fun y ↦ ?_⟩
   -- The point `y` is the image of the closed point of its residue field `κ(y)`, so it suffices
   -- to lift the `κ(y)`-valued point of `Y` given by `Spec κ(y) ⟶ Y` to `X` after an fppf
@@ -421,7 +423,7 @@ universe u
 `f : B →ₐ[R] K` is faithfully flat and of finite presentation, then every `A`-valued point `y` of
 `Spec B` lifts to a point of `Spec K` after the faithfully flat, finitely presented base change
 `A ⟶ A ⊗[B] K`. -/
-theorem exists_faithfullyFlat_lift {R B K : Type u} [CommRing R] [CommRing B] [CommRing K]
+theorem exists_faithfullyFlat_lift {R B : Type*} {K : Type u} [CommRing R] [CommRing B] [CommRing K]
     [Algebra R B] [Algebra R K] (f : B →ₐ[R] K) (hflat : f.toRingHom.FaithfullyFlat)
     (hfp : f.toRingHom.FinitePresentation) {A : CommAlgCat.{u} R} (y : B →ₐ[R] A) :
     ∃ (A' : CommAlgCat.{u} R) (φ : A ⟶ A') (z : K →ₐ[R] A'),

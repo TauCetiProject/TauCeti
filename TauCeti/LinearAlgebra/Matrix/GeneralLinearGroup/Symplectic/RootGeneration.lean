@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.ChevalleyRelations
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.RootSubgroup.Index
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Generation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.SumRootGeneration
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Weyl

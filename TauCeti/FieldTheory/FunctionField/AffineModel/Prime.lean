@@ -220,14 +220,10 @@ as `k`-algebras. Its underlying ring equivalence is
 `TauCeti.Place.quotientRingEquivResidueField`. -/
 noncomputable def quotientAlgEquivResidueField :
     (R ⧸ (P.center hR).asIdeal) ≃ₐ[k] P.ResidueField :=
-  { P.quotientRingEquivResidueField hR with
-    -- The structure update exposes the equivalence's `toFun` projection. Restating it as
-    -- bundled application lets `quotientRingEquivResidueField_mk` rewrite the residue.
-    commutes' := fun c ↦ show
-      P.quotientRingEquivResidueField hR (algebraMap k _ c) = algebraMap k P.ResidueField c from by
-        rw [← Ideal.Quotient.mk_comp_algebraMap, RingHom.comp_apply,
-          quotientRingEquivResidueField_mk]
-        exact (P.residueHom hR).commutes c }
+  .ofCommutes (P.quotientRingEquivResidueField hR) fun c ↦ by
+    rw [← Ideal.Quotient.mk_comp_algebraMap, RingHom.comp_apply,
+      quotientRingEquivResidueField_mk]
+    exact (P.residueHom hR).commutes c
 
 @[simp]
 theorem quotientAlgEquivResidueField_mk (r : R) :

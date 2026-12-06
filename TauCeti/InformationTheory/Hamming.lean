@@ -9,7 +9,10 @@ public import Mathlib.Data.Finset.SymmDiff
 public import Mathlib.Data.Set.Card
 public import Mathlib.InformationTheory.Hamming
 public import Mathlib.LinearAlgebra.Pi
+public import Mathlib.Topology.MetricSpace.Bounded
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Notation.Indicator
+import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
 
 /-!
 # Hamming support, and Hamming data under coordinate decompositions and reindexing
@@ -30,17 +33,22 @@ where the last set consists of the coordinates at which `y` cancels `x`. It foll
 additive on words with disjoint supports; weight is also subadditive. Scaling coordinatewise by `c`
 intersects the support with `supp c`. The weight of an integer vector, and of its image in any
 additive group with one (such as its reduction modulo `n`), is at most the vector's sum of squares.
+Two words that agree on a finite set `s` of coordinates are at distance at most
+`Fintype.card ι - #s` (`TauCeti.hammingDist_le_card_sub_card_of_restrict_eq`).
 
 The file also records that Hamming weight and distance on a function whose domain is a disjoint
-union split as sums over the two coordinate types. Weight also splits over a retained coordinate
-set and its complement. These identities let constructions assembled from independent coordinate
-blocks reduce their Hamming data to the data of the blocks.
+union split as sums over the two coordinate types, and that on `Fin (n + 1)` they split off the
+first coordinate (`TauCeti.hammingNorm_cons`, `TauCeti.hammingDist_cons`). Weight also splits
+over a retained coordinate set and its complement. These identities let constructions assembled
+from independent coordinate blocks reduce their Hamming data to the data of the blocks.
 
 It also proves that Hamming distance and Hamming weight are invariant under relabelling a finite
 coordinate type along an equivalence, and evaluates a product over the coordinates of a word which
 only depends on which coordinates vanish; this is how weight monomials `X^(n - wt x) Y^(wt x)`
 factor over the coordinates. For set indicators, weight is cardinality and distance is the
-cardinality of the symmetric difference.
+cardinality of the symmetric difference; the restriction `(B : Set ι).indicator x` of a word to a
+finite set `B` has weight at most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so
+its weight is at most `1`.
 
 Finally, for a binary word `c : ι → Bool` and any `x` in a commutative semiring,
 `∑ y, x ^ hammingDist y c = (1 + x) ^ card ι` (`TauCeti.sum_pow_hammingDist_eq`), and for every
@@ -49,7 +57,27 @@ meets every closed ball of radius `D`
 (`TauCeti.exists_finset_pairwise_lt_hammingDist_forall_exists`). Both are adapted from the
 lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>), file
 `CKSD/Nonparametric/LowerBounds/Testing.lean` (`CKSD.sum_pow_hammingDist_eq`,
-`CKSD.exists_hamming_packing`).
+`CKSD.exists_hamming_packing`). Two words agree in `n - d(x, y)` coordinates
+(`TauCeti.card_filter_eq_add_hammingDist`). For a finite code `C`, the sum of the distances over the
+ordered pairs of words plus `∑_i ∑_a m_{i,a}²` is `n |C|²`, where `m_{i,a}` is the number of words
+with letter `a` at `i` and `a` ranges over any finite set of letters that contains the letters of
+`C` at `i` (`Finset.sum_sum_hammingDist_add_sum_sum_sq`); the Plotkin bound uses it.
+
+This file also proves that changing one coordinate moves a word by distance at most one (exactly
+one when the value changes), that two words with a subsingleton index type are at distance at
+most one, and that two words at distance
+at most `k + 1` are joined through a word at distance at most `1` from the first and `k` from the
+second (`TauCeti.exists_hammingDist_le_one_and_hammingDist_le`), the step of an induction along a
+path of single-coordinate changes. Changing coordinate `i` of `y` to `b` trades the contribution
+of `i` to the distance from `x` (`TauCeti.hammingDist_update_right_add`), the words at distance `1`
+are the single-coordinate changes (`TauCeti.hammingDist_eq_one_iff`), and permuting the coordinates
+together with a bijection of the letters at each coordinate preserves the Hamming distance
+(`Equiv.hammingDist_piCongr`). Two words that agree off one coordinate are at distance at most one;
+changing the same coordinate of two words, to values `b` and `b'`, raises their distance by at most
+one, and not at all when `b = b'` (`TauCeti.hammingDist_update_update_le`). In the metric space
+`Hamming β`, distinct words are at distance at least one, the diameter is at most the number of
+coordinates, and two words that are neither equal nor at distance one have a third word strictly
+between them (`Hamming.exists_dist_add_dist_eq_of_dist_ne_one`), the input of path coupling.
 -/
 
 public section
@@ -109,6 +137,19 @@ theorem hammingNorm_eq_card_toFinset_support (x : ι → A) [Fintype (support x)
     hammingNorm x = (support x).toFinset.card := by
   rw [hammingNorm_eq_ncard_support, Set.ncard_eq_toFinset_card']
 
+/-- The restriction `(B : Set ι).indicator x` of a word to a finite set `B` of coordinates,
+which replaces the coordinates outside `B` by zero, has weight at most `#B`. -/
+theorem hammingNorm_indicator_le (B : Finset ι) (x : ι → A) :
+    hammingNorm ((B : Set ι).indicator x) ≤ B.card := by
+  rw [hammingNorm_eq_ncard_support, ← Set.ncard_coe_finset B]
+  exact Set.ncard_le_ncard Set.support_indicator_subset B.finite_toSet
+
+/-- `Pi.single i a` has at most one nonzero coordinate, so its weight is at most `1`. -/
+theorem hammingNorm_single_le_one [DecidableEq ι] (i : ι) (a : A) :
+    hammingNorm (Pi.single i a : ι → A) ≤ 1 := by
+  rw [hammingNorm_eq_ncard_support, ← Set.ncard_singleton i]
+  exact Set.ncard_le_ncard Pi.support_single_subset (Set.finite_singleton i)
+
 /-- A word whose support is contained in the support of another word has at most its weight. -/
 theorem hammingNorm_le_hammingNorm_of_support_subset {B : Type*} [Zero B] [DecidableEq B]
     {x : ι → A} {y : ι → B} (h : support x ⊆ support y) : hammingNorm x ≤ hammingNorm y := by
@@ -125,6 +166,16 @@ end Zero
 theorem hammingDist_eq_ncard_setOf_ne {β : ι → Type*} [Fintype ι] [∀ i, DecidableEq (β i)]
     (x y : ∀ i, β i) : hammingDist x y = {i | x i ≠ y i}.ncard := by
   rw [hammingDist, ← Set.ncard_coe_finset, Finset.coe_filter_univ]
+
+/-- Two words that agree on a set `s` of coordinates differ only outside `s`, so their Hamming
+distance is at most the number of coordinates outside `s`. -/
+theorem hammingDist_le_card_sub_card_of_restrict_eq {β : ι → Type*} [Fintype ι]
+    [∀ i, DecidableEq (β i)] {s : Finset ι} {x y : ∀ i, β i} (h : s.restrict x = s.restrict y) :
+    hammingDist x y ≤ Fintype.card ι - s.card := by
+  classical
+  rw [← Finset.card_compl, hammingDist]
+  refine Finset.card_le_card fun i hi ↦ Finset.mem_compl.2 fun his ↦ (Finset.mem_filter.1 hi).2 ?_
+  simpa using congr_fun h ⟨i, his⟩
 
 /-- Negation preserves Hamming weight. -/
 @[simp]
@@ -275,6 +326,31 @@ theorem hammingNorm_sumElim {A : Type*} [Fintype ι] [Fintype κ] [DecidableEq A
     hammingNorm (Sum.elim x y) = hammingNorm x + hammingNorm y :=
   hammingNorm_sumRec (β := fun _ ↦ A) x y
 
+/-- The Hamming distance between two words on `Fin (n + 1)` is the distance between their tails,
+plus one if their first letters differ. -/
+theorem hammingDist_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, DecidableEq (X i)]
+    (a b : X 0) (x y : ∀ i : Fin n, X i.succ) :
+    hammingDist (Fin.cons a x : ∀ i, X i) (Fin.cons b y) =
+      hammingDist x y + if a = b then 0 else 1 := by
+  simp only [hammingDist, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  by_cases h : a = b <;> simp [h, add_comm]
+
+/-- The Hamming distance between two words is the distance between their tails, plus one if
+their first letters differ. -/
+theorem hammingDist_eq_hammingDist_tail_add {n : ℕ} {X : Fin (n + 1) → Type*}
+    [∀ i, DecidableEq (X i)] (x y : ∀ i, X i) :
+    hammingDist x y = hammingDist (Fin.tail x) (Fin.tail y) + if x 0 = y 0 then 0 else 1 := by
+  simpa only [Fin.cons_self_tail] using
+    hammingDist_cons (x 0) (y 0) (Fin.tail x) (Fin.tail y)
+
+/-- The Hamming weight of a word on `Fin (n + 1)` is the weight of its tail, plus one if its first
+letter is nonzero. -/
+theorem hammingNorm_cons {n : ℕ} {X : Fin (n + 1) → Type*} [∀ i, Zero (X i)]
+    [∀ i, DecidableEq (X i)] (a : X 0) (x : ∀ i : Fin n, X i.succ) :
+    hammingNorm (Fin.cons a x : ∀ i, X i) = hammingNorm x + if a = 0 then 0 else 1 := by
+  simp only [hammingNorm, Finset.card_filter, Fin.sum_univ_succ, Fin.cons_zero, Fin.cons_succ]
+  by_cases h : a = 0 <;> simp [h, add_comm]
+
 /-- Hamming weight splits over a retained coordinate set and its complement. -/
 theorem hammingNorm_eq_domRestrict_add_domRestrict_compl {A : ι → Type*} [Fintype ι]
     [∀ i, Zero (A i)] [∀ i, DecidableEq (A i)]
@@ -283,15 +359,23 @@ theorem hammingNorm_eq_domRestrict_add_domRestrict_compl {A : ι → Type*} [Fin
   simp only [hammingNorm, Finset.card_filter]
   exact (Fintype.sum_subtype_add_sum_subtype (· ∈ s) _).symm
 
+open Finset in
+/-- The coordinates where two words agree, together with the coordinates where they differ,
+number `n`. -/
+theorem card_filter_eq_add_hammingDist {β : ι → Type*} [Fintype ι] [∀ i, DecidableEq (β i)]
+    (x y : ∀ i, β i) : #{i | x i = y i} + hammingDist x y = Fintype.card ι := by
+  rw [hammingDist, ← card_univ]
+  exact card_filter_add_card_filter_not _
+
 /-- A product over the coordinates which takes the value `a` at the zero coordinates of a word
 and `b` elsewhere is `a ^ (n - wt x) * b ^ (wt x)`, where `n` is the length and `wt` is the
 Hamming weight. -/
 @[simp] theorem prod_ite_eq_zero_eq_pow_mul_pow_hammingNorm {M : Type*} {β : ι → Type*} [Fintype ι]
     [∀ i, Zero (β i)] [∀ i, DecidableEq (β i)] [CommMonoid M] (x : ∀ i, β i) (a b : M) :
     ∏ i, (if x i = 0 then a else b) = a ^ (Fintype.card ι - hammingNorm x) * b ^ hammingNorm x := by
-  have h := Finset.card_filter_add_card_filter_not (s := Finset.univ) (fun i ↦ x i = 0)
-  rw [Finset.card_univ] at h
-  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const, hammingNorm, ← h, Nat.add_sub_cancel]
+  have h := card_filter_eq_add_hammingDist x 0
+  simp only [Pi.zero_apply, hammingDist_zero_right] at h
+  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const, ← h, Nat.add_sub_cancel, hammingNorm]
 
 /-! ### Binary words and greedy codes -/
 
@@ -334,13 +418,223 @@ theorem exists_finset_pairwise_lt_hammingDist_forall_exists {ι : Type*} {β : �
   · obtain ⟨x, hx, hxy⟩ := hcover (Set.mem_univ y)
     exact ⟨x, by simpa using hx, hxy⟩
 
+/-- The sum of the distances over the ordered pairs of words of a code `C`, plus the number of
+pairs that agree in each coordinate, summed over the coordinates, is `n |C|²`. The pairs that agree
+in the coordinate `i` number `∑_{a ∈ A i} m_{i,a}²`, where `m_{i,a}` is the number of words with
+letter `a` at `i`, for any finite sets `A i` that contain the letters of `C` at `i`. -/
+theorem _root_.Finset.sum_sum_hammingDist_add_sum_sum_sq {ι : Type*} {β : ι → Type*} [Fintype ι]
+    [∀ i, DecidableEq (β i)] (C : Finset (∀ i, β i)) {A : ∀ i, Finset (β i)}
+    (hA : ∀ x ∈ C, ∀ i, x i ∈ A i) :
+    ∑ x ∈ C, ∑ y ∈ C, hammingDist x y + ∑ i, ∑ a ∈ A i, #{x ∈ C | x i = a} ^ 2 =
+      Fintype.card ι * #C ^ 2 := by
+  have hpair (x y : ∀ i, β i) :
+      hammingDist x y + ∑ i, (if x i = y i then 1 else 0) = Fintype.card ι := by
+    rw [sum_boole, Nat.cast_id, add_comm]
+    exact card_filter_eq_add_hammingDist x y
+  have hswap : ∑ i, ∑ x ∈ C, ∑ y ∈ C, (if x i = y i then 1 else 0) =
+      ∑ x ∈ C, ∑ y ∈ C, ∑ i, (if x i = y i then 1 else 0 : ℕ) :=
+    sum_comm_cycle.symm
+  have hfib (i : ι) : ∑ x ∈ C, ∑ y ∈ C, (if x i = y i then 1 else 0) =
+      ∑ a ∈ A i, #{x ∈ C | x i = a} ^ 2 :=
+    sum_sum_ite_eq_sum_card_filter_sq C (fun x ↦ x i) fun x hx ↦ hA x hx i
+  simp_rw [← hfib]
+  rw [hswap, ← sum_add_distrib]
+  simp_rw [← sum_add_distrib, hpair, sum_const, smul_eq_mul]
+  ring
+
 end Codes
 
+/-! ### Changing one coordinate -/
+
+section Update
+
+variable {ι : Type*} {β : ι → Type*} [Fintype ι] [DecidableEq ι] [∀ i, DecidableEq (β i)]
+
+/-- Changing coordinate `i` of `y` to `b` replaces the contribution of `i` to the Hamming distance
+from `x`, `1` if `x i ≠ y i`, by `1` if `x i ≠ b`. -/
+theorem hammingDist_update_right_add (x y : ∀ i, β i) (i : ι) (b : β i) :
+    hammingDist x (Function.update y i b) + (if x i = y i then 0 else 1) =
+      hammingDist x y + (if x i = b then 0 else 1) := by
+  have h : (fun j ↦ if x j ≠ Function.update y i b j then 1 else 0 : ι → ℕ) =
+      Function.update (fun j ↦ if x j ≠ y j then 1 else 0) i (if x i ≠ b then 1 else 0) := by
+    funext j
+    rcases eq_or_ne j i with rfl | hj
+    · simp
+    · simp [hj]
+  simp only [hammingDist, Finset.card_filter]
+  rw [h, Finset.sum_update_of_mem (Finset.mem_univ i), Finset.sdiff_singleton_eq_erase]
+  rw [← Finset.sum_erase_add _ _ (Finset.mem_univ i)]
+  simp only [ite_not]
+  omega
+
+/-- Updating one coordinate increases the Hamming distance exactly when an agreeing coordinate
+is changed to a different letter. -/
+theorem hammingDist_update_right_eq_add_one_iff (x y : ∀ i, β i) (i : ι) (b : β i) :
+    hammingDist x (Function.update y i b) = hammingDist x y + 1 ↔
+      x i = y i ∧ x i ≠ b := by
+  have h := hammingDist_update_right_add x y i b
+  by_cases hy : x i = y i <;> by_cases hb : x i = b <;> simp_all
+  omega
+
+/-- A genuine coordinate change decreases the Hamming distance exactly when it copies the
+corresponding letter of the reference word. -/
+theorem hammingDist_update_right_eq_sub_one_iff (x y : ∀ i, β i) (i : ι) (b : β i)
+    (hb : b ≠ y i) :
+    hammingDist x (Function.update y i b) = hammingDist x y - 1 ↔ x i = b := by
+  have h := hammingDist_update_right_add x y i b
+  by_cases hy : x i = y i
+  · have hx : x i ≠ b := by simpa [hy] using hb.symm
+    simp only [ite_eq_left hy, ite_eq_right hx, add_zero] at h
+    exact iff_of_false (by omega) hx
+  · have hp : 0 < hammingDist x y := hammingDist_pos.2 fun he ↦ hy (congrFun he i)
+    simp only [ite_eq_right hy] at h
+    by_cases hx : x i = b
+    · simp only [ite_eq_left hx, add_zero] at h
+      exact iff_of_true (by omega) hx
+    · simp only [ite_eq_right hx] at h
+      exact iff_of_false (by omega) hx
+
+/-- Changing one coordinate of a word moves it by Hamming distance at most `1`. -/
+theorem hammingDist_update_le_one (x : ∀ i, β i) (i : ι) (b : β i) :
+    hammingDist x (Function.update x i b) ≤ 1 := by
+  have h := hammingDist_update_right_add x x i b
+  simp only [hammingDist_self, ↓reduceIte, add_zero, zero_add] at h
+  split_ifs at h <;> omega
+
+/-- Replacing one coordinate by a different value moves a word by Hamming distance exactly `1`. -/
+@[simp]
+theorem hammingDist_update_eq_one (x : ∀ i, β i) (i : ι) {b : β i} (h : x i ≠ b) :
+    hammingDist x (Function.update x i b) = 1 := by
+  simpa [h] using hammingDist_update_right_add x x i b
+
+/-- Copying into `x` a coordinate at which `x` and `y` differ lowers their Hamming distance by
+exactly one. -/
+theorem hammingDist_update_add_one {x y : ∀ i, β i} {i : ι} (h : x i ≠ y i) :
+    hammingDist (Function.update x i (y i)) y + 1 = hammingDist x y := by
+  simpa [h, Ne.symm h, hammingDist_comm] using hammingDist_update_right_add y x i (y i)
+
+omit [DecidableEq ι] in
+/-- Two words over a subsingleton index type, such as data sets of one record, are at Hamming
+distance at most `1`. -/
+theorem hammingDist_le_one_of_subsingleton [Subsingleton ι] (x y : ∀ i, β i) :
+    hammingDist x y ≤ 1 :=
+  hammingDist_le_card_fintype.trans (Fintype.card_le_one_iff_subsingleton.2 ‹_›)
+
+omit [DecidableEq ι] in
+/-- Two words at Hamming distance at most `k + 1` are joined through a word at distance at most
+`1` from the first and at most `k` from the second. -/
+theorem exists_hammingDist_le_one_and_hammingDist_le {x y : ∀ i, β i} {k : ℕ}
+    (h : hammingDist x y ≤ k + 1) : ∃ z, hammingDist x z ≤ 1 ∧ hammingDist z y ≤ k := by
+  classical
+  by_cases hxy : x = y
+  · exact ⟨x, by simp, by simp [hxy]⟩
+  · obtain ⟨i, hi⟩ := Function.ne_iff.1 hxy
+    have := hammingDist_update_add_one hi
+    exact ⟨Function.update x i (y i), hammingDist_update_le_one x i (y i), by omega⟩
+
+omit [DecidableEq ι] in
+/-- Two words have Hamming distance `1` exactly when they differ at a unique coordinate. -/
+theorem hammingDist_eq_one_iff_existsUnique {x y : ∀ i, β i} :
+    hammingDist x y = 1 ↔ ∃! i, x i ≠ y i := by
+  simp only [hammingDist, Finset.card_eq_one_iff_existsUnique, Finset.mem_filter_univ]
+
+/-- Two words are at Hamming distance `1` exactly when they differ at a single coordinate `i`, so
+that the second is the first with coordinate `i` changed. -/
+theorem hammingDist_eq_one_iff {x y : ∀ i, β i} :
+    hammingDist x y = 1 ↔ ∃ i, x i ≠ y i ∧ y = Function.update x i (y i) := by
+  refine ⟨fun h ↦ ?_, fun ⟨i, hi, hy⟩ ↦ hy ▸ hammingDist_update_eq_one x i hi⟩
+  obtain ⟨i, hi, huniq⟩ := hammingDist_eq_one_iff_existsUnique.1 h
+  refine ⟨i, hi, funext fun j ↦ ?_⟩
+  rcases eq_or_ne j i with rfl | hj
+  · simp
+  · rw [Function.update_of_ne hj]
+    exact (not_not.1 fun hne ↦ hj (huniq j hne)).symm
+
+omit [DecidableEq ι] in
+/-- Two words that agree off one coordinate are at Hamming distance at most `1`. -/
+theorem hammingDist_le_one_of_forall_ne_eq {x y : ∀ i, β i} {i : ι}
+    (h : ∀ j, j ≠ i → x j = y j) : hammingDist x y ≤ 1 := by
+  refine Finset.card_le_one.2 fun j hj k hk ↦ ?_
+  simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj hk
+  exact (not_imp_comm.1 (h j) hj).trans (not_imp_comm.1 (h k) hk).symm
+
+/-- Changing the same coordinate of two words, to the values `b` and `b'`, increases their Hamming
+distance by at most `1`, and not at all when `b = b'`. -/
+theorem hammingDist_update_update_le (x y : ∀ i, β i) (i : ι) (b b' : β i) :
+    hammingDist (Function.update x i b) (Function.update y i b') ≤
+      hammingDist x y + if b = b' then 0 else 1 := by
+  have hxy : hammingDist (Function.update x i b) (Function.update y i b) ≤ hammingDist x y := by
+    refine Finset.card_le_card fun j hj ↦ ?_
+    simp only [Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+    rcases eq_or_ne j i with rfl | hji
+    · simp at hj
+    · simpa [Function.update_of_ne hji] using hj
+  have hyy : hammingDist (Function.update y i b) (Function.update y i b') ≤
+      if b = b' then 0 else 1 := by
+    split_ifs with hb
+    · simp [hb]
+    · simpa [Function.update_idem] using hammingDist_update_le_one (Function.update y i b) i b'
+  exact (hammingDist_triangle _ (Function.update y i b) _).trans (add_le_add hxy hyy)
+
+end Update
+
 end TauCeti
+
+namespace Hamming
+
+open TauCeti
+
+variable {ι : Type*} {β : ι → Type*} [Fintype ι] [∀ i, DecidableEq (β i)]
+
+/-- Distinct words of Hamming space are at distance at least `1`. -/
+theorem one_le_dist_of_ne {a b : Hamming β} (h : a ≠ b) : 1 ≤ dist a b := by
+  rw [dist_eq_hammingDist]
+  exact_mod_cast hammingDist_pos.2 (ofHamming.injective.ne h)
+
+/-- Hamming space has diameter at most the number of coordinates. -/
+theorem diam_univ_le_card : Metric.diam (Set.univ : Set (Hamming β)) ≤ Fintype.card ι :=
+  Metric.diam_le_of_forall_dist_le (Nat.cast_nonneg _) fun a _ b _ ↦ by
+    rw [dist_eq_hammingDist]
+    exact_mod_cast hammingDist_le_card_fintype
+
+/-- In Hamming space, two words that are neither equal nor at distance `1` have a third word
+between them, distinct from both. -/
+theorem exists_dist_add_dist_eq_of_dist_ne_one {a b : Hamming β} (hab : a ≠ b)
+    (hd : dist a b ≠ 1) : ∃ z, z ≠ a ∧ z ≠ b ∧ dist a z + dist z b = dist a b := by
+  simp only [dist_eq_hammingDist] at hd ⊢
+  have hd1 : 1 ≤ hammingDist (ofHamming a) (ofHamming b) :=
+    hammingDist_pos.2 (ofHamming.injective.ne hab)
+  have hd2 : hammingDist (ofHamming a) (ofHamming b) ≠ 1 := by exact_mod_cast hd
+  obtain ⟨z, hz1, hz2⟩ := exists_hammingDist_le_one_and_hammingDist_le
+    (x := ofHamming a) (y := ofHamming b)
+    (k := hammingDist (ofHamming a) (ofHamming b) - 1) (by omega)
+  have htri := hammingDist_triangle (ofHamming a) z (ofHamming b)
+  refine ⟨toHamming z, fun hza ↦ ?_, fun hzb ↦ ?_, ?_⟩
+  · rw [← hza] at hz2
+    simp only [ofHamming_toHamming] at hz2
+    omega
+  · rw [← hzb] at hd1 hd2
+    simp only [ofHamming_toHamming] at hd1 hd2
+    omega
+  · simp only [ofHamming_toHamming]
+    exact_mod_cast (by omega : hammingDist (ofHamming a) z + hammingDist z (ofHamming b) =
+      hammingDist (ofHamming a) (ofHamming b))
+
+end Hamming
 
 namespace Equiv
 
 variable {α ι κ : Type*} [Fintype ι] [Fintype κ] [DecidableEq α]
+
+/-- Permuting the coordinates along `σ` and the letters at each coordinate along bijections `τ k`
+preserves the Hamming distance. -/
+@[simp]
+theorem hammingDist_piCongr {W : κ → Type*} {Z : ι → Type*} [∀ k, DecidableEq (W k)]
+    [∀ i, DecidableEq (Z i)] (σ : κ ≃ ι) (τ : ∀ k, W k ≃ Z (σ k)) (x y : ∀ k, W k) :
+    hammingDist (σ.piCongr τ x) (σ.piCongr τ y) = hammingDist x y := by
+  simp only [hammingDist]
+  refine (Finset.card_equiv σ fun k ↦ ?_).symm
+  simp [Equiv.piCongr_apply_apply]
 
 /-- Relabelling coordinates along an equivalence preserves the Hamming distance. -/
 theorem hammingDist_comp (e : κ ≃ ι) (x y : ι → α) :

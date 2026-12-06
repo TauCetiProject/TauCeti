@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.AmbientIsometry
-public import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation
+public import TauCeti.Geometry.Manifold.Riemannian.Immersion.FirstVariation.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.Immersion.SourceIsometry
 import TauCeti.Geometry.Manifold.Riemannian.Isometry.Restriction

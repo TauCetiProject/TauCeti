@@ -144,7 +144,7 @@ representatives. -/
 @[elab_as_elim]
 theorem TraceFormulaMatrixModule.induction {p : TraceFormulaMatrixModule n → Prop}
     (h : ∀ A, p (TraceFormulaMatrixModule.mk A)) (x) : p x := by
-  refine Quotient.inductionOn' x fun A ↦ ?_
+  refine Quotient.inductionOn x fun A ↦ ?_
   exact h A
 
 /-- Every projective determinant matrix has a determinant-fibre representative. -/
@@ -301,10 +301,10 @@ instance (n : ℤ) : SMul SL(2, ℤ) (TraceFormulaMatrixModule n) where
 
 instance (n : ℤ) : MulAction SL(2, ℤ) (TraceFormulaMatrixModule n) where
   one_smul x := by
-    refine Quotient.inductionOn' x fun A ↦ ?_
+    refine Quotient.inductionOn x fun A ↦ ?_
     exact congrArg TraceFormulaMatrixModule.mk (one_smul _ A)
   mul_smul g h x := by
-    refine Quotient.inductionOn' x fun A ↦ ?_
+    refine Quotient.inductionOn x fun A ↦ ?_
     exact congrArg TraceFormulaMatrixModule.mk (mul_smul g h A)
 
 /-- Left multiplication on a projective class is computed on any representative. -/

@@ -5,11 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Abelian.Injective.Extend
-public import Mathlib.CategoryTheory.Abelian.RightDerived
+public import Mathlib.Algebra.Homology.DerivedCategory.FullyFaithful
+public import Mathlib.Algebra.Homology.DerivedCategory.TStructure
 public import TauCeti.Algebra.Homology.DerivedCategory.RightDerivedFunctor.Basic
 public import TauCeti.Algebra.Homology.Embedding.ExtendHomology.Basic
-public import TauCeti.Algebra.Homology.Functor.Extend
+public import TauCeti.Algebra.Homology.HomotopyCategory.Functor
+public import TauCeti.CategoryTheory.Abelian.Injective.Extend
 
 /-!
 # Cohomology of unbounded right derived functors of objects
@@ -24,7 +25,10 @@ right derived functors `RⁿF` of Mathlib's `CategoryTheory.Functor.rightDerived
 
 The comparison goes through Mathlib's `CategoryTheory.InjectiveResolution.cochainComplex`, the
 extension by zero of an injective resolution along `ComplexShape.embeddingUpNat`, with its
-quasi-isomorphism `CategoryTheory.InjectiveResolution.ι'` from `X[0]`.
+quasi-isomorphism `CategoryTheory.InjectiveResolution.ι'` from `X[0]`
+(`CategoryTheory.Functor.rightDerivedFunctorHomologyIso_hom_app`). In degree `0`, Mathlib's
+canonical map `F(X) ⟶ R⁰F(X)` is the map induced on `H⁰` by the comparison `F(X)[0] ⟶ RF(X[0])`
+(`toRightDerivedZero_app_eq_homologyFunctor_map_rightDerivedFunctorSingleUnit`).
 
 ## References
 
@@ -84,6 +88,22 @@ instance : IsIso (whiskerRight (singleToInjectiveResolutions (C := C)) Qh) :=
     inferInstanceAs (IsIso (Qh.map _))
   NatIso.isIso_of_isIso_app _
 
+variable (C) in
+/-- In the derived category, an object `X` placed in degree `0` is identified with its injective
+resolution, extended by zero to a complex indexed by `ℤ`, naturally in `X`, through the
+quasi-isomorphism `X[0] ⟶ I`. -/
+def singleFunctorIsoInjectiveResolutionsCompQh :
+    singleFunctor C 0 ≅
+      (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C) ⋙ Qh :=
+  singleFunctorIsoCompQ C 0 ≪≫ isoWhiskerLeft _ (quotientCompQhIso C).symm ≪≫
+    asIso (whiskerRight singleToInjectiveResolutions Qh)
+
+lemma singleFunctorIsoInjectiveResolutionsCompQh_hom_app (X : C) :
+    (singleFunctorIsoInjectiveResolutionsCompQh C).hom.app X =
+      (singleFunctorIsoCompQ C 0).hom.app X ≫ (quotientCompQhIso C).inv.app _ ≫
+        Qh.map ((HomotopyCategory.quotient C _).map (injectiveResolution X).ι') :=
+  (rfl)
+
 variable [HasKInjectiveResolutions C]
 
 instance : IsIso (whiskerLeft
@@ -102,18 +122,62 @@ category. -/
 def singleFunctorCompKInjectiveReplacementIso :
     singleFunctor C 0 ⋙ kInjectiveReplacement C ≅
       injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C :=
-  isoWhiskerRight
-      (singleFunctorIsoCompQ C 0 ≪≫ isoWhiskerLeft _ (quotientCompQhIso C).symm ≪≫
-        asIso (whiskerRight singleToInjectiveResolutions Qh)) _ ≪≫
+  isoWhiskerRight (singleFunctorIsoInjectiveResolutionsCompQh C) _ ≪≫
     (asIso (whiskerLeft _ (kInjectiveReplacementAdjunction C).unit)).symm
 
 end TauCeti
 
 namespace CategoryTheory.Functor
 
+section
+
+variable {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
+  (F : C ⥤ D) [F.Additive]
+
+/-- The cohomology in the derived category of `F` applied to the injective resolution of `X`,
+extended by zero to a complex indexed by `ℤ`, is the classical right derived functor `RⁿF(X)`,
+naturally in `X`. -/
+def extendInjectiveResolutionsHomologyIso (n : ℕ) :
+    injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C ⋙
+      F.mapHomotopyCategory _ ⋙ Qh ⋙ homologyFunctor D n ≅ F.rightDerived n :=
+  isoWhiskerLeft (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C ⋙
+      F.mapHomotopyCategory _) (homologyFunctorFactorsh D n) ≪≫
+    isoWhiskerLeft (injectiveResolutions C)
+      (isoWhiskerRight (F.mapHomotopyCategoryExtendIso ComplexShape.embeddingUpNat)
+          (HomotopyCategory.homologyFunctor D _ n) ≪≫
+        isoWhiskerLeft (F.mapHomotopyCategory _)
+          (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D (j := n) rfl))
+
+/-- The identification of `Hⁿ(F(I))` with `RⁿF(X)` is the composite of the comparisons of
+cohomology in the derived category, in the homotopy category and along the extension of complexes
+indexed by `ℕ` to complexes indexed by `ℤ`. -/
+lemma extendInjectiveResolutionsHomologyIso_hom_app (n : ℕ) (X : C) :
+    (F.extendInjectiveResolutionsHomologyIso n).hom.app X =
+      (homologyFunctorFactorsh D n).hom.app _ ≫
+      (HomotopyCategory.homologyFunctor D (ComplexShape.up ℤ) n).map
+        ((F.mapHomotopyCategoryExtendIso ComplexShape.embeddingUpNat).hom.app
+          ((injectiveResolutions C).obj X)) ≫
+      (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D
+        (j := n) (j' := n) rfl).hom.app
+          ((F.mapHomotopyCategory _).obj ((injectiveResolutions C).obj X)) :=
+  (rfl)
+
+end
+
 variable [HasDerivedCategory.{w} C] [TauCeti.HasKInjectiveResolutions C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
   (F : C ⥤ D) [F.Additive]
+
+/-- The total right derived functor of an additive functor sends an object placed in degree
+zero to a complex in `D^{≥0}`: its cohomology vanishes in negative degrees. -/
+lemma isGE_rightDerivedFunctor_obj_singleFunctor_obj (X : C) :
+    (F.rightDerivedFunctor.obj ((singleFunctor C 0).obj X)).IsGE 0 := by
+  let I := (injectiveResolution X).cochainComplex
+  have : I.IsKInjective := CochainComplex.isKInjective_of_injective I 0
+  let e : (singleFunctor C 0).obj X ≅ Q.obj I :=
+    (singleFunctorIsoCompQ C 0).app X ≪≫ asIso (Q.map (injectiveResolution X).ι')
+  exact TStructure.t.isGE_of_iso
+    (F.rightDerivedFunctor.mapIso e ≪≫ F.rightDerivedFunctorObjIso I).symm 0
 
 /-- The cohomology of the unbounded right derived functor `RF` on an object `X` placed in degree
 `0` is the classical right derived functor: `Hⁿ(RF(X[0])) ≅ RⁿF(X)`, naturally in `X`. -/
@@ -123,12 +187,186 @@ def rightDerivedFunctorHomologyIso (n : ℕ) :
       (isoWhiskerRight F.rightDerivedFunctorIsoKInjectiveReplacement (homologyFunctor D n)) ≪≫
     isoWhiskerRight (TauCeti.singleFunctorCompKInjectiveReplacementIso C)
       (F.mapHomotopyCategory _ ⋙ Qh ⋙ homologyFunctor D n) ≪≫
-    isoWhiskerLeft (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C ⋙
-      F.mapHomotopyCategory _) (homologyFunctorFactorsh D n) ≪≫
-    isoWhiskerLeft (injectiveResolutions C)
-      (isoWhiskerRight (F.mapHomotopyCategoryExtendIso ComplexShape.embeddingUpNat)
-          (HomotopyCategory.homologyFunctor D _ n) ≪≫
-        isoWhiskerLeft (F.mapHomotopyCategory _)
-          (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D (j := n) rfl))
+    F.extendInjectiveResolutionsHomologyIso n
+
+/-- The identification `Hⁿ(RF(X[0])) ≅ RⁿF(X)` is the map induced on `Hⁿ` by the identification
+of the K-injective replacement of `X[0]` with the injective resolution of `X`
+(`TauCeti.singleFunctorCompKInjectiveReplacementIso`), followed by the comparisons of cohomology
+in the derived category, in the homotopy category and along the extension of complexes indexed
+by `ℕ` to complexes indexed by `ℤ`. -/
+lemma rightDerivedFunctorHomologyIso_hom_app (n : ℕ) (X : C) :
+    (F.rightDerivedFunctorHomologyIso n).hom.app X =
+      (homologyFunctor D n).map
+        (F.rightDerivedFunctorIsoKInjectiveReplacement.hom.app ((singleFunctor C 0).obj X) ≫
+          Qh.map ((F.mapHomotopyCategory _).map
+            ((TauCeti.singleFunctorCompKInjectiveReplacementIso C).hom.app X))) ≫
+      (homologyFunctorFactorsh D n).hom.app _ ≫
+      (HomotopyCategory.homologyFunctor D (ComplexShape.up ℤ) n).map
+        ((F.mapHomotopyCategoryExtendIso ComplexShape.embeddingUpNat).hom.app
+          ((injectiveResolutions C).obj X)) ≫
+      (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D
+        (j := n) (j' := n) rfl).hom.app
+          ((F.mapHomotopyCategory _).obj ((injectiveResolutions C).obj X)) := by
+  dsimp only [rightDerivedFunctorHomologyIso, Iso.trans_hom, NatTrans.comp_app,
+    isoWhiskerLeft_hom, isoWhiskerRight_hom, whiskerLeft_app, whiskerRight_app,
+    Functor.associator_hom_app, Functor.associator_inv_app, Iso.symm_hom]
+  simp only [Functor.map_comp, Category.assoc, extendInjectiveResolutionsHomologyIso_hom_app]
+  -- The remaining components of the whiskered isomorphisms are equal to those of the statement
+  -- by definition of whiskering and of `Functor.comp`.
+  rfl
+
+/-- The comparison `F(X)[0] ⟶ RF(X[0])`, followed by `RF` applied to the quasi-isomorphism
+`X[0] ⟶ I` into the injective resolution of `X`, is `F` applied to that quasi-isomorphism followed
+by the comparison `F(I) ⟶ RF(I)`. -/
+private lemma rightDerivedFunctorSingleUnit_app_comp_map_ι' (X : C) :
+    (F.rightDerivedFunctorSingleUnit 0).app X ≫
+      F.rightDerivedFunctor.map ((singleFunctorIsoCompQ C 0).hom.app X ≫
+        (quotientCompQhIso C).inv.app _ ≫
+        Qh.map ((HomotopyCategory.quotient C _).map (injectiveResolution X).ι')) =
+    (singleFunctorIsoCompQ D 0).hom.app (F.obj X) ≫ (quotientCompQhIso D).inv.app _ ≫
+      Qh.map ((HomotopyCategory.quotient D _).map
+        ((F.mapCochainComplexSingleFunctor 0).inv.app X ≫
+          (F.mapHomologicalComplex _).map (injectiveResolution X).ι')) ≫
+      F.rightDerivedFunctorUnith.app
+        ((HomotopyCategory.quotient C _).obj (injectiveResolution X).cochainComplex) := by
+  have h := F.rightDerivedFunctorUnith.naturality
+    ((HomotopyCategory.quotient C _).map (injectiveResolution X).ι')
+  simp only [Functor.comp_map] at h
+  rw [rightDerivedFunctorSingleUnit_app]
+  simp only [Category.assoc]
+  rw [← F.rightDerivedFunctor.map_comp]
+  simp only [Category.assoc, Iso.inv_hom_id_app_assoc, Iso.hom_inv_id_app_assoc]
+  rw [← h, Functor.map_comp, Functor.map_comp, Category.assoc]
+  simp only [mapHomotopyCategory_map]
+
+/-- Through the identification of the K-injective replacement of `X[0]` with the injective
+resolution `I` of `X`, the map induced on `H⁰` by the comparison `F(X)[0] ⟶ RF(X[0])` is induced
+by `F` applied to the quasi-isomorphism `X[0] ⟶ I`. -/
+private lemma homologyFunctor_map_rightDerivedFunctorSingleUnit_app_comp (X : C) :
+    (homologyFunctor D 0).map ((F.rightDerivedFunctorSingleUnit 0).app X) ≫
+      (homologyFunctor D 0).map
+        (F.rightDerivedFunctorIsoKInjectiveReplacement.hom.app ((singleFunctor C 0).obj X) ≫
+          Qh.map ((F.mapHomotopyCategory _).map
+            ((TauCeti.singleFunctorCompKInjectiveReplacementIso C).hom.app X))) =
+      (homologyFunctor D 0).map ((singleFunctorIsoCompQ D 0).hom.app (F.obj X) ≫
+        (quotientCompQhIso D).inv.app _ ≫ Qh.map ((HomotopyCategory.quotient D _).map
+          ((F.mapCochainComplexSingleFunctor 0).inv.app X ≫
+            (F.mapHomologicalComplex _).map (injectiveResolution X).ι'))) := by
+  let I := injectiveResolution X
+  let E := (HomotopyCategory.quotient C (.up ℤ)).obj I.cochainComplex
+  have : IsIso ((TauCeti.kInjectiveReplacementAdjunction C).unit.app E) :=
+    inferInstanceAs (IsIso ((whiskerLeft
+      (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C)
+      (TauCeti.kInjectiveReplacementAdjunction C).unit).app X))
+  -- The identification of the K-injective replacement of `X[0]` with `I` is the replacement of
+  -- the quasi-isomorphism `X[0] ⟶ I`, followed by the inverse of the unit at the K-injective `I`.
+  have hσ : (TauCeti.singleFunctorCompKInjectiveReplacementIso C).hom.app X =
+      (TauCeti.kInjectiveReplacement C).map ((singleFunctorIsoCompQ C 0).hom.app X ≫
+        (quotientCompQhIso C).inv.app _ ≫ Qh.map ((HomotopyCategory.quotient C _).map I.ι')) ≫
+      CategoryTheory.inv ((TauCeti.kInjectiveReplacementAdjunction C).unit.app E) := by
+    simp only [TauCeti.singleFunctorCompKInjectiveReplacementIso, Iso.trans_hom, Iso.symm_hom,
+      asIso_inv, NatTrans.comp_app, isoWhiskerRight_hom, whiskerRight_app,
+      TauCeti.singleFunctorIsoInjectiveResolutionsCompQh_hom_app, NatIso.isIso_inv_app]
+    -- `Functor.comp` and the whiskered transformations evaluate by definition.
+    rfl
+  have hM : (F.rightDerivedFunctorSingleUnit 0).app X ≫
+      F.rightDerivedFunctor.map ((singleFunctorIsoCompQ C 0).hom.app X ≫
+        (quotientCompQhIso C).inv.app _ ≫ Qh.map ((HomotopyCategory.quotient C _).map I.ι')) ≫
+      F.rightDerivedFunctorIsoKInjectiveReplacement.hom.app (Qh.obj E) ≫
+      Qh.map ((F.mapHomotopyCategory _).map (CategoryTheory.inv
+        ((TauCeti.kInjectiveReplacementAdjunction C).unit.app E))) =
+    (singleFunctorIsoCompQ D 0).hom.app (F.obj X) ≫ (quotientCompQhIso D).inv.app _ ≫
+      Qh.map ((HomotopyCategory.quotient D _).map
+        ((F.mapCochainComplexSingleFunctor 0).inv.app X ≫
+          (F.mapHomologicalComplex _).map I.ι')) := by
+    have hu : (F.mapHomotopyCategory (ComplexShape.up ℤ)).map
+        ((TauCeti.kInjectiveReplacementAdjunction C).unit.app E) ≫
+        (F.mapHomotopyCategory (ComplexShape.up ℤ)).map (CategoryTheory.inv
+          ((TauCeti.kInjectiveReplacementAdjunction C).unit.app E)) = 𝟙 _ := by
+      rw [← Functor.map_comp, IsIso.hom_inv_id, Functor.map_id]
+    rw [reassoc_of% (F.rightDerivedFunctorSingleUnit_app_comp_map_ι' X),
+      rightDerivedFunctorUnith_app]
+    dsimp only [E, I, Functor.comp_obj, Functor.id_obj,
+      mapHomotopyCategory_obj_quotient_obj] at hu ⊢
+    rw [Category.assoc, Iso.inv_hom_id_app_assoc, ← Qh.map_comp, hu, Functor.map_id,
+      Category.comp_id]
+  have h := F.rightDerivedFunctorIsoKInjectiveReplacement.hom.naturality
+    ((singleFunctorIsoCompQ C 0).hom.app X ≫ (quotientCompQhIso C).inv.app _ ≫
+      Qh.map ((HomotopyCategory.quotient C _).map I.ι'))
+  simp only [Functor.comp_map] at h
+  rw [hσ]
+  refine ((homologyFunctor D 0).map_comp _ _).symm.trans (congrArg _ ?_)
+  rw [← hM, reassoc_of% h]
+  dsimp only [E, I, Functor.comp_obj, Functor.id_obj, mapHomotopyCategory_obj_quotient_obj]
+  -- Composition in the homotopy quotient requires semireducible transparency to apply
+  -- `Functor.map_comp`; the object identification above uses its explicit computation lemma.
+  erw [(F.mapHomotopyCategory _).map_comp, Qh.map_comp]
+  -- `injectiveResolutions` and `ComplexShape.Embedding.extendHomotopyFunctor` identify the
+  -- remaining intermediate object with the class of `I.cochainComplex`.
+  rfl
+
+/-- Mathlib's canonical map `F(X) ⟶ R⁰F(X)` (`CategoryTheory.Functor.toRightDerivedZero`) is the
+map induced on `H⁰` by the comparison `F(X)[0] ⟶ RF(X[0])`, read through the identifications
+`H⁰(F(X)[0]) ≅ F(X)` and `H⁰(RF(X[0])) ≅ R⁰F(X)` (`rightDerivedFunctorHomologyIso`). -/
+theorem toRightDerivedZero_app_eq_homologyFunctor_map_rightDerivedFunctorSingleUnit (X : C) :
+    F.toRightDerivedZero.app X =
+      (singleFunctorCompHomologyFunctorIso D 0).inv.app (F.obj X) ≫
+        (homologyFunctor D 0).map ((F.rightDerivedFunctorSingleUnit 0).app X) ≫
+        (F.rightDerivedFunctorHomologyIso 0).hom.app X := by
+  symm
+  let I := injectiveResolution X
+  let ψ := (F.mapCochainComplexSingleFunctor 0).inv.app X ≫ (F.mapHomologicalComplex _).map I.ι'
+  -- Step 1 is `homologyFunctor_map_rightDerivedFunctorSingleUnit_app_comp`.
+  -- Step 2: cohomology in the derived category of `F(X)[0] ⟶ F(I)` is the map induced on the
+  -- homology of complexes.
+  have h₂ {Z : D} (rest : (HomotopyCategory.homologyFunctor D _ 0).obj
+      ((HomotopyCategory.quotient D _).obj ((F.mapHomologicalComplex _).obj I.cochainComplex)) ⟶
+        Z) :
+      (singleFunctorCompHomologyFunctorIso D 0).inv.app (F.obj X) ≫
+        (homologyFunctor D 0).map ((singleFunctorIsoCompQ D 0).hom.app (F.obj X) ≫
+          (quotientCompQhIso D).inv.app _ ≫ Qh.map ((HomotopyCategory.quotient D _).map ψ)) ≫
+        ((homologyFunctor D 0).map ((quotientCompQhIso D).hom.app _) ≫
+          (homologyFunctorFactors D 0).hom.app _ ≫
+          (HomotopyCategory.homologyFunctorFactors D _ 0).inv.app _) ≫ rest =
+      (HomologicalComplex.singleObjHomologySelfIso (ComplexShape.up ℤ) 0 (F.obj X)).inv ≫
+        HomologicalComplex.homologyMap ψ 0 ≫
+        (HomotopyCategory.homologyFunctorFactors D _ 0).inv.app _ ≫ rest := by
+    have h := (quotientCompQhIso D).hom.naturality ψ
+    simp only [Functor.comp_map] at h
+    simp only [Category.assoc]
+    rw [← Functor.map_comp_assoc, Category.assoc, Category.assoc, h]
+    -- The two objects at which `quotientCompQhIso D` is evaluated are both `F(X)[0]`, written
+    -- `(CochainComplex.singleFunctor D 0).obj (F.obj X)` and `(F ⋙ CochainComplex.singleFunctor D
+    -- 0).obj X`; `erw` identifies them.
+    erw [Iso.inv_hom_id_app_assoc]
+    rw [Functor.map_comp, Category.assoc, homologyFunctorFactors_hom_naturality_assoc]
+    simp [singleFunctorCompHomologyFunctorIso, singleFunctorIsoCompQ]
+  -- Step 3: the homology of the extension of `F(I)` from `ℕ` to `ℤ` is that of `F(I)`.
+  have h₃ {K L : CochainComplex D ℤ} (g : K ⟶ L) :
+      (HomotopyCategory.homologyFunctorFactors D _ 0).inv.app K ≫
+        (HomotopyCategory.homologyFunctor D _ 0).map ((HomotopyCategory.quotient D _).map g) ≫
+        (HomotopyCategory.homologyFunctorFactors D _ 0).hom.app L =
+      HomologicalComplex.homologyMap g 0 := by
+    have h := (HomotopyCategory.homologyFunctorFactors D (ComplexShape.up ℤ) 0).hom.naturality g
+    simp only [Functor.comp_map] at h
+    rw [h, Iso.inv_hom_id_app_assoc, HomologicalComplex.homologyFunctor_map]
+  -- This is the definition of `Functor.toRightDerivedZero`, computed with the chosen injective
+  -- resolution of `X`.
+  have hD : F.toRightDerivedZero.app X = I.toRightDerivedZero' F ≫
+      (CochainComplex.isoHomologyπ₀ _).hom ≫
+      (HomotopyCategory.homologyFunctorFactors D (ComplexShape.up ℕ) 0).inv.app _ := rfl
+  rw [rightDerivedFunctorHomologyIso_hom_app]
+  -- The remaining identifications are stated on `I.cochainComplex`, the extension of
+  -- `I.cocomplex`; `erw` identifies the objects of the homotopy category involved.
+  erw [reassoc_of% (F.homologyFunctor_map_rightDerivedFunctorSingleUnit_app_comp X),
+    homologyFunctorFactorsh_hom_app_quotient_obj D
+    ((F.mapHomologicalComplex _).obj I.cochainComplex),
+    mapHomotopyCategoryExtendIso_hom_app_quotient_obj,
+    ComplexShape.Embedding.extendHomotopyFunctorCompHomologyFunctorIso_hom_app_quotient_obj]
+  rw [hD, ← F.singleObjHomologySelfIso_inv_homologyMap_extendHomologyIso_hom_assoc I]
+  erw [h₂, reassoc_of% (h₃ _), ← HomologicalComplex.homologyMap_comp_assoc]
+  -- Both sides now agree up to the identification of `(injectiveResolutions C).obj X` with the
+  -- class of `I.cocomplex`, which holds by definition.
+  rfl
 
 end CategoryTheory.Functor

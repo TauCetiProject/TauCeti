@@ -13,22 +13,32 @@ import TauCeti.NumberTheory.JacobiSum.Basic
 
 Let `F` be a finite field of odd characteristic with quadratic character `χ`. For `a ≠ 0`, the
 value `u = a t²` has `1 + χ(a u)` preimages `t`, by Mathlib's `quadraticChar_card_sqrts`. Hence a
-sum over `t` of a function of `a t²` is a sum over `u` weighted by `1 + χ(a u)`. Similarly the
-quadratic character sums to zero against any nonzero dilation. With `q = #F`, the quadratic
-Jacobi sum `∑ᵤ χ(u (c - u))` is `χ(-1) (q - 1)` at `c = 0` (through
+sum over `t` of a function of `a t²` is a sum over `u` weighted by `1 + χ(a u)`. The quadratic
+character also sums to zero against any dilation or translation, since it is nontrivial (Mathlib's
+`quadraticChar_ne_one`): see `MulChar.sum_apply_mul_eq_zero_of_ne_one` and
+`MulChar.sum_apply_add_eq_zero_of_ne_one`. With `q = #F`, the quadratic Jacobi sum
+`∑ᵤ χ(u (c - u))` is `χ(-1) (q - 1)` at `c = 0` (through
 `MulChar.sum_mul_apply_neg_eq_ite`) and `-χ(-1)` otherwise (through
 `MulChar.sum_mul_apply_sub_eq_mul_jacobiSum` and Mathlib's `jacobiSum_nontrivial_inv`).
 
 ## Main results
 
 * `TauCeti.sum_comp_mul_sq`: `∑ₜ g(a t²) = ∑ᵤ (1 + χ(a u)) • g(u)` for `a ≠ 0`.
-* `TauCeti.sum_quadraticChar_mul`, `TauCeti.sum_quadraticChar_add`: `∑ᵤ χ(a u) = 0` and
-  `∑ᵤ χ(u + a) = 0`.
 * `TauCeti.sum_quadraticChar_sq`: `∑ᵤ χ(u)² = q - 1`.
 * `TauCeti.sum_quadraticChar_mul_sub`: the quadratic Jacobi sum `∑ᵤ χ(u (c - u))` is
   `χ(-1) (q - 1)` at `c = 0` and `-χ(-1)` otherwise.
 * `TauCeti.sum_quadraticChar_add_mul_add`: the autocorrelation `∑ᵤ χ(u + b) χ(u + c)` is `q - 1`
   for `b = c` and `-1` otherwise.
+* `TauCeti.sum_sq_quadraticChar_mul_quadraticChar_add`: `∑ᵤ (χ(u) χ(u + c))² = q - 2` for
+  `c ≠ 0`.
+* `TauCeti.sum_quadraticChar_sub_sq`: `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0`.
+* `TauCeti.quadraticChar_sub_comm`: when `-1` is a square, `χ(a - b) = χ(b - a)`.
+* `TauCeti.two_mul_ite_quadraticChar_eq_one`: the indicator of `χ(a) = 1` is
+  `(1 + χ(a) - [a = 0]) / 2`.
+* `TauCeti.FiniteField.isSquare_neg_one_iff_natCard`: `-1` is a square in a finite field with `q`
+  elements exactly when `q ≢ 3 (mod 4)`.
+* `TauCeti.quadraticChar_ringHomComp_ne_one`: `χ` read in a nontrivial ring of characteristic
+  other than `2` is not the trivial character.
 -/
 
 public section
@@ -52,19 +62,6 @@ theorem sum_comp_mul_sq {M : Type*} [AddCommGroup M] (hF : ringChar F ≠ 2) {a 
   rw [hfib]
   refine Fintype.sum_bijective (a * ·) (mulLeft_bijective₀ a ha) _ _ fun s ↦ ?_
   rw [← mul_assoc, ← sq, map_mul, quadraticChar_sq_one' ha, one_mul, add_comm (1 : ℤ)]
-
-/-- The quadratic character sums to zero against any dilation. -/
-theorem sum_quadraticChar_mul (hF : ringChar F ≠ 2) (a : F) :
-    ∑ u : F, quadraticChar F (a * u) = 0 := by
-  rcases eq_or_ne a 0 with rfl | ha
-  · simp
-  rw [Fintype.sum_bijective (a * ·) (mulLeft_bijective₀ a ha) _ (quadraticChar F) fun _ ↦ rfl,
-    quadraticChar_sum_zero hF]
-
-/-- The quadratic character sums to zero against any translation. -/
-theorem sum_quadraticChar_add (hF : ringChar F ≠ 2) (a : F) :
-    ∑ u : F, quadraticChar F (u + a) = 0 :=
-  (Equiv.sum_comp (Equiv.addRight a) (quadraticChar F)).trans (quadraticChar_sum_zero hF)
 
 /-- The square of the quadratic character sums to `q - 1`. -/
 theorem sum_quadraticChar_sq : ∑ x : F, quadraticChar F x ^ 2 = Fintype.card F - 1 := by
@@ -116,5 +113,66 @@ theorem sum_quadraticChar_add_mul_add (hF : ringChar F ≠ 2) (b c : F) :
     _ = _ := by
         rw [← mul_sum, h, ← mul_assoc, hη, one_mul]
         simp only [sub_eq_zero]
+
+/-- **Counting the `s ∉ {0, -c}`**: `∑ₛ (χ(s) χ(s + c))² = q - 2` for `c ≠ 0`, in every
+characteristic, since `(χ(s) χ(s + c))²` is `0` at `s = 0` and `s = -c` and `1` elsewhere. -/
+theorem sum_sq_quadraticChar_mul_quadraticChar_add {c : F} (hc : c ≠ 0) :
+    ∑ s : F, (quadraticChar F s * quadraticChar F (s + c)) ^ 2 = Fintype.card F - 2 := by
+  have h (s : F) : (quadraticChar F s * quadraticChar F (s + c)) ^ 2 =
+      1 - (if s = 0 then 1 else 0) - (if s = -c then 1 else 0) := by
+    rcases eq_or_ne s 0 with rfl | hs
+    · simp [hc]
+    rcases eq_or_ne s (-c) with rfl | hs'
+    · simp [hc]
+    rw [mul_pow, quadraticChar_sq_one hs,
+      quadraticChar_sq_one (by rwa [ne_eq, add_eq_zero_iff_eq_neg])]
+    simp [hs, hs']
+  simp only [h, sum_sub_distrib, sum_ite_eq', mem_univ, sum_const, card_univ, nsmul_eq_mul,
+    mul_one]
+  simp only [ite_true]
+  ring
+
+/-- `∑ₜ χ(c - t²) = -χ(-1)` for `c ≠ 0` in a finite field of odd characteristic. -/
+theorem sum_quadraticChar_sub_sq (hF : ringChar F ≠ 2) {c : F} (hc : c ≠ 0) :
+    ∑ t : F, quadraticChar F (c - t ^ 2) = -quadraticChar F (-1) := by
+  -- Group `t` by `u = t²`: the sum is `∑ᵤ (1 + χ(u)) χ(c - u)`, and `∑ᵤ χ(c - u) = 0`.
+  have h := sum_comp_mul_sq hF one_ne_zero fun u ↦ quadraticChar F (c - u)
+  have h0 : ∑ u : F, quadraticChar F (c - u) = 0 :=
+    (Equiv.sum_comp (Equiv.subLeft c) (quadraticChar F)).trans (quadraticChar_sum_zero hF)
+  simp only [one_mul, smul_eq_mul, add_mul, sum_add_distrib, h0, zero_add, ← map_mul] at h
+  rw [h, sum_quadraticChar_mul_sub hF c]
+  simp [hc]
+
+/-- When `-1` is a square, the quadratic character takes the same value at `a - b` and `b - a`. -/
+theorem quadraticChar_sub_comm (h : IsSquare (-1 : F)) (a b : F) :
+    quadraticChar F (a - b) = quadraticChar F (b - a) := by
+  rw [MulChar.apply_sub_eq_apply_neg_one_mul_apply_sub,
+    (quadraticChar_one_iff_isSquare (neg_ne_zero.mpr one_ne_zero)).mpr h, one_mul]
+
+/-- The indicator of `χ(a) = 1` is `(1 + χ(a) - [a = 0]) / 2`, since `χ` takes the values `±1` away
+from `0`. -/
+theorem two_mul_ite_quadraticChar_eq_one (a : F) :
+    2 * (if quadraticChar F a = 1 then 1 else 0 : ℤ) =
+      1 + quadraticChar F a - if a = 0 then 1 else 0 := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  · rcases quadraticChar_dichotomy ha with h | h <;> simp [h, ha]
+
+/-- In odd characteristic, the quadratic character read in a nontrivial ring `R` of
+characteristic other than `2` is not the trivial character. -/
+theorem quadraticChar_ringHomComp_ne_one {R : Type*} [CommRing R] [Nontrivial R]
+    (hF : ringChar F ≠ 2) (hR : ringChar R ≠ 2) :
+    (quadraticChar F).ringHomComp (Int.castRingHom R) ≠ 1 := by
+  obtain ⟨a, ha⟩ := quadraticChar_exists_neg_one' hF
+  refine MulChar.ne_one_iff.mpr ⟨a, ?_⟩
+  rw [MulChar.ringHomComp_apply, ha, map_neg, map_one]
+  exact mt neg_one_eq_one_iff.mp hR
+
+/-- In a finite field with `q` elements, `-1` is a square exactly when `q ≢ 3 (mod 4)`. This is
+Mathlib's `FiniteField.isSquare_neg_one_iff` stated with `Nat.card`. -/
+theorem FiniteField.isSquare_neg_one_iff_natCard {K : Type*} [Field K] [Finite K] :
+    IsSquare (-1 : K) ↔ Nat.card K % 4 ≠ 3 := by
+  have := Fintype.ofFinite K
+  rw [FiniteField.isSquare_neg_one_iff, Nat.card_eq_fintype_card]
 
 end TauCeti

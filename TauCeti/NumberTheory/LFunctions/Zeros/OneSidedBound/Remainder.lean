@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.LogDeriv
 public import Mathlib.NumberTheory.Chebyshev
 public import Mathlib.NumberTheory.DirichletCharacter.Orthogonality
 public import Mathlib.NumberTheory.LegendreSymbol.Basic
+public import Mathlib.NumberTheory.LSeries.PrimesInAP
 public import TauCeti.NumberTheory.DirichletCharacter.LFunction.Basic
 public import TauCeti.NumberTheory.DirichletCharacter.Quadratic.LegendreTwist
 import TauCeti.NumberTheory.Chebyshev.ResidueClass
@@ -81,6 +82,20 @@ noncomputable def primeWeight (n : ℕ) : ℝ :=
 theorem primeWeight_def (n : ℕ) :
     primeWeight d q n = if (n : ZMod q) = 1 then Λ n * (1 - (legendreSym d n : ℝ)) else 0 :=
   (rfl)
+
+/-- The signed weight in the class `1` is the restricted von Mangoldt weight scaled by
+one minus the complex-valued quadratic character. -/
+theorem residueClass_smul_one_sub_quadraticChar_eq_primeWeight (n : ℕ) :
+    ArithmeticFunction.vonMangoldt.residueClass (1 : ZMod q) n •
+      (1 - (quadraticChar (ZMod d)).ringHomComp (Int.castRingHom ℂ) (n : ZMod d)) =
+        (primeWeight d q n : ℂ) := by
+  simp only [primeWeight_def, ArithmeticFunction.vonMangoldt.residueClass, Set.indicator_apply,
+    Set.mem_ofPred_eq]
+  split_ifs
+  · rw [Complex.real_smul, MulChar.ringHomComp_apply, legendreSym, Int.cast_natCast]
+    simp only [Complex.ofReal_mul, Complex.ofReal_sub, Complex.ofReal_one, Complex.ofReal_intCast,
+      eq_intCast]
+  · rw [zero_smul, Complex.ofReal_zero]
 
 /-- At modulus one the congruence condition on `primeWeight` is automatic. -/
 theorem primeWeight_one (n : ℕ) : primeWeight d 1 n = Λ n * (1 - (legendreSym d n : ℝ)) :=

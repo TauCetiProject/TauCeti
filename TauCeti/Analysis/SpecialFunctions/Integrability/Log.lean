@@ -17,13 +17,16 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Meromorphic.Basic
 import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Integrability.Log
+import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.Analysis.SpecialFunctions.Pow.Integral
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.InvLog
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 
 /-!
 # Integrability of logarithms
@@ -48,7 +51,24 @@ Near the origin, for `R < c`, every power of the radial profile `log log (c / r)
 `(r (log (c / r))^p)⁻¹` for `p > 1`, the derivative of `r ↦ ((p - 1) (log (c / r))^(p - 1))⁻¹`,
 which is continuous on `[0, R]`. Against the planar polar weight `r dr` these give the radial
 integrals behind the unbounded `W^{1,2}` functions `log log (c / ‖z‖)` of the plane: the square
-of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
+of the profile and the square of its derivative `-(r log (c / r))⁻¹`. These functions are
+not essentially bounded: for `c ≠ 0`, on any normed group and against a measure positive on
+nonempty open sets and null on points, no function equal to `log log (c / ‖x‖)` almost everywhere
+near the origin lies in `L^∞`.
+
+At the borderline `p = 1` integrability fails: `(r (1 - log r))⁻¹` is not interval integrable on
+`[0, 1]`, since `-log (1 - log r)` is an antiderivative that tends to `-∞` as `r → 0⁺`. This is
+Osgood's condition `∫₀¹ dr / ℓ(r) = ∞` for the log-Lipschitz modulus `ℓ(r) = r (1 - log r)`,
+which makes integral curves of log-Lipschitz fields unique.
+
+For a real measure, a finite second moment implies integrability of `log (x² + 1)`.
+For a finite measure, that logarithmic moment suffices for integrability of the regularized
+kernel `log (x² + t²) / 2` at nonzero height. Taking the absolute-value pushforward of a real
+measure preserves integrability and the integral of the real logarithm.
+
+A continuous nowhere-vanishing function `g` on a second-countable space with `g → 1` at infinity
+has integrable logarithm whenever `1 - g` is integrable, since `|log g| ≤ 2 |1 - g|` where
+`g ≥ 1 / 2`.
 
 ## Main declarations
 
@@ -65,9 +85,23 @@ of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 * `TauCeti.integrableOn_log_log_const_div_pow`: `(log log (c / r))^k` is integrable on `(0, R)`.
 * `TauCeti.integrableOn_inv_mul_log_const_div_rpow`: `(r (log (c / r))^p)⁻¹`, `p > 1`, is
   integrable on `(0, R)`.
-* `TauCeti.integrableOn_mul_log_log_const_div_sq`,
+* `TauCeti.integrableOn_mul_log_log_const_div_pow`,
   `TauCeti.integrableOn_mul_inv_mul_log_const_div_sq`: the planar radial integrands
-  `r (log log (c / r))²` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
+  `r (log log (c / r))^k` and `r (r log (c / r))⁻²` are integrable on `(0, R)`.
+* `TauCeti.not_memLp_top_of_ae_eq_log_log`: a function equal almost everywhere near the origin to
+  `log log (c / ‖x‖)` is not in `L^∞`.
+* `TauCeti.not_intervalIntegrable_mul_one_sub_log_inv`: `(r (1 - log r))⁻¹` is not interval
+  integrable on `[0, 1]` (Osgood's condition for the log-Lipschitz modulus).
+* `MeasureTheory.integrable_log_sq_add_one`: a finite second moment implies integrability of
+  `log (x² + 1)`.
+* `MeasureTheory.integrable_log_sq_add_one_iff_integrable_posLog`: for a finite real measure,
+  integrability of `log (x² + 1)` is equivalent to integrability of `Real.posLog`.
+* `MeasureTheory.integrable_half_log_add_sq`: a finite measure with integrable `log (x² + 1)`
+  integrates the regularized logarithmic kernel at each nonzero height.
+* `MeasureTheory.Measure.integrable_log_map_abs_iff`, `MeasureTheory.Measure.integral_log_map_abs`:
+  integrability and the integral of `Real.log` are invariant under the absolute-value pushforward.
+* `TauCeti.integrable_log_of_integrable_one_sub`: a continuous nowhere-vanishing `g` with `g → 1`
+  at infinity and `1 - g` integrable has integrable `log g`.
 
 ## References
 
@@ -77,10 +111,101 @@ of the profile and the square of its derivative `-(r log (c / r))⁻¹`.
 
 public section
 
+namespace MeasureTheory
+
+namespace Measure
+
+/-- Taking the absolute-value pushforward preserves integrability of the real logarithm. -/
+@[simp]
+theorem integrable_log_map_abs_iff (μ : Measure ℝ) :
+    Integrable Real.log (μ.map abs) ↔ Integrable Real.log μ := by
+  have hlog : Real.log ∘ abs = Real.log := funext Real.log_abs
+  rw [integrable_map_measure Real.measurable_log.aestronglyMeasurable
+    continuous_abs.measurable.aemeasurable, hlog]
+
+/-- The logarithmic integral is invariant under the absolute-value pushforward. -/
+@[simp]
+theorem integral_log_map_abs (μ : Measure ℝ) :
+    (∫ x, Real.log x ∂μ.map abs) = ∫ x, Real.log x ∂μ := by
+  simpa only [Function.comp_apply, Real.log_abs] using
+    (integral_map (μ := μ) continuous_abs.measurable.aemeasurable
+      Real.measurable_log.aestronglyMeasurable)
+
+end Measure
+
+variable {μ : Measure ℝ}
+
+/-- A finite second moment implies integrability of the nonnegative logarithm of one plus
+the square. -/
+theorem integrable_log_sq_add_one (h : Integrable (fun x : ℝ ↦ x ^ 2) μ) :
+    Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ := by
+  refine h.mono ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ ?_)
+  have hpos : 0 < x ^ 2 + 1 := by positivity
+  have hle := Real.log_le_sub_one_of_pos hpos
+  have hnonneg := Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))
+  rw [Real.norm_of_nonneg hnonneg, Real.norm_of_nonneg (sq_nonneg x)]
+  linarith
+
+variable [IsFiniteMeasure μ]
+
+/-- For a finite real measure, integrability of `log (x² + 1)` is equivalent to integrability
+of the positive part of the logarithm. -/
+theorem integrable_log_sq_add_one_iff_integrable_posLog :
+    Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ ↔ Integrable Real.posLog μ := by
+  constructor
+  · intro h
+    refine h.mono Real.continuous_posLog.aestronglyMeasurable (ae_of_all _ fun x ↦ ?_)
+    have hle := Real.posLog_le_log_one_add (sq_nonneg x)
+    rw [Real.posLog_pow, Nat.cast_two, add_comm] at hle
+    rw [Real.norm_of_nonneg Real.posLog_nonneg,
+      Real.norm_of_nonneg (Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x)))]
+    linarith [Real.posLog_nonneg (x := x)]
+  · intro h
+    refine ((h.const_mul 2).add (integrable_const (Real.log 2))).mono
+      ((Real.measurable_log.comp (by fun_prop)).aestronglyMeasurable) (ae_of_all _ fun x ↦ ?_)
+    have hle := Real.log_one_add_le_posLog (x := x ^ 2)
+    rw [Real.posLog_pow, Nat.cast_two, add_comm 1] at hle
+    simp only [Pi.add_apply]
+    rw [Real.norm_of_nonneg (Real.log_nonneg (le_add_of_nonneg_left (sq_nonneg x))),
+      Real.norm_of_nonneg
+        (add_nonneg (mul_nonneg zero_le_two Real.posLog_nonneg) (Real.log_nonneg one_le_two))]
+    exact hle
+
+/-- For a finite measure with integrable `log (x² + 1)`, the regularized kernel
+`log (x² + η²) / 2` is integrable at every nonzero height `η`. -/
+theorem integrable_half_log_add_sq (hlog : Integrable (fun x ↦ Real.log (x ^ 2 + 1)) μ)
+    {η : ℝ} (hη : η ≠ 0) :
+    Integrable (fun x ↦ Real.log (x ^ 2 + η ^ 2) / 2) μ := by
+  refine (hlog.add (integrable_const |Real.log (η ^ 2)|)).mono
+    (by fun_prop : Measurable (fun x : ℝ ↦ Real.log (x ^ 2 + η ^ 2) / 2)).aestronglyMeasurable
+    (ae_of_all _ fun x ↦ ?_)
+  have hpos : 0 < x ^ 2 + η ^ 2 := by positivity
+  have hlo := Real.log_le_log (by positivity : 0 < η ^ 2)
+    (le_add_of_nonneg_left (sq_nonneg x) : η ^ 2 ≤ x ^ 2 + η ^ 2)
+  have hhi := Real.log_le_log hpos (y := (x ^ 2 + 1) * max 1 (η ^ 2)) (by
+    calc
+      x ^ 2 + η ^ 2 ≤ x ^ 2 * max 1 (η ^ 2) + max 1 (η ^ 2) :=
+        add_le_add (le_mul_of_one_le_right (sq_nonneg _) (le_max_left _ _)) (le_max_right _ _)
+      _ = _ := by ring)
+  rw [Real.log_mul (by positivity) (by positivity)] at hhi
+  have hmax : Real.log (max 1 (η ^ 2)) ≤ |Real.log (η ^ 2)| := by
+    rcases le_total 1 (η ^ 2) with h | h
+    · rw [max_eq_right h]
+      exact le_abs_self _
+    · simp [max_eq_left h]
+  have hx : 0 ≤ Real.log (x ^ 2 + 1) := Real.log_nonneg (by nlinarith [sq_nonneg x])
+  simp only [Pi.add_apply, Real.norm_eq_abs]
+  rw [abs_of_nonneg (add_nonneg hx (abs_nonneg _))]
+  exact abs_le.mpr ⟨by linarith [neg_abs_le (Real.log (η ^ 2)), abs_nonneg (Real.log (η ^ 2))],
+    by linarith [abs_nonneg (Real.log (η ^ 2))]⟩
+
+end MeasureTheory
+
 namespace TauCeti
 
-open MeasureTheory
-open scoped Topology
+open Filter MeasureTheory
+open scoped ENNReal Topology
 
 /-- On a finite-dimensional real normed space with an additive Haar measure, every natural power
 `x ↦ (log ‖x‖) ^ k` is locally integrable. -/
@@ -157,13 +282,8 @@ integrable. -/
 theorem locallyIntegrable_log_norm_sub {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
     [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] {μ : Measure E}
     [μ.IsAddHaarMeasure] (z : E) :
-    LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ := by
-  -- The kernel is `log ‖·‖` composed with the measure-preserving reflection `w ↦ z - w`.
-  have hmap : μ.map (Homeomorph.subLeft z) = μ := (μ.measurePreserving_sub_left z).map_eq
-  have hloc : LocallyIntegrable (fun x : E ↦ Real.log ‖x‖) (μ.map (Homeomorph.subLeft z)) := by
-    rw [hmap]
-    exact locallyIntegrable_log_norm
-  exact (locallyIntegrable_map_homeomorph _).1 hloc
+    LocallyIntegrable (fun w : E ↦ Real.log ‖z - w‖) μ :=
+  locallyIntegrable_log_norm.comp_sub_left z
 
 /-- Every natural power `t ↦ (log t) ^ k` of the real logarithm is interval integrable on every
 interval. For `k = 1` this is Mathlib's `intervalIntegrable_log'`. -/
@@ -333,13 +453,13 @@ theorem integrableOn_inv_mul_log_const_div_rpow {c R p : ℝ} (hR : R < c) (hp :
     inv_nonneg.2 (mul_nonneg hr.1.le (Real.rpow_nonneg (Real.log_div_pos hr.1
       (hr.2.trans hR)).le _))).mono_set Set.Ioo_subset_Ioc_self
 
-/-- For `R < c` the planar radial integrand `r (log log (c / r))²` is integrable on `(0, R)`. This
-is the radial form of square integrability of `log log (c / ‖z‖)` on a disc of radius `R` about
-the singularity. -/
-theorem integrableOn_mul_log_log_const_div_sq {c R : ℝ} (hR : R < c) :
-    IntegrableOn (fun r : ℝ => r * Real.log (Real.log (c / r)) ^ 2) (Set.Ioo 0 R) :=
+/-- For `R < c` and every `k`, the planar radial integrand `r (log log (c / r))^k` is integrable
+on `(0, R)`. This is the radial form of integrability of the `k`-th power of `log log (c / ‖z‖)`
+on a disc of radius `R` about the singularity. -/
+theorem integrableOn_mul_log_log_const_div_pow (k : ℕ) {c R : ℝ} (hR : R < c) :
+    IntegrableOn (fun r : ℝ => r * Real.log (Real.log (c / r)) ^ k) (Set.Ioo 0 R) :=
   IntegrableOn.continuousOn_mul_of_subset continuousOn_id
-    (integrableOn_log_log_const_div_pow 2 hR) isCompact_Icc measurableSet_Ioo
+    (integrableOn_log_log_const_div_pow k hR) isCompact_Icc measurableSet_Ioo
     Set.Ioo_subset_Icc_self
 
 /-- For `R < c` the planar radial integrand `r (r log (c / r))⁻²` is integrable on `(0, R)`. This
@@ -351,5 +471,84 @@ theorem integrableOn_mul_inv_mul_log_const_div_sq {c R : ℝ} (hR : R < c) :
   have h0 : r ≠ 0 := hr.1.ne'
   simp only [Real.rpow_two]
   field_simp
+
+/-- **`log log (c / ‖x‖)` is not essentially bounded.** On a normed group with a measure `μ` that
+is positive on nonempty open sets and vanishes on points, such as an additive Haar measure in
+positive dimension, let `c ≠ 0` and let `s` be a neighbourhood of the origin. A function equal
+almost everywhere on `s` to `log log (c / ‖x‖)`, which tends to `∞` at the origin, is not in
+`L^∞(μ)`. -/
+theorem not_memLp_top_of_ae_eq_log_log {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E]
+    {μ : Measure E} [μ.IsOpenPosMeasure] [NullSingletonClass μ] {f : E → ℝ} {c : ℝ} (hc : c ≠ 0)
+    {s : Set E} (hs : s ∈ 𝓝 0) (hf : ∀ᵐ x ∂μ, x ∈ s → f x = Real.log (Real.log (c / ‖x‖))) :
+    ¬ MemLp f ∞ μ := by
+  intro hmem
+  set M := lpNorm f ∞ μ
+  -- Near the origin, `log log (c / ‖x‖)` exceeds the essential bound `M`.
+  have hlim : Tendsto (fun x : E ↦ Real.log (Real.log (c / ‖x‖))) (𝓝[≠] 0) atTop :=
+    (Real.tendsto_log_log_const_div_nhdsNE_zero hc).comp
+      ((tendsto_norm_nhdsNE_zero (E := E)).mono_right (nhdsGT_le_nhdsNE 0))
+  obtain ⟨δ, hδ, hball⟩ := Metric.eventually_nhds_iff_ball.1 (eventually_nhdsWithin_iff.1
+    ((hlim.eventually_gt_atTop M).and (eventually_nhdsWithin_of_eventually_nhds hs)))
+  -- So almost every point of `ball 0 δ` is the origin, which is impossible.
+  have hnull : μ (Metric.ball 0 δ) = 0 := by
+    refine measure_eq_zero_iff_ae_notMem.2 ?_
+    filter_upwards [hf, ae_le_lpNorm_exponent_top hmem,
+      measure_eq_zero_iff_ae_notMem.1 (measure_singleton (μ := μ) (0 : E))] with x hfx hM hx0 hx
+    obtain ⟨hgt, hxs⟩ := hball x hx hx0
+    rw [hfx hxs, Real.norm_eq_abs] at hM
+    exact (hgt.trans_le ((le_abs_self _).trans hM)).false
+  exact (Metric.measure_ball_pos μ 0 hδ).ne' hnull
+
+open _root_.Real _root_.Filter _root_.Set _root_.Asymptotics in
+open scoped _root_.Interval in
+/-- **Osgood's condition for the log-Lipschitz modulus.** `∫₀¹ dr / (r (1 - log r)) = ∞`: the
+reciprocal of `ℓ(r) = r (1 - log r)` is not interval integrable on `[0, 1]`. The proof applies
+Mathlib's criterion
+`not_intervalIntegrable_of_tendsto_norm_atTop_of_deriv_isBigO_within_sdiff_singleton` to
+`log (1 - log r)`, whose derivative is `-(r (1 - log r))⁻¹` on `(0, 1]` and whose norm tends to
+`∞` as `r → 0⁺`. -/
+theorem not_intervalIntegrable_mul_one_sub_log_inv :
+    ¬IntervalIntegrable (fun r : ℝ ↦ (r * (1 - log r))⁻¹) volume 0 1 := by
+  have hI : [[(0 : ℝ), 1]] \ {0} = Ioc 0 1 := by rw [uIcc_of_le zero_le_one, Icc_sdiff_left]
+  -- On `(0, 1]` the function `log (1 - log r)` has derivative `-(r (1 - log r))⁻¹`.
+  have hderiv : ∀ᶠ r in 𝓝[[[0, 1]] \ {0}] (0 : ℝ),
+      HasDerivAt (fun r ↦ log (1 - log r)) (-(r * (1 - log r))⁻¹) r := by
+    rw [hI]
+    filter_upwards [self_mem_nhdsWithin] with r ⟨hr0, hr1⟩
+    have hL : 0 < 1 - log r := by linarith [log_nonpos hr0.le hr1]
+    convert ((hasDerivAt_log hr0.ne').const_sub 1).log hL.ne' using 1
+    rw [mul_inv]
+    ring
+  refine not_intervalIntegrable_of_tendsto_norm_atTop_of_deriv_isBigO_within_sdiff_singleton
+    (f := fun r ↦ log (1 - log r)) zero_ne_one left_mem_uIcc
+    (hderiv.mono fun r hr ↦ hr.differentiableAt) ?_ ?_
+  · refine tendsto_norm_atTop_atTop.comp (tendsto_log_atTop.comp ?_)
+    rw [hI]
+    exact tendsto_atTop_add_const_left _ 1 (tendsto_neg_atBot_atTop.comp
+      (tendsto_log_nhdsGT_zero.mono_left (nhdsWithin_mono _ Ioc_subset_Ioi_self)))
+  · exact ((isBigO_refl _ _).neg_left).congr' (hderiv.mono fun r hr ↦ hr.deriv.symm)
+      EventuallyEq.rfl
+
+/-- A continuous nowhere-vanishing real function `g` with `g → 1` at infinity and `1 - g`
+integrable has integrable logarithm. Where `g ≥ 1 / 2`, which holds off a compact set,
+`|log g| ≤ 2 |1 - g|`; on compact sets `log g` is continuous, hence integrable. -/
+theorem integrable_log_of_integrable_one_sub {X : Type*} [TopologicalSpace X]
+    [SecondCountableTopology X] [R1Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
+    {μ : Measure X} [IsLocallyFiniteMeasure μ] {g : X → ℝ} (hg : Continuous g)
+    (hg₀ : ∀ x, g x ≠ 0) (hglim : Tendsto g (cocompact X) (𝓝 1))
+    (hgi : Integrable (fun x ↦ 1 - g x) μ) :
+    Integrable (fun x ↦ Real.log (g x)) μ := by
+  refine LocallyIntegrable.integrable_of_isBigO_cocompact (hg.log hg₀).locallyIntegrable
+    (Asymptotics.IsBigO.of_bound 2 ?_) (hgi.integrableAtFilter _)
+  filter_upwards [hglim.eventually (eventually_ge_nhds (by norm_num : (1 / 2 : ℝ) < 1))]
+    with x hx
+  have hpos : 0 < g x := by linarith
+  rw [Real.norm_eq_abs, Real.norm_eq_abs, abs_le]
+  have hlog := Real.log_le_sub_one_of_pos hpos
+  have hinv := Real.one_sub_inv_le_log_of_pos hpos
+  have hinv₂ : (g x)⁻¹ - 1 ≤ 2 * |1 - g x| := by
+    rw [inv_eq_one_div, div_sub_one hpos.ne', div_le_iff₀ hpos]
+    nlinarith [le_abs_self (1 - g x), abs_nonneg (1 - g x)]
+  constructor <;> linarith [neg_abs_le (1 - g x), le_abs_self (1 - g x)]
 
 end TauCeti

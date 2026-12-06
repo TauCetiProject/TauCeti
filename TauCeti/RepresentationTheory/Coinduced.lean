@@ -114,6 +114,39 @@ theorem coind_apply_coe_apply (φ : G →* H) (ρ : Representation k G V) (f : c
 
 end Apply
 
+section Range
+
+variable {k G G' V : Type*} [CommSemiring k] [Group G] [Group G'] [AddCommMonoid V] [Module k V]
+  (ι : G' →* G) (hι : Function.Injective ι) (ρ : Representation k G' V)
+
+/-- The coinduced module along an injective homomorphism `ι` is the coinduced module along the
+inclusion of its image, for `ρ` transported along `G' ≃* ι.range`. -/
+theorem coindV_range_subtype :
+    coindV ι.range.subtype (ρ.comp (MonoidHom.ofInjective hι).symm.toMonoidHom) = coindV ι ρ := by
+  ext f
+  simp only [mem_coindV]
+  constructor
+  · intro hf g x
+    simpa [MonoidHom.ofInjective_apply] using hf (MonoidHom.ofInjective hι g) x
+  · rintro hf ⟨_, g, rfl⟩ x
+    have hg : (⟨ι g, g, rfl⟩ : ι.range) = MonoidHom.ofInjective hι g :=
+      Subtype.ext (MonoidHom.ofInjective_apply hι).symm
+    rw [hg]
+    simpa [MonoidHom.ofInjective_apply] using hf g x
+
+/-- The identification of the coinduced modules along `ι` and along the inclusion of its image
+intertwines the two coinduced actions. -/
+theorem conj_coind_range_subtype (g : G) :
+    (LinearEquiv.ofEq _ _ (coindV_range_subtype ι hι ρ)).symm.conj (coind ι ρ g) =
+      coind ι.range.subtype (ρ.comp (MonoidHom.ofInjective hι).symm.toMonoidHom) g := by
+  ext f x
+  -- Both sides evaluate to `f.val (x * g)`; a plain `simp` would first unfold `coind` through
+  -- `Representation.coind_apply` and miss `coind_apply_coe_apply`.
+  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.ofEq_symm, LinearEquiv.coe_ofEq_apply, coind_apply_coe_apply]
+
+end Range
+
 section Support
 
 open Function
@@ -263,7 +296,7 @@ theorem coind'_asAlgebraHom_hom_apply (A : Rep k H) (r : k[G])
       Rep.hom_comp, IntertwiningMap.comp_apply]
     apply congrArg f.hom
     rw [← IntertwiningMap.toLinearMap_apply, Rep.resMap_hom_toLinearMap,
-      IntertwiningMap.toLinearMap_apply, LinearEquiv.coe_coe,
+      IntertwiningMap.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
       Rep.leftRegularHomEquiv_symm_apply]
   | add r r' hr hr' => simp [Rep.add_hom, hr, hr', mul_add]
   | smul c r hr =>

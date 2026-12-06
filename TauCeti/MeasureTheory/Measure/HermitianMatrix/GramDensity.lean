@@ -233,10 +233,9 @@ private theorem HasGramDensity.lintegral_conjTranspose_mulVec
   set r := ∑ i, ‖v i‖ ^ 2
   -- Rotate `v` to `√r` times the last basis vector. Then `Y` consists of a square matrix `X` and
   -- a last row `wᴴ`; its Gram matrix is `Xᴴ X + w wᴴ` and its product with `v` is `√r w`.
-  obtain ⟨u, hu, huv⟩ := exists_mem_unitaryGroup_mulVec_eq
-    (x := Pi.single (Fin.last k) (√r : ℂ)) (y := v) (by
-      rw [Finset.sum_eq_single (Fin.last k) (fun i _ hi ↦ by simp [hi]) (by simp)]
-      simp [Real.sq_sqrt hv.le, r])
+  obtain ⟨u, hu, huv⟩ : ∃ u ∈ unitaryGroup (Fin (k + 1)) ℂ,
+      u *ᵥ Pi.single (Fin.last k) (√r : ℂ) = v :=
+    exists_mem_unitaryGroup_mulVec_single_eq (Fin.last k) v
   have h_gram := hermitianGram_mul_snocRow hu
   have h_prod (X : Matrix (Fin k) (Fin k) ℂ) (w : Fin k → ℂ) :
       (u * snocRow X w)ᴴ *ᵥ v = (√r : ℂ) • w := by
@@ -252,7 +251,8 @@ private theorem HasGramDensity.lintegral_conjTranspose_mulVec
       lintegral_add_right_eq_self (fun T ↦ F (T, (√r : ℂ) • w))]
   calc _ = ENNReal.ofReal (r ^ k) *
         ∫⁻ w, ∫⁻ X : Matrix (Fin k) (Fin k) ℂ, F (hermitianGram X + outer w, (√r : ℂ) • w) := by
-        rw [← lintegral_comp_unitary_mul hu,
+        rw [← (measurePreserving_mul_left_of_norm_det_eq_one
+            (CStarRing.norm_of_mem_unitary (det_of_mem_unitary hu))).lintegral_comp (by fun_prop),
           ← measurePreserving_snocRow.lintegral_comp (by fun_prop)]
         simp only [h_gram, h_prod]
         rw [Measure.volume_eq_prod, lintegral_prod_symm' _ (by fun_prop)]

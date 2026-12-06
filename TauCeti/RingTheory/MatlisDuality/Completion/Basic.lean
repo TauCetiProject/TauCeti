@@ -85,11 +85,9 @@ theorem isArtinian_adicCompletion_linearMap_of_finite (N : Type w) [AddCommGroup
     letI := AdicCompletion.torsionModule hι.mem_primaryComponent
     IsArtinian R (N →ₗ[_root_.AdicCompletion (maximalIdeal R) R] E) := by
   let := AdicCompletion.torsionModule hι.mem_primaryComponent
-  have := hι.adicCompletion.isArtinian_linearMap_of_finite N
-  exact (AdicCompletion.isArtinian_iff_of_primaryComponent
-    (maximalIdeal R).fg_of_isNoetherianRing
-    ((maximalIdeal R).mem_primaryComponent_linearMap_of_finite hι.mem_primaryComponent)).mp
-    inferInstance
+  have := hι.isArtinian
+  exact TauCeti.isArtinian_linearMap_of_finite (R := R)
+    (S := _root_.AdicCompletion (maximalIdeal R) R) N
 
 /-- Over any Noetherian local ring `R`, the Matlis dual `Hom_{R̂}(N, E)` of an `R̂`-module `N` is
 Artinian over `R` iff `N` is finitely generated over `R̂`. -/
@@ -115,14 +113,14 @@ def evalEquivAdicCompletionOfIsArtinian (M : Type w) [AddCommGroup M] [Module R 
   letI := AdicCompletion.torsionModule hι.mem_primaryComponent
   have hfg : (maximalIdeal R).FG := (maximalIdeal R).fg_of_isNoetherianRing
   letI := AdicCompletion.torsionModule
-    (mem_primaryComponent_maximalIdeal_of_isArtinian (R := R) (M := M) hfg)
+    (mem_primaryComponent_maximalIdeal_of_isArtinian (R := R) (M := M))
   haveI : IsArtinian (_root_.AdicCompletion (maximalIdeal R) R) M :=
     (AdicCompletion.isArtinian_iff_of_primaryComponent hfg
-      (mem_primaryComponent_maximalIdeal_of_isArtinian (R := R) (M := M) hfg)).mpr inferInstance
+      (mem_primaryComponent_maximalIdeal_of_isArtinian (R := R) (M := M))).mpr inferInstance
   let eHom : (M →ₗ[_root_.AdicCompletion (maximalIdeal R) R] E) ≃ₗ[_root_.AdicCompletion
       (maximalIdeal R) R] (M →ₗ[R] E) :=
     AdicCompletion.restrictScalarsEquivOfPrimaryComponent hfg
-      (mem_primaryComponent_maximalIdeal_of_isArtinian (R := R) (M := M) hfg)
+      (mem_primaryComponent_maximalIdeal_of_isArtinian (R := R) (M := M))
   exact ((hι.adicCompletion.evalEquivOfIsArtinian M).trans
     (eHom.arrowCongr (LinearEquiv.refl _ E))).restrictScalars R
 
@@ -132,8 +130,7 @@ theorem evalEquivAdicCompletionOfIsArtinian_apply_apply (M : Type w) [AddCommGro
     hι.evalEquivAdicCompletionOfIsArtinian M m f = f m := by
   let := AdicCompletion.torsionModule hι.mem_primaryComponent
   let := AdicCompletion.torsionModule
-    (mem_primaryComponent_maximalIdeal_of_isArtinian (R := R) (M := M)
-      (maximalIdeal R).fg_of_isNoetherianRing)
+    (mem_primaryComponent_maximalIdeal_of_isArtinian (R := R) (M := M))
   simp [evalEquivAdicCompletionOfIsArtinian]
 
 @[simp]

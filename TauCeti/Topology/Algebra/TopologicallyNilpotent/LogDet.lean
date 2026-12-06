@@ -11,7 +11,7 @@ public import TauCeti.Topology.Algebra.TopologicallyNilpotent.ExpLog
 /-!
 # The logarithm of `det (1 - a A)`
 
-Let `S` be a complete, separated, linearly topologized commutative `ℚ`-algebra, `a : S` a
+Let `S` be a complete, linearly topologized commutative `ℚ`-algebra, `a : S` a
 topologically nilpotent element, and `A` a square matrix over an integral domain `K` with an
 algebra map `K → S`, whose characteristic polynomial splits over `K`. Then `det (1 - a A)`, the
 reversed characteristic polynomial `Matrix.charpolyRev A` evaluated at `a`, has the series of
@@ -20,8 +20,8 @@ traces of the powers of `A` as its logarithm
 
 `log det (1 - a A) = -∑ₖ tr (Aᵏ) aᵏ / k`.
 
-Since `exp` and `log` are mutually inverse on units `u` with `u - 1` topologically nilpotent,
-equivalently
+When `S` is moreover separated, `exp` and `log` are mutually inverse on units `u` with `u - 1`
+topologically nilpotent, giving equivalently
 `exp (∑ₖ tr (Aᵏ) aᵏ / k) = det (1 - a A)⁻¹`. This is the identity behind the zeta function of a
 linear map, the exponential of the logarithmic generating series of the traces of its iterates.
 
@@ -49,7 +49,7 @@ public section
 open Polynomial
 
 variable {S : Type*} [CommRing S] [UniformSpace S] [IsUniformAddGroup S]
-  [IsTopologicalRing S] [IsLinearTopology S S] [T2Space S] [CompleteSpace S] [Algebra ℚ S]
+  [IsTopologicalRing S] [IsLinearTopology S S] [CompleteSpace S] [Algebra ℚ S]
 
 namespace IsTopologicallyNilpotent
 

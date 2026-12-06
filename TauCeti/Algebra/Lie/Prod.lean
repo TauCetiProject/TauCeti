@@ -14,6 +14,7 @@ public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Hom
 
 import Mathlib.LinearAlgebra.Projection
+import TauCeti.Algebra.Lie.Faithful
 
 /-!
 # Products of Lie modules and Lie algebras
@@ -54,6 +55,13 @@ ideals (`LieIdeal.prodEquivOfIsCompl`), and combining automorphisms on complemen
   (`LieIdeal.prodEquivOfIsCompl_symm_map`).
 * `LieEquiv.prodCongr`: product of two Lie algebra equivalences.
 * `LieEquiv.ofIsCompl`: combine automorphisms of complementary ideals into an automorphism of `L`.
+
+## Main results
+
+* `LieHom.mem_range_prod_iff_exists_mem_ker`: a pair with first coordinate `f x` lies in the
+  joint image precisely when the difference of the second coordinates lies in the image of `ker f`.
+* `LieHom.prod_surjective_iff`: the joint map is surjective precisely when both maps are
+  surjective and the second map sends the kernel of the first onto its whole target.
 -/
 
 public section
@@ -303,6 +311,47 @@ end LieSubmodule
 
 namespace LieHom
 
+/-- The second coordinates over `f x` in the range of a pair of Lie homomorphisms are the
+translate by `g x` of the image of the kernel of `f` under `g`. -/
+theorem mem_range_prod_iff_exists_mem_ker {R D L₁ L₂ : Type*} [CommRing R] [LieRing D]
+    [LieAlgebra R D] [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂] [LieAlgebra R L₂]
+    (f : D →ₗ⁅R⁆ L₁) (g : D →ₗ⁅R⁆ L₂) (x : D) (b : L₂) :
+    (f x, b) ∈ (f.prod g).range ↔ ∃ k : f.ker, g k = b - g x := by
+  rw [LieHom.mem_range]
+  constructor
+  · rintro ⟨y, hy⟩
+    rw [LieHom.prod_apply, Prod.mk.injEq] at hy
+    obtain ⟨ha, hb⟩ := hy
+    refine ⟨⟨y - x, f.mem_ker.mpr (by rw [map_sub, ha, sub_self])⟩, ?_⟩
+    exact (map_sub g y x).trans (congrArg (· - g x) hb)
+  · rintro ⟨k, hk⟩
+    refine ⟨k + x, ?_⟩
+    simp [f.mem_ker.mp k.property, hk]
+
+/-- Two Lie homomorphisms jointly surject onto the product precisely when both are surjective
+and the second sends the kernel of the first onto the second factor as a Lie ideal. -/
+theorem prod_surjective_iff {R D L₁ L₂ : Type*} [CommRing R] [LieRing D] [LieAlgebra R D]
+    [LieRing L₁] [LieAlgebra R L₁] [LieRing L₂] [LieAlgebra R L₂]
+    (f : D →ₗ⁅R⁆ L₁) (g : D →ₗ⁅R⁆ L₂) :
+    Function.Surjective (f.prod g) ↔
+      Function.Surjective f ∧ Function.Surjective g ∧ f.ker.map g = ⊤ := by
+  constructor
+  · intro hp
+    have preimage (a : L₁) (b : L₂) : ∃ x, f x = a ∧ g x = b := by
+      simpa only [LieHom.prod_apply, Prod.mk.injEq] using hp (a, b)
+    refine ⟨fun a ↦ ?_, fun b ↦ ?_, top_unique fun b _ ↦ ?_⟩
+    · obtain ⟨x, hx⟩ := preimage a 0
+      exact ⟨x, hx.1⟩
+    · obtain ⟨x, hx⟩ := preimage 0 b
+      exact ⟨x, hx.2⟩
+    · obtain ⟨x, hx⟩ := preimage 0 b
+      exact hx.2 ▸ LieIdeal.mem_map (f := g) (f.mem_ker.mpr hx.1)
+  · rintro ⟨hf, hg, h⟩ ⟨a, b⟩
+    obtain ⟨x, rfl⟩ := hf a
+    apply ((f.prod g).mem_range _).mp
+    apply (mem_range_prod_iff_exists_mem_ker f g x b).mpr
+    exact LieIdeal.mem_map_of_surjective hg (by rw [h]; exact LieSubmodule.mem_top _)
+
 attribute [local instance 100] LieRing.ofAssociativeRing
 
 universe u v w w₁
@@ -330,8 +379,8 @@ theorem ker_prodRepresentation (rho : L →ₗ⁅R⁆ Module.End R M)
     (sigma : L →ₗ⁅R⁆ Module.End R N) :
     (rho.prodRepresentation sigma).ker = rho.ker ⊓ sigma.ker := by
   ext x
-  simp only [LieHom.mem_ker, LieSubmodule.mem_inf, LinearMap.ext_iff, prodRepresentation_apply,
-    LinearMap.zero_apply, Prod.forall, Prod.mk_eq_zero]
+  simp only [LieSubmodule.mem_inf, mem_ker_iff_forall_apply_eq_zero, prodRepresentation_apply,
+    Prod.forall, Prod.mk_eq_zero]
   exact ⟨fun h ↦ ⟨fun m ↦ (h m 0).1, fun n ↦ (h 0 n).2⟩, fun h m n ↦ ⟨h.1 m, h.2 n⟩⟩
 
 /-- A product representation is faithful exactly when the kernels of its factors are disjoint. -/
@@ -422,7 +471,7 @@ noncomputable def prodEquivOfIsCompl : (I × J) ≃ₗ⁅R⁆ L :=
       (LieSubmodule.isCompl_toSubmodule.mpr h) with
     map_lie' := by
       rintro ⟨a, b⟩ ⟨c, d⟩
-      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_coe,
+      simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
         Submodule.coe_prodEquivOfIsCompl', LieAlgebra.Prod.bracket_apply, lie_add, add_lie,
         lie_eq_zero_of_disjoint h.disjoint a.property d.property,
         lie_eq_zero_of_disjoint h.symm.disjoint b.property c.property]

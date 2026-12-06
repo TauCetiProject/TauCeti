@@ -187,7 +187,7 @@ instance [LieGroup I n G] [ContMDiffSMul IK I n K G] :
     ContMDiffSMul IK I n K K.RightTranslation where
   contMDiff_smul := (contMDiff_toRightTranslation n).comp
     (((contMDiff_toRightTranslation_symm n).comp contMDiff_snd).mul
-      ((K.contMDiff_subtypeVal_of_contMDiffSMul (I' := IK)).comp contMDiff_fst).inv)
+      ((SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I' := IK) K).comp contMDiff_fst).inv)
 
 /-- **The fundamental vector field of right translation.** For the action `h • g = g h⁻¹` of a
 subgroup `K` on `G`, the fundamental vector field of `ξ ∈ 𝔨` at `g` is the value at `g` of the
@@ -199,7 +199,7 @@ theorem fundamentalVectorField_eq_mulInvariantVectorField_neg [LieGroup I 1 G]
         (K.toRightTranslation.symm x) := by
   set g := K.toRightTranslation.symm x
   have hι : MDifferentiableAt IK I (K.subtype : K → G) 1 :=
-    (K.contMDiff_subtypeVal_of_contMDiffSMul (I' := IK) (n := 1)).mdifferentiableAt
+    (SetLike.contMDiff_subtypeVal_of_contMDiffSMul (I' := IK) (n := 1) K).mdifferentiableAt
       one_ne_zero
   have hL : MDifferentiableAt I I (fun h : G ↦ g * h) 1 :=
     (contMDiff_mul_left (n := 1)).mdifferentiableAt one_ne_zero

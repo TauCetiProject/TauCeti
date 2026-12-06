@@ -23,6 +23,9 @@ of the total arrows of `C` and the total space, along the source and the anchor
 (`CategoryTheory.Functor.Elements.totalEquiv`). This is the algebraic description behind the
 topology of action categories of families in `TauCeti.Topology.CategoryTheory.Elements.Basic`.
 
+An element `x : F.obj X` such that every element of `F` is the image of `x` under a unique arrow
+of `C` is initial in `F.Elements` (`CategoryTheory.Functor.Elements.isInitialOfExistsUnique`).
+
 ## References
 
 * I. Moerdijk and J. Mrčun, *Introduction to foliations and Lie groupoids*, Section 5.3.
@@ -101,6 +104,24 @@ theorem totalEquiv_symm_apply_right
 /-- The target of a total arrow of the category of elements is the translate of its source. -/
 theorem act_totalEquiv (a : Quiver.Total F.Elements) : act F (totalEquiv F a) = a.right := by
   rw [← totalEquiv_symm_apply_right, Equiv.symm_apply_apply]
+
+section Initial
+
+variable {F}
+
+open Limits in
+/-- An element `x : F.obj X` is initial in the category of elements of `F` when every element
+of `F` is the image of `x` under a unique morphism. -/
+noncomputable def isInitialOfExistsUnique {X : C} (x : F.obj X)
+    (h : ∀ (U : C) (s : F.obj U), ∃! g : X ⟶ U, F.map g x = s) :
+    IsInitial (F.elementsMk X x) :=
+  IsInitial.ofUniqueHom
+    (fun e ↦ ⟨(h e.obj e.val).exists.choose, (h e.obj e.val).exists.choose_spec⟩)
+    (fun e f ↦ by
+      apply Functor.Elements.hom_ext
+      exact (h e.obj e.val).unique f.map_val (h e.obj e.val).exists.choose_spec)
+
+end Initial
 
 section BaseChange
 

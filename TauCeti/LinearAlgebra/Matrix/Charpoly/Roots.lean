@@ -66,6 +66,8 @@ over `E` into linear factors.
 * `Matrix.trace_aeval_eq_sum_roots_charpoly_of_splits`: `tr (p(A)) = ∑ p(λ)`; for `p = X ^ k` the
   trace of `A ^ k` is the `k`-th power sum of the characteristic roots.
 * `Matrix.charpolyRev_eq_prod_roots_charpoly_of_splits`: `det (1 - X A) = ∏ (1 - λ X)`.
+* `Matrix.charpoly_smul_eq_prod_X_sub_C`: if `χ_A = ∏ (X - αᵢ)`, then
+  `χ_{c • A} = ∏ (X - c αᵢ)`.
 * `Matrix.charpoly_inv_eq_prod_X_sub_C`: if `χ_A = ∏ (X - αᵢ)` for invertible `A`, then
   `χ_{A⁻¹} = ∏ (X - αᵢ⁻¹)`.
 * `Matrix.exists_isRootEnumeration_charpoly`: the characteristic roots of `A` in an algebraically
@@ -74,6 +76,8 @@ over `E` into linear factors.
   `∏ (X - βᵢ)` for some family `β` indexed by the index type of `A`.
 * `Matrix.isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero`: `p(A)` is invertible if and only
   if `p` vanishes at none of the numbered characteristic roots in a field where `χ_A` splits.
+* `Matrix.isUnit_aeval_of_mul_eval_pos`: `p(A)` is invertible when, in a preordered field where
+  `χ_A` splits, the values of `p` at the numbered characteristic roots have prescribed signs.
 * `Matrix.isRootEnumeration_rootEnumeration_charpoly_map`,
   `Matrix.injective_rootEnumeration_charpoly_map`: the chosen numbering of the roots of the image
   of `χ_A` in a field where that image splits lists them, and is injective when that image is
@@ -198,6 +202,16 @@ theorem coeff_charpolyRev_eq_esymm_roots_charpoly_of_splits (hA : A.charpoly.Spl
     simp [charpoly_natDegree_eq_dim, Nat.sub_sub_self hr, A.charpoly_monic.leadingCoeff]
   · rw [coeff_charpolyRev_eq_zero A hr, Multiset.esymm_of_card_lt (hcard ▸ hr), mul_zero]
 
+/-- **Characteristic roots of a scalar multiple.** If the characteristic polynomial of `A` is
+`∏ (X - αᵢ)`, then that of `c • A` is `∏ (X - c αᵢ)`. -/
+theorem charpoly_smul_eq_prod_X_sub_C {α : n → K} (h : A.charpoly = ∏ i, (X - C (α i)))
+    (c : K) : (c • A).charpoly = ∏ i, (X - C (c * α i)) := by
+  have hs : A.charpoly.Splits := h ▸ Splits.prod fun i _ ↦ Splits.X_sub_C (α i)
+  -- `c • A` is `p(A)` for `p = c X`, so spectral mapping multiplies the roots by `c`.
+  have hp : c • A = aeval A (C c * X) := by simp [Algebra.smul_def]
+  rw [hp, charpoly_aeval_eq_prod_roots_charpoly_of_splits hs, h, roots_prod_X_sub_C_map]
+  simp [Multiset.map_map]
+
 end Splits
 
 section Inverse
@@ -313,6 +327,16 @@ theorem isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero {φ : F →+* K} {A
       (by rwa [charpoly_map]), hroots,
     Multiset.map_map, ← Finset.prod_eq_multiset_prod, Finset.prod_ne_zero_iff]
   simp
+
+/-- If `0 < a i * p^φ(rᵢ)` in a preordered field for some scalars `a i` at the numbered roots
+`rᵢ = Polynomial.rootEnumeration` of the image under `φ` of the characteristic polynomial of `A`
+(for instance, `p^φ` has prescribed signs `a i` there), then `p(A)` is invertible. -/
+theorem isUnit_aeval_of_mul_eval_pos [Preorder K] {φ : F →+* K} {A : Matrix n n F}
+    (hs : (A.charpoly.map φ).Splits) {a : n → K} {p : F[X]}
+    (hη : ∀ i, 0 < a i * (p.map φ).eval ((A.charpoly.map φ).rootEnumeration K n i)) :
+    IsUnit (aeval A p) :=
+  (isUnit_aeval_iff_forall_eval_rootEnumeration_ne_zero hs p).2 fun i h0 ↦
+    lt_irrefl (0 : K) (by simpa only [h0, mul_zero] using hη i)
 
 end RootNumbering
 

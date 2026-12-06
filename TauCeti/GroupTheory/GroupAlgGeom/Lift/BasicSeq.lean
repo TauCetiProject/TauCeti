@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.Lift.BasicAut
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Basic
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Basic
 public import TauCeti.Data.Sum.Basic
 import TauCeti.Data.List.ProdOfFn
 import TauCeti.GroupTheory.GroupAlgGeom.ChangeOfCoordinates

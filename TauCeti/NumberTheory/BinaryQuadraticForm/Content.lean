@@ -6,6 +6,8 @@ Authors: Wentao Li
 module
 
 public import TauCeti.NumberTheory.BinaryQuadraticForm.Basic
+public import Mathlib.Data.ZMod.Basic
+public import Mathlib.NumberTheory.FundamentalDiscriminant
 public import Mathlib.RingTheory.Coprime.Lemmas
 public import Mathlib.RingTheory.Ideal.Span
 import Mathlib.Data.Int.GCD
@@ -21,6 +23,10 @@ proper integral changes of variables. Scaling the form multiplies its content by
 absolute value of the scalar and its discriminant by the scalar's square.
 Dividing a nonzero integer vector by its gcd gives coprime coordinates and divides
 every represented value by the square of that gcd.
+
+The condition `IsPPrimitive` excludes simultaneous divisibility of the coefficients by `p`.
+The criterion `isPPrimitive_iff_map_ne_zero` uses the coefficient map into `ZMod p`;
+it needs no primality assumption.
 
 The invariance of discriminant and primitivity packages primitive forms of a fixed
 discriminant in the subaction `primitiveForms D`, stable under `SL(2, ℤ)`. This gives the
@@ -84,6 +90,17 @@ def IsPrimitive (f : BinaryQuadraticForm ℤ) : Prop := f.content = 1
 /-- Primitivity is equivalent to content one. -/
 theorem isPrimitive_iff (f : BinaryQuadraticForm ℤ) : f.IsPrimitive ↔ f.content = 1 := Iff.rfl
 
+/-- An integral binary quadratic form is `p`-primitive if `p` does not divide all three
+coefficients. The modulus `p` need not be prime. -/
+def IsPPrimitive (f : BinaryQuadraticForm ℤ) (p : ℕ) : Prop :=
+  ¬ ((p : ℤ) ∣ f.a ∧ (p : ℤ) ∣ f.b ∧ (p : ℤ) ∣ f.c)
+
+-- This is not a `@[simp]` lemma: `isPPrimitive_iff_not_dvd_content` gives the simp normal form.
+/-- An integral form is `p`-primitive exactly when `p` does not divide all three
+coefficients. -/
+theorem isPPrimitive_iff (f : BinaryQuadraticForm ℤ) (p : ℕ) :
+    f.IsPPrimitive p ↔ ¬ ((p : ℤ) ∣ f.a ∧ (p : ℤ) ∣ f.b ∧ (p : ℤ) ∣ f.c) := Iff.rfl
+
 /-- The zero form is not primitive. -/
 @[simp] theorem not_isPrimitive_zero : ¬ (0 : BinaryQuadraticForm ℤ).IsPrimitive := by
   simp [isPrimitive_iff]
@@ -121,6 +138,26 @@ theorem IsPrimitive.span_intCast_eq_top {R : Type*} [CommRing R] {f : BinaryQuad
 theorem dvd_content_iff (f : BinaryQuadraticForm ℤ) (n : ℕ) :
     n ∣ f.content ↔ (n : ℤ) ∣ f.a ∧ (n : ℤ) ∣ f.b ∧ (n : ℤ) ∣ f.c := by
   rw [content_def, Int.dvd_gcd_iff, Int.natCast_dvd_natCast, Int.dvd_gcd_iff]
+
+/-- An integral form is `p`-primitive exactly when `p` does not divide its content. -/
+@[simp] theorem isPPrimitive_iff_not_dvd_content (f : BinaryQuadraticForm ℤ) (p : ℕ) :
+    f.IsPPrimitive p ↔ ¬ p ∣ f.content := by
+  rw [isPPrimitive_iff, dvd_content_iff]
+
+/-- The coefficientwise reduction of an integral form vanishes exactly when `p` divides
+its content. -/
+theorem map_eq_zero_iff_dvd_content (f : BinaryQuadraticForm ℤ) (p : ℕ) :
+    f.map (Int.castRingHom (ZMod p)) = 0 ↔ p ∣ f.content := by
+    rw [dvd_content_iff]
+    simp only [BinaryQuadraticForm.ext_iff, map_a, map_b, map_c, zero_a, zero_b, zero_c,
+      Int.coe_castRingHom, ZMod.intCast_zmod_eq_zero_iff_dvd]
+
+/-- An integral form is `p`-primitive exactly when its coefficientwise reduction in
+`ZMod p` is nonzero. -/
+theorem isPPrimitive_iff_map_ne_zero (f : BinaryQuadraticForm ℤ) (p : ℕ) :
+    f.IsPPrimitive p ↔ f.map (Int.castRingHom (ZMod p)) ≠ 0 := by
+  exact (isPPrimitive_iff_not_dvd_content f p).trans
+    (not_congr (map_eq_zero_iff_dvd_content f p).symm)
 
 /-- The content divides the leading coefficient. -/
 theorem content_dvd_a (f : BinaryQuadraticForm ℤ) : (f.content : ℤ) ∣ f.a :=
@@ -279,6 +316,11 @@ theorem eq_smul_iff_of_isPrimitive (f g : BinaryQuadraticForm ℤ) {c : ℕ}
 theorem discrim_eq_content_sq_mul (f : BinaryQuadraticForm ℤ) :
     f.discrim = (f.content : ℤ) ^ 2 * f.primPart.discrim := by
   rw [← discrim_smul', natCast_zsmul, content_smul_primPart]
+
+/-- A form of fundamental discriminant is primitive. -/
+theorem isPrimitive_of_isFundamentalDiscr {f : BinaryQuadraticForm ℤ}
+    (hf : Int.IsFundamentalDiscr f.discrim) : f.IsPrimitive :=
+  hf.eq_one_of_eq_sq_mul f.discrim_eq_content_sq_mul f.primPart.discrim_emod_four_eq_zero_or_one
 
 /-- The primitive part of an integral form has positive leading coefficient if and only if the form
 itself has positive leading coefficient. -/

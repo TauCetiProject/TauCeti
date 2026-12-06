@@ -51,6 +51,8 @@ in its parameters with no case split.
   of a logistic variable `X` with `b ≠ 0` is logistic with location `a + b * m` and scale
   `|b| * s`;
 * `measurable_logisticMeasure` — the family is measurable in its two parameters.
+* the results in `ProbabilityTheory.HasLaw` transfer the cdf formula to every random variable
+  with a logistic law.
 
 ## Implementation
 
@@ -424,3 +426,21 @@ theorem measurable_logisticMeasure : Measurable fun p : ℝ × ℝ => logisticMe
 end Probability
 
 end TauCeti
+
+namespace ProbabilityTheory.HasLaw
+
+open MeasureTheory Set TauCeti.Probability
+
+variable {m s : ℝ} {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
+
+/-- The threshold probability of a positive-scale logistic random variable is the sigmoid of its
+standardized threshold. -/
+theorem measureReal_le_logisticMeasure
+    (hX : HasLaw X (logisticMeasure m s) P) (hs : 0 < s) (x : ℝ) :
+    P.real {ω | X ω ≤ x} = Real.sigmoid ((x - m) / s) := by
+  have : IsProbabilityMeasure (logisticMeasure m s) :=
+    TauCeti.Probability.isProbabilityMeasure_logisticMeasure hs m
+  rw [hX.measureReal_eq (p := fun y : ℝ ↦ y ≤ x) measurableSet_Iic, Iic_def,
+    ← cdf_eq_real, TauCeti.Probability.cdf_logisticMeasure_eq hs]
+
+end ProbabilityTheory.HasLaw

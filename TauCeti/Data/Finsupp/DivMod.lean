@@ -9,6 +9,8 @@ public import Mathlib.Algebra.Group.Finsupp
 public import Mathlib.Algebra.Order.Group.Nat
 public import Mathlib.Data.Fin.Basic
 public import Mathlib.Order.Preorder.Finsupp
+import Mathlib.Data.Finsupp.SMulWithZero
+import TauCeti.Data.Nat.ModEq
 
 /-!
 # Entrywise division with remainder of exponents
@@ -61,15 +63,9 @@ quotient `μ` and remainder `ν` by `p`. -/
 theorem nsmul_add_eq_nsmul_add_iff {μ μ' ν ν' : σ →₀ ℕ} (hν : ∀ i, ν i < p) (hν' : ∀ i, ν' i < p) :
     p • μ + ν = p • μ' + ν' ↔ μ = μ' ∧ ν = ν' := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h.1, h.2]⟩
-  have hi (i : σ) : p * μ i + ν i = p * μ' i + ν' i := by simpa using DFunLike.congr_fun h i
-  have hνν' : ν = ν' := by
-    ext i
-    simpa [Nat.mul_add_mod, Nat.mod_eq_of_lt (hν i), Nat.mod_eq_of_lt (hν' i)] using
-      congrArg (· % p) (hi i)
-  subst hνν'
-  refine ⟨Finsupp.ext fun i ↦ ?_, rfl⟩
-  have hp : 0 < p := Nat.zero_lt_of_lt (hν i)
-  exact Nat.eq_of_mul_eq_mul_left hp (by simpa using hi i)
+  have hi (i : σ) := (Nat.mul_add_eq_mul_add_iff_of_lt (hν i) (hν' i)).1
+    (by simpa using DFunLike.congr_fun h i)
+  exact ⟨Finsupp.ext fun i ↦ (hi i).1, Finsupp.ext fun i ↦ (hi i).2⟩
 
 section ModDivEquiv
 

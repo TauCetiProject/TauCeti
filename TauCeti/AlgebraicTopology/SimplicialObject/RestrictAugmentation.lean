@@ -157,11 +157,11 @@ def restrictSubcomplex : SimplicialObject.Augmented SSet.{u} where
       map_id := by
         intro n
         ext q x
-        exact Subtype.ext (congrArg (fun k ↦ k.app q x.val) (B.left.map_id n))
+        exact congrArg (fun k ↦ k.app q x.val) (B.left.map_id n)
       map_comp := by
         intro n m k f g
         ext q x
-        exact Subtype.ext (congrArg (fun k ↦ k.app q x.val) (B.left.map_comp f g)) }
+        exact congrArg (fun k ↦ k.app q x.val) (B.left.map_comp f g) }
   right := S.toSSet
   hom :=
     { app := fun n ↦ S.fromPreimage (B.hom.app n)

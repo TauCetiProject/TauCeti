@@ -271,7 +271,7 @@ This is the algebra-linear refinement of `TauCeti.Matrix.mulOppositeRingEquivEnd
 because the image of `K` is central in every `K`-algebra. -/
 noncomputable def Matrix.mulOppositeAlgEquivEnd [Nonempty ι] :
     Dᵐᵒᵖ ≃ₐ[K] Module.End (Matrix ι ι D) (ι → D) :=
-  AlgEquiv.ofRingEquiv (f := Matrix.mulOppositeRingEquivEnd ι D) fun k => by
+  AlgEquiv.ofCommutes (R := K) (e := Matrix.mulOppositeRingEquivEnd ι D) fun k => by
     ext v i
     simpa [Matrix.rightMul_apply, Algebra.smul_def] using (Algebra.commutes k (v i)).symm
 
@@ -312,7 +312,7 @@ theorem length_eq_card_of_ringEquiv_matrix (f : R ≃+* Matrix ι ι D) :
 
 section Algebra
 
-variable {K : Type*} [CommSemiring K] [Algebra K R] [DecidableEq ι] [Algebra K D]
+variable {K : Type*} [CommSemiring K] [Algebra K R] [Algebra K D]
 
 private noncomputable def conjAlgEquivOfAlgEquiv
     {S M N : Type*} [Semiring S] [Algebra K S]
@@ -323,7 +323,7 @@ private noncomputable def conjAlgEquivOfAlgEquiv
     [RingHomInvPair (f.toRingEquiv.symm : S →+* R) f.toRingEquiv]
     (e : M ≃ₛₗ[(f.toRingEquiv : R →+* S)] N) :
     Module.End R M ≃ₐ[K] Module.End S N :=
-  AlgEquiv.ofRingEquiv (R := K) (f := e.conjRingEquiv) fun k => by
+  AlgEquiv.ofCommutes (R := K) (e := e.conjRingEquiv) fun k => by
     apply LinearMap.ext
     intro x
     simp only [LinearEquiv.conjRingEquiv_apply_apply, Module.algebraMap_end_apply]
@@ -342,6 +342,7 @@ between the two simple modules is already linear over the matrix algebra. -/
 theorem nonempty_end_algEquiv_of_algEquiv_matrix
     (f : R ≃ₐ[K] Matrix ι ι D) (I : Submodule R R) [IsSimpleModule R I] :
     Nonempty (Module.End R I ≃ₐ[K] Dᵐᵒᵖ) := by
+  classical
   have : Nonempty ι := by
     by_contra h
     have : IsEmpty ι := not_nonempty_iff.mp h
@@ -396,7 +397,7 @@ theorem card_eq_of_ringEquiv_matrix (f : R ≃+* Matrix ι ι D) (g : R ≃+* Ma
 section Algebra
 
 variable {K : Type*} [CommSemiring K] [Algebra K R]
-variable [DecidableEq ι] [Algebra K D] [DecidableEq κ] [Algebra K E]
+variable [Algebra K D] [Algebra K E]
 
 /-- **The division algebra in a matrix presentation of a `K`-algebra is unique up to
 `K`-algebra isomorphism.**
@@ -406,6 +407,7 @@ ideal of `R`. The common ideal makes the resulting isomorphism preserve the spec
 `K`, which need not follow from ring-level Wedderburn uniqueness alone. -/
 theorem nonempty_algEquiv_of_algEquiv_matrix [Nonempty ι]
     (f : R ≃ₐ[K] Matrix ι ι D) (g : R ≃ₐ[K] Matrix κ κ E) : Nonempty (D ≃ₐ[K] E) := by
+  classical
   have : IsSimpleRing R := IsSimpleRing.of_ringEquiv f.symm.toRingEquiv inferInstance
   have : IsSemisimpleRing R := f.symm.toRingEquiv.isSemisimpleRing
   obtain ⟨I, hI⟩ := IsAtomic.exists_atom (Submodule R R)
@@ -420,6 +422,7 @@ coefficient division algebras are isomorphic as `K`-algebras. -/
 theorem nonempty_algEquiv_matrix_iff [Nonempty ι] :
     Nonempty (Matrix ι ι D ≃ₐ[K] Matrix κ κ E) ↔
       Fintype.card ι = Fintype.card κ ∧ Nonempty (D ≃ₐ[K] E) := by
+  classical
   constructor
   · rintro ⟨f⟩
     let r : Matrix ι ι D ≃ₐ[K] Matrix ι ι D := AlgEquiv.refl

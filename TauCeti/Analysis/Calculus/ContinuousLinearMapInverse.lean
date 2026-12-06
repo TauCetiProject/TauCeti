@@ -51,10 +51,16 @@ curve through `1` with the constant `C`; the latter involves no inversion.
 * `HasFDerivAt.clm_inverse`, `HasFDerivAt.clm_inverse_of_completeSpace`,
   `DifferentiableAt.fderiv_clm_inverse`: the derivative `∂ᵥ(f⁻¹) = -f⁻¹ (∂ᵥ f) f⁻¹` of an inverse
   family along a direction.
+* `HasFDerivWithinAt.clm_inverse`, `DifferentiableWithinAt.fderivWithin_clm_inverse`: the same
+  formula within a set with unique derivatives, with no completeness assumption.
 * `TauCeti.norm_fderiv_le_of_comp_eq_id`: the bound `‖dg‖ ≤ D B' D` on the derivative of a
   pointwise two-sided inverse `g` of `f`, from `‖g‖ ≤ D` and `‖df‖ ≤ B'`.
+* `TauCeti.contDiffOn_of_comp_eq_id`: a pointwise two-sided inverse of a `C^n` family on a set is
+  `C^n` on that set.
 * `HasDerivAt.clm_inverse_of_completeSpace`: the Banach-space specialization for a one-variable
   inverse family.
+* `TauCeti.hasDerivAt_of_comp_eq_id`: the derivative `g' = -g A' g` of a pointwise two-sided
+  inverse `g` of a one-variable family `A` near the base point.
 * `HasDerivAt.clm_inverse_apply_of_completeSpace`: the Banach-space specialization acting on a
   vector curve.
 * `ContDiffAt.inverse` and `ContDiff.inverse`: the ring inverse of a `C^n` family of units
@@ -241,6 +247,35 @@ theorem ContDiff.clm_inverse [CompleteSpace G] (hf : ContDiff 𝕜 n f)
     ContDiff 𝕜 n (fun y => (f y).inverse) :=
   contDiff_iff_contDiffAt.2 fun y => hf.contDiffAt.clm_inverse (hinv y)
 
+/-- The derivative within a set with unique derivatives of an inverse family of continuous linear
+maps, assuming the family is invertible at the base point and the inverse family is differentiable
+within the set there: `D(f⁻¹)(v) = -f⁻¹ (f' v) f⁻¹`. -/
+theorem HasFDerivWithinAt.clm_inverse {f' : E →L[𝕜] G →L[𝕜'] H}
+    (hf : HasFDerivWithinAt f f' s x) (hs : UniqueDiffWithinAt 𝕜 s x) (hx : (f x).IsInvertible)
+    (hinvx : DifferentiableWithinAt 𝕜 (fun y => (f y).inverse) s x) :
+    HasFDerivWithinAt (fun y => (f y).inverse)
+      (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 (f x).inverse).comp
+        ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜).flip
+          (f x).inverse).comp f'))) s x := by
+  let B : (G →L[𝕜'] H) →L[𝕜] (H →L[𝕜'] G) →L[𝕜] (H →L[𝕜'] H) :=
+    (ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜
+  have hev : (fun y => B (f y) (f y).inverse) =ᶠ[𝓝[s] x]
+      fun _ => ContinuousLinearMap.id 𝕜' H := by
+    filter_upwards [hx.eventually_of_tendsto_inverse hinvx.continuousWithinAt] with y hy
+    exact hy.self_comp_inverse
+  convert hinvx.hasFDerivWithinAt using 1
+  ext1 v
+  have h0 := congrArg (fun L => L v)
+    (hev.fderivWithin_eq (𝕜 := 𝕜) (by simpa [B] using hx.self_comp_inverse))
+  rw [B.fderivWithin_of_bilinear hf.differentiableWithinAt hinvx hs, hf.fderivWithin hs] at h0
+  have h1 : (f x).comp (fderivWithin 𝕜 (fun y => (f y).inverse) s x v) =
+      -((f' v).comp (f x).inverse) :=
+    eq_neg_of_add_eq_zero_left (by simpa [B] using h0)
+  calc _ = -((f x).inverse.comp ((f' v).comp (f x).inverse)) := by simp
+    _ = ((f x).inverse.comp (f x)).comp (fderivWithin 𝕜 (fun y => (f y).inverse) s x v) := by
+        rw [ContinuousLinearMap.comp_assoc, h1, ContinuousLinearMap.comp_neg]
+    _ = _ := by rw [hx.inverse_comp_self, ContinuousLinearMap.id_comp]
+
 /-- The derivative of an inverse family of continuous linear maps, assuming the family is
 invertible at the base point and the inverse family is differentiable there:
 `D(f⁻¹)(v) = -f⁻¹ (f' v) f⁻¹`. -/
@@ -249,23 +284,19 @@ theorem HasFDerivAt.clm_inverse {f' : E →L[𝕜] G →L[𝕜'] H} (hf : HasFDe
     HasFDerivAt (fun y => (f y).inverse)
       (-(((ContinuousLinearMap.compL 𝕜' H H G).bilinearRestrictScalars 𝕜 (f x).inverse).comp
         ((((ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜).flip
-          (f x).inverse).comp f'))) x := by
-  let B : (G →L[𝕜'] H) →L[𝕜] (H →L[𝕜'] G) →L[𝕜] (H →L[𝕜'] H) :=
-    (ContinuousLinearMap.compL 𝕜' H G H).bilinearRestrictScalars 𝕜
-  have hev : (fun y => B (f y) (f y).inverse) =ᶠ[𝓝 x] fun _ => ContinuousLinearMap.id 𝕜' H := by
-    filter_upwards [hx.eventually_of_tendsto_inverse hinvx.continuousAt] with y hy
-    exact hy.self_comp_inverse
-  convert hinvx.hasFDerivAt using 1
-  ext1 v
-  have h0 := congrArg (fun L => L v) (hev.fderiv_eq (𝕜 := 𝕜))
-  rw [B.fderiv_of_bilinear hf.differentiableAt hinvx, hf.fderiv] at h0
-  have h1 : (f x).comp (fderiv 𝕜 (fun y => (f y).inverse) x v) =
-      -((f' v).comp (f x).inverse) :=
-    eq_neg_of_add_eq_zero_left (by simpa [B] using h0)
-  calc _ = -((f x).inverse.comp ((f' v).comp (f x).inverse)) := by simp
-    _ = ((f x).inverse.comp (f x)).comp (fderiv 𝕜 (fun y => (f y).inverse) x v) := by
-        rw [ContinuousLinearMap.comp_assoc, h1, ContinuousLinearMap.comp_neg]
-    _ = _ := by rw [hx.inverse_comp_self, ContinuousLinearMap.id_comp]
+          (f x).inverse).comp f'))) x :=
+  hasFDerivWithinAt_univ.1 ((hasFDerivWithinAt_univ.2 hf).clm_inverse uniqueDiffWithinAt_univ hx
+    hinvx.differentiableWithinAt)
+
+/-- The derivative within a set with unique derivatives of an inverse family of continuous linear
+maps along a direction `v`, where the family is invertible at the base point and the inverse family
+is differentiable within the set there: `∂ᵥ(f⁻¹) = -f⁻¹ (∂ᵥ f) f⁻¹`. No completeness is needed. -/
+theorem DifferentiableWithinAt.fderivWithin_clm_inverse (hf : DifferentiableWithinAt 𝕜 f s x)
+    (hs : UniqueDiffWithinAt 𝕜 s x) (hx : (f x).IsInvertible)
+    (hinvx : DifferentiableWithinAt 𝕜 (fun y => (f y).inverse) s x) (v : E) :
+    fderivWithin 𝕜 (fun y => (f y).inverse) s x v =
+      -((f x).inverse.comp ((fderivWithin 𝕜 f s x v).comp (f x).inverse)) := by
+  simp [((hf.hasFDerivWithinAt.clm_inverse hs hx hinvx).fderivWithin hs)]
 
 /-- The inverse of a differentiable family of continuous linear maps between Banach spaces is
 differentiable at an invertible base point. -/
@@ -316,6 +347,14 @@ theorem TauCeti.norm_fderiv_le_of_comp_eq_id {g : E → H →L[𝕜'] G} {D B' :
         exact ((fderiv 𝕜 f x).le_opNorm e).trans (by gcongr)
     _ = D * B' * D * ‖e‖ := by ring
 
+/-- A pointwise two-sided inverse `g` of a `C^n` family `f` of continuous linear maps between
+Banach spaces is `C^n` on every set on which it inverts `f`. -/
+theorem TauCeti.contDiffOn_of_comp_eq_id [CompleteSpace G] {g : E → H →L[𝕜'] G}
+    (hf : ContDiffOn 𝕜 n f s) (hgf : ∀ y ∈ s, (g y).comp (f y) = ContinuousLinearMap.id 𝕜' G)
+    (hfg : ∀ y ∈ s, (f y).comp (g y) = ContinuousLinearMap.id 𝕜' H) : ContDiffOn 𝕜 n g s :=
+  (hf.clm_inverse fun y hy ↦ .of_inverse (hfg y hy) (hgf y hy)).congr
+    fun y hy ↦ (ContinuousLinearMap.inverse_eq (hfg y hy) (hgf y hy)).symm
+
 end ScalarTower
 
 variable {t₀ : 𝕜} {A : 𝕜 → E →L[𝕜] F} {A' : E →L[𝕜] F} {w : 𝕜 → F} {w' : F}
@@ -347,6 +386,20 @@ theorem HasDerivAt.clm_inverse_of_completeSpace [CompleteSpace E]
     HasDerivAt (fun t => (A t).inverse)
       (-((A t₀).inverse.comp (A'.comp (A t₀).inverse))) t₀ := by
   simpa using (hA.hasFDerivAt.clm_inverse_of_completeSpace hA0Inv).hasDerivAt
+
+/-- The derivative of a pointwise two-sided inverse `g` of a family `A` of continuous linear maps
+between Banach spaces, where `g` inverts `A` near `t₀`: `g' = -g A' g`. -/
+theorem TauCeti.hasDerivAt_of_comp_eq_id [CompleteSpace E] {g : 𝕜 → F →L[𝕜] E}
+    (hA : HasDerivAt A A' t₀)
+    (hgA : ∀ᶠ t in 𝓝 t₀, (g t).comp (A t) = ContinuousLinearMap.id 𝕜 E)
+    (hAg : ∀ᶠ t in 𝓝 t₀, (A t).comp (g t) = ContinuousLinearMap.id 𝕜 F) :
+    HasDerivAt g (-((g t₀).comp (A'.comp (g t₀)))) t₀ := by
+  have hg : (fun t ↦ (A t).inverse) =ᶠ[𝓝 t₀] g := by
+    filter_upwards [hgA, hAg] with t h₁ h₂
+    exact ContinuousLinearMap.inverse_eq h₂ h₁
+  rw [← hg.eq_of_nhds]
+  exact (hA.clm_inverse_of_completeSpace
+    (.of_inverse hAg.self_of_nhds hgA.self_of_nhds)).congr_of_eventuallyEq hg.symm
 
 /-- The derivative of an inverse family of continuous linear maps between Banach spaces, acting
 on a differentiable vector curve. -/
@@ -381,6 +434,14 @@ theorem ContinuousAt.ringInverse {Y : Type*} [TopologicalSpace Y] {f : Y → R} 
 theorem ContDiff.inverse {f : X → R} (hf : ContDiff 𝕜 n f) (hfu : ∀ x, IsUnit (f x)) :
     ContDiff 𝕜 n (fun y => Ring.inverse (f y)) :=
   contDiff_iff_contDiffAt.2 fun x => hf.contDiffAt.inverse (hfu x)
+
+/-- The ring inverse is `C^n` on a set where the family is `C^n` and takes unit values. -/
+theorem ContDiffOn.inverse {f : X → R} {s : Set X} (hf : ContDiffOn 𝕜 n f s)
+    (hfu : ∀ x ∈ s, IsUnit (f x)) : ContDiffOn 𝕜 n (fun x ↦ Ring.inverse (f x)) s := by
+  intro x hx
+  have hinv : ContDiffAt 𝕜 n Ring.inverse (f x) :=
+    (hfu x hx).unit_spec ▸ contDiffAt_ringInverse 𝕜 (hfu x hx).unit
+  exact hinv.comp_contDiffWithinAt x (hf x hx)
 
 /-- All derivatives of the ring inverse of an affine pencil at a unit value, with the
 noncommutative product order preserved. No invertibility away from the evaluation point is

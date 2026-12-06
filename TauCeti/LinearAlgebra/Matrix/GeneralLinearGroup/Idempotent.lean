@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Instances.Matrix
+public import TauCeti.RingTheory.Idempotents.Radical
 
 /-!
 # Cutting general linear groups along idempotents
@@ -34,6 +35,8 @@ endomorphism of `Matrix n n A`, hence induces a group endomorphism `IsIdempotent
 * `IsIdempotentElem.cutGL_cutGL`: cutting along `f` and then along `e` is cutting along `e * f`.
 * `IsIdempotentElem.star_cutGL`: the conjugate transpose of the cut of `g` along `e` is the cut
   of the conjugate transpose of `g` along `star e`.
+* `Matrix.GeneralLinearGroup.map_radicalHom`: entrywise ring homomorphisms preserve the
+  unipotent radical attached to an idempotent matrix.
 
 ## References
 
@@ -129,3 +132,18 @@ theorem star_cutGL [StarRing A] (he : IsIdempotentElem e) (g : GL n A) :
   simp [Matrix.star_eq_conjTranspose]
 
 end IsIdempotentElem
+
+namespace Matrix.GeneralLinearGroup
+
+/-- **Naturality of `radicalHom` in `GL n`.** Applying a ring homomorphism `f : R → S` entrywise
+to `1 + e * y * (1 - e) ∈ GL n R`, for an idempotent matrix `e` with `e.map f = e'`, gives
+`1 + e' * y.map f * (1 - e') ∈ GL n S`. -/
+theorem map_radicalHom {n R S : Type*} [Fintype n] [DecidableEq n]
+    [CommRing R] [CommRing S] (f : R →+* S) {e : Matrix n n R} (he : IsIdempotentElem e)
+    {e' : Matrix n n S} (he' : IsIdempotentElem e') (hf : e.map f = e')
+    (y : Multiplicative (Matrix n n R)) :
+    map f (he.radicalHom y) = he'.radicalHom (Multiplicative.ofAdd (y.toAdd.map f)) :=
+  -- `GeneralLinearGroup.map f` is by definition `Units.map` of the entrywise map `f.mapMatrix`.
+  he.units_map_radicalHom he' f.mapMatrix hf y
+
+end Matrix.GeneralLinearGroup

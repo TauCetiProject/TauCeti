@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.EllipticCurve.ModularityImaginaryQuadratic.Cover.Divisor
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Map.Place
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Negation
+import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.Divisor.Sum
+import TauCeti.FieldTheory.FunctionField.Divisor.Automorphism
+import TauCeti.FieldTheory.FunctionField.Divisor.Normalization
+import TauCeti.RingTheory.Valuation.Basic
+
+/-!
+# The normalized function for an elliptic cyclic cover
+
+For a point `R` on an elliptic curve over a field and an integer `n`, put `S = n • R`.
+The divisor `(S) - (-S) - n(R) + n(-R)` is principal by the elliptic-curve group law.
+Its coefficient at the origin is zero, so there is a unique function with this divisor and
+value one at the origin. This is the function used as the right-hand side of the Kummer equation
+for the cyclic cover. Pullback by negation takes the function to its reciprocal. The normalization
+is preserved by extension of the coefficient field.
+
+## References
+
+* OpenAI, [*Modularity of elliptic curves over imaginary quadratic fields*](
+  https://github.com/openai/math/blob/adc7f1241b42e322a6451854ab7e4b4c146bf78a/preprints/Modularity-of-elliptic-curves-over-imaginary-quadratic-fields-October-4-2026/paper.pdf),
+  proof of Lemma 3.1.
+-/
+
+public section
+
+open TauCeti TauCeti.AlgebraicGeometry
+
+namespace WeierstrassCurve.Affine
+
+variable {F : Type*} [Field F] (W : Affine F) [W.IsElliptic]
+
+private theorem coeff_pushforward_pointEquivDegreeOnePlace (D : WeilDivisor W.Point)
+    (P : W.Point) :
+    (WeilDivisor.pushforward (fun Q ↦ (W.pointEquivDegreeOnePlace Q).val) D).coeff
+      (W.pointEquivDegreeOnePlace P).val = D.coeff P :=
+  WeilDivisor.coeff_pushforward_of_injective
+    (Subtype.val_injective.comp W.pointEquivDegreeOnePlace.injective) D P
+
+variable [DecidableEq F]
+
+private theorem existsUnique_coverFunction (n : ℤ) (R : W.Point) :
+    ∃! f : W.FunctionFieldˣ, Divisor.principal W.isFunctionField f =
+      WeilDivisor.pushforward (fun P ↦ (W.pointEquivDegreeOnePlace P).val)
+        (WeilDivisor.coverDivisor n R (n • R)) ∧
+      (Place.infinity W).valuation ((f : W.FunctionField) - 1) < 1 := by
+  classical
+  let place (P : W.Point) := (W.pointEquivDegreeOnePlace P).val
+  refine Divisor.existsUnique_principal_eq_and_valuation_sub_one_lt W.isFunctionField
+    (Place.infinity W) Place.degree_infinity ?_ ?_
+  · have hdiff (P : W.Point) : (WeilDivisor.pointDifference P (-P)).coeff 0 = 0 := by
+      rcases eq_or_ne P 0 with rfl | hP
+      · simp [WeilDivisor.pointDifference]
+      · simp [WeilDivisor.pointDifference, hP.symm, Ne.symm (neg_ne_zero.mpr hP)]
+    rw [← W.coe_pointEquivDegreeOnePlace_zero, W.coeff_pushforward_pointEquivDegreeOnePlace,
+      ← Point.zero_def]
+    simp only [WeilDivisor.coverDivisor_eq_sub, WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul,
+      hdiff, mul_zero, sub_zero]
+  · let d (P Q : W.Point) : (Divisor.degree (k := F) (F := W.FunctionField)).ker :=
+      ⟨WeilDivisor.ofPoint (place P) - WeilDivisor.ofPoint (place Q),
+        W.ofPoint_sub_ofPoint_mem_ker_degree P Q⟩
+    have hd (P Q : W.Point) : W.divisorSum (d P Q) = P - Q :=
+      W.divisorSum_ofPoint_sub_ofPoint P Q
+    have hab := WeilDivisor.linearCombination_coverDivisor_eq_zero_of_smul_eq n R rfl
+    obtain ⟨f, hf⟩ := W.divisorSum_eq_zero_iff
+      (D := d (n • R) (-(n • R)) - n • d R (-R)) |>.mp (by
+        rw [map_sub, map_zsmul, hd, hd]
+        simpa only [WeilDivisor.coverDivisor_eq_sub, map_sub, map_zsmul,
+          WeilDivisor.linearCombination_pointDifference] using hab)
+    exact ⟨f, by simpa only [AddSubgroup.coe_sub, AddSubgroup.coe_zsmul, d, place,
+      WeilDivisor.coverDivisor_eq_sub, map_sub, map_zsmul, WeilDivisor.pushforward_ofPoint,
+      WeilDivisor.pointDifference] using hf⟩
+
+/-- The function with divisor `(S) - (-S) - n(R) + n(-R)` for `S = n • R`, normalized to have
+value one at the origin. The divisor formula includes cancellation when marked points coincide. -/
+noncomputable def coverFunction (n : ℤ) (R : W.Point) : W.FunctionFieldˣ :=
+  (W.existsUnique_coverFunction n R).exists.choose
+
+/-- The principal divisor of the normalized cover function is the formal cover divisor transported
+to the places of the curve. -/
+theorem principal_coverFunction (n : ℤ) (R : W.Point) :
+    Divisor.principal W.isFunctionField (W.coverFunction n R) =
+      WeilDivisor.pushforward (fun P ↦ (W.pointEquivDegreeOnePlace P).val)
+        (WeilDivisor.coverDivisor n R (n • R)) :=
+  (W.existsUnique_coverFunction n R).exists.choose_spec.1
+
+/-- The normalized cover function has value one at the origin. -/
+theorem valuation_coverFunction_sub_one_lt (n : ℤ) (R : W.Point) :
+    (Place.infinity W).valuation ((W.coverFunction n R : W.FunctionField) - 1) < 1 :=
+  (W.existsUnique_coverFunction n R).exists.choose_spec.2
+
+/-- The divisor and the value at the origin determine the cover function. -/
+theorem eq_coverFunction_of_principal_eq_of_valuation_sub_one_lt {n : ℤ} {R : W.Point}
+    {f : W.FunctionFieldˣ}
+    (hdiv : Divisor.principal W.isFunctionField f =
+      WeilDivisor.pushforward (fun P ↦ (W.pointEquivDegreeOnePlace P).val)
+        (WeilDivisor.coverDivisor n R (n • R)))
+    (hvalue : (Place.infinity W).valuation ((f : W.FunctionField) - 1) < 1) :
+    f = W.coverFunction n R :=
+  Divisor.eq_of_principal_eq_of_valuation_sub_one_lt W.isFunctionField (Place.infinity W)
+    (hdiv.trans (W.principal_coverFunction n R).symm) hvalue
+    (W.valuation_coverFunction_sub_one_lt n R)
+
+/-- The order at any rational point is its coefficient in the formal cover divisor. -/
+theorem ord_coverFunction (n : ℤ) (R P : W.Point) :
+    (W.pointEquivDegreeOnePlace P).val.ord (W.coverFunction n R : W.FunctionField) =
+      (WeilDivisor.coverDivisor n R (n • R)).coeff P := by
+  rw [← Divisor.coeff_principal W.isFunctionField, W.principal_coverFunction,
+    W.coeff_pushforward_pointEquivDegreeOnePlace]
+
+/-- If the marked point `n • R` is distinct from its negative and from both `R` and `-R`, then
+the cover function has a simple zero there. -/
+theorem ord_coverFunction_zsmul_eq_one (n : ℤ) (R : W.Point)
+    (hS : n • R ≠ -(n • R)) (hR : n • R ≠ R) (hnegR : n • R ≠ -R) :
+    (W.pointEquivDegreeOnePlace (n • R)).val.ord (W.coverFunction n R : W.FunctionField) = 1 := by
+  rw [W.ord_coverFunction, WeilDivisor.coverDivisor_eq_sub]
+  simp [WeilDivisor.pointDifference, WeilDivisor.coeff_sub, WeilDivisor.coeff_zsmul, hS, hR, hnegR]
+
+/-- Pulling the cover function back along negation of the curve gives its reciprocal. -/
+@[simp]
+theorem fieldPullback_negIsogeny_coverFunction (n : ℤ) (R : W.Point) :
+    (TauCeti.Isogeny.negIsogeny W).fieldPullback (W.coverFunction n R : W.FunctionField) =
+      (W.coverFunction n R : W.FunctionField)⁻¹ := by
+  let σ := W.negFunctionFieldEquiv
+  let f := W.coverFunction n R
+  have hf := W.valuation_coverFunction_sub_one_lt n R
+  have h : Units.map (σ : W.FunctionField →* W.FunctionField) f = f⁻¹ := by
+    apply Divisor.eq_of_principal_eq_of_valuation_sub_one_lt W.isFunctionField (Place.infinity W)
+    · rw [Divisor.principal_smul, Divisor.principal_inv, W.principal_coverFunction,
+        WeilDivisor.smul_def, ← AddMonoidHom.comp_apply, ← WeilDivisor.pushforward_comp]
+      have hP (P : W.Point) : σ • (W.pointEquivDegreeOnePlace P).val =
+          (W.pointEquivDegreeOnePlace (-P)).val :=
+        W.negFunctionFieldEquiv_smul_pointEquivDegreeOnePlace P
+      simp only [WeilDivisor.coverDivisor_eq_sub, WeilDivisor.pointDifference, map_sub, map_zsmul,
+        WeilDivisor.pushforward_ofPoint, Function.comp_apply, hP, neg_neg, zsmul_sub]
+      abel
+    · have hval := Place.valuation_smul_apply σ (Place.infinity W) ((f : W.FunctionField) - 1)
+      rw [W.negFunctionFieldEquiv_smul_infinity, map_sub, map_one] at hval
+      rw [Units.coe_map, MonoidHom.coe_ofClass, hval]
+      exact hf
+    · exact Units.val_inv_eq_inv_val f ▸ (Place.infinity W).valuation.map_inv_sub_one_lt_one hf
+  simpa only [Units.coe_map, MonoidHom.coe_ofClass, σ, f, W.negFunctionFieldEquiv_apply,
+    Units.val_inv_eq_inv_val] using congrArg (fun u : W.FunctionFieldˣ ↦ (u : W.FunctionField)) h
+
+/-- The normalized cover function is carried to the normalized cover function on the new curve
+by any change of the coefficient field. -/
+theorem map_coverFunction {K : Type*} [Field K] [DecidableEq K] (σ : F →+* K) (n : ℤ)
+    (R : W.Point) :
+    Units.map (FunctionField.map W σ).toMonoidHom (W.coverFunction n R) =
+      (W.map σ).coverFunction n (R.mapAlong σ σ.injective) := by
+  apply (W.map σ).eq_coverFunction_of_principal_eq_of_valuation_sub_one_lt
+  · simpa only [WeilDivisor.coverDivisor_eq_sub, map_sub, map_zsmul,
+      WeilDivisor.pushforward_pointDifference, Point.mapAlong_neg, Point.mapAlong_zsmul]
+      using FunctionField.principal_map_eq_pushforward W σ (W.principal_coverFunction n R)
+  · rw [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      ← map_one (FunctionField.map W σ), ← map_sub, ← Valuation.comap_apply,
+      FunctionField.comap_valuation_infinity_map]
+    exact W.valuation_coverFunction_sub_one_lt n R
+
+end WeierstrassCurve.Affine

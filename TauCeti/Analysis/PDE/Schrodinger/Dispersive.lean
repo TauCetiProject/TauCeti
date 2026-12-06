@@ -28,7 +28,7 @@ integrable, `S(t) f = K_t ⋆ f` almost everywhere
 (`TauCeti.eLpNorm_schrodingerPropagator_le`), the decay in time with exponent `n/2` that drives the
 Strichartz estimates. Interpolating it with conservation of the `L²` norm by the Riesz–Thorin
 theorem gives `‖S(t) f‖_q ≤ (4π|t|)^(-n (1/2 - 1/q)) ‖f‖_p` for conjugate exponents `p, q` with
-`2 ≤ q ≤ ∞` (`TauCeti.eLpNorm_schrodingerPropagator_le_of_memLp`), the form in which the decay
+`2 ≤ q ≤ ∞` (`TauCeti.eLpNorm_schrodingerPropagator_le_of_two_le`), the form in which the decay
 enters the `TT*` proof of the Strichartz estimates.
 
 ## The argument
@@ -55,7 +55,7 @@ dominated convergence.
 * `TauCeti.schrodingerPropagator_ae_eq_integral`: `S(t) f = K_t ⋆ f` for integrable `f ∈ L²`.
 * `TauCeti.norm_schrodingerPropagator_apply_le`, `TauCeti.eLpNorm_schrodingerPropagator_le`: the
   dispersive estimate.
-* `TauCeti.eLpNorm_schrodingerPropagator_le_of_memLp`: the dispersive estimate from `Lᵖ` to `L^q`,
+* `TauCeti.eLpNorm_schrodingerPropagator_le_of_two_le`: the dispersive estimate from `Lᵖ` to `L^q`,
   `‖S(t) f‖_q ≤ (4π|t|)^(-n (1/2 - 1/q)) ‖f‖_p` for conjugate exponents with `2 ≤ q ≤ ∞`.
 * `TauCeti.norm_fourierInv_phaseSymbol_laplacianSymbol_smul_fourier_le`: for a Schwartz
   function `f`, the dispersive estimate holds at every point for the Schwartz representative
@@ -294,20 +294,18 @@ theorem eLpNorm_schrodingerPropagator_le {t : ℝ} (ht : t ≠ 0)
 
 `‖S(t) f‖_q ≤ (4π|t|)^(-n (1/2 - 1/q)) ‖f‖_p`
 
-for every `f ∈ L² ∩ Lᵖ`. This interpolates, by the Riesz–Thorin theorem, between the dispersive
-estimate `‖S(t) f‖_∞ ≤ (4π|t|)^(-n/2) ‖f‖₁` at `q = ∞` and conservation of the `L²` norm at
-`q = 2`. -/
-theorem eLpNorm_schrodingerPropagator_le_of_memLp {t : ℝ} (ht : t ≠ 0) {p q : ℝ≥0∞}
-    [p.HolderConjugate q] (hq : 2 ≤ q) (f : Lp ℂ 2 (volume : Measure E))
-    (hf : MemLp f p volume) :
+for every `f ∈ L²`; the right-hand side is infinite unless `f ∈ Lᵖ`. This interpolates, by the
+Riesz–Thorin theorem, between the dispersive estimate `‖S(t) f‖_∞ ≤ (4π|t|)^(-n/2) ‖f‖₁` at
+`q = ∞` and conservation of the `L²` norm at `q = 2`. -/
+theorem eLpNorm_schrodingerPropagator_le_of_two_le {t : ℝ} (ht : t ≠ 0) {p q : ℝ≥0∞}
+    [p.HolderConjugate q] (hq : 2 ≤ q) (f : Lp ℂ 2 (volume : Measure E)) :
     eLpNorm (schrodingerPropagator ℂ t f) q volume ≤
       ENNReal.ofReal ((4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) * (1 / 2 - (q⁻¹).toReal))) *
         eLpNorm f p volume := by
   set c : ℝ := (4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2) with hc
-  refine ((schrodingerPropagator ℂ t).eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm
+  refine ((schrodingerPropagator ℂ t).eLpNorm_apply_le_rpow_mul_rpow_mul_eLpNorm (p := p)
     (M₀ := c.toNNReal) (M₁ := 1) (fun g hg ↦ eLpNorm_schrodingerPropagator_le ht g hg)
-    (by simpa using norm_phasePropagator_le (E := E) (F := ℂ) laplacianSymbol t) hq f hf).trans_eq
-    ?_
+    (by simpa using norm_phasePropagator_le (E := E) (F := ℂ) laplacianSymbol t) hq f).trans_eq ?_
   rw [NNReal.one_rpow, mul_one, ← Real.toNNReal_rpow_of_nonneg (by positivity),
     ENNReal.ofNNReal_toNNReal, hc, ← Real.rpow_mul (by positivity)]
   congr 3

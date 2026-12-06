@@ -16,7 +16,7 @@ public import TauCeti.NumberTheory.Padics.LocalGlobalLattice
 public import TauCeti.RingTheory.TensorProduct.IsBaseChange
 import TauCeti.Algebra.Module.Submodule.Map
 import TauCeti.LinearAlgebra.BilinearForm.Isometry.Basic
-import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar
+import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Polar.Basic
 
 /-!
 # Localizing an integral lattice at a prime

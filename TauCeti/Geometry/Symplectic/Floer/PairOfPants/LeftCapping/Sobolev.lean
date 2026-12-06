@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.SemiFredholm
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
 # The linearized operator along the input-exchange family capped at `0` on `W^{1,2}`
@@ -149,14 +150,14 @@ theorem cappedCylindricalWeight_positiveEndChart {q : Puncture} (hq : q ≠ zero
 /-- Beyond the height `0` of the input end, `|w - 1|² ≤ 5 ρ⁻¹` for the cylindrical weight `ρ` of the
 capped surface. -/
 theorem norm_sub_one_sq_le_inv_cappedCylindricalWeight {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ 1) (h : 0 < (positiveEndCoord one z).1) :
+    (h : 0 < (positiveEndCoord one z).1) :
     ‖Complex.equivRealProdCLM.symm z - 1‖ ^ 2 ≤ 5 * (cappedCylindricalWeight z)⁻¹ := by
   have h₁ := norm_sub_one_lt_of_pos_fst_positiveEndCoord_one h
   have hw : 1 / 2 ≤ ‖Complex.equivRealProdCLM.symm z‖ := by
     have := norm_sub_norm_le (1 : ℂ) (Complex.equivRealProdCLM.symm z)
     rw [norm_one, norm_sub_rev] at this
     linarith
-  have hzS := mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord_one hz h
+  have hzS := mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord h
   rw [cappedCylindricalWeight_eq_cylindricalWeight hw, ← div_eq_mul_inv,
     le_div_iff₀ (isWeight_cylindricalWeight.pos z hzS)]
   have h₂ := norm_sub_endCenter_sq_mul_cylindricalWeight_le one hzS h.le
@@ -192,6 +193,32 @@ theorem norm_sub_sq_le_inv_cappedCylindricalWeight {c : ℝ} (hc₀ : 0 ≤ c) (
     linarith
   linarith
 
+/-- The cylindrical weight `ρ` of the capped surface satisfies `ρ^{-1/2} ≤ 1 + |w|`. -/
+theorem inv_sqrt_cappedCylindricalWeight_le (z : ℝ × ℝ) :
+    (√(cappedCylindricalWeight z))⁻¹ ≤ 1 + ‖Complex.equivRealProdCLM.symm z‖ := by
+  set w := Complex.equivRealProdCLM.symm z
+  have hA : 0 < max (Complex.normSq w) (1 / 4) := lt_max_of_lt_right (by norm_num)
+  have hle : (max (Complex.normSq w) (1 / 4))⁻¹ ≤ cappedCylindricalWeight z := by
+    rw [cappedCylindricalWeight_apply]
+    exact le_add_of_nonneg_right (inv_nonneg.2 (Complex.normSq_nonneg _))
+  rw [← Real.sqrt_inv, Real.sqrt_le_left (by positivity)]
+  refine (inv_anti₀ (inv_pos.2 hA) hle).trans ?_
+  rw [inv_inv, Complex.normSq_eq_norm_sq]
+  exact max_le (by nlinarith [norm_nonneg w]) (by nlinarith [norm_nonneg w])
+
+/-- On the capped surface, the cylindrical weight `ρ` satisfies `ρ^{-1/2} ≤ |w - 1|`. -/
+theorem inv_sqrt_cappedCylindricalWeight_le_norm_sub_one {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ≠ 1) :
+    (√(cappedCylindricalWeight z))⁻¹ ≤ ‖Complex.equivRealProdCLM.symm z - 1‖ := by
+  set w := Complex.equivRealProdCLM.symm z
+  have hpos : 0 < Complex.normSq (w - 1) := Complex.normSq_pos.2 (sub_ne_zero.2 hz)
+  have hle : (Complex.normSq (w - 1))⁻¹ ≤ cappedCylindricalWeight z := by
+    rw [cappedCylindricalWeight_apply]
+    exact le_add_of_nonneg_left (inv_nonneg.2 ((Complex.normSq_nonneg _).trans (le_max_left _ _)))
+  rw [← Real.sqrt_inv, Real.sqrt_le_left (norm_nonneg _)]
+  refine (inv_anti₀ (inv_pos.2 hpos) hle).trans ?_
+  rw [inv_inv, Complex.normSq_eq_norm_sq]
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- A function with compact support in `ℂ ∖ {1}` vanishes, in the positive end chart of the input
@@ -207,17 +234,7 @@ private theorem exists_forall_comp_positiveEndChart_eventuallyEq_zero_of_ne_zero
     exact exists_forall_comp_positiveEndChart_eventuallyEq_zero hfc fun z hz ↦ by
       rw [endCenter_one]
       exact hfU hz
-  | inf =>
-    -- The height of the output end is bounded above on the support of `f`, which is bounded.
-    obtain ⟨R, hR⟩ := hfc.isCompact.exists_bound_of_continuousOn
-      (f := fun w ↦ Complex.equivRealProdCLM.symm w)
-        Complex.equivRealProdCLM.symm.continuous.continuousOn
-    refine ⟨max 0 R, fun ζ ↦ comp_positiveEndChart_eventuallyEq_zero_of_le fun z hz ↦ ?_⟩
-    rw [fst_positiveEndCoord, endSign_inf, neg_one_mul]
-    refine neg_re_endCoord_inf_le (le_max_left _ _) ((hR z hz).trans ?_)
-    have h := Real.add_one_le_exp (2 * π * max 0 R)
-    have := mul_nonneg Real.two_pi_pos.le (le_max_left 0 R)
-    nlinarith [le_max_right 0 R, Real.two_le_pi, le_max_left 0 R]
+  | inf => exact exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero hfc
 
 /-- For `r < 1`, the truncation `S_T` of the pair of pants and the disc `|w| ≤ r` lie in the capped
 surface `ℂ ∖ {1}`. -/

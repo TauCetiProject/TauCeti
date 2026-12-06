@@ -130,7 +130,8 @@ theorem ConnectedFiberNumberedCover.connectedTriple_pullback_mob01
   apply Subtype.ext
   rw [ConnectedTriple.coe_reindexBranchPoints, PermutationTriple.reindexBranchPoints_swap_zero_one,
     coe_connectedTriple, coe_connectedTriple, IsCoveringMap.monodromyTriple_def,
-    IsCoveringMap.monodromyTriple_def, permCongrHom_comp_monodromyPerm_pullback]
+    IsCoveringMap.monodromyTriple_def, ← monodromyRepresentation_def, ← monodromyRepresentation_def,
+    monodromyRepresentation_pullback]
   exact permutationTriple_comp_mob01 _
 
 /-- The triple of the pullback of a class of numbered covers along `z ↦ 1 − z` is the triple of
@@ -173,8 +174,9 @@ theorem ConnectedFiberNumberedCover.connectedTriple_basepointChange_pullback_mob
   simp only [ConnectedTriple.coe_reindexBranchPoints,
     PermutationTriple.reindexBranchPoints_swap_one_two, coe_connectedTriple,
     IsCoveringMap.monodromyTriple_def]
-  rw [permCongrHom_comp_monodromyPerm_basepointChange, permCongrHom_comp_monodromyPerm_pullback,
-    MonoidHom.comp_assoc, homeomorphMulEquivOfEq_mob1Inf_comp_fundamentalGroupMulEquivOfPath_symm,
+  rw [← monodromyRepresentation_def, ← monodromyRepresentation_def,
+    monodromyRepresentation_basepointChange, monodromyRepresentation_pullback, MonoidHom.comp_assoc,
+    homeomorphMulEquivOfEq_mob1Inf_comp_fundamentalGroupMulEquivOfPath_symm,
     permutationTriple_comp_mob1InfMulAut_symm]
 
 /-- **Pulling a cover of `ℂ ∖ {0, 1}` back along `z ↦ z / (z − 1)` acts on the isomorphism class

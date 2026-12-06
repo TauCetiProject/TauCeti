@@ -50,6 +50,12 @@ continuous, is shown to be locally Lipschitz. If the weak gradient is essentiall
 Hölder on the `ρ / 2`-thickening with every exponent at most one
 (`TauCeti.W1p.exists_holderOnWith_preciseRepresentative_of_ae_norm_gradient_le`). Boundedness on the
 `ρ / 2`-thickening is derived in the proof from `u ∈ Lᵖ` and the local Lipschitz estimate.
+On a convex domain, bounded or not, a weak gradient essentially bounded by `M` gives `u` a
+representative that is `M`-Lipschitz on the closure
+(`TauCeti.W1p.exists_lipschitzOnWith_closure_ae_eq_of_ae_norm_gradient_le`). If the domain is also
+bounded, this representative is `α`-Hölder on the closure for every `α ≤ 1`
+(`TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_ae_norm_gradient_le`); so does a weak gradient
+continuous up to the boundary (`TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_gradient_ae_eq`).
 
 For `p` above the dimension `n`, **Morrey's inequality holds up to the boundary of a bounded
 convex domain** `Ω`: the precise representative of `u ∈ W^{1,p}(Ω)` is Hölder continuous
@@ -73,12 +79,20 @@ then gives the Hölder bound.
 * `TauCeti.W1p.lipschitzOnWith_preciseRepresentative_of_convex`: the Lipschitz bound for
   `W^{1,∞}` on convex subsets of the domain, with the essential supremum of the weak gradient as a
   uniform constant.
+* `TauCeti.W1p.dist_preciseRepresentative_le_of_segment_subset`: along a path of three segments
+  in the domain, the representative varies by at most `M` times the length of the path.
 * `TauCeti.W1p.locallyLipschitzOn_preciseRepresentative`,
   `TauCeti.W1p.lineDeriv_preciseRepresentative_ae_eq`: on any open domain the `W^{1,∞}`
   representative is locally Lipschitz, with classical directional derivatives a.e. equal to the
   components of the weak gradient.
 * `TauCeti.W1p.exists_holderOnWith_preciseRepresentative_of_ae_norm_gradient_le`: Hölder bounds
   on thickenings from an essential bound on the weak gradient.
+* `TauCeti.W1p.exists_lipschitzOnWith_closure_ae_eq_of_ae_norm_gradient_le`: on a convex domain, a
+  gradient essentially bounded by `M` gives a representative `M`-Lipschitz up to the boundary.
+* `TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_ae_norm_gradient_le`: on a bounded convex
+  domain, an essentially bounded gradient gives a representative Hölder up to the boundary.
+* `TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_gradient_ae_eq`: the same when the gradient
+  agrees almost everywhere with a field continuous up to the boundary.
 * `TauCeti.W1p.exists_holderOnWith_preciseRepresentative_of_convex`: Morrey's inequality on a
   bounded convex domain, for the precise representative.
 * `TauCeti.W1p.exists_holderOnWith_closure_ae_eq_of_convex`: a representative Hölder continuous
@@ -235,6 +249,25 @@ theorem W1p.lipschitzOnWith_preciseRepresentative_of_convex (u : W1p μ Ω ∞)
   W1p.lipschitzOnWith_preciseRepresentative_of_ae_norm_gradient_le u le_rfl hs hsΩ
     (Lp.ae_norm_le_norm_top _)
 
+/-- Along a path of three segments in `Ω`, the precise representative of a Sobolev function whose
+weak gradient is essentially bounded by `M` on `Ω` varies by at most `M` times the length of the
+path. -/
+theorem W1p.dist_preciseRepresentative_le_of_segment_subset {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (u : W1p μ Ω p) {M : ℝ≥0} (hM : ∀ᵐ x ∂μ.restrict Ω, ‖W1p.gradient u x‖ ≤ M) {x a b y : E}
+    (hxa : segment ℝ x a ⊆ Ω) (hab : segment ℝ a b ⊆ Ω) (hby : segment ℝ b y ⊆ Ω) :
+    dist (preciseRepresentative μ (W1p.value u) x) (preciseRepresentative μ (W1p.value u) y) ≤
+      M * (dist x a + dist a b + dist b y) := by
+  set ū := preciseRepresentative μ (W1p.value u)
+  have hseg {c d : E} (hcd : segment ℝ c d ⊆ Ω) : dist (ū c) (ū d) ≤ M * dist c d :=
+    (W1p.lipschitzOnWith_preciseRepresentative_of_ae_norm_gradient_le u le_rfl
+      (convex_segment c d) hcd hM).dist_le_mul c (left_mem_segment ℝ c d) d
+      (right_mem_segment ℝ c d)
+  calc dist (ū x) (ū y) ≤ dist (ū x) (ū a) + dist (ū a) (ū b) + dist (ū b) (ū y) :=
+        dist_triangle4 _ _ _ _
+    _ ≤ M * dist x a + M * dist a b + M * dist b y := by
+        gcongr <;> exact hseg ‹_›
+    _ = _ := by ring
+
 /-- On the whole space the precise representative of a `W^{1,∞}` class is globally
 Lipschitz with constant at most the essential supremum of its weak gradient. -/
 theorem W1p.lipschitzWith_preciseRepresentative (u : W1p μ ⊤ ∞) :
@@ -293,6 +326,81 @@ theorem W1p.exists_holderOnWith_preciseRepresentative_of_ae_norm_gradient_le {p 
       (mem_ball_comm.1 (mem_ball.2 hxy))
   · linarith [Real.le_coe_toNNReal (2 * B), hv x hx, hv y hy, dist_le_norm_add_norm
       (preciseRepresentative μ (W1p.value u) x) (preciseRepresentative μ (W1p.value u) y)]
+
+/-- A Sobolev function whose weak gradient is essentially bounded on the `ρ`-thickening, `ρ > 0`,
+of a bounded measurable set `S` inside its domain is essentially bounded on `S`, so its value and
+its weak gradient lie in every `L^q` on `S`. -/
+theorem W1p.memLp_value_and_memLp_gradient_of_ae_norm_gradient_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    (u : W1p μ Ω p) {S : Set E} (hSm : MeasurableSet S) (hSb : Bornology.IsBounded S) {ρ : ℝ}
+    (hρ : 0 < ρ) (hρS : thickening ρ S ⊆ Ω) {M : ℝ≥0}
+    (hg : ∀ᵐ x ∂μ.restrict (thickening ρ S), ‖W1p.gradient u x‖ ≤ M) (q : ℝ≥0∞) :
+    MemLp (W1p.value u) q (μ.restrict S) ∧ MemLp (W1p.gradient u) q (μ.restrict S) := by
+  have hSΩ : S ⊆ Ω := (self_subset_thickening hρ S).trans hρS
+  have : IsFiniteMeasure (μ.restrict S) := isFiniteMeasure_restrict.2 hSb.measure_lt_top.ne
+  have hle : μ.restrict S ≤ μ.restrict Ω := Measure.restrict_mono hSΩ le_rfl
+  refine ⟨?_, MemLp.of_bound ((Lp.aestronglyMeasurable _).mono_measure hle) M
+    (ae_restrict_of_ae_restrict_of_subset (self_subset_thickening hρ S) hg)⟩
+  -- The precise representative of the value is Lipschitz, hence bounded, on `S`.
+  obtain ⟨C, hC⟩ := W1p.exists_holderOnWith_preciseRepresentative_of_ae_norm_gradient_le u hρS hg
+    (γ := 1) le_rfl
+  obtain ⟨B, hB⟩ :=
+    ((hC.mono (self_subset_thickening (half_pos hρ) S)).isBounded_image hSb).exists_norm_le
+  refine MemLp.of_bound ((Lp.aestronglyMeasurable _).mono_measure hle) B ?_
+  filter_upwards [ae_restrict_of_ae_restrict_of_subset hSΩ (W1p.ae_eq_preciseRepresentative u),
+    ae_restrict_mem hSm] with x hx hxS
+  rw [hx]
+  exact hB _ (mem_image_of_mem _ hxS)
+
+/-- **A bounded gradient gives a Lipschitz function up to the boundary.** On an open convex set
+`Ω`, bounded or not, an element of `W^{1,p}(Ω)` whose weak gradient is essentially bounded by `M`
+agrees almost everywhere with a function that is `M`-Lipschitz on `closure Ω`: the precise
+representative is `M`-Lipschitz on `Ω`, and it extends to the closure. -/
+theorem W1p.exists_lipschitzOnWith_closure_ae_eq_of_ae_norm_gradient_le {p : ℝ≥0∞}
+    [Fact (1 ≤ p)] (hconv : Convex ℝ (Ω : Set E)) (u : W1p μ Ω p) {M : ℝ≥0}
+    (hM : ∀ᵐ x ∂μ.restrict Ω, ‖W1p.gradient u x‖ ≤ M) :
+    ∃ g : E → ℝ, LipschitzOnWith M g (closure (Ω : Set E)) ∧
+      (W1p.value u : E → ℝ) =ᵐ[μ.restrict Ω] g := by
+  obtain ⟨g, hgeq, hgH⟩ := (W1p.lipschitzOnWith_preciseRepresentative_of_ae_norm_gradient_le u
+    le_rfl hconv subset_rfl hM).holderOnWith.exists_eqOn_holderOnWith_closure one_pos
+  refine ⟨g, holderOnWith_one.1 hgH, ?_⟩
+  filter_upwards [W1p.ae_eq_preciseRepresentative u, ae_restrict_mem Ω.isOpen.measurableSet]
+    with x h hx
+  rw [h, hgeq hx]
+
+/-- **A bounded gradient gives a Hölder function up to the boundary.** On a bounded open convex
+set `Ω`, an element of `W^{1,p}(Ω)` whose weak gradient is essentially bounded agrees almost
+everywhere with a function that is `α`-Hölder on `closure Ω` for any `α ≤ 1`: the Lipschitz
+representative of `W1p.exists_lipschitzOnWith_closure_ae_eq_of_ae_norm_gradient_le` is bounded on
+the compact closure. -/
+theorem W1p.exists_holderOnWith_closure_ae_eq_of_ae_norm_gradient_le {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {α : ℝ≥0} (hα1 : α ≤ 1) (hconv : Convex ℝ (Ω : Set E))
+    (hb : Bornology.IsBounded (Ω : Set E)) (u : W1p μ Ω p) {M : ℝ≥0}
+    (hM : ∀ᵐ x ∂μ.restrict Ω, ‖W1p.gradient u x‖ ≤ M) :
+    ∃ g : E → ℝ, (∃ C : ℝ≥0, HolderOnWith C α g (closure (Ω : Set E))) ∧
+      (W1p.value u : E → ℝ) =ᵐ[μ.restrict Ω] g := by
+  obtain ⟨g, hgL, hg⟩ :=
+    W1p.exists_lipschitzOnWith_closure_ae_eq_of_ae_norm_gradient_le hconv u hM
+  obtain ⟨Mg, hMg⟩ := hb.isCompact_closure.exists_bound_of_continuousOn hgL.continuousOn
+  exact ⟨g, ⟨_, hgL.holderOnWith_of_norm_le (M := Mg.toNNReal)
+    (fun x hx => (hMg x hx).trans (Real.le_coe_toNNReal Mg)) hα1⟩, hg⟩
+
+/-- **A gradient continuous up to the boundary gives a Hölder function up to the boundary.** On a
+bounded open convex set `Ω`, an element of `W^{1,p}(Ω)` whose weak gradient agrees almost
+everywhere with a field continuous on `closure Ω` agrees almost everywhere with a function that is
+`α`-Hölder on `closure Ω` for any `α ≤ 1`: the field is bounded on the compact closure, so the weak
+gradient is essentially bounded. -/
+theorem W1p.exists_holderOnWith_closure_ae_eq_of_gradient_ae_eq {p : ℝ≥0∞} [Fact (1 ≤ p)]
+    {α : ℝ≥0} (hα1 : α ≤ 1) (hconv : Convex ℝ (Ω : Set E))
+    (hb : Bornology.IsBounded (Ω : Set E)) (u : W1p μ Ω p) {G : E → E}
+    (hG : ContinuousOn G (closure (Ω : Set E)))
+    (hGae : (W1p.gradient u : E → E) =ᵐ[μ.restrict Ω] G) :
+    ∃ g : E → ℝ, (∃ C : ℝ≥0, HolderOnWith C α g (closure (Ω : Set E))) ∧
+      (W1p.value u : E → ℝ) =ᵐ[μ.restrict Ω] g := by
+  obtain ⟨M, hM⟩ := hb.isCompact_closure.exists_bound_of_continuousOn hG
+  refine W1p.exists_holderOnWith_closure_ae_eq_of_ae_norm_gradient_le hα1 hconv hb u
+    (M := M.toNNReal) ?_
+  filter_upwards [hGae, ae_restrict_mem Ω.isOpen.measurableSet] with x h hx
+  exact h ▸ (hM x (subset_closure hx)).trans (Real.le_coe_toNNReal M)
 
 /-- The precise representative of a `W^{1,∞}` class is locally Lipschitz on its open domain: it
 is Lipschitz on every ball contained in the domain. -/

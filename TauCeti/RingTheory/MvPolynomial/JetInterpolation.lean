@@ -68,6 +68,10 @@ when `d + 1 ≤ 2 * card ι` and surjective when `2 * card ι ≤ d + 1`; under 
 * `TauCeti.WellPoised.rank_firstJetMatrix`, `TauCeti.WellPoised.card_mul_le_choose`,
   `TauCeti.wellPoised_iff_rank`: well-poisedness forces full row rank and the dimension bound, and
   over a field is equivalent to full row rank `|ι| (|σ| + 1)`.
+* `TauCeti.injective_of_det_submatrix_firstJetMatrix_ne_zero`,
+  `TauCeti.wellPoised_of_isUnit_det_submatrix_firstJetMatrix`: a configuration at which a maximal
+  minor of the first-jet matrix does not vanish consists of distinct points, and it is well poised
+  when that minor is a unit, for instance a nonzero element of a field.
 * `TauCeti.firstJetMap_comp`, `TauCeti.firstJetValueMap_comp`, `TauCeti.firstJetDerivMap_comp`,
   `TauCeti.rank_firstJetMatrix_comp_equiv`: reindexing the points.
 * `TauCeti.WellPoised.mono`, `TauCeti.WellPoised.comp_injective`,
@@ -252,7 +256,7 @@ theorem firstJetMatrix_mulVec [Fintype σ] [DecidableEq σ] (f : restrictTotalDe
       Function.uncurry (firstJetMap P d f) := by
   -- `MvPolynomial.jetEval_eq_mulVec` needs the column instance on the set of exponents.
   let _ : Fintype {s : σ →₀ ℕ | s.degree ≤ d} := Finsupp.fintypeDegreeLe d
-  simp only [firstJetMap, LinearMap.coe_comp, LinearEquiv.coe_coe, Function.comp_apply,
+  simp only [firstJetMap, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
     LinearEquiv.coe_curry, Function.uncurry_curry, jetEval_eq_mulVec]
   congr 1
   funext s
@@ -456,6 +460,33 @@ theorem wellPoised_iff_rank {k : Type*} [Field k] [Fintype ι] [Fintype σ] {P :
   classical
   rw [WellPoised, firstJetMap_surjective_iff_mulVec_surjective,
     Matrix.mulVec_surjective_iff_rank_eq_card, Fintype.card_prod, Fintype.card_option]
+
+/-- If a maximal minor, with all the jet rows, of the first-jet matrix of a configuration does not
+vanish, the points of the configuration are distinct: two equal points give two equal value rows. -/
+theorem injective_of_det_submatrix_firstJetMatrix_ne_zero [Fintype ι] [DecidableEq ι]
+    [Fintype σ] [DecidableEq σ] {cols : ι × Option σ → {s : σ →₀ ℕ // s.degree ≤ d}}
+    (h : ((firstJetMatrix P d).submatrix id cols).det ≠ 0) : Function.Injective P := by
+  intro i i' hii'
+  by_contra hne
+  refine h (Matrix.det_zero_of_row_eq (i := (i, none)) (j := (i', none)) (by simpa using hne) ?_)
+  funext s
+  simp [hii']
+
+/-- A configuration at which some maximal minor, with all the jet rows, of the first-jet matrix is
+a unit is well poised. Over a field, this means that the minor does not vanish. -/
+theorem wellPoised_of_isUnit_det_submatrix_firstJetMatrix [Fintype ι] [DecidableEq ι] [Fintype σ]
+    [DecidableEq σ] {cols : ι × Option σ → {s : σ →₀ ℕ // s.degree ≤ d}}
+    (h : IsUnit ((firstJetMatrix P d).submatrix id cols).det) : WellPoised P d := by
+  -- The column submatrix is the product of the first-jet matrix with a column selection matrix.
+  have hM : (firstJetMatrix P d).submatrix id cols =
+      firstJetMatrix P d * (1 : Matrix _ _ R).submatrix (Equiv.refl _) cols := by
+    rw [Matrix.mul_submatrix_one]
+    simp
+  rw [wellPoised_iff, firstJetMap_surjective_iff_mulVec_surjective]
+  rw [← Matrix.isUnit_iff_isUnit_det, ← Matrix.mulVec_surjective_iff_isUnit, hM] at h
+  intro v
+  obtain ⟨x, rfl⟩ := h v
+  exact ⟨_, Matrix.mulVec_mulVec _ _ _⟩
 
 end CommRing
 

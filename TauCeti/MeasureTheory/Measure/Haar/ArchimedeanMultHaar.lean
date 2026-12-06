@@ -10,10 +10,10 @@ public import TauCeti.MeasureTheory.Measure.Haar.MultHaar
 public import TauCeti.MeasureTheory.Constructions.Polish.Units
 public import Mathlib.Analysis.SpecialFunctions.Complex.CircleMap
 import Mathlib.MeasureTheory.Constructions.HaarToSphere
-import Mathlib.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.MeasureTheory.Group.Units
-import TauCeti.Analysis.SpecialFunctions.Complex.CircleMap
+import Mathlib.MeasureTheory.Integral.CircleAverage
 import TauCeti.MeasureTheory.Integral.Circle.LIntegral
+import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 
 /-!
 # The multiplicative Haar measures of `ℝˣ` and `ℂˣ`
@@ -374,9 +374,6 @@ theorem integral_realMultHaar_comp_abs (G : ℝ → E) :
 theorem integral_complexMultHaar_comp_norm (G : ℝ → E) :
     ∫ z, G ‖z‖ ∂complexMultHaar = (4 * π) • ∫ t, G t ∂multHaar := by
   have h := integral_fun_norm_addHaar (volume : Measure ℂ) (fun r ↦ (2 * (r ^ 2)⁻¹) • G r)
-  have hball : (volume : Measure ℂ).real (Metric.ball 0 1) = π := by
-    rw [Measure.real, Complex.volume_ball, ENNReal.ofReal_one, one_pow, one_mul,
-      ENNReal.coe_toReal, NNReal.coe_real_pi]
   have hint : ∫ y in Ioi (0 : ℝ), y ^ (2 - 1) • (2 * (y ^ 2)⁻¹) • G y =
       (2 : ℝ) • ∫ y in Ioi (0 : ℝ), y⁻¹ • G y := by
     rw [← integral_smul]
@@ -386,7 +383,7 @@ theorem integral_complexMultHaar_comp_norm (G : ℝ → E) :
     field_simp
     ring
   rw [integral_complexMultHaar, h, integral_multHaar_eq_setIntegral, Complex.finrank_real_complex,
-    hball, hint]
+    Complex.volume_real_ball 0 zero_le_one, hint]
   module
 
 /-- Polar coordinates as a product: `2 dx dy / (x² + y²)` is twice the image of
@@ -395,7 +392,7 @@ private theorem lintegral_complexMultHaar_eq_lintegral_prod {g : ℂ → ℝ≥0
     ∫⁻ z, g z ∂complexMultHaar = ENNReal.ofReal 2 *
       ∫⁻ p, g (circleMap 0 p.1 p.2) ∂(multHaar.prod (volume.restrict (Ioo (-π) π))) := by
   have hc : Measurable fun p : ℝ × ℝ ↦ g (circleMap 0 p.1 p.2) :=
-    hg.comp (continuous_circleMap_uncurry 0).measurable
+    hg.comp (Real.circleMap.continuous (c := 0)).measurable
   rw [lintegral_prod _ hc.aemeasurable, lintegral_multHaar_eq_setLIntegral,
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top, lintegral_complexMultHaar,
     ← lintegral_circleLIntegral_eq_lintegral (by fun_prop) 0]
@@ -413,7 +410,7 @@ theorem complexMultHaar_eq_smul_map_circleMap :
     complexMultHaar = ENNReal.ofReal 2 •
       (multHaar.prod (volume.restrict (Ioo (-π) π))).map fun p ↦ circleMap 0 p.1 p.2 := by
   refine Measure.ext_of_lintegral _ fun g hg ↦ ?_
-  rw [lintegral_smul_measure, lintegral_map hg (continuous_circleMap_uncurry 0).measurable,
+  rw [lintegral_smul_measure, lintegral_map hg (Real.circleMap.continuous (c := 0)).measurable,
     lintegral_complexMultHaar_eq_lintegral_prod hg, smul_eq_mul]
 
 /-- In polar coordinates the norm is the radius, almost everywhere. -/
@@ -428,14 +425,14 @@ private theorem quasiMeasurePreserving_circleMap_prod :
     QuasiMeasurePreserving (fun p : ℝ × ℝ ↦ circleMap 0 p.1 p.2)
       (multHaar.prod (volume.restrict (Ioo (-π) π))) complexMultHaar := by
   rw [complexMultHaar_eq_smul_map_circleMap]
-  exact ((continuous_circleMap_uncurry 0).measurable.quasiMeasurePreserving _).mono_right
+  exact ((Real.circleMap.continuous (c := 0)).measurable.quasiMeasurePreserving _).mono_right
     (absolutelyContinuous_smul (by norm_num))
 
 /-- **The radial part of `2 dx dy / (x² + y²)`.** Its image under `z ↦ |z|` is `4π dt / t`. -/
 theorem map_norm_complexMultHaar :
     complexMultHaar.map (‖·‖) = ENNReal.ofReal (4 * π) • multHaar := by
   rw [complexMultHaar_eq_smul_map_circleMap, Measure.map_smul,
-    map_map continuous_norm.measurable (continuous_circleMap_uncurry 0).measurable,
+    map_map continuous_norm.measurable (Real.circleMap.continuous (c := 0)).measurable,
     map_congr (f := (‖·‖) ∘ fun p : ℝ × ℝ ↦ circleMap 0 p.1 p.2) (g := Prod.fst)
       ae_norm_circleMap_eq_fst, map_fst_prod, smul_smul,
     Measure.restrict_apply_univ, Real.volume_Ioo, ← ENNReal.ofReal_mul zero_le_two]
@@ -456,7 +453,7 @@ theorem lintegral_complexMultHaar_comp_norm (f : ℝ → ℝ≥0∞) :
           conv_lhs => rw [complexMultHaar_eq_smul_map_circleMap]
           rw [lintegral_smul_measure, smul_eq_mul]
           gcongr
-          exact lintegral_map_le _ (continuous_circleMap_uncurry 0).measurable.aemeasurable
+          exact lintegral_map_le _ (Real.circleMap.continuous (c := 0)).measurable.aemeasurable
       _ = ENNReal.ofReal 2 *
           ∫⁻ p, f p.1 ∂(multHaar.prod (volume.restrict (Ioo (-π) π))) := by
           congr 1

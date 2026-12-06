@@ -138,6 +138,14 @@ theorem dist_lt_of_lt_oscillationExitAfter {f : X → E} {ε : ℝ} (hε : 0 < �
   · by_contra! hge
     exact not_le_of_gt hlt (oscillationExitAfter_le_coe_of_le_dist hut' (Or.inl hge))
 
+/-- At any time `t` strictly between `u` and `oscillationExitAfter f ε u`, the strict left limit of
+the path remains within strict distance `ε` of `f u.untopA`. -/
+theorem dist_leftLim_lt_of_lt_oscillationExitAfter {f : X → E} {ε : ℝ} {u : WithTop X} {t : X}
+    (hut : u < (t : WithTop X)) (hlt : (t : WithTop X) < oscillationExitAfter f ε u) :
+    dist (f.leftLim t) (f u.untopA) < ε := by
+  by_contra! hge
+  exact not_le_of_gt hlt (oscillationExitAfter_le_coe_of_le_dist hut (Or.inr hge))
+
 private noncomputable def stoppedEdist (f : X → E) (u : WithTop X) (t : X) : ℝ≥0∞ :=
   edist (f t) (f (min (t : WithTop X) u).untopA)
 
@@ -384,15 +392,11 @@ theorem eventually_lt_oscillationExit {f : X → E} (hf : IsCadlag f) {ε : ℝ}
   have hN1_mem : t (N + 1) ∈ Ioo u s := ⟨hN.trans (ht_strict (Nat.lt_succ_self N)), ht_lt_s _⟩
   have hd_N : dist (f (t N)) (f.leftLim s) < ε / 3 := hu hN_mem
   have hd_N1 : dist (f (t (N + 1))) (f.leftLim s) < ε / 3 := hu hN1_mem
-  have hd_lim : dist (f.leftLim (t (N + 1))) (f.leftLim s) ≤ ε / 3 := by
-    rcases eq_or_neBot (𝓝[<] (t (N + 1))) with hbot | _
-    · rw [leftLim_eq_of_eq_bot f hbot]
-      exact hd_N1.le
-    · refine le_of_tendsto
-        (((continuous_id.dist continuous_const).tendsto _).comp
-          (hf.tendsto_nhdsLT_leftLim (t (N + 1)))) ?_
-      filter_upwards [Ioo_mem_nhdsLT hN1_mem.1] with x hx
-      exact (hu ⟨hx.1, hx.2.trans hN1_mem.2⟩).le
+  -- The left limit at `t (N + 1)` is a cluster point of `f` on `(u, t (N + 1)]`.
+  have hd_lim : dist (f.leftLim (t (N + 1))) (f.leftLim s) ≤ ε / 3 := Metric.mem_closedBall.1 <|
+    Metric.isClosed_closedBall.mem_of_mapClusterPt (mapClusterPt_leftLim f _) <|
+      mem_of_superset (Ioc_mem_nhdsLE hN1_mem.1) fun x hx ↦
+        Metric.mem_closedBall.2 (hu ⟨hx.1, hx.2.trans_lt hN1_mem.2⟩).le
   have hexit : TauCeti.oscillationExitAfter f ε (t N) = t (N + 1) := by
     rw [ht N, ht (N + 1), TauCeti.oscillationExit_succ]
   rcases (hf.lt_and_le_dist_of_oscillationExitAfter_eq_coe hε hexit).2 with hval | hleft
@@ -490,6 +494,17 @@ theorem tendstoUniformly_oscillationApprox {κ : Type*} (f : ι → E) {p : Filt
   filter_upwards [hpos, hδ.eventually (Iio_mem_nhds hε)] with k hk_pos hk_lt t
   exact (dist_oscillationApprox_lt f hk_pos t).trans hk_lt
 
+/-- If `τ_n < t ≤ τ_{n+1}`, then just left of `t` the oscillation step approximation is constant,
+equal to `f` at `τ_n`. -/
+theorem oscillationApprox_eventuallyEq_nhdsLT [TopologicalSpace ι] [OrderTopology ι] {f : ι → E}
+    {ε : ℝ} {n : ℕ} {t : ι} (hlt : oscillationExit f ε n < (t : WithTop ι))
+    (hle : (t : WithTop ι) ≤ oscillationExit f ε (n + 1)) :
+    oscillationApprox f ε =ᶠ[𝓝[<] t] fun _ ↦ f (oscillationExit f ε n).untopA := by
+  obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hlt)
+  filter_upwards [Ioo_mem_nhdsLT (WithTop.coe_lt_coe.mp (ha ▸ hlt))] with s hs
+  exact oscillationApprox_eq_of_mem_Ico (ha ▸ WithTop.coe_le_coe.mpr hs.1.le)
+    ((WithTop.coe_lt_coe.mpr hs.2).trans_le hle)
+
 end Approx
 
 end TauCeti
@@ -555,22 +570,10 @@ theorem oscillationApprox (hc : IsCadlag f) {ε : ℝ} (hε : 0 < ε) :
         have hk_lt : TauCeti.oscillationExit f ε k < (t : WithTop ι) := by
           simpa only [← TauCeti.oscillationExit_succ, heq] using
             hc.lt_oscillationExitAfter hε hne_top_k
-        obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp hne_top_k
-        have hat : a < t := WithTop.coe_lt_coe.mp (ha ▸ hk_lt)
-        refine ⟨f (TauCeti.oscillationExit f ε k).untopA, ?_⟩
-        refine tendsto_const_nhds.congr' ?_
-        filter_upwards [Ioo_mem_nhdsLT hat] with s hs
-        symm
-        exact TauCeti.oscillationApprox_eq_of_mem_Ico
-          (ha ▸ WithTop.coe_le_coe.mpr hs.1.le) (heq ▸ WithTop.coe_lt_coe.mpr hs.2)
-    · obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp (ne_top_of_lt hlt_left)
-      have hat : a < t := WithTop.coe_lt_coe.mp (ha ▸ hlt_left)
-      refine ⟨f (TauCeti.oscillationExit f ε n).untopA, ?_⟩
-      refine tendsto_const_nhds.congr' ?_
-      filter_upwards [Ioo_mem_nhdsLT hat] with s hs
-      symm
-      exact TauCeti.oscillationApprox_eq_of_mem_Ico
-        (ha ▸ WithTop.coe_le_coe.mpr hs.1.le) ((WithTop.coe_lt_coe.mpr hs.2).trans hlt)
+        exact ⟨_, tendsto_const_nhds.congr'
+          (TauCeti.oscillationApprox_eventuallyEq_nhdsLT hk_lt heq.ge).symm⟩
+    · exact ⟨_, tendsto_const_nhds.congr'
+        (TauCeti.oscillationApprox_eventuallyEq_nhdsLT hlt_left hlt.le).symm⟩
 
 end Approx
 

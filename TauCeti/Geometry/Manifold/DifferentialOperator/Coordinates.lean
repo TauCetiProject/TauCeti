@@ -47,9 +47,14 @@ algebraic operators with the classical differential operators of analysis.
   operators of order at most `m` are exactly the coordinate expressions of order `m`.
 * `Module.Basis.coordinateOperator_eq_zero_iff`: the coefficients of a coordinate expression of
   order `m` are unique.
+* `TauCeti.coordinateCoeff_apply_eq_of_forall_apply_eq`: the coefficients at a point only depend
+  on the values of the operator at that point, which lets the coordinate expressions of an
+  operator on a manifold in different chart compressions be glued.
 * `TauCeti.tsupport_coordinateOperator_apply_subset`: coordinate expressions do not enlarge
   supports. For general differential operators on a manifold this is
   `TauCeti.tsupport_differentialOperators_apply_subset`.
+* `TauCeti.lineDerivation_pow_apply`: `∂_w ^ k f (x)` is the Fréchet derivative `D^k f (x)`
+  evaluated on `k` copies of `w`.
 * `TauCeti.multiIndexDeriv_apply_eq_iteratedFDeriv`: `∂^α f (x)` is the Fréchet derivative
   `D^{|α|} f (x)` evaluated on a word of directions in which each `vᵢ` occurs `αᵢ` times; for
   coordinates indexed by `Fin n`, `TauCeti.multiIndexDeriv_apply_eq_iteratedFDeriv_multiIndexWord`
@@ -133,6 +138,21 @@ theorem coordinateOperator_eq_zero_iff {m : ℕ} {c : (ι → ℕ) → C^∞⟮�
     ContMDiffMap.eq_zero_of_forall_mem_ker_evalAlgHom_smul_top
 
 end Module.Basis
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The coordinate coefficients `TauCeti.coordinateCoeff u D` of an operator `D` on `C^∞(E)` at a
+point `z` only depend on the values of `D` at `z`. -/
+theorem coordinateCoeff_apply_eq_of_forall_apply_eq {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (u : ι → C^∞⟮𝓘(ℝ, E), E; ℝ⟯) {D D' : C^∞⟮𝓘(ℝ, E), E; ℝ⟯ →ₗ[ℝ] C^∞⟮𝓘(ℝ, E), E; ℝ⟯} {z : E}
+    (h : ∀ g, D g z = D' g z) (α : ι → ℕ) :
+    coordinateCoeff u D α z = coordinateCoeff u D' α z := by
+  simp only [coordinateCoeff_def, ContMDiffMap.coe_smul, ContMDiffMap.coe_sum, Pi.smul_apply,
+    Finset.sum_apply, smul_eq_mul, ContMDiffMap.coe_mul, Pi.mul_apply, h]
+
+end TauCeti
 
 /-! ### Differential operators do not enlarge supports -/
 
@@ -238,6 +258,18 @@ theorem multiIndexDeriv_apply_eq_iteratedFDeriv {k : ℕ} (r : Fin k → ι)
       ContinuousLinearMap.iteratedFDeriv_comp_left _ hf.contDiffAt (by exact_mod_cast le_top)]
     simp only [ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_def,
       ContinuousLinearMap.apply_apply, Fin.init_def]
+
+omit [FiniteDimensional ℝ E] in
+/-- **Powers of a directional derivative are iterated derivatives.** The `k`-th power of the
+directional derivative `∂_w` sends `f` to the `k`-th Fréchet derivative of `f` evaluated on `k`
+copies of `w`. -/
+theorem lineDerivation_pow_apply (w : E) (k : ℕ) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) (x : E) :
+    ((lineDerivation ℝ w : Module.End ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯) ^ k) f x =
+      iteratedFDeriv ℝ k f x fun _ ↦ w := by
+  -- This is the monomial `∂^α` for the single direction `w` and the word of `k` copies of it.
+  have h := multiIndexDeriv_apply_eq_iteratedFDeriv (fun _ : Unit ↦ w) (fun _ : Fin k ↦ ()) f x
+  rwa [show (fun i : Unit ↦ #{_j : Fin k | () = i}) = Pi.single () k by funext; simp,
+    multiIndexDeriv_single] at h
 
 /-- **The principal symbol of a coordinate expression.** The principal symbol at `x` of the
 coordinate expression `∑_{|α| ≤ m} c_α ∂^α` of order `m` in the directional derivatives along the

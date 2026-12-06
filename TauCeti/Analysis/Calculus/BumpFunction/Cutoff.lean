@@ -16,12 +16,15 @@ import Mathlib.Analysis.Calculus.Deriv.Support
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Algebra.Order.Field.SquareGap
+import TauCeti.Analysis.Calculus.ContDiff.Bounds
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.Deriv.AffineProfile
 import TauCeti.Analysis.Calculus.FDeriv.RadialField
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SmoothSeries
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition.Radial
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
@@ -70,11 +73,15 @@ for radii `ρ < R` the translates of one cutoff give cutoffs between `closedBall
 The cutoff of a compact set also comes in a form that is eventually equal to one near every point
 of the set (`IsCompact.exists_contDiff_cutoff_eventuallyEq_one`) and in a form whose value and
 gradient are bounded by a common constant (`IsCompact.exists_contDiff_cutoff_with_bounds`; for a
-given compactly supported `C¹` function, `ContDiff.exists_abs_le_and_norm_gradient_le`). A bilinear
+given compactly supported `C¹` function, `ContDiff.exists_abs_le_and_norm_gradient_le`). Through a
+continuous map `κ`, a compactly supported `φ` has such a cutoff `θ` with `θ ∘ κ = 1` near the
+support of `φ` (`HasCompactSupport.exists_contDiff_eventually_comp_eq_one`). A bilinear
 product `L (f x) (g x)` is globally `C^k` when `g` is supported inside an open set on which `f` and
 `g` are `C^k` (`ContinuousLinearMap.contDiff_of_tsupport_subset_right`), and satisfies the usual
 derivative rule when `g` is differentiable and `f` is differentiable on that set
-(`ContinuousLinearMap.fderiv_of_tsupport_subset_right`).
+(`ContinuousLinearMap.fderiv_of_tsupport_subset_right`). A compact set disjoint from a closed set
+has a smooth compactly supported Urysohn function, equal to one exactly on the compact set and
+vanishing on the closed one (`IsCompact.exists_contDiff_hasCompactSupport_eq_one_iff`).
 
 It also provides radial cutoffs between two concentric closed balls of radii `r < R` whose gradient
 is at most `c / (R - r)` and whose second derivative is at most `c / (R - r)²` for a universal
@@ -97,7 +104,9 @@ bound times the volume of the ball
 
 On a finite-dimensional real normed space, for a constant `C` depending only on the space, every
 ball of radius `r` has a cutoff that is one on it and zero beyond radius `2 r`, with derivative of
-norm at most `C r⁻¹` (`TauCeti.exists_cutoff_fderiv_bound`). For a cutoff `χ` equal to one on the
+norm at most `C r⁻¹` (`TauCeti.exists_cutoff_fderiv_bound`); on the balls of radius `n + 1` these
+form smooth compactly supported cutoffs tending to one pointwise with derivatives of norm
+`O(1 / n)` (`TauCeti.exists_expanding_cutoff`). For a cutoff `χ` equal to one on the
 closed ball of radius `R` and zero beyond radius `2 R`, with `‖Dχ‖ ≤ A` everywhere, and data `u`
 with `‖x‖ ‖u x‖ ≤ M` for `R ≤ ‖x‖ ≤ 2 R` and `0 ≤ M`, the product `‖Dχ x‖ ‖u x‖` is at most
 `A (M / R)` on the closed ball of radius `2 R` and vanishes outside it
@@ -177,6 +186,59 @@ theorem _root_.IsCompact.exists_contDiff_cutoff_eventuallyEq_one [NormedSpace �
         (∀ x ∈ K, ∀ᶠ y in 𝓝 x, ψ y = 1) ∧ HasCompactSupport ψ ∧ tsupport ψ ⊆ U := by
   obtain ⟨ψ, hψ, hr, h1, hc, hs⟩ := hK.exists_contDiff_cutoff hU hKU
   exact ⟨ψ, hψ, hr, fun x hx => mem_interior_iff_mem_nhds.1 (h1 hx), hc, hs⟩
+
+/-- **A cutoff seen through a continuous map.** For a compactly supported `φ` on `X` and a
+continuous `κ : X → E`, there is a smooth compactly supported `θ` on `E` with `θ ∘ κ = 1` near
+every point of the support of `φ`: a function on `E` that is composed with `κ` and multiplied by
+`φ` may be cut off by `θ`. -/
+theorem _root_.HasCompactSupport.exists_contDiff_eventually_comp_eq_one [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {X α : Type*} [TopologicalSpace X] [Zero α] {φ : X → α}
+    (hφ : HasCompactSupport φ) {κ : X → E} (hκ : Continuous κ) :
+    ∃ θ : E → ℝ, ContDiff ℝ ∞ θ ∧ HasCompactSupport θ ∧
+      ∀ x ∈ tsupport φ, ∀ᶠ x' in 𝓝 x, θ (κ x') = 1 := by
+  obtain ⟨θ, hθ, -, hθ1, hθc, -⟩ :=
+    (hφ.isCompact.image hκ).exists_contDiff_cutoff_eventuallyEq_one isOpen_univ (subset_univ _)
+  exact ⟨θ, hθ, hθc, fun x hx ↦ (hκ.tendsto x).eventually (hθ1 _ (mem_image_of_mem κ hx))⟩
+
+/-- **A smooth Urysohn function for a compact set.** If the compact set `s` is disjoint from the
+closed set `t`, there is a compactly supported `C^n` function with values in `[0, 1]` that is equal
+to `1` exactly on `s` and vanishes on `t`. -/
+theorem _root_.IsCompact.exists_contDiff_hasCompactSupport_eq_one_iff [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] {n : ℕ∞} {s t : Set E} (hs : IsCompact s) (ht : IsClosed t)
+    (hst : Disjoint s t) :
+    ∃ f : E → ℝ, ContDiff ℝ n f ∧ HasCompactSupport f ∧ range f ⊆ Icc 0 1 ∧
+      (∀ y, y ∈ s ↔ f y = 1) ∧ ∀ y ∈ t, f y = 0 := by
+  obtain ⟨f, hf, hfr, hfs, hf1⟩ := exists_contDiff_support_eq_eq_one_iff (n := n)
+    (Metric.isOpen_thickening.inter ht.isOpen_compl) hs.isClosed
+    (subset_inter (Metric.self_subset_thickening one_pos s) hst.subset_compl_right)
+  refine ⟨f, hf, HasCompactSupport.intro (hs.cthickening (r := 1)) fun y hy => ?_, hfr, hf1,
+    fun y hy => ?_⟩
+  · rw [← notMem_support, hfs]
+    exact fun h => hy (Metric.thickening_subset_cthickening 1 s h.1)
+  · rw [← notMem_support, hfs]
+    exact fun h => h.2 hy
+
+/-- **A cutoff between concentric balls with bounded derivatives.** For `r < R` there is a smooth
+`χ` with topological support in `ball 0 R`, equal to `1` near every point of `closedBall 0 r`,
+whose derivatives of order at most `N` are bounded everywhere by a single constant `D`. -/
+theorem exists_contDiff_cutoff_closedBall_ball_with_bounds [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] (N : ℕ) {r R : ℝ} (hrR : r < R) :
+    ∃ χ : E → ℝ, ∃ D : ℝ, 0 ≤ D ∧ ContDiff ℝ ∞ χ ∧ tsupport χ ⊆ Metric.ball 0 R ∧
+      (∀ x ∈ Metric.closedBall 0 r, χ =ᶠ[𝓝 x] fun _ ↦ 1) ∧
+      ∀ j ≤ N, ∀ x, ‖iteratedFDeriv ℝ j χ x‖ ≤ D := by
+  obtain ⟨χ, hχ, -, hχ1, hχc, hχs⟩ :=
+    (isCompact_closedBall (0 : E) r).exists_contDiff_cutoff_eventuallyEq_one Metric.isOpen_ball
+      (Metric.closedBall_subset_ball hrR)
+  -- The derivatives are bounded on the compact support and vanish off it.
+  have hχn : ContDiffOn ℝ N χ univ := (hχ.of_le (by simp)).contDiffOn
+  obtain ⟨D, hD, hDb⟩ := hχn.exists_nonneg_bound_iteratedFDeriv_of_isOpen
+    isOpen_univ hχc.isCompact (subset_univ _)
+  refine ⟨χ, D, hD, hχ, hχs, hχ1, fun j hj x ↦ ?_⟩
+  by_cases hx : x ∈ tsupport χ
+  · exact hDb j (by exact_mod_cast hj) x hx
+  · rw [image_eq_zero_of_notMem_tsupport fun hx' ↦ hx (tsupport_iteratedFDeriv_subset j hx'),
+      norm_zero]
+    exact hD
 
 /-- **A cutoff between sublevel sets.** Let `ν : E → ℝ` be continuous with compact sublevel set
 `{ν ≤ a}`, and let `a < b`. There is a smooth function `ψ` with values in `[0, 1]`, equal to `1`
@@ -333,9 +395,9 @@ theorem _root_.ContDiffOn.contDiff_smul_of_tsupport_subset {𝕜 F : Type*}
     [NontriviallyNormedField 𝕜] [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     {k : WithTop ℕ∞} {ψ : E → 𝕜} {g : E → F} {s : Set E}
     (hg : ContDiffOn 𝕜 k g s) (hs : IsOpen s) (hψ : ContDiffOn 𝕜 k ψ s)
-    (hψs : tsupport ψ ⊆ s) : ContDiff 𝕜 k (fun x => ψ x • g x) := by
-  let L := (ContinuousLinearMap.lsmul 𝕜 𝕜 : 𝕜 →L[𝕜] F →L[𝕜] F).flip
-  exact L.contDiff_of_tsupport_subset_right hg hψ hs hψs
+    (hψs : tsupport ψ ⊆ s) : ContDiff 𝕜 k (fun x => ψ x • g x) :=
+  contDiffOn_univ.1 <| TauCeti.contDiffOn_smul_of_tsupport_subset hψ
+    (hg.mono Set.inter_subset_right) hs hψs
 
 /-- A function `C^k` on `U ×ˢ univ`, for an open set `U`, agrees with a function `C^k` on the
 whole product at every point `(y, η)` with `y` near a compact set `K ⊆ U`, for all `η`. The
@@ -540,6 +602,11 @@ private theorem exists_cutoffs_shift [NormedSpace ℝ E] {L V : ℕ → Set E} {
   · obtain ⟨k, rfl⟩ := Nat.exists_eq_add_of_lt hmn
     exact (hLmono (by omega)).trans (heta_one (m + k))
 
+/-- A point in the interior of the preimage of `{1}` is mapped to `1`. -/
+private theorem eq_one_of_mem_interior {X : Type*} [TopologicalSpace X] {f : X → ℝ} {y : X}
+    (h : y ∈ interior (f ⁻¹' {1})) : f y = 1 := by
+  simpa only [mem_preimage, mem_singleton_iff] using interior_subset h
+
 /-- Differences `zeta j = eta' (j + 1) - eta' j` of cutoffs `eta' n`, where `eta' 0 = 0` and
 `eta' n` is one near `L m` for `m < n` and supported in `V n`, are smooth, compactly supported and
 nonnegative, telescope to `eta' N`, and have support in `V (j + 1)` away from `L (j - 1)`. -/
@@ -553,14 +620,13 @@ private theorem exists_telescoping_cutoff_differences [NormedSpace ℝ E] {L V :
     ∃ zeta : ℕ → E → ℝ, (∀ j, ContDiff ℝ ∞ (zeta j)) ∧ (∀ j, HasCompactSupport (zeta j)) ∧
       (∀ j, tsupport (zeta j) ⊆ V (j + 1) \ L (j - 1)) ∧ (∀ j x, 0 ≤ zeta j x) ∧
       ∀ N y, ∑ j ∈ Finset.range N, zeta j y = eta' N y := by
-  have one_of_mem : ∀ {f : E → ℝ} {y : E}, y ∈ interior (f ⁻¹' {1}) → f y = 1 := fun h => by
-    simpa only [mem_preimage, mem_singleton_iff] using interior_subset h
   let zeta : ℕ → E → ℝ := fun j x => eta' (j + 1) x - eta' j x
   -- `eta' (j + 1) = 1` on `V j ⊆ L j`, so `tsupport (eta' j) ⊆ tsupport (eta' (j + 1))`
   have hzeta_ts : ∀ j, tsupport (zeta j) ⊆ V (j + 1) := fun j =>
     (tsupport_sub _ _).trans <| union_subset (heta'_ts (j + 1)) fun x hx =>
       heta'_ts (j + 1) <| subset_tsupport _ <| by
-        rw [mem_support, one_of_mem (heta'_one j (j + 1) j.lt_succ_self (hVL j (heta'_ts j hx)))]
+        rw [mem_support,
+          eq_one_of_mem_interior (heta'_one j (j + 1) j.lt_succ_self (hVL j (heta'_ts j hx)))]
         exact one_ne_zero
   -- `zeta j` vanishes near `L (j - 1)`, where both cutoffs equal one
   have hzeta_L : ∀ j, ∀ x ∈ L (j - 1), x ∉ tsupport (zeta j) := fun j x hx => by
@@ -572,8 +638,8 @@ private theorem exists_telescoping_cutoff_differences [NormedSpace ℝ E] {L V :
           (heta'_one k (k + 1) k.lt_succ_self hx)),
         interior_mem_nhds.2 (mem_interior_iff_mem_nhds.1
           (heta'_one k (k + 2) (by omega) hx))] with y hy₁ hy₂
-      have h₁ : eta' (k + 1) y = 1 := one_of_mem hy₁
-      have h₂ : eta' (k + 1 + 1) y = 1 := one_of_mem hy₂
+      have h₁ : eta' (k + 1) y = 1 := eq_one_of_mem_interior hy₁
+      have h₂ : eta' (k + 1 + 1) y = 1 := eq_one_of_mem_interior hy₂
       simp only [zeta, Pi.zero_apply, h₁, h₂, sub_self]
   refine ⟨zeta, fun j => (heta'_smooth (j + 1)).sub (heta'_smooth j),
     fun j => (heta'_cpt (j + 1)).sub (heta'_cpt j),
@@ -582,11 +648,48 @@ private theorem exists_telescoping_cutoff_differences [NormedSpace ℝ E] {L V :
   -- `eta' (j + 1) = 1` on the support of `eta' j`, so the differences are nonnegative
   by_cases hx : x ∈ tsupport (eta' j)
   · have h₁ : eta' (j + 1) x = 1 :=
-      one_of_mem (heta'_one j (j + 1) j.lt_succ_self (hVL j (heta'_ts j hx)))
+      eq_one_of_mem_interior
+        (heta'_one j (j + 1) j.lt_succ_self (hVL j (heta'_ts j hx)))
     simp only [zeta, h₁, sub_nonneg]
     exact (heta'_range j x).2
   · simp only [zeta, image_eq_zero_of_notMem_tsupport hx, sub_zero]
     exact (heta'_range (j + 1) x).1
+
+/-- The data of a compact exhaustion of an open set `U` of a finite-dimensional space, as sets `L n`
+(compact) and `V n ⊆ L n` (open), together with cutoffs `eta' n` with `eta' 0 = 0` that are one
+near `L m` for `m < n` and supported in `V n`. -/
+private theorem exists_exhaustion_cutoffs [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    {U : Set E} (hU : IsOpen U) :
+    ∃ (L V : ℕ → Set E) (eta' : ℕ → E → ℝ), L 0 = ∅ ∧ (∀ n, IsCompact (L n)) ∧
+      (∀ n, IsOpen (V n)) ∧ (∀ n, V n ⊆ L n) ∧ Monotone L ∧ (∀ n, V n ⊆ U) ∧
+      (∀ x ∈ U, ∃ n, x ∈ V n) ∧ eta' 0 = 0 ∧ (∀ n, ContDiff ℝ ∞ (eta' n)) ∧
+      (∀ n, HasCompactSupport (eta' n)) ∧ (∀ n x, eta' n x ∈ Icc (0 : ℝ) 1) ∧
+      (∀ n, tsupport (eta' n) ⊆ V n) ∧ ∀ m n, m < n → L m ⊆ interior (eta' n ⁻¹' {1}) := by
+  let Omega : Opens E := ⟨U, hU⟩
+  have : LocallyCompactSpace Omega := hU.locallyCompactSpace
+  let K : CompactExhaustion Omega := (CompactExhaustion.choice Omega).shiftr
+  -- `L n` is the `n`-th compact set of the exhaustion, `V n` the image of its interior
+  let L : ℕ → Set E := fun n => (Subtype.val : Omega → E) '' K n
+  let V : ℕ → Set E := fun n => (Subtype.val : Omega → E) '' interior (K n)
+  have hK0 : K 0 = ∅ := rfl
+  have hL0 : L 0 = ∅ := by simp only [L, hK0, image_empty]
+  have hLcpt : ∀ n, IsCompact (L n) := fun n => (K.isCompact n).image continuous_subtypeVal
+  have hVopen : ∀ n, IsOpen (V n) := fun n => hU.isOpenMap_subtypeVal _ isOpen_interior
+  have hVL : ∀ n, V n ⊆ L n := fun n => image_mono interior_subset
+  have hLmono : Monotone L := fun m n hmn => image_mono (K.subset hmn)
+  have hVsub : ∀ n, V n ⊆ U := fun n => by
+    rintro _ ⟨y, -, rfl⟩
+    exact y.property
+  have hcover : ∀ x ∈ U, ∃ n, x ∈ V n := fun x hx => by
+    obtain ⟨n, hn⟩ := K.exists_mem ⟨x, hx⟩
+    exact ⟨n + 1, ⟨x, hx⟩, K.subset_interior_succ n hn, rfl⟩
+  choose eta heta heta_range heta_one heta_cpt heta_ts using K.exists_contDiff_cutoff
+  -- `eta' (n + 1) = eta n` is a cutoff for `L n`; prepending `eta' 0 = 0` makes the
+  -- differences `zeta j = eta' (j + 1) - eta' j` telescope to `eta' N`.
+  obtain ⟨eta', heta'0, heta'_smooth, heta'_cpt, heta'_range, heta'_ts, heta'_one⟩ :=
+    exists_cutoffs_shift (L := L) (V := V) heta heta_range heta_one heta_cpt heta_ts hLmono
+  exact ⟨L, V, eta', hL0, hLcpt, hVopen, hVL, hLmono, hVsub, hcover, heta'0, heta'_smooth,
+    heta'_cpt, heta'_range, heta'_ts, heta'_one⟩
 
 /-- **A smooth decomposition of unity of an open set, with cutoffs.** Every open set `U` of a
 finite-dimensional real normed space carries smooth compactly supported functions `ζ j` and
@@ -607,31 +710,9 @@ theorem _root_.IsOpen.exists_contDiff_decomposition_cutoff [NormedSpace ℝ E]
       (∀ j, EqOn (χ j) 1 (tsupport (ζ j))) ∧
       ∀ x ∈ U, ∃ m, ∀ᶠ y in 𝓝 x, (∀ j, m ≤ j → χ j y = 0) ∧
         ∀ N, m ≤ N → ∑ j ∈ Finset.range N, ζ j y = 1 := by
-  let Omega : Opens E := ⟨U, hU⟩
-  have : LocallyCompactSpace Omega := hU.locallyCompactSpace
-  let K : CompactExhaustion Omega := (CompactExhaustion.choice Omega).shiftr
-  -- `L n` is the `n`-th compact set of the exhaustion, `V n` the image of its interior
-  let L : ℕ → Set E := fun n => (Subtype.val : Omega → E) '' K n
-  let V : ℕ → Set E := fun n => (Subtype.val : Omega → E) '' interior (K n)
-  have hK0 : K 0 = ∅ := rfl
-  have hL0 : L 0 = ∅ := by simp only [L, hK0, image_empty]
-  have hLcpt : ∀ n, IsCompact (L n) := fun n => (K.isCompact n).image continuous_subtypeVal
-  have hVopen : ∀ n, IsOpen (V n) := fun n => hU.isOpenMap_subtypeVal _ isOpen_interior
-  have hVL : ∀ n, V n ⊆ L n := fun n => image_mono interior_subset
-  have hLmono : Monotone L := fun m n hmn => image_mono (K.subset hmn)
-  have hVsub : ∀ n, V n ⊆ U := fun n => by
-    rintro _ ⟨y, -, rfl⟩
-    exact y.property
-  have hcover : ∀ x ∈ U, ∃ n, x ∈ V n := fun x hx => by
-    obtain ⟨n, hn⟩ := K.exists_mem ⟨x, hx⟩
-    exact ⟨n + 1, ⟨x, hx⟩, K.subset_interior_succ n hn, rfl⟩
-  have one_of_mem : ∀ {f : E → ℝ} {y : E}, y ∈ interior (f ⁻¹' {1}) → f y = 1 := fun h => by
-    simpa only [mem_preimage, mem_singleton_iff] using interior_subset h
-  choose eta heta heta_range heta_one heta_cpt heta_ts using K.exists_contDiff_cutoff
-  -- `eta' (n + 1) = eta n` is a cutoff for `L n`; prepending `eta' 0 = 0` makes the
-  -- differences `zeta j = eta' (j + 1) - eta' j` telescope to `eta' N`.
-  obtain ⟨eta', heta'0, heta'_smooth, heta'_cpt, heta'_range, heta'_ts, heta'_one⟩ :=
-    exists_cutoffs_shift (L := L) (V := V) heta heta_range heta_one heta_cpt heta_ts hLmono
+  obtain ⟨L, V, eta', hL0, hLcpt, hVopen, hVL, hLmono, hVsub, hcover, heta'0, heta'_smooth,
+    heta'_cpt, heta'_range, heta'_ts, heta'_one⟩ :=
+    exists_exhaustion_cutoffs hU
   obtain ⟨zeta, hzeta_smooth, hzeta_cpt, hU, hzeta_nonneg, hsum⟩ :=
     exists_telescoping_cutoff_differences hL0 hVL heta'0 heta'_smooth heta'_cpt
       heta'_range heta'_ts heta'_one
@@ -642,7 +723,7 @@ theorem _root_.IsOpen.exists_contDiff_decomposition_cutoff [NormedSpace ℝ E]
     fun j => ⟨hzeta_smooth j, hzeta_cpt j, ((hU j).trans sdiff_subset).trans (hVsub _)⟩,
     hzeta_nonneg, fun N x => (hsum N x).trans_le (heta'_range N x).2,
     fun j => ⟨hchi_smooth j, hchi_cpt j, (hchi_ts j).trans (sdiff_subset.trans (hVsub _))⟩,
-    fun j x hx => one_of_mem (hchi_one j hx), fun x hx => ?_⟩
+    fun j x hx => eq_one_of_mem_interior (hchi_one j hx), fun x hx => ?_⟩
   obtain ⟨n, hn⟩ := hcover x hx
   refine ⟨n + 1, ?_⟩
   filter_upwards [(hVopen n).mem_nhds hn] with y hy
@@ -650,7 +731,7 @@ theorem _root_.IsOpen.exists_contDiff_decomposition_cutoff [NormedSpace ℝ E]
     fun N hN => ?_⟩
   · exact hLmono (by omega) (hVL n hy)
   · rw [hsum]
-    exact one_of_mem (heta'_one n N (by omega) (hVL n hy))
+    exact eq_one_of_mem_interior (heta'_one n N (by omega) (hVL n hy))
 
 open Filter in
 /-- **The integer translates of a compactly supported map are locally finite.** Near any point,
@@ -853,22 +934,45 @@ theorem exists_forall_contDiff_cutoff_ball [InnerProductSpace ℝ E] [ProperSpac
   rw [show (r + R) / 2 - r = (R - r) / 2 by ring]
   field_simp
 
+/-- **Radial cutoffs with small gradient.** For `0 ≤ r` and `0 < ε` there is `R₂ > r`, depending
+only on `r` and `ε`, such that for every centre `x₀` some smooth `ψ` with values in `[0, 1]`
+equals one on `closedBall x₀ r`, has topological support in `closedBall x₀ R₂`, and has derivative
+at most `ε`. It is a cutoff from `exists_forall_contDiff_cutoff_closedBall` with a gap large enough
+to make its gradient small. -/
+theorem exists_contDiff_cutoff_closedBall_norm_fderiv_le [InnerProductSpace ℝ E] [CompleteSpace E]
+    {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) :
+    ∃ R₂ > r, ∀ x₀ : E, ∃ ψ : E → ℝ, ContDiff ℝ ∞ ψ ∧ range ψ ⊆ Icc 0 1 ∧
+      EqOn ψ 1 (Metric.closedBall x₀ r) ∧ tsupport ψ ⊆ Metric.closedBall x₀ R₂ ∧
+        ∀ x, ‖fderiv ℝ ψ x‖ ≤ ε := by
+  obtain ⟨C, hC, hcut⟩ := exists_forall_contDiff_cutoff_closedBall (E := E)
+  set K : ℝ := C / ε + 1
+  have hK : 0 < K := by positivity
+  refine ⟨r + K, lt_add_of_pos_right r hK, fun x₀ ↦ ?_⟩
+  obtain ⟨ψ, hψ, hψr, hψ1, hψt, hψd, -⟩ := hcut x₀ hr (lt_add_of_pos_right r hK)
+  refine ⟨ψ, hψ, hψr, hψ1, hψt, fun x ↦ ?_⟩
+  have hg : ‖fderiv ℝ ψ x‖ ≤ C / K := by
+    have := hψd x
+    rwa [gradient, LinearIsometryEquiv.norm_map, add_sub_cancel_left] at this
+  refine hg.trans ?_
+  rw [div_le_iff₀ hK]
+  have : C / ε * ε = C := div_mul_cancel₀ _ hε.ne'
+  nlinarith
+
 open Real in
 /-- **A slowly rising angle.** For `0 ≤ R` and `0 < ε`, some smooth `θ` vanishes on the closed
 ball of radius `R`, equals `π / 2` near every point outside a larger ball of radius `R₂`, and has
 gradient at most `ε`. Then `cos θ` and `sin θ` form a partition of unity in the sense of squares
 whose gradients are at most `ε`, as used in IMS-type localization. The angle is
-`π / 2 * (1 - ψ)` for a radial cutoff `ψ` from `exists_forall_contDiff_cutoff_closedBall` with a
-gap large enough to make its gradient small. -/
+`π / 2 * (1 - ψ)` for a radial cutoff `ψ` from `exists_contDiff_cutoff_closedBall_norm_fderiv_le`
+with gradient at most `2 ε / π`. -/
 theorem exists_contDiff_angle_cutoff [InnerProductSpace ℝ E] [CompleteSpace E] {R ε : ℝ}
     (hR : 0 ≤ R) (hε : 0 < ε) :
     ∃ R₂ > R, ∃ θ : E → ℝ, ContDiff ℝ ∞ θ ∧ (∀ z, ‖z‖ ≤ R → θ z = 0) ∧
       (∀ z, R₂ < ‖z‖ → θ =ᶠ[𝓝 z] fun _ ↦ π / 2) ∧ ∀ z, ‖fderiv ℝ θ z‖ ≤ ε := by
-  obtain ⟨C, hC, hcut⟩ := exists_forall_contDiff_cutoff_closedBall (E := E)
-  set K : ℝ := π * C / (2 * ε) + 1
-  have hK : 0 < K := by positivity
-  obtain ⟨ψ, hψ, -, hψ1, hψt, hψd, -⟩ := hcut 0 hR (lt_add_of_pos_right R hK)
-  refine ⟨R + K, lt_add_of_pos_right R hK, fun z ↦ π / 2 * (1 - ψ z),
+  obtain ⟨R₂, hR₂, hcut⟩ :=
+    exists_contDiff_cutoff_closedBall_norm_fderiv_le (E := E) hR (by positivity : 0 < 2 * ε / π)
+  obtain ⟨ψ, hψ, -, hψ1, hψt, hψd⟩ := hcut 0
+  refine ⟨R₂, hR₂, fun z ↦ π / 2 * (1 - ψ z),
     contDiff_const.mul (contDiff_const.sub hψ), fun z hz ↦ ?_, fun z hz ↦ ?_, fun z ↦ ?_⟩
   · have : ψ z = 1 := hψ1 (by simpa using hz)
     simp [this]
@@ -880,16 +984,22 @@ theorem exists_contDiff_angle_cutoff [InnerProductSpace ℝ E] [CompleteSpace E]
     simp [this]
   · have hd : HasFDerivAt (fun z ↦ π / 2 * (1 - ψ z)) ((π / 2) • -fderiv ℝ ψ z) z :=
       (((hψ.differentiable (by simp)) z).hasFDerivAt.const_sub 1).const_mul (π / 2)
-    have hg : ‖fderiv ℝ ψ z‖ ≤ C / K := by
-      have := hψd z
-      rwa [gradient, LinearIsometryEquiv.norm_map, add_sub_cancel_left] at this
-    have hCK : π * C ≤ 2 * ε * K := by
-      have : π * C / (2 * ε) * (2 * ε) = π * C := div_mul_cancel₀ _ (by positivity)
-      nlinarith
     rw [hd.fderiv, norm_smul, norm_neg, Real.norm_eq_abs, abs_of_pos (by positivity)]
-    calc π / 2 * ‖fderiv ℝ ψ z‖ ≤ π / 2 * (C / K) := by gcongr
-      _ = π * C / (2 * K) := div_mul_div_comm _ _ _ _
-      _ ≤ ε := by rw [div_le_iff₀ (by positivity)]; linarith
+    calc π / 2 * ‖fderiv ℝ ψ z‖ ≤ π / 2 * (2 * ε / π) := by gcongr; exact hψd z
+      _ = ε := by field_simp
+
+/-- A function `θ₀` on the line with derivative at most `ε`, composed with `Φ - s₀` for a
+differentiable `Φ` with gradient at most one, has gradient at most `ε`. -/
+theorem norm_fderiv_comp_sub_le [NormedSpace ℝ E] {θ₀ : ℝ → ℝ} {Φ : E → ℝ} {ε : ℝ} (s₀ : ℝ)
+    (hθ₀ : Differentiable ℝ θ₀) (hΦ : Differentiable ℝ Φ) (hθ₀d : ∀ t, ‖fderiv ℝ θ₀ t‖ ≤ ε)
+    (hΦd : ∀ z, ‖fderiv ℝ Φ z‖ ≤ 1) (z : E) :
+    ‖fderiv ℝ (fun t ↦ θ₀ (Φ t - s₀)) z‖ ≤ ε := by
+  have hd : HasFDerivAt (fun t ↦ θ₀ (Φ t - s₀))
+      ((fderiv ℝ θ₀ (Φ z - s₀)).comp (fderiv ℝ Φ z)) z :=
+    (hθ₀ _).hasFDerivAt.comp z ((hΦ z).hasFDerivAt.sub_const s₀)
+  rw [hd.fderiv]
+  refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
+  simpa using mul_le_mul (hθ₀d _) (hΦd z) (norm_nonneg _) ((norm_nonneg _).trans (hθ₀d 0))
 
 open Real in
 /-- An angle cutoff `θ₀` with gradient at most `ε` that equals `π / 2` near every `t` with
@@ -900,15 +1010,33 @@ theorem norm_fderiv_comp_sub_le_and_eventuallyEq [NormedSpace ℝ E] {θ₀ : �
     (hθ₀out : ∀ t, R₂ < ‖t‖ → θ₀ =ᶠ[𝓝 t] fun _ ↦ π / 2)
     (hθ₀d : ∀ t, ‖fderiv ℝ θ₀ t‖ ≤ ε) (hΦd : ∀ z, ‖fderiv ℝ Φ z‖ ≤ 1) :
     (∀ z, ‖fderiv ℝ (fun t ↦ θ₀ (Φ t - s₀)) z‖ ≤ ε) ∧
-      ∀ z, R₂ < Φ z - s₀ → (fun t ↦ θ₀ (Φ t - s₀)) =ᶠ[𝓝 z] fun _ ↦ π / 2 := by
-  refine ⟨fun z ↦ ?_, fun z hz ↦ ?_⟩
-  · have hd : HasFDerivAt (fun t ↦ θ₀ (Φ t - s₀))
-        ((fderiv ℝ θ₀ (Φ z - s₀)).comp (fderiv ℝ Φ z)) z :=
-      (hθ₀ _).hasFDerivAt.comp z ((hΦ z).hasFDerivAt.sub_const s₀)
-    rw [hd.fderiv]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    simpa using mul_le_mul (hθ₀d _) (hΦd z) (norm_nonneg _) ((norm_nonneg _).trans (hθ₀d 0))
-  · exact ((hΦ z).sub_const s₀).continuousAt.eventually (hθ₀out _ (hz.trans_le (le_abs_self _)))
+      ∀ z, R₂ < Φ z - s₀ → (fun t ↦ θ₀ (Φ t - s₀)) =ᶠ[𝓝 z] fun _ ↦ π / 2 :=
+  ⟨norm_fderiv_comp_sub_le s₀ hθ₀ hΦ hθ₀d hΦd, fun z hz ↦
+    ((hΦ z).sub_const s₀).continuousAt.eventually (hθ₀out _ (hz.trans_le (le_abs_self _)))⟩
+
+/-- **A cutoff along a function.** For `0 ≤ r` and `0 < ε` there is `R₂ > r` with the following
+property. For every smooth `Φ` with gradient at most one and every `s₀`, some smooth `b` with
+values in `[0, 1]` and gradient at most `ε` equals one where `|Φ - s₀| ≤ r` and vanishes near
+every point where `R₂ < |Φ - s₀|`. It is `ψ (Φ - s₀)` for a cutoff `ψ` on the line from
+`exists_contDiff_cutoff_closedBall_norm_fderiv_le`; `R₂` depends only on `r` and `ε`. -/
+theorem exists_contDiff_cutoff_comp_sub [NormedSpace ℝ E] {r ε : ℝ} (hr : 0 ≤ r) (hε : 0 < ε) :
+    ∃ R₂ > r, ∀ {Φ : E → ℝ}, ContDiff ℝ ∞ Φ → (∀ z, ‖fderiv ℝ Φ z‖ ≤ 1) → ∀ s₀ : ℝ,
+      ∃ b : E → ℝ, ContDiff ℝ ∞ b ∧ (∀ z, 0 ≤ b z ∧ b z ≤ 1) ∧
+        (∀ z, |Φ z - s₀| ≤ r → b z = 1) ∧ (∀ z, R₂ < |Φ z - s₀| → b =ᶠ[𝓝 z] fun _ ↦ 0) ∧
+        ∀ z, ‖fderiv ℝ b z‖ ≤ ε := by
+  obtain ⟨R₂, hR₂, hcut⟩ := exists_contDiff_cutoff_closedBall_norm_fderiv_le (E := ℝ) hr hε
+  obtain ⟨ψ, hψ, hψr, hψ1, hψt, hψd⟩ := hcut 0
+  refine ⟨R₂, hR₂, fun {Φ} hΦ hΦd s₀ ↦ ?_⟩
+  have hΦs : Continuous fun z ↦ Φ z - s₀ := hΦ.continuous.sub continuous_const
+  refine ⟨fun z ↦ ψ (Φ z - s₀), hψ.comp (hΦ.sub contDiff_const), fun z ↦ hψr ⟨_, rfl⟩,
+    fun z hz ↦ hψ1 (by simpa using hz), fun z hz ↦ ?_,
+    norm_fderiv_comp_sub_le s₀ (hψ.differentiable (by simp)) (hΦ.differentiable (by simp)) hψd
+      hΦd⟩
+  filter_upwards [(isOpen_lt continuous_const hΦs.abs).mem_nhds hz] with w hw
+  refine image_eq_zero_of_notMem_tsupport fun h ↦ ?_
+  have := hψt h
+  simp only [Metric.mem_closedBall, Real.dist_eq, sub_zero] at this
+  linarith
 
 /-- **A smooth cutoff of the identity on the line.** For `r < R`, some smooth `k : ℝ → ℝ`
 equals the identity on `[-r, r]`, vanishes for `|s| ≥ R`, and has derivative `1` on `(-r, r)`.
@@ -1093,6 +1221,29 @@ theorem exists_cutoff_fderiv_bound :
     rw [fderiv_of_notMem_tsupport, ContinuousLinearMap.zero_comp]
     rw [β.tsupport_eq, mem_closedBall, dist_zero_right, hnorm, not_le, lt_inv_mul_iff₀' hr]
     exact hx
+
+open Filter in
+/-- **Expanding cutoffs.** There are smooth compactly supported functions `χ n : E → ℝ` with
+`|χ n| ≤ 1`, tending to `1` pointwise as `n → ∞`, whose derivatives are bounded by constants
+`C n → 0`: the cutoffs of `TauCeti.exists_cutoff_fderiv_bound` about the origin of radius `n + 1`,
+with `C n = C / (n + 1)`. -/
+theorem exists_expanding_cutoff :
+    ∃ (χ : ℕ → E → ℝ) (C : ℕ → ℝ), Tendsto C atTop (𝓝 0) ∧
+      (∀ n, ContDiff ℝ ∞ (χ n) ∧ HasCompactSupport (χ n) ∧
+        ∀ x, ‖χ n x‖ ≤ 1 ∧ ‖fderiv ℝ (χ n) x‖ ≤ C n) ∧
+      ∀ x, Tendsto (fun n ↦ χ n x) atTop (𝓝 1) := by
+  obtain ⟨C, -, hcut⟩ := exists_cutoff_fderiv_bound (E := E)
+  choose χ χ' hχ hχ01 hχ1 hχ0 hd hdC _ _ using fun n : ℕ ↦ hcut 0 ((n : ℝ) + 1) (by positivity)
+  refine ⟨χ, fun n ↦ C * ((n : ℝ) + 1)⁻¹,
+    by simpa using tendsto_one_div_add_atTop_nhds_zero_nat.const_mul C, fun n ↦ ⟨hχ n ⊤,
+      .intro (isCompact_closedBall 0 (2 * ((n : ℝ) + 1))) fun x hx ↦ hχ0 n x (not_le.1 hx),
+      fun x ↦ ⟨?_, (hd n x).fderiv ▸ hdC n x⟩⟩, fun x ↦ tendsto_const_nhds.congr' ?_⟩
+  · rw [Real.norm_of_nonneg (hχ01 n x).1]
+    exact (hχ01 n x).2
+  · filter_upwards [eventually_ge_atTop ⌈‖x‖⌉₊] with n hn
+    refine (hχ1 n x ?_).symm
+    rw [mem_closedBall, dist_zero_right]
+    linarith [Nat.le_ceil ‖x‖, (Nat.cast_le (α := ℝ)).2 hn]
 
 end ScaledCutoff
 

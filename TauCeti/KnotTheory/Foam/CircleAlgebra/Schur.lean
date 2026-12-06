@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.KnotTheory.Foam.CircleAlgebra.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Chern
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.DualJacobiTrudi
 import TauCeti.RingTheory.MvPolynomial.Symmetric.FundamentalTheorem
@@ -22,7 +23,8 @@ polynomials in an alphabet of size `a` recovers the usual Schur polynomial. The 
 For a diagram contained in the `a × (N-a)` rectangle, its representative is weighted
 homogeneous of degree twice its number of cells when `c_i` and `b_i` have degree `2i`.
 These representatives specify the classes whose basis property is needed over the equivariant
-coefficient ring; no basis or trace pairing is asserted here.
+coefficient ring. `CircleAlgebra.schur` gives the corresponding quotient classes;
+no basis or trace pairing is asserted here.
 
 The elementary-generator convention follows H. Wu, *Equivariant colored sl(N)-homology
 for links*, arXiv:1002.2662v2, §2.3. The determinant is Macdonald's dual Jacobi–Trudi formula,
@@ -144,5 +146,39 @@ theorem circleSchurPolynomial_ne_zero {R : Type*} [CommRing R] [Nontrivial R]
     (μ : YoungDiagram) : circleSchurPolynomial R N N μ = 1 := by
   rw [circleSchurPolynomial_def]
   simp
+
+namespace CircleAlgebra
+
+variable (R : Type*) [CommRing R] (N a : ℕ)
+
+/-- The Schur class specified by its integral Chern determinant. -/
+def schur (μ : YoungDiagram) : CircleAlgebra R N a :=
+  (polynomialEquiv R N a).symm (circleSchurPolynomial R N a μ)
+
+@[simp] theorem polynomialEquiv_schur (μ : YoungDiagram) :
+    polynomialEquiv R N a (schur R N a μ) = circleSchurPolynomial R N a μ := by
+  simp [schur]
+
+/-- The Chern determinant represents the stated Schur class in the quotient. -/
+theorem schur_eq_mk (μ : YoungDiagram) :
+    schur R N a μ = Ideal.Quotient.mk (circleIdeal R N a)
+      (MvPolynomial.map (algebraMap R (MvPolynomial (Fin N) R))
+        (circleSchurPolynomial R N a μ)) := by
+  apply (polynomialEquiv R N a).injective
+  rw [polynomialEquiv_schur, polynomialEquiv_mk]
+  have h : (aevalTower (parameterMap R N a) X).toRingHom.comp
+      (MvPolynomial.map (algebraMap R (MvPolynomial (Fin N) R))) = RingHom.id _ := by
+    apply MvPolynomial.ringHom_ext
+    · intro r
+      simp
+    · intro i
+      simp
+  exact (RingHom.congr_fun h _).symm
+
+@[simp] theorem schur_bot : schur R N a ⊥ = 1 := by
+  apply (polynomialEquiv R N a).injective
+  simp
+
+end CircleAlgebra
 
 end TauCeti

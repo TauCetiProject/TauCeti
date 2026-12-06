@@ -25,7 +25,9 @@ import TauCeti.LinearAlgebra.Matrix.Rank
 In a homological complex of vector spaces, a homology group has dimension at most that of the
 finite-dimensional term it is computed from (`HomologicalComplex.finrank_homology_le_finrank_X`),
 with equality, even for complexes of modules over any ring, when the differentials into and out of
-that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`). In general,
+that degree vanish (`HomologicalComplex.finrank_homology_eq_finrank_X_of_d_eq_zero`); over a
+division ring, equality holds exactly when they vanish
+(`HomologicalComplex.finrank_homology_eq_finrank_X_iff`). In general,
 the dimension of a finite-dimensional term is the sum of the dimensions of the boundaries, of the
 homology and of the image of the outgoing differential
 (`HomologicalComplex.finrank_X_eq_finrank_range_add_finrank_homology_add`).
@@ -38,7 +40,10 @@ Bases of two terms of a complex joined by a bijective differential have the same
 Let `C` be a homological complex of vector spaces over a field `F`. If `C.X j` is
 finite-dimensional, `C` is exact in degree `j` exactly when the dimensions of the images of the
 incoming and outgoing differentials add up to the dimension of `C.X j`
-(`HomologicalComplex.exactAt_iff_finrank_add_finrank`). The boundaries of a based complex vanish
+(`HomologicalComplex.exactAt_iff_finrank_add_finrank`). So two such complexes whose terms in
+degree `j` have the same dimension, and whose images of the differentials at `j` have the same
+total dimension, are exact in degree `j` together
+(`HomologicalComplex.exactAt_iff_of_finrank_range_add_eq`). The boundaries of a based complex vanish
 in a degree where its basis is empty (`HomologicalComplex.finrank_range_d_eq_zero`), so for a
 bounded based complex the signs `(-1) ^ (dim Bⱼ · f j)` have finite multiplicative support
 (`HomologicalComplex.hasFiniteMulSupport_neg_one_pow_finrank_mul`).
@@ -47,15 +52,18 @@ Let `φ : F →+* K` be a homomorphism of fields and let `D` be a complex of vec
 of the same shape. If `C` and `D` have bases in which the matrices of the differentials of `D` are
 the images under `φ` of those of `C`, then the images of the differentials have the same
 dimensions (`HomologicalComplex.finrank_range_d_eq_of_toMatrix_eq`), since rank is invariant
-under `φ` (`Matrix.rank_map`). Consequently `D` is acyclic exactly when `C` is
-(`HomologicalComplex.acyclic_iff_of_toMatrix_eq`).
+under `φ` (`Matrix.rank_map`). Consequently the homology of `D` has the same dimension as that of
+`C` in every degree (`HomologicalComplex.finrank_homology_eq_of_toMatrix_eq`), and `D` is acyclic
+exactly when `C` is (`HomologicalComplex.acyclic_iff_of_toMatrix_eq`).
 
 Let `L` be a field extension of `F` with an ordered `F`-basis `β a`, `a : Fin m`, let `C` be a
 complex of vector spaces over `L` with bases `c i`, and let `D` be a complex of vector spaces over
 `F` with bases `e i` in which the matrix of each differential is the block matrix obtained from the
 matrix of the corresponding differential of `C` by replacing each entry `x` with
 `Algebra.leftMulMatrix β x`; that is, `(D, e)` is the restriction of scalars of `(C, c)` to `F`,
-based by the vectors `β a • c i k`. Then the boundaries of `D` have `m` times the dimension of
+based by the vectors `β a • c i k`. It suffices to ask this for the differentials allowed by the
+shape, since the others vanish (`HomologicalComplex.toMatrix_d_eq_leftMulMatrix`, which holds over
+any commutative rings). Then the boundaries of `D` have `m` times the dimension of
 those of `C` (`HomologicalComplex.finrank_range_d_eq_mul_of_toMatrix_eq_leftMulMatrix`), and `D`
 is acyclic exactly when `C` is (`HomologicalComplex.acyclic_iff_of_toMatrix_eq_leftMulMatrix`).
 -/
@@ -97,6 +105,20 @@ theorem finrank_X_eq_finrank_range_add_finrank_homology_add {k : Type*} [Divisio
     (Submodule.inclusion_injective _) (C.moduleCatKerHomologyClass_surjective hl)
   omega
 
+/-- In a homological complex of vector spaces, the homology in degree `i` has the dimension of the
+finite-dimensional term `C.X i` exactly when the differentials into and out of degree `i`
+vanish. -/
+theorem finrank_homology_eq_finrank_X_iff {k : Type*} [DivisionRing k] {ι : Type*}
+    {c : ComplexShape ι} (C : HomologicalComplex (ModuleCat k) c) (i : ι)
+    [Module.Finite k (C.X i)] :
+    finrank k (C.homology i) = finrank k (C.X i) ↔ C.dTo i = 0 ∧ C.dFrom i = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ C.finrank_homology_eq_finrank_X_of_d_eq_zero i h.1 h.2⟩
+  have hX := C.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := i)
+  have h₁ : LinearMap.range (C.d (c.prev i) i).hom = ⊥ := Submodule.finrank_eq_zero.1 (by lia)
+  have h₂ : LinearMap.range (C.d i (c.next i)).hom = ⊥ := Submodule.finrank_eq_zero.1 (by lia)
+  exact ⟨ModuleCat.hom_ext (LinearMap.range_eq_bot.1 h₁),
+    ModuleCat.hom_ext (LinearMap.range_eq_bot.1 h₂)⟩
+
 /-- For a bounded based homological complex of modules over a nontrivial ring, only finitely many
 homology bases are nonempty: homology vanishes in every degree where the complex vanishes. -/
 theorem finite_homology_of_finite {R : Type*} [Ring R] [Nontrivial R] {ι : Type*}
@@ -133,6 +155,17 @@ theorem exactAt_iff_finrank_add_finrank (C : HomologicalComplex (ModuleCat F) s)
   have := Submodule.finrank_mono h
   have := Submodule.finrank_mono hle
   omega
+
+/-- Two complexes of vector spaces whose terms in degree `j` are finite-dimensional of the same
+dimension, and whose images of the incoming and outgoing differentials at `j` have the same total
+dimension, are exact in degree `j` together. -/
+theorem exactAt_iff_of_finrank_range_add_eq {C D : HomologicalComplex (ModuleCat F) s} {i j k : ι}
+    (hi : s.prev j = i) (hk : s.next j = k) [Module.Finite F (C.X j)] [Module.Finite F (D.X j)]
+    (hX : finrank F (D.X j) = finrank F (C.X j))
+    (hd : finrank F (LinearMap.range (D.d i j).hom) + finrank F (LinearMap.range (D.d j k).hom) =
+      finrank F (LinearMap.range (C.d i j).hom) + finrank F (LinearMap.range (C.d j k).hom)) :
+    D.ExactAt j ↔ C.ExactAt j := by
+  rw [exactAt_iff_finrank_add_finrank D hi hk, exactAt_iff_finrank_add_finrank C hi hk, hd, hX]
 
 /-- The boundaries vanish in a degree where the based complex vanishes. -/
 theorem finrank_range_d_eq_zero (C : ChainComplex (ModuleCat F) ℤ) {n : ℤ → ℕ}
@@ -180,25 +213,75 @@ theorem finrank_range_d_eq_of_toMatrix_eq {i j : ι}
   rw [← hC, ← hD, hd, Matrix.rank_map]
 
 /-- If, in bases indexed by the same types, the matrices of the differentials of `D` are the images
+under a homomorphism of fields `φ` of the matrices of the differentials of `C`, then every
+differential of `D` has an image of the same dimension as the corresponding differential of `C`,
+including the zero differentials between degrees that are not related by the shape. -/
+theorem finrank_range_d_eq_of_forall_toMatrix_eq
+    (hd : ∀ i j, s.Rel i j → LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+      (LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map φ) (i j : ι) :
+    finrank K (LinearMap.range (D.d i j).hom) = finrank F (LinearMap.range (C.d i j).hom) := by
+  by_cases hij : s.Rel i j
+  · exact finrank_range_d_eq_of_toMatrix_eq φ (hd i j hij)
+  · rw [D.shape i j hij, C.shape i j hij, ModuleCat.hom_zero, ModuleCat.hom_zero,
+      LinearMap.range_zero, LinearMap.range_zero, finrank_bot, finrank_bot]
+
+/-- If, in bases indexed by the same types, the matrices of the differentials of `D` are the images
+under a homomorphism of fields `φ` of the matrices of the differentials of `C`, then `D` and `C`
+have homology of the same dimension in every degree. -/
+theorem finrank_homology_eq_of_toMatrix_eq
+    (hd : ∀ i j, s.Rel i j → LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+      (LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map φ) (j : ι) :
+    finrank K (D.homology j) = finrank F (C.homology j) := by
+  have : Module.Finite F (C.X j) := .of_basis (c j)
+  have : Module.Finite K (D.X j) := .of_basis (e j)
+  have hC := C.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := j)
+  have hD := D.finrank_X_eq_finrank_range_add_finrank_homology_add rfl rfl (j := j)
+  rw [finrank_eq_card_basis (c j)] at hC
+  rw [finrank_eq_card_basis (e j), finrank_range_d_eq_of_forall_toMatrix_eq φ hd,
+    finrank_range_d_eq_of_forall_toMatrix_eq φ hd] at hD
+  omega
+
+/-- If, in bases indexed by the same types, the matrices of the differentials of `D` are the images
 under a homomorphism of fields `φ` of the matrices of the differentials of `C`, then `D` is acyclic
 exactly when `C` is. -/
 theorem acyclic_iff_of_toMatrix_eq
     (hd : ∀ i j, s.Rel i j → LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
       (LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map φ) :
     D.Acyclic ↔ C.Acyclic := by
-  have hrk (i j : ι) :
-      finrank K (LinearMap.range (D.d i j).hom) = finrank F (LinearMap.range (C.d i j).hom) := by
-    by_cases hij : s.Rel i j
-    · exact finrank_range_d_eq_of_toMatrix_eq φ (hd i j hij)
-    · rw [D.shape i j hij, C.shape i j hij, ModuleCat.hom_zero, ModuleCat.hom_zero,
-        LinearMap.range_zero, LinearMap.range_zero, finrank_bot, finrank_bot]
   refine forall_congr' fun j ↦ ?_
   have : Module.Finite F (C.X j) := .of_basis (c j)
   have : Module.Finite K (D.X j) := .of_basis (e j)
   rw [exactAt_iff_finrank_add_finrank D rfl rfl, exactAt_iff_finrank_add_finrank C rfl rfl,
-    hrk, hrk, finrank_eq_card_basis (c j), finrank_eq_card_basis (e j)]
+    finrank_range_d_eq_of_forall_toMatrix_eq φ hd, finrank_range_d_eq_of_forall_toMatrix_eq φ hd,
+    finrank_eq_card_basis (c j), finrank_eq_card_basis (e j)]
 
 end RingHom
+
+section BlockMatrix
+
+variable {A B : Type*} [CommRing A] [CommRing B] [Algebra A B] {m : ℕ} {β : Basis (Fin m) A B}
+  {C : HomologicalComplex (ModuleCat B) s} {D : HomologicalComplex (ModuleCat A) s} {n : ι → ℕ}
+  {c : ∀ i, Basis (Fin (n i)) B (C.X i)} {e : ∀ i, Basis (Fin (n i * m)) A (D.X i)}
+
+/-- If the matrix of each differential of `D` allowed by the shape is obtained from the matrix of
+the corresponding differential of `C` by replacing each entry `x` with the matrix
+`Algebra.leftMulMatrix β x` of multiplication by `x`, then the same holds for all pairs of
+degrees, both differentials vanishing otherwise. -/
+theorem toMatrix_d_eq_leftMulMatrix
+    (hd : ∀ i j, s.Rel i j → LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+      Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ A
+        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β))))
+    (i j : ι) :
+    LinearMap.toMatrix (e i) (e j) (D.d i j).hom =
+      Matrix.reindex finProdFinEquiv finProdFinEquiv (Matrix.comp _ _ _ _ A
+        ((LinearMap.toMatrix (c i) (c j) (C.d i j).hom).map (Algebra.leftMulMatrix β))) := by
+  by_cases hij : s.Rel i j
+  · exact hd i j hij
+  · rw [D.shape i j hij, C.shape i j hij]
+    ext x y
+    simp [Matrix.comp_apply]
+
+end BlockMatrix
 
 section RestrictScalars
 
@@ -240,11 +323,8 @@ theorem acyclic_iff_of_toMatrix_eq_leftMulMatrix
     D.Acyclic ↔ C.Acyclic := by
   have hm : m ≠ 0 := (Fin.pos_iff_nonempty.2 β.index_nonempty).ne'
   have hrk (i j : ι) : finrank F (LinearMap.range (D.d i j).hom) =
-      finrank L (LinearMap.range (C.d i j).hom) * m := by
-    by_cases hij : s.Rel i j
-    · exact finrank_range_d_eq_mul_of_toMatrix_eq_leftMulMatrix β (hd i j hij)
-    · rw [D.shape i j hij, C.shape i j hij, ModuleCat.hom_zero, ModuleCat.hom_zero,
-        LinearMap.range_zero, LinearMap.range_zero, finrank_bot, finrank_bot, zero_mul]
+      finrank L (LinearMap.range (C.d i j).hom) * m :=
+    finrank_range_d_eq_mul_of_toMatrix_eq_leftMulMatrix β (toMatrix_d_eq_leftMulMatrix hd i j)
   refine forall_congr' fun j ↦ ?_
   have : Module.Finite F (D.X j) := .of_basis (e j)
   have : Module.Finite L (C.X j) := .of_basis (c j)

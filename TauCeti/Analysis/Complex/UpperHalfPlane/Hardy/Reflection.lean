@@ -165,7 +165,7 @@ theorem lintegral_rpow_eNorm_le_lowerHalfPlaneHardyNorm_rpow {p : ℝ} (hp : 0 <
     Complex.conj_I, mul_neg, neg_mul] using h
 
 /-- The lower Hardy point bound at `z` uses the height `-Im z`. -/
-theorem MemLowerHalfPlaneHardy.rpow_norm_le {p : ℝ} (hp : 1 ≤ p)
+theorem MemLowerHalfPlaneHardy.rpow_norm_le {p : ℝ} (hp : 0 < p)
     (hF : MemLowerHalfPlaneHardy (ENNReal.ofReal p) F) {z : ℂ} (hz : z.im < 0) :
     ‖F z‖ ^ p ≤
       2 * (lowerHalfPlaneHardyNorm (ENNReal.ofReal p) F).toReal ^ p / (π * (-z.im)) := by

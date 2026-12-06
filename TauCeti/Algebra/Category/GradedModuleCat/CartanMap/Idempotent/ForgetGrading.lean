@@ -8,7 +8,7 @@ module
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Head
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Idempotent.Projective.Basic
 public import TauCeti.Algebra.Category.GradedModuleCat.CartanMap.Specialization
-public import TauCeti.RepresentationTheory.GrothendieckGroup.CartanMatrix
+public import TauCeti.RepresentationTheory.GrothendieckGroup.Cartan.Basic
 
 /-!
 # Forgetting a nonnegative grading with split or semisimple degree-zero part
@@ -135,7 +135,7 @@ theorem gradedIdempotentHeadForgetK0Equiv_mk_of (M : (gradedFiniteModules 𝒜).
     gradedIdempotentHeadForgetK0Equiv hneg he he₀ hspan hne
         (LaurentSpecialization.mk 1 (LaurentK0.of.{uA} _ M)) =
       ExactK0.of.{uA} ((gradedFiniteModulesForget 𝒜).obj M) := by
-  rw [← LinearEquiv.coe_coe, gradedIdempotentHeadForgetK0Equiv_toLinearMap]
+  rw [← LinearEquiv.coe_toLinearMap, gradedIdempotentHeadForgetK0Equiv_toLinearMap]
   exact gradedFiniteModulesForgetK0_mk_of 𝒜 M
 
 /-- The inverse sends the class of an ordinary idempotent head to its graded class at `q = 1`. -/
@@ -208,7 +208,7 @@ theorem gradedIdempotentHeadForgetK0EquivOfPrimitive_mk_of
     gradedIdempotentHeadForgetK0EquivOfPrimitive hneg he he₀ hprim hnoniso
         (LaurentSpecialization.mk 1 (LaurentK0.of.{uA} _ M)) =
       ExactK0.of.{uA} ((gradedFiniteModulesForget 𝒜).obj M) := by
-  rw [← LinearEquiv.coe_coe, gradedIdempotentHeadForgetK0EquivOfPrimitive_toLinearMap]
+  rw [← LinearEquiv.coe_toLinearMap, gradedIdempotentHeadForgetK0EquivOfPrimitive_toLinearMap]
   exact gradedFiniteModulesForgetK0_mk_of 𝒜 M
 
 /-- The inverse sends the class of an ordinary head to its graded class at `q = 1`. -/

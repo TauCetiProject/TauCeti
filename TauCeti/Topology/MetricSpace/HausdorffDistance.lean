@@ -20,7 +20,15 @@ For a nonempty set in a pseudometric space, the extended distance `Metric.infEDi
 infimum `sInf ((fun z ↦ infDist z T) '' S)` agrees with `(⨅ z ∈ S, ⨅ ζ ∈ T, edist z ζ).toReal`
 (`Metric.sInf_image_infDist_eq_toReal_biInf`), including when `S` or `T` is empty.
 In a seminormed group, `Metric.infDist x s` is the infimum of the norms `‖x - y‖` over `y ∈ s`
-(`Metric.infDist_eq_iInf_norm_sub`).
+(`Metric.infDist_eq_iInf_norm_sub`); for a set containing `0`, such as a pointed cone, it is at
+most the norm, `infDist x s ≤ ‖x‖` (`Metric.infDist_le_norm_of_zero_mem`). A bound
+`r ≤ C * dist x y` at every point `y` of a nonempty set passes to `r ≤ C * infDist x s`
+(`Metric.le_mul_infDist`); this is how quasi-optimality estimates against every element of a
+subspace become estimates against the distance to it. On a bounded set the distance to the
+complement is bounded (`Bornology.IsBounded.exists_forall_infDist_compl_le`), and at a point of an
+open set with nonempty complement it is positive (`IsOpen.infDist_compl_pos`).
+The distance from the center to a nonempty sphere is its radius
+(`Metric.infDist_center_sphere`).
 
 Hausdorff convergence to zero passes along chains of sets: if `A i` approaches `B i` and `B i`
 approaches `Z` in the Hausdorff extended distance, then `A i` approaches `Z`
@@ -38,7 +46,9 @@ conventions for `hausdorffDist` and for the real supremum of an unbounded family
 A `K`-Lipschitz map with `K ≠ 0` multiplies the extended distance from a point to a set, and the
 Hausdorff extended distance between two sets, by at most `K`
 (`LipschitzWith.infEDist_image_le`, `LipschitzWith.hausdorffEDist_image_le`). This is what makes
-the union-of-images operator of an iterated function system a contraction.
+the union-of-images operator of an iterated function system a contraction. Between pseudometric
+spaces, a `K`-Lipschitz map sending a nonempty set `s` into `t` satisfies
+`infDist (f x) t ≤ K * infDist x s` (`LipschitzWith.infDist_le_mul_infDist_of_mapsTo`).
 
 A continuous map from a nonempty compact space into a pseudometric space has a nearest point to
 every point: some value of the map minimises the distance to it
@@ -49,6 +59,9 @@ an open set `O` wherever `d x = 0` on a compact `K`, with `d` and `A` continuous
 point close to `A x` at a point `x ∈ K` where `d x` is small lies in `O`
 (`IsCompact.exists_pos_forall_mem_of_norm_le`). The proof bounds `‖d x‖ + infDist (A x) Oᶜ` below
 on `K`.
+
+On a compact set disjoint from a closed set `s`, the inverse extended distance
+`(infEDist x s)⁻¹` is bounded (`IsCompact.exists_forall_inv_infEDist_le`).
 
 For an isometry `ι : Z → E` and a dense set `D ⊆ Z`, every point `y : E` has a point `z ∈ D`
 whose distance to each `s : Z` is at most `2 * dist (ι s) y` plus any prescribed positive slack
@@ -62,6 +75,15 @@ open Filter Set Topology
 open scoped ENNReal NNReal
 
 namespace Metric
+
+/-- The distance from the center to a nonempty sphere is its radius. -/
+@[simp]
+theorem infDist_center_sphere {X : Type*} [PseudoMetricSpace X] {c : X} {r : ℝ}
+    (h : (sphere c r).Nonempty) : infDist c (sphere c r) = r := by
+  refine le_antisymm ?_
+    ((le_infDist h).mpr fun _ hz ↦ (mem_sphere'.mp hz).ge)
+  obtain ⟨y, hy⟩ := h
+  exact (infDist_le_dist_of_mem hy).trans_eq (mem_sphere'.mp hy)
 
 /-- For a nonempty set in a pseudometric space, the extended distance to it equals a nonnegative
 real number exactly when the real distance does. -/
@@ -90,6 +112,38 @@ theorem sInf_image_infDist_eq_toReal_biInf {X : Type*} [PseudoMetricSpace X] (S 
 theorem infDist_eq_iInf_norm_sub {E : Type*} [SeminormedAddCommGroup E] {s : Set E} {x : E} :
     infDist x s = ⨅ y : s, ‖x - y‖ := by
   simp [infDist_eq_iInf, dist_eq_norm]
+
+/-- **The distance to a set containing `0` is at most the norm**: `dist(x, s) ≤ ‖x‖`. This applies
+to pointed cones. -/
+theorem infDist_le_norm_of_zero_mem {E : Type*} [SeminormedAddCommGroup E] {s : Set E}
+    (hs : (0 : E) ∈ s) (x : E) : infDist x s ≤ ‖x‖ := by
+  simpa using infDist_le_dist_of_mem hs (x := x)
+
+/-- A bound `r ≤ C * dist x y` holding for every point `y` of a nonempty set `s`
+passes to the distance from `x` to `s`: `r ≤ C * infDist x s`. For `C = 1` this is one direction
+of Mathlib's `Metric.le_infDist`. -/
+theorem le_mul_infDist {X : Type*} [PseudoMetricSpace X] {x : X} {s : Set X} {r C : ℝ}
+    (hs : s.Nonempty) (h : ∀ y ∈ s, r ≤ C * dist x y) : r ≤ C * infDist x s := by
+  rcases le_or_gt 0 C with hC | hC
+  · have : Nonempty s := hs.to_subtype
+    rw [infDist_eq_iInf, Real.mul_iInf_of_nonneg hC]
+    exact le_ciInf fun y ↦ h y y.property
+  · obtain ⟨y, hy⟩ := hs
+    exact (h y hy).trans (mul_le_mul_of_nonpos_left (infDist_le_dist_of_mem hy) hC.le)
+
+/-- On a bounded set the distance to the complement is bounded. If the complement is empty the
+distance is `0`; otherwise it is at most the distance to any point of the complement. -/
+theorem _root_.Bornology.IsBounded.exists_forall_infDist_compl_le {X : Type*} [PseudoMetricSpace X]
+    {s : Set X} (hs : Bornology.IsBounded s) : ∃ D : ℝ, ∀ x ∈ s, infDist x sᶜ ≤ D := by
+  rcases sᶜ.eq_empty_or_nonempty with h | ⟨y, hy⟩
+  · exact ⟨0, fun x _ => by simp [h]⟩
+  obtain ⟨r, hr⟩ := hs.subset_closedBall y
+  exact ⟨r, fun x hx => (infDist_le_dist_of_mem hy).trans (mem_closedBall.1 (hr hx))⟩
+
+/-- A point of an open set is at positive distance from its complement, when that is nonempty. -/
+theorem _root_.IsOpen.infDist_compl_pos {X : Type*} [PseudoMetricSpace X] {s : Set X}
+    (hs : IsOpen s) (hne : sᶜ.Nonempty) {x : X} (hx : x ∈ s) : 0 < infDist x sᶜ :=
+  (hs.isClosed_compl.notMem_iff_infDist_pos hne).1 fun h => h hx
 
 variable {X ι : Type*} [PseudoEMetricSpace X] {l : Filter ι}
 
@@ -189,6 +243,20 @@ theorem hausdorffEDist_image_le (hf : LipschitzWith K f) (hK : K ≠ 0) (s t : S
 
 end LipschitzWith
 
+namespace LipschitzWith
+
+open Metric
+
+/-- A `K`-Lipschitz map sending a nonempty set `s` into `t` multiplies the distance to the set by
+at most `K`: `infDist (f x) t ≤ K * infDist x s`. Nonemptiness of `s` is needed, since
+`infDist x ∅ = 0`. -/
+theorem infDist_le_mul_infDist_of_mapsTo {X Y : Type*} [PseudoMetricSpace X]
+    [PseudoMetricSpace Y] {K : ℝ≥0} {f : X → Y} (hf : LipschitzWith K f) {s : Set X} {t : Set Y}
+    (hst : MapsTo f s t) (hs : s.Nonempty) (x : X) : infDist (f x) t ≤ K * infDist x s :=
+  le_mul_infDist hs fun _ hy ↦ (infDist_le_dist_of_mem (hst hy)).trans (hf.dist_le_mul _ _)
+
+end LipschitzWith
+
 /-- A continuous map `g` from a nonempty compact space into a pseudometric space has a nearest point
 to every `y`: some value `g x` minimises the distance from `y` to the values of `g`. -/
 theorem Continuous.exists_isMinOn_dist {X Y : Type*} [TopologicalSpace X] [CompactSpace X]
@@ -232,6 +300,17 @@ theorem IsCompact.exists_pos_forall_mem_of_norm_le {X F Y : Type*} [TopologicalS
     (infDist_le_dist_of_mem (hyS : y ∈ S)).trans_eq (dist_comm _ _)
   linarith [hmK x hx]
 
+open Metric in
+/-- The inverse distance to a closed set is bounded on a compact set disjoint from it. -/
+theorem IsCompact.exists_forall_inv_infEDist_le {X : Type*} [PseudoEMetricSpace X] {L s : Set X}
+    (hL : IsCompact L) (hs : IsClosed s) (hLs : Disjoint L s) :
+    ∃ C : ℝ≥0, ∀ x ∈ L, (infEDist x s)⁻¹ ≤ C := by
+  obtain ⟨r, hr, hrL⟩ := exists_pos_forall_lt_edist hL hs hLs
+  refine ⟨r⁻¹, fun x hx ↦ ?_⟩
+  have hle : (r : ℝ≥0∞) ≤ infEDist x s := le_infEDist.2 fun y hy ↦ (hrL x hx y hy).le
+  rw [ENNReal.coe_inv hr.ne']
+  exact ENNReal.inv_le_inv.2 hle
+
 /-- For an isometry `ι : Z → E` of a nonempty space, a dense set `D ⊆ Z`, every `y : E` and every
 `r > 0`, there is `z ∈ D` with `dist s z ≤ 2 * dist (ι s) y + r` for every `s : Z`. -/
 theorem Isometry.exists_mem_dist_le_two_mul_dist_add {Z E : Type*} [PseudoMetricSpace Z]
@@ -249,3 +328,16 @@ theorem Isometry.exists_mem_dist_le_two_mul_dist_add {Z E : Type*} [PseudoMetric
     rw [dist_comm]
     exact Metric.infDist_le_dist_of_mem (mem_range_self s)
   linarith
+
+open Metric Set in
+/-- The extended distance of a real point from a lower half-line is its positive excess
+above the endpoint. -/
+@[simp] theorem Real.infEDist_Iic (c x : ℝ) :
+    infEDist x (Iic c) = ENNReal.ofReal (x - c) := by
+  by_cases h : x ≤ c
+  · rw [infEDist_zero_of_mem h, ENNReal.ofReal_of_nonpos (sub_nonpos.mpr h)]
+  refine le_antisymm ?_ (le_infEDist.mpr fun y hy ↦ ?_)
+  · simpa [edist_dist, Real.dist_eq, abs_of_nonneg (sub_nonneg.mpr (le_of_not_ge h))]
+      using infEDist_le_edist_of_mem (x := x) (mem_Iic.mpr (le_refl c))
+  · rw [edist_dist, Real.dist_eq]
+    exact ENNReal.ofReal_le_ofReal ((sub_le_sub_left hy x).trans (le_abs_self _))

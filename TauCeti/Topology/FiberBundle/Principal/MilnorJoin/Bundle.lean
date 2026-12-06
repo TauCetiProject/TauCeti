@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.FiberBundle.Principal.Basic
-public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Basic
+public import TauCeti.Topology.FiberBundle.Principal.MilnorJoin.Contractible
 public import TauCeti.Topology.PartitionOfUnity.Shrink
 import Mathlib.Topology.LocalAtTarget
 import TauCeti.Topology.Algebra.GroupAction.Quotient
@@ -625,11 +625,11 @@ variable {G : Type u} {H : Type v} [Group G] [Group H] [TopologicalSpace G] [Top
 
 private def milnorTotalSpaceMulActionHom (φ : G →ₜ* H) :
     MilnorTotalSpace G →ₑ[fun g : Gᵐᵒᵖ ↦ MulOpposite.op (φ g.unop)] MilnorTotalSpace H where
-  toFun := MilnorTotalSpace.map (φ : C(G, H))
+  toFun := MilnorTotalSpace.map φ.toContinuousMap
   map_smul' g p := by simpa using MilnorTotalSpace.map_op_smul φ g.unop p
 
 private theorem milnorTotalSpaceMulActionHom_apply (φ : G →ₜ* H) (p : MilnorTotalSpace G) :
-    φ.milnorTotalSpaceMulActionHom p = MilnorTotalSpace.map (φ : C(G, H)) p :=
+    φ.milnorTotalSpaceMulActionHom p = MilnorTotalSpace.map φ.toContinuousMap p :=
   rfl
 
 /-- A continuous group homomorphism `φ : G →ₜ* H` induces a continuous map
@@ -640,14 +640,14 @@ def milnorClassifyingSpaceMap (φ : G →ₜ* H) :
   continuous_toFun := by
     rw [(isQuotientMap_milnorClassifyingSpaceProj G).continuous_iff]
     have hcomp : φ.milnorTotalSpaceMulActionHom.orbitRelQuotientMap ∘ milnorClassifyingSpaceProj G =
-        milnorClassifyingSpaceProj H ∘ MilnorTotalSpace.map (φ : C(G, H)) :=
+        milnorClassifyingSpaceProj H ∘ MilnorTotalSpace.map φ.toContinuousMap :=
       funext fun p ↦ φ.milnorTotalSpaceMulActionHom.orbitRelQuotientMap_mk p
     exact hcomp ▸ (continuous_milnorClassifyingSpaceProj H).comp
-      (MilnorTotalSpace.map (φ : C(G, H))).continuous
+      (MilnorTotalSpace.map φ.toContinuousMap).continuous
 
 @[simp] theorem milnorClassifyingSpaceMap_proj (φ : G →ₜ* H) (p : MilnorTotalSpace G) :
     φ.milnorClassifyingSpaceMap (milnorClassifyingSpaceProj G p) =
-      milnorClassifyingSpaceProj H (MilnorTotalSpace.map (φ : C(G, H)) p) :=
+      milnorClassifyingSpaceProj H (MilnorTotalSpace.map φ.toContinuousMap p) :=
   φ.milnorTotalSpaceMulActionHom.orbitRelQuotientMap_mk p
 
 @[simp] theorem milnorClassifyingSpaceMap_basepoint (φ : G →ₜ* H) :
@@ -681,7 +681,7 @@ def milnorClassifyingSpaceMap (φ : G →ₜ* H) :
         rw [MulActionHom.comp_apply, milnorTotalSpaceMulActionHom_apply,
           milnorTotalSpaceMulActionHom_apply, milnorTotalSpaceMulActionHom_apply]
         exact congrArg (· p)
-          (MilnorTotalSpace.map_comp (ψ : C(H, K)) (φ : C(G, H)))
+          (MilnorTotalSpace.map_comp ψ.toContinuousMap φ.toContinuousMap)
     exact (congrArg MulActionHom.orbitRelQuotientMap h).trans
       (MulActionHom.orbitRelQuotientMap_comp _ _)
 
