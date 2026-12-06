@@ -29,13 +29,14 @@ classes `x i : Ext^d(Q(W i), F)` glue uniquely to a class on `s.sup W`, and ther
 
 ## Main results
 
-* `CategoryTheory.Abelian.Ext.eq_zero_of_mayerVietoris_shortExact` and
+* `CategoryTheory.Abelian.Ext.eq_zero_of_mayerVietoris_shortExact`,
+  `CategoryTheory.Abelian.Ext.eq_of_mayerVietoris_shortExact`, and
   `CategoryTheory.Abelian.Ext.exists_glued_of_mayerVietoris_shortExact`: single Mayer–Vietoris
   uniqueness (in degrees `≤ d`) and gluing (in degree `d`) for a short exact `CommSq.shortComplex`.
 * `CategoryTheory.Abelian.Ext.mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp` and
   `CategoryTheory.Abelian.Ext.eq_of_mk₀_map_homOfLE_comp_eq`: composition and equality reflection
   for `Ext` restrictions along `Q.map (homOfLE _)` on any preorder.
-* `CategoryTheory.Abelian.Ext.eq_zero_and_exists_glued_finset_sup`: simultaneous uniqueness in
+* `CategoryTheory.Abelian.Ext.eq_and_exists_glued_finset_sup`: simultaneous uniqueness in
   degrees `n ≤ d` and gluing in degree `d` over `s.sup W`.
 * `CategoryTheory.Abelian.Ext.existsUnique_glued_finset_sup` and
   `CategoryTheory.Abelian.Ext.existsUnique_glued_of_isExtEquivFor`: unique gluing over `s.sup W`
@@ -71,9 +72,22 @@ theorem eq_zero_of_mayerVietoris_shortExact {D A B E F : 𝒜} {i₁ : D ⟶ A} 
     {z : Ext.{t} E F n} (hz₁ : (Ext.mk₀ j₁).comp z (zero_add n) = 0)
     (hz₂ : (Ext.mk₀ j₂).comp z (zero_add n) = 0) : z = 0 := by
   have hgz : (Ext.mk₀ sq.shortComplex.g).comp z (zero_add n) = 0 := by
-    apply Ext.biprod_ext <;> simp [← Ext.comp_assoc_of_first_deg_zero, Ext.mk₀_comp_mk₀, hz₁, hz₂]
+    apply Ext.biprod_ext <;> simp [hz₁, hz₂]
   exact hS.precomp_mk₀_g_injective F (fun m hm w ↦ ⟨0, (hvanish m (by lia)).elim _ _⟩)
     (by simpa using hgz)
+
+/-- Two-class uniqueness in degrees `n ≤ d` for a Mayer–Vietoris short exact sequence: if
+`Ext^m(D, F)` vanishes for all `m < d`, then two classes in `Ext^n(E, F)` with equal restrictions
+to `A` and `B` are equal. -/
+theorem eq_of_mayerVietoris_shortExact {D A B E F : 𝒜} {i₁ : D ⟶ A} {i₂ : D ⟶ B}
+    {j₁ : A ⟶ E} {j₂ : B ⟶ E} {sq : CommSq i₁ i₂ j₁ j₂} (hS : sq.shortComplex.ShortExact)
+    {d : ℕ} (hvanish : ∀ m < d, Subsingleton (Ext.{t} D F m)) {n : ℕ} (hn : n ≤ d)
+    {z z' : Ext.{t} E F n}
+    (hz₁ : (Ext.mk₀ j₁).comp z (zero_add n) = (Ext.mk₀ j₁).comp z' (zero_add n))
+    (hz₂ : (Ext.mk₀ j₂).comp z (zero_add n) = (Ext.mk₀ j₂).comp z' (zero_add n)) : z = z' :=
+  sub_eq_zero.mp <| eq_zero_of_mayerVietoris_shortExact hS hvanish hn
+    (by rw [sub_eq_add_neg, Ext.comp_add, Ext.comp_neg, hz₁, add_neg_cancel])
+    (by rw [sub_eq_add_neg, Ext.comp_add, Ext.comp_neg, hz₂, add_neg_cancel])
 
 /-- Gluing in degree `d` for a Mayer–Vietoris short exact sequence: compatible classes on `A` and
 `B` lift to a class on `E`. -/
@@ -86,15 +100,13 @@ theorem exists_glued_of_mayerVietoris_shortExact {D A B E F : 𝒜} {i₁ : D �
   let x : Ext.{t} (A ⊞ B) F d :=
     (Ext.mk₀ biprod.fst).comp x₁ (zero_add d) + (Ext.mk₀ biprod.snd).comp x₂ (zero_add d)
   have hfx : (Ext.mk₀ sq.shortComplex.f).comp x (zero_add d) = 0 := by
-    simp [x, Ext.comp_add, ← Ext.comp_assoc_of_first_deg_zero, Ext.mk₀_comp_mk₀, hcompat]
+    simp [x, Ext.comp_add, hcompat]
   obtain ⟨z, hz⟩ := Ext.contravariant_sequence_exact₂ hS F x hfx
   refine ⟨z, ?_, ?_⟩
   · have h1 := congrArg (fun u ↦ (Ext.mk₀ biprod.inl).comp u (zero_add d)) hz
-    simpa [x, Ext.comp_add, ← Ext.comp_assoc_of_first_deg_zero, Ext.mk₀_comp_mk₀,
-      CommSq.shortComplex_g, biprod.inl_desc, biprod.inl_fst, biprod.inl_snd] using h1
+    simpa [x, Ext.comp_add, CommSq.shortComplex_g] using h1
   · have h2 := congrArg (fun u ↦ (Ext.mk₀ biprod.inr).comp u (zero_add d)) hz
-    simpa [x, Ext.comp_add, ← Ext.comp_assoc_of_first_deg_zero, Ext.mk₀_comp_mk₀,
-      CommSq.shortComplex_g, biprod.inr_desc, biprod.inr_fst, biprod.inr_snd] using h2
+    simpa [x, Ext.comp_add, CommSq.shortComplex_g] using h2
 
 end Step
 
@@ -108,7 +120,7 @@ theorem mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp {X Y Z : P} (h₁ : X ≤ 
     {F : 𝒜} {n : ℕ} (z : Ext.{t} (Q.obj Z) F n) :
     (Ext.mk₀ (Q.map (homOfLE h₁))).comp ((Ext.mk₀ (Q.map (homOfLE h₂))).comp z (zero_add n))
       (zero_add n) = (Ext.mk₀ (Q.map (homOfLE (h₁.trans h₂)))).comp z (zero_add n) := by
-  rw [← Ext.comp_assoc_of_first_deg_zero, Ext.mk₀_comp_mk₀, ← Q.map_comp, homOfLE_comp]
+  rw [Ext.mk₀_comp_mk₀_assoc, ← Q.map_comp, homOfLE_comp]
 
 /-- If `X = Y` in a preorder, restriction along `Q.map (homOfLE h.ge)` is injective on `Ext`. -/
 theorem eq_of_mk₀_map_homOfLE_comp_eq {X Y : P} (h : X = Y) {F : 𝒜} {n : ℕ}
@@ -127,7 +139,7 @@ variable {P : Type uP} [DistribLattice P] [OrderBot P] {𝒜 : Type u} [Category
 
 /-- Simultaneous uniqueness (in degrees `n ≤ d`) and gluing (in degree `d`) over a finite supremum
 `s.sup W` in a distributive lattice `P`. -/
-theorem eq_zero_and_exists_glued_finset_sup (hbot : IsZero (Q.obj ⊥))
+theorem eq_and_exists_glued_finset_sup (hbot : IsZero (Q.obj ⊥))
     (hmv : ∀ A B : P, (Q.commSq_map_homOfLE_inf_sup A B).shortComplex.ShortExact)
     {F : 𝒜} {d : ℕ} (S : Set P) (hS : InfClosed S)
     (hvanish : ∀ A ∈ S, ∀ m < d, Subsingleton (Ext.{t} (Q.obj A) F m)) {ι : Type*}
@@ -149,7 +161,7 @@ theorem eq_zero_and_exists_glued_finset_sup (hbot : IsZero (Q.obj ⊥))
     exact (Finset.sup_empty (f := W) ▸ TauCeti.subsingleton_ext_of_isZero_left hbot F n).elim z z'
   | @insert a s ha ih =>
     have hD : W a ⊓ s.sup W = s.sup (fun i ↦ W a ⊓ W i) :=
-      Finset.apply_sup_eq_sup_comp (W a ⊓ ·) (fun b c ↦ inf_sup_left (W a) b c) (inf_bot_eq _)
+      Finset.sup_inf_distrib_left s W (W a)
     have hW_inter : ∀ i ∈ s, W a ⊓ W i ∈ S :=
       fun i hi ↦ hS (hW a (Finset.mem_insert_self a s)) (hW i (Finset.mem_insert_of_mem hi))
     obtain ⟨inj_inter, -⟩ := ih (fun i ↦ W a ⊓ W i) hW_inter (fun _ ↦ 0) (fun _ _ _ _ ↦ by simp)
@@ -162,24 +174,22 @@ theorem eq_zero_and_exists_glued_finset_sup (hbot : IsZero (Q.obj ⊥))
         (Ext.mk₀ (Q.map (homOfLE (inf_le_left : W a ⊓ s.sup W ≤ W a)))).comp (x a) (zero_add d) =
         (Ext.mk₀ (Q.map (homOfLE (inf_le_right : W a ⊓ s.sup W ≤ s.sup W)))).comp yA
           (zero_add d) := by
+      -- Both sides agree after restricting to each `W a ⊓ W i`, since `yA` restricts to `x i`.
       refine eq_of_mk₀_map_homOfLE_comp_eq Q hD (inj_inter d le_rfl fun i hi ↦ ?_)
-      rw [mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp, mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp,
-        mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp, mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp,
-        ← mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp Q (inf_le_right : W a ⊓ W i ≤ W i)
+      simp only [mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp]
+      rw [← mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp Q (inf_le_right : W a ⊓ W i ≤ W i)
           (Finset.le_sup hi), hyA i hi,
         hx a (Finset.mem_insert_self a s) i (Finset.mem_insert_of_mem hi)]
     obtain ⟨z₀, hz₀, hzA⟩ :=
       exists_glued_of_mayerVietoris_shortExact (hmv (W a) (s.sup W)) (x a) yA hcompat
     have hsup : (insert a s).sup W = W a ⊔ s.sup W := Finset.sup_insert
-    refine ⟨fun n hn z z' hz ↦ sub_eq_zero.mp (eq_of_mk₀_map_homOfLE_comp_eq Q hsup <| by
-        rw [Ext.comp_zero]
-        refine eq_zero_of_mayerVietoris_shortExact (hmv (W a) (s.sup W)) hD_vanish hn ?_ ?_
-        · rw [mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp, sub_eq_add_neg, Ext.comp_add,
-            Ext.comp_neg, hz a (Finset.mem_insert_self a s), add_neg_cancel]
-        · refine inj_A n hn (z' := 0) fun i hi ↦ ?_
-          rw [Ext.comp_zero, mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp,
-            mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp, sub_eq_add_neg, Ext.comp_add, Ext.comp_neg,
-            hz i (Finset.mem_insert_of_mem hi), add_neg_cancel]),
+    refine ⟨fun n hn z z' hz ↦ eq_of_mk₀_map_homOfLE_comp_eq Q hsup <|
+        eq_of_mayerVietoris_shortExact (hmv (W a) (s.sup W)) hD_vanish hn
+          (by simp only [mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp]
+              exact hz a (Finset.mem_insert_self a s))
+          (inj_A n hn fun i hi ↦ by
+            simp only [mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp]
+            exact hz i (Finset.mem_insert_of_mem hi)),
       (Ext.mk₀ (Q.map (homOfLE hsup.le))).comp z₀ (zero_add d), fun i hi ↦ ?_⟩
     rcases Finset.mem_insert.mp hi with rfl | his
     · rw [mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp, hz₀]
@@ -200,7 +210,7 @@ theorem existsUnique_glued_finset_sup (hbot : IsZero (Q.obj ⊥))
       ∀ i (hi : i ∈ s), (Ext.mk₀ (Q.map (homOfLE (Finset.le_sup hi)))).comp y
         (zero_add d) = x i := by
   obtain ⟨huniq, y, hy⟩ :=
-    eq_zero_and_exists_glued_finset_sup Q hbot hmv S hS hvanish s W hW x hx
+    eq_and_exists_glued_finset_sup Q hbot hmv S hS hvanish s W hW x hx
   exact ⟨y, hy, fun y' hy' ↦ huniq d le_rfl fun i hi ↦ (hy' i hi).trans (hy i hi).symm⟩
 
 /-- Unique gluing in degree `d` transferred along an `Ext`-equivalence `α : Q(s.sup W) ⟶ Z`. -/
@@ -219,12 +229,11 @@ theorem existsUnique_glued_of_isExtEquivFor (hbot : IsZero (Q.obj ⊥))
   obtain ⟨z, hz, hz_uniq⟩ := existsUnique_glued_finset_sup Q hbot hmv S hS hvanish s W hW x hx
   obtain ⟨y, hy⟩ := (hα.bijective d).surjective z
   refine ⟨y, fun i hi ↦ ?_, fun y' hy' ↦ (hα.bijective d).injective ?_⟩
-  · rw [← Ext.mk₀_comp_mk₀, Ext.comp_assoc_of_first_deg_zero]
+  · rw [← Ext.mk₀_comp_mk₀_assoc]
     exact (congrArg (fun u ↦ (Ext.mk₀ _).comp u (zero_add d)) hy).trans (hz i hi)
   · rw [hy]
     refine hz_uniq ((Ext.mk₀ α).precomp F (zero_add d) y') fun i hi ↦ ?_
-    rw [Ext.precomp, Ext.bilinearComp_apply_apply, ← Ext.comp_assoc_of_first_deg_zero,
-      Ext.mk₀_comp_mk₀]
+    rw [Ext.precomp, Ext.bilinearComp_apply_apply, Ext.mk₀_comp_mk₀_assoc]
     exact hy' i hi
 
 end Lattice

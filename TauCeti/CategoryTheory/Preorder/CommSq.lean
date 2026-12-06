@@ -28,6 +28,6 @@ theorem commSq_map_homOfLE_inf_sup {P : Type*} [Lattice P] {𝒜 : Type*} [Categ
       (Q.map (homOfLE (inf_le_right : A ⊓ B ≤ B)))
       (Q.map (homOfLE (le_sup_left : A ≤ A ⊔ B)))
       (Q.map (homOfLE (le_sup_right : B ≤ A ⊔ B))) :=
-  ⟨by rw [← Q.map_comp, ← Q.map_comp, homOfLE_comp, homOfLE_comp]⟩
+  Q.map_commSq (CommSq.mk (Subsingleton.elim _ _))
 
 end CategoryTheory.Functor
