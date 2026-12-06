@@ -348,7 +348,8 @@ theorem _root_.MeasureTheory.MemLp.continuous_integral_schwartzMap_smul {u : E �
     ContinuousLinearMap.lpPairing_eq_integral, ContinuousLinearMap.flip_apply,
     ContinuousLinearMap.lsmul_apply]
   refine integral_congr_ae ?_
-  filter_upwards [hu.coeFn_toLp, φ.coeFn_toLp (1 - p⁻¹)⁻¹ μ] with x hux hφx
+  filter_upwards [hu.coeFn_toLp,
+    φ.coeFn_toLp (ENNReal.inv_ne_zero.2 (ENNReal.sub_ne_top ENNReal.one_ne_top)) μ] with x hux hφx
   rw [hux, hφx]
 
 end Pairing

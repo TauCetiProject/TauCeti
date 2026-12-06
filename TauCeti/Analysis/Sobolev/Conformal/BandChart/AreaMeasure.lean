@@ -306,6 +306,7 @@ theorem memLp_inv_sqrt_smul_areaMeasure_and_eLpNorm_le (hρ : AEMeasurable ρ (v
     refine eLpNorm_le_of_lintegral_rpow_le hp0 hp' hfm
       ((Φ.lintegral_enorm_inv_sqrt_smul_rpow_le hρ hq2 hc hm hg0 hgc hρm).trans_eq ?_)
     rw [ENNReal.ofReal_rpow_of_nonneg hL hq0.le, hLq]
-  exact ⟨hle.trans_lt ENNReal.ofReal_lt_top, ENNReal.toReal_le_of_le_ofReal hL hle⟩
+  exact ⟨(memLp_iff_eLpNorm_of_ne_zero hp0).2 (hle.trans_lt ENNReal.ofReal_lt_top),
+    ENNReal.toReal_le_of_le_ofReal hL hle⟩
 
 end TauCeti.ConformalBandChart
