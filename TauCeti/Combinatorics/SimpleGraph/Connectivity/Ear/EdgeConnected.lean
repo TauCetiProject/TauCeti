@@ -37,8 +37,10 @@ ear decomposition of a subgraph to one of `⊤` with the same initial subgraph.
 * `SimpleGraph.IsEdgeConnected.exists_earDecomposition_initial_eq_singletonSubgraph`: such a graph
   has an ear decomposition of `⊤` starting at any prescribed vertex.
 * `SimpleGraph.isEdgeConnected_two_iff_exists_earDecomposition_initial_eq_singletonSubgraph`,
-  `SimpleGraph.isEdgeConnected_two_iff_nonempty_earDecomposition`: the ear characterizations of
-  `2`-edge-connected simple graphs with finitely many edges.
+  `SimpleGraph.isEdgeConnected_two_iff_nonempty_earDecomposition`,
+  `SimpleGraph.connected_and_forall_not_isBridge_iff_nonempty_earDecomposition`: the ear
+  characterizations of `2`-edge-connected and bridgeless connected simple graphs with finitely many
+  edges.
 
 ## References
 
@@ -163,5 +165,33 @@ theorem isEdgeConnected_two_iff_nonempty_earDecomposition [Finite G.edgeSet] [No
   ⟨fun hG ↦
       (hG.exists_earDecomposition_initial_eq_singletonSubgraph (Classical.arbitrary V)).nonempty,
     fun ⟨d⟩ ↦ d.isEdgeConnected_two⟩
+
+/-- A simple graph with finitely many edges is connected and has no bridge among its actual edges if
+and only if `⊤ : G.Subgraph` admits an ear decomposition. No separate `[Nonempty V]` or `[Finite V]`
+assumption is needed, since under `[Finite G.edgeSet]` both sides imply `Nonempty V` and
+`Finite V`. -/
+theorem connected_and_forall_not_isBridge_iff_nonempty_earDecomposition [Finite G.edgeSet] :
+    (G.Connected ∧ ∀ e ∈ G.edgeSet, ¬G.IsBridge e) ↔
+      Nonempty (G.EarDecomposition (⊤ : G.Subgraph)) := by
+  constructor
+  · rintro ⟨hconn, hnb⟩
+    have : Nonempty V := hconn.nonempty
+    refine isEdgeConnected_two_iff_nonempty_earDecomposition.mp
+      (isEdgeConnected_two_iff_forall_not_isBridge.mpr fun e ↦ ?_)
+    by_cases he : e ∈ G.edgeSet
+    · exact hnb e he
+    · induction e using Sym2.ind with
+      | _ u v =>
+        intro hb
+        have hreach : (G.deleteEdges {s(u, v)}).Reachable u v := by
+          rw [deleteEdges_eq_self.mpr (by simpa [Set.disjoint_singleton_right] using he)]
+          exact hconn u v
+        exact (isBridge_iff.mp hb) hreach
+  · rintro ⟨d⟩
+    have h2 : G.IsEdgeConnected 2 := d.isEdgeConnected_two
+    obtain ⟨v, -⟩ := d.connected_final.nonempty
+    have : Nonempty V := ⟨v⟩
+    exact ⟨⟨h2.preconnected two_ne_zero⟩,
+      fun e _ ↦ isEdgeConnected_two_iff_forall_not_isBridge.mp h2 e⟩
 
 end SimpleGraph

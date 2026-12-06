@@ -25,6 +25,8 @@ such as alterations over the generic points of their target.
 
 ## Main results
 
+* `AlgebraicGeometry.Scheme.Hom.isFinite_fiberToSpecResidueField_of_comp`:
+  finiteness of a composite fibre implies finiteness of the first morphism's fibre.
 * `AlgebraicGeometry.Scheme.Hom.isArtinianScheme_fiber_of_isFinite_fiberToSpecResidueField`:
   a fibre that is finite over the residue field of its point is an Artinian scheme.
 * `AlgebraicGeometry.Scheme.Hom.isDiscrete_preimage_singleton_of_isFinite_fiberToSpecResidueField`
@@ -46,7 +48,45 @@ namespace AlgebraicGeometry.Scheme.Hom
 
 universe u
 
-variable {X Y : Scheme.{u}}
+variable {X Y Z : Scheme.{u}}
+
+/-- If the fibre of `f ≫ g` over `g y` is finite, then the fibre of `f` over `y` is finite. -/
+theorem isFinite_fiberToSpecResidueField_of_comp (f : X ⟶ Y) (g : Y ⟶ Z) (y : Y)
+    [IsFinite ((f ≫ g).fiberToSpecResidueField (g y))] :
+    IsFinite (f.fiberToSpecResidueField y) := by
+  -- Extend the composite fibre to κ(y), then pull back along the closed rational section.
+  let a := Y.fromSpecResidueField y ≫ g
+  let p := pullback.snd (f ≫ g) a
+  have hp : IsFinite p := by
+    have h := (IsPullback.of_hasPullback (f ≫ g) (Z.fromSpecResidueField (g y)))
+    have h' : IsPullback (pullback.fst (f ≫ g) a) p (f ≫ g)
+        (Spec.map (g.residueFieldMap y) ≫ Z.fromSpecResidueField (g y)) := by
+      simpa only [g.SpecMap_residueFieldMap_fromSpecResidueField] using
+        (IsPullback.of_hasPullback (f ≫ g) a)
+    exact MorphismProperty.of_isPullback (h'.of_right' h)
+      ‹IsFinite ((f ≫ g).fiberToSpecResidueField (g y))›
+  let s : Spec (Y.residueField y) ⟶ pullback g a :=
+    pullback.lift (Y.fromSpecResidueField y) (𝟙 _) (by simp [a])
+  have hs : IsClosedImmersion s :=
+    isClosedImmersion_of_comp_eq_id (pullback.snd g a) s (by simp [s])
+  let k : pullback (f ≫ g) a ⟶ pullback g a := pullback.lift (pullback.fst (f ≫ g) a ≫ f) p
+    (by simpa [p, Category.assoc] using (pullback.condition (f := f ≫ g) (g := a)))
+  have hk : IsPullback (pullback.fst (f ≫ g) a) k f (pullback.fst g a) := by
+    apply IsPullback.of_bot (h₂₁ := pullback.fst g a) (v₂₁ := pullback.snd g a)
+      (v₂₂ := g) ?_ ?_ (IsPullback.of_hasPullback g a)
+    · simpa [k, p] using (IsPullback.of_hasPullback (f ≫ g) a)
+    · simp [k]
+  let i : f.fiber y ⟶ pullback (f ≫ g) a := pullback.lift (f.fiberι y) (f.fiberToSpecResidueField y)
+    (by simpa [a, Category.assoc] using congrArg (· ≫ g) (f.fiber_fac y))
+  have hi : IsPullback i (f.fiberToSpecResidueField y) k s := by
+    apply IsPullback.of_right (h₁₂ := pullback.fst (f ≫ g) a)
+      (h₂₂ := pullback.fst g a) ?_ ?_ hk
+    · simpa [i, s, fiber, fiberι, fiberToSpecResidueField] using
+        (IsPullback.of_hasPullback f (Y.fromSpecResidueField y))
+    · apply pullback.hom_ext <;> simp [i, k, s, p, f.fiber_fac y]
+  have : IsClosedImmersion i := MorphismProperty.of_isPullback hi.flip hs
+  have : IsFinite (i ≫ p) := inferInstance
+  simpa [i, p] using this
 
 /-- The scheme-theoretic fibre of `f` at `y` is an Artinian scheme when it is finite over
 `Spec κ(y)`. -/

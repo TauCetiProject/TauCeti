@@ -41,6 +41,8 @@ part of the theory.
   `mul_eq_self_of_star_mul_self_le` is the version for right multiplication and `star u * u`.
 * `TauCeti.IsPartialIsometry.mul_mul_eq_self_of_le`: a partial isometry whose initial and final
   projections lie below a star projection `q` lies in the corner `q R q`.
+* `TauCeti.IsPartialIsometry.star_mul_mul_eq`: if the final projection of a partial isometry `u`
+  lies below a star projection `q`, then `star u * q * u = star u * u`.
 * `TauCeti.IsPartialIsometry.star_mul_eq_zero_iff`: two partial isometries `v`, `w` have
   orthogonal final projections exactly when `star v * w = 0`.
 * `TauCeti.IsPartialIsometry.of_star_mul_self_eq_one`, `TauCeti.IsPartialIsometry.of_mem_unitary`,
@@ -223,6 +225,14 @@ theorem IsPartialIsometry.mul_mul_eq_self_of_le [NonUnitalRing R] [StarRing R] [
     [StarOrderedRing R] [IsProperStar R] {u q : R} (hu : IsPartialIsometry u)
     (hq : IsStarProjection q) (h₁ : star u * u ≤ q) (h₂ : u * star u ≤ q) : q * u * q = u := by
   rw [hu.mul_eq_self_of_mul_star_self_le hq h₂, hu.mul_eq_self_of_star_mul_self_le hq h₁]
+
+/-- In a star-ordered ring with a proper star, compressing a star projection `q` above the final
+projection of a partial isometry `u` gives its initial projection: `u * star u ≤ q` implies
+`star u * q * u = star u * u`. -/
+theorem IsPartialIsometry.star_mul_mul_eq [NonUnitalRing R] [StarRing R] [PartialOrder R]
+    [StarOrderedRing R] [IsProperStar R] {u q : R} (hu : IsPartialIsometry u)
+    (hq : IsStarProjection q) (h : u * star u ≤ q) : star u * q * u = star u * u := by
+  rw [mul_assoc, hu.mul_eq_self_of_mul_star_self_le hq h]
 
 end TauCeti
 

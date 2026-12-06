@@ -40,6 +40,11 @@ its cylinder masses are.
   form a measurable set;
 * `SimpleGraph.measurable_comap` — pulling back along a map of vertex types is measurable;
 * `SimpleGraph.measurable_restrictFin` — taking a window is measurable;
+* `SimpleGraph.measurable_compl` — taking the complement is measurable;
+* `SimpleGraph.measurable_mem_edgeSet_apply` and `SimpleGraph.measurable_mem_edgeSet` — reading
+  the edge indicator of one pair, or of all pairs, is measurable;
+* `SimpleGraph.measurable_fromEdgeSet_setOf` — the graph spanned by a family of truth values
+  indexed by the pairs depends measurably on the family;
 * `SimpleGraph.isPiSystem_restrictFinCylinders` and
   `SimpleGraph.generateFrom_restrictFinCylinders` — the window cylinders are a π-system
   generating the sigma-algebra on `SimpleGraph ℕ`;
@@ -98,6 +103,33 @@ theorem measurable_restrictFin (n : ℕ) :
   measurable_iff_adj.2 fun u v => by
     simp only [restrictFin_adj]
     exact measurable_iff_adj.1 measurable_id (u : ℕ) v
+
+/-- Taking the complement of a simple graph is measurable: each adjacency coordinate of the
+complement is the negation of the same coordinate, away from the diagonal. -/
+@[fun_prop]
+theorem measurable_compl : Measurable (compl : SimpleGraph V → SimpleGraph V) :=
+  measurable_iff_adj.2 fun v w => by
+    simp only [compl_adj]
+    exact measurable_const.and (measurable_iff_adj.1 measurable_id v w).not
+
+/-- Reading the membership of a pair in the edge set is measurable. -/
+@[fun_prop]
+theorem measurable_mem_edgeSet_apply (e : Sym2 V) :
+    Measurable fun G : SimpleGraph V => e ∈ G.edgeSet :=
+  (measurable_set_mem e).comp measurable_edgeSet
+
+/-- Reading the membership of every pair in the edge set is measurable. -/
+@[fun_prop]
+theorem measurable_mem_edgeSet :
+    Measurable fun (G : SimpleGraph V) (e : Sym2 V) => e ∈ G.edgeSet :=
+  measurable_pi_iff.2 measurable_mem_edgeSet_apply
+
+/-- The graph spanned by a family of truth values indexed by the pairs of vertices depends
+measurably on the family. -/
+@[fun_prop]
+theorem measurable_fromEdgeSet_setOf :
+    Measurable fun ω : Sym2 V → Prop => fromEdgeSet {e | ω e} :=
+  measurable_fromEdgeSet.comp measurable_setOfPred
 
 open Classical in
 /-- Reading a graph as its adjacency array is measurable. -/

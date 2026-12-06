@@ -227,6 +227,33 @@ theorem quantumInteger_natCast_succ {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :
     quantumInteger q (n + 1) = q⁻¹ * quantumInteger q n + q ^ n := by
   rw [quantumInteger_add, quantumInteger_one hq, zpow_neg_one, zpow_natCast, mul_one, add_comm]
 
+/-- `[m + 2]_q q^(m+1) = [m + 1]_q q^m + q^(2(m+1))`. -/
+theorem quantumInteger_succ_mul_zpow {q : K} (hq1 : q - q⁻¹ ≠ 0) (m : ℕ) :
+    quantumInteger q ((m + 1 : ℕ) + 1) * q ^ ((m + 1 : ℕ) : ℤ) =
+      quantumInteger q ((m : ℤ) + 1) * q ^ (m : ℤ) + (q ^ (2 : ℤ)) ^ (m + 1) := by
+  have hq := ne_zero_of_sub_inv_ne_zero hq1
+  rw [show ((m + 1 : ℕ) : ℤ) + 1 = ((m : ℤ) + 1) + 1 by push_cast; ring, quantumInteger_add,
+    quantumInteger_one hq1]
+  have e1 : (q ^ (2 : ℤ)) ^ (m + 1) = q ^ ((m : ℤ) + 1) * q ^ ((m + 1 : ℕ) : ℤ) := by
+    rw [← zpow_natCast, ← zpow_mul, ← zpow_add₀ hq]; congr 1; push_cast; ring
+  have e2 : q ^ (m : ℤ) = q ^ (-1 : ℤ) * q ^ ((m + 1 : ℕ) : ℤ) := by
+    rw [← zpow_add₀ hq]; congr 1; push_cast; ring
+  rw [e1, e2]; ring
+
+/-- `[m + 2]_q q^(-(m+1)) = [m + 1]_q q^(-m) + q^(-2(m+1))`. -/
+theorem quantumInteger_succ_mul_zpow_neg {q : K} (hq1 : q - q⁻¹ ≠ 0)
+    (m : ℕ) :
+    quantumInteger q ((m + 1 : ℕ) + 1) * q ^ (-((m + 1 : ℕ) : ℤ)) =
+      quantumInteger q ((m : ℤ) + 1) * q ^ (-(m : ℤ)) + (q ^ (-2 : ℤ)) ^ (m + 1) := by
+  have hq := ne_zero_of_sub_inv_ne_zero hq1
+  rw [show ((m + 1 : ℕ) : ℤ) + 1 = 1 + ((m : ℤ) + 1) by push_cast; ring, quantumInteger_add,
+    quantumInteger_one hq1]
+  have e1 : (q ^ (-2 : ℤ)) ^ (m + 1) = q ^ (-((m : ℤ) + 1)) * q ^ (-((m + 1 : ℕ) : ℤ)) := by
+    rw [← zpow_natCast, ← zpow_mul, ← zpow_add₀ hq]; congr 1; push_cast; ring
+  have e2 : q ^ (-(m : ℤ)) = q ^ (1 : ℤ) * q ^ (-((m + 1 : ℕ) : ℤ)) := by
+    rw [← zpow_add₀ hq]; congr 1; push_cast; ring
+  rw [e1, e2]; ring
+
 /-- For a positive index, the quantum integer is a Laurent polynomial with coefficients one:
 `[n]_q = q^(1-n) + q^(3-n) + ⋯ + q^(n-1)`. -/
 theorem quantumInteger_natCast_eq_sum {q : K} (hq : q - q⁻¹ ≠ 0) (n : ℕ) :

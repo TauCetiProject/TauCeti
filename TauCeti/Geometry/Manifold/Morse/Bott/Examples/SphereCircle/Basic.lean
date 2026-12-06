@@ -128,7 +128,7 @@ theorem sphereCircleHeight_sphereCircleReflection (huv : ⟪v, (u : E)⟫_ℝ = 
   rw [sphereCircleHeight_apply, sphereCircleHeight_apply, coe_sphereCircleReflection_apply_fst,
     coe_sphereCircleReflection_apply_snd, Complex.conj_re]
   congr 1
-  conv_lhs => rw [← reflection_orthogonal_singleton_eq_self_of_inner_eq_zero huv]
+  conv_lhs => rw [← reflection_orthogonal_singleton_eq_self_iff.2 huv]
   rw [LinearIsometryEquiv.inner_map_map]
 
 /-- A space of dimension `2 + 1` is finite-dimensional, so its unit sphere is compact. -/
@@ -140,6 +140,12 @@ omit [Fact (finrank ℝ E = 2 + 1)] in
 private theorem contMDiff_mul_sphereHeight (ε : ℝ) {m : WithTop ℕ∞} :
     ContMDiff (𝓡 1) 𝓘(ℝ) m ((ε * ·) ∘ sphereHeight (1 : sphere (0 : ℂ) 1)) :=
   (contDiff_const.mul contDiff_id).contMDiff.comp (contMDiff_sphereHeight 1)
+
+/-- The function `(p, w) ↦ ⟪p, u⟫ + ε Re w` on `S² × S¹` is smooth. -/
+theorem contMDiff_sphereCircleHeight (u : sphere (0 : E) 1) (ε : ℝ) {m : WithTop ℕ∞} :
+    ContMDiff ((𝓡 2).prod (𝓡 1)) 𝓘(ℝ) m (sphereCircleHeight u ε) :=
+  ((contMDiff_sphereHeight u).comp contMDiff_fst).add
+    ((contMDiff_mul_sphereHeight ε).comp contMDiff_snd)
 
 /-- **The function is Morse** for `ε ≠ 0`: it is the separated sum of the height on `S²` and of
 `ε` times the height on `S¹`, both Morse functions. -/
@@ -171,7 +177,7 @@ theorem isFixedPt_sphereCircleReflection_of_mem_criticalPoints (huv : ⟪v, (u :
     (hx : x ∈ criticalPoints ((𝓡 2).prod (𝓡 1)) (sphereCircleHeight u ε)) :
     IsFixedPt (sphereCircleReflection v) x := by
   obtain ⟨hp, hw⟩ := (mem_criticalPoints_sphereCircleHeight_iff u hε x).1 hx
-  have hu := reflection_orthogonal_singleton_eq_self_of_inner_eq_zero huv
+  have hu := reflection_orthogonal_singleton_eq_self_iff.2 huv
   refine Prod.ext (Subtype.ext ?_) (Subtype.ext ?_)
   · rw [coe_sphereCircleReflection_apply_fst]
     rcases hp with hp | hp <;> rw [hp]
@@ -211,6 +217,18 @@ theorem sphereCircleTorusHeight_mk (huv : ⟪v, (u : E)⟫_ℝ = 0) (ε t : ℝ)
     (x : sphere (0 : E) 1 × sphere (0 : ℂ) 1) :
     sphereCircleTorusHeight huv ε (SmoothMappingTorus.mk _ t x) = sphereCircleHeight u ε x :=
   SmoothMappingTorus.liftOfInvariant_mk _ _ t x
+
+/-- The function `TauCeti.sphereCircleTorusHeight` is the function induced on the mapping torus by
+`TauCeti.sphereCircleHeight u ε`. -/
+theorem sphereCircleTorusHeight_eq_liftOfInvariant (huv : ⟪v, (u : E)⟫_ℝ = 0) (ε : ℝ) :
+    sphereCircleTorusHeight huv ε = SmoothMappingTorus.liftOfInvariant _ (sphereCircleHeight u ε)
+      (sphereCircleHeight_sphereCircleReflection huv ε) :=
+  (rfl)
+
+/-- The function `[t, p, w] ↦ ⟪p, u⟫ + ε Re w` on the mapping torus is smooth. -/
+theorem contMDiff_sphereCircleTorusHeight (huv : ⟪v, (u : E)⟫_ℝ = 0) (ε : ℝ) :
+    ContMDiff (𝓘(ℝ).prod ((𝓡 2).prod (𝓡 1))) 𝓘(ℝ) ∞ (sphereCircleTorusHeight huv ε) :=
+  SmoothMappingTorus.contMDiff_liftOfInvariant _ le_rfl _ (contMDiff_sphereCircleHeight u ε)
 
 /-- The **critical circle** `t ↦ [t, p, w]` of the function on the mapping torus through a critical
 point `(p, w)` of `TauCeti.sphereCircleHeight u ε`: the closed orbit of the suspension flow through
@@ -438,7 +456,7 @@ theorem isEmpty_vectorBundleOrientation_negativeNormalSpace_sphereCircleCritical
     (det_mfderiv_unitSphereEquiv_neg (by
       rw [← LinearEquiv.coe_det, linearEquiv_det_reflection_orthogonal_singleton hv]
       exact neg_one_lt_zero)
-      (by simpa using reflection_orthogonal_singleton_eq_self_of_inner_eq_zero huv))
+      (by simpa using reflection_orthogonal_singleton_eq_self_iff.2 huv))
     (criticalHessian_sphereCircleHeight_inl_neg p ε)
 
 end NegativeNormal

@@ -105,13 +105,15 @@ private theorem rightHom_comp (z w : Subgroup.centralizer (Set.range (φ true)))
 private theorem rightHom_one : rightHom φ 1 = MonoidHom.id _ := by
   simpa [rightHom] using twistHom_one φ
 
-/-- The Dehn twist fixing the left factor and conjugating the right factor by `z`.
-The parameter centralizes the right-hand image of the amalgamating group. -/
-def dehnTwist (z : Subgroup.centralizer (Set.range (φ true))) :
-    MulAut (PushoutI φ) :=
-  MonoidHom.toMulEquiv (rightHom φ z) (rightHom φ z⁻¹)
+/-- The Dehn twist fixing the left factor and conjugating the right factor by `z`, as a
+homomorphism from the parameters, which centralize the right-hand image of the amalgamating
+group. Composition has the same order as multiplication of the parameters. -/
+def dehnTwist : Subgroup.centralizer (Set.range (φ true)) →* MulAut (PushoutI φ) where
+  toFun z := MonoidHom.toMulEquiv (rightHom φ z) (rightHom φ z⁻¹)
     (by rw [rightHom_comp, inv_mul_cancel, rightHom_one])
     (by rw [rightHom_comp, mul_inv_cancel, rightHom_one])
+  map_one' := MulEquiv.toMonoidHom_injective (rightHom_one φ)
+  map_mul' z w := MulEquiv.toMonoidHom_injective (rightHom_comp φ z w).symm
 
 /-- The left factor is fixed pointwise. -/
 @[simp] theorem dehnTwist_of_false
@@ -130,23 +132,6 @@ def dehnTwist (z : Subgroup.centralizer (Set.range (φ true))) :
     (z : Subgroup.centralizer (Set.range (φ true))) (c : C) :
     dehnTwist φ z (base φ c) = base φ c := by
   rw [← of_apply_eq_base φ false, dehnTwist_of_false]
-
-/-- The parameter one gives the identity twist. -/
-@[simp] theorem dehnTwist_one : dehnTwist φ 1 = 1 :=
-  MulEquiv.toMonoidHom_injective (rightHom_one φ)
-
-/-- Composition has the same order as multiplication of the parameters in the right factor. -/
-@[simp] theorem dehnTwist_mul
-    (z w : Subgroup.centralizer (Set.range (φ true))) :
-    dehnTwist φ (z * w) = dehnTwist φ z * dehnTwist φ w :=
-  MulEquiv.toMonoidHom_injective (rightHom_comp φ z w).symm
-
-/-- Inverting the parameter gives the inverse twist. -/
-@[simp] theorem dehnTwist_inv
-    (z : Subgroup.centralizer (Set.range (φ true))) :
-    dehnTwist φ z⁻¹ = (dehnTwist φ z)⁻¹ := by
-  apply eq_inv_of_mul_eq_one_left
-  rw [← dehnTwist_mul, inv_mul_cancel, dehnTwist_one]
 
 /-- A parameter central in the right factor gives the identity twist, even without
 injective boundary maps. -/

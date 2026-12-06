@@ -15,6 +15,8 @@ import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.OscillationDecay
 import TauCeti.Analysis.PDE.Regularity.Hessian.OneBall
 import TauCeti.Analysis.Sobolev.W1p.TangentialDerivative
 import TauCeti.MeasureTheory.Function.Lp.Restriction
+import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.InnerProduct
 import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import TauCeti.MeasureTheory.Integral.MeanInequalities

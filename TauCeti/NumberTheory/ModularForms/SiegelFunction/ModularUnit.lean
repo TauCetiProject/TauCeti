@@ -9,7 +9,11 @@ public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionFiel
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Asymptotics
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Congruence
 import TauCeti.Algebra.BigOperators.ZPow
+import TauCeti.Data.Finsupp.Single
+import TauCeti.Data.Int.Cast.Divisibility
+import TauCeti.Data.Nat.GCD
 import TauCeti.LinearAlgebra.Matrix.Divisibility
+import TauCeti.LinearAlgebra.Matrix.RationalVector
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 
 /-!
@@ -30,6 +34,14 @@ The action of `γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends the unit
 twelfth root of unity times the unit of `(aᵢ γ, mᵢ)`, with the row vectors `aᵢ` multiplied on the
 right by `γ`; the conditions are preserved by this substitution.
 
+The conditions are linear in the exponents, so the units of a fixed family of numerators form a
+group: adding the exponents multiplies the units, and negating them inverts the unit. Collecting
+the exponents of equal numerators, every unit is `∏_r g_{r/N}^{m(r)}` for a finitely supported
+`m : ℤ² →₀ ℤ`, and these families form a subgroup on which `m ↦ ∏_r g_{r/N}^{m(r)}` is a
+homomorphism to the units of the function field of `X(N)`. Since `g_{a/M} = g_{k a/(M k)}`, the
+pullback of a unit of level `M` to `X(M k)` is again a Siegel modular unit, and the conditions of
+level `M k` are weaker than those of level `M`.
+
 ## Main declarations
 
 * `TauCeti.ModularForm.IsSiegelUnitData`: the Kubert–Lang conditions of level `N` on `(aᵢ, mᵢ)`,
@@ -41,6 +53,20 @@ right by `γ`; the conditions are preserved by this substitution.
   exactly when the conditions hold.
 * `TauCeti.ModularForm.exists_unop_modularFunctionAction_siegelMeromorphicFunction`: `γ` sends the
   unit of `(aᵢ, mᵢ)` to a twelfth root of unity times the unit of `(aᵢ γ, mᵢ)`.
+* `TauCeti.ModularForm.siegelMeromorphicFunction_add`,
+  `TauCeti.ModularForm.siegelMeromorphicFunction_zsmul`,
+  `TauCeti.ModularForm.siegelMeromorphicFunction_neg`: adding the exponents multiplies the units,
+  multiplying them by `k` raises the unit to the power `k`, and negating them inverts the unit.
+* `TauCeti.ModularForm.siegelMeromorphicFunction_disjSum`: concatenating two families multiplies
+  their units.
+* `TauCeti.ModularForm.compactifiedQuotientComap_siegelMeromorphicFunction`: for `M ∣ N`, the
+  pullback along `X(N) → X(M)` of the unit of `(aᵢ, mᵢ)` of level `M` is the unit of
+  `((N / M) aᵢ, mᵢ)` of level `N`.
+* `TauCeti.ModularForm.siegelUnitExponents`, `TauCeti.ModularForm.siegelUnitHom`: the subgroup
+  of the finitely supported families `m : ℤ² →₀ ℤ` satisfying the Kubert–Lang conditions, and the
+  homomorphism `m ↦ ∏_r g_{r/N}^{m(r)}` from it to the units of the function field of `X(N)`,
+  whose range contains every unit of a family `(aᵢ, mᵢ)`
+  (`TauCeti.ModularForm.coe_siegelUnitHom_ofAdd_sum_single`).
 
 ## References
 
@@ -60,25 +86,6 @@ variable {N : ℕ} {ι : Type*} {s : Finset ι} {a : ι → Fin 2 → ℤ} {m : 
 
 /-! ### The product on the upper half-plane -/
 
-/-- The parameter `a / N` multiplied on the right by `γ` is `(a γ) / N`. -/
-private theorem vecMul_map_div (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
-    (fun j ↦ (a j : ℝ) / N) ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ) =
-      fun j ↦ ((a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j : ℝ) / N := by
-  ext j
-  simp only [vecMul, dotProduct, Fin.sum_univ_two, map_apply, eq_intCast]
-  push_cast
-  ring
-
-/-- A numerator outside `N ℤ²` gives a parameter outside `ℤ²`. -/
-private theorem div_ne_intCast [NeZero N] {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j)
-    (t : Fin 2 → ℤ) : (fun j ↦ (a j : ℝ) / N) ≠ fun j ↦ (t j : ℝ) := by
-  intro h
-  refine ha fun j ↦ ⟨t j, ?_⟩
-  have hN : (N : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr (NeZero.ne N)
-  have := congrFun h j
-  rw [div_eq_iff hN] at this
-  exact_mod_cast this.trans (mul_comm _ _)
-
 /-- Right multiplication by `γ ∈ SL(2, ℤ)` keeps a numerator outside `N ℤ²`. -/
 private theorem not_forall_dvd_vecMul {a : Fin 2 → ℤ} (ha : ¬ ∀ j, (N : ℤ) ∣ a j)
     (γ : SL(2, ℤ)) : ¬ ∀ j, (N : ℤ) ∣ (a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j :=
@@ -92,7 +99,8 @@ private theorem mdifferentiable_prod_siegelFunction [NeZero N]
   refine DifferentiableOn.congr
     (f := fun z : ℂ ↦ ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) z ^ m i)
     (DifferentiableOn.fun_finsetProd fun i hi ↦ (differentiableOn_siegelFunction _).zpow
-      (.inl fun z hz ↦ siegelFunction_ne_zero (div_ne_intCast (ha i hi)) hz)) fun z hz ↦ ?_
+      (.inl fun z hz ↦ siegelFunction_ne_zero
+        (Int.fun_cast_div_natCast_ne_fun_cast (ha i hi)) hz)) fun z hz ↦ ?_
   simp [Function.comp_apply, ofComplex_apply_of_im_pos hz]
 
 /-- The product `∏ g_{aᵢ/N}^{mᵢ}` is `O(exp (c Im τ))` at `i∞` for some real `c`. -/
@@ -106,7 +114,7 @@ private theorem exists_isBigO_prod_siegelFunction [NeZero N]
   | insert i s hi ih =>
     obtain ⟨c, hc⟩ := ih fun k hk ↦ ha k (Finset.mem_insert_of_mem hk)
     refine ⟨-(Real.pi * m i * bernoulliFun 2 (Int.fract ((a i 0 : ℝ) / N))) + c,
-      ((isBigO_siegelFunction_zpow (div_ne_intCast
+      ((isBigO_siegelFunction_zpow (Int.fun_cast_div_natCast_ne_fun_cast
       (ha i (Finset.mem_insert_self i s))) (m i)).mul hc).congr (fun τ ↦ ?_) fun τ ↦ ?_⟩
     · rw [Finset.prod_insert hi]
     · rw [← Real.exp_add, add_mul]
@@ -123,7 +131,7 @@ private theorem exists_prod_siegelFunction_div_zpow_smul (γ : SL(2, ℤ)) :
   have hε₀ : ε ≠ 0 := by rintro rfl; norm_num at hε12
   refine ⟨ε ^ ∑ i ∈ s, m i, by rw [← zpow_natCast, ← _root_.zpow_mul, mul_comm,
     _root_.zpow_mul, zpow_natCast, hε12, _root_.one_zpow], fun τ ↦ ?_⟩
-  simp_rw [hε, vecMul_map_div, mul_zpow, Finset.prod_mul_distrib]
+  simp_rw [hε, vecMul_div_eq_intCast_vecMul_div, mul_zpow, Finset.prod_mul_distrib]
   rw [Finset.prod_zpow_eq_zpow_sum_of_isUnit s (IsUnit.mk0 ε hε₀)]
 
 /-! ### The Kubert–Lang conditions under `SL(2, ℤ)` -/
@@ -205,6 +213,189 @@ theorem isSiegelUnitData_vecMul_iff (γ : SL(2, ℤ)) :
       funext fun i ↦ ((SpecialLinearGroup.vecMul_eq_iff_eq_vecMul_inv γ (a i) _).mp rfl).symm
     simpa only [hinv] using h.vecMul γ⁻¹, fun h ↦ h.vecMul γ⟩
 
+/-! ### The Kubert–Lang conditions under products, powers and changes of level -/
+
+/-- The empty family satisfies the Kubert–Lang conditions for any numerators and exponents. -/
+@[simp]
+theorem isSiegelUnitData_empty : IsSiegelUnitData N ∅ a m :=
+  ⟨by simp, by simp, by simp, by simp, by simp⟩
+
+/-- With no exponents, the Kubert–Lang conditions reduce to the numerators lying outside
+`N ℤ²`. -/
+@[simp]
+theorem isSiegelUnitData_zero_iff :
+    IsSiegelUnitData N s a 0 ↔ ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j :=
+  ⟨IsSiegelUnitData.not_dvd, fun h ↦ ⟨h, by simp, by simp, by simp, by simp⟩⟩
+
+/-- The Kubert–Lang conditions are linear in the exponents: they hold for `mᵢ + m'ᵢ` when they
+hold for `mᵢ` and for `m'ᵢ`. -/
+theorem IsSiegelUnitData.add {m' : ι → ℤ} (h : IsSiegelUnitData N s a m)
+    (h' : IsSiegelUnitData N s a m') : IsSiegelUnitData N s a (m + m') := by
+  refine ⟨h.not_dvd, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [Pi.add_apply, add_mul, Finset.sum_add_distrib, mul_add]
+  exacts [dvd_add h.dvd_sum_sq₀ h'.dvd_sum_sq₀, dvd_add h.dvd_sum_sq₁ h'.dvd_sum_sq₁,
+    dvd_add h.dvd_sum_mul h'.dvd_sum_mul, dvd_add h.twelve_dvd h'.twelve_dvd]
+
+/-- The Kubert–Lang conditions for `mᵢ` give those for the multiples `k mᵢ`, `k ∈ ℤ`. -/
+theorem IsSiegelUnitData.zsmul (h : IsSiegelUnitData N s a m) (k : ℤ) :
+    IsSiegelUnitData N s a (k • m) := by
+  refine ⟨h.not_dvd, ?_, ?_, ?_, ?_⟩ <;>
+    simp only [Pi.smul_apply, smul_eq_mul, mul_assoc, ← Finset.mul_sum, mul_left_comm _ k]
+  exacts [dvd_mul_of_dvd_right h.dvd_sum_sq₀ k, dvd_mul_of_dvd_right h.dvd_sum_sq₁ k,
+    dvd_mul_of_dvd_right h.dvd_sum_mul k, dvd_mul_of_dvd_right h.twelve_dvd k]
+
+/-- The Kubert–Lang conditions for `-mᵢ` are those for `mᵢ`. -/
+@[simp]
+theorem isSiegelUnitData_neg_iff : IsSiegelUnitData N s a (-m) ↔ IsSiegelUnitData N s a m :=
+  ⟨fun h ↦ by simpa using h.zsmul (-1), fun h ↦ by simpa using h.zsmul (-1)⟩
+
+/-- **Concatenation of families.** The Kubert–Lang conditions for `(aᵢ, mᵢ)` and `(bₖ, nₖ)` give
+those for the family indexed by the disjoint union, whose product is the product of the two. -/
+theorem IsSiegelUnitData.disjSum {κ : Type*} {t : Finset κ} {b : κ → Fin 2 → ℤ} {n : κ → ℤ}
+    (h : IsSiegelUnitData N s a m) (h' : IsSiegelUnitData N t b n) :
+    IsSiegelUnitData N (s.disjSum t) (Sum.elim a b) (Sum.elim m n) := by
+  refine ⟨?_, ?_, ?_, ?_, ?_⟩
+  · rintro (i | k) hi
+    exacts [h.not_dvd i (Finset.inl_mem_disjSum.mp hi),
+      h'.not_dvd k (Finset.inr_mem_disjSum.mp hi)]
+  all_goals simp only [Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr, mul_add]
+  exacts [dvd_add h.dvd_sum_sq₀ h'.dvd_sum_sq₀, dvd_add h.dvd_sum_sq₁ h'.dvd_sum_sq₁,
+    dvd_add h.dvd_sum_mul h'.dvd_sum_mul, dvd_add h.twelve_dvd h'.twelve_dvd]
+
+/-- Given the Kubert–Lang conditions for `(aᵢ, mᵢ)`, those for its concatenation with
+`(bₖ, nₖ)` are those for `(bₖ, nₖ)`. -/
+theorem IsSiegelUnitData.disjSum_iff {κ : Type*} {t : Finset κ} {b : κ → Fin 2 → ℤ}
+    {n : κ → ℤ} (h : IsSiegelUnitData N s a m) :
+    IsSiegelUnitData N (s.disjSum t) (Sum.elim a b) (Sum.elim m n) ↔ IsSiegelUnitData N t b n := by
+  refine ⟨fun h' ↦ ⟨fun k hk ↦ h'.not_dvd (.inr k) (Finset.inr_mem_disjSum.mpr hk), ?_, ?_, ?_,
+    ?_⟩, h.disjSum⟩
+  · exact (dvd_add_right h.dvd_sum_sq₀).mp (by
+      simpa only [Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr] using h'.dvd_sum_sq₀)
+  · exact (dvd_add_right h.dvd_sum_sq₁).mp (by
+      simpa only [Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr] using h'.dvd_sum_sq₁)
+  · exact (dvd_add_right h.dvd_sum_mul).mp (by
+      simpa only [Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr] using h'.dvd_sum_mul)
+  · exact (dvd_add_right h.twelve_dvd).mp (by
+      simpa only [Finset.sum_disjSum, Sum.elim_inl, Sum.elim_inr, mul_add] using h'.twelve_dvd)
+
+/-- **Indices with exponent zero do not matter.** Enlarging the index set `s` to `t` by indices
+whose exponent is `0` and whose numerator lies outside `N ℤ²` does not change the Kubert–Lang
+conditions. -/
+theorem isSiegelUnitData_iff_of_subset {t : Finset ι} (hst : s ⊆ t)
+    (hm : ∀ i ∈ t, i ∉ s → m i = 0) (ha : ∀ i ∈ t, i ∉ s → ¬ ∀ j, (N : ℤ) ∣ a i j) :
+    IsSiegelUnitData N s a m ↔ IsSiegelUnitData N t a m := by
+  have hsum (f : ι → ℤ) : ∑ i ∈ s, m i * f i = ∑ i ∈ t, m i * f i :=
+    Finset.sum_subset hst fun i hit his ↦ by rw [hm i hit his, zero_mul]
+  have hsum' : ∑ i ∈ s, m i = ∑ i ∈ t, m i := Finset.sum_subset hst fun i hit his ↦ hm i hit his
+  refine ⟨fun h ↦ ⟨fun i hit ↦ ?_, ?_, ?_, ?_, ?_⟩,
+    fun h ↦ ⟨fun i hi ↦ h.not_dvd i (hst hi), ?_, ?_, ?_, ?_⟩⟩
+  · by_cases his : i ∈ s
+    exacts [h.not_dvd i his, ha i hit his]
+  · exact hsum (fun i ↦ a i 0 ^ 2) ▸ h.dvd_sum_sq₀
+  · exact hsum (fun i ↦ a i 1 ^ 2) ▸ h.dvd_sum_sq₁
+  · exact hsum (fun i ↦ a i 0 * a i 1) ▸ h.dvd_sum_mul
+  · exact hsum' ▸ h.twelve_dvd
+  · exact (hsum fun i ↦ a i 0 ^ 2) ▸ h.dvd_sum_sq₀
+  · exact (hsum fun i ↦ a i 1 ^ 2) ▸ h.dvd_sum_sq₁
+  · exact (hsum fun i ↦ a i 0 * a i 1) ▸ h.dvd_sum_mul
+  · exact hsum' ▸ h.twelve_dvd
+
+/-- **The Kubert–Lang conditions under a change of level.** A family of level `M` is a family of
+level `M k` after multiplying its numerators by `k ≠ 0`: the parameters `aᵢ / M = k aᵢ / (M k)`
+do not change, and the conditions of level `M k` are weaker. -/
+theorem IsSiegelUnitData.natCast_smul {M k : ℕ} (hk : k ≠ 0) (h : IsSiegelUnitData M s a m) :
+    IsSiegelUnitData (M * k) s (fun i ↦ (k : ℤ) • a i) m := by
+  have hk' : (k : ℤ) ≠ 0 := Nat.cast_ne_zero.mpr hk
+  have hgcd : ((Nat.gcd 2 (M * k) * (M * k) : ℕ) : ℤ) ∣
+      (k : ℤ) ^ 2 * ((Nat.gcd 2 M * M : ℕ) : ℤ) := by
+    exact_mod_cast Nat.gcd_mul_mul_dvd_sq_mul 2 M k
+  refine ⟨fun i hi hdvd ↦ h.not_dvd i hi fun j ↦ ?_, ?_, ?_, ?_, ?_⟩
+  · have := hdvd j
+    rwa [Pi.smul_apply, smul_eq_mul, Nat.cast_mul, mul_comm (k : ℤ), mul_dvd_mul_iff_right hk']
+      at this
+  · simp only [Pi.smul_apply, smul_eq_mul, mul_pow, mul_left_comm _ ((k : ℤ) ^ 2), ← Finset.mul_sum]
+    exact hgcd.trans (mul_dvd_mul_left _ h.dvd_sum_sq₀)
+  · simp only [Pi.smul_apply, smul_eq_mul, mul_pow, mul_left_comm _ ((k : ℤ) ^ 2), ← Finset.mul_sum]
+    exact hgcd.trans (mul_dvd_mul_left _ h.dvd_sum_sq₁)
+  · have hsum : ∑ i ∈ s, m i * ((k : ℤ) • a i 0 * ((k : ℤ) • a i 1)) =
+        k * (k * ∑ i ∈ s, m i * (a i 0 * a i 1)) := by
+      simp only [Finset.mul_sum, smul_eq_mul]
+      exact Finset.sum_congr rfl fun i _ ↦ by ring
+    simp only [Pi.smul_apply, hsum, Nat.cast_mul, mul_comm (M : ℤ)]
+    exact mul_dvd_mul_left _ (dvd_mul_of_dvd_right h.dvd_sum_mul _)
+  · obtain ⟨c, hc⟩ := Int.natCast_dvd_natCast.mpr (Nat.gcd_dvd_gcd_mul_right_right 12 M k)
+    rw [hc, mul_comm _ c, mul_assoc]
+    exact dvd_mul_of_dvd_right h.twelve_dvd _
+
+/-! ### The exponent group of level `N` -/
+
+/-- For a family indexed by points of `ℤ²`, the Kubert–Lang conditions on its support are those
+on any finite superset avoiding `N ℤ²`. -/
+private theorem isSiegelUnitData_support_iff {m : (Fin 2 → ℤ) →₀ ℤ} {u : Finset (Fin 2 → ℤ)}
+    (hu : m.support ⊆ u) (ha : ∀ r ∈ u, ¬ ∀ j, (N : ℤ) ∣ id r j) :
+    IsSiegelUnitData N m.support id m ↔ IsSiegelUnitData N u id m :=
+  isSiegelUnitData_iff_of_subset hu (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr)
+    fun r hr _ ↦ ha r hr
+
+/-- The union of the supports of two families satisfying the Kubert–Lang conditions avoids
+`N ℤ²`. -/
+private theorem forall_mem_union_support_not_dvd [DecidableEq (Fin 2 → ℤ)]
+    {m m' : (Fin 2 → ℤ) →₀ ℤ} (hm : IsSiegelUnitData N m.support id m)
+    (hm' : IsSiegelUnitData N m'.support id m') :
+    ∀ r ∈ m.support ∪ m'.support, ¬ ∀ j, (N : ℤ) ∣ id r j := by
+  simp only [Finset.mem_union]
+  rintro r (hr | hr)
+  exacts [hm.not_dvd r hr, hm'.not_dvd r hr]
+
+variable (N) in
+/-- **The exponent group of the Siegel modular units of level `N`**: the finitely supported
+families `m : ℤ² →₀ ℤ` whose support avoids `N ℤ²` and which satisfy the Kubert–Lang conditions
+of level `N` with the points `r` of their support as numerators, so that `∏_r g_{r/N}^{m(r)}` is a
+modular unit of level `N` (`TauCeti.ModularForm.siegelUnitHom`). The conditions are linear in
+`m`, so these families form a subgroup. -/
+def siegelUnitExponents : AddSubgroup ((Fin 2 → ℤ) →₀ ℤ) where
+  carrier := {m | IsSiegelUnitData N m.support id m}
+  zero_mem' := isSiegelUnitData_zero_iff.mpr (by simp)
+  add_mem' {m m'} hm hm' := by
+    classical
+    have ha := forall_mem_union_support_not_dvd hm hm'
+    have h := ((isSiegelUnitData_support_iff Finset.subset_union_left ha).mp hm).add
+      ((isSiegelUnitData_support_iff Finset.subset_union_right ha).mp hm')
+    rw [← Finsupp.coe_add] at h
+    exact (isSiegelUnitData_support_iff Finsupp.support_add ha).mpr h
+  neg_mem' {m} hm := by
+    rw [Set.mem_ofPred_eq, Finsupp.support_neg, Finsupp.coe_neg, isSiegelUnitData_neg_iff]
+    exact hm
+
+/-- A family `m : ℤ² →₀ ℤ` lies in the exponent group of level `N` exactly when it satisfies the
+Kubert–Lang conditions of level `N` on its support, with the points of the support as
+numerators. -/
+@[simp]
+theorem mem_siegelUnitExponents {m : (Fin 2 → ℤ) →₀ ℤ} :
+    m ∈ siegelUnitExponents N ↔ IsSiegelUnitData N m.support id m :=
+  Iff.rfl
+
+/-- **Collecting equal numerators.** If `(aᵢ, mᵢ)` satisfies the Kubert–Lang conditions of level
+`N`, then the family `∑ᵢ mᵢ [aᵢ] : ℤ² →₀ ℤ`, which adds up the exponents of equal numerators, lies
+in the exponent group of level `N`. -/
+theorem sum_single_mem_siegelUnitExponents (h : IsSiegelUnitData N s a m) :
+    ∑ i ∈ s, Finsupp.single (a i) (m i) ∈ siegelUnitExponents N := by
+  classical
+  have hsum (f : (Fin 2 → ℤ) → ℤ) : ∑ r ∈ (∑ i ∈ s, Finsupp.single (a i) (m i)).support,
+      (∑ i ∈ s, Finsupp.single (a i) (m i)) r * f r = ∑ i ∈ s, m i * f (a i) :=
+    Finsupp.sum_finsetSum_single_index (g := fun r e ↦ e * f r) (fun _ ↦ zero_mul _)
+      fun _ _ _ ↦ add_mul _ _ _
+  refine ⟨fun r hr ↦ ?_, ?_, ?_, ?_, ?_⟩
+  · obtain ⟨i, hi, rfl⟩ := Finset.mem_image.mp (Finsupp.support_finsetSum_single_subset s a m hr)
+    exact h.not_dvd i hi
+  · simpa only [id, hsum fun r ↦ r 0 ^ 2] using h.dvd_sum_sq₀
+  · simpa only [id, hsum fun r ↦ r 1 ^ 2] using h.dvd_sum_sq₁
+  · simpa only [id, hsum fun r ↦ r 0 * r 1] using h.dvd_sum_mul
+  · have h1 := hsum 1
+    simp only [Pi.one_apply, mul_one] at h1
+    rw [h1]
+    exact h.twelve_dvd
+
 /-- Every `SL(2, ℤ)`-translate of the product has at most exponential growth at `i∞`. -/
 private theorem exists_isBigO_prod_siegelFunction_smul [NeZero N]
     (ha : ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j) (γ : SL(2, ℤ)) :
@@ -266,7 +457,8 @@ theorem siegelMeromorphicFunction_ne_zero (h : IsSiegelUnitData N s a m) :
   have hτ := finitePart_siegelMeromorphicFunction_ofQuotient_mk h UpperHalfPlane.I
   rw [h0, MeromorphicFunction.finitePart_zero, Pi.zero_apply] at hτ
   refine (Finset.prod_ne_zero_iff.mpr fun i hi ↦ zpow_ne_zero _ <|
-    siegelFunction_ne_zero (div_ne_intCast (h.not_dvd i hi)) UpperHalfPlane.I.im_pos) hτ.symm
+    siegelFunction_ne_zero (Int.fun_cast_div_natCast_ne_fun_cast (h.not_dvd i hi))
+      UpperHalfPlane.I.im_pos) hτ.symm
 
 /-- The Siegel modular unit is not zero exactly when the Kubert–Lang conditions hold. -/
 theorem siegelMeromorphicFunction_ne_zero_iff :
@@ -294,5 +486,213 @@ theorem exists_unop_modularFunctionAction_siegelMeromorphicFunction (γ : SL(2, 
     rw [siegelMeromorphicFunction_of_not h,
       siegelMeromorphicFunction_of_not (mt (isSiegelUnitData_vecMul_iff γ).mp h), map_zero,
       mul_zero]
+
+/-! ### Products, powers and changes of level of Siegel modular units -/
+
+/-- Under the Kubert–Lang conditions the factors of the product are nonzero. -/
+private theorem siegelFunction_div_ne_zero (h : IsSiegelUnitData N s a m) {i : ι} (hi : i ∈ s)
+    (τ : ℍ) : siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ≠ 0 :=
+  siegelFunction_ne_zero (Int.fun_cast_div_natCast_ne_fun_cast (h.not_dvd i hi)) τ.im_pos
+
+/-- Under the Kubert–Lang conditions the product `∏ g_{aᵢ/N}(τ)^{mᵢ}` is nonzero. -/
+private theorem prod_siegelFunction_div_zpow_ne_zero (h : IsSiegelUnitData N s a m) (τ : ℍ) :
+    ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i ≠ 0 :=
+  Finset.prod_ne_zero_iff.mpr fun _ hi ↦ zpow_ne_zero _ (siegelFunction_div_ne_zero h hi τ)
+
+/-- The Siegel modular unit of the empty family is `1`, for any numerators and exponents. -/
+@[simp]
+theorem siegelMeromorphicFunction_empty : siegelMeromorphicFunction N ∅ a m = 1 :=
+  meromorphicFunction_ext fun τ ↦ by
+    rw [siegelMeromorphicFunction_ofQuotient_mk isSiegelUnitData_empty,
+      MeromorphicFunction.coe_one]
+    simp
+
+/-- With no exponents the Siegel modular unit is `1`. -/
+theorem siegelMeromorphicFunction_zero (h : ∀ i ∈ s, ¬ ∀ j, (N : ℤ) ∣ a i j) :
+    siegelMeromorphicFunction N s a 0 = 1 :=
+  meromorphicFunction_ext fun τ ↦ by
+    rw [siegelMeromorphicFunction_ofQuotient_mk (isSiegelUnitData_zero_iff.mpr h),
+      MeromorphicFunction.coe_one]
+    simp
+
+/-- **Products of Siegel modular units.** Adding the exponents multiplies the units. Only the
+conditions for `mᵢ` are needed: when those for `m'ᵢ` fail, so do those for `mᵢ + m'ᵢ`, and both
+sides are `0`. -/
+theorem siegelMeromorphicFunction_add {m' : ι → ℤ} (h : IsSiegelUnitData N s a m) :
+    siegelMeromorphicFunction N s a (m + m') =
+      siegelMeromorphicFunction N s a m * siegelMeromorphicFunction N s a m' := by
+  by_cases h' : IsSiegelUnitData N s a m'
+  · refine meromorphicFunction_ext fun τ ↦ ?_
+    rw [siegelMeromorphicFunction_ofQuotient_mk (h.add h'),
+      MeromorphicFunction.mul_apply_of_eq_coe (siegelMeromorphicFunction_ofQuotient_mk h τ)
+        (siegelMeromorphicFunction_ofQuotient_mk h' τ), ← Finset.prod_mul_distrib]
+    exact congrArg _ (Finset.prod_congr rfl fun i hi ↦
+      zpow_add₀ (siegelFunction_div_ne_zero h hi τ) _ _)
+  · have h'' : ¬ IsSiegelUnitData N s a (m + m') := fun h'' ↦ h' <| by
+      simpa only [add_neg_cancel_comm] using h''.add (isSiegelUnitData_neg_iff.mpr h)
+    rw [siegelMeromorphicFunction_of_not h'', siegelMeromorphicFunction_of_not h', mul_zero]
+
+/-- **Powers of Siegel modular units.** Multiplying the exponents by `k ∈ ℤ` raises the unit to
+the power `k`. -/
+theorem siegelMeromorphicFunction_zsmul (h : IsSiegelUnitData N s a m) (k : ℤ) :
+    siegelMeromorphicFunction N s a (k • m) = siegelMeromorphicFunction N s a m ^ k :=
+  meromorphicFunction_ext fun τ ↦ by
+    rw [siegelMeromorphicFunction_ofQuotient_mk (h.zsmul k),
+      MeromorphicFunction.zpow_apply_of_eq_coe (siegelMeromorphicFunction_ofQuotient_mk h τ)
+        (prod_siegelFunction_div_zpow_ne_zero h τ), ← Finset.prod_zpow]
+    simp only [Pi.smul_apply, smul_eq_mul, mul_comm k, _root_.zpow_mul]
+
+/-- **Inverses of Siegel modular units.** Negating the exponents inverts the unit. Outside the
+Kubert–Lang conditions both sides are `0`. -/
+@[simp]
+theorem siegelMeromorphicFunction_neg :
+    siegelMeromorphicFunction N s a (-m) = (siegelMeromorphicFunction N s a m)⁻¹ := by
+  by_cases h : IsSiegelUnitData N s a m
+  · simpa using siegelMeromorphicFunction_zsmul h (-1)
+  · rw [siegelMeromorphicFunction_of_not h,
+      siegelMeromorphicFunction_of_not (mt isSiegelUnitData_neg_iff.mp h), _root_.inv_zero]
+
+/-- Subtracting the exponents divides the units. -/
+theorem siegelMeromorphicFunction_sub {m' : ι → ℤ} (h : IsSiegelUnitData N s a m) :
+    siegelMeromorphicFunction N s a (m - m') =
+      siegelMeromorphicFunction N s a m / siegelMeromorphicFunction N s a m' := by
+  rw [sub_eq_add_neg, siegelMeromorphicFunction_add h, siegelMeromorphicFunction_neg,
+    div_eq_mul_inv]
+
+/-- **Concatenation of Siegel modular units.** The unit of the family indexed by the disjoint
+union of `s` and `t` is the product of the units of the two families. Only the conditions for
+`(aᵢ, mᵢ)` are needed: when those for `(bₖ, nₖ)` fail, so do those for the concatenation, and both
+sides are `0`. -/
+theorem siegelMeromorphicFunction_disjSum {κ : Type*} {t : Finset κ} {b : κ → Fin 2 → ℤ}
+    {n : κ → ℤ} (h : IsSiegelUnitData N s a m) :
+    siegelMeromorphicFunction N (s.disjSum t) (Sum.elim a b) (Sum.elim m n) =
+      siegelMeromorphicFunction N s a m * siegelMeromorphicFunction N t b n := by
+  by_cases h' : IsSiegelUnitData N t b n
+  · refine meromorphicFunction_ext fun τ ↦ ?_
+    rw [siegelMeromorphicFunction_ofQuotient_mk (h.disjSum h'),
+      MeromorphicFunction.mul_apply_of_eq_coe (siegelMeromorphicFunction_ofQuotient_mk h τ)
+        (siegelMeromorphicFunction_ofQuotient_mk h' τ), Finset.prod_disjSum]
+    simp only [Sum.elim_inl, Sum.elim_inr]
+  · rw [siegelMeromorphicFunction_of_not (mt h.disjSum_iff.mp h'),
+      siegelMeromorphicFunction_of_not h', mul_zero]
+
+/-- Enlarging the index set by indices whose exponent is `0` and whose numerator lies outside
+`N ℤ²` does not change the Siegel modular unit. -/
+theorem siegelMeromorphicFunction_eq_of_subset {t : Finset ι} (hst : s ⊆ t)
+    (hm : ∀ i ∈ t, i ∉ s → m i = 0) (ha : ∀ i ∈ t, i ∉ s → ¬ ∀ j, (N : ℤ) ∣ a i j) :
+    siegelMeromorphicFunction N s a m = siegelMeromorphicFunction N t a m := by
+  by_cases h : IsSiegelUnitData N s a m
+  · have h' := (isSiegelUnitData_iff_of_subset hst hm ha).mp h
+    refine meromorphicFunction_ext fun τ ↦ ?_
+    rw [siegelMeromorphicFunction_ofQuotient_mk h, siegelMeromorphicFunction_ofQuotient_mk h']
+    exact congrArg _ (Finset.prod_subset hst fun i hit his ↦ by rw [hm i hit his, zpow_zero])
+  · rw [siegelMeromorphicFunction_of_not h, siegelMeromorphicFunction_of_not
+      (mt (isSiegelUnitData_iff_of_subset hst hm ha).mpr h)]
+
+/-- Enlarging the support to a finite set avoiding `N ℤ²` does not change the Siegel unit. -/
+private theorem siegelMeromorphicFunction_support_eq {m : (Fin 2 → ℤ) →₀ ℤ}
+    {u : Finset (Fin 2 → ℤ)} (hu : m.support ⊆ u)
+    (ha : ∀ r ∈ u, ¬ ∀ j, (N : ℤ) ∣ id r j) :
+    siegelMeromorphicFunction N m.support id m = siegelMeromorphicFunction N u id m :=
+  siegelMeromorphicFunction_eq_of_subset hu (fun _ _ hr ↦ Finsupp.notMem_support_iff.mp hr)
+    fun r hr _ ↦ ha r hr
+
+/-- **Siegel modular units under the level maps.** For `M ∣ N`, the pullback along
+`X(N) → X(M)` of the unit `∏ g_{aᵢ/M}^{mᵢ}` of level `M` is the unit of level `N` with numerators
+`(N / M) aᵢ`, since `(N / M) aᵢ / N = aᵢ / M`. -/
+theorem compactifiedQuotientComap_siegelMeromorphicFunction {M : ℕ} [NeZero M] (hMN : M ∣ N)
+    (h : IsSiegelUnitData M s a m) :
+    Subgroup.compactifiedQuotientComap (Subgroup.map_mono (Gamma_le_Gamma_of_dvd hMN))
+        (siegelMeromorphicFunction M s a m) =
+      siegelMeromorphicFunction N s (fun i ↦ ((N / M : ℕ) : ℤ) • a i) m := by
+  obtain ⟨k, rfl⟩ := hMN
+  have hk : k ≠ 0 := right_ne_zero_of_mul (NeZero.ne (M * k))
+  rw [Nat.mul_div_cancel_left k (Nat.pos_of_ne_zero (NeZero.ne M))]
+  have h' := h.natCast_smul hk
+  refine meromorphicFunction_ext fun τ ↦ ?_
+  rw [Subgroup.compactifiedQuotientComap_apply, Subgroup.compactifiedQuotientMap_ofQuotient,
+    TauCeti.Setoid.map_of_le_mk, siegelMeromorphicFunction_ofQuotient_mk h,
+    siegelMeromorphicFunction_ofQuotient_mk h']
+  refine congrArg _ (Finset.prod_congr rfl fun i _ ↦ ?_)
+  congr 2
+  ext j
+  simp only [Pi.smul_apply, smul_eq_mul]
+  push_cast
+  field_simp
+
+/-! ### The group of Siegel modular units of level `N` -/
+
+variable (N) in
+/-- **The Siegel modular units of level `N`**, as a homomorphism from the exponent group
+`TauCeti.ModularForm.siegelUnitExponents N` to the units of the function field of `X(N)`: the
+family `m` goes to `∏_r g_{r/N}^{m(r)}` (`TauCeti.ModularForm.siegelUnitHom_ofAdd_ofQuotient_mk`).
+Every Siegel modular unit `∏ᵢ g_{aᵢ/N}^{mᵢ}` is in its range
+(`TauCeti.ModularForm.coe_siegelUnitHom_ofAdd_sum_single`). -/
+def siegelUnitHom : Multiplicative (siegelUnitExponents N) →*
+    (MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)ˣ where
+  toFun m := Units.mk0 (siegelMeromorphicFunction N (m.toAdd : (Fin 2 → ℤ) →₀ ℤ).support id
+    m.toAdd) (siegelMeromorphicFunction_ne_zero (mem_siegelUnitExponents.mp m.toAdd.property))
+  map_one' := Units.ext <| by
+    simpa only [Units.val_mk0, toAdd_one, ZeroMemClass.coe_zero, Finsupp.support_zero,
+      Finsupp.coe_zero, Units.val_one] using siegelMeromorphicFunction_zero (by simp)
+  map_mul' m m' := Units.ext <| by
+    classical
+    have hm := mem_siegelUnitExponents.mp m.toAdd.property
+    have hm' := mem_siegelUnitExponents.mp m'.toAdd.property
+    have ha := forall_mem_union_support_not_dvd hm hm'
+    simp only [Units.val_mk0, Units.val_mul, toAdd_mul, AddSubgroup.coe_add]
+    rw [siegelMeromorphicFunction_support_eq Finsupp.support_add ha, Finsupp.coe_add,
+      siegelMeromorphicFunction_add
+        ((isSiegelUnitData_support_iff Finset.subset_union_left ha).mp hm),
+      ← siegelMeromorphicFunction_support_eq Finset.subset_union_left ha,
+      ← siegelMeromorphicFunction_support_eq Finset.subset_union_right ha]
+
+/-- The Siegel modular unit of the family `m` is `∏_{r ∈ supp m} g_{r/N}^{m(r)}`. -/
+@[simp]
+theorem coe_siegelUnitHom_ofAdd (m : siegelUnitExponents N) :
+    (siegelUnitHom N (.ofAdd m) :
+      MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) =
+      siegelMeromorphicFunction N (m : (Fin 2 → ℤ) →₀ ℤ).support id m :=
+  Units.val_mk0 (siegelMeromorphicFunction_ne_zero (mem_siegelUnitExponents.mp m.property))
+
+/-- The value of the Siegel modular unit of the family `m` at the orbit of `τ` is
+`∏_r g_{r/N}(τ)^{m(r)}`. -/
+theorem siegelUnitHom_ofAdd_ofQuotient_mk (m : siegelUnitExponents N) (τ : ℍ) :
+    (siegelUnitHom N (.ofAdd m) :
+      MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient)
+        (ofQuotient (Quotient.mk _ τ)) =
+      ((m : (Fin 2 → ℤ) →₀ ℤ).prod fun r e ↦ siegelFunction (fun j ↦ (r j : ℝ) / N) τ ^ e :
+        ℂ) := by
+  rw [coe_siegelUnitHom_ofAdd,
+    siegelMeromorphicFunction_ofQuotient_mk (mem_siegelUnitExponents.mp m.property), Finsupp.prod]
+  simp only [id_eq]
+
+/-- **Every Siegel modular unit comes from the exponent group.** The unit `∏ᵢ g_{aᵢ/N}^{mᵢ}` of a
+family satisfying the Kubert–Lang conditions is the image of `∑ᵢ mᵢ [aᵢ]`, which collects the
+exponents of equal numerators. -/
+theorem coe_siegelUnitHom_ofAdd_sum_single (h : IsSiegelUnitData N s a m) :
+    (siegelUnitHom N (.ofAdd ⟨_, sum_single_mem_siegelUnitExponents h⟩) :
+      MeromorphicFunction ((Gamma N).map sl2zToPSL2R).CompactifiedQuotient) =
+      siegelMeromorphicFunction N s a m := by
+  classical
+  set M := ∑ i ∈ s, Finsupp.single (a i) (m i)
+  have hM (r : Fin 2 → ℤ) : M r = ∑ i ∈ s with a i = r, m i := by
+    simp only [M, Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_filter]
+  refine meromorphicFunction_ext fun τ ↦ ?_
+  rw [siegelUnitHom_ofAdd_ofQuotient_mk, siegelMeromorphicFunction_ofQuotient_mk h, Finsupp.prod]
+  refine congrArg _ ?_
+  calc ∏ r ∈ M.support, siegelFunction (fun j ↦ (r j : ℝ) / N) τ ^ M r
+      = ∏ r ∈ s.image a, siegelFunction (fun j ↦ (r j : ℝ) / N) τ ^ M r :=
+        Finset.prod_subset (Finsupp.support_finsetSum_single_subset s a m) fun r _ hr ↦ by
+          rw [Finsupp.notMem_support_iff.mp hr, zpow_zero]
+    _ = ∏ r ∈ s.image a, ∏ i ∈ s with a i = r,
+          siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i :=
+        Finset.prod_congr rfl fun r hr ↦ by
+          obtain ⟨i₀, hi₀, rfl⟩ := Finset.mem_image.mp hr
+          rw [hM, ← Finset.prod_zpow_eq_zpow_sum_of_isUnit _
+            (isUnit_iff_ne_zero.mpr (siegelFunction_div_ne_zero h hi₀ τ))]
+          exact Finset.prod_congr rfl fun i hi ↦ by rw [(Finset.mem_filter.mp hi).2]
+    _ = ∏ i ∈ s, siegelFunction (fun j ↦ (a i j : ℝ) / N) τ ^ m i :=
+        Finset.prod_fiberwise_of_maps_to (fun i hi ↦ Finset.mem_image_of_mem a hi) _
 
 end TauCeti.ModularForm

@@ -17,6 +17,7 @@ import TauCeti.Analysis.Sobolev.W1p.AddHaar
 import TauCeti.Analysis.Sobolev.W1p.LocalCompactness
 import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import TauCeti.Data.ENNReal.InterpolatedExponent
+import TauCeti.MeasureTheory.Function.Lp.Basic
 
 /-!
 # Rellich–Kondrachov on bounded Lipschitz domains
@@ -26,7 +27,7 @@ For a bounded Lipschitz domain `Ω ⊆ ℝ × E` and `1 ≤ p ≤ ∞`, the valu
 concerns the whole Sobolev space, with no vanishing boundary values. The boundary regularity enters
 only through the extension operator `TauCeti.W1p.exists_extensionL_of_isLipschitzDomainWith`: the
 value map factors as extension to the whole space followed by restriction to `Ω`, and the latter is
-compact by local Rellich compactness (`TauCeti.W1p.isCompactOperator_valueL_restrictL`), since
+compact by local Rellich compactness (`TauCeti.W1p.isCompactOperator_value_restrictL`), since
 `closure Ω` is compact. At `p = ∞`, the local compactness theorem uses Arzelà–Ascoli for
 the uniformly bounded equi-Lipschitz whole-space representatives.
 
@@ -49,13 +50,13 @@ strict: at `q = p⋆` the inclusion is bounded but not compact
 
 ## Main declarations
 
-* `TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith`: Rellich–Kondrachov
+* `TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith`: Rellich–Kondrachov
   compactness of `W^{1,p}(Ω) → Lᵖ(Ω)`.
-* `TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv`: the same
+* `TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv`: the same
   on an affine-isometric copy of `Ω`.
-* `TauCeti.W1p.isCompactOperator_valueL_ball`: the same on a Euclidean ball, in any nontrivial
+* `TauCeti.W1p.isCompactOperator_value_ball`: the same on a Euclidean ball, in any nontrivial
   finite-dimensional inner product space.
-* `TauCeti.W1p.isCompactOperator_valueL_of_isLipschitzDomain`: the same on a bounded open set of
+* `TauCeti.W1p.isCompactOperator_value_of_isLipschitzDomain`: the same on a bounded open set of
   a finite-dimensional real inner product space satisfying the intrinsic Lipschitz-domain
   condition, for every additive Haar measure.
 * `TauCeti.W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomainWith`: the
@@ -86,17 +87,17 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- **Rellich–Kondrachov on bounded Lipschitz domains.** If `Ω` is a bounded Lipschitz domain and
 `1 ≤ p ≤ ∞`, the value map `W^{1,p}(Ω) → Lᵖ(Ω)` is a compact operator. -/
-theorem W1p.isCompactOperator_valueL_of_isLipschitzDomainWith
+theorem W1p.isCompactOperator_value_of_isLipschitzDomainWith
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := Ω) (p := p)) := by
+    IsCompactOperator (W1p.value (mu := volume) (Omega := Ω) (p := p)) := by
   obtain ⟨T, hT, _⟩ := W1p.exists_extensionL_of_isLipschitzDomainWith (p := p) hΩ hb
   have hK : IsCompactOperator
-      ((W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp (W1p.restrictL le_top)) :=
-    W1p.isCompactOperator_valueL_restrictL hb.isCompact_closure (subset_univ _)
+      ((W1p.value (mu := volume) (Omega := Ω) (p := p)).comp (W1p.restrictL le_top)) :=
+    W1p.isCompactOperator_value_restrictL hb.isCompact_closure (subset_univ _)
   -- The value map is the value of the restriction of the extension.
-  have heq : W1p.valueL (mu := volume) (Omega := Ω) (p := p) =
-      ((W1p.valueL (mu := volume) (Omega := Ω) (p := p)).comp (W1p.restrictL le_top)).comp T := by
+  have heq : W1p.value (mu := volume) (Omega := Ω) (p := p) =
+      ((W1p.value (mu := volume) (Omega := Ω) (p := p)).comp (W1p.restrictL le_top)).comp T := by
     rw [ContinuousLinearMap.comp_assoc, hT, ContinuousLinearMap.comp_id]
   rw [heq]
   exact hK.comp_clm T
@@ -104,16 +105,16 @@ theorem W1p.isCompactOperator_valueL_of_isLipschitzDomainWith
 /-- **Rellich–Kondrachov on rigid copies of bounded Lipschitz domains.** Let an affine isometry
 `e` carry `U` onto a bounded Lipschitz domain `Ω ⊆ ℝ × E`, in the sense that `Ω = e⁻¹⁻¹(U)`.
 Then for `1 ≤ p ≤ ∞` the value map `W^{1,p}(U) → Lᵖ(U)` is a compact operator. -/
-theorem W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv
+theorem W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv
     {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
     [MeasurableSpace F] [BorelSpace F] {U : Opens F}
     (hΩ : (Ω : Set (WithLp 2 (ℝ × E))).IsLipschitzDomainWith L)
     (hb : IsBounded (Ω : Set (WithLp 2 (ℝ × E)))) (e : F ≃ᵃⁱ[ℝ] WithLp 2 (ℝ × E))
     (hΩU : (Ω : Set (WithLp 2 (ℝ × E))) = e.symm ⁻¹' U) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := U) (p := p)) :=
-  W1p.isCompactOperator_valueL_of_affineIsometryEquiv e
+    IsCompactOperator (W1p.value (mu := volume) (Omega := U) (p := p)) :=
+  W1p.isCompactOperator_value_of_affineIsometryEquiv e
     (hΩU ▸ (e.toHomeomorph.toEquiv.preimage_symm_preimage U).symm)
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb)
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb)
 
 /-- **The Poincaré–Wirtinger inequality on bounded connected Lipschitz domains.** Let `Ω` be a
 bounded, preconnected Lipschitz domain, let `S ⊆ Ω` have positive measure, and let `1 ≤ p ≤ ∞`.
@@ -128,7 +129,7 @@ theorem W1p.exists_eLpNorm_value_sub_setAverage_le_of_isLipschitzDomainWith
       eLpNorm (fun x ↦ W1p.value u x - ⨍ y in S, W1p.value u y) p (volume.restrict Ω) ≤
         ENNReal.ofReal C * ‖W1p.gradient u‖ₑ :=
   W1p.exists_eLpNorm_value_sub_setAverage_le_of_isCompactOperator
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith hΩ hb) hconn
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith hΩ hb) hconn
     hb.measure_lt_top.ne hS hS0
 
 /-- **Poincaré–Wirtinger on finitely many components.** On a finite disjoint union of bounded
@@ -181,10 +182,9 @@ theorem W1p.exists_isCompactOperator_of_isLipschitzDomainWith {q : ℝ≥0∞}
   obtain ⟨S, hS⟩ := W1p.exists_lpEmbeddingL_of_eLpNorm_value_le subset_rfl
     (W1p.exists_eLpNorm_value_le_of_subcritical_gain_of_isLipschitzDomainWith hq hpq hΩ hb)
   refine ⟨S, ?_, hS⟩
-  have hK := W1p.isCompactOperator_valueL_of_isLipschitzDomainWith (p := p) hΩ hb
+  have hK := W1p.isCompactOperator_value_of_isLipschitzDomainWith (p := p) hΩ hb
   have hS₀ (u : W1p volume Ω p) :
-      ⇑(S u) =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))] ⇑(W1p.valueL (p := p) u) := by
-    rw [W1p.valueL_apply]
+      ⇑(S u) =ᵐ[volume.restrict (Ω : Set (WithLp 2 (ℝ × E)))] ⇑(W1p.value (p := p) u) := by
     exact hS u
   rcases le_total q p with hqp | hpq'
   · -- For `q ≤ p`, compactness into `Lᵖ(Ω)` passes down, as `Ω` has finite measure.
@@ -203,23 +203,21 @@ theorem W1p.exists_isCompactOperator_of_isLipschitzDomainWith {q : ℝ≥0∞}
 /-- **Rellich–Kondrachov on a Euclidean ball.** On an open ball of a nontrivial finite-dimensional
 real inner product space `F`, the value map `W^{1,p}(B) → Lᵖ(B)` is a compact operator for
 `1 ≤ p ≤ ∞`. -/
-theorem W1p.isCompactOperator_valueL_ball {F : Type*} [NormedAddCommGroup F]
+theorem W1p.isCompactOperator_value_ball {F : Type*} [NormedAddCommGroup F]
     [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [Nontrivial F] [MeasurableSpace F]
     [BorelSpace F] (c : F) (r : ℝ) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := ⟨Metric.ball c r, Metric.isOpen_ball⟩)
+    IsCompactOperator (W1p.value (mu := volume) (Omega := ⟨Metric.ball c r, Metric.isOpen_ball⟩)
       (p := p)) := by
   rcases le_or_gt r 0 with hr | hr
   · -- The ball is empty, so the target `Lᵖ` space is trivial.
-    have hzero : (volume : Measure F).restrict (Metric.ball c r) = 0 := by
-      rw [Metric.ball_eq_empty.2 hr, Measure.restrict_empty]
-    have : Subsingleton (Lp ℝ p ((volume : Measure F).restrict (Metric.ball c r))) :=
-      ⟨fun x y => Lp.ext (ae_iff.2 (by simp [hzero]))⟩
+    have := subsingleton_Lp_restrict_of_measure_eq_zero (E := ℝ) (p := p)
+      (μ := (volume : Measure F)) (s := Metric.ball c r) (by simp [Metric.ball_eq_empty.2 hr])
     exact ⟨univ, isCompact_univ, by simp⟩
   -- A linear isometry onto `ℝ × (ℝ ∙ ν)ᗮ` for a unit vector `ν` carries the ball onto a ball,
   -- which is a bounded Lipschitz domain.
   obtain ⟨ν, hν⟩ := exists_norm_eq F zero_le_one
   let e : F ≃ₗᵢ[ℝ] WithLp 2 (ℝ × (ℝ ∙ ν)ᗮ) := (lineOrthogonalIsometry ν hν).symm
-  exact W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv
+  exact W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv
     (Ω := ⟨Metric.ball (e c) r, Metric.isOpen_ball⟩) (isLipschitzDomainWith_ball (e c) hr one_pos)
     Metric.isBounded_ball e.toAffineIsometryEquiv
     (e.symm.preimage_ball c r).symm
@@ -237,16 +235,16 @@ real inner product space and `U ⊆ F` a bounded open set satisfying the intrins
 condition `(U : Set F).IsLipschitzDomain E'` for some normed tangential model space `E'`. For every
 additive Haar measure `μ` on `F` and `1 ≤ p ≤ ∞`, the value map `W^{1,p}(U) → Lᵖ(U)` is a compact
 operator. -/
-theorem W1p.isCompactOperator_valueL_of_isLipschitzDomain
+theorem W1p.isCompactOperator_value_of_isLipschitzDomain
     (hU : (U : Set F).IsLipschitzDomain E') (hb : IsBounded (U : Set F)) :
-    IsCompactOperator (W1p.valueL (mu := mu) (Omega := U) (p := p)) := by
+    IsCompactOperator (W1p.value (mu := mu) (Omega := U) (p := p)) := by
   -- When `frontier U` is empty, `closure U ⊆ U` is compact and local Rellich compactness applies.
   -- Otherwise a boundary chart carries `U` onto a Lipschitz domain of the model space `ℝ × E'`,
   -- followed by a change of Haar measure.
   rcases (frontier (U : Set F)).eq_empty_or_nonempty with hfr | hne
   · have hcl : closure (U : Set F) ⊆ U :=
       (isClopen_iff_frontier_eq_empty.mpr hfr).isClosed.closure_subset
-    convert W1p.isCompactOperator_valueL_restrictL (mu := mu) (p := p)
+    convert W1p.isCompactOperator_value_restrictL (mu := mu) (p := p)
       hb.isCompact_closure hcl using 1
     ext1 u
     simp
@@ -258,8 +256,8 @@ theorem W1p.isCompactOperator_valueL_of_isLipschitzDomain
   let _ : MeasurableSpace E' := borel E'
   have _ : BorelSpace E' := ⟨rfl⟩
   let V : Opens (WithLp 2 (ℝ × E')) := ⟨g '' U, ((isLipschitzDomainWith_iff _ _).1 hL).1⟩
-  exact W1p.isCompactOperator_valueL_of_addHaar (nu := volume)
-    (W1p.isCompactOperator_valueL_of_isLipschitzDomainWith_of_affineIsometryEquiv (Ω := V) hL
+  exact W1p.isCompactOperator_value_of_addHaar (nu := volume)
+    (W1p.isCompactOperator_value_of_isLipschitzDomainWith_of_affineIsometryEquiv (Ω := V) hL
       (g.lipschitzWith.isBounded_image hb) g (g.toHomeomorph.image_eq_preimage_symm U))
 
 end Intrinsic

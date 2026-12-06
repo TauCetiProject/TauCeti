@@ -43,6 +43,11 @@ diffeomorphism on all of `G ×_K Z`.
 
 ## Main results
 
+* `TauCeti.BalancedProduct.mfderiv_liftRightTranslation_comp_mfderiv_quotientMk`: the
+  differential of the descended action map at `[g, z]`, composed with that of the projection, is
+  the differential of `(g, z) ↦ g • ι z`.
+* `TauCeti.BalancedProduct.mfderiv_liftRightTranslation_mfderiv_quotientMk_one`: the differential
+  of the descended action map at `[1, z₀]` is `dq (ξ, v) ↦ ξ_M(ι z₀) + dι v`.
 * `TauCeti.BalancedProduct.isLocalDiffeomorphAt_liftRightTranslation`: the descended action map
   is a local diffeomorphism at `[g, z]` when the differential of `(g, z) ↦ g • ι z` is onto there
   and `dim G + dim Z = dim M + dim K`.
@@ -87,6 +92,35 @@ variable {G : Type*} [Group G] {K : Subgroup G} {Z : Type*} [MulAction K Z]
   [ChartedSpace HM M] [IsManifold IM ∞ M] [MulAction G M] [ContMDiffSMul I IM ∞ G M]
   {ι : Z →ₑ[((↑) : K → G)] M}
 
+omit [IsManifold IM ∞ M] in
+/-- **The differential of the descended action map through the projection.** For a smooth
+`K`-equivariant `ι : Z → M` and the projection `q : G × Z → G ×_K Z`, the differential of
+`[g, z] ↦ g • ι z` at `[g, z]` composed with `dq_{(g, z)}` is the differential of
+`(g, z) ↦ g • ι z` at `(g, z)`. -/
+theorem mfderiv_liftRightTranslation_comp_mfderiv_quotientMk (hι : ContMDiff IZ IM ∞ ι) (g : G)
+    (z : Z) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM (liftRightTranslation ι)
+        (mk K (K.toRightTranslation g) z)).comp
+      (mfderiv (I.prod IZ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+        (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+        (K.toRightTranslation g, z)) =
+      mfderiv (I.prod IZ) IM (fun p : G × Z ↦ p.1 • ι p.2) (g, z) := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  have := isManifold_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ) (F := F)
+  have hπ := isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
+    (F := F)
+  have hΦ := contMDiff_liftRightTranslation (I := I) (F := F) hι
+  set π := Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z))
+  set p₀ : K.RightTranslation × Z := (K.toRightTranslation g, z)
+  have hd := mfderiv_comp p₀ (hΦ.mdifferentiableAt (by simp))
+    (hπ.contMDiff.mdifferentiableAt (by simp) : MDifferentiableAt _ _ π p₀)
+  rw [liftRightTranslation_comp_quotientMk] at hd
+  -- `K.RightTranslation` is a type synonym of `G` with the same charts, and
+  -- `K.toRightTranslation` is `Equiv.refl G`, so the composite is `(g, z) ↦ g • ι z` on `G × Z`
+  -- up to definitional unfolding.
+  exact hd.symm
+
 /-- **The action map of a balanced product is a local diffeomorphism where the action map of the
 product is onto.** Let `ι : Z → M` be a smooth `K`-equivariant map, and let the dimensions satisfy
 `dim G + dim Z = dim M + dim K`, so that `G ×_K Z` and `M` have the same dimension. If the
@@ -104,34 +138,47 @@ theorem isLocalDiffeomorphAt_liftRightTranslation (hι : ContMDiff IZ IM ∞ ι)
     inferInstanceAs (FiniteDimensional ℝ (E × EZ))
   have : FiniteDimensional ℝ EM := Module.Finite.of_surjective _ hsurj
   have := isManifold_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ) (F := F)
-  have hπ := isSubmersion_quotientMk_rightTranslation (K := K) (Z := Z) (I := I) (IZ := IZ)
-    (F := F)
   have hΦ := contMDiff_liftRightTranslation (I := I) (F := F) hι
-  set π := Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z))
-  set p₀ : K.RightTranslation × Z := (K.toRightTranslation g, z)
-  have hd := mfderiv_comp p₀ (hΦ.mdifferentiableAt (by simp))
-    (hπ.contMDiff.mdifferentiableAt (by simp) : MDifferentiableAt _ _ π p₀)
-  rw [liftRightTranslation_comp_quotientMk] at hd
   -- The differential of `[g, z] ↦ g • ι z` is onto, as its composite with that of the
   -- projection is.
   have hs : Surjective (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM
-      (liftRightTranslation ι) (π p₀)) := by
-    -- `K.RightTranslation` is a type synonym of `G` with the same charts, and
-    -- `K.toRightTranslation` is `Equiv.refl G`, so this is `hsurj` up to definitional unfolding.
-    have hs' : Surjective (mfderiv (I.prod IZ) IM
-        (fun p : K.RightTranslation × Z ↦ K.toRightTranslation.symm p.1 • ι p.2) p₀) := hsurj
-    rw [hd] at hs'
+      (liftRightTranslation ι) (mk K (K.toRightTranslation g) z)) := by
+    rw [← mfderiv_liftRightTranslation_comp_mfderiv_quotientMk (F := F) hι] at hsurj
     exact Surjective.of_comp (g := mfderiv (I.prod IZ)
-      𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) π p₀) hs'
+      𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+      (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z))) (K.toRightTranslation g, z))
+      hsurj
   have hdim' : finrank ℝ (ProperSMul.QuotientModelSpace F (E × EZ)) = finrank ℝ EM := by
     rw [ProperSMul.finrank_quotientModelSpace, finrank_prod]
     omega
   -- Between spaces of the same finite dimension, it is also injective.
   have hinj : Injective (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM
-      (liftRightTranslation ι) (π p₀)) :=
+      (liftRightTranslation ι) (mk K (K.toRightTranslation g) z)) :=
     (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim').2 hs
   exact isLocalDiffeomorphAt_of_injective_mfderiv hΦ.contMDiffOn isOpen_univ (mem_univ _)
     BoundarylessManifold.isInteriorPoint (by simp) hinj hdim'
+
+/-- **The differential of the descended action map at the identity coset.** For a smooth
+`K`-equivariant `ι : Z → M`, the map `[g, z] ↦ g • ι z` on `G ×_K Z` has differential at
+`[1, z₀]`
+
+`dq_{(1, z₀)} (ξ, v) ↦ ξ_M(ι z₀) + dι_{z₀} v`,
+
+where `q : G × Z → G ×_K Z` is the projection. -/
+theorem mfderiv_liftRightTranslation_mfderiv_quotientMk_one [CompleteSpace EM]
+    (hι : ContMDiff IZ IM ∞ ι) (z₀ : Z) (ξ : GroupLieAlgebra I G) (v : TangentSpace IZ z₀) :
+    letI := rightTranslationChartedSpace K Z I IZ F
+    mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ)) IM (liftRightTranslation ι)
+        (mk K (K.toRightTranslation 1) z₀)
+        (mfderiv (I.prod IZ) 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × EZ))
+          (Quotient.mk (MulAction.orbitRel K (K.RightTranslation × Z)))
+          (K.toRightTranslation 1, z₀) (ξ, v)) =
+      InfinitesimalAction.fundamental I G IM M ξ (ι z₀) + mfderiv IZ IM ι z₀ v := by
+  let _ := rightTranslationChartedSpace K Z I IZ F
+  have h := mfderiv_liftRightTranslation_comp_mfderiv_quotientMk (I := I) (F := F) hι 1 z₀
+  rw [InfinitesimalAction.fundamental_apply]
+  exact (DFunLike.congr_fun h (ξ, v)).trans
+    (mfderiv_smul_slice_apply (hι.mdifferentiableAt (by simp)) ξ v)
 
 /-- **The slice theorem at the identity coset.** Let `ι : Z → M` be a smooth `K`-equivariant map
 whose differential at `z₀` is injective with range a complement of the orbit tangent space

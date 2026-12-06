@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 -- `TauCeti.ClassFunction` is the object the extensionality principle below is stated for.
-public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction
+public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 -- `TauCeti.exists_isConj_normalForm` is what the principle runs on, and `TauCeti.diagGL`,
 -- `TauCeti.jordanGL` and `TauCeti.GL2NonSplitTorusHom` occur in its hypotheses.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.NormalForm
