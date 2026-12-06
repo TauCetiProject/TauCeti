@@ -102,7 +102,8 @@ theorem torusClassHom_eq_multiplicity_smul (hseam : ∀ s t, u (s, t + 1) = φ (
     apply_add_minimalPeriod_translationFlow_fst _ hp₀ fun s t ↦ ?_
   rw [hp]
   congr 2
-  have hm := u.multiplicity_mul_minimalPeriod_translationTrajectory hT hper hne
+  have hm := (u.translationTrajectory hT hper hne).multiplicity_mul_minimalPeriod
+  rw [ContinuousMap.point_translationTrajectory, ContinuousMap.period_translationTrajectory] at hm
   push_cast at hm ⊢
   linear_combination (-(s : ℝ)) * hm
 

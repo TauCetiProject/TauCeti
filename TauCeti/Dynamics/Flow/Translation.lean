@@ -48,7 +48,7 @@ Along `(1, 0)` the periods at `u` are the periods of `u` in its first coordinate
 and depends on `s` is therefore a periodic trajectory of this flow
 (`ContinuousMap.translationTrajectory`), to which the theory of closed orbits of flows applies:
 its periods in `s` are the multiples of its minimal period, and `T` is its multiplicity times the
-minimal period (`ContinuousMap.multiplicity_mul_minimalPeriod_translationTrajectory`). For a
+minimal period (`Flow.PeriodicTrajectory.multiplicity_mul_minimalPeriod`). For a
 seamed Floer cylinder this separates a closed formal flow line from the simple one it covers.
 
 These are the topological facts about stabilizers used in the dimension count for autonomous Floer
@@ -76,8 +76,6 @@ stabilizers. Only continuity is used; no equation is involved.
   constant end which is not time-invariant are `{0} × (1 / n) ℤ`.
 * `TauCeti.mem_periods_translationFlow_fst_iff`: the periods along `(1, 0)` are the periods in the
   first coordinate.
-* `ContinuousMap.multiplicity_mul_minimalPeriod_translationTrajectory`: the period in the first
-  coordinate is the multiplicity times the minimal period.
 
 ## References
 
@@ -296,14 +294,5 @@ theorem period_translationTrajectory (u : C(ℝ × ℝ, Y)) (hT : 0 < T)
     (hper : ∀ s t, u (s + T, t) = u (s, t)) (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
     (u.translationTrajectory hT hper hne).period = T :=
   (rfl)
-
-/-- The period `T` of `u` in its first coordinate is the multiplicity of its closed orbit under
-the translation flow times the minimal period. -/
-theorem multiplicity_mul_minimalPeriod_translationTrajectory [T1Space Y] (u : C(ℝ × ℝ, Y))
-    (hT : 0 < T) (hper : ∀ s t, u (s + T, t) = u (s, t)) (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
-    ((Flow.ClosedOrbit.mk (u.translationTrajectory hT hper hne)).multiplicity : ℝ) *
-      (translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u = T := by
-  simpa using
-    (Flow.ClosedOrbit.mk (u.translationTrajectory hT hper hne)).multiplicity_mul_minimalPeriod
 
 end ContinuousMap
