@@ -12,9 +12,9 @@ public import Mathlib.Probability.Kernel.Composition.MeasureComp
 public import Mathlib.Topology.MetricSpace.Pseudo.Defs
 
 import TauCeti.InformationTheory.KullbackLeibler.BretagnolleHuber
-import TauCeti.MeasureTheory.Integral.Lebesgue.Dist
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Kernel.Composition.TotalVariation
+import TauCeti.Statistics.Minimax.ReductionToTesting
 
 /-!
 # Le Cam's two-point method
@@ -43,6 +43,8 @@ total variation. The events need not be measurable: their measurable hulls take 
 * `TauCeti.minimaxRisk_ge_of_tvDist`: for a data generating kernel `P : Kernel Θ X`, a map
   `g : Θ → Y` with `2 s ≤ d (g θ₀) (g θ₁)` and `0 ≤ s`, Mathlib's `minimaxRisk` under the squared
   distance loss is at least `s² (1 - tvDist (P θ₀) (P θ₁) / 2) / 2`.
+* `TauCeti.minimaxRisk_ge_of_klDiv`: its Kullback–Leibler form: if `klDiv (P θ₀) (P θ₁) ≤ α`
+  with `0 ≤ α`, then `minimaxRisk` is at least `s² max (exp (-α) / 4) ((1 - √(α / 2)) / 2)`.
 
 ## References
 
@@ -130,24 +132,30 @@ theorem minimaxRisk_ge_of_tvDist [OpensMeasurableSpace Y] {Θ : Type*} [Measurab
     (hs : 2 * s ≤ dist (g θ₀) (g θ₁)) :
     ENNReal.ofReal (s ^ 2 * (1 - tvDist (P θ₀) (P θ₁) / 2) / 2) ≤
       minimaxRisk (fun θ y ↦ ENNReal.ofReal (dist y (g θ) ^ 2)) P := by
-  rw [minimaxRisk]
-  refine le_iInf₂ fun κ _ ↦ ?_
-  -- the risk at `θ` is at least `s²` times the probability of missing `g θ` by at least `s`
-  have hrisk (θ : Θ) : ENNReal.ofReal (s ^ 2 * (κ ∘ₘ P θ).real {y | s ≤ dist y (g θ)}) ≤
-      ⨆ θ, ∫⁻ y, ENNReal.ofReal (dist y (g θ) ^ 2) ∂((κ ∘ₖ P) θ) := by
-    refine le_trans ?_ (le_iSup (fun θ ↦ ∫⁻ y, ENNReal.ofReal (dist y (g θ) ^ 2) ∂((κ ∘ₖ P) θ)) θ)
-    have h := mul_measure_le_lintegral_edist (μ := κ ∘ₘ P θ) (g θ) s
-      (ℓ := fun e ↦ e ^ 2) fun _ _ h ↦ pow_le_pow_left₀ zero_le h 2
-    simp only [edist_dist, ← ENNReal.ofReal_pow dist_nonneg, ← ENNReal.ofReal_pow hs0] at h
-    rw [ENNReal.ofReal_mul (by positivity), measureReal_def,
-      ENNReal.ofReal_toReal (measure_ne_top _ _), Kernel.comp_apply]
-    exact h
+  rw [mul_div_assoc]
+  refine ofReal_sq_mul_le_minimaxRisk P g hs0 fun κ _ ↦ ?_
   have h := one_sub_tvDist_div_two_le_measureReal_add_measureReal (P θ₀) (P θ₁) (g θ₀) (g θ₁) hs κ
+  -- one of the two errors is at least half their sum
   rcases le_total ((κ ∘ₘ P θ₁).real {y | s ≤ dist y (g θ₁)})
     ((κ ∘ₘ P θ₀).real {y | s ≤ dist y (g θ₀)}) with hle | hle
-  · refine le_trans (ENNReal.ofReal_le_ofReal ?_) (hrisk θ₀)
-    nlinarith [sq_nonneg s]
-  · refine le_trans (ENNReal.ofReal_le_ofReal ?_) (hrisk θ₁)
-    nlinarith [sq_nonneg s]
+  · exact ⟨θ₀, by linarith⟩
+  · exact ⟨θ₁, by linarith⟩
+
+/-- **Le Cam's bound for the minimax risk in Kullback–Leibler form.** For a data generating kernel
+`P : Kernel Θ X` and a map `g : Θ → Y` with `2 s ≤ dist (g θ₀) (g θ₁)` and `0 ≤ s`, if
+`klDiv (P θ₀) (P θ₁) ≤ α` with `0 ≤ α`, then Mathlib's minimax risk under the squared distance
+loss is at least `s² max (exp (-α) / 4) ((1 - √(α / 2)) / 2)`. -/
+theorem minimaxRisk_ge_of_klDiv [OpensMeasurableSpace Y] {Θ : Type*} [MeasurableSpace Θ]
+    (P : Kernel Θ X) [IsMarkovKernel P] (g : Θ → Y) (θ₀ θ₁ : Θ) {s α : ℝ} (hs0 : 0 ≤ s)
+    (hs : 2 * s ≤ dist (g θ₀) (g θ₁)) (hα0 : 0 ≤ α)
+    (hα : klDiv (P θ₀) (P θ₁) ≤ ENNReal.ofReal α) :
+    ENNReal.ofReal (s ^ 2 * max (Real.exp (-α) / 4) ((1 - √(α / 2)) / 2)) ≤
+      minimaxRisk (fun θ y ↦ ENNReal.ofReal (dist y (g θ) ^ 2)) P := by
+  refine le_trans (ENNReal.ofReal_le_ofReal ?_) (minimaxRisk_ge_of_tvDist P g θ₀ θ₁ hs0 hs)
+  have h := max_exp_neg_div_two_one_sub_sqrt_le_one_sub_tvDist_div_two hα0 hα
+  rw [mul_div_assoc]
+  gcongr
+  rw [max_le_iff] at h ⊢
+  constructor <;> linarith [h.1, h.2]
 
 end TauCeti
