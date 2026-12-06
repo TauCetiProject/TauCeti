@@ -93,7 +93,7 @@ def maximalKernelGraph (μ : Measure α) (ν : Measure β) (K : α × β → �
     change (∀ᵐ x ∂μ, Integrable (fun y ↦ K (x, y) * (0 : Lp 𝕜 2 ν) y) ν) ∧
       (0 : Lp 𝕜 2 μ) =ᵐ[μ] kernelIntegral ν K (0 : Lp 𝕜 2 ν)
     constructor
-    · exact Eventually.of_forall fun x ↦ (MeasureTheory.integrable_zero ν).congr
+    · exact Eventually.of_forall fun x ↦ (MeasureTheory.integrable_zero β 𝕜 ν).congr
         ((Lp.coeFn_zero 𝕜 2 ν).mono fun y hy ↦ by
           simp only [hy, Pi.zero_apply, mul_zero]).symm
     · simpa only [kernelIntegral_zero] using Lp.coeFn_zero 𝕜 2 μ
