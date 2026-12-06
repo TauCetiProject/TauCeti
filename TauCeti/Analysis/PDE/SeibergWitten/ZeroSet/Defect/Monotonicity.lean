@@ -44,10 +44,11 @@ equation is not used.
 The proof feeds two pointwise comparisons into the monotonicity inequality for a density
 (`TauCeti.SeibergWitten.measure_closedBall_le_mul_deriv_add`). With
 `d = (r / 4) |1 - |α|² - |β|²|` the defect density and `ε = C₁ r^(-1/2) ≤ C₁`, the projected
-curvature equation and the bound on `|χ|²` give `⟪ω, F⟫ ≥ d - C / 2 - 2 P`. The largest value
-of the Hermitian part `F(v, J v)` on unit vectors is `⟪ω, F⟫ / 2 + |F⁻| / √2`
-(`TauCeti.AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le`), which the anti-self-dual
-bound and `r |β|² ≤ B` bound by `(1 + ε) d + K₁`.
+curvature equation and the bound on `|χ|²` give `⟪ω, F⟫ ≥ d - C / 2 - 2 P`
+(`TauCeti.SeibergWitten.div_mul_abs_one_sub_sub_le_add_of_abs_sub_le`). The largest value
+of the Hermitian part `F(v, J v)` on unit vectors is `⟪ω, F⟫ / 2 + |F⁻| / √2`, which the
+anti-self-dual bound and `r |β|² ≤ B` bound by `(1 + ε) d + K₁`
+(`TauCeti.SeibergWitten.hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le`).
 
 ## References
 
@@ -71,37 +72,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
   (he : e.toBasis.orientation = o)
   [MeasurableSpace V] [BorelSpace V] {μ : Measure V} [μ.IsAddHaarMeasure]
   {G H : Type*} [NormedAddCommGroup G] [NormedAddCommGroup H]
-
-/-- The upper comparison: if `k / 2` is `(r / 8) (1 - a + b)` up to `P`, `r b ≤ B` and
-`n ≤ (r / (4 √2)) (1 + ε) max (1 - a) 0 + K₀` with `0 ≤ ε ≤ C₁`, then `k / 2 + n / √2` is at most
-`1 + ε` times the defect density `(r / 4) |1 - a - b|` plus `(1 + C₁) B / 4 + B / 8 + P + K₀ / √2`.
--/
-private theorem div_two_add_div_sqrt_two_le {k n a b r ε C₁ B P K₀ : ℝ} (hr : 0 < r) (hb : 0 ≤ b)
-    (hε : 0 ≤ ε) (hεC : ε ≤ C₁) (hk : |k / 2 - r / 8 * (1 - a + b)| ≤ P) (hrb : r * b ≤ B)
-    (hn : n ≤ r / (4 * √2) * (1 + ε) * max (1 - a) 0 + K₀) :
-    k / 2 + n / √2 ≤
-      (1 + ε) * (r / 4 * |1 - a - b|) + ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2) := by
-  have h₁ := (abs_le.1 hk).2
-  have h₀ : 0 ≤ (1 + C₁) * B := mul_nonneg (by linarith) ((mul_nonneg hr.le hb).trans hrb)
-  have h₃ : n / √2 ≤ r / 8 * (1 + ε) * max (1 - a) 0 + K₀ / √2 := by
-    refine (div_le_div_of_nonneg_right hn (Real.sqrt_nonneg 2)).trans_eq ?_
-    have h2 : √2 * √2 = 2 := Real.mul_self_sqrt (by norm_num)
-    have hs : r / (4 * √2) / √2 = r / 8 := by rw [div_div, mul_assoc, h2]; norm_num
-    rw [add_div, ← hs]
-    ring
-  have h₄ : (1 + ε) * (r * b) ≤ (1 + C₁) * B :=
-    mul_le_mul (by linarith) hrb (by positivity) (by linarith)
-  have h₅ : (1 + ε) * (r / 4 * (1 - a - b)) ≤ (1 + ε) * (r / 4 * |1 - a - b|) :=
-    mul_le_mul_of_nonneg_left (mul_le_mul_of_nonneg_left (le_abs_self _) (by positivity))
-      (by positivity)
-  have h₆ : 0 ≤ (1 + ε) * (r / 4 * |1 - a - b|) := by positivity
-  rcases le_total a 1 with ha | ha
-  · rw [max_eq_left (by linarith)] at h₃
-    have h₇ : 0 ≤ r * ε * (1 - a) := mul_nonneg (by positivity) (by linarith)
-    nlinarith
-  · rw [max_eq_right (by linarith)] at h₃
-    have h₇ : r * (1 - a) ≤ 0 := mul_nonpos_of_nonneg_of_nonpos hr.le (by linarith)
-    nlinarith
 
 include h₀ h₂ hkl he in
 /-- **Taubes's monotonicity inequality for the defect energy.** Let `F` be a closed `C¹` two-form
@@ -139,8 +109,6 @@ theorem toReal_defectMeasure_closedBall_le_mul_deriv_add {F : V → V [⋀^Fin 2
           (μ.toSphere.real univ / 2 + μ.real (ball (0 : V) 1)) * σ ^ 4 := by
   set K := max (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)
   have hr0 : 0 < r := by linarith
-  have hε : 0 ≤ C₁ / √r := by positivity
-  have hεC : C₁ / √r ≤ C₁ := div_le_self hC₁ (Real.one_le_sqrt.2 hr)
   -- The Kähler component of `F x` is `⟪ω, F x⟫`.
   have hkahler (x : V) : F x ![e 0, e 1] + F x ![e 2, e 3] =
       ⟪J.kahlerForm, (alternatingFormEquiv V 2).symm (F x)⟫ := by
@@ -151,19 +119,16 @@ theorem toReal_defectMeasure_closedBall_le_mul_deriv_add {F : V → V [⋀^Fin 2
   have hω (x : V) (hx : x ∈ ball x₀ R) :
       r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2| ≤ F x ![e 0, e 1] + F x ![e 2, e 3] + K := by
     rw [hkahler]
-    linarith [mul_abs_one_sub_sub_le hr0 hC (sq_nonneg ‖β x‖) (hχ x hx), (abs_le.1 (hcurv x hx)).1,
-      le_max_left (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)]
+    linarith [div_mul_abs_one_sub_sub_le_add_of_abs_sub_le hr0 hC (sq_nonneg ‖β x‖) (hχ x hx)
+      (hcurv x hx), le_max_left (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)]
   -- The largest Hermitian value `⟪ω, F⟫ / 2 + ‖F⁻‖ / √2` is bounded by the defect density.
   have hB (x : V) (hx : x ∈ ball x₀ R) (v : V) : F x ![v, J v] ≤
       ((1 + C₁ / √r) * (r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|) + K) * ‖v‖ ^ 2 := by
-    have h := (abs_le.1 (AlmostComplexStructure.abs_hermitianForm_apply_self_sub_le h₀ h₂ hkl he
-      ((alternatingFormEquiv V 2).symm (F x)) v)).2
+    have h := hermitianForm_apply_self_le_of_abs_inner_div_two_sub_le h₀ h₂ hkl he hr
+      (sq_nonneg ‖β x‖) hC₁ (hcurv x hx) (hβB x hx) (hasd x hx) v
     rw [AlmostComplexStructure.hermitianForm_apply_self, inner_alternatingFormEquiv_symm_ιMulti]
       at h
-    have hg := div_two_add_div_sqrt_two_le hr0 (by positivity) hε hεC (hcurv x hx) (hβB x hx)
-      (hasd x hx)
-    have hK := le_max_right (C / 2 + 2 * P) ((1 + C₁) * B / 4 + B / 8 + P + K₀ / √2)
-    nlinarith [sq_nonneg ‖v‖]
+    exact h.trans (mul_le_mul_of_nonneg_right (by gcongr; exact le_max_right _ _) (sq_nonneg _))
   have hd : ContinuousOn (fun x ↦ r / 4 * |1 - ‖α x‖ ^ 2 - ‖β x‖ ^ 2|) (ball x₀ R) :=
     continuousOn_const.mul ((continuousOn_const.sub (hα.norm.pow 2)).sub (hβ.norm.pow 2)).abs
   rw [defectMeasure_def]

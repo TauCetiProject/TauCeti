@@ -202,30 +202,17 @@ theorem measure_closedBall_le_mul_deriv_add_of_add_hodgeStar_eq
           σ ^ 4 := by
   have hr0 : 0 < r := by linarith
   have hH : 0 ≤ H := (norm_nonneg _).trans (hη c (mem_ball_self (hσ.1.trans hσ.2)))
-  have hω₂ : ‖J.kahlerForm‖ = √2 := by
-    rw [← AlmostComplexStructure.norm_kahlerForm_sq_eq_two
-      (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃),
-      Real.sqrt_sq (norm_nonneg _)]
   -- The `ω`-component of the curvature equation, up to the forcing.
   have hcurv : ∀ x ∈ ball c R, |⟪J.kahlerForm, (alternatingFormEquiv E 2).symm (F x)⟫ / 2 -
-      r / 8 * (1 - ‖φ x‖ ^ 2 + ‖β x‖ ^ 2)| ≤ √2 * H / 4 := by
-    intro x hx
-    rw [inner_div_two_eq_of_add_hodgeStar_eq hQ hkl
+      r / 8 * (1 - ‖φ x‖ ^ 2 + ‖β x‖ ^ 2)| ≤ √2 * H / 4 := fun x hx ↦
+    (abs_inner_div_two_sub_le_of_add_hodgeStar_eq hQ hkl
       (AlmostComplexStructure.hodgeStar_kahlerForm h₀ h₂₃ hkl he)
-      (by rw [hω₂, Real.sq_sqrt zero_le_two]) (hφ x hx) (hβ x hx) hr0.le (hFeq x hx),
-      sub_sub_cancel_left, abs_neg, abs_div, abs_of_pos (four_pos : (0 : ℝ) < 4)]
-    have h := abs_real_inner_le_norm J.kahlerForm (η x)
-    rw [hω₂] at h
-    linarith [mul_le_mul_of_nonneg_left (hη x hx) (Real.sqrt_nonneg 2)]
+      (AlmostComplexStructure.norm_kahlerForm_sq_eq_two
+        (AlmostComplexStructure.inner_apply_apply_of_orthonormalBasis h₀ h₂₃))
+      (hφ x hx) (hβ x hx) hr0.le (hFeq x hx)).trans (by gcongr; exact hη x hx)
   -- The coarse bound on `|β|²` gives `r |β|² ≤ 2 K`, since `w₊ ≤ 1`.
-  have hβB : ∀ x ∈ ball c R, r * ‖β x‖ ^ 2 ≤ 2 * K := by
-    intro x hx
-    have hm : max (1 - ‖φ x‖ ^ 2) 0 ≤ 1 := max_le (by linarith [sq_nonneg ‖φ x‖]) zero_le_one
-    have h : r * (K / r * max (1 - ‖φ x‖ ^ 2) 0 + K / r ^ 2) =
-        K * max (1 - ‖φ x‖ ^ 2) 0 + K / r := by
-      field_simp
-    linarith [mul_le_mul_of_nonneg_left (hβK x hx) hr0.le, mul_le_mul_of_nonneg_left hm hK,
-      div_le_self hK hr]
+  have hβB : ∀ x ∈ ball c R, r * ‖β x‖ ^ 2 ≤ 2 * K := fun x hx ↦
+    mul_le_two_mul_of_le_div_mul_add_div (sq_nonneg _) (sq_nonneg _) hr (hβK x hx)
   have hmax : max (K / 2 + 2 * (√2 * H / 4)) ((1 + C) * (2 * K) / 4 + 2 * K / 8 + √2 * H / 4 +
       C / √2) ≤ (1 + C) * K + √2 * H / 2 + C := by
     have hC2 : C / √2 ≤ C := div_le_self hC₀ (Real.one_le_sqrt.2 one_le_two)
