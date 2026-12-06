@@ -9,7 +9,6 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.ZeroLocus
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.EulerCharacteristic
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
-import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Nonzero sections and degree on integral curves
@@ -29,7 +28,7 @@ section-theoretic input to positivity of ample line bundles on proper curves.
 
 public section
 
-open AlgebraicGeometry CategoryTheory MonoidalCategory AlgebraicGeometry.Scheme.Modules
+open AlgebraicGeometry CategoryTheory
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
@@ -72,9 +71,7 @@ theorem subsingleton_hom_of_eulerDegree_lt {A B : InvertibleSheaf X}
       sub_neg.mpr h
   have hs : Subsingleton Γ(T.obj, ⊤) := (subsingleton_iff_forall_eq 0).mpr fun s ↦
     by_contradiction fun hs ↦ (not_le_of_gt hT) (T.eulerDegree_nonneg_of_ne_zero k s hs)
-  let e := (A.homEquivUnitHom B.obj).trans
-    (((Iso.refl _).homCongr (tensorProductObjIso B A.dual).symm).trans T.obj.unitHomEquivTop)
-  exact e.subsingleton_congr.mpr hs
+  exact (A.homEquivSectionsTensorProductDual B).subsingleton_congr.mpr hs
 
 /-- A line bundle on a proper integral curve that has a nonzero global section has degree
 zero exactly when it is trivial. No genus, smoothness, or rational-point assumption is needed. -/

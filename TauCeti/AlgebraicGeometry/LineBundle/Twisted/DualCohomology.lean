@@ -42,6 +42,7 @@ private theorem tensorDualHomEquiv_apply (L : InvertibleSheaf X) (N : X.Modules)
   let t : 𝟙_ X.Modules ⟶ N ⊗ L.dual.obj :=
     (N ⊗ L.dual.obj).unitHomEquivTop.symm (cohomologyZeroEquiv _ s)
   calc
+    -- Unfolding the composite equivalence, its first two maps send `s` to `t`.
     _ = (L.homEquivUnitHom N).symm t := rfl
     _ = (ρ_ L.obj).inv ≫ L.obj ◁ t ≫ L.tensorDualEvaluation N := L.homEquivUnitHom_symm_apply t
     _ = _ := by rw [tensorWithSection_def, Category.assoc]

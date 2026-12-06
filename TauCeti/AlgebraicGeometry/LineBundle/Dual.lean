@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.Modules.Dual
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
+import TauCeti.AlgebraicGeometry.Modules.Sections
 import TauCeti.CategoryTheory.Monoidal.InvertibleObject
 
 /-!
@@ -315,6 +316,14 @@ lemma homEquivUnitHom_comp (L : InvertibleSheaf X) {M N : X.Modules} (f : L.obj 
     L.homEquivUnitHom N (f ≫ g) = L.homEquivUnitHom M f ≫ g ▷ L.dual.obj := by
   apply (L.homEquivUnitHom N).symm.injective
   rw [Equiv.symm_apply_apply, homEquivUnitHom_symm_comp, Equiv.symm_apply_apply]
+
+/-- Morphisms `A ⟶ B` of line bundles are equivalent to global sections of the line bundle
+`B ⊗ A^∨`. -/
+def homEquivSectionsTensorProductDual (A B : InvertibleSheaf X) :
+    (A.obj ⟶ B.obj) ≃ Γ((tensorProduct B A.dual).obj, ⊤) :=
+  (A.homEquivUnitHom B.obj).trans <|
+    ((Iso.refl _).homCongr (tensorProductObjIso B A.dual).symm).trans
+      (tensorProduct B A.dual).obj.unitHomEquivTop
 
 /-- Twist a morphism `φ : L₁.obj ⟶ L₂.obj` of line bundles by `L₂.dual`, producing an
 `𝒪_X`-linear functional `(L₁ ⊗ L₂.dual).obj ⟶ 𝟙_ X.Modules`. -/

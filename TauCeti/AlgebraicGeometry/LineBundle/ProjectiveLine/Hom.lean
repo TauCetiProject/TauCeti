@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Cohomology
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 import TauCeti.AlgebraicGeometry.LineBundle.SectionDegree
-import TauCeti.AlgebraicGeometry.LineBundle.Twisted.DualCohomology
 
 /-!
 # Morphisms between line bundles on the projective line
@@ -52,10 +51,9 @@ theorem nontrivial_hom_iff_eulerDegree_le {A B : InvertibleSheaf (projectiveLine
   · intro h
     let L := InvertibleSheaf.tensorProduct B A.dual
     have := finite_cohomology_zero k L.obj
-    let e := (cohomologyAddEquivOfIso
-      (InvertibleSheaf.tensorProductObjIso B A.dual) 0).toEquiv.trans
-        (A.cohomologyZeroTensorDualEquivHom B.obj).toEquiv
-    rw [← e.nontrivial_congr, ← Module.finrank_pos_iff (R := k), finrank_cohomology_zero,
+    rw [(A.homEquivSectionsTensorProductDual B).nontrivial_congr,
+      ← (cohomologyZeroEquiv L.obj).toEquiv.nontrivial_congr,
+      ← Module.finrank_pos_iff (R := k), finrank_cohomology_zero,
       InvertibleSheaf.eulerDegree_tensorProduct, InvertibleSheaf.eulerDegree_dual]
     omega
 

@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
-import TauCeti.AlgebraicGeometry.Curves.HighDegree
 import TauCeti.AlgebraicGeometry.Geometrically.Irreducible
 import TauCeti.AlgebraicGeometry.LineBundle.Functoriality
 
@@ -36,16 +35,21 @@ universe u
 
 variable {Y : Scheme.{u}} {κ : Type u} [Field κ]
 
+/-- On the projective line, a line bundle of degree at least `-1` has vanishing first
+cohomology. -/
+theorem subsingleton_cohomology_one (N : InvertibleSheaf (projectiveLine κ))
+    (hN : -1 ≤ N.eulerDegree κ) : Subsingleton (Cohomology N.obj 1) := by
+  obtain ⟨e⟩ := (nonempty_iso_twistingSheaf_iff κ N _).mpr rfl
+  exact (subsingleton_cohomology_congr e 1).mpr
+    ((Pi.basisFun κ (Fin 2)).subsingleton_cohomology_twistingSheaf_of_neg_card_lt
+      (by simp; omega) Nat.one_pos)
+
 /-- On a scheme identified with the projective line over `κ`, a line bundle of degree at
 least `-1` has vanishing first cohomology. -/
 theorem subsingleton_cohomology_one_of_iso (e : projectiveLine κ ≅ Y) (N : InvertibleSheaf Y)
     (hN : -1 ≤ ((InvertibleSheaf.pullback e.hom).obj N).eulerDegree κ) :
     Subsingleton (Cohomology N.obj 1) := by
-  have h :=
-    InvertibleSheaf.subsingleton_cohomology_one_of_smooth_of_two_mul_genus_sub_two_lt_eulerDegree
-      ((InvertibleSheaf.pullback e.hom).obj N) (k := κ) (by
-        rw [← Scheme.genus_def, genus_eq_zero]
-        omega)
+  have h := subsingleton_cohomology_one ((InvertibleSheaf.pullback e.hom).obj N) hN
   rw [InvertibleSheaf.pullback_obj_obj] at h
   let := overOfIso e
   have := isOver_hom_of_iso e
@@ -83,10 +87,7 @@ theorem subsingleton_cohomology_one_tensor_dual {A B : InvertibleSheaf (projecti
     (h : B.eulerDegree κ ≤ A.eulerDegree κ + 1) :
     Subsingleton (Cohomology (A.obj ⊗ B.dual.obj) 1) := by
   refine (subsingleton_cohomology_congr (InvertibleSheaf.tensorProductObjIso A B.dual) 1).mp
-    (subsingleton_cohomology_one_of_iso (Iso.refl _) (InvertibleSheaf.tensorProduct A B.dual) ?_)
-  rw [Iso.refl_hom, InvertibleSheaf.eulerDegree_congr κ
-    ((ObjectProperty.ι _).mapIso ((InvertibleSheaf.pullbackId _).app _)),
-    Functor.id_obj]
+    (subsingleton_cohomology_one (InvertibleSheaf.tensorProduct A B.dual) ?_)
   simp only [InvertibleSheaf.eulerDegree_tensorProduct, InvertibleSheaf.eulerDegree_dual]
   omega
 
