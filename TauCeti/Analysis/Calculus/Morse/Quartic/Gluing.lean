@@ -10,6 +10,7 @@ public import Mathlib.Data.Finset.Piecewise
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Sqrt
 import TauCeti.Order.Interval.Set.Pi
+import Mathlib.Analysis.Calculus.Deriv.Inv
 import Mathlib.Analysis.Calculus.Deriv.Prod
 
 /-!
