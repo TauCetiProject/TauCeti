@@ -98,12 +98,9 @@ private theorem integrableOn_norm_fderiv_toLp_smul_prodMk_sq (μ : ℝ)
       (ball z₀ R) := by
   have hint : IntegrableOn (fun z ↦ μ ^ 2 + ‖fderiv ℝ u z 1‖ ^ 2) (ball z₀ R \ {z₀}) :=
     ((integrableOn_const measure_ball_lt_top.ne).add henergy).mono_set sdiff_subset
-  refine (hint.congr_fun (fun z hz ↦ ?_) (measurableSet_ball.diff
-    (measurableSet_singleton _))).congr_set_ae (sdiff_null_ae_eq_self (measure_singleton _)).symm
-  have hfd : HasFDerivAt (fun w : ℂ ↦ μ • w) (μ • ContinuousLinearMap.id ℝ ℂ) z :=
-    (hasFDerivAt_id z).const_smul μ
-  rw [norm_fderiv_toLp_prodMk_apply_sq hfd.differentiableAt (hdiff z hz), hfd.fderiv]
-  simp
+  exact (hint.congr_fun (fun z hz ↦ (norm_fderiv_toLp_smul_prodMk_sq μ (hdiff z hz)).symm)
+    (measurableSet_ball.diff (measurableSet_singleton _))).congr_set_ae
+    (sdiff_null_ae_eq_self (measure_singleton _)).symm
 
 omit [FiniteDimensional ℝ V] in
 /-- **The rescaled graph of a Floer solution is a pseudoholomorphic curve.** Under the
@@ -131,50 +128,28 @@ private theorem exists_graph (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w) (hc :
         c' * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ (J' (G z) ζ)) ∧
       IntegrableOn (fun z ↦ ‖fderiv ℝ G z 1‖ ^ 2) (ball z₀ (R / 2)) ∧
       (∀ z, (G z).snd = u z) ∧ ∀ p ∈ K', p.snd ∈ K := by
-  -- Restrict to `B(z₀, R / 2)`, whose closure lies in `B(z₀, R)`, and choose the scale `μ` at
-  -- which `σ ⊕ ω` tames Gromov's structure of the rescaled data along the graph.
+  -- Restrict to `B(z₀, R / 2)`, whose closure lies in `B(z₀, R)`, and rescale the graph on the
+  -- compact window `closedBall z₀ (R / 2) ×ˢ K`.
   have hr : closedBall z₀ (R / 2) ⊆ ball z₀ R := closedBall_subset_ball (half_lt_self hR)
   have hs : ball z₀ (R / 2) \ {z₀} ⊆ ball z₀ R \ {z₀} :=
     sdiff_subset_sdiff_left (ball_subset_ball (half_le_self hR.le))
   have hrK : closedBall z₀ (R / 2) ×ˢ K ⊆ ball z₀ R ×ˢ K := prod_mono hr subset_rfl
-  have hBK : IsCompact (closedBall z₀ (R / 2) ×ˢ K) := (isCompact_closedBall z₀ _).prod hK
-  obtain ⟨B, hBd⟩ := hBK.exists_bound_of_continuousOn (hJ.continuousOn.mono (hrK.trans hKW))
-  obtain ⟨M, hMd⟩ := hBK.exists_bound_of_continuousOn (hX.continuousOn.mono (hrK.trans hKW))
-  obtain ⟨μ, hμ, htameμ⟩ :=
-    exists_pos_forall_mul_norm_sq_le_prodL2_graphStructure (J := J) (X := X) hg hc B M
-  set g : ℂ × V → ℂ × V := fun q ↦ (μ⁻¹ • q.1, q.2)
-  set e : ℂ × V → WithLp 2 (ℂ × V) := fun q ↦ WithLp.toLp 2 (μ • q.1, q.2)
-  have hgc : ContDiff ℝ ⊤ g := (contDiff_fst.const_smul _).prodMk contDiff_snd
-  have hge (q : ℂ × V) : g (e q).ofLp = q := by simp only [g, e, inv_smul_smul₀ hμ.ne']
-  have hge' (q : ℂ × V) : (μ⁻¹ • (e q).ofLp.1, (e q).ofLp.2) = q := hge q
+  obtain ⟨μ, c', -, J', W', K', -, hc', hW', hJ', hK', hK'W, hJsq', hK'mem, hK'K, htame', -, hCR⟩ :=
+    exists_rescaled_graphStructure hg hc hW hJ hX (isCompact_closedBall z₀ _) hK
+      (hrK.trans hKW) fun z hz x hx ↦ hJsq (z, x) (hrK ⟨hz, hx⟩)
   have hdiff : ∀ z ∈ ball z₀ (R / 2) \ {z₀}, DifferentiableAt ℝ u z := fun z hz ↦
     (hu.differentiableOn (by norm_num)).differentiableAt
       ((isOpen_ball.sdiff isClosed_singleton).mem_nhds (hs hz))
-  have hmem : ∀ z ∈ ball z₀ (R / 2) \ {z₀}, (z, u z) ∈ closedBall z₀ (R / 2) ×ˢ K :=
-    fun z hz ↦ ⟨ball_subset_closedBall hz.1, huK (hs hz)⟩
-  refine ⟨min 1 c / 4,
-    graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2)),
-    WithLp.ofLp ⁻¹' (g ⁻¹' W), e '' (closedBall z₀ (R / 2) ×ˢ K),
-    fun w ↦ WithLp.toLp 2 (μ • w, u w), by positivity,
-    (hW.preimage hgc.continuous).preimage (WithLp.prod_continuous_ofLp 2 ℂ V),
-    contDiffOn_graphStructure (hJ.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _))
-      ((hX.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _)).const_smul _),
-    hBK.image ((WithLp.prod_continuous_toLp 2 ℂ V).comp
-      ((continuous_fst.const_smul μ).prodMk continuous_snd)),
-    by rintro _ ⟨q, hq, rfl⟩; simpa only [mem_preimage, hge] using hKW (hrK hq),
-    by rintro _ ⟨q, hq, rfl⟩ ζ; exact graphStructure_graphStructure (fun v ↦ by
-      simpa only [hge'] using hJsq q (hrK hq) v) ζ,
+  have hmem : ∀ z ∈ ball z₀ (R / 2) \ {z₀}, WithLp.toLp 2 (μ • z, u z) ∈ K' :=
+    fun z hz ↦ hK'mem z (ball_subset_closedBall hz.1) (u z) (huK (hs hz))
+  refine ⟨c', J', W', K', fun w ↦ WithLp.toLp 2 (μ • w, u w), hc', hW', hJ', hK', hK'W, hJsq',
     WithLp.contDiff_toLp.comp_contDiffOn
       ((contDiff_id.const_smul μ).contDiffOn.prodMk (hu.mono hs)),
-    fun z hz ↦ (fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff hμ.ne' (hdiff z hz)).2
-      (hF z (hs hz)),
-    fun z hz ↦ ⟨(z, u z), hmem z hz, rfl⟩,
-    fun z hz ↦ htameμ (htame z (hs hz)) (hBd _ (hmem z hz)) (hMd _ (hmem z hz)),
+    fun z hz ↦ hCR (hdiff z hz) (hF z (hs hz)), hmem,
+    fun z hz ↦ htame' z (ball_subset_closedBall hz.1) (u z) (huK (hs hz)) (htame z (hs hz)),
     integrableOn_norm_fderiv_toLp_smul_prodMk_sq μ hdiff
       (henergy.mono_set (ball_subset_ball (half_le_self hR.le))),
-    fun _ ↦ rfl, ?_⟩
-  rintro _ ⟨q, hq, rfl⟩
-  exact hq.2
+    fun _ ↦ rfl, hK'K⟩
 
 omit [FiniteDimensional ℝ V] in
 /-- Off the puncture, the differential of `u` is the second component of the differential of a

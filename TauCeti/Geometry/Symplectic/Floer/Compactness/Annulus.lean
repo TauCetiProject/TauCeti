@@ -8,11 +8,9 @@ module
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Neck
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Geometry.Symplectic.Complex.Line
 import TauCeti.Geometry.Symplectic.Floer.Graph.Basic
 import TauCeti.Geometry.Symplectic.Prod.Metric
-import TauCeti.MeasureTheory.Integral.WithLp
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
 import TauCeti.Topology.MetricSpace.Annulus
 
@@ -40,9 +38,11 @@ The proof reduces to pseudoholomorphic curves by Gromov's graph construction
 (`TauCeti.Floer.fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff`), and for `μ` large, depending
 only on bounds for `J` and `X` and on the taming constant of `J` over a compact window `D × K`, the
 split form `σ ⊕ ω` tames that structure uniformly
-(`TauCeti.Floer.mul_norm_sq_le_prodL2_graphStructure`). The energy density of the graph is
+(`TauCeti.Floer.mul_norm_sq_le_prodL2_graphStructure`,
+`TauCeti.Floer.exists_rescaled_graphStructure`). The energy density of the graph is
 `μ² + ‖∂ₛu‖²`, so the energy of the graph over a region is `μ²` times its area plus the energy of
-`u`. The neck estimates for pseudoholomorphic curves in a symplectic vector space
+`u` (`TauCeti.Floer.setIntegral_norm_fderiv_toLp_smul_prodMk_sq`). The neck estimates for
+pseudoholomorphic curves in a symplectic vector space
 (`TauCeti.Geometry.Symplectic.JHolomorphic.Energy.Neck`) apply to the graph, and the area terms
 are controlled by `b²`.
 
@@ -100,81 +100,6 @@ private theorem volume_real_collar_le (z₀ : ℂ) {r b : ℝ} (hrb : r ≤ b) :
     ((Complex.volume_real_closedBall z₀ (by linarith : 0 ≤ 3 * b / 2)).trans (by ring)).le
   rw [mem_closedBall, dist_eq_norm]
   linarith [hz.2]
-
-omit [FiniteDimensional ℝ V] in
-/-- The energy of the rescaled graph `w ↦ (μ w, u w)` over a set of finite area on which `u` is
-differentiable and has integrable energy is `μ²` times the area plus the energy of `u`. -/
-private theorem setIntegral_norm_fderiv_toLp_smul_prodMk_sq {u : ℂ → V} {S : Set ℂ} (μ : ℝ)
-    (hS : MeasurableSet S) (hSf : volume S ≠ ⊤) (hu : ∀ z ∈ S, DifferentiableAt ℝ u z)
-    (hint : IntegrableOn (fun z ↦ ‖fderiv ℝ u z 1‖ ^ 2) S) :
-    ∫ z in S, ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) z 1‖ ^ 2 =
-      μ ^ 2 * volume.real S + ∫ z in S, ‖fderiv ℝ u z 1‖ ^ 2 := by
-  have hfd : ∀ z, HasFDerivAt (fun w : ℂ ↦ μ • w) (μ • ContinuousLinearMap.id ℝ ℂ) z :=
-    fun z ↦ (hasFDerivAt_id z).const_smul μ
-  have hconst : ∀ z, ‖fderiv ℝ (fun w : ℂ ↦ μ • w) z 1‖ ^ 2 = μ ^ 2 := fun z ↦ by
-    rw [(hfd z).fderiv]
-    simp
-  rw [setIntegral_norm_fderiv_toLp_prodMk_apply_sq hS (fun z _ ↦ (hfd z).differentiableAt) hu 1
-    (by simpa only [hconst] using integrableOn_const hSf) hint]
-  simp only [hconst, setIntegral_const, smul_eq_mul, mul_comm]
-
-omit [FiniteDimensional ℝ V] in
-/-- **The rescaled graph of a Floer solution on a compact window.** Let `J` and `X` be `C²` on an
-open set `W ⊇ D × K`, `D` and `K` compact, with `J² = -1` on `D × K` and `J(z, x)` tamed by `ω`
-with constant `c > 0` there. There is a scale `μ > 0` such that Gromov's structure `J'` of the
-data rescaled by `μ` is `C²` on an open set `W'` containing the compact image `K'` of `D × K`
-under `(z, x) ↦ (μ z, x)`, squares to `-1` and is uniformly tamed by the split form `σ ⊕ ω` and
-bounded on `K'`, and the graph `w ↦ (μ w, u w)` of a solution of the Floer equation solves the
-Cauchy–Riemann equation of `J'`. -/
-private theorem exists_graphData (hc : 0 < c) (hg : ∀ v w, ω v (J₀ w) = inner ℝ v w)
-    (hW : IsOpen W) (hJ : ContDiffOn ℝ 2 J W) (hX : ContDiffOn ℝ 2 X W)
-    (hD : IsCompact D) (hK : IsCompact K) (hDKW : D ×ˢ K ⊆ W)
-    (hJsq : ∀ z ∈ D, ∀ x ∈ K, ∀ v, J (z, x) (J (z, x) v) = -v)
-    (htame : ∀ z ∈ D, ∀ x ∈ K, ∀ v, c * ‖v‖ ^ 2 ≤ ω v (J (z, x) v)) :
-    ∃ (μ c' M : ℝ) (J' : WithLp 2 (ℂ × V) → WithLp 2 (ℂ × V) →L[ℝ] WithLp 2 (ℂ × V))
-      (W' K' : Set (WithLp 2 (ℂ × V))),
-      0 < μ ∧ 0 < c' ∧ IsOpen W' ∧ ContDiffOn ℝ 2 J' W' ∧ IsCompact K' ∧ K' ⊆ W' ∧
-      (∀ p ∈ K', ∀ ζ, J' p (J' p ζ) = -ζ) ∧
-      (∀ z ∈ D, ∀ x ∈ K, WithLp.toLp 2 (μ • z, x) ∈ K') ∧
-      (∀ p ∈ K', ∀ ζ, c' * ‖ζ‖ ^ 2 ≤ stdComplexSymplecticForm.prodL2 ω ζ (J' p ζ)) ∧
-      (∀ p ∈ K', ‖J' p‖ ≤ M) ∧
-      ∀ ⦃u : ℂ → V⦄ ⦃y : ℂ⦄, DifferentiableAt ℝ u y →
-        fderiv ℝ u y I - X (y, u y) I = J (y, u y) (fderiv ℝ u y 1 - X (y, u y) 1) →
-        fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) y I =
-          J' (WithLp.toLp 2 (μ • y, u y))
-            (fderiv ℝ (fun w ↦ WithLp.toLp 2 (μ • w, u w)) y 1) := by
-  have hDK : IsCompact (D ×ˢ K) := hD.prod hK
-  obtain ⟨B, hB⟩ := hDK.exists_bound_of_continuousOn (hJ.continuousOn.mono hDKW)
-  obtain ⟨N, hN⟩ := hDK.exists_bound_of_continuousOn (hX.continuousOn.mono hDKW)
-  -- The scale at which `σ ⊕ ω` tames Gromov's structure of the rescaled data on `D × K`.
-  obtain ⟨μ, hμ, htameμ⟩ :=
-    exists_pos_forall_mul_norm_sq_le_prodL2_graphStructure (J := J) (X := X) hg hc B N
-  set g : ℂ × V → ℂ × V := fun q ↦ (μ⁻¹ • q.1, q.2)
-  set e : ℂ × V → WithLp 2 (ℂ × V) := fun q ↦ WithLp.toLp 2 (μ • q.1, q.2)
-  set J' := graphStructure (fun q ↦ J (μ⁻¹ • q.1, q.2)) (fun q ↦ μ⁻¹ • X (μ⁻¹ • q.1, q.2))
-  have hgc : ContDiff ℝ ⊤ g := (contDiff_fst.const_smul _).prodMk contDiff_snd
-  have hge (q : ℂ × V) : g (e q).ofLp = q := by simp only [g, e, inv_smul_smul₀ hμ.ne']
-  have hge' (q : ℂ × V) : (μ⁻¹ • (e q).ofLp.1, (e q).ofLp.2) = q := hge q
-  have hW' : IsOpen (WithLp.ofLp ⁻¹' (g ⁻¹' W) : Set (WithLp 2 (ℂ × V))) :=
-    (hW.preimage hgc.continuous).preimage (WithLp.prod_continuous_ofLp 2 ℂ V)
-  have hJ' : ContDiffOn ℝ 2 J' (WithLp.ofLp ⁻¹' (g ⁻¹' W)) :=
-    contDiffOn_graphStructure (hJ.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _))
-      ((hX.comp (hgc.of_le le_top).contDiffOn (mapsTo_preimage _ _)).const_smul _)
-  have hK' : IsCompact (e '' (D ×ˢ K)) :=
-    hDK.image ((WithLp.prod_continuous_toLp 2 ℂ V).comp
-      ((continuous_fst.const_smul μ).prodMk continuous_snd))
-  have hK'W : e '' (D ×ˢ K) ⊆ WithLp.ofLp ⁻¹' (g ⁻¹' W) := by
-    rintro _ ⟨q, hq, rfl⟩
-    simpa only [mem_preimage, hge] using hDKW hq
-  obtain ⟨M, hM⟩ := hK'.exists_bound_of_continuousOn (f := J') (hJ'.continuousOn.mono hK'W)
-  refine ⟨μ, min 1 c / 4, M, J', _, _, hμ, by positivity, hW', hJ', hK', hK'W, ?_,
-    fun z hz x hx ↦ ⟨(z, x), ⟨hz, hx⟩, rfl⟩, ?_, hM,
-    fun u y hu hF ↦ (fderiv_toLp_smul_prodMk_I_eq_graphStructure_iff hμ.ne' hu).2 hF⟩
-  · rintro _ ⟨q, hq, rfl⟩ ζ
-    exact graphStructure_graphStructure (fun v ↦ by
-      simpa only [hge'] using hJsq q.1 hq.1 q.2 hq.2 v) ζ
-  · rintro _ ⟨q, hq, rfl⟩ ζ
-    exact htameμ (htame q.1 hq.1 q.2 hq.2) (hB q hq) (hN q hq) ζ
 
 /-- If the energy `E` of a collar of area `v ≤ 9π b² / 4` and the square `b²` are below
 `δ / (3π μ² + 1)`, then the energy `μ² v + E` of the rescaled graph over the collar is below `δ`. -/
@@ -285,8 +210,8 @@ theorem exists_pos_exists_forall_integral_norm_fderiv_one_sq_annulus_le (hc : 0 
         C * ((∫ z in {z : ℂ | a / 2 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ 3 * a / 2}, ‖fderiv ℝ u z 1‖ ^ 2) +
           (∫ z in {z : ℂ | b / 2 ≤ ‖z - z₀‖ ∧ ‖z - z₀‖ ≤ 3 * b / 2}, ‖fderiv ℝ u z 1‖ ^ 2) +
             b ^ 2) := by
-  obtain ⟨μ, c', M, J', W', K', hμ, hc', hW', hJ', hK', hK'W, hJsq', hK'mem, htame', hM, hCR⟩ :=
-    exists_graphData hc hg hW hJ hX hD hK hDKW hJsq htame
+  obtain ⟨μ, c', M, J', W', K', hμ, hc', hW', hJ', hK', hK'W, hJsq', hK'mem, -, htame', hM, hCR⟩ :=
+    exists_rescaled_graphStructure hg hc hW hJ hX hD hK hDKW hJsq
   obtain ⟨δ', hδ', hneck⟩ :=
     SymplecticForm.exists_pos_forall_mul_integral_norm_fderiv_one_sq_annulus_le
     (SymplecticForm.prodL2_apply_prodL2_eq_inner
@@ -307,14 +232,13 @@ theorem exists_pos_exists_forall_integral_norm_fderiv_one_sq_annulus_le (hc : 0 
   have hEGb := setIntegral_graph_annulus_eq μ hu (hmeas _ _) hCbA
   have hVa := volume_real_collar_le z₀ hab
   have hVb := volume_real_collar_le z₀ (le_refl b)
-  -- The neck lies in the annulus, whatever the signs of the radii.
-  have hNA : N ⊆ A := fun z hz ↦
-    ⟨by linarith [hz.1, norm_nonneg (z - z₀)], by linarith [hz.2, norm_nonneg (z - z₀)]⟩
+  have hNA : N ⊆ A := setOf_le_norm_sub_le_subset_half_three_halves z₀ a b
   have h := hneck (u := G) (z₀ := z₀) (a := a) (b := b) (c := c') (M := M)
     (fun z hz ↦ WithLp.contDiff_toLp.contDiffAt.comp z
       ((contDiff_id.const_smul μ).contDiffAt.prodMk (hu z hz)))
     (fun z hz ↦ hCR ((hu z hz).differentiableAt (by norm_num)) (hF z hz))
-    (fun z hz ζ ↦ htame' _ (hK'mem z (hAD (hNA hz)) (u z) (huK z (hNA hz))) ζ)
+    (fun z hz ↦ htame' z (hAD (hNA hz)) (u z) (huK z (hNA hz))
+      (htame z (hAD (hNA hz)) (u z) (huK z (hNA hz))))
     (fun z hz ↦ hM _ (hK'mem z (hAD (hNA hz)) (u z) (huK z (hNA hz))))
     (fun z hz ↦ hK'mem z (hAD (hCaA hz)) (u z) (huK z (hCaA hz)))
     (fun z hz ↦ hK'mem z (hAD (hCbA hz)) (u z) (huK z (hCbA hz)))
@@ -400,8 +324,8 @@ theorem eventually_forall_norm_sub_lt_annulus_of_tendsto (hc : 0 < c)
     ∀ᶠ i in l, ∀ w₁ ∈ {w : ℂ | 2 * a i ≤ ‖w - z₀ i‖ ∧ ‖w - z₀ i‖ ≤ 2 * b i / 3},
       ∀ w₂ ∈ {w : ℂ | 2 * a i ≤ ‖w - z₀ i‖ ∧ ‖w - z₀ i‖ ≤ 2 * b i / 3},
         ‖u i w₁ - u i w₂‖ < ε := by
-  obtain ⟨μ, c', M, J', W', K', -, hc', hW', hJ', hK', hK'W, hJsq', hK'mem, htame', hM, hCR⟩ :=
-    exists_graphData hc hg hW hJ hX hD hK hDKW hJsq htame
+  obtain ⟨μ, c', M, J', W', K', -, hc', hW', hJ', hK', hK'W, hJsq', hK'mem, -, htame', hM, hCR⟩ :=
+    exists_rescaled_graphStructure hg hc hW hJ hX hD hK hDKW hJsq
   set G : ι → ℂ → WithLp 2 (ℂ × V) := fun i w ↦ WithLp.toLp 2 (μ • w, u i w)
   have hEGa := tendsto_setIntegral_graph_collar μ hu
     (Eventually.of_forall fun i ↦ le_refl (a i)) hab hEa hb
@@ -412,10 +336,7 @@ theorem eventually_forall_norm_sub_lt_annulus_of_tendsto (hc : 0 < c)
       G i z ∈ K' := by
     filter_upwards [hAD, huK] with i hAD huK z hz
     exact hK'mem z (hAD hz) (u i z) (huK z hz)
-  have hNA : ∀ᶠ i in l, {z : ℂ | a i ≤ ‖z - z₀ i‖ ∧ ‖z - z₀ i‖ ≤ b i} ⊆
-      {z : ℂ | a i / 2 ≤ ‖z - z₀ i‖ ∧ ‖z - z₀ i‖ ≤ 3 * b i / 2} := by
-    exact Eventually.of_forall fun i z hz ↦
-      ⟨by linarith [hz.1, norm_nonneg (z - z₀ i)], by linarith [hz.2, norm_nonneg (z - z₀ i)]⟩
+  have hNA (i : ι) := setOf_le_norm_sub_le_subset_half_three_halves (z₀ i) (a i) (b i)
   have hmid := SymplecticForm.eventually_forall_norm_sub_lt_annulus_of_tendsto
     (SymplecticForm.prodL2_apply_prodL2_eq_inner
       stdComplexSymplecticForm_apply_ofComplexModule_eq_inner hg) hW' hJ' hK' hK'W hJsq'
@@ -428,14 +349,15 @@ theorem eventually_forall_norm_sub_lt_annulus_of_tendsto (hc : 0 < c)
       filter_upwards [hu, hF] with i hu hF z hz
       exact hCR ((hu z hz).differentiableAt (by norm_num)) (hF z hz))
     (by
-      filter_upwards [hGK, hNA] with i hGK hNA z hz ζ
-      exact htame' _ (hGK z (hNA hz)) ζ)
+      filter_upwards [hAD, huK] with i hAD huK z hz
+      exact htame' z (hAD (hNA i hz)) (u i z) (huK z (hNA i hz))
+        (htame z (hAD (hNA i hz)) (u i z) (huK z (hNA i hz))))
     (by
-      filter_upwards [hGK, hNA] with i hGK hNA z hz
-      exact hM _ (hGK z (hNA hz)))
+      filter_upwards [hGK] with i hGK z hz
+      exact hM _ (hGK z (hNA i hz)))
     (by
-      filter_upwards [hGK, hNA] with i hGK hNA z hz
-      exact hGK z (hNA hz))
+      filter_upwards [hGK] with i hGK z hz
+      exact hGK z (hNA i hz))
     (by
       filter_upwards [hGK, hab] with i hGK hab z hz
       exact hGK z (setOf_le_norm_sub_le_subset le_rfl (by linarith) hz))

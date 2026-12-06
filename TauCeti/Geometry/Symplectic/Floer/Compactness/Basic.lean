@@ -271,11 +271,9 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset
   have hsplit : ∀ k, ∀ S ⊆ Ω, MeasurableSet S →
       ∫ y in S, ‖fderiv ℝ (g k) y 1‖ ^ 2 = volume.real S + ∫ y in S, ‖fderiv ℝ (u k) y 1‖ ^ 2 := by
     intro k S hSΩ hS
-    rw [setIntegral_norm_fderiv_toLp_prodMk_apply_sq hS (fun _ _ ↦ differentiableAt_fun_id)
-      (fun y hy ↦ hdiff k y (hSΩ hy)) 1
-      (by simpa using integrableOn_const (C := (1 : ℝ)) ((measure_mono hSΩ).trans_lt hvol).ne)
-      ((hint k).mono_set hSΩ)]
-    simp
+    simpa only [one_smul, one_pow, one_mul] using
+      setIntegral_norm_fderiv_toLp_smul_prodMk_sq 1 hS ((measure_mono hSΩ).trans_lt hvol).ne
+        (fun y hy ↦ hdiff k y (hSΩ hy)) ((hint k).mono_set hSΩ)
   have hgE : ∀ k, ∫ y in Ω, ‖fderiv ℝ (g k) y 1‖ ^ 2 ≤ volume.real Ω + E := fun k ↦
     (hsplit k Ω subset_rfl hΩ.measurableSet).trans_le (by linarith [hE k])
   obtain ⟨φ, Z, w, hφ, hZΩ, -, hconc, hbd, hwcont, hwK, hlim⟩ := hconv hΩ
