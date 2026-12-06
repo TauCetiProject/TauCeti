@@ -23,8 +23,10 @@ multiplicity, can be **matched bijectively** with those of `f` so that matched r
 
 The input is `Sym.eventually_exists_ofFn_eq_coeffEquiv_symm`, the continuity of the inverse
 of the elementary symmetric chart `Sym.coeffHomeomorph`, which comes from Cauchy's bound
-`Polynomial.cauchyBound` through properness of the coefficient map. Nothing here chooses a
-continuous labelling of the roots; the matching is made separately for each nearby polynomial.
+`Polynomial.cauchyBound` through properness of the coefficient map. The matching is made
+separately for each nearby polynomial. Only where no nearby polynomial of the family has more
+distinct roots than the central one does it give a labelling of the roots continuous at the centre,
+by branches through the central roots.
 
 ## Main results
 
@@ -54,6 +56,9 @@ continuous labelling of the roots; the matching is made separately for each near
 * `Polynomial.continuousAt_sum_map_roots`: the sum of a function over the roots, with multiplicity,
   is continuous in the family, at a point where the function is continuous at the roots, except
   possibly at one point whose multiplicity as a root stays constant nearby.
+* `Polynomial.exists_continuousAt_roots_eq_map_of_card_toFinset_le`: under the same condition on
+  the distinct roots, the roots of nearby members are listed, with multiplicity, by branches through
+  the roots of the central one, continuous at the centre.
 
 ## References
 
@@ -185,6 +190,24 @@ private theorem exists_bijOn_roots_toFinset_of_norm_sub_lt [DecidableEq K] {f g 
     exact hab i
   · rw [he]
     exact hcount i
+
+open scoped Classical in
+/-- A bijection between the distinct roots of `f` and those of `g` that preserves multiplicities
+carries the roots of `f` onto those of `g`, with multiplicity. -/
+private theorem roots_eq_map_of_bijOn {f g : K[X]} {e : K → K}
+    (he : Set.BijOn e f.roots.toFinset g.roots.toFinset)
+    (hmult : ∀ z ∈ f.roots, g.rootMultiplicity (e z) = f.rootMultiplicity z) :
+    g.roots = f.roots.map e := by
+  have hinj : Set.InjOn e {z | z ∈ f.roots} := fun z hz z' hz' h =>
+    he.injOn (by simpa using hz) (by simpa using hz') h
+  ext w
+  by_cases hw : w ∈ f.roots.map e
+  · obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hw
+    rw [Multiset.count_map_eq_count e _ hinj z hz, count_roots, count_roots, hmult z hz]
+  · rw [Multiset.count_eq_zero.2 hw, Multiset.count_eq_zero]
+    intro hwg
+    obtain ⟨z, hz, rfl⟩ := he.surjOn (Multiset.mem_toFinset.2 hwg)
+    exact hw (Multiset.mem_map_of_mem e (by simpa using hz))
 
 end Matching
 
@@ -392,6 +415,63 @@ theorem continuousAt_sum_map_roots {B E : Type*} [TopologicalSpace B] [Seminorme
       rw [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul, mul_div_assoc',
         div_lt_iff₀ (by positivity)]
       nlinarith
+
+open scoped Classical in
+/-- **Root branches where the number of distinct roots is locally maximal.** Let `F x` be
+polynomials of degree `d`, near `x₀`, whose coefficients of index at most `d` are continuous at
+`x₀`, and suppose that near `x₀` the polynomial `F x` has at most as many distinct roots as `F x₀`.
+Then near `x₀` the roots of `F x` are listed, with multiplicity, by branches through the roots of
+`F x₀`: there are functions `v z`, continuous at `x₀` with `v z x₀ = z`, such that `(F x).roots` is
+the multiset of the values `v z x`, `z ∈ (F x₀).roots`. A root of `F x₀` of multiplicity `k` thus
+stays a root of multiplicity `k` of the nearby `F x`, moving continuously. -/
+theorem exists_continuousAt_roots_eq_map_of_card_toFinset_le {B : Type*} [TopologicalSpace B]
+    {F : B → K[X]} {x₀ : B} {d : ℕ} (hF : ∀ i ≤ d, ContinuousAt (fun x => (F x).coeff i) x₀)
+    (hdeg : ∀ᶠ x in 𝓝 x₀, (F x).degree = d)
+    (hcard : ∀ᶠ x in 𝓝 x₀, (F x).roots.toFinset.card ≤ (F x₀).roots.toFinset.card) :
+    ∃ v : K → B → K, (∀ z ∈ (F x₀).roots, v z x₀ = z ∧ ContinuousAt (v z) x₀) ∧
+      ∀ᶠ x in 𝓝 x₀, (F x).roots = (F x₀).roots.map fun z => v z x := by
+  -- a radius `r` such that the distinct roots of `F x₀` are more than `2 r` apart
+  obtain ⟨r, hr0, -, hsep⟩ := exists_pos_closedBall_subset_and_lt_dist
+    (T := (F x₀).roots.toFinset) (U := fun _ => Set.univ) fun _ _ => univ_mem
+  -- the branch through `z` picks a root of `F x` within `r` of `z`
+  set v : K → B → K := fun z x =>
+    if h : ∃ w ∈ (F x).roots, ‖w - z‖ < r then h.choose else z with hv
+  have hvspec (z : K) (x : B) (h : ∃ w ∈ (F x).roots, ‖w - z‖ < r) :
+      v z x ∈ (F x).roots ∧ ‖v z x - z‖ < r := by
+    simp only [hv, h, ↓reduceDIte]
+    exact h.choose_spec
+  have hsep' (z : K) (hz : z ∈ (F x₀).roots) (z' : K) (hz' : z' ∈ (F x₀).roots) :
+      z ≠ z' → 2 * r < dist z z' :=
+    hsep z (Multiset.mem_toFinset.2 hz) z' (Multiset.mem_toFinset.2 hz')
+  -- for `ε ≤ r`, near `x₀` the branches are `ε`-close to their roots and list the roots of `F x`
+  have hkey : ∀ ε > 0, ε ≤ r → ∀ᶠ x in 𝓝 x₀,
+      (∀ z ∈ (F x₀).roots, ‖v z x - z‖ < ε) ∧ (F x).roots = (F x₀).roots.map fun z => v z x := by
+    intro ε hε hεr
+    filter_upwards [eventually_exists_bijOn_roots_toFinset hF hdeg hcard hε] with x ⟨e, he, hed⟩
+    -- `v z x` is the image of `z` under the matching `e`
+    have hve : ∀ z ∈ (F x₀).roots, v z x = e z := by
+      intro z hz
+      have hez : e z ∈ (F x).roots := by simpa using he.mapsTo (Multiset.mem_toFinset.2 hz)
+      obtain ⟨hw, hwz⟩ := hvspec z x ⟨e z, hez, (hed z hz).1.trans_le hεr⟩
+      obtain ⟨z', hz', hz'w⟩ := he.surjOn (Multiset.mem_toFinset.2 hw)
+      rw [Finset.mem_coe, Multiset.mem_toFinset] at hz'
+      have hzz' : z = z' := eq_of_dist_lt_of_dist_lt (hsep' z hz z' hz') (y := v z x)
+        (by rwa [dist_eq_norm]) (by rw [dist_eq_norm, ← hz'w]; exact (hed z' hz').1.trans_le hεr)
+      rw [← hz'w, hzz']
+    refine ⟨fun z hz => by rw [hve z hz]; exact (hed z hz).1, ?_⟩
+    rw [Multiset.map_congr rfl hve]
+    exact roots_eq_map_of_bijOn he fun z hz => (hed z hz).2
+  -- the branches pass through the roots of `F x₀` and are continuous there
+  have hvx : ∀ z ∈ (F x₀).roots, v z x₀ = z := fun z hz => by
+    obtain ⟨hw, hwz⟩ := hvspec z x₀ ⟨z, hz, by simpa using hr0⟩
+    exact eq_of_dist_lt_of_dist_lt (hsep' _ hw z hz) (y := z)
+      (by rwa [dist_eq_norm, norm_sub_rev]) (by simpa using hr0)
+  refine ⟨v, fun z hz => ⟨hvx z hz, ?_⟩, (hkey r hr0 le_rfl).mono fun _ h => h.2⟩
+  rw [Metric.continuousAt_iff']
+  intro ε hε
+  filter_upwards [hkey (min ε r) (lt_min hε hr0) (min_le_right _ _)] with x hx
+  rw [dist_eq_norm, hvx z hz]
+  exact (hx.1 z hz).trans_le (min_le_left _ _)
 
 end Continuity
 

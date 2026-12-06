@@ -65,7 +65,9 @@ The collisions of roots, where `P'` vanishes, are shown to be isolated in
 `TauCeti.Analysis.Complex.Wirtinger.Root.Collision`. At an isolated collision of roots in a disc of
 `ℂ`, with the roots simple elsewhere on the disc, the roots are parametrized after a power
 substitution by continuous weak solutions of the pulled-back equation in
-`TauCeti.Analysis.Complex.Wirtinger.Root.Normalization`.
+`TauCeti.Analysis.Complex.Wirtinger.Root.Normalization`. Repeated roots whose multiplicities do not
+change, as along a multiply covered component, are the values of branches solving `D_C` by
+`TauCeti.Analysis.Complex.Wirtinger.Root.Multiple`.
 
 ## References
 
