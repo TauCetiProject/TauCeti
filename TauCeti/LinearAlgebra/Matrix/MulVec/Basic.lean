@@ -18,6 +18,7 @@ import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Algebra.Group.Hom.Defs
 import TauCeti.LinearAlgebra.Span.Basic
 
@@ -359,10 +360,8 @@ variable {R : Type*} [Semiring R] [PartialOrder R] [IsStrictOrderedRing R] {A : 
 /-- If row `i` of `A` is strictly positive, then for a nonzero nonnegative vector `y` the
 coordinate `i` of `A *ᵥ y` is strictly positive. -/
 theorem mulVec_pos {i : m} (hA : ∀ j, 0 < A i j) (hy : 0 ≤ y) (hy0 : y ≠ 0) :
-    0 < (A *ᵥ y) i := by
-  obtain ⟨j, hj⟩ := Function.ne_iff.1 hy0
-  exact Finset.sum_pos' (fun k _ => mul_nonneg (hA k).le (hy k))
-    ⟨j, Finset.mem_univ j, mul_pos (hA j) ((hy j).lt_of_ne' hj)⟩
+    0 < (A *ᵥ y) i :=
+  TauCeti.dotProduct_pos hA hy hy0
 
 end StrictOrderedSemiring
 
