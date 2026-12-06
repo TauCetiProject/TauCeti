@@ -20,7 +20,9 @@ module-theoretic inclusion, in particular from an invertible ideal in the struct
 The image ideal is the least ideal sheaf through which the morphism factors
 (`imageIdealSheaf_le_iff`). It vanishes exactly for the zero morphism, it is the unit ideal
 exactly for an epimorphism, and the image of a morphism out of a coproduct is the sum of the
-images of its components.
+images of its components. Two monomorphisms into the structure sheaf have the same image ideal
+exactly when they differ by an isomorphism of their sources
+(`imageIdealSheaf_eq_iff_exists_iso_comp_eq`).
 
 ## References
 
@@ -28,7 +30,9 @@ images of its components.
 * The vanishing criterion `imageIdealSheaf_eq_bot_iff` is adapted from
   `QPainleve/AlgebraicGeometry/IdealSheaf/Image/Basic.lean`, and the factorization criterion
   `imageIdealSheaf_le_iff` follows the factorization argument of `exists_tensorLift_iff` in
-  `QPainleve/AlgebraicGeometry/IdealSheaf/Tensor/Product.lean`, both from
+  `QPainleve/AlgebraicGeometry/IdealSheaf/Tensor/Product.lean`, and
+  `imageIdealSheaf_eq_iff_exists_iso_comp_eq` is adapted from
+  `QPainleve/AlgebraicGeometry/IdealSheaf/Image.lean`, all from
   [QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0).
 -/
 
@@ -294,6 +298,28 @@ theorem imageIdealSheaf_eq_top_iff
     refine eq_top_iff.mpr fun U s _ ↦ ?_
     rw [← IdealSheafData.sections_eq_ideal, ← SetLike.mem_coe, ← IdealSheafData.range_sheafι_app]
     exact (ConcreteCategory.bijective_of_isIso (ι.app U)).2 s
+
+/-- Two monomorphisms into the structure sheaf have the same image ideal exactly when they differ
+by an isomorphism of their sources. -/
+-- The `show` ascriptions select morphisms in `X.Modules`, so the maps compose with `e.hom`
+-- in that category without importing a monoidal structure for the unit notation.
+theorem imageIdealSheaf_eq_iff_exists_iso_comp_eq {N : X.Modules} [N.IsQuasicoherent]
+    (φ : M ⟶ (show X.Modules from SheafOfModules.unit X.ringCatSheaf))
+    (ψ : N ⟶ (show X.Modules from SheafOfModules.unit X.ringCatSheaf)) [Mono φ] [Mono ψ] :
+    φ.imageIdealSheaf = ψ.imageIdealSheaf ↔ ∃ e : M ≅ N, e.hom ≫ ψ = φ := by
+  refine ⟨fun h ↦ ?_, fun ⟨e, he⟩ ↦ he ▸ ψ.imageIdealSheaf_comp_iso e⟩
+  -- Both sources are identified with the common image ideal sheaf over the structure sheaf.
+  have hι : ∀ (I J : X.IdealSheafData) (h : I = J),
+      eqToHom (congrArg IdealSheafData.sheaf h) ≫ J.sheafι = I.sheafι := by
+    rintro I _ rfl
+    exact Category.id_comp _
+  refine ⟨φ.imageIdealSheafIso ≪≫ eqToIso (congrArg IdealSheafData.sheaf h) ≪≫
+    ψ.imageIdealSheafIso.symm, ?_⟩
+  have hψ : ψ.imageIdealSheafIso.inv ≫ ψ = ψ.imageIdealSheaf.sheafι :=
+    ψ.imageIdealSheafIso.inv_comp_eq.mpr ψ.imageIdealSheafIso_hom_ι.symm
+  simp only [Iso.trans_hom, Iso.symm_hom, eqToIso.hom]
+  -- The unit codomain is presented both in `X.Modules` and in `SheafOfModules`.
+  erw [Category.assoc, Category.assoc, hψ, hι _ _ h, imageIdealSheafIso_hom_ι]
 
 end
 

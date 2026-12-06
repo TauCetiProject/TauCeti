@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
+public import TauCeti.AlgebraicGeometry.LineBundle.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.Germ
-public import TauCeti.AlgebraicGeometry.Modules.Sections
 
 /-!
 # Morphisms of line bundles on integral schemes
@@ -25,11 +25,13 @@ do not require Noetherianity or regularity.
 
 public section
 
-open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace MonoidalCategory
+open AlgebraicGeometry CategoryTheory Opposite TopologicalSpace MonoidalCategory MonoidalClosed
 
 namespace TauCeti.AlgebraicGeometry.InvertibleSheaf
 
 universe u
+
+section
 
 variable {X : Scheme.{u}} [IsIntegral X]
 
@@ -117,5 +119,22 @@ theorem mono_of_ne_zero_to_unit
     (φ : L.obj ⟶ 𝟙_ X.Modules) (hφ : φ ≠ 0) : Mono φ :=
   (SheafOfModules.forget _).mono_of_mono_map
     (PresheafOfModules.mono_of_injective fun V ↦ L.app_injective_of_ne_zero_to_unit φ hφ V.unop)
+
+end
+
+variable {X : Scheme.{u}} (L : InvertibleSheaf X) [IsIntegral X]
+
+/-- On an integral scheme, evaluation at a nonzero section of a line bundle embeds the dual line
+bundle in the structure sheaf. -/
+theorem mono_evaluationEquiv {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
+    Mono (L.evaluationEquiv s) := by
+  have hφ₀ : L.evaluationEquiv s ≠ 0 :=
+    fun hz ↦ hs (L.evaluationEquiv.injective (hz.trans L.evaluationEquiv_zero.symm))
+  -- `dual_obj` compares the bundled dual with the internal Hom used by evaluation.
+  let e : (dual L).obj ≅ (ihom L.obj).obj (𝟙_ X.Modules) := eqToIso (dual_obj L)
+  have hφ : e.hom ≫ L.evaluationEquiv s ≠ 0 :=
+    fun hz ↦ hφ₀ ((Limits.comp_eq_zero_iff_of_epi e.hom).mp hz)
+  have := (dual L).mono_of_ne_zero_to_unit _ hφ
+  simpa only [Iso.inv_hom_id_assoc] using mono_comp e.inv (e.hom ≫ L.evaluationEquiv s)
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf
