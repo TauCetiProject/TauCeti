@@ -72,9 +72,8 @@ theorem eventually_forall_apply_eq_of_periodComparisonFilter_surjective (ρ : Re
     (Filter.eventually_all_finset U).mpr fun d hd ↦
       (mem_periodInvariantsFilter_iff ρ l).mp (hUsub hd)
   filter_upwards [hfix] with g hg β hβ t ht
-  exact Submodule.span_induction (fun d hd ↦ by rw [hβ d (hUsub hd), hg d hd])
-    (map_zero β) (fun _ _ _ _ hx hy ↦ by rw [map_add, hx, hy])
-    (fun _ _ _ hx ↦ by rw [map_smul, hx]) (hTU ht)
+  exact LinearMap.eqOn_span (f := β) (g := LinearMap.id)
+    (fun d hd ↦ by rw [hβ d (hUsub hd), hg d hd, LinearMap.id_apply]) (hTU ht)
 
 /-- If `ρ` is `B`-admissible along `l` and `B ⊗[F] V` is finitely generated over `B`, then for
 `l`-almost all `g`, every `B`-linear endomorphism of `B ⊗[F] V` agreeing with `ρ.periodAction B g`
@@ -124,10 +123,11 @@ section Descent
 variable {Γ G L : Type*} [Group Γ] [Group G] [MulSemiringAction Γ B] [SMulCommClass Γ F B]
   [SMulCommClass Γ E B] [Field L] [Algebra L B] [SMulCommClass F L B] [MulDistribMulAction G L]
 
-/-- **Crystalline descent from inertia for filter-based period invariants.** If `ρ` is
-`B`-admissible along a filter `l` whose members project under `j : Γ →* G` to sets containing
-finite-index Galois-descent subgroups `V'` alongside `I ◁ G`, and every `s ∈ j⁻¹(I)` fixes
-`D_{B, l}(V)` pointwise, then `ρ.periodComparison B E` is surjective. -/
+/-- **Galois descent from inertia for filter-based period invariants.** If `ρ` is `B`-admissible
+along a filter `l` such that for every `S ∈ l` there is a subgroup `V' ≤ G` with `(I ⊔ V').comap j`
+of finite index, `fixingSubgroup G (MulAction.fixedPoints ↥(I ⊔ V') L) ≤ I ⊔ V'`, and
+`(V' : Set G) ⊆ j '' S`, and every `s ∈ j⁻¹(I)` fixes `D_{B, l}(V)` pointwise, then
+`ρ.periodComparison B E` is surjective. -/
 theorem periodComparison_surjective_of_periodComparisonFilter_surjective_of_inertia
     (ρ : Representation F Γ V) (j : Γ →* G) (I : Subgroup G) [I.Normal] (l : Filter Γ)
     (hL : ∀ (g : Γ) (a : L), g • algebraMap L B a = algebraMap L B (j g • a))
