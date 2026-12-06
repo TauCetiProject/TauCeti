@@ -78,7 +78,8 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_coordinate {A : H →ₗ.[ℂ] H}
   have hm := mem_domain_of_mem_graph hp
   have hv : A ⟨P.integral r x, hm⟩ = z • P.integral r x - x := by
     have hv := ((image_iff hm).2 hp).symm
-    simpa only [g, map_sub, map_smul, map_one, sub_apply, smul_apply,
+    simpa only [g, _root_.map_sub, _root_.map_smul, _root_.map_one,
+      _root_.sub_apply, _root_.smul_apply,
       one_apply_eq_self] using hv
   have hr : z • P.integral r x - A ⟨P.integral r x, hm⟩ = x := by rw [hv]; abel
   have hc := isResolventAt_resolvent (hA.mem_resolventSet_of_im_ne_zero hz.ne')

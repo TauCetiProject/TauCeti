@@ -49,7 +49,7 @@ theorem re_inner_spectralIntegral_ofReal_nonneg (P : ProjValMeasure X H)
   have hi : Integrable f (P.diag x) :=
     ((integrable_const (1 : ℝ)).add hs).mono' hf.aestronglyMeasurable
       (hpos.mono fun t ht ↦ by
-        rw [Real.norm_eq_abs, abs_of_nonneg ht]
+        simp only [Real.norm_eq_abs, abs_of_nonneg ht, Pi.add_apply]
         nlinarith [sq_nonneg (f t - 1 / 2)])
   have hc : (∫ t, (f t : ℂ) ∂P.diag x) = ((∫ t, f t ∂P.diag x : ℝ) : ℂ) :=
     Complex.ofRealCLM.integral_comp_comm hi
