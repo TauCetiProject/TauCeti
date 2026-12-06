@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 
 /-!
 # `sin` and `cos` at `2kπ ± x`, `|sin|` at `x + kπ`, and the complex `cos` at `kπ`
@@ -28,6 +29,7 @@ the complex cosine as for the real one.
 * `Real.cos_two_mul_int_mul_pi_sub`: `cos (2 k π − x) = cos x`.
 * `Real.abs_sin_add_int_mul_pi`: `|sin (x + k π)| = |sin x|`.
 * `Complex.cos_int_mul_pi`: `cos (k π) = (−1)ᵏ` for complex `cos`.
+* `Complex.deriv_sin_pi_mul_intCast`: the derivative of `sin (π z)` at an integer.
 -/
 
 public section
@@ -69,5 +71,11 @@ open scoped Real
 /-- `cos (n π) = (−1)ⁿ` for an integer `n`, the complex form of Mathlib's `Real.cos_int_mul_pi`. -/
 theorem cos_int_mul_pi (n : ℤ) : cos (n * π) = (-1) ^ n := by
   simpa using congrArg ((↑) : ℝ → ℂ) (Real.cos_int_mul_pi n)
+
+/-- The derivative of `z ↦ sin (π z)` at an integer `n` is `π (−1)ⁿ`. -/
+theorem deriv_sin_pi_mul_intCast (n : ℤ) :
+    deriv (fun z : ℂ => sin (π * z)) n = π * (-1) ^ n := by
+  rw [deriv_csin (by fun_prop), deriv_const_mul_id,
+    mul_comm (π : ℂ) (n : ℂ), cos_int_mul_pi, mul_comm]
 
 end Complex

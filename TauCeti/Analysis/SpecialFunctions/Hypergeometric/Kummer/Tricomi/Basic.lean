@@ -80,12 +80,9 @@ private theorem kummerULog_eq_dslope_div_dslope (a w : ℂ) (n : ℤ) {b : ℂ}
   by_cases hbn : b = n
   · subst b
     rw [kummerULog_intCast, dslope_same, dslope_same,
-      deriv_csin (by fun_prop), deriv_const_mul_id, mul_comm (π : ℂ) (n : ℂ), cos_int_mul_pi]
-    have hsign : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
-      rw [← zpow_natCast, ← zpow_mul]
-      exact (even_two.mul_left n).neg_one_zpow
+      deriv_sin_pi_mul_intCast]
     field_simp
-    linear_combination deriv (fun c => kummerUBracket a c w) (n : ℂ) * hsign
+    simp [pow_two, ← mul_zpow]
   · rw [kummerULog_eq_div_sin a (TauCeti.ne_intCast_of_mem_ball hb hbn),
       dslope_of_ne _ hbn, dslope_of_ne _ hbn, slope_def_field, slope_def_field,
       kummerUBracket_intCast, mul_comm (π : ℂ) (n : ℂ), sin_int_mul_pi, sub_zero,
@@ -117,9 +114,8 @@ theorem differentiable_kummerULog :
       fun c => ((differentiableOn_dslope univ_mem).2 hs.differentiableOn).differentiableAt
         univ_mem
     have hden : dslope (fun c : ℂ => sin (π * c)) n p.2.1 ≠ 0 := by
-      rw [← hn, dslope_same, deriv_csin (by fun_prop), deriv_const_mul_id,
-        mul_comm (π : ℂ), cos_int_mul_pi]
-      exact mul_ne_zero (zpow_ne_zero _ (by norm_num)) (ofReal_ne_zero.mpr Real.pi_ne_zero)
+      rw [← hn, dslope_same, deriv_sin_pi_mul_intCast]
+      exact mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) (zpow_ne_zero _ (by norm_num))
     have hquot : DifferentiableAt ℂ (fun q : ℂ × ℂ × ℂ =>
         π * dslope (fun c => kummerUBracket q.1 c q.2.2) n q.2.1 /
           dslope (fun c : ℂ => sin (π * c)) n q.2.1) p := by
@@ -239,11 +235,8 @@ theorem kummerULog_zero_left (b w : ℂ) : kummerULog 0 b w = 1 := by
   by_cases hb : ∃ n : ℤ, (n : ℂ) = b
   · obtain ⟨n, rfl⟩ := hb
     rw [kummerULog_intCast, funext (fun b => kummerUBracket_zero_left b w),
-      deriv_div_const, deriv_csin (by fun_prop), deriv_const_mul_id,
-      mul_comm (π : ℂ) (n : ℂ), cos_int_mul_pi]
-    simp only [mul_div_cancel_right₀ _ (ofReal_ne_zero.mpr Real.pi_ne_zero), ← pow_two,
-      ← zpow_natCast, ← zpow_mul]
-    exact (even_two.mul_left n).neg_one_zpow
+      deriv_div_const, deriv_sin_pi_mul_intCast]
+    simp [← mul_zpow]
   · have hs : sin (π * b) ≠ 0 :=
       sin_pi_mul_ne_zero (mem_integerComplement_iff.mpr hb)
     rw [kummerULog, ite_eq_right hb, kummerUBracket_zero_left]
