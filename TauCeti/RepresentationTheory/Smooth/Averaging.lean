@@ -365,24 +365,9 @@ theorem smoothAverage_apply_comm_of_mem_normalizer {G : Type*} [Group G] [Topolo
     (fun c hc w ↦ smoothAverage_apply_apply (ρ.comp C.subtype) hC ⟨c, hc⟩ w)
     (t := g) (v := v)
     (fun c hc ↦ ⟨c, 1, (mul_one c).symm, (Subgroup.mem_normalizer_iff.mp hg c).mp hc, by simp⟩)
-  have hinv : ρ g (smoothAverage (ρ.comp C.subtype) hC v) ∈ invariants (ρ.comp C.subtype) := by
-    rw [mem_invariants]
-    intro c
-    have hc' : g⁻¹ * (c : G) * g ∈ C := by
-      simpa [inv_inv] using
-        (Subgroup.mem_normalizer_iff.mp ((Subgroup.normalizer (C : Set G)).inv_mem hg) c).mp
-          c.property
-    have hmul : (c : G) * g = g * (g⁻¹ * (c : G) * g) := by group
-    calc
-      (ρ.comp C.subtype) c (ρ g (smoothAverage (ρ.comp C.subtype) hC v))
-          = ρ ((c : G) * g) (smoothAverage (ρ.comp C.subtype) hC v) := by
-            simp [map_mul]
-      _ = ρ g ((ρ.comp C.subtype) ⟨g⁻¹ * (c : G) * g, hc'⟩
-            (smoothAverage (ρ.comp C.subtype) hC v)) := by
-            simp [hmul, map_mul]
-      _ = ρ g (smoothAverage (ρ.comp C.subtype) hC v) := by
-            rw [apply_smoothAverage_apply]
-  rw [← h1, smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC hinv]
+  rw [← h1, smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC
+    (apply_mem_invariants_of_mem_normalizer hg
+      (smoothAverage_apply_mem_invariants (ρ.comp C.subtype) hC v))]
 
 /-- If `C` is normal in `G`, then the averaging projector `e_C` commutes with `ρ g` for every
 `g : G`. -/
