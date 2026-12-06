@@ -8,6 +8,7 @@ module
 public import TauCeti.KnotTheory.PDCode.ClaspInsertion.Basic
 public import TauCeti.KnotTheory.PDCode.CrossingInsertion
 public import TauCeti.KnotTheory.PDCode.Reidemeister.One.Basic
+public import TauCeti.KnotTheory.PDCode.ResolvedCircle.Transport
 public import TauCeti.KnotTheory.PDCode.VertexResolution
 
 /-!
@@ -34,6 +35,12 @@ These are the two terms of the skein mapping cone at the last crossing of a clas
 point for comparing Khovanov complexes across the second Reidemeister move: by the first move the
 complex of the kink is that of `D.reconnect p q` up to homotopy and shift, and the two resolutions
 of the inserted crossing are `D` and `D.reconnect p q`.
+
+## Main definitions
+
+* `TauCeti.PDCode.ResolutionEquiv.resolveCrossingInsertClaspNot`,
+  `TauCeti.PDCode.ResolutionEquiv.resolveCrossingInsertClaspSelf`: the corresponding
+  identifications of all smoothings.
 
 ## Main results
 
@@ -416,5 +423,74 @@ theorem resolveCrossing_insertClasp_last_self :
     induction i using Fin.lastCases with
     | last => simp [Fin.succAbove_last]
     | cast i => simp [Fin.succAbove_last]
+
+/-! ### Identifications of all smoothings -/
+
+namespace ResolutionEquiv
+
+/-- The identification of all smoothings of the kink on `D.reconnect p q` with those of the
+resolution of the last crossing of the clasp by the smoothing `!b`
+(`TauCeti.PDCode.resolveCrossing_insertClasp_last_not`). It keeps the crossings and the labels of
+the crossing-free circles, and sends each half-edge to its position. -/
+def resolveCrossingInsertClaspNot :
+    ((D.reconnect p q).reidemeisterOne p b).ResolutionEquiv
+      ((D.insertClasp p q b hqp hqe).resolveCrossing (Fin.last (n + 1)) (!b)) :=
+  (ResolutionEquiv.relabel ((D.reconnect p q).reidemeisterOne p b)
+    ((D.reconnect p q).reidemeisterOne p b).halfEdge.symm (Equiv.refl _)).trans
+    (ofEq (resolveCrossing_insertClasp_last_not D p q b hqp hqe).symm)
+
+/-- `resolveCrossingInsertClaspNot` keeps the crossings. -/
+@[simp]
+theorem resolveCrossingInsertClaspNot_crossingEquiv :
+    (resolveCrossingInsertClaspNot D p q b hqp hqe).crossingEquiv = Equiv.refl _ := by
+  simp [resolveCrossingInsertClaspNot]
+
+/-- `resolveCrossingInsertClaspNot` sends each half-edge to its position. -/
+@[simp]
+theorem resolveCrossingInsertClaspNot_halfEdgeEquiv :
+    (resolveCrossingInsertClaspNot D p q b hqp hqe).halfEdgeEquiv =
+      ((D.reconnect p q).reidemeisterOne p b).halfEdge.symm := by
+  simp [resolveCrossingInsertClaspNot]
+
+/-- `resolveCrossingInsertClaspNot` keeps the labels of the crossing-free circles. -/
+@[simp]
+theorem resolveCrossingInsertClaspNot_crossinglessEquiv_val
+    (i : Fin ((D.reconnect p q).reidemeisterOne p b).crossinglessComponentCount) :
+    ((resolveCrossingInsertClaspNot D p q b hqp hqe).crossinglessEquiv i : ℕ) = i := by
+  simp [resolveCrossingInsertClaspNot]
+
+/-- The identification of all smoothings of the crossing inserted into
+`D.reconnect p (D.edgePair.val q)` with those of the resolution of the last crossing of the clasp
+by the smoothing `b` (`TauCeti.PDCode.resolveCrossing_insertClasp_last_self`). It keeps the
+crossings and the labels of the crossing-free circles, and sends each half-edge to its
+position. -/
+def resolveCrossingInsertClaspSelf :
+    ((D.reconnect p (D.edgePair.val q)).insertCrossing p q b).ResolutionEquiv
+      ((D.insertClasp p q b hqp hqe).resolveCrossing (Fin.last (n + 1)) b) :=
+  (ResolutionEquiv.relabel ((D.reconnect p (D.edgePair.val q)).insertCrossing p q b)
+    ((D.reconnect p (D.edgePair.val q)).insertCrossing p q b).halfEdge.symm (Equiv.refl _)).trans
+    (ofEq (resolveCrossing_insertClasp_last_self D p q b hqp hqe).symm)
+
+/-- `resolveCrossingInsertClaspSelf` keeps the crossings. -/
+@[simp]
+theorem resolveCrossingInsertClaspSelf_crossingEquiv :
+    (resolveCrossingInsertClaspSelf D p q b hqp hqe).crossingEquiv = Equiv.refl _ := by
+  simp [resolveCrossingInsertClaspSelf]
+
+/-- `resolveCrossingInsertClaspSelf` sends each half-edge to its position. -/
+@[simp]
+theorem resolveCrossingInsertClaspSelf_halfEdgeEquiv :
+    (resolveCrossingInsertClaspSelf D p q b hqp hqe).halfEdgeEquiv =
+      ((D.reconnect p (D.edgePair.val q)).insertCrossing p q b).halfEdge.symm := by
+  simp [resolveCrossingInsertClaspSelf]
+
+/-- `resolveCrossingInsertClaspSelf` keeps the labels of the crossing-free circles. -/
+@[simp]
+theorem resolveCrossingInsertClaspSelf_crossinglessEquiv_val
+    (i : Fin ((D.reconnect p (D.edgePair.val q)).insertCrossing p q b).crossinglessComponentCount) :
+    ((resolveCrossingInsertClaspSelf D p q b hqp hqe).crossinglessEquiv i : ℕ) = i := by
+  simp [resolveCrossingInsertClaspSelf]
+
+end ResolutionEquiv
 
 end TauCeti.PDCode
