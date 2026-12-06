@@ -74,7 +74,12 @@ namespace TauCeti
 /-- `A` is a *Fourier bound* for the complex normed space `X` at the exponents `(p, q)` on `V`:
 some bounded operator `U : Lᵖ(V; X) → L^q(V; X)` with `‖U‖ ≤ A` agrees almost everywhere with the
 Fourier integral `𝓕 f` on every integrable `f ∈ Lᵖ(V; X)`. For `q = p'` the conjugate exponent this
-says that `X` has Fourier type `p` with constant at most `A`. -/
+says that `X` has Fourier type `p` with constant at most `A`.
+
+The notion is meant for Banach spaces. For an incomplete `X` the Bochner integral vanishes, so
+`𝓕 f = 0` and every `A` (even `0`) is a Fourier bound. The predicate itself does not assume
+`[CompleteSpace X]` because its body does not use it; the results below that need the Fourier
+integral to be meaningful assume it. -/
 def FourierBound (X V : Type*) [NormedAddCommGroup X] [NormedSpace ℂ X] [NormedAddCommGroup V]
     [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V]
     (p q : ℝ≥0∞) [Fact (1 ≤ p)] [Fact (1 ≤ q)] (A : ℝ≥0) : Prop :=
