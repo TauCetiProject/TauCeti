@@ -89,8 +89,7 @@ theorem norm_newtonMap_sub_le_of_affineCovariant {f : E → F} {f' : E → E →
     rcases ht.1.eq_or_lt with rfl | ht0
     · simp
     have hc := hcov _ (hseg t (Ico_subset_Icc_self ht))
-    rw [add_sub_cancel_left, map_smul, map_smul, norm_smul, norm_smul, Real.norm_of_nonneg ht0.le,
-      mul_pow] at hc
+    simp only [add_sub_cancel_left, map_smul, norm_smul, Real.norm_of_nonneg ht0.le, mul_pow] at hc
     nlinarith
   have hB (t : ℝ) : HasDerivAt (fun t : ℝ ↦ ω * ‖h‖ ^ 2 / 2 * t ^ 2) (ω * ‖h‖ ^ 2 * t) t :=
     ((hasDerivAt_pow 2 t).const_mul _).congr_deriv (by ring)
@@ -100,13 +99,30 @@ theorem norm_newtonMap_sub_le_of_affineCovariant {f : E → F} {f' : E → E →
     (right_mem_Icc.2 zero_le_one)
   have hfx : fderiv ℝ f x = f' x := (hf x (hS (left_mem_segment ℝ x xStar))).fderiv
   have h1 : A (f (x + (1 : ℝ) • h) - f x - (1 : ℝ) • f' x h) = newtonMap f x - xStar := by
-    rw [one_smul, one_smul, add_sub_cancel, hzero, map_sub, map_sub, hinv.inverse_apply_self,
-      newtonMap_def, hfx, map_zero]
-    simp only [h]
+    rw [newtonMap_def, hfx]
+    simp only [one_smul, add_sub_cancel, hzero, zero_sub, map_sub, map_neg,
+      hinv.inverse_apply_self, A, h]
     abel
   rw [h1] at key
   rw [norm_sub_rev x]
   linarith
+
+/-- The rate `q = (ω / 2) ρ` of the affine-covariant Newton iteration from `ρ < 2 / ω`. -/
+private lemma affineCovariant_rate {ω ρ : ℝ} (hρ0 : 0 ≤ ρ) (hρ : ρ < 2 / ω) :
+    0 < ω ∧ 0 ≤ ω / 2 * ρ ∧ ω / 2 * ρ < 1 := by
+  have hω : 0 < ω := (div_pos_iff_of_pos_left two_pos).1 (hρ0.trans_lt hρ)
+  refine ⟨hω, by positivity, ?_⟩
+  rw [lt_div_iff₀ hω] at hρ
+  linarith
+
+omit [NormedSpace ℝ E] in
+/-- An a priori bound `(ω / 2) ‖y - x⋆‖ ≤ q ^ (2 ^ (k + 1))` with `0 < q = (ω / 2) ρ < 1` puts `y`
+in the open ball `B(x⋆, ρ)` when `ω > 0`. -/
+private lemma mem_ball_of_affineCovariant_bound {ω ρ : ℝ} {y xStar : E} (k : ℕ)
+    (hω : 0 < ω) (h0 : 0 < ω / 2 * ρ) (hq1 : ω / 2 * ρ < 1)
+    (hy : ω / 2 * ‖y - xStar‖ ≤ (ω / 2 * ρ) ^ 2 ^ (k + 1)) : y ∈ ball xStar ρ := by
+  refine mem_ball_iff_norm.2 (lt_of_mul_lt_mul_left ?_ (by positivity : 0 ≤ ω / 2))
+  exact hy.trans_lt (pow_lt_self_of_lt_one₀ h0 hq1 (Nat.one_lt_two_pow (Nat.succ_ne_zero k)))
 
 /-- **A priori bound of the affine-covariant Newton iteration.** Let `f` have invertible derivative
 `f' x` at every `x ∈ D`, with `‖f'(x)⁻¹ (f'(y) - f'(x)) (y - x)‖ ≤ ω ‖y - x‖²` for `x, y ∈ D`, and
@@ -123,9 +139,7 @@ theorem newtonSeq_mem_and_norm_sub_le_of_affineCovariant {f : E → F} {f' : E �
       ‖newtonSeq f x₀ (k + 1) - xStar‖ ≤ ω / 2 * ‖newtonSeq f x₀ k - xStar‖ ^ 2 ∧
       ω / 2 * ‖newtonSeq f x₀ k - xStar‖ ≤ (ω / 2 * ‖x₀ - xStar‖) ^ 2 ^ k := by
   set ρ := ‖x₀ - xStar‖
-  have hω : 0 < ω := (div_pos_iff_of_pos_left two_pos).1 ((norm_nonneg _).trans_lt hρ)
-  have hq0 : 0 ≤ ω / 2 * ρ := by positivity
-  have hq1 : ω / 2 * ρ < 1 := by rw [lt_div_iff₀ hω] at hρ; linarith
+  obtain ⟨hω, hq0, hq1⟩ := affineCovariant_rate (norm_nonneg _) hρ
   have hstep (y : E) (hy : y ∈ D) (hyρ : ‖y - xStar‖ ≤ ρ) :
       ‖newtonMap f y - xStar‖ ≤ ω / 2 * ‖y - xStar‖ ^ 2 := by
     refine norm_newtonMap_sub_le_of_affineCovariant ?_ hf (hinv y hy) (hcov y hy) hzero
@@ -140,15 +154,17 @@ theorem newtonSeq_mem_and_norm_sub_le_of_affineCovariant {f : E → F} {f' : E �
     rw [show y + t • (xStar - y) - xStar = (1 - t) • (y - xStar) by module, norm_smul,
       Real.norm_of_nonneg (by linarith)]
     nlinarith
-  have hle (y : E) (hy : ω / 2 * ‖y - xStar‖ ≤ ω / 2 * ρ) : ‖y - xStar‖ ≤ ρ :=
-    le_of_mul_le_mul_left hy (by positivity)
+  -- the a priori bound at step `k` keeps the iterate within distance `ρ` of `x⋆`
+  have hle (y : E) (k : ℕ) (hy : ω / 2 * ‖y - xStar‖ ≤ (ω / 2 * ρ) ^ 2 ^ k) : ‖y - xStar‖ ≤ ρ :=
+    le_of_mul_le_mul_left (hy.trans (pow_le_of_le_one hq0 hq1.le (by positivity)))
+      (by positivity)
   have H (k : ℕ) : newtonSeq f x₀ k ∈ D ∧
       ω / 2 * ‖newtonSeq f x₀ k - xStar‖ ≤ (ω / 2 * ρ) ^ 2 ^ k := by
     induction k with
     | zero => simpa [ρ] using hx₀
     | succ k ih =>
       obtain ⟨hk, hek⟩ := ih
-      have hs := hstep _ hk (hle _ (hek.trans (pow_le_of_le_one hq0 hq1.le (by positivity))))
+      have hs := hstep _ hk (hle _ k hek)
       rw [← newtonSeq_succ] at hs
       have hb : ω / 2 * ‖newtonSeq f x₀ (k + 1) - xStar‖ ≤ (ω / 2 * ρ) ^ 2 ^ (k + 1) := by
         calc ω / 2 * ‖newtonSeq f x₀ (k + 1) - xStar‖
@@ -162,11 +178,10 @@ theorem newtonSeq_mem_and_norm_sub_le_of_affineCovariant {f : E → F} {f' : E �
           (nonpos_of_mul_nonpos_right hb (by positivity)))
         have hρ0 : ρ = 0 := (mul_eq_zero.1 h0.symm).resolve_left (by positivity)
         rwa [this, ← sub_eq_zero.1 (norm_eq_zero.1 hρ0)]
-      · refine hball (mem_ball_iff_norm.2 (lt_of_mul_lt_mul_left ?_ (by positivity : 0 ≤ ω / 2)))
-        exact hb.trans_lt (pow_lt_self_of_lt_one₀ h0 hq1 (Nat.one_lt_two_pow (Nat.succ_ne_zero k)))
+      · exact hball (mem_ball_of_affineCovariant_bound k hω h0 hq1 hb)
   refine ⟨(H k).1, ?_, (H k).2⟩
   rw [newtonSeq_succ]
-  exact hstep _ (H k).1 (hle _ ((H k).2.trans (pow_le_of_le_one hq0 hq1.le (by positivity))))
+  exact hstep _ (H k).1 (hle _ k (H k).2)
 
 /-- **Affine-covariant local convergence of Newton's method** (Deuflhard–Hohmann, Theorem 4.10;
 Deuflhard, Theorem 2.3). Let `f` have invertible derivative `f' x` at every `x ∈ D`, with
@@ -187,14 +202,10 @@ theorem newtonSeq_affineCovariant {f : E → F} {f' : E → E →L[ℝ] F} {D : 
     Tendsto (newtonSeq f x₀) atTop (𝓝 xStar) := by
   have H := newtonSeq_mem_and_norm_sub_le_of_affineCovariant hf hinv hcov hzero hx₀ hρ hball
   set ρ := ‖x₀ - xStar‖
-  have hω : 0 < ω := (div_pos_iff_of_pos_left two_pos).1 ((norm_nonneg _).trans_lt hρ)
-  have hq0 : 0 ≤ ω / 2 * ρ := by positivity
-  have hq1 : ω / 2 * ρ < 1 := by rw [lt_div_iff₀ hω] at hρ; linarith
+  obtain ⟨hω, hq0, hq1⟩ := affineCovariant_rate (norm_nonneg _) hρ
   refine ⟨fun k ↦ ⟨(H k).1, (H k).2.1⟩, fun hne k ↦ ?_, ?_⟩
-  · have h0 : 0 < ω / 2 * ρ := mul_pos (by positivity) (norm_pos_iff.2 (sub_ne_zero.2 hne))
-    refine mem_ball_iff_norm.2 (lt_of_mul_lt_mul_left ?_ (by positivity : 0 ≤ ω / 2))
-    exact (H (k + 1)).2.2.trans_lt
-      (pow_lt_self_of_lt_one₀ h0 hq1 (Nat.one_lt_two_pow (Nat.succ_ne_zero k)))
+  · exact mem_ball_of_affineCovariant_bound k hω
+      (mul_pos (by positivity) (norm_pos_iff.2 (sub_ne_zero.2 hne))) hq1 (H (k + 1)).2.2
   · rw [tendsto_iff_norm_sub_tendsto_zero]
     have hlim : Tendsto (fun k : ℕ ↦ 2 / ω * (ω / 2 * ρ) ^ 2 ^ k) atTop (𝓝 0) := by
       simpa using ((tendsto_pow_atTop_nhds_zero_of_lt_one hq0 hq1).comp
