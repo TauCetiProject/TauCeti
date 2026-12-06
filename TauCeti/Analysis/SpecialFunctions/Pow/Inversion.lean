@@ -5,26 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# The slit plane and principal powers under the inversion `z ↦ z⁻¹`
+# Principal powers under the inversion `z ↦ z⁻¹`
 
-The slit plane `ℂ \ (-∞, 0]` is invariant under `z ↦ z⁻¹`, and for `z ≠ 0` the principal power of
-`1 − z⁻¹ = (z − 1) / z` splits as `(z − 1)^p z^{−p}`: off the real axis the arguments of `z − 1`
-and `z` have the same sign, so their difference stays in `(−π, π)`, and on the real axis one of
-`z` and `(z − 1) / z` is positive.
+For `z ≠ 0` the principal power of `1 − z⁻¹ = (z − 1) / z` splits as `(z − 1)^p z^{−p}`: off the
+real axis the arguments of `z − 1` and `z` have the same sign, so their difference stays in
+`(−π, π)`, and on the real axis one of `z` and `(z − 1) / z` is positive. On the slit plane, the
+derivative of `w ↦ w^s u(w⁻¹)` follows from the chain rule.
 
 ## Main results
 
-* `Complex.inv_mem_slitPlane_iff`: `z⁻¹ ∈ slitPlane ↔ z ∈ slitPlane`.
 * `Complex.one_sub_inv_cpow`: `(1 − z⁻¹)^p = (z − 1)^p z^{−p}` for `z ≠ 0`.
+* `Complex.hasDerivAt_cpow_mul_comp_inv`: the derivative of `w ↦ w^s u(w⁻¹)` on the slit plane,
+  `z^{s−1} (s u(z⁻¹) − z⁻¹ u′(z⁻¹))`.
 
-The splitting extends the one proved for `Re z > 1` inside `infinity_wronskian` in B. Braams,
-`lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>, file
-`DLMF/Hypergeometric/Basic/GaussEquation.lean`.
+The splitting extends the one proved for `Re z > 1` inside `infinity_wronskian`, and the
+derivative follows `iteratedDeriv_two_cpow_mul_recip`, in B. Braams, `lean-DLMF`,
+<https://github.com/bjbraams/lean-DLMF>, file `DLMF/Hypergeometric/Basic/GaussEquation.lean`.
 -/
 
 public section
@@ -33,17 +34,8 @@ open Real
 
 namespace Complex
 
-/-- The slit plane `ℂ \ (-∞, 0]` is invariant under inversion. -/
-theorem inv_mem_slitPlane_iff {z : ℂ} : z⁻¹ ∈ slitPlane ↔ z ∈ slitPlane := by
-  simp only [mem_slitPlane_iff, inv_re, inv_im, neg_div, ne_eq, neg_eq_zero, div_eq_zero_iff,
-    normSq_eq_zero]
-  rcases eq_or_ne z 0 with rfl | hz
-  · simp
-  · have hn : 0 < normSq z := normSq_pos.mpr hz
-    simp only [hz, or_false, div_pos_iff_of_pos_right hn]
-
 /-- The principal power of `1 − z⁻¹` splits as `(1 − z⁻¹)^p = (z − 1)^p z^{−p}` for every `z ≠ 0`.
-(At `z = 0` the left side is `1` and the right side is `0^{−p}`.) -/
+(At `z = 0` and `p ≠ 0` the left side is `1` and the right side is `0`.) -/
 theorem one_sub_inv_cpow {z : ℂ} (hz : z ≠ 0) (p : ℂ) :
     (1 - z⁻¹) ^ p = (z - 1) ^ p * z ^ (-p) := by
   by_cases h₁ : z - 1 ∈ slitPlane
@@ -79,5 +71,18 @@ theorem one_sub_inv_cpow {z : ℂ} (hz : z ≠ 0) (p : ℂ) :
     · rw [arg_ofReal_of_nonneg hpos.le]
       constructor <;> linarith [pi_pos, arg_le_pi (((x - 1) / x : ℝ) : ℂ),
         arg_nonneg_iff.mpr (le_of_eq (ofReal_im ((x - 1) / x)).symm)]
+
+/-- The derivative of `w ↦ w^s u(w⁻¹)` at a point `z` of the slit plane where `u` is
+differentiable at `z⁻¹`: it is `z^{s−1} (s u(z⁻¹) − z⁻¹ u′(z⁻¹))`. -/
+theorem hasDerivAt_cpow_mul_comp_inv {s z : ℂ} {u : ℂ → ℂ} (hz : z ∈ slitPlane)
+    (hu : DifferentiableAt ℂ u z⁻¹) :
+    HasDerivAt (fun w => w ^ s * u w⁻¹) (z ^ (s - 1) * (s * u z⁻¹ - z⁻¹ * deriv u z⁻¹)) z := by
+  have hz₀ := slitPlane_ne_zero hz
+  have hp := (hasDerivAt_id z).cpow_const (c := s) hz
+  have hi := hu.hasDerivAt.comp z (hasDerivAt_inv hz₀)
+  refine (hp.mul hi).congr_deriv ?_
+  rw [id, Function.comp_apply, ← mul_cpow_sub_one hz₀ s]
+  field_simp
+  ring
 
 end Complex

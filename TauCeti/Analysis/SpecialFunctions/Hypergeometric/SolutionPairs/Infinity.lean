@@ -11,7 +11,7 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.AbelIdentity
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.SolutionPairs.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Inversion
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Gauss
@@ -89,18 +89,6 @@ open Complex Filter
 open scoped Real Topology
 
 namespace TauCeti
-
-/-- The derivative of `w ↦ w^s u(w⁻¹)` at a point `z` of the slit plane. -/
-private theorem hasDerivAt_cpow_mul_comp_inv {s z : ℂ} {u : ℂ → ℂ} (hz : z ∈ slitPlane)
-    (hu : DifferentiableAt ℂ u z⁻¹) :
-    HasDerivAt (fun w => w ^ s * u w⁻¹) (z ^ (s - 1) * (s * u z⁻¹ - z⁻¹ * deriv u z⁻¹)) z := by
-  have hz₀ := slitPlane_ne_zero hz
-  have hp := (hasDerivAt_id z).cpow_const (c := s) hz
-  have hi := hu.hasDerivAt.comp z (hasDerivAt_inv hz₀)
-  refine (hp.mul hi).congr_deriv ?_
-  rw [id, Function.comp_apply, ← mul_cpow_sub_one hz₀ s]
-  field_simp
-  ring
 
 /-- **The inversion `z ↦ 1/z`** of the hypergeometric equation (DLMF 15.10.1): if `u` is analytic at
 `z⁻¹` and solves 15.10.1 there with parameters `(a, a − c + 1, a − b + 1)`, then
@@ -215,8 +203,8 @@ theorem wronskian_cpow_neg_mul_regularizedGaussHGFun_inv (a b c : ℂ) {z : ℂ}
     ((hasDerivAt_id _).cpow_const (c := b - a) ht).differentiableAt.mul
       (analyticAt_regularizedGaussHGFun _ _ _ ht₁).differentiableAt
   rw [hev.deriv_eq, cpow_neg_mul_eq_cpow_neg_mul_inv_cpow_mul hzs a b,
-    (TauCeti.hasDerivAt_cpow_mul_comp_inv hzs hg₂).deriv,
-    (TauCeti.hasDerivAt_cpow_mul_comp_inv hzs
+    (Complex.hasDerivAt_cpow_mul_comp_inv hzs hg₂).deriv,
+    (Complex.hasDerivAt_cpow_mul_comp_inv hzs
       (analyticAt_regularizedGaussHGFun _ _ _ ht₁).differentiableAt).deriv]
   have key :
       z ^ (-a) * z ^ (-a - 1) * z ^ (a - b + 1) * z ^ (-(c - a - b - 1)) = z ^ (-c) * z := by
