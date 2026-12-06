@@ -36,12 +36,6 @@ kernel from the other. Indeed, on a product test
 `K_B (ψ ⊠ φ) = ∫ ψ (B φ) = ∫ (B φ) (t) = ∫ φ (A t) = K_A (φ ⊠ t)`, and product tests determine
 kernels.
 
-A density transpose is unique when it exists, since a dual-density test is determined by its
-pairings with the bundle tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`). The density
-transpose `ContinuousLinearMap.densityTranspose` picks it, and is `0` if there is none
-(`ContinuousLinearMap.integralDensity_densityTranspose_apply`,
-`ContinuousLinearMap.eq_densityTranspose_of_forall_integralDensity_eq`).
-
 The identification of kernel tests is the transport of bundle tests along the first factor of the
 external tensor product (`TauCeti.BundleTest.externalTensorRTensorCLE`) for the inverse of
 evaluation `TauCeti.bundleLineDoubleDualEquiv`, which reads as the inverse of
@@ -55,11 +49,6 @@ evaluation `TauCeti.bundleLineDoubleDualEquiv`, which reads as the inverse of
   `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ X` and of `W ⊠ X` are isomorphic topological vector spaces.
 * `ContinuousLinearMap.sectionSchwartzKernel_apply_eq_transposeKernel`: the kernel of a density
   transpose is the transposed kernel.
-* `ContinuousLinearMap.densityTranspose`: the density transpose of a continuous linear map between
-  bundle tests, when there is one.
-* `ContinuousLinearMap.integralDensity_densityTranspose_apply`: its defining identity.
-* `ContinuousLinearMap.eq_densityTranspose_of_forall_integralDensity_eq`: the identity determines
-  the density transpose.
 
 ## References
 
@@ -162,44 +151,12 @@ theorem doubleDualExternalTensorEquiv_externalTensor
 
 end
 
-variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
+variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
+  [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
   [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
   [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-
-open Classical in
-/-- The **density transpose** `Aᵗ` of a continuous linear map `A : Γ_c(W) → Γ_c(V)` between bundle
-tests: the continuous linear map between the dual-density tests with `∫ (Aᵗ φ) (t) = ∫ φ (A t)`
-for every dual-density test `φ` of `V` and every test `t` of `W`, when there is one
-(`ContinuousLinearMap.integralDensity_densityTranspose_apply`). It is unique when it exists
-(`ContinuousLinearMap.eq_densityTranspose_of_forall_integralDensity_eq`); the definition picks it,
-and is `0` if there is none. This mirrors `LinearMap.densityTranspose`, the density transpose of
-an operator on all smooth sections. -/
-def _root_.ContinuousLinearMap.densityTranspose (A : BundleTest J F' W →L[ℝ] BundleTest I F V) :
-    DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W :=
-  if h : ∃ B : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W, ∀ φ t,
-      integralDensity (fun y ↦ B φ y (t y)) = integralDensity fun x ↦ φ x (A t x) then
-    h.choose
-  else 0
-
-omit [FiniteDimensional ℝ F'] [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
-  [FiniteDimensional ℝ F] in
-/-- **The defining identity of the density transpose**: if `A` has a density transpose, then
-`∫ (Aᵗ φ) (t) = ∫ φ (A t)` for every dual-density test `φ` of `V` and every test `t` of `W`. -/
-theorem _root_.ContinuousLinearMap.integralDensity_densityTranspose_apply
-    {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
-    (hA : ∃ B : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W, ∀ φ t,
-      integralDensity (fun y ↦ B φ y (t y)) = integralDensity fun x ↦ φ x (A t x))
-    (φ : DualDensityTest I M F V) (t : BundleTest J F' W) :
-    integralDensity (fun y ↦ A.densityTranspose φ y (t y)) =
-      integralDensity fun x ↦ φ x (A t x) := by
-  rw [ContinuousLinearMap.densityTranspose]
-  split_ifs with h
-  · exact h.choose_spec φ t
-  · exact absurd hA h
-
-variable [MeasurableSpace E] [BorelSpace E] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
-  [MeasurableSpace E'] [BorelSpace E'] [J.Boundaryless] [T2Space N] [SigmaCompactSpace N]
 
 /-- **The kernel of a density transpose is the transposed kernel.** Let
 `A : Γ_c(W) → Γ_c(V)` be a continuous linear map between bundle tests over `N` and `M`, and
@@ -226,43 +183,6 @@ theorem _root_.ContinuousLinearMap.sectionSchwartzKernel_apply_eq_transposeKerne
   exact (apply_bundleLineDoubleDualEquiv_symm (F := F') W (DensityBundle J N) y (ψ y) (B φ y)).symm
 
 end DensityTranspose
-
-section Uniqueness
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
-  [ChartedSpace H M] [IsManifold I ∞ M]
-  {E' H' : Type*} [NormedAddCommGroup E'] [InnerProductSpace ℝ E'] [FiniteDimensional ℝ E']
-  [MeasurableSpace E'] [BorelSpace E'] [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
-  [J.Boundaryless] {N : Type*} [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
-  [T2Space N] [SigmaCompactSpace N]
-  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
-  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
-  [ContMDiffVectorBundle ∞ F' W J]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, Module ℝ (V x)]
-  [∀ x, TopologicalSpace (V x)] [TopologicalSpace (TotalSpace F V)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
-
-/-- **Uniqueness of the density transpose**: a continuous linear map `B` between the dual-density
-tests with `∫ (B φ) (t) = ∫ φ (A t)` for every dual-density test `φ` of `V` and every test `t` of
-`W` is the density transpose of `A`, since a dual-density test is determined by its pairings with
-the bundle tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`). -/
-theorem _root_.ContinuousLinearMap.eq_densityTranspose_of_forall_integralDensity_eq
-    {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
-    {B : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
-    (hB : ∀ φ t, integralDensity (fun y ↦ B φ y (t y)) = integralDensity fun x ↦ φ x (A t x)) :
-    B = A.densityTranspose := by
-  have hA := ContinuousLinearMap.integralDensity_densityTranspose_apply ⟨B, hB⟩
-  refine ContinuousLinearMap.ext fun φ ↦ ofSectionApplyCLM_injective
-    (ContinuousLinearMap.ext fun t ↦ ?_)
-  rw [ofSectionApplyCLM_apply, ofSectionApplyCLM_apply,
-    BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
-    BundleDistribution.ofSection_apply (t.contMDiff.continuous.locallyIntegrableSection _),
-    hB, hA]
-
-end Uniqueness
 
 end BundleTest
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SchwartzKernel
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.DensityTranspose
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.DensityTranspose
 import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Adjoint
 import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
@@ -30,9 +31,9 @@ for every dual-density test `φ` of `F` and every bundle test `t` of `E`. Such a
 integrals are integrals of compactly supported densities (`TauCeti.integralDensity`), so the
 identity involves no measure on `M` and no fibre metric. It characterizes `Pᵗ`
 (`TauCeti.BundleTest.eq_densityTranspose_sectionPseudodifferentialCLM_iff`), since a density
-transpose is unique (`ContinuousLinearMap.eq_densityTranspose_of_forall_integralDensity_eq`). The
-density transpose is the operator through which `P` acts on distributional sections of `E`, which
-are functionals on the dual-density tests.
+transpose is unique (`ContinuousLinearMap.IsDensityTranspose.unique`). The density transpose is
+the operator through which `P` acts on distributional sections of `E`, which are functionals on
+the dual-density tests.
 
 **The kernel of the transpose is the transposed kernel.** The Schwartz kernel of `Pᵗ`, on the
 tests of `Hom(Hom(E, |Λ|), |Λ|) ⊠ Hom(F, |Λ|)` over `M × M`, is read on the tests of
@@ -195,7 +196,8 @@ theorem integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply [NeZ
     integralDensity (fun x ↦ (sectionPseudodifferentialCLM P hP).densityTranspose φ x (t x)) =
       integralDensity (fun x ↦ φ x (sectionPseudodifferentialCLM P hP t x)) :=
   ContinuousLinearMap.integralDensity_densityTranspose_apply
-    (exists_forall_integralDensity_eq hP) φ t
+    ((exists_forall_integralDensity_eq hP).imp fun _ ↦
+      ContinuousLinearMap.isDensityTranspose_iff.2) φ t
 
 /-- **The density transpose is characterized by its defining identity**: a continuous linear map
 `B` between the dual-density tests is the density transpose of `P` exactly when
@@ -209,7 +211,7 @@ theorem eq_densityTranspose_sectionPseudodifferentialCLM_iff [NeZero n]
       integralDensity (fun x ↦ B φ x (t x)) =
         integralDensity (fun x ↦ φ x (sectionPseudodifferentialCLM P hP t x)) :=
   ⟨fun h ↦ h ▸ integralDensity_densityTranspose_sectionPseudodifferentialCLM_apply hP,
-    ContinuousLinearMap.eq_densityTranspose_of_forall_integralDensity_eq⟩
+    fun h ↦ (ContinuousLinearMap.isDensityTranspose_iff.2 h).densityTranspose_eq.symm⟩
 
 /-- **The Schwartz kernel of the density transpose is the transposed kernel.** The Schwartz kernel
 of `Pᵗ`, on the tests of `Hom(Hom(E, |Λ|), |Λ|) ⊠ Hom(F, |Λ|)` over `M × M`, read on the tests of
