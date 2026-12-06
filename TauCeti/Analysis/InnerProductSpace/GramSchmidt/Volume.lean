@@ -9,6 +9,8 @@ public import Mathlib.Analysis.InnerProductSpace.GramSchmidtOrtho
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import TauCeti.Analysis.InnerProductSpace.Gram.Hadamard
 import TauCeti.Analysis.InnerProductSpace.GramSchmidt.Ortho
+import TauCeti.Analysis.InnerProductSpace.InfDist
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Extension
 import TauCeti.Analysis.MeanInequalities
 
 /-!
@@ -38,12 +40,6 @@ greedy algorithm.
 
 ## Main results
 
-* `InnerProductSpace.sum_inner_sq_le_infDist_sq`: Bessel's inequality relative to a subspace `W`,
-  the squared coordinates of `x` along an orthonormal family in `Wᗮ` sum to at most
-  `infDist x W ^ 2`.
-* `InnerProductSpace.exists_orthonormalBasis_inl_mem_orthogonal`: a subspace of dimension `l + m`
-  has an orthonormal basis whose first `l` vectors are orthogonal to a given subspace of dimension
-  at most `m`.
 * `InnerProductSpace.prod_norm_gramSchmidt_sq_le_prod_sum_norm_inner_sq`: Hadamard's inequality
   for the columns of the coordinate matrix, `∏ ‖gramSchmidt 𝕜 h i‖ ^ 2 ≤ ∏ x, ∑ i, ‖⟪B x, h i⟫‖ ^ 2`
   for an orthonormal basis `B` of an `n`-dimensional space over `ℝ` or `ℂ`.
@@ -65,53 +61,6 @@ open scoped RealInnerProductSpace
 namespace InnerProductSpace
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
-
-/-- The sum of the squared coordinates of `x` along an orthonormal family whose vectors are
-orthogonal to `W` is at most the squared distance from `x` to `W`. -/
-theorem sum_inner_sq_le_infDist_sq {ι : Type*} (s : Finset ι) {u : ι → E}
-    (hu : Orthonormal ℝ u) {W : Submodule ℝ E} (huW : ∀ j, u j ∈ Wᗮ) (x : E) :
-    ∑ j ∈ s, ⟪u j, x⟫ ^ 2 ≤ infDist x W ^ 2 := by
-  have hS : 0 ≤ ∑ j ∈ s, ⟪u j, x⟫ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
-  rw [← Real.sq_sqrt hS]
-  refine pow_le_pow_left₀ (Real.sqrt_nonneg _) ((le_infDist ⟨0, W.zero_mem⟩).2 fun w hw ↦ ?_) 2
-  rw [dist_eq_norm, Real.sqrt_le_left (norm_nonneg _)]
-  have hx : ∀ j, ⟪u j, x⟫ = ⟪u j, x - w⟫ := fun j ↦ by
-    rw [inner_sub_right, inner_left_of_mem_orthogonal hw (huW j), sub_zero]
-  simpa [hx] using hu.sum_inner_products_le (s := s) (x - w)
-
-/-- A subspace `Y` of dimension `l + m` has an orthonormal basis, indexed by `Fin l ⊕ Fin m`, whose
-first `l` vectors are orthogonal to a given subspace `W` of dimension at most `m`: the vectors of
-`Y` orthogonal to `W` form the kernel of the orthogonal projection of `Y` to `W`, of dimension at
-least `l`. -/
-theorem exists_orthonormalBasis_inl_mem_orthogonal {Y W : Submodule ℝ E}
-    [FiniteDimensional ℝ Y] [FiniteDimensional ℝ W] {l m : ℕ} (hY : finrank ℝ Y = l + m)
-    (hW : finrank ℝ W ≤ m) :
-    ∃ B : OrthonormalBasis (Fin l ⊕ Fin m) ℝ Y, ∀ j, ((B (Sum.inl j) : Y) : E) ∈ Wᗮ := by
-  let T : Submodule ℝ Y := LinearMap.ker ((W.orthogonalProjectionOnto : E →ₗ[ℝ] W) ∘ₗ Y.subtype)
-  have hT : l ≤ finrank ℝ T := by
-    have h1 : _ + finrank ℝ T = _ := LinearMap.finrank_range_add_finrank_ker
-      ((W.orthogonalProjectionOnto : E →ₗ[ℝ] W) ∘ₗ Y.subtype)
-    have h2 := Submodule.finrank_le
-      (LinearMap.range ((W.orthogonalProjectionOnto : E →ₗ[ℝ] W) ∘ₗ Y.subtype))
-    omega
-  have hTW (y : T) : ((y : Y) : E) ∈ Wᗮ := by
-    have hy : (W.orthogonalProjectionOnto : E →ₗ[ℝ] W) ((y : Y) : E) = 0 :=
-      LinearMap.mem_ker.1 y.prop
-    simpa using hy
-  -- Extend `l` orthonormal vectors of `T` to an orthonormal basis of `Y`.
-  let e := stdOrthonormalBasis ℝ T
-  let u : Fin l → Y := fun j ↦ (e (Fin.castLE hT j) : Y)
-  have hu : Orthonormal ℝ u :=
-    (e.orthonormal.comp _ (Fin.castLE_injective hT)).comp_linearIsometry T.subtypeₗᵢ
-  obtain ⟨B, hB⟩ := Orthonormal.exists_orthonormalBasis_extension_of_card_eq (𝕜 := ℝ)
-    (ι := Fin l ⊕ Fin m) (by rw [hY, Fintype.card_sum, Fintype.card_fin, Fintype.card_fin])
-    (v := Sum.elim u 0) (s := range Sum.inl) (by
-      rw [orthonormal_iff_ite]
-      rintro ⟨_, j, rfl⟩ ⟨_, j', rfl⟩
-      simpa [Subtype.ext_iff] using orthonormal_iff_ite.1 hu j j')
-  refine ⟨B, fun j ↦ ?_⟩
-  rw [hB _ (mem_range_self j)]
-  exact hTW _
 
 /-- **Hadamard's inequality for the columns of a Gram–Schmidt volume.** For `n` vectors `h i` in
 an `n`-dimensional inner product space and any orthonormal basis `B`, the squared volume
@@ -152,24 +101,33 @@ its squared volume is at most the product of its coordinate sums `∑ i, ⟪B x,
 private theorem exists_orthonormalBasis_prod_norm_gramSchmidt_sq_le {l m : ℕ}
     {h : Fin (l + m) → E} (h0 : ∀ i, gramSchmidt ℝ h i ≠ 0) {W : Submodule ℝ E}
     [FiniteDimensional ℝ W] (hW : finrank ℝ W ≤ m) :
-    ∃ B : OrthonormalBasis (Fin l ⊕ Fin m) ℝ (span ℝ (range h)),
-      (∀ j, ((B (Sum.inl j) : span ℝ (range h)) : E) ∈ Wᗮ) ∧
+    ∃ (Y : Submodule ℝ E) (B : OrthonormalBasis (Fin (l + m)) ℝ Y),
+      (∀ j, ((B (Fin.castAdd m j) : Y) : E) ∈ Wᗮ) ∧
         ∏ i, ‖gramSchmidt ℝ h i‖ ^ 2 ≤ ∏ x, ∑ i, ⟪(B x : E), h i⟫ ^ 2 := by
-  -- The span `Y` of the family has dimension `l + m`.
-  have hY : finrank ℝ (span ℝ (range h)) = l + m := by
-    rw [← span_gramSchmidt ℝ h, finrank_span_eq_card
-      (linearIndependent_of_ne_zero_of_inner_eq_zero h0 (gramSchmidt_pairwise_orthogonal ℝ h)),
-      Fintype.card_fin]
-  set Y := span ℝ (range h)
-  have : FiniteDimensional ℝ Y := FiniteDimensional.span_of_finite ℝ (finite_range h)
+  -- The family is linearly independent, so its normalized Gram–Schmidt family is orthonormal,
+  -- with the same span `Y` of dimension `l + m`.
+  have hli : LinearIndependent ℝ h := by
+    rw [linearIndependent_iff_card_eq_finrank_span, Set.finrank, ← span_gramSchmidt ℝ h,
+      finrank_span_eq_card (linearIndependent_of_ne_zero_of_inner_eq_zero h0
+        (gramSchmidt_pairwise_orthogonal ℝ h))]
+  have hu := gramSchmidtNormed_orthonormal hli
+  have hYh : span ℝ (range (gramSchmidtNormed ℝ h)) = span ℝ (range h) := by
+    rw [span_gramSchmidtNormed_range, span_gramSchmidt]
+  set Y := span ℝ (range (gramSchmidtNormed ℝ h))
+  have : FiniteDimensional ℝ Y := FiniteDimensional.span_of_finite ℝ (finite_range _)
+  have hY : finrank ℝ Y = l + m := by simpa using finrank_span_eq_card hu.linearIndependent
+  have hhY (i : Fin (l + m)) : h i ∈ Y := hYh ▸ subset_span (mem_range_self i)
   -- The family read in `Y` has the same Gram–Schmidt norms.
-  let h' : Fin (l + m) → Y := fun i ↦ ⟨h i, subset_span (mem_range_self i)⟩
+  let h' : Fin (l + m) → Y := fun i ↦ ⟨h i, hhY i⟩
   have hgs (i : Fin (l + m)) : ‖gramSchmidt ℝ h' i‖ = ‖gramSchmidt ℝ h i‖ := by
     have hcomp : Y.subtypeₗᵢ ∘ h' = h := rfl
     rw [← LinearIsometry.norm_map Y.subtypeₗᵢ, LinearIsometry.map_gramSchmidt, hcomp]
   have hh' (i : Fin (l + m)) : (h' i : E) = h i := rfl
-  obtain ⟨B, hBW⟩ := exists_orthonormalBasis_inl_mem_orthogonal hY hW
-  refine ⟨B, hBW, ?_⟩
+  -- The first `l` vectors of `B` lie in the kernel of the orthogonal projection to `W`.
+  obtain ⟨B, hBW⟩ :=
+    hu.exists_orthonormalBasis_span_apply_castAdd_eq_zero (W.orthogonalProjectionOnto : E →ₗ[ℝ] W)
+      hW
+  refine ⟨Y, B, fun j ↦ by simpa using hBW j, ?_⟩
   have hvol := prod_norm_gramSchmidt_sq_le_prod_sum_norm_inner_sq hY B h'
   simpa only [hgs, Submodule.coe_inner, hh', Real.norm_eq_abs, sq_abs] using hvol
 
@@ -205,25 +163,27 @@ theorem prod_norm_gramSchmidt_sq_le {k m : ℕ} (hmk : m ≤ k) (h : Fin k → E
   push Not at h0
   have : FiniteDimensional ℝ W :=
     Module.rank_lt_aleph0_iff.1 (hW.trans_lt (Cardinal.natCast_lt_aleph0))
-  obtain ⟨B, hBW, hvol⟩ :=
+  obtain ⟨Y, B, hBW, hvol⟩ :=
     exists_orthonormalBasis_prod_norm_gramSchmidt_sq_le h0 (finrank_le_of_rank_le hW)
-  rw [Fintype.prod_sum_type] at hvol
+  rw [Fin.prod_univ_add (fun x ↦ ∑ i, ⟪(B x : E), h i⟫ ^ 2)] at hvol
   have hS (x) : 0 ≤ ∑ i, ⟪(B x : E), h i⟫ ^ 2 := Finset.sum_nonneg fun _ _ ↦ sq_nonneg _
   -- The first `l` coordinate sums, along vectors orthogonal to `W`, add up to at most
   -- `(l + m) b ^ 2`, and the last `m` to at most `(l + m) a ^ 2`; the arithmetic–geometric mean
   -- inequality bounds their products.
-  have hl : ∏ j : Fin l, ∑ i, ⟪(B (Sum.inl j) : E), h i⟫ ^ 2 ≤ ((l + m) * b ^ 2 / l) ^ l := by
-    simpa using prod_sum_inner_sq_le (fun j ↦ (B (Sum.inl j) : E)) h fun i ↦
-      (sum_inner_sq_le_infDist_sq _ ((B.orthonormal.comp _ Sum.inl_injective
-        ).comp_linearIsometry (span ℝ (range h)).subtypeₗᵢ) hBW (h i)).trans
+  have hl : ∏ j : Fin l, ∑ i, ⟪(B (Fin.castAdd m j) : E), h i⟫ ^ 2 ≤
+      ((l + m) * b ^ 2 / l) ^ l := by
+    simpa using prod_sum_inner_sq_le (fun j ↦ (B (Fin.castAdd m j) : E)) h fun i ↦
+      (TauCeti.sum_inner_sq_le_infDist_sq _ ((B.orthonormal.comp _ (Fin.castAdd_injective l m)
+        ).comp_linearIsometry Y.subtypeₗᵢ) hBW (h i)).trans
         (pow_le_pow_left₀ infDist_nonneg (hb i) 2)
-  have hm : ∏ j : Fin m, ∑ i, ⟪(B (Sum.inr j) : E), h i⟫ ^ 2 ≤ ((l + m) * a ^ 2 / m) ^ m := by
-    have hc (i) : ∑ j, ⟪(B (Sum.inr j) : E), h i⟫ ^ 2 ≤ a ^ 2 := by
-      have := ((B.orthonormal.comp _ Sum.inr_injective).comp_linearIsometry
-        (span ℝ (range h)).subtypeₗᵢ).sum_inner_products_le (s := Finset.univ) (h i)
+  have hm : ∏ j : Fin m, ∑ i, ⟪(B (Fin.natAdd l j) : E), h i⟫ ^ 2 ≤
+      ((l + m) * a ^ 2 / m) ^ m := by
+    have hc (i) : ∑ j, ⟪(B (Fin.natAdd l j) : E), h i⟫ ^ 2 ≤ a ^ 2 := by
+      have := ((B.orthonormal.comp _ (Fin.natAdd_injective m l)).comp_linearIsometry
+        Y.subtypeₗᵢ).sum_inner_products_le (s := Finset.univ) (h i)
       simp only [Real.norm_eq_abs, sq_abs] at this
       exact this.trans (pow_le_pow_left₀ (norm_nonneg _) (ha i) 2)
-    simpa using prod_sum_inner_sq_le (fun j ↦ (B (Sum.inr j) : E)) h hc
+    simpa using prod_sum_inner_sq_le (fun j ↦ (B (Fin.natAdd l j) : E)) h hc
   refine (hvol.trans (mul_le_mul hl hm (Finset.prod_nonneg fun _ _ ↦ hS _)
     (by positivity))).trans_eq ?_
   push_cast

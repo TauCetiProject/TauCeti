@@ -146,6 +146,7 @@ theorem prod_greedyError_sq_le {K : Set V} (hK : Bornology.IsBounded K) {γ : �
   let f : ℝ → ℝ := fun c ↦ γ⁻¹ ^ (2 * k) * (((k : ℝ) / m) ^ m * ((k : ℝ) / (k - m)) ^ (k - m)) *
     greedyError K g (N + 1) ^ (2 * m) * c ^ (2 * (k - m))
   have hf : Continuous f := by fun_prop
+  -- This only folds the local definition `f` into the goal, at `c = d_m`.
   change _ ≤ f (kolmogorovWidth K m)
   rw [hLHS]
   refine ge_of_tendsto ((hf.tendsto _).mono_left (nhdsWithin_le_nhds (s := Ioi _)))
