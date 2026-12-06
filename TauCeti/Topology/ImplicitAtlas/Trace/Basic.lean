@@ -36,8 +36,10 @@ the unweighted pushforward, which is not compatible with the weighted arrows; th
 repair this. A cocone over an interval diagram induces a chain map on its flag total, equal to the
 legs on the flags with one vertex and to zero on the longer flags
 (`TauCeti.IntervalDiagram.totalDesc`); this is the global trace
-`TauCeti.ImplicitAtlas.Core.globalTrace`. On the top partial complex `R_BB` it is `|Γ_B|⁻¹ · pr_e*`
-(`TauCeti.ImplicitAtlas.Core.virtualComplexTopι_app_globalTrace`).
+`TauCeti.ImplicitAtlas.Core.globalTrace`. Read in the invariant chains of the obstruction pair,
+which do not depend on `d`, it is the extension of the map of flag totals
+(`TauCeti.ImplicitAtlas.Core.globalTrace_eq_extendMap`). On the top partial complex `R_BB` it is
+`|Γ_B|⁻¹ · pr_e*` (`TauCeti.ImplicitAtlas.Core.virtualComplexTopι_app_globalTrace`).
 
 In degree `d` the trace and the identification of the cohomology of `T_B` in degree `d` with the
 top local homology `H_(m_B)(E_B, E_B ∖ 0; o_(E_B)^∨)`, which is also the cohomology of the
@@ -264,6 +266,26 @@ theorem globalTrace_def (B : Finset A) :
           (obstructionPair ρ B)).πStupidTrunc
             (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))))).inv :=
   (rfl)
+
+/-- **The global trace into the invariant chains of the obstruction pair.** The global trace is the
+extension to cochain degrees of the chain map induced on the flag total by the cocone of traces,
+followed by the identification of the restriction of `T_B` to chain degrees with the invariant
+chains of the obstruction pair, a complex of chains independent of `d`. -/
+theorem globalTrace_eq_extendMap (B : Finset A) :
+    𝒜.globalTrace k hΓ d B = HomologicalComplex.extendMap
+      (IntervalDiagram.totalDesc (𝒜.partialVirtualTraceCocone k hΓ d B) ≫
+        (ComplexShape.Embedding.extendFunctorCompRestrictionFunctorIso (ModuleCat.{u} k)
+          (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)))).hom.app
+            (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
+              (obstructionPair ρ B))))
+      (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) := by
+  rw [globalTrace_def, asIso_inv]
+  refine Eq.trans ?_ (HomologicalComplex.extendMap_comp ..).symm
+  refine congrArg (_ ≫ ·) (IsIso.inv_eq_of_hom_inv_id ?_)
+  exact (congrArg (· ≫ _) (HomologicalComplex.πStupidTrunc_extend _ _)).trans
+    ((HomologicalComplex.extendMap_comp ..).symm.trans
+      ((congrArg (HomologicalComplex.extendMap · _) (Iso.inv_hom_id_app _ _)).trans
+        (HomologicalComplex.extendMap_id ..)))
 
 /-- **The global trace on the top partial complex.** On the summand `R_BB(X)` of the one-vertex
 flag `(B)`, the global trace is the trace `|Γ_B|⁻¹ · pr_e*` of `R_BB(X)`. -/

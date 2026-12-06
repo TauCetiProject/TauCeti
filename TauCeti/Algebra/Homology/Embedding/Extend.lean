@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.Extend
 public import Mathlib.Algebra.Homology.Embedding.Restriction
+public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import Mathlib.CategoryTheory.ConcreteCategory.Elementwise
 
 /-!
@@ -37,6 +38,8 @@ degrees `N - 1 - •`.
   `extendMap φ e` and `φ`.
 * `ComplexShape.Embedding.extendFunctorCompRestrictionFunctorIso`: restriction along `e` is a left
   inverse of extension along `e`.
+* `HomologicalComplex.πStupidTrunc_extend`: the projection of an extended complex onto its brutal
+  truncation is the extension of this identification.
 * `ComplexShape.Embedding.extendFunctorCompExtendFunctorIso`: extending along two embeddings in
   turn is extending along their composite.
 -/
@@ -200,3 +203,23 @@ theorem extendFunctorCompExtendFunctorIso_inv_app (K : HomologicalComplex C c) :
   (rfl)
 
 end ComplexShape.Embedding
+
+namespace HomologicalComplex
+
+variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+  {C : Type*} [Category* C] [HasZeroObject C] [HasZeroMorphisms C]
+
+/-- **The brutal truncation of an extended complex.** The projection of `K.extend e` onto its
+brutal truncation `((K.extend e).restriction e).extend e` is the extension along `e` of the
+identification of `K` with the restriction of `K.extend e`
+(`ComplexShape.Embedding.extendFunctorCompRestrictionFunctorIso`). -/
+theorem πStupidTrunc_extend (K : HomologicalComplex C c) (e : c.Embedding c') [e.IsTruncLE] :
+    (K.extend e).πStupidTrunc e =
+      extendMap ((e.extendFunctorCompRestrictionFunctorIso C).inv.app K) e := by
+  ext i'
+  by_cases hi : ∃ i, e.f i = i'
+  · obtain ⟨i, rfl⟩ := hi
+    simp [πStupidTrunc_f, πStupidTruncf_eq, extendMap_f _ e rfl]
+  · exact (isZero_extend_X _ _ _ (not_exists.1 hi)).eq_of_src _ _
+
+end HomologicalComplex
