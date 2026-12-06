@@ -250,10 +250,9 @@ theorem homogenizeEquiv_mul {d e : ℕ} (f : restrictTotalDegree σ R d)
 /-- Evaluating after setting `X₀ = 1` is evaluating at the point `(1, x)` of the affine chart. -/
 theorem eval_aeval_option_elim_one_X (x : σ → R) (F : MvPolynomial (Option σ) R) :
     eval x (aeval (Option.elim' 1 X) F) = eval (Option.elim' 1 x) F := by
-  induction F using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p v h => cases v <;> simp [h]
+  rw [← aeval_eq_eval, comp_aeval_apply, ← aeval_eq_eval]
+  congr 1
+  ext (_ | j) <;> simp
 
 /-- Partial differentiation in an affine variable commutes with setting `X₀ = 1`. -/
 theorem pderiv_aeval_option_elim_one_X (F : MvPolynomial (Option σ) R) (j : σ) :
