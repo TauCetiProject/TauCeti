@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Stratification.CellLike
 import Mathlib.Topology.Homeomorph.Lemmas
+import TauCeti.Algebra.Notation.Support
 import TauCeti.Geometry.Manifold.Boundary.Collar.Basic
 
 /-!
@@ -31,9 +32,9 @@ cell-like (Pardon, Example 6.1.4).
   being smoothed into half-spaces (`TauCeti.IsManifoldBoundaryPair.prod`).
 * **The stratification.** The stratum of a point `x` is its support `Function.support x`, the set
   `{i | 0 < x i}` of its positive coordinates, ordered by inclusion. The closed stratum of `s` is
-  the face `{x | x i = 0 for i ∉ s}` (`TauCeti.preimage_support_Iic`), and the support of `x` lies
+  the face `{x | x i = 0 for i ∉ s}` (`Function.preimage_support_Iic`), and the support of `x` lies
   strictly in `s` exactly when `x` lies on the face of `s` with a vanishing coordinate in `s`
-  (`TauCeti.preimage_support_Iio`).
+  (`Function.preimage_support_Iio`).
 * **Cell-likeness.** For finite `ι` the stratification is cell-like for the dimension `s ↦ #s`
   (`TauCeti.isCellLike_support_pi_nnreal`): splitting the coordinates into those in `s` and the
   others identifies the face of `s` with `ℝ≥0^s × {0}`, and its points with a vanishing coordinate
@@ -101,22 +102,7 @@ theorem isManifoldBoundaryPair_univ_pi_nnreal (κ : Type*) [Finite κ] :
 
 /-! ### The face stratification -/
 
-variable {ι M : Type*}
-
-/-- The points whose support lies in `s` form the face of `s`: the points whose coordinates
-vanish off `s`. -/
-theorem preimage_support_Iic [Zero M] (s : Set ι) :
-    (Function.support : (ι → M) → Set ι) ⁻¹' Iic s = {x | ∀ i ∉ s, x i = 0} := by
-  ext x
-  exact Function.support_subset_iff'
-
-/-- The points whose support lies strictly in `s` form the part of the face of `s` with a vanishing
-coordinate in `s`. -/
-theorem preimage_support_Iio [Zero M] (s : Set ι) :
-    (Function.support : (ι → M) → Set ι) ⁻¹' Iio s =
-      {x | (∀ i ∉ s, x i = 0) ∧ ∃ i ∈ s, x i = 0} := by
-  ext x
-  simp [lt_iff_le_not_ge, subset_def, not_imp_comm]
+variable {ι : Type*}
 
 /-- **The face stratification of the orthant is cell-like** (Pardon, Example 6.1.4). For a finite
 type `ι`, the stratification of the orthant `ι → ℝ≥0` by its sets of positive coordinates, ordered
@@ -128,10 +114,10 @@ theorem isCellLike_support_pi_nnreal [Finite ι] :
   · have hface : {x : ι → ℝ≥0 | ∀ i ∉ s, x i = 0} = ⋂ i ∈ sᶜ, {x | x i = 0} := by
       ext
       simp
-    rw [preimage_support_Iic, hface]
+    rw [Function.preimage_support_Iic, hface]
     exact isClosed_biInter fun i _ ↦ isClosed_eq (continuous_apply i) continuous_const
   · classical
-    rw [univ_inter, univ_inter, preimage_support_Iic, preimage_support_Iio]
+    rw [univ_inter, univ_inter, Function.preimage_support_Iic, Function.preimage_support_Iio]
     -- Splitting the coordinates into those in `s` and the others identifies the face of `s` with
     -- `ℝ≥0^s × {0}`.
     let φ := Homeomorph.piEquivPiSubtypeProd (· ∈ s) fun _ : ι ↦ ℝ≥0
