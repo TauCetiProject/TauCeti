@@ -63,9 +63,8 @@ theorem isManifold_collarChartedSpace [IsManifold (𝓡∂ (n + 1)) k M] :
       (collarChartedSpace n M) := by
   rw [collarChartedSpace_eq_chartedSpaceComp]
   have h := (EuclideanHalfSpace.collarModelDiffeomorph n k).symm.isManifold_chartedSpaceComp M
-  have he : (EuclideanHalfSpace.collarModelDiffeomorph n k).symm.toHomeomorph =
-      (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm.toHomeomorph :=
-    congrArg Homeomorph.symm (EuclideanHalfSpace.toHomeomorph_collarModelDiffeomorph n k)
-  rwa [he] at h
+  rwa [(EuclideanHalfSpace.collarModelDiffeomorph n k).symm_toHomeomorph,
+    EuclideanHalfSpace.toHomeomorph_collarModelDiffeomorph,
+    ← (EuclideanHalfSpace.collarDiffeomorph (k := ⊤) n).symm_toHomeomorph] at h
 
 end TauCeti
