@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.LinearPMap
 public import TauCeti.Analysis.InnerProductSpace.Complex
+import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
 
 /-!
 
@@ -117,43 +118,6 @@ public theorem canonical_commutator_lower_bound (P Q : E →ₗ.[ℂ] E)
   rw [hPQ, inner_smul_right, inner_self_eq_norm_sq_to_K, norm_mul, Complex.norm_I, one_mul] at h
   simpa using h
 
-end TauCeti.Quantum
-
-namespace LinearPMap.IsFormalAdjoint
-
-/-- An eigenvector of a formally self-adjoint operator `A` has zero commutator expectation with any
-formally self-adjoint operator `B` on the common product domain `D(AB) ∩ D(BA)`. -/
-public theorem inner_commutator_eq_zero_of_apply_eq_smul {A B : E →ₗ.[ℂ] E}
-    (hA : A.IsFormalAdjoint A) (hB : B.IsFormalAdjoint B) {ψ : E}
-    (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
-    (hAB : B ⟨ψ, hψB⟩ ∈ A.domain) (hBA : A ⟨ψ, hψA⟩ ∈ B.domain)
-    {lam : ℂ} (hlam : A ⟨ψ, hψA⟩ = lam • ψ) :
-    ⟪ψ, A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩⟫_ℂ = 0 := by
-  by_cases hψ : ψ = 0
-  · subst hψ
-    simp
-  have hpos : (‖ψ‖ ^ 2 : ℝ) ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.mpr hψ)
-  have him : lam.im = 0 := by
-    have h1 : ⟪A ⟨ψ, hψA⟩, ψ⟫_ℂ = ⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ := hA ⟨ψ, hψA⟩ ⟨ψ, hψA⟩
-    rw [hlam, inner_smul_left, inner_smul_right, inner_self_eq_norm_sq_to_K] at h1
-    have h2 : (starRingEnd ℂ lam - lam) * (‖ψ‖ ^ 2 : ℂ) = 0 := by linear_combination h1
-    have h3 : starRingEnd ℂ lam - lam = 0 :=
-      (mul_eq_zero.mp h2).resolve_right (by exact_mod_cast hpos)
-    have := congrArg Complex.im h3
-    simp only [Complex.sub_im, Complex.conj_im, Complex.zero_im] at this
-    linarith
-  have h0 := TauCeti.Quantum.commutator_uncertainty A B hA hB lam.re 0 hψA hψB hAB hBA
-  have hlam_re : A ⟨ψ, hψA⟩ - (lam.re : ℂ) • ψ = 0 := by
-    rw [hlam, sub_eq_zero]
-    congr 1
-    apply Complex.ext <;> simp [him]
-  rw [hlam_re, norm_zero, zero_mul] at h0
-  exact norm_eq_zero.mp (le_antisymm (by linarith) (norm_nonneg _))
-
-end LinearPMap.IsFormalAdjoint
-
-namespace TauCeti.Quantum
-
 /-- **Eigenvector exclusion for canonical pairs**: a nonzero vector `ψ` in `D(PQ) ∩ D(QP)` with
 `P (Q ψ) - Q (P ψ) = I • ψ` for formally self-adjoint `P, Q` cannot be an eigenvector of `P` or
 of `Q`. -/
@@ -172,8 +136,11 @@ public theorem canonical_commutator_not_eigenvector (P Q : E →ₗ.[ℂ] E)
       neg_ne_zero]
     exact h1
   exact ⟨fun ⟨_, h⟩ =>
-      h1 (hP.inner_commutator_eq_zero_of_apply_eq_smul hQ hψP hψQ hPQ_dom hQP_dom h),
-    fun ⟨_, h⟩ => h2 (hQ.inner_commutator_eq_zero_of_apply_eq_smul hP hψQ hψP hQP_dom hPQ_dom h)⟩
+      h1 (LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul
+        hP hψP hψQ hPQ_dom hQP_dom h),
+    fun ⟨_, h⟩ =>
+      h2 (LinearPMap.IsFormalAdjoint.inner_commutator_eq_zero_of_apply_eq_smul
+        hQ hψQ hψP hQP_dom hPQ_dom h)⟩
 
 end TauCeti.Quantum
 
