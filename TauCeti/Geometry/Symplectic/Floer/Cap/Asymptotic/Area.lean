@@ -13,6 +13,7 @@ import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.PartialDiffeomorph
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The area of a cap lifted along a convergent end
@@ -50,7 +51,7 @@ integrable over the half-cylinder `[0, ∞) × [0, 1]`,
 (`TauCeti.Floer.RawCap.area_transportAlong_eq_sub_setIntegral`), and the same holds for cap
 classes (`TauCeti.Floer.SphericalCapClass.area_transportAlong_eq_sub_setIntegral`), since the
 rectangles `[0, T] × [0, 1]` exhaust the half-cylinder
-(`TauCeti.Floer.tendsto_setIntegral_Icc_setIntegral_Ici_prod_Icc`).
+(`TauCeti.tendsto_setIntegral_Icc_setIntegral_Ici_prod_Icc`).
 
 **The proof.** Beyond a height `T`, blend `u` towards the stationary cylinder through the chart,
 `v = Φ⁻¹ ((1 - β) Φ ∘ u + β ξ)` with `β = smoothTransition (s - T)`, so that `v` agrees with `u` up
@@ -822,23 +823,6 @@ theorem RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong (hφ : IsS
     (ConvergentEnd.apply_one_eq hξΦ hsrc htend hF) D
   rw [e, ConvergentEnd.area_transportAlong_eq_sub hδ hgood hφ hdφ hu hup hξ hξp hT₀ G hG h₀ h₁ D]
   abel
-
-/-- The rectangles `[0, S] × [0, 1]` exhaust the half-cylinder `[0, ∞) × [0, 1]`: the integrals of
-a function integrable over the half-cylinder over them converge, as `S → ∞`, to its integral over
-the half-cylinder. -/
-theorem tendsto_setIntegral_Icc_setIntegral_Ici_prod_Icc {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {f : ℝ × ℝ → F} (hf : IntegrableOn f (Ici 0 ×ˢ Icc 0 1)) :
-    Tendsto (fun S : ℝ ↦ ∫ z in Icc ((0 : ℝ), (0 : ℝ)) (S, 1), f z) atTop
-      (𝓝 (∫ z in Ici 0 ×ˢ Icc 0 1, f z)) := by
-  have hU : ⋃ S : ℝ, Icc ((0 : ℝ), (0 : ℝ)) (S, 1) = Ici 0 ×ˢ Icc 0 1 := by
-    ext ⟨s, t⟩
-    simp only [mem_iUnion, mem_Icc, Prod.mk_le_mk, mem_prod, mem_Ici]
-    exact ⟨fun ⟨_, ⟨hs, ht⟩, _, ht'⟩ ↦ ⟨hs, ht, ht'⟩,
-      fun ⟨hs, ht, ht'⟩ ↦ ⟨s, ⟨hs, ht⟩, le_rfl, ht'⟩⟩
-  have hlim := tendsto_setIntegral_of_monotone (μ := volume)
-    (s := fun S : ℝ ↦ Icc ((0 : ℝ), (0 : ℝ)) (S, 1)) (fun _ ↦ measurableSet_Icc)
-    (fun _ _ hab ↦ Icc_subset_Icc le_rfl ⟨hab, le_rfl⟩) (hU ▸ hf)
-  rwa [hU] at hlim
 
 /-- **The area of a cap lifted along a convergent end**, for an integrable pullback. Under the
 hypotheses of `TauCeti.Floer.RawCap.tendsto_rectangleIntegral_area_sub_area_transportAlong`, if

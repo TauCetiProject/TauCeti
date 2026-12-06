@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Area
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
+import TauCeti.MeasureTheory.Integral.IntegralEqImproper
 
 /-!
 # The area of a cap lifted along the core and the output end of a pair of pants
