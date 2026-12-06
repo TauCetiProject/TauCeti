@@ -243,14 +243,6 @@ theorem lowersFlag_formAdjoint_sub_one (hJu : IsUnit J.det) (g : positionGroup J
   rw [Matrix.formAdjoint_val_sub_one hJu g.val.property]
   exact lowersFlag_positionSum g⁻¹
 
-omit [DecidableEq n] in
-/-- If `X` is `J`-orthogonal to all columns of `v`, it is `J`-orthogonal to `v₁, …, v_d`. -/
-private theorem conjTranspose_submatrix_mul_mul_eq_zero {o : Type*} {X : Matrix n o K}
-    (h : vᴴ * J * X = 0) : (v.submatrix id Fin.castSucc)ᴴ * J * X = 0 := by
-  rw [conjTranspose_submatrix, Matrix.mul_assoc, ← submatrix_id_id (J * X),
-    ← submatrix_mul _ _ _ _ _ Function.bijective_id, ← Matrix.mul_assoc, h]
-  simp
-
 variable {m : Type*} [Fintype m] {J' : Matrix m m K} {i₀ : Matrix n m K}
 
 namespace IsUnitaryPosition
