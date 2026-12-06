@@ -30,6 +30,10 @@ with `φ` on the fiber
 `{x : X | ∀ u ∈ N.leftOrder, u x = u a}`
 (`ContinuousMap.mem_topologicalClosure_of_eq_on_multiplier_fibers`).
 
+When the multipliers determine a matrix-valued map `z` with entries in a subfield `L` through an
+`L`-linearly independent family, the fibers of `z` may replace the multiplier fibers
+(`ContinuousMap.mem_topologicalClosure_of_linearIndependent_multipliers`).
+
 As immediate corollaries we obtain:
 * the submodule density theorem when `N.leftOrder` separates points and `N` vanishes
   nowhere
@@ -56,6 +60,11 @@ form a proper ideal of `B`, hence are contained in a maximal ideal `m`. On the c
 * Adapted from the formalization by L. Alpöge and L. Sernau of `New.stoneWeierstrass_ultrametric`
   in `src/Lib/GaloisRep/WeightCongruence.lean` of the `riemann-hypothesis` repository,
   <https://github.com/leanprover-community/riemann-hypothesis/tree/dba5aded4bf7>.
+* `ContinuousMap.mem_topologicalClosure_of_linearIndependent_multipliers` packages the fiber
+  comparison `z_eq` in the proof of `New.mem_uniformClosure_weylRep_coeff` in
+  `src/Lib/GaloisRep/WeightCongruence.lean` of `grh-lean`
+  (<https://github.com/lsernau/grh-lean>, commit `72fead1`, Apache 2.0, Copyright 2026
+  Anthropic, PBC).
 -/
 
 public section
@@ -244,6 +253,25 @@ theorem mem_topologicalClosure_of_eq_on_multiplier_fibers (N : Submodule k C(X, 
   refine ⟨g, hg, ?_⟩
   rw [dist_eq_norm]
   exact hle.trans_lt (half_lt_self hε)
+
+/-- **Multipliers with linearly independent coefficients.** Let `L` be a subfield of `k`,
+`v : n → k` linearly independent over `L`, and `z : X → Matrix m n L`. Suppose that for each row
+`i` some multiplier `u ∈ N.leftOrder` takes the value `∑ b, z x i b * v b` at every `x`. Then the
+multiplier fibers of `N` lie in the fibers of `z`, so `φ : C(X, k)` lies in `N.topologicalClosure`
+as soon as it agrees with an element of `N` on every fiber of `z`. -/
+theorem mem_topologicalClosure_of_linearIndependent_multipliers {L : Subfield k} {m n : Type*}
+    [Fintype n] (N : Submodule k C(X, k)) (z : X → Matrix m n L) {v : n → k}
+    (hv : LinearIndependent L v)
+    (hmul : ∀ i, ∃ u ∈ N.leftOrder, ∀ x, u x = ∑ b, (z x i b : k) * v b) (φ : C(X, k))
+    (h_fiber : ∀ a : X, ∃ d ∈ N, ∀ x, z x = z a → φ x = d x) : φ ∈ N.topologicalClosure := by
+  refine mem_topologicalClosure_of_eq_on_multiplier_fibers N φ fun a ↦ ?_
+  obtain ⟨d, hd, h⟩ := h_fiber a
+  refine ⟨d, hd, fun x hx ↦ h x (funext fun i ↦ funext fun b ↦ ?_)⟩
+  -- The multiplier of row `i` gives `∑ c, z x i c • v c = ∑ c, z a i c • v c` over `L`.
+  obtain ⟨u, hu, hux⟩ := hmul i
+  have hsum : ∑ c, z x i c • v c = ∑ c, z a i c • v c := by
+    simpa [hux, Subfield.smul_def] using hx u hu
+  exact Fintype.linearIndependent_iffₛ.mp hv _ _ hsum b
 
 /-- **Ultrametric Stone–Weierstrass theorem for modules with a subalgebra of multipliers.** If a
 subalgebra `A : Subalgebra k C(X, k)` stabilizes `N` and `φ` agrees with some element of `N` on
