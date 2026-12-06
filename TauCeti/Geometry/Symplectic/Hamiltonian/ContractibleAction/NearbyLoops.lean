@@ -193,10 +193,10 @@ section Joint
 variable {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {ι : Type*} {l : Filter ι}
   {Φ : M → E'} {γ : ι → ℝ → M} {x : ℝ → M} {s₀ t₀ : ℝ}
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- Along loops converging in `C¹`, the straight cylinder tends to `Φ (x t₀)`, its derivative in
 `s` to `0` and its derivative in `t` to the velocity of `Φ ∘ x` at `t₀`. -/
-private theorem tendsto_segmentPoint (hΦ : ContMDiff I 𝓘(ℝ, E') 1 Φ)
+private theorem tendsto_segmentPoint [IsManifold I 1 M] (hΦ : ContMDiff I 𝓘(ℝ, E') 1 Φ)
     (hx : ContMDiff 𝓘(ℝ) I 1 x)
     (hlim : Tendsto (fun p : ι × ℝ ↦
       (⟨γ p.1 p.2, Manifold.curveVelocity I (γ p.1) p.2⟩ : TangentBundle I M))
@@ -237,12 +237,13 @@ private theorem tendsto_segmentPoint (hΦ : ContMDiff I 𝓘(ℝ, E') 1 Φ)
     rw [sub_self, smul_zero, add_zero] at h
     exact h
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- Along loops converging in `C¹`, the integrand of the area of the retracted straight cylinder
 tends to `0` jointly. -/
-private theorem tendsto_apply_segmentPoint {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
-    {R : E' → M} {V : Set E'} (hΦ : ContMDiff I 𝓘(ℝ, E') 1 Φ) (hR : ContMDiffOn 𝓘(ℝ, E') I 1 R V)
-    (hVo : IsOpen V) (hx : ContMDiff 𝓘(ℝ) I 1 x) (hΦV : Φ (x t₀) ∈ V)
+private theorem tendsto_apply_segmentPoint [IsManifold I 1 M] {φ : RoughForm I M F 2}
+    (hφ : IsSmoothForm I 0 φ) {R : E' → M} {V : Set E'} (hΦ : ContMDiff I 𝓘(ℝ, E') 1 Φ)
+    (hR : ContMDiffOn 𝓘(ℝ, E') I 1 R V) (hVo : IsOpen V) (hx : ContMDiff 𝓘(ℝ) I 1 x)
+    (hΦV : Φ (x t₀) ∈ V)
     (hlim : Tendsto (fun p : ι × ℝ ↦
       (⟨γ p.1 p.2, Manifold.curveVelocity I (γ p.1) p.2⟩ : TangentBundle I M))
       (l ×ˢ 𝓝[Icc 0 1] t₀) (𝓝 ⟨x t₀, Manifold.curveVelocity I x t₀⟩)) :
@@ -363,7 +364,7 @@ theorem exists_isLoopCylinder_of_tendsto {ι : Type*} {l : Filter ι} {γ : ι �
     exists_eventually_isLoopCylinder_comp_segmentPoint hx hxp hγ hlim
   exact ⟨fun i ↦ R ∘ segmentPoint Φ (γ i) x, h.mono fun _ hi ↦ hi.2⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space M] in
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M] in
 /-- **Straight cylinders between loops converging in `C¹` have vanishing area.** Let `M` be a
 manifold, `φ` a continuous two-form on `M`, `Φ : M → E'` a `C¹` map into a normed space and
 `R : E' → M` a map which is `C¹` on an open set `V` containing `Φ ∘ x`, and let the `C¹` loops
@@ -373,8 +374,9 @@ generated filter `l` and `t` tends to `t₀` within `[0, 1]`. If eventually the 
 `(s, t) ↦ Φ (γ i t) + p(s) (Φ (x t) - Φ (γ i t))` from `Φ ∘ γ i` to `Φ ∘ x`, with the profile
 `p = Real.smoothTransition`, lie in `V`, then the integrals of `φ` over their images under `R` on
 the unit square tend to `0`. -/
-theorem tendsto_rectangleIntegral_comp_lineMap {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
-    {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] {Φ : M → E'} {R : E' → M}
+theorem tendsto_rectangleIntegral_comp_lineMap [IsManifold I 1 M] {φ : RoughForm I M F 2}
+    (hφ : IsSmoothForm I 0 φ) {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    {Φ : M → E'} {R : E' → M}
     {V : Set E'} (hΦ : ContMDiff I 𝓘(ℝ, E') 1 Φ) (hR : ContMDiffOn 𝓘(ℝ, E') I 1 R V)
     (hVo : IsOpen V) {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated] {γ : ι → ℝ → M}
     {x : ℝ → M} (hx : ContMDiff 𝓘(ℝ) I 1 x) (hΦV : ∀ t, Φ (x t) ∈ V)

@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.FreeHomotopy
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
+import TauCeti.Topology.Homotopy.RealProd
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Cylinder
@@ -79,41 +80,13 @@ open scoped Manifold Topology Topology.Homotopy
 
 namespace TauCeti.Floer
 
-/-! ### Free homotopies of loops from maps and families of cylinders -/
+/-! ### Families of cylinders with fixed asymptotic loops -/
 
 section Topological
 
 open scoped unitInterval
 
 variable {X : Type*} [TopologicalSpace X] {x y : X} {γ₀ : Path x x} {γ₁ : Path y y}
-
-/-- The free homotopy of loops traced on the unit square by a continuous map of the plane which
-is `γ₀` at `s = 0`, `γ₁` at `s = 1`, and a loop at every `s`. -/
-private def homotopyOfMap (f : ℝ × ℝ → X) (hf : Continuous f) (h₀ : ∀ t : I, f (0, t) = γ₀ t)
-    (h₁ : ∀ t : I, f (1, t) = γ₁ t) (hp : ∀ s, f (s, 0) = f (s, 1)) :
-    ContinuousMap.HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1 where
-  toFun q := f (q.1, q.2)
-  continuous_toFun := hf.comp (by fun_prop)
-  map_zero_left t := h₀ t
-  map_one_left t := h₁ t
-  prop' s := by simpa using hp s
-
-private theorem homotopyOfMap_apply (f : ℝ × ℝ → X) (hf : Continuous f)
-    (h₀ : ∀ t : I, f (0, t) = γ₀ t) (h₁ : ∀ t : I, f (1, t) = γ₁ t)
-    (hp : ∀ s, f (s, 0) = f (s, 1)) (q : I × I) : homotopyOfMap f hf h₀ h₁ hp q = f (q.1, q.2) :=
-  (rfl)
-
-/-- Asymptotic loop homotopies of equal cylinders are equal. -/
-private theorem asymptoticLoopHomotopy_congr {w w' : ℝ × ℝ → X} (h : w = w')
-    {hw : Continuous w} {hloop : ∀ s, w (s, 0) = w (s, 1)}
-    {h₀ : ∀ t : I, Tendsto w (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t))}
-    {h₁ : ∀ t : I, Tendsto w (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))} {hw' : Continuous w'}
-    {hloop' : ∀ s, w' (s, 0) = w' (s, 1)}
-    {h₀' : ∀ t : I, Tendsto w' (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ t))}
-    {h₁' : ∀ t : I, Tendsto w' (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ t))} :
-    asymptoticLoopHomotopy hw hloop h₀ h₁ = asymptoticLoopHomotopy hw' hloop' h₀' h₁' := by
-  subst h
-  rfl
 
 /-- Lifting a raw cap along the free homotopies traced by a continuous family of cylinders with
 fixed asymptotic loops gives the same raw cap for the first and the last member. -/
@@ -375,7 +348,8 @@ private theorem IsTube.continuous_tailMap (h : IsTube Φ R V U w g b δ) (hw : C
     · exact hμ.mul (smoothTransition.continuous.comp (continuous_const.sub
         (continuous_fst.comp hz)))
   · intro x hx
-    rw [show z x = (b, (z x).2) from Prod.ext hx rfl]
+    have hzx : z x = (b, (z x).2) := Prod.ext hx rfl
+    rw [hzx]
     dsimp only
     rw [tailHeight_of_ge (by linarith), sub_self, mul_zero, add_zero,
       smoothTransition.zero_of_nonpos (by linarith), mul_zero, AffineMap.lineMap_apply_zero,
@@ -444,10 +418,10 @@ private theorem IsTube.contMDiff_tailMap (h : IsTube Φ R V U w g b δ)
       (h.dist_lineMap_lt hz.le ⟨zero_le_one, le_rfl⟩ ⟨zero_le_one, le_rfl⟩ z.2)))).comp z
         hin.contMDiff.contMDiffAt).congr_of_eventuallyEq ?_
     filter_upwards [(isOpen_lt continuous_fst continuous_const).mem_nhds hz] with z' hz'
-    simp only [tailMap, le_of_lt (show z'.1 < b from hz'), ↓reduceIte, Function.comp_apply]
-  · refine (hw z).congr_of_eventuallyEq ?_
-    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds
-      (show b - 1 / 2 < z.1 by linarith [not_lt.1 hz])] with z' hz'
+    simp only [tailMap, hz'.le, ↓reduceIte, Function.comp_apply]
+  · have hbz : b - 1 / 2 < z.1 := by linarith [not_lt.1 hz]
+    refine (hw z).congr_of_eventuallyEq ?_
+    filter_upwards [(isOpen_lt continuous_const continuous_fst).mem_nhds hbz] with z' hz'
     exact h.tailMap_of_lt 1 1 hz'
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
@@ -605,7 +579,7 @@ private theorem IsTube.transportAlong_eq (h : IsTube Φ R V U w g b δ) (hw : Co
     tendsto_const_nhds.prodMk tendsto_id
   have hP₀ : (fun z : ℝ × ℝ ↦ w (min z.1 a, z.2)) = P 0 := by
     simp only [P, p, Set.Icc.coe_zero, mul_zero, zero_sub, zero_le_one, min_eq_left,
-      max_eq_right (show (-1 : ℝ) ≤ 0 by norm_num), h.tailMap_zero_zero]
+      max_eq_right (by norm_num : (-1 : ℝ) ≤ 0), h.tailMap_zero_zero]
   have hP₁ : P 1 = fun z : ℝ × ℝ ↦ tailMap Φ R w g b 1 1 (min z.1 a, z.2) := by
     norm_num [P, p]
   calc RawCap.transportAlong (asymptoticLoopHomotopy hv hloop h₀ h₁) D
@@ -648,7 +622,7 @@ private theorem IsTube.rectangleIntegral_tailMap (h : IsTube Φ R V U w g b δ)
   have hφ₀ : IsSmoothForm I 0 φ := hφ.of_le (by simp)
   have hseg : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 fun z : ℝ × ℝ ↦
       R (AffineMap.lineMap (Φ (w (b - 1, z.2))) (Φ (g z.2)) (smoothTransition z.1)) :=
-    (h.contMDiff_comp_lineMap hΦ hR hw hg (show b - 1 ≤ b by linarith)).of_le (by simp)
+    (h.contMDiff_comp_lineMap hΦ hR hw hg (sub_le_self b zero_le_one)).of_le (by simp)
   -- Below `b - 1` the member is the straight cylinder run backwards.
   have h₁ : rectangleIntegral φ (tailMap Φ R w g b 1 1) (b - 2, 0) (b - 1, 1) =
       -rectangleIntegral φ (fun z : ℝ × ℝ ↦ R (AffineMap.lineMap (Φ (w (b - 1, z.2)))
@@ -657,7 +631,8 @@ private theorem IsTube.rectangleIntegral_tailMap (h : IsTube Φ R V U w g b δ)
         (Φ (g z.2)) (smoothTransition z.1))) ∘ Prod.map (fun s ↦ b - 1 - s) id) fun z hz ↦ ?_,
       rectangleIntegral_comp_prodMap_of_contDiff hφ₀ hseg (σ := fun s ↦ b - 1 - s)
         (contDiff_const.sub contDiff_id)]
-    · rw [show b - 1 - (b - 2) = 1 by ring, sub_self]
+    · have hb₁ : b - 1 - (b - 2) = 1 := by ring
+      rw [hb₁, sub_self]
       exact rectangleIntegral_symm_fst φ _ 0 0 1 1
     · rw [uIcc_of_le (by linarith : b - 2 ≤ b - 1)] at hz
       exact tailMap_one_one_of_le hz.1.2
@@ -715,26 +690,30 @@ private theorem IsTube.area_transportAlong_tailMap (h : IsTube Φ R V U w g b δ
   have hfl (s : ℝ) : f (s, 0) = f (s, 1) := by simpa using (hfp (s, 0)).symm
   -- The half-cylinder below `a` is the member on `[b - 2, a]` with its time reparametrized.
   have hG : asymptoticLoopHomotopy hv hloop h₀ h₁ =
-      (homotopyOfMap f hf.continuous hf₀ hf₁ hfl).reparamTime (logitClamp hca)
+      (loopHomotopyOfRealProd (F := fun q : ℝ × unitInterval ↦ f (q.1, q.2))
+        (hf.continuous.comp (by fun_prop)) hf₀ hf₁ hfl).reparamTime (logitClamp hca)
         (continuous_logitClamp hca) (logitClamp_zero hca) (logitClamp_one hca) := by
     ext ⟨r, t⟩
     rw [ContinuousMap.HomotopyWith.reparamTime_apply]
     by_cases hr₀ : (r : ℝ) = 0
     · obtain rfl : r = 0 := Subtype.ext hr₀
-      rw [ContinuousMap.HomotopyWith.apply_zero, logitClamp_zero]
+      rw [ContinuousMap.HomotopyWith.apply_zero, logitClamp_zero,
+        loopHomotopyOfRealProd_apply]
       exact (hf₀ t).symm
     by_cases hr₁ : (r : ℝ) = 1
     · obtain rfl : r = 1 := Subtype.ext hr₁
-      rw [ContinuousMap.HomotopyWith.apply_one, logitClamp_one]
+      rw [ContinuousMap.HomotopyWith.apply_one, logitClamp_one,
+        loopHomotopyOfRealProd_apply]
       exact (hf₁ t).symm
     have hr : (r : ℝ) ∈ Ioo 0 1 := ⟨lt_of_le_of_ne r.property.1 (Ne.symm hr₀),
       lt_of_le_of_ne r.property.2 hr₁⟩
-    rw [asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr, homotopyOfMap_apply, hf_def,
+    rw [asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr, loopHomotopyOfRealProd_apply, hf_def,
       Function.comp_apply, Prod.map_apply, add_mul_logitClamp hca hr.1 hr.2,
       h.tailMap_one_one_max]
     rfl
   rw [hG, RawCap.transportAlong_reparamTime,
-    RawCap.area_transportAlong_of_forall_apply_eq hφ hdφ _ hf hfp (fun _ _ ↦ rfl) hc₀ hc₁ D,
+    RawCap.area_transportAlong_of_forall_apply_eq hφ hdφ _ hf hfp 
+      (fun _ _ ↦ loopHomotopyOfRealProd_apply ..) hc₀ hc₁ D,
     hf_def, rectangleIntegral_comp_prodMap_affine (hφ.of_le (by simp)) (hW.of_le (by simp))]
 
 /-- **The integral over a window of the end.** Below the height of a tube, the integral of `φ`
