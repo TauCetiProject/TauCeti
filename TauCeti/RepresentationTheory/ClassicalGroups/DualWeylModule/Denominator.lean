@@ -15,29 +15,32 @@ public import TauCeti.RingTheory.MvPolynomial.JetPairing.Basic
 Given a cleared right inverse `gramMatrix R N μ * F = c • 1` of the Gram matrix of a Weyl module
 over a commutative ring `R`, multiplication by `c` clears denominators in both directions:
 
-* Every semi-invariant `f ∈ dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` satisfies
-  `c • f = ∑ T, (gramMatrix R N μ *ᵥ ζ) T • bideterminant R μ hμ (ssytFilling T)` for an integral
-  coordinate vector `ζ`.
-* Every tensor `v : ColumnStrictFilling N μ → R` has an integral pullback `η` with
-  `gramMatrix R N μ *ᵥ η = c • ((tensorEmbedding R N μ)ᵀ *ᵥ v)` (and similarly for multi-place
-  Kronecker products `kroneckerPi`).
+* Every `f ∈ dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` satisfies
+  `c • f = ∑ T, (gramMatrix R N μ *ᵥ ζ) T • bideterminant R μ hμ (ssytFilling T)` for a
+  coordinate vector `ζ : BoundedSSYT N μ → R`.
+* Every target vector `w : BoundedSSYT N μ → R` has a pullback `η : BoundedSSYT N μ → R` with
+  `gramMatrix R N μ *ᵥ η = c • w` (and similarly for multi-place Kronecker products `kroneckerPi`
+  over a finite family `Φ`).
 * When `F` is the jet-pairing matrix of the standard bideterminant basis, the Gram polynomial
   pairing recovers `c * ξ U` on basis elements and `c * (ξ ⬝ᵥ (gramMatrix R N μ *ᵥ η))` on pairs
   of Gram polynomials.
 
 ## Main results
 
+* `TauCeti.DualWeylModule.mulVec_mulVec_eq_smul_of_mul_eq_smul`: generic cleared-inverse pullback
+  `A *ᵥ (F *ᵥ w) = c • w` from `A * F = c • 1`.
 * `TauCeti.DualWeylModule.gramMatrix_mul_map_eq_smul`: base change of an integral cleared Gram
   inverse `gramMatrix ℤ N μ * F = c • 1` to any commutative ring `R`.
-* `TauCeti.DualWeylModule.exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul`: every element
-  `f` of the dual Weyl module has `c • f` in the image of the Gram polynomial map.
-* `TauCeti.DualWeylModule.exists_gramMatrix_mulVec_eq_smul_transpose_tensorEmbedding_mulVec`:
-  cleared-denominator pullback of any tensor `v` along `tensorEmbedding`.
+* `TauCeti.DualWeylModule.exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul`: every
+  `f ∈ dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` has `c • f` in the image of the Gram
+  polynomial map.
+* `TauCeti.DualWeylModule.exists_gramMatrix_mulVec_eq_smul`: cleared-denominator pullback of any
+  vector `w : BoundedSSYT N μ → R`.
 * `TauCeti.DualWeylModule.exists_kroneckerPi_gramMatrix_mulVec_eq_smul`: multi-place Kronecker
   version over any finite family of places `Φ`.
 * `TauCeti.DualWeylModule.jetPairing_sum_gramMatrix_mulVec_bideterminant`: pairing a Gram
   polynomial with a standard bideterminant recovers `c * ξ U`.
-* `TauCeti.DualWeylModule.jetPairing_sum_gramMatrix_mulVec_self`: pairing two Gram polynomials
+* `TauCeti.DualWeylModule.jetPairing_sum_gramMatrix_mulVec_sum`: pairing two Gram polynomials
   recovers `c * (ξ ⬝ᵥ (gramMatrix R N μ *ᵥ η))`.
 
 ## Provenance
@@ -59,21 +62,26 @@ namespace DualWeylModule
 
 variable {R : Type*} [CommRing R] {N n : ℕ} {μ : YoungDiagram}
 
+/-- Generic cleared-inverse pullback: if `A * F = c • 1`, then `A *ᵥ (F *ᵥ w) = c • w`. -/
+theorem mulVec_mulVec_eq_smul_of_mul_eq_smul {ι : Type*} [Fintype ι] [DecidableEq ι] {c : R}
+    {A F : Matrix ι ι R} (hAF : A * F = c • 1) (w : ι → R) :
+    A *ᵥ (F *ᵥ w) = c • w := by
+  rw [mulVec_mulVec, hAF, smul_mulVec, one_mulVec]
+
 /-- Base change of an integral cleared Gram inverse `gramMatrix ℤ N μ * F = c • 1` to any
 commutative ring `R`. -/
 theorem gramMatrix_mul_map_eq_smul [DecidableEq (BoundedSSYT N μ)] {c : ℤ}
     {F : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) ℤ}
     (hGF : gramMatrix ℤ N μ * F = c • 1) :
     gramMatrix R N μ * F.map (Int.castRingHom R) = (c : R) • 1 := by
-  rw [← gramMatrix_map (Int.castRingHom R), ← Matrix.map_mul, hGF]
-  ext T U
-  simp only [Matrix.map_apply, Matrix.smul_apply, Matrix.one_apply, Int.coe_castRingHom,
-    smul_eq_mul]
-  split_ifs <;> simp
+  rw [← gramMatrix_map (Int.castRingHom R), ← Matrix.map_mul, hGF,
+    Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_one _ (map_zero _) (map_one _),
+    Int.coe_castRingHom]
 
 /-- **Dual Weyl module denominator bound.** Given a cleared inverse `gramMatrix R N μ * F = c • 1`,
 every `f ∈ dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` satisfies
-`c • f = ∑ T, (gramMatrix R N μ *ᵥ ζ) T • bideterminant R μ hμ (ssytFilling T)` for some `ζ`. -/
+`c • f = ∑ T, (gramMatrix R N μ *ᵥ ζ) T • bideterminant R μ hμ (ssytFilling T)` for some
+`ζ : BoundedSSYT N μ → R`. -/
 theorem exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul [DecidableEq (BoundedSSYT N μ)]
     {c : R} {F : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R}
     (hGF : gramMatrix R N μ * F = c • 1) (hμ : μ.colLen 0 ≤ n)
@@ -85,40 +93,33 @@ theorem exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul [DecidableEq (Bo
   rw [← span_bideterminant_ssytFilling_eq R N hμ, Submodule.mem_span_range_iff_exists_fun] at hf
   obtain ⟨d, rfl⟩ := hf
   refine ⟨F *ᵥ d, ?_⟩
-  rw [mulVec_mulVec, hGF, smul_mulVec, one_mulVec, Finset.smul_sum]
+  rw [mulVec_mulVec_eq_smul_of_mul_eq_smul hGF d, Finset.smul_sum]
   exact Finset.sum_congr rfl fun T _ ↦ smul_assoc c (d T) _
 
-/-- **Tensor projection denominator bound.** Given a cleared inverse `gramMatrix R N μ * F = c • 1`,
-every tensor `v : ColumnStrictFilling N μ → R` has a pullback `η` with
-`gramMatrix R N μ *ᵥ η = c • ((tensorEmbedding R N μ)ᵀ *ᵥ v)`. -/
-theorem exists_gramMatrix_mulVec_eq_smul_transpose_tensorEmbedding_mulVec
-    [DecidableEq (BoundedSSYT N μ)] {c : R} {F : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R}
-    (hGF : gramMatrix R N μ * F = c • 1) (v : ColumnStrictFilling N μ → R) :
-    ∃ η : BoundedSSYT N μ → R,
-      gramMatrix R N μ *ᵥ η = c • ((tensorEmbedding R N μ)ᵀ *ᵥ v) := by
-  refine ⟨F *ᵥ ((tensorEmbedding R N μ)ᵀ *ᵥ v), ?_⟩
-  rw [mulVec_mulVec, hGF, smul_mulVec, one_mulVec]
+/-- **Cleared-denominator pullback for the Gram matrix.** Given a cleared inverse
+`gramMatrix R N μ * F = c • 1`, every vector `w : BoundedSSYT N μ → R` has a pullback
+`η : BoundedSSYT N μ → R` with `gramMatrix R N μ *ᵥ η = c • w`. -/
+theorem exists_gramMatrix_mulVec_eq_smul [DecidableEq (BoundedSSYT N μ)] {c : R}
+    {F : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R}
+    (hGF : gramMatrix R N μ * F = c • 1) (w : BoundedSSYT N μ → R) :
+    ∃ η : BoundedSSYT N μ → R, gramMatrix R N μ *ᵥ η = c • w :=
+  ⟨F *ᵥ w, mulVec_mulVec_eq_smul_of_mul_eq_smul hGF w⟩
 
-/-- **Multi-place tensor projection denominator bound.** Over a finite family of places `Φ`, if
-`gramMatrix R (N τ) (μ τ) * F τ = c τ • 1` at each `τ`, then every tensor `v` has a pullback `η`
-with `kroneckerPi G *ᵥ η = (∏ τ, c τ) • ((kroneckerPi ι)ᵀ *ᵥ v)`. -/
+/-- **Multi-place cleared-denominator pullback.** Over a finite family of places `Φ`, if
+`gramMatrix R (N τ) (μ τ) * F τ = c τ • 1` at each `τ`, then every vector `w` has a pullback `η`
+with `kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ η = (∏ τ, c τ) • w`. -/
 theorem exists_kroneckerPi_gramMatrix_mulVec_eq_smul {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
     {N : Φ → ℕ} {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
     {c : Φ → R} {F : ∀ τ, Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ τ)) R}
     (hGF : ∀ τ, gramMatrix R (N τ) (μ τ) * F τ = c τ • 1)
-    (v : (∀ τ, ColumnStrictFilling (N τ) (μ τ)) → R) :
+    (w : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R) :
     ∃ η : (∀ τ, BoundedSSYT (N τ) (μ τ)) → R,
-      kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ η =
-        (∏ τ, c τ) • ((kroneckerPi fun τ ↦ tensorEmbedding R (N τ) (μ τ))ᵀ *ᵥ v) := by
+      kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) *ᵥ η = (∏ τ, c τ) • w := by
   have hprod : kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) * kroneckerPi F =
       (∏ τ, c τ) • 1 := by
     rw [← kroneckerPi_mul]
-    ext T U
-    rw [kroneckerPi_apply, Matrix.smul_apply, smul_eq_mul, ← kroneckerPi_one, kroneckerPi_apply,
-      ← Finset.prod_mul_distrib]
-    exact Finset.prod_congr rfl fun τ _ ↦ by rw [hGF τ, Matrix.smul_apply, smul_eq_mul]
-  refine ⟨kroneckerPi F *ᵥ ((kroneckerPi fun τ ↦ tensorEmbedding R (N τ) (μ τ))ᵀ *ᵥ v), ?_⟩
-  rw [mulVec_mulVec, hprod, smul_mulVec, one_mulVec]
+    simp only [hGF, kroneckerPi_smul, kroneckerPi_one]
+  exact ⟨kroneckerPi F *ᵥ w, mulVec_mulVec_eq_smul_of_mul_eq_smul hprod w⟩
 
 /-- **Jet pairing of a Gram polynomial with a standard bideterminant.** If the jet-pairing matrix
 `F T U = jetPairing b_T b_U` satisfies `gramMatrix R N μ * F = c • 1`, then pairing
@@ -135,13 +136,10 @@ theorem jetPairing_sum_gramMatrix_mulVec_bideterminant [DecidableEq (BoundedSSYT
   let F : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R :=
     Matrix.of fun T V ↦
       jetPairing (bideterminant R μ hμ (ssytFilling T)) (bideterminant R μ hμ (ssytFilling V))
-  have hsymm : (gramMatrix R N μ)ᵀ = gramMatrix R N μ := by
-    rw [gramMatrix_def]
-    exact (Matrix.isSymm_transpose_mul_self _).eq
   have hFT : (Fᵀ * gramMatrix R N μ) *ᵥ ξ = c • ξ := by
     have hmul : Fᵀ * gramMatrix R N μ = c • 1 := by
       have h := congrArg Matrix.transpose hGF
-      simpa only [transpose_mul, hsymm, transpose_smul, transpose_one] using h
+      simpa only [transpose_mul, transpose_gramMatrix, transpose_smul, transpose_one] using h
     rw [hmul, smul_mulVec, one_mulVec]
   calc jetPairing (∑ T, (gramMatrix R N μ *ᵥ ξ) T • bideterminant R μ hμ (ssytFilling T))
         (bideterminant R μ hμ (ssytFilling U))
@@ -155,7 +153,7 @@ theorem jetPairing_sum_gramMatrix_mulVec_bideterminant [DecidableEq (BoundedSSYT
 /-- **Jet pairing of two Gram polynomials.** Under `gramMatrix R N μ * F = c • 1` for the
 jet-pairing matrix `F`, pairing the Gram polynomials of `ξ` and `η` equals
 `c * (ξ ⬝ᵥ (gramMatrix R N μ *ᵥ η))`. -/
-theorem jetPairing_sum_gramMatrix_mulVec_self [DecidableEq (BoundedSSYT N μ)]
+theorem jetPairing_sum_gramMatrix_mulVec_sum [DecidableEq (BoundedSSYT N μ)]
     (hμ : μ.colLen 0 ≤ n) {c : R}
     (hGF : gramMatrix R N μ * Matrix.of (fun T U : BoundedSSYT N μ ↦
         jetPairing (bideterminant R μ hμ (ssytFilling T))
@@ -167,21 +165,10 @@ theorem jetPairing_sum_gramMatrix_mulVec_self [DecidableEq (BoundedSSYT N μ)]
           (gramMatrix R N μ *ᵥ η) U • bideterminant R μ hμ (ssytFilling U) :
             MvPolynomial (Fin N × Fin n) R) =
       c * (ξ ⬝ᵥ (gramMatrix R N μ *ᵥ η)) := by
-  have hsum :
-      ((∑ U : BoundedSSYT N μ,
-          (gramMatrix R N μ *ᵥ η) U • bideterminant R μ hμ (ssytFilling U) :
-            MvPolynomial (Fin N × Fin n) R) : MvPowerSeries (Fin N × Fin n) R) =
-      ∑ U : BoundedSSYT N μ,
-        (gramMatrix R N μ *ᵥ η) U •
-          (bideterminant R μ hμ (ssytFilling U) : MvPowerSeries (Fin N × Fin n) R) := by
-    rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sum]
-    refine Finset.sum_congr rfl fun U _ ↦ ?_
-    rw [smul_eq_C_mul, map_mul, MvPolynomial.coeToMvPowerSeries.ringHom_apply,
-      MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_C,
-      ← MvPowerSeries.smul_eq_C_mul]
-  rw [hsum, map_sum]
-  simp only [map_smul, jetPairing_sum_gramMatrix_mulVec_bideterminant hμ hGF, smul_eq_mul,
-    dotProduct, Finset.mul_sum]
+  rw [← MvPolynomial.coeToMvPowerSeries.ringHom_apply,
+    map_sum MvPolynomial.coeToMvPowerSeries.ringHom, map_sum (jetPairing _)]
+  simp only [MvPolynomial.coeToMvPowerSeries.ringHom_apply, MvPolynomial.coe_smul, map_smul,
+    jetPairing_sum_gramMatrix_mulVec_bideterminant hμ hGF, smul_eq_mul, dotProduct, Finset.mul_sum]
   exact Finset.sum_congr rfl fun U _ ↦ by ring
 
 end DualWeylModule

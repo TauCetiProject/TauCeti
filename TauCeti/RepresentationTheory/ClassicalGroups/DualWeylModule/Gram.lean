@@ -229,6 +229,16 @@ theorem gramMatrix_mul_schurMatrix (g : Matrix (Fin N') (Fin N) R) :
     _ = (schurMatrix μ gᵀ)ᵀ * gramMatrix R N μ := by
         rw [gramMatrix_def, Matrix.mul_assoc]
 
+/-- The Gram matrix `gramMatrix R N μ` is symmetric. -/
+theorem isSymm_gramMatrix : (gramMatrix R N μ).IsSymm := by
+  rw [gramMatrix_def]
+  exact Matrix.isSymm_transpose_mul_self _
+
+/-- The transpose of `gramMatrix R N μ` is `gramMatrix R N μ`. -/
+@[simp]
+theorem transpose_gramMatrix : (gramMatrix R N μ)ᵀ = gramMatrix R N μ :=
+  isSymm_gramMatrix.eq
+
 end DualWeylModule
 
 end TauCeti
