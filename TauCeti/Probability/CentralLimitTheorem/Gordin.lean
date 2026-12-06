@@ -76,12 +76,6 @@ open scoped Matrix NNReal Topology
 
 namespace TauCeti.Probability
 
-/-- A function of two states of a finite state space is bounded. -/
-private lemma exists_forall_abs_le {S : Type*} [Finite S] (F : S → S → ℝ) :
-    ∃ C, ∀ x y, |F x y| ≤ C := by
-  obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S => |F p.1 p.2|
-  exact ⟨C, fun x y => hC (x, y)⟩
-
 section Fintype
 
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
@@ -95,9 +89,12 @@ theorem _root_.MeasureTheory.Measure.condExp_sub_transitionMatrix_mulVec_markovC
     (g : S → ℝ) (j : ℕ) :
     (markovChainLaw ν κ)[fun ω => g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j) |
       Filtration.piLE j] =ᵐ[markovChainLaw ν κ] 0 := by
+  obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S => |g p.2 - (κ.transitionMatrix *ᵥ g) p.1|
   refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
     (F := fun x y => g y - (κ.transitionMatrix *ᵥ g) x) (measurable_of_finite _)
-    (exists_forall_abs_le _)).trans (Eventually.of_forall fun ω => ?_)
+    (.of_bound (Measurable.aestronglyMeasurable
+      (by fun_prop (disch := exact measurable_of_finite _))) C
+      (ae_of_all _ fun ω => hC (ω j, ω (j + 1))))).trans (Eventually.of_forall fun ω => ?_)
   dsimp only
   rw [Pi.zero_apply, integral_sub Integrable.of_finite (integrable_const _), integral_const,
     probReal_univ, one_smul]
@@ -111,9 +108,13 @@ theorem _root_.MeasureTheory.Measure.condExp_sub_transitionMatrix_mulVec_sq_mark
     (g : S → ℝ) (j : ℕ) :
     (markovChainLaw ν κ)[fun ω => (g (ω (j + 1)) - (κ.transitionMatrix *ᵥ g) (ω j)) ^ 2 |
       Filtration.piLE j] =ᵐ[markovChainLaw ν κ] fun ω => Var[g; κ (ω j)] := by
+  obtain ⟨C, hC⟩ :=
+    Finite.exists_le fun p : S × S => |(g p.2 - (κ.transitionMatrix *ᵥ g) p.1) ^ 2|
   refine (Measure.condExp_comp_eval_eval_succ_markovChainLaw ν κ j
     (F := fun x y => (g y - (κ.transitionMatrix *ᵥ g) x) ^ 2) (measurable_of_finite _)
-    (exists_forall_abs_le _)).trans (Eventually.of_forall fun ω => ?_)
+    (.of_bound (Measurable.aestronglyMeasurable
+      (by fun_prop (disch := exact measurable_of_finite _))) C
+      (ae_of_all _ fun ω => hC (ω j, ω (j + 1))))).trans (Eventually.of_forall fun ω => ?_)
   simp only [variance_eq_integral (measurable_of_finite g).aemeasurable,
     Kernel.transitionMatrix_mulVec]
 
@@ -162,7 +163,7 @@ theorem tendstoInDistribution_markovChainLaw_of_poisson (hπ : κ.Invariant π)
     ((measurable_of_finite g).comp (Filtration.adapted_piLE (j + 1))).sub
       ((measurable_of_finite (κ.transitionMatrix *ᵥ g)).comp ((Filtration.adapted_piLE j).mono
         (Filtration.piLE.mono j.le_succ) le_rfl))
-  obtain ⟨B, hB⟩ := exists_forall_abs_le fun x y => g y - (κ.transitionMatrix *ᵥ g) x
+  obtain ⟨B, hB⟩ := Finite.exists_le fun p : S × S => |g p.2 - (κ.transitionMatrix *ᵥ g) p.1|
   -- By the ergodic theorem, the averaged conditional variances converge to `σ²`.
   have hV : TendstoInMeasure μ
       (fun (n : ℕ) ω ↦ (n : ℝ)⁻¹ * ∑ j ∈ range n, μ[fun ω ↦ M j ω ^ 2 | Filtration.piLE j] ω)
@@ -183,9 +184,9 @@ theorem tendstoInDistribution_markovChainLaw_of_poisson (hπ : κ.Invariant π)
   have hmart := TauCeti.MeasureTheory.tendstoInDistribution_inv_sqrt_mul_sum_of_condVar_of_abs_le
     (fun j => (hMm j).stronglyMeasurable)
     (Measure.condExp_sub_transitionMatrix_mulVec_markovChainLaw κ ν g) B
-    (fun j => ae_of_all _ fun ω => hB (ω j) (ω (j + 1))) _ hV hZ
+    (fun j => ae_of_all _ fun ω => hB (ω j, ω (j + 1))) _ hV hZ
   -- The boundary term `(g (X 0) - g (X n)) / √n` tends to `0` uniformly (Slutsky).
-  obtain ⟨C, hC⟩ := exists_forall_abs_le fun x y => g x - g y
+  obtain ⟨C, hC⟩ := Finite.exists_le fun p : S × S => |g p.1 - g p.2|
   have hYm (n : ℕ) :
       Measurable fun ω : ℕ → S => (√n)⁻¹ * ∑ j ∈ range n, (f (ω j) - ∫ y, f y ∂π) :=
     (Finset.measurable_sum _ fun j _ =>
@@ -202,7 +203,7 @@ theorem tendstoInDistribution_markovChainLaw_of_poisson (hπ : κ.Invariant π)
   simp only [Pi.sub_apply, sum_range_sub_integral_eq_of_poisson κ hg]
   rw [mul_add, add_sub_cancel_left, norm_mul, norm_inv, Real.norm_eq_abs, Real.norm_eq_abs,
     abs_of_nonneg (Real.sqrt_nonneg _)]
-  exact mul_le_mul_of_nonneg_left (hC _ _) (inv_nonneg.2 (Real.sqrt_nonneg _))
+  exact mul_le_mul_of_nonneg_left (hC (_, _)) (inv_nonneg.2 (Real.sqrt_nonneg _))
 
 /-- **Gordin's central limit theorem with the asymptotic variance.** For an irreducible Markov
 kernel on a finite state space with stationary probability `π` and every function `f`, from every
