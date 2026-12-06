@@ -7,13 +7,17 @@ module
 
 public import Mathlib.NumberTheory.Padics.Complex
 public import Mathlib.NumberTheory.Padics.PadicIntegers
+public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.Topology.Algebra.TopologicallyNilpotent
+public import TauCeti.RingTheory.IntegralClosure.AbsolutelyIntegrallyClosed
 public import TauCeti.Topology.Algebra.Valued.Integer
 
 import Mathlib.Algebra.AlgebraicCard
 import Mathlib.RingTheory.Adjoin.Field
+import Mathlib.RingTheory.Valuation.Integral
 import TauCeti.Analysis.Normed.Field.Approximation
 import TauCeti.Analysis.Normed.Field.Basic
+import TauCeti.Topology.Algebra.Valued.NormedValued
 
 /-!
 # `ℂ_p` is separable and densely normed
@@ -40,6 +44,9 @@ nilpotence of `ζ - 1` for `p`-th roots of unity, and packages the ring of integ
 * `PadicComplexInt.mem_iff_norm_le_one`: `𝓞_ℂ_[p]` is the closed unit ball of the norm.
 * `PadicComplexInt.integers_normedFieldValuation`: `𝓞_ℂ_[p]` is the ring of integers of `ℂ_[p]`
   for the norm-induced valuation `NormedField.valuation`.
+* `PadicComplexInt.isAdicComplete_span_p`, `PadicComplexInt.instIsIntegrallyClosed`,
+  `PadicComplexInt.instIsAbsolutelyIntegrallyClosed`: `𝓞_ℂ_[p]` is `p`-adically complete,
+  integrally closed, and absolutely integrally closed.
 * `PadicComplex.residueFieldCharP`: the residue field of `𝓞_ℂ_[p]` has characteristic `p`.
 * `PadicComplex.instIsLinearTopologyInt`, `PadicComplex.instCompleteSpaceInt`: the integers
   of `ℂ_p` are complete and linearly topologized.
@@ -114,6 +121,21 @@ instance instIsLinearTopologyInt : IsLinearTopology 𝓞_ℂ_[p] 𝓞_ℂ_[p] :=
 /-- The integers of `ℂ_p` are complete for the induced uniformity. -/
 instance instCompleteSpaceInt : CompleteSpace 𝓞_ℂ_[p] :=
   inferInstanceAs (CompleteSpace (Valued.integer ℂ_[p]))
+
+/-- `𝓞_ℂ_[p]` is `p`-adically complete and separated. -/
+instance _root_.PadicComplexInt.isAdicComplete_span_p :
+    IsAdicComplete (Ideal.span {(p : 𝓞_ℂ_[p])}) 𝓞_ℂ_[p] :=
+  (PadicComplexInt.integers_normedFieldValuation p).isAdicComplete_span_singleton
+    (norm_p_lt_one p)
+
+/-- `𝓞_ℂ_[p]` is integrally closed. -/
+instance _root_.PadicComplexInt.instIsIntegrallyClosed : IsIntegrallyClosed 𝓞_ℂ_[p] :=
+  (PadicComplexInt.integers_normedFieldValuation p).isIntegrallyClosed
+
+/-- `𝓞_ℂ_[p]` is absolutely integrally closed. -/
+instance _root_.PadicComplexInt.instIsAbsolutelyIntegrallyClosed :
+    TauCeti.IsAbsolutelyIntegrallyClosed 𝓞_ℂ_[p] :=
+  .of_isIntegrallyClosed_of_isAlgClosed ℂ_[p]
 
 /-- The residue field of the integers of `ℂ_p` has characteristic `p`. -/
 instance residueFieldCharP : CharP (IsLocalRing.ResidueField 𝓞_ℂ_[p]) p := by

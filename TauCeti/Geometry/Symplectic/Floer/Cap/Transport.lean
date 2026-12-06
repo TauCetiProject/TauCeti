@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PairOfPants
+public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.BasepointChange
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.Homotopy
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Conjugation.LoopTrans
+public import TauCeti.Topology.Homotopy.AsymptoticCylinder
 public import TauCeti.Topology.Homotopy.TimeReparam
 
 /-!
@@ -166,6 +168,9 @@ continuously with `μ`, so they are homotopic.
   `TauCeti.Floer.RawCap.transportAlong_id_eq_of_continuous`,
   `TauCeti.Floer.SphericalCapClass.transportAlong_eq_of_continuous`: transport is constant along
   a continuous family of free homotopies of loops ending at a fixed loop.
+* `TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`: transport along the free
+  homotopy of loops traced by a cylinder (`TauCeti.asymptoticLoopHomotopy`) is invariant under
+  deformation of the cylinder with fixed asymptotic loops.
 
 ## References
 
@@ -433,7 +438,9 @@ the planes of a moduli space, whose end loops start at the constant loop at the 
 this is `TauCeti.Floer.RawCap.transportAlong_eq_of_continuous`. Reparametrizing the time of a free
 homotopy by a self-map of `[0, 1]` fixing `0` and `1` (`ContinuousMap.HomotopyWith.reparamTime`) is
 such a deformation, so it does not change the transport
-(`TauCeti.Floer.RawCap.transportAlong_reparamTime`). -/
+(`TauCeti.Floer.RawCap.transportAlong_reparamTime`). So does a continuous deformation, with fixed
+asymptotic loops, of the cylinder whose loops trace the free homotopy
+(`TauCeti.Floer.RawCap.exists_transportAlong_eq_of_continuous`). -/
 
 section Deformation
 
@@ -551,6 +558,39 @@ theorem transportAlong_id_eq_of_continuous {c : I → X}
     simp
   exact transportAlong_fromPath_mk_eq_of_continuous (fun μ ↦ Path.refl (Path.refl (c μ)))
     ((hc.comp continuous_fst).congr fun q ↦ by simp) F hF
+
+
+open Filter in
+/-- **Deforming the cylinder of a free homotopy of loops.** Let `F` be the free homotopy of loops
+traced by the member `w 0` of a continuous family of cylinders `w μ` whose loops converge to the
+fixed loops `γ₀` and `γ₁`, locally uniformly in the member. Then transport of a raw cap along `F`
+is transport along the free homotopy traced by `w 1`. -/
+theorem exists_transportAlong_eq_of_continuous {x : X} {γ₀ : Ω X x} (w : I → ℝ × ℝ → X)
+    (hW : Continuous fun q : I × ℝ × ℝ ↦ w q.1 q.2)
+    (hloop : ∀ μ s, w μ (s, 0) = w μ (s, 1))
+    (H₀ : ∀ μ (t : I), Tendsto (fun q : I × ℝ × ℝ ↦ w q.1 q.2)
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₀ t)))
+    (H₁ : ∀ μ (t : I), Tendsto (fun q : I × ℝ × ℝ ↦ w q.1 q.2)
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ t)))
+    (F : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1)
+    (hF : ∀ r t : I, (r : ℝ) ∈ Set.Ioo 0 1 → F (r, t) = w 0 (Real.log (r / (1 - r)), t))
+    (D : RawCap γ₀) :
+    ∃ G : HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1,
+      (∀ r t : I, (r : ℝ) ∈ Set.Ioo 0 1 → G (r, t) = w 1 (Real.log (r / (1 - r)), t)) ∧
+        transportAlong F D = transportAlong G D := by
+  have hmk (μ : I) {l : Filter (ℝ × ℝ)} :
+      Tendsto (fun z : ℝ × ℝ ↦ (μ, z)) l (𝓝 μ ×ˢ l) :=
+    tendsto_const_nhds.prodMk tendsto_id
+  let G : I → HomotopyWith γ₀.toContinuousMap γ₁.toContinuousMap fun g ↦ g 0 = g 1 := fun μ ↦
+    asymptoticLoopHomotopy (hW.comp (Continuous.prodMk_right μ)) (hloop μ)
+      (fun t ↦ (H₀ μ t).comp (hmk μ)) (fun t ↦ (H₁ μ t).comp (hmk μ))
+  refine ⟨G 1, fun r t hr ↦ asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr t, ?_⟩
+  rw [eq_asymptoticLoopHomotopy _ _ _ _ hF]
+  exact transportAlong_eq_of_continuous G
+    (continuous_asymptoticLoopHomotopy_family (x := fun _ ↦ x) (y := fun _ ↦ y)
+      (γ₀ := fun _ ↦ γ₀) (γ₁ := fun _ ↦ γ₁) (fun μ ↦ hW.comp (Continuous.prodMk_right μ)) hloop
+      (fun μ t ↦ (H₀ μ t).comp (hmk μ)) (fun μ t ↦ (H₁ μ t).comp (hmk μ)) hW
+      (γ₀.continuous.comp continuous_snd) (γ₁.continuous.comp continuous_snd) H₀ H₁) D
 
 end RawCap
 
