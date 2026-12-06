@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.LivesOver
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.RelativeFundamentalClass
+import TauCeti.LinearAlgebra.TensorProduct.Separation
 
 /-!
 # Classes living over the fundamental class of a base with boundary
@@ -57,8 +58,10 @@ manifold `X` with collared boundary and interior `ι : M → X`, `U = range ι` 
   `α ∈ Hᵢ(E, E ∖ p⁻¹(U))` with `β ∈ Hⱼ(Y)` to the fibre of `p ∘ fst : E × Y → M` over `b` is the
   relative cross product of the restriction of `α` with `β`
   (`TauCeti.localHomologyRestriction_singularHomologyCrossRel_tmul`). So if `α × β` lives over the
-  fundamental class, so does `α`, and `β ≠ 0`. Over the integers, `[X, ∂X] × β` lives over the
-  fundamental class of `X` at an interior point exactly when `β ≠ 0`
+  fundamental class, so does `α`, and `β ≠ 0`; over a field the converse holds
+  (`TauCeti.livesOverFundamentalClassRel_singularHomologyCrossRel_iff_of_field`). Over the
+  integers, `[X, ∂X] × β` lives over the fundamental class of `X` at an interior point exactly when
+  `β ≠ 0`
   (`livesOverFundamentalClassRel_singularHomologyCrossRel_fundamentalClassRel_iff` in namespace
   `TauCeti.HomologicalOrientation`). This is the check of the trivial fibration `X × Y → X` for a
   base with boundary.
@@ -133,10 +136,14 @@ theorem LivesOverFundamentalClassRel.of_smul {p : E → M} {U : Set M} {b : M} {
 /-- **The closed case.** The image of a class `α ∈ Hₖ(E)` in `Hₖ(E, E ∖ p⁻¹(U))` lives over the
 fundamental class at `b ∈ U` relative to `U` exactly when `α` lives over the fundamental class at
 `b`: restricting the image of `α` to the fibre over `b` is localizing `α` at that fibre. -/
+@[simp]
 theorem livesOverFundamentalClassRel_singularHomologyπ_iff (p : E → M) {U : Set M} {b : M}
     (hb : b ∈ U) {k : ℕ} (α : ((TopCat.toSSet.obj (TopCat.of E)).homology R k : ModuleCat.{w} Λ)) :
+    -- The source of `singularHomologyπ` is named as the homology of `E` itself, its `simp` normal
+    -- form (`TopPair.toSSetPair_obj_right`), so that this lemma is in `simp` normal form.
     LivesOverFundamentalClassRel R p hb
-        ((TopPair.ofSubset ((p ⁻¹' U)ᶜ : Set (TopCat.of E))).singularHomologyπ R k α) ↔
+        (ConcreteCategory.hom (X := (TopCat.toSSet.obj (TopCat.of E)).homology R k)
+          ((TopPair.ofSubset ((p ⁻¹' U)ᶜ : Set (TopCat.of E))).singularHomologyπ R k) α) ↔
       LivesOverFundamentalClass R p b α := by
   -- Restricting after the quotient map to `Hₖ(E, E ∖ p⁻¹(U))` is the quotient map to
   -- `Hₖ(E, E ∖ p⁻¹(b))`, which is the localization at the fibre.
@@ -181,13 +188,10 @@ theorem LivesOverFundamentalClassRel.of_localHomologyRestriction_localHomologyMa
     {α : (localHomology R (p ⁻¹' U) k : ModuleCat.{w} Λ)}
     (hα : localHomologyRestriction R (singleton_subset_iff.2 hb) k
       (localHomologyMap R p subset_rfl k α) ≠ 0) :
-    LivesOverFundamentalClassRel R p hb α := by
-  intro h'
-  apply hα
-  rw [← ConcreteCategory.comp_apply, localHomologyMap_comp_localHomologyRestriction,
-    ← localHomologyRestriction_comp_localHomologyMap R p
-      (preimage_mono (singleton_subset_iff.2 hb)) subset_rfl, ConcreteCategory.comp_apply, h',
-    map_zero]
+    LivesOverFundamentalClassRel R p hb α :=
+  -- This is the case `p' = id` of `of_localHomologyMap`: `hα` is the relative notion for the
+  -- identity of `X`, since `id ⁻¹' s` is `s` by definition (`Set.preimage_id`).
+  LivesOverFundamentalClassRel.of_localHomologyMap R p (p' := id) rfl hα
 
 /-- **Classes living over the fundamental class push forward along maps over the base with a
 left inverse over the base.** If `σ : E → E'` and `τ : E' → E` satisfy `τ ∘ σ = id`,
@@ -259,15 +263,13 @@ theorem livesOverFundamentalClassRel_id_of_span_localHomologyRestriction_eq_top 
       (singleton_subset_iff.2 (mem_range_self x)) n γ) = ⊤) :
     LivesOverFundamentalClassRel (ModuleCat.of K K) (id : X → X) (mem_range_self x) γ := by
   intro h₀
-  have h₀' : localHomologyRestriction (ModuleCat.of K K)
-      (singleton_subset_iff.2 (mem_range_self x)) n γ = 0 := h₀
   -- The local homology at `ι x` is a copy of `K`, so it has a nonzero element, which a generator
   -- equal to zero would kill.
   let e := ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of K K) hι x n).toLinearEquiv).symm.trans
     (localHomologySingletonLinearEquiv (ModuleCat.of K K) hn (LinearEquiv.refl K K) x)
   have h₁ :
       e.symm 1 ∈ (K ∙ (0 : (localHomology (ModuleCat.of K K) {ι x} n : ModuleCat.{w} K))) := by
-    rw [← h₀', hγ]
+    rw [← h₀, hγ]
     exact Submodule.mem_top
   rw [Submodule.span_singleton_eq_bot.2 rfl, Submodule.mem_bot] at h₁
   exact one_ne_zero (e.symm.map_eq_zero_iff.1 h₁)
@@ -298,18 +300,6 @@ variable {X M : Type} {N : Type*} [TopologicalSpace X] [TopologicalSpace N] {ι 
   [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] [ChartedSpace V M] {n : ℕ}
   (o : HomologicalOrientation M V n) (hn : Module.finrank ℝ V = n) (hι : IsOpenEmbedding ι)
   (hιf : range ι = (range f)ᶜ) (hf : IsCollared f) {E : Type} [TopologicalSpace E]
-
-/-- The restriction of `d • [X, ∂X]` to an interior point `ι x` is nonzero exactly when `d ≠ 0`:
-it is `d` times the image of the local orientation at `x`, which has infinite order. -/
-theorem localHomologyRestriction_zsmul_fundamentalClassRel_eq_zero_iff (d : ℤ) (x : M) :
-    localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
-        (singleton_subset_iff.2 (mem_range_self x)) n
-        (d • o.fundamentalClassRel hn hι hιf hf) = 0 ↔ d = 0 := by
-  rw [map_zsmul, o.localHomologyRestriction_fundamentalClassRel hn hι hιf hf x, ← map_zsmul,
-    map_eq_zero_iff _ (ConcreteCategory.bijective_of_isIso
-      (localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n).hom).1]
-  exact ⟨fun h ↦ o.zsmul_left_injective hn x (h.trans (zero_smul ℤ _).symm),
-    fun h ↦ h ▸ zero_smul ℤ _⟩
 
 /-- **Classes over a nonzero multiple of the relative fundamental class.** Let `X` be a compact
 manifold with collared boundary whose interior `ι : M → X` is oriented, and let `p : E → X`. If
@@ -392,6 +382,8 @@ theorem LivesOverFundamentalClassRel.of_singularHomologyCrossRel {p : E → M} {
         (α ⊗ₜ β))) :
     LivesOverFundamentalClassRel R p hb α := by
   intro hα
+  -- `hαβ` restricts along `(p ∘ fst)⁻¹' {b}`, which is `fst⁻¹' (p⁻¹' {b})` by definition
+  -- (`Set.preimage_comp`), the subset in `localHomologyRestriction_singularHomologyCrossRel_tmul`.
   refine hαβ ((localHomologyRestriction_singularHomologyCrossRel_tmul R S p hb h α β).trans ?_)
   rw [hα]
   -- The tensor product of `ModuleCat` is not syntactically `TensorProduct`, so `simp` does not
@@ -409,61 +401,63 @@ theorem LivesOverFundamentalClassRel.right_ne_zero_of_singularHomologyCrossRel {
         (α ⊗ₜ β))) :
     β ≠ 0 := by
   rintro rfl
+  -- As in `of_singularHomologyCrossRel`, `(p ∘ fst)⁻¹' {b}` is `fst⁻¹' (p⁻¹' {b})` by definition.
   exact hαβ ((localHomologyRestriction_singularHomologyCrossRel_tmul R S p hb h α 0).trans <|
     (congrArg _ (TensorProduct.tmul_zero _ _)).trans (map_zero _))
+
+/-- **Relative cross products living over the fundamental class.** The relative cross product
+`α × β ∈ Hₙ(E × Y, (E ∖ p⁻¹(U)) × Y; R ⊗ S)` lives over the fundamental class at `b` for
+`p ∘ fst : E × Y → M` if and only if `α` lives over the fundamental class at `b` for `p` and
+`β ≠ 0`, provided the relative cross product along the fibre is injective and the two homology
+modules are projective over a ring without zero divisors. This holds for all coefficient modules
+over a field, by the relative Künneth theorem (`TopCat.mono_singularHomologyCrossRel`).
+
+This is not a `simp` lemma: the target of the relative cross product contains the preimage of a
+complement, which `simp` rewrites with `Set.preimage_compl`, so no statement of it is in `simp`
+normal form. -/
+theorem livesOverFundamentalClassRel_singularHomologyCrossRel_iff [NoZeroDivisors k] {p : E → M}
+    {U : Set M} {b : M} {hb : b ∈ U} {i j n : ℕ} (h : i + j = n)
+    [Module.Projective k (localHomology R (p ⁻¹' {b}) i : ModuleCat.{w} k)]
+    [Module.Projective k
+      (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{w} k) j).obj S).obj (TopCat.of Y) :
+        ModuleCat.{w} k)]
+    [Mono (TopCat.singularHomologyCrossRel (TopCat.of E) (TopCat.of Y) (p ⁻¹' {b})ᶜ R S i j n h)]
+    {α : (localHomology R (p ⁻¹' U) i : ModuleCat.{w} k)}
+    {β : ((TopCat.toSSet.obj (TopCat.of Y)).homology S j : ModuleCat.{w} k)} :
+    LivesOverFundamentalClassRel (R ⊗ S) (p ∘ Prod.fst) hb
+        ((TopCat.singularHomologyCrossRel (TopCat.of E) (TopCat.of Y) (p ⁻¹' U)ᶜ R S i j n h).hom
+          (α ⊗ₜ β)) ↔
+      LivesOverFundamentalClassRel R p hb α ∧ β ≠ 0 := by
+  refine ⟨fun hαβ ↦ ⟨hαβ.of_singularHomologyCrossRel R S h,
+    hαβ.right_ne_zero_of_singularHomologyCrossRel R S h⟩, fun ⟨hα, hβ⟩ ↦ ?_⟩
+  have hinj := (ModuleCat.mono_iff_injective
+    (TopCat.singularHomologyCrossRel (TopCat.of E) (TopCat.of Y) (p ⁻¹' {b})ᶜ R S i j n h)).1
+      inferInstance
+  -- As in `of_singularHomologyCrossRel`, `(p ∘ fst)⁻¹' {b}` is `fst⁻¹' (p⁻¹' {b})` by definition.
+  exact fun h₀ ↦ (map_ne_zero_iff _ hinj).2 (tmul_ne_zero hα hβ)
+    ((localHomologyRestriction_singularHomologyCrossRel_tmul R S p hb h α β).symm.trans h₀)
+
+/-- Over a field, the relative cross product `α × β ∈ Hₙ(E × Y, (E ∖ p⁻¹(U)) × Y; R ⊗ S)` lives
+over the fundamental class at `b` for `p ∘ fst : E × Y → M` if and only if `α` lives over the
+fundamental class at `b` for `p` and `β ≠ 0`. -/
+theorem livesOverFundamentalClassRel_singularHomologyCrossRel_iff_of_field {K : Type w} [Field K]
+    (R S : ModuleCat.{w} K) {p : E → M} {U : Set M} {b : M} {hb : b ∈ U} {i j n : ℕ}
+    (h : i + j = n) {α : (localHomology R (p ⁻¹' U) i : ModuleCat.{w} K)}
+    {β : ((TopCat.toSSet.obj (TopCat.of Y)).homology S j : ModuleCat.{w} K)} :
+    LivesOverFundamentalClassRel (R ⊗ S) (p ∘ Prod.fst) hb
+        ((TopCat.singularHomologyCrossRel (TopCat.of E) (TopCat.of Y) (p ⁻¹' U)ᶜ R S i j n h).hom
+          (α ⊗ₜ β)) ↔
+      LivesOverFundamentalClassRel R p hb α ∧ β ≠ 0 :=
+  -- Over a field all chain modules are semisimple, so their cycles split off; the instance is
+  -- passed explicitly since synthesizing it through the singular chain complexes times out.
+  have := @TopCat.mono_singularHomologyCrossRel K _ (TopCat.of E) (TopCat.of Y) (p ⁻¹' {b})ᶜ R S
+    (fun _ ↦ HomologicalComplex.isSplitMono_iCycles_of_isSemisimpleModule _ _)
+    (fun _ ↦ HomologicalComplex.isSplitMono_iCycles_of_isSemisimpleModule _ _) i j n h
+  livesOverFundamentalClassRel_singularHomologyCrossRel_iff R S h
 
 end Cross
 
 namespace HomologicalOrientation
-
-section Cross
-
-variable {X M : Type} [TopologicalSpace X] [TopologicalSpace M] {ι : M → X} [T1Space X]
-  [T2Space M] {V : Type} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-  [ChartedSpace V M] {n : ℕ} (o : HomologicalOrientation M V n) (hn : Module.finrank ℝ V = n)
-  (hι : IsOpenEmbedding ι) {Y : Type} [TopologicalSpace Y]
-
-include hn in
-/-- **The relative cross product with a local orientation pushed forward along an open embedding
-is nonzero.** For an open embedding `ι : M → X` of an oriented `n`-manifold, a point `x ∈ M` and a
-nonzero integral class `β ∈ Hₖ(Y; ℤ)`, the relative cross product of the image of the local
-orientation `o x` in `Hₙ(X, X ∖ {ι x}; ℤ)` with `β` is nonzero: it is the image of the relative
-cross product of `o x`, a free generator, with `β` under `ι × id`, which is an isomorphism on local
-homology along `{x} × Y` by excision. -/
-theorem singularHomologyCrossRel_localHomologyIsoOfIsOpenEmbedding_hom_ne_zero (x : M) {k m : ℕ}
-    (h : n + k = m)
-    {β : ((TopCat.toSSet.obj (TopCat.of Y)).homology (ModuleCat.of ℤ (ULift.{0} ℤ)) k :
-      ModuleCat.{0} ℤ)} (hβ : β ≠ 0) :
-    (TopCat.singularHomologyCrossRel (TopCat.of X) (TopCat.of Y) {ι x}ᶜ
-      (ModuleCat.of ℤ (ULift.{0} ℤ)) (ModuleCat.of ℤ (ULift.{0} ℤ)) n k m h).hom
-        ((localHomologyIsoOfIsOpenEmbedding (ModuleCat.of ℤ (ULift.{0} ℤ)) hι x n).hom
-          (o x).val ⊗ₜ β) ≠ 0 := by
-  intro h₀
-  let j : C(M, X) := ⟨ι, hι.continuous⟩
-  have h₁ : j ⁻¹' {ι x} ⊆ {x} := fun _ hz ↦ hι.injective hz
-  have hcross := singularHomologyCrossRel_localHomologyMap_tmul _ _ j h₁ h (o x).val β
-  -- The map `ι × id` of local homology along `{x} × Y` is an isomorphism, by excision.
-  have hpre : j.prodMap (ContinuousMap.id Y) ⁻¹' (Prod.fst ⁻¹' {ι x}) = Prod.fst ⁻¹' {x} := by
-    ext z
-    simp [j, hι.injective.eq_iff]
-  have hrange : Prod.fst ⁻¹' {ι x} ⊆ range (j.prodMap (ContinuousMap.id Y)) := by
-    rintro ⟨a, y⟩ (ha : a = ι x)
-    exact ⟨(x, y), by simp [j, ha]⟩
-  have := isIso_localHomologyMap (ModuleCat.of ℤ (ULift.{0} ℤ) ⊗ ModuleCat.of ℤ (ULift.{0} ℤ))
-    (j.prodMap (ContinuousMap.id Y)) (hι.prodMap IsOpenEmbedding.id) hpre
-    (isClosed_singleton.preimage continuous_fst) hrange m
-  have hinj := (ConcreteCategory.bijective_of_isIso (localHomologyMap
-    (ModuleCat.of ℤ (ULift.{0} ℤ) ⊗ ModuleCat.of ℤ (ULift.{0} ℤ))
-    (j.prodMap (ContinuousMap.id Y)) hpre.subset m)).1
-  let c := TopCat.singularHomologyCrossRel (TopCat.of M) (TopCat.of Y) {x}ᶜ
-    (ModuleCat.of ℤ (ULift.{0} ℤ)) (ModuleCat.of ℤ (ULift.{0} ℤ)) n k m h
-  refine (map_ne_zero_iff c.hom ((ModuleCat.mono_iff_injective c).1 inferInstance)).2
-    (o.apply_tmul_ne_zero hn x hβ) ?_
-  refine (map_eq_zero_iff _ hinj).1 (hcross.symm.trans ?_)
-  rw [localHomologyIsoOfIsOpenEmbedding_hom] at h₀
-  exact h₀
-
-end Cross
 
 variable {X M : Type} {N : Type*} [TopologicalSpace X] [TopologicalSpace N] {ι : M → X}
   {f : N → X} [TopologicalSpace M] [T2Space X] [CompactSpace X] [T2Space M] {V : Type}
@@ -491,6 +485,9 @@ theorem livesOverFundamentalClassRel_singularHomologyCrossRel_fundamentalClassRe
   have e := localHomologyRestriction_singularHomologyCrossRel_tmul (ModuleCat.of ℤ (ULift.{0} ℤ))
     (ModuleCat.of ℤ (ULift.{0} ℤ)) (id : X → X) (mem_range_self x) h
     (o.fundamentalClassRel hn hι hιf hf) β
+  -- For `p = id`, the sets `id ⁻¹' s` in `e` and `e'` are `s` by definition (`Set.preimage_id`),
+  -- and `(id ∘ fst)⁻¹' {ι x}` in `h₀` is `fst⁻¹' (id ⁻¹' {ι x})` (`Set.preimage_comp`), so `e`
+  -- and `h₀` compose and `e'` is the restriction of `[X, ∂X]` to the local homology at `ι x`.
   have e' : localHomologyRestriction (ModuleCat.of ℤ (ULift.{0} ℤ))
       (preimage_mono (f := (id : X → X)) (singleton_subset_iff.2 (mem_range_self x))) n
         (o.fundamentalClassRel hn hι hιf hf) =
