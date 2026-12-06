@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Schrodinger.Dispersive
 public import TauCeti.Analysis.PDE.Schrodinger.TemperedDistribution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
+import TauCeti.MeasureTheory.Function.Lp.Young
 
 /-!
 # The Schrödinger propagator from `L¹` to `L^∞`
@@ -23,7 +24,9 @@ extends the estimate to all of `L¹` as a bounded operator.
 The convolution `K_t ⋆ f`, `x ↦ ∫ K_t(x - y) f(y) dy`, is defined at every point for every
 integrable `f`, and it is a continuous function bounded by `(4π|t|)^(-n/2) ‖f‖₁`
 (`TauCeti.continuous_integral_schrodingerKernel_smul`,
-`TauCeti.norm_integral_schrodingerKernel_smul_le`). This defines the bounded operator
+`TauCeti.norm_integral_schrodingerKernel_smul_le`). The kernel lies in `L^∞`
+(`TauCeti.memLp_top_schrodingerKernel`), so Young's inequality for the exponents `∞`, `1`, `∞`
+(`ContinuousLinearMap.convolutionLpL`) gives the bounded operator
 
 `TauCeti.schrodingerPropagatorL1 F t : L¹(E, F) →L[ℂ] L^∞(E, F)`, `f ↦ K_t ⋆ f`,
 
@@ -73,14 +76,6 @@ section NormedSpace
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
 
-/-- For integrable `f`, the integrand `y ↦ K_t(x - y) f(y)` of the convolution is integrable. -/
-theorem integrable_schrodingerKernel_smul (t : ℝ) {f : E → F} (hf : Integrable f) (x : E) :
-    Integrable fun y ↦ schrodingerKernel t (x - y) • f y :=
-  (hf.norm.const_mul ((4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2))).mono'
-    (((continuous_schrodingerKernel t).comp (continuous_const.sub continuous_id))
-      |>.aestronglyMeasurable.smul hf.aestronglyMeasurable)
-    (Filter.Eventually.of_forall fun y ↦ by rw [norm_smul, norm_schrodingerKernel])
-
 /-- For integrable `f`, the convolution `x ↦ ∫ K_t(x - y) f(y) dy` is continuous. -/
 theorem continuous_integral_schrodingerKernel_smul (t : ℝ) {f : E → F} (hf : Integrable f) :
     Continuous fun x ↦ ∫ y, schrodingerKernel t (x - y) • f y := by
@@ -91,67 +86,46 @@ theorem continuous_integral_schrodingerKernel_smul (t : ℝ) {f : E → F} (hf :
     (continuous_schrodingerKernel t)).congr fun x ↦ ?_
   simp only [convolution_def, ContinuousLinearMap.flip_apply, ContinuousLinearMap.lsmul_apply]
 
-/-- For integrable `f`, the convolution with the Schrödinger kernel is essentially bounded. -/
-theorem memLp_top_integral_schrodingerKernel_smul (t : ℝ) {f : E → F} (hf : Integrable f) :
-    MemLp (fun x ↦ ∫ y, schrodingerKernel t (x - y) • f y) ∞ volume :=
-  memLp_top_of_bound (continuous_integral_schrodingerKernel_smul t hf).aestronglyMeasurable _
-    (Filter.Eventually.of_forall (norm_integral_schrodingerKernel_smul_le t hf))
-
-/-- The convolution with the Schrödinger kernel as a linear map from `L¹` to `L^∞`. -/
-private def schrodingerPropagatorL1Aux (t : ℝ) :
-    Lp F 1 (volume : Measure E) →ₗ[ℂ] Lp F ∞ (volume : Measure E) where
-  toFun f := (memLp_top_integral_schrodingerKernel_smul t (L1.integrable_coeFn f)).toLp _
-  map_add' f g := by
-    rw [← MemLp.toLp_add, MemLp.toLp_eq_toLp_iff]
-    refine Filter.Eventually.of_forall fun x ↦ ?_
-    simp only [Pi.add_apply]
-    rw [← integral_add (integrable_schrodingerKernel_smul t (L1.integrable_coeFn f) x)
-      (integrable_schrodingerKernel_smul t (L1.integrable_coeFn g) x)]
-    refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_add f g] with y hy
-    rw [hy, Pi.add_apply, smul_add]
-  map_smul' c f := by
-    rw [RingHom.id_apply, ← MemLp.toLp_const_smul, MemLp.toLp_eq_toLp_iff]
-    refine Filter.Eventually.of_forall fun x ↦ ?_
-    simp only [Pi.smul_apply]
-    rw [← integral_smul]
-    refine integral_congr_ae ?_
-    filter_upwards [Lp.coeFn_smul c f] with y hy
-    rw [hy, Pi.smul_apply, smul_comm]
-
-private theorem schrodingerPropagatorL1Aux_ae_eq (t : ℝ) (f : Lp F 1 (volume : Measure E)) :
-    schrodingerPropagatorL1Aux t f =ᵐ[volume] fun x ↦ ∫ y, schrodingerKernel t (x - y) • f y :=
-  (memLp_top_integral_schrodingerKernel_smul t (L1.integrable_coeFn f)).coeFn_toLp
+/-- The Schrödinger kernel `K_t` is essentially bounded. -/
+theorem memLp_top_schrodingerKernel (t : ℝ) : MemLp (schrodingerKernel (E := E) t) ∞ volume :=
+  memLp_top_of_bound (continuous_schrodingerKernel t).aestronglyMeasurable _
+    (Filter.Eventually.of_forall fun x ↦ (norm_schrodingerKernel t x).le)
 
 variable (F) in
 /-- **The Schrödinger propagator from `L¹` to `L^∞`**: convolution with the kernel
 `K_t(x) = (4πit)^(-n/2) exp(i ‖x‖² / (4t))`, `f ↦ (x ↦ ∫ K_t(x - y) f(y) dy)`, of norm at most
-`(4π|t|)^(-n/2)` (`TauCeti.norm_schrodingerPropagatorL1_le`). For `t ≠ 0` and complete `F` this is
-the propagator `S(t) = exp(itΔ)` on `L¹`
-(`TemperedDistribution.schrodingerPropagator_toTemperedDistribution_eq_schrodingerPropagatorL1`). At
-`t = 0`, where the propagator is the identity and has no such extension, it is a junk value. It is
-also zero for incomplete `F`, where every Bochner integral vanishes, as `MeasureTheory.convolution`
-does. -/
+`(4π|t|)^(-n/2)` (`TauCeti.norm_schrodingerPropagatorL1_le`). It is the Young operator
+`ContinuousLinearMap.convolutionLpL` for the exponents `r = ∞`, `p = 1`, `q = ∞`, applied to the
+class of `K_t` in `L^∞`. For `t ≠ 0` and complete `F` this is the propagator `S(t) = exp(itΔ)` on
+`L¹`
+(`TemperedDistribution.schrodingerPropagator_toTemperedDistribution_eq_schrodingerPropagatorL1`).
+At `t = 0`, where the propagator is the identity and has no such extension, it is a junk value. It
+is also zero for incomplete `F`, where every Bochner integral vanishes, as
+`MeasureTheory.convolution` does. -/
 def schrodingerPropagatorL1 (t : ℝ) :
     Lp F 1 (volume : Measure E) →L[ℂ] Lp F ∞ (volume : Measure E) :=
-  (schrodingerPropagatorL1Aux t).mkContinuous ((4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2))
-    fun f ↦ by
-      refine Lp.norm_le_of_ae_bound_top (by positivity) ?_
-      filter_upwards [schrodingerPropagatorL1Aux_ae_eq t f] with x hx
-      rw [hx, L1.norm_eq_integral_norm]
-      exact norm_integral_schrodingerKernel_smul_le t (L1.integrable_coeFn f) x
+  (ContinuousLinearMap.lsmul ℂ ℂ (E := F)).convolutionLpL volume
+    (by simp : (∞⁻¹ + 1⁻¹ : ℝ≥0∞) = 1 + ∞⁻¹) ((memLp_top_schrodingerKernel t).toLp _)
 
 /-- `S(t) f` is the convolution `x ↦ ∫ K_t(x - y) f(y) dy` almost everywhere. -/
 theorem schrodingerPropagatorL1_ae_eq_integral (t : ℝ) (f : Lp F 1 (volume : Measure E)) :
     schrodingerPropagatorL1 F t f =ᵐ[volume] fun x ↦ ∫ y, schrodingerKernel t (x - y) • f y := by
-  rw [schrodingerPropagatorL1, LinearMap.mkContinuous_apply]
-  exact schrodingerPropagatorL1Aux_ae_eq t f
+  refine (ContinuousLinearMap.coeFn_convolutionLpL _ _ _ f).trans (.of_forall fun x ↦ ?_)
+  rw [convolution_congr _ (memLp_top_schrodingerKernel t).coeFn_toLp .rfl, convolution_eq_swap]
+  simp only [ContinuousLinearMap.lsmul_apply]
 
 /-- **The dispersive estimate on `L¹`**: the propagator `S(t)` from `L¹` to `L^∞` has norm at most
 `(4π|t|)^(-n/2)`. -/
 theorem norm_schrodingerPropagatorL1_le (t : ℝ) :
-    ‖schrodingerPropagatorL1 (E := E) F t‖ ≤ (4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2) :=
-  LinearMap.mkContinuous_norm_le _ (by positivity) _
+    ‖schrodingerPropagatorL1 (E := E) F t‖ ≤ (4 * π * |t|) ^ (-(Module.finrank ℝ E : ℝ) / 2) := by
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun f ↦
+    (ContinuousLinearMap.norm_convolutionLpL_apply_apply_le _ _ _ f).trans ?_
+  gcongr
+  refine (mul_le_mul ContinuousLinearMap.opNorm_lsmul_le
+    (Lp.norm_le_of_ae_bound_top (by positivity) ?_) (norm_nonneg _) zero_le_one).trans_eq
+    (one_mul _)
+  filter_upwards [(memLp_top_schrodingerKernel t).coeFn_toLp] with x hx
+  rw [hx, norm_schrodingerKernel]
 
 /-- **The dispersive estimate on `L¹`**: `‖S(t) f‖_∞ ≤ (4π|t|)^(-n/2) ‖f‖₁` for every `f ∈ L¹`. -/
 theorem norm_schrodingerPropagatorL1_apply_le (t : ℝ) (f : Lp F 1 (volume : Measure E)) :
