@@ -46,8 +46,10 @@ At natural arguments `cₙ(x; a) = ∑_j C(n, j) C(x, j) j! (-a⁻¹)ʲ`, which 
 ## References
 
 * NIST *Digital Library of Mathematical Functions*, 18.20.8, <https://dlmf.nist.gov/18.20>.
-* N. Ja. Vilenkin, A. U. Klimyk, *Representation of Lie Groups and Special Functions*, Vol. 1,
-  Chapter 6, §1.4.
+* A. U. Klimyk and N. Ya. Vilenkin, *Representations of Lie Groups and Special Functions*, in
+  A. A. Kirillov (ed.), *Representation Theory and Noncommutative Harmonic Analysis II*,
+  Encyclopaedia of Mathematical Sciences 59, Springer, 1995, Part II, Chapter 6, §1.4 (5)–(7),
+  p. 239.
 -/
 
 public section
