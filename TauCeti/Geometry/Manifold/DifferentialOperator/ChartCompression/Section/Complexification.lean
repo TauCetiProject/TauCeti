@@ -76,16 +76,6 @@ namespace OpenPartialHomeomorph
 
 /-! ### Real sections with given frame coefficients in a chart -/
 
-omit [T2Space M] [FiniteDimensional ℝ F] [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, CoordinateSpace n)]
-  [Fintype ι] in
-/-- At a point of the base set of the frame `t`, a vector of `V x` is determined by its coefficients
-along `b` in the frame. -/
-private theorem eq_of_repr_continuousLinearMapAt_eq {x : M} (hx : x ∈ t.baseSet) {v w : V x}
-    (h : ∀ i, b.repr (t.continuousLinearMapAt ℝ x v) i = b.repr (t.continuousLinearMapAt ℝ x w) i) :
-    v = w :=
-  (t.symmL_continuousLinearMapAt (R := ℝ) hx v).symm.trans
-    ((congrArg _ (b.ext_elem h)).trans (t.symmL_continuousLinearMapAt hx w))
-
 omit [FiniteDimensional ℝ F] in
 /-- At a point of the chart source, the real section with frame coefficients `θ g_j` along `b` reads
 in the frame as `θ(e x) • ∑ⱼ g_j(e x) • b j`. -/
@@ -162,8 +152,8 @@ theorem repr_continuousLinearMapAt_sectionFrameCutoffPullback_apply
       θ (e x) * ℓ (h (e x) i) := by
   rw [OpenPartialHomeomorph.sectionFrameCutoffPullback_apply,
     repr_continuousLinearMapAt_sum_sectionCutoffPullback he t ht b θ _ hx,
-    ContMDiffMap.compLeftLinearMap_apply]
-  rfl
+    ContMDiffMap.compLeftLinearMap_apply, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.proj_apply]
 
 omit [FiniteDimensional ℝ F] in
 /-- Off the chart source, `sectionFrameCutoffPullback θ ℓ h` vanishes. -/
@@ -201,16 +191,17 @@ theorem eq_sectionFrameCutoffPullback
   by_cases hxK : x ∈ e.symm '' tsupport ψ
   · obtain ⟨y, hy, rfl⟩ := hxK
     have hx : e.symm y ∈ e.source := e.map_target (ψ.tsupport_subset hy)
-    refine eq_of_repr_continuousLinearMapAt_eq t b (ht hx) fun i ↦ ?_
-    rw [hS y hy i,
+    refine (t.continuousLinearEquivAt ℝ _ (ht hx)).injective (b.ext_elem fun i ↦ ?_)
+    rw [t.coe_continuousLinearEquivAt_eq, hS y hy i,
       OpenPartialHomeomorph.repr_continuousLinearMapAt_sectionFrameCutoffPullback_apply he t ht b
         θ ℓ h hx,
       e.right_inv (ψ.tsupport_subset hy), hθψ y hy, one_mul]
   · rw [hS0 x hxK]
     by_cases hx : x ∈ e.source
-    · refine eq_of_repr_continuousLinearMapAt_eq t b (ht hx) fun i ↦ ?_
-      rw [OpenPartialHomeomorph.repr_continuousLinearMapAt_sectionFrameCutoffPullback_apply he t ht
-        b θ ℓ h hx, hh x hx hxK]
+    · refine (t.continuousLinearEquivAt ℝ _ (ht hx)).injective (b.ext_elem fun i ↦ ?_)
+      rw [t.coe_continuousLinearEquivAt_eq,
+        OpenPartialHomeomorph.repr_continuousLinearMapAt_sectionFrameCutoffPullback_apply he t ht b
+          θ ℓ h hx, hh x hx hxK]
       simp
     · exact (OpenPartialHomeomorph.sectionFrameCutoffPullback_apply_of_notMem he t ht b θ ℓ h
         hx).symm
@@ -259,7 +250,8 @@ theorem sectionComplexCutoffPullback_apply
 
 omit [FiniteDimensional ℝ F] in
 /-- The real part of the pullback of `h` is the real section with frame coefficients `θ Re h`. -/
-private theorem realPartLinearMap_sectionComplexCutoffPullback
+@[simp]
+theorem realPartLinearMap_sectionComplexCutoffPullback
     (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (h : 𝒞ℂ) :
     ContMDiffSection.realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V
         (e.sectionComplexCutoffPullback he t ht b θ h) =
@@ -269,7 +261,8 @@ private theorem realPartLinearMap_sectionComplexCutoffPullback
 omit [FiniteDimensional ℝ F] in
 /-- The imaginary part of the pullback of `h` is the real section with frame coefficients
 `θ Im h`. -/
-private theorem imaginaryPartLinearMap_sectionComplexCutoffPullback
+@[simp]
+theorem imaginaryPartLinearMap_sectionComplexCutoffPullback
     (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (h : 𝒞ℂ) :
     ContMDiffSection.imaginaryPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V
         (e.sectionComplexCutoffPullback he t ht b θ h) =
@@ -374,9 +367,10 @@ theorem sectionComplexCutoffPullback_sectionComplexCutoffPushforwardSchwartz_app
       realPartLinearMap_sectionComplexCutoffPullback, map_smul];
     rw [← ContMDiffSection.imaginaryPartLinearMap_apply,
       imaginaryPartLinearMap_sectionComplexCutoffPullback, map_smul]] <;>
-  · refine eq_of_repr_continuousLinearMapAt_eq t b (ht hx) fun i ↦ ?_
-    rw [OpenPartialHomeomorph.repr_continuousLinearMapAt_sectionFrameCutoffPullback_apply he t ht b
-      θ _ _ hx]
+  · refine (t.continuousLinearEquivAt ℝ _ (ht hx)).injective (b.ext_elem fun i ↦ ?_)
+    rw [t.coe_continuousLinearEquivAt_eq,
+      OpenPartialHomeomorph.repr_continuousLinearMapAt_sectionFrameCutoffPullback_apply he t ht b
+        θ _ _ hx]
     simp only [ContMDiffMap.coe_ofContDiff,
       OpenPartialHomeomorph.sectionComplexCutoffPushforwardSchwartz_apply]
     rw [e.left_inv hx]

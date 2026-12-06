@@ -449,6 +449,9 @@ private theorem complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq
       ring
     · rw [e.repr_continuousLinearMapAt_sectionFrameCutoffPullback_apply he t ht b θ ℓ' _ hx,
         e.right_inv (ψ.tsupport_subset hy), hθψ y hy, one_mul, ContMDiffMap.coe_ofContDiff]
+  -- Off `e⁻¹(supp ψ)`, the real sections and their images under `P` vanish.
+  have h0 (ℓ : ℂ →L[ℝ] ℝ) {x : M} (hxK : x ∉ e.symm '' tsupport ψ) :=
+    apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ ℓ hwψ hxK
   rw [complexifyLinearMap_sub_smul_sectionComplexCutoffPullback,
     e.sectionComplexCutoffPullback_apply]
   congr 2
@@ -459,9 +462,7 @@ private theorem complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq
         (hcoef y hy i _).1, (hcoef y hy i Complex.reCLM).2, Complex.reCLM_apply,
         Complex.imCLM_apply, Complex.mul_re]
       ring
-    · simp [(apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.reCLM hwψ hxK).1,
-        (apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.reCLM hwψ hxK).2,
-        (apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.imCLM hwψ hxK).2]
+    · simp [(h0 Complex.reCLM hxK).1, (h0 Complex.reCLM hxK).2, (h0 Complex.imCLM hxK).2]
   · refine e.eq_sectionFrameCutoffPullback he t ht b hθψ Complex.imCLM (fun y hy i ↦ ?_)
       (fun x hxK ↦ ?_) hh
     · simp only [ContMDiffSection.coe_sub, ContMDiffSection.coe_add, ContMDiffSection.coe_smul,
@@ -469,9 +470,7 @@ private theorem complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq
         Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, (hcoef y hy i _).1,
         (hcoef y hy i Complex.reCLM).2, Complex.reCLM_apply, Complex.imCLM_apply, Complex.mul_im]
       ring
-    · simp [(apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.imCLM hwψ hxK).1,
-        (apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.reCLM hwψ hxK).2,
-        (apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.imCLM hwψ hxK).2]
+    · simp [(h0 Complex.imCLM hxK).1, (h0 Complex.reCLM hxK).2, (h0 Complex.imCLM hxK).2]
 
 open ParameterSymbol in
 /-- **Seeley's resolvent parametrix of `P - z` on a vector bundle, in a chart, on `M`.** Let `P` be
