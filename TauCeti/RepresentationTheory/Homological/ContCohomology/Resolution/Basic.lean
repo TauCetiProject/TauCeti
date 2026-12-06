@@ -170,7 +170,7 @@ theorem homogeneousCochains.d_zero_apply (a : (homogeneousCochains X).X 0) (g₀
       a.val g₁ - a.val g₀ := by
   rw [homogeneousCochains.d_apply]
   simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply,
+    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
     ContinuousMap.const_apply, ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap,
     ContIntertwiningMap.toContinuousLinearMap_apply]
 
