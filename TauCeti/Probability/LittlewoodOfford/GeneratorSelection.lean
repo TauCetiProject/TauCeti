@@ -53,7 +53,7 @@ coordinate outside the exceptional set near a set of small metric entropy.
 
 ## Main results
 
-* `TauCeti.Probability.exists_concentrationProb_le_sumElim_and_card_filter_lt`: the greedy
+* `TauCeti.Probability.exists_concentrationProb_le_sumElim_and_eq_or_card_filter_lt`: the greedy
   selection of at most `d` generators.
 * `TauCeti.Probability.symmetricGAPDispersion_snoc`: `D(Q(w, z))` is the dispersion of the sumset
   `Q(w) + {-k z, …, k z}`.
@@ -235,9 +235,9 @@ all dimensions `k`, and `D(Q(w)) = #Q(w) / #(Q(w) ∩ B(0, 1))` for its dispersi
   satisfy `θ D(Q(w)) ≤ D(Q(w, V_x))`.
 
 Since `r ≤ r m ≤ n`, the cap is never reached when `d > n`. -/
-theorem exists_concentrationProb_le_sumElim_and_card_filter_lt [Fintype ι] (ν : Measure ℂ)
-    [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2) (V : ι → ℂ) (k : ℕ) {m : ℕ} (hm : 0 < m)
-    {θ : ℝ} (hθ : 0 ≤ θ) (d : ℕ) :
+theorem exists_concentrationProb_le_sumElim_and_eq_or_card_filter_lt [Fintype ι]
+    (ν : Measure ℂ) [IsProbabilityMeasure ν] {μ : ℝ≥0} (hμ : μ ≤ 2) (V : ι → ℂ) (k : ℕ) {m : ℕ}
+    (hm : 0 < m) {θ : ℝ} (hθ : 0 ≤ θ) (d : ℕ) :
     ∃ (r : ℕ) (j : Fin r → ι) (U : Finset ι), r ≤ d ∧ (∀ i, j i ∉ U) ∧
       #U + r * m = Fintype.card ι ∧
       concentrationProb ν μ V ≤
@@ -331,7 +331,7 @@ theorem exists_concentrationProb_le_mul_rpow_and_forall_notMem_lt (d : ℕ) (κ 
       (fun _ _ ↦ le_max_right _ _) (mem_range.2 (Nat.lt_succ_of_le hr)))
   refine ⟨C', hC'0, fun {ι} _ ν _ hν μ hμ V k m hm hkm θ hθ hP ↦ ?_⟩
   obtain ⟨r, j, U, hrd, -, hU, hPU, hD, hstop⟩ :=
-    exists_concentrationProb_le_sumElim_and_card_filter_lt ν hμ V k hm hθ.le d
+    exists_concentrationProb_le_sumElim_and_eq_or_card_filter_lt ν hμ V k hm hθ.le d
   -- Dropping the coordinates in `U` leaves `m` copies of each generator, to which the forward
   -- Littlewood–Offord theorem applies with all dimensions `k`, since `k² ≤ μ m`.
   have hfwd : concentrationProb ν μ V ≤ C' * symmetricGAPDispersion (V ∘ j) k ^ (ε - 1) := by
