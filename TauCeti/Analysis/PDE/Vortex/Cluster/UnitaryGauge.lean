@@ -792,9 +792,9 @@ private theorem exists_norm_fderiv_laplacian_log_norm_sq_le_mul_exp (m₁ m₂ :
   rw [laplacian_log_norm_sq_eq_of_sectionValue_eq_mul hx hy₁' hy₂' hxsol hy₁sol hy₂sol hh' hh₀ hα
     (dense_setOf_sectionValue_mul_ne_zero hD₁ hD₂)]
   refine (norm_fderiv_mul_mul_sub_sub_add_one_div_four_le hdg
-    (differentiable_sq_norm_sectionValue (hy₁.differentiable (by simp)) z)
-    (differentiable_sq_norm_sectionValue (hy₂.differentiable (by simp)) z) (by positivity)
-    (by positivity)
+    ((differentiableAt_sectionValue_of_differentiableAt (hy₁.differentiable (by simp) z)).norm_sq ℝ)
+    ((differentiableAt_sectionValue_of_differentiableAt (hy₂.differentiable (by simp) z)).norm_sq ℝ)
+    (by positivity) (by positivity)
     (sq_norm_sectionValue_le_one hy₁' hy₁sol (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow
       hframe₁) z) (sq_norm_sectionValue_le_one hy₂' hy₂sol
         (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) z)).trans ?_
@@ -908,7 +908,8 @@ theorem connectionDifferenceCLM_gaugeTransform_mulField_eq {D₁ D₂ : Multiset
   rw [((hdr.pow 2).log (pow_ne_zero 2 hr.ne')).fderiv,
     ← inv_smul_smul₀ hr.ne' (connectionDifferenceCLM _), hcl]
   ext v
-  simp
+  simp only [smul_apply, sub_apply, imCLM_apply, smul_eq_mul, reCLM_apply, Nat.add_one_sub_one,
+    pow_one, nsmul_eq_mul, Nat.cast_ofNat]
   field_simp
 
 /-- **Uniform pointwise bound on the derivative of the connection difference.** For all degrees
@@ -963,9 +964,10 @@ theorem exists_norm_fderiv_connectionDifferenceCLM_gaugeTransform_mulField_le_mu
     have hI : ‖φ I‖ ≤ ‖φ‖ := by simpa using φ.le_opNorm I
     calc ‖L φ‖ = ‖(2⁻¹ : ℝ) • (φ 1 • imCLM - φ I • reCLM)‖ := by simp [L]
       _ ≤ 2⁻¹ * (‖φ 1‖ * ‖imCLM‖ + ‖φ I‖ * ‖reCLM‖) := by
-        rw [norm_smul, Real.norm_of_nonneg (by norm_num), ← norm_smul, ← norm_smul]
+        rw [norm_smul, Real.norm_of_nonneg (by norm_num)]
         gcongr
-        exact norm_sub_le _ _
+        -- The triangle inequality, then `‖r • ψ‖ = ‖r‖ * ‖ψ‖` for both terms.
+        exact (norm_sub_le _ _).trans_eq (by rw [norm_smul, norm_smul])
       _ ≤ 1 * ‖φ‖ := by
         rw [imCLM_norm, reCLM_norm]
         linarith

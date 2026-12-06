@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.VacuumOperator.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Pi.Lp
 import TauCeti.Analysis.Calculus.ParametricFDeriv
@@ -386,15 +385,6 @@ theorem fderiv_normSq_apply {x : ℂ → EuclideanSpace ℝ (Fin 4)} {z : ℂ}
   simp only [smul_add, add_apply, smul_apply, smul_eq_mul, Nat.add_one_sub_one, pow_one,
     nsmul_eq_mul, Nat.cast_ofNat]
   ring
-
-/-- The squared modulus `|α|²` of the section of a differentiable field is differentiable, in the
-form `‖sectionValue x w‖ ^ 2`. -/
-theorem differentiable_sq_norm_sectionValue {x : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hx : Differentiable ℝ x) : Differentiable ℝ fun w ↦ ‖sectionValue x w‖ ^ 2 := by
-  have hp := (differentiable_piLp 2).1 hx 2
-  have hq := (differentiable_piLp 2).1 hx 3
-  simpa only [sq_norm_sectionValue] using (differentiable_const 4).fun_mul
-    ((hp.fun_pow 2).fun_add (hq.fun_pow 2))
 
 /-- The section `α = 2 (p + i q)` is as regular as its real coordinates. -/
 theorem contDiff_sectionValue {x : ℂ → EuclideanSpace ℝ (Fin 4)} {n : WithTop ℕ∞}
