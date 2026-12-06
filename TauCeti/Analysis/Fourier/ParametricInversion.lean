@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Continuous
-import Mathlib.Analysis.Fourier.FourierTransformDeriv
+public import Mathlib.Analysis.Distribution.SchwartzSpace.Basic
+public import Mathlib.Analysis.Fourier.FourierTransformDeriv
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Distribution.SchwartzSpace.ContinuousFamily
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # Inverse Fourier integrals of parameter-dependent symbols
@@ -26,26 +28,33 @@ the Fourier transform of the solution at time `t`.
   every `ξ` and dominated near each parameter by an integrable function of `ξ`, then
   `(s, x) ↦ 𝓕⁻ (Φ s) x` is continuous. The phase `𝐞 ⟪ξ, x⟫` has modulus one, so no moment of
   `Φ` is needed.
-* **Joint differentiability** (`Real.differentiableAt_fourierInv_uncurry_of_dominated`). For a
-  real parameter `t`, if `Φ s ξ` has derivative `Φ' s ξ` in `s`, and `‖Φ' s ξ‖` and
-  `‖ξ‖ ‖Φ s ξ‖` are dominated near `t` by an integrable function, then `(t, x) ↦ 𝓕⁻ (Φ t) x` is
-  differentiable at `(t, x)`, and its derivative is the inverse Fourier integral of the
-  derivative of the symbol in the two variables. In the direction `(a, v)` it is
-  `𝓕⁻ (ξ ↦ a • Φ' t ξ + 2πi ⟪ξ, v⟫ • Φ t ξ) x`
+* **Joint differentiability** (`Real.hasFDerivAt_fourierInv_uncurry_of_dominated`). For a real
+  parameter `t`, if `Φ s ξ` has derivative `Φ' s ξ` in `s`, and `‖Φ' s ξ‖` and `‖ξ‖ ‖Φ s ξ‖` are
+  dominated near `t` by an integrable function, then `(t, x) ↦ 𝓕⁻ (Φ t) x` is differentiable at
+  `(t, x)`, and its derivative is the inverse Fourier integral of the derivative of the symbol in
+  the two variables. In the direction `(a, v)` it is `𝓕⁻ (ξ ↦ a • Φ' t ξ + 2πi ⟪ξ, v⟫ • Φ t ξ) x`
   (`Real.fderiv_fourierInv_uncurry_apply_of_dominated`).
+* **Rapidly decreasing families** (`TauCeti.IsRapidlyDecreasingFamily`). A jointly continuous
+  family of symbols whose moments of every order are dominated, near every time, by integrable
+  functions. Their inverse Fourier integrals are jointly continuous
+  (`TauCeti.IsRapidlyDecreasingFamily.continuous_fourierInv`); when the time derivative is again
+  such a family they are differentiable
+  (`TauCeti.IsRapidlyDecreasingFamily.differentiable_fourierInv`), and the symbols of the
+  directional derivatives form such a family too
+  (`TauCeti.IsRapidlyDecreasingFamily.directional`). The class is closed under sums and under
+  multiplication by continuous symbols of polynomial growth, and contains every continuous family
+  of Schwartz functions (`TauCeti.isRapidlyDecreasingFamily_schwartzMap`).
 
 The derivative in a direction is again an inverse Fourier integral of a parameter-dependent
 symbol, so the two statements can be applied again to it: higher joint regularity of
 `(t, x) ↦ 𝓕⁻ (Φ t) x` reduces to bounds on the symbols `a • Φ' + 2πi ⟪·, v⟫ • Φ` and their time
-derivatives.
+derivatives. For rapidly decreasing families these bounds hold automatically.
 
 Both statements are dominated convergence (`MeasureTheory.continuousAt_of_dominated`) and
 differentiation under the integral sign (`hasFDerivAt_integral_of_dominated_of_fderiv_le`) for the
 integrand `𝐞 ⟪ξ, x⟫ • Φ t ξ`, whose derivative in `x` is `2πi ⟪ξ, ·⟫ 𝐞 ⟪ξ, x⟫ • Φ t ξ`
-(`Real.hasDerivAt_fourierChar`). The directional derivatives are read off along the lines
-`r ↦ (t + r a, x + r v)`, on which the integral is the inverse Fourier integral at `x` of the
-symbols `𝐞 (r ⟪ξ, v⟫) • Φ (t + r a)` depending on the single parameter `r`
-(`Real.hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le`).
+(`Real.hasDerivAt_fourierChar`). The directional derivatives are read off from the integral of
+these derivatives with `ContinuousLinearMap.integral_apply`.
 -/
 
 public section
@@ -57,6 +66,11 @@ namespace Real
 
 variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- The phase `ξ ↦ 𝐞 ⟪ξ, x⟫` of the inverse Fourier integral at `x` is continuous. -/
+private theorem continuous_fourierChar_inner (x : V) : Continuous fun ξ : V ↦ 𝐞 (inner ℝ ξ x) :=
+  continuous_fourierChar.comp (continuous_id.inner continuous_const)
 
 /-! ### Joint continuity -/
 
@@ -76,8 +90,7 @@ theorem continuousAt_fourierInv_uncurry_of_dominated {Φ : X → V → E} {b : V
   refine continuousAt_of_dominated (F := fun p : X × V ↦ fun ξ ↦ 𝐞 (inner ℝ ξ p.2) • Φ p.1 ξ)
     ?_ ?_ hb ?_
   · filter_upwards [continuousAt_fst.eventually hΦ] with p hp
-    exact (continuous_fourierChar.comp
-      (continuous_id.inner continuous_const)).aestronglyMeasurable.smul hp
+    exact (continuous_fourierChar_inner p.2).aestronglyMeasurable.smul hp
   · filter_upwards [continuousAt_fst.eventually hbd] with p hp
     filter_upwards [hp] with ξ hξ
     rwa [Circle.norm_smul]
@@ -148,6 +161,24 @@ private theorem norm_symbolFDeriv_le (Φ Φ' : V → E) (ξ : V) :
       ≤ ‖y‖ * ‖Φ' ξ‖ + 2 * π * (‖ξ‖ * ‖y‖) * ‖Φ ξ‖ := by gcongr
     _ = (‖Φ' ξ‖ + 2 * π * (‖ξ‖ * ‖Φ ξ‖)) * ‖y‖ := by ring
 
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- The domination of `‖Φ'‖` and `‖ξ‖ ‖Φ‖` by `b` gives the domination of the derivative symbol by
+`(1 + 2π) b`. -/
+private theorem norm_symbolFDeriv_le_of_le {Φ Φ' : V → E} {ξ : V} {b : ℝ} (h₁ : ‖Φ' ξ‖ ≤ b)
+    (h₂ : ‖ξ‖ * ‖Φ ξ‖ ≤ b) : ‖symbolFDeriv Φ Φ' ξ‖ ≤ (1 + 2 * π) * b := by
+  refine (norm_symbolFDeriv_le Φ Φ' ξ).trans ?_
+  nlinarith [pi_pos]
+
+omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
+/-- The derivative symbol is linear in the symbol, so multiplying by the phase commutes with it. -/
+private theorem symbolFDeriv_fourierChar_smul (Φ Φ' : V → E) (x ξ : V) :
+    symbolFDeriv (fun η ↦ 𝐞 (inner ℝ η x) • Φ η) (fun η ↦ 𝐞 (inner ℝ η x) • Φ' η) ξ =
+      𝐞 (inner ℝ ξ x) • symbolFDeriv Φ Φ' ξ := by
+  refine ContinuousLinearMap.ext fun y ↦ ?_
+  simp only [symbolFDeriv_apply, Circle.smul_def, FunLike.coe_smul, Pi.smul_apply,
+    smul_add]
+  rw [smul_comm y.1, smul_comm (2 * π * I * inner ℝ ξ y.2 : ℂ)]
+
 private theorem aestronglyMeasurable_symbolFDeriv {Φ Φ' : V → E} (hΦ : AEStronglyMeasurable Φ)
     (hΦ' : AEStronglyMeasurable Φ') : AEStronglyMeasurable (symbolFDeriv Φ Φ') :=
   ((StrongDual.smulRightL ℝ (ℝ × V) E
@@ -155,6 +186,14 @@ private theorem aestronglyMeasurable_symbolFDeriv {Φ Φ' : V → E} (hΦ : AESt
     (((ContinuousLinearMap.compL ℝ (ℝ × V) V E).flip
       (ContinuousLinearMap.snd ℝ ℝ V)).continuous.comp_aestronglyMeasurable
         hΦ.fourierSMulRight)
+
+/-- `ContinuousLinearMap.integral_apply` for a family dominated by an integrable function. It is
+stated over an abstract domain `H`: for `H = ℝ × V`, elaborating `Integrable` directly at the type
+`ℝ × V →L[ℝ] E` fails to find its `ContinuousENorm` instance. -/
+private theorem integral_apply_of_norm_le {H : Type*} [NormedAddCommGroup H] [NormedSpace ℝ H]
+    {φ : V → H →L[ℝ] E} {b : V → ℝ} (hb : Integrable b) (hφ : AEStronglyMeasurable φ)
+    (h : ∀ᵐ ξ, ‖φ ξ‖ ≤ b ξ) (y : H) : (∫ ξ, φ ξ) y = ∫ ξ, φ ξ y :=
+  ContinuousLinearMap.integral_apply (hb.mono' hφ h) y
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The derivative in `(t, x)` of the inverse Fourier integrand `𝐞 ⟪ξ, x⟫ • Φ t ξ`. -/
@@ -172,131 +211,61 @@ private theorem hasFDerivAt_fourierChar_smul_uncurry {Φ Φ' : ℝ → V → E} 
     (HasFDerivAt.comp (g := fun s ↦ Φ s ξ) (f := Prod.fst) (t, x) hd.hasFDerivAt
       hasFDerivAt_fst).congr_fderiv (by ext <;> simp)
   simp only [Circle.smul_def]
-  refine (hc.smul hΦ).congr_fderiv ?_
-  ext y
-  · simp [symbolFDeriv, smul_comm (_ : ℝ) (_ : ℂ)]
-  · simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.inr_apply,
-      add_apply, ContinuousLinearMap.smulRight_apply,
-      ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd',
-      ContinuousLinearMap.toSpanSingleton_apply, symbolFDeriv, sub_apply,
-      smul_apply,
-      fourierSMulRight_innerSL_apply]
-    simp only [← Complex.coe_smul, smul_smul, smul_eq_mul]
-    rw [innerSL_apply_apply, sub_eq_add_neg, ← neg_smul]
-    congr 2 <;> ring
+  refine (hc.smul hΦ).congr_fderiv (ContinuousLinearMap.ext fun y ↦ ?_)
+  rw [symbolFDeriv_apply]
+  simp [smul_smul, smul_comm (_ : ℝ) (_ : ℂ)]
+  ring_nf
 
 /-- **Joint differentiability of a parameter-dependent inverse Fourier integral.** Let `Φ s` be
 a.e. strongly measurable for `s` near `t`, with `Φ t` integrable, and let `Φ s ξ` have derivative
 `Φ' s ξ` in `s`, with `Φ' t` a.e. strongly measurable. If for `s` in a neighbourhood `S` of `t`
 both `‖Φ' s ξ‖` and `‖ξ‖ ‖Φ s ξ‖` are dominated by an integrable function, then
-`(s, x) ↦ 𝓕⁻ (Φ s) x` is differentiable at `(t, x)`. Its directional derivatives are
+`(s, x) ↦ 𝓕⁻ (Φ s) x` has at `(t, x)` the derivative `(a, v) ↦ 𝓕⁻ (a • Φ' t - L v) x`, where
+`L v ξ = -2πi ⟪ξ, v⟫ • Φ t ξ` is Mathlib's `VectorFourier.fourierSMulRight`. In a direction this is
 `Real.fderiv_fourierInv_uncurry_apply_of_dominated`. -/
+theorem hasFDerivAt_fourierInv_uncurry_of_dominated {Φ Φ' : ℝ → V → E} {b : V → ℝ} {t : ℝ}
+    {S : Set ℝ} (hS : S ∈ 𝓝 t) (hΦ : ∀ᶠ s in 𝓝 t, AEStronglyMeasurable (Φ s))
+    (hΦt : Integrable (Φ t)) (hΦ' : AEStronglyMeasurable (Φ' t))
+    (hbd' : ∀ᵐ ξ, ∀ s ∈ S, ‖Φ' s ξ‖ ≤ b ξ) (hbd : ∀ᵐ ξ, ∀ s ∈ S, ‖ξ‖ * ‖Φ s ξ‖ ≤ b ξ)
+    (hb : Integrable b) (hd : ∀ᵐ ξ, ∀ s ∈ S, HasDerivAt (Φ · ξ) (Φ' s ξ) s) (x : V) :
+    HasFDerivAt (fun p : ℝ × V ↦ 𝓕⁻ (Φ p.1) p.2)
+      (𝓕⁻ (fun ξ ↦ (ContinuousLinearMap.fst ℝ ℝ V).smulRight (Φ' t ξ) -
+        (fourierSMulRight (innerSL ℝ) (Φ t) ξ).comp (ContinuousLinearMap.snd ℝ ℝ V)) x)
+      (t, x) := by
+  change HasFDerivAt _ (𝓕⁻ (symbolFDeriv (Φ t) (Φ' t)) x) (t, x)
+  simp only [fourierInv_eq]
+  have hc := continuous_fourierChar_inner (V := V)
+  refine (hasFDerivAt_integral_of_dominated_of_fderiv_le
+    (F' := fun p ξ ↦ symbolFDeriv (fun η ↦ 𝐞 (inner ℝ η p.2) • Φ p.1 η)
+      (fun η ↦ 𝐞 (inner ℝ η p.2) • Φ' p.1 η) ξ)
+    (bound := fun ξ ↦ (1 + 2 * π) * b ξ) (prod_mem_nhds hS Filter.univ_mem) ?_ ?_ ?_ ?_
+    (hb.const_mul _) ?_).congr_fderiv
+    (integral_congr_ae (ae_of_all _ fun ξ ↦ symbolFDeriv_fourierChar_smul _ _ x ξ))
+  · filter_upwards [continuousAt_fst.eventually hΦ] with p hp
+    exact (hc p.2).aestronglyMeasurable.smul hp
+  · exact hΦt.fourierChar_smul (by fun_prop)
+  · exact aestronglyMeasurable_symbolFDeriv ((hc x).aestronglyMeasurable.smul hΦt.1)
+      ((hc x).aestronglyMeasurable.smul hΦ')
+  · filter_upwards [hbd', hbd] with ξ h₁ h₂ p hp
+    refine norm_symbolFDeriv_le_of_le ?_ ?_
+    · simpa only [Circle.norm_smul] using h₁ p.1 hp.1
+    · simpa only [Circle.norm_smul] using h₂ p.1 hp.1
+  · filter_upwards [hd] with ξ hξ p hp
+    exact hasFDerivAt_fourierChar_smul_uncurry (hξ p.1 hp.1) p.2
+
+/-- **Joint differentiability of a parameter-dependent inverse Fourier integral.** Under the
+hypotheses of `Real.hasFDerivAt_fourierInv_uncurry_of_dominated`, `(s, x) ↦ 𝓕⁻ (Φ s) x` is
+differentiable at `(t, x)`. -/
 theorem differentiableAt_fourierInv_uncurry_of_dominated {Φ Φ' : ℝ → V → E} {b : V → ℝ} {t : ℝ}
     {S : Set ℝ} (hS : S ∈ 𝓝 t) (hΦ : ∀ᶠ s in 𝓝 t, AEStronglyMeasurable (Φ s))
     (hΦt : Integrable (Φ t)) (hΦ' : AEStronglyMeasurable (Φ' t))
     (hbd' : ∀ᵐ ξ, ∀ s ∈ S, ‖Φ' s ξ‖ ≤ b ξ) (hbd : ∀ᵐ ξ, ∀ s ∈ S, ‖ξ‖ * ‖Φ s ξ‖ ≤ b ξ)
     (hb : Integrable b) (hd : ∀ᵐ ξ, ∀ s ∈ S, HasDerivAt (Φ · ξ) (Φ' s ξ) s) (x : V) :
-    DifferentiableAt ℝ (fun p : ℝ × V ↦ 𝓕⁻ (Φ p.1) p.2) (t, x) := by
-  have hc (x : V) : Continuous fun ξ : V ↦ 𝐞 (inner ℝ ξ x) :=
-    continuous_fourierChar.comp (continuous_id.inner continuous_const)
-  simp only [fourierInv_eq]
-  refine (hasFDerivAt_integral_of_dominated_of_fderiv_le
-    (F' := fun p ξ ↦ symbolFDeriv (fun η ↦ 𝐞 (inner ℝ η p.2) • Φ p.1 η)
-      (fun η ↦ 𝐞 (inner ℝ η p.2) • Φ' p.1 η) ξ)
-    (bound := fun ξ ↦ (1 + 2 * π) * b ξ) (prod_mem_nhds hS Filter.univ_mem) ?_ ?_ ?_ ?_
-    (hb.const_mul _) ?_).differentiableAt
-  · filter_upwards [continuousAt_fst.eventually hΦ] with p hp
-    exact (hc p.2).aestronglyMeasurable.smul hp
-  · exact hΦt.mono ((hc x).aestronglyMeasurable.smul hΦt.1) (ae_of_all _ fun ξ ↦ by simp)
-  · exact aestronglyMeasurable_symbolFDeriv ((hc x).aestronglyMeasurable.smul hΦt.1)
-      ((hc x).aestronglyMeasurable.smul hΦ')
-  · filter_upwards [hbd', hbd] with ξ h₁ h₂ p hp
-    refine (norm_symbolFDeriv_le _ _ ξ).trans ?_
-    simp only [Circle.norm_smul]
-    have := h₁ p.1 hp.1
-    have := h₂ p.1 hp.1
-    nlinarith [pi_pos]
-  · filter_upwards [hd] with ξ hξ p hp
-    exact hasFDerivAt_fourierChar_smul_uncurry (hξ p.1 hp.1) p.2
-
-omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
-/-- The derivative in `r` of the symbol `𝐞 (r ⟪ξ, v⟫) • Φ (t + r a) ξ` of the inverse Fourier
-integral along the line `r ↦ (t + r a, x + r v)`. -/
-private theorem hasDerivAt_fourierChar_mul_smul {Φ Φ' : ℝ → V → E} {ξ : V} {t r : ℝ}
-    (y : ℝ × V) (hd : HasDerivAt (Φ · ξ) (Φ' (t + r * y.1) ξ) (t + r * y.1)) :
-    HasDerivAt (fun r : ℝ ↦ 𝐞 (r * inner ℝ ξ y.2) • Φ (t + r * y.1) ξ)
-      (𝐞 (r * inner ℝ ξ y.2) • symbolFDeriv (Φ (t + r * y.1)) (Φ' (t + r * y.1)) ξ y) r := by
-  have hlin : HasDerivAt (fun r : ℝ ↦ t + r * y.1) y.1 r := by
-    simpa using ((hasDerivAt_id r).mul_const y.1).const_add t
-  have hΦ : HasDerivAt (fun r ↦ Φ (t + r * y.1) ξ) (y.1 • Φ' (t + r * y.1) ξ) r :=
-    HasDerivAt.scomp (g₁ := fun s ↦ Φ s ξ) (h := fun r ↦ t + r * y.1) r hd hlin
-  have hph : HasDerivAt (fun r : ℝ ↦ (𝐞 (r * inner ℝ ξ y.2) : ℂ))
-      (2 * π * I * 𝐞 (r * inner ℝ ξ y.2) * inner ℝ ξ y.2) r :=
-    (HasDerivAt.scomp (g₁ := fun u ↦ (𝐞 u : ℂ)) (h := fun r ↦ r * inner ℝ ξ y.2) r
-      (hasDerivAt_fourierChar (r * inner ℝ ξ y.2))
-      (hasDerivAt_mul_const (inner ℝ ξ y.2))).congr_deriv (by rw [Complex.real_smul]; ring)
-  simp only [Circle.smul_def, symbolFDeriv_apply]
-  refine (hph.smul hΦ).congr_deriv ?_
-  rw [smul_add, smul_smul]
-  congr 2
-  ring
-
-/-- The derivative of a parameter-dependent inverse Fourier integral along the line through
-`(t, x)` in the direction `y`. -/
-private theorem hasDerivAt_fourierInv_along_line {Φ Φ' : ℝ → V → E} {b : V → ℝ} {t : ℝ}
-    {S : Set ℝ} (hS : S ∈ 𝓝 t) (hΦ : ∀ᶠ s in 𝓝 t, AEStronglyMeasurable (Φ s))
-    (hΦt : Integrable (Φ t)) (hΦ' : AEStronglyMeasurable (Φ' t))
-    (hbd' : ∀ᵐ ξ, ∀ s ∈ S, ‖Φ' s ξ‖ ≤ b ξ) (hbd : ∀ᵐ ξ, ∀ s ∈ S, ‖ξ‖ * ‖Φ s ξ‖ ≤ b ξ)
-    (hb : Integrable b) (hd : ∀ᵐ ξ, ∀ s ∈ S, HasDerivAt (Φ · ξ) (Φ' s ξ) s) (x : V)
-    (y : ℝ × V) :
-    HasDerivAt (fun r : ℝ ↦ 𝓕⁻ (Φ (t + r * y.1)) (x + r • y.2))
-      (𝓕⁻ (fun ξ ↦ y.1 • Φ' t ξ + (2 * π * I * inner ℝ ξ y.2 : ℂ) • Φ t ξ) x) 0 := by
-  -- On the line, the integral is the inverse Fourier integral at `x` of the symbols
-  -- `G r = 𝐞 (r ⟪·, y.2⟫) • Φ (t + r y.1)`, which depend on the single parameter `r`.
-  set G : ℝ → V → E := fun r ξ ↦ 𝐞 (r * inner ℝ ξ y.2) • Φ (t + r * y.1) ξ with hG
-  set G' : ℝ → V → E := fun r ξ ↦
-    𝐞 (r * inner ℝ ξ y.2) • symbolFDeriv (Φ (t + r * y.1)) (Φ' (t + r * y.1)) ξ y with hG'
-  have hline : Tendsto (fun r : ℝ ↦ t + r * y.1) (𝓝 0) (𝓝 t) := by
-    have h : Continuous fun r : ℝ ↦ t + r * y.1 := by fun_prop
-    simpa using h.tendsto 0
-  have hc (a : ℝ) : Continuous fun ξ : V ↦ 𝐞 (a * inner ℝ ξ y.2) :=
-    continuous_fourierChar.comp (continuous_const.mul (continuous_id.inner continuous_const))
-  have hm : AEStronglyMeasurable
-      (fun ξ ↦ y.1 • Φ' t ξ + (2 * π * I * inner ℝ ξ y.2 : ℂ) • Φ t ξ) := by
-    refine (hΦ'.const_smul y.1).add ?_
-    exact AEStronglyMeasurable.smul (Continuous.aestronglyMeasurable (by fun_prop)) hΦt.1
-  have h := hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le (G := G) (G' := G')
-    (b := fun ξ ↦ ((1 + 2 * π) * ‖y‖) * b ξ) (hline hS)
-    ((hline.eventually hΦ).mono fun r hr ↦ (hc r).aestronglyMeasurable.smul hr)
-    (hΦt.mono ((hc 0).aestronglyMeasurable.smul (by simpa using hΦt.1))
-      (ae_of_all _ fun ξ ↦ by simp [hG]))
-    ((hc 0).aestronglyMeasurable.smul (by simpa [symbolFDeriv_apply] using hm))
-    ?_ (hb.const_mul _) ?_ x
-  · convert h using 1
-    · funext r
-      simp only [hG, fourierInv_eq]
-      congr 1 with ξ
-      rw [inner_add_right, real_inner_smul_right, AddChar.map_add_eq_mul, mul_smul]
-    · simp [hG', fourierInv_eq, symbolFDeriv_apply]
-  · filter_upwards [hbd', hbd] with ξ h₁ h₂ r hr
-    rw [hG', Circle.norm_smul]
-    have := pi_pos
-    calc ‖symbolFDeriv (Φ (t + r * y.1)) (Φ' (t + r * y.1)) ξ y‖
-        ≤ ‖symbolFDeriv (Φ (t + r * y.1)) (Φ' (t + r * y.1)) ξ‖ * ‖y‖ :=
-          (symbolFDeriv _ _ ξ).le_opNorm y
-      _ ≤ (‖Φ' (t + r * y.1) ξ‖ + 2 * π * (‖ξ‖ * ‖Φ (t + r * y.1) ξ‖)) * ‖y‖ := by
-          gcongr
-          exact norm_symbolFDeriv_le _ _ ξ
-      _ ≤ (b ξ + 2 * π * b ξ) * ‖y‖ := by
-          gcongr
-          · exact h₁ _ hr
-          · exact h₂ _ hr
-      _ = (1 + 2 * π) * ‖y‖ * b ξ := by ring
-  · filter_upwards [hd] with ξ hξ r hr
-    exact hasDerivAt_fourierChar_mul_smul y (hξ _ hr)
+    DifferentiableAt ℝ (fun p : ℝ × V ↦ 𝓕⁻ (Φ p.1) p.2) (t, x) :=
+  (hasFDerivAt_fourierInv_uncurry_of_dominated hS hΦ hΦt hΦ' hbd' hbd hb hd x).differentiableAt
 
 /-- **The directional derivatives of a parameter-dependent inverse Fourier integral.** Under the
-hypotheses of `Real.differentiableAt_fourierInv_uncurry_of_dominated`, the derivative of
+hypotheses of `Real.hasFDerivAt_fourierInv_uncurry_of_dominated`, the derivative of
 `(s, x) ↦ 𝓕⁻ (Φ s) x` at `(t, x)` in the direction `(a, v)` is the inverse Fourier integral
 `𝓕⁻ (ξ ↦ a • Φ' t ξ + 2πi ⟪ξ, v⟫ • Φ t ξ) x`. -/
 theorem fderiv_fourierInv_uncurry_apply_of_dominated {Φ Φ' : ℝ → V → E} {b : V → ℝ} {t : ℝ}
@@ -307,16 +276,162 @@ theorem fderiv_fourierInv_uncurry_apply_of_dominated {Φ Φ' : ℝ → V → E} 
     (y : ℝ × V) :
     fderiv ℝ (fun p : ℝ × V ↦ 𝓕⁻ (Φ p.1) p.2) (t, x) y =
       𝓕⁻ (fun ξ ↦ y.1 • Φ' t ξ + (2 * π * I * inner ℝ ξ y.2 : ℂ) • Φ t ξ) x := by
-  have hD := (differentiableAt_fourierInv_uncurry_of_dominated hS hΦ hΦt hΦ' hbd' hbd hb hd
-    x).hasFDerivAt
-  have hl : HasDerivAt (fun r : ℝ ↦ (t, x) + r • y) y 0 := by
-    simpa using ((hasDerivAt_id (0 : ℝ)).smul_const y).const_add (t, x)
-  have h₁ := (hD.comp_hasDerivAt_of_eq (0 : ℝ) hl (by simp))
-  refine h₁.unique ?_
-  convert hasDerivAt_fourierInv_along_line hS hΦ hΦt hΦ' hbd' hbd hb hd x y using 1
-  funext r
-  simp
+  rw [(hasFDerivAt_fourierInv_uncurry_of_dominated hS hΦ hΦt hΦ' hbd' hbd hb hd x).fderiv]
+  change 𝓕⁻ (symbolFDeriv (Φ t) (Φ' t)) x y = _
+  have ht := mem_of_mem_nhds hS
+  rw [fourierInv_eq, integral_apply_of_norm_le
+    (φ := fun ξ ↦ 𝐞 (inner ℝ ξ x) • symbolFDeriv (Φ t) (Φ' t) ξ) (hb.const_mul (1 + 2 * π))
+    ((continuous_fourierChar_inner x).aestronglyMeasurable.smul
+      (aestronglyMeasurable_symbolFDeriv hΦt.1 hΦ')) ?_, fourierInv_eq]
+  · simp [symbolFDeriv_apply, Circle.smul_def]
+  · filter_upwards [hbd', hbd] with ξ h₁ h₂
+    rw [Circle.smul_def, norm_smul, Circle.norm_coe, one_mul]
+    exact norm_symbolFDeriv_le_of_le (h₁ t ht) (h₂ t ht)
 
 end Differentiability
 
 end Real
+
+/-! ### Rapidly decreasing families of symbols -/
+
+namespace TauCeti
+
+open Real
+
+variable {V E : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
+  [MeasurableSpace V] [BorelSpace V] [NormedAddCommGroup E] [NormedSpace ℂ E]
+
+/-- A family of symbols `Φ t` on `V`, depending on a real time `t`, is *rapidly decreasing* if it
+is jointly continuous in `(t, ξ)` and, near every time, its moments `‖ξ‖ⁿ ‖Φ s ξ‖` of every order
+are dominated by an integrable function of `ξ`. -/
+structure IsRapidlyDecreasingFamily (Φ : ℝ → V → E) : Prop where
+  /-- The family is jointly continuous in time and frequency. -/
+  continuous : Continuous (Function.uncurry Φ)
+  /-- Near every time, the moments of every order are dominated by an integrable function. -/
+  exists_integrable_bound (t : ℝ) (n : ℕ) :
+    ∃ b : V → ℝ, Integrable b ∧ ∀ᶠ s in 𝓝 t, ∀ ξ, ‖ξ‖ ^ n * ‖Φ s ξ‖ ≤ b ξ
+
+namespace IsRapidlyDecreasingFamily
+
+variable {Φ Φ' Ψ : ℝ → V → E}
+
+omit [NormedSpace ℂ E] in
+theorem aestronglyMeasurable (hΦ : IsRapidlyDecreasingFamily Φ) (t : ℝ) :
+    AEStronglyMeasurable (Φ t) :=
+  (hΦ.continuous.comp (continuous_const.prodMk continuous_id)).aestronglyMeasurable
+
+omit [NormedSpace ℂ E] in
+theorem integrable (hΦ : IsRapidlyDecreasingFamily Φ) (t : ℝ) : Integrable (Φ t) := by
+  obtain ⟨b, hb, hbd⟩ := hΦ.exists_integrable_bound t 0
+  exact hb.mono' (hΦ.aestronglyMeasurable t)
+    (ae_of_all _ fun ξ ↦ by simpa using hbd.self_of_nhds ξ)
+
+omit [NormedSpace ℂ E] in
+theorem add (hΦ : IsRapidlyDecreasingFamily Φ) (hΨ : IsRapidlyDecreasingFamily Ψ) :
+    IsRapidlyDecreasingFamily fun t ξ ↦ Φ t ξ + Ψ t ξ := by
+  refine ⟨hΦ.continuous.add hΨ.continuous, fun t n ↦ ?_⟩
+  obtain ⟨b₁, hb₁, h₁⟩ := hΦ.exists_integrable_bound t n
+  obtain ⟨b₂, hb₂, h₂⟩ := hΨ.exists_integrable_bound t n
+  refine ⟨b₁ + b₂, hb₁.add hb₂, ?_⟩
+  filter_upwards [h₁, h₂] with s hs₁ hs₂ ξ
+  calc ‖ξ‖ ^ n * ‖Φ s ξ + Ψ s ξ‖ ≤ ‖ξ‖ ^ n * ‖Φ s ξ‖ + ‖ξ‖ ^ n * ‖Ψ s ξ‖ := by
+        rw [← mul_add]
+        exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (by positivity)
+    _ ≤ b₁ ξ + b₂ ξ := add_le_add (hs₁ ξ) (hs₂ ξ)
+
+/-- Multiplication by a continuous symbol of polynomial growth `‖m ξ‖ ≤ K ‖ξ‖ᵏ` keeps a family
+rapidly decreasing. -/
+theorem smul_left (hΦ : IsRapidlyDecreasingFamily Φ) {m : V → ℂ} (hm : Continuous m) {K : ℝ}
+    {k : ℕ} (hmK : ∀ ξ, ‖m ξ‖ ≤ K * ‖ξ‖ ^ k) :
+    IsRapidlyDecreasingFamily fun t ξ ↦ m ξ • Φ t ξ := by
+  refine ⟨(hm.comp continuous_snd).smul hΦ.continuous, fun t n ↦ ?_⟩
+  obtain ⟨b, hb, hbd⟩ := hΦ.exists_integrable_bound t (n + k)
+  refine ⟨fun ξ ↦ max K 0 * b ξ, hb.const_mul _, hbd.mono fun s hs ξ ↦ ?_⟩
+  have hm' : ‖m ξ‖ ≤ max K 0 * ‖ξ‖ ^ k :=
+    (hmK ξ).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  rw [norm_smul]
+  calc ‖ξ‖ ^ n * (‖m ξ‖ * ‖Φ s ξ‖) ≤ ‖ξ‖ ^ n * (max K 0 * ‖ξ‖ ^ k * ‖Φ s ξ‖) := by gcongr
+    _ = max K 0 * (‖ξ‖ ^ (n + k) * ‖Φ s ξ‖) := by ring
+    _ ≤ max K 0 * b ξ := mul_le_mul_of_nonneg_left (hs ξ) (le_max_right _ _)
+
+/-- The symbols `y.1 • Φ' + 2πi ⟪ξ, y.2⟫ • Φ` of the directional derivatives of
+`(t, x) ↦ 𝓕⁻ (Φ t) x`, for a family `Φ` with time derivative `Φ'`, form a rapidly decreasing
+family. -/
+theorem directional (hΦ : IsRapidlyDecreasingFamily Φ) (hΦ' : IsRapidlyDecreasingFamily Φ')
+    (y : ℝ × V) : IsRapidlyDecreasingFamily
+      fun t ξ ↦ y.1 • Φ' t ξ + (2 * π * I * inner ℝ ξ y.2 : ℂ) • Φ t ξ := by
+  refine (hΦ'.smul_left (m := fun _ ↦ (y.1 : ℂ)) continuous_const (K := ‖(y.1 : ℂ)‖) (k := 0)
+    (fun ξ ↦ by simp)).add (hΦ.smul_left (by fun_prop) (K := 2 * π * ‖y.2‖) (k := 1) fun ξ ↦ ?_)
+  rw [norm_two_pi_I_mul, pow_one]
+  have := abs_real_inner_le_norm ξ y.2
+  have := pi_pos
+  nlinarith [norm_nonneg ξ, norm_nonneg y.2]
+
+omit [NormedSpace ℂ E] in
+/-- At every time, the bounds of order `0` for the time derivative `Φ'` and of order `1` for `Φ`
+dominate the hypotheses of `Real.hasFDerivAt_fourierInv_uncurry_of_dominated`. -/
+private theorem exists_dominated (hΦ : IsRapidlyDecreasingFamily Φ)
+    (hΦ' : IsRapidlyDecreasingFamily Φ') (t : ℝ) :
+    ∃ S ∈ 𝓝 t, ∃ b : V → ℝ, Integrable b ∧ (∀ ξ, ∀ s ∈ S, ‖Φ' s ξ‖ ≤ b ξ) ∧
+      ∀ ξ, ∀ s ∈ S, ‖ξ‖ * ‖Φ s ξ‖ ≤ b ξ := by
+  obtain ⟨b₀, hb₀, h₀⟩ := hΦ'.exists_integrable_bound t 0
+  obtain ⟨b₁, hb₁, h₁⟩ := hΦ.exists_integrable_bound t 1
+  refine ⟨_, h₀.and h₁, b₀ + b₁, hb₀.add hb₁, fun ξ s hs ↦ ?_, fun ξ s hs ↦ ?_⟩ <;>
+  · have h₀ := hs.1 ξ
+    have h₁ := hs.2 ξ
+    rw [pow_zero, one_mul] at h₀
+    rw [pow_one] at h₁
+    have := mul_nonneg (norm_nonneg ξ) (norm_nonneg (Φ s ξ))
+    have := norm_nonneg (Φ' s ξ)
+    simp only [Pi.add_apply]
+    linarith
+
+/-- **Joint continuity.** The inverse Fourier integrals `(t, x) ↦ 𝓕⁻ (Φ t) x` of a rapidly
+decreasing family are jointly continuous. -/
+theorem continuous_fourierInv (hΦ : IsRapidlyDecreasingFamily Φ) :
+    Continuous fun p : ℝ × V ↦ 𝓕⁻ (Φ p.1) p.2 :=
+  continuous_fourierInv_uncurry_of_dominated hΦ.aestronglyMeasurable
+    (fun s₀ ↦ (hΦ.exists_integrable_bound s₀ 0).imp fun _ ⟨hb, hbd⟩ ↦
+      ⟨hb, hbd.mono fun _ hs ↦ ae_of_all _ fun ξ ↦ by simpa using hs ξ⟩)
+    (ae_of_all _ fun _ ↦ hΦ.continuous.comp (continuous_id.prodMk continuous_const))
+
+/-- **Joint differentiability.** If a rapidly decreasing family has a rapidly decreasing time
+derivative, its inverse Fourier integrals `(t, x) ↦ 𝓕⁻ (Φ t) x` are differentiable. -/
+theorem differentiable_fourierInv (hΦ : IsRapidlyDecreasingFamily Φ)
+    (hΦ' : IsRapidlyDecreasingFamily Φ') (hd : ∀ t ξ, HasDerivAt (Φ · ξ) (Φ' t ξ) t) :
+    Differentiable ℝ fun p : ℝ × V ↦ 𝓕⁻ (Φ p.1) p.2 := by
+  rintro ⟨t, x⟩
+  obtain ⟨S, hS, b, hb, hb', hbd⟩ := exists_dominated hΦ hΦ' t
+  exact differentiableAt_fourierInv_uncurry_of_dominated hS
+    (Eventually.of_forall hΦ.aestronglyMeasurable) (hΦ.integrable t) (hΦ'.aestronglyMeasurable t)
+    (ae_of_all _ hb') (ae_of_all _ hbd) hb (ae_of_all _ fun ξ s _ ↦ hd s ξ) x
+
+/-- **The directional derivatives.** If a rapidly decreasing family has a rapidly decreasing time
+derivative `Φ'`, the derivative of `(t, x) ↦ 𝓕⁻ (Φ t) x` at `p` in the direction `y` is the
+inverse Fourier integral of the symbol `y.1 • Φ' + 2πi ⟪ξ, y.2⟫ • Φ` of
+`TauCeti.IsRapidlyDecreasingFamily.directional`. -/
+theorem fderiv_fourierInv_apply (hΦ : IsRapidlyDecreasingFamily Φ)
+    (hΦ' : IsRapidlyDecreasingFamily Φ') (hd : ∀ t ξ, HasDerivAt (Φ · ξ) (Φ' t ξ) t)
+    (p y : ℝ × V) :
+    fderiv ℝ (fun p : ℝ × V ↦ 𝓕⁻ (Φ p.1) p.2) p y =
+      𝓕⁻ (fun ξ ↦ y.1 • Φ' p.1 ξ + (2 * π * I * inner ℝ ξ y.2 : ℂ) • Φ p.1 ξ) p.2 := by
+  obtain ⟨S, hS, b, hb, hb', hbd⟩ := exists_dominated hΦ hΦ' p.1
+  exact fderiv_fourierInv_uncurry_apply_of_dominated hS
+    (Eventually.of_forall hΦ.aestronglyMeasurable) (hΦ.integrable p.1)
+    (hΦ'.aestronglyMeasurable p.1) (ae_of_all _ hb') (ae_of_all _ hbd) hb
+    (ae_of_all _ fun ξ s _ ↦ hd s ξ) p.2 y
+
+end IsRapidlyDecreasingFamily
+
+open scoped SchwartzMap in
+/-- A family of Schwartz functions that is continuous into the Schwartz space is rapidly
+decreasing. -/
+theorem isRapidlyDecreasingFamily_schwartzMap {G : ℝ → 𝓢(V, E)} (hG : Continuous G) :
+    IsRapidlyDecreasingFamily fun t ξ ↦ G t ξ := by
+  refine ⟨continuous_eval.comp (hG.prodMap continuous_id), fun t n ↦ ?_⟩
+  obtain ⟨C, -, hC⟩ := (isCompact_closedBall t 1).exists_pow_mul_norm_le_of_continuousOn
+    hG.continuousOn n (volume : Measure V).integrablePower
+  exact ⟨_, (Measure.integrable_pow_neg_integrablePower volume).const_mul C,
+    Filter.mem_of_superset (Metric.closedBall_mem_nhds t one_pos) fun s hs ξ ↦ hC s hs ξ⟩
+
+end TauCeti
