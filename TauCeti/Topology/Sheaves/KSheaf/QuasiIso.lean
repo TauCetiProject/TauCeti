@@ -78,9 +78,9 @@ theorem LocallyBoundedBelow.mappingConeFunctor {X : TopCat.{w}} {C : Type*}
     [Category* C] [Abelian C] {F G : KPresheaf (CochainComplex C ℤ) X} (τ : F ⟶ G)
     (hF : F.LocallyBoundedBelow) (hG : G.LocallyBoundedBelow) :
     LocallyBoundedBelow (NatTrans.mappingConeFunctor τ) := by
-  intro x
-  obtain ⟨U, hU, N, hN⟩ := hF x
-  obtain ⟨V, hV, M, hM⟩ := hG x
+  refine locallyBoundedBelow_iff.2 fun x ↦ ?_
+  obtain ⟨U, hU, N, hN⟩ := hF.exists_mem_nhds x
+  obtain ⟨V, hV, M, hM⟩ := hG.exists_mem_nhds x
   refine ⟨U ∩ V, Filter.inter_mem hU hV, min (N - 1) M, fun L hL i hi ↦ ?_⟩
   exact exactAt_mappingCone _ rfl (hM L (hL.trans Set.inter_subset_right) i (by omega))
     (hN L (hL.trans Set.inter_subset_left) (i + 1) (by omega))

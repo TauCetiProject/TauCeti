@@ -99,6 +99,8 @@ object mapping to zero in a filtered colimit need not already map to zero at som
   vanishing on all compact sets.
 * `TopCat.KPresheaf.IsHomotopyKSheaf.isPure_of_isPure_pullback`: Pardon's Lemma A.5.5.
 * `TopCat.KPresheaf.IsPure.pullback`: pullback along an injective map preserves purity.
+* `TopCat.KPresheaf.LocallyBoundedBelow.pullback`: pullback along a continuous map preserves
+  locally bounded below cohomology.
 
 ## References
 
@@ -124,9 +126,38 @@ variable {C : Type u} [Category.{v} C] [Abelian C] {F : KPresheaf (CochainComple
 /-- The cohomology of a K-presheaf `F` of cochain complexes is *locally bounded below* if every
 point has a neighbourhood `U` and an integer `N` such that the cohomology of `F(K)` vanishes in
 degrees `≤ N` for every compact `K ⊆ U`. -/
-@[expose] def LocallyBoundedBelow (F : KPresheaf (CochainComplex C ℤ) X) : Prop :=
+def LocallyBoundedBelow (F : KPresheaf (CochainComplex C ℤ) X) : Prop :=
   ∀ x : X, ∃ U ∈ 𝓝 x, ∃ N : ℤ, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ N,
     (F.obj (op K)).ExactAt i
+
+omit [T2Space X] in
+/-- Unfolding characterisation of `TopCat.KPresheaf.LocallyBoundedBelow`. -/
+theorem locallyBoundedBelow_iff : F.LocallyBoundedBelow ↔
+    ∀ x : X, ∃ U ∈ 𝓝 x, ∃ N : ℤ, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ N,
+      (F.obj (op K)).ExactAt i :=
+  Iff.rfl
+
+omit [T2Space X] in
+/-- If the cohomology of `F` is locally bounded below, then every point `x` has a neighbourhood
+`U` and an integer `N` such that the cohomology of `F(K)` vanishes in degrees `≤ N` for every
+compact `K ⊆ U`. -/
+theorem LocallyBoundedBelow.exists_mem_nhds (hF : F.LocallyBoundedBelow) (x : X) :
+    ∃ U ∈ 𝓝 x, ∃ N : ℤ, ∀ K : Compacts X, (K : Set X) ⊆ U → ∀ i ≤ N,
+      (F.obj (op K)).ExactAt i :=
+  hF x
+
+omit [T2Space X] in
+/-- Locally bounded below cohomology is preserved by pullback along a continuous map: the
+preimage of a neighbourhood of `f x` on which the cohomology of `F` vanishes below `N` is a
+neighbourhood of `x` on which the cohomology of the pullback vanishes below `N`. -/
+theorem LocallyBoundedBelow.pullback {Y : TopCat.{w}} (f : X ⟶ Y)
+    {F : KPresheaf (CochainComplex C ℤ) Y} (hF : F.LocallyBoundedBelow) :
+    ((KPresheaf.pullback f).obj F).LocallyBoundedBelow := by
+  refine locallyBoundedBelow_iff.2 fun x ↦ ?_
+  obtain ⟨U, hU, N, hN⟩ := hF.exists_mem_nhds (f x)
+  exact ⟨f ⁻¹' U, f.hom.continuous.continuousAt hU, N, fun K hK i hi ↦ by
+    simpa only [pullback_obj_obj, unop_op] using
+      hN _ (by simpa [Compacts.coe_map] using hK) i hi⟩
 
 /-- A K-presheaf `F` of cochain complexes on a Hausdorff space is *pure* (Pardon,
 Definition A.5.1) if it is a homotopy K-sheaf, the cohomology of each stalk `F({x})` vanishes
@@ -277,7 +308,7 @@ theorem IsHomotopyKSheaf.exactAt_of_forall_exactAt_singleton_of_le
     {n : ℤ} (hn : ∀ x : X, ∀ i ≤ n, (F.obj (op {x})).ExactAt i) (K : Compacts X) {i : ℤ}
     (hi : i ≤ n) : (F.obj (op K)).ExactAt i := by
   refine hF.exactAt_of_forall_mem_nhds (n := n) (fun x ↦ ?_) K hi
-  obtain ⟨U, hU, N, hN⟩ := hlb x
+  obtain ⟨U, hU, N, hN⟩ := hlb.exists_mem_nhds x
   refine ⟨U, hU, fun K' hK' i' hi' ↦ ?_⟩
   -- near `x`, the vanishing propagates from degree `N` up to degree `n` through the stalks
   have step (k : ℕ) : ∀ i ≤ N + k, i ≤ n → ∀ K : Compacts X, (K : Set X) ⊆ U →
@@ -425,11 +456,7 @@ theorem IsPure.pullback [LocallyCompactSpace X] {f : X ⟶ Y} (hf : Function.Inj
   toIsHomotopyKSheaf := hF.toIsHomotopyKSheaf.pullback hf
   exactAt_singleton x i hi := by
     simpa [Compacts.map_singleton] using hF.exactAt_singleton (f x) hi
-  locallyBoundedBelow x := by
-    obtain ⟨U, hU, N, hN⟩ := hF.locallyBoundedBelow (f x)
-    exact ⟨f ⁻¹' U, f.hom.continuous.continuousAt hU, N, fun K hK i hi ↦ by
-      simpa only [pullback_obj_obj, unop_op] using
-        hN _ (by simpa [Compacts.coe_map] using hK) i hi⟩
+  locallyBoundedBelow := hF.locallyBoundedBelow.pullback f
 
 end Pullback
 
