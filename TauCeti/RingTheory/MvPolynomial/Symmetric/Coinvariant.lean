@@ -23,9 +23,10 @@ These descended operators give the coinvariant module for the nilHecke algebra.
 The coinvariant algebra is the base change of the polynomial ring along the augmentation of
 the symmetric polynomials. Accordingly, `PolynomialCoinvariant.basisOfSymmetric` sends a basis
 of the polynomial ring over the symmetric polynomials to a basis over the coefficients, made of
-the classes of the same vectors. With the Artin monomial basis this makes the coinvariant
-algebra in `n` variables free of rank `n!` over every commutative ring. Each variable is
-nilpotent there, with `n`-th power zero, by the Vieta expansion of `∏ⱼ (t + Xⱼ)`.
+the classes of the same vectors. Applied to the Artin monomial basis this gives
+`PolynomialCoinvariant.artinBasis`, so the coinvariant algebra in `n` variables is free of
+rank `n!` over every commutative ring. Each variable is nilpotent there, with `n`-th power zero,
+by the Vieta expansion of `∏ⱼ (t + Xⱼ)`.
 
 The comparison with the Hilbert ideal of the dual permutation representation is in
 `TauCeti.RepresentationTheory.SymmetricAlgebra.Coinvariant.Permutation`.
@@ -98,7 +99,7 @@ theorem X_pow_card_mem_symmetricAugmentationIdeal {R σ : Type*} [CommRing R] [F
   have hmem : (-X i) ^ Fintype.card σ ∈ I := by
     rw [eq_neg_of_add_eq_zero_right h.symm]
     refine I.neg_mem (I.sum_mem fun k _ ↦ I.mul_mem_right _ (Ideal.subset_span
-      ⟨esymm_isSymmetric σ R _, by simp [constantCoeff_esymm]⟩))
+      ⟨esymm_isSymmetric σ R _, by simp⟩))
   rw [Nat.card_eq_fintype_card, ← neg_neg (X i), neg_pow]
   exact I.mul_mem_left _ hmem
 
@@ -278,30 +279,40 @@ section Finite
 
 variable (R σ) [Finite σ]
 
+/-- The Artin monomial basis of the coinvariant algebra over the coefficients: the classes of
+the Artin monomials in a chosen enumeration of the variables. -/
+def artinBasis : Module.Basis (ArtinExponent (Nat.card σ)) R (PolynomialCoinvariant R σ) :=
+  basisOfSymmetric (artinMonomialBasisOfEquiv R _ (Finite.equivFin σ).symm)
+
+/-- The Artin basis vector indexed by `a` is the class of the monomial with exponents `a i` in
+the enumerated variables. -/
+@[simp]
+theorem artinBasis_apply (a : ArtinExponent (Nat.card σ)) :
+    artinBasis R σ a = mk R σ (∏ i, X ((Finite.equivFin σ).symm i) ^ (a i : ℕ)) := by
+  rw [artinBasis, basisOfSymmetric_apply, artinMonomialBasisOfEquiv_apply]
+
 /-- The coinvariant algebra in finitely many variables is a free module over the
 coefficients. -/
 instance : Module.Free R (PolynomialCoinvariant R σ) :=
-  .of_basis (basisOfSymmetric (artinMonomialBasisOfEquiv R _ (Finite.equivFin σ).symm))
+  .of_basis (artinBasis R σ)
 
 /-- The coinvariant algebra in finitely many variables is a finite module over the
 coefficients. -/
 instance : Module.Finite R (PolynomialCoinvariant R σ) :=
-  .of_basis (basisOfSymmetric (artinMonomialBasisOfEquiv R _ (Finite.equivFin σ).symm))
+  .of_basis (artinBasis R σ)
 
 /-- Over a nonzero ring, the rank of the coinvariant algebra is the factorial of the number of
 variables. -/
 @[simp]
 theorem finrank_eq_factorial [Nontrivial R] :
     Module.finrank R (PolynomialCoinvariant R σ) = (Nat.card σ).factorial := by
-  rw [Module.finrank_eq_card_basis
-    (basisOfSymmetric (artinMonomialBasisOfEquiv R _ (Finite.equivFin σ).symm)),
-    card_artinExponent]
+  rw [Module.finrank_eq_card_basis (artinBasis R σ), card_artinExponent]
 
 variable {R σ}
 
 /-- Every variable is nilpotent in the coinvariant algebra: its power by the number of
 variables vanishes. -/
-theorem mk_X_pow_card (i : σ) : mk R σ (X i) ^ Nat.card σ = 0 := by
+theorem mk_X_pow_card_eq_zero (i : σ) : mk R σ (X i) ^ Nat.card σ = 0 := by
   rw [← map_pow, mk_eq_zero_iff]
   exact X_pow_card_mem_symmetricAugmentationIdeal i
 

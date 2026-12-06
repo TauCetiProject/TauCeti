@@ -201,7 +201,9 @@ instance instIsSimpleModulePolynomialCoinvariant {K : Type*} [Field K] :
     ⟨coinvariantRepresentation_surjective⟩
   let l : PolynomialCoinvariant K (Fin n) →ₛₗ[(coinvariantRepresentation K n).toRingHom]
       PolynomialCoinvariant K (Fin n) :=
-    { toFun := id, map_add' := fun _ _ ↦ rfl, map_smul' := fun _ _ ↦ rfl }
+    { toFun := id
+      map_add' := fun _ _ ↦ rfl
+      map_smul' := fun a q ↦ by simp [Module.End.smul_def] }
   exact (l.isSimpleModule_iff_of_bijective Function.bijective_id).2 inferInstance
 
 end TauCeti.NilHeckeAlgebra
@@ -217,7 +219,8 @@ variable {R : Type*} [CommRing R] {n ℓ : ℕ}
 private theorem coinvariantRepresentation_x_pow (h : n ≤ ℓ) (i : Fin n) :
     NilHeckeAlgebra.coinvariantRepresentation R n (NilHeckeAlgebra.x i) ^ ℓ = 0 := by
   rw [NilHeckeAlgebra.coinvariantRepresentation_x, LinearMap.pow_mulLeft,
-    pow_eq_zero_of_le h (by simpa using mk_X_pow_card (R := R) i), LinearMap.mulLeft_zero_eq_zero]
+    pow_eq_zero_of_le h (by simpa using mk_X_pow_card_eq_zero (R := R) i),
+    LinearMap.mulLeft_zero_eq_zero]
 
 variable (R) in
 /-- For `n ≤ ℓ`, the nilHecke action on the coinvariants factors through the level `ℓ`

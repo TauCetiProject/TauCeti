@@ -302,6 +302,7 @@ theorem MvPolynomial.esymm_eq_zero_of_card_lt {σ : Type*} [Fintype σ] {R : Typ
 
 /-- The constant coefficient of an elementary symmetric polynomial is `1` in degree zero and
 `0` in positive degree. -/
+@[simp]
 theorem MvPolynomial.constantCoeff_esymm {σ : Type*} [Fintype σ] {R : Type*} [CommSemiring R]
     (n : ℕ) : MvPolynomial.constantCoeff (MvPolynomial.esymm σ R n) = if n = 0 then 1 else 0 := by
   split_ifs with hn
