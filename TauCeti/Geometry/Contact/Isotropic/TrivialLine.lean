@@ -225,6 +225,9 @@ private theorem exists_partialDiffeomorph_of_opens {W : Opens M} {W' : Opens N}
     exact ⟨fun h₀ ↦ (e v).trans (by rw [h₀, mul_zero]),
       fun h₀ ↦ (mul_eq_zero.1 ((e v).symm.trans h₀)).resolve_left hh.ne'⟩
   · obtain ⟨h, hh, e⟩ := hβα (i' q) (hsrc ⟨q, rfl⟩)
+    -- The binder re-types `v : TangentSpace I (i q)` as a vector at `(i' q : M)`, so that `e` and
+    -- `hαk` apply to it. This is definitional because `TangentSpace I x` is `E` for every `x`,
+    -- even though `(i' q : M) = i q` holds only propositionally (`congrFun hi' q`).
     refine ⟨k' q * h * (k q)⁻¹, by have := hk₀ q; have := hk'₀ q; positivity,
       fun (v : TangentSpace I (i' q)) ↦ ?_⟩
     -- Along `i`, the differential of the lift is that of `φ₀`, and `σ'` is `k' β` along `j`.
@@ -286,6 +289,11 @@ theorem exists_partialDiffeomorph_comp_eq_comap_mfderiv_of_isHorizontalMap
     exists_isContactForm_eq_inv_mul hD' j hj hσ' hσ'₀ hσ'D
   rw [← hi'] at hCL hCω
   rw [← hj'] at hCL hCω
+  -- Below, `C q : TangentSpace I (i q) →L[ℝ] TangentSpace K (j q)` is applied to vectors at
+  -- `(i' q : M)` and passed to the form-level theorem as a map between the fibres at `i' q` and
+  -- `j' q`. The fibres agree definitionally because `TangentSpace I x` is `E` and
+  -- `TangentSpace K y` is `F` for all `x`, `y`; the base points `(i' q : M) = i q` and
+  -- `(j' q : N) = j q` agree only propositionally (`congrFun hi' q`, `congrFun hj' q`).
   -- `C` maps the Levi orthogonals of `α` to those of `β`, conformally with factor `c k / k'`.
   have hCL' (q : Q) (v : TangentSpace I (i' q)) (hv₀ : α.val (i' q) ![v] = 0)
       (hv₁ : ∀ t, mextDeriv α.val (i' q) ![mfderiv J I i' q t, v] = 0) :
