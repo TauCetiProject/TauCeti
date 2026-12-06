@@ -160,15 +160,12 @@ theorem comap_includeRight_primesOverOrderIsoFiber_apply (q : p.primesOver B) :
       (Algebra.TensorProduct.includeRight : B →ₐ[R] p.Fiber B) = q.val := by
   rw [← PrimeSpectrum.coe_primesOverOrderIsoFiber_symm_apply, OrderIso.symm_apply_apply]
 
-/-- The canonical extension of residue fields at a prime over `p`. -/
-noncomputable abbrev primesOverResidueAlgebra (q : p.primesOver B) :
-    Algebra p.ResidueField q.val.ResidueField :=
-  (Ideal.ResidueField.map p q.val (algebraMap R B) (q.val.over_def p)).toAlgebra
-
 private noncomputable def primesOverResidueFieldHom (q : p.primesOver B) :
-    @AlgHom p.ResidueField q.val.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField
-      _ _ _ (p.primesOverResidueAlgebra q) (IsLocalRing.ResidueField.algebra _) :=
-  letI := p.primesOverResidueAlgebra q
+    letI := Localization.AtPrime.algebraOfLiesOver p q.val
+    letI : Algebra p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
+      IsLocalRing.ResidueField.algebra _
+    q.val.ResidueField →ₐ[p.ResidueField] (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
+  letI := Localization.AtPrime.algebraOfLiesOver p q.val
   letI : Algebra p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
     IsLocalRing.ResidueField.algebra _
   let g : B →ₐ[R] p.Fiber B := Algebra.TensorProduct.includeRight
@@ -177,8 +174,11 @@ private noncomputable def primesOverResidueFieldHom (q : p.primesOver B) :
   have hc : f.comp (algebraMap p.ResidueField q.val.ResidueField) =
       algebraMap p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField := by
     ext r
-    simp only [f, RingHom.comp_apply, RingHom.algebraMap_toAlgebra,
-      Ideal.ResidueField.map_algebraMap, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom]
+    simp only [RingHom.comp_apply]
+    rw [← IsScalarTower.algebraMap_apply R p.ResidueField,
+      IsScalarTower.algebraMap_apply R B q.val.ResidueField]
+    simp only [f, Ideal.ResidueField.map_algebraMap, AlgHom.toRingHom_eq_coe,
+      AlgHom.coe_toRingHom]
     rw [g.commutes, ← IsScalarTower.algebraMap_apply R (p.Fiber B),
       ← IsScalarTower.algebraMap_apply R p.ResidueField]
   { f with commutes' := DFunLike.congr_fun hc }
@@ -192,12 +192,14 @@ private theorem primesOverResidueFieldHom_bijective (q : p.primesOver B) :
 /-- The residue field of a point in the affine fibre agrees with that of the corresponding
 prime of the source algebra. The equivalence is over the residue field of the base point. -/
 noncomputable def primesOverResidueFieldFiberEquiv (q : p.primesOver B) :
-    @AlgEquiv p.ResidueField q.val.ResidueField
-      (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField _ _ _ _
-      (p.primesOverResidueAlgebra q).toSMul (IsLocalRing.ResidueField.algebra _).toSMul :=
-  @AlgEquiv.ofBijective _ _ _ _ _ _ (p.primesOverResidueAlgebra q)
-    (IsLocalRing.ResidueField.algebra _) (p.primesOverResidueFieldHom q)
-    (p.primesOverResidueFieldHom_bijective q)
+    letI := Localization.AtPrime.algebraOfLiesOver p q.val
+    letI : Algebra p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
+      IsLocalRing.ResidueField.algebra _
+    q.val.ResidueField ≃ₐ[p.ResidueField] (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
+  letI := Localization.AtPrime.algebraOfLiesOver p q.val
+  letI : Algebra p.ResidueField (primesOverOrderIsoFiber R B p q).asIdeal.ResidueField :=
+    IsLocalRing.ResidueField.algebra _
+  AlgEquiv.ofBijective (p.primesOverResidueFieldHom q) (p.primesOverResidueFieldHom_bijective q)
 
 /-- The fibre residue-field equivalence is induced by the right inclusion into the tensor
 product. -/

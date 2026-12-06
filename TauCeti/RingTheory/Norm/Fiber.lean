@@ -13,8 +13,9 @@ public import TauCeti.RingTheory.Norm.Projective
 # Specialization of norms in affine fibres
 
 The norm in a finite affine fibre is a product of the norms in the residue fields of the
-primes over the base point, weighted by the lengths of the local rings of the fibre. For a
-finite projective algebra, this is the specialization of the norm in the base ring.
+primes over the base point, weighted by their ramification indices, which are the lengths of the
+local rings of the fibre. For a finite projective algebra, this is the specialization of the norm
+in the base ring.
 
 The specialization formula adapts AxiomMath/Mordell at revision
 `5678849972bbad0fb58362c61b553f413a33c86a`,
@@ -33,33 +34,36 @@ variable {R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
 variable (p : Ideal R) [p.IsPrime]
 
 /-- When the affine fibre is finite-dimensional, the norm of the image of an element in the
-fibre is the product of its residue-field norms weighted by the fibre lengths. -/
-theorem norm_fiber_tmul_eq_finprod_norm_pow_length
+fibre is the product of its residue-field norms weighted by the ramification indices. -/
+theorem norm_fiber_tmul_eq_finprod_norm_pow_ramificationIdx
     [Module.Finite p.ResidueField (p.Fiber S)] (s : S) :
     Algebra.norm p.ResidueField ((1 : p.ResidueField) ⊗ₜ[R] s) =
       ∏ᶠ q : p.primesOver S,
-        @Algebra.norm p.ResidueField q.val.ResidueField _ _ (p.primesOverResidueAlgebra q)
-          (algebraMap S q.val.ResidueField s) ^ (p.primesOverFiberLength q).toNat := by
+        letI := Localization.AtPrime.algebraOfLiesOver p q.val
+        Algebra.norm p.ResidueField (algebraMap S q.val.ResidueField s) ^
+          q.val.ramificationIdx R := by
   rw [TauCeti.Algebra.norm_eq_finprod_norm_residue_pow_length,
     ← finprod_comp_equiv (primesOverOrderIsoFiber R S p).toEquiv]
   refine finprod_congr fun q => ?_
-  rw [primesOverFiberLength_def]
-  have h := @Algebra.norm_eq_of_algEquiv p.ResidueField q.val.ResidueField
-    (primesOverOrderIsoFiber R S p q).asIdeal.ResidueField _ _ (p.primesOverResidueAlgebra q) _
-    (IsLocalRing.ResidueField.algebra _) (p.primesOverResidueFieldFiberEquiv q)
+  let := Localization.AtPrime.algebraOfLiesOver p q.val
+  let : Algebra p.ResidueField (primesOverOrderIsoFiber R S p q).asIdeal.ResidueField :=
+    IsLocalRing.ResidueField.algebra _
+  rw [← p.primesOverFiberLength_toNat q, p.primesOverFiberLength_def q]
+  have h := Algebra.norm_eq_of_algEquiv (p.primesOverResidueFieldFiberEquiv q)
     (algebraMap S q.val.ResidueField s)
   rw [p.primesOverResidueFieldFiberEquiv_apply_algebraMap q s] at h
   exact congrArg (· ^ _) h
 
 /-- For a finite projective algebra, the specialization of the base-ring norm at a prime
-is the product of the residue-field norms in its fibre with their local lengths. -/
-theorem algebraMap_projectiveNorm_eq_finprod_norm_pow_length [Module.Finite R S]
+is the product of the residue-field norms in its fibre weighted by their ramification indices. -/
+theorem algebraMap_projectiveNorm_eq_finprod_norm_pow_ramificationIdx [Module.Finite R S]
     [Module.Projective R S] (s : S) :
     algebraMap R p.ResidueField (Algebra.projectiveNorm R s) =
       ∏ᶠ q : p.primesOver S,
-        @Algebra.norm p.ResidueField q.val.ResidueField _ _ (p.primesOverResidueAlgebra q)
-          (algebraMap S q.val.ResidueField s) ^ (p.primesOverFiberLength q).toNat := by
+        letI := Localization.AtPrime.algebraOfLiesOver p q.val
+        Algebra.norm p.ResidueField (algebraMap S q.val.ResidueField s) ^
+          q.val.ramificationIdx R := by
   rw [← Algebra.projectiveNorm_baseChange_tmul, Algebra.projectiveNorm_eq_norm,
-    norm_fiber_tmul_eq_finprod_norm_pow_length]
+    norm_fiber_tmul_eq_finprod_norm_pow_ramificationIdx]
 
 end Ideal
