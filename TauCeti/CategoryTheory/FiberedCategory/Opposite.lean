@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.FiberedCategory.Cocartesian
 public import TauCeti.CategoryTheory.FiberedCategory.CartesianFunctor
+public import TauCeti.CategoryTheory.FiberedCategory.Fibered
 
 /-!
 # Opposite duality for fibered categories and opfibrations
@@ -63,6 +64,7 @@ lemma of_op {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) [p.op.IsHomLi
   have h := congrArg Quiver.Hom.unop (fac p.op f.op φ.op)
   simpa [Functor.op_map] using h
 
+/-- A morphism `φ.op` lifts `f.op` through `p.op` iff `φ` lifts `f` through `p`. -/
 @[simp]
 lemma op_iff {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) :
     p.op.IsHomLift f.op φ.op ↔ p.IsHomLift f φ :=
@@ -79,6 +81,7 @@ lemma of_unop {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b)
     p.op.IsHomLift f φ :=
   IsHomLift.op f.unop φ.unop
 
+/-- A morphism `φ.unop` lifts `f.unop` through `p` iff `φ` lifts `f` through `p.op`. -/
 @[simp]
 lemma unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) :
     p.IsHomLift f.unop φ.unop ↔ p.op.IsHomLift f φ :=
@@ -119,6 +122,8 @@ lemma IsCocartesian.of_isCartesian_op {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (�
       exact Quiver.Hom.op_inj
         (IsCartesian.map_uniq p.op f.op φ.op φ'.op χ.op (congrArg Quiver.Hom.op hχ₂))
 
+/-- A morphism `φ.op` is cartesian for `p.op` over `f.op` iff `φ` is cocartesian for `p` over
+`f`. -/
 @[simp]
 lemma isCartesian_op_iff {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) :
     p.op.IsCartesian f.op φ.op ↔ p.IsCocartesian f φ :=
@@ -130,6 +135,8 @@ instance IsCocartesian.unop_of_isCartesian {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ}
   have : p.op.IsCartesian f.unop.op φ.unop.op := ‹p.op.IsCartesian f φ›
   exact IsCocartesian.of_isCartesian_op f.unop φ.unop
 
+/-- A morphism `φ.unop` is cocartesian for `p` over `f.unop` iff `φ` is cartesian for `p.op`
+over `f`. -/
 @[simp]
 lemma isCocartesian_unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) :
     p.IsCocartesian f.unop φ.unop ↔ p.op.IsCartesian f φ :=
@@ -162,6 +169,8 @@ lemma IsCartesian.of_isCocartesian_op {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (�
       exact Quiver.Hom.op_inj
         (IsCocartesian.map_uniq p.op f.op φ.op φ'.op χ.op (congrArg Quiver.Hom.op hχ₂))
 
+/-- A morphism `φ.op` is cocartesian for `p.op` over `f.op` iff `φ` is cartesian for `p` over
+`f`. -/
 @[simp]
 lemma isCocartesian_op_iff {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) :
     p.op.IsCocartesian f.op φ.op ↔ p.IsCartesian f φ :=
@@ -173,6 +182,8 @@ instance IsCartesian.unop_of_isCocartesian {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ}
   have : p.op.IsCocartesian f.unop.op φ.unop.op := ‹p.op.IsCocartesian f φ›
   exact IsCartesian.of_isCocartesian_op f.unop φ.unop
 
+/-- A morphism `φ.unop` is cartesian for `p` over `f.unop` iff `φ` is cocartesian for `p.op`
+over `f`. -/
 @[simp]
 lemma isCartesian_unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) :
     p.IsCartesian f.unop φ.unop ↔ p.op.IsCocartesian f φ :=
@@ -250,6 +261,8 @@ lemma IsStronglyCocartesian.of_isStronglyCartesian_op {R S : 𝒮} {a b : 𝒳} 
       exact Quiver.Hom.op_inj
         (IsStronglyCartesian.map_uniq p.op f.op φ.op rfl φ'.op χ.op (congrArg Quiver.Hom.op hχ₂))
 
+/-- A morphism `φ.op` is strongly cartesian for `p.op` over `f.op` iff `φ` is strongly
+cocartesian for `p` over `f`. -/
 @[simp]
 lemma isStronglyCartesian_op_iff {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) :
     p.op.IsStronglyCartesian f.op φ.op ↔ p.IsStronglyCocartesian f φ :=
@@ -262,6 +275,8 @@ instance IsStronglyCocartesian.unop_of_isStronglyCartesian {R S : 𝒮ᵒᵖ} {a
   have : p.op.IsStronglyCartesian f.unop.op φ.unop.op := ‹p.op.IsStronglyCartesian f φ›
   exact IsStronglyCocartesian.of_isStronglyCartesian_op f.unop φ.unop
 
+/-- A morphism `φ.unop` is strongly cocartesian for `p` over `f.unop` iff `φ` is strongly
+cartesian for `p.op` over `f`. -/
 @[simp]
 lemma isStronglyCocartesian_unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) :
     p.IsStronglyCocartesian f.unop φ.unop ↔ p.op.IsStronglyCartesian f φ :=
@@ -297,6 +312,8 @@ lemma IsStronglyCartesian.of_isStronglyCocartesian_op {R S : 𝒮} {a b : 𝒳} 
       exact Quiver.Hom.op_inj
         (IsStronglyCocartesian.map_uniq p.op f.op φ.op rfl φ'.op χ.op (congrArg Quiver.Hom.op hχ₂))
 
+/-- A morphism `φ.op` is strongly cocartesian for `p.op` over `f.op` iff `φ` is strongly
+cartesian for `p` over `f`. -/
 @[simp]
 lemma isStronglyCocartesian_op_iff {R S : 𝒮} {a b : 𝒳} (f : R ⟶ S) (φ : a ⟶ b) :
     p.op.IsStronglyCocartesian f.op φ.op ↔ p.IsStronglyCartesian f φ :=
@@ -309,6 +326,8 @@ instance IsStronglyCartesian.unop_of_isStronglyCocartesian {R S : 𝒮ᵒᵖ} {a
   have : p.op.IsStronglyCocartesian f.unop.op φ.unop.op := ‹p.op.IsStronglyCocartesian f φ›
   exact IsStronglyCartesian.of_isStronglyCocartesian_op f.unop φ.unop
 
+/-- A morphism `φ.unop` is strongly cartesian for `p` over `f.unop` iff `φ` is strongly
+cocartesian for `p.op` over `f`. -/
 @[simp]
 lemma isStronglyCartesian_unop_iff {R S : 𝒮ᵒᵖ} {a b : 𝒳ᵒᵖ} (f : R ⟶ S) (φ : a ⟶ b) :
     p.IsStronglyCartesian f.unop φ.unop ↔ p.op.IsStronglyCocartesian f φ :=
@@ -406,28 +425,12 @@ lemma IsPreFibered.pushforwardObj_proj : p.obj (IsPreFibered.pushforwardObj ha f
 
 end Pushforward
 
-/-- A functor is fibered iff every morphism into the image of an object admits a strongly
-cartesian lift. -/
-lemma IsFibered.iff_exists_isStronglyCartesian (p : 𝒳 ⥤ 𝒮) :
-    p.IsFibered ↔
-      ∀ (a : 𝒳) (R : 𝒮) (f : R ⟶ p.obj a), ∃ (b : 𝒳) (φ : b ⟶ a), p.IsStronglyCartesian f φ := by
-  refine ⟨fun _ a R f => ?_, IsFibered.of_exists_isStronglyCartesian⟩
-  obtain ⟨b, φ, hφ⟩ := IsPreFibered.exists_isCartesian' (p := p) (a := a) (R := R) f
-  exact ⟨b, φ, inferInstance⟩
-
 /-- When `p.op` is fibered, every cocartesian morphism for `p` is strongly cocartesian. -/
 instance IsFibered.isStronglyCocartesian_of_isCocartesian (p : 𝒳 ⥤ 𝒮) [p.op.IsFibered]
     {R S : 𝒮} (f : R ⟶ S) {a b : 𝒳} (φ : a ⟶ b) [p.IsCocartesian f φ] :
     p.IsStronglyCocartesian f φ := by
   have : p.op.IsStronglyCartesian f.op φ.op := inferInstance
   exact IsStronglyCocartesian.of_isStronglyCartesian_op f φ
-
-/-- When `p.op` is fibered, cocartesian morphisms for `p` are closed under composition. -/
-instance IsFibered.isCocartesian_comp (p : 𝒳 ⥤ 𝒮) [p.op.IsFibered] {R S T : 𝒮} (f : R ⟶ S)
-    (g : S ⟶ T) {a b c : 𝒳} (φ : a ⟶ b) (ψ : b ⟶ c) [p.IsCocartesian f φ]
-    [p.IsCocartesian g ψ] : p.IsCocartesian (f ≫ g) (φ ≫ ψ) := by
-  have : p.op.IsCartesian (g.op ≫ f.op) (ψ.op ≫ φ.op) := inferInstance
-  exact IsCocartesian.of_isCartesian_op (f ≫ g) (φ ≫ ψ)
 
 /-- `p.op` is fibered iff `p.op` is prefibered and cocartesian morphisms for `p` are closed under
 composition. -/
@@ -516,8 +519,8 @@ end Opfibration
 namespace Fiber
 
 /-- The canonical functor `(Fiber p S)ᵒᵖ ⥤ Fiber p.op (op S)`. -/
--- The body is exposed so the inverse compositions with `unopFunctor` and `fiberInclusion` hold
--- by reflexivity.
+-- Exposed: the statements of `fiberInclusion_map_opFunctor_map`, `opEquivalence_unitIso`, and
+-- `opEquivalence_counitIso` only typecheck when `opFunctor` unfolds.
 @[expose]
 def opFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : (Fiber p S)ᵒᵖ ⥤ Fiber p.op (op S) where
   obj x := mk (congrArg op x.unop.property)
@@ -526,8 +529,8 @@ def opFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : (Fiber p S)ᵒᵖ ⥤ Fiber p.op 
     ⟨φ.unop.val.op, IsHomLift.op (𝟙 S) φ.unop.val⟩
 
 /-- The canonical functor `Fiber p.op (op S) ⥤ (Fiber p S)ᵒᵖ`. -/
--- The body is exposed so the inverse compositions with `opFunctor` and `fiberInclusion` hold
--- by reflexivity.
+-- Exposed: the statements of `fiberInclusion_map_unopFunctor_map`, `opEquivalence_unitIso`, and
+-- `opEquivalence_counitIso` only typecheck when `unopFunctor` unfolds.
 @[expose]
 def unopFunctor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : Fiber p.op (op S) ⥤ (Fiber p S)ᵒᵖ where
   obj x := op (mk (congrArg unop x.property))
@@ -575,8 +578,8 @@ lemma unopFunctor_comp_fiberInclusion (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
   rfl
 
 /-- The canonical equivalence `(Fiber p S)ᵒᵖ ≌ Fiber p.op (op S)`. -/
--- The body is exposed so the `functor`, `inverse`, `unitIso`, and `counitIso` fields simplify
--- directly.
+-- Exposed: the statements of `opEquivalence_unitIso` and `opEquivalence_counitIso` only
+-- typecheck when `opEquivalence` unfolds.
 @[expose]
 def opEquivalence (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : (Fiber p S)ᵒᵖ ≌ Fiber p.op (op S) where
   functor := opFunctor p S
@@ -642,8 +645,8 @@ namespace BasedFunctor
 variable {𝒳 : BasedCategory.{v₂, u₂} 𝒮} {𝒴 : BasedCategory.{v₃, u₃} 𝒮}
 
 /-- The opposite of a based functor `F : 𝒳 ⥤ᵇ 𝒴`, as a based functor `𝒳.op ⥤ᵇ 𝒴.op`. -/
--- The body is exposed so `F.op` agrees definitionally with `F.toFunctor.op`, identities, and
--- composites.
+-- Exposed: the statements of `BasedFunctor.op_map` and `BasedNatTrans.op_toNatTrans` only
+-- typecheck when `BasedFunctor.op` unfolds.
 @[expose]
 def op (F : 𝒳 ⥤ᵇ 𝒴) : 𝒳.op ⥤ᵇ 𝒴.op where
   toFunctor := F.toFunctor.op
@@ -725,9 +728,6 @@ namespace BasedNatTrans
 variable {𝒳 : BasedCategory.{v₂, u₂} 𝒮} {𝒴 : BasedCategory.{v₃, u₃} 𝒮}
 
 /-- The opposite of a based natural transformation `α : F ⟶ G`. -/
--- The body is exposed so `BasedNatTrans.op` agrees definitionally with `NatTrans.op`, identities,
--- and compositions.
-@[expose]
 def op {F G : 𝒳 ⥤ᵇ 𝒴} (α : F ⟶ G) : G.op ⟶ F.op where
   toNatTrans := NatTrans.op α.toNatTrans
   isHomLift' a := IsHomLift.op (𝟙 (𝒳.p.obj a.unop)) (α.toNatTrans.app a.unop)
@@ -740,13 +740,13 @@ lemma op_toNatTrans {F G : 𝒳 ⥤ᵇ 𝒴} (α : F ⟶ G) :
 @[simp]
 lemma op_id (F : 𝒳 ⥤ᵇ 𝒴) :
     BasedNatTrans.op (BasedNatTrans.id F) = BasedNatTrans.id F.op :=
-  rfl
+  (rfl)
 
 @[simp]
 lemma op_comp {F G H : 𝒳 ⥤ᵇ 𝒴} (α : F ⟶ G) (β : G ⟶ H) :
     BasedNatTrans.op (BasedNatTrans.comp α β) =
       BasedNatTrans.comp (BasedNatTrans.op β) (BasedNatTrans.op α) :=
-  rfl
+  (rfl)
 
 end BasedNatTrans
 
