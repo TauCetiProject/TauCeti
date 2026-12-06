@@ -33,7 +33,7 @@ self-dual part `α⁺ = (α + ⋆α) / 2` (`TauCeti.RoughForm.selfDualPart`) and
 projections `(1 ± ⋆) / 2` onto `Ω±`, and `Ω⁺ ⊕ Ω⁻` is all of the middle-degree forms.
 
 Since `⋆` is a pointwise isometry, self-dual and anti-self-dual covectors are orthogonal in every
-middle degree, and `⟨α, β⟩ = ⟨P⁺ α, P⁺ β⟩ + ⟨P⁻ α, P⁻ β⟩` (`|α|² = |α⁺|² + |α⁻|²`). In even
+middle degree, and `⟨α, β⟩ = ⟨P⁺ α, P⁺ β⟩ + ⟨P⁻ α, P⁻ β⟩` (`|α|² = |α⁺|² + |α⁻|²`). In every
 middle degree, the wedge square is `α ∧ α = (|α⁺|² - |α⁻|²) vol`. For the curvature `F` of a
 connection on a four-manifold this compares the integral of `F ∧ F`, a characteristic number, with
 the energies of `F⁺` and `F⁻`; the curvature equation of the Seiberg–Witten equations prescribes
@@ -90,7 +90,7 @@ The integrated energy identities and their applications to closed and exact form
   a self-dual, or anti-self-dual, form sees only the self-dual, or anti-self-dual, part.
 * `TauCeti.RoughForm.alternatingFormInner_self_eq_add`: `|α|² = |α⁺|² + |α⁻|²` pointwise in every
   middle degree.
-* `TauCeti.RoughForm.wedge_self_apply`: `α ∧ α = (|α⁺|² - |α⁻|²) vol` for even `k`.
+* `TauCeti.RoughForm.wedge_self_apply`: `α ∧ α = (|α⁺|² - |α⁻|²) vol` in every middle degree.
 * `TauCeti.RoughForm.map_proj_selfDualForms`, `TauCeti.RoughForm.map_proj_antiSelfDualForms`: the
   values at `x` of rough (anti-)self-dual forms are `selfDualSubspace o x` and
   `antiSelfDualSubspace o x`.
@@ -784,16 +784,6 @@ theorem isCompl_selfDualForms_antiSelfDualForms (hk : Even k) :
 
 /-! ### Pointwise orthogonality and the wedge square -/
 
-private theorem inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar
-    (φ γ : RoughForm I M ℝ k) :
-    (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ x) (γ x) • riemannianVolumeForm o x) =
-      φ.wedge (hodgeStar o rfl γ) := by
-  funext x
-  ext v
-  simpa only [Function.comp_def, Fin.cast_eq_self, finCongr_apply, _root_.smul_apply, smul_eq_mul,
-    wedge_def, wedgeWith_apply', ← ContinuousAlternatingMap.wedge_def] using
-    (wedge_hodgeStar_apply o rfl φ γ x v).symm
-
 /-- For a self-dual middle-degree form `γ`, the top form `⟨φ, γ⟩ vol` equals `φ ∧ γ`. -/
 theorem inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms
     (φ : RoughForm I M ℝ k) {γ : RoughForm I M ℝ k} (hγ : γ ∈ selfDualForms o) :
@@ -802,7 +792,7 @@ theorem inner_smul_riemannianVolumeForm_eq_wedge_of_mem_selfDualForms
   rw [inner_smul_riemannianVolumeForm_eq_wedge_hodgeStar, mem_selfDualForms.mp hγ]
 
 /-- For an anti-self-dual middle-degree form `γ`, the top form `⟨φ, γ⟩ vol` equals `φ ∧ (-γ)`. -/
-theorem inner_smul_riemannianVolumeForm_eq_wedge_of_mem_antiSelfDualForms
+theorem inner_smul_riemannianVolumeForm_eq_wedge_neg_of_mem_antiSelfDualForms
     (φ : RoughForm I M ℝ k) {γ : RoughForm I M ℝ k} (hγ : γ ∈ antiSelfDualForms o) :
     (fun x ↦ alternatingFormInner (TangentSpace I x) k (φ x) (γ x) • riemannianVolumeForm o x) =
       φ.wedge (-γ) := by
@@ -860,24 +850,21 @@ theorem alternatingFormInner_self_eq_add (α : RoughForm I M ℝ k) (x : M) :
 
 /-- **The wedge square of a middle-degree form**: `α ∧ α = (|α⁺|² - |α⁻|²) vol`, where `vol` is
 the Riemannian volume form. -/
-theorem wedge_self_apply (hk : Even k) (α : RoughForm I M ℝ k) (x : M)
+theorem wedge_self_apply (α : RoughForm I M ℝ k) (x : M)
     (v : Fin (k + k) → TangentSpace I x) :
     α.wedge α x v =
       (alternatingFormInner (TangentSpace I x) k (selfDualPart o α x) (selfDualPart o α x) -
         alternatingFormInner (TangentSpace I x) k (antiSelfDualPart o α x)
           (antiSelfDualPart o α x)) * riemannianVolumeForm o x v := by
-  rw [wedge_self_apply_eq_alternatingFormInner_hodgeStar o hk]
+  rw [wedge_self_apply_eq_alternatingFormInner_hodgeStar o]
   congr 1
-  -- Then `⟨α⁺ + α⁻, α⁺ - α⁻⟩ = |α⁺|² - |α⁻|²` by orthogonality.
-  have h := alternatingFormInner_selfDualPart_antiSelfDualPart o hk α α x
-  rw [alternatingFormInner_comm] at h
   have hα : α x = selfDualPart o α x + antiSelfDualPart o α x := by
     rw [← Pi.add_apply, selfDualPart_add_antiSelfDualPart]
   have hs : hodgeStar o rfl α x = selfDualPart o α x - antiSelfDualPart o α x := by
     rw [← Pi.sub_apply, selfDualPart_sub_antiSelfDualPart]
   rw [hs, hα]
-  simp only [map_add, map_sub, LinearMap.add_apply, h,
-    alternatingFormInner_selfDualPart_antiSelfDualPart o hk]
+  simp only [map_add, map_sub, LinearMap.add_apply]
+  rw [alternatingFormInner_comm (selfDualPart o α x) (antiSelfDualPart o α x)]
   ring
 
 /-! ### The fibres of `Λ⁺` and `Λ⁻` -/

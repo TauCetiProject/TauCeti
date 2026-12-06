@@ -154,7 +154,7 @@ theorem abelianDeformationOperator_eq_zero_iff (a : SmoothForm I M ℝ 1) :
   have hex : mextDerivₗ I 1 a ∈ exactForms I M (1 + 1) := by
     rw [exactForms_succ]
     exact LinearMap.mem_range_self _ a
-  exact SmoothForm.eq_zero_of_selfDualPart_eq_zero o even_two hex
+  exact SmoothForm.eq_zero_of_selfDualPart_eq_zero o hex
     (by simp only [compactlySupportedForms_eq_top, Submodule.mem_top]) h
 
 /-- On a closed oriented Riemannian four-manifold, the kernel of `T` consists of the closed and
