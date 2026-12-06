@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.FormalGroup.Height.Basic
 public import TauCeti.RingTheory.PowerSeries.Weierstrass.Charpoly
+import TauCeti.RingTheory.CanonicalSubmonoid.PowerSeries
 import TauCeti.RingTheory.FormalGroup.BaseChange
 import TauCeti.RingTheory.FormalGroup.NSMul.BaseChange
 import TauCeti.RingTheory.PowerSeries.Substitution
@@ -36,7 +37,7 @@ height one, it gives the rank `p ^ k` of `KU_p⁰(B C_{p ^ k})` over `ℤ_p`, wh
 the group algebra `ℤ_p[ℤ ⧸ p ^ k]` in `TauCeti.Iwasawa.levelEquiv`.
 
 The finiteness criterion and the rank formula for an arbitrary power series are
-`PowerSeries.finite_quotient_iff_map_residue_ne_zero` and
+`PowerSeries.mem_canonicalSubmonoid_iff_map_residue_ne_zero` and
 `PowerSeries.finrank_quotient_eq_toNat_order_map`.
 
 ## Main results
@@ -131,7 +132,8 @@ the residue field has finite height or `p ∤ m`. -/
 theorem finite_quotient_nsmulSeries_iff {m : ℕ} (hm : m ≠ 0) :
     Module.Finite A (A⟦X⟧ ⧸ Ideal.span {F.nsmulSeries m}) ↔
       (p ∣ m → (F.map (residue A)).height p ≠ ⊤) := by
-  rw [PowerSeries.finite_quotient_iff_map_residue_ne_zero, map_nsmulSeries]
+  refine TauCeti.mem_canonicalSubmonoid.symm.trans ?_
+  rw [PowerSeries.mem_canonicalSubmonoid_iff_map_residue_ne_zero, map_nsmulSeries]
   refine ⟨fun h hpm htop ↦ h (nsmulSeries_eq_zero_of_height_eq_top _ htop hpm), fun h h0 ↦ ?_⟩
   by_cases hpm : p ∣ m
   · obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (h hpm)
@@ -147,8 +149,8 @@ theorem free_quotient_nsmulSeries {m : ℕ} (hm : m ≠ 0)
     (hF : p ∣ m → (F.map (residue A)).height p ≠ ⊤) :
     Module.Free A (A⟦X⟧ ⧸ Ideal.span {F.nsmulSeries m}) :=
   PowerSeries.free_quotient_of_map_residue_ne_zero <|
-    PowerSeries.finite_quotient_iff_map_residue_ne_zero.mp
-      ((F.finite_quotient_nsmulSeries_iff hm).mpr hF)
+    PowerSeries.mem_canonicalSubmonoid_iff_map_residue_ne_zero.mp
+      (TauCeti.mem_canonicalSubmonoid.mpr ((F.finite_quotient_nsmulSeries_iff hm).mpr hF))
 
 /-- Over a complete local ring whose residue field has characteristic `p`, if the reduction of `F`
 has finite height `h`, then for `m ≠ 0` the quotient `A⟦X⟧ ⧸ ([m]_F)` is free over `A` of rank

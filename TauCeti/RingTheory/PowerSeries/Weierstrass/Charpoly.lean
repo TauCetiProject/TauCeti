@@ -12,7 +12,6 @@ public import Mathlib.RingTheory.PowerSeries.WeierstrassPreparation
 public import Mathlib.RingTheory.QuotSMulTop
 
 import TauCeti.RingTheory.AdjoinRoot.Minpoly
-import TauCeti.RingTheory.PowerSeries.Basic
 import TauCeti.RingTheory.PowerBasis
 import TauCeti.RingTheory.QuotSMulTop
 
@@ -41,9 +40,7 @@ distinguished polynomial of a torsion module `O⟦T⟧ ⧸ (g)` off the action o
 factor of `g`, and `T` acts on it with characteristic polynomial that distinguished factor.
 
 The degree of the distinguished factor is the order of the reduction of `g`, which is therefore
-the rank of `A⟦X⟧ ⧸ (g)`. If instead `g` reduces to zero, then `A⟦X⟧ ⧸ (g)` maps onto the power
-series over the residue field and is not finitely generated, so over a complete local ring
-`A⟦X⟧ ⧸ (g)` is finite over `A` exactly when `g` does not reduce to zero.
+the rank of `A⟦X⟧ ⧸ (g)`.
 
 ## Main definitions
 
@@ -67,13 +64,10 @@ series over the residue field and is not finitely generated, so over a complete 
   the distinguished factor `PowerSeries.weierstrassDistinguished g`.
 * `Polynomial.IsDistinguishedAt.isWeierstrassFactorizationAt`: a distinguished polynomial is its
   own Weierstrass factorization, so the results apply to `A⟦X⟧ ⧸ (f)` for distinguished `f`.
-* `PowerSeries.finite_quotient_iff_map_residue_ne_zero`: over a complete local ring, `A⟦X⟧ ⧸ (g)`
-  is finitely generated over `A` exactly when the reduction of `g` modulo the maximal ideal is
-  nonzero; `PowerSeries.not_finite_quotient_of_map_residue_eq_zero` is the converse half, over any
-  local ring.
 * `PowerSeries.free_quotient_of_map_residue_ne_zero` and
-  `PowerSeries.finrank_quotient_eq_toNat_order_map`: in that case `A⟦X⟧ ⧸ (g)` is free of rank the
-  order of the reduction of `g`.
+  `PowerSeries.finrank_quotient_eq_toNat_order_map`: over a complete local ring, if the reduction
+  of `g` modulo the maximal ideal is nonzero, then `A⟦X⟧ ⧸ (g)` is free of rank the order of that
+  reduction.
 
 ## References
 
@@ -202,32 +196,7 @@ theorem charpoly_lmul_mk_X_eq_weierstrassDistinguished [IsLocalRing A]
 
 section IsLocalRing
 
-variable [IsLocalRing A] {g : A⟦X⟧}
-
-/-- Over a local ring, if `g` reduces to zero modulo the maximal ideal, then `A⟦X⟧ ⧸ (g)` is not
-a finitely generated `A`-module. No completeness is needed. -/
-theorem not_finite_quotient_of_map_residue_eq_zero (hg : g.map (IsLocalRing.residue A) = 0) :
-    ¬ Module.Finite A (A⟦X⟧ ⧸ Ideal.span {g}) := by
-  intro _
-  let k := IsLocalRing.ResidueField A
-  have hker (a : A⟦X⟧) (ha : a ∈ Ideal.span {g}) : mapAlgHom (Algebra.ofId A k) a = 0 := by
-    obtain ⟨b, rfl⟩ := Ideal.mem_span_singleton'.mp ha
-    rw [map_mul, mapAlgHom_apply (Algebra.ofId A k) g, Algebra.toRingHom_ofId,
-      IsLocalRing.ResidueField.algebraMap_eq, hg, mul_zero]
-  have hsurj : Function.Surjective (Ideal.Quotient.liftₐ _ _ hker) :=
-    Ideal.Quotient.lift_surjective_of_surjective _ hker
-      (map_surjective _ IsLocalRing.residue_surjective)
-  have : Module.Finite A k⟦X⟧ := .of_surjective (Ideal.Quotient.liftₐ _ _ hker).toLinearMap hsurj
-  exact PowerSeries.not_finite (.of_restrictScalars_finite A k k⟦X⟧)
-
-variable [IsAdicComplete (IsLocalRing.maximalIdeal A) A]
-
-/-- Over a complete local ring, `A⟦X⟧ ⧸ (g)` is a finitely generated `A`-module exactly when the
-reduction of `g` modulo the maximal ideal is nonzero. -/
-theorem finite_quotient_iff_map_residue_ne_zero :
-    Module.Finite A (A⟦X⟧ ⧸ Ideal.span {g}) ↔ g.map (IsLocalRing.residue A) ≠ 0 :=
-  ⟨fun h hg ↦ not_finite_quotient_of_map_residue_eq_zero hg h, fun hg ↦
-    (g.isWeierstrassFactorization_weierstrassDistinguished_weierstrassUnit hg).finite_quotient⟩
+variable [IsLocalRing A] [IsAdicComplete (IsLocalRing.maximalIdeal A) A] {g : A⟦X⟧}
 
 /-- Over a complete local ring, if the reduction of `g` modulo the maximal ideal is nonzero, then
 `A⟦X⟧ ⧸ (g)` is a free `A`-module. -/
