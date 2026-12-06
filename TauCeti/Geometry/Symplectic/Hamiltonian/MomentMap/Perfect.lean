@@ -345,7 +345,7 @@ end Index
 
 section Level
 
-open AlgebraicTopology CategoryTheory Limits
+open AlgebraicTopology _root_.CategoryTheory _root_.CategoryTheory.Limits
 
 variable [SecondCountableTopology M] [∀ a, FiniteDimensional ℝ (F a)] [∀ a, (J a).Boundaryless]
   [∀ a, IsManifold (J a) ∞ (S a)] {i : ∀ a, SmoothEmbedding (J a) I' ∞ (S a) M}

@@ -59,7 +59,7 @@ noncomputable section
 
 namespace TauCeti.Examples.FilteredComplex
 
-open CategoryTheory Limits CochainComplex HomologicalComplex
+open _root_.CategoryTheory _root_.CategoryTheory.Limits CochainComplex HomologicalComplex
 
 variable {C : Type*} [Category* C] [Abelian C] {K : CochainComplex C ℤ}
 
