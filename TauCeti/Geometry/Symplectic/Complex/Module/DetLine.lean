@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Complex.Module.Hom
 public import TauCeti.Geometry.Symplectic.Prod.Basic
+public import TauCeti.LinearAlgebra.Determinant.Augmentation
 public import TauCeti.LinearAlgebra.Determinant.Complex.Complement
 public import TauCeti.LinearAlgebra.Determinant.Complex.Prod
 public import TauCeti.LinearAlgebra.Determinant.Sign
@@ -30,7 +31,11 @@ vector space `K` turns `J` into multiplication by `i`, then an element of the de
 `F` is complex positive exactly when its image in the real determinant line of `K` is complex
 positive (`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_iff_of_surjective`). So
 the complex orientation of a surjective complex-linear map can be read off any complex coordinates
-of its kernel.
+of its kernel. In particular, if `F` is augmented by finitely many conditions `g : V → K`, with
+`g ∘ J = i • g` and `F.prod g` bijective, the identification `det F ≃ det K` of the augmented map
+(`LinearMap.detLineEquivOfBijectiveProd`) sends complex positive elements to complex positive
+elements (`TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine.`
+`isComplexPositive_detLineEquivOfBijectiveProd`).
 
 When the kernel and cokernel of `F` are finite-dimensional, complex positive elements exist and
 any two differ by a positive factor, so they define an orientation of the determinant line of `F`
@@ -198,6 +203,24 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_iff_of_surjective
     ← LinearEquiv.detLineCongr_trans, he₂]
   -- The two sides differ only in the kernel of `L` viewed as that of `F`.
   exact Iff.rfl
+
+/-- **Complex-linear conditions preserve complex orientations.** Let `F` intertwine the almost
+complex structures `J` and `J'`, and let `g : V → K` be conditions with values in a
+finite-dimensional complex vector space, turning `J` into multiplication by `i`. If the augmented
+map `F.prod g` is bijective, the identification `det F ≃ det K`
+(`LinearMap.detLineEquivOfBijectiveProd`) sends complex positive elements of the determinant line
+of `F` to complex positive elements of `det K`. This is the almost complex counterpart of
+`LinearMap.IsComplexPositiveDetLine.isComplexPositive_detLineEquivOfBijectiveProd`. -/
+theorem IsComplexLinearMap.IsComplexPositiveDetLine.isComplexPositive_detLineEquivOfBijectiveProd
+    [FiniteDimensional ℝ K] {hF : IsComplexLinearMap J J' F} {g : V →ₗ[ℝ] K}
+    (hg : ∀ v, g (J v) = I • g v) (h : Function.Bijective (F.prod g)) {z : F.detLine}
+    (hz : hF.IsComplexPositiveDetLine z) :
+    IsComplexPositive (F.detLineEquivOfBijectiveProd g h z) := by
+  -- `F` is onto, and `g` maps its kernel isomorphically onto `K`, turning `J` into `i`.
+  rw [LinearMap.detLineEquivOfBijectiveProd_eq_detLineEquivOfSurjective_trans,
+    LinearEquiv.trans_apply]
+  refine (hF.isComplexPositiveDetLine_iff_of_surjective _ _ (fun v w hvw ↦ ?_) z).1 hz
+  simp [hvw, hg]
 
 /-! ### Complex modules -/
 
