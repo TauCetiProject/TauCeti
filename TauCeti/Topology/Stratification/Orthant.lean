@@ -82,13 +82,7 @@ theorem isManifoldBoundaryPair_univ_pi_nnreal (κ : Type*) [Finite κ] :
       exact isManifoldBoundaryPair_singleton _
     | succ m ih =>
       -- Split off the first coordinate: `ℝ≥0^(m + 1) ≃ ℝ≥0 × ℝ≥0^m`.
-      let φ : (Fin (m + 1) → ℝ≥0) ≃ₜ ℝ≥0 × (Fin m → ℝ≥0) :=
-        { toFun x := (x 0, Fin.tail x)
-          invFun p := Fin.cons p.1 p.2
-          left_inv x := Fin.cons_self_tail x
-          right_inv p := by simp
-          continuous_toFun := (continuous_apply 0).prodMk continuous_id.finTail
-          continuous_invFun := Continuous.finCons (A := fun _ ↦ ℝ≥0) continuous_fst continuous_snd }
+      let φ := (Fin.consEquivL ℝ≥0 fun _ : Fin (m + 1) ↦ ℝ≥0).toHomeomorph.symm
       convert (isManifoldBoundaryPair_univ_nnreal.prod ih).preimage_homeomorph φ using 1
       · simp
       · ext x
@@ -132,9 +126,7 @@ theorem preimage_orthantStratum_Iic (s : Set ι) :
 theorem preimage_orthantStratum_Iio (s : Set ι) :
     orthantStratum ⁻¹' Iio s = {x | (∀ i ∉ s, x i = 0) ∧ ∃ i ∈ s, x i = 0} := by
   ext x
-  rw [mem_preimage, mem_Iio, lt_iff_le_not_ge, ← mem_Iic, ← mem_preimage,
-    preimage_orthantStratum_Iic]
-  simp [subset_def, pos_iff_ne_zero]
+  simp [lt_iff_le_not_ge, subset_def, not_imp_comm]
 
 /-- **The face stratification of the orthant is cell-like** (Pardon, Example 6.1.4). For a finite
 type `ι`, the stratification of the orthant `ι → ℝ≥0` by its sets of positive coordinates, ordered
