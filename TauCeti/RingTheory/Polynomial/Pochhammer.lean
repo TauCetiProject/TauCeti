@@ -73,7 +73,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
 * `TauCeti.pow_eq_sum_stirlingSecond_mul_descPochhammer_eval`: in any ring, `x ^ m` is
   the sum of the falling factorials of degree `j` at `x` weighted by the Stirling numbers of the
   second kind `S(m, j)`.
-* `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`.
+* `TauCeti.ascPochhammer_add_eval`: `(x)ₖ₊ₘ = (x)ₖ (x + k)ₘ`, and
+  `TauCeti.ascPochhammer_succ_eval_left`: `(x)ₙ₊₁ = x (x + 1)ₙ`.
 * `TauCeti.ascPochhammer_eval_eq_prod_range`: `(x)ₙ = x (x + 1) ⋯ (x + n - 1)` as a product over
   `Finset.range n`.
 * `TauCeti.ascPochhammer_eval_neg_natCast`: `(−n)ₖ = (−1)ᵏ k! C(n, k)`, and
@@ -442,6 +443,12 @@ theorem ascPochhammer_add_eval [Semiring R] (x : R) (k m : ℕ) :
   | succ m ih =>
     rw [← add_assoc, ascPochhammer_succ_eval, ih, ascPochhammer_succ_eval, mul_assoc,
       Nat.cast_add, add_assoc]
+
+/-- `(x)ₙ₊₁ = x (x + 1)ₙ`: the rising factorial with its first factor split off, the
+counterpart of Mathlib's `ascPochhammer_succ_eval`, which splits off the last one. -/
+theorem ascPochhammer_succ_eval_left [Semiring R] (n : ℕ) (x : R) :
+    (ascPochhammer R (n + 1)).eval x = x * (ascPochhammer R n).eval (x + 1) := by
+  rw [ascPochhammer_succ_eval, ascPochhammer_eval_succ]
 
 /-- The rising factorial `(x)ₙ` is the product `x (x + 1) ⋯ (x + n - 1)` over
 `Finset.range n`, the ascending counterpart of `descPochhammer_eval_eq_prod_range`. -/

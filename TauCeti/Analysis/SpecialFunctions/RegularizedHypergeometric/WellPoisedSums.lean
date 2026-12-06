@@ -148,10 +148,10 @@ private lemma dixon_step (n : ℕ) (b c : R) {j : ℕ} (hj : j ≤ n) :
   · simp only [dixonTerm, dixonCert, Nat.sub_zero, pow_zero, Nat.choose_zero_right,
       Nat.cast_one, ascPochhammer_zero, eval_one, Nat.cast_zero, add_zero, sub_zero, one_mul,
       mul_one, zero_add, ascPochhammer_one, eval_X]
-    rw [show n + 2 = n + 1 + 1 from rfl, ascPochhammer_succ_eval (n + 1) b,
-      ascPochhammer_succ_eval (n + 1) c, ascPochhammer_succ_eval n b, ← ascPochhammer_eval_succ n b,
-      ascPochhammer_succ_eval n c, ← ascPochhammer_eval_succ n c]
-    push_cast
+    -- peel `(b)ₙ₊₂` and `(c)ₙ₊₂` down to `(b + 1)ₙ` and `(c + 1)ₙ`
+    simp only [show n + 2 = n + 1 + 1 from rfl, ascPochhammer_succ_eval_left (x := b),
+      ascPochhammer_succ_eval_left (x := c), ascPochhammer_succ_eval (k := b + 1),
+      ascPochhammer_succ_eval (k := c + 1)]
     ring
   obtain ⟨r, rfl⟩ : ∃ r, n = m + 1 + r := ⟨n - (m + 1), by omega⟩
   have e1 : m + 1 + r + 2 - (m + 1) = r + 1 + 1 := by omega
@@ -159,14 +159,11 @@ private lemma dixon_step (n : ℕ) (b c : R) {j : ℕ} (hj : j ≤ n) :
   have e3 : m + 1 + r - m = r + 1 := by omega
   obtain ⟨hP, hW, hV⟩ := choose_wz_relations (R := R) m r
   push_cast at hP hW hV
-  simp only [dixonTerm, dixonCert, e1, e2, e3]
-  rw [ascPochhammer_succ_eval (m + 1) b, ascPochhammer_succ_eval (m + 1) c,
-    ascPochhammer_succ_eval (r + 1) b, ascPochhammer_succ_eval (r + 1) c,
-    ascPochhammer_succ_eval m b, ← ascPochhammer_eval_succ m b, ascPochhammer_succ_eval m c,
-    ← ascPochhammer_eval_succ m c, ascPochhammer_succ_eval r b, ← ascPochhammer_eval_succ r b,
-    ascPochhammer_succ_eval r c, ← ascPochhammer_eval_succ r c, ascPochhammer_succ_eval m (b + 1),
-    ascPochhammer_succ_eval m (c + 1), ascPochhammer_succ_eval r (b + 1),
-    ascPochhammer_succ_eval r (c + 1), pow_succ]
+  -- peel every Pochhammer symbol down to `(b + 1)ₘ`, `(b + 1)ᵣ`, `(c + 1)ₘ` and `(c + 1)ᵣ`: at `b`
+  -- and `c` the first factor, at `b + 1` and `c + 1` the last one
+  simp only [dixonTerm, dixonCert, e1, e2, e3, pow_succ, ascPochhammer_succ_eval_left (x := b),
+    ascPochhammer_succ_eval_left (x := c), ascPochhammer_succ_eval (k := b + 1),
+    ascPochhammer_succ_eval (k := c + 1)]
   push_cast
   linear_combination (-1) ^ m * (ascPochhammer R m).eval (b + 1) *
       (ascPochhammer R r).eval (b + 1) * (ascPochhammer R m).eval (c + 1) *
@@ -252,37 +249,31 @@ private lemma watson_step (n : ℕ) (l c : R) {j : ℕ} (hj : j ≤ n) :
   · simp only [watsonTerm, watsonCert, Nat.sub_zero, pow_zero, Nat.choose_zero_right,
       Nat.cast_one, ascPochhammer_zero, eval_one, Nat.cast_zero, add_zero, sub_zero, one_mul,
       mul_one, zero_add]
-    rw [show n + 2 = n + 1 + 1 from rfl, ascPochhammer_succ_eval (n + 1) l,
-      ascPochhammer_succ_eval n l, ← ascPochhammer_eval_succ n l,
-      ascPochhammer_succ_eval (n + 1) (2 * c), ← ascPochhammer_eval_succ (n + 1) (2 * c),
-      ascPochhammer_succ_eval n (2 * c + 1), ← ascPochhammer_eval_succ n (2 * c + 1),
-      show 2 * c + 1 + 1 = 2 * (c + 1) by ring, show 2 * c + 2 = 2 * (c + 1) by ring]
-    simp only [ascPochhammer_one, eval_X]
-    push_cast
-    ring
+    -- peel down to `(l + 1)ₙ` and `(2c + 2)ₙ`: first factors at `l`, `2c` and `2c + 1`, last
+    -- factors elsewhere
+    simp only [show n + 2 = n + 1 + 1 from rfl, ascPochhammer_one, eval_X,
+      ascPochhammer_succ_eval_left (x := l), ascPochhammer_succ_eval_left (x := 2 * c),
+      ascPochhammer_succ_eval_left (x := 2 * c + 1)]
+    simp only [ascPochhammer_succ_eval]
+    ring_nf
   obtain ⟨r, rfl⟩ : ∃ r, n = m + 1 + r := ⟨n - (m + 1), by omega⟩
   have e1 : m + 1 + r + 2 - (m + 1) = r + 1 + 1 := by omega
   have e2 : m + 1 + r - (m + 1) = r := by omega
   have e3 : m + 1 + r - m = r + 1 := by omega
   obtain ⟨hP, hW, hV⟩ := choose_wz_relations (R := R) m r
   push_cast at hP hW hV
-  simp only [watsonTerm, watsonCert, e1, e2, e3]
+  simp only [watsonTerm, watsonCert, e1, e2, e3, pow_succ]
   push_cast
-  rw [show 2 * l + ((m : R) + 1 + r + 2) - 1 = 2 * l + (m + 1 + r) + 1 by ring,
-    show 2 * (l + 1) + ((m : R) + 1 + r) - 1 = 2 * l + (m + 1 + r) + 1 by ring,
-    show l + ((m : R) + 1) = l + 1 + m by ring, show l + 1 + ((m : R) + 1) = l + 1 + m + 1 by ring,
-    show 2 * c + ((m : R) + 1) + 2 = 2 * c + m + 1 + 1 + 1 by ring,
-    show 2 * (c + 1) + ((m : R) + 1) = 2 * c + m + 1 + 1 + 1 by ring,
-    show 2 * c + ((m : R) + 1) = 2 * c + m + 1 by ring,
-    show 2 * c + (m : R) + 2 = 2 * c + m + 1 + 1 by ring,
-    ascPochhammer_succ_eval (m + 1) (2 * l + ((m : R) + 1 + r) + 1),
-    ascPochhammer_succ_eval m (2 * l + ((m : R) + 1 + r) + 1), ascPochhammer_succ_eval (m + 1) c,
-    ascPochhammer_succ_eval m c, ← ascPochhammer_eval_succ m c, ascPochhammer_succ_eval m (c + 1),
-    ascPochhammer_succ_eval (r + 1) (l + 1 + m), ascPochhammer_succ_eval r (l + 1 + m),
-    ← ascPochhammer_eval_succ r (l + 1 + m), ascPochhammer_succ_eval (r + 1) (2 * c + m + 1),
-    ← ascPochhammer_eval_succ (r + 1) (2 * c + m + 1),
-    ascPochhammer_succ_eval r (2 * c + m + 1 + 1), ← ascPochhammer_eval_succ r (2 * c + m + 1 + 1),
-    pow_succ]
+  -- split off first factors at the arguments `c`, `l + m + 1` and `2c + m + 1`, `2c + m + 2`,
+  -- whose shifts occur in the other summands, then peel everything else from the right down to
+  -- `(2l + m + r + 2)ₘ`, `(c + 1)ₘ`, `(l + m + 2)ᵣ` and `(2c + m + 3)ᵣ`
+  simp only [ascPochhammer_succ_eval_left (x := c),
+    ascPochhammer_succ_eval_left (x := l + ((m : R) + 1)),
+    ascPochhammer_succ_eval_left (x := l + 1 + (m : R)),
+    ascPochhammer_succ_eval_left (x := 2 * c + ((m : R) + 1)),
+    ascPochhammer_succ_eval_left (x := 2 * c + ((m : R) + 1) + 1),
+    ascPochhammer_succ_eval_left (x := 2 * c + (m : R) + 2)]
+  simp only [ascPochhammer_succ_eval]
   push_cast
   linear_combination (norm := ring_nf) (-1) ^ m *
       (ascPochhammer R m).eval (2 * l + ((m : R) + 1 + r) + 1) *
@@ -331,7 +322,10 @@ theorem sum_watson_odd (k : ℕ) (l c : R) :
           (ascPochhammer R (2 * k + 1 - j)).eval (2 * c + j)) = 0 := by
   induction k generalizing l c with
   | zero =>
-    simp [sum_range_succ]
+    simp only [mul_zero, zero_add, Nat.reduceAdd, Nat.cast_zero, add_zero, sum_range_succ,
+      range_one, sum_singleton, pow_zero, Nat.choose_succ_self_right, Nat.cast_one, mul_one,
+      ascPochhammer_zero, eval_one, tsub_zero, ascPochhammer_one, eval_X, one_mul, pow_one,
+      Nat.choose_self, neg_mul, tsub_self]
     ring
   | succ k ih =>
     have h := sum_watsonTerm_add_two (2 * k + 1) l c
@@ -415,13 +409,11 @@ private lemma dzrbasjan_step (n : ℕ) (a d : R) (k : ℕ) :
   have hR := congrArg (Nat.cast : ℕ → R) (Nat.choose_succ_right_eq (i + 1 + r) i)
   rw [e3] at hR
   push_cast at hP hR
-  simp only [dzrbasjanTerm, dzrbasjanCert, e1, e2, e3, show 2 * (r + 1) = 2 * r + 1 + 1 by ring]
-  rw [ascPochhammer_succ_eval i a, ascPochhammer_succ_eval i (1 - a),
-    ascPochhammer_succ_eval (2 * r + 1) (d + ((i + 1 : ℕ) : R)),
-    ascPochhammer_succ_eval (2 * r) (d + ((i + 1 : ℕ) : R)),
-    ascPochhammer_succ_eval (2 * r + 1) (d + i),
-    ← ascPochhammer_eval_succ (2 * r + 1) (d + i),
-    ascPochhammer_succ_eval (2 * r) (d + i + 1)]
+  simp only [dzrbasjanTerm, dzrbasjanCert, e1, e2, e3, show 2 * (r + 1) = 2 * r + 1 + 1 by ring,
+    ascPochhammer_succ_eval_left (x := d + i)]
+  -- after splitting off the first factor of `(d + i)₂ᵣ₊₂`, peel every Pochhammer symbol down to
+  -- `(a)ᵢ`, `(1 - a)ᵢ` and `(d + i + 1)₂ᵣ` by splitting off last factors
+  simp only [ascPochhammer_succ_eval]
   push_cast
   linear_combination (norm := ring_nf) (ascPochhammer R i).eval a *
       (ascPochhammer R i).eval (1 - a) * (ascPochhammer R (2 * r)).eval (d + i + 1) *
@@ -495,8 +487,8 @@ theorem terminatingSum_dixon_even (k : ℕ) (b c : K)
     terminatingSum [-(2 * k : K), b, c] [1 - b - 2 * k, 1 - c - 2 * k] (2 * k) =
       ((2 * k)! : K) * (ascPochhammer K k).eval (b + c + k) /
         ((k ! : K) * (ascPochhammer K k).eval (b + k) * (ascPochhammer K k).eval (c + k)) := by
-  have hb := left_ne_zero_of_mul (left_ne_zero_of_mul (left_ne_zero_of_mul h))
-  have hc := right_ne_zero_of_mul (left_ne_zero_of_mul (left_ne_zero_of_mul h))
+  simp only [mul_ne_zero_iff] at h
+  obtain ⟨⟨⟨hb, hc⟩, -⟩, -⟩ := h
   have hD := terminatingSum_dixon_mul (2 * k) b c hb hc
   rw [TauCeti.sum_dixon_even] at hD
   push_cast at hD
@@ -504,13 +496,14 @@ theorem terminatingSum_dixon_even (k : ℕ) (b c : K)
   have hs (x : K) : (ascPochhammer K (2 * k)).eval x =
       (ascPochhammer K k).eval x * (ascPochhammer K k).eval (x + k) := by
     rw [two_mul, TauCeti.ascPochhammer_add_eval]
-  simp only [hs] at hb hc hD
+  simp only [hs, mul_ne_zero_iff] at hb hc hD
+  obtain ⟨hb₁, hb₂⟩ := hb
+  obtain ⟨hc₁, hc₂⟩ := hc
   have hfac := congrArg (Nat.cast : ℕ → K) (Nat.centralBinom_mul_factorial_mul_factorial k)
   push_cast at hfac
   have hk : (k ! : K) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
-  rw [eq_div_iff (mul_ne_zero (mul_ne_zero hk (right_ne_zero_of_mul hb))
-    (right_ne_zero_of_mul hc))]
-  refine mul_right_cancel₀ (mul_ne_zero (left_ne_zero_of_mul hb) (left_ne_zero_of_mul hc)) ?_
+  rw [eq_div_iff (mul_ne_zero (mul_ne_zero hk hb₂) hc₂)]
+  refine mul_right_cancel₀ (mul_ne_zero hb₁ hc₁) ?_
   rw [← hfac]
   linear_combination (k ! : K) * hD
 
@@ -521,8 +514,8 @@ theorem terminatingSum_dixon_odd (k : ℕ) (b c : K)
     (h : (ascPochhammer K (2 * k + 1)).eval b * (ascPochhammer K (2 * k + 1)).eval c ≠ 0) :
     terminatingSum [-(2 * k + 1 : K), b, c] [1 - b - (2 * k + 1), 1 - c - (2 * k + 1)]
       (2 * k + 1) = 0 := by
-  have hD := terminatingSum_dixon_mul (2 * k + 1) b c (left_ne_zero_of_mul h)
-    (right_ne_zero_of_mul h)
+  obtain ⟨hb, hc⟩ := mul_ne_zero_iff.1 h
+  have hD := terminatingSum_dixon_mul (2 * k + 1) b c hb hc
   rw [TauCeti.sum_dixon_odd] at hD
   push_cast at hD
   exact (mul_eq_zero.1 hD).resolve_right h
@@ -575,10 +568,8 @@ theorem terminatingSum_watson_even (k : ℕ) (b c : K)
   push_cast at hfac hW
   rw [hL, hD] at h hW
   rw [show (1 - b) / 2 = 1 - l - k by rw [hl]; ring, show c + (1 - l - k) = c + 1 - l - k by ring]
-  have hP1 := left_ne_zero_of_mul (left_ne_zero_of_mul h)
-  have hP2 := right_ne_zero_of_mul (left_ne_zero_of_mul h)
-  have hC1 := right_ne_zero_of_mul (left_ne_zero_of_mul (right_ne_zero_of_mul h))
-  have hC2 := right_ne_zero_of_mul (right_ne_zero_of_mul h)
+  simp only [mul_ne_zero_iff] at h
+  obtain ⟨⟨hP1, hP2⟩, ⟨-, hC1⟩, hC2⟩ := h
   have hk : (k ! : K) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
   rw [eq_div_iff (mul_ne_zero hP2 hC2)]
   refine mul_right_cancel₀ (mul_ne_zero (mul_ne_zero (mul_ne_zero hP1
