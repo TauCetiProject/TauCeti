@@ -23,10 +23,12 @@ homotopy equivalence of the vertex complexes (`TauCeti.ChainHypercube.HomotopyEq
 The main result is the converse at the vertices: **a map of hypercubes whose vertex maps are
 homotopy equivalences is a homotopy equivalence of hypercubes**
 (`TauCeti.ChainHypercube.HomotopyEquiv.ofVertex`). The higher components of the inverse and of the
-two homotopies, along the diagonals of the cube, are constructed from the vertex data alone. This
-is the comparison principle for surgery hypercubes: replacing the vertex complexes of a hypercube
-by homotopy equivalent ones, through a map of hypercubes, does not change it up to homotopy
-equivalence, and in particular does not change the homotopy type of its total complex.
+two homotopies, along the diagonals of the cube, are constructed from the given map of hypercubes,
+the hypercube differentials and the vertex homotopy equivalences, without any additional higher
+homotopy data. This is the comparison principle for surgery hypercubes: replacing the vertex
+complexes of a hypercube by homotopy equivalent ones, through a map of hypercubes, does not change
+it up to homotopy equivalence, and in particular does not change the homotopy type of its total
+complex.
 
 The proof goes through the mapping cone. The cone of a map of hypercubes `F` is a hypercube on the
 vertex modules `C S × C' S` (`TauCeti.ChainHypercube.Hom.cone`), with the arrows

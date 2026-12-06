@@ -26,8 +26,9 @@ The mapping cone of a map `f : M → N` commuting with the endomorphisms is `M �
 endomorphism `(x, y) ↦ (-dM x, f x + dN y)` (`LinearMap.mappingCone`), which squares to zero
 when `dM` and `dN` do (`LinearMap.mappingCone_comp_self`). The mapping cone of a homotopy
 equivalence is contractible: it is a special contraction onto the zero module
-(`TauCeti.LinearHomotopyEquiv.coneContraction`). The contracting homotopy is the normalization of
-the homotopy
+(`TauCeti.LinearHomotopyEquiv.coneContraction`). The contracting homotopy is the normalization
+`K D K` (`TauCeti.LinearHomotopyEquiv.coneContraction_homotopy`), with `D` the cone endomorphism, of
+the homotopy `K` given by
 
 `(x, y) ↦ (g y + h x, -k y + φ (g y) + φ (h x))`,   `φ = k f - f h`,
 
@@ -46,6 +47,11 @@ homotopy equivalences (`TauCeti.Algebra.Homology.Hypercube.HomotopyEquiv`).
   contraction.
 * `TauCeti.LinearHomotopyEquiv.coneContraction`: the contraction of the mapping cone of a homotopy
   equivalence onto zero.
+
+## Main results
+
+* `TauCeti.LinearHomotopyEquiv.coneContraction_homotopy`: the explicit homotopy of the cone
+  contraction.
 
 ## References
 
@@ -176,6 +182,31 @@ noncomputable def coneContraction (hM : dM ∘ₗ dM = 0) (hN : dN ∘ₗ dN = 0
       dM_comp_homotopy_add_homotopy_comp_dM := by
         rw [e.mappingCone_comp_coneHomotopy_add, LinearMap.zero_comp, sub_zero] }
     (LinearMap.mappingCone_comp_self e.hom hM hN e.hom_comm)
+
+/-- The homotopy of the cone contraction `TauCeti.LinearHomotopyEquiv.coneContraction` is
+`K ∘ D ∘ K`, where `D` is the mapping cone endomorphism and
+`K (x, y) = (g y + h x, -k y + φ (g y) + φ (h x))` with `φ = k ∘ hom - hom ∘ h`. -/
+theorem coneContraction_homotopy (hM : dM ∘ₗ dM = 0) (hN : dN ∘ₗ dN = 0) :
+    (e.coneContraction hM hN).homotopy =
+      ((e.inv ∘ₗ LinearMap.snd R M N + e.homotopyHomInvId ∘ₗ LinearMap.fst R M N).prod
+          ((e.homotopyInvHomId ∘ₗ e.hom - e.hom ∘ₗ e.homotopyHomInvId) ∘ₗ
+              (e.inv ∘ₗ LinearMap.snd R M N + e.homotopyHomInvId ∘ₗ LinearMap.fst R M N) -
+            e.homotopyInvHomId ∘ₗ LinearMap.snd R M N)) ∘ₗ
+        LinearMap.mappingCone dM dN e.hom ∘ₗ
+        ((e.inv ∘ₗ LinearMap.snd R M N + e.homotopyHomInvId ∘ₗ LinearMap.fst R M N).prod
+          ((e.homotopyInvHomId ∘ₗ e.hom - e.hom ∘ₗ e.homotopyHomInvId) ∘ₗ
+              (e.inv ∘ₗ LinearMap.snd R M N + e.homotopyHomInvId ∘ₗ LinearMap.fst R M N) -
+            e.homotopyInvHomId ∘ₗ LinearMap.snd R M N)) := by
+  have hK : e.coneHomotopy =
+      (e.inv ∘ₗ LinearMap.snd R M N + e.homotopyHomInvId ∘ₗ LinearMap.fst R M N).prod
+        ((e.homotopyInvHomId ∘ₗ e.hom - e.hom ∘ₗ e.homotopyHomInvId) ∘ₗ
+            (e.inv ∘ₗ LinearMap.snd R M N + e.homotopyHomInvId ∘ₗ LinearMap.fst R M N) -
+          e.homotopyInvHomId ∘ₗ LinearMap.snd R M N) := by
+    refine LinearMap.ext fun x ↦ Prod.ext (by simp [coneHomotopy_apply]) ?_
+    simp [coneHomotopy_apply, conePhi_apply]
+    abel
+  rw [coneContraction, LinearContraction.normalize_homotopy, ← hK]
+  simp
 
 end LinearHomotopyEquiv
 
