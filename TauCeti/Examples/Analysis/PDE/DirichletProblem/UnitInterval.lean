@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.IntervalDomain
 public import TauCeti.Analysis.Sobolev.W1p.Interval.Trace
-import TauCeti.Analysis.PDE.DirichletProblem
+import TauCeti.Analysis.PDE.DirichletProblem.Poincare
 import TauCeti.Analysis.Sobolev.W1p.Interval.AbsolutelyContinuous
 
 /-!

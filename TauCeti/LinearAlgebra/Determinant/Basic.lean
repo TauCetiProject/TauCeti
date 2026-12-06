@@ -96,6 +96,8 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   the two factors is the product of the two determinants.
 * `Module.Basis.exists_prod_det_eq_sign_smul_mul`: the same up to sign for a family with exactly
   as many members in the first factor as the rank of the first factor.
+* `Module.Basis.det_reindex_self`, `Module.Basis.reindex_det_self`: a basis and its reordering by
+  a permutation `σ` have determinants the sign of `σ` in each other.
 * `Module.Basis.det_unique`: over an index type with a single element, the determinant of a
   family in a basis `b` is the coordinate in `b` of its single vector.
 * `Module.Basis.det_unique_smul`: over an index type with a single element, the single vector of
@@ -237,6 +239,18 @@ theorem exists_prod_det_eq_sign_smul_mul (b : Basis ι R M) (b' : Basis ι' R M'
   have h := (b.prod b').det.map_perm w σ
   rw [hσ, prod_det_sumElim] at h
   rw [h, smul_smul, Int.units_mul_self, one_smul]
+
+/-- Reordering a basis `b` by a permutation `σ` gives a family whose determinant in `b` is the sign
+of `σ`. -/
+theorem det_reindex_self (b : Basis ι R M) (σ : Equiv.Perm ι) :
+    b.det (b.reindex σ) = ((Equiv.Perm.sign σ : ℤ) : R) := by
+  rw [coe_reindex, AlternatingMap.map_perm, det_self, Equiv.Perm.sign_symm, Units.smul_def,
+    zsmul_one]
+
+/-- The determinant of a basis `b` in its reordering by a permutation `σ` is the sign of `σ`. -/
+theorem reindex_det_self (b : Basis ι R M) (σ : Equiv.Perm ι) :
+    (b.reindex σ).det b = ((Equiv.Perm.sign σ : ℤ) : R) := by
+  rw [det_reindex, AlternatingMap.map_perm, det_self, Units.smul_def, zsmul_one]
 
 /-- Over an index type with a single element, the determinant of a family `v` in a basis `b` is
 the coordinate in `b` of its single vector. This is `Matrix.det_unique` for `Module.Basis.det`. -/

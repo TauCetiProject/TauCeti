@@ -26,10 +26,12 @@ restriction along `φ : C' ⥤ C`.
   extension class of a 1-cocycle in `Ext¹(F, G)` and in `TotalExt F G`.
 * `TauCeti.FunctorCocycle.extClass_comp_mk₀`: comparison with an arbitrary short exact
   sequence `S` via an objectwise section whose failure of naturality is measured by `D`.
-* `TauCeti.FunctorCocycle.extClass_naturality`: naturality of `D.extClass` under natural
-  transformations intertwining two 1-cocycles.
-* `TauCeti.FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft`: compatibility of
-  `D.extClass` with restriction along a functor `φ : C' ⥤ C`.
+* `TauCeti.FunctorCocycle.extClass_naturality`, `TauCeti.FunctorCocycle.totalExtClass_naturality`:
+  naturality of `D.extClass` and `D.totalExtClass` under natural transformations intertwining two
+  1-cocycles.
+* `TauCeti.FunctorCocycle.mapExactFunctor_extClass_whiskeringLeft`,
+  `TauCeti.FunctorCocycle.map_totalExtClass_whiskeringLeft`: compatibility of `D.extClass` and
+  `D.totalExtClass` with restriction along a functor `φ : C' ⥤ C`.
 * `TauCeti.FunctorCocycle.mk₀_comp_extClass_eq_zero_of_coboundary`: pullback of `D.extClass`
   along a coboundary trivialization vanishes.
 
@@ -108,6 +110,26 @@ theorem mapExactFunctor_extClass_whiskeringLeft {C' : Type u₃} [Category.{v₃
     (fun c ↦ by simp)
     (fun {c d} f ↦ by simpa using D.extensionInr_comp_map (φ.map f))
   simpa [extClass_def, Ext.mapExactFunctor_extClass] using h.symm
+
+/-- Naturality of `D.totalExtClass` under natural transformations intertwining two 1-cocycles. -/
+theorem totalExtClass_naturality {F' G' : C ⥤ 𝒜} (D' : FunctorCocycle F' G')
+    (α : F ⟶ F') (β : G ⟶ G')
+    (h_comm : ∀ {c d : C} (f : c ⟶ d), α.app c ≫ D'.component f = D.component f ≫ β.app d) :
+    TotalExt.comp D.totalExtClass (TotalExt.mk₀ β) =
+      TotalExt.comp (TotalExt.mk₀ α) D'.totalExtClass := by
+  rw [totalExtClass_def, D'.totalExtClass_def, TotalExt.mk₀, TotalExt.mk₀,
+    TotalExt.comp_of_of (h := add_zero 1), TotalExt.comp_of_of (h := zero_add 1)]
+  exact congrArg (DirectSum.of _ 1) (D.extClass_naturality D' α β h_comm)
+
+/-- Restricting `D.totalExtClass` along a functor `φ : C' ⥤ C` gives
+`(D.whiskerLeft φ).totalExtClass`. -/
+theorem map_totalExtClass_whiskeringLeft {C' : Type u₃} [Category.{v₃} C']
+    [HasExt.{w'} (C' ⥤ 𝒜)] (φ : C' ⥤ C) :
+    TotalExt.map ((Functor.whiskeringLeft C' C 𝒜).obj φ) D.totalExtClass =
+      (D.whiskerLeft φ).totalExtClass := by
+  rw [totalExtClass_def, (D.whiskerLeft φ).totalExtClass_def, TotalExt.map_of,
+    D.mapExactFunctor_extClass_whiskeringLeft φ]
+  dsimp only [Functor.whiskeringLeft_obj_obj]
 
 /-- If `α : F' ⟶ F` trivializes a 1-cocycle `D` as a coboundary via maps
 `u c : F'.obj c ⟶ G.obj c` (`u c ≫ G.map f = α.app c ≫ D.component f + F'.map f ≫ u d`), then

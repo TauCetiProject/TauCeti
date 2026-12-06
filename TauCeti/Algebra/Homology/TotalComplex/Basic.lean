@@ -41,6 +41,8 @@ compares the homology sequences of these short exact sequences.
 
 ## Main definitions and results
 
+* `HomologicalComplex₂.mono_ιTotal`: the inclusion of a summand into a total complex is a
+  monomorphism.
 * `HomologicalComplex₂.hasTotal_down_nat`: first-quadrant bicomplexes have total complexes.
 * `HomologicalComplex₂.totalAugmentation`: the chain map from the total complex induced by an
   augmentation of the column `0`.
@@ -97,6 +99,16 @@ universe v u
 namespace HomologicalComplex₂
 
 variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- The inclusion of a summand into a total complex is a monomorphism, split by the coproduct
+projection onto that summand. -/
+instance mono_ιTotal {I₁ I₂ I₁₂ : Type*} {c₁ : ComplexShape I₁} {c₂ : ComplexShape I₂}
+    (K : HomologicalComplex₂ C c₁ c₂) (c₁₂ : ComplexShape I₁₂) [TotalComplexShape c₁ c₂ c₁₂]
+    [DecidableEq I₁₂] [K.HasTotal c₁₂] (i₁ : I₁) (i₂ : I₂) (i₁₂ : I₁₂)
+    (h : ComplexShape.π c₁ c₂ c₁₂ (i₁, i₂) = i₁₂) : Mono (K.ιTotal c₁₂ i₁ i₂ i₁₂ h) := by
+  classical
+  exact SplitMono.mono ⟨Sigma.π (K.toGradedObject.mapObjFun (ComplexShape.π c₁ c₂ c₁₂) i₁₂)
+    ⟨(i₁, i₂), h⟩, Sigma.ι_π_eq_id _ _⟩
 
 /-- A first-quadrant bicomplex has a total complex as soon as finite coproducts exist. -/
 instance hasTotal_down_nat [HasFiniteCoproducts C]

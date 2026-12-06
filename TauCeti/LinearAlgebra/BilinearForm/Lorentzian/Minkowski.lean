@@ -29,7 +29,10 @@ Minkowski form is its underlying bilinear form.
 
 * `TauCeti.toBilinForm_lorentzForm`: the bilinear form of `lorentzForm` is `minkowskiForm E`.
 * `TauCeti.minkowskiForm_apply_self`: `minkowskiForm E v v = -v.1 ^ 2 + ‖v.2‖ ^ 2`.
-* `TauCeti.ker_minkowskiForm`: the Minkowski form has trivial radical, in every dimension.
+* `TauCeti.ker_minkowskiForm`, `TauCeti.nondegenerate_minkowskiForm`: the Minkowski form has
+  trivial radical, so it is nondegenerate, in every dimension.
+* `TauCeti.sigPos_minkowskiForm`, `TauCeti.sigNeg_minkowskiForm`: for finite-dimensional `E` it
+  has signature `(dim E, 1)`.
 * `TauCeti.isLorentzian_minkowskiForm`: the Minkowski form of a finite-dimensional inner product
   space is Lorentzian.
 * `TauCeti.isLorentzian_minkowskiForm_iff`: the Minkowski form is Lorentzian exactly when `E` is
@@ -106,6 +109,11 @@ theorem ker_minkowskiForm : LinearMap.ker (minkowskiForm E) = ⊥ := by
   have h2 : v.2 = 0 := by simpa using congr($hv' (0, v.2))
   exact Prod.ext h1 h2
 
+/-- The Minkowski form is nondegenerate, in every dimension. -/
+theorem nondegenerate_minkowskiForm : (minkowskiForm E).Nondegenerate :=
+  (LinearMap.BilinForm.isSymm_iff.1 isSymm_minkowskiForm).isRefl.nondegenerate_iff_separatingLeft.2
+    (LinearMap.separatingLeft_iff_ker_eq_bot.2 ker_minkowskiForm)
+
 /-- The Minkowski form of a finite-dimensional inner product space is Lorentzian: the time
 direction `(1, 0)` has square `-1` and the form is the inner product on its orthogonal complement
 `0 × E`. -/
@@ -116,6 +124,21 @@ theorem isLorentzian_minkowskiForm [FiniteDimensional ℝ E] : (minkowskiForm E)
   have hw2 : w.2 ≠ 0 := fun h ↦ hw0 (Prod.ext hw1 h)
   rw [minkowskiForm_apply_self, hw1]
   simpa using pow_pos (norm_pos_iff.mpr hw2) 2
+
+/-- The Minkowski form of a finite-dimensional inner product space has negative index one. -/
+@[simp]
+theorem sigNeg_minkowskiForm [FiniteDimensional ℝ E] :
+    sigNeg (minkowskiForm E).toQuadraticMap = 1 :=
+  isLorentzian_minkowskiForm.sigNeg_eq_one
+
+/-- The Minkowski form of a finite-dimensional inner product space `E` has positive index
+`dim E`: its signature is `(dim E, 1)`. -/
+@[simp]
+theorem sigPos_minkowskiForm [FiniteDimensional ℝ E] :
+    sigPos (minkowskiForm E).toQuadraticMap = Module.finrank ℝ E := by
+  have h := isLorentzian_minkowskiForm.sigPos_add_one (b := minkowskiForm E)
+  rw [Module.finrank_prod, Module.finrank_self, add_comm 1] at h
+  exact Nat.add_right_cancel h
 
 /-- The Minkowski form is Lorentzian exactly when the spatial factor is finite-dimensional. -/
 theorem isLorentzian_minkowskiForm_iff :

@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -88,6 +89,11 @@ theorem rowLen_eq_zero_iff {μ : YoungDiagram} {i : ℕ} : μ.rowLen i = 0 ↔ �
 theorem lt_colLen_zero_of_mem {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ μ) :
     i < μ.colLen 0 :=
   mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le j) h)
+
+/-- If the first row has length at most `d`, every cell has column index less than `d`. -/
+theorem snd_lt_of_rowLen_zero_le_of_mem {μ : YoungDiagram} {d : ℕ}
+    (hμ : μ.rowLen 0 ≤ d) {i j : ℕ} (h : (i, j) ∈ μ) : j < d :=
+  (mem_iff_lt_rowLen.mp h).trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hμ)
 
 /-- The empty Young diagram has no cells, so every row of it is empty. -/
 @[simp]
@@ -169,6 +175,13 @@ theorem card_eq_sum_range_rowLen (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0
   rw [sum_range_rowLen_eq_card_filter_fst]
   refine (congrArg Finset.card (Finset.filter_true_of_mem fun c hc => ?_)).symm
   exact (lt_colLen_zero_of_mem hc).trans_le hN
+
+/-- The sum of the column lengths of a Young diagram over any `k ≥ μ.rowLen 0` equals `μ.card`. -/
+theorem sum_colLen_eq_card (μ : YoungDiagram) {k : ℕ} (hk : μ.rowLen 0 ≤ k) :
+    ∑ j : Fin k, μ.colLen j = μ.card := by
+  rw [Fin.sum_univ_eq_sum_range, ← μ.card_transpose,
+    card_eq_sum_range_rowLen μ.transpose (by simpa using hk)]
+  simp only [rowLen_transpose]
 
 /-- **The cells of a Young diagram carrying a given property, counted row by row.**  The range of
 summation is any range of rows containing all of them, as in
@@ -424,6 +437,12 @@ theorem cells_eq_of_colLen_le_one {μ : YoungDiagram} (h : μ.colLen 0 ≤ 1) :
 theorem card_eq_rowLen_of_colLen_le_one {μ : YoungDiagram} (h : μ.colLen 0 ≤ 1) :
     μ.card = μ.rowLen 0 := by
   simp [YoungDiagram.card, cells_eq_of_colLen_le_one h]
+
+/-- Every column `j < μ.rowLen 0` of a Young diagram with at most one row has height `1`. -/
+theorem colLen_eq_one_of_colLen_le_one {μ : YoungDiagram} (h : μ.colLen 0 ≤ 1) {j : ℕ}
+    (hj : j < μ.rowLen 0) : μ.colLen j = 1 :=
+  le_antisymm ((μ.colLen_anti 0 j (Nat.zero_le _)).trans h)
+    (mem_iff_lt_colLen.mp (mem_iff_lt_rowLen.mpr hj))
 
 /-- The **content** of the cell `(i, j)`: its column index minus its row index, `j - i`. -/
 def cellContent (c : ℕ × ℕ) : ℤ := c.2 - c.1

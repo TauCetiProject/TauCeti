@@ -11,6 +11,8 @@ public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SelfDual
 import Mathlib.MeasureTheory.Integral.Pi
 import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Analysis.Complex.Circle.BigOperators
+import TauCeti.LinearAlgebra.Matrix.Dual.Basic
+import TauCeti.NumberTheory.LocalField.AddChar.Fourier
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
@@ -31,13 +33,18 @@ transform `finiteAdeleFourier` (measure `μ_f`, giving `Ô` mass one) the same p
 factor `|d_K|^(1/2)` (`finiteAdeleFourier_finprod`). The local transform fixes `1_{𝒪_v}` at every
 place not dividing the different (`adicCompletionSelfDualFourier_indicator_adicCompletionIntegers`),
 so the local transforms `𝓕_v f_v` are again `1_{𝒪_v}` for all but finitely many `v`
-(`eventually_adicCompletionSelfDualFourier_eq_indicator`).
+(`eventually_adicCompletionSelfDualFourier_eq_indicator`). The local transform takes locally
+constant compactly supported functions to locally constant compactly supported functions
+(`isLocallyConstant_adicCompletionSelfDualFourier`,
+`hasCompactSupport_adicCompletionSelfDualFourier`).
 
 The same holds on `𝔸_f^ι` for a finite type `ι`. At a finite place `v`, the transform on `K_v^ι`
 for `ψ_v`, the dot product and the product of the self-dual measures of `ψ_v` is
 `adicCompletionPiSelfDualFourier K ι v`; it takes `x ↦ ∏ᵢ gᵢ (xᵢ)` to `y ↦ ∏ᵢ 𝓕_v gᵢ (yᵢ)`
 (`adicCompletionPiSelfDualFourier_prod`), so it fixes `1_{𝒪_v^ι}` at every place not dividing the
-different (`adicCompletionPiSelfDualFourier_indicator_pi`). The swap of coordinates
+different (`adicCompletionPiSelfDualFourier_indicator_pi`), and it preserves locally constant
+compactly supported functions (`isLocallyConstant_adicCompletionPiSelfDualFourier`,
+`hasCompactSupport_adicCompletionPiSelfDualFourier`). The swap of coordinates
 `𝔸_f^ι ≃ Πʳ v, [K_v^ι, 𝒪_v^ι]` carries the product of the finite self-dual measures to the
 restricted product of the local product measures
 (`measurePreserving_addPiRestrictedProductContinuousAddEquiv_finiteAdeleSelfDualHaar`). So for
@@ -145,6 +152,22 @@ theorem eventually_adicCompletionSelfDualFourier_eq_indicator
   filter_upwards [hf, eventually_adicCompletionSelfDualFourier_indicator_adicCompletionIntegers K]
     with v hv hv'
   rw [hv, hv']
+
+/-- The self-dual transform at `v` of a compactly supported function on `K_v` is locally
+constant. -/
+theorem isLocallyConstant_adicCompletionSelfDualFourier {v : HeightOneSpectrum (𝓞 K)}
+    {f : v.adicCompletion K → ℂ} (hfc : HasCompactSupport f) :
+    IsLocallyConstant (adicCompletionSelfDualFourier K v f) := by
+  rw [adicCompletionSelfDualFourier_eq_fourierIntegral]
+  exact AddChar.isLocallyConstant_fourierIntegral continuous_adicCompletionAddChar _ hfc
+
+/-- The self-dual transform at `v` of a locally constant compactly supported function on `K_v` has
+compact support. -/
+theorem hasCompactSupport_adicCompletionSelfDualFourier {v : HeightOneSpectrum (𝓞 K)}
+    {f : v.adicCompletion K → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) :
+    HasCompactSupport (adicCompletionSelfDualFourier K v f) := by
+  rw [adicCompletionSelfDualFourier_eq_fourierIntegral]
+  exact AddChar.hasCompactSupport_fourierIntegral adicCompletionAddChar_ne_one _ hf hfc
 
 /-! ### Products over the places -/
 
@@ -314,6 +337,24 @@ theorem eventually_adicCompletionPiSelfDualFourier_eq_indicator
   filter_upwards [hf, eventually_adicCompletionPiSelfDualFourier_indicator_pi K ι]
     with v hv hv'
   rw [hv, hv']
+
+/-- The self-dual transform on `K_v^ι` of a compactly supported function is locally constant. -/
+theorem isLocallyConstant_adicCompletionPiSelfDualFourier {v : HeightOneSpectrum (𝓞 K)}
+    {f : (ι → v.adicCompletion K) → ℂ} (hfc : HasCompactSupport f) :
+    IsLocallyConstant (adicCompletionPiSelfDualFourier K ι v f) := by
+  rw [adicCompletionPiSelfDualFourier_eq_fourierIntegral]
+  exact VectorFourier.isLocallyConstant_fourierIntegral_of_hasCompactSupport
+    continuous_adicCompletionAddChar _ _ hfc
+
+/-- The self-dual transform on `K_v^ι` of a locally constant compactly supported function has
+compact support. -/
+theorem hasCompactSupport_adicCompletionPiSelfDualFourier {v : HeightOneSpectrum (𝓞 K)}
+    {f : (ι → v.adicCompletion K) → ℂ} (hf : IsLocallyConstant f) (hfc : HasCompactSupport f) :
+    HasCompactSupport (adicCompletionPiSelfDualFourier K ι v f) := by
+  rw [adicCompletionPiSelfDualFourier_eq_fourierIntegral]
+  exact VectorFourier.hasCompactSupport_fourierIntegral_of_isLocallyConstant
+    continuous_adicCompletionAddChar adicCompletionAddChar_ne_one
+    (TauCeti.dotProductBilin_isPerfPair _ ι).nondegenerate _ hf hfc
 
 /-! ### Products over the places on `𝔸_f^ι` -/
 

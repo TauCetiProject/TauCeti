@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.Topology.MetricSpace.ProperSpace
 import Mathlib.Topology.Order.Compact
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.MeasureTheory.Integral.BallRadius
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 
@@ -51,6 +52,12 @@ continuity of the energy `∫_{B_r(x) ∩ s} g` of a ball in its radius and cent
   centre. The scales tend to zero because the small balls about `z` eventually carry energy close
   to `m > a`; the centres tend to `z` because a ball away from `z` eventually carries little more
   than the energy of the limit there, which is less than `a`.
+* **The masses seen by the rescaled maps.** In a real normed space, if for small `r > 0` the
+  energies of the balls `B_{ε n r}(c n + ε n • w)` converge to a mass `m` plus a nonnegative term,
+  as they do at a bubbling point `w` of the rescaled maps, then `m ≤ a`
+  (`TauCeti.le_of_tendsto_setIntegral_ball_add_smul_of_setIntegral_ball_inter_le`), and `m` is at
+  most the limit of the energies of `B_δ(z) \ B_{ε n}(c n)` when `‖w‖ > 1`
+  (`TauCeti.le_of_tendsto_setIntegral_ball_add_smul_of_one_lt_norm`).
 
 ## References
 
@@ -259,5 +266,89 @@ theorem exists_setIntegral_ball_inter_eq_and_le_of_tendsto_setIntegral_ball [Pro
     (he n) inter_subset_right, (hc n hn).2.1]
 
 end SoftRescaling
+
+section RescaledBalls
+
+/-! ### The masses seen by the rescaled maps
+
+After a soft rescaling, the energy of the rescaled maps over the ball `B_r(w)` is the energy of the
+original maps over `B_{ε n r}(c n + ε n • w)`. The two lemmas below bound the mass `m` that these
+energies leave at a point `w` in the limit: by `a` at every point, since a ball of radius at most
+`ε n` carries at most `a`, and by the asymptotic energy outside `B_{ε n}(c n)` at a point outside
+the closed unit ball, whose small balls eventually lie outside `B_{ε n}(c n)`. -/
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [MeasurableSpace V]
+  [OpensMeasurableSpace V] {μ : Measure V} {e : ℕ → V → ℝ} {f : ℝ → ℝ} {ε : ℕ → ℝ} {c : ℕ → V}
+  {z₀ w : V} {δ m : ℝ}
+
+/-- **A rescaled point carries at most the captured energy.** Let `e n ≥ 0` be integrable on
+`B_δ(z₀)`, `δ > 0`, let `ε n → 0⁺` and `c n → z₀`, and suppose that eventually every ball of radius
+`ε n` centred in `closedBall z₀ δ` carries energy at most `a` in `B_δ(z₀)`, as the soft rescaling
+`TauCeti.exists_setIntegral_ball_inter_eq_and_le_of_tendsto_setIntegral_ball` provides. If for all
+small `r > 0` the energies of the balls `B_{ε n r}(c n + ε n • w)` converge to `m + f r` with
+`f r ≥ 0`, then `m ≤ a`. -/
+theorem le_of_tendsto_setIntegral_ball_add_smul_of_setIntegral_ball_inter_le {a : ℝ} (hδ : 0 < δ)
+    (he : ∀ n, IntegrableOn (e n) (ball z₀ δ) μ) (he0 : ∀ n, ∀ y ∈ ball z₀ δ, 0 ≤ e n y)
+    (hε : Tendsto ε atTop (𝓝[>] 0)) (hc : Tendsto c atTop (𝓝 z₀))
+    (hle : ∀ᶠ n in atTop, ∀ x ∈ closedBall z₀ δ, ∫ y in ball x (ε n) ∩ ball z₀ δ, e n y ∂μ ≤ a)
+    (hf : ∀ᶠ r in 𝓝[>] 0, 0 ≤ f r)
+    (hm : ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball (c n + ε n • w) (ε n * r), e n y ∂μ)
+      atTop (𝓝 (m + f r))) :
+    m ≤ a := by
+  obtain ⟨r, ⟨hfr, hmr⟩, hr⟩ := ((hf.and hm).and (Ioc_mem_nhdsGT one_pos)).exists
+  have hev : ∀ᶠ n in atTop, ∫ y in ball (c n + ε n • w) (ε n * r), e n y ∂μ ≤ a := by
+    filter_upwards [hε.eventually self_mem_nhdsWithin, eventually_ball_add_smul_subset_ball hδ
+      (tendsto_nhds_of_tendsto_nhdsWithin hε) hc w 1, hle] with n hn hsub hle
+    rw [mul_one] at hsub
+    have hsub' : ball (c n + ε n • w) (ε n * r) ⊆ ball (c n + ε n • w) (ε n) ∩ ball z₀ δ :=
+      fun y hy ↦ ⟨ball_subset_ball (mul_le_of_le_one_right hn.le hr.2) hy,
+        hsub (ball_subset_ball (mul_le_of_le_one_right hn.le hr.2) hy)⟩
+    refine (setIntegral_mono_set ((he n).mono_set inter_subset_right)
+      (ae_restrict_of_forall_mem (measurableSet_ball.inter measurableSet_ball)
+        fun y hy ↦ he0 n y hy.2) hsub'.eventuallySubset).trans
+      (hle _ (ball_subset_closedBall (hsub (mem_ball_self (by positivity)))))
+  linarith [le_of_tendsto hmr hev]
+
+/-- **A rescaled point outside the unit ball carries at most the outer energy.** Let `e n ≥ 0` be
+integrable on `B_δ(z₀)`, `δ > 0`, let `ε n → 0⁺` and `c n → z₀`, and suppose that the energy of
+`B_δ(z₀) \ B_{ε n}(c n)` converges to `b`, as for the soft rescaling
+`TauCeti.exists_setIntegral_ball_inter_eq_and_le_of_tendsto_setIntegral_ball`. If `1 < ‖w‖` and for
+all small `r > 0` the energies of the balls `B_{ε n r}(c n + ε n • w)` converge to `m + f r` with
+`f r ≥ 0`, then `m ≤ b`. -/
+theorem le_of_tendsto_setIntegral_ball_add_smul_of_one_lt_norm {b : ℝ} (hδ : 0 < δ)
+    (he : ∀ n, IntegrableOn (e n) (ball z₀ δ) μ) (he0 : ∀ n, ∀ y ∈ ball z₀ δ, 0 ≤ e n y)
+    (hε : Tendsto ε atTop (𝓝[>] 0)) (hc : Tendsto c atTop (𝓝 z₀))
+    (hout : Tendsto (fun n ↦ ∫ y in ball z₀ δ \ ball (c n) (ε n), e n y ∂μ) atTop (𝓝 b))
+    (hw : 1 < ‖w‖) (hf : ∀ᶠ r in 𝓝[>] 0, 0 ≤ f r)
+    (hm : ∀ᶠ r in 𝓝[>] 0, Tendsto (fun n ↦ ∫ y in ball (c n + ε n • w) (ε n * r), e n y ∂μ)
+      atTop (𝓝 (m + f r))) :
+    m ≤ b := by
+  have hrad : 0 < min 1 (‖w‖ - 1) := lt_min one_pos (sub_pos.mpr hw)
+  obtain ⟨r, ⟨hfr, hmr⟩, hr⟩ := ((hf.and hm).and (Ioo_mem_nhdsGT hrad)).exists
+  have hr1 : r < 1 := hr.2.trans_le (min_le_left _ _)
+  have hev : ∀ᶠ n in atTop,
+      ∫ y in ball (c n + ε n • w) (ε n * r), e n y ∂μ ≤
+        ∫ y in ball z₀ δ \ ball (c n) (ε n), e n y ∂μ := by
+    filter_upwards [hε.eventually self_mem_nhdsWithin, eventually_ball_add_smul_subset_ball hδ
+      (tendsto_nhds_of_tendsto_nhdsWithin hε) hc w 1] with n hn hsub
+    rw [mul_one] at hsub
+    -- A point of `B_{ε n r}(c n + ε n • w)` is farther than `ε n` from `c n`.
+    have hsub' : ball (c n + ε n • w) (ε n * r) ⊆ ball z₀ δ \ ball (c n) (ε n) := by
+      intro y hy
+      refine ⟨hsub (ball_subset_ball (mul_le_of_le_one_right hn.le hr1.le) hy), fun hyc ↦ ?_⟩
+      have h₁ : dist (c n + ε n • w) (c n) = ε n * ‖w‖ := by
+        rw [dist_eq_norm, add_sub_cancel_left, norm_smul, Real.norm_of_nonneg hn.le]
+      have h₂ := dist_triangle (c n + ε n • w) y (c n)
+      rw [mem_ball] at hy hyc
+      rw [dist_comm] at hy
+      have h₃ : ε n * (1 + r) < ε n * ‖w‖ :=
+        mul_lt_mul_of_pos_left (by linarith [hr.2.trans_le (min_le_right _ _)]) hn
+      nlinarith
+    exact setIntegral_mono_set ((he n).mono_set sdiff_subset)
+      (ae_restrict_of_forall_mem (measurableSet_ball.diff measurableSet_ball)
+        fun y hy ↦ he0 n y hy.1) hsub'.eventuallySubset
+  linarith [le_of_tendsto_of_tendsto hmr hout hev, hfr]
+
+end RescaledBalls
 
 end TauCeti

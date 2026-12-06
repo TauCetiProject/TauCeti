@@ -177,6 +177,19 @@ theorem summable_norm_mul_add_rpow (τ : ℍ) {r : ℝ} (hr : r < -2) :
       ((EisensteinSeries.summable_one_div_norm_rpow (by linarith)).mul_left _)
   simpa [comp_def] using (finTwoArrowEquiv ℤ).symm.summable_iff.2 h_vec
 
+/-- Split the sum of powers of lattice norms into the horizontal row and the positive rows.
+The negative rows give the same contribution by symmetry. -/
+theorem tsum_norm_mul_add_rpow_eq_sum_rows (τ : ℍ) {r : ℝ} (hr : r < -2) :
+    (∑' p : ℤ × ℤ, ‖p.1 * (τ : ℂ) + p.2‖ ^ r) =
+      2 * (∑' n : ℕ+, (n : ℝ) ^ r) + 2 * ∑' m : ℕ+, ∑' n : ℤ, ‖(m : ℂ) * τ + n‖ ^ r := by
+  let f (p : ℤ × ℤ) : ℝ := ‖p.1 * (τ : ℂ) + p.2‖ ^ r
+  have hf : Summable f := summable_norm_mul_add_rpow τ hr
+  have h_even : Function.Even fun m : ℤ ↦ ∑' n : ℤ, f (m, n) :=
+    fun m ↦ (tsum_comp_neg _).symm.trans (by simp [f, norm_neg_add])
+  rw [hf.tsum_prod, tsum_int_eq_zero_add_two_mul_tsum_pnat h_even hf.prod,
+    tsum_int_eq_zero_add_two_mul_tsum_pnat (fun n ↦ by simp [f]) (hf.prod_factor 0)]
+  simp [f, Real.zero_rpow (by linarith : r ≠ 0), two_smul, two_mul]
+
 /-- The term `|m τ + n + u|^(-2s)`, for `p = (m, n)` and a real shift `u`. -/
 private def shiftedTerm (τ : ℍ) (p : ℕ+ × ℤ) (s u : ℝ) : ℝ :=
   ‖p.1 * (τ : ℂ) + (ofReal u + p.2)‖ ^ (-2 * s)
@@ -230,17 +243,20 @@ private theorem continuousOn_tsum_meanError (τ : ℍ) :
   (tendstoUniformlyOn_sum_meanError τ).continuousOn (.of_forall fun _ ↦
     (continuous_finsetSum _ fun p _ ↦ continuous_meanError τ p).continuousOn)
 
+/-- Write a power of the norm of a point on a horizontal row in real coordinates. -/
+theorem norm_real_mul_add_rpow (τ : ℍ) (m t s : ℝ) :
+    ‖(m : ℂ) * τ + t‖ ^ (2 * s) = ((t + m * τ.re) ^ 2 + (m * τ.im) ^ 2) ^ s := by
+  rw [rpow_mul (norm_nonneg _), rpow_two, Complex.sq_norm, normSq_apply]
+  congr 1
+  simp [sq, add_comm t]
+
 /-- The term `|m τ + t|^(-2s)` as a rescaled Cauchy kernel in `t`, with `m τ = a + b i`. -/
 private theorem shiftedTerm_eq (τ : ℍ) (m : ℕ+) (s t : ℝ) :
     shiftedTerm τ (m, 0) s t = ((m * τ.im) ^ 2) ^ (-s) *
       (1 + (t + m * τ.re) ^ 2 / (m * τ.im) ^ 2) ^ (-s) := by
   rw [← mul_rpow (by positivity) (by positivity), mul_add, mul_one,
-    mul_div_cancel₀ _ (by positivity), shiftedTerm, show -2 * s = 2 * -s by ring,
-    rpow_mul (norm_nonneg _), rpow_two, Complex.sq_norm, normSq_apply]
-  congr 1
-  simp only [Int.cast_zero, add_zero, mul_re, natCast_re, coe_re, natCast_im, coe_im, zero_mul,
-    sub_zero, add_re, ofReal_re, mul_im, add_im, ofReal_im]
-  ring
+    mul_div_cancel₀ _ (by positivity), shiftedTerm, show -2 * s = 2 * -s by ring]
+  simpa [add_comm] using norm_real_mul_add_rpow τ m t (-s)
 
 /-- Euler's beta integral along the row `m`: `∫ |m τ + t|^(-2s) dt` over the real line equals
 `betaFactor (Im τ) s * m ^ (1 - 2s)`, and the integrand is integrable. -/
@@ -375,16 +391,9 @@ at `s = 1`; the equation is stated multiplied by `s - 1`. -/
 private theorem sub_one_mul_tsum_norm_rpow (τ : ℍ) {s : ℝ} (hs : s ∈ Ioo (1 : ℝ) 2) :
     (s - 1) * ∑' p : ℤ × ℤ, ‖p.1 * (τ : ℂ) + p.2‖ ^ (-2 * s) =
       (s - 1) * regularPart τ s + betaFactor τ.im s := by
-  -- Sum by rows: the row `0` is `2 ζ(2s)` (its term `n = 0` is `0 ^ (-2s) = 0`), and the rows
-  -- `m` and `-m` are equal.
   obtain ⟨hs_one, hs_two⟩ := hs
   have hs_mem : s ∈ Icc 1 2 := ⟨hs_one.le, hs_two.le⟩
   let f (p : ℤ × ℤ) : ℝ := ‖p.1 * (τ : ℂ) + p.2‖ ^ (-2 * s)
-  have hf : Summable f := summable_norm_mul_add_rpow τ (by linarith)
-  have h_row_zero : ∑' n : ℤ, f (0, n) = 2 * ((2 * s - 1)⁻¹ + (riemannZeta₀ (2 * s)).re) := by
-    rw [tsum_int_eq_zero_add_two_mul_tsum_pnat (fun n ↦ by simp [f]) (hf.prod_factor 0)]
-    simp [f, (TauCeti.hasSum_pnat_rpow_neg_inv_sub_one_add_riemannZeta₀_re (s := 2 * s)
-      (by linarith)).tsum_eq, (one_pos.trans hs_one).ne', mul_add]
   have h_rows_pos : HasSum (fun m : ℕ+ ↦ ∑' n : ℤ, f (m, n))
       (∑' p : ℕ+ × ℤ, meanError τ p s +
         betaFactor τ.im s * ((2 * s - 1 - 1)⁻¹ + (riemannZeta₀ (2 * s - 1)).re)) := by
@@ -396,15 +405,18 @@ private theorem sub_one_mul_tsum_norm_rpow (τ : ℍ) {s : ℝ} (hs : s ∈ Ioo 
     refine ((summable_meanError τ hs_mem).prod.hasSum.add
       (h_zeta.mul_left (betaFactor τ.im s))).congr_fun fun m ↦ ?_
     simpa [f, shiftedTerm] using (hasSum_shiftedTerm τ hs_mem m).tsum_eq
-  have h_even : Function.Even fun m : ℤ ↦ ∑' n : ℤ, f (m, n) :=
-    fun m ↦ (tsum_comp_neg _).symm.trans (by simp [f, norm_neg_add])
-  rw [hf.tsum_prod, tsum_int_eq_zero_add_two_mul_tsum_pnat h_even hf.prod, h_row_zero,
-    h_rows_pos.tsum_eq, show 2 * s - 1 - 1 = 2 * (s - 1) by ring, regularPart, two_smul]
+  simp only [f, Int.cast_natCast, neg_mul] at h_rows_pos
+  rw [tsum_norm_mul_add_rpow_eq_sum_rows τ (by linarith), neg_mul,
+    (TauCeti.hasSum_pnat_rpow_neg_inv_sub_one_add_riemannZeta₀_re (s := 2 * s)
+      (by linarith)).tsum_eq, h_rows_pos.tsum_eq,
+    show 2 * s - 1 - 1 = 2 * (s - 1) by ring, regularPart]
+  push_cast
   field [sub_ne_zero.2 hs_one.ne']
 
 /-! ### Kronecker's first limit formula -/
 
-private theorem im_div_norm_sq_rpow (τ : ℍ) (w : ℂ) (s : ℝ) :
+/-- Separate the powers of the height and lattice norm in the Epstein zeta summand. -/
+theorem im_div_norm_sq_rpow (τ : ℍ) (w : ℂ) (s : ℝ) :
     (τ.im / ‖w‖ ^ 2) ^ s = τ.im ^ s * ‖w‖ ^ (-2 * s) := by
   rw [div_rpow τ.im_pos.le (by positivity), ← rpow_natCast, ← rpow_mul (norm_nonneg _),
     neg_mul, rpow_neg (norm_nonneg _), div_eq_mul_inv]
@@ -417,6 +429,16 @@ theorem hasSum_epsteinZeta (τ : ℍ) {s : ℝ} (hs : 1 < s) :
     simp_rw [im_div_norm_sq_rpow]
     exact (summable_norm_mul_add_rpow τ (by linarith)).mul_left _
   exact h.hasSum
+
+/-- The Epstein series in row coordinates, with the origin omitted. -/
+theorem hasSum_epsteinZeta_div (z : ℍ) {s : ℝ} (hs : 1 < s) :
+    HasSum (fun p : ℤ × ℤ ↦ if p = 0 then 0 else z.im ^ s / ‖(p.1 : ℂ) * z + p.2‖ ^ (2 * s))
+      (epsteinZeta z s) := by
+  refine (z.hasSum_epsteinZeta hs).congr_fun fun p ↦ ?_
+  split_ifs with hp
+  · subst p
+    simp [Real.zero_rpow (by linarith : s ≠ 0)]
+  · rw [im_div_norm_sq_rpow, neg_mul, rpow_neg (norm_nonneg _), div_eq_mul_inv]
 
 /-- **Kronecker's first limit formula.** As `s` decreases to `1`, the real Epstein zeta function
 of the lattice `ℤ τ + ℤ` satisfies
