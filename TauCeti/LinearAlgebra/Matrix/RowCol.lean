@@ -14,8 +14,6 @@ public import Mathlib.LinearAlgebra.Matrix.RowCol
 with the same column replaced, when the new column of the right factor is `1` at that index and
 supported on a set of rows together with it. `Matrix.eq_transpose_of_fin_one` writes a matrix with
 one column as the transpose of the row matrix of that column.
-`Matrix.mul_replicateCol_col_zero_eq_zero_iff` identifies vanishing of
-`M * replicateCol Unit (v.col 0)` with `M * v = 0` for a one-column matrix `v`.
 -/
 
 public section
@@ -57,14 +55,5 @@ theorem eq_transpose_of_fin_one {m R : Type*} (A : Matrix m (Fin 1) R) :
   ext r c
   fin_cases c
   rfl
-
-/-- Multiplying `M` by `replicateCol Unit (v.col 0)` vanishes if and only if `M * v = 0`. -/
-theorem mul_replicateCol_col_zero_eq_zero_iff {m n R : Type*} [Fintype n]
-    [NonUnitalNonAssocSemiring R] {M : Matrix m n R} {v : Matrix n (Fin 1) R} :
-    M * replicateCol Unit (v.col 0) = 0 ↔ M * v = 0 := by
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · ext i b; obtain rfl : b = 0 := Fin.fin_one_eq_zero b
-    simpa [Matrix.mul_apply, replicateCol] using congrFun₂ h i ()
-  · ext i _; simpa [Matrix.mul_apply, replicateCol] using congrFun₂ h i 0
 
 end Matrix

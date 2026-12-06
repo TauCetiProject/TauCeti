@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 import TauCeti.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.RowCol
 
 /-!
 # One-vector unitary positions
@@ -16,30 +15,26 @@ import TauCeti.LinearAlgebra.Matrix.RowCol
 A **one-vector (`d = 0`) unitary position** `(v, i₀)` of `U(J)` in `U(J₁)` consists of a single
 column vector `v₀ = v.col 0` with `⟨v₀, v₀⟩ = ±1` (from `IsUnitaryPosition.gram_last`) and an
 isometry `i₀ : (n, J) → (N, J₁)` into its orthogonal complement. Under the extra hypothesis
-`⟨v₀, v₀⟩ = 1` (and `J₁.IsHermitian`), the framing matrix
-`w = fromCols i₀ (replicateCol Unit (v.col 0))` satisfies `wᴴ * J₁ * w = fromBlocks J 0 0 1`
-(`TauCeti.IsUnitaryPosition.gram_fromCols`).
+`⟨v₀, v₀⟩ = 1` (and `J₁.IsHermitian`), the framing matrix `w = fromCols i₀ v` satisfies
+`wᴴ * J₁ * w = fromBlocks J 0 0 1` (`TauCeti.IsUnitaryPosition.gram_fromCols`).
 
-Specializing the general `Matrix.unitaryGroupOf.fromBlocksInl` conjugation identities in
-`TauCeti/LinearAlgebra/Matrix/UnitaryGroup/OrthogonalSum.lean` to a one-vector column
-`v : Matrix (n ⊕ Unit) (Fin 1) K`, this file records the stabilizer characterization
-(`TauCeti.conj_fromBlocksInl_sub_one_mul_eq_zero`,
-`TauCeti.sub_one_mul_eq_zero_iff_exists_conj_fromBlocksInl`), the flag-lowering and induced-action
+Applying the general `Matrix.unitaryGroupOf.fromBlocksInl` conjugation identities in
+`TauCeti/LinearAlgebra/Matrix/UnitaryGroup/OrthogonalSum.lean` with the vector block indexed by
+`Fin 1` (so that `w.toCols₂ = v` directly), this file records the flag-lowering and induced-action
 properties (`TauCeti.lowersFlag_conj_fromBlocksInl_sub_one`,
 `TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`), and the compression identity
 `g * i₀ = i₀ * (i₀† * g * i₀)` for any `g ∈ U(J₁)` fixing `v`
-(`TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`).
+(`TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`). The stabilizer
+characterization itself is
+`Matrix.unitaryGroupOf.sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl`.
 
 ## Main results
 
-* `TauCeti.conj_fromBlocksInl_sub_one_mul_eq_zero`,
-  `TauCeti.sub_one_mul_eq_zero_iff_exists_conj_fromBlocksInl`: one-vector (`Fin 1`) stabilizer
-  characterization for `w * fromBlocksInl J D y * w⁻¹`.
 * `TauCeti.lowersFlag_conj_fromBlocksInl_sub_one`,
   `TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`: `w * fromBlocksInl J D g * w⁻¹ - 1` lowers
   the one-vector flag with sum `0` and induces `g - 1` on `i₀`.
-* `TauCeti.IsUnitaryPosition.gram_fromCols`: `fromCols i₀ (replicateCol Unit (v.col 0))` sends a
-  Hermitian ambient form `J₁` to `fromBlocks J 0 0 1` when `⟨v₀, v₀⟩ = 1`.
+* `TauCeti.IsUnitaryPosition.gram_fromCols`: `fromCols i₀ v` sends a Hermitian ambient form `J₁`
+  to `fromBlocks J 0 0 1` when `⟨v₀, v₀⟩ = 1`.
 * `TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`: any `g ∈ U(J₁)`
   fixing `v` satisfies `g * i₀ = i₀ * (i₀† * g * i₀)`.
 
@@ -63,59 +58,31 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
 
-/-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `replicateCol Unit (v.col 0)`,
-the conjugate `w * fromBlocksInl J D g * w⁻¹` fixes `v`. -/
-theorem conj_fromBlocksInl_sub_one_mul_eq_zero {J : Matrix n n K} {D : Matrix Unit Unit K}
-    {v : Matrix (n ⊕ Unit) (Fin 1) K} {w : unitaryGroupOf (fromBlocks J 0 0 D)}
-    (hw : ((w : GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K).toCols₂ =
-      replicateCol Unit (v.col 0))
-    (g : unitaryGroupOf J) :
-    ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
-        unitaryGroupOf (fromBlocks J 0 0 D)) :
-          GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K) - 1) * v = 0 :=
-  mul_replicateCol_col_zero_eq_zero_iff.mp
-    (hw ▸ unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂ w g)
-
-/-- When `D` is left-regular and `w ∈ U(fromBlocks J 0 0 D)` has second column block
-`replicateCol Unit (v.col 0)`, an element `g ∈ U(fromBlocks J 0 0 D)` fixes `v`
-(`(g - 1) * v = 0`) if and only if `g = w * fromBlocksInl J D y * w⁻¹` for some `y ∈ U(J)`. -/
-theorem sub_one_mul_eq_zero_iff_exists_conj_fromBlocksInl {J : Matrix n n K}
-    {D : Matrix Unit Unit K} (hD : IsLeftRegular D) {v : Matrix (n ⊕ Unit) (Fin 1) K}
-    {w : unitaryGroupOf (fromBlocks J 0 0 D)}
-    (hw : ((w : GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K).toCols₂ =
-      replicateCol Unit (v.col 0))
-    {g : unitaryGroupOf (fromBlocks J 0 0 D)} :
-    (((g : GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K) - 1) * v = 0 ↔
-      ∃ y : unitaryGroupOf J, w * unitaryGroupOf.fromBlocksInl J D y * w⁻¹ = g := by
-  rw [← mul_replicateCol_col_zero_eq_zero_iff, ← hw,
-    unitaryGroupOf.sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl hD w]
-
-/-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `replicateCol Unit (v.col 0)`,
-the difference `w * fromBlocksInl J D g * w⁻¹ - 1` lowers the one-vector flag `v` with sum `0`. -/
-theorem lowersFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K} {D : Matrix Unit Unit K}
-    {v : Matrix (n ⊕ Unit) (Fin 1) K} {w : unitaryGroupOf (fromBlocks J 0 0 D)}
-    (hw : ((w : GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K).toCols₂ =
-      replicateCol Unit (v.col 0))
+/-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `v`, the difference
+`w * fromBlocksInl J D g * w⁻¹ - 1` lowers the one-vector flag `v` with sum `0`. -/
+theorem lowersFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K} {D : Matrix (Fin 1) (Fin 1) K}
+    {v : Matrix (n ⊕ Fin 1) (Fin 1) K} {w : unitaryGroupOf (fromBlocks J 0 0 D)}
+    (hw : ((w : GL (n ⊕ Fin 1) K) : Matrix (n ⊕ Fin 1) (n ⊕ Fin 1) K).toCols₂ = v)
     (g : unitaryGroupOf J) :
     LowersFlag v
       ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
           unitaryGroupOf (fromBlocks J 0 0 D)) :
-            GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K) - 1) 0 :=
+            GL (n ⊕ Fin 1) K) : Matrix (n ⊕ Fin 1) (n ⊕ Fin 1) K) - 1) 0 :=
   lowersFlag_iff.mpr ⟨0, fun a ↦ a.elim0, by
-    rw [Matrix.mul_zero]; exact conj_fromBlocksInl_sub_one_mul_eq_zero hw g,
+    rw [Matrix.mul_zero, ← hw]; exact unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂ w g,
     Finset.sum_of_isEmpty _⟩
 
 /-- When `w ∈ U(fromBlocks J 0 0 D)` has first column block `i₀`, the difference
 `w * fromBlocksInl J D g * w⁻¹ - 1` induces `g - 1` on the image of `i₀`. -/
-theorem inducesModFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K} {D : Matrix Unit Unit K}
-    {v : Matrix (n ⊕ Unit) (Fin 1) K} {i₀ : Matrix (n ⊕ Unit) n K}
-    {w : unitaryGroupOf (fromBlocks J 0 0 D)}
-    (hw : ((w : GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K).toCols₁ = i₀)
+theorem inducesModFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K}
+    {D : Matrix (Fin 1) (Fin 1) K} {v : Matrix (n ⊕ Fin 1) (Fin 1) K}
+    {i₀ : Matrix (n ⊕ Fin 1) n K} {w : unitaryGroupOf (fromBlocks J 0 0 D)}
+    (hw : ((w : GL (n ⊕ Fin 1) K) : Matrix (n ⊕ Fin 1) (n ⊕ Fin 1) K).toCols₁ = i₀)
     (g : unitaryGroupOf J) :
     InducesModFlag v i₀
       ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
           unitaryGroupOf (fromBlocks J 0 0 D)) :
-            GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K) - 1)
+            GL (n ⊕ Fin 1) K) : Matrix (n ⊕ Fin 1) (n ⊕ Fin 1) K) - 1)
       (((g : GL n K) : Matrix n n K) - 1) :=
   inducesModFlag_iff.mpr ⟨0, by
     rw [Matrix.mul_zero, add_zero, ← hw]
@@ -123,20 +90,16 @@ theorem inducesModFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K} {D : Matrix
 
 omit [DecidableEq n] in
 /-- For a one-vector (`d = 0`) unitary position `(v, i₀)` of `J` in a Hermitian form `J₁` with
-`⟨v₀, v₀⟩ = 1`, the framing matrix `fromCols i₀ (replicateCol Unit (v.col 0))` pulls `J₁` back to
-`fromBlocks J 0 0 1`. -/
+`⟨v₀, v₀⟩ = 1`, the framing matrix `fromCols i₀ v` pulls `J₁` back to `fromBlocks J 0 0 1`. -/
 theorem IsUnitaryPosition.gram_fromCols {N : Type*} [Fintype N] {J₁ : Matrix N N K}
     {J : Matrix n n K} {v : Matrix N (Fin 1) K} {i₀ : Matrix N n K}
     (hP : IsUnitaryPosition J₁ J 0 v i₀) (hJ₁ : J₁.IsHermitian)
     (hnorm : (vᴴ * J₁ * v) 0 0 = 1) :
-    (fromCols i₀ (replicateCol Unit (v.col 0)))ᴴ * J₁ *
-        fromCols i₀ (replicateCol Unit (v.col 0)) =
-      fromBlocks J 0 0 (1 : Matrix Unit Unit K) := by
-  have h12 : i₀ᴴ * J₁ * replicateCol Unit (v.col 0) = 0 := by
-    ext a _; exact congrFun₂ hP.orthogonal a 0
-  have h22 : (replicateCol Unit (v.col 0))ᴴ * J₁ * replicateCol Unit (v.col 0) = 1 := by
-    ext _ _; exact hnorm
-  rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hP.isometry, h12, conjTranspose_zero, h22]
+    (fromCols i₀ v)ᴴ * J₁ * fromCols i₀ v = fromBlocks J 0 0 (1 : Matrix (Fin 1) (Fin 1) K) := by
+  have h22 : vᴴ * J₁ * v = 1 := by
+    ext a b; rw [Fin.fin_one_eq_zero a, Fin.fin_one_eq_zero b]; exact hnorm
+  rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hP.isometry, hP.orthogonal, conjTranspose_zero,
+    h22]
 
 /-- For a one-vector (`d = 0`) unitary position `(v, i₀)` of an invertible form `J` in `J₁`,
 any `g ∈ U(J₁)` fixing `v` satisfies `g * i₀ = i₀ * (i₀† * g * i₀)`. -/
