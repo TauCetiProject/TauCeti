@@ -20,7 +20,8 @@ and their images both converge along a nontrivial filter. On first-countable spa
 sequences suffice, and this sequential condition characterises closed partial maps,
 `LinearPMap.isClosed_iff_forall_tendsto`. Dually, a closed set
 containing the graph of the restriction of a partial map to a core contains its
-whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`, so on first-countable spaces every
+whole graph, `LinearPMap.HasCore.graph_subset_of_isClosed`. When the product of source and target
+is a Fréchet–Urysohn space, every
 vector of the domain is approached from the core together with its image,
 `LinearPMap.HasCore.exists_seq_tendsto`. The same approximation follows directly from graph
 density without a core or closedness assumption,
@@ -48,7 +49,7 @@ section GraphDensity
 variable {R E F : Type*} [Ring R]
   [AddCommGroup E] [AddCommGroup F] [Module R E] [Module R F]
   [TopologicalSpace E] [TopologicalSpace F]
-  [FirstCountableTopology E] [FirstCountableTopology F]
+  [FrechetUrysohnSpace (E × F)]
 
 /-- Graph density of a restriction approximates every original-domain vector together
 with its image, without closedness or closability of the original operator. -/
@@ -120,9 +121,10 @@ theorem HasCore.graph_subset_of_isClosed {A : E →ₗ.[R] F} {S : Submodule R E
     exact closure_minimal h hs
   · rwa [closure_def' hT]
 
-/-- **Approximation from a core.** On first-countable spaces, every vector `x` of the domain of
+/-- **Approximation from a core.** When the source-target product is Fréchet–Urysohn,
+every vector `x` of the domain of
 `A` is the limit of vectors `z n` of a core `S` with `A (z n) → A x`. -/
-theorem HasCore.exists_seq_tendsto [FirstCountableTopology E] [FirstCountableTopology F]
+theorem HasCore.exists_seq_tendsto [FrechetUrysohnSpace (E × F)]
     {A : E →ₗ.[R] F} {S : Submodule R E} (hS : A.HasCore S) (x : A.domain) :
     ∃ z : ℕ → A.domain, (∀ n, (z n : E) ∈ S) ∧ Tendsto (fun n ↦ (z n : E)) atTop (𝓝 x) ∧
       Tendsto (fun n ↦ A (z n)) atTop (𝓝 (A x)) := by

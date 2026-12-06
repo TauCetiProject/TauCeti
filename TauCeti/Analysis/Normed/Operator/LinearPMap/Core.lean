@@ -19,7 +19,8 @@ and its target is complete. Then `A.domain` is contained in `B.domain`. Closedne
 and completeness of its source or target are unnecessary, and no continuous scalar
 multiplication is required for this graph-density statement. The target spaces may differ.
 
-If `D` is graph-dense for both maps, both graphs are closed and both targets complete,
+If the action norms agree on `D`, `D` is graph-dense for both maps, both graphs are closed
+and both targets complete,
 the two original domains are equal and the action norms agree there. A shared core
 is a special case of these graph-density hypotheses.
 

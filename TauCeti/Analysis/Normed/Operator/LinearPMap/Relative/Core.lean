@@ -14,8 +14,9 @@ import Mathlib.Topology.MetricSpace.Cauchy
 /-!
 # Relative bounds on graph-dense restrictions and cores
 
-A submodule `D` contained in both `A.domain` and `B.domain` may be graph-dense in
-`A.domain` without `A` being closed. If the graph of `B` is closed, its target is complete,
+A submodule `D` contained in both `A.domain` and `B.domain` may satisfy that the graph
+of `A` lies in the closure of the graph of its restriction to `D`, without `A` being closed.
+If the graph of `B` is closed, its target is complete,
 and `‖B x‖ ≤ a * ‖x‖ + b * ‖A x‖` on `D`, the bound holds on the entire original domain
 of `A`, which is then contained in `B.domain`
 (`LinearPMap.isRelativelyBounded_of_graph_subset_closure`). The constants may have either
