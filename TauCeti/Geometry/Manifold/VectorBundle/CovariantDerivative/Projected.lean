@@ -31,7 +31,9 @@ induced on `End(V)`. When `P` is a field of projections, `P² = P`, it splits `V
   (`CovariantDerivative.projected_apply_of_apply_eq_self`), and on a section of the kernel,
   `P σ = 0`, it is `∇ᴾ σ = ∇ σ - P (∇ σ)`
   (`CovariantDerivative.projected_apply_of_apply_eq_zero`); so `∇ᴾ` preserves both summands.
-  These two identities hold for every differentiable `P`.
+  These two identities hold for every differentiable `P`. The complementary field `1 - P` has
+  the same projected connection (`CovariantDerivative.projected_one_sub`), so each statement on
+  the kernel of `P` is the corresponding statement on the image of `1 - P`.
 * if `∇` is metric and `P` is self-adjoint, so is the orthogonal splitting, and `∇ᴾ` is metric
   (`CovariantDerivative.IsMetricCompatible.projected`).
 
@@ -66,6 +68,7 @@ Ginzburg–Landau type.
 * `CovariantDerivative.projected_apply_of_apply_eq_self`,
   `CovariantDerivative.projected_apply_of_apply_eq_zero`: `∇ᴾ` is `P ∇` on the image of `P` and
   `(1 - P) ∇` on its kernel.
+* `CovariantDerivative.projected_one_sub`: `P` and `1 - P` have the same projected connection.
 * `CovariantDerivative.ContMDiffCovariantDerivative.projected`,
   `CovariantDerivative.IsMetricCompatible.projected`: `∇ᴾ` is smooth for smooth `P`, and metric
   for a metric `∇` and a field of orthogonal projections `P`.
@@ -143,6 +146,30 @@ theorem ContMDiffCovariantDerivative.projected [FiniteDimensional ℝ E] [T2Spac
     (contMDiff_hom cov cov hP).clm_bundle_flip
   exact hflip.sub_section ((hflip.clm_bundle_comp hP).const_smul_section)
 
+/-- The covariant derivative of the complementary field `1 - P` is `-∇P`. -/
+private theorem hom_one_sub (x : M) : cov.hom cov (1 - P) x = -cov.hom cov P x := by
+  have h1 : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y
+      ((1 : Π x : M, V x →L[ℝ] V x) y)) x :=
+    (TauCeti.contMDiff_id_endomorphism (n := ∞)).mdifferentiableAt (by simp)
+  by_cases hP : MDiffAt
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x
+  · rw [(cov.hom cov).isCovariantDerivativeOnUniv.sub h1 hP, Pi.one_def,
+      show cov.hom cov (fun _ ↦ 1) x = 0 from hom_id cov x, zero_sub]
+  · have hQ : ¬ MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y
+        ((1 - P) y)) x := fun hQ ↦ hP (by
+      simpa using mdifferentiableAt_sub_section h1 hQ)
+    rw [hom_eq_zero_of_not_mdifferentiableAt cov cov hP,
+      hom_eq_zero_of_not_mdifferentiableAt cov cov hQ, neg_zero]
+
+/-- The projected connections of `P` and of the complementary field `1 - P` agree. -/
+theorem projected_one_sub : cov.projected (1 - P) = cov.projected P := by
+  rw [projected, projected]
+  congr 1
+  ext x a v
+  simp only [projectedForm_apply, hom_one_sub, neg_apply, Pi.sub_apply, Pi.one_apply, sub_apply,
+    one_apply_eq_self, map_sub]
+  module
+
 /-- **The derivative of a field of projections.** Differentiating `P² = P` gives
 `(∇_v P)(P a) = (∇_v P) a - P ((∇_v P) a)`, that is `(∇P) P = (1 - P)(∇P)`. In particular
 `P (∇P) P = 0` (`CovariantDerivative.apply_hom_apply_apply_eq_zero`). -/
@@ -188,10 +215,11 @@ theorem projected_apply_of_apply_eq_zero {σ : Π x : M, V x} (hPσ : ∀ y, P y
       (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)) x)
     (hσ : MDiffAt (T% σ) x) (v : TangentSpace I x) :
     cov.projected P σ x v = cov σ x v - P x (cov σ x v) := by
-  have h := covariantDerivative_clm_apply cov cov hP hσ v
-  rw [show (fun y ↦ P y (σ y)) = 0 from funext hPσ, cov.zero, Pi.zero_apply, zero_apply] at h
-  rw [projected_apply, hPσ, map_zero, smul_zero, sub_zero, eq_neg_of_add_eq_zero_left h.symm]
-  abel
+  have h1 := (TauCeti.contMDiff_id_endomorphism (I := I) (F₁ := F) (V := V)
+    (n := ∞)).mdifferentiableAt (by simp) (x := x)
+  rw [← projected_one_sub, cov.projected_apply_of_apply_eq_self (P := 1 - P) (by simp [hPσ])
+    (mdifferentiableAt_sub_section h1 hP) hσ]
+  simp
 
 /-! ### Second covariant derivatives on the two summands -/
 
@@ -247,33 +275,11 @@ theorem secondCovariantDerivative_projected_of_apply_eq_zero {σ : Π x : M, V x
           cov.hom cov P x u (cov.hom cov P x v (σ x)) -
         P x (cov.secondCovariantDerivative covT σ x u v +
           cov.hom cov P x u (cov.hom cov P x v (σ x))) := by
-  have := ContMDiffCovariantDerivative.projected cov hP
-  obtain ⟨Y, hY, rfl⟩ := exists_contMDiff_section_eq I E ∞ v
-  have hPd (y : M) := hP.mdifferentiable (by simp) y
-  have hτ : CMDiff ∞ (T% fun y ↦ cov σ y (Y y)) := cov.contMDiff_apply hY (by simpa using hσ)
-  have hPτ : CMDiff ∞ (T% fun y ↦ P y (cov σ y (Y y))) := hP.clm_bundle_apply hτ
-  have hψ : (fun y ↦ cov.projected P σ y (Y y)) =
-      (fun y ↦ cov σ y (Y y)) - fun y ↦ P y (cov σ y (Y y)) :=
-    funext fun y ↦ cov.projected_apply_of_apply_eq_zero hPσ (hPd y)
-      (hσ.mdifferentiable (by simp) y) (Y y)
-  have hPψ : ∀ y, P y (((fun y ↦ cov σ y (Y y)) - fun y ↦ P y (cov σ y (Y y))) y) = 0 :=
-    fun y ↦ by simp [hPP]
-  rw [secondCovariantDerivative_apply _ covT hσ x hY u, hψ,
-    cov.projected_apply_of_apply_eq_zero hPψ (hPd x)
-      ((hτ.sub_section hPτ).mdifferentiable (by simp) x),
-    cov.projected_apply_of_apply_eq_zero hPσ (hPd x) (hσ.mdifferentiable (by simp) x),
-    cov.isCovariantDerivativeOnUniv.sub (hτ.mdifferentiable (by simp) x)
-      (hPτ.mdifferentiable (by simp) x), sub_apply,
-    covariantDerivative_clm_apply cov cov (hPd x) (hτ.mdifferentiable (by simp) x),
-    secondCovariantDerivative_apply cov covT hσ x hY u]
-  -- `(∇_v P) σ = -P (∇_v σ)`, and `(∇_u P)(P a) = (1 - P) (∇_u P) a`.
-  have hσv := covariantDerivative_clm_apply cov cov (hPd x) (hσ.mdifferentiable (by simp) x) (Y x)
-  rw [show (fun y ↦ P y (σ y)) = 0 from funext hPσ, cov.zero, Pi.zero_apply, zero_apply] at hσv
-  have hv : cov.hom cov P x (Y x) (σ x) = -P x (cov σ x (Y x)) :=
-    eq_neg_of_add_eq_zero_left hσv.symm
-  rw [hv, map_neg, cov.hom_apply_apply_eq_sub hPP (hPd x) u (cov σ x (Y x))]
-  simp only [map_sub, map_add, map_neg, hPP]
-  abel
+  have h := cov.secondCovariantDerivative_projected_of_apply_eq_self (P := 1 - P) covT
+    (TauCeti.contMDiff_id_endomorphism.sub_section hP) (fun y a ↦ by simp [hPP]) hσ
+    (by simp [hPσ]) x u v
+  simpa only [projected_one_sub, hom_one_sub, neg_apply, map_neg, neg_neg, Pi.sub_apply,
+    Pi.one_apply, sub_apply, one_apply_eq_self] using h
 
 /-- **The rough Laplacian of the projected connection on the image of `P`.** For a smooth field
 of projections `P`, a smooth section `σ` with `P σ = σ` and an orthonormal basis `eᵢ`,
@@ -302,11 +308,11 @@ theorem roughLaplacian_projected_of_apply_eq_zero [RiemannianBundle (fun x : M �
       cov.roughLaplacian covT σ x - P x (cov.roughLaplacian covT σ x) -
         ∑ i, (cov.hom cov P x (b i) (cov.hom cov P x (b i) (σ x)) -
           P x (cov.hom cov P x (b i) (cov.hom cov P x (b i) (σ x)))) := by
-  have := ContMDiffCovariantDerivative.projected cov hP
-  rw [roughLaplacian_eq_sum _ covT σ x b, roughLaplacian_eq_sum cov covT σ x b]
-  simp only [cov.secondCovariantDerivative_projected_of_apply_eq_zero covT hP hPP hσ hPσ,
-    map_add, Finset.sum_add_distrib, Finset.sum_sub_distrib, map_neg, map_sum]
-  abel
+  have h := cov.roughLaplacian_projected_of_apply_eq_self (P := 1 - P) covT
+    (TauCeti.contMDiff_id_endomorphism.sub_section hP) (fun y a ↦ by simp [hPP]) hσ
+    (by simp [hPσ]) x b
+  simpa only [projected_one_sub, hom_one_sub, neg_apply, map_neg, neg_neg, Pi.sub_apply,
+    Pi.one_apply, sub_apply, one_apply_eq_self] using h
 
 end Second
 
