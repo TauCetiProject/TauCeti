@@ -53,9 +53,7 @@ functions are square integrable for the weight `(1 + |w|)^(-max c 0 / π)`, whos
 than `2` exactly when `c < 2π`. By Liouville's theorem in weighted `L²`
 (`Differentiable.eq_zero_of_integrable_norm_sq_mul_rpow`) they vanish, hence so does `η`.
 
-The kernel of `D`, which then determines its index, is not computed here. Separating variables on
-the end suggests that it is trivial for `0 < c < 2π` and consists of the weighted constants
-`e^g v` for `-2π < c < 0`.
+The kernel of `D`, which then determines its index, is not computed here.
 
 ## References
 
@@ -376,10 +374,12 @@ private theorem contDiff_div_two_mul_norm_sq (c : ℝ) {n : ℕ∞} :
     ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ c / 2 * ‖y‖ ^ 2) :=
   contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
 
-/-- The constant map `0` solves the Floer equation of the quadratic model plane: its perturbed
-derivative vanishes. -/
-private theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) :
-    (imInnerSymplecticForm F).perturbedFDeriv (modelPerturbation c 1) (modelPerturbation c I)
+/-- The constant map `0` solves the Floer equation of the positive PSS plane of `(c / 2) ‖y‖²`:
+its perturbed derivative vanishes. -/
+theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) :
+    (imInnerSymplecticForm F).perturbedFDeriv
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0) z = 0 := by
   have h (v : ℂ) : (imInnerSymplecticForm F).hamiltonianVectorField
       (fun y ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) y v)
@@ -453,6 +453,39 @@ theorem denseRange_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
   rw [DenseRange, dense_iff_closure_eq, ← ContinuousLinearMap.coe_coe, ← LinearMap.coe_range,
     ← Submodule.topologicalClosure_coe, htop, Submodule.top_coe]
 
+/-- **The quadratic model plane is Fredholm.** For `c` not a multiple of `2π`, so that the origin
+is a nondegenerate one-periodic orbit of `(c / 2) ‖y‖²`, the realization
+`D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the positive PSS plane of
+`(c / 2) ‖y‖²`, along the constant map `0`, is Fredholm. -/
+theorem isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c : ℝ}
+    (hc' : ∀ k : ℤ, c ≠ 2 * π * k) :
+    ((imInnerSymplecticForm F).floerConformalSobolevOperator univ
+      PSSPlane.cylindricalWeight
+      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun _ ↦ 0)).IsFredholm :=
+  -- The constant map `0` is a finite-energy plane asymptotic to the nondegenerate origin.
+  isFredholm_floerConformalSobolevOperator_of_finite_energy_positive (imInnerSymplecticForm F)
+    (H := fun _ y ↦ c / 2 * ‖y‖ ^ 2) (fun _ ↦ rfl) (contDiff_div_two_mul_norm_sq c)
+    (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (c / 2))
+    (isCompact_singleton (x := (0 : F)))
+    (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (fun _ ↦ rfl)
+    (fun _ _ _ ↦ imInnerSymplecticForm_compatible)
+    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (r := 0) (u := fun _ ↦ 0)
+    (fun _ ↦ contDiffAt_const) (fun _ _ ↦ rfl) contDiff_const
+    (fun _ _ ↦ imInnerSymplecticForm_compatible) (fun _ _ ↦ rfl)
+    (fun z _ ↦ by
+      rw [perturbedFDeriv_positive_div_two_mul_norm_sq, ContinuousLinearMap.toLinearMap_zero]
+      exact isComplexLinearMap_zero _ _)
+    (by simp only [floerEnergyDensity_def, perturbedFDeriv_positive_div_two_mul_norm_sq,
+      zero_apply, map_zero, zero_apply, ENNReal.ofReal_zero, lintegral_zero, ne_eq,
+      ENNReal.zero_ne_top, not_false_eq_true])
+    (fun x _ _ hx ↦ by
+      rw [show x 0 = 0 from hx 0]
+      exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) _
+        fun k hk ↦ hc' k (by linarith))
+
 /-- **The quadratic model plane is onto.** For `c < 2π` not a multiple of `2π`, so that the
 origin is a nondegenerate one-periodic orbit of `(c / 2) ‖y‖²`, the realization
 `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the positive PSS plane of
@@ -467,27 +500,8 @@ theorem surjective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       (fun _ ↦ 0)) := by
   change Surjective (modelOperator F c)
   set D := modelOperator F c
-  -- The constant map `0` is a finite-energy plane asymptotic to the nondegenerate origin.
   have hF : D.IsFredholm :=
-    isFredholm_floerConformalSobolevOperator_of_finite_energy_positive (imInnerSymplecticForm F)
-      (H := fun _ y ↦ c / 2 * ‖y‖ ^ 2) (fun _ ↦ rfl) (contDiff_div_two_mul_norm_sq c)
-      (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (c / 2))
-      (isCompact_singleton (x := (0 : F)))
-      (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (fun _ ↦ rfl)
-      (fun _ _ _ ↦ imInnerSymplecticForm_compatible)
-      (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (r := 0) (u := fun _ ↦ 0)
-      (fun _ ↦ contDiffAt_const) (fun _ _ ↦ rfl) contDiff_const
-      (fun _ _ ↦ imInnerSymplecticForm_compatible) (fun _ _ ↦ rfl)
-      (fun z _ ↦ by
-        rw [perturbedFDeriv_positive_div_two_mul_norm_sq, ContinuousLinearMap.toLinearMap_zero]
-        exact isComplexLinearMap_zero _ _)
-      (by simp only [floerEnergyDensity_def, perturbedFDeriv_positive_div_two_mul_norm_sq,
-        zero_apply, map_zero, zero_apply, ENNReal.ofReal_zero, lintegral_zero, ne_eq,
-        ENNReal.zero_ne_top, not_false_eq_true])
-      (fun x _ _ hx ↦ by
-        rw [show x 0 = 0 from hx 0]
-        exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) _
-          fun k hk ↦ hc' k (by linarith))
+    isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc'
   -- The range is closed and dense.
   have hcl : IsClosed (Set.range D) := by
     simpa only [LinearMap.coe_range, ContinuousLinearMap.coe_coe] using
