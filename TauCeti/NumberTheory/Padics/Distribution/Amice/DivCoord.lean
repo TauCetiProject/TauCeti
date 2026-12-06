@@ -200,6 +200,7 @@ theorem existsUnique_restrictResidue_eq_zero_mulCoord_eq (μ : LocallyAnalyticDi
   rw [← hνμ, divCoord_mulCoord, hν, sub_zero]
 
 /-- **Division by the coordinate on `ℤ_pˣ` is continuous** for the projective-limit topology. -/
+@[fun_prop]
 theorem continuous_divCoord : Continuous (divCoord (p := p) (K := K)) := by
   have : CharZero K := charZero_of_injective_algebraMap (algebraMap ℚ_[p] K).injective
   have haux : Continuous (divCoordAux (p := p) (K := K)) :=

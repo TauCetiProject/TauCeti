@@ -103,6 +103,7 @@ theorem stage_restrictResidue_of_le {h : ℕ} (hnh : n ≤ h) (μ : LocallyAnaly
   simp [AnalyticStage.restrictResidue_of_le K n a hnh]
 
 /-- Restriction to a residue class is continuous for the projective-limit topology. -/
+@[fun_prop]
 theorem continuous_restrictResidue : Continuous (restrictResidue (p := p) (K := K) n a) :=
   continuous_dualMap
 

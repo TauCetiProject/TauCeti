@@ -348,6 +348,7 @@ theorem stageSeminorm_mulCoord_le (h : ℕ) (μ : LocallyAnalyticDistribution p 
     (mul_le_of_le_one_left (apply_nonneg _ _) opNorm_mulCoord_le_one)
 
 /-- Multiplication by the coordinate is continuous for the projective-limit topology. -/
+@[fun_prop]
 theorem continuous_mulCoord : Continuous (mulCoord (p := p) (K := K)) :=
   continuous_dualMap
 
