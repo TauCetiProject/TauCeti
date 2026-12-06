@@ -104,10 +104,12 @@ induced by face restriction of monomial sections. -/
         (spec_map_chartRestrictRingHom R (𝟙 σ)) ((Φ.affineChartDiagram R).map_id σ)
         (coneDivisorSectionsRestrictHom R (leOfHom (𝟙 σ)) a) fun _ ↦
           Subtype.ext (coe_coneDivisorSectionsRestrictHom_apply R _ _))
-    -- On sections, the identity pushforward comparison acts by the identity and the
-    -- comparison along `map_id` is the restriction along the displayed equality of opens.
+    -- Rewrite the restriction along `map_id` as a pushforward comparison. The remaining
+    -- `pushforwardId` component and the identity morphism act definitionally as identities.
+    erw [← Scheme.Modules.pushforwardCongr_hom_app_app (M := tilde
+      (Φ.coneDivisorSectionsModuleCat R σ a)) ((Φ.affineChartDiagram R).map_id σ) V]
     exact key
-  map_comp f g V s := by
+  map_comp {i j k} f g V s := by
     have key := congrArg (fun φ ↦ (Scheme.Modules.Hom.app φ V) s)
       (TauCeti.AlgebraicGeometry.tildeToPushforward_comp_pushforwardCongr_comp
         (spec_map_chartRestrictRingHom R g) (spec_map_chartRestrictRingHom R f)
@@ -118,8 +120,10 @@ induced by face restriction of monomial sections. -/
           ((coe_coneDivisorSectionsRestrictHom_apply R _ x).trans
             ((coe_coneDivisorSectionsRestrictHom_apply R _ _).trans
               (coe_coneDivisorSectionsRestrictHom_apply R _ x)).symm))
-    -- The iterated pushforward has sections over the iterated preimage by definition.
-    -- The comparison along `map_comp` restricts to that preimage along the equality of opens.
+    -- Rewrite the restriction along `map_comp` as a pushforward comparison. The remaining
+    -- `pushforwardComp` component is definitionally the identity on the iterated preimage.
+    erw [← Scheme.Modules.pushforwardCongr_hom_app_app (M := tilde
+      (Φ.coneDivisorSectionsModuleCat R i a)) ((Φ.affineChartDiagram R).map_comp f g) V]
     exact key
 
 /-- The module of the gluing datum on the chart of `σ` is `S_σ(D)~`. -/

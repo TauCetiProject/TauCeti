@@ -93,16 +93,15 @@ def tildeToPushforward (g : M ⟶ (ModuleCat.restrictScalars φ.hom).obj N) :
 /-- The morphism `M~ ⟶ (Spec φ)_* N~` sends the global section of `m` to the global section of
 `g m`. -/
 theorem tildeToPushforward_toOpen (g : M ⟶ (ModuleCat.restrictScalars φ.hom).obj N) (m : M) :
-    dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
-    ((tildeToPushforward φ g).val.app (.op ⊤) (tilde.toOpen M ⊤ m) = tilde.toOpen N ⊤ (g m)) := by
+    (tildeToPushforward φ g).app ⊤ (tilde.toOpen M ⊤ m) = tilde.toOpen N ⊤ (g m) := by
   let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
-  -- `Hom.app` forgets the module structure of `val.app` at the opposite open, so the
-  -- applications agree definitionally and `Hom.comp_app` applies.
-  change (tildeToPushforward φ g).app ⊤ s = _
-  rw [tildeToPushforward, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
-  have hg : (tilde.map g).app ⊤ s = tilde.toOpen _ ⊤ (g m) := tilde_map_val_app_toOpen g ⊤ m
-  exact (congrArg ((tildeRestrictScalarsIsoPushforward φ N).hom.app ⊤) hg).trans
-    (tildeRestrictScalarsIsoPushforward_hom_toOpen φ N (g m))
+  have hg : (tilde.map g).app ⊤ s = tilde.toOpen _ ⊤ (g m) :=
+    (Scheme.Modules.Hom.app_apply _ _ s).trans (tilde_map_val_app_toOpen g ⊤ m)
+  have hcomp : (tildeToPushforward φ g).app ⊤ s =
+      (tildeRestrictScalarsIsoPushforward φ N).hom.app ⊤ ((tilde.map g).app ⊤ s) := by
+    rw [tildeToPushforward, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  exact hcomp.trans ((congrArg ((tildeRestrictScalarsIsoPushforward φ N).hom.app ⊤) hg).trans
+    (tildeRestrictScalarsIsoPushforward_hom_toOpen φ N (g m)))
 
 /-- If `g : M → N` is the localization of `M` away from `f`, then `M~ ⟶ (Spec φ)_* N~` is
 bijective on sections over every open contained in the basic open `D(f)`. When `φ` is the
@@ -140,12 +139,9 @@ theorem tildeToPushforward_comp_pushforwardCongr_toOpen {φ : R ⟶ S} {a : Spec
       (tilde.toOpen M U m) = tilde.toOpen N (a ⁻¹ᵁ U) (g m)) := by
   -- On global sections this is `tildeToPushforward_toOpen`; the identification of the
   -- pushforwards along `Spec.map φ = a` acts on global sections by the identity restriction.
-  have h1 : (tildeToPushforward φ g ≫ (Scheme.Modules.pushforwardCongr ha).hom.app _).val.app
-      (.op ⊤) (tilde.toOpen M ⊤ m) = tilde.toOpen N ⊤ (g m) := by
-    let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
-    -- On elements `Hom.app` is definitionally `val.app` at the opposite open, letting
-    -- us use the composition and pushforward comparison formulas for `Hom.app`.
-    change (tildeToPushforward φ g ≫ (Scheme.Modules.pushforwardCongr ha).hom.app _).app ⊤ s = _
+  let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
+  have h1 : (tildeToPushforward φ g ≫ (Scheme.Modules.pushforwardCongr ha).hom.app _).app
+      ⊤ s = tilde.toOpen N ⊤ (g m) := by
     rw [Scheme.Modules.Hom.comp_app, pushforwardCongr_hom_app_top]
     exact (ConcreteCategory.congr_hom (Category.comp_id _) s).trans
       (tildeToPushforward_toOpen φ g m)
@@ -155,7 +151,7 @@ theorem tildeToPushforward_comp_pushforwardCongr_toOpen {φ : R ⟶ S} {a : Spec
   have h3 := ConcreteCategory.congr_hom (tilde.toOpen_res N ⊤ (a ⁻¹ᵁ U) (homOfLE le_top)) (g m)
   refine (congrArg _ h2.symm).trans (Eq.trans ?_ h3)
   refine (PresheafOfModules.naturality_apply _ (homOfLE (le_top : U ≤ ⊤)).op _).trans ?_
-  exact congrArg _ h1
+  exact congrArg _ ((Scheme.Modules.Hom.app_apply _ _ s).symm.trans h1)
 
 /-- The morphism `M~ ⟶ (Spec φ)_* M~` induced by a linear map acting as the identity, along an
 endomorphism `φ` whose spectrum is the identity, is the identity. -/
@@ -170,9 +166,8 @@ theorem tildeToPushforward_comp_pushforwardCongr_id {φ : R ⟶ R} {a : Spec R �
   apply tilde_hom_ext
   intro m
   let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
-  -- Rewrite the extensionality goal in terms of `Hom.app`, which definitionally acts
-  -- as `val.app` at the opposite open, to use the formulas for identities.
-  change (tildeToPushforward (𝟙 R) g ≫ _).app ⊤ s = Scheme.Modules.Hom.app (𝟙 (tilde M)) ⊤ s
+  refine ((Scheme.Modules.Hom.app_apply _ _ s).symm.trans ?_).trans
+    (Scheme.Modules.Hom.app_apply _ _ s)
   simp only [Scheme.Modules.Hom.comp_app, pushforwardCongr_hom_app_top,
     Scheme.Modules.pushforwardId_hom_app_app, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply]
   exact (tildeToPushforward_toOpen (𝟙 R) g m).trans (congrArg (tilde.toOpen M ⊤) (hg m))
@@ -197,17 +192,14 @@ theorem tildeToPushforward_comp_pushforwardCongr_comp {φ : R ⟶ S} {ψ : S ⟶
   apply tilde_hom_ext
   intro m
   let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
-  -- The same component is definitionally `Hom.app` on the open or `val.app` on its
-  -- opposite when applied to a section. The composition formulas use `Hom.app`.
-  change (tildeToPushforward (φ ≫ ψ) k ≫ _).app ⊤ s = (tildeToPushforward φ g ≫ _).app ⊤ s
+  refine ((Scheme.Modules.Hom.app_apply _ _ s).symm.trans ?_).trans
+    (Scheme.Modules.Hom.app_apply _ _ s)
   simp only [Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforward_map_app,
     Scheme.Hom.preimage_top, pushforwardCongr_hom_app_top,
     Scheme.Modules.pushforwardComp_inv_app_app]
-  have hg : (tildeToPushforward φ g).app ⊤ s = tilde.toOpen N ⊤ (g m) :=
-    tildeToPushforward_toOpen φ g m
   refine (tildeToPushforward_toOpen (φ ≫ ψ) k m).trans ?_
   refine (congrArg (tilde.toOpen P ⊤) (hk m)).trans (Eq.symm ?_)
-  exact (congrArg ((tildeToPushforward ψ h).app ⊤) hg).trans
+  exact (congrArg ((tildeToPushforward ψ h).app ⊤) (tildeToPushforward_toOpen φ g m)).trans
     (tildeToPushforward_toOpen ψ h (g m))
 
 end Composition
