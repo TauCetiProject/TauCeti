@@ -482,8 +482,7 @@ private theorem memLp_comp_coordEquiv_of_memLp (p : M)
       hae.symm)).2 (measure_lt_top _ _)
   · exact (memLp_iff_eLpNorm_of_ne_zero hr).2
       ((eLpNorm_comp_chartInvMap_le p hΩt hm hρ r f).trans_lt
-        (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
-          ENNReal.ofReal_ne_top) ((memLp_iff_eLpNorm_of_ne_zero hr).1 hf)))
+        (ENNReal.mul_lt_top (by finiteness) ((memLp_iff_eLpNorm_of_ne_zero hr).1 hf)))
 
 /-- `eLpNorm_comp_chartInvMap_le` for `L²` classes `v`, `F` of `f ∘ chartInvMap p` and `f`. -/
 private theorem norm_le_sqrt_inv_mul_of_ae_eq_comp_chartInvMap (p : M)
@@ -1259,10 +1258,7 @@ private theorem ChartPDEData.exists_abs_dirichletForm_le_of_wkp {p : M}
     hg ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩] at hD
   let v := W1p.value (W1p.ofTestFunctionₗ volume U 2 φ)
   have hinner : ∫ y in (U : Set _), g y * v y = ⟪g, v⟫_ℝ := by
-    rw [L2.inner_def]
-    refine integral_congr_ae (Filter.Eventually.of_forall fun y => ?_)
-    simp only [RCLike.inner_apply, conj_trivial]
-    ring
+    rw [L2.inner_def]; exact integral_congr_ae (.of_forall fun _ => by simp [mul_comm])
   rw [hD, hinner, mul_assoc]
   refine (abs_real_inner_le_norm g v).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg g))
   -- `‖φ‖_{L²(U)} ≤ m^(-1/2) ‖Φ‖_{L²(M)}`, as the chart density is at least `m`.
