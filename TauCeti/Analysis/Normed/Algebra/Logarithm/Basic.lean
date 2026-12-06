@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Normed.Algebra.Logarithm
+public import Mathlib.Analysis.RCLike.Basic
 
 import Mathlib.Algebra.CharP.Algebra
 import Mathlib.Analysis.Analytic.Constructions
+import TauCeti.Analysis.Normed.Algebra.QuadraticRemainder
 import TauCeti.Analysis.Normed.Field.NatCast
 
 /-!
@@ -37,6 +39,8 @@ origin.
 * `NormedSpace.analyticAt_log_one`: `NormedSpace.log` is analytic at one.
 * `NormedSpace.isBigO_log_one_add_sub_quadratic`: `log (1 + u) - (u - 2⁻¹ • u ^ 2)` is
   `O(‖u‖ ^ 3)` at the origin.
+* `NormedSpace.exists_log_one_add_eq_add_mul`: quadratic truncation remainder
+  `log (1 + u) = u - 2⁻¹ • (u * u) + u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2` for `‖u‖ ≤ 1 / 2`.
 -/
 
 public section
@@ -136,6 +140,26 @@ theorem isBigO_log_one_add_sub_quadratic :
     (fun u : A ↦ log (1 + u) - (u - (2⁻¹ : 𝕂) • u ^ 2)) =O[𝓝 (0 : A)] fun u ↦ ‖u‖ ^ 3 := by
   simpa only [logSeries_partialSum_three] using
     (log_hasFPowerSeriesOnBall 𝕂 A).hasFPowerSeriesAt.isBigO_sub_partialSum_pow 3
+
+/-- In a complete normed algebra over an `RCLike` field `𝕂`, for `‖u‖ ≤ 1 / 2`, `log (1 + u)`
+after its quadratic truncation `u - 2⁻¹ • (u * u)` factors as `u * r` with `‖r‖ ≤ 2 * ‖u‖ ^ 2`. -/
+theorem exists_log_one_add_eq_add_mul {𝕂 B : Type*} [RCLike 𝕂] [NormedRing B] [NormedAlgebra 𝕂 B]
+    [CompleteSpace B] {u : B} (hu : ‖u‖ ≤ 2⁻¹) :
+    ∃ r : B, log (1 + u) = u - (2⁻¹ : 𝕂) • (u * u) + u * r ∧ ‖r‖ ≤ 2 * ‖u‖ ^ 2 := by
+  have hsub : ‖(1 + u) - 1‖ < 1 := by
+    rw [add_sub_cancel_left]
+    linarith
+  have h_log := hasSum_log_of_norm_sub_one_lt_one 𝕂 hsub
+  rw [add_sub_cancel_left] at h_log
+  have hc (k : ℕ) : ‖((-1) ^ (k + 3 + 1) / ((k + 3 : ℕ) : 𝕂))‖ ≤ 1 := by
+    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, RCLike.norm_natCast]
+    exact div_le_one_of_le₀ (by exact_mod_cast (show 1 ≤ k + 3 by omega)) (Nat.cast_nonneg _)
+  obtain ⟨r, h_eq, hr⟩ := h_log.exists_eq_sum_range_three_add_mul hc hu
+  have h_sum3 : ∑ i ∈ Finset.range 3, (((-1 : 𝕂) ^ (i + 1) / (i : 𝕂)) • u ^ i) =
+      u - (2⁻¹ : 𝕂) • (u * u) := by
+    simpa only [FormalMultilinearSeries.partialSum, logSeries_apply_eq, pow_two] using
+      logSeries_partialSum_three 𝕂 B u
+  exact ⟨r, h_sum3 ▸ h_eq, by linarith⟩
 
 end Normed
 
