@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Circle
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.ExtremeIndex
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedBroken
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Broken
 
 /-!
 # The Leibniz rule for the integral Morse diagonal of the circle

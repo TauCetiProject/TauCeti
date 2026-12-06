@@ -563,4 +563,43 @@ theorem forall_reTraceForm_commutatorProductLinearizationSpecialUnitary_eq_zero_
   · simp [conjTranspose_coe_specialUnitaryLieAlgebra,
       trace_mul_comm _ (Y : Matrix (Fin r) (Fin r) ℂ), h]
 
+/-- Appending holonomies does not change a prefix contained in the original tuple. -/
+theorem commutatorPrefix_snoc
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (a : specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    {i : ℕ} (hi : i ≤ g) :
+    commutatorPrefix (Fin.snoc x a) i = commutatorPrefix x i := by
+  induction i with
+  | zero => simp
+  | succ i ih =>
+    have hi' : i < g := by omega
+    calc
+      _ = commutatorPrefix (Fin.snoc x a) i * ⁅(x ⟨i, hi'⟩).1, (x ⟨i, hi'⟩).2⁆ := by
+        simpa only [Fin.val_castSucc, Fin.snoc_castSucc] using
+          commutatorPrefix_succ (Fin.snoc x a) (Fin.castSucc ⟨i, hi'⟩)
+      _ = _ := by
+        rw [ih (by omega)]
+        exact (commutatorPrefix_succ x ⟨i, hi'⟩).symm
+
+/-- A variation extending across a one-handle has the same linearized relation as its incoming
+restriction: the new pair `(C, 1)` is varied only in its first entry. -/
+@[simp]
+theorem commutatorProductLinearizationSpecialUnitary_snoc_one
+    (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
+    (C : specialUnitaryGroup (Fin r) ℂ)
+    (w : Fin g → specialUnitaryLieAlgebra (Fin r) × specialUnitaryLieAlgebra (Fin r))
+    (v : specialUnitaryLieAlgebra (Fin r)) :
+    commutatorProductLinearizationSpecialUnitary (Fin.snoc x (C, 1)) (Fin.snoc w (v, 0)) =
+      commutatorProductLinearizationSpecialUnitary x w := by
+  apply Subtype.ext
+  simp only [coe_commutatorProductLinearizationSpecialUnitary_apply,
+    commutatorProductLinearization_apply]
+  rw [Fin.sum_univ_castSucc]
+  simp only [Fin.snoc_last, ZeroMemClass.coe_zero, mul_one,
+    Matrix.mul_zero, Matrix.zero_mul, sub_self, add_zero]
+  apply Finset.sum_congr rfl
+  intro j _
+  simp [commutatorPrefix_snoc x (C, 1) (Nat.le_of_lt j.isLt),
+    commutatorPrefix_snoc x (C, 1) (Nat.succ_le_of_lt j.isLt)]
+
 end TauCeti

@@ -63,6 +63,8 @@ In an ultrametric ring with multiplicative seminorm, if `‖x + y‖ ≤ 1` and 
   number coprime to `n` has norm one.
 * `IsUltrametricDist.norm_sq_eq_norm_mul_of_norm_add_le_one`: if `‖x + y‖ ≤ 1` and `1 < ‖x y‖`
   for a multiplicative seminorm, then `‖x‖² = ‖x y‖`.
+* `IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one`: if `n ≠ 0`, `‖x ^ n - y‖ ≤ 1`, and
+  `‖y‖ ≤ 1` for a multiplicative seminorm, then `‖x‖ ≤ 1`.
 * `IsUltrametricDist.norm_choose_prime_pow_succ`: if a prime `p` has `‖p‖ < 1`, the binomial
   coefficient `(p ^ (k + 1)).choose (p ^ k)` has the norm of `p`.
 * `TauCeti.norm_one_add_pow_prime_sub_one`, `TauCeti.norm_one_add_pow_prime_pow_sub_one`: for a
@@ -219,6 +221,17 @@ theorem IsUltrametricDist.norm_sq_eq_norm_mul_of_norm_add_le_one {R : Type*} [Se
     nlinarith [norm_nonneg x, norm_nonneg y]
   have h_eq := norm_eq_of_add_norm_lt_max h_max
   rw [norm_mul, ← h_eq, sq]
+
+/-- In an ultrametric seminormed ring with multiplicative seminorm, if `n ≠ 0`, `‖x ^ n - y‖ ≤ 1`,
+and `‖y‖ ≤ 1`, then `‖x‖ ≤ 1`. -/
+theorem IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one {R : Type*} [SeminormedRing R]
+    [NormMulClass R] [IsUltrametricDist R] {x y : R} {n : ℕ} (hn : n ≠ 0)
+    (hxy : ‖x ^ n - y‖ ≤ 1) (hy : ‖y‖ ≤ 1) : ‖x‖ ≤ 1 := by
+  refine TauCeti.norm_le_one_of_normOneClass fun _ ↦ ?_
+  have hn' : ‖x‖ ^ n ≤ 1 := by
+    rw [← norm_pow, ← sub_add_cancel (x ^ n) y]
+    exact (norm_add_le_max _ _).trans (max_le hxy hy)
+  exact (pow_le_one_iff_of_nonneg (norm_nonneg _) hn).mp hn'
 
 namespace TauCeti
 
