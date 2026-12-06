@@ -8,10 +8,10 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Staircase
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
-import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Order.PiLex
 import Mathlib.Order.Prod.Lex.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.RangeCard
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The perfect pairing of the longest divided difference
@@ -173,19 +173,14 @@ private theorem coe_gramMatrix_apply (a b : ArtinExponent n) :
     complementBasis_apply, ← Finset.prod_mul_distrib, ← pow_add, gramExponent]
 
 private theorem det_gramMatrix : (gramMatrix (R := R) (n := n)).det = 1 := by
-  -- Reindex along `gramKey`, where the Gram matrix is lower triangular with unit diagonal.
-  let e := Equiv.ofInjective _ (gramKey_injective (n := n))
-  rw [← Matrix.det_reindex_self e, Matrix.det_of_isLowerTriangular]
-  · refine Finset.prod_eq_one fun k _ ↦ Subtype.ext ?_
-    rw [Matrix.reindex_apply, Matrix.submatrix_apply, coe_gramMatrix_apply]
-    simp only [gramExponent_self, demazurePerm_revPerm_staircase, OneMemClass.coe_one]
-  · intro k l hkl
-    refine Subtype.ext ?_
-    rw [Matrix.reindex_apply, Matrix.submatrix_apply, coe_gramMatrix_apply,
-      ZeroMemClass.coe_zero]
-    refine demazurePerm_revPerm_prod_X_pow_eq_zero (not_injective_gramExponent ?_)
-    rw [OrderDual.toDual_lt_toDual] at hkl
-    simpa only [e, Equiv.apply_ofInjective_symm] using Subtype.coe_lt_coe.2 hkl
+  -- Along `gramKey`, the Gram matrix is lower triangular with unit diagonal.
+  refine Matrix.det_eq_one_of_apply_eq_ite_of_le gramKey fun a b hab ↦ Subtype.ext ?_
+  rw [coe_gramMatrix_apply]
+  rcases hab.lt_or_eq with hlt | heq
+  · rw [ite_eq_right (fun h ↦ hlt.ne (congrArg gramKey h)), ZeroMemClass.coe_zero]
+    exact demazurePerm_revPerm_prod_X_pow_eq_zero (not_injective_gramExponent hlt)
+  · obtain rfl := gramKey_injective heq
+    simp only [gramExponent_self, demazurePerm_revPerm_staircase, ite_true, OneMemClass.coe_one]
 
 /-- **The longest divided difference gives a perfect pairing.** Over every commutative ring, the
 pairing `(f, g) ↦ ∂_{w₀}(f g)` on polynomials, with values in the symmetric polynomials, is a

@@ -7,9 +7,7 @@ module
 
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Pairing
 public import Mathlib.LinearAlgebra.Determinant
-import Mathlib.LinearAlgebra.Matrix.Block
-import Mathlib.Order.PiLex
-import Mathlib.Order.Prod.Lex.Basic
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Schubert polynomials
@@ -142,40 +140,15 @@ theorem demazurePerm_revPerm_schubertPolynomial_mul_schubertPolynomial
 
 /-! ### The Schubert basis -/
 
-/-- The order in which the Gram matrix of the Schubert polynomials is lower unitriangular:
-first by length, then lexicographically. -/
-private def lengthKey (w : Equiv.Perm (Fin n)) : ℕ ×ₗ Lex (Fin n → Fin n) :=
-  toLex ((permCoxeterSystem n).length w, toLex ⇑w)
-
-private theorem lengthKey_injective : Function.Injective (lengthKey (n := n)) := by
-  intro u v h
-  exact DFunLike.coe_injective (by simpa [lengthKey] using congrArg (fun k ↦ ofLex (ofLex k).2) h)
-
-/-- A matrix indexed by permutations whose entry at `(u, v)` is `δ_{uv}` whenever
-`ℓ(u) ≤ ℓ(v)` has determinant one. -/
-private theorem det_eq_one_of_length_le {M : Matrix (Equiv.Perm (Fin n)) (Equiv.Perm (Fin n)) R}
-    (hM : ∀ u v, (permCoxeterSystem n).length u ≤ (permCoxeterSystem n).length v →
-      M u v = if u = v then 1 else 0) :
-    M.det = 1 := by
-  let e := Equiv.ofInjective _ (lengthKey_injective (n := n))
-  rw [← Matrix.det_reindex_self e, Matrix.det_of_isLowerTriangular]
-  · refine Finset.prod_eq_one fun k _ ↦ ?_
-    rw [Matrix.reindex_apply, Matrix.submatrix_apply, hM _ _ le_rfl, ite_eq_left rfl]
-  · intro k l hkl
-    rw [Matrix.reindex_apply, Matrix.submatrix_apply]
-    have hlt : lengthKey (e.symm k) < lengthKey (e.symm l) := by
-      simpa only [e, Equiv.apply_ofInjective_symm] using Subtype.coe_lt_coe.2 hkl
-    rw [hM _ _ (Prod.Lex.monotone_fst _ _ hlt.le), ite_eq_right]
-    exact fun h ↦ hlt.ne (congrArg lengthKey h)
-
 /-- The Gram matrix of the Schubert polynomials `𝔖_u` against the `𝔖_{w₀ v}` for the pairing
 `(f, g) ↦ ∂_{w₀}(f g)` has determinant one. -/
 private theorem det_schubertGram :
     (Matrix.of fun u v : Equiv.Perm (Fin n) ↦ longestDemazure R n
       (schubertPolynomial R u * schubertPolynomial R (Fin.revPerm * v))).det = 1 :=
-  det_eq_one_of_length_le fun u v huv ↦ Subtype.ext <| by
-    simpa [apply_ite] using demazurePerm_revPerm_schubertPolynomial_mul_schubertPolynomial
-      (R := R) huv
+  Matrix.det_eq_one_of_apply_eq_ite_of_le (permCoxeterSystem n).length fun u v huv ↦
+    Subtype.ext <| by
+      simpa [apply_ite] using demazurePerm_revPerm_schubertPolynomial_mul_schubertPolynomial
+        (R := R) huv
 
 /-- The Artin monomial basis, reindexed by the permutations, which are equinumerous with the
 Artin exponents. -/
