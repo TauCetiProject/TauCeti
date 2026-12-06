@@ -7,6 +7,7 @@ module
 
 public import Mathlib.InformationTheory.Hamming
 public import TauCeti.Statistics.Samples.EmpiricalMean
+import Mathlib.Logic.Equiv.Bool
 import TauCeti.Data.Set.BoolIndicator
 import TauCeti.InformationTheory.Hamming
 import TauCeti.MeasureTheory.MeasurableSpace.Ne
@@ -50,6 +51,7 @@ data are pairs in `X × Bool`, and real scores are read against a Boolean label 
 
 * `TauCeti.labelSign_mul_self`, `TauCeti.labelSign_not`, `TauCeti.sum_labelSign`: the label
   sign squares to `1`, flips under negation of the label, and averages to `0`;
+  `TauCeti.sum_labelSign_apply`: each coordinate sign averages to `0` over all sign vectors;
   `TauCeti.measurable_labelSign`; `TauCeti.labelSign_mul_pos_iff`: a positive margin means the
   score has the sign of the label.
 * `TauCeti.measurable_zeroOneLoss`, `TauCeti.integrable_zeroOneLoss`: the `0`–`1` loss of a
@@ -149,6 +151,15 @@ theorem measurable_labelSign : Measurable labelSign :=
 /-- The two label signs sum to `0`: a uniform random label has mean sign `0`. -/
 theorem sum_labelSign : ∑ b : Bool, labelSign b = 0 := by
   simp
+
+/-- Every coordinate sign averages to `0` over all sign vectors `σ : ι → Bool`. -/
+theorem sum_labelSign_apply {ι : Type*} [Fintype ι] [DecidableEq ι] (i : ι) :
+    ∑ σ : ι → Bool, labelSign (σ i) = 0 := by
+  have h := Fintype.sum_equiv (Equiv.piCongrRight fun _ : ι => Equiv.boolNot)
+    (fun σ => labelSign (σ i)) (fun σ => -labelSign (σ i)) fun σ => by
+      simp [Equiv.boolNot]
+  rw [Finset.sum_neg_distrib] at h
+  linarith
 
 /-! ### Error mass and misclassification probability -/
 
