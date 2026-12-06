@@ -77,10 +77,7 @@ theorem exists_lift_linearIndependent_toCotangent {A L : Type*} [CommRing A] [Co
     ext i
     have : (⟨algebraMap A L (b i), hbm i⟩ : maximalIdeal L) = algebraMap A L (s i) • f i :=
       Subtype.ext <| (hb i).trans <| by rw [Submodule.coe_smul, smul_eq_mul, mul_comm]
-    rw [this, map_smul, Pi.smul_apply', Units.smul_def]
-    simp only [w, Units.coe_map, IsUnit.unit_spec, MonoidHom.coe_ofClass]
-    rw [← IsLocalRing.ResidueField.algebraMap_eq]
-    exact (algebraMap_smul (IsLocalRing.ResidueField L) _ _).symm
+    simp [this, ← toCotangentSpace_apply, w, Units.smul_def, ← ResidueField.algebraMap_eq]
   · rw [map_prod, Finset.prod_congr rfl fun i _ ↦ hb i, Finset.prod_mul_distrib]
 
 variable {R : Type*} [CommRing R] (p : Ideal R) [p.IsMaximal]

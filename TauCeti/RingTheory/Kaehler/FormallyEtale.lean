@@ -307,8 +307,8 @@ theorem exists_etale_comp_aeval_of_linearIndependent_residueField [Algebra.Finit
   let : Algebra P L := ((algebraMap A L).comp (algebraMap P A)).toAlgebra
   have : IsScalarTower P A L := .of_algebraMap_eq fun _ ↦ rfl
   have : IsScalarTower R P L := .of_algebraMap_eq fun r ↦ by
-    rw [IsScalarTower.algebraMap_apply R A L, IsScalarTower.algebraMap_apply R P A]
-    rfl
+    simp only [IsScalarTower.algebraMap_apply R A L, IsScalarTower.algebraMap_apply R P A,
+      RingHom.algebraMap_toAlgebra, RingHom.comp_apply]
   have : Algebra.EssFiniteType A L := .of_isLocalization L q.primeCompl
   have : Algebra.EssFiniteType R L := .comp R A L
   -- The differentials `d aᵢ` form a basis of `Ω[L⁄R]`, by Nakayama's lemma.
