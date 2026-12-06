@@ -48,7 +48,8 @@ element or a Cauchy sequence of `A j` may be placed in the `j`-th coordinate.
   divisibility by `π ^ m`.
 * `TauCeti.eq_zero_of_forall_pow_dvd`: over a Hausdorff ring, a coordinate family divisible by every
   power of `π` vanishes; `IsHausdorff.eq_zero_of_forall_pow_dvd` is the case of a single element,
-  and `RingHom.eq_zero_of_forall_pow_dvd_of_approx` lifts it along a `p`-denominator-clearing map.
+  and `RingHom.eq_zero_of_forall_pow_dvd_of_isHausdorff` lifts it along a `p`-denominator-clearing
+  map.
 * `TauCeti.sModEq_span_singleton_pow_iff`: congruence modulo `(π) ^ n` is divisibility by `π ^ n`.
 * `TauCeti.sModEq_span_singleton_pow_pi_iff`: in a product of rings, congruence modulo `(π) ^ n`
   is coordinatewise congruence modulo `(π i) ^ n`.
@@ -170,8 +171,8 @@ end TauCeti
 clears denominators by a power of `ι p` into `A₀`, powers of `ι x` descend along `ι`, and every
 element of `A₀` divisible by all powers of `x` is divisible by `p`, then any element of `B`
 divisible by every power of `ι x` vanishes. -/
-theorem RingHom.eq_zero_of_forall_pow_dvd_of_approx {A₀ B : Type*} [CommRing A₀] [CommSemiring B]
-    (ι : A₀ →+* B) {p x : A₀} [IsHausdorff (Ideal.span {p}) A₀] (hp : IsUnit (ι p))
+theorem RingHom.eq_zero_of_forall_pow_dvd_of_isHausdorff {A₀ B : Type*} [CommRing A₀]
+    [CommSemiring B] (ι : A₀ →+* B) {p x : A₀} [IsHausdorff (Ideal.span {p}) A₀] (hp : IsUnit (ι p))
     (hclear : ∀ y : B, ∃ (n : ℕ) (b : A₀), ι p ^ n * y = ι b)
     (hsep : ∀ c : A₀, (∀ m : ℕ, x ^ m ∣ c) → p ∣ c)
     (hdesc : ∀ (m : ℕ) (c : A₀), ι x ^ m ∣ ι c → x ^ m ∣ c) {y : B}
