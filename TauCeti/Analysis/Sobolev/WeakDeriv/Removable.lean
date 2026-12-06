@@ -160,9 +160,9 @@ private theorem norm_integral_smul_le_of_cutoff {p : E} {u : E → F} {v : E} {�
           (Integrable.const_mul hu.norm _) measurableSet_ball) (.of_forall fun x ↦ ?_)
         by_cases hx : x ∈ ball p (3 * r)
         · rw [indicator_of_mem hx, norm_smul, norm_mul]
-          refine mul_le_mul_of_nonneg_right (mul_le_mul ((ContinuousLinearMap.le_opNorm _ _).trans
-            (mul_le_mul_of_nonneg_right (hρb x) (norm_nonneg v))) (hB x) (norm_nonneg _)
-            (by positivity)) (norm_nonneg _)
+          gcongr
+          · exact ((ρ' x).le_opNorm v).trans (by gcongr; exact hρb x)
+          · exact hB x
         · have h2 : 2 * r < dist x p := by
             rw [mem_ball, not_lt] at hx
             linarith
