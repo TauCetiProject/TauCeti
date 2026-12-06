@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Finite
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The free quotient of a module
@@ -115,12 +116,9 @@ theorem exists_comp_mkQ_torsion_eq_smul [IsNoetherianRing R] [Module.Finite R M]
 torsion-freeness of the quotient. -/
 theorem _root_.Submodule.isTorsionFree_quotient_comap (D : Submodule R N) (f : M →ₗ[R] N)
     [Module.IsTorsionFree R (N ⧸ D)] :
-    Module.IsTorsionFree R (M ⧸ D.comap f) := by
-  have hker : LinearMap.ker (D.mkQ.comp f) = D.comap f := by
-    rw [LinearMap.ker_comp, Submodule.ker_mkQ]
-  let g := (D.comap f).liftQ (D.mkQ.comp f) hker.ge
-  exact (LinearMap.ker_eq_bot.mp ((D.comap f).ker_liftQ_eq_bot' _ hker.symm)).moduleIsTorsionFree g
-    (map_smul g)
+    Module.IsTorsionFree R (M ⧸ D.comap f) :=
+  Submodule.isTorsionFree_quotient_iff.mpr fun c z hc h ↦
+    Submodule.isTorsionFree_quotient_iff.mp ‹_› c (f z) hc (by simpa using h)
 
 variable [IsDomain R] [IsPrincipalIdealRing R] [Module.Finite R M] [Module.IsTorsionFree R N]
 
