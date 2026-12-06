@@ -266,8 +266,8 @@ measurable with `‖b‖ ≤ β` and `|c| ≤ γ` almost everywhere on `Ω`. The
 `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f ∈ Lᵖ(Ω)` almost everywhere on `Ω`
 
 satisfies `‖D²u‖_{Lᵖ(Ω ∩ K)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`. The threshold
-depends only on the chart, `p`, `λ` and `Λ`, and the constant only on these, `K`, `r₀`, `β` and
-`γ`. -/
+depends only on the chart, `K`, `p`, `λ`, `Λ`, `β` and `γ`, and the constant only on these and `r₀`;
+neither depends on `A`, `b` or `c`. -/
 theorem exists_lpNorm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzOnWith_fderiv
     {p : ℝ≥0∞} [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ ⊤) {H Omega U U' : Opens E} {ν : E}
     {t₀ : ℝ} (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ t₀ < ⟪x, ν⟫_ℝ) {Φ Ψ : E → E} {L L' c c' : ℝ}
@@ -573,8 +573,8 @@ satisfies
 
 `‖D²u‖_{Lᵖ(Ω)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖∇u‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
 
-The threshold depends only on `Ω`, `W`, `p`, `λ` and `Λ`, and the constant only on these, `r₀`, `β`
-and `κ`: the estimate holds with one constant for all coefficients sharing a VMO modulus, as in
+The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β` and `κ`, and the constant only on these
+and `r₀`: the estimate holds with one constant for all coefficients sharing a VMO modulus, as in
 Chiarenza–Frasca–Longo's Theorem 4.4 (Trans. Amer. Math. Soc. 336 (1993)), whose constant depends on
 the coefficients only through their ellipticity, bound and VMO modulus. -/
 theorem exists_norm_iteratedGradient_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph
@@ -686,8 +686,8 @@ everywhere on `Ω`, for coefficients as there with `η_A(r₀) ≤ δ`, satisfie
 
 `‖u‖_{W^{2,p}(Ω)} ≤ C (‖f‖_{Lᵖ(Ω)} + ‖u‖_{Lᵖ(Ω)})`.
 
-The threshold depends only on `Ω`, `W`, `p`, `λ` and `Λ`, and the constant only on these, `r₀`, `β`
-and `κ`. The lower-order terms are absorbed by Ehrling's inequality on the bounded Lipschitz domain
+The threshold depends only on `Ω`, `W`, `p`, `λ`, `Λ`, `β` and `κ`, and the constant only on these
+and `r₀`. The lower-order terms are absorbed by Ehrling's inequality on the bounded Lipschitz domain
 `Ω`, whose constant depends only on `Ω` and the constant it absorbs. This is Gilbarg–Trudinger's
 Theorem 9.14 for VMO coefficients, with the constant depending on the coefficients only through
 `λ`, `Λ`, `β`, `κ` and the VMO modulus. -/

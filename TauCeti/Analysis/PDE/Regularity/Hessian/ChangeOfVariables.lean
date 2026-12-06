@@ -76,13 +76,12 @@ bounded where `A` and `b` are (`TauCeti.PDE.norm_nondivPullbackPrincipal_le`,
 `TauCeti.PDE.norm_nondivPullbackDrift_le`), and both are measurable
 (`TauCeti.PDE.aestronglyMeasurable_nondivPullbackPrincipal_and_nondivPullbackDrift`). For a change
 of variables `Φ` of the whole space that is Lipschitz with `Φ_* μ ≤ K μ`, such as the shear
-flattening a graph, and `DΨ ∘ Φ` bounded and uniformly continuous, `A'` has vanishing mean
-oscillation when `A` is bounded and has vanishing mean oscillation
-(`TauCeti.PDE.memVMO_nondivPullbackPrincipal`), as the `W^{2,p}` estimates for coefficients of
-vanishing mean oscillation require. Quantitatively, `η_{A'}(r) ≤ 8 N² K L₁ⁿ η_A(L₁ r) + 3 Λ N ε`
-for `L₁ = max L 1`, when `‖DΨ ∘ Φ‖ ≤ N`, `‖A‖ ≤ Λ` and `DΨ ∘ Φ` varies by at most `ε` at scale `2 r`
-(`TauCeti.PDE.vmoModulus_nondivPullbackPrincipal_le`), which keeps the constants of those
-estimates dependent on `A` only through its VMO modulus.
+flattening a graph, the VMO modulus of `A'` is controlled by that of `A`:
+`η_{A'}(r) ≤ 8 N² K L₁ⁿ η_A(L₁ r) + 3 Λ N ε` for `L₁ = max L 1`, when `‖DΨ ∘ Φ‖ ≤ N`, `‖A‖ ≤ Λ`
+and `DΨ ∘ Φ` varies by at most `ε` at scale `2 r`
+(`TauCeti.PDE.vmoModulus_nondivPullbackPrincipal_le`), as the `W^{2,p}` estimates for coefficients
+of vanishing mean oscillation require; this keeps their constants dependent on `A` only through
+its VMO modulus.
 
 ## The argument
 
@@ -461,8 +460,7 @@ essentially bounded by `Λ`. If `M` varies by at most `ε` between points at dis
 
 `η_{A'}(r) ≤ 8 N² K L₁ⁿ η_A(L₁ r) + 3 Λ N ε`,
 
-where `L₁ = max L 1` and `n = dim E`. This is the quantitative form of
-`TauCeti.PDE.memVMO_nondivPullbackPrincipal`: a threshold on the modulus of `A` at one radius gives
+where `L₁ = max L 1` and `n = dim E`. A threshold on the modulus of `A` at one radius thus gives
 a threshold on that of `A'` at a radius depending only on the chart. -/
 theorem vmoModulus_nondivPullbackPrincipal_le {A : E → E →L[ℝ] E} {Λ N L K : ℝ≥0}
     (hAm : AEStronglyMeasurable A mu) (hAΛ : ∀ᵐ y ∂mu, ‖A y‖ ≤ Λ) (hΦ : LipschitzWith L Φ)
@@ -513,38 +511,6 @@ theorem locallyIntegrable_nondivPullbackPrincipal {A : E → E →L[ℝ] E} {Λ 
     le_top
   exact (norm_nondivPullbackPrincipal_le Φ Ψ A x).trans
     (mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) (hMN x) 2) hx (norm_nonneg _) (by positivity))
-
-/-- **The pulled-back principal coefficient has vanishing mean oscillation.** Let `Φ : E → E` be
-Lipschitz with `Φ_* μ ≤ K μ`, as for the shear flattening the graph of a Lipschitz function, which
-preserves `μ`, and let `M(x) = DΨ(Φ x)` be bounded and uniformly continuous on `E`. If the
-coefficient field `A` is essentially bounded and has vanishing mean oscillation, then so does the
-pulled-back coefficient `A'(x) = M(x) ∘ A(Φ x) ∘ M(x)†`. -/
-theorem memVMO_nondivPullbackPrincipal {A : E → E →L[ℝ] E} (hA : MemVMO A mu) {Λ N L K : ℝ≥0}
-    (hAΛ : ∀ᵐ y ∂mu, ‖A y‖ ≤ Λ) (hΦ : LipschitzWith L Φ) (hmap : mu.map Φ ≤ K • mu)
-    (hM : UniformContinuous fun x => fderiv ℝ Ψ (Φ x)) (hMN : ∀ x, ‖fderiv ℝ Ψ (Φ x)‖ ≤ N) :
-    MemVMO (nondivPullbackPrincipal Φ Ψ A) mu := by
-  have hAΦΛ : ∀ᵐ x ∂mu, ‖A (Φ x)‖ ≤ Λ :=
-    (QuasiMeasurePreserving.of_map_le_smul hΦ.continuous.measurable.aemeasurable hmap).ae hAΛ
-  have hadj : UniformContinuous fun x => (fderiv ℝ Ψ (Φ x)).adjoint :=
-    (ContinuousLinearMap.adjoint (𝕜 := ℝ) (E := E) (F := E)).isometry.uniformContinuous.comp hM
-  -- First the product `x ↦ A(Φ x) ∘ M(x)†`, then its product with `M`.
-  have h₁ : MemVMO (fun x => ContinuousLinearMap.compL ℝ E E E (A (Φ x))
-      (fderiv ℝ Ψ (Φ x)).adjoint) mu :=
-    (hA.comp_of_map_le_of_addHaar hΦ hmap).bilinear (ContinuousLinearMap.compL ℝ E E E) hAΦΛ
-      hadj fun x => by
-        rw [LinearIsometryEquiv.norm_map]
-        exact hMN x
-  have h₁N : ∀ᵐ x ∂mu, ‖ContinuousLinearMap.compL ℝ E E E (A (Φ x))
-      (fderiv ℝ Ψ (Φ x)).adjoint‖ ≤ ((Λ * N : ℝ≥0) : ℝ) := hAΦΛ.mono fun x hx => by
-    rw [ContinuousLinearMap.compL_apply, NNReal.coe_mul]
-    refine (ContinuousLinearMap.opNorm_comp_le _ _).trans ?_
-    rw [LinearIsometryEquiv.norm_map]
-    gcongr
-    exact hMN x
-  have h₂ := h₁.bilinear (ContinuousLinearMap.compL ℝ E E E).flip h₁N hM hMN
-  convert h₂ using 1
-  funext x
-  simp [nondivPullbackPrincipal_apply]
 
 /-- **A non-divergence-form equation under a change of variables of order two.** Let `Φ` be a
 change of variables of order two from `U` into `V` with inverse `Ψ`, a change of variables of order
