@@ -6,27 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch
-public import TauCeti.Algebra.Homology.Ext.LineIntegration
-
-import TauCeti.Logic.Function.Basic
+public import TauCeti.Algebra.Homology.Ext.Line.Integration
 
 /-!
 # Line-integration compatibility and retractions for the finite Leray–Hirsch property
 
 This file connects the finite Leray–Hirsch property
 (`TauCeti.Algebra.Homology.Ext.FiniteLerayHirsch`) with line integration along an abstract
-projective line formula (`TauCeti.Algebra.Homology.Ext.LineIntegration`), providing the finite-sum
-and Thom-type retraction steps used to descend `IsFiniteLerayHirsch` across products with `ℙ¹`.
+projective line formula (`TauCeti.Algebra.Homology.Ext.Line.Integration`), providing the
+finite-sum and Thom-type line retraction steps used to descend `IsFiniteLerayHirsch` across
+products with `ℙ¹`.
 
 ## Main results
 
 * `CategoryTheory.Abelian.TotalExt.lerayHirsch_lineIntegrate`,
-  `CategoryTheory.Abelian.TotalExt.lerayHirsch_lineBaseCoeff`: compatibility of `lerayHirsch` with
-  `lineIntegrate` and `lineBaseCoeff` when the target summand maps intertwine `lineMap`.
-* `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_sum_retract`: stability of
-  `IsFiniteLerayHirsch` when the identity on `TotalExt` factors as a finite sum `∑ j ∈ t, r j ∘ s j`
-  of operations through `N'` compatible with `lerayHirsch`.
-* `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_lineIntegrate_retract`: descent of
+  `CategoryTheory.Abelian.TotalExt.lerayHirsch_lineBaseCoeff`: `lerayHirsch Φ θ N` applied after
+  componentwise `lineIntegrate hL` (resp. `lineBaseCoeff hL`) equals `lineIntegrate hF` (resp.
+  `lineBaseCoeff hF`) applied after `DirectSum.toAddMonoid g'`.
+* `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_sum_lineRetract`: descent of
   `IsFiniteLerayHirsch` from `N'` to `N` when a finite sum `∑ j ∈ t, r j (s j x)` equals
   `P(x) · (η + P(ξ))` and the line formula holds at `N`.
 * `CategoryTheory.Abelian.TotalExt.isFiniteLerayHirsch_of_lineRetract`: single-operation Thom
@@ -42,8 +39,7 @@ and Thom-type retraction steps used to descend `IsFiniteLerayHirsch` across prod
 Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean at commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), files
 `src/Lib/PadicComparison/Duality/LineIntegration.lean`
-(`New.Variety.ComparedTheory.isFiniteLerayHirsch_of_retract`,
-`New.Variety.ComparedTheory.isFiniteLerayHirsch_of_integrate_params`) and
+(`New.Variety.ComparedTheory.isFiniteLerayHirsch_of_integrate_params`) and
 `src/Lib/PadicComparison/Duality/GoodPairs.lean`
 (`New.Variety.ComparedTheory.isFiniteLerayHirsch_of_prod_projLine`).
 -/
@@ -56,7 +52,7 @@ universe w w' w₁ w₂ v u v' u' v₁ u₁ v₂ u₂ uI uJ
 
 namespace CategoryTheory.Abelian.TotalExt
 
-section LineNaturality
+section LineRetract
 
 variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasExt.{w'} D]
@@ -69,8 +65,9 @@ variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
   {ηL : TotalExt.{w₁} (P.obj L) (P.obj L)} {ηF : TotalExt.{w₂} (Q.obj F) (Q.obj F)}
 
 /-- Compatibility of `lerayHirsch` with `lineIntegrate`: if each summand map `g' i` intertwines
-`lineMap P ηL N` and `lineMap Q ηF (Φ.obj N)` along `x ↦ comp (map Φ x) (θ i)`, then `lerayHirsch`
-intertwines componentwise `lineIntegrate` with `lineIntegrate` on the direct-sum target. -/
+`lineMap P ηL N` and `lineMap Q ηF (Φ.obj N)` along `x ↦ comp (map Φ x) (θ i)`, then
+`lerayHirsch Φ θ N` applied after componentwise `lineIntegrate hL` equals `lineIntegrate hF`
+applied after `DirectSum.toAddMonoid g'`. -/
 theorem lerayHirsch_lineIntegrate {N : C}
     (hL : Function.Bijective (lineMap P ηL N))
     (hF : Function.Bijective (lineMap Q ηF (Φ.obj N)))
@@ -89,8 +86,8 @@ theorem lerayHirsch_lineIntegrate {N : C}
   | add w₁ w₂ h₁ h₂ => simp [h₁, h₂]
 
 /-- Compatibility of `lerayHirsch` with `lineBaseCoeff`: under the same intertwining hypothesis as
-`lerayHirsch_lineIntegrate`, `lerayHirsch` intertwines componentwise `lineBaseCoeff` with
-`lineBaseCoeff` on the direct-sum target. -/
+`lerayHirsch_lineIntegrate`, `lerayHirsch Φ θ N` applied after componentwise `lineBaseCoeff hL`
+equals `lineBaseCoeff hF` applied after `DirectSum.toAddMonoid g'`. -/
 theorem lerayHirsch_lineBaseCoeff {N : C}
     (hL : Function.Bijective (lineMap P ηL N))
     (hF : Function.Bijective (lineMap Q ηF (Φ.obj N)))
@@ -108,81 +105,11 @@ theorem lerayHirsch_lineBaseCoeff {N : C}
         (fun a b ↦ by simpa [lineMap_apply] using hg i a b) x
   | add w₁ w₂ h₁ h₂ => simp [h₁, h₂]
 
-end LineNaturality
-
-section SumRetract
-
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
-  {D : Type u'} [Category.{v'} D] [Abelian D] [HasExt.{w'} D]
-  (Φ : C ⥤ D) [Φ.Additive] [PreservesFiniteLimits Φ] [PreservesFiniteColimits Φ]
-  {I : Type uI} {L : C} {F : D} (θ : I → TotalExt.{w'} (Φ.obj L) F)
-
-/-- Stability of `IsFiniteLerayHirsch` under finite-sum retractions on `TotalExt`: if the identity
-on `TotalExt N L` and `TotalExt (Φ.obj N) F` factors as finite sums `∑ j ∈ t, r j ∘ s j` and
-`∑ j ∈ t, r' j ∘ s' j` through `N'` compatible with `lerayHirsch`, then
-`IsFiniteLerayHirsch Φ θ N'` implies `IsFiniteLerayHirsch Φ θ N`. -/
-theorem isFiniteLerayHirsch_of_sum_retract {J : Type uJ} (t : Finset J) {N N' : C}
-    (r : J → TotalExt.{w} N' L →+ TotalExt.{w} N L)
-    (s : J → TotalExt.{w} N L →+ TotalExt.{w} N' L)
-    (r' : J → TotalExt.{w'} (Φ.obj N') F →+ TotalExt.{w'} (Φ.obj N) F)
-    (s' : J → TotalExt.{w'} (Φ.obj N) F →+ TotalExt.{w'} (Φ.obj N') F)
-    (hrs : ∀ x, ∑ j ∈ t, r j (s j x) = x) (hrs' : ∀ y, ∑ j ∈ t, r' j (s' j y) = y)
-    (hr : ∀ j ∈ t, ∀ w, r' j (lerayHirsch Φ θ N' w) =
-      lerayHirsch Φ θ N (DirectSum.map (fun _ ↦ r j) w))
-    (hs : ∀ j ∈ t, ∀ w, s' j (lerayHirsch Φ θ N w) =
-      lerayHirsch Φ θ N' (DirectSum.map (fun _ ↦ s j) w))
-    (hN' : IsFiniteLerayHirsch Φ θ N') : IsFiniteLerayHirsch Φ θ N := by
-  obtain ⟨hN'bij, hN'fin⟩ := (isFiniteLerayHirsch_iff Φ θ N').mp hN'
-  let a : (⨁ _ : I, TotalExt.{w} N L) → (t → ⨁ _ : I, TotalExt.{w} N' L) :=
-    fun w j ↦ DirectSum.map (fun _ ↦ s j.val) w
-  let c : (t → ⨁ _ : I, TotalExt.{w} N' L) → (⨁ _ : I, TotalExt.{w} N L) :=
-    fun f ↦ ∑ j : t, DirectSum.map (fun _ ↦ r j.val) (f j)
-  let b : TotalExt.{w'} (Φ.obj N) F → (t → TotalExt.{w'} (Φ.obj N') F) :=
-    fun y j ↦ s' j.val y
-  let d : (t → TotalExt.{w'} (Φ.obj N') F) → TotalExt.{w'} (Φ.obj N) F :=
-    fun g ↦ ∑ j : t, r' j.val (g j)
-  refine (isFiniteLerayHirsch_iff Φ θ N).mpr ⟨Function.bijective_of_retract
-    (a := a) (b := b) (c := c) (d := d) (Φ' := fun f j ↦ lerayHirsch Φ θ N' (f j))
-    (Function.Bijective.piMap fun _ ↦ hN'bij)
-    (fun w ↦ funext fun j ↦ (hs j.val j.property w).symm)
-    (fun f ↦ by simp [c, d, map_sum, Finset.sum_congr rfl fun j _ ↦ hr j.val j.property (f j)])
-    (fun w ↦ by
-      classical
-      induction w using DirectSum.induction_on with
-      | zero => simp [a, c]
-      | of i x =>
-        simp only [a, c, DirectSum.map_of, ← map_sum]
-        rw [Finset.sum_coe_sort t (fun j ↦ r j (s j x)), hrs]
-      | add w₁ w₂ h₁ h₂ =>
-        simpa [a, c, map_add, Finset.sum_add_distrib] using congrArg₂ (· + ·) h₁ h₂)
-    (fun y ↦ by
-      simp only [b, d]
-      rw [Finset.sum_coe_sort t (fun j ↦ r' j (s' j y)), hrs']), ?_⟩
-  exact Finite.of_injective (fun x (j : t) ↦ s j.val x) fun x₁ x₂ hx ↦ by
-    have h := congrArg (fun f : t → TotalExt.{w} N' L ↦ ∑ j : t, r j.val (f j)) hx
-    rw [Finset.sum_coe_sort t (fun j ↦ r j (s j x₁)),
-      Finset.sum_coe_sort t (fun j ↦ r j (s j x₂)), hrs, hrs] at h
-    exact h
-
-end SumRetract
-
-section LineRetract
-
-variable {C : Type u} [Category.{v} C] [Abelian C] [HasExt.{w} C]
-  {D : Type u'} [Category.{v'} D] [Abelian D] [HasExt.{w'} D]
-  {C' : Type u₁} [Category.{v₁} C'] [Abelian C'] [HasExt.{w₁} C']
-  {D' : Type u₂} [Category.{v₂} D'] [Abelian D'] [HasExt.{w₂} D']
-  (Φ : C ⥤ D) [Φ.Additive] [PreservesFiniteLimits Φ] [PreservesFiniteColimits Φ]
-  {P : C ⥤ C'} [P.Additive] [PreservesFiniteLimits P] [PreservesFiniteColimits P]
-  {Q : D ⥤ D'} [Q.Additive] [PreservesFiniteLimits Q] [PreservesFiniteColimits Q]
-  {I : Type uI} [DecidableEq I] {L : C} {F : D} (θ : I → TotalExt.{w'} (Φ.obj L) F)
-  {ηL : TotalExt.{w₁} (P.obj L) (P.obj L)} {ηF : TotalExt.{w₂} (Q.obj F) (Q.obj F)}
-
-/-- Descent of `IsFiniteLerayHirsch` via line integration and a finite-sum retraction: if
+/-- Descent of `IsFiniteLerayHirsch` via a finite-sum line retraction: if
 `∑ j ∈ t, r j (s j x) = P(x) · (ηL + P(ξL))` and `∑ j ∈ t, r' j (s' j y) = Q(y) · (ηF + Q(ξF))`
 compatibly with `lerayHirsch`, then `IsFiniteLerayHirsch Φ θ N'` implies
 `IsFiniteLerayHirsch Φ θ N`. -/
-theorem isFiniteLerayHirsch_of_lineIntegrate_retract {J : Type uJ} (t : Finset J) {N N' : C}
+theorem isFiniteLerayHirsch_of_sum_lineRetract {J : Type uJ} (t : Finset J) {N N' : C}
     (hL : Function.Bijective (lineMap P ηL N))
     (hF : Function.Bijective (lineMap Q ηF (Φ.obj N)))
     (g' : I → TotalExt.{w₁} (P.obj N) (P.obj L) →+ TotalExt.{w₂} (Q.obj (Φ.obj N)) (Q.obj F))
@@ -233,7 +160,7 @@ theorem isFiniteLerayHirsch_of_lineRetract {N N' : C}
     (hs : ∀ w, s' (lerayHirsch Φ θ N w) =
       lerayHirsch Φ θ N' (DirectSum.map (fun _ ↦ s) w))
     (hN' : IsFiniteLerayHirsch Φ θ N') : IsFiniteLerayHirsch Φ θ N :=
-  isFiniteLerayHirsch_of_lineIntegrate_retract Φ θ {()} hL hF g' hg
+  isFiniteLerayHirsch_of_sum_lineRetract Φ θ {()} hL hF g' hg
     (fun _ ↦ r) (fun _ ↦ s) (fun _ ↦ r') (fun _ ↦ s') 0 0
     (fun x ↦ by simpa using hrs x) (fun y ↦ by simpa using hrs' y)
     (fun _ _ ↦ hr) (fun _ _ ↦ hs) hN'
