@@ -120,11 +120,7 @@ theorem eLpNorm_id_properComplexGaussianScalar {p : ℝ≥0∞} (hp₀ : p ≠ 0
     eLpNorm id p properComplexGaussianScalar =
       ENNReal.ofReal (Real.Gamma (1 + p.toReal / 2) ^ p.toReal⁻¹) := by
   have hp' : 0 < p.toReal := ENNReal.toReal_pos hp₀ hp
-  have hmem : MemLp id p properComplexGaussianScalar := by
-    rw [properComplexGaussianScalar_def, memLp_map_measure_iff aestronglyMeasurable_id
-      (by fun_prop : Measurable fun z : Unit → ℂ ↦ z ()).aemeasurable]
-    exact memLp_apply_properComplexGaussianMeasure _ _ () p hp
-  rw [hmem.eLpNorm_eq_integral_rpow_norm hp₀ hp]
+  rw [(memLp_id_properComplexGaussianScalar p hp).eLpNorm_eq_integral_rpow_norm hp₀ hp]
   simp only [id]
   rw [integral_norm_rpow_properComplexGaussianScalar (by linarith)]
 
