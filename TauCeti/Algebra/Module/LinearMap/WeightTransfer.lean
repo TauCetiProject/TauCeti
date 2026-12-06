@@ -40,7 +40,7 @@ namespace LinearMap
 section WeightTransfer
 
 variable {K k M T H : Type*}
-  [CommSemiring K] [CommSemiring k] [Algebra k K]
+  [Semiring K] [CommSemiring k] [Algebra k K]
   [AddCommMonoid M] [Module K M]
   [AddCommMonoid T] [Module K T] [Module k T] [IsScalarTower k K T]
   [AddCommMonoid H] [Module k H]
@@ -77,7 +77,7 @@ end WeightTransfer
 section SemilinearEval
 
 variable {R₀ K k M T H P : Type*}
-  [CommSemiring R₀] [CommSemiring K] [Algebra R₀ K]
+  [CommSemiring R₀] [Semiring K] [Algebra R₀ K]
   [CommSemiring k] [Algebra k K]
   [AddCommMonoid M] [Module K M] [Module R₀ M] [IsScalarTower R₀ K M]
   [AddCommMonoid T] [Module K T] [Module k T] [IsScalarTower k K T]
