@@ -35,8 +35,15 @@ The cone `Γ₁ + Γ₂` and its properties are in
 `TauCeti.Analysis.Distribution.WaveFrontSet.Product.Cone`. It is again closed in `Ω × (E \ {0})`
 (`TauCeti.isOpen_diff_productCone`), so the target spaces are of the same kind as the sources, and
 products of several factors compose.
-Uniformity of these maps over bounded sets of the fixed factor, which would make the product
-hypocontinuous, is not treated here.
+
+The product is moreover **hypocontinuous**: the maps `u ↦ (v ↦ u v)`
+(`TauCeti.WaveFrontSpace.continuous_productLeftCLM`) and `v ↦ (u ↦ u v)`
+(`TauCeti.WaveFrontSpace.continuous_productRightCLM`) are continuous into the spaces of
+continuous linear maps with the topology of uniform convergence on bounded sets, so as one factor
+tends to `0` the product tends to `0` uniformly for the other factor in a bounded set. This follows
+from the hypocontinuity of the tensor product
+(`TauCeti.WaveFrontSpace.continuous_tensorProductRightCLM`) by composing with the fixed continuous
+pullback along the diagonal.
 
 ## The argument
 
@@ -62,6 +69,8 @@ diagonal is in the normal set of `Δ` only if it is `(ξ, -ξ)` with `(x, ξ) �
 * `TauCeti.WaveFrontSpace.productRightCLM`, `TauCeti.WaveFrontSpace.productLeftCLM`: the product
   as a continuous linear map in each factor, with `toDistribution_productRightCLM`,
   `toDistribution_productLeftCLM` and `productLeftCLM_apply`.
+* `TauCeti.WaveFrontSpace.continuous_productRightCLM`,
+  `TauCeti.WaveFrontSpace.continuous_productLeftCLM`: hypocontinuity of the product.
 
 ## References
 
@@ -69,8 +78,8 @@ diagonal is in the normal set of `Δ` only if it is `(ξ, -ξ)` with `(x, ξ) �
   Springer, 1990, Theorem 8.2.10 (the product of distributions and its wave front set).
 * C. Brouder, N. V. Dang, F. Hélein, *Continuity of the fundamental operations on distributions
   having a specified wave front set (with a counterexample by Semyon Alesker)*, Studia Math. 232
-  (2016), arXiv:1409.7662v2, §6 (the product as the pullback of the tensor product by the
-  diagonal, and the continuity of the operations in the normal topology).
+  (2016), arXiv:1409.7662v2, §6, Theorem 6.3 (the product as the pullback of the tensor product
+  by the diagonal, and its hypocontinuity in the normal topology).
 -/
 
 public section
@@ -200,6 +209,78 @@ theorem productLeftCLM_apply (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ�
     productLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp u v =
       productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp v u :=
   ext (by simp)
+
+/-! ### Hypocontinuity -/
+
+/-- The factorisation of `TauCeti.WaveFrontSpace.productRightCLM` through the tensor product:
+`v ↦ (u ↦ u v)` is `v ↦ (u ↦ u ⊗ v)` followed by the fixed pullback along the diagonal. -/
+private theorem productRightCLM_eq_postcomp (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
+    (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
+    (hΓ₂ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₂))
+    (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0)
+    (hopp : ∀ x ∈ Ω, ∀ ξ, (x, ξ) ∈ Γ₁ → (x, -ξ) ∉ Γ₂) :
+    productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp =
+      ContinuousLinearMap.postcomp (WaveFrontSpace Ω Γ₁)
+        (inclusionCLM (covectorPullback_diagonal_tensorCone_subset hopp) ∘L
+          pullbackCLM (fun x : E ↦ toLp 2 (x, x)) (contDiff_toLp_diag ℝ E).contDiffOn
+            (mapsTo_diagonal_prodL2Opens Ω) (isOpen_diff_tensorCone_prodL2Opens hΓ₁ hΓ₂)
+            (fun _ hp _ ht ↦ smul_mem_tensorCone hcone₁ hcone₂ hp ht)
+            (fun _ hp ↦ ne_zero_of_mem_tensorCone hp)
+            (fun x hx _ hη ↦
+              adjoint_fderiv_diagonal_apply_ne_zero_of_mem_tensorCone (hopp x hx) hη)) ∘
+        tensorProductRightCLM (Opens.coe_prod Ω Ω) (mapsTo_prodL2Opens Ω) hΓ₁ hcone₁ hΓ₁0 hΓ₂
+          hcone₂ hΓ₂0 := by
+  ext v u : 2
+  simp [productRightCLM]
+
+/-- The factorisation of `TauCeti.WaveFrontSpace.productLeftCLM` through
+`TauCeti.WaveFrontSpace.productRightCLM` with the roles of `Γ₁` and `Γ₂` exchanged. -/
+private theorem productLeftCLM_eq_postcomp (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
+    (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
+    (hΓ₂ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₂))
+    (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0)
+    (hopp : ∀ x ∈ Ω, ∀ ξ, (x, ξ) ∈ Γ₁ → (x, -ξ) ∉ Γ₂) :
+    productLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp =
+      ContinuousLinearMap.postcomp (WaveFrontSpace Ω Γ₂) (inclusionCLM productCone_comm.subset) ∘
+        productRightCLM hΓ₂ hcone₂ hΓ₂0 hΓ₁ hcone₁ hΓ₁0
+          (fun x hx ξ h₂ h₁ ↦ hopp x hx (-ξ) h₁ (by rwa [neg_neg])) := by
+  ext u v : 2
+  simp [productLeftCLM]
+
+/-- **Hypocontinuity of the product in the normal topology, second factor.** Under the hypotheses
+of `TauCeti.WaveFrontSpace.productRightCLM`, the map `v ↦ (u ↦ u v)`
+(`TauCeti.WaveFrontSpace.productRightCLM`) is continuous from `𝓓'_{Γ₂}(Ω)` to the continuous
+linear maps `𝓓'_{Γ₁}(Ω) →L[ℂ] 𝓓'_{Γ₁ + Γ₂}(Ω)` with the topology of uniform convergence on
+bounded sets: as `v` tends to `0`, `u v` tends to `0` uniformly for `u` in a bounded set of
+`𝓓'_{Γ₁}(Ω)`. It is the pullback along the diagonal of the hypocontinuous tensor product
+(`TauCeti.WaveFrontSpace.continuous_tensorProductRightCLM`). -/
+theorem continuous_productRightCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
+    (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
+    (hΓ₂ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₂))
+    (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0)
+    (hopp : ∀ x ∈ Ω, ∀ ξ, (x, ξ) ∈ Γ₁ → (x, -ξ) ∉ Γ₂) :
+    Continuous (productRightCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) := by
+  rw [productRightCLM_eq_postcomp]
+  exact (ContinuousLinearMap.postcomp _ _).continuous.comp (continuous_tensorProductRightCLM
+    (Opens.coe_prod Ω Ω) (mapsTo_prodL2Opens Ω) hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0)
+
+/-- **Hypocontinuity of the product in the normal topology, first factor.** Under the hypotheses
+of `TauCeti.WaveFrontSpace.productRightCLM`, the map `u ↦ (v ↦ u v)`
+(`TauCeti.WaveFrontSpace.productLeftCLM`) is continuous from `𝓓'_{Γ₁}(Ω)` to the continuous
+linear maps `𝓓'_{Γ₂}(Ω) →L[ℂ] 𝓓'_{Γ₁ + Γ₂}(Ω)` with the topology of uniform convergence on
+bounded sets: as `u` tends to `0`, `u v` tends to `0` uniformly for `v` in a bounded set of
+`𝓓'_{Γ₂}(Ω)`. Together with `TauCeti.WaveFrontSpace.continuous_productRightCLM`, the product is
+hypocontinuous (Brouder, Dang and Hélein, Theorem 6.3). -/
+theorem continuous_productLeftCLM (hΓ₁ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₁))
+    (hcone₁ : ∀ p ∈ Γ₁, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₁) (hΓ₁0 : ∀ p ∈ Γ₁, p.2 ≠ 0)
+    (hΓ₂ : IsOpen (((Ω : Set E) ×ˢ {0}ᶜ) \ Γ₂))
+    (hcone₂ : ∀ p ∈ Γ₂, ∀ t : ℝ, 0 < t → (p.1, t • p.2) ∈ Γ₂) (hΓ₂0 : ∀ p ∈ Γ₂, p.2 ≠ 0)
+    (hopp : ∀ x ∈ Ω, ∀ ξ, (x, ξ) ∈ Γ₁ → (x, -ξ) ∉ Γ₂) :
+    Continuous (productLeftCLM hΓ₁ hcone₁ hΓ₁0 hΓ₂ hcone₂ hΓ₂0 hopp) := by
+  -- `u ↦ (v ↦ u v)` is `productRightCLM` with the roles of `Γ₁` and `Γ₂` exchanged.
+  rw [productLeftCLM_eq_postcomp]
+  exact (ContinuousLinearMap.postcomp _ _).continuous.comp
+    (continuous_productRightCLM _ _ _ _ _ _ _)
 
 end WaveFrontSpace
 

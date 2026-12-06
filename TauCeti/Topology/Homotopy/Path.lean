@@ -94,6 +94,8 @@ and `Path.subpath_subpath_apply` evaluate a subpath and a subpath of a subpath, 
 `Path.cast_subpath_eq_codRestrict` identifies a subpath of a path in a subset, cast to the
 endpoints of a corestricted subpath, with that corestriction. The last two are used by the gluing
 construction in `AlgebraicTopology/FundamentalGroupoid/Glue.lean`.
+`Path.subpath_apply_of_apply` says that a subpath of a path that is pointwise the image of another
+path under a map is pointwise the image of the corresponding subpath.
 
 The path-homotopy quotient API also records that reversing twice is the identity, that the
 reverse of the constant class is constant, left and right cancellation of concatenation
@@ -197,6 +199,13 @@ theorem subpath_subpath_apply {x y : X} (γ : Path x y) (lo hi r s t : I) :
   refine congrArg γ (Subtype.ext ?_)
   simp only [Icc.coe_convexComb]
   ring
+
+/-- If a path `γ` is pointwise the image under `f` of a path `δ`, every subpath of `γ` is pointwise
+the image of the subpath of `δ` between the same parameters. -/
+theorem subpath_apply_of_apply {Z : Type*} [TopologicalSpace Z] (f : Z → X) {x y : X} {x' y' : Z}
+    {γ : Path x y} {δ : Path x' y'} (h : ∀ t, γ t = f (δ t)) (r s t : I) :
+    γ.subpath r s t = f (δ.subpath r s t) :=
+  h _
 
 /-- Casting the subpath `r → s` of a path `p` in `S` that parametrises `γ` on `[lo, hi]` agrees with
 the corestriction to `S` of the corresponding subpath of `γ`. -/

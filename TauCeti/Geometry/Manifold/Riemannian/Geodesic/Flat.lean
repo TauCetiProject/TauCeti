@@ -16,8 +16,9 @@ import Mathlib.Analysis.Convex.Contractible
 
 Let `M` be a Riemannian manifold covered by a finite-dimensional real inner product space `F`
 through a covering map `q : F → M` which is a local Riemannian isometry, such as a flat torus
-`ℝⁿ / ℤⁿ` or a flat Klein bottle. Then every closed geodesic of `M` whose loop is null-homotopic
-is constant (`TauCeti.Manifold.IsGeodesicCurve.apply_eq_apply_zero_of_nullhomotopic`).
+`ℝⁿ / ℤⁿ` or a flat Klein bottle. Then every closed geodesic of `M` starting in the image of `q`
+whose loop is null-homotopic is constant
+(`TauCeti.Manifold.IsGeodesicCurve.apply_eq_apply_zero_of_nullhomotopic`).
 
 Indeed, a geodesic `γ` of `M` lifts through `q` to a `C²` curve `Γ` of `F`
 (`IsCoveringMap.exists_contMDiff_lift`), which is a geodesic of `F` because `q` is a local
@@ -58,16 +59,17 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F]
 
 /-- **Contractible closed geodesics of a manifold covered by a Euclidean space are constant.** Let
-`q : F → M` be a surjective covering map from a finite-dimensional real inner product space which
-is a local Riemannian isometry. If a geodesic `γ` of `M` is a loop `g : ℝ / Tℤ → M`, `T ≠ 0`, and
-`g` is null-homotopic, then `γ` is constant. -/
+`q : F → M` be a covering map from a finite-dimensional real inner product space which is a local
+Riemannian isometry. If a geodesic `γ` of `M` starting in the image of `q` is a loop
+`g : ℝ / Tℤ → M`, `T ≠ 0`, and `g` is null-homotopic, then `γ` is constant. The map `q` need not
+be surjective: for a disjoint union of flat tori, `ℝⁿ` covers each torus separately. -/
 theorem IsGeodesicCurve.apply_eq_apply_zero_of_nullhomotopic {q : F → M}
     (hq : IsLocalRiemannianIsometry 𝓘(ℝ, F) I q) (hcover : IsCoveringMap q)
-    (hsurj : Surjective q) {γ : ℝ → M} (hγ : IsGeodesicCurve I γ) {T : ℝ} (hT : T ≠ 0)
+    {γ : ℝ → M} (hγ : IsGeodesicCurve I γ) (hγ₀ : γ 0 ∈ range q) {T : ℝ} (hT : T ≠ 0)
     {g : C(AddCircle T, M)} (hg : g.Nullhomotopic) (hgγ : ∀ t : ℝ, g t = γ t) (t : ℝ) :
     γ t = γ 0 := by
   -- Lift `γ` through `q` to a `C²` curve `Γ`, which is a geodesic of `F`, an affine line.
-  obtain ⟨x₀, hx₀⟩ := hsurj (γ 0)
+  obtain ⟨x₀, hx₀⟩ := hγ₀
   obtain ⟨Γ, hΓ, hqΓ, -⟩ := hcover.exists_contMDiff_lift
     (hq.isLocalDiffeomorph (n := 2) (by norm_num) (by norm_cast))
     (isGeodesicCurve_iff.1 hγ).1 0 hx₀

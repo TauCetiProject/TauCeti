@@ -44,10 +44,14 @@ Floer section `TauCeti.SymplecticForm.floerSection` around `w`; this file adds t
   `TauCeti.SymplecticForm.hasStrictFDerivAt_floerVariationTerm`), hence `C¹`
   (`TauCeti.SymplecticForm.contDiff_floerVariationTerm`). This holds for every jointly `C²`
   variation of compact support
-  (`TauCeti.SymplecticForm.contDiff_floerVariationTerm_of_hasCompactSupport`). When `X'` is itself
-  differentiable in the value, with a bounded, continuous, uniformly equicontinuous derivative
-  `X''`, the variation term is `C²` (`TauCeti.SymplecticForm.contDiff_two_floerVariationTerm`), and
-  so is the parametric section below whenever the Floer section is. The variation term
+  (`TauCeti.SymplecticForm.contDiff_floerVariationTerm_of_hasCompactSupport`), and on `W^{1,p}`
+  of the cylinder its value at `0` is then the class of the change
+  `F(J, K_s + δK, K_t)(w) - F(J, K_s, K_t)(w)` of the Floer operator at `w`
+  (`TauCeti.SymplecticForm.floerVariationTerm_zero_ae_eq_floerOperator_add_sub`). When `X'` is
+  itself differentiable in the value, with a bounded, continuous, uniformly equicontinuous
+  derivative `X''`, the variation term is `C²`
+  (`TauCeti.SymplecticForm.contDiff_two_floerVariationTerm`), and so is the parametric section
+  below whenever the Floer section is. The variation term
   differs from the quasilinear section of the zeroth-order coefficient `-X_{δK}` only by a constant
   and a continuous linear map, so these are the strict differentiability and the `C²` regularity of
   `TauCeti.quasilinearSection`.
@@ -198,7 +202,7 @@ private theorem floerVariationTerm_eq_add_quasilinearSection
       (sSlotL X x),
     quasilinearSection_apply_ae (A := fun _ _ ↦ 0)
       (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (b := 0) (B := 0) (C := 0) (K := 0) he
-      continuous_const (continuous_neg.comp hXc) hw
+      (.of_forall mem_univ) continuousOn_const (continuous_neg.comp hXc).continuousOn hw
       aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
       (fun _ ↦ LipschitzWith.const' _) (fun z ↦ (hXL z).neg) x,
     sSlotL_apply_ae x] with z h₁ h₂ h₃ h₄ h₅ h₆
@@ -225,7 +229,8 @@ private theorem hasStrictFDerivAt_floerVariationTerm_aux
   have hq := hasStrictFDerivAt_quasilinearSection (A := fun _ _ ↦ 0)
     (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (A' := fun _ _ ↦ 0)
     (G' := fun z y ↦ -X' z y) (b := 0) (B := 0) (C := 0) (K := 0) (L := L) he
-    continuous_const (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) hw
+    (.of_forall mem_univ) continuousOn_const (continuous_neg.comp hXc).continuousOn
+    continuousOn_const (continuous_neg.comp hX'c).continuousOn hw
     aestronglyMeasurable_const (fun _ ↦ by simp) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
     (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
@@ -260,7 +265,8 @@ theorem hasStrictFDerivAt_floerVariationTerm
       (sSlotL X h),
     quasilinearLinearization_apply_ae (A := fun _ _ ↦ 0) (A' := fun _ _ ↦ 0)
       (G' := fun z y ↦ -X' z y) (b := 0) (B := 0) (C := 0) (K := 0) (L := L) (e := e)
-      continuous_const continuous_const (continuous_neg.comp hX'c) hw aestronglyMeasurable_const
+      (.of_forall mem_univ) continuousOn_const continuousOn_const
+      (continuous_neg.comp hX'c).continuousOn hw aestronglyMeasurable_const
       (fun _ ↦ by simp)
       (fun _ _ ↦ by simp) (fun _ _ ↦ by simp [ContinuousLinearMap.opNorm_zero])
       (fun z y ↦ by simpa using hX'L z y) x₀ h,
@@ -312,9 +318,10 @@ theorem contDiff_two_floerVariationTerm
   have hq := contDiff_two_quasilinearSection (A := fun _ _ ↦ 0)
     (G := fun z y ↦ -ω.hamiltonianVectorField (δK z) y) (A' := fun _ _ ↦ 0)
     (G' := fun z y ↦ -X' z y) (A'' := fun _ _ ↦ 0) (G'' := fun z y ↦ -X'' z y) (b := 0)
-    (B := 0) (C := 0) (K := 0) (L := L) (M := 0) (N := N) he continuous_const
-    (continuous_neg.comp hXc) continuous_const (continuous_neg.comp hX'c) continuous_const
-    (continuous_neg.comp hX''c) hw aestronglyMeasurable_const (fun _ ↦ by simp)
+    (B := 0) (C := 0) (K := 0) (L := L) (M := 0) (N := N) he (.of_forall mem_univ)
+    continuousOn_const (continuous_neg.comp hXc).continuousOn continuousOn_const
+    (continuous_neg.comp hX'c).continuousOn continuousOn_const
+    (continuous_neg.comp hX''c).continuousOn hw aestronglyMeasurable_const (fun _ ↦ by simp)
     (fun _ _ ↦ by simp) (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (fun _ _ ↦ hasFDerivAt_const _ _) (fun _ _ ↦ by simp)
     (uniformEquicontinuous_const (0 : V →L[ℝ] V →L[ℝ] V →L[ℝ] V)) (fun z y ↦ (hX z y).neg)
@@ -563,10 +570,8 @@ private theorem contDiff_floerVariationTerm_and_eq_of_ae_eq (hp : 2 < p) (hpt : 
       ω.floerVariationTerm (continuousValue p) δK w 0 = g := by
   have hgX : ⇑g =ᵐ[stripMeasure] fun z ↦ -ω.hamiltonianVectorField (δK z) (w z) := by
     filter_upwards [hg] with z hz
-    have h := ω.floerOperator_add_const_mul_left_of_tsupport_subset J Ks Kt w hKs
-      (hδK.of_le one_le_two) hδKU z 1
-    simp only [one_mul, one_smul] at h
-    rw [hz, h, sub_sub_cancel_left]
+    rw [hz, ω.floerOperator_add_sub_floerOperator_of_tsupport_subset J Ks Kt w hKs
+      (hδK.of_le one_le_two) hδKU z]
   have h0 : MemLp (fun z ↦ ω.hamiltonianVectorField (δK z) (w z)) p stripMeasure :=
     memLp_neg_iff.1 ((Lp.memLp g).ae_eq hgX)
   have he := fst_ae_eq_continuousValue (V := V) hp hpt
@@ -576,6 +581,23 @@ private theorem contDiff_floerVariationTerm_and_eq_of_ae_eq (hp : 2 < p) (hpt : 
   filter_upwards [floerVariationTerm_apply_ae he hXc
     (fun z ↦ lipschitzWith_of_norm_hasFDerivAt_le (hX z) (hX'L z)) hw h0 0, hgX] with z h₁ h₂
   rw [h₁, h₂, map_zero, FunLike.coe_zero, Pi.zero_apply, add_zero]
+
+/-- **The variation term at the reference map.** For `2 < p < ∞`, the variation term at `0` of
+a compactly supported `C²` variation `δK`, supported over an open set `U` on which `w` is
+continuous and `K_s` is differentiable along `w`, is the class of the change
+`F(J, K_s + δK, K_t)(w) - F(J, K_s, K_t)(w)` of the Floer operator at `w`. -/
+theorem floerVariationTerm_zero_ae_eq_floerOperator_add_sub (hp : 2 < p) (hpt : p ≠ ∞)
+    {δK : ℝ × ℝ → V → ℝ} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hδK : ContDiff ℝ 2 (uncurry δK))
+    (hc : HasCompactSupport (uncurry δK)) (hδKU : tsupport (uncurry δK) ⊆ U ×ˢ univ)
+    (hKs : ∀ z ∈ U, DifferentiableAt ℝ (Ks z) (w z)) (hwU : ContinuousOn w U)
+    (hw : AEStronglyMeasurable w stripMeasure) :
+    ω.floerVariationTerm (continuousValue p) δK w 0 =ᵐ[stripMeasure] fun z ↦
+      ω.floerOperator J (fun w y ↦ Ks w y + δK w y) Kt w z - ω.floerOperator J Ks Kt w z := by
+  have hmem := memLp_floerOperator_add_sub (ω := ω) (J := J) (Kt := Kt) hU hKs hwU
+    (hδK.of_le one_le_two) hc hδKU p
+  rw [(contDiff_floerVariationTerm_and_eq_of_ae_eq hp hpt hδK hc hδKU hKs hw
+    hmem.coeFn_toLp).2]
+  exact hmem.coeFn_toLp
 
 /-- **The derivative of the parametric Floer section at a solution is onto.** Let `2 < p < ∞` and
 let `w` be a map of the cylinder, with Floer data `(J, K_s, K_t)` of the regularity of

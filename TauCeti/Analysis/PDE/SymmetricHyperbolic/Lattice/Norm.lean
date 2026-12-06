@@ -26,12 +26,16 @@ energy estimates, and the following elementary facts about it:
   (`gridNormSq_fwdQuot_le`, `gridNormSq_bwdQuot_le`), and the centered one satisfies
   `‖D₀ v‖²_h ≤ (h⁻¹)² ‖v‖²_h` (`gridNormSq_ctrQuot_le`);
 * a matrix field with `|b(j) ξ| ≤ M |ξ|` multiplies the norm by at most `M`
-  (`gridNormSq_fieldMulVec_le`, `gridNorm_fieldMulVec_le`).
+  (`gridNormSq_fieldMulVec_le`, `gridNorm_fieldMulVec_le`);
+* a state vanishing outside the lattice box `|jᵢ| ≤ J` with `|v j|² ≤ M` has
+  `‖v‖²_h ≤ (h (2J + 1))ⁿ M` (`gridNormSq_le_of_abs_le`).
 
 The discrete norm `‖v‖_h = (hⁿ Σ_j v j ⬝ᵥ v j)^{1/2}` is the square root `gridNorm` of
 `gridNormSq`. For a nonnegative mesh it satisfies the Cauchy–Schwarz inequality for
-`gridPairing` (`gridPairing_sq_le`) and the triangle inequality (`gridNorm_add_le`), scales by
-`|c|` (`gridNorm_smul`) and is invariant under shifts (`gridNorm_shift`).
+`gridPairing` (`gridPairing_sq_le`) and the triangle inequality (`gridNorm_add_le`, and
+`gridNorm_sum_le` for finite sums), scales by `|c|` (`gridNorm_smul`) and is invariant under shifts
+(`gridNorm_shift`). The centered quotient is bounded by the forward one, `‖D₀ v‖_h ≤ ‖D₊ v‖_h`
+(`gridNorm_ctrQuot_le`).
 -/
 
 public section
@@ -71,6 +75,23 @@ theorem pow_mul_dotProduct_self_le_gridNormSq {h : ℝ} (hh : 0 ≤ h) (v : Stat
   refine mul_le_mul_of_nonneg_left ?_ (pow_nonneg hh n)
   exact Finset.single_le_sum (f := fun j ↦ v j ⬝ᵥ v j)
     (fun j _ ↦ dotProduct_self_nonneg (v j)) (Finset.mem_insert_self j _)
+
+/-- **Box bound.** For `h ≥ 0` and `J ≥ 0`, a state vanishing outside the lattice box `|jᵢ| ≤ J`
+with `|v j|² ≤ M` everywhere has discrete squared norm at most `(h (2J + 1))ⁿ M`. -/
+theorem gridNormSq_le_of_abs_le {h M : ℝ} (hh : 0 ≤ h) {J : ℤ} (hJ : 0 ≤ J) {v : State n N}
+    (hv : ∀ j ∈ v.support, ∀ i, |j i| ≤ J) (hM : ∀ j, v j ⬝ᵥ v j ≤ M) :
+    gridNormSq h v ≤ (h * (2 * J + 1)) ^ n * M := by
+  have hcard : ((latticeBox n J).card : ℝ) = (2 * J + 1) ^ n := by
+    rw [card_latticeBox, Nat.cast_pow, ← Int.cast_natCast,
+      Int.natCast_toNat_eq_self.2 (by omega)]
+    push_cast
+    ring
+  rw [gridNormSq_eq_sum_of_subset h v fun j hj ↦ mem_latticeBox.2 (hv j hj)]
+  calc h ^ n * ∑ j ∈ latticeBox n J, v j ⬝ᵥ v j ≤ h ^ n * ((latticeBox n J).card * M) := by
+        gcongr
+        rw [← nsmul_eq_mul]
+        exact Finset.sum_le_card_nsmul _ _ _ fun j _ ↦ hM j
+    _ = (h * (2 * J + 1)) ^ n * M := by rw [hcard, mul_pow, mul_assoc]
 
 /-- The squared norm scales by the square of a scalar. -/
 theorem gridNormSq_smul (h c : ℝ) (v : State n N) :
@@ -219,10 +240,25 @@ theorem gridNorm_sub_le {h : ℝ} (hh : 0 ≤ h) (v w : State n N) :
     gridNorm h (v - w) ≤ gridNorm h v + gridNorm h w := by
   simpa only [sub_eq_add_neg, gridNorm_neg] using gridNorm_add_le hh v (-w)
 
+/-- **Triangle inequality** for a finite sum in the discrete norm. -/
+theorem gridNorm_sum_le {h : ℝ} (hh : 0 ≤ h) {ι : Type*} (s : Finset ι) (f : ι → State n N) :
+    gridNorm h (∑ x ∈ s, f x) ≤ ∑ x ∈ s, gridNorm h (f x) :=
+  Finset.le_sum_of_subadditive (gridNorm h) (gridNorm_zero h).le (gridNorm_add_le hh) s f
+
 /-- Shifts are isometries for the discrete norm. -/
 @[simp] theorem gridNorm_shift (h : ℝ) (d : Fin n → ℤ) (v : State n N) :
     gridNorm h (shift d v) = gridNorm h v := by
   rw [gridNorm_def, gridNorm_def, gridNormSq_shift]
+
+/-- The centred difference quotient is bounded in the discrete norm by the forward one:
+`‖D₀ w‖_h ≤ ‖D₊ w‖_h`. -/
+theorem gridNorm_ctrQuot_le {h : ℝ} (hh : 0 ≤ h) (d : Fin n → ℤ) (w : State n N) :
+    gridNorm h (ctrQuot h d w) ≤ gridNorm h (fwdQuot h d w) := by
+  rw [ctrQuot_eq_smul_add, gridNorm_smul, bwdQuot_eq_fwdQuot_shift_neg, ← shift_fwdQuot]
+  have := gridNorm_add_le hh (fwdQuot h d w) (shift (-d) (fwdQuot h d w))
+  rw [gridNorm_shift] at this
+  rw [abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
+  linarith
 
 /-- A matrix field with `|b(j) ξ| ≤ M |ξ|` multiplies the discrete norm by at most `M`. -/
 theorem gridNorm_fieldMulVec_le {h M : ℝ} (hh : 0 ≤ h) (hM : 0 ≤ M)

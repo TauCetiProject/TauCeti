@@ -11,7 +11,7 @@ import TauCeti.Analysis.PDE.EnergyForm.SmallDrift
 import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
-import TauCeti.MeasureTheory.Function.EssSup
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.MeasureTheory.Function.Gluing
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace

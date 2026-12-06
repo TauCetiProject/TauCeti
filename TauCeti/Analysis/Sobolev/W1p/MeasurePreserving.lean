@@ -12,7 +12,7 @@ import Mathlib.Analysis.Calculus.AddTorsor.AffineMap
 import TauCeti.Analysis.Normed.Affine.Isometry.Basic
 import TauCeti.Analysis.Sobolev.W1p.CompactSupport
 import TauCeti.Dynamics.Ergodic.MeasurePreserving
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.Haar.InnerProductSpace
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
@@ -65,7 +65,7 @@ half-space trace to that region. Since `fderiv ℝ Φ` vanishes where `Φ` is no
   `TauCeti.W1p.setAverage_value_compAffineIsometryEquivL`: precomposition with an affine isometry
   preserves the `Lᵖ` distance of the value from a constant, and the mean over a subset of the
   domain.
-* `TauCeti.W1p.isCompactOperator_valueL_of_affineIsometryEquiv`: compactness of the value map
+* `TauCeti.W1p.isCompactOperator_value_of_affineIsometryEquiv`: compactness of the value map
   `W^{1,p} → Lᵖ` transfers along an affine isometry.
 * `TauCeti.W1p.eLpNorm_value_le_of_affineIsometryEquiv`: a bound `‖u‖_{Lˢ} ≤ C ‖u‖_{W^{1,p}}`
   transfers along an affine isometry, with the same constant.
@@ -181,18 +181,16 @@ def W1p.compMeasurePreservingL (hΦ : MeasurePreserving Φ μ ν)
   LinearMap.mkContinuous
     { toFun := compAux hΦ hUV hΦl hM
       map_add' u v := W1p.ext_value <| by
-        have h := map_add (W1p.valueL : W1p μ U p →L[ℝ] _) (compAux hΦ hUV hΦl hM u)
+        have h := map_add (W1p.value : W1p μ U p →L[ℝ] _) (compAux hΦ hUV hΦl hM u)
           (compAux hΦ hUV hΦl hM v)
-        simp only [W1p.valueL_apply] at h
         rw [h]
         simp only [compAux, W1p.value_mk]
-        simp only [← W1p.valueL_apply, map_add]
+        simp only [map_add]
       map_smul' c u := W1p.ext_value <| by
-        have h := map_smul (W1p.valueL : W1p μ U p →L[ℝ] _) c (compAux hΦ hUV hΦl hM u)
-        simp only [W1p.valueL_apply] at h
+        have h := map_smul (W1p.value : W1p μ U p →L[ℝ] _) c (compAux hΦ hUV hΦl hM u)
         rw [RingHom.id_apply, h]
         simp only [compAux, W1p.value_mk]
-        rw [← W1p.valueL_apply, map_smul, W1p.valueL_apply]
+        rw [map_smul]
         -- `Lp.compMeasurePreservingₗ` bundles `Lp.compMeasurePreserving` as a linear map.
         exact (Lp.compMeasurePreservingₗ (E := ℝ) (p := p) ℝ Φ
           (hΦ.restrict_of_preimage_eq V.isOpen.measurableSet hUV)).map_smul c _ }
@@ -468,10 +466,10 @@ theorem W1p.restrictL_compAffineIsometryEquivL (g : F ≃ᵃⁱ[ℝ] F') (hUV : 
 /-- **Rellich compactness is invariant under rigid changes of coordinates.** For `U = g⁻¹(V)`, if
 the value map `W^{1,p}(V) → Lᵖ(V)` is a compact operator, so is `W^{1,p}(U) → Lᵖ(U)`: the value
 of `u` is the value of `u ∘ g⁻¹` composed with `g`. -/
-theorem W1p.isCompactOperator_valueL_of_affineIsometryEquiv (g : F ≃ᵃⁱ[ℝ] F')
+theorem W1p.isCompactOperator_value_of_affineIsometryEquiv (g : F ≃ᵃⁱ[ℝ] F')
     (hUV : (U : Set F) = g ⁻¹' V)
-    (hK : IsCompactOperator (W1p.valueL (mu := volume) (Omega := V) (p := p))) :
-    IsCompactOperator (W1p.valueL (mu := volume) (Omega := U) (p := p)) := by
+    (hK : IsCompactOperator (W1p.value (mu := volume) (Omega := V) (p := p))) :
+    IsCompactOperator (W1p.value (mu := volume) (Omega := U) (p := p)) := by
   have hVU : (V : Set F') = g.symm ⁻¹' U :=
     hUV ▸ (g.toHomeomorph.toEquiv.symm_preimage_preimage V).symm
   have hmp := g.measurePreserving.restrict_of_preimage_eq V.isOpen.measurableSet hUV
@@ -484,7 +482,7 @@ theorem W1p.isCompactOperator_valueL_of_affineIsometryEquiv (g : F ≃ᵃⁱ[ℝ
     (W1p.value_compAffineIsometryEquivL_ae g.symm hVU u)
   filter_upwards [Lp.coeFn_compMeasurePreserving
     (W1p.value (W1p.compAffineIsometryEquivL g.symm hVU u)) hmp, hv] with x h1 h2
-  simp only [Function.comp_apply, W1p.valueL_apply, C, LinearIsometry.coe_toContinuousLinearMap,
+  simp only [Function.comp_apply, C, LinearIsometry.coe_toContinuousLinearMap,
     Lp.compMeasurePreservingₗᵢ_apply] at h1 h2 ⊢
   rw [h1, h2, AffineIsometryEquiv.symm_apply_apply]
 

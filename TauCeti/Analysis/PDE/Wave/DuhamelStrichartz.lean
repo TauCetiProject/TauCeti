@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz
 public import TauCeti.Analysis.PDE.Wave.InhomogeneousStrichartz
 public import TauCeti.Analysis.PDE.Wave.WeakSolution
-import TauCeti.Analysis.PDE.Wave.SobolevStrichartz
+import TauCeti.Analysis.PDE.Wave.Sobolev.Strichartz
 import TauCeti.Analysis.PDE.Wave.TimeExponentTwo
 import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 
@@ -69,7 +69,7 @@ of `u` on `[0, T]` is at most the mixed norm on the whole line of the free solut
 homogeneous Strichartz estimates of `TauCeti.Analysis.PDE.Wave.HomogeneousStrichartz`, and at the
 pairs `(2, r)` by those of `TauCeti.Analysis.PDE.Wave.TimeExponentTwo`; the second is bounded by
 the retarded estimates of `TauCeti.Analysis.PDE.Wave.InhomogeneousStrichartz`. For the square
-sums, the first is bounded by those of `TauCeti.Analysis.PDE.Wave.SobolevStrichartz`, and at the
+sums, the first is bounded by those of `TauCeti.Analysis.PDE.Wave.Sobolev.Strichartz`, and at the
 pairs `(2, r)` again by those of `TauCeti.Analysis.PDE.Wave.TimeExponentTwo`. Since the
 blocks are linear, `Pⱼ G₀` is `Pⱼ G` restricted to `[0, T]`, so the forcing norms on the whole line
 are the norms on `[0, T]`.

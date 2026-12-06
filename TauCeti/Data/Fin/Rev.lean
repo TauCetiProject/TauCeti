@@ -32,7 +32,8 @@ The transposition of an index `a` and its reverse commutes with the reversal:
 reversal signs `(-1) ^ n.choose 2` and `(-1) ^ (n + 1).choose 2`, as needed to commute a
 reversal of vertices with a simplicial differential.
 
-`Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`.
+`Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`, and
+`Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even.
 -/
 
 public section
@@ -88,5 +89,12 @@ theorem neg_one_pow_val_rev_mul {M : Type*} [Monoid M] [HasDistribNeg M] {n : �
 theorem eq_of_eq_rev_of_eq_rev {n : ℕ} {a b : Fin n} (ha : a = a.rev) (hb : b = b.rev) :
     a = b :=
   Fin.ext (by grind)
+
+/-- When `n` is even, reversal fixes no index of `Fin n`. -/
+theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
+  intro heq
+  have hval : p.val = n - (p.val + 1) := (congrArg Fin.val heq).trans (Fin.val_rev p)
+  have hmod : n % 2 = 0 := Nat.even_iff.mp hn
+  omega
 
 end Fin

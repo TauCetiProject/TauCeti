@@ -57,6 +57,17 @@ universe w v u
 
 variable {C : Type u} [Category.{v} C] [Abelian C]
 
+namespace TauCeti
+
+/-- A cochain map is a quasi-isomorphism exactly when its homotopy class becomes
+invertible in the derived category. -/
+theorem isIso_Qh_map_quotient_map_iff_quasiIso [HasDerivedCategory.{w} C]
+    {K L : CochainComplex C ℤ} (f : K ⟶ L) :
+    IsIso (Qh.map ((HomotopyCategory.quotient C _).map f)) ↔ QuasiIso f :=
+  (NatIso.isIso_map_iff (quotientCompQhIso C) f).trans (isIso_Q_map_iff_quasiIso C f)
+
+end TauCeti
+
 namespace CochainComplex.IsKInjective
 
 /-- Precomposition with a quasi-isomorphism is injective on homotopy classes of maps into a
@@ -65,9 +76,7 @@ theorem nonempty_homotopy_of_comp {K K' I : CochainComplex C ℤ} [I.IsKInjectiv
     (f : K ⟶ K') [QuasiIso f] (g₁ g₂ : K' ⟶ I) (h : Homotopy (f ≫ g₁) (f ≫ g₂)) :
     Nonempty (Homotopy g₁ g₂) := by
   let := HasDerivedCategory.standard C
-  have hf : IsIso (Qh.map ((HomotopyCategory.quotient _ _).map f)) := by
-    rw [isIso_Qh_map_iff, HomotopyCategory.quotient_map_mem_quasiIso_iff]
-    exact HomologicalComplex.mem_quasiIso_iff _ |>.2 inferInstance
+  have hf := (TauCeti.isIso_Qh_map_quotient_map_iff_quasiIso f).2 inferInstance
   refine ⟨HomotopyCategory.homotopyOfEq _ _ ((Qh_map_bijective _ I).injective ?_)⟩
   rw [← cancel_epi (Qh.map ((HomotopyCategory.quotient _ _).map f))]
   simp only [← Functor.map_comp, HomotopyCategory.eq_of_homotopy _ _ h]

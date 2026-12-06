@@ -21,6 +21,7 @@ but do not depend on Tau Ceti's positive-definite-function theory. No Mathlib co
 
 ## Main declarations
 
+* `Matrix.PosSemidef.re_apply_self_nonneg`: the diagonal entries have nonnegative real part.
 * `Matrix.PosSemidef.normSq_le`: scalar Cauchy--Schwarz.
 * `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_left` and
   `Matrix.PosSemidef.eq_zero_of_apply_self_eq_zero_right`: zero-diagonal vanishing.
@@ -62,6 +63,12 @@ private theorem finTwo_posSemidef {K : α → α → 𝕜}
     intro i j
     simp only [Matrix.submatrix_apply, Matrix.of_apply]
   exact heq ▸ h
+
+/-- The diagonal entries of an `RCLike`-valued positive-semidefinite matrix have nonnegative real
+part. -/
+theorem re_apply_self_nonneg {K : α → α → 𝕜} (hK : Matrix.PosSemidef K) (i : α) :
+    0 ≤ RCLike.re (K i i) :=
+  (RCLike.nonneg_iff.mp hK.diag_nonneg).1
 
 /-- Scalar Cauchy--Schwarz for an `RCLike`-valued positive-semidefinite matrix. -/
 theorem normSq_le {K : α → α → 𝕜}
@@ -114,8 +121,7 @@ theorem norm_le_one_of_apply_self_eq_one {K : α → α → 𝕜}
 turns a uniform bound on the (nonnegative real) diagonal entries into the same bound everywhere. -/
 theorem norm_le_of_norm_apply_self_le {K : α → α → 𝕜} {C : ℝ}
     (hK : Matrix.PosSemidef K) (hdiag : ∀ i, ‖K i i‖ ≤ C) (a b : α) : ‖K a b‖ ≤ C := by
-  have hnonneg : ∀ i : α, 0 ≤ RCLike.re (K i i) := fun i =>
-    (RCLike.nonneg_iff.mp (by simpa using hK.diag_nonneg (i := i))).1
+  have hnonneg : ∀ i : α, 0 ≤ RCLike.re (K i i) := hK.re_apply_self_nonneg
   have hre : ∀ i : α, RCLike.re (K i i) ≤ C := fun i => (RCLike.re_le_norm _).trans (hdiag i)
   refine le_of_sq_le_sq ?_ ((hnonneg a).trans (hre a))
   calc ‖K a b‖ ^ 2 = RCLike.normSq (K a b) := (RCLike.normSq_eq_def' _).symm

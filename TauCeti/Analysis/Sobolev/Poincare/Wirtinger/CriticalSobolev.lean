@@ -19,7 +19,7 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Function.LpSeminorm.PosPart
 import TauCeti.MeasureTheory.Group.Integral
-import TauCeti.MeasureTheory.Integral.Average
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 import TauCeti.MeasureTheory.Integral.LayerCake
 import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
@@ -471,7 +471,7 @@ private theorem eLpNorm_max_const_sub_le_of_convex (hpstar : pstar ≠ ∞)
     filter_upwards [ae_restrict_of_ae_restrict_of_subset hS (W1p.value_neg_ae u), huS] with x hx hxm
     rw [hx, Pi.neg_apply]
     exact neg_le_neg hxm)
-  rw [W1p.gradient_neg, eNorm_neg] at h
+  rw [map_neg W1p.gradient, eNorm_neg] at h
   refine (le_of_eq (eLpNorm_congr_ae ?_)).trans h
   filter_upwards [W1p.value_neg_ae u] with x hx
   rw [hx, Pi.neg_apply, sub_neg_eq_add, neg_add_eq_sub]
@@ -577,7 +577,9 @@ theorem W1p.eLpNorm_value_sub_setAverage_le_mul_eNorm_gradient_of_convex (hpstar
         gcongr
         exact eLpNorm_value_sub_le_of_median_of_convex hpstar hexp hconv hb h0 u hm₁ hm₂
     _ = _ := by
-        rw [← mul_assoc, ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul (by norm_num)]
+        rw [← mul_assoc]
+        nth_rw 1 [← ENNReal.ofReal_ofNat 2]
+        rw [← ENNReal.ofReal_mul (by norm_num)]
         congr 2
         ring
 

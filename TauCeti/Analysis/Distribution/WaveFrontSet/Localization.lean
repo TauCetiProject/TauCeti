@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.FourierSeries
 public import TauCeti.Analysis.Distribution.WaveFrontSet.Basic
 import TauCeti.Algebra.Module.ZLattice.Scaling
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Distribution.BanachSteinhaus
 import TauCeti.Analysis.Distribution.Support
 import TauCeti.Analysis.Distribution.TestFunction.FourierAtom
 import TauCeti.Analysis.Distribution.TestFunction.Frechet
@@ -52,8 +53,11 @@ decays rapidly, and the remaining terms are controlled by the rapid decay of `a_
 * `Distribution.exists_norm_localFourier_le`: the localized Fourier transform of a distribution
   grows at most polynomially, with a degree and a constant that are uniform over the cutoffs
   supported in a fixed compact set with bounded derivatives
-  (`Distribution.exists_forall_norm_localFourier_le`); it is moreover Lipschitz with a
-  polynomially growing constant (`Distribution.exists_norm_localFourier_sub_le`).
+  (`Distribution.exists_forall_norm_localFourier_le`), and also over a set of distributions
+  bounded at every test function (`Distribution.exists_norm_localFourier_le_of_bddAbove`,
+  `Distribution.exists_forall_norm_localFourier_le_of_bddAbove`, by the Banach–Steinhaus
+  theorem); it is moreover Lipschitz with a polynomially growing constant
+  (`Distribution.exists_norm_localFourier_sub_le`).
 * `Distribution.exists_forall_hasSum_localFourier_of_eq_mul`,
   `Distribution.exists_hasSum_localFourier_of_eq_mul`: the localized Fourier transform with
   cutoff `φ g` is a superposition of translates of the one with cutoff `φ`, whose coefficients
@@ -184,6 +188,39 @@ theorem localFourier_eq_complexPairing_mul_modulate (T : 𝓓'(Ω, ℂ)) {φ ψ 
   ring
 
 omit [FiniteDimensional ℝ E] in
+/-- **Polynomial growth of the localized Fourier transform, uniformly in the cutoff and over a
+pointwise bounded set of distributions.** Let `B` be a set of complex distributions whose values at
+every real test function are bounded, and `K ⊆ Ω` compact. There are a degree `k` and a constant
+`C` such that for every `T ∈ B` and every complex test function `φ` supported in `K` whose
+derivatives of order at most `k` are bounded by `M`, the localized Fourier transform
+`η ↦ T (φ e_η)` is bounded by `C M (1 + ‖η‖) ^ k`. -/
+theorem exists_forall_norm_localFourier_le_of_bddAbove {B : Set 𝓓'(Ω, ℂ)}
+    (hB : ∀ φ : 𝓓(Ω, ℝ), BddAbove ((fun T : 𝓓'(Ω, ℂ) ↦ ‖T φ‖) '' B)) {K : Compacts E}
+    (hKΩ : (K : Set E) ⊆ Ω) :
+    ∃ (k : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ T ∈ B, ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ K → ∀ M : ℝ,
+      (∀ i ≤ k, ∀ x, ‖iteratedFDeriv ℝ i φ x‖ ≤ M) →
+        ∀ η, ‖T.localFourier φ η‖ ≤ C * M * (1 + ‖η‖) ^ k := by
+  -- One continuous seminorm dominates all the members of `B` (Banach–Steinhaus).
+  obtain ⟨q, hq, hqB⟩ := exists_continuous_seminorm_forall_norm_complexPairing_le_of_bddAbove hB hKΩ
+  -- The modulations of a cutoff grow polynomially in every continuous seminorm.
+  obtain ⟨k, C, hk⟩ := ContDiffMapSupportedIn.exists_seminorm_modulate_le q hq
+  refine ⟨k, max C 0, le_max_right _ _, fun T hT φ hφ M hM η ↦ ?_⟩
+  let φK : 𝓓_{K}(E, ℂ) :=
+    ContDiffMapSupportedIn.of_support_subset φ.contDiff ((subset_tsupport _).trans hφ)
+  have h : T.localFourier φ η = T.complexPairing (ofSupportedIn hKΩ (φK.modulate (-η))) :=
+    localFourier_eq_complexPairing_modulate T hKΩ
+      (fun _ ↦ by simp [φK, ContDiffMapSupportedIn.coe_of_support_subset]) η
+  have hS : ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤ K k φK ≤ M :=
+    ContDiffMapSupportedIn.supSeminorm_le_of_forall_norm_iteratedFDeriv_le
+      ((norm_nonneg _).trans (hM 0 (Nat.zero_le _) η)) hM
+  calc ‖T.localFourier φ η‖ ≤ C * ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤ K k φK *
+        (1 + ‖-η‖) ^ k := by rw [h]; exact (hqB T hT _).trans (hk φK (-η))
+    _ ≤ max C 0 * M * (1 + ‖η‖) ^ k := by
+        rw [norm_neg]
+        gcongr
+        exact le_max_left _ _
+
+omit [FiniteDimensional ℝ E] in
 /-- **Polynomial growth of the localized Fourier transform, uniformly in the cutoff.** For a
 complex distribution `T` and a compact set `K ⊆ Ω` there are a degree `k` and a constant `C` such
 that for every complex test function `φ` supported in `K` whose derivatives of order at most `k`
@@ -194,26 +231,31 @@ theorem exists_forall_norm_localFourier_le (T : 𝓓'(Ω, ℂ)) {K : Compacts E}
     ∃ (k : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ K → ∀ B : ℝ,
       (∀ i ≤ k, ∀ x, ‖iteratedFDeriv ℝ i φ x‖ ≤ B) →
         ∀ η, ‖T.localFourier φ η‖ ≤ C * B * (1 + ‖η‖) ^ k := by
-  let Λ : 𝓓_{K}(E, ℂ) →L[ℂ] ℂ := T.complexPairing ∘L ofSupportedInCLM ℂ hKΩ
-  -- The modulations of a cutoff grow polynomially in every continuous seminorm.
-  obtain ⟨k, C, hk⟩ := ContDiffMapSupportedIn.exists_seminorm_modulate_le
-    ((normSeminorm ℂ ℂ).comp Λ.toLinearMap) (continuous_norm.comp Λ.continuous)
-  refine ⟨k, max C 0, le_max_right _ _, fun φ hφ B hB η ↦ ?_⟩
+  obtain ⟨k, C, hC, h⟩ := exists_forall_norm_localFourier_le_of_bddAbove (B := {T})
+    (fun φ ↦ by simp) hKΩ
+  exact ⟨k, C, hC, h T rfl⟩
+
+omit [FiniteDimensional ℝ E] in
+/-- **Polynomial growth of the localized Fourier transform, uniformly over a pointwise bounded set
+of distributions.** Let `B` be a set of complex distributions whose values at every real test
+function are bounded. For a complex test function `φ`, the localized Fourier transforms
+`η ↦ T (φ e_η)`, `T ∈ B`, are bounded by `C (1 + ‖η‖) ^ k` for some `C` and `k` independent of
+`T`. -/
+theorem exists_norm_localFourier_le_of_bddAbove {B : Set 𝓓'(Ω, ℂ)}
+    (hB : ∀ φ : 𝓓(Ω, ℝ), BddAbove ((fun T : 𝓓'(Ω, ℂ) ↦ ‖T φ‖) '' B)) (φ : 𝓓(Ω, ℂ)) :
+    ∃ (C : ℝ) (k : ℕ), ∀ T ∈ B, ∀ η, ‖T.localFourier φ η‖ ≤ C * (1 + ‖η‖) ^ k := by
+  let K : Compacts E := ⟨tsupport φ, φ.hasCompactSupport⟩
+  obtain ⟨k, C, -, hk⟩ := exists_forall_norm_localFourier_le_of_bddAbove hB (K := K)
+    φ.tsupport_subset
   let φK : 𝓓_{K}(E, ℂ) :=
-    ContDiffMapSupportedIn.of_support_subset φ.contDiff ((subset_tsupport _).trans hφ)
-  have h : T.localFourier φ η = Λ (φK.modulate (-η)) := by
-    rw [ContinuousLinearMap.comp_apply, coe_ofSupportedInCLM]
-    exact localFourier_eq_complexPairing_modulate T hKΩ
-      (fun _ ↦ by simp [φK, ContDiffMapSupportedIn.coe_of_support_subset]) η
-  have hS : ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤ K k φK ≤ B :=
-    ContDiffMapSupportedIn.supSeminorm_le_of_forall_norm_iteratedFDeriv_le
-      ((norm_nonneg _).trans (hB 0 (Nat.zero_le _) η)) hB
-  calc ‖T.localFourier φ η‖ ≤ C * ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤ K k φK *
-        (1 + ‖-η‖) ^ k := by simpa [h] using hk φK (-η)
-    _ ≤ max C 0 * B * (1 + ‖η‖) ^ k := by
-        rw [norm_neg]
-        gcongr
-        exact le_max_left _ _
+    ContDiffMapSupportedIn.of_support_subset φ.contDiff (subset_tsupport _)
+  refine ⟨C * ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤ K k φK, k,
+    fun T hT ↦ hk T hT φ subset_rfl _ fun i hi x ↦ ?_⟩
+  have h := ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℂ (i := i) (f := φK)
+    (x := x)
+  simp only [φK] at h
+  exact h.trans (Finset.le_sup (f := ContDiffMapSupportedIn.seminorm ℂ E ℂ ⊤ K)
+    (Finset.mem_Iic.2 hi) φK)
 
 omit [FiniteDimensional ℝ E] in
 /-- **Polynomial growth of the localized Fourier transform.** For a complex distribution `T` and a
@@ -221,17 +263,8 @@ complex test function `φ`, the localized Fourier transform `η ↦ T (φ e_η)`
 `C (1 + ‖η‖) ^ k` for some `C` and `k`. -/
 theorem exists_norm_localFourier_le (T : 𝓓'(Ω, ℂ)) (φ : 𝓓(Ω, ℂ)) :
     ∃ (C : ℝ) (k : ℕ), ∀ η, ‖T.localFourier φ η‖ ≤ C * (1 + ‖η‖) ^ k := by
-  let K : Compacts E := ⟨tsupport φ, φ.hasCompactSupport⟩
-  obtain ⟨k, C, -, hk⟩ := exists_forall_norm_localFourier_le T (K := K) φ.tsupport_subset
-  let φK : 𝓓_{K}(E, ℂ) :=
-    ContDiffMapSupportedIn.of_support_subset φ.contDiff (subset_tsupport _)
-  refine ⟨C * ContDiffMapSupportedIn.supSeminorm ℂ E ℂ ⊤ K k φK, k,
-    hk φ subset_rfl _ fun i hi x ↦ ?_⟩
-  have h := ContDiffMapSupportedIn.norm_iteratedFDeriv_apply_le_seminorm_top ℂ (i := i) (f := φK)
-    (x := x)
-  simp only [φK] at h
-  exact h.trans (Finset.le_sup (f := ContDiffMapSupportedIn.seminorm ℂ E ℂ ⊤ K)
-    (Finset.mem_Iic.2 hi) φK)
+  obtain ⟨C, k, h⟩ := exists_norm_localFourier_le_of_bddAbove (B := {T}) (fun φ ↦ by simp) φ
+  exact ⟨C, k, h T rfl⟩
 
 omit [FiniteDimensional ℝ E] in
 /-- Leibniz's rule for the derivatives of `(1 - e_θ) f`, where `e_θ = fourierAtom θ`: if the

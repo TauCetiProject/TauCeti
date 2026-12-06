@@ -10,6 +10,7 @@ public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Basic
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Quotient
 public import TauCeti.Algebra.AlgebraicGroup.GeometricallyReduced.FaithfullyFlat
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
+import TauCeti.Algebra.HopfAlgebra.Subalgebra
 
 /-!
 # Finite generation of Hopf subalgebras
@@ -101,6 +102,28 @@ theorem exists_isHopfSubalgebra_fg_map_le {H K : _root_.CommHopfAlgCat.{u} k} (f
   refine ⟨_, B, hA, hB, ⟨g, rfl⟩, hBfg, hsA, htB.1, ?_⟩
   rw [AlgHom.map_adjoin, Algebra.adjoin_le_iff]
   exact htB.2
+
+/-- A coordinate map with finitely generated image factors through a finite-type Hopf
+subalgebra containing any prescribed finite set of target elements. -/
+theorem exists_finiteType_factor_range_contains
+    {H K : _root_.CommHopfAlgCat.{u} k} (f : H ⟶ K) (hfg : f.hom.toAlgHom.range.FG)
+    (s : Set K) (hs : s.Finite) :
+    ∃ (L : _root_.CommHopfAlgCat.{u} k) (_ : Algebra.FiniteType k L)
+      (i : L ⟶ K) (g : H ⟶ L), Function.Injective i.hom ∧
+        g ≫ i = f ∧ s ⊆ Set.range i.hom := by
+  classical
+  obtain ⟨t, ht⟩ := hfg
+  obtain ⟨A, hA, hfgA, hT⟩ := exists_isHopfSubalgebra_fg_subset K (hs.union t.finite_toSet)
+  have hft := A.fg_iff_finiteType.mp hfgA
+  have hrange : f.hom.toAlgHom.range ≤ A := by
+    rw [← ht]
+    exact Algebra.adjoin_le fun x hx ↦ hT (Or.inr hx)
+  have hmem (x : H) : f.hom x ∈ A := hrange ⟨x, rfl⟩
+  refine ⟨ofHopfSubalgebra hA, hft, hopfSubalgebraι hA,
+    liftHopfSubalgebra hA f hmem, hopfSubalgebraι_injective hA,
+    liftHopfSubalgebra_comp_hopfSubalgebraι hA f hmem, ?_⟩
+  intro x hx
+  exact ⟨⟨x, hT (Or.inl hx)⟩, hopfSubalgebraι_apply _ _⟩
 
 /-- A finite-type part of the target of a homomorphism from an affine group with Noetherian
 coordinate ring detects the entire scheme-theoretic kernel. In coordinates, precomposing with

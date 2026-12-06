@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Star.StarProjection
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
+public import Mathlib.LinearAlgebra.Matrix.Rank
 public import TauCeti.Data.Matrix.Composition
 
 /-!
@@ -15,9 +16,10 @@ public import TauCeti.Data.Matrix.Composition
 
 A matrix projection is a square matrix `p` over a star ring with `p * p = p` and `pᴴ = p`. This
 file records facts about matrix projections that do not depend on comparing projections.
-Applying a star ring homomorphism to the entries of a matrix projection gives a matrix projection,
-and the flattening `M_k(M_n(R)) ≅ M_{k × n}(R)` of Mathlib's `Matrix.comp` preserves and reflects
-matrix projections.
+Applying a star ring homomorphism to the entries of a matrix projection gives a matrix projection;
+conversely, along an injective star ring homomorphism, a matrix projection whose entries lie in
+its range is the image of a matrix projection. The flattening `M_k(M_n(R)) ≅ M_{k × n}(R)` of
+Mathlib's `Matrix.comp` preserves and reflects matrix projections.
 If `a` is self-adjoint and `a * b = 0`, then rectangular matrices whose columns lie in the ranges
 of `a` and `b` are orthogonal: `vᴴ * w = 0`, and likewise for rows.
 Over a star-ordered proper star ring, such as `ℂ` or a C⋆-algebra with its spectral order,
@@ -29,6 +31,8 @@ isometry, `v * vᴴ * v = v`.
 
 * `IsStarProjection.matrix_map`: the entrywise image of a matrix projection under a star ring
   homomorphism is a matrix projection.
+* `IsStarProjection.exists_isStarProjection_matrix_map_eq`: along an injective star ring
+  homomorphism, a matrix projection with entries in its range is the image of a matrix projection.
 * `Matrix.isStarProjection_comp_iff`: flattening preserves and reflects matrix projections.
 * `Matrix.conjTranspose_mul_eq_zero_of_mul_eq_zero` and
   `Matrix.mul_conjTranspose_eq_zero_of_mul_eq_zero`: if `a * b = 0` and `a` (respectively `b`)
@@ -40,6 +44,8 @@ isometry, `v * vᴴ * v = v`.
   statement is adapted from `isStarProjection_coordProj` in
   `src/Lib/General/LinearAlgebra/MatricesNearIdentity.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC.)
+* `Matrix.exists_isStarProjection_rank_eq`: over a field, `Matrix m m K` has a star projection of
+  every rank `r ≤ card m`.
 * `IsStarProjection.diag_nonneg`: over a star-ordered ring, the diagonal entries of a matrix
   projection are nonnegative.
 * `Matrix.mul_conjTranspose_mul_self_eq_of_isStarProjection`: over a star-ordered proper star
@@ -61,6 +67,24 @@ theorem _root_.IsStarProjection.matrix_map {S F : Type*} [NonUnitalNonAssocSemir
   ⟨by rw [IsIdempotentElem, ← Matrix.map_mul, hp.isIdempotentElem.eq],
     (IsHermitian.map hp.isSelfAdjoint f fun _ ↦ map_star f _).isSelfAdjoint⟩
 
+/-- Along an injective star ring homomorphism `f`, a matrix projection whose entries lie in the
+range of `f` is the entrywise image of a matrix projection. -/
+theorem _root_.IsStarProjection.exists_isStarProjection_matrix_map_eq {S F : Type*}
+    [NonUnitalNonAssocSemiring R] [Star R] [NonUnitalNonAssocSemiring S] [Star S] [FunLike F R S]
+    [NonUnitalRingHomClass F R S] [StarHomClass F R S] {p : Matrix m m S}
+    (hp : IsStarProjection p) {f : F} (hf : Function.Injective f)
+    (hpf : ∀ i j, p i j ∈ Set.range f) : ∃ q : Matrix m m R, IsStarProjection q ∧ q.map f = p := by
+  choose q hq using hpf
+  have hqp : (Matrix.of q).map f = p := Matrix.ext hq
+  -- `f` is injective on matrices, so `q` inherits the projection identities of `p`.
+  have hinj := Matrix.map_injective (m := m) (n := m) hf
+  refine ⟨Matrix.of q, ⟨hinj ?_, hinj ?_⟩, hqp⟩
+  · dsimp only
+    rw [Matrix.map_mul, hqp, hp.isIdempotentElem.eq]
+  · dsimp only
+    rw [star_eq_conjTranspose, conjTranspose_map _ (map_star f), hqp, ← star_eq_conjTranspose,
+      hp.isSelfAdjoint.star_eq]
+
 /-- A diagonal matrix is a star projection if and only if every diagonal entry is a star
 projection. -/
 @[simp]
@@ -75,6 +99,16 @@ theorem isStarProjection_diagonal_indicator_one [NonAssocSemiring R] [StarRing R
     (s : Set m) : IsStarProjection (diagonal (s.indicator 1) : Matrix m m R) :=
   isStarProjection_diagonal_iff.2 fun i ↦ by
     by_cases hi : i ∈ s <;> simp [hi, IsStarProjection.one, IsStarProjection.zero]
+
+/-- Over a field, a square matrix algebra has a star projection of every rank `r ≤ card m`: a
+coordinate projector onto `r` of the coordinates. -/
+theorem exists_isStarProjection_rank_eq {K : Type*} [Field K] [StarRing K] {r : ℕ}
+    (hr : r ≤ Fintype.card m) : ∃ p : Matrix m m K, IsStarProjection p ∧ p.rank = r := by
+  classical
+  obtain ⟨s, -, hs⟩ := Finset.exists_subset_card_eq (s := Finset.univ) (by simpa using hr)
+  refine ⟨diagonal ((s : Set m).indicator 1), isStarProjection_diagonal_indicator_one _, ?_⟩
+  rw [rank_diagonal, ← hs, ← Fintype.card_coe s]
+  exact Fintype.card_congr (Equiv.subtypeEquivRight fun b ↦ by simp [Set.indicator_apply])
 
 section NonUnitalSemiring
 

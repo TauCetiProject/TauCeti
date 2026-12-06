@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
+public import TauCeti.Analysis.Complex.AppellHumbert.Translation
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -65,9 +66,13 @@ the theta functions, are the same in both conventions.
   for `H` and their data.
 * `ZLattice.isPositive_appellHumbertData`: the Riemann form of `(H, χ)` is positive.
 * `ZLattice.sigmaSign`, `ZLattice.isAppellHumbertMultiplier_sigmaSign`, `ZLattice.sigmaSignData`:
-  the sign `ε` and the datum `(H, ε)`, whose semicharacter, form, Riemann form and factor are
-  `simp` lemmas (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
+  the sign `ε`, squaring to `1` (`ZLattice.sigmaSign_sq`), and the datum `(H, ε)`, whose
+  semicharacter, form, Riemann form and factor are `simp` lemmas
+  (`ZLattice.semichar_sigmaSignData`, `ZLattice.form_sigmaSignData_apply`,
   `ZLattice.riemannForm_sigmaSignData_apply`, `ZLattice.factor_sigmaSignData`).
+* `ZLattice.norm_twistedTranslate_appellHumbertData_apply_zero`,
+  `ZLattice.norm_twistedTranslate_sigmaSignData_apply_zero`: the norm of a twisted translate at `0`
+  is `‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 A)) ‖f u‖`.
 
 ## Provenance
 
@@ -318,6 +323,14 @@ theorem coe_sigmaSign (l : Λ) :
   unfold sigmaSign
   split_ifs <;> simp
 
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
+/-- The sign `ε` squares to `1`: `ε (l) ^ 2 = 1`. -/
+@[simp]
+theorem sigmaSign_sq (l : Λ) : sigmaSign Λ l ^ 2 = 1 := by
+  classical
+  unfold sigmaSign
+  split_ifs <;> simp
+
 variable (Λ) in
 /-- **The sign `ε` is an Appell–Humbert multiplier**: `ε (l + m) = (-1) ^ E (l, m) ε (l) ε (m)`
 for `l, m ∈ Λ`. -/
@@ -362,6 +375,10 @@ variable (Λ) in
 theorem semichar_sigmaSignData : (sigmaSignData Λ).semichar = sigmaSign Λ := by
   rw [sigmaSignData_def, semichar_appellHumbertData]
 
+/-- The semicharacter `ε` of the datum `(H, ε)` squares to `1`. -/
+theorem semichar_sigmaSignData_sq (l : Λ) : (sigmaSignData Λ).semichar l ^ 2 = 1 := by
+  rw [semichar_sigmaSignData, sigmaSign_sq]
+
 variable (Λ) in
 /-- The form of the datum `(H, ε)` is `B (l, z) = (π / A) conj(l) z`. -/
 @[simp]
@@ -384,5 +401,32 @@ theorem factor_sigmaSignData (l : Λ) (z : ℂ) :
     (sigmaSignData Λ).factor l z =
       sigmaSign Λ l * exp (π * (z * conj (l : ℂ) + ‖(l : ℂ)‖ ^ 2 / 2) / covolume Λ) := by
   rw [sigmaSignData_def, factor_appellHumbertData]
+
+/-! ### Norms of twisted translates -/
+
+variable (Λ) in
+/-- Explicit norm of the twisted translate by `u` evaluated at `0` for a plane lattice
+Appell–Humbert datum: `‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 covolume Λ)) * ‖f u‖`. -/
+theorem norm_twistedTranslate_appellHumbertData_apply_zero (f : ℂ → ℂ) (u : ℂ) :
+    ‖(appellHumbertData Λ χ hχ).twistedTranslate u f 0‖ =
+      Real.exp (-(π * ‖u‖ ^ 2 / (2 * covolume Λ))) * ‖f u‖ := by
+  have hform : (appellHumbertData Λ χ hχ).form u u =
+      ((π * ‖u‖ ^ 2 / covolume Λ : ℝ) : ℂ) := by
+    rw [form_appellHumbertData_apply, Complex.conj_mul', ← Complex.ofReal_pow]
+    push_cast
+    ring
+  simp only [TauCeti.AppellHumbertData.twistedTranslate_apply, map_zero, zero_add, hform,
+    norm_mul, Complex.norm_exp]
+  congr 2
+  rw [neg_re, div_ofNat_re, ofReal_re]
+  ring
+
+variable (Λ) in
+/-- Explicit norm of the twisted translate by `u` evaluated at `0` for the datum `(H, ε)`:
+`‖(T_u f)(0)‖ = exp (-π ‖u‖² / (2 covolume Λ)) * ‖f u‖`. -/
+theorem norm_twistedTranslate_sigmaSignData_apply_zero (f : ℂ → ℂ) (u : ℂ) :
+    ‖(sigmaSignData Λ).twistedTranslate u f 0‖ =
+      Real.exp (-(π * ‖u‖ ^ 2 / (2 * covolume Λ))) * ‖f u‖ := by
+  rw [sigmaSignData_def, norm_twistedTranslate_appellHumbertData_apply_zero]
 
 end ZLattice

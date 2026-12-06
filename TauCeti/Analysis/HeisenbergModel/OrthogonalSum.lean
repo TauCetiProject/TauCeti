@@ -31,6 +31,8 @@ vacuum, is their orthogonal sum along the identity.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.prod`: the orthogonal sum structure of the product of two
   Heisenberg data.
 * `TauCeti.HeisenbergDatum.OrthogonalSum.tmul`: the tensor product of model vectors.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.restriction`: the restriction of a model vector to
+  the second summand.
 
 ## Main results
 
@@ -44,6 +46,9 @@ vacuum, is their orthogonal sum along the identity.
   `TauCeti.HeisenbergDatum.OrthogonalSum.heisenbergRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.weilRep_tmul`,
   `TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`: the tensor product.
+* `TauCeti.HeisenbergDatum.OrthogonalSum.restriction_apply`,
+  `TauCeti.HeisenbergDatum.OrthogonalSum.integrated_eq_tmul_restriction`: the restriction
+  to the second summand.
 
 ## Provenance
 
@@ -326,6 +331,27 @@ theorem exists_restriction :
   rw [ContinuousLinearMap.flip_apply, ContinuousLinearMap.flip_apply, integrated_eq_smul,
     map_smul, _root_.smul_apply] at h
   exact h.symm
+
+/-- The *restriction* of a model vector to the second summand of an orthogonal sum: the
+bounded map `r` with `r u b = u (φ (0, b))`, whose existence is
+`TauCeti.HeisenbergDatum.OrthogonalSum.exists_restriction`. -/
+def restriction : ReproducingModel β μ e →L[ℂ] ReproducingModel β₂ μ₂ e₂ :=
+  (S.exists_restriction (μ := μ) (μ₁ := μ₁) (μ₂ := μ₂)).choose
+
+/-- The restriction of a model vector to the second summand is evaluation along the second
+summand: `(r u) b = u (φ (0, b))`. -/
+@[simp]
+theorem restriction_apply (u : ReproducingModel β μ e) (b : W₂) :
+    S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u b = u (S.equiv (0, b)) :=
+  S.exists_restriction.choose_spec.1 u b
+
+/-- The integrated action of the first summand on a model vector is the tensor product of
+the integrated vector with the restriction of the vector to the second summand:
+`∫ v y • ϱ (φ (y, 0)) u dμ₁(y) = v ⊗ r u`. -/
+theorem integrated_eq_tmul_restriction (u : ReproducingModel β μ e) :
+    ((heisenbergRep (β := β) (μ := μ) (e := e)).restrictLeft S).integrated μ₁ e₁ v u =
+      S.tmul μ v (S.restriction (μ₁ := μ₁) (μ₂ := μ₂) u) :=
+  S.exists_restriction.choose_spec.2 v u
 
 variable [LocallyCompactSpace W] [LocallyCompactSpace W₁] [LocallyCompactSpace W₂]
 
