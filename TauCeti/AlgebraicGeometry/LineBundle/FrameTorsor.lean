@@ -523,14 +523,8 @@ private noncomputable def torsorCocycle :
 /-- The `S`-schemes over which a `𝔾_m`-torsor has a section form an fpqc covering family. -/
 private lemma ofArrows_mem_fpqcTopology :
     Sieve.ofArrows _ (fun i : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))} ↦ i.val.hom) ∈
-      fpqcTopology S := by
-  have h := hJ _ ((GrothendieckTopology.coversTop_iff_of_isTerminal _ _ Over.mkIdTerminal _).1
-    P.coversTop)
-  refine fpqcTopology.superset_covering (fun Y g hg ↦ ?_) h
-  obtain ⟨i, ⟨a⟩⟩ := (Sieve.overEquiv_iff _ _).1 hg
-  have := (Sieve.ofArrows _ (fun i : {T : Over S // Nonempty (P.sheaf.obj.obj (op T))} ↦
-    i.val.hom)).downward_closed (Sieve.ofArrows_mk _ _ i) a.left
-  simpa using this
+      fpqcTopology S :=
+  hJ S ((J.coversTop_over_mk_iff _).1 P.coversTop)
 
 variable (hZ : zariskiTopology ≤ J)
 
