@@ -38,7 +38,7 @@ are cylindrical
   on the band `2 - ρ ≤ s ≤ R + 1 - ρ`, and its energy over the rectangle
   `[2 - ρ, R + 1 - ρ] × [0, 1)` is at most the bound `A + 2 (B₀ + B₁ + B_∞)` of the energy identity
   of the family, for solutions of symplectic area at most `A` and `|H_q| ≤ B_q`
-  (`floer_and_setIntegral_le_comp_positiveEndChart_add_cappedComparison_neck`
+  (`isComplexLinearMap_and_integrableOn_and_setIntegral_le_cappedComparison_neck`
   in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`). The energy of `w` over the band is
   that of the PSS plane piece over the corresponding translated band, which is at most its energy
   over the whole half-strip `[-1 - R, ∞) × [0, 1)`, the energy density being nonnegative there.
@@ -98,9 +98,10 @@ the negative plane structure of `Jq`, with integrable energy density over the ha
 density for these data is integrable over the rectangle `[a - c, -2 - c] × [0, 1)`, with energy at
 most `E₀` there: on `s ≤ -2` the plane data are cylindrical, and the energy density is nonnegative
 on the half-strip. -/
-theorem floer_and_setIntegral_le_comp_add_negative_endComponent (hω : ω.IsNondegenerate)
-    (h₀ : ω.Compatible J₀) {Jq : ℝ → SmoothAlmostComplexStructure I M} (hJq : ∀ t, ω.Tames (Jq t))
-    (hJqp : Periodic Jq 1) {Hq : ℝ → M → ℝ} (hHq : Periodic Hq 1) {g : ℝ × ℝ → M} {a c E₀ : ℝ}
+theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_negative_endComponent
+    (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) {Jq : ℝ → SmoothAlmostComplexStructure I M}
+    (hJq : ∀ t, ω.Tames (Jq t)) (hJqp : Periodic Jq 1) {Hq : ℝ → M → ℝ} (hHq : Periodic Hq 1)
+    {g : ℝ × ℝ → M} {a c E₀ : ℝ}
     (hfl : ∀ z : ℝ × ℝ, a ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       ((h₀.negativePlaneAlmostComplex Jq hJq
         (inf.cylindricalEndLift (equivRealProdCLM.symm z))).almostComplexStructureAt (g z))
@@ -169,7 +170,7 @@ and area `∫ u^* ω ≤ A`. Read it on the end `q` at a height `ρ` of its posi
 Floer equation `∂ₛw + J_q(±t)(w) (∂ₜw - X_{H'_q(t)}(w)) = 0` of the end Hamiltonian
 `H'_q = positiveEndHamiltonian H q`, and its energy density for these data is integrable over the
 rectangle `[2 - ρ, R + 1 - ρ] × [0, 1)`, with energy at most `A + 2 (B₀ + B₁ + B_∞)` there. -/
-theorem floer_and_setIntegral_le_comp_positiveEndChart_add_cappedComparison_neck
+theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_cappedComparison_neck
     (hω : ω.IsNondegenerate) (h₀ : ω.Compatible J₀) (hJ : ∀ q t, ω.Tames (J q t)) (q : Puncture)
     (hJp : Periodic (J q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -200,15 +201,14 @@ theorem floer_and_setIntegral_le_comp_positiveEndChart_add_cappedComparison_neck
       A + 2 * ∑ q, B q := by
   -- The PSS plane piece `g(y) = u(φ'_q(y + (R + 3, 0)))` solves the plane equation on the
   -- half-cylinder `s ≥ -1 - R`, with energy at most `A + 2 (B₀ + B₁ + B_∞)` there.
-  obtain ⟨-, hflg, hintg, hEg⟩ :=
-    periodic_and_floer_and_setIntegral_le_comp_positiveEndChart_add_cappedComparison hω h₀ hJ q
-      hJp hH hHs hB (R := fun _ ↦ R) (u := fun _ ↦ u) (fun _ ↦ hR) (fun _ ↦ hu) (fun _ ↦ hfl)
-      (fun _ ↦ hA) (fun _ ↦ harea)
+  obtain ⟨hflg, hintg, hEg⟩ :=
+    isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_positiveEndChart_cappedComparison
+      hω h₀ hJ q hJp hH hHs hB hR hu hfl hA harea
   -- The map read at height `ρ` is the translate of `g` by `c = ρ - (R + 3)`, whose band
   -- `[-1 - R - c, -2 - c]` is `[2 - ρ, R + 1 - ρ]`.
-  have h := floer_and_setIntegral_le_comp_add_negative_endComponent hω h₀ (fun _ ↦ hJ q _)
-    (periodic_comp_endSign_mul (q := q) hJp) (periodic_positiveEndHamiltonian (hH q))
-    (c := ρ - (R + 3)) (hflg 0) (hintg 0) (hEg 0)
+  have h := isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_negative_endComponent hω
+    h₀ (fun _ ↦ hJ q _) (periodic_comp_endSign_mul (q := q) hJp)
+    (periodic_positiveEndHamiltonian (hH q)) (c := ρ - (R + 3)) hflg hintg hEg
   have hz (z : ℝ × ℝ) : z + (ρ - (R + 3), 0) + (R + 3, 0) = z + (ρ, 0) := by
     simp only [add_assoc, Prod.mk_add_mk, add_zero, sub_add_cancel]
   have hw : (fun z ↦ u (positiveEndChart q (z + (ρ - (R + 3), 0) + (R + 3, 0)))) =
@@ -311,11 +311,9 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_cap
     contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
       (fun _ _ _ ↦ hJqs.contMDiffAt) α
   -- Uniform tameness on the period window `[0, 1]`, which periodicity spreads to every `t`.
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic
-    (J := fun t ↦ (J q (q.endSign * t)).almostComplexStructureAt) one_pos
-    (fun t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt (hJqp t))
-    isCompact_univ (fun α _ ↦ (hJt α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-    (fun t _ x _ ↦ hω.tames_iff.1 (hJ q _) x) he
+  obtain ⟨c, hc, hJc⟩ :=
+    hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_almostComplexStructureAt_of_periodic hJqs one_pos
+      hJqp (fun _ ↦ hJ q _) isCompact_univ he
   -- The theorem on long necks for the end data `H'_q(t) dt` and `J_q(±t)`.
   obtain ⟨δ, hδ, hneck⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_Icc_cylindrical
@@ -325,7 +323,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_cap
   refine ⟨δ, hδ, fun R ρ u A hρ hRρ hR2 hu hfl hA harea ↦ ?_⟩
   -- Each solution, read at the height `ρₖ`, is a Floer band over `[2 - ρₖ, Rₖ + 1 - ρₖ]`.
   have hband (k : ℕ) :=
-    floer_and_setIntegral_le_comp_positiveEndChart_add_cappedComparison_neck hω h₀ hJ q hJp hH
+    isComplexLinearMap_and_integrableOn_and_setIntegral_le_cappedComparison_neck hω h₀ hJ q hJp hH
       hHs hB (ρ := ρ k) (hR2 k) ((hu k).of_le (by norm_num)) (hfl k) (hA k)
       (harea k)
   exact hneck (σ := fun k ↦ 2 - ρ k) (τ := fun k ↦ R k + 1 - ρ k)
