@@ -50,12 +50,13 @@ preserves the law of the sample and its absolute ranks.
   `A` has `(n!)⁻¹` times the mass of the event that the sorted sample lies in `A`;
 * `MeasureTheory.Measure.ae_exists_perm_rank_eq`, `MeasureTheory.Measure.ae_exists_perm_absRank_eq`
   — almost surely the ranks, and the absolute ranks, are a permutation shifted by one;
-* `TauCeti.integrable_comp_ranks` — every real function of the rank vector is integrable against
-  a finite measure;
+* `MeasureTheory.Measure.integrable_comp_ranks` — every real function of the rank vector is
+  integrable against a finite measure;
 * `MeasureTheory.Measure.integral_comp_rank_comp_perm` — relabelling the coordinates does not
   change the law of the rank vector;
 * `MeasureTheory.Measure.ae_sum_rank_eq` — almost surely `∑ᵢ g (rank x i) = ∑_{k < n} g (k + 1)`;
-* `MeasureTheory.Measure.integral_rank_apply`, `MeasureTheory.Measure.integral_rank_mul_rank_of_ne`
+* `MeasureTheory.Measure.integral_rank_apply`,
+  `MeasureTheory.Measure.sub_one_mul_integral_rank_mul_rank_of_ne`
   — the rank of one observation is uniform on `{1, …, n}`, and the ranks of two distinct
   observations are uniform on the ordered pairs of distinct values;
 * `MeasureTheory.Measure.measure_absRank_eq_perm` — the absolute ranks of a sample from a
@@ -245,8 +246,9 @@ theorem _root_.MeasureTheory.Measure.measure_rank_eq_perm (P : Measure α) [Sigm
 
 /-- A real function of the rank vector of a tuple is integrable against every finite measure,
 since it takes finitely many values. -/
-theorem integrable_comp_ranks {ι : Type*} [Fintype ι] (μ : Measure (ι → α)) [IsFiniteMeasure μ]
-    (g : (ι → ℕ) → ℝ) : Integrable (fun x ↦ g (rank x)) μ := by
+theorem _root_.MeasureTheory.Measure.integrable_comp_ranks {ι : Type*} [Fintype ι]
+    (μ : Measure (ι → α)) [IsFiniteMeasure μ] (g : (ι → ℕ) → ℝ) :
+    Integrable (fun x ↦ g (rank x)) μ := by
   classical
   refine Integrable.of_bound
     ((measurable_of_countable g).comp measurable_ranks).aestronglyMeasurable
@@ -300,7 +302,7 @@ theorem _root_.MeasureTheory.Measure.integral_rank_apply (P : Measure α) [IsPro
   -- The ranks are almost surely a permutation of `1, …, n`, so their sum is deterministic.
   have hsum : ∫ x, ∑ j, g (rank x j) ∂ρ = ∑ k ∈ Finset.range n, g (k + 1) := by
     rw [integral_congr_ae (P.ae_sum_rank_eq g), integral_const, probReal_univ, one_smul]
-  rw [integral_finsetSum _ fun j _ ↦ integrable_comp_ranks ρ fun s ↦ g (s j)] at hsum
+  rw [integral_finsetSum _ fun j _ ↦ ρ.integrable_comp_ranks fun s ↦ g (s j)] at hsum
   simp only [hsym, Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul] at hsum
   rw [← hsum]
   field_simp
@@ -309,7 +311,7 @@ theorem _root_.MeasureTheory.Measure.integral_rank_apply (P : Measure α) [IsPro
 size `n` from a probability law with null singletons and two distinct indices `i ≠ j`,
 `(n - 1) ∫ f (rank x i) g (rank x j)` is
 `n⁻¹ ((∑ₖ f (k + 1)) (∑ₖ g (k + 1)) - ∑ₖ f (k + 1) g (k + 1))`, with the sums over `k < n`. -/
-theorem _root_.MeasureTheory.Measure.integral_rank_mul_rank_of_ne (P : Measure α)
+theorem _root_.MeasureTheory.Measure.sub_one_mul_integral_rank_mul_rank_of_ne (P : Measure α)
     [IsProbabilityMeasure P] [NullSingletonClass P] (f g : ℕ → ℝ) {i j : Fin n} (hij : i ≠ j) :
     ((n : ℝ) - 1) * ∫ x, f (rank x i) * g (rank x j) ∂(Measure.pi fun _ : Fin n ↦ P) =
       (n : ℝ)⁻¹ * ((∑ k ∈ Finset.range n, f (k + 1)) * (∑ k ∈ Finset.range n, g (k + 1)) -
@@ -317,7 +319,7 @@ theorem _root_.MeasureTheory.Measure.integral_rank_mul_rank_of_ne (P : Measure �
   set ρ := Measure.pi fun _ : Fin n ↦ P
   set M := ∫ x, f (rank x i) * g (rank x j) ∂ρ
   have hint (l : Fin n) : Integrable (fun x ↦ f (rank x i) * g (rank x l)) ρ :=
-    integrable_comp_ranks ρ fun s ↦ f (s i) * g (s l)
+    ρ.integrable_comp_ranks fun s ↦ f (s i) * g (s l)
   -- For `l ≠ i`, the swap of `j` and `l` fixes `i`, so every off-diagonal pair has the law of
   -- `(i, j)`.
   have hsym (l : Fin n) (hl : l ≠ i) : ∫ x, f (rank x i) * g (rank x l) ∂ρ = M := by

@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import Mathlib.Probability.Moments.Variance
 public import TauCeti.Data.Fin.Tuple.Rank
-import Mathlib.Data.Nat.Choose.Cast
+import TauCeti.Data.Nat.Choose.Sum
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
 
 /-!
@@ -37,6 +37,7 @@ uniform observations; the exact scores sum to `N ∫₀¹ φ`, because the `N` b
 
 ## Main results
 
+* `TauCeti.measurable_linearRankStatistic`: a linear rank statistic is measurable.
 * `MeasureTheory.Measure.integral_linearRankStatistic`: the mean of a linear rank statistic.
 * `MeasureTheory.Measure.variance_linearRankStatistic`: its variance.
 * `TauCeti.sum_exactScore`: the exact scores sum to `N ∫₀¹ φ`.
@@ -65,6 +66,13 @@ def linearRankStatistic (c : Fin N → ℝ) (a : ℕ → ℝ) (x : Fin N → ℝ
 theorem linearRankStatistic_def (c : Fin N → ℝ) (a : ℕ → ℝ) (x : Fin N → ℝ) :
     linearRankStatistic c a x = ∑ i, c i * a (rank x i) := (rfl)
 
+/-- A linear rank statistic is measurable: it is a function of the rank vector, which takes
+values in the countable type `Fin N → ℕ`. -/
+@[fun_prop]
+theorem measurable_linearRankStatistic (c : Fin N → ℝ) (a : ℕ → ℝ) :
+    Measurable (linearRankStatistic c a) :=
+  (measurable_of_countable fun s : Fin N → ℕ ↦ ∑ i, c i * a (s i)).comp measurable_ranks
+
 /-- The **exact score** `E φ(U_{N(i)})`: the integral of `φ` against the density
 `N! / ((i - 1)! (N - i)!) uⁱ⁻¹ (1 - u)ᴺ⁻ⁱ` of the beta law `Beta(i, N - i + 1)` of the `i`-th
 order statistic of `N` uniform observations on `(0, 1)`, for `1 ≤ i ≤ N`. -/
@@ -77,26 +85,6 @@ theorem exactScore_def (φ : ℝ → ℝ) (N i : ℕ) :
       φ u * ((N.factorial : ℝ) / ((i - 1).factorial * (N - i).factorial)) *
         u ^ (i - 1) * (1 - u) ^ (N - i) := (rfl)
 
-/-- The densities of `Beta(i, N - i + 1)`, `i = 1, …, N`, sum to `N` at every point. -/
-private theorem sum_beta_density (N : ℕ) (u : ℝ) :
-    ∑ i ∈ Icc 1 N, (N.factorial : ℝ) / ((i - 1).factorial * (N - i).factorial) * u ^ (i - 1) *
-      (1 - u) ^ (N - i) = N := by
-  rcases N with _ | n
-  · simp
-  have hb := add_pow u (1 - u) n
-  rw [add_sub_cancel, one_pow] at hb
-  rw [← Ico_add_one_right_eq_Icc, sum_Ico_eq_sum_range, add_tsub_cancel_right]
-  calc ∑ k ∈ range (n + 1), ((n + 1).factorial : ℝ) / ((1 + k - 1).factorial *
-        (n + 1 - (1 + k)).factorial) * u ^ (1 + k - 1) * (1 - u) ^ (n + 1 - (1 + k))
-      = ∑ k ∈ range (n + 1), ((n + 1 : ℕ) : ℝ) * (u ^ k * (1 - u) ^ (n - k) * n.choose k) := by
-        refine Finset.sum_congr rfl fun k hk ↦ ?_
-        have hk' : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
-        rw [show 1 + k - 1 = k by omega, show n + 1 - (1 + k) = n - k by omega,
-          Nat.cast_choose ℝ hk', Nat.factorial_succ]
-        push_cast
-        field_simp
-    _ = ((n + 1 : ℕ) : ℝ) := by rw [← mul_sum, ← hb, mul_one]
-
 /-- **The exact scores sum to `N ∫₀¹ φ`**: for `φ` integrable on `[0, 1]`,
 `∑_{i = 1}^N exactScore φ N i = N ∫₀¹ φ`, since the beta densities of the `N` uniform order
 statistics sum to `N`. -/
@@ -107,7 +95,10 @@ theorem sum_exactScore {φ : ℝ → ℝ} (hφ : IntervalIntegrable φ volume 0 
     ((hφ.mul_const _).mul_continuousOn (by fun_prop)).mul_continuousOn (by fun_prop),
     ← intervalIntegral.integral_const_mul]
   refine intervalIntegral.integral_congr fun u _ ↦ ?_
-  rw [← sum_beta_density N u, sum_mul]
+  -- The densities of `Beta(i, N - i + 1)`, `i = 1, …, N`, sum to `N (u + (1 - u))ᴺ⁻¹ = N`.
+  have h := Nat.sum_Icc_factorial_div_mul_pow_mul_pow N u (1 - u)
+  rw [add_sub_cancel, one_pow, mul_one] at h
+  rw [← h, sum_mul]
   exact Finset.sum_congr rfl fun i _ ↦ by ring
 
 /-- The statistic minus its mean is almost surely `∑ᵢ (c i - cbar) (a (rank x i) - abar)`, with
@@ -134,10 +125,10 @@ private theorem integral_sum_mul_rank_sq (P : MeasureTheory.Measure ℝ) [IsFini
       ∑ i, ∑ j, d i * d j * ∫ x, b (rank x i) * b (rank x j) ∂(Measure.pi fun _ : Fin N ↦ P) := by
   simp only [sq, sum_mul_sum]
   rw [integral_finsetSum _ fun i _ ↦
-    integrable_comp_ranks _ fun s ↦ ∑ j, d i * b (s i) * (d j * b (s j))]
+    Measure.integrable_comp_ranks _ fun s ↦ ∑ j, d i * b (s i) * (d j * b (s j))]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [integral_finsetSum _ fun j _ ↦
-    integrable_comp_ranks _ fun s ↦ d i * b (s i) * (d j * b (s j))]
+    Measure.integrable_comp_ranks _ fun s ↦ d i * b (s i) * (d j * b (s j))]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← integral_const_mul]
   exact integral_congr_ae (ae_of_all _ fun x ↦ by ring)
@@ -156,7 +147,7 @@ private theorem sub_one_mul_integral_rank_mul_rank (P : MeasureTheory.Measure �
       P.integral_rank_apply (fun k ↦ b k ^ 2) i
     rw [ite_eq_left rfl, ← h]
     simp only [sq]
-  · rw [ite_eq_right hij, P.integral_rank_mul_rank_of_ne b b hij, hb]
+  · rw [ite_eq_right hij, P.sub_one_mul_integral_rank_mul_rank_of_ne b b hij, hb]
     simp only [sq]
     ring
 
@@ -194,12 +185,9 @@ theorem variance_linearRankStatistic (P : Measure ℝ) [IsProbabilityMeasure P]
   set a' : ℕ → ℝ := fun k ↦ a k - (N : ℝ)⁻¹ * ∑ l ∈ range N, a (l + 1) with ha'
   set S := ∑ k ∈ range N, a' (k + 1) ^ 2
   set M : Fin N → Fin N → ℝ := fun i j ↦ ∫ x, a' (rank x i) * a' (rank x j) ∂(Measure.pi fun _ ↦ P)
-  have hT : AEMeasurable (linearRankStatistic c a) (Measure.pi fun _ ↦ P) := by
-    simp only [funext (linearRankStatistic_def c a)]
-    exact ((measurable_of_countable fun s : Fin N → ℕ ↦ ∑ i, c i * a (s i)).comp
-      measurable_ranks).aemeasurable
   -- The variance is the quadratic form of `c'` in the matrix `M` of rank moments.
-  rw [variance_eq_integral hT, P.integral_linearRankStatistic,
+  rw [variance_eq_integral (measurable_linearRankStatistic c a).aemeasurable,
+    P.integral_linearRankStatistic,
     integral_congr_ae ((linearRankStatistic_sub_ae_eq P c a).mono fun x hx ↦ by rw [hx]),
     integral_sum_mul_rank_sq P c' a']
   rcases eq_or_ne N 0 with rfl | hN₀
