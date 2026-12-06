@@ -9,9 +9,10 @@ public import TauCeti.Probability.MarkovChain.DirichletForm
 public import TauCeti.Probability.MarkovChain.Mixing
 public import TauCeti.Probability.Process.MarkovChain
 public import Mathlib.Data.Nat.Dist
+import TauCeti.Algebra.Order.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
-import TauCeti.MeasureTheory.Measure.TotalVariation.Map
 import TauCeti.Probability.Kernel.Matrix.Spectral
+import TauCeti.Probability.MarkovChain.Mixing.PathLaw
 import TauCeti.Probability.MarkovChain.Cylinder
 import TauCeti.Probability.Moments.Variance
 
@@ -43,23 +44,20 @@ chain, and the symmetrized matrix vanishes on their rows and columns.
 The second bound concerns the chain started from a state `x`. The path after time `r` is a chain
 started from `κ ^ r x`, and two chains with the same kernel are as far apart in total variation as
 their initial laws. So after a burn-in of `r` steps the probability of an event of the path
-differs from its probability for the chain started from `π` by at most `d(r)`, which is at most
-`ε / 2` when `r ≥ t_mix(ε / 2)`. For the chain started from `π`, Chebyshev's inequality for `Y`
-bounds the probability that the time average misses `E_π f` by `η` or more by
+differs from its probability for the chain started from `π` by at most `d(r)`
+(`ProbabilityTheory.Kernel.abs_measureReal_preimage_shift_iterate_sub_le_tvToStationary`), which
+is at most `ε / 2` when `r ≥ t_mix(ε / 2)`. For the chain started from `π`, Chebyshev's
+inequality for `Y` bounds the probability that the time average misses `E_π f` by `η` or more by
 `2 Var_π f / (γ t η ^ 2)`, which is at most `ε / 2` when `4 Var_π f ≤ η ^ 2 ε γ t`.
 
 ## Main declarations
 
-* `ProbabilityTheory.Kernel.tvDist_markovChainLaw`: the total variation distance between the path
-  laws of two chains with the same kernel is that of their initial laws.
 * `ProbabilityTheory.Kernel.Invariant.integral_mul_markovChainLaw_add`: the correlations
   `E[f (X n) g (X (n + k))] = ⟨f, P ^ k g⟩_π` of the chain started from an invariant `π`.
 * `ProbabilityTheory.Kernel.Invariant.integral_sq_sum_markovChainLaw`: the second moment of a sum
   along that chain as a double sum of correlations.
 * `ProbabilityTheory.Kernel.IsReversible.spectralGap_mul_integral_sq_sum_le`: the spectral bound
   `γ E[Y ^ 2] ≤ 2 t Var_π f` for the stationary chain.
-* `ProbabilityTheory.Kernel.abs_measureReal_preimage_shift_iterate_sub_le_tvToStationary`: after
-  a burn-in of `r` steps, path probabilities are within `d(r)` of the stationary ones.
 * `ProbabilityTheory.Kernel.IsReversible.spectralGap_mul_measureReal_timeAverage_deviation_le`:
   Chebyshev's inequality `γ t η ^ 2 P(|time average - E_π f| ≥ η) ≤ 2 Var_π f` for the
   stationary chain.
@@ -82,27 +80,6 @@ open scoped Matrix
 namespace ProbabilityTheory.Kernel
 
 open TauCeti.Probability
-
-section PathLaw
-
-variable {α : Type*} [MeasurableSpace α] (κ : Kernel α α) [IsMarkovKernel κ]
-
-/-- The total variation distance between the path laws of two chains with the same kernel is the
-total variation distance between their initial laws: the path law is the image of the initial law
-under a Markov kernel, and the initial law is the image of the path law under the coordinate at
-time `0`. -/
-theorem tvDist_markovChainLaw (μ ν : Measure α) :
-    tvDist (markovChainLaw μ κ) (markovChainLaw ν κ) = tvDist μ ν := by
-  refine le_antisymm ?_ ?_
-  · rw [Measure.markovChainLaw_eq_comp, Measure.markovChainLaw_eq_comp]
-    exact Measure.tvDist_comp_le _ μ ν
-  · calc tvDist μ ν = tvDist ((markovChainLaw μ κ).map fun ω => ω 0)
-          ((markovChainLaw ν κ).map fun ω => ω 0) := by
-          rw [markovChainLaw_map_eval_zero, markovChainLaw_map_eval_zero]
-      _ ≤ tvDist (markovChainLaw μ κ) (markovChainLaw ν κ) :=
-          tvDist_map_le _ _ (measurable_pi_apply 0)
-
-end PathLaw
 
 variable {S : Type*} [Fintype S] [MeasurableSpace S] [MeasurableSingletonClass S]
   {κ : Kernel S S} [IsMarkovKernel κ] {π : Measure S}
@@ -162,41 +139,6 @@ end Correlation
 /-! ### The spectral bound for the stationary chain -/
 
 section Spectral
-
-/-- The geometric sums `Σ_{s < t} μ ^ |r - s|` of a ratio `μ ∈ [-1, 1]` satisfy
-`(1 - μ) Σ_{s < t} μ ^ |r - s| ≤ 2` for every `r < t`. -/
-private theorem one_sub_mul_sum_pow_dist_le {μ : ℝ} (h₁ : -1 ≤ μ) (h₂ : μ ≤ 1) {r t : ℕ}
-    (hr : r < t) : (1 - μ) * ∑ s ∈ range t, μ ^ Nat.dist r s ≤ 2 := by
-  obtain ⟨m, rfl⟩ : ∃ m, t = r + 1 + m := ⟨t - (r + 1), by omega⟩
-  -- Split the times `s ≤ r` and `s > r` into two geometric sums.
-  have hA : ∑ s ∈ range (r + 1), μ ^ Nat.dist r s = ∑ k ∈ range (r + 1), μ ^ k := by
-    rw [← Finset.sum_range_reflect]
-    refine Finset.sum_congr rfl fun s hs => ?_
-    rw [Finset.mem_range] at hs
-    rw [Nat.dist_eq_sub_of_le_right (by omega)]
-    congr 1
-    omega
-  have hB : ∑ i ∈ range m, μ ^ Nat.dist r (r + 1 + i) = μ * ∑ k ∈ range m, μ ^ k := by
-    rw [Finset.mul_sum]
-    refine Finset.sum_congr rfl fun i _ => ?_
-    rw [Nat.dist_eq_sub_of_le (by omega), show r + 1 + i - r = i + 1 by omega, pow_succ']
-  rw [Finset.sum_range_add, hA, hB, mul_add, mul_neg_geom_sum, mul_left_comm, mul_neg_geom_sum]
-  rcases le_or_gt 0 μ with hμ | hμ
-  · nlinarith [pow_nonneg hμ (r + 1), pow_nonneg hμ m]
-  · -- For `μ < 0`, `-μ ^ (r + 1) ≤ |μ| = -μ` and `-μ ^ (m + 1) ≤ 1`.
-    have ha : |μ| ≤ 1 := abs_le.2 ⟨h₁, h₂⟩
-    have hr' : -μ ^ (r + 1) ≤ -μ := by
-      calc -μ ^ (r + 1) ≤ |μ ^ (r + 1)| := neg_le_abs _
-        _ = |μ| ^ (r + 1) := abs_pow _ _
-        _ ≤ |μ| := pow_le_of_le_one (abs_nonneg _) ha (by omega)
-        _ = -μ := abs_of_neg hμ
-    have hm' : -(μ * μ ^ m) ≤ 1 := by
-      calc -(μ * μ ^ m) ≤ |μ * μ ^ m| := neg_le_abs _
-        _ = |μ| * |μ| ^ m := by rw [abs_mul, abs_pow]
-        _ ≤ 1 * 1 :=
-          mul_le_mul ha (pow_le_one₀ (abs_nonneg _) ha) (pow_nonneg (abs_nonneg _) _) zero_le_one
-        _ = 1 := one_mul 1
-    linarith
 
 omit [IsMarkovKernel κ] in
 /-- For a complete family `φ` of eigenvectors of the symmetrized transition matrix of a kernel
@@ -303,16 +245,12 @@ private theorem spectralGap_mul_sq_mul_sum_sum_pow_le (hrev : κ.IsReversible π
         have hφx : φ x = 0 := by simpa [hπ, h0] using hzero x hx
         rw [hφx, zero_mul]
     simp [hc]
-  -- Otherwise `γ ≤ 1 - μ` by the Poincaré inequality, and `-1 ≤ μ ≤ 1`.
+  -- Otherwise `γ ≤ 1 - μ` by the Poincaré inequality, and `-1 ≤ μ`.
   have hγ : κ.spectralGap π ≤ 1 - μ := by
     have := spectralGap_mul_variance_le_dirichletForm (κ := κ) (π := π)
       (fun x => φ x / √(π.real {x}))
     rw [hvar, hdir] at this
     exact le_of_mul_le_mul_right this hNpos
-  have hle : μ ≤ 1 := by
-    have := dirichletForm_nonneg κ π fun x => φ x / √(π.real {x})
-    rw [hdir] at this
-    nlinarith
   have hge : -1 ≤ μ := by
     have := hrev.invariant.dirichletForm_le_two_mul_variance fun x => φ x / √(π.real {x})
     rw [hvar, hdir] at this
@@ -320,8 +258,8 @@ private theorem spectralGap_mul_sq_mul_sum_sum_pow_le (hrev : κ.IsReversible π
   have hsum : (1 - μ) * ∑ r ∈ range t, ∑ s ∈ range t, μ ^ Nat.dist r s ≤ 2 * t := by
     rw [Finset.mul_sum]
     calc ∑ r ∈ range t, (1 - μ) * ∑ s ∈ range t, μ ^ Nat.dist r s
-        ≤ ∑ _r ∈ range t, (2 : ℝ) := Finset.sum_le_sum fun r hr =>
-          one_sub_mul_sum_pow_dist_le hge hle (Finset.mem_range.1 hr)
+        ≤ ∑ _r ∈ range t, (2 : ℝ) := Finset.sum_le_sum fun r _ =>
+          TauCeti.one_sub_mul_sum_pow_dist_le_two hge r t
       _ = 2 * t := by rw [Finset.sum_const, card_range, nsmul_eq_mul, mul_comm]
   have hγS : κ.spectralGap π * ∑ r ∈ range t, ∑ s ∈ range t, μ ^ Nat.dist r s ≤ 2 * t := by
     rcases le_or_gt 0 (∑ r ∈ range t, ∑ s ∈ range t, μ ^ Nat.dist r s) with hS | hS
@@ -387,24 +325,6 @@ end Spectral
 section Deviation
 
 variable [IsProbabilityMeasure π]
-
-omit [Fintype S] [MeasurableSingletonClass S] in
-/-- **Burn-in.** After `r` steps from a state `x`, the probability that the future path lies in a
-measurable set `B` of paths differs from the probability of `B` for the chain started from `π` by
-at most the distance to stationarity `d(r) = Kernel.tvToStationary κ π r`. -/
-theorem abs_measureReal_preimage_shift_iterate_sub_le_tvToStationary {B : Set (ℕ → S)}
-    (hB : MeasurableSet B) (x : S) (r : ℕ) :
-    |(markovChainLaw (Measure.dirac x) κ).real ((shift S)^[r] ⁻¹' B) -
-        (markovChainLaw π κ).real B| ≤ κ.tvToStationary π r := by
-  rw [← map_measureReal_apply (measurable_shift_iterate r) hB,
-    Measure.markovChainLaw_map_shift_iterate, Measure.dirac_bind (Kernel.measurable _)]
-  calc _ ≤ tvDist (markovChainLaw ((κ ^ r) x) κ) (markovChainLaw π κ) / 2 :=
-        abs_measureReal_sub_le_tvDist_div_two (by simp) B
-    _ = tvDist ((κ ^ r) x) π / 2 := by rw [tvDist_markovChainLaw]
-    _ ≤ κ.tvToStationary π r := by
-        rw [tvToStationary_def]
-        exact le_ciSup (f := fun z => tvDist ((κ ^ r) z) π / 2)
-          ⟨1, by rintro _ ⟨z, rfl⟩; exact tvDist_div_two_le_one⟩ x
 
 omit [Fintype S] in
 /-- Markov's inequality for the square of the centred sum: for `η ≥ 0` and `t ≥ 1`, the

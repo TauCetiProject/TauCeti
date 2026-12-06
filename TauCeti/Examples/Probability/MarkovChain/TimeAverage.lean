@@ -68,38 +68,14 @@ section Independent
 
 variable (π : Measure S) [IsProbabilityMeasure π]
 
-omit [Fintype S] [MeasurableSingletonClass S] in
-/-- The kernel all of whose rows are `π` leaves `π` invariant. -/
-theorem invariant_const : (Kernel.const S π).Invariant π := by
-  rw [Kernel.Invariant, Measure.const_comp, measure_univ, one_smul]
-
-/-- The Dirichlet form of the kernel all of whose rows are `π` is the variance under `π`. -/
-theorem dirichletForm_const (f : S → ℝ) : (Kernel.const S π).dirichletForm π f = Var[f; π] := by
-  have hm : ∑ x, π.real {x} * f x = ∫ x, f x ∂π := by
-    simp [integral_fintype Integrable.of_finite]
-  -- Both sides are `Σ_x π {x} f x ^ 2 - (E_π f) ^ 2`.
-  have hexp : ∑ x, π.real {x} * (f x - ∫ y, f y ∂π) ^ 2 = ∑ x, f x * f x * π.real {x} -
-      2 * (∫ y, f y ∂π) * ∑ x, π.real {x} * f x + (∫ y, f y ∂π) ^ 2 * ∑ x, π.real {x} := by
-    simp only [Finset.mul_sum, ← Finset.sum_sub_distrib, ← Finset.sum_add_distrib]
-    exact Finset.sum_congr rfl fun x _ => by ring
-  have hcross : ∑ x, f x * (∫ y, f y ∂π) * π.real {x} =
-      (∫ y, f y ∂π) * ∑ x, π.real {x} * f x := by
-    rw [Finset.mul_sum]
-    exact Finset.sum_congr rfl fun x _ => by ring
-  rw [(invariant_const π).dirichletForm_eq_sum_sub_sum_mulVec, Kernel.transitionMatrix_mulVec,
-    TauCeti.variance_fintype]
-  simp only [Kernel.const_apply]
-  rw [hexp, hcross, hm, sum_measureReal_singleton, coe_univ, probReal_univ]
-  ring
-
 -- The kernel all of whose rows are `π` has spectral gap `1` when some function has nonzero
 -- variance.
 example (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) : (Kernel.const S π).spectralGap π = 1 := by
   obtain ⟨f, hf⟩ := h
   refine le_antisymm ?_ (Kernel.le_spectralGap ⟨f, hf⟩ fun g hg => ?_)
-  · simpa [dirichletForm_const, hf] using
+  · simpa [Kernel.dirichletForm_const_kernel, hf] using
       Kernel.spectralGap_le_dirichletForm_div_variance (κ := Kernel.const S π) hf
-  · rw [dirichletForm_const, div_self hg]
+  · rw [Kernel.dirichletForm_const_kernel, div_self hg]
 
 -- For independent draws the centred sum has second moment `t Var_π f`, half of the bound
 -- `2 t Var_π f / γ` with `γ = 1`.
@@ -123,7 +99,7 @@ example [DecidableEq S] (f : S → ℝ) (t : ℕ) :
       rw [hk, IsIdempotentElem.pow_succ_eq k π.stationaryMatrix_mul_self,
         Measure.stationaryMatrix_mulVec, hg]
       simp
-  rw [(invariant_const π).integral_sq_sum_markovChainLaw g t, hP]
+  rw [(Kernel.invariant_const π).integral_sq_sum_markovChainLaw g t, hP]
   simp only [hterm, Finset.sum_ite_eq, Finset.sum_ite_mem, Finset.inter_self, Finset.sum_const,
     Finset.card_range, nsmul_eq_mul]
 
