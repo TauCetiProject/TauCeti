@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fintype.Perm
 public import Mathlib.Topology.Algebra.Module.Multilinear.Topology
+public import TauCeti.Topology.Algebra.Module.Multilinear.Symmetric
 
 /-!
 # Symmetrization of continuous multilinear maps
@@ -22,7 +23,9 @@ as in characteristic zero.
 It is a continuous linear map on the space of continuous multilinear maps. Its values are
 symmetric, that is, invariant under permuting the arguments, and over a field of characteristic
 zero it fixes every symmetric map. So it is a continuous linear projection onto the symmetric
-continuous multilinear maps, and it does not change the values on the diagonal. Componentwise,
+continuous multilinear maps `ContinuousMultilinearMap.symmetric`, and it does not change the values
+on the diagonal. It commutes with postcomposition by a continuous linear map and with
+precomposition by the same continuous linear map in every variable. Componentwise,
 it is the symmetrization of finite jets `TauCeti.symmetrizeJets`
 (`TauCeti.toJets_symmetrizeJets_apply`).
 
@@ -37,6 +40,11 @@ it is the symmetrization of finite jets `TauCeti.symmetrizeJets`
   (`ContinuousMultilinearMap.symmetrize_eq_self_of_subsingleton`).
 * `ContinuousMultilinearMap.symmetrize_apply_const`: it keeps the values on the diagonal in
   characteristic zero.
+* `ContinuousMultilinearMap.range_symmetrize`: in characteristic zero its range is the submodule
+  of symmetric maps.
+* `ContinuousMultilinearMap.symmetrize_compContinuousMultilinearMap`,
+  `ContinuousMultilinearMap.symmetrize_compContinuousLinearMap`: it commutes with postcomposition
+  and with precomposition by one map in every variable.
 -/
 
 public section
@@ -115,5 +123,44 @@ theorem symmetrize_apply_const [CharZero 𝕜] (A : ContinuousMultilinearMap �
 theorem symmetrize_symmetrize [CharZero 𝕜] (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) :
     symmetrize 𝕜 ι F G (symmetrize 𝕜 ι F G A) = symmetrize 𝕜 ι F G A :=
   symmetrize_eq_self (symmetrize_apply_comp_perm A)
+
+/-- The symmetrization of a map is a symmetric map. -/
+@[simp]
+theorem symmetrize_mem_symmetric (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) :
+    symmetrize 𝕜 ι F G A ∈ symmetric 𝕜 F G ι :=
+  mem_symmetric.2 (symmetrize_apply_comp_perm A)
+
+/-- Over a field of characteristic zero, a map is symmetric exactly when its symmetrization is the
+map itself. -/
+theorem symmetrize_eq_self_iff [CharZero 𝕜] {A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G} :
+    symmetrize 𝕜 ι F G A = A ↔ A ∈ symmetric 𝕜 F G ι :=
+  ⟨fun h ↦ h ▸ symmetrize_mem_symmetric A, fun h ↦ symmetrize_eq_self (mem_symmetric.1 h)⟩
+
+/-- **The range of the symmetrization** is the submodule of symmetric maps, over a field of
+characteristic zero. -/
+theorem range_symmetrize [CharZero 𝕜] :
+    LinearMap.range (symmetrize 𝕜 ι F G).toLinearMap = symmetric 𝕜 F G ι :=
+  le_antisymm (LinearMap.range_le_iff_comap.2 (eq_top_iff.2 fun A _ ↦ symmetrize_mem_symmetric A))
+    fun A hA ↦ ⟨A, symmetrize_eq_self_iff.2 hA⟩
+
+/-- Symmetrization commutes with postcomposition by a continuous linear map. -/
+theorem symmetrize_compContinuousMultilinearMap {G' : Type*} [AddCommGroup G'] [Module 𝕜 G']
+    [TopologicalSpace G'] [IsTopologicalAddGroup G'] [ContinuousConstSMul 𝕜 G'] (g : G →L[𝕜] G')
+    (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) :
+    symmetrize 𝕜 ι F G' (g.compContinuousMultilinearMap A) =
+      g.compContinuousMultilinearMap (symmetrize 𝕜 ι F G A) := by
+  ext v
+  simp [symmetrize_apply, map_smul]
+
+/-- Symmetrization commutes with precomposition by the same continuous linear map in every
+variable. -/
+theorem symmetrize_compContinuousLinearMap {F' : Type*} [AddCommGroup F'] [Module 𝕜 F']
+    [TopologicalSpace F'] (A : ContinuousMultilinearMap 𝕜 (fun _ : ι ↦ F) G) (f : F' →L[𝕜] F) :
+    symmetrize 𝕜 ι F' G (A.compContinuousLinearMap fun _ ↦ f) =
+      (symmetrize 𝕜 ι F G A).compContinuousLinearMap fun _ ↦ f := by
+  ext v
+  simp only [symmetrize_apply, compContinuousLinearMap_apply]
+  -- Both sums are over `A (fun i ↦ f (v (σ i)))`, written as `(f ∘ v) ∘ σ` and `f ∘ (v ∘ σ)`.
+  rfl
 
 end ContinuousMultilinearMap
