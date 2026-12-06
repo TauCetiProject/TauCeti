@@ -24,7 +24,7 @@ with `u(s, 0)` and `u(s, 1)` on the zero section. These are the strips counted b
 differential of the zero section and its image under the time-one flow of `X_H`, the graph of
 `-dh`.
 
-This file shows that when `h` is `C²`-small relative to the derivative of the strip, every such
+This file shows that when `h` is `C³`-small relative to the derivative of the strip, every such
 strip is a reparametrized Morse trajectory of `h`. Let `h` be `C³` with Hessian and third
 derivative bounded by `‖d∇h‖ ≤ a < π` and `‖d²∇h‖ ≤ c`, and let `u` be `C³` with
 `‖du‖ ≤ M` for the Euclidean norm of `V × V`, where `c M < 2 (π - a)²`. Then:
@@ -41,10 +41,11 @@ derivative bounded by `‖d∇h‖ ≤ a < π` and `‖d²∇h‖ ≤ c`, and le
 
 Conversely every map `(s, t) ↦ (φ₋ₛ(q₀), 0)` solves the Floer equation with boundary on the zero
 section (`TauCeti.isComplexLinearMap_perturbedFDeriv_comp_fst_and_snd_eq_zero_iff`). So the `C³`
-Floer strips of `H` on the zero section with derivative at most `M` are exactly the Morse
-trajectories of `h` with these two properties, and those running from `x` to `y` are parametrized
-by `W^s(x) ∩ W^u(y)`. For `εh` the bounds `a` and `c` are multiplied by `|ε|`, so for a fixed `M`
-the smallness conditions hold once `ε` is small enough.
+Floer strips of `H` on the zero section with derivative at most `M` are exactly the maps
+`(s, t) ↦ (φ₋ₛ(q₀), 0)` that are `C³` and have Euclidean derivative at most `M` on the strip, and
+those running from `x` to `y` are parametrized by `W^s(x) ∩ W^u(y)`. For `εh` the bounds `a` and
+`c` are multiplied by `|ε|`, so for a fixed `M` the smallness conditions hold once `ε` is small
+enough.
 
 The analytic statement is
 `TauCeti.SymplecticForm.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic`, for
@@ -135,23 +136,6 @@ private theorem gradient_fst (h : V → ℝ) (y : WithLp 2 (V × V)) :
   rw [← apply_hamiltonianVectorField_eq_gradient ωL2_apply_JL2, hamiltonianVectorField_ωL2_fst]
   simp [JL2]
 
-/-- The perturbed derivative of a map to `V × V`, transported to the Euclidean product. -/
-private theorem perturbedFDeriv_ωL2 (Ks Kt : ℝ × ℝ → V × V → ℝ) {u : ℝ × ℝ → V × V}
-    (z : ℝ × ℝ) :
-    ωL2.perturbedFDeriv (fun w y ↦ Ks w (WithLp.ofLp y)) (fun w y ↦ Kt w (WithLp.ofLp y))
-        (fun w ↦ WithLp.toLp 2 (u w)) z =
-      (toL2 (V := V) : (V × V) →L[ℝ] WithLp 2 (V × V)).comp
-        (stdSymplecticForm.perturbedFDeriv Ks Kt u z) := by
-  have hfun : (fun w ↦ WithLp.toLp 2 (u w)) = toL2 ∘ u := funext fun w ↦ by simp
-  have hd : fderiv ℝ (fun w ↦ WithLp.toLp 2 (u w)) z =
-      (toL2 (V := V) : (V × V) →L[ℝ] WithLp 2 (V × V)).comp (fderiv ℝ u z) := by
-    rw [hfun]
-    exact (toL2 (V := V)).comp_fderiv
-  refine ContinuousLinearMap.ext fun v ↦ ?_
-  simp only [perturbedFDeriv_apply, hd, hamiltonianVectorField_ωL2, ContinuousLinearMap.comp_apply,
-    map_sub, map_smul]
-  simp
-
 /-- The Floer equation of a map to `V × V` is the Floer equation of the transported map to the
 Euclidean product. -/
 private theorem isComplexLinearMap_perturbedFDeriv_ωL2_iff (Ks Kt : ℝ × ℝ → V × V → ℝ)
@@ -160,11 +144,9 @@ private theorem isComplexLinearMap_perturbedFDeriv_ωL2_iff (Ks Kt : ℝ × ℝ 
         (ωL2.perturbedFDeriv (fun w y ↦ Ks w (WithLp.ofLp y)) (fun w y ↦ Kt w (WithLp.ofLp y))
           (fun w ↦ WithLp.toLp 2 (u w)) z : ℝ × ℝ →ₗ[ℝ] WithLp 2 (V × V)) ↔
       IsComplexLinearMap (AlmostComplexStructure.product ℝ) (AlmostComplexStructure.product V)
-        (stdSymplecticForm.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V × V) := by
-  rw [perturbedFDeriv_ωL2 Ks Kt, JL2, ← (toL2 (V := V)).toLinearEquiv.symm_symm,
-    LinearEquiv.isComplexLinearMap_transport_symm_iff]
-  convert Iff.rfl using 2
-  ext <;> simp
+        (stdSymplecticForm.perturbedFDeriv Ks Kt u z : ℝ × ℝ →ₗ[ℝ] V × V) :=
+  -- `K ∘ toL2.symm` is `K ∘ WithLp.ofLp` and `JL2` is the transported structure, by definition.
+  isSymplectomorphism_toL2.isComplexLinearMap_perturbedFDeriv_comp_iff _ Ks Kt u z
 
 omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
 private theorem toLp_zero_neg (x : V) : WithLp.toLp 2 ((0 : V), -x) = -WithLp.toLp 2 (0, x) := by
