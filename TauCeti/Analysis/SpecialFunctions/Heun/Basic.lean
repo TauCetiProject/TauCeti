@@ -104,6 +104,20 @@ theorem IsHeunSolutionOn.mono (h : IsHeunSolutionOn a q α β γ δ w U) (hVU : 
     IsHeunSolutionOn a q α β γ δ w V :=
   ⟨h.differentiableOn.mono hVU, fun _ hz ↦ h.eq (hVU hz)⟩
 
+/-- On an open set, a function that agrees with a solution of Heun's equation is a solution. -/
+theorem IsHeunSolutionOn.congr {w' : ℂ → ℂ} (h : IsHeunSolutionOn a q α β γ δ w U)
+    (hU : IsOpen U) (hw : Set.EqOn w w' U) : IsHeunSolutionOn a q α β γ δ w' U := by
+  refine ⟨h.differentiableOn.congr fun z hz ↦ (hw hz).symm, fun z hz ↦ ?_⟩
+  have e : w =ᶠ[nhds z] w' := Filter.eventuallyEq_of_mem (hU.mem_nhds hz) hw
+  rw [← e.deriv_eq, ← e.deriv.deriv_eq, ← hw hz]
+  exact h.eq hz
+
+/-- Heun's equation depends on `α` and `β` only through `α + β` and `αβ`, so they can be
+exchanged. -/
+theorem isHeunSolutionOn_comm :
+    IsHeunSolutionOn a q β α γ δ w U ↔ IsHeunSolutionOn a q α β γ δ w U := by
+  simp only [isHeunSolutionOn_iff, heunEps, add_comm β α, mul_comm β α]
+
 /-- **The accessory parameter.** If `C₀ + C₁ + C_a = 0` and `C₁ + a C_a = αβ`, then
 `C₀/z + C₁/(z - 1) + C_a/(z - a) = (αβz - q)/(z(z - 1)(z - a))` with `q = -a C₀` at every
 `z ∉ {0, 1, a}`; and for `a ≠ 1` two triples satisfying the two conditions with the same `C₀`
