@@ -103,41 +103,15 @@ noncomputable def normalizationCompIntegralIso : f.normalization ≅ (f ≫ g).n
     · simp
 
 /-- The forward map of the comparison is the canonical forward descent. -/
+@[simp]
 theorem normalizationCompIntegralIso_hom :
     (f.normalizationCompIntegralIso g).hom = f.normalizationCompIntegralHom g :=
   (rfl)
 
 /-- The inverse map of the comparison is the canonical inverse descent. -/
+@[simp]
 theorem normalizationCompIntegralIso_inv :
     (f.normalizationCompIntegralIso g).inv = f.normalizationCompIntegralInv g :=
   (rfl)
-
-/-- The comparison carries the canonical map from the source to the new normalization. -/
-@[reassoc (attr := simp)]
-theorem toNormalization_normalizationCompIntegralIso_hom :
-    f.toNormalization ≫ (f.normalizationCompIntegralIso g).hom = (f ≫ g).toNormalization := by
-  simp only [normalizationCompIntegralIso_hom, toNormalization_normalizationCompIntegralHom]
-
-/-- The inverse comparison carries the canonical map from the source to the original
-normalization. -/
-@[reassoc (attr := simp)]
-theorem toNormalization_normalizationCompIntegralIso_inv :
-    (f ≫ g).toNormalization ≫ (f.normalizationCompIntegralIso g).inv = f.toNormalization := by
-  simp only [normalizationCompIntegralIso_inv, toNormalization_normalizationCompIntegralInv]
-
-/-- The inverse comparison lies over the original ambient scheme, using its canonical
-integral projection from the normalization of the composite. -/
-@[reassoc (attr := simp)]
-theorem normalizationCompIntegralIso_inv_fromNormalization :
-    (f.normalizationCompIntegralIso g).inv ≫ f.fromNormalization =
-      (f ≫ g).normalizationDesc f g rfl := by
-  simp only [normalizationCompIntegralIso_inv, normalizationCompIntegralInv_fromNormalization]
-
-/-- The comparison lies over the new ambient scheme. -/
-@[reassoc (attr := simp)]
-theorem normalizationCompIntegralIso_hom_fromNormalization :
-    (f.normalizationCompIntegralIso g).hom ≫ (f ≫ g).fromNormalization =
-      f.fromNormalization ≫ g := by
-  simp only [normalizationCompIntegralIso_hom, normalizationCompIntegralHom_fromNormalization]
 
 end AlgebraicGeometry.Scheme.Hom
