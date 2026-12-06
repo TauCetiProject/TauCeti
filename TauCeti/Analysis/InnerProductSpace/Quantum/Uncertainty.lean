@@ -51,6 +51,21 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℂ E]
 
 namespace TauCeti.Quantum
 
+private lemma inner_shift_self_adjoint (T : E →ₗ.[ℂ] E) (hT : T.IsFormalAdjoint T)
+    (c : ℝ) {x y : E} (hx : x ∈ T.domain) (hy : y ∈ T.domain) :
+    ⟪T ⟨x, hx⟩ - (c : ℂ) • x, y⟫_ℂ = ⟪x, T ⟨y, hy⟩ - (c : ℂ) • y⟫_ℂ := by
+  simp only [inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
+    Complex.conj_ofReal]
+  rw [← hT ⟨x, hx⟩ ⟨y, hy⟩]
+
+private lemma map_sub_smul_mem (T : E →ₗ.[ℂ] E) (c : ℝ) {x y : E}
+    (hx : x ∈ T.domain) (hy : y ∈ T.domain) (hxy : x - (c : ℂ) • y ∈ T.domain) :
+    T ⟨x - (c : ℂ) • y, hxy⟩ = T ⟨x, hx⟩ - (c : ℂ) • T ⟨y, hy⟩ := by
+  have hsub : (⟨x - (c : ℂ) • y, hxy⟩ : T.domain) = ⟨x, hx⟩ - (c : ℂ) • ⟨y, hy⟩ :=
+    Subtype.ext (by simp)
+  rw [hsub]
+  exact (T.map_sub _ _).trans (by rw [T.map_smul])
+
 private lemma two_mul_im_inner_sub_eq_norm_commutator (A B : E →ₗ.[ℂ] E)
     (hA : A.IsFormalAdjoint A) (hB : B.IsFormalAdjoint B) (a b : ℝ) {ψ : E}
     (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
@@ -61,24 +76,14 @@ private lemma two_mul_im_inner_sub_eq_norm_commutator (A B : E →ₗ.[ℂ] E)
   set v := B ⟨ψ, hψB⟩ - (b : ℂ) • ψ
   have hvA : v ∈ A.domain := A.domain.sub_mem hAB (A.domain.smul_mem _ hψA)
   have huB : u ∈ B.domain := B.domain.sub_mem hBA (B.domain.smul_mem _ hψB)
-  have hu : ⟪u, v⟫_ℂ = ⟪ψ, A ⟨v, hvA⟩ - (a : ℂ) • v⟫_ℂ := by
-    simp only [u, inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
-      Complex.conj_ofReal]
-    rw [← hA ⟨ψ, hψA⟩ ⟨v, hvA⟩]
-  have hv : ⟪v, u⟫_ℂ = ⟪ψ, B ⟨u, huB⟩ - (b : ℂ) • u⟫_ℂ := by
-    simp only [v, inner_sub_left, inner_sub_right, inner_smul_left, inner_smul_right,
-      Complex.conj_ofReal]
-    rw [← hB ⟨ψ, hψB⟩ ⟨u, huB⟩]
-  have hAv : A ⟨v, hvA⟩ = A ⟨B ⟨ψ, hψB⟩, hAB⟩ - (b : ℂ) • A ⟨ψ, hψA⟩ := by
-    have hsub : (⟨v, hvA⟩ : A.domain) = ⟨B ⟨ψ, hψB⟩, hAB⟩ - (b : ℂ) • ⟨ψ, hψA⟩ :=
-      Subtype.ext rfl
-    rw [hsub]
-    exact (A.map_sub _ _).trans (by rw [A.map_smul])
-  have hBu : B ⟨u, huB⟩ = B ⟨A ⟨ψ, hψA⟩, hBA⟩ - (a : ℂ) • B ⟨ψ, hψB⟩ := by
-    have hsub : (⟨u, huB⟩ : B.domain) = ⟨A ⟨ψ, hψA⟩, hBA⟩ - (a : ℂ) • ⟨ψ, hψB⟩ :=
-      Subtype.ext rfl
-    rw [hsub]
-    exact (B.map_sub _ _).trans (by rw [B.map_smul])
+  have hu : ⟪u, v⟫_ℂ = ⟪ψ, A ⟨v, hvA⟩ - (a : ℂ) • v⟫_ℂ :=
+    inner_shift_self_adjoint A hA a hψA hvA
+  have hv : ⟪v, u⟫_ℂ = ⟪ψ, B ⟨u, huB⟩ - (b : ℂ) • u⟫_ℂ :=
+    inner_shift_self_adjoint B hB b hψB huB
+  have hAv : A ⟨v, hvA⟩ = A ⟨B ⟨ψ, hψB⟩, hAB⟩ - (b : ℂ) • A ⟨ψ, hψA⟩ :=
+    map_sub_smul_mem A b hAB hψA hvA
+  have hBu : B ⟨u, huB⟩ = B ⟨A ⟨ψ, hψA⟩, hBA⟩ - (a : ℂ) • B ⟨ψ, hψB⟩ :=
+    map_sub_smul_mem B a hBA hψB huB
   have hcomm : (A ⟨v, hvA⟩ - (a : ℂ) • v) - (B ⟨u, huB⟩ - (b : ℂ) • u) =
       A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩ := by
     rw [hAv, hBu]
@@ -90,8 +95,7 @@ private lemma two_mul_im_inner_sub_eq_norm_commutator (A B : E →ₗ.[ℂ] E)
       ⟪ψ, A ⟨B ⟨ψ, hψB⟩, hAB⟩ - B ⟨A ⟨ψ, hψA⟩, hBA⟩⟫_ℂ := by
     rw [hu, hv, ← inner_sub_right, hcomm]
   have hnorm : ‖((2 * (⟪u, v⟫_ℂ).im : ℝ) : ℂ) * Complex.I‖ = 2 * |(⟪u, v⟫_ℂ).im| := by
-    rw [norm_mul, Complex.norm_I, mul_one, Complex.norm_real, Real.norm_eq_abs,
-      abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 2)]
+    simp
   rw [← hnorm, ← him, hdiff]
 
 /-- **Commutator uncertainty inequality** (Teschl, Theorem 8.2): for formally self-adjoint
