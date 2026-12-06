@@ -23,16 +23,18 @@ curvature and energy estimates of the pair of pants are transferred to the cappe
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le`: its
-  integrated curvature along any map into a manifold is at most a bound for `|H|`.
+* `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_negativePlanePerturbation_le`:
+  the integrated curvature of `negativePlanePerturbation H` along any map into a manifold
+  is at most a bound for `|H|`.
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_negativePlanePerturbation_closedBall`:
   the energy identity over the disc bounded by the circle `s = -R` of the end, for a manifold
   target.
 * `IsNondegenerate.abs_integral_floerEnergyDensity_negativePlanePerturbation_closedBall_sub_le`:
   the resulting energy bound, uniform in `R`.
-* `SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_realChart_plumbingMap_single_inf`: there,
-  composing with the plumbing chart turns solutions of the capped Floer equation into solutions of
-  the Floer equation of the negative plane, for a vector space target.
+* `SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_realChart_plumbingMap_single_inf`:
+  on the inserted plane outside the circle `s_∞ = -L/2` of its end, composing with the plumbing
+  chart takes a solution of the capped Floer equation to a solution of the negative-plane equation
+  for a vector space target.
 * `SymplecticForm.integral_floerEnergyDensity_image_plumbingMap_single_inf`: the energy over the
   image of a region of the inserted plane is the plane energy over the region.
 * `SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_realChart_plumbingMap_single_inf` and
@@ -40,8 +42,9 @@ curvature and energy estimates of the pair of pants are transferred to the cappe
   statements for a manifold target.
 * `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_plumbedPerturbation_single_inf_le`:
   the integrated curvature of the capping family is bounded uniformly in the neck length.
-* `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_positivePlanePerturbation_le`: its
-  integrated curvature along any map into a manifold is at most a bound for `|H|`.
+* `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_positivePlanePerturbation_le`:
+  the integrated curvature of `positivePlanePerturbation H` along any map into a manifold
+  is at most a bound for `|H|`.
 * `IsNondegenerate.integral_floerEnergyDensity_positivePlanePerturbation_closedBall_sdiff_ball`:
   the energy identity over the annulus whose inner boundary is the circle `s = R` of the end, for a
   manifold target.

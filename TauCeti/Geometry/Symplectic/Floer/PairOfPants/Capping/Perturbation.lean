@@ -348,7 +348,7 @@ theorem contMDiff_negativePlanePerturbation {n : ℕ∞} (hH : Periodic H 1)
 
 /-- For a period-one Hamiltonian of class `C^n` on `ℝ × M`, the components of the negative plane
 perturbation in real coordinates are `C^n` jointly in the domain point and the target point, on the
-whole plane. The vector-space case is `SymplecticForm.contDiff_negativePlanePerturbation_apply`. -/
+whole plane. The vector-space case is `contDiff_negativePlanePerturbation_apply`. -/
 theorem contMDiff_negativePlanePerturbation_apply {n : ℕ∞} (hH : Periodic H 1)
     (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) n (uncurry H)) (v : ℂ) :
     ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) n
@@ -356,6 +356,17 @@ theorem contMDiff_negativePlanePerturbation_apply {n : ℕ∞} (hH : Periodic H 
   ((contMDiff_negativePlanePerturbation hH hHs).comp
     ((Complex.equivRealProdCLM.symm.contDiff.contMDiff.comp contMDiff_fst).prodMk
       contMDiff_snd)).clm_apply contMDiff_const
+
+/-- For a period-one Hamiltonian of class `C^n`, the components of the negative plane perturbation
+in real coordinates are `C^n` jointly in the domain point and the target point, on the whole
+plane. -/
+theorem contDiff_negativePlanePerturbation_apply {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] {H : ℝ → V → ℝ} {n : ℕ∞} (hH : Periodic H 1)
+    (hHs : ContDiff ℝ n (uncurry H)) (v : ℂ) :
+    ContDiff ℝ n
+      (uncurry fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x v) :=
+  (contMDiff_prod_modelWithCornersSelf_iff.1 (contMDiff_negativePlanePerturbation_apply hH
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff) v)).contDiff
 
 /-- **The positive plane perturbation is smooth.** For a Hamiltonian of period one which is `C^n`
 on `ℝ × M`, the positive plane perturbation is `C^n` at every point of `(ℂ ∖ {0}) × M`. Off the
@@ -615,23 +626,3 @@ theorem contMDiffAt_plumbedPerturbation_single_zero {n : ℕ∞} (hHa : ∀ r, P
       hHas ((hHas inf).uncurry_piSingle_apply zero) (by simp) hL ⟨⟨hw.1, hw₁⟩, hw.2⟩ x
 
 end TauCeti.Floer
-
-namespace TauCeti.SymplecticForm
-
-open Floer
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {H : ℝ → V → ℝ}
-
-/-- For a period-one Hamiltonian of class `C^n`, the components of the negative plane perturbation
-in real coordinates are `C^n` jointly in the domain point and the target point, on the whole
-plane. -/
-theorem contDiff_negativePlanePerturbation_apply {n : ℕ∞} (hH : Periodic H 1)
-    (hHs : ContDiff ℝ n (uncurry H)) (v : ℂ) :
-    ContDiff ℝ n
-      (uncurry fun z x ↦ negativePlanePerturbation H (Complex.equivRealProdCLM.symm z) x v) := by
-  have h := contMDiff_prod_modelWithCornersSelf_iff.1 (contMDiff_negativePlanePerturbation hH
-    (contMDiff_prod_modelWithCornersSelf_iff.2 hHs.contMDiff))
-  exact (h.contDiff.comp ((Complex.equivRealProdCLM.symm.contDiff.comp contDiff_fst).prodMk
-    contDiff_snd)).clm_apply contDiff_const
-
-end TauCeti.SymplecticForm
