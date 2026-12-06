@@ -351,20 +351,28 @@ theorem add (hΦ : IsRapidlyDecreasingFamily Φ) (hΨ : IsRapidlyDecreasingFamil
         exact mul_le_mul_of_nonneg_left (norm_add_le _ _) (by positivity)
     _ ≤ b₁ ξ + b₂ ξ := add_le_add (hs₁ ξ) (hs₂ ξ)
 
-/-- Multiplication by a continuous symbol of polynomial growth `‖m ξ‖ ≤ K ‖ξ‖ᵏ` keeps a family
-rapidly decreasing. -/
+/-- Multiplication by a continuous symbol of polynomial growth `‖m ξ‖ ≤ K (1 + ‖ξ‖)ᵏ` keeps a
+family rapidly decreasing. -/
 theorem smul_left (hΦ : IsRapidlyDecreasingFamily Φ) {m : V → ℂ} (hm : Continuous m) {K : ℝ}
-    {k : ℕ} (hmK : ∀ ξ, ‖m ξ‖ ≤ K * ‖ξ‖ ^ k) :
+    {k : ℕ} (hmK : ∀ ξ, ‖m ξ‖ ≤ K * (1 + ‖ξ‖) ^ k) :
     IsRapidlyDecreasingFamily fun t ξ ↦ m ξ • Φ t ξ := by
   refine ⟨(hm.comp continuous_snd).smul hΦ.continuous, fun t n ↦ ?_⟩
-  obtain ⟨b, hb, hbd⟩ := hΦ.exists_integrable_bound t (n + k)
-  refine ⟨fun ξ ↦ max K 0 * b ξ, hb.const_mul _, hbd.mono fun s hs ξ ↦ ?_⟩
-  have hm' : ‖m ξ‖ ≤ max K 0 * ‖ξ‖ ^ k :=
-    (hmK ξ).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+  obtain ⟨b₁, hb₁, h₁⟩ := hΦ.exists_integrable_bound t n
+  obtain ⟨b₂, hb₂, h₂⟩ := hΦ.exists_integrable_bound t (n + k)
+  set C := max K 0 * 2 ^ (k - 1)
+  have hC : 0 ≤ C := by positivity
+  refine ⟨fun ξ ↦ C * (b₁ ξ + b₂ ξ), (hb₁.add hb₂).const_mul _, ?_⟩
+  filter_upwards [h₁, h₂] with s hs₁ hs₂ ξ
+  have hm' : ‖m ξ‖ ≤ C * (1 + ‖ξ‖ ^ k) := calc
+    ‖m ξ‖ ≤ max K 0 * (1 + ‖ξ‖) ^ k :=
+      (hmK ξ).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (by positivity))
+    _ ≤ max K 0 * (2 ^ (k - 1) * (1 ^ k + ‖ξ‖ ^ k)) :=
+      mul_le_mul_of_nonneg_left (add_pow_le zero_le_one (norm_nonneg ξ) k) (le_max_right _ _)
+    _ = C * (1 + ‖ξ‖ ^ k) := by rw [one_pow, mul_assoc]
   rw [norm_smul]
-  calc ‖ξ‖ ^ n * (‖m ξ‖ * ‖Φ s ξ‖) ≤ ‖ξ‖ ^ n * (max K 0 * ‖ξ‖ ^ k * ‖Φ s ξ‖) := by gcongr
-    _ = max K 0 * (‖ξ‖ ^ (n + k) * ‖Φ s ξ‖) := by ring
-    _ ≤ max K 0 * b ξ := mul_le_mul_of_nonneg_left (hs ξ) (le_max_right _ _)
+  calc ‖ξ‖ ^ n * (‖m ξ‖ * ‖Φ s ξ‖) ≤ ‖ξ‖ ^ n * (C * (1 + ‖ξ‖ ^ k) * ‖Φ s ξ‖) := by gcongr
+    _ = C * (‖ξ‖ ^ n * ‖Φ s ξ‖ + ‖ξ‖ ^ (n + k) * ‖Φ s ξ‖) := by ring
+    _ ≤ C * (b₁ ξ + b₂ ξ) := mul_le_mul_of_nonneg_left (add_le_add (hs₁ ξ) (hs₂ ξ)) hC
 
 /-- The symbols `y.1 • Φ' + 2πi ⟪ξ, y.2⟫ • Φ` of the directional derivatives of
 `(t, x) ↦ 𝓕⁻ (Φ t) x`, for a family `Φ` with time derivative `Φ'`, form a rapidly decreasing

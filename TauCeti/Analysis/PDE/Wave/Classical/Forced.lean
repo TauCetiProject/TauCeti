@@ -396,7 +396,9 @@ private theorem isRapidlyDecreasingFamily_fourier_add_laplacianSymbol_smul {G : 
       (Complex.continuous_ofReal.comp laplacianSymbol.continuous) (K := 4 * π ^ 2) (k := 2)
       fun ξ ↦ by
         rw [Complex.norm_real, Real.norm_eq_abs, laplacianSymbol_apply, abs_neg,
-          abs_of_nonneg (by positivity)])
+          abs_of_nonneg (by positivity)]
+        gcongr
+        exact le_add_of_nonneg_left zero_le_one)
 
 /-- **The acceleration.** The velocity `∫₀ᵗ w_s(t - s, x) ds` of the forced solution, where `w_s`
 is the free solution with data `(G(s), 0)`, has time derivative `Δu(t, x) + G(t, x)`. -/
