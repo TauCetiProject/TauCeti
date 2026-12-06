@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+import TauCeti.Analysis.Normed.Interpolation.CompatibleCouple.Integral
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
@@ -666,20 +667,6 @@ theorem secondMean_fstToSum_interFst_le [CompleteSpace X₀] [CompleteSpace X₁
 
 section Density
 
-/-- An intersection-valued function that is Bochner integrable in both endpoint spaces has its
-sum-space integral in the intersection: the pair of its two endpoint integrals lies in `X₀ ∩ X₁`
-and maps to the sum-space integral. -/
-theorem exists_fstToSum_interFst_eq_integral [CompleteSpace X₀] [CompleteSpace X₁] {α : Type*}
-    [MeasurableSpace α] {μ : Measure α} {f : α → C.inter}
-    (h₀ : Integrable (fun a ↦ C.interFst (f a)) μ) (h₁ : Integrable (fun a ↦ C.interSnd (f a)) μ) :
-    ∃ v : C.inter, C.fstToSum (C.interFst v) = ∫ a, C.fstToSum (C.interFst (f a)) ∂μ := by
-  have hfst := (C.fstToSum.restrictScalars ℝ).integral_comp_comm h₀
-  have hsnd := (C.sndToSum.restrictScalars ℝ).integral_comp_comm h₁
-  simp only [ContinuousLinearMap.coe_restrictScalars', ← fstToSum_interFst] at hfst hsnd
-  have hV : C.embed₀ (∫ a, C.interFst (f a) ∂μ) = C.embed₁ (∫ a, C.interSnd (f a) ∂μ) := by
-    simpa using congrArg C.sumSpaceEmbed (hfst.symm.trans hsnd)
-  exact ⟨⟨(_, _), C.mem_inter_iff.2 hV⟩, by rw [interFst_apply]; exact hfst.symm⟩
-
 /-- **Truncation of a mean representation.** For `0 < θ < 1` and nonzero `p₀, p₁`, at least one
 of them finite, and a mean representation `u` of `x` with finite weighted norms, the integrals
 `∫_{1 / (n + 1)}^{n + 1} u(t) dt / t` converge to `x` in the second mean. -/
@@ -745,12 +732,12 @@ theorem exists_secondMean_sub_fstToSum_interFst_lt [CompleteSpace X₀] [Complet
     (gt_mem_nhds hε)).exists
   have hpos : (0 : ℝ) < ((n : ℝ) + 1)⁻¹ := by positivity
   obtain ⟨v, hv⟩ := exists_fstToSum_interFst_eq_integral
-    (integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm hp₀
-      (C.interFst.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable)
-      (memLp_iff.2 (by rwa [meanENormFst_def] at h₀)) hpos _)
-    (integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm hp₁
-      (C.interSnd.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable)
-      (memLp_iff.2 (by rwa [meanENormSnd_def] at h₁)) hpos _)
+    (integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm hp₀ hpos
+      (C.interFst.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable).restrict
+      ((memLp_iff.2 (by rwa [meanENormFst_def] at h₀)).restrict _))
+    (integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm hp₁ hpos
+      (C.interSnd.continuous.comp_aestronglyMeasurable hu.aestronglyMeasurable).restrict
+      ((memLp_iff.2 (by rwa [meanENormSnd_def] at h₁)).restrict _))
   exact ⟨v, hv ▸ hn⟩
 
 end Density

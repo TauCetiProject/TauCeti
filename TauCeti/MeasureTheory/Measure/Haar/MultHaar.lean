@@ -60,7 +60,7 @@ absolutely continuous (`TauCeti.multHaar_absolutelyContinuous_volume_Ioi`,
 (`TauCeti.ae_multHaar_eq_ae_volume_Ioi`), converting `Lᵖ(0, ∞)` seminorms into weighted
 `Lᵖ(dt / t)` seminorms (`TauCeti.eLpNorm_volume_Ioi_eq_eLpNorm_multHaar`). An interval `[a, b]`
 with `0 < a` has finite mass (`TauCeti.multHaar_Icc_lt_top`), so for `1 ≤ p` a function with
-`t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` is integrable on it
+`t ↦ t ^ c ‖f(t)‖` in `Lᵖ(dt / t)` on `[a, b]` is integrable on it
 (`TauCeti.integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm`). The `p`-th power of an
 `Lᵖ(dt / t)` seminorm is an integral over `(0, ∞)`, with the weight `t ^ (a p - 1)` for
 `t ↦ t ^ a f(t)` (`TauCeti.eLpNorm_multHaar_rpow_eq_setLIntegral`,
@@ -147,17 +147,18 @@ theorem multHaar_Icc_lt_top {a : ℝ} (ha : 0 < a) (b : ℝ) : multHaar (Icc a b
   (measure_mono (Icc_subset_Icc_right (le_max_left b a))).trans_lt
     (by rw [multHaar_Icc ha (le_max_right b a)]; exact ENNReal.ofReal_lt_top)
 
-/-- For `1 ≤ p`, an a.e. strongly measurable `f` whose power-weighted norm `t ^ c ‖f t‖` is in
-`L^p(dt / t)` for some real `c` is integrable for `dt / t` on every interval `[a, b]` with `0 < a`:
-the interval has finite mass and the weight `t ^ c` is bounded away from zero there. -/
+/-- For `1 ≤ p` and an interval `[a, b]` with `0 < a`, a function `f` that is a.e. strongly
+measurable on `[a, b]` and whose power-weighted norm `t ^ c ‖f t‖` is in `L^p(dt / t)` on `[a, b]`
+for some real `c` is integrable for `dt / t` on `[a, b]`: the interval has finite mass and the
+weight `t ^ c` is bounded away from zero there. -/
 theorem integrableOn_Icc_multHaar_of_memLp_rpow_mul_norm {E : Type*} [NormedAddCommGroup E]
-    {f : ℝ → E} {p : ℝ≥0∞} {c : ℝ} (hp : 1 ≤ p) (hf : AEStronglyMeasurable f multHaar)
-    (hg : MemLp (fun t ↦ t ^ c * ‖f t‖) p multHaar) {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    {f : ℝ → E} {p : ℝ≥0∞} {c a b : ℝ} (hp : 1 ≤ p) (ha : 0 < a)
+    (hf : AEStronglyMeasurable f (multHaar.restrict (Icc a b)))
+    (hg : MemLp (fun t ↦ t ^ c * ‖f t‖) p (multHaar.restrict (Icc a b))) :
     IntegrableOn f (Icc a b) multHaar := by
   have : IsFiniteMeasure (multHaar.restrict (Icc a b)) :=
     isFiniteMeasure_restrict.2 (multHaar_Icc_lt_top ha b).ne
-  refine (((hg.restrict _).integrable hp).const_mul (max (a ^ (-c)) (b ^ (-c)))).mono'
-    hf.restrict ?_
+  refine ((hg.integrable hp).const_mul (max (a ^ (-c)) (b ^ (-c)))).mono' hf ?_
   filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
   simpa only [neg_neg] using Real.le_max_rpow_mul_rpow_neg_mul ha ht (-c) (norm_nonneg (f t))
 
