@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Basic
-public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.OrthogonalSum
 
 /-!
 # One-vector unitary positions
@@ -17,21 +16,15 @@ isometry `i₀ : (n, J) → (N, J₁)` into its orthogonal complement. When `J�
 framing matrix `w = fromCols i₀ v` satisfies `wᴴ * J₁ * w = fromBlocks J 0 0 (vᴴ * J₁ * v)`
 (`TauCeti.IsUnitaryPosition.gram_fromCols`, proved for positions of any size).
 
-Applying the general `Matrix.unitaryGroupOf.fromBlocksInl` conjugation identities in
-`TauCeti/LinearAlgebra/Matrix/UnitaryGroup/OrthogonalSum.lean` with the vector block indexed by
-`Fin (d + 1)` (so that `w.toCols₂ = v` directly), this file records the flag-lowering and
-induced-action properties (`TauCeti.lowersFlag_conj_fromBlocksInl_sub_one`,
-`TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`), and for `d = 0` the compression identity
-`g * i₀ = i₀ * (i₀† * g * i₀)` for any `g ∈ U(J₁)` fixing `v`
-(`TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`). The stabilizer
-characterization itself is
+This file proves the `d = 0` compression identity `g * i₀ = i₀ * (i₀† * g * i₀)` for any
+`g ∈ U(J₁)` fixing `v` (`TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`).
+The general `fromBlocksInl` conjugation flag-lowering and induced-action lemmas live in
+`TauCeti/LinearAlgebra/Matrix/IndefiniteUnitaryGroup/Position/Group.lean`, and the stabilizer
+characterization is
 `Matrix.unitaryGroupOf.sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl`.
 
 ## Main results
 
-* `TauCeti.lowersFlag_conj_fromBlocksInl_sub_one`,
-  `TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`: `w * fromBlocksInl J D g * w⁻¹ - 1` lowers
-  the flag of `v` with sum `0` and induces `g - 1` on `i₀`.
 * `TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`: any `g ∈ U(J₁)`
   fixing `v` satisfies `g * i₀ = i₀ * (i₀† * g * i₀)`.
 
@@ -40,10 +33,9 @@ characterization itself is
 * H. He, *On the Gan–Gross–Prasad conjecture for `U(p, q)`*, Invent. Math. 209 (2017), 837–884.
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
-  (Apache 2.0, Copyright 2026 Anthropic, PBC): adapted from `lowersFlag_conj_inl_sub_one` and
-  `inducesOn_conj_inl_sub_one` in `src/New/Appendix/DiscreteSeries/PositionGroup.lean`, generalized
-  from `ℂ` and diagonal sign matrices to arbitrary `[Field K] [StarRing K]` and general Gram
-  matrices using `Matrix.unitaryGroupOf.fromBlocksInl`.
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): adapted from `IsPosition.exists_conj_inl_eq` in
+  `src/New/Appendix/DiscreteSeries/PositionGroup.lean`, generalized from `ℂ` and diagonal sign
+  matrices to arbitrary `[Field K] [StarRing K]` and general Gram matrices.
 -/
 
 public section
@@ -53,39 +45,6 @@ open Matrix
 namespace TauCeti
 
 variable {K : Type*} [Field K] [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `v`, the difference
-`w * fromBlocksInl J D g * w⁻¹ - 1` lowers the flag `v` with sum `0`. -/
-theorem lowersFlag_conj_fromBlocksInl_sub_one {d : ℕ} {J : Matrix n n K}
-    {D : Matrix (Fin (d + 1)) (Fin (d + 1)) K} {v : Matrix (n ⊕ Fin (d + 1)) (Fin (d + 1)) K}
-    {w : unitaryGroupOf (fromBlocks J 0 0 D)}
-    (hw : ((w : GL (n ⊕ Fin (d + 1)) K) :
-      Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K).toCols₂ = v)
-    (g : unitaryGroupOf J) :
-    LowersFlag v
-      ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
-          unitaryGroupOf (fromBlocks J 0 0 D)) :
-            GL (n ⊕ Fin (d + 1)) K) : Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K) - 1) 0 :=
-  lowersFlag_iff.mpr ⟨0, fun _ _ _ ↦ rfl, by
-    rw [Matrix.mul_zero, ← hw]; exact unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂ w g,
-    by simp⟩
-
-/-- When `w ∈ U(fromBlocks J 0 0 D)` has first column block `i₀`, the difference
-`w * fromBlocksInl J D g * w⁻¹ - 1` induces `g - 1` on the image of `i₀`. -/
-theorem inducesModFlag_conj_fromBlocksInl_sub_one {d : ℕ} {J : Matrix n n K}
-    {D : Matrix (Fin (d + 1)) (Fin (d + 1)) K} {v : Matrix (n ⊕ Fin (d + 1)) (Fin (d + 1)) K}
-    {i₀ : Matrix (n ⊕ Fin (d + 1)) n K} {w : unitaryGroupOf (fromBlocks J 0 0 D)}
-    (hw : ((w : GL (n ⊕ Fin (d + 1)) K) :
-      Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K).toCols₁ = i₀)
-    (g : unitaryGroupOf J) :
-    InducesModFlag v i₀
-      ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
-          unitaryGroupOf (fromBlocks J 0 0 D)) :
-            GL (n ⊕ Fin (d + 1)) K) : Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K) - 1)
-      (((g : GL n K) : Matrix n n K) - 1) :=
-  inducesModFlag_iff.mpr ⟨0, by
-    rw [Matrix.mul_zero, add_zero, ← hw]
-    exact unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₁ w g⟩
 
 /-- For a one-vector (`d = 0`) unitary position `(v, i₀)` of an invertible form `J` in `J₁`,
 any `g ∈ U(J₁)` fixing `v` satisfies `g * i₀ = i₀ * (i₀† * g * i₀)`. -/
@@ -113,11 +72,7 @@ theorem IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero {N : Typ
         _ = i₀ᴴ * (Gᴴ * J₁ * G) * v := by rw [conjTranspose_mul]; simp only [Matrix.mul_assoc]
         _ = 0 := by rw [hGform, hP.orthogonal]
     have hgram : (toRows₂ T)ᴴ * (vᴴ * J₁ * v) = 0 := by
-      rw [hT, conjTranspose_add, Matrix.add_mul, Matrix.add_mul, conjTranspose_mul,
-        conjTranspose_mul] at horth
-      have hterm : (toRows₁ T)ᴴ * i₀ᴴ * J₁ * v = 0 := by
-        rw [Matrix.mul_assoc _ i₀ᴴ, Matrix.mul_assoc, hP.orthogonal, Matrix.mul_zero]
-      rwa [hterm, zero_add, Matrix.mul_assoc _ vᴴ, Matrix.mul_assoc] at horth
+      simpa [hT, conjTranspose_mul, Matrix.add_mul, Matrix.mul_assoc, hP.orthogonal] using horth
     have hgl := hP.gram_last
     rw [Fin.last_zero] at hgl
     ext a j
