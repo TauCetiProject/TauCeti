@@ -12,8 +12,10 @@ public import Mathlib.CategoryTheory.Limits.Shapes.WidePullbacks
 
 When `J` is nonempty, morphisms out of `widePushout B X f` correspond bijectively to families of
 morphisms `e : ∀ j : J, X j ⟶ A` satisfying `f i ≫ e i = f j ≫ e j` for all `i, j : J`
-(`TauCeti.CategoryTheory.Limits.widePushoutHomEquiv`). For wide pushouts of constant copies of a
-morphism `φ : B ⟶ X`, any map `σ : J' → J` induces a functorial reindexing morphism
+(`TauCeti.CategoryTheory.Limits.widePushoutHomEquiv`), constructed by composing
+`(colimit.isColimit (wideSpan B X f)).homEquiv` with the head-forgetting equivalence via
+`WidePushoutShape.mkCocone`. For wide pushouts of constant copies of a morphism `φ : B ⟶ X`, any
+map `σ : J' → J` induces a functorial reindexing morphism
 `TauCeti.CategoryTheory.Limits.widePushoutReindex φ σ`.
 
 ## Main definitions
@@ -55,25 +57,37 @@ variable {C : Type u} [Category.{v} C]
 `e : ∀ j : J, X j ⟶ A` with `f i ≫ e i = f j ≫ e j` for all `i, j`. -/
 noncomputable def widePushoutHomEquiv {B : C} {J : Type w} [Nonempty J] {X : J → C}
     (f : ∀ j : J, B ⟶ X j) [HasWidePushout B X f] (A : C) :
-    (widePushout B X f ⟶ A) ≃ { e : ∀ j : J, X j ⟶ A // ∀ i j : J, f i ≫ e i = f j ≫ e j } where
-  toFun g := ⟨fun j ↦ WidePushout.ι f j ≫ g, fun i j ↦ by
-    dsimp only; rw [WidePushout.arrow_ι_assoc, WidePushout.arrow_ι_assoc]⟩
-  invFun e := WidePushout.desc (f (Classical.arbitrary J) ≫ e.val (Classical.arbitrary J)) e.val
-    fun j ↦ e.property j (Classical.arbitrary J)
-  left_inv g := by
-    refine WidePushout.hom_ext _ _ _ (fun j ↦ WidePushout.ι_desc ..) ?_
-    rw [WidePushout.head_desc, WidePushout.arrow_ι_assoc]
-  right_inv e := Subtype.ext (funext fun j ↦ WidePushout.ι_desc ..)
+    (widePushout B X f ⟶ A) ≃ { e : ∀ j : J, X j ⟶ A // ∀ i j : J, f i ≫ e i = f j ≫ e j } :=
+  (colimit.isColimit (WidePushoutShape.wideSpan B X f)).homEquiv.trans
+    { toFun c := ⟨fun j ↦ c.app (some j), fun i j ↦ by
+        have hi := c.naturality (WidePushoutShape.Hom.init i)
+        have hj := c.naturality (WidePushoutShape.Hom.init j)
+        simp only [WidePushoutShape.wideSpan, Functor.const_obj_map] at hi hj
+        exact hi.trans hj.symm⟩
+      invFun e := (WidePushoutShape.mkCocone (F := WidePushoutShape.wideSpan B X f)
+        (f (Classical.arbitrary J) ≫ e.val (Classical.arbitrary J)) e.val
+        fun j ↦ e.property j (Classical.arbitrary J)).ι
+      left_inv c := by
+        ext s
+        cases s with
+        | none =>
+          have h := c.naturality (WidePushoutShape.Hom.init (Classical.arbitrary J))
+          simp only [WidePushoutShape.wideSpan, Functor.const_obj_map] at h
+          exact h.trans (Category.comp_id _)
+        | some j => rfl
+      right_inv e := Subtype.ext (funext fun _ ↦ rfl) }
 
 @[simp] theorem widePushoutHomEquiv_apply_coe {B : C} {J : Type w} [Nonempty J] {X : J → C}
     (f : ∀ j : J, B ⟶ X j) [HasWidePushout B X f] {A : C} (g : widePushout B X f ⟶ A) (j : J) :
-    (widePushoutHomEquiv f A g).val j = WidePushout.ι f j ≫ g := (rfl)
+    (widePushoutHomEquiv f A g).val j = WidePushout.ι f j ≫ g := by
+  simp [widePushoutHomEquiv, IsColimit.homEquiv, WidePushout.ι]
 
 /-- The inverse of `widePushoutHomEquiv` restricts along `WidePushout.ι f j` to `e.val j`. -/
 @[reassoc (attr := simp)] theorem ι_widePushoutHomEquiv_symm {B : C} {J : Type w} [Nonempty J]
     {X : J → C} (f : ∀ j : J, B ⟶ X j) [HasWidePushout B X f] {A : C}
     (e : { e : ∀ j : J, X j ⟶ A // ∀ i j : J, f i ≫ e i = f j ≫ e j }) (j : J) :
-    WidePushout.ι f j ≫ (widePushoutHomEquiv f A).symm e = e.val j := WidePushout.ι_desc ..
+    WidePushout.ι f j ≫ (widePushoutHomEquiv f A).symm e = e.val j :=
+  (colimit.isColimit (WidePushoutShape.wideSpan B X f)).fac _ (some j)
 
 /-- The inverse of `widePushoutHomEquiv` restricts along `WidePushout.head f` to `f j ≫ e.val j`
 for any `j : J`. -/

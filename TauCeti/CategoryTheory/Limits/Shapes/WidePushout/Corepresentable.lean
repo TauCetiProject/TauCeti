@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Yoneda
-public import TauCeti.CategoryTheory.Limits.Shapes.FiberPower
+public import TauCeti.CategoryTheory.Limits.FunctorCategory.Shapes.FiberPower
 public import TauCeti.CategoryTheory.Limits.Shapes.WidePushout.Basic
 
 /-!
@@ -24,9 +23,9 @@ are corepresented by the wide pushout of `J` copies of `φ`, compatibly with ind
 
 ## Main results
 
-* `TauCeti.CategoryTheory.Limits.val_fiberPowerCorepresentableBy_homEquiv`,
+* `TauCeti.CategoryTheory.Limits.multiequalizer_ι_fiberPowerCorepresentableBy_homEquiv`,
   `TauCeti.CategoryTheory.Limits.ι_fiberPowerCorepresentableBy_homEquiv_symm`,
-  `TauCeti.CategoryTheory.Limits.val_fiberPowerUliftCorepresentableBy_homEquiv`,
+  `TauCeti.CategoryTheory.Limits.multiequalizer_ι_fiberPowerUliftCorepresentableBy_homEquiv`,
   `TauCeti.CategoryTheory.Limits.ι_fiberPowerUliftCorepresentableBy_homEquiv_symm`: evaluation of
   the corepresentation equivalences on legs.
 * `TauCeti.CategoryTheory.Limits.fiberPowerCorepresentableBy_homEquiv_widePushoutReindex_comp`,
@@ -62,52 +61,68 @@ noncomputable def fiberPowerCorepresentableBy :
     (fiberPower (coyoneda.map φ.op) J).CorepresentableBy
       (widePushout B (fun _ : J ↦ X) (fun _ ↦ φ)) where
   homEquiv {A} := (widePushoutHomEquiv (fun _ : J ↦ φ) A).trans
-    { toFun e := fiberPower.mk (coyoneda.map φ.op) J e.val e.property
-      invFun e := ⟨fiberPower.val e, fiberPower.val_condition e⟩
-      left_inv _ := Subtype.ext (funext fun _ ↦ fiberPower.val_mk ..)
-      right_inv _ := fiberPower.ext fun _ ↦ fiberPower.val_mk .. }
-  homEquiv_comp _ _ := fiberPower.ext fun _ ↦ by
-    simp [widePushoutHomEquiv_apply_coe]
+    (fiberPowerObjEquiv (coyoneda.map φ.op) J A).symm
+  homEquiv_comp f g := (fiberPowerObjEquiv (coyoneda.map φ.op) J _).injective <|
+    Subtype.ext <| funext fun j ↦ by
+      rw [Equiv.trans_apply, Equiv.apply_symm_apply, fiberPowerObjEquiv_map_val,
+        Equiv.trans_apply, Equiv.apply_symm_apply, widePushoutHomEquiv_apply_coe,
+        widePushoutHomEquiv_apply_coe]
+      exact (Category.assoc _ _ _).symm
 
-@[simp] theorem val_fiberPowerCorepresentableBy_homEquiv {A : C}
+@[simp] theorem multiequalizer_ι_fiberPowerCorepresentableBy_homEquiv {A : C}
     (g : widePushout B (fun _ : J ↦ X) (fun _ ↦ φ) ⟶ A) (j : J) :
-    fiberPower.val ((fiberPowerCorepresentableBy φ J).homEquiv g) j =
-      WidePushout.ι (fun _ : J ↦ φ) j ≫ g := by
-  simp [fiberPowerCorepresentableBy]
+    (Multiequalizer.ι (fiberPowerIndex (coyoneda.map φ.op) J) j).app A
+        ((fiberPowerCorepresentableBy φ J).homEquiv g) =
+      ULift.up (WidePushout.ι (fun _ : J ↦ φ) j ≫ g) := by
+  simp only [fiberPowerCorepresentableBy, Equiv.trans_apply,
+    multiequalizer_ι_fiberPowerObjEquiv_symm, widePushoutHomEquiv_apply_coe]
+  rfl
 
 @[reassoc (attr := simp)] theorem ι_fiberPowerCorepresentableBy_homEquiv_symm {A : C}
     (e : (fiberPower (coyoneda.map φ.op) J).obj A) (j : J) :
     WidePushout.ι (fun _ : J ↦ φ) j ≫ (fiberPowerCorepresentableBy φ J).homEquiv.symm e =
-      fiberPower.val e j :=
-  ι_widePushoutHomEquiv_symm ..
+      ((Multiequalizer.ι (fiberPowerIndex (coyoneda.map φ.op) J) j).app A e).down := by
+  simp only [fiberPowerCorepresentableBy, Equiv.symm_trans_apply, Equiv.symm_symm,
+    ι_widePushoutHomEquiv_symm, fiberPowerObjEquiv_apply_val]
 
 /-- The `J`-fold fibre power of `uliftCoyoneda.map φ.op` is corepresented by the wide pushout of
 `J` copies of `φ`. -/
 noncomputable def fiberPowerUliftCorepresentableBy :
     (fiberPower (uliftCoyoneda.{w'}.map φ.op) J).CorepresentableBy
       (widePushout B (fun _ : J ↦ X) (fun _ ↦ φ)) where
-  homEquiv {A} := (widePushoutHomEquiv (fun _ : J ↦ φ) A).trans
-    { toFun e := fiberPower.mk (uliftCoyoneda.{w'}.map φ.op) J
-        (fun j ↦ ⟨e.val j⟩) (fun i j ↦ congr_arg ULift.up (e.property i j))
-      invFun e := ⟨fun j ↦ (fiberPower.val e j).down,
-        fun i j ↦ congr_arg ULift.down (fiberPower.val_condition e i j)⟩
-      left_inv _ := Subtype.ext (funext fun _ ↦ by simp)
-      right_inv _ := fiberPower.ext fun _ ↦ by simp }
-  homEquiv_comp _ _ := fiberPower.ext fun _ ↦ by
-    simp [widePushoutHomEquiv_apply_coe]
+  homEquiv {A} := (widePushoutHomEquiv (fun _ : J ↦ φ) A).trans <|
+    ((Equiv.piCongrRight fun _ : J ↦ Equiv.ulift.{w'}.symm).subtypeEquiv fun _ ↦
+      forall₂_congr fun _ _ ↦ ULift.up_injective.eq_iff.symm).trans
+    (fiberPowerObjEquiv (uliftCoyoneda.{w'}.map φ.op) J A).symm
+  homEquiv_comp f g := (fiberPowerObjEquiv (uliftCoyoneda.{w'}.map φ.op) J _).injective <|
+    Subtype.ext <| funext fun j ↦ by
+      rw [Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply, fiberPowerObjEquiv_map_val,
+        Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply]
+      dsimp only [Equiv.subtypeEquiv, Equiv.piCongrRight, Equiv.coe_fn_mk, Pi.map,
+        Equiv.ulift_symm_apply]
+      rw [widePushoutHomEquiv_apply_coe, widePushoutHomEquiv_apply_coe]
+      exact ULift.ext (Category.assoc _ _ _).symm
 
-@[simp] theorem val_fiberPowerUliftCorepresentableBy_homEquiv {A : C}
+@[simp] theorem multiequalizer_ι_fiberPowerUliftCorepresentableBy_homEquiv {A : C}
     (g : widePushout B (fun _ : J ↦ X) (fun _ ↦ φ) ⟶ A) (j : J) :
-    fiberPower.val ((fiberPowerUliftCorepresentableBy.{u, v, w, w'} φ J).homEquiv g) j =
-      ULift.up (WidePushout.ι (fun _ : J ↦ φ) j ≫ g) := by
-  simp [fiberPowerUliftCorepresentableBy]
+    (Multiequalizer.ι (fiberPowerIndex (uliftCoyoneda.{w'}.map φ.op) J) j).app A
+        ((fiberPowerUliftCorepresentableBy.{u, v, w, w'} φ J).homEquiv g) =
+      ULift.up (ULift.up (WidePushout.ι (fun _ : J ↦ φ) j ≫ g)) := by
+  simp only [fiberPowerUliftCorepresentableBy, Equiv.trans_apply,
+    multiequalizer_ι_fiberPowerObjEquiv_symm]
+  exact congr_arg ULift.up (congr_arg ULift.up (widePushoutHomEquiv_apply_coe ..))
 
 @[reassoc (attr := simp)] theorem ι_fiberPowerUliftCorepresentableBy_homEquiv_symm {A : C}
     (e : (fiberPower (uliftCoyoneda.{w'}.map φ.op) J).obj A) (j : J) :
     WidePushout.ι (fun _ : J ↦ φ) j ≫
       (fiberPowerUliftCorepresentableBy.{u, v, w, w'} φ J).homEquiv.symm e =
-        (fiberPower.val e j).down := by
-  simp [fiberPowerUliftCorepresentableBy]
+        ((Multiequalizer.ι (fiberPowerIndex (uliftCoyoneda.{w'}.map φ.op) J) j).app A
+          e).down.down := by
+  simp only [fiberPowerUliftCorepresentableBy, Equiv.symm_trans_apply, Equiv.symm_symm,
+    ι_widePushoutHomEquiv_symm]
+  dsimp only [Equiv.subtypeEquiv, Equiv.piCongrRight, Equiv.symm, Equiv.coe_fn_mk, Pi.map,
+    Equiv.ulift]
+  exact congr_arg ULift.down (fiberPowerObjEquiv_apply_val ..)
 
 end ConstantCopies
 
@@ -122,8 +137,16 @@ theorem fiberPowerCorepresentableBy_homEquiv_widePushoutReindex_comp
     (σ : J' → J) {A : C} (g : widePushout B (fun _ : J ↦ X) (fun _ ↦ φ) ⟶ A) :
     (fiberPowerCorepresentableBy φ J').homEquiv (widePushoutReindex φ σ ≫ g) =
       (fiberPower.reindex (coyoneda.map φ.op) σ).app A
-        ((fiberPowerCorepresentableBy φ J).homEquiv g) :=
-  fiberPower.ext fun j' ↦ by simp
+        ((fiberPowerCorepresentableBy φ J).homEquiv g) := by
+  refine (fiberPowerObjEquiv (coyoneda.map φ.op) J' A).injective (Subtype.ext (funext fun j' ↦ ?_))
+  rw [fiberPowerObjEquiv_apply_val, fiberPowerObjEquiv_apply_val,
+    multiequalizer_ι_fiberPowerCorepresentableBy_homEquiv]
+  have h := congr_arg (fun γ ↦ (γ.app A ((fiberPowerCorepresentableBy φ J).homEquiv g)).down)
+    (fiberPower.reindex_ι (coyoneda.map φ.op) σ j')
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
+  exact (ι_widePushoutReindex_assoc φ σ j' g).trans
+    ((congr_arg ULift.down
+      (multiequalizer_ι_fiberPowerCorepresentableBy_homEquiv φ J g (σ j'))).symm.trans h.symm)
 
 /-- Under `fiberPowerUliftCorepresentableBy`, precomposition with `widePushoutReindex φ σ`
 corresponds to reindexing along `σ`. -/
@@ -131,8 +154,19 @@ theorem fiberPowerUliftCorepresentableBy_homEquiv_widePushoutReindex_comp
     (σ : J' → J) {A : C} (g : widePushout B (fun _ : J ↦ X) (fun _ ↦ φ) ⟶ A) :
     (fiberPowerUliftCorepresentableBy.{u, v, w, w'} φ J').homEquiv (widePushoutReindex φ σ ≫ g) =
       (fiberPower.reindex (uliftCoyoneda.{w'}.map φ.op) σ).app A
-        ((fiberPowerUliftCorepresentableBy.{u, v, w, w'} φ J).homEquiv g) :=
-  fiberPower.ext fun j' ↦ by simp
+        ((fiberPowerUliftCorepresentableBy.{u, v, w, w'} φ J).homEquiv g) := by
+  refine (fiberPowerObjEquiv (uliftCoyoneda.{w'}.map φ.op) J' A).injective
+    (Subtype.ext (funext fun j' ↦ ?_))
+  rw [fiberPowerObjEquiv_apply_val, fiberPowerObjEquiv_apply_val,
+    multiequalizer_ι_fiberPowerUliftCorepresentableBy_homEquiv]
+  have h := congr_arg
+    (fun γ ↦ (γ.app A ((fiberPowerUliftCorepresentableBy.{u, v, w, w'} φ J).homEquiv g)).down)
+    (fiberPower.reindex_ι (uliftCoyoneda.{w'}.map φ.op) σ j')
+  rw [NatTrans.comp_app, ConcreteCategory.comp_apply] at h
+  exact (congr_arg ULift.up (ι_widePushoutReindex_assoc φ σ j' g)).trans
+    ((congr_arg ULift.down
+      (multiequalizer_ι_fiberPowerUliftCorepresentableBy_homEquiv.{u, v, w, w'} φ J g
+        (σ j'))).symm.trans h.symm)
 
 end ReindexCompat
 
