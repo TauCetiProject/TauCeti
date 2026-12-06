@@ -175,9 +175,13 @@ private theorem isPositiveDefiniteSub_integral_gaussian {ψ : ℝ → ℝ}
       (isCompletelyMonotone_exp_neg_mul (sq_nonneg ‖ξ‖))).comp_isBernsteinFunction hψ
     have htm : IsPositiveDefiniteSub fun u : ℝ ↦
         exp (-((ψ (u ^ 2) : ℝ) : ℂ) * ‖ξ‖ ^ 2) := by
-      simpa only [Function.comp_apply, Real.norm_eq_abs, sq_abs, ofReal_exp, ofReal_mul, ofReal_neg,
-        ofReal_pow, neg_mul, mul_neg, mul_comm] using
-        (isPositiveDefiniteSub_sq_norm_of_isContinuousCompletelyMonotoneOnIoi (E := ℝ) hcm)
+      convert isPositiveDefiniteSub_sq_norm_of_isContinuousCompletelyMonotoneOnIoi (E := ℝ) hcm
+        using 2 with u
+      -- `‖u‖² = u²`, and the exponent `-(‖ξ‖² ψ(u²))` is `-ψ(u²) ‖ξ‖²`
+      rw [Function.comp_apply, Real.norm_eq_abs, sq_abs, ofReal_exp]
+      congr 1
+      push_cast
+      ring
     simpa only [exp_add, AddMonoidHom.coe_fst, AddMonoidHom.coe_snd] using
       (htm.comp_addMonoidHom (AddMonoidHom.snd (EuclideanSpace ℝ (Fin d)) ℝ)).mul
         (hsp.comp_addMonoidHom (AddMonoidHom.fst (EuclideanSpace ℝ (Fin d)) ℝ))

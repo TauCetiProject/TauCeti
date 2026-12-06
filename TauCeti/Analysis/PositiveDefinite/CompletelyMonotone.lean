@@ -59,8 +59,12 @@ theorem isPositiveDefiniteSub_sq_norm_of_isContinuousCompletelyMonotoneOnIoi {E 
   have hpd (r : ℝ≥0) : IsPositiveDefiniteSub fun x : E ↦
       ((Real.exp (-(‖x‖ ^ 2 * (r : ℝ))) : ℝ) : ℂ) := by
     apply isPositiveDefiniteSub_iff_posSemidef.mpr
-    simpa only [← Complex.ofReal_neg, ← Complex.ofReal_exp, mul_comm] using
-      (posSemidef_cexp_neg_mul_sq_norm (V := E) r.coe_nonneg)
+    -- the Gaussian lemma writes the exponent as `r ‖a - b‖²`
+    have h (a b : E) : ((Real.exp (-(‖a - b‖ ^ 2 * (r : ℝ))) : ℝ) : ℂ) =
+        Complex.exp (-((r : ℝ) * ‖a - b‖ ^ 2 : ℝ)) := by
+      rw [Complex.ofReal_exp, Complex.ofReal_neg, mul_comm]
+    simp only [h]
+    exact posSemidef_cexp_neg_mul_sq_norm (V := E) r.coe_nonneg
   convert isPositiveDefiniteSub_integral (μ := μ) hpd
     (fun x ↦ (integrable_exp_neg_mul μ (sq_nonneg ‖x‖)).ofReal) using 2 with x
   rw [hμ.eq_laplaceTransform (sq_nonneg _), laplaceTransform_apply, integral_complex_ofReal]

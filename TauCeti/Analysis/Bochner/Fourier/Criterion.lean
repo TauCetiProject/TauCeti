@@ -98,8 +98,11 @@ theorem isPositiveDefiniteSub_fourierInv_of_nonneg {f : V → ℂ} (hn : ∀ x, 
       rw [fourierAtom_apply, fourierAtom_apply, real_inner_comm v (-x)]
     simpa only [hswap] using hp.const_mul (hn x)
   · intro v
-    simpa only [fourierAtom_eq_fourierChar, Circle.smul_def, smul_eq_mul, mul_comm] using
-      hi.fourierChar_smul (φ := fun x ↦ -⟪v, -x⟫) (by fun_prop)
+    refine (hi.fourierChar_smul (φ := fun x ↦ -⟪v, -x⟫) (by fun_prop)).congr
+      (ae_of_all _ fun x ↦ ?_)
+    -- `𝐞 (-⟪v, -x⟫) • f x` is `f x * fourierAtom (-x) v` with the factors swapped
+    dsimp only
+    rw [fourierAtom_eq_fourierChar, Circle.smul_def, smul_eq_mul, mul_comm]
 
 /-- A continuous integrable function with nonnegative Fourier transform is positive definite. -/
 theorem isPositiveDefiniteSub_of_fourier_nonneg {f : V → ℂ} (hf : Integrable f) (hc : Continuous f)
@@ -125,19 +128,6 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
   [MeasurableSpace W] [BorelSpace W]
 
-/-- The Fourier transform of `C` transported to `WithLp 2 (V × W)`, at `(ξ, τ)`, is the iterated
-transform: in the first variable at `ξ`, then in the second at `τ`. -/
-private theorem fourier_comp_addEquiv_symm_apply {C : V × W → ℂ} (hi : Integrable C) (ξ : V)
-    (τ : W) :
-    𝓕 (C ∘ WithLp.addEquiv 2 (V × W)) ((WithLp.addEquiv 2 (V × W)).symm (ξ, τ)) =
-      𝓕 (fun u ↦ 𝓕 (fun h ↦ C (h, u)) ξ) τ := by
-  have hGi : Integrable (C ∘ WithLp.addEquiv 2 (V × W)) :=
-    (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
-  simpa only [Real.partialFourierSnd_apply, Real.partialFourierFst_apply, WithLp.toLp_fst,
-    WithLp.toLp_snd, Function.comp_apply, WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply,
-    WithLp.ofLp_toLp] using
-    congrFun (Real.fourier_eq_partialFourierSnd_partialFourierFst hGi) (WithLp.toLp 2 (ξ, τ))
-
 /-- On a product, the partial Fourier transform `u ↦ 𝓕 (C(·, u)) ξ` of a continuous integrable
 positive definite `C` agrees, for almost every `ξ`, almost everywhere with a continuous positive
 definite function. -/
@@ -151,7 +141,7 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
   have hGc : Continuous G := hc.comp (WithLp.prod_continuous_ofLp 2 V W)
   have hGi : Integrable G := (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
   have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ :=
-    fourier_comp_addEquiv_symm_apply hi ξ τ
+    Real.fourier_comp_addEquiv_symm_apply hi ξ τ
   have hpd : IsPositiveDefiniteSub G := h.comp_addMonoidHom e.toAddMonoidHom
   have hint := integrable_fourier_of_posSemidef G hpd.posSemidef hGi hGc
   have hprod : Integrable (fun q : V × W ↦ 𝓕 G (e.symm q))
@@ -183,7 +173,7 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
     filter_upwards [h] with ξ hξ
     obtain ⟨F, hFc, hF, heq⟩ := hξ
     exact (fourier_nonneg_of_isPositiveDefiniteSub hFc hF τ).trans_eq
-      ((fourier_comp_addEquiv_symm_apply hi ξ τ).trans (Real.fourier_congr_ae heq τ)).symm
+      ((Real.fourier_comp_addEquiv_symm_apply hi ξ τ).trans (Real.fourier_congr_ae heq τ)).symm
   -- a continuous function that is nonnegative almost everywhere is nonnegative
   have hpt (τ : W) (ξ : V) : 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
     have hcont : Continuous (fun ξ : V ↦ 𝓕 G (e.symm (ξ, τ))) :=
@@ -193,7 +183,8 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
   have hGpd : IsPositiveDefiniteSub G := by
     apply isPositiveDefiniteSub_of_fourier_nonneg hGi hGc
     intro w
-    exact (e.symm_apply_apply w) ▸ hpt (e w).2 (e w).1
+    have h := hpt (e w).2 (e w).1
+    rwa [Prod.mk.eta, e.symm_apply_apply] at h
   convert hGpd.comp_addMonoidHom e.symm.toAddMonoidHom using 1
   funext x
   simp only [G, Function.comp_apply, AddEquiv.coe_toAddMonoidHom, e.apply_symm_apply]
