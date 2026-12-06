@@ -45,8 +45,12 @@ the quadruples with `(a₂, b₂) = (a₁, b₁)` or `(a₂, b₂) = (b₁, a₁
 * `Finset.isSidon_iff_addEnergy`: `A` is a Sidon set if and only if `E[A] + |A| = 2|A|²`.
 * `Finset.IsSidon.card_mul_card_sub_one_le`: a Sidon set `A` in a finite abelian group `G`
   satisfies `|A| (|A| - 1) ≤ |G| - 1`.
-* `Finset.IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq`: when equality holds,
-  every nonzero group element is the difference of a unique ordered pair from `A`.
+* `Finset.IsSidon.existsUnique_sub_of_card_le`: if the differences of distinct elements of `A`
+  lie in a set `T` with `|T| ≤ |A| (|A| - 1)`, then each element of `T` is the difference of a
+  unique ordered pair from `A`.
+* `Finset.IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq`: when
+  `|A| (|A| - 1) = |G| - 1`, every nonzero group element is the difference of a unique ordered
+  pair from `A`.
 
 ## References
 
@@ -240,6 +244,27 @@ theorem IsSidon.card_mul_card_sub_one_le [AddCommGroup G] [Finite G] {A : Finset
   simpa [Nat.card_eq_fintype_card, offDiag_card, Nat.mul_sub_one] using
     card_le_card_of_injOn _ (mapsTo_sub_offDiag_erase_zero A) hA.injOn_sub_offDiag
 
+/-- If the differences of distinct elements of a Sidon set `A` lie in a set `T` with at most
+`|A| (|A| - 1)` elements, then every element of `T` is the difference of a unique ordered pair
+from `A`. -/
+theorem IsSidon.existsUnique_sub_of_card_le [AddCommGroup G] {A T : Finset G}
+    (hA : IsSidon A) (hT : ∀ x ∈ A, ∀ y ∈ A, x ≠ y → x - y ∈ T) (hcard : #T ≤ #A * (#A - 1))
+    {g : G} (hg : g ∈ T) : ∃! p : G × G, p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 - p.2 = g := by
+  classical
+  have hle : #T ≤ #A.offDiag := by simpa [offDiag_card, Nat.mul_sub_one] using hcard
+  have hmaps : Set.MapsTo (fun p : G × G => p.1 - p.2) A.offDiag T := fun p hp => by
+    rw [mem_coe, mem_offDiag] at hp
+    exact hT _ hp.1 _ hp.2.1 hp.2.2
+  obtain ⟨p, hp, hd⟩ := surjOn_of_injOn_of_card_le _ hmaps hA.injOn_sub_offDiag hle hg
+  rw [mem_coe, mem_offDiag] at hp
+  -- `g` is the difference of two distinct elements, so it is not zero
+  have hg0 : g ≠ 0 := hd ▸ sub_ne_zero.mpr hp.2.2
+  refine ⟨p, ⟨hp.1, hp.2.1, hd⟩, fun q hq => ?_⟩
+  apply hA.injOn_sub_offDiag _ _ (hq.2.2.trans hd.symm)
+  · rw [mem_coe, mem_offDiag]
+    exact ⟨hq.1, hq.2.1, sub_ne_zero.mp (hq.2.2 ▸ hg0)⟩
+  · exact mem_coe.2 (mem_offDiag.2 hp)
+
 /-- When a Sidon set attains the finite-group counting bound, every nonzero element of the
 group is the difference of a unique ordered pair from the set. -/
 theorem IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq [AddCommGroup G] [Finite G]
@@ -247,17 +272,10 @@ theorem IsSidon.existsUnique_sub_of_card_mul_card_sub_one_eq [AddCommGroup G] [F
     {g : G} (hg : g ≠ 0) : ∃! p : G × G, p.1 ∈ A ∧ p.2 ∈ A ∧ p.1 - p.2 = g := by
   classical
   have := Fintype.ofFinite G
-  have hle : (univ.erase (0 : G) : Finset G).card ≤ A.offDiag.card := by
-    simpa [Nat.card_eq_fintype_card, offDiag_card, Nat.mul_sub_one] using hcard.ge
-  have hg' : g ∈ (univ.erase (0 : G) : Finset G) := by simp [hg]
-  obtain ⟨p, hp, hd⟩ := surjOn_of_injOn_of_card_le _
-    (mapsTo_sub_offDiag_erase_zero A) hA.injOn_sub_offDiag hle hg'
-  rw [mem_coe, mem_offDiag] at hp
-  refine ⟨p, ⟨hp.1, hp.2.1, hd⟩, fun q hq => ?_⟩
-  apply hA.injOn_sub_offDiag _ _ (hq.2.2.trans hd.symm)
-  · rw [mem_coe, mem_offDiag]
-    exact ⟨hq.1, hq.2.1, sub_ne_zero.mp (hq.2.2 ▸ hg)⟩
-  · exact mem_coe.2 (mem_offDiag.2 hp)
+  refine hA.existsUnique_sub_of_card_le (T := univ.erase 0) (fun x _ y _ hxy => ?_) ?_
+    (by simp [hg])
+  · simpa using sub_ne_zero.mpr hxy
+  · simpa [Nat.card_eq_fintype_card] using hcard.ge
 
 /-! ### Examples -/
 
