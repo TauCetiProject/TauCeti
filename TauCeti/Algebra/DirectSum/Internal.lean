@@ -90,7 +90,7 @@ form an internal direct sum (`Module.Basis.isInternal_span_image_fiber`), and th
 one fiber form a basis of their span (`Module.Basis.spanImageFiber`).
 
 For an internal direct sum `hV : DirectSum.IsInternal V` of submodules,
-`DirectSum.IsInternal.ofBijective_coeLinearMap_symm_of_mem` evaluates the inverse equivalence on a
+`DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof` evaluates the inverse equivalence on a
 summand `V i`, and `DirectSum.IsInternal.induction` provides induction from summands, zero, and
 addition.
 -/
@@ -938,7 +938,7 @@ theorem DirectSum.isInternal_submodule_comap_subtype {R ι M : Type*} [Ring R] [
 
 /-- The inverse of `LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV` maps `v ∈ V i` to the
 `i`-th summand `DirectSum.lof R ι _ i ⟨v, hv⟩`. -/
-theorem DirectSum.IsInternal.ofBijective_coeLinearMap_symm_of_mem {R M ι : Type*} [Semiring R]
+theorem DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof {R M ι : Type*} [Semiring R]
     [AddCommMonoid M] [Module R M] [DecidableEq ι] {V : ι → Submodule R M}
     (hV : DirectSum.IsInternal V) {i : ι} {v : M} (hv : v ∈ V i) :
     (LinearEquiv.ofBijective (DirectSum.coeLinearMap V) hV).symm v =

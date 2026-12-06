@@ -171,7 +171,7 @@ private theorem exists_linearMap_neg_cartan_and_root :
     intro χ v hv
     rw [hωdef]
     simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      DirectSum.IsInternal.ofBijective_coeLinearMap_symm_of_mem hbij hv, DirectSum.toModule_lof]
+      DirectSum.IsInternal.ofBijective_coeLinearMap_symm_eq_lof hbij hv, DirectSum.toModule_lof]
   -- On the weight space of a root the map is the prescribed rescaling of the opposite root vector.
   have hnonzero : ∀ (χ : Weight K H L), χ.IsNonZero → ∀ (v : L) (_ : v ∈ A χ),
       ω v = (-(killingForm K L (x χ) (x (-χ)))⁻¹ * killingForm K L v (x (-χ))) • x (-χ) := by

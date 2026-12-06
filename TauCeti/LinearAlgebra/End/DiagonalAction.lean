@@ -52,7 +52,7 @@ private noncomputable def diagonalEnd (hV : DirectSum.IsInternal V) (t : ι → 
 
 private theorem diagonalEnd_apply_of_mem (hV : DirectSum.IsInternal V) (t : ι → R) {i : ι} {v : M}
     (hv : v ∈ V i) : hV.diagonalEnd t v = t i • v := by
-  simp [diagonalEnd, hV.ofBijective_coeLinearMap_symm_of_mem hv]
+  simp [diagonalEnd, hV.ofBijective_coeLinearMap_symm_eq_lof hv]
 
 /-- The `R`-algebra homomorphism `(ι → R) →ₐ[R] Module.End R M` acting as `t i • ·` on `V i`. -/
 noncomputable def diagonalAlgHom (hV : DirectSum.IsInternal V) : (ι → R) →ₐ[R] Module.End R M where
