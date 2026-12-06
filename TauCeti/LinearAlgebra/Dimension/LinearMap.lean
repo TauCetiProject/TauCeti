@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
-import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
+import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 
 /-!
 # Rank and finrank lemmas for linear maps
@@ -64,16 +64,9 @@ theorem bijective_of_injective_of_injectiveₛ {K M N : Type*} [DivisionRing K]
     (σ : K ≃+* K) (f : M →ₗ[K] N) (hf : Function.Injective f)
     (g : N →ₛₗ[σ.toRingHom] M) (hg : Function.Injective g) :
     Function.Bijective f := by
-  have hrank := lift_rank_le_of_injective_injectiveₛ σ.symm g.toAddMonoidHom σ.symm.injective hg
-    fun e x ↦ by rw [LinearMap.toAddMonoidHom_coe, map_smulₛₗ]; simp
-  have hlt₀ : Cardinal.lift (Module.rank K M) < Cardinal.aleph0 :=
-    Cardinal.lift_lt_aleph0.mpr (Module.rank_lt_aleph0 K M)
-  have : Module.Free K N := Module.Free.of_divisionRing K N
-  have : Module.Finite K N :=
-    Module.rank_lt_aleph0_iff.mp (Cardinal.lift_lt_aleph0.mp (hrank.trans_lt hlt₀))
-  have hle₂ : Module.finrank K N ≤ Module.finrank K M :=
-    Module.finrank_le_finrank_of_rank_le_rank hrank (Module.rank_lt_aleph0 K M)
-  exact ⟨hf, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (le_antisymm (LinearMap.finrank_le_finrank_of_injective hf) hle₂)).mp hf⟩
+  have : RingHomSurjective σ.toRingHom := ⟨σ.surjective⟩
+  have hsurj : Function.Surjective (g ∘ f) :=
+    LinearMap.surjective_of_injectiveₛₗ (f := g.comp f) (hg.comp hf)
+  exact ⟨hf, hsurj.of_comp_left hg⟩
 
 end LinearMap
