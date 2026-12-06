@@ -13,12 +13,15 @@ import Mathlib.Algebra.BigOperators.Fin
 
 Mathlib defines the sums of squares of a semiring by the inductive predicate `IsSumSq`. This file
 records the equivalent description by finite families: `s` is a sum of squares exactly when
-`s = ∑_{i < m} qᵢ²` for some `m` and some `q₀, …, q_{m-1}` (`isSumSq_iff_exists_eq_sum_sq`).
+`s = ∑_{i < m} qᵢ²` for some `m` and some `q₀, …, q_{m-1}`
+(`TauCeti.isSumSq_iff_exists_eq_sum_sq`).
 Statements that inspect the individual squares, such as the restrictions on their exponents when
 `s` is a polynomial, start from this family.
 -/
 
 public section
+
+namespace TauCeti
 
 /-- An element of a semiring is a sum of squares exactly when it is the sum of the squares of a
 finite family `q : Fin m → R`. -/
@@ -31,3 +34,5 @@ theorem isSumSq_iff_exists_eq_sum_sq {R : Type*} [Semiring R] {s : R} :
       obtain ⟨m, q, rfl⟩ := ih
       exact ⟨m + 1, Fin.cons a q, by simp [Fin.sum_univ_succ, sq]⟩
   · simpa only [hs, sq] using IsSumSq.sum_mul_self Finset.univ q
+
+end TauCeti

@@ -60,6 +60,9 @@ variable (R : Type*) [CommRing R]
 noncomputable def motzkin : MvPolynomial (Fin 2) R :=
   X 0 ^ 2 * X 1 ^ 2 * (X 0 ^ 2 + X 1 ^ 2 - 3) + 1
 
+/-- The defining factored form `x²y²(x² + y² − 3) + 1` of the Motzkin polynomial. -/
+theorem motzkin_def : motzkin R = X 0 ^ 2 * X 1 ^ 2 * (X 0 ^ 2 + X 1 ^ 2 - 3) + 1 := (rfl)
+
 @[simp]
 theorem eval_motzkin (x : Fin 2 → R) :
     eval x (motzkin R) = x 0 ^ 2 * x 1 ^ 2 * (x 0 ^ 2 + x 1 ^ 2 - 3) + 1 := by
