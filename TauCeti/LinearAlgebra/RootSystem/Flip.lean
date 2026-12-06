@@ -371,6 +371,13 @@ theorem coe_weylGroupFlipEquiv_apply (P : RootPairing ι R M N) (w : P.weylGroup
     (weylGroupFlipEquiv P w : P.flip.Aut) = Equiv.autFlip P w :=
   (rfl)
 
+/-- The inverse isomorphism of Weyl groups is the inverse of `RootPairing.Equiv.autFlip` on the
+underlying automorphisms. -/
+@[simp]
+theorem coe_weylGroupFlipEquiv_symm_apply (P : RootPairing ι R M N) (g : P.flip.weylGroup) :
+    ((weylGroupFlipEquiv P).symm g : P.Aut) = (Equiv.autFlip P).symm g :=
+  (rfl)
+
 /-- The element of the Weyl group of `P.flip` corresponding to `w` acts on the coweight space `N`
 by the inverse of the coweight action of `w`. -/
 @[simp]
