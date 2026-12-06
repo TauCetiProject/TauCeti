@@ -113,13 +113,12 @@ theorem averagedPullback_mem_thetaSpace {c : R} {e : V ≃L[ℂ] V}
   · rw [h.averagedPullback_eq_zero_of_infinite c e hinf, LinearMap.zero_apply]
     exact zero_mem _
 
-/-- When `F c` and `F (star c)` act trivially on `L^⊥ ⧸ L`, the averaged pull-back commutes with
-normalised translations by `a ∈ L^⊥` on `h.appellHumbertData.thetaSpace`. -/
+/-- When `F c` and `F (star c)` fix the class of `a ∈ L^⊥` in `L^⊥ ⧸ L`, the averaged pull-back
+commutes with the normalised translation by `a` on `h.appellHumbertData.thetaSpace`. -/
 theorem averagedPullback_normalizedTranslate_of_mem_dualSubmodule
     {c : R} {e : V ≃L[ℂ] V} (he : ∀ x, e x = F (star c) x)
-    (hc_dual : ∀ a ∈ h.appellHumbertData.riemannForm.dualSubmodule L, F c a - a ∈ L)
-    (hstar_dual : ∀ a ∈ h.appellHumbertData.riemannForm.dualSubmodule L, F (star c) a - a ∈ L)
     {a : V} (ha : a ∈ h.appellHumbertData.riemannForm.dualSubmodule L)
+    (hc_a : F c a - a ∈ L) (hstar_a : F (star c) a - a ∈ L)
     {t : V → ℂ} (ht : t ∈ h.appellHumbertData.thetaSpace) :
     h.averagedPullback c e (N a t) = N a (h.averagedPullback c e t) := by
   set M := ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)
@@ -134,13 +133,13 @@ theorem averagedPullback_normalizedTranslate_of_mem_dualSubmodule
         (h.map_mem c z.out.property)
     calc h.averagedPullback c e (N a t)
         = h.averagedPullback c e (N (F c a) t) := by
-            rw [h.normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace ha (hc_dual a ha) ht]
+            rw [h.normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace ha hc_a ht]
       _ = N (F (star c) a) (h.averagedPullback c e t) := by
             rw [averagedPullback_apply, averagedPullback_apply, map_sum]
             exact Finset.sum_congr rfl fun z _ ↦ by
               rw [← h.normalizedTranslate_comp_equiv he a t, hcomm_term]
       _ = N a (h.averagedPullback c e t) :=
-            h.normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace ha (hstar_dual a ha)
+            h.normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace ha hstar_a
               (h.averagedPullback_mem_thetaSpace he ht)
   · simp [h.averagedPullback_eq_zero_of_infinite c e hinf]
 
@@ -158,8 +157,8 @@ theorem exists_averagedPullback_eq_smul [FiniteDimensional ℂ V] [DiscreteTopol
       Commute (h.appellHumbertData.twistedTranslateEnd a) Q := by
     refine LinearMap.ext fun t ↦ Subtype.ext ?_
     have htw := h.appellHumbertData.twistedTranslate_comp_of_normalizedTranslate_comm (F β) a
-      (h.averagedPullback_normalizedTranslate_of_mem_dualSubmodule he hc_dual hstar_dual
-        a.property t.property)
+      (h.averagedPullback_normalizedTranslate_of_mem_dualSubmodule he a.property
+        (hc_dual a a.property) (hstar_dual a a.property) t.property)
     simp only [mul_apply_eq_comp, Q, LinearMap.restrict_apply, coe_twistedTranslateEnd_apply]
     exact htw
   obtain ⟨μ, hμ⟩ := h.isPositive.exists_eq_smul_one_of_commute hQ_comm

@@ -316,13 +316,6 @@ theorem finite_quotient [Module.Finite ℤ L] {c : R} (hc : Function.Injective (
       L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V))) :=
   ZLattice.finite_quotient_comap_of_injective ℂ L (fun _ hl ↦ h.map_mem c hl) hc
 
-/-- When `e : V ≃L[ℂ] V` represents `F (star c)`, the quotient `(star c)⁻¹ L ⧸ L` is finite. -/
-theorem finite_quotient_comap_star [Module.Finite ℤ L] {c : R} {e : V ≃L[ℂ] V}
-    (he : ∀ x, e x = F (star c) x) :
-    Finite (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
-      L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V))) :=
-  h.finite_quotient fun x y hxy ↦ e.injective (by rw [he, he, hxy])
-
 /-- An entire function `f` with `N_l f = ψ (l) f` for every `l ∈ L` and a unitary character `ψ` of
 `L` is a theta function of the datum of the Hermitian action twisted by `ψ`. -/
 theorem mem_thetaSpace_add_ofAddChar {ψ : AddChar L Circle} {f : V → ℂ}
