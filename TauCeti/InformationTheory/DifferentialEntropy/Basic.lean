@@ -72,6 +72,12 @@ theorem differentialEntropy_map_add_right {G : Type*} [AddGroup G] [MeasureSpace
 
 section Affine
 
+/-- In `EReal`, `x - (-r) = y` for a real `r` rearranges to `-x = -y + r`. -/
+private lemma neg_eq_neg_add_of_sub_neg_eq {x y : EReal} {r : ℝ}
+    (h : x - ((-r : ℝ) : EReal) = y) : -x = -y + r := by
+  subst h
+  induction x <;> simp [← EReal.coe_neg, ← EReal.coe_sub, ← EReal.coe_add]
+
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasureSpace E] [BorelSpace E] [(volume : Measure E).IsAddHaarMeasure]
 
@@ -93,12 +99,15 @@ theorem differentialEntropy_map_affine (μ : Measure E) [IsFiniteMeasure μ] (A 
   have h := e.internalEnergy_map (U := fun r ↦ r * Real.log r) (m := volume) (μ := μ)
   rw [← boltzmannEntropy_def, ← boltzmannEntropy_def, he,
     Measure.map_affine_addHaar_eq_smul volume A c,
-    boltzmannEntropy_smul_left (by simpa using hdet) ENNReal.ofReal_ne_top,
-    ENNReal.toReal_ofReal (abs_nonneg _), abs_inv, Real.log_inv,
-    map_measureReal_apply (by fun_prop) MeasurableSet.univ, preimage_univ] at h
-  rw [differentialEntropy_eq_neg_boltzmannEntropy, differentialEntropy_eq_neg_boltzmannEntropy,
-    ← h, EReal.neg_sub (Or.inr (EReal.coe_ne_bot _)) (Or.inr (EReal.coe_ne_top _)), mul_neg,
-    EReal.coe_neg, ← sub_eq_add_neg, EReal.sub_add_cancel]
+    boltzmannEntropy_smul_left (by simpa using hdet) ENNReal.ofReal_ne_top] at h
+  -- The image has the same mass, and the logarithm of the rescaling factor is `-log |det A|`.
+  have hscalar : (μ.map fun x ↦ c + A x).real univ *
+      Real.log (ENNReal.ofReal |(LinearMap.det (A : E →ₗ[ℝ] E))⁻¹|).toReal =
+      -(μ.real univ * Real.log |LinearMap.det (A : E →ₗ[ℝ] E)|) := by
+    simp [map_measureReal_apply (by fun_prop : Measurable fun x ↦ c + A x) MeasurableSet.univ]
+  rw [hscalar] at h
+  rw [differentialEntropy_eq_neg_boltzmannEntropy, differentialEntropy_eq_neg_boltzmannEntropy]
+  exact neg_eq_neg_add_of_sub_neg_eq h
 
 /-- **Scaling the differential entropy.** For `a ≠ 0`, the image of a finite measure `μ` under
 `x ↦ a • x` has differential entropy `h(μ) + μ(E) d log |a|`, with `d` the dimension of `E`,
