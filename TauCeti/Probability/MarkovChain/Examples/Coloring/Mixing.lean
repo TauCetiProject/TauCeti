@@ -9,9 +9,9 @@ public import TauCeti.Probability.MarkovChain.Examples.Coloring.Basic
 public import TauCeti.Probability.MarkovChain.Mixing
 import TauCeti.InformationTheory.Hamming
 import TauCeti.InformationTheory.Hamming.MeasurableSpace
-import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.MeasureTheory.Measure.TotalVariation.Coupling
 import TauCeti.MeasureTheory.OptimalTransport.Wasserstein.Mixture.Basic
+import TauCeti.Probability.Distributions.Uniform.Finite.TotalVariation
 import TauCeti.Probability.Kernel.Invariance
 import TauCeti.Probability.MarkovChain.PathCoupling
 
@@ -71,10 +71,9 @@ private theorem tvDist_uniformOn_allowedColors_div_two_le (hq : G.maxDegree < q)
         (uniformOn (G.allowedColors y w : Set (Fin q))) / 2 ≤
       if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0 := by
   split_ifs with hadj
-  · have hdeg : G.degree w < Fintype.card (Fin q) :=
-      (G.degree_le_maxDegree w).trans_lt (hq.trans_eq (Fintype.card_fin q).symm)
-    rw [tvDist_uniformOn_coe_finset (allowedColors_nonempty x hdeg)
-      (allowedColors_nonempty y hdeg)]
+  · have hq' : G.maxDegree < Fintype.card (Fin q) := hq.trans_eq (Fintype.card_fin q).symm
+    rw [tvDist_uniformOn_coe_finset (allowedColors_nonempty_of_maxDegree_lt hq' x w)
+      (allowedColors_nonempty_of_maxDegree_lt hq' y w)]
     set a := #(G.allowedColors x w)
     set b := #(G.allowedColors y w)
     set i := #(G.allowedColors x w ∩ G.allowedColors y w)
@@ -169,12 +168,11 @@ private theorem wassersteinEDist_map_update_le (hq : G.maxDegree < q) {x y : V �
         ((uniformOn (G.allowedColors y w : Set (Fin q))).map
           (MeasurableEquiv.toHamming ∘ Function.update y w)) ≤
       1 + ENNReal.ofReal (if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0) := by
-  have hdeg : G.degree w < Fintype.card (Fin q) :=
-    (G.degree_le_maxDegree w).trans_lt (hq.trans_eq (Fintype.card_fin q).symm)
+  have hq' : G.maxDegree < Fintype.card (Fin q) := hq.trans_eq (Fintype.card_fin q).symm
   have := isProbabilityMeasure_uniformOn (G.allowedColors x w).finite_toSet
-    (coe_nonempty.2 (allowedColors_nonempty x hdeg))
+    (coe_nonempty.2 (allowedColors_nonempty_of_maxDegree_lt hq' x w))
   have := isProbabilityMeasure_uniformOn (G.allowedColors y w).finite_toSet
-    (coe_nonempty.2 (allowedColors_nonempty y hdeg))
+    (coe_nonempty.2 (allowedColors_nonempty_of_maxDegree_lt hq' y w))
   -- Couple the two uniform choices of color optimally, and recolor `w` in both colorings.
   obtain ⟨γ, hγ, hγne⟩ := (isLeast_measureReal_ne_of_isCoupling
     (μ := uniformOn (G.allowedColors x w : Set (Fin q)))
@@ -291,11 +289,10 @@ private theorem wassersteinEDist_le_mul_edist (hq : G.maxDegree < q)
   -- Two words at Hamming distance one differ at a single vertex `v`.
   obtain ⟨v, hv⟩ := exists_forall_ne_eq_of_hammingDist_eq_one
     (by exact_mod_cast (dist_eq_hammingDist a b).symm.trans hab)
-  rw [← MeasurableEquiv.toHamming.apply_symm_apply a,
-    ← MeasurableEquiv.toHamming.apply_symm_apply b, ← hη, ← hη, MeasurableEquiv.apply_symm_apply,
-    MeasurableEquiv.apply_symm_apply, MeasurableEquiv.toHamming_symm_apply,
-    MeasurableEquiv.toHamming_symm_apply, edist_dist, hab, ENNReal.ofReal_one, mul_one]
-  exact wassersteinEDist_map_coloringGlauber_le hq hv
+  obtain ⟨x, rfl⟩ := MeasurableEquiv.toHamming.surjective a
+  obtain ⟨y, rfl⟩ := MeasurableEquiv.toHamming.surjective b
+  rw [← hη, ← hη, edist_dist, hab, ENNReal.ofReal_one, mul_one]
+  exact wassersteinEDist_map_coloringGlauber_le hq (by simpa using hv)
 
 /-- **Rapid mixing of the Glauber dynamics for colorings.** If `q > 2Δ`, every stationary
 probability measure `π` of the Glauber dynamics for `q`-colorings satisfies

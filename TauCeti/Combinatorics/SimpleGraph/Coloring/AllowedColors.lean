@@ -66,6 +66,11 @@ theorem allowedColors_nonempty (x : V → α) {w : V} (hw : G.degree w < Fintype
     (G.allowedColors x w).Nonempty :=
   card_pos.1 ((Nat.sub_pos_of_lt hw).trans_le (sub_degree_le_card_allowedColors x w))
 
+/-- With more colors than the maximum degree, some color is allowed at every vertex. -/
+theorem allowedColors_nonempty_of_maxDegree_lt (hq : G.maxDegree < Fintype.card α) (x : V → α)
+    (w : V) : (G.allowedColors x w).Nonempty :=
+  allowedColors_nonempty x ((G.degree_le_maxDegree w).trans_lt hq)
+
 /-- The allowed colors at `w` depend only on the colors of the neighbors of `w`. -/
 theorem allowedColors_congr {x y : V → α} {w : V} (h : ∀ u, G.Adj w u → x u = y u) :
     G.allowedColors x w = G.allowedColors y w := by
