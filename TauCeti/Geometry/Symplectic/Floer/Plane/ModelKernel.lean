@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev
 import TauCeti.Analysis.Complex.CauchyRiemann.CylinderModes
 import TauCeti.Analysis.Complex.EquivRealProd
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Sobolev.Conformal.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
 import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
@@ -157,14 +158,11 @@ private theorem floerLinearizationCoeff_perturbationPullback_mul_norm_sq (a : �
     hamiltonianVectorField_perturbationPullback_mul_norm_sq]
   simp only [Pi.zero_apply]
   rw [hX, hX]
-  have hc : I * (((-2 * (1 * Real.smoothTransition (ζ.1 - 1) * a) : ℝ) : ℂ) * I) =
-      ((2 * a * Real.smoothTransition (ζ.1 - 1) : ℝ) : ℂ) := by
-    push_cast
-    linear_combination (-2 * a * Real.smoothTransition (ζ.1 - 1) : ℂ) * I_sq
-  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, stdComplexLineReal, stdComplexLineImag,
-    zero_mul, mul_zero, ofReal_zero, zero_smul, sub_zero, zero_sub, smul_zero,
-    LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply, smul_smul]
-  rw [hc, Complex.coe_smul, neg_smul]
+  simp only [fderiv_fun_const, Pi.zero_apply, zero_apply, stdComplexLineImag_snd,
+    stdComplexLineReal_snd, zero_mul, mul_zero, ofReal_zero, zero_smul, smul_zero, sub_zero,
+    zero_sub, LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply]
+  rw [← Complex.coe_smul]
+  linear_combination (norm := module) (2 * a * Real.smoothTransition (ζ.1 - 1) : ℂ) • I_sq • v
 
 omit [FiniteDimensional ℂ F] in
 /-- The perturbation of the model plane is differentiable in the target point. -/
@@ -223,13 +221,12 @@ private theorem fderiv_comp_realChart_add_I_smul_eq {a : ℝ} {ξ : ℝ × ℝ �
     ((differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ 1).1 _)
     ((differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ I).1 _)
     (floerOperator_zero_mul_norm_sq a _ _)
-  rw [hD (ψ ζ), smul_zero, map_zero, smul_zero, sub_zero, floerLinearization_eq_add,
-    Pi.zero_comp, floerLinearizationCoeff_perturbationPullback_mul_norm_sq] at h
-  simp only [LinearMap.coe_toContinuousLinearMap',
-    AlmostComplexStructure.ofComplexModule_apply, stdComplexLineReal, stdComplexLineImag,
-    neg_smul] at h
-  rw [← sub_eq_zero, ← h]
-  abel
+  rw [hD (ψ ζ)] at h
+  simp only [smul_zero, map_zero, sub_zero, floerLinearization_eq_add, Pi.zero_comp] at h
+  rw [floerLinearizationCoeff_perturbationPullback_mul_norm_sq] at h
+  simp only [LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply,
+    stdComplexLineReal, stdComplexLineImag] at h
+  linear_combination (norm := module) h
 
 omit [FiniteDimensional ℂ F] in
 /-- The complex components `⟪w, ξ ∘ ψ⟫` of a `C¹` section `ξ` of the plane with `∫ ρ ‖ξ‖² < ∞`,
@@ -310,12 +307,6 @@ end Classical
 
 section Sobolev
 
-omit [FiniteDimensional ℂ F] in
-/-- The quadratic Hamiltonian is smooth. -/
-private theorem contDiff_uncurry_mul_norm_sq (a : ℝ) {n : WithTop ℕ∞} :
-    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ a * ‖y‖ ^ 2) :=
-  contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
-
 /-- The perturbed derivative of the constant map `0` vanishes for the model data. -/
 private theorem perturbedFDeriv_zero_mul_norm_sq (a : ℝ) (z : ℝ × ℝ) :
     (imInnerSymplecticForm F).perturbedFDeriv
@@ -332,7 +323,9 @@ private theorem memLp_floerConformalJetCoeff_mul_norm_sq (a : ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff PSSPlane.cylindricalWeight
       (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0) ∞ (volume.restrict univ) :=
   (imInnerSymplecticForm F).memLp_floerConformalJetCoeff_pssPlane (p := positive) (fun _ ↦ rfl)
-    (contDiff_uncurry_mul_norm_sq a) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (by simpa using
+      contDiff_uncurry_div_two_mul_norm_sq ℂ (G := F) (contDiff_const (c := 2 * a) (E := ℝ)))
+    (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiffAt_const) contDiff_const
     (Jq := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (T := 0)
     (fun _ _ ↦ rfl)
@@ -357,14 +350,17 @@ private theorem exists_contDiff_ae_eq_of_floerConformalSobolevOperator_eq_zero (
       ∀ z, (imInnerSymplecticForm F).floerLinearization
         (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0 ξ z = 0 := by
   set ω := imInnerSymplecticForm F
+  have hH : ContDiff ℝ 3 (uncurry fun (_ : ℝ) (y : F) ↦ a * ‖y‖ ^ 2) := by
+    simpa using contDiff_uncurry_div_two_mul_norm_sq ℂ (G := F) (n := 3)
+      (contDiff_const (c := 2 * a) (E := ℝ))
   -- The zeroth-order part `C` of the operator is smooth.
   have hC : ContDiff ℝ 1 (ω.floerLinearizationCoeff (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0) :=
     contDiff_iff_contDiffAt.2 fun z ↦
       ω.contDiffAt_floerLinearizationCoeff (n := 1) contDiffAt_const
         ((contDiff_uncurry_perturbation (p := positive) (fun _ ↦ rfl)
-          (contDiff_uncurry_mul_norm_sq a (n := 3)) 1).contDiffAt.of_le (by norm_num))
+          hH 1).contDiffAt.of_le (by norm_num))
         ((contDiff_uncurry_perturbation (p := positive) (fun _ ↦ rfl)
-          (contDiff_uncurry_mul_norm_sq a (n := 3)) I).contDiffAt.of_le (by norm_num))
+          hH I).contDiffAt.of_le (by norm_num))
         contDiffAt_const
   -- `D x = 0` is the weak equation `ξ_s + i ξ_t + C ξ = 0`.
   have hCR : ∀ᵐ z ∂(volume.restrict univ),
