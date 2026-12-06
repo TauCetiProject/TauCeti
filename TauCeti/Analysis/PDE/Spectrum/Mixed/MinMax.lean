@@ -634,16 +634,11 @@ theorem mixedEigenvalue_laplacian_eq_of_complete {kappas : ℕ → ℝ} (hkappa 
     mixedEigenvalue mu Omega Γ (fun _ ↦ 1) 0 0 k = kappas k := by
   classical
   -- The eigenfunctions normalized in `L²(Ω)`.
-  set r : ℕ → ℝ := fun j ↦ ‖W1p.value (w j : W1p mu Omega 2)‖⁻¹ with hr
+  set r : ℕ → ℝ := fun j ↦ ‖W1p.value (w j : W1p mu Omega 2)‖⁻¹
   have hr0 (j : ℕ) : r j ≠ 0 := inv_ne_zero (norm_ne_zero_iff.2 (hw0 j))
-  have he : Orthonormal ℝ fun j ↦ r j • W1p.value (w j : W1p mu Omega 2) := by
-    rw [orthonormal_iff_ite]
-    intro i j
-    rw [real_inner_smul_left, real_inner_smul_right]
-    split_ifs with hij
-    · rw [hij, real_inner_self_eq_norm_sq, hr]
-      field_simp [norm_ne_zero_iff.2 (hw0 j)]
-    · rw [horth hij, mul_zero, mul_zero]
+  have he : Orthonormal ℝ fun j ↦ r j • W1p.value (w j : W1p mu Omega 2) :=
+    (orthonormal_inv_norm_smul_of_pairwise_inner_eq_zero horth).comp (fun j ↦ ⟨j, hw0 j⟩)
+      fun _ _ h ↦ congrArg Subtype.val h
   have hspan : (Submodule.span ℝ (range fun j ↦ r j • W1p.value (w j : W1p mu Omega 2)))ᗮ = ⊥ := by
     refine (Submodule.eq_bot_iff _).2 fun f hf ↦ hc f fun j ↦ ?_
     have h := Submodule.inner_right_of_mem_orthogonal
