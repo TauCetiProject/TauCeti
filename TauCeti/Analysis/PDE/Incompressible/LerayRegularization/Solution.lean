@@ -174,7 +174,7 @@ theorem hasWeakLineDerivOn_gelfandDual (h : IsLerayRegularizedSolution ν ρ f a
 
 /-- The time derivative of a weak solution with a continuous representative lies in
 `L²(a, b; (H¹_σ)*)`. -/
-private theorem memLp_deriv (h : IsLerayRegularizedSolution ν ρ f a b u)
+theorem memLp_deriv (h : IsLerayRegularizedSolution ν ρ f a b u)
     (hf : MemLp f 2 (volume.restrict (Ioo a b))) (hw : ContinuousOn w (Icc a b))
     (hae : (fun t ↦ toLpL E 2 μ (u t)) =ᵐ[volume.restrict (Ioo a b)] w) :
     MemLp (fun t ↦ (toLpL E 2 μ).gelfandDual (solenoidalProjection μ (f t)) +
