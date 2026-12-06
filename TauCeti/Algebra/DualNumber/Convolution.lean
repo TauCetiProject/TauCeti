@@ -13,9 +13,27 @@ public import TauCeti.Algebra.DualNumber.Basic
 
 `WithConv.snd_comp_convMul` computes the first-order coefficient of a convolution
 product. This product rule is used to differentiate the adjoint action.
+`DualNumber.linearMap_ext_fstHom_sndHom` compares two dual-number-valued linear maps through
+their classical and infinitesimal coefficients.
 -/
 
 public section
+
+namespace DualNumber
+
+/-- A linear map into the dual numbers is determined by its classical and infinitesimal
+components. -/
+theorem linearMap_ext_fstHom_sndHom
+    {R M B : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M] [Semiring B] [Algebra R B]
+    {f g : M →ₗ[R] DualNumber B}
+    (h₁ : (TrivSqZeroExt.fstHom R B B).toLinearMap ∘ₗ f =
+      (TrivSqZeroExt.fstHom R B B).toLinearMap ∘ₗ g)
+    (h₂ : (TrivSqZeroExt.sndHom B B).restrictScalars R ∘ₗ f =
+      (TrivSqZeroExt.sndHom B B).restrictScalars R ∘ₗ g) :
+    f = g :=
+  LinearMap.ext fun a => TrivSqZeroExt.ext (LinearMap.congr_fun h₁ a) (LinearMap.congr_fun h₂ a)
+
+end DualNumber
 
 namespace WithConv
 

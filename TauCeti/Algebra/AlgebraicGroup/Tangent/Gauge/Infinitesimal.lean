@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Gauge.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Basic
 public import TauCeti.Algebra.DualNumber.Map
@@ -36,9 +37,11 @@ Over the dual numbers `B[ε]`, with `D` extended coefficientwise
 (`Derivation.pointGauge_dualNumberPoint`). Consequently `1 + ε x` is an automorphism of the
 connection `D + A` over `B[ε]` exactly when `∇_ad x = 0`, and the points of the gauge
 stabilizer of `A` over `B[ε]` lying over the identity form a group isomorphic to the horizontal
-sections `ker ∇_ad` (`Derivation.kerAdConnectionMulEquivStabilizer`): the Lie algebra of the
-automorphism group of a connection is the kernel of its adjoint connection. For the trivial
-connection `A = 0`, or for a commutative group, `∇_ad` is the derivative `x ↦ x′`.
+sections `ker ∇_ad` (`Derivation.kerAdConnectionMulEquivStabilizer`). This is a group
+isomorphism over `B[ε]`; it does not construct a Lie bracket on the stabilizer, and its intended
+reading, that the Lie algebra of the automorphism group of a connection is the kernel of its
+adjoint connection, is not formalized here. For the trivial connection `A = 0`, or for a
+commutative group, `∇_ad` is the derivative `x ↦ x′`.
 
 For `B = R⸨t⸩` and `D = d/dt` this is the infinitesimal gauge action `A ↦ [x, A] - x′` of
 the loop algebra `𝔤⸨t⸩` on connections `d + A dt` on the punctured formal disc, computed with
@@ -48,9 +51,8 @@ coefficients in `R⸨t⸩[ε]`.
 
 * `Derivation.tangentDeriv D`: the derivative `x ↦ D ∘ x` of tangent vectors along `D`.
 * `Derivation.adConnection D A`: the adjoint connection `∇_ad x = x′ + [A, x]` of `D + A`.
-* `Derivation.dualNumberPoint x`: the point `1 + ε x` of `G(B[ε])` of a tangent vector `x`.
-* `Derivation.kerAdConnectionMulEquivStabilizer D A`: the horizontal sections of `∇_ad` are
-  the infinitesimal automorphisms of `D + A`.
+* `Derivation.kerAdConnectionMulEquivStabilizer D A`: the horizontal sections of `∇_ad` form
+  a group isomorphic to the automorphisms of `D + A` over `B[ε]` lying over the identity.
 
 ## Main results
 
@@ -58,8 +60,6 @@ coefficients in `R⸨t⸩[ε]`.
 * `Derivation.pointGauge_dualNumberPoint`: the infinitesimal gauge action is `-∇_ad`.
 * `Derivation.dualNumberPoint_mem_pointGaugeStabilizer_iff`: `1 + ε x` fixes `A` exactly when
   `∇_ad x = 0`.
-* `Derivation.mem_ker_mapValue_fstHom_iff`: the points of `G(B[ε])` over the identity are the
-  points `1 + ε x`.
 
 ## References
 
@@ -162,109 +162,12 @@ theorem adConnection_smul (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) (
 
 end AdConnection
 
-section DualNumberPoint
-
-/- In the `simp` calls below, `Bialgebra.CounitAlgebra.algEquivSelf_apply` is removed: it would
-erase the identification of the counit algebra with `B` inside dual-number coordinates, after
-which the component lemmas such as `TrivSqZeroExt.fst_inr` no longer match. -/
-
-/-- **The dual-number point `1 + ε x`** of a tangent vector `x`: the point of `G(B[ε])` whose
-classical part is the identity and whose infinitesimal part is `x`. -/
-noncomputable def dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    WithConv (H →ₐ[R] B[ε]) :=
-  AlgHom.mapValue (Bialgebra.CounitAlgebra.algEquivSelf R H B).toAlgHom.dualNumberMap
-    (derivationMulEquivTangentKer R H B (Multiplicative.ofAdd x)).val
-
-/-- The value of `1 + ε x` at `a` is `counit a + ε x a`. -/
-@[simp]
-theorem dualNumberPoint_apply (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) (a : H) :
-    x.dualNumberPoint.ofConv a =
-      inl (algebraMap R B (Coalgebra.counit a)) +
-        inr (Bialgebra.CounitAlgebra.algEquivSelf R H B (x a)) := by
-  ext
-  · simp only [dualNumberPoint, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-      AlgHom.dualNumberMap_fst, fst_add, fst_inl, fst_inr, add_zero, AlgEquiv.coe_toAlgHom,
-      derivationMulEquivTangentKer_apply_fst, Bialgebra.CounitAlgebra.algebraMap_apply]
-    exact Bialgebra.CounitAlgebra.algEquivSelf_apply R H B _
-  · simp only [dualNumberPoint, AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply,
-      AlgHom.dualNumberMap_snd, snd_add, snd_inl, snd_inr, zero_add, AlgEquiv.coe_toAlgHom,
-      derivationMulEquivTangentKer_apply_snd, toAdd_ofAdd]
-
-/-- The classical part of `1 + ε x` is the counit. -/
-theorem fstHom_comp_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    (fstHom R B B).toLinearMap ∘ₗ x.dualNumberPoint.ofConv.toLinearMap =
-      (1 : WithConv (H →ₗ[R] B)).ofConv := by
-  ext a
-  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
-
-/-- The infinitesimal part of `1 + ε x` is `x`. -/
-theorem sndHom_comp_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    (sndHom B B).restrictScalars R ∘ₗ x.dualNumberPoint.ofConv.toLinearMap =
-      (Bialgebra.CounitAlgebra.algEquivSelf R H B).toLinearMap ∘ₗ x.toLinearMap := by
-  ext a
-  simp [-Bialgebra.CounitAlgebra.algEquivSelf_apply]
-
-/-- The point `1 + ε 0` is the identity. -/
-@[simp]
-theorem dualNumberPoint_zero :
-    dualNumberPoint (0 : Derivation R H (Bialgebra.CounitAlgebra R H B)) = 1 := by
-  rw [dualNumberPoint, ofAdd_zero, map_one, OneMemClass.coe_one, map_one]
-
-/-- **Tangent vectors add as dual-number points multiply**:
-`1 + ε (x + y) = (1 + ε x) (1 + ε y)`. -/
-@[simp]
-theorem dualNumberPoint_add (x y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    (x + y).dualNumberPoint = x.dualNumberPoint * y.dualNumberPoint := by
-  simp only [dualNumberPoint, ofAdd_add, map_mul, Subgroup.coe_mul]
-
-/-- A tangent vector is determined by its dual-number point. -/
-theorem dualNumberPoint_injective :
-    Function.Injective (dualNumberPoint (R := R) (H := H) (B := B)) := by
-  intro x y h
-  ext a
-  apply (Bialgebra.CounitAlgebra.algEquivSelf R H B).injective
-  have := congrArg (fun g : WithConv (H →ₐ[R] B[ε]) => (g.ofConv a).snd) h
-  simpa [-Bialgebra.CounitAlgebra.algEquivSelf_apply] using this
-
-/-- The classical part of `1 + ε x` is the identity point. -/
-theorem mapValue_fstHom_dualNumberPoint (x : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
-    AlgHom.mapValue (fstHom R B B) x.dualNumberPoint = 1 := by
-  refine ofConv_injective (AlgHom.ext fun a => ?_)
-  simp [AlgHom.convOne_apply, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
-
-/-- **The points of `G(B[ε])` over the identity are the points `1 + ε x`** of tangent vectors. -/
-theorem mem_ker_mapValue_fstHom_iff {g : WithConv (H →ₐ[R] B[ε])} :
-    g ∈ (AlgHom.mapValue (H := H) (fstHom R B B)).ker ↔ ∃ x, dualNumberPoint x = g := by
-  refine ⟨fun hg => ?_, fun ⟨x, hx⟩ => hx ▸ mapValue_fstHom_dualNumberPoint x⟩
-  have hfst (a : H) : (g.ofConv a).fst = algebraMap R B (Coalgebra.counit a) := by
-    simpa [AlgHom.convOne_apply] using congrArg (fun f => f.ofConv a) (MonoidHom.mem_ker.mp hg)
-  -- Move `g` to the dual numbers of the counit algebra, where the tangent kernel lives.
-  set g' :=
-    AlgHom.mapValue (Bialgebra.CounitAlgebra.algEquivSelf R H B).symm.toAlgHom.dualNumberMap g
-  have hg' : g' ∈ tangentKer R H B := by
-    rw [mem_tangentKer_iff]
-    ext a
-    simp only [g', AlgHom.mapValue_apply, AlgHom.coe_comp, Function.comp_apply, fstHom_apply,
-      AlgHom.dualNumberMap_fst, hfst, AlgHom.commutes, IsScalarTower.coe_toAlgHom',
-      Bialgebra.CounitAlgebra.algebraMap_apply]
-    exact (Bialgebra.CounitAlgebra.algebraMap_base R H B _).symm
-  refine ⟨((derivationMulEquivTangentKer R H B).symm ⟨g', hg'⟩).toAdd, ?_⟩
-  rw [dualNumberPoint, ofAdd_toAdd, MulEquiv.apply_symm_apply]
-  refine ofConv_injective (AlgHom.ext fun a => TrivSqZeroExt.ext ?_ ?_) <;>
-    simp [g', -Bialgebra.CounitAlgebra.algEquivSelf_apply,
-      -Bialgebra.CounitAlgebra.algEquivSelf_symm_apply]
-
-end DualNumberPoint
-
 section InfinitesimalGauge
 
-/-- A linear map into the dual numbers is determined by its classical and infinitesimal
-components. -/
-private lemma dualNumber_linearMap_ext {f g : H →ₗ[R] B[ε]}
-    (h₁ : (fstHom R B B).toLinearMap ∘ₗ f = (fstHom R B B).toLinearMap ∘ₗ g)
-    (h₂ : (sndHom B B).restrictScalars R ∘ₗ f = (sndHom B B).restrictScalars R ∘ₗ g) :
-    f = g :=
-  LinearMap.ext fun a => TrivSqZeroExt.ext (LinearMap.congr_fun h₁ a) (LinearMap.congr_fun h₂ a)
+/- As in `TauCeti.Algebra.AlgebraicGroup.Tangent.CounitPoints`, the `simp` calls below remove
+`Bialgebra.CounitAlgebra.algEquivSelf_apply`: it would erase the identification of the counit
+algebra with `B` inside dual-number coordinates, after which the component lemmas such as
+`TrivSqZeroExt.fst_inr` no longer match. -/
 
 /-- The adjoint connection, read in the coefficient algebra, is
 `∇_ad x = x′ + A ⋆ x - x ⋆ A` in the convolution algebra. -/
@@ -299,21 +202,6 @@ private lemma toConv_algEquivSelf_comp_adConnection
   congr 2
   ext a
   simp [algEquivSelf_tangentDeriv_apply, -Bialgebra.CounitAlgebra.algEquivSelf_apply]
-
-/-- The classical part of `D` extended to `B[ε]` is `D` applied to the classical part. -/
-private lemma fstHom_comp_mapCoeffsToDualNumber_comp (f : H →ₗ[R] B[ε]) :
-    (fstHom R B B).toLinearMap ∘ₗ (D.mapCoeffsToDualNumber : B[ε] →ₗ[R] B[ε]) ∘ₗ f =
-      (D : B →ₗ[R] B) ∘ₗ (fstHom R B B).toLinearMap ∘ₗ f := by
-  ext a
-  simp
-
-/-- The infinitesimal part of `D` extended to `B[ε]` is `D` applied to the infinitesimal part. -/
-private lemma sndHom_comp_mapCoeffsToDualNumber_comp (f : H →ₗ[R] B[ε]) :
-    (sndHom B B).restrictScalars R ∘ₗ
-        (D.mapCoeffsToDualNumber : B[ε] →ₗ[R] B[ε]) ∘ₗ f =
-      (D : B →ₗ[R] B) ∘ₗ (sndHom B B).restrictScalars R ∘ₗ f := by
-  ext a
-  simp
 
 /-- The classical part of the constant lift of a tangent vector `y` to `B[ε]` is `y`. -/
 private lemma fstHom_comp_inl (y : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
@@ -381,7 +269,7 @@ theorem pointGauge_dualNumberPoint (A x : Derivation R H (Bialgebra.CounitAlgebr
     ext a
     simp [LinearMap.convOne_apply]
   -- Compare the classical and the infinitesimal components of both sides of the gauge equation.
-  refine ofConv_injective (dualNumber_linearMap_ext ?_ ?_)
+  refine ofConv_injective (DualNumber.linearMap_ext_fstHom_sndHom ?_ ?_)
   · rw [ofConv_toConv, fstHom_comp_mapCoeffsToDualNumber_comp, fstHom_comp_dualNumberPoint,
       ofConv_sub, LinearMap.comp_sub, LinearMap.algHom_comp_convMul_distrib,
       LinearMap.algHom_comp_convMul_distrib]
@@ -412,9 +300,12 @@ theorem dualNumberPoint_mem_pointGaugeStabilizer_iff
   rw [algEquivSelf_derivation_smul_apply] at this
   simpa [-Bialgebra.CounitAlgebra.algEquivSelf_apply] using this
 
-/-- **The Lie algebra of the automorphism group of a connection** is the kernel of its adjoint
-connection: the automorphisms of `D + A` over `B[ε]` lying over the identity of `G(B)` are the
-points `1 + ε x` with `∇_ad x = 0`, and their product corresponds to the sum of the `x`. -/
+/-- **Infinitesimal automorphisms of a connection.** The automorphisms of `D + A` over `B[ε]`
+lying over the identity of `G(B)` are the points `1 + ε x` with `∇_ad x = 0`, and their product
+corresponds to the sum of the `x`: they form a group isomorphic to the additive group
+`ker ∇_ad`. This is the group-level content of the statement that the Lie algebra of the
+automorphism group of a connection is the kernel of its adjoint connection; no Lie bracket is
+involved here. -/
 noncomputable def kerAdConnectionMulEquivStabilizer
     (A : Derivation R H (Bialgebra.CounitAlgebra R H B)) :
     Multiplicative (LinearMap.ker (D.adConnection A)) ≃*

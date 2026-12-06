@@ -225,6 +225,23 @@ theorem mapCoeffsToDualNumber_eps (d : Derivation R A A) :
     d.mapCoeffsToDualNumber (ε : A[ε]) = 0 := by
   ext <;> simp
 
+/-- The classical part of `d` extended to `A[ε]` is `d` applied to the classical part. -/
+theorem fstHom_comp_mapCoeffsToDualNumber_comp {M : Type*} [AddCommMonoid M] [Module R M]
+    (d : Derivation R A A) (f : M →ₗ[R] A[ε]) :
+    (fstHom R A A).toLinearMap ∘ₗ (d.mapCoeffsToDualNumber : A[ε] →ₗ[R] A[ε]) ∘ₗ f =
+      (d : A →ₗ[R] A) ∘ₗ (fstHom R A A).toLinearMap ∘ₗ f := by
+  ext a
+  simp
+
+/-- The infinitesimal part of `d` extended to `A[ε]` is `d` applied to the infinitesimal part. -/
+theorem sndHom_comp_mapCoeffsToDualNumber_comp {M : Type*} [AddCommMonoid M] [Module R M]
+    (d : Derivation R A A) (f : M →ₗ[R] A[ε]) :
+    (sndHom A A).restrictScalars R ∘ₗ
+        (d.mapCoeffsToDualNumber : A[ε] →ₗ[R] A[ε]) ∘ₗ f =
+      (d : A →ₗ[R] A) ∘ₗ (sndHom A A).restrictScalars R ∘ₗ f := by
+  ext a
+  simp
+
 end Derivation
 
 namespace TauCeti
