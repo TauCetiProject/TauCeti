@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.Probability.Distributions.Poisson.Basic
 import TauCeti.Probability.Distributions.Poisson.SizeBias
+import TauCeti.Probability.Distributions.Poisson.Tail
 
 /-!
 # The solution of the Stein equation for the Poisson law
@@ -35,8 +37,8 @@ every `k`. The constant is attained by `A = {0}` at `k = 0`, where the increment
 The increment bound follows Ross. Writing `f_A(k)` as `g_A(k) / (k Po(r){k})`, the increment at
 `k ≥ 1` is linear in the masses of `A` below `k`, at `k` and above `k`, with signs fixed by two
 consequences of the size-bias identity of the Poisson law,
-`TauCeti.Probability.coe_mul_poissonMeasure_preimage_succ_le` and
-`TauCeti.Probability.natCast_mul_poissonMeasure_le_coe_mul_preimage_succ`. This replaces Ross's
+`TauCeti.Probability.coe_mul_poissonMeasure_real_Iio_le` and
+`TauCeti.Probability.natCast_mul_poissonMeasure_real_Ioi_le`. This replaces Ross's
 decomposition of `A` into singletons.
 
 ## Main definitions
@@ -119,18 +121,8 @@ private theorem measureReal_eq_add {μ : Measure ℕ} [IsFiniteMeasure μ] {s t 
     μ.real s = μ.real t + μ.real u := by
   rw [show s = t ∪ u from Set.ext hs, measureReal_union (Set.disjoint_left.2 hd) .of_discrete]
 
-/-- Moving the cut from `k` to `k + 1` adds the mass of `A ∩ {k}`. -/
-private theorem measureReal_inter_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (A : Set ℕ)
-    (k : ℕ) : μ.real (A ∩ Iio (k + 1)) = μ.real (A ∩ Iio k) + μ.real (A ∩ {k}) :=
-  measureReal_eq_add (fun n ↦ by simp only [mem_inter_iff, mem_Iio, mem_singleton_iff]; grind)
-    (fun n ↦ by simp only [mem_inter_iff, mem_Iio, mem_singleton_iff]; omega)
-
-/-- Moving the cut from `k` to `k + 1` adds the mass of `{k}`. -/
-private theorem measureReal_Iio_add_one (μ : Measure ℕ) [IsFiniteMeasure μ] (k : ℕ) :
-    μ.real (Iio (k + 1)) = μ.real (Iio k) + μ.real {k} := by
-  simpa using measureReal_inter_Iio_add_one μ univ k
-
-/-- For `r ≠ 0`, the value at `k + 1` of the Poisson Stein solution, divided by the mass at `k`. -/
+/-- For `r ≠ 0`,
+`r f_A(k + 1) = (Po(r)(A ∩ {0, …, k}) - Po(r)(A) Po(r)({0, …, k})) / Po(r){k}`. -/
 private theorem coe_mul_poissonSteinSolution_add_one {r : ℝ≥0} (hr : r ≠ 0) (A : Set ℕ)
     (k : ℕ) :
     (r : ℝ) * poissonSteinSolution r A (k + 1) =
@@ -142,7 +134,7 @@ private theorem coe_mul_poissonSteinSolution_add_one {r : ℝ≥0} (hr : r ≠ 0
     add_one_mul_poissonMeasure_real_singleton_add_one, ← mul_div_assoc,
     mul_div_mul_left _ _ hr']
 
-/-- The value at `k` of the Poisson Stein solution, times `k`, divided by the mass at `k`. -/
+/-- `k f_A(k) = (Po(r)(A ∩ {0, …, k - 1}) - Po(r)(A) Po(r)({0, …, k - 1})) / Po(r){k}`. -/
 private theorem natCast_mul_poissonSteinSolution (r : ℝ≥0) (A : Set ℕ) (k : ℕ) :
     (k : ℝ) * poissonSteinSolution r A k =
       ((poissonMeasure r).real (A ∩ Iio k) -
@@ -160,7 +152,7 @@ theorem poissonSteinSolution_stein {r : ℝ≥0} (hr : 0 < r) (A : Set ℕ) (k :
       A.indicator 1 k - (poissonMeasure r).real A := by
   have hπ := poissonMeasure_real_singleton_pos k hr
   rw [coe_mul_poissonSteinSolution_add_one hr.ne', natCast_mul_poissonSteinSolution, ← sub_div,
-    div_eq_iff hπ.ne', measureReal_inter_Iio_add_one, measureReal_Iio_add_one]
+    div_eq_iff hπ.ne', Measure.measureReal_inter_Iio_add_one, Measure.measureReal_Iio_add_one]
   by_cases hk : k ∈ A <;> simp [hk] <;> ring
 
 /-- For `r > 0`, the Poisson Stein solution is the unique solution of the Stein equation that
@@ -196,23 +188,6 @@ the bound `abs_poissonSteinSolution_succ_sub_le` is attained. -/
 theorem poissonSteinSolution_singleton_zero_one (r : ℝ≥0) :
     poissonSteinSolution r {0} 1 = (1 - Real.exp (-(r : ℝ))) / r := by
   simp [poissonSteinSolution_one, poissonMeasure_real_singleton_zero]
-
-/-- The size-bias identity on `{1, …, k}`: `r Po(r)({0, …, k - 1}) ≤ k Po(r)({1, …, k})`. -/
-private theorem coe_mul_poissonMeasure_real_Iio_le (r : ℝ≥0) (k : ℕ) :
-    (r : ℝ) * Po(r).real (Iio k) ≤ k * Po(r).real (Ioc 0 k) := by
-  have h := coe_mul_poissonMeasure_preimage_succ_le r (s := Ioc 0 k) fun n hn ↦ hn.2
-  rw [show Nat.succ ⁻¹' Ioc 0 k = Iio k by
-    ext n; simp only [mem_preimage, mem_Ioc, mem_Iio]; omega] at h
-  simpa [ENNReal.toReal_mul, measureReal_def] using ENNReal.toReal_mono (by finiteness) h
-
-/-- The size-bias identity on `{k + 1, k + 2, …}`: `k Po(r)({k + 1, …}) ≤ r Po(r)({k, …})`. -/
-private theorem natCast_mul_poissonMeasure_real_Ioi_le (r : ℝ≥0) (k : ℕ) :
-    (k : ℝ) * Po(r).real (Ioi k) ≤ r * Po(r).real (Ici k) := by
-  have h := natCast_mul_poissonMeasure_le_coe_mul_preimage_succ r (s := Ioi k) (k := k)
-    fun n hn ↦ le_of_lt hn
-  rw [show Nat.succ ⁻¹' Ioi k = Ici k by
-    ext n; simp only [mem_preimage, mem_Ioi, mem_Ici]; omega] at h
-  simpa [ENNReal.toReal_mul, measureReal_def] using ENNReal.toReal_mono (by finiteness) h
 
 /-- The algebra behind the increment bound. Here `a`, `b` and `c` are the masses of `A` below `k`,
 at `k` and above `k`, `l`, `π` and `u` those of the whole of `ℕ`, and `m` the mass of `{1, …, k}`;
@@ -271,24 +246,19 @@ theorem abs_poissonSteinSolution_succ_sub_le (r : ℝ≥0) (A : Set ℕ) (k : �
   · simp
   have hπ : 0 < Po(r).real {k} := poissonMeasure_real_singleton_pos k (pos_iff_ne_zero.2 hr)
   -- Split `A` and `ℕ` at `k`.
-  have hAk := measureReal_inter_Iio_add_one Po(r) A k
+  have hAk := Measure.measureReal_inter_Iio_add_one Po(r) A k
   have hA : Po(r).real A = Po(r).real (A ∩ Iio (k + 1)) + Po(r).real (A ∩ Ioi k) :=
     measureReal_eq_add (fun n ↦ by simp only [mem_inter_iff, mem_Iio, mem_Ioi]; grind)
       (fun n ↦ by simp only [mem_inter_iff, mem_Iio, mem_Ioi]; omega)
-  have hI := measureReal_Iio_add_one Po(r) k
+  have hI := Measure.measureReal_Iio_add_one Po(r) k
   have htot : Po(r).real (Iio (k + 1)) + Po(r).real (Ioi k) = 1 := by
     rw [← probReal_univ (μ := Po(r))]
     exact (measureReal_eq_add (fun n ↦ by simp only [mem_univ, mem_Iio, mem_Ioi, true_iff]; omega)
       (fun n ↦ by simp only [mem_Iio, mem_Ioi]; omega)).symm
   have hM : 1 - Real.exp (-(r : ℝ)) = Po(r).real (Ioc 0 k) + Po(r).real (Ioi k) := by
-    rw [← poissonMeasure_real_singleton_zero, ← probReal_univ (μ := Po(r)),
-      measureReal_eq_add (s := univ) (t := {0}) (u := Ioi 0)
-        (fun n ↦ by simp only [mem_univ, mem_singleton_iff, mem_Ioi, true_iff]; omega)
-        (fun n ↦ by simp only [mem_singleton_iff, mem_Ioi]; omega),
-      measureReal_eq_add (s := Ioi 0) (t := Ioc 0 k) (u := Ioi k)
-        (fun n ↦ by simp only [mem_Ioc, mem_Ioi]; omega)
-        (fun n ↦ by simp only [mem_Ioc, mem_Ioi]; omega)]
-    ring
+    rw [← poissonMeasure_real_tail_zero]
+    exact measureReal_eq_add (fun n ↦ by simp only [mem_ofPred_eq, mem_Ioc, mem_Ioi]; omega)
+      (fun n ↦ by simp only [mem_Ioc, mem_Ioi]; omega)
   have hku : (k : ℝ) * Po(r).real (Ioi k) ≤ r * (Po(r).real {k} + Po(r).real (Ioi k)) := by
     rw [← measureReal_eq_add (s := Ici k) (t := {k}) (u := Ioi k)
       (fun n ↦ by simp only [mem_Ici, mem_singleton_iff, mem_Ioi]; omega)

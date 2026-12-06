@@ -103,6 +103,23 @@ theorem natCast_mul_poissonMeasure_le_coe_mul_preimage_succ (r : ℝ≥0) {s : S
   rw [← setLIntegral_natCast_poissonMeasure, ← setLIntegral_const]
   exact setLIntegral_mono .of_discrete fun n hn ↦ by exact_mod_cast hs n hn
 
+/-- The size-bias inequality on `{1, …, k}`: `r Po(r)({0, …, k - 1}) ≤ k Po(r)({1, …, k})`. -/
+theorem coe_mul_poissonMeasure_real_Iio_le (r : ℝ≥0) (k : ℕ) :
+    (r : ℝ) * Po(r).real (Iio k) ≤ k * Po(r).real (Ioc 0 k) := by
+  have h := coe_mul_poissonMeasure_preimage_succ_le r (s := Ioc 0 k) fun n hn ↦ hn.2
+  rw [show Nat.succ ⁻¹' Ioc 0 k = Iio k by
+    ext n; simp only [mem_preimage, mem_Ioc, mem_Iio]; omega] at h
+  simpa [ENNReal.toReal_mul, measureReal_def] using ENNReal.toReal_mono (by finiteness) h
+
+/-- The size-bias inequality on `{k + 1, k + 2, …}`: `k Po(r)({k + 1, …}) ≤ r Po(r)({k, …})`. -/
+theorem natCast_mul_poissonMeasure_real_Ioi_le (r : ℝ≥0) (k : ℕ) :
+    (k : ℝ) * Po(r).real (Ioi k) ≤ r * Po(r).real (Ici k) := by
+  have h := natCast_mul_poissonMeasure_le_coe_mul_preimage_succ r (s := Ioi k) (k := k)
+    fun n hn ↦ le_of_lt hn
+  rw [show Nat.succ ⁻¹' Ioi k = Ici k by
+    ext n; simp only [mem_preimage, mem_Ioi, mem_Ici]; omega] at h
+  simpa [ENNReal.toReal_mul, measureReal_def] using ENNReal.toReal_mono (by finiteness) h
+
 /-- At positive rate the size-biased Poisson law is the law of one plus a Poisson count.
 At rate zero its total count weight vanishes and the normalized weighted law is zero. -/
 @[simp]
