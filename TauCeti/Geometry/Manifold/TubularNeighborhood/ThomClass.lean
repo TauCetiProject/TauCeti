@@ -118,6 +118,20 @@ def normalThomExtension (f : SmoothEmbedding I J ∞ M N)
   exact fun o ↦ tubeExtension _ ℤ _ P _ (f.isOpenEmbedding_tube hdim)
     (f := ⟨f, f.contMDiff.continuous⟩) (f.tube_zeroSection hdim) hf (r + 1) (o.thomClass hP)
 
+/-- The normal Thom extension of `o` is the tubular extension of the Thom class of `o` along the
+tube `TauCeti.SmoothEmbedding.tube`; this connects it to the rest of the tube API. -/
+theorem normalThomExtension_def (f : SmoothEmbedding I J ∞ M N)
+    (hdim : Module.finrank ℝ P = Module.finrank ℝ V - Module.finrank ℝ E)
+    (hf : IsClosed (range f)) {r : ℕ} (hP : Module.finrank ℝ P = r + 1) :
+    let hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+    letI := f.normalSpaceFiberBundle hn hdim
+    haveI := f.normalSpaceVectorBundle hn hdim
+    ∀ o : VectorBundleOrientation P (fun x ↦ f.isImmersion.NormalSpace x hn) (Fin (r + 1)),
+      f.normalThomExtension hdim hf hP o =
+        tubeExtension _ ℤ _ P _ (f.isOpenEmbedding_tube hdim) (f := ⟨f, f.contMDiff.continuous⟩)
+          (f.tube_zeroSection hdim) hf (r + 1) (o.thomClass hP) :=
+  fun _ ↦ rfl
+
 /-- **The normal Thom extension vanishes off the image**: restricted to `N ∖ f(M)`, the normal
 Thom extension of an orientation of `N_f` is zero. -/
 @[simp]
