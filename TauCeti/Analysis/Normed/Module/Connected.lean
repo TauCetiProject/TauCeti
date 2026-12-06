@@ -56,6 +56,19 @@ public section
 open Metric Set Topology
 open scoped Pointwise
 
+namespace Submodule
+
+/-- Removing the origin from a translate of a real submodule of dimension greater than one
+leaves a preconnected set in submodule coordinates. -/
+theorem isPreconnected_setOf_add_coe_ne_zero {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] (K : Submodule ℝ E) (h : 1 < Module.rank ℝ K) (b : E) :
+    IsPreconnected {u : K | b + (u : E) ≠ 0} := by
+  have hs : ({u : K | b + (u : E) = 0} : Set K).Subsingleton :=
+    fun _ hu _ hv ↦ Subtype.val_injective (add_left_cancel (hu.trans hv.symm))
+  exact (hs.countable.isConnected_compl_of_one_lt_rank h).isPreconnected
+
+end Submodule
+
 namespace TauCeti
 
 variable {E P : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
