@@ -183,6 +183,16 @@ theorem hom_ext {f g : LaurentTriangulatedK0 C e →ₗ[LaurentPolynomial ℤ] N
 section UniversalProperty
 
 variable (e) in
+/-- The `ℤ[q,q⁻¹]`-linear map underlying `TauCeti.LaurentTriangulatedK0.lift`. -/
+private noncomputable def liftAux (a : TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N)) :
+    LaurentTriangulatedK0 C e →ₗ[LaurentPolynomial ℤ] N :=
+  LaurentAEval.lift a.lift fun x => by simpa using a.lift_mapEquiv x
+
+@[simp] private lemma liftAux_of (a : TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N))
+    (X : C) : liftAux e a (of e X) = a.obj X :=
+  (LaurentAEval.lift_of _ _ (TriangulatedK0.of X)).trans (a.lift_of X)
+
+variable (e) in
 /-- **The universal property of graded triangulated `K₀` over the Laurent coefficient ring.**  For
 a `ℤ[q,q⁻¹]`-module `N`, the `ℤ[q,q⁻¹]`-linear maps out of `LaurentTriangulatedK0 C e` correspond
 bijectively to the triangle-additive invariants whose value on `M{1}` is `q` times the value
@@ -190,25 +200,20 @@ on `M`. -/
 noncomputable def lift :
     TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N) ≃
       (LaurentTriangulatedK0 C e →ₗ[LaurentPolynomial ℤ] N) where
-  toFun a := LaurentAEval.lift a.lift fun x => by simpa using a.lift_mapEquiv x
+  toFun := liftAux e
   invFun g :=
     (TriangulatedK0.ShiftInvariant.liftEquiv e (laurentTAut ℤ N)).symm
       ⟨g.toAddMonoidHom.comp (ofTriangulatedK0 e).toAddMonoidHom, fun x => by
         simpa using map_smul g (T 1 : LaurentPolynomial ℤ) (ofTriangulatedK0 e x)⟩
   left_inv a := by
     ext X
-    simp only [TriangulatedK0.ShiftInvariant.liftEquiv_symm_apply_obj, LinearMap.toAddMonoidHom_coe,
-      AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
-    rw [LaurentAEval.lift_of, TriangulatedK0.ShiftInvariant.lift_of]
-  right_inv g := hom_ext fun X => by
-    rw [← ofTriangulatedK0_of, LaurentAEval.lift_of]
     simp
+  right_inv g := hom_ext fun X => by simp
 
 @[simp]
 lemma lift_of (a : TriangulatedK0.ShiftInvariant C e (laurentTAut ℤ N)) (X : C) :
-    lift e a (of e X) = a.obj X := by
-  rw [← ofTriangulatedK0_of, lift, Equiv.coe_fn_mk, LaurentAEval.lift_of,
-    TriangulatedK0.ShiftInvariant.lift_of]
+    lift e a (of e X) = a.obj X :=
+  liftAux_of a X
 
 @[simp]
 lemma lift_symm_apply_obj (g : LaurentTriangulatedK0 C e →ₗ[LaurentPolynomial ℤ] N) (X : C) :

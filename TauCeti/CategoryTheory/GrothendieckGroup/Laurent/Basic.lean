@@ -207,6 +207,16 @@ theorem map_shiftZPow (f : ExactK0 E.toExactStructure →+ N)
       rw [h]
 
 variable (E) in
+/-- The `ℤ[q,q⁻¹]`-linear map underlying `TauCeti.LaurentK0.lift`. -/
+private noncomputable def liftAux (a : GradedExactStructure.ShiftInvariant E (laurentTAut ℤ N)) :
+    LaurentK0 E →ₗ[LaurentPolynomial ℤ] N :=
+  LaurentAEval.lift a.lift fun x => by simpa using a.lift_shiftEquiv x
+
+@[simp] private lemma liftAux_of (a : GradedExactStructure.ShiftInvariant E (laurentTAut ℤ N))
+    (X : C) : liftAux E a (of E X) = a.obj X :=
+  (LaurentAEval.lift_of _ _ (ExactK0.of X)).trans (a.lift_of X)
+
+variable (E) in
 /-- **The universal property of graded `K₀` over the Laurent coefficient ring.**  For a
 `ℤ[q,q⁻¹]`-module `N`, the `ℤ[q,q⁻¹]`-linear maps out of `LaurentK0 E` correspond bijectively to
 the conflation-additive invariants whose value on `M{1}` is `q` times the value on `M`.
@@ -217,7 +227,7 @@ coefficient ring supplies. -/
 noncomputable def lift :
     GradedExactStructure.ShiftInvariant E (laurentTAut ℤ N) ≃
       (LaurentK0 E →ₗ[LaurentPolynomial ℤ] N) where
-  toFun a := LaurentAEval.lift a.lift fun x => by simpa using a.lift_shiftEquiv x
+  toFun := liftAux E
   invFun g :=
     (GradedExactStructure.ShiftInvariant.liftEquiv (laurentTAut ℤ N)).symm
       ⟨g.toAddMonoidHom.comp (ofExactK0 E).toAddMonoidHom, fun x => by
@@ -227,15 +237,18 @@ noncomputable def lift :
         simp⟩
   left_inv a := by
     ext X
-    simp only [GradedExactStructure.ShiftInvariant.liftEquiv_symm_apply_obj,
-      AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom]
-    exact (LaurentAEval.lift_of _ _ (ExactK0.of X)).trans (a.lift_of X)
-  right_inv g := hom_ext E fun X => (LaurentAEval.lift_of _ _ (ExactK0.of X)).trans (by simp)
+    simp
+  right_inv g := hom_ext E fun X => by simp
 
 @[simp]
 lemma lift_of (a : GradedExactStructure.ShiftInvariant E (laurentTAut ℤ N)) (X : C) :
     lift E a (of E X) = a.obj X :=
-  (LaurentAEval.lift_of _ _ (ExactK0.of X)).trans (a.lift_of X)
+  liftAux_of a X
+
+@[simp]
+lemma lift_symm_apply_obj (g : LaurentK0 E →ₗ[LaurentPolynomial ℤ] N) (X : C) :
+    ((lift E).symm g).obj X = g (of E X) := by
+  simp [lift]
 
 end UniversalProperty
 

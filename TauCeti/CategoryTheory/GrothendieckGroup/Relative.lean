@@ -60,7 +60,8 @@ split, as all short exact sequences of finitely generated projective modules do.
   two identity triples).
 * `TauCeti.RelativeK0 T`: the relative group, with class map `TauCeti.RelativeK0.of`.
 * `TauCeti.RelativeK0.AdditiveInvariant T G`: the functions on triples that factor through
-  `K₀(T)`, and `TauCeti.RelativeK0.lift` the homomorphism they induce.
+  `K₀(T)`, and `TauCeti.RelativeK0.lift` the bijection between them and homomorphisms out of
+  `K₀(T)`.
 * `TauCeti.RelativeK0.toSplitK0`: the difference map `K₀(T) → K₀(C)`.
 * `TauCeti.RelativeK0.tripleMap` and `TauCeti.RelativeK0.map`: the functor of triples and the
   homomorphism `K₀(T) → K₀(T')` induced by functors `F : C ⥤ C'`, `G : D ⥤ D'` and a natural

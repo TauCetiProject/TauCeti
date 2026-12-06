@@ -43,7 +43,8 @@ biproduct, and degreewise-conflation formulas.
   and `TauCeti.exactRelations E` the family of those attached to the conflations of `E`.
 * `TauCeti.ExactK0 E`: exact `K₀`, with class map `TauCeti.ExactK0.of`.
 * `TauCeti.ExactK0.AdditiveInvariant E G`: an isomorphism-invariant, conflation-additive function
-  on objects, and `TauCeti.ExactK0.lift` the homomorphism it induces.
+  on objects, and `TauCeti.ExactK0.lift` the bijection between such invariants and homomorphisms
+  out of `K₀`.
 * `TauCeti.ExactK0.AdditiveInvariant.finiteEulerSum`: the finite Euler sum of the values of an
   exact-additive invariant on a family of objects.
 * `TauCeti.ExactK0.RightAdditiveInvariant C E' G`: an object-level invariant additive on

@@ -45,7 +45,8 @@ isomorphism classes, so that it does not depend on the skeleton used to build it
 * `TauCeti.SplitK0 C`: split `K₀`, with class map `TauCeti.SplitK0.of`.
 * `TauCeti.SplitK0.ofLE`: the comparison to a presentation imposing more relations.
 * `TauCeti.SplitK0.AdditiveInvariant C G`: an isomorphism-invariant, biproduct-additive function
-  on objects, and `TauCeti.SplitK0.lift` the homomorphism it induces.
+  on objects, and `TauCeti.SplitK0.lift` the bijection between such invariants and homomorphisms
+  out of `K₀`.
 * `TauCeti.SplitK0.map` and `TauCeti.SplitK0.mapEquiv`: functoriality for functors preserving
   zero morphisms and binary biproducts, and invariance under equivalences.
 * `TauCeti.SplitK0.BiadditiveInvariant C D G`: a function on pairs of objects which is

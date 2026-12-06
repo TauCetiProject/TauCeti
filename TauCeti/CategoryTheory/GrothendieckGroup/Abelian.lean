@@ -38,7 +38,8 @@ coimage and its image and uses that the two agree.
 * `TauCeti.AbelianK0.toExactK0`: the identification of abelian `K₀` with that exact `K₀`, along
   which the exact-`K₀` API transfers.
 * `TauCeti.AbelianK0.AdditiveInvariant C G`: a function on objects which is additive on short exact
-  sequences, and `TauCeti.AbelianK0.lift` the homomorphism it induces.
+  sequences, and `TauCeti.AbelianK0.lift` the bijection between such invariants and homomorphisms
+  out of `K₀`.
 * `TauCeti.AbelianK0.map` and `TauCeti.AbelianK0.mapEquiv`: functoriality for an additive functor
   preserving finite limits and finite colimits, and invariance under an additive equivalence.
 * `TauCeti.AbelianK0.fromSplit`: the canonical comparison out of split `K₀`.

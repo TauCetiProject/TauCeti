@@ -36,7 +36,8 @@ The biproduct triangles are distinguished, so the class map is additive on bipro
   distinguished triangles.
 * `TauCeti.TriangulatedK0 C`: triangulated `K₀`, with class map `TauCeti.TriangulatedK0.of`.
 * `TauCeti.TriangulatedK0.AdditiveInvariant C G`: an isomorphism-invariant, triangle-additive
-  function on objects, and `TauCeti.TriangulatedK0.lift` the homomorphism it induces.
+  function on objects, and `TauCeti.TriangulatedK0.lift` the bijection between such invariants and
+  homomorphisms out of `K₀`.
 * `TauCeti.TriangulatedK0.map` and `TauCeti.TriangulatedK0.mapEquiv`: functoriality for
   triangulated functors and invariance under triangulated equivalences.
 * `TauCeti.TriangulatedK0.BiadditiveInvariant C D G`: a function on pairs of objects which is
