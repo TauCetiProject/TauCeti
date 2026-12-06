@@ -46,6 +46,11 @@ operators on it.
   `(f ⊗ g)† = f† ⊗ g†` (`TensorProduct.adjoint_mapLCompletion`): if `f'` and `g'` are formal
   adjoints of `f` and `g` then `mapL f' g'` is a formal adjoint of `mapL f g`
   (`TensorProduct.inner_mapL_left`), so `ContinuousLinearMap.adjoint_completion` applies.
+* For subspaces `p ⊆ E` and `q ⊆ F` on which `f` and `g` act by scalars `α` and `β`, `f ⊗ g` acts
+  by `α * β` on the inclusion of `p ⊗ q` (`TensorProduct.mapLCompletion_coe_mapIncl`). The sum
+  `(p₁ ⊗ q₁) × (p₂ ⊗ q₂) → E ⊗̂ F` of two such inclusions (`TensorProduct.coprodMapIncl`) is
+  injective when `p₁` and `p₂` lie in eigenspaces of one operator for distinct eigenvalues
+  (`TensorProduct.injective_coprodMapIncl`).
 * Amplification preserves the operator norm when the other factor is nonzero
   (`ContinuousLinearMap.norm_rTensorCompletion`, `ContinuousLinearMap.rTensorCompletionₗᵢ`),
   composition and the identity, and it commutes with adjoints
@@ -318,6 +323,64 @@ theorem mapLCompletion_commIsometry_completion (f : E →L[𝕜] E')
     exact congr(($(mapL_comp_commIsometry g f) u : Completion (F' ⊗[𝕜] E')))
 
 end mapL
+
+section mapIncl
+
+/-- The tensor product `f ⊗ g` acts by `α * β` on the tensors of a subspace `p` on which `f` acts
+by `α` and a subspace `q` on which `g` acts by `β`. -/
+theorem mapLCompletion_coe_mapIncl {f : E →L[𝕜] E} {g : F →L[𝕜] F} {p : Submodule 𝕜 E}
+    {q : Submodule 𝕜 F} {α β : 𝕜} (hp : ∀ x ∈ p, f x = α • x) (hq : ∀ y ∈ q, g y = β • y)
+    (s : p ⊗[𝕜] q) :
+    mapLCompletion f g (mapIncl p q s : Completion (E ⊗[𝕜] F)) =
+      (α * β) • (mapIncl p q s : Completion (E ⊗[𝕜] F)) := by
+  induction s using TensorProduct.inductionOn with
+  | tmul x y => simp [hp x x.property, hq y y.property, ← smul_tmul', smul_smul, mul_comm]
+  | add s t hs ht => simp only [_root_.map_add, Completion.coe_add, hs, ht, smul_add]
+
+/-- The inclusion `(p₁ ⊗ q₁) × (p₂ ⊗ q₂) → E ⊗̂ F`, `(s, t) ↦ s + t`, of the tensor products of two
+pairs of subspaces (`TensorProduct.coprodMapIncl_apply`). -/
+def coprodMapIncl (p₁ p₂ : Submodule 𝕜 E) (q₁ q₂ : Submodule 𝕜 F) :
+    (p₁ ⊗[𝕜] q₁) × (p₂ ⊗[𝕜] q₂) →ₗ[𝕜] Completion (E ⊗[𝕜] F) :=
+  LinearMap.coprod (Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).toLinearMap
+    (Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).toLinearMap
+
+/-- `TensorProduct.coprodMapIncl` sends `(s, t)` to the sum of the inclusions of `s` and `t`. -/
+@[simp]
+theorem coprodMapIncl_apply {p₁ p₂ : Submodule 𝕜 E} {q₁ q₂ : Submodule 𝕜 F}
+    (st : (p₁ ⊗[𝕜] q₁) × (p₂ ⊗[𝕜] q₂)) :
+    coprodMapIncl p₁ p₂ q₁ q₂ st =
+      (mapIncl p₁ q₁ st.1 : Completion (E ⊗[𝕜] F)) +
+        (mapIncl p₂ q₂ st.2 : Completion (E ⊗[𝕜] F)) := by
+  simp [coprodMapIncl]
+
+/-- The inclusion of `(p₁ ⊗ q₁) × (p₂ ⊗ q₂)` into `E ⊗̂ F` is injective when `p₁` and `p₂` lie in
+eigenspaces of an operator `f` for distinct eigenvalues: `f ⊗ 1` separates the two summands. -/
+theorem injective_coprodMapIncl (f : E →L[𝕜] E) {p₁ p₂ : Submodule 𝕜 E}
+    {q₁ q₂ : Submodule 𝕜 F} {α β : 𝕜} (hαβ : α ≠ β)
+    (hp₁ : p₁ ≤ Module.End.eigenspace (f : Module.End 𝕜 E) α)
+    (hp₂ : p₂ ≤ Module.End.eigenspace (f : Module.End 𝕜 E) β) :
+    Function.Injective (coprodMapIncl p₁ p₂ q₁ q₂) := by
+  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
+  rintro ⟨s, t⟩ h
+  set u := (mapIncl p₁ q₁ s : Completion (E ⊗[𝕜] F))
+  set v := (mapIncl p₂ q₂ t : Completion (E ⊗[𝕜] F))
+  have huv : u + v = 0 := by rwa [coprodMapIncl_apply] at h
+  -- `f ⊗ 1` acts by `α` on `u` and by `β` on `v = -u`.
+  have hfuv : α • u + β • v = 0 := by
+    have := congrArg (mapLCompletion f (ContinuousLinearMap.id 𝕜 F)) huv
+    rwa [_root_.map_add,
+      mapLCompletion_coe_mapIncl (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp₁ hx)) (β := 1)
+        (fun y _ ↦ by simp),
+      mapLCompletion_coe_mapIncl (fun x hx ↦ Module.End.mem_eigenspace_iff.1 (hp₂ hx)) (β := 1)
+        (fun y _ ↦ by simp), _root_.map_zero, mul_one, mul_one] at this
+  rw [eq_neg_of_add_eq_zero_right huv, smul_neg, ← sub_eq_add_neg, ← sub_smul] at hfuv
+  have hu : u = 0 := (smul_eq_zero.1 hfuv).resolve_left (sub_ne_zero.2 hαβ)
+  have hv : v = 0 := by rwa [hu, zero_add] at huv
+  exact Prod.ext
+    ((Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).isometry.injective (by simpa [u] using hu))
+    ((Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).isometry.injective (by simpa [v] using hv))
+
+end mapIncl
 
 end TensorProduct
 

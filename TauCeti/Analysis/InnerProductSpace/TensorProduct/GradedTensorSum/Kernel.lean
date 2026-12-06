@@ -88,59 +88,6 @@ namespace HilbertBasis
 variable {ι κ 𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [NormedAddCommGroup F] [InnerProductSpace 𝕜 F]
 
-/-! ### Pure tensors of eigenvectors -/
-
-/-- The tensor product `f ⊗ g` acts by `α * β` on the tensors of a subspace `p` on which `f` acts
-by `α` and a subspace `q` on which `g` acts by `β`. -/
-private theorem mapLCompletion_coe_mapIncl {f : E →L[𝕜] E} {g : F →L[𝕜] F} {p : Submodule 𝕜 E}
-    {q : Submodule 𝕜 F} {α β : 𝕜} (hp : ∀ x ∈ p, f x = α • x) (hq : ∀ y ∈ q, g y = β • y)
-    (s : p ⊗[𝕜] q) :
-    mapLCompletion f g (mapIncl p q s : Completion (E ⊗[𝕜] F)) =
-      (α * β) • (mapIncl p q s : Completion (E ⊗[𝕜] F)) := by
-  induction s using TensorProduct.inductionOn with
-  | tmul x y => simp [hp x x.property, hq y y.property, ← smul_tmul', smul_smul, mul_comm]
-  | add s t hs ht => simp only [_root_.map_add, Completion.coe_add, hs, ht, smul_add]
-
-/-- The inclusion `(p₁ ⊗ q₁) × (p₂ ⊗ q₂) → E ⊗̂ F`, `(s, t) ↦ s + t`, of the tensor products of two
-pairs of subspaces. -/
-private def coprodMapIncl (p₁ p₂ : Submodule 𝕜 E) (q₁ q₂ : Submodule 𝕜 F) :
-    (p₁ ⊗[𝕜] q₁) × (p₂ ⊗[𝕜] q₂) →ₗ[𝕜] Completion (E ⊗[𝕜] F) :=
-  LinearMap.coprod (Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).toLinearMap
-    (Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).toLinearMap
-
-private theorem coprodMapIncl_apply {p₁ p₂ : Submodule 𝕜 E} {q₁ q₂ : Submodule 𝕜 F}
-    (st : (p₁ ⊗[𝕜] q₁) × (p₂ ⊗[𝕜] q₂)) :
-    coprodMapIncl p₁ p₂ q₁ q₂ st =
-      (mapIncl p₁ q₁ st.1 : Completion (E ⊗[𝕜] F)) +
-        (mapIncl p₂ q₂ st.2 : Completion (E ⊗[𝕜] F)) := by
-  simp [coprodMapIncl]
-
-/-- The inclusion of `(p₁ ⊗ q₁) × (p₂ ⊗ q₂)` into `E ⊗̂ F` is injective when `p₁` and `p₂` lie in
-eigenspaces of an operator `f` for distinct eigenvalues: `f ⊗ 1` separates the two summands. -/
-private theorem injective_coprodMapIncl (f : E →L[𝕜] E) {p₁ p₂ : Submodule 𝕜 E}
-    {q₁ q₂ : Submodule 𝕜 F} {α β : 𝕜} (hαβ : α ≠ β) (hp₁ : p₁ ≤ End.eigenspace (f : End 𝕜 E) α)
-    (hp₂ : p₂ ≤ End.eigenspace (f : End 𝕜 E) β) :
-    Function.Injective (coprodMapIncl p₁ p₂ q₁ q₂) := by
-  rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-  rintro ⟨s, t⟩ h
-  set u := (mapIncl p₁ q₁ s : Completion (E ⊗[𝕜] F))
-  set v := (mapIncl p₂ q₂ t : Completion (E ⊗[𝕜] F))
-  have huv : u + v = 0 := by rwa [coprodMapIncl_apply] at h
-  -- `f ⊗ 1` acts by `α` on `u` and by `β` on `v = -u`.
-  have hfuv : α • u + β • v = 0 := by
-    have := congrArg (mapLCompletion f (ContinuousLinearMap.id 𝕜 F)) huv
-    rwa [_root_.map_add,
-      mapLCompletion_coe_mapIncl (fun x hx ↦ End.mem_eigenspace_iff.1 (hp₁ hx)) (β := 1)
-        (fun y _ ↦ by simp),
-      mapLCompletion_coe_mapIncl (fun x hx ↦ End.mem_eigenspace_iff.1 (hp₂ hx)) (β := 1)
-        (fun y _ ↦ by simp), _root_.map_zero, mul_one, mul_one] at this
-  rw [eq_neg_of_add_eq_zero_right huv, smul_neg, ← sub_eq_add_neg, ← sub_smul] at hfuv
-  have hu : u = 0 := (smul_eq_zero.1 hfuv).resolve_left (sub_ne_zero.2 hαβ)
-  have hv : v = 0 := by rwa [hu, zero_add] at huv
-  exact Prod.ext
-    ((Completion.toComplₗᵢ.comp (mapInclIsometry p₁ q₁)).isometry.injective (by simpa [u] using hu))
-    ((Completion.toComplₗᵢ.comp (mapInclIsometry p₂ q₂)).isometry.injective (by simpa [v] using hv))
-
 section Grading
 
 variable [CompleteSpace E] {b : HilbertBasis ι 𝕜 E} {c : HilbertBasis κ 𝕜 F} {lam : ι → ℝ}
@@ -222,6 +169,32 @@ private theorem coprodMapIncl_mem {p₁ p₂ : Submodule 𝕜 E} {q₁ q₂ : Su
   rw [coprodMapIncl_apply]
   exact add_mem (h₁ ▸ hmem hp₁ hq₁ st.1) (h₂ ▸ hmem hp₂ hq₂ st.2)
 
+/-- The inclusion of `((ker S)₊ ⊗ (ker T)₊) × ((ker S)₋ ⊗ (ker T)₋)` into the even part of
+`ker D`. -/
+private def kerEvenIncl :=
+  LinearMap.codRestrict ((b.gradedTensorSum c lam mu Γ).ker ⊓
+      End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) 1) _
+    (coprodMapIncl_mem hΓ hΓ2 hΓb le_rfl le_rfl le_rfl le_rfl (α₂ := -1) (β₂ := -1) (one_mul 1)
+      (by norm_num))
+
+private theorem injective_kerEvenIncl :
+    Function.Injective (kerEvenIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ')) := fun _ _ h ↦
+  injective_coprodMapIncl Γ (by norm_num : (1 : 𝕜) ≠ -1) inf_le_right inf_le_right
+    (congrArg Subtype.val h)
+
+/-- The inclusion of `((ker S)₋ ⊗ (ker T)₊) × ((ker S)₊ ⊗ (ker T)₋)` into the odd part of
+`ker D`. -/
+private def kerOddIncl :=
+  LinearMap.codRestrict ((b.gradedTensorSum c lam mu Γ).ker ⊓
+      End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) (-1)) _
+    (coprodMapIncl_mem hΓ hΓ2 hΓb le_rfl le_rfl le_rfl le_rfl (α₁ := -1) (β₁ := 1) (α₂ := 1)
+      (β₂ := -1) (by norm_num) (by norm_num))
+
+private theorem injective_kerOddIncl :
+    Function.Injective (kerOddIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ')) := fun _ _ h ↦
+  injective_coprodMapIncl Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right inf_le_right
+    (congrArg Subtype.val h)
+
 variable (hΓ'2 : Γ' * Γ' = 1) (hΓ'c : ∀ j l, ⟪c l, Γ' (c j)⟫_𝕜 ≠ 0 → mu l = -mu j)
   [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
   [FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker]
@@ -248,19 +221,9 @@ private theorem finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_ei
   have := finiteDimensional_ker_gradedTensorSum hΓ hΓ2 hΓb (c := c) (mu := mu)
   -- The even pair and the odd pair inject into the even and odd parts of `ker D`.
   have hle₁ := LinearMap.finrank_le_finrank_of_injective
-    (f := LinearMap.codRestrict ((b.gradedTensorSum c lam mu Γ).ker ⊓
-      End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) 1) _
-      (coprodMapIncl_mem hΓ hΓ2 hΓb le_rfl le_rfl le_rfl le_rfl (α₂ := -1) (β₂ := -1) (one_mul 1)
-        (by norm_num)))
-    fun _ _ h ↦ injective_coprodMapIncl Γ (by norm_num : (1 : 𝕜) ≠ -1) inf_le_right
-      inf_le_right (congrArg Subtype.val h)
+    (injective_kerEvenIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ'))
   have hle₂ := LinearMap.finrank_le_finrank_of_injective
-    (f := LinearMap.codRestrict ((b.gradedTensorSum c lam mu Γ).ker ⊓
-      End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) (-1)) _
-      (coprodMapIncl_mem hΓ hΓ2 hΓb le_rfl le_rfl le_rfl le_rfl (α₁ := -1) (β₁ := 1) (α₂ := 1)
-        (β₂ := -1) (by norm_num) (by norm_num)))
-    fun _ _ h ↦ injective_coprodMapIncl Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right
-      inf_le_right (congrArg Subtype.val h)
+    (injective_kerOddIncl hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ'))
   -- The dimensions of the four sources add up to that of `ker D`, which splits into its parts.
   have hK := End.finrank_inf_eigenspace_one_add_finrank_inf_eigenspace_neg_one two_ne_zero
     (ContinuousLinearMap.involutive_of_mul_self_eq_one hΓ2) fun _ ↦
@@ -295,14 +258,10 @@ def gradedTensorSumKerEvenEquiv :
       ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
         End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) 1) :=
   have := finiteDimensional_ker_gradedTensorSum hΓ hΓ2 hΓb (c := c) (mu := mu)
-  have hmem := coprodMapIncl_mem hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ') le_rfl le_rfl le_rfl
-    le_rfl (α₂ := -1) (β₂ := -1) (one_mul 1) (by norm_num)
-  have hinj : Function.Injective (LinearMap.codRestrict _ _ hmem) := fun _ _ h ↦
-    injective_coprodMapIncl Γ (by norm_num : (1 : 𝕜) ≠ -1) inf_le_right inf_le_right
-      (congrArg Subtype.val h)
-  LinearEquiv.ofBijective _ ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_eigenspace hΓ hΓ2 hΓb hΓ'2
-      hΓ'c).1).1 hinj⟩
+  LinearEquiv.ofBijective (kerEvenIncl hΓ hΓ2 hΓb) ⟨injective_kerEvenIncl hΓ hΓ2 hΓb,
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_eigenspace hΓ hΓ2 hΓb hΓ'2
+        hΓ'c).1).1 (injective_kerEvenIncl hΓ hΓ2 hΓb)⟩
 
 /-- `HilbertBasis.gradedTensorSumKerEvenEquiv` sends a pair of tensors of kernel vectors to the sum
 of their inclusions. -/
@@ -329,14 +288,10 @@ def gradedTensorSumKerOddEquiv :
       ↥((b.gradedTensorSum c lam mu Γ).ker ⊓
         End.eigenspace (mapLCompletion Γ Γ' : End 𝕜 (Completion (E ⊗[𝕜] F))) (-1)) :=
   have := finiteDimensional_ker_gradedTensorSum hΓ hΓ2 hΓb (c := c) (mu := mu)
-  have hmem := coprodMapIncl_mem hΓ hΓ2 hΓb (c := c) (mu := mu) (Γ' := Γ') le_rfl le_rfl le_rfl
-    le_rfl (α₁ := -1) (β₁ := 1) (α₂ := 1) (β₂ := -1) (by norm_num) (by norm_num)
-  have hinj : Function.Injective (LinearMap.codRestrict _ _ hmem) := fun _ _ h ↦
-    injective_coprodMapIncl Γ (by norm_num : (-1 : 𝕜) ≠ 1) inf_le_right inf_le_right
-      (congrArg Subtype.val h)
-  LinearEquiv.ofBijective _ ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-    (finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_eigenspace hΓ hΓ2 hΓb hΓ'2
-      hΓ'c).2).1 hinj⟩
+  LinearEquiv.ofBijective (kerOddIncl hΓ hΓ2 hΓb) ⟨injective_kerOddIncl hΓ hΓ2 hΓb,
+    (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+      (finrank_prod_tensorProduct_eq_finrank_ker_gradedTensorSum_inf_eigenspace hΓ hΓ2 hΓb hΓ'2
+        hΓ'c).2).1 (injective_kerOddIncl hΓ hΓ2 hΓb)⟩
 
 /-- `HilbertBasis.gradedTensorSumKerOddEquiv` sends a pair of tensors of kernel vectors to the sum
 of their inclusions. -/
@@ -358,6 +313,52 @@ section HermitianDilation
 
 variable {V₀ V₁ W₀ W₁ : Type*} [NormedAddCommGroup V₀] [InnerProductSpace 𝕜 V₀] [CompleteSpace V₀]
   [NormedAddCommGroup V₁] [InnerProductSpace 𝕜 V₁] [CompleteSpace V₁]
+
+omit [CompleteSpace V₁] in
+/-- `ker A` and `ker A†` are finite-dimensional when the kernel of the Hermitian dilation is. -/
+private theorem finiteDimensional_ker_and_ker_adjoint {A : V₀ →ₗ.[𝕜] V₁}
+    [FiniteDimensional 𝕜 A.hermitianDilation.ker] :
+    FiniteDimensional 𝕜 A.ker ∧ FiniteDimensional 𝕜 A†.ker :=
+  ⟨A.kerHermitianDilationEvenEquiv.symm.finiteDimensional,
+    A.kerHermitianDilationOddEquiv.symm.finiteDimensional⟩
+
+section Diagonal
+
+variable {A : V₀ →ₗ.[𝕜] V₁} {lam : ι → ℝ} {b : HilbertBasis ι 𝕜 (WithLp 2 (V₀ × V₁))}
+  (hA : A.IsClosed) (hAd : Dense (A.domain : Set V₀))
+  (hb : ∀ i, ∃ hi : b i ∈ A.hermitianDilation.domain,
+    A.hermitianDilation ⟨b i, hi⟩ = (lam i : 𝕜) • b i)
+
+include hA hAd hb
+
+/-- The Hermitian dilation `D_A` is the diagonal operator of its eigenvalues, so its kernel is
+finite-dimensional when that of `D_A` is. -/
+private theorem finiteDimensional_ker_diagonalPMap_of_hermitianDilation
+    [FiniteDimensional 𝕜 A.hermitianDilation.ker] :
+    FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker :=
+  (isSelfAdjoint_hermitianDilation hA hAd).eq_diagonalPMap hb ▸ inferInstance
+
+/-- `LinearPMap.kerHermitianDilationEvenEquiv` with `D_A` written as the diagonal operator of its
+eigenvalues. -/
+private def kerEquivDiagonalPMapEven :
+    A.ker ≃ₗ[𝕜] ↥((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓ End.eigenspace
+      ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁) :
+        End 𝕜 (WithLp 2 (V₀ × V₁))) 1) :=
+  A.kerHermitianDilationEvenEquiv.trans (LinearEquiv.ofEq _ _ (by
+    rw [(isSelfAdjoint_hermitianDilation hA hAd).eq_diagonalPMap hb]))
+
+/-- `LinearPMap.kerHermitianDilationOddEquiv` with `D_A` written as the diagonal operator of its
+eigenvalues. -/
+private def kerAdjointEquivDiagonalPMapOdd :
+    A†.ker ≃ₗ[𝕜] ↥((b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker ⊓ End.eigenspace
+      ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁) :
+        End 𝕜 (WithLp 2 (V₀ × V₁))) (-1)) :=
+  A.kerHermitianDilationOddEquiv.trans (LinearEquiv.ofEq _ _ (by
+    rw [(isSelfAdjoint_hermitianDilation hA hAd).eq_diagonalPMap hb]))
+
+end Diagonal
+
+variable
   [NormedAddCommGroup W₀] [InnerProductSpace 𝕜 W₀] [CompleteSpace W₀]
   [NormedAddCommGroup W₁] [InnerProductSpace 𝕜 W₁] [CompleteSpace W₁]
   {A : V₀ →ₗ.[𝕜] V₁} {B : W₀ →ₗ.[𝕜] W₁} {lam : ι → ℝ} {mu : κ → ℝ}
@@ -388,17 +389,12 @@ def gradedTensorSumKerEvenEquivOfHermitianDilation :
           ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
           ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
             End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) 1) :=
-  -- The dilations are the diagonal operators of their eigenvalues.
-  have hSA := (isSelfAdjoint_hermitianDilation hA hAd).eq_diagonalPMap hb
-  have hSB := (isSelfAdjoint_hermitianDilation hB hBd).eq_diagonalPMap hc
-  have : FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker := hSA ▸ inferInstance
-  have : FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker := hSB ▸ inferInstance
-  ((TensorProduct.congr
-      (A.kerHermitianDilationEvenEquiv.trans (LinearEquiv.ofEq _ _ (by rw [hSA])))
-      (B.kerHermitianDilationEvenEquiv.trans (LinearEquiv.ofEq _ _ (by rw [hSB])))).prodCongr
-    (TensorProduct.congr
-      (A.kerHermitianDilationOddEquiv.trans (LinearEquiv.ofEq _ _ (by rw [hSA])))
-      (B.kerHermitianDilationOddEquiv.trans (LinearEquiv.ofEq _ _ (by rw [hSB]))))).trans
+  have := finiteDimensional_ker_diagonalPMap_of_hermitianDilation hA hAd hb
+  have := finiteDimensional_ker_diagonalPMap_of_hermitianDilation hB hBd hc
+  ((TensorProduct.congr (kerEquivDiagonalPMapEven hA hAd hb)
+      (kerEquivDiagonalPMapEven hB hBd hc)).prodCongr
+    (TensorProduct.congr (kerAdjointEquivDiagonalPMapOdd hA hAd hb)
+      (kerAdjointEquivDiagonalPMapOdd hB hBd hc))).trans
   (gradedTensorSumKerEvenEquiv ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
     ContinuousLinearMap.withLpProdMap_id_neg_mul_self
     (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
@@ -418,7 +414,8 @@ theorem coe_gradedTensorSumKerEvenEquivOfHermitianDilation_apply_tmul (x : A.ker
       ((WithLp.toLp 2 (0, (x' : V₁)) ⊗ₜ[𝕜] WithLp.toLp 2 (0, (y' : W₁)) :
           WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
         Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
-  simp [gradedTensorSumKerEvenEquivOfHermitianDilation]
+  simp [gradedTensorSumKerEvenEquivOfHermitianDilation, kerEquivDiagonalPMapEven,
+    kerAdjointEquivDiagonalPMapOdd]
 
 /-- **The odd part of the kernel of the graded tensor sum of two Hermitian dilations.** Under the
 hypotheses of `HilbertBasis.gradedTensorSumKerEvenEquivOfHermitianDilation`, the vectors of
@@ -436,17 +433,12 @@ def gradedTensorSumKerOddEquivOfHermitianDilation :
           ((ContinuousLinearMap.id 𝕜 V₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 V₁))
           ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
             End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) (-1)) :=
-  -- The dilations are the diagonal operators of their eigenvalues.
-  have hSA := (isSelfAdjoint_hermitianDilation hA hAd).eq_diagonalPMap hb
-  have hSB := (isSelfAdjoint_hermitianDilation hB hBd).eq_diagonalPMap hc
-  have : FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker := hSA ▸ inferInstance
-  have : FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker := hSB ▸ inferInstance
-  ((TensorProduct.congr
-      (A.kerHermitianDilationOddEquiv.trans (LinearEquiv.ofEq _ _ (by rw [hSA])))
-      (B.kerHermitianDilationEvenEquiv.trans (LinearEquiv.ofEq _ _ (by rw [hSB])))).prodCongr
-    (TensorProduct.congr
-      (A.kerHermitianDilationEvenEquiv.trans (LinearEquiv.ofEq _ _ (by rw [hSA])))
-      (B.kerHermitianDilationOddEquiv.trans (LinearEquiv.ofEq _ _ (by rw [hSB]))))).trans
+  have := finiteDimensional_ker_diagonalPMap_of_hermitianDilation hA hAd hb
+  have := finiteDimensional_ker_diagonalPMap_of_hermitianDilation hB hBd hc
+  ((TensorProduct.congr (kerAdjointEquivDiagonalPMapOdd hA hAd hb)
+      (kerEquivDiagonalPMapEven hB hBd hc)).prodCongr
+    (TensorProduct.congr (kerEquivDiagonalPMapEven hA hAd hb)
+      (kerAdjointEquivDiagonalPMapOdd hB hBd hc))).trans
   (gradedTensorSumKerOddEquiv ContinuousLinearMap.isSelfAdjoint_withLpProdMap_id_neg
     ContinuousLinearMap.withLpProdMap_id_neg_mul_self
     (eq_neg_of_inner_withLpProdMap_id_neg_ne_zero hAd hb)
@@ -466,7 +458,8 @@ theorem coe_gradedTensorSumKerOddEquivOfHermitianDilation_apply_tmul (x' : A†.
       ((WithLp.toLp 2 ((x : V₀), 0) ⊗ₜ[𝕜] WithLp.toLp 2 (0, (y' : W₁)) :
           WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)) :
         Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁))) := by
-  simp [gradedTensorSumKerOddEquivOfHermitianDilation]
+  simp [gradedTensorSumKerOddEquivOfHermitianDilation, kerEquivDiagonalPMapEven,
+    kerAdjointEquivDiagonalPMapOdd]
 
 /-- The even part of the kernel of the graded tensor sum of two Hermitian dilations has dimension
 `dim ker A · dim ker B + dim ker A† · dim ker B†`. -/
@@ -478,10 +471,8 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_one_of_hermitianDilation :
           ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
             End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) 1) =
       finrank 𝕜 A.ker * finrank 𝕜 B.ker + finrank 𝕜 A†.ker * finrank 𝕜 B†.ker := by
-  have := A.kerHermitianDilationEvenEquiv.symm.finiteDimensional
-  have := A.kerHermitianDilationOddEquiv.symm.finiteDimensional
-  have := B.kerHermitianDilationEvenEquiv.symm.finiteDimensional
-  have := B.kerHermitianDilationOddEquiv.symm.finiteDimensional
+  obtain ⟨_, _⟩ := finiteDimensional_ker_and_ker_adjoint (A := A)
+  obtain ⟨_, _⟩ := finiteDimensional_ker_and_ker_adjoint (A := B)
   rw [← (gradedTensorSumKerEvenEquivOfHermitianDilation hA hAd hB hBd hb hc).finrank_eq,
     finrank_prod, finrank_tensorProduct, finrank_tensorProduct]
 
@@ -495,10 +486,8 @@ theorem finrank_ker_gradedTensorSum_inf_eigenspace_neg_one_of_hermitianDilation 
           ((ContinuousLinearMap.id 𝕜 W₀).withLpProdMap 2 (-ContinuousLinearMap.id 𝕜 W₁)) :
             End 𝕜 (Completion (WithLp 2 (V₀ × V₁) ⊗[𝕜] WithLp 2 (W₀ × W₁)))) (-1)) =
       finrank 𝕜 A†.ker * finrank 𝕜 B.ker + finrank 𝕜 A.ker * finrank 𝕜 B†.ker := by
-  have := A.kerHermitianDilationEvenEquiv.symm.finiteDimensional
-  have := A.kerHermitianDilationOddEquiv.symm.finiteDimensional
-  have := B.kerHermitianDilationEvenEquiv.symm.finiteDimensional
-  have := B.kerHermitianDilationOddEquiv.symm.finiteDimensional
+  obtain ⟨_, _⟩ := finiteDimensional_ker_and_ker_adjoint (A := A)
+  obtain ⟨_, _⟩ := finiteDimensional_ker_and_ker_adjoint (A := B)
   rw [← (gradedTensorSumKerOddEquivOfHermitianDilation hA hAd hB hBd hb hc).finrank_eq,
     finrank_prod, finrank_tensorProduct, finrank_tensorProduct]
 
