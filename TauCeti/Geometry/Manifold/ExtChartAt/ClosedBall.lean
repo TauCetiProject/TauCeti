@@ -53,6 +53,8 @@ coordinate expressions converge uniformly near that point together with their de
 * `TauCeti.contMDiffOn_and_tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_of_forall_exists_ball`:
   `C¹` regularity of a limit and convergence of the derivatives in the charts are local, so they
   follow from the corresponding statements on balls about each point.
+* `TauCeti.tendstoLocallyUniformlyOn_fderiv_extChartAt_iUnion`: convergence of the derivatives in
+  a chart to limits agreeing with `v` on open sets glues to convergence on their union.
 
 ## References
 
@@ -291,6 +293,30 @@ theorem contMDiffOn_and_tendstoLocallyUniformlyOn_fderiv_extChartAt_comp_of_fora
     rintro y ⟨hy, hyα⟩
     obtain ⟨r, hr, -, -, hd⟩ := hloc α hα y hy hyα
     exact isOpen_ball.tendstoLocallyUniformlyOn_iff_forall_tendsto.1 hd y (mem_ball_self hr)
+
+omit [IsManifold I 1 M] in
+/-- **Convergence of the derivatives in a chart glues over open sets.** Let `v` agree with `vⱼ` on
+the open set `Sⱼ` of a normed space and be continuous there. If the derivatives of the coordinate
+expressions of maps `Q i` in the chart at `α` converge locally uniformly to those of `vⱼ` on the
+part of `Sⱼ` that `vⱼ` maps into the chart source, then they converge locally uniformly to those of
+`v` on the part of `⋃ⱼ Sⱼ` that `v` maps into the chart source. -/
+theorem tendstoLocallyUniformlyOn_fderiv_extChartAt_iUnion {ι κ : Type*} {l : Filter ι}
+    {S : κ → Set G} (hS : ∀ j, IsOpen (S j)) {v : G → M} {vw : κ → G → M}
+    (hv : ∀ j, EqOn v (vw j) (S j)) (hvC : ∀ j, ContinuousOn v (S j)) {Q : ι → G → M} {α : M}
+    (hd : ∀ j, TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i))
+      (fderiv 𝕜 (extChartAt I α ∘ vw j)) l (S j ∩ vw j ⁻¹' (extChartAt I α).source)) :
+    TendstoLocallyUniformlyOn (fun i ↦ fderiv 𝕜 (extChartAt I α ∘ Q i))
+      (fderiv 𝕜 (extChartAt I α ∘ v)) l ((⋃ j, S j) ∩ v ⁻¹' (extChartAt I α).source) := by
+  rw [iUnion_inter]
+  refine tendstoLocallyUniformlyOn_iUnion
+    (fun j ↦ (hvC j).isOpen_inter_preimage (hS j) (isOpen_extChartAt_source α)) fun j ↦ ?_
+  -- On `Sⱼ`, the parts where `v` and `vⱼ` lie in the chart source agree.
+  have hS' : S j ∩ v ⁻¹' (extChartAt I α).source = S j ∩ vw j ⁻¹' (extChartAt I α).source := by
+    ext y
+    exact and_congr_right fun hy ↦ by rw [mem_preimage, mem_preimage, hv j hy]
+  rw [hS']
+  exact (hd j).congr_right fun y hy ↦ ((eventuallyEq_of_mem ((hS j).mem_nhds hy.1)
+    (hv j)).symm.fun_comp (extChartAt I α)).fderiv_eq (𝕜 := 𝕜)
 
 end TauCeti
 

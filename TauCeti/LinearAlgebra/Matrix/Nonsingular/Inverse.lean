@@ -154,6 +154,22 @@ theorem inv_submatrix_mul_row_eq_single {K ι : Type*} [CommRing K] [Fintype ι]
   · have hz : ∀ b, e b ≠ j := fun b h ↦ hj ⟨b, h⟩
     simp [Matrix.mul_apply, hred, hj, hz, Ne.symm]
 
+/-- Selecting the rows `e` of an invertible matrix `Q` and multiplying by `Q⁻¹` selects the rows
+`e` of the identity matrix. -/
+theorem submatrix_id_mul_nonsing_inv {ι m α : Type*} [Fintype ι] [DecidableEq ι] [CommRing α]
+    {Q : Matrix ι ι α} (hQ : IsUnit Q.det)
+    (e : m → ι) : Q.submatrix e id * Q⁻¹ = (1 : Matrix ι ι α).submatrix e id := by
+  rw [← submatrix_id_id Q⁻¹, ← submatrix_mul _ _ _ _ _ Function.bijective_id,
+    mul_nonsing_inv Q hQ]
+
+
+/-- A principal block with a single index has as inverse the inverse of its only entry. -/
+theorem inv_submatrix_apply_of_subsingleton {ι m K : Type*} [Fintype m] [DecidableEq m]
+    [Subsingleton m] [Field K] (Q : Matrix ι ι K) (e : m → ι) (a b : m) :
+    (Q.submatrix e e)⁻¹ a b = (Q (e a) (e a))⁻¹ := by
+  rw [inv_subsingleton, Subsingleton.elim b a, diagonal_apply_eq, Ring.inverse_eq_inv,
+    submatrix_apply]
+
 /-- **Corner entry of the inverse.** For a square matrix `A` of size `k + 1`, the last diagonal
 entry of `A⁻¹` is `Ring.inverse (det A)` times the leading principal minor of order `k`; over a
 field this is the minor divided by `det A`. Both sides are `0` when `det A` is not a unit. -/
