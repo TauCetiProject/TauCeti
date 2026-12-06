@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Basic
 public import Mathlib.Algebra.Group.Commute.Defs
+import Mathlib.Algebra.Group.Commute.Basic
 
 /-!
 # Basic identities in groups
@@ -29,6 +30,8 @@ public import Mathlib.Algebra.Group.Commute.Defs
 * `Commute.apply_right_of_conj`: if `g` commutes with `h` and a map `T` takes `g * h * g⁻¹` to
   `g * T h * g⁻¹`, then `g` commutes with `T h`. So a map that commutes with conjugation maps
   every centralizer to itself.
+* `Commute.pow_eq_pow_of_mul_inv_pow_eq_one`: if `g` commutes with `h` and `(g * h⁻¹) ^ d = 1`,
+  then `g ^ d = h ^ d`.
 -/
 
 public section
@@ -108,5 +111,10 @@ theorem apply_right_of_conj {T : G → G} (hc : Commute g h)
     (hT : T (g * h * g⁻¹) = g * T h * g⁻¹) : Commute g (T h) := by
   rw [hc.mul_inv_cancel, eq_mul_inv_iff_mul_eq] at hT
   exact (commute_iff_eq _ _).2 hT.symm
+
+/-- If `g` commutes with `h` in a group and `(g * h⁻¹) ^ d = 1`, then `g ^ d = h ^ d`. -/
+theorem pow_eq_pow_of_mul_inv_pow_eq_one {d : ℕ} (hc : Commute g h) (hgh : (g * h⁻¹) ^ d = 1) :
+    g ^ d = h ^ d := by
+  rwa [hc.inv_right.mul_pow, inv_pow, mul_inv_eq_one] at hgh
 
 end Commute
