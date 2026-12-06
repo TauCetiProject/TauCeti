@@ -239,12 +239,13 @@ theorem isNondegenerateChord_iff_linearizedFlowAlong {γ : ℝ → M}
   have hy : timeDependentFlowOf X 0 1 (i₀ y₀) = i₁ y₁ :=
     h₀ ▸ (timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ 0 1).trans h₁
   -- The linearized flow along `γ` at time `1` is the differential of the time-one map at
-  -- `γ 0 = i₀ y₀`.
+  -- `γ 0 = i₀ y₀`. The tangent spaces at `γ 0`, `i₀ y₀`, `γ 1` and `φ_{0,1}(i₀ y₀)` are all `E`
+  -- by definition, so this statement, the `rw [h₀]` below and `hlin` typecheck although their
+  -- maps are stated between tangent spaces at different base points.
   have hΦ : ∀ v : TangentSpace I (γ 0), linearizedFlowAlong hX hγ 1 v =
       mfderiv I I (timeDependentFlowOf X 0 1) (i₀ y₀) v := by
     intro v
-    rw [linearizedFlowAlong_apply]
-    rw [h₀]
+    rw [linearizedFlowAlong_apply, h₀]
   have hlin : ((linearizedFlowAlong hX hγ 1 : TangentSpace I (γ 0) →L[ℝ] TangentSpace I (γ 1)) :
       TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 1)) =
         (mfderiv I I (timeDependentFlowOf X 0 1) (i₀ y₀)).toLinearMap :=
