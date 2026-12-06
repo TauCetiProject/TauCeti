@@ -24,7 +24,7 @@ limit of finite systems, never an infinite or unbounded system at `d = ∞`.
 1. **Positivity** (`geometricGap_pos_of_four_le`): `geometricGap d > 0` for `d ≥ 4`; `d = 4, 5`
    in closed form, `d ≥ 6` by certified Taylor bounds and `Real.pi_gt_d2`, `Real.pi_lt_d2`.
 2. **Szegő limit** (`tendsto_CoherenceConstant`): `C_N(d) → C_N^∞ = √(π²/3 − 2)` along
-   `atTop`, a limit of the finite spaces, not a space at `d = ∞` (`deltaInf_is_limit`);
+   `atTop`, a limit of the finite spaces, not a space at `d = ∞`;
    `deltaInf = C_N^∞ − 1 > 0` since `π > 3`.
 
 ## Main results
@@ -71,11 +71,6 @@ noncomputable def deltaInf : ℝ := CoherenceConstantInf - 1
 noncomputable def deltaSzegoPrincipal (d : ℕ) : ℝ :=
   deltaInf - CoherenceConstantInf / Nreal d
 
-theorem CoherenceConstantSq_closed_form (d : ℕ) :
-    CoherenceConstantSq d =
-      2 * ((d : ℝ) - 1) / (Nreal d * Real.cos (theta d) ^ 2) *
-        (((Nreal d ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1) := rfl
-
 /-- The closed form through `sinc`, without the apparent singularity. -/
 theorem CoherenceConstantSq_sinc_form (d : ℕ) :
     CoherenceConstantSq d =
@@ -93,13 +88,11 @@ theorem CoherenceConstantSq_sinc_form (d : ℕ) :
   field_simp
   ring
 
-theorem Nreal_tendsto_atTop : Tendsto Nreal atTop atTop := by
-  unfold Nreal
-  exact tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop
+private theorem Nreal_tendsto_atTop : Tendsto Nreal atTop atTop :=
+  tendsto_atTop_add_const_right atTop 1 tendsto_natCast_atTop_atTop
 
-theorem theta_tendsto_zero : Tendsto theta atTop (𝓝 0) := by
-  unfold theta
-  exact Nreal_tendsto_atTop.const_div_atTop π
+private theorem theta_tendsto_zero : Tendsto theta atTop (𝓝 0) :=
+  Nreal_tendsto_atTop.const_div_atTop π
 
 private theorem CoherenceConstantSq_sinc_tendsto :
     Tendsto
@@ -159,11 +152,6 @@ theorem tendsto_CoherenceConstant : Tendsto CoherenceConstant atTop (𝓝 Cohere
   unfold CoherenceConstant CoherenceConstantInf
   exact Real.continuous_sqrt.continuousAt.tendsto.comp tendsto_CoherenceConstantSq
 
-/-- The Szegő limit of `C_N`, under its citation name. -/
-theorem szego_limit_CoherenceConstant : Tendsto CoherenceConstant atTop (𝓝
-    CoherenceConstantInf) :=
-  tendsto_CoherenceConstant
-
 /-- The geometric gap converges to `δ_∞`. -/
 theorem tendsto_geometricGap :
     Tendsto geometricGap atTop (𝓝 deltaInf) := by
@@ -180,13 +168,7 @@ theorem deltaInf_pos : 0 < deltaInf := by
   rw [Real.sqrt_one] at hs
   linarith
 
-/-- `δ_∞` is a limit of finite gaps, not the gap of a space: the gaps converge to
-`δ_∞ = C_N^∞ − 1 > 0`. -/
-theorem deltaInf_is_limit :
-    Tendsto geometricGap atTop (𝓝 deltaInf) ∧ deltaInf = CoherenceConstantInf - 1 ∧ 0 < deltaInf :=
-  ⟨tendsto_geometricGap, rfl, deltaInf_pos⟩
-
-theorem CoherenceConstantInf_pos : 0 < CoherenceConstantInf := by
+private theorem CoherenceConstantInf_pos : 0 < CoherenceConstantInf := by
   have h := deltaInf_pos
   unfold deltaInf at h
   linarith
@@ -241,9 +223,7 @@ theorem CoherenceConstantSq_four_eq : CoherenceConstantSq 4 = (99 - 42 * √5) /
   have hcos2 : cos (π / 5)^2 = (3 + √5) / 8 := by
     rw [hc0]; ring_nf; simp [hs5]; ring
   have hsin2 : sin (π / 5)^2 = (5 - √5) / 8 := by
-    have : sin (π / 5)^2 = 1 - cos (π / 5)^2 := by
-      rw [← sin_sq_add_cos_sq (π / 5)]; ring
-    rw [this, hcos2]; ring
+    rw [Real.sin_sq, hcos2]; ring
   rw [hcos2, hsin2]
   ring_nf; field_simp; ring_nf; simp [hs5]; ring
 
@@ -279,9 +259,7 @@ theorem CoherenceConstantSq_eq_cos_form (d : ℕ) (hd : 2 ≤ d)
           (((d : ℝ) + 1) ^ 2 + 2) * cos (π / ((d : ℝ) + 1)) ^ 2) := by
   set N := (d : ℝ) + 1
   set c := cos (π / N) ^ 2
-  have hs : sin (π / N) ^ 2 = 1 - c := by
-    have := sin_sq_add_cos_sq (π / N)
-    simp only [c] at *; linarith
+  have hs : sin (π / N) ^ 2 = 1 - c := Real.sin_sq (π / N)
   have hcos_ne' : cos (π / N) ≠ 0 := by simpa [N] using hcos_ne
   simp only [CoherenceConstantSq, Nreal, theta]
   change
@@ -432,8 +410,7 @@ theorem cos_sq_bound_of_seven_le (N : ℝ) (hN : (7 : ℝ) ≤ N) :
   have hcos2 : cos θ ^ 2 < 1 - s0 ^ 2 := by
     have hsq : s0^2 < sin θ ^ 2 :=
       pow_lt_pow_left₀ hsin hs0pos.le (by norm_num)
-    have : cos θ ^ 2 = 1 - sin θ ^ 2 := by
-      rw [← sin_sq_add_cos_sq θ]; ring
+    rw [Real.cos_sq']
     linarith
   have hfac_s0lo_pos : 0 ≤ 1 - ((315 : ℝ)/100 / N)^2 / 6 := by
     have hle : ((315 : ℝ)/100 / N)^2 / 6 ≤ ((315 : ℝ)/100 / 7)^2 / 6 := by
