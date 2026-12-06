@@ -27,6 +27,8 @@ of the group algebra over any commutative ring `R` mapping to `k`. The rationali
 ## Main definitions
 
 * `MonoidAlgebra.tensorAlgEquiv`: the `R`-algebra isomorphism `R[G] ⊗[R] S ≃ₐ[R] S[G]`.
+* `MonoidAlgebra.tensorCommAlgEquiv`: the `R`-algebra isomorphism `S ⊗[R] R[G] ≃ₐ[R] S[G]`,
+  with the tensor factors in the other order.
 
 ## Main results
 
@@ -92,6 +94,19 @@ theorem tensorAlgEquiv_tmul (x : MonoidAlgebra R G) (s : S) :
 theorem tensorAlgEquiv_symm_single (m : G) (s : S) :
     (tensorAlgEquiv R S G).symm (single m s) = single m 1 ⊗ₜ s :=
   (AlgEquiv.symm_apply_eq _).mpr (by simp)
+
+/-- **Base change of a monoid algebra, with the tensor factors commuted.** For an
+`R`-algebra `S`, the base change `S ⊗[R] R[G]` of the monoid algebra of an arbitrary
+monoid `G` is the monoid algebra `S[G]`: swap the tensor factors and apply
+`tensorAlgEquiv`. -/
+noncomputable def tensorCommAlgEquiv : S ⊗[R] MonoidAlgebra R G ≃ₐ[R] MonoidAlgebra S G :=
+  (Algebra.TensorProduct.comm R (MonoidAlgebra R G) S).symm.trans (tensorAlgEquiv R S G)
+
+@[simp]
+theorem tensorCommAlgEquiv_tmul (s : S) (x : MonoidAlgebra R G) :
+    tensorCommAlgEquiv R S G (s ⊗ₜ x) = s • mapAlgHom G (Algebra.ofId R S) x := by
+  rw [tensorCommAlgEquiv, AlgEquiv.trans_apply, Algebra.TensorProduct.comm_symm_tmul,
+    tensorAlgEquiv_tmul]
 
 end Equiv
 
