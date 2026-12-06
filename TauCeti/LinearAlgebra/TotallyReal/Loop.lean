@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import TauCeti.LinearAlgebra.TotallyReal.Complex
 import Mathlib.Analysis.Normed.Operator.BoundedLinearMaps
+import TauCeti.Analysis.Complex.FixedLine
 
 /-!
 # Loops of totally real subspaces
@@ -36,6 +37,8 @@ operators.
   `-L₀ = L₀`.
 * `TauCeti.TotallyRealLoop.rotationZPow`: the `k`-fold half-turn `t ↦ e^{iπkt} L₀` for an integer
   `k`, which closes up since `e^{iπk} = ±1`.
+* `TauCeti.TotallyRealLoop.mem_rotationZPow_span_one_iff`: at the point `e^{2πit}` of the unit
+  circle, the `k`-fold half-turn of the real line `ℝ ⊆ ℂ` is the line `v = e^{2πit} ^ k * conj v`.
 
 ## References
 
@@ -47,7 +50,7 @@ operators.
 public section
 
 open Real
-open scoped unitInterval
+open scoped ComplexConjugate unitInterval
 
 namespace TauCeti
 
@@ -262,6 +265,26 @@ theorem rotationZPow_apply {L₀ : Submodule ℝ E}
     rotationZPow hL₀ k t = L₀.map
       ((LinearMap.lsmul ℂ E (Complex.exp ((π * k * t : ℝ) * Complex.I))).restrictScalars ℝ) :=
   (rfl)
+
+/-- At the point `e^{2πit}` of the unit circle, the `k`-fold half-turn of the real line is the line
+`{v | v = e^{2πit} ^ k * conj v}` of the rotating-line boundary condition. -/
+theorem mem_rotationZPow_span_one_iff (k : ℤ) (t : I) {v : ℂ} :
+    v ∈ rotationZPow isMaximalTotallyReal_span_one k t ↔
+      v = Complex.exp (2 * π * t * Complex.I) ^ k * conj v := by
+  set r := Complex.exp ((π * k * t : ℝ) * Complex.I)
+  have hrr : r * r = Complex.exp (2 * π * t * Complex.I) ^ k := by
+    rw [← Complex.exp_add, ← Complex.exp_intCast_mul]
+    congr 1
+    push_cast
+    ring
+  rw [← hrr, eq_mul_mul_conj_iff_exists_mul_ofReal (Complex.norm_exp_ofReal_mul_I _),
+    rotationZPow_apply, Submodule.mem_map]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    obtain ⟨a, rfl⟩ := Submodule.mem_span_singleton.1 hy
+    exact ⟨a, by simp [mul_comm]⟩
+  · rintro ⟨a, rfl⟩
+    exact ⟨(a : ℂ), Submodule.mem_span_singleton.2 ⟨a, by simp⟩, by simp [mul_comm]⟩
 
 /-- The single half-turn is the half-turn `TauCeti.TotallyRealLoop.rotation`. -/
 @[simp]
