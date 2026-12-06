@@ -11,6 +11,8 @@ public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
 
+import Mathlib.RingTheory.AdicCompletion.Algebra
+import Mathlib.RingTheory.AdicCompletion.LocalRing
 import TauCeti.RingTheory.AdicCompletion.Algebra
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 
@@ -29,7 +31,8 @@ For an `R`-algebra `S` and `J = I.map (algebraMap R S)`, completed base change
 `A ↦ (S ⊗[R] A)^∧` (`CommAlgCat.completedExtendScalars`) is left adjoint to restriction of scalars
 `CommAlgCat.AdicCompleteAlg.restrictScalars` (`CommAlgCat.completedExtendRestrictScalarsAdj`), and
 when `I = Ideal.span {a}` and `S` is flat over `R`, it preserves `IsSMulRegular _ a`
-(`CommAlgCat.completedExtendScalars_isSMulRegular`).
+(`CommAlgCat.isSMulRegular_adicCompletion_extendScalars` and
+`CommAlgCat.isSMulRegular_completedExtendScalars_obj`).
 
 ## Provenance
 
@@ -47,6 +50,15 @@ open scoped TensorProduct
 
 universe u v w
 
+/-- An `R`-algebra homomorphism `f : A →ₐ[R] B` carries the extension of an ideal `I : Ideal R`
+to `A` into the extension of `I` to `B`. -/
+theorem Ideal.map_algebraMap_le_comap {R A B : Type*} [CommSemiring R] [CommSemiring A]
+    [CommSemiring B] [Algebra R A] [Algebra R B] (I : Ideal R) (f : A →ₐ[R] B) :
+    I.map (algebraMap R A) ≤ (I.map (algebraMap R B)).comap f :=
+  Ideal.map_le_iff_le_comap.mpr fun r hr ↦ by
+    simpa only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes] using
+      Ideal.mem_map_of_mem _ hr
+
 namespace CommAlgCat
 
 section AdicCompletionFunctor
@@ -57,13 +69,21 @@ variable (R : Type u) [CommRing R] (I : Ideal R)
 `AdicCompletion (I.map (algebraMap R A)) A`. -/
 noncomputable abbrev adicCompletion : CommAlgCat.{w} R ⥤ CommAlgCat.{w} R where
   obj A := of R (AdicCompletion (I.map (algebraMap R A)) A)
-  map {A B} f := ofHom <| AdicCompletion.mapₐ f.hom <| by
-    rw [Ideal.map_le_iff_le_comap]
-    intro r hr
-    rw [Ideal.mem_comap, Ideal.mem_comap, AlgHom.commutes]
-    exact Ideal.mem_map_of_mem _ hr
+  map f := ofHom <| AdicCompletion.mapₐ f.hom (Ideal.map_algebraMap_le_comap I f.hom)
   map_id _ := hom_ext (AdicCompletion.mapₐ_id _)
   map_comp _ _ := hom_ext (AdicCompletion.mapₐ_comp _ _ _ _).symm
+
+/-- Object action of `adicCompletion`. -/
+theorem adicCompletion_obj (A : CommAlgCat.{w} R) :
+    (adicCompletion.{u, w} R I).obj A = of R (AdicCompletion (I.map (algebraMap R A)) A) :=
+  (rfl)
+
+/-- Morphism action of `adicCompletion`. -/
+@[simp]
+theorem adicCompletion_map_hom {A B : CommAlgCat.{w} R} (f : A ⟶ B) :
+    ((adicCompletion.{u, w} R I).map f).hom =
+      AdicCompletion.mapₐ f.hom (Ideal.map_algebraMap_le_comap I f.hom) :=
+  (rfl)
 
 /-- The canonical natural transformation `A ⟶ AdicCompletion (I.map (algebraMap R A)) A`. -/
 noncomputable def adicCompletionOf : 𝟭 (CommAlgCat.{w} R) ⟶ adicCompletion.{u, w} R I where
@@ -71,35 +91,23 @@ noncomputable def adicCompletionOf : 𝟭 (CommAlgCat.{w} R) ⟶ adicCompletion.
   naturality _ _ f := hom_ext <| AlgHom.ext fun x ↦ (AdicCompletion.mapₐ_of f.hom _ x).symm
 
 /-- `adicCompletionOf` evaluates to `AdicCompletion.of`. -/
-lemma adicCompletionOf_app_hom (A : CommAlgCat.{w} R) (x : A) :
+@[simp]
+theorem adicCompletionOf_app_hom (A : CommAlgCat.{w} R) (x : A) :
     ((adicCompletionOf.{u, w} R I).app A).hom x =
       AdicCompletion.of (I.map (algebraMap R A)) A x :=
   (rfl)
 
 /-- For a finitely generated ideal `I : Ideal R`, the `I`-adic completion of `A` is complete for the
 extended ideal `I.map (algebraMap R A^∧)`. -/
-lemma isAdicComplete_adicCompletion (hI : I.FG) (A : CommAlgCat.{w} R) :
+theorem isAdicComplete_adicCompletion (hI : I.FG) (A : CommAlgCat.{w} R) :
     IsAdicComplete (I.map (algebraMap R ((adicCompletion.{u, w} R I).obj A)))
       ((adicCompletion.{u, w} R I).obj A) := by
   let I_A : Ideal A := I.map (algebraMap R A)
-  have hbase : IsAdicComplete I_A (AdicCompletion I_A A) := AdicCompletion.isAdicComplete (hI.map _)
   have hmap : I.map (algebraMap R (AdicCompletion I_A A)) =
       I_A.map (algebraMap A (AdicCompletion I_A A)) := by
     rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
-  have hsmul (n : ℕ) (x : AdicCompletion I_A A) :
-      x ∈ ((I_A.map (algebraMap A (AdicCompletion I_A A))) ^ n • ⊤ :
-          Submodule (AdicCompletion I_A A) (AdicCompletion I_A A)) ↔
-        x ∈ (I_A ^ n • ⊤ : Submodule A (AdicCompletion I_A A)) := by
-    rw [← Ideal.map_pow, ← Submodule.restrictScalars_mem A, Ideal.smul_restrictScalars,
-      Submodule.restrictScalars_top]
   rw [hmap]
-  exact
-    { toIsHausdorff := ⟨fun x hx ↦ hbase.toIsHausdorff.haus' x fun n ↦
-        SModEq.zero.mpr ((hsmul n x).mp (SModEq.zero.mp (hx n)))⟩
-      toIsPrecomplete := ⟨fun f hf ↦ by
-        obtain ⟨L, hL⟩ := hbase.toIsPrecomplete.prec' f fun {m n} hmn ↦
-          SModEq.sub_mem.mpr ((hsmul m _).mp (SModEq.sub_mem.mp (hf hmn)))
-        exact ⟨L, fun n ↦ SModEq.sub_mem.mpr ((hsmul n _).mpr (SModEq.sub_mem.mp (hL n)))⟩⟩ }
+  exact AdicCompletion.isAdicComplete_self I_A (hI.map _)
 
 /-- Universal property of `I`-adic completion: for finitely generated `I` and `I`-adically complete
 `B`, precomposition with `A ⟶ A^∧` gives `(A^∧ ⟶ B) ≃ (A ⟶ B)`. -/
@@ -108,37 +116,51 @@ noncomputable def adicCompletionHomEquiv (hI : I.FG) (A B : CommAlgCat.{w} R)
     ((adicCompletion.{u, w} R I).obj A ⟶ B) ≃ (A ⟶ B) where
   toFun g := (adicCompletionOf.{u, w} R I).app A ≫ g
   invFun f :=
-    let e : B ≃ₐ[R] AdicCompletion (I.map (algebraMap R B)) B :=
-      AlgEquiv.ofBijective (IsScalarTower.toAlgHom R B _)
-        ⟨AdicCompletion.of_injective _ B, AdicCompletion.of_surjective _ B⟩
-    (adicCompletion.{u, w} R I).map f ≫ ofHom e.symm.toAlgHom
+    (adicCompletion.{u, w} R I).map f ≫
+      ofHom ((AdicCompletion.ofAlgEquiv (I.map (algebraMap R B))).symm.toAlgHom.restrictScalars R)
   left_inv g := by
     apply hom_ext; apply AlgHom.toRingHom_injective
     refine AdicCompletion.ringHom_ext (J := I.map (algebraMap R B))
       (hI.map (algebraMap R A)) ?_ ?_ ?_
-    · rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq, Ideal.map_le_iff_le_comap]
-      exact fun r hr ↦ by
-        simpa only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes] using
-          Ideal.mem_map_of_mem _ hr
-    · rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq, Ideal.map_le_iff_le_comap]
-      exact fun r hr ↦ by
-        simpa only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes] using
-          Ideal.mem_map_of_mem _ hr
+    · rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+      exact Ideal.map_algebraMap_le_comap I _
+    · rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+      exact Ideal.map_algebraMap_le_comap I _
     · ext x
       simp only [RingHom.comp_apply, RingHom.coe_coe, hom_comp, AlgHom.comp_apply,
-        AdicCompletion.algebraMap_apply, hom_ofHom, AlgEquiv.coe_toAlgHom]
-      rw [AdicCompletion.mapₐ_of, AlgHom.comp_apply, adicCompletionOf_app_hom]
-      exact AlgEquiv.symm_apply_apply _ _
+        AdicCompletion.algebraMap_apply, hom_ofHom, AlgHom.coe_restrictScalars',
+        AlgEquiv.coe_toAlgHom, AdicCompletion.mapₐ_of]
+      exact AdicCompletion.ofAlgEquiv_symm_of (I.map (algebraMap R B)) (g.hom _)
   right_inv f := hom_ext <| AlgHom.ext fun x ↦ by
-    simp only [hom_comp, AlgHom.comp_apply, hom_ofHom, AlgEquiv.coe_toAlgHom]
+    simp only [hom_comp, AlgHom.comp_apply, hom_ofHom, AlgHom.coe_restrictScalars',
+      AlgEquiv.coe_toAlgHom]
     rw [adicCompletionOf_app_hom, AdicCompletion.mapₐ_of]
-    exact AlgEquiv.symm_apply_apply _ _
+    exact AdicCompletion.ofAlgEquiv_symm_of (I.map (algebraMap R B)) (f.hom x)
 
 @[simp]
-lemma adicCompletionHomEquiv_apply (hI : I.FG) (A B : CommAlgCat.{w} R)
+theorem adicCompletionHomEquiv_apply (hI : I.FG) (A B : CommAlgCat.{w} R)
     [IsAdicComplete (I.map (algebraMap R B)) B] (g : (adicCompletion.{u, w} R I).obj A ⟶ B) :
     adicCompletionHomEquiv R I hI A B g = (adicCompletionOf.{u, w} R I).app A ≫ g :=
   (rfl)
+
+/-- Composing the canonical completion map with the inverse of `adicCompletionHomEquiv` recovers
+the original morphism. -/
+@[simp]
+theorem adicCompletionHomEquiv_symm_comp (hI : I.FG) (A B : CommAlgCat.{w} R)
+    [IsAdicComplete (I.map (algebraMap R B)) B] (f : A ⟶ B) :
+    (adicCompletionOf.{u, w} R I).app A ≫ (adicCompletionHomEquiv R I hI A B).symm f = f :=
+  (adicCompletionHomEquiv R I hI A B).apply_symm_apply f
+
+/-- Element-level characterization of `(adicCompletionHomEquiv R I hI A B).symm f` on
+`AdicCompletion.of`. -/
+@[simp]
+theorem adicCompletionHomEquiv_symm_apply_of (hI : I.FG) (A B : CommAlgCat.{w} R)
+    [IsAdicComplete (I.map (algebraMap R B)) B] (f : A ⟶ B) (x : A) :
+    ((adicCompletionHomEquiv R I hI A B).symm f).hom
+      (AdicCompletion.of (I.map (algebraMap R A)) A x) = f.hom x := by
+  have h := congrArg (fun h : A ⟶ B ↦ h.hom x) (adicCompletionHomEquiv_symm_comp R I hI A B f)
+  rw [hom_comp, AlgHom.comp_apply, adicCompletionOf_app_hom] at h
+  exact h
 
 /-- The full subcategory of `CommAlgCat R` consisting of `I`-adically complete `R`-algebras. -/
 abbrev AdicCompleteAlg : Type (max u (w + 1)) :=
@@ -164,17 +186,34 @@ noncomputable def adicCompletionAdj (hI : I.FG) :
           right_inv := fun _ ↦ Equiv.apply_symm_apply _ _ }
       homEquiv_naturality_left_symm := fun {A A' B} f g ↦ by
         have : IsAdicComplete (I.map (algebraMap R B.obj)) B.obj := B.property
-        have hmap : ((adicCompletionToComplete.{u, w} R I hI).map f).hom =
-            (adicCompletion.{u, w} R I).map f := rfl
         apply InducedCategory.hom_ext
         apply (adicCompletionHomEquiv R I hI A B.obj).injective
-        dsimp only [Equiv.coe_fn_symm_mk]
-        rw [ObjectProperty.homMk_hom, Equiv.apply_symm_apply, adicCompletionHomEquiv_apply,
-          ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.homMk_hom, hmap,
+        simp only [Equiv.coe_fn_symm_mk, ObjectProperty.FullSubcategory.comp_hom,
+          ObjectProperty.homMk_hom, ObjectProperty.lift_map]
+        rw [Equiv.apply_symm_apply, adicCompletionHomEquiv_apply,
           ← (adicCompletionOf.{u, w} R I).naturality_assoc f,
-          ← adicCompletionHomEquiv_apply R I hI A' B.obj, Equiv.apply_symm_apply]
-        rfl
-      homEquiv_naturality_right := fun _ _ ↦ rfl }
+          adicCompletionHomEquiv_symm_comp, Functor.id_map]
+      homEquiv_naturality_right := fun {A B B'} f g ↦ by
+        have : IsAdicComplete (I.map (algebraMap R B.obj)) B.obj := B.property
+        have : IsAdicComplete (I.map (algebraMap R B'.obj)) B'.obj := B'.property
+        simp only [Equiv.coe_fn_mk, ObjectProperty.FullSubcategory.comp_hom, ObjectProperty.ι_map]
+        rw [adicCompletionHomEquiv_apply, adicCompletionHomEquiv_apply, Category.assoc] }
+
+/-- Evaluation of the hom-set equivalence of `adicCompletionAdj`. -/
+@[simp]
+theorem adicCompletionAdj_homEquiv_apply (hI : I.FG) (A : CommAlgCat.{w} R)
+    (B : AdicCompleteAlg.{u, w} R I)
+    (f : (adicCompletionToComplete.{u, w} R I hI).obj A ⟶ B) :
+    (adicCompletionAdj.{u, w} R I hI).homEquiv A B f =
+      (adicCompletionOf.{u, w} R I).app A ≫ f.hom :=
+  (rfl)
+
+/-- The unit of `adicCompletionAdj` is `adicCompletionOf`. -/
+@[simp]
+theorem adicCompletionAdj_unit_app (hI : I.FG) (A : CommAlgCat.{w} R) :
+    (adicCompletionAdj.{u, w} R I hI).unit.app A = (adicCompletionOf.{u, w} R I).app A := by
+  rw [← Adjunction.homEquiv_id, adicCompletionAdj_homEquiv_apply]
+  simp
 
 end AdicCompletionFunctor
 
@@ -189,8 +228,27 @@ noncomputable abbrev AdicCompleteAlg.restrictScalars :
   ObjectProperty.lift _ (ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars (algebraMap R S))
     fun B ↦ by
       have hmap : I.map (algebraMap R ((CommAlgCat.restrictScalars (algebraMap R S)).obj B.obj)) =
-          (I.map (algebraMap R S)).map (algebraMap S B.obj) := by rw [Ideal.map_map]; rfl
+          (I.map (algebraMap R S)).map (algebraMap S B.obj) := by
+        rw [Ideal.map_map]
+        -- `algebraMap R` on `CommAlgCat.restrictScalars (algebraMap R S)` is `comp` with `R → S`
+        rfl
       simpa only [Functor.comp_obj, ObjectProperty.ι_obj, hmap] using B.property
+
+/-- Underlying object of `AdicCompleteAlg.restrictScalars`. -/
+@[simp]
+theorem AdicCompleteAlg.restrictScalars_obj_obj
+    (B : AdicCompleteAlg.{v, w} S (I.map (algebraMap R S))) :
+    ((AdicCompleteAlg.restrictScalars.{u, v, w} R S I).obj B).obj =
+      (CommAlgCat.restrictScalars (algebraMap R S)).obj B.obj :=
+  (rfl)
+
+/-- Underlying morphism of `AdicCompleteAlg.restrictScalars`. -/
+@[simp]
+theorem AdicCompleteAlg.restrictScalars_map_hom
+    {B B' : AdicCompleteAlg.{v, w} S (I.map (algebraMap R S))} (f : B ⟶ B') :
+    ((AdicCompleteAlg.restrictScalars.{u, v, w} R S I).map f).hom =
+      (CommAlgCat.restrictScalars (algebraMap R S)).map f.hom :=
+  (rfl)
 
 /-- Completed base change `A ↦ (S ⊗[R] A)^∧` on adically complete algebras. -/
 noncomputable abbrev completedExtendScalars (hI : I.FG) :
@@ -198,6 +256,15 @@ noncomputable abbrev completedExtendScalars (hI : I.FG) :
       AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)) :=
   ObjectProperty.ι _ ⋙ extendScalars.{u, v, max v w} R S ⋙
     adicCompletionToComplete.{v, max v w} S (I.map (algebraMap R S)) (hI.map _)
+
+/-- Underlying object of `completedExtendScalars`. -/
+@[simp]
+theorem completedExtendScalars_obj_obj (hI : I.FG)
+    (A : AdicCompleteAlg.{u, max v w} R I) :
+    ((completedExtendScalars.{u, v, w} R S I hI).obj A).obj =
+      (adicCompletion.{v, max v w} S (I.map (algebraMap R S))).obj
+        ((extendScalars.{u, v, max v w} R S).obj A.obj) :=
+  (rfl)
 
 /-- Completed base change is left adjoint to restriction of scalars on adically complete
 commutative algebras. -/
@@ -216,31 +283,54 @@ noncomputable def completedExtendRestrictScalarsAdj (hI : I.FG) :
       homEquiv_naturality_right := fun f g ↦
         InducedCategory.hom_ext (adj.homEquiv_naturality_right f g) }
 
-/-- Over a flat `R`-algebra `S`, completed base change for a principal ideal `(a)` preserves
-`a`-torsion-freeness. -/
-lemma completedExtendScalars_isSMulRegular [Module.Flat R S] (a : R)
-    (hI : (Ideal.span {a}).FG := ⟨{a}, by rw [Finset.coe_singleton]⟩)
-    (A : AdicCompleteAlg.{u, max v w} R (Ideal.span {a})) (hA : IsSMulRegular A.obj a) :
+/-- Element-level evaluation of the hom-set equivalence of `completedExtendRestrictScalarsAdj`. -/
+@[simp]
+theorem completedExtendRestrictScalarsAdj_homEquiv_apply_hom (hI : I.FG)
+    (A : AdicCompleteAlg.{u, max v w} R I)
+    (B : AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)))
+    (f : (completedExtendScalars.{u, v, w} R S I hI).obj A ⟶ B) (x : A.obj) :
+    (((completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B f).hom).hom x =
+      f.hom.hom (AdicCompletion.of _ _ (1 ⊗ₜ[R] x)) := by
+  simp only [completedExtendRestrictScalarsAdj, Adjunction.mkOfHomEquiv_homEquiv,
+    Equiv.coe_fn_mk, ObjectProperty.homMk_hom, Adjunction.comp_homEquiv, Equiv.trans_apply,
+    extendRestrictScalarsAdj_homEquiv]
+  rw [extendScalarsHomEquiv_apply, adicCompletionAdj_homEquiv_apply, hom_comp, AlgHom.comp_apply,
+    adicCompletionOf_app_hom]
+  rfl
+
+/-- Over a flat `R`-algebra `S`, completed base change `A ↦ (S ⊗[R] A)^∧` for a principal ideal
+`(a)` preserves `a`-torsion-freeness for any `A : CommAlgCat R`. -/
+theorem isSMulRegular_adicCompletion_extendScalars [Module.Flat R S] (a : R)
+    (A : CommAlgCat.{max v w} R) (hA : IsSMulRegular A a) :
     IsSMulRegular
-      ((completedExtendScalars.{u, v, w} R S (Ideal.span {a}) hI).obj A).obj
+      ((adicCompletion.{v, max v w} S ((Ideal.span {a}).map (algebraMap R S))).obj
+        ((extendScalars.{u, v, max v w} R S).obj A))
       (algebraMap R S a) := by
-  let a' : S ⊗[R] A.obj := algebraMap S (S ⊗[R] A.obj) (algebraMap R S a)
+  let a' : S ⊗[R] A := algebraMap S (S ⊗[R] A) (algebraMap R S a)
   have hspan : ((Ideal.span {a}).map (algebraMap R S)).map
-      (algebraMap S (S ⊗[R] A.obj)) = Ideal.span {a'} := by
+      (algebraMap S (S ⊗[R] A)) = Ideal.span {a'} := by
     rw [Ideal.map_span, Set.image_singleton, Ideal.map_span, Set.image_singleton]
-  have hten : IsSMulRegular (S ⊗[R] A.obj) a' := fun x y hxy ↦ hA.lTensor S <| by
-    simpa only [a', Algebra.smul_def, IsScalarTower.algebraMap_apply R S (S ⊗[R] A.obj),
-      Algebra.algebraMap_self, RingHom.id_apply, smul_eq_mul] using hxy
-  have hcpl : IsSMulRegular (AdicCompletion (Ideal.span {a'}) (S ⊗[R] A.obj)) a' :=
+  have hten : IsSMulRegular (S ⊗[R] A) a' :=
+    (isSMulRegular_algebraMap_iff (A := S ⊗[R] A)).mpr
+      ((isSMulRegular_algebraMap_iff (A := S)).mpr (hA.lTensor S))
+  have hcpl : IsSMulRegular (AdicCompletion (Ideal.span {a'}) (S ⊗[R] A)) a' :=
     hten.adicCompletion
   have hgoal : IsSMulRegular
       (AdicCompletion (((Ideal.span {a}).map (algebraMap R S)).map
-        (algebraMap S (S ⊗[R] A.obj))) (S ⊗[R] A.obj)) (algebraMap R S a) := by
+        (algebraMap S (S ⊗[R] A))) (S ⊗[R] A)) (algebraMap R S a) := by
     rw [hspan]
-    exact fun x y hxy ↦ hcpl <| by
-      simpa only [a', Algebra.smul_def, IsScalarTower.algebraMap_apply S (S ⊗[R] A.obj)
-        (AdicCompletion (Ideal.span {a'}) (S ⊗[R] A.obj))] using hxy
+    exact (isSMulRegular_algebraMap_iff (A := S ⊗[R] A)).mp hcpl
   exact hgoal
+
+/-- Over a flat `R`-algebra `S`, `completedExtendScalars` for a principal ideal `(a)` preserves
+`a`-torsion-freeness on `AdicCompleteAlg R (Ideal.span {a})`. -/
+theorem isSMulRegular_completedExtendScalars_obj [Module.Flat R S] (a : R)
+    (A : AdicCompleteAlg.{u, max v w} R (Ideal.span {a})) (hA : IsSMulRegular A.obj a) :
+    IsSMulRegular
+      ((completedExtendScalars.{u, v, w} R S (Ideal.span {a}) (Submodule.fg_span_singleton a)).obj
+        A).obj
+      (algebraMap R S a) :=
+  isSMulRegular_adicCompletion_extendScalars R S a A.obj hA
 
 end CompletedBaseChange
 
