@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
@@ -45,6 +48,11 @@ displacement `φ t • e` small enough along `J`, then the variation is `C^n` on
 * `TauCeti.Manifold.exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source` and
   `TauCeti.Manifold.eventually_forall_add_smul_mem_extChartAt_target`: a curve stays in a chart
   near an interior parameter, and small displacements of it stay in the chart target.
+* `TauCeti.Manifold.eventually_forall_mem_extChartAt_source_and_mdifferentiableAt`: the nearby
+  curves of a `C¹` family starting in a chart along a compact set stay in it and are
+  differentiable.
+* `TauCeti.Manifold.curveVelocityLift_eq_extChartAt_tangent_symm`: the velocity of a curve of a
+  `C¹` family, read in a tangent-bundle chart, from the partial derivative of the chart family.
 * `TauCeti.Manifold.curveVelocityLift_chartVariation_of_notMem_tsupport` and
   `TauCeti.Manifold.extChartAt_tangent_curveVelocityLift_chartVariation`: the velocity of a chart
   variation, equal to that of `γ` off the support of the profile and, in a tangent-bundle chart,
@@ -94,6 +102,42 @@ theorem exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source
   obtain ⟨δ, hδ, hsub⟩ := Metric.mem_nhds_iff.mp (inter_mem (isOpen_Ioo.mem_nhds ht₀)
     (hγ.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) x₀).mem_nhds hsrc)))
   exact ⟨δ / 2, half_pos hδ, (closedBall_subset_ball (half_lt_self hδ)).trans hsub⟩
+
+/-- Near `s₀`, the curves of a `C¹` family `F` whose curve `F s₀` lies in the source of the
+extended chart at `x₀` along a compact set `K` stay in that source along `K`, and are
+differentiable there. -/
+theorem eventually_forall_mem_extChartAt_source_and_mdifferentiableAt [IsManifold I 1 M]
+    {F : ℝ → ℝ → M} {s₀ : ℝ} {K : Set ℝ} (hK : IsCompact K)
+    (hF : ∀ t ∈ K, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.1 z.2) (s₀, t))
+    (hsrc : ∀ t ∈ K, F s₀ t ∈ (extChartAt I x₀).source) :
+    ∀ᶠ s in 𝓝 s₀, ∀ t ∈ K,
+      F s t ∈ (extChartAt I x₀).source ∧ MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t := by
+  have hmem : ∀ᶠ s in 𝓝 s₀, ∀ t ∈ K, F s t ∈ (extChartAt I x₀).source :=
+    hK.eventually_forall_of_forall_eventually fun t ht ↦
+      (hF t ht).continuousAt.preimage_mem_nhds
+        ((isOpen_extChartAt_source (I := I) x₀).mem_nhds (hsrc t ht))
+  filter_upwards [hmem, eventually_mdifferentiableAt_slice hK hF] with s hs hs' t ht
+  exact ⟨hs t ht, hs' t ht⟩
+
+/-- **The velocity of a curve of a family, read in a chart.** At a point `(s, t)` where a family
+`F` of curves is jointly `C¹` and lies in the source of the extended chart `ψ` at `w₀.proj`, the
+velocity `(F s)'(t)` is the tangent vector with coordinates `(ψ (F s t), ∂_t (ψ ∘ F)(s, t))` in the
+tangent-bundle chart `Φ` at `w₀`. -/
+theorem curveVelocityLift_eq_extChartAt_tangent_symm [IsManifold I 1 M] {F : ℝ → ℝ → M}
+    {s t : ℝ} (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.1 z.2) (s, t))
+    (w₀ : TangentBundle I M) (hsrc : F s t ∈ (extChartAt I w₀.proj).source) :
+    curveVelocityLift I (F s) t =
+      (extChartAt I.tangent w₀).symm (extChartAt I w₀.proj (F s t),
+        fderiv ℝ (fun z : ℝ × ℝ ↦ extChartAt I w₀.proj (F z.1 z.2)) (s, t) (0, 1)) := by
+  have hQ : DifferentiableAt ℝ (fun z : ℝ × ℝ ↦ extChartAt I w₀.proj (F z.1 z.2)) (s, t) :=
+    (hF.contDiffAt_extChartAt_comp hsrc).differentiableAt one_ne_zero
+  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t := hF.mdifferentiableAt_slice_right one_ne_zero
+  have hderiv : deriv (extChartAt I w₀.proj ∘ F s) t =
+      fderiv ℝ (fun z : ℝ × ℝ ↦ extChartAt I w₀.proj (F z.1 z.2)) (s, t) (0, 1) :=
+    (hasDerivAt_slice_right (a := s) (t := t) hQ).deriv
+  have h := extChartAt_tangent_curveVelocityLift hmd w₀ hsrc
+  rw [hderiv] at h
+  rw [← h, (extChartAt I.tangent w₀).left_inv (by simpa [extChartAt_source] using hsrc)]
 
 /-- Vanishing integral tests against bumps in a chart force a tangent pairing to vanish
 on every tangent vector at the chart center. Continuity is needed only for the bump products. -/
