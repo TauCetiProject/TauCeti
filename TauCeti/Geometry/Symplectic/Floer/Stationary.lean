@@ -424,7 +424,7 @@ theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
   have hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
       Ju z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
         ω.hamiltonianVectorField (H z.2) (u z)) = 0 :=
-    fun z _ ↦ by simpa using (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ u z (Ju z)).1 (hfl z)
+    fun z _ ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_left_iff _ u z (Ju z)).1 (hfl z)
   have hper₂ (z : ℝ × ℝ) : u (z.1, z.2 + 1) = u z := hper z.1 z.2
   -- The energy over each rectangle `[-n, n] × [0, 1]` is the drop of the action, which vanishes.
   have hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,

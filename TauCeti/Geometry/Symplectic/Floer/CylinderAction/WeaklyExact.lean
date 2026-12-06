@@ -38,6 +38,9 @@ the **energy identity**
 `E(u) = A_H(x₀) - A_H(x₁)`
 
 (`IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_sub` in
+`TauCeti.SmoothTwoForm`), an instance of the identity `E(u) = L₀ - L₁` for any limits `L₀` and `L₁`
+of the action at the two ends
+(`IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction` in
 `TauCeti.SmoothTwoForm`), and the action of the output orbit is at most that of the input orbit
 (`TauCeti.SmoothTwoForm.IsNondegenerate.contractibleLoopAction_le_of_tendsto`). This is the
 monotonicity behind the action filtration of the Floer complex on symplectically aspherical
@@ -53,6 +56,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_sub`: the energy of a
   Floer cylinder is the difference of the actions of its asymptotic loops.
+* `IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction`: the
+  energy of a Floer cylinder is the drop between the limits of the action at its two ends.
 * `IsNondegenerate.contractibleLoopAction_le_of_tendsto`: the action of the asymptotic loop at
   `s = ∞` is at most that at `s = -∞`.
 * `IsNondegenerate.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq`: over a rectangle
@@ -191,6 +196,38 @@ theorem IsNondegenerate.contractibleLoopAction_le_of_tendsto
       (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩)
       (neg_le_self n.cast_nonneg) (hcap n)).1
 
+omit [I.Boundaryless] [T2Space M] in
+/-- **The energy of a Floer cylinder is the drop between the limits of the action.** Let `ω` be a
+nondegenerate weakly exact two-form, `H` a jointly `C¹` Hamiltonian, and `u` a `C²` map of period
+one in `t` solving the Floer equation on `ℝ × [0, 1]` for almost complex structures tamed by `ω`,
+one loop of which has a cap. If the actions of the loops `u(s, ·)` tend to `L₀` as `s → -∞` and to
+`L₁` as `s → ∞`, then the energy of `u` over the strip `ℝ × [0, 1]` is `L₀ - L₁`. -/
+theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction
+    (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
+    (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u)
+    (hper : ∀ z : ℝ × ℝ, u (z.1, z.2 + 1) = u z)
+    (J : ∀ z, AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, (hω.symplecticFormAt (u z)).Tames (J z))
+    (hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+        ω.hamiltonianVectorField (H z.2) (u z)) = 0)
+    (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t)) {L₀ L₁ : ℝ}
+    (h₀ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot (𝓝 L₀))
+    (h₁ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L₁)) :
+    ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
+        ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (L₀ - L₁) := by
+  set A : ℝ → ℝ := fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)
+  -- On each rectangle `[-n, n] × [0, 1]` the energy is the drop of the action.
+  have hE (n : ℕ) : ∫⁻ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
+      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
+      ENNReal.ofReal (-A n - -A (-n)) := by
+    rw [neg_sub_neg]
+    exact (hω.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq hωe hH hu hper J
+      (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩)
+      (neg_le_self n.cast_nonneg) (exists_isCap_of_exists_isCap hu hper hcap n)).2
+  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE h₀.neg h₁.neg, neg_sub_neg]
+
 /-- **The energy identity of a Floer cylinder for a weakly exact form.** Under the hypotheses of
 `TauCeti.SmoothTwoForm.IsNondegenerate.contractibleLoopAction_le_of_tendsto`, the energy of `u` is
 the drop of the contractible action `A_H(γ) = ∫ v^* ω - ∫₀¹ H(t, γ(t)) dt` between its asymptotic
@@ -222,16 +259,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_eq_contractibleLoopAction_s
       ENNReal.ofReal (contractibleLoopAction ω.val H x₀ - contractibleLoopAction ω.val H x₁) := by
   obtain ⟨hcap, hbot, htop⟩ := forall_exists_isCap_and_tendsto_contractibleLoopAction hωe
     hH.continuous hu hper hx₀ hx₀p hv hlim₀ hlim₁
-  set A : ℝ → ℝ := fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)
-  -- On each rectangle `[-n, n] × [0, 1]` the energy is the drop of the action.
-  have hE (n : ℕ) : ∫⁻ z in Icc (-(n : ℝ)) n ×ˢ Icc 0 1,
-      ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) =
-      ENNReal.ofReal (-A n - -A (-n)) := by
-    rw [neg_sub_neg]
-    exact (hω.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq hωe hH hu hper J
-      (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩)
-      (neg_le_self n.cast_nonneg) (hcap n)).2
-  rw [setLIntegral_univ_prod_eq_ofReal_of_tendsto hE hbot.neg htop.neg, neg_sub_neg]
+  exact hω.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe hH hu hper J
+    hJ hfloer ⟨0, hcap 0⟩ hbot htop
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **The action along a finite-energy Floer cylinder has limits at both ends.** Let `ω` be a

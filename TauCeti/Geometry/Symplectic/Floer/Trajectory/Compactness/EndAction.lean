@@ -11,7 +11,6 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.Geometry.Symplectic.Floer.Rotation
 import TauCeti.Geometry.Symplectic.Floer.Stationary
-import TauCeti.MeasureTheory.Integral.Lebesgue.Strip
 import Mathlib.Geometry.Manifold.WhitneyEmbedding
 
 /-!
@@ -183,13 +182,10 @@ theorem exists_mem_periodicSolutions_tendsto_contractibleLoopAction_atTop_of_isW
     ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1, (∃ w, IsCap I w x) ∧
       Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop
         (𝓝 (contractibleLoopAction ω.val H x)) := by
-  have hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
-      J z.2 (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
-        ω.hamiltonianVectorField (H z.2) (u z)) = 0 := fun z _ ↦ by
-    simpa using (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ u z (J z.2 (u z))).1 (hfl z)
   obtain ⟨-, L, -, hL⟩ := hω.exists_tendsto_contractibleLoopAction_atBot_and_atTop
     hωe (hH.of_le (by norm_num)) (hu.of_le (by simp)) (fun z ↦ hper z.1 z.2) _
-    (fun z _ ↦ hJt _ _) hfloer hint hcap
+    (fun z _ ↦ hJt _ _)
+    (fun z _ ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_left_iff _ u z _).1 (hfl z)) hint hcap
   obtain ⟨x, hx, hxc, hxL⟩ := exists_mem_periodicSolutions_eq_of_tendsto_comp_add hω hωe hH hHper
     hJ hJper hJt hJ₀ hu hper hfl hint hcap (σ := fun k : ℕ ↦ (k : ℝ))
     fun s ↦ hL.comp (tendsto_atTop_add_const_right _ s tendsto_natCast_atTop_atTop)
@@ -217,13 +213,10 @@ theorem exists_mem_periodicSolutions_tendsto_contractibleLoopAction_atBot_of_isW
     ∃ x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1, (∃ w, IsCap I w x) ∧
       Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot
         (𝓝 (contractibleLoopAction ω.val H x)) := by
-  have hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
-      J z.2 (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
-        ω.hamiltonianVectorField (H z.2) (u z)) = 0 := fun z _ ↦ by
-    simpa using (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ u z (J z.2 (u z))).1 (hfl z)
   obtain ⟨L, -, hL, -⟩ := hω.exists_tendsto_contractibleLoopAction_atBot_and_atTop
     hωe (hH.of_le (by norm_num)) (hu.of_le (by simp)) (fun z ↦ hper z.1 z.2) _
-    (fun z _ ↦ hJt _ _) hfloer hint hcap
+    (fun z _ ↦ hJt _ _)
+    (fun z _ ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_left_iff _ u z _).1 (hfl z)) hint hcap
   obtain ⟨x, hx, hxc, hxL⟩ := exists_mem_periodicSolutions_eq_of_tendsto_comp_add hω hωe hH hHper
     hJ hJper hJt hJ₀ hu hper hfl hint hcap (σ := fun k : ℕ ↦ -(k : ℝ))
     fun s ↦ hL.comp (tendsto_atBot_add_const_right _ s
@@ -266,21 +259,10 @@ theorem exists_lintegral_floerEnergyDensity_eq_contractibleLoopAction_sub_of_isW
   obtain ⟨x₁, hx₁, hx₁c, h₁⟩ :=
     exists_mem_periodicSolutions_tendsto_contractibleLoopAction_atTop_of_isWeaklyExact
       hω hωe hH hHper hJ hJper hJt hJ₀ hu hper hfl hint hcap
-  refine ⟨x₀, hx₀, x₁, hx₁, hx₀c, hx₁c, h₀, h₁, ?_⟩
-  have hfloer : ∀ z ∈ (univ : Set ℝ) ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
-      J z.2 (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
-        ω.hamiltonianVectorField (H z.2) (u z)) = 0 := fun z _ ↦ by
-    simpa using (ω.isComplexLinearMap_perturbedMFDeriv_iff _ _ u z (J z.2 (u z))).1 (hfl z)
-  have hu₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 2 u := hu.of_le (by simp)
-  have hper₂ (z : ℝ × ℝ) : u (z.1, z.2 + 1) = u z := hper z.1 z.2
-  -- The energies over the rectangles `[-n, n] × [0, 1]` are the drops of the action.
-  have hE (n : ℕ) := (hω.contractibleLoopAction_sub_nonneg_and_setLIntegral_eq hωe
-    (hH.of_le (by norm_num)) hu₂ hper₂ _ (fun z _ ↦ hJt _ _)
-    (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩) (neg_le_self n.cast_nonneg)
-    (exists_isCap_of_exists_isCap hu₂ hper₂ hcap n)).2
-  rw [← neg_sub_neg]
-  exact setLIntegral_univ_prod_eq_ofReal_of_tendsto
-    (F := fun s ↦ -contractibleLoopAction ω.val H fun t ↦ u (s, t))
-    (fun n ↦ (hE n).trans (by rw [neg_sub_neg])) h₀.neg h₁.neg
+  exact ⟨x₀, hx₀, x₁, hx₁, hx₀c, hx₁c, h₀, h₁,
+    hω.lintegral_floerEnergyDensity_eq_sub_of_tendsto_contractibleLoopAction hωe
+      (hH.of_le (by norm_num)) (hu.of_le (by simp)) (fun z ↦ hper z.1 z.2) _ (fun z _ ↦ hJt _ _)
+      (fun z _ ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_left_iff _ u z _).1 (hfl z)) hcap h₀
+      h₁⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

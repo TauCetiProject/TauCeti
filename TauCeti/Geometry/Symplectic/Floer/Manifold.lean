@@ -175,6 +175,19 @@ theorem isComplexLinearMap_perturbedMFDeriv_iff (ω : SmoothTwoForm I M)
     rw [add_eq_zero_iff_eq_neg] at h
     rw [h, map_neg, AlmostComplexStructure.apply_apply, neg_neg]
 
+/-- For a perturbation `K = K_t dt` without `ds` component, the perturbed derivative is complex
+linear exactly when the Floer equation `∂s u + J (∂t u - X_(Kt)) = 0` holds in the target tangent
+fiber. -/
+theorem isComplexLinearMap_perturbedMFDeriv_zero_left_iff (ω : SmoothTwoForm I M)
+    (Kt : ℝ × ℝ → M → ℝ) (u : ℝ × ℝ → M) (z : ℝ × ℝ)
+    (J : AlmostComplexStructure (TangentSpace I (u z))) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) Kt u z).toLinearMap ↔
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
+        J (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
+          ω.hamiltonianVectorField (Kt z) (u z)) = 0 := by
+  simpa using ω.isComplexLinearMap_perturbedMFDeriv_iff (fun _ _ ↦ 0) Kt u z J
+
 /-- The perturbed derivative at `z` only depends on the values `K_s(z)` and `K_t(z)` of the
 perturbation at `z`, not on its derivatives. -/
 theorem perturbedMFDeriv_congr_perturbation (ω : SmoothTwoForm I M)
