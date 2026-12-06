@@ -43,6 +43,9 @@ These classes index the class functions on all square matrices of the Hall algeb
 
 * `TauCeti.SimilarityClass.ofEnd_eq_iff`: two endomorphisms have the same class if and only if a
   linear isomorphism intertwines them.
+* `TauCeti.SimilarityClass.ofEnd_toLin'_leftMulMatrix`: the left-multiplication matrix
+  `Algebra.leftMulMatrix b x` in a finite basis has the same similarity class as
+  `Algebra.lmul k L x`.
 * `TauCeti.SimilarityClass.ofEnd_prodMap_congr`, `TauCeti.SimilarityClass.ofEnd_prodMap_comm`,
   `TauCeti.SimilarityClass.ofEnd_prodMap_rep_left`,
   `TauCeti.SimilarityClass.ofEnd_prodMap_rep_right`,
@@ -226,6 +229,18 @@ theorem ofEnd_eq_of_finrank_eq_zero {g : Module.End k V} {g' : Module.End k V'}
   have := finrank_zero_iff.1 h
   have := finrank_zero_iff.1 h'
   exact ofEnd_eq_of_apply_eq (LinearEquiv.ofSubsingleton V V') (fun _ ↦ Subsingleton.elim _ _)
+
+/-- Expressing left multiplication by `x : L` in a finite `k`-basis `b : Module.Basis ι k L` via
+`Algebra.leftMulMatrix b` preserves its similarity class. -/
+theorem ofEnd_toLin'_leftMulMatrix {L ι : Type*} [Ring L] [Algebra k L] [Module.Finite k L]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k L) (x : L) :
+    ofEnd (Matrix.toLin' (Algebra.leftMulMatrix b x)) = ofEnd (Algebra.lmul k L x) :=
+  ofEnd_eq_of_apply_eq b.equivFun.symm fun v ↦ b.equivFun.injective <| by
+    have hv : (b.repr (b.equivFun.symm v) : ι → k) = v :=
+      funext fun j ↦ by rw [← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+    rw [LinearEquiv.apply_symm_apply]; ext i
+    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b, hv,
+      Algebra.leftMulMatrix_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
 
 /-- Direct sum of endomorphisms respects similarity classes. -/
 theorem ofEnd_prodMap_congr {V₁ V₂ W₁ W₂ : Type*}

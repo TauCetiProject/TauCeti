@@ -802,3 +802,23 @@ theorem map_sub_right_apply [AddCommGroup P] [Module R P] [AddCommGroup Q] [Modu
   rw [map_sub_right, LinearMap.sub_apply]
 
 end TensorProduct
+
+namespace LinearMap
+
+/-- Tensoring on the right commutes with finite sums of linear maps. -/
+@[simp]
+theorem rTensor_sum {R P Q M ι : Type*} [CommSemiring R] [AddCommMonoid P] [AddCommMonoid Q]
+    [AddCommMonoid M] [Module R P] [Module R Q] [Module R M] (s : Finset ι)
+    (f : ι → P →ₗ[R] Q) :
+    (∑ j ∈ s, f j).rTensor M = ∑ j ∈ s, (f j).rTensor M := by
+  simp only [← coe_rTensorHom, map_sum]
+
+/-- Tensoring on the left commutes with finite sums of linear maps. -/
+@[simp]
+theorem lTensor_sum {R P Q M ι : Type*} [CommSemiring R] [AddCommMonoid P] [AddCommMonoid Q]
+    [AddCommMonoid M] [Module R P] [Module R Q] [Module R M] (s : Finset ι)
+    (f : ι → P →ₗ[R] Q) :
+    (∑ j ∈ s, f j).lTensor M = ∑ j ∈ s, (f j).lTensor M := by
+  simp only [← coe_lTensorHom, map_sum]
+
+end LinearMap
