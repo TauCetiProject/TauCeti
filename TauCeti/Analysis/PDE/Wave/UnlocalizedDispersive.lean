@@ -89,22 +89,18 @@ private theorem eLpNorm_halfWavePropagator_div_le {t : ℝ} {C : ℝ≥0∞}
     ENNReal.toReal_ofNat] at h1
   -- Multiply by `l ^ (n / 2)`, which cancels `l ^ (-(n / 2))` and turns `l ^ (n - n / 2)`
   -- into `lⁿ`.
-  have hcancel : ENNReal.ofReal (l ^ (n / 2)) * ENNReal.ofReal (l ^ (-(n / 2))) = 1 := by
-    rw [← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hl, add_neg_cancel, Real.rpow_zero,
-      ENNReal.ofReal_one]
-  have hcomb : ENNReal.ofReal (l ^ (n / 2)) * ENNReal.ofReal (l ^ (n - n / 2)) =
-      ENNReal.ofReal (l ^ n) := by
-    rw [← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hl]
-    ring_nf
   calc eLpNorm (halfWavePropagator ℂ (t / l) g) ∞ volume
       = ENNReal.ofReal (l ^ (n / 2)) * (ENNReal.ofReal (l ^ (-(n / 2))) *
           eLpNorm (halfWavePropagator ℂ (t / l) g) ∞ volume) := by
-        rw [← mul_assoc, hcancel, one_mul]
+        rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hl]
+        simp
     _ ≤ ENNReal.ofReal (l ^ (n / 2)) *
           (C * (ENNReal.ofReal (l ^ (n - n / 2)) * eLpNorm g 1 volume)) := by gcongr
+    _ = C * (ENNReal.ofReal (l ^ (n / 2)) * ENNReal.ofReal (l ^ (n - n / 2))) *
+          eLpNorm g 1 volume := by ring
     _ = C * ENNReal.ofReal (l ^ n) * eLpNorm g 1 volume := by
-        rw [← hcomb]
-        ring
+        rw [← ENNReal.ofReal_mul (by positivity), ← Real.rpow_add hl]
+        ring_nf
 
 /-- **The decay forced by an `L¹ → L^∞` bound, at times of the same sign.** If
 `‖W₊(t) g‖_∞ ≤ C ‖g‖₁` for every `g ∈ L²`, then `‖W₊(s) g‖_∞ ≤ C |t|ⁿ |s|^{-n} ‖g‖₁` at every
@@ -123,9 +119,8 @@ private theorem eLpNorm_halfWavePropagator_le_of_div_pos {t : ℝ} {C : ℝ≥0}
   rw [hts'] at h1
   -- `(t / s)ⁿ = |t|ⁿ |s|^{-n}`, since `(t / s)ⁿ ≥ 0` is its own norm.
   have hpow : ENNReal.ofReal ((t / s) ^ (n : ℝ)) = ‖t‖ₑ ^ n * ‖s‖ₑ ^ (-(n : ℝ)) := by
-    rw [Real.rpow_natCast, ← Real.eNorm_of_nonneg (pow_nonneg hts.le n), div_pow,
-      div_eq_mul_inv, eNorm_mul, eNorm_inv (pow_ne_zero n hs), eNorm_pow, eNorm_pow,
-      ENNReal.rpow_neg, ENNReal.rpow_natCast]
+    rw [Real.rpow_natCast, ← Real.eNorm_of_nonneg (pow_nonneg hts.le n)]
+    simp [div_eq_mul_inv, mul_pow, ENNReal.rpow_neg, hs]
   rw [hpow] at h1
   refine h1.trans_eq ?_
   rw [ENNReal.coe_mul, ENNReal.coe_pow, eNorm_eq_nnNorm, eNorm_eq_nnNorm]
