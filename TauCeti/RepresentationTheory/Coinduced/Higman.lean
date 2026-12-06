@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Group.Subgroup.Map
 public import TauCeti.RepresentationTheory.Coinduced
-public import TauCeti.RepresentationTheory.Induction.Mackey.Subgroup
 import TauCeti.GroupTheory.GroupAction.Orbit.StabilizerWeight
 
 /-!
@@ -15,8 +15,9 @@ import TauCeti.GroupTheory.GroupAction.Orbit.StabilizerWeight
 Given a group homomorphism `φ : H →* G`, a representation `ρ` of `H` over a semiring `R`, a
 subgroup `K ≤ G`, homomorphisms `π : K →* Q` and `ψ : Δ →* Q` from a finite group `Δ`, and a
 natural number `c` divisible by `Nat.card (((MulAction.stabilizer K q).map π).comap ψ)` for every
-`q : G ⧸ φ.range` (in particular, whenever `ψ` is injective and `c` is divisible by every Mackey
-stabilizer order `Nat.card (mackeySubgroup g K φ.range)`), pointwise scaling by the equivariant
+`q : G ⧸ φ.range` (in particular, via `MonoidHom.exists_sum_eq_of_natCard_mackeySubgroup_dvd`
+in `TauCeti.RepresentationTheory.Induction.Mackey.Weight`, whenever `ψ` is injective and `c` is
+divisible by every Mackey stabilizer order), pointwise scaling by the equivariant
 `ℕ`-valued weight from `MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd` produces a
 weight `w : G → ℕ` and an `R`-linear endomorphism `Ψ` of `coindV φ ρ` acting pointwise by
 `(Ψ f).val g = w g • f.val g`, commuting with `coind φ ρ` on `ker π`, and satisfying the Higman

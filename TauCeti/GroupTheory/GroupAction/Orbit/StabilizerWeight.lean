@@ -13,7 +13,7 @@ import TauCeti.GroupTheory.GroupAction.Orbit.Finsum
 import TauCeti.GroupTheory.GroupAction.Stabilizer.Basic
 
 /-!
-# Stabiliser weights on the orbits of a finite group
+# Stabiliser weights and equivariant orbit weights
 
 Let a finite group `G` act on a type `X` and let `c` be an element of an additive commutative
 monoid `A`. A *stabiliser weight* is a function `u : X → A` whose translates add up to `c`, that
@@ -28,6 +28,14 @@ Multiplication by a stabiliser weight is an operator on functions on `X` whose c
 the translation action add up to `c`; see
 `Representation.sum_funLeft_inv_comp_piMap_comp_funLeft`.
 
+More generally, for an arbitrary (not necessarily finite) group `K` acting on `X` together with
+homomorphisms `π : K →* Q` and `ψ : Δ →* Q` from a finite group `Δ`,
+`MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd` constructs a `Δ`-indexed equivariant
+weight `u : X → Δ → ℕ` summing to `c` over `Δ` and satisfying the `π`/`ψ`-twisted equivariance
+`u (k • x) (d' * d) = u x d'` whenever `π k = ψ d`, under the sharp divisibility condition
+`Nat.card (((stabilizer K x).map π).comap ψ) ∣ c`. This feeds the Higman averaging operator on
+coinduced representations in `TauCeti/RepresentationTheory/Coinduced/Higman.lean`.
+
 ## Main results
 
 * `TauCeti.MulAction.exists_sum_smul_eq_iff`: a weight `u : X → A` with `∑_g u (g • x) = c` for
@@ -41,10 +49,12 @@ the translation action add up to `c`; see
 
 ## Provenance
 
-The construction of the weight follows `New.Patching.exists_orbit_weight` of `grh-lean`
-(<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic, PBC), the
-combinatorial core of `New.Patching.BaseLevel.exists_higman_operator`, stated here for an
-arbitrary action of a finite group.
+The finite-group weight follows `New.Patching.exists_orbit_weight` of `grh-lean`
+(<https://github.com/lsernau/grh-lean>, Apache 2.0, Copyright 2026 Anthropic, PBC), and the
+`Δ`-indexed equivariant weight `MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd` is
+adapted and generalized from `New.Patching.BaseLevel.exists_orbit_weight` in
+`grh/src/Lib/GaloisRep/TaylorWiles.lean` of `grh-lean` (commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section

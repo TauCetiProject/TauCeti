@@ -33,11 +33,11 @@ Mackey stabilizer `Γ ∩ g K g⁻¹` (`MonoidHom.exists_sum_eq_of_natCard_macke
 
 ## Provenance
 
-Adapted and generalized from `New.Patching.BaseLevel.exists_orbit_weight` in
-`grh/src/Lib/GaloisRep/TaylorWiles.lean` of `grh-lean`
-(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC), there stated for complex algebraic modular forms on
-definite unitary groups.
+Specializes `MonoidHom.exists_sum_eq_of_natCard_comap_map_stabilizer_dvd` (from
+`TauCeti.GroupTheory.GroupAction.Orbit.StabilizerWeight`, adapted from
+`New.Patching.BaseLevel.exists_orbit_weight` in `grh/src/Lib/GaloisRep/TaylorWiles.lean` of
+`grh-lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026
+Anthropic, PBC) to coset spaces `G ⧸ Γ` via Mackey stabilizers.
 -/
 
 public section
