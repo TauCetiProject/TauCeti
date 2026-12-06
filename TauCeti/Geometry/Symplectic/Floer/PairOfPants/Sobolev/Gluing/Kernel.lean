@@ -38,8 +38,8 @@ Both results are those of a domain with a conformal band chart,
 positive end chart of `q` (`TauCeti.Floer.positiveEndBandChart`) and the far-end transfer with the
 end cutoff at the height `1` (`TauCeti.Floer.farEndTransfer`). On the end chart the conformal scale
 `r` and the cylindrical weight satisfy `r √ρ ≥ 2π`
-(`TauCeti.Floer.two_mul_pi_le_positiveEndChartScale_mul_sqrt`), so the transfer with the cutoff
-`1` loses at most a factor `2`.
+(`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`), so the
+transfer with the cutoff `1` loses at most a factor `2`.
 
 The reverse inequality, which makes the gluing map an isomorphism and the index additive, needs the
 cutting of the kernel of the glued operator into pieces on the pair of pants and on the cylinder; it
@@ -78,12 +78,11 @@ variable {V W S₁ S₂ : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- On the whole end `q`, the conformal scale of the positive end chart and the cylindrical weight
 satisfy `r √ρ ≥ 1`, read through the positive end chart as a band chart: indeed `r √ρ ≥ 2π`
-(`TauCeti.Floer.two_mul_pi_le_positiveEndChartScale_mul_sqrt`). -/
+(`TauCeti.Floer.two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight`). -/
 private theorem one_le_scale_mul_sqrt_positiveEndBandChart (q : Puncture) (ζ : ℝ × ℝ) :
     1 ≤ (positiveEndBandChart q).scale ζ *
       √(cylindricalWeight ((positiveEndBandChart q).chart ζ)) := by
-  rw [positiveEndBandChart_scale, positiveEndBandChart_chart]
-  linarith [Real.two_le_pi, two_mul_pi_le_positiveEndChartScale_mul_sqrt q ζ]
+  linarith [Real.two_le_pi, two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ]
 
 /-- **The gluing map at an end is injective for long necks.** Let `D` be a first-order operator on
 the pair of pants `S = ℂ ∖ {0, 1}`, realized from `W^{1,2}_0(S, V)` to `L²(S, W)` through an
