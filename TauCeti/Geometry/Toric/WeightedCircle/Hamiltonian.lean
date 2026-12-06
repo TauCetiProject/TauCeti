@@ -269,6 +269,15 @@ theorem mem_stabilizer_iff {z : WeightedPlane a b} {u : Circle} :
   rw [MulAction.mem_stabilizer_iff, ← (equivProd a b).injective.eq_iff, equivProd_smul,
     weightedRotation_eq_self_iff]
 
+/-- **The stabilizers on the weighted plane are those on the ellipsoid.** A point of the weighted
+plane has the same stabilizer in the circle as the corresponding point of the ellipsoid. -/
+theorem stabilizer_eq_stabilizer_weightedEllipsoid {ε : ℝ} {z : WeightedPlane a b}
+    (hz : equivProd a b z ∈ weightedEllipsoid a b ε) :
+    MulAction.stabilizer Circle z =
+      MulAction.stabilizer Circle (⟨_, hz⟩ : weightedEllipsoid a b ε) := by
+  ext u
+  rw [mem_stabilizer_iff, mem_stabilizer_weightedEllipsoid_iff]
+
 /-- **Nonzero points have finite stabilizers** for positive weights: the weighted circle action is
 locally free away from the origin. -/
 theorem finite_stabilizer (ha : 0 < a) (hb : 0 < b) {z : WeightedPlane a b} (hz : z ≠ 0) :
@@ -288,12 +297,8 @@ theorem finite_stabilizer (ha : 0 < a) (hb : 0 < b) {z : WeightedPlane a b} (hz 
     · have h₂ : (equivProd a b z).2 ≠ 0 := fun h₂ ↦ hz₀ (Prod.ext h₁ h₂)
       have := norm_pos_iff.2 h₂
       positivity
-  have := finite_stabilizer_weightedEllipsoid ha hb hε ⟨_, hz'⟩
-  refine Finite.of_injective (fun u : MulAction.stabilizer Circle z ↦
-    (⟨u, ?_⟩ : MulAction.stabilizer Circle (⟨_, hz'⟩ : weightedEllipsoid a b ε))) fun u v huv ↦ ?_
-  · exact (mem_stabilizer_weightedEllipsoid_iff).2 (mem_stabilizer_iff.1 u.property)
-  · have := congrArg Subtype.val huv
-    exact Subtype.ext this
+  rw [stabilizer_eq_stabilizer_weightedEllipsoid hz']
+  exact finite_stabilizer_weightedEllipsoid ha hb hε ⟨_, hz'⟩
 
 /-- **Nonzero points have discrete stabilizers** for positive weights. -/
 theorem discreteTopology_stabilizer (ha : 0 < a) (hb : 0 < b) {z : WeightedPlane a b}
@@ -384,9 +389,8 @@ theorem natCard_stabilizer_levelSubMulAction
       (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra) :=
     fun u _ ↦ (Representation.stabilizer_eq_top _ _).ge (Subgroup.mem_top u)
   have heq : MulAction.stabilizer Circle (x : WeightedPlane a b) =
-      MulAction.stabilizer Circle (levelHomeomorph a b ε x) := by
-    ext u
-    simp only [mem_stabilizer_iff, mem_stabilizer_weightedEllipsoid_iff, coe_levelHomeomorph_apply]
+      MulAction.stabilizer Circle (levelHomeomorph a b ε x) :=
+    stabilizer_eq_stabilizer_weightedEllipsoid (mem_levelSubMulAction_iff.1 x.property)
   rw [(isEquivariantMomentMap_momentMap a b).stabilizer_levelSubMulAction x,
     Nat.card_congr (Subgroup.subgroupOfEquivOfLe hle).toEquiv, heq]
 
@@ -408,10 +412,7 @@ theorem natCard_stabilizer_levelSubMulAction_of_eq (hab : a = b) (hε : 0 < ε)
     simp only [ha, Nat.cast_zero, zero_mul, add_zero] at hz
     linarith
   obtain h₁ | h₁ := eq_or_ne (z : ℂ × ℂ).1 0
-  · have h₂ : (z : ℂ × ℂ).2 ≠ 0 := fun h₂ ↦ by
-      have hz := mem_weightedEllipsoid.1 z.property
-      simp only [h₁, h₂, norm_zero] at hz
-      linarith
+  · have h₂ := snd_ne_zero_of_fst_eq_zero_of_mem_weightedEllipsoid hε z.property h₁
     exact natCard_stabilizer_weightedEllipsoid_of_fst_eq_zero ha h₁ h₂
   · obtain h₂ | h₂ := eq_or_ne (z : ℂ × ℂ).2 0
     · exact natCard_stabilizer_weightedEllipsoid_of_snd_eq_zero ha h₁ h₂
