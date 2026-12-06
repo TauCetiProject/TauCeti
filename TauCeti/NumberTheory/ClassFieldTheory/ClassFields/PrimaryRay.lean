@@ -7,6 +7,10 @@ module
 
 public import TauCeti.FieldTheory.Galois.Abelian.PrimarySubfield
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.RayClassField
+public import TauCeti.NumberTheory.NumberField.Global.RayClass.PurelyFinite
+import TauCeti.Algebra.Group.PowMonoidHom
+import TauCeti.Data.Nat.Factorization.Basic
+import TauCeti.FieldTheory.Galois.Restriction
 import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Tower
 
 /-!
@@ -23,6 +27,15 @@ Using `finrank_rayClassField_rayClassField`, `finrank_primaryRayClassField_prima
 computes the relative degree for dividing moduli from the kernel of `classMap`.
 For the trivial lower modulus, `finrank_primaryRayClassField_one_primaryRayClassField`
 expresses the degree over the primary Hilbert class field using `rayClassToClassGroup`.
+
+Under ray-class reciprocity, `ker_rayClassArtinMap_primaryRayClassField` identifies
+`Gal(K(𝔪)/K)` with the maximal `p`-quotient of `Cl_𝔪`: the kernel of the Artin map is the
+subgroup of `ordProj[p] #Cl_𝔪`-th powers. Relatively, `kerRayClassToClassGroupPrimaryArtinEquiv`
+identifies Rubin's `Γ_𝔪 = Gal(K(𝔪)/K(1))` with the maximal `p`-quotient of the kernel of
+`Cl_𝔪 → Cl`. When `𝔪` has no infinite part, that kernel is the quotient of `(𝓞 K ⧸ 𝔪)ˣ` by the
+global units (`residueUnitsQuotientEquivKerRayClassToClassGroup`). So `Γ_𝔮` is a `p`-group, cyclic
+for a prime `𝔮` (`isCyclic_gal_primaryRayClassField_primaryRayClassField`), of order dividing
+`N(𝔮) - 1`.
 -/
 
 public section
@@ -139,5 +152,200 @@ theorem finrank_primaryRayClassField_one_primaryRayClassField (𝔪 : Modulus K)
       ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker) := by
   rw [ker_rayClassToClassGroup_eq_ker_classMap_one_dvd]
   exact finrank_primaryRayClassField_primaryRayClassField (Modulus.one_dvd 𝔪) p
+
+/-! ### Reciprocity for primary ray class fields -/
+
+section Reciprocity
+
+variable (𝔪 : Modulus K) (p : ℕ)
+
+/-- A modulus is admissible for its primary ray class field. -/
+@[simp]
+theorem isAdmissibleModulus_primaryRayClassField :
+    IsAdmissibleModulus K (primaryRayClassField 𝔪 p) 𝔪 :=
+  (isAdmissibleModulus_iff_le_rayClassField 𝔪 (primaryRayClassField 𝔪 p).val).2 <| by
+    rw [fieldRange_val]
+    exact primaryRayClassField_le_rayClassField 𝔪 p
+
+/-- **The primary ray class field realizes the maximal `p`-quotient of the ray class group**: the
+kernel of the ray-class Artin map `Cl_𝔪 →* Gal(K(𝔪)/K)` of the primary ray class field is the
+subgroup of `ordProj[p] #Cl_𝔪`-th powers. -/
+theorem ker_rayClassArtinMap_primaryRayClassField :
+    (rayClassArtinMap 𝔪 (isAdmissibleModulus_primaryRayClassField 𝔪 p)).ker =
+      (powMonoidHom (ordProj[p] (Nat.card (RayClassGroup 𝔪)))).range := by
+  set α := rayClassArtinMap 𝔪 (isAdmissibleModulus_primaryRayClassField 𝔪 p)
+  have hcard : Nat.card Gal(primaryRayClassField 𝔪 p/K) =
+      ordProj[p] (Nat.card (RayClassGroup 𝔪)) := by
+    rw [IsGalois.card_aut_eq_finrank, finrank_primaryRayClassField]
+  -- The kernel has the complementary order `ordCompl[p] #Cl_𝔪`, prime to `#Gal(K(𝔪)/K)`.
+  have hker : Nat.card α.ker = ordCompl[p] (Nat.card (RayClassGroup 𝔪)) := by
+    refine Nat.eq_of_mul_eq_mul_right (Nat.ordProj_pos (Nat.card (RayClassGroup 𝔪)) p) ?_
+    rw [← hcard, Subgroup.card_ker_mul_card_of_surjective (rayClassArtinMap_surjective _),
+      hcard, mul_comm, Nat.ordProj_mul_ordCompl_eq_self]
+  rw [← hcard]
+  exact α.ker_eq_range_powMonoidHom_of_coprime <| by
+    rw [hcard, hker]
+    exact Nat.coprime_ordProj_ordCompl _ _
+
+variable [Algebra (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)]
+  [IsScalarTower K (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)]
+
+/-- **The order of `Γ_𝔪 = Gal(K(𝔪)/K(1))`** is `ordProj[p]` of the order of `ker(Cl_𝔪 → Cl)`. -/
+theorem card_gal_primaryRayClassField_primaryRayClassField :
+    Nat.card Gal(primaryRayClassField 𝔪 p/primaryRayClassField (Modulus.one K) p) =
+      ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker) := by
+  have := IsGalois.tower_top_of_isGalois K (primaryRayClassField (Modulus.one K) p)
+    (primaryRayClassField 𝔪 p)
+  have := FiniteDimensional.right K (primaryRayClassField (Modulus.one K) p)
+    (primaryRayClassField 𝔪 p)
+  rw [IsGalois.card_aut_eq_finrank, finrank_primaryRayClassField_one_primaryRayClassField]
+
+/-- The Artin symbol on `K(𝔪)` of a ray class in the kernel of `Cl_𝔪 → Cl` fixes `K(1)`. -/
+private theorem rayClassArtinMap_mem_range_restrictScalarsHom {x : RayClassGroup 𝔪}
+    (hx : x ∈ (rayClassToClassGroup 𝔪).ker) :
+    rayClassArtinMap 𝔪 (isAdmissibleModulus_primaryRayClassField 𝔪 p) x ∈
+      (AlgEquiv.restrictScalarsHom (S := primaryRayClassField (Modulus.one K) p) K).range := by
+  rw [ker_rayClassToClassGroup_eq_ker_classMap_one_dvd, MonoidHom.mem_ker] at hx
+  rw [AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom, MonoidHom.mem_ker,
+    restrictNormalHom_rayClassArtinMap _ (Modulus.one_dvd 𝔪)
+      (isAdmissibleModulus_primaryRayClassField _ p), hx, map_one]
+
+/-- The relative Artin map `ker(Cl_𝔪 → Cl) →* Gal(K(𝔪)/K(1))`. -/
+private noncomputable def kerArtinHom : (rayClassToClassGroup 𝔪).ker →*
+    Gal(primaryRayClassField 𝔪 p/primaryRayClassField (Modulus.one K) p) :=
+  (MonoidHom.ofInjective (AlgEquiv.restrictScalarsHom_injective
+      (S := primaryRayClassField (Modulus.one K) p) (A := primaryRayClassField 𝔪 p)
+      K)).symm.toMonoidHom.comp
+    (((rayClassArtinMap 𝔪 (isAdmissibleModulus_primaryRayClassField 𝔪 p)).comp
+      (rayClassToClassGroup 𝔪).ker.subtype).codRestrict _
+      fun x ↦ rayClassArtinMap_mem_range_restrictScalarsHom 𝔪 p x.property)
+
+/-- `kerArtinHom 𝔪 p x` is the Artin symbol of `x` on `K(𝔪)`, viewed over `K(1)`. -/
+private theorem restrictScalars_kerArtinHom (x : (rayClassToClassGroup 𝔪).ker) :
+    (kerArtinHom 𝔪 p x).restrictScalars K =
+      rayClassArtinMap 𝔪 (isAdmissibleModulus_primaryRayClassField 𝔪 p) x := by
+  rw [← AlgEquiv.restrictScalarsHom_apply K]
+  simp [kerArtinHom]
+
+/-- Every automorphism of `K(𝔪)/K(1)` is the Artin symbol of a class in `ker(Cl_𝔪 → Cl)`. -/
+private theorem kerArtinHom_surjective : Function.Surjective (kerArtinHom 𝔪 p) := by
+  intro τ
+  obtain ⟨g, hg⟩ := rayClassArtinMap_surjective (isAdmissibleModulus_primaryRayClassField 𝔪 p)
+    (τ.restrictScalars K)
+  set a := ordProj[p] (Nat.card (RayClassGroup 𝔪))
+  set m := ordCompl[p] (Nat.card (RayClassGroup 𝔪))
+  -- The image of `g` in `Cl` is in the kernel of the Artin map of `K(1)`, so it is an
+  -- `ordProj[p] #Cl`-th power, killed by `ordCompl[p] #Cl`, which divides `m`.
+  have h1 : classMap (Modulus.one_dvd 𝔪) g ^ m = 1 := by
+    have hmem : classMap (Modulus.one_dvd 𝔪) g ∈
+        (rayClassArtinMap (Modulus.one K) (isAdmissibleModulus_primaryRayClassField _ p)).ker := by
+      rw [MonoidHom.mem_ker, ← restrictNormalHom_rayClassArtinMap _ (Modulus.one_dvd 𝔪) _
+        (isAdmissibleModulus_primaryRayClassField 𝔪 p), hg, ← AlgEquiv.restrictScalarsHom_apply,
+        ← MonoidHom.mem_ker, ← AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom]
+      exact ⟨τ, rfl⟩
+    rw [ker_rayClassArtinMap_primaryRayClassField] at hmem
+    obtain ⟨c, hc⟩ := hmem
+    obtain ⟨k, hk⟩ : ordCompl[p] (Nat.card (RayClassGroup (Modulus.one K))) ∣ m :=
+      Nat.ordCompl_dvd_ordCompl_of_dvd
+        (Subgroup.card_dvd_of_surjective (classMap_surjective (Modulus.one_dvd 𝔪))) p
+    rw [← hc, powMonoidHom_apply, ← pow_mul, hk, ← mul_assoc, Nat.ordProj_mul_ordCompl_eq_self,
+      pow_mul, pow_card_eq_one', one_pow]
+  -- Bézout: `1 = a * A + m * B`, so `g ^ (m * B)` lies in the kernel and acts as `g` on `K(𝔪)`.
+  have hab : (1 : ℤ) = a * a.gcdA m + m * a.gcdB m := by
+    have := Nat.gcd_eq_gcd_ab a m
+    rwa [Nat.Coprime.gcd_eq_one (Nat.coprime_ordProj_ordCompl _ _), Nat.cast_one] at this
+  have hn : g ^ ((m : ℤ) * a.gcdB m) ∈ (rayClassToClassGroup 𝔪).ker := by
+    rw [ker_rayClassToClassGroup_eq_ker_classMap_one_dvd, MonoidHom.mem_ker, map_zpow, zpow_mul,
+      zpow_natCast, h1, one_zpow]
+  have hτ : (τ.restrictScalars K) ^ a = 1 := by
+    have hcard : Nat.card Gal(primaryRayClassField 𝔪 p/K) = a := by
+      rw [IsGalois.card_aut_eq_finrank, finrank_primaryRayClassField]
+    rw [← hcard]
+    exact pow_card_eq_one'
+  refine ⟨⟨_, hn⟩, AlgEquiv.restrictScalars_injective K ?_⟩
+  rw [restrictScalars_kerArtinHom, map_zpow, hg]
+  conv_rhs => rw [← zpow_one (τ.restrictScalars K), hab, zpow_add, zpow_mul, zpow_natCast, hτ,
+    one_zpow, one_mul]
+
+/-- The kernel of `kerArtinHom 𝔪 p` is the subgroup of `ordProj[p] #ker(Cl_𝔪 → Cl)`-th powers. -/
+private theorem ker_kerArtinHom : (kerArtinHom 𝔪 p).ker =
+    (powMonoidHom (ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker))).range := by
+  have hcard := card_gal_primaryRayClassField_primaryRayClassField 𝔪 p
+  -- As in `ker_rayClassArtinMap_primaryRayClassField`, the kernel has the complementary order.
+  have hker : Nat.card (kerArtinHom 𝔪 p).ker =
+      ordCompl[p] (Nat.card (rayClassToClassGroup 𝔪).ker) := by
+    refine Nat.eq_of_mul_eq_mul_right
+      (Nat.ordProj_pos (Nat.card (rayClassToClassGroup 𝔪).ker) p) ?_
+    rw [← hcard, Subgroup.card_ker_mul_card_of_surjective (kerArtinHom_surjective 𝔪 p), hcard,
+      mul_comm, Nat.ordProj_mul_ordCompl_eq_self]
+  rw [← hcard]
+  exact (kerArtinHom 𝔪 p).ker_eq_range_powMonoidHom_of_coprime <| by
+    rw [hcard, hker]
+    exact Nat.coprime_ordProj_ordCompl _ _
+
+/-- **Relative reciprocity for primary ray class fields**: `Gal(K(𝔪)/K(1))` is the maximal
+`p`-quotient of the kernel of `Cl_𝔪 → Cl`, its quotient by the `ordProj[p]`-th powers. The
+isomorphism sends a class to its Artin symbol on `K(𝔪)`
+(`restrictScalars_kerRayClassToClassGroupPrimaryArtinEquiv_mk`). -/
+noncomputable def kerRayClassToClassGroupPrimaryArtinEquiv :
+    (rayClassToClassGroup 𝔪).ker ⧸
+        (powMonoidHom (ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker)) :
+          (rayClassToClassGroup 𝔪).ker →* (rayClassToClassGroup 𝔪).ker).range ≃*
+      Gal(primaryRayClassField 𝔪 p/primaryRayClassField (Modulus.one K) p) :=
+  (QuotientGroup.quotientMulEquivOfEq (ker_kerArtinHom 𝔪 p).symm).trans
+    (QuotientGroup.quotientKerEquivOfSurjective _ (kerArtinHom_surjective 𝔪 p))
+
+/-- Restricting scalars of `kerRayClassToClassGroupPrimaryArtinEquiv 𝔪 p x` to `K` gives the
+ray-class Artin symbol of `x` on the primary ray class field. -/
+@[simp]
+theorem restrictScalars_kerRayClassToClassGroupPrimaryArtinEquiv_mk
+    (x : (rayClassToClassGroup 𝔪).ker) :
+    (kerRayClassToClassGroupPrimaryArtinEquiv 𝔪 p x).restrictScalars K =
+      rayClassArtinMap 𝔪 (isAdmissibleModulus_primaryRayClassField 𝔪 p) x := by
+  simp [kerRayClassToClassGroupPrimaryArtinEquiv, restrictScalars_kerArtinHom]
+
+/-- Pointwise evaluation of `kerRayClassToClassGroupPrimaryArtinEquiv` agrees with the ray-class
+Artin symbol on the primary ray class field. -/
+@[simp]
+theorem kerRayClassToClassGroupPrimaryArtinEquiv_mk_apply (x : (rayClassToClassGroup 𝔪).ker)
+    (y : primaryRayClassField 𝔪 p) :
+    kerRayClassToClassGroupPrimaryArtinEquiv 𝔪 p x y =
+      rayClassArtinMap 𝔪 (isAdmissibleModulus_primaryRayClassField 𝔪 p) x y := by
+  rw [← AlgEquiv.restrictScalars_apply K,
+    restrictScalars_kerRayClassToClassGroupPrimaryArtinEquiv_mk]
+
+/-- `Gal(K(𝔪)/K(1))` is a `p`-group. -/
+theorem isPGroup_gal_primaryRayClassField_primaryRayClassField :
+    IsPGroup p Gal(primaryRayClassField 𝔪 p/primaryRayClassField (Modulus.one K) p) :=
+  IsPGroup.of_card (card_gal_primaryRayClassField_primaryRayClassField 𝔪 p)
+
+/-- For a prime `𝔮`, the order of `Γ_𝔮 = Gal(K(𝔮)/K(1))` divides `N(𝔮) - 1`. -/
+theorem card_gal_primaryRayClassField_primaryRayClassField_dvd_absNorm_sub_one
+    (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅) :
+    Nat.card Gal(primaryRayClassField 𝔪 p/primaryRayClassField (Modulus.one K) p) ∣
+      Ideal.absNorm 𝔪.finitePart - 1 := by
+  rw [card_gal_primaryRayClassField_primaryRayClassField]
+  exact (Nat.ordProj_dvd _ p).trans
+    (card_ker_rayClassToClassGroup_dvd_absNorm_sub_one hprime hempty)
+
+/-- **`Γ_𝔮 = Gal(K(𝔮)/K(1))` is cyclic** for a prime `𝔮`: it is a quotient of the cyclic group
+`(𝓞 K ⧸ 𝔮)ˣ`. -/
+theorem isCyclic_gal_primaryRayClassField_primaryRayClassField
+    (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅) :
+    IsCyclic Gal(primaryRayClassField 𝔪 p/primaryRayClassField (Modulus.one K) p) := by
+  have : 𝔪.finitePart.IsMaximal := Ring.DimensionLEOne.maximalOfPrime 𝔪.finitePart_ne_bot hprime
+  let _ := Ideal.Quotient.field 𝔪.finitePart
+  -- `ker(Cl_𝔪 → Cl)` is a quotient of the cyclic group `(𝓞 K ⧸ 𝔪.finitePart)ˣ`.
+  have : IsCyclic (rayClassToClassGroup 𝔪).ker := isCyclic_of_surjective
+    ((residueUnitsQuotientEquivKerRayClassToClassGroup hempty).toMonoidHom.comp
+      (QuotientGroup.mk' _))
+    ((residueUnitsQuotientEquivKerRayClassToClassGroup hempty).surjective.comp
+      (QuotientGroup.mk'_surjective _))
+  have := isCyclic_of_surjective _ (QuotientGroup.mk'_surjective
+    (powMonoidHom (ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker)) :
+      (rayClassToClassGroup 𝔪).ker →* (rayClassToClassGroup 𝔪).ker).range)
+  exact isCyclic_of_surjective _ (kerRayClassToClassGroupPrimaryArtinEquiv 𝔪 p).surjective
+
+end Reciprocity
 
 end TauCeti.ClassFieldTheory
