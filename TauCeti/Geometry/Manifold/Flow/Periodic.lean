@@ -95,7 +95,8 @@ orbit at that end.
   period, null-homotopic relative to its base point (`TauCeti.orbitLoop_homotopic_refl`).
 * `TauCeti.reflectOrbit`: a contractible `1`-periodic solution run backwards, `t ↦ x (1 - t)`, as a
   contractible `1`-periodic solution of the reflected field `t ↦ -X (1 - t)`; its loop is the
-  reversed loop (`TauCeti.orbitLoop_reflectOrbit_apply`).
+  reversed loop (`TauCeti.orbitLoop_reflectOrbit_apply`), and reflecting twice gives back the orbit
+  (`TauCeti.reflectOrbit_reflectOrbit`).
 
 ## Main results
 
@@ -413,6 +414,14 @@ theorem orbitLoop_reflectOrbit_apply (x : contractiblePeriodicSolutions X 1) (t 
     orbitLoop (reflectOrbit hX'X x) t = (orbitLoop x).symm t := by
   rw [orbitLoop_apply, Path.symm_apply, Function.comp_apply, orbitLoop_apply, reflectOrbit_apply,
     unitInterval.coe_symm_eq]
+
+/-- **Reflecting an orbit is an involution.** Reflecting the reflected orbit, a solution of `X'`,
+gives back the orbit; the field reflected from `X'` is `X` again. -/
+@[simp]
+theorem reflectOrbit_reflectOrbit (x : contractiblePeriodicSolutions X 1) :
+    reflectOrbit (X' := X) (fun t y ↦ by rw [hX'X, sub_sub_cancel, neg_neg])
+      (reflectOrbit hX'X x) = x :=
+  Subtype.ext (funext fun t ↦ congrArg x.val (sub_sub_cancel 1 t))
 
 end Reflect
 

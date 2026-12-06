@@ -95,7 +95,9 @@ cap classes of actual loops.
 * `TauCeti.Floer.SphericalCapClass.glue`: gluing a homotopy of loops to cap classes, a bijection
   `TauCeti.Floer.SphericalCapClass.glueEquiv`.
 * `TauCeti.Floer.SphericalCapClass.congrLoop`: the cap classes of two loops with the same values
-  and propositionally equal base points are identified.
+  and propositionally equal base points are identified; the identification is transitive
+  (`TauCeti.Floer.SphericalCapClass.congrLoop_trans`) and commutes with reflection
+  (`TauCeti.Floer.SphericalCapClass.reflect_congrLoop`).
 * `TauCeti.Floer.SphericalCapClass.lift`: the descent of a function on raw caps obeying a recapping
   law.
 
@@ -607,6 +609,35 @@ def congrLoop {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t = γ' t)
 theorem congrLoop_refl (hγ : ∀ t, γ t = γ t) (q : SphericalCapClass ω c γ) :
     congrLoop rfl hγ q = q :=
   cast_eq rfl q
+
+/-- Identifying the cap classes of equal loops twice is identifying them once. -/
+@[simp]
+theorem congrLoop_trans {x' x'' : X} (hx : x = x') (hx' : x' = x'') {γ' : Ω X x'} {γ'' : Ω X x''}
+    (hγ : ∀ t, γ t = γ' t) (hγ' : ∀ t, γ' t = γ'' t) (q : SphericalCapClass ω c γ) :
+    congrLoop hx' hγ' (congrLoop hx hγ q) =
+      congrLoop (hx.trans hx') (fun t ↦ (hγ t).trans (hγ' t)) q := by
+  subst hx hx'
+  obtain rfl : γ = γ' := Path.ext (funext hγ)
+  obtain rfl : γ = γ'' := Path.ext (funext hγ')
+  rw [congrLoop_refl, congrLoop_refl]
+
+/-- Gluing the identity homotopy of equal loops is identifying their cap classes. -/
+theorem glue_eqToHom (h : γ₁ = γ₂) (q : SphericalCapClass ω c γ₂) :
+    glue (eqToHom (congrArg FundamentalGroupoid.mk h)) q =
+      congrLoop rfl (fun t ↦ congrFun (congrArg DFunLike.coe h.symm) t) q := by
+  subst h
+  rw [eqToHom_refl, glue_id, congrLoop_refl]
+
+/-- **Reflection commutes with identifying the cap classes of equal loops.** -/
+theorem reflect_congrLoop {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t = γ' t)
+    (q : SphericalCapClass ω c γ) :
+    reflect (congrLoop hx hγ q) =
+      congrLoop hx (fun t ↦ by simp only [Path.symm_apply, Function.comp_apply, hγ])
+        (reflect q) := by
+  subst hx
+  obtain rfl : γ = γ' := Path.ext (funext hγ)
+  rw [congrLoop_refl]
+  exact (congrLoop_refl _ _).symm
 
 variable [PathConnectedSpace X]
 

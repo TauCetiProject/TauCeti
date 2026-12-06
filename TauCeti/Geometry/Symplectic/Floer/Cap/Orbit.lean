@@ -131,6 +131,8 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
   index and, at a nondegenerate orbit, the grading.
 * `TauCeti.Floer.CappedOrbit.reflect_vadd`: reflection turns recapping by `B` into recapping by
   `-B`.
+* `TauCeti.Floer.CappedOrbit.reflect_reflect`: reflection is an involution, so a bijection between
+  the capped orbits of `X` and of the reflected field.
 
 ## References
 
@@ -521,6 +523,26 @@ theorem reflect_vadd [PathConnectedSpace M] (x : contractiblePeriodicSolutions X
   refine Sigma.ext rfl (heq_of_eq (OrbitCapClass.toSphericalCapClass.injective ?_))
   simp only [Equiv.apply_symm_apply, OrbitCapClass.toSphericalCapClass_vadd,
     SphericalCapClass.reflect_vadd, SphericalCapClass.congrLoop_vadd, neg_neg]
+
+/-- **Reflecting capped orbits is an involution.** Reflecting the reflected capped orbit, a capped
+orbit of `X'`, gives back the capped orbit; the field reflected from `X'` is `X` again
+(`TauCeti.reflectOrbit_reflectOrbit`). So reflection is a bijection between the generators of the
+capped complexes of `X` and of `X'`. -/
+@[simp]
+theorem reflect_reflect (p : CappedOrbit ω c X) :
+    reflect (X' := X) (fun t y ↦ by rw [hX'X, sub_sub_cancel, neg_neg]) (reflect hX'X p) = p := by
+  -- Capped orbits with equal orbits and cap classes identified along the equal loops are equal.
+  have key (y : contractiblePeriodicSolutions X 1) (h : p.1 = y) {hx} {hγ} :
+      (⟨y, OrbitCapClass.toSphericalCapClass.symm (SphericalCapClass.congrLoop hx hγ
+        (OrbitCapClass.toSphericalCapClass p.2))⟩ : CappedOrbit ω c X) = p := by
+    subst h
+    rw [SphericalCapClass.congrLoop_refl, Equiv.symm_apply_apply]
+  rw [reflect_def, reflect_def]
+  simp only [Equiv.apply_symm_apply, SphericalCapClass.reflect_congrLoop,
+    SphericalCapClass.reflect_reflect]
+  rw [SphericalCapClass.glue_eqToHom (Path.symm_symm _), SphericalCapClass.congrLoop_trans,
+    SphericalCapClass.congrLoop_trans]
+  exact key _ (reflectOrbit_reflectOrbit hX'X p.1).symm
 
 section Action
 
