@@ -324,21 +324,4 @@ theorem meromorphicOrderAt_translatedTheta_comp_mul_div_pow_of_add_mem (ht : t �
     ring
   simp [L.meromorphicOrderAt_translatedTheta_comp_mul_div_pow ht a, haz, hz]
 
-open scoped ComplexConjugate in
-/-- **Complex conjugation of the translated theta function**:
-`(star L).translatedTheta (conj t) (conj z) = conj (L.translatedTheta t z)`. -/
-@[simp]
-theorem translatedTheta_star (t z : ℂ) :
-    (star L).translatedTheta (conj t) (conj z) = conj (L.translatedTheta t z) := by
-  simp only [translatedTheta_def, ZLattice.form_sigmaSignData_apply, L.covolume_lattice_star,
-    ← map_add, reducedSigma_star, map_mul, map_div₀, ← Complex.exp_conj, map_neg,
-    Complex.conj_ofReal, Complex.conj_conj]
-
-open scoped ComplexConjugate in
-/-- **The translated theta function of a conjugation-stable lattice commutes with complex
-conjugation**: `L.translatedTheta (conj t) (conj z) = conj (L.translatedTheta t z)`. -/
-theorem translatedTheta_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (t z : ℂ) :
-    L.translatedTheta (conj t) (conj z) = conj (L.translatedTheta t z) := by
-  rw [← L.translatedTheta_star, translatedTheta_eq_of_lattice_eq (L.lattice_star_eq_of_conj_mem h)]
-
 end PeriodPair

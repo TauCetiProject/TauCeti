@@ -348,13 +348,6 @@ theorem coe_latticeStarEquiv (l : L.lattice) :
 theorem coe_latticeStarEquiv_symm (l : (star L).lattice) :
     (L.latticeStarEquiv.symm l : ℂ) = conj (l : ℂ) := by rfl
 
-/-- A conjugation-stable lattice satisfies `(star L).lattice = L.lattice`. -/
-theorem lattice_star_eq_of_conj_mem (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) :
-    (star L).lattice = L.lattice := by
-  ext w
-  rw [mem_lattice_star_iff]
-  exact ⟨fun hw ↦ by simpa using h _ hw, h w⟩
-
 /-- The lattice sums of the conjugate lattice are the conjugates of the lattice sums:
 `G_k(conj Λ) = conj G_k(Λ)`. -/
 @[simp] lemma G_star (n : ℕ) : (star L).G n = conj (L.G n) := by
@@ -379,7 +372,11 @@ theorem lattice_star_eq_of_conj_mem (h : ∀ z ∈ L.lattice, conj z ∈ L.latti
 `℘(conj z) = conj ℘(z)`. -/
 theorem weierstrassP_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (z : ℂ) :
     ℘[L] (conj z) = conj (℘[L] z) := by
-  rw [← weierstrassP_star, weierstrassP, weierstrassP, L.lattice_star_eq_of_conj_mem h]
+  have hstar : (star L).lattice = L.lattice := by
+    ext w
+    rw [mem_lattice_star_iff]
+    exact ⟨fun hw ↦ by simpa using h _ hw, h w⟩
+  rw [← weierstrassP_star, weierstrassP, weierstrassP, hstar]
 
 /-- `℘` commutes with complex conjugation as soon as conjugation maps `ω₁` and `ω₂` into the
 lattice. -/

@@ -47,8 +47,6 @@ Eisenstein series of level `Γ(N)`, as the values of `℘` are in weight two.
 * `PeriodPair.quasiPeriod_eq_two_mul_weierstrassZeta`: `η(l) = 2 ζ(l / 2)`.
 * `PeriodPair.weierstrassZeta_eq_of_lattice_eq`, `PeriodPair.quasiPeriod_eq_of_lattice_eq`: `ζ`
   and `η` depend only on the lattice.
-* `PeriodPair.weierstrassZeta_star`, `PeriodPair.quasiPeriod_star`: complex conjugation
-  identities `ζ_{conj Λ}(conj z) = conj ζ_Λ(z)` and `η_{conj Λ}(conj l) = conj η_Λ(l)`.
 
 ## References
 
@@ -229,37 +227,5 @@ theorem weierstrassZeta_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'
 theorem quasiPeriod_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L'.lattice)
     (l : L.lattice) : L.quasiPeriod l = L'.quasiPeriod ⟨l, h ▸ l.property⟩ := by
   rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, weierstrassZeta_eq_of_lattice_eq h]
-
-open scoped ComplexConjugate in
-/-- **Complex conjugation of `ζ`**: `(star L).weierstrassZeta (conj z) =
-conj (L.weierstrassZeta z)` for every `z : ℂ`. -/
-@[simp]
-theorem weierstrassZeta_star (z : ℂ) :
-    (star L).weierstrassZeta (conj z) = conj (L.weierstrassZeta z) := by
-  rw [weierstrassZeta, weierstrassZeta, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
-  simp
-
-open scoped ComplexConjugate in
-/-- **Complex conjugation of quasi-periods**:
-`(star L).quasiPeriod ⟨conj l, _⟩ = conj (L.quasiPeriod l)`. -/
-@[simp]
-theorem quasiPeriod_star (l : L.lattice) :
-    (star L).quasiPeriod ⟨conj (l : ℂ), L.mem_lattice_star_iff.mpr (by simp)⟩ =
-      conj (L.quasiPeriod l) := by
-  rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, L.weierstrassZeta_star]
-
-open scoped ComplexConjugate in
-/-- **`ζ` of a conjugation-stable lattice commutes with complex conjugation**:
-`L.weierstrassZeta (conj z) = conj (L.weierstrassZeta z)`. -/
-theorem weierstrassZeta_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (z : ℂ) :
-    L.weierstrassZeta (conj z) = conj (L.weierstrassZeta z) := by
-  rw [← L.weierstrassZeta_star, weierstrassZeta_eq_of_lattice_eq (L.lattice_star_eq_of_conj_mem h)]
-
-open scoped ComplexConjugate in
-/-- **Quasi-periods of a conjugation-stable lattice commute with complex conjugation**:
-`L.quasiPeriod ⟨conj l, _⟩ = conj (L.quasiPeriod l)`. -/
-theorem quasiPeriod_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (l : L.lattice) :
-    L.quasiPeriod ⟨conj (l : ℂ), h l l.property⟩ = conj (L.quasiPeriod l) := by
-  rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, L.weierstrassZeta_conj h]
 
 end PeriodPair

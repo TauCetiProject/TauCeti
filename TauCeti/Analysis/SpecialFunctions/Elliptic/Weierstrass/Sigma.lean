@@ -376,24 +376,4 @@ theorem weierstrassSigma_eq_of_lattice_eq {L L' : PeriodPair} (h : L.lattice = L
   ext z
   rw [weierstrassSigma_def, weierstrassSigma_def, h]
 
-open scoped ComplexConjugate in
-/-- **Complex conjugation of `σ`**: `(star L).weierstrassSigma (conj z) =
-conj (L.weierstrassSigma z)` for every `z : ℂ`. -/
-@[simp]
-theorem weierstrassSigma_star (z : ℂ) :
-    (star L).weierstrassSigma (conj z) = conj (L.weierstrassSigma z) := by
-  rw [weierstrassSigma_def, weierstrassSigma_def, map_mul, ← L.latticeStarEquiv.tprod_eq,
-    Complex.isometry_conj.isClosedEmbedding.map_tprod (g := starRingEnd ℂ)]
-  congr 1
-  refine tprod_congr fun l ↦ ?_
-  simp [← map_div₀]
-
-open scoped ComplexConjugate in
-/-- **`σ` of a conjugation-stable lattice commutes with complex conjugation**:
-`L.weierstrassSigma (conj z) = conj (L.weierstrassSigma z)`. -/
-theorem weierstrassSigma_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (z : ℂ) :
-    L.weierstrassSigma (conj z) = conj (L.weierstrassSigma z) := by
-  rw [← L.weierstrassSigma_star,
-    weierstrassSigma_eq_of_lattice_eq (L.lattice_star_eq_of_conj_mem h)]
-
 end PeriodPair
