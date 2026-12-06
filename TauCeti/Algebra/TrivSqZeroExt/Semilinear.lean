@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.TrivSqZeroExt.Basic
 public import TauCeti.Algebra.TrivSqZeroExt.MapEquiv
 
 /-!
@@ -111,6 +110,7 @@ theorem trivSqZeroExtMapRingHom_eq_toRingHom_map {R' : Type u₁} {M' : Type v�
 
 /-- The induced ring homomorphism `f.trivSqZeroExtMapRingHom : R ⊕ M →+* S ⊕ N` is injective if
 and only if both `a` and `f` are injective. -/
+@[simp]
 theorem trivSqZeroExtMapRingHom_injective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Injective f.trivSqZeroExtMapRingHom ↔ Function.Injective a ∧ Function.Injective f :=
   ⟨fun h ↦ ⟨fun _ _ hr ↦ TrivSqZeroExt.inl_injective (h (by simp [hr])),
@@ -120,6 +120,7 @@ theorem trivSqZeroExtMapRingHom_injective_iff {a : R →+* S} (f : M →ₛₗ[a
 
 /-- The induced ring homomorphism `f.trivSqZeroExtMapRingHom : R ⊕ M →+* S ⊕ N` is surjective if
 and only if both `a` and `f` are surjective. -/
+@[simp]
 theorem trivSqZeroExtMapRingHom_surjective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Surjective f.trivSqZeroExtMapRingHom ↔
       Function.Surjective a ∧ Function.Surjective f := by
@@ -134,6 +135,7 @@ theorem trivSqZeroExtMapRingHom_surjective_iff {a : R →+* S} (f : M →ₛₗ[
 
 /-- The induced ring homomorphism `f.trivSqZeroExtMapRingHom : R ⊕ M →+* S ⊕ N` is bijective if
 and only if both `a` and `f` are bijective. -/
+@[simp]
 theorem trivSqZeroExtMapRingHom_bijective_iff {a : R →+* S} (f : M →ₛₗ[a] N) :
     Function.Bijective f.trivSqZeroExtMapRingHom ↔ Function.Bijective a ∧ Function.Bijective f := by
   simp only [Function.Bijective, trivSqZeroExtMapRingHom_injective_iff,
