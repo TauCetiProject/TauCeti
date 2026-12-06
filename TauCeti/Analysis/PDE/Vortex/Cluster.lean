@@ -40,9 +40,10 @@ For the `C²` fields in the comparison below, taking `k = 2` gives a `C²` facto
 
 `4 Δ w = s_x - s₁ - s₂ + 1 = |h|² s₁ s₂ - s₁ - s₂ + 1`,
 
-and by continuity this holds everywhere. Where `w > 0`, that is `|h| > 1`, the right side is at
-least `s₁ s₂ - s₁ - s₂ + 1 = (1 - s₁) (1 - s₂) ≥ 0`, because `s₁, s₂ ≤ 1`. Since `w → 0` at
-infinity, the weak maximum principle gives `w ≤ 0`, that is
+and by continuity this holds everywhere
+(`TauCeti.Vortex.laplacian_log_norm_sq_eq_of_sectionValue_eq_mul`). Where `w > 0`, that is
+`|h| > 1`, the right side is at least `s₁ s₂ - s₁ - s₂ + 1 = (1 - s₁) (1 - s₂) ≥ 0`, because
+`s₁, s₂ ≤ 1`. Since `w → 0` at infinity, the weak maximum principle gives `w ≤ 0`, that is
 
 `|α_x| ≤ |α_{y₁}| |α_{y₂}|`
 
