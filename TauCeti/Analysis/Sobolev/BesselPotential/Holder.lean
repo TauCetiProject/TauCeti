@@ -191,8 +191,7 @@ theorem exists_eLpNorm_inclusionLp_top_le (hs : 0 ≤ s) (h : finrank ℝ E / p.
   refine (eLpNormEssSup_le_of_ae_bound (C := ‖T‖ * ‖u‖) (hae.mono fun x hx ↦ ?_)).trans_eq ?_
   · rw [hx]
     exact ((T u).norm_apply_le x).trans (T.le_opNorm u)
-  · rw [ENNReal.ofReal_mul (norm_nonneg _), ofReal_norm, ofReal_norm,
-      eNorm_eq_nnNorm T]
+  · simp [ENNReal.ofReal_mul, eNorm_eq_nnNorm]
 
 end BesselPotentialSpace
 

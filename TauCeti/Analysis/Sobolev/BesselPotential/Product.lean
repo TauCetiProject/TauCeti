@@ -79,15 +79,6 @@ theorem TauCeti.pos_of_finrank_lt_mul {s : ℝ} {p : ℝ≥0} (hsp : (finrank �
 
 namespace SchwartzMap
 
-/-- The `Lᵖ` norm of the Bessel potential `J^s u` of a Schwartz function `u` is its `H^{s,p}`
-norm. -/
-private theorem eLpNorm_fourierMultiplierCLM_eq_enorm {H : Type*} [NormedAddCommGroup H]
-    [NormedSpace ℂ H] [CompleteSpace H] {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (u : 𝓢(E, H)) :
-    eLpNorm (fourierMultiplierCLM H (fun ξ : E ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u) p
-      volume = ‖toBesselPotentialSpaceCLM s p u‖ₑ := by
-  rw [← ofReal_norm, norm_toBesselPotentialSpaceCLM_eq_eLpNorm,
-    ENNReal.ofReal_toReal ((SchwartzMap.memLp _ p volume).eLpNorm_ne_top)]
-
 /-- A bound `‖w‖_∞ ≤ C ‖w‖_{H^{s,p}}` on `H^{s,p}` holds in particular for Schwartz functions. -/
 private theorem eLpNorm_top_le_of_forall {H : Type*} [NormedAddCommGroup H] [NormedSpace ℂ H]
     [CompleteSpace H] {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0 ≤ s) {C : ℝ≥0}
@@ -118,8 +109,9 @@ theorem exists_norm_toBesselPotentialSpaceCLM_smulLeftCLM_le {s : ℝ} {p : ℝ�
   have he : ‖toBesselPotentialSpaceCLM s p (smulLeftCLM K (f : E → ℂ) g)‖ₑ ≤
       ↑(A * (Cf + Cg)) * (‖toBesselPotentialSpaceCLM s p f‖ₑ *
         ‖toBesselPotentialSpaceCLM s p g‖ₑ) := by
-    refine (eLpNorm_fourierMultiplierCLM_eq_enorm _).symm.trans_le ((hA f g).trans ?_)
-    rw [eLpNorm_fourierMultiplierCLM_eq_enorm g, eLpNorm_fourierMultiplierCLM_eq_enorm f]
+    refine (enorm_toBesselPotentialSpaceCLM_eq_eLpNorm _).trans_le ((hA f g).trans ?_)
+    rw [← enorm_toBesselPotentialSpaceCLM_eq_eLpNorm g,
+      ← enorm_toBesselPotentialSpaceCLM_eq_eLpNorm f]
     calc (A : ℝ≥0∞) * (eLpNorm f ∞ volume * ‖toBesselPotentialSpaceCLM s p g‖ₑ +
           ‖toBesselPotentialSpaceCLM s p f‖ₑ * eLpNorm g ∞ volume)
         ≤ A * (Cf * ‖toBesselPotentialSpaceCLM s p f‖ₑ * ‖toBesselPotentialSpaceCLM s p g‖ₑ +
@@ -130,9 +122,8 @@ theorem exists_norm_toBesselPotentialSpaceCLM_smulLeftCLM_le {s : ℝ} {p : ℝ�
             ‖toBesselPotentialSpaceCLM s p g‖ₑ) := by
           push_cast
           ring
-  rw [← ofReal_norm, ← ofReal_norm, ← ofReal_norm, ← ENNReal.ofReal_mul (norm_nonneg _),
-    ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_mul (NNReal.coe_nonneg _)] at he
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 he
+  simp only [eNorm_eq_nnNorm] at he
+  exact_mod_cast he
 
 end SchwartzMap
 
@@ -190,10 +181,12 @@ private theorem exists_inclusionLp_ae_eq_smul (hp : 1 < p) (hsp : (finrank ℝ E
     refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
     · simpa [a, b, map_sub] using hC (f n - f m) (g n)
     · simpa [a, b, map_sub] using hC (f m) (g n - g m)
-  have hfst : Tendsto (Prod.fst : ℕ × ℕ → ℕ) atTop atTop :=
-    tendsto_atTop_atTop_of_monotone (fun _ _ h ↦ h.1) fun n ↦ ⟨(n, n), le_rfl⟩
-  have hsnd : Tendsto (Prod.snd : ℕ × ℕ → ℕ) atTop atTop :=
-    tendsto_atTop_atTop_of_monotone (fun _ _ h ↦ h.2) fun n ↦ ⟨(n, n), le_rfl⟩
+  have hfst : Tendsto (Prod.fst : ℕ × ℕ → ℕ) atTop atTop := by
+    rw [← prod_atTop_atTop_eq]
+    exact tendsto_fst
+  have hsnd : Tendsto (Prod.snd : ℕ × ℕ → ℕ) atTop atTop := by
+    rw [← prod_atTop_atTop_eq]
+    exact tendsto_snd
   have hw : CauchySeq w := by
     rw [cauchySeq_iff_tendsto_dist_atTop_0]
     refine squeeze_zero (fun _ ↦ dist_nonneg) (fun nm ↦ hdist nm.1 nm.2) ?_

@@ -151,6 +151,15 @@ theorem norm_toBesselPotentialSpaceCLM_eq_eLpNorm (u : 𝓢(E, F)) :
         volume).toReal := by
   rw [← BesselPotentialSpace.norm_toLp_eq, toLp_toBesselPotentialSpaceCLM, norm_toLp]
 
+/-- The extended `H^{s,p}` norm of a Schwartz function `u` is the `Lᵖ` norm of the Schwartz
+function `J^s u`. -/
+theorem enorm_toBesselPotentialSpaceCLM_eq_eLpNorm (u : 𝓢(E, F)) :
+    ‖toBesselPotentialSpaceCLM s p u‖ₑ =
+      eLpNorm (fourierMultiplierCLM F (fun x : E ↦ (((1 + ‖x‖ ^ 2) ^ (s / 2) : ℝ) : ℂ)) u) p
+        volume := by
+  rw [← ofReal_norm, norm_toBesselPotentialSpaceCLM_eq_eLpNorm,
+    ENNReal.ofReal_toReal ((SchwartzMap.memLp _ p volume).eLpNorm_ne_top)]
+
 @[simp]
 theorem toDistr_toBesselPotentialSpaceCLM (u : 𝓢(E, F)) :
     (toBesselPotentialSpaceCLM s p u).toDistr = (u : 𝓢'(E, F)) := by
