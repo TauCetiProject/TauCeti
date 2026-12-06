@@ -11,7 +11,6 @@ public import TauCeti.Algebra.Category.CommAlgCat.Away.Basic
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Module.Affine
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.Site.Fpqc.Basic
 import TauCeti.RingTheory.Finiteness.Descent
-import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Finiteness of modules over functors of points
@@ -127,6 +126,17 @@ theorem finitePresentation_obj_map (φ : A ⟶ A') (x : F.obj (op (op A)))
 
 variable {ι : Type*} [Finite ι] {B : ι → CommAlgCat.{u} R}
 
+omit [Finite ι] in
+/-- For the algebra structures given by `fᵢ : A ⟶ Bᵢ`, faithful flatness of the ring map
+`A →+* ∏ Bᵢ` is faithful flatness of `∏ Bᵢ` as an `A`-module: the structure map of the product
+algebra is, by definition, `RingHom.pi` of the structure maps `fᵢ`. -/
+private theorem faithfullyFlat_pi_of_faithfullyFlat_ringHomPi (f : ∀ i, A ⟶ B i)
+    (hf : (RingHom.pi fun i ↦ (f i).hom.toRingHom).FaithfullyFlat) :
+    letI (i : ι) : Algebra A (B i) := (f i).hom.toRingHom.toAlgebra
+    _root_.Module.FaithfullyFlat A (∀ i, B i) :=
+  letI (i : ι) : Algebra A (B i) := (f i).hom.toRingHom.toAlgebra
+  RingHom.faithfullyFlat_algebraMap_iff.mp hf
+
 /-- **Finite generation at a point descends along an fpqc covering family.** Let `x ∈ F(A)` and
 let `fᵢ : A → Bᵢ` be finitely many algebra maps with `A → ∏ Bᵢ` faithfully flat. If the value of
 `M` at each image `F(fᵢ) x` is finitely generated, then so is its value at `x`. -/
@@ -135,7 +145,7 @@ theorem finite_obj_of_faithfullyFlat (x : F.obj (op (op A))) (f : ∀ i, A ⟶ B
     (h : ∀ i, _root_.Module.Finite (B i) (M.obj (F.map (f i).op.op x))) :
     _root_.Module.Finite A (M.obj x) := by
   let (i : ι) : Algebra A (B i) := (f i).hom.toRingHom.toAlgebra
-  have : _root_.Module.FaithfullyFlat A (∀ i, B i) := hf
+  have := faithfullyFlat_pi_of_faithfullyFlat_ringHomPi f hf
   exact .of_finite_tensorProduct_of_faithfullyFlat_pi fun i ↦
     have := h i
     .equiv (M.objMapLinearEquiv (f i) x).symm
@@ -148,20 +158,10 @@ theorem finitePresentation_obj_of_faithfullyFlat (x : F.obj (op (op A))) (f : �
     (h : ∀ i, _root_.Module.FinitePresentation (B i) (M.obj (F.map (f i).op.op x))) :
     _root_.Module.FinitePresentation A (M.obj x) := by
   let (i : ι) : Algebra A (B i) := (f i).hom.toRingHom.toAlgebra
-  have : _root_.Module.FaithfullyFlat A (∀ i, B i) := hf
+  have := faithfullyFlat_pi_of_faithfullyFlat_ringHomPi f hf
   exact .of_finitePresentation_tensorProduct_of_faithfullyFlat_pi fun i ↦
     have := h i
     .of_equiv (M.objMapLinearEquiv (f i) x).symm
-
-/-- A finite principal-localization family `A → A[1/sᵢ]` with `sᵢ` generating the unit ideal has
-faithfully flat product. -/
-private theorem faithfullyFlat_pi_principalLocalizationMap (s : ι → A)
-    (hs : Ideal.span (Set.range s) = ⊤) :
-    (RingHom.pi fun i ↦
-      (CommAlgCat.principalLocalizationMap A (s i)).hom.toRingHom).FaithfullyFlat := by
-  have h := RingHom.FaithfullyFlat.pi_algebraMap_localizationAway s hs
-  rw [← funext fun i ↦ CommAlgCat.principalLocalizationMap_hom_toRingHom A (s i)] at h
-  exact h
 
 /-- **Finite generation at a point is Zariski local.** If `sᵢ` generate the unit ideal of `A` and
 the value of `M` at the image of `x ∈ F(A)` in each `F(A[1/sᵢ])` is finitely generated, then so is
@@ -172,7 +172,7 @@ theorem finite_obj_of_span_eq_top (x : F.obj (op (op A))) (s : ι → A)
       (M.obj (F.map (CommAlgCat.principalLocalizationMap A (s i)).op.op x))) :
     _root_.Module.Finite A (M.obj x) :=
   M.finite_obj_of_faithfullyFlat x (fun i ↦ CommAlgCat.principalLocalizationMap A (s i))
-    (faithfullyFlat_pi_principalLocalizationMap s hs) h
+    (CommAlgCat.faithfullyFlat_pi_principalLocalizationMap s hs) h
 
 /-- **Finite presentation at a point is Zariski local.** If `sᵢ` generate the unit ideal of `A`
 and the value of `M` at the image of `x ∈ F(A)` in each `F(A[1/sᵢ])` is finitely presented, then
@@ -184,7 +184,7 @@ theorem finitePresentation_obj_of_span_eq_top (x : F.obj (op (op A))) (s : ι �
     _root_.Module.FinitePresentation A (M.obj x) :=
   M.finitePresentation_obj_of_faithfullyFlat x
     (fun i ↦ CommAlgCat.principalLocalizationMap A (s i))
-    (faithfullyFlat_pi_principalLocalizationMap s hs) h
+    (CommAlgCat.faithfullyFlat_pi_principalLocalizationMap s hs) h
 
 end BaseChange
 

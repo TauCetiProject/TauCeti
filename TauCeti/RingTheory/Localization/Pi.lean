@@ -42,7 +42,11 @@ public section
 
 /-- **A factor of a product is a localization of the product.** For the algebra structure given
 by the projection, the factor `Bᵢ` of `Π j, B j` is the localization of `Π j, B j` away from the
-idempotent `Pi.single i 1`. -/
+idempotent `Pi.single i 1`.
+
+The proof is extracted from the inline proofs in Mathlib's `Algebra.FinitePresentation.pi`
+(`Mathlib/RingTheory/Finiteness/FinitePresentationLocal.lean`) and `Algebra.IsLocalIso.pi_of_finite`
+(`Mathlib/RingTheory/LocalIso.lean`). -/
 theorem Pi.isLocalization_away_single {ι : Type*} [DecidableEq ι] {B : ι → Type*}
     [∀ i, CommRing (B i)] (i : ι) :
     letI : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
