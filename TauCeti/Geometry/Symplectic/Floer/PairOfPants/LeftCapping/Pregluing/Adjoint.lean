@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Pregluing
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.NeckCutoff
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
@@ -54,9 +55,10 @@ output end of the input-exchange family in
   against the weight `|z - c|²`, which beyond the height `0` of the recentred end is at most
   `8 ρ⁻¹` (`TauCeti.Floer.norm_sub_sq_le_inv_cappedCylindricalWeight`).
 
-The covector field is cut as `η = f η + (1 - f) η` by a cutoff `f` that is a function of the
-longitudinal coordinate `s` of the recentred output end (`TauCeti.Floer.cappedEndCoord`), rising
-from `0` to `1` on a neck `[a, b]`. Read in `ψ` it is a function of `s` alone, and the error
+The covector field is cut as `η = f η + (1 - f) η` by the cutoff `f`
+(`TauCeti.Floer.cappedNeckCutoff`) that is a function of the longitudinal coordinate `s` of the
+recentred output end (`TauCeti.Floer.cappedEndCoord`), rising from `0` to `1` on a neck `[a, b]`.
+Read in `ψ` it is a function of `s` alone, and the error
 `D^*(f η) - f D^* η` is the derivative of the cutoff times `η` read in `ψ`. In `∫ ρ⁻¹ ‖·‖²` one
 factor of the Jacobian `4π² |z - c|²` of `ψ` is absorbed by the change of variables along `ψ`, and
 the other by `ρ⁻¹ ≤ 4π² |z - c|²`
@@ -108,113 +110,6 @@ namespace TauCeti.SymplecticForm
 open Floer
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V] {c : ℝ}
-
-/-! ### The cutoff along the neck -/
-
-/-- The cutoff `ψ((s - a) / (b - a))` of the output end recentred at `c`, for the smooth transition
-function `ψ` and the longitudinal coordinate `s` of the recentred end: it is `0` where `s ≤ a` and
-`1` where `s ≥ b`. Read in the chart of the recentred end it is a function of `s` alone, rising on
-the neck `[a, b]`. -/
-private noncomputable def cappedNeckCutoff (c a b : ℝ) (z : ℝ × ℝ) : ℝ :=
-  Real.smoothTransition ((cappedEndCoord c false z - a) / (b - a))
-
-private theorem cappedNeckCutoff_mem_Icc (c a b : ℝ) (z : ℝ × ℝ) :
-    cappedNeckCutoff c a b z ∈ Icc 0 1 :=
-  ⟨Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩
-
-/-- The cutoff vanishes near every point below the height `a ≥ 0` of the recentred end, including
-the recentred centre, near which the longitudinal coordinate is at most `0`. -/
-private theorem cappedNeckCutoff_eventuallyEq_zero {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
-    {z : ℝ × ℝ} (hz : cappedEndCoord c false z < a) :
-    cappedNeckCutoff c a b =ᶠ[𝓝 z] 0 := by
-  have h0 {w : ℝ × ℝ} (hw : cappedEndCoord c false w ≤ a) : cappedNeckCutoff c a b w = 0 :=
-    Real.smoothTransition.zero_of_nonpos (div_nonpos_of_nonpos_of_nonneg (by linarith)
-      (by linarith))
-  by_cases hzc : Complex.equivRealProdCLM.symm z = c
-  · -- Near the recentred centre `c` the coordinate is at most `0`.
-    have hn : ‖Complex.equivRealProdCLM.symm z - c‖ < 2 := by
-      rw [hzc, sub_self, norm_zero]
-      norm_num
-    filter_upwards [(isOpen_lt (by fun_prop : Continuous fun w : ℝ × ℝ ↦
-      ‖Complex.equivRealProdCLM.symm w - c‖) continuous_const).mem_nhds hn] with w hw
-    exact h0 ((cappedEndCoord_false_le le_rfl (by simpa using hw.le)).trans ha)
-  · filter_upwards [(contDiffAt_cappedEndCoord_false (n := 0) hzc).continuousAt.eventually
-      (Iio_mem_nhds hz)] with w hw
-    exact h0 (mem_Iio.1 hw).le
-
-/-- The cutoff is `1` near every point beyond the height `b ≥ 0` of the recentred end. -/
-private theorem cappedNeckCutoff_eventuallyEq_one {a b : ℝ} (hb : 0 ≤ b) (hab : a < b)
-    {z : ℝ × ℝ} (hz : b < cappedEndCoord c false z) :
-    cappedNeckCutoff c a b =ᶠ[𝓝 z] 1 := by
-  have hzc : Complex.equivRealProdCLM.symm z ≠ c := sub_ne_zero.1 (norm_pos_iff.1
-    (zero_lt_two.trans (two_lt_norm_sub_of_pos_fst_positiveEndCoord_inf_sub
-      (by rw [← cappedEndCoord_false]; linarith))))
-  filter_upwards [(contDiffAt_cappedEndCoord_false (n := 0) hzc).continuousAt.eventually
-    (Ioi_mem_nhds hz)] with w hw
-  exact Real.smoothTransition.one_of_one_le ((one_le_div (by linarith)).2
-    (by linarith [mem_Ioi.1 hw]))
-
-private theorem hasFDerivAt_cappedNeckCutoff (c a b : ℝ) {z : ℝ × ℝ}
-    (hz : Complex.equivRealProdCLM.symm z ≠ c) :
-    HasFDerivAt (cappedNeckCutoff c a b)
-      (deriv Real.smoothTransition ((cappedEndCoord c false z - a) / (b - a)) •
-        (b - a)⁻¹ • fderiv ℝ (cappedEndCoord c false) z) z := by
-  have hs := ((contDiffAt_cappedEndCoord_false (n := 1) hz).differentiableAt
-    one_ne_zero).hasFDerivAt
-  convert ((hs.sub_const a).mul_const (b - a)⁻¹).smoothTransition using 1
-  · funext y
-    simp only [cappedNeckCutoff, div_eq_mul_inv]
-  · simp only [div_eq_mul_inv]
-
-/-- The cutoff is smooth, for a neck `[a, b]` with `a > 0`. -/
-private theorem contDiff_cappedNeckCutoff {a b : ℝ} (ha : 0 < a) (hab : a < b) {n : ℕ∞} :
-    ContDiff ℝ n (cappedNeckCutoff c a b) := by
-  refine contDiff_iff_contDiffAt.2 fun z ↦ ?_
-  by_cases hzc : Complex.equivRealProdCLM.symm z = c
-  · have hz := cappedEndCoord_false_le (c := c) le_rfl (z := z) (by simp [hzc])
-    exact contDiffAt_const.congr_of_eventuallyEq
-      (cappedNeckCutoff_eventuallyEq_zero ha.le hab (by linarith))
-  · exact Real.smoothTransition.contDiff.contDiffAt.comp z
-      (((contDiffAt_cappedEndCoord_false hzc).sub contDiffAt_const).div_const _)
-
-/-- Off the neck `a < s < b` of the recentred end, the cutoff has derivative zero. -/
-private theorem fderiv_cappedNeckCutoff_eq_zero {a b : ℝ} (ha : 0 < a) (hab : a < b)
-    {z : ℝ × ℝ} (h : cappedEndCoord c false z ∉ Ioo a b) :
-    fderiv ℝ (cappedNeckCutoff c a b) z = 0 := by
-  by_cases hzc : Complex.equivRealProdCLM.symm z = c
-  · have hz := cappedEndCoord_false_le (c := c) le_rfl (z := z) (by simp [hzc])
-    rw [(cappedNeckCutoff_eventuallyEq_zero ha.le hab (by linarith)).fderiv_eq]
-    exact fderiv_const_apply 0
-  rw [(hasFDerivAt_cappedNeckCutoff c a b hzc).fderiv]
-  rw [mem_Ioo, not_and_or, not_lt, not_lt] at h
-  rcases h with h | h
-  · rw [Real.smoothTransition.deriv_of_nonpos
-      (div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)), zero_smul]
-  · rw [Real.smoothTransition.deriv_of_one_le
-      ((one_le_div (sub_pos.2 hab)).2 (by linarith)), zero_smul]
-
-/-- The cutoff read in the chart of the recentred end is a function of `s` alone. -/
-private theorem cappedNeckCutoff_comp (c a b : ℝ) :
-    cappedNeckCutoff c a b ∘ cappedEndChart c false =
-      fun ζ ↦ Real.smoothTransition ((ζ.1 - a) / (b - a)) := by
-  funext ζ
-  rw [comp_apply, cappedNeckCutoff, cappedEndCoord_cappedEndChart]
-
-/-- Off the image under the chart of the recentred end of the neck `[a, b] × [0, 1)`, the cutoff
-has derivative zero, for `a > 0`. -/
-private theorem fderiv_cappedNeckCutoff_eq_zero_of_notMem_image {a b : ℝ} (ha : 0 < a)
-    (hab : a < b) {z : ℝ × ℝ} (hz : z ∉ cappedEndChart c false '' (Icc a b ×ˢ Ico 0 1)) :
-    fderiv ℝ (cappedNeckCutoff c a b) z = 0 := by
-  refine fderiv_cappedNeckCutoff_eq_zero ha hab fun h ↦ ?_
-  rw [cappedEndCoord_false] at h
-  have hc := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
-    (w := Complex.equivRealProdCLM.symm (z - (c, 0)))
-    (by rw [← fst_positiveEndCoord]; linarith [h.1])
-  refine hz ⟨endBandCoord inf (z - (c, 0)), ⟨?_, (endBandCoord_mem inf (z - (c, 0))).2⟩, ?_⟩
-  · simp only [endBandCoord_apply, mem_Icc]
-    exact ⟨h.1.le, h.2.le⟩
-  · rw [cappedEndChart_false]
-    simp only [positiveEndChart_endBandCoord inf hc, sub_add_cancel]
 
 /-! ### The energy of a covector field on the capped surface -/
 
@@ -370,7 +265,7 @@ private theorem cappedAdjointEnergy_le_mul_integral_floerLinearizationAdjoint_of
           (ha.le.trans hζ.1.1))
         (fun z hz ↦ (hf.contDiffAt (isOpen_cappedDomain.mem_nhds hz)).differentiableAt
           one_ne_zero)
-        (cappedNeckCutoff_comp c a b)
+        (cappedNeckCutoff_comp_cappedEndChart c a b)
         (fun z _ hz ↦ fderiv_cappedNeckCutoff_eq_zero_of_notMem_image ha hab hz) hη hηS)
   -- The neck term is part of the energy of `η`, and the long neck absorbs it.
   exact le_mul_of_le_two_mul_add_two_mul hab hC₀ hC₁ hneck
@@ -437,30 +332,6 @@ private theorem cappedAdjointEnergy_le_mul_integral_floerLinearizationAdjoint_of
     covectorPullback_congr_map_of_support _ J θ fun z hz ↦ (hwu z (subset_tsupport _ hz)).eq_of_nhds
   rw [ω.floerLinearizationAdjoint_congr_map_of_tsupport J Ks Kt θ hwu]
   simpa only [cappedAdjointEnergy, hpb] using hu
-
-omit [FiniteDimensional ℝ V] in
-/-- The far piece `f η` is supported beyond the height `a` of the recentred end. -/
-private theorem tsupport_cappedNeckCutoff_smul_subset {a b : ℝ} (ha : 0 ≤ a) (hab : a < b)
-    {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ cappedDomain) :
-    tsupport (fun z ↦ cappedNeckCutoff c a b z • η z) ⊆
-      {z | z ∈ cappedDomain ∧ a ≤ cappedEndCoord c false z} := by
-  intro z hz
-  refine ⟨hηS (tsupport_smul_subset_right _ _ hz), le_of_not_gt fun h ↦
-    notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [cappedNeckCutoff_eventuallyEq_zero ha hab h] with y hy
-  simp [hy]
-
-omit [FiniteDimensional ℝ V] in
-/-- The near piece `(1 - f) η` is supported up to the height `b` of the recentred end. -/
-private theorem tsupport_one_sub_cappedNeckCutoff_smul_subset {a b : ℝ} (hb : 0 ≤ b)
-    (hab : a < b) {η : ℝ × ℝ → V →L[ℝ] ℝ} (hηS : tsupport η ⊆ cappedDomain) :
-    tsupport (fun z ↦ (1 - cappedNeckCutoff c a b z) • η z) ⊆
-      {z | z ∈ cappedDomain ∧ cappedEndCoord c false z ≤ b} := by
-  intro z hz
-  refine ⟨hηS (tsupport_smul_subset_right _ _ hz), le_of_not_gt fun h ↦
-    notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
-  filter_upwards [cappedNeckCutoff_eventuallyEq_one hb hab h] with y hy
-  simp [hy]
 
 /-- **Patching the estimate of the formal adjoint at a long neck of the recentred output end of the
 capped surface.** Let `(J, K_s, K_t)` be data on the capped surface `ℂ ∖ {1}` with `J` `C¹` and
