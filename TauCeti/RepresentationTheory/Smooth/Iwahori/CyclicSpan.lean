@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Order.Archimedean.Basic
-public import TauCeti.RepresentationTheory.Smooth.Iwahori.ExponentAction
+public import TauCeti.RepresentationTheory.Smooth.Iwahori.Exponent.Action
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.MonomialTranslate
 public import TauCeti.RepresentationTheory.Subrepresentation
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Localization
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 
