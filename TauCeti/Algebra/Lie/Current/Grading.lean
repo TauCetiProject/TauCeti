@@ -47,7 +47,10 @@ theorem mem_negativeModePiece_iff (n : ℕ) (z : N) :
 theorem isInternal_negativeModePiece : DirectSum.IsInternal (negativeModePiece Φ hΦ hΦs) := by
   apply TauCeti.DirectSum.isInternal_of_lof
     (e := fun n ↦ LinearEquiv.ofInjective (negativeMode Φ hΦ hΦs n)
-      (negativeSingle_injective (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs) (by omega)))
+      (by
+        intro x y h
+        have hc := congrArg (negativeModeCoeff Φ hΦ hΦs n) h
+        simpa only [negativeModeCoeff_negativeMode, ite_eq_left rfl] using hc))
     (E := negativeModeEquiv Φ hΦ hΦs)
   intro n x
   rw [negativeModeEquiv_lof]
