@@ -36,9 +36,9 @@ The choice of `x · t = t • x` rather than `x · t = t⁻¹ • x` fixes the s
 classes of the model. Since `[x · t, z] = [x, t_i z]` in the line `ETₙ ×_χ ℂ` associated with the
 `i`-th coordinate character `χ_i(t) = t_i`, the map `[x, z] ↦ z x_i` identifies that line with the
 pullback along the `i`-th projection of the tautological line `O(-1)` of `CPⁿ`. So its first Chern
-class is `u_i = -h_i`, where `h_i` is the hyperplane class of the `i`-th factor, which is the sign
-convention of Atiyah–Bott for the generators of `H^*(BT; ℤ)`. These classes are not computed in
-this file.
+class is `u_i = -h_i`, where `h_i` is the hyperplane class of the `i`-th factor: with this
+convention the coordinate character gives `O(-1)`, whereas `x · t = t⁻¹ • x` would give `O(1)` and
+`+h_i`. These classes are not computed in this file.
 
 The charts are indexed by a choice `k : ι → Fin (n + 1)` of a homogeneous coordinate for every
 factor. Over the product `U_k = ∏ᵢ {X_{k i} ≠ 0}` of affine opens, the unit vectors whose
@@ -102,8 +102,6 @@ equivariant cohomology, are approached.
 
 * A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
   §4.2, Example 4.45 (the Hopf fibration `S¹ → S²ⁿ⁺¹ → CPⁿ`).
-* M. F. Atiyah and R. Bott, *The moment map and equivariant cohomology*, Topology 23 (1984), 1–28,
-  §2 (the finite models `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι` of the classifying bundle of a torus).
 -/
 
 public section
