@@ -17,17 +17,16 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 Let `K` be a field with valuation subring `A`, `m`
 a finite linear order, and `I₁ ⊆ GL_m(K)` the image of `TauCeti.iwahoriOne m A`. For an `R`-linear
 representation `ρ` of `GL_m(K)` on `V`, this file proves transvection invariance and diagonal-weight
-compatibility on permutation translates `ρ (permutationGL σ⁻¹) x` and diagonal-translated averages
-`ρ (diagGL t) (e_C z)` used when exchanging adjacent roots of pro-`p` Iwahori exponents:
+compatibility on permutation translates `ρ (permutationGL σ⁻¹) x` and diagonal translates
+`ρ (diagGL t) w` used when exchanging adjacent roots of pro-`p` Iwahori exponents:
 
 * `Representation.apply_transvectionUnit_permutationGL_inv_eq`: for `x ∈ V^{I₁}` and `σ i < σ j`,
   every integral transvection `x_{ij}(a)` (`a ∈ A`) fixes `ρ (permutationGL σ⁻¹) x`.
 * `Representation.apply_transvectionUnit_permutationGL_mul_swap_inv_eq`: if in addition
   `permutationGL (swap (σ i) (σ j))` scales `x`, then `ρ (permutationGL (σ * swap i j)⁻¹) x` is
   fixed by `x_{ab}(d)` (`d ∈ A`) whenever `σ a < σ b` or `(σ * swap i j) a < (σ * swap i j) b`.
-* `Representation.apply_transvectionUnit_diagGL_smoothAverage_eq`: over any ring `K`
-  and compact subgroup `C ≤ GL_m(K)` of invertible pro-order, `x_{ij}(c)` fixes
-  `ρ (diagGL t) (e_C z)` whenever `x_{ij}((t i)⁻¹ * c * t j) ∈ C`.
+* `Representation.apply_transvectionUnit_diagGL_eq`: over any ring `K` and subgroup `C ≤ GL_m(K)`,
+  `x_{ij}(c)` fixes `ρ (diagGL t) w` for `w ∈ V^C` whenever `x_{ij}((t i)⁻¹ * c * t j) ∈ C`.
 * `Representation.IsExponent.smul_map_permutationGL_inv_eq`: for an exponent `ℓ` at `I₁` with
   character `ξ` and a vector `x` on which `A.unitDiag (d ∘ ⇑σ⁻¹)` acts by `c`,
   `ξ (A.unitDiag d) • ℓ (ρ (permutationGL σ⁻¹) x) = c • ℓ (ρ (permutationGL σ⁻¹) x)`.
@@ -96,23 +95,21 @@ theorem apply_transvectionUnit_permutationGL_mul_swap_inv_eq {x : V}
 
 end TransvectionInvariance
 
-section SmoothAverage
+section DiagTranslate
 
 variable {R K V : Type*} [CommRing R] [Ring K] {m : Type*} [Fintype m] [DecidableEq m]
-  [TopologicalSpace (GL m K)] [SeparatelyContinuousMul (GL m K)]
-  [AddCommGroup V] [Module R V] {ρ : Representation R (GL m K) V} [IsSmooth ρ]
-  {C : Subgroup (GL m K)} [CompactSpace C] {hC : HasUnitProOrder R C}
+  [AddCommGroup V] [Module R V] {ρ : Representation R (GL m K) V} {C : Subgroup (GL m K)}
 
-/-- If `x_{ij}((t i)⁻¹ * c * t j) ∈ C`, then `x_{ij}(c)` fixes `ρ (diagGL t) (e_C z)` for
-every `z`. -/
-theorem apply_transvectionUnit_diagGL_smoothAverage_eq {i j : m} (hij : i ≠ j) {t : m → Kˣ} {c : K}
-    (hc : transvectionUnit hij (((t i)⁻¹ : Kˣ) * c * (t j : K)) ∈ C) (z : V) :
-    ρ (transvectionUnit hij c) (ρ (diagGL t) (smoothAverage (ρ.comp C.subtype) hC z)) =
-      ρ (diagGL t) (smoothAverage (ρ.comp C.subtype) hC z) := by
+/-- If `w ∈ V^C` and `x_{ij}((t i)⁻¹ * c * t j) ∈ C`, then `x_{ij}(c)` fixes
+`ρ (diagGL t) w`. -/
+theorem apply_transvectionUnit_diagGL_eq {w : V} (hw : w ∈ invariants (ρ.comp C.subtype))
+    {i j : m} (hij : i ≠ j) {t : m → Kˣ} {c : K}
+    (hc : transvectionUnit hij (((t i)⁻¹ : Kˣ) * c * (t j : K)) ∈ C) :
+    ρ (transvectionUnit hij c) (ρ (diagGL t) w) = ρ (diagGL t) w := by
   rw [← mul_apply_eq_comp, ← map_mul, transvectionUnit_mul_diagGL, map_mul, mul_apply_eq_comp]
-  exact congrArg _ (apply_smoothAverage_apply (ρ.comp C.subtype) hC ⟨_, hc⟩ z)
+  exact congrArg _ (hw ⟨_, hc⟩)
 
-end SmoothAverage
+end DiagTranslate
 
 section DiagonalWeight
 
