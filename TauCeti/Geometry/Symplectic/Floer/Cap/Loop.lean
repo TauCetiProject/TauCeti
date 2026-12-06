@@ -94,6 +94,8 @@ cap classes of actual loops.
   null-homotopic loop form a torsor under the spherical period group.
 * `TauCeti.Floer.SphericalCapClass.glue`: gluing a homotopy of loops to cap classes, a bijection
   `TauCeti.Floer.SphericalCapClass.glueEquiv`.
+* `TauCeti.Floer.SphericalCapClass.congrLoop`: the cap classes of two loops with the same values
+  and propositionally equal base points are identified.
 * `TauCeti.Floer.SphericalCapClass.lift`: the descent of a function on raw caps obeying a recapping
   law.
 
@@ -588,6 +590,23 @@ theorem reflect_reflect (q : SphericalCapClass ω c γ) :
       glue (eqToHom (congrArg FundamentalGroupoid.mk (Path.symm_symm γ))) q := by
   induction q using induction_on with
   | h D => rw [reflect_mk, reflect_mk, glue_mk, RawCap.reflect_reflect]
+
+/-- **Cap classes of equal loops.** A loop `γ'` based at `x'` with the same values as a loop `γ`
+based at `x` has the same cap classes: the identification of
+`TauCeti.Floer.SphericalCapClass ω c γ` with `TauCeti.Floer.SphericalCapClass ω c γ'`. The base
+points are only propositionally equal, as for the loop of the reflected orbit and the reversed loop
+of an orbit, so the two loops have different types. -/
+def congrLoop {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t = γ' t) :
+    SphericalCapClass ω c γ ≃ SphericalCapClass ω c γ' :=
+  Equiv.cast (by
+    subst hx
+    rw [Path.ext (funext hγ)])
+
+/-- Along the identity of loops, `TauCeti.Floer.SphericalCapClass.congrLoop` is the identity. -/
+@[simp]
+theorem congrLoop_refl (hγ : ∀ t, γ t = γ t) (q : SphericalCapClass ω c γ) :
+    congrLoop rfl hγ q = q :=
+  cast_eq rfl q
 
 variable [PathConnectedSpace X]
 
