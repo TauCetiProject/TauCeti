@@ -15,7 +15,8 @@ public import TauCeti.Topology.CWComplex.Classical.Zero
 Let `C` be a CW complex in a space `X` and `f : Y → X` a continuous map. The chains of `Y`
 supported over the zero-skeleton, in the preimage `TauCeti.preimageSkeleton C f 0`, split over the
 zero-cells: a cube of `Y` over the zero-skeleton lies over a single zero-cell, since the cube is
-connected and the zero-skeleton is discrete (`TauCeti.exists_forall_eq_zeroCellCenter`). So these
+connected and the zero-skeleton is discrete
+(`TauCeti.forall_mem_base_or_exists_forall_eq_zeroCellCenter`, with an empty base). So these
 chains are the sums of the chains supported over the points of the zero-cells, and the sum is
 direct, since the preimages of distinct points are disjoint.
 
@@ -81,7 +82,7 @@ omit [TopologicalSpace Y] in
 /-- The preimage of the base lies in the preimage of the zero-skeleton. -/
 theorem preimage_base_subset_preimageSkeleton_zero (f : Y → X) :
     f ⁻¹' D ⊆ preimageSkeleton C f 0 := fun _ hy ↦
-  (mem_preimageSkeleton_iff _ _ _).2 (base_subset_skeletonLT _ hy)
+  (mem_preimageSkeleton_iff _ _ _).2 ((skeletonLT C _).base_subset hy)
 
 variable (C H R) in
 /-- **The chains over the zero-skeleton of a relative CW complex split** into the chains over the

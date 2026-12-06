@@ -354,10 +354,6 @@ lemma forall_mem_complex_of_map {P : X → Prop} (hD : ∀ x ∈ D, P x)
   simpa only [skeletonLT_top] using
     forall_mem_skeletonLT_of_map (n := ⊤) hD fun m _ ↦ hcell m
 
-/-- The base lies in every stage of the skeletal filtration. -/
-lemma base_subset_skeletonLT (n : ℕ∞) : D ⊆ skeletonLT C n := fun _ hx ↦
-  mem_skeletonLT_iff.2 (.inl hx)
-
 /-- **Closed subsets of the `0`-skeleton.** A subset `A` of the `0`-skeleton `skeletonLT C 1`,
 which consists of the base `D` and the `0`-cells, is closed exactly when `A ∩ D` is closed. -/
 lemma isClosed_iff_isClosed_inter_base_of_subset_skeletonLT_one {A : Set X}

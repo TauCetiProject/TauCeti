@@ -40,7 +40,7 @@ over `D` plus the sums of chains over the fibres `P_{b→x_q} B` of the end poin
 `TauCeti.cubicalChainModuleSupportedIn_preimageSkeleton_zero_eq_sup_iSup`), and the sum is direct
 modulo the chains over `D`, since the fibres are disjoint from each other and from the paths ending
 in `D`
-(`TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton`).
+(`TauCeti.eq_zero_of_sum_moorePathBetweenToMoorePathFrom_mem_pathFromChainSkeleton`).
 Over the fibre of a single zero-cell, appending `τ_q` is a quasi-isomorphism
 `C_*(Ω_b B) → C_*(P_{b→x_q} B)` of left modules
 (`TauCeti.exists_cubicalChainDifferential_eq_and_smul_pathChainPoint_add_eq`).
@@ -49,7 +49,7 @@ Over the fibre of a single zero-cell, appending `τ_q` is a quasi-isomorphism
 
 * `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFrom_eq_zero`:
   chains over distinct fibres are independent.
-* `TauCeti.eq_zero_of_sum_cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton`:
+* `TauCeti.eq_zero_of_sum_moorePathBetweenToMoorePathFrom_mem_pathFromChainSkeleton`:
   they are also independent of the chains on the paths ending in the base.
 * `TauCeti.exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFromChainSkeleton`:
   the free module on the zero-cells is quasi-isomorphic to the chains over the zero-skeleton, modulo
@@ -104,7 +104,7 @@ theorem eq_zero_of_sum_cubicalChainModuleLinearMap_moorePathBetweenToMoorePathFr
 
 /-- **Chains over the zero-cells are independent of the chains over the base**: if a finite sum
 of chains over the fibres of distinct zero-cells lies over the base, every term vanishes. -/
-theorem eq_zero_of_sum_cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton
+theorem eq_zero_of_sum_moorePathBetweenToMoorePathFrom_mem_pathFromChainSkeleton
     {s : Finset (cell C 0)}
     {x : ∀ q : cell C 0, cubicalChainModule (MoorePathBetween B b (zeroCellCenter C q))
       (MooreLoopSpace B (zeroCellCenter C q)) R}
@@ -162,7 +162,7 @@ private theorem exists_eq_add_sum_and_smul_pathChainPoint_eq
   -- Over each zero-cell, `y q · [τ q]` bounds `W q`, since chains over distinct fibres are
   -- independent of each other and of the chains over the base.
   refine sub_eq_zero.1
-    (eq_zero_of_sum_cubicalChainModuleLinearMap_toMoorePathFrom_mem_pathFromChainSkeleton
+    (eq_zero_of_sum_moorePathBetweenToMoorePathFrom_mem_pathFromChainSkeleton
       (H := H)
       (x := fun q ↦ y q • pathChainPoint R (τ q) - cubicalChainModuleDifferential _ _ R (W q))
       ?_ hq)
@@ -231,7 +231,8 @@ theorem exists_mapRange_eq_and_linearCombination_add_differential_sub_mem_pathFr
       refine Finset.sum_congr rfl fun q hq ↦ ?_
       rw [linearCombination_single, ← cubicalChainModuleLinearMap_smul _ toMoorePathFrom_smul,
         cubicalChainModuleDifferential_linearMap, ← map_add, hW' q hq]
-    rw [hcancel, add_comm w₀, sub_add_eq_sub_sub, sub_self, zero_sub]
-    exact Submodule.neg_mem _ hw₀
+    rw [hcancel]
+    convert Submodule.neg_mem _ hw₀ using 1
+    abel
 
 end TauCeti
