@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.Flat.Basic
 import TauCeti.Algebra.Polynomial.Eval.Intertwine
 import TauCeti.LinearAlgebra.TensorProduct.Pi
+import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
 # Flat base change of jointly injective families and polynomial annihilation
@@ -66,11 +67,6 @@ theorem Module.Flat.lTensor_pi_injective (f : ∀ i : κ, T →ₗ[R₀] S i)
   simpa [TensorProduct.piRight_apply, TensorProduct.piRightHom_lTensor_pi, funext_iff] using h
 
 end FlatLTensor
-
-@[simp]
-theorem Module.End.baseChangeHom_apply {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
-    [AddCommMonoid M] [Module R M] (f : Module.End R M) :
-    Module.End.baseChangeHom R A M f = f.baseChange A := rfl
 
 section FlatBaseChange
 
