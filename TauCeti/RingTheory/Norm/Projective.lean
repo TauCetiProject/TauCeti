@@ -12,6 +12,7 @@ public import TauCeti.LinearAlgebra.Determinant.Projective.Basic
 public import TauCeti.RingTheory.TensorProduct.Maps
 -- `baseChangeTowerAlgEquiv` and its comparison with `rTensor` are used only in the proof of
 -- `Algebra.projectiveNorm_rTensor`.
+public import Mathlib.RingTheory.IsTensorProduct
 import TauCeti.Algebra.TensorProduct.BaseChange
 import TauCeti.Algebra.Regular.SMul
 
@@ -103,6 +104,19 @@ theorem projectiveNorm_eq_of_algEquiv {T : Type*} [Ring T] [Algebra R T] [Module
     ext y
     simp
   rw [projectiveNorm_apply, projectiveNorm_apply, h, LinearMap.projectiveDet_conj]
+
+/-- The norm of a finite projective algebra commutes with base change across a pushout. -/
+theorem projectiveNorm_algebraMap_of_isPushout
+    {R A B C : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing C]
+    [Algebra R A] [Algebra R B] [Algebra R C] [Algebra A C] [Algebra B C]
+    [IsScalarTower R A C] [IsScalarTower R B C] [Algebra.IsPushout R B A C]
+    [Module.Finite R A] [Module.Projective R A] [Module.Finite B C] [Module.Projective B C]
+    (a : A) :
+    Algebra.projectiveNorm B (algebraMap A C a) = algebraMap R B (Algebra.projectiveNorm R a) := by
+  let e := Algebra.IsPushout.equiv R B A C
+  have h := Algebra.projectiveNorm_eq_of_algEquiv e ((1 : B) ⊗ₜ[R] a)
+  rw [Algebra.IsPushout.equiv_tmul, map_one, one_mul, Algebra.projectiveNorm_baseChange_tmul] at h
+  exact h
 
 /-- An element of a finite projective algebra is a unit if and only if its norm is a unit. -/
 @[simp]
