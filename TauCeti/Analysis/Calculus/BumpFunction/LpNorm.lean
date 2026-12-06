@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.BumpFunction.Basic
+public import Mathlib.Analysis.Calculus.BumpFunction.Normed
 public import Mathlib.MeasureTheory.Function.LpSeminorm.LpNorm
 public import Mathlib.MeasureTheory.Measure.OpenPos
 import Mathlib.MeasureTheory.Function.LpSpace.Indicator
@@ -16,7 +17,8 @@ import Mathlib.MeasureTheory.Function.LpSpace.Indicator
 A smooth bump `f` centred at `c` in a finite-dimensional real normed space is continuous with
 compact support and equals `1` at `c`. So it lies in every `Lᵖ` of a measure that is finite on
 compact sets, and its `Lᵖ` norm is positive when the measure charges every nonempty open set and
-`p ≠ 0` (`ContDiffBump.lpNorm_pos`).
+`p ≠ 0` (`ContDiffBump.lpNorm_pos`). Its normalization `f.normed μ` has `L¹` norm `1`
+(`ContDiffBump.eLpNorm_one_normed`).
 -/
 
 public section
@@ -38,5 +40,14 @@ theorem lpNorm_pos (f : ContDiffBump c) {p : ENNReal} (hp : p ≠ 0) (μ : Measu
     ((lpNorm_eq_zero hf hp).1 h.symm)
   have hc : f c = 1 := f.one_of_mem_closedBall (Metric.mem_closedBall_self f.rIn_pos.le)
   exact one_ne_zero (hc.symm.trans (congrFun h0 c))
+
+omit [OpensMeasurableSpace E] in
+/-- A normalized smooth bump has `L¹` norm `1`. -/
+theorem eLpNorm_one_normed [BorelSpace E] (f : ContDiffBump c) (μ : Measure E)
+    [IsLocallyFiniteMeasure μ] [μ.IsOpenPosMeasure] : eLpNorm (f.normed μ) 1 μ = 1 := by
+  rw [eLpNorm_one_eq_lintegral_eNorm,
+    ← ofReal_integral_norm_eq_lintegral_eNorm f.integrable_normed]
+  · simp only [Real.norm_of_nonneg (f.nonneg_normed _), f.integral_normed, ENNReal.ofReal_one]
+  · exact f.integrable_normed.aestronglyMeasurable
 
 end ContDiffBump

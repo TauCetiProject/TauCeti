@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.CStarAlgebra.Action.CentralTwist.Covariant
 public import TauCeti.Analysis.CStarAlgebra.Action.Covariant.Regular
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.MeasureTheory.Function.L2Space.TranslationKernel
 /-!
 # Twisted regular covariant pairs
 
@@ -20,6 +21,25 @@ inner-regular Haar measure.
 
 The construction uses `CovariantRepresentation.regular` and the left regular representation.
 Its multiplier extension acts pointwise by `ρ'(α.multiplier r⁻¹ m)`.
+
+The integrated form of the twisted regular pair has the matrix coefficients
+`⟪η, (π ⋊ U)(f) ξ⟫ = ∫ s, ∫ r, ⟪η r, ρ (α_{r⁻¹}(f s)) (ρ'(m s r) (ξ (s⁻¹ r)))⟫`, where
+`m s r = α.multiplier r⁻¹ (ω(s, s⁻¹r))`.
+At `r = 1` the twisting factor is the unitary `ρ'(ω(s, s⁻¹))`, so when `ρ` is faithful and the
+measure is positive on nonempty open sets, the integrated form is injective on `C_c(G, A)`. This
+is the input needed to show that the supremum of the integrated norms of twisted covariant pairs
+is a norm, rather than merely a seminorm, on the twisted convolution algebra.
+
+## Main definitions and statements
+
+* `TauCeti.CStarAction.CentralCovariantPair.regular`: the twisted regular covariant pair on
+  `L²(G, H)` induced by a nondegenerate representation `ρ`.
+* `TauCeti.CStarAction.CentralCovariantPair.coeFn_regular_unitaryMap`: the projective translation
+  formula.
+* `TauCeti.CStarAction.CentralCovariantPair.inner_integratedOperator_regular_apply`: the matrix
+  coefficients of the integrated twisted regular pair.
+* `TauCeti.CStarAction.CentralCovariantPair.injective_integratedOperator_regular`: the integrated
+  twisted regular pair induced by a faithful nondegenerate `ρ` is injective on `C_c(G, A)`.
 
 ## References
 
@@ -229,5 +249,59 @@ theorem toCovariantRepresentation_regular_one :
   filter_upwards [coeFn_regular_unitaryMap α 1 ρ hρ μ s ξ,
     μ.coeFn_leftRegular (𝕜 := ℂ) 2 s ξ] with r h₁ h₂
   simpa using h₁.trans (by simpa using h₂.symm)
+
+/-! ### Matrix coefficients and faithfulness -/
+
+section Integrated
+
+open scoped CStarAlgebra CompactlySupported InnerProductSpace
+
+variable {α ω ρ hρ μ}
+
+/-- Matrix coefficients of the integrated twisted regular pair: for `f ∈ C_c(G, A)` and
+`ξ, η ∈ L²(G, H)`, `⟪η, (π ⋊ U)(f) ξ⟫` is
+`∫ s, ∫ r, ⟪η r, ρ (α_{r⁻¹}(f s)) (ρ'(α.multiplier r⁻¹ (ω(s, s⁻¹r))) (ξ (s⁻¹ r)))⟫ dr ds`,
+where `ρ'` is the multiplier extension of `ρ`. -/
+theorem inner_integratedOperator_regular_apply (f : C_c(G, A)) (η ξ : Lp H 2 μ) :
+    ⟪η, (regular α ω ρ hρ μ).integratedOperator μ f ξ⟫_ℂ =
+      ∫ s, ∫ r, ⟪η r, ρ (α r⁻¹ (f s)) (ρ.multiplierExtension hρ
+        (α.multiplier r⁻¹ (ω.value s (s⁻¹ * r) : 𝓜(ℂ, A))) (ξ (s⁻¹ * r)))⟫_ℂ ∂μ ∂μ := by
+  rw [inner_integratedOperator_apply]
+  congr 1 with s
+  rw [L2.inner_def]
+  refine integral_congr_ae ?_
+  filter_upwards [CovariantRepresentation.coeFn_regular_coefficient α ρ μ (f s)
+      (((regular α ω ρ hρ μ).unitaryMap s : Lp H 2 μ →L[ℂ] Lp H 2 μ) ξ),
+    coeFn_regular_unitaryMap α ω ρ hρ μ s ξ] with r h₁ h₂
+  rw [regular_pi, h₁, h₂]
+
+variable [μ.IsOpenPosMeasure]
+
+/-- The integrated twisted regular pair induced by a faithful nondegenerate representation `ρ` of
+`A` is injective on `C_c(G, A)`, for a measure positive on nonempty open sets such as a Haar
+measure. -/
+theorem injective_integratedOperator_regular (hρi : Function.Injective ρ) :
+    Function.Injective ((regular α ω ρ hρ μ).integratedOperator μ) := by
+  refine (injective_iff_map_eq_zero _).2 fun f hf => ?_
+  -- The matrix coefficients are those of the kernel
+  -- `K s r = ρ (α_{r⁻¹}(f s)) * ρ'(α.multiplier r⁻¹ (ω(s, s⁻¹r)))`, so `K s 1 = 0`.
+  have hK := apply_one_eq_zero_of_forall_integral_integral_inner_eq_zero (μ := μ)
+    (K := fun s r => ρ (α r⁻¹ (f s)) * ρ.multiplierExtension hρ (regularTwist α ω s r))
+    (fun v => (show Continuous fun p : G × G => ρ (α p.2⁻¹ (f p.1)) by fun_prop).clm_apply
+      (continuous_regularTwist_apply α ω ρ hρ v))
+    (f.hasCompactSupport.mono fun s hs hf₀ => hs (funext fun r => by simp [hf₀]))
+    fun ξ η => by
+      simp only [regularTwist, mul_apply_eq_comp]
+      rw [← inner_integratedOperator_regular_apply f η ξ, hf, zero_apply, inner_zero_right]
+  -- At `r = 1` the twisting factor is the unitary `ρ'(ω(s, s⁻¹))`, so `ρ (f s) = 0`.
+  ext s
+  have hu := Unitary.map_mem (ρ.multiplierExtension hρ) (ω.value s s⁻¹).property
+  have hs : ρ (f s) * ρ.multiplierExtension hρ (ω.value s s⁻¹ : 𝓜(ℂ, A)) = 0 := by
+    simpa [regularTwist] using hK s
+  refine hρi ?_
+  rw [CompactlySupportedContinuousMap.zero_apply, map_zero, ← mul_one (ρ (f s)),
+    ← Unitary.mul_star_self_of_mem hu, ← mul_assoc, hs, zero_mul]
+
+end Integrated
 
 end TauCeti.CStarAction.CentralCovariantPair
