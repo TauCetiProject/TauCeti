@@ -39,6 +39,15 @@ The complex special unitary group is path connected as well
 diagonal matrix `diag(conj (det U), 1, …, 1)` (`Matrix.UnitaryGroup.toSpecialUnitaryAt`) is a
 continuous map onto the special unitary group which fixes the special unitary matrices.
 
+## Provenance
+
+The unitary logarithm `Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup` is the general
+core of `New.exists_expU_eq_maxCompactU`
+(`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`) of `grh-lean`
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
+Copyright 2026 Anthropic, PBC), generalized from the maximal compact subgroup `K_ε` to arbitrary
+complex unitary matrices.
+
 ## References
 
 * Brian C. Hall, *Lie Groups, Lie Algebras, and Representations*, second edition,

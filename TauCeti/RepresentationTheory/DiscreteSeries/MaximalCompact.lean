@@ -32,8 +32,8 @@ functions on `K` built from the product of principal minors
 `m_w = Matrix.principalMinorProd · w` that the character theory of `K` is stated with:
 
 * `TauCeti.Fock.maxCompact ε`: the maximal compact subgroup `K_ε` of `U(ε)`, a compact
-  group (`TauCeti.Fock.isCompact_maxCompact`), with surjective exponential map from its Lie
-  algebra (`TauCeti.Fock.exists_expU_eq_maxCompact`).
+  group (`TauCeti.Fock.isCompact_maxCompact`); every element of `K_ε` is `TauCeti.expU X` for
+  some `X ∈ 𝔲(ε)` (`TauCeti.Fock.exists_expU_eq_maxCompact`).
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
   as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
@@ -62,6 +62,11 @@ The bounds `TauCeti.Fock.kTypeNormSq_pos` and `TauCeti.Fock.kTypeNormSq_le_one` 
 from `New.HCParam.kTypeNormSq_pos` (`src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`) and
 `norm_weightMinors_sq_le_exp` (`src/New/Appendix/DiscreteSeries/GaussianShape.lean`) of the same
 repository.
+
+`TauCeti.Fock.exists_expU_eq_maxCompact` is adapted from `New.exists_expU_eq_maxCompactU`
+(`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`, commit `72fead1`) of the same
+repository, generalized so that `X` lies in every centralizer
+`TauCeti.Fock.blockDiagonalSubalgebra ε'` containing `k`.
 -/
 
 public section
@@ -103,8 +108,8 @@ noncomputable instance : MeasurableSpace (maxCompact ε) := borel _
 instance : BorelSpace (maxCompact ε) := ⟨rfl⟩
 
 /-- Every `k ∈ TauCeti.Fock.maxCompact ε` is `TauCeti.expU X` for some
-`X ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)` preserving every block-diagonal
-centralizer `TauCeti.Fock.blockDiagonalSubalgebra ε'` that contains `k`. -/
+`X ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)` that lies in every block-diagonal
+centralizer `TauCeti.Fock.blockDiagonalSubalgebra ε'` containing `k`. -/
 theorem exists_expU_eq_maxCompact {ε : ι → ℤˣ} (k : maxCompact ε) :
     ∃ X : Matrix.unitaryLieAlgebraOf (signMatrix ε),
       TauCeti.expU X = ⟨k.val, ((mem_maxCompact_iff ε).1 k.property).1⟩ ∧
