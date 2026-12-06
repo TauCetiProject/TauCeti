@@ -490,6 +490,14 @@ theorem weightSpaceQuotient_apply (ρ : Representation k G V) {H : Subgroup G}
   simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, LinearEquiv.ofEq_symm,
     LinearEquiv.coe_ofEq_apply]
 
+/-- Evaluating `ρ.weightSpaceQuotient red hred` at `red h` agrees with `ρ h`. -/
+@[simp]
+theorem weightSpaceQuotient_apply_red (ρ : Representation k G V) {H : Subgroup G}
+    (red : H →* Q) (hred : Function.Surjective red) (h : H)
+    (v : weightSpace (ρ.comp (red.ker.map H.subtype).subtype) 1) :
+    (ρ.weightSpaceQuotient red hred (red h) v : V) = ρ h v :=
+  ρ.weightSpaceQuotient_apply red hred (red h) v rfl
+
 end Quotient
 
 end Representation
