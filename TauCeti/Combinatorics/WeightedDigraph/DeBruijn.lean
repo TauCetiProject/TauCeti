@@ -67,7 +67,6 @@ private theorem card_pow_mul_arborescenceSum_adjacency (hα : Fintype.card α �
   have hdet := det_smul_one_sub_add_of_one (n := n) (A := (adjacency (α := α) n).map Nat.cast)
     (k := (Fintype.card α : ℚ)) (by exact_mod_cast hα) (by simp [hcard, hα])
     (by ext; simp [Matrix.mul_apply, ← Nat.cast_sum])
-    (by ext; simp [Matrix.mul_apply, ← Nat.cast_sum])
     (by rw [← Nat.coe_castRingHom, ← Matrix.map_pow, adjacency_pow_length]; ext; simp)
   -- The de Bruijn graph is balanced, so all the arborescence sums agree.
   have hbal : ∀ v, ∑ u, w v u = ∑ u, w u v := by simp [w, ← Nat.cast_sum]

@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.Tactic.FieldSimp
-import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 import TauCeti.LinearAlgebra.Matrix.Determinant.RankOne
 
@@ -48,13 +47,16 @@ theorem isNilpotent_sub_div_smul {n : ℕ} (hN : N ≠ 0) (hJA : J * A = k • J
     | succ m ih => rw [pow_succ, ih, Matrix.mul_assoc, hBB, ← Matrix.mul_assoc, ← pow_succ]
   exact ⟨n + 1, by rw [hpowB, hpow, hJB]⟩
 
-/-- If `A * J = J * A = k • J` and `A ^ n = J` for the all-ones matrix `J` on `N` indices, with
+/-- If `J * A = k • J` and `A ^ n = J` for the all-ones matrix `J` on `N` indices, with
 `k ≠ 0` and `N ≠ 0` in the field, then `det (k • 1 - A + J) = N * k ^ (N - 1)`. -/
 theorem det_smul_one_sub_add_of_one {n : ℕ} (hk : k ≠ 0)
     (hN : (Fintype.card ι : K) ≠ 0)
-    (hAJ : A * of (fun _ _ ↦ 1) = k • of (fun _ _ ↦ 1))
     (hJA : of (fun _ _ ↦ 1) * A = k • of (fun _ _ ↦ 1)) (hpow : A ^ n = of fun _ _ ↦ 1) :
     (k • 1 - A + of fun _ _ ↦ 1).det = Fintype.card ι * k ^ (Fintype.card ι - 1) := by
+  -- `A` commutes with its power `J`, so `A * J = J * A = k • J`.
+  have hAJ : A * of (fun _ _ ↦ 1) = k • of (fun _ _ ↦ 1) := by
+    rw [← hJA, ← hpow]
+    exact (Commute.self_pow A n).eq
   set N : K := ((Fintype.card ι : ℕ) : K)
   have hJJ : (of fun _ _ ↦ 1 : Matrix ι ι K) * of (fun _ _ ↦ 1) = N • of fun _ _ ↦ 1 := by
     ext
