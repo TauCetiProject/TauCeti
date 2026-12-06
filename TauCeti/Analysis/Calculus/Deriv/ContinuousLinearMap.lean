@@ -56,17 +56,6 @@ theorem ContinuousLinearEquiv.comp_deriv {𝕜 G G' : Type*} [NontriviallyNormed
   rw [← fderiv_apply_one_eq_deriv, ← fderiv_apply_one_eq_deriv, L.comp_fderiv,
     ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
 
-/-- Chain rule for a continuous linear map composed with a `HasDerivAt` function between seminormed
-spaces (where Mathlib's `HasFDerivAt.comp_hasDerivAt` requires `[NormedAddCommGroup]`). -/
-theorem ContinuousLinearMap.comp_hasDerivAt {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
-    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
-    {g : 𝕜 → G} {c : G} {t : 𝕜} (φ : G →L[𝕜] G') (hg : HasDerivAt g c t) :
-    HasDerivAt (fun s ↦ φ (g s)) (φ c) t := by
-  have h : HasFDerivAt (φ ∘ g) (φ ∘L ContinuousLinearMap.toSpanSingleton 𝕜 c) t :=
-    .of_isLittleOTVS <| by
-      simpa [Function.comp_def] using φ.isBigOTVS_comp.trans_isLittleOTVS hg.isLittleOTVS
-  simpa [Function.comp_def] using h.hasDerivAt
-
 /-- A continuous linear map carries a derivative within a set to the derivative of the
 composite curve, even for seminormed spaces. -/
 theorem ContinuousLinearMap.comp_hasDerivWithinAt {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
@@ -75,6 +64,16 @@ theorem ContinuousLinearMap.comp_hasDerivWithinAt {𝕜 G G' : Type*} [Nontrivia
     (hg : HasDerivWithinAt g c s t) : HasDerivWithinAt (L ∘ g) (L c) s t := by
   simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.toSpanSingleton_apply_one]
     using (L.comp_hasFDerivWithinAt hg.hasFDerivWithinAt).hasDerivWithinAt
+
+/-- Chain rule for a continuous linear map composed with a `HasDerivAt` function between seminormed
+spaces (where Mathlib's `HasFDerivAt.comp_hasDerivAt` requires `[NormedAddCommGroup]`). -/
+theorem ContinuousLinearMap.comp_hasDerivAt {𝕜 G G' : Type*} [NontriviallyNormedField 𝕜]
+    [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
+    {g : 𝕜 → G} {c : G} {t : 𝕜} (φ : G →L[𝕜] G') (hg : HasDerivAt g c t) :
+    HasDerivAt (fun s ↦ φ (g s)) (φ c) t := by
+  have h : HasDerivWithinAt (φ ∘ g) (φ c) univ t :=
+    φ.comp_hasDerivWithinAt hg.hasFDerivAt.hasFDerivWithinAt
+  exact hasDerivAt_iff_hasFDerivAt.mpr h.hasFDerivWithinAt.hasFDerivAt_of_univ
 
 /-- The source `G` need not be Hausdorff, so its derivatives may not be unique. Their images
 under `L` in the Hausdorff target `G'` agree if `s` has unique directions at `x`. -/
