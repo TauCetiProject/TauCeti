@@ -9,7 +9,6 @@ public import TauCeti.Algebra.Module.ZLattice.Complex
 public import TauCeti.Analysis.Complex.AppellHumbert.Basic
 public import TauCeti.Analysis.Complex.AppellHumbert.Positive
 public import TauCeti.Analysis.Complex.AppellHumbert.Translation
-public import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Covolume
 public import Mathlib.Analysis.InnerProductSpace.LinearMap
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.LinearAlgebra.Complex.Determinant
@@ -431,16 +430,3 @@ theorem norm_twistedTranslate_sigmaSignData_apply_zero (f : ℂ → ℂ) (u : �
   rw [sigmaSignData_def, norm_twistedTranslate_appellHumbertData_apply_zero]
 
 end ZLattice
-
-/-- The Hermitian form of `ZLattice.sigmaSignData` is invariant under complex homothety
-`L ↦ c • L`. -/
-theorem PeriodPair.form_sigmaSignData_smul (L : PeriodPair) (c : ℂˣ) (u z : ℂ) :
-    (ZLattice.sigmaSignData (c • L).lattice).form ((c : ℂ) * u) ((c : ℂ) * z) =
-      (ZLattice.sigmaSignData L.lattice).form u z := by
-  have hcov : (ZLattice.covolume (c • L).lattice : ℂ) =
-      (c : ℂ) * conj (c : ℂ) * (ZLattice.covolume L.lattice : ℂ) := by
-    rw [L.covolume_lattice_smul c, Complex.ofReal_mul, Complex.ofReal_pow, ← Complex.mul_conj']
-  simp only [ZLattice.form_sigmaSignData_apply, map_mul, hcov]
-  have hc : (c : ℂ) ≠ 0 := c.ne_zero
-  have hcc : conj (c : ℂ) ≠ 0 := (map_ne_zero conj).mpr hc
-  field_simp [hc, hcc]

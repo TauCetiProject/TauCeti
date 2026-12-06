@@ -30,7 +30,8 @@ formulas for the Weierstrass product it inherits the addition formula
 (`PeriodPair.reducedSigma_add_mul_reducedSigma_sub`), the duplication formula
 `σ(2 z) = -℘'(z) σ(z)⁴` (`PeriodPair.reducedSigma_two_mul`), and lattice-homothety scaling
 `σ_{c • Λ}(c z) = c σ_Λ(z)` (`PeriodPair.reducedSigma_smul`,
-`PeriodPair.twistedTranslate_reducedSigma_smul`). Off the
+`PeriodPair.twistedTranslate_reducedSigma_smul`), with the Hermitian form of the datum invariant
+under `(u, z) ↦ (c u, c z)` (`PeriodPair.form_sigmaSignData_smul`). Off the
 lattice its logarithmic derivative is `ζ(z) - s₂ z` (`PeriodPair.logDeriv_reducedSigma`), whose
 derivative is `-℘(z) - s₂` (`PeriodPair.hasDerivAt_logDeriv_reducedSigma`).
 
@@ -257,6 +258,19 @@ theorem reducedSigma_smul (c : ℂˣ) (z : ℂ) :
     field_simp [c.ne_zero]
   rw [harg]
   ring
+
+/-- The Hermitian form of `ZLattice.sigmaSignData` is invariant under complex homothety
+`L ↦ c • L`. -/
+theorem form_sigmaSignData_smul (c : ℂˣ) (u z : ℂ) :
+    (ZLattice.sigmaSignData (c • L).lattice).form ((c : ℂ) * u) ((c : ℂ) * z) =
+      (ZLattice.sigmaSignData L.lattice).form u z := by
+  have hcov : (ZLattice.covolume (c • L).lattice : ℂ) =
+      (c : ℂ) * conj (c : ℂ) * (ZLattice.covolume L.lattice : ℂ) := by
+    rw [L.covolume_lattice_smul c, Complex.ofReal_mul, Complex.ofReal_pow, ← Complex.mul_conj']
+  simp only [ZLattice.form_sigmaSignData_apply, map_mul, hcov]
+  have hc : (c : ℂ) ≠ 0 := c.ne_zero
+  have hcc : conj (c : ℂ) ≠ 0 := (map_ne_zero conj).mpr hc
+  field_simp [hc, hcc]
 
 /-- **Homothety scaling of twisted translates of reduced sigma**: for every `c : ℂˣ` and
 `u, z : ℂ`, `(T_{c u} σ_{c • L})(c z) = c * (T_u σ_L)(z)`. -/

@@ -15,7 +15,6 @@ import Mathlib.Analysis.Calculus.LogDerivUniformlyOn
 import Mathlib.Analysis.Normed.Module.Connected
 import Mathlib.Algebra.Group.Int.Even
 import TauCeti.Analysis.Complex.CanonicalProduct.PrimaryProduct
-import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
 
 /-!
 # The Weierstrass `σ` function
