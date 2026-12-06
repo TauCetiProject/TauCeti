@@ -571,10 +571,9 @@ theorem tangentConeAt_stableSet_perturb (hf : LipschitzWith K (∇ f)) {s : Eucl
     (hc : ∀ i, tsupport (h i) ⊆ f ⁻¹' Ioi c) (q : E) {y : E} (hy : f y < c)
     (hfy : ContinuousAt f y) :
     tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow (perturb f h s) hf') q) y =
-      tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y := by
-  have hN : f ⁻¹' Iic c ∈ 𝓝 y := hfy.preimage_mem_nhds (Iic_mem_nhds hy)
-  rw [← tangentConeAt_inter_nhds hN, stableSet_perturb_inter_preimage_Iic hf hf' hc q,
-    tangentConeAt_inter_nhds hN]
+      tangentConeAt ℝ (Flow.stableSet (negativeGradientFlow f hf) q) y :=
+  tangentConeAt_congr (nhdsWithin_eq_nhdsWithin' (hfy.preimage_mem_nhds (Iic_mem_nhds hy))
+    (stableSet_perturb_inter_preimage_Iic hf hf' hc q))
 
 /-- **Tangent cones of unstable sets above a level are unchanged.** If the family is supported
 where `f < c`, then at a point `y` with `c < f y` where `f` is continuous, the tangent cone of the
@@ -584,10 +583,9 @@ theorem tangentConeAt_unstableSet_perturb (hf : LipschitzWith K (∇ f)) {s : Eu
     (hc : ∀ i, tsupport (h i) ⊆ f ⁻¹' Iio c) (p : E) {y : E} (hy : c < f y)
     (hfy : ContinuousAt f y) :
     tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow (perturb f h s) hf') p) y =
-      tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y := by
-  have hN : f ⁻¹' Ici c ∈ 𝓝 y := hfy.preimage_mem_nhds (Ici_mem_nhds hy)
-  rw [← tangentConeAt_inter_nhds hN, unstableSet_perturb_inter_preimage_Ici hf hf' hc p,
-    tangentConeAt_inter_nhds hN]
+      tangentConeAt ℝ (Flow.unstableSet (negativeGradientFlow f hf) p) y :=
+  tangentConeAt_congr (nhdsWithin_eq_nhdsWithin' (hfy.preimage_mem_nhds (Ici_mem_nhds hy))
+    (unstableSet_perturb_inter_preimage_Ici hf hf' hc p))
 
 /-- **A perturbation above a source keeps its connecting trajectories.** If the supports of the
 family lie above the level `c₁` of `f` and `f p < c₁`, then a point of the unstable set of `p` and

@@ -45,6 +45,10 @@ discrete primitive vanishing at `0`. Likewise, the signed sums of `k - j`, `j ^ 
 A sum over `Icc 0 N` of a sequence vanishing at `0` is its sum over `Icc 1 N`.
 A window sum `∑_{j - L ≤ k < j + L} f k` is the sum over `d < 2 L` of the shifts of `f` that read
 `f` at `j + d - L` where this index is defined, and vanish otherwise.
+Grouping the pairs `j, k < H` by their integer difference, `∑_{j, k < H} A (k - j)` counts the
+lag `0` `H` times and each lag `h ≥ 1` `H - h` times together with `-h`. The sum of `f` over the
+integers of `s` in the window `(m - H, m]` is a sum over the `H` shifts `m - j` of the zero
+extension of `f` off `s`.
 For naturals `N` and `K`, writing the weight `⌊K N / n⌋` of `∑_{N < n ≤ K N} ⌊K N / n⌋ f(n)` as the
 number of `1 ≤ j < K` with `n ≤ K N / j` and swapping the sums gives
 `∑_{1 ≤ j < K} ∑_{N < n ≤ K N / j} f(n)`.
@@ -58,6 +62,10 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
 
 * `Finset.sum_range_sum_range_ite_int_sub_eq_nsmul`: pairs `i, j < N` with integer difference
   `k` contribute `N - k.natAbs` copies of a fixed element of an additive commutative monoid.
+* `Finset.sum_range_sum_range_int_sub_eq`: the double sum `∑_{j, k < H} A (k - j)` is
+  `H • A 0` plus `∑_{1 ≤ h < H} (H - h) • (A h + A (-h))`.
+* `Finset.sum_inter_Ioc_eq_sum_range`: the sum of `f` over `s ∩ (m - H, m]` is the sum over
+  `j < H` of the zero extension of `f` off `s` at `m - j`.
 
 * `Finset.sum_Ico_eq_sum_Ico_add`: the regrouping of `∑ k ∈ Ico m (n + 1), f k` into the pairs
   `β k + γ (k + 1)`.
@@ -103,6 +111,8 @@ by at most two `n'`, so `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 �
   `∑_{N < n ≤ K N} ⌊K N / n⌋ f(n) = ∑_{1 ≤ j < K} ∑_{N < n ≤ K N / j} f(n)`.
 * `Finset.sum_Ioc_dist_le`: `∑_{0 < n' ≤ H} w(|n - n'|) ≤ 2 w(0) + 2 ∑_{1 ≤ k ≤ H} w(k)` for
   `0 < n ≤ H` and nonnegative `w`.
+* `Finset.sum_Ioc_ite_le_eq_sub`:
+  `∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a` for `a ≤ c ≤ b`.
 -/
 
 public section
@@ -150,6 +160,45 @@ theorem sum_range_sum_range_ite_int_sub_eq_nsmul {M : Type*} [AddCommMonoid M]
     have heq (i j : ℕ) : (i : ℤ) - j = -(m : ℤ) ↔ (j : ℤ) - i = (m : ℤ) := by omega
     simp_rw [heq]
     simpa using hnat m
+
+/-- In the double sum `∑_{j, k < H} A (k - j)`, the lag `0` occurs `H` times and each lag `h ≥ 1`
+occurs `H - h` times together with the opposite lag `-h`. -/
+theorem sum_range_sum_range_int_sub_eq {M : Type*} [AddCommMonoid M] (A : ℤ → M) (H : ℕ) :
+    ∑ j ∈ range H, ∑ k ∈ range H, A ((k : ℤ) - j) =
+      H • A 0 + ∑ h ∈ Ico 1 H, (H - h) • (A h + A (-h)) := by
+  induction H with
+  | zero => simp
+  | succ H ih =>
+    -- The new row and the new column contribute the lags `h` and `-h` for `1 ≤ h ≤ H`.
+    have hrow (g : ℤ → M) : ∑ j ∈ range H, g ((H : ℤ) - j) = ∑ h ∈ Ico 1 (H + 1), g h := by
+      refine sum_nbij' (fun j ↦ H - j) (fun h ↦ H - h) ?_ ?_ ?_ ?_ ?_ <;>
+        intro j hj <;> simp only [mem_range, mem_Ico] at hj ⊢ <;>
+        first | omega | rw [Nat.cast_sub hj.le]
+    have hcol : ∑ k ∈ range H, A ((k : ℤ) - H) = ∑ h ∈ Ico 1 (H + 1), A (-h) := by
+      rw [← hrow fun h ↦ A (-h)]
+      exact sum_congr rfl fun k _ ↦ by rw [neg_sub]
+    have hweight : ∑ h ∈ Ico 1 (H + 1), (H - h) • (A h + A (-h)) =
+        ∑ h ∈ Ico 1 H, (H - h) • (A h + A (-h)) := by
+      refine (sum_subset (Ico_subset_Ico_right H.le_succ) fun h hh hh' ↦ ?_).symm
+      simp only [mem_Ico] at hh hh'
+      rw [show h = H by omega, Nat.sub_self, zero_nsmul]
+    have hsplit : ∑ h ∈ Ico 1 (H + 1), (H + 1 - h) • (A h + A (-h)) =
+        ∑ h ∈ Ico 1 H, (H - h) • (A h + A (-h)) + ∑ h ∈ Ico 1 (H + 1), (A h + A (-h)) := by
+      rw [← hweight, ← sum_add_distrib]
+      refine sum_congr rfl fun h hh ↦ ?_
+      rw [show H + 1 - h = H - h + 1 by have := (mem_Ico.mp hh).2; omega, succ_nsmul]
+    simp only [sum_range_succ, sum_add_distrib, hrow, hcol, sub_self, ih, hsplit, succ_nsmul]
+    abel
+
+/-- The sum of `f` over the window `m - H < n ≤ m` intersected with `s`, written as a sum over the
+`H` shifts `m - j`, `j < H`, of the zero extension of `f` off `s`. -/
+theorem sum_inter_Ioc_eq_sum_range {M : Type*} [AddCommMonoid M] (s : Finset ℤ) (f : ℤ → M)
+    (m : ℤ) (H : ℕ) :
+    ∑ n ∈ s ∩ Ioc (m - H) m, f n = ∑ j ∈ range H, if m - j ∈ s then f (m - j) else 0 := by
+  rw [inter_comm, ← sum_ite_mem (Ioc (m - H) m) s f]
+  symm
+  refine sum_nbij' (fun j : ℕ ↦ m - j) (fun x ↦ (m - x).toNat) ?_ ?_ ?_ ?_ fun _ _ ↦ rfl <;>
+    intro j hj <;> simp only [mem_range, mem_Ioc] at hj ⊢ <;> omega
 
 /-- If `m < n`, the summands `f m = β m`, `f n = γ n`, and `f k = γ k + β k` for
 `m < k < n` regroup as the adjacent pairs `β k + γ (k + 1)` over `m ≤ k < n`. -/
@@ -553,6 +602,14 @@ theorem sum_Ioc_dist_le {R : Type*} [Semiring R] [PartialOrder R] [IsOrderedRing
       simp only [mem_insert, mem_singleton]
       omega
   simpa using Nat.mono_cast (α := R) (hcard.trans card_le_two)
+
+/-- For integers `a ≤ c ≤ b` and any `AddCommGroupWithOne R`, the threshold indicators
+`if t ≤ c then (1 : R) else 0` over `t ∈ Finset.Ioc a b` sum to `(c : R) - a`. -/
+theorem sum_Ioc_ite_le_eq_sub {R : Type*} [AddCommGroupWithOne R] {a b c : ℤ}
+    (ha : a ≤ c) (hb : c ≤ b) :
+    ∑ t ∈ Finset.Ioc a b, (if t ≤ c then (1 : R) else 0) = (c : R) - a := by
+  rw [Finset.sum_boole, Finset.Ioc_filter_le_of_le_right hb, ← Int.cast_natCast,
+    Int.card_Ioc, Int.toNat_of_nonneg (sub_nonneg.2 ha), Int.cast_sub]
 
 end Finset
 

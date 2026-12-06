@@ -29,20 +29,24 @@ ring of characteristic two these are the `A∞` relations of a bimodule: every K
 such as the bimodule `CFAA` of a three-manifold with two parametrized boundary components. The
 generic `A∞` bimodules of Tau Ceti (`TauCeti.AInfinityBimodule`) are `ℤ`-graded with operations of
 degree `1 - i - j`, which an ungraded differential cannot carry; this file is their ungraded
-analogue, whose relations agree with the `A∞` relations in characteristic two. No comparison map
-from `TauCeti.AInfinityBimodule` is constructed here.
+analogue, whose relations agree with the `A∞` relations in characteristic two. Over DG algebras in
+characteristic two, `TauCeti.AInfinityBimodule.toUngradedAInfinityBimodule` (in
+`TauCeti.Algebra.Homology.AInfinity.Bimodule.ForgetGrading`) forgets the grading of a bimodule.
+Morphisms of ungraded `A∞` bimodules are in
+`TauCeti.Algebra.Homology.AInfinity.Bimodule.Hom.Ungraded`.
 
 The terms of the relation that do not compose two operations are those of the relations of the
 one-sided modules: with the left inputs fixed, the operations form a family of multilinear maps
 in the right inputs, and with the right inputs fixed a family in the left inputs
 (`TauCeti.ungradedBimoduleLeftFamily`); the differential and product terms are
 `TauCeti.ungradedStasheffDiff` and `TauCeti.ungradedStasheffMul` of these families. Only the
-composite terms are new (`TauCeti.ungradedBimoduleStasheffComp`).
+composite terms are new: the composite terms `TauCeti.ungradedBimoduleComp` of the operations after
+themselves.
 
 * **Forgetting the left action.** The operations with no left input, `m_{0,1,j}`, form an `A∞`
   right module over `A` (`TauCeti.UngradedAInfinityBimodule.toRightModule`): the relations with
   `i = 0` are those of a right module
-  (`TauCeti.ungradedBimoduleStasheffComp_zero_left`). In particular, forgetting the left action,
+  (`TauCeti.ungradedBimoduleComp_self_zero_left`). In particular, forgetting the left action,
   the box tensor product of the underlying right module with a type `D` structure over `A` is
   available through `TauCeti.TypeDStructure.typeABoxDifferential`; the box tensor product of the
   bimodule itself, with its residual left action, is not constructed here.
@@ -58,14 +62,25 @@ composite terms are new (`TauCeti.ungradedBimoduleStasheffComp`).
   The operations with no left input are those of the differential right module
   `TauCeti.IsUngradedDGRightModule.toUngradedAInfinityRightModule`, so its right module is that
   module (`TauCeti.IsUngradedDGRightModule.toRightModule_toUngradedAInfinityBimodule`).
+* **Matrices.** For a finite type `X`, the row vectors `X → M` form an `A∞` bimodule over `B` and
+  the matrix algebra `Matrix X X A`, the **matrix bimodule**
+  (`TauCeti.UngradedAInfinityBimodule.matrix`): for fixed left inputs, its operations are the sums
+  `TauCeti.ungradedMatrixAct` of the operations of `M` along the paths `x₀ → ⋯ → xⱼ` in `X`, as for
+  the matrix module of a right module (`TauCeti.UngradedAInfinityRightModule.matrix`), and its
+  relations are those of `M` along each path. Its underlying right module is the matrix module of
+  the underlying right module of `M`
+  (`TauCeti.UngradedAInfinityBimodule.toRightModule_matrix`).
 
 ## Main definitions
 
 * `TauCeti.UngradedAInfinityBimodule`: an ungraded `A∞` bimodule.
-* `TauCeti.ungradedBimoduleStasheffComp`: the composite terms of its relations.
+* `TauCeti.ungradedBimoduleComp`: the composite terms of one family after another; those of the
+  operations after themselves are the composite terms of the relations.
 * `TauCeti.ungradedBimoduleLeftFamily`: the operations with fixed right inputs, as a family of
   multilinear maps in the left inputs.
 * `TauCeti.UngradedAInfinityBimodule.toRightModule`: the underlying `A∞` right module.
+* `TauCeti.UngradedAInfinityBimodule.matrixAct` and `TauCeti.UngradedAInfinityBimodule.matrix`: the
+  bimodule of row vectors over `B` and the matrix algebra `Matrix X X A`.
 * `TauCeti.IsUngradedDGRightModule.toUngradedAInfinityBimodule`: a differential bimodule as an
   `A∞` bimodule.
 * `TauCeti.IsUngradedDGAlgebra.toUngradedAInfinityBimodule`: a differential algebra as an `A∞`
@@ -95,59 +110,81 @@ variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
 
 section Stasheff
 
-variable (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-  (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M)))
+section Comp
 
-/-- The **composite terms** of the `A∞` bimodule relation with `i` left and `j` right inputs:
-`∑ m_{p,1,j-q}(b₁, …, b_p, m_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)` over
-`p ≤ i` and `q ≤ j`, where `act i j` is `m_{i,1,j}`. The inner operation takes the inputs next to
-the module input. -/
-noncomputable def ungradedBimoduleStasheffComp (i j : ℕ) (b : Fin i → B) (a : Fin j → A)
-    (m : M) : M :=
+variable {M' N : Type*} [AddCommGroup M'] [Module R M'] [AddCommGroup N] [Module R N]
+  (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+    (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M' →ₗ[R] N)))
+  (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+    (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+
+/-- The **composite terms** of a family `φ` after a family `ψ`, with `i` left and `j` right inputs:
+`∑ φ_{p,1,j-q}(b₁, …, b_p, ψ_{i-p,1,q}(b_{p+1}, …, bᵢ, m, a₁, …, a_q), a_{q+1}, …, aⱼ)` over
+`p ≤ i` and `q ≤ j`. The inner family takes the inputs next to the module input. With `φ = ψ` the
+operations of a bimodule, these are the composite terms of its relations
+(`TauCeti.UngradedAInfinityBimodule`); with one of them the components of a morphism, they are
+the composite terms of the relations of the morphism. -/
+noncomputable def ungradedBimoduleComp (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) : N :=
   ∑ p : Fin (i + 1), ∑ q : Fin (j + 1),
-    act p (j - q) (fun l => b ⟨l, by have := l.isLt; have := p.isLt; omega⟩)
+    φ p (j - q) (fun l => b ⟨l, by have := l.isLt; have := p.isLt; omega⟩)
       (fun l => a ⟨q + l, by have := l.isLt; omega⟩)
-      (act (i - p) q (fun l => b ⟨p + l, by have := l.isLt; omega⟩)
+      (ψ (i - p) q (fun l => b ⟨p + l, by have := l.isLt; omega⟩)
         (fun l => a ⟨l, by have := l.isLt; have := q.isLt; omega⟩) m)
 
-theorem ungradedBimoduleStasheffComp_def (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
-    ungradedBimoduleStasheffComp act i j b a m =
+theorem ungradedBimoduleComp_def (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleComp φ ψ i j b a m =
       ∑ p : Fin (i + 1), ∑ q : Fin (j + 1),
-        act p (j - q) (fun l => b ⟨l, by have := l.isLt; have := p.isLt; omega⟩)
+        φ p (j - q) (fun l => b ⟨l, by have := l.isLt; have := p.isLt; omega⟩)
           (fun l => a ⟨q + l, by have := l.isLt; omega⟩)
-          (act (i - p) q (fun l => b ⟨p + l, by have := l.isLt; omega⟩)
+          (ψ (i - p) q (fun l => b ⟨p + l, by have := l.isLt; omega⟩)
             (fun l => a ⟨l, by have := l.isLt; have := q.isLt; omega⟩) m) :=
   (rfl)
+
+/-- With no left inputs, the composite terms of two families are the composite terms of their
+operations with no left input, as for right modules. -/
+theorem ungradedBimoduleComp_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleComp φ ψ 0 j b a m =
+      ∑ k : Fin (j + 1), φ 0 (j - k) b (fun l => a ⟨k + l, by have := l.isLt; omega⟩)
+        (ψ 0 k b (fun l => a ⟨l, by have := l.isLt; have := k.isLt; omega⟩) m) := by
+  rw [ungradedBimoduleComp_def, Fin.sum_univ_one]
+  -- The two sides differ only in their empty tuples of left inputs, which `congr!` identifies
+  -- as elements of the subsingleton `Fin 0 → B`.
+  congr!
 
 /-- The operations `m_{n,1,j}` with the right inputs fixed to `a`, as a family of multilinear maps
 in the left inputs. The differential and product terms of the bimodule relations in the left
 inputs are `TauCeti.ungradedStasheffDiff` and `TauCeti.ungradedStasheffMul` of this family. -/
-noncomputable def ungradedBimoduleLeftFamily (j : ℕ) (a : Fin j → A) (n : ℕ) :
-    MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] M) where
+noncomputable def ungradedBimoduleLeftFamily
+    (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (j : ℕ) (a : Fin j → A)
+    (n : ℕ) : MultilinearMap (RingHom.id R) (fun _ : Fin n => B) (M →ₗ[R] N) where
   toFun b := act n j b a
   map_update_add' b l x y := by simp
   map_update_smul' b l c x := by simp
 
 @[simp]
-theorem ungradedBimoduleLeftFamily_apply (j : ℕ) (a : Fin j → A) (n : ℕ) (b : Fin n → B) :
-    ungradedBimoduleLeftFamily act j a n b = act n j b a :=
+theorem ungradedBimoduleLeftFamily_apply
+    (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N))) (j : ℕ) (a : Fin j → A)
+    (n : ℕ) (b : Fin n → B) : ungradedBimoduleLeftFamily act j a n b = act n j b a :=
   (rfl)
+
+end Comp
+
+variable (act : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+  (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M)))
 
 /-- With no left inputs, the composite terms of the bimodule relation are those of the right-module
 relation of the operations `m_{0,1,j}`. -/
-theorem ungradedBimoduleStasheffComp_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin j → A) (m : M) :
-    ungradedBimoduleStasheffComp act 0 j b a m =
-      ungradedStasheffComp (fun n => act 0 n b) j a m := by
-  rw [ungradedBimoduleStasheffComp_def, Fin.sum_univ_one, ungradedStasheffComp_def]
-  -- The two sides differ only in their empty tuples of left inputs, which `congr!` identifies
-  -- as elements of the subsingleton `Fin 0 → B`.
-  congr!
+theorem ungradedBimoduleComp_self_zero_left (j : ℕ) (b : Fin 0 → B) (a : Fin j → A) (m : M) :
+    ungradedBimoduleComp act act 0 j b a m = ungradedStasheffComp (fun n => act 0 n b) j a m := by
+  rw [ungradedBimoduleComp_zero_left, ungradedStasheffComp_def]
 
 /-- With no left inputs, the bimodule relation is the right-module relation of the operations
 `m_{0,1,j}`: the differential and product terms in the left inputs are empty sums. -/
 private theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (j : ℕ)
     (b : Fin 0 → B) (a : Fin j → A) (m : M) :
-    ungradedBimoduleStasheffComp act 0 j b a m +
+    ungradedBimoduleComp act act 0 j b a m +
         ungradedStasheffDiff (ungradedBimoduleLeftFamily act j a) dB 0 b m +
         ungradedStasheffMul (ungradedBimoduleLeftFamily act j a) 0 b m +
         ungradedStasheffDiff (fun n => act 0 n b) dA j a m +
@@ -155,7 +192,7 @@ private theorem ungradedBimoduleStasheff_zero_left (dB : B →ₗ[R] B) (dA : A 
       ungradedStasheffComp (fun n => act 0 n b) j a m +
         ungradedStasheffDiff (fun n => act 0 n b) dA j a m +
         ungradedStasheffMul (fun n => act 0 n b) j a m := by
-  rw [ungradedBimoduleStasheffComp_zero_left, ungradedStasheffMul_zero_apply, add_zero,
+  rw [ungradedBimoduleComp_self_zero_left, ungradedStasheffMul_zero_apply, add_zero,
     ungradedStasheffDiff_def (ungradedBimoduleLeftFamily act j a), Fin.sum_univ_zero,
     LinearMap.zero_apply, add_zero]
 
@@ -165,7 +202,7 @@ end Stasheff
 right over the algebra `A` with differential `dA`: a type `AA` bimodule of bordered Floer
 theory. The operation `act i j` is `m_{i,1,j} : B^{⊗ i} ⊗ M ⊗ A^{⊗ j} → M`, multilinear in the
 left and in the right inputs and linear in the module input. The relation with `i` left and `j`
-right inputs says that the composite terms `TauCeti.ungradedBimoduleStasheffComp`, the
+right inputs says that the composite terms `TauCeti.ungradedBimoduleComp` of `act` after itself, the
 differential and product terms in the left inputs, and the differential and product terms in the
 right inputs sum to zero. No sign appears: over a ring of characteristic two these are the `A∞`
 relations, and no characteristic is imposed by the definition itself. -/
@@ -177,7 +214,7 @@ structure UngradedAInfinityBimodule (dB : B →ₗ[R] B) (dA : A →ₗ[R] A) (M
     (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M))
   /-- The `A∞` relation with `i` left and `j` right inputs. -/
   stasheff (i j : ℕ) (b : Fin i → B) (a : Fin j → A) (m : M) :
-    ungradedBimoduleStasheffComp act i j b a m +
+    ungradedBimoduleComp act act i j b a m +
         ungradedStasheffDiff (ungradedBimoduleLeftFamily act j a) dB i b m +
         ungradedStasheffMul (ungradedBimoduleLeftFamily act j a) i b m +
         ungradedStasheffDiff (fun n => act i n b) dA j a m +
@@ -260,6 +297,135 @@ theorem IsStrictlyUnital.toRightModule (hMm : Mm.IsStrictlyUnital ιB ιA) :
 
 end StrictUnit
 
+/-! ### The bimodule of row vectors over the matrix algebra -/
+
+section Matrix
+
+variable (X : Type*) [Fintype X] [DecidableEq X]
+
+/-- The operations of the **matrix bimodule**: `m_{i,1,j}(b, φ, F₁, …, Fⱼ)` sends a row vector
+`φ : X → M` to the row vector whose `z`-component is the sum, over the paths
+`x₀ → x₁ → ⋯ → xⱼ = z` in `X`, of `m_{i,1,j}(b, φ x₀, F₁ x₀ x₁, …, Fⱼ xⱼ₋₁ xⱼ)`
+(`TauCeti.UngradedAInfinityBimodule.matrixAct_apply`): for fixed left inputs, the path sums
+`TauCeti.ungradedMatrixAct` of the operations of `M`. -/
+noncomputable def matrixAct (i j : ℕ) :
+    MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => Matrix X X A) ((X → M) →ₗ[R] X → M)) :=
+  (ungradedMatrixAct X j).compMultilinearMap (Mm.act i j)
+
+/-- For fixed left inputs `b`, the operation `m_{i,1,j}(b, ·, ·)` of the matrix bimodule is the
+path sum of the operation `m_{i,1,j}(b, ·, ·)` of `M`. -/
+theorem matrixAct_apply_eq (i j : ℕ) (b : Fin i → B) :
+    Mm.matrixAct X i j b = ungradedMatrixAct X j (Mm.act i j b) :=
+  (rfl)
+
+/-- The `z`-component of `m_{i,1,j}(b, φ, F₁, …, Fⱼ)` in the matrix bimodule is the sum over the
+paths `x₀ → ⋯ → xⱼ = z` of `m_{i,1,j}(b, φ x₀, F₁ x₀ x₁, …, Fⱼ xⱼ₋₁ xⱼ)`. -/
+theorem matrixAct_apply (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A) (φ : X → M)
+    (z : X) :
+    Mm.matrixAct X i j b F φ z = ∑ x : Fin (j + 1) → X,
+      if x (Fin.last j) = z then Mm.act i j b (fun l => F l (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  rw [matrixAct_apply_eq, ungradedMatrixAct_apply]
+
+/-- The composite terms of the matrix bimodule are sums over paths. -/
+private theorem stasheffComp_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
+    (φ : X → M) (z : X) :
+    ungradedBimoduleComp (Mm.matrixAct X) (Mm.matrixAct X) i j b F φ z = ∑ x : Fin (j + 1) → X,
+      if x (Fin.last j) = z then
+        ungradedBimoduleComp Mm.act Mm.act i j b (fun l => F l (x l.castSucc) (x l.succ))
+          (φ (x 0))
+      else 0 := by
+  simp only [ungradedBimoduleComp_def, Finset.sum_apply, matrixAct_apply_eq]
+  rw [sum_congr rfl fun p _ => sum_congr rfl fun q _ => ungradedMatrixAct_ungradedMatrixAct_apply X
+    (Nat.add_sub_of_le (Nat.lt_succ_iff.mp q.isLt)) _ _ _ _ φ z]
+  simp only [ite_sum_zero]
+  conv_rhs => rw [sum_comm]
+  refine sum_congr rfl fun p _ => ?_
+  conv_rhs => rw [sum_comm]
+  -- The two sides differ only in writing the vertex `w ⟨q + l, _⟩` of a path as
+  -- `w ⟨q + l, _⟩.castSucc`, and `w ⟨q + l + 1, _⟩` as `w ⟨q + l, _⟩.succ`.
+  rfl
+
+/-- The differential terms of the relations of the matrix bimodule in its left inputs are sums
+over paths. -/
+private theorem stasheffDiff_left_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
+    (φ : X → M) (z : X) :
+    ungradedStasheffDiff (ungradedBimoduleLeftFamily (Mm.matrixAct X) j F) dB i b φ z =
+      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
+        ungradedStasheffDiff (ungradedBimoduleLeftFamily Mm.act j
+          (fun l => F l (x l.castSucc) (x l.succ))) dB i b (φ (x 0))
+      else 0 := by
+  simp only [ungradedStasheffDiff_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
+    matrixAct_apply]
+  rw [sum_comm]
+  refine sum_congr rfl fun x _ => ?_
+  split_ifs <;> simp
+
+/-- The product terms of the relations of the matrix bimodule in its left inputs are sums over
+paths. -/
+private theorem stasheffMul_left_matrixAct (i j : ℕ) (b : Fin i → B) (F : Fin j → Matrix X X A)
+    (φ : X → M) (z : X) :
+    ungradedStasheffMul (ungradedBimoduleLeftFamily (Mm.matrixAct X) j F) i b φ z =
+      ∑ x : Fin (j + 1) → X, if x (Fin.last j) = z then
+        ungradedStasheffMul (ungradedBimoduleLeftFamily Mm.act j
+          (fun l => F l (x l.castSucc) (x l.succ))) i b (φ (x 0))
+      else 0 := by
+  cases i with
+  | zero => simp
+  | succ i =>
+    simp only [ungradedStasheffMul_succ_apply, Finset.sum_apply, ungradedBimoduleLeftFamily_apply,
+      matrixAct_apply]
+    rw [sum_comm]
+    refine sum_congr rfl fun x _ => ?_
+    split_ifs <;> simp
+
+/-- The **matrix bimodule**: the row vectors `X → M` form an ungraded `A∞` bimodule over `B` and
+the matrix algebra `Matrix X X A`, with the entrywise differential and the operations
+`TauCeti.UngradedAInfinityBimodule.matrixAct`. Its relations are those of `M` along each path. -/
+noncomputable def matrix :
+    UngradedAInfinityBimodule dB (dA.mapMatrix : Matrix X X A →ₗ[R] Matrix X X A) (X → M) where
+  act := Mm.matrixAct X
+  stasheff i j b F φ := by
+    funext z
+    simp only [Pi.add_apply, Pi.zero_apply]
+    rw [stasheffComp_matrixAct, stasheffDiff_left_matrixAct, stasheffMul_left_matrixAct,
+      funext fun n => Mm.matrixAct_apply_eq X i n b, ungradedStasheffDiff_ungradedMatrixAct,
+      ungradedStasheffMul_ungradedMatrixAct, ← sum_add_distrib, ← sum_add_distrib,
+      ← sum_add_distrib, ← sum_add_distrib]
+    refine sum_eq_zero fun x _ => ?_
+    split_ifs
+    · exact Mm.stasheff i j b _ _
+    · simp
+
+@[simp]
+theorem matrix_act : (Mm.matrix X).act = Mm.matrixAct X :=
+  (rfl)
+
+/-- If the operations `m_{i,1,j}` of `M` vanish, so do those of the matrix bimodule. -/
+theorem matrixAct_eq_zero_of_act_eq_zero {i j : ℕ} (h : Mm.act i j = 0) :
+    Mm.matrixAct X i j = 0 := by
+  refine MultilinearMap.ext fun b => MultilinearMap.ext fun F => LinearMap.ext fun φ =>
+    funext fun z => ?_
+  simp [matrixAct_apply, h]
+
+/-- With no left inputs, the matrix bimodule has the operations of the matrix module of the
+underlying right module. -/
+theorem matrixAct_zero_left (j : ℕ) (b : Fin 0 → B) :
+    Mm.matrixAct X 0 j b = Mm.toRightModule.matrixAct X j := by
+  refine MultilinearMap.ext fun F => LinearMap.ext fun φ => funext fun z => ?_
+  rw [matrixAct_apply, UngradedAInfinityRightModule.matrixAct_apply]
+  simp only [toRightModule_act, Subsingleton.elim b Fin.elim0]
+
+/-- The right module underlying the matrix bimodule is the matrix module of the underlying right
+module. -/
+@[simp]
+theorem toRightModule_matrix : (Mm.matrix X).toRightModule = Mm.toRightModule.matrix X :=
+  UngradedAInfinityRightModule.ext <| funext fun j => MultilinearMap.ext fun F => by
+    rw [toRightModule_act, matrix_act, matrixAct_zero_left, UngradedAInfinityRightModule.matrix_act]
+
+end Matrix
+
 end UngradedAInfinityBimodule
 
 /-! ### Differential bimodules as `A∞` bimodules -/
@@ -322,18 +488,19 @@ private theorem dgBimoduleAct_apply_of_two_le [CharP R 2] (hM : IsUngradedDGRigh
 every term involves an operation with at least two algebra inputs. -/
 private theorem dgBimoduleAct_stasheff_of_three_le [CharP R 2] (hM : IsUngradedDGRightModule dA dM)
     {i j : ℕ} (hij : 3 ≤ i + j) (b : Fin i → B) (a : Fin j → A) (m : M) :
-    ungradedBimoduleStasheffComp (dgBimoduleAct hM) i j b a m +
+    ungradedBimoduleComp (dgBimoduleAct hM) (dgBimoduleAct hM) i j b a m +
         ungradedStasheffDiff (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) dB i b m +
         ungradedStasheffMul (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) i b m +
         ungradedStasheffDiff (fun n => dgBimoduleAct hM i n b) dA j a m +
         ungradedStasheffMul (fun n => dgBimoduleAct hM i n b) j a m = 0 := by
-  have hcomp : ungradedBimoduleStasheffComp (dgBimoduleAct hM) i j b a m = 0 :=
-    sum_eq_zero fun p _ => sum_eq_zero fun q _ => by
-      have := p.isLt
-      have := q.isLt
-      rcases le_or_gt 2 ((p : ℕ) + (j - q)) with h | h
-      · exact dgBimoduleAct_apply_of_two_le hM h _ _ _
-      · rw [dgBimoduleAct_apply_of_two_le hM (by omega) _ _ m, map_zero]
+  have hcomp : ungradedBimoduleComp (dgBimoduleAct hM) (dgBimoduleAct hM) i j b a m = 0 := by
+    rw [ungradedBimoduleComp_def]
+    exact sum_eq_zero fun p _ => sum_eq_zero fun q _ => by
+        have := p.isLt
+        have := q.isLt
+        rcases le_or_gt 2 ((p : ℕ) + (j - q)) with h | h
+        · exact dgBimoduleAct_apply_of_two_le hM h _ _ _
+        · rw [dgBimoduleAct_apply_of_two_le hM (by omega) _ _ m, map_zero]
   have hdB : ungradedStasheffDiff (ungradedBimoduleLeftFamily (dgBimoduleAct hM) j a) dB i b m
       = 0 := by
     rw [ungradedStasheffDiff_apply]
@@ -382,7 +549,7 @@ noncomputable def toUngradedAInfinityBimodule [CharP R 2] (hM : IsUngradedDGRigh
     have hi' : i ≤ 2 := by omega
     have hj : j ≤ 1 := by omega
     interval_cases i <;> interval_cases j <;> (try omega) <;>
-      simp (disch := omega) only [ungradedBimoduleStasheffComp_def, ungradedStasheffDiff_apply,
+      simp (disch := omega) only [ungradedBimoduleComp_def, ungradedStasheffDiff_apply,
         ungradedStasheffMul_succ_apply, ungradedStasheffMul_zero_apply, Fin.sum_univ_succ,
         Fin.sum_univ_zero, ungradedBimoduleLeftFamily_apply, Fin.val_zero, Fin.val_succ,
         dgBimoduleAct_apply_of_eq_zero_zero, dgBimoduleAct_apply_of_eq_one_zero,

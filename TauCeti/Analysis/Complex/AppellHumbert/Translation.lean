@@ -38,7 +38,10 @@ trivial exactly when `a` lies in the dual of `L` for `E`
 (`TauCeti.AppellHumbertData.riemannChar_eq_one_iff`), and then `T_a` preserves the theta functions
 of `D` (`TauCeti.AppellHumbertData.twistedTranslate_mem_thetaSpace_of_mem_dualSubmodule`).
 On a theta function, translation by `l ∈ L` is multiplication by `χ (l)`
-(`TauCeti.AppellHumbertData.twistedTranslate_eq_smul_of_mem_thetaSpace`).
+(`TauCeti.AppellHumbertData.twistedTranslate_eq_smul_of_mem_thetaSpace`); at a torsion point `u`,
+if `χ² = 1`, changing `u` by `l ∈ L` multiplies `T_u f` by a root of unity, so it preserves the
+norms of its values under any ring homomorphism from `ℂ` to a normed field
+(`TauCeti.AppellHumbertData.norm_map_twistedTranslate_add_of_mem_thetaSpace`).
 
 The twisted translations satisfy the Heisenberg relations: `T_u T_v = exp (-πi E (u, v)) T_(u + v)`
 (`TauCeti.AppellHumbertData.twistedTranslate_twistedTranslate`), so two of them commute up to the
@@ -125,7 +128,10 @@ characterization `TauCeti.AppellHumbertData.riemannChar_eq_one_iff` are new here
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`), and
 `TauCeti.AppellHumbertData.twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace` from the proof
 of `New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`),
-at the same commit.
+and `TauCeti.AppellHumbertData.deriv_twistedTranslate_comp_mul_ne_zero` from
+`New.CMLattice.deriv_twistedTranslate_theta_comp_mul_ne_zero` (file
+`grh/src/Lib/CM/Sigma/ThetaSections.lean`, generalized to `TauCeti.AppellHumbertData`), at the
+same commit.
 
 ## References
 
@@ -271,6 +277,11 @@ noncomputable def twistedTranslate (a : V) : (V → ℂ) →ₗ[ℂ] V → ℂ w
 theorem twistedTranslate_apply (a : V) (f : V → ℂ) (z : V) :
     D.twistedTranslate a f z = exp (-(D.form a z + D.form a a / 2)) * f (z + a) := (rfl)
 
+/-- The twisted translate `T_a f` vanishes at `z` exactly when `f` vanishes at `z + a`. -/
+theorem twistedTranslate_apply_eq_zero_iff (a : V) (f : V → ℂ) (z : V) :
+    D.twistedTranslate a f z = 0 ↔ f (z + a) = 0 := by
+  simp [exp_ne_zero]
+
 /-- The twisted translations only depend on the form: data on two lattices with the same form have
 the same twisted translations. -/
 theorem twistedTranslate_eq_of_form_eq {L' : Submodule ℤ V} {D' : AppellHumbertData L'}
@@ -391,6 +402,32 @@ theorem twistedTranslate_add_eq_smul_of_mem_thetaSpace (hf : f ∈ D.thetaSpace)
   have h := D.twistedTranslate_twistedTranslate u l f
   rw [twistedTranslate_eq_smul_of_mem_thetaSpace hf, map_smul] at h
   rw [mul_smul, h, smul_smul, ← exp_add, add_neg_cancel, exp_zero, one_smul]
+
+/-- At a torsion point `u` (`n • u ∈ L` with `n ≠ 0`), if `χ ^ 2 = 1`, then changing `u` by
+`l ∈ L` does not change the norm of the image of `(T_u f) (z)` under a ring homomorphism
+`ι : ℂ →+* K` into a normed field, for a theta function `f`: the scalar `exp (πi E (u, l)) χ (l)`
+of `TauCeti.AppellHumbertData.twistedTranslate_add_eq_smul_of_mem_thetaSpace` is a root of unity. -/
+theorem norm_map_twistedTranslate_add_of_mem_thetaSpace {K : Type*} [NormedField K]
+    (hf : f ∈ D.thetaSpace) (hχ : ∀ l : L, D.semichar l ^ 2 = 1) (ι : ℂ →+* K) {u : V} {n : ℕ}
+    (hn : n ≠ 0) (hnu : n • u ∈ L) (l : L) (z : V) :
+    ‖ι (D.twistedTranslate (u + l) f z)‖ = ‖ι (D.twistedTranslate u f z)‖ := by
+  rw [twistedTranslate_add_eq_smul_of_mem_thetaSpace hf u l, Pi.smul_apply, smul_eq_mul, map_mul,
+    norm_mul]
+  obtain ⟨m, hm⟩ := D.exists_riemannForm_eq_intCast ⟨n • u, hnu⟩ l
+  have hE : (n : ℂ) * (D.riemannForm u l : ℂ) = m := by
+    rw [Submodule.coe_mk, map_nsmul, LinearMap.smul_apply, nsmul_eq_mul] at hm
+    exact_mod_cast hm
+  have hexp : ((2 * n : ℕ) : ℂ) * (π * I * D.riemannForm u l) = m * (2 * π * I) := by
+    push_cast
+    linear_combination 2 * π * I * hE
+  have hpow : (exp (π * I * D.riemannForm u l) * D.semichar l) ^ (2 * n) = 1 := by
+    rw [mul_pow, ← exp_natCast_mul, hexp, exp_int_mul_two_pi_mul_I, pow_mul, ← Circle.coe_pow,
+      hχ l]
+    simp
+  have h1 : ‖ι (exp (π * I * D.riemannForm u l) * D.semichar l)‖ = 1 :=
+    (pow_eq_one_iff_of_nonneg (norm_nonneg _) (mul_ne_zero two_ne_zero hn)).mp
+      (by rw [← norm_pow, ← map_pow, hpow, map_one, norm_one])
+  rw [h1, one_mul]
 
 /-- **Translation twists the semicharacter**: the twisted translate by `a ∈ V` of a theta function
 of `D` is a theta function of the datum `D + ofAddChar (D.riemannChar a)`, whose semicharacter is
@@ -635,5 +672,30 @@ theorem twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace
       ((D - D') + ofAddChar ((D - D').riemannChar u₀)) = D := by
     rw [add_add_add_comm, add_sub_cancel, ← ofAddChar_mul, h_char, ofAddChar_one, add_zero]
   rwa [h_eq] at h1
+
+end TauCeti.AppellHumbertData
+
+namespace TauCeti.AppellHumbertData
+
+/-- Scaling by `a ≠ 0` and twisted translation by `u` preserve simplicity of zeros: if
+`D.twistedTranslate u g (a * z) = 0` and `deriv g (a * z + u) ≠ 0`, then
+`w ↦ D.twistedTranslate u g (a * w)` has a nonzero derivative at `z`. -/
+theorem deriv_twistedTranslate_comp_mul_ne_zero {L : Submodule ℤ ℂ} (D : AppellHumbertData L)
+    (u : ℂ) {g : ℂ → ℂ} {a z : ℂ} (ha : a ≠ 0) (hz : D.twistedTranslate u g (a * z) = 0)
+    (hg' : deriv g (a * z + u) ≠ 0) :
+    deriv (fun w : ℂ ↦ D.twistedTranslate u g (a * w)) z ≠ 0 := by
+  let e : ℂ → ℂ := fun w : ℂ ↦ exp (-(D.form u w + D.form u u / 2))
+  have hT : D.twistedTranslate u g = fun w : ℂ ↦ e w * g (w + u) :=
+    funext fun w ↦ by simp [e, twistedTranslate_apply]
+  have hg0 : g (a * z + u) = 0 := by
+    simpa [hT, e, exp_ne_zero] using hz
+  have he_diff : DifferentiableAt ℂ e (a * z) := by
+    dsimp only [e]
+    fun_prop
+  have hg_diff : DifferentiableAt ℂ (fun w : ℂ ↦ g (w + u)) (a * z) :=
+    (differentiableAt_of_deriv_ne_zero hg').comp (a * z) (differentiableAt_id.add_const u)
+  rw [deriv_comp_mul_left, hT, deriv_fun_mul he_diff hg_diff, hg0, mul_zero, zero_add,
+    deriv_comp_add_const]
+  exact smul_ne_zero ha (mul_ne_zero (exp_ne_zero _) hg')
 
 end TauCeti.AppellHumbertData
