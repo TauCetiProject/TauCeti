@@ -59,8 +59,8 @@ and avoid exposing the definitional equality of the objects being transported.
   `CategoryTheory.Functor.map_comp_whiskeringLeft_eqToIso_op_id_app` and
   `CategoryTheory.Functor.whiskeringLeft_transport_comp_hom_app`: components of precomposition
   comparisons that transport along an equality of functors.
-* `TauCeti.unop_heq`: `Quiver.Hom.unop` preserves heterogeneous equality of morphisms between
-  equal endpoints.
+* `TauCeti.op_heq`, `TauCeti.unop_heq`: taking opposites or removing them preserves
+  heterogeneous equality of morphisms between equal endpoints.
 -/
 
 public section
@@ -162,6 +162,16 @@ theorem eqToIso_conjugate_trans {C : Type*} [Category* C] {U V W X Y Z : C}
       eqToIso h₁ ≪≫ (eqToIso h₂ ≪≫ e ≪≫ eqToIso h₃) ≪≫ eqToIso h₄ := by
   subst h₁ h₂ h₃ h₄
   simp
+
+/-- Taking `Quiver.Hom.op` of heterogeneously equal morphisms between equal endpoints yields
+heterogeneously equal morphisms in the opposite quiver. -/
+theorem op_heq {C : Type*} [Quiver C] {X₁ X₂ Y₁ Y₂ : C}
+    {f₁ : X₁ ⟶ Y₁} {f₂ : X₂ ⟶ Y₂}
+    (hX : X₁ = X₂) (hY : Y₁ = Y₂) (hf : f₁ ≍ f₂) :
+    f₁.op ≍ f₂.op := by
+  subst hX hY
+  obtain rfl := eq_of_heq hf
+  rfl
 
 open Opposite in
 /-- Taking `Quiver.Hom.unop` of heterogeneously equal morphisms in the opposite quiver between

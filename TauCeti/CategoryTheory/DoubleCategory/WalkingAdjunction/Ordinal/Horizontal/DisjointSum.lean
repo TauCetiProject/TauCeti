@@ -95,11 +95,13 @@ private theorem cut_op_plusOrdinal_dual_heq {p₁ p₂ q₁ q₂ : minus ⟶ min
     (hcell : α ≍ β) (hdual : dualCell β ≍ α')
     (hplus : plusOrdinal.map α' ≍ inclusion.map m) :
     cut.map (plusOrdinal.map (dualCell α)).op ≍ cut.map (inclusion.map m).op :=
-  cut_op_map_heq (plusOrdinal_obj_swapPath_eq hp₂) (plusOrdinal_obj_swapPath_eq hp₁)
-    ((plusOrdinal.map_heq (swapPath_eq_of_length_plus (hq₂.trans hqp₁))
-      (swapPath_eq_of_length_plus (hq₁.trans hqp₂))
-      ((dualCell_heq rfl rfl (path_heq_of_length hq₁) (path_heq_of_length hq₂)
-        hcell).trans hdual)).trans hplus)
+  cut.map_heq (congrArg op (plusOrdinal_obj_swapPath_eq hp₁))
+    (congrArg op (plusOrdinal_obj_swapPath_eq hp₂))
+    (op_heq (plusOrdinal_obj_swapPath_eq hp₂) (plusOrdinal_obj_swapPath_eq hp₁)
+      ((plusOrdinal.map_heq (swapPath_eq_of_length_plus (hq₂.trans hqp₁))
+        (swapPath_eq_of_length_plus (hq₁.trans hqp₂))
+        ((dualCell_heq rfl rfl (path_heq_of_length hq₁) (path_heq_of_length hq₂)
+          hcell).trans hdual)).trans hplus))
 
 /-- Postcomposition by a mixed path from `plus` to `minus` is intertwined with disjoint
 ordinal sum by its bottom-preserving ordinal on the left. -/
@@ -221,23 +223,15 @@ private theorem cut_minusOrdinal_precomp_counit_lhs (k a b : ℕ) :
       ((g ≫ f).loopPow (k + a + 1) ◁ counit) ▷ (g ≫ f).loopPow b :=
     (Bicategory.whiskerLeft_whiskerLeft_whiskerRight_heq _ _ _ _).trans
       (Bicategory.whiskerLeft_whiskerRight_heq
-        (by
-          have h := WalkingAdjunctionQuiver.normalPath_comp .minus .plus .minus k a
-          rwa [WalkingAdjunctionQuiver.normalPath_minus_plus,
-            WalkingAdjunctionQuiver.normalPath_plus_minus,
-            ← WalkingAdjunctionQuiver.normalPath_minus_minus, normalPath_minus_minus_eq_loopPow,
-            ← WalkingAdjunctionQuiver.normalPath_plus_plus, normalPath_plus_plus_eq_loopPow,
-            normalPath_minus_minus_eq_loopPow] at h)
+        (WalkingAdjunctionQuiver.length_injective _ _ (by walking_length))
         rfl rfl HEq.rfl rfl)
   have hdual : dualCell (((g ≫ f).loopPow (k + a + 1) ◁ counit) ▷ (g ≫ f).loopPow b) ≍
       ((f ≫ g).loopPow (k + a + 1) ◁ unit) ▷ (f ≫ g).loopPow b :=
     (dualCell_whiskerLeft_whiskerRight_heq _ _ _).trans <|
       Bicategory.whiskerLeft_whiskerRight_heq
-        (by rw [← normalPath_minus_minus_eq_loopPow, ← normalPath_plus_plus_eq_loopPow]
-            exact swapPath_normalPath .minus .minus _)
+        (swapPath_eq_of_length_plus (by walking_length))
         rfl rfl (heq_of_eq dualCell_counit)
-        (by rw [← normalPath_minus_minus_eq_loopPow, ← normalPath_plus_plus_eq_loopPow]
-            exact swapPath_normalPath .minus .minus _)
+        (swapPath_eq_of_length_plus (by walking_length))
   exact (cut_op_plusOrdinal_dual_heq (n₁ := k + a + b) (n₂ := k + a + b + 1)
     (by walking_length)
     (by walking_length)
