@@ -101,11 +101,9 @@ Hence, for `f, g ∈ L²(V, F)` and a finite set `t` of indices,
 
 which Cauchy–Schwarz for the banded double sum (`ENNReal.tsum_sum_mul_le_of_card_le`) bounds
 by `2 L ∫ S f · S g` (`TauCeti.enorm_inner_sum_le_mul_lintegral_tsum_enorm_sq_rpow`). The partial
-sums `∑_{j ∈ t} Δⱼ f` converge to `f` in `L²` along suitable finite sets `t`
-(`MeasureTheory.Lp.tendsto_sum_fourierMultiplierCLM_inhomogeneousLittlewoodPaley`,
-`ContDiffBump.tendsto_sum_fourierMultiplierCLM_littlewoodPaley`, both instances of
-`MeasureTheory.Lp.tendsto_sum_fourierMultiplierCLM_of_tendsto`), and Hölder's inequality and
-the first inequality at the exponent `q` give `|⟪f, g⟫| ≤ 2 L C_q ‖S f‖_p ‖g‖_q`. This duality
+sums converge to `f` in `L²` by the inhomogeneous and homogeneous reconstruction theorems in
+`TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction`. Hölder's inequality and the first
+inequality at the exponent `q` then give `|⟪f, g⟫| ≤ 2 L C_q ‖S f‖_p ‖g‖_q`. This duality
 argument holds for any family of operators on `L²` with these properties
 (`TauCeti.eLpNorm_le_mul_eLpNorm_tsum_enorm_sq_rpow`).
 
@@ -118,17 +116,15 @@ in particular `‖𝓕⁻ ψⱼ‖₁ = ‖𝓕⁻ ψ₀‖₁` (`ContDiffBump.e
 The block is bounded on every `Lᵖ`, `1 ≤ p ≤ ∞`, uniformly in the scale:
 `‖Pⱼ f‖_p ≤ ‖𝓕⁻ ψ₀‖₁ ‖f‖_p` for `f ∈ L²`
 (`ContDiffBump.eLpNorm_fourierMultiplierCLM_littlewoodPaley_le`), and `‖Pⱼ‖ ≤ 1` on `L²`
-(`ContDiffBump.norm_fourierMultiplierCLM_littlewoodPaley_le`). In dimension `0` every block
-vanishes (`ContDiffBump.fourierMultiplierCLM_littlewoodPaley_eq_zero`). The blocks near `Pⱼ`
-reproduce it (`ContDiffBump.sum_fourierMultiplierCLM_fourierMultiplierCLM_littlewoodPaley`). On a
-nontrivial `V`, together with the reconstruction `∑_{-N < j ≤ N} Pⱼ f → f`
-(`ContDiffBump.tendsto_sum_fourierMultiplierCLM_littlewoodPaley`), this gives the duality of the
-dyadic `ℓ¹` and `ℓ^∞` norms: if `‖Pₖ g‖₂ ≤ A 2^{kγ}` for every `k`, then
-`|⟪f, g⟫| ≤ K A ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂` (`ContDiffBump.exists_enorm_inner_le_mul_tsum`), the pairing of
-the homogeneous Besov spaces `\dot B^γ_{2,1}` and `\dot B^{-γ}_{2,∞}`. Since the `Lʳ` seminorm
-is lower semicontinuous on `L²`, the reconstruction also gives `‖A f‖_r ≤ ∑ⱼ ‖A Pⱼ f‖_r` for
-every bounded operator `A` on `L²` and `1 ≤ r ≤ ∞`
-(`ContDiffBump.eLpNorm_apply_le_tsum_eLpNorm_apply_fourierMultiplierCLM`).
+(`ContDiffBump.norm_fourierMultiplierCLM_littlewoodPaley_le`). The blocks near `Pⱼ` reproduce it
+(`ContDiffBump.sum_fourierMultiplierCLM_fourierMultiplierCLM_littlewoodPaley`). On a nontrivial
+`V`, combining this identity with homogeneous `L²` reconstruction gives the pairing of the
+homogeneous Besov spaces `\dot B^γ_{2,1}` and `\dot B^{-γ}_{2,∞}`: if `‖Pₖ g‖₂ ≤ A 2^{kγ}` for
+every `k`, then `|⟪f, g⟫| ≤ K A ∑ⱼ 2^{jγ} ‖Pⱼ f‖₂` (`ContDiffBump.exists_enorm_inner_le_mul_tsum`).
+
+For the vanishing of every homogeneous block in dimension zero and the `Lʳ` bound
+`‖A f‖_r ≤ ∑ⱼ ‖A Pⱼ f‖_r` on a nontrivial space (`A` bounded on `L²`, `1 ≤ r ≤ ∞`), see
+`TauCeti.Analysis.Fourier.LittlewoodPaley.Reconstruction`.
 
 Blocks `L` or more apart, for the overlap length `L` of the cutoffs, compose to zero
 (`ContDiffBump.fourierMultiplierCLM_fourierMultiplierCLM_littlewoodPaley_eq_zero`), so a nonzero
