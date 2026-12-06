@@ -154,7 +154,9 @@ private theorem exists_mem_periodicSolutions_eq_of_tendsto_comp_add [CompactSpac
     simpa only [hloop, Function.comp_def] using (hσ s).comp hφ.tendsto_atTop
   -- So the action is constant along `v`, and `v` is the stationary cylinder over an orbit.
   have hst := hω.forall_apply_eq_of_forall_contractibleLoopAction_eq hωe (hH.of_le (by norm_num))
-    hJt hv₂ hvper hvfl ⟨0, (hact 0).1⟩ fun s ↦ (hact s).2.trans (hact 0).2.symm
+    hv₂ hvper _ (fun z _ ↦ hJt _ _)
+    (fun z _ ↦ (ω.isComplexLinearMap_perturbedMFDeriv_zero_left_iff _ v z _).1 (hvfl z))
+    ⟨0, (hact 0).1⟩ fun s ↦ (hact s).2.trans (hact 0).2.symm
   exact ⟨_, mem_periodicSolutions_of_forall_apply_eq (hv₂.mdifferentiable two_ne_zero) hvper hvfl
     hst, (hact 0).1, (hact 0).2⟩
 
