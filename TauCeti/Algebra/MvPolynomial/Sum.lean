@@ -103,15 +103,13 @@ variable {R p}
 @[simp]
 theorem sumComplAlgEquiv_X_of_pos {x : σ} (h : p x) :
     sumComplAlgEquiv R p (X x) = X ⟨x, h⟩ := by
-  rw [sumComplAlgEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_X,
-    Equiv.sumCompl_symm_apply_of_pos h, sumAlgEquiv_X_inl]
+  simp [sumComplAlgEquiv, h]
 
 /-- A variable not satisfying `p` becomes a constant coefficient. -/
 @[simp]
 theorem sumComplAlgEquiv_X_of_neg {x : σ} (h : ¬p x) :
     sumComplAlgEquiv R p (X x) = C (X ⟨x, h⟩) := by
-  rw [sumComplAlgEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_X,
-    Equiv.sumCompl_symm_apply_of_neg h, sumAlgEquiv_X_inr]
+  simp [sumComplAlgEquiv, h]
 
 /-- The inverse of `sumComplAlgEquiv` sends a variable satisfying `p` back to itself. -/
 @[simp]
