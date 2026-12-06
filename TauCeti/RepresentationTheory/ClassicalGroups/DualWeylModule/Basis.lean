@@ -186,6 +186,19 @@ def _root_.TauCeti.BoundedSSYT.highestWeight (μ : YoungDiagram) (hN : μ.colLen
       (YoungDiagram.mem_iff_lt_colLen.mp h).trans_le
         ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hN)⟩
 
+/-- The underlying tableau of `BoundedSSYT.highestWeight` is
+`SemistandardYoungTableau.highestWeight`. -/
+@[simp]
+theorem _root_.TauCeti.BoundedSSYT.val_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ N) :
+    (BoundedSSYT.highestWeight μ hN).val = SemistandardYoungTableau.highestWeight μ :=
+  (rfl)
+
+/-- The filling of `BoundedSSYT.highestWeight` places row index `i` in cell `(i, j)`. -/
+theorem val_ssytFilling_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ N) {i j : ℕ}
+    (h : (i, j) ∈ μ) :
+    (ssytFilling (BoundedSSYT.highestWeight μ hN) i j h : ℕ) = i := by
+  simp [SemistandardYoungTableau.highestWeight_apply, h]
+
 variable (R) in
 /-- The highest-weight bideterminant evaluates to `1` at the rectangular identity matrix
 `(i, j) ↦ δ_{i, j}`. -/
@@ -198,8 +211,7 @@ theorem eval_bideterminant_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 �
   rw [columnMinor_def, Matrix.mvPolynomialMinor_eq_det_submatrix, RingHom.map_det]
   convert Matrix.det_one (n := Fin (μ.colLen j)) (R := R) using 2
   ext a b
-  simp [Matrix.one_apply, Fin.ext_iff, BoundedSSYT.highestWeight,
-    SemistandardYoungTableau.highestWeight_apply, YoungDiagram.mem_iff_lt_colLen.mpr a.isLt]
+  simp [Matrix.one_apply, Fin.ext_iff, YoungDiagram.mem_iff_lt_colLen.mpr a.isLt]
 
 variable (R) in
 /-- Over any nontrivial commutative ring, the highest-weight bideterminant is nonzero. -/

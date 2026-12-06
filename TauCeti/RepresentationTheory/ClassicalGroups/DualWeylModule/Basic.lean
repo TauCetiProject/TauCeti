@@ -613,10 +613,7 @@ theorem degree_bideterminantExponent (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ 
     (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N)
     (s : ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j))) :
     (bideterminantExponent μ hμ T s).degree = μ.card := by
-  have hcard : ∑ j : Fin (μ.rowLen 0), μ.colLen j = μ.card := by
-    simpa [Fin.sum_univ_eq_sum_range] using
-      (YoungDiagram.card_eq_sum_range_rowLen μ.transpose le_rfl).symm
-  simp [bideterminantExponent, hcard]
+  simp [bideterminantExponent, YoungDiagram.sum_colLen_eq_card μ le_rfl]
 
 /-- Expanding each column minor over permutations expresses a bideterminant as a sum of signed
 monomials indexed by tuples of column permutations. -/

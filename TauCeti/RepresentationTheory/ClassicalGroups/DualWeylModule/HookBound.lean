@@ -79,12 +79,10 @@ theorem jetPairing_bideterminant_self_le_factorial_cube [CommRing R] [PartialOrd
   classical
   let S : Type := ∀ j : Fin (μ.rowLen 0), Equiv.Perm (Fin (μ.colLen j))
   -- Count the terms in the permutation expansion: `|S| = ∏ j, (μ.colLen j)! ≤ (μ.card)!`.
-  have hcard : ∑ j : Fin (μ.rowLen 0), μ.colLen j = μ.card := by
-    simpa [Fin.sum_univ_eq_sum_range] using
-      (YoungDiagram.card_eq_sum_range_rowLen μ.transpose le_rfl).symm
   have hS : (Fintype.card S : R) ≤ (μ.card ! : R) := Nat.mono_cast <| by
-    simpa [S, Fintype.card_perm, hcard] using Nat.le_of_dvd (Nat.factorial_pos _)
-      (Nat.prod_factorial_dvd_factorial_sum Finset.univ fun j : Fin (μ.rowLen 0) ↦ μ.colLen j)
+    simpa [S, Fintype.card_perm, YoungDiagram.sum_colLen_eq_card μ le_rfl] using
+      Nat.le_of_dvd (Nat.factorial_pos _)
+        (Nat.prod_factorial_dvd_factorial_sum Finset.univ fun j : Fin (μ.rowLen 0) ↦ μ.colLen j)
   -- Expand both factors and bound each monomial pair by `(μ.card)!`.
   rw [bideterminant_eq_sum_monomial R μ hμ T, map_sum, LinearMap.sum_apply]
   simp only [← MvPolynomial.coeToMvPowerSeries.ringHom_apply, map_sum]
