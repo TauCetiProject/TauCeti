@@ -20,6 +20,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Bordered
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.LinearMap.Bordered
+import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
 
 /-!
@@ -374,13 +375,6 @@ private theorem exists_curve_of_isInvertible [CompleteSpace E]
     rw [comp_apply, hΦz]
     exact P.left_inv hz
 
-/-- A kernel vector of `D(f t)_x` is killed by `D(f t)_x`. -/
-private theorem fderiv_apply_eq_zero_of_ker_eq {v : E}
-    (hker : LinearMap.ker (fderiv ℝ (f t) x : E →ₗ[ℝ] F) = ℝ ∙ v) : fderiv ℝ (f t) x v = 0 := by
-  have : v ∈ LinearMap.ker (fderiv ℝ (f t) x : E →ₗ[ℝ] F) :=
-    hker ▸ Submodule.mem_span_singleton_self v
-  simpa using this
-
 /-- A functional whose kernel is the range of `D(f t)_x` kills every `D(f t)_x y`. -/
 private theorem apply_fderiv_apply_eq_zero_of_range_eq_ker {φ : StrongDual ℝ F}
     (hrange : LinearMap.range (fderiv ℝ (f t) x : E →ₗ[ℝ] F) = LinearMap.ker (φ : F →ₗ[ℝ] ℝ))
@@ -431,7 +425,8 @@ theorem exists_curve_apply_eq_zero_of_range_eq_ker [CompleteSpace E] [CompleteSp
     ∃ c : ℝ → ℝ × E, ∃ N ∈ 𝓝 (t, x), c 0 = (t, x) ∧ ContDiffAt ℝ 2 c 0 ∧
       HasDerivAt c (0, v) 0 ∧ (∀ᶠ s in 𝓝 0, f (c s).1 (c s).2 = 0 ∧ ℓ (c s).2 = ℓ x + s) ∧
       ∀ z ∈ N, f z.1 z.2 = 0 → c (ℓ z.2 - ℓ x) = z :=
-  exists_curve_of_isInvertible hf h0 (fderiv_apply_eq_zero_of_ker_eq hker) hℓ
+  exists_curve_of_isInvertible hf h0
+    (ContinuousLinearMap.apply_eq_zero_of_ker_eq_span_singleton hker) hℓ
     (isInvertible_fderiv_prod (hf.differentiableAt two_ne_zero) hker hrange ha hℓ)
 
 /-! ### The zeros near a fold point -/
@@ -520,7 +515,8 @@ theorem exists_curve_apply_eq_zero (hdim : finrank ℝ F = finrank ℝ E)
   set D := (fderiv ℝ (uncurry f) (t, x)).prod (ℓ.comp (ContinuousLinearMap.snd ℝ ℝ E))
   have hinj : Injective D :=
     injective_fderiv_prod (hf.differentiableAt two_ne_zero) hker hφ ha hℓ
-  exact exists_curve_of_isInvertible hf h0 (fderiv_apply_eq_zero_of_ker_eq hker) hℓ
+  exact exists_curve_of_isInvertible hf h0
+    (ContinuousLinearMap.apply_eq_zero_of_ker_eq_span_singleton hker) hℓ
     ⟨(LinearMap.linearEquivOfInjective D.toLinearMap hinj hdim').toContinuousLinearEquiv,
       ContinuousLinearMap.ext fun _ ↦ by simp [D]⟩
 
