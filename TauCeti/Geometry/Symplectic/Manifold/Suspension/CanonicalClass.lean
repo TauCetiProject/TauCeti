@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
-public import TauCeti.AlgebraicTopology.Cohomology.ValueCoefficient
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.SecondCohomology
 public import TauCeti.Geometry.Symplectic.Manifold.Suspension.FirstChernClass
 
