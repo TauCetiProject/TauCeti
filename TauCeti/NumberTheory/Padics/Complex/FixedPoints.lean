@@ -54,8 +54,9 @@ conjugates are close to them, hence by elements of `L`.
   commutes with the Galois action on `ℂ_p` near `1`.
 * `PadicComplex.exists_mem_fixedField_of_forall_smul_eq`: every element of `ℂ_p` fixed by an open
   subgroup `H ≤ Gal(PadicAlgCl p / ℚ_p)` lies in `IntermediateField.fixedField H`.
-* `PadicComplex.eventually_smul_algHom_apply`: every value of a `ℚ_p`-algebra homomorphism from an
-  algebraic `ℚ_p`-algebra into `ℂ_p` is fixed by `Gal(PadicAlgCl p / ℚ_p)` near `1`.
+* `PadicComplex.eventually_smul_algHom_apply`, `PadicComplex.eventually_comap_smul_algHom_apply`:
+  every value of a `ℚ_p`-algebra homomorphism from an algebraic `ℚ_p`-algebra into `ℂ_p` is fixed
+  by `Gal(PadicAlgCl p / ℚ_p)` near `1` (and along any `comap j (𝓝 1)`).
 
 ## References
 
@@ -153,5 +154,13 @@ theorem eventually_smul_algHom_apply {R : Type*} [Ring R] [Algebra ℚ_[p] R]
     [Algebra.IsAlgebraic ℚ_[p] R] (γ : R →ₐ[ℚ_[p]] ℂ_[p]) (r : R) :
     ∀ᶠ σ in 𝓝 (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p), σ • γ r = γ r :=
   mem_range_coe_iff_eventually_smul_eq.mp (mem_range_coe_algHom γ r)
+
+/-- Pullback of `eventually_smul_algHom_apply` along a map `j : Γ → Gal(PadicAlgCl p / ℚ_p)`:
+every `γ r` is fixed by `j g` eventually along `comap j (𝓝 1)`. -/
+theorem eventually_comap_smul_algHom_apply {Γ R : Type*} [Ring R] [Algebra ℚ_[p] R]
+    [Algebra.IsAlgebraic ℚ_[p] R] (j : Γ → (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p))
+    (γ : R →ₐ[ℚ_[p]] ℂ_[p]) (r : R) :
+    ∀ᶠ g in Filter.comap j (𝓝 1), j g • γ r = γ r :=
+  (eventually_smul_algHom_apply γ r).comap j
 
 end PadicComplex
