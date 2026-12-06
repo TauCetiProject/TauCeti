@@ -191,8 +191,9 @@ diffeomorphism of models `Φ`. -/
 theorem isManifold_chartedSpaceComp (Φ : H ≃ₘ^n⟮I, I'⟯ H') (M : Type*) [TopologicalSpace M]
     [ChartedSpace H M] [IsManifold I n M] :
     letI := Φ.toHomeomorph.chartedSpaceComp M
-    IsManifold I' n M :=
-  Φ.toHomeomorph.toOpenPartialHomeomorph.isManifold_chartedSpaceComp (by simp) Φ.contMDiff
+    IsManifold I' n M := by
+  rw [Homeomorph.chartedSpaceComp_def]
+  exact Φ.toHomeomorph.toOpenPartialHomeomorph.isManifold_chartedSpaceComp _ Φ.contMDiff
     Φ.symm.contMDiff.contMDiffOn M
 
 /-- The identity of a charted space `M` on `H` is a `C^n` diffeomorphism from the charts
@@ -201,8 +202,20 @@ def chartedSpaceCompDiffeomorph (Φ : H ≃ₘ^n⟮I, I'⟯ H') (M : Type*) [Top
     [ChartedSpace H M] :
     letI := Φ.toHomeomorph.chartedSpaceComp M
     M ≃ₘ^n⟮I', I⟯ M :=
-  Φ.toHomeomorph.toOpenPartialHomeomorph.chartedSpaceCompDiffeomorph (by simp) Φ.contMDiff
-    Φ.symm.contMDiff.contMDiffOn M
+  -- The identity is `C^n` both ways for the general change of model along
+  -- `Φ.toHomeomorph.toOpenPartialHomeomorph`, which `Homeomorph.chartedSpaceComp_def` identifies
+  -- with `Φ.toHomeomorph.chartedSpaceComp M`.
+  have h : letI := Φ.toHomeomorph.chartedSpaceComp M
+      ContMDiff I' I n (id : M → M) ∧ ContMDiff I I' n (id : M → M) := by
+    rw [Homeomorph.chartedSpaceComp_def]
+    let := Φ.toHomeomorph.toOpenPartialHomeomorph.chartedSpaceComp (by simp) M
+    let D := Φ.toHomeomorph.toOpenPartialHomeomorph.chartedSpaceCompDiffeomorph (by simp)
+      Φ.contMDiff Φ.symm.contMDiff.contMDiffOn M
+    exact ⟨D.contMDiff, D.symm.contMDiff⟩
+  letI := Φ.toHomeomorph.chartedSpaceComp M
+  { toEquiv := Equiv.refl M
+    contMDiff_toFun := h.1
+    contMDiff_invFun := h.2 }
 
 /-- The diffeomorphism `Φ.chartedSpaceCompDiffeomorph M` is the identity of `M`. -/
 @[simp]

@@ -17,7 +17,8 @@ followed by `e` (`OpenPartialHomeomorph.chartAt_chartedSpaceComp`); its atlas co
 charts of `M` followed by `e` (`OpenPartialHomeomorph.atlas_chartedSpaceComp`).
 
 The case of a homeomorphism `Φ : H ≃ₜ H'` is `Homeomorph.chartedSpaceComp`, with
-`Homeomorph.chartAt_chartedSpaceComp` and `Homeomorph.atlas_chartedSpaceComp`.
+`Homeomorph.chartAt_chartedSpaceComp` and `Homeomorph.atlas_chartedSpaceComp`;
+`Homeomorph.chartedSpaceComp_def` identifies it with the general construction.
 -/
 
 public section
@@ -61,11 +62,16 @@ namespace Homeomorph
 /-- The charts of `M` modelled on `H'` obtained by following each chart of `M` with a
 homeomorphism of models `Φ`: the composite charts `ChartedSpace.comp H' H M`, where `H` carries
 the single chart `Φ`. -/
--- The `Diffeomorph` model-change API derives from the `OpenPartialHomeomorph` one by unfolding.
-@[expose, instance_reducible]
+@[instance_reducible]
 def chartedSpaceComp (Φ : H ≃ₜ H') (M : Type*) [TopologicalSpace M] [ChartedSpace H M] :
     ChartedSpace H' M :=
   Φ.toOpenPartialHomeomorph.chartedSpaceComp (by simp) M
+
+/-- The charts `Φ.chartedSpaceComp M` are the change of model along the open partial
+homeomorphism `Φ.toOpenPartialHomeomorph`, which is defined on all of `H`. -/
+theorem chartedSpaceComp_def (Φ : H ≃ₜ H') (M : Type*) [TopologicalSpace M] [ChartedSpace H M] :
+    Φ.chartedSpaceComp M = Φ.toOpenPartialHomeomorph.chartedSpaceComp (by simp) M := by
+  rw [chartedSpaceComp]
 
 /-- The chart of `Φ.chartedSpaceComp M` at `x` is the chart of `M` at `x` followed by `Φ`. -/
 theorem chartAt_chartedSpaceComp (Φ : H ≃ₜ H') {M : Type*} [TopologicalSpace M]
