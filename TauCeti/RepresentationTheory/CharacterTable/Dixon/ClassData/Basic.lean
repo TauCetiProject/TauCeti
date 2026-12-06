@@ -67,6 +67,9 @@ order `8` as a closed instance of everything here.
 * `TauCeti.ClassData.structureConstant`, `TauCeti.ClassData.structureConstantTable`,
   `TauCeti.ClassData.classMultMatrix`: the single-scan structure constants, tabulated, and the
   matrices they assemble.
+* `TauCeti.ClassData.structureConstantTableOfClasses`: the class-table counting formula for
+  supplied lists of elements and finite sets, computed by membership tests; on the
+  representatives and classes of class data it is the table of structure constants.
 
 ## Main results
 
@@ -85,6 +88,10 @@ order `8` as a closed instance of everything here.
 * `TauCeti.ClassData.exists_mem_classes`, `TauCeti.ClassData.pairwise_disjoint_classes`: the
   executable list covers the group and its entries are pairwise disjoint.
 * `TauCeti.ClassData.sum_card_classFinset`: the numbered classes partition the group.
+* `TauCeti.ClassData.classes_eq_map_image`,
+  `TauCeti.ClassData.structureConstantTable_eq_ofClasses`: the classes are the conjugation orbits
+  of the representatives, and the table can be computed from them. For a concrete group this is
+  much cheaper for the kernel to evaluate than the search-based definitions.
 * `TauCeti.ClassData.structureConstant_eq` and
   `TauCeti.ClassData.classMultMatrix_eq_submatrix`: the computed constants and matrices are the
   ones the theory uses, renumbered.
@@ -205,6 +212,11 @@ theorem sum_index_centralizer_reps [Finite G] :
 
 /-- The chosen representative of the `i`-th conjugacy class. -/
 @[expose] def rep (i : Fin d.numClasses) : G := d.reps[(i : ℕ)]
+
+/-- Listing the representatives by number recovers `d.reps`. -/
+theorem map_rep_finRange : (List.finRange d.numClasses).map d.rep = d.reps := by
+  rw [← List.ofFn_eq_map]
+  exact List.ofFn_getElem
 
 /-- The `i`-th conjugacy class, as an element of `ConjClasses G`. -/
 def classOf (i : Fin d.numClasses) : ConjClasses G := ConjClasses.mk (d.rep i)
@@ -516,6 +528,29 @@ theorem sum_card_classFinset : ∑ i, (d.classFinset i).card = Fintype.card G :=
   rw [← Finset.card_univ]
   exact (Finset.card_eq_sum_card_fiberwise fun g _ => Finset.mem_univ (d.index g)).symm
 
+section Orbits
+
+-- Decidable equality is what lets the classes be listed as conjugation orbits, by `Finset.image`,
+-- rather than found by a search.
+variable [DecidableEq G]
+
+/-- The `i`-th class is the orbit of the `i`-th representative under conjugation. -/
+theorem classFinset_eq_image (i : Fin d.numClasses) :
+    d.classFinset i = Finset.univ.image fun c => c * d.rep i * c⁻¹ := by
+  ext g
+  rw [mem_classFinset_iff_isConj, isConj_iff]
+  simp
+
+/-- **The classes are the conjugation orbits of the representatives.** Evaluating the right-hand
+side conjugates each representative by every element once, whereas `TauCeti.ClassData.classes`
+searches for a conjugator of every element to every representative. -/
+theorem classes_eq_map_image :
+    d.classes = d.reps.map fun g => Finset.univ.image fun c => c * g * c⁻¹ := by
+  rw [← d.map_rep_finRange, classes, List.map_map]
+  exact List.map_congr_left fun i _ => d.classFinset_eq_image i
+
+end Orbits
+
 end Classes
 
 section StructureConstants
@@ -573,6 +608,35 @@ theorem getD_structureConstantTable (i j k : Fin d.numClasses) :
     (((d.structureConstantTable.getD i.val []).getD j.val []).getD k.val 0) =
       d.structureConstant i j k := by
   simp [List.getD_eq_getElem?_getD]
+
+section OfClasses
+
+-- Decidable equality is what lets the table below test membership in a class directly.
+variable [DecidableEq G]
+
+/-- The class-table counting formula for supplied lists `reps` of elements and `cls` of finite
+sets: the entry indexed by `Cᵢ`, `Cⱼ` and `gₖ` counts the `x ∈ Cᵢ` with `x⁻¹ * gₖ ∈ Cⱼ`.
+Membership is tested directly in the given sets, so evaluating the table never decides conjugacy.
+
+When `reps` lists representatives of the conjugacy classes of a finite group and `cls` lists those
+classes in the same order, this is the table of structure constants of the class algebra; for
+class data `d` that is `TauCeti.ClassData.structureConstantTable_eq_ofClasses`. -/
+@[expose] def structureConstantTableOfClasses {α : Type*} [Mul α] [Inv α] [DecidableEq α]
+    (reps : List α) (cls : List (Finset α)) : List (List (List ℕ)) :=
+  cls.map fun Ci => cls.map fun Cj => reps.map fun g => (Ci.filter fun x => x⁻¹ * g ∈ Cj).card
+
+/-- **The structure constants, computed from the listed classes.** Together with
+`TauCeti.ClassData.classes_eq_map_image` this turns the evaluation of
+`TauCeti.ClassData.structureConstantTable` for a concrete group into conjugating the
+representatives once and testing membership, which the kernel does far faster than searching for a
+conjugator for every element. -/
+theorem structureConstantTable_eq_ofClasses :
+    d.structureConstantTable = structureConstantTableOfClasses d.reps d.classes := by
+  rw [← d.map_rep_finRange]
+  simp only [structureConstantTable, structureConstantTableOfClasses, classes, List.map_map]
+  simp [Function.comp_def, structureConstant]
+
+end OfClasses
 
 end StructureConstants
 
