@@ -163,8 +163,8 @@ theorem map_adZeroInclusion_injective (ρ : G →* GL n A)
   have hscalar : adRepresentation ρ g (r • 1) = r • 1 := by simp
   have := congr_fun hY g
   rw [d₀₁_hom_apply, Rep.of_ρ, map_add, hscalar, add_sub_add_right_eq_sub] at this
-  rw [d₀₁_hom_apply, Submodule.coe_sub, Rep.of_ρ, coe_adZeroRepresentation_apply, this]
-  rfl
+  rw [d₀₁_hom_apply, Submodule.coe_sub, Rep.of_ρ, coe_adZeroRepresentation_apply, this,
+    groupCohomology.mapCocycles₁_apply, MonoidHom.id_apply, adZeroInclusion_hom_apply]
 
 /-- The lifts of `ρ` to the dual numbers: the homomorphisms `G →* GL n A[ε]` reducing to `ρ`
 modulo `ε`. -/
