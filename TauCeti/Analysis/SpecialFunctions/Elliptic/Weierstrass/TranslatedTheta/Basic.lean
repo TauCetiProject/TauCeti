@@ -324,4 +324,23 @@ theorem meromorphicOrderAt_translatedTheta_comp_mul_div_pow_of_add_mem (ht : t �
     ring
   simp [L.meromorphicOrderAt_translatedTheta_comp_mul_div_pow ht a, haz, hz]
 
+/-! ### Scaling under lattice homotheties -/
+
+/-- **Homothety invariance of `PeriodPair.translatedTheta`**: for every `c : ℂˣ` and `t, z : ℂ`,
+`(c • L).translatedTheta (c * t) (c * z) = L.translatedTheta t z`. -/
+theorem translatedTheta_smul (c : ℂˣ) (t z : ℂ) :
+    (c • L).translatedTheta ((c : ℂ) * t) ((c : ℂ) * z) = L.translatedTheta t z := by
+  simp only [translatedTheta_def, L.form_sigmaSignData_smul c, ← mul_add, L.reducedSigma_smul c]
+  rw [mul_div_mul_left _ _ c.ne_zero]
+
+/-- **Homothety invariance of twisted translates of `PeriodPair.translatedTheta`**: for every
+`c : ℂˣ` and `t, u, z : ℂ`,
+`(T_{c u} θ_{c • L, c t})(c z) = (T_u θ_{L, t})(z)`. -/
+theorem twistedTranslate_translatedTheta_smul (c : ℂˣ) (t u z : ℂ) :
+    (ZLattice.sigmaSignData (c • L).lattice).twistedTranslate ((c : ℂ) * u)
+        ((c • L).translatedTheta ((c : ℂ) * t)) ((c : ℂ) * z) =
+      (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) z := by
+  simp only [AppellHumbertData.twistedTranslate_apply, L.form_sigmaSignData_smul c, ← mul_add,
+    L.translatedTheta_smul c]
+
 end PeriodPair
