@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.SmoothSingular.FundamentalClass
+public import TauCeti.Geometry.Symplectic.Manifold.ComassBound
 public import TauCeti.Geometry.Symplectic.Manifold.CurvePairing
-public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve
+public import TauCeti.Geometry.Symplectic.Manifold.EmbeddedCurve.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.TwoForm
+import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic.Regularity
+import TauCeti.Topology.Perfect
 
 /-!
 # The symplectic area of embedded pseudoholomorphic curves
@@ -42,10 +45,16 @@ function. This file supplies that area for the actual embedded curves.
   fixed by the orientation conventions of singular homology and is not determined here.
 * **Classes of embedded curves have positive area.** Hence `ε ⟨[σ], [C]⟩ > 0` for every embedded
   pseudoholomorphic image `C`, with one sign `ε` for all images
-  (`TauCeti.exists_forall_mul_closedFormHomologyPeriod_embeddedCurveClass_pos`).
+  (`TauCeti.exists_forall_mul_closedFormHomologyPeriod_embeddedCurveClass_pos`). Equivalently,
+  `ε [C]` is a curve class of `J`
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.exists_forall_isCurveClass_zsmul`).
 
-With the additive area `A ↦ ε ⟨[σ], A⟩`, the general statements about configurations of
-candidates of positive area apply to embedded curves:
+With the additive area `A ↦ ε ⟨[σ], A⟩`
+(`TauCeti.exists_addMonoidHom_forall_pos_embeddedCurveClass`), the general statements about
+configurations of candidates of positive area apply to embedded curves, for every compatibility
+relation and every set of candidate embedded images
+(`TauCeti.compatibleConfigurations_embeddedCurveClass_zero`,
+`TauCeti.compatibleConfigurations_embeddedCurveClass_eq_empty_of_isOfFinAddOrder`):
 
 * the only configuration in class `0` is the empty one (`TauCeti.embeddedCurveConfigurations_zero`),
   so the weighted count in class `0` is `1`
@@ -155,6 +164,34 @@ theorem exists_forall_mul_closedFormHomologyPeriod_homologyClass_pos {σ : close
   rw [hper C σ, ← mul_assoc, hεε, one_mul]
   exact C.integralTopForm_mpullback_pos hσ
 
+/-- **Embedded curve classes are curve classes, up to a universal sign.** There is a sign
+`ε = ±1` such that for every embedded pseudoholomorphic curve `C`, the class `ε [C]`, read with
+integer coefficients, is a curve class of `J`: the image of an integral fundamental class under a
+nonconstant `J`-holomorphic map, on which periods of closed two-forms are integrals. -/
+theorem exists_forall_isCurveClass_zsmul :
+    ∃ ε : ℤ, (ε = 1 ∨ ε = -1) ∧ ∀ C : EmbeddedPseudoholomorphicCurve J,
+      J.IsCurveClass 𝓘(ℝ, ℂ)
+        (ε • (uliftIntHomologyIso (TopCat.of X) 2).hom.hom C.homologyClass) := by
+  obtain ⟨ε, hε, -, hper⟩ :=
+    exists_forall_closedFormHomologyPeriod_intFundamentalClass_eq_mul_integralTopForm
+  refine ⟨ε, hε, fun C ↦ ?_⟩
+  have h : 2 * finrank ℂ ℂ = 2 := by simp
+  -- An injective map out of a Riemann surface, which has two points, is not constant.
+  have hnc : ∃ c c', C.toFun c ≠ C.toFun c' := by
+    have := ChartedSpace.perfectSpace (H := ℂ) (X := C.carrier)
+    have := PerfectSpace.nontrivial C.carrier
+    obtain ⟨c, c', hcc'⟩ := exists_pair_ne C.carrier
+    exact ⟨c, c', C.injective.ne hcc'⟩
+  have hu : C.toContinuousMap = ⟨C.toFun, C.contMDiff.continuous⟩ :=
+    ContinuousMap.ext fun _ ↦ by rw [coe_toContinuousMap, ContinuousMap.coe_mk]
+  rw [uliftIntHomologyIso_homologyClass, hu, complexHomologicalOrientation_def]
+  -- The frames `(e, i e)` are positive for the complex orientation of the parametrizing surface.
+  exact isCurveClass_zsmul_singularHomologyMap C.contMDiff
+    (orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold h)
+    (fun c ↦ isPseudoholomorphic_iff.1 C.isPseudoholomorphic c) hnc
+    (HomologicalOrientation.isFundamentalClass_intFundamentalClass _ _) hε
+    (hper Complex.finrank_real_complex _ C.contMDiff)
+
 end EmbeddedPseudoholomorphicCurve
 
 variable [T2Space X] [SigmaCompactSpace X] {σ : closedForms I X 2} {A : secondHomology X}
@@ -196,6 +233,42 @@ private theorem exists_addMonoidHom_pos (hσ : SmoothTwoForm.Tames σ.val J) :
   · rw [harea, hA, mul_zero]
   · rw [harea]
     exact hpos S hS
+
+/-- **A positive area for the candidates of the count.** If a closed two-form tames `J`, there is
+an additive map `area : H₂(X; ℤ) → ℝ`, a signed symplectic area, which is positive on the class of
+every embedded pseudoholomorphic image. This is the positivity hypothesis of the area statements
+about the weighted counts of configurations, such as `TauCeti.configurationCount_zero`. -/
+theorem exists_addMonoidHom_forall_pos_embeddedCurveClass (hσ : SmoothTwoForm.Tames σ.val J) :
+    ∃ area : secondHomology X →+ ℝ, ∀ S, IsEmbeddedPseudoholomorphicImage J S →
+      0 < area (embeddedCurveClass J S) := by
+  obtain ⟨area, -, hpos⟩ := exists_addMonoidHom_pos hσ
+  exact ⟨area, hpos⟩
+
+section Compatible
+
+variable {r : Set X → Set X → Prop} {s : Set (Set X)}
+
+/-- **The empty configuration is the only one in class zero.** If a closed two-form tames `J`, a
+configuration of embedded pseudoholomorphic images, for any compatibility relation, in class `0`
+is empty. -/
+theorem compatibleConfigurations_embeddedCurveClass_zero (hσ : SmoothTwoForm.Tames σ.val J)
+    (hs : ∀ S ∈ s, IsEmbeddedPseudoholomorphicImage J S) :
+    compatibleConfigurations r (embeddedCurveClass J) s 0 = {0} := by
+  obtain ⟨area, harea⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
+  exact compatibleConfigurations_zero fun S hS ↦ harea S (hs S hS)
+
+/-- **Nonzero torsion classes carry no configuration.** If a closed two-form tames `J`, there is
+no configuration of embedded pseudoholomorphic images, for any compatibility relation, in a
+nonzero torsion class of `H₂(X; ℤ)`. -/
+theorem compatibleConfigurations_embeddedCurveClass_eq_empty_of_isOfFinAddOrder
+    (hσ : SmoothTwoForm.Tames σ.val J) (hs : ∀ S ∈ s, IsEmbeddedPseudoholomorphicImage J S)
+    (hA : IsOfFinAddOrder A) (hA₀ : A ≠ 0) :
+    compatibleConfigurations r (embeddedCurveClass J) s A = ∅ := by
+  obtain ⟨area, harea⟩ := exists_addMonoidHom_forall_pos_embeddedCurveClass hσ
+  exact compatibleConfigurations_eq_empty_of_area_nonpos (fun S hS ↦ harea S (hs S hS))
+    (area.isOfFinAddOrder hA).eq_zero'.le hA₀
+
+end Compatible
 
 /-- **The only configuration in class zero is the empty one.** If a closed two-form tames `J`,
 the empty configuration is the only configuration of embedded pseudoholomorphic curves in the
