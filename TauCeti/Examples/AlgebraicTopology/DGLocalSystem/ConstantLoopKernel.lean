@@ -49,14 +49,6 @@ namespace TauCeti
 
 namespace Examples.ConstantLoopKernel
 
-/-- The unit sphere of a Euclidean space of dimension at least two is path connected. -/
-private theorem pathConnectedSpace_sphere (n : ℕ) :
-    PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (n + 2))) 1) :=
-  isPathConnected_iff_pathConnectedSpace.1 <| isPathConnected_sphere
-    (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; norm_cast; omega) 0 zero_le_one
-
-attribute [local instance] pathConnectedSpace_sphere
-
 variable {H : Type*} {P S : Type} {ind : P → ℤ} {indS : S → ℤ}
 
 /-! ### The two-sphere: an infinite cyclic subgroup in degree zero -/
@@ -94,9 +86,13 @@ include hk_mem hk
 /-- **On `S²` the kernel of `i_{S²*}` contains `ℤ` in degree zero**: for every continuation cocycle
 `ν` lifting the constant loops of `S²` up to a homotopy `k`, the direct map `i_{S²*}` kills a class
 of `H⁰(S²; i_{S²}^* 𝓕)` that no nonzero integer kills. -/
-example : ∃ z, (homologyMap (ν.directMap (fibrationLocalSystem ℤ
+theorem exists_homologyMap_directMap_constContractibleLoop_sphere_two_eq_zero_and_injective_smul :
+    ∃ z, (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0).hom z =
         0 ∧ Function.Injective fun d : ℤ ↦ d • z := by
+  have : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin 3)) 1) :=
+    isPathConnected_iff_pathConnectedSpace.1 <| isPathConnected_sphere
+      (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; norm_num) 0 zero_le_one
   have := nontrivial_homotopyGroup_sphere (n := 0) finrank_euclideanSpace_fin x
   obtain ⟨f, hf, hf0⟩ :=
     BrownModel.exists_injective_homologyMap_directMap_constContractibleLoop_zero _ x M N ν hk_mem hk
@@ -139,31 +135,20 @@ variable (n : ℕ) (x : sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1)
           (constContractibleLoop x) ℤ) N.comparison (ν.ν y))
 include hk_mem hk
 
-omit hk_mem hk in
-/-- The homotopy groups `π₂, …, π_{n+2}` of `Sⁿ⁺³` vanish. -/
-private theorem subsingleton_homotopyGroup_sphere (j : ℕ) (hj : j ≤ n) :
-    Subsingleton (π_ (j + 2) (sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1) x) :=
-  subsingleton_homotopyGroup_sphere_of_lt (n := n + 3) finrank_euclideanSpace_fin
-    (by simp; omega) x
-
 /-- **The kernel of `i_{Sⁿ⁺³*}` in degree `-(n + 1)` is `ℤ`**: it is `π_{n+3}(Sⁿ⁺³) ≅ ℤ`, for every
-continuation cocycle `ν` lifting the constant loops up to a homotopy. -/
-private def kernelAddEquivInt :
+continuation cocycle `ν` lifting the constant loops up to a homotopy, since the homotopy groups
+`π₂, …, π_{n+2}` of `Sⁿ⁺³` vanish. For `n = 0` this is `H₁(Ω²S³; ℤ) ≅ π₃(S³) ≅ ℤ`. -/
+def kernelHomologyMapDirectMapConstContractibleLoopSphereAddEquivInt :
     ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
         (-(n + 1 : ℕ))) : ModuleCat.{0} ℤ) ≃+ ℤ :=
+  have : PathConnectedSpace (sphere (0 : EuclideanSpace ℝ (Fin (n + 4))) 1) :=
+    isPathConnected_iff_pathConnectedSpace.1 <| isPathConnected_sphere
+      (by rw [← finrank_eq_rank, finrank_euclideanSpace_fin]; norm_cast; omega) 0 zero_le_one
   (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv ν hk_mem hk n
-    (subsingleton_homotopyGroup_sphere n x)).symm.trans
+    fun _ hj ↦ subsingleton_homotopyGroup_sphere_of_lt (n := n + 3) finrank_euclideanSpace_fin
+      (by simp; omega) x).symm.trans
       (homotopyGroupSphereAddEquivOfFinrankEq (n := n + 1) finrank_euclideanSpace_fin x)
-
-/-- **On `Sⁿ⁺³` the kernel of `i_{Sⁿ⁺³*}` in degree `-(n + 1)` is `ℤ`**, for every continuation
-cocycle `ν` lifting the constant loops up to a homotopy. For `n = 0` this is
-`H₁(Ω²S³; ℤ) ≅ π₃(S³) ≅ ℤ`. -/
-example :
-    Nonempty (↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem ℤ
-      (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
-        (-(n + 1 : ℕ))) : ModuleCat.{0} ℤ) ≃+ ℤ) :=
-  ⟨kernelAddEquivInt n x ν hk_mem hk⟩
 
 /-- **On `Sⁿ⁺³` the kernel of `i_{Sⁿ⁺³*}` in degree `-(n + 1)` contains a class killed by no
 nonzero integer**: the class corresponding to a generator of `π_{n+3}(Sⁿ⁺³) ≅ ℤ`, for every
@@ -174,12 +159,14 @@ theorem exists_homologyMap_directMap_constContractibleLoop_sphere_eq_zero_and_in
     ∃ z, (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
         (-(n + 1 : ℕ))).hom z = 0 ∧ Function.Injective fun d : ℤ ↦ d • z := by
-  -- The inverse of `kernelAddEquivInt`, followed by the inclusion of the kernel, is injective and
-  -- sends `d` to `d` times the class of the generator.
+  -- The inverse of `kernelHomologyMapDirectMapConstContractibleLoopSphereAddEquivInt`, followed
+  -- by the inclusion of the kernel, is injective and sends `d` to `d` times the class of the
+  -- generator.
   let i := homologyMap (ν.directMap (fibrationLocalSystem ℤ
     (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) (-(n + 1 : ℕ))
   let φ : ℤ →+ _ := (kernel.ι i).hom.toAddMonoidHom.comp
-    (kernelAddEquivInt n x ν hk_mem hk).symm.toAddMonoidHom
+    (kernelHomologyMapDirectMapConstContractibleLoopSphereAddEquivInt n x ν hk_mem
+      hk).symm.toAddMonoidHom
   have hφ (d : ℤ) : φ d = d • φ 1 := by
     rw [← map_zsmul, smul_eq_mul, mul_one]
   have hinj : Function.Injective φ :=
