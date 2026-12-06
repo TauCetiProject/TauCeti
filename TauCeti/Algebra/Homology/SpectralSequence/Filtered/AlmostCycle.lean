@@ -211,6 +211,14 @@ theorem page_mk_eq_zero_iff {r s : ℤ} {n : ℕ} (x : 𝓕.almostCycles r s n) 
       (x : K.X n) ∈ 𝓕.almostCycles (r - 1) (s + 1) n ⊔ 𝓕.almostBoundaries (r - 1) s n := by
   rw [Submodule.Quotient.mk_eq_zero, Submodule.mem_comap, Submodule.coe_subtype]
 
+/-- Two almost cycles have the same class on page `r` exactly when their difference is the sum of
+an almost cycle of filtration `s + 1` and depth `r - 1` and an almost boundary of depth `r - 1`. -/
+theorem page_mk_eq_mk_iff {r s : ℤ} {n : ℕ} (x y : 𝓕.almostCycles r s n) :
+    (Submodule.Quotient.mk x : 𝓕.page r s n) = Submodule.Quotient.mk y ↔
+      (x : K.X n) - y ∈ 𝓕.almostCycles (r - 1) (s + 1) n ⊔ 𝓕.almostBoundaries (r - 1) s n := by
+  rw [Submodule.Quotient.eq, Submodule.mem_comap, Submodule.coe_subtype,
+    AddSubgroupClass.coe_sub]
+
 /-- The differential of `K` from the almost cycles of filtration `s` and depth `r` to those of
 filtration `s' = s + r`. -/
 def almostCyclesD (r s s' : ℤ) (hs : s + r = s') (n : ℕ) :
@@ -318,9 +326,8 @@ theorem toPageHomology_surjective (r s : ℤ) (n : ℕ) :
   refine ⟨⟨x - z, hxz⟩, ?_⟩
   rw [toPageHomology_apply, Submodule.mkQ_apply]
   congr 1
-  refine Subtype.ext ((Submodule.Quotient.eq _).2 ?_)
-  rw [Submodule.mem_comap, Submodule.coe_subtype, AddSubgroupClass.coe_sub,
-    Submodule.coe_inclusion, sub_sub_cancel_left]
+  refine Subtype.ext ((𝓕.page_mk_eq_mk_iff _ _).2 ?_)
+  rw [Submodule.coe_inclusion, sub_sub_cancel_left]
   exact Submodule.mem_sup_left (neg_mem hz)
 
 /-- If `d w - x` vanishes on page `r` for an almost cycle `w` of depth `r` and an almost cycle `x`
@@ -373,8 +380,7 @@ theorem toPageHomology_eq_zero_iff {r s : ℤ} {n : ℕ} (x : 𝓕.almostCycles 
     constructor
     · rintro ⟨w, hw⟩
       obtain ⟨⟨w, hw'⟩, rfl⟩ := Submodule.mkQ_surjective _ w
-      rw [Submodule.mkQ_apply, pageD_mk, Submodule.Quotient.eq, Submodule.mem_comap,
-        Submodule.coe_subtype, AddSubgroupClass.coe_sub, coe_almostCyclesD_apply,
+      rw [Submodule.mkQ_apply, pageD_mk, page_mk_eq_mk_iff, coe_almostCyclesD_apply,
         Submodule.coe_inclusion] at hw
       exact 𝓕.mem_sup_of_d_sub_mem_sup hx hw' hw
     · -- `x = a + d w` with `a ∈ Z_r^{s+1}` has the class of `d w` on page `r`.
@@ -382,8 +388,7 @@ theorem toPageHomology_eq_zero_iff {r s : ℤ} {n : ℕ} (x : 𝓕.almostCycles 
       obtain ⟨a, ha, b, hb, hab⟩ := Submodule.mem_sup.1 h
       obtain ⟨w, hw, rfl⟩ := (𝓕.mem_almostBoundaries_succ_iff).1 hb
       refine ⟨Submodule.Quotient.mk ⟨w, hw⟩, ?_⟩
-      rw [pageD_mk, Submodule.Quotient.eq, Submodule.mem_comap, Submodule.coe_subtype,
-        AddSubgroupClass.coe_sub, coe_almostCyclesD_apply, Submodule.coe_inclusion]
+      rw [pageD_mk, page_mk_eq_mk_iff, coe_almostCyclesD_apply, Submodule.coe_inclusion]
       rw [show (K.d n (n + 1)).hom w - x = -a by rw [← show a + _ = x from hab]; abel]
       exact Submodule.mem_sup_left (neg_mem
         (𝓕.almostCycles_le_almostCycles le_rfl (by omega) (n + 1) ha))
@@ -462,7 +467,7 @@ theorem toFirstPage_eq_zero_iff {s : ℤ} {n : ℕ} (x : 𝓕.almostCycles 1 s n
       almostBoundaries_zero, sup_bot_eq, ← hx]
     have hd (y : (𝓕.gr s).X 0) : (𝓕.gr s).d 0 0 y = 0 := by
       rw [(𝓕.gr s).shape 0 0 (by simp)]
-      rfl
+      simp
     simp only [hd, exists_const]
     exact eq_comm
   | succ n =>
@@ -472,8 +477,7 @@ theorem toFirstPage_eq_zero_iff {s : ℤ} {n : ℕ} (x : 𝓕.almostCycles 1 s n
     · -- `x - d w ∈ F^{s+1}` for some `w ∈ F^s`.
       rintro ⟨y, hy⟩
       obtain ⟨w, rfl⟩ := Submodule.mkQ_surjective _ y
-      rw [Submodule.mkQ_apply, quotient_d_mk, toGr_apply, Submodule.Quotient.eq,
-        Submodule.mem_comap, Submodule.coe_subtype, AddSubgroupClass.coe_sub,
+      rw [Submodule.mkQ_apply, quotient_d_mk, toGr_apply, quotientX_mk_eq_mk_iff,
         coe_restrictD_apply] at hy
       refine Submodule.mem_sup.2 ⟨_, neg_mem hy, _, ⟨w, ?_, rfl⟩, by simp⟩
       rw [sub_zero, 𝓕.almostCycles_eq_F_of_nonpos le_rfl]
@@ -483,8 +487,7 @@ theorem toFirstPage_eq_zero_iff {s : ℤ} {n : ℕ} (x : 𝓕.almostCycles 1 s n
       obtain ⟨w, hw, rfl⟩ := (𝓕.mem_almostBoundaries_succ_iff).1 hb
       rw [sub_zero, 𝓕.almostCycles_eq_F_of_nonpos le_rfl] at hw
       refine ⟨Submodule.Quotient.mk ⟨w, hw⟩, ?_⟩
-      rw [quotient_d_mk, toGr_apply, Submodule.Quotient.eq, Submodule.mem_comap,
-        Submodule.coe_subtype, AddSubgroupClass.coe_sub, coe_restrictD_apply, ← hab,
+      rw [quotient_d_mk, toGr_apply, quotientX_mk_eq_mk_iff, coe_restrictD_apply, ← hab,
         sub_add_cancel_right]
       exact neg_mem ha
 

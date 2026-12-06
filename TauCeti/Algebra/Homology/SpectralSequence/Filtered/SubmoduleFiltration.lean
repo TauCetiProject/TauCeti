@@ -98,6 +98,14 @@ theorem coe_restrictD_apply (s : ℤ) (n : ℕ) (x : 𝓕.F s n) :
 abbrev QuotientX (s s' : ℤ) (n : ℕ) : Type v :=
   𝓕.F s n ⧸ (𝓕.F s' n).comap (𝓕.F s n).subtype
 
+/-- Two elements of `F^s Kⁿ` have the same class in `(F^s / F^{s'})ⁿ` exactly when their
+difference lies in `F^{s'} Kⁿ`. -/
+theorem quotientX_mk_eq_mk_iff {s s' : ℤ} {n : ℕ} (x y : 𝓕.F s n) :
+    (Submodule.Quotient.mk x : 𝓕.QuotientX s s' n) = Submodule.Quotient.mk y ↔
+      (x : K.X n) - y ∈ 𝓕.F s' n := by
+  rw [Submodule.Quotient.eq, Submodule.mem_comap, Submodule.coe_subtype,
+    AddSubgroupClass.coe_sub]
+
 /-- The differential of the quotient complex `F^s / F^{s'}`. -/
 def quotientD (s s' : ℤ) (n : ℕ) : 𝓕.QuotientX s s' n →ₗ[R] 𝓕.QuotientX s s' (n + 1) :=
   Submodule.mapQ _ _ (𝓕.restrictD s n) fun _ ↦ 𝓕.d_mem s' n
