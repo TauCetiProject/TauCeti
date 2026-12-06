@@ -478,6 +478,16 @@ theorem columnMinor_def (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
       (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ)) :=
   (rfl)
 
+/-- Evaluating a column minor at a matrix `A` gives the determinant of the corresponding
+submatrix of `A`. -/
+theorem eval_columnMinor (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
+    (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (j : ℕ) (A : Matrix (Fin N) (Fin n) R) :
+    eval (fun p ↦ A p.fst p.snd) (columnMinor R μ hμ T j) =
+      (A.submatrix
+        (fun a : Fin (μ.colLen j) ↦ T a j (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt))
+        (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ))).det := by
+  rw [columnMinor_def, ← aeval_eq_eval, Matrix.aeval_mvPolynomialMinor]
+
 /-- The minor of a filling at a column outside the Young diagram is the empty minor `1`. -/
 theorem columnMinor_eq_one_of_rowLen_le (μ : YoungDiagram) (hμ : μ.colLen 0 ≤ n)
     (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) {j : ℕ} (hj : μ.rowLen 0 ≤ j) :

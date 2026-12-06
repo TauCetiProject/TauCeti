@@ -47,6 +47,10 @@ strictly larger.
 * `TauCeti.mulVec_add_mem_ibpAffine`: the soundness of these bounds.
 * `TauCeti.isLeast_ibpAffine_fst`, `TauCeti.isGreatest_ibpAffine_snd`: their coordinatewise
   exactness on a nonempty box.
+* `TauCeti.mem_lowerBounds_dotProduct_image_Icc`, `TauCeti.isLeast_dotProduct_image_Icc`: the
+  lower bound `v ⬝ᵥ x₀ - ε * ∑ q, |v q|` of a linear functional `x ↦ v ⬝ᵥ x` on the box
+  `Set.Icc (x₀ - ε) (x₀ + ε)`, and for `ε ≥ 0`, when the box is the closed `ℓ∞` ball of radius
+  `ε` about `x₀`, its least value.
 * `TauCeti.Neuromanifold.MLPSpec.ibpBounds`: the interval bounds of every prefix of a multilayer
   perceptron, by the recursion of `TauCeti.Neuromanifold.MLPSpec.evalPrefix`.
 * `TauCeti.Neuromanifold.MLPSpec.evalPrefix_mem_ibpBounds`,
@@ -211,6 +215,42 @@ theorem ibpAffine_fst_sub_ibpAffine_snd_le (hlu : l ≤ u) (i j : m) :
   rw [ibpAffine_fst, ibpAffine_fst, ibpAffine_snd, of_sub_mulVec_add_sub]
   simp only [Pi.add_apply, Pi.sub_apply]
   linarith
+
+/-- The lower interval bound of the single row `v` on the box `Set.Icc (x₀ - ε) (x₀ + ε)` is
+`v ⬝ᵥ x₀ - ε * ∑ q, |v q|`. -/
+private theorem ibpAffine_replicateRow_fst (v x₀ : n → 𝕜) (ε : 𝕜) :
+    (ibpAffine (replicateRow Unit v) 0 (x₀ - Function.const n ε)
+      (x₀ + Function.const n ε)).1 () = v ⬝ᵥ x₀ - ε * ∑ q, |v q| := by
+  simp only [ibpAffine_fst, replicateRow_mulVec_eq_const, Pi.sub_apply, Pi.add_apply,
+    Function.const_apply, add_zero, mulVec, dotProduct, map_apply, replicateRow_apply,
+    Pi.smul_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun q _ => ?_
+  ring
+
+/-- On the box `Set.Icc (x₀ - ε) (x₀ + ε)`, the linear functional `x ↦ v ⬝ᵥ x` is at least
+`v ⬝ᵥ x₀ - ε * ∑ q, |v q|`, for every `ε`. For `0 ≤ ε` this is its least value
+(`TauCeti.isLeast_dotProduct_image_Icc`); for `ε < 0` the box is empty unless `n` is. -/
+theorem mem_lowerBounds_dotProduct_image_Icc (v x₀ : n → 𝕜) (ε : 𝕜) :
+    v ⬝ᵥ x₀ - ε * ∑ q, |v q| ∈
+      lowerBounds ((v ⬝ᵥ ·) '' Icc (x₀ - Function.const n ε) (x₀ + Function.const n ε)) := by
+  -- This is the soundness of the lower interval bound for the single row `v`.
+  rintro _ ⟨x, hx, rfl⟩
+  have h := (mulVec_add_mem_ibpAffine (W := replicateRow Unit v) (b := 0) hx).1 ()
+  simpa only [ibpAffine_replicateRow_fst, replicateRow_mulVec_eq_const, add_zero,
+    Function.const_apply] using h
+
+/-- **The least value of a linear functional on an `ℓ∞` ball.** On the box
+`Set.Icc (x₀ - ε) (x₀ + ε)` with `0 ≤ ε`, the least value of `x ↦ v ⬝ᵥ x` is
+`v ⬝ᵥ x₀ - ε * ∑ q, |v q|`. -/
+theorem isLeast_dotProduct_image_Icc (v x₀ : n → 𝕜) {ε : 𝕜} (hε : 0 ≤ ε) :
+    IsLeast ((v ⬝ᵥ ·) '' Icc (x₀ - Function.const n ε) (x₀ + Function.const n ε))
+      (v ⬝ᵥ x₀ - ε * ∑ q, |v q|) := by
+  -- This is the exactness of the lower interval bound for the single row `v`.
+  have h := isLeast_ibpAffine_fst (W := replicateRow Unit v) (b := 0)
+    (l := x₀ - Function.const n ε) (u := x₀ + Function.const n ε)
+    (fun q => by simp only [Pi.sub_apply, Pi.add_apply, Function.const_apply]; linarith) ()
+  simpa only [ibpAffine_replicateRow_fst, replicateRow_mulVec_eq_const, add_zero,
+    Function.const_apply] using h
 
 end Ordered
 

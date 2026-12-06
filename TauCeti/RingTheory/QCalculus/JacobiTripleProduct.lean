@@ -26,12 +26,16 @@ $$\prod_{n\ge 0}(1-X^{n+1})(1+aX^{n+1})(1+a^{-1}X^n)
 
 ## Main results
 
-* `Units.coeff_jacobiTripleProduct` and `Units.coeff_jacobiTripleProduct_triangular`
-  compute each coefficient by a finite identity without a topology on `R`.
-* `Units.exists_hasProd_hasSum_jacobiTripleProduct` and
+* `Units.coeff_jacobiTripleProduct_progression` computes each coefficient for an arithmetic
+  progression of exponents without a topology on `R`.
+* `Units.coeff_jacobiTripleProduct` and `Units.coeff_jacobiTripleProduct_triangular` are the
+  quadratic and triangular specializations.
+* `Units.exists_hasProd_hasSum_jacobiTripleProduct_progression`,
+  `Units.exists_hasProd_hasSum_jacobiTripleProduct` and
   `Units.exists_hasProd_hasSum_jacobiTripleProduct_triangular` give a common limit of the product
   and sum in the coefficientwise topology for any topology on `R`.
-* `TauCeti.Diophantine.jacobiTripleProduct` and
+* `TauCeti.Diophantine.jacobiTripleProduct_progression`,
+  `TauCeti.Diophantine.jacobiTripleProduct` and
   `TauCeti.Diophantine.jacobiTripleProduct_triangular` identify the product limit with the `tsum`
   of the bilateral series when `R` is Hausdorff.
 
@@ -304,6 +308,18 @@ open TauCeti
 
 variable {R : Type*} [CommRing R]
 
+/-- The finite coefficient form of Jacobi's triple product with positive stride `d` and
+offset `e ≤ d`. Its three factor exponents are `d(i+1)`, `d(i+1)-e` and `di+e`. -/
+theorem coeff_jacobiTripleProduct_progression (a : Rˣ) {d e : ℕ} (hd : 0 < d) (he : e ≤ d)
+    (n : ℕ) :
+    let N := 2 * (n + 1)
+    coeff n (∏ i ∈ range N, (1 - X ^ (d * (i + 1))) *
+        (1 + C (a : R) * X ^ (d * (i + 1) - e)) * (1 + C (↑(a⁻¹) : R) * X ^ (d * i + e))) =
+      ∑ k ∈ Finset.Icc (-(N : ℤ)) N,
+        coeff n (C (↑(a ^ k) : R) * X ^ (((d : ℤ) * (k * (k + 1) / 2) - (e : ℤ) * k).toNat)) := by
+  simpa only [jacobiFactor, upperFactor, lowerFactor, chargeTerm, triangularCharge, ← pow_mul] using
+    coeff_prod_jacobi_eq_sum a hd he n
+
 /-- The coefficient of degree `n` of the quadratic Jacobi product is computed using the first
 `2 * (n + 1)` factors and the corresponding symmetric range of charges. -/
 theorem coeff_jacobiTripleProduct (a : Rˣ) (n : ℕ) :
@@ -326,6 +342,19 @@ theorem coeff_jacobiTripleProduct_triangular (a : Rˣ) (n : ℕ) :
     coeff_prod_jacobi_eq_sum a (d := 1) (e := 0) (by decide) (by decide) n
 
 variable [TopologicalSpace R]
+
+/-- The Jacobi product with positive stride `d` and offset `e ≤ d` and its bilateral series
+have a common coefficientwise limit. -/
+theorem exists_hasProd_hasSum_jacobiTripleProduct_progression (a : Rˣ) {d e : ℕ}
+    (hd : 0 < d) (he : e ≤ d) :
+    ∃ G : R⟦X⟧,
+      HasProd (fun i : ℕ ↦ (1 - X ^ (d * (i + 1))) *
+        (1 + C (a : R) * X ^ (d * (i + 1) - e)) * (1 + C (↑(a⁻¹) : R) * X ^ (d * i + e))) G ∧
+      HasSum (fun k : ℤ ↦ C (↑(a ^ k) : R) *
+        X ^ (((d : ℤ) * (k * (k + 1) / 2) - (e : ℤ) * k).toNat)) G := by
+  obtain ⟨G, hprod, hsum⟩ := hasProd_hasSum_jacobi a hd he
+  exact ⟨G, hprod.congr_fun fun i ↦ by simp only [jacobiFactor, upperFactor, lowerFactor, pow_mul],
+    hsum.congr_fun fun k ↦ by simp only [chargeTerm, triangularCharge]⟩
 
 /-- The quadratic Jacobi product and bilateral series have a common coefficientwise limit. -/
 theorem exists_hasProd_hasSum_jacobiTripleProduct (a : Rˣ) :
@@ -350,6 +379,17 @@ end Units
 namespace TauCeti.Diophantine
 
 variable {R : Type*} [CommRing R] [TopologicalSpace R]
+
+/-- Jacobi's formal triple product with positive stride `d` and offset `e ≤ d` over a Hausdorff
+coefficient ring. -/
+theorem jacobiTripleProduct_progression [T2Space R] {a : Rˣ} {d e : ℕ}
+    (hd : 0 < d) (he : e ≤ d) :
+    HasProd (fun i : ℕ ↦ (1 - X ^ (d * (i + 1))) *
+      (1 + C (a : R) * X ^ (d * (i + 1) - e)) * (1 + C (↑(a⁻¹) : R) * X ^ (d * i + e)))
+      (∑' k : ℤ, C (↑(a ^ k) : R) *
+        X ^ (((d : ℤ) * (k * (k + 1) / 2) - (e : ℤ) * k).toNat)) := by
+  obtain ⟨G, hprod, hsum⟩ := a.exists_hasProd_hasSum_jacobiTripleProduct_progression hd he
+  exact hsum.tsum_eq.symm ▸ hprod
 
 /-- Jacobi's formal triple product with quadratic exponents. -/
 theorem jacobiTripleProduct [T2Space R] {a : Rˣ} :

@@ -10,11 +10,10 @@ public import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
 import Mathlib.RingTheory.LocalRing.ResidueField.Basic
 import TauCeti.Data.Finset.Inversions
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Iwahori.Basic
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
 import TauCeti.RepresentationTheory.Smooth.Iwahori.SwapAverage
-import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -131,7 +130,7 @@ theorem smoothAverage_permutationGL_swap_apply_diagGL_mulSingle_neg_inv_mul_mulS
       ρ (TauCeti.diagGL (Pi.mulSingle a u * Pi.mulSingle b (-u⁻¹)))
         (ρ (TauCeti.permutationGL (Equiv.swap a b)) v) := by
     rw [← mul_apply_eq_comp, ← map_mul, hconj, map_mul, mul_apply_eq_comp]
-  rw [hact, smoothAverage_apply_of_mem_normalizer ρ hI hnorm]
+  rw [hact, smoothAverage_apply_comm_of_mem_normalizer ρ _ hI hnorm]
 
 /-- Intertwining of `T_s` with residue-unit lifts:
 `T_s (ρ (diag(-uLift(r)⁻¹, uLift(r))) v) = ρ (diag(-uLift(-r⁻¹)⁻¹, uLift(-r⁻¹))) (T_s v)`. -/
@@ -221,15 +220,10 @@ theorem invariantsUOperator_permutationGL_swap_bijective (ρ : Representation R 
     simpa [uLift] using congrArg Units.val (hlift𝒪 r)
   let d (r : kˣ) : GL m K :=
     TauCeti.diagGL (Pi.mulSingle a (-(uLift r)⁻¹) * Pi.mulSingle b (uLift r))
-  have hd_inv (r : kˣ) (x : invariants σ) : ρ (d r) x.val ∈ invariants σ := by
-    have hnorm := TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne
-      (A := 𝒪) (a := a) (b := b) (u := uLift r) (𝒪.valuation_unit (lift𝒪 r))
-    have hle : I₁ ≤ I₁.map (MulAut.conj (d r)) := fun c hc ↦ by
-      rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
-      exact (Subgroup.mem_normalizer_iff''.mp hnorm c).mp hc
-    exact invariants_comp_subtype_antitone hle <| by
-      simpa only [invariantsConjLinearEquiv_apply] using
-        (ρ.invariantsConjLinearEquiv I₁ (d r) x).property
+  have hd_inv (r : kˣ) (x : invariants σ) : ρ (d r) x.val ∈ invariants σ :=
+    apply_mem_invariants_of_mem_normalizer
+      (TauCeti.diagGL_mulSingle_neg_inv_mul_mulSingle_mem_normalizer_map_iwahoriOne
+        (A := 𝒪) (a := a) (b := b) (u := uLift r) (𝒪.valuation_unit (lift𝒪 r))) x.prop
   let T : invariants σ →ₗ[R] invariants σ := ρ.invariantsUOperator I₁ hI τ
   have hT_val (x : invariants σ) : (T x).val = σ.smoothAverage hI (ρ τ x.val) := by
     simp only [T, coe_invariantsUOperator_apply, uOperator_apply, σ]

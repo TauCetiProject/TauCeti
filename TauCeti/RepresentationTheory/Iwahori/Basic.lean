@@ -9,6 +9,7 @@ public import Mathlib.RepresentationTheory.Invariants
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Normalizer
+import TauCeti.RepresentationTheory.Invariants
 import TauCeti.RepresentationTheory.Stabilizer
 
 /-!
@@ -151,18 +152,9 @@ theorem apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants {N : ℕ}
       invariants (ρ.comp ((TauCeti.iwahoriOne (Fin N) A).map
         (GeneralLinearGroup.map (algebraMap A K))).subtype) := by
   let I₁ := (TauCeti.iwahoriOne (Fin N) A).map (GeneralLinearGroup.map (algebraMap A K))
-  have hscalar_le : I₁ ≤ I₁.map (MulAut.conj (TauCeti.diagGL (fun _ : Fin N ↦ ϖ))) := by
-    have hnorm : TauCeti.diagGL (fun _ : Fin N ↦ ϖ) ∈ Subgroup.normalizer (I₁ : Set _) := by
-      rw [TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff]
-      intro _ _; rfl
-    intro c hc
-    rw [← MulEquiv.toMonoidHom_eq_coe, Subgroup.mem_map_equiv, MulAut.conj_symm_apply]
-    exact (Subgroup.mem_normalizer_iff''.mp hnorm c).mp hc
-  have hscalar_mem {y : V} (hy : y ∈ invariants (ρ.comp I₁.subtype)) :
-      ρ (TauCeti.diagGL (fun _ : Fin N ↦ ϖ)) y ∈ invariants (ρ.comp I₁.subtype) :=
-    invariants_comp_subtype_antitone hscalar_le <| by
-      simpa only [invariantsConjLinearEquiv_apply] using
-        (ρ.invariantsConjLinearEquiv I₁ (TauCeti.diagGL (fun _ : Fin N ↦ ϖ)) ⟨y, hy⟩).property
+  have hscalar_norm : TauCeti.diagGL (fun _ : Fin N ↦ ϖ) ∈ Subgroup.normalizer (I₁ : Set _) := by
+    rw [TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff]
+    intro _ _; rfl
   by_cases ha0 : a = 0
   · have hinv0 : (TauCeti.permutationGL (Equiv.addRight a)⁻¹ *
         TauCeti.diagGL (fun i : Fin N ↦ if a ≤ i then ϖ⁻¹ else 1))⁻¹ =
@@ -171,7 +163,7 @@ theorem apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants {N : ℕ}
         ext i; simp
       rw [ha0, Equiv.addRight_zero, inv_one, map_one, one_mul, hs0, ← map_inv]
       simp [Pi.inv_def]
-    rw [hinv0]; exact hscalar_mem hx
+    rw [hinv0]; exact apply_mem_invariants_of_mem_normalizer hscalar_norm hx
   · let n' : GL (Fin N) K := TauCeti.permutationGL (Equiv.addRight (-a))⁻¹ *
       TauCeti.diagGL (fun i : Fin N ↦ if (-a : Fin N) ≤ i then ϖ⁻¹ else 1)
     have hn'_inv :=
@@ -188,6 +180,6 @@ theorem apply_permutationGL_addRight_inv_mul_diagGL_inv_mem_invariants {N : ℕ}
       have : (fun _ : Fin N ↦ ϖ) * (fun _ : Fin N ↦ ϖ⁻¹) = 1 := by ext i; simp
       rw [this, map_one]
     rw [hinv_eq, map_mul, mul_apply_eq_comp]
-    exact hscalar_mem hn'_inv
+    exact apply_mem_invariants_of_mem_normalizer hscalar_norm hn'_inv
 
 end Representation

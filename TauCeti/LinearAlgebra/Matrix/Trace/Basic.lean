@@ -39,6 +39,10 @@ columns of `v` into the span of the columns of `w` with matrix `N`, and `Z` is a
   `trace A = trace B`.
 * `Matrix.trace_list_prod_map_mapMatrix`: mapping a list of square matrices along a ring
   homomorphism commutes with taking the trace of its product.
+* `RingHom.map_trace_pow`: mapping a square matrix along a ring homomorphism commutes with taking
+  the traces of its powers.
+* `Matrix.trace_smul_map_algebraMap_pow`: the traces of the powers of `a • B` for a matrix `B` over
+  `R` mapped into an `R`-algebra are `tr (Bᵏ) • aᵏ`.
 * `Matrix.sum_trace_prod_update_lie`: the trace of an ordered product is invariant under
   simultaneous infinitesimal conjugation.
 * `Matrix.star_trace_mul_of_conjTranspose_eq_neg`: the trace of a product of two skew-Hermitian
@@ -110,6 +114,20 @@ theorem trace_list_prod_map_mapMatrix {R S : Type*} [DecidableEq n] [Semiring R]
     (f : R →+* S) (l : List (Matrix n n R)) :
     trace (l.map f.mapMatrix).prod = f (trace l.prod) := by
   rw [← map_list_prod, RingHom.mapMatrix_apply, ← AddMonoidHom.map_trace]
+
+/-- Mapping a square matrix along a ring homomorphism commutes with taking the traces of its
+powers. -/
+theorem _root_.RingHom.map_trace_pow {R S : Type*} [DecidableEq n] [Semiring R] [Semiring S]
+    (f : R →+* S) (M : Matrix n n R) (k : ℕ) : f (M ^ k).trace = (M.map f ^ k).trace := by
+  rw [AddMonoidHom.map_trace, Matrix.map_pow]
+
+/-- The traces of the powers of `a • B`, for a matrix `B` over `R` mapped into an `R`-algebra `S`
+and `a ∈ S`, are `tr (Bᵏ) • aᵏ`. -/
+theorem trace_smul_map_algebraMap_pow {R S : Type*} [DecidableEq n] [CommSemiring R]
+    [CommSemiring S] [Algebra R S] (a : S) (B : Matrix n n R) (k : ℕ) :
+    ((a • B.map (algebraMap R S)) ^ k).trace = (B ^ k).trace • a ^ k := by
+  rw [_root_.smul_pow, trace_smul, ← RingHom.map_trace_pow, smul_eq_mul, Algebra.smul_def,
+    mul_comm]
 
 /-- The trace of an ordered product is invariant under the simultaneous infinitesimal
 conjugation action on all its arguments. -/
