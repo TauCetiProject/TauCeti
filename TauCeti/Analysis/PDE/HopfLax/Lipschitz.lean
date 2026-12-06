@@ -23,7 +23,8 @@ to grow at least with slope `K`: `K ‖w‖ - M ≤ L w` for all `w`. Then the d
 path is paid for by its cost, every penalized value at `(t, x)` is at least `g x - t M`, and the
 infimum is finite. This bound below on the penalized values is the hypothesis of the general
 lemmas of `TauCeti.Analysis.PDE.HopfLax.Basic` (`TauCeti.hopfLax_le`, `TauCeti.le_hopfLax_iff`,
-`TauCeti.hopfLax_le_add_mul`, `TauCeti.hopfLax_mono` and the subsolution inequality
+`TauCeti.hopfLax_le_add_mul`, `TauCeti.hopfLax_mono`, `TauCeti.hopfLax_add_const`, the contraction
+`TauCeti.abs_hopfLax_sub_hopfLax_le` and the subsolution inequality
 `TauCeti.hopfLax_add_add_smul_le`), which therefore apply to Lipschitz data. When `L` is the
 Legendre transform of a Hamiltonian `H` that is at most `M` on the closed ball of radius `K`, this
 growth is `TauCeti.mul_norm_sub_le_legendreTransformToReal`.
@@ -38,8 +39,8 @@ convex `L`:
 * the semigroup property `u (s + t, ·) = hopfLax L (u (s, ·)) t` for `s, t > 0` and convex `L`;
 * `u (·, x)` is Lipschitz on `t > 0` with constant `max M (L 0)`, so `u` is Lipschitz on the
   open half-space `t > 0` of `ℝ × E`;
-* the formula is monotone in the datum and the Lagrangian, commutes with adding constants to the
-  datum, and is a contraction for the supremum distance of data;
+* by the general lemmas, the formula is monotone in the datum and the Lagrangian, commutes with
+  adding constants to the datum, and is a contraction for the supremum distance of data;
 * on a proper space, for a continuous superlinear Lagrangian, the infimum is attained.
 
 ## Main results
@@ -52,8 +53,6 @@ convex `L`:
 * `LipschitzWith.hopfLax_hopfLax`: the semigroup property.
 * `LipschitzWith.abs_hopfLax_sub_hopfLax_le_mul`, `LipschitzWith.lipschitzOnWith_uncurry_hopfLax`:
   Lipschitz continuity in time and jointly in space and time on `t > 0`.
-* `LipschitzWith.hopfLax_add_const`, `LipschitzWith.abs_hopfLax_sub_hopfLax_le`: constants and
-  contraction.
 * `LipschitzWith.exists_isMinOn_hopfLax`: attainment of the infimum.
 
 ## References
@@ -134,34 +133,6 @@ theorem _root_.LipschitzWith.lipschitzWith_hopfLax (hg : LipschitzWith K g)
   rw [dist_eq_norm, show y + (x - x') - y = x - x' by abel, ← dist_eq_norm] at hg'
   linarith
 
-/-- For a `K`-Lipschitz datum and a Lagrangian growing at least with slope `K`, adding a constant
-to the datum adds it to the Hopf–Lax value at times `t > 0`. -/
-theorem _root_.LipschitzWith.hopfLax_add_const (hg : LipschitzWith K g)
-    (hL : ∀ w, K * ‖w‖ - M ≤ L w) (ht : 0 < t) (c : ℝ) (x : E) :
-    hopfLax L (fun y ↦ g y + c) t x = hopfLax L g t x + c := by
-  have hgc : LipschitzWith K fun y ↦ g y + c :=
-    LipschitzWith.of_le_add_mul K fun a b ↦ by linarith [hg.le_add_mul a b]
-  refine le_antisymm ?_ (le_hopfLax fun y ↦ by
-    linarith [hopfLax_le (hg.bddBelow_range_hopfLax_penalty hL ht x) y])
-  rw [← sub_le_iff_le_add]
-  exact le_hopfLax fun y ↦ by
-    linarith [hopfLax_le (hgc.bddBelow_range_hopfLax_penalty hL ht x) y]
-
-/-- **Contraction.** For `K`-Lipschitz data within uniform distance `c` of each other and a
-Lagrangian growing at least with slope `K`, the Hopf–Lax values at a time `t > 0` are within `c` of
-each other. -/
-theorem _root_.LipschitzWith.abs_hopfLax_sub_hopfLax_le {g' : E → ℝ} (hg : LipschitzWith K g)
-    (hg' : LipschitzWith K g') (hL : ∀ w, K * ‖w‖ - M ≤ L w) (ht : 0 < t) {c : ℝ}
-    (hc : ∀ y, |g y - g' y| ≤ c) (x : E) : |hopfLax L g t x - hopfLax L g' t x| ≤ c := by
-  have h₁ := hopfLax_mono (hg.bddBelow_range_hopfLax_penalty hL ht x) ht.le le_rfl
-    (ψ := fun y ↦ g' y + c) (fun y ↦ by beta_reduce; linarith [(abs_sub_le_iff.1 (hc y)).1])
-  have h₂ := hopfLax_mono (hg'.bddBelow_range_hopfLax_penalty hL ht x) ht.le le_rfl
-    (ψ := fun y ↦ g y + c) (fun y ↦ by beta_reduce; linarith [(abs_sub_le_iff.1 (hc y)).2])
-  rw [hg'.hopfLax_add_const hL ht] at h₁
-  rw [hg.hopfLax_add_const hL ht] at h₂
-  rw [abs_sub_le_iff]
-  constructor <;> linarith
-
 /-- **The semigroup property of the Hopf–Lax formula.** For a `K`-Lipschitz datum and a convex
 Lagrangian growing at least with slope `K`, solving up to time `s > 0` and then for a further time
 `t > 0` from the result is solving up to time `s + t`. -/
@@ -232,7 +203,7 @@ theorem _root_.LipschitzWith.lipschitzOnWith_uncurry_hopfLax (hg : LipschitzWith
     rw [Prod.dist_eq, ← Real.dist_eq]
     exact le_max_left _ _
   simp only [uncurry_apply_pair]
-  nlinarith [mul_le_mul_of_nonneg_left hd₁ K.coe_nonneg, mul_le_mul_of_nonneg_left hd₂ hC]
+  linarith [mul_le_mul_of_nonneg_left hd₁ K.coe_nonneg, mul_le_mul_of_nonneg_left hd₂ hC]
 
 /-- **Attainment in the Hopf–Lax formula.** On a proper space, for a Lipschitz datum and a
 continuous superlinear Lagrangian, the infimum defining the Hopf–Lax value at a time `t > 0` is
@@ -255,7 +226,7 @@ theorem _root_.LipschitzWith.exists_isMinOn_hopfLax [ProperSpace E] (hg : Lipsch
     linarith [add_mul_sub_mul_le_penalty_of_lipschitzWith hg hM ht x z]
   obtain ⟨y, hy⟩ := hf.exists_forall_le hcoe
   refine ⟨y, isMinOn_univ_iff.2 hy, le_antisymm
-    ((hopfLax_def L g t x).trans_le (ciInf_le ⟨_, forall_mem_range.2 hy⟩ y))
+    (hopfLax_le ⟨_, forall_mem_range.2 hy⟩ y)
     (le_hopfLax hy)⟩
 
 end TauCeti

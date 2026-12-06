@@ -50,11 +50,15 @@ are not studied here. Lipschitz initial data, which need not be bounded below, a
 ## Main results
 
 * `TauCeti.bddBelow_range_hopfLax_penalty`: for `φ` and `L` bounded below and `t ≥ 0`, the penalized
-  values are bounded below. The next four results assume only this bound, so that they also apply
-  to Lipschitz data.
+  values are bounded below. The next three items, `TauCeti.hopfLax_le_add_mul` and
+  `TauCeti.hopfLax_add_add_smul_le`, assume only this bound, so that they also apply to Lipschitz
+  data.
 * `TauCeti.hopfLax_le` and `TauCeti.le_hopfLax_iff`: the Hopf–Lax value is the greatest lower bound
   of the penalized values.
 * `TauCeti.hopfLax_mono`: the Hopf–Lax value is monotone in the Lagrangian and initial datum.
+* `TauCeti.hopfLax_add_const` and `TauCeti.abs_hopfLax_sub_hopfLax_le`: adding a constant to the
+  datum adds it to the Hopf–Lax value, and the formula is a contraction for the supremum distance
+  of data.
 * `TauCeti.hopfLax_le_add_mul` and `TauCeti.add_mul_le_hopfLax`: the bounds
   `m + t l ≤ u (t, x) ≤ φ x + t L 0` for lower bounds `m` of `φ` and `l` of `L`.
 * `TauCeti.hopfLax_add_add_smul_le`: the subsolution inequality
@@ -147,6 +151,33 @@ theorem hopfLax_mono {K ψ : E → ℝ} {x : E}
     (hφψ : φ ≤ ψ) : hopfLax L φ t x ≤ hopfLax K ψ t x :=
   ciInf_mono hb fun y ↦
     add_le_add (hφψ y) (mul_le_mul_of_nonneg_left (hLK _) ht)
+
+/-- When the penalized values are bounded below, adding a constant to the initial datum adds it to
+the Hopf–Lax value. -/
+theorem hopfLax_add_const {x : E} (hb : BddBelow (range fun y ↦ φ y + t * L (t⁻¹ • (x - y))))
+    (c : ℝ) : hopfLax L (fun y ↦ φ y + c) t x = hopfLax L φ t x + c := by
+  have hbc : BddBelow (range fun y ↦ φ y + c + t * L (t⁻¹ • (x - y))) := by
+    obtain ⟨m, hm⟩ := hb
+    exact ⟨m + c, forall_mem_range.2 fun y ↦ by linarith [hm (mem_range_self y)]⟩
+  refine le_antisymm ?_ (le_hopfLax fun y ↦ by linarith [hopfLax_le hb y])
+  rw [← sub_le_iff_le_add]
+  exact le_hopfLax fun y ↦ by linarith [hopfLax_le (φ := fun y ↦ φ y + c) hbc y]
+
+/-- **Contraction.** If the initial data `φ` and `ψ` are within uniform distance `c` of each other
+and the penalized values of `φ` are bounded below, the Hopf–Lax values are within `c` of each
+other. -/
+theorem abs_hopfLax_sub_hopfLax_le {ψ : E → ℝ} {c : ℝ} {x : E}
+    (hb : BddBelow (range fun y ↦ φ y + t * L (t⁻¹ • (x - y)))) (hc : ∀ y, |φ y - ψ y| ≤ c) :
+    |hopfLax L φ t x - hopfLax L ψ t x| ≤ c := by
+  -- The penalized values of `ψ` are at least those of `φ` minus `c`, so they are bounded below.
+  have hbψ : BddBelow (range fun y ↦ ψ y + t * L (t⁻¹ • (x - y))) := by
+    obtain ⟨m, hm⟩ := hb
+    exact ⟨m - c, forall_mem_range.2 fun y ↦ by
+      linarith [hm (mem_range_self y), (abs_sub_le_iff.1 (hc y)).1]⟩
+  refine abs_sub_le_iff.2
+    ⟨sub_le_comm.1 (le_hopfLax fun y ↦ ?_), sub_le_comm.1 (le_hopfLax fun y ↦ ?_)⟩
+  · linarith [hopfLax_le hb y, (abs_sub_le_iff.1 (hc y)).1]
+  · linarith [hopfLax_le hbψ y, (abs_sub_le_iff.1 (hc y)).2]
 
 /-- For lower bounds `m` of `φ` and `l` of `L`, the Hopf–Lax value at time `t ≥ 0` is at least
 `m + t l`. -/
