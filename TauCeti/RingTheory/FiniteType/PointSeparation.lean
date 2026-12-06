@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.Jacobson.Ring
 public import Mathlib.RingTheory.Idempotents
+public import Mathlib.RingTheory.TensorProduct.Maps
 
 /-!
 # Separation by algebraically closed points
@@ -22,6 +23,10 @@ algebra of a smooth affine group.
 The proof is the weak Nullstellensatz in intrinsic form. A finite-type algebra over a field is a
 Jacobson ring, so a non-nilpotent element is avoided by some maximal ideal. The residue field at
 that ideal is finite over `k` by Zariski's lemma and therefore embeds into `K`.
+
+Applied to the special fibre `k ⊗[R] C` of an algebra `C` over a ring `R` with an algebraically
+closed residue field `k`, this shows that an element of `C` with nonzero reduction is nonzero at
+some `k`-point of `C`, provided the special fibre is reduced and of finite type over `k`.
 
 ## Main declarations
 
@@ -42,6 +47,9 @@ that ideal is finite over `k` by Zariski's lemma and therefore embeds into `K`.
 * `TauCeti.exists_algHom_apply_ne_zero_of_ne_zero`: a nonzero element of a reduced finite-type
   algebra is nonzero at some algebraically closed point.
 * `TauCeti.eq_of_forall_algHom_apply_eq`: the corresponding point-separation principle.
+* `TauCeti.exists_algHom_apply_ne_zero_of_notMem_map_ker`: for a surjection `R → k` onto an
+  algebraically closed field with kernel `𝔪` and an `R`-algebra `C` whose special fibre `k ⊗[R] C`
+  is reduced and of finite type, an element of `C` outside `𝔪 C` is nonzero at some `k`-point.
 * `Set.Finite.exists_algHom_injOn`: one point simultaneously distinguishes all elements of
   a prescribed finite subset of a finite-type domain.
 
@@ -133,6 +141,36 @@ theorem eq_of_forall_algHom_apply_eq {x y : A} (h : ∀ f : A →ₐ[k] K, f x =
   sub_eq_zero.mp <| IsNilpotent.eq_zero <|
     (forall_algHom_apply_eq_zero_iff_isNilpotent (k := k) (K := K) _).mp fun f ↦ by
       rw [map_sub, h, sub_self]
+
+end TauCeti
+
+namespace TauCeti
+
+variable {R C k : Type*} [CommRing R] [CommRing C] [Algebra R C] [Field k] [Algebra R k]
+
+open TensorProduct
+
+/-- **Residue points detect the special fibre.** Let `R → k` be onto an algebraically closed field,
+with kernel `𝔪`, and let `C` be an `R`-algebra whose special fibre `k ⊗[R] C` is reduced and of
+finite type over `k`. An element of `C` outside `𝔪 C` is nonzero at some `k`-point of `C`. -/
+theorem exists_algHom_apply_ne_zero_of_notMem_map_ker [IsAlgClosed k]
+    [Algebra.FiniteType k (k ⊗[R] C)] [IsReduced (k ⊗[R] C)]
+    (hk : Function.Surjective (algebraMap R k)) {y : C}
+    (hy : y ∉ (RingHom.ker (algebraMap R k)).map (algebraMap R C)) :
+    ∃ a : C →ₐ[R] k, a y ≠ 0 := by
+  set J := (RingHom.ker (algebraMap R k)).map (algebraMap R C)
+  -- The special fibre maps to `C ⧸ 𝔪 C`, sending `1 ⊗ y` to the class of `y`.
+  let e := Ideal.quotientKerAlgEquivOfSurjective (f := Algebra.ofId R k) hk
+  let ι : R ⧸ RingHom.ker (Algebra.ofId R k) →ₐ[R] C ⧸ J :=
+    Ideal.quotientMapₐ J (Algebra.ofId R C) fun x hx ↦
+      Ideal.mem_comap.mpr (Ideal.mem_map_of_mem _ (by simpa using hx))
+  let g : k ⊗[R] C →ₐ[R] C ⧸ J :=
+    Algebra.TensorProduct.lift (ι.comp e.symm.toAlgHom) (Ideal.Quotient.mkₐ R J)
+      fun _ _ ↦ Commute.all _ _
+  have hy' : (1 : k) ⊗ₜ[R] y ≠ 0 := fun h ↦ hy <| by
+    simpa [g, Ideal.Quotient.eq_zero_iff_mem] using congr(g $h)
+  obtain ⟨b, hb⟩ := exists_algHom_apply_ne_zero_of_ne_zero (k := k) (K := k) hy'
+  exact ⟨(b.restrictScalars R).comp Algebra.TensorProduct.includeRight, hb⟩
 
 end TauCeti
 

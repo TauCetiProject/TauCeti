@@ -31,6 +31,9 @@ at a prime.
   `AdicCompletion.evalₐ_mapₐ`, `AdicCompletion.mapₐ_of`, `AdicCompletion.mapₐ_congr`, the
   functoriality laws `AdicCompletion.mapₐ_id`, `AdicCompletion.mapₐ_comp`, and
   `AdicCompletion.mapₐ_comm`.
+* `AdicCompletion.extendₐ`: the extension of an algebra homomorphism into an adically complete
+  ring to the completion of its source, with `AdicCompletion.extendₐ_of` and
+  `AdicCompletion.mk_extendₐ`.
 * `AdicCompletion.mapₐ_injective` and `AdicCompletion.mapₐ_bijective`: the map of completions is
   injective, resp. bijective, when all the maps `S ⧸ I ^ n → S' ⧸ I' ^ n` are. For instance a
   ring whose quotients by the powers of `I` agree with those of an `I'`-adically complete ring
@@ -165,6 +168,28 @@ theorem evalₐ_mapₐ (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (n : ℕ) (x
 theorem mapₐ_of (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (x : S) :
     mapₐ f hf (of I S x) = of I' S' (f x) :=
   ext_evalₐ fun n ↦ by simp
+
+/-- An `R`-algebra homomorphism `f : S →ₐ[R] S'` into an `I'`-adically complete ring with
+`I ≤ f⁻¹ I'` extends to the completion `AdicCompletion I S` (`AdicCompletion.extendₐ_of`). It is
+`AdicCompletion.mapₐ f hf` followed by the identification of `S'` with its own completion. -/
+noncomputable def extendₐ [IsAdicComplete I' S'] (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) :
+    AdicCompletion I S →ₐ[R] S' :=
+  ((ofAlgEquiv I').symm.restrictScalars R : AdicCompletion I' S' →ₐ[R] S').comp (mapₐ f hf)
+
+/-- The extension of `f` to the completion agrees with `f` on `S`. -/
+@[simp]
+theorem extendₐ_of [IsAdicComplete I' S'] (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (x : S) :
+    extendₐ f hf (of I S x) = f x := by
+  simp [extendₐ]
+
+/-- Modulo `I' ^ n`, the extension of `f` to the completion is the map `S ⧸ I ^ n → S' ⧸ I' ^ n`
+induced by `f`. -/
+@[simp]
+theorem mk_extendₐ [IsAdicComplete I' S'] (f : S →ₐ[R] S') (hf : I ≤ I'.comap f) (n : ℕ)
+    (x : AdicCompletion I S) :
+    Ideal.Quotient.mk (I' ^ n) (extendₐ f hf x) = Ideal.quotientMap (I' ^ n) f.toRingHom
+      ((Ideal.pow_right_mono hf n).trans (Ideal.le_comap_pow _ n)) (evalₐ I n x) := by
+  simp [extendₐ, mk_ofAlgEquiv_symm]
 
 omit [CommRing R] [Algebra R S] [Algebra R S'] in
 /-- Pointwise-equal algebra homomorphisms (possibly over distinct base rings `R₁` and `R₂`) induce
