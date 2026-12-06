@@ -35,8 +35,9 @@ product of the ideal sheaf of `F` and the base ideal of the moving part
 part contains no prime divisor (`notMem_support_baseIdeal_movingPart`), so on a scheme of
 dimension at most two it is a finite set of closed points (`finite_support_baseIdeal_movingPart`).
 On an open subscheme the base ideal is an effective Cartier divisor exactly when the open misses
-the base locus of the moving part (`isEffectiveCartier_comap_baseIdeal_iff`); there the base scheme
-is the fixed part.
+the base locus of the moving part (`isEffectiveCartier_comap_baseIdeal_iff`).
+When every member of `S` has the same line-bundle class `a`, every member of the moving part has
+class `a / [F]` (`weilToLineBundleClassHom_toMul_of_mem_movingPart`).
 The blowup that resolves the rational map of a linear system is taken along the
 scheme-theoretic base ideal of its moving part.
 
@@ -226,6 +227,17 @@ theorem isEffectiveCartier_comap_baseIdeal_iff (hne : S.Nonempty) (U : X.Opens) 
   · have hM : M.comap U.ι = ⊤ := (Scheme.IdealSheafData.comap_eq_top_iff _ _).mpr <|
       top_unique fun x _ ↦ Set.disjoint_left.mp h x.property
     rwa [hM, ← Scheme.IdealSheafData.one_eq_top, mul_one]
+
+/-- The members of the moving part of a system whose members all have line-bundle class `a` have
+class `a / [F]`, where `F` is the fixed part. -/
+theorem weilToLineBundleClassHom_toMul_of_mem_movingPart {a : LineBundleClass X}
+    (hclass : ∀ D ∈ S, (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul = a)
+    {E : SchemeWeilDivisor X} (hE : E ∈ WeilDivisor.movingPart S hS) :
+    (Scheme.CartierDivisor.weilToLineBundleClassHom X E).toMul = a /
+      (Scheme.CartierDivisor.weilToLineBundleClassHom X (WeilDivisor.fixedPart S hS)).toMul := by
+  have h := hclass _ ((WeilDivisor.mem_movingPart_iff hS).mp hE)
+  rw [map_add, toMul_add] at h
+  exact eq_div_iff_mul_eq'.mpr h
 
 end
 

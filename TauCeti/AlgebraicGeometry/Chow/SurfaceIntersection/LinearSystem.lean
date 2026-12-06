@@ -16,17 +16,19 @@ Let `X` be an integral projective surface over a field `k` whose local rings are
 factorization domains, for instance a smooth projective surface, and let `S` be a nonempty system
 of effective Weil divisors on `X` whose members all have the same line-bundle class `a`, such as a
 linear system. Suppose that `S` has no fixed component, that is its fixed part
-`WeilDivisor.fixedPart S hS` vanishes. Then every prime divisor `C` misses some member `D`, so
-`C · a = C · D ≥ 0`: the class `a` is nef, and its self-intersection `a · a = D · a` is
-nonnegative.
+`WeilDivisor.fixedPart S hS` vanishes. Then every prime divisor `C` is not a component of some
+member `D`, so `C · a = C · D ≥ 0`: the class `a` is nef, and its self-intersection
+`a · a = D · a` is nonnegative.
 
 If moreover `S` has a base point `x`, then `a · a > 0`. Indeed `x` lies on a component `C` of a
 member `D`, and on a member `E` not containing `C`; then `C` meets `E` at `x`, so `C · a = C · E`
 is positive, and it occurs with a positive coefficient in `a · a = D · a`.
 
 Applied to the moving part `WeilDivisor.movingPart S hS` of an arbitrary nonempty system, which
-has no fixed component, this shows that the moving class `a - F`, with `F` the fixed part, is nef
-with nonnegative square, positive when the moving part has base points. These bounds govern the
+has no fixed component, and whose members have class `a - F`
+(`SchemeWeilDivisor.weilToLineBundleClassHom_toMul_of_mem_movingPart`) with `F` the fixed part,
+this shows that the moving class `a - F` is nef with nonnegative square, positive when the moving
+part has base points. These bounds govern the
 resolution of the base points of a linear system by blowups: the square of the moving class
 drops with each blowup at a base point, and stays nonnegative.
 
@@ -126,17 +128,6 @@ theorem classIntersectionNumber_self_pos_of_fixedPart_eq_zero (hX : topologicalK
   exact Finset.sum_pos' (fun η _ ↦ mul_nonneg (hS D hD η) (hnonneg η))
     ⟨p, hpD, mul_pos ((hS D hD p).lt_of_ne (Finsupp.mem_support_iff.mp hpD).symm) hpa⟩
 
-/-- The members of the moving part of a system whose members have class `a` have class
-`a / [F]`, with `F` the fixed part. -/
-private lemma weilToLineBundleClassHom_of_mem_movingPart
-    (hclass : ∀ D ∈ S, (Scheme.CartierDivisor.weilToLineBundleClassHom X D).toMul = a)
-    {E : SchemeWeilDivisor X} (hE : E ∈ WeilDivisor.movingPart S hS) :
-    (Scheme.CartierDivisor.weilToLineBundleClassHom X E).toMul = a /
-      (Scheme.CartierDivisor.weilToLineBundleClassHom X (WeilDivisor.fixedPart S hS)).toMul := by
-  have h := hclass _ ((WeilDivisor.mem_movingPart_iff hS).mp hE)
-  rw [map_add, toMul_add] at h
-  exact eq_div_iff_mul_eq'.mpr h
-
 /-- **The moving class is nef.** On an integral projective surface over `k` with factorial local
 rings, let `a` be the common class of the members of a nonempty system of effective Weil divisors
 with fixed part `F`. Then the class `a - F` of its moving part is nef. -/
@@ -146,7 +137,7 @@ theorem isNef_div_fixedPart (hX : topologicalKrullDim X = 2) (hne : S.Nonempty)
       (Scheme.CartierDivisor.weilToLineBundleClassHom X (WeilDivisor.fixedPart S hS)).toMul) :=
   isNef_of_fixedPart_eq_zero k (fun _ ↦ WeilDivisor.nonneg_of_mem_movingPart hS) hX
     ((WeilDivisor.movingPart_nonempty_iff hS).mpr hne) (WeilDivisor.fixedPart_movingPart hS)
-    fun _ ↦ weilToLineBundleClassHom_of_mem_movingPart hS hclass
+    fun _ ↦ weilToLineBundleClassHom_toMul_of_mem_movingPart hS hclass
 
 /-- **The moving class has nonnegative square.** On an integral projective surface over `k` with
 factorial local rings, let `a` be the common class of the members of a nonempty system of
@@ -161,7 +152,7 @@ theorem classIntersectionNumber_div_fixedPart_self_nonneg (hX : topologicalKrull
   classIntersectionNumber_self_nonneg_of_fixedPart_eq_zero k
     (fun _ ↦ WeilDivisor.nonneg_of_mem_movingPart hS) hX
     ((WeilDivisor.movingPart_nonempty_iff hS).mpr hne) (WeilDivisor.fixedPart_movingPart hS)
-    fun _ ↦ weilToLineBundleClassHom_of_mem_movingPart hS hclass
+    fun _ ↦ weilToLineBundleClassHom_toMul_of_mem_movingPart hS hclass
 
 /-- **The moving class of a system with base points has positive square.** On an integral
 projective surface over `k` with factorial local rings, let `a` be the common class of the members
@@ -178,6 +169,6 @@ theorem classIntersectionNumber_div_fixedPart_self_pos (hX : topologicalKrullDim
   classIntersectionNumber_self_pos_of_fixedPart_eq_zero k
     (fun _ ↦ WeilDivisor.nonneg_of_mem_movingPart hS) hX
     ((WeilDivisor.movingPart_nonempty_iff hS).mpr hne) (WeilDivisor.fixedPart_movingPart hS)
-    (fun _ ↦ weilToLineBundleClassHom_of_mem_movingPart hS hclass) hx
+    (fun _ ↦ weilToLineBundleClassHom_toMul_of_mem_movingPart hS hclass) hx
 
 end TauCeti.AlgebraicGeometry.Chow
