@@ -49,8 +49,9 @@ theorem eq_mul_of_aevalAeval_X_pow_eq_zero {R : Type*} [CommRing R] {P : R[X][Y]
   have hm : ((X : R[X]) ^ (p * p) - X).Monic := monic_X_pow_sub (by
     simp only [degree_X]
     exact_mod_cast (show 1 < p * p by nlinarith))
-  rw [hQ, map_mul, map_sub, aevalAeval_Y, aevalAeval_C, map_pow, aeval_X,
-    ← pow_mul, ← neg_sub (X ^ (p * p)) X, neg_mul, neg_eq_zero, hm.mul_right_eq_zero_iff] at h₂
+  have heval : aevalAeval (X ^ p : R[X]) X (Y - C (X ^ p : R[X])) = -(X ^ (p * p) - X) := by
+    simp [← pow_mul]
+  rw [hQ, map_mul, heval, neg_mul, neg_eq_zero, hm.mul_right_eq_zero_iff] at h₂
   have hs : (Y - C (X ^ p)) ∣ Bivariate.swap Q := dvd_iff_isRoot.mpr (by
     rw [← Bivariate.aevalAeval_swap X (X ^ p) Q, aevalAeval_eq_eval₂, aeval_X_left] at h₂
     exact h₂)
