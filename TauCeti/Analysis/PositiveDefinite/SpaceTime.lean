@@ -20,6 +20,7 @@ import TauCeti.Analysis.Bochner.Fourier.Criterion
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.HausdorffBernsteinWidder
 import TauCeti.Analysis.CompletelyMonotone.Bernstein.Power
 import TauCeti.Analysis.CompletelyMonotone.Laplace.Kernel
+import TauCeti.Analysis.PositiveDefinite.CompletelyMonotone
 import TauCeti.Analysis.PositiveDefinite.Integral
 
 /-!
@@ -84,15 +85,9 @@ theorem isPositiveDefiniteSub_iff_forall_exp_mul
         ((Real.exp (-a * ‖z.1‖ - b * |z.2|) * C z : ℝ) : ℂ) := by
   constructor
   · intro h a b ha hb
-    have hpd {E : Type} [NormedAddCommGroup E] [InnerProductSpace ℝ E] (c : ℝ)
-        (hc : 0 ≤ c) : IsPositiveDefiniteSub fun x : E ↦ (Real.exp (-c * ‖x‖) : ℂ) := by
-      have hcm := isContinuousCompletelyMonotoneOnIoi_exp_neg_mul_rpow hc
-        (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
-      simpa only [← Real.sqrt_eq_rpow, Real.sqrt_sq (norm_nonneg _)] using
-        (isPositiveDefiniteSub_completelyMonotone_sq_norm (E := E) hcm)
-    have hsp := (hpd (E := EuclideanSpace ℝ (Fin d)) a ha.le).comp_addMonoidHom
-      (AddMonoidHom.fst (EuclideanSpace ℝ (Fin d)) ℝ)
-    have htm := (hpd (E := ℝ) b hb.le).comp_addMonoidHom
+    have hsp := (isPositiveDefiniteSub_exp_neg_mul_norm (E := EuclideanSpace ℝ (Fin d))
+      ha.le).comp_addMonoidHom (AddMonoidHom.fst (EuclideanSpace ℝ (Fin d)) ℝ)
+    have htm := (isPositiveDefiniteSub_exp_neg_mul_norm (E := ℝ) hb.le).comp_addMonoidHom
       (AddMonoidHom.snd (EuclideanSpace ℝ (Fin d)) ℝ)
     simpa only [AddMonoidHom.coe_fst, AddMonoidHom.coe_snd, Real.norm_eq_abs,
       sub_eq_add_neg, neg_mul, Real.exp_add, ofReal_mul] using (hsp.mul htm).mul h
@@ -182,7 +177,7 @@ private theorem isPositiveDefiniteSub_integral_gaussian {ψ : ℝ → ℝ}
         exp (-((ψ (u ^ 2) : ℝ) : ℂ) * ‖ξ‖ ^ 2) := by
       simpa only [Function.comp_apply, Real.norm_eq_abs, sq_abs, ofReal_exp, ofReal_mul, ofReal_neg,
         ofReal_pow, neg_mul, mul_neg, mul_comm] using
-        (isPositiveDefiniteSub_completelyMonotone_sq_norm (E := ℝ) hcm)
+        (isPositiveDefiniteSub_sq_norm_of_isContinuousCompletelyMonotoneOnIoi (E := ℝ) hcm)
     simpa only [exp_add, AddMonoidHom.coe_fst, AddMonoidHom.coe_snd] using
       (htm.comp_addMonoidHom (AddMonoidHom.snd (EuclideanSpace ℝ (Fin d)) ℝ)).mul
         (hsp.comp_addMonoidHom (AddMonoidHom.fst (EuclideanSpace ℝ (Fin d)) ℝ))

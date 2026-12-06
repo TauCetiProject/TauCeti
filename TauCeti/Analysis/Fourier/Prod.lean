@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Fourier.Inversion
 public import Mathlib.Analysis.InnerProductSpace.ProdL2
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # Fourier transforms on products: tensor products and partial transforms
@@ -25,7 +26,9 @@ orthogonal decomposition `E ⊕ D`, and for integrable `f` the same Fubini argum
 either composite of the two is the full transform `𝓕 f`
 (`Real.fourier_eq_partialFourierFst_partialFourierSnd`,
 `Real.fourier_eq_partialFourierSnd_partialFourierFst`), so that the two partial transforms commute
-(`Real.partialFourierFst_partialFourierSnd_comm`). A partial transform sends a tensor product to
+(`Real.partialFourierFst_partialFourierSnd_comm`). On the plain product `E × D`, the transform
+of an integrable function in the first variable at a fixed frequency is integrable in the second
+(`Real.integrable_fourier_fst`). A partial transform sends a tensor product to
 the tensor product with the transformed factor (`Real.partialFourierSnd_prod_smul`). For complete
 `F`, applied twice it reflects its own variable at a point
 (`Real.partialFourierSnd_partialFourierSnd`) by Fourier inversion on the fibre through that point,
@@ -209,6 +212,16 @@ theorem partialFourierFst_partialFourierSnd_comm {f : WithLp 2 (E × D) → F}
     partialFourierFst (partialFourierSnd f) = partialFourierSnd (partialFourierFst f) := by
   rw [← fourier_eq_partialFourierFst_partialFourierSnd hf,
     fourier_eq_partialFourierSnd_partialFourierFst hf]
+
+/-- For an integrable `C` on `E × D`, the Fourier transform in the first variable at a fixed
+frequency `ξ` is integrable as a function of the second variable. -/
+theorem integrable_fourier_fst {C : E × D → F} (hC : Integrable C) (ξ : E) :
+    Integrable (fun y ↦ 𝓕 (fun x ↦ C (x, y)) ξ) := by
+  have h : Integrable (fun q : E × D ↦ 𝐞 (-⟪q.1, ξ⟫) • C q)
+      ((volume : Measure E).prod (volume : Measure D)) := by
+    rw [Measure.volume_eq_prod] at hC
+    exact hC.fourierChar_smul (by fun_prop)
+  simpa only [fourier_eq] using h.integral_prod_right
 
 variable [CompleteSpace F]
 

@@ -10,16 +10,16 @@ public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.PositiveDefinite.AddGroup
 import Mathlib.Analysis.Fourier.Inversion
-import Mathlib.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.OpenPos
 import TauCeti.Analysis.Bochner.Fourier.Convention
 import TauCeti.Analysis.Bochner.Fourier.Nonneg
-import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.L1Inversion
 import TauCeti.Analysis.Fourier.Prod
 import TauCeti.Analysis.PositiveDefinite.FourierAtom
 import TauCeti.Analysis.PositiveDefinite.Integral
+import TauCeti.Analysis.SpecialFunctions.Gaussian.FourierTransform
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -39,9 +39,8 @@ positive definite function on `W`.
 * `TauCeti.isPositiveDefiniteSub_fourierInv_of_nonneg`: the inverse Fourier transform of a
   nonnegative function is positive definite.
 * `TauCeti.isPositiveDefiniteSub_of_fourier_nonneg`: a continuous integrable function with
-  nonnegative Fourier transform is positive definite, by Gaussian regularization.
-* `TauCeti.ae_eq_fourierInv_fourier`: almost-everywhere Fourier inversion when the function and
-  its transform are integrable.
+  nonnegative Fourier transform is positive definite, by Gaussian regularization
+  (`TauCeti.fourierInv_fourier_mul_gaussian`).
 * `TauCeti.isPositiveDefiniteSub_iff_ae_exists_fourier_fst`: the partial-Fourier criterion on a
   product.
 
@@ -59,7 +58,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set Complex Filter Topology
-open scoped ComplexConjugate ComplexOrder FourierTransform RealInnerProductSpace SchwartzMap
+open scoped ComplexConjugate ComplexOrder FourierTransform RealInnerProductSpace
 
 namespace TauCeti
 
@@ -102,43 +101,6 @@ theorem isPositiveDefiniteSub_fourierInv_of_nonneg {f : V → ℂ} (hn : ∀ x, 
     simpa only [fourierAtom_eq_fourierChar, Circle.smul_def, smul_eq_mul, mul_comm] using
       hi.fourierChar_smul (φ := fun x ↦ -⟪v, -x⟫) (by fun_prop)
 
-/-- Fourier-side Gaussian damping is convolution with the reciprocal-scale Gaussian. -/
-theorem fourierInv_fourier_mul_gaussian {f : V → ℂ} (hf : Integrable f) {c : ℝ} (hc : 0 < c)
-    (v : V) :
-    𝓕⁻ (fun w ↦ 𝓕 f w * Complex.exp ((-c⁻¹ * ‖w‖ ^ 2 : ℝ) : ℂ)) v =
-      ∫ w : V, ((Real.pi * c : ℂ) ^ (Module.finrank ℝ V / 2 : ℂ) *
-        exp (-Real.pi ^ 2 * c * ‖v - w‖ ^ 2)) • f w := by
-  let g (w : V) := exp (-(c⁻¹ : ℝ) * ‖w‖ ^ 2 + 2 * Real.pi * I * ⟪v, w⟫)
-  have hg : Integrable g :=
-    GaussianFourier.integrable_cexp_neg_mul_sq_norm_add
-      (b := ((c⁻¹ : ℝ) : ℂ)) (by simpa only [ofReal_re] using inv_pos.mpr hc) _ _
-  calc
-    _ = ∫ w, g w * 𝓕 f w := by
-      rw [Real.fourierInv_eq_fourier_neg, fourier_eq_integral_fourierAtom_mul]
-      congr 1
-      funext w
-      rw [fourierAtom_apply, inner_neg_right]
-      simp only [g, ofReal_mul, ofReal_neg, ofReal_pow, exp_add, real_inner_comm w v]
-      have hs : (-2 : ℂ) * Real.pi * I * - (⟪w, v⟫ : ℂ) =
-          2 * Real.pi * I * (⟪w, v⟫ : ℂ) := by ring
-      rw [hs]
-      ring
-    _ = ∫ w, 𝓕 g w * f w := by
-      have hL : Continuous fun p : V × V ↦ (innerₗ V) p.1 p.2 := by
-        simp only [innerₗ_apply_apply]
-        fun_prop
-      have h := (VectorFourier.integral_fourierIntegral_smul_eq_flip
-        Real.continuous_fourierChar hL hg hf).symm
-      rw [flip_innerₗ] at h
-      exact h
-    _ = _ := by
-      apply integral_congr_ae <| ae_of_all _ fun w ↦ ?_
-      simp only [g, smul_eq_mul]
-      rw [fourier_gaussian_innerProductSpace'
-        (b := ((c⁻¹ : ℝ) : ℂ)) (by simpa only [ofReal_re] using inv_pos.mpr hc)]
-      simp only [ofReal_inv, div_inv_eq_mul, neg_mul]
-      ring_nf
-
 /-- A continuous integrable function with nonnegative Fourier transform is positive definite. -/
 theorem isPositiveDefiniteSub_of_fourier_nonneg {f : V → ℂ} (hf : Integrable f) (hc : Continuous f)
     (hn : ∀ x, 0 ≤ 𝓕 f x) : IsPositiveDefiniteSub f := by
@@ -154,22 +116,6 @@ theorem isPositiveDefiniteSub_of_fourier_nonneg {f : V → ℂ} (hf : Integrable
     filter_upwards [eventually_gt_atTop (0 : ℝ)] with c hcp
     exact (fourierInv_fourier_mul_gaussian hf hcp v).symm
 
-/-- If a function and its Fourier transform are integrable, Fourier inversion holds almost
-everywhere. -/
-theorem ae_eq_fourierInv_fourier {f : V → ℂ} (hf : Integrable f) (hF : Integrable (𝓕 f)) :
-    f =ᵐ[volume] 𝓕⁻ (𝓕 f) := by
-  let u := hf.toL1 f
-  let v := hF.toL1 (𝓕 f)
-  have hv : (v : V → ℂ) =ᵐ[volume] 𝓕 f := hF.coeFn_toL1
-  have huv : 𝓕 (u : 𝓢'(V, ℂ)) = (v : 𝓢'(V, ℂ)) := by
-    ext φ
-    rw [Lp.fourier_toTemperedDistribution_apply u hf hf.coeFn_toL1,
-      Lp.toTemperedDistribution_apply]
-    exact integral_congr_ae <| hv.mono fun x hx ↦ by dsimp only; rw [hx]
-  -- TauCeti's tempered-distribution inversion gives an almost-everywhere identity.
-  have h := hf.coeFn_toL1.symm.trans (Lp.ae_eq_fourierInv_of_fourier_eq huv)
-  exact h.trans (ae_of_all _ (Real.fourierInv_congr_ae hv))
-
 end FourierCriterion
 
 section SpatialFourier
@@ -179,16 +125,18 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
   [MeasurableSpace W] [BorelSpace W]
 
-/-- The spatial Fourier transform of an integrable function on a product is integrable
-as a function of the temporal variable at each spatial frequency. -/
-theorem integrable_fourier_fst {C : V × W → ℂ} (hi : Integrable C) (ξ : V) :
-    Integrable (fun u ↦ 𝓕 (fun h ↦ C (h, u)) ξ) := by
-  have hint : Integrable (fun z : V × W ↦ fourierAtom ξ z.1 * C z)
-      ((volume : Measure V).prod (volume : Measure W)) := by
-    rw [Measure.volume_eq_prod] at hi
-    simpa only [fourierAtom_eq_fourierChar, Circle.smul_def, smul_eq_mul] using
-      hi.fourierChar_smul (φ := fun z ↦ -⟪z.1, ξ⟫) (by fun_prop)
-  simpa only [fourier_eq_integral_fourierAtom_mul] using hint.integral_prod_right
+/-- The Fourier transform of `C` transported to `WithLp 2 (V × W)`, at `(ξ, τ)`, is the iterated
+transform: in the first variable at `ξ`, then in the second at `τ`. -/
+private theorem fourier_comp_addEquiv_symm_apply {C : V × W → ℂ} (hi : Integrable C) (ξ : V)
+    (τ : W) :
+    𝓕 (C ∘ WithLp.addEquiv 2 (V × W)) ((WithLp.addEquiv 2 (V × W)).symm (ξ, τ)) =
+      𝓕 (fun u ↦ 𝓕 (fun h ↦ C (h, u)) ξ) τ := by
+  have hGi : Integrable (C ∘ WithLp.addEquiv 2 (V × W)) :=
+    (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
+  simpa only [Real.partialFourierSnd_apply, Real.partialFourierFst_apply, WithLp.toLp_fst,
+    WithLp.toLp_snd, Function.comp_apply, WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply,
+    WithLp.ofLp_toLp] using
+    congrFun (Real.fourier_eq_partialFourierSnd_partialFourierFst hGi) (WithLp.toLp 2 (ξ, τ))
 
 /-- On a product, the partial Fourier transform `u ↦ 𝓕 (C(·, u)) ξ` of a continuous integrable
 positive definite `C` agrees, for almost every `ξ`, almost everywhere with a continuous positive
@@ -202,12 +150,8 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
   let P (ξ : V) (u : W) := 𝓕 (fun h ↦ C (h, u)) ξ
   have hGc : Continuous G := hc.comp (WithLp.prod_continuous_ofLp 2 V W)
   have hGi : Integrable G := (WithLp.volume_preserving_ofLp V W).integrable_comp_of_integrable hi
-  have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ := by
-    simpa only [Real.partialFourierSnd_apply, Real.partialFourierFst_apply,
-      WithLp.toLp_fst, WithLp.toLp_snd, G, P, e, Function.comp_apply,
-      WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, WithLp.ofLp_toLp] using
-      congrFun (Real.fourier_eq_partialFourierSnd_partialFourierFst hGi)
-        (WithLp.toLp 2 (ξ, τ))
+  have hG (ξ : V) (τ : W) : 𝓕 G (e.symm (ξ, τ)) = 𝓕 (P ξ) τ :=
+    fourier_comp_addEquiv_symm_apply hi ξ τ
   have hpd : IsPositiveDefiniteSub G := h.comp_addMonoidHom e.toAddMonoidHom
   have hint := integrable_fourier_of_posSemidef G hpd.posSemidef hGi hGc
   have hprod : Integrable (fun q : V × W ↦ 𝓕 G (e.symm q))
@@ -221,7 +165,7 @@ theorem ae_exists_fourier_fst_of_isPositiveDefiniteSub {C : V × W → ℂ} (hc 
     exact fourier_nonneg_of_isPositiveDefiniteSub hGc hpd _
   exact ⟨𝓕⁻ (𝓕 (P ξ)), hfft.continuous_fourierInv,
     isPositiveDefiniteSub_fourierInv_of_nonneg hn,
-    ae_eq_fourierInv_fourier (integrable_fourier_fst hi ξ) hfft⟩
+    ((Real.integrable_fourier_fst hi ξ).fourierInv_fourier_ae_eq hfft).symm⟩
 
 /-- On a product, a continuous integrable `C` is positive definite if, for almost every `ξ`, the
 partial Fourier transform `u ↦ 𝓕 (C(·, u)) ξ` agrees almost everywhere with a continuous positive
@@ -238,13 +182,8 @@ theorem isPositiveDefiniteSub_of_ae_exists_fourier_fst {C : V × W → ℂ} (hc 
   have hneg (τ : W) : ∀ᵐ ξ : V, 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
     filter_upwards [h] with ξ hξ
     obtain ⟨F, hFc, hF, heq⟩ := hξ
-    have hG := congrFun (Real.fourier_eq_partialFourierSnd_partialFourierFst hGi)
-      (WithLp.toLp 2 (ξ, τ))
-    simp only [Real.partialFourierSnd_apply, Real.partialFourierFst_apply,
-      WithLp.toLp_fst, WithLp.toLp_snd, G, e, Function.comp_apply,
-      WithLp.addEquiv_apply] at hG
-    rw [show 𝓕 G (e.symm (ξ, τ)) = _ from hG, Real.fourier_congr_ae heq]
-    exact fourier_nonneg_of_isPositiveDefiniteSub hFc hF τ
+    exact (fourier_nonneg_of_isPositiveDefiniteSub hFc hF τ).trans_eq
+      ((fourier_comp_addEquiv_symm_apply hi ξ τ).trans (Real.fourier_congr_ae heq τ)).symm
   -- a continuous function that is nonnegative almost everywhere is nonnegative
   have hpt (τ : W) (ξ : V) : 0 ≤ 𝓕 G (e.symm (ξ, τ)) := by
     have hcont : Continuous (fun ξ : V ↦ 𝓕 G (e.symm (ξ, τ))) :=
