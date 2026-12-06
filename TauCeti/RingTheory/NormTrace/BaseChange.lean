@@ -15,6 +15,7 @@ public import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import TauCeti.RingTheory.TensorProduct.Finite
 import TauCeti.RingTheory.TensorProduct.Free
 import TauCeti.LinearAlgebra.Trace.RestrictScalars
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
 # Norm and trace under scalar extension
@@ -45,8 +46,6 @@ noncommutative algebras.
   coordinates as a determinant, and `Module.Basis.norm_baseChange_equivFun_symm_smul` gives its
   homogeneity. For the coordinates of the unit or of a product, `LinearEquiv.symm_apply_apply`
   reduces the norm computation to `map_one` or `map_mul` for `Algebra.norm`.
-* `Module.Basis.baseChange_equivFun_symm_algebraMap`: coordinate vectors coming from the base
-  ring are pure tensors `1 ⊗ₜ v`.
 * `Module.Basis.one_le_abs_norm_baseChange_intCast` bounds the absolute norm of a nonzero
   integer coordinate vector in a rational division algebra with integral structure constants.
 * `TauCeti.Algebra.charpoly_lmul_eq_norm`: for a finite free `K`-algebra `B`, the characteristic
@@ -173,18 +172,6 @@ theorem _root_.Module.Basis.norm_baseChange_equivFun_symm_smul
     Algebra.norm S ((b.baseChange S).equivFun.symm (r • x)) =
       r ^ Fintype.card ι * Algebra.norm S ((b.baseChange S).equivFun.symm x) := by
   rw [map_smul, Algebra.smul_def, map_mul, Algebra.norm_algebraMap_of_basis (b.baseChange S)]
-
-omit [Fintype ι] in
-/-- Scalar extension of coordinates: the vector with coordinates `algebraMap R S (x i)` in the
-scalar-extended basis is `1 ⊗ₜ v`, where `v` has coordinates `x` in the original basis. -/
-theorem _root_.Module.Basis.baseChange_equivFun_symm_algebraMap [Finite ι] {M : Type*}
-    [AddCommMonoid M] [Module R M] (b : Module.Basis ι R M) (x : ι → R) :
-    (b.baseChange S).equivFun.symm (fun i => algebraMap R S (x i)) =
-      1 ⊗ₜ[R] b.equivFun.symm x := by
-  rw [LinearEquiv.symm_apply_eq]
-  funext i
-  rw [Module.Basis.equivFun_apply, Module.Basis.baseChange_repr_tmul, ← Module.Basis.equivFun_apply,
-    LinearEquiv.apply_symm_apply, Algebra.algebraMap_eq_smul_one]
 
 end BasisCoordinates
 

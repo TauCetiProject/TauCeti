@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.IntegralOrder.ClassIndex.Basic
 public import TauCeti.RingTheory.IntegralOrder.NormBody
 import Mathlib.LinearAlgebra.FreeModule.Finite.CardQuotient
 import Mathlib.RingTheory.Norm.Basic
+import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.RingTheory.Trace.Regular.Opposite
 
 /-!
@@ -84,8 +85,8 @@ private theorem exists_index_eq_abs_norm_mul {O : Subalgebra ℤ D} {ι : Type*}
   rw [hrange, AddSubgroup.index_comap, ← LinearMap.range_toAddSubgroup, Submodule.range_subtype,
     AddSubgroup.relIndex_eq_abs_det P M.toAddSubgroup hle c' cM rfl hcM, Basis.coe_map,
     ← LinearEquiv.coe_toLinearMap, Basis.det_comp, abs_mul]
-  congr 2
-  exact Algebra.det_mulRight nondegenerate_regularTraceForm μ
+  have he : (e : D →ₗ[ℚ] D) = LinearMap.mulRight ℚ μ := LinearMap.ext fun _ => by simp [e]
+  rw [he, Algebra.det_mulRight nondegenerate_regularTraceForm μ]
 
 /-- Each admissible body `s` for a rational basis `cM` generating a stable lattice `M` gives an
 embedding of `O` into `M` of index at most `2 ^ n * |cM.det c| / volume s`. -/

@@ -69,7 +69,7 @@ theorem det_mulRight (hB : (regularTraceForm K A).Nondegenerate) (a : A) :
       = LinearMap.det (((regularTraceForm K A).toDual hB).conj (LinearMap.mulRight K a)) :=
         (LinearMap.det_conj (LinearMap.mulRight K a) ((regularTraceForm K A).toDual hB)).symm
     _ = Algebra.norm K a := by
-      rw [regularTraceForm_toDual_conj_mulRight, Algebra.norm_apply]
-      exact LinearMap.det_dualMap _
+      rw [regularTraceForm_toDual_conj_mulRight, ← LinearMap.dualMap_def, LinearMap.det_dualMap,
+        Algebra.norm_apply]
 
 end Algebra
