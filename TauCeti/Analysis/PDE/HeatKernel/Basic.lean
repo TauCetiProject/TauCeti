@@ -109,6 +109,11 @@ theorem heatKernel_apply_of_finrank_eq_two (hE : Module.finrank ℝ E = 2) (t : 
   have hexp : -((2 : ℕ) : ℝ) / 2 = -1 := by norm_num
   rw [heatKernel_apply, hE, hexp, rpow_neg_one, inv_mul_eq_div]
 
+/-- On the line the heat kernel is `K_t(x) = (4πt)^(-1/2) exp(-x² / (4t))`. -/
+theorem heatKernel_real_apply (t x : ℝ) :
+    heatKernel t x = (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-x ^ 2 / (4 * t)) := by
+  simp [heatKernel_apply, Module.finrank_self, sq_abs]
+
 /-- The heat kernel is positive at every positive time. -/
 theorem heatKernel_pos {t : ℝ} (ht : 0 < t) (x : E) : 0 < heatKernel t x := by
   rw [heatKernel_apply]
@@ -194,6 +199,12 @@ theorem hasGradientAt_heatKernel [CompleteSpace E] (t : ℝ) (x : E) :
   simp only [id_eq, ContinuousLinearMap.comp_id, smul_apply,
     coe_innerSL_apply, nsmul_eq_mul, Nat.cast_ofNat, smul_eq_mul, map_smul, toDual_apply_apply]
   ring
+
+/-- The derivative in space of the heat kernel on the line: `∂ₓK_t(y) = -(2t)⁻¹ K_t(y) y`. The
+formula holds for every `t`, as in `TauCeti.hasGradientAt_heatKernel`. -/
+theorem hasDerivAt_heatKernel_real (t y : ℝ) :
+    HasDerivAt (heatKernel t) (-(2 * t)⁻¹ * (heatKernel t y * y)) y := by
+  simpa using (hasGradientAt_heatKernel (E := ℝ) t y).hasDerivAt
 
 /-- **The size of the gradient of the heat kernel.** For `t ≥ 0`,
 `‖∇K_t(x)‖ = ‖x‖ / (2t) K_t(x)`. -/

@@ -86,11 +86,6 @@ private theorem appellTransform_eq (u : ℝ → ℝ → ℝ) (t : ℝ) :
     appellTransform u t = fun y ↦ heatKernel t y * u (-t⁻¹) (y / t) :=
   funext (appellTransform_apply u t)
 
-/-- The heat kernel on the line, `K_t(x) = (4πt)^(-1/2) exp(-x² / (4t))`. -/
-private theorem heatKernel_real_apply (t x : ℝ) :
-    heatKernel t x = (4 * π * t) ^ (-(1 : ℝ) / 2) * exp (-x ^ 2 / (4 * t)) := by
-  simp [heatKernel_apply, Module.finrank_self, sq_abs]
-
 /-- The Appell transform of the constant `1` is the heat kernel. -/
 @[simp]
 theorem appellTransform_one (t x : ℝ) : appellTransform (fun _ _ ↦ 1) t x = heatKernel t x := by
@@ -160,11 +155,6 @@ theorem appellTransform_nonneg (ht : 0 ≤ t) (hu : 0 ≤ u (-t⁻¹) (x / t)) :
   positivity
 
 /-! ### The heat operator of the Appell transform -/
-
-/-- The first derivative in space of the heat kernel on the line. -/
-private theorem hasDerivAt_heatKernel_real (t y : ℝ) :
-    HasDerivAt (heatKernel t) (-(2 * t)⁻¹ * (heatKernel t y * y)) y := by
-  simpa using (hasGradientAt_heatKernel (E := ℝ) t y).hasDerivAt
 
 /-- The first derivative in space of the Appell transform near `x`, when the slice of `u` at time
 `-1/t` is of class `C¹` near `x/t`. -/
