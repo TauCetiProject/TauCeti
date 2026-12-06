@@ -97,7 +97,8 @@ theorem smulTopRetraction_single_id_coe_of_ne {x y : C} (h : y ≠ x)
   Subtype.ext ((coe_smulTopRetraction_apply _ _).trans
     (smul_eq_zero_of_ne_of_mem_smul_top orthogonalIdempotents_single_id h m.property))
 
-/-- Left multiplication by the matrix unit of `f : y ⟶ z` kills the piece `e_x M` for `x ≠ y`. -/
+/-- For `x ≠ y`, left multiplication by `e_x` kills the image `single y z f • m` (which lies in
+`e_y M`) of left multiplication by the matrix unit of `f : y ⟶ z`. -/
 theorem smulTopRetraction_single_id_single_smul_of_ne {x y z : C} (h : x ≠ y) (f : y ⟶ z)
     (m : M) : smulTopRetraction (S := ℤ) (single x x (𝟙 x)) (single y z f • m) = 0 :=
   Subtype.ext (by simp [smul_smul, single_mul_single_of_ne h])
@@ -597,13 +598,9 @@ theorem rightPieceRetraction_rightPieceSubtype (x : C)
 /-- Right multiplication by `e_y` kills the piece `M e_x` for `y ≠ x`. -/
 theorem rightPieceRetraction_rightPieceSubtype_of_ne {x y : C} (h : y ≠ x)
     (m : ((moduleCatMulOppositeEquivModCatOp C).functor.obj M).obj.obj (op (op x))) :
-    rightPieceRetraction M y (rightPieceSubtype M x m) = 0 := by
-  have hm := rightPieceSubtype_rightPieceRetraction x (rightPieceSubtype M x m)
-  rw [rightPieceRetraction_rightPieceSubtype] at hm
-  apply rightPieceSubtype_injective y
-  rw [rightPieceSubtype_rightPieceRetraction, hm, smul_smul, ← MulOpposite.op_mul,
-    single_mul_single_of_ne h.symm]
-  simp
+    rightPieceRetraction M y (rightPieceSubtype M x m) = 0 :=
+  smulTopRetraction_single_id_coe_of_ne (C := Cᵒᵖ)
+    (M := (ModuleCat.restrictScalars (opRingEquiv C).toRingHom).obj M) (op_injective.ne h) m
 
 -- Apply this rule before simplifying the functor in its left-hand side.
 /-- A morphism `f : x ⟶ y` acts on the right `C`-module `x ↦ M e_x` by right multiplication by
@@ -646,7 +643,8 @@ theorem rightPieceRetraction_op_single_smul {y z : C} (f : y ⟶ z) (m : M) :
   rightPieceSubtype_injective z (by
     simp [rightPieceSubtype_map, smul_smul, ← MulOpposite.op_mul, single_mul_single_same])
 
-/-- Right multiplication by the matrix unit of `f : y ⟶ z` kills the piece `M e_x` for `z ≠ x`. -/
+/-- For `z ≠ x`, right multiplication by `e_x` kills the image `m · single y z f` (which lies in
+`M e_z`) of right multiplication by the matrix unit of `f : y ⟶ z`. -/
 theorem rightPieceRetraction_op_single_smul_of_ne {x y z : C} (h : z ≠ x) (f : y ⟶ z) (m : M) :
     rightPieceRetraction M x (MulOpposite.op (single y z f) • m) = 0 :=
   rightPieceSubtype_injective x (by
