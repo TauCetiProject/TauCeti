@@ -195,10 +195,12 @@ private noncomputable def conjDiscSphere : sphere (0 : ℂ) 1 ≃ₜ sphere (0 :
       Complex.conjLIE_apply, Complex.norm_conj]
 
 private theorem coe_conjDiscBall (z : closedBall (0 : ℂ) 1) :
-    (conjDiscBall z : ℂ) = conj (z : ℂ) := (rfl)
+    (conjDiscBall z : ℂ) = conj (z : ℂ) := by
+  simp [conjDiscBall]
 
 private theorem coe_conjDiscSphere (z : sphere (0 : ℂ) 1) :
-    (conjDiscSphere z : ℂ) = conj (z : ℂ) := (rfl)
+    (conjDiscSphere z : ℂ) = conj (z : ℂ) := by
+  simp [conjDiscSphere]
 
 private noncomputable def conjDiscTube :=
   (Homeomorph.refl (sphere (0 : ℂ) 1)).prodCongr conjDiscBall
@@ -286,12 +288,42 @@ namespace SphereSurgery
 variable {X : Type} [TopologicalSpace X] [T2Space X]
   {f : Circle → X} {Φ : SolidTorus → X} {Y : Type*} [TopologicalSpace Y]
 
+-- The same compatible tube/replacement/seam data is fixed once for all three consumers.
+omit [T2Space X] in
+private noncomputable def conjDiscReparametrize (h : IsSolidTorusNeighborhood f Φ)
+    (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y) :
+    SphereSurgery
+      ((solidTorusFramedSphere_injective h.isEmbedding.injective).comp
+        conjDiscTube.toEquiv.injective) Y :=
+  S.reparametrize conjDiscTube.toEquiv conjDiscReplacement conjDiscSeam
+    conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary
+
+omit [T2Space X] in
+private theorem conjDiscReparametrize_exteriorEmbedding (h : IsSolidTorusNeighborhood f Φ)
+    (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
+    (x : sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv)) :
+    (conjDiscReparametrize h S).exteriorEmbedding x =
+      S.exteriorEmbedding ⟨x, (Set.ext_iff.mp
+        (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion conjDiscTube.toEquiv
+          conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary
+          (solidTorusFramedSphere Φ)) (x : X)).mp x.property⟩ := by
+  exact S.reparametrize_exteriorEmbedding conjDiscTube.toEquiv conjDiscReplacement
+    conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary x
+
+omit [T2Space X] in
+private theorem conjDiscReparametrize_ballSphereEmbedding (h : IsSolidTorusNeighborhood f Φ)
+    (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
+    (p : closedBall (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
+    (conjDiscReparametrize h S).ballSphereEmbedding p =
+      S.ballSphereEmbedding (conjDiscReplacement p) := by
+  exact S.reparametrize_ballSphereEmbedding conjDiscTube.toEquiv conjDiscReplacement
+    conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary p
+
 private noncomputable def conjDiscSurgery (h : IsSolidTorusNeighborhood f Φ)
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y) :
     SphereSurgery
       (solidTorusFramedSphere_injective h.comp_conjDisc.isEmbedding.injective) Y := by
-  let S' := S.reparametrize conjDiscTube.toEquiv conjDiscReplacement conjDiscSeam
-    conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary
+  let S' := conjDiscReparametrize h S
   exact S'.congrFraming
     (hψ := solidTorusFramedSphere_injective h.comp_conjDisc.isEmbedding.injective)
     (conjDiscFraming_eq Φ).symm
@@ -302,8 +334,7 @@ private theorem conjDiscSurgery_exteriorEmbedding (h : IsSolidTorusNeighborhood 
     (x : sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc))) :
     (conjDiscSurgery h S).exteriorEmbedding x =
       S.exteriorEmbedding ⟨x, mem_originalFraming_exterior_of_conjDisc Φ x.property⟩ := by
-  let S' := S.reparametrize conjDiscTube.toEquiv conjDiscReplacement conjDiscSeam
-    conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary
+  let S' := conjDiscReparametrize h S
   let x' : sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv) :=
     ⟨x, (mem_conjDiscFraming_exterior_iff Φ (x : X)).mp x.property⟩
   calc
@@ -311,8 +342,7 @@ private theorem conjDiscSurgery_exteriorEmbedding (h : IsSolidTorusNeighborhood 
       S'.congrFraming_exteriorEmbedding
         (hψ := solidTorusFramedSphere_injective h.comp_conjDisc.isEmbedding.injective)
         (conjDiscFraming_eq Φ).symm x
-    _ = _ := S.reparametrize_exteriorEmbedding conjDiscTube.toEquiv conjDiscReplacement
-      conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary x'
+    _ = _ := conjDiscReparametrize_exteriorEmbedding h S x'
 
 omit [T2Space X] in
 private theorem conjDiscSurgery_ballSphereEmbedding (h : IsSolidTorusNeighborhood f Φ)
@@ -320,15 +350,13 @@ private theorem conjDiscSurgery_ballSphereEmbedding (h : IsSolidTorusNeighborhoo
     (p : closedBall (0 : ℂ) 1 × sphere (0 : ℂ) 1) :
     (conjDiscSurgery h S).ballSphereEmbedding p =
       S.ballSphereEmbedding (conjDiscReplacement p) := by
-  let S' := S.reparametrize conjDiscTube.toEquiv conjDiscReplacement conjDiscSeam
-    conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary
+  let S' := conjDiscReparametrize h S
   calc
     (conjDiscSurgery h S).ballSphereEmbedding p = S'.ballSphereEmbedding p :=
       S'.congrFraming_ballSphereEmbedding
         (hψ := solidTorusFramedSphere_injective h.comp_conjDisc.isEmbedding.injective)
         (conjDiscFraming_eq Φ).symm p
-    _ = _ := S.reparametrize_ballSphereEmbedding conjDiscTube.toEquiv conjDiscReplacement
-      conjDiscSeam conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary p
+    _ = _ := conjDiscReparametrize_ballSphereEmbedding h S p
 
 /-- Reflect the meridian-disc parametrization of a framed knot before reading its surgery as
 an actual Dehn filling. The existing neighbourhood reflection supplies the new neighbourhood;
