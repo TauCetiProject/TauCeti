@@ -57,7 +57,7 @@ on every finite cover (`TauCeti.even_finrank_ker_torusCauchyRiemannSobolevL_of_e
 and `1 < p < ∞`, the determinant sign of the canonical orientation of the operator of `C'` twisted
 by the restriction of `χ` is `s χ * s (χ + ι)`, where `s` are the twisted determinant signs of `C`
 (`TauCeti.torusTwistSign`); this is
-`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_signTwisted`, with the
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`, with the
 untwisted case `s' 0 = s 0 * s ι` as
 `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`. So the signs that
 `TauCeti.coverTwistSign` prescribes to the restricted characters of the double cover are its
@@ -85,7 +85,7 @@ hypotheses, so the statements apply to any choice of realization of the coeffici
 * `TauCeti.ker_torusCauchyRiemannSobolevL_eq_bot_iff_of_eq_map_ker`,
   `TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker`: the untwisted operator of the
   double cover, from the periodic and the `ι`-twisted kernels.
-* `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_signTwisted`: the
+* `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`: the
   determinant sign of a twisted operator of the double cover is the product of two twisted
   determinant signs of the torus.
 * `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`: the untwisted case,
@@ -277,23 +277,16 @@ private theorem eq_or_eq_add_of_quotientMapOfLE_eq {ι : Λ →+ ZMod 2}
     (hΛ' : Λ' = ι.ker.map Λ.subtype) (hΛ : Λ' ≤ Λ) {ω₀ : Λ} (hω₀ : ι ω₀ = 1) {x x' : ℂ ⧸ Λ'}
     (h : AddSubgroup.quotientMapOfLE hΛ x = AddSubgroup.quotientMapOfLE hΛ x') :
     x' = x ∨ x' = ((ω₀ : ℂ) : ℂ ⧸ Λ') + x := by
+  -- `x'` is the translate of `x` by a vector `g` of `Λ`, which lies in `Λ'` or differs from `ω₀`
+  -- by an element of `Λ'`.
+  obtain ⟨g, rfl⟩ := (AddSubgroup.quotientMapOfLE_eq_quotientMapOfLE_iff hΛ).1 h
   obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  obtain ⟨z', rfl⟩ := QuotientAddGroup.mk_surjective x'
-  rw [AddSubgroup.quotientMapOfLE_apply_mk, AddSubgroup.quotientMapOfLE_apply_mk,
-    QuotientAddGroup.eq] at h
-  -- `z' - z` lies in `Λ`; it lies in `Λ'` or differs from `ω₀` by an element of `Λ'`.
-  set g : Λ := ⟨-z + z', h⟩
+  rw [AddAction.Quotient.vadd_mk, vadd_eq_add, QuotientAddGroup.mk_add]
   have h2 : ∀ y : ZMod 2, y = 0 ∨ y = 1 := by decide
-  rcases h2 (ι g) with hg | hg
-  · left
-    rw [eq_comm, QuotientAddGroup.eq]
-    exact mem_of_apply_eq_zero hΛ' hg
-  · right
-    rw [← QuotientAddGroup.mk_add, eq_comm, QuotientAddGroup.eq]
-    have h' := mem_of_apply_eq_zero hΛ' (g := g - ω₀) (by rw [map_sub, hg, hω₀, sub_self])
-    convert h' using 1
-    simp only [g, AddSubgroup.coe_sub]
-    ring
+  refine (h2 (ι g)).imp (fun hg ↦ ?_) fun hg ↦ ?_
+  · rw [(QuotientAddGroup.eq_zero_iff _).2 (mem_of_apply_eq_zero hΛ' hg), zero_add]
+  · rw [QuotientAddGroup.eq_iff_sub_mem.2
+      (mem_of_apply_eq_zero hΛ' (g := g - ω₀) (by rw [map_sub, hg, hω₀, sub_self]))]
 
 omit [DiscreteTopology Λ'] in
 /-- The phase of the chosen lift of `ι` is periodic along `Λ' = ker ι`, so it is a function on the
@@ -388,27 +381,7 @@ private theorem detLineSign_restrictEigenspace_one_eq (hΛ : Λ' ≤ Λ) {a : �
     (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
     (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
     (SobolevSection.compLocalDiffeomorphL_injective (A := A') (B := A) (hf := hq) (hfs := hqs))
-    (torusZeroOnePullbackL_injective hΛ A A' p 0)
-    (ContinuousLinearMap.ext fun u ↦ by
-      have hu := hE ▸ LinearMap.mem_range_self _ u
-      rw [Module.End.mem_eigenspace_iff, one_smul] at hu
-      exact hu)
-    (ContinuousLinearMap.ext fun u ↦ by
-      have hu := hF ▸ LinearMap.mem_range_self _ u
-      rw [Module.End.mem_eigenspace_iff, one_smul] at hu
-      exact hu)
-    (fun x hx ↦ by
-      have hx' : x ∈ Module.End.eigenspace (σE : Module.End ℝ _) 1 := by
-        rw [Module.End.mem_eigenspace_iff, one_smul]
-        exact hx
-      rw [← hE] at hx'
-      exact hx')
-    (fun y hy ↦ by
-      have hy' : y ∈ Module.End.eigenspace (σF : Module.End ℝ _) 1 := by
-        rw [Module.End.mem_eigenspace_iff, one_smul]
-        exact hy
-      rw [← hF] at hy'
-      exact hy')
+    (torusZeroOnePullbackL_injective hΛ A A' p 0) hE hF
     (SobolevSection.compLocalDiffeomorphL_almostComplexStructure hq hqs)
     (torusZeroOnePullbackL_almostComplexStructure (hΛ := hΛ)) hAP hBP
   exact key.trans (congrArg Module.Ray.detLineSign
@@ -638,7 +611,7 @@ This is the sign that `TauCeti.coverTwistSign` prescribes to the restriction of 
 (`TauCeti.coverTwistSign_ker_domRestrict`). The case `χ = 0` is
 `TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`, applied here to the
 operator of `ℂ ⧸ Λ` twisted by `χ`, whose own twist by `ι` is its twist by `χ + ι`. -/
-theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_signTwisted
+theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict
     [IsZLattice ℝ Λ.toIntSubmodule] {ι χ : Λ →+ ZMod 2} (hΛ' : Λ' = ι.ker.map Λ.subtype)
     (hι : ι ≠ 0) (c : ℂ →L[ℝ] ℝ)
     (hc : ∀ g, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))

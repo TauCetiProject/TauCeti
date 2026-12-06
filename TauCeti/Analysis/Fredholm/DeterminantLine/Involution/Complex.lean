@@ -400,30 +400,27 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
     {J₀ : AlmostComplexStructure E₀} {J₀' : AlmostComplexStructure F₀} {A₀ B₀ : E₀ →L[ℝ] F₀}
     (hA₀ : IsComplexLinearMap J₀ J₀' (A₀ : E₀ →ₗ[ℝ] F₀)) (hA₀F : A₀.IsFredholm)
     (hK₀ : IsCompactOperator ⇑(B₀ - A₀)) {P : E₀ →L[ℝ] E} {Q : F₀ →L[ℝ] F}
-    (hP : Function.Injective P) (hQ : Function.Injective Q) (hPσ : σE.comp P = P)
-    (hQσ : σF.comp Q = Q) (hPr : ∀ x, σE x = x → x ∈ range P)
-    (hQr : ∀ y, σF y = y → y ∈ range Q) (hPJ : ∀ x, P (J₀ x) = J (P x))
+    (hP : Function.Injective P) (hQ : Function.Injective Q)
+    (hPr : LinearMap.range (P : E₀ →ₗ[ℝ] E) = eigenspace (σE : End ℝ E) 1)
+    (hQr : LinearMap.range (Q : F₀ →ₗ[ℝ] F) = eigenspace (σF : End ℝ F) 1)
+    (hPJ : ∀ x, P (J₀ x) = J (P x))
     (hQJ : ∀ y, Q (J₀' y) = J' (Q y)) (hAP : A.comp P = Q.comp A₀) (hBP : B.comp P = Q.comp B₀) :
     ((hA.restrictEigenspace hJE hJF hAσ 1).canonicalDetLineOrientation
         (hAF.restrictEigenspace_one hσE hσF hAσ)
         (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign =
       (hA₀.canonicalDetLineOrientation hA₀F hK₀).detLineSign := by
-  have hPm (x : E₀) : P x ∈ eigenspace (σE : End ℝ E) 1 := by
-    rw [mem_eigenspace_iff, one_smul]
-    exact congr($hPσ x)
-  have hQm (y : F₀) : Q y ∈ eigenspace (σF : End ℝ F) 1 := by
-    rw [mem_eigenspace_iff, one_smul]
-    exact congr($hQσ y)
+  have hPm (x : E₀) : P x ∈ eigenspace (σE : End ℝ E) 1 := hPr.le (LinearMap.mem_range_self _ x)
+  have hQm (y : F₀) : Q y ∈ eigenspace (σF : End ℝ F) 1 := hQr.le (LinearMap.mem_range_self _ y)
   -- `P` and `Q` are isomorphisms onto the `1`-eigenspaces.
   let e₁ : E₀ ≃L[ℝ] eigenspace (σE : End ℝ E) 1 := .ofBijective (P.codRestrict _ hPm)
     (LinearMap.ker_eq_bot.2 fun x x' h ↦ hP (congrArg Subtype.val h))
     (LinearMap.range_eq_top.2 fun y ↦ by
-      obtain ⟨x, hx⟩ := hPr y (by simpa using mem_eigenspace_iff.1 y.property)
+      obtain ⟨x, hx⟩ := hPr.ge y.property
       exact ⟨x, Subtype.ext hx⟩)
   let e₂ : F₀ ≃L[ℝ] eigenspace (σF : End ℝ F) 1 := .ofBijective (Q.codRestrict _ hQm)
     (LinearMap.ker_eq_bot.2 fun y y' h ↦ hQ (congrArg Subtype.val h))
     (LinearMap.range_eq_top.2 fun y ↦ by
-      obtain ⟨x, hx⟩ := hQr y (by simpa using mem_eigenspace_iff.1 y.property)
+      obtain ⟨x, hx⟩ := hQr.ge y.property
       exact ⟨x, Subtype.ext hx⟩)
   have he₁ (x : E₀) : (e₁ x : E) = P x := rfl
   have he₂ (y : F₀) : (e₂ y : F) = Q y := rfl

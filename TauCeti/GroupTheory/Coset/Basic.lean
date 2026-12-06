@@ -83,7 +83,9 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of `H`.
 `Subgroup.finite_image_mk_of_inv_mul_mem` passes finiteness of the image of a set in `G ⧸ K` to
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
-`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto,
+`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto; for normal `K`,
+`Subgroup.quotientMapOfLE_smul` and `Subgroup.quotientMapOfLE_eq_quotientMapOfLE_iff` say that
+`K` acts on its fibres by left multiplication, transitively;
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -245,6 +247,34 @@ coset of `H`. -/
 theorem quotientMapOfLE_surjective {G : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K) :
     Function.Surjective (quotientMapOfLE hHK) := fun q ↦
   QuotientGroup.induction_on q fun g ↦ ⟨g, rfl⟩
+
+/-- For `H ≤ K` with `K` normal, left multiplication by an element of `K` preserves the fibres of
+the map `G / H → G / K`. -/
+@[to_additive /-- For `H ≤ K` with `K` normal, left addition of an element of `K` preserves the
+fibres of the map `G / H → G / K`. -/]
+theorem quotientMapOfLE_smul {G : Type*} [Group G] {H K : Subgroup G} [hK : K.Normal]
+    (hHK : H ≤ K) {g : G} (hg : g ∈ K) (x : G ⧸ H) :
+    quotientMapOfLE hHK (g • x) = quotientMapOfLE hHK x := by
+  induction x using QuotientGroup.induction_on with | H z => ?_
+  rw [MulAction.Quotient.smul_mk, quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk,
+    QuotientGroup.eq, smul_eq_mul, mul_inv_rev]
+  exact hK.conj_mem' _ (K.inv_mem hg) z
+
+/-- For `H ≤ K` with `K` normal, `K` acts transitively on each fibre of the map
+`G / H → G / K` by left multiplication: two cosets of `H` lie over the same coset of `K` exactly
+when an element of `K` moves one to the other. -/
+@[to_additive /-- For `H ≤ K` with `K` normal, `K` acts transitively on each fibre of the map
+`G / H → G / K` by left addition. -/]
+theorem quotientMapOfLE_eq_quotientMapOfLE_iff {G : Type*} [Group G] {H K : Subgroup G}
+    [hK : K.Normal] (hHK : H ≤ K) {x x' : G ⧸ H} :
+    quotientMapOfLE hHK x = quotientMapOfLE hHK x' ↔ ∃ g : K, (g : G) • x = x' := by
+  refine ⟨fun h ↦ ?_, fun ⟨g, hg⟩ ↦ hg ▸ (quotientMapOfLE_smul hHK g.property x).symm⟩
+  induction x using QuotientGroup.induction_on with | H z => ?_
+  induction x' using QuotientGroup.induction_on with | H z' => ?_
+  rw [quotientMapOfLE_apply_mk, quotientMapOfLE_apply_mk, QuotientGroup.eq] at h
+  -- `z' = (z * (z⁻¹ * z') * z⁻¹) * z`, and the first factor lies in `K` since `K` is normal.
+  refine ⟨⟨z * (z⁻¹ * z') * z⁻¹, hK.conj_mem _ h z⟩, ?_⟩
+  rw [MulAction.Quotient.smul_mk, smul_eq_mul, inv_mul_cancel_right, mul_inv_cancel_left]
 
 /-- Each fibre of the map `G / H → G / K`, for `H ≤ K`, has cardinality `[K : H]`.
 No finiteness or normality assumption on either subgroup is needed. -/

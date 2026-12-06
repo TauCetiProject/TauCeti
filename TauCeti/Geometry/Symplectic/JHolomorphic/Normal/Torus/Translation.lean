@@ -186,18 +186,22 @@ def torusOneFormSobolevEquiv :
     contMDiff_torusOneFormEquiv
 
 omit [FiniteDimensional ℂ F] in
+/-- `oneFormModelEquiv` reads a one-form through its values on the basis `1`, `i` of `ℂ`. -/
+private theorem oneFormModelEquiv_apply (θ : ℂ →L[ℝ] F) :
+    oneFormModelEquiv F θ = ![θ 1, θ Complex.I] := by
+  funext i
+  -- `ContinuousLinearEquiv.piRing` evaluates at the standard basis vectors, and the inverse of
+  -- `Module.Basis.equivFunL` is that of `Module.Basis.equivFun`, both by definition.
+  change θ (Complex.basisOneI.equivFun.symm (Pi.single i 1)) = _
+  rw [Basis.equivFun_symm_single, Complex.coe_basisOneI]
+  fin_cases i <;> rfl
+
+omit [FiniteDimensional ℂ F] in
 /-- `torusOneFormEquiv` reads a one-form through its values on the basis `1`, `i` of `ℂ`. -/
 private theorem torusOneFormEquiv_apply (x : ℂ ⧸ Λ) (θ : ℂ →L[ℝ] F) :
-    torusOneFormEquiv Λ F x θ = ![θ 1, θ Complex.I] := by
-  have h (j : Fin 2) :
-      Complex.basisOneI.equivFunL.symm (Pi.single j 1) = Complex.basisOneI j := by
-    rw [ContinuousLinearEquiv.symm_apply_eq]
-    ext k
-    fin_cases j <;> fin_cases k <;> simp [Module.Basis.equivFunL]
-  change oneFormModelEquiv F θ = _
-  funext i
-  fin_cases i <;> simp [oneFormModelEquiv, ContinuousLinearEquiv.piRing,
-    LinearMap.toContinuousLinearMap, LinearEquiv.piRing, LinearMap.lsum, h]
+    torusOneFormEquiv Λ F x θ = ![θ 1, θ Complex.I] :=
+  -- `torusOneFormEquiv Λ F x` is `oneFormModelEquiv F` by definition.
+  oneFormModelEquiv_apply θ
 
 variable {A p k} in
 /-- **Representatives of one-forms as sections of a trivial bundle.** A one-form `θ` represents a
@@ -250,27 +254,12 @@ theorem torusOneFormSobolevEquiv_torusOneFormTranslateL (a : ℂ ⧸ Λ)
 theorem SobolevSection.Represents.torusOneFormTranslateL (a : ℂ ⧸ Λ)
     {w : SobolevSection A.tangentHom volume p k} {θ : ℂ ⧸ Λ → ℂ →L[ℝ] F} (hθ : w.Represents θ) :
     (torusOneFormTranslateL A p k a w).Represents fun x ↦ θ (a + x) := by
-  have h₁ : (torusOneFormSobolevEquiv A p k w).Represents fun x ↦ torusOneFormEquiv Λ F x (θ x) :=
-    fun i ↦ by
-      have h := chartValueL_bundleMapL_ae_coord
-        (h := A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F))
-        (hΦ := contMDiff_torusOneFormEquiv) hθ i
-      rwa [← bundleEquivL_apply] at h
-  have h₂ := Represents.compDiffeomorphL (A := A.tangentHom.ofBaseSet
-    (A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F)))
-    (φ := Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) h₁
-  intro i
-  have h₃ := chartValueL_bundleEquivL_symm_ae_coord (Φ := torusOneFormEquiv Λ F)
-    (hΦ := contMDiff_torusOneFormEquiv) h₂ i
-  -- `torusOneFormEquiv Λ F x` is the same equivalence at every point.
-  have hθ' : (fun x ↦ (torusOneFormEquiv Λ F x).symm
-      (((fun x ↦ torusOneFormEquiv Λ F x (θ x)) ∘ Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a) x)) =
-        fun x ↦ θ (a + x) :=
-    funext fun x ↦ by
-      rw [Function.comp_apply, Diffeomorph.constVAdd_apply, vadd_eq_add]
-      exact (torusOneFormEquiv Λ F x).symm_apply_apply (θ (a + x))
-  rw [hθ'] at h₃
-  exact h₃
+  have hθa : (fun x ↦ ![θ (a + x) 1, θ (a + x) Complex.I]) =
+      (fun x ↦ ![θ x 1, θ x Complex.I]) ∘ Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ a :=
+    funext fun x ↦ by rw [Function.comp_apply, Diffeomorph.constVAdd_apply, vadd_eq_add]
+  rw [← represents_torusOneFormSobolevEquiv_iff, torusOneFormSobolevEquiv_torusOneFormTranslateL,
+    hθa]
+  exact (represents_torusOneFormSobolevEquiv_iff.2 hθ).compDiffeomorphL
 
 /-- The translate of `w` by `a` is the Sobolev one-form represented by `x ↦ θ (a + x)`, for any
 one-form `θ` representing `w`. -/

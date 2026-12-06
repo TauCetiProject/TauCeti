@@ -97,28 +97,12 @@ private abbrev deck (g : Λ) : (ℂ ⧸ Λ') ≃ₘ⟮𝓘(ℝ, ℂ), 𝓘(ℝ, 
   Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ ((g : ℂ) : ℂ ⧸ Λ')
 
 omit [DiscreteTopology Λ] in
-/-- The deck translations preserve the fibres of the covering map. -/
-private theorem quotientMapOfLE_deck (g : Λ) (x : ℂ ⧸ Λ') :
-    AddSubgroup.quotientMapOfLE hΛ (deck g x) = AddSubgroup.quotientMapOfLE hΛ x := by
+/-- The deck translation by `g` is the translation `x ↦ g +ᵥ x` by the vector `g`, through which
+`ℂ` acts on the fibres of the covering map (`AddSubgroup.quotientMapOfLE_vadd`). -/
+private theorem deck_apply (g : Λ) (x : ℂ ⧸ Λ') : deck g x = (g : ℂ) +ᵥ x := by
   obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [Diffeomorph.constVAdd_apply, vadd_eq_add, ← QuotientAddGroup.mk_add,
-    AddSubgroup.quotientMapOfLE_apply_mk, AddSubgroup.quotientMapOfLE_apply_mk,
-    QuotientAddGroup.eq]
-  simp
-
-omit [DiscreteTopology Λ] in
-/-- The deck translations act transitively on the fibres of the covering map. -/
-private theorem exists_deck_eq {x x' : ℂ ⧸ Λ'}
-    (h : AddSubgroup.quotientMapOfLE hΛ x = AddSubgroup.quotientMapOfLE hΛ x') :
-    ∃ g : Λ, deck g x = x' := by
-  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  obtain ⟨z', rfl⟩ := QuotientAddGroup.mk_surjective x'
-  rw [AddSubgroup.quotientMapOfLE_apply_mk, AddSubgroup.quotientMapOfLE_apply_mk,
-    QuotientAddGroup.eq] at h
-  refine ⟨⟨_, h⟩, ?_⟩
-  rw [Diffeomorph.constVAdd_apply, vadd_eq_add, ← QuotientAddGroup.mk_add]
-  congr 1
-  ring
+  rw [Diffeomorph.constVAdd_apply, vadd_eq_add, AddAction.Quotient.vadd_mk, vadd_eq_add,
+    QuotientAddGroup.mk_add]
 
 /-! ### Sections -/
 
@@ -140,8 +124,11 @@ theorem mem_range_compLocalDiffeomorphL_quotientMapOfLE_iff {w : SobolevSection 
         (Diffeomorph.constVAdd 𝓘(ℝ, ℂ) ∞ ((g : ℂ) : ℂ ⧸ Λ')) volume p k w = w :=
   -- A discrete subgroup of `ℂ` is countable.
   have : Countable Λ := TopologicalSpace.separableSpace_iff_countable.1 inferInstance
-  mem_range_compLocalDiffeomorphL_iff _ _ (quotientMapOfLE_deck hΛ) fun _ _ h ↦
-    exists_deck_eq hΛ h
+  -- The deck translations preserve the fibres of the covering map and act transitively on them.
+  mem_range_compLocalDiffeomorphL_iff _ _ (g := deck)
+    (fun g x ↦ by rw [deck_apply]; exact AddSubgroup.quotientMapOfLE_vadd hΛ g.property x)
+    fun _ _ h ↦ by
+      simpa only [deck_apply] using (AddSubgroup.quotientMapOfLE_eq_quotientMapOfLE_iff hΛ).1 h
 
 end SobolevSection
 
@@ -314,12 +301,7 @@ theorem mem_range_torusZeroOnePullbackL_iff {w : zeroOneSobolevSections A' volum
   · rintro ⟨u, rfl⟩ g
     rw [hT, ContinuousLinearMap.coe_coe, coe_torusZeroOnePullbackL,
       torusOneFormSobolevEquiv_torusOneFormPullbackL]
-    exact congr($(SobolevSection.compDiffeomorphL_comp_compLocalDiffeomorphL_of_comp_eq
-      (A := A'.tangentHom.ofBaseSet (A'.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → ℂ)))
-      (B := A.tangentHom.ofBaseSet (A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → ℂ)))
-      (μ := volume) (p := p) (k := k) (hf := AddSubgroup.isLocalDiffeomorph_quotientMapOfLE Λ' hΛ)
-      (hfs := AddSubgroup.quotientMapOfLE_surjective hΛ) (quotientMapOfLE_deck hΛ g))
-        (torusOneFormSobolevEquiv A p k u))
+    exact (SobolevSection.mem_range_compLocalDiffeomorphL_quotientMapOfLE_iff hΛ).1 ⟨_, rfl⟩ g
   · intro h
     obtain ⟨v, hv⟩ := (SobolevSection.mem_range_compLocalDiffeomorphL_quotientMapOfLE_iff hΛ
       (A := A.tangentHom.ofBaseSet (A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → ℂ)))
@@ -345,21 +327,16 @@ theorem range_torusZeroOnePullbackL_eq_eigenspace {a : ℂ ⧸ Λ'}
       zeroOneSobolevSections A volume p k →ₗ[ℝ] zeroOneSobolevSections A' volume p k) =
       Module.End.eigenspace (torusZeroOneTranslateL A' p k a :
         Module.End ℝ (zeroOneSobolevSections A' volume p k)) 1 := by
+  have hvadd (g : Λ) : (g : ℂ) +ᵥ (0 : ℂ ⧸ Λ') = (g : ℂ) := by
+    rw [← QuotientAddGroup.mk_zero, AddAction.Quotient.vadd_mk, vadd_eq_add, add_zero]
   -- The translations by the vectors of `Λ` are the identity and the translation by `a`.
   have hdeck (g : Λ) : ((g : ℂ) : ℂ ⧸ Λ') = 0 ∨ ((g : ℂ) : ℂ ⧸ Λ') = a := by
-    refine (hfib 0 _ ?_).imp id fun h ↦ h.trans (add_zero a)
-    rw [← QuotientAddGroup.mk_zero, AddSubgroup.quotientMapOfLE_apply_mk,
-      AddSubgroup.quotientMapOfLE_apply_mk, QuotientAddGroup.eq]
-    simp
+    simpa only [hvadd, add_zero] using
+      hfib 0 _ (AddSubgroup.quotientMapOfLE_vadd hΛ g.property 0).symm
   -- Since the translation by `a` preserves the fibres, `a` is the class of a vector of `Λ`.
   obtain ⟨g₀, rfl⟩ : ∃ g₀ : Λ, ((g₀ : ℂ) : ℂ ⧸ Λ') = a := by
-    obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective a
-    have h : AddSubgroup.quotientMapOfLE hΛ ((z : ℂ) : ℂ ⧸ Λ') =
-        AddSubgroup.quotientMapOfLE hΛ ((0 : ℂ) : ℂ ⧸ Λ') := by
-      simpa using hqa 0
-    rw [AddSubgroup.quotientMapOfLE_apply_mk, AddSubgroup.quotientMapOfLE_apply_mk,
-      QuotientAddGroup.eq] at h
-    exact ⟨⟨z, by simpa using h⟩, rfl⟩
+    obtain ⟨g₀, hg₀⟩ := (AddSubgroup.quotientMapOfLE_eq_quotientMapOfLE_iff hΛ).1 (hqa 0).symm
+    exact ⟨g₀, by rw [← hvadd, hg₀, add_zero]⟩
   ext w
   rw [mem_range_torusZeroOnePullbackL_iff, Module.End.mem_eigenspace_iff, one_smul]
   refine ⟨fun h ↦ h g₀, fun h g ↦ ?_⟩
