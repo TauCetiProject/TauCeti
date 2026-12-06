@@ -245,6 +245,12 @@ theorem familySign_apply (x : H.Generator) (z : Basepoint) :
     familySign A s x z = s.sign x x (A z) :=
   (rfl)
 
+/-- The sign of the constant family of the whole surface at any basepoint is the sign of the
+surface. -/
+theorem familySign_one_apply (x : H.Generator) (z : Basepoint) :
+    familySign (fun _ => 1) s x z = surfaceSign s x := by
+  rw [familySign_apply, surfaceSign_apply]
+
 /-- When the domains of the family are periodic in the diagram with its basepoints forgotten,
 their signs at two generators joined by a domain agree. -/
 theorem familySign_eq_of_isDomainBetween (hA : ∀ z, A z ∈ H.unpointed.periodicDomains)
@@ -259,15 +265,6 @@ theorem familySign_coboundary (g : H.Generator → ℤˣ) :
     familySign A (coboundary H.unpointed g) = 1 :=
   funext fun x => funext fun _ => by
     rw [familySign_apply, sign_coboundary_self, Pi.one_apply, Pi.one_apply]
-
-/-- Removing from a domain from `x` to `y` a combination of periodic domains of the diagram with
-its basepoints forgotten gives a domain from `x` to `y`. -/
-private theorem isDomainBetween_sub_sum_smul [Fintype Basepoint]
-    (hA : ∀ z, A z ∈ H.unpointed.periodicDomains) (hD : H.IsDomainBetween x y D)
-    (c : Basepoint → ℤ) : H.IsDomainBetween x y (D - ∑ z, c z • A z) := by
-  rw [sub_eq_add_neg]
-  exact hD.add ((H.mem_periodicDomains_unpointed_iff y).mp
-    (sum_mem fun z _ => zsmul_mem (hA z) _)).neg
 
 /-- When `A z` has multiplicity one at `z` and zero at the other basepoints, removing from a
 domain `D` the combination `∑_z n_z(D) A(z)` leaves a domain with multiplicity zero at every
@@ -295,7 +292,8 @@ theorem sign_eq_sign_restrict_mul_prod_zpow (hD : H.IsDomainBetween x y D) :
         ∏ z, familySign A s y z ^ D (H.basepoint z) := by
   simp only [familySign_apply]
   conv_lhs => rw [← sub_add_cancel D (∑ z, D (H.basepoint z) • A z)]
-  rw [s.sign_add (H.isDomainBetween_unpointed.mpr (isDomainBetween_sub_sum_smul hA hD _))
+  rw [s.sign_add (H.isDomainBetween_unpointed.mpr
+        (hD.sub_sum_smul_of_mem_periodicDomains_unpointed (fun z _ => hA z) _))
       isEmptyElim
       (isDomainBetween_of_mem_periodicDomains (sum_mem fun z _ => zsmul_mem (hA z) _) y)
       isEmptyElim,
@@ -335,9 +333,10 @@ noncomputable def extendFamily :
           simp only [Pi.add_apply, add_smul, sum_add_distrib]
           abel
         rw [ite_eq_left (hD.add hE), ite_eq_left hD, ite_eq_left hE, h,
-          p.1.sign_add (isDomainBetween_sub_sum_smul hA hD _)
+          p.1.sign_add (hD.sub_sum_smul_of_mem_periodicDomains_unpointed (fun z _ => hA z) _)
             (sub_sum_smul_apply_basepoint_eq_zero hA' D)
-            (isDomainBetween_sub_sum_smul hA hE _) (sub_sum_smul_apply_basepoint_eq_zero hA' E)]
+            (hE.sub_sum_smul_of_mem_periodicDomains_unpointed (fun z _ => hA z) _)
+            (sub_sum_smul_apply_basepoint_eq_zero hA' E)]
         simp only [Pi.add_apply, zpow_add, prod_mul_distrib]
         exact mul_mul_mul_comm _ _ _ _
       sign_eq_one h := ite_eq_right fun hD => h ⟨H.isDomainBetween_unpointed.mpr hD, isEmptyElim⟩ }
@@ -432,7 +431,8 @@ private theorem ker_prod_eq_range_coboundary_unpointed [Finite Basepoint] (x : H
     ⟨h₁ x, congr_fun h₂ x⟩⟩
   · obtain ⟨D, hD⟩ := hx y
     -- Remove the copies of the domains of the family.
-    rw [← character_eq_of_isDomainBetween _ (isDomainBetween_sub_sum_smul hA hD _)
+    rw [← character_eq_of_isDomainBetween _
+      (hD.sub_sum_smul_of_mem_periodicDomains_unpointed (fun z _ => hA z) _)
       (sub_sum_smul_apply_basepoint_eq_zero hA' D), h₁]
   · obtain ⟨D, hD⟩ := hx y
     rw [← familySign_eq_of_isDomainBetween s hA hD, h₂, Pi.one_apply]
@@ -519,15 +519,22 @@ noncomputable def extend : H.CoherentSigns × ℤˣ →* H.unpointed.CoherentSig
   (extendFamily (A := fun _ => 1) (fun _ => H.one_mem_periodicDomains_unpointed)
     one_apply_basepoint).comp ((MonoidHom.id _).prodMap (Pi.constMonoidHom Basepoint ℤˣ))
 
+/-- The extension through the basepoint `z` with the sign `ε` for the surface is the extension
+along the whole surface with the sign `ε` for every basepoint; this unfolds the definition. -/
+private theorem extend_apply (p : H.CoherentSigns × ℤˣ) :
+    letI := Fintype.ofSubsingleton z
+    extend z p = extendFamily (A := fun _ => 1) (fun _ => H.one_mem_periodicDomains_unpointed)
+      one_apply_basepoint (p.1, fun _ => p.2) :=
+  rfl
+
 /-- The sign of a domain in the extension through the basepoint `z` of a coherent sign system `s₀`
 with the sign `ε` for the surface. -/
 theorem sign_extend_of_isDomainBetween (p : H.CoherentSigns × ℤˣ) (hD : H.IsDomainBetween x y D) :
     (extend z p).sign x y D =
       p.1.sign x y (D - D (H.basepoint z) • 1) * p.2 ^ D (H.basepoint z) := by
   let := Fintype.ofSubsingleton z
-  rw [extend, MonoidHom.comp_apply, sign_extendFamily_of_isDomainBetween _ _ _ hD,
-    Fintype.sum_subsingleton _ z, Fintype.prod_subsingleton _ z]
-  rfl
+  rw [extend_apply, sign_extendFamily_of_isDomainBetween _ _ _ hD, Fintype.sum_subsingleton _ z,
+    Fintype.prod_subsingleton _ z]
 
 /-- The extension through the basepoint `z` with the sign `ε` for the surface gives the whole
 surface the sign `ε` at every generator. -/
@@ -539,10 +546,9 @@ theorem sign_extend_self_one (p : H.CoherentSigns × ℤˣ) (x : H.Generator) :
 
 /-- The extension through the basepoint of a coherent sign system restricts to it. -/
 @[simp]
-theorem restrict_extend (p : H.CoherentSigns × ℤˣ) : restrict (extend z p) = p.1 :=
+theorem restrict_extend (p : H.CoherentSigns × ℤˣ) : restrict (extend z p) = p.1 := by
   let := Fintype.ofSubsingleton z
-  restrict_extendFamily (fun _ => H.one_mem_periodicDomains_unpointed) one_apply_basepoint
-    (p.1, fun _ => p.2)
+  rw [extend_apply, restrict_extendFamily]
 
 /-- The extension through the basepoint with the sign `ε` for the surface gives the surface the
 sign `ε` at every generator. -/
@@ -610,7 +616,9 @@ theorem quotientRangeCoboundaryUnpointedEquiv_mk (x : H.Generator)
       (character x (restrict s), surfaceSign s x) := by
   rw [quotientRangeCoboundaryUnpointedEquiv, MulEquiv.trans_apply,
     quotientRangeCoboundaryFamilySignEquiv_mk]
-  rfl
+  simp only [MulEquiv.prodCongr, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_mk, Equiv.prodCongr_apply,
+    EquivLike.coe_coe, MulEquiv.coe_refl, Prod.map_apply, id_eq, MulEquiv.piUnique_apply,
+    familySign_one_apply]
 
 /-- The inverse of the classification sends a character `ψ` and a sign `ε` to the class of the
 extension through the basepoint of the coherent sign system `ofCharacter r ψ`, for any reference

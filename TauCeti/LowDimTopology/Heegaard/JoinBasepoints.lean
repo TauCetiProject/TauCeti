@@ -372,7 +372,8 @@ theorem exists_isDomainBetween_joinBasepoints_iff [Finite Basepoint]
   obtain ⟨D', hD'⟩ := H.exists_comp_joinRegion_eq_iff (D := D - E).2 fun z z' => by
     simp [hEz]
   exact ⟨D', (isDomainBetween_mapRegion_iff _ _ _).2
-    (hD' ▸ hD.sub_sum_smul_alphaComponentDomain_basepoint _)⟩
+    (hD' ▸ hD.sub_sum_smul_of_mem_periodicDomains_unpointed
+      (fun z _ => H.alphaComponentDomain_mem_periodicDomains_unpointed _) _)⟩
 
 /-! ### Maslov indices -/
 

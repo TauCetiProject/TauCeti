@@ -681,6 +681,16 @@ theorem mem_periodicDomains_unpointed_iff (x : H.Generator) {E : Region → ℤ}
 theorem one_mem_periodicDomains_unpointed : (1 : Region → ℤ) ∈ H.unpointed.periodicDomains :=
   ⟨isEmptyElim, by simp, by simp⟩
 
+/-- Removing from a domain from `x` to `y` a combination of periodic domains of the diagram with
+its basepoints forgotten gives a domain from `x` to `y`. -/
+theorem IsDomainBetween.sub_sum_smul_of_mem_periodicDomains_unpointed {x y : H.Generator}
+    {D : Region → ℤ} {ι : Type*} {s : Finset ι} {A : ι → Region → ℤ}
+    (hD : H.IsDomainBetween x y D) (hA : ∀ i ∈ s, A i ∈ H.unpointed.periodicDomains)
+    (c : ι → ℤ) : H.IsDomainBetween x y (D - ∑ i ∈ s, c i • A i) := by
+  rw [sub_eq_add_neg]
+  exact hD.add ((H.mem_periodicDomains_unpointed_iff y).mp
+    (sum_mem fun i hi => zsmul_mem (hA i hi) _)).neg
+
 variable (H) in
 /-- The supplied region incidence system is weakly admissible when every nonzero periodic domain
 has both positive and negative coefficients. Interpreting this for a geometric diagram requires
