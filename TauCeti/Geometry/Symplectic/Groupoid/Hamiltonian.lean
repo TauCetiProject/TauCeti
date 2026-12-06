@@ -231,7 +231,7 @@ theorem isMultiplicativeAction (h : σ.IsEquivariantMomentMap μ)
   have := h.isLieGroupoidAction
   set f := CotangentGroupoid.momentHom μ h.apply_smul
   have hf := CotangentGroupoid.contMDiff_momentHom h.toIsMomentMap h.apply_smul
-  have hμ := ActionGroupoid.contMDiff_objEquiv_comp (G := G) hf
+  have hμ := ActionGroupoid.contMDiff_objEquiv (G := G) hf
   let := IsLieGroupoid.actionDomainChartedSpace 𝓘(ℝ, CoadjointModule I G)
     (I.prod 𝓘(ℝ, CoadjointModule I G)) hμ
   have := IsLieGroupoid.isManifold_actionDomain 𝓘(ℝ, CoadjointModule I G)

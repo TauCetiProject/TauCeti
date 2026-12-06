@@ -49,7 +49,7 @@ action, `TauCeti.ActionGroupoid.isProperMap_source_target_iff` makes it a proper
 
 * `TauCeti.ActionGroupoid.contMDiff_objects_iff`, `TauCeti.ActionGroupoid.contMDiff_arrows_iff`:
   the `C^n` maps into the objects and into the arrows; in particular a `C^n` map into `X` is `C^n`
-  into the objects (`TauCeti.ActionGroupoid.contMDiff_objEquiv_comp`).
+  into the objects (`TauCeti.ActionGroupoid.contMDiff_objEquiv`).
 * `TauCeti.ActionGroupoid.isLocalDiffeomorph_source` and
   `TauCeti.ActionGroupoid.isLocalDiffeomorph_target`: source and target are `C^n` local
   diffeomorphisms; so is the point underlying the source
@@ -120,7 +120,7 @@ theorem contMDiff_objects_iff {f : N → ActionCategory G X} :
 
 variable {I n G X} in
 /-- A `C^n` map into `X`, read in the objects of the action category, is `C^n`. -/
-theorem contMDiff_objEquiv_comp {f : N → X} (hf : ContMDiff I' I n f) :
+theorem contMDiff_objEquiv {f : N → X} (hf : ContMDiff I' I n f) :
     ContMDiff I' I n fun z ↦ objEquiv G X (f z) :=
   (contMDiff_objects_iff I n).2 hf
 
