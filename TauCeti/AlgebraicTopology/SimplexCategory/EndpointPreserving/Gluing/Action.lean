@@ -102,30 +102,6 @@ private theorem tensor_gluing_map_of (A : SimplexCategory)
       gluingInr_apply, Fin.val_mk] at h
     exact h.symm
 
--- Mathlib's `AugmentedSimplexCategory.tensorHom` computes directly on `.star` and
--- `WithInitial.of` constructors, so whiskering reduces to `inclusion.map` or `tensorHomOf`.
-private theorem inclusion_map_tensorLeft_star {X Y : SimplexCategory} (f : X ⟶ Y) :
-    (.star : AugmentedSimplexCategory) ◁ inclusion.map f = inclusion.map f := rfl
-
-private theorem inclusion_map_tensorRight_star {X Y : SimplexCategory} (f : X ⟶ Y) :
-    inclusion.map f ▷ (.star : AugmentedSimplexCategory) = inclusion.map f := rfl
-
-private theorem inclusion_map_tensorRight_of (A : SimplexCategory) {X Y : SimplexCategory}
-    (f : X ⟶ Y) :
-    inclusion.map f ▷ WithInitial.of A = inclusion.map (tensorHomOf f (𝟙 A)) := rfl
-
-private theorem inclusion_map_eq_of_eqToHom_comp {X Y U V : SimplexCategory}
-    {A B : AugmentedSimplexCategory}
-    {k : A ⟶ B} {f : X ⟶ Y} {g : U ⟶ V}
-    (hX : X = U) (hY : Y = V) (hA : A = inclusion.obj U) (hB : B = inclusion.obj V)
-    (hk : k ≍ inclusion.map f)
-    (hg : eqToHom hX ≫ g = f ≫ eqToHom hY) :
-    k = eqToHom hA ≫ inclusion.map g ≫ eqToHom hB.symm := by
-  subst hX hY hA hB
-  simp only [eqToHom_refl, Category.id_comp, Category.comp_id] at hg ⊢
-  rw [hg]
-  exact eq_of_heq hk
-
 /-- Left ordinal sum after forgetting bottom preservation is endpoint gluing
 with the fixed ordinal of cuts. The fixed augmented ordinal may be empty. -/
 theorem forgetBot_comp_tensorLeft_eq_gluing (A : AugmentedSimplexCategory) :
@@ -162,6 +138,16 @@ private theorem ordinalSumRightObj_eq_gluing_of (A : SimplexCategory) (X : TopPr
   ext
   simp [Nat.add_assoc]
 
+-- The gluing-boundary identification preserves the value of every vertex in either block.
+private theorem castOrderIso_gluing_cast (A : SimplexCategory) (X : TopPreserving)
+    (i : Fin ((X.obj.len + 1) + (A.len + 1))) :
+    (Fin.castOrderIso (congrArg (fun t : SimplexCategory ↦ t.len + 1)
+        (ordinalSumRightObj_eq_gluing_of A X))).toOrderEmbedding.toOrderHom
+          (i.cast (Nat.succ_add X.obj.len (A.len + 1))) =
+        (⟨i.val, by have := i.isLt; omega⟩ : Fin (X.obj.len + (A.len + 1) + 1)) := by
+  apply Fin.ext
+  simp [Fin.castOrderIso]
+
 private theorem eqToHom_comp_gluing_map_of (A : SimplexCategory)
     {X Y : TopPreserving} (f : X ⟶ Y) :
     eqToHom (ordinalSumRightObj_eq_gluing_of A X) ≫
@@ -178,12 +164,7 @@ private theorem eqToHom_comp_gluing_map_of (A : SimplexCategory)
       (EndpointGluing.gluingInl_map f (𝟙 (BotPreserving.mk (A.len + 1))))
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       gluingInl_apply] at h
-    have hi : (Fin.castOrderIso (congrArg (fun t : SimplexCategory ↦ t.len + 1)
-        (ordinalSumRightObj_eq_gluing_of A X))).toOrderEmbedding.toOrderHom
-          ((j.castAdd (A.len + 1)).cast (Nat.succ_add X.obj.len (A.len + 1))) =
-        (⟨j.val, by omega⟩ : Fin (X.obj.len + (A.len + 1) + 1)) := by
-      apply Fin.ext
-      simp [Fin.castOrderIso]
+    have hi := castOrderIso_gluing_cast A X (j.castAdd (A.len + 1))
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       _root_.SimplexCategory.eqToHom_toOrderHom, tensorHomOf_apply_castAdd]
     rw [hi]
@@ -196,17 +177,13 @@ private theorem eqToHom_comp_gluing_map_of (A : SimplexCategory)
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       gluingInr_apply, Fin.val_mk, WideSubcategory.id_def, id_toOrderHom,
       OrderHom.id_coe, id_eq, Fin.val_succ] at h
-    have hi : (Fin.castOrderIso (congrArg (fun t : SimplexCategory ↦ t.len + 1)
-        (ordinalSumRightObj_eq_gluing_of A X))).toOrderEmbedding.toOrderHom
-          ((j.natAdd (X.obj.len + 1)).cast (Nat.succ_add X.obj.len (A.len + 1))) =
-        (⟨X.obj.len + (j.val + 1), by omega⟩ : Fin (X.obj.len + (A.len + 1) + 1)) := by
-      apply Fin.ext
-      simp [Fin.castOrderIso]
-      omega
+    have hi := castOrderIso_gluing_cast A X (j.natAdd (X.obj.len + 1))
     simp only [comp_toOrderHom, OrderHom.comp_coe, Function.comp_apply,
       _root_.SimplexCategory.eqToHom_toOrderHom, tensorHomOf_apply_natAdd, id_toOrderHom,
       OrderHom.id_coe, id_eq]
-    rw [hi, h]
+    rw [hi]
+    simp only [Fin.val_natAdd, Nat.add_comm, Nat.add_left_comm] at h ⊢
+    rw [h]
     simp only [OrderEmbedding.toOrderHom_coe, OrderIso.coe_toOrderEmbedding,
       Fin.castOrderIso_apply, Fin.val_cast, Fin.val_natAdd]
     omega

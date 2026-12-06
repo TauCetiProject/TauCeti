@@ -54,10 +54,13 @@ theorem plusOrdinal_map_whiskerLeft_mixed (p : plus ⟶ minus)
   obtain ⟨p', hp'⟩ := postcomp_f_obj_bijective.surjective p
   rw [postcomp_obj] at hp'
   subst hp'
+  -- Reassociate, express whiskering as right tensor, apply the base case f ◁ β,
+  -- identify right tensor with gluing, then transport the bottom ordinal.
   have hwhisk : (p' ≫ f) ◁ β ≍ p' ◁ (f ◁ β) := by
     rw [Bicategory.comp_whiskerLeft]
     simp only [Strict.associator_eqToIso, eqToIso.hom, eqToIso.inv,
       eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+    -- Removing the strict associator transports leaves reflexive heterogeneous equality.
     rfl
   have h1 : plusOrdinal.map ((p' ≫ f) ◁ β) ≍ plusOrdinal.map (p' ◁ (f ◁ β)) :=
     plusOrdinal.map_heq (Strict.assoc p' f r) (Strict.assoc p' f s) hwhisk
@@ -66,6 +69,7 @@ theorem plusOrdinal_map_whiskerLeft_mixed (p : plus ⟶ minus)
     rw [plusOrdinal_map_whiskerLeft]
     simp only [Functor.flip_obj_map, curriedTensor_map_app, eqToHom_comp_heq_iff,
       comp_eqToHom_heq_iff]
+    -- The map field of tensorRight is definitionally whiskerRight.
     rfl
   have hfβ : plusOrdinal.map (f ◁ β) ≍
       _root_.AugmentedSimplexCategory.inclusion.map (topOrdinal.map β).hom := by
@@ -85,6 +89,7 @@ theorem plusOrdinal_map_whiskerLeft_mixed (p : plus ⟶ minus)
     (heq_of_eq hgluing).trans (by
       simp only [Functor.comp_map, Functor.prod'_map, Functor.id_map, Functor.const_obj_map,
         eqToHom_comp_heq_iff, comp_eqToHom_heq_iff]
+      -- Functor.prod' uses pairs of maps; Prod.mkHom is definitionally that pair.
       rfl)
   have hbot : adjoinBot.obj (plusOrdinal.obj p') = botOrdinal.obj (p' ≫ f) :=
     (botOrdinal_obj_comp_f p').symm
