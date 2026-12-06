@@ -10,11 +10,12 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Variation
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve.Lift
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.FiberDeriv
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
+import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
-import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import TauCeti.Geometry.Manifold.ExtChartAt.Lebesgue
 
 /-!
@@ -64,8 +65,9 @@ proves them for the integral curves of the Lagrangian vector field of an autonom
   the source of one chart and solves the Euler–Lagrange equations of that chart strictly between
   `a` and `b` is a stationary point of the action
   (`TauCeti.Manifold.isActionStationary_of_eulerLagrange_extChartAt`), since every
-  fixed-endpoint variation stays in the chart for `s` near `0` and reads there as a fixed-endpoint
-  variation of `q`. Together, for such curves, stationarity is equivalent to the Euler–Lagrange
+  fixed-endpoint variation stays in the chart for `s` near `0` and reads there as a variation of
+  `q`, whose first variation along a solution is the difference of endpoint terms, which vanish at
+  the fixed endpoints. Together, for such curves, stationarity is equivalent to the Euler–Lagrange
   equations in the chart (`TauCeti.Manifold.isActionStationary_iff_eulerLagrange_extChartAt`).
 
 The equations are local, and the necessary condition holds for every curve, however many charts
@@ -281,6 +283,77 @@ private theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiab
   rwa [Function.comp_apply, ← extChartAt_tangent_curveVelocityLift hc w₀ hsrc,
     (extChartAt I.tangent w₀).left_inv hsrc']
 
+/-- **The first variation in one chart, with its endpoint terms.** For `2 ≤ n ≤ ∞`, let `F` be a
+family of curves, `C^n` at every point of `{0} × [c, d]`, whose central curve `F 0` stays in the
+source of the extended chart `ψ` at `w₀.proj` along `[c, d]` and solves the Euler–Lagrange
+equations of the chart at `w₀` strictly between `c` and `d`, and let `L` be jointly `C²` at the
+velocity of `F 0` along `[c, d]`. Then the action of `F s` between `c` and `d` has derivative at
+`s = 0` the difference between `d` and `c` of the derivative of `L` along the fibre line from the
+velocity in the direction of the variation field. -/
+private theorem hasDerivAt_lagrangianAction_of_eulerLagrange_extChartAt {n : WithTop ℕ∞}
+    (hn : 2 ≤ n) (hn' : n ≤ ∞) {F : ℝ → ℝ → M} {c d : ℝ}
+    (hF : ∀ t ∈ uIcc c d, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t))
+    (hL : ∀ t ∈ uIcc c d, ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L)
+      (t, curveVelocityLift I (F 0) t))
+    (w₀ : TangentBundle I M) (hsrc : ∀ t ∈ uIcc c d, F 0 t ∈ (extChartAt I w₀.proj).source)
+    (hEL : ∀ t ∈ uIoo c d, HasDerivAt (fun s ↦ fderiv ℝ (fun u ↦ L s ((extChartAt I.tangent w₀).symm
+        (extChartAt I w₀.proj (F 0 s), u))) (deriv (extChartAt I w₀.proj ∘ F 0) s))
+      (fderiv ℝ (fun y ↦ L t ((extChartAt I.tangent w₀).symm
+        (y, deriv (extChartAt I w₀.proj ∘ F 0) t))) (extChartAt I w₀.proj (F 0 t))) t) :
+    HasDerivAt (fun s ↦ lagrangianAction I L (F s) c d)
+      (deriv (fun r : ℝ ↦ L d ⟨F 0 d, curveVelocity I (F 0) d + r • variationField I F d⟩) 0 -
+        deriv (fun r : ℝ ↦ L c ⟨F 0 c, curveVelocity I (F 0) c + r • variationField I F c⟩) 0)
+      0 := by
+  have h1n : (1 : WithTop ℕ∞) ≤ n := one_le_two.trans hn
+  have : IsManifold I n M := IsManifold.of_le hn'
+  set ψ := extChartAt I w₀.proj
+  set ℓ : ℝ → E × E → ℝ := fun t y ↦ L t ((extChartAt I.tangent w₀).symm y)
+  set Q : ℝ → ℝ → E := fun s ↦ ψ ∘ F s
+  have hF1 : ∀ t ∈ uIcc c d, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t) :=
+    fun t ht ↦ (hF t ht).of_le h1n
+  have hmd : ∀ t ∈ uIcc c d, MDifferentiableAt 𝓘(ℝ, ℝ) I (F 0) t := fun t ht ↦
+    (hF1 t ht).mdifferentiableAt_slice_right one_ne_zero
+  -- The family read in the chart is a `C²` variation of the chart curve.
+  have hQ : ∀ t ∈ uIcc c d, ContDiffAt ℝ 2 (uncurry Q) (0, t) := fun t ht ↦
+    ((hF t ht).contDiffAt_extChartAt_comp (hsrc t ht)).of_le hn
+  have hℓ : ∀ t ∈ uIcc c d, ContDiffAt ℝ 2 (uncurry ℓ) (t, (Q 0 t, deriv (Q 0) t)) :=
+    fun t ht ↦ contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
+      (hmd t ht) (hsrc t ht) (hL t ht)
+  -- For `s` near `0`, the action of `F s` is the action of the chart curve `Q s`.
+  have hev : (fun s ↦ lagrangianAction I L (F s) c d) =ᶠ[𝓝 0]
+      fun s ↦ _root_.TauCeti.lagrangianAction ℓ (Q s) c d :=
+    (eventually_forall_mem_extChartAt_source_and_mdifferentiableAt isCompact_uIcc hF1
+      hsrc).mono fun s hs ↦
+      lagrangianAction_eq_lagrangianAction_extChartAt (fun t ht ↦ (hs t ht).2) w₀
+        fun t ht ↦ (hs t ht).1
+  -- The Euler–Lagrange expression vanishes on the open interval, so only the endpoint terms of
+  -- the first variation formula remain.
+  have hint : ∫ t in c..d, (fderiv ℝ (fun y ↦ ℓ t (y, deriv (Q 0) t)) (Q 0 t) -
+      deriv (fun r ↦ fderiv ℝ (fun u ↦ ℓ r (Q 0 r, u)) (deriv (Q 0) r)) t)
+        (deriv (fun s ↦ Q s t) 0) = 0 := by
+    have hae : ∀ᵐ t ∂volume, t ∈ Set.uIoc c d → (fderiv ℝ (fun y ↦ ℓ t (y, deriv (Q 0) t)) (Q 0 t) -
+        deriv (fun r ↦ fderiv ℝ (fun u ↦ ℓ r (Q 0 r, u)) (deriv (Q 0) r)) t)
+          (deriv (fun s ↦ Q s t) 0) = (0 : ℝ) := by
+      filter_upwards [(Set.countable_singleton (max c d)).ae_notMem volume] with t hne ht
+      have ht' : t ∈ uIoo c d :=
+        ⟨ht.1, lt_of_le_of_ne ht.2 fun h ↦ hne (Set.mem_singleton_iff.mpr h)⟩
+      have h : deriv (fun r ↦ fderiv ℝ (fun u ↦ ℓ r (Q 0 r, u)) (deriv (Q 0) r)) t =
+          fderiv ℝ (fun y ↦ ℓ t (y, deriv (Q 0) t)) (Q 0 t) := (hEL t ht').deriv
+      rw [h, sub_self, zero_apply]
+    rw [intervalIntegral.integral_congr_ae hae, intervalIntegral.integral_zero]
+  -- The endpoint terms of the chart are the fibre derivatives of `L` along the variation field.
+  have hend : ∀ t ∈ uIcc c d, fderiv ℝ (fun u ↦ ℓ t (Q 0 t, u)) (deriv (Q 0) t)
+      (deriv (fun s ↦ Q s t) 0) =
+        deriv (fun r : ℝ ↦ L t ⟨F 0 t, curveVelocity I (F 0) t + r • variationField I F t⟩) 0 := by
+    intro t ht
+    have hdiff := ((hℓ t ht).differentiableAt two_ne_zero).comp
+      (f := fun u : E ↦ (t, (Q 0 t, u))) (deriv (Q 0) t) (by fun_prop)
+    exact fderiv_comp_extChartAt_tangent_symm_eq_deriv_variationField (L t) (hF1 t ht) w₀
+      (hsrc t ht) hdiff
+  refine ((_root_.TauCeti.hasDerivAt_lagrangianAction_of_contDiffAt_two hQ hℓ).congr_of_eventuallyEq
+    hev).congr_deriv ?_
+  rw [hint, add_zero, hend d right_mem_uIcc, hend c left_mem_uIcc]
+
 /-- **Hamilton's principle in a chart: sufficiency.** For `2 ≤ n ≤ ∞`, let `γ` be `C^n` at every
 point of `[a, b]`, staying in the source of the extended chart `ψ` at `w₀.proj`, and let `L` be
 jointly `C²` at `(t, γ'(t))` for every `t ∈ [a, b]`. If the chart curve `q = ψ ∘ γ` solves the
@@ -298,37 +371,15 @@ theorem isActionStationary_of_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn 
       (fderiv ℝ (fun y ↦ L t ((extChartAt I.tangent w₀).symm
         (y, deriv (extChartAt I w₀.proj ∘ γ) t))) (extChartAt I w₀.proj (γ t))) t) :
     IsActionStationary I n L γ a b := by
-  have h1n : (1 : WithTop ℕ∞) ≤ n := one_le_two.trans hn
-  have : IsManifold I n M := IsManifold.of_le hn'
-  have hq : ∀ t ∈ uIcc a b, ContDiffAt ℝ n (extChartAt I w₀.proj ∘ γ) t := fun t ht ↦
-    (hγ t ht).contDiffAt_extChartAt_comp (hsrc t ht)
-  have hL' := fun t ht ↦ contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
-    (((hγ t ht).of_le h1n).mdifferentiableAt one_ne_zero) (hsrc t ht) (hL t ht)
-  have hstat := (_root_.TauCeti.isActionStationary_iff_eulerLagrange hn hn' hq hL').2 hEL
   refine ⟨hγ, fun {F} hF0 hF ↦ ?_⟩
-  -- Read the variation in the chart: `Q s t = ψ (F s t)` is a fixed-endpoint variation of `q`.
-  set Q : ℝ → ℝ → E := fun s t ↦ extChartAt I w₀.proj (F s t) with hQdef
-  have hQ0 : Q 0 = extChartAt I w₀.proj ∘ γ := by
-    rw [← hF0]
-    rfl
-  have hQ : Manifold.IsFixedEndpointVariation 𝓘(ℝ, E) n Q a b :=
-    ⟨fun t ht ↦ (contMDiffAt_extChartAt' (by simpa [hF0] using hsrc t ht)).comp (0, t)
-        (hF.contMDiffAt t ht),
-      hF.eventually_apply_left.mono fun s hs ↦ by simp only [hQdef, hs],
-      hF.eventually_apply_right.mono fun s hs ↦ by simp only [hQdef, hs]⟩
-  -- For `s` near `0`, every curve `F s` is differentiable on `[a, b]` and stays in the chart, so
-  -- its action is the action of `Q s` for the local Lagrangian.
-  have hP : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ uIcc a b,
-      F s t ∈ (extChartAt I w₀.proj).source ∧ MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t :=
-    isCompact_uIcc.eventually_forall_of_forall_eventually fun t ht ↦
-      (eventually_mdifferentiableAt_mem_extChartAt_source (hF.contMDiffAt t ht)
-        (by positivity) (by simpa [hF0] using hsrc t ht)).mono fun z hz ↦ ⟨hz.2, hz.1⟩
-  have hev : (fun s ↦ lagrangianAction I L (F s) a b) =ᶠ[𝓝 0]
-      fun s ↦ _root_.TauCeti.lagrangianAction
-        (fun t (y : E × E) ↦ L t ((extChartAt I.tangent w₀).symm y)) (Q s) a b :=
-    hP.mono fun s hs ↦ lagrangianAction_eq_lagrangianAction_extChartAt (fun t ht ↦ (hs t ht).2) w₀
-      fun t ht ↦ (hs t ht).1
-  exact (hstat.hasDerivAt hQ0 hQ).congr_of_eventuallyEq hev
+  subst hF0
+  -- The variation field vanishes at the fixed endpoints, and with it the endpoint terms of the
+  -- first variation formula in the chart.
+  have key := hasDerivAt_lagrangianAction_of_eulerLagrange_extChartAt hn hn' hF.contMDiffAt hL w₀
+    hsrc hEL
+  simp only [hF.variationField_left_eq_zero, hF.variationField_right_eq_zero, smul_zero, add_zero,
+    deriv_const, sub_zero] at key
+  exact key
 
 /-! ### Chart variations and the action -/
 
