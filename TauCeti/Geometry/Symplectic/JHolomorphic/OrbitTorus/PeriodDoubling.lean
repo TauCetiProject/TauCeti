@@ -206,7 +206,7 @@ theorem configurationCount_insert_eq_insert_insert_of_isPeriodDoubling
   rw [ContinuousLinearMap.det_one_sub_comp_self] at hP₀' hP₁'
   have h₁ := hΦ.sign_det_one_sub_eq hP₀ hP₁ (left_ne_zero_of_mul hP₀') (left_ne_zero_of_mul hP₁')
   -- Read the determinants and the weights through the matrices of the maps.
-  simp only [← ContinuousLinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
+  simp only [← LinearMap.det_toMatrix', ContinuousLinearMap.toLinearMap_sub,
     ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.toLinearMap_one,
     ContinuousLinearMap.toLinearMap_comp, map_sub, map_add, LinearMap.toMatrix'_one,
     LinearMap.toMatrix'_comp] at h₁ h₂ h₃ hD' hP₀' hwd
