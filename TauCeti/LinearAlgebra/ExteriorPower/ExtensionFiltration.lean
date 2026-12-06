@@ -259,12 +259,13 @@ private theorem ιMulti_mem_mulTop_of_le {n i : ℕ} {v : Fin n → M} {s : Fins
 `a ∈ ⋀ⁱ M'` and `b ∈ ⋀ʲ M`. -/
 private theorem proj_mem_range_of_mem_mulTop (i j : ℕ) (x : ExteriorAlgebra R M)
     (hx : x ∈ mulTop f i) :
-    TauCeti.exteriorPower.proj R M (i + j) x ∈ LinearMap.range (f.exteriorPowerWedge i j) := by
+    TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) (i + j) x ∈
+      LinearMap.range (f.exteriorPowerWedge i j) := by
   refine (mulTop_le_iff f (P := (LinearMap.range (f.exteriorPowerWedge i j)).comap
-    (TauCeti.exteriorPower.proj R M (i + j)))).mpr (fun a ha b ↦ ?_) hx
-  refine ⟨⟨a, ha⟩ ⊗ₜ TauCeti.exteriorPower.proj R M j b, Subtype.ext ?_⟩
-  rw [LinearMap.coe_exteriorPowerWedge_tmul, TauCeti.exteriorPower.proj_apply,
-    TauCeti.exteriorPower.proj_apply,
+    (TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) (i + j)))).mpr (fun a ha b ↦ ?_) hx
+  refine ⟨⟨a, ha⟩ ⊗ₜ TauCeti.homogeneousProj (fun k ↦ ⋀[R]^k M) j b, Subtype.ext ?_⟩
+  rw [LinearMap.coe_exteriorPowerWedge_tmul, TauCeti.homogeneousProj_apply,
+    TauCeti.homogeneousProj_apply,
     DirectSum.coe_decompose_mul_of_left_mem_of_le (fun i ↦ ⋀[R]^i M)
       (f.exteriorAlgebra_map_mem_exteriorPower ha) (Nat.le_add_right _ _),
     Nat.add_sub_cancel_left]
@@ -307,7 +308,7 @@ theorem exteriorPowerFiltration_range_eq_range (i j : ℕ) :
   · rw [exteriorPowerFiltration_le_iff]
     intro v s hs hv
     have := proj_mem_range_of_mem_mulTop f i j _ (ιMulti_mem_mulTop_of_le f hs hv)
-    rwa [← exteriorPower.ιMulti_apply_coe, TauCeti.exteriorPower.proj_coe] at this
+    rwa [← exteriorPower.ιMulti_apply_coe, TauCeti.homogeneousProj_coe] at this
   · rw [LinearMap.range_eq_map, ← TensorProduct.span_tmul_eq_top, map_span_le]
     rintro - ⟨a, b, rfl⟩
     exact exteriorPowerWedge_tmul_mem_exteriorPowerFiltration f i j a b
@@ -344,7 +345,8 @@ theorem wedgeTensor_mem_exteriorPowerFiltration (p q n : ℕ) (h : p + q = n)
 `a ∈ ⋀ᵖ M` and any `y`, vanishes when `k < p`. -/
 private theorem map_proj_prodEquivTensor_map_inl_mul {p k : ℕ} (hk : k < p) (m : ℕ)
     {a : ExteriorAlgebra R M} (ha : a ∈ ⋀[R]^p M) (y : ExteriorAlgebra R (M × N)) :
-    TensorProduct.map (proj R M k) (proj R N m) ((GradedTensorProduct.of R _ _).symm
+    TensorProduct.map (homogeneousProj (fun i ↦ ⋀[R]^i M) k)
+        (homogeneousProj (fun i ↦ ⋀[R]^i N) m) ((GradedTensorProduct.of R _ _).symm
       (ExteriorAlgebra.prodEquivTensor R M N
         (ExteriorAlgebra.map (LinearMap.inl R M N) a * y))) = 0 := by
   have hinl :
@@ -364,8 +366,8 @@ private theorem map_proj_prodEquivTensor_map_inl_mul {p k : ℕ} (hk : k < p) (m
         add_zero]
     | @homogeneous q c =>
       have hac : a * c ∈ ⋀[R]^(p + q) M := SetLike.mul_mem_graded ha c.property
-      have hproj : proj R M k (a * c) = 0 :=
-        Subtype.ext (by simp [coe_proj_of_mem hac, show p + q ≠ k by omega])
+      have hproj : homogeneousProj (fun i ↦ ⋀[R]^i M) k (a * c) = 0 :=
+        homogeneousProj_apply_of_mem_ne (fun i ↦ ⋀[R]^i M) hac (by omega)
       rw [← GradedTensorProduct.tmul, GradedTensorProduct.tmul_one_mul_coe_tmul,
         GradedTensorProduct.tmul, GradedTensorProduct.of_symm_of, TensorProduct.map_tmul, hproj,
         TensorProduct.zero_tmul]
@@ -388,7 +390,8 @@ theorem mem_exteriorPowerFiltration_range_inl_iff {n i : ℕ} {x : ⋀[R]^n (M �
     rw [LinearMap.mem_ker, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
       ← DirectSum.apply_eq_component, prodEquivTensor_apply, _root_.exteriorPower.ιMulti_apply_coe]
     have key : Submodule.mulTop (LinearMap.inl R M N) i ≤ LinearMap.ker
-        (TensorProduct.map (proj R M k) (proj R N (n - k)) ∘ₗ
+        (TensorProduct.map (homogeneousProj (fun i ↦ ⋀[R]^i M) k)
+            (homogeneousProj (fun i ↦ ⋀[R]^i N) (n - k)) ∘ₗ
           (GradedTensorProduct.of R (fun i ↦ ⋀[R]^i M) (fun i ↦ ⋀[R]^i N)).symm.toLinearMap ∘ₗ
           (ExteriorAlgebra.prodEquivTensor R M N).toLinearMap) :=
       (Submodule.mulTop_le_iff _).mpr fun a ha b ↦ map_proj_prodEquivTensor_map_inl_mul hk _ ha b
