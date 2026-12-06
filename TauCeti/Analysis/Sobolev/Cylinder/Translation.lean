@@ -16,7 +16,8 @@ by linear isometries (`TauCeti.StripSobolev.translate`). Its orbit maps lose a d
 value `b ↦ ξ (· + b, ·)` of the translates of an element `ξ` is differentiable as a map into
 `Lᵖ(ℝ × S¹, V)`, with derivative the translate of the `s`-derivative `ξ_s`
 (`TauCeti.CylinderSobolev.hasDerivAt_valueL_translate`), and for `p < ∞` it is continuously
-differentiable (`TauCeti.CylinderSobolev.contDiff_valueL_translate`). These are the cylinder cases
+differentiable (`TauCeti.CylinderSobolev.contDiff_valueL_translate`). For `p = ∞` the space is
+only the closure of the test sections, not `W^{1,∞}`. These are the cylinder cases
 of `TauCeti.StripSobolev.hasDerivAt_fst_translateLp` and
 `TauCeti.StripSobolev.contDiff_fst_translateLp`: the test sections of the cylinder are `C²` and
 vanish for `|s|` large.
@@ -42,8 +43,10 @@ private theorem contDiff_and_exists_of_mem_testSection {ξ : ℝ × ℝ → V}
   ⟨(mem_testSection_iff.1 hξ).1.of_le (by norm_num), (mem_testSection_iff.1 hξ).2.2⟩
 
 /-- **The derivative of the translation orbit in `W^{1,p}(ℝ × S¹, V)`.** For every `1 ≤ p ≤ ∞`,
-the value `b ↦ ξ (· + b, ·)` of the translates of an element `ξ` of the Sobolev space of the
-cylinder has derivative `ξ_s (· + a, ·)` in `Lᵖ(ℝ × S¹, V)` at every `a`. -/
+the value `b ↦ ξ (· + b, ·)` of the translates of an element `ξ` of
+`TauCeti.CylinderSobolev.W1p V p` has derivative `ξ_s (· + a, ·)` in `Lᵖ(ℝ × S¹, V)` at every `a`.
+For `p < ∞` this is the Sobolev space of the cylinder; for `p = ∞` it is only the closure of the
+test sections, not `W^{1,∞}`. -/
 theorem hasDerivAt_valueL_translate (x : W1p V p) (a : ℝ) :
     HasDerivAt (fun b : ℝ ↦ valueL p (translate p (testSection V) b x))
       (derivSL p (translate p (testSection V) a x)) a := by

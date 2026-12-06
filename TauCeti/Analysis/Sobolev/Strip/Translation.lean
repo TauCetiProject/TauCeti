@@ -37,7 +37,8 @@ write `x.1` for its value and `x.2.1` for its `s`-derivative, the components pic
 The results specialize to the Sobolev spaces `W^{1,p}_F(ℝ × [0, 1], V)` of the strip with boundary
 values in subspaces `F₀`, `F₁` (`TauCeti.StripSobolev.hasDerivAt_valueL_translate`,
 `TauCeti.StripSobolev.contDiff_valueL_translate`), and in
-`TauCeti.Analysis.Sobolev.Cylinder.Translation` to the cylinder.
+`TauCeti.Analysis.Sobolev.Cylinder.Translation` to the cylinder. For `p = ∞` these spaces are only
+the closures of the test sections, not `W^{1,∞}`.
 
 The `s`-derivative of a section `u` of the strip is the derivative of the `ℝ`-action at `u`; along
 a solution of a translation-invariant equation, such as a Floer strip, it is the tangent vector to
@@ -288,9 +289,10 @@ private theorem contDiff_and_exists_of_mem_testSection {ξ : ℝ × ℝ → V}
   ⟨contDiff_one_of_mem_testSection hξ, (mem_testSection_iff.1 hξ).2.2.2⟩
 
 /-- **The derivative of the translation orbit in `W^{1,p}_F(ℝ × [0, 1], V)`.** For every
-`1 ≤ p ≤ ∞`, the value `b ↦ ξ (· + b, ·)` of the translates of an element `ξ` of the Sobolev space
-of the strip with boundary values in `F₀`, `F₁` has derivative `ξ_s (· + a, ·)` in
-`Lᵖ(ℝ × [0, 1], V)` at every `a`. -/
+`1 ≤ p ≤ ∞`, the value `b ↦ ξ (· + b, ·)` of the translates of an element `ξ` of
+`TauCeti.StripSobolev.W1p F₀ F₁ p` has derivative `ξ_s (· + a, ·)` in `Lᵖ(ℝ × [0, 1], V)` at every
+`a`. For `p < ∞` this is the Sobolev space of the strip with boundary values in `F₀`, `F₁`; for
+`p = ∞` it is only the closure of the test sections, not `W^{1,∞}`. -/
 theorem hasDerivAt_valueL_translate (x : W1p F₀ F₁ p) (a : ℝ) :
     HasDerivAt (fun b : ℝ ↦ valueL F₀ F₁ p (translate p (testSection F₀ F₁) b x))
       (derivSL F₀ F₁ p (translate p (testSection F₀ F₁) a x)) a := by
