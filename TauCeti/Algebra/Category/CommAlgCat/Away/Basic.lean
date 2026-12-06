@@ -8,9 +8,7 @@ module
 public import Mathlib.Algebra.Category.CommAlgCat.Basic
 public import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Defs
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 import TauCeti.RingTheory.Localization.Away.Gluing
-import TauCeti.RingTheory.RingHom.FaithfullyFlat
 
 /-!
 # Principal localizations of bundled commutative algebras
@@ -21,8 +19,6 @@ For a commutative `R`-algebra `A` and `f : A`, this file packages the localizati
 ## Main declarations
 
 * `CommAlgCat.principalLocalizationMap`: the localization arrow `A ⟶ A[1/f]`, an epimorphism.
-* `CommAlgCat.faithfullyFlat_pi_principalLocalizationMap`: a finite family of principal
-  localizations at elements generating the unit ideal has faithfully flat product.
 * `CommAlgCat.awayLift`: the map out of `A[1/f]` induced by an algebra map sending `f` to a unit;
   `CommAlgCat.existsUnique_principalLocalizationMap_comp_eq_iff` characterizes such maps.
 * `CommAlgCat.awayMap`: the map `A[1/f] ⟶ B[1/φ f]` induced by `φ : A ⟶ B`, wrapping
@@ -71,16 +67,6 @@ theorem principalLocalizationMap_hom_toRingHom (A : CommAlgCat.{u} R) (f : A) :
     ((principalLocalizationMap A f).hom : A →+* Localization.Away f) =
       algebraMap A (Localization.Away f) :=
   RingHom.ext (principalLocalizationMap_hom_apply A f)
-
-/-- **A finite Zariski cover is faithfully flat.** If finitely many elements `sᵢ` generate the
-unit ideal of `A`, the product `A → ∏ A[1/sᵢ]` of the principal localization maps is faithfully
-flat. -/
-theorem faithfullyFlat_pi_principalLocalizationMap {A : CommAlgCat.{u} R} {ι : Type*} [Finite ι]
-    (s : ι → A) (hs : Ideal.span (Set.range s) = ⊤) :
-    (RingHom.pi fun i ↦ (principalLocalizationMap A (s i)).hom.toRingHom).FaithfullyFlat := by
-  have h := RingHom.FaithfullyFlat.pi_algebraMap_localizationAway s hs
-  rw [← funext fun i ↦ principalLocalizationMap_hom_toRingHom A (s i)] at h
-  exact h
 
 /-- Two maps out of a principal localization agree if they agree on `A`. -/
 theorem away_hom_ext {A B : CommAlgCat.{u} R} {f : A} {g₁ g₂ : of R (Localization.Away f) ⟶ B}
