@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Liouville
 public import TauCeti.Geometry.Manifold.VectorBundle.Cotangent.ModelSpace
 public import TauCeti.Geometry.Manifold.Instances.PUnit
 import TauCeti.Geometry.Manifold.Immersion.Differential
+import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 
 /-!
 # Examples: excess and transverse composition through `T*ℝ`
@@ -112,96 +113,62 @@ theorem zeroSectionLine_eq_zeroSection :
     -- The two zeros are the zero covector, read in `ℝ*` and in `T_q ℝ →L[ℝ] ℝ`, which is `ℝ*`.
     rfl
 
-theorem contMDiff_zeroSectionLine :
-    ContMDiff 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ zeroSectionLine :=
-  (lineDiffeomorph ℝ).symm.contMDiff.comp
-    (ContinuousLinearMap.inl ℝ ℝ ℝ).contDiff.contMDiff
-
 theorem contMDiff_fiberLine : ContMDiff 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ fiberLine :=
   (lineDiffeomorph ℝ).symm.contMDiff.comp
     (ContinuousLinearMap.inr ℝ ℝ ℝ).contDiff.contMDiff
 
-/-- The differential of a curve in `T*ℝ`, read through `lineDiffeomorph`, is the derivative of the
-curve of coordinates. -/
-private theorem mfderiv_lineDiffeomorph_comp {γ : ℝ → CotangentBundle 𝓘(ℝ) ℝ}
-    (hγ : ContMDiff 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ γ) (t u : ℝ) :
-    mfderiv (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) 𝓘(ℝ, ℝ × ℝ) (lineDiffeomorph ℝ) (γ t)
-        (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) γ t u) =
-      mfderiv 𝓘(ℝ) 𝓘(ℝ, ℝ × ℝ) (lineDiffeomorph ℝ ∘ γ) t u :=
-  (mfderiv_comp_apply t ((lineDiffeomorph ℝ).mdifferentiable (by simp) _)
-    (hγ.mdifferentiable (by simp) t) u).symm
+/-- The velocity of a curve in `T*ℝ` whose coordinates `(q, p)` depend linearly on the parameter
+through `L`. -/
+private theorem mfderiv_lineDiffeomorph_symm_comp_apply (L : ℝ →L[ℝ] ℝ × ℝ) (t u : ℝ) :
+    mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (fun s ↦ (lineDiffeomorph ℝ).symm (L s)) t u =
+      (((L u).1, ContinuousLinearMap.toSpanSingleton ℝ (L u).2) : ℝ × (ℝ →L[ℝ] ℝ)) := by
+  have h := mfderiv_comp_apply t ((lineDiffeomorph ℝ).symm.mdifferentiable (by simp) (L t))
+    L.mdifferentiableAt u
+  rw [ContinuousLinearMap.mfderiv_eq] at h
+  exact h.trans (mfderiv_lineDiffeomorph_symm_apply ℝ (L t) (L u))
 
 /-- In the coordinates `T_z(T*ℝ) = ℝ × ℝ*`, the zero section has velocity `(u, 0)`. -/
 @[simp]
 theorem mfderiv_zeroSectionLine_apply (q u : ℝ) :
     mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) zeroSectionLine q u =
-      ((u, 0) : ℝ × (ℝ →L[ℝ] ℝ)) := by
-  have h := (mfderiv_lineDiffeomorph_apply ℝ (zeroSectionLine q)
-    (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) zeroSectionLine q u)).symm.trans
-      (mfderiv_lineDiffeomorph_comp contMDiff_zeroSectionLine q u)
-  have hc : (lineDiffeomorph ℝ ∘ zeroSectionLine) = ContinuousLinearMap.inl ℝ ℝ ℝ :=
-    funext lineDiffeomorph_zeroSectionLine
-  rw [hc, ContinuousLinearMap.mfderiv_eq] at h
-  obtain ⟨h₁, h₂⟩ :=
-    Prod.mk.inj (h.trans (by simp : ContinuousLinearMap.inl ℝ ℝ ℝ u = (u, 0)))
-  exact Prod.ext h₁ (ContinuousLinearMap.ext_ring (by simpa using h₂))
+      ((u, 0) : ℝ × (ℝ →L[ℝ] ℝ)) :=
+  (mfderiv_lineDiffeomorph_symm_comp_apply (ContinuousLinearMap.inl ℝ ℝ ℝ) q u).trans
+    (congrArg (Prod.mk u) (ContinuousLinearMap.toSpanSingleton_zero ℝ))
 
 /-- In the coordinates `T_z(T*ℝ) = ℝ × ℝ*`, the cotangent fibre has velocity `(0, u)`, where the
 covector `u` is multiplication by `u`. -/
 @[simp]
 theorem mfderiv_fiberLine_apply (p u : ℝ) :
     mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fiberLine p u =
-      ((0, ContinuousLinearMap.toSpanSingleton ℝ u) : ℝ × (ℝ →L[ℝ] ℝ)) := by
-  have h := (mfderiv_lineDiffeomorph_apply ℝ (fiberLine p)
-    (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fiberLine p u)).symm.trans
-      (mfderiv_lineDiffeomorph_comp contMDiff_fiberLine p u)
-  have hc : (lineDiffeomorph ℝ ∘ fiberLine) = ContinuousLinearMap.inr ℝ ℝ ℝ :=
-    funext lineDiffeomorph_fiberLine
-  rw [hc, ContinuousLinearMap.mfderiv_eq] at h
-  obtain ⟨h₁, h₂⟩ :=
-    Prod.mk.inj (h.trans (by simp : ContinuousLinearMap.inr ℝ ℝ ℝ u = (0, u)))
-  exact Prod.ext h₁ (ContinuousLinearMap.ext_ring (by simpa using h₂))
-
-/-- The zero section is parametrized injectively. -/
-theorem injective_zeroSectionLine : Injective zeroSectionLine := fun _ _ h ↦
-  (Prod.mk.inj ((lineDiffeomorph ℝ).symm.injective h)).1
+      ((0, ContinuousLinearMap.toSpanSingleton ℝ u) : ℝ × (ℝ →L[ℝ] ℝ)) :=
+  mfderiv_lineDiffeomorph_symm_comp_apply (ContinuousLinearMap.inr ℝ ℝ ℝ) p u
 
 /-- The cotangent fibre is parametrized injectively. -/
-theorem injective_fiberLine : Injective fiberLine := fun _ _ h ↦
+theorem fiberLine_injective : Injective fiberLine := fun _ _ h ↦
   (Prod.mk.inj ((lineDiffeomorph ℝ).symm.injective h)).2
-
-theorem isEmbedding_zeroSectionLine : Topology.IsEmbedding zeroSectionLine :=
-  (lineDiffeomorph ℝ).symm.toHomeomorph.isEmbedding.comp
-    (isEmbedding_prodMkLeft (0 : ℝ))
 
 theorem isEmbedding_fiberLine : Topology.IsEmbedding fiberLine :=
   (lineDiffeomorph ℝ).symm.toHomeomorph.isEmbedding.comp
     (isEmbedding_prodMkRight (0 : ℝ))
 
-/-- The zero section has injective differential. -/
-theorem injective_mfderiv_zeroSectionLine (q : ℝ) :
-    Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) zeroSectionLine q) := fun u v h ↦
-  congrArg Prod.fst ((mfderiv_zeroSectionLine_apply q u).symm.trans
-    (h.trans (mfderiv_zeroSectionLine_apply q v)))
-
 /-- The cotangent fibre has injective differential. -/
-theorem injective_mfderiv_fiberLine (p : ℝ) :
+theorem mfderiv_fiberLine_injective (p : ℝ) :
     Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fiberLine p) := fun u v h ↦
   (ContinuousLinearMap.toSpanSingleton_apply_one ℝ u).symm.trans
     ((congrArg (fun φ : ℝ × (ℝ →L[ℝ] ℝ) ↦ φ.2 1) ((mfderiv_fiberLine_apply p u).symm.trans
       (h.trans (mfderiv_fiberLine_apply p v)))).trans
         (ContinuousLinearMap.toSpanSingleton_apply_one ℝ v))
 
-/-- The zero section is a smooth embedding of `ℝ` into `T*ℝ`. -/
+/-- The zero section is a smooth embedding of `ℝ` into `T*ℝ`, as the zero section of the
+cotangent bundle. -/
 theorem isSmoothEmbedding_zeroSectionLine :
     Manifold.IsSmoothEmbedding 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ zeroSectionLine :=
-  ⟨contMDiff_zeroSectionLine.isImmersion_of_injective_mfderiv (by simp)
-    injective_mfderiv_zeroSectionLine, isEmbedding_zeroSectionLine⟩
+  zeroSectionLine_eq_zeroSection ▸ Bundle.isSmoothEmbedding_zeroSection _ (by simp)
 
 /-- The cotangent fibre is a smooth embedding of `ℝ` into `T*ℝ`. -/
 theorem isSmoothEmbedding_fiberLine :
     Manifold.IsSmoothEmbedding 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ fiberLine :=
-  ⟨contMDiff_fiberLine.isImmersion_of_injective_mfderiv (by simp) injective_mfderiv_fiberLine,
+  ⟨contMDiff_fiberLine.isImmersion_of_injective_mfderiv (by simp) mfderiv_fiberLine_injective,
     isEmbedding_fiberLine⟩
 
 /-! ### The correspondences -/
@@ -220,11 +187,11 @@ def fiberOut (p : ℝ) : CotangentBundle 𝓘(ℝ) ℝ × PUnit.{1} :=
 
 theorem contMDiff_zeroSectionIn :
     ContMDiff 𝓘(ℝ) (𝓘(ℝ, PUnit.{1}).prod (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ))) ∞ zeroSectionIn :=
-  contMDiff_const.prodMk contMDiff_zeroSectionLine
+  contMDiff_const.prodMk isSmoothEmbedding_zeroSectionLine.isImmersion.contMDiff
 
 theorem contMDiff_zeroSectionOut :
     ContMDiff 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1})) ∞ zeroSectionOut :=
-  contMDiff_zeroSectionLine.prodMk contMDiff_const
+  isSmoothEmbedding_zeroSectionLine.isImmersion.contMDiff.prodMk contMDiff_const
 
 theorem contMDiff_fiberOut :
     ContMDiff 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1})) ∞ fiberOut :=
@@ -235,7 +202,7 @@ theorem isSmoothEmbedding_zeroSectionOut :
     Manifold.IsSmoothEmbedding 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1})) ∞
       zeroSectionOut :=
   ⟨isSmoothEmbedding_zeroSectionLine.isImmersion.prodMk contMDiff_const (by simp),
-    (isEmbedding_prodMkLeft _).comp isEmbedding_zeroSectionLine⟩
+    (isEmbedding_prodMkLeft _).comp isSmoothEmbedding_zeroSectionLine.isEmbedding⟩
 
 /-- The cotangent fibre `{q = 0}`, read to the point, is a smooth embedding into `T*ℝ × pt`. -/
 theorem isSmoothEmbedding_fiberOut :
@@ -250,7 +217,7 @@ theorem isSmoothEmbedding_zeroSectionIn :
       zeroSectionIn :=
   ⟨(Diffeomorph.prodComm _ _ _ _ ∞).isImmersion_comp (by simp)
       isSmoothEmbedding_zeroSectionOut.isImmersion,
-    (isEmbedding_prodMkRight _).comp isEmbedding_zeroSectionLine⟩
+    (isEmbedding_prodMkRight _).comp isSmoothEmbedding_zeroSectionLine.isEmbedding⟩
 
 /-- The covectors `ℝ* = ℝ →L[ℝ] ℝ` on the line form a line. -/
 private theorem finrank_dual_line : finrank ℝ (ℝ →L[ℝ] ℝ) = 1 := by
@@ -289,7 +256,8 @@ theorem setOf_zeroSectionIn_zeroSectionOut_eq_range :
     {p : ℝ × ℝ | (zeroSectionIn p.1).2 = (zeroSectionOut p.2).1} = Set.range fun x ↦ (x, x) := by
   ext ⟨x, y⟩
   simp only [Set.mem_ofPred_eq, Set.mem_range, Prod.mk.injEq, zeroSectionIn, zeroSectionOut]
-  exact ⟨fun h ↦ ⟨x, rfl, injective_zeroSectionLine h⟩, fun ⟨z, hx, hy⟩ ↦ by rw [← hx, ← hy]⟩
+  exact ⟨fun h ↦ ⟨x, rfl, isSmoothEmbedding_zeroSectionLine.isEmbedding.injective h⟩,
+    fun ⟨z, hx, hy⟩ ↦ by rw [← hx, ← hy]⟩
 
 /-- **The zero section is not transverse to itself.** At every point, the tangent lines of the two
 copies of `{p = 0}` coincide, so they do not span the tangent plane of `T*ℝ`: the transverse
@@ -321,7 +289,7 @@ theorem isCleanComposite_zeroSectionIn_zeroSectionOut :
   exists_mfderiv_eq c u w huw := by
     refine ⟨u, by rw [mfderiv_id]; rfl, ?_⟩
     rw [mfderiv_id, ContinuousLinearMap.id_apply]
-    refine injective_mfderiv_zeroSectionLine c ?_
+    refine isSmoothEmbedding_zeroSectionLine.isImmersion.mfderiv_injective (by simp) c ?_
     exact ((contMDiff_zeroSectionIn.mdifferentiable (by simp) c).mfderiv_snd_apply u).trans
       (huw.trans ((contMDiff_zeroSectionOut.mdifferentiable (by simp) c).mfderiv_fst_apply w).symm)
   isSubmersion := Manifold.isSubmersion_punit _

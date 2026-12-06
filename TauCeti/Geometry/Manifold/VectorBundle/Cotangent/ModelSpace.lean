@@ -193,6 +193,24 @@ theorem mfderiv_lineDiffeomorph_apply (z : CotangentBundle 𝓘(𝕜) 𝕜) (v :
   rw [lineDiffeomorph, Diffeomorph.coe_trans, hcomp, ContinuousLinearEquiv.coe_toDiffeomorph, he]
   exact lineEquiv_apply 𝕜 v
 
+variable (𝕜) in
+/-- The differential of the inverse of `lineDiffeomorph` reads a tangent vector `(δq, δa)` of
+`𝕜 × 𝕜` as `(δq, v ↦ v δa)`. -/
+@[simp]
+theorem mfderiv_lineDiffeomorph_symm_apply (w v : 𝕜 × 𝕜) :
+    mfderiv 𝓘(𝕜, 𝕜 × 𝕜) (𝓘(𝕜).prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) (lineDiffeomorph 𝕜).symm w v =
+      ((v.1, ContinuousLinearMap.toSpanSingleton 𝕜 v.2) : 𝕜 × (𝕜 →L[𝕜] 𝕜)) := by
+  have h := (mfderiv_lineDiffeomorph_apply 𝕜 _ (mfderiv 𝓘(𝕜, 𝕜 × 𝕜)
+    (𝓘(𝕜).prod 𝓘(𝕜, 𝕜 →L[𝕜] 𝕜)) (lineDiffeomorph 𝕜).symm w v)).symm.trans
+      (mfderiv_comp_apply w ((lineDiffeomorph 𝕜).mdifferentiable (by simp) _)
+        ((lineDiffeomorph 𝕜).symm.mdifferentiable (by simp) w) v).symm
+  have hc : lineDiffeomorph 𝕜 ∘ (lineDiffeomorph 𝕜).symm = id :=
+    funext (lineDiffeomorph 𝕜).apply_symm_apply
+  rw [hc, mfderiv_id] at h
+  -- `h` says that the image `(δq, δp)` of `v` satisfies `(δq, δp 1) = v`.
+  obtain ⟨h₁, h₂⟩ := Prod.mk.inj h
+  exact Prod.ext h₁ (ContinuousLinearMap.ext_ring (by simpa using h₂))
+
 variable {E} in
 /-- In the coordinates `E × E*` of `T*E`, the cotangent inclusion of an open subset `U` of `E`
 keeps the base point and the covector. -/
