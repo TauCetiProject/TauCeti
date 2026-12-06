@@ -38,7 +38,10 @@ complex conjugation.
 * `Submodule.ofReal_notMem_of_lt_leastPositiveRealPeriod`: no real number strictly between `0`
   and the least positive real period lies in `Λ`.
 * `Submodule.exists_ofReal_mem_ne_zero_of_conj_mem`: a subgroup of `ℂ` that is stable under complex
-  conjugation and spans `ℂ` over `ℝ` has a nonzero real element.
+  conjugation and spans `ℂ` over `ℝ` has a nonzero real element;
+  `Submodule.leastPositiveRealPeriod_pos_of_conj_mem` and
+  `Submodule.ofReal_leastPositiveRealPeriod_mem_of_conj_mem`: if it is discrete, its least positive
+  real period is a positive element.
 * `Submodule.exists_eq_span_rectangular_or_rhombic`: a full lattice stable under complex conjugation
   is rectangular or rhombic.
 
@@ -171,6 +174,18 @@ theorem exists_ofReal_mem_ne_zero_of_conj_mem (hspan : span ℝ (Λ : Set ℂ) =
     exact h _ (by simpa using hz0) (ofReal_two_mul_re_mem hΛ hz)
   simpa using LinearMap.congr_fun hre 1
 
+/-- The least positive real period of a discrete conjugation-stable subgroup spanning `ℂ` over `ℝ`
+is positive. -/
+theorem leastPositiveRealPeriod_pos_of_conj_mem [DiscreteTopology Λ]
+    (hspan : span ℝ (Λ : Set ℂ) = ⊤) (hΛ : ∀ z ∈ Λ, conj z ∈ Λ) : 0 < Λ.leastPositiveRealPeriod :=
+  leastPositiveRealPeriod_pos (exists_ofReal_mem_ne_zero_of_conj_mem hspan hΛ)
+
+/-- The least positive real period of a discrete conjugation-stable subgroup spanning `ℂ` over `ℝ`
+lies in it. -/
+theorem ofReal_leastPositiveRealPeriod_mem_of_conj_mem [DiscreteTopology Λ]
+    (hspan : span ℝ (Λ : Set ℂ) = ⊤) (hΛ : ∀ z ∈ Λ, conj z ∈ Λ) :
+    (Λ.leastPositiveRealPeriod : ℂ) ∈ Λ :=
+  ofReal_leastPositiveRealPeriod_mem (exists_ofReal_mem_ne_zero_of_conj_mem hspan hΛ)
 
 /-! ### Rectangular and rhombic lattices -/
 

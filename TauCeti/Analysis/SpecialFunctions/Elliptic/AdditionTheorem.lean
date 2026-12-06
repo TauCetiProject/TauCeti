@@ -27,7 +27,6 @@ surjectivity of `P` (`PeriodPair.weierstrassPoint_surjective`), it gives the gro
 ## Main results
 
 * `PeriodPair.hasDerivAt_derivWeierstrassP`: `℘'' = 6 ℘² - g₂ / 2` off the lattice.
-* `PeriodPair.tendsto_re_weierstrassP`: `Re ℘(t) → +∞` as `t → 0⁺` along the real line.
 * `PeriodPair.weierstrassP_add`, `PeriodPair.derivWeierstrassP_add`: the addition theorems for `℘`
   and `℘'`.
 * `PeriodPair.weierstrassPoint_add`: `P(z + w) = P(z) + P(w)`.
@@ -76,19 +75,6 @@ variable (L : PeriodPair) {z w : ℂ}
 /-- Off the lattice, `℘` has derivative `℘'`. -/
 lemma hasDerivAt_weierstrassP (hz : z ∉ L.lattice) : HasDerivAt ℘[L] (℘'[L] z) z := by
   simpa using (L.analyticOnNhd_weierstrassP z hz).differentiableAt.hasDerivAt
-
-/-- `Re ℘(t)` tends to `+∞` as `t → 0⁺` along the real line, since `℘(t) - 1 / t²` is continuous
-at `0`. -/
-theorem tendsto_re_weierstrassP :
-    Tendsto (fun t : ℝ ↦ (℘[L] t).re) (𝓝[>] 0) atTop := by
-  have hcont : ContinuousAt (fun t : ℝ ↦ (L.weierstrassPExcept 0 t).re) 0 :=
-    continuous_re.continuousAt.comp ((L.analyticAt_weierstrassPExcept 0).continuousAt.comp_of_eq
-      continuous_ofReal.continuousAt ofReal_zero)
-  refine (((tendsto_pow_atTop two_ne_zero).comp tendsto_inv_nhdsGT_zero).atTop_add
-    (hcont.tendsto.mono_left nhdsWithin_le_nhds)).congr fun t ↦ ?_
-  -- `℘(t) = 1 / t² + (℘(t) - 1 / t²)`.
-  rw [← L.weierstrassPExcept_add ⟨0, zero_mem _⟩ t]
-  simp [← ofReal_pow, ← ofReal_inv, add_comm]
 
 /-- For `z + t ∉ Λ`, `w ↦ ℘(w + t) - ℘(t)` has derivative `℘'(z + t)` at `z`. -/
 theorem hasDerivAt_weierstrassP_add_sub {t z : ℂ} (hzt : z + t ∉ L.lattice) :

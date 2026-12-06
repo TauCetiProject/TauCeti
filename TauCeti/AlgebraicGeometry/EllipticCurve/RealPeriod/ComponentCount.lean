@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.Basic
--- Proof-only: where `Ψ₂Sq` is positive with one real root, and the three-real-root factorization
--- and discriminant.
+-- Proof-only: where `Ψ₂Sq` is positive with one real root, the one-or-three-real-roots
+-- dichotomy, and the discriminant with three roots.
 import TauCeti.AlgebraicGeometry.EllipticCurve.RealPeriod.OneRealRoot
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Real
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Discriminant
@@ -39,6 +39,7 @@ half the least positive real period of the period lattice, which is how the real
 * `WeierstrassCurve.realComponentCount_eq_two_iff`,
   `WeierstrassCurve.realComponentCount_eq_one_iff`: the count is `2` exactly when `0 < Δ`, and `1`
   exactly when `Δ ≤ 0`.
+* `WeierstrassCurve.realComponentCount_pos`: the count is positive.
 * `WeierstrassCurve.realComponentCount_variableChange`: the count is invariant under a change of
   variables.
 * `WeierstrassCurve.realPeriodLIntegral_eq_realComponentCount_mul`: with `e` the largest real root
@@ -86,6 +87,16 @@ theorem realComponentCount_eq_one_iff : W.realComponentCount = 1 ↔ W.Δ ≤ 0 
   rw [realComponentCount, ← not_lt]
   split_ifs with h <;> simp [h]
 
+/-- `realComponentCount` is positive. -/
+theorem realComponentCount_pos : 0 < W.realComponentCount := by
+  unfold realComponentCount
+  split_ifs <;> norm_num
+
+/-- `realComponentCount` is nonzero. -/
+@[simp]
+theorem realComponentCount_ne_zero : W.realComponentCount ≠ 0 :=
+  realComponentCount_pos.ne'
+
 variable (W)
 
 /-- The number of real components is invariant under a change of variables, which multiplies `Δ`
@@ -96,37 +107,6 @@ theorem realComponentCount_variableChange (C : VariableChange ℝ) :
   have hu : (0 : ℝ) < (C.u⁻¹ : ℝˣ) ^ 12 := Even.pow_pos (by decide) (Units.ne_zero _)
   simp only [realComponentCount, variableChange_Δ, mul_pos_iff_of_pos_left hu]
 
-/-- On an elliptic curve over `ℝ`, let `e` be a root of `Ψ₂Sq` beyond which it is positive. Then
-either `Ψ₂Sq = 4 (X - e) ((X - a)² + b²)` with `b ≠ 0`, or `Ψ₂Sq = 4 (X - e₁)(X - e₂)(X - e)` with
-`e₁ < e₂ < e`. -/
-private theorem one_real_root_or_three_real_roots [W.IsElliptic] {e : ℝ} (he : W.Ψ₂Sq.IsRoot e)
-    (hpos : ∀ ⦃x⦄, e < x → 0 < W.Ψ₂Sq.eval x) :
-    (∃ a b : ℝ, b ≠ 0 ∧ ∀ x, W.Ψ₂Sq.eval x = 4 * (x - e) * ((x - a) ^ 2 + b ^ 2)) ∨
-      ∃ e₁ e₂, e₁ < e₂ ∧ e₂ < e ∧ W.Ψ₂Sq = C 4 * (X - C e₁) * (X - C e₂) * (X - C e) := by
-  -- Dividing by `X - e` leaves the quadratic `4 ((X - a)² + c)`.
-  set a := -(W.b₂ + 4 * e) / 8
-  set c := (W.b₂ * e + 4 * e ^ 2 + 2 * W.b₄) / 4 - (W.b₂ + 4 * e) ^ 2 / 64
-  have hΨ (x : ℝ) : W.Ψ₂Sq.eval x = 4 * (x - e) * ((x - a) ^ 2 + c) := by
-    have := he.eq_zero
-    simp only [WeierstrassCurve.Ψ₂Sq, eval_add, eval_mul, eval_pow, eval_C, eval_X, a, c] at this ⊢
-    linear_combination this
-  rcases lt_or_ge 0 c with hc | hc
-  · exact .inl ⟨a, √c, (Real.sqrt_pos.mpr hc).ne', fun x ↦ by rw [hΨ, Real.sq_sqrt hc.le]⟩
-  -- Otherwise the quadratic has the real roots `a ± s`.
-  set s := √(-c)
-  have hs : s ^ 2 = -c := Real.sq_sqrt (by linarith)
-  have hfac (x : ℝ) : W.Ψ₂Sq.eval x = 4 * (x - (a - s)) * (x - (a + s)) * (x - e) := by
-    rw [hΨ]
-    linear_combination 4 * (x - e) * hs
-  have hpoly : W.Ψ₂Sq = C 4 * (X - C (a - s)) * (X - C (a + s)) * (X - C e) :=
-    Polynomial.funext fun x ↦ by simp [hfac]
-  -- Both lie at most at `e`, and `a - s = e` would make `e` a triple root.
-  have h₂ : a + s ≤ e := le_of_not_gt fun h ↦ (hpos h).ne' (by rw [hfac]; ring)
-  have h₁ : a - s < e := lt_of_le_of_ne (by linarith [Real.sqrt_nonneg (-c)]) fun h ↦
-    W.isUnit_Δ.ne_zero (by rw [W.Δ_eq_of_eq_prod_three_roots hpoly, h, sub_self]; ring)
-  exact .inr (Affine.exists_Ψ₂Sq_eq_prod_three_roots (W := W.toAffine) he hpos h₁
-    (by rw [hfac]; simp))
-
 /-- **The real period integral counts the real components**: on an elliptic curve over `ℝ`, if `e`
 is a root of `Ψ₂Sq` beyond which it is positive (its largest real root), then
 `∫_{Ψ₂Sq(x) > 0} dx / √Ψ₂Sq(x)` is `W.realComponentCount` times `∫_e^∞ dx / √Ψ₂Sq(x)`. -/
@@ -134,7 +114,8 @@ theorem realPeriodLIntegral_eq_realComponentCount_mul [W.IsElliptic] {e : ℝ}
     (he : W.Ψ₂Sq.IsRoot e) (hpos : ∀ ⦃x⦄, e < x → 0 < W.Ψ₂Sq.eval x) :
     W.realPeriodLIntegral =
       W.realComponentCount * ∫⁻ x in Ioi e, ENNReal.ofReal (√(W.Ψ₂Sq.eval x))⁻¹ := by
-  rcases W.one_real_root_or_three_real_roots he hpos with ⟨a, b, hb, hW⟩ | ⟨e₁, e₂, h₁₂, h₂₃, h⟩
+  rcases Affine.one_real_root_or_three_real_roots (W := W.toAffine) he hpos with
+    ⟨a, b, hb, hW⟩ | ⟨e₁, e₂, h₁₂, h₂₃, h⟩
   · -- One real root: `Δ < 0`, and `Ψ₂Sq` is positive exactly on `(e, ∞)`.
     have hset : {x | 0 < W.Ψ₂Sq.eval x} = Ioi e :=
       ext (W.eval_Ψ₂Sq_pos_iff_of_one_real_root hb hW)
