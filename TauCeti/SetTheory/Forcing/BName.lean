@@ -47,6 +47,8 @@ Heyting-valued universe over a frame.
   substitution of equals in either argument of membership.
 * `TauCeti.Forcing.BName.eqVal_congr`, `TauCeti.Forcing.BName.memVal_congr`: substitution of
   equals in both arguments of equality and of membership.
+* `TauCeti.Forcing.BName.le_eqVal_of_refinement`: splitting the weights of the children of a name
+  into families with the same suprema preserves the name up to Boolean equality.
 
 ## References
 
@@ -300,6 +302,27 @@ theorem memVal_congr (x x' y y' : BName.{v, w} B) :
       _ = eqVal y y' ⊓ (eqVal x x' ⊓ memVal x y) := by rw [inf_comm (eqVal x x'), inf_assoc]
       _ ≤ eqVal y y' ⊓ memVal x' y := inf_le_inf_left _ (memVal_congr_left _ _ _)
       _ ≤ memVal x' y' := memVal_congr_right _ _ _
+
+/-- **Refinement.** Let `f` send each child of `y` to a child of `x` whose weight is at least its
+own, and to which it is Boolean-equal to at least `b`, in such a way that the weight of each child
+of `x` is covered by the weights of the children of `y` sent to it. Then `y` and `x` are
+Boolean-equal to at least `b`. With `b = ⊤`, a name is Boolean-equal to any name obtained by
+splitting the weight of each child into a family of smaller weights with the same supremum. -/
+theorem le_eqVal_of_refinement {x y : BName.{v, w} B} {b : B} (f : y.Index → x.Index)
+    (hchild : ∀ j, b ≤ eqVal (y.child j) (x.child (f j)))
+    (hweight : ∀ j, y.weight j ≤ x.weight (f j))
+    (hcover : ∀ i, x.weight i ≤ ⨆ (j) (_ : f j = i), y.weight j) : b ≤ eqVal y x := by
+  refine le_eqVal_iff.2 ⟨fun j ↦ ?_, fun i ↦ ?_⟩
+  · rw [memVal_def, inf_comm]
+    exact le_iSup_of_le (f j) (inf_le_inf (hweight j) (hchild j))
+  · calc b ⊓ x.weight i
+        _ ≤ ⨆ (j) (_ : f j = i), b ⊓ y.weight j := by
+          simpa only [inf_iSup_eq] using inf_le_inf_left b (hcover i)
+        _ ≤ memVal (x.child i) y := by
+          rw [memVal_def]
+          refine iSup_mono fun j ↦ iSup_le fun hj ↦ ?_
+          rw [inf_comm, eqVal_comm, ← hj]
+          exact inf_le_inf_left _ (hchild j)
 
 end Frame
 
