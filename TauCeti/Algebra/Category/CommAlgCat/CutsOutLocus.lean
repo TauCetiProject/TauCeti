@@ -127,7 +127,9 @@ lemma CutsOutLocus.preimage_fieldLocus_not {X : CommAlgCat.{w} k ⥤ Type (max v
         (F := opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι) g C,
       TypeCat.ofHom_apply]
     have hmap :
-        (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι).map φ g = φ.hom ∘ g := rfl
+        (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι).map φ g = φ.hom ∘ g := by
+      rw [Functor.comp_map, opOp_map]
+      exact funext fun i ↦ affineSpaceFunctor_map_apply φ g i
     dsimp only
     rw [hmap, Ideal.map_span, ← Set.range_comp]
     exact mem_unimodular_iff k (v := φ.hom ∘ g)

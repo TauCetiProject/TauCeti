@@ -58,6 +58,12 @@ namespace TauCeti.CommAlgCat
 
 variable (k : Type u) [CommRing k]
 
+/-- On objects, `opOp (CommAlgCat k) ⋙ affineSpaceFunctor k ι` evaluates to `ι → A`. -/
+@[simp]
+lemma opOp_comp_affineSpaceFunctor_obj (ι : Type v) (A : CommAlgCat.{w} k) :
+    (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι).obj A = (ι → A) :=
+  rfl
+
 /-- The unimodular subfunctor of affine space: tuples whose entries generate the unit ideal. -/
 def unimodular (ι : Type v) :
     Subfunctor (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, v, w} k ι) where
@@ -91,7 +97,7 @@ theorem unimodular_obj_eq_openSubfunctor_preimage (ι : Type u) (A : CommAlgCat.
   have hcomp : (CommAlgCat.ofHom (MvPolynomial.aeval (R := k) v)).hom ∘ MvPolynomial.X = v :=
     funext (MvPolynomial.aeval_X v)
   rw [hcomp]
-  rfl
+  exact mem_unimodular_iff k
 
 /-- The natural transformation `𝔸^d × 𝔸^1 ⟶ 𝔸^(d + 1)` appending a last coordinate. -/
 def affineSpaceSnoc (d : ℕ) :
@@ -129,7 +135,7 @@ lemma unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc (d : 
       Ideal.span (Set.range (Fin.snoc v a)) = ⊤ := by
     rcases h with hv | ha <;> simp [Fin.range_snoc, Ideal.span_insert, *]
   rintro A ⟨v, x⟩ h
-  dsimp only [Functor.comp_obj, opOp_obj, affineSpaceFunctor] at v x
+  simp only [opOp_comp_affineSpaceFunctor_obj] at v x
   simp only [Subfunctor.preimage_obj, Set.mem_preimage]
   refine (mem_unimodular_iff k (v := Fin.snoc v (x 0))).mpr (hsnoc v (x 0) (h.imp ?_ ?_))
   · intro hv
