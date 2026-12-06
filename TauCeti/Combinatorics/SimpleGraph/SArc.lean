@@ -38,8 +38,11 @@ but not arc-transitive.
 * `SimpleGraph.isSArc_snoc_iff`: when a vertex sequence extended by one vertex is an arc.
 * `SimpleGraph.IsSArc.exists_isSArc_snoc`: an `s`-arc whose last vertex has at least two
   neighbours extends to an `(s + 1)`-arc.
-* `SimpleGraph.Embedding.isSArc_comp_iff`: graph embeddings preserve and reflect `s`-arcs; in
-  particular `G.sArcs s` is stable under automorphisms.
+* `SimpleGraph.Embedding.isSArc_comp_iff`, `SimpleGraph.Iso.isSArc_comp_iff`: graph embeddings
+  and isomorphisms preserve and reflect `s`-arcs; in particular `G.sArcs s` is stable under
+  automorphisms.
+* `SimpleGraph.Iso.isSArcTransitive_iff`: `s`-arc-transitivity is invariant under graph
+  isomorphism.
 * `SimpleGraph.Walk.isSArc_getVert_iff`: the vertex sequence of a walk is an arc exactly when no
   two consecutive edges of the walk coincide.
 * `SimpleGraph.isSArc_iff_exists_walk`: the `s`-arcs are exactly the vertex sequences of the walks
@@ -129,12 +132,18 @@ theorem isSArc_snoc_iff {v : V} : G.IsSArc (s + 1) (Fin.snoc a v) ↔
 theorem Embedding.isSArc_comp_iff (f : G ↪g G') : G'.IsSArc s (f ∘ a) ↔ G.IsSArc s a := by
   simp [isSArc_iff, f.injective.ne_iff]
 
+/-- A graph isomorphism maps a vertex sequence to an `s`-arc exactly when the sequence is an
+`s`-arc. -/
+@[simp]
+theorem Iso.isSArc_comp_iff (f : G ≃g G') : G'.IsSArc s (f ∘ a) ↔ G.IsSArc s a :=
+  f.toEmbedding.isSArc_comp_iff
+
 variable (G) in
 /-- The `s`-arcs of `G`, as a set of vertex sequences stable under the automorphisms of `G`. The
 automorphism group acts on it by `(φ • a) i = φ (a i)`. -/
 def sArcs (s : ℕ) : SubMulAction (G ≃g G) (Fin (s + 1) → V) where
   carrier := {a | G.IsSArc s a}
-  smul_mem' φ _ ha := (Embedding.isSArc_comp_iff φ.toEmbedding).2 ha
+  smul_mem' φ _ ha := (Iso.isSArc_comp_iff φ).2 ha
 
 /-- A vertex sequence lies in `G.sArcs s` exactly when it is an `s`-arc. -/
 @[simp]
@@ -189,6 +198,19 @@ theorem isSArcTransitive_zero_iff_and_one_iff :
       (G.IsSArcTransitive 1 ↔ G.IsArcTransitive) :=
   ⟨isSArcTransitive_zero_iff, isSArcTransitive_one_iff⟩
 
+private theorem IsSArcTransitive.of_iso (e : G ≃g G') (h : G.IsSArcTransitive s) :
+    G'.IsSArcTransitive s := by
+  rw [isSArcTransitive_iff] at h ⊢
+  intro a b ha hb
+  obtain ⟨φ, hφ⟩ := h (e.symm ∘ a) (e.symm ∘ b) ((Iso.isSArc_comp_iff e.symm).2 ha)
+    ((Iso.isSArc_comp_iff e.symm).2 hb)
+  refine ⟨RelIso.relIsoCongr e e φ, funext fun i => ?_⟩
+  simpa using congrArg e (congrFun hφ i)
+
+/-- `s`-arc-transitivity is invariant under graph isomorphism. -/
+theorem Iso.isSArcTransitive_iff (e : G ≃g G') : G.IsSArcTransitive s ↔ G'.IsSArcTransitive s :=
+  ⟨.of_iso e, .of_iso e.symm⟩
+
 /-- An `s`-arc whose last vertex has at least two neighbours extends to an `(s + 1)`-arc. -/
 theorem IsSArc.exists_isSArc_snoc (ha : G.IsSArc s a)
     (h : (G.neighborSet (a (Fin.last s))).Nontrivial) :
@@ -200,12 +222,13 @@ theorem IsSArc.exists_isSArc_snoc (ha : G.IsSArc s a)
   exact hne.symm
 
 /-- If every vertex has at least two neighbours, an `(s + 1)`-arc-transitive graph is
-`s`-arc-transitive: every `s`-arc extends to an `(s + 1)`-arc, and an automorphism carrying one
-extension to another carries the first arc to the second. -/
+`s`-arc-transitive. -/
 theorem IsSArcTransitive.of_succ_of_nontrivial (h : G.IsSArcTransitive (s + 1))
     (hG : ∀ v, (G.neighborSet v).Nontrivial) : G.IsSArcTransitive s := by
   rw [isSArcTransitive_iff] at h ⊢
   intro a b ha hb
+  -- extend both arcs by one vertex; an automorphism carrying one extension to the other
+  -- carries `a` to `b`
   obtain ⟨v, hv⟩ := ha.exists_isSArc_snoc (hG _)
   obtain ⟨w, hw⟩ := hb.exists_isSArc_snoc (hG _)
   obtain ⟨φ, hφ⟩ := h _ _ hv hw

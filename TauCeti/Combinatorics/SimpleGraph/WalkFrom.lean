@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SimpleGraph.AdjMatrix
 public import Mathlib.Data.Fin.Tuple.Take
 import Mathlib.Combinatorics.SimpleGraph.Walk.Operations
+import Mathlib.Data.List.ChainOfFn
 
 /-!
 # Walks recorded as vertex sequences
@@ -145,18 +146,13 @@ theorem IsWalkFrom.le_add_nsmul_of_adj_le_add {A : Type*} [AddCommMonoid A] [Pre
 `G.Walk v₀ (s (Fin.last m))` of length `m`. -/
 theorem IsWalkFrom.exists_walk {m : ℕ} {s : Fin (m + 1) → V} (hs : IsWalkFrom G v₀ s) :
     ∃ p : G.Walk v₀ (s (Fin.last m)), p.length = m ∧ ∀ i : Fin (m + 1), p.getVert i = s i := by
-  induction m with
-  | zero =>
-    refine ⟨Walk.nil.copy rfl (by simp [hs.apply_zero]), by simp, fun i => ?_⟩
-    simp [Fin.fin_one_eq_zero i, hs.apply_zero]
-  | succ m ih =>
-    rw [isWalkFrom_iff_init] at hs
-    obtain ⟨q, hl, hq⟩ := ih hs.1
-    refine ⟨q.concat hs.2, by simp [hl], fun i => ?_⟩
-    rw [Walk.concat_eq_append, Walk.getVert_append']
-    induction i using Fin.lastCases with
-    | last => simp [hl]
-    | cast i => rw [Fin.val_castSucc, ite_eq_left (by omega), hq, Fin.init]
+  -- the walk through the list of the vertices of `s`
+  let p := Walk.ofSupport (List.ofFn s) (by simp)
+    (List.isChain_ofFn.2 fun i hi => hs.2 ⟨i, by omega⟩)
+  have hl : p.length = m := by simp [p, Walk.length_ofSupport]
+  refine ⟨p.copy (by simp [hs.1]) (by rw [List.getLast_ofFn]; congr 1), by simp [hl], fun i => ?_⟩
+  rw [Walk.getVert_copy, Walk.getVert_eq_support_getElem _ (by omega)]
+  simp only [p, Walk.support_ofSupport, List.getElem_ofFn]
 
 /-- **Counting walks by powers of the adjacency matrix.** The number of walks in `G` from `v₀`
 with `n` steps that end at `v` is the entry at `v₀` and `v` of the `n`-th power of the adjacency
