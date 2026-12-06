@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Trivialization
 
 /-!
 # Tangent trivializations of product manifolds
@@ -141,17 +142,15 @@ theorem symmL_trivializationAt_prod_model_space [IsManifold I 1 M] {p q : M × F
     (s s' : F) (v : E × F) :
     (trivializationAt (E × F) (TangentSpace (I.prod 𝓘(𝕜, F))) p).symmL 𝕜 q v =
       (trivializationAt (E × F) (TangentSpace (I.prod 𝓘(𝕜, F))) (p.1, s)).symmL 𝕜 (q.1, s') v := by
-  by_cases hq : q.1 ∈ (chartAt H p.1).source
-  swap
-  · rw [Trivialization.symmL_apply_of_notMem _ (by simpa using hq),
-      Trivialization.symmL_apply_of_notMem _ (by simpa using hq)]
+  classical
+  simp only [symmL_trivializationAt_eq_ite, prodChartedSpace_chartAt,
+    OpenPartialHomeomorph.prod_source, Set.mem_prod, chartAt_self_eq,
+    OpenPartialHomeomorph.refl_source, Set.mem_univ, and_true]
+  split_ifs with hq
+  · rw [tangentCoordChange_prod (by simpa using hq),
+      tangentCoordChange_prod (by simpa using hq)]
+    simp only [tangentCoordChange, TangentBundle.coordChange_model_space]
     rfl
-  have hq₁ : q ∈ (chartAt (ModelProd H F) p).source := by simpa using hq
-  have hq₂ : (q.1, s') ∈ (chartAt (ModelProd H F) (p.1, s)).source := by simpa using hq
-  have h₁ := tangentSpaceProdEquiv_symmL_trivializationAt (I := I) (J := 𝓘(𝕜, F)) hq₁ v
-  have h₂ := tangentSpaceProdEquiv_symmL_trivializationAt (I := I) (J := 𝓘(𝕜, F)) hq₂ v
-  rw [tangentSpaceProdEquiv_apply] at h₁ h₂
-  simp only [TangentBundle.symmL_model_space] at h₁ h₂
-  exact h₁.trans h₂.symm
+  · rfl
 
 end TauCeti.Manifold
