@@ -110,26 +110,32 @@ abbrev pullbackCodiscPair (f : C(Z, M)) : TopPair.{u} :=
     Pullback.lift (F := E →L[ℝ] ℝ) (E := fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) f)
 
 variable (I) in
-/-- The map `(f*D*M, f*S*M) ⟶ (D*M, S*M)` forgetting the point of `Z`. -/
+/-- The map `(f*D*M, f*S*M) ⟶ (D*M, S*M)` forgetting the point of `Z`: the map of disc-sphere pairs
+of the pulled-back norm of covectors, followed by the identification of `(D*M, S*M)` with the
+disc-sphere pair of the norm. -/
 def pullbackCodiscPairMap (f : C(Z, M)) : pullbackCodiscPair I f ⟶ codiscPair I M :=
-  TopPair.ofInclusionMap _ _
-    ⟨fun v ↦ ⟨Pullback.lift f v.val, mem_codiscBundle.2 (mem_gaugeDiscBundle.1 v.property)⟩,
-      ((Pullback.continuous_lift _ _ f).comp continuous_subtypeVal).subtype_mk _⟩
-    fun _ hv ↦ mem_cosphereBundle.2 (mem_gaugeSphereBundle.1 hv)
+  pullbackGaugeDiscSpherePairMap (fun z : CotangentBundle I M ↦ ‖z.snd‖) f ≫
+    eqToHom (codiscPair_eq_gaugeDiscSpherePair I M).symm
 
 @[simp]
 theorem pullbackCodiscPairMap_fst_apply (f : C(Z, M))
     (v : (pullbackCodiscPair I f).fst) :
     (TopPair.Hom.fst (pullbackCodiscPairMap I f) v).val = Pullback.lift f v.val := by
-  rw [pullbackCodiscPairMap]
-  exact congrArg Subtype.val (TopPair.ofInclusionMap_fst_apply _ _ v)
+  simp only [pullbackCodiscPairMap, TopPair.Hom.fst_comp, MorphismProperty.Comma.eqToHom_right,
+    TopCat.hom_comp, ContinuousMap.comp_apply]
+  refine .trans ?_ (pullbackGaugeDiscSpherePairMap_fst_apply f v)
+  -- Transport along the identification of the pairs does not move the underlying covector.
+  exact (Subtype.heq_iff_coe_eq fun _ ↦ mem_codiscBundle.trans
+    (mem_gaugeDiscBundle (ρ := fun z : CotangentBundle I M ↦ ‖z.snd‖)).symm).1
+      (eqToHom_apply_heq (congrArg (fun P : TopPair.{u} ↦ P.fst)
+        (codiscPair_eq_gaugeDiscSpherePair I M).symm) _)
 
 @[simp]
 theorem pullbackCodiscPairMap_snd_apply (f : C(Z, M))
     (v : (pullbackCodiscPair I f).snd) :
-    (TopPair.Hom.snd (pullbackCodiscPairMap I f) v).val = Pullback.lift f v.val := by
-  rw [pullbackCodiscPairMap]
-  exact TopPair.ofInclusionMap_snd_apply _ _ v
+    (TopPair.Hom.snd (pullbackCodiscPairMap I f) v).val = Pullback.lift f v.val :=
+  (congrArg Subtype.val (TopPair.Hom.w_apply (pullbackCodiscPairMap I f) v)).trans
+    (pullbackCodiscPairMap_fst_apply f _)
 
 variable [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
@@ -140,14 +146,10 @@ the inclusion into the Thom pair of `f*T*M` followed by the map of Thom pairs of
 theorem pullbackCodiscPairMap_comp_codiscPairMap (f : C(Z, M)) :
     pullbackCodiscPairMap I f ≫ codiscPairMap I M =
       gaugeDiscSpherePairMap ((isFiberGauge_norm_snd (I := I) (M := M)).comp_pullbackLift f) ≫
-        pullbackThomPairMap (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) f :=
-  TopPair.hom_ext_of_fst _ (by
-    ext v
-    simp only [TopPair.Hom.fst_comp, TopCat.hom_comp, ContinuousMap.comp_apply]
-    refine (codiscPairMap_fst_apply _).trans ?_
-    refine (pullbackCodiscPairMap_fst_apply f v).trans ?_
-    refine .trans ?_ (pullbackThomPairMap_fst_apply _ _ f _).symm
-    exact congrArg (Pullback.lift f) (gaugeDiscSpherePairMap_fst_apply _ v).symm)
+        pullbackThomPairMap (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) f := by
+  rw [pullbackCodiscPairMap, codiscPairMap_eq_eqToHom_comp, Category.assoc, eqToHom_trans_assoc,
+    eqToHom_refl, Category.id_comp]
+  exact pullbackGaugeDiscSpherePairMap_comp_gaugeDiscSpherePairMap isFiberGauge_norm_snd f
 
 variable (I) in
 /-- **The Thom isomorphism of the codisc bundle pulled back along a map.** For a continuous map
@@ -162,9 +164,28 @@ def pullbackCodiscPairSingularHomologyIso (f : C(Z, M)) (K : Type u) [CommRing K
     (hu : IsThomClass (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) u) :
     (pullbackCodiscPair I f).singularHomology (ModuleCat.of K K) m ≅
       ((singularHomologyFunctor (ModuleCat.{u} K) p).obj (ModuleCat.of K K)).obj (TopCat.of Z) :=
-  gaugeDiscSpherePairHomologyThomIso
+  gaugeDiscSpherePairSingularHomologyIso
     ((isFiberGauge_norm_snd (I := I) (M := M)).comp_pullbackLift f) p m
     (by rw [ContinuousLinearMap.dual_finrank_eq, h]) _ (hu.pullback f)
+
+/-- The pulled-back Thom isomorphism of the codisc bundle is the inclusion into the Thom pair of
+`f*T*M` followed by the homology Thom map `x ↦ π_*(x ⌢ f*u)` of the pulled-back Thom class. -/
+@[simp]
+theorem pullbackCodiscPairSingularHomologyIso_hom (f : C(Z, M)) (K : Type u) [CommRing K]
+    (p m : ℕ) (h : finrank ℝ E + p = m)
+    (u : (thomPair (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)).singularCohomology
+      (ModuleCat.of K K) K (ModuleCat.of K K) (finrank ℝ (E →L[ℝ] ℝ)))
+    (hu : IsThomClass (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) u) :
+    (pullbackCodiscPairSingularHomologyIso I f K p m h u hu).hom =
+      TopPair.singularHomologyMap
+          (gaugeDiscSpherePairMap ((isFiberGauge_norm_snd (I := I) (M := M)).comp_pullbackLift f))
+          (ModuleCat.of K K) m ≫
+        homologyThomMap (E →L[ℝ] ℝ) ((⇑f) *ᵖ (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
+          (ModuleCat.of K K) (finrank ℝ (E →L[ℝ] ℝ)) p m
+          (by rw [ContinuousLinearMap.dual_finrank_eq, h])
+          (TopPair.singularCohomologyMap
+            (pullbackThomPairMap (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) f) _ u) :=
+  gaugeDiscSpherePairSingularHomologyIso_hom _ _ _ _ _ _
 
 /-- **The pulled-back Thom isomorphism is compatible with the Thom isomorphism of the codisc
 bundle.** For `f : Z → M`, the Thom isomorphism `Hₘ(f*D*M, f*S*M; K) ≅ Hₚ(Z; K)` followed by `f_*`
@@ -180,17 +201,9 @@ theorem pullbackCodiscPairSingularHomologyIso_hom_comp_map (f : C(Z, M)) (K : Ty
           (TopCat.ofHom f) =
       TopPair.singularHomologyMap (pullbackCodiscPairMap I f) (ModuleCat.of K K) m ≫
         (codiscPairSingularHomologyIso I M K p m h u hu).hom := by
-  have h₁ := gaugeDiscSpherePairHomologyThomIso_hom_comp_map_pullback
-    (isFiberGauge_norm_snd (I := I) (M := M)) f p m
-    (by rw [ContinuousLinearMap.dual_finrank_eq, h]) u hu
-  have h₂ := congrArg (TopPair.singularHomologyMap · (ModuleCat.of K K) m)
-    ((pullbackCodiscPairMap_comp_codiscPairMap (I := I) f).trans
-      (gaugeDiscSpherePullbackMap_comp_gaugeDiscSpherePairMap
-        (isFiberGauge_norm_snd (I := I) (M := M)) f).symm)
-  simp only [TopPair.singularHomologyMap_comp] at h₂
-  rw [codiscPairSingularHomologyIso_hom, ← Category.assoc, h₂, Category.assoc,
-    ← gaugeDiscSpherePairHomologyThomIso_hom (isFiberGauge_norm_snd (I := I) (M := M))]
-  exact h₁
+  rw [pullbackCodiscPairSingularHomologyIso,
+    gaugeDiscSpherePairSingularHomologyIso_hom_comp_map_pullback isFiberGauge_norm_snd f p m _ u hu]
+  simp [pullbackCodiscPairMap, codiscPairMap_eq_eqToHom_comp, TopPair.singularHomologyMap_comp]
 
 /-- **The pulled-back Thom isomorphism in characteristic two.** For a continuous map `f : Z → M`
 to a Riemannian manifold of dimension `n`, orientable or not, and a commutative ring `K` in which
