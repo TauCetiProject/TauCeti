@@ -113,6 +113,13 @@ theorem TauCeti.nonneg_of_finrank_lt_two_mul {s : ℝ} (hs : Module.finrank ℝ 
     0 ≤ s := by
   linarith [(Module.finrank ℝ E).cast_nonneg (α := ℝ)]
 
+omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
+/-- An order `s` with `s p > n`, for an exponent `p ≥ 0`, is positive, so that `H^{s,p}(E, F)`
+embeds in `Lᵖ` (`BesselPotentialSpace.inclusionLp`). -/
+theorem TauCeti.pos_of_finrank_lt_mul {s p : ℝ} (hp : 0 ≤ p)
+    (hsp : (Module.finrank ℝ E : ℝ) < s * p) : 0 < s :=
+  pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hsp) hp
+
 namespace SchwartzMap
 
 /-- The inclusion of Schwartz functions into the Bessel-potential space `H^{s,p}`, as a continuous

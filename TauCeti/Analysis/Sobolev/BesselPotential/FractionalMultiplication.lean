@@ -34,8 +34,8 @@ For `B` the multiplication of `ℂ` this is the algebra property of `H^{s,p}(E)`
 ## The argument
 
 * **The sup bound.** For `s > n / p` an element `u` of `H^{s,p}` is bounded, with
-  `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}`: it is represented by a bounded Hölder continuous function
-  (`BesselPotentialSpace.toCkHolderSpace`).
+  `‖u‖_∞ ≤ C ‖u‖_{H^{s,p}}` (`BesselPotentialSpace.exists_forall_ae_norm_inclusionLp_le`): it is
+  represented by a bounded Hölder continuous function (`BesselPotentialSpace.toCkHolderSpace`).
 * **Schwartz functions.** For Schwartz functions `f : E → ℂ` and `g : E → K` the fractional
   Leibniz rule (`TauCeti.exists_eLpNorm_fourierMultiplierCLM_smulLeftCLM_le`)
   `‖J^s (f g)‖_p ≤ C (‖f‖_∞ ‖J^s g‖_p + ‖J^s f‖_p ‖g‖_∞)` and the sup bound give
@@ -73,13 +73,6 @@ open scoped ENNReal NNReal SchwartzMap BesselPotentialSpace
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
 
-omit [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] in
-/-- An order `s` with `s p > n`, for an exponent `p ≥ 0`, is positive, so that `H^{s,p}(E, F)`
-embeds in `Lᵖ` (`BesselPotentialSpace.inclusionLp`). -/
-theorem TauCeti.pos_of_finrank_lt_mul {s p : ℝ} (hp : 0 ≤ p) (hsp : (finrank ℝ E : ℝ) < s * p) :
-    0 < s :=
-  pos_of_mul_pos_left ((Nat.cast_nonneg _).trans_lt hsp) hp
-
 namespace BesselPotentialSpace
 
 open TemperedDistribution
@@ -92,31 +85,6 @@ private theorem finrank_div_lt {s : ℝ} {p : ℝ≥0} (hp : 1 < p) (hsp : (finr
     finrank ℝ E / (p : ℝ≥0∞).toReal < s := by
   rwa [ENNReal.coe_toReal, div_lt_iff₀ (zero_lt_one.trans (by exact_mod_cast hp))]
 
-/-- **`H^{s,p} ⊆ L^∞` for `s > n / p`.** The `Lᵖ` function of `u ∈ H^{s,p}(E, F)` is almost
-everywhere bounded by a constant times `‖u‖`. -/
-private theorem exists_forall_ae_norm_inclusionLp_le {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℂ F] [CompleteSpace F] {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (hs : 0 ≤ s)
-    (hsp : finrank ℝ E / p.toReal < s) :
-    ∃ C, 0 ≤ C ∧ ∀ u : H^{s, p}(E, F), ∀ᵐ x ∂volume, ‖inclusionLp hs u x‖ ≤ C * ‖u‖ := by
-  set α : ℝ≥0 := Real.toNNReal (min (s - finrank ℝ E / p.toReal) (1 / 2))
-  have hα0 : 0 < α := Real.toNNReal_pos.2 (lt_min (by linarith) (by norm_num))
-  have hα1 : α < 1 := Real.toNNReal_lt_one.2 ((min_le_right _ _).trans_lt (by norm_num))
-  have h : ((0 : ℕ) : ℝ) + α ≤ s - finrank ℝ E / p.toReal := by
-    rw [Nat.cast_zero, zero_add, Real.coe_toNNReal _ (le_min (by linarith) (by norm_num))]
-    exact min_le_left _ _
-  set T := toCkHolderSpace F 0 hα0 hα1 h
-  refine ⟨‖T‖, norm_nonneg T, fun u ↦ ?_⟩
-  -- The `Lᵖ` function of `u` is its continuous representative `T u` almost everywhere.
-  have hae : inclusionLp hs u =ᵐ[volume] T u := by
-    refine Lp.ae_eq_of_toTemperedDistribution_apply_eq _
-      (T u).contDiff.continuous.locallyIntegrable fun φ ↦ ?_
-    rw [toTemperedDistribution_inclusionLp, ← toLpTop_toCkHolderSpace (hα0 := hα0) (hα1 := hα1)
-      (h := h) u, BoundedContinuousFunction.toTemperedDistribution_toLpTop_apply,
-      CkHolderSpace.coe_toBoundedContinuousFunction]
-  filter_upwards [hae] with x hx
-  rw [hx]
-  exact ((T u).norm_apply_le x).trans (T.le_opNorm u)
-
 /-- The sup norm of a Schwartz function is at most a constant times its `H^{s,p}` norm, for
 `s > n / p`. -/
 private theorem exists_eLpNorm_top_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
@@ -124,7 +92,7 @@ private theorem exists_eLpNorm_top_le {F : Type*} [NormedAddCommGroup F] [Normed
     (hsp : finrank ℝ E / p.toReal < s) :
     ∃ A, 0 ≤ A ∧ ∀ f : 𝓢(E, F),
       eLpNorm f ∞ volume ≤ ENNReal.ofReal (A * ‖SchwartzMap.toBesselPotentialSpaceCLM s p f‖) := by
-  obtain ⟨A, hA, hAu⟩ := exists_forall_ae_norm_inclusionLp_le (F := F) hs hsp
+  obtain ⟨A, hA, hAu⟩ := exists_forall_ae_norm_inclusionLp_le (E := E) (F := F) hs hsp
   refine ⟨A, hA, fun f ↦ ?_⟩
   rw [eLpNorm_exponent_top f.continuous.aestronglyMeasurable]
   refine eLpNormEssSup_le_of_ae_bound ?_
@@ -196,14 +164,9 @@ private theorem cauchySeq_toBesselPotentialSpaceCLM_smulLeftCLM {s : ℝ} {p : �
       T (SchwartzMap.smulLeftCLM K (f l : E → ℂ) (g l)) =
       T (SchwartzMap.smulLeftCLM K (⇑(f k - f l)) (g k)) +
         T (SchwartzMap.smulLeftCLM K (f l : E → ℂ) (g k - g l)) := by
-    simp only [← map_sub, ← map_add]
-    congr 1
-    ext x
-    rw [add_apply, sub_apply,
-      SchwartzMap.smulLeftCLM_apply_apply (f k - f l).hasTemperateGrowth]
-    simp only [SchwartzMap.smulLeftCLM_apply_apply (f k).hasTemperateGrowth,
-      SchwartzMap.smulLeftCLM_apply_apply (f l).hasTemperateGrowth,
-      sub_apply, sub_smul, smul_sub]
+    rw [FunLike.coe_sub, SchwartzMap.smulLeftCLM_sub (f k).hasTemperateGrowth
+      (f l).hasTemperateGrowth, sub_apply]
+    simp only [map_sub]
     abel
   rw [cauchySeq_iff_tendsto_dist_atTop_0]
   set a := fun n ↦ SchwartzMap.toBesselPotentialSpaceCLM s p (f n)
