@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Log.PosLog
 public import Mathlib.Probability.IdentDistrib
 public import Mathlib.Probability.Independence.Basic
 import Mathlib.Probability.BorelCantelli
+import TauCeti.MeasureTheory.Function.L1Space.HasFiniteIntegral
 import TauCeti.MeasureTheory.Integral.Lebesgue.Encard
 import TauCeti.Probability.IdentDistrib
 import TauCeti.Probability.Independence.Basic
@@ -43,7 +44,7 @@ immigration (Seneta's theorem).
   distributed variables, `X n / n → 0` almost surely if and only if `X 0` is integrable.
 * `TauCeti.Probability.ae_eventually_abs_le_pow_of_integrable_posLog`,
   `TauCeti.Probability.ae_summable_div_pow_of_integrable_posLog` and
-  `TauCeti.Probability.ae_frequently_lt_mul_pow_of_not_integrable_posLog` — the logarithmic
+  `TauCeti.Probability.ae_frequently_mul_pow_lt_abs_of_not_integrable_posLog` — the logarithmic
   forms.
 
 ## References
@@ -135,7 +136,10 @@ theorem ae_frequently_lt_div_of_lintegral_ofReal_eq_top (hindep : iIndepFun X P)
           fun ω ↦ ENNReal.ofReal (X' 0 ω / (k + 1))).trans_eq (tsum_congr fun n ↦ ?_)))
       · simp_rw [div_eq_mul_inv, ENNReal.ofReal_mul' (inv_nonneg.2 hk.le)]
         rw [lintegral_mul_const' _ _ (by simp), htop', ENNReal.top_mul (by simpa using hk)]
-      · simp [Set.preimage, ENNReal.natCast_lt_ofReal, lt_div_iff₀ hk, mul_comm]
+      · congr 1
+        ext ω
+        rw [mem_preimage, mem_Ioi, mem_ofPred_eq, ENNReal.natCast_lt_ofReal, lt_div_iff₀ hk,
+          mul_comm]
     have hlimsup : ∀ᵐ ω ∂P, ω ∈ limsup s atTop :=
       mem_ae_iff.2 <| (prob_compl_eq_zero_iff (MeasurableSet.measurableSet_limsup hsm)).2 <|
         measure_limsup_eq_one hsm (hindep'.iIndepSet_preimage fun _ ↦ measurableSet_Ioi) hsum
@@ -181,17 +185,10 @@ theorem ae_tendsto_div_natCast_iff_integrable (hindep : iIndepFun X P)
   -- If `X 0` is not integrable, its positive or its negative part has infinite mean.
   have htop : ∫⁻ ω, ENNReal.ofReal (X 0 ω) ∂P = ∞ ∨
       ∫⁻ ω, ENNReal.ofReal (-X 0 ω) ∂P = ∞ := by
-    have hnorm : ∫⁻ ω, ‖X 0 ω‖ₑ ∂P = ∞ := by
-      by_contra hne
-      exact hint ⟨hmeas.aestronglyMeasurable, lt_top_iff_ne_top.2 hne⟩
-    rw [← ENNReal.add_eq_top, ← lintegral_add_left' hmeas.ennreal_ofReal]
-    refine top_le_iff.1 (hnorm ▸ lintegral_mono fun ω ↦ ?_)
-    rw [Real.eNorm_eq_ofReal_abs]
-    rcases le_total 0 (X 0 ω) with hX | hX
-    · rw [abs_of_nonneg hX]
-      exact le_self_add
-    · rw [abs_of_nonpos hX]
-      exact le_add_self
+    by_contra! hne
+    exact hint ⟨hmeas.aestronglyMeasurable,
+      (MeasureTheory.hasFiniteIntegral_iff_lintegral_ofReal_ne_top_and_lintegral_ofReal_neg_ne_top
+        hmeas).2 hne⟩
   rcases htop with htop | htop
   · exact hfreq_false h (ae_frequently_lt_div_of_lintegral_ofReal_eq_top hindep hid htop)
   · refine hfreq_false (Y := fun n ω ↦ -X n ω) ?_ ?_
@@ -204,7 +201,7 @@ theorem ae_tendsto_div_natCast_iff_integrable (hindep : iIndepFun X P)
 /-- If the `X n` are independent and identically distributed and `E log⁺ |X 0| = ∞`, then
 almost surely `C * c ^ n < |X n|` for infinitely many `n`, simultaneously for all real `C` and
 `c`. -/
-theorem ae_frequently_lt_mul_pow_of_not_integrable_posLog (hindep : iIndepFun X P)
+theorem ae_frequently_mul_pow_lt_abs_of_not_integrable_posLog (hindep : iIndepFun X P)
     (hid : ∀ i, IdentDistrib (X i) (X 0) P P)
     (hint : ¬ Integrable (fun ω ↦ Real.posLog (X 0 ω)) P) :
     ∀ᵐ ω ∂P, ∀ C c : ℝ, ∃ᶠ n : ℕ in atTop, C * c ^ n < |X n ω| := by
