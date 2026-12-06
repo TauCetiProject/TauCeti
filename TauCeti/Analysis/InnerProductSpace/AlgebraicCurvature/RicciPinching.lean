@@ -79,7 +79,9 @@ noncomputable def ricciPinchingCone (s : ℝ) : ProperCone ℝ (algebraicCurvatu
           (s / finrank ℝ V * ‖u‖ ^ 2) • scalar)).comp
       (algebraicCurvatureSubmodule V).subtypeL)
 
-@[simp]
+/-- Membership in the pinching cone `C(s)` is the pointwise lower bound
+`(s / n) Scal ‖u‖² ≤ Ric(u, u)` on the Ricci quadratic form. This is not a `simp` lemma: at
+`s = 1` the `simp` normal form of membership is `mem_ricciPinchingCone_one_iff`. -/
 theorem mem_ricciPinchingCone {r : algebraicCurvatureSubmodule V} :
     r ∈ ricciPinchingCone V s ↔
       ∀ u, s / finrank ℝ V * scalar r.val * ‖u‖ ^ 2 ≤ ricci r.val u u := by
@@ -90,7 +92,7 @@ variable (V) in
 @[simp]
 theorem ricciPinchingCone_zero : ricciPinchingCone V 0 = nonnegRicciCone V := by
   ext r
-  simp
+  simp [mem_ricciPinchingCone]
 
 /-- Taking the metric trace of the pinching inequality: a member of `C(s)` has
 `s Scal ≤ Scal`. -/
@@ -104,11 +106,9 @@ theorem mul_scalar_le_scalar_of_mem_ricciPinchingCone {r : algebraicCurvatureSub
   rw [hsub, map_smul, LinearMap.BilinMap.metricTrace_inner, ← scalar_apply, smul_eq_mul,
     sub_nonneg] at h
   rcases eq_or_ne (finrank ℝ V : ℝ) 0 with hn | hn
-  · -- In dimension zero the trace inequality reads `0 ≤ Scal`, and `Scal = 0`.
-    have h0 : scalar r.val = 0 := by
-      rw [scalar_apply, LinearMap.BilinMap.metricTrace_eq_sum _ (stdOrthonormalBasis ℝ V)]
-      exact Finset.sum_eq_zero fun i _ => (Fin.cast (by exact_mod_cast hn) i).elim0
-    rw [h0, mul_zero]
+  · -- In dimension zero every algebraic curvature tensor vanishes.
+    rw [(mem_algebraicCurvatureSubmodule.mp r.property).eq_zero_of_finrank_le_one
+      (by rw [Nat.cast_eq_zero.mp hn]; exact Nat.zero_le 1), map_zero, mul_zero]
   · rwa [div_mul_eq_mul_div, div_mul_cancel₀ _ hn] at h
 
 /-- A member of the pinching cone `C(s)` with `s < 1` has nonnegative scalar contraction. -/
@@ -140,24 +140,25 @@ theorem smul_constantCurvature_mem_ricciPinchingCone {κ : ℝ} (hκ : 0 ≤ κ)
       isAlgebraicCurvature_constantCurvature)⟩ : algebraicCurvatureSubmodule V) ∈
       ricciPinchingCone V s :=
   mem_ricciPinchingCone.mpr fun u => by
-    simp only [map_smul, ricci_constantCurvature, scalar_constantCurvature, LinearMap.smul_apply,
-      innerₗ_apply_apply, real_inner_self_eq_norm_sq, smul_eq_mul]
-    rcases Nat.eq_zero_or_pos (finrank ℝ V) with hn | hn
-    · have : Subsingleton V := finrank_zero_iff.mp hn
-      simp [Subsingleton.elim u 0]
-    · have hn1 : (1 : ℝ) ≤ finrank ℝ V := by exact_mod_cast hn
-      have hn' : (finrank ℝ V : ℝ) ≠ 0 := by positivity
-      have key : s / finrank ℝ V * (κ * (finrank ℝ V * ((finrank ℝ V : ℝ) - 1))) * ‖u‖ ^ 2 =
-          s * (κ * (((finrank ℝ V : ℝ) - 1) * ‖u‖ ^ 2)) := by
-        field_simp
-      rw [key]
-      have h0 : 0 ≤ κ * (((finrank ℝ V : ℝ) - 1) * ‖u‖ ^ 2) :=
-        mul_nonneg hκ (mul_nonneg (by linarith) (sq_nonneg _))
-      nlinarith
+    -- The trace-free Ricci contraction of the round tensor vanishes, so the inequality reads
+    -- `s Ric(u, u) ≤ Ric(u, u)`, and its Ricci contraction is nonnegative.
+    have hT : tracelessRicci (κ • constantCurvature V) u u = 0 := by simp
+    rw [tracelessRicci_apply_apply, real_inner_self_eq_norm_sq, sub_eq_zero] at hT
+    have hric : 0 ≤ ricci (κ • constantCurvature V) u u := by
+      rw [map_smul, LinearMap.smul_apply, LinearMap.smul_apply, smul_eq_mul]
+      exact mul_nonneg hκ (mem_nonnegRicciCone.mp
+        (nonnegSectionalCurvatureCone_le_nonnegRicciCone
+          (nonnegCurvatureOperatorCone_le_nonnegSectionalCurvatureCone
+            constantCurvature_mem_nonnegCurvatureOperatorCone)) u)
+    calc s / finrank ℝ V * scalar (κ • constantCurvature V) * ‖u‖ ^ 2
+        = s * (scalar (κ • constantCurvature V) / finrank ℝ V * ‖u‖ ^ 2) := by ring
+      _ = s * ricci (κ • constantCurvature V) u u := by rw [hT]
+      _ ≤ ricci (κ • constantCurvature V) u u := mul_le_of_le_one_left hric hs
 
 /-- **The endpoint of the pinching family.** A tensor lies in `C(1)` exactly when its trace-free
 Ricci contraction vanishes, that is, when `Ric = (Scal / n) ⟪·, ·⟫`: the trace-free Ricci
 contraction is then a symmetric form that is nonnegative on the diagonal with zero trace. -/
+@[simp]
 theorem mem_ricciPinchingCone_one_iff {r : algebraicCurvatureSubmodule V} :
     r ∈ ricciPinchingCone V 1 ↔ tracelessRicci r.val = 0 := by
   have hT (u : V) : tracelessRicci r.val u u =
@@ -174,16 +175,16 @@ theorem mem_ricciPinchingCone_one_iff {r : algebraicCurvatureSubmodule V} :
     linarith
 
 /-- **The constant-curvature endpoint.** In dimension at most three, the tensors of `C(1)` are
-the multiples of the constant-curvature tensor, of either sign: the Weyl part vanishes there, and
-the trace-free Ricci part vanishes on `C(1)`, so only the scalar part is left. The nonnegative
-multiples, the round ray, are the members with nonnegative scalar contraction, which is where the
-cones `C(s)` with `s < 1` lie. -/
+the multiples of the constant-curvature tensor, of either sign: an algebraic curvature tensor is
+there the sum of its trace-free Ricci part and its scalar part, and the first vanishes on `C(1)`.
+Each cone `C(s)` with `s < 1` lies in the half-space of nonnegative scalar contraction, so their
+intersection is contained in the round ray, the nonnegative multiples. -/
 theorem eq_scalarPart_of_mem_ricciPinchingCone_one (hV : finrank ℝ V ≤ 3)
     {r : algebraicCurvatureSubmodule V} (hr : r ∈ ricciPinchingCone V 1) :
     r.val = scalarPart r.val := by
-  simpa [(mem_algebraicCurvatureSubmodule.mp r.property).weyl_eq_zero_of_finrank_le_three hV,
-    tracelessRicciPart_apply, mem_ricciPinchingCone_one_iff.mp hr, eq_comm] using
-    weyl_add_tracelessRicciPart_add_scalarPart r.val
+  simpa [tracelessRicciPart_apply, mem_ricciPinchingCone_one_iff.mp hr] using
+    (mem_algebraicCurvatureSubmodule.mp
+      r.property).eq_tracelessRicciPart_add_scalarPart_of_finrank_le_three hV
 
 /-- The pinching cones are invariant under linear isometric equivalences. -/
 theorem comap_algebraicCurvaturePullback_ricciPinchingCone (e : W ≃ₗᵢ[ℝ] V) :
@@ -194,7 +195,8 @@ theorem comap_algebraicCurvaturePullback_ricciPinchingCone (e : W ≃ₗᵢ[ℝ]
   simp only [ProperCone.mem_comap, mem_ricciPinchingCone, coe_algebraicCurvaturePullback,
     ricci_compContinuousLinearMap_linearIsometryEquiv,
     scalar_compContinuousLinearMap_linearIsometryEquiv, e.toLinearEquiv.finrank_eq]
-  refine ⟨fun h u => ?_, fun h u => by simpa using h (e u)⟩
-  simpa using h (e.symm u)
+  simp only [← e.norm_map]
+  exact (e.surjective.forall
+    (p := fun u => s / finrank ℝ V * scalar r.val * ‖u‖ ^ 2 ≤ ricci r.val u u)).symm
 
 end TauCeti.FourTensor

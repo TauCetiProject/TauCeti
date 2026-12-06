@@ -36,8 +36,9 @@ variable {W : Type*} [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDim
 
 /-- A bilinear form that is nonnegative on the diagonal has nonnegative metric trace. -/
 theorem metricTrace_nonneg (hB : ∀ u, 0 ≤ B u u) : 0 ≤ metricTrace B := by
-  rw [metricTrace_eq_sum B (stdOrthonormalBasis ℝ W)]
-  exact Finset.sum_nonneg fun i _ => hB _
+  have h := LinearMap.re_trace_nonneg_of_re_inner_nonneg (TauCeti.bilinFormToEnd B)
+    (fun x => by simpa using hB x)
+  rwa [LinearMap.BilinForm.trace_bilinFormToEnd] at h
 
 /-- A bilinear form that is nonnegative on the diagonal and has zero metric trace vanishes on the
 diagonal: its diagonal values are bounded by the trace. -/
