@@ -12,7 +12,6 @@ public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import TauCeti.MeasureTheory.Group.Convolution.Power
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.Complex.ContinuousLog.DistLog
-import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.Group.Convolution.Translation
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Wiener
@@ -118,19 +117,8 @@ theorem iidSumLaw_one (μ : Measure α) : iidSumLaw μ 1 = μ := by
 /-- For a finite measure `μ`, `iidSumLaw μ n` is the `n`-th convolution power of `μ`. -/
 theorem iidSumLaw_eq_convolutionPower [MeasurableAdd₂ α] (μ : Measure α) [IsFiniteMeasure μ]
     (n : ℕ) : iidSumLaw μ n = μ.convolutionPower n := by
-  -- Write `μ = c • ν` with `ν` a probability law (`ν = δ₀` when `μ = 0`); both sides scale by
-  -- `c ^ n`.
-  obtain ⟨c, ν, hν, rfl⟩ : ∃ (c : ℝ≥0) (ν : Measure α), IsProbabilityMeasure ν ∧ μ = c • ν := by
-    rcases eq_zero_or_neZero μ with rfl | hμ
-    · exact ⟨0, Measure.dirac 0, inferInstance, by simp⟩
-    refine ⟨(μ Set.univ).toNNReal, (μ Set.univ)⁻¹ • μ, inferInstance, ?_⟩
-    rw [ENNReal.smul_def, ENNReal.coe_toNNReal (measure_ne_top μ _), smul_smul,
-      ENNReal.mul_inv_cancel (NeZero.ne _) (measure_ne_top μ _), one_smul]
-  rw [iidSumLaw_def, Measure.pi_smul, Measure.map_smul,
-    Measure.map_sum_pi_eq_convolutionPower]
-  · simp only [Fintype.card_fin, ENNReal.smul_def, Measure.convolutionPower_smul,
-      Finset.prod_const, Finset.card_univ, ENNReal.coe_pow]
-  · exact (Finset.measurable_sum _ fun i _ ↦ measurable_pi_apply i).aemeasurable
+  simpa only [iidSumLaw_def, Fintype.card_fin] using
+    Measure.map_sum_pi_eq_convolutionPower (ι := Fin n) μ
 
 instance isProbabilityMeasure_iidSumLaw (μ : Measure α) [IsProbabilityMeasure μ] (n : ℕ) :
     IsProbabilityMeasure (iidSumLaw μ n) := by

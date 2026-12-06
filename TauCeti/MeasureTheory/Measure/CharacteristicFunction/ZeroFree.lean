@@ -31,8 +31,7 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [Measurabl
 
 /-- If for every `n` the function `‖charFun μ‖ ^ (2 / (n + 1))` is the characteristic function of
 a probability measure, then `charFun μ` has no zeros on a finite-dimensional real inner product
-space. The limit of these functions as `n → ∞` is the indicator of `{charFun μ ≠ 0}`, which is
-a characteristic function by Lévy's continuity theorem, hence continuous. -/
+space. -/
 theorem charFun_ne_zero_of_forall_exists_charFun_eq_norm_rpow {μ : Measure E}
     (h : ∀ n : ℕ, ∃ ρ : ProbabilityMeasure E,
       ∀ t, charFun (ρ : Measure E) t = ((‖charFun μ t‖ ^ (2 / (n + 1 : ℝ)) : ℝ) : ℂ)) (t : E) :
