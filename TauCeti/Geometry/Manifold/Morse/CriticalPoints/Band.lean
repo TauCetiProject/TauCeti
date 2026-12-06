@@ -157,17 +157,12 @@ band `f⁻¹[b', b]` contains no critical point of `f`. -/
 theorem exists_mem_Ico_forall_notMem_criticalPoints (hf : ContMDiff I 𝓘(ℝ) 1 f) {a b : ℝ}
     (hab : a < b) (hcompact : IsCompact (f ⁻¹' Icc a b)) (hb : IsRegularValue I 𝓘(ℝ) f b) :
     ∃ b' ∈ Ico a b, ∀ x ∈ criticalPoints I f, f x ∉ Icc b' b := by
-  rw [isRegularValue_iff_notMem_image_criticalPoints] at hb
-  have hS : IsCompact (criticalPoints I f ∩ f ⁻¹' Icc a b) :=
-    hcompact.inter_left (isClosed_criticalPoints hf)
-  rcases (criticalPoints I f ∩ f ⁻¹' Icc a b).eq_empty_or_nonempty with hS₀ | hSne
-  · exact ⟨a, ⟨le_rfl, hab⟩, fun x hx hxab ↦ hS₀.subset ⟨hx, hxab⟩⟩
-  -- Stop halfway to the highest critical value of the band, which lies strictly below `b`.
-  obtain ⟨p, ⟨hp, hpab⟩, hpmax⟩ := hS.exists_isMaxOn hSne hf.continuous.continuousOn
-  have hpb : f p < b := hpab.2.lt_of_ne fun h ↦ hb ⟨p, hp, h⟩
-  refine ⟨(f p + b) / 2, ⟨by linarith [hpab.1], by linarith⟩, fun x hx hxb ↦ ?_⟩
-  have hpx := isMaxOn_iff.1 hpmax x ⟨hx, by linarith [hxb.1, hpab.1], hxb.2⟩
-  linarith [hxb.1]
+  -- Apply the collar above a regular value to `-f`, whose band `[-b, -a]` starts at `-b`.
+  obtain ⟨a', ⟨ha'₁, ha'₂⟩, h⟩ := exists_mem_Ioc_forall_notMem_criticalPoints
+    (f := -f) (contDiff_neg.comp_contMDiff hf) (neg_lt_neg hab) (by rwa [preimage_neg_Icc_neg])
+    (isRegularValue_neg_iff.2 (by rwa [neg_neg]))
+  refine ⟨-a', ⟨le_neg.2 ha'₂, neg_lt.2 ha'₁⟩, fun x hx hxb ↦ h x (by rwa [criticalPoints_neg]) ?_⟩
+  exact ⟨neg_le_neg hxb.2, neg_le.2 hxb.1⟩
 
 /-- **A regular value has a compact collar without critical points below it.** If `f` is `C¹`,
 `a < b`, the band `f⁻¹[a, b]` is compact and `b` is a regular value of `f`, then for some

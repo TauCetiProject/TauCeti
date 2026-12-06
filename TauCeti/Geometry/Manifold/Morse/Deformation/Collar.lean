@@ -24,11 +24,11 @@ cotangent bundle bounded by a regular level `F⁻¹(c)`, is then in the form in 
 duality and the shriek maps built from it apply (`TauCeti.HomologicalOrientation.shriekIntoRel`).
 
 The collar is the flow of a vector field `X` with `df(X) = -1` near the band below `c`
-(`TauCeti.exists_flow_apply_eq_sub`): the point `(y, s)` goes to the image of `y` after time
-`s (c - a)`. The topological statement, for any flow lowering `f` at unit speed through the band
-`a ≤ f ≤ b`, is `Flow.isCollared_levelInclusion_of_apply_eq_sub`. A compact band ending at a regular
-value ends with a compact band free of critical points
-(`TauCeti.exists_mem_Ico_isCompact_forall_mfderiv_ne_zero`), which gives the smooth statement.
+(`TauCeti.exists_flow_apply_eq_sub`). The topological statement, for any flow lowering `f` at unit
+speed through the band `a ≤ f ≤ b`, is `Flow.isCollared_levelInclusion_of_apply_eq_sub`. A compact
+band ending at a regular value ends with a compact band `f⁻¹[a', c]` free of critical points
+(`TauCeti.exists_mem_Ico_isCompact_forall_mfderiv_ne_zero`), which gives the smooth statement: the
+point `(y, s)` goes to the image of `y` after time `s (c - a')`.
 
 ## Main results
 
@@ -57,15 +57,15 @@ variable {X : Type*} [TopologicalSpace X] {f : X → ℝ} {a b : ℝ} (φ : Flow
 /-- **The upper level of a band traversed at unit speed is collared in its sublevel.** Let `φ` be
 a flow along whose lines `f` never increases in positive time, which lowers `f` at unit speed
 through the band `a ≤ f ≤ b`, `a < b`, and drops it strictly below `a` along the flow line of every
-point of the level `f⁻¹(a)`, as in `Flow.bandHomeomorph`. Then
-`(y, s) ↦ φ (s (b - a)) y` is a collar of the level `f⁻¹(b)` in the sublevel `{f ≤ b}`: a
-homeomorphism of `f⁻¹(b) × [0, 1)` onto the open part `{a < f}` of `{f ≤ b}`, with inverse
-`x ↦ (φ (f x - b) x, (b - f x) / (b - a))`. -/
+point of the level `f⁻¹(a)`, as in `Flow.bandHomeomorph`. Then the level `f⁻¹(b)` is collared
+in the sublevel `{f ≤ b}`. -/
 theorem isCollared_levelInclusion_of_apply_eq_sub (hf : Continuous f) (hab : a < b)
     (hanti : ∀ x, AntitoneOn (fun t ↦ f (φ t x)) (Ici 0))
     (hφf : ∀ x t, 0 ≤ t → a ≤ f x - t → f x ≤ b → f (φ t x) = f x - t)
     (hφa : ∀ x t, f x = a → 0 < t → f (φ t x) < a) :
     TauCeti.IsCollared (TauCeti.levelInclusion f b) := by
+  -- The collar is `(y, s) ↦ φ (s (b - a)) y`, a homeomorphism of `f⁻¹(b) × [0, 1)` onto the open
+  -- part `{a < f}` of `{f ≤ b}` with inverse `x ↦ (φ (f x - b) x, (b - f x) / (b - a))`.
   have hba : 0 < b - a := sub_pos.2 hab
   -- Pushed down from the level `b` for time `s (b - a)`, a point reaches the level
   -- `b - s (b - a) ∈ (a, b]`.
