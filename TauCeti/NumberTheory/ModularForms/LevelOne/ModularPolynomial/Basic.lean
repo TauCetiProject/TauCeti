@@ -212,17 +212,15 @@ private theorem coeff_prod_repLaurentSeries_isIntegral
     IsIntegral ℤ (((∏ A ∈ s, (X - C (repLaurentSeries A))).coeff k).coeff g) := by
   let O := (integralClosure ℤ (cyclotomicSubfield n)).toSubring
   let i := O.subtype
-  let f : LaurentSeries O →+*
-      LaurentSeries (cyclotomicSubfield n) := HahnSeries.mapRingHom i
-  have hlift (A : s) : ∃ v, f v = repLaurentSeries A := by
+  have hlift (A : s) : ∃ v, HahnSeries.mapRingHom i v = repLaurentSeries A := by
     apply (HahnSeries.mem_map_rangeS (f := i) (x := repLaurentSeries A)).mpr
     exact fun m ↦ ⟨⟨_, repLaurentSeries_coeff_isIntegral (hs A A.property) m⟩, rfl⟩
   choose v hv using hlift
   let P : (LaurentSeries O)[X] := ∏ A ∈ s.attach, (X - C (v A))
-  have hP : P.map f = ∏ A ∈ s, (X - C (repLaurentSeries A)) := by
+  have hP : P.map (HahnSeries.mapRingHom i) = ∏ A ∈ s, (X - C (repLaurentSeries A)) := by
     simp only [P, Polynomial.map_prod, Polynomial.map_sub, map_X, map_C, hv]
     exact Finset.prod_attach s (fun A ↦ X - C (repLaurentSeries A))
-  rw [← hP, coeff_map, show f = HahnSeries.mapRingHom i from rfl, HahnSeries.coeff_mapRingHom]
+  rw [← hP, coeff_map, HahnSeries.coeff_mapRingHom]
   exact ((P.coeff k).coeff g).property
 
 /-- Every `σ ∈ Gal(ℚ(ζ_n) / ℚ)` fixes `∏ A ∈ primitiveReps n, (X - C (repLaurentSeries A))`. -/
