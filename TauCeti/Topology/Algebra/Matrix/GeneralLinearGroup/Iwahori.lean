@@ -15,6 +15,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iw
 import Mathlib.Topology.Algebra.Valued.ValuedField
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.BaseChange
+import TauCeti.RingTheory.Valuation.Integers
 import TauCeti.RingTheory.Valuation.ValuationSubring
 import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.ValuationSubring
 
@@ -35,6 +36,11 @@ openness and compactness of both `I₁` and the full Iwahori subgroup `TauCeti.i
   implies finiteness of the residue field of `𝒪` whenever `m` has `a < b`.
 * `TauCeti.isOpen_map_iwahori`: the full Iwahori subgroup `iwahori m 𝒪` is open in `GL_m(K)`.
 * `TauCeti.isCompact_map_iwahori`: when `𝒪` is compact, `iwahori m 𝒪` is compact in `GL_m(K)`.
+* `TauCeti.exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one`: every neighbourhood of `1` in
+  `GL_m(K)` contains an entrywise valuation ball around `1`.
+* `TauCeti.eventually_diagGL_inv_pow_mul_lowerUnitriangular_mem`: inverse conjugation by powers of a
+  strictly dominant diagonal matrix contracts lower unitriangular matrices into any neighbourhood
+  of `1` in `GL_m(K)`.
 
 `TauCeti.isOpen_map_iwahori` and `TauCeti.isCompact_map_iwahori` are adapted from `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -137,5 +143,104 @@ theorem isCompact_map_iwahori [CompactSpace (Valued.v (R := K)).valuationSubring
       (GeneralLinearGroup.map (algebraMap _ K)) : Subgroup (GL m K)) : Set (GL m K)) := by
   rw [← comap_generalLinearGroupMap_residue_upperTriangularGroup]
   exact isCompact_map_comap_residue (upperTriangularGroup m _)
+
+/-- Every neighborhood `U` of `1` in `GL m K` contains all `g` such that `g - 1` and `g⁻¹ - 1`
+have every entry of valuation `< γ` for some `γ : Γ₀ˣ`. -/
+theorem exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one
+    {U : Set (GL m K)} (hU : U ∈ nhds (1 : GL m K)) :
+    ∃ γ : Γ₀ˣ, ∀ g : GL m K,
+      (∀ i j, Valued.v ((g : Matrix m m K) i j - (1 : Matrix m m K) i j) < γ) →
+      (∀ i j, Valued.v (((g⁻¹ : GL m K) : Matrix m m K) i j - (1 : Matrix m m K) i j) < γ) →
+      g ∈ U := by
+  classical
+  obtain ⟨S, hS, hSU⟩ := Filter.mem_comap.mp (by simpa [nhds_induced] using hU :
+    U ∈ Filter.comap (Units.embedProduct (Matrix m m K)) (nhds (1, MulOpposite.op 1)))
+  rw [nhds_prod_eq] at hS
+  obtain ⟨W₁, hW₁, W₂, hW₂, h12⟩ := Filter.mem_prod_iff.mp hS
+  have hW0 : {B : m → m → K | Matrix.of B + 1 ∈ W₁ ∧
+      Matrix.of B + 1 ∈ MulOpposite.op ⁻¹' W₂} ∈ nhds (0 : m → m → K) := by
+    have hW₂' := MulOpposite.continuous_op.continuousAt.preimage_mem_nhds hW₂
+    have h1 : W₁ ∩ MulOpposite.op ⁻¹' W₂ ∈ nhds ((0 : Matrix m m K) + 1) := by
+      simpa [zero_add] using Filter.inter_mem hW₁ hW₂'
+    exact (continuous_id.add continuous_const : Continuous fun B : Matrix m m K ↦ B + 1)
+      |>.continuousAt.preimage_mem_nhds h1
+  rw [nhds_pi] at hW0
+  obtain ⟨_, _, t₁, ht₁, hsub⟩ := Filter.mem_pi.mp hW0
+  have hmem (i : m) : ∃ s : m → Set K, (∀ j, s j ∈ nhds (0 : K)) ∧ Set.univ.pi s ⊆ t₁ i := by
+    have ht₁i := ht₁ i; rw [nhds_pi] at ht₁i
+    obtain ⟨w, _, s, hs, hsub'⟩ := Filter.mem_pi.mp ht₁i
+    exact ⟨s, hs, fun v hv ↦ hsub' fun j _ ↦ hv j (Set.mem_univ j)⟩
+  choose s hs hs_sub using hmem
+  have hentry (p : m × m) : ∃ γ : Γ₀ˣ, ∀ x : K, Valued.v x < γ → x ∈ s p.1 p.2 := by
+    obtain ⟨γ, hγ⟩ := Valued.mem_nhds_zero.mp (hs p.1 p.2)
+    let e : (Valued.v (R := K)).ValueGroup₀ →*₀ Γ₀ :=
+      MonoidWithZeroHom.ValueGroup₀.embedding (f := (Valued.v (R := K) : K →*₀ Γ₀))
+    refine ⟨Units.map e.toMonoidHom γ, fun x hx ↦ hγ ?_⟩
+    exact (Valuation.restrict_lt_iff_lt_embedding (Valued.v (R := K))).mpr (by simpa [e] using hx)
+  choose γ hγ using hentry
+  have hbox : ∃ γ₀ : Γ₀ˣ, ∀ B : Matrix m m K, (∀ i j, Valued.v (B i j) < γ₀) →
+      B + 1 ∈ W₁ ∧ B + 1 ∈ MulOpposite.op ⁻¹' W₂ := by
+    by_cases hne : (Finset.univ : Finset (m × m)).Nonempty
+    · obtain ⟨p₀, _, hp₀⟩ := Finset.exists_min_image Finset.univ (fun p ↦ (γ p : Γ₀)) hne
+      exact ⟨γ p₀, fun B hB ↦ hsub (a := B) fun i _ ↦ hs_sub i fun j _ ↦
+        hγ (i, j) (B i j) (lt_of_lt_of_le (hB i j) (hp₀ (i, j) (Finset.mem_univ _)))⟩
+    · exact ⟨1, fun B _ ↦ hsub (a := B) fun i _ ↦ False.elim (hne ⟨(i, i), Finset.mem_univ _⟩)⟩
+  obtain ⟨γ₀, hγ₀⟩ := hbox
+  refine ⟨γ₀, fun g hg₁ hg₂ ↦ hSU (h12 ⟨?_, ?_⟩)⟩
+  · simpa [sub_add_cancel] using (hγ₀ ((g : Matrix m m K) - 1) hg₁).left
+  · simpa [sub_add_cancel] using (hγ₀ (((g⁻¹ : GL m K) : Matrix m m K) - 1) hg₂).right
+
+/-- Conjugating lower-unitriangular matrices in `I₁` by `(diagGL (t ^ k))⁻¹` for a strictly dominant
+`t` contracts them uniformly into any neighborhood of `1` in `GL m K`. -/
+theorem eventually_diagGL_inv_pow_mul_lowerUnitriangular_mem [MulArchimedean Γ₀ˣ]
+    {t : m → Kˣ} (ht : StrictMono fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (t i : K))
+    {U : Set (GL m K)} (hU : U ∈ nhds (1 : GL m K)) :
+    ∀ᶠ k : ℕ in Filter.atTop, ∀ l : GL m K,
+      l ∈ (iwahoriOne m (Valued.v (R := K)).valuationSubring).map
+        (GeneralLinearGroup.map (algebraMap _ K)) →
+      (l : Matrix m m K).IsLowerTriangular → (∀ i, l i i = 1) →
+      (diagGL (t ^ k))⁻¹ * l * diagGL (t ^ k) ∈ U := by
+  classical
+  let 𝒪 := (Valued.v (R := K)).valuationSubring
+  obtain ⟨γ, hγ⟩ := exists_forall_valuation_sub_one_lt_mem_of_mem_nhds_one hU
+  have ht_v : StrictMono fun i ↦ Valued.v (t i : K) := fun i j hij ↦
+    (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).lt_iff_lt.mpr (ht hij)
+  filter_upwards [(Valued.v (R := K)).eventually_inv_mul_pow_lt ht_v γ] with k hk l hl_mem hl_low
+    hl_diag
+  have hbound (g : GL m K)
+      (hg_mem : g ∈ (iwahoriOne m 𝒪).map (GeneralLinearGroup.map (algebraMap 𝒪 K)))
+      (hg_low : (g : Matrix m m K).IsLowerTriangular) (hg_diag : ∀ i, g i i = 1) (i j : m) :
+      Valued.v ((((diagGL (t ^ k))⁻¹ * g * diagGL (t ^ k) : GL m K) :
+        Matrix m m K) i j - (1 : Matrix m m K) i j) < γ := by
+    have hmul : (((diagGL (t ^ k))⁻¹ * g * diagGL (t ^ k) : GL m K) : Matrix m m K) i j =
+        ((((t i)⁻¹ * t j : Kˣ) : K) ^ k) * (g : Matrix m m K) i j := by
+      have hrew : (diagGL (t ^ k))⁻¹ * g * diagGL (t ^ k) =
+          diagGL (t ^ k)⁻¹ * g * (diagGL (t ^ k)⁻¹)⁻¹ := by simp [map_inv]
+      rw [hrew, diagGL_mul_mul_inv_apply]
+      simp only [Pi.inv_apply, Pi.pow_apply, inv_inv, Units.val_inv_eq_inv_val,
+        Units.val_pow_eq_pow_val, Units.val_mul, mul_pow]; ring
+    rcases lt_trichotomy i j with hij | rfl | hji
+    · rw [hmul, hg_low hij, mul_zero, Matrix.one_apply_ne hij.ne, sub_zero, map_zero]
+      exact Units.zero_lt γ
+    · rw [hmul, hg_diag i, mul_one, inv_mul_cancel, Units.val_one, one_pow, Matrix.one_apply_eq,
+        sub_self, map_zero]
+      exact Units.zero_lt γ
+    · rw [hmul, Matrix.one_apply_ne hji.ne', sub_zero, map_mul]
+      have hle := ((mem_map_iwahoriOne_iff_valued (g := g)).mp hg_mem).left i j
+      calc Valued.v ((((t i)⁻¹ * t j : Kˣ) : K) ^ k) * Valued.v ((g : Matrix m m K) i j)
+          ≤ Valued.v ((((t i)⁻¹ * t j : Kˣ) : K) ^ k) * 1 := mul_le_mul_of_nonneg_left hle zero_le
+        _ = Valued.v (((t i)⁻¹ * t j : Kˣ) : K) ^ k := by rw [mul_one, map_pow]
+        _ < γ := hk hji
+  let lT : GL m K := ⟨(l : Matrix m m K)ᵀ, (l⁻¹ : Matrix m m K)ᵀ,
+    by rw [← Matrix.transpose_mul]; simp, by rw [← Matrix.transpose_mul]; simp⟩
+  have hlT_inv_ut : ((lT⁻¹ : GL m K) : Matrix m m K).IsUpperUnitriangular := by
+    refine UpperUnitriangularGroup.mem_iff.mp (inv_mem (UpperUnitriangularGroup.mem_iff.mpr ?_))
+    exact (Matrix.isUpperUnitriangular_iff _).mpr ⟨fun i j hij ↦ hl_low hij, hl_diag⟩
+  have hinv_ut := (Matrix.isUpperUnitriangular_iff _).mp hlT_inv_ut
+  have hinv_eq : (((diagGL (t ^ k))⁻¹ * l * diagGL (t ^ k))⁻¹ : GL m K) =
+      (diagGL (t ^ k))⁻¹ * l⁻¹ * diagGL (t ^ k) := by group
+  refine hγ _ (hbound l hl_mem hl_low hl_diag) (hinv_eq ▸ hbound l⁻¹ (inv_mem hl_mem)
+    (fun i j hij ↦ by simpa [lT] using hinv_ut.left (i := j) (j := i) hij)
+    (fun i ↦ by simpa [lT] using hinv_ut.right i))
 
 end TauCeti

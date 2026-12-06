@@ -58,6 +58,9 @@ exactly when its valuation is strictly less than `1`; consequently a pair of ele
 * `Valuation.eventually_pow_mul_mem_integer`, `Valuation.exists_pow_mul_mem_integer`: for a
   `MulArchimedean` value group, sufficiently high powers of a contracting element clear the
   denominators of an element or finite family.
+* `Valuation.eventually_inv_mul_pow_lt`, `Valuation.monotone_pow`: for a `MulArchimedean` value
+  group, powers of a strictly contracting ratio eventually fall below any positive threshold, and
+  pointwise powers preserve monotonicity of a family of valuations.
 * `Valuation.exists_mul_pow_mul_mem_integer_and_not_forall_pow_mul_mem_integer`: a nonintegral
   finite family has a last nonintegral multiple by powers of a contracting element.
 * `Valuation.eventually_map_mul_pow_le_one`: for a strictly valuation-increasing tuple `s : m → Rˣ`
@@ -272,5 +275,39 @@ theorem integer.max_valuation_eq_one_iff_prodMap_residue_ne_zero {K Γ₀ : Type
       Prod.map (IsLocalRing.residue v.integer) (IsLocalRing.residue v.integer) u ≠ 0 := by
   rw [Ne, integer.prodMap_residue_eq_zero_iff, (max_le u.1.property u.2.property).lt_iff_ne,
     not_not]
+
+/-- For a strictly increasing `t : m → Kˣ` over a field `K` with `[MulArchimedean Γ₀ˣ]` and any
+`γ : Γ₀ˣ`, `v ((t i)⁻¹ * t j) ^ k < γ` for all `j < i` and sufficiently large `k`. -/
+theorem eventually_inv_mul_pow_lt {m K Γ₀ : Type*} [Finite m] [Preorder m] [Field K]
+    [LinearOrderedCommGroupWithZero Γ₀] [MulArchimedean Γ₀ˣ] (v : Valuation K Γ₀)
+    {t : m → Kˣ} (ht : StrictMono fun i ↦ v (t i : K)) (γ : Γ₀ˣ) :
+    ∀ᶠ k : ℕ in Filter.atTop, ∀ ⦃i j : m⦄, j < i → v (((t i)⁻¹ * t j : Kˣ) : K) ^ k < γ := by
+  classical
+  let : Fintype m := Fintype.ofFinite m
+  have hfin : ∀ᶠ k : ℕ in Filter.atTop,
+      ∀ p ∈ Finset.univ.filter (fun p : m × m ↦ p.2 < p.1),
+        v (((t p.1)⁻¹ * t p.2 : Kˣ) : K) ^ k < γ := by
+    refine Filter.eventually_all_finset _ |>.mpr fun p hp ↦ ?_
+    have hlt_v : v (((t p.1)⁻¹ * t p.2 : Kˣ) : K) < 1 := by
+      rw [Units.val_mul, Units.val_inv_eq_inv_val, map_mul, map_inv₀]
+      exact (inv_mul_lt_one₀ (pos_iff_ne_zero.mpr (by simp))).mpr (ht (Finset.mem_filter.mp hp).2)
+    let u : Γ₀ˣ := Units.mk0 (v (((t p.1)⁻¹ * t p.2 : Kˣ) : K)) (by simp)
+    have hu_inv : (1 : Γ₀ˣ) < u⁻¹ :=
+      one_lt_inv'.mpr (by rw [← Units.val_lt_val]; simpa [u] using hlt_v)
+    obtain ⟨k₀, hk₀⟩ := MulArchimedean.arch (γ⁻¹) hu_inv
+    refine Filter.eventually_atTop.mpr ⟨k₀ + 1, fun k hk ↦ ?_⟩
+    have hpow_gt : γ⁻¹ < (u⁻¹) ^ k :=
+      lt_of_le_of_lt hk₀ (pow_lt_pow_right₀ hu_inv (Nat.lt_of_succ_le hk))
+    have hpow_lt : (u ^ k : Γ₀ˣ) < γ := inv_lt_inv_iff.mp (by simpa [inv_pow] using hpow_gt)
+    simpa [u, Units.val_pow_eq_pow_val] using Units.val_lt_val.mpr hpow_lt
+  filter_upwards [hfin] with k hk i j hji
+  exact hk (i, j) (Finset.mem_filter.mpr ⟨Finset.mem_univ _, hji⟩)
+
+/-- Taking the `k`-th power preserves monotonicity of valuations along `m → Rˣ`. -/
+theorem monotone_pow {m R Γ₀ : Type*} [Preorder m] [Ring R] [LinearOrderedCommGroupWithZero Γ₀]
+    (v : Valuation R Γ₀) {t : m → Rˣ} (ht : Monotone fun i ↦ v (t i : R)) (k : ℕ) :
+    Monotone fun i ↦ v ((t ^ k) i : R) := fun i j hij ↦ by
+  simp only [Pi.pow_apply, Units.val_pow_eq_pow_val, map_pow]
+  exact pow_le_pow_left' (ht hij) k
 
 end Valuation
