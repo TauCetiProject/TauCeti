@@ -55,6 +55,8 @@ compactly supported. This file shows that the transformed operator is again a qu
   `TauCeti.Symbol.exists_coefficient_frameChange_eq`: the frame transformation formula, to any
   order and explicitly to second order.
 * `TauCeti.Symbol.frameChange_frameChange`: changes of frame compose.
+* `TauCeti.Symbol.IsAsymptoticSum.frameChange`: the frame change of an asymptotic sum is the
+  asymptotic sum of the frame changes.
 * `TauCeti.Symbol.exists_isSmoothing_coefficient_frameChange_eq`,
   `TauCeti.Symbol.isSmoothing_frameChange_of_eventuallyEq_zero`,
   `TauCeti.Symbol.isSmoothing_frameChange_sub_frameChange`: locality modulo smoothing symbols.
@@ -146,6 +148,28 @@ theorem inclusion_frameChange {m' : ℝ} (h : m ≤ m') (a : Symbol n V W m) :
   ext1
   funext p
   simp [inclusion_sharp]
+
+/-- **Frame changes of asymptotic sums.** If `b ∼ ∑ⱼ aⱼ`, then `Φ (b # Ψ) ∼ ∑ⱼ Φ (aⱼ # Ψ)`. -/
+theorem IsAsymptoticSum.frameChange {m : ℕ → ℝ} {b : Symbol n V W (m 0)}
+    {a : ∀ j, Symbol n V W (m j)} (h : b.IsAsymptoticSum a) :
+    (b.frameChange Φ Ψ hΦ hΨ hΨc).IsAsymptoticSum fun j ↦ (a j).frameChange Φ Ψ hΦ hΨ hΨc :=
+  isAsymptoticSum_iff.2 fun N ↦ by
+  obtain ⟨r, hr⟩ := isAsymptoticSum_iff.1 h N
+  refine ⟨r.frameChange Φ Ψ hΦ hΨ hΨc, ?_⟩
+  -- Raise all the orders involved to a common one, where the frame change is additive.
+  set M := (Finset.range (N + 1)).sup' ⟨0, by simp⟩ m
+  have hle {j : ℕ} (hj : j ≤ N) : m j ≤ M := Finset.le_sup' m (Finset.mem_range.2 (by omega))
+  let F : Symbol n V W M →+ Symbol n V' W' M :=
+    AddMonoidHom.mk' (fun c ↦ c.frameChange Φ Ψ hΦ hΨ hΨc) fun c d ↦ add_frameChange hΦ hΨ hΨc c d
+  have key : inclusion (hle (Nat.zero_le N)) b - ∑ j ∈ (Finset.range N).attach,
+      inclusion (hle (Finset.mem_range.1 j.property).le) (a j) = inclusion (hle le_rfl) r := by
+    ext1
+    simp only [coefficient_sub, coefficient_sum, coefficient_inclusion, ← hr]
+    rw [Finset.sum_attach (Finset.range N) fun j ↦ (a j).coefficient]
+  have hF := congrArg (fun c ↦ (F c).coefficient) key
+  simp only [map_sub, map_sum, F, AddMonoidHom.mk'_apply, inclusion_frameChange, coefficient_sub,
+    coefficient_sum, coefficient_inclusion] at hF
+  rw [← hF, ← Finset.sum_attach]
 
 /-- The frame change is additive in the output transition map. -/
 theorem frameChange_add_left {Φ' : CoordinateSpace n → W →L[ℂ] W'} (hΦ' : ContDiff ℝ ∞ Φ') :
