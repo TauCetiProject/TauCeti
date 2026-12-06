@@ -54,6 +54,14 @@ complex algebraic field in which every element has a conjugate in all embeddings
 * `RingHom.star_comp`: on a CM field, every ring endomorphism of `ℂ` commutes with complex
   conjugation on embeddings.
 
+## Provenance
+
+David Kurniadi Angdinata formalized Ribet's signature criteria for newform coefficient fields in
+[LeanBridge](https://github.com/CBirkbeck/LeanBridge/blob/ac7c63720660d7eb627d0436dbf087afd2a1bf5a/LeanBridge/ForMathlib/NumberTheory/ModularForms/Newform/CoefficientFieldCM.lean#L215-L230)
+(Apache-2.0). Here the totally real criterion applies to any field `K` admitting a complex
+embedding and any `σ : Gal(K/k)` inducing conjugation at every embedding. The CM criterion
+specializes to extensions algebraic over ℚ and characterizes the CM property by `σ ≠ 1`.
+
 ## References
 
 * J. Neukirch, *Algebraic Number Theory*, Chapter I, §12.
