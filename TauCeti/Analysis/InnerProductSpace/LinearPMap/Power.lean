@@ -105,6 +105,10 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   approximate resolvents `B t`, corrected by the integral of `t ^ (-σ) (A + t)⁻¹ R t`, and
   `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul`: for remainders `A^{-s} R' t`, the
   correction is `A^{-s} S` for a bounded `S`.
+* `LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq`: the same for remainders in a
+  normed space `X` that `A^{-s}` maps `H` isomorphically onto, such as a Sobolev space, and
+  `LinearPMap.exists_negPow_eq_integral_sub_comp_of_continuousOn`: its form for remainders that
+  are continuous and bounded in `t`.
 * `LinearPMap.commute_negPow` and `LinearPMap.posPow_apply_of_commute`: a bounded operator
   commuting with `A`, such as the unitary action of a symmetry group, commutes with every power
   and preserves its domain.
@@ -844,6 +848,54 @@ theorem exists_negPow_eq_integral_sub_negPow_mul (s : ℝ≥0) {σ : ℝ≥0} (h
       (hRC.mono fun t ht ↦ (norm_mul_le _ _).trans (by gcongr)),
     integral_rpow_neg_smul_neg_resolvent_mul_negPow_mul hpos hker s hσ' hσ1' hRm hRC, smul_sub,
     mul_smul_comm]
+
+/-- **Negative powers from approximate resolvents with remainders in a space carried by
+`A^{-s}`.** In the setting of `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul`, let `A^{-s}`,
+read in `H` through a bounded map `ι : X → H`, be an isomorphism `L : H ≃ X`. If the remainders
+take values in `X`, `(A + t) B t = 1 + ι R t` with `R t : H → X` a.e. strongly measurable and
+essentially bounded on `(0, ∞)`, then there is a bounded `S : H → X` with
+
+`A^{-σ} = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) B t dt - ι S`.
+
+For an elliptic operator of order `m`, `X` is the Sobolev space `H^{s m}` and `ι` its inclusion
+into `L²`. -/
+theorem exists_negPow_eq_integral_sub_comp_of_negPow_eq {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] (s : ℝ≥0) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) (ι : X →L[ℂ] H)
+    (L : H ≃L[ℂ] X) (hL : ∀ f, ι (L f) = A.negPow hA h s f) {B : ℝ → H →L[ℂ] H}
+    {R : ℝ → H →L[ℂ] X}
+    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ A.domain,
+      A ⟨B t f, hf⟩ + (t : ℂ) • B t f = f + ι (R t f))
+    (hRm : AEStronglyMeasurable R (volume.restrict (Ioi 0))) {C : ℝ}
+    (hRC : ∀ᵐ t ∂volume.restrict (Ioi (0 : ℝ)), ‖R t‖ ≤ C) :
+    ∃ S : H →L[ℂ] X, A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
+      (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) - ι ∘L S := by
+  -- `ι R t = A^{-s} L⁻¹ R t`, of the form of `exists_negPow_eq_integral_sub_negPow_mul`.
+  set L' : X →L[ℂ] H := L.symm.toContinuousLinearMap
+  obtain ⟨S, hS⟩ := exists_negPow_eq_integral_sub_negPow_mul hpos hker s hσ hσ1
+    (R := fun t ↦ L'.comp (R t)) (fun t ht f ↦ by simpa [L', ← hL] using hBR t ht f)
+    ((ContinuousLinearMap.compL ℂ _ _ _ L').continuous.comp_aestronglyMeasurable hRm)
+    (C := ‖L'‖ * C) (hRC.mono fun t ht ↦ (L'.opNorm_comp_le _).trans (by gcongr))
+  refine ⟨(L : H →L[ℂ] X).comp S, ?_⟩
+  rw [hS]
+  congr 1
+  ext f : 1
+  simp [hL]
+
+/-- **Negative powers from continuous approximate resolvents.** The form of
+`LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq` for remainders `R t : H → X` that
+depend continuously on `t > 0` and are bounded uniformly there, as the remainders of a continuous
+family of resolvent parametrices are. -/
+theorem exists_negPow_eq_integral_sub_comp_of_continuousOn {X : Type*} [NormedAddCommGroup X]
+    [NormedSpace ℂ X] (s : ℝ≥0) {σ : ℝ≥0} (hσ : 0 < σ) (hσ1 : σ < 1) (ι : X →L[ℂ] H)
+    (L : H ≃L[ℂ] X) (hL : ∀ f, ι (L f) = A.negPow hA h s f) {B : ℝ → H →L[ℂ] H}
+    {R : ℝ → H →L[ℂ] X}
+    (hBR : ∀ t > 0, ∀ f, ∃ hf : B t f ∈ A.domain,
+      A ⟨B t f, hf⟩ + (t : ℂ) • B t f = f + ι (R t f))
+    (hRc : ContinuousOn R (Ioi 0)) {C : ℝ} (hRC : ∀ t > 0, ‖R t‖ ≤ C) :
+    ∃ S : H →L[ℂ] X, A.negPow hA h σ = (Real.sin (Real.pi * σ) / Real.pi) •
+      (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) - ι ∘L S :=
+  exists_negPow_eq_integral_sub_comp_of_negPow_eq hpos hker s hσ hσ1 ι L hL hBR
+    (hRc.aestronglyMeasurable measurableSet_Ioi) (ae_restrict_of_forall_mem measurableSet_Ioi hRC)
 
 end ApproximateResolvent
 
