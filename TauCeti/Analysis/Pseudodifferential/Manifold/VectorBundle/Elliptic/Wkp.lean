@@ -271,7 +271,9 @@ theorem ker_sectionWkpExtension
   let : RiemannianBundle E := ⟨g.toRiemannianMetric⟩
   let : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E :=
     Bundle.instIsContMDiffRiemannianBundle g
-  let : IsContinuousRiemannianBundle V E := ⟨⟨g.inner, g.contMDiff.continuous, g.inner_eq⟩⟩
+  have : IsContinuousRiemannianBundle V E :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+      (n := ∞)
   obtain ⟨C, hC⟩ := exists_norm_sub_projectionL_le A B hμ hg hP hPe hp hp_top hkl
   ext u
   refine ⟨fun hu ↦ ?_, ?_⟩
