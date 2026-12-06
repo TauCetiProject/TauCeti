@@ -57,6 +57,8 @@ is the smooth matrix carrier of `SO(n)` with the operator topology selected by
   the map `[s, z] ↦ (π(s), z²)` is a smooth local diffeomorphism.
 * `CliffordAlgebra.spinCGroup.coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv`: the
   isomorphism of tangent Lie algebras is the differential of `[s, z] ↦ (π(s), z²)`.
+* `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie`: it
+  preserves brackets.
 * `spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_groupLieAlgebraMap_ofCircle`,
   `CliffordAlgebra.spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`:
   the isomorphism sends a tangent vector `v` of the central circle `[1, z]` to `(0, 2 v)`, so its
@@ -264,6 +266,17 @@ theorem coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv :
           GroupLieAlgebra IT (SpecialOrthogonalUnitsRange(n) × Circle)) =
       (realToSpecialOrthogonalProdDetSmoothRange n hQ : G →* _).groupLieAlgebraMap IC IT :=
   MonoidHom.coe_groupLieAlgebraEquivOfIsLocalDiffeomorphAt _ _ _
+
+/-- **`spinᶜ(n) ≃ so(n) × u(1)` preserves brackets**, as the differential at the identity of the
+smooth homomorphism `[s, z] ↦ (π(s), z²)`. -/
+theorem realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie (a b : GroupLieAlgebra IC G) :
+    realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ ⁅a, b⁆ =
+      ⁅realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ a,
+        realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ b⁆ := by
+  have he := DFunLike.congr_fun (coe_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ)
+  simp only [ContinuousLinearEquiv.coe_coe] at he
+  rw [he, he, he]
+  exact (realToSpecialOrthogonalProdDetSmoothRange n hQ).groupLieAlgebraMap_lie a b
 
 /-! ### The central direction -/
 
