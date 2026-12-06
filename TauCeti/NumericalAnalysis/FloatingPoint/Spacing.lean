@@ -166,10 +166,7 @@ private theorem abs_sub_le_of_adjacent_of_pos {x y : ℝ} (hx : x ∈ F.numbers)
   -- `α` lies strictly between `x` and any `y ≤ 0`
   have hy0 : 0 < y := by
     by_contra! hy0
-    have hα : F.spacing < x := by
-      refine lt_of_lt_of_le ?_ hxn
-      rw [minNormal_def, spacing_def]
-      exact zpow_lt_zpow_right₀ F.one_lt_radix (by have := F.two_le_precision; omega)
+    have hα : F.spacing < x := F.spacing_lt_minNormal.trans_le hxn
     exact hadj _ F.spacing_mem_numbers ⟨(min_le_right x y).trans_lt
       (hy0.trans_lt F.spacing_pos), hα.trans_le (le_max_left x y)⟩
   have hqx : F.quantum x ≤ (F.radix : ℝ) ^ (1 - (F.precision : ℤ)) * x := by

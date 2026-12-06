@@ -29,8 +29,8 @@ valid exponent of a nonzero format number, and `abs_integralSignificand_lt_iff`
 characterizes subnormal magnitudes by a bound on the canonical significand.
 The quantum `quantum x = β ^ (exponent x - p + 1)` is the unit in the last place of the
 canonical representation: a number is its integral significand times its quantum, and the
-quantum is the subnormal spacing below `minNormal` and `β ^ (e - p + 1)` on a binade
-`[β ^ e, β ^ (e + 1))` with `emin ≤ e`.
+quantum of a nonzero `x` with `|x| < minNormal` is the subnormal spacing. On a binade
+`[β ^ e, β ^ (e + 1))` with `emin ≤ e`, the quantum is `β ^ (e - p + 1)`.
 The IEEE 754 formats `binary32` and `binary64` are instances.
 
 ## References
@@ -226,6 +226,11 @@ theorem spacing_pos : 0 < F.spacing := zpow_pos F.radix_pos _
 /-- The least normal magnitude is strictly positive. -/
 theorem minNormal_pos : 0 < F.minNormal := zpow_pos F.radix_pos _
 
+/-- The subnormal spacing is strictly less than the least normal magnitude. -/
+theorem spacing_lt_minNormal : F.spacing < F.minNormal := by
+  rw [F.spacing_def, F.minNormal_def]
+  exact zpow_lt_zpow_right₀ F.one_lt_radix (by have := F.two_le_precision; omega)
+
 /-- The subnormal spacing is represented by significand one at the least exponent. -/
 @[simp] theorem spacing_mem_numbers : F.spacing ∈ F.numbers := by
   exact ⟨1, F.emin, ⟨by simpa using F.one_lt_significand_bound,
@@ -370,6 +375,16 @@ noncomputable def integralSignificand (x : ℝ) : ℤ :=
 theorem exponent_def (x : ℝ) :
     F.exponent x = max F.emin (Int.log F.radix |x|) := (rfl)
 
+/-- The canonical exponent is at least the least format exponent. -/
+theorem emin_le_exponent (x : ℝ) : F.emin ≤ F.exponent x := by
+  rw [F.exponent_def]
+  exact le_max_left _ _
+
+/-- The canonical exponent is at least the radix logarithm of the magnitude. -/
+theorem log_le_exponent (x : ℝ) : Int.log F.radix |x| ≤ F.exponent x := by
+  rw [F.exponent_def]
+  exact le_max_right _ _
+
 /-- The quantum as a radix power. -/
 theorem quantum_def (x : ℝ) :
     F.quantum x = (F.radix : ℝ) ^ (F.exponent x - (F.precision : ℤ) + 1) := (rfl)
@@ -398,9 +413,7 @@ theorem quantum_pos (x : ℝ) : 0 < F.quantum x := zpow_pos F.radix_pos _
 
 /-- The quantum is at least the subnormal spacing. -/
 theorem spacing_le_quantum (x : ℝ) : F.spacing ≤ F.quantum x := by
-  have h : F.emin ≤ F.exponent x := by
-    rw [F.exponent_def]
-    exact le_max_left _ _
+  have h := F.emin_le_exponent x
   rw [F.quantum_def, F.spacing_def]
   exact zpow_le_zpow_right₀ F.one_le_radix (by omega)
 
@@ -428,9 +441,7 @@ theorem quantum_mono {x y : ℝ} (hx : x ≠ 0) (h : |x| ≤ |y|) : F.quantum x 
 /-- Every real `x` has magnitude below `β ^ p · quantum x`. -/
 theorem abs_lt_radix_pow_mul_quantum (x : ℝ) :
     |x| < (F.radix : ℝ) ^ F.precision * F.quantum x := by
-  have hlog : Int.log F.radix |x| ≤ F.exponent x := by
-    rw [F.exponent_def]
-    exact le_max_right _ _
+  have hlog := F.log_le_exponent x
   calc |x| < (F.radix : ℝ) ^ (Int.log F.radix |x| + 1) :=
         Int.lt_zpow_succ_log_self F.one_lt_radix_nat _
     _ ≤ (F.radix : ℝ) ^ (F.exponent x + 1) := zpow_le_zpow_right₀ F.one_le_radix (by omega)
@@ -508,9 +519,7 @@ theorem value_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) :
 /-- For nonzero `x ∈ F.numbers`, the canonical significand and exponent satisfy `F.Valid`. -/
 theorem valid_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0) :
     F.Valid (F.integralSignificand x) (F.exponent x) := by
-  have hlog : Int.log F.radix |x| ≤ F.exponent x := by
-    rw [F.exponent_def]
-    exact le_max_right _ _
+  have hlog := F.log_le_exponent x
   have hlt : |x| < (F.radix : ℝ) ^ (F.exponent x + 1) :=
     (Int.lt_zpow_succ_log_self F.one_lt_radix_nat |x|).trans_le
       ((zpow_le_zpow_iff_right₀ F.one_lt_radix).2 (add_le_add_left hlog 1))
@@ -524,10 +533,7 @@ theorem valid_integralSignificand {x : ℝ} (hx : x ∈ F.numbers) (h0 : x ≠ 0
   obtain ⟨M, e, hv, hrepr⟩ := F.mem_numbers_iff.mp hx
   have he : F.exponent x ≤ e :=
     hrepr ▸ F.exponent_value_le hv.1 hv.2.1 (hrepr.symm ▸ h0)
-  have hmin : F.emin ≤ F.exponent x := by
-    rw [F.exponent_def]
-    exact le_max_left _ _
-  exact ⟨hM, hmin, he.trans hv.2.2⟩
+  exact ⟨hM, F.emin_le_exponent x, he.trans hv.2.2⟩
 
 /-- A number of the format is its integral significand times its quantum. -/
 theorem integralSignificand_mul_quantum {x : ℝ} (hx : x ∈ F.numbers) :
