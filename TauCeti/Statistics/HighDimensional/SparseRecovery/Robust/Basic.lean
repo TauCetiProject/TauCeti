@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity
+public import TauCeti.Statistics.HighDimensional.SparseRecovery.Robust.At
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
 import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
 
@@ -100,9 +100,9 @@ theorem mono (hA : A.HasRobustNullspace s ρ τ) {ρ' τ' : ℝ} (hρ : ρ ≤ �
 
 /-- The `ℓ¹` form of the robust nullspace property: for `s > 0` and `|S| ≤ s`,
 `‖v_S‖₁ ≤ ρ ‖v_{Sᶜ}‖₁ + τ √s ‖A v‖`. -/
-theorem restrictedL1Norm_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s)
-    (v : EuclideanSpace ℝ ι) {S : Finset ι} (hS : #S ≤ s) :
-    v.restrictedL1Norm S ≤ ρ * v.restrictedL1Norm Sᶜ + τ * √(s : ℝ) * ‖toEuclideanLin A v‖ := by
+theorem hasRobustNullspaceAt (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s)
+    {S : Finset ι} (hS : #S ≤ s) : A.HasRobustNullspaceAt S ρ (τ * √(s : ℝ)) := by
+  refine (hasRobustNullspaceAt_def A S ρ _).2 fun v ↦ ?_
   have h := v.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator S
   rw [← Real.sqrt_sq (norm_nonneg _), norm_sq_toLp_indicator] at h
   calc v.restrictedL1Norm S ≤ √(s : ℝ) * √(∑ j ∈ S, v j ^ 2) := by
@@ -212,23 +212,14 @@ theorem restrictedL1Norm_sub_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s)
     (b - β).restrictedL1Norm univ ≤ 2 * (1 + ρ) / (1 - ρ) * β.bestSparseL1Error s +
       2 * τ / (1 - ρ) * √(s : ℝ) * ‖toEuclideanLin A (b - β)‖ := by
   obtain ⟨S, hS, hσ⟩ := β.exists_restrictedL1Norm_compl_eq_bestSparseL1Error s
-  set v := b - β
-  set T := τ * √(s : ℝ) * ‖toEuclideanLin A v‖
-  have hv := hA.restrictedL1Norm_le hs v hS
-  have hc := restrictedL1Norm_compl_sub_le β b S
-  have sv := v.restrictedL1Norm_add_restrictedL1Norm_compl S
-  have h1ρ : 0 < 1 - ρ := by linarith
-  -- `(1 - ρ) ‖v_{Sᶜ}‖₁ ≤ 2 σₛ(β)₁ + τ √s ‖A v‖`.
-  have key : v.restrictedL1Norm Sᶜ ≤ (2 * β.bestSparseL1Error s + T) / (1 - ρ) := by
-    rw [le_div_iff₀ h1ρ]
-    linarith
-  have e : 2 * (1 + ρ) / (1 - ρ) * β.bestSparseL1Error s + 2 * τ / (1 - ρ) * √(s : ℝ) *
-      ‖toEuclideanLin A v‖ = (1 + ρ) * ((2 * β.bestSparseL1Error s + T) / (1 - ρ)) + T := by
-    field_simp
-    ring
-  rw [e]
-  have := mul_le_mul_of_nonneg_left key (by linarith : 0 ≤ 1 + ρ)
-  linarith
+  have hcmp := (hasRobustNullspaceAt_iff hρ1 hρ).1 (hA.hasRobustNullspaceAt hs hS) β b
+  have hcoef : 0 ≤ (1 + ρ) / (1 - ρ) := div_nonneg (by linarith) (by linarith)
+  refine hcmp.trans ?_
+  calc
+    _ ≤ (1 + ρ) / (1 - ρ) * (2 * β.restrictedL1Norm Sᶜ) +
+        2 * (τ * √(s : ℝ)) / (1 - ρ) * ‖toEuclideanLin A (b - β)‖ :=
+      add_le_add (mul_le_mul_of_nonneg_left (by linarith) hcoef) le_rfl
+    _ = _ := by rw [hσ]; ring
 
 /-- **The `ℓ²` error bound** (Foucart–Rauhut, proof of Thm 4.22). Under the `ℓ²`-robust nullspace
 property of order `s > 0` with `ρ ≥ 0`, `‖v‖ ≤ (1 + ρ) / √s ‖v‖₁ + τ ‖A v‖` for every `v`. -/
@@ -302,11 +293,11 @@ theorem stable_recovery {s : ℕ} (hs : 0 < s) {A : Matrix m ι ℝ} {ρ τ : �
   -- The `ℓ¹` bound with `C₁ = 2 (1 + ρ) / (1 - ρ)` and `D₁ = 4 τ / (1 - ρ)`.
   have hl1 : (βs - β).restrictedL1Norm univ ≤
       2 * (1 + ρ) / (1 - ρ) * β.bestSparseL1Error s + 4 * τ / (1 - ρ) * √(s : ℝ) * η := by
-    refine (hA.restrictedL1Norm_sub_le hs (by linarith) hρ (isMinOn_iff.1 hmin β hβ)).trans ?_
-    have : 2 * τ / (1 - ρ) * √(s : ℝ) * ‖toEuclideanLin A (βs - β)‖ ≤
-        2 * τ / (1 - ρ) * √(s : ℝ) * (2 * η) := by gcongr
-    have e : 2 * τ / (1 - ρ) * √(s : ℝ) * (2 * η) = 4 * τ / (1 - ρ) * √(s : ℝ) * η := by ring
-    linarith
+    have h := restrictedL1Norm_sub_le_of_hasRobustNullspaceAt (by linarith) hρ
+      (mul_nonneg hτ hq.le) (fun S hS ↦ hA.hasRobustNullspaceAt hs hS) β y hβ hβs hmin
+    rw [← neg_sub, restrictedL1Norm_neg] at h
+    convert h using 1
+    ring
   refine ⟨hl1.trans ?_, ?_⟩
   · rw [← sub_nonneg]
     have e : 2 * (1 + ρ) ^ 2 / (1 - ρ) * β.bestSparseL1Error s +

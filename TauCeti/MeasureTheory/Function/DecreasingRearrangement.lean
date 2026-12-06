@@ -66,6 +66,8 @@ from it.
 * `MeasureTheory.Measure.decreasingRearrangement_mono_ae`,
   `MeasureTheory.Measure.decreasingRearrangement_congr_ae`: monotonicity in `f` and independence
   of the representative.
+* `MeasureTheory.Measure.decreasingRearrangement_iSup`: preservation of countable directed
+  pointwise suprema.
 * `MeasureTheory.Measure.decreasingRearrangement_indicator`,
   `MeasureTheory.Measure.decreasingRearrangement_const_mul`,
   `MeasureTheory.Measure.decreasingRearrangement_sub_const`,
@@ -101,6 +103,8 @@ from it.
 
 ## References
 
+* P. van den Bosch, *GrothendieckMarcinkiewicz*, `GM.rearr_iSup` (Apache-2.0).
+  <https://github.com/pascalvdbosch/GrothendieckMarcinkiewicz/tree/d21e468561467f1c8944006c718fea52ce016e4b>
 * T. Fack and H. Kosaki, *Generalized s-numbers of τ-measurable operators*, Pacific J. Math.
   **123** (1986), 269–300, §2 (Definition 2.1, Lemma 2.5).
 * J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223,
@@ -241,6 +245,28 @@ theorem decreasingRearrangement_mono (h : f ≤ g) :
 theorem decreasingRearrangement_congr_ae (h : f =ᵐ[μ] g) :
     μ.decreasingRearrangement f = μ.decreasingRearrangement g :=
   (μ.decreasingRearrangement_mono_ae h.le).antisymm (μ.decreasingRearrangement_mono_ae h.symm.le)
+
+/-- The decreasing rearrangement preserves the pointwise supremum of a countable directed
+family. In particular, it commutes with the limit of an increasing sequence.
+
+Adapted from `GM.rearr_iSup` in P. van den Bosch's *GrothendieckMarcinkiewicz* (Apache-2.0). -/
+theorem decreasingRearrangement_iSup {ι : Type*} [Countable ι] {F : ι → α → ℝ≥0∞}
+    (hF : Directed (· ≤ ·) F) (s : ℝ) :
+    μ.decreasingRearrangement (fun x ↦ ⨆ i, F i x) s = ⨆ i, μ.decreasingRearrangement (F i) s := by
+  apply le_antisymm
+  · set c := ⨆ i, μ.decreasingRearrangement (F i) s
+    simp only [μ.decreasingRearrangement_le_iff]
+    have hUnion : {x | c < ⨆ i, F i x} = ⋃ i, {x | c < F i x} := by
+      ext x
+      simp [lt_iSup_iff]
+    have hDirected : Directed (· ⊆ ·) (fun i ↦ {x | c < F i x}) := by
+      intro i j
+      obtain ⟨k, hik, hjk⟩ := hF i j
+      exact ⟨k, fun x hx ↦ hx.trans_le (hik x), fun x hx ↦ hx.trans_le (hjk x)⟩
+    rw [hUnion, hDirected.measure_iUnion]
+    exact iSup_le fun i ↦
+      μ.decreasingRearrangement_le_iff.1 (le_iSup (fun j ↦ μ.decreasingRearrangement (F j) s) i)
+  · exact iSup_le fun i ↦ μ.decreasingRearrangement_mono (fun x ↦ le_iSup (F · x) i) s
 
 /-- The decreasing rearrangement of `c 1_A` is `c` on `(0, μ A)` and `0` beyond. -/
 theorem decreasingRearrangement_indicator (A : Set α) (c : ℝ≥0∞) (s : ℝ) :
