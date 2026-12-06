@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Subfunctor.Image
 public import Mathlib.GroupTheory.GroupAction.SubMulAction
 public import TauCeti.RingTheory.Deformation.Lift
 -- Non-public: the rank-one fact `M = scalar n (det M)` is used in proofs only.
@@ -49,9 +48,6 @@ there is at most one lift with determinant `χ`, namely `χ_A`.
 * `TauCeti.Deformation.mem_fixedDetLifts_iff_comp_eq`: `ρ` has determinant `χ` exactly when
   `det ∘ ρ = χ_A`.
 * `TauCeti.Deformation.Lift.map_mem_fixedDetLifts`: pushforward preserves the determinant.
-* `TauCeti.Deformation.StrictClass.mk_mem_image_toStrictClass_obj_iff`: for a subfunctor of the
-  framed lifting functor stable under strict conjugation, a strict class lies in its image exactly
-  when a representative lies in it.
 * `TauCeti.Deformation.StrictClass.mk_mem_fixedDetStrictClassFunctor_obj_iff`: a strict class
   has determinant `χ` exactly when one (equivalently every) representative does.
 * `TauCeti.Deformation.det_residual_eq_of_mem_fixedDetLifts`: if a lift with determinant `χ`
@@ -166,19 +162,6 @@ theorem fixedDetLiftFunctor_eq_bot
   refine Subfunctor.ext (funext fun A ↦ ?_)
   rw [Subfunctor.bot_obj]
   exact Set.eq_empty_of_forall_notMem fun ρ hρ ↦ hg (det_residual_eq_of_mem_fixedDetLifts hρ g)
-
-/-- For a subfunctor `F` of the framed lifting functor whose values are stable under conjugation
-by the strict kernel, a strict class lies in the image of `F` exactly when a representative lies in
-`F`; every representative then does. -/
-theorem StrictClass.mk_mem_image_toStrictClass_obj_iff {F : Subfunctor (liftFunctor Λ ρbar)}
-    (hF : ∀ (a : A.strictKernel n) (ρ : Lift ρbar A), ρ ∈ F.obj A → a • ρ ∈ F.obj A)
-    {ρ : Lift ρbar A} :
-    StrictClass.mk ρ ∈ (F.image (toStrictClass Λ ρbar)).obj A ↔ ρ ∈ F.obj A := by
-  refine ⟨?_, fun hρ ↦ ⟨ρ, hρ, toStrictClass_app_apply Λ ρbar A ρ⟩⟩
-  rintro ⟨ρ', hρ', h⟩
-  obtain ⟨a, rfl⟩ :=
-    StrictClass.mk_eq_mk_iff.mp ((toStrictClass_app_apply Λ ρbar A ρ').symm.trans h)
-  exact hF a ρ' hρ'
 
 variable (ρbar χ)
 
