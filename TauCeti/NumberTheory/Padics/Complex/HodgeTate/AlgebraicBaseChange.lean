@@ -11,33 +11,26 @@ public import TauCeti.RepresentationTheory.BaseChange
 import TauCeti.NumberTheory.Padics.Complex.FixedPoints
 
 /-!
-# Hodge–Tate jumps under equivariant isomorphisms and algebraic coefficient descent
+# Hodge–Tate jumps under algebraic scalar extension
 
 Building on `TauCeti.NumberTheory.Padics.Complex.HodgeTate.BaseChange`, we establish invariance
-of Hodge–Tate weight spaces and jumps under eventually equivariant linear equivalences and under
-base change to an algebraic `ℚ_p`-algebra `R'` (such as `PadicAlgCl p`), where every
-`ℚ_p`-algebra map `γ' : R' →ₐ[ℚ_p] ℂ_p` automatically has eventually fixed values near `1`
-(`PadicComplex.eventually_smul_algHom_apply`).
+of Hodge–Tate weight spaces and jumps under base change to an algebraic `ℚ_p`-algebra `R'` (such
+as `PadicAlgCl p`), where every `ℚ_p`-algebra map `γ' : R' →ₐ[ℚ_p] ℂ_p` automatically has
+eventually fixed values near `1` (`PadicComplex.eventually_smul_algHom_apply`).
 
 ## Main results
 
-* `PadicComplex.hodgeTateMaps.equivOfLinearEquiv`,
-  `PadicComplex.hodgeTateJump_of_linearEquiv`,
-  `PadicComplex.hasHodgeTateJumps_of_linearEquiv`: an eventually equivariant `R`-linear
-  equivalence `e : T' ≃ₗ[R] T` induces a `PadicAlgCl p`-linear equivalence on `hodgeTateMaps`
-  and preserves `hodgeTateJump` and `HasHodgeTateJumps`.
-* `PadicComplex.hodgeTateMaps.baseChangeRepEquiv`,
+* `PadicComplex.hodgeTateMaps.baseChangeEquivOfIsAlgebraic` (`_apply`, `_symm_apply`),
+  `PadicComplex.hodgeTateJump_baseChange_of_isAlgebraic`,
+  `PadicComplex.hasHodgeTateJumps_baseChange_of_isAlgebraic`: for an algebraic `ℚ_p`-algebra `R'`
+  over `R`, a `ℚ_p`-algebra map `γ' : R' →ₐ[ℚ_p] ℂ_p`, a compatible scalar map `γ : R →+* ℂ_p`,
+  and an eventually equivariant base change `h : T →ₗ[R] T'` (`IsBaseChange R' h`), pullback along
+  `h` induces a `PadicAlgCl p`-linear equivalence on `hodgeTateMaps` and preserves `hodgeTateJump`
+  and `HasHodgeTateJumps` with no extra fixed-scalar hypothesis on `γ'`.
+* `PadicComplex.hodgeTateMaps.baseChangeRepEquiv` (`_apply`, `_symm_apply`),
   `PadicComplex.hodgeTateJump_baseChangeRep`,
-  `PadicComplex.hasHodgeTateJumps_baseChangeRep`: for an algebraic `ℚ_p`-algebra `R'` over `R`,
-  `γ' : R' →ₐ[ℚ_p] ℂ_p`, and `ρ : Representation R Γ T`, the Hodge–Tate maps and jumps of
-  `ρ.baseChange R'` at `γ'` match those of `ρ` at `γ'.toRingHom.comp (algebraMap R R')`.
-* `PadicComplex.hodgeTateMaps.descentEquiv`,
-  `PadicComplex.hodgeTateJump_of_descent`,
-  `PadicComplex.hasHodgeTateJumps_of_descent`: if an `R'`-representation `ρ'` descends along an
-  eventually equivariant equivalence `e : T' ≃ₗ[R'] R' ⊗[R] T` to an `R`-representation `ρ`
-  (in particular, `R' = PadicAlgCl p` descended to a finite extension `E ⊂ PadicAlgCl p`), then
-  its Hodge–Tate weight spaces and jumps at `γ'` coincide with those of `ρ` at the restriction of
-  `γ'` to `R`.
+  `PadicComplex.hasHodgeTateJumps_baseChangeRep`: specialization to the canonical tensor-product
+  extension `ρ.baseChange R'` on `R' ⊗[R] T`.
 
 ## Provenance
 
@@ -57,93 +50,92 @@ open scoped TensorProduct
 
 namespace PadicComplex
 
-section Equiv
-
-variable {p : ℕ} [Fact p.Prime] {Γ R T T' : Type*} [Monoid Γ] [CommSemiring R]
-  [AddCommMonoid T] [Module R T] [AddCommMonoid T'] [Module R T']
-  {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
-  {ρ : Representation R Γ T} {ρ' : Representation R Γ T'} {γ : R →+* ℂ_[p]}
-
-/-- Pullback along an eventually equivariant `R`-linear equivalence `e : T' ≃ₗ[R] T` is a
-`PadicAlgCl p`-linear equivalence `hodgeTateMaps j ρ γ u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ' γ u`.
--/
-noncomputable def hodgeTateMaps.equivOfLinearEquiv (u : ℤ) (e : T' ≃ₗ[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x)) :
-    hodgeTateMaps j ρ γ u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ' γ u :=
-  have he_symm : ∀ y : T, ∀ᶠ g in comap j (𝓝 1), e.symm (ρ g y) = ρ' g (e.symm y) := fun y ↦ by
-    filter_upwards [he (e.symm y)] with g hg
-    simpa only [LinearEquiv.apply_symm_apply, LinearEquiv.symm_apply_apply] using
-      (congrArg e.symm hg).symm
-  LinearEquiv.ofLinearMap
-    (hodgeTateMaps.pull u e.toLinearMap he)
-    (hodgeTateMaps.pull u e.symm.toLinearMap he_symm)
-    (by
-      ext f x
-      simp only [LinearMap.comp_apply, LinearMap.id_apply, hodgeTateMaps.pull_apply,
-        LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply])
-    (by
-      ext f x
-      simp only [LinearMap.comp_apply, LinearMap.id_apply, hodgeTateMaps.pull_apply,
-        LinearEquiv.coe_toLinearMap, LinearEquiv.apply_symm_apply])
-
-@[simp]
-theorem hodgeTateMaps.equivOfLinearEquiv_apply (u : ℤ) (e : T' ≃ₗ[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x))
-    (f : hodgeTateMaps j ρ γ u) (x : T') :
-    ((hodgeTateMaps.equivOfLinearEquiv u e he f : hodgeTateMaps j ρ' γ u) : T' →ₛₗ[γ] ℂ_[p]) x =
-      f.val (e x) := by
-  -- By definition of `LinearEquiv.ofLinearMap`, the forward map is `hodgeTateMaps.pull`.
-  have h : hodgeTateMaps.equivOfLinearEquiv u e he f = hodgeTateMaps.pull u e.toLinearMap he f :=
-    rfl
-  rw [h]
-  simpa only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] using
-    LinearMap.congr_fun (hodgeTateMaps.pull_apply u e.toLinearMap he f) x
-
-@[simp]
-theorem hodgeTateMaps.equivOfLinearEquiv_symm_apply (u : ℤ) (e : T' ≃ₗ[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x))
-    (f : hodgeTateMaps j ρ' γ u) (y : T) :
-    (((hodgeTateMaps.equivOfLinearEquiv u e he).symm f : hodgeTateMaps j ρ γ u) :
-      T →ₛₗ[γ] ℂ_[p]) y = f.val (e.symm y) := by
-  have happly := hodgeTateMaps.equivOfLinearEquiv_apply u e he
-    ((hodgeTateMaps.equivOfLinearEquiv u e he).symm f) (e.symm y)
-  simpa only [LinearEquiv.apply_symm_apply] using happly.symm
-
-/-- An eventually equivariant `R`-linear equivalence preserves Hodge–Tate jumps. -/
-theorem hodgeTateJump_of_linearEquiv (u : ℤ) (e : T' ≃ₗ[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x)) :
-    hodgeTateJump j ρ' γ u = hodgeTateJump j ρ γ u := by
-  rw [hodgeTateJump_def, hodgeTateJump_def]
-  exact (hodgeTateMaps.equivOfLinearEquiv u e he).symm.finrank_eq
-
-/-- An eventually equivariant `R`-linear equivalence preserves `HasHodgeTateJumps`. -/
-theorem hasHodgeTateJumps_of_linearEquiv (e : T' ≃ₗ[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ g (e x)) (J : Multiset ℤ) :
-    HasHodgeTateJumps j ρ' γ J ↔ HasHodgeTateJumps j ρ γ J := by
-  simp only [hasHodgeTateJumps_iff, hodgeTateJump_of_linearEquiv _ e he]
-
-end Equiv
-
 section AlgebraicBaseChange
 
 variable {p : ℕ} [Fact p.Prime] {Γ R R' T T' : Type*} [Monoid Γ]
   [CommSemiring R] [CommRing R'] [Algebra R R']
   [Algebra ℚ_[p] R'] [Algebra.IsAlgebraic ℚ_[p] R']
   [AddCommMonoid T] [Module R T]
-  [AddCommMonoid T'] [Module R' T']
+  [AddCommMonoid T'] [Module R T'] [Module R' T'] [IsScalarTower R R' T']
   {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)}
-  {ρ : Representation R Γ T} {ρ' : Representation R' Γ T'}
+  {ρ : Representation R Γ T} {ρ' : Representation R' Γ T'} {γ : R →+* ℂ_[p]}
+
+/-- Extension of scalars for Hodge–Tate weight spaces to an algebraic `ℚ_p`-algebra `R'` (such as
+`PadicAlgCl p`): for any `γ' : R' →ₐ[ℚ_p] ℂ_p`, compatible `γ : R →+* ℂ_p`, and eventually
+equivariant base change `h : T →ₗ[R] T'` (`IsBaseChange R' h`), pullback along `h` is a
+`PadicAlgCl p`-linear equivalence on `hodgeTateMaps`, with no fixed-scalar hypothesis on `γ'`. -/
+noncomputable def hodgeTateMaps.baseChangeEquivOfIsAlgebraic (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
+    [RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p]) γ]
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x)) :
+    hodgeTateMaps j ρ' (γ' : R' →+* ℂ_[p]) u ≃ₗ[PadicAlgCl p] hodgeTateMaps j ρ γ u :=
+  hodgeTateMaps.baseChangeEquiv u h hbc (fun r ↦ (eventually_smul_algHom_apply γ' r).comap j) hh
+
+@[simp]
+theorem hodgeTateMaps.baseChangeEquivOfIsAlgebraic_apply (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
+    [RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p]) γ]
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x))
+    (f : hodgeTateMaps j ρ' (γ' : R' →+* ℂ_[p]) u) (x : T) :
+    ((hodgeTateMaps.baseChangeEquivOfIsAlgebraic u γ' h hbc hh f : hodgeTateMaps j ρ γ u) :
+      T →ₛₗ[γ] ℂ_[p]) x = f.val (h x) :=
+  hodgeTateMaps.baseChangeEquiv_apply (γ' := (γ' : R' →+* ℂ_[p])) u h hbc
+    (fun r ↦ (eventually_smul_algHom_apply γ' r).comap j) hh f x
+
+@[simp]
+theorem hodgeTateMaps.baseChangeEquivOfIsAlgebraic_symm_apply (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
+    [RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p]) γ]
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x))
+    (f : hodgeTateMaps j ρ γ u) (x : T) :
+    (((hodgeTateMaps.baseChangeEquivOfIsAlgebraic u γ' h hbc hh).symm f :
+        hodgeTateMaps j ρ' (γ' : R' →+* ℂ_[p]) u) :
+      T' →ₛₗ[(γ' : R' →+* ℂ_[p])] ℂ_[p]) (h x) = f.val x :=
+  hodgeTateMaps.baseChangeEquiv_symm_apply (γ' := (γ' : R' →+* ℂ_[p])) u h hbc
+    (fun r ↦ (eventually_smul_algHom_apply γ' r).comap j) hh f x
+
+/-- Extension of scalars to an algebraic `ℚ_p`-algebra `R'` preserves Hodge–Tate jumps at every
+`γ' : R' →ₐ[ℚ_p] ℂ_p`. -/
+theorem hodgeTateJump_baseChange_of_isAlgebraic (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
+    [RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p]) γ]
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x)) :
+    hodgeTateJump j ρ' (γ' : R' →+* ℂ_[p]) u = hodgeTateJump j ρ γ u := by
+  rw [hodgeTateJump_def, hodgeTateJump_def]
+  exact (hodgeTateMaps.baseChangeEquivOfIsAlgebraic u γ' h hbc hh).finrank_eq
+
+/-- Extension of scalars to an algebraic `ℚ_p`-algebra `R'` preserves `HasHodgeTateJumps` at every
+`γ' : R' →ₐ[ℚ_p] ℂ_p`. -/
+theorem hasHodgeTateJumps_baseChange_of_isAlgebraic (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
+    [RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p]) γ]
+    (h : T →ₗ[R] T') (hbc : IsBaseChange R' h)
+    (hh : ∀ x : T, ∀ᶠ g in comap j (𝓝 1), h (ρ g x) = ρ' g (h x)) (J : Multiset ℤ) :
+    HasHodgeTateJumps j ρ' (γ' : R' →+* ℂ_[p]) J ↔ HasHodgeTateJumps j ρ γ J := by
+  simp only [hasHodgeTateJumps_iff, hodgeTateJump_baseChange_of_isAlgebraic _ γ' h hbc hh]
+
+end AlgebraicBaseChange
+
+section BaseChangeRep
+
+variable {p : ℕ} [Fact p.Prime] {Γ R R' T : Type*} [Monoid Γ]
+  [CommSemiring R] [CommRing R'] [Algebra R R']
+  [Algebra ℚ_[p] R'] [Algebra.IsAlgebraic ℚ_[p] R']
+  [AddCommMonoid T] [Module R T]
+  {j : Γ →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p)} {ρ : Representation R Γ T}
+
+local instance (γ' : R' →ₐ[ℚ_[p]] ℂ_[p]) :
+    RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p])
+      ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) :=
+  ⟨rfl⟩
 
 /-- Extension of scalars of a representation `ρ` to an algebraic `ℚ_p`-algebra `R'` induces a
 `PadicAlgCl p`-linear equivalence on Hodge–Tate weight spaces for every
-`γ' : R' →ₐ[ℚ_p] ℂ_p`, with no extra fixed-scalar hypothesis on `γ'`. -/
+`γ' : R' →ₐ[ℚ_p] ℂ_p`. -/
 noncomputable def hodgeTateMaps.baseChangeRepEquiv (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p]) :
     hodgeTateMaps j (ρ.baseChange R') (γ' : R' →+* ℂ_[p]) u ≃ₗ[PadicAlgCl p]
       hodgeTateMaps j ρ ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u :=
-  have : RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p])
-      ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) := ⟨rfl⟩
-  hodgeTateMaps.baseChangeEquiv u (TensorProduct.mk R R' T 1) (TensorProduct.isBaseChange R T R')
-    (fun r ↦ (eventually_smul_algHom_apply γ' r).comap j)
+  hodgeTateMaps.baseChangeEquivOfIsAlgebraic u γ' (TensorProduct.mk R R' T 1)
+    (TensorProduct.isBaseChange R T R')
     (fun x ↦ Eventually.of_forall fun g ↦ by
       simp only [Representation.baseChange_apply, TensorProduct.mk_apply,
         LinearMap.baseChange_tmul])
@@ -153,23 +145,18 @@ theorem hodgeTateMaps.baseChangeRepEquiv_apply (u : ℤ) (γ' : R' →ₐ[ℚ_[p
     (f : hodgeTateMaps j (ρ.baseChange R') (γ' : R' →+* ℂ_[p]) u) (x : T) :
     ((hodgeTateMaps.baseChangeRepEquiv u γ' f :
         hodgeTateMaps j ρ ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u) :
-      T →ₛₗ[(γ' : R' →+* ℂ_[p]).comp (algebraMap R R')] ℂ_[p]) x = f.val (1 ⊗ₜ[R] x) := by
-  have : RingHomCompTriple (algebraMap R R') (γ' : R' →+* ℂ_[p])
-      ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) := ⟨rfl⟩
-  simpa only [hodgeTateMaps.baseChangeRepEquiv, TensorProduct.mk_apply] using
-    hodgeTateMaps.baseChangeEquiv_apply (j := j) (ρ := ρ) (ρ' := ρ.baseChange R')
-      (γ' := (γ' : R' →+* ℂ_[p])) (γ := (γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u
-      (TensorProduct.mk R R' T 1) (TensorProduct.isBaseChange R T R') _ _ f x
+      T →ₛₗ[(γ' : R' →+* ℂ_[p]).comp (algebraMap R R')] ℂ_[p]) x = f.val (1 ⊗ₜ[R] x) :=
+  hodgeTateMaps.baseChangeEquivOfIsAlgebraic_apply u γ' (TensorProduct.mk R R' T 1)
+    (TensorProduct.isBaseChange R T R') _ f x
 
 @[simp]
 theorem hodgeTateMaps.baseChangeRepEquiv_symm_apply (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
     (f : hodgeTateMaps j ρ ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u) (x : T) :
     (((hodgeTateMaps.baseChangeRepEquiv u γ').symm f :
         hodgeTateMaps j (ρ.baseChange R') (γ' : R' →+* ℂ_[p]) u) :
-      R' ⊗[R] T →ₛₗ[(γ' : R' →+* ℂ_[p])] ℂ_[p]) (1 ⊗ₜ[R] x) = f.val x := by
-  have happly := hodgeTateMaps.baseChangeRepEquiv_apply u γ'
-    ((hodgeTateMaps.baseChangeRepEquiv u γ').symm f) x
-  simpa only [LinearEquiv.apply_symm_apply] using happly.symm
+      R' ⊗[R] T →ₛₗ[(γ' : R' →+* ℂ_[p])] ℂ_[p]) (1 ⊗ₜ[R] x) = f.val x :=
+  hodgeTateMaps.baseChangeEquivOfIsAlgebraic_symm_apply u γ' (TensorProduct.mk R R' T 1)
+    (TensorProduct.isBaseChange R T R') _ f x
 
 /-- Extension of scalars of a representation `ρ` to an algebraic `ℚ_p`-algebra `R'` preserves
 Hodge–Tate jumps at every `γ' : R' →ₐ[ℚ_p] ℂ_p`. -/
@@ -186,60 +173,6 @@ theorem hasHodgeTateJumps_baseChangeRep (γ' : R' →ₐ[ℚ_[p]] ℂ_[p]) (J : 
       HasHodgeTateJumps j ρ ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) J := by
   simp only [hasHodgeTateJumps_iff, hodgeTateJump_baseChangeRep _ γ']
 
-/-- If an `R'`-representation `ρ'` (over an algebraic `ℚ_p`-algebra `R'`, such as `PadicAlgCl p`)
-descends to an `R`-representation `ρ` via an eventually equivariant `R'`-linear equivalence
-`e : T' ≃ₗ[R'] R' ⊗[R] T`, then its Hodge–Tate maps at `γ' : R' →ₐ[ℚ_p] ℂ_p` are
-`PadicAlgCl p`-linearly equivalent to those of `ρ` at `(γ' : R' →+* ℂ_p).comp (algebraMap R R')`. -/
-noncomputable def hodgeTateMaps.descentEquiv (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
-    (e : T' ≃ₗ[R'] R' ⊗[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ.baseChange R' g (e x)) :
-    hodgeTateMaps j ρ' (γ' : R' →+* ℂ_[p]) u ≃ₗ[PadicAlgCl p]
-      hodgeTateMaps j ρ ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u :=
-  (hodgeTateMaps.equivOfLinearEquiv u e he).symm.trans (hodgeTateMaps.baseChangeRepEquiv u γ')
-
-@[simp]
-theorem hodgeTateMaps.descentEquiv_apply (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
-    (e : T' ≃ₗ[R'] R' ⊗[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ.baseChange R' g (e x))
-    (f : hodgeTateMaps j ρ' (γ' : R' →+* ℂ_[p]) u) (x : T) :
-    ((hodgeTateMaps.descentEquiv u γ' e he f :
-        hodgeTateMaps j ρ ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u) :
-      T →ₛₗ[(γ' : R' →+* ℂ_[p]).comp (algebraMap R R')] ℂ_[p]) x = f.val (e.symm (1 ⊗ₜ[R] x)) := by
-  simp only [hodgeTateMaps.descentEquiv, LinearEquiv.trans_apply,
-    hodgeTateMaps.baseChangeRepEquiv_apply, hodgeTateMaps.equivOfLinearEquiv_symm_apply]
-
-@[simp]
-theorem hodgeTateMaps.descentEquiv_symm_apply (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p])
-    (e : T' ≃ₗ[R'] R' ⊗[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ.baseChange R' g (e x))
-    (f : hodgeTateMaps j ρ ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u) (x : T) :
-    (((hodgeTateMaps.descentEquiv u γ' e he).symm f : hodgeTateMaps j ρ' (γ' : R' →+* ℂ_[p]) u) :
-      T' →ₛₗ[(γ' : R' →+* ℂ_[p])] ℂ_[p]) (e.symm (1 ⊗ₜ[R] x)) = f.val x := by
-  simp only [hodgeTateMaps.descentEquiv, LinearEquiv.symm_trans_apply, LinearEquiv.symm_symm,
-    hodgeTateMaps.equivOfLinearEquiv_apply, LinearEquiv.apply_symm_apply,
-    hodgeTateMaps.baseChangeRepEquiv_symm_apply]
-
-/-- If an `R'`-representation `ρ'` (over an algebraic `ℚ_p`-algebra `R'`, such as `PadicAlgCl p`)
-descends to an `R`-representation `ρ` via an eventually equivariant equivalence
-`e : T' ≃ₗ[R'] R' ⊗[R] T`, then its Hodge–Tate jumps at `γ' : R' →ₐ[ℚ_p] ℂ_p` coincide with
-those of `ρ` at `(γ' : R' →+* ℂ_p).comp (algebraMap R R')`. -/
-theorem hodgeTateJump_of_descent (u : ℤ) (γ' : R' →ₐ[ℚ_[p]] ℂ_[p]) (e : T' ≃ₗ[R'] R' ⊗[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ.baseChange R' g (e x)) :
-    hodgeTateJump j ρ' (γ' : R' →+* ℂ_[p]) u =
-      hodgeTateJump j ρ ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) u := by
-  rw [hodgeTateJump_def, hodgeTateJump_def]
-  exact (hodgeTateMaps.descentEquiv u γ' e he).finrank_eq
-
-/-- If an `R'`-representation `ρ'` (over an algebraic `ℚ_p`-algebra `R'`, such as `PadicAlgCl p`)
-descends to an `R`-representation `ρ` via an eventually equivariant equivalence
-`e : T' ≃ₗ[R'] R' ⊗[R] T`, then `HasHodgeTateJumps` at `γ' : R' →ₐ[ℚ_p] ℂ_p` coincides with
-`HasHodgeTateJumps` for `ρ` at `(γ' : R' →+* ℂ_p).comp (algebraMap R R')`. -/
-theorem hasHodgeTateJumps_of_descent (γ' : R' →ₐ[ℚ_[p]] ℂ_[p]) (e : T' ≃ₗ[R'] R' ⊗[R] T)
-    (he : ∀ x : T', ∀ᶠ g in comap j (𝓝 1), e (ρ' g x) = ρ.baseChange R' g (e x)) (J : Multiset ℤ) :
-    HasHodgeTateJumps j ρ' (γ' : R' →+* ℂ_[p]) J ↔
-      HasHodgeTateJumps j ρ ((γ' : R' →+* ℂ_[p]).comp (algebraMap R R')) J := by
-  simp only [hasHodgeTateJumps_iff, hodgeTateJump_of_descent _ γ' e he]
-
-end AlgebraicBaseChange
+end BaseChangeRep
 
 end PadicComplex
