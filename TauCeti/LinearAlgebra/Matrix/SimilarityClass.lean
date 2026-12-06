@@ -14,6 +14,7 @@ public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 public import TauCeti.LinearAlgebra.End.Invariant
 import Mathlib.Algebra.Module.PID
 import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
+import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.BilinearForm.PolynomialQuotient
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
@@ -43,6 +44,9 @@ These classes index the class functions on all square matrices of the Hall algeb
 
 * `TauCeti.SimilarityClass.ofEnd_eq_iff`: two endomorphisms have the same class if and only if a
   linear isomorphism intertwines them.
+* `TauCeti.SimilarityClass.ofEnd_toLin'_leftMulMatrix`: the left-multiplication matrix
+  `Algebra.leftMulMatrix b x` in a finite basis has the same similarity class as
+  `Algebra.lmul k L x`.
 * `TauCeti.SimilarityClass.ofEnd_prodMap_congr`, `TauCeti.SimilarityClass.ofEnd_prodMap_comm`,
   `TauCeti.SimilarityClass.ofEnd_prodMap_rep_left`,
   `TauCeti.SimilarityClass.ofEnd_prodMap_rep_right`,
@@ -226,6 +230,18 @@ theorem ofEnd_eq_of_finrank_eq_zero {g : Module.End k V} {g' : Module.End k V'}
   have := finrank_zero_iff.1 h
   have := finrank_zero_iff.1 h'
   exact ofEnd_eq_of_apply_eq (LinearEquiv.ofSubsingleton V V') (fun _ ↦ Subsingleton.elim _ _)
+
+/-- Expressing left multiplication by `x : L` in a finite `k`-basis `b : Module.Basis ι k L` via
+`Algebra.leftMulMatrix b` preserves its similarity class. -/
+theorem ofEnd_toLin'_leftMulMatrix {L ι : Type*} [Ring L] [Algebra k L] [Module.Finite k L]
+    [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k L) (x : L) :
+    ofEnd (Matrix.toLin' (Algebra.leftMulMatrix b x)) = ofEnd (Algebra.lmul k L x) :=
+  ofEnd_eq_of_apply_eq b.equivFun.symm fun v ↦ b.equivFun.injective <| by
+    have hv : (b.repr (b.equivFun.symm v) : ι → k) = v :=
+      funext fun j ↦ by rw [← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
+    rw [LinearEquiv.apply_symm_apply]; ext i
+    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b, hv,
+      Algebra.leftMulMatrix_apply, Matrix.toLin'_apply', Matrix.mulVecLin_apply]
 
 /-- Direct sum of endomorphisms respects similarity classes. -/
 theorem ofEnd_prodMap_congr {V₁ V₂ W₁ W₂ : Type*}
@@ -730,3 +746,55 @@ end SimilarityClass
 end FieldEquiv
 
 end TauCeti
+
+namespace TauCeti.SimilarityClass
+
+/-- The similarity class of an `n × n` matrix `M` has dimension `Fintype.card n`. -/
+theorem dim_ofEnd_toLin' {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (M : Matrix n n k) :
+    (ofEnd (Matrix.toLin' M)).dim = Fintype.card n := by
+  rw [dim_ofEnd, Module.finrank_fintype_fun_eq_card]
+
+/-- An endomorphism `f` is invertible if and only if the representative of its similarity class
+`ofEnd f` is invertible. -/
+@[simp]
+theorem isUnit_rep_ofEnd_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+    [Module.Finite k V] (f : Module.End k V) :
+    IsUnit (ofEnd f).rep ↔ IsUnit f := by
+  obtain ⟨e, he⟩ := ofEnd_eq_iff.mp (ofEnd_rep (ofEnd f))
+  have hconj : f = LinearEquiv.conjRingEquiv e (ofEnd f).rep :=
+    LinearMap.ext fun x ↦ by
+      simpa [LinearEquiv.conj_apply] using (he (e.symm x)).symm
+  exact (isUnit_map_iff (LinearEquiv.conjRingEquiv e) _).symm.trans (by rw [← hconj])
+
+/-- The similarity class of an invertible matrix `g : GL n k` has an invertible representative. -/
+theorem isUnit_rep_ofEnd_toLin' {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (g : GL n k) :
+    IsUnit (ofEnd (Matrix.toLin' (g : Matrix n n k))).rep := by
+  rw [isUnit_rep_ofEnd_iff, Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
+  exact (Matrix.GeneralLinearGroup.toLin g).isUnit
+
+/-- A similarity class `c` has an invertible representative if and only if it is the class of some
+`g : GL (Fin c.dim) k`. -/
+theorem isUnit_rep_iff {k : Type*} [Field k] (c : SimilarityClass k) :
+    IsUnit c.rep ↔
+      ∃ g : GL (Fin c.dim) k, ofEnd (Matrix.toLin' (g : Matrix (Fin c.dim) (Fin c.dim) k)) = c := by
+  refine ⟨fun hc ↦ ?_, ?_⟩
+  · refine ⟨(Matrix.GeneralLinearGroup.toLin (R := k) (n := Fin c.dim)).symm hc.unit, ?_⟩
+    rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin, MulEquiv.apply_symm_apply,
+      IsUnit.unit_spec, ofEnd_rep]
+  · rintro ⟨g, hg⟩
+    rw [← hg]
+    exact isUnit_rep_ofEnd_toLin' g
+
+/-- If a block upper-triangular matrix `fromBlocks A M 0 B` has an invertible similarity-class
+representative, then both diagonal blocks `A` and `B` are invertible. -/
+theorem isUnit_of_isUnit_rep_ofEnd_fromBlocks_zero₂₁ {k n₁ n₂ : Type*} [Field k]
+    [Fintype n₁] [DecidableEq n₁] [Fintype n₂] [DecidableEq n₂]
+    {A : Matrix n₁ n₁ k} {M : Matrix n₁ n₂ k} {B : Matrix n₂ n₂ k}
+    (hu : IsUnit (ofEnd (Matrix.toLin' (Matrix.fromBlocks A M 0 B))).rep) :
+    IsUnit A ∧ IsUnit B := by
+  have hlin := (isUnit_rep_ofEnd_iff _).mp hu
+  have hmat : IsUnit (Matrix.fromBlocks A M 0 B) := by
+    simpa using hlin.map Matrix.toLinAlgEquiv'.symm.toRingEquiv
+  exact Matrix.isUnit_fromBlocks_zero₂₁.mp hmat
+
+end TauCeti.SimilarityClass

@@ -13,7 +13,7 @@ public import TauCeti.Topology.VectorBundle.MayerVietoris.DirectedUnion
 public import TauCeti.Topology.VectorBundle.Orientation.ThomClass
 public import TauCeti.Topology.VectorBundle.SphereBundle.Basic
 public import TauCeti.Topology.VectorBundle.SphereBundle.Collar
-public import TauCeti.Topology.VectorBundle.Thom.Homology
+public import TauCeti.Topology.VectorBundle.Thom.DiscSpherePair
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.Descent
 public import TauCeti.Topology.VectorBundle.Thom.Orientation.Cover.UniversalCover
 import TauCeti.Topology.Homeomorph.SetCongr
@@ -47,7 +47,8 @@ isomorphisms of the vector bundle `T*M`:
 
 * for a Thom class `u` of `T*M` with coefficients in a commutative ring `K`,
   `Hₘ(D*M, S*M; K) ≅ Hₚ(M; K)` for `n + p = m`, over any base
-  (`TauCeti.CotangentBundle.codiscPairSingularHomologyIso`, from `TauCeti.homologyThomIso`);
+  (`TauCeti.CotangentBundle.codiscPairSingularHomologyIso`, the Thom isomorphism of the disc-sphere
+  pair of the norm of covectors, `TauCeti.gaugeDiscSpherePairSingularHomologyIso`);
 * with no orientation, when `2 = 0` in `K`, for instance `K = ZMod 2`
   (`nonempty_singularHomology_codiscPair_iso_singularHomology_of_two_eq_zero`, in the namespace
   `TauCeti.CotangentBundle`);
@@ -175,6 +176,27 @@ theorem codiscPair_eq_gaugeDiscSpherePair :
     codiscPair I M = gaugeDiscSpherePair fun z : CotangentBundle I M ↦ ‖z.snd‖ :=
   TopPair.ofInclusion_congr _ _ (by ext; simp) (by ext; simp)
 
+/-- Transport along the identification of `D*M` with the disc bundle of the norm of covectors does
+not move the underlying covector. -/
+@[simp]
+theorem coe_eqToHom_codiscPair_eq_gaugeDiscSpherePair_apply (z : (codiscPair I M).fst) :
+    (eqToHom (congrArg (fun P : TopPair.{u} ↦ P.fst) (codiscPair_eq_gaugeDiscSpherePair I M))
+      z).val = z.val :=
+  ((Subtype.heq_iff_coe_eq fun _ ↦ mem_codiscBundle.trans
+    (mem_gaugeDiscBundle (ρ := fun z : CotangentBundle I M ↦ ‖z.snd‖)).symm).1
+      (eqToHom_apply_heq (congrArg (fun P : TopPair.{u} ↦ P.fst)
+        (codiscPair_eq_gaugeDiscSpherePair I M)) z).symm).symm
+
+/-- Transport along the identification of the disc bundle of the norm of covectors with `D*M` does
+not move the underlying covector. -/
+@[simp]
+theorem coe_eqToHom_codiscPair_eq_gaugeDiscSpherePair_symm_apply
+    (z : (gaugeDiscSpherePair fun z : CotangentBundle I M ↦ ‖z.snd‖).fst) :
+    (eqToHom (congrArg (fun P : TopPair.{u} ↦ P.fst)
+      (codiscPair_eq_gaugeDiscSpherePair I M).symm) z).val = z.val := by
+  rw [← coe_eqToHom_codiscPair_eq_gaugeDiscSpherePair_apply, ← ConcreteCategory.comp_apply,
+    eqToHom_trans, eqToHom_refl, ConcreteCategory.id_apply]
+
 variable [FiniteDimensional ℝ E]
   [IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x)]
 
@@ -227,11 +249,7 @@ theorem codiscPairMap_eq_eqToHom_comp :
     simp only [TopPair.Hom.fst_comp, MorphismProperty.Comma.eqToHom_right, TopCat.hom_comp,
       ContinuousMap.comp_apply]
     refine (codiscPairMap_fst_apply z).trans (.trans ?_ (gaugeDiscSpherePairMap_fst_apply _ _).symm)
-    -- Transport along the identification of the pairs does not move the underlying covector.
-    exact (Subtype.heq_iff_coe_eq fun _ ↦ mem_codiscBundle.trans
-      (mem_gaugeDiscBundle (ρ := fun z : CotangentBundle I M ↦ ‖z.snd‖)).symm).1
-        (eqToHom_apply_heq (congrArg (fun P : TopPair.{u} ↦ P.fst)
-          (codiscPair_eq_gaugeDiscSpherePair I M)) z).symm)
+    exact (coe_eqToHom_codiscPair_eq_gaugeDiscSpherePair_apply z).symm)
 
 /-- **The codisc bundle pair has the relative homology of the Thom pair.** The inclusion of
 `(D*M, S*M)` into the Thom pair `(T*M, T*M ∖ 0)` of the cotangent bundle induces isomorphisms on
@@ -273,9 +291,10 @@ def codiscPairSingularHomologyIso (K : Type u) [CommRing K] (p m : ℕ)
     (hu : IsThomClass (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) u) :
     (codiscPair I M).singularHomology (ModuleCat.of K K) m ≅
       ((singularHomologyFunctor (ModuleCat.{u} K) p).obj (ModuleCat.of K K)).obj (TopCat.of M) :=
-  have := isIso_singularHomologyMap_codiscPairMap (I := I) (M := M) (ModuleCat.of K K) m
-  asIso (TopPair.singularHomologyMap (codiscPairMap I M) (ModuleCat.of K K) m) ≪≫
-    homologyThomIso _ _ p m (by rw [ContinuousLinearMap.dual_finrank_eq, h]) u hu
+  eqToIso (congrArg (TopPair.singularHomology · (ModuleCat.of K K) m)
+      (codiscPair_eq_gaugeDiscSpherePair I M)) ≪≫
+    gaugeDiscSpherePairSingularHomologyIso (isFiberGauge_norm_snd (I := I) (M := M)) p m
+      (by rw [ContinuousLinearMap.dual_finrank_eq, h]) u hu
 
 /-- The Thom isomorphism of the codisc bundle is induced by the inclusion into the Thom pair of
 `T*M` followed by the homology Thom map `x ↦ π_*(x ⌢ u)`. -/
@@ -289,7 +308,8 @@ theorem codiscPairSingularHomologyIso_hom (K : Type u) [CommRing K] (p m : ℕ)
       TopPair.singularHomologyMap (codiscPairMap I M) (ModuleCat.of K K) m ≫
         homologyThomMap (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) (ModuleCat.of K K)
           (finrank ℝ (E →L[ℝ] ℝ)) p m (by rw [ContinuousLinearMap.dual_finrank_eq, h]) u := by
-  simp [codiscPairSingularHomologyIso]
+  simp [codiscPairSingularHomologyIso, codiscPairMap_eq_eqToHom_comp,
+    TopPair.singularHomologyMap_comp]
 
 /-- **The Thom isomorphism of the codisc bundle in characteristic two.** For a Riemannian manifold
 of dimension `n`, orientable or not, and a commutative ring `K` in which `2 = 0`, such as
