@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Partition.Series
-public import TauCeti.RingTheory.PowerSeries.Cartier
-public import TauCeti.RingTheory.QCalculus.JacobiCube
+public import TauCeti.Combinatorics.Enumerative.Partition.Congruence
+public import TauCeti.RingTheory.QCalculus.Jacobi.Cube
 
 /-!
 # Ramanujan's partition congruences modulo `5` and `7`
@@ -26,7 +25,8 @@ Ramanujan's argument, read in `𝔽_ℓ⟦X⟧`. Write `Π` for the partition se
 product, so `Π E = 1`, and let `J = E³` be Jacobi's series. Then `Π = Π^ℓ E^{ℓ-1}`
 (`TauCeti.partitionSeries_eq_pow_mul_pentagonalSeries_pow`), and since
 `Π^ℓ` is a series in `X^ℓ` over `𝔽_ℓ`, the Cartier operator extracting the coefficients at
-`ℓ n + r` gives `C(Π) = Π · C(E^{ℓ-1})` (`PowerSeries.cartier_pow_card_mul`). It remains to see
+`ℓ n + r` gives `C(Π) = Π · C(E^{ℓ-1})` (`PowerSeries.cartier_pow_card_mul`, packaged as
+`TauCeti.dvd_card_partition_mul_add_of_cartier_eq_zero`). It remains to see
 that `E^{ℓ-1}` has no coefficients in the residue class `r`:
 
 * For `ℓ = 5`, `E⁴ = J E`. A product of terms `X^{m(m+1)/2}` of `J` and `X^{k(3k-1)/2}` of `E`
@@ -80,25 +80,15 @@ private theorem two_mul_add_one_eq_zero_seven {a b i j n : ℕ} (hi : a * (a + 1
   rwa [Nat.cast_add, Nat.cast_add, Nat.cast_mul, ZMod.natCast_self, zero_mul, zero_add,
     Nat.cast_ofNat] at this
 
-/-- If the coefficients of `E^{p-1}` at `p n + r` vanish over `ZMod p`, where `E` is the Euler
-product, then `p` divides every `p(p n + r)`. -/
-private theorem dvd_card_partition_of_cartier {p r : ℕ} [Fact p.Prime] (hr : r < p)
-    (hE : cartier (ZMod p) p r (pentagonalSeries (ZMod p) ^ (p - 1)) = 0) (n : ℕ) :
-    p ∣ Fintype.card (p * n + r).Partition := by
-  have hP := partitionSeries_eq_pow_mul_pentagonalSeries_pow (ZMod p) (p - 1)
-  rw [Nat.sub_add_cancel (Fact.out : p.Prime).one_le] at hP
-  have hc := cartier_pow_card_mul (K := ZMod p) r (by rwa [ZMod.card]) (partitionSeries _)
-    (pentagonalSeries (ZMod p) ^ (p - 1))
-  rw [ZMod.card, ← hP, hE, mul_zero] at hc
-  simpa [ZMod.natCast_eq_zero_iff] using congrArg (coeff n) hc
-
 /-- **Ramanujan's congruence modulo `5`**: `p(5n + 4) ≡ 0 (mod 5)`. -/
 theorem five_dvd_card_partition_five_mul_add_four (n : ℕ) :
     5 ∣ Fintype.card (5 * n + 4).Partition := by
   have : Fact (Nat.Prime 5) := ⟨Nat.prime_five⟩
-  refine dvd_card_partition_of_cartier (by norm_num) ?_ n
-  -- `E⁴ = J E`, and no product of a term of `J` and a term of `E` lands at `5 n + 4`.
-  rw [show 5 - 1 = 3 + 1 by norm_num, pow_succ, pentagonalSeries_pow_three]
+  refine dvd_card_partition_mul_add_of_cartier_eq_zero (by norm_num) ?_ n
+  -- `E⁴ = J E`; every product of a term of `J` and a term of `E` at an exponent `5 n + 4` has
+  -- coefficient zero in `ZMod 5`, because the weight `2 m + 1` of its `J`-term vanishes there.
+  have hexp : 5 - 1 = 3 + 1 := by norm_num
+  rw [hexp, pow_succ, pentagonalSeries_pow_three]
   ext n
   rw [coeff_cartier, coeff_mul, map_zero]
   refine sum_eq_zero fun ⟨i, j⟩ hij ↦ ?_
@@ -114,9 +104,11 @@ theorem five_dvd_card_partition_five_mul_add_four (n : ℕ) :
 theorem seven_dvd_card_partition_seven_mul_add_five (n : ℕ) :
     7 ∣ Fintype.card (7 * n + 5).Partition := by
   have : Fact (Nat.Prime 7) := ⟨by decide⟩
-  refine dvd_card_partition_of_cartier (by norm_num) ?_ n
-  -- `E⁶ = J²`, and no product of two terms of `J` lands at `7 n + 5`.
-  rw [show 7 - 1 = 3 + 3 by norm_num, pow_add, pentagonalSeries_pow_three]
+  refine dvd_card_partition_mul_add_of_cartier_eq_zero (by norm_num) ?_ n
+  -- `E⁶ = J²`; every product of two terms of `J` at an exponent `7 n + 5` has coefficient zero in
+  -- `ZMod 7`, because the weight `2 a + 1` of its first factor vanishes there.
+  have hexp : 7 - 1 = 3 + 3 := by norm_num
+  rw [hexp, pow_add, pentagonalSeries_pow_three]
   ext n
   rw [coeff_cartier, coeff_mul, map_zero]
   refine sum_eq_zero fun ⟨i, j⟩ hij ↦ ?_
