@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Sheaves.KSheaf.Pure.Basic
 public import TauCeti.Topology.Sheaves.KSheaf.ShortExact
-import TauCeti.Algebra.Homology.HomotopyCategory.MappingCone.ExactAt
 
 /-!
 # Quasi-isomorphisms of homotopy K-sheaves are detected on stalks
