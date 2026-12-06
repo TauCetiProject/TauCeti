@@ -154,6 +154,26 @@ private theorem apply_sectionChartQuantization_eq_cutoffCoordChange
       (R := ℂ) (hF₂ hx), ← t'.symmL_apply (R := ℂ) hxt, ← Complex.coe_smul (φ _), map_smul,
     map_smul, Complex.coe_smul, smul_smul]
 
+/-- The transition `Φ t₂ t⁻¹` from a frame `t` over `e⁻¹(supp φ)` to a frame `t₂` over the source
+of `e'`, read in `e'` and cut off by the overlap cutoff `Φ = ρ · (φ ∘ e ∘ e'⁻¹)`, is smooth. -/
+theorem contDiff_cutoffCoordChange_overlapTestFunction_left
+    {φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ : e.symm '' tsupport φ ⊆ t.baseSet)
+    (hE₂ : e'.source ⊆ t₂.baseSet) (ρ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
+    ContDiff ℝ ∞ (e'.cutoffCoordChange t t₂ (overlapTestFunction he he' ρ φ)) :=
+  e'.contDiff_cutoffCoordChange he'
+    ((symm_image_tsupport_overlapTestFunction_subset he he' ρ φ).trans hφ)
+    ((e'.symm_image_tsupport_subset_source _).trans hE₂)
+
+/-- The transition `Ψ t t₂⁻¹` from a frame `t₂` over the source of `e'` to a frame `t` over
+`e⁻¹(supp ψ)`, read in `e'` and cut off by the overlap cutoff `Ψ = τ · (ψ ∘ e ∘ e'⁻¹)`, is
+smooth. -/
+theorem contDiff_cutoffCoordChange_overlapTestFunction_right
+    {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hψ : e.symm '' tsupport ψ ⊆ t.baseSet)
+    (hE₂ : e'.source ⊆ t₂.baseSet) (τ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
+    ContDiff ℝ ∞ (e'.cutoffCoordChange t₂ t (overlapTestFunction he he' τ ψ)) :=
+  e'.contDiff_cutoffCoordChange he' ((e'.symm_image_tsupport_subset_source _).trans hE₂)
+    ((symm_image_tsupport_overlapTestFunction_subset he he' τ ψ).trans hψ)
+
 /-- **The complete expansion of a chart quantization between bundles in another chart and other
 frames.** Let `Op_e(a)` be the quantization of a classical symbol `a` of order `m` in the chart `e`
 and frames `t` of `E` and `t'` of `F`, localized by `φ` and `ψ`, and let `e'` be a chart whose
@@ -184,11 +204,8 @@ theorem exists_isAsymptoticSum_sectionChartQuantization_chartCutoffSection_eq
       Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m - k) (Symbol.inclusion (by simp) b)
         (fun k ↦ (s k).frameChange (e'.cutoffCoordChange t' t₂' (overlapTestFunction he he' ρ φ))
           (e'.cutoffCoordChange t₂ t (overlapTestFunction he he' τ ψ))
-          (e'.contDiff_cutoffCoordChange he'
-            ((symm_image_tsupport_overlapTestFunction_subset he he' ρ φ).trans hφ)
-            ((e'.symm_image_tsupport_subset_source _).trans hF₂))
-          (e'.contDiff_cutoffCoordChange he' ((e'.symm_image_tsupport_subset_source _).trans hE₂)
-            ((symm_image_tsupport_overlapTestFunction_subset he he' τ ψ).trans hψ))
+          (contDiff_cutoffCoordChange_overlapTestFunction_left he he' hφ hF₂ ρ)
+          (contDiff_cutoffCoordChange_overlapTestFunction_right he he' hψ hE₂ τ)
           (e'.hasCompactSupport_cutoffCoordChange _)) ∧
       ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
         quantizeSchwartzValue b.coefficient u y =
@@ -197,12 +214,9 @@ theorem exists_isAsymptoticSum_sectionChartQuantization_chartCutoffSection_eq
               (e'.symm y)) := by
   set G' := e'.cutoffCoordChange t' t₂' (overlapTestFunction he he' ρ φ)
   set G := e'.cutoffCoordChange t₂ t (overlapTestFunction he he' τ ψ)
-  have hG' : ContDiff ℝ ∞ G' := e'.contDiff_cutoffCoordChange he'
-    ((symm_image_tsupport_overlapTestFunction_subset he he' ρ φ).trans hφ)
-    ((e'.symm_image_tsupport_subset_source _).trans hF₂)
-  have hG : ContDiff ℝ ∞ G := e'.contDiff_cutoffCoordChange he'
-    ((e'.symm_image_tsupport_subset_source _).trans hE₂)
-    ((symm_image_tsupport_overlapTestFunction_subset he he' τ ψ).trans hψ)
+  have hG' : ContDiff ℝ ∞ G' :=
+    contDiff_cutoffCoordChange_overlapTestFunction_left he he' hφ hF₂ ρ
+  have hG : ContDiff ℝ ∞ G := contDiff_cutoffCoordChange_overlapTestFunction_right he he' hψ hE₂ τ
   have hGc : HasCompactSupport G := e'.hasCompactSupport_cutoffCoordChange _
   -- The cut-off transitions vanish where `χ ≠ 1`.
   have hχG' (y : CoordinateSpace n) (w : W) : G' y (χ y • w) = G' y w := by

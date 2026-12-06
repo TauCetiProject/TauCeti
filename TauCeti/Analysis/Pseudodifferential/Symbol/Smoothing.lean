@@ -79,6 +79,12 @@ theorem isSmoothing_iff_forall_nat {a : Symbol n V W m} :
 @[simp]
 theorem isSmoothing_zero : (0 : Symbol n V W m).IsSmoothing := fun _ => ⟨0, rfl⟩
 
+/-- Being smoothing depends only on the coefficient: a symbol, of any order, with the coefficient
+of a smoothing symbol is smoothing. -/
+theorem IsSmoothing.of_coefficient_eq {a : Symbol n V W m} {b : Symbol n V W m'}
+    (ha : a.IsSmoothing) (h : a.coefficient = b.coefficient) : b.IsSmoothing :=
+  fun m'' => (ha m'').imp fun _ hc => hc.trans h
+
 theorem IsSmoothing.add {a b : Symbol n V W m} (ha : a.IsSmoothing) (hb : b.IsSmoothing) :
     (a + b).IsSmoothing := fun m' => by
   obtain ⟨a', ha'⟩ := ha m'

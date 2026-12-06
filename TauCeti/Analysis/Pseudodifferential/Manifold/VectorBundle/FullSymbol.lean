@@ -558,14 +558,10 @@ theorem isSectionChartSymbolCompatible_iff_forall_isAsymptoticSum_frameChange_ku
             (fun k ↦ (s k).frameChange
               (e'.cutoffCoordChange t' t₂' (OpenPartialHomeomorph.overlapTestFunction he he' ρ φ))
               (e'.cutoffCoordChange t₂ t (OpenPartialHomeomorph.overlapTestFunction he he' τ ψ))
-              (e'.contDiff_cutoffCoordChange he'
-                ((OpenPartialHomeomorph.symm_image_tsupport_overlapTestFunction_subset he he' ρ
-                  φ).trans ((e.symm_image_tsupport_subset_source φ).trans hF))
-                ((e'.symm_image_tsupport_subset_source _).trans hF₂))
-              (e'.contDiff_cutoffCoordChange he'
-                ((e'.symm_image_tsupport_subset_source _).trans hE₂)
-                ((OpenPartialHomeomorph.symm_image_tsupport_overlapTestFunction_subset he he' τ
-                  ψ).trans ((e.symm_image_tsupport_subset_source ψ).trans hE)))
+              (OpenPartialHomeomorph.contDiff_cutoffCoordChange_overlapTestFunction_left he he'
+                ((e.symm_image_tsupport_subset_source φ).trans hF) hF₂ ρ)
+              (OpenPartialHomeomorph.contDiff_cutoffCoordChange_overlapTestFunction_right he he'
+                ((e.symm_image_tsupport_subset_source ψ).trans hE) hE₂ τ)
               (e'.hasCompactSupport_cutoffCoordChange _)) := by
   rw [isSectionChartSymbolCompatible_iff]
   refine forall₄_congr fun φ ψ ρ τ ↦ ?_
