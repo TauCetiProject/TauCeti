@@ -90,6 +90,9 @@ is the complex elliptic curve `ℂ / Λ` with origin `0` and with the marked poi
   in `grh/src/Lib/CM/Integrality/LogTheta.lean` in `grh-lean` (same commit and license),
   generalized from the `p`-adic Taylor series of `CMLattice d` to the complex Taylor series of any
   `PeriodPair.IsNormalizedPointed`.
+* The formal differential equation of the Taylor series of `y` adapted from
+  `New.CMLattice.derivative_taylorVia_translatedY` in `grh/src/Lib/CM/Sigma/ThetaSections.lean`
+  in `grh-lean` (same commit and license), generalized in the same way.
 -/
 
 public section
