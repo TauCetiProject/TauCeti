@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.DifferentialForm.Interior
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Interior
 
@@ -33,9 +32,9 @@ Contraction along a map specializes to both operations it is built from.
   naturality of interior products under pullback, `TauCeti.mpullback_interior`, is the combination
   of the two.
 
-It is natural in the source and in the target. For `h : L → M` and `q : N → Q` differentiable,
-`C_(p ∘ h, V ∘ h) ω = h^*(C_(p,V) ω)` (`TauCeti.mpullback_contractionAlongMap`) and
-`C_(p,V)(q^* η) = C_(q ∘ p, dq ∘ V) η` (`TauCeti.contractionAlongMap_mpullback`). It commutes
+It is natural in the source and in the target. For `p`, `h : L → M` and `q : N → Q`
+differentiable, `C_(p ∘ h, V ∘ h) ω = h^*(C_(p,V) ω)` (`TauCeti.mpullback_contractionAlongMap`)
+and `C_(p,V)(q^* η) = C_(q ∘ p, dq ∘ V) η` (`TauCeti.contractionAlongMap_mpullback`). It commutes
 with restriction to open subsets of the source, with no differentiability hypothesis
 (`TauCeti.mpullback_subtypeVal_contractionAlongMap`).
 
@@ -362,7 +361,8 @@ theorem inCoordinates_contractionAlongMap (p : M → M') (V : (x : M) → Tangen
 
 /-- **Regularity of contraction along a map**, at a point. If `ω` is `C^m` at `p x`, `p` is `C^n`
 at `x` with `m + 1 ≤ n`, and the section `V` of `p^*TM'` is `C^m` at `x` as a map into the tangent
-bundle, then the contraction `C_(p,V) ω` is `C^m` at `x`. -/
+bundle, then the contraction `C_(p,V) ω` is `C^m` at `x`. The proof adapts that of
+`ContMDiffWithinAt.mpullbackWithin_form`, inserting the coordinates of `V` into the first slot. -/
 theorem _root_.ContMDiffAt.contractionAlongMap_form {m n : WithTop ℕ∞} {p : M → M'}
     {V : (x : M) → TangentSpace I' (p x)} {ω : RoughForm I' M' F (k + 1)} {x : M}
     (hω : ContMDiffAt I' (I'.prod 𝓘(ℝ, E' [⋀^Fin (k + 1)]→L[ℝ] F)) m
