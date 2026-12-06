@@ -28,7 +28,7 @@ the theorem over the open chamber.
 * **Convexity on components.** For compact `M`, `μ₊` maps every connected component of `μ₊⁻¹(C°)`
   onto a convex subset of `t` (`convex_image_connectedComponentIn_chamberMap`), and its fibres in
   such a component are preconnected
-  (`isPreconnected_connectedComponentIn_inter_preimage_chamberMap`), both in the namespace
+  (`isPreconnected_connectedComponentIn_inter_preimage_chamberMap_singleton`), both in the namespace
   `TauCeti.IsRootPlaneDecomposition`.
 
 The local charts come from the symplectic cross-section. The principal cross-section
@@ -41,12 +41,12 @@ The torus convexity theorem gives convexity charts of this torus moment map
 and saturating it by `T` gives a `T`-invariant chart `V ⊆ Y`, on which `μ y = B (μ₊ y)`. Since
 `p ↦ (B p) ∘ dι` is an isomorphism from `t` onto the dual of the Lie algebra of `T`, `V` is a
 convexity chart of the chamber map read in the torus. Its saturation `G • V` is open
-(`isOpen_univ_smul_inter_setOf_mem_openChamber`, in the namespace
+(`isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq`, in the namespace
 `TauCeti.IsRootPlaneDecomposition`): it is the complement in `μ₊⁻¹(C°)` of the saturation of
 `Y \ V`, by the stabilizer comparison `g • y = h • y' → h⁻¹ g ∈ T` for points of `Y`, and that
 saturation is the trace on `μ₊⁻¹(C°)` of the saturation of a closed set under the compact group
-`G`. Since `μ₊` is `G`-invariant and `G` is connected, `G • V` is a convexity chart of `μ₊`
-(`TauCeti.IsConvexChart.univ_smul_image`).
+`G` (`isClosed_setOf_apply_eq_chamberMap`). Since `μ₊` is `G`-invariant and `G` is connected,
+`G • V` is a convexity chart of `μ₊` (`TauCeti.IsConvexChart.univ_smul_image`).
 
 The global step is the local-to-global principle for the proper map `μ₊` on a connected component
 of the preimage of the convex open set `C°`
@@ -58,12 +58,12 @@ principal face of the image and the cross-sections over the other faces of the c
 
 All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
-* `isOpen_univ_smul_inter_setOf_mem_openChamber`: saturations of `T`-invariant open pieces of
-  the principal cross-section are open.
+* `isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq`: saturations of `T`-invariant
+  open pieces of the principal cross-section are open.
 * `exists_isConvexChart_chamberMap`: local convexity of the chamber map over the open chamber.
 * `convex_image_connectedComponentIn_chamberMap`: the chamber map has convex image on every
   connected component of `μ₊⁻¹(C°)`.
-* `isPreconnected_connectedComponentIn_inter_preimage_chamberMap`: its fibres there are
+* `isPreconnected_connectedComponentIn_inter_preimage_chamberMap_singleton`: its fibres there are
   preconnected.
 
 ## References
@@ -119,32 +119,13 @@ variable {M : Type*} {μ : M → Dual ℝ (GroupLieAlgebra I G)} [TopologicalSpa
   (hμc : Continuous μ)
   (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))
 
-omit [MulAction G M] [ContinuousSMul G M] in
-include hμc in
-/-- The points at which `μ` is the covector of its chamber map form a closed set. -/
-theorem isClosed_setOf_apply_eq_chamberMap :
-    IsClosed {y | μ y = B (hD.chamberMap hT hB hsep hF ht hX μ y : t)} := by
-  -- Compare in the continuous dual, where the two sides are continuous.
-  let e : Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] StrongDual ℝ E :=
-    { toFun := fun ν ↦ LinearMap.toContinuousLinearMap ν
-      map_add' := fun a b ↦ map_add LinearMap.toContinuousLinearMap a b
-      map_smul' := fun c a ↦ map_smul LinearMap.toContinuousLinearMap c a }
-  have he : Continuous e := IsModuleTopology.continuous_of_linearMap e
-  have hBc : Continuous fun p : t ↦ e (B p) :=
-    LinearMap.continuous_of_finiteDimensional (e ∘ₗ B ∘ₗ t.subtype)
-  have hc := isClosed_eq (he.comp hμc)
-    (hBc.comp (continuous_subtypeVal.comp (hD.continuous_chamberMap hT hB hsep hF ht hX hμc)))
-  convert hc using 1
-  ext y
-  exact (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.eq_iff.symm
-
 include hD hT hB hsep hF ht hX hμ in
 omit [TopologicalSpace M] [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
   [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] [ContinuousSMul G M] in
 /-- The saturation of a `T`-invariant piece `O ∩ Y` of the principal cross-section `Y` is the
 complement, in `μ₊⁻¹(C°)`, of the saturation of the points `y` with `μ y = B (μ₊ y)` outside `O`:
 the elements of `G` carrying one point of `Y` to another lie in `T`. -/
-private theorem univ_smul_inter_setOf_mem_openChamber_eq {O : Set M}
+private theorem univ_smul_inter_setOf_exists_mem_openChamber_apply_eq_eq {O : Set M}
     (hVT : ∀ g ∈ T, ∀ y ∈ O ∩ {y | ∃ p ∈ openChamber α X, μ y = B p},
       g • y ∈ O ∩ {y | ∃ p ∈ openChamber α X, μ y = B p}) :
     (univ : Set G) • (O ∩ {y | ∃ p ∈ openChamber α X, μ y = B p}) =
@@ -155,8 +136,7 @@ private theorem univ_smul_inter_setOf_mem_openChamber_eq {O : Set M}
   constructor
   · rintro ⟨g, y, ⟨hyO, p, hp, hyp⟩, rfl⟩
     refine ⟨?_, fun h z ⟨hz, hzO⟩ hzx ↦ hzO ?_⟩
-    · change (hD.chamberMap hT hB hsep hF ht hX μ (g • y) : t) ∈ openChamber α X
-      rw [hD.chamberMap_smul hT hB hsep hF ht hX hμ,
+    · rw [mem_ofPred_eq, hD.chamberMap_smul hT hB hsep hF ht hX hμ,
         hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX (openChamber_subset_closedChamber hp) hyp]
       exact hp
     · -- `z` lies in the principal cross-section, and `h • z = g • y` forces `z ∈ T • y ⊆ O`.
@@ -177,8 +157,7 @@ private theorem univ_smul_inter_setOf_mem_openChamber_eq {O : Set M}
     have hgxO : g • x ∈ O := by
       by_contra hO'
       refine hxC g⁻¹ (g • x) ⟨?_, hO'⟩ (inv_smul_smul g x)
-      change μ (g • x) = B (hD.chamberMap hT hB hsep hF ht hX μ (g • x) : t)
-      rw [hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX
+      rw [mem_ofPred_eq, hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX
         (openChamber_subset_closedChamber hq) hgx]
       exact hgx
     exact ⟨g⁻¹, g • x, ⟨hgxO, q, hq, hgx⟩, inv_smul_smul g x⟩
@@ -186,18 +165,17 @@ private theorem univ_smul_inter_setOf_mem_openChamber_eq {O : Set M}
 include hD hT hB hsep hF ht hX hμc hμ in
 /-- **Saturations of open pieces of the principal cross-section are open.** Let `V = O ∩ Y` be the
 trace of an open set `O` on the principal cross-section `Y = {y | μ y = B p for some p ∈ C°}`, and
-let `V` be invariant under the maximal torus `T`. Then its saturation `G • V` is open.
-
-It is the complement, in the open set `μ₊⁻¹(C°)`, of the saturation of the rest of the
-cross-section. That saturation is closed there, since it is the trace of the saturation of a
-closed set under the compact group `G`, and the two saturations are disjoint because the elements
-of `G` carrying one point of the cross-section to another lie in `T`. -/
-theorem isOpen_univ_smul_inter_setOf_mem_openChamber {O : Set M} (hO : IsOpen O)
+let `V` be invariant under the maximal torus `T`. Then its saturation `G • V` is open. -/
+theorem isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq {O : Set M} (hO : IsOpen O)
     (hVT : ∀ g ∈ T, ∀ y ∈ O ∩ {y | ∃ p ∈ openChamber α X, μ y = B p},
       g • y ∈ O ∩ {y | ∃ p ∈ openChamber α X, μ y = B p}) :
     IsOpen ((univ : Set G) • (O ∩ {y | ∃ p ∈ openChamber α X, μ y = B p})) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  rw [hD.univ_smul_inter_setOf_mem_openChamber_eq hT hB hsep hF ht hX hμ hVT]
+  -- `G • V` is the complement, in the open set `μ₊⁻¹(C°)`, of the saturation of the rest of the
+  -- cross-section. That saturation is the saturation of a closed set under the compact group `G`,
+  -- and the two are disjoint because the elements of `G` carrying one point of the cross-section
+  -- to another lie in `T`.
+  rw [hD.univ_smul_inter_setOf_exists_mem_openChamber_apply_eq_eq hT hB hsep hF ht hX hμ hVT]
   exact (hD.isOpen_setOf_chamberMap_mem_openChamber hT hB hsep hF ht hX hμc).inter
     (((hD.isClosed_setOf_apply_eq_chamberMap hT hB hsep hF ht hX hμc).inter
       hO.isClosed_compl).smul_left_of_isCompact isCompact_univ).isOpen_compl
@@ -225,20 +203,13 @@ variable [CompleteSpace E] {E' H' : Type*} [NormedAddCommGroup E'] [NormedSpace 
   [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M] [ContMDiffSMul I I' ∞ G M]
   {σ : SmoothTwoForm I' M} {μ : M → Dual ℝ (GroupLieAlgebra I G)}
 
-omit [I.Boundaryless] [T2Space G] [CompactSpace G] [ConnectedSpace G] [FiniteDimensional ℝ E']
-  [I'.Boundaryless] in
-/-- A moment map is continuous into `𝔤*` with its module topology. -/
-private theorem continuous_of_isEquivariantMomentMap
-    [TopologicalSpace (Dual ℝ (GroupLieAlgebra I G))]
-    [IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G))] (h : σ.IsEquivariantMomentMap μ) :
-    Continuous μ := by
-  let e : StrongDual ℝ E →ₗ[ℝ] Dual ℝ (GroupLieAlgebra I G) :=
-    { toFun := fun ν ↦ (ν : E →ₗ[ℝ] ℝ)
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
-  have := IsModuleTopology.isTopologicalAddGroup ℝ (Dual ℝ (GroupLieAlgebra I G))
-  exact (LinearMap.continuous_of_finiteDimensional e).comp
-    h.toIsMomentMap.contMDiff_toContinuousLinearMap.continuous
+omit [FiniteDimensional ℝ E] [I.Boundaryless] [LieGroup I ∞ G] [T2Space G] [CompactSpace G]
+  [ConnectedSpace G] [IsMulCommutative T] [CompleteSpace E] in
+/-- The map `p ↦ B p` is injective on `t`, since `B` has trivial left radical. -/
+private theorem injective_comp_subtype (hsep : B.SeparatingLeft) :
+    Function.Injective (B ∘ₗ t.subtype) :=
+  (LinearMap.ker_eq_bot.mp (LinearMap.separatingLeft_iff_ker_eq_bot.mp hsep)).comp
+    Subtype.val_injective
 
 omit [CompactSpace G] [ConnectedSpace G] [IsMulCommutative T] [Finite ι] [CompleteSpace E] in
 include hD hB hsep ht hX in
@@ -258,17 +229,8 @@ private theorem exists_continuousLinearEquiv_comp_groupLieAlgebraMap {F' : Type*
     rw [ht]
     exact d.range_groupLieAlgebraMap_subtype
   let Ψ : t →ₗ[ℝ] StrongDual ℝ F' :=
-    { toFun := fun p ↦ LinearMap.toContinuousLinearMap ((B p).comp dι)
-      map_add' := fun p q ↦ by
-        ext
-        simp only [Submodule.coe_add, map_add, LinearMap.coe_toContinuousLinearMap',
-          add_apply]
-        rfl
-      map_smul' := fun c p ↦ by
-        ext
-        simp only [Submodule.coe_smul, map_smul, LinearMap.coe_toContinuousLinearMap',
-          smul_apply, RingHom.id_apply]
-        rfl }
+    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := F') (F' := ℝ)).toLinearMap ∘ₗ dι.dualMap ∘ₗ
+      B ∘ₗ t.subtype
   have hinj : Function.Injective Ψ := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro p hp
@@ -276,13 +238,13 @@ private theorem exists_continuousLinearEquiv_comp_groupLieAlgebraMap {F' : Type*
     have ht0 : ∀ v ∈ t, B p v = 0 := fun v hv ↦ by
       rw [← hrange] at hv
       obtain ⟨ξ, rfl⟩ := hv
-      have := congrArg (fun φ : StrongDual ℝ F' ↦ φ ξ) hp
-      simp only [Ψ, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.coe_toContinuousLinearMap'] at this
-      exact this.trans (zero_apply _)
+      -- `Ψ p ξ` is `B p (dι ξ)` by the definitions of `Ψ` and `LinearMap.dualMap`.
+      exact (DFunLike.congr_fun hp ξ).trans (zero_apply _)
     have hm := hD.apply_mem_dualAnnihilator
       (lieInvariant_of_isInvariantForm_adjointRepresentation hB)
       (ne_zero_of_forall_apply_ne_zero hX) p
-    refine Subtype.ext (hsep _ fun v ↦ ?_)
+    refine injective_comp_subtype hsep (LinearMap.ext fun v ↦ ?_)
+    rw [map_zero, LinearMap.zero_apply, LinearMap.comp_apply, Submodule.subtype_apply]
     obtain ⟨a, ha, b, hb, rfl⟩ := Submodule.mem_sup.mp (hD.sup_eq_top ▸ Submodule.mem_top (x := v))
     rw [map_add, ht0 a ha, (Submodule.mem_dualAnnihilator _).mp hm b hb, add_zero]
   have hdim : finrank ℝ t = finrank ℝ (StrongDual ℝ F') := by
@@ -314,7 +276,16 @@ private def openChamberOpens (h : σ.IsEquivariantMomentMap μ) : TopologicalSpa
   haveI : IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
   ⟨{y | ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) ∈ openChamber α X},
     hD.isOpen_setOf_chamberMap_mem_openChamber hT hB hsep hF ht hX
-      (continuous_of_isEquivariantMomentMap h)⟩
+      h.toIsMomentMap.continuous⟩
+
+omit [FiniteDimensional ℝ E'] [I'.Boundaryless] in
+include hD hT hB hsep hF ht hX in
+/-- Membership in `μ₊⁻¹(C°)`. -/
+@[simp]
+private theorem mem_openChamberOpens (h : σ.IsEquivariantMomentMap μ) {y : M} :
+    y ∈ openChamberOpens hD hT hB hsep hF ht hX h ↔
+      ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) ∈ openChamber α X :=
+  Iff.rfl
 
 omit [FiniteDimensional ℝ E'] [I'.Boundaryless] in
 include hD hT hB hsep hF ht hX in
@@ -322,10 +293,8 @@ include hD hT hB hsep hF ht hX in
 private theorem smul_mem_openChamberOpens (h : σ.IsEquivariantMomentMap μ) (g : G) {y : M}
     (hy : y ∈ openChamberOpens hD hT hB hsep hF ht hX h) :
     g • y ∈ openChamberOpens hD hT hB hsep hF ht hX h := by
-  change ((hD.chamberMap hT hB hsep hF ht hX μ (g • y) : closedChamber α X) : t) ∈
-    openChamber α X
-  rw [hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul]
-  exact hy
+  rw [mem_openChamberOpens, hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul]
+  exact (mem_openChamberOpens hD hT hB hsep hF ht hX h).mp hy
 
 include hD hT hB hsep hF ht hX in
 /-- **Convexity charts of the torus moment map of the cross-section.** The cross-section
@@ -351,7 +320,7 @@ private theorem exists_isConvexChart_crossSection [T2Space M] (h : σ.IsEquivari
   let Z := openChamberOpens hD hT hB hsep hF ht hX h
   have hZc : ∀ y ∈ Z,
       ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t) ∈ openChamber α X :=
-    fun _ hy ↦ hy
+    fun _ hy ↦ (mem_openChamberOpens hD hT hB hsep hF ht hX h).mp hy
   have hZ : ∀ g ∈ T, ∀ y ∈ Z, g • y ∈ Z := fun g _ _ ↦
     smul_mem_openChamberOpens hD hT hB hsep hF ht hX h g
   -- The cross-section is a symplectic submanifold with Hamiltonian torus data.
@@ -433,8 +402,7 @@ private theorem exists_isConvexChart_principalCrossSection [T2Space M]
   have hfTΨ (y : {x : M // x ∈ Z ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) (p : t)
       (hy : μ y = B p) : fT y = Ψ p := by
     rw [hΨ]
-    change LinearMap.toContinuousLinearMap ((μ y).comp dι) = _
-    rw [hy]
+    exact congrArg (fun ν ↦ (LinearMap.toContinuousLinearMap (ν.comp dι) : StrongDual ℝ F')) hy
   have hfTsmul (k : T) y : fT (k • y) = fT y :=
     congrArg (fun ν ↦ (LinearMap.toContinuousLinearMap (ν.comp dι) : StrongDual ℝ F'))
       (hμsmul k y)
@@ -473,10 +441,7 @@ manifold `(M, σ)` by symplectomorphisms with equivariant moment map `μ`, and g
 structure as an embedded Lie subgroup. Every point `x` whose chamber map lies in the open Weyl
 chamber lies in a convexity chart, contained in the preimage of the open chamber, of the map
 `y ↦ (B (μ₊ y)) ∘ dι`, the covector of `μ₊ y` restricted along the differential `dι` of the
-inclusion `T → G`.
-
-The chart is the saturation `G • V` of a `T`-invariant convexity chart `V` of the torus moment map
-`y ↦ μ y ∘ dι` of the principal cross-section, on which `μ y = B (μ₊ y)`. -/
+inclusion `T → G`. -/
 private theorem exists_isConvexChart_comp_groupLieAlgebraMap [T2Space M]
     (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -495,6 +460,9 @@ private theorem exists_isConvexChart_comp_groupLieAlgebraMap [T2Space M]
   have : IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
   have : ContinuousSMul G M := ContMDiffSMul.continuousSMul (I := I) (I' := I') ∞
   have hα : ∀ i, α i ≠ 0 := ne_zero_of_forall_apply_ne_zero hX
+  set dι := (T.subtype.groupLieAlgebraMap 𝓘(ℝ, F') I).toLinearMap
+  -- The chart is the saturation `G • V` of a `T`-invariant convexity chart `V` of the torus moment
+  -- map `y ↦ μ y ∘ dι` of the principal cross-section, on which `μ y = B (μ₊ y)`.
   obtain ⟨W', ⟨y₀, hy₀, g, hgx⟩, hW', hW'Y, hW'T⟩ :=
     exists_isConvexChart_principalCrossSection hD hT hB hsep hF ht hX h hσ hσG d hx
   -- The image of `W'` in `M` is the trace of an open set on the principal cross-section.
@@ -506,10 +474,8 @@ private theorem exists_isConvexChart_comp_groupLieAlgebraMap [T2Space M]
       exact ⟨by rw [← hOW] at hy; exact hy, hW'Y y hy⟩
     · rintro ⟨hmO, p, hp, hmp⟩
       have hmZ : m ∈ openChamberOpens hD hT hB hsep hF ht hX h := by
-        change ((hD.chamberMap hT hB hsep hF ht hX μ m : closedChamber α X) : t) ∈
-          openChamber α X
-        rw [hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX (openChamber_subset_closedChamber hp)
-          hmp]
+        rw [mem_openChamberOpens, hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX
+          (openChamber_subset_closedChamber hp) hmp]
         exact hp
       refine ⟨⟨m, hmZ, hmp ▸ hD.apply_mem_dualAnnihilator
         (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hα p⟩, ?_, rfl⟩
@@ -519,23 +485,20 @@ private theorem exists_isConvexChart_comp_groupLieAlgebraMap [T2Space M]
     rintro k hk _ ⟨y, hy, rfl⟩
     obtain ⟨y', hy', hy'k⟩ := hW'T k hk y hy
     exact ⟨y', hy', hy'k⟩
-  have hopen := hD.isOpen_univ_smul_inter_setOf_mem_openChamber hT hB hsep hF ht hX
-    (continuous_of_isEquivariantMomentMap h) h.apply_smul hOo (hVeq ▸ hVT)
+  have hopen := hD.isOpen_univ_smul_inter_setOf_exists_mem_openChamber_apply_eq hT hB hsep hF ht hX
+    h.toIsMomentMap.continuous h.apply_smul hOo (hVeq ▸ hVT)
   rw [← hVeq] at hopen
   -- On `W'`, the torus moment map is the covector of the chamber map restricted along `dι`.
   refine ⟨(univ : Set G) • (Subtype.val '' W'), ?_,
     ⟨g⁻¹, mem_univ _, _, ⟨y₀, hy₀, rfl⟩, (congrArg (g⁻¹ • ·) hgx).trans (inv_smul_smul g x)⟩,
     (hW'.congr fun y hy ↦ ?_).univ_smul_image continuous_subtypeVal (fun g y ↦ ?_) hopen⟩
   · rintro _ ⟨g', -, _, ⟨y, -, rfl⟩, rfl⟩
-    change ((hD.chamberMap hT hB hsep hF ht hX μ (g' • (y : M)) : closedChamber α X) : t) ∈
-      openChamber α X
-    rw [hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul]
-    exact y.property.1
+    rw [mem_ofPred_eq, hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul]
+    exact (mem_openChamberOpens hD hT hB hsep hF ht hX h).mp y.property.1
   · obtain ⟨p, hp, hyp⟩ := hW'Y y hy
     rw [Function.comp_apply, hD.chamberMap_eq_of_apply_eq hT hB hsep hF ht hX
       (openChamber_subset_closedChamber hp) hyp]
-    change LinearMap.toContinuousLinearMap ((μ y).comp _) = _
-    rw [hyp]
+    exact congrArg (fun ν ↦ (LinearMap.toContinuousLinearMap (ν.comp dι) : StrongDual ℝ F')) hyp
   · simp only [hD.chamberMap_smul hT hB hsep hF ht hX h.apply_smul]
 
 include hD hT hB hsep hF ht hX in
@@ -561,22 +524,10 @@ theorem exists_isConvexChart_chamberMap [T2Space M] (h : σ.IsEquivariantMomentM
   obtain ⟨Ψ, hΨ⟩ := exists_continuousLinearEquiv_comp_groupLieAlgebraMap hD hB hsep ht hX d
   -- Composing with `Ψ⁻¹` and `p ↦ B p` recovers the covector of the chamber map.
   let Lβ : t →ₗ[ℝ] StrongDual ℝ E :=
-    { toFun := fun p ↦ LinearMap.toContinuousLinearMap (B p)
-      map_add' := fun p q ↦ by
-        ext
-        simp only [Submodule.coe_add, map_add, add_apply]
-        rfl
-      map_smul' := fun c p ↦ by
-        ext
-        simp only [Submodule.coe_smul, map_smul, smul_apply, RingHom.id_apply]
-        rfl }
-  have hLβ : Function.Injective Lβ := by
-    rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-    intro p hp
-    refine Subtype.ext (hsep _ fun v ↦ ?_)
-    have := congrArg (fun φ : StrongDual ℝ E ↦ φ v) hp
-    simp only [Lβ, LinearMap.coe_mk, AddHom.coe_mk] at this
-    exact this.trans (zero_apply _)
+    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).toLinearMap ∘ₗ B ∘ₗ t.subtype
+  have hLβ : Function.Injective Lβ :=
+    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).injective.comp
+      (injective_comp_subtype hsep)
   let L : StrongDual ℝ _ →L[ℝ] StrongDual ℝ E :=
     LinearMap.toContinuousLinearMap (Lβ ∘ₗ Ψ.symm.toLinearEquiv.toLinearMap)
   have hL (p : t) : L (Ψ p) = Lβ p := by
@@ -607,7 +558,7 @@ private theorem convex_and_isPreconnected_connectedComponentIn [CompactSpace M] 
   have : IsModuleTopology ℝ (Dual ℝ (GroupLieAlgebra I G)) := ⟨rfl⟩
   set ch := fun y ↦ ((hD.chamberMap hT hB hsep hF ht hX μ y : closedChamber α X) : t)
   have hch : Continuous ch := continuous_subtypeVal.comp
-    (hD.continuous_chamberMap hT hB hsep hF ht hX (continuous_of_isEquivariantMomentMap h))
+    (hD.continuous_chamberMap hT hB hsep hF ht hX h.toIsMomentMap.continuous)
   -- Read in the torus, `μ₊⁻¹(C°)` is the preimage of the convex open set `Ψ(C°)`.
   obtain ⟨hWo, hWc⟩ := isOpen_image_openChamber_and_convex (α := α) (X := X) Ψ
   have hZ : (Ψ ∘ ch) ⁻¹' (Ψ '' openChamber α X) = {y | ch y ∈ openChamber α X} := by
@@ -652,12 +603,12 @@ theorem convex_image_connectedComponentIn_chamberMap [CompactSpace M] [T2Space M
   (convex_and_isPreconnected_connectedComponentIn hD hT hB hsep hF ht hX h hσ hσG d x₀).1
 
 include hD hT hB hsep hF ht hX in
-/-- **Connected fibres of the chamber map over the open Weyl chamber.** Let a compact connected
+/-- **Preconnected fibres of the chamber map over the open Weyl chamber.** Let a compact connected
 Lie group `G` act on a compact symplectic manifold `(M, σ)` by symplectomorphisms, with equivariant
 moment map `μ`, and let `μ₊` be its chamber map for a maximal torus `T`. On every connected
 component of the preimage `μ₊⁻¹(C°)` of the open Weyl chamber, the fibres of `μ₊` are
 preconnected. -/
-theorem isPreconnected_connectedComponentIn_inter_preimage_chamberMap [CompactSpace M]
+theorem isPreconnected_connectedComponentIn_inter_preimage_chamberMap_singleton [CompactSpace M]
     [T2Space M] (h : σ.IsEquivariantMomentMap μ) (hσ : σ.IsSymplectic)
     (hσG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) (x₀ : M) (p : t) :

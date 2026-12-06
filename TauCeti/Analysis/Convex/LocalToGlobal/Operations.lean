@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Action.Pointwise.Set
 public import TauCeti.Analysis.Convex.LocalToGlobal
+public import TauCeti.Topology.Maps.Proper.CompactlyGenerated
 public import Mathlib.Topology.Algebra.Group.Pointwise
 public import Mathlib.Topology.Algebra.Module.FiniteDimension
-public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 
 /-!
 # Operations on convexity charts
@@ -43,7 +44,8 @@ the whole group.
   (`IsProperMap.convex_image_connectedComponentIn_of_isConvexChart`,
   `IsProperMap.isPreconnected_connectedComponentIn_inter_preimage_singleton_of_isConvexChart`).
   The component is a connected space, its convexity charts are those of `φ⁻¹(W)` meeting it, and
-  `φ` is proper from it into `W`, so the local-to-global principle applies.
+  `φ` is proper from it into `W` (`IsProperMap.codRestrict_connectedComponentIn`), so the
+  local-to-global principle applies.
 
 ## References
 
@@ -96,8 +98,7 @@ theorem inter_preimage (hU : IsConvexChart f U) (hf : ContinuousOn f U) {O : Set
       rwa [mem_preimage, mem_singleton_iff.mp hx] at hxO
 
 /-- **Composing with an injective linear map.** If `L` is an injective continuous linear map out
-of a finite-dimensional space, a convexity chart of `f` is one of `L ∘ f`. Such an `L` is a closed
-embedding, so it is open from `f '' U` onto its image. -/
+of a finite-dimensional space, a convexity chart of `f` is one of `L ∘ f`. -/
 theorem continuousLinearMap_comp [FiniteDimensional ℝ E] {F : Type*} [NormedAddCommGroup F]
     [NormedSpace ℝ F] (hU : IsConvexChart f U) (L : E →L[ℝ] F) (hL : Injective L) :
     IsConvexChart (L ∘ f) U where
@@ -106,6 +107,7 @@ theorem continuousLinearMap_comp [FiniteDimensional ℝ E] {F : Type*} [NormedAd
     rw [image_comp]
     exact hU.convex_image.linear_image (L : E →ₗ[ℝ] F)
   image_mem_nhdsWithin W hW hWo x hx := by
+    -- `L` is a closed embedding, so it is open from `f '' U` onto its image.
     have h := (L.isClosedEmbedding_of_injective (LinearMap.ker_eq_bot.mpr hL)).isEmbedding
       |>.map_nhdsWithin_eq (f '' U) (f x)
     simp only [ContinuousLinearMap.coe_coe] at h
@@ -127,8 +129,7 @@ theorem isPreconnected (hU : IsConvexChart f U) : IsPreconnected U := by
 
 /-- **Pulling back along an embedding.** If `e : Y → X` is an embedding and the convexity chart
 `U` of `f` lies in the image of `e`, then `e ⁻¹' U` is a convexity chart of `f ∘ e`. The image of
-`e` need not be open: `U` is open in `X`, so its open subsets in `Y` are images of open sets of `X`
-contained in `U`. -/
+`e` need not be open. -/
 theorem comp_isEmbedding {Y : Type*} [TopologicalSpace Y] {e : Y → X} (he : IsEmbedding e)
     (hU : IsConvexChart f U) (hUe : U ⊆ range e) : IsConvexChart (f ∘ e) (e ⁻¹' U) where
   isOpen := hU.isOpen.preimage he.continuous
@@ -136,6 +137,7 @@ theorem comp_isEmbedding {Y : Type*} [TopologicalSpace Y] {e : Y → X} (he : Is
     rw [image_comp, image_preimage_eq_of_subset hUe]
     exact hU.convex_image
   image_mem_nhdsWithin W hW hWo x hx := by
+    -- `U` is open in `X`, so the open subsets of `e ⁻¹' U` are images of open subsets of `U`:
     -- `W` is the preimage of an open set `O`, and `e '' W = O ∩ U` is open in `X`.
     obtain ⟨O, hO, rfl⟩ := he.isInducing.isOpen_iff.mp hWo
     have hOU : e '' (e ⁻¹' O) = O ∩ U := by
@@ -152,15 +154,6 @@ theorem comp_isEmbedding {Y : Type*} [TopologicalSpace Y] {e : Y → X} (he : Is
 section Saturation
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
-
-omit [TopologicalSpace X] [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G] in
-/-- The image of the saturation `G • A` under an invariant map is the image of `A`. -/
-theorem _root_.Set.image_univ_smul_of_forall_apply_smul_eq {Z : Type*} {φ : X → Z}
-    (hφ : ∀ (g : G) x, φ (g • x) = φ x) (A : Set X) :
-    φ '' ((univ : Set G) • A) = φ '' A := by
-  refine subset_antisymm ?_ (image_mono fun a ha ↦ ⟨1, mem_univ _, a, ha, one_smul G a⟩)
-  rintro _ ⟨_, ⟨g, -, a, ha, rfl⟩, rfl⟩
-  exact ⟨a, ha, (hφ g a).symm⟩
 
 variable [PreconnectedSpace G] [ContinuousSMul G X]
 
@@ -213,43 +206,6 @@ namespace TauCeti
 variable {X E : Type*} [TopologicalSpace X] [T2Space X] [NormedAddCommGroup E] [NormedSpace ℝ E]
   [FiniteDimensional ℝ E] {φ : X → E} {W : Set E}
 
-omit [T2Space X] [NormedSpace ℝ E] [FiniteDimensional ℝ E] in
-/-- A proper map `φ` restricted to a connected component `K` of the preimage `φ⁻¹(W)` of an open
-set is proper as a map into `W`: over a compact subset of `W`, the points of `K` are those of its
-closure, since a point of `φ⁻¹(W)` adherent to `K` lies in `K`. -/
-private theorem isProperMap_codRestrict_connectedComponentIn (hφ : IsProperMap φ) {x₀ : X}
-    (hx₀ : x₀ ∈ φ ⁻¹' W)
-    (hfW : ∀ k : connectedComponentIn (φ ⁻¹' W) x₀, (φ ∘ Subtype.val) k ∈ W) :
-    IsProperMap (W.codRestrict (φ ∘ Subtype.val) hfW) := by
-  set K := connectedComponentIn (φ ⁻¹' W) x₀
-  have hKW : K ⊆ φ ⁻¹' W := connectedComponentIn_subset _ x₀
-  refine isProperMap_iff_isCompact_preimage.mpr ⟨(hφ.continuous.comp
-    continuous_subtypeVal).codRestrict hfW, fun C hC ↦ ?_⟩
-  rw [Topology.IsEmbedding.subtypeVal.isCompact_iff]
-  have heq : Subtype.val '' (W.codRestrict (φ ∘ Subtype.val) hfW ⁻¹' C) =
-      closure K ∩ φ ⁻¹' (Subtype.val '' C) := by
-    ext y
-    constructor
-    · rintro ⟨k, hk, rfl⟩
-      exact ⟨subset_closure k.property, ⟨_, hk, rfl⟩⟩
-    · rintro ⟨hyK, c, hc, hcy⟩
-      have hyW : y ∈ φ ⁻¹' W := by
-        rw [mem_preimage, ← hcy]
-        exact c.property
-      -- `insert y K` lies between `K` and its closure, so it is preconnected.
-      have hins : IsPreconnected (insert y K) :=
-        isPreconnected_connectedComponentIn.subset_closure (subset_insert y K)
-          (insert_subset_iff.mpr ⟨hyK, subset_closure⟩)
-      have hyK' : y ∈ K := hins.subset_connectedComponentIn
-        (mem_insert_of_mem y (mem_connectedComponentIn hx₀))
-        (insert_subset_iff.mpr ⟨hyW, hKW⟩) (mem_insert y K)
-      refine ⟨⟨y, hyK'⟩, ?_, rfl⟩
-      rw [mem_preimage, show W.codRestrict (φ ∘ Subtype.val) hfW ⟨y, hyK'⟩ = c from
-        Subtype.ext hcy.symm]
-      exact hc
-  rw [heq]
-  exact (hφ.isCompact_preimage (hC.image continuous_subtypeVal)).inter_left isClosed_closure
-
 /-- On a connected component `K` of the preimage `φ⁻¹(W)` of a convex open set under a proper map
 with convexity charts inside `φ⁻¹(W)`, the local-to-global principle applies to `φ` restricted to
 `K`, as a map proper into `W`: its image is convex and its fibres are preconnected. -/
@@ -266,7 +222,7 @@ private theorem convex_image_and_isPreconnected_connectedComponentIn (hφ : IsPr
   have : ConnectedSpace K := isConnected_iff_connectedSpace.mp
     (isConnected_connectedComponentIn_iff.mpr hx₀)
   have hfW : ∀ k : K, (φ ∘ Subtype.val) k ∈ W := fun k ↦ hKW k.property
-  have hproper := isProperMap_codRestrict_connectedComponentIn hφ hx₀ hfW
+  have hproper := hφ.codRestrict_connectedComponentIn hfW
   -- Convexity charts inside `φ⁻¹(W)` are preconnected, so those meeting `K` lie in `K`.
   have hloc' : ∀ k : K, ∃ U, k ∈ U ∧ IsConvexChart (φ ∘ Subtype.val) U := by
     intro k

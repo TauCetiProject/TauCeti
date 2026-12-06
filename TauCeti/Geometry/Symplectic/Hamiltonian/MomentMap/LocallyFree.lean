@@ -41,6 +41,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `contMDiff_toContinuousLinearMap`, `mfderiv_toContinuousLinearMap_apply`: a moment map read
   in the continuous dual is smooth, with differential `dμ_x`.
+* `continuous`: a moment map is continuous into `𝔤*` with its module topology.
 * `surjective_mfderiv_toContinuousLinearMap_iff`: where `σ` is nondegenerate, a moment map is a
   submersion exactly at the locally free points.
 * `exists_isConvexChart_subset_of_isotropy_eq_bot`: a moment map has arbitrarily small convexity
@@ -89,6 +90,16 @@ theorem contMDiff_toContinuousLinearMap
       fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
   -- The evaluations of `LinearMap.toContinuousLinearMap (μ x)` are the components `μ_ξ`.
   fun _ ↦ contMDiffAt_clm_apply.2 fun ξ ↦ (h.contMDiff ξ).contMDiffAt
+
+/-- A moment map is continuous into `𝔤*` with its module topology. -/
+theorem continuous [TopologicalSpace (Module.Dual ℝ (GroupLieAlgebra I G))]
+    [IsModuleTopology ℝ (Module.Dual ℝ (GroupLieAlgebra I G))]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) : Continuous μ := by
+  let e : StrongDual ℝ E →ₗ[ℝ] Module.Dual ℝ (GroupLieAlgebra I G) :=
+    (LinearMap.toContinuousLinearMap (𝕜 := ℝ) (E := E) (F' := ℝ)).symm.toLinearMap
+  have := IsModuleTopology.isTopologicalAddGroup ℝ (Module.Dual ℝ (GroupLieAlgebra I G))
+  exact (LinearMap.continuous_of_finiteDimensional e).comp
+    h.contMDiff_toContinuousLinearMap.continuous
 
 /-- The differential of a moment map, read in the continuous dual `𝔤*`, is the moment-map
 differential `dμ_x`. -/

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
+public import Mathlib.Topology.Connected.Basic
 
 /-!
 # Closed images of closed sets under maps that are proper on a larger set
@@ -13,6 +14,9 @@ public import Mathlib.Topology.Maps.Proper.CompactlyGenerated
 The image of a closed set on which a map is continuous is closed, provided the set lies in a set
 whose intersection with every preimage of a compact set is compact. The target is a Hausdorff
 compactly coherent space.
+
+A proper map restricted to a connected component of the preimage of a set `s` is proper as a map
+into `s` (`IsProperMap.codRestrict_connectedComponentIn`).
 -/
 
 public section
@@ -38,3 +42,43 @@ theorem _root_.IsClosed.image_of_isCompact_inter_preimage {X Y : Type*} [Topolog
   have himgclosed := (isProperMap_iff_isCompact_preimage.2
     ⟨hcont.domRestrict, fun K hK ↦ hpre K hK⟩).isClosedMap _ isClosed_univ
   rwa [Set.image_univ, Set.range_domRestrict] at himgclosed
+
+open Set in
+/-- A proper map `f` restricted to a connected component `K` of the preimage `f⁻¹(s)` of a set `s`
+is proper as a map into `s`. -/
+theorem IsProperMap.codRestrict_connectedComponentIn {X Y : Type*} [TopologicalSpace X]
+    [TopologicalSpace Y] [T2Space Y] {f : X → Y} (hf : IsProperMap f) {s : Set Y}
+    [CompactlyCoherentSpace s] {x₀ : X}
+    (hs : ∀ k : connectedComponentIn (f ⁻¹' s) x₀, (f ∘ Subtype.val) k ∈ s) :
+    IsProperMap (s.codRestrict (f ∘ Subtype.val) hs) := by
+  set K := connectedComponentIn (f ⁻¹' s) x₀
+  refine isProperMap_iff_isCompact_preimage.mpr ⟨(hf.continuous.comp
+    continuous_subtypeVal).codRestrict hs, fun C hC ↦ ?_⟩
+  rw [Topology.IsEmbedding.subtypeVal.isCompact_iff]
+  -- Over a compact subset of `s`, the points of `K` are those of its closure, since a point of
+  -- `f⁻¹(s)` adherent to `K` lies in `K`.
+  have heq : Subtype.val '' (s.codRestrict (f ∘ Subtype.val) hs ⁻¹' C) =
+      closure K ∩ f ⁻¹' (Subtype.val '' C) := by
+    ext y
+    constructor
+    · rintro ⟨k, hk, rfl⟩
+      exact ⟨subset_closure k.property, ⟨_, hk, rfl⟩⟩
+    · rintro ⟨hyK, c, hc, hcy⟩
+      have hys : y ∈ f ⁻¹' s := by
+        rw [mem_preimage, ← hcy]
+        exact c.property
+      have hx₀ : x₀ ∈ f ⁻¹' s :=
+        connectedComponentIn_nonempty_iff.mp (closure_nonempty_iff.mp ⟨y, hyK⟩)
+      -- `insert y K` lies between `K` and its closure, so it is preconnected.
+      have hins : IsPreconnected (insert y K) :=
+        isPreconnected_connectedComponentIn.subset_closure (subset_insert y K)
+          (insert_subset_iff.mpr ⟨hyK, subset_closure⟩)
+      have hyK' : y ∈ K := hins.subset_connectedComponentIn
+        (mem_insert_of_mem y (mem_connectedComponentIn hx₀))
+        (insert_subset_iff.mpr ⟨hys, connectedComponentIn_subset _ x₀⟩) (mem_insert y K)
+      refine ⟨⟨y, hyK'⟩, ?_, rfl⟩
+      rw [mem_preimage, show s.codRestrict (f ∘ Subtype.val) hs ⟨y, hyK'⟩ = c from
+        Subtype.ext hcy.symm]
+      exact hc
+  rw [heq]
+  exact (hf.isCompact_preimage (hC.image continuous_subtypeVal)).inter_left isClosed_closure
