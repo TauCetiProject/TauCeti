@@ -161,14 +161,11 @@ theorem coe_endRestrictL (q : Puncture)
 theorem norm_endRestrictL_apply_le (q : Puncture)
     (x : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight) :
     ‖endRestrictL q x‖ ≤ 3 * ‖x‖ := by
-  have h := norm_jetOperator_apply_le (memLp_restrictCoeff_one_positiveEndBandChart (V := V) q)
-    (ae_of_all _ (norm_restrictCoeff_one_positiveEndBandChart_le q))
-    ((positiveEndBandChart q).lpEquiv.symm
-      (x : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)))
-  rw [LinearIsometryEquiv.norm_map] at h
-  rw [← Submodule.norm_coe, coe_endRestrictL, ConformalBandChart.restrict_apply,
-    ← Submodule.norm_coe x]
-  exact h
+  rw [endRestrictL]
+  refine ((positiveEndBandChart q).norm_restrictH1_apply_le _ _ _ _ _ _ _ _ x).trans
+    (mul_le_mul_of_nonneg_right ?_ (norm_nonneg _))
+  have h2 : (2 * π)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [two_le_pi])
+  linarith
 
 end Restriction
 
@@ -250,26 +247,23 @@ theorem transfer_endRestrictL (q : Puncture) {β : ℝ × ℝ → ℝ} (hβ : Co
   obtain ⟨ξ, hξ, hg⟩ := ConformalSobolev.mem_jetSubmodule_iff.1 hg
   refine Lp.ext ?_
   -- Read along the end chart with the cutoff `1`, the test section `ξ` is `ξ ∘ φ'_q`.
-  have hξφ : ξ ∘ positiveEndChart q ∈ CylinderSobolev.testSection V := by
-    have h := Φ.smul_comp_chart_mem_testSection
-      ((positiveEndBandChart_chart q).symm ▸ contDiff_positiveEndChart q 2)
-      (contDiff_const (c := (1 : ℝ)))
-      (fun _ hKS hK ↦ (exists_forall_le_abs_positiveEndBandChart_chart_notMem q hKS hK).imp
-        fun _ hN ζ hζ ↦ Or.inr (hN ζ hζ)) hξ
-    simpa only [one_smul, Φ, positiveEndBandChart_chart, Function.comp_def] using h
-  have hR : Φ.restrict cylindricalWeight (fun _ ↦ 1) g =
-      StripSobolev.jetLp 2 (CylinderSobolev.testSection V) ⟨_, hξφ⟩ := by
-    refine Lp.ext ((Φ.restrict_jet_ae_eq measurable_cylindricalWeight contDiff_const two_pi_pos
-      (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) (B := 1)
-      (fun _ ↦ abs_one.le) (fun _ ↦ by simp) hξ hg).trans ?_)
-    simp only [one_smul, Φ, positiveEndBandChart_chart]
-    exact (StripSobolev.coeFn_jetLp 2 (S := CylinderSobolev.testSection V) ⟨_, hξφ⟩).symm
-  obtain ⟨hξ2, hξp, -⟩ := CylinderSobolev.mem_testSection_iff.1 hξφ
-  have h₁ := Φ.transfer_jetLp_ae_eq (hβ.of_le one_le_two) hN ⟨_, hξφ⟩ fun z hz ↦ by
-      rw [positiveEndBandChart_bandCoord]
+  obtain ⟨η, hη, hR⟩ : ∃ η : CylinderSobolev.testSection V,
+      (η : ℝ × ℝ → V) = ξ ∘ positiveEndChart q ∧
+        Φ.restrict cylindricalWeight (fun _ ↦ 1) g = StripSobolev.jetLp 2 _ η :=
+    ⟨_, by simp only [one_smul, Φ, positiveEndBandChart_chart, Function.comp_def],
+      Φ.restrict_eq_jetLp measurable_cylindricalWeight
+        ((positiveEndBandChart_chart q).symm ▸ contDiff_positiveEndChart q 2) contDiff_const
+        (fun _ hKS hK ↦ (exists_forall_le_abs_positiveEndBandChart_chart_notMem q hKS hK).imp
+          fun _ hN ζ hζ ↦ Or.inr (hN ζ hζ))
+        two_pi_pos
+        (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
+        (B := 1) (fun _ ↦ abs_one.le) (fun _ ↦ by simp) hξ hg⟩
+  obtain ⟨hξ2, hξp, -⟩ := CylinderSobolev.mem_testSection_iff.1 (hη ▸ η.property)
+  have h₁ := Φ.transfer_jetLp_ae_eq (hβ.of_le one_le_two) hN η fun z hz ↦ by
+      rw [hη, positiveEndBandChart_bandCoord]
       exact (contDiffAt_comp_endBandCoord q hξ2 hξp
         (ne_positiveEndBandChart_center_iff.1 hz)).differentiableAt two_ne_zero
-  rw [Subtype.coe_mk, transferSection_comp_positiveEndChart q β hξ] at h₁
+  rw [hη, transferSection_comp_positiveEndChart q β hξ] at h₁
   rw [hR]
   exact h₁.trans (ConformalSobolev.jetOperator_cutoffCoeff_ae_eq isWeight_cylindricalWeight hβ
     (fun z hz ↦ (hcut z hz).1) (fun z hz ↦ (hcut z hz).2) hξ hg).symm
