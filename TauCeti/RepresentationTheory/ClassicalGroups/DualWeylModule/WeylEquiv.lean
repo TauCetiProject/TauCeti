@@ -23,7 +23,7 @@ because the entries of `schurMatrix μ g` are polynomials in the entries of `g`
 (`TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`), and twisting by `det ^ e` preserves
 rationality (`TauCeti.DualWeylModule.isRationalRep_schurRepresentation`). On the diagonal torus
 `diagGL t`, its character equals `(∏ i, t i) ^ e * s_μ(t)`
-(`TauCeti.DualWeylModule.character_schurRepresentation_diagGL`), which matches the character of
+(`TauCeti.DualWeylModule.char_schurRepresentation_diagonal`), which matches the character of
 `TauCeti.rationalWeylRep ℂ N ((weightOfShape N μ).shift e)`. By
 `TauCeti.IsRationalRep.nonempty_equiv_of_forall_character_diagGL_eq`, the two representations are
 equivalent (`TauCeti.DualWeylModule.nonempty_equiv_schurRepresentation_rationalWeylRep`), and in
@@ -104,7 +104,7 @@ theorem nonempty_equiv_schurRepresentation_rationalWeylRep (hμ : μ.colLen 0 �
     (W' := ↥(weylModuleOfShape ℂ N ((weightOfShape N μ).shift e).detShiftShape).toSubmodule)
     (isRationalRep_schurRepresentation N μ e)
     (isRationalRep_rationalWeylRep N ((weightOfShape N μ).shift e)) fun t ↦ ?_
-  rw [character_schurRepresentation_diagGL,
+  rw [char_schurRepresentation_diagonal,
     char_rationalWeylRep_shift_weightOfShape_diagonal ℂ N hμ]
 
 /-- **Comparison with the polynomial Weyl module.** For any Young diagram `μ`,
@@ -116,7 +116,7 @@ theorem nonempty_equiv_schurRepresentation_weylRepOfShape :
     (W := BoundedSSYT N μ → ℂ) (W' := ↥(weylModuleOfShape ℂ N μ).toSubmodule)
     (isPolynomialRep_schurRepresentation_zero N μ).isRationalRep
     (isPolynomialRep_weylRepOfShape N μ).isRationalRep fun t ↦ ?_
-  rw [character_schurRepresentation_diagGL, zpow_zero, Units.val_one, one_mul,
+  rw [char_schurRepresentation_diagonal, zpow_zero, Units.val_one, one_mul,
     char_weylRepOfShape_diagonal_eq_eval_diagramSchurPoly]
 
 /-- For any Young diagram `μ` with at most `N` rows and any `e : ℤ`,

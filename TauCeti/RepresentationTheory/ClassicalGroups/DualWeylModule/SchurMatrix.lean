@@ -98,7 +98,7 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
 * `TauCeti.DualWeylModule.schurRepresentation_apply`,
   `TauCeti.DualWeylModule.toMatrix'_schurRepresentation`,
   `TauCeti.DualWeylModule.toMatrix_schurRepresentation` and
-  `TauCeti.DualWeylModule.character_schurRepresentation_diagGL`: action, standard-basis matrix,
+  `TauCeti.DualWeylModule.char_schurRepresentation_diagonal`: action, standard-basis matrix,
   and diagonal character of `schurRepresentation`.
 * `TauCeti.DualWeylModule.schurMatrix_eq_det_pow_smul_submatrix`,
   `TauCeti.DualWeylModule.submatrix_schurMatrix_eq_iff`,
@@ -517,7 +517,7 @@ theorem toMatrix_schurRepresentation (e : ℤ) (g : GL (Fin N) R) :
 
 /-- On a diagonal matrix `diagGL t`, the character of `schurRepresentation K N μ e` is
 `(∏ i, t i) ^ e` times the Schur polynomial of `μ` evaluated at `t`. -/
-theorem character_schurRepresentation_diagGL {K : Type*} [Field K] (e : ℤ) (t : Fin N → Kˣ) :
+theorem char_schurRepresentation_diagonal {K : Type*} [Field K] (e : ℤ) (t : Fin N → Kˣ) :
     Representation.character (schurRepresentation K N μ e) (diagGL t) =
       (((∏ i, t i) ^ e : Kˣ) : K) * eval (fun i ↦ (t i : K)) (diagramSchurPoly N K μ) := by
   rw [Representation.character,
