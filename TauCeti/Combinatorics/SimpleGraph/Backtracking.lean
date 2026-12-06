@@ -110,6 +110,18 @@ theorem exists_nonBacktrackingDartAdj_iff {d : G.Dart} [Fintype (G.neighborSet d
 
 namespace Walk
 
+/-- A nonempty walk and any walk with the same darts have the same starting vertex. -/
+theorem start_eq_of_darts_eq {u v u' v' : V} {p : G.Walk u v} {q : G.Walk u' v'}
+    (hp : ¬p.Nil) (h : p.darts = q.darts) : u = u' := by
+  cases p with
+  | nil => exact (hp nil_nil).elim
+  | cons h₁ p =>
+    cases q with
+    | nil => simp at h
+    | cons h₂ q =>
+      simp only [darts_cons, List.cons.injEq] at h
+      exact congrArg (fun d => d.toProd.1) h.1
+
 /-- No two consecutive edges of a walk coincide exactly when no dart of the walk is followed by
 its reverse. -/
 theorem isChain_ne_edges_iff {u v : V} (p : G.Walk u v) :

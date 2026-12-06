@@ -101,20 +101,16 @@ theorem closedNonBacktrackingCount_pos_iff (G : SimpleGraph V) [Finite G.Dart]
     {m : ℕ} (hm : 0 < m) :
     0 < G.closedNonBacktrackingCount m ↔
       ∃ (u : V) (p : G.Walk u u), p.length = m ∧ p.IsNonBacktrackingCycle := by
-  let : Finite {l : List G.Dart // l.length = m} := (List.finite_length_eq G.Dart m).to_subtype
+  have : Finite {l : List G.Dart // l.length = m} := (List.finite_length_eq G.Dart m).to_subtype
   have hfinite : Finite {c : Σ u : V, G.Walk u u //
       c.2.length = m ∧ c.2.IsNonBacktrackingCycle} := by
     refine Finite.of_injective
       (fun p => (⟨p.val.2.darts, p.val.2.length_darts.trans p.property.1⟩ :
         {l : List G.Dart // l.length = m})) ?_
-    rintro ⟨⟨u, p⟩, hp⟩ ⟨⟨v, q⟩, hq⟩ he
+    rintro ⟨⟨u, p⟩, hp⟩ ⟨⟨v, q⟩, _⟩ he
     have hd : p.darts = q.darts := congrArg Subtype.val he
     have hp' : ¬p.Nil := p.not_nil_iff_lt_length.mpr (hp.1.symm ▸ hm)
-    have hq' : ¬q.Nil := q.not_nil_iff_lt_length.mpr (hq.1.symm ▸ hm)
-    have huv : u = v := by
-      simpa [List.head?_eq_some_head (Walk.darts_eq_nil.not.mpr hp'),
-        List.head?_eq_some_head (Walk.darts_eq_nil.not.mpr hq')] using
-        congrArg (fun darts : List G.Dart ↦ darts.head?.map (·.fst)) hd
+    have huv := Walk.start_eq_of_darts_eq hp' hd
     subst v
     exact Subtype.ext (congrArg (Sigma.mk u) (Walk.darts_injective hd))
   rw [closedNonBacktrackingCount, Nat.card_pos_iff]
@@ -123,13 +119,14 @@ theorem closedNonBacktrackingCount_pos_iff (G : SimpleGraph V) [Finite G.Dart]
 /-- Every positive-length count of a forest is zero. -/
 theorem IsAcyclic.closedNonBacktrackingCount_eq_zero {G : SimpleGraph V} (hG : G.IsAcyclic)
     {m : ℕ} (hm : 0 < m) : G.closedNonBacktrackingCount m = 0 := by
-  have hEmpty : IsEmpty {c : Σ u : V, G.Walk u u // c.2.length = m ∧ c.2.IsNonBacktrackingCycle} :=
+  have : IsEmpty {c : Σ u : V, G.Walk u u // c.2.length = m ∧ c.2.IsNonBacktrackingCycle} :=
     ⟨by
       rintro ⟨⟨u, p⟩, hlen, hp⟩
       have hpath := (hG.isPath_iff_isChain_darts p).mpr (p.isNonBacktrackingCycle_iff.mp hp).1
       have hnil := Walk.isPath_iff_nil.mp hpath
       exact (Nat.ne_of_gt hm) (hlen.symm.trans (Walk.length_eq_zero_iff.mpr hnil))⟩
-  exact @Nat.card_of_isEmpty _ hEmpty
+  rw [closedNonBacktrackingCount]
+  exact Nat.card_of_isEmpty
 
 /-- A graph with finitely many darts is a forest exactly when all positive-length counts vanish. -/
 theorem isAcyclic_iff_closedNonBacktrackingCount_eq_zero (G : SimpleGraph V) [Finite G.Dart] :
