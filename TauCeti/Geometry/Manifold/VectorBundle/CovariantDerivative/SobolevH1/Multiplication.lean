@@ -135,15 +135,6 @@ theorem smulRight_ofSmooth (σ : Cₛ^∞⟮I; F, V⟯) (f : C^∞⟮I, M; ℝ�
 
 variable [SecondCountableTopology M] [FiniteDimensional ℝ F]
 
-omit [FiniteDimensional ℝ E] [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ F V] [MeasurableSpace M] [BorelSpace M]
-  [SecondCountableTopology M] [FiniteDimensional ℝ F] in
-/-- A smooth section of `V` is bounded on the compact manifold `M`. -/
-private theorem exists_norm_apply_le (σ : Cₛ^∞⟮I; F, V⟯) : ∃ A, ∀ x, ‖σ x‖ ≤ A :=
-  (isCompact_range σ.contMDiff.continuous.norm_bundle).bddAbove.imp fun _ hA x ↦
-    hA (Set.mem_range_self x)
-
 omit [IsContMDiffRiemannianBundle I ∞ F V] [IsContinuousRiemannianBundle F V] [CompactSpace M] in
 /-- The product `g • σ` of an `L²` function with a smooth section is a measurable section. -/
 private theorem aestronglyMeasurableSection_smul (σ : Cₛ^∞⟮I; F, V⟯)
@@ -156,7 +147,7 @@ omit [IsContMDiffRiemannianBundle I ∞ F V] in
 /-- The product `g • σ` of an `L²` function with a smooth section is square integrable. -/
 private theorem memLp_norm_smul (σ : Cₛ^∞⟮I; F, V⟯) (g : Lp ℝ 2 (riemannianVolume I M)) :
     MemLp (fun x ↦ ‖g x • σ x‖) 2 (riemannianVolume I M) :=
-  (exists_norm_apply_le σ).elim fun _ hA ↦ (Lp.memLp g).of_le_mul
+  (σ.exists_norm_apply_le).elim fun _ hA ↦ (Lp.memLp g).of_le_mul
     (aestronglyMeasurableSection_smul σ g).aestronglyMeasurable_norm
     (.of_forall fun x ↦ by
       rw [norm_norm, norm_smul, mul_comm]
@@ -180,7 +171,7 @@ private def lpSmulRight (σ : Cₛ^∞⟮I; F, V⟯) :
         refine LpSection.mk_eq_mk_iff.2 ?_
         filter_upwards [Lp.coeFn_smul c g] with x hx
         rw [hx, Pi.smul_apply, smul_eq_mul, mul_smul] }
-    ((exists_norm_apply_le σ).imp fun A hA g ↦ by
+    ((σ.exists_norm_apply_le).imp fun A hA g ↦ by
       rw [LinearMap.coe_mk, AddHom.coe_mk, LpSection.norm_mk_eq_norm_toLp]
       refine Lp.norm_le_mul_norm_of_ae_le_mul ?_
       filter_upwards [(memLp_norm_smul σ g).coeFn_toLp] with x hx
