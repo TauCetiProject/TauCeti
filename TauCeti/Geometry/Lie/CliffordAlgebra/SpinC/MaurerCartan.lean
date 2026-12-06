@@ -19,10 +19,11 @@ For a smooth map `w : M → U(1)`, the pullback of the left Maurer–Cartan form
 (`CliffordAlgebra.spinCGroup.leftMaurerCartanForm_apply_mfderiv_ofCircle`), where
 `λ_w = ContMDiffMap.circleLogDeriv w` and `ζ_t` is the central lift
 (`CliffordAlgebra.spinCGroup.realCentralLift`), the derivative at `0` of `t ↦ [1, exp (t i)]`.
-It follows from the naturality of left-invariant forms under the smooth homomorphism
-`z ↦ [1, z]` (`TauCeti.mpullback_leftInvariantSmoothForm`) and from the Maurer–Cartan form of the
-circle (`ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle`). This is the Maurer–Cartan term
-of the action of circle-valued gauge transformations on `Spinᶜ` connection forms.
+It follows from the naturality of the Maurer–Cartan form under the smooth homomorphism
+`z ↦ [1, z]` (`ContMDiffMonoidMorphism.leftMaurerCartanForm_apply_mfderiv`) and from the
+Maurer–Cartan form of the circle (`ContMDiffMap.leftMaurerCartanForm_apply_mfderiv_circle`). This
+is the Maurer–Cartan term of the action of circle-valued gauge transformations on `Spinᶜ`
+connection forms.
 
 ## Main results
 
@@ -66,21 +67,8 @@ theorem leftMaurerCartanForm_apply_mfderiv_ofCircle (w : C^∞⟮IM, M; 𝓡 1, 
   have hof : MDifferentiable (𝓡 1) IC (ofCircle (realCliffordForm n 0) hQ) :=
     (contMDiff_realOfCircle n hQ).mdifferentiable (by simp)
   have hw : MDifferentiableAt IM (𝓡 1) w y := (w.contMDiff y).mdifferentiableAt (by simp)
-  -- `θ (d[1, ·] ξ) = d[1, ·]_1 (θ ξ)`: the naturality of left-invariant forms under `[1, ·]`.
-  have h : (leftMaurerCartanForm IC (spinCGroup (realCliffordForm n 0) hQ)).val
-      (ofCircle _ hQ (w y)) ![mfderiv (𝓡 1) IC (ofCircle _ hQ) (w y) (mfderiv IM (𝓡 1) w y v)] =
-      φ.groupLieAlgebraMap (𝓡 1) IC
-        ((leftMaurerCartanForm (𝓡 1) Circle).val (w y) ![mfderiv IM (𝓡 1) w y v]) := by
-    have := DFunLike.congr_fun (congrFun (congrArg Subtype.val (mpullback_leftInvariantSmoothForm φ
-      (ContinuousAlternatingMap.ofSubsingleton ℝ
-        (GroupLieAlgebra IC (spinCGroup (realCliffordForm n 0) hQ))
-        (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) (0 : Fin 1)
-        (ContinuousLinearMap.id ℝ (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)))))) (w y))
-      ![mfderiv IM (𝓡 1) w y v]
-    rw [SmoothForm.mpullback_apply, leftInvariantSmoothForm_val, leftInvariantForm_apply,
-      leftInvariantSmoothForm_val, leftInvariantForm_apply] at this
-    rw [leftMaurerCartanForm_apply, leftMaurerCartanForm_apply]
-    exact this
+  -- `θ (d[1, ·] ξ) = d[1, ·]_1 (θ ξ)`: the naturality of the Maurer–Cartan form under `[1, ·]`.
+  have h := φ.leftMaurerCartanForm_apply_mfderiv (w y) (mfderiv IM (𝓡 1) w y v)
   -- `θ (dw v) = d(exp)_0 (λ_w v)` on the circle.
   rw [w.leftMaurerCartanForm_apply_mfderiv_circle y v] at h
   exact (congrArg (fun ξ ↦ (leftMaurerCartanForm IC (spinCGroup (realCliffordForm n 0) hQ)).val
