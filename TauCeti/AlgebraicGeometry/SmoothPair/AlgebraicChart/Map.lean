@@ -67,8 +67,10 @@ ideal. The scalar map on the target is the composite with the given ground-field
 /-- Each pulled-back boundary coordinate is its image under the ring map. -/
 @[simp] theorem map_boundaryCoord (c : AlgebraicChart K σ I) (f : R →+* S) (hf : f.Etale)
     (hJ : I.map f = J) (i : Fin (c.map f hf hJ).r) :
-    (c.map f hf hJ).boundaryCoord i = f (c.boundaryCoord i) :=
-  ((c.map f hf hJ).boundaryCoord_def i).trans (congrArg f (c.boundaryCoord_def i)).symm
+    (c.map f hf hJ).boundaryCoord i = f (c.boundaryCoord i) := by
+  -- The index and ambient dimensions agree definitionally by `map_r` and `map_n`.
+  rw [(c.map f hf hJ).boundaryCoord_def i, c.boundaryCoord_def i]
+  exact c.map_coord_apply f hf hJ _
 
 /-- The boundary equation pulls back without changing its multiplicities. -/
 @[simp] theorem map_generator (c : AlgebraicChart K σ I) (f : R →+* S) (hf : f.Etale)
