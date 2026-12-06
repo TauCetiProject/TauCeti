@@ -10,11 +10,10 @@ import Mathlib.Algebra.Polynomial.Div
 import Mathlib.Tactic.IntervalCases
 import Mathlib.Tactic.Module
 import Mathlib.Tactic.NoncommRing
-import Mathlib.Topology.Algebra.Polynomial
-import TauCeti.Algebra.Polynomial.Eval.AlgebraMap
 import TauCeti.Analysis.Asymptotics.TruncatedPowerSeries
 import TauCeti.Analysis.Normed.Algebra.Exponential
 import TauCeti.Topology.Algebra.Field
+import TauCeti.Topology.Algebra.Polynomial.AlgebraMap
 
 /-!
 # The symmetric Baker--Campbell--Hausdorff formula to third order
@@ -111,11 +110,6 @@ private theorem X_pow_five_dvd_strangDefect [CharZero 𝕂] (A B : 𝔸) : X ^ 5
   X_pow_dvd_iff.mpr fun _ hd ↦ (Nat.lt_succ_iff_lt_or_eq.mp hd).elim
     (coeff_strangDefect_of_lt_four A B) fun h ↦ h ▸ coeff_strangDefect_four A B
 
-/-- Evaluation at `algebraMap 𝕂 𝔸 t` sends the monomial `a X ^ n` to `t ^ n • a`. -/
-private theorem evalAlgebraMapRingHom_monomial (t : 𝕂) (n : ℕ) (a : 𝔸) :
-    evalAlgebraMapRingHom 𝔸 t (monomial n a) = t ^ n • a := by
-  rw [evalAlgebraMapRingHom_apply, eval_monomial, ← map_pow, ← Algebra.commutes, ← Algebra.smul_def]
-
 /-- Evaluation at `algebraMap 𝕂 𝔸 t` commutes with the truncated exponential. -/
 private theorem evalAlgebraMapRingHom_expTrunc (t : 𝕂) (P : 𝔸[X]) :
     evalAlgebraMapRingHom 𝔸 t (expTrunc 𝕂 P) = expTrunc 𝕂 (evalAlgebraMapRingHom 𝔸 t P) := by
@@ -125,13 +119,6 @@ private theorem evalAlgebraMapRingHom_expTrunc (t : 𝕂) (P : 𝔸[X]) :
   simp only [expTrunc, map_add, map_one, map_pow, h]
 
 end Algebraic
-
-/-- The evaluation of a fixed polynomial at `algebraMap 𝕂 𝔸 t` is continuous in `t`. -/
-private theorem continuous_evalAlgebraMapRingHom {𝕂 𝔸 : Type*} [NormedField 𝕂]
-    [SeminormedRing 𝔸] [NormedAlgebra 𝕂 𝔸] (P : 𝔸[X]) :
-    Continuous fun t : 𝕂 ↦ evalAlgebraMapRingHom 𝔸 t P := by
-  simp only [evalAlgebraMapRingHom_apply]
-  exact P.continuous.comp (continuous_algebraMap 𝕂 𝔸)
 
 variable {𝕂 𝔸 : Type*} [NontriviallyNormedField 𝕂] [NormedRing 𝔸] [NormedAlgebra 𝕂 𝔸]
 
