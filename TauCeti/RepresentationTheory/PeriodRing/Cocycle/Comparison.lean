@@ -28,10 +28,8 @@ Properties of `Representation.periodCocycles B ρ` for a representation `ρ` of 
 
 ## Provenance
 
-Original formalization in Tau Ceti's `Representation.periodCocycles` and `groupCohomology`
-framework; complements `TauCeti.RepresentationTheory.PeriodRing.Cocycle.Basic` (adapted from
-`grh-lean` at `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic,
-PBC, `src/Lib/PadicHodge/BlochKato.lean`).
+Original formalization with no external formal source; written directly in Tau Ceti's
+`Representation.periodCocycles` and `groupCohomology` framework.
 
 ## References
 
