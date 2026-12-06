@@ -68,11 +68,10 @@ condition on the idempotents of `A`
 (`TauCeti.TypeDStructure.typeAABoxMap`): the morphism of matrix bimodules of `f` twisted by `δ`
 (`TauCeti.UngradedAInfinityBimoduleHom.twistedLeftModuleHom`). It needs, besides the hypotheses for
 `M ⊠ N` and `M' ⊠ N`, that `N` is bounded or that the components of `f` vanish from some number of
-right inputs on. The identity induces the identity, and a homotopy between `f` and `g` induces a
-homotopy between the induced morphisms (`TauCeti.TypeDStructure.typeAABoxModuleHomotopy`). Through
-the maps that morphisms and homotopies of type `A` modules induce on box tensor products with a
-further type `D` structure over `Bᵐᵒᵖ` (`TauCeti.LowDimTopology.Bordered.TypeA.Homotopy`), homotopic
-morphisms of type `AA` bimodules thus induce homotopic maps of the triple box tensor products.
+right inputs on. The identity induces the identity, and a homotopy `H` between `f` and `g`
+induces a homotopy between the induced morphisms (`TauCeti.TypeDStructure.typeAABoxModuleHomotopy`),
+with components `h_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (h_{i,1,k} ⊗ 1)(b₁, …, bᵢ, m ⊗ δ^k (x))`
+(`TauCeti.TypeDStructure.typeAABoxHomotopyMap`).
 
 ## Main definitions
 
@@ -84,8 +83,9 @@ morphisms of type `AA` bimodules thus induce homotopic maps of the triple box te
 * `TauCeti.TypeDStructure.typeAABoxMap` and `TauCeti.TypeDStructure.typeAABoxModuleHom`: the
   components of the morphism `M ⊠ N → M' ⊠ N` induced by a morphism of type `AA` bimodules, and the
   morphism of `A∞` modules over `Bᵐᵒᵖ`.
-* `TauCeti.TypeDStructure.typeAABoxModuleHomotopy`: the homotopy induced by a homotopy of
-  morphisms of type `AA` bimodules.
+* `TauCeti.TypeDStructure.typeAABoxHomotopyMap` and
+  `TauCeti.TypeDStructure.typeAABoxModuleHomotopy`: the components of the homotopy induced by a
+  homotopy of morphisms of type `AA` bimodules, and the homotopy over `Bᵐᵒᵖ`.
 
 ## Main results
 
@@ -111,6 +111,12 @@ morphisms of type `AA` bimodules thus induce homotopic maps of the triple box te
 * `TauCeti.TypeDStructure.typeAABoxModuleHom_map` and
   `TauCeti.TypeDStructure.typeAABoxModuleHom_id`: the components of the induced morphism over
   `Bᵐᵒᵖ`, and the identity induces the identity.
+* `TauCeti.TypeDStructure.typeAABoxHomotopyMap_apply_eq_sum`,
+  `TauCeti.TypeDStructure.typeAABoxHomotopyMap_apply_eq_sum_of_map_eq_zero` and
+  `TauCeti.TypeDStructure.typeAABoxHomotopyMap_apply_eq_sum_of_iteratedCoeff_eq_zero`: the
+  components of the induced homotopy as finite sums over paths of generators.
+* `TauCeti.TypeDStructure.typeAABoxModuleHomotopy_map`: the components of the induced homotopy over
+  `Bᵐᵒᵖ`.
 
 ## References
 
@@ -194,6 +200,28 @@ theorem typeAABoxAct_apply_eq_sum_of_iteratedCoeff_eq_zero (N : TypeDStructure d
     exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) fun _ => Or.inl rfl)
     b φ z
 
+/-- Under either boundedness hypothesis, the path sums `Fm` of a family `F` of components vanish
+for all large numbers of right inputs, on the tuples of copies of the coefficient matrix of `N` and
+of its derivative. -/
+private theorem exists_ungradedMatrixAct_eq_zero {M' : Type*} [AddCommGroup M'] [Module R M']
+    (N : TypeDStructure dA ι X)
+    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
+    (Fm : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => Matrix X X A) ((X → M) →ₗ[R] X → M')))
+    (hFm : ∀ i j, Fm i j = (ungradedMatrixAct X j).compMultilinearMap (F i j))
+    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → F i n = 0) (i : ℕ) :
+    ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (G : Fin n → Matrix X X A),
+      (∀ l, G l ∈ ({N.coeff, N.coeff.map dA} : Set (Matrix X X A))) → Fm i n b G = 0 := by
+  rcases h with hN | hF
+  · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
+    exact ⟨K, fun n hn b G hG => by
+      rw [hFm, LinearMap.compMultilinearMap_apply]
+      exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) hG⟩
+  · obtain ⟨K, hK⟩ := hF i
+    exact ⟨K, fun n hn b G _ => by
+      rw [hFm, hK n hn, LinearMap.compMultilinearMap_zero, zero_apply, zero_apply]⟩
+
 /-- Under either boundedness hypothesis, the operations of the matrix bimodule vanish for all large
 numbers of right inputs, on the tuples of copies of the coefficient matrix of `N` and of its
 derivative. -/
@@ -202,16 +230,10 @@ private theorem exists_matrixAct_eq_zero (N : TypeDStructure dA ι X)
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (i : ℕ) :
     ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (F : Fin n → Matrix X X A),
       (∀ l, F l ∈ ({N.coeff, N.coeff.map dA} : Set (Matrix X X A))) →
-        (Mm.matrix X).act i n b F = 0 := by
-  rcases h with hN | hM
-  · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
-    exact ⟨K, fun n hn b F hF => by
-      rw [UngradedAInfinityBimodule.matrix_act, Mm.matrixAct_apply_eq]
-      exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) hF⟩
-  · obtain ⟨K, hK⟩ := hM i
-    exact ⟨K, fun n hn b F _ => by
-      rw [UngradedAInfinityBimodule.matrix_act, Mm.matrixAct_eq_zero_of_act_eq_zero X (hK n hn),
-        zero_apply, zero_apply]⟩
+        (Mm.matrix X).act i n b F = 0 :=
+  N.exists_ungradedMatrixAct_eq_zero Mm.act _
+    (by simp only [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_def,
+      implies_true]) h i
 
 /-- **The box tensor product of a type `AA` bimodule with a type `D` structure.** Let `M` be a
 type `AA` bimodule `_B M_A` and `N` a type `D` structure over `A`, and suppose that `N` is bounded
@@ -416,27 +438,6 @@ theorem typeAABoxMap_apply_eq_sum_of_iteratedCoeff_eq_zero (N : TypeDStructure d
     exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) fun _ => Or.inl rfl)
     b φ z
 
-/-- Under either boundedness hypothesis, the path sums `Fm` of a family `F` of components vanish
-for all large numbers of right inputs, on the tuples of copies of the coefficient matrix of `N` and
-of its derivative. -/
-private theorem exists_ungradedMatrixAct_eq_zero (N : TypeDStructure dA ι X)
-    (F : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] M')))
-    (Fm : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => Matrix X X A) ((X → M) →ₗ[R] X → M')))
-    (hFm : ∀ i j, Fm i j = (ungradedMatrixAct X j).compMultilinearMap (F i j))
-    (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → F i n = 0) (i : ℕ) :
-    ∃ K, ∀ n, K ≤ n → ∀ (b : Fin i → B) (G : Fin n → Matrix X X A),
-      (∀ l, G l ∈ ({N.coeff, N.coeff.map dA} : Set (Matrix X X A))) → Fm i n b G = 0 := by
-  rcases h with hN | hF
-  · obtain ⟨K, hK⟩ := N.isBounded_iff.mp hN
-    exact ⟨K, fun n hn b G hG => by
-      rw [hFm, LinearMap.compMultilinearMap_apply]
-      exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) hG⟩
-  · obtain ⟨K, hK⟩ := hF i
-    exact ⟨K, fun n hn b G _ => by
-      rw [hFm, hK n hn, LinearMap.compMultilinearMap_zero, zero_apply, zero_apply]⟩
-
 /-- **The morphism of box tensor products induced by a morphism of type `AA` bimodules.** Let `f`
 be a morphism of type `AA` bimodules from `M` to `M'`, and suppose that `N` is bounded or that, for
 each number of left inputs, the operations of `M` and of `M'` and the components of `f` vanish from
@@ -481,6 +482,70 @@ theorem typeAABoxModuleHom_id [CharP R 2] (N : TypeDStructure dA ι X)
   · simp only [UngradedAInfinityBimoduleHom.twistedLeftMap_id_add_one,
       UngradedAInfinityRightModuleHom.id_map_add_one, zero_apply, LinearMap.zero_apply]
 
+/-- The components of the homotopy of box tensor products induced by a homotopy `H` of morphisms
+of type `AA` bimodules, on all row vectors `φ : X → M`:
+`h_{i+1}(b₁, …, bᵢ, m ⊗ x) = ∑_k (h_{i,1,k} ⊗ 1)(b₁, …, bᵢ, m ⊗ δ^k (x))`. They are the components
+of the homotopy of matrix bimodules of `H` twisted on the right by the coefficient matrix of `N`.
+The sums are finite when `H` or `N` is bounded; otherwise this is `0` by the convention of
+`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.twistedLeftMap`. -/
+noncomputable def typeAABoxHomotopyMap (N : TypeDStructure dA ι X)
+    {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : UngradedAInfinityBimoduleHom.Homotopy f g)
+    (i : ℕ) : MultilinearMap (RingHom.id R) (fun _ : Fin i => B) ((X → M) →ₗ[R] X → M') :=
+  (H.matrix X).twistedLeftMap N.coeff i
+
+theorem typeAABoxHomotopyMap_def (N : TypeDStructure dA ι X)
+    {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : UngradedAInfinityBimoduleHom.Homotopy f g)
+    (i : ℕ) : N.typeAABoxHomotopyMap H i = (H.matrix X).twistedLeftMap N.coeff i :=
+  (rfl)
+
+/-- **The components of the induced homotopy as sums over paths.** When the components
+`h_{i,1,n}(b, ·, δ, …, δ)` of the homotopy of matrix bimodules vanish for `n ≥ K`, the
+`z`-component of `h_{i+1}(b, φ)` is the sum, over the paths `x₀ → ⋯ → xₙ = z` of length `n < K`, of
+`h_{i,1,n}(b, φ x₀, δ x₀ x₁, …, δ xₙ₋₁ xₙ)`. -/
+theorem typeAABoxHomotopyMap_apply_eq_sum (N : TypeDStructure dA ι X)
+    {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : UngradedAInfinityBimoduleHom.Homotopy f g)
+    {i K : ℕ} (hK : ∀ n, K ≤ n → ∀ b : Fin i → B, ((H.matrix X).map i n b fun _ => N.coeff) = 0)
+    (b : Fin i → B) (φ : X → M) (z : X) :
+    N.typeAABoxHomotopyMap H i b φ z = ∑ n ∈ range K, ∑ x : Fin (n + 1) → X,
+      if x (Fin.last n) = z then
+        H.map i n b (fun l => N.coeff (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  rw [typeAABoxHomotopyMap_def,
+    UngradedAInfinityBimoduleHom.Homotopy.twistedLeftMap_apply_eq_sum _ _ hK]
+  simp only [Finset.sum_apply, UngradedAInfinityBimoduleHom.Homotopy.matrix_map_apply]
+
+/-- **The components of the induced homotopy for a homotopy bounded on the right, as sums over
+paths.** If the components `h_{i,1,n}` of `H` vanish for `n ≥ K`, the `z`-component of
+`h_{i+1}(b, φ)` is the sum, over the paths `x₀ → ⋯ → xₙ = z` of length `n < K`, of
+`h_{i,1,n}(b, φ x₀, δ x₀ x₁, …, δ xₙ₋₁ xₙ)`. -/
+theorem typeAABoxHomotopyMap_apply_eq_sum_of_map_eq_zero (N : TypeDStructure dA ι X)
+    {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : UngradedAInfinityBimoduleHom.Homotopy f g)
+    {i K : ℕ} (hK : ∀ n, K ≤ n → H.map i n = 0) (b : Fin i → B) (φ : X → M) (z : X) :
+    N.typeAABoxHomotopyMap H i b φ z = ∑ n ∈ range K, ∑ x : Fin (n + 1) → X,
+      if x (Fin.last n) = z then
+        H.map i n b (fun l => N.coeff (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 :=
+  N.typeAABoxHomotopyMap_apply_eq_sum H (fun n hn b' => by
+    rw [UngradedAInfinityBimoduleHom.Homotopy.matrix_map_eq_zero_of_map_eq_zero X H (hK n hn),
+      zero_apply, zero_apply]) b φ z
+
+/-- **The components of the induced homotopy for a bounded type `D` structure, as sums over
+paths.** If the iterates `δⁿ` of `N` vanish for `n ≥ K`, the `z`-component of `h_{i+1}(b, φ)` is
+the sum, over the paths `x₀ → ⋯ → xₙ = z` of length `n < K`, of
+`h_{i,1,n}(b, φ x₀, δ x₀ x₁, …, δ xₙ₋₁ xₙ)`. -/
+theorem typeAABoxHomotopyMap_apply_eq_sum_of_iteratedCoeff_eq_zero (N : TypeDStructure dA ι X)
+    {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : UngradedAInfinityBimoduleHom.Homotopy f g)
+    {i K : ℕ} (hK : ∀ n, K ≤ n → ∀ x z, N.iteratedCoeff n x z = 0) (b : Fin i → B) (φ : X → M)
+    (z : X) :
+    N.typeAABoxHomotopyMap H i b φ z = ∑ n ∈ range K, ∑ x : Fin (n + 1) → X,
+      if x (Fin.last n) = z then
+        H.map i n b (fun l => N.coeff (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 :=
+  N.typeAABoxHomotopyMap_apply_eq_sum H (fun n hn b' => by
+    rw [UngradedAInfinityBimoduleHom.Homotopy.matrix_map, LinearMap.compMultilinearMap_apply]
+    exact N.ungradedMatrixAct_eq_zero_of_iteratedCoeff_eq_zero _ (hK n hn) fun _ => Or.inl rfl)
+    b φ z
+
 /-- **The homotopy of box tensor products induced by a homotopy of morphisms of type `AA`
 bimodules.** Let `H` be a homotopy between morphisms `f` and `g` of type `AA` bimodules from `M` to
 `M'`, and suppose that `N` is bounded or that, for each number of left inputs, the operations of
@@ -502,9 +567,8 @@ noncomputable def typeAABoxModuleHomotopy (N : TypeDStructure dA ι X)
     (N.exists_ungradedMatrixAct_eq_zero g.map _ (g.matrix_map X) hg)
     (N.exists_ungradedMatrixAct_eq_zero H.map _ (H.matrix_map X) hH)
 
-/-- The component `h_{n+1}(·, c₁, …, cₙ)` of the induced homotopy over `Bᵐᵒᵖ` is the sum, over the
-number of right inputs, of the components of the homotopy of matrix bimodules of `H` at
-`unop cₙ, …, unop c₁` and copies of the coefficient matrix of `N`. -/
+/-- The component `h_{n+1}(·, c₁, …, cₙ)` of the induced homotopy over `Bᵐᵒᵖ` is the component
+`h_{n+1}(unop cₙ, …, unop c₁, ·)` with left inputs in `B`. -/
 @[simp]
 theorem typeAABoxModuleHomotopy_map (N : TypeDStructure dA ι X)
     {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : UngradedAInfinityBimoduleHom.Homotopy f g)
@@ -514,7 +578,7 @@ theorem typeAABoxModuleHomotopy_map (N : TypeDStructure dA ι X)
     (hg : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → g.map i n = 0)
     (hH : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → H.map i n = 0) (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
     (N.typeAABoxModuleHomotopy H h h' hf hg hH).map n c =
-      (H.matrix X).twistedLeftMap N.coeff n fun l => unop (c (Fin.rev l)) :=
+      N.typeAABoxHomotopyMap H n fun l => unop (c (Fin.rev l)) :=
   (H.matrix X).twistedLeftModuleHomotopy_map (β := N.coeff) _ _ _ _ _ _ _ _ n c
 
 end Hom

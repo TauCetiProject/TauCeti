@@ -59,9 +59,10 @@ for the bimodules themselves. Over DG algebras in characteristic two, morphisms 
   of `f` form a morphism of the matrix bimodules of row vectors `X → M` and `X → M'` over `B` and
   `Matrix X X A` (`TauCeti.UngradedAInfinityBimoduleHom.matrix`), its relations being those of `f`
   along each path; the identity goes to the identity, and homotopies go to homotopies
-  (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.matrix`). Twisted by the coefficient matrix of a
-  type `D` structure, these give the morphisms of box tensor products of type `AA` bimodules with
-  type `D` structures.
+  (`TauCeti.UngradedAInfinityBimoduleHom.Homotopy.matrix`, with components
+  `TauCeti.UngradedAInfinityBimoduleHom.Homotopy.matrix_map_apply`). Twisted by the coefficient
+  matrix of a type `D` structure, these give the morphisms of box tensor products of type `AA`
+  bimodules with type `D` structures.
 
 ## Main definitions
 
@@ -582,6 +583,21 @@ noncomputable def Homotopy.matrix {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H
 theorem Homotopy.matrix_map {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : Homotopy f g)
     (i j : ℕ) : (H.matrix X).map i j = (ungradedMatrixAct X j).compMultilinearMap (H.map i j) :=
   (rfl)
+
+/-- The `z`-component of `h_{i,1,j}(b, φ, G₁, …, Gⱼ)` in the homotopy of matrix bimodules is the
+sum over the paths `x₀ → ⋯ → xⱼ = z` of `h_{i,1,j}(b, φ x₀, G₁ x₀ x₁, …, Gⱼ xⱼ₋₁ xⱼ)`. -/
+theorem Homotopy.matrix_map_apply {f g : UngradedAInfinityBimoduleHom Mm Mm'} (H : Homotopy f g)
+    (i j : ℕ) (b : Fin i → B) (G : Fin j → Matrix X X A) (φ : X → M) (z : X) :
+    (H.matrix X).map i j b G φ z = ∑ x : Fin (j + 1) → X,
+      if x (Fin.last j) = z then H.map i j b (fun l => G l (x l.castSucc) (x l.succ)) (φ (x 0))
+      else 0 := by
+  rw [Homotopy.matrix_map, LinearMap.compMultilinearMap_apply, ungradedMatrixAct_apply]
+
+/-- If the component `h_{i,1,j}` of `H` vanishes, so does that of the homotopy of matrix
+bimodules. -/
+theorem Homotopy.matrix_map_eq_zero_of_map_eq_zero {f g : UngradedAInfinityBimoduleHom Mm Mm'}
+    (H : Homotopy f g) {i j : ℕ} (h : H.map i j = 0) : (H.matrix X).map i j = 0 := by
+  rw [Homotopy.matrix_map, h, LinearMap.compMultilinearMap_zero]
 
 end Matrix
 
