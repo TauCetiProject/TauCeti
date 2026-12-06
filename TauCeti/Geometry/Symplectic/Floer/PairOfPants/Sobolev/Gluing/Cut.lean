@@ -148,15 +148,11 @@ private theorem norm_transferCoeff_one_restrictCoeff_one_fst_le (q : Puncture) (
     (v : V × V × V) :
     ‖(positiveEndBandChart q).transferCoeff cylindricalWeight (fun _ ↦ 1) ζ
         (0, ((positiveEndBandChart q).restrictCoeff cylindricalWeight (fun _ ↦ 1) ζ v).1, 0)‖ ≤
-      3 * ‖v‖ := by
-  have h := (positiveEndBandChart q).norm_restrictCoeff_le (V := V) two_pi_pos
-    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) (B := 1)
-    (fun _ ↦ abs_one.le) (fun _ ↦ by simp) ζ
-  have h3 : 1 * ((2 * π)⁻¹ + 2) ≤ 3 := by
-    linarith [inv_le_one_of_one_le₀ (by linarith [two_le_pi] : (1 : ℝ) ≤ 2 * π)]
-  exact (norm_transferCoeff_one_sSlot_le q ζ _).trans ((norm_fst_le _).trans
+      3 * ‖v‖ :=
+  (norm_transferCoeff_one_sSlot_le q ζ _).trans ((norm_fst_le _).trans
     (((positiveEndBandChart q).restrictCoeff cylindricalWeight (fun _ ↦ 1) ζ).le_opNorm v |>.trans
-      (mul_le_mul_of_nonneg_right (h.trans h3) (norm_nonneg v))))
+      (mul_le_mul_of_nonneg_right (norm_restrictCoeff_one_positiveEndBandChart_le q ζ)
+        (norm_nonneg v))))
 
 /-- **The pointwise estimate of the pair-of-pants piece.** At a point of height `s` of the end
 chart, let `m` and `m'` be the coefficients of `D` and `D'`, `v` the jet of `ξ` and `i₁`, `i₂` the
@@ -305,10 +301,7 @@ private theorem norm_coprod_endCut_fst_le {q : Puncture} {R δ d B T : ℝ} (hR 
         ((positiveEndBandChart q).restrictCoeff cylindricalWeight (fun _ ↦ 1) ζ (X ζ)) := by
     filter_upwards [coeFn_cutoffL (contDiff_slowCutoff R) (abs_slowCutoff_le_one R) hβ
         (endRestrictL q x),
-      coeFn_jetOperator ((positiveEndBandChart q).memLp_restrictCoeff (V := V)
-        measurable_cylindricalWeight contDiff_const two_pi_pos
-        (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-        (B := 1) (fun _ ↦ abs_one.le) (fun _ ↦ by simp)) X] with ζ h₁ h₂
+      coeFn_jetOperator (memLp_restrictCoeff_one_positiveEndBandChart (V := V) q) X] with ζ h₁ h₂
     rw [h₁, coe_endRestrictL, ConformalBandChart.restrict_apply, h₂]
   rw [← LinearIsometryEquiv.norm_map (positiveEndBandChart q).lpEquiv.symm, hpiece,
     ← Submodule.norm_coe x, ← LinearIsometryEquiv.norm_map (positiveEndBandChart q).lpEquiv.symm]
@@ -379,10 +372,8 @@ private theorem norm_coprod_endCut_snd_le {q : Puncture} {R ε d B T : ℝ} (hR 
           (endRestrictL q x : Lp (V × V × V) 2 stripMeasure) ζ := by
     filter_upwards [Lp.coeFn_neg (translateLp (-(2 * R)) (ι₂ σ.2)),
       coeFn_jetOperator hG (endRestrictL q x : Lp (V × V × V) 2 stripMeasure),
-      coeFn_jetOperator ((positiveEndBandChart q).memLp_restrictCoeff (V := V)
-        measurable_cylindricalWeight contDiff_const two_pi_pos
-        (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-        (B := 1) (fun _ ↦ abs_one.le) (fun _ ↦ by simp)) X, ae_kernel_positiveEndChart hM' hx,
+      coeFn_jetOperator (memLp_restrictCoeff_one_positiveEndBandChart (V := V) q) X,
+      ae_kernel_positiveEndChart hM' hx,
       ae_lpEquiv_symm_eq_zero hι₁ σ.1,
       ae_translateLp_eq_zero_of_lt_neg_sub hι₂ (-(2 * R)) σ.2] with ζ h₁ h₂ h₃ hk hI₁ hI₂
     rw [h₁, Pi.neg_apply, h₂, coe_endRestrictL, ConformalBandChart.restrict_apply, h₃,

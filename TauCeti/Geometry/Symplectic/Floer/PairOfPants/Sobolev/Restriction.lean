@@ -97,6 +97,25 @@ theorem two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight (q :
     _ ≤ 2 * π * d * √(cylindricalWeight (positiveEndChart q ζ)) :=
       mul_le_mul_of_nonneg_left hρ (by positivity)
 
+/-- The coefficient field of the restriction along the end chart with the cutoff `1` has norm at
+most `1 / (2π) + 2 ≤ 3`. -/
+theorem norm_restrictCoeff_one_positiveEndBandChart_le (q : Puncture) (ζ : ℝ × ℝ) :
+    ‖(positiveEndBandChart q).restrictCoeff (V := V) cylindricalWeight (fun _ ↦ 1) ζ‖ ≤ 3 := by
+  refine ((positiveEndBandChart q).norm_restrictCoeff_le two_pi_pos
+    (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ) (B := 1)
+    (fun _ ↦ abs_one.le) (fun _ ↦ by simp) ζ).trans ?_
+  have h2 : (2 * π)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [two_le_pi])
+  linarith
+
+/-- The coefficient field of the restriction along the end chart with the cutoff `1` is essentially
+bounded. -/
+theorem memLp_restrictCoeff_one_positiveEndBandChart (q : Puncture) :
+    MemLp ((positiveEndBandChart q).restrictCoeff (V := V) cylindricalWeight (fun _ ↦ 1)) ∞
+      StripSobolev.stripMeasure :=
+  (positiveEndBandChart q).memLp_restrictCoeff measurable_cylindricalWeight contDiff_const
+    two_pi_pos (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
+    (B := 1) (fun _ ↦ abs_one.le) (fun _ ↦ by simp)
+
 /-- **The far-end transfer inverts the restriction on jets.** Beyond the height `T + 1`, a
 conformal jet read along the end chart with the cutoff `1` and transferred back with the end cutoff
 at the height `T` is the jet itself. -/
@@ -142,15 +161,14 @@ theorem coe_endRestrictL (q : Puncture)
 theorem norm_endRestrictL_apply_le (q : Puncture)
     (x : ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight) :
     ‖endRestrictL q x‖ ≤ 3 * ‖x‖ := by
-  have h := (positiveEndBandChart q).norm_restrictH1_apply_le measurable_cylindricalWeight
-    ((positiveEndBandChart_chart q).symm ▸ contDiff_positiveEndChart q 2) contDiff_const
-    (fun _ hKS hK ↦ (exists_forall_le_abs_positiveEndBandChart_chart_notMem q hKS hK).imp
-      fun _ hN ζ hζ ↦ Or.inr (hN ζ hζ))
-    two_pi_pos (fun ζ _ ↦ two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)
-    (B := 1) (fun _ ↦ abs_one.le) (fun _ ↦ by simp) x
-  refine h.trans (mul_le_mul_of_nonneg_right ?_ (norm_nonneg x))
-  have h2 : (2 * π)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by linarith [two_le_pi])
-  linarith
+  have h := norm_jetOperator_apply_le (memLp_restrictCoeff_one_positiveEndBandChart (V := V) q)
+    (ae_of_all _ (norm_restrictCoeff_one_positiveEndBandChart_le q))
+    ((positiveEndBandChart q).lpEquiv.symm
+      (x : Lp (V × V × V) 2 (volume.restrict thricePuncturedSphereReal)))
+  rw [LinearIsometryEquiv.norm_map] at h
+  rw [← Submodule.norm_coe, coe_endRestrictL, ConformalBandChart.restrict_apply,
+    ← Submodule.norm_coe x]
+  exact h
 
 end Restriction
 

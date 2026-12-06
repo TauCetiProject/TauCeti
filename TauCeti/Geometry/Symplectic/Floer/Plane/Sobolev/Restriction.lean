@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Sobolev.Conformal.BandChart.Restriction
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Sobolev.Transfer
-import TauCeti.Geometry.Symplectic.Floer.Plane.Curvature
 
 /-!
 # Reading sections of a PSS plane along its end lift
@@ -27,9 +26,9 @@ Unlike an end chart of the pair of pants, whose center is a puncture, the end li
 the end lift does not decay as `s → -∞`, and the weighted conformal scale `r √ρ` tends to `0`
 there. The cutoff removes the part `s < 0`, which covers the open unit disc, and beyond the
 height `0` the weighted conformal scale is at least `1`
-(`TauCeti.Floer.PSSPlane.one_le_endLiftScale_mul_sqrt_cylindricalWeight`). So the restriction
-along a conformal band chart with a cutoff (`TauCeti.ConformalBandChart.restrictH1`) applies with
-the constant `c = 1`. Its remaining hypotheses are that the end lift is smooth
+(`TauCeti.Floer.PSSPlane.one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight`). So the
+restriction along a conformal band chart with a cutoff (`TauCeti.ConformalBandChart.restrictH1`)
+applies with the constant `c = 1`. Its remaining hypotheses are that the end lift is smooth
 (`TauCeti.Floer.PSSPlane.contDiff_endLiftBandChart_chart`) and leaves every compact subset of the
 plane as `s → +∞`, since `|φ(s, t)| = exp (2π s)`
 (`TauCeti.Floer.PSSPlane.exists_forall_le_fst_endLiftBandChart_chart_notMem`), so that far out on
@@ -74,7 +73,7 @@ public section
 noncomputable section
 
 open Set Function Filter MeasureTheory Real
-open TauCeti.Complex (realChart contDiff_realChart)
+open TauCeti.Complex (realChart)
 
 namespace TauCeti.Floer.PSSPlane
 
