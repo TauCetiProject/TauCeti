@@ -111,24 +111,11 @@ compositional inverse of `X (1 + X C)⁻¹`, in the sense that `T (X (1 + X C)�
 theorem coeff_subst_eq_reversionCoeff [CharZero 𝕜] {fc : ℕ → 𝕜} {T : 𝕜⟦X⟧}
     (hT : PowerSeries.subst (X * (1 + X * PowerSeries.mk fc)⁻¹ : 𝕜⟦X⟧) T = X) (s : ℕ) :
     coeff s (PowerSeries.subst T (PowerSeries.mk fc)) = reversionCoeff fc s := by
-  let Φ : 𝕜⟦X⟧ := 1 + X * PowerSeries.mk fc
-  let P : 𝕜⟦X⟧ := X * Φ⁻¹
-  change T.subst P = X at hT
-  have hP0 : constantCoeff P = 0 := by simp [P]
-  have hT0 : constantCoeff T = 0 := by
-    simpa [constantCoeff_subst_of_constantCoeff_zero' hP0] using congrArg constantCoeff hT
+  have hT' := PowerSeries.eq_X_mul_subst_of_subst_X_mul_inv_eq_X hT
   rcases eq_or_ne s 0 with rfl | hs
-  · simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_subst_of_constantCoeff_zero' hT0]
-  · have hP1 : coeff 1 P ≠ 0 := by simp [P, Φ, coeff_succ_X_mul]
-    have hPne : P ≠ 0 := fun h => hP1 (by simp [h])
-    have hP : HasSubst P := .of_constantCoeff_zero' hP0
-    have hT' : T = X * Φ.subst T := by
-      apply substAlgHom_injective hP hPne
-      rw [coe_substAlgHom, hT, subst_mul hP, subst_X hP,
-        subst_comp_subst_apply (.of_constantCoeff_zero' hT0) hP, hT, X_subst]
-      change X = X * Φ⁻¹ * Φ
-      rw [mul_assoc, PowerSeries.inv_mul_cancel _ (by simp [Φ]), mul_one]
-    have hs' : (s : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr hs
+  · have hT0 : constantCoeff T = 0 := by simpa using congrArg constantCoeff hT'
+    simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_subst_of_constantCoeff_zero' hT0]
+  · have hs' : (s : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr hs
     rw [reversionCoeff_of_ne_zero fc hs,
       ← PowerSeries.natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow hT' s,
       inv_mul_cancel_left₀ hs']

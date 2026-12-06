@@ -6,6 +6,7 @@ Authors: Bastiaan J Braams, The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.PowerSeries.Derivative
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Substitution
 
 import TauCeti.RingTheory.PowerSeries.Derivative
@@ -20,6 +21,8 @@ The Lagrange–Bürmann formula expresses the coefficients of a composite `G(T)`
 
 ## Main results
 
+* `PowerSeries.eq_X_mul_subst_of_subst_X_mul_inv_eq_X` derives the implicit equation
+  from a compositional inverse of `X / Φ` over a field.
 * `PowerSeries.coeff_succ_subst_eq_coeff_mul_pow_sub_of_eq_X_mul_subst` gives the coefficient
   of `Xⁿ⁺¹` in `G(T)` as `[Xⁿ⁺¹] G Φⁿ⁺¹ - [Xⁿ] G Φ' Φⁿ`.
 * `PowerSeries.natCast_mul_coeff_subst_eq_coeff_derivative_mul_pow_of_eq_X_mul_subst` gives
@@ -42,6 +45,25 @@ public section
 namespace PowerSeries
 
 variable {R : Type*}
+
+/-- If `T` is a compositional inverse of `X / Φ` over a field, then `T = X Φ(T)`. -/
+theorem eq_X_mul_subst_of_subst_X_mul_inv_eq_X {K : Type*} [Field K] {Φ T : K⟦X⟧}
+    (hT : T.subst (X * Φ⁻¹) = X) : T = X * Φ.subst T := by
+  have hP0 : constantCoeff (X * Φ⁻¹) = 0 := by simp
+  have hT0 : constantCoeff T = 0 := by
+    simpa [constantCoeff_subst_of_constantCoeff_zero' hP0] using congrArg constantCoeff hT
+  have hlin : coeff 1 T * coeff 1 (X * Φ⁻¹) = 1 := by
+    simpa only [coeff_one_subst hP0, smul_eq_mul, Algebra.algebraMap_self, RingHom.id_apply,
+      coeff_one_X] using congrArg (coeff 1) hT
+  have hΦ : constantCoeff Φ ≠ 0 := by
+    intro h
+    simp [coeff_succ_X_mul, h] at hlin
+  have hS : HasSubst T := .of_constantCoeff_zero' hT0
+  have hT1 : IsUnit (coeff 1 T) :=
+    .of_mul_eq_one_right (coeff 1 (X * Φ⁻¹)) ((mul_comm _ _).trans hlin)
+  have hcoord := T.subst_eq_X_of_subst_eq_X hT0 hT1 (.of_constantCoeff_zero' hP0) hT
+  rw [subst_mul hS, subst_X hS] at hcoord
+  rw [← hcoord, mul_assoc, ← subst_mul hS, PowerSeries.inv_mul_cancel _ hΦ, subst_one, mul_one]
 
 section CommSemiring
 
@@ -90,8 +112,7 @@ private theorem coefficientSeries_eq {Φ T : R⟦X⟧} (hT : T = X * Φ.subst T)
       M A = C (constantCoeff A) * M 1 + X * M (Φ * mk (fun n => coeff (n + 1) A)) := by
     conv_lhs => rw [A.eq_X_mul_shift_add_const]
     simp only [M, coefficientSeries_add, coefficientSeries_C, coefficientSeries_X_mul,
-      subst_add hS, subst_mul hS, subst_X hS, subst_C, subst_one T]
-    change _ - coefficientSeries Φ 1 * (_ + C (constantCoeff A)) = _
+      subst_add hS, subst_mul hS, subst_X hS, subst_C, ← C_apply, subst_one T]
     linear_combination -(coefficientSeries Φ 1 * (mk (fun n => coeff (n + 1) A)).subst T) * hT
   have hM : ∀ (n : ℕ) (A : R⟦X⟧), coeff n (M A) = 0 := by
     intro n
