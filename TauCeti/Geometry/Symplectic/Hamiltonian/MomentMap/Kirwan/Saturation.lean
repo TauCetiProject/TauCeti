@@ -36,7 +36,8 @@ to the action of `T` on `Y` (Lerman–Meinrenken–Tolman–Woodward, Section 3)
   `B p`, `p ∈ t`, are exactly those vanishing on `𝔪`, and a covector is `B p` with `p ∈ C°` exactly
   when it vanishes on `𝔪` and its restriction to `t` is that of some `B p` with `p ∈ C°`, an open
   condition. On such a `U` the cross-section is regular
-  (`forall_surjective_dualRestrict_comp_differential_of_mem_openChamber`, in the same namespace),
+  (`forall_surjective_dualRestrict_comp_differential_of_mem_openChamber`, in the same namespace,
+  in `TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.TorusAction`),
   so it is an embedded submanifold of dimension `dim M - dim 𝔪` on which `T` acts smoothly
   (`TauCeti.IsRootPlaneDecomposition.contMDiffSMul_crossSection`).
 * **Local diffeomorphism.** At `y ∈ Y` the tangent space of `Y` is the `σ`-orthogonal of the orbit
@@ -63,8 +64,6 @@ All in the namespace `TauCeti.IsRootPlaneDecomposition`.
 
 * `exists_opens_forall_mem_crossSection_iff`: the principal cross-section is the cross-section of a
   `T`-invariant open set.
-* `forall_surjective_dualRestrict_comp_differential_of_mem_openChamber`: the principal
-  cross-section is regular.
 * `surjective_mfderiv_smul_coe_crossSection`: the orbit directions and the tangent space of the
   principal cross-section span the tangent space of `M`.
 * `isLocalDiffeomorph_liftRightTranslation_crossSectionSubtype`,
@@ -162,7 +161,7 @@ theorem exists_opens_forall_mem_crossSection_iff (hD : IsRootPlaneDecomposition 
       exact ⟨p, by rwa [hp, hτ] at hxU, hp⟩
     · exact hx ▸ hD.apply_mem_dualAnnihilator hB' hα p
 
-/-! ### Regularity of the principal cross-section -/
+/-! ### The tangent space of the principal cross-section -/
 
 section Regular
 
@@ -171,25 +170,7 @@ variable [CompleteSpace E] {E' H' : Type*}
   [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} {M : Type*}
   [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
   [ContMDiffSMul I I' ∞ G M] {σ : SmoothTwoForm I' M} {μ : M → Dual ℝ (GroupLieAlgebra I G)}
-
-omit [I.Boundaryless] [T2Space G] in
-/-- **The principal cross-section is regular.** If `σ` is nondegenerate and every point of the
-cross-section `{x ∈ U | μ x ∈ 𝔪°}` has `μ x = B p` for a point `p` of the open Weyl chamber of `X`,
-then `v ↦ dμ_x(v)|_𝔪` is surjective at every point of the cross-section, so that it carries the
-submanifold structure `TauCeti.SmoothTwoForm.IsMomentMap.crossSectionChartedSpace`. This is
-`forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero`, in the same namespace,
-since no root vanishes on the open Weyl chamber. -/
-theorem forall_surjective_dualRestrict_comp_differential_of_mem_openChamber
-    (h : σ.IsEquivariantMomentMap μ) (hD : IsRootPlaneDecomposition B t α F J)
-    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
-    (hσn : σ.IsNondegenerate) {X : t} (U : TopologicalSpace.Opens M)
-    (hUY : ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator → ∃ p ∈ openChamber α X, μ x = B p) :
-    ∀ x ∈ U, μ x ∈ (⨆ i, F i).dualAnnihilator →
-      Surjective ((⨆ i, F i).dualRestrict ∘ₗ h.differential x) :=
-  hD.forall_surjective_dualRestrict_comp_differential_of_forall_apply_ne_zero h hB hσn U
-    fun x hx hxμ ↦ (hUY x hx hxμ).imp fun _ hp ↦ ⟨hp.2, apply_ne_zero_of_mem_openChamber hp.1⟩
-
-variable [I'.Boundaryless] (h : σ.IsEquivariantMomentMap μ)
+  [I'.Boundaryless] (h : σ.IsEquivariantMomentMap μ)
   (hD : IsRootPlaneDecomposition B t α F J)
   (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
   (hσn : σ.IsNondegenerate) (U : TopologicalSpace.Opens M)
