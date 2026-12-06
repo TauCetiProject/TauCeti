@@ -70,6 +70,8 @@ constructions, such as the defining equation `d⟨μ, ξ⟩ = ι_{ξ_M} ω` of a
   tangent-lifted action covers `ξ_M`.
 * `TauCeti.isMIntegralCurve_mulInvariantExp_smul_smul`: the curve `t ↦ exp(t ξ) • x` is an
   integral curve of `ξ_M`, so `ξ_M` generates the flow `(t, x) ↦ exp(t ξ) • x`.
+* `TauCeti.isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField`: the
+  one-parameter subgroup `t ↦ exp (t v)` is an integral curve of the right-invariant field `v^R`.
 * `TauCeti.mfderiv_fundamentalVectorField_eq_of_hasDerivAt`: a map sends `ξ_M(x)` to the
   derivative at `t = 0` of its values along `t ↦ exp(t ξ) • x`.
 * `TauCeti.mulInvariantExp_smul_smul_eq_iff`: `exp (t ξ) • x = x` for every `t` exactly when
@@ -599,6 +601,19 @@ theorem isMIntegralCurve_mulInvariantExp_smul_smul [CompleteSpace E]
   exact ((congrArg (mfderiv I I' (fun h : G => h • y) (mulInvariantExp ((t - t) • ξ)))
     (one_smul ℝ _)).trans (key (mulInvariantExp ((t - t) • ξ)) (by simp))).trans
       (one_smul ℝ _).symm
+
+/-- **One-parameter subgroups are integral curves of right-invariant fields.** The one-parameter
+subgroup `t ↦ exp (t v)`, the integral curve through `1` of the left-invariant field `v^L`, is also
+an integral curve of the right-invariant field `v^R`: it is the exponential flow through `1` of the
+action of `G` on itself by left multiplication, whose fundamental vector field is `v^R`. -/
+theorem isMIntegralCurve_mulInvariantIntegralCurve_one_mulRightInvariantVectorField
+    [CompleteSpace E] [LieGroup I (minSmoothness ℝ 3) G] [T2Space G] [BoundarylessManifold I G]
+    (v : GroupLieAlgebra I G) :
+    IsMIntegralCurve (mulInvariantIntegralCurve v 1) (mulRightInvariantVectorField (I := I) v) := by
+  have : ContMDiffMul I 1 G := ContMDiffMul.of_le (n := minSmoothness ℝ 3) (by norm_num)
+  have h := isMIntegralCurve_mulInvariantExp_smul_smul (I' := I) v (1 : G)
+  simpa only [smul_eq_mul, mul_one, mulInvariantExp_smul,
+    fundamentalVectorField_eq_mulRightInvariantVectorField] using h
 
 /-- **Fundamental vector fields are read off along the exponential flow.** If `f : M → F` is
 differentiable at `x` and `t ↦ f (exp (t ξ) • x)` has derivative `v` at `t = 0`, then the

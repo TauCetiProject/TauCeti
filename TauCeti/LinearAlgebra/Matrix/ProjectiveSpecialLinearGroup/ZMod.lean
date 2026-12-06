@@ -37,7 +37,6 @@ namespace Matrix.ProjectiveSpecialLinearGroup
 
 /-- Over `𝔽₂`, the center of `SL₂(𝔽₂)` is trivial, so `|PSL₂(𝔽₂)| = |SL₂(𝔽₂)| = 6`. -/
 theorem card_fin_two_zmod_two : Nat.card PSL(2, ZMod 2) = 6 := by
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   rw [← Nat.card_congr (TauCeti.Matrix.SignedQuotient.equivPSL (ZMod 2)).toEquiv,
     TauCeti.Matrix.SignedQuotient.card_fin_two_zmod_two]
 

@@ -51,6 +51,8 @@ of `∑ p.coeff k • (a - z₀ 1) ^ k` whenever `spectrum ℂ a ⊆ Metric.ebal
   exactly when its Gelfand radius is less than one.
 * `TauCeti.isTopologicallyNilpotent_iff_spectralRadius_lt_one`: in a complex Banach algebra, the
   powers of `a` tend to zero exactly when its spectral radius is less than one.
+* `TauCeti.min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le`: a square bound
+  `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` gives `min c 1 * ‖x‖ ≤ gelfandRadius x`.
 * `TauCeti.summable_norm_smul_sub_pow_of_le_radius`: absolute convergence of a formal power series
   evaluated at `a - z₀` whenever `spectrum ℂ a` lies in `Metric.eball z₀ r` with `r ≤ p.radius`.
 * `TauCeti.spectralRadius_eq_gelfandRadius_toLp_inr`: Gelfand's formula for a nonunital complex
@@ -239,6 +241,41 @@ theorem isTopologicallyNilpotent_iff_spectralRadius_lt_one {A : Type*} [NormedRi
     IsTopologicallyNilpotent a ↔ spectralRadius ℂ a < 1 := by
   rw [isTopologicallyNilpotent_iff_gelfandRadius_lt_one, spectrum.spectralRadius_eq_gelfandRadius,
     ENNReal.ofReal_lt_one]
+
+/-- Iterating the square bound `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` along `x, x ^ 2, x ^ 4, …` gives
+`(c * ‖x‖) ^ 2 ^ k ≤ c * ‖x ^ 2 ^ k‖`. -/
+private theorem mul_norm_pow_two_pow_le {A : Type*} [SeminormedRing A] {c : ℝ} (hc : 0 ≤ c)
+    (h : ∀ y : A, c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖) (x : A) (k : ℕ) :
+    (c * ‖x‖) ^ 2 ^ k ≤ c * ‖x ^ 2 ^ k‖ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    calc (c * ‖x‖) ^ 2 ^ (k + 1) = ((c * ‖x‖) ^ 2 ^ k) ^ 2 := by rw [pow_succ, pow_mul]
+      _ ≤ (c * ‖x ^ 2 ^ k‖) ^ 2 := by gcongr
+      _ = c * (c * ‖x ^ 2 ^ k‖ ^ 2) := by ring
+      _ ≤ c * ‖(x ^ 2 ^ k) ^ 2‖ := by gcongr; exact h _
+      _ = c * ‖x ^ 2 ^ (k + 1)‖ := by rw [← pow_mul, ← pow_succ]
+
+/-- A square bound `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` bounds the norm by the Gelfand radius:
+`min c 1 * ‖x‖ ≤ gelfandRadius x`. The bound is iterated along the powers `x ^ 2 ^ k`, whose
+norms compute the Gelfand radius in the limit. -/
+theorem min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le {A : Type*} [SeminormedRing A] {c : ℝ}
+    (h : ∀ y : A, c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖) (x : A) : min c 1 * ‖x‖ ≤ gelfandRadius x := by
+  rcases le_or_gt c 0 with hc | hc
+  · exact (mul_nonpos_of_nonpos_of_nonneg ((min_le_left c 1).trans hc) (norm_nonneg x)).trans
+      (gelfandRadius_nonneg x)
+  have hc' : 0 ≤ min c 1 := le_min hc.le zero_le_one
+  have h' (y : A) : min c 1 * ‖y‖ ^ 2 ≤ ‖y ^ 2‖ :=
+    (mul_le_mul_of_nonneg_right (min_le_left c 1) (by positivity)).trans (h y)
+  refine ge_of_tendsto' ((tendsto_gelfandRadius x).comp
+    (tendsto_pow_atTop_atTop_of_one_lt one_lt_two)) fun k ↦ ?_
+  have hk : 2 ^ k ≠ 0 := pow_ne_zero k two_ne_zero
+  calc min c 1 * ‖x‖ = ((min c 1 * ‖x‖) ^ 2 ^ k) ^ ((2 ^ k : ℕ) : ℝ)⁻¹ :=
+        (Real.pow_rpow_inv_natCast (by positivity) hk).symm
+    _ ≤ ‖x ^ 2 ^ k‖ ^ ((2 ^ k : ℕ) : ℝ)⁻¹ := by
+        gcongr
+        exact (mul_norm_pow_two_pow_le hc' h' x k).trans
+          (mul_le_of_le_one_left (norm_nonneg _) (min_le_right c 1))
 
 variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A] [IsScalarTower ℂ A A]
   [SMulCommClass ℂ A A] [CompleteSpace A]

@@ -163,6 +163,17 @@ theorem Icc_endpointLimit_eq_iInter (hord : ∀ k, (rawRun A q₀ k).1 ≤ (rawR
   Subset.antisymm (subset_iInter fun k => (endpointLimit_within_rawRun hord k).Icc_subset)
     fun _ hx => mem_Icc_endpointLimit_of_forall (mem_iInter.mp hx)
 
+/-- If every raw iterate is ordered, the variable box of `endpointLimit A q₀` is the intersection
+of the variable boxes of all raw iterates. -/
+theorem variableBox_endpointLimit_eq_iInter
+    (hord : ∀ k, (rawRun A q₀ k).1 ≤ (rawRun A q₀ k).2) :
+    variableBox (endpointLimit A q₀) = ⋂ k, variableBox (rawRun A q₀ k) := by
+  refine Subset.antisymm
+    (subset_iInter fun k => (endpointLimit_within_rawRun hord k).variableBox_subset) fun x hx => ?_
+  have hk (k : ℕ) := mem_variableBox.mp (mem_iInter.mp hx k)
+  exact mem_variableBox.mpr fun j =>
+    ⟨ciSup_le fun k => (hk k j).1, le_ciInf fun k => (hk k j).2⟩
+
 /-- If every raw iterate is ordered, each lower endpoint sequence converges to the corresponding
 lower endpoint of `endpointLimit A q₀`. -/
 theorem tendsto_rawRun_fst (hord : ∀ k, (rawRun A q₀ k).1 ≤ (rawRun A q₀ k).2)

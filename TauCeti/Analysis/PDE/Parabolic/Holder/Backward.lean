@@ -198,8 +198,8 @@ theorem bijective_backwardParabolicOperatorL_prod_spatialTraceL_iff :
     funext u
     apply Prod.ext <;>
       simp only [Function.comp_apply, ContinuousLinearMap.prod_apply, initialDataL_fst,
-        initialDataL_snd, spatialTraceL_apply, hΦ, parabolicOperatorL_timeReverseLIE,
-        spatialTrace_timeReverseLIE_left, R]
+        initialDataL_snd, hΦ, parabolicOperatorL_timeReverseLIE,
+        spatialTraceL_timeReverseLIE_left, R]
   rw [← Function.Bijective.of_comp_iff' hΦb, ← hcomp,
     Function.Bijective.of_comp_iff _ (timeReverseLIE T ha hb).bijective]
 

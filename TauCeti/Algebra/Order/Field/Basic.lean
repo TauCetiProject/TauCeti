@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 public import Mathlib.Algebra.Order.Field.Basic
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
-import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
@@ -57,6 +57,9 @@ than `M / ε`, then the barrier `ε * (c * (1 + n ^ 2))` exceeds `r`.
 It also records that `|p| * (C₀ * (Lam / lam)) ≤ A` follows from
 `|p| ≤ A / (C₀ + 1) * (lam / Lam)`, the choice of exponent range in an estimate where `p` is
 multiplied by a constant `C₀` times a ratio `Lam / lam` of ellipticity bounds.
+
+It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute value once
+`|p| ≤ c q` (`TauCeti.abs_div_le_of_abs_le`).
 
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
@@ -142,6 +145,7 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
   `0 ≤ a + k * b ≤ c`.
 * `TauCeti.le_div_of_mul_sq_le_mul`: `x ≤ F / C` from `C x² ≤ F x` for `0 < C`, `0 ≤ F` and
   `0 ≤ x`, the last step of an energy estimate.
+* `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
 -/
 
 public section
@@ -325,6 +329,21 @@ theorem min_one_mul_max_one_inv {α : Type*} [Semifield α] [LinearOrder α]
   rcases le_total y 1 with h | h
   · rw [min_eq_right h, max_eq_right ((one_le_inv₀ hy).2 h), mul_inv_cancel₀ hy.ne']
   · rw [min_eq_left h, max_eq_left (inv_le_one_of_one_le₀ h), one_mul]
+
+/-- The sum of an element and its inverse is strictly increasing on `Set.Ici 1`. -/
+theorem strictMonoOn_add_inv {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α] :
+    StrictMonoOn (fun x : α => x + x⁻¹) (Set.Ici 1) := by
+  intro a ha b hb hab
+  have ha₀ : 0 < a := zero_lt_one.trans_le ha
+  have hb₀ : 0 < b := zero_lt_one.trans_le hb
+  have hp : 1 < a * b := by
+    calc
+      1 < b := lt_of_le_of_lt ha hab
+      _ ≤ a * b := le_mul_of_one_le_left hb₀.le ha
+  have hdiff : b + b⁻¹ - (a + a⁻¹) = (b - a) * (a * b - 1) / (a * b) := by
+    field
+  exact sub_pos.mp (hdiff ▸ div_pos (mul_pos (sub_pos.mpr hab) (sub_pos.mpr hp))
+    (mul_pos ha₀ hb₀))
 
 /-- If `0 ≤ b` and `a ≤ (1 + b)⁻¹`, then `a * b ≤ 1`. -/
 theorem mul_le_one_of_le_inv_one_add {α : Type*} [Semifield α] [LinearOrder α]
@@ -637,6 +656,13 @@ theorem div_one_add_mul_le_one_div {α : Type*} [Semifield α] [LinearOrder α]
   rw [div_le_div_iff₀ (add_pos_of_pos_of_nonneg zero_lt_one (mul_nonneg hε.le hw)) hε, one_mul,
     mul_comm]
   exact le_add_of_nonneg_left zero_le_one
+
+/-- A quotient with positive denominator `q` is bounded by `c` in absolute value as soon as its
+numerator is bounded by `c * q`. -/
+theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
+  rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
+  exact h
 
 end TauCeti
 

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import Mathlib.Analysis.Normed.Group.Quotient
@@ -122,7 +123,8 @@ theorem IsHorizontalMap.comp_left {D' : Π z : P, Submodule 𝕜 (TangentSpace K
 does not change whether a map is horizontal. -/
 theorem isHorizontalMap_comp_diffeomorph_iff (φ : P ≃ₘ^n⟮K, J⟯ N) (hn : n ≠ 0) :
     IsHorizontalMap K D (f ∘ φ) ↔ IsHorizontalMap J D f := by
-  simp only [IsHorizontalMap, φ.range_mfderiv_comp_diffeomorph hn, Function.comp_apply]
+  simp only [IsHorizontalMap,
+    fun x ↦ (φ.isLocalDiffeomorph x).range_mfderiv_comp (I' := I) (g := f) hn, Function.comp_apply]
   refine ⟨fun h y ↦ ?_, fun h x ↦ h (φ x)⟩
   obtain ⟨x, rfl⟩ := φ.surjective y
   exact h x

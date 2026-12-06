@@ -54,6 +54,8 @@ instance).
   dependence on the connections through their difference tensors.
 * `CovariantDerivative.contMDiff_continuousAlternatingMap`: the covariant derivative of a smooth
   section is a smooth section of `Hom(TM, ⋀^ι(V, W))`.
+* `CovariantDerivative.continuousAlternatingMap_apply_update_apply`: if `A` intertwines parallel
+  endomorphisms `J_V` of `V` and `J_W` of `W` in every slot near `x`, so does `∇_v A` at `x`.
 
 ## Implementation notes
 
@@ -77,7 +79,7 @@ public section
 noncomputable section
 
 open Bundle FiberBundle Function
-open scoped ContDiff Manifold
+open scoped ContDiff Manifold Topology
 
 namespace CovariantDerivative
 
@@ -304,6 +306,33 @@ theorem continuousAlternatingMap_apply_sub_continuousAlternatingMap_apply [Decid
     hA.toContinuousMultilinearMap_bundle v u
 
 end Difference
+
+/-- **The induced connection on alternating maps preserves intertwining sections.** Let `J_V` and
+`J_W` be endomorphisms of `V` and `W` that commute with the connections at `x`, with `J_V`
+differentiable at `x`. If a section `A` of the bundle of continuous alternating maps,
+differentiable at `x`, satisfies `A(u₁, …, J_V uᵢ, …, uₖ) = J_W A(u₁, …, uₖ)` in every slot near
+`x`, then so does its covariant derivative `∇_v A` at `x`. -/
+theorem continuousAlternatingMap_apply_update_apply [DecidableEq ι]
+    {JV : Π x : M, V x →L[𝕜] V x} {JW : Π x : M, W x →L[𝕜] W x}
+    {A : Π x : M, V x [⋀^ι]→L[𝕜] W x} {x : M}
+    (hA : MDifferentiableAt I (I.prod 𝓘(𝕜, F [⋀^ι]→L[𝕜] G))
+      (fun y ↦ TotalSpace.mk' (F [⋀^ι]→L[𝕜] G) (E := fun z ↦ V z [⋀^ι]→L[𝕜] W z) y (A y)) x)
+    (hJV : MDiffAt (fun y ↦ TotalSpace.mk' (F →L[𝕜] F)
+      (E := fun z ↦ V z →L[𝕜] V z) y (JV y)) x)
+    (hcovV : ∀ {s : Π x : M, V x}, MDiffAt (T% s) x → ∀ v : TangentSpace I x,
+      covV (fun y ↦ JV y (s y)) x v = JV x (covV s x v))
+    (hcovW : ∀ {t : Π x : M, W x}, MDiffAt (T% t) x → ∀ v : TangentSpace I x,
+      covW (fun y ↦ JW y (t y)) x v = JW x (covW t x v))
+    (hAJ : ∀ᶠ y in 𝓝 x, ∀ (u : ι → V y) (i : ι), A y (update u i (JV y (u i))) = JW y (A y u))
+    (v : TangentSpace I x) (u : ι → V x) (i : ι) :
+    covV.continuousAlternatingMap ι covW A x v (update u i (JV x (u i))) =
+      JW x (covV.continuousAlternatingMap ι covW A x v u) := by
+  have h := toContinuousMultilinearMap_continuousAlternatingMap_apply covV covW hA v
+  have key := continuousMultilinearMap_apply_update_apply covV covW
+    (A := fun y ↦ (A y).toContinuousMultilinearMap) hA.toContinuousMultilinearMap_bundle hJV
+    hcovV hcovW (by simpa using hAJ) v u i
+  rw [← h] at key
+  simpa using key
 
 end General
 

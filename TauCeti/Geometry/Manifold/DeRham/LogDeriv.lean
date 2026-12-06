@@ -8,9 +8,12 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.HomologyPeriod
 public import TauCeti.Geometry.Manifold.DifferentialForm.LogDeriv
 -- Private: the endpoint-ratio identity of winding numbers, the injectivity of integer
--- multiples of `2πi` and the base points of path components are used only inside proofs.
+-- multiples of `2πi`, the base points of path components, the values of constant smooth maps and
+-- the closed `0`-forms are used only inside proofs.
 import TauCeti.Analysis.Complex.WindingNormalization
 import TauCeti.Analysis.Contour.Winding.AbsolutelyContinuous.Basic
+import TauCeti.Geometry.Manifold.DeRham.DegreeZero
+import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Topology.Connected.PathConnected
 
 /-!
@@ -89,6 +92,22 @@ connected manifold the kernel of `dlog` itself is the constants
 * `TauCeti.deRhamCohomology.circlePeriodLattice`: the lattice `2π H¹(M; ℤ)` of de Rham classes
   with periods in `2πℤ`, which by `TauCeti.deRhamCohomology.mk_mem_circlePeriodLattice_iff` are
   the classes of the real logarithmic derivatives.
+* `TauCeti.circlePeriodHom_const`, `TauCeti.circlePeriodHom_circleExp`: constant maps and the
+  maps `exp (i f)` have trivial periods; `ContMDiffMap.eq_zero_of_circleExp_eq_one`: on a
+  preconnected manifold, `exp (i f) = 1` forces `f = 0` once `f` vanishes at one point.
+* `ContMDiffMap.circleLogDerivClass`: the de Rham class of `-i dlog u`. It turns products into sums
+  (`ContMDiffMap.circleLogDerivClass_mul`, `ContMDiffMap.circleLogDerivClass_prod`,
+  `ContMDiffMap.circleLogDerivClass_zpow`), vanishes on the maps `exp (i f)`
+  (`ContMDiffMap.circleLogDerivClass_circleExp`), and its periods are `2π` times those of `u`
+  (`TauCeti.deRhamCohomology.homologyPeriod_circleLogDerivClass`), so it vanishes exactly when the
+  periods of `u` do (`ContMDiffMap.circleLogDerivClass_eq_zero_iff`). The classes of `-i dlog u`
+  are exactly the lattice `2π H¹(M; ℤ)`
+  (`ContMDiffMap.circleLogDerivClass_mem_circlePeriodLattice`,
+  `TauCeti.deRhamCohomology.mem_circlePeriodLattice_iff_exists_circleLogDerivClass_eq`).
+* `TauCeti.circleLogDerivClassHom`: the action `u ↦ [-i dlog u]` of the gauge group on the first
+  de Rham cohomology, with kernel the kernel of the period map
+  (`TauCeti.ker_circleLogDerivClassHom`) and image the lattice `2π H¹(M; ℤ)`
+  (`TauCeti.range_circleLogDerivClassHom`).
 
 ## References
 
@@ -129,14 +148,12 @@ theorem exp_pathIntegral_mlogDeriv {u : M → ℂ} (hu : ContMDiff I 𝓘(ℝ, �
     rw [pathIntegral_def]
     refine intervalIntegral.integral_congr fun t _ ↦ ?_
     rw [mlogDeriv_apply, (hd t).deriv, sub_zero, Function.comp_apply]
-  have hcont : ContinuousOn (u ∘ γ) (uIcc a b) := hc.continuous.continuousOn
-  have hii := Contour.intervalIntegrable_inv_sub_mul_deriv hcont hu₀
-    (hc.continuous_deriv_one.intervalIntegrable a b)
   have hac : AbsolutelyContinuousOnInterval (u ∘ γ) a b :=
     (hc.contDiffOn (s := uIcc a b)).absolutelyContinuousOnInterval
-  have he := hac.exp_two_pi_I_mul_windingNumber (z := 0) fun ⟨t, ht, h⟩ ↦ hu₀ t ht h
-  rw [Contour.windingNumber_eq_integral_of_avoidance hcont hu₀ hii, ← mul_assoc,
-    mul_inv_cancel₀ two_pi_I_ne_zero, one_mul] at he
+  have hw : (0 : ℂ) ∉ (u ∘ γ) '' uIcc a b := fun ⟨t, ht, h⟩ ↦ hu₀ t ht h
+  have he := hac.exp_two_pi_I_mul_windingNumber hw
+  rw [hac.windingNumber_eq_integral hw, ← mul_assoc, mul_inv_cancel₀ two_pi_I_ne_zero,
+    one_mul] at he
   rw [hint, he, sub_zero, sub_zero, Function.comp_apply, Function.comp_apply]
 
 /-- **The periods of `dlog u` lie in `2πiℤ`.** The integral of the logarithmic derivative of a
@@ -430,6 +447,31 @@ theorem circlePeriodHom_eq_one_iff {u : C^∞⟮I, M; 𝓡 1, Circle⟯} :
     (ofRealCLM.contDiff.mul contDiff_const).contMDiff.comp (hf.of_le (by simp))
   exact homologyPeriodHom_mlogDeriv_eq_zero_of_eq_exp hg fun x ↦ by rw [huf x, Circle.coe_exp]
 
+/-- A constant circle-valued map has trivial periods. -/
+@[simp]
+theorem circlePeriodHom_const (z : Circle) :
+    circlePeriodHom I M (ContMDiffMap.const z) = 1 :=
+  circlePeriodHom_eq_one_iff.mpr
+    ⟨fun _ ↦ Complex.arg z, contMDiff_const, fun x ↦ by
+      rw [ContMDiffMap.const_apply, Circle.exp_arg]⟩
+
+/-- The map `exp (i f)` of a smooth real function `f` has trivial periods. -/
+@[simp]
+theorem circlePeriodHom_circleExp (f : C^∞⟮I, M; ℝ⟯) : circlePeriodHom I M f.circleExp = 1 :=
+  circlePeriodHom_eq_one_iff.mpr ⟨f, f.contMDiff, f.circleExp_apply⟩
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- On a preconnected manifold, `exp (i f) = 1` for a smooth real function `f` vanishing at one
+point only when `f = 0`: the function `f` takes values in `2πℤ`, so it is locally constant. -/
+theorem _root_.ContMDiffMap.eq_zero_of_circleExp_eq_one [PreconnectedSpace M] {f : C^∞⟮I, M; ℝ⟯}
+    (hf : f.circleExp = 1) {x₀ : M} (hx₀ : f x₀ = 0) : f = 0 := by
+  have hd := congrArg ContMDiffMap.circleLogDeriv hf
+  rw [ContMDiffMap.circleLogDeriv_circleExp, ContMDiffMap.circleLogDeriv_one,
+    ← mem_closedForms_iff_mextDerivₗ_eq_zero, mem_closedForms_zero_iff] at hd
+  simp only [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply] at hd
+  ext x
+  rw [hd.apply_eq_of_preconnectedSpace x x₀, hx₀, ContMDiffMap.coe_zero, Pi.zero_apply]
+
 /-- **Closed forms with periods in `2πiℤ` on singular homology are logarithmic derivatives.** A
 closed `C^r` complex `1`-form `φ` (`1 ≤ r`) whose integrals over singular `1`-cycles lie in `2πiℤ`
 is the logarithmic derivative of a nowhere-vanishing `C^r` function `u` taking the value `1` in
@@ -573,6 +615,161 @@ theorem mk_mem_circlePeriodLattice_iff {a : closedForms I M 1} :
   refine ⟨fun h ↦ exists_circleLogDeriv_eq ((mem_closedForms I a.val).mp a.property) h,
     fun ⟨u, hu⟩ z ↦ ⟨_, hu ▸ u.homologyPeriodHom_circleLogDeriv z⟩⟩
 
+/-! ### The classes of the real logarithmic derivatives -/
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The **class of the real logarithmic derivative** `-i dlog u` of a smooth circle-valued map, in
+the first de Rham cohomology. A gauge transformation `u` changes the closed part of a connection
+form `i b` on a Hermitian line bundle by a multiple of `-i dlog u`, so its harmonic part by a
+multiple of this class. -/
+def _root_.ContMDiffMap.circleLogDerivClass (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    deRhamCohomology I M 1 :=
+  mk I 1 ⟨u.circleLogDeriv, (mem_closedForms I _).mpr u.mextDeriv_circleLogDeriv⟩
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The class of `-i dlog u` is the de Rham class of the closed form `-i dlog u`. -/
+theorem _root_.ContMDiffMap.circleLogDerivClass_def (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    u.circleLogDerivClass =
+      mk I 1 ⟨u.circleLogDeriv, (mem_closedForms I _).mpr u.mextDeriv_circleLogDeriv⟩ := by
+  rw [ContMDiffMap.circleLogDerivClass]
+
+/-- The periods of the class of `-i dlog u` are `2π` times the periods of `u`. -/
+@[simp]
+theorem homologyPeriod_circleLogDerivClass (u : C^∞⟮I, M; 𝓡 1, Circle⟯)
+    (c : ((singularChains ℤ).obj (.of M)).homology 1) :
+    homologyPeriod u.circleLogDerivClass c = (circlePeriodHom I M u).toAdd c * (2 * π) := by
+  rw [ContMDiffMap.circleLogDerivClass_def, homologyPeriod_mk,
+    u.homologyPeriodHom_circleLogDeriv]
+
+/-- The class of `-i dlog u` vanishes exactly when `u` has trivial periods. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDerivClass_eq_zero_iff {u : C^∞⟮I, M; 𝓡 1, Circle⟯} :
+    u.circleLogDerivClass = 0 ↔ circlePeriodHom I M u = 1 := by
+  rw [← homologyPeriod_injective.eq_iff, map_zero, ← toAdd_eq_zero, AddMonoidHom.ext_iff,
+    AddMonoidHom.ext_iff]
+  simp [Real.pi_ne_zero]
+
+/-- The class of `-i dlog u` lies in the lattice `2π H¹(M; ℤ)`. -/
+theorem _root_.ContMDiffMap.circleLogDerivClass_mem_circlePeriodLattice
+    (u : C^∞⟮I, M; 𝓡 1, Circle⟯) : u.circleLogDerivClass ∈ circlePeriodLattice I M := by
+  rw [ContMDiffMap.circleLogDerivClass_def, mk_mem_circlePeriodLattice_iff]
+  exact ⟨u, rfl⟩
+
+/-- **The lattice `2π H¹(M; ℤ)` consists of the classes of `-i dlog u`.** A class lies in the
+lattice exactly when it is the class of the real logarithmic derivative of a smooth circle-valued
+map. -/
+theorem mem_circlePeriodLattice_iff_exists_circleLogDerivClass_eq {c : deRhamCohomology I M 1} :
+    c ∈ circlePeriodLattice I M ↔ ∃ u : C^∞⟮I, M; 𝓡 1, Circle⟯, u.circleLogDerivClass = c := by
+  refine ⟨fun hc ↦ ?_, fun ⟨u, hu⟩ ↦ hu ▸ u.circleLogDerivClass_mem_circlePeriodLattice⟩
+  obtain ⟨a, rfl⟩ := mk_surjective I 1 c
+  obtain ⟨u, hu⟩ := mk_mem_circlePeriodLattice_iff.mp hc
+  refine ⟨u, ?_⟩
+  rw [ContMDiffMap.circleLogDerivClass_def]
+  exact congrArg (mk I 1) (Subtype.ext hu)
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The class of `-i dlog (u v)` is the sum of the classes of `-i dlog u` and `-i dlog v`. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDerivClass_mul (u v : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    (u * v).circleLogDerivClass = u.circleLogDerivClass + v.circleLogDerivClass := by
+  rw [ContMDiffMap.circleLogDerivClass_def, ContMDiffMap.circleLogDerivClass_def,
+    ContMDiffMap.circleLogDerivClass_def, ← map_add]
+  congr 1
+  exact Subtype.ext (ContMDiffMap.circleLogDeriv_mul u v)
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- **The identity component acts trivially on classes.** The class of `-i dlog (exp (i f)) = df`
+vanishes. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDerivClass_circleExp (f : C^∞⟮I, M; ℝ⟯) :
+    f.circleExp.circleLogDerivClass = 0 := by
+  rw [ContMDiffMap.circleLogDerivClass_def, mk_eq_zero_iff]
+  simp only [ContMDiffMap.circleLogDeriv_circleExp, exactForms_succ]
+  exact LinearMap.mem_range_self _ _
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The class of `-i dlog` of a constant circle-valued map vanishes. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDerivClass_const (z : Circle) :
+    (ContMDiffMap.const z : C^∞⟮I, M; 𝓡 1, Circle⟯).circleLogDerivClass = 0 := by
+  rw [ContMDiffMap.circleLogDerivClass_def, mk_eq_zero_iff]
+  simp only [ContMDiffMap.circleLogDeriv_const]
+  exact zero_mem _
+
 end deRhamCohomology
+
+/-! ### The action of smooth circle-valued maps on classes -/
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+variable (I M) in
+/-- **The action of the gauge group on the first de Rham cohomology.** The homomorphism
+`u ↦ [-i dlog u]` from the group of smooth circle-valued maps to the first de Rham cohomology,
+written multiplicatively. Its kernel is the kernel of the period map
+(`TauCeti.ker_circleLogDerivClassHom`) and its image is the lattice `2π H¹(M; ℤ)`
+(`TauCeti.range_circleLogDerivClassHom`). -/
+def circleLogDerivClassHom :
+    C^∞⟮I, M; 𝓡 1, Circle⟯ →* Multiplicative (deRhamCohomology I M 1) :=
+  MonoidHom.mk' (fun u ↦ .ofAdd u.circleLogDerivClass) fun u v ↦ by
+    rw [ContMDiffMap.circleLogDerivClass_mul, ofAdd_add]
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+@[simp]
+theorem circleLogDerivClassHom_apply (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    circleLogDerivClassHom I M u = .ofAdd u.circleLogDerivClass := by
+  rw [circleLogDerivClassHom, MonoidHom.mk'_apply]
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+private theorem toAdd_circleLogDerivClassHom_apply (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    (circleLogDerivClassHom I M u).toAdd = u.circleLogDerivClass := by
+  rw [circleLogDerivClassHom_apply, toAdd_ofAdd]
+
+/-- The kernel of `u ↦ [-i dlog u]` is the kernel of the period map: the class vanishes exactly
+when the periods do. -/
+theorem ker_circleLogDerivClassHom :
+    (circleLogDerivClassHom I M).ker = (circlePeriodHom I M).ker := by
+  ext u
+  rw [MonoidHom.mem_ker, MonoidHom.mem_ker, circleLogDerivClassHom_apply, ofAdd_eq_one,
+    ContMDiffMap.circleLogDerivClass_eq_zero_iff]
+
+/-- **The image of `u ↦ [-i dlog u]` is the lattice `2π H¹(M; ℤ)`.** -/
+theorem range_circleLogDerivClassHom :
+    (circleLogDerivClassHom I M).range = (deRhamCohomology.circlePeriodLattice I M).toSubgroup := by
+  ext c
+  rw [MonoidHom.mem_range, Multiplicative.mem_toSubgroup,
+    deRhamCohomology.mem_circlePeriodLattice_iff_exists_circleLogDerivClass_eq]
+  simp only [circleLogDerivClassHom_apply]
+  exact exists_congr fun u ↦ ⟨fun h ↦ by rw [← h, toAdd_ofAdd], fun h ↦ by rw [h, ofAdd_toAdd]⟩
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The class of `-i dlog 1` vanishes. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDerivClass_one :
+    (1 : C^∞⟮I, M; 𝓡 1, Circle⟯).circleLogDerivClass = 0 := by
+  rw [← toAdd_circleLogDerivClassHom_apply, map_one, toAdd_one]
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The class of `-i dlog u⁻¹` is the negative of the class of `-i dlog u`. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDerivClass_inv (u : C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    u⁻¹.circleLogDerivClass = -u.circleLogDerivClass := by
+  rw [← toAdd_circleLogDerivClassHom_apply, map_inv, toAdd_inv,
+    toAdd_circleLogDerivClassHom_apply]
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The class of `-i dlog (u ^ k)` is `k` times the class of `-i dlog u`. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDerivClass_zpow (u : C^∞⟮I, M; 𝓡 1, Circle⟯) (k : ℤ) :
+    (u ^ k).circleLogDerivClass = k • u.circleLogDerivClass := by
+  rw [← toAdd_circleLogDerivClassHom_apply, map_zpow, toAdd_zpow,
+    toAdd_circleLogDerivClassHom_apply]
+
+omit [FiniteDimensional ℝ E] [T2Space M] in
+/-- The class of `-i dlog` of a finite product is the sum of the classes. -/
+@[simp]
+theorem _root_.ContMDiffMap.circleLogDerivClass_prod {ι : Type*} (s : Finset ι)
+    (u : ι → C^∞⟮I, M; 𝓡 1, Circle⟯) :
+    (∏ i ∈ s, u i).circleLogDerivClass = ∑ i ∈ s, (u i).circleLogDerivClass := by
+  rw [← toAdd_circleLogDerivClassHom_apply, map_prod, toAdd_prod]
+  simp only [toAdd_circleLogDerivClassHom_apply]
 
 end TauCeti

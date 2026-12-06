@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -20,7 +21,8 @@ import Mathlib.Order.Interval.Finset.Nat
 Mathlib's `YoungDiagram.rowLens` records the lengths of the rows of a Young diagram.  This file
 counts the cells of a diagram row by row: the first `k` row lengths sum to the number of cells
 lying in the first `k` rows, whether those lengths are summed as
-`∑ i ∈ Finset.range k, μ.rowLen i` or as `(μ.rowLens.take k).sum`.  Read as a multiset, the row
+`∑ i ∈ Finset.range k, μ.rowLen i` or as `(μ.rowLens.take k).sum`, and each further row adds
+its length to the partial sum (`YoungDiagram.sum_take_succ_rowLens`).  Read as a multiset, the row
 lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens`), so sums and
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
@@ -87,6 +89,11 @@ theorem rowLen_eq_zero_iff {μ : YoungDiagram} {i : ℕ} : μ.rowLen i = 0 ↔ �
 theorem lt_colLen_zero_of_mem {μ : YoungDiagram} {i j : ℕ} (h : (i, j) ∈ μ) :
     i < μ.colLen 0 :=
   mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le j) h)
+
+/-- If the first row has length at most `d`, every cell has column index less than `d`. -/
+theorem snd_lt_of_rowLen_zero_le_of_mem {μ : YoungDiagram} {d : ℕ}
+    (hμ : μ.rowLen 0 ≤ d) {i j : ℕ} (h : (i, j) ∈ μ) : j < d :=
+  (mem_iff_lt_rowLen.mp h).trans_le ((μ.rowLen_anti 0 i (Nat.zero_le _)).trans hμ)
 
 /-- The empty Young diagram has no cells, so every row of it is empty. -/
 @[simp]
@@ -169,6 +176,13 @@ theorem card_eq_sum_range_rowLen (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0
   refine (congrArg Finset.card (Finset.filter_true_of_mem fun c hc => ?_)).symm
   exact (lt_colLen_zero_of_mem hc).trans_le hN
 
+/-- The sum of the column lengths of a Young diagram over any `k ≥ μ.rowLen 0` equals `μ.card`. -/
+theorem sum_colLen_eq_card (μ : YoungDiagram) {k : ℕ} (hk : μ.rowLen 0 ≤ k) :
+    ∑ j : Fin k, μ.colLen j = μ.card := by
+  rw [Fin.sum_univ_eq_sum_range, ← μ.card_transpose,
+    card_eq_sum_range_rowLen μ.transpose (by simpa using hk)]
+  simp only [rowLen_transpose]
+
 /-- **The cells of a Young diagram carrying a given property, counted row by row.**  The range of
 summation is any range of rows containing all of them, as in
 `YoungDiagram.card_eq_sum_range_rowLen`; a row past the last one contributes nothing, being
@@ -212,6 +226,14 @@ theorem sum_take_rowLens_eq_card_filter_fst (μ : YoungDiagram) (k : ℕ) :
   -- a sum over `List.range` is a sum over `Finset.range`, read through `Multiset.range`
   rw [Finset.sum_eq_multiset_sum, Finset.range_val, ← Multiset.coe_range, Multiset.map_coe,
     Multiset.sum_coe]
+
+/-- The first `r + 1` row lengths sum to the first `r` plus the length of row `r`. Past the last
+row both sides are the size of the diagram, so no bound on `r` is needed. -/
+theorem sum_take_succ_rowLens (μ : YoungDiagram) (r : ℕ) :
+    (μ.rowLens.take (r + 1)).sum = (μ.rowLens.take r).sum + μ.rowLen r := by
+  rw [sum_take_rowLens_eq_card_filter_fst, sum_take_rowLens_eq_card_filter_fst,
+    ← sum_range_rowLen_eq_card_filter_fst, ← sum_range_rowLen_eq_card_filter_fst,
+    Finset.sum_range_succ]
 
 /-- The cells of a Young diagram lying in a fixed column and in one of the first `k` rows are the
 top `min k (colLen j)` cells of that column. -/

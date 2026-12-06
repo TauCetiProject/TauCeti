@@ -63,7 +63,6 @@ theorem isPrimitiveRoot_omegaUnit_neg_one_zero : IsPrimitiveRoot (omegaUnit (0 :
     have hexp : 4 = 2 * 2 := by norm_num
     rw [hexp, pow_mul, hsq]
     norm_num
-  have : Fact (Nat.Prime 2) := ⟨Nat.prime_two⟩
   have h₂prime : ¬ w ^ 2 ^ 1 = 1 := by simpa using h₂
   have h₄prime : w ^ 2 ^ (1 + 1) = 1 := by simpa using h₄
   simpa using orderOf_eq_prime_pow (p := 2) (n := 1) h₂prime h₄prime

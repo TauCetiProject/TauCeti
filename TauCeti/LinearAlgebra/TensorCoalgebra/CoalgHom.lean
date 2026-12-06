@@ -21,10 +21,10 @@ composing with the projection `Tᶜ(N) ⟶ N` onto single letters.  As a bijecti
 `LinearMap.IsConilpotent.coalgHomEquiv`.
 
 That a coalgebra morphism is *determined* by its Taylor components is an induction along the
-conilpotence filtration, exactly as for coderivations.  That *every* family `f` of components
-occurs is the Taylor expansion `coalgHom f`, which sends a word `x₁ ⋯ xₙ` to the sum, over all
-ways of cutting it into consecutive nonempty blocks `B₁ ⋯ B_k`, of the word
-`f(B₁) ⋯ f(B_k)`.  It is built recursively by splitting off the first block,
+conilpotence filtration.  That *every* family `f` of components occurs is the Taylor expansion
+`coalgHom f`, which sends a word `x₁ ⋯ xₙ` to the sum, over all ways of cutting it into
+consecutive nonempty blocks `B₁ ⋯ B_k`, of the word `f(B₁) ⋯ f(B_k)`.  It is built recursively
+by splitting off the first block,
 `coalgHom f (x₁ ⋯ xₙ) = f(x₁ ⋯ xₙ) + ∑_{0 < d < n} f(x₁ ⋯ x_d) · coalgHom f (x_{d+1} ⋯ xₙ)`,
 where `·` prepends a letter to a word (`ReducedTensorWords.prepend`).  Deconcatenating a
 prepended word either separates the new letter or cuts the remaining word, which is what makes the

@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.W1p.Basic
+import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Convex.Lipschitz
 import TauCeti.Analysis.Sobolev.Leibniz
 import TauCeti.Analysis.Sobolev.WeakDeriv.Lipschitz
 import TauCeti.Topology.EMetricSpace.Lipschitz
@@ -20,6 +22,9 @@ Rademacher's theorem, and its derivative is its weak derivative. Hence:
   lie in `Lᵖ(Ω)`, then `G` is represented by an element of `W^{1,p}(Ω)` with weak gradient `∇G`.
 * `TauCeti.W1p.exists_value_gradient_ae_eq_of_lipschitzOnWith`: in particular a bounded Lipschitz
   function on a set `Ω` of finite measure is represented by an element of `W^{1,p}(Ω)`.
+* `TauCeti.W1p.exists_value_gradient_ae_eq_of_finite_closed_cover`: a function with a common
+  Lipschitz bound on each member of a finite closed cover of a bounded `Ω`, such as a continuous
+  piecewise polynomial on a mesh, is represented by an element of `W^{1,p}(Ω)`.
 * `TauCeti.W1p.gradient_ae_eq_of_locallyLipschitzOn`: conversely, if the value of
   `u ∈ W^{1,p}(Ω)` agrees almost everywhere on `Ω` with a function `G` that is locally Lipschitz
   on `Ω`, then the weak gradient of `u` is the classical gradient `∇G`.
@@ -74,6 +79,34 @@ theorem W1p.exists_value_gradient_ae_eq_of_lipschitzOnWith {G : E → ℝ} {K : 
     (MemLp.of_bound hgm.aestronglyMeasurable K (hΩ.mono fun x hx => ?_))
   rw [_root_.gradient, LinearIsometryEquiv.norm_map]
   exact norm_fderiv_le_of_lipschitzOn ℝ (Omega.isOpen.mem_nhds hx) hG
+
+/-- **A function Lipschitz on the pieces of a finite closed cover is a Sobolev function.** Let
+`Ω` be bounded and covered by finitely many closed sets `C i`, on each of which `G` is
+`K`-Lipschitz. Then `G` is represented by an element of `W^{1,p}(Ω)` whose weak gradient is the
+classical gradient `∇G`. No condition across the common boundaries of the pieces is needed beyond
+`G` being a single function on their union. -/
+theorem W1p.exists_value_gradient_ae_eq_of_finite_closed_cover {ι : Type*} [Finite ι]
+    (C : ι → Set E) (hC : ∀ i, IsClosed (C i)) {G : E → ℝ} {K : ℝ≥0}
+    (hG : ∀ i, LipschitzOnWith K G (C i)) (hb : Bornology.IsBounded (Omega : Set E))
+    (hΩ : (Omega : Set E) ⊆ ⋃ i, C i) :
+    ∃ u : W1p mu Omega p, W1p.value u =ᵐ[mu.restrict Omega] G ∧
+      W1p.gradient u =ᵐ[mu.restrict Omega] ∇ G := by
+  have hΩm : MeasurableSet (Omega : Set E) := Omega.isOpen.measurableSet
+  have hint : (Omega : Set E) ⊆ interior (⋃ i, C i) := interior_maximal hΩ Omega.isOpen
+  have hloc : LocallyLipschitzOn Omega G :=
+    (locallyLipschitzOn_interior_of_finite_closed_cover C hC hG).mono hint
+  have : IsFiniteMeasure (mu.restrict Omega) := isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  -- `G` is continuous on the compact set `(⋃ i, C i) ∩ closure Ω`, hence bounded on `Ω`.
+  obtain ⟨M, hM⟩ := (hb.isCompact_closure.inter_left (isClosed_iUnion_of_finite hC))
+    |>.exists_bound_of_continuousOn <| ((locallyFinite_of_finite C).continuousOn_iUnion hC
+      fun i => (hG i).continuousOn).mono Set.inter_subset_left
+  refine W1p.exists_value_gradient_ae_eq_of_locallyLipschitzOn hloc
+    (MemLp.of_bound (hloc.continuousOn.aestronglyMeasurable hΩm) M ?_)
+    (MemLp.of_bound (measurable_gradient G).aestronglyMeasurable K ?_) <;>
+    filter_upwards [ae_restrict_mem hΩm] with x hx
+  · exact hM x ⟨hΩ hx, subset_closure hx⟩
+  · rw [_root_.gradient, LinearIsometryEquiv.norm_map]
+    exact norm_fderiv_le_of_finite_closed_cover C hC hG (hint hx)
 
 /-- **The weak gradient of a locally Lipschitz representative is its classical gradient.** If the
 value of `u ∈ W^{1,p}(Ω)` agrees almost everywhere on `Ω` with a function `G` that is locally

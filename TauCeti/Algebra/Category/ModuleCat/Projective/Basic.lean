@@ -6,18 +6,27 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Projective
+public import Mathlib.RingTheory.Finiteness.Defs
+import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Categorical and module projectivity
 
 A module that is projective as an object of `ModuleCat` and receives a surjection from a
 projective module is a projective module. No smallness assumption on the ring is needed: the
-splitting of the surjection is produced by the lifting property of the object itself.
+splitting of the surjection is produced by the lifting property of the object itself. Likewise a
+retract in `ModuleCat` of a finitely generated or projective module is finitely generated or
+projective, without smallness assumptions. A module linearly equivalent to the ring is projective
+as an object of `ModuleCat`.
 
 ## Main results
 
 * `LinearMap.moduleProjective_of_projective_of_surjective`: categorical projectivity of a module
   that is the image of a projective module gives `Module.Projective`.
+* `CategoryTheory.Retract.moduleFinite`, `CategoryTheory.Retract.moduleProjective`: a retract of a
+  finitely generated, respectively projective, module is finitely generated, respectively
+  projective.
+* `ModuleCat.projective_of_linearEquiv`: a module linearly equivalent to the ring is projective.
 -/
 
 public section
@@ -40,3 +49,23 @@ theorem LinearMap.moduleProjective_of_projective_of_surjective {P M : Type v}
   have hs : s ≫ ModuleCat.ofHom f = 𝟙 (ModuleCat.of R M) := Projective.factorThru_comp _ _
   exact Module.Projective.of_split s.hom f
     (by ext x; simpa using ConcreteCategory.congr_hom hs x)
+
+namespace CategoryTheory.Retract
+
+/-- A retract of a finitely generated module is finitely generated. -/
+theorem moduleFinite {M N : ModuleCat.{v} R} (h : Retract M N) [Module.Finite R N] :
+    Module.Finite R M :=
+  .of_surjective h.r.hom ((ModuleCat.epi_iff_surjective _).1 inferInstance)
+
+/-- A retract of a projective module is projective. -/
+theorem moduleProjective {M N : ModuleCat.{v} R} (h : Retract M N) [Module.Projective R N] :
+    Module.Projective R M :=
+  .of_split h.i.hom h.r.hom (by rw [← ModuleCat.hom_comp, h.retract, ModuleCat.hom_id])
+
+end CategoryTheory.Retract
+
+/-- A module linearly equivalent to its ring of scalars is projective as an object of `ModuleCat`:
+the preimage of `1` is a basis. -/
+theorem ModuleCat.projective_of_linearEquiv {M : ModuleCat.{u} R} (e : M ≃ₗ[R] R) :
+    Projective M :=
+  ModuleCat.projective_of_free ((Module.Basis.singleton Unit R).map e.symm)

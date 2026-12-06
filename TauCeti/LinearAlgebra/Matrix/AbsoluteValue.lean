@@ -61,6 +61,7 @@ bounded entrywise.
   `abv A.det ≤ n! · ∏ i, b i` and `abv A.det ≤ n! · ∏ j, b j`.
 * `Matrix.abs_mul_apply_le` and `Matrix.abs_adjugate_apply_le`: entrywise bounds on `|·|` for a
   product of two matrices and for the adjugate of a square matrix.
+* `Matrix.abs_mulVec_le`: the entrywise triangle inequality `|A *ᵥ v| ≤ |A| *ᵥ |v|`.
 * `Matrix.exists_abs_apply_le` and `Matrix.exists_abs_mul_mul_apply_le`: a finite matrix is
   bounded entrywise, and fixed factors on both sides preserve the entrywise boundedness of a
   family of matrices.
@@ -204,6 +205,13 @@ theorem abs_mul_apply_le {l m o : Type*} [Fintype m] {A : Matrix l m S} {B : Mat
         rw [abs_mul]
         exact mul_le_mul (hA i k) (hB k j) (abs_nonneg _) ((abs_nonneg _).trans (hA i k))
     _ = Fintype.card m * (C * D) := by simp
+
+/-- The entrywise triangle inequality for a matrix–vector product: `|A v| ≤ |A| |v|`, that is,
+`|(A *ᵥ v) i| ≤ ∑ j, |A i j| |v j|` for every `i`. -/
+theorem abs_mulVec_le {l m : Type*} [Fintype m] (A : Matrix l m S) (v : m → S) :
+    |A *ᵥ v| ≤ A.map abs *ᵥ |v| := fun i ↦ by
+  simpa only [Pi.abs_apply, mulVec, dotProduct, map_apply, abs_mul] using
+    abs_sum_le_sum_abs (fun j ↦ A i j * v j) univ
 
 /-- A matrix with finitely many rows and columns is bounded entrywise in absolute value. -/
 theorem exists_abs_apply_le {l m : Type*} [Finite l] [Finite m] (A : Matrix l m S) :

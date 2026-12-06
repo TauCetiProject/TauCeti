@@ -275,7 +275,6 @@ abbrev restrictPuncturedQuotient {A : Type u} [CommRing A] [IsLocalRing A] (I : 
     [IsLocalRing (A ⧸ I)] :
     TauCeti.FiniteEtaleScheme (puncturedSpectrum A).toScheme ⥤
       TauCeti.FiniteEtaleScheme (puncturedSpectrum (A ⧸ I)).toScheme :=
-  pullbackPunctured (radical_map_maximalIdeal_of_surjective
-    (Ideal.Quotient.algebraMap_eq I ▸ Ideal.Quotient.mk_surjective))
+  pullbackPunctured (radical_map_maximalIdeal_quotient I)
 
 end TauCeti.IsLocalRing

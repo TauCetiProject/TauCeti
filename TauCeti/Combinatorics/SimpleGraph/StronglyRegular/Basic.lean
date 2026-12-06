@@ -18,12 +18,11 @@ A finite simple graph `G` with adjacency matrix `A` is strongly regular with par
 `A² = (ℓ - μ) A + (k - μ) I + μ J`, where `J` is the all-ones matrix. Since the `(v, w)` entry of
 `A²` counts the common neighbours of `v` and `w`, an identity `A² = a A + b I + c J` says that
 every degree is `b + c`, that adjacent vertices have `a + c` common neighbours and that distinct
-nonadjacent vertices have `c`. This file proves this dictionary and the parameter inequalities
-that hold away from the complete and the edgeless graphs.
+nonadjacent vertices have `c`. This file proves this dictionary and bounds on the parameters.
 
 Mathlib's `SimpleGraph.IsSRGWith` admits the complete graph (with every `μ`) and the edgeless
-graph (with every `ℓ`); the matrix equation and its converse hold in these cases as well, while
-the parameter bounds exclude them by hypothesis.
+graph (with every `ℓ`). The matrix equation and its converse hold in these cases as well; the
+parameter bounds specify separately when a nonadjacent pair, an edge, or just a vertex is needed.
 
 ## Main results
 
@@ -37,10 +36,22 @@ the parameter bounds exclude them by hypothesis.
   characteristic zero.
 * `SimpleGraph.IsSRGWith.le_of_ne_top`, `SimpleGraph.IsSRGWith.lt_of_ne_bot`: `μ ≤ k` when `G` is
   not complete, and `ℓ < k` when `G` has an edge.
+* `SimpleGraph.IsSRGWith.two_mul_sub_add_two_le_of_ne_top` and
+  `SimpleGraph.IsSRGWith.two_mul_sub_le`: the complement’s adjacent parameter does not truncate
+  when the graph is not complete, and the outer subtraction in its nonadjacent parameter
+  `n - (2 * k - ℓ)` does not truncate when the graph has a vertex. The inner subtraction does
+  not truncate exactly when `ℓ ≤ 2 * k`, which is guaranteed if the graph has an edge.
+* `SimpleGraph.IsSRGWith.succ_le_card`: `k + 1 ≤ n` when the graph has a vertex.
 * `SimpleGraph.IsSRGWith.ne_bot`: a strongly regular graph with `0 < μ` that is not complete has
   an edge.
+* `SimpleGraph.IsSRGWith.connected_iff`: a strongly regular graph that is not complete is
+  connected exactly when `0 < μ`.
 * `SimpleGraph.IsSRGWith.param_eq_cast`: the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ`
   with subtraction in a commutative ring.
+
+The connectedness criterion is adapted from `IsSRGWith.connected_iff` in the file
+`ASGT/StronglyRegularGraphsAndDesigns/Basic.lean` of the project lean-ASGT
+(https://github.com/bjbraams/lean-ASGT).
 
 ## References
 
@@ -140,6 +151,38 @@ theorem IsSRGWith.lt_of_ne_bot (h : G.IsSRGWith n k ℓ μ) (hbot : G ≠ ⊥) :
   rw [← h.of_adj v w hvw, ← h.regular v]
   exact hvw.card_commonNeighbors_lt_degree
 
+/-- If a strongly regular graph is not complete, then `2 * k - μ + 2 ≤ n`: a nonadjacent pair
+and the union of their neighborhoods are disjoint. This ensures that the adjacent common-neighbor
+parameter in `SimpleGraph.IsSRGWith.compl` does not truncate. -/
+theorem IsSRGWith.two_mul_sub_add_two_le_of_ne_top (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤) :
+    2 * k - μ + 2 ≤ n := by
+  classical
+  obtain ⟨a, b, hab, hnab⟩ := ne_top_iff_exists_not_adj.1 htop
+  have ha : a ∉ G.neighborFinset a ∪ G.neighborFinset b := by
+    simp [hnab, adj_comm]
+  have hb : b ∉ insert a (G.neighborFinset a ∪ G.neighborFinset b) := by
+    simp [hab.symm, hnab]
+  have hcard := Finset.card_lt_univ_of_notMem hb
+  rw [Finset.card_insert_of_notMem ha, h.card_neighborFinset_union_of_not_adj hab hnab,
+    h.card] at hcard
+  omega
+
+/-- In a strongly regular graph with a vertex, `2 * k - ℓ ≤ n`, so the outer subtraction in
+`n - (2 * k - ℓ)`, the nonadjacent common-neighbor parameter in `SimpleGraph.IsSRGWith.compl`,
+does not truncate. The inner subtraction does not truncate exactly when `ℓ ≤ 2 * k`, which
+follows from `SimpleGraph.IsSRGWith.lt_of_ne_bot` if the graph has an edge. -/
+theorem IsSRGWith.two_mul_sub_le (h : G.IsSRGWith n k ℓ μ) (v : V) : 2 * k - ℓ ≤ n := by
+  classical
+  by_cases hbot : G = ⊥
+  · subst G
+    have hk : k = 0 := by
+      rw [← h.regular v, degree_eq_zero]
+      exact IsIsolated.bot
+    simp only [hk, Nat.mul_zero, Nat.zero_sub, Nat.zero_le]
+  · obtain ⟨a, b, hab⟩ := ne_bot_iff_exists_adj.1 hbot
+    rw [← h.card_neighborFinset_union_of_adj hab, ← h.card]
+    exact Finset.card_le_univ _
+
 /-- A strongly regular graph with `0 < μ` that is not complete has an edge. -/
 theorem IsSRGWith.ne_bot (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (htop : G ≠ ⊤) : G ≠ ⊥ := by
   obtain ⟨v, w, hne, hvw⟩ := ne_top_iff_exists_not_adj.1 htop
@@ -148,6 +191,11 @@ theorem IsSRGWith.ne_bot (h : G.IsSRGWith n k ℓ μ) (hμ : 0 < μ) (htop : G �
     exact hμ
   exact ne_bot_iff_exists_adj.2 ⟨v, u, ((G.mem_commonNeighbors).1 hu).1⟩
 
+/-- A strongly regular graph with a vertex has at least `k + 1` vertices. -/
+theorem IsSRGWith.succ_le_card (h : G.IsSRGWith n k ℓ μ) (v : V) : k + 1 ≤ n := by
+  rw [← h.card, ← h.regular v]
+  exact G.degree_lt_card_verts v
+
 /-- **The parameter relation in a commutative ring.** For a strongly regular graph with at least
 one vertex, `k (k - ℓ - 1) = (n - k - 1) μ` with subtraction in any commutative ring, in
 particular in `ℤ` and `ℝ`. Mathlib's `SimpleGraph.IsSRGWith.param_eq` is the same relation with
@@ -155,7 +203,7 @@ truncated subtraction in `ℕ`. -/
 theorem IsSRGWith.param_eq_cast {R : Type*} [CommRing R] (h : G.IsSRGWith n k ℓ μ)
     (hn : 0 < n) : (k : R) * ((k : R) - ℓ - 1) = ((n : R) - k - 1) * μ := by
   obtain ⟨v⟩ : Nonempty V := by rw [← Fintype.card_pos_iff, h.card]; exact hn
-  have hkn : k + 1 ≤ n := h.card ▸ h.regular v ▸ G.degree_lt_card_verts v
+  have hkn : k + 1 ≤ n := h.succ_le_card v
   have hR : ((n : R) - k - 1) * μ = (((n - k - 1) * μ : ℕ) : R) := by
     push_cast [Nat.sub_sub, Nat.cast_sub hkn]
     ring
@@ -167,5 +215,28 @@ theorem IsSRGWith.param_eq_cast {R : Type*} [CommRing R] (h : G.IsSRGWith n k �
     push_cast [Nat.sub_sub, Nat.cast_sub hℓk]
     ring
   rw [hL, hR, h.param_eq G hn]
+
+/-- **Connectedness of a strongly regular graph.** A strongly regular graph that is not complete
+is connected exactly when `0 < μ`, that is, when two distinct nonadjacent vertices always have a
+common neighbour. -/
+theorem IsSRGWith.connected_iff (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤) :
+    G.Connected ↔ 0 < μ := by
+  obtain ⟨v, w, hne, hvw⟩ := ne_top_iff_exists_not_adj.1 htop
+  have hcn {a b : V} (hab : a ≠ b) (hna : ¬G.Adj a b) :
+      0 < μ ↔ Nonempty (G.commonNeighbors a b) := by
+    rw [← h.of_not_adj hab hna, Fintype.card_pos_iff]
+  refine ⟨fun hc ↦ ?_, fun hμ ↦ ?_⟩
+  · by_contra hμ
+    have key {a b : V} (p : G.Walk a b) : a = b ∨ G.Adj a b := by
+      induction p with
+      | nil => exact .inl rfl
+      | @cons a u b hau _ ih =>
+        rcases ih with rfl | hub
+        · exact .inr hau
+        by_contra! hab
+        exact hμ ((hcn hab.1 hab.2).2 ⟨⟨u, hau, hub.symm⟩⟩)
+    exact hvw ((key (hc v w).some).resolve_left hne)
+  · have : Nontrivial V := ⟨v, w, hne⟩
+    exact connected_iff_ediam_ne_top.2 (by simp [h.ediam_eq_two htop hμ.ne'])
 
 end SimpleGraph

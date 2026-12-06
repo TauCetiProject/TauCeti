@@ -54,7 +54,11 @@ fibres by the maps it induces (`CategoryTheory.CommSq.serreFiberLocalSystemMap`)
 isomorphism when the maps of fibres are weak homotopy equivalences, as for the base change of a
 Serre fibration. A linear map of coefficient modules likewise maps the local system of fibre
 homology with coefficients in one to that with coefficients in the other
-(`TauCeti.TopCat.serreFiberLocalSystemMapCoeff`).
+(`TauCeti.TopCat.serreFiberLocalSystemMapCoeff`). For a map `f` over the identity of `B`, the
+morphism of the local systems restricted to a subspace `C ⊆ B`
+(`TauCeti.TopCat.serreFiberLocalSystemOnMap`) acts on the fibre over each point of `C` by the map
+induced by `f`; these are the coefficient maps of the cellular chains of `C` under which the first
+page of the Serre spectral sequence is natural in `f`.
 
 ## Main definitions
 
@@ -68,6 +72,8 @@ homology with coefficients in one to that with coefficients in the other
   of Serre fibrations.
 * `TauCeti.TopCat.serreFiberLocalSystemMapCoeff`: the morphism of local systems induced by a map of
   coefficient modules.
+* `TauCeti.TopCat.serreFiberLocalSystemOnMap`: the morphism of the local systems restricted to a
+  subspace induced by a map of Serre fibrations over the base.
 
 ## Main results
 
@@ -183,13 +189,9 @@ theorem pullbackFiberTransport_eq_id (g : K ⟶ B) {k₀ k₁ : K} {b : B}
     (γ : Path k₀ k₁) (hγ : ∀ t, g (γ t) = b) (h₀ : g k₀ = b) (h₁ : g k₁ = b) :
     pullbackFiberTransport hp M n g h₀ h₁ = 𝟙 _ := by
   refine ((eq_pullbackFiberTransport_iff hp M n g h₀ h₁ _).2 ?_).symm
-  let H : _root_.TopCat.Homotopy (p.pullbackFiberι g h₁) (p.pullbackFiberι g h₀) :=
-    { toFun x := ⟨(γ (σ x.1), x.2.val), (hγ _).trans (x.2.property : p x.2.val = b).symm⟩
-      continuous_toFun := by fun_prop
-      map_zero_left x := Subtype.ext (by rw [TopCat.Hom.coe_pullbackFiberι_apply]; simp)
-      map_one_left x := Subtype.ext (by rw [TopCat.Hom.coe_pullbackFiberι_apply]; simp) }
   rw [Category.id_comp]
-  exact H.congr_homologyMap_singularChainComplexFunctor M n
+  exact ((p.pullbackFiberιHomotopy g γ hγ h₀ h₁).congr_homologyMap_singularChainComplexFunctor
+    M n).symm
 
 /-- **Transport is natural in maps of Serre fibrations.** For a commutative square from `p` to `p'`
 over `g_B : B ⟶ B'`, and a map `φ : K ⟶ K'` of contractible parameter spaces compatible with
@@ -356,9 +358,7 @@ theorem fiberHomologyTransport_refl (b : B) :
     fiberHomologyTransport hp M n (Path.refl b) = 𝟙 _ := by
   rw [fiberHomologyTransport_eq_pullbackFiberTransport]
   exact pullbackFiberTransport_eq_id hp M n (TopCat.pathEquiv.symm (Path.refl b)).hom (b := b)
-    ⟨⟨fun t ↦ TopCat.I.homeomorph.symm t, by fun_prop⟩,
-      TopCat.I.homeomorph.symm_apply_eq.2 TopCat.I.homeomorph_zero.symm,
-      TopCat.I.homeomorph.symm_apply_eq.2 TopCat.I.homeomorph_one.symm⟩
+    (TopCat.pathEquiv ⟨𝟙 _, rfl, rfl⟩)
     (fun _ ↦ by rw [TopCat.pathEquiv_symm_hom_apply, Path.refl_apply]) (by simp) (by simp)
 
 /-- **Transport is invariant under homotopy of paths** relative to their end points. -/
@@ -369,28 +369,27 @@ theorem fiberHomologyTransport_congr {γ γ' : Path b₀ b₁}
   -- Transport over the square on which `F` is defined: transport along `γ` and `γ'` is transport
   -- along its left and right edges, and transport along its bottom and top edges, on which `F` is
   -- constant, is the identity.
-  let g : TopCat.of (ULift.{u} (I × I)) ⟶ B :=
-    TopCat.ofHom (F.toContinuousMap.comp ⟨ULift.down, continuous_uliftDown⟩)
-  let φ (s : I) : TopCat.I.{u} ⟶ TopCat.of (ULift.{u} (I × I)) :=
-    TopCat.ofHom ⟨fun t ↦ ULift.up (s, TopCat.I.homeomorph t), by fun_prop⟩
-  let edge (t : I) : Path (ULift.up ((0 : I), t)) (ULift.up ((1 : I), t)) :=
-    ⟨⟨fun s ↦ ULift.up (s, t), by fun_prop⟩, rfl, rfl⟩
-  have hl : fiberHomologyTransport hp M n γ = pullbackFiberTransport hp M n g
-      (k₀ := ULift.up (0, 0)) (k₁ := ULift.up (0, 1)) (F.source 0) (F.target 0) :=
-    pullbackFiberTransport_comp_left hp M n g _ (φ 0)
-      (by ext t; simp [g, φ]) (by simp [φ]) (by simp [φ]) _ _ _ _
-  have hr : fiberHomologyTransport hp M n γ' = pullbackFiberTransport hp M n g
-      (k₀ := ULift.up (1, 0)) (k₁ := ULift.up (1, 1)) (F.source 1) (F.target 1) :=
-    pullbackFiberTransport_comp_left hp M n g _ (φ 1)
-      (by ext t; simp [g, φ]) (by simp [φ]) (by simp [φ]) _ _ _ _
-  have hb := pullbackFiberTransport_eq_id hp M n g (edge 0) (fun s ↦ F.source s) (F.source 0)
-    (F.source 1)
-  have ht := pullbackFiberTransport_eq_id hp M n g (edge 1) (fun s ↦ F.target s) (F.target 0)
-    (F.target 1)
-  rw [hl, hr, ← Category.comp_id (pullbackFiberTransport hp M n g _ (F.target 0)), ← ht,
-    pullbackFiberTransport_comp_pullbackFiberTransport,
-    ← pullbackFiberTransport_comp_pullbackFiberTransport hp M n g _ (F.source 1), hb,
-    Category.id_comp]
+  have hl : fiberHomologyTransport hp M n γ =
+      pullbackFiberTransport hp M n F.squareHom (F.squareHom_apply_source 0)
+        (F.squareHom_apply_target 0) :=
+    pullbackFiberTransport_comp_left hp M n F.squareHom _ (TopCat.squareVertical 0)
+      (by simp) (TopCat.squareVertical_apply_zero 0) (TopCat.squareVertical_apply_one 0) _ _ _ _
+  have hr : fiberHomologyTransport hp M n γ' =
+      pullbackFiberTransport hp M n F.squareHom (F.squareHom_apply_source 1)
+        (F.squareHom_apply_target 1) :=
+    pullbackFiberTransport_comp_left hp M n F.squareHom _ (TopCat.squareVertical 1)
+      (by simp) (TopCat.squareVertical_apply_zero 1) (TopCat.squareVertical_apply_one 1) _ _ _ _
+  have hb := pullbackFiberTransport_eq_id hp M n F.squareHom
+    (TopCat.squareHorizontal 0) (fun s ↦ by simpa using F.squareHom_apply_source s)
+    (F.squareHom_apply_source 0) (F.squareHom_apply_source 1)
+  have ht := pullbackFiberTransport_eq_id hp M n F.squareHom
+    (TopCat.squareHorizontal 1) (fun s ↦ by simpa using F.squareHom_apply_target s)
+    (F.squareHom_apply_target 0) (F.squareHom_apply_target 1)
+  rw [hl, hr, ← Category.comp_id
+      (pullbackFiberTransport hp M n F.squareHom _ (F.squareHom_apply_target 0)),
+    ← ht, pullbackFiberTransport_comp_pullbackFiberTransport,
+    ← pullbackFiberTransport_comp_pullbackFiberTransport hp M n F.squareHom _
+      (F.squareHom_apply_source 1), hb, Category.id_comp]
 
 /-- **Transport along a concatenation is the composite of the transports.** -/
 @[simp]
@@ -518,26 +517,9 @@ theorem fiberHomologyTransport_eq_singularHomologyMap_fiberTransport
     fiberHomologyTransport hp M n γ =
       ((singularHomologyFunctor (ModuleCat.{u} R) n).obj M).map (fiberTransport Λ γ) := by
   refine ((eq_fiberHomologyTransport_iff hp M n γ _).2 ?_).symm
-  let H : _root_.TopCat.Homotopy
-      (p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 0) (TopCat.pathEquiv.symm γ).hom₀)
-      (fiberTransport Λ γ ≫
-        p.pullbackFiberι (TopCat.pathEquiv.symm γ).hom (k := 1) (TopCat.pathEquiv.symm γ).hom₁) :=
-    { toFun x := ⟨(TopCat.I.homeomorph.symm x.1, Λ.lift x.2.val γ.toContinuousMap
-          (γ.source.trans (x.2.property : p x.2.val = b₀).symm) x.1),
-        (Λ.apply_lift _ _ _ x.1).symm⟩
-      continuous_toFun := by
-        refine Continuous.subtype_mk (Continuous.prodMk (by fun_prop) ?_) _
-        exact continuous_eval.comp
-          ((Λ.continuous_lift (by fun_prop) continuous_const _).prodMk continuous_fst)
-      map_zero_left x := Subtype.ext <| by
-        rw [TopCat.Hom.coe_pullbackFiberι_apply]
-        exact Prod.ext rfl (Λ.lift_zero _ _ _)
-      map_one_left x := Subtype.ext <| by
-        rw [ConcreteCategory.comp_apply, TopCat.Hom.coe_pullbackFiberι_apply]
-        exact Prod.ext rfl ((Λ.transport_apply_coe γ x).symm.trans
-          (congrArg Subtype.val (ContinuousMap.congr_fun (fiberTransport_hom Λ γ).symm x))) }
   rw [← Functor.map_comp]
-  exact (H.congr_homologyMap_singularChainComplexFunctor M n).symm
+  exact ((pullbackFiberιHomotopyFiberTransport Λ γ).congr_homologyMap_singularChainComplexFunctor
+    M n).symm
 
 /-- **The local system of fibre homology agrees with the one of a lifting function.** For a Serre
 fibration with a lifting function `Λ`, the local system `b ↦ Hₙ(p⁻¹(b); k)` of simplicial singular
@@ -657,3 +639,50 @@ theorem isIso_serreFiberLocalSystemMap (h : ∀ b, (sq.fiberMap b).hom.IsWeakHom
   infer_instance
 
 end CategoryTheory.CommSq
+
+/-! ### Maps of Serre fibrations over the base, on a subspace -/
+
+namespace TauCeti.TopCat
+
+variable {E E' B : TopCat.{u}} {p : E ⟶ B} {p' : E' ⟶ B} {f : E ⟶ E'}
+  (C : Set B) (R : Type u) [Ring R] (hp : serreFibrations p) (hp' : serreFibrations p')
+
+/-- **The morphism of local systems of fibre homology induced by a map over the base, on a
+subspace.** A map `f : E ⟶ E'` with `f ≫ p' = p` between Serre fibrations over `B` maps the local
+system `b ↦ Hq(p⁻¹(b); R)` restricted to `C ⊆ B` to the corresponding local system of `p'`, acting
+on the fibre over each point of `C` by the map induced by the restriction of `f` to the fibres
+(`TauCeti.TopCat.serreFiberLocalSystemOnMap_app`). It is the restriction to `C` of
+`CategoryTheory.CommSq.serreFiberLocalSystemMap` for the square of `f` over the identity of `B`. -/
+def serreFiberLocalSystemOnMap (hf : f ≫ p' = p) (q : ℕ) :
+    serreFiberLocalSystemOn C R hp q ⟶ serreFiberLocalSystemOn C R hp' q :=
+  -- The universes and the type of the morphism being restricted are given explicitly: without them
+  -- elaboration times out unifying the pullback along `𝟙 B` with the one along
+  -- `ContinuousMap.id B` inside the restriction functor.
+  (LocalCoefficientSystem.pullback.{u, u, u, u} (R := R) (X := TopCat.of C) (Y := B)
+      ⟨Subtype.val, continuous_subtypeVal⟩).map
+    (((CommSq.mk (hf.trans (Category.comp_id p).symm)).serreFiberLocalSystemMap hp hp'
+        (ModuleCat.of R R) q ≫
+      (LocalCoefficientSystem.pullbackIdIso B).hom.app
+        (serreFiberLocalSystem hp' (ModuleCat.of R R) q) :
+      serreFiberLocalSystem hp (ModuleCat.of R R) q ⟶
+        serreFiberLocalSystem hp' (ModuleCat.of R R) q))
+
+/-- On the fibre over a point `b` of `C`, the morphism of local systems induced by a map `f` over
+the base is the map induced on homology by the restriction `p⁻¹(b) ⟶ p'⁻¹(b)` of `f`. -/
+@[simp]
+theorem serreFiberLocalSystemOnMap_app (hf : f ≫ p' = p) (q : ℕ)
+    (x : FundamentalGroupoid (TopCat.of C)) :
+    (serreFiberLocalSystemOnMap C R hp hp' hf q).app x =
+      (serreFiberLocalSystemObjIso hp (ModuleCat.of R R) q (.mk x.as.val)).hom ≫
+        ((singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)).map
+          (f.preimageMap hf {x.as.val}) ≫
+        (serreFiberLocalSystemObjIso hp' (ModuleCat.of R R) q (.mk x.as.val)).inv := by
+  rw [serreFiberLocalSystemOnMap, LocalCoefficientSystem.pullback_map_app, NatTrans.comp_app,
+    CommSq.serreFiberLocalSystemMap_app, LocalCoefficientSystem.pullbackIdIso_hom_app_app,
+    CommSq.fiberMap_eq_preimageMap _ hf]
+  -- The trailing identity is on the fibre of the pullback of the local system of `p'` along
+  -- `𝟙 B`, which is the fibre of `p'` over the same point only up to unfolding the pullback, so
+  -- `rw [Category.comp_id]` does not see it and the identity is removed definitionally.
+  exact Category.comp_id _
+
+end TauCeti.TopCat
