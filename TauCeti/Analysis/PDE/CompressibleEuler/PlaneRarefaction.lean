@@ -137,6 +137,15 @@ theorem planeRarefactionSoundSpeed_of_inner_eq (hγ : γ ≠ 1) (hγ' : γ ≠ -
   field_simp
   ring
 
+/-- For `γ > 1` and `u* < v_r + c_r + 2 w_r`, where `w_r = c_r / (γ - 1) - v_r / 2`, the sound
+speed of the wave is positive at every point with `t > 0` and `(v_r + c_r - u*) t ≤ ⟪ν, x⟫`. -/
+theorem planeRarefactionSoundSpeed_pos (hγ : 1 < γ) {ustar : ℝ}
+    (hustar : ustar < v_r + c_r + 2 * (c_r / (γ - 1) - v_r / 2)) (ht : 0 < q.1)
+    (hq : (v_r + c_r - ustar) * q.1 ≤ ⟪ν, q.2⟫) : 0 < planeRarefactionSoundSpeed γ c_r v_r ν q := by
+  have hξ : v_r + c_r - ustar ≤ ⟪ν, q.2⟫ / q.1 := (le_div_iff₀ ht).2 hq
+  rw [planeRarefactionSoundSpeed_def]
+  exact mul_pos (div_pos (by linarith) (by linarith)) (by linarith)
+
 /-- On the ray `⟪ν, x⟫ = (v_r + c_r) t` the wave takes the values of the right state: sound speed
 `c_r`, velocity `v_r ν` and entropy `s₀`. -/
 theorem planeRarefaction_of_inner_eq (hγ : γ ≠ 1) (hγ' : γ ≠ -1) (ht : q.1 ≠ 0)
@@ -192,11 +201,11 @@ private theorem hasFDerivAt_planeRarefaction (hkγ : 0 < k * γ) (ht : q.1 ≠ 0
   obtain ⟨hk, hγ⟩ := mul_ne_zero_iff.1 hkγ.ne'
   obtain ⟨L, hL, hLy⟩ := hasFDerivAt_similarity ν ht
   refine ⟨L, hLy, ?_⟩
-  set w := c_r / (γ - 1) - v_r / 2
-  set c := planeRarefactionSoundSpeed γ c_r v_r ν q
+  set w := c_r / (γ - 1) - v_r / 2 with hw
+  set c := planeRarefactionSoundSpeed γ c_r v_r ν q with hcdef
   -- The wave is a function of the similarity variable alone.
-  have hcξ : c = (γ - 1) / (γ + 1) * (⟪ν, q.2⟫ / q.1 + 2 * w) := rfl
-  have hcdef : planeRarefactionSoundSpeed γ c_r v_r ν q = c := rfl
+  have hcξ : c = (γ - 1) / (γ + 1) * (⟪ν, q.2⟫ / q.1 + 2 * w) := by
+    rw [hcdef, planeRarefactionSoundSpeed_def, hw]
   have hC : HasDerivAt (fun x ↦ (γ - 1) / (γ + 1) * (x + 2 * w)) ((γ - 1) / (γ + 1))
       (⟪ν, q.2⟫ / q.1) := by
     simpa using ((hasDerivAt_id _).add_const (2 * w)).const_mul ((γ - 1) / (γ + 1))
@@ -207,7 +216,7 @@ private theorem hasFDerivAt_planeRarefaction (hkγ : 0 < k * γ) (ht : q.1 ≠ 0
   refine hF.congr_fderiv (ContinuousLinearMap.ext fun y ↦ Prod.ext ?_ (Prod.ext ?_ ?_))
   · simp only [ContinuousLinearMap.smulRight_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearMap.toSpanSingleton_apply, Prod.smul_fst, smul_eq_mul, planeRarefaction_fst,
-      hcdef, ← hcξ]
+      ← hcdef, ← hcξ]
     rw [Real.rpow_sub_one (by positivity)]
     field_simp
     ring
@@ -217,25 +226,22 @@ private theorem hasFDerivAt_planeRarefaction (hkγ : 0 < k * γ) (ht : q.1 ≠ 0
     field_simp
   · simp
 
+/-- The derivative within a set of unique differentiability of the wave at a point off `t = 0`
+with nonzero sound speed `c` and density `ρ`: along `y = (τ, z)` it is
+`((⟪ν, z⟫ - ξ τ) / t) • (β ρ / c, β ν, 0)` with `β = 2 / (γ + 1)` and `ξ = ⟪ν, x⟫ / t`. -/
+private theorem fderivWithin_planeRarefaction (hkγ : 0 < k * γ)
+    {D : Set (ℝ × EuclideanSpace ℝ (Fin n))} (hD : UniqueDiffWithinAt ℝ D q) (ht : q.1 ≠ 0)
+    (hc : planeRarefactionSoundSpeed γ c_r v_r ν q ≠ 0) (y : ℝ × EuclideanSpace ℝ (Fin n)) :
+    fderivWithin ℝ (planeRarefaction k γ c_r v_r s₀ ν) D q y =
+      ((⟪ν, y.2⟫ - ⟪ν, q.2⟫ / q.1 * y.1) / q.1) •
+        (2 / (γ + 1) * (planeRarefaction k γ c_r v_r s₀ ν q).1 /
+          planeRarefactionSoundSpeed γ c_r v_r ν q, (2 / (γ + 1)) • ν, (0 : ℝ)) := by
+  obtain ⟨L, hLy, hU⟩ := hasFDerivAt_planeRarefaction (s₀ := s₀) hkγ ht hc
+  rw [hU.hasFDerivWithinAt.fderivWithin hD, ContinuousLinearMap.smulRight_apply, hLy]
+
 namespace EquationOfState
 
 variable {e : EquationOfState}
-
-/-- Where the pressure at entropy `s₀` is `k ρ ^ γ` for every positive density, the density
-derivative at a positive density `ρ` is `k γ ρ ^ (γ - 1)`. -/
-private theorem densityDerivative_of_pressure_eq
-    (hP : ∀ ρ, 0 < ρ → e.pressure (ρ, s₀) = k * ρ ^ γ) {ρ : ℝ} (hρ : 0 < ρ) :
-    e.densityDerivative (ρ, s₀) = k * γ * ρ ^ (γ - 1) := by
-  rw [densityDerivative_def, Filter.EventuallyEq.deriv_eq (f := fun r ↦ k * r ^ γ)
-    (by filter_upwards [Ioi_mem_nhds hρ] with r hr using hP r hr),
-    deriv_const_mul_field, Real.deriv_rpow_const, ← mul_assoc]
-
-/-- A pressure law `k ρ ^ γ` at entropy `s₀` with every positive density admissible has
-`k γ > 0`. -/
-private theorem mul_pos_of_pressure_eq (hdom : ∀ ρ, 0 < ρ → (ρ, s₀) ∈ e.domain)
-    (hP : ∀ ρ, 0 < ρ → e.pressure (ρ, s₀) = k * ρ ^ γ) : 0 < k * γ := by
-  have h := e.densityDerivative_pos (hdom 1 one_pos)
-  rwa [densityDerivative_of_pressure_eq hP one_pos, Real.one_rpow, mul_one] at h
 
 /-- At a point where the sound speed `c` of the wave does not vanish, the density derivative of
 the pressure at the state of the wave is `c ^ 2`. -/
@@ -245,8 +251,8 @@ private theorem densityDerivative_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (�
     e.densityDerivative ((planeRarefaction k γ c_r v_r s₀ ν q).1, s₀) =
       planeRarefactionSoundSpeed γ c_r v_r ν q ^ 2 := by
   obtain ⟨h1, -⟩ := ne_of_planeRarefactionSoundSpeed_ne_zero hc
-  have hkγ := mul_pos_of_pressure_eq hdom hP
-  rw [densityDerivative_of_pressure_eq hP (by rw [planeRarefaction_fst]; positivity),
+  have hkγ := e.mul_pos_of_pressure_eq hdom hP
+  rw [e.densityDerivative_of_pressure_eq hP (by rw [planeRarefaction_fst]; positivity),
     planeRarefaction_fst, Real.rpow_inv_rpow (by positivity) h1, mul_div_cancel₀ _ hkγ.ne']
 
 /-- **The sound speed of the plane rarefaction wave.** For a pressure law `k ρ ^ γ` at entropy
@@ -271,7 +277,7 @@ private theorem fderivWithin_pressure_planeRarefaction (hdom : ∀ ρ, 0 < ρ �
         (planeRarefaction k γ c_r v_r s₀ ν r).2.2)) D q y =
       (fderivWithin ℝ (planeRarefaction k γ c_r v_r s₀ ν) D q y).1 *
         planeRarefactionSoundSpeed γ c_r v_r ν q ^ 2 := by
-  have hkγ := mul_pos_of_pressure_eq hdom hP
+  have hkγ := e.mul_pos_of_pressure_eq hdom hP
   have hz := hdom _ (show 0 < (planeRarefaction k γ c_r v_r s₀ ν q).1 by
     rw [planeRarefaction_fst]; positivity)
   have hU := ((contDiffAt_planeRarefaction (s₀ := s₀) hkγ ht hc).differentiableAt
@@ -298,41 +304,47 @@ theorem isSolution_planeRarefaction_of_ne_zero (hdom : ∀ ρ, 0 < ρ → (ρ, s
     {D : Set (ℝ × EuclideanSpace ℝ (Fin n))} (hD : UniqueDiffOn ℝ D) (ht : ∀ q ∈ D, q.1 ≠ 0)
     (hc : ∀ q ∈ D, planeRarefactionSoundSpeed γ c_r v_r ν q ≠ 0) :
     e.IsSolution D (planeRarefaction k γ c_r v_r s₀ ν) := by
-  have hkγ := mul_pos_of_pressure_eq hdom hP
+  have hkγ := e.mul_pos_of_pressure_eq hdom hP
   have hρ (q) (hq : q ∈ D) : 0 < (planeRarefaction k γ c_r v_r s₀ ν q).1 := by
-    have := hc q hq
+    have hcq := hc q hq
     rw [planeRarefaction_fst]
     positivity
   -- Along `ν`, the velocity is `ξ - c`, and the divergence of `ν` is `‖ν‖ ^ 2 = 1`.
   have hνν : ⟪ν, ν⟫ = 1 := by rw [real_inner_self_eq_norm_sq, hν, one_pow]
   have hdiv : ∑ i, ⟪ν, EuclideanSpace.single i 1⟫ * ν i = 1 := by
     simpa [EuclideanSpace.inner_single_right, sq, hν] using (EuclideanSpace.real_norm_sq_eq ν).symm
+  have hv (q) (hq : q ∈ D) := planeRarefaction_snd_fst_eq_sub_smul (k := k) (c_r := c_r)
+    (v_r := v_r) (s₀ := s₀) (ν := ν) (q := q)
+    (sub_ne_zero.1 (ne_of_planeRarefactionSoundSpeed_ne_zero (hc q hq)).1)
+    (fun h ↦ (ne_of_planeRarefactionSoundSpeed_ne_zero (hc q hq)).2 (by rw [h]; norm_num))
   refine ⟨hD, fun q hq ↦ (contDiffAt_planeRarefaction hkγ (ht q hq) (hc q hq)).contDiffWithinAt,
-    fun q hq ↦ hdom _ (hρ q hq), fun q hq ↦ ?_, fun q hq w ↦ ?_, fun q hq ↦ ?_⟩ <;>
-  have := hc q hq <;> have := ht q hq <;>
-  obtain ⟨h1, h2⟩ := ne_of_planeRarefactionSoundSpeed_ne_zero (hc q hq) <;>
-  obtain ⟨L, hLy, hU⟩ := hasFDerivAt_planeRarefaction (s₀ := s₀) hkγ (ht q hq) (hc q hq) <;>
-  have hv := planeRarefaction_snd_fst_eq_sub_smul (k := k) (c_r := c_r) (v_r := v_r) (s₀ := s₀)
-    (ν := ν) (q := q) (sub_ne_zero.1 h1) (by rintro rfl; norm_num at h2) <;>
-  rw [hU.hasFDerivWithinAt.fderivWithin (hD q hq)]
-  · have hsum : ∑ i, (⟪ν, EuclideanSpace.single i 1⟫ - ⟪ν, q.2⟫ / q.1 * 0) / q.1 *
-        (2 / (γ + 1) * ν i) = 2 / (γ + 1) / q.1 := by
-      calc _ = 2 / (γ + 1) / q.1 * ∑ i, ⟪ν, EuclideanSpace.single i 1⟫ * ν i := by
-            rw [Finset.mul_sum]
-            exact Finset.sum_congr rfl fun i _ ↦ by ring
-        _ = _ := by rw [hdiv, mul_one]
-    simp only [ContinuousLinearMap.smulRight_apply, Prod.smul_fst, Prod.smul_snd,
-      PiLp.smul_apply, smul_eq_mul, hLy, hv, real_inner_smul_right, hνν, hsum]
+    fun q hq ↦ hdom _ (hρ q hq), fun q hq ↦ ?_, fun q hq w ↦ ?_, fun q hq ↦ ?_⟩
+  · have htq := ht q hq
+    have hcq := hc q hq
+    have h2 := (ne_of_planeRarefactionSoundSpeed_ne_zero hcq).2
+    -- The divergence of the velocity is `(2 / (γ + 1)) / t`.
+    have hsum : ∑ i, (fderivWithin ℝ (planeRarefaction k γ c_r v_r s₀ ν) D q
+        (0, EuclideanSpace.single i 1)).2.1 i = 2 / (γ + 1) / q.1 := by
+      calc _ = ∑ i, 2 / (γ + 1) / q.1 * (⟪ν, EuclideanSpace.single i 1⟫ * ν i) :=
+            Finset.sum_congr rfl fun i _ ↦ by
+              simp only [fderivWithin_planeRarefaction hkγ (hD q hq) htq hcq, Prod.smul_snd,
+                Prod.smul_fst, PiLp.smul_apply, smul_eq_mul, mul_zero, sub_zero]
+              ring
+        _ = _ := by rw [← Finset.mul_sum, hdiv, mul_one]
+    rw [hsum, fderivWithin_planeRarefaction hkγ (hD q hq) htq hcq]
+    simp only [Prod.smul_fst, smul_eq_mul, hv q hq, real_inner_smul_right, hνν]
     field_simp
     ring
-  · have := hρ q hq
-    rw [fderivWithin_pressure_planeRarefaction hdom hP (hD q hq) (ht q hq) (hc q hq),
-      hU.hasFDerivWithinAt.fderivWithin (hD q hq)]
-    simp only [ContinuousLinearMap.smulRight_apply, Prod.smul_fst, Prod.smul_snd, smul_eq_mul, hLy,
-      hv, real_inner_smul_right, real_inner_smul_left, hνν]
+  · have htq := ht q hq
+    have hcq := hc q hq
+    have h2 := (ne_of_planeRarefactionSoundSpeed_ne_zero hcq).2
+    have hρq := hρ q hq
+    rw [fderivWithin_pressure_planeRarefaction hdom hP (hD q hq) htq hcq]
+    simp only [fderivWithin_planeRarefaction hkγ (hD q hq) htq hcq, Prod.smul_fst, Prod.smul_snd,
+      smul_eq_mul, hv q hq, real_inner_smul_right, real_inner_smul_left, hνν]
     field_simp
     ring
-  · simp
+  · simp [fderivWithin_planeRarefaction hkγ (hD q hq) (ht q hq) (hc q hq)]
 
 /-- **The plane rarefaction wave on its wedge.** For a pressure law `k ρ ^ γ`, `γ > 1`, at
 entropy `s₀` with every positive density admissible, a unit direction `ν`, the right state of
@@ -382,9 +394,7 @@ theorem isSolution_planeRarefaction (hdom : ∀ ρ, 0 < ρ → (ρ, s₀) ∈ e.
     · exact fun q hq ↦ ⟨hq.1, hq.2.1, hq.2.2.1.le, hq.2.2.2.le⟩
     simp only [Set.mem_ofPred_eq, real_inner_smul_right, hνν, mul_one]
     refine ⟨by linarith, by linarith, by nlinarith, by nlinarith⟩
-  · have hξ : v_r + c_r - ustar ≤ ⟪ν, q.2⟫ / q.1 := (le_div_iff₀ hq.1).2 hq.2.2.1
-    rw [planeRarefactionSoundSpeed_def]
-    exact (mul_pos (div_pos (by linarith) (by linarith)) (by linarith)).ne'
+  · exact (planeRarefactionSoundSpeed_pos hγ hustar' hq.1 hq.2.2.1).ne'
 
 end EquationOfState
 
