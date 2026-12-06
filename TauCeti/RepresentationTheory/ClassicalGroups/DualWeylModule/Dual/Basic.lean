@@ -61,10 +61,11 @@ over a finite family of places gives the multi-place dual isometry.
   `tensorCompound μ' g` with `g.det ^ (μ.rowLen 0) • tensorCompound μ g⁻¹ᵀ`.
 * `TauCeti.DualWeylModule.dualTensorMatrix_mulVec_tensorEmbedding_evalVector`: tensor-level
   evaluation compatibility for invertible `N × N` matrices.
-* `TauCeti.DualWeylModule.dualIsometryMatrix_def` and
-  `TauCeti.DualWeylModule.tensorEmbedding_mul_dualIsometryMatrix`: defining equation and
+* `TauCeti.DualWeylModule.dualIsometryMatrix_def`,
+  `TauCeti.DualWeylModule.tensorEmbedding_mul_dualIsometryMatrix`, and
+  `TauCeti.DualWeylModule.tensorEmbedding_mul_dualIsometryMatrix_map`: defining equation and
   intertwining `tensorEmbedding ℤ N μ * dualIsometryMatrix hrow hcol =
-    dualTensorMatrix hrow hcol * tensorEmbedding ℤ N μ'`.
+    dualTensorMatrix hrow hcol * tensorEmbedding ℤ N μ'` (and its base change to every `R`).
 * `TauCeti.DualWeylModule.dualIsometryMatrix_transpose_mul_gramMatrix_mul`:
   `dualIsometryMatrix` is an isometry for `gramMatrix`.
 * `TauCeti.DualWeylModule.dualIsometryMatrix_mulVec_evalVector`: action of `dualIsometryMatrix` on
@@ -183,12 +184,15 @@ theorem complFilling_symm (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (complFilling hrow hcol).symm = complFilling hrow.symm (compl_colLen_symm hrow hcol) :=
   Equiv.ext fun _ ↦ rfl
 
-private lemma intUnits_val_mul_self (u : ℤˣ) : (u : ℤ) * (u : ℤ) = 1 := by
-  rw [← Units.val_mul, Int.units_mul_self, Units.val_one]
-
 private lemma intUnits_cast_mul_self {R : Type*} [CommRing R] (u : ℤˣ) :
     ((u : ℤ) : R) * ((u : ℤ) : R) = 1 := by
-  rw [← Int.cast_mul, intUnits_val_mul_self, Int.cast_one]
+  rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
+
+private theorem prod_col_rev (hrow : μ'.rowLen 0 = μ.rowLen 0) {M : Type*} [CommMonoid M]
+    (f : Fin (μ'.rowLen 0) → M) :
+    ∏ j' : Fin (μ'.rowLen 0), f j' = ∏ j : Fin (μ.rowLen 0), f (j.rev.cast hrow.symm) :=
+  (Fintype.prod_equiv (Fin.revPerm.trans (finCongr hrow.symm))
+    (fun j ↦ f (j.rev.cast hrow.symm)) f fun _ ↦ rfl).symm
 
 private noncomputable def dualTensorSign (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N)
@@ -273,7 +277,7 @@ theorem transpose_mul_dualTensorMatrix (hrow : μ'.rowLen 0 = μ.rowLen 0)
   by_cases h : S₁ = S₂
   · subst h
     simp only [Matrix.transpose_apply, dualTensorMatrix, Matrix.of_apply, Matrix.one_apply_eq,
-      ↓reduceIte, intUnits_val_mul_self]
+      ↓reduceIte, Int.units_coe_mul_self]
   · simp [dualTensorMatrix, (complFilling hrow hcol).injective.ne h]
 
 /-- `dualTensorMatrix` has orthonormal rows: `P * Pᵀ = 1`. -/
@@ -297,10 +301,7 @@ theorem dualTensorMatrix_mul_tensorCompound {R : Type*} [CommRing R]
   obtain ⟨S', rfl⟩ := (complFilling hrow hcol).surjective T'
   rw [dualTensorMatrix_map_mul_apply, Matrix.smul_apply, mul_dualTensorMatrix_map_apply,
     smul_eq_mul, tensorCompound_apply, tensorCompound_apply]
-  rw [← Fintype.prod_equiv (Fin.revPerm.trans (finCongr hrow.symm))
-    (fun j ↦ g.compound (μ'.colLen (j.rev.cast hrow.symm))
-      (complFilling hrow hcol S (j.rev.cast hrow.symm))
-      (complFilling hrow hcol S' (j.rev.cast hrow.symm))) _ fun _ ↦ rfl]
+  rw [prod_col_rev hrow]
   simp only [complFilling_apply_rev]
   set X : R := ∏ j : Fin (μ.rowLen 0),
     g.compound (μ'.colLen (j.rev.cast hrow.symm))
@@ -343,10 +344,7 @@ theorem dualTensorMatrix_mulVec_tensorEmbedding_evalVector {R : Type*} [CommRing
   rw [dualTensorMatrix_map_mulVec_apply]
   simp only [dualTensorSign, Pi.smul_apply, smul_eq_mul, tensorEmbedding_mulVec_evalVector_apply,
     bideterminant_eq_prod_range R (hK := le_rfl), map_prod, ← Fin.prod_univ_eq_prod_range]
-  rw [← Fintype.prod_equiv (Fin.revPerm.trans (finCongr hrow.symm))
-    (fun j ↦ MvPolynomial.eval (fun p ↦ y p.fst p.snd)
-      (columnMinor R μ' hμ' (complFilling hrow hcol S).filling (j.rev.cast hrow.symm)))
-    _ fun _ ↦ rfl]
+  rw [prod_col_rev hrow]
   simp only [eval_columnMinor hμ' y, complFilling_apply_rev,
     ofFinEmbEquiv_castLE_eq_compl_topBlock (hcol _)]
   have hpow : y.det ^ (μ.rowLen 0) = ∏ _j : Fin (μ.rowLen 0), y.det := by simp
@@ -435,6 +433,16 @@ theorem tensorEmbedding_mul_dualIsometryMatrix (hrow : μ'.rowLen 0 = μ.rowLen 
     ← Matrix.map_mul, ← Matrix.map_mul, Matrix.map_apply, Matrix.map_apply] at h
   simpa using h
 
+/-- Base change of `tensorEmbedding_mul_dualIsometryMatrix` to every commutative ring `R`. -/
+theorem tensorEmbedding_mul_dualIsometryMatrix_map {R : Type*} [CommRing R]
+    (hrow : μ'.rowLen 0 = μ.rowLen 0)
+    (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) :
+    tensorEmbedding R N μ * (dualIsometryMatrix hrow hcol).map (Int.castRingHom R) =
+      (dualTensorMatrix hrow hcol).map (Int.castRingHom R) * tensorEmbedding R N μ' := by
+  have hR := congrArg (Matrix.map · (Int.castRingHom R))
+    (tensorEmbedding_mul_dualIsometryMatrix hrow hcol)
+  simpa only [Matrix.map_mul, tensorEmbedding_map] using hR
+
 /-- **Gram isometry:** `Jᵀ * G_μ * J = G_{μ'}` over `ℤ`. -/
 theorem dualIsometryMatrix_transpose_mul_gramMatrix_mul (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) :
@@ -463,10 +471,7 @@ theorem dualIsometryMatrix_mulVec_evalVector {R : Type*} [CommRing R]
         evalVector μ (colLen_zero_le_of_compl hrow hcol)
           (y⁻¹ᵀ * Fin.revPerm.toPEquiv.toMatrix) := by
   apply tensorEmbedding_mulVec_injective (R := R) (N := N) (μ := μ)
-  have hR := congrArg (Matrix.map · (Int.castRingHom R))
-    (tensorEmbedding_mul_dualIsometryMatrix hrow hcol)
-  simp only [Matrix.map_mul, tensorEmbedding_map] at hR
-  rw [Matrix.mulVec_mulVec, hR, ← Matrix.mulVec_mulVec,
+  rw [Matrix.mulVec_mulVec, tensorEmbedding_mul_dualIsometryMatrix_map, ← Matrix.mulVec_mulVec,
     dualTensorMatrix_mulVec_tensorEmbedding_evalVector hrow hcol hy, Matrix.mulVec_smul]
 
 /-- **Equivariance:** over every commutative ring `R` and every `g : GL (Fin N) R`,
@@ -480,9 +485,7 @@ theorem schurMatrix_mul_dualIsometryMatrix {R : Type*} [CommRing R]
       (dualIsometryMatrix hrow hcol).map (Int.castRingHom R) *
         (schurRep μ' (-(μ.rowLen 0 : ℤ)) g : Matrix _ _ R) := by
   apply tensorEmbedding_mul_left_cancel (R := R) (N := N) (μ := μ)
-  have hR := congrArg (Matrix.map · (Int.castRingHom R))
-    (tensorEmbedding_mul_dualIsometryMatrix hrow hcol)
-  simp only [Matrix.map_mul, tensorEmbedding_map] at hR
+  have hR := tensorEmbedding_mul_dualIsometryMatrix_map (R := R) hrow hcol
   have hdet : IsUnit (g.val : Matrix (Fin N) (Fin N) R).det :=
     (Matrix.isUnit_iff_isUnit_det _).mp g.isUnit
   have hinv : (g.val : Matrix (Fin N) (Fin N) R)⁻¹ = g⁻¹.val :=
@@ -525,11 +528,7 @@ private theorem dualTensorSign_eq_mul_compl (hrow : μ'.rowLen 0 = μ.rowLen 0)
       dualTensorTransposeSign hrow hcol *
         dualTensorSign hrow.symm (compl_colLen_symm hrow hcol) (complFilling hrow hcol S₀) := by
   have hcol' := compl_colLen_symm hrow hcol
-  rw [dualTensorSign, dualTensorSign, dualTensorTransposeSign,
-    ← Fintype.prod_equiv (Fin.revPerm.trans (finCongr hrow.symm))
-      (fun j ↦ Set.powersetCard.sign (complFilling hrow hcol S₀ (j.rev.cast hrow.symm)) *
-        Set.powersetCard.sign (topBlock (hcol' (j.rev.cast hrow.symm))) *
-        (Fin.revPerm : Equiv.Perm (Fin (μ'.colLen (j.rev.cast hrow.symm)))).sign) _ fun _ ↦ rfl]
+  rw [dualTensorSign, dualTensorSign, dualTensorTransposeSign, prod_col_rev hrow]
   simp only [complFilling_apply_rev, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
   have hsc := Set.powersetCard.sign_mul_sign_compl (colLen_add_eq_card hrow hcol j) (S₀ j)
@@ -578,6 +577,13 @@ theorem exists_dualIsometryMatrix_mul_eq_one [DecidableEq (BoundedSSYT N μ)]
   · rw [← Matrix.mul_assoc, hK, Matrix.mul_assoc, tensorEmbedding_mul_dualIsometryMatrix,
       ← Matrix.mul_assoc, transpose_mul_dualTensorMatrix, Matrix.one_mul, Matrix.mul_one]
 
+private lemma smul_dualIsometryMatrix_map {R : Type*} [CommRing R]
+    (hrow : μ'.rowLen 0 = μ.rowLen 0)
+    (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) (c : ℤ) :
+    (c • dualIsometryMatrix hrow hcol).map (Int.castRingHom R) =
+      (c : R) • (dualIsometryMatrix hrow hcol).map (Int.castRingHom R) := by
+  ext a b; simp
+
 private theorem dualIsometryMatrix_mulVec_evalVector_perm {R : Type*} [CommRing R]
     (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N)
@@ -600,12 +606,7 @@ private theorem dualIsometryMatrix_mulVec_evalVector_perm {R : Type*} [CommRing 
     rw [← Matrix.permMatrix_mul, Equiv.Perm.mul_def]
   have hev := dualIsometryMatrix_mulVec_evalVector (R := R) hrow hcol hunit
   rw [hinvT, hmul, hdet] at hev
-  have hmap : (((p.sign ^ (μ.rowLen 0) : ℤˣ) : ℤ) • dualIsometryMatrix hrow hcol).map
-      (Int.castRingHom R) =
-      (((p.sign ^ (μ.rowLen 0) : ℤˣ) : ℤ) : R) •
-        (dualIsometryMatrix hrow hcol).map (Int.castRingHom R) := by
-    ext a b; simp
-  rw [hmap, Matrix.smul_mulVec, hev, smul_smul]
+  rw [smul_dualIsometryMatrix_map, Matrix.smul_mulVec, hev, smul_smul]
   have h1 : (((p.sign ^ (μ.rowLen 0) : ℤˣ) : ℤ) : R) * ((p.sign : R) ^ (μ.rowLen 0)) = 1 := by
     simpa only [Units.val_pow_eq_pow_val, Int.cast_pow] using
       intUnits_cast_mul_self (R := R) (p.sign ^ (μ.rowLen 0))
@@ -646,7 +647,6 @@ theorem exists_dualIsometry_pi [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))
             kroneckerPi (fun τ ↦
               (schurRep (μ' τ) (-((μ τ).rowLen 0 : ℤ)) (g τ) : Matrix _ _ R))) := by
   let s (τ : Φ) : ℤˣ := (p τ).sign ^ ((μ τ).rowLen 0)
-  have hs (τ : Φ) : (s τ : ℤ) * (s τ : ℤ) = 1 := intUnits_val_mul_self (s τ)
   let J₁ (τ : Φ) : Matrix (BoundedSSYT (N τ) (μ τ)) (BoundedSSYT (N τ) (μ' τ)) ℤ :=
     (s τ : ℤ) • dualIsometryMatrix (hrow τ) (hcol τ)
   refine ⟨kroneckerPi J₁, ?_, ?_, ?_, ?_⟩
@@ -654,14 +654,16 @@ theorem exists_dualIsometry_pi [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))
     refine ⟨kroneckerPi (fun τ ↦ (s τ : ℤ) • K₁ τ), ?_, ?_⟩
     · rw [← kroneckerPi_mul, ← kroneckerPi_one]
       congr 1; funext τ
-      simp only [J₁, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hs τ, one_smul, hJK₁ τ]
+      simp only [J₁, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Int.units_coe_mul_self,
+        one_smul, hJK₁ τ]
     · rw [← kroneckerPi_mul, ← kroneckerPi_one]
       congr 1; funext τ
-      simp only [J₁, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hs τ, one_smul, hKJ₁ τ]
+      simp only [J₁, Matrix.smul_mul, Matrix.mul_smul, smul_smul, Int.units_coe_mul_self,
+        one_smul, hKJ₁ τ]
   · rw [transpose_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
     congr 1; funext τ
-    simp only [J₁, Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul, hs τ,
-      one_smul, dualIsometryMatrix_transpose_mul_gramMatrix_mul]
+    simp only [J₁, Matrix.transpose_smul, Matrix.smul_mul, Matrix.mul_smul, smul_smul,
+      Int.units_coe_mul_self, one_smul, dualIsometryMatrix_transpose_mul_gramMatrix_mul]
   · intro R _
     rw [map_kroneckerPi, kroneckerPi_mulVec_prod]
     funext U
@@ -670,10 +672,10 @@ theorem exists_dualIsometry_pi [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))
   · intro R _ g
     rw [map_kroneckerPi, ← kroneckerPi_mul, ← kroneckerPi_mul]
     congr 1; funext τ
-    have hmap : (J₁ τ).map (Int.castRingHom R) =
-        ((s τ : ℤ) : R) • (dualIsometryMatrix (hrow τ) (hcol τ)).map (Int.castRingHom R) := by
-      ext a b; simp [J₁]
-    rw [hmap, Matrix.mul_smul, Matrix.smul_mul, schurMatrix_mul_dualIsometryMatrix]
+    rw [show (J₁ τ).map (Int.castRingHom R) =
+        ((s τ : ℤ) : R) • (dualIsometryMatrix (hrow τ) (hcol τ)).map (Int.castRingHom R) from
+        smul_dualIsometryMatrix_map (hrow τ) (hcol τ) _,
+      Matrix.mul_smul, Matrix.smul_mul, schurMatrix_mul_dualIsometryMatrix]
 
 end MultiPlace
 
