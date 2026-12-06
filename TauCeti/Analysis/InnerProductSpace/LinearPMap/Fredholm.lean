@@ -55,4 +55,4 @@ graph space. -/
 theorem IsSelfAdjoint.isFredholm_graphSnd_of_hasCompactResolvent {H : Type*}
     [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H] {A : H →ₗ.[ℂ] H}
     (hA : IsSelfAdjoint A) (h : A.HasCompactResolvent) : A.graphSnd.IsFredholm :=
-  hA.isFredholm_graphSnd_iff.2 ⟨h.finiteDimensional_ker, hA.isClosed_range h⟩
+  hA.isFredholm_graphSnd_iff.2 ⟨h.finiteDimensional_ker, h.isClosed_range⟩
