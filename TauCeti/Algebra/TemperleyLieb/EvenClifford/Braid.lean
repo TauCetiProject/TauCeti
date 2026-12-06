@@ -28,7 +28,8 @@ the `g_j`, and they define a representation `cliffordBraidRep m` of `BraidGroup 
 * **Spectrum and order**: `g_j` acts by `i u` on `p_j` and by `-u` on `1 - p_j`; `g_j² = d_j`,
   `g_j⁴ = -1` and `g_j` has order `8`.
 * **Unitarity**: `g_j† = g_j⁻¹` for the analytic adjoint `cliffordAdjoint m`, hence every
-  `cliffordBraidRep m b` is unitary.
+  `cliffordBraidRep m b` is unitary. Reversion also inverts each `g_j`, and hence every
+  `cliffordBraidRep m b`, since `g_j` has real coefficients in the Majorana monomials.
 * **Signed permutations**: conjugation by `g_j` sends `c_j ↦ -c_{j + 1}` and `c_{j + 1} ↦ c_j`
   and fixes the other generators, so conjugation by `cliffordBraidRep m b` sends each `c_k` to
   `± c_{π_b(k)}`, where `π_b = BraidGroup.permHom m b` is the strand permutation of `b`.
@@ -59,6 +60,7 @@ the `g_j`, and they define a representation `cliffordBraidRep m` of `BraidGroup 
   `TauCeti.TemperleyLieb.cliffordBraidUnit_mul_cliffordBraidUnit_comm`: the braid relations.
 * `TauCeti.TemperleyLieb.cliffordAdjoint_cliffordBraidRep` and
   `TauCeti.TemperleyLieb.cliffordBraidRep_mem_even`: unitarity and evenness of the representation.
+* `TauCeti.TemperleyLieb.reverse_cliffordBraidRep`: reversion inverts the representation.
 * `TauCeti.TemperleyLieb.exists_cliffordBraidRep_mul_majorana_mul_inv`: conjugation by a braid
   permutes the Majorana generators up to sign, along the strand permutation.
 * `TauCeti.TemperleyLieb.jonesDelta_eq_sqrt_two` and
@@ -276,6 +278,28 @@ theorem cliffordAdjoint_cliffordBraidRep (m : ℕ) (b : BraidGroup m) :
   | mul b b' hb hb' => simp [hb, hb']
   | inv b hb =>
     rw [map_inv, inv_inv, ← hb, cliffordAdjoint_cliffordAdjoint]
+
+/-- Reversion inverts each Clifford braid unit: `reverse g_j = g_j⁻¹`. -/
+@[simp]
+theorem reverse_cliffordBraidUnit (m : ℕ) (j : Fin (m - 1)) :
+    CliffordAlgebra.reverse (cliffordBraidUnit m j : CliffordAlgebra (cliffordForm m)) =
+      ↑(cliffordBraidUnit m j)⁻¹ := by
+  have hne := strand_ne_strandSucc j
+  simp [cliffordBraidUnit_val, cliffordBraidUnit_inv_val,
+    majorana_mul_majorana_comm_of_ne hne.symm, sub_eq_add_neg]
+
+/-- The Clifford braid representation is unitary for reversion: `reverse ρ(b) = ρ(b)⁻¹` for every
+braid `b`. -/
+@[simp]
+theorem reverse_cliffordBraidRep (m : ℕ) (b : BraidGroup m) :
+    CliffordAlgebra.reverse (cliffordBraidRep m b : CliffordAlgebra (cliffordForm m)) =
+      ↑(cliffordBraidRep m b)⁻¹ := by
+  induction b using BraidGroup.sigma_induction_on with
+  | sigma j => rw [cliffordBraidRep_sigma, reverse_cliffordBraidUnit]
+  | one => simp
+  | mul b b' hb hb' => simp [hb, hb']
+  | inv b hb =>
+    rw [map_inv, inv_inv, ← hb, CliffordAlgebra.reverse_reverse]
 
 /-- The Clifford braid representation takes values in the even Clifford subalgebra. -/
 theorem cliffordBraidRep_mem_even (m : ℕ) (b : BraidGroup m) :
