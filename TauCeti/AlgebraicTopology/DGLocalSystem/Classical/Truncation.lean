@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Homology.DG.Module.Right.Derived.Basic
 public import TauCeti.Algebra.Homology.DG.Module.Right.Truncation
 public import TauCeti.Algebra.Homology.DG.Twisted.Coefficients
-public import TauCeti.AlgebraicTopology.DGLocalSystem.Classical.Twisted
 public import TauCeti.AlgebraicTopology.DGLocalSystem.SecondPage
 public import TauCeti.AlgebraicTopology.LocalCoefficient.Representation
 
@@ -25,13 +24,10 @@ degree zero.
 
 Through the grading bridge `C^{-q} = C_q`, homological degree `q` is cohomological degree `-q`.
 
-* **The local systems of homology.** For every degree `p`, the homology `H^p(𝓕)` with the action
-  of the fundamental group (`TauCeti.IsDGRightModule.cohomologyGradingRepresentation`) is a
-  classical local system (`TauCeti.DGRightModuleCat.cohomologyLocalSystem`), whose fibre at the
-  basepoint is `H^p(𝓕)` as a representation
-  (`TauCeti.DGRightModuleCat.cohomologyLocalSystemMonodromyEquiv`). A chain acts on its DG local
-  system as the class of its image in the group ring acts on `H(𝓕)`
-  (`TauCeti.DGRightModuleCat.coe_op_smul_cohomologyLocalSystem`).
+* **The local system of homology.** The homology `H^0(𝓕)` with the action of the fundamental
+  group is a classical local system (`TauCeti.DGRightModuleCat.cohomologyLocalSystem`, in
+  `DGLocalSystem/SecondPage.lean`), on whose DG local system a chain acts as the class of its image
+  in the group ring acts on `H(𝓕)` (`TauCeti.DGRightModuleCat.coe_op_smul_cohomologyLocalSystem`).
 * **The comparison map.** The chains are concentrated in nonpositive cohomological degrees, so the
   canonical truncation `τ^{≤ 0} 𝓕` is a sub-DG module (`TauCeti.DGRightModuleCat.truncLE`). Its
   elements of degree `0` are the cycles of degree `0`. Sending an element of `τ^{≤ 0} 𝓕` to the
@@ -58,9 +54,6 @@ Through the grading bridge `C^{-q} = C_q`, homological degree `q` is cohomologic
 
 ## Main definitions
 
-* `TauCeti.DGRightModuleCat.cohomologyLocalSystem`: the classical local system `H^p(𝓕)`.
-* `TauCeti.DGRightModuleCat.cohomologyLocalSystemMonodromyEquiv`: its fibre at the basepoint is
-  `H^p(𝓕)` as a representation of the fundamental group.
 * `TauCeti.DGRightModuleCat.truncLEZeroToClassical`: the morphism from `τ^{≤ 0} 𝓕` to the DG local
   system of `H^0(𝓕)`.
 * `TauCeti.DGRightModuleCat.derivedIsoClassicalDGLocalSystem`: a DG local system with homology in
@@ -96,72 +89,6 @@ universe u w
 variable {R : Type u} [CommRing R] {X : TopCat.{u}} {x : X}
 
 namespace DGRightModuleCat
-
-/-! ### The local systems of homology -/
-
-section LocalSystem
-
-variable [PathConnectedSpace X] (M : DGLocalSystem.{w} X x R)
-
-/-- **The local system of the homology of a DG local system in one degree**: on a path-connected
-space, the classical local system whose fibres are the homology `H^p(𝓕)` in cohomological degree
-`p`, on which the fundamental group acts through `H₀(Ω_x X; R) = R[π₁(X, x)]`
-(`TauCeti.IsDGRightModule.cohomologyGradingRepresentation`). Through the grading bridge
-`C^{-q} = C_q`, it is the local system `H_q(𝓕)` for `q = -p`. -/
--- Exposed, as `TauCeti.LocalCoefficientSystem.ofRepresentation` is, so that the fibres are
--- `H^p(𝓕)` by definition downstream: maps into the DG local system of this local system are
--- given by their values in `H^p(𝓕)`.
-@[expose] def cohomologyLocalSystem (p : ℤ) : LocalCoefficientSystem.{u, u, w} R X :=
-  LocalCoefficientSystem.ofRepresentation x (M.isDGRightModule.cohomologyGradingRepresentation p)
-
-/-- Every fibre of the local system `H^p(𝓕)` is `H^p(𝓕)`. -/
-@[simp]
-theorem cohomologyLocalSystem_obj (p : ℤ) (y : FundamentalGroupoid X) :
-    (M.cohomologyLocalSystem p).obj y = ModuleCat.of R (M.isDGRightModule.cohomologyGrading p) :=
-  (rfl)
-
-/-- The monodromy of the local system `H^p(𝓕)` at the basepoint is the action of the fundamental
-group on `H^p(𝓕)`. -/
-@[simp]
-theorem monodromyRepresentation_cohomologyLocalSystem (p : ℤ) :
-    LocalCoefficientSystem.monodromyRepresentation (M.cohomologyLocalSystem p) x =
-      M.isDGRightModule.cohomologyGradingRepresentation p :=
-  LocalCoefficientSystem.monodromyRepresentation_ofRepresentation x _
-
-/-- **The fibre of the local system `H^p(𝓕)` is `H^p(𝓕)` as a representation**: the identity of
-`H^p(𝓕)`, as an equivalence from the monodromy representation of `cohomologyLocalSystem M p` at
-the basepoint to the action of the fundamental group on `H^p(𝓕)`. This is the identification
-through which statements about classical local systems with fibre `H^p(𝓕)`, such as
-`TauCeti.TwistingCocycle.symm_indexCohomologyD_apply`, apply to `cohomologyLocalSystem M p`. -/
-def cohomologyLocalSystemMonodromyEquiv (p : ℤ) :
-    (LocalCoefficientSystem.monodromyRepresentation (M.cohomologyLocalSystem p) x).Equiv
-      (M.isDGRightModule.cohomologyGradingRepresentation p) :=
-  .mk (LinearEquiv.refl R (M.isDGRightModule.cohomologyGrading p)) fun g ↦
-    LinearMap.ext fun v ↦ LinearMap.congr_fun
-      (DFunLike.congr_fun (M.monodromyRepresentation_cohomologyLocalSystem p) g) v
-
-/-- `cohomologyLocalSystemMonodromyEquiv` is the identity of `H^p(𝓕)`. -/
-@[simp]
-theorem coe_cohomologyLocalSystemMonodromyEquiv_apply (p : ℤ)
-    (v : (M.cohomologyLocalSystem p).obj (FundamentalGroupoid.mk x)) :
-    Subtype.val (M.cohomologyLocalSystemMonodromyEquiv p v) = Subtype.val v :=
-  (rfl)
-
-/-- **The chains act on `H^p(𝓕)` through the homology of `𝓕`**: a chain `a` acts on the DG local
-system of `cohomologyLocalSystem M p`, whose elements are those of `H^p(𝓕)`, as the class of its
-image in the group ring acts on `H(𝓕)`. -/
-theorem coe_op_smul_cohomologyLocalSystem (p : ℤ) (a : loopChainAlgebra X x R)
-    (v : classicalDGLocalSystem x (M.cohomologyLocalSystem p)) :
-    Subtype.val (op a • v) =
-      (M.isDGRightModule.cohomologyAction
-        (groupAlgebraToLoopChainCohomology X x R (loopChainToGroupAlgebra X x R a))).unop
-        (Subtype.val v) := by
-  rw [IsDGRightModule.cohomologyAction_groupAlgebraToLoopChainCohomology]
-  -- A chain acts on the classical DG local system by `classicalAction` on its fibre, and
-  -- `cohomologyLocalSystemMonodromyEquiv` is the identity, both by definition.
-  exact M.isDGRightModule.coe_apply_classicalAction_op (M.cohomologyLocalSystemMonodromyEquiv p) a v
-
-end LocalSystem
 
 /-! ### The degree-zero component of the action -/
 
@@ -278,10 +205,9 @@ private theorem coe_truncLEZeroClass
 private theorem truncLEZeroClass_add
     (y y' : M.truncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0) :
     truncLEZeroClass M (y + y') = truncLEZeroClass M y + truncLEZeroClass M y' :=
-  -- The sum of two elements of the classical DG local system is their sum in `H^0(𝓕)` by
-  -- definition of its fibre.
-  Subtype.ext ((congrArg Submodule.Quotient.mk (truncLEZeroCycle_add M y y')).trans
-    (Submodule.Quotient.mk_add _))
+  Subtype.ext <| by
+    rw [coe_add_cohomologyLocalSystem, coe_truncLEZeroClass, coe_truncLEZeroClass,
+      coe_truncLEZeroClass, truncLEZeroCycle_add, Submodule.Quotient.mk_add]
 
 private theorem truncLEZeroClass_op_smul (a : loopChainAlgebra X x R)
     (y : M.truncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0) :
@@ -296,16 +222,19 @@ private theorem truncLEZeroClass_eq_zero_of_mem {q : ℤ} (hq : q ≠ 0)
     (hy : y ∈ (M.truncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0).grading q) :
     truncLEZeroClass M y = 0 := by
   rw [mem_truncLE_grading] at hy
-  -- The zero of the classical DG local system is the zero of `H^0(𝓕)` by definition of its fibre.
-  exact Subtype.ext ((congrArg Submodule.Quotient.mk
-    (Subtype.ext (decompose_of_mem_ne _ hy hq))).trans (Submodule.Quotient.mk_zero _))
+  refine Subtype.ext ?_
+  rw [coe_truncLEZeroClass, coe_zero_cohomologyLocalSystem,
+    show truncLEZeroCycle M y = 0 from
+      Subtype.ext ((coe_truncLEZeroCycle M y).trans (decompose_of_mem_ne _ hy hq)),
+    Submodule.Quotient.mk_zero]
 
 private theorem truncLEZeroClass_differential
     (y : M.truncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0) :
     truncLEZeroClass M ((M.truncLE _ 0).differential y) = 0 :=
-  -- The zero of the classical DG local system is the zero of `H^0(𝓕)` by definition of its fibre.
-  Subtype.ext (M.isDGRightModule.quotientMk_eq_zero_iff.2
-    (truncLEZeroCycle_differential_mem_boundaries M y))
+  Subtype.ext <| by
+    rw [coe_truncLEZeroClass, coe_zero_cohomologyLocalSystem,
+      IsDGRightModule.quotientMk_eq_zero_iff]
+    exact truncLEZeroCycle_differential_mem_boundaries M y
 
 /-- **The comparison of `τ^{≤ 0} 𝓕` with its homology in degree zero**: the morphism of DG local
 systems from the canonical truncation `τ^{≤ 0} 𝓕` to the DG local system of the classical local
@@ -337,7 +266,7 @@ theorem coe_truncLEZeroToClassical_apply
   (rfl)
 
 /-- The comparison sends a cycle of degree `0`, an element of `τ^{≤ 0} 𝓕`, to its class. -/
-theorem coe_truncLEZeroToClassical_symm_apply {z : M} (hz : z ∈ M.grading 0)
+theorem coe_truncLEZeroToClassical_truncLEEquiv_symm_apply {z : M} (hz : z ∈ M.grading 0)
     (hdz : M.differential z = 0) :
     Subtype.val (M.truncLEZeroToClassical ((M.truncLEEquiv _ 0).symm
         ⟨z, mem_truncLESubmodule_of_differential_eq_zero hz hdz⟩)) =
@@ -366,7 +295,8 @@ theorem isQuasiIso_truncLEZeroToClassical
     rcases lt_trichotomy p 0 with hp | rfl | hp
     · exact M.isDGRightModule.mem_range_of_cohomologyGrading_eq_bot (hM p hp) (SetLike.coe_mem _)
         (M.isDGRightModule.map_decompose_eq_zero hdξ p)
-    · have h0 : Subtype.val (M.truncLEZeroToClassical ξ) = 0 := by rw [hfξ']; rfl
+    · have h0 : Subtype.val (M.truncLEZeroToClassical ξ) = 0 := by
+        rw [hfξ', coe_zero_cohomologyLocalSystem]
       rw [coe_truncLEZeroToClassical_apply, IsDGRightModule.quotientMk_eq_zero_iff,
         IsDGRightModule.mem_boundaries] at h0
       exact h0
@@ -397,7 +327,7 @@ theorem isQuasiIso_truncLEZeroToClassical
         ZeroMemClass.coe_zero]
       exact hdz
   have hfz' : M.truncLEZeroToClassical z' = v - M.truncLEZeroToClassical u₀ :=
-    Subtype.ext ((coe_truncLEZeroToClassical_symm_apply M hz hdz).trans hzv)
+    Subtype.ext ((coe_truncLEZeroToClassical_truncLEEquiv_symm_apply M hz hdz).trans hzv)
   refine ⟨u₀ + z', 0, ?_, ?_⟩
   · rw [map_add, hdz', add_zero]
     exact hu₀
