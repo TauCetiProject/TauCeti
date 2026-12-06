@@ -42,7 +42,7 @@ the Conley–Zehnder index of the cap classes of the orbit takes it.
 Running the solution backwards, `γ' u = γ (θ - u)`, solves the equation of the field
 `X' u = -X (θ - u)`. When the suspension of `X` is complete, the flow of `X'` is the flow of `X`
 with reversed times, so the linearized flow along `γ'` satisfies `Φ'(t) ∘ Φ(θ) = Φ(θ - t)`
-(`TauCeti.linearizedFlowAlong_comp_sub_apply`). Along the loop of the reflected orbit
+(`TauCeti.linearizedFlowAlong_comp_const_sub_apply`). Along the loop of the reflected orbit
 `TauCeti.reflectOrbit` this reads `Φ'(t) ∘ Φ(1) = Φ(1 - t)`
 (`TauCeti.orbitLinearizedFlow_reflectOrbit_apply`), the relation under which reflecting a capped
 orbit negates its Conley–Zehnder index.
@@ -60,7 +60,7 @@ orbit negates its Conley–Zehnder index.
   to its starting point, in terms of its linearized flow up to the return time.
 * `TauCeti.continuous_orbitLinearizedFlow`,
   `TauCeti.isNondegenerateFixedPt_iff_orbitLinearizedFlow`: the same along the loop of an orbit.
-* `TauCeti.linearizedFlowAlong_comp_sub_apply`,
+* `TauCeti.linearizedFlowAlong_comp_const_sub_apply`,
   `TauCeti.orbitLinearizedFlow_reflectOrbit_apply`: the linearized flow along the solution run
   backwards, and along the loop of the reflected orbit.
 
@@ -142,7 +142,7 @@ theorem isNondegenerateFixedPt_iff_linearizedFlowAlong {T : ℝ} (hγT : γ T = 
 `u ↦ γ (θ - u)` of `X'`, then the linearized flow `Φ'` along `γ'` is read off the linearized flow
 `Φ` along `γ`: `Φ'(t) (Φ(θ) v) = Φ(θ - t) v`. Both sides are the differential at `γ 0` of the flow
 of `X` from `0` to `θ - t`, the left side factored through the time `θ`. -/
-theorem linearizedFlowAlong_comp_sub_apply
+theorem linearizedFlowAlong_comp_const_sub_apply
     (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
     {X' : ℝ → (x : M) → TangentSpace I x}
     (hX' : ContMDiff (𝓘(ℝ, ℝ).prod I) I.tangent 1
@@ -159,7 +159,11 @@ theorem linearizedFlowAlong_comp_sub_apply
     rw [sub_zero, timeDependentFlowOf_eq_of_forall_hasMFDerivAt hX hγ]
   have hflow : timeDependentFlowOf X' 0 t = timeDependentFlowOf X θ (θ - t) := by
     rw [timeDependentFlowOf_eq_timeDependentFlowOf_sub hcomplete hX hX' hX'X, sub_zero]
-  -- Tangent spaces are the model space `E`, so both sides are read as maps of `E`.
+  -- Unfold the three linearized flows to differentials of time maps (`linearizedFlowAlong_apply`,
+  -- which holds by `rfl`). The inner vector lies in the tangent space at `γ θ` and the outer
+  -- differential starts at `γ (θ - 0)`; the goal is well typed only because both tangent spaces
+  -- are the model space `E`, so `rw`/`simp` with `linearizedFlowAlong_apply` reject it, and the
+  -- differentials are read as maps of `E` here.
   change (mfderiv I I (timeDependentFlowOf X' 0 t) (γ (θ - 0)) : E →L[ℝ] E)
       (mfderiv I I (timeDependentFlowOf X 0 θ) (γ 0) v) =
     (mfderiv I I (timeDependentFlowOf X 0 (θ - t)) (γ 0) : E →L[ℝ] E) v
@@ -240,7 +244,11 @@ theorem orbitLinearizedFlow_reflectOrbit_apply
       orbitLinearizedFlow hX' x' t (orbitLinearizedFlow hX x 1 v) =
         orbitLinearizedFlow hX x (unitInterval.symm t) v := by
     rintro ⟨_, _⟩ rfl
-    exact linearizedFlowAlong_comp_sub_apply hX _ hcomplete hX' hX'X _ t v
+    -- The time `unitInterval.symm t` of the loop is `1 - t`.
+    rw [orbitLinearizedFlow_apply hX x (unitInterval.symm t) v, unitInterval.coe_symm_eq]
+    -- `orbitLinearizedFlow` is by definition `linearizedFlowAlong` along the orbit, whose loop
+    -- starts at `x 0`, and `linearizedFlowAlong_apply` holds by `rfl`.
+    exact linearizedFlowAlong_comp_const_sub_apply hX _ hcomplete hX' hX'X _ t v
   exact key _ (funext (reflectOrbit_apply hX'X x))
 
 end TauCeti

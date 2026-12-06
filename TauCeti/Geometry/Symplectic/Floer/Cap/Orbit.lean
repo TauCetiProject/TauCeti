@@ -129,6 +129,8 @@ taken by the completed modules `TauCeti.NovikovModule` and the product of class-
   `TauCeti.Floer.CappedOrbit.conleyZehnderIndex_reflect`,
   `TauCeti.Floer.CappedOrbit.grading_reflect`: reflection negates the action, the Conley–Zehnder
   index and, at a nondegenerate orbit, the grading.
+* `TauCeti.Floer.CappedOrbit.reflect_vadd`: reflection turns recapping by `B` into recapping by
+  `-B`.
 
 ## References
 
@@ -507,6 +509,18 @@ theorem reflect_def (p : CappedOrbit ω c X) :
         (fun t ↦ (orbitLoop_reflectOrbit_apply hX'X p.1 t).symm)
         (SphericalCapClass.reflect (OrbitCapClass.toSphericalCapClass p.2)))⟩ :=
   (rfl)
+
+/-- **Reflection reverses recapping of capped orbits.** Reflecting the capped orbit `⟨x, B +ᵥ q⟩`
+gives the reflected capped orbit of `⟨x, q⟩`, whose orbit is the reflected orbit
+(`TauCeti.Floer.CappedOrbit.reflect_fst`), recapped by `-B`. -/
+@[simp]
+theorem reflect_vadd [PathConnectedSpace M] (x : contractiblePeriodicSolutions X 1)
+    (B : SphericalPeriodGroup ω c) (q : OrbitCapClass ω c x) :
+    reflect hX'X ⟨x, B +ᵥ q⟩ = ⟨(reflect hX'X ⟨x, q⟩).1, -B +ᵥ (reflect hX'X ⟨x, q⟩).2⟩ := by
+  rw [reflect_def, reflect_def]
+  refine Sigma.ext rfl (heq_of_eq (OrbitCapClass.toSphericalCapClass.injective ?_))
+  simp only [Equiv.apply_symm_apply, OrbitCapClass.toSphericalCapClass_vadd,
+    SphericalCapClass.reflect_vadd, SphericalCapClass.congrLoop_vadd, neg_neg]
 
 section Action
 

@@ -699,6 +699,16 @@ theorem reflect_vadd (g : SphericalPeriodGroup ω c) (q : SphericalCapClass ω c
   | h D => rw [ofHomotopyGroup_vadd_mk, reflect_mk, reflect_mk, ← map_neg,
       ofHomotopyGroup_vadd_mk, RawCap.reflect_vadd]
 
+/-- Identifying the cap classes of equal loops (`TauCeti.Floer.SphericalCapClass.congrLoop`)
+commutes with recapping. -/
+@[simp]
+theorem congrLoop_vadd {x' : X} (hx : x = x') {γ' : Ω X x'} (hγ : ∀ t, γ t = γ' t)
+    (g : SphericalPeriodGroup ω c) (q : SphericalCapClass ω c γ) :
+    congrLoop hx hγ (g +ᵥ q) = g +ᵥ congrLoop hx hγ q := by
+  subst hx
+  obtain rfl : γ = γ' := Path.ext (funext hγ)
+  rw [congrLoop_refl, congrLoop_refl]
+
 /-- The class `A = D₀ + u − D₁ − D₂` of a pair of pants `u` relative to caps `D₁`, `D₂` of its
 inputs and `D₀` of its output is the class of the sphere `D₀ -ᵥ RawCap.glue₂ u D₁ D₂` by which
 the output cap differs from the glued cap. -/
