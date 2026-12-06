@@ -297,9 +297,10 @@ lemma homEquiv_pullbackComp_congr {A B C : Scheme.{u}} (a : A ⟶ B) (b : B ⟶ 
             (Scheme.Modules.pushforwardCongr h).hom.app N := by
   subst h
   have hcongr : (Scheme.Modules.pushforwardCongr (rfl : a ≫ b = a ≫ b)).hom.app N = 𝟙 _ := by
-    refine Scheme.Modules.hom_ext _ _ fun W ↦ ?_
-    simpa only [Scheme.Modules.pushforwardCongr_hom_app_app, Scheme.Modules.Hom.id_app]
-      using! N.presheaf.map_id (.op ((a ≫ b) ⁻¹ᵁ W))
+    apply Scheme.Modules.hom_ext
+    intro W
+    simp only [Scheme.Modules.pushforwardCongr_hom_app_app, Scheme.Modules.Hom.id_app]
+    exact N.presheaf.map_id _
   rw [hcongr, Category.comp_id]
   simpa only [Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_inv, NatTrans.id_app,
     Category.id_comp] using homEquiv_pullbackComp a b M N φ

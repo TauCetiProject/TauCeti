@@ -146,10 +146,11 @@ theorem bijective_divisorSheafGlueData_map_app (a : Φ.Ray → ℤ) {τ σ : Φ.
     intro x hx
     have hxRange : x ∈ Set.range (faceAffineChartMap R Φ.lattice
         (Φ.isFaceOf_of_le σ.property τ.property (leOfHom f))) := by
-      simpa only [affineChartDiagram_map] using! Scheme.Hom.mem_opensRange.1 (hW hx)
-    rw [range_faceAffineChartMap R Φ.lattice (Φ.isToricCone σ.property).fg _ ⟨m, hm⟩ htau]
+      -- `using!` identifies the point types of the diagram objects with those of the affine
+      -- charts after rewriting the map, and folds the existential into `Set.range` membership.
+      simpa only [affineChartDiagram_map] using! Scheme.Hom.mem_opensRange.mp (hW hx)
+    rwa [range_faceAffineChartMap R Φ.lattice (Φ.isToricCone σ.property).fg _ ⟨m, hm⟩ htau]
       at hxRange
-    exact hxRange
   -- The transition morphism is the morphism induced by face restriction, followed by an
   -- isomorphism identifying pushforwards along equal morphisms.
   let e := (Scheme.Modules.pushforwardCongr (spec_map_chartRestrictRingHom R f)).app
