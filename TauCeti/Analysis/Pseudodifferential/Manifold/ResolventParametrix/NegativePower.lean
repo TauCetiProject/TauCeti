@@ -74,9 +74,6 @@ operator of order `-2 σ` with principal symbol `q ^ (-σ)`.
 * `TauCeti.exists_negPow_chartSobolevRealization_eq_integral_chartSobolevQuantization_sub`: the
   negative powers of the realization as Balakrishnan's integral of Seeley's parametrix, modulo an
   operator gaining `2 s < N` orders.
-* `TauCeti.chartSobolevToLp_comp_chartSobolevQuantization_balakrishnanIntegral_comp`: the chart
-  quantization of Balakrishnan integrals of symbols is the Balakrishnan integral of the chart
-  quantizations.
 * `TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub`: the negative
   powers of the realization as chart quantizations of classical symbols of order `-2 σ` with
   principal symbol `q ^ (-σ)`, modulo an operator gaining `2 s` orders.
@@ -363,119 +360,6 @@ variable [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [CompactSpace M] [Measu
   (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   {φ ψ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
   (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
-
-include hφ in
-/-- Raising the order of the symbols of a chart quantization does not change its image in `L²`. -/
-private theorem chartSobolevToLp_comp_chartSobolevQuantization_inclusion {m m' : ℝ} (h : m ≤ m')
-    (T : ι → Symbol n ℂ ℂ m) (hT : ∀ i, (T i).HasCompactSpatialSupport)
-    (hT' : ∀ i, (Symbol.inclusion h (T i)).HasCompactSpatialSupport) {r : ℝ}
-    (hr : 0 ≤ r - m') :
-    chartSobolevToLp μ he φ hμ hφ hr ∘L
-        chartSobolevQuantization he φ θ ψ (fun i ↦ Symbol.inclusion h (T i)) hT' r =
-      chartSobolevToLp μ he φ hμ hφ (hr.trans (by linarith)) ∘L
-        chartSobolevQuantization he φ θ ψ T hT r := by
-  rw [← chartSobolevInclusion_comp_chartSobolevQuantization he θ ψ hφ h T hT hT' r,
-    ← ContinuousLinearMap.comp_assoc, chartSobolevToLp_comp_chartSobolevInclusion]
-
-/-- The chart quantization followed by `H^{r - m}(M) ⊆ L²` is a sum over the charts of the operators
-`Op(Tᵢ)` between fixed operators. -/
-private theorem chartSobolevToLp_comp_chartSobolevQuantization_comp {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℂ X] {m : ℝ} (T : ι → Symbol n ℂ ℂ m)
-    (hT : ∀ i, (T i).HasCompactSpatialSupport) {r : ℝ} (hr : 0 ≤ r - m)
-    (E : X →L[ℂ] chartSobolevSpace he φ r) :
-    chartSobolevToLp μ he φ hμ hφ hr ∘L chartSobolevQuantization he φ θ ψ T hT r ∘L E =
-      ∑ i, (chartSobolevToLp μ he φ hμ hφ hr ∘L chartSobolevPullback he φ (he i) (θ i) (r - m)) ∘L
-        (T i).quantizeSobolev (hT i) r ∘L (chartSobolevReading he φ (he i) (ψ i) r ∘L E) := by
-  simp only [chartSobolevQuantization_def, ContinuousLinearMap.finsetSum_comp,
-    ContinuousLinearMap.comp_finsetSum, ContinuousLinearMap.comp_assoc]
-
-include hφ in
-/-- **Balakrishnan's formula for chart quantizations, read in `L²`.** Let `bᵢ` be
-parameter-dependent symbols of order `m` vanishing at the positions outside compact sets `Kᵢ`,
-on a set of spectral parameters containing the closed negative real axis, and let `σ < 1` with
-`m - 2 σ + 2 < 0`. Then, as operators `X → L²(M, μ)` for any `R : X → H^r(M)` with `r ≥ 0`, the
-chart quantization of the Balakrishnan integrals `B_σ(bᵢ)` is the Balakrishnan integral of the
-chart quantizations of the `bᵢ(-t)`:
-
-`Op(B_σ(b)) R = (sin (π σ) / π) ∫₀^∞ t ^ (-σ) Op(b(-t)) R dt`. -/
-theorem chartSobolevToLp_comp_chartSobolevQuantization_balakrishnanIntegral_comp {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℂ X] {Λ : Opens ℂ} {m σ : ℝ}
-    (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1) (hm : m - 2 * σ + 2 < 0)
-    (b : ι → ParameterSymbol n Λ ℂ ℂ m) (K : ι → Compacts (CoordinateSpace n))
-    (hb : ∀ i, ∀ x ∉ K i, ∀ ξ z, (b i).coefficient ((x, ξ), z) = 0) {r : ℝ} (hr : 0 ≤ r)
-    (R : X →L[ℂ] chartSobolevSpace he φ r) :
-    chartSobolevToLp μ he φ hμ hφ (by linarith) ∘L chartSobolevQuantization he φ θ ψ
-        (fun i ↦ (b i).balakrishnanIntegral hΛ hσ hm)
-        (fun i ↦ (b i).hasCompactSpatialSupport_balakrishnanIntegral hΛ hσ hm (K i).isCompact
-          (hb i)) r ∘L R =
-      (Real.sin (Real.pi * σ) / Real.pi) • ∫ t in Ioi (0 : ℝ), t ^ (-σ) •
-        (chartSobolevToLp μ he φ hμ hφ (by linarith) ∘L chartSobolevQuantization he φ θ ψ
-          (fun i ↦ (b i).toSymbol (-(t : ℂ)))
-          (fun i ↦ (b i).hasCompactSpatialSupport_toSymbol _ (K i).isCompact
-            fun x hx ξ ↦ hb i x hx ξ _) r ∘L R) := by
-  -- View all symbols as symbols of order `0`, and split the chart quantizations over the charts.
-  rw [← ContinuousLinearMap.comp_assoc,
-    ← chartSobolevToLp_comp_chartSobolevQuantization_inclusion hμ he hφ hm.le _ _
-      (fun i ↦ (((b i).hasCompactSpatialSupport_balakrishnanIntegral hΛ hσ hm (K i).isCompact
-        (hb i)).inclusion hm.le)) (by linarith),
-    ContinuousLinearMap.comp_assoc, chartSobolevToLp_comp_chartSobolevQuantization_comp,
-    ParameterSymbol.sum_comp_quantizeSobolev_balakrishnanIntegral_comp hΛ hσ hm b hm le_rfl K hb]
-  congr 1
-  refine setIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
-  rw [← ContinuousLinearMap.comp_assoc,
-    ← chartSobolevToLp_comp_chartSobolevQuantization_inclusion hμ he hφ (by linarith : m ≤ 0) _ _
-      (fun i ↦ ((b i).hasCompactSpatialSupport_toSymbol _ (K i).isCompact
-        fun x hx ξ ↦ hb i x hx ξ _).inclusion (by linarith)) (by linarith),
-    ContinuousLinearMap.comp_assoc, chartSobolevToLp_comp_chartSobolevQuantization_comp]
-  -- The two sides differ only in the proofs of the order inequalities.
-  rfl
-
-include hφ in
-/-- If an operator `A` is Balakrishnan's integral of the chart quantizations of the symbols
-`bᵢ(-t)`, up to a remainder `S` into `H^r(M)`, and the symbols `Tᵢ` are `B_σ(bᵢ) + B_σ(dᵢ)`, then
-`A` is the chart quantization of the `Tᵢ` up to `S` and the chart quantization of the `B_σ(dᵢ)`,
-which maps into `H^r(M)` as soon as `r` is at most the order gained by the `B_σ(dᵢ)`. -/
-private theorem eq_chartSobolevQuantization_sub_of_eq_integral_sub {X : Type*}
-    [NormedAddCommGroup X] [NormedSpace ℂ X] {Λ : Opens ℂ} {σ m m' k r : ℝ}
-    (hΛ : ∀ t : ℝ, t ≤ 0 → (t : ℂ) ∈ Λ) (hσ : σ < 1) (hm : m - 2 * σ + 2 < 0)
-    (hm' : m' - 2 * σ + 2 < 0) (b : ι → ParameterSymbol n Λ ℂ ℂ m)
-    (d : ι → ParameterSymbol n Λ ℂ ℂ m') (K : ι → Compacts (CoordinateSpace n))
-    (hbK : ∀ i, ∀ x ∉ K i, ∀ ξ z, (b i).coefficient ((x, ξ), z) = 0)
-    (hdK : ∀ i, ∀ x ∉ K i, ∀ ξ z, (d i).coefficient ((x, ξ), z) = 0)
-    (T : ι → Symbol n ℂ ℂ k) (hT : ∀ i, (T i).HasCompactSpatialSupport) (hk : k ≤ 0)
-    (hbk : m - 2 * σ + 2 ≤ k) (hdk : m' - 2 * σ + 2 ≤ k)
-    (hsplit : ∀ i, T i = Symbol.inclusion hbk ((b i).balakrishnanIntegral hΛ hσ hm) +
-      Symbol.inclusion hdk ((d i).balakrishnanIntegral hΛ hσ hm'))
-    (hr : 0 ≤ r) (hrd : r ≤ 0 - (m' - 2 * σ + 2)) (E : X →L[ℂ] chartSobolevSpace he φ 0)
-    {A : X →L[ℂ] Lp ℂ 2 μ} {S : X →L[ℂ] chartSobolevSpace he φ r}
-    (hA : A = (Real.sin (Real.pi * σ) / Real.pi) • (∫ t in Ioi (0 : ℝ), t ^ (-σ) •
-      (chartSobolevToLp μ he φ hμ hφ (by linarith) ∘L chartSobolevQuantization he φ θ ψ
-        (fun i ↦ (b i).toSymbol (-(t : ℂ))) (fun i ↦ (b i).hasCompactSpatialSupport_toSymbol _
-          (K i).isCompact fun x hx ξ ↦ hbK i x hx ξ _) 0 ∘L E)) -
-      chartSobolevToLp μ he φ hμ hφ hr ∘L S) :
-    A = chartSobolevToLp μ he φ hμ hφ (by linarith) ∘L
-        chartSobolevQuantization he φ θ ψ T hT 0 ∘L E -
-      chartSobolevToLp μ he φ hμ hφ hr ∘L (chartSobolevInclusion he φ hrd ∘L
-        chartSobolevQuantization he φ θ ψ (fun i ↦ (d i).balakrishnanIntegral hΛ hσ hm')
-          (fun i ↦ (d i).hasCompactSpatialSupport_balakrishnanIntegral hΛ hσ hm' (K i).isCompact
-            (hdK i)) 0 ∘L E + S) := by
-  have hbc (i : ι) := (b i).hasCompactSpatialSupport_balakrishnanIntegral hΛ hσ hm
-    (K i).isCompact (hbK i)
-  have hdc (i : ι) := (d i).hasCompactSpatialSupport_balakrishnanIntegral hΛ hσ hm'
-    (K i).isCompact (hdK i)
-  rw [hA, ← chartSobolevToLp_comp_chartSobolevQuantization_balakrishnanIntegral_comp hμ he hφ hΛ
-    hσ hm b K hbK le_rfl E]
-  -- Split the `Tᵢ`, and view each part as a symbol of its own order.
-  obtain rfl : T = fun i ↦ Symbol.inclusion hbk ((b i).balakrishnanIntegral hΛ hσ hm) +
-      Symbol.inclusion hdk ((d i).balakrishnanIntegral hΛ hσ hm') := funext hsplit
-  rw [chartSobolevQuantization_add he φ θ ψ _ _ (fun i ↦ (hbc i).inclusion _)
-      (fun i ↦ (hdc i).inclusion _), ContinuousLinearMap.add_comp, ContinuousLinearMap.comp_add]
-  simp only [← ContinuousLinearMap.comp_assoc]
-  rw [chartSobolevToLp_comp_chartSobolevQuantization_inclusion hμ he hφ _ _ hbc,
-    chartSobolevToLp_comp_chartSobolevQuantization_inclusion hμ he hφ _ _ hdc]
-  rw [← chartSobolevToLp_comp_chartSobolevInclusion he φ hμ hφ hr hrd]
-  simp only [ContinuousLinearMap.comp_assoc, ContinuousLinearMap.comp_add]
-  abel
 
 open ParameterSymbol in
 /-- **The negative powers are chart quantizations of Seeley's classical symbols.** Let `D`, `P`,

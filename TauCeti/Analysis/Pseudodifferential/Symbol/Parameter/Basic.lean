@@ -722,6 +722,7 @@ theorem coefficient_ofSpatial (f : CoordinateSpace n → V →L[ℂ] W) (hf : Co
 
 /-- The coefficient of `TauCeti.ParameterSymbol.ofSpatial f` vanishes at every position where `f`
 does, at every frequency and every spectral parameter. -/
+@[simp]
 theorem coefficient_ofSpatial_eq_zero {f : CoordinateSpace n → V →L[ℂ] W} (hf : ContDiff ℝ ∞ f)
     {x : CoordinateSpace n} (hx : f x = 0) (ξ : CoordinateSpace n) (z : ℂ) :
     (ofSpatial f hf : ParameterSymbol n Λ V W 0).coefficient ((x, ξ), z) = 0 := by
