@@ -18,9 +18,6 @@ form sorts the invertible self-adjoint endomorphisms of a hermitian space: for i
 contraction `X ↦ -X X^τ` of invertible maps between two hermitian spaces `W₂ → W₁`
 hits an invertible self-adjoint `y` exactly when the twist of `h₁` by `-y⁻¹` is isometric to `h₂`.
 
-The inverse of a self-adjoint automorphism is self-adjoint
-(`TauCeti.signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq`).
-
 ## Main definitions
 
 * `TauCeti.SignedHermitianSpace.twist H a ha`: the signed hermitian space `(V, h(·, a ·))`.
@@ -34,15 +31,6 @@ namespace TauCeti
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {σ : K →+* K} {ε : ℤˣ}
   (H : SignedHermitianSpace K V σ ε) [FiniteDimensional K V]
-
-/-- The inverse of a self-adjoint automorphism is self-adjoint: `a* = a` gives `(a⁻¹)* = a⁻¹`. -/
-theorem signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq {a : V ≃ₗ[K] V}
-    (ha : signedHermitianAdjoint H a = a) :
-    signedHermitianAdjoint H a.symm = a.symm := by
-  refine LinearMap.ext fun v ↦ ?_
-  have h := signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply H H a (a.symm v)
-  rw [signedHermitianHomAdjoint_self, signedHermitianHomAdjoint_self, ha] at h
-  simpa using h
 
 namespace SignedHermitianSpace
 

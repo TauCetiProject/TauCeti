@@ -50,6 +50,8 @@ with itself (`TauCeti.SignedHermitianSpace.IsometryEquiv.ofMemIsometryGroup`).
 * `TauCeti.signedHermitianHomAdjoint_apply_signedHermitianHomAdjoint_symm_apply` and
   `TauCeti.signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply`: the adjoint of
   the inverse of a linear equivalence is the inverse of its adjoint.
+* `TauCeti.signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq`: the inverse of a
+  self-adjoint automorphism is self-adjoint.
 * `TauCeti.SignedHermitianSpace.mem_isometryGroup_iff_signedHermitianAdjoint_eq_symm`: an
   automorphism `g` of a finite-dimensional space lies in `U(V)` exactly when `g* = g⁻¹`.
 
@@ -426,6 +428,16 @@ theorem signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply
     signedHermitianHomAdjoint H₂ H₁ X.symm (signedHermitianHomAdjoint H₁ H₂ X w) = w := by
   simpa using (LinearMap.congr_fun
     (signedHermitianHomAdjoint_comp H₂ H₁ H₂ X.symm.toLinearMap X.toLinearMap) w).symm
+
+/-- The inverse of a self-adjoint automorphism is self-adjoint: `a* = a` gives `(a⁻¹)* = a⁻¹`. -/
+theorem signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq
+    (H : SignedHermitianSpace K V σ ε) [FiniteDimensional K V] {a : V ≃ₗ[K] V}
+    (ha : signedHermitianAdjoint H a = a) :
+    signedHermitianAdjoint H a.symm = a.symm := by
+  refine LinearMap.ext fun v ↦ ?_
+  have h := signedHermitianHomAdjoint_symm_apply_signedHermitianHomAdjoint_apply H H a (a.symm v)
+  rw [signedHermitianHomAdjoint_self, signedHermitianHomAdjoint_self, ha] at h
+  simpa using h
 
 /-- An automorphism `g` of a finite-dimensional signed hermitian space lies in its unitary group
 `U(V)`, the isometry group of the form, exactly when its adjoint is its inverse: `g* = g⁻¹`. -/

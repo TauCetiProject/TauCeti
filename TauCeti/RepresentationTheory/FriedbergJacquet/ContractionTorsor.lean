@@ -29,7 +29,8 @@ centralizers in `U(W₁)`. All statements are about points over `K`.
   `-h₁(·, y⁻¹ ·)`, the twist of `h₁` by `-y⁻¹`, is isometric to `h₂`
   (`TauCeti.FriedbergJacquet.exists_leftContraction_eq_neg_symm_iff_equivalent`). No surjectivity
   onto all invertible self-adjoint endomorphisms holds in general: over an unramified quadratic
-  extension of local fields, `-π` is not the contraction `-N(z)` of any `z` in rank one.
+  extension of local fields, with `h₁ = h₂` the norm form `(v, w) ↦ σ(v) w` in rank one, `-π` is
+  not the contraction `-N(z)` of any `z`.
 * **Stabilizers.** For invertible `X`, the projection `(g₁, g₂) ↦ g₁` is an isomorphism from the
   stabilizer `H_X` of `X` in `U(W₁) × U(W₂)` onto the centralizer of `r₁(X)` in `U(W₁)`, with
   inverse `t ↦ (t, X⁻¹ t X)`
@@ -109,9 +110,13 @@ variable (H₁ : SignedHermitianSpace K V₁ σ ε) (H₂ : SignedHermitianSpace
 @[simp]
 theorem leftContraction_comp_isometryGroup (X : V₂ →ₗ[K] V₁) (u : H₂.form.isometryGroup) :
     leftContraction H₁ H₂ (X ∘ₗ (u : V₂ ≃ₗ[K] V₂).toLinearMap) = leftContraction H₁ H₂ X := by
-  ext v
-  simp [signedHermitianHomAdjoint_comp H₂ H₂ H₁,
-    (SignedHermitianSpace.mem_isometryGroup_iff_signedHermitianAdjoint_eq_symm H₂).1 u.property]
+  -- `X u = 1 X (u⁻¹)⁻¹` is the action of `(1, u⁻¹)`, which conjugates `r₁(X)` by `1`; the
+  -- inverse in the automorphism group is `LinearEquiv.symm`, so `(u⁻¹)⁻¹ = u` holds by `rfl`.
+  have hX : X ∘ₗ (u : V₂ ≃ₗ[K] V₂).toLinearMap = homRepresentation H₁ H₂ (1, u⁻¹) X := by
+    rw [homRepresentation_apply]
+    rfl
+  rw [hX, leftContraction_homRepresentation]
+  simp [LinearEquiv.one_eq_refl]
 
 /-- Two invertible maps `X, Y : W₂ ≃ W₁` have the same contraction exactly when `X⁻¹ Y` lies in
 the unitary group `U(W₂)`. -/
@@ -174,7 +179,8 @@ theorem bijective_leftContraction (X : V₂ ≃ₗ[K] V₁) :
 `y = -a⁻¹`. Then `y` is the contraction `r₁(X)` of an invertible map `X : W₂ ≃ W₁` exactly when
 `h₂` is isometric to the twist `h₁(·, a ·) = -h₁(·, y⁻¹ ·)` of `h₁`; such an `X` is then an
 isometry from `h₂` onto that twist. Every invertible self-adjoint `y` is of this form, with
-`a = -y⁻¹` self-adjoint by `TauCeti.signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq`. -/
+`a = -y⁻¹` self-adjoint since the adjoint is linear and the inverse of a self-adjoint automorphism
+is self-adjoint (`TauCeti.signedHermitianAdjoint_symm_of_signedHermitianAdjoint_eq`). -/
 theorem exists_leftContraction_eq_neg_symm_iff_equivalent [FiniteDimensional K V₁]
     (a : V₁ ≃ₗ[K] V₁)
     (ha : signedHermitianAdjoint H₁ a = a) :
@@ -207,14 +213,11 @@ theorem exists_leftContraction_eq_neg_symm_iff_equivalent [FiniteDimensional K V
 private theorem leftContraction_trans_eq_iff (X : V₂ ≃ₗ[K] V₁) (t : H₁.form.isometryGroup) :
     leftContraction H₁ H₂ (X.trans (t : V₁ ≃ₗ[K] V₁)) = leftContraction H₁ H₂ X ↔
       t ∈ (conjRepresentation H₁).stabilizer (leftContraction H₁ H₂ X) := by
-  have h : leftContraction H₁ H₂ (X.trans (t : V₁ ≃ₗ[K] V₁)) =
-      (t : V₁ ≃ₗ[K] V₁).conj (leftContraction H₁ H₂ X) := by
-    have := X.finiteDimensional
-    rw [LinearEquiv.coe_trans]
-    ext v
-    simp [-LinearEquiv.comp_coe, signedHermitianHomAdjoint_comp H₂ H₁ H₁, LinearEquiv.conj_apply,
-      (SignedHermitianSpace.mem_isometryGroup_iff_signedHermitianAdjoint_eq_symm H₁).1 t.property]
-  rw [h, Representation.mem_stabilizer, conjRepresentation_apply]
+  have hX : ((X.trans (t : V₁ ≃ₗ[K] V₁) : V₂ ≃ₗ[K] V₁) : V₂ →ₗ[K] V₁) =
+      homRepresentation H₁ H₂ (t, 1) X :=
+    LinearMap.ext fun v ↦ by simp [homRepresentation_apply, LinearEquiv.one_eq_refl]
+  rw [hX, leftContraction_homRepresentation, Representation.mem_stabilizer,
+    conjRepresentation_apply]
 
 /-- **Stabilizers and centralizers.** For an invertible map `X : W₂ ≃ W₁`, the projection
 `(g₁, g₂) ↦ g₁` is an isomorphism from the stabilizer `H_X` of `X` in `U(W₁) × U(W₂)` onto the
