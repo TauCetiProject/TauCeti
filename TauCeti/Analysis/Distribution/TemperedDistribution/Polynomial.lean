@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.Analysis.Distribution.Support
 public import Mathlib.Analysis.Distribution.TemperedDistribution
-import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Analysis.InnerProductSpace.Dual
 import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Distribution.TemperedDistribution.FourierMultiplier
@@ -63,8 +62,6 @@ equivalence, which gives the characterization
 * `TemperedDistribution.isVanishingOn_fourier_compl_zero_iff_mem_polynomialFunctions` and
   `TemperedDistribution.dsupport_fourier_subset_singleton_zero_iff_mem_polynomialFunctions`: a
   scalar tempered distribution has spectrum in `{0}` if and only if it is a polynomial function.
-* `Function.HasTemperateGrowth.mvPolynomial_eval`: a polynomial expression in functions of
-  temperate growth has temperate growth.
 
 ## References
 
@@ -81,24 +78,6 @@ public section
 open MeasureTheory Set Submodule
 open FourierTransform Distribution Real
 open scoped SchwartzMap LineDeriv RealInnerProductSpace
-
-/-- **Polynomials in functions of temperate growth have temperate growth.** If each `f i` has
-temperate growth, so does `x ↦ P(f₁ x, …, fₙ x)` for every polynomial `P` with coefficients in the
-target algebra. -/
-theorem Function.HasTemperateGrowth.mvPolynomial_eval {E ι R : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [NormedCommRing R] [NormedAlgebra ℝ R] {f : ι → E → R}
-    (hf : ∀ i, (f i).HasTemperateGrowth) (P : MvPolynomial ι R) :
-    (fun x ↦ MvPolynomial.eval (fun i ↦ f i x) P).HasTemperateGrowth := by
-  induction P using MvPolynomial.induction_on with
-  | C a =>
-    simp only [MvPolynomial.eval_C]
-    exact Function.HasTemperateGrowth.const a
-  | add p q hp hq =>
-    simp only [map_add]
-    exact hp.fun_add hq
-  | mul_X p i hp =>
-    simp only [map_mul, MvPolynomial.eval_X]
-    exact hp.fun_mul (hf i)
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E]
@@ -212,13 +191,12 @@ section Coordinates
 variable {ι : Type*} (b : Module.Basis ι ℝ E)
 
 omit [MeasurableSpace E] [BorelSpace E] in
-/-- A polynomial in the coordinates of `b` has temperate growth. -/
+/-- `Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr` for complex polynomials, stated
+with the coercion `Complex.ofReal` of this file's statements so that it can be rewritten with. -/
 private theorem hasTemperateGrowth_eval_repr (P : MvPolynomial ι ℂ) :
     (fun x ↦ MvPolynomial.eval (fun i ↦ (b.repr x i : ℂ)) P).HasTemperateGrowth :=
   have : Finite ι := Module.Finite.finite_basis b
-  Function.HasTemperateGrowth.mvPolynomial_eval
-    (fun i ↦ (RCLike.ofRealCLM (K := ℂ)).hasTemperateGrowth.comp
-      (Function.HasTemperateGrowth.id.basis_repr b i)) P
+  Function.HasTemperateGrowth.mvPolynomial_eval_basis_repr b P
 
 /-- Polynomials in the coordinates of `b` act additively as tempered distributions. -/
 private theorem smulLeftCLM_eval_repr_add (P Q : MvPolynomial ι ℂ) :
