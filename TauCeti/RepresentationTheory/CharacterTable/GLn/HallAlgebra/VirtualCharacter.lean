@@ -10,12 +10,10 @@ public import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.LabelC
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 
 import Mathlib.FieldTheory.Finite.Extension
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Frobenius
+import TauCeti.Data.Fin.Basic
 import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Parabolic.Induction
-import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Basic
-import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
+import TauCeti.RepresentationTheory.CharacterTable.GLn.HallAlgebra.Torus.Induction
 import TauCeti.RepresentationTheory.Induction.VirtualCharacter
-import TauCeti.RepresentationTheory.LinearCharacter.Basic
 
 /-!
 # The virtual-character subring of the Hall algebra of `GL_n(k)`
@@ -41,10 +39,9 @@ For a finite field `k`, the elements `F : TauCeti.HallAlgebra k` whose restricti
   `MulChar.detChar_mem_virtualCharSubring`,
   `MulChar.detTwist_mem_virtualCharSubring`,
   `MulChar.labelChar_mem_virtualCharSubring_of_greenTau_mem`: generators and closure properties.
-* `MulChar.characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius`,
-  `MulChar.toClassFunction_greenCuspidal_fun_mul_moebius_mem_virtualCharacters`,
-  `MulChar.greenCuspidal_fun_mul_moebius_mem_virtualCharSubring`: torus induction and
-  virtual-character membership for the pointwise product `C_θ · μ`.
+* `MulChar.toClassFunction_greenCuspidal_fun_mul_moebius_mem_virtualCharacters`,
+  `MulChar.greenCuspidal_fun_mul_moebius_mem_virtualCharSubring`: virtual-character membership for
+  the pointwise product `C_θ · μ`.
 * `MulChar.greenCuspidal_mem_virtualCharSubring`,
   `MulChar.eigenvalueSum_mem_virtualCharSubring`,
   `MulChar.greenTau_mem_virtualCharSubring`,
@@ -94,22 +91,17 @@ theorem toClassFunction_rankPart_mul_rankPart_mem_virtualCharacters {F H : HallA
   by_cases hrm : r ≤ m
   · classical
     let _ := Fintype.ofFinite k
-    let b : Fin m → Fin 2 := fun i ↦ if i.val < r then 0 else 1
-    have hcard0 : Fintype.card {i : Fin m // b i = 0} = r := by
-      simp [b, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
-    have hcard1 : Fintype.card {i : Fin m // b i = 1} = m - r := by
-      have hpred : ∀ i : Fin m, (b i = 1) ↔ ¬ b i = 0 := fun i ↦ by
-        dsimp only [b]; split_ifs <;> simp
-      simp [hpred, Fintype.card_subtype_compl, hcard0]
-    have hind := toClassFunction_prod_rankPart_eq_indClassFun b ![F, H]
+    have hcard0 := card_twoBlockPartition_zero hrm
+    have hcard1 := card_twoBlockPartition_one hrm
+    have hind := toClassFunction_prod_rankPart_eq_indClassFun (twoBlockPartition m r) ![F, H]
       (s := Finset.univ) (fun _ ↦ Finset.mem_univ _)
     simp only [Fin.prod_univ_two, hcard0, hcard1, Matrix.cons_val_zero, Matrix.cons_val_one] at hind
     rw [hind]
-    refine Subgroup.indClassFun_mem_virtualCharacters (blockTriangularGroup k b) ?_
+    refine Subgroup.indClassFun_mem_virtualCharacters (blockTriangularGroup k _) ?_
     exact mul_mem_virtualCharacters
-      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 0)
+      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock (twoBlockPartition m r) 0)
         (toClassFunction_mem_virtualCharacters_of_equiv (Fintype.equivFinOfCardEq hcard0) hF))
-      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 1)
+      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock (twoBlockPartition m r) 1)
         (toClassFunction_mem_virtualCharacters_of_equiv (Fintype.equivFinOfCardEq hcard1) hH))
   · rw [← rankPart_mul_rankPart r (m - r) F H,
       toClassFunction_rankPart_of_ne _ (Fin m) (by simp; omega), Submodule.coe_zero]
@@ -266,48 +258,9 @@ theorem labelChar_mem_virtualCharSubring_of_greenTau_mem {K : Type*} [Field K] [
 
 section TorusVirtualCharacters
 
-open Module ComplexConjugate
+open Module
 
 variable {K : Type*} [Field K] [Algebra k K]
-
-/-- Pairing `(C_θ · μ)|_{GL_m(k)}` against any class function `h` on `GL_m(k)` reduces via the
-torus identity to the mean over `Lˣ` along any embedding `j : Lˣ → GL_m(k)` realizing
-left multiplication on a degree-`m` extension `L / k`. -/
-theorem characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius {L : Type*} [Field L]
-    [Algebra k L] [Finite L] [Fintype Lˣ] {m : ℕ} (hrank : finrank k L = m) (φ : L →ₐ[k] K)
-    (θ : MulChar K ℂ) {j : Lˣ → GL (Fin m) k}
-    (hj : ∀ z : Lˣ, ofEnd (Matrix.toLin' (j z : Matrix (Fin m) (Fin m) k)) =
-      ofEnd (Algebra.lmul k L (z : L)))
-    [Fintype (GL (Fin m) k)] (h : ClassFunction ℂ (GL (Fin m) k)) :
-    ClassFunction.characterPairing
-        (toClassFunction (fun c ↦ greenCuspidal K θ c * moebius c) (Fin m)) h =
-      (Nat.card Lˣ : ℂ)⁻¹ * ∑ z : Lˣ, θ (φ z) * h.val (j z)⁻¹ := by
-  classical
-  let _ := Fintype.ofFinite k
-  obtain ⟨B, hB⟩ := exists_toClassFunction_eq (k := k) (Fin m)
-    (ClassFunction.map (starRingEnd ℂ) (ClassFunction.invMap h))
-  have hBval (g : GL (Fin m) k) :
-      conj (B (ofEnd (Matrix.toLin' (g : Matrix (Fin m) (Fin m) k)))) = h.val g⁻¹ := by
-    simpa [toClassFunction_apply, ClassFunction.map_apply, ClassFunction.invMap_apply,
-      starRingEnd_self_apply] using
-      congrArg (fun f : ClassFunction ℂ _ ↦ conj (f.val g)) hB
-  have htorus := congrArg conj (rankInner_greenCuspidal_fun_mul_moebius (K := K) (η := θ) φ B)
-  have h_exp := expect_toClassFunction_eq_rankInner (Fin m) (greenCuspidal K θ)
-    (fun c ↦ B c * moebius c)
-  rw [Fintype.card_fin] at h_exp
-  rw [hrank, ← h_exp] at htorus
-  simp only [Finset.expect_eq_sum_div_card, Finset.card_univ, Fintype.card_eq_nat_card,
-    map_inv₀, map_sum, map_mul, map_natCast, starRingEnd_self_apply, toClassFunction_apply,
-    conj_moebius, div_eq_inv_mul] at htorus
-  rw [ClassFunction.characterPairing_apply]
-  refine Eq.trans ?_ (htorus.trans ?_)
-  · congr! 2 with g
-    · ext; simp
-    · simp only [toClassFunction_apply, hBval]
-      ring
-  · congr! 2 with z
-    · ext; simp
-    · rw [← hj z, hBval (j z)]
 
 /-- For a finite field extension `L / k` of degree `m` with a `k`-algebra map `φ : L →ₐ[k] K` and
 a multiplicative character `θ : MulChar K ℂ`, the restriction of `C_θ · μ` to `GL_m(k)` is a
@@ -317,54 +270,9 @@ theorem toClassFunction_greenCuspidal_fun_mul_moebius_mem_virtualCharacters {L :
     (θ : MulChar K ℂ) :
     (toClassFunction (fun c ↦ greenCuspidal K θ c * moebius c) (Fin m)).val ∈
       virtualCharacters ℂ (GL (Fin m) k) := by
-  classical
-  let _ := Fintype.ofFinite k; let _ : Fintype Lˣ := Fintype.ofFinite Lˣ
-  let b : (Fin m → k) ≃ₗ[k] L := (finBasisOfFinrankEq k L hrank).equivFun.symm
-  let e : GL (Fin m) k ≃* (Module.End k L)ˣ :=
-    Matrix.GeneralLinearGroup.toLin.trans (LinearMap.GeneralLinearGroup.congrLinearEquiv b)
-  let j : Lˣ →* GL (Fin m) k := e.symm.toMonoidHom.comp (Units.map (Algebra.lmul k L).toMonoidHom)
-  have hj : Function.Injective j :=
-    e.symm.injective.comp (Units.map_injective fun _ _ hxy ↦ by simpa using congrArg (· 1) hxy)
-  have hj_cls (z : Lˣ) : ofEnd (Matrix.toLin' (j z : Matrix (Fin m) (Fin m) k)) =
-      ofEnd (Algebra.lmul k L (z : L)) :=
-    ofEnd_eq_of_apply_eq (g' := Algebra.lmul k L (z : L)) b fun x ↦ by
-      have h1 : (e (j z) : Module.End k L) (b x) =
-          b (Matrix.toLin' (j z : Matrix (Fin m) (Fin m) k) x) := by simp [e]
-      have h2 : e (j z) = Units.map (Algebra.lmul k L).toMonoidHom z := e.apply_symm_apply _
-      rw [← h1, h2, Units.coe_map]
-      simp
-  let H : Subgroup (GL (Fin m) k) := j.range
-  let eH : Lˣ ≃* H := MulEquiv.ofBijective j.rangeRestrict
-    ⟨fun _ _ h ↦ hj (congrArg Subtype.val h), j.rangeRestrict_surjective⟩
-  let ψ : H →* ℂˣ := (θ.toUnitHom.comp (Units.map φ.toMonoidHom)).comp eH.symm.toMonoidHom
-  let indF := H.indClassFunction (ClassFunction.ofCharacter (FDRep.ofLinearCharacter ψ).ρ)
-  let lhsF : ClassFunction ℂ (GL (Fin m) k) :=
-    toClassFunction (fun c ↦ greenCuspidal K θ c * moebius c) (Fin m)
-  have hind_val :
-      indF.val = H.indClassFun (ClassFunction.ofCharacter (FDRep.ofLinearCharacter ψ).ρ).val :=
-    funext fun g ↦ Subgroup.indClassFunction_apply H _ g
-  suffices h_eq : lhsF = indF by
-    rw [congrArg Subtype.val h_eq, hind_val]
-    exact H.indClassFun_mem_virtualCharacters (ClassFunction.ofCharacter_mem_virtualCharacters _)
-  let : Invertible (Nat.card (GL (Fin m) k) : ℂ) :=
-    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-  refine sub_eq_zero.mp (ClassFunction.characterPairing_nondegenerate.left (lhsF - indF) fun h ↦ ?_)
-  rw [map_sub, LinearMap.sub_apply, sub_eq_zero,
-    θ.characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius hrank φ hj_cls h,
-    ClassFunction.characterPairing_apply, hind_val,
-    frobenius_reciprocity_classFunction (isUnit_iff_ne_zero.mpr (Nat.cast_ne_zero.mpr
-      Nat.card_pos.ne')) (ClassFunction.ofCharacter (FDRep.ofLinearCharacter ψ).ρ) h,
-    Nat.card_congr eH.symm.toEquiv]
-  congr 1
-  refine (Fintype.sum_equiv eH.toEquiv _ _ fun z ↦ ?_).trans (by congr!)
-  rw [ClassFunction.ofCharacter_apply]
-  have heHz : (eH.toEquiv z : GL (Fin m) k) = j z :=
-    (congrArg Subtype.val (MulEquiv.ofBijective_apply (f := j.rangeRestrict) _ z)).trans
-      (MonoidHom.coe_rangeRestrict j z)
-  -- `FDRep.character` is definitionally `Representation.character` of the underlying `.ρ`.
-  have hchar : Representation.character (FDRep.ofLinearCharacter ψ).ρ =
-      (FDRep.ofLinearCharacter ψ).character := rfl
-  rw [hchar, heHz]; simp [ψ, eH]
+  rw [toClassFunction_greenCuspidal_fun_mul_moebius_eq_character_indFDRep
+    (finBasisOfFinrankEq k L hrank) φ θ]
+  exact character_mem_virtualCharacters _
 
 variable [IsAlgClosed K]
 
