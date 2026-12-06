@@ -47,9 +47,9 @@ variable {α β 𝕜 : Type*} [MeasurableSpace α] [MeasurableSpace β] [RCLike 
 def kernelIntegral (ν : Measure β) (K : α × β → 𝕜) (f : Lp 𝕜 2 ν) : α → 𝕜 :=
   fun x ↦ ∫ y, K (x, y) * f y ∂ν
 
+omit [MeasurableSpace α] in
 /-- The row integral of the zero L² class is zero at every row. -/
 @[simp]
-omit [MeasurableSpace α] in
 theorem kernelIntegral_zero (ν : Measure β) (K : α × β → 𝕜) :
     kernelIntegral ν K 0 = 0 := by
   funext x
@@ -72,8 +72,8 @@ theorem kernelIntegral_add {μ : Measure α} {ν : Measure β} (K : α × β →
   filter_upwards [Lp.coeFn_add f g] with y hy
   simp only [hy, Pi.add_apply, mul_add]
 
-/-- Scalar multiplication of an L² class commutes with each total row integral. -/
 omit [MeasurableSpace α] in
+/-- Scalar multiplication of an L² class commutes with each total row integral. -/
 theorem kernelIntegral_smul (ν : Measure β) (K : α × β → 𝕜) (c : 𝕜) (f : Lp 𝕜 2 ν) :
     kernelIntegral ν K (c • f) = c • kernelIntegral ν K f := by
   funext x
