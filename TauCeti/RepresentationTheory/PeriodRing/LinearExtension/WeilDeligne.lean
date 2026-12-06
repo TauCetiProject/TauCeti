@@ -21,32 +21,32 @@ with `ψ ⊗ 1` from `TauCeti.RepresentationTheory.PeriodRing.Admissible`
 (`Representation.periodAction_tensorMap_eq_tensorMap_comp` and
 `Representation.periodAction_tensorMap_eq_tensorMap_periodAction`), when `s ∘ ψ` fixes `E`
 pointwise and `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` preserves `D`, restricting it via `Submodule.restrictTensorMap`
-gives Fontaine's `E`-linear operator `Representation.weilDeligneOp` on `D`, whose unique `B`-linear
+gives Fontaine's `E`-linear operator `Representation.periodWeilOp` on `D`, whose unique `B`-linear
 extension (via `IsBaseChange.endAlgHom` along `h : IsBaseChange B D.subtype`) is characterized by
 agreement with `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`. For a Frobenius endomorphism `φ : B →ₐ[F] B` commuting
 with a group `W` equipped with an arithmetic degree `deg : W →* Multiplicative ℤ` — without assuming
 `φ` is invertible on `B` (as in `B_max` and `B_cris`) — once `φ ⊗ 1` restricts to a unit
 `φD : (Module.End ℕ D)ˣ` (an invertible additive endomorphism of `D`) and `W` preserves `D`,
 Fontaine's recipe `w ↦ w̄ ∘ φD ^ (-deg w)` defines an `E`-linear representation
-`Representation.weilDeligneRep` of `W` on `D` whenever each nonpositive-degree composite is
-`E`-linear, agreeing with `weilDeligneOp` on every Weil pair `(s, m)` with
+`Representation.periodWeilRepresentation` of `W` on `D` whenever each nonpositive-degree composite
+is `E`-linear, agreeing with `periodWeilOp` on every Weil pair `(s, m)` with
 `(deg s).toAdd = -(m : ℤ)`.
 
 ## Main definitions
 
-* `Representation.weilDeligneOp` (`Representation.weilDeligneOp_apply_coe`): Fontaine's `E`-linear
+* `Representation.periodWeilOp` (`Representation.periodWeilOp_apply_coe`): Fontaine's `E`-linear
   operator `s̄ ∘ (ψ ⊗ 1)` on an `E`-submodule `D ⊆ B ⊗[F] V`.
-* `Representation.weilDeligneRep` (`Representation.weilDeligneRep_apply_coe`,
-  `Representation.weilDeligneRep_eq_weilDeligneOp`): when `φ : B →ₐ[F] B` is a Frobenius
+* `Representation.periodWeilRepresentation` (`Representation.periodWeilRepresentation_apply_coe`,
+  `Representation.periodWeilRepresentation_eq_periodWeilOp`): when `φ : B →ₐ[F] B` is a Frobenius
   endomorphism commuting with `W` whose action `φ ⊗ 1` restricts to a unit
   `φD : (Module.End ℕ D)ˣ`, `W` preserves `D`, and each composite `w̄ ∘ φD ^ (-deg w)` of
   nonpositive degree is `E`-linear, the representation `w ↦ w̄ ∘ φD ^ (-deg w)` of `W` on `D`,
-  agreeing with `weilDeligneOp` for `φ ^ m` on every Weil pair `(s, m)` with `(deg s).toAdd = -m`.
+  agreeing with `periodWeilOp` for `φ ^ m` on every Weil pair `(s, m)` with `(deg s).toAdd = -m`.
 
 ## Main results
 
-* `Representation.eq_endAlgHom_weilDeligneOp_iff`: the `B`-linear extension of
-  `weilDeligneOp` along `h : IsBaseChange B D.subtype` is the unique `B`-linear endomorphism of
+* `Representation.eq_endAlgHom_periodWeilOp_iff`: the `B`-linear extension of
+  `periodWeilOp` along `h : IsBaseChange B D.subtype` is the unique `B`-linear endomorphism of
   `B ⊗[F] V` agreeing with `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`.
 * `Representation.commute_periodActionRestrictHom`: for `w` commuting with `φ`, the restricted
   action of `w` commutes with any `T : Module.End ℕ D` that restricts `φ ⊗ 1` to `D`.
@@ -75,7 +75,7 @@ variable {F W : Type*} (B : Type*) {E V : Type*} [CommSemiring F] [CommSemiring 
 
 /-- Fontaine's `E`-linear operator `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` restricted to an `E`-submodule
 `D ⊆ B ⊗[F] V`, whenever `s ∘ ψ` fixes `E` pointwise and `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` preserves `D`. -/
-def weilDeligneOp (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (ψ : B →ₐ[F] B) (s : W)
+def periodWeilOp (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (ψ : B →ₐ[F] B) (s : W)
     (hE : ∀ e : E, s • ψ (algebraMap E B e) = algebraMap E B e)
     (hD : ∀ x ∈ D, ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) ∈ D) :
     Module.End E D :=
@@ -83,31 +83,31 @@ def weilDeligneOp (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (ψ
     (fun e ↦ by simpa using hE e)
     (fun x hx ↦ by rw [← ρ.periodAction_tensorMap_eq_tensorMap_comp B ψ s x]; exact hD x hx)
 
-/-- Evaluation of `weilDeligneOp` on an element of `D`. -/
+/-- Evaluation of `periodWeilOp` on an element of `D`. -/
 @[simp]
-theorem weilDeligneOp_apply_coe (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V))
+theorem periodWeilOp_apply_coe (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V))
     (ψ : B →ₐ[F] B) (s : W)
     (hE : ∀ e : E, s • ψ (algebraMap E B e) = algebraMap E B e)
     (hD : ∀ x ∈ D, ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) ∈ D)
     (x : D) :
-    (ρ.weilDeligneOp B D ψ s hE hD x : B ⊗[F] V) =
+    (ρ.periodWeilOp B D ψ s hE hD x : B ⊗[F] V) =
       ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) := by
-  rw [weilDeligneOp, Submodule.restrictTensorMap_apply_coe,
+  rw [periodWeilOp, Submodule.restrictTensorMap_apply_coe,
     ← ρ.periodAction_tensorMap_eq_tensorMap_comp B]
 
 /-- A `B`-linear endomorphism `β` of `B ⊗[F] V` equals the `B`-linear extension of Fontaine's
 operator `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` along `h : IsBaseChange B D.subtype` iff it agrees with
 `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`. -/
-theorem eq_endAlgHom_weilDeligneOp_iff (ρ : Representation F W V)
+theorem eq_endAlgHom_periodWeilOp_iff (ρ : Representation F W V)
     (D : Submodule E (B ⊗[F] V)) (h : IsBaseChange B D.subtype)
     (ψ : B →ₐ[F] B) (s : W)
     (hE : ∀ e : E, s • ψ (algebraMap E B e) = algebraMap E B e)
     (hD : ∀ x ∈ D, ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) ∈ D)
     (β : Module.End B (B ⊗[F] V)) :
-    β = h.endAlgHom (ρ.weilDeligneOp B D ψ s hE hD) ↔
+    β = h.endAlgHom (ρ.periodWeilOp B D ψ s hE hD) ↔
       ∀ x : D, β x = ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) := by
   rw [h.eq_endAlgHom_iff]
-  simp only [Submodule.coe_subtype, weilDeligneOp_apply_coe]
+  simp only [Submodule.coe_subtype, periodWeilOp_apply_coe]
 
 /-- When `φ : B →ₐ[F] B` commutes with `w : W` and `φ ⊗ 1` restricts to `T : Module.End ℕ D`,
 `ρ.periodActionRestrictHom B D hW w` commutes with `T`. -/
@@ -137,7 +137,7 @@ theorem periodAction_tensorMap_pow_mem (ρ : Representation F W V) (D : Submodul
 `φ ⊗ 1` restricts to a unit `φD : (Module.End ℕ D)ˣ` (without requiring `φ` to be invertible on
 `B`), and `W` preserves `D`, Fontaine's recipe `w ↦ w̄ ∘ φD ^ (-(deg w).toAdd)` defines an
 `E`-linear representation of `W` on `D` whenever each nonpositive-degree composite is `E`-linear. -/
-def weilDeligneRep {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass W F B]
+def periodWeilRepresentation {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass W F B]
     (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B)
     (φD : (Module.End ℕ D)ˣ) (deg : W →* Multiplicative ℤ)
     (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
@@ -151,14 +151,17 @@ def weilDeligneRep {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass 
     Representation E W D :=
   let φHom : W →* Module.End ℕ D :=
     (Units.coeHom (Module.End ℕ D)).comp ((zpowersHom (Module.End ℕ D)ˣ φD).comp deg⁻¹)
+  have hφHom : ∀ w : W,
+      φHom w = ((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) := fun w ↦ by
+    simp [φHom]
   let F : W →* Module.End ℕ D :=
     { toFun := fun w ↦ ρ.periodActionRestrictHom B D hW w * φHom w
       map_one' := by simp [φHom]
       map_mul' := fun w₁ w₂ ↦ by
         have hcomm : Commute (φHom w₁) (ρ.periodActionRestrictHom B D hW w₂) := by
-          simpa [φHom] using
-            ((ρ.commute_periodActionRestrictHom B D φ φD hφD hW w₂ (hφ w₂)).units_zpow_right
-              (-(deg w₁).toAdd)).symm
+          rw [hφHom]
+          exact ((ρ.commute_periodActionRestrictHom B D φ φD hφD hW w₂ (hφ w₂)).units_zpow_right
+            (-(deg w₁).toAdd)).symm
         rw [map_mul, map_mul]
         exact hcomm.symm.mul_mul_mul_comm _ _ }
   { toFun := fun w ↦
@@ -168,16 +171,18 @@ def weilDeligneRep {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass 
           simpa only [RingHom.id_apply] using
             F.map_smul_of_nonpos_deg deg
               (fun u hu e' y ↦ Subtype.ext <| by
-                simpa [F, φHom, mul_apply_eq_comp, SetLike.val_smul_of_tower] using hE u hu e' y)
+                simp only [F, MonoidHom.coe_mk, OneHom.coe_mk, mul_apply_eq_comp,
+                  periodActionRestrictHom_apply_coe, hφHom, SetLike.val_smul_of_tower]
+                exact hE u hu e' y)
               w e x }
     map_one' := LinearMap.ext fun x ↦ by simp only [LinearMap.coe_mk, AddHom.coe_mk, map_one,
       one_apply_eq_self]
     map_mul' := fun w₁ w₂ ↦ LinearMap.ext fun x ↦ by simp only [LinearMap.coe_mk, AddHom.coe_mk,
       map_mul, mul_apply_eq_comp] }
 
-/-- Evaluation of `weilDeligneRep` on an element of `D`. -/
+/-- Evaluation of `periodWeilRepresentation` on an element of `D`. -/
 @[simp]
-theorem weilDeligneRep_apply_coe {W : Type*} [Group W] [MulSemiringAction W B]
+theorem periodWeilRepresentation_apply_coe {W : Type*} [Group W] [MulSemiringAction W B]
     [SMulCommClass W F B] (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B)
     (φD : (Module.End ℕ D)ˣ) (deg : W →* Multiplicative ℤ)
     (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
@@ -189,13 +194,15 @@ theorem weilDeligneRep_apply_coe {W : Type*} [Group W] [MulSemiringAction W B]
         e • ρ.periodAction B w
           (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x))
     (w : W) (x : D) :
-    (ρ.weilDeligneRep B D φ φD deg hφ hφD hW hE w x : B ⊗[F] V) =
+    (ρ.periodWeilRepresentation B D φ φD deg hφ hφD hW hE w x : B ⊗[F] V) =
       ρ.periodAction B w (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x) := by
-  simp [weilDeligneRep]
+  simp only [periodWeilRepresentation, LinearMap.coe_mk, AddHom.coe_mk, MonoidHom.coe_mk,
+    OneHom.coe_mk, mul_apply_eq_comp, periodActionRestrictHom_apply_coe, MonoidHom.comp_apply,
+    Units.coeHom_apply, zpowersHom_apply, MonoidHom.inv_apply, toAdd_inv]
 
-/-- On any Weil pair `(s, m)` with `(deg s).toAdd = -(m : ℤ)`, `weilDeligneRep` agrees with
-`weilDeligneOp` for `φ ^ m`. -/
-theorem weilDeligneRep_eq_weilDeligneOp {W : Type*} [Group W] [MulSemiringAction W B]
+/-- On any Weil pair `(s, m)` with `(deg s).toAdd = -(m : ℤ)`, `periodWeilRepresentation` agrees
+with `periodWeilOp` for `φ ^ m`. -/
+theorem periodWeilRepresentation_eq_periodWeilOp {W : Type*} [Group W] [MulSemiringAction W B]
     [SMulCommClass W F B] (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B)
     (φD : (Module.End ℕ D)ˣ) (deg : W →* Multiplicative ℤ)
     (hφ : ∀ (w : W) (b : B), w • φ b = φ (w • b))
@@ -208,12 +215,13 @@ theorem weilDeligneRep_eq_weilDeligneOp {W : Type*} [Group W] [MulSemiringAction
           (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x))
     (s : W) (m : ℕ) (hsm : (deg s).toAdd = -(m : ℤ))
     (hEs : ∀ e : E, s • (φ ^ m) (algebraMap E B e) = algebraMap E B e) :
-    ρ.weilDeligneRep B D φ φD deg hφ hφD hW hE s =
-      ρ.weilDeligneOp B D (φ ^ m) s hEs
+    ρ.periodWeilRepresentation B D φ φD deg hφ hφD hW hE s =
+      ρ.periodWeilOp B D (φ ^ m) s hEs
         (ρ.periodAction_tensorMap_pow_mem B D φ (φD : Module.End ℕ D) hφD s (hW s) m) := by
   ext x
-  simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast,
-    Units.val_pow_eq_pow_val, D.pow_apply_coe_eq_tensorMap_pow φ (φD : Module.End ℕ D) hφD]
+  simp only [periodWeilRepresentation_apply_coe, periodWeilOp_apply_coe, hsm, neg_neg,
+    zpow_natCast, Units.val_pow_eq_pow_val,
+    D.pow_apply_coe_eq_tensorMap_pow φ (φD : Module.End ℕ D) hφD]
 
 end WeilDeligneOp
 
