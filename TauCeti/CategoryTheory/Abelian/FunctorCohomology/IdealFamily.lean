@@ -30,17 +30,21 @@ for every `f : a ⟶ b`.
 * `CategoryTheory.IdealFamily.ideal_eq_bot_of_hom` and `ideal_eq_top_of_hom`: propagation of
   `I.ideal a = ⊥` and `I.ideal a = ⊤` along morphisms `f : a ⟶ b`.
 * `CategoryTheory.IdealFamily.whiskerLeft` (`whiskerLeft_ideal`), `botLocus` (`mem_botLocus_iff`,
-  `botLocus_whiskerLeft`), and `topLocus` (`mem_topLocus_iff`, `topLocus_whiskerLeft`): pull-back
-  and closed/open locus subfunctors of `(Functor.const C).obj PUnit`.
-* `CategoryTheory.IdealFamily.exists_notMem_eq_top`: if `¬I.ideal c ≤ m`, some `a ∉ m` forces
-  `I.ideal d = ⊤` along every morphism `f : c ⟶ d` inverting `a`.
+  `botLocus_whiskerLeft`, `preimage_botLocus_eq_killingMaps`), and `topLocus` (`mem_topLocus_iff`,
+  `topLocus_whiskerLeft`): pull-back and closed/open locus subfunctors of
+  `(Functor.const C).obj PUnit`.
+* `CategoryTheory.IdealFamily.exists_notMem_eq_top` and `exists_notMem_map_eq_zero_or_eq_top`: if
+  `¬I.ideal c ≤ m`, some `a ∉ m` forces `I.ideal d = ⊤` along every morphism `f : c ⟶ d` inverting
+  `a`; combined with local vanishing when `I.ideal c ≤ m`, a section vanishes or lands where
+  `I = ⊤` on a Zariski neighbourhood of `m`.
 * `CategoryTheory.IdealFamily.zerosKer` (`mem_zerosKer_iff`), `zerosCoeff`, `toZerosCoeff`
   (`toZerosCoeff_app_eq_zero_iff`, `toZerosCoeff_app_eq_iff`, `toZerosCoeff_app_surjective`,
   `epi_toZerosCoeff`, `toZerosCoeff_app_bijective`), `zerosCoeffDesc`
-  (`zerosCoeffDesc_app_toZerosCoeff_app`, `toZerosCoeff_comp_zerosCoeffDesc`), and
-  `subsingleton_zerosCoeff_of_eq_top`: the quotient `I.zerosCoeff G` of `G : C ⥤ AddCommGrpCat`
-  by sections killed on the locus `I = ⊥`, its universal property, bijectivity where
-  `I.ideal d = ⊥`, and vanishing where `I.ideal c = ⊤` when `G` vanishes on zero rings.
+  (`zerosCoeffDesc_app_toZerosCoeff_app`, `toZerosCoeff_comp_zerosCoeffDesc`),
+  `subsingleton_zerosCoeff_of_eq_top`, and `nsmul_zerosCoeff_eq_zero`: the quotient `I.zerosCoeff G`
+  of `G : C ⥤ AddCommGrpCat` by sections killed on the locus `I = ⊥`, its universal property,
+  bijectivity where `I.ideal d = ⊥`, vanishing where `I.ideal c = ⊤` when `G` vanishes on zero
+  rings, and preservation of `m`-torsion at `c`.
 
 ## References
 

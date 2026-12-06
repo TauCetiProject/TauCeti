@@ -31,6 +31,10 @@ cohomology comparison theorems over `X`:
   `Extⁿ(ℤ[X], G) → Extⁿ(ℤ[pt], π ⋙ G)` and `Extⁿ(ℤ[X] / ℤ[U], G) → Extⁿ(ℤ[pt] / ℤ[U'], π ⋙ G)`
   in every degree `n`, where `U'` is the preimage of `U` along the tautological section.
 
+* `CategoryTheory.Functor.bijective_postcomp_of_isIso_of_nonempty`: pushforward along
+  `β : G ⟶ G'` is bijective on `Extⁿ(ℤ[X], -)` when `β.app c` is an isomorphism wherever
+  `X.obj c` is nonempty.
+
 ## References
 
 * [ShortProof]: `grh-lean`, https://github.com/lsernau/grh-lean, file
@@ -87,14 +91,11 @@ theorem bijective_postcomp_of_isIso_of_nonempty
   have : ∀ a : X.Elements, IsIso (((Elements.π X).whiskerLeft β).app a) :=
     fun a ↦ hβ a.obj a.val
   have : IsIso ((Elements.π X).whiskerLeft β) := NatIso.isIso_of_isIso_app _
-  have hsq : extComparison.{t, t'} (Elements.π X) (𝟙 (Elements.π X ⋙ G'))
-        (whiskerRight (tautologicalSection X) AddCommGrpCat.free ≫
-          (Functor.associator _ _ _).hom) n ∘
+  let α := whiskerRight (tautologicalSection X) AddCommGrpCat.free ≫ (Functor.associator _ _ _).hom
+  have hsq : extComparison.{t, t'} (Elements.π X) (𝟙 (Elements.π X ⋙ G')) α n ∘
       (Ext.mk₀ β).postcomp (X ⋙ AddCommGrpCat.free) (add_zero n) =
     extComparison.{t', t'} (𝟭 X.Elements) ((Elements.π X).whiskerLeft β) (𝟙 _) n ∘
-      extComparison.{t, t'} (Elements.π X) (𝟙 (Elements.π X ⋙ G))
-        (whiskerRight (tautologicalSection X) AddCommGrpCat.free ≫
-          (Functor.associator _ _ _).hom) n := funext fun x ↦ by
+      extComparison.{t, t'} (Elements.π X) (𝟙 (Elements.π X ⋙ G)) α n := funext fun x ↦ by
     simp only [Function.comp_apply, extComparison_id_apply, Ext.mk₀_id_comp]
     exact extComparison_comp_mk₀ (Elements.π X) (by simp) _ x
   rw [← (bijective_extComparison_tautologicalSection.{t, t'} X G' n).of_comp_iff', hsq]
