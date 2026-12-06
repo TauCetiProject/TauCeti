@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LowDimTopology.Bordered.TypeA.Basic
 import TauCeti.Data.Matrix.Block
+import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
 # Functoriality of the box tensor product in morphisms of type `D` structures
@@ -105,10 +106,7 @@ theorem typeABoxMap_apply (N : TypeDStructure d ι X) (N' : TypeDStructure d ι 
     typeABoxMap N N' Mm F φ z =
       (Mm.matrix (X ⊕ X')).twistedDifferential (Matrix.fromBlocks N.coeff F 0 N'.coeff)
         (Sum.elim φ 0) (Sum.inr z) := by
-  have h : (LinearEquiv.sumArrowLequivProdArrow X X' R M).symm (φ, 0) = Sum.elim φ 0 := by
-    funext a
-    cases a <;> simp
-  simp [typeABoxMap, LinearMap.funLeft_apply, h]
+  simp [typeABoxMap, LinearMap.funLeft_apply]
 
 /-- **The zero morphism induces the zero map.** -/
 @[simp]
@@ -507,10 +505,7 @@ theorem typeABoxCompHomotopy_apply (N : TypeDStructure d ι X) (N' : TypeDStruct
       (Mm.matrix (X ⊕ (X' ⊕ X''))).twistedDifferential
         (Matrix.fromBlocks N.coeff (Matrix.fromCols F 0) 0
           (Matrix.fromBlocks N'.coeff G 0 N''.coeff)) (Sum.elim φ 0) (Sum.inr (Sum.inr z)) := by
-  have h : (LinearEquiv.sumArrowLequivProdArrow X (X' ⊕ X'') R M).symm (φ, 0) = Sum.elim φ 0 := by
-    funext a
-    cases a <;> simp
-  simp [typeABoxCompHomotopy, LinearMap.funLeft_apply, h]
+  simp [typeABoxCompHomotopy, LinearMap.funLeft_apply]
 
 /-- When `G` is a homomorphism, the homotopy `typeABoxCompHomotopy N N' N'' Mm F G` is the
 `X''`-component of the map induced by the morphism `fromCols F 0` from `N` into the mapping cone of

@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Hom.Ungraded
 public import TauCeti.LowDimTopology.Bordered.TypeA.Morphism
 public import TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD
+import TauCeti.LinearAlgebra.Pi.Sum
 
 /-!
 # Functoriality of the type `AA` box tensor product in the type `D` structure
@@ -108,10 +109,7 @@ theorem typeAABoxMapAct_apply (N : TypeDStructure dA ι X) (N' : TypeDStructure 
     typeAABoxMapAct N N' Mm F i b φ z =
       (Mm.matrix (X ⊕ X')).twistedLeftAct (Matrix.fromBlocks N.coeff F 0 N'.coeff) i b
         (Sum.elim φ 0) (Sum.inr z) := by
-  have h : (LinearEquiv.sumArrowLequivProdArrow X X' R M).symm (φ, 0) = Sum.elim φ 0 := by
-    funext a
-    cases a <;> simp
-  simp [typeAABoxMapAct, LinearMap.funLeft_apply, h]
+  simp [typeAABoxMapAct, LinearMap.funLeft_apply]
 
 /-- **Forgetting the left action.** With no left input, the component `f₁` of `id_M ⊠ F` is the map
 `TauCeti.TypeDStructure.typeABoxMap` induced by `F` on the box tensor products of the underlying
@@ -222,11 +220,10 @@ noncomputable def typeAABoxHom :
       (opLinearEquiv R (M := B)).symm.toLinearMap).domDomCongr Fin.revPerm)
     (fun n c p => by
       obtain ⟨a, d, rfl⟩ : ∃ a d, p = Sum.elim a d := ⟨_, _, (Sum.elim_comp_inl_inr p).symm⟩
-      have he (a : X → M) (d : X' → M) :
-          LinearEquiv.sumArrowLequivProdArrow X X' R M (Sum.elim a d) = (a, d) := by
-        ext <;> simp
       rw [typeAABoxModule_act, typeAABoxModule_act, typeAABoxModule_act,
-        typeAABoxAct_cone_sumElim hC, he, he]
+        typeAABoxAct_cone_sumElim hC,
+        LinearEquiv.sumArrowLequivProdArrow_apply_sumElim,
+        LinearEquiv.sumArrowLequivProdArrow_apply_sumElim]
       simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compLinearMap_apply,
         Fin.revPerm_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv_symm]
       exact Prod.ext rfl (add_comm _ _))
