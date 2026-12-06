@@ -9,6 +9,7 @@ public import TauCeti.NumberTheory.Height.Arakelov.Absolute
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Extension
 import TauCeti.NumberTheory.NumberField.Global.Places.Basic
 import TauCeti.Analysis.Matrix.Ultra.Mul
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.NumberTheory.NumberField.FinitePlace.Basic
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Basic
 
@@ -31,20 +32,21 @@ finite one. This is the height `H_A` of Roy and Thunder's absolute Siegel lemma.
 
 ## Main definitions
 
-* `TauCeti.adelicHeight A x`: the adelic height of `x ∈ L^ι` for an adelic matrix `A` over `K`.
+* `Matrix.adelicHeight A x`: the adelic height of `x ∈ L^ι` for an adelic matrix `A` over `K`.
 
 ## Main results
 
-* `TauCeti.adelicHeight_one`, `TauCeti.adelicHeight_one_eq_absoluteHeight2`: for `A = 1` the
+* `Matrix.adelicHeight_def`: the defining product over the places of `L`.
+* `Matrix.adelicHeight_one`, `Matrix.adelicHeight_one_eq_absoluteHeight2`: for `A = 1` the
   adelic height is the Euclidean height `TauCeti.height2` over `L`, that is
   `TauCeti.absoluteHeight2`.
-* `TauCeti.adelicHeight_mul_map_algebraMap`: change of basis, `H_{A g}(x) = H_A(g x)` for every
+* `Matrix.adelicHeight_mul_map_algebraMap`: change of basis, `H_{A g}(x) = H_A(g x)` for every
   matrix `g` with entries in `K`.
-* `TauCeti.adelicHeight_smul_of_mul_eq_one`, `TauCeti.adelicHeight_smul`: if `A` has a left
-  inverse over `𝔸_K` (for instance `A ∈ GL_n(𝔸_K)`), the adelic height is invariant under
-  scaling by `L^×`. At all but finitely many finite places both `A` and its left inverse are
-  integral, so the local factor of `x ≠ 0` is `1`; the product formula of `L` then removes the
-  scalar.
+* `Matrix.adelicHeight_smul_of_mul_eq_one`, `Matrix.GeneralLinearGroup.adelicHeight_smul`: if
+  `A` has a left inverse over `𝔸_K` (for instance `A ∈ GL_n(𝔸_K)`), the adelic height is
+  invariant under scaling by `L^×`. At all but finitely many finite places both `A` and its left
+  inverse are integral, so the local factor of `x ≠ 0` is `1`; the product formula of `L` then
+  removes the scalar.
 
 ## References
 
@@ -55,10 +57,10 @@ finite one. This is the height `H_A` of Roy and Thunder's absolute Siegel lemma.
 
 public section
 
-open IsDedekindDomain Module NumberField
+open IsDedekindDomain Module NumberField TauCeti
 open scoped Matrix
 
-namespace TauCeti
+namespace Matrix
 
 variable {K L : Type*} [Field K] [NumberField K] [Field L] [NumberField L] [Algebra K L]
 variable {ι ι' : Type*} [Fintype ι] [Fintype ι']
@@ -68,7 +70,7 @@ over the infinite places `w` of `L` of the Euclidean norm of `A_{v(w)} x`, with 
 `mult w / [L : ℚ]`, and over the finite places of `L` of the max norm of `A_{v(w)} x` for the
 ideal-normalised absolute value, with exponent `1 / [L : ℚ]`. The component `A_{v(w)}` acts on
 `L_w` through the extension map `𝔸_K → 𝔸_L`. For `A = 1` this is `TauCeti.height2` over `L`
-(`TauCeti.adelicHeight_one`). -/
+(`Matrix.adelicHeight_one`). -/
 noncomputable def adelicHeight (A : Matrix ι' ι (AdeleRing (𝓞 K) K)) (x : ι → L) : ℝ :=
   (∏ w : InfinitePlace L,
       (∑ i, ‖∑ j, (adeleExtension (𝓞 K) K (𝓞 L) L (A i j)).1 w *
@@ -77,26 +79,41 @@ noncomputable def adelicHeight (A : Matrix ι' ι (AdeleRing (𝓞 K) K)) (x : �
       (⨆ i, ‖∑ j, (adeleExtension (𝓞 K) K (𝓞 L) L (A i j)).2 v *
         algebraMap L (v.adicCompletion L) (x j)‖) ^ ((1 : ℝ) / finrank ℚ L)
 
+/-- The defining formula of `Matrix.adelicHeight`, as a product over the infinite places and the
+finite places of `L`. -/
+theorem adelicHeight_def (A : Matrix ι' ι (AdeleRing (𝓞 K) K)) (x : ι → L) :
+    adelicHeight A x =
+      (∏ w : InfinitePlace L,
+          (∑ i, ‖∑ j, (adeleExtension (𝓞 K) K (𝓞 L) L (A i j)).1 w *
+            algebraMap L w.Completion (x j)‖ ^ 2) ^ ((w.mult : ℝ) / (2 * finrank ℚ L))) *
+        ∏ᶠ v : HeightOneSpectrum (𝓞 L),
+          (⨆ i, ‖∑ j, (adeleExtension (𝓞 K) K (𝓞 L) L (A i j)).2 v *
+            algebraMap L (v.adicCompletion L) (x j)‖) ^ ((1 : ℝ) / finrank ℚ L) :=
+  (rfl)
+
 /-! ### Local components -/
 
 variable (K) in
 /-- The component at an infinite place `w` of `L` of the extension of an adele of `K`. -/
-private noncomputable def infComp (w : InfinitePlace L) : AdeleRing (𝓞 K) K →+* w.Completion where
-  toFun a := (adeleExtension (𝓞 K) K (𝓞 L) L a).1 w
-  map_one' := by rw [map_one]; rfl
-  map_mul' a b := by rw [map_mul]; rfl
-  map_zero' := by rw [map_zero]; rfl
-  map_add' a b := by rw [map_add]; rfl
+private noncomputable def infComp (w : InfinitePlace L) : AdeleRing (𝓞 K) K →+* w.Completion :=
+  (Pi.evalRingHom _ w).comp ((RingHom.fst _ _).comp (adeleExtension (𝓞 K) K (𝓞 L) L))
 
 variable (K) in
 /-- The component at a finite place `v` of `L` of the extension of an adele of `K`. -/
 private noncomputable def finComp (v : HeightOneSpectrum (𝓞 L)) :
-    AdeleRing (𝓞 K) K →+* v.adicCompletion L where
-  toFun a := (adeleExtension (𝓞 K) K (𝓞 L) L a).2 v
-  map_one' := by rw [map_one]; rfl
-  map_mul' a b := by rw [map_mul]; rfl
-  map_zero' := by rw [map_zero]; rfl
-  map_add' a b := by rw [map_add]; rfl
+    AdeleRing (𝓞 K) K →+* v.adicCompletion L :=
+  (RestrictedProduct.evalRingHom _ v).comp
+    ((RingHom.snd _ _).comp (adeleExtension (𝓞 K) K (𝓞 L) L))
+
+/-- Evaluating `infComp` unfolds to the `w`-component of the extended adele. -/
+private theorem infComp_apply (w : InfinitePlace L) (a : AdeleRing (𝓞 K) K) :
+    infComp K w a = (adeleExtension (𝓞 K) K (𝓞 L) L a).1 w :=
+  rfl
+
+/-- Evaluating `finComp` unfolds to the `v`-component of the extended adele. -/
+private theorem finComp_apply (v : HeightOneSpectrum (𝓞 L)) (a : AdeleRing (𝓞 K) K) :
+    finComp K v a = (adeleExtension (𝓞 K) K (𝓞 L) L a).2 v :=
+  rfl
 
 /-- The adelic height through the local matrices `A_{v(w)}`. -/
 private theorem adelicHeight_eq_mulVec (A : Matrix ι' ι (AdeleRing (𝓞 K) K)) (x : ι → L) :
@@ -113,16 +130,14 @@ private theorem adelicHeight_eq_mulVec (A : Matrix ι' ι (AdeleRing (𝓞 K) K)
 private theorem infComp_algebraMap (w : InfinitePlace L) (c : K) :
     infComp K w (algebraMap K (AdeleRing (𝓞 K) K) c) =
       algebraMap L w.Completion (algebraMap K L c) := by
-  change (adeleExtension (𝓞 K) K (𝓞 L) L (algebraMap K (AdeleRing (𝓞 K) K) c)).1 w = _
-  rw [adeleExtension_algebraMap, AdeleRing.algebraMap_fst_def,
+  rw [infComp_apply, adeleExtension_algebraMap, AdeleRing.algebraMap_fst_def,
     InfiniteAdeleRing.algebraMap_apply, InfinitePlace.Completion.algebraMap_apply_eq_coe]
 
 /-- The local components of a principal adele are the images of the element. -/
 private theorem finComp_algebraMap (v : HeightOneSpectrum (𝓞 L)) (c : K) :
     finComp K v (algebraMap K (AdeleRing (𝓞 K) K) c) =
       algebraMap L (v.adicCompletion L) (algebraMap K L c) := by
-  change (adeleExtension (𝓞 K) K (𝓞 L) L (algebraMap K (AdeleRing (𝓞 K) K) c)).2 v = _
-  rw [adeleExtension_algebraMap]
+  rw [finComp_apply, adeleExtension_algebraMap]
   rfl
 
 /-! ### Basic properties -/
@@ -167,24 +182,6 @@ theorem adelicHeight_one_eq_absoluteHeight2 [DecidableEq ι] (x : ι → L) :
     adelicHeight (1 : Matrix ι ι (AdeleRing (𝓞 K) K)) x = absoluteHeight2 x := by
   rw [adelicHeight_one, absoluteHeight2_eq]
 
-omit [NumberField L] [Fintype ι'] in
-/-- Moving a matrix with entries in `K` from the adelic side to the vector: the local matrices of
-`A * g` act on `x` as those of `A` act on `g x`. -/
-private theorem map_mul_map_algebraMap_mulVec {F : Type*} [CommRing F] [Algebra L F]
-    {ι'' : Type*} [Fintype ι''] (φ : AdeleRing (𝓞 K) K →+* F)
-    (hφ : ∀ c : K, φ (algebraMap K _ c) = algebraMap L F (algebraMap K L c))
-    (A : Matrix ι' ι (AdeleRing (𝓞 K) K)) (g : Matrix ι ι'' K) (x : ι'' → L) :
-    ((A * g.map (algebraMap K (AdeleRing (𝓞 K) K))).map φ *ᵥ fun j ↦ algebraMap L F (x j)) =
-      A.map φ *ᵥ fun j ↦ algebraMap L F ((g.map (algebraMap K L) *ᵥ x) j) := by
-  have hg : (g.map (algebraMap K (AdeleRing (𝓞 K) K))).map φ =
-      (g.map (algebraMap K L)).map (algebraMap L F) := by
-    ext i j
-    simp [hφ]
-  rw [Matrix.map_mul, hg, ← Matrix.mulVec_mulVec]
-  congr 1
-  funext j
-  exact (RingHom.map_mulVec (algebraMap L F) _ x j).symm
-
 /-- **Change of basis.** For a matrix `g` with entries in `K`, the adelic height of `x` for
 `A * g` is the adelic height of `g x` for `A`; for `g ∈ GL_n(K)` this is
 `H_{A g}(g⁻¹ x) = H_A(x)`. -/
@@ -197,19 +194,6 @@ theorem adelicHeight_mul_map_algebraMap {ι'' : Type*} [Fintype ι'']
     map_mul_map_algebraMap_mulVec (finComp K _) (finComp_algebraMap _)]
 
 /-! ### Invariance under scaling -/
-
-/-- A matrix with entries in the closed unit ball of an ultrametric normed ring does not increase
-the max norm of a vector (`Matrix.norm_mulVec_le_of_norm_le`, for the supremum of the norms). -/
-private theorem iSup_norm_mulVec_le {F m : Type*} [NormedRing F] [IsUltrametricDist F] [Finite m]
-    (M : Matrix m ι F) (hM : ∀ i j, ‖M i j‖ ≤ 1) (u : ι → F) :
-    ⨆ i, ‖(M *ᵥ u) i‖ ≤ ⨆ j, ‖u j‖ := by
-  let _ := Fintype.ofFinite m
-  have h0 : 0 ≤ ⨆ j, ‖u j‖ := Real.iSup_nonneg fun _ ↦ norm_nonneg _
-  have hu : ‖u‖ ≤ ⨆ j, ‖u j‖ :=
-    (pi_norm_le_iff_of_nonneg h0).2 fun j ↦
-      le_ciSup (f := fun j ↦ ‖u j‖) (Finite.bddAbove_range _) j
-  refine Real.iSup_le (fun i ↦ (norm_le_pi_norm (M *ᵥ u) i).trans ?_) h0
-  exact (Matrix.norm_mulVec_le_of_norm_le zero_le_one hM u).trans ((one_mul _).trans_le hu)
 
 /-- The components of an adele of `K` are integral at all but finitely many finite places of `L`.
 -/
@@ -249,35 +233,6 @@ private theorem hasFiniteMulSupport_iSup_norm_mulVec [DecidableEq ι]
   have hge := iSup_norm_mulVec_le (C.map (finComp K v)) hCv (A.map (finComp K v) *ᵥ u)
   rw [Matrix.mulVec_mulVec, hCA', Matrix.one_mulVec] at hge
   exact le_antisymm (hle.trans hxv.le) (hxv.symm.le.trans hge)
-
-/-- The product formula for `L`, with the normalization of the adelic height. -/
-private theorem prod_rpow_mul_finprod_rpow_eq_one {a : L} (ha : a ≠ 0) :
-    (∏ w : InfinitePlace L, w a ^ ((w.mult : ℝ) / finrank ℚ L)) *
-      ∏ᶠ v : HeightOneSpectrum (𝓞 L),
-        ‖algebraMap L (v.adicCompletion L) a‖ ^ ((1 : ℝ) / finrank ℚ L) = 1 := by
-  have h := GlobalNumberFields.finprod_normAbs_eq_one ha
-  rw [finprod_sum_type _ ((GlobalNumberFields.hasFiniteMulSupport_normAbs ha).comp_of_injective
-    Sum.inl_injective) (Set.toFinite _),
-    finprod_eq_prod_of_fintype
-      (fun w : InfinitePlace L ↦ GlobalNumberFields.normAbs (.inr w) a)] at h
-  simp only [GlobalNumberFields.normAbs_inl, GlobalNumberFields.normAbs_inr] at h
-  rw [mul_comm]
-  refine Eq.trans ?_ h
-  congr 1
-  refine finprod_congr fun v ↦ ?_
-  rw [← FinitePlace.norm_embedding]
-  rfl
-
-omit [NumberField L] [Fintype ι'] in
-/-- Scaling the vector scales the image under every matrix. -/
-private theorem mulVec_algebraMap_smul {F : Type*} [CommRing F] [Algebra L F]
-    (M : Matrix ι' ι F) (a : L) (x : ι → L) :
-    (M *ᵥ fun j ↦ algebraMap L F ((a • x) j)) =
-      algebraMap L F a • (M *ᵥ fun j ↦ algebraMap L F (x j)) := by
-  rw [← Matrix.mulVec_smul]
-  congr 1
-  funext j
-  simp
 
 /-- **Scaling.** If `A` has a left inverse over `𝔸_K`, the adelic height is invariant under
 multiplication of the vector by a nonzero scalar. -/
@@ -323,7 +278,9 @@ theorem adelicHeight_smul_of_mul_eq_one [DecidableEq ι] {A : Matrix ι' ι (Ade
   rw [adelicHeight_eq_mulVec, adelicHeight_eq_mulVec]
   simp_rw [hinf, hfin]
   rw [Finset.prod_mul_distrib, finprod_mul_distrib ha_supp hfin_supp, mul_mul_mul_comm,
-    prod_rpow_mul_finprod_rpow_eq_one ha, one_mul]
+    GlobalNumberFields.prod_rpow_mul_finprod_rpow_eq_one ha, one_mul]
+
+namespace GeneralLinearGroup
 
 /-- **Scaling.** For `A ∈ GL_n(𝔸_K)` the adelic height is invariant under multiplication of the
 vector by a nonzero scalar. -/
@@ -332,4 +289,6 @@ theorem adelicHeight_smul [DecidableEq ι] (A : GL ι (AdeleRing (𝓞 K) K)) (x
       adelicHeight (A : Matrix ι ι (AdeleRing (𝓞 K) K)) x :=
   adelicHeight_smul_of_mul_eq_one (C := (A⁻¹ : GL ι _)) (by simp) x ha
 
-end TauCeti
+end GeneralLinearGroup
+
+end Matrix
