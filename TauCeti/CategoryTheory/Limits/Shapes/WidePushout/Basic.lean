@@ -27,7 +27,8 @@ map `σ : J' → J` induces a functorial reindexing morphism
 
 ## Main results
 
-* `TauCeti.CategoryTheory.Limits.widePushoutHomEquiv_apply_coe`,
+* `TauCeti.CategoryTheory.Limits.wideSpan_map_comp_app`,
+  `TauCeti.CategoryTheory.Limits.widePushoutHomEquiv_apply_coe`,
   `TauCeti.CategoryTheory.Limits.ι_widePushoutHomEquiv_symm`,
   `TauCeti.CategoryTheory.Limits.head_widePushoutHomEquiv_symm`: action of `widePushoutHomEquiv`
   and its inverse on legs and head.
@@ -54,28 +55,29 @@ namespace TauCeti.CategoryTheory.Limits
 
 variable {C : Type u} [Category.{v} C]
 
+/-- For a cocone morphism `c` from `wideSpan B X f` to `(Functor.const _).obj A`, composing `f j`
+with `c.app (some j)` equals `c.app none`. -/
+theorem wideSpan_map_comp_app {B A : C} {J : Type w} {X : J → C} (f : ∀ j : J, B ⟶ X j)
+    (c : WidePushoutShape.wideSpan B X f ⟶ (Functor.const _).obj A) (j : J) :
+    f j ≫ c.app (some j) = c.app none := by
+  simpa [WidePushoutShape.wideSpan] using c.naturality (WidePushoutShape.Hom.init j)
+
 /-- For nonempty `J`, morphisms `widePushout B X f ⟶ A` correspond bijectively to families
 `e : ∀ j : J, X j ⟶ A` with `f i ≫ e i = f j ≫ e j` for all `i, j`. -/
 noncomputable def widePushoutHomEquiv {B : C} {J : Type w} [Nonempty J] {X : J → C}
     (f : ∀ j : J, B ⟶ X j) [HasWidePushout B X f] (A : C) :
     (widePushout B X f ⟶ A) ≃ { e : ∀ j : J, X j ⟶ A // ∀ i j : J, f i ≫ e i = f j ≫ e j } :=
   (colimit.isColimit (WidePushoutShape.wideSpan B X f)).homEquiv.trans
-    { toFun c := ⟨fun j ↦ c.app (some j), fun i j ↦ by
-        have hi := c.naturality (WidePushoutShape.Hom.init i)
-        have hj := c.naturality (WidePushoutShape.Hom.init j)
-        simp only [WidePushoutShape.wideSpan, Functor.const_obj_map] at hi hj
-        exact hi.trans hj.symm⟩
+    { toFun c := ⟨fun j ↦ c.app (some j), fun i j ↦
+        (wideSpan_map_comp_app f c i).trans (wideSpan_map_comp_app f c j).symm⟩
       invFun e := (WidePushoutShape.mkCocone (F := WidePushoutShape.wideSpan B X f)
         (f (Classical.arbitrary J) ≫ e.val (Classical.arbitrary J)) e.val
         fun j ↦ e.property j (Classical.arbitrary J)).ι
       left_inv c := by
         ext s
         cases s with
-        | none =>
-          have h := c.naturality (WidePushoutShape.Hom.init (Classical.arbitrary J))
-          simp only [WidePushoutShape.wideSpan, Functor.const_obj_map] at h
-          exact h.trans (Category.comp_id _)
-        | some j => rfl
+        | none => exact wideSpan_map_comp_app f c (Classical.arbitrary J)
+        | some j => exact WidePushoutShape.mkCocone_ι_app _ _ _ (some j)
       right_inv e := Subtype.ext (funext fun _ ↦ rfl) }
 
 /-- The inverse of `widePushoutHomEquiv` restricts along `WidePushout.ι f j` to `e.val j`. -/
