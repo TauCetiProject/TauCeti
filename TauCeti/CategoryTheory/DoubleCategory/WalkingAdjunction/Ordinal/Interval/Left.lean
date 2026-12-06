@@ -10,7 +10,6 @@ public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.In
 public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Negative
 public import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Gluing
 public import TauCeti.AlgebraicTopology.SimplexCategory.CutDuality
-import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.BotAction
 import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Generation
 import TauCeti.AlgebraicTopology.SimplexCategory.EndpointPreserving.Gluing.OrdinalSum
 import TauCeti.CategoryTheory.Bicategory.Strict.Basic
