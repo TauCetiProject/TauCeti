@@ -7,6 +7,8 @@ module
 
 public import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # The Lions–Peetre second mean norm
@@ -43,6 +45,14 @@ This file sets up the second mean and its basic properties.
   the second mean is definite (`TauCeti.CompatibleCouple.secondMean_eq_zero_iff`).
 * Every element of the intersection has finite second mean, at most `e` times its norm
   (`TauCeti.CompatibleCouple.secondMean_fstToSum_interFst_le`).
+* For `0 < θ < 1`, `1 ≤ p₀, p₁` and at least one finite exponent, the intersection is dense for
+  the second mean (`TauCeti.CompatibleCouple.exists_secondMean_sub_fstToSum_interFst_lt`).
+  Truncating a mean representation `u` of `x` to `[1 / (n + 1), n + 1]` gives elements of
+  `X₀ ∩ X₁`, since there `u` is Bochner integrable in both endpoint spaces, and they converge to
+  `x` in the second mean
+  (`TauCeti.CompatibleCouple.IsMeanRepresentation.tendsto_secondMean_sub_setIntegral_Icc`): the
+  weighted norm with finite exponent of the discarded part tends to zero, the other one stays
+  bounded, and the second mean is at most their geometric mean.
 
 ## Main definitions
 
@@ -63,7 +73,7 @@ This file sets up the second mean and its basic properties.
 public noncomputable section
 
 open MeasureTheory Set Filter
-open scoped ENNReal
+open scoped ENNReal Topology
 
 namespace TauCeti
 
@@ -264,6 +274,110 @@ theorem integrable_fstToSum_of_meanENorm_lt_top (hθ : θ ∈ Ioo 0 1) (hp₀ : 
 
 end Integrability
 
+/-! ### Truncating a function with values in the intersection -/
+
+section Truncation
+
+variable {C} {θ : ℝ} {p₀ p₁ : ℝ≥0∞} {u : ℝ → C.inter}
+
+/-- The first weighted norm of the restriction of `u` to a measurable set `s` is the weighted
+`L^{p₀}` norm of `u` for `dt / t` restricted to `s`. -/
+theorem meanENormFst_indicator {s : Set ℝ} (hs : MeasurableSet s) (u : ℝ → C.inter) :
+    C.meanENormFst θ p₀ (s.indicator u) =
+      eLpNorm (fun t ↦ t ^ (-θ) * ‖C.interFst (u t)‖) p₀ (multHaar.restrict s) := by
+  rw [meanENormFst_def, ← eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet]
+  congr 1 with t
+  by_cases ht : t ∈ s <;> simp [ht]
+
+/-- The second weighted norm of the restriction of `u` to a measurable set `s` is the weighted
+`L^{p₁}` norm of `u` for `dt / t` restricted to `s`. -/
+theorem meanENormSnd_indicator {s : Set ℝ} (hs : MeasurableSet s) (u : ℝ → C.inter) :
+    C.meanENormSnd θ p₁ (s.indicator u) =
+      eLpNorm (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖) p₁ (multHaar.restrict s) := by
+  rw [meanENormSnd_def, ← eLpNorm_indicator_eq_eLpNorm_restrict hs.nullMeasurableSet]
+  congr 1 with t
+  by_cases ht : t ∈ s <;> simp [ht]
+
+/-- For `t ∈ [a, b]` with `0 < a`, a nonnegative `y` is at most
+`max (a ^ c) (b ^ c) * (t ^ (-c) * y)` for every real exponent `c`. -/
+private theorem le_max_rpow_mul_rpow_neg_mul {a b t : ℝ} (ha : 0 < a) (ht : t ∈ Icc a b) (c : ℝ)
+    {y : ℝ} (hy : 0 ≤ y) : y ≤ max (a ^ c) (b ^ c) * (t ^ (-c) * y) := by
+  have htpos := ha.trans_le ht.1
+  calc y = t ^ c * (t ^ (-c) * y) := by
+        rw [← mul_assoc, ← Real.rpow_add htpos, add_neg_cancel, Real.rpow_zero, one_mul]
+    _ ≤ max (a ^ c) (b ^ c) * (t ^ (-c) * y) := by
+        gcongr
+        simpa using Real.rpow_le_max_mul_rpow ha zero_le_one (by simpa using ht.1)
+          (by simpa using ht.2) c
+
+/-- For `1 ≤ p₀`, a strongly measurable intersection-valued function with finite first weighted
+norm is Bochner integrable in `X₀` on every interval `[a, b]` with `0 < a`, since the weight
+`t ^ (-θ)` is bounded away from zero there. -/
+theorem integrableOn_interFst_Icc (hp₀ : 1 ≤ p₀) (hu : AEStronglyMeasurable u multHaar)
+    (h₀ : C.meanENormFst θ p₀ u < ⊤) {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    IntegrableOn (fun t ↦ C.interFst (u t)) (Icc a b) multHaar := by
+  have : IsFiniteMeasure (multHaar.restrict (Icc a b)) :=
+    isFiniteMeasure_restrict.2 (multHaar_Icc_lt_top ha b).ne
+  have hg : MemLp (fun t ↦ t ^ (-θ) * ‖C.interFst (u t)‖) p₀ multHaar :=
+    memLp_iff.2 (by rwa [meanENormFst_def] at h₀)
+  refine (((hg.restrict _).integrable hp₀).const_mul (max (a ^ θ) (b ^ θ))).mono'
+    (C.interFst.continuous.comp_aestronglyMeasurable hu).restrict ?_
+  filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+  exact le_max_rpow_mul_rpow_neg_mul ha ht θ (norm_nonneg _)
+
+/-- For `1 ≤ p₁`, a strongly measurable intersection-valued function with finite second weighted
+norm is Bochner integrable in `X₁` on every interval `[a, b]` with `0 < a`, since the weight
+`t ^ (1 - θ)` is bounded away from zero there. -/
+theorem integrableOn_interSnd_Icc (hp₁ : 1 ≤ p₁) (hu : AEStronglyMeasurable u multHaar)
+    (h₁ : C.meanENormSnd θ p₁ u < ⊤) {a : ℝ} (ha : 0 < a) (b : ℝ) :
+    IntegrableOn (fun t ↦ C.interSnd (u t)) (Icc a b) multHaar := by
+  have : IsFiniteMeasure (multHaar.restrict (Icc a b)) :=
+    isFiniteMeasure_restrict.2 (multHaar_Icc_lt_top ha b).ne
+  have hg : MemLp (fun t ↦ t ^ (1 - θ) * ‖C.interSnd (u t)‖) p₁ multHaar :=
+    memLp_iff.2 (by rwa [meanENormSnd_def] at h₁)
+  refine (((hg.restrict _).integrable hp₁).const_mul (max (a ^ (θ - 1)) (b ^ (θ - 1)))).mono'
+    (C.interSnd.continuous.comp_aestronglyMeasurable hu).restrict ?_
+  filter_upwards [ae_restrict_mem measurableSet_Icc] with t ht
+  simpa only [neg_sub] using le_max_rpow_mul_rpow_neg_mul ha ht (θ - 1) (norm_nonneg _)
+
+/-- Almost every `t` for `dt / t` lies in `[1 / (n + 1), n + 1]` for all large `n`. -/
+private theorem ae_eventually_mem_Icc :
+    ∀ᵐ t ∂multHaar, ∀ᶠ n : ℕ in atTop, t ∈ Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1) := by
+  filter_upwards [ae_pos_multHaar] with t ht
+  have hinv : ∀ᶠ n : ℕ in atTop, ((n : ℝ) + 1)⁻¹ ≤ t := by
+    simpa only [one_div] using (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)).eventually
+      (eventually_le_nhds ht)
+  have hle : ∀ᶠ n : ℕ in atTop, t ≤ (n : ℝ) + 1 :=
+    (tendsto_natCast_atTop_atTop.atTop_add tendsto_const_nhds).eventually_ge_atTop t
+  filter_upwards [hinv, hle] with n h₁ h₂
+  exact ⟨h₁, h₂⟩
+
+/-- For a finite exponent `p₀`, the first weighted norm of the part of `u` outside
+`[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
+theorem tendsto_meanENormFst_indicator_compl_Icc (hp₀ : p₀ ≠ ⊤)
+    (h₀ : C.meanENormFst θ p₀ u < ⊤) :
+    Tendsto (fun n : ℕ ↦ C.meanENormFst θ p₀
+      ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))ᶜ.indicator u)) atTop (𝓝 0) := by
+  simp only [meanENormFst_indicator measurableSet_Icc.compl]
+  exact tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp₀
+    (memLp_iff.2 (by rwa [meanENormFst_def] at h₀))
+    (.of_forall fun _ ↦ measurableSet_Icc.compl.nullMeasurableSet)
+    (ae_eventually_mem_Icc.mono fun _ ht ↦ ht.mono fun _ h ↦ notMem_compl_iff.2 h)
+
+/-- For a finite exponent `p₁`, the second weighted norm of the part of `u` outside
+`[1 / (n + 1), n + 1]` tends to zero as `n → ∞`. -/
+theorem tendsto_meanENormSnd_indicator_compl_Icc (hp₁ : p₁ ≠ ⊤)
+    (h₁ : C.meanENormSnd θ p₁ u < ⊤) :
+    Tendsto (fun n : ℕ ↦ C.meanENormSnd θ p₁
+      ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))ᶜ.indicator u)) atTop (𝓝 0) := by
+  simp only [meanENormSnd_indicator measurableSet_Icc.compl]
+  exact tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp₁
+    (memLp_iff.2 (by rwa [meanENormSnd_def] at h₁))
+    (.of_forall fun _ ↦ measurableSet_Icc.compl.nullMeasurableSet)
+    (ae_eventually_mem_Icc.mono fun _ ht ↦ ht.mono fun _ h ↦ notMem_compl_iff.2 h)
+
+end Truncation
+
 /-! ### Mean representations and the second mean -/
 
 variable [NormedAlgebra ℝ 𝕜] [NormedSpace ℝ X₀] [IsScalarTower ℝ 𝕜 X₀] [NormedSpace ℝ X₁]
@@ -351,6 +465,19 @@ theorem comp_mul_left (hu : C.IsMeanRepresentation u x) {c : ℝ} (hc : 0 < c) :
   refine ⟨hu.aestronglyMeasurable.comp_measurePreserving hmp,
     (hmp.integrable_comp_emb hemb).2 hu.integrable, ?_⟩
   rw [hmp.integral_comp hemb (fun s ↦ C.fstToSum (C.interFst (u s))), hu.integral_eq]
+
+/-- The restriction of a mean representation to a measurable set `s` represents the integral of
+the representation over `s`. -/
+theorem indicator (hu : C.IsMeanRepresentation u x) {s : Set ℝ}
+    (hs : MeasurableSet s) :
+    C.IsMeanRepresentation (s.indicator u)
+      (∫ t in s, C.fstToSum (C.interFst (u t)) ∂multHaar) := by
+  have h : (fun t ↦ C.fstToSum (C.interFst (s.indicator u t))) =
+      s.indicator fun t ↦ C.fstToSum (C.interFst (u t)) := by
+    ext t
+    by_cases ht : t ∈ s <;> simp [ht]
+  refine ⟨hu.aestronglyMeasurable.indicator hs, h ▸ hu.integrable.indicator hs, ?_⟩
+  rw [h, integral_indicator hs]
 
 end IsMeanRepresentation
 
@@ -587,6 +714,95 @@ theorem secondMean_fstToSum_interFst_le [CompleteSpace X₀] [CompleteSpace X₁
           le_mul_of_one_le_left zero_le (by simp [he])
   · gcongr
     simpa only [← ofReal_norm] using ENNReal.ofReal_le_ofReal (C.norm_interSnd_le v)
+
+/-! ### Density of the intersection -/
+
+section Density
+
+/-- An intersection-valued function that is Bochner integrable in both endpoint spaces has its
+sum-space integral in the intersection: the pair of its two endpoint integrals lies in `X₀ ∩ X₁`
+and maps to the sum-space integral. -/
+theorem exists_fstToSum_interFst_eq_integral [CompleteSpace X₀] [CompleteSpace X₁] {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} {f : α → C.inter}
+    (h₀ : Integrable (fun a ↦ C.interFst (f a)) μ) (h₁ : Integrable (fun a ↦ C.interSnd (f a)) μ) :
+    ∃ v : C.inter, C.fstToSum (C.interFst v) = ∫ a, C.fstToSum (C.interFst (f a)) ∂μ := by
+  have hfst := (C.fstToSum.restrictScalars ℝ).integral_comp_comm h₀
+  have hsnd := (C.sndToSum.restrictScalars ℝ).integral_comp_comm h₁
+  simp only [ContinuousLinearMap.coe_restrictScalars', ← fstToSum_interFst] at hfst hsnd
+  have hV : C.embed₀ (∫ a, C.interFst (f a) ∂μ) = C.embed₁ (∫ a, C.interSnd (f a) ∂μ) := by
+    simpa using congrArg C.sumSpaceEmbed (hfst.symm.trans hsnd)
+  exact ⟨⟨(_, _), C.mem_inter_iff.2 hV⟩, by rw [interFst_apply]; exact hfst.symm⟩
+
+/-- **Truncation of a mean representation.** For `0 < θ < 1` and nonzero `p₀, p₁`, at least one
+of them finite, and a mean representation `u` of `x` with finite weighted norms, the integrals
+`∫_{1 / (n + 1)}^{n + 1} u(t) dt / t` converge to `x` in the second mean. -/
+theorem IsMeanRepresentation.tendsto_secondMean_sub_setIntegral_Icc (hθ : θ ∈ Ioo 0 1)
+    (hp₀ : p₀ ≠ 0) (hp₁ : p₁ ≠ 0) (hp : p₀ ≠ ⊤ ∨ p₁ ≠ ⊤) (hu : C.IsMeanRepresentation u x)
+    (h₀ : C.meanENormFst θ p₀ u < ⊤) (h₁ : C.meanENormSnd θ p₁ u < ⊤) :
+    Tendsto (fun n : ℕ ↦ C.secondMean θ p₀ p₁
+      (x - ∫ t in Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1), C.fstToSum (C.interFst (u t)) ∂multHaar))
+      atTop (𝓝 0) := by
+  set S : ℕ → Set ℝ := fun n ↦ Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)
+  have hS : ∀ n, MeasurableSet (S n)ᶜ := fun _ ↦ measurableSet_Icc.compl
+  -- The part of `u` outside `S n` represents the difference.
+  have hbound : ∀ n, C.secondMean θ p₀ p₁
+      (x - ∫ t in S n, C.fstToSum (C.interFst (u t)) ∂multHaar) ≤
+        C.meanENormFst θ p₀ ((S n)ᶜ.indicator u) ^ (1 - θ) *
+          C.meanENormSnd θ p₁ ((S n)ᶜ.indicator u) ^ θ := by
+    intro n
+    refine secondMean_le_rpow_mul_rpow hθ hp₀ hp₁ ?_
+    rw [indicator_compl, sub_eq_add_neg, sub_eq_add_neg]
+    exact hu.add (hu.indicator measurableSet_Icc).neg
+  -- The truncated parts are dominated by `u`, and at least one of their norms tends to zero.
+  have hA : ∀ n, C.meanENormFst θ p₀ ((S n)ᶜ.indicator u) ≤ C.meanENormFst θ p₀ u := fun n ↦
+    (meanENormFst_indicator (hS n) u).trans_le (eLpNorm_restrict_le _ _ _ _)
+  have hB : ∀ n, C.meanENormSnd θ p₁ ((S n)ᶜ.indicator u) ≤ C.meanENormSnd θ p₁ u := fun n ↦
+    (meanENormSnd_indicator (hS n) u).trans_le (eLpNorm_restrict_le _ _ _ _)
+  have hθ₀ : 0 < 1 - θ := sub_pos.2 hθ.2
+  have hlim : Tendsto (fun n ↦ C.meanENormFst θ p₀ ((S n)ᶜ.indicator u) ^ (1 - θ) *
+      C.meanENormSnd θ p₁ ((S n)ᶜ.indicator u) ^ θ) atTop (𝓝 0) := by
+    rcases hp with hp | hp
+    · have hA0 := ((ENNReal.continuous_rpow_const (y := 1 - θ)).tendsto 0).comp
+        (tendsto_meanENormFst_indicator_compl_Icc hp h₀)
+      rw [ENNReal.zero_rpow_of_pos hθ₀] at hA0
+      have hBt : C.meanENormSnd θ p₁ u ^ θ ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ.1.le h₁.ne
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+        (by simpa using ENNReal.Tendsto.mul_const hA0 (Or.inr hBt)) (fun _ ↦ zero_le)
+        fun n ↦ ?_
+      exact mul_le_mul_right (ENNReal.rpow_le_rpow (hB n) hθ.1.le) _
+    · have hB0 := ((ENNReal.continuous_rpow_const (y := θ)).tendsto 0).comp
+        (tendsto_meanENormSnd_indicator_compl_Icc hp h₁)
+      rw [ENNReal.zero_rpow_of_pos hθ.1] at hB0
+      have hAt : C.meanENormFst θ p₀ u ^ (1 - θ) ≠ ⊤ := ENNReal.rpow_ne_top_of_nonneg hθ₀.le h₀.ne
+      refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+        (by simpa using ENNReal.Tendsto.const_mul hB0 (Or.inr hAt)) (fun _ ↦ zero_le)
+        fun n ↦ ?_
+      exact mul_le_mul_left (ENNReal.rpow_le_rpow (hA n) hθ₀.le) _
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hlim (fun _ ↦ zero_le) hbound
+
+/-- **Density of the intersection for the second mean** (Hytönen, van Neerven, Veraar and Weis,
+Volume I, C.3.12). For `0 < θ < 1` and `1 ≤ p₀, p₁` with at least one exponent finite, every `x`
+of finite second mean is approximated arbitrarily well in the second mean by elements of
+`X₀ ∩ X₁`. -/
+theorem exists_secondMean_sub_fstToSum_interFst_lt [CompleteSpace X₀] [CompleteSpace X₁]
+    (hθ : θ ∈ Ioo 0 1) (hp₀ : 1 ≤ p₀) (hp₁ : 1 ≤ p₁) (hp : p₀ ≠ ⊤ ∨ p₁ ≠ ⊤)
+    (hx : C.secondMean θ p₀ p₁ x < ⊤) {ε : ℝ≥0∞} (hε : 0 < ε) :
+    ∃ v : C.inter, C.secondMean θ p₀ p₁ (x - C.fstToSum (C.interFst v)) < ε := by
+  rw [secondMean_def] at hx
+  obtain ⟨u, hu⟩ := iInf_lt_iff.1 hx
+  obtain ⟨hu, hfin⟩ := iInf_lt_iff.1 hu
+  have h₀ : C.meanENormFst θ p₀ u < ⊤ := (le_max_left _ _).trans_lt hfin
+  have h₁ : C.meanENormSnd θ p₁ u < ⊤ := (le_max_right _ _).trans_lt hfin
+  obtain ⟨n, hn⟩ := ((hu.tendsto_secondMean_sub_setIntegral_Icc hθ (one_pos.trans_le hp₀).ne'
+    (one_pos.trans_le hp₁).ne' hp h₀ h₁).eventually
+    (gt_mem_nhds hε)).exists
+  have hpos : (0 : ℝ) < ((n : ℝ) + 1)⁻¹ := by positivity
+  obtain ⟨v, hv⟩ := exists_fstToSum_interFst_eq_integral
+    (integrableOn_interFst_Icc hp₀ hu.aestronglyMeasurable h₀ hpos _)
+    (integrableOn_interSnd_Icc hp₁ hu.aestronglyMeasurable h₁ hpos _)
+  exact ⟨v, hv ▸ hn⟩
+
+end Density
 
 end CompatibleCouple
 

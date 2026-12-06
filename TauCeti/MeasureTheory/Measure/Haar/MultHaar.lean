@@ -138,6 +138,11 @@ theorem multHaar_Icc {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     simp [Real.log_le_iff_le_exp ha, Real.le_log_iff_exp_le (ha.trans_le hab)]
   rw [← map_volume_exp, map_apply Real.measurable_exp measurableSet_Icc, hpre, Real.volume_Icc]
 
+/-- `dt / t` gives every interval `[a, b]` with `0 < a` finite mass. -/
+theorem multHaar_Icc_lt_top {a : ℝ} (ha : 0 < a) (b : ℝ) : multHaar (Icc a b) < ⊤ :=
+  (measure_mono (Icc_subset_Icc_right (le_max_left b a))).trans_lt
+    (by rw [multHaar_Icc ha (le_max_right b a)]; exact ENNReal.ofReal_lt_top)
+
 /-- `dt / t` gives an interval `[a, b)` with `0 < a ≤ b` mass `log b - log a`. -/
 theorem multHaar_Ico {a b : ℝ} (ha : 0 < a) (hab : a ≤ b) :
     multHaar (Ico a b) = ENNReal.ofReal (Real.log b - Real.log a) := by
