@@ -39,32 +39,27 @@ open Function
 
 namespace Finset
 
-variable {α : Type*} [DecidableEq α] (a : α)
-
-omit [DecidableEq α] in
-/-- The element `a` does not lie in a finite set of the other elements, read in `α`. -/
-theorem notMem_map_subtype_ne (S : Finset {b // b ≠ a}) : a ∉ S.map (Embedding.subtype _) := by
-  simp
-
-variable {a}
+variable {α : Type*} [DecidableEq α] {a : α}
 
 /-- Inserting `a` reflects inclusion of finite sets of the other elements. -/
 theorem insert_map_subtype_subset_insert_map_subtype_iff {S T : Finset {b // b ≠ a}} :
     insert a (S.map (Embedding.subtype _)) ⊆ insert a (T.map (Embedding.subtype _)) ↔ S ⊆ T := by
-  rw [insert_subset_insert_iff (notMem_map_subtype_ne a S), map_subset_map]
+  rw [insert_subset_insert_iff (S.notMem_map_subtype_of_not_property (not_not_intro rfl)),
+    map_subset_map]
 
 /-- A finite set of the other elements lies in `T` with `a` inserted exactly when it lies in
 `T`. -/
 @[simp]
 theorem map_subtype_subset_insert_map_subtype_iff {S T : Finset {b // b ≠ a}} :
     S.map (Embedding.subtype _) ⊆ insert a (T.map (Embedding.subtype _)) ↔ S ⊆ T := by
-  rw [subset_insert_iff_of_notMem (notMem_map_subtype_ne a S), map_subset_map]
+  rw [subset_insert_iff_of_notMem (S.notMem_map_subtype_of_not_property (not_not_intro rfl)),
+    map_subset_map]
 
 /-- A finite set containing `a` never lies in a finite set of the other elements. -/
 @[simp]
 theorem not_insert_map_subtype_subset_map_subtype {S T : Finset {b // b ≠ a}} :
     ¬insert a (S.map (Embedding.subtype _)) ⊆ T.map (Embedding.subtype _) :=
-  fun h ↦ notMem_map_subtype_ne a T (h (mem_insert_self a _))
+  fun h ↦ T.notMem_map_subtype_of_not_property (not_not_intro rfl) (h (mem_insert_self a _))
 
 variable (a)
 
@@ -79,8 +74,9 @@ def subtypeNeSumEquiv : Finset {b // b ≠ a} ⊕ Finset {b // b ≠ a} ≃ Fins
     fun S ↦ insert a (S.map (Embedding.subtype _))
   invFun T := if a ∈ T then .inr (T.subtype (· ≠ a)) else .inl (T.subtype (· ≠ a))
   left_inv := by
-    rintro (S | S) <;> simp only [Sum.elim_inl, Sum.elim_inr, notMem_map_subtype_ne,
-      mem_insert_self, ite_true, ite_false, Sum.inl.injEq, Sum.inr.injEq] <;>
+    rintro (S | S) <;> simp only [Sum.elim_inl, Sum.elim_inr,
+      S.notMem_map_subtype_of_not_property (not_not_intro rfl), mem_insert_self, ite_true,
+      ite_false, Sum.inl.injEq, Sum.inr.injEq] <;>
       ext ⟨b, hb⟩ <;> simp [hb]
   right_inv T := by
     have hT : (T.subtype (· ≠ a)).map (Embedding.subtype _) = T.erase a := by
