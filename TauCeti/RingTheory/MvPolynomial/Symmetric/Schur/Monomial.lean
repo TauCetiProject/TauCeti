@@ -53,6 +53,8 @@ exactly as the Schur polynomial itself vanishes for such a shape
   `TauCeti.weightPartition`.
 * `TauCeti.coeff_msymm`: a monomial symmetric polynomial has coefficient `1` at the monomials of
   its shape and `0` at every other monomial.
+  `TauCeti.coeff_msymm_eq_ite` states this with no hypothesis on the degree, using
+  `TauCeti.degree_eq_of_map_support_eq`: the shape of a monomial determines its degree.
 * `TauCeti.msymm_eq_zero_iff`: over a nontrivial coefficient semiring, a monomial symmetric
   polynomial vanishes exactly when its partition has more parts than the alphabet has letters.
 * `TauCeti.coeff_schurPoly_eq_kostkaNumber`: **the coefficient of `s_μ` at any monomial of degree
@@ -154,6 +156,13 @@ theorem card_parts_weightPartition_le (d : σ →₀ ℕ) (h : d.degree = n) :
     (weightPartition d h).parts.card ≤ Fintype.card σ := by
   rw [weightPartition_parts, Multiset.card_map]
   exact Finset.card_le_univ d.support
+
+omit [Fintype σ] [DecidableEq σ] in
+/-- **An exponent vector whose nonzero exponents are the parts of a partition of `n` has degree
+`n`.** -/
+theorem degree_eq_of_map_support_eq {d : σ →₀ ℕ} (ν : n.Partition)
+    (h : d.support.val.map d = ν.parts) : d.degree = n := by
+  rw [Finsupp.degree_apply, Finset.sum_eq_multiset_sum, h, ν.parts_sum]
 
 omit [Fintype σ] in
 /-- **Renaming the letters injectively does not change the partition of the exponents** of a
@@ -278,6 +287,17 @@ theorem coeff_msymm (ν : n.Partition) {d : σ →₀ ℕ} (h : d.degree = n) :
     -- over the multisets of letters whose partition is `ν`.
     exact (congrArg (fun t : Sym σ n => Nat.Partition.ofSym t)
       ((hinj s.val).mp hcoeff)).symm.trans s.property
+
+/-- **The coefficients of a monomial symmetric polynomial**, with no hypothesis on the degree: the
+coefficient of `m_ν` at `x^d` is `1` when the nonzero exponents of `d` are the parts of `ν`, and
+`0` otherwise. -/
+theorem coeff_msymm_eq_ite (ν : n.Partition) (d : σ →₀ ℕ) :
+    (msymm σ R ν).coeff d = if d.support.val.map d = ν.parts then 1 else 0 := by
+  by_cases hd : d.degree = n
+  · rw [coeff_msymm R ν hd, ← weightPartition_parts d hd]
+    exact if_congr Nat.Partition.ext_iff rfl rfl
+  · rw [coeff_msymm_eq_zero_of_degree_ne R ν hd, eq_comm, ite_eq_right_iff]
+    exact fun h => absurd (degree_eq_of_map_support_eq ν h) hd
 
 /-- **A monomial symmetric polynomial vanishes when its partition has more parts than the alphabet
 has letters**: no monomial in that alphabet uses that many distinct letters. -/

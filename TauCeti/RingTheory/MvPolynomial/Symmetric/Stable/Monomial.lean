@@ -34,7 +34,7 @@ ring homomorphism itself.
 The product of two monomial symmetric functions is `m_μ m_ν = ∑_κ a^κ_{μν} m_κ`, with the
 structure constants `Nat.Partition.msymmMulCoeff μ ν κ` counting the ways of splitting the exponents
 `(κ₀, κ₁, …)` into an exponent vector of shape `μ` and one of shape `ν`. It is the product rule
-`MvPolynomial.msymm_mul_msymm` in every finite alphabet at once
+`TauCeti.msymm_mul_msymm` in every finite alphabet at once
 (`TauCeti.stableSymmetricMul_stableMsymm_stableMsymm`); so the structure constants are the
 monomial coordinates of `m_μ m_ν`.
 
@@ -226,11 +226,9 @@ theorem stableMsymmBasis_repr_stableSymmetricMul_stableMsymm {m : ℕ} (μ : m.P
     (stableMsymmBasis R (m + n)).repr
         (stableSymmetricMul R m n (stableMsymm R μ) (stableMsymm R ν)) κ =
       μ.msymmMulCoeff ν κ := by
-  rw [stableSymmetricMul_stableMsymm_stableMsymm, map_sum, Finset.sum_apply',
-    Finset.sum_eq_single κ]
-  · simp
-  · exact fun ξ _ hne => by simp [hne]
-  · exact fun hmem => absurd (Finset.mem_univ _) hmem
+  rw [stableSymmetricMul_stableMsymm_stableMsymm]
+  simp_rw [← stableMsymmBasis_apply]
+  rw [Module.Basis.repr_sum_self]
 
 namespace SymmetricFunction
 
