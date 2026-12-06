@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField
 public import Mathlib.Algebra.Polynomial.Bivariate
+import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Holomorphic
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
 
 /-!
 # Evaluation of a bivariate polynomial in meromorphic functions
@@ -18,7 +20,8 @@ evaluation commutes with substitution into a complex bivariate polynomial.
 
 Xiangmiao Yin's [`evalJLevelHol_apply`](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/ModularFunctionField.lean#L55-L62)
 evaluates a polynomial at the pair of holomorphic functions `j` and `levelJ`.
-Here polynomial induction gives the finite-value formula for any pair of meromorphic functions.
+Here evaluation on the holomorphic subalgebra gives the formula for any pair of meromorphic
+functions finite at the point.
 -/
 
 public noncomputable section
@@ -36,11 +39,15 @@ polynomial at those functions gives the polynomial in the two values there. -/
 theorem aevalAeval_apply_of_eq_coe {f g : MeromorphicFunction S} {t : S}
     {x y : ℂ} (hf : f t = x) (hg : g t = y) (p : ℂ[X][Y]) :
     aevalAeval f g p t = (aevalAeval x y p : ℂ) := by
-  induction p using Polynomial.induction_on with
-  | C a => simpa only [aevalAeval_C, coe_aeval_eq_eval] using aeval_apply_of_eq_coe hf a
-  | add p q hp hq => simpa only [map_add] using add_apply_of_eq_coe hp hq
-  | monomial k a h =>
-    rw [pow_succ, ← mul_assoc, map_mul, aevalAeval_Y, mul_apply_of_eq_coe h hg]
-    simp [mul_assoc]
+  let A := holomorphicSubalgebra ({t} : Set S)
+  let F : A := ⟨f, by simp [A, mem_holomorphicSubalgebra, hf]⟩
+  let G : A := ⟨g, by simp [A, mem_holomorphicSubalgebra, hg]⟩
+  let e := evalFiniteOn (Set.mem_singleton t)
+  let v := aevalAeval F G p
+  have hv : (v : MeromorphicFunction S) t = (e v : ℂ) := by
+    rw [evalFiniteOn_apply, coe_finitePart ((mem_holomorphicSubalgebra.mp v.property) t rfl)]
+  rw [show aevalAeval f g p = (v : MeromorphicFunction S) from
+    aevalAeval_algHom_apply A.val F G p, hv, ← aevalAeval_algHom_apply e F G p]
+  simp only [e, evalFiniteOn_apply, F, G, finitePart_of_eq_coe hf, finitePart_of_eq_coe hg]
 
 end TauCeti.RiemannSurface.MeromorphicFunction

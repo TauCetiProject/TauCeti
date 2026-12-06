@@ -76,6 +76,23 @@ public section
 open Matrix
 open scoped MatrixGroups
 
+/-- The diagonal matrix with entries `a` and `b` in the determinant fibre over `a * b`. -/
+def FixedDetMatrix.diagonal {R : Type*} [CommRing R] {n : R} (a b : R) (h : a * b = n) :
+    FixedDetMatrix (Fin 2) R n :=
+  ⟨!![a, 0; 0, b], by simp [Matrix.det_fin_two_of, h]⟩
+
+/-- The underlying matrix of a diagonal element of a determinant fibre. -/
+@[simp]
+theorem FixedDetMatrix.val_diagonal {R : Type*} [CommRing R] {n : R} (a b : R) (h : a * b = n) :
+    (FixedDetMatrix.diagonal a b h).val = !![a, 0; 0, b] := (rfl)
+
+/-- A natural number dividing every entry of a primitive integer matrix is one. -/
+theorem TauCeti.IsPrimitive.eq_one_of_natCast_dvd_entries {ι κ : Type*} {A : Matrix ι κ ℤ}
+    (hA : IsPrimitive A) {d : ℕ} (hd : ∀ i j, (d : ℤ) ∣ A i j) : d = 1 := by
+  apply hA.eq_one_of_eq_nsmul (w := Matrix.of fun i j ↦ A i j / d)
+  ext i j
+  exact (Int.mul_ediv_cancel' (hd i j)).symm
+
 namespace FixedDetMatrices
 
 variable {n : ℤ}
@@ -370,9 +387,7 @@ theorem isPrimitive_iff_coprime_entries (A : reps n) :
       fin_cases i <;> fin_cases j
       exacts [(Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_left _ _), Nat.gcd_dvd_right _ _,
         by simp [A.property.1], (Nat.gcd_dvd_left _ _).trans (Nat.gcd_dvd_right _ _)]
-    apply h.eq_one_of_eq_nsmul (w := Matrix.of fun i j ↦ A.val.val i j / g)
-    ext i j
-    exact (Int.mul_ediv_cancel' (hdiv i j)).symm
+    exact h.eq_one_of_natCast_dvd_entries hdiv
   · intro hg
     have hne : A.val.val ≠ 0 := fun h ↦ (ne_of_gt A.property.2.1) (congrFun (congrFun h 0) 0)
     obtain ⟨k, B, hk, hB, he⟩ := TauCeti.exists_eq_zsmul_isPrimitive hne
