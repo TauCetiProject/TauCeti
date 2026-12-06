@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Xiangmiao Yin. All rights reserved.
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Xiangmiao Yin
+Authors: The Tau Ceti contributors
 -/
 module
 
@@ -30,7 +30,9 @@ above 3 and its ramification index and residue degree.
 This field contributes to the count of cubic fields totally ramified at 3 once the strict
 bound on the absolute discriminant exceeds 243.
 
-This formalisation adapts the [discriminant proof](https://github.com/SmwYin/XYin/blob/7cd0cf07c987ce49a78c99d7a625ebdb27491d1b/XYin/NFIL/NumberField/FieldExamples/CubeRootThree/Discriminant.lean#L31-L72)
+## Provenance
+
+This formalisation adapts Xiangmiao Yin’s [discriminant proof](https://github.com/SmwYin/XYin/blob/7cd0cf07c987ce49a78c99d7a625ebdb27491d1b/XYin/NFIL/NumberField/FieldExamples/CubeRootThree/Discriminant.lean#L31-L72)
 and [prime factorisation proof](https://github.com/SmwYin/XYin/blob/7cd0cf07c987ce49a78c99d7a625ebdb27491d1b/XYin/NFIL/NumberField/FieldExamples/CubeRootThree/PrimeSplitting.lean#L32-L106) from `SmwYin/XYin`.
 -/
 

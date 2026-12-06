@@ -98,6 +98,8 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
   `Complex.lt_norm_ofReal_add_mul_exp_iff`: for real `x`, `y`,
   `‖x + y e^{iθ}‖² = x² + y² + 2 x y cos θ`, so for `x, y, r > 0` which of `‖x + y e^{iθ}‖` and
   `r` is larger is decided by comparing `cos θ` with `(r² − y² − x²) / (2 y x)`.
+* `Complex.hasDerivAt_norm_ofReal_add_mul_exp`: away from its zero, `‖x + y e^{iθ}‖` has
+  derivative `-x y sin θ / ‖x + y e^{iθ}‖` in `θ`.
 * `Complex.re_mul_exp_ofReal_mul_I_eq_norm_mul_cos`,
   `Complex.re_mul_exp_neg_arg_div_two_mul_I_pos`,
   `Complex.abs_arg_add_lt_pi_div_two_of_abs_le_of_re_mul_exp_mul_I_pos`,
@@ -117,6 +119,9 @@ In polar coordinates, `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.im_zpow`: `Im (z ^ m) = |z|^m sin(m arg z)` for every integer `m`.
 * `Complex.sin_arg_sub_arg_one_sub`: `sin (arg ξ - arg (1 - ξ)) = Im ξ / (|ξ| |1 - ξ|)`; for `ξ`
   in the upper half-plane, the sine of the angle at `ξ` of the triangle `0, 1, ξ`.
+* `Complex.arg_sub_arg_neg_mul_im`, `Complex.arg_sub_arg_neg_mul_abs_im`: off the real axis the
+  branches `arg z` and `arg (-z)` differ by `π` with the sign of `im z`, written without a case
+  split as `(arg z - arg (-z)) im z = π |im z|` and `(arg z - arg (-z)) |im z| = π im z`.
 * `Complex.toLex_norm_arg_injective`, `Complex.polarLt`, `Complex.instIsStrictTotalOrderPolarLt`:
   the lexicographic norm–argument key `z ↦ toLex (‖z‖, arg z)` is injective on `ℂ` and induces the
   polar-lexicographic strict total order `Complex.polarLt` on `ℂ`.
@@ -534,6 +539,26 @@ theorem lt_norm_ofReal_add_mul_exp_iff {x y r : ℝ} (hx : 0 < x) (hy : 0 < y) (
     div_lt_iff₀ (by positivity)]
   constructor <;> intro h <;> linarith
 
+/-- The radius `‖x + y e^{iθ}‖` of the circle `θ ↦ x + y e^{iθ}`, for real `x`, `y`, has
+derivative `-x y sin θ / ‖x + y e^{iθ}‖` in `θ` wherever `x + y e^{iθ} ≠ 0`. -/
+theorem hasDerivAt_norm_ofReal_add_mul_exp {x y θ : ℝ} (h : (x : ℂ) + y * exp (θ * I) ≠ 0) :
+    HasDerivAt (fun θ : ℝ => ‖(x : ℂ) + y * exp (θ * I)‖)
+      (-(x * y * Real.sin θ) / ‖(x : ℂ) + y * exp (θ * I)‖) θ := by
+  have hs : HasDerivAt (fun θ => x ^ 2 + y ^ 2 + 2 * x * y * Real.cos θ)
+      (-(2 * x * y * Real.sin θ)) θ := by
+    convert ((Real.hasDerivAt_cos θ).const_mul (2 * x * y)).const_add (x ^ 2 + y ^ 2) using 1
+    ring
+  have hsq (θ : ℝ) : Real.sqrt (x ^ 2 + y ^ 2 + 2 * x * y * Real.cos θ) =
+      ‖(x : ℂ) + y * exp (θ * I)‖ := by
+    rw [← sq_norm_ofReal_add_mul_exp, Real.sqrt_sq (norm_nonneg _)]
+  have hne : x ^ 2 + y ^ 2 + 2 * x * y * Real.cos θ ≠ 0 := by
+    rw [← sq_norm_ofReal_add_mul_exp]
+    exact pow_ne_zero _ (norm_ne_zero_iff.mpr h)
+  have hd := (Real.hasDerivAt_sqrt hne).comp θ hs
+  simp only [Function.comp_def, hsq] at hd
+  convert hd using 1
+  field_simp
+
 /-- Along any ray avoiding the negative real axis (`|θ| < π`, `0 ≤ r`), `1 + r * exp (θ * I)` lies
 in the slit plane. -/
 theorem one_add_ofReal_mul_exp_mul_I_mem_slitPlane {θ r : ℝ} (hθ : |θ| < π) (hr : 0 ≤ r) :
@@ -640,6 +665,26 @@ theorem sin_arg_sub_arg_one_sub (ξ : ℂ) :
   field_simp
   simp
   ring
+
+/-- The branches `arg z` and `arg (-z)` of the argument differ by `π` off the real axis, with the
+sign of `im z`: `(arg z - arg (-z)) im z = π |im z|`, with no case split. -/
+theorem arg_sub_arg_neg_mul_im (z : ℂ) : (arg z - arg (-z)) * z.im = π * |z.im| := by
+  rcases lt_trichotomy z.im 0 with h | h | h
+  · rw [arg_neg_eq_arg_add_pi_of_im_neg h, abs_of_neg h]
+    ring
+  · simp [h]
+  · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
+    ring
+
+/-- The branches `arg z` and `arg (-z)` of the argument differ by `π` off the real axis, with the
+sign of `im z`: `(arg z - arg (-z)) |im z| = π im z`, with no case split. -/
+theorem arg_sub_arg_neg_mul_abs_im (z : ℂ) : (arg z - arg (-z)) * |z.im| = π * z.im := by
+  rcases lt_trichotomy z.im 0 with h | h | h
+  · rw [arg_neg_eq_arg_add_pi_of_im_neg h, abs_of_neg h]
+    ring
+  · simp [h]
+  · rw [arg_neg_eq_arg_sub_pi_of_im_pos h, abs_of_pos h]
+    ring
 
 /-- Injectivity of the lexicographic norm–argument key `z ↦ toLex (‖z‖, arg z)` on `ℂ`. -/
 theorem toLex_norm_arg_injective : Function.Injective fun z : ℂ ↦ toLex (‖z‖, arg z) :=
