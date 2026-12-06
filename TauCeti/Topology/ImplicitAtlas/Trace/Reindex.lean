@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.ImplicitAtlas.Trace.Basic
 public import TauCeti.Topology.ImplicitAtlas.VirtualComplex.Reindex
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # The global trace under reindexing of the virtual dimension
@@ -26,7 +27,7 @@ traces of the two dimensions correspond under these reindexings.
 * In cohomology in the virtual dimension the signs cancel, and the reindexing
   `H_vir^(d')(X; B) ≅ H_vir^d(X; B)` intertwines the traces `τ_B : H_vir(X; B) ⟶ H^0(B_B)` of the
   two dimensions exactly
-  (`Core.homologyMap_virtualComplexReindexIso_hom_app_comp_globalTraceHomology`).
+  (`homologyMap_virtualComplexReindexIso_hom_app_comp_shiftIso_hom_app_comp_globalTraceHomology`).
 
 These are the trace squares needed to compare the virtual complexes of a fiber product
 `Z = X ×_M Y` of virtual dimension `d_Z`, mapped into those of the product atlas formed in the
@@ -103,32 +104,36 @@ private lemma totalMap_partialVirtualChainDiagramIso_hom_app_comp_totalDesc (B :
         (ComplexShape.embeddingUpIntLE (d' + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)))).hom.app
           (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
             (obstructionPair ρ B))) := by
-  have hc : (Cocone.precompose ((𝒜.partialVirtualChainDiagramIso k hΓ d' d B).hom.app (op ⊤))).obj
-      ((𝒜.partialVirtualTraceCocone k hΓ d B).extend
-        ((ComplexShape.Embedding.extendFunctorCompRestrictionFunctorIso (ModuleCat.{u} k)
-          (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)))).hom.app
-            (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
-              (obstructionPair ρ B))))) =
-      (𝒜.partialVirtualTraceCocone k hΓ d' B).extend
+  have hc :
+      ((Cocone.precompose ((𝒜.partialVirtualChainDiagramIso k hΓ d' d B).hom.app (op ⊤))).obj
+        ((𝒜.partialVirtualTraceCocone k hΓ d B).extend
+          ((ComplexShape.Embedding.extendFunctorCompRestrictionFunctorIso (ModuleCat.{u} k)
+            (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)))).hom.app
+              (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
+                (obstructionPair ρ B)))))).ι =
+      ((𝒜.partialVirtualTraceCocone k hΓ d' B).extend
         ((ComplexShape.Embedding.extendFunctorCompRestrictionFunctorIso (ModuleCat.{u} k)
           (ComplexShape.embeddingUpIntLE (d' + ∑ α ∈ B, (finrank ℝ (E α) : ℤ)))).hom.app
             (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
-              (obstructionPair ρ B)))) := by
+              (obstructionPair ρ B))))).ι := by
     -- On each interval both legs are the weighted pushforward `c • g` after the identification
     -- of the chains of `R_IJ(X)` with the invariant chains of the deformation pair; on the left
-    -- this identification is reached through the dimension `d`, where it cancels.
-    refine congrArg (Cocone.mk _) (NatTrans.ext (funext fun x ↦ ?_))
+    -- this identification is reached through the dimension `d`, where it cancels. The legs of the
+    -- extended cocones are these composites only after unfolding `Cocone.extend`, which neither
+    -- `rw`, `erw` nor `simp` performs here, so the steps are composed as terms.
+    refine NatTrans.ext (funext fun x ↦ ?_)
     refine (congrArg (((𝒜.partialVirtualChainDiagramIso k hΓ d' d B).hom.app (op ⊤)).app x ≫ ·)
       (restrictionMap_partialVirtualTrace_comp hΓ d B x)).trans
         ((Linear.comp_smul (R := k) ..).trans (Eq.trans (congrArg _ ?_)
           (restrictionMap_partialVirtualTrace_comp hΓ d' B x).symm))
     rw [partialVirtualChainDiagramIso_hom_app_app]
     exact (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Iso.inv_hom_id_app_assoc _ _ _))
-  refine (congrArg (_ ≫ ·) (IntervalDiagram.totalDesc_comp _ _)).trans
-    ((IntervalDiagram.totalMap_totalDesc _ _).trans
-      (Eq.trans ?_ (IntervalDiagram.totalDesc_comp _ _).symm))
-  -- `congrArg` does not apply, since the point of the cocone appears in the type of the map.
-  congr 1
+  erw [IntervalDiagram.totalDesc_comp, IntervalDiagram.totalMap_totalDesc,
+    IntervalDiagram.totalDesc_comp]
+  -- Both cocones have the point `T_B` in chain degrees, so they agree once their legs do.
+  exact congrArg (β := ((𝒜.partialVirtualChainDiagram k hΓ d' B).obj (op ⊤)).total ⟶
+      limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B) (obstructionPair ρ B)))
+    (fun ι ↦ IntervalDiagram.totalDesc (Cocone.mk _ ι)) hc
 
 /-- **The reindexing commutes with the global traces.** For `d + n = d'` and a compact space `X`,
 the reindexing `C_vir^(d')(X; B) ≅ C_vir^d(X; B)[-n]` followed by the shifted global trace of the
@@ -144,30 +149,30 @@ theorem virtualComplexReindexIso_hom_app_comp_globalTrace (B : Finset A) {d d' :
       (n * d).negOnePow • (𝒜.globalTrace k hΓ d' B ≫
         (invariantChainsFunctorReindexIso ρ k B n (by rw [← h]; ring)).hom.app
           (obstructionPair ρ B)) := by
-  have hsign : (n * d).negOnePow * n.negOnePow = (n * d').negOnePow := by
-    rw [← h, ← Int.negOnePow_add, Int.negOnePow_eq_iff,
-      show n * d + n - n * (d + n) = 2 * n - n * (n + 1) by ring]
-    exact (even_two_mul n).sub (Int.even_mul_succ_self n)
+  have hsign : (n * d).negOnePow * n.negOnePow = (n * d').negOnePow :=
+    h ▸ Int.negOnePow_mul_mul_negOnePow n d
+  -- The comparison of the readings of a chain complex in two cochain gradings is natural.
+  have hn := (CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift (ModuleCat.{u} k) (-n)
+    (show d' + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) + -n = d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) by
+      rw [← h]; ring)).hom.naturality
+  simp only [Functor.comp_map, ComplexShape.Embedding.extendFunctor_map] at hn
   rw [virtualComplexReindexIso_hom_app, globalTrace_eq_extendMap, globalTrace_eq_extendMap,
     invariantChainsFunctorReindexIso_hom_app, ← hsign, mul_smul]
-  refine (Linear.units_smul_comp ..).trans (congrArg _ ((Linear.units_smul_comp ..).trans
-    (Eq.trans (congrArg _ ?_) (Linear.comp_units_smul ..).symm)))
-  -- The comparison of the readings of a chain complex in two cochain gradings is natural, and
-  -- the maps of flag totals compose to the trace of the dimension `d'`.
-  exact (Category.assoc _ _ _).trans ((congrArg _
-    ((CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift _ _ _).hom.naturality _).symm).trans
-      ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _)
-        ((HomologicalComplex.extendMap_comp ..).symm.trans
-          (congrArg (HomologicalComplex.extendMap · _)
-            (totalMap_partialVirtualChainDiagramIso_hom_app_comp_totalDesc hΓ B d d'))))))
+  -- The objects of the composites agree only up to unfolding: the rewrites need `erw`, and the two
+  -- sides of the final goal differ only in these objects. The maps of flag totals compose to the
+  -- trace of the dimension `d'`.
+  erw [Linear.units_smul_comp, Linear.units_smul_comp, Linear.comp_units_smul, Category.assoc,
+    ← hn, ← Category.assoc, ← HomologicalComplex.extendMap_comp,
+    totalMap_partialVirtualChainDiagramIso_hom_app_comp_totalDesc]
+  rfl
 
 /-- **The reindexing preserves the trace on cohomology in the virtual dimension.** For `d + n = d'`
 and a compact space `X`, the map `H_vir^(d')(X; B) ⟶ H_vir^d(X; B)` induced by the reindexing
 `C_vir^(d')(X; B) ≅ C_vir^d(X; B)[-n]` and the identification of the cohomology of a shift, followed
 by `τ_B : H_vir^d(X; B) ⟶ H^0(B_B)` in the dimension `d`, is `τ_B` in the dimension `d'`. The signs
 of the two reindexings agree in the virtual dimension, so no sign remains. -/
-theorem homologyMap_virtualComplexReindexIso_hom_app_comp_globalTraceHomology (B : Finset A)
-    {d d' : ℤ} (n : ℤ) (h : d + n = d') :
+theorem homologyMap_virtualComplexReindexIso_hom_app_comp_shiftIso_hom_app_comp_globalTraceHomology
+    (B : Finset A) {d d' : ℤ} (n : ℤ) (h : d + n = d') :
     HomologicalComplex.homologyMap ((𝒜.virtualComplexReindexIso k hΓ B n h).hom.app (op ⊤)) d' ≫
         ((HomologicalComplex.homologyFunctor _ (ComplexShape.up ℤ) 0).shiftIso (-n) d' d
           (by lia)).hom.app _ ≫ 𝒜.globalTraceHomology k hΓ d B =

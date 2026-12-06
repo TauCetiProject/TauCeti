@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.Embedding.Restriction.Shift
-public import TauCeti.Topology.ImplicitAtlas.VirtualComplex
+public import TauCeti.Topology.ImplicitAtlas.VirtualComplex.Basic
+import TauCeti.Algebra.Homology.Embedding.StupidTrunc
+import TauCeti.Algebra.Ring.NegOnePow
 
 /-!
 # Reindexing the virtual cochain complex along the virtual dimension
@@ -157,9 +159,8 @@ theorem virtualComplexReindexIso_hom_app_f (B : Finset A) {d d' : ℤ} (n : ℤ)
         ((((𝒜.partialVirtualChainDiagram k hΓ d' B).obj K).total.extendXIso _ hq).hom ≫
         (IntervalDiagram.totalMap ((𝒜.partialVirtualChainDiagramIso k hΓ d' d B).hom.app K)).f i ≫
           (((𝒜.partialVirtualChainDiagram k hΓ d B).obj K).total.extendXIso _ hq').inv) := by
-  have hsign : (n * (q - d')).negOnePow = (n * d').negOnePow * (q * -n).negOnePow := by
-    rw [← Int.negOnePow_add, Int.negOnePow_eq_iff]
-    exact ⟨n * q - n * d', by ring⟩
+  have hsign : (n * (q - d')).negOnePow = (n * d').negOnePow * (q * -n).negOnePow :=
+    (negOnePow_mul_negOnePow_of_even ⟨n * d' - n * q, by ring⟩).symm
   rw [virtualComplexReindexIso_hom_app, HomologicalComplex.units_smul_f_apply,
     HomologicalComplex.comp_f, HomologicalComplex.extendMap_f _ _ hq,
     CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift_hom_app_f _ _ _ _ hq hq', hsign,
@@ -181,9 +182,12 @@ private lemma virtualComplexTopι_app_eq_extendMap (e : ℤ) (B : Finset A)
               (𝒜.deformationPairFunctor B (subset_refl B) K.unop))) ≫
         ((𝒜.partialVirtualChainDiagram k hΓ e B).obj K).vertexι ⊤)
       (ComplexShape.embeddingUpIntLE (e + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) := by
+  -- `R_BB(K)` is by definition the extension of the invariant chains of the deformation pair, so
+  -- the objects of the composites agree only up to unfolding: the rewrites need `erw`, and the
+  -- two sides of the final goal differ only in these objects.
   rw [virtualComplexTopι_app]
-  exact (congrArg (· ≫ _) (HomologicalComplex.πStupidTrunc_extend _ _)).trans
-    (HomologicalComplex.extendMap_comp ..).symm
+  erw [HomologicalComplex.πStupidTrunc_extend, HomologicalComplex.extendMap_comp]
+  rfl
 
 /-- **The reindexing on the top partial complex.** On the summand `R_BB(K)` of the one-vertex flag
 `(B)` (`TauCeti.ImplicitAtlas.Core.virtualComplexTopι`), the reindexing of the virtual cochain
@@ -197,10 +201,8 @@ theorem virtualComplexTopι_app_comp_virtualComplexReindexIso_hom_app (B : Finse
           ((𝒜.deformationPairPresheaf B (subset_refl B)).obj K) ≫
         (shiftFunctor (CochainComplex (ModuleCat.{u} k) ℤ) (-n)).map
           ((𝒜.virtualComplexTopι k hΓ d B).app K)) := by
-  have hsign : (n * d).negOnePow * n.negOnePow = (n * d').negOnePow := by
-    rw [← h, ← Int.negOnePow_add, Int.negOnePow_eq_iff,
-      show n * d + n - n * (d + n) = 2 * n - n * (n + 1) by ring]
-    exact (even_two_mul n).sub (Int.even_mul_succ_self n)
+  have hsign : (n * d).negOnePow * n.negOnePow = (n * d').negOnePow :=
+    h ▸ Int.negOnePow_mul_mul_negOnePow n d
   -- On the invariant chains of the deformation pair of `K`, the inclusion of `R_BB(K)` in the
   -- flag total of the dimension `d'`, followed by the map of flag totals, is that of the
   -- dimension `d`.
@@ -215,23 +217,23 @@ theorem virtualComplexTopι_app_comp_virtualComplexReindexIso_hom_app (B : Finse
           (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
             (𝒜.deformationPairFunctor B (subset_refl B) K.unop))) ≫
         ((𝒜.partialVirtualChainDiagram k hΓ d B).obj K).vertexι ⊤ := by
-    refine (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-      (IntervalDiagram.vertexι_totalMap _ _)).trans
-        ((Category.assoc _ _ _).symm.trans (congrArg (· ≫ _) ?_)))
-    rw [partialVirtualChainDiagramIso_hom_app_app]
-    exact Iso.inv_hom_id_app_assoc _ _ _
+    -- The objects of the composites agree only up to unfolding: the rewrites need `erw`, and the
+    -- two sides of the final goal differ only in these objects.
+    erw [Category.assoc, IntervalDiagram.vertexι_totalMap,
+      partialVirtualChainDiagramIso_hom_app_app, Category.assoc, Iso.inv_hom_id_app_assoc]
+    rfl
+  -- The comparison of the readings of a chain complex in two cochain gradings is natural.
+  have hn := (CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift (ModuleCat.{u} k) (-n)
+    (show d' + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) + -n = d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ) by
+      rw [← h]; ring)).hom.naturality
+  simp only [Functor.comp_map, ComplexShape.Embedding.extendFunctor_map] at hn
   rw [virtualComplexReindexIso_hom_app, invariantChainsFunctorReindexIso_hom_app, ← hsign,
     mul_smul]
-  refine (Linear.comp_units_smul ..).trans (congrArg _ ((Linear.comp_units_smul ..).trans
-    (Eq.trans (congrArg _ ?_) (Linear.units_smul_comp ..).symm)))
-  -- The comparison of the readings of a chain complex in two cochain gradings is natural.
-  exact (Category.assoc _ _ _).symm.trans ((congrArg (· ≫ _)
-    ((congrArg (· ≫ _) (virtualComplexTopι_app_eq_extendMap 𝒜 k hΓ d' B K)).trans
-      ((HomologicalComplex.extendMap_comp ..).symm.trans
-        (congrArg (HomologicalComplex.extendMap · _) hv)))).trans
-    (((CochainComplex.extendFunctorEmbeddingUpIntLEIsoShift _ _ _).hom.naturality _).trans
-      (congrArg (_ ≫ (shiftFunctor _ (-n)).map ·)
-        (virtualComplexTopι_app_eq_extendMap 𝒜 k hΓ d B K).symm)))
+  rw [virtualComplexTopι_app_eq_extendMap, virtualComplexTopι_app_eq_extendMap]
+  -- As in `hv`, the objects of the composites agree only up to unfolding.
+  erw [Linear.comp_units_smul, Linear.comp_units_smul, ← Category.assoc,
+    ← HomologicalComplex.extendMap_comp, hv, hn, Linear.units_smul_comp]
+  rfl
 
 end Core
 

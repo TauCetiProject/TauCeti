@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ImplicitAtlas.ObstructionComplex
-public import TauCeti.Topology.ImplicitAtlas.VirtualComplex
+public import TauCeti.Topology.ImplicitAtlas.VirtualComplex.Basic
+import TauCeti.Algebra.Homology.Embedding.StupidTrunc
 
 /-!
 # The global relative trace of an implicit atlas
@@ -279,13 +280,13 @@ theorem globalTrace_eq_extendMap (B : Finset A) :
             (limit (TopPair.diagonalChainAction (partialVirtualCoefficients ρ k B)
               (obstructionPair ρ B))))
       (ComplexShape.embeddingUpIntLE (d + ∑ α ∈ B, (finrank ℝ (E α) : ℤ))) := by
+  -- `T_B` is by definition the extension of the invariant chains of the obstruction pair, so the
+  -- objects of the composites agree only up to unfolding: the rewrites need `erw`, and the two
+  -- sides of the final goal differ only in these objects.
   rw [globalTrace_def, asIso_inv]
-  refine Eq.trans ?_ (HomologicalComplex.extendMap_comp ..).symm
-  refine congrArg (_ ≫ ·) (IsIso.inv_eq_of_hom_inv_id ?_)
-  exact (congrArg (· ≫ _) (HomologicalComplex.πStupidTrunc_extend _ _)).trans
-    ((HomologicalComplex.extendMap_comp ..).symm.trans
-      ((congrArg (HomologicalComplex.extendMap · _) (Iso.inv_hom_id_app _ _)).trans
-        (HomologicalComplex.extendMap_id ..)))
+  erw [IsIso.comp_inv_eq, HomologicalComplex.πStupidTrunc_extend,
+    ← HomologicalComplex.extendMap_comp, Category.assoc, Iso.hom_inv_id_app, Category.comp_id]
+  rfl
 
 /-- **The global trace on the top partial complex.** On the summand `R_BB(X)` of the one-vertex
 flag `(B)`, the global trace is the trace `|Γ_B|⁻¹ · pr_e*` of `R_BB(X)`. -/
