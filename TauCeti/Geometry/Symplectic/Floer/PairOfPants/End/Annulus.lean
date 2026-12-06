@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart.GluedDisc
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -520,11 +520,12 @@ theorem rectangleIntegral_rectangleTrans_pairOfPantsGluedDisc_comp_endAnnulusCha
           φ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
   -- `S_R` is `S₀` together with the three end annuli between the heights `0` and `R`.
   rw [rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hu _
-      (contMDiff_pairOfPantsGluedDisc hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁)
+      (contMDiff_pairOfPantsGluedDisc hu hD₀ hD₁ h₀₁ h₁₀
+        (fun t _ ↦ h₀ t) (fun t _ ↦ h₁ t))
       (pairOfPantsGluedDisc_mk_one D₀ D₁ u) hR,
     rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hu _ hD₀ h₀ hR,
     rectangleIntegral_rectangleTrans_comp_endAnnulusChart hφ hu _ hD₁ h₁ hR,
-    rectangleIntegral_pairOfPantsGluedDisc hφ hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁,
+    rectangleIntegral_pairOfPantsGluedDisc hφ hu hD₀ hD₁ h₀₁ h₁₀ (fun t _ ↦ h₀ t) (fun t _ ↦ h₁ t),
     setIntegral_preimage_truncation_eq_add_sum le_rfl hR
       (integrableOn_preimage_truncation_apply_mfderiv hφ hu R), Puncture.sum_univ]
   simp only [Puncture.endSign_zero, Puncture.endSign_one, Puncture.endSign_inf, one_smul,
