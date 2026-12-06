@@ -315,6 +315,35 @@ noncomputable def extendByZero (n : Type*) [Fintype n] [DecidableEq n]
     open scoped Classical in
     if h : ∃ g : GL n k, ofEnd (Matrix.toLin' (g : Matrix n n k)) = c then Y.val h.choose else 0
 
+/-- `extendByZero n` maps `0` to `0`. -/
+@[simp]
+theorem extendByZero_zero (n : Type*) [Fintype n] [DecidableEq n] :
+    extendByZero (k := k) n 0 = 0 := by
+  classical
+  refine ext fun c ↦ ?_
+  simp only [extendByZero, zero_apply]
+  split_ifs <;> simp
+
+/-- `extendByZero n` is additive. -/
+@[simp]
+theorem extendByZero_add {n : Type*} [Fintype n] [DecidableEq n]
+    (Y₁ Y₂ : ClassFunction ℂ (GL n k)) :
+    extendByZero n (Y₁ + Y₂) = extendByZero n Y₁ + extendByZero n Y₂ := by
+  classical
+  refine ext fun c ↦ ?_
+  simp only [extendByZero, add_apply]
+  split_ifs <;> simp
+
+/-- `extendByZero n` commutes with complex scalar multiplication. -/
+@[simp]
+theorem extendByZero_smul {n : Type*} [Fintype n] [DecidableEq n] (a : ℂ)
+    (Y : ClassFunction ℂ (GL n k)) :
+    extendByZero n (a • Y) = a • extendByZero n Y := by
+  classical
+  refine ext fun c ↦ ?_
+  simp only [extendByZero, smul_apply]
+  split_ifs <;> simp
+
 /-- Restricting `extendByZero n Y` back to `GL n k` recovers `Y`. -/
 @[simp]
 theorem toClassFunction_extendByZero {n : Type*} [Fintype n] [DecidableEq n]
@@ -369,6 +398,27 @@ non-invertible similarity classes. -/
 noncomputable def ofClassFunction (f : ∀ n : ℕ, ClassFunction ℂ (GL (Fin n) k)) :
     HallAlgebra k :=
   fun c ↦ extendByZero (Fin c.dim) (f c.dim) c
+
+/-- `ofClassFunction` maps `0` to `0`. -/
+@[simp]
+theorem ofClassFunction_zero :
+    ofClassFunction (k := k) (0 : ∀ n : ℕ, ClassFunction ℂ (GL (Fin n) k)) = 0 := by
+  refine ext fun c ↦ ?_
+  simp [ofClassFunction]
+
+/-- `ofClassFunction` is additive. -/
+@[simp]
+theorem ofClassFunction_add (f₁ f₂ : ∀ n : ℕ, ClassFunction ℂ (GL (Fin n) k)) :
+    ofClassFunction (f₁ + f₂) = ofClassFunction f₁ + ofClassFunction f₂ := by
+  refine ext fun c ↦ ?_
+  simp [ofClassFunction]
+
+/-- `ofClassFunction` commutes with complex scalar multiplication. -/
+@[simp]
+theorem ofClassFunction_smul (a : ℂ) (f : ∀ n : ℕ, ClassFunction ℂ (GL (Fin n) k)) :
+    ofClassFunction (a • f) = a • ofClassFunction f := by
+  refine ext fun c ↦ ?_
+  simp [ofClassFunction]
 
 /-- `ofClassFunction f` vanishes on every similarity class whose representative is not
 invertible. -/

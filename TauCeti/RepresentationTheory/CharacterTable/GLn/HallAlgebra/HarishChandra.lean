@@ -106,20 +106,14 @@ theorem harishChandraInd_apply {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n
 theorem harishChandraInd_zero_left {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
     [Fintype n₂] [DecidableEq n₂] (f₂ : ClassFunction ℂ (GL n₂ k)) :
     harishChandraInd (0 : ClassFunction ℂ (GL n₁ k)) f₂ = 0 := by
-  refine Subtype.ext (funext fun g ↦ ?_)
-  rw [harishChandraInd_apply]
-  simp only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_mul]
-  exact congrFun (Subgroup.indClassFun_zero _) g
+  simp only [harishChandraInd, ClassFunction.externalProduct_zero_left, map_zero]
 
 /-- Harish-Chandra induction vanishes when the right input is `0`. -/
 @[simp]
 theorem harishChandraInd_zero_right {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
     [Fintype n₂] [DecidableEq n₂] (f₁ : ClassFunction ℂ (GL n₁ k)) :
     harishChandraInd f₁ (0 : ClassFunction ℂ (GL n₂ k)) = 0 := by
-  refine Subtype.ext (funext fun g ↦ ?_)
-  rw [harishChandraInd_apply]
-  simp only [ZeroMemClass.coe_zero, Pi.zero_apply, mul_zero]
-  exact congrFun (Subgroup.indClassFun_zero _) g
+  simp only [harishChandraInd, ClassFunction.externalProduct_zero_right, map_zero]
 
 /-- Harish-Chandra induction is additive in its left argument. -/
 @[simp]
@@ -127,11 +121,7 @@ theorem harishChandraInd_add_left {n₁ n₂ : Type*} [Fintype n₁] [DecidableE
     [Fintype n₂] [DecidableEq n₂] (f₁ f₁' : ClassFunction ℂ (GL n₁ k))
     (f₂ : ClassFunction ℂ (GL n₂ k)) :
     harishChandraInd (f₁ + f₁') f₂ = harishChandraInd f₁ f₂ + harishChandraInd f₁' f₂ := by
-  refine Subtype.ext (funext fun g ↦ ?_)
-  rw [AddSubmonoid.coe_add, Pi.add_apply, harishChandraInd_apply, harishChandraInd_apply,
-    harishChandraInd_apply, ← Pi.add_apply, ← Subgroup.indClassFun_add]
-  refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
-  simp [add_mul]
+  simp only [harishChandraInd, ClassFunction.externalProduct_add_left, map_add]
 
 /-- Harish-Chandra induction is additive in its right argument. -/
 @[simp]
@@ -139,11 +129,7 @@ theorem harishChandraInd_add_right {n₁ n₂ : Type*} [Fintype n₁] [Decidable
     [Fintype n₂] [DecidableEq n₂] (f₁ : ClassFunction ℂ (GL n₁ k))
     (f₂ f₂' : ClassFunction ℂ (GL n₂ k)) :
     harishChandraInd f₁ (f₂ + f₂') = harishChandraInd f₁ f₂ + harishChandraInd f₁ f₂' := by
-  refine Subtype.ext (funext fun g ↦ ?_)
-  rw [AddSubmonoid.coe_add, Pi.add_apply, harishChandraInd_apply, harishChandraInd_apply,
-    harishChandraInd_apply, ← Pi.add_apply, ← Subgroup.indClassFun_add]
-  refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
-  simp [mul_add]
+  simp only [harishChandraInd, ClassFunction.externalProduct_add_right, map_add]
 
 /-- Harish-Chandra induction commutes with complex scalar multiplication in its left argument. -/
 @[simp]
@@ -151,11 +137,7 @@ theorem harishChandraInd_smul_left {n₁ n₂ : Type*} [Fintype n₁] [Decidable
     [Fintype n₂] [DecidableEq n₂] (c : ℂ) (f₁ : ClassFunction ℂ (GL n₁ k))
     (f₂ : ClassFunction ℂ (GL n₂ k)) :
     harishChandraInd (c • f₁) f₂ = c • harishChandraInd f₁ f₂ := by
-  refine Subtype.ext (funext fun g ↦ ?_)
-  rw [SetLike.val_smul, Pi.smul_apply, harishChandraInd_apply, harishChandraInd_apply,
-    ← Pi.smul_apply, ← Subgroup.indClassFun_smul]
-  refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
-  simp [smul_eq_mul, mul_assoc]
+  simp only [harishChandraInd, ClassFunction.externalProduct_smul_left, LinearMap.map_smul]
 
 /-- Harish-Chandra induction commutes with complex scalar multiplication in its right argument. -/
 @[simp]
@@ -163,11 +145,7 @@ theorem harishChandraInd_smul_right {n₁ n₂ : Type*} [Fintype n₁] [Decidabl
     [Fintype n₂] [DecidableEq n₂] (c : ℂ) (f₁ : ClassFunction ℂ (GL n₁ k))
     (f₂ : ClassFunction ℂ (GL n₂ k)) :
     harishChandraInd f₁ (c • f₂) = c • harishChandraInd f₁ f₂ := by
-  refine Subtype.ext (funext fun g ↦ ?_)
-  rw [SetLike.val_smul, Pi.smul_apply, harishChandraInd_apply, harishChandraInd_apply,
-    ← Pi.smul_apply, ← Subgroup.indClassFun_smul]
-  refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
-  simp [smul_eq_mul, mul_left_comm]
+  simp only [harishChandraInd, ClassFunction.externalProduct_smul_right, LinearMap.map_smul]
 
 /-- The Harish-Chandra convolution summand in rank `n` for split `a : Fin (n + 1)`, transporting
 `harishChandraInd f₁ f₂` along `Fin a ⊕ Fin (n - a) ≃ Fin n`. -/
