@@ -343,8 +343,7 @@ theorem card_filter_dart_fst_apply [Fintype V] [DecidableRel G.Adj] [DecidableEq
 
 /-- If an isomorphism `ψ` between the vertex-deleted subgraphs of `G` and `H` at the same vertex
 `v` matches the neighbours of `v`, that is each vertex `x ≠ v` is adjacent to `v` in `G` exactly
-when `ψ x` is adjacent to `v` in `H`, then `G` and `H` are isomorphic. The proof extends `ψ` by
-fixing `v`. -/
+when `ψ x` is adjacent to `v` in `H`, then `G` and `H` are isomorphic. -/
 theorem nonempty_iso_of_iso_induce_compl_singleton {G H : SimpleGraph V} {v : V}
     (ψ : G.induce ({v}ᶜ : Set V) ≃g H.induce ({v}ᶜ : Set V))
     (h : ∀ x : ({v}ᶜ : Set V), G.Adj v x ↔ H.Adj v (ψ x)) : Nonempty (G ≃g H) := by
