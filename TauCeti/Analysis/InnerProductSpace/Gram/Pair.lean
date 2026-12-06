@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.GramMatrix
 import TauCeti.Analysis.InnerProductSpace.Gram.ChangeOfFamily
+import TauCeti.Analysis.Matrix.PosSemidef.Basic
 
 /-!
 # Gram determinants of pairs
@@ -28,6 +29,11 @@ determinant `‖u‖² ‖v‖² - ⟪u, v⟫²` of a pair is also differentiate
 A bilinear form `B = c ⟪·, ·⟫` has `(B(u, u) B(v, v) - B(u, v)²) / det Gram(u, v) = c²` on
 linearly independent pairs
 (`TauCeti.apply_self_mul_apply_self_sub_sq_div_det_gram_of_eq_mul_inner`).
+
+Over any `RCLike` scalar field `𝕜`, the real part of `(Matrix.gram 𝕜 ![u, v]).det` is
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` (`Matrix.re_det_gram_fin_two`), which is nonnegative and vanishes iff
+Cauchy–Schwarz is saturated (adapted from `naype888-cloud/nava-robertson-schrodinger`,
+`D1_CauchyGramInequality`).
 -/
 
 public section
@@ -62,6 +68,33 @@ theorem real_det_gram_fin_two {E : Type*} [SeminormedAddCommGroup E] [InnerProdu
     (u v : E) :
     (gram ℝ ![u, v]).det = inner ℝ u u * inner ℝ v v - inner ℝ u v ^ 2 := by
   rw [det_gram_fin_two, real_inner_comm v u, pow_two]
+
+section RCLike
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+
+/-- The Gram determinant of a pair in a real or complex inner-product space equals
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²` coerced into `𝕜`. -/
+theorem rclike_det_gram_fin_two (u v : E) :
+    (gram 𝕜 ![u, v]).det = ((‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 : ℝ) : 𝕜) := by
+  rw [det_gram_fin_two, inner_self_eq_norm_sq_to_K, inner_self_eq_norm_sq_to_K,
+    ← inner_conj_symm v u, mul_comm (⟪u, v⟫_𝕜), RCLike.conj_mul]
+  push_cast
+  ring
+
+/-- The real part of the Gram determinant of a pair in a real or complex inner-product space is
+`‖u‖² ‖v‖² - ‖⟪u, v⟫_𝕜‖²`. -/
+theorem re_det_gram_fin_two (u v : E) :
+    RCLike.re (gram 𝕜 ![u, v]).det = ‖u‖ ^ 2 * ‖v‖ ^ 2 - ‖⟪u, v⟫_𝕜‖ ^ 2 := by
+  rw [rclike_det_gram_fin_two, RCLike.ofReal_re]
+
+/-- Cauchy–Schwarz is saturated iff the real part of the pair Gram determinant vanishes. -/
+theorem re_det_gram_fin_two_eq_zero_iff (u v : E) :
+    RCLike.re (gram 𝕜 ![u, v]).det = 0 ↔ ‖⟪u, v⟫_𝕜‖ = ‖u‖ * ‖v‖ := by
+  rw [re_det_gram_fin_two, sub_eq_zero, ← mul_pow, eq_comm,
+    sq_eq_sq₀ (norm_nonneg _) (by positivity)]
+
+end RCLike
 
 end Matrix
 
