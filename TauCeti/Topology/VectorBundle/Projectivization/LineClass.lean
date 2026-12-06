@@ -229,16 +229,7 @@ theorem singularCohomologyMap_modTwoLineClass {Y : TopCat.{0}}
       (finrank_fin_fun ℝ : finrank ℝ (Fin 1 → ℝ) = 1) ▸ TopCat.singularCohomologyMap f _
         (eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
           (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) _ u) := by
-  rw [modTwoLineClass_eq hu]
-  -- Pulling back commutes with the reading along `finrank ℝ (Fin 1 → ℝ) = 1`: generalize the
-  -- degree, so that the equation becomes a variable to substitute.
-  generalize eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
-    (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) _ u = a
-  generalize (finrank_fin_fun ℝ : finrank ℝ (Fin 1 → ℝ) = 1) = h
-  revert a
-  generalize finrank ℝ (Fin 1 → ℝ) = d at h ⊢
-  subst h
-  exact fun _ ↦ rfl
+  rw [modTwoLineClass_eq hu, TopCat.singularCohomologyMap_cast]
 
 /-- The pull-back of the line class along a map `f` vanishes exactly when the pull-back of the
 Euler class of a mod `2` Thom class of the tautological line bundle does. -/
@@ -252,16 +243,8 @@ theorem singularCohomologyMap_modTwoLineClass_eq_zero_iff {Y : TopCat.{0}}
       TopCat.singularCohomologyMap f _
         (eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
           (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) _ u) = 0 := by
-  rw [singularCohomologyMap_modTwoLineClass f hu]
-  -- As above, generalize the degree to substitute the equation `finrank ℝ (Fin 1 → ℝ) = 1`.
-  generalize TopCat.singularCohomologyMap f _
-    (eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
-      (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) _ u) = a
-  generalize (finrank_fin_fun ℝ : finrank ℝ (Fin 1 → ℝ) = 1) = h
-  revert a
-  generalize finrank ℝ (Fin 1 → ℝ) = d at h ⊢
-  subst h
-  exact fun _ ↦ Iff.rfl
+  rw [singularCohomologyMap_modTwoLineClass f hu, TopCat.singularCohomology_cast_eq_zero_iff]
+  exact Iff.rfl
 
 /-- For `E` of rank at least two, the Euler class of a mod `2` Thom class of the tautological line
 bundle restricts to a nonzero class on the fibre of `P(E)` over `x`. -/
