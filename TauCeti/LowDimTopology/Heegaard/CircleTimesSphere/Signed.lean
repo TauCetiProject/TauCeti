@@ -106,13 +106,10 @@ theorem signedHatCoefficient_circleTimesSphere_zero (a b : Fin 2) :
         (ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 1 1) : ℤ) +
           ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1)
       else 0 := by
-  fin_cases a <;> fin_cases b <;> simp only [Fin.zero_eta, Fin.mk_one, and_true,
-    ite_true, one_ne_zero, zero_ne_one, and_false, ite_false]
-  · exact weaklyAdmissible_circleTimesSphere_zero.signedHatCoefficient_self _ _ _
-  · exact signedHatCoefficient_circleTimesSphere_zero_zero_one ε
-  · exact signedHatCoefficient_eq_zero_of_hatDomains_eq_empty
-      hatDomains_circleTimesSphere_zero_one_zero
-  · exact weaklyAdmissible_circleTimesSphere_zero.signedHatCoefficient_self _ _ _
+  fin_cases a <;> fin_cases b <;>
+    simp [signedHatCoefficient_circleTimesSphere_zero_zero_one,
+      signedHatCoefficient_eq_zero_of_hatDomains_eq_empty
+        hatDomains_circleTimesSphere_zero_one_zero]
 
 /-- The signed hat differential of the genus-one diagram of `S¹ × S²` sends a chain `c` to
 `c(p₀) (ε(B₁) + ε(B₂)) p₁`, where `ε(Bᵢ)` is the sign of the bigon `Bᵢ` from `p₀` to `p₁`. -/
@@ -287,8 +284,7 @@ theorem circleTimesSphereSignedHatHomologyEquivZMod_mk
     LinearEquiv.prodCongr_apply, LinearEquiv.uniqueProd_apply, circleTimesSphereChainEquiv_apply,
     Submodule.quotEquivOfEq_mk, AddEquiv.coe_toIntLinearEquiv, RingEquiv.toAddEquiv_eq_coe,
     RingEquiv.coe_toAddEquiv]
-  rw [Ideal.Quotient.mk_eq_mk, ← RingEquiv.coe_toRingHom, ← RingHom.comp_apply,
-    Int.quotientSpanNatEquivZMod_comp_Quotient_mk, eq_intCast]
+  exact RingHom.congr_fun (Int.quotientSpanNatEquivZMod_comp_Quotient_mk 2) _
 
 /-! ### Orientation systems -/
 
@@ -328,7 +324,8 @@ theorem mul_sign_circleTimesSphere_single_one_eq_mul_iff (s : (circleTimesSphere
     s.sign (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1) = t
   calc a * (c * t) = u * (b * t) ↔ a * c = u * b := by rw [← mul_assoc, ← mul_assoc, mul_left_inj]
     _ ↔ a * c = a * (u * a * b) := by
-      rw [mul_assoc u, mul_left_comm a u, ← mul_assoc a a, Int.units_mul_self, one_mul]
+      have := Int.units_mul_self a
+      grind
     _ ↔ c = u * a * b := mul_right_inj a
 
 /-- **The signs of the bigons under a change of orientation system.** For a coherent sign system
