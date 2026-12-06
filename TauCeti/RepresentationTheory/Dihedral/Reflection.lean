@@ -10,8 +10,7 @@ public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.RepresentationTheory.Subrepresentation.Eigenvector
 import TauCeti.GroupTheory.SpecificGroups.Dihedral.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Involution
-import TauCeti.LinearAlgebra.FixedSubmodule
-import TauCeti.LinearAlgebra.Trace.Idempotent
+import TauCeti.LinearAlgebra.Eigenspace.Trace
 import TauCeti.RepresentationTheory.Intertwining
 
 /-!
@@ -22,10 +21,12 @@ no reflection `sr a` acts by a scalar. Otherwise the adjacent reflection `sr (a 
 the whole image, since the two reflections generate the group, so it acts by `±1` by Schur's lemma.
 Then both generators act by scalars and the representation is a line.
 
-In a two-dimensional irreducible representation, every reflection is therefore an involution other
-than `±1`, and both of its eigenspaces for the eigenvalues `1` and `-1` are lines: an involution
-with a trivial `±1`-eigenspace is `∓1`. Its trace is `0`, as for the representation
-`AddChar.dihedralRep ψ` induced from a character of the rotations (`AddChar.trace_dihedralRep_sr`).
+In a two-dimensional irreducible representation, every reflection is therefore an involution that
+is not a scalar, so both of its eigenspaces for the eigenvalues `1` and `-1` are lines and its trace
+is `0` (`Module.End.finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two`,
+`Module.End.trace_eq_zero_of_involutive_of_finrank_eq_two`). The trace is the same as for the
+representation `AddChar.dihedralRep ψ` induced from a character of the rotations
+(`AddChar.trace_dihedralRep_sr`).
 None of this depends on the characteristic of `k`; in characteristic `2` the two eigenspaces are
 the same line. Over a field of characteristic zero, a two-dimensional irreducible representation
 thus has character value `0` at every reflection, and a reflection fixes a line in it.
@@ -76,43 +77,25 @@ theorem finrank_eq_one_of_sr_eq_smul_one (h : ρ.IsIrreducible) {a : ZMod n} {c 
     · exact ⟨-1, by rw [h1, LinearMap.neg_apply, one_apply_eq_self, neg_one_smul]⟩
 
 /-- **In a two-dimensional irreducible representation of a dihedral group, the eigenspaces of a
-reflection are lines.** For `μ * μ = 1`, the `μ`-eigenspace of `sr a` is neither `⊥`, since then
-`sr a` would act by `-μ` (`Module.End.eq_neg_smul_one_of_eigenspace_eq_bot`), nor everything,
-since then `sr a` would act by `μ`; neither is possible by
-`Representation.IsIrreducible.finrank_eq_one_of_sr_eq_smul_one`. This holds in every
-characteristic. -/
+reflection are lines.** The reflection `sr a` is an involution, and it is not a scalar by
+`Representation.IsIrreducible.finrank_eq_one_of_sr_eq_smul_one`, so for `μ * μ = 1` its
+`μ`-eigenspace is a line (`Module.End.finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two`).
+This holds in every characteristic. -/
 theorem finrank_eigenspace_sr_eq_one (h : ρ.IsIrreducible) (hV : finrank k V = 2) (a : ZMod n)
-    {μ : k} (hμ : μ * μ = 1) : finrank k (Module.End.eigenspace (ρ (sr a)) μ) = 1 := by
-  have := Module.finite_of_finrank_eq_succ hV
-  have hinv : Function.Involutive (ρ (sr a)) := fun v ↦ by
-    rw [← mul_apply_eq_comp, ← map_mul, sr_mul_self, map_one, one_apply_eq_self]
-  have h0 : Module.End.eigenspace (ρ (sr a)) μ ≠ ⊥ := fun hb ↦ by
-    have := h.finrank_eq_one_of_sr_eq_smul_one
-      (Module.End.eq_neg_smul_one_of_eigenspace_eq_bot hinv hμ hb)
-    omega
-  have htop : Module.End.eigenspace (ρ (sr a)) μ ≠ ⊤ := fun ht ↦ by
-    have := h.finrank_eq_one_of_sr_eq_smul_one (a := a) (c := μ) <| by
-      simpa only [Module.End.eigenspace_def, LinearMap.ker_eq_top, sub_eq_zero,
-        Algebra.algebraMap_eq_smul_one] using ht
-    omega
-  have hpos := mt Submodule.finrank_eq_zero.1 h0
-  have hlt := Submodule.finrank_lt htop
-  omega
+    {μ : k} (hμ : μ * μ = 1) : finrank k (Module.End.eigenspace (ρ (sr a)) μ) = 1 :=
+  Module.End.finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two
+    (fun v ↦ by simpa only [inv_sr] using ρ.self_inv_apply (sr a) v) hV
+    (fun _ hc ↦ by have := h.finrank_eq_one_of_sr_eq_smul_one hc; omega) hμ
 
 /-- **In a two-dimensional irreducible representation of a dihedral group, every reflection has
-trace `0`.** Its `1`-eigenspace is a line
-(`Representation.IsIrreducible.finrank_eigenspace_sr_eq_one`), and
-`2 dim ker (1 - σ) = dim V + tr σ` for an involution `σ`
-(`TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one`). This holds in every
+trace `0`.** The reflection `sr a` is an involution, and it is not a scalar by
+`Representation.IsIrreducible.finrank_eq_one_of_sr_eq_smul_one`, so its trace is `0`
+(`Module.End.trace_eq_zero_of_involutive_of_finrank_eq_two`). This holds in every
 characteristic. -/
 theorem trace_sr_eq_zero (h : ρ.IsIrreducible) (hV : finrank k V = 2) (a : ZMod n) :
-    LinearMap.trace k V (ρ (sr a)) = 0 := by
-  have := Module.finite_of_finrank_eq_succ hV
-  have htr := TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one
-    (σ := ρ (sr a)) (by rw [sq, ← map_mul, sr_mul_self, map_one])
-  rw [Module.End.ker_one_sub_eq_eigenspace_one, h.finrank_eigenspace_sr_eq_one hV a (one_mul 1),
-    hV] at htr
-  push_cast at htr
-  linear_combination -htr
+    LinearMap.trace k V (ρ (sr a)) = 0 :=
+  Module.End.trace_eq_zero_of_involutive_of_finrank_eq_two
+    (fun v ↦ by simpa only [inv_sr] using ρ.self_inv_apply (sr a) v) hV
+    (fun _ hc ↦ by have := h.finrank_eq_one_of_sr_eq_smul_one hc; omega)
 
 end Representation.IsIrreducible

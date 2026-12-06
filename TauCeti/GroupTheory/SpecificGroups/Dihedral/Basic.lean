@@ -434,8 +434,8 @@ theorem closure_dihedralSr_add_one {n : ℕ} (a : ZMod n) :
     have h1 : DihedralGroup.r 1 ∈ H := by
       simpa [DihedralGroup.sr_mul_sr] using
         mul_mem h0 (Subgroup.subset_closure (by simp) : DihedralGroup.sr (a + 1) ∈ H)
-    simpa only [DihedralGroup.r_one_zpow, ZMod.intCast_zmod_cast] using
-      zpow_mem h1 (ZMod.cast i : ℤ)
+    rw [← MonoidHom.id_apply (DihedralGroup n) (DihedralGroup.r i), map_dihedralR_eq_zpow]
+    exact zpow_mem h1 _
   refine eq_top_iff.mpr fun g _ => ?_
   rcases g with i | i
   · exact hr i

@@ -133,8 +133,7 @@ theorem IsIrreducible.finrank_eq_one_of_closure_eq_top {H : Type*} [Group H]
   -- `v` is an eigenvector of `ρ s⁻¹`, hence of its inverse `ρ s`
   obtain ⟨c, hc⟩ := hv s⁻¹ hs
   have h1 : c • ρ s v = v := by
-    rw [← map_smul, ← hc, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel, map_one,
-      one_apply_eq_self]
+    rw [← map_smul, ← hc, ρ.self_inv_apply]
   have hc0 : c ≠ 0 := by
     rintro rfl
     rw [zero_smul] at h1
