@@ -417,6 +417,16 @@ theorem noisyScore_eq_inv_smul_gradient [IsFiniteMeasure μ₀] [NeZero μ₀] (
     noisyScore μ₀ c s y = (smoothedDensity μ₀ c s y)⁻¹ • gradient (smoothedDensity μ₀ c s) y :=
   (hasGradientAt_log_smoothedDensity hs y).gradient
 
+/-- Multiplying the noisy score by the smoothed density recovers the gradient of that density. -/
+theorem smoothedDensity_smul_noisyScore [IsFiniteMeasure μ₀] (hs : s ≠ 0) (x : EuclideanSpace ℝ ι) :
+    smoothedDensity μ₀ c s x • noisyScore μ₀ c s x = gradient (smoothedDensity μ₀ c s) x := by
+  by_cases hμ : μ₀ = 0
+  · subst hμ
+    simp [smoothedDensity_zero, noisyScore_zero, gradient]
+  · have : NeZero μ₀ := ⟨hμ⟩
+    rw [noisyScore_eq_inv_smul_gradient hs, smul_smul,
+      mul_inv_cancel₀ (smoothedDensity_pos hs x).ne', one_smul]
+
 /-- **The score, explicitly:**
 `∇ log p(y) = -(1/s²) p(y)⁻¹ ∫ φ_{s²}(y - c • x) (y - c • x) dμ₀(x)`. -/
 theorem noisyScore_eq_integral [IsFiniteMeasure μ₀] [NeZero μ₀] (hs : s ≠ 0)

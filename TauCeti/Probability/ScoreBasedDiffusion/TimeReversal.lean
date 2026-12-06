@@ -11,6 +11,7 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.Calculus.ParametricIntegral
 import Mathlib.Analysis.InnerProductSpace.Trace
 import Mathlib.Analysis.Normed.Operator.Prod
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Integral
 import TauCeti.Analysis.PDE.HeatKernel.ApproximateIdentity
 import TauCeti.Analysis.PDE.HeatKernel.Derivatives
@@ -97,29 +98,17 @@ is continuous. -/
 theorem continuous_reverseGenerator {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
     (c s a G : ℝ) {f : EuclideanSpace ℝ ι → ℝ} (hf : ContDiff ℝ 2 f) :
     Continuous (reverseGenerator μ₀ c s a G f) := by
-  have hgrad : Continuous (∇ f) :=
-    (InnerProductSpace.toDual ℝ _).symm.continuous.comp (hf.continuous_fderiv two_ne_zero)
-  by_cases hs : s = 0
-  · subst hs
-    have h0 : reverseGenerator μ₀ c 0 a G f =
-        fun x ↦ ⟪(-a) • x, ∇ f x⟫_ℝ + (G / 2) * Δ f x := by
-      funext x; simp [reverseGenerator, noisyScore_zero_noise]
-    rw [h0]
-    exact ((continuous_id.const_smul (-a)).inner hgrad).add
-      (hf.continuous_laplacian.const_mul (G / 2))
-  by_cases hμ : μ₀ = 0
-  · subst hμ
-    have h0 : reverseGenerator (0 : Measure (EuclideanSpace ℝ ι)) c s a G f =
-        fun x ↦ ⟪(-a) • x, ∇ f x⟫_ℝ + (G / 2) * Δ f x :=
-      funext (reverseGenerator_zero c s a G f)
-    rw [h0]
-    exact ((continuous_id.const_smul (-a)).inner hgrad).add
-      (hf.continuous_laplacian.const_mul (G / 2))
-  · have : NeZero μ₀ := ⟨hμ⟩
-    have hscore : Continuous (noisyScore μ₀ c s) :=
-      continuous_iff_continuousAt.2 fun y ↦ (hasFDerivAt_noisyScore (μ₀ := μ₀) hs y).continuousAt
-    exact (((continuous_id.const_smul (-a)).add (hscore.const_smul G)).inner hgrad).add
-      (hf.continuous_laplacian.const_mul (G / 2))
+  have hscore : Continuous (noisyScore μ₀ c s) := by
+    by_cases hs : s = 0
+    · rw [hs, noisyScore_zero_noise]
+      exact continuous_zero
+    by_cases hμ : μ₀ = 0
+    · rw [hμ, noisyScore_zero]
+      exact continuous_zero
+    · have : NeZero μ₀ := ⟨hμ⟩
+      exact continuous_iff_continuousAt.2 fun y ↦ (hasFDerivAt_noisyScore hs y).continuousAt
+  exact (((continuous_id.const_smul (-a)).add (hscore.const_smul G)).inner
+    (hf.continuous_gradient two_ne_zero)).add (hf.continuous_laplacian.const_mul (G / 2))
 
 /-- If `f` has compact support, then `reverseGenerator μ₀ c s a G f` has compact support contained
 in `tsupport f`. -/
@@ -131,18 +120,6 @@ theorem hasCompactSupport_reverseGenerator (μ₀ : Measure (EuclideanSpace ℝ 
   apply hx
   simp [reverseGenerator, gradient, fderiv_of_notMem_tsupport ℝ hx',
     TauCeti.laplacian_of_notMem_tsupport hx']
-
-/-! ### Smoothed density times score -/
-
-private theorem smoothedDensity_smul_noisyScore {μ₀ : Measure (EuclideanSpace ℝ ι)}
-    [IsFiniteMeasure μ₀] {c s : ℝ} (hs : s ≠ 0) (x : EuclideanSpace ℝ ι) :
-    smoothedDensity μ₀ c s x • noisyScore μ₀ c s x = ∇ (smoothedDensity μ₀ c s) x := by
-  by_cases hμ : μ₀ = 0
-  · subst hμ
-    simp [smoothedDensity_zero, noisyScore_zero, gradient]
-  · have : NeZero μ₀ := ⟨hμ⟩
-    rw [noisyScore_eq_inv_smul_gradient hs, smul_smul,
-      mul_inv_cancel₀ (smoothedDensity_pos hs x).ne', one_smul]
 
 /-! ### Conditional expectation at the second level -/
 
@@ -159,7 +136,7 @@ private theorem backwardExp_eq_integral_gaussianKernel {c₂ s₂ : ℝ}
     backwardExp c₂ s₂ g q x =
       ∫ y, g y ∂(gaussianKernel (c₂ / q.1) (levelTransVar c₂ s₂ q) x) := by
   rw [gaussianKernel_apply, integral_multivariateGaussian_smul_one_eq_heatKernel_convolution hv]
-  rfl
+  rw [backwardExp]
 
 omit [DecidableEq ι] in
 private theorem hasFDerivAt_backwardExp_space {c₂ s₂ M : ℝ} {g : EuclideanSpace ℝ ι → ℝ}
@@ -277,67 +254,6 @@ private theorem hasFDerivAt_backwardExp {c₂ s₂ M : ℝ} {g : EuclideanSpace 
 
 /-! ### Uniform bounds on compact neighborhoods -/
 
-omit [DecidableEq ι] in
-private theorem exists_norm_iteratedFDeriv_heatKernel_le_Ioc {t₀ : ℝ} (ht₀ : 0 < t₀) (m : ℕ) :
-    ∃ B, 0 ≤ B ∧ ∀ t, t₀ / 2 < t → t ≤ 2 * t₀ →
-      ∀ z : EuclideanSpace ℝ ι, ‖iteratedFDeriv ℝ m (heatKernel t) z‖ ≤ B := by
-  obtain ⟨C, hC₀, hC⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_le_mul_rpow_mul_heatKernel (E := EuclideanSpace ℝ ι) m
-  set B := C * (t₀ / 2) ^ (-(m : ℝ) / 2) * (4 * π * t₀) ^ (-(Fintype.card ι : ℝ) / 2)
-  refine ⟨B, by positivity, fun t ht1 _ z ↦ ?_⟩
-  have htp : 0 < t := by linarith
-  have hm0 : -(m : ℝ) / 2 ≤ 0 :=
-    div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (Nat.cast_nonneg m)) (by positivity)
-  have hp1 : t ^ (-(m : ℝ) / 2) ≤ (t₀ / 2) ^ (-(m : ℝ) / 2) :=
-    Real.rpow_le_rpow_of_nonpos (half_pos ht₀) ht1.le hm0
-  have hK : heatKernel (2 * t) z ≤ (4 * π * t₀) ^ (-(Fintype.card ι : ℝ) / 2) := by
-    refine (heatKernel_le (by positivity) z).trans ?_
-    simpa only [finrank_euclideanSpace] using Real.rpow_le_rpow_of_nonpos (by positivity)
-      (by nlinarith [pi_pos, ht1]) (div_nonpos_of_nonpos_of_nonneg
-        (neg_nonpos.2 (Nat.cast_nonneg _)) (by positivity))
-  calc ‖iteratedFDeriv ℝ m (heatKernel t) z‖
-      ≤ C * t ^ (-(m : ℝ) / 2) * heatKernel (2 * t) z := hC t htp z
-    _ ≤ C * (t₀ / 2) ^ (-(m : ℝ) / 2) * (4 * π * t₀) ^ (-(Fintype.card ι : ℝ) / 2) :=
-        mul_le_mul (mul_le_mul_of_nonneg_left hp1 hC₀.le) hK
-          (heatKernel_pos (by positivity) z).le (by positivity)
-
-omit [DecidableEq ι] in
-private theorem exists_integral_norm_iteratedFDeriv_heatKernel_le_Ioc {t₀ : ℝ} (ht₀ : 0 < t₀)
-    (m : ℕ) :
-    ∃ I, 0 ≤ I ∧ ∀ t, t₀ / 2 < t → t ≤ 2 * t₀ →
-      ∫ z : EuclideanSpace ℝ ι, ‖iteratedFDeriv ℝ m (heatKernel t) z‖ ≤ I := by
-  obtain ⟨C, hC₀, hC⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_le_mul_rpow_mul_heatKernel (E := EuclideanSpace ℝ ι) m
-  set d : ℝ := (Fintype.card ι : ℝ)
-  set I := C * (t₀ / 2) ^ (-(m : ℝ) / 2) * 4 ^ (d / 2)
-  refine ⟨I, by positivity, fun t ht1 ht2 ↦ ?_⟩
-  have htp : 0 < t := by linarith
-  have hm0 : -(m : ℝ) / 2 ≤ 0 :=
-    div_nonpos_of_nonpos_of_nonneg (neg_nonpos.2 (Nat.cast_nonneg m)) (by positivity)
-  have hp1 : t ^ (-(m : ℝ) / 2) ≤ (t₀ / 2) ^ (-(m : ℝ) / 2) :=
-    Real.rpow_le_rpow_of_nonpos (half_pos ht₀) ht1.le hm0
-  have hint : ∀ z : EuclideanSpace ℝ ι,
-      ‖iteratedFDeriv ℝ m (heatKernel t) z‖ ≤ I * heatKernel (4 * t₀) z := fun z ↦ by
-    have hK : heatKernel (2 * t) z ≤ 4 ^ (d / 2) * heatKernel (4 * t₀) z := by
-      refine (heatKernel_le_mul_heatKernel (s := 2 * t) (s' := 4 * t₀) (by positivity)
-        (by linarith) z).trans ?_
-      rw [finrank_euclideanSpace]
-      refine mul_le_mul_of_nonneg_right (Real.rpow_le_rpow (by positivity) ?_ (by positivity))
-        (heatKernel_pos (by positivity) z).le
-      rw [div_le_iff₀ (by positivity)]
-      linarith
-    calc ‖iteratedFDeriv ℝ m (heatKernel t) z‖
-        ≤ C * t ^ (-(m : ℝ) / 2) * heatKernel (2 * t) z := hC t htp z
-      _ ≤ C * (t₀ / 2) ^ (-(m : ℝ) / 2) * (4 ^ (d / 2) * heatKernel (4 * t₀) z) :=
-          mul_le_mul (mul_le_mul_of_nonneg_left hp1 hC₀.le) hK
-            (heatKernel_pos (by positivity) z).le (by positivity)
-      _ = I * heatKernel (4 * t₀) z := by ring
-  calc ∫ z : EuclideanSpace ℝ ι, ‖iteratedFDeriv ℝ m (heatKernel t) z‖
-      ≤ ∫ z : EuclideanSpace ℝ ι, I * heatKernel (4 * t₀) z :=
-        integral_mono (integrable_iteratedFDeriv_heatKernel htp m).norm
-          ((integrable_heatKernel (by positivity)).const_mul I) hint
-    _ = I := by rw [integral_const_mul, integral_heatKernel (by positivity), mul_one]
-
 private theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpace ℝ ι))
     [IsFiniteMeasure μ₀] {s₀ : ℝ} (hs₀ : s₀ ≠ 0) :
     ∃ Cp Cgrad Clap, 0 ≤ Cp ∧ 0 ≤ Cgrad ∧ 0 ≤ Clap ∧
@@ -347,8 +263,10 @@ private theorem exists_bound_smoothedDensity_Ioc (μ₀ : Measure (EuclideanSpac
           ‖∇ (smoothedDensity μ₀ c s) x‖ ≤ Cgrad ∧
           |Δ (smoothedDensity μ₀ c s) x| ≤ Clap := by
   have ht₀ : 0 < s₀ ^ 2 / 2 := by positivity
-  obtain ⟨B₁, hB₁, h1⟩ := exists_norm_iteratedFDeriv_heatKernel_le_Ioc (ι := ι) ht₀ 1
-  obtain ⟨B₂, hB₂, h2⟩ := exists_norm_iteratedFDeriv_heatKernel_le_Ioc (ι := ι) ht₀ 2
+  obtain ⟨B₁, hB₁, h1⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 1
+  obtain ⟨B₂, hB₂, h2⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 2
   set M₀ := μ₀.real Set.univ
   set B₀ := (4 * π * (s₀ ^ 2 / 4)) ^ (-(Fintype.card ι : ℝ) / 2)
   set d := (Fintype.card ι : ℝ)
@@ -392,8 +310,10 @@ private theorem exists_bound_backwardExp_Ioc {c₂ s₂ M : ℝ} {g : EuclideanS
         ‖∇ (backwardExp c₂ s₂ g (c, s)) x‖ ≤ Cg ∧
         |Δ (backwardExp c₂ s₂ g (c, s)) x| ≤ Cl := by
   have ht₀ : 0 < v₀ / 2 := half_pos hv₀
-  obtain ⟨I₁, hI₁, h1⟩ := exists_integral_norm_iteratedFDeriv_heatKernel_le_Ioc (ι := ι) ht₀ 1
-  obtain ⟨I₂, hI₂, h2⟩ := exists_integral_norm_iteratedFDeriv_heatKernel_le_Ioc (ι := ι) ht₀ 2
+  obtain ⟨I₁, hI₁, h1⟩ :=
+    exists_integral_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 1
+  obtain ⟨I₂, hI₂, h2⟩ :=
+    exists_integral_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 2
   have hM0 : 0 ≤ M := hM.exists.elim fun y hy ↦ (norm_nonneg _).trans hy
   set d := (Fintype.card ι : ℝ)
   refine ⟨M₁ * (I₁ * M), M₁ ^ 2 * (d * (I₂ * M)), by positivity, by positivity,
@@ -495,14 +415,6 @@ private theorem exists_nhds_level_Ioc (c₂ s₂ : ℝ) {q₀ : ℝ × ℝ} (hc�
       (by linarith [hv₀']))).mono fun q hq ↦ ⟨hq.1, hq.2.le⟩
   exact ⟨_, (h1.and h2).and h3, fun _ hq ↦ ⟨hq.1.1, hq.1.2, hq.2⟩⟩
 
-private theorem norm_smul_fst_add_smul_snd_le (a b : ℝ) :
-    ‖a • ContinuousLinearMap.fst ℝ ℝ ℝ + b • ContinuousLinearMap.snd ℝ ℝ ℝ‖ ≤ |a| + |b| := by
-  refine (norm_add_le _ _).trans (add_le_add ?_ ?_)
-  · exact (norm_smul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
-      (ContinuousLinearMap.norm_fst_le ℝ ℝ ℝ)).trans_eq (Real.norm_eq_abs a))
-  · exact (norm_smul_le _ _).trans ((mul_le_of_le_one_right (norm_nonneg _)
-      (ContinuousLinearMap.norm_snd_le ℝ ℝ ℝ)).trans_eq (Real.norm_eq_abs b))
-
 private theorem norm_integrandLevelDeriv_le_of_bounds
     {μ₀ : Measure (EuclideanSpace ℝ ι)} {c₂ s₂ : ℝ} {f g : EuclideanSpace ℝ ι → ℝ}
     {q : ℝ × ℝ} {x : EuclideanSpace ℝ ι}
@@ -548,13 +460,15 @@ private theorem norm_integrandLevelDeriv_le_of_bounds
     rw [abs_mul]; exact mul_le_mul hsAbs hp3 (abs_nonneg _) hsAbs0
   have hDhb : |-q.2 * Δ (backwardExp c₂ s₂ g q) x| ≤ sAbs * Cl := by
     rw [abs_mul, abs_neg]; exact mul_le_mul hsAbs hh3 (abs_nonneg _) hsAbs0
-  have hDp := (norm_smul_fst_add_smul_snd_le _ _).trans (add_le_add hDpa hDpb)
-  have hDh := (norm_smul_fst_add_smul_snd_le _ _).trans (add_le_add hDha hDhb)
   dsimp only [integrandLevelDeriv]
   rw [norm_smul, Real.norm_eq_abs]
   refine mul_le_mul hMf' ((norm_add_le _ _).trans (add_le_add ?_ ?_)) (norm_nonneg _) hMf0
-  · rw [norm_smul, Real.norm_eq_abs]; exact mul_le_mul hh1 hDp (norm_nonneg _) hM0
-  · rw [norm_smul, Real.norm_eq_abs]; exact mul_le_mul hp1 hDh (norm_nonneg _) hCp0
+  · rw [norm_smul, Real.norm_eq_abs]
+    refine mul_le_mul hh1 ((norm_add_le _ _).trans ?_) (norm_nonneg _) hM0
+    simpa only [norm_smul, norm_fst, norm_snd, mul_one, Real.norm_eq_abs] using add_le_add hDpa hDpb
+  · rw [norm_smul, Real.norm_eq_abs]
+    refine mul_le_mul hp1 ((norm_add_le _ _).trans ?_) (norm_nonneg _) hCp0
+    simpa only [norm_smul, norm_fst, norm_snd, mul_one, Real.norm_eq_abs] using add_le_add hDha hDhb
 
 private theorem exists_bound_integrandLevelDeriv {μ₀ : Measure (EuclideanSpace ℝ ι)}
     [IsFiniteMeasure μ₀] {c₂ s₂ M : ℝ} {f g : EuclideanSpace ℝ ι → ℝ} (hf : Continuous f)
@@ -615,9 +529,9 @@ private theorem continuous_integrandLevelDeriv {μ₀ : Measure (EuclideanSpace 
   have hp : ContDiff ℝ ∞ (smoothedDensity μ₀ q.1 q.2) := contDiff_smoothedDensity hs
   have hh : ContDiff ℝ ∞ (backwardExp c₂ s₂ g q) := contDiff_backwardExp hM hv
   have hgp : Continuous (∇ (smoothedDensity μ₀ q.1 q.2)) :=
-    (InnerProductSpace.toDual ℝ _).symm.continuous.comp (hp.continuous_fderiv (by simp))
+    hp.continuous_gradient (by simp)
   have hgh : Continuous (∇ (backwardExp c₂ s₂ g q)) :=
-    (InnerProductSpace.toDual ℝ _).symm.continuous.comp (hh.continuous_fderiv (by simp))
+    hh.continuous_gradient (by simp)
   have hfst : Continuous fun _ : EuclideanSpace ℝ ι ↦ ContinuousLinearMap.fst ℝ ℝ ℝ :=
     continuous_const
   have hsnd : Continuous fun _ : EuclideanSpace ℝ ι ↦ ContinuousLinearMap.snd ℝ ℝ ℝ :=
@@ -682,19 +596,11 @@ private theorem integrandLevelDeriv_apply_eq {μ₀ : Measure (EuclideanSpace �
           smoothedDensity μ₀ c₀ s₀ x * Δ (backwardExp c₂ s₂ g (c₀, s₀)) x)) := by
   have hp : ContDiff ℝ ∞ (smoothedDensity μ₀ c₀ s₀) := contDiff_smoothedDensity hs₀
   have hh : ContDiff ℝ ∞ (backwardExp c₂ s₂ g (c₀, s₀)) := contDiff_backwardExp hM hv₀
-  have hgd : HasFDerivAt (fun y ↦ smoothedDensity μ₀ c₀ s₀ y * backwardExp c₂ s₂ g (c₀, s₀) y)
-      (backwardExp c₂ s₂ g (c₀, s₀) x • fderiv ℝ (smoothedDensity μ₀ c₀ s₀) x +
-        smoothedDensity μ₀ c₀ s₀ x • fderiv ℝ (backwardExp c₂ s₂ g (c₀, s₀)) x) x := by
-    simpa [add_comm] using
-      (hp.differentiable (by simp) x).hasFDerivAt.fun_mul
-        (hh.differentiable (by simp) x).hasFDerivAt
   have hgr : ⟪x, ∇ (fun y ↦ smoothedDensity μ₀ c₀ s₀ y * backwardExp c₂ s₂ g (c₀, s₀) y) x⟫_ℝ =
       backwardExp c₂ s₂ g (c₀, s₀) x * ⟪x, ∇ (smoothedDensity μ₀ c₀ s₀) x⟫_ℝ +
         smoothedDensity μ₀ c₀ s₀ x * ⟪x, ∇ (backwardExp c₂ s₂ g (c₀, s₀)) x⟫_ℝ := by
-    rw [real_inner_comm, inner_gradient_left, hgd.fderiv]
-    simp only [add_apply, smul_apply, smul_eq_mul, ← inner_gradient_left,
-      real_inner_comm (∇ (smoothedDensity μ₀ c₀ s₀) x),
-      real_inner_comm (∇ (backwardExp c₂ s₂ g (c₀, s₀)) x)]
+    rw [gradient_fun_mul (hp.differentiable (by simp) x) (hh.differentiable (by simp) x)]
+    simp only [conj_trivial, inner_add_right, real_inner_smul_right, add_comm]
   simp only [integrandLevelDeriv, smul_apply, add_apply, coe_fst', coe_snd',
     finrank_euclideanSpace, hgr]
   ring
@@ -710,7 +616,7 @@ private theorem integral_reverseGenerator_mul_eq
   set p := smoothedDensity μ₀ c₀ s₀
   have hp : ContDiff ℝ ∞ p := contDiff_smoothedDensity hs₀
   have hgf : Continuous (∇ f) :=
-    (InnerProductSpace.toDual ℝ _).symm.continuous.comp (hf.continuous_fderiv two_ne_zero)
+    hf.continuous_gradient two_ne_zero
   have hsupp : HasCompactSupport (fun x ↦ ⟪x, ∇ f x⟫_ℝ * (p x * h x)) :=
     HasCompactSupport.of_support_subset_isCompact hfc.isCompact fun x hx ↦ by
       by_contra hx'; exact hx (by simp [gradient, fderiv_of_notMem_tsupport ℝ hx'])
@@ -718,8 +624,7 @@ private theorem integral_reverseGenerator_mul_eq
     ((continuous_id.inner hgf).mul
       (hp.continuous.mul hh)).integrable_of_hasCompactSupport hsupp
   have hiB : Integrable (fun x ↦ h x * ⟪∇ p x, ∇ f x⟫_ℝ) volume :=
-    (hh.mul (((InnerProductSpace.toDual ℝ _).symm.continuous.comp
-      (hp.continuous_fderiv (by simp))).inner hgf)).integrable_of_hasCompactSupport
+    (hh.mul ((hp.continuous_gradient (by simp)).inner hgf)).integrable_of_hasCompactSupport
       (HasCompactSupport.of_support_subset_isCompact hfc.isCompact fun x hx ↦ by
         by_contra hx'; exact hx (by simp [gradient, fderiv_of_notMem_tsupport ℝ hx']))
   have hiC : Integrable (fun x ↦ h x * p x * Δ f x) volume :=
@@ -765,7 +670,7 @@ private theorem integral_timeDeriv_eq_neg_reverseGenerator
   have hi1 : Integrable (fun x ↦ f x * (Module.finrank ℝ (EuclideanSpace ℝ ι) * (p x * h x) +
       ⟪x, ∇ (fun y ↦ p y * h y) x⟫_ℝ)) volume := by
     have hgu : Continuous (∇ (fun y ↦ p y * h y)) :=
-      (InnerProductSpace.toDual ℝ _).symm.continuous.comp ((hp.mul hh).continuous_fderiv (by simp))
+      (hp.mul hh).continuous_gradient (by simp)
     exact (hf.continuous.mul ((continuous_const.mul (hp.continuous.mul hh.continuous)).add
       (continuous_id.inner hgu))).integrable_of_hasCompactSupport hfc.mul_right
   have hi2 : Integrable (fun x ↦ f x * (Δ p x * h x - p x * Δ h x)) volume :=
@@ -816,33 +721,6 @@ private theorem integral_mul_twoTimeLaw_eq_integral_integrandLevel
   rw [hb, integrandLevel]
   ring
 
-private theorem volume_absolutelyContinuous_twoTimeLaw {μ₀ : Measure (EuclideanSpace ℝ ι)}
-    [IsFiniteMeasure μ₀] [NeZero μ₀] {c₁ s₁ c₂ s₂ : ℝ} (hs₁ : s₁ ≠ 0)
-    (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
-    (volume : Measure (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) ≪
-      twoTimeLaw μ₀ c₁ s₁ c₂ s₂ := by
-  refine Measure.AbsolutelyContinuous.mk fun s hs hzero ↦ ?_
-  rw [twoTimeLaw_def, Measure.compProd_apply hs,
-    bind_gaussianKernel_eq_withDensity_smoothedDensity hs₁,
-    lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left hs)] at hzero
-  change ∀ᵐ x ∂(volume.withDensity fun y ↦ ENNReal.ofReal (smoothedDensity μ₀ c₁ s₁ y)),
-    _ = 0 at hzero
-  rw [ae_withDensity_iff (by fun_prop)] at hzero
-  have hvpos : 0 < s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2 := sub_pos.2 hv
-  have hslice : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ ι)), volume (Prod.mk x ⁻¹' s) = 0 := by
-    refine hzero.mono fun x hx ↦ ?_
-    have hkx := hx (ENNReal.ofReal_ne_zero_iff.2 (smoothedDensity_pos hs₁ x))
-    rw [gaussianKernel_apply, multivariateGaussian_smul_one_eq_withDensity_sub hvpos,
-      withDensity_apply_eq_zero (by fun_prop)] at hkx
-    have hpos : {y : EuclideanSpace ℝ ι |
-        0 < multivariateGaussianPDFReal 0 ((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) • 1)
-          (y - (c₂ / c₁) • x)} = Set.univ :=
-      Set.eq_univ_iff_forall.2 fun _ ↦
-        multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul hvpos).det_pos _ _
-    simpa [hpos] using hkx
-  exact (Measure.measure_prod_null (μ := (volume : Measure (EuclideanSpace ℝ ι)))
-    (ν := (volume : Measure (EuclideanSpace ℝ ι))) hs).2 hslice
-
 private theorem integral_mul_twoTimeLaw_of_not_aestronglyMeasurable
     {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀] {c₁ s₁ c₂ s₂ : ℝ} (hs₁ : s₁ ≠ 0)
     (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) {h g : EuclideanSpace ℝ ι → ℝ} (hh : Continuous h)
@@ -867,6 +745,13 @@ private theorem integral_mul_twoTimeLaw_of_not_aestronglyMeasurable
     exact hU0 (measure_mono_null (fun _ hx ↦ hnot _ hx) (ae_iff.1 hasm.prodMk_left))
   obtain ⟨x, hxne, hxm⟩ := hex
   exact hg ((hxm.const_mul (h x)⁻¹).congr (.of_forall fun y ↦ by simp [inv_mul_cancel_left₀ hxne]))
+
+private theorem eventually_nonzero_noise_and_transition {c s : ℝ → ℝ} {r c₂ s₂ : ℝ}
+    (hc : ContinuousAt c r) (hs : ContinuousAt s r) (hcr : c r ≠ 0) (hsr : s r ≠ 0)
+    (hv : (c₂ / c r) ^ 2 * s r ^ 2 < s₂ ^ 2) :
+    ∀ᶠ u in nhds r, s u ≠ 0 ∧ (c₂ / c u) ^ 2 * s u ^ 2 < s₂ ^ 2 :=
+  (hs.eventually_ne hsr).and
+    ((((continuousAt_const.div hc hcr).pow 2).mul (hs.pow 2)).eventually (Iio_mem_nhds hv))
 
 private theorem hasDerivAt_integral_twoTimeLaw_aux
     {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
@@ -894,11 +779,8 @@ private theorem hasDerivAt_integral_twoTimeLaw_aux
   have heq : ∀ᶠ u in nhds r,
       ∫ z, f z.1 * g z.2 ∂(twoTimeLaw μ₀ (c u) (s u) c₂ s₂) =
         ∫ x, integrandLevel μ₀ c₂ s₂ f g (c u, s u) x := by
-    have hsu : ∀ᶠ u in nhds r, s u ≠ 0 ∧ (c₂ / c u) ^ 2 * s u ^ 2 < s₂ ^ 2 :=
-      (hs.continuousAt.eventually_ne hsr).and
-        (((((continuousAt_const.div hc.continuousAt hcr).pow 2).mul
-          (hs.continuousAt.pow 2))).eventually (Iio_mem_nhds hv))
-    refine hsu.mono fun u ⟨hsu0, hvu⟩ ↦
+    refine (eventually_nonzero_noise_and_transition hc.continuousAt
+      hs.continuousAt hcr hsr hv).mono fun u ⟨hsu0, hvu⟩ ↦
       integral_mul_twoTimeLaw_eq_integral_integrandLevel hsu0 hvu hf.continuous hfc hg hM
   have hrhs : ∫ z, reverseGenerator μ₀ (c r) (s r) (c' / c r)
         (2 * (s r * s' - s r ^ 2 * c' / c r)) f z.1 * g z.2 ∂(twoTimeLaw μ₀ (c r) (s r) c₂ s₂) =
@@ -934,11 +816,8 @@ theorem hasDerivAt_integral_twoTimeLaw {μ₀ : Measure (EuclideanSpace ℝ ι)}
   · exact hasDerivAt_integral_twoTimeLaw_aux hc hs hcr hsr hv hf hfc hg hM
   · have heq : ∀ᶠ u in nhds r,
         ∫ z, f z.1 * g z.2 ∂(twoTimeLaw μ₀ (c u) (s u) c₂ s₂) = (0 : ℝ) := by
-      have hsu : ∀ᶠ u in nhds r, s u ≠ 0 ∧ (c₂ / c u) ^ 2 * s u ^ 2 < s₂ ^ 2 :=
-        (hs.continuousAt.eventually_ne hsr).and
-          (((((continuousAt_const.div hc.continuousAt hcr).pow 2).mul
-            (hs.continuousAt.pow 2))).eventually (Iio_mem_nhds hv))
-      exact hsu.mono fun u ⟨hsu0, hvu⟩ ↦
+      exact (eventually_nonzero_noise_and_transition hc.continuousAt
+        hs.continuousAt hcr hsr hv).mono fun u ⟨hsu0, hvu⟩ ↦
         integral_mul_twoTimeLaw_of_not_aestronglyMeasurable hsu0 hvu hf.continuous hg
     have hrhs0 :
         ∫ z, reverseGenerator μ₀ (c r) (s r) (c' / c r) (2 * (s r * s' - s r ^ 2 * c' / c r))
@@ -972,17 +851,6 @@ theorem hasDerivAt_integral_bind_gaussianKernel
   refine (h.congr_of_eventuallyEq (.of_forall fun u ↦ (heq u f hf.continuous).symm)).congr_deriv ?_
   rw [← heq r _ (continuous_reverseGenerator (c r) (s r) _ _ hf)]
 
-omit [DecidableEq ι] in
-private theorem hasFDerivAt_smul_gradient {p : EuclideanSpace ℝ ι → ℝ}
-    (hp : ContDiff ℝ ∞ p) (G : ℝ) (y : EuclideanSpace ℝ ι) :
-    ∃ L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι,
-      HasFDerivAt (fun z ↦ G • ∇ p z) L y ∧
-      ∀ v, L v = G • (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
-        (fderiv ℝ (fderiv ℝ p) y v) := by
-  have hdp := ((hp.fderiv_right (m := 1) (by simp)).differentiable (by simp) y).hasFDerivAt
-  exact ⟨_, (((InnerProductSpace.toDual ℝ _).symm.toContinuousLinearEquiv.hasFDerivAt.comp y
-    hdp).const_smul G).congr_of_eventuallyEq (.of_forall fun _ ↦ rfl), fun _ ↦ rfl⟩
-
 private theorem trace_fderiv_reverseFlux {μ₀ : Measure (EuclideanSpace ℝ ι)}
     [IsFiniteMeasure μ₀] {c s : ℝ} (hs : s ≠ 0) (a G : ℝ) (y : EuclideanSpace ℝ ι) :
     LinearMap.trace ℝ (EuclideanSpace ℝ ι)
@@ -1002,31 +870,29 @@ private theorem trace_fderiv_reverseFlux {μ₀ : Measure (EuclideanSpace ℝ ι
       ((-a) • (p y • ContinuousLinearMap.id ℝ _ + (fderiv ℝ p y).smulRight y)) y :=
     (((hp.differentiable (by simp) y).hasFDerivAt.smul (hasFDerivAt_id y)).congr_fderiv
       (by simp [add_comm])).const_smul (-a)
-  obtain ⟨L, hd2, hL⟩ := hasFDerivAt_smul_gradient hp G y
+  have hdp := ((hp.fderiv_right (m := 1) (by simp)).differentiable (by simp) y).hasFDerivAt
+  let dual := (toDual ℝ (EuclideanSpace ℝ ι)).symm.toContinuousLinearEquiv
+  have hd2 : HasFDerivAt (fun z ↦ G • ∇ p z)
+      (G • dual.toContinuousLinearMap.comp (fderiv ℝ (fderiv ℝ p) y)) y := by
+    rw [gradient_eq_toDual_symm_comp_fderiv]
+    exact (dual.hasFDerivAt.comp y hdp).const_smul G
   rw [hfl]
   set b := stdOrthonormalBasis ℝ (EuclideanSpace ℝ ι)
   rw [_root_.LinearMap.trace_eq_sum_inner _ b]
-  have hΔ : Δ p y = ∑ i, fderiv ℝ (fderiv ℝ p) y (b i) (b i) := by
-    rw [congrFun (InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis p b) y]
-    simp [iteratedFDeriv_two_apply]
-  have hgrad : ⟪y, ∇ p y⟫_ℝ = ∑ i, fderiv ℝ p y (b i) * ⟪b i, y⟫_ℝ := by
-    rw [← b.sum_inner_mul_inner y (∇ p y)]
-    refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [real_inner_comm (∇ p y), inner_gradient_left, real_inner_comm y (b i), mul_comm]
+  have hΔ := laplacian_eq_sum_fderiv_fderiv_orthonormalBasis b p y
+  have hgrad : ⟪y, ∇ p y⟫_ℝ = ∑ i, fderiv ℝ p y (b i) * ⟪b i, y⟫_ℝ :=
+    (real_inner_comm _ _).trans (b.sum_fderiv_mul_inner p y y).symm
   have hterm (i : Fin (Module.finrank ℝ (EuclideanSpace ℝ ι))) :
       ⟪b i, (fderiv ℝ (fun z ↦ (-a) • (p z • z) + G • ∇ p z) y).toLinearMap (b i)⟫_ℝ =
         (-a) * (p y + fderiv ℝ p y (b i) * ⟪b i, y⟫_ℝ) +
           G * fderiv ℝ (fderiv ℝ p) y (b i) (b i) := by
-    change ⟪b i, fderiv ℝ (fun z ↦ (-a) • (p z • z) + G • ∇ p z) y (b i)⟫_ℝ = _
+    rw [ContinuousLinearMap.coe_coe, fderiv_fun_add hd1.differentiableAt hd2.differentiableAt,
+      hd1.fderiv, hd2.fderiv]
     have hdu : ⟪b i, (InnerProductSpace.toDual ℝ (EuclideanSpace ℝ ι)).symm
         (fderiv ℝ (fderiv ℝ p) y (b i))⟫_ℝ = fderiv ℝ (fderiv ℝ p) y (b i) (b i) := by
       rw [real_inner_comm, InnerProductSpace.toDual_symm_apply]
-    rw [fderiv_fun_add hd1.differentiableAt hd2.differentiableAt, add_apply, hd1.fderiv, hd2.fderiv,
-      hL (b i), smul_apply, add_apply, smul_apply, ContinuousLinearMap.id_apply, smulRight_apply,
-      inner_add_right, real_inner_smul_right, inner_add_right, real_inner_smul_right,
-      real_inner_smul_right, real_inner_smul_right, inner_self_eq_norm_sq_to_K, b.norm_eq_one,
-      hdu]
-    simp
+    simp [inner_add_right, real_inner_smul_right, inner_self_eq_norm_sq_to_K, b.norm_eq_one,
+      dual, hdu, mul_add]
   simp_rw [hterm]
   rw [Finset.sum_add_distrib, ← Finset.mul_sum, ← Finset.mul_sum, Finset.sum_add_distrib,
     Finset.sum_const, Finset.card_fin, nsmul_eq_mul, ← hΔ, ← hgrad, finrank_euclideanSpace]

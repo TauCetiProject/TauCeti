@@ -23,9 +23,10 @@ When `c₁ ≠ 0` and `(c₂ / c₁) ^ 2 * s₁ ^ 2 ≤ s₂ ^ 2`, the first and
 law are the laws of the data at levels `(c₁, s₁)` and `(c₂, s₂)`. When the transition variance
 `v = s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2` is strictly positive, the backward kernel
 `backwardKernel μ₀ c₁ s₁ c₂ s₂` is the Gaussian posterior of the first-level law under the
-transition kernel; it is a Markov kernel reversing the two-time law by Bayes' formula, admits an
-explicit Lebesgue density when `s₁ ≠ 0`, and its mean and covariance are determined by the score at
-the second level and its Fréchet derivative.
+transition kernel. For a finite nonzero data law it is a Markov kernel. With `c₁ ≠ 0` it reverses
+the two-time law by Bayes' formula, and with `s₁ ≠ 0` as well it has an explicit Lebesgue density.
+If also `c₂ ≠ 0`, its mean and covariance are determined by the score at the second level and
+the score's Fréchet derivative.
 
 ## Main definitions
 
@@ -173,8 +174,8 @@ theorem snd_twoTimeLaw (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀]
     (twoTimeLaw μ₀ c₁ s₁ c₂ s₂).snd = μ₀.bind (gaussianKernel c₂ (s₂ ^ 2)) := by
   rw [twoTimeLaw, Measure.snd_compProd, bind_gaussianKernel_div μ₀ hc₁ hv]
 
-/-- When both the first noise level and the transition variance are nonzero, the two-time law is
-absolutely continuous with respect to Lebesgue measure on the product space. -/
+/-- When the first noise level is nonzero and the transition variance is positive, the two-time law
+is absolutely continuous with respect to Lebesgue measure on the product space. -/
 theorem twoTimeLaw_absolutelyContinuous_volume {μ₀ : Measure (EuclideanSpace ℝ ι)}
     {c₁ s₁ c₂ s₂ : ℝ} (hs₁ : s₁ ≠ 0) (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
     twoTimeLaw μ₀ c₁ s₁ c₂ s₂ ≪ volume := by
@@ -203,6 +204,34 @@ theorem twoTimeLaw_absolutelyContinuous_volume {μ₀ : Measure (EuclideanSpace 
   rw [gaussianKernel_apply, multivariateGaussian_smul_one_eq_withDensity_sub (sub_pos.2 hv)]
   exact withDensity_absolutelyContinuous _ _ hx
 
+/-- For a nonzero finite data measure, Lebesgue measure is absolutely continuous with respect to the
+two-time law when the first noise level is nonzero and the transition variance is positive. -/
+theorem volume_absolutelyContinuous_twoTimeLaw {μ₀ : Measure (EuclideanSpace ℝ ι)}
+    [IsFiniteMeasure μ₀] [NeZero μ₀] {c₁ s₁ c₂ s₂ : ℝ} (hs₁ : s₁ ≠ 0)
+    (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
+    (volume : Measure (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)) ≪
+      twoTimeLaw μ₀ c₁ s₁ c₂ s₂ := by
+  refine Measure.AbsolutelyContinuous.mk fun s hs hzero ↦ ?_
+  rw [twoTimeLaw_def, Measure.compProd_apply hs,
+    bind_gaussianKernel_eq_withDensity_smoothedDensity hs₁,
+    lintegral_eq_zero_iff (Kernel.measurable_kernel_prodMk_left hs)] at hzero
+  rw [Filter.EventuallyEq, ae_withDensity_iff (by fun_prop)] at hzero
+  simp only [Pi.zero_apply] at hzero
+  have hvpos : 0 < s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2 := sub_pos.2 hv
+  have hslice : ∀ᵐ x ∂(volume : Measure (EuclideanSpace ℝ ι)), volume (Prod.mk x ⁻¹' s) = 0 := by
+    refine hzero.mono fun x hx ↦ ?_
+    have hkx := hx (ENNReal.ofReal_ne_zero_iff.2 (smoothedDensity_pos hs₁ x))
+    rw [gaussianKernel_apply, multivariateGaussian_smul_one_eq_withDensity_sub hvpos,
+      withDensity_apply_eq_zero (by fun_prop)] at hkx
+    have hpos : {y : EuclideanSpace ℝ ι |
+        0 < multivariateGaussianPDFReal 0 ((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) • 1)
+          (y - (c₂ / c₁) • x)} = Set.univ :=
+      Set.eq_univ_iff_forall.2 fun _ ↦
+        multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul hvpos).det_pos _ _
+    simpa [hpos] using hkx
+  exact (Measure.measure_prod_null (μ := (volume : Measure (EuclideanSpace ℝ ι)))
+    (ν := (volume : Measure (EuclideanSpace ℝ ι))) hs).2 hslice
+
 /-- Disintegration of the integral of a product `f z.1 * g z.2` against the two-time law into a
 Lebesgue integral against the smoothed density at the first level. -/
 theorem integral_mul_twoTimeLaw {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFiniteMeasure μ₀]
@@ -223,15 +252,6 @@ theorem integral_mul_twoTimeLaw {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFin
 
 /-! ### Backward kernel -/
 
-private theorem neZero_bind_gaussianKernel {μ₀ : Measure (EuclideanSpace ℝ ι)} [NeZero μ₀]
-    (c v : ℝ) : NeZero (μ₀.bind (gaussianKernel c v)) := by
-  refine ⟨fun h0 ↦ NeZero.ne μ₀ ?_⟩
-  have h1 := congrArg (fun ν : Measure (EuclideanSpace ℝ ι) ↦ ν Set.univ) h0
-  simp only [FunLike.coe_zero, Pi.zero_apply,
-    Measure.bind_apply MeasurableSet.univ (Kernel.aemeasurable _),
-    measure_univ, lintegral_one] at h1
-  exact Measure.measure_univ_eq_zero.1 h1
-
 /-- The backward transition kernel from level `(c₂, s₂)` to level `(c₁, s₁)`, defined as the
 Gaussian posterior of the first-level law under the forward transition kernel. -/
 def backwardKernel (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ₀] (c₁ s₁ c₂ s₂ : ℝ) :
@@ -245,17 +265,12 @@ theorem backwardKernel_def (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ
         (c₂ / c₁) √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) :=
   (rfl)
 
-private theorem multivariateGaussianPDFReal_zero_var [Nonempty ι]
-    (m x : EuclideanSpace ℝ ι) : multivariateGaussianPDFReal m (0 : Matrix ι ι ℝ) x = 0 := by
-  rw [multivariateGaussianPDFReal_def, Matrix.det_zero, Real.zero_rpow (by norm_num)]
-  ring
-
 private theorem backwardKernel_eq_zero_of_eq {μ₀ : Measure (EuclideanSpace ℝ ι)}
     [IsFiniteMeasure μ₀] [Nonempty ι] {c₁ s₁ c₂ s₂ : ℝ} (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 = s₂ ^ 2)
     (y : EuclideanSpace ℝ ι) : backwardKernel μ₀ c₁ s₁ c₂ s₂ y = 0 := by
   rw [backwardKernel_def, gaussianPosterior_apply, gaussianPosteriorMeasure_eq_withDensity,
     sub_eq_zero.2 hv.symm, Real.sqrt_zero, zero_pow two_ne_zero, zero_smul]
-  simp [multivariateGaussianPDFReal_zero_var]
+  simp [multivariateGaussianPDFReal_zero_covariance]
 
 /-- **Bayes' formula for the backward kernel.** When `c₁ ≠ 0`, `s₁ ≠ 0`, and the transition
 variance `v = s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2` is nonnegative, the backward kernel at `y` has
@@ -283,7 +298,7 @@ theorem backwardKernel_apply {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFinite
   · have hv0 : s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2 = 0 := sub_eq_zero.2 hv.symm
     by_cases hι : Nonempty ι
     · rw [backwardKernel_eq_zero_of_eq hv, hv0, zero_smul]
-      simp [multivariateGaussianPDFReal_zero_var]
+      simp [multivariateGaussianPDFReal_zero_covariance]
     · have : IsEmpty ι := not_nonempty_iff.1 hι
       have hm1 : (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) Set.univ = μ₀ Set.univ := by
         rw [Measure.bind_apply .univ (Kernel.aemeasurable _)]; simp
@@ -308,7 +323,6 @@ theorem isMarkovKernel_backwardKernel {μ₀ : Measure (EuclideanSpace ℝ ι)}
     [IsFiniteMeasure μ₀] [NeZero μ₀] {c₁ s₁ c₂ s₂ : ℝ}
     (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 < s₂ ^ 2) :
     IsMarkovKernel (backwardKernel μ₀ c₁ s₁ c₂ s₂) := by
-  have := neZero_bind_gaussianKernel (μ₀ := μ₀) c₁ (s₁ ^ 2)
   exact isMarkovKernel_gaussianPosterior (Real.sqrt_pos.2 (sub_pos.2 hv)).ne'
 
 /-- **Time-reversal disintegration of the two-time law.** Sampling from the second-level law and
@@ -340,7 +354,6 @@ theorem integral_id_backwardKernel {μ₀ : Measure (EuclideanSpace ℝ ι)}
   have hm : m ≠ 0 := div_ne_zero hc₂ hc₁
   have hvpos : 0 < v := sub_pos.2 hv
   have hsq : √v ≠ 0 := (Real.sqrt_pos.2 hvpos).ne'
-  have := neZero_bind_gaussianKernel (μ₀ := μ₀) c₁ (s₁ ^ 2)
   rw [backwardKernel, gaussianPosterior_apply, integral_id_gaussianPosteriorMeasure]
   have hscore := noisyScore_eq_denoiser
     (μ₀ := μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c := m) hsq y
@@ -375,7 +388,6 @@ theorem integral_rankOne_sub_backwardKernel {μ₀ : Measure (EuclideanSpace ℝ
     have hm : m ≠ 0 := div_ne_zero hc₂ hc₁
     have hvpos : 0 < v := sub_pos.2 hv
     have hsq : √v ≠ 0 := (Real.sqrt_pos.2 hvpos).ne'
-    have := neZero_bind_gaussianKernel (μ₀ := μ₀) c₁ (s₁ ^ 2)
     have hmean : m⁻¹ • (y + v • noisyScore μ₀ c₂ s₂ y) =
         denoiser (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) m √v y := by
       rw [← integral_id_backwardKernel hc₁ hc₂ hv y, backwardKernel, gaussianPosterior_apply,

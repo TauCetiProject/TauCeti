@@ -97,39 +97,13 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
 dominated by a fixed multiple of `K_{4t}`. -/
 private theorem exists_abs_laplacian_heatKernel_le (ht : 0 < t) :
     ∃ B, 0 ≤ B ∧ ∀ s, t / 2 < s → s ≤ 2 * t → ∀ y : E,
-      |Δ (heatKernel s : E → ℝ) y| ≤ B * heatKernel (2 * (2 * t)) y := by
-  have h2t : 0 < 2 * t := by positivity
-  obtain ⟨C, hC₀, hC⟩ := exists_one_add_norm_pow_mul_heatKernel_le (E := E) h2t 2
-  set d : ℝ := (finrank ℝ E : ℝ)
-  refine ⟨(1 / t ^ 2 + d / t) * 4 ^ (d / 2) * C, by positivity, fun s hs hs' y => ?_⟩
-  have hs₀ : 0 < s := by linarith
-  have hKs := heatKernel_pos hs₀ y
-  -- `ΔK_s = (‖y‖² / (4s²) - n / (2s)) K_s`, and the coefficient is `O((1 + ‖y‖)²)` uniformly.
-  have hcoef : |‖y‖ ^ 2 / (4 * s ^ 2) - d / (2 * s)| ≤ (1 / t ^ 2 + d / t) * (1 + ‖y‖) ^ 2 := by
-    have h₁ : ‖y‖ ^ 2 / (4 * s ^ 2) ≤ ‖y‖ ^ 2 / t ^ 2 :=
-      div_le_div_of_nonneg_left (sq_nonneg _) (by positivity) (by nlinarith)
-    have h₂ : d / (2 * s) ≤ d / t := div_le_div_of_nonneg_left (by positivity) ht (by linarith)
-    have h₃ : ‖y‖ ^ 2 ≤ (1 + ‖y‖) ^ 2 := by nlinarith [norm_nonneg y]
-    have h₄ : 1 ≤ (1 + ‖y‖) ^ 2 := by nlinarith [norm_nonneg y]
-    refine (abs_sub _ _).trans ?_
-    rw [abs_of_nonneg (by positivity), abs_of_nonneg (by positivity)]
-    calc ‖y‖ ^ 2 / (4 * s ^ 2) + d / (2 * s) ≤ ‖y‖ ^ 2 / t ^ 2 + d / t := add_le_add h₁ h₂
-      _ ≤ (1 + ‖y‖) ^ 2 / t ^ 2 + d / t * (1 + ‖y‖) ^ 2 :=
-          add_le_add (div_le_div_of_nonneg_right h₃ (by positivity))
-            (le_mul_of_one_le_right (by positivity) h₄)
-      _ = (1 / t ^ 2 + d / t) * (1 + ‖y‖) ^ 2 := by ring
-  have hKcomp : heatKernel s y ≤ 4 ^ (d / 2) * heatKernel (2 * t) y :=
-    (heatKernel_le_mul_heatKernel hs₀ hs' y).trans <| mul_le_mul_of_nonneg_right
-      (rpow_le_rpow (by positivity) ((div_le_iff₀ hs₀).2 (by linarith)) (by positivity))
-      (heatKernel_pos h2t y).le
-  rw [laplacian_heatKernel, abs_mul, abs_of_pos hKs]
-  calc |‖y‖ ^ 2 / (4 * s ^ 2) - d / (2 * s)| * heatKernel s y
-      ≤ (1 / t ^ 2 + d / t) * (1 + ‖y‖) ^ 2 * (4 ^ (d / 2) * heatKernel (2 * t) y) :=
-        mul_le_mul hcoef hKcomp hKs.le (by positivity)
-    _ = (1 / t ^ 2 + d / t) * 4 ^ (d / 2) * ((1 + ‖y‖) ^ 2 * heatKernel (2 * t) y) := by ring
-    _ ≤ (1 / t ^ 2 + d / t) * 4 ^ (d / 2) * (C * heatKernel (2 * (2 * t)) y) :=
-        mul_le_mul_of_nonneg_left (hC y) (by positivity)
-    _ = (1 / t ^ 2 + d / t) * 4 ^ (d / 2) * C * heatKernel (2 * (2 * t)) y := by ring
+      |Δ (heatKernel s : E → ℝ) y| ≤ B * heatKernel (4 * t) y := by
+  obtain ⟨C, hC₀, hC⟩ :=
+    exists_norm_iteratedFDeriv_heatKernel_le_mul_heatKernel_Ioc (E := E) ht 2
+  refine ⟨(finrank ℝ E : ℝ) * C, by positivity, fun s hs₁ hs₂ y ↦ ?_⟩
+  rw [← Real.norm_eq_abs, mul_assoc]
+  exact (norm_laplacian_le_norm_iteratedFDeriv_two _ _).trans
+    (mul_le_mul_of_nonneg_left (hC s hs₁ hs₂ y) (by positivity))
 
 variable [MeasurableSpace E] [BorelSpace E]
 
@@ -466,7 +440,7 @@ theorem hasDerivAt_heatKernel_convolution (ht : 0 < t) (hM : ∀ᵐ y, ‖g y‖
   simp only [convolution_def]
   refine (hasDerivAt_integral_of_dominated_loc_of_deriv_le (ball_mem_nhds t (half_pos ht))
     (F' := fun s y => lsmul ℝ ℝ (Δ (heatKernel s : E → ℝ) y) (g (x - y)))
-    (bound := fun y => B * heatKernel (2 * (2 * t)) y * M)
+    (bound := fun y => B * heatKernel (4 * t) y * M)
     (Filter.Eventually.of_forall fun s => (contDiff_heatKernel s (k := 0)).continuous
       |>.aestronglyMeasurable.convolution_integrand_snd (lsmul ℝ ℝ) hg x)
     (convolutionExists_of_integrable_of_ae_norm_le _ (integrable_heatKernel ht) hg hM x)
@@ -494,8 +468,6 @@ private theorem exists_bound_laplacian_heatKernel_sub (ht : 0 < t) (x : E) :
     simp only [mem_prod, mem_ball, dist_eq_norm] at hq
     exact hq.2.le
   refine ⟨by linarith [hq₁.1], fun w ↦ ?_⟩
-  have hΔ : |Δ (heatKernel q.1 : E → ℝ) (q.2 - w)| ≤ B₀ * heatKernel (4 * t) (q.2 - w) := by
-    simpa only [show 2 * (2 * t) = 4 * t by ring] using hB q.1 hq₁.1 hq₁.2 (q.2 - w)
   have hadd : heatKernel (4 * t) (q.2 - w) ≤ K * heatKernel (8 * t) (x - w) := by
     have htr := heatKernel_add_le (by positivity : 0 < 4 * t) (x - w) (q.2 - x)
     rw [show (x - w) + (q.2 - x) = q.2 - w by abel, show 2 * (4 * t) = 8 * t by ring] at htr
@@ -505,7 +477,8 @@ private theorem exists_bound_laplacian_heatKernel_sub (ht : 0 < t) (x : E) :
     calc ‖q.2 - x‖ ^ 2 / (4 * (4 * t)) ≤ 1 / (4 * (4 * t)) :=
           div_le_div_of_nonneg_right this (by positivity)
       _ = 1 / (16 * t) := by ring
-  calc |Δ (heatKernel q.1 : E → ℝ) (q.2 - w)| ≤ B₀ * heatKernel (4 * t) (q.2 - w) := hΔ
+  calc |Δ (heatKernel q.1 : E → ℝ) (q.2 - w)| ≤ B₀ * heatKernel (4 * t) (q.2 - w) :=
+      hB q.1 hq₁.1 hq₁.2 (q.2 - w)
     _ ≤ B₀ * (K * heatKernel (8 * t) (x - w)) := mul_le_mul_of_nonneg_left hadd hB₀
     _ = B₀ * K * heatKernel (8 * t) (x - w) := by ring
 
@@ -521,7 +494,7 @@ private theorem continuousAt_laplacian_heatKernel_convolution_uncurry (ht : 0 < 
     Filter.eventually_of_mem hs fun q hq ↦ by
       dsimp only
       rw [laplacian_heatKernel_convolution (hB q hq).1 hg hM q.2, convolution_eq_swap]
-      rfl
+      simp only [lsmul_apply]
   refine ContinuousAt.congr ?_ heq.symm
   refine continuousAt_of_dominated (bound := fun w ↦ B * heatKernel (8 * t) (x - w) * M)
     (.of_forall fun q ↦ ?_)

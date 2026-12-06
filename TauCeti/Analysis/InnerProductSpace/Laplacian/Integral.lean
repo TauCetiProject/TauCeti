@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 public import TauCeti.Analysis.Calculus.LineDeriv.IntegrationByParts
 import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
+import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
@@ -109,22 +110,6 @@ theorem integral_inner_gradient_eq_neg_integral_mul_laplacian {u v : E → ℝ}
   simp only [ContinuousLinearMap.mul_apply'] at h
   simp_rw [hinner, mul_comm (v _), h, neg_neg]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem inner_self_gradient_eq_sum_fderiv
-    (b : OrthonormalBasis (Fin (Module.finrank ℝ E)) ℝ E) (g : E → ℝ) (x : E) :
-    ⟪x, ∇ g x⟫_ℝ = ∑ i, ⟪b i, x⟫_ℝ * fderiv ℝ g x (b i) := by
-  rw [← b.sum_inner_mul_inner x (∇ g x)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [real_inner_comm (∇ g x), inner_gradient_left, real_inner_comm x (b i)]
-
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem inner_gradient_eq_sum_fderiv
-    (b : OrthonormalBasis (Fin (Module.finrank ℝ E)) ℝ E) (u v : E → ℝ) (x : E) :
-    ⟪∇ u x, ∇ v x⟫_ℝ = ∑ i, fderiv ℝ u x (b i) * fderiv ℝ v x (b i) := by
-  rw [← b.sum_inner_mul_inner (∇ u x) (∇ v x)]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [inner_gradient_left, real_inner_comm (∇ v x), inner_gradient_left]
-
 /-- **Integration by parts for the radial divergence `d u + ⟪x, ∇ u⟫`.** For a compactly supported
 `C¹` function `f` and a function `u` that is `C¹` at every point of `tsupport f`,
 `∫ f (d u + ⟪x, ∇ u⟫) = -∫ ⟪x, ∇ f⟫ u`. -/
@@ -159,19 +144,22 @@ theorem integral_mul_finrank_add_inner_gradient {f u : E → ℝ}
       ((innerSL ℝ (b i)).continuous.mul hu₁.continuous)
       ((hf.continuous_fderiv one_ne_zero).clm_apply continuous_const)
       fun x hx ↦ by simp [fderiv_of_notMem_tsupport ℝ hx]
+  have hinner (g : E → ℝ) (x : E) :
+      ∑ i, ⟪b i, x⟫_ℝ * fderiv ℝ g x (b i) = ⟪x, ∇ g x⟫_ℝ := by
+    simpa only [real_inner_comm x (∇ g x), mul_comm] using b.sum_fderiv_mul_inner g x x
   have hsumL : (fun x ↦ f x * (Module.finrank ℝ E * u x + ⟪x, ∇ u x⟫_ℝ)) =
       fun x ↦ ∑ i, (u₁ x + ⟪b i, x⟫_ℝ * fderiv ℝ u₁ x (b i)) * f x := by
     funext x
     by_cases hx : x ∈ tsupport f
     · simp only [Finset.sum_add_distrib, ← Finset.sum_mul, Finset.sum_const, Finset.card_fin,
-        nsmul_eq_mul, ← inner_self_gradient_eq_sum_fderiv b u₁ x, (hu₁u x hx).eq_of_nhds,
+        nsmul_eq_mul, hinner u₁ x, (hu₁u x hx).eq_of_nhds,
         (hu₁u x hx).gradient_eq, mul_comm (f x)]
     · simp [image_eq_zero_of_notMem_tsupport hx]
   have hsumR : (fun x ↦ ⟪x, ∇ f x⟫_ℝ * u x) =
       fun x ↦ ∑ i, (⟪b i, x⟫_ℝ * u₁ x) * fderiv ℝ f x (b i) := by
     funext x
     by_cases hx : x ∈ tsupport f
-    · rw [inner_self_gradient_eq_sum_fderiv b f x, Finset.sum_mul, (hu₁u x hx).eq_of_nhds]
+    · rw [← hinner f x, Finset.sum_mul, (hu₁u x hx).eq_of_nhds]
       refine Finset.sum_congr rfl fun i _ ↦ by ring
     · simp [fderiv_of_notMem_tsupport ℝ hx]
   rw [hsumL, hsumR, integral_finsetSum _ fun i _ ↦ hintL i,
@@ -246,16 +234,16 @@ theorem integral_mul_inner_gradient_eq_neg_integral_mul {f p h : E → ℝ}
     by_cases hx : x ∈ tsupport f
     · simp [(hh₁h x hx).fderiv_eq]
     · simp [fderiv_of_notMem_tsupport ℝ hx]
+  have hinner (u : E → ℝ) (x : E) :
+      ∑ i, fderiv ℝ u x (b i) * fderiv ℝ f x (b i) = ⟪∇ u x, ∇ f x⟫_ℝ := by
+    simpa only [inner_gradient_right, conj_trivial] using b.sum_fderiv_mul_inner u x (∇ f x)
   have hsumL : (fun x ↦ h x * (⟪∇ p x, ∇ f x⟫_ℝ + p x * Δ f x)) =
       fun x ↦ ∑ i, h x * (fderiv ℝ p₁ x (b i) * fderiv ℝ f x (b i) +
         p₁ x * fderiv ℝ (fderiv ℝ f) x (b i) (b i)) := by
     funext x
     by_cases hx : x ∈ tsupport f
-    · have hΔ : Δ f x = ∑ i, fderiv ℝ (fderiv ℝ f) x (b i) (b i) := by
-        rw [congrFun (InnerProductSpace.laplacian_eq_iteratedFDeriv_orthonormalBasis f b) x]
-        simp [iteratedFDeriv_two_apply]
-      rw [inner_gradient_eq_sum_fderiv b p f x, hΔ, Finset.mul_sum, ← Finset.sum_add_distrib,
-        (hp₁p x hx).eq_of_nhds, Finset.mul_sum]
+    · rw [← hinner p x, laplacian_eq_sum_fderiv_fderiv_orthonormalBasis b, Finset.mul_sum,
+        ← Finset.sum_add_distrib, (hp₁p x hx).eq_of_nhds, Finset.mul_sum]
       simp only [mul_add, ← mul_assoc, (hp₁p x hx).fderiv_eq]
     · simp [gradient, fderiv_of_notMem_tsupport ℝ hx,
         fderiv_of_notMem_tsupport ℝ (fun h' ↦ hx (tsupport_fderiv_subset ℝ h')),
@@ -264,7 +252,7 @@ theorem integral_mul_inner_gradient_eq_neg_integral_mul {f p h : E → ℝ}
       fun x ↦ ∑ i, fderiv ℝ h x (b i) * (p₁ x * fderiv ℝ f x (b i)) := by
     funext x
     by_cases hx : x ∈ tsupport f
-    · rw [inner_gradient_eq_sum_fderiv b h f x, (hp₁p x hx).eq_of_nhds, Finset.mul_sum]
+    · rw [← hinner h x, (hp₁p x hx).eq_of_nhds, Finset.mul_sum]
       refine Finset.sum_congr rfl fun i _ ↦ by ring
     · simp [gradient, fderiv_of_notMem_tsupport ℝ hx]
   rw [hsumL, hsumR, integral_finsetSum _ fun i _ ↦
@@ -280,9 +268,9 @@ private theorem integrable_mul_inner_gradient_of_hasCompactSupport {f p h : E �
   obtain ⟨p₁, hp₁, -, hp₁p⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 1 hp
   obtain ⟨h₁, hh₁, -, hh₁h⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 1 hh
   have hp₁c : Continuous (∇ p₁) :=
-    (InnerProductSpace.toDual ℝ E).symm.continuous.comp (hp₁.continuous_fderiv one_ne_zero)
+    hp₁.continuous_gradient one_ne_zero
   have hfc' : Continuous (∇ f) :=
-    (InnerProductSpace.toDual ℝ E).symm.continuous.comp (hf.continuous_fderiv one_ne_zero)
+    hf.continuous_gradient one_ne_zero
   refine (integrable_bilinear_of_forall_notMem_tsupport_eq_zero (ContinuousLinearMap.mul ℝ ℝ) hfc
     hh₁.continuous (hp₁c.inner hfc') fun x hx ↦ by
       simp [gradient, fderiv_of_notMem_tsupport ℝ hx]).congr (.of_forall fun x ↦ ?_)
@@ -290,24 +278,13 @@ private theorem integrable_mul_inner_gradient_of_hasCompactSupport {f p h : E �
   · simp [(hh₁h x hx).eq_of_nhds, (hp₁p x hx).gradient_eq]
   · simp [gradient, fderiv_of_notMem_tsupport ℝ hx]
 
-omit [MeasurableSpace E] [BorelSpace E] in
-private theorem gradient_mul_eq_smul_add {f u : E → ℝ} (hf : ContDiff ℝ 1 f) (hu : ContDiff ℝ 1 u)
-    (x : E) : ∇ (fun y ↦ f y * u y) x = u x • ∇ f x + f x • ∇ u x := by
-  have hd := (hf.differentiable one_ne_zero x).hasFDerivAt.fun_mul
-    (hu.differentiable one_ne_zero x).hasFDerivAt
-  refine (hasGradientAt_iff_hasFDerivAt.2 (hd.congr_fderiv ?_)).gradient
-  ext v
-  simp
-  ring
-
 private theorem integrable_inner_gradient_mul_of_hasCompactSupport {f u v : E → ℝ}
     (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hf : ContDiff ℝ 1 f)
     (hfc : HasCompactSupport f) :
     Integrable (fun x ↦ ⟪∇ u x, ∇ (fun y ↦ f y * v y) x⟫_ℝ) μ :=
   integrable_bilinear_of_forall_notMem_tsupport_eq_zero (innerSL ℝ) hfc
-    ((InnerProductSpace.toDual ℝ E).symm.continuous.comp (hu.continuous_fderiv one_ne_zero))
-    ((InnerProductSpace.toDual ℝ E).symm.continuous.comp
-      ((hf.mul hv).continuous_fderiv one_ne_zero))
+    (hu.continuous_gradient one_ne_zero)
+    ((hf.mul hv).continuous_gradient one_ne_zero)
     fun x hx ↦ by
       simp [gradient, fderiv_of_notMem_tsupport ℝ (fun h' ↦ hx (tsupport_mul_subset_left h'))]
 
@@ -341,8 +318,9 @@ private theorem integral_mul_inner_sub_mul_inner {f p₁ h₁ p h : E → ℝ}
   have hsub (x : E) : ⟪∇ p₁ x, ∇ (fun y ↦ f y * h₁ y) x⟫_ℝ -
       ⟪∇ h₁ x, ∇ (fun y ↦ f y * p₁ y) x⟫_ℝ =
       h x * ⟪∇ p x, ∇ f x⟫_ℝ - p x * ⟪∇ h x, ∇ f x⟫_ℝ := by
-    simp only [gradient_mul_eq_smul_add hf₁ hh₁', gradient_mul_eq_smul_add hf₁ hp₁',
-      inner_add_right, real_inner_smul_right]
+    rw [gradient_fun_mul (hf₁.differentiable one_ne_zero x) (hh₁'.differentiable one_ne_zero x),
+      gradient_fun_mul (hf₁.differentiable one_ne_zero x) (hp₁'.differentiable one_ne_zero x)]
+    simp only [conj_trivial, inner_add_right, real_inner_smul_right]
     by_cases hx : x ∈ tsupport f
     · rw [(hp₁p x hx).eq_of_nhds, (hh₁h x hx).eq_of_nhds, (hp₁p x hx).gradient_eq,
         (hh₁h x hx).gradient_eq, real_inner_comm (∇ h x) (∇ p x)]
@@ -370,8 +348,8 @@ private theorem integral_mul_inner_sub_mul_inner {f p₁ h₁ p h : E → ℝ}
     ← neg_sub (∫ x, f x * h₁ x * Δ p₁ x ∂μ), ← integral_sub hint₃ hint₄]
   simp_rw [hrhs]
 
-/-- **Integration by parts for the symmetric commutator `f (h Δ p - p Δ h)`.** For `p` and `h`
-that are `C²` near `tsupport f` and a compactly supported `C²` test function `f`,
+/-- **Integration by parts for the antisymmetric commutator `f (Δ p * h - p * Δ h)`.**
+For `p` and `h` that are `C²` near `tsupport f` and a compactly supported `C²` test function `f`,
 `∫ f (Δ p * h - p * Δ h) = -2 * ∫ h ⟪∇ p, ∇ f⟫ - ∫ h p Δ f`. -/
 theorem integral_mul_laplacian_sub_mul_laplacian {f p h : E → ℝ}
     (hp : ∀ x ∈ tsupport f, ContDiffAt ℝ 2 p x) (hh : ∀ x ∈ tsupport f, ContDiffAt ℝ 2 h x)
