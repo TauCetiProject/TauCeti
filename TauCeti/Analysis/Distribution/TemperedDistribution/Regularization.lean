@@ -438,14 +438,6 @@ private theorem seminorm_le_mul_norm_jetCLM {S : Finset (ℕ × ℕ)} {i : ℕ �
         exact h.trans (norm_le_pi_norm (jetCLM S f) _)
     _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
 
-omit [FiniteDimensional ℝ E] in
-/-- A reflected translate of `g` is a translate of the reflection of `g`. -/
-private theorem reflectTranslateCLM_eq_compSubConstCLM (x : E) (g : 𝓢(E, ℂ)) :
-    reflectTranslateCLM ℂ x g =
-      (compCLMOfContinuousLinearEquiv ℂ (.neg ℝ) g).compSubConstCLM ℂ x := by
-  ext y
-  simp [sub_eq_neg_add]
-
 /-- The jets of the reflected translates of `g` grow polynomially in the translation. -/
 private theorem norm_jetCLM_reflectTranslateCLM_le (S : Finset (ℕ × ℕ)) (g : 𝓢(E, ℂ)) (x : E) :
     ‖jetCLM S (reflectTranslateCLM ℂ x g)‖ ≤ ∑ i ∈ S, 2 ^ i.1 *
@@ -462,7 +454,7 @@ variable [MeasurableSpace E] [BorelSpace E]
 private theorem integrable_smul_jetCLM_reflectTranslateCLM (S : Finset (ℕ × ℕ)) (g φ : 𝓢(E, ℂ)) :
     Integrable fun x ↦ φ x • jetCLM S (reflectTranslateCLM ℂ x g) := by
   have hcont : Continuous fun x ↦ jetCLM S (reflectTranslateCLM ℂ x g) := by
-    simp only [reflectTranslateCLM_eq_compSubConstCLM]
+    simp only [reflectTranslateCLM_apply_eq_compSubConstCLM]
     exact (jetCLM S).continuous.comp (continuous_compSubConstCLM _)
   refine Integrable.mono' (g := fun x ↦ ∑ i ∈ S, 2 ^ i.1 *
       (SchwartzMap.seminorm ℂ i.1 i.2 g * ‖φ x‖ +
@@ -478,21 +470,6 @@ private theorem integrable_smul_jetCLM_reflectTranslateCLM (S : Finset (ℕ × �
     refine Finset.sum_congr rfl fun i _ ↦ ?_
     ring
 
-/-- Integrating the derivatives of the translates `h (· - x)` against `φ` gives the derivative of
-the convolution `h ⋆ φ`. -/
-private theorem integral_smul_iteratedFDeriv_compSubConstCLM_apply (h φ : 𝓢(E, ℂ)) {n : ℕ}
-    (v : Fin n → E) (y : E) :
-    ∫ x, φ x • iteratedFDeriv ℝ n (h.compSubConstCLM ℂ x) y v =
-      iteratedFDeriv ℝ n (convolution (lsmul ℂ ℂ) h φ) y v := by
-  have hD (x : E) : iteratedFDeriv ℝ n (h.compSubConstCLM ℂ x) y =
-      iteratedFDeriv ℝ n h (y - x) := by
-    rw [show ⇑(h.compSubConstCLM ℂ x) = fun z ↦ h (z - x) from
-      funext (compSubConstCLM_apply h x), iteratedFDeriv_comp_sub]
-  rw [← iteratedLineDerivOp_eq_iteratedFDeriv, iteratedLineDerivOp_convolution, convolution_apply,
-    convolution_def, ← integral_sub_left_eq_self _ volume y]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp [hD, iteratedLineDerivOp_eq_iteratedFDeriv, mul_comm]
-
 /-- The path of jets of the reflected translates of `g` integrates, against `φ`, to the jet of the
 convolution of the reflection of `g` with `φ`. -/
 private theorem integral_smul_jetCLM_reflectTranslateCLM (S : Finset (ℕ × ℕ)) (g φ : 𝓢(E, ℂ)) :
@@ -505,10 +482,13 @@ private theorem integral_smul_jetCLM_reflectTranslateCLM (S : Finset (ℕ × ℕ
     (integrable_smul_jetCLM_reflectTranslateCLM S g φ)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply,
     BoundedContinuousFunction.evalCLM_apply] at hL
-  rw [← hL, jetCLM_apply, ← integral_smul_iteratedFDeriv_compSubConstCLM_apply, ← integral_smul]
+  rw [← hL, jetCLM_apply, ← integral_iteratedFDeriv_compSubConstCLM_apply, ← integral_smul]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [Pi.smul_apply, FunLike.coe_smul, jetCLM_apply, reflectTranslateCLM_eq_compSubConstCLM]
-  exact smul_comm _ _ _
+  simp only [Pi.smul_apply, FunLike.coe_smul, jetCLM_apply,
+    reflectTranslateCLM_apply_eq_compSubConstCLM, lsmul_apply, smul_eq_mul]
+  rw [mul_comm, smul_mul_assoc]
+  -- The reflections `LinearIsometryEquiv.neg` and `ContinuousLinearEquiv.neg` agree by definition.
+  rfl
 
 /-- **Pairing a regularization with a test function.** For a tempered distribution `u`, a
 Schwartz kernel `g` and a Schwartz test function `φ`, integrating the convolution `g ∗ u` against

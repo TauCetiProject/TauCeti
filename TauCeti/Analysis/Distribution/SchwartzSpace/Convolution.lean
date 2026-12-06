@@ -57,6 +57,8 @@ starting point of the estimates for multiplication operators on Sobolev spaces.
   pairing of the inverse Fourier transforms.
 * `SchwartzMap.lineDerivOp_convolution`, `SchwartzMap.iteratedLineDerivOp_convolution`: directional
   derivatives of a convolution fall on the first factor.
+* `SchwartzMap.integral_iteratedFDeriv_compSubConstCLM_apply`: the derivatives of a convolution
+  integrate those of the translates of the first factor against the second.
 * `SchwartzMap.fourier_pairing`, `SchwartzMap.fourier_pairing_apply`: the Fourier transform of a
   pointwise product is the convolution of the Fourier transforms.
 * `SchwartzMap.fourier_smulLeftCLM_apply`: the same for the product with a scalar Schwartz
@@ -352,6 +354,23 @@ theorem iteratedLineDerivOp_convolution (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃)
   induction n with
   | zero => simp
   | succ n ih => simp [iteratedLineDerivOp_succ_left, ih, lineDerivOp_convolution]
+
+/-- The iterated derivatives of a convolution of Schwartz functions integrate those of the
+translates `f (· - x)` of the first factor against the second:
+`∫ B (D^n (f (· - x)) (y) v) (g x) dx = D^n (f ⋆[B] g) (y) v`. -/
+theorem integral_iteratedFDeriv_compSubConstCLM_apply [CompleteSpace F₁]
+    [CompleteSpace F₂] [CompleteSpace F₃] (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁))
+    (g : 𝓢(E, F₂)) {n : ℕ} (v : Fin n → E) (y : E) :
+    ∫ x, B (iteratedFDeriv ℝ n (f.compSubConstCLM ℂ x) y v) (g x) =
+      iteratedFDeriv ℝ n (convolution B f g) y v := by
+  have hD (x : E) : iteratedFDeriv ℝ n (f.compSubConstCLM ℂ x) y =
+      iteratedFDeriv ℝ n f (y - x) := by
+    rw [show ⇑(f.compSubConstCLM ℂ x) = fun z ↦ f (z - x) from
+      funext (compSubConstCLM_apply f x), iteratedFDeriv_comp_sub]
+  rw [← iteratedLineDerivOp_eq_iteratedFDeriv, iteratedLineDerivOp_convolution,
+    convolution_apply, convolution_def, ← integral_sub_left_eq_self _ volume y]
+  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
+  simp [hD, iteratedLineDerivOp_eq_iteratedFDeriv]
 
 end Bilinear
 
