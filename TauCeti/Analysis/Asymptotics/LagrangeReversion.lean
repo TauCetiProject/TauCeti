@@ -14,6 +14,7 @@ import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import TauCeti.Order.Filter.AtTopBot
 import TauCeti.Analysis.Asymptotics.Expansion.PowerSeries
 import TauCeti.RingTheory.PowerSeries.LagrangeBurmann
+import TauCeti.RingTheory.PowerSeries.Substitution
 
 /-!
 # Lagrange's reversion formula (DLMF 2.2.7–2.2.8)
@@ -110,12 +111,13 @@ compositional inverse of `X (1 + X C)⁻¹`, in the sense that `T (X (1 + X C)�
 theorem coeff_subst_eq_reversionCoeff [CharZero 𝕜] {fc : ℕ → 𝕜} {T : 𝕜⟦X⟧}
     (hT : PowerSeries.subst (X * (1 + X * PowerSeries.mk fc)⁻¹ : 𝕜⟦X⟧) T = X) (s : ℕ) :
     coeff s (PowerSeries.subst T (PowerSeries.mk fc)) = reversionCoeff fc s := by
+  have hT' := PowerSeries.eq_X_mul_subst_of_subst_X_mul_inv_eq_X hT
   rcases eq_or_ne s 0 with rfl | hs
-  · rw [PowerSeries.coeff_subst_eq_coeff_mul_pow hT]
-    simp
+  · have hT0 := PowerSeries.constantCoeff_eq_zero_of_eq_X_mul_subst hT'
+    simp [coeff_zero_eq_constantCoeff_apply, constantCoeff_subst_of_constantCoeff_zero' hT0]
   · have hs' : (s : 𝕜) ≠ 0 := Nat.cast_ne_zero.mpr hs
     rw [reversionCoeff_of_ne_zero fc hs,
-      ← PowerSeries.natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow hT s,
+      ← PowerSeries.natCast_mul_coeff_subst_eq_coeff_succ_one_add_X_mul_pow hT' s,
       inv_mul_cancel_left₀ hs']
 
 end Coefficients
