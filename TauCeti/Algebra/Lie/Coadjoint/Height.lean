@@ -96,6 +96,8 @@ tangent model `L ⧸ L_ν` of the orbit, and the dimension of the orbit, are in
 * `TauCeti.IsRootPlaneDecomposition.ker_heightHessian_eq_ker_ad_iff`: nondegeneracy.
 * `TauCeti.IsRootPlaneDecomposition.exists_mem_apply_ne_zero`: with nonzero roots, a separating
   invariant form stays separating on `t`.
+* `TauCeti.IsRootPlaneDecomposition.isCompl_iSup`: with nonzero roots and an invariant form,
+  `L = t ⊕ ⨆ i, E_i`.
 * `TauCeti.IsRootPlaneDecomposition.apply_lie_sum_sum`,
   `TauCeti.IsRootPlaneDecomposition.eq_zero_of_forall_apply_lie_eq_zero`: the Kirillov form of a
   torus point on the root planes, nondegenerate when the point is regular.
@@ -436,6 +438,35 @@ theorem mem_dualAnnihilator_iff [Finite ι] [FiniteDimensional K L]
   ⟨hD.exists_eq_of_mem_dualAnnihilator hB hsep hα, by
     rintro ⟨p, rfl⟩
     exact hD.apply_mem_dualAnnihilator hB hα p⟩
+
+end IsRootPlaneDecomposition
+
+namespace IsRootPlaneDecomposition
+
+variable {K L : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [LieRing L]
+  [LieAlgebra K L] {ι : Type*} {B : LinearMap.BilinForm K L} {t : Submodule K L}
+  {α : ι → Dual K t} {E : ι → Submodule K L} {J : ∀ i, Module.End K (E i)}
+
+/-- **The torus and the root planes are complementary.** In a root-plane decomposition
+`L = t + Σ E_i` with nonzero roots, for an invariant form `B`, the sum `L = t ⊕ ⨆ i, E_i` is
+direct: a vector of both vanishes on the root planes under `B`, so `B(v, v) = 0`, while `B` is
+positive definite on the sum of the root planes. -/
+theorem isCompl_iSup [Finite ι] (hD : IsRootPlaneDecomposition B t α E J) (hB : B.lieInvariant L)
+    (hα : ∀ i, α i ≠ 0) : IsCompl t (⨆ i, E i) := by
+  have := Fintype.ofFinite ι
+  refine ⟨Submodule.disjoint_def.2 fun v hvt hvE ↦ ?_, codisjoint_iff.2 hD.sup_eq_top⟩
+  have h0 : B v v = 0 :=
+    (Submodule.mem_dualAnnihilator _).1 (hD.apply_mem_dualAnnihilator hB hα ⟨v, hvt⟩) v hvE
+  obtain ⟨a, rfl⟩ := (Submodule.mem_iSup_finset_iff_exists_sum E v).1
+    (by simpa only [Finset.mem_univ, iSup_true] using hvE : v ∈ ⨆ i ∈ Finset.univ, E i)
+  -- Distinct planes are orthogonal, so `B(v, v)` is the sum of the nonnegative `B(a_i, a_i)`.
+  have hsum : B (∑ i, (a i : L)) (∑ i, (a i : L)) = ∑ i, B (a i) (a i) := by
+    simp only [map_sum, LinearMap.sum_apply]
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_eq_single i
+      (fun j _ hji ↦ hD.apply_eq_zero hji (a j).property (a i).property) (by simp)
+  have ha := (Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦
+    hD.apply_self_nonneg (a i).property).1 (hsum ▸ h0)
+  exact Finset.sum_eq_zero fun i hi ↦ hD.eq_zero_of_apply_self_eq_zero (a i).property (ha i hi)
 
 end IsRootPlaneDecomposition
 
