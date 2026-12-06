@@ -85,6 +85,11 @@ theorem diskBoundaryInclusion_annulusDir (hd : 0 < d)
     TopCat.diskBoundaryInclusion k (annulusDir hd w) = diskRadialPush k hd.le (1, w.val) :=
   ULift.ext (Subtype.ext (TopCat.coe_diskBoundaryInclusion_apply_down k _))
 
+/-- A point of the boundary sphere lies in the annulus `d ≤ ‖w‖` for every `d ≤ 1`. -/
+theorem le_norm_diskBoundaryInclusion (hd₁ : d ≤ 1) (s : TopCat.diskBoundary.{u} k) :
+    d ≤ ‖(TopCat.diskBoundaryInclusion k s).down.val‖ :=
+  (norm_diskBoundaryInclusion s).symm ▸ hd₁
+
 /-- The direction of a point of the boundary sphere is the point itself. -/
 @[simp]
 theorem annulusDir_diskBoundaryInclusion (hd : 0 < d) (s : TopCat.diskBoundary.{u} k)
@@ -202,6 +207,15 @@ def ballScale (k : ℕ) {ρ : ℝ} (hρ : 0 < ρ) :
 theorem coe_ballScale_down {ρ : ℝ} (hρ : 0 < ρ) (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) ρ) :
     ((ballScale k hρ v).down : EuclideanSpace ℝ (Fin k)) = ρ⁻¹ • v.val :=
   (rfl)
+
+/-- Scaling by `ρ⁻¹` sends the point `ρ • θ` of the sphere of radius `ρ` to the boundary point
+`θ` of the disk. -/
+@[simp]
+theorem ballScale_smul_diskBoundary {ρ : ℝ} (hρ : 0 < ρ) (θ : TopCat.diskBoundary.{u} k) :
+    ballScale k hρ ⟨ρ • θ.down.val, smul_diskBoundary_mem_closedBall hρ.le θ⟩ =
+      TopCat.diskBoundaryInclusion k θ :=
+  ULift.ext (Subtype.ext ((coe_ballScale_down hρ _).trans ((inv_smul_smul₀ hρ.ne' _).trans
+    (TopCat.coe_diskBoundaryInclusion_apply_down k θ).symm)))
 
 /-- The function underlying `TauCeti.TopCat.discGlue`. -/
 private def discGlueFun (hd : 0 < d) (A : C(P × closedBall (0 : EuclideanSpace ℝ (Fin k)) d, Y))

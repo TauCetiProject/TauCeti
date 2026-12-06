@@ -29,6 +29,8 @@ boundary sphere is spread over the outer shell of a disk, as in cell reattachmen
   of radius `r` and `x ↦ x / ‖x‖` on the shell `r ≤ ‖x‖`.
 * `TauCeti.TopCat.clampMap`: the homotopy `w ↦ w / max (a + (1 - a) t) ‖w‖` from that end map
   with radius `a` to the identity, which fixes the boundary sphere.
+* `TauCeti.TopCat.clampMap_eq_diskRadialPush_one`: at time `t` it is that end map with radius
+  `a + (1 - a) t`.
 -/
 
 public section
@@ -115,6 +117,24 @@ theorem coe_clampMap_down {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) (q : I × Top
     ((clampMap n ha ha₁ q).down : EuclideanSpace ℝ (Fin n)) =
       (max (a + (1 - a) * q.1) ‖q.2.down.val‖)⁻¹ • q.2.down.val :=
   (rfl)
+
+/-- At time `t`, the clamp map is the end map of the radial push with radius `a + (1 - a) t`. -/
+theorem clampMap_eq_diskRadialPush_one {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) (t : I)
+    (w : TopCat.disk.{u} n) :
+    clampMap n ha ha₁ (t, w) =
+      diskRadialPush n (r := a + (1 - a) * t) (by nlinarith [t.property.1]) (1, w) := by
+  have hr : 0 < a + (1 - a) * (t : ℝ) := by nlinarith [t.property.1]
+  refine ULift.ext (Subtype.ext ?_)
+  rw [coe_clampMap_down]
+  rcases le_total ‖w.down.val‖ (a + (1 - a) * t) with hw | hw
+  · rw [coe_diskRadialPush_one_of_norm_le hr.le hw, max_eq_left hw]
+  · rw [coe_diskRadialPush_one_of_le_norm hr hw, max_eq_right hw]
+
+/-- At time `0` the clamp map is the end map of the radial push with radius `a`. -/
+@[simp]
+theorem clampMap_zero {a : ℝ} (ha : 0 < a) (ha₁ : a ≤ 1) (w : TopCat.disk.{u} n) :
+    clampMap n ha ha₁ (0, w) = diskRadialPush n ha.le (1, w) := by
+  simpa using clampMap_eq_diskRadialPush_one ha ha₁ 0 w
 
 /-- At time `1` the clamp map is the identity. -/
 @[simp]
