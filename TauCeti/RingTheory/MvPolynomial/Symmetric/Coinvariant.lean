@@ -31,6 +31,8 @@ the classes of the same vectors. Applied to the Artin monomial basis this gives
 rank `n!` over every commutative ring. Each variable is nilpotent there, with `n`-th power zero,
 by the Vieta expansion of `∏ⱼ (t + Xⱼ)`. Hence every class with zero augmentation is nilpotent,
 and over a local coefficient ring the coinvariant algebra in finitely many variables is local.
+Over a field, every proper subspace stable under multiplication by the variables therefore lies
+in the kernel of the augmentation.
 
 The comparison with the Hilbert ideal of the dual permutation representation is in
 `TauCeti.RepresentationTheory.SymmetricAlgebra.Coinvariant.Permutation`.
@@ -279,6 +281,23 @@ theorem basisOfSymmetric_repr_mk (b : Basis ι (symmetricSubalgebra σ R) (MvPol
 
 end Basis
 
+/-- A subspace of the coinvariant algebra stable under multiplication by the variables is stable
+under multiplication by every class. -/
+theorem mul_mem_of_forall_mk_X_mul_mem {p : Submodule R (PolynomialCoinvariant R σ)}
+    (hp : ∀ r, ∀ v ∈ p, mk R σ (X r) * v ∈ p) (g : PolynomialCoinvariant R σ) :
+    ∀ v ∈ p, g * v ∈ p := by
+  obtain ⟨q, rfl⟩ := mk_surjective g
+  induction q using MvPolynomial.induction_on with
+  | C c => simpa [← Algebra.smul_def] using fun v hv ↦ p.smul_mem c hv
+  | add q₁ q₂ h₁ h₂ =>
+    intro v hv
+    rw [map_add, add_mul]
+    exact p.add_mem (h₁ v hv) (h₂ v hv)
+  | mul_X q r h =>
+    intro v hv
+    rw [map_mul, mul_assoc]
+    exact h _ (hp r v hv)
+
 section Finite
 
 variable (R σ) [Finite σ]
@@ -346,6 +365,22 @@ instance : IsLocalHom (augmentation (R := R) (σ := σ)) where
 ring. -/
 instance [IsLocalRing R] : IsLocalRing (PolynomialCoinvariant R σ) :=
   RingHom.domain_isLocalRing (augmentation (R := R) (σ := σ) : PolynomialCoinvariant R σ →+* R)
+
+/-- **The head of the coinvariant algebra over a field is simple.** Over a field, every proper
+subspace of the coinvariant algebra in finitely many variables stable under multiplication by
+the variables lies in the kernel of the augmentation. For the nilHecke action on the
+coinvariants, whose dots act by the variables, this says that the head of the coinvariant module
+over every subalgebra containing the dots is simple. -/
+theorem augmentation_eq_zero_of_forall_mk_X_mul_mem {K : Type*} [Field K]
+    {p : Submodule K (PolynomialCoinvariant K σ)}
+    (hp : ∀ r, ∀ v ∈ p, mk K σ (X r) * v ∈ p) (hp₁ : p ≠ ⊤)
+    {v : PolynomialCoinvariant K σ} (hv : v ∈ p) : augmentation v = 0 := by
+  by_contra hv₀
+  -- A class with nonzero augmentation is a unit, and a subspace stable under multiplication
+  -- which contains a unit is everything.
+  obtain ⟨u, rfl⟩ := isUnit_of_map_unit augmentation v (isUnit_iff_ne_zero.2 hv₀)
+  refine hp₁ (eq_top_iff.2 fun g _ ↦ ?_)
+  simpa using mul_mem_of_forall_mk_X_mul_mem hp (g * ↑u⁻¹) _ hv
 
 end Finite
 
