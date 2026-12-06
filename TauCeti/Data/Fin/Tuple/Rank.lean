@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Data.Fin.Tuple.Sort
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Order
+public import TauCeti.Order.Preorder.Finite
 
 import Mathlib.Data.Fintype.Fin
 import TauCeti.Data.Fin.Tuple.Sort
@@ -21,8 +22,9 @@ at most `x i`, `rank x i = #{j | x j ≤ x i}`. For an entry `x i` that occurs o
 `rank x i = ((Tuple.sort x).symm i : ℕ) + 1`. With ties every tied entry gets the largest of the
 tied positions: the ranks of `(0.3, 0.3)` are `(2, 2)`. The absolute rank `absRank x i` is the
 rank of `|x i|` among the absolute values of the entries. The strict rank
-`strictRank x i = #{j | x j < x i}` counts the entries strictly below `x i`; for an entry that
-occurs only once in a tuple in a partial order it is `rank x i - 1`.
+`strictRank x i = #{j | x j < x i}` (`TauCeti.strictRank`, from `TauCeti.Order.Preorder.Finite`)
+counts the entries strictly below `x i`; for an entry that occurs only once in a tuple in a
+partial order it is `rank x i - 1`.
 
 For entries in a linear order, ranks only see the relative order of the entries, so they are
 invariant under strictly increasing maps. In any preorder they are equivariant under relabelling
@@ -31,8 +33,7 @@ of the coordinates.
 ## Main definitions
 
 * `TauCeti.rank` — the rank `#{j | x j ≤ x i}` of an entry of a finite tuple;
-* `TauCeti.absRank` — the rank of `|x i|` among the absolute values of the entries;
-* `TauCeti.strictRank` — the number `#{j | x j < x i}` of entries strictly below `x i`.
+* `TauCeti.absRank` — the rank of `|x i|` among the absolute values of the entries.
 
 ## Main results
 
@@ -81,30 +82,6 @@ section Preorder
 
 variable [Preorder α] [DecidableLT α]
 
-/-- The **strict rank** of the entry `x i` of a finite tuple: the number `#{j | x j < x i}` of
-entries strictly below `x i`. For entries in a linear order, tied entries all get the least of
-their zero-based positions in the sorted tuple. -/
-def strictRank (x : ι → α) (i : ι) : ℕ :=
-  #{j | x j < x i}
-
-theorem strictRank_def (x : ι → α) (i : ι) : strictRank x i = #{j | x j < x i} := (rfl)
-
-/-- Every strict rank is less than the number of entries, since `x i` is not below itself. -/
-@[simp]
-theorem strictRank_lt_card (x : ι → α) (i : ι) : strictRank x i < Fintype.card ι :=
-  card_lt_univ_of_notMem (x := i) (by simp)
-
-/-- If one entry is at most another, its strict rank is at most the strict rank of the other. -/
-theorem strictRank_le_strictRank_of_le {x : ι → α} {i j : ι} (h : x i ≤ x j) :
-    strictRank x i ≤ strictRank x j :=
-  card_le_card (monotone_filter_right _ fun _ _ hk ↦ hk.trans_le h)
-
-/-- A strictly larger entry has a strictly larger strict rank. -/
-theorem strictRank_lt_strictRank_of_lt {x : ι → α} {i j : ι} (h : x i < x j) :
-    strictRank x i < strictRank x j :=
-  card_lt_card <| (ssubset_iff_of_subset (monotone_filter_right _ fun _ _ hk ↦ hk.trans h)).2
-    ⟨i, by simpa using h, by simp⟩
-
 /-- Strict ranks are equivariant under relabelling of the coordinates. -/
 @[simp]
 theorem strictRank_comp_equiv {κ : Type*} [Fintype κ] (x : ι → α) (e : κ ≃ ι) (k : κ) :
@@ -128,7 +105,8 @@ theorem le_card_strictRank_lt (x : ι → α) {k : ℕ} (hk : k ≤ Fintype.card
     by_contra hjs
     exact (hmin j (by simpa using hjs)).not_gt
       (strictRank_lt_strictRank_of_lt (by simpa using hj))
-  exact (mem_sdiff.1 hi).2 ((mem_filter_univ _).2 ((card_le_card hsub).trans_lt hlt))
+  exact (mem_sdiff.1 hi).2 <| (mem_filter_univ _).2 <|
+    (strictRank_def x i).trans_lt ((card_le_card hsub).trans_lt hlt)
 
 section Measurable
 
