@@ -184,6 +184,15 @@ private theorem mem_truncCarrier_iff_of_mem {m p : ℤ} {S : Submodule R M} {y :
         simpa [decompose_of_mem_same M.grading hy] using h₂ rfl
       · simp [decompose_of_mem_ne M.grading hy hpm]
 
+/-- `truncCarrier M m S` increases with `m`. -/
+private theorem truncCarrier_mono (S : Submodule R M) : Monotone (truncCarrier M · S) := by
+  intro m m' hmm' x hx
+  refine ⟨fun p hp ↦ hx.1 p (lt_of_le_of_lt hmm' hp), ?_⟩
+  rcases lt_or_eq_of_le hmm' with hlt | rfl
+  · rw [hx.1 m' hlt]
+    exact zero_mem S
+  · exact hx.2
+
 /-- The homogeneous components of an element of `truncCarrier M m S` lie in it. -/
 private theorem decompose_mem_truncCarrier {m : ℤ} {S : Submodule R M} {x : M}
     (hx : x ∈ truncCarrier M m S) (q : ℤ) : (decompose M.grading x q : M) ∈ truncCarrier M m S := by
@@ -310,13 +319,8 @@ theorem differential_mem_truncLESubmodule {m : ℤ} {x : M} (hx : x ∈ M.truncL
   differential_mem_truncCarrier M.isDGRightModule.range_le_ker le_rfl hx
 
 /-- The truncations increase with the truncation degree. -/
-theorem truncLESubmodule_mono : Monotone (M.truncLESubmodule h𝒜) := by
-  intro m m' hmm' x hx
-  rw [mem_truncLESubmodule] at hx ⊢
-  refine ⟨fun p hp ↦ hx.1 p (lt_of_le_of_lt hmm' hp), ?_⟩
-  rcases lt_or_eq_of_le hmm' with hlt | rfl
-  · rw [hx.1 m' hlt, map_zero]
-  · exact hx.2
+theorem truncLESubmodule_mono : Monotone (M.truncLESubmodule h𝒜) :=
+  fun _ _ hmm' _ hx ↦ truncCarrier_mono _ hmm' hx
 
 /-- Every element of `M` lies in some truncation `τ^{≤ m} M`. -/
 theorem exists_mem_truncLESubmodule (x : M) : ∃ m, x ∈ M.truncLESubmodule h𝒜 m := by
@@ -710,14 +714,8 @@ theorem differential_mem_truncGEKer {m : ℤ} {x : M} (hx : x ∈ M.truncGEKer h
   differential_mem_truncCarrier le_rfl M.isDGRightModule.range_le_ker hx
 
 /-- The kernels of the quotient truncations increase with the truncation degree. -/
-theorem truncGEKer_mono : Monotone (M.truncGEKer h𝒜) := by
-  intro m m' hmm' x hx
-  rw [mem_truncGEKer] at hx ⊢
-  refine ⟨fun p hp ↦ hx.1 p (lt_of_le_of_lt hmm' hp), ?_⟩
-  rcases lt_or_eq_of_le hmm' with hlt | rfl
-  · rw [hx.1 m' hlt]
-    exact zero_mem _
-  · exact hx.2
+theorem truncGEKer_mono : Monotone (M.truncGEKer h𝒜) :=
+  fun _ _ hmm' _ hx ↦ truncCarrier_mono _ hmm' hx
 
 /-- **A cycle in the kernel of `τ^{≥ m} M` is the differential of an element of the kernel**, when
 the cohomology of `M` vanishes below `m`: its components of degree below `m` are cycles, hence
