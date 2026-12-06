@@ -126,6 +126,12 @@ theorem sum_weight (T : BoundedSSYT N μ) : ∑ i, weight T i = μ.card := by
   exact SemistandardYoungTableau.sum_content_eq_card fun c hc =>
     entry_lt T ((YoungDiagram.mem_cells _).mp hc)
 
+/-- Each letter occurs at most `μ.rowLen 0` times in a bounded semistandard tableau of shape
+`μ`. -/
+theorem weight_le_rowLen_zero (T : BoundedSSYT N μ) (i : Fin N) : weight T i ≤ μ.rowLen 0 := by
+  rw [weight_apply]
+  exact T.val.content_le_rowLen_zero i
+
 /-- **Boundedness is not an extra condition on a content extended by zero**: a letter outside the
 alphabet would have to occur in the content, where the extension puts a zero. -/
 private theorem lt_of_content_eq {T : _root_.SemistandardYoungTableau μ} {d : Fin N →₀ ℕ}

@@ -10,6 +10,7 @@ public import Mathlib.Data.Finsupp.Multiset
 public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Enumerative.Partition.Conjugate
 public import TauCeti.Combinatorics.Young.SemistandardTableau
+import TauCeti.Combinatorics.Young.Diagram
 
 /-!
 # Kostka numbers
@@ -43,6 +44,8 @@ highest-weight tableau `SemistandardYoungTableau.highestWeight μ` is `μ.rowLen
 
 ## Main results
 
+* `SemistandardYoungTableau.content_le_rowLen_zero`: each letter occurs at most `μ.rowLen 0` times
+  in a semistandard tableau of shape `μ`.
 * `SemistandardYoungTableau.sum_content_le_sum_take_rowLens`: the partial sums of the
   content of a tableau of shape `μ` are bounded by those of the row lengths of `μ`.
 * `SemistandardYoungTableau.eq_highestWeight_of_content_eq_rowLen`: a tableau of shape `μ`
@@ -75,6 +78,26 @@ theorem content_apply (T : _root_.SemistandardYoungTableau μ) (i : ℕ) :
     content T i = (μ.cells.filter fun c => T c.1 c.2 = i).card := by
   rw [content, Multiset.toFinsupp_apply, Multiset.count_map]
   simp [Finset.card, Finset.filter_val, eq_comm]
+
+/-- Each letter occurs at most `μ.rowLen 0` times in a semistandard tableau of shape `μ` (at most
+once in each column). -/
+theorem content_le_rowLen_zero (T : _root_.SemistandardYoungTableau μ) (i : ℕ) :
+    content T i ≤ μ.rowLen 0 := by
+  rw [content_apply, ← Finset.card_range (μ.rowLen 0)]
+  refine Finset.card_le_card_of_injOn Prod.snd ?_ ?_
+  · rintro ⟨r, c⟩ hc
+    rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc
+    exact Finset.mem_coe.mpr (Finset.mem_range.mpr
+      (YoungDiagram.snd_lt_of_rowLen_zero_le_of_mem le_rfl hc.left))
+  · rintro ⟨r₁, c₁⟩ hc₁ ⟨r₂, c₂⟩ hc₂ hcol
+    dsimp only at hcol; subst hcol
+    rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc₁ hc₂
+    refine Prod.ext (by_contra fun hne ↦ ?_) rfl
+    rcases lt_or_gt_of_ne hne with hlt | hgt
+    · have hc := T.col_strict hlt hc₂.left
+      rw [hc₁.right, hc₂.right] at hc; exact lt_irrefl _ hc
+    · have hc := T.col_strict hgt hc₁.left
+      rw [hc₁.right, hc₂.right] at hc; exact lt_irrefl _ hc
 
 /-- The support of the content of a tableau is the set of entries it uses. -/
 @[simp]
