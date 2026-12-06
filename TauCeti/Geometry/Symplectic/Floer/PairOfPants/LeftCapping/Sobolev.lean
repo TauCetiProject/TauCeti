@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Exchange.Sobolev
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.Domain
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping.SemiFredholm
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.Complex.EquivRealProd
@@ -35,7 +36,9 @@ finite-dimensional kernel and closed range, as
   the output end recentred at `c ∈ [0, 1]`, it dominates the weights `|w - 1|²` and `|w - c|²` of
   the ends: `|w - 1|² ≤ 5 ρ⁻¹` and `|w - c|² ≤ 8 ρ⁻¹`
   (`TauCeti.Floer.norm_sub_one_sq_le_inv_cappedCylindricalWeight`,
-  `TauCeti.Floer.norm_sub_sq_le_inv_cappedCylindricalWeight`).
+  `TauCeti.Floer.norm_sub_sq_le_inv_cappedCylindricalWeight`). There `ρ⁻¹` is also at most the
+  Jacobian of the chart of the end
+  (`TauCeti.Floer.inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart`).
 * **Comparing the energies.** For `T ≥ 1`, the capped surface is covered by the compact set
   `S_T ∪ {|w| ≤ 1/4}` and the bands `(T, ∞) × [0, 1)` of the input end at `1` and of the output
   end, read in the positive end charts `φ'_q`: the band of the end at `0` lies in the disc
@@ -218,6 +221,47 @@ theorem inv_sqrt_cappedCylindricalWeight_le_norm_sub_one {z : ℝ × ℝ}
   rw [← Real.sqrt_inv, Real.sqrt_le_left (norm_nonneg _)]
   refine (inv_anti₀ (inv_pos.2 hpos) hle).trans ?_
   rw [inv_inv, Complex.normSq_eq_norm_sq]
+
+/-- Beyond the height `0` of either end, the inverse of the cylindrical weight `ρ` of the capped
+surface is at most the Jacobian of the chart of that end, for `c ∈ [0, 1]`. On the input end the
+Jacobian is `4π² |z - 1|² ≥ |z - 1|² ≥ ρ⁻¹`. On the output end it is `4π² |z - c|²`, and there
+`|z - c| ≥ 2`, so `ρ⁻¹ ≤ max (|z|², 1/4) ≤ (|z - c| + 1)² ≤ 4π² |z - c|²`. -/
+theorem inv_cappedCylindricalWeight_le_det_fderiv_cappedEndChart {c : ℝ} (hc₀ : 0 ≤ c)
+    (hc₁ : c ≤ 1) (e : Bool) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    (cappedCylindricalWeight (cappedEndChart c e ζ))⁻¹ ≤
+      (fderiv ℝ (cappedEndChart c e) ζ).det := by
+  have hπ : 4 ≤ 4 * π ^ 2 := by nlinarith [Real.two_le_pi]
+  cases e
+  · rw [cappedEndChart_false, fderiv_add_const, det_fderiv_positiveEndChart, endCenter_inf,
+      sub_zero]
+    set p := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)
+    have hp := norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
+    rw [Prod.mk.eta] at hp
+    have hp2 : 2 ≤ ‖p‖ := by
+      rw [hp]
+      nlinarith [Real.one_le_exp (by positivity : 0 ≤ 2 * π * ζ.1)]
+    set y := Complex.equivRealProdCLM.symm (positiveEndChart inf ζ + (c, 0))
+    have hy : y = p + c := TauCeti.Complex.equivRealProdCLM_symm_add_prodMk_zero _ _
+    have hyle : ‖y‖ ≤ ‖p‖ + 1 := by
+      rw [hy]
+      refine (norm_add_le _ _).trans ?_
+      rw [Complex.norm_real, Real.norm_of_nonneg hc₀]
+      linarith
+    have hA : 0 < max (Complex.normSq y) (1 / 4) := lt_max_of_lt_right (by norm_num)
+    have hle : (max (Complex.normSq y) (1 / 4))⁻¹ ≤
+        cappedCylindricalWeight (positiveEndChart inf ζ + (c, 0)) := by
+      rw [cappedCylindricalWeight_apply]
+      exact le_add_of_nonneg_right (inv_nonneg.2 (Complex.normSq_nonneg _))
+    refine (inv_anti₀ (inv_pos.2 hA) hle).trans ?_
+    rw [inv_inv, Complex.normSq_eq_norm_sq]
+    have hy2 : ‖y‖ ^ 2 ≤ (‖p‖ + 1) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hyle 2
+    refine max_le ?_ ?_ <;> nlinarith [norm_nonneg p]
+  · rw [cappedEndChart_true, det_fderiv_positiveEndChart, endCenter_one]
+    have hz : Complex.equivRealProdCLM.symm (positiveEndChart one ζ) ≠ 1 := by
+      simpa [endCenter_one] using equivRealProdCLM_symm_positiveEndChart_ne_endCenter one ζ
+    have h := inv_sqrt_cappedCylindricalWeight_le_norm_sub_one hz
+    rw [← Real.sqrt_inv, Real.sqrt_le_left (norm_nonneg _)] at h
+    nlinarith [sq_nonneg ‖Complex.equivRealProdCLM.symm (positiveEndChart one ζ) - 1‖]
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
