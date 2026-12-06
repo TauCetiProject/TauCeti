@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Completeness
 public import Mathlib.RingTheory.Flat.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.BaseChange
 public import TauCeti.RingTheory.AdicCompletion.AlgHom
+public import TauCeti.RingTheory.Ideal.Maps
 
 import Mathlib.RingTheory.AdicCompletion.Algebra
 import Mathlib.RingTheory.AdicCompletion.LocalRing
@@ -28,11 +29,12 @@ endofunctor `CommAlgCat.adicCompletion R I` on `CommAlgCat R` sending `A` to
 (`CommAlgCat.adicCompletionAdj`).
 
 For an `R`-algebra `S` and `J = I.map (algebraMap R S)`, completed base change
-`A ↦ (S ⊗[R] A)^∧` (`CommAlgCat.completedExtendScalars`) is left adjoint to restriction of scalars
-`CommAlgCat.AdicCompleteAlg.restrictScalars` (`CommAlgCat.completedExtendRestrictScalarsAdj`), and
-when `I = Ideal.span {a}` and `S` is flat over `R`, it preserves `IsSMulRegular _ a`
-(`CommAlgCat.isSMulRegular_adicCompletion_extendScalars` and
-`CommAlgCat.isSMulRegular_completedExtendScalars_obj`).
+`A ↦ (S ⊗[R] A)^∧` (`CommAlgCat.completedExtendScalars`) is defined on all of `CommAlgCat R` and
+is left adjoint to restriction of scalars (`CommAlgCat.completedExtendRestrictScalarsAdj`), with
+the restricted adjunction on `AdicCompleteAlg` (`CommAlgCat.AdicCompleteAlg.completedExtendScalars`,
+`CommAlgCat.AdicCompleteAlg.completedExtendRestrictScalarsAdj`) derived directly. When
+`I = Ideal.span {a}` and `S` is flat over `R`, completed base change preserves `IsSMulRegular _ a`
+(`CommAlgCat.isSMulRegular_completedExtendScalars_obj`).
 
 ## Provenance
 
@@ -49,15 +51,6 @@ open CategoryTheory
 open scoped TensorProduct
 
 universe u v w
-
-/-- An `R`-algebra homomorphism `f : A →ₐ[R] B` carries the extension of an ideal `I : Ideal R`
-to `A` into the extension of `I` to `B`. -/
-theorem Ideal.map_algebraMap_le_comap {R A B : Type*} [CommSemiring R] [CommSemiring A]
-    [CommSemiring B] [Algebra R A] [Algebra R B] (I : Ideal R) (f : A →ₐ[R] B) :
-    I.map (algebraMap R A) ≤ (I.map (algebraMap R B)).comap f :=
-  Ideal.map_le_iff_le_comap.mpr fun r hr ↦ by
-    simpa only [Ideal.mem_comap, RingHom.coe_coe, AlgHom.commutes] using
-      Ideal.mem_map_of_mem _ hr
 
 namespace CommAlgCat
 
@@ -97,17 +90,20 @@ theorem adicCompletionOf_app_hom (A : CommAlgCat.{w} R) (x : A) :
       AdicCompletion.of (I.map (algebraMap R A)) A x :=
   (rfl)
 
+/-- Extending `I : Ideal R` to `AdicCompletion (I.map (algebraMap R A)) A` agrees with extending
+`I.map (algebraMap R A)` along `algebraMap A _`. -/
+theorem map_algebraMap_adicCompletion (A : CommAlgCat.{w} R) :
+    I.map (algebraMap R (AdicCompletion (I.map (algebraMap R A)) A)) =
+      (I.map (algebraMap R A)).map (algebraMap A (AdicCompletion (I.map (algebraMap R A)) A)) := by
+  rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+
 /-- For a finitely generated ideal `I : Ideal R`, the `I`-adic completion of `A` is complete for the
 extended ideal `I.map (algebraMap R A^∧)`. -/
 theorem isAdicComplete_adicCompletion (hI : I.FG) (A : CommAlgCat.{w} R) :
     IsAdicComplete (I.map (algebraMap R ((adicCompletion.{u, w} R I).obj A)))
       ((adicCompletion.{u, w} R I).obj A) := by
-  let I_A : Ideal A := I.map (algebraMap R A)
-  have hmap : I.map (algebraMap R (AdicCompletion I_A A)) =
-      I_A.map (algebraMap A (AdicCompletion I_A A)) := by
-    rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
-  rw [hmap]
-  exact AdicCompletion.isAdicComplete_self I_A (hI.map _)
+  rw [map_algebraMap_adicCompletion]
+  exact AdicCompletion.isAdicComplete_self (I.map (algebraMap R A)) (hI.map _)
 
 /-- Universal property of `I`-adic completion: for finitely generated `I` and `I`-adically complete
 `B`, precomposition with `A ⟶ A^∧` gives `(A^∧ ⟶ B) ≃ (A ⟶ B)`. -/
@@ -122,9 +118,9 @@ noncomputable def adicCompletionHomEquiv (hI : I.FG) (A B : CommAlgCat.{w} R)
     apply hom_ext; apply AlgHom.toRingHom_injective
     refine AdicCompletion.ringHom_ext (J := I.map (algebraMap R B))
       (hI.map (algebraMap R A)) ?_ ?_ ?_
-    · rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+    · rw [← map_algebraMap_adicCompletion]
       exact Ideal.map_algebraMap_le_comap I _
-    · rw [Ideal.map_map, ← IsScalarTower.algebraMap_eq]
+    · rw [← map_algebraMap_adicCompletion]
       exact Ideal.map_algebraMap_le_comap I _
     · ext x
       simp only [RingHom.comp_apply, RingHom.coe_coe, hom_comp, AlgHom.comp_apply,
@@ -221,6 +217,50 @@ section CompletedBaseChange
 
 variable (R : Type u) (S : Type v) [CommRing R] [CommRing S] [Algebra R S] (I : Ideal R)
 
+/-- Completed base change `A ↦ (S ⊗[R] A)^∧` from all of `CommAlgCat R` to
+`AdicCompleteAlg S (I.map (algebraMap R S))`. -/
+noncomputable abbrev completedExtendScalars (hI : I.FG) :
+    CommAlgCat.{max v w} R ⥤ AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)) :=
+  extendScalars.{u, v, max v w} R S ⋙
+    adicCompletionToComplete.{v, max v w} S (I.map (algebraMap R S)) (hI.map _)
+
+/-- Underlying object of `completedExtendScalars`. -/
+@[simp]
+theorem completedExtendScalars_obj_obj (hI : I.FG) (A : CommAlgCat.{max v w} R) :
+    ((completedExtendScalars.{u, v, w} R S I hI).obj A).obj =
+      (adicCompletion.{v, max v w} S (I.map (algebraMap R S))).obj
+        ((extendScalars.{u, v, max v w} R S).obj A) :=
+  (rfl)
+
+/-- Underlying morphism of `completedExtendScalars`. -/
+@[simp]
+theorem completedExtendScalars_map_hom (hI : I.FG) {A A' : CommAlgCat.{max v w} R} (f : A ⟶ A') :
+    ((completedExtendScalars.{u, v, w} R S I hI).map f).hom =
+      (adicCompletion.{v, max v w} S (I.map (algebraMap R S))).map
+        ((extendScalars.{u, v, max v w} R S).map f) :=
+  (rfl)
+
+/-- Completed base change `CommAlgCat R ⥤ AdicCompleteAlg S (I.map (algebraMap R S))` is left
+adjoint to the forgetful-and-restrict-scalars functor. -/
+noncomputable def completedExtendRestrictScalarsAdj (hI : I.FG) :
+    completedExtendScalars.{u, v, w} R S I hI ⊣
+      (ObjectProperty.ι _ ⋙ CommAlgCat.restrictScalars (algebraMap R S)) :=
+  (extendRestrictScalarsAdj.{u, v, max v w} R S).comp
+    (adicCompletionAdj.{v, max v w} S (I.map (algebraMap R S)) (hI.map _))
+
+/-- Element-level evaluation of the hom-set equivalence of `completedExtendRestrictScalarsAdj`. -/
+@[simp]
+theorem completedExtendRestrictScalarsAdj_homEquiv_apply_hom (hI : I.FG)
+    (A : CommAlgCat.{max v w} R)
+    (B : AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)))
+    (f : (completedExtendScalars.{u, v, w} R S I hI).obj A ⟶ B) (x : A) :
+    ((completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B f).hom x =
+      f.hom.hom (AdicCompletion.of _ _ (1 ⊗ₜ[R] x)) := by
+  simp only [completedExtendRestrictScalarsAdj, Adjunction.comp_homEquiv, Equiv.trans_apply,
+    extendRestrictScalarsAdj_homEquiv]
+  rw [extendScalarsHomEquiv_apply, adicCompletionAdj_homEquiv_apply, hom_comp, AlgHom.comp_apply,
+    adicCompletionOf_app_hom]
+
 /-- Restriction of scalars along `R → S` carries `I.map (algebraMap R S)`-adically complete
 `S`-algebras to `I`-adically complete `R`-algebras. -/
 noncomputable abbrev AdicCompleteAlg.restrictScalars :
@@ -250,29 +290,34 @@ theorem AdicCompleteAlg.restrictScalars_map_hom
       (CommAlgCat.restrictScalars (algebraMap R S)).map f.hom :=
   (rfl)
 
-/-- Completed base change `A ↦ (S ⊗[R] A)^∧` on adically complete algebras. -/
-noncomputable abbrev completedExtendScalars (hI : I.FG) :
+/-- Completed base change `A ↦ (S ⊗[R] A)^∧` restricted to adically complete algebras. -/
+noncomputable abbrev AdicCompleteAlg.completedExtendScalars (hI : I.FG) :
     AdicCompleteAlg.{u, max v w} R I ⥤
       AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)) :=
-  ObjectProperty.ι _ ⋙ extendScalars.{u, v, max v w} R S ⋙
-    adicCompletionToComplete.{v, max v w} S (I.map (algebraMap R S)) (hI.map _)
+  ObjectProperty.ι _ ⋙ CommAlgCat.completedExtendScalars.{u, v, w} R S I hI
 
-/-- Underlying object of `completedExtendScalars`. -/
+/-- Underlying object of `AdicCompleteAlg.completedExtendScalars`. -/
 @[simp]
-theorem completedExtendScalars_obj_obj (hI : I.FG)
+theorem AdicCompleteAlg.completedExtendScalars_obj_obj (hI : I.FG)
     (A : AdicCompleteAlg.{u, max v w} R I) :
-    ((completedExtendScalars.{u, v, w} R S I hI).obj A).obj =
-      (adicCompletion.{v, max v w} S (I.map (algebraMap R S))).obj
-        ((extendScalars.{u, v, max v w} R S).obj A.obj) :=
+    ((AdicCompleteAlg.completedExtendScalars.{u, v, w} R S I hI).obj A).obj =
+      ((CommAlgCat.completedExtendScalars.{u, v, w} R S I hI).obj A.obj).obj :=
+  (rfl)
+
+/-- Underlying morphism of `AdicCompleteAlg.completedExtendScalars`. -/
+@[simp]
+theorem AdicCompleteAlg.completedExtendScalars_map_hom (hI : I.FG)
+    {A A' : AdicCompleteAlg.{u, max v w} R I} (f : A ⟶ A') :
+    ((AdicCompleteAlg.completedExtendScalars.{u, v, w} R S I hI).map f).hom =
+      ((CommAlgCat.completedExtendScalars.{u, v, w} R S I hI).map f.hom).hom :=
   (rfl)
 
 /-- Completed base change is left adjoint to restriction of scalars on adically complete
 commutative algebras. -/
-noncomputable def completedExtendRestrictScalarsAdj (hI : I.FG) :
-    completedExtendScalars.{u, v, w} R S I hI ⊣
+noncomputable def AdicCompleteAlg.completedExtendRestrictScalarsAdj (hI : I.FG) :
+    AdicCompleteAlg.completedExtendScalars.{u, v, w} R S I hI ⊣
       AdicCompleteAlg.restrictScalars.{u, v, max v w} R S I :=
-  let adj := (extendRestrictScalarsAdj.{u, v, max v w} R S).comp
-    (adicCompletionAdj.{v, max v w} S (I.map (algebraMap R S)) (hI.map _))
+  let adj := CommAlgCat.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI
   Adjunction.mkOfHomEquiv
     { homEquiv := fun A B ↦
         { toFun := fun f ↦ ObjectProperty.homMk (adj.homEquiv A.obj B f)
@@ -283,28 +328,24 @@ noncomputable def completedExtendRestrictScalarsAdj (hI : I.FG) :
       homEquiv_naturality_right := fun f g ↦
         InducedCategory.hom_ext (adj.homEquiv_naturality_right f g) }
 
-/-- Element-level evaluation of the hom-set equivalence of `completedExtendRestrictScalarsAdj`. -/
+/-- Element-level evaluation of the hom-set equivalence of
+`AdicCompleteAlg.completedExtendRestrictScalarsAdj`. -/
 @[simp]
-theorem completedExtendRestrictScalarsAdj_homEquiv_apply_hom (hI : I.FG)
+theorem AdicCompleteAlg.completedExtendRestrictScalarsAdj_homEquiv_apply_hom (hI : I.FG)
     (A : AdicCompleteAlg.{u, max v w} R I)
     (B : AdicCompleteAlg.{v, max v w} S (I.map (algebraMap R S)))
-    (f : (completedExtendScalars.{u, v, w} R S I hI).obj A ⟶ B) (x : A.obj) :
-    (((completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B f).hom).hom x =
-      f.hom.hom (AdicCompletion.of _ _ (1 ⊗ₜ[R] x)) := by
-  simp only [completedExtendRestrictScalarsAdj, Adjunction.mkOfHomEquiv_homEquiv,
-    Equiv.coe_fn_mk, ObjectProperty.homMk_hom, Adjunction.comp_homEquiv, Equiv.trans_apply,
-    extendRestrictScalarsAdj_homEquiv]
-  rw [extendScalarsHomEquiv_apply, adicCompletionAdj_homEquiv_apply, hom_comp, AlgHom.comp_apply,
-    adicCompletionOf_app_hom]
-  rfl
+    (f : (AdicCompleteAlg.completedExtendScalars.{u, v, w} R S I hI).obj A ⟶ B) (x : A.obj) :
+    (((AdicCompleteAlg.completedExtendRestrictScalarsAdj.{u, v, w} R S I hI).homEquiv A B f).hom
+      ).hom x = f.hom.hom (AdicCompletion.of _ _ (1 ⊗ₜ[R] x)) :=
+  CommAlgCat.completedExtendRestrictScalarsAdj_homEquiv_apply_hom R S I hI A.obj B f x
 
 /-- Over a flat `R`-algebra `S`, completed base change `A ↦ (S ⊗[R] A)^∧` for a principal ideal
 `(a)` preserves `a`-torsion-freeness for any `A : CommAlgCat R`. -/
-theorem isSMulRegular_adicCompletion_extendScalars [Module.Flat R S] (a : R)
+theorem isSMulRegular_completedExtendScalars_obj [Module.Flat R S] (a : R)
     (A : CommAlgCat.{max v w} R) (hA : IsSMulRegular A a) :
     IsSMulRegular
-      ((adicCompletion.{v, max v w} S ((Ideal.span {a}).map (algebraMap R S))).obj
-        ((extendScalars.{u, v, max v w} R S).obj A))
+      ((completedExtendScalars.{u, v, w} R S (Ideal.span {a}) (Submodule.fg_span_singleton a)).obj
+        A).obj
       (algebraMap R S a) := by
   let a' : S ⊗[R] A := algebraMap S (S ⊗[R] A) (algebraMap R S a)
   have hspan : ((Ideal.span {a}).map (algebraMap R S)).map
@@ -321,16 +362,6 @@ theorem isSMulRegular_adicCompletion_extendScalars [Module.Flat R S] (a : R)
     rw [hspan]
     exact (isSMulRegular_algebraMap_iff (A := S ⊗[R] A)).mp hcpl
   exact hgoal
-
-/-- Over a flat `R`-algebra `S`, `completedExtendScalars` for a principal ideal `(a)` preserves
-`a`-torsion-freeness on `AdicCompleteAlg R (Ideal.span {a})`. -/
-theorem isSMulRegular_completedExtendScalars_obj [Module.Flat R S] (a : R)
-    (A : AdicCompleteAlg.{u, max v w} R (Ideal.span {a})) (hA : IsSMulRegular A.obj a) :
-    IsSMulRegular
-      ((completedExtendScalars.{u, v, w} R S (Ideal.span {a}) (Submodule.fg_span_singleton a)).obj
-        A).obj
-      (algebraMap R S a) :=
-  isSMulRegular_adicCompletion_extendScalars R S a A.obj hA
 
 end CompletedBaseChange
 
