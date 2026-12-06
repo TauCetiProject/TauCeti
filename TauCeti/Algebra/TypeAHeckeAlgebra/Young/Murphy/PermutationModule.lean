@@ -113,33 +113,6 @@ theorem youngPermutationModuleToMurphyCellModule_apply (x : youngPermutationModu
         (StandardYoungTableau.rowSuperstandard _) x :=
   (rfl)
 
-/-- The Murphy element `m_(s t^p)` of a standard tableau `s` with the row-reading tableau lies in
-`M^p`. -/
-theorem murphyFamily_rowSuperstandard_mem_youngPermutationModule
-    (s : StandardYoungTableau (ofPartition p)) :
-    murphyFamily (R := R) q n ⟨p, s, StandardYoungTableau.rowSuperstandard _⟩ ∈
-      youngPermutationModule q p := by
-  rw [murphyFamily_apply, StandardYoungTableau.toRowStandard_rowSuperstandard,
-    murphyElement_rowSuperstandard_right]
-  exact cast_youngPermutationModuleBasis_mem_youngPermutationModule q p s.toRowStandard
-
-/-- The quotient map `M^p → S^p` sends the Murphy element `m_(s t^p)` of a standard tableau `s`
-to the standard basis vector of `s`. -/
-@[simp]
-theorem youngPermutationModuleToMurphyCellModule_murphyFamily
-    (s : StandardYoungTableau (ofPartition p)) :
-    youngPermutationModuleToMurphyCellModule q p
-        ⟨_, murphyFamily_rowSuperstandard_mem_youngPermutationModule q p s⟩ =
-      (murphyCellularBasis (R := R) q n).cellBasis (toDual p) s := by
-  have hb : murphyFamily q n ⟨p, s, StandardYoungTableau.rowSuperstandard _⟩ =
-      (murphyCellularBasis (R := R) q n).basis
-        ⟨toDual p, s, StandardYoungTableau.rowSuperstandard _⟩ :=
-    (murphyCellularBasis_basis q n (toDual p) s _).symm
-  rw [youngPermutationModuleToMurphyCellModule_apply]
-  dsimp only
-  rw [hb]
-  exact (murphyCellularBasis q n).toCellModule_basis (toDual p) s _
-
 /-- The quotient map `M^p → S^p` sends the Young symmetrizer `x_p` to the standard basis vector of
 the row-reading tableau. -/
 @[simp]
@@ -152,6 +125,47 @@ theorem youngPermutationModuleToMurphyCellModule_youngRowSymmetrizer :
   -- The cell `toDual p` has `ofDual (toDual p) = p` by definition of the order dual.
   exact congrArg _ (murphyCellularBasis_basis_rowSuperstandard q n (toDual p)).symm
 
+/-! ### The images of the Dipper–James vectors -/
+
+/-- The vector `v_u` of the Specht module `S^p` of a row-standard tableau `u`: the image under the
+quotient map `M^p → S^p` of the Dipper–James basis vector `m_u = T_(d(u)) x_p`
+(`TauCeti.TypeAHeckeAlgebra.youngPermutationModuleBasis`), which is Murphy's element `m_(u t^p)`
+(`TauCeti.TypeAHeckeAlgebra.murphyElement_rowSuperstandard_right`). For standard `u` it is the
+standard basis vector of `u` (`TauCeti.TypeAHeckeAlgebra.murphyCellModuleVector_toRowStandard`);
+for the other `u` it is the straightened combination of standard basis vectors. -/
+noncomputable def murphyCellModuleVector (u : RowStandardTableau (ofPartition p)) :
+    (murphyCellularBasis (R := R) q n).CellModule (toDual p) :=
+  youngPermutationModuleToMurphyCellModule q p
+    ⟨_, cast_youngPermutationModuleBasis_mem_youngPermutationModule q p u⟩
+
+/-- Unfolding equation for `murphyCellModuleVector`. -/
+theorem murphyCellModuleVector_def (u : RowStandardTableau (ofPartition p)) :
+    murphyCellModuleVector (R := R) q p u =
+      youngPermutationModuleToMurphyCellModule q p
+        ⟨_, cast_youngPermutationModuleBasis_mem_youngPermutationModule q p u⟩ :=
+  (rfl)
+
+/-- For a standard tableau `s`, the vector `v_s` is the standard basis vector of `s`. -/
+@[simp]
+theorem murphyCellModuleVector_toRowStandard (s : StandardYoungTableau (ofPartition p)) :
+    murphyCellModuleVector (R := R) q p s.toRowStandard =
+      (murphyCellularBasis q n).cellBasis (toDual p) s := by
+  have hm : AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) (card_ofPartition p)
+        (youngPermutationModuleBasis q (ofPartition p) s.toRowStandard) =
+      murphyFamily q n ⟨p, s, StandardYoungTableau.rowSuperstandard _⟩ := by
+    rw [murphyFamily_apply, StandardYoungTableau.toRowStandard_rowSuperstandard,
+      murphyElement_rowSuperstandard_right]
+  have hb : murphyFamily q n ⟨p, s, StandardYoungTableau.rowSuperstandard _⟩ =
+      (murphyCellularBasis (R := R) q n).basis
+        ⟨toDual p, s, StandardYoungTableau.rowSuperstandard _⟩ :=
+    (murphyCellularBasis_basis q n (toDual p) s _).symm
+  rw [murphyCellModuleVector_def, youngPermutationModuleToMurphyCellModule_apply]
+  dsimp only
+  rw [hm, hb]
+  exact (murphyCellularBasis q n).toCellModule_basis (toDual p) s _
+
+/-! ### Surjectivity and kernel of the quotient map -/
+
 /-- The quotient map `M^p → S^p` is surjective. -/
 theorem youngPermutationModuleToMurphyCellModule_surjective :
     Function.Surjective (youngPermutationModuleToMurphyCellModule (R := R) q p) := by
@@ -159,7 +173,7 @@ theorem youngPermutationModuleToMurphyCellModule_surjective :
     ← Submodule.restrictScalars_eq_top_iff R (TypeAHeckeAlgebra R q n), eq_top_iff,
     ← ((murphyCellularBasis (R := R) q n).cellBasis (toDual p)).span_eq, Submodule.span_le]
   rintro _ ⟨s, rfl⟩
-  exact ⟨_, youngPermutationModuleToMurphyCellModule_murphyFamily q p s⟩
+  exact ⟨_, murphyCellModuleVector_toRowStandard q p s⟩
 
 /-- **The kernel of the quotient map** `M^p → S^p` is `M^p ∩ H^(>p)`: an element of `M^p` maps
 to zero exactly when it lies in the two-sided ideal generated by the Young symmetrizers of the
@@ -218,35 +232,7 @@ theorem span_singleton_cellBasis_rowSuperstandard_eq_top :
   rw [hx, map_smul, youngPermutationModuleToMurphyCellModule_youngRowSymmetrizer]
   exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _)
 
-/-! ### The images of the Dipper–James vectors -/
-
-/-- The vector `v_u` of the Specht module `S^p` of a row-standard tableau `u`: the image under the
-quotient map `M^p → S^p` of the Dipper–James basis vector `m_u = T_(d(u)) x_p`
-(`TauCeti.TypeAHeckeAlgebra.youngPermutationModuleBasis`), which is Murphy's element `m_(u t^p)`
-(`TauCeti.TypeAHeckeAlgebra.murphyElement_rowSuperstandard_right`). For standard `u` it is the
-standard basis vector of `u` (`TauCeti.TypeAHeckeAlgebra.murphyCellModuleVector_toRowStandard`);
-for the other `u` it is the straightened combination of standard basis vectors. -/
-noncomputable def murphyCellModuleVector (u : RowStandardTableau (ofPartition p)) :
-    (murphyCellularBasis (R := R) q n).CellModule (toDual p) :=
-  youngPermutationModuleToMurphyCellModule q p
-    ⟨_, cast_youngPermutationModuleBasis_mem_youngPermutationModule q p u⟩
-
-/-- Unfolding equation for `murphyCellModuleVector`. -/
-theorem murphyCellModuleVector_def (u : RowStandardTableau (ofPartition p)) :
-    murphyCellModuleVector (R := R) q p u =
-      youngPermutationModuleToMurphyCellModule q p
-        ⟨_, cast_youngPermutationModuleBasis_mem_youngPermutationModule q p u⟩ :=
-  (rfl)
-
-/-- For a standard tableau `s`, the vector `v_s` is the standard basis vector of `s`. -/
-@[simp]
-theorem murphyCellModuleVector_toRowStandard (s : StandardYoungTableau (ofPartition p)) :
-    murphyCellModuleVector (R := R) q p s.toRowStandard =
-      (murphyCellularBasis q n).cellBasis (toDual p) s := by
-  rw [← youngPermutationModuleToMurphyCellModule_murphyFamily, murphyCellModuleVector_def]
-  congr 2
-  rw [murphyFamily_apply, StandardYoungTableau.toRowStandard_rowSuperstandard,
-    murphyElement_rowSuperstandard_right]
+/-! ### The vectors `v_u` as translates and the generator action -/
 
 /-- The vector `v_(t^p)` of the row-reading tableau is the standard basis vector of `t^p`. -/
 @[simp]
