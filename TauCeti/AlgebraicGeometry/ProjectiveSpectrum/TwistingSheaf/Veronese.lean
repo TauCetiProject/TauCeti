@@ -263,22 +263,20 @@ theorem comap_comapVeronese_comap_eq
   let := ProjectiveSpectrum.isPrime ((veroneseIso 𝒜₁ d).inv (ProjectiveSpectrum.comap r hr z.val))
   let := ProjectiveSpectrum.isPrime ((veroneseIso 𝒜₂ d).inv z.val)
   simp only [comap_apply, comapVeronese_apply]
+  -- The section formulas use scheme points, while `localizationsMap_def` uses projective
+  -- spectrum points. `erw` identifies these carriers at this boundary; ordinary `rw` does not.
   erw [localizationsMap_def r hr z.val, localizationsMap_def ψ₁ hψ₁ _,
     localizationsMap_def ψ₂ hψ₂ _, localizationsMap_def r' hr' _]
-  -- Pointwise composition also handles the degree-rescaling Veronese inclusions.
-  have hcomp {R S T : Type u} [CommRing R] [CommRing S] [CommRing T]
-      (I : Ideal R) [I.IsPrime] (J : Ideal S) [J.IsPrime] (K : Ideal T) [K.IsPrime]
-      (f : R →+* S) (hf : I = J.comap f) (g : S →+* T) (hg : J = K.comap g)
-      (x : Localization.AtPrime I) :
-      Localization.localRingHom J K g hg (Localization.localRingHom I J f hf x) =
-        Localization.localRingHom I K (g.comp f)
-          (by rw [hf, hg, Ideal.comap_comap]) x :=
-    (DFunLike.congr_fun (Localization.localRingHom_comp I J K f hf g hg) x).symm
-  -- `erw` identifies the scheme carriers with projective spectra only at this boundary.
-  erw [hcomp _ _ _ (veronese 𝒜₁ d).val.toRingHom _ r.toRingHom _ _,
-    hcomp _ _ _ ψ₁.toRingHom rfl (r.toRingHom.comp (veronese 𝒜₁ d).val.toRingHom) _ _,
-    hcomp _ _ _ ψ₂.toRingHom rfl (veronese 𝒜₂ d).val.toRingHom _ _,
-    hcomp _ _ _ r'.toRingHom rfl ((veronese 𝒜₂ d).val.toRingHom.comp ψ₂.toRingHom) _ _]
+  simp only [← RingHom.comp_apply]
+  -- Compose the localization homomorphisms using Mathlib's API; `erw` also identifies
+  -- the scheme-point and projective-spectrum presentations in the prime-ideal instances.
+  erw [← Localization.localRingHom_comp _ _ _ ψ₁.toRingHom rfl
+      (veronese 𝒜₁ d).val.toRingHom _,
+    ← Localization.localRingHom_comp _ _ _
+      ((veronese 𝒜₁ d).val.toRingHom.comp ψ₁.toRingHom) _ r.toRingHom _,
+    ← Localization.localRingHom_comp _ _ _ r'.toRingHom rfl ψ₂.toRingHom rfl,
+    ← Localization.localRingHom_comp _ _ _ (ψ₂.toRingHom.comp r'.toRingHom) _
+      (veronese 𝒜₂ d).val.toRingHom _]
   have ering : ((veronese 𝒜₂ d).val.toRingHom.comp ψ₂.toRingHom).comp r'.toRingHom =
       (r.toRingHom.comp (veronese 𝒜₁ d).val.toRingHom).comp ψ₁.toRingHom := by
     ext b

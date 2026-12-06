@@ -15,9 +15,6 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Localiz
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.LocalTriviality
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
 public import TauCeti.AlgebraicGeometry.RelativeProj.Basic
--- Proof-only: evaluate the transition maps on sections.
-import all TauCeti.AlgebraicGeometry.Modules.Gluing
-import all TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
 
 /-!
 # The twisting sheaves of a relative `Proj`
@@ -141,10 +138,14 @@ theorem relativeProjTwistingSheafGlueData_transition_app
           colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W)) =
       Proj.twistingSheaf.comap _ (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
         (A.colimit_ι_preimage_subset_comap_preimage i W) x := by
-  -- The transition is the section pullback followed by restriction along colimit coherence;
-  -- both operations evaluate at the same point of the source chart.
-  exact Proj.twistingSheaf.ext (𝒜 := A.gradedSectionsGrading U.toOpens) (n := n)
-    (U := colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W) fun _ ↦ rfl
+  -- The section is presented on the chart rather than on its pushforward; `erw` identifies
+  -- these section types and the exposed chart object of the gluing datum.
+  erw [ModulesGlueData.transition_app_apply]
+  simp only [relativeProjTwistingSheafGlueData_map]
+  erw [Proj.twistingSheafMap_app]
+  exact Proj.twistingSheaf.res_comap (A.restrictGradedSectionsGradedHom
+    ((toOpensFunctor X).map i)) (A.irrelevant_le_map_restrictGradedSections_toOpensFunctor i)
+    (fun _ h ↦ h) _ x
 
 /-- The **twisting sheaf `𝒪(n)` on the relative `Proj`** of a graded algebra `A` on `X` with
 quasi-coherent homogeneous components, glued from the twisting sheaves `𝒪(n)` of the charts

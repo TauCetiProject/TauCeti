@@ -9,10 +9,8 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Localiz
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Veronese
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf
 public import TauCeti.AlgebraicGeometry.RelativeProj.Veronese
--- Proof-only: the section formulas unfold the comparison maps of twisting sheaves, the Veronese
--- isomorphisms and the transition maps of glued modules.
-import all TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Functor
-import all TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Veronese
+-- The construction identifies the colimit and chart presentations of the relative Proj
+-- isomorphism and the glued module, including in the types of the comparison isomorphisms.
 import all TauCeti.AlgebraicGeometry.RelativeProj.Veronese
 import all TauCeti.AlgebraicGeometry.Modules.Gluing
 
@@ -126,10 +124,27 @@ theorem relativeProjVeroneseChartTwistingSheafIso_hom_app (U : X.Opens) (n : ℤ
     (A.relativeProjVeroneseChartTwistingSheafIso d U n).hom.app W s =
       Proj.twistingSheaf.comapVeronese hW
         (Proj.twistingSheaf.comap (A.veroneseSectionsGradedHom d U)
-          (A.irrelevant_le_map_veroneseSectionsGradedHom d U) (fun _ h ↦ h) s) :=
-  -- the coherence isomorphisms of pushforwards act on sections by identities and restrictions,
-  -- so both sides take the same values in the localizations
-  Proj.twistingSheaf.ext fun _ ↦ rfl
+          (A.irrelevant_le_map_veroneseSectionsGradedHom d U) (fun _ h ↦ h) s) := by
+  simp only [relativeProjVeroneseChartTwistingSheafIso, Iso.trans_hom, Iso.app_hom,
+    Functor.mapIso_hom,
+    asIso_hom, Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforward_map_app,
+    Scheme.Modules.pushforwardComp_hom_app_app, Scheme.Modules.pushforwardCongr_hom_app_app,
+    Scheme.Modules.pushforwardId_hom_app_app, Proj.twistingSheafMap_app,
+    Proj.veroneseTwistingSheafMap_app]
+  -- `simp` cannot remove the concrete-category coercions here: its implicit transparency
+  -- does not identify chart sections with pushforward sections. `change` only removes those
+  -- coercions after the public coherence formulas above have computed the morphisms.
+  change (Proj.twistingSheaf (A.gradedSectionsGrading U) (d * n)).presheaf.map _
+      ((Proj.twistingSheaf (A.gradedSectionsGrading U) (d * n)).presheaf.map _
+        (Proj.twistingSheaf.comapVeronese (𝒜 := A.gradedSectionsGrading U) (d := d)
+          (n := n) _
+          (Proj.twistingSheaf.comap (A.veroneseSectionsGradedHom d U)
+            (A.irrelevant_le_map_veroneseSectionsGradedHom d U) (fun _ h ↦ h) s))) = _
+  refine Proj.twistingSheaf.ext fun x ↦ ?_
+  erw [Proj.twistingSheaf.res_apply, Proj.twistingSheaf.res_apply,
+    Proj.twistingSheaf.comapVeronese_apply, Proj.twistingSheaf.comapVeronese_apply]
+  -- An inclusion of opens leaves the underlying point unchanged.
+  rfl
 
 variable [∀ n, (A.X n).IsQuasicoherent]
 
@@ -168,9 +183,34 @@ theorem relativeProjVeroneseTwistingSheafChartIso_hom_app (n : ℤ) (U : X.Affin
         (A.colimit_ι_preimage_eq_veroneseIso_inv_preimage d U W).le
         (Proj.twistingSheaf.comap (A.veroneseSectionsGradedHom d U.toOpens)
           (A.irrelevant_le_map_veroneseSectionsGradedHom d U.toOpens) (fun _ h ↦ h) t) := by
+  have he : (A.relativeProjVeroneseChartIso d U.toOpens).hom ⁻¹ᵁ
+        (colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W) =
+      colimit.ι (A.veronese d).relativeProjGluingData.functor U ⁻¹ᵁ
+        ((HasColimit.isoOfNatIso (A.relativeProjVeroneseFunctorIso d)).hom ⁻¹ᵁ W) := by
+    -- `erw` identifies the gluing functor's chart object with its projective spectrum.
+    erw [← Scheme.Hom.comp_preimage, ← Scheme.Hom.comp_preimage]
+    exact congrArg (fun f ↦ f ⁻¹ᵁ W)
+      (HasColimit.ι_isoOfNatIso_hom (A.relativeProjVeroneseFunctorIso d) U).symm
+  let s := (Proj.twistingSheaf ((A.veronese d).gradedSectionsGrading U.toOpens) n).presheaf.map
+    (eqToHom he).op t
+  have hW : colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W ≤
+      (Proj.veroneseIso (A.gradedSectionsGrading U.toOpens) d).inv ⁻¹ᵁ
+        (Proj.map (A.veroneseSectionsGradedHom d U.toOpens)
+          (A.irrelevant_le_map_veroneseSectionsGradedHom d U.toOpens) ⁻¹ᵁ
+            ((A.relativeProjVeroneseChartIso d U.toOpens).hom ⁻¹ᵁ
+              (colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W))) := by
+    erw [he]
+    exact (A.colimit_ι_preimage_eq_veroneseIso_inv_preimage d U W).le
+  have h := A.relativeProjVeroneseChartTwistingSheafIso_hom_app d U.toOpens n _ hW s
   refine Proj.twistingSheaf.ext (𝒜 := A.gradedSectionsGrading U.toOpens) (n := d * n)
     (U := colimit.ι A.relativeProjGluingData.functor U ⁻¹ᵁ W) fun x ↦ ?_
-  -- as for `relativeProjVeroneseChartTwistingSheafIso_hom_app`, both sides take the same values
+  -- Only the outer pushforward coherence is computed here; the chart morphism stays intact
+  -- so its characteristic equation applies without unfolding its construction.
+  refine (congrArg (fun s ↦ s.val x) h).trans ?_
+  dsimp only [s]
+  erw [Proj.twistingSheaf.comapVeronese_apply, Proj.twistingSheaf.comapVeronese_apply,
+    Proj.twistingSheaf.comap_apply, Proj.twistingSheaf.res_apply,
+    Proj.twistingSheaf.comap_apply]
   rfl
 
 /-- The chart components are compatible with the transition maps of the twisting sheaves of the
