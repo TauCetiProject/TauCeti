@@ -34,7 +34,9 @@ not be first countable, nets or filters cannot in general be replaced by sequenc
 Closure membership yields finite-vector approximation witnesses in the set (via
 `exists_mem_forall_norm_sub_apply_lt_of_toPointwiseConvergenceCLM_mem_closure_image` in
 `ContinuousLinearMap`). Every closed operator-norm ball is closed in the topology of pointwise
-convergence (`ContinuousLinearMap.isClosed_image_toPointwiseConvergenceCLM_closedBall`).
+convergence (`ContinuousLinearMap.isClosed_image_toPointwiseConvergenceCLM_closedBall`). An
+intertwining relation `a ∘L v i = v i ∘L b` passes to a pointwise limit of the maps `v i`
+(`ContinuousLinearMap.comp_eq_comp_of_tendsto`).
 -/
 
 public section
@@ -220,5 +222,16 @@ theorem isClosed_image_toPointwiseConvergenceCLM_closedBall (f₀ : E →SL[σ] 
     exact (congrFun hT x).trans (toPointwiseConvergenceCLM_apply_apply g x)
 
 end ClosedBall
+
+/-- An intertwining relation `a ∘L v i = v i ∘L b` along a filter passes to a pointwise limit `w`
+of the maps `v i`: `a ∘L w = w ∘L b`. -/
+theorem comp_eq_comp_of_tendsto {R E F ι : Type*} [Semiring R] [TopologicalSpace E]
+    [AddCommMonoid E] [Module R E] [TopologicalSpace F] [T2Space F] [AddCommMonoid F]
+    [Module R F] {l : Filter ι} [l.NeBot] {v : ι → E →L[R] F} {w : E →L[R] F} {a : F →L[R] F}
+    {b : E →L[R] E} (hw : ∀ x, Tendsto (fun i ↦ v i x) l (𝓝 (w x)))
+    (h : ∀ i, a ∘L v i = v i ∘L b) : a ∘L w = w ∘L b := by
+  ext x
+  refine tendsto_nhds_unique ((a.continuous.tendsto _).comp (hw x)) ?_
+  simpa only [Function.comp_def, ← comp_apply, h] using hw (b x)
 
 end ContinuousLinearMap
