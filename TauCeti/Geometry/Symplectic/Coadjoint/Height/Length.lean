@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.InvariantForm.RootPlane.Length
+public import TauCeti.Geometry.Lie.Subgroup.Weyl.RootPairing
 public import TauCeti.Geometry.Symplectic.Coadjoint.Height.Weyl
 import TauCeti.Geometry.Lie.Subgroup.Torus.Root.Reflection
+import TauCeti.LinearAlgebra.RootSystem.Weyl.ParabolicQuotient
 
 /-!
 # Morse indices of regular heights by the length function of the Weyl group
@@ -53,6 +55,18 @@ This file joins the two by realizing the abstract Weyl group of `P^∨` in the g
   indices `dim O_μ - 2 ℓ(w')` and `2 ℓ(w')`. The planes with `α_i(μ) = 0` belong to the
   stabilizer of `μ` and do not enter, so on a chamber wall the formula is the length formula on
   `W' / W'_μ`, not on the whole Weyl group.
+* **The index at every critical point.** For `G` connected, the comparison isomorphism composed
+  with the flip gives `N(T) / T ≃* W(P^∨)` with `w ↦ ρ(w)` on `𝔱`
+  (`TauCeti.Lie.IsMaximalTorus.flipWeylGroupMulEquiv`). For a decomposition of the derivation
+  model, transported to `GroupLieAlgebra I G` along `e` (`TauCeti.IsRootPlaneDecomposition.map`),
+  and `B'` the form on `GroupLieAlgebra I G` with `B' (e x) (e y) = B x y`, every `v ∈ W` then has
+  as `w'` the minimal representative of the coset of its image, with `w' μ = v μ`
+  (`RootPairing.minimalCosetRep_wallIndices_smul`). So the index of `f_X` at `[n_v]` plus `2 ℓ(w')`
+  is `dim O_μ = 2 #{i | α_i(μ) ≠ 0}` for `X` in the open dominant chamber, and it is `2 ℓ(w')`
+  for `X` in the open antidominant chamber: these are the two theorems of the same names as above
+  in the namespace `TauCeti.Lie.IsMaximalTorus`, with the orbit dimension from
+  `finrank_quotientModelSpace_stabilizer_coadjointRepresentation_eq_two_mul_card` in the namespace
+  `TauCeti.IsRootPlaneDecomposition`.
 
 ## Main results
 
@@ -69,6 +83,13 @@ In the namespace `TauCeti.IsRootPlaneDecomposition`:
   height in the open dominant chamber is `2 (#{i | α_i(μ) ≠ 0} - ℓ(w'))`.
 * `manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_length`: the index of a height
   in the open antidominant chamber is `2 ℓ(w')`.
+
+In the namespace `TauCeti.Lie.IsMaximalTorus`, for `G` connected and every `v ∈ N(T) / T`:
+
+* `manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_add_two_mul_length`: for `X` in the open
+  dominant chamber, the Morse index at `[n_v]` plus `2 ℓ(w')` is `dim O_μ`.
+* `manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_length`: for `X` in the open
+  antidominant chamber, the Morse index at `[n_v]` is `2 ℓ(w')`.
 
 ## References
 
@@ -295,3 +316,161 @@ theorem manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_length 
 end Index
 
 end TauCeti.IsRootPlaneDecomposition
+
+namespace TauCeti.Lie
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G] [T2Space G]
+  {T : Subgroup G} [IsMulCommutative T] {B : LinearMap.BilinForm ℝ (LeftInvariantDerivation I G)}
+  {B' : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)} {ι : Type*} [Finite ι]
+  {α : ι → Dual ℝ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule}
+  {V : ι → Submodule ℝ (LeftInvariantDerivation I G)} {J : (i : ι) → Module.End ℝ (V i)}
+
+local instance instFiniteDimensionalLeftInvariantDerivationLength :
+    FiniteDimensional ℝ (LeftInvariantDerivation I G) :=
+  finiteDimensional_leftInvariantDerivation BoundarylessManifold.isInteriorPoint
+
+/-- **The Morse index at a Weyl group point, read on the derivation model.** For a decomposition
+of the derivation model into root planes of dimension two over `𝔱`, the Morse index of the height
+`f_X` on the coadjoint orbit of `B' (e μ)` at the Weyl group point `[n_v]` counts the roots with
+`α_i(X) α_i(v μ) > 0`. -/
+private theorem manifoldMorseIndex_eq_two_mul_ncard
+    (hD : IsRootPlaneDecomposition B (lieSubalgebraOfSubgroup (I := I) T).toSubmodule α V J)
+    (hB' : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B')
+    (hBB' : ∀ x y, B' (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint x) (leftInvariantDerivationLieEquivGroupLieAlgebra
+        (I := I) (G := G) BoundarylessManifold.isInteriorPoint y) = B x y)
+    (hF : ∀ i, finrank ℝ (V i) = 2) (μ X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule)
+    (v : T.normalizerQuotient) :
+    manifoldMorseIndex
+        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
+          (B' (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint μ))))
+        (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap _ y
+          (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint X))
+        (normalizerQuotientToCoadjointOrbit B' hB' μ v) =
+      2 * {i | 0 < α i X * α i (T.weylAdjointRepresentation (I := I) v μ)}.ncard := by
+  set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  have := Fintype.ofFinite ι
+  -- The Weyl orbit point `e (v μ)`, read in `e 𝔱`, is the image of `v μ ∈ 𝔱`.
+  have hpt : weylOrbitPoint rfl μ v = e.toLinearEquiv.submoduleMap _
+      (T.weylAdjointRepresentation (I := I) v μ) :=
+    Subtype.ext (coe_weylOrbitPoint _ μ v)
+  have h := (hD.map e hBB').manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_card
+    hB' (fun i ↦ (e.toLinearEquiv.finrank_map_eq (V i)).trans (hF i)) rfl μ
+    (e.toLinearEquiv.submoduleMap _ X) v
+  simp only [hpt, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.symm_apply_apply] at h
+  refine h.trans ?_
+  rw [Set.ncard_eq_toFinset_card', Set.toFinset_ofPred]
+  simp_rw [mul_comm (α _ X)]
+
+variable [CompactSpace G] [ConnectedSpace G] (hT : IsMaximalTorus T) (hBs : B.IsSymm)
+  (hBp : B.toQuadraticMap.PosDef) (hB : B.lieInvariant (LeftInvariantDerivation I G))
+  (hD : IsRootPlaneDecomposition B (lieSubalgebraOfSubgroup (I := I) T).toSubmodule α V J)
+  (hV : ∀ i, V i ≠ ⊥) (hα : ∀ i, α i ≠ 0)
+
+/-- **The Morse index of a regular height in the dominant chamber is `dim O_μ - 2 ℓ(w)`.** Let
+`T` be a maximal torus of a compact connected Lie group, `𝔤 = 𝔱 ⊕ E₁ ⊕ ⋯ ⊕ E_r` a decomposition
+into root planes of dimension two for a symmetric positive definite invariant form `B`, with
+corresponding `Ad`-invariant form `B'` on `GroupLieAlgebra I G`, and `b` a base of the root
+pairing of the real roots. Let `μ ∈ 𝔱` be dominant and `X ∈ 𝔱` in the open dominant chamber. For
+`v ∈ W = N(T) / T`, let `w` be the minimal representative of the coset of `v` in `W / W_μ`, read in
+the Weyl group of the coroots. Then the Morse index of the height `f_X` on the coadjoint orbit
+`O_μ` of `B' (e μ)` at the Weyl group point `[n_v]` satisfies
+
+`index_[n_v](f_X) + 2 ℓ(w) = dim O_μ`. -/
+theorem IsMaximalTorus.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_add_two_mul_length
+    (hB' : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B')
+    (hBB' : ∀ x y, B' (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint x) (leftInvariantDerivationLieEquivGroupLieAlgebra
+        (I := I) (G := G) BoundarylessManifold.isInteriorPoint y) = B x y)
+    (hF : ∀ i, finrank ℝ (V i) = 2) (b : (hD.rootPairing hBs hBp hB hV hα).Base)
+    {μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule}
+    (hμ : μ ∈ dominantChamber (hD.rootPairing hBs hBp hB hV hα).flip b.flip)
+    {X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule}
+    (hX : X ∈ openDominantChamber (hD.rootPairing hBs hBp hB hV hα).flip b.flip)
+    (v : T.normalizerQuotient) :
+    manifoldMorseIndex
+        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
+          (B' (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint μ))))
+        (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap _ y
+          (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint X))
+        (normalizerQuotientToCoadjointOrbit B' hB' μ v) +
+      2 * (weylCoxeterSystem _ b.flip).length ((weylCoxeterSystem _ b.flip).minimalCosetRep
+        ((hD.rootPairing hBs hBp hB hV hα).flip.wallIndices b.flip μ)
+        (hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα v)) =
+      finrank ℝ (Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
+        (B' (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+          BoundarylessManifold.isInteriorPoint μ)))) := by
+  set e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  have := Fintype.ofFinite ι
+  have hsep : B'.SeparatingLeft := by
+    refine LinearMap.BilinForm.separatingLeft_of_anisotropic fun x hx ↦ ?_
+    rw [← e.apply_symm_apply x, LinearMap.BilinMap.toQuadraticMap_apply, hBB'] at hx
+    rw [← e.apply_symm_apply x, hBp.anisotropic _ hx, map_zero]
+  -- The orbit has dimension `2 #{i | α_i(μ) ≠ 0}`.
+  have hdim :=
+    (hD.map e hBB').finrank_quotientModelSpace_stabilizer_coadjointRepresentation_eq_two_mul_card
+      (lieInvariant_of_isInvariantForm_adjointRepresentation hB') hsep
+      (fun i ↦ (e.toLinearEquiv.finrank_map_eq (V i)).trans (hF i))
+      (e.toLinearEquiv.submoduleMap _ μ)
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
+    at hdim
+  rw [← Set.toFinset_ofPred, ← Set.ncard_eq_toFinset_card'] at hdim
+  -- The root-pairing length formula, at the minimal coset representative.
+  have hlen := hD.ncard_setOf_mul_pos_add_length_of_mem_openDominantChamber hBs hBp hB hV hα b hμ
+    ((weylCoxeterSystem _ b.flip).isMinimalCosetRep_minimalCosetRep _
+      (hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα v)) hX
+  rw [minimalCosetRep_wallIndices_smul, IsMaximalTorus.flipWeylGroupMulEquiv_smul] at hlen
+  rw [manifoldMorseIndex_eq_two_mul_ncard hD hB' hBB' hF]
+  refine Eq.trans ?_ hdim.symm
+  rw [← hlen]
+  ring
+
+/-- **The Morse index of a regular height in the antidominant chamber is `2 ℓ(w)`.** Let `T` be a
+maximal torus of a compact connected Lie group, `𝔤 = 𝔱 ⊕ E₁ ⊕ ⋯ ⊕ E_r` a decomposition into root
+planes of dimension two for a symmetric positive definite invariant form `B`, with corresponding
+`Ad`-invariant form `B'` on `GroupLieAlgebra I G`, and `b` a base of the root pairing of the real
+roots. Let `μ ∈ 𝔱` be dominant and `-X` in the open dominant chamber. For `v ∈ W = N(T) / T`, let
+`w` be the minimal representative of the coset of `v` in `W / W_μ`, read in the Weyl group of the
+coroots. Then the Morse index of the height `f_X` on the coadjoint orbit of `B' (e μ)` at the Weyl
+group point `[n_v]` is `2 ℓ(w)`: twice the number of root hyperplanes separating `v μ` from
+`-X`. -/
+theorem IsMaximalTorus.manifoldMorseIndex_normalizerQuotientToCoadjointOrbit_eq_two_mul_length
+    (hB' : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B')
+    (hBB' : ∀ x y, B' (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+      BoundarylessManifold.isInteriorPoint x) (leftInvariantDerivationLieEquivGroupLieAlgebra
+        (I := I) (G := G) BoundarylessManifold.isInteriorPoint y) = B x y)
+    (hF : ∀ i, finrank ℝ (V i) = 2) (b : (hD.rootPairing hBs hBp hB hV hα).Base)
+    {μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule}
+    (hμ : μ ∈ dominantChamber (hD.rootPairing hBs hBp hB hV hα).flip b.flip)
+    {X : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule}
+    (hX : -X ∈ openDominantChamber (hD.rootPairing hBs hBp hB hV hα).flip b.flip)
+    (v : T.normalizerQuotient) :
+    manifoldMorseIndex
+        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer
+          (B' (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint μ))))
+        (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap _ y
+          (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+            BoundarylessManifold.isInteriorPoint X))
+        (normalizerQuotientToCoadjointOrbit B' hB' μ v) =
+      2 * (weylCoxeterSystem _ b.flip).length ((weylCoxeterSystem _ b.flip).minimalCosetRep
+        ((hD.rootPairing hBs hBp hB hV hα).flip.wallIndices b.flip μ)
+        (hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα v)) := by
+  have hlen := hD.ncard_setOf_mul_pos_of_neg_mem_openDominantChamber hBs hBp hB hV hα b hμ
+    ((weylCoxeterSystem _ b.flip).isMinimalCosetRep_minimalCosetRep _
+      (hT.flipWeylGroupMulEquiv hBs hBp hB hD hV hα v)) hX
+  rw [minimalCosetRep_wallIndices_smul, IsMaximalTorus.flipWeylGroupMulEquiv_smul] at hlen
+  rw [manifoldMorseIndex_eq_two_mul_ncard hD hB' hBB' hF, hlen]
+
+end TauCeti.Lie

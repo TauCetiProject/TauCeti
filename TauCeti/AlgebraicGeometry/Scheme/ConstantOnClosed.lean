@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.AlgClosed.Basic
 public import Mathlib.AlgebraicGeometry.IdealSheaf.Functorial
 public import Mathlib.AlgebraicGeometry.PullbackCarrier
 public import TauCeti.Topology.KrullDimension.Irreducible
+import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Pullback.Carrier
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 
@@ -125,13 +126,6 @@ theorem subsingleton_image_iff_topologicalKrullDim_closure_eq_zero [JacobsonSpac
   rw [hZy, hy.closure_eq]
   exact Set.subsingleton_singleton
 
-/-- The range of the restriction of `f` to the reduced induced closed subscheme on a closed
-subset `Z` is the image `f '' Z`. -/
-theorem range_subschemeι_comp (Z : Closeds X) :
-    Set.range ((IdealSheafData.vanishingIdeal Z).subschemeι ≫ f) = f '' Z := by
-  rw [comp_base, TopCat.coe_comp, Set.range_comp, IdealSheafData.range_subschemeι,
-    IdealSheafData.coe_support_vanishingIdeal]
-
 /-- If `f` maps a closed subset `Z` into a closed point `y`, then the restriction of `f` to the
 reduced induced closed subscheme on `Z` factors through `Spec κ(y) ⟶ Y`. -/
 theorem exists_subschemeι_comp_eq_of_image_subset {Z : Closeds X} {y : Y} (hy : IsClosed {y})
@@ -164,7 +158,8 @@ theorem subsingleton_image_iff_exists_subschemeι_comp_eq [JacobsonSpace Y] [Loc
   · rintro ⟨y, g, hg⟩
     -- The image of `Z` is the range of the restriction, which lies in the one-point range of
     -- `Spec κ(y) ⟶ Y`.
-    rw [← range_subschemeι_comp, hg, comp_base, TopCat.coe_comp]
+    rw [← IdealSheafData.coe_support_vanishingIdeal Z, ← IdealSheafData.range_subschemeι_comp,
+      hg, comp_base, TopCat.coe_comp]
     exact (range_fromSpecResidueField y ▸ Set.subsingleton_singleton).anti
       (Set.range_comp_subset_range _ _)
 
@@ -192,7 +187,7 @@ theorem subsingleton_image_iff_exists_subschemeι_comp_eq_section {K : Type u} [
     rw [reassoc_of% hg, ← hσ, hg]
   · rintro ⟨σ, -, hσ⟩
     -- The image of `Z` lies in the range of `σ`, a point.
-    rw [← range_subschemeι_comp, hσ]
+    rw [← IdealSheafData.coe_support_vanishingIdeal Z, ← IdealSheafData.range_subschemeι_comp, hσ]
     rintro _ ⟨a, rfl⟩ _ ⟨b, rfl⟩
     simp only [comp_apply]
     exact congr(σ $(Subsingleton.elim _ _))

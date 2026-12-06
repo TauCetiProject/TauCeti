@@ -335,11 +335,12 @@ private theorem torusDeckDetLineSign_eq_of_quotientMapOfLE (hΛ : Λ' ≤ Λ) {a
     (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
     (SobolevSection.compLocalDiffeomorphL_injective (A := A') (B := A) (hf := hq) (hfs := hqs))
     (torusZeroOneCoverL_injective hΛ A A' p 0) hE hF
-    (SobolevSection.compLocalDiffeomorphL_almostComplexStructure hq hqs)
+    (SobolevSection.compLocalDiffeomorphL_almostComplexStructure (hf := hq) (hfs := hqs))
     (torusZeroOneCoverL_almostComplexStructure (h := hΛ))
-    (torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL hΛ hν contMDiff_const hν'
-      contMDiff_const hqν (fun _ ↦ rfl) hp_top)
-    (torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL hΛ hν hμ hν' hμ' hqν hqμ hp_top)
+    (torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL_quotientMapOfLE hΛ hν contMDiff_const
+      hν' contMDiff_const hqν (fun _ ↦ rfl) hp_top)
+    (torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL_quotientMapOfLE hΛ hν hμ hν' hμ' hqν hqμ
+      hp_top)
 
 include hν hμ in
 /-- **The determinant sign of the double cover of a torus.** Let `ι` be a nonzero sign character of

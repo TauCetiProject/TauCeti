@@ -37,10 +37,10 @@ subspace (`TauCeti.SobolevSection.isClosed_range_compLocalDiffeomorphL`). For a 
 deck involution `τ` they are the `1`-eigenspace of the pullback along `τ`
 (`TauCeti.SobolevSection.range_compLocalDiffeomorphL_eq_eigenspace`), which the injective pullback
 identifies with `W^{k,p}(N × F)`. For the trivial bundles with a complex
-fibre `F` over manifolds modelled on `ℂ`, the pullback along any diffeomorphism, and more generally
-along any surjective local diffeomorphism, is complex linear
-(`TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`,
-`TauCeti.SobolevSection.compLocalDiffeomorphL_almostComplexStructure`).
+fibre `F` over manifolds modelled on `ℂ`, the pullback along any surjective local diffeomorphism is
+complex linear (`TauCeti.SobolevSection.compLocalDiffeomorphL_almostComplexStructure`), in
+particular along any diffeomorphism
+(`TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`).
 
 ## Construction
 
@@ -72,8 +72,8 @@ pullback along `φ⁻¹` inverts it.
   subspace.
 * `TauCeti.SobolevSection.range_compLocalDiffeomorphL_eq_eigenspace`: for a double cover, the
   pullbacks are the `1`-eigenspace of the deck involution.
-* `TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`,
-  `TauCeti.SobolevSection.compLocalDiffeomorphL_almostComplexStructure`: the pullbacks commute with
+* `TauCeti.SobolevSection.compLocalDiffeomorphL_almostComplexStructure`,
+  `TauCeti.SobolevSection.compDiffeomorphL_almostComplexStructure`: the pullback commutes with
   multiplication by `i`.
 * `TauCeti.SobolevSection.compDiffeomorphL_refl_eq_changeAtlas`,
   `TauCeti.SobolevSection.changeAtlas_comp_compDiffeomorphL`,
@@ -333,12 +333,12 @@ variable {M N : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold �
   {k : ℕ}
 
 /-- **The pullback along a local diffeomorphism is complex linear.** For manifolds `M`, `N`
-modelled on `ℂ`, any surjective local diffeomorphism `f : M → N` (not necessarily holomorphic),
-such as a finite covering map of tori, and a complex vector space `F`, precomposition with `f`
-commutes with fibrewise multiplication by `i` on the Sobolev sections of the trivial bundles with
-fibre `F` (`TauCeti.SobolevSection.almostComplexStructure`). -/
+modelled on `ℂ`, a smooth surjective local diffeomorphism `f : M → N`, such as a finite covering
+map of tori, and a complex vector space `F`, precomposition with `f`
+(`TauCeti.SobolevSection.compLocalDiffeomorphL`) commutes with fibrewise multiplication by `i`
+(`TauCeti.SobolevSection.almostComplexStructure`). -/
 theorem compLocalDiffeomorphL_almostComplexStructure {f : M → N}
-    (hf : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f) (hfs : Function.Surjective f)
+    {hf : IsLocalDiffeomorph 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ f} {hfs : Function.Surjective f}
     (w : SobolevSection B μ p k) :
     compLocalDiffeomorphL A B f hf hfs μ p k (almostComplexStructure B μ p k w) =
       almostComplexStructure A μ p k (compLocalDiffeomorphL A B f hf hfs μ p k w) := by
@@ -355,7 +355,7 @@ theorem compDiffeomorphL_almostComplexStructure (w : SobolevSection B μ p k) :
     compDiffeomorphL A B φ μ p k (almostComplexStructure B μ p k w) =
       almostComplexStructure A μ p k (compDiffeomorphL A B φ μ p k w) := by
   rw [compDiffeomorphL_eq_compLocalDiffeomorphL]
-  exact compLocalDiffeomorphL_almostComplexStructure _ _ w
+  exact compLocalDiffeomorphL_almostComplexStructure w
 
 end SobolevSection
 
