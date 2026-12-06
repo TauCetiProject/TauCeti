@@ -191,12 +191,6 @@ theorem riemannForm_ofAddChar (ψ : AddChar L Circle) : (ofAddChar ψ).riemannFo
   ext u v
   simp [riemannForm_apply]
 
-/-- Twisting an Appell–Humbert datum by a unitary character does not change its Riemann form. -/
-@[simp high]
-theorem riemannForm_add_ofAddChar (D : AppellHumbertData L) (ψ : AddChar L Circle) :
-    (D + ofAddChar ψ).riemannForm = D.riemannForm :=
-  (D + ofAddChar ψ).riemannForm_eq_of_form_eq (form_add_ofAddChar D ψ)
-
 /-- The datum of the trivial character is the zero datum. -/
 @[simp]
 theorem ofAddChar_one : ofAddChar (1 : AddChar L Circle) = 0 :=
@@ -240,10 +234,10 @@ theorem riemannChar_neg (a : V) : D.riemannChar (-a) = (D.riemannChar a)⁻¹ :=
   ext l
   simp [mul_neg, Circle.exp_neg]
 
-/-- The Riemann character of a lattice vector `a ∈ L` is trivial on `L`. -/
-theorem riemannChar_apply_eq_one_of_mem {a : V} (ha : a ∈ L) (l : L) :
-    D.riemannChar a l = 1 :=
-  D.circleExp_two_pi_mul_riemannForm_eq_one ⟨a, ha⟩ l
+/-- The Riemann character of a lattice vector `l : L` is trivial. -/
+@[simp]
+theorem riemannChar_coe (l : L) : D.riemannChar l = 1 :=
+  AddChar.ext _ _ fun l' ↦ D.circleExp_two_pi_mul_riemannForm_eq_one l l'
 
 /-- The Riemann character of `n • D` at `a` is the Riemann character of `D` at `n • a`. -/
 @[simp]
@@ -325,15 +319,6 @@ evaluated at `-z`. -/
 theorem twistedTranslate_neg_comp_neg (a : V) (f : V → ℂ) (z : V) :
     D.twistedTranslate (-a) (fun w ↦ f (-w)) z = D.twistedTranslate a f (-z) := by
   simp [add_comm]
-
-/-- The twisted translate of `f` by `u + u` takes the value `f u` at `-u`. -/
-theorem twistedTranslate_add_self_apply_neg (f : V → ℂ) (u : V) :
-    D.twistedTranslate (u + u) f (-u) = f u := by
-  simp only [twistedTranslate_apply, neg_add_cancel_left]
-  have h0 : -(D.form (u + u) (-u) + D.form (u + u) (u + u) / 2) = 0 := by
-    simp only [map_add, map_neg, add_apply]
-    ring
-  rw [h0, exp_zero, one_mul]
 
 /-- **The Heisenberg commutation relation**: two twisted translations commute up to the phase
 `exp (2πi E (v, u))`. -/
@@ -445,6 +430,75 @@ theorem twistedTranslate_mem_thetaSpace_of_mem_dualSubmodule {a : V}
     (ha : a ∈ D.riemannForm.dualSubmodule L) (hf : f ∈ D.thetaSpace) :
     D.twistedTranslate a f ∈ D.thetaSpace := by
   simpa [(D.riemannChar_eq_one_iff).mpr ha] using twistedTranslate_mem_thetaSpace hf a
+
+/-- If the semicharacter of `D` has square `1`, `f ∈ D.thetaSpace`, `N • u ∈ L`, and `l ∈ L`,
+then shifting the twisted translation parameter by `(2 * N) • l` leaves `D.twistedTranslate u f`
+unchanged. -/
+theorem twistedTranslate_add_two_mul_nsmul_of_mem_thetaSpace (hf : f ∈ D.thetaSpace)
+    (hχ : ∀ l : L, D.semichar l ^ 2 = 1) {N : ℕ} {u : V} (hNu : N • u ∈ L) (l : L) :
+    D.twistedTranslate (u + (2 * N) • (l : V)) f = D.twistedTranslate u f := by
+  set m : L := (2 * N) • l
+  have hm : (m : V) = (2 * N) • (l : V) := by simp [m]
+  have hsem : D.semichar m = 1 := by
+    have hzm : m = ((2 * N : ℕ) : ℤ) • l := (natCast_zsmul l (2 * N)).symm
+    rw [hzm, D.semichar_apply_zsmul_eq_pow_natAbs_sq (hχ l)]
+    have hsq : ((2 * N : ℕ) : ℤ).natAbs ^ 2 = 2 * (2 * N ^ 2) := by
+      simp only [Int.natAbs_natCast]; ring
+    rw [hsq, pow_mul, hχ l, one_pow]
+  have hphase : exp ((π : ℂ) * I * (D.riemannForm u m : ℂ)) = 1 := by
+    have hE : D.riemannForm u m = 2 * D.riemannForm (N • u) l := by
+      have hmR : (m : V) = (2 * N : ℝ) • (l : V) := by
+        rw [hm, ← Nat.cast_smul_eq_nsmul ℝ (2 * N)]; push_cast; rfl
+      have hNuR : N • u = (N : ℝ) • u := (Nat.cast_smul_eq_nsmul ℝ N u).symm
+      rw [hmR, hNuR, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul]
+      ring
+    obtain ⟨k, hk⟩ := D.exists_riemannForm_eq_intCast ⟨N • u, hNu⟩ l
+    rw [hE, hk, Complex.exp_eq_one_iff]
+    exact ⟨k, by push_cast; ring⟩
+  rw [← hm, twistedTranslate_add_eq_smul_of_mem_thetaSpace hf u m, hphase, hsem,
+    Circle.coe_one, mul_one, one_smul]
+
+/-- If the semicharacter of `D` has square `1`, `f ∈ D.thetaSpace`, and `n • u ∈ L` (`n : ℤ`),
+then the integer dilation `z ↦ D.twistedTranslate u f (n • z)` is a theta function of
+`n.natAbs ^ 2 • D`. -/
+theorem twistedTranslate_comp_zsmul_mem_thetaSpace (hf : f ∈ D.thetaSpace)
+    (hχ : ∀ l : L, D.semichar l ^ 2 = 1) {n : ℤ} {u : V} (hnu : n • u ∈ L) :
+    (fun z : V ↦ D.twistedTranslate u f (n • z)) ∈ (n.natAbs ^ 2 • D).thetaSpace := by
+  set Dtu := D + ofAddChar (D.riemannChar u)
+  have hmem : D.twistedTranslate u f ∈ Dtu.thetaSpace := twistedTranslate_mem_thetaSpace hf u
+  have hdiff : Differentiable ℂ (fun z : V ↦ D.twistedTranslate u f (n • z)) := by
+    have h1 := differentiable_of_mem_thetaSpace hmem
+    have h2 : (fun z : V ↦ D.twistedTranslate u f (n • z)) =
+        (D.twistedTranslate u f) ∘ fun z : V ↦ (n : ℂ) • z :=
+      funext fun z ↦ by simp [Int.cast_smul_eq_zsmul]
+    rw [h2]
+    exact h1.comp (differentiable_id.const_smul (n : ℂ))
+  refine (mem_thetaSpace_iff _).mpr ⟨hdiff, fun l z ↦ ?_⟩
+  have hlaw := apply_add_of_mem_thetaSpace hmem (n • l) (n • z)
+  rw [smul_add, ← AddSubgroupClass.coe_zsmul, hlaw]
+  congr 1
+  have hform (v w : V) : (n.natAbs ^ 2 • D).form v w = Dtu.form (n • v) (n • w) := by
+    have hD : D.form (n • v) (n • w) = (n : ℂ) ^ 2 * D.form v w := by
+      have hv : n • v = (n : ℝ) • v := (Int.cast_smul_eq_zsmul ℝ n v).symm
+      have hw : n • w = (n : ℂ) • w := (Int.cast_smul_eq_zsmul ℂ n w).symm
+      rw [hv, hw, map_smul, map_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul,
+        Complex.real_smul]
+      push_cast
+      ring
+    have hsq : ((n.natAbs ^ 2 : ℕ) : ℂ) = (n : ℂ) ^ 2 := by
+      rw [Nat.cast_pow, ← Int.cast_natCast, ← Int.cast_pow, Int.natAbs_sq, Int.cast_pow]
+    simp only [form_nsmul, Dtu, form_add_ofAddChar, FunLike.coe_smul, Pi.smul_apply, hD]
+    simp only [nsmul_eq_mul, hsq]
+  have hrcu : D.riemannChar u (n • l) = 1 := by
+    have hE : D.riemannForm u (n • (l : V)) = D.riemannForm (n • u) l := by
+      have hn (x : V) : n • x = (n : ℝ) • x := (Int.cast_smul_eq_zsmul ℝ n x).symm
+      rw [hn, hn, map_smul, map_smul, LinearMap.smul_apply]
+    rw [riemannChar_apply, AddSubgroupClass.coe_zsmul, hE]
+    exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨n • u, hnu⟩ l
+  have hsem : D.semichar (n • l) = D.semichar l ^ (n.natAbs ^ 2) :=
+    D.semichar_apply_zsmul_eq_pow_natAbs_sq (hχ l) n
+  simp only [factor_def, semichar_nsmul, Pi.pow_apply, hform, Dtu, semichar_add, semichar_ofAddChar,
+    Pi.mul_apply, hrcu, hsem, mul_one, Circle.coe_pow, AddSubgroupClass.coe_zsmul]
 
 variable (D) in
 /-- The **twisted translation** `U_a` by `a` in the dual `L^⊥` of `L` for the Riemann form, as an

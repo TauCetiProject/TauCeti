@@ -233,8 +233,8 @@ theorem semichar_translatedTheta_sq_eq_one (h2t : 2 * t ∈ L.lattice) (l : L.la
     · simp [ZLattice.sigmaSign_of_div_two_mem hdiv]
     · simp [ZLattice.sigmaSign_of_div_two_notMem hdiv]
   have hrc2 : D.riemannChar t l ^ 2 = 1 := by
-    rw [sq, ← mul_apply, ← D.riemannChar_add, ← two_mul]
-    exact D.riemannChar_apply_eq_one_of_mem h2t l
+    rw [sq, ← mul_apply, ← D.riemannChar_add, ← two_mul, AppellHumbertData.riemannChar_apply]
+    exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨2 * t, h2t⟩ l
   simp only [AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar,
     Pi.mul_apply, mul_pow, hsig2, hrc2, one_mul]
 

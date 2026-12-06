@@ -82,8 +82,8 @@ theorem twistedTranslate_translatedTheta_add_self_apply_zero (L : PeriodPair) {t
     have hE : D.riemannForm t l = D.riemannForm (2 * t) (u + t) := by
       rw [hlu, h2t', map_sub, map_smul, map_smul, D.riemannForm_self, smul_zero, sub_zero,
         map_smul, LinearMap.smul_apply]
-    simpa only [AppellHumbertData.riemannChar_apply, hE] using
-      D.riemannChar_apply_eq_one_of_mem h2t ⟨u + t, hadd⟩
+    rw [AppellHumbertData.riemannChar_apply, hE]
+    exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨2 * t, h2t⟩ ⟨u + t, hadd⟩
   calc D.twistedTranslate (u + u) (L.translatedTheta t) 0
       = (Dθ.semichar l : ℂ) := h0
     _ = -1 := by simp [Dθ, hsig, hrc]
@@ -94,41 +94,12 @@ theorem twistedTranslate_translatedTheta_add_two_mul (L : PeriodPair) {t u l : �
     (h2t : 2 * t ∈ L.lattice) (hu : (N : ℂ) * u ∈ L.lattice) (hl : l ∈ L.lattice) :
     (ZLattice.sigmaSignData L.lattice).twistedTranslate (u + 2 * N * l) (L.translatedTheta t) =
       (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) := by
-  set D := ZLattice.sigmaSignData L.lattice
-  set Dθ := D + AppellHumbertData.ofAddChar (D.riemannChar t)
-  have hNl : (N : ℂ) * l ∈ L.lattice := by simpa [nsmul_eq_mul] using nsmul_mem hl N
-  have hper : 2 * (N : ℂ) * l ∈ L.lattice := by
-    convert add_mem hNl hNl using 1; ring
-  set m : L.lattice := ⟨2 * N * l, hper⟩
-  have hlaw := AppellHumbertData.twistedTranslate_add_eq_smul_of_mem_thetaSpace
-    (L.translatedTheta_mem_thetaSpace t) u m
-  have hsig : D.semichar m = 1 := by
-    rw [ZLattice.semichar_sigmaSignData]
-    exact ZLattice.sigmaSign_of_div_two_mem (by simpa [m, mul_assoc] using hNl)
-  have hrc : D.riemannChar t m = 1 := by
-    have hm : m = (⟨N * l, hNl⟩ : L.lattice) + ⟨N * l, hNl⟩ :=
-      Subtype.ext (by simp [m, two_mul, add_mul])
-    rw [hm, AddChar.map_add_eq_mul, ← mul_apply, ← D.riemannChar_add, ← two_mul]
-    exact D.riemannChar_apply_eq_one_of_mem h2t ⟨N * l, hNl⟩
-  have hphase : exp ((π : ℂ) * I * (Dθ.riemannForm u m : ℂ)) = 1 := by
-    have hE : D.riemannForm u m = 2 * D.riemannForm ((N : ℂ) * u) l := by
-      have hm : (m : ℂ) = (2 * N : ℝ) • l := by simp [m, Complex.real_smul, mul_assoc]
-      have hNu : (N : ℂ) * u = (N : ℝ) • u := by simp [Complex.real_smul]
-      rw [hm, hNu, map_smul, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_eq_mul]
-      ring
-    obtain ⟨k, hk⟩ := D.exists_riemannForm_eq_intCast ⟨N * u, hu⟩ ⟨l, hl⟩
-    rw [AppellHumbertData.riemannForm_add_ofAddChar, hE, hk, Complex.exp_eq_one_iff]
-    exact ⟨k, by push_cast; ring⟩
-  have hadd : u + 2 * (N : ℂ) * l = u + (m : ℂ) := by simp [m]
-  have hsem : Dθ.semichar m = 1 := by
-    simp only [Dθ, AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar,
-      Pi.mul_apply, hsig, hrc, mul_one]
-  have hlaw' : Dθ.twistedTranslate (u + m) (L.translatedTheta t) =
-      (exp ((π : ℂ) * I * (Dθ.riemannForm u m : ℂ)) * (Dθ.semichar m : ℂ)) •
-        Dθ.twistedTranslate u (L.translatedTheta t) := hlaw
+  have hNu : N • u ∈ L.lattice := by simpa [nsmul_eq_mul] using hu
+  have hmul : u + 2 * (N : ℂ) * l = u + (2 * N) • l := by simp [nsmul_eq_mul, mul_assoc]
   rw [L.sigmaSignData_twistedTranslate_eq_add_riemannChar t,
-    L.sigmaSignData_twistedTranslate_eq_add_riemannChar t, hadd, hlaw', hphase, hsem,
-    Circle.coe_one, mul_one, one_smul]
+    L.sigmaSignData_twistedTranslate_eq_add_riemannChar t, hmul]
+  exact AppellHumbertData.twistedTranslate_add_two_mul_nsmul_of_mem_thetaSpace
+    (L.translatedTheta_mem_thetaSpace t) (L.semichar_translatedTheta_sq_eq_one h2t) hNu ⟨l, hl⟩
 
 /-- Invariance of twisted translates of `L.translatedTheta t` under congruences `u' - u = 2 * N * l`
 when `2 * t ∈ L.lattice`, `N * u ∈ L.lattice`, and `l ∈ L.lattice`. -/
@@ -151,38 +122,17 @@ theorem twistedTranslate_translatedTheta_comp_intCast_mul_mem_thetaSpace (L : Pe
       (n.natAbs ^ 2 • (ZLattice.sigmaSignData L.lattice +
         AppellHumbertData.ofAddChar
           ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
-  set D := ZLattice.sigmaSignData L.lattice
-  set Dθ := D + AppellHumbertData.ofAddChar (D.riemannChar t)
-  set Dtu := Dθ + AppellHumbertData.ofAddChar (Dθ.riemannChar u)
-  have hmem : D.twistedTranslate u (L.translatedTheta t) ∈ Dtu.thetaSpace := by
-    rw [L.sigmaSignData_twistedTranslate_eq_add_riemannChar t]
-    exact AppellHumbertData.twistedTranslate_mem_thetaSpace (L.translatedTheta_mem_thetaSpace t) u
-  have hdiff := AppellHumbertData.differentiable_of_mem_thetaSpace hmem
-  refine (AppellHumbertData.mem_thetaSpace_iff _).mpr ⟨by fun_prop, fun l z ↦ ?_⟩
-  have hnl : (n : ℂ) * l ∈ L.lattice := by simpa [zsmul_eq_mul] using zsmul_mem l.property n
-  have hlaw := AppellHumbertData.apply_add_of_mem_thetaSpace hmem ⟨n * l, hnl⟩ (n * z)
-  rw [mul_add, hlaw]
-  congr 1
-  have hform (v w : ℂ) : (n.natAbs ^ 2 • Dθ).form v w = Dtu.form (n * v) (n * w) := by
-    have hDθ : Dθ.form = D.form := AppellHumbertData.form_add_ofAddChar _ _
-    have hDtu : Dtu.form = D.form := (AppellHumbertData.form_add_ofAddChar _ _).trans hDθ
-    have hD : D.form (n * v) (n * w) = (n : ℂ) ^ 2 * D.form v w := by
-      simp only [D, ZLattice.form_sigmaSignData_apply, map_mul, map_intCast]; ring
-    have hsq : ((n.natAbs ^ 2 : ℕ) : ℂ) = (n : ℂ) ^ 2 := by
-      rw [Nat.cast_pow, ← Int.cast_natCast, ← Int.cast_pow, Int.natAbs_sq, Int.cast_pow]
-    simp only [AppellHumbertData.form_nsmul, hDθ, hDtu, FunLike.coe_smul, Pi.smul_apply, hD]
-    simp only [nsmul_eq_mul, hsq]
-  have hrcu : Dθ.riemannChar u ⟨n * l, hnl⟩ = 1 := by
-    have hE : D.riemannForm u (n * l) = D.riemannForm (n * u) l := by
-      have hn (x : ℂ) : (n : ℂ) * x = (n : ℝ) • x := by simp [Complex.real_smul]
-      rw [hn, hn, map_smul, map_smul, LinearMap.smul_apply]
-    simpa only [Dθ, AppellHumbertData.riemannChar_apply,
-      AppellHumbertData.riemannForm_add_ofAddChar, hE] using D.riemannChar_apply_eq_one_of_mem hu l
-  have hzn : (⟨n * l, hnl⟩ : L.lattice) = n • l := Subtype.ext (by simp [zsmul_eq_mul])
-  have hsem : Dθ.semichar ⟨n * l, hnl⟩ = Dθ.semichar l ^ (n.natAbs ^ 2) :=
-    hzn ▸ Dθ.semichar_apply_zsmul_eq_pow_natAbs_sq (L.semichar_translatedTheta_sq_eq_one h2t l) n
-  simp only [AppellHumbertData.factor_def, AppellHumbertData.semichar_nsmul, Pi.pow_apply, hform]
-  simp [Dtu, hrcu, hsem]
+  have hnu : n • u ∈ L.lattice := by simpa [zsmul_eq_mul] using hu
+  set Dθ := ZLattice.sigmaSignData L.lattice +
+    AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)
+  have hfun : (fun z : ℂ ↦
+      (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) (n * z)) =
+      fun z : ℂ ↦ Dθ.twistedTranslate u (L.translatedTheta t) (n • z) := by
+    ext z
+    rw [L.sigmaSignData_twistedTranslate_eq_add_riemannChar t, zsmul_eq_mul]
+  rw [hfun]
+  exact AppellHumbertData.twistedTranslate_comp_zsmul_mem_thetaSpace
+    (L.translatedTheta_mem_thetaSpace t) (L.semichar_translatedTheta_sq_eq_one h2t) hnu
 
 /-- For `t ∉ L.lattice`, the dilated twisted translate `(T_u (L.translatedTheta t)) (n * z)`
 vanishes if and only if `n * z + u + t ∈ L.lattice`. -/
