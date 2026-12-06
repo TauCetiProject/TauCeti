@@ -10,14 +10,14 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.Localization.Away.Basic
-public import TauCeti.RingTheory.AdicCompletion.AlgHom
+public import TauCeti.RingTheory.AdicCompletion.Algebra
+public import TauCeti.RingTheory.Ideal.Maps
 
 import Mathlib.RingTheory.AdicCompletion.Completeness
 import TauCeti.Algebra.Module.Projective.Vanishing
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Multiplicity
 import TauCeti.RingTheory.FiniteType.PointSeparation
-import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Detection by lifts of residue points
@@ -79,37 +79,38 @@ noncomputable def awaySpecialization (P : C →ₐ[R] R) {L : Type*} [CommRing L
     (hpL : IsUnit (p : L)) :
     Localization.Away (p : AdicCompletion (Ideal.span {(p : C)}) C) →+* L :=
   IsLocalization.Away.lift (p : AdicCompletion (Ideal.span {(p : C)}) C)
-    (g := (algebraMap R L).comp (AdicCompletion.extendₐ P Ideal.span_natCast_le_comap).toRingHom)
+    (g := (algebraMap R L).comp
+      (AdicCompletion.liftOfComplete (P : C →+* R) (Ideal.map_span_natCast _ p).le))
     (by simpa using hpL)
 
 variable {L : Type*} [CommRing L] [Algebra R L]
 
 /-- On the `p`-adic completion `C^∧`, the specialization at `P` is the extension of `P` to `C^∧`. -/
+@[simp]
 theorem awaySpecialization_algebraMap (P : C →ₐ[R] R) (hpL : IsUnit (p : L))
-    (hP : Ideal.span {(p : C)} ≤ (Ideal.span {(p : R)}).comap P)
     (z : AdicCompletion (Ideal.span {(p : C)}) C) :
     awaySpecialization p P hpL (algebraMap _ _ z) =
-      algebraMap R L (AdicCompletion.extendₐ P hP z) :=
+      algebraMap R L
+        (AdicCompletion.liftOfComplete (P : C →+* R) (Ideal.map_span_natCast _ p).le z) :=
   IsLocalization.Away.lift_eq _ _ z
 
 /-- On `C`, the specialization at `P` is `P`. -/
-@[simp]
 theorem awaySpecialization_algebraMap_of (P : C →ₐ[R] R) (hpL : IsUnit (p : L)) (y : C) :
     awaySpecialization p P hpL (algebraMap _ _ (AdicCompletion.of (Ideal.span {(p : C)}) C y)) =
       algebraMap R L (P y) :=
-  (awaySpecialization_algebraMap p P hpL Ideal.span_natCast_le_comap _).trans
-    (congrArg (algebraMap R L) (AdicCompletion.extendₐ_of P _ y))
+  (awaySpecialization_algebraMap p P hpL _).trans
+    (congrArg (algebraMap R L) (AdicCompletion.liftOfComplete_of _ _ y))
 
 variable [IsAlgClosed k] [Algebra.FiniteType k (k ⊗[R] C)] [IsReduced (k ⊗[R] C)]
 
 /-- An element of the `p`-adic completion of `C` not divisible by `p` has nonzero residue at the
 extension of a lift of some residue point. -/
-private theorem exists_algebraMap_extendₐ_ne_zero (hk : Function.Surjective (algebraMap R k))
+private theorem exists_algebraMap_liftOfComplete_ne_zero (hk : Function.Surjective (algebraMap R k))
     (hker : RingHom.ker (algebraMap R k) = Ideal.span {(p : R)}) (P : (C →ₐ[R] k) → C →ₐ[R] R)
     (hP : ∀ a, (Algebra.ofId R k).comp (P a) = a) {z : AdicCompletion (Ideal.span {(p : C)}) C}
     (hz : ¬ (p : AdicCompletion (Ideal.span {(p : C)}) C) ∣ z) :
-    ∃ a, ∀ hPa : Ideal.span {(p : C)} ≤ (Ideal.span {(p : R)}).comap (P a),
-      algebraMap R k (AdicCompletion.extendₐ (P a) hPa z) ≠ 0 := by
+    ∃ a, algebraMap R k
+      (AdicCompletion.liftOfComplete (P a : C →+* R) (Ideal.map_span_natCast _ p).le z) ≠ 0 := by
   -- Choose `y : C` congruent to `z` modulo `p`.
   obtain ⟨y, hy⟩ := Ideal.Quotient.mk_surjective (AdicCompletion.evalOneₐ _ z)
   obtain ⟨w, hw⟩ : (p : AdicCompletion (Ideal.span {(p : C)}) C) ∣ z - algebraMap C _ y := by
@@ -127,7 +128,7 @@ private theorem exists_algebraMap_extendₐ_ne_zero (hk : Function.Surjective (a
   obtain ⟨a, ha⟩ := exists_algHom_apply_ne_zero_of_notMem_map_ker hk hy'
   have hpk : (p : k) = 0 := by
     simpa using RingHom.mem_ker.mp (hker.ge (Ideal.mem_span_singleton_self (p : R)))
-  refine ⟨a, fun hPa ↦ ?_⟩
+  refine ⟨a, ?_⟩
   rw [← sub_add_cancel z (algebraMap C _ y), hw]
   simpa [hpk, AdicCompletion.algebraMap_apply] using (AlgHom.congr_fun (hP a) y).trans_ne ha
 
@@ -152,12 +153,10 @@ theorem eq_zero_of_forall_awaySpecialization_eq_zero (hk : Function.Surjective (
       (s := (p : AdicCompletion (Ideal.span {(p : C)}) C)) fun z hz ↦ ?_
     rw [Ideal.mem_span_singleton]
     by_contra hpz
-    obtain ⟨a, ha⟩ := exists_algebraMap_extendₐ_ne_zero p hk hker P hP hpz
-    have hPa : Ideal.span {(p : C)} ≤ (Ideal.span {(p : R)}).comap (P a) :=
-      (Ideal.span_singleton_le_iff_mem _).mpr (by simp)
+    obtain ⟨a, ha⟩ := exists_algebraMap_liftOfComplete_ne_zero p hk hker P hP hpz
     have hza := RingHom.mem_ker.mp (Ideal.mem_iInf.mp (Ideal.mem_comap.mp hz) a)
-    rw [awaySpecialization_algebraMap p (P a) hpL hPa, ← map_zero (algebraMap R L)] at hza
-    exact ha hPa (by rw [hL hza, map_zero])
+    rw [awaySpecialization_algebraMap, ← map_zero (algebraMap R L)] at hza
+    exact ha (by rw [hL hza, map_zero])
   exact (Submodule.eq_bot_iff _).mp hker₀ x (Ideal.mem_iInf.mpr fun a ↦ hx a)
 
 variable {M : Type*} [AddCommGroup M]
