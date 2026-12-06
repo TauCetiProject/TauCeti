@@ -583,6 +583,7 @@ theorem commutatorPrefix_snoc
 
 /-- A variation extending across a one-handle has the same linearized relation as its incoming
 restriction: the new pair `(C, 1)` is varied only in its first entry. -/
+@[simp]
 theorem commutatorProductLinearizationSpecialUnitary_snoc_one
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
     (C : specialUnitaryGroup (Fin r) ℂ)

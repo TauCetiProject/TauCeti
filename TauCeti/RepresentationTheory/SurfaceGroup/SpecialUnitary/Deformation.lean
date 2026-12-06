@@ -385,6 +385,7 @@ theorem finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoo
   omega
 
 /-- Infinitesimal conjugation acts coordinatewise when a pair of holonomies is appended. -/
+@[simp]
 theorem commutatorProductCoboundary_snoc
     (x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
     (a : specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ)
@@ -404,12 +405,12 @@ namespace SpecialUnitaryDeformation
 variable {ζ : ℂ}
 
 /-- First-order deformations preserving the surface relation, in left-trivialized coordinates. -/
-noncomputable abbrev cocycles (x : relationSet r ζ g) :=
+noncomputable abbrev surfaceCocycles (x : relationSet r ζ g) :=
   LinearMap.ker (commutatorProductLinearizationSpecialUnitary x.val)
 
 /-- Infinitesimal conjugations, regarded as surface cocycles. -/
 noncomputable def surfaceCoboundary (x : relationSet r ζ g) :
-    specialUnitaryLieAlgebra (Fin r) →ₗ[ℝ] cocycles x :=
+    specialUnitaryLieAlgebra (Fin r) →ₗ[ℝ] surfaceCocycles x :=
   (commutatorProductCoboundary x.val).codRestrict _ fun Y ↦
     range_commutatorProductCoboundary_le_ker_commutatorProductLinearizationSpecialUnitary
       x.property (LinearMap.mem_range_self _ Y)
@@ -421,7 +422,7 @@ theorem coe_surfaceCoboundary_apply (x : relationSet r ζ g) (Y : specialUnitary
 
 /-- First deformation cohomology of a surface tuple, cocycles modulo infinitesimal conjugation. -/
 abbrev SurfaceH1 (x : relationSet r ζ g) :=
-  cocycles x ⧸ LinearMap.range (surfaceCoboundary x)
+  surfaceCocycles x ⧸ LinearMap.range (surfaceCoboundary x)
 
 /-- At a primitive twist a surface tuple has no infinitesimal stabilizer, so infinitesimal
 conjugation into its cocycles is injective. -/

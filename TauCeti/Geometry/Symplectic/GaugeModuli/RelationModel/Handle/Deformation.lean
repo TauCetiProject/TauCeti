@@ -46,12 +46,12 @@ variable {ζ : ℂ}
 
 /-- A handle cocycle is an incoming surface cocycle together with a free core variation. -/
 abbrev HandleCocycles (x : relationSet r ζ g) :=
-  cocycles x × specialUnitaryLieAlgebra (Fin r)
+  surfaceCocycles x × specialUnitaryLieAlgebra (Fin r)
 
 /-- Restriction of a handle cocycle to the outgoing surface appends `(v, 0)`. -/
 noncomputable def handleOutgoingCocycles (x : relationSet r ζ g)
     (C : specialUnitaryGroup (Fin r) ℂ) :
-    HandleCocycles x →ₗ[ℝ] cocycles (handleExtend r ζ g (x, C)) where
+    HandleCocycles x →ₗ[ℝ] surfaceCocycles (handleExtend r ζ g (x, C)) where
   toFun w := ⟨Fin.snoc w.1.val (w.2, 0), by
     rw [LinearMap.mem_ker, coe_handleExtend_apply,
       commutatorProductLinearizationSpecialUnitary_snoc_one]
