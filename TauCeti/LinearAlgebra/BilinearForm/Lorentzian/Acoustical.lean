@@ -271,8 +271,7 @@ theorem isCausal_acousticalForm_mk_one_iff [Nontrivial R] (Y : V) :
     ← le_iff_lt_or_eq]
 
 /-- **Subsonic flow.** The coordinate direction `∂ₜ = (1, 0)` is timelike for the acoustical form
-exactly when the flow is subsonic, `h v v < c²`. For `c ≠ 0`, in a supersonic flow `B = (1, v)` is
-timelike while `∂ₜ` is not. -/
+exactly when the flow is subsonic, `h v v < c²`. -/
 theorem isTimelike_acousticalForm_mk_one_zero_iff :
     (h.acousticalForm c v).IsTimelike (1, 0) ↔ h v v < c ^ 2 := by
   simp [isTimelike_acousticalForm_mk_one_iff]
@@ -298,7 +297,7 @@ variable {V : Type*} [AddCommGroup V] [Module ℝ V] {h : LinearMap.BilinForm �
 
 /-- **The acoustical form is Lorentzian.** On `ℝ × V` with `V` finite-dimensional, the acoustical
 form is Lorentzian exactly when the speed `c` is nonzero and the spatial form `h` is symmetric and
-positive definite. Then `B = (1, v)` is timelike and `0 × V` is its orthogonal complement. -/
+positive definite. -/
 theorem isLorentzian_acousticalForm_iff [FiniteDimensional ℝ V] :
     (h.acousticalForm c v).IsLorentzian ↔ c ≠ 0 ∧ h.IsSymm ∧ h.toQuadraticMap.PosDef := by
   constructor
