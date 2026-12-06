@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.HandleSlide
 public import TauCeti.LowDimTopology.Heegaard.Nice
-import Mathlib.Tactic.Linarith
 
 /-!
 # Corners of the regions after a handle slide, and nice handle slides
@@ -29,9 +28,9 @@ new regions (`TauCeti.HeegaardRegionSystem.sum_sum_cornerRegion_handleSlide`),
 `∑ₓ ∑ₖ f(corner) = ∑ₚ ∑ₖ f(old corner) + 2 (f(Sum.inr c) - f(R)) + 4 ∑_q f(strip q)`,
 
 the last sum running over the points `q` of `α₂`. So the regions other than `R` and `D` keep their
-corners, `R` loses two, `D` gains four, the bigon `Sum.inr c` has two corners and every other
-strip has four (`TauCeti.HeegaardRegionSystem.cornerCount_handleSlide_inl_of_ne` and its
-companions).
+corners, the bigon `Sum.inr c` has two corners and every other strip has four; when `R ≠ D`, `R`
+loses two corners and `D` gains four, while when `R = D` the common region gains two corners
+overall (`TauCeti.HeegaardRegionSystem.cornerCount_handleSlide_inl_of_ne` and its companions).
 
 **Niceness.** In a nice diagram, `R` has at least the four corners at `a`, `alphaNext a`, `c` and
 `alphaNext c`, so if it contains no basepoint it is a square, and after the slide its piece
@@ -297,8 +296,9 @@ end Corner
 /-- **Nice handle slides preserve niceness** (Ozsváth–Stipsicz–Szabó, Theorem 3.8). Slide the
 `α`-curve through `a` over the `α`-curve through `c` along an arc through the region `R` to the left
 of the `α`-arc starting at `a`, in a nice diagram. If the band opens into a region `D` containing a
-basepoint, the new diagram is nice, with the strips and the pieces of `R` discs and the other
-regions keeping their Euler characteristics. -/
+basepoint, the new diagram is nice: the new labels `Sum.inr q` (the strips and the bigon cut off
+from `R`) receive Euler characteristic one and the old labels `Sum.inl r` keep `χ r`. If `R`
+contains no basepoint, the piece `Sum.inl R` it retains is a bigon. -/
 theorem IsNice.handleSlide [Fintype Point] [DecidableEq Region] {χ : Region → ℤ}
     (hH : H.IsNice χ) (hD : ∃ z, H.basepoint z = H.alphaRight a) :
     (H.handleSlide h).IsNice (Sum.elim χ 1) := by

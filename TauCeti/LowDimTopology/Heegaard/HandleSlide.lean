@@ -50,8 +50,9 @@ before `q` when the crossing at `q` is positive and just after it otherwise
   the copy of `alphaNext c`, which takes the free label `Sum.inr c`;
 * every other region keeps its label.
 
-So `D` gains the four corners of the strip along `c`, and the pieces of `R` are the two bigons
-`B_u` and `B_d` of Ozsváth, Stipsicz and Szabó when `R` is a square.
+So, when `R ≠ D`, `D` gains the four corners of the strip along `c` (when `R = D` the common
+region gains these four and loses the two corners passed to `Sum.inr c`), and the pieces of `R` are
+the two bigons `B_u` and `B_d` of Ozsváth, Stipsicz and Szabó when `R` is a square.
 
 ## Main definitions
 
