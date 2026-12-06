@@ -46,6 +46,8 @@ taking invariants under it.
   intertwining map or an equivalence along a monoid homomorphism `H →* G`.
 * `Representation.IntertwiningMap.resLinearEquivOfSurjective`: along a surjective homomorphism,
   restriction is a linear equivalence of intertwining spaces.
+* `Representation.nonempty_equiv_comp_iff_of_surjective`: along a surjective homomorphism,
+  restriction preserves and reflects equivalence of representations.
 * `DistribMulActionHom.toIntertwiningMap`: an equivariant additive map of `G`-modules, as an
   intertwining map of the attached representations over `ℤ`.
 * `Representation.Equiv.tprod`: the tensor product of two equivalences of representations.
@@ -511,6 +513,16 @@ theorem res_refl (f : H →* G) : (refl ρ).res f = refl (ρ.comp f) :=
 theorem res_trans (e : Equiv ρ σ) (e' : Equiv σ τ) (f : H →* G) :
     (e.trans e').res f = (e.res f).trans (e'.res f) :=
   (rfl)
+
+/-- **Equivalence along a surjective homomorphism**: for surjective `f : H →* G`, the restrictions
+`ρ ∘ f` and `σ ∘ f` are equivalent exactly when `ρ` and `σ` are, since a linear isomorphism
+intertwining the action of every `f h` intertwines the action of every element of `G`. -/
+theorem _root_.Representation.nonempty_equiv_comp_iff_of_surjective (f : H →* G)
+    (hf : Function.Surjective f) :
+    Nonempty (Equiv (ρ.comp f) (σ.comp f)) ↔ Nonempty (Equiv ρ σ) :=
+  ⟨fun ⟨e⟩ ↦ ⟨.mk e.toLinearEquiv fun g ↦ by
+      obtain ⟨h, rfl⟩ := hf g
+      exact e.isIntertwining' h⟩, fun ⟨e⟩ ↦ ⟨e.res f⟩⟩
 
 end Restriction
 

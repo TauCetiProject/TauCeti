@@ -11,7 +11,6 @@ public import TauCeti.NumberTheory.ArtinRepresentation.FiniteLevel
 public import TauCeti.RepresentationTheory.CharacterTable.Pairing
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
-import TauCeti.RepresentationTheory.CharacterTable.Determined
 import TauCeti.RepresentationTheory.Compact.Semisimple
 import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.RepresentationTheory.Invariants
@@ -110,14 +109,20 @@ theorem character_toFinite_eq_iff {ρ : ArtinRep F V} {τ : ArtinRep F W}
       ((DFunLike.congr_fun h g).trans (character_toFinite_restrictNormalHom hτ g).symm)
 
 /-- **Equivalence at a finite level**: two Artin representations are equivalent exactly when their
-descents to a common finite normal subextension `L` are equivalent representations of
-`Gal(L/F)`. -/
-theorem nonempty_equiv_toFinite_iff [FiniteDimensional F L] {ρ : ArtinRep F V}
-    {τ : ArtinRep F W} (hρ : ρ.artinField ≤ L) (hτ : τ.artinField ≤ L) :
+descents to a common normal subextension `L` are equivalent representations of `Gal(L/F)`, since
+restriction to `L` is surjective. -/
+theorem nonempty_equiv_toFinite_iff {ρ : ArtinRep F V} {τ : ArtinRep F W}
+    (hρ : ρ.artinField ≤ L) (hτ : τ.artinField ≤ L) :
     Nonempty ((ρ.toFinite L hρ).Equiv (τ.toFinite L hτ)) ↔
-      Nonempty (ρ.toRepresentation.Equiv τ.toRepresentation) := by
-  rw [nonempty_equiv_iff_character_eq, ← character_toFinite_eq_iff hρ hτ]
-  exact ⟨fun ⟨e⟩ ↦ Representation.char_iso e, Representation.nonempty_equiv_of_character_eq _ _⟩
+      Nonempty (ρ.toRepresentation.Equiv τ.toRepresentation) :=
+  -- As in `TauCeti.ArtinRep.isIrreducible_toFinite_iff`, the composites with restriction are
+  -- representations of `Gal(AlgebraicClosure F/F)`, matched with `Field.absoluteGaloisGroup F`
+  -- up to unfolding.
+  (Representation.nonempty_equiv_comp_iff_of_surjective (AlgEquiv.restrictNormalHom L)
+    (AlgEquiv.restrictNormalHom_surjective _)).symm.trans <|
+    iff_of_eq <| congrArg₂ (fun (σ₁ : Representation ℂ (Field.absoluteGaloisGroup F) V)
+        (σ₂ : Representation ℂ (Field.absoluteGaloisGroup F) W) ↦ Nonempty (σ₁.Equiv σ₂))
+      (toRepresentation_eq_toFinite_comp hρ).symm (toRepresentation_eq_toFinite_comp hτ).symm
 
 /-- **Irreducibility at a finite level**: an Artin representation is irreducible exactly when its
 descent to a finite normal subextension containing its Artin field is irreducible. -/
