@@ -21,9 +21,6 @@ A common invariant submodule contained in all generator domains admits every
 word, with the resulting vector still in that submodule. No density, topology,
 or everywhere-defined extension of the generators is assumed. Invariance uses
 the existing `LinearPMap.IsInvariant` predicate.
-
-This supplies the partial-word domain/action prerequisite in
-SmoothBanachRepresentations §0.3 and UnboundedOperators UO-E02–E03.
 -/
 
 public section
