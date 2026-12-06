@@ -111,7 +111,9 @@ cut-off truncations `ψ Bₙ` with `ψ(x)` multiplying both sides.
   `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral` for its coefficient. It is linear in
   the parameter-dependent symbol (`TauCeti.ParameterSymbol.balakrishnanIntegralₗ`) and commutes
   with the order inclusions and with composition on the left by smooth functions of the position
-  (`TauCeti.ParameterSymbol.balakrishnanIntegral_ofSpatial_comp`).
+  (`TauCeti.ParameterSymbol.balakrishnanIntegral_ofSpatial_comp`, and
+  `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_ofSpatial_smul_id_comp` for
+  multiplication by a smooth real function, without completeness of the target).
 * `TauCeti.ParameterSymbol.quantizeSchwartzValue_balakrishnanIntegral`,
   `TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`: its quantization is the
   Balakrishnan integral of the quantizations, on Schwartz functions and on Sobolev spaces, with an
@@ -319,6 +321,25 @@ theorem balakrishnanIntegral_ofSpatial_comp {U : Type*} [NormedAddCommGroup U] [
         ((Symbol.ofSpatial f hf).comp (b.balakrishnanIntegral hΛ hσ (by linarith))) :=
   Symbol.ext <| funext fun p ↦ by
     simp [balakrishnanIntegral, Symbol.coefficient_inclusion]
+
+open scoped ContDiff in
+/-- The Balakrishnan integral commutes with multiplication by a smooth real function `ψ` of the
+position: the integral of `ψ(x) b((x, ξ), z)` is `ψ(x)` times the integral of `b`. -/
+theorem coefficient_balakrishnanIntegral_ofSpatial_smul_id_comp {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ fun x ↦ ψ x • ContinuousLinearMap.id ℂ W) (b : ParameterSymbol n Λ V W m)
+    (hm : 0 + m - 2 * σ + 2 < 0) (p : CoordinateSpace n × CoordinateSpace n) :
+    (((ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W) hψ).comp b).balakrishnanIntegral hΛ
+        hσ hm).coefficient p =
+      ψ p.1 • (b.balakrishnanIntegral hΛ hσ (by linarith)).coefficient p := by
+  obtain ⟨x, ξ⟩ := p
+  rw [coefficient_balakrishnanIntegral, coefficient_balakrishnanIntegral,
+    setIntegral_congr_fun measurableSet_Ioi
+      (g := fun t : ℝ ↦ ψ x • (t ^ (-σ) • b.coefficient ((x, ξ), -(t : ℂ)))) fun t ht ↦ ?_,
+    integral_smul, smul_comm]
+  have hmem : -(t : ℂ) ∈ Λ := by simpa using hΛ (-t) (by linarith [mem_Ioi.1 ht])
+  simp only [coefficient_comp, coefficient_ofSpatial _ _ _ _ hmem, ContinuousLinearMap.smul_comp,
+    ContinuousLinearMap.id_comp]
+  exact smul_comm _ _ _
 
 end Integral
 
