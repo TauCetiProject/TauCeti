@@ -18,16 +18,16 @@ submodule of an `S`-module `M`. The *tilde module* `τ M₁` (`TauCeti.DisplayFr
 to the relations `[a • y]₁ = φ₁ a • [y]` for `a ∈ I`; it is a quotient of `φ^* M₁ × φ^* M`. It is
 the module on which the Frobenius structure of a window or display over the frame lives: a display
 is a normal pair `(M, M₁)` together with an isomorphism `τ M₁ ≅ M`. Because the image of `φ₁`
-generates `S`, the relations force `[x] = θ • [x]₁` for `x ∈ M₁` as soon as `I M ⊆ M₁`
+generates `S`, the relations force `[x] = θ • [x]₁` for `x ∈ M₁`
 (`TauCeti.DisplayFrame.Tilde.mk_coe`).
 
 The definition involves no decomposition of `M`. It is therefore functorial in the linear maps
 carrying `M₁` into `M₁'` (`TauCeti.DisplayFrame.Tilde.map`), and on normal pairs it is a functor
-(`TauCeti.DisplayFrame.tildeFunctor`). In normal coordinates it is the module `φ^* L ⊕ φ^* T`:
-for a normal decomposition `M = L ⊕ T`, `M₁ = L ⊕ I T` and bases `(lᵢ)` of `L` and `(tₖ)` of `T`,
-the elements `[lᵢ]₁` and `[tₖ]` form a basis of `τ M₁` (`TauCeti.DisplayFrame.tildeBasis`). In these
-bases, a linear map with block matrix `[[A, B], [C, D]]`, whose block `C` has entries in `I` by the
-block criterion, induces the map with block matrix `[[φ(A), θ φ(B)], [φ₁(C), φ(D)]]`
+(`TauCeti.DisplayFrame.tildeFunctor`). For a normal decomposition `M = L ⊕ T`, `M₁ = L ⊕ I T` and
+finite bases `(lᵢ)` of `L` and `(tₖ)` of `T`, the elements `[lᵢ]₁` and `[tₖ]` form a basis of
+`τ M₁` (`TauCeti.DisplayFrame.tildeBasis`). In these bases, a linear map with block matrix
+`[[A, B], [C, D]]`, whose block `C` has entries in `I` by the block criterion, induces the map with
+block matrix `[[φ(A), θ φ(B)], [φ₁(C), φ(D)]]`
 (`TauCeti.DisplayFrame.Tilde.toMatrix_map`). So this four-block formula describes one map in every
 normal decomposition, and `τ M₁` is finite free of the rank of `M`.
 
@@ -137,16 +137,15 @@ theorem mk₁_smul (a : I) (y : M) (h : (a : S) • y ∈ M₁) :
   simp [sub_eq_add_neg]
 
 /-- On `M₁`, the two generators are related by the frame constant: `[x] = θ • [x]₁`. -/
-theorem mk_coe (h : I • (⊤ : Submodule S M) ≤ M₁) (x : M₁) :
-    mk F M₁ x = F.constant • mk₁ F M₁ x := by
+theorem mk_coe (x : M₁) : mk F M₁ x = F.constant • mk₁ F M₁ x := by
   rw [← sub_eq_zero, ← Submodule.mem_bot S]
   refine Submodule.mem_of_span_eq_top_of_smul_pow_mem _ _ F.span_range_divFrobenius _ ?_
   rintro ⟨_, a, rfl⟩
   refine ⟨1, ?_⟩
-  have ha : (a : S) • (x : M) ∈ M₁ := h (Submodule.smul_mem_smul a.property Submodule.mem_top)
-  rw [pow_one, Submodule.mem_bot, smul_sub, ← mk₁_smul F M₁ a x ha, smul_smul, mul_comm,
-    ← F.frobenius_eq_constant_mul, ← map_smulₛₗ, sub_eq_zero]
-  exact congrArg _ (Subtype.ext (Submodule.coe_smul (a : S) x).symm)
+  have hx : (⟨(a : S) • (x : M), M₁.smul_mem (a : S) x.property⟩ : M₁) = (a : S) • x :=
+    Subtype.ext (Submodule.coe_smul (a : S) x).symm
+  simp [smul_sub, smul_smul, mul_comm (F.divFrobenius a) F.constant,
+    ← F.frobenius_eq_constant_mul, ← mk₁_smul F M₁ a x (M₁.smul_mem (a : S) x.property), hx]
 
 /-- The generators `[x]₁` and `[y]` span the tilde module. -/
 theorem span_range_mk₁_union_range_mk :
@@ -195,18 +194,18 @@ def lift (g₁ : M₁ →ₛₗ[F.frobenius] N) (g : M →ₛₗ[F.frobenius] N)
 
 @[simp]
 theorem lift_mk₁ (g₁ : M₁ →ₛₗ[F.frobenius] N) (g : M →ₛₗ[F.frobenius] N) (h) (x : M₁) :
-    lift F M₁ g₁ g h (mk₁ F M₁ x) = g₁ x :=
-  -- `τ M₁` is by definition the quotient on which `lift` is `Submodule.liftQ`.
-  (Submodule.liftQ_apply _ _ _).trans (by
-    rw [LinearMap.coprod_apply, LinearMap.inl_apply, map_zero, add_zero,
+    lift F M₁ g₁ g h (mk₁ F M₁ x) = g₁ x := by
+  rw [mk₁_apply]
+  exact (Submodule.liftQ_apply _ _ _).trans (by
+    rw [LinearMap.coprod_apply, map_zero, add_zero,
       extendScalarsHomEquivSemilinearMap_symm_apply_oneTmul])
 
 @[simp]
 theorem lift_mk (g₁ : M₁ →ₛₗ[F.frobenius] N) (g : M →ₛₗ[F.frobenius] N) (h) (y : M) :
-    lift F M₁ g₁ g h (mk F M₁ y) = g y :=
-  -- `τ M₁` is by definition the quotient on which `lift` is `Submodule.liftQ`.
-  (Submodule.liftQ_apply _ _ _).trans (by
-    rw [LinearMap.coprod_apply, LinearMap.inr_apply, map_zero, zero_add,
+    lift F M₁ g₁ g h (mk F M₁ y) = g y := by
+  rw [mk_apply]
+  exact (Submodule.liftQ_apply _ _ _).trans (by
+    rw [LinearMap.coprod_apply, map_zero, zero_add,
       extendScalarsHomEquivSemilinearMap_symm_apply_oneTmul])
 
 variable {M₁} {M' : Type u} [AddCommGroup M'] [Module S M'] {M₁' : Submodule S M'}
@@ -300,16 +299,6 @@ private theorem coordT_mk (k : κ) (y : M) :
 
 variable [Fintype ι] [Fintype κ]
 
-/-- Every `y ∈ M` is the sum of its coordinates in the bases of `L` and `T`. -/
-private theorem sum_repr_L_add_sum_repr_T (y : M) :
-    ∑ i, bL.repr (D.L.projectionOnto D.T D.isCompl y) i • (bL i : M) +
-      ∑ k, bT.repr (D.T.projectionOnto D.L D.isCompl.symm y) k • (bT k : M) = y := by
-  have hL := congrArg Subtype.val (bL.sum_repr (D.L.projectionOnto D.T D.isCompl y))
-  have hT := congrArg Subtype.val (bT.sum_repr (D.T.projectionOnto D.L D.isCompl.symm y))
-  push_cast at hL hT
-  rw [hL, hT, Submodule.coe_projectionOnto_apply, Submodule.coe_projectionOnto_apply,
-    Submodule.projection_add_projection_eq_self]
-
 /-- The expansion of `[x]₁` in normal coordinates. -/
 private theorem mk₁_eq_sum (x : M₁) : mk₁ F M₁ x =
     ∑ i, F.frobenius (bL.repr (D.L.projectionOnto D.T D.isCompl x) i) •
@@ -322,7 +311,7 @@ private theorem mk₁_eq_sum (x : M₁) : mk₁ F M₁ x =
         D.repr_projectionOnto_T_mem bT x.property k⟩ : I) : S) • (bT k : M),
         D.smul_T_le (Submodule.smul_mem_smul (D.repr_projectionOnto_T_mem bT x.property k)
           (bT k).property)⟩ : M₁) :=
-    Subtype.ext (by simpa using (sum_repr_L_add_sum_repr_T D bL bT x).symm)
+    Subtype.ext (by simpa using (D.sum_repr_L_add_sum_repr_T bL bT x).symm)
   conv_lhs => rw [hx]
   rw [map_add, map_sum, map_sum]
   simp only [map_smulₛₗ]
@@ -334,9 +323,9 @@ private theorem mk_eq_sum (y : M) : mk F M₁ y =
     ∑ i, (F.constant * F.frobenius (bL.repr (D.L.projectionOnto D.T D.isCompl y) i)) •
         mk₁ F M₁ ⟨bL i, D.L_le (bL i).property⟩ +
       ∑ k, F.frobenius (bT.repr (D.T.projectionOnto D.L D.isCompl.symm y) k) • mk F M₁ (bT k) := by
-  conv_lhs => rw [← sum_repr_L_add_sum_repr_T D bL bT y]
+  conv_lhs => rw [← D.sum_repr_L_add_sum_repr_T bL bT y]
   simp only [map_add, map_sum, map_smulₛₗ, mul_comm F.constant, mul_smul,
-    ← mk_coe F M₁ D.smul_top_le]
+    ← mk_coe F M₁]
 
 end Tilde
 
@@ -488,9 +477,10 @@ def tildeFunctor : NormalPair.{u, u} I ⥤ ModuleCat.{u} S where
   map f := ofHom (Tilde.map F f.toLinearMap f.le_comap)
   map_id X := by
     ext : 1
-    exact Tilde.map_id F
+    simp only [NormalPair.id_toLinearMap, Tilde.map_id, ModuleCat.hom_ofHom, ModuleCat.hom_id]
   map_comp f g := by
     ext : 1
+    simp only [NormalPair.comp_toLinearMap, ModuleCat.hom_ofHom, ModuleCat.hom_comp]
     exact Tilde.map_comp F _ _ _ _
 
 end DisplayFrame
