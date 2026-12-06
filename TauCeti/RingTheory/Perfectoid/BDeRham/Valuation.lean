@@ -14,6 +14,8 @@ public import TauCeti.RingTheory.Valuation.AdicSeparated
 public import Mathlib.RingTheory.Localization.Algebra
 public import Mathlib.Algebra.Field.Equiv
 
+import TauCeti.RingTheory.AdicCompletion.Algebra
+
 /-!
 # The native de Rham valuation ring
 
@@ -126,9 +128,14 @@ theorem isLocalization_away_bDeRham {ξ : Localization.Away (p : WittVector p (P
       ?_ ⟨1, one_mem _, dvd_rfl⟩ ?_ hm
     · rintro _ ⟨a, ha, rfl⟩
       have hξa : a ∣ ξ := Ideal.mem_span_singleton.mp (ha ▸ hI ▸ Ideal.subset_span rfl)
-      -- `AdicCompletion.of` is definitionally `algebraMap _ (BDeRhamPlus R p)`.
-      exact ⟨t, Submonoid.mem_powers t, map_dvd
-        (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p)) hξa⟩
+      have hdvd' :
+          AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ a ∣
+            AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ξ := by
+        simpa [AdicCompletion.algebraMap_apply] using
+          map_dvd (algebraMap (Localization.Away (p : WittVector p (PreTilt R p)))
+            (AdicCompletion (RingHom.ker (fontaineThetaInvertP R p))
+              (Localization.Away (p : WittVector p (PreTilt R p))))) hξa
+      exact ⟨t, Submonoid.mem_powers t, hdvd'⟩
     · rintro x y _ _ ⟨s₁, hs₁, h₁⟩ ⟨s₂, hs₂, h₂⟩
       exact ⟨s₁ * s₂, mul_mem hs₁ hs₂, mul_dvd_mul h₁ h₂⟩
   exact (IsLocalization.iff_of_le_of_exists_dvd (Submonoid.powers t) (bDeRhamSubmonoid R p) hle

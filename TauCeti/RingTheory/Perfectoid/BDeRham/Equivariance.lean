@@ -66,11 +66,10 @@ theorem bDeRhamPlusEquiv_bDeRhamPlusMap (σR : R →+* R) (σB : B →+* B)
   refine AdicCompletion.ext_evalₐ fun n ↦ ?_
   obtain ⟨x, hx⟩ := Ideal.Quotient.mk_surjective
     (AdicCompletion.evalₐ (RingHom.ker (fontaineThetaInvertP R p)) n z)
-  rw [evalₐ_bDeRhamPlusEquiv, evalₐ_bDeRhamPlusMap,
-    AdicCompletion.evalₐ_mapₐ σB.toIntAlgHom hσB n (bDeRhamPlusEquiv f hI hsurj hdvd z),
-    evalₐ_bDeRhamPlusEquiv, ← hx, fontaineThickeningMap_mk, Ideal.quotientMap_mk,
-    Ideal.quotientMap_mk, Ideal.quotientMap_mk]
-  exact congrArg (Ideal.Quotient.mk _) (hcomm x).symm
+  simp only [evalₐ_bDeRhamPlusEquiv, evalₐ_bDeRhamPlusMap,
+    AdicCompletion.evalₐ_mapₐ σB.toIntAlgHom hσB, ← hx, fontaineThickeningMap_mk,
+    Ideal.quotientMap_mk, AlgHom.toRingHom_eq_coe, RingHom.coe_coe, ← hcomm]
+  rfl
 
 end BDeRhamEquivariance
 
