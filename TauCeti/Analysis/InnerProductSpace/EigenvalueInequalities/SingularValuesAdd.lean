@@ -51,15 +51,6 @@ namespace LinearMap
 variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
   [FiniteDimensional 𝕜 E]
 
-/-- The sorted eigenvalues of a unitary conjugate `U |A| U⁻¹` of the modulus of `A` are the
-singular values of `A`. -/
-private theorem eigenvalues_conj_operatorAbs_eq_singularValues (A : E →ₗ[𝕜] E) (U : E ≃ₗᵢ[𝕜] E)
-    (hG : ((U : E →ₗ[𝕜] E) ∘ₗ A.operatorAbs ∘ₗ (U.symm : E →ₗ[𝕜] E)).IsPositive) {n : ℕ}
-    (hn : finrank 𝕜 E = n) (j : Fin n) :
-    hG.isSymmetric.eigenvalues hn j = A.singularValues j := by
-  rw [hG.eigenvalues_eq_singularValues, ← comp_assoc, singularValues_comp_linearIsometryEquiv,
-    singularValues_linearIsometryEquiv_comp, singularValues_operatorAbs]
-
 /-- **Rotfel'd's inequality.** For endomorphisms `A` and `B` of a finite-dimensional inner product
 space and a function `f` that is nonnegative and concave on `[0, ∞)`,
 `∑ⱼ f(sⱼ(A + B)) ≤ ∑ⱼ f(sⱼ(A)) + ∑ⱼ f(sⱼ(B))`, the sums running over `j < dim E`.
