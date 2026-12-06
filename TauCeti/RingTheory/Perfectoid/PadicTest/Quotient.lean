@@ -121,14 +121,14 @@ theorem ker_restrictNeOneHom_le (e : c.ProdRing)
     RingHom.ker (c.restrictNeOneHom e he_ne).toRingHom ≤ Ideal.span {e} := by
   intro x hx
   rw [RingHom.mem_ker] at hx
-  have hx2 : (c.restrictNeOneHom e he_ne) x = 0 := hx
+  have hx2 : (c.restrictNeOneHom e he_ne) x = 0 := by simpa using hx
   refine mem_span_singleton'.mpr ⟨x, funext fun i ↦ ?_⟩
   by_cases hi : e i = 1
   · rw [Pi.mul_apply, hi, mul_one]
   · have hxi : x i = 0 := by
       have hxi := congrFun hx2 (⟨i, hi⟩ : (c.restrictNeOne e he_ne).Index)
-      rw [show (c.restrictNeOneHom e he_ne) x (⟨i, hi⟩ : (c.restrictNeOne e he_ne).Index) =
-        x i from c.restrictNeOneHom_apply e he_ne x ⟨i, hi⟩] at hxi
+      -- The application here is via the AlgHom coercion; `restrictNeOneHom_apply` computes it.
+      rw [c.restrictNeOneHom_apply e he_ne x ⟨i, hi⟩] at hxi
       exact hxi
     rw [Pi.mul_apply, hxi, zero_mul]
 
