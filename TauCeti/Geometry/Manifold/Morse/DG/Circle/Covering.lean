@@ -144,6 +144,65 @@ private noncomputable def homologyTransportIso (n : ℤ) :
     ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplexMap _ _
       (transportLocalSystemHom (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀)) n)
 
+/-- `homologyTransportIso` sends the class of a cycle to the class of the transported cycle. -/
+private theorem homologyTransportIso_hom_homologyπ (n : ℤ)
+    (z : ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+      (fibrationLocalSystem R p y₀).differential
+      (fibrationLocalSystem R p y₀).isDGRightModule).cycles n) :
+    letI := (hp.isTransitive hp.mooreLiftingFunction).mulAction y₀
+    letI := (hp.isTransitive hp.mooreLiftingFunction).continuousSMul y₀
+    (homologyTransportIso hX hdense hθ hc S hp n).hom
+        (((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+          (fibrationLocalSystem R p y₀).differential
+          (fibrationLocalSystem R p y₀).isDGRightModule).homologyπ n z) =
+      ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+        (liftingLocalSystem (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀).differential
+        (liftingLocalSystem (R := R) (hp.isTransitive hp.mooreLiftingFunction)
+          y₀).isDGRightModule).homologyπ n
+        (HomologicalComplex.cyclesMap
+          ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplexMap _ _
+            (transportLocalSystemHom (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀)) n
+          z) := by
+  let := (hp.isTransitive hp.mooreLiftingFunction).mulAction y₀
+  let := (hp.isTransitive hp.mooreLiftingFunction).continuousSMul y₀
+  rw [homologyTransportIso, asIso_hom, ← ConcreteCategory.comp_apply,
+    HomologicalComplex.homologyπ_naturality, ConcreteCategory.comp_apply]
+
+/-- The transported cycle is, at each critical point, the transport of the value of the cycle. -/
+private theorem twistedCochainComplexXEquiv_iCycles_cyclesMap_apply (n : ℤ)
+    (z : ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+      (fibrationLocalSystem R p y₀).differential
+      (fibrationLocalSystem R p y₀).isDGRightModule).cycles n)
+    (x : criticalPoints 𝓘(ℝ) circleCos) :
+    letI := (hp.isTransitive hp.mooreLiftingFunction).mulAction y₀
+    letI := (hp.isTransitive hp.mooreLiftingFunction).continuousSMul y₀
+    (twistedCochainComplexXEquiv
+        (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).mem_graded
+        (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twisting
+        (liftingLocalSystem (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀).isDGRightModule
+        n (((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+          (liftingLocalSystem (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀).differential
+          (liftingLocalSystem (R := R) (hp.isTransitive hp.mooreLiftingFunction)
+            y₀).isDGRightModule).iCycles n
+          (HomologicalComplex.cyclesMap
+            ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplexMap _ _
+              (transportLocalSystemHom (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀)) n
+            z)) : _ → liftingLocalSystem (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀) x =
+      transportLocalSystemHom (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀
+        ((twistedCochainComplexXEquiv
+          (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).mem_graded
+          (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twisting
+          (fibrationLocalSystem R p y₀).isDGRightModule n
+          (((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplex
+            (fibrationLocalSystem R p y₀).differential
+            (fibrationLocalSystem R p y₀).isDGRightModule).iCycles n z) :
+          _ → fibrationLocalSystem R p y₀) x) := by
+  let := (hp.isTransitive hp.mooreLiftingFunction).mulAction y₀
+  let := (hp.isTransitive hp.mooreLiftingFunction).continuousSMul y₀
+  rw [← ConcreteCategory.comp_apply, HomologicalComplex.cyclesMap_i, ConcreteCategory.comp_apply,
+    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply,
+    Function.comp_apply]
+
 include hp hmax hmin in
 /-- **The DG Morse homology of the circle with coefficients in the fibre chains of a covering
 vanishes outside degrees `0` and `-1`.** For a covering map `p : E → Y`, transport identifies the
@@ -195,11 +254,7 @@ noncomputable def circleCosCoveringHomologyZeroLinearEquiv :
       (hp.isConcentratedInDegreeZero_liftingLocalSystem R hp.mooreLiftingFunction y₀)
       hS₁ hS₂ hmax hmin hr ≪≫ₗ
     Submodule.Quotient.equiv _ _ (hp.liftingLocalSystemEquiv R hp.mooreLiftingFunction y₀).symm
-      ((Submodule.map_symm_eq_iff _).2 (by
-        rw [← LinearMap.range_comp, ← LinearMap.range_comp_of_range_eq_top _
-          (hp.liftingLocalSystemEquiv R hp.mooreLiftingFunction y₀).range, LinearMap.sub_comp,
-          LinearMap.comp_sub, hp.representation_comp_liftingLocalSystemEquiv]
-        simp only [Module.End.one_eq_id, LinearMap.comp_id, LinearMap.id_comp]))
+      (hp.map_range_representation_sub_one_liftingLocalSystemEquiv _ _ _)
 
 /-- **The DG Morse homology of the circle with coefficients in the fibre chains of a covering is
 the module of invariants of the monodromy in degree `-1`.** Let `p : E → Y` be a covering map and
@@ -225,13 +280,7 @@ noncomputable def circleCosCoveringHomologyNegOneLinearEquiv :
       (hp.isConcentratedInDegreeZero_liftingLocalSystem R hp.mooreLiftingFunction y₀)
       hS₁ hS₂ hmax hmin hr ≪≫ₗ
     LinearEquiv.ofSubmodules (hp.liftingLocalSystemEquiv R hp.mooreLiftingFunction y₀).symm _ _
-      (by
-        rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, ← LinearMap.ker_comp,
-          LinearMap.sub_comp, hp.representation_comp_liftingLocalSystemEquiv]
-        ext x
-        simp only [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.comp_apply,
-          one_apply_eq_self, sub_eq_zero, LinearEquiv.coe_toLinearMap]
-        exact (hp.liftingLocalSystemEquiv R hp.mooreLiftingFunction y₀).injective.eq_iff)
+      (hp.map_ker_representation_sub_one_liftingLocalSystemEquiv _ _ _)
 
 /-- The equivalence `circleCosCoveringHomologyZeroLinearEquiv` sends the class of a cycle to the
 class of `r⁻¹ g v`, read in the basis of points of the fibre, where `v` is the value of the cycle
@@ -263,13 +312,9 @@ theorem circleCosCoveringHomologyZeroLinearEquiv_homologyπ
   let := (hp.isTransitive hp.mooreLiftingFunction).mulAction y₀
   let := (hp.isTransitive hp.mooreLiftingFunction).continuousSMul y₀
   rw [circleCosCoveringHomologyZeroLinearEquiv, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, homologyTransportIso, asIso_hom,
-    ← ConcreteCategory.comp_apply, HomologicalComplex.homologyπ_naturality,
-    ConcreteCategory.comp_apply, circleCosHomologyZeroLinearEquiv_homologyπ,
-    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap,
-    ← ConcreteCategory.comp_apply, HomologicalComplex.cyclesMap_i, ConcreteCategory.comp_apply,
-    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply,
-    Function.comp_apply]
+    LinearEquiv.trans_apply, Iso.toLinearEquiv_apply, homologyTransportIso_hom_homologyπ,
+    circleCosHomologyZeroLinearEquiv_homologyπ, twistedCochainComplexXEquiv_iCycles_cyclesMap_apply,
+    Submodule.Quotient.equiv_apply, Submodule.mapQ_apply, LinearEquiv.coe_toLinearMap]
 
 /-- The equivalence `circleCosCoveringHomologyNegOneLinearEquiv` sends the class of a cycle to its
 value at the maximum, transported onto the fibre of the covering and read in the basis of points
@@ -298,12 +343,8 @@ theorem coe_circleCosCoveringHomologyNegOneLinearEquiv_homologyπ
   let := (hp.isTransitive hp.mooreLiftingFunction).continuousSMul y₀
   rw [circleCosCoveringHomologyNegOneLinearEquiv, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, LinearEquiv.ofSubmodules_apply, Iso.toLinearEquiv_apply,
-    homologyTransportIso, asIso_hom, ← ConcreteCategory.comp_apply,
-    HomologicalComplex.homologyπ_naturality, ConcreteCategory.comp_apply,
-    coe_circleCosHomologyNegOneLinearEquiv_homologyπ, ← ConcreteCategory.comp_apply,
-    HomologicalComplex.cyclesMap_i, ConcreteCategory.comp_apply,
-    TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexMap_f_apply,
-    Function.comp_apply]
+    homologyTransportIso_hom_homologyπ, coe_circleCosHomologyNegOneLinearEquiv_homologyπ,
+    twistedCochainComplexXEquiv_iCycles_cyclesMap_apply]
 
 end Covering
 

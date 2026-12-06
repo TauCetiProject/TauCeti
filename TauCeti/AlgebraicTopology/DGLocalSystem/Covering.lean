@@ -74,6 +74,9 @@ over `0` is `{0, 1 / 2}`, the generator swaps the two basis vectors
 * `IsCoveringMap.representation_liftingLocalSystemEquiv_single`,
   `IsCoveringMap.representation_comp_liftingLocalSystemEquiv`: the representation of the
   fundamental group on it is the permutation representation of the monodromy.
+* `IsCoveringMap.map_range_representation_sub_one_liftingLocalSystemEquiv`,
+  `IsCoveringMap.map_ker_representation_sub_one_liftingLocalSystemEquiv`: so its coinvariant
+  relations and invariants are those of the permutation module of the monodromy.
 * `TauCeti.representation_liftingLocalSystemEquiv_addCircleDoubleCover`: for the double cover of
   `ℝ ⧸ ℤ`, the generator swaps the two basis vectors.
 
@@ -183,6 +186,39 @@ theorem representation_comp_liftingLocalSystemEquiv (g : FundamentalGroup B b) :
   Finsupp.lhom_ext fun f r ↦ (hp.representation_liftingLocalSystemEquiv_single Φ b g f r).trans
     (congrArg (hp.liftingLocalSystemEquiv R Φ b)
       (by rw [Finsupp.lmapDomain_apply, Finsupp.mapDomain_single, coe_monodromyPerm]))
+
+/-- **The coinvariant relations of the DG local system of a covering map are those of the
+permutation module of the monodromy**: read in the basis of points of the fibre, the range of
+`ρ(g) - 1` is the range of `σ - 1`, for `σ` the linear extension of the monodromy permutation of
+`g`. -/
+theorem map_range_representation_sub_one_liftingLocalSystemEquiv (g : FundamentalGroup B b) :
+    (LinearMap.range ((hp.isConcentratedInDegreeZero_liftingLocalSystem R Φ b).representation g -
+        1)).map ((hp.liftingLocalSystemEquiv R Φ b).symm : _ →ₗ[R] {e // p e = b} →₀ R) =
+      LinearMap.range (Finsupp.lmapDomain R R (fun f : {e // p e = b} ↦
+          (⟨hp.monodromy g.asHom ⟨f, f.property⟩, (hp.monodromy g.asHom ⟨f, f.property⟩).property⟩ :
+            {e // p e = b})) -
+        1) := by
+  rw [Submodule.map_symm_eq_iff, ← LinearMap.range_comp, ← LinearMap.range_comp_of_range_eq_top _
+    (hp.liftingLocalSystemEquiv R Φ b).range, LinearMap.sub_comp, LinearMap.comp_sub,
+    hp.representation_comp_liftingLocalSystemEquiv, Module.End.one_eq_id, Module.End.one_eq_id,
+    LinearMap.comp_id, LinearMap.id_comp]
+
+/-- **The invariants of the DG local system of a covering map are those of the permutation module
+of the monodromy**: read in the basis of points of the fibre, the kernel of `ρ(g) - 1` is the
+kernel of `σ - 1`, for `σ` the linear extension of the monodromy permutation of `g`. -/
+theorem map_ker_representation_sub_one_liftingLocalSystemEquiv (g : FundamentalGroup B b) :
+    (LinearMap.ker ((hp.isConcentratedInDegreeZero_liftingLocalSystem R Φ b).representation g -
+        1)).map ((hp.liftingLocalSystemEquiv R Φ b).symm : _ →ₗ[R] {e // p e = b} →₀ R) =
+      LinearMap.ker (Finsupp.lmapDomain R R (fun f : {e // p e = b} ↦
+          (⟨hp.monodromy g.asHom ⟨f, f.property⟩, (hp.monodromy g.asHom ⟨f, f.property⟩).property⟩ :
+            {e // p e = b})) -
+        1) := by
+  rw [Submodule.map_equiv_eq_comap_symm, LinearEquiv.symm_symm, ← LinearMap.ker_comp,
+    LinearMap.sub_comp, hp.representation_comp_liftingLocalSystemEquiv]
+  ext x
+  simp only [LinearMap.mem_ker, LinearMap.sub_apply, LinearMap.comp_apply,
+    one_apply_eq_self, sub_eq_zero, LinearEquiv.coe_toLinearMap]
+  exact (hp.liftingLocalSystemEquiv R Φ b).injective.eq_iff
 
 end Basis
 
