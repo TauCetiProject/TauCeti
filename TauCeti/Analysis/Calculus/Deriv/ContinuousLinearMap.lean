@@ -71,9 +71,9 @@ theorem ContinuousLinearMap.comp_hasDerivAt {𝕜 G G' : Type*} [NontriviallyNor
     [SeminormedAddCommGroup G] [NormedSpace 𝕜 G] [SeminormedAddCommGroup G'] [NormedSpace 𝕜 G']
     {g : 𝕜 → G} {c : G} {t : 𝕜} (φ : G →L[𝕜] G') (hg : HasDerivAt g c t) :
     HasDerivAt (fun s ↦ φ (g s)) (φ c) t := by
-  have h : HasDerivWithinAt (φ ∘ g) (φ c) univ t :=
-    φ.comp_hasDerivWithinAt hg.hasFDerivAt.hasFDerivWithinAt
-  exact hasDerivAt_iff_hasFDerivAt.mpr h.hasFDerivWithinAt.hasFDerivAt_of_univ
+  simpa only [Function.comp_def, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.toSpanSingleton_apply_one] using
+    (φ.comp_hasFDerivAt hg.hasFDerivAt).hasDerivAt
 
 /-- The source `G` need not be Hausdorff, so its derivatives may not be unique. Their images
 under `L` in the Hausdorff target `G'` agree if `s` has unique directions at `x`. -/
