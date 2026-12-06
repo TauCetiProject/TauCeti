@@ -55,6 +55,9 @@ operator between the bundles and `f`, `g` are smooth functions with disjoint sup
 * `TauCeti.smul_mem_sectionSmoothingPseudodifferentialOperators`,
   `TauCeti.comp_smul_mem_sectionSmoothingPseudodifferentialOperators`: multiplying by smooth
   functions on either side keeps the order `-∞`.
+* `toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionSmoothingPseudodifferentialOperators`:
+  a scalar operator of order `-∞` read through a cut-off frame coefficient and tensored with a
+  smooth section is an operator of order `-∞` between the bundles.
 * `TauCeti.comp_mem_sectionSmoothingPseudodifferentialOperators_of_left`,
   `TauCeti.comp_mem_sectionSmoothingPseudodifferentialOperators_of_right`: the operators of order
   `-∞` form a two-sided ideal under composition with classical pseudodifferential operators.
@@ -169,6 +172,23 @@ theorem comp_smul_mem_sectionSmoothingPseudodifferentialOperators
   mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m ↦
     comp_smul_mem_sectionClassicalPseudodifferentialOperators
       (mem_sectionSmoothingPseudodifferentialOperators_iff.1 hP m) g
+
+/-- **Scalar operators of order `-∞` tensored with cut-off frames.** For an operator `A` of order
+`-∞` on the complex-valued smooth functions on `M`, a cut-off frame coefficient `ρ ℓ(t s)` of the
+sections `s` of `E` and a smooth section `σ` of `F`, the operator `s ↦ A (ρ ℓ(t s)) σ` has order
+`-∞` between the bundles. -/
+theorem toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionSmoothingPseudodifferentialOperators
+    {A : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ]
+      C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+    (hA : A ∈ smoothingPseudodifferentialOperators)
+    (t : Trivialization V (π V E)) [MemTrivializationAtlas t]
+    (ρ : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; ℝ⟯) (hρ : tsupport ρ ⊆ t.baseSet) (ℓ : V →L[ℂ] ℂ)
+    (σ : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    (LinearMap.toSpanSingleton _ _ σ).restrictScalars ℂ ∘ₗ A ∘ₗ t.cutoffFrameCoeff ρ hρ ℓ ∈
+      sectionSmoothingPseudodifferentialOperators :=
+  mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m ↦
+    toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators
+      (mem_smoothingPseudodifferentialOperators_iff.1 hA m) t ρ hρ ℓ σ
 
 /-- **Operators of order `-∞` in charts.** Let `P` have order `-∞` between bundles, `e` a chart of
 the maximal atlas whose source lies in the base sets of trivializations `t` of `E` and `t'` of `F`,
