@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Pseudodifferential.Composition.Compression
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization.Compression
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.PatchedQuantization
+import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -27,9 +30,17 @@ The full symbols of one operator in two charts and two pairs of frames are relat
 the two chart quantizations, localized by the cutoffs of both charts, agree modulo order `-∞`
 (`TauCeti.HasSectionChartFullSymbol.isSectionChartSymbolCompatible`). This is the relation
 `TauCeti.IsSectionChartSymbolCompatible`. It compares the operators, not the symbols: it only asks
-the localized chart quantizations of the two symbols to agree modulo order `-∞`. No formula for
-the change of the symbols under a change of coordinates or of frames is proved here, and none is
-needed to state or use it.
+the localized chart quantizations of the two symbols to agree modulo order `-∞`. Read in the second
+chart and frames, a quantization in the first chart and frames is the quantization of a symbol
+with the complete expansion of the change of coordinates followed by the change of frames
+(`OpenPartialHomeomorph.exists_isAsymptoticSum_sectionChartQuantization_chartCutoffSection_eq`).
+So compatibility says exactly that on the overlap the full symbols are related by these
+expansions, modulo smoothing symbols, and not only through their principal symbols
+(`TauCeti.isSectionChartSymbolCompatible_iff_forall_isAsymptoticSum_frameChange_kuranishiTerm`):
+for the transition map `κ = e ∘ e'⁻¹` and overlap cutoffs `Φ`, `Ψ`, the compression `Φ (a' # Ψ)`
+of the symbol `a'` in `e'` is an asymptotic sum `∑ₖ G' (Tₖ(a) # G)`, where `Tₖ(a)` are the terms
+of the change of coordinates of the symbol `a` in `e` (`TauCeti.kuranishiTerm`) and `G'`, `G` the
+transitions between the frames cut off by `Φ` and `Ψ` (`TauCeti.Symbol.frameChange`).
 
 Conversely, a compatible family of full local symbols determines a classical pseudodifferential
 operator between the bundles modulo order `-∞`, independently of the atlas, the frames, the
@@ -59,6 +70,14 @@ and their properties (`Manifold/FullSymbol.lean`), and the proofs follow theirs.
   `e` and the frames `t`, `t'`, modulo order `-∞`.
 * `TauCeti.IsSectionChartSymbolCompatible`: two symbols, each in a chart and a pair of frames, agree
   on the chart overlap modulo order `-∞`.
+
+## Main results
+
+* `TauCeti.HasSectionChartFullSymbol.isSectionChartSymbolCompatible`: the full symbols of one
+  operator in two charts and pairs of frames are compatible.
+* `TauCeti.isSectionChartSymbolCompatible_iff_forall_isAsymptoticSum_frameChange_kuranishiTerm`:
+  compatibility is the complete change of coordinates and frames of the full symbols, modulo
+  smoothing symbols.
 
 ## References
 
@@ -285,6 +304,319 @@ theorem sub_mem_sectionSmoothingPseudodifferentialOperators_iff_hasSectionChartF
       (((e i).symm_image_tsupport_subset_source φ).trans (hF i))
       (((e i).symm_image_tsupport_subset_source ψ).trans (hE i)) (a i))]
   exact sub_mem (ha i φ ψ) (ha' i φ ψ)
+
+/-! ### Compatibility through the changes of coordinates and frames -/
+
+section ChangeOfChart
+
+omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
+/-- Multiplying by cutoffs `ρ` and `τ` in the chart `e'` before compressing to `e'` and frames
+`t₂`, `t₂'` by cutoffs `ρ₀`, `τ₀` equal to `1` on their supports is compressing by `ρ` and `τ`. -/
+private theorem apply_smul_comp_smul_chartCutoffSection
+    {ρ τ ρ₀ τ₀ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
+    (hρ₀ : ∀ y ∈ tsupport ρ, ρ₀ y = 1) (hτ₀ : ∀ y ∈ tsupport τ, τ₀ y = 1)
+    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n) :
+    ρ₀ y • t₂'.continuousLinearMapAt ℂ (e'.symm y)
+        ((e'.complexCutoffPullback he' ρ 1 •
+            (Q ∘ₗ (e'.complexCutoffPullback he' τ 1 • LinearMap.id)))
+          (t₂.chartCutoffSection he' hE₂ τ₀ u) (e'.symm y)) =
+      ρ y • t₂'.continuousLinearMapAt ℂ (e'.symm y)
+        (Q (t₂.chartCutoffSection he' hE₂ τ u) (e'.symm y)) := by
+  have hsec : e'.complexCutoffPullback he' τ 1 • t₂.chartCutoffSection he' hE₂ τ₀ u =
+      t₂.chartCutoffSection he' hE₂ τ u := by
+    ext x
+    rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+    by_cases hx : x ∈ e'.source
+    · rw [t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ hx,
+        t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ hx,
+        e'.complexCutoffPullback_apply_of_mem he' _ _ hx, ← t₂.symm_apply_smul (R := ℂ) (hE₂ hx)]
+      congr 1
+      by_cases hτx : τ (e' x) = 0
+      · simp [hτx]
+      · simp [hτ₀ _ (subset_tsupport _ hτx), Complex.coe_smul]
+    · simp [t₂.chartCutoffSection_apply_of_notMem he' hE₂ _ _ hx]
+  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply, hsec,
+    ContMDiffSection.smul_apply_of_normedAlgebra]
+  by_cases hy : y ∈ e'.target
+  · rw [e'.complexCutoffPullback_apply_of_mem he' _ _ (e'.map_target hy), e'.right_inv hy, map_smul]
+    simp only [ContMDiffMap.coe_one, Pi.one_apply, Complex.real_smul, mul_one, Complex.coe_smul,
+      smul_smul]
+    rw [mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hρ₀ y (subset_tsupport _ h)]
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (ρ₀.tsupport_subset h),
+      image_eq_zero_of_notMem_tsupport fun h ↦ hy (ρ.tsupport_subset h), zero_smul, zero_smul]
+
+/-- The compression `Φ (a' # Ψ)` of `a'` by the overlap cutoffs `Φ = ρ · (φ ∘ κ)` and
+`Ψ = τ · (ψ ∘ κ)`, where `κ = e ∘ e'⁻¹`, quantizes to the compression to the chart `e'` and frames
+`t₂`, `t₂'`, by cutoffs `ρ₀` and `τ₀` equal to `1` on the supports of `ρ` and `τ`, of the
+localization `φ Op_{e'}(a') ψ` compared by `TauCeti.IsSectionChartSymbolCompatible`. -/
+private theorem quantizeSchwartzValue_compress_overlapCutoff
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) {ρ τ ρ₀ τ₀ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)}
+    (hρ₀ : ∀ y ∈ tsupport ρ, ρ₀ y = 1) (hτ₀ : ∀ y ∈ tsupport τ, τ₀ y = 1)
+    (a' : ClassicalSymbol n V W m') (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n) :
+    quantizeSchwartzValue (a'.toSymbol.compress (OpenPartialHomeomorph.overlapCutoff he he' ρ φ)
+        (OpenPartialHomeomorph.overlapCutoff he he' τ ψ)
+        (OpenPartialHomeomorph.overlapCutoff_spec he he' ρ φ).1
+        (OpenPartialHomeomorph.overlapCutoff_spec he he' τ ψ).1
+        (OpenPartialHomeomorph.overlapCutoff_spec he he' τ ψ).2.1).coefficient u y =
+      ρ₀ y • t₂'.continuousLinearMapAt ℂ (e'.symm y)
+        ((e.complexCutoffPullback he φ 1 •
+            (e'.sectionChartQuantization he' t₂ t₂' ρ τ
+                ((e'.symm_image_tsupport_subset_source ρ).trans hF₂)
+                ((e'.symm_image_tsupport_subset_source τ).trans hE₂) a' ∘ₗ
+              (e.complexCutoffPullback he ψ 1 • LinearMap.id)))
+          (t₂.chartCutoffSection he' hE₂ τ₀ u) (e'.symm y)) := by
+  obtain ⟨hΨ, hΨc, -⟩ := OpenPartialHomeomorph.overlapCutoff_spec he he' τ ψ
+  -- The input `Ψ u` of `Op(a')` is the reading in `e'` and `t₂`, by `τ`, of `ψ · τ₀ u` on `M`.
+  have hv : e'.sectionCutoffPushforwardSchwartz he' t₂ τ
+      ((e'.symm_image_tsupport_subset_source τ).trans hE₂)
+      (e.complexCutoffPullback he ψ 1 • t₂.chartCutoffSection he' hE₂ τ₀ u) =
+        SchwartzMap.smulLeftCLM V (OpenPartialHomeomorph.overlapCutoff he he' τ ψ) u := by
+    ext z
+    rw [OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
+      SchwartzMap.smulLeftCLM_apply_apply (hΨc.hasTemperateGrowth hΨ),
+      OpenPartialHomeomorph.overlapCutoff_apply, ContMDiffSection.smul_apply_of_normedAlgebra]
+    by_cases hz : z ∈ e'.target
+    · have hx := e'.map_target hz
+      rw [t₂.chartCutoffSection_apply_of_mem he' hE₂ _ _ hx, e'.right_inv hz,
+        OpenPartialHomeomorph.complexCutoffPullback_one_apply,
+        ← t₂.symm_apply_smul (R := ℂ) (hE₂ hx), ← t₂.symmL_apply (R := ℂ) (hE₂ hx),
+        t₂.continuousLinearMapAt_symmL (hE₂ hx)]
+      by_cases hτz : τ z = 0
+      · simp [hτz]
+      · simp [hτ₀ z (subset_tsupport _ hτz), Complex.coe_smul, smul_smul]
+    · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hz (τ.tsupport_subset h)]
+  rw [Symbol.quantizeSchwartzValue_compress, LinearMap.smul_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra, LinearMap.comp_apply, LinearMap.smul_apply,
+    LinearMap.id_apply]
+  by_cases hy : y ∈ e'.target
+  · have hx := e'.map_target hy
+    have hρρ₀ : ρ₀ y * ρ y = ρ y :=
+      mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hρ₀ y (subset_tsupport _ h)
+    rw [OpenPartialHomeomorph.sectionChartQuantization_apply_of_mem he' t₂ t₂' _ _ _ _ a' _ hx, hv,
+      e'.right_inv hy, map_smul, t₂'.continuousLinearMapAt_symmL (hF₂ hx),
+      OpenPartialHomeomorph.overlapCutoff_apply,
+      OpenPartialHomeomorph.complexCutoffPullback_one_apply, Complex.coe_smul, smul_smul, smul_smul]
+    congr 1
+    linear_combination -(e.cutoffPullback he φ 1 (e'.symm y)) * hρρ₀
+  · rw [OpenPartialHomeomorph.overlapCutoff_apply,
+      image_eq_zero_of_notMem_tsupport fun h ↦ hy (ρ₀.tsupport_subset h),
+      image_eq_zero_of_notMem_tsupport fun h ↦ hy (ρ.tsupport_subset h), zero_mul, zero_smul,
+      zero_smul]
+
+/-- The localizations compared by `TauCeti.IsSectionChartSymbolCompatible` are unchanged by cutoffs
+`ρ₀` and `τ₀` in the chart `e'` equal to `1` on the supports of `ρ` and `τ`. -/
+private theorem smul_comp_sub_comp_smul_eq (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    {ρ τ ρ₀ τ₀ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hρ₀ : ∀ y ∈ tsupport ρ, ρ₀ y = 1)
+    (hτ₀ : ∀ y ∈ tsupport τ, τ₀ y = 1)
+    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (a' : ClassicalSymbol n V W m') :
+    e'.complexCutoffPullback he' ρ₀ 1 •
+        ((e'.complexCutoffPullback he' ρ 1 •
+            (Q ∘ₗ (e'.complexCutoffPullback he' τ 1 • LinearMap.id)) -
+          e.complexCutoffPullback he φ 1 •
+            (e'.sectionChartQuantization he' t₂ t₂' ρ τ
+                ((e'.symm_image_tsupport_subset_source ρ).trans hF₂)
+                ((e'.symm_image_tsupport_subset_source τ).trans hE₂) a' ∘ₗ
+              (e.complexCutoffPullback he ψ 1 • LinearMap.id))) ∘ₗ
+          (e'.complexCutoffPullback he' τ₀ 1 • LinearMap.id)) =
+      e'.complexCutoffPullback he' ρ 1 •
+          (Q ∘ₗ (e'.complexCutoffPullback he' τ 1 • LinearMap.id)) -
+        e.complexCutoffPullback he φ 1 •
+          (e'.sectionChartQuantization he' t₂ t₂' ρ τ
+              ((e'.symm_image_tsupport_subset_source ρ).trans hF₂)
+              ((e'.symm_image_tsupport_subset_source τ).trans hE₂) a' ∘ₗ
+            (e.complexCutoffPullback he ψ 1 • LinearMap.id)) := by
+  set R₀ := e'.complexCutoffPullback he' ρ₀ 1
+  set T₀ := e'.complexCutoffPullback he' τ₀ 1
+  set C' := e'.sectionChartQuantization he' t₂ t₂' ρ τ
+    ((e'.symm_image_tsupport_subset_source ρ).trans hF₂)
+    ((e'.symm_image_tsupport_subset_source τ).trans hE₂) a'
+  have hρρ₀ := e'.complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he'
+    (ψ := ρ) (χ := ρ₀) hρ₀
+  have hττ₀ := e'.complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subset he'
+    (ψ := τ) (χ := τ₀) hτ₀
+  -- The chart quantization in `e'` only reads its input on `e'⁻¹(supp τ)`, where `τ₀ = 1`, and
+  -- its output lies in `e'⁻¹(supp ρ)`, where `ρ₀ = 1`.
+  have hin (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : C' (T₀ • w) = C' w := by
+    have hread : e'.sectionCutoffPushforwardSchwartz he' t₂ τ
+        ((e'.symm_image_tsupport_subset_source τ).trans hE₂) (T₀ • w) =
+          e'.sectionCutoffPushforwardSchwartz he' t₂ τ
+            ((e'.symm_image_tsupport_subset_source τ).trans hE₂) w := by
+      ext z
+      rw [OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
+        OpenPartialHomeomorph.sectionCutoffPushforwardSchwartz_apply,
+        ContMDiffSection.smul_apply_of_normedAlgebra]
+      by_cases hτz : τ z = 0
+      · simp [hτz]
+      have hz := τ.tsupport_subset (subset_tsupport _ hτz)
+      rw [e'.complexCutoffPullback_apply_of_mem he' _ _ (e'.map_target hz), e'.right_inv hz,
+        hτ₀ z (subset_tsupport _ hτz)]
+      simp
+    ext x
+    rw [OpenPartialHomeomorph.sectionChartQuantization_apply,
+      OpenPartialHomeomorph.sectionChartQuantization_apply, hread]
+  have hout (w : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) : R₀ • C' w = C' w := by
+    ext x
+    rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+    by_cases hx : x ∈ e'.source
+    · rw [OpenPartialHomeomorph.sectionChartQuantization_apply_of_mem he' t₂ t₂' _ _ _ _ a' _ hx,
+        e'.complexCutoffPullback_apply_of_mem he' _ _ hx, ← map_smul]
+      congr 1
+      by_cases hρx : ρ (e' x) = 0
+      · simp [hρx]
+      · simp [hρ₀ _ (subset_tsupport _ hρx)]
+    · rw [OpenPartialHomeomorph.sectionChartQuantization_apply_of_notMem he' t₂ t₂' _ _ _ _ a' _ hx,
+        smul_zero]
+  refine LinearMap.ext fun s ↦ ?_
+  simp only [LinearMap.smul_apply, LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    smul_sub]
+  rw [smul_comm R₀ (e.complexCutoffPullback he φ 1), smul_comm (e.complexCutoffPullback he ψ 1) T₀,
+    hin, hout, smul_smul (e'.complexCutoffPullback he' τ 1) T₀, hττ₀, smul_smul R₀, mul_comm R₀,
+    hρρ₀]
+
+/-- The compression to the chart `e'` and frames `t₂`, `t₂'`, by cutoffs `ρ₀` and `τ₀` equal to `1`
+on the supports of `ρ` and `τ`, of the difference of the localizations compared by
+`TauCeti.IsSectionChartSymbolCompatible` is `Op(b - Φ (a' # Ψ))`, for any symbol `b` whose
+quantization is the compression by `ρ` and `τ` of the chart quantization of `a`. -/
+private theorem quantizeSchwartzValue_sub_compress_eq (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
+    {ρ τ ρ₀ τ₀ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)} (hρ₀ : ∀ y ∈ tsupport ρ, ρ₀ y = 1)
+    (hτ₀ : ∀ y ∈ tsupport τ, τ₀ y = 1) (a : ClassicalSymbol n V W m)
+    (a' : ClassicalSymbol n V W m') (hm' : m' ≤ m) {b : Symbol n V W m}
+    (hop : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue b.coefficient u y =
+        ρ y • t₂'.continuousLinearMapAt ℂ (e'.symm y)
+          (e.sectionChartQuantization he t t' φ ψ ((e.symm_image_tsupport_subset_source φ).trans hF)
+            ((e.symm_image_tsupport_subset_source ψ).trans hE) a
+            (t₂.chartCutoffSection he' hE₂ τ u) (e'.symm y)))
+    (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n) :
+    quantizeSchwartzValue (b - Symbol.inclusion hm' (a'.toSymbol.compress
+        (OpenPartialHomeomorph.overlapCutoff he he' ρ φ)
+        (OpenPartialHomeomorph.overlapCutoff he he' τ ψ)
+        (OpenPartialHomeomorph.overlapCutoff_spec he he' ρ φ).1
+        (OpenPartialHomeomorph.overlapCutoff_spec he he' τ ψ).1
+        (OpenPartialHomeomorph.overlapCutoff_spec he he' τ ψ).2.1)).coefficient u y =
+      ρ₀ y • t₂'.continuousLinearMapAt ℂ (e'.symm y)
+        ((e'.complexCutoffPullback he' ρ 1 •
+            (e.sectionChartQuantization he t t' φ ψ
+                ((e.symm_image_tsupport_subset_source φ).trans hF)
+                ((e.symm_image_tsupport_subset_source ψ).trans hE) a ∘ₗ
+              (e'.complexCutoffPullback he' τ 1 • LinearMap.id)) -
+          e.complexCutoffPullback he φ 1 •
+            (e'.sectionChartQuantization he' t₂ t₂' ρ τ
+                ((e'.symm_image_tsupport_subset_source ρ).trans hF₂)
+                ((e'.symm_image_tsupport_subset_source τ).trans hE₂) a' ∘ₗ
+              (e.complexCutoffPullback he ψ 1 • LinearMap.id)) :
+            Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+          (t₂.chartCutoffSection he' hE₂ τ₀ u) (e'.symm y)) := by
+  rw [Symbol.coefficient_sub, Symbol.coefficient_inclusion,
+    Symbol.quantizeSchwartzValue_coefficient_sub, hop,
+    quantizeSchwartzValue_compress_overlapCutoff (t₂ := t₂) (t₂' := t₂') (hE₂ := hE₂) (hF₂ := hF₂)
+      φ ψ hρ₀ hτ₀ a' u y,
+    LinearMap.sub_apply, ContMDiffSection.coe_sub, Pi.sub_apply, map_sub, smul_sub,
+    apply_smul_comp_smul_chartCutoffSection (hE₂ := hE₂) hρ₀ hτ₀]
+
+/-- **Compatibility of symbols between bundles is the complete change of coordinates and frames.**
+Let `a` and `a'` be classical symbols of orders `m` and `m' ≤ m` in a chart `e` and frames `t`,
+`t'` and in a chart `e'` and frames `t₂`, `t₂'`, and let `κ = e ∘ e'⁻¹` be the transition map.
+Then `a` and `a'` are compatible (`TauCeti.IsSectionChartSymbolCompatible`) exactly when, for all
+cutoffs `φ`, `ψ` in `e` and `ρ`, `τ` in `e'`, with the overlap cutoffs `Φ = ρ · (φ ∘ κ)` and
+`Ψ = τ · (ψ ∘ κ)` (`OpenPartialHomeomorph.overlapCutoff`), the compression `Φ (a' # Ψ)` of `a'`
+(`TauCeti.Symbol.compress`) has the asymptotic expansion
+
+`Φ (a' # Ψ) ∼ ∑ₖ G' (Tₖ(a) # G)` (`TauCeti.Symbol.frameChange`).
+
+Here `Tₖ(a) = χ · TauCeti.kuranishiTerm κ χ a k` is the term of order `m - k` of the change of
+coordinates of `a`, for any smooth function `χ` with compact support in the chart overlap equal to
+`1` on the supports of `Φ` and `Ψ`, and `G' = Φ t₂' t'⁻¹`, `G = Ψ t t₂⁻¹` are the transitions
+between the frames read in `e'` and cut off by `Φ` and `Ψ`
+(`OpenPartialHomeomorph.cutoffCoordChange`). So on the chart overlap the two full symbols are
+related by the complete coordinate and frame transformation expansions, modulo smoothing symbols.
+The terms are those of the full symbol of `Op_e(a)` read in `e'`, `t₂` and `t₂'`
+(`OpenPartialHomeomorph.exists_isAsymptoticSum_sectionChartQuantization_chartCutoffSection_eq`).
+When `m < m'`, compatibility is symmetric (`TauCeti.IsSectionChartSymbolCompatible.symm`), so the
+roles of the two charts may be exchanged. -/
+theorem isSectionChartSymbolCompatible_iff_forall_isAsymptoticSum_frameChange_kuranishiTerm
+    (a : ClassicalSymbol n V W m) (a' : ClassicalSymbol n V W m') (hm' : m' ≤ m) :
+    IsSectionChartSymbolCompatible he t hE t' hF a he' t₂ hE₂ t₂' hF₂ a' ↔
+      ∀ (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ρ τ : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
+        (χ : CoordinateSpace n → ℝ), ContDiff ℝ ∞ χ → HasCompactSupport χ →
+        tsupport χ ⊆ (e'.symm.trans e).source →
+        (∀ y ∈ tsupport (OpenPartialHomeomorph.overlapCutoff he he' ρ φ), χ y = 1) →
+        (∀ y ∈ tsupport (OpenPartialHomeomorph.overlapCutoff he he' τ ψ), χ y = 1) →
+        ∃ s : ∀ k : ℕ, Symbol n V W (m - k),
+          (∀ k x ξ, (s k).coefficient (x, ξ) =
+            χ x • kuranishiTerm (e'.symm.trans e) χ a.toSymbol.coefficient k (x, ξ)) ∧
+          Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m - k)
+            (Symbol.inclusion (by simpa using hm') (a'.toSymbol.compress
+              (OpenPartialHomeomorph.overlapCutoff he he' ρ φ)
+              (OpenPartialHomeomorph.overlapCutoff he he' τ ψ)
+              (OpenPartialHomeomorph.overlapCutoff_spec he he' ρ φ).1
+              (OpenPartialHomeomorph.overlapCutoff_spec he he' τ ψ).1
+              (OpenPartialHomeomorph.overlapCutoff_spec he he' τ ψ).2.1))
+            (fun k ↦ (s k).frameChange
+              (e'.cutoffCoordChange t' t₂' (OpenPartialHomeomorph.overlapTestFunction he he' ρ φ))
+              (e'.cutoffCoordChange t₂ t (OpenPartialHomeomorph.overlapTestFunction he he' τ ψ))
+              (e'.contDiff_cutoffCoordChange he'
+                ((OpenPartialHomeomorph.symm_image_tsupport_overlapTestFunction_subset he he' ρ
+                  φ).trans ((e.symm_image_tsupport_subset_source φ).trans hF))
+                ((e'.symm_image_tsupport_subset_source _).trans hF₂))
+              (e'.contDiff_cutoffCoordChange he'
+                ((e'.symm_image_tsupport_subset_source _).trans hE₂)
+                ((OpenPartialHomeomorph.symm_image_tsupport_overlapTestFunction_subset he he' τ
+                  ψ).trans ((e.symm_image_tsupport_subset_source ψ).trans hE)))
+              (e'.hasCompactSupport_cutoffCoordChange _)) := by
+  rw [isSectionChartSymbolCompatible_iff]
+  refine forall₄_congr fun φ ψ ρ τ ↦ ?_
+  -- Cutoffs `ρ₀`, `τ₀` in `e'` equal to `1` near the supports of `ρ` and `τ`.
+  obtain ⟨ρ₀, hρ₀, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    ρ.hasCompactSupport.isCompact ρ.tsupport_subset
+  obtain ⟨τ₀, hτ₀, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    τ.hasCompactSupport.isCompact τ.tsupport_subset
+  have hρ₀' : ∀ y ∈ tsupport ρ, ρ₀ y = 1 := fun y hy ↦ hρ₀.self_of_nhdsSet y hy
+  have hτ₀' : ∀ y ∈ tsupport τ, τ₀ y = 1 := fun y hy ↦ hτ₀.self_of_nhdsSet y hy
+  have hmk : Tendsto (fun k : ℕ ↦ m - k) atTop atBot :=
+    tendsto_atBot_add_const_left atTop m <|
+      tendsto_neg_atTop_atBot.comp tendsto_natCast_atTop_atTop
+  have hφ := (e.symm_image_tsupport_subset_source φ).trans hF
+  have hψ := (e.symm_image_tsupport_subset_source ψ).trans hE
+  -- For every admissible `χ`, the full symbol `b` of `Op_e(a)` read in `e'`, `t₂`, `t₂'` has the
+  -- expansion `∑ₖ G' (Tₖ(a) # G)`, and the compression of the difference of the two
+  -- localizations is `Op(b - Φ (a' # Ψ))`.
+  refine ⟨fun hD χ hχ hχc hχs hχΦ hχΨ ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨b, s, hs, hbs, hop⟩ :=
+      e.exists_isAsymptoticSum_sectionChartQuantization_chartCutoffSection_eq he he' hφ hψ a hE₂
+        hF₂ ρ τ hχ hχc hχs hχΦ hχΨ
+    exact ⟨s, hs, (hbs.isAsymptoticSum_inclusion_iff_isSmoothing_sub hmk (by simp)
+      (by simpa using hm') hm').2 (isSmoothing_of_eq_apply_chartCutoffSection hD he' hF₂
+        (quantizeSchwartzValue_sub_compress_eq (hE := hE) (hF := hF) (hF₂ := hF₂) φ ψ hρ₀' hτ₀' a a'
+          hm' hop))⟩
+  -- A cutoff `χ` on the chart overlap equal to `1` near the supports of `Φ` and `Ψ`.
+  obtain ⟨-, hΦc, hΦs⟩ := OpenPartialHomeomorph.overlapCutoff_spec he he' ρ φ
+  obtain ⟨-, hΨc, hΨs⟩ := OpenPartialHomeomorph.overlapCutoff_spec he he' τ ψ
+  obtain ⟨χ, hχ, -⟩ := TestFunction.exists_eventually_eq_one
+    (Ω := ⟨(e'.symm.trans e).source, (e'.symm.trans e).open_source⟩) (n := ⊤)
+    (hΦc.isCompact.union hΨc.isCompact) (union_subset hΦs hΨs)
+  have hχΦ : ∀ y ∈ tsupport (OpenPartialHomeomorph.overlapCutoff he he' ρ φ), χ y = 1 :=
+    fun y hy ↦ hχ.self_of_nhdsSet y (Or.inl hy)
+  have hχΨ : ∀ y ∈ tsupport (OpenPartialHomeomorph.overlapCutoff he he' τ ψ), χ y = 1 :=
+    fun y hy ↦ hχ.self_of_nhdsSet y (Or.inr hy)
+  obtain ⟨s, hs, h'⟩ := h χ χ.contDiff χ.hasCompactSupport χ.tsupport_subset hχΦ hχΨ
+  obtain ⟨b, s', hs', hbs, hop⟩ :=
+    e.exists_isAsymptoticSum_sectionChartQuantization_chartCutoffSection_eq he he' hφ hψ a hE₂ hF₂
+      ρ τ χ.contDiff χ.hasCompactSupport χ.tsupport_subset hχΦ hχΨ
+  -- The terms `s` are the terms `s'`, so `b - Φ (a' # Ψ)` is smoothing, and so is the difference.
+  obtain rfl : s = s' := funext fun k ↦ Symbol.ext <| funext fun p ↦ by rw [hs, hs']
+  exact mem_sectionSmoothingPseudodifferentialOperators_of_eq_apply_chartCutoffSection he' hE₂ hF₂
+    (smul_comp_sub_comp_smul_eq (t₂ := t₂) (t₂' := t₂') (hE₂ := hE₂) (hF₂ := hF₂) φ ψ hρ₀' hτ₀' _
+      a')
+    ((hbs.isAsymptoticSum_inclusion_iff_isSmoothing_sub hmk (by simp)
+      (by simpa using hm') hm').1 h')
+    (quantizeSchwartzValue_sub_compress_eq (hE := hE) (hF := hF) (hF₂ := hF₂) φ ψ hρ₀' hτ₀' a a' hm'
+      hop)
+
+end ChangeOfChart
 
 /-! ### Patched quantization of compatible families -/
 

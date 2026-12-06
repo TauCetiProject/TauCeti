@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Smoothing
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Basic
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.ChartQuantization
 import TauCeti.Topology.Algebra.Support
 
 /-!
@@ -24,9 +25,11 @@ An operator has order `-∞` exactly when it is properly supported and all its m
 (`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_sectionEntry`). In a chart over which
 both bundles are trivial, the compression of an operator of order `-∞` is the quantization of a
 smoothing symbol with values in `V →L[ℂ] W`
-(`TauCeti.exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection`). The operators of
-order `-∞` form a two-sided ideal: composing one with a classical pseudodifferential operator on
-either side, through a bundle of finite rank, gives an operator of order `-∞`
+(`TauCeti.exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection`), and conversely an
+operator localized in such a chart whose compression there has a smoothing symbol has order `-∞`
+(`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_eq_apply_chartCutoffSection`). The
+operators of order `-∞` form a two-sided ideal: composing one with a classical pseudodifferential
+operator on either side, through a bundle of finite rank, gives an operator of order `-∞`
 (`TauCeti.comp_mem_sectionSmoothingPseudodifferentialOperators_of_left`,
 `TauCeti.comp_mem_sectionSmoothingPseudodifferentialOperators_of_right`), since the orders of a
 composition add (`TauCeti.comp_mem_sectionClassicalPseudodifferentialOperators`).
@@ -50,8 +53,11 @@ operator between the bundles and `f`, `g` are smooth functions with disjoint sup
   `-∞` exactly when it is properly supported and its entries have order `-∞`.
 * `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_iff_forall_mem`: an operator has order
   `-∞` exactly when it has every order `m - N`, `N ∈ ℕ`.
-* `TauCeti.exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection`: the chart
-  compressions of an operator of order `-∞` are quantizations of smoothing symbols.
+* `TauCeti.exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection`,
+  `TauCeti.isSmoothing_of_eq_apply_chartCutoffSection`: the chart compressions of an operator of
+  order `-∞` are quantizations of smoothing symbols.
+* `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_eq_apply_chartCutoffSection`: an
+  operator localized in a chart whose compression there has a smoothing symbol has order `-∞`.
 * `TauCeti.smul_mem_sectionSmoothingPseudodifferentialOperators`,
   `TauCeti.comp_smul_mem_sectionSmoothingPseudodifferentialOperators`: multiplying by smooth
   functions on either side keeps the order `-∞`.
@@ -201,6 +207,65 @@ theorem exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection
   obtain ⟨b, hb⟩ := exists_quantizeSchwartzValue_eq_apply_chartCutoffSection he t hE
     (mem_sectionSmoothingPseudodifferentialOperators_iff.1 hP m') t' hF φ ψ
   exact ⟨b.toSymbol, fun u _ ↦ funext fun y ↦ (hb u y).trans (ha u y).symm⟩
+
+/-- **The chart symbols of an operator of order `-∞` between bundles are smoothing.** If `P` has
+order `-∞`, every symbol whose quantization is a compression
+`u ↦ φ · t' (P (t⁻¹ ((ψ u) ∘ e))) ∘ e⁻¹` of `P` in a chart and frames is smoothing. -/
+theorem isSmoothing_of_eq_apply_chartCutoffSection [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+    (hP : P ∈ sectionSmoothingPseudodifferentialOperators)
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : Trivialization V (π V E)} [MemTrivializationAtlas t] {hE : e.source ⊆ t.baseSet}
+    {t' : Trivialization W (π W F)} [MemTrivializationAtlas t'] (hF : e.source ⊆ t'.baseSet)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {m : ℝ} {a : Symbol n V W m}
+    (ha : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.coefficient u y =
+        φ y • t'.continuousLinearMapAt ℂ (e.symm y)
+          (P (t.chartCutoffSection he hE ψ u) (e.symm y))) :
+    a.IsSmoothing := by
+  obtain ⟨r, hr, hrq⟩ :=
+    exists_isSmoothing_quantizeSchwartzValue_eq_apply_chartCutoffSection hP he t hE t' hF φ ψ m
+  have hcoeff : r.coefficient = a.coefficient :=
+    Symbol.coefficient_eq_of_forall_quantizeSchwartzValue_eq fun u _ ↦
+      funext fun y ↦ (hrq u y).trans (ha u y).symm
+  exact Symbol.isSmoothing_iff.2 fun m' ↦
+    (Symbol.isSmoothing_iff.1 hr m').imp fun _ h ↦ h.trans hcoeff
+
+/-- **An operator between bundles localized in a chart with a smoothing chart symbol has order
+`-∞`.** Let `P` be equal to its localization `s ↦ φ · P (ψ s)` by cutoffs `φ` and `ψ` in a chart
+`e` whose source lies in the base sets of `t` and `t'`, read on `M`. If the compression
+`u ↦ φ · t' (P (t⁻¹ ((ψ u) ∘ e))) ∘ e⁻¹` is the quantization of a smoothing symbol, then `P` has
+order `-∞`. This is a converse of `TauCeti.isSmoothing_of_eq_apply_chartCutoffSection`. -/
+theorem mem_sectionSmoothingPseudodifferentialOperators_of_eq_apply_chartCutoffSection
+    [FiniteDimensional ℂ V] [FiniteDimensional ℂ W]
+    {e : OpenPartialHomeomorph M (CoordinateSpace n)}
+    (he : e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+    {t : Trivialization V (π V E)} [MemTrivializationAtlas t] (hE : e.source ⊆ t.baseSet)
+    {t' : Trivialization W (π W F)} [MemTrivializationAtlas t'] (hF : e.source ⊆ t'.baseSet)
+    {φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    (hP : e.complexCutoffPullback he φ 1 •
+      (P ∘ₗ (e.complexCutoffPullback he ψ 1 • LinearMap.id)) = P)
+    {m : ℝ} {a : Symbol n V W m} (ha : a.IsSmoothing)
+    (hop : ∀ (u : 𝓢(CoordinateSpace n, V)) (y : CoordinateSpace n),
+      quantizeSchwartzValue a.coefficient u y =
+        φ y • t'.continuousLinearMapAt ℂ (e.symm y)
+          (P (t.chartCutoffSection he hE ψ u) (e.symm y))) :
+    P ∈ sectionSmoothingPseudodifferentialOperators := by
+  -- `P` is the chart quantization, localized by cutoffs equal to `1` near the supports of `φ` and
+  -- `ψ`, of the symbol `a` seen as a classical symbol of any order.
+  obtain ⟨φ₁, hφ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    φ.hasCompactSupport.isCompact φ.tsupport_subset
+  obtain ⟨ψ₁, hψ₁, -⟩ := TestFunction.exists_eventually_eq_one (n := ⊤)
+    ψ.hasCompactSupport.isCompact ψ.tsupport_subset
+  refine mem_sectionSmoothingPseudodifferentialOperators_iff.2 fun m' ↦ ?_
+  obtain ⟨b, hb⟩ := Symbol.isSmoothing_iff.1 ha m'
+  have hb' : b.IsSmoothing := Symbol.isSmoothing_iff.2 fun m'' ↦
+    (Symbol.isSmoothing_iff.1 ha m'').imp fun _ h ↦ h.trans hb.symm
+  rw [← hP, ← e.sectionChartQuantization_eq_smul_comp_comp_smul he t t' hE hF (P := P)
+    (a := ClassicalSymbol.ofIsSmoothing b hb')
+    (fun u y ↦ by rw [ClassicalSymbol.toSymbol_ofIsSmoothing, hb, hop])
+    (fun y hy ↦ hφ₁.self_of_nhdsSet y hy) (fun y hy ↦ hψ₁.self_of_nhdsSet y hy)]
+  exact e.sectionChartQuantization_mem_sectionClassicalPseudodifferentialOperators he t t' _ _ _ _ _
 
 /-! ### Pseudolocality -/
 
