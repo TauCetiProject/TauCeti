@@ -6,10 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.VonNeumannAlgebra.Projection.Equivalence
-import Mathlib.Analysis.Normed.Operator.Completeness
-import TauCeti.Analysis.InnerProductSpace.Gram.Factor
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
-import TauCeti.Analysis.VonNeumannAlgebra.Bicommutant
 import TauCeti.Analysis.VonNeumannAlgebra.Projection.StrongConvergence
 import TauCeti.Topology.Algebra.Module.Spaces.PointwiseConvergenceCLM
 
@@ -36,7 +33,8 @@ the polar factor of some nonzero `q * x * p` links a nonzero subprojection of `p
 The comparison theorem then follows by exhaustion. Partial isometries `v ∈ M` with initial
 projection under `p` and final projection under `q` are preordered by extension,
 `w * (star v * v) = v`. Every chain has an upper bound: its strong limit, which exists because
-the initial projections increase strongly to their supremum. By Zorn's lemma there is a maximal
+the initial projections increase strongly to their supremum
+(`VonNeumannAlgebra.exists_partialIsometry_tendsto_of_extends`). By Zorn's lemma there is a maximal
 `v`. The remainders `p - star v * v` and `q - v * star v` then have orthogonal central supports,
 since otherwise `v` would extend. The central support of the first remainder splits the identity
 as the theorem requires.
@@ -90,97 +88,6 @@ theorem exists_projectionEquivalent_of_centralSupport_mul_ne_zero {p q : H →L[
 
 /-! ### Maximal partial isometries between two projections -/
 
-/-- In a family of partial isometries in `M`, each extending the earlier ones, the initial
-projections increase strongly to a projection `P∞` of `M` that every member fixes on the right. -/
-private theorem exists_tendsto_star_mul_self_of_extends {ι : Type*} [Preorder ι]
-    {v : ι → H →L[ℂ] H} (hvM : ∀ i, v i ∈ M) (hv : ∀ i, IsStarProjection (star (v i) * v i))
-    (hext : ∀ ⦃i j⦄, i ≤ j → v j * (star (v i) * v i) = v i) :
-    ∃ Pinf : M.Projection,
-      (∀ ξ, Tendsto (fun i => (star (v i) * v i) ξ) atTop (𝓝 ((Pinf : H →L[ℂ] H) ξ))) ∧
-        ∀ i, v i * Pinf = v i := by
-  let P : ι → M.Projection := fun i => ⟨star (v i) * v i, hv i, mul_mem (star_mem (hvM i)) (hvM i)⟩
-  have hPI := fun i => TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i)
-  have hmono : Monotone P := fun i j hij => Projection.le_iff_mul_eq_right.2 <| by
-    simpa only [P, Projection.coe_mk] using
-      (hPI i).star_mul_self_mul_star_mul_self_of_mul_eq (hPI j) (hext hij)
-  refine ⟨⨆ i, P i, by simpa only [P, Projection.coe_mk] using
-    Projection.tendsto_iSup_of_monotone hmono, fun i => ?_⟩
-  have hle := Projection.le_iff_mul_eq_left.1 (le_iSup P i)
-  simp only [P] at hle
-  calc v i * ((⨆ i, P i : M.Projection) : H →L[ℂ] H)
-    _ = v i * (star (v i) * v i * (⨆ i, P i : M.Projection)) := by
-      rw [← mul_assoc, (hPI i).mul_star_mul_self_assoc]
-    _ = v i := by rw [hle, (hPI i).mul_star_mul_self_assoc]
-
-/-- In a directed family of partial isometries, each extending the earlier ones, whose initial
-projections converge strongly to some `P∞` with `v i * P∞ = v i`, every net `v i ξ` converges. -/
-private theorem exists_tendsto_apply_of_extends {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
-    [Nonempty ι] {v : ι → H →L[ℂ] H} (hv : ∀ i, (v i).IsPartialIsometry)
-    (hext : ∀ ⦃i j⦄, i ≤ j → v j * (star (v i) * v i) = v i) {Pinf : H →L[ℂ] H}
-    (hlim : ∀ ξ, Tendsto (fun i => (star (v i) * v i) ξ) atTop (𝓝 (Pinf ξ)))
-    (hvP : ∀ i, v i * Pinf = v i) (ξ : H) : ∃ y, Tendsto (fun i => v i ξ) atTop (𝓝 y) := by
-  refine cauchySeq_tendsto_of_complete (Metric.cauchy_iff.2 ⟨inferInstance, fun ε hε => ?_⟩)
-  obtain ⟨N, hN⟩ := ((hlim ξ).eventually (Metric.ball_mem_nhds _ (half_pos hε))).exists
-  -- For `N ≤ n`, `v n ξ - v N ξ = v n (P∞ ξ - P N ξ)`, and `v n` is a contraction.
-  have hball : ∀ n, N ≤ n → dist (v n ξ) (v N ξ) < ε / 2 := fun n hn => by
-    have hsub : v n ξ - v N ξ = v n (Pinf ξ - (star (v N) * v N) ξ) := by
-      rw [map_sub, ← mul_apply_eq_comp, hvP, ← mul_apply_eq_comp, hext hn]
-    rw [dist_eq_norm, hsub]
-    refine ((hv n).norm_apply_le _).trans_lt ?_
-    rw [← dist_eq_norm, dist_comm]
-    exact hN
-  refine ⟨(fun i => v i ξ) '' Ici N, image_mem_map (Ici_mem_atTop N), ?_⟩
-  rintro _ ⟨n, hn, rfl⟩ _ ⟨m, hm, rfl⟩
-  calc dist (v n ξ) (v m ξ) ≤ dist (v n ξ) (v N ξ) + dist (v m ξ) (v N ξ) :=
-        dist_triangle_right _ _ _
-    _ < ε / 2 + ε / 2 := add_lt_add (hball n hn) (hball m hm)
-    _ = ε := add_halves ε
-
-/-- A directed family of partial isometries in `M`, each extending the earlier ones, converges
-strongly to a partial isometry `w ∈ M` extending all of them. -/
-private theorem exists_extends_of_directed {ι : Type*} [Preorder ι] [IsDirectedOrder ι]
-    [Nonempty ι] {v : ι → H →L[ℂ] H} (hvM : ∀ i, v i ∈ M)
-    (hv : ∀ i, IsStarProjection (star (v i) * v i))
-    (hext : ∀ ⦃i j⦄, i ≤ j → v j * (star (v i) * v i) = v i) :
-    ∃ w ∈ M, IsStarProjection (star w * w) ∧ (∀ i, w * (star (v i) * v i) = v i) ∧
-      ∀ ξ, Tendsto (fun i => v i ξ) atTop (𝓝 (w ξ)) := by
-  have hvPI : ∀ i, (v i).IsPartialIsometry := fun i =>
-    ContinuousLinearMap.isPartialIsometry_iff_starMul.2
-      (TauCeti.isPartialIsometry_iff_isStarProjection_star_mul_self.2 (hv i))
-  obtain ⟨Pinf, hlim, hvP⟩ := exists_tendsto_star_mul_self_of_extends hvM hv hext
-  choose y hy using exists_tendsto_apply_of_extends hvPI hext hlim hvP
-  -- The pointwise limit is a bounded operator, since every `v i` is a contraction.
-  have hbdd : Bornology.IsBounded (range v) := isBounded_iff_forall_norm_le.2 ⟨1, by
-    rintro _ ⟨i, rfl⟩
-    exact (hvPI i).opNorm_le_one⟩
-  set w := ContinuousLinearMap.ofTendstoOfBoundedRange y v (tendsto_pi_nhds.2 hy) hbdd
-  have hw : ∀ ξ, Tendsto (fun i => v i ξ) atTop (𝓝 (w ξ)) := fun ξ => by
-    simpa only [w, ContinuousLinearMap.ofTendstoOfBoundedRange_apply] using hy ξ
-  -- `M` is strong operator closed, so the strong limit `w` lies in `M`.
-  have hwM : w ∈ M :=
-    ContinuousLinearMap.toPointwiseConvergenceCLM_injective.mem_set_image.1 <|
-      M.isClosed_image_toPointwiseConvergenceCLM.mem_of_tendsto
-        (PointwiseConvergenceCLM.tendsto_iff_forall_tendsto.2 hw)
-        (Eventually.of_forall fun i => ⟨v i, hvM i, rfl⟩)
-  -- `w` extends each `v i`.
-  have hwP : ∀ i, w * (star (v i) * v i) = v i := fun i => by
-    ext ξ
-    rw [mul_apply_eq_comp]
-    refine tendsto_nhds_unique (hw _) (tendsto_const_nhds.congr' ?_)
-    filter_upwards [eventually_ge_atTop i] with j hj
-    have := congr($(hext hj) ξ)
-    rw [mul_apply_eq_comp] at this
-    exact this.symm
-  -- `w` has the pointwise norms of `P∞`, so its initial projection is `P∞`.
-  have hstar : star w * w = Pinf := by
-    have := ContinuousLinearMap.adjoint_comp_self_eq_adjoint_comp_self_iff.2 fun ξ =>
-      tendsto_nhds_unique (hw ξ).norm <| by
-        simpa only [(hvPI _).norm_apply_eq_norm_adjoint_comp_self_apply,
-          ← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def] using (hlim ξ).norm
-    simp only [← ContinuousLinearMap.star_eq_adjoint, ← ContinuousLinearMap.mul_def] at this
-    rw [this, Pinf.star_coe, Pinf.mul_self]
-  exact ⟨w, hwM, hstar ▸ Pinf.isStarProjection, hwP, hw⟩
-
 /-- Partial isometries `v ∈ M` with initial projection under `p` and final projection under `q`,
 in multiplicative form: the carrier of the exhaustion in the comparison theorem. -/
 private structure PartialIsometryBetween (M : VonNeumannAlgebra H) (p q : H →L[ℂ] H) where
@@ -223,17 +130,22 @@ private theorem PartialIsometryBetween.bddAbove_of_isChain {p q : H →L[ℂ] H}
       fun a ha => ha.elim⟩
   have : IsDirectedOrder c := hc.directedOn.isDirectedOrder
   have : Nonempty c := hne.to_subtype
-  obtain ⟨w, hwM, hw, hwP, hlim⟩ := exists_extends_of_directed (ι := c)
+  obtain ⟨w, hwM, hw, hwP, hlim⟩ := exists_partialIsometry_tendsto_of_extends (ι := c)
     (fun i => i.val.mem) (fun i => i.val.isStarProjection)
     (fun i j hij => le_iff.1 (Subtype.coe_le_coe.2 hij))
   -- The limit inherits `w * p = w` and `q * w = w` from the chain.
-  have hwp : 1 * w = w * p := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim fun i : c =>
-    (one_mul _).trans i.val.mul_right.symm
-  have hqw : q * w = w * 1 := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim fun i : c =>
-    i.val.mul_left.trans (mul_one _).symm
-  rw [one_mul] at hwp
-  rw [mul_one] at hqw
-  exact ⟨⟨w, hwM, hw, hwp.symm, hqw⟩, fun a ha => le_iff.2 (hwP ⟨a, ha⟩)⟩
+  have hwp : w * p = w := by
+    have h := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim (a := .id ℂ H) (b := p)
+      fun i : c => by
+        rw [ContinuousLinearMap.id_comp, ← ContinuousLinearMap.mul_def, i.val.mul_right]
+    rw [ContinuousLinearMap.id_comp, ← ContinuousLinearMap.mul_def] at h
+    exact h.symm
+  have hqw : q * w = w := by
+    have h := ContinuousLinearMap.comp_eq_comp_of_tendsto hlim (a := q) (b := .id ℂ H)
+      fun i : c => by
+        rw [ContinuousLinearMap.comp_id, ← ContinuousLinearMap.mul_def, i.val.mul_left]
+    rwa [ContinuousLinearMap.comp_id, ← ContinuousLinearMap.mul_def] at h
+  exact ⟨⟨w, hwM, hw, hwp, hqw⟩, fun a ha => le_iff.2 (hwP ⟨a, ha⟩)⟩
 
 /-- There is a partial isometry `v ∈ M` with initial projection under `p` and final projection
 under `q` that no other such partial isometry properly extends. -/

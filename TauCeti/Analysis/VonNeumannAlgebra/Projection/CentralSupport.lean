@@ -361,7 +361,7 @@ theorem centralSupport_mul_centralSupport_eq_zero_iff {M : VonNeumannAlgebra H} 
       rintro _ ⟨x, hx, ξ, rfl⟩
       have hxξ := congr($(h x hx) ξ)
       simp only [mul_apply_eq_comp, zero_apply] at hxξ
-      exact hxξ
+      exact LinearMap.mem_ker.2 hxξ
     have hz := hcp.one_sub
     have h1 : (1 - M.centralSupport p) * q = q := by
       rw [sub_mul, one_mul, (hcp.commute hqM).eq, hqc, sub_zero]
