@@ -480,14 +480,12 @@ private theorem eigenspace_sinThetaMap_one :
   ext x
   rw [mem_eigenspace_sinThetaMap_iff U V one_ne_zero, sub_self, zero_smul, mem_inf]
   refine and_congr_right fun hx ↦ ?_
-  have hker := (isSymmetricProjection_starProjection U).ker_mul_mul_inf_range
-    (isSymmetricProjection_starProjection V).isPositive
+  have := FiniteDimensional.completeSpace 𝕜 E
+  have hker := (isStarProjection_starProjection (U := U)).ker_mul_mul_inf_range
+    (ContinuousLinearMap.IsPositive.of_isStarProjection (isStarProjection_starProjection (U := V)))
   rw [range_starProjection, ker_starProjection] at hker
-  have hmem := SetLike.ext_iff.mp hker x
-  simp only [Submodule.mem_inf, and_iff_left hx] at hmem
-  simp only [LinearMap.mem_ker, _root_.mul_apply_eq_comp] at hmem
-  have hfixed : (U.starProjection : E →ₗ[𝕜] E) x = x := starProjection_eq_self_iff.2 hx
-  rwa [hfixed] at hmem
+  simpa only [Submodule.mem_inf, and_iff_left hx, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+    _root_.mul_apply_eq_comp, starProjection_eq_self_iff.mpr hx] using SetLike.ext_iff.mp hker x
 
 /-- **Equal-rank symmetry of the principal sines.** For subspaces of the same dimension, the
 principal sines of `U` and `V` are those of `V` and `U`. -/
