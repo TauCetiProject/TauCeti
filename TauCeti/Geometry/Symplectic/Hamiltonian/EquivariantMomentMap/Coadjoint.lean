@@ -62,7 +62,8 @@ def toMulActionHom (h : σ.IsEquivariantMomentMap μ) : X →[G] CoadjointModule
 /-- The moment map read in the coadjoint module is the moment map read in the continuous dual. -/
 @[simp]
 theorem of_symm_toMulActionHom (h : σ.IsEquivariantMomentMap μ) (x : X) :
-    CoadjointModule.of.symm (h.toMulActionHom x) = LinearMap.toContinuousLinearMap (μ x) :=
+    CoadjointModule.of.symm (h.toMulActionHom x) =
+      (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E) :=
   CoadjointModule.of.symm_apply_apply _
 
 /-- An equivariant moment map is smooth as a map to the coadjoint module. -/
