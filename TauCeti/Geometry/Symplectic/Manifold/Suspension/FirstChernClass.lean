@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.Instances.MappingTorus.EulerClass
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
 public import TauCeti.Geometry.Symplectic.Orientation
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass
+import TauCeti.Data.Fin.VecNotation
 import TauCeti.Geometry.Manifold.VectorField.AddCircle
 
 /-!
@@ -209,13 +210,6 @@ private theorem linearIndependent_circleVector_verticalLift
   rw [ContinuousLinearEquiv.map_eq_zero_iff, verticalLift_apply,
     ContinuousLinearEquiv.map_eq_zero_iff] at h0
   exact Subtype.ext (Prod.mk_eq_zero.1 h0).2
-
-/-- A family constant except at one index of `Fin n`, `n = 2`, read as a pair. -/
-private theorem update_const_finCongr_symm_one {W : Type*} {n : ℕ} (h : n = 2) (a b : W) :
-    update (fun _ : Fin n ↦ a) ((finCongr h).symm 1) b = ![a, b] ∘ finCongr h := by
-  subst h
-  funext i
-  fin_cases i <;> rfl
 
 variable (G : Type) [NormedAddCommGroup G] [NormedSpace ℂ G] [FiniteDimensional ℂ G]
   [Fact (finrank ℝ (ℝ × (ℝ × E)) = 2 * finrank ℂ G)]
