@@ -51,10 +51,12 @@ element `g` of `Matrix.unitaryGroupOf J` is `formAdjoint J J g` (`Matrix.val_inv
 
 * The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
-  (Apache 2.0): `Matrix.formAdjoint_sub`, `Matrix.formAdjoint_one`, `Matrix.trace_formAdjoint`
-  and `Matrix.formAdjoint_formAdjoint` follow the lemmas of the same names about
-  `New.DiscreteSeries.formAdjoint` in `src/New/Appendix/DiscreteSeries/Positions.lean`, stated
-  there for diagonal matrices of signs.
+  (Apache 2.0, Copyright 2026 Anthropic, PBC): `Matrix.formAdjoint_sub`, `Matrix.formAdjoint_one`,
+  `Matrix.trace_formAdjoint`, and `Matrix.formAdjoint_formAdjoint` follow the lemmas of the same
+  names about `New.DiscreteSeries.formAdjoint` in `src/New/Appendix/DiscreteSeries/Positions.lean`,
+  stated there for diagonal matrices of signs; `Matrix.star_mul_mul_eq_of_formAdjoint_mul_self` is
+  adapted from `New.DiscreteSeries.IsPosition.isometry_formAdjoint_conj` in
+  `src/New/Appendix/DiscreteSeries/PositionGroup.lean`.
 -/
 
 public section

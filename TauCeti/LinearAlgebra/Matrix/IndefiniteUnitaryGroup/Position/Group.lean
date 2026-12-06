@@ -61,10 +61,19 @@ matrices `g - 1` and `inducedHom g - 1` have equal trace, and in a stationary po
   <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
   (Apache 2.0, Copyright 2026 Anthropic, PBC): the `LowersFlag` closure lemmas, the
   Neumann-series inverse proof `TauCeti.LowersFlag.inv_sub_one`, `TauCeti.positionGroup`,
-  `TauCeti.positionSum`, `TauCeti.IsUnitaryPosition.inducedHom`, and
+  `TauCeti.positionSum`, `TauCeti.positionSum_mul`,
+  `TauCeti.conjTranspose_mul_mul_sub_one_mul_eq_zero`, `TauCeti.IsUnitaryPosition.inducesModFlag`,
+  `TauCeti.IsUnitaryPosition.formAdjoint_conj_mul`,
+  `TauCeti.IsUnitaryPosition.inducedHom_eq_of_inducesModFlag`,
+  `TauCeti.IsUnitaryPosition.inducedHom`, and
   `TauCeti.IsUnitaryPosition.exists_inducedHom_eq` are adapted from
   `New.DiscreteSeries.LowersFlag.inv`, `New.DiscreteSeries.positionGroup`,
-  `New.DiscreteSeries.positionSum`, `New.DiscreteSeries.IsPosition.inducedHom`, and
+  `New.DiscreteSeries.positionSum`, `New.DiscreteSeries.IsPosition.positionSum_mul`,
+  `New.DiscreteSeries.IsPosition.vec_orthogonal_sub_one_mul`,
+  `New.DiscreteSeries.IsPosition.inducesOn`,
+  `New.DiscreteSeries.IsPosition.formAdjoint_conj_mul`,
+  `New.DiscreteSeries.IsPosition.inducedHom_eq`,
+  `New.DiscreteSeries.IsPosition.inducedHom`, and
   `New.DiscreteSeries.IsPosition.exists_inducedHom_eq` in
   `src/New/Appendix/DiscreteSeries/PositionGroup.lean`, generalized to arbitrary fields with
   involution and arbitrary invertible Hermitian Gram matrices `J`, `J'`.
