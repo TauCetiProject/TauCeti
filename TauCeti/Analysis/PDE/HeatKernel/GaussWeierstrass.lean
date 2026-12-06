@@ -501,8 +501,7 @@ theorem iteratedDeriv_gaussWeierstrass (hν : Integrable (fun y ↦ exp (-c * y 
     (by exact_mod_cast le_top)
   simp only at hF
   beta_reduce
-  rw [show iteratedDeriv m (heatKernel t) (x - y) =
-      iteratedDeriv m (fun z ↦ heatKernel t (z - y)) x by rw [iteratedDeriv_comp_sub_const],
+  rw [← congrFun (iteratedDeriv_comp_sub_const (n := m) (f := heatKernel t) (s := y)) x,
     iteratedDeriv_eq_iteratedFDeriv, hF, ContinuousMultilinearMap.compContinuousLinearMap_apply]
 
 /-- **Derivatives in time under the integral sign.** If `y ↦ exp(-c y²)` is `ν`-integrable,
