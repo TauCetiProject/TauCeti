@@ -86,8 +86,8 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto; for normal subgroups it
 is multiplicative (`Subgroup.quotientMapOfLE_mul`) and the right multiplications by `K` act
 transitively on its fibres (`Subgroup.exists_mul_eq_of_quotientMapOfLE_eq`); when `H` is the
-kernel of a sign character `K →+ ZMod 2`, each fibre is `{x, x + ω₀}` for any `ω₀` with
-character value `1` (`AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq`).
+kernel of a sign character `K →+ ZMod 2`, the fibre through `x` lies in `{x, x + ω₀}` for any
+`ω₀` with character value `1` (`AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq`).
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -275,7 +275,8 @@ theorem exists_mul_eq_of_quotientMapOfLE_eq {G : Type*} [Group G] {H K : Subgrou
 
 /-- **The fibres of a double cover.** Let `ι` be a sign character of an additive subgroup `K`,
 a homomorphism `K →+ ZMod 2`, and `H` the image in `G` of its kernel. If `ι ω₀ = 1`, then the
-fibre of the map `G / H → G / K` through `x` is `{x, x + ω₀}`. -/
+fibre of the map `G / H → G / K` through `x` lies in `{x, x + ω₀}`: every `x'` with the same
+image as `x` is `x` or `x + ω₀`. -/
 theorem _root_.AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq {G : Type*} [AddGroup G]
     {H K : AddSubgroup G} [H.Normal] (hHK : H ≤ K) {ι : K →+ ZMod 2}
     (hH : H = ι.ker.map K.subtype) {ω₀ : K} (hω₀ : ι ω₀ = 1) {x x' : G ⧸ H}
