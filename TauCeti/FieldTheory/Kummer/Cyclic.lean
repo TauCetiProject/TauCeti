@@ -96,10 +96,12 @@ private theorem finrank_le_orderOf {g : L ≃ₐ[K] L} (hζ : IsPrimitiveRoot ζ
   rcases (finrank K L).eq_zero_or_pos with h0 | h0
   · exact h0 ▸ Nat.zero_le _
   have : FiniteDimensional K L := Module.finite_of_finrank_pos h0
-  have h := g.pow_apply_eq_mul_pow (g.commutes ζ) (hgs.trans (mul_comm _ _)) (orderOf g)
-  rw [pow_orderOf_eq_one, AlgEquiv.one_apply, eq_comm, mul_eq_left₀ hs, ← map_pow,
-    map_eq_one_iff _ (algebraMap K L).injective] at h
-  exact Nat.le_of_dvd (orderOf_pos g) (hζ.dvd_of_pow_eq_one _ h)
+  -- `g ^ orderOf g = 1` scales `s` by `ζ ^ orderOf g`
+  have hζg : ζ ^ orderOf g = 1 := by
+    have h := orderOf_dvd_iff_pow_eq_one.1 <| g.orderOf_dvd_orderOf_of_apply_eq_mul
+      (IsRegular.of_ne_zero hs).left (g.commutes ζ) (hgs.trans (mul_comm _ _))
+    rwa [← map_pow, map_eq_one_iff _ (algebraMap K L).injective] at h
+  exact Nat.le_of_dvd (orderOf_pos g) (hζ.dvd_of_pow_eq_one _ hζg)
 
 /-- **An automorphism scaling a nonzero element by a primitive `[L : K]`-th root of unity generates
 the automorphism group of a finite extension `L/K`.** If `g s = ζ • s` with `s ≠ 0` and `ζ ∈ K` a
@@ -124,8 +126,7 @@ theorem isGalois_of_apply_eq_mul [FiniteDimensional K L] {g : L ≃ₐ[K] L}
   refine IsGalois.of_card_aut_eq_finrank K L (le_antisymm ?_ ?_)
   · rw [Nat.card_eq_fintype_card]
     exact AlgEquiv.card_le
-  · rw [← orderOf_eq_card_of_forall_mem_zpowers (forall_mem_zpowers_of_apply_eq_mul hζ hs hgs)]
-    exact finrank_le_orderOf hζ hs hgs
+  · exact (finrank_le_orderOf hζ hs hgs).trans (orderOf_le_card (x := g))
 
 include hζ
 
