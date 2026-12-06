@@ -11,10 +11,12 @@ import Mathlib.Data.List.TakeDrop
 /-!
 # Extending Lyndon words by increasing a letter
 
-Take a proper prefix of a Lyndon word and append a letter strictly larger than the
-next letter of the word. The resulting word is Lyndon, even when preceded by any
-number of copies of the original word. This extension property is used to compare
-successive necklaces in concatenation constructions of de Bruijn sequences.
+Take a proper prefix of a Lyndon word and append a letter strictly larger than the next letter of
+the word. The resulting word is Lyndon, even when preceded by any number of copies of the original
+word. Appending any number of copies of a letter larger than the first letter of a Lyndon word also
+gives a Lyndon word (`List.IsLyndon.append_singleton_of_lt`,
+`List.IsLyndon.append_replicate_of_lt`). This extension property is used to compare successive
+necklaces in concatenation constructions of de Bruijn sequences.
 
 ## References
 

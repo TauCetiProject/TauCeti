@@ -36,6 +36,12 @@ lengths: it is the unique list `p` of length `l.length - 1` with `p < l` such th
 `List α ≃o List β` preserving lengths preserves the parent (`OrderIso.map_dropLast`); an order
 isomorphism `e : α ≃o β` induces one entrywise (`OrderIso.listCongr`).
 
+Over a linear order with a top element `⊤`, no word of length at most `m` exceeds `⊤ᵐ`
+(`List.not_replicate_top_lt`, `List.le_replicate_top`), and a word above `⊤ᵐ` is longer and begins
+with `⊤ᵐ` (`List.replicate_top_prefix_of_lt`). A word with a letter other than `⊤` is `P x ⊤ʲ`
+with `x < ⊤` (`List.exists_eq_append_cons_replicate_top`), and a word of the same length strictly
+between `P x ⊤ʲ` and `P ⊤ʲ⁺¹` is `P y R` with `x < y` (`List.exists_eq_append_cons_of_lt_of_le`).
+
 ## References
 
 * A. Montalbán, *Computable structure theory: within the arithmetic*, author's draft of Part 1
