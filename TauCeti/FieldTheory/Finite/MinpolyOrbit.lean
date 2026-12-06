@@ -59,7 +59,9 @@ polynomial be irreducible.
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
   `x ^ q ^ i`, `i < deg (P ^ j)`.
-* `TauCeti.FiniteField.card_frobeniusOrbit_of_aeval_eq_zero`,
+* `TauCeti.FiniteField.aeval_pow_card_pow_eq_zero`,
+  `TauCeti.FiniteField.pow_card_pow_injOn_of_aeval_eq_zero`,
+  `TauCeti.FiniteField.card_frobeniusOrbit_of_aeval_eq_zero`,
   `TauCeti.FiniteField.disjoint_frobeniusOrbit`,
   `TauCeti.FiniteField.eq_of_mem_frobeniusOrbit`,
   `TauCeti.FiniteField.eq_of_frobeniusOrbit_eq`,
@@ -201,6 +203,13 @@ theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 
 
 end RootOfUnity
 
+/-- Iterated `q`-th powers (`q = Fintype.card k`) preserve roots of any polynomial `P ∈ k[X]` in a
+commutative `k`-algebra `K`. -/
+theorem aeval_pow_card_pow_eq_zero [CommRing K] [Algebra k K] {x : K} (hx : aeval x P = 0)
+    (i : ℕ) : aeval (x ^ Fintype.card k ^ i) P = 0 := by
+  simpa [_root_.FiniteField.coe_frobeniusAlgHom, hx] using
+    aeval_algHom_apply (_root_.FiniteField.frobeniusAlgHom k K ^ i) x P
+
 variable [CommRing K] [IsDomain K] [Algebra k K] (hP : Irreducible P) {x : K}
   (hx : aeval x P = 0)
 
@@ -211,16 +220,13 @@ theorem aroots_eq_map_pow_card_pow :
     P.aroots K = (Multiset.range P.natDegree).map fun i ↦ x ^ Fintype.card k ^ i := by
   -- The `x ^ q ^ i` are roots, images of `x` under powers of the Frobenius, and distinct for
   -- `i < deg P`; there are `deg P` of them.
-  have h_root (i : ℕ) : aeval (x ^ Fintype.card k ^ i) P = 0 := by
-    simpa [_root_.FiniteField.coe_frobeniusAlgHom, hx] using
-      aeval_algHom_apply (_root_.FiniteField.frobeniusAlgHom k K ^ i) x P
   have h_nodup : ((Multiset.range P.natDegree).map fun i ↦ x ^ Fintype.card k ^ i).Nodup :=
     (Multiset.nodup_range P.natDegree).map_on fun a ha b hb h_eq ↦
       ((pow_card_pow_eq_pow_card_pow_iff hP hx).1 h_eq).eq_of_lt_of_lt
         (Multiset.mem_range.1 ha) (Multiset.mem_range.1 hb)
   have h_le : ((Multiset.range P.natDegree).map fun i ↦ x ^ Fintype.card k ^ i) ≤ P.aroots K :=
     (Multiset.le_iff_subset h_nodup).2
-      (by simpa [Multiset.subset_iff, hP.ne_zero] using fun i _ ↦ h_root i)
+      (by simpa [Multiset.subset_iff, hP.ne_zero] using fun i _ ↦ aeval_pow_card_pow_eq_zero hx i)
   exact (Multiset.eq_of_le_of_card_le h_le
     (by simpa using card_roots' (P.map (algebraMap k K)))).symm
 
@@ -459,16 +465,24 @@ section RingFrobeniusOrbit
 variable {k L : Type*} [Field k] [Finite k] [Ring L] [Nontrivial L] [Algebra k L]
 
 /-- For an irreducible polynomial `P ∈ k[X]` and a root `x : L` of `P` in a nontrivial `k`-algebra
-`L`, the Frobenius orbit of `x` of length `P.natDegree` has cardinality `P.natDegree`. -/
-theorem card_frobeniusOrbit_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {x : L}
+`L`, the first `P.natDegree` Frobenius powers `x ^ (q ^ i)` (`i < P.natDegree`, `q = Nat.card k`)
+are pairwise distinct. -/
+theorem pow_card_pow_injOn_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {x : L}
     (hx : aeval x P = 0) :
-    (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree x).card = P.natDegree := by
+    Set.InjOn (fun i : ℕ ↦ x ^ (Nat.card k ^ i)) (Finset.range P.natDegree : Set ℕ) := by
   have := Fintype.ofFinite k
-  refine TauCeti.card_frobeniusOrbit_of_injOn fun i hi j hj h ↦ ?_
+  intro i hi j hj h
   dsimp only at h
   rw [Nat.card_eq_fintype_card] at h
   exact ((pow_card_pow_eq_pow_card_pow_iff hP hx).mp h).eq_of_lt_of_lt
     (Finset.mem_range.mp hi) (Finset.mem_range.mp hj)
+
+/-- For an irreducible polynomial `P ∈ k[X]` and a root `x : L` of `P` in a nontrivial `k`-algebra
+`L`, the Frobenius orbit of `x` of length `P.natDegree` has cardinality `P.natDegree`. -/
+theorem card_frobeniusOrbit_of_aeval_eq_zero {P : k[X]} (hP : Irreducible P) {x : L}
+    (hx : aeval x P = 0) :
+    (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree x).card = P.natDegree :=
+  TauCeti.card_frobeniusOrbit_of_injOn (pow_card_pow_injOn_of_aeval_eq_zero hP hx)
 
 end RingFrobeniusOrbit
 
@@ -489,12 +503,10 @@ theorem disjoint_frobeniusOrbit {P Q : k[X]} (hPm : P.Monic) (hP : Irreducible P
   obtain ⟨j, -, hj⟩ := TauCeti.mem_frobeniusOrbit.mp hzQ
   have hrootP : aeval (x ^ (Nat.card k ^ i)) P = 0 := by
     rw [Nat.card_eq_fintype_card]
-    simpa [_root_.FiniteField.coe_frobeniusAlgHom, hx] using
-      aeval_algHom_apply (_root_.FiniteField.frobeniusAlgHom k L ^ i) x P
+    exact aeval_pow_card_pow_eq_zero hx i
   have hrootQ : aeval (x ^ (Nat.card k ^ i)) Q = 0 := by
     rw [← hj, Nat.card_eq_fintype_card]
-    simpa [_root_.FiniteField.coe_frobeniusAlgHom, hy] using
-      aeval_algHom_apply (_root_.FiniteField.frobeniusAlgHom k L ^ j) y Q
+    exact aeval_pow_card_pow_eq_zero hy j
   exact (minpoly.eq_of_irreducible_of_monic hP hrootP hPm).trans
     (minpoly.eq_of_irreducible_of_monic hQ hrootQ hQm).symm
 
@@ -585,14 +597,11 @@ unit root `x : Lˣ` of `P`, the first `P.natDegree` Frobenius powers `(f x) ^ (q
 theorem pow_card_pow_injOn_map (f : Lˣ →* M) (hf : Function.Injective f) {P : k[X]}
     (hP : Irreducible P) {x : Lˣ} (hx : aeval (x : L) P = 0) :
     Set.InjOn (fun i : ℕ ↦ (f x) ^ (Nat.card k ^ i)) (Finset.range P.natDegree : Set ℕ) := by
-  have := Fintype.ofFinite k
   intro i hi j hj heq
   dsimp only at heq
   rw [← map_pow, ← map_pow] at heq
-  have hval : (x : L) ^ (Fintype.card k ^ i) = (x : L) ^ (Fintype.card k ^ j) := by
-    simpa [Nat.card_eq_fintype_card] using congrArg Units.val (hf heq)
-  exact ((TauCeti.FiniteField.pow_card_pow_eq_pow_card_pow_iff hP hx).mp hval).eq_of_lt_of_lt
-    (Finset.mem_range.mp hi) (Finset.mem_range.mp hj)
+  exact TauCeti.FiniteField.pow_card_pow_injOn_of_aeval_eq_zero hP hx hi hj
+    (by simpa using congrArg Units.val (hf heq))
 
 /-- For an injective monoid homomorphism `f : Lˣ →* M`, an irreducible polynomial `P ∈ k[X]`, and a
 unit root `x : Lˣ` of `P`, the Frobenius orbit of `f x` of length `P.natDegree` has cardinality
