@@ -150,7 +150,6 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- For `f` Lipschitz near `x` and any `g`, `(f + g)°(x; v) ≤ f°(x; v) + g°(x; v)`. -/
 theorem clarkeDirDeriv_add_le_add (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) (g : E → ℝ)
     (v : E) : clarkeDirDeriv (f + g) x v ≤ clarkeDirDeriv f x v + clarkeDirDeriv g x v := by
-  have h₁ := coe_toReal_clarkeDirDeriv hU hf v
   have key : (fun p : E × ℝ => ((((f + g) (p.1 + p.2 • v) - (f + g) p.1) / p.2 : ℝ) : EReal)) =
       (fun p : E × ℝ => (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal)) +
         fun p : E × ℝ => (((g (p.1 + p.2 • v) - g p.1) / p.2 : ℝ) : EReal) := by
@@ -159,8 +158,9 @@ theorem clarkeDirDeriv_add_le_add (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f 
     congr 1
     ring
   rw [clarkeDirDeriv, key]
-  exact EReal.limsup_add_le (.inl (by rw [← clarkeDirDeriv_def, ← h₁]; exact EReal.coe_ne_bot _))
-    (.inl (by rw [← clarkeDirDeriv_def, ← h₁]; exact EReal.coe_ne_top _))
+  exact EReal.limsup_add_le
+    (.inl (by rw [← clarkeDirDeriv_def]; exact clarkeDirDeriv_ne_bot hU hf v))
+    (.inl (by rw [← clarkeDirDeriv_def]; exact clarkeDirDeriv_ne_top hU hf v))
 
 /-- For `f` Lipschitz near `x`, every value between `-f°(x; -w)` and `f°(x; w)` is the value at `w`
 of some generalized gradient: the values `ζ w` over `ζ ∈ ∂f(x)` form the whole interval
