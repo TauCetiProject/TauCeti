@@ -50,8 +50,7 @@ trajectory through `[s, π / 2]` corresponding to `[s]`. In particular it is con
 **The endpoint maps.** The trajectory corresponding to `[s] ∈ ℝ / 2ℤ` runs from the point `[s]` of
 `C₁ ≅ ℝ / ℤ` to the point `[s]` of `C₀ ≅ ℝ / ℤ`, the critical circles being parametrized by
 `TauCeti.KleinBottle.criticalCircle`
-(`TauCeti.KleinBottle.tendsto_heightFlow_atBot_of_trajectoryHomeomorph_eq`,
-`TauCeti.KleinBottle.tendsto_heightFlow_atTop_of_trajectoryHomeomorph_eq`). So both endpoint maps
+(`TauCeti.KleinBottle.tendsto_heightFlow_of_trajectoryHomeomorph_eq`). So both endpoint maps
 are the same covering `ℝ / 2ℤ → ℝ / ℤ`, `[s] ↦ [s]`, of degree two: over each point `[s]` of a
 critical circle lie the two trajectories `[s]` and `[s + 1]`.
 
@@ -73,9 +72,8 @@ trajectory correspondence `C_*(C₁; o(ν⁻)) → C_*(C₀)` vanish, are discus
 * `TauCeti.KleinBottle.connectingSet_inter_eq_range_levelSlice`: its level slice is `ℝ / 2ℤ`.
 * `TauCeti.KleinBottle.trajectoryHomeomorph_symm_apply`: the trajectory corresponding to a point
   of `ℝ / 2ℤ`.
-* `TauCeti.KleinBottle.tendsto_heightFlow_atBot_of_trajectoryHomeomorph_eq`,
-  `TauCeti.KleinBottle.tendsto_heightFlow_atTop_of_trajectoryHomeomorph_eq`: both endpoint maps
-  are the double cover `ℝ / 2ℤ → ℝ / ℤ`.
+* `TauCeti.KleinBottle.tendsto_heightFlow_of_trajectoryHomeomorph_eq`: both endpoint maps are the
+  double cover `ℝ / 2ℤ → ℝ / ℤ`.
 
 ## Implementation notes
 
@@ -272,59 +270,39 @@ theorem connectedSpace_quotient_orbitRelOn_connectingSet :
     ConnectedSpace
       (Quotient ((heightFlow hh hpos heven hhp hn).orbitRelOn
         (connectingSet hh hpos heven hhp hn))) :=
-  ((trajectoryHomeomorph hh hpos heven hhp hn).symm.surjective.comp
-      (QuotientAddGroup.mk_surjective (s := AddSubgroup.zmultiples (2 : ℝ)))).connectedSpace
-    ((trajectoryHomeomorph hh hpos heven hhp hn).symm.continuous.comp continuous_quotient_mk')
+  (trajectoryHomeomorph hh hpos heven hhp hn).symm.surjective.connectedSpace
+    (trajectoryHomeomorph hh hpos heven hhp hn).symm.continuous
 
 /-! ### The endpoint maps -/
 
-/-- **The source of the trajectory through `[s, π / 2]`** is the point `[s]` of the maximum circle
-`C₁ ≅ ℝ / ℤ`. -/
-theorem tendsto_heightFlow_levelSlice_atBot (s : ℝ) :
+/-- **The endpoints of the trajectory through `[s, π / 2]`** are the point `[s]` of the maximum
+circle `C₁ ≅ ℝ / ℤ` (source) and the point `[s]` of the minimum circle `C₀ ≅ ℝ / ℤ` (target). -/
+theorem tendsto_heightFlow_levelSlice (s : ℝ) :
     Tendsto (fun σ ↦ heightFlow hh hpos heven hhp hn σ (levelSlice s)) atBot
-      (𝓝 (criticalCircle 1 (.inl rfl) s)) := by
+        (𝓝 (criticalCircle 1 (.inl rfl) s)) ∧
+      Tendsto (fun σ ↦ heightFlow hh hpos heven hhp hn σ (levelSlice s)) atTop
+        (𝓝 (criticalCircle (-1) (.inr rfl) s)) := by
   let := productRiemannianBundle hh hpos heven hhp
-  exact (tendsto_of_isMIntegralCurve_of_mem_Ioo_zero_pi hh hpos heven hhp hn
+  exact tendsto_of_isMIntegralCurve_of_mem_Ioo_zero_pi hh hpos heven hhp hn
     (isMIntegralCurve_heightFlow hh hpos heven hhp hn _) (θ := π / 2)
-    ⟨by positivity, by linarith [pi_pos]⟩
-    (by rw [Flow.map_zero_apply, levelSlice_coe])).1
+    ⟨pi_div_two_pos, half_lt_self pi_pos⟩ (by rw [Flow.map_zero_apply, levelSlice_coe])
 
-/-- **The target of the trajectory through `[s, π / 2]`** is the point `[s]` of the minimum circle
-`C₀ ≅ ℝ / ℤ`. -/
-theorem tendsto_heightFlow_levelSlice_atTop (s : ℝ) :
-    Tendsto (fun σ ↦ heightFlow hh hpos heven hhp hn σ (levelSlice s)) atTop
-      (𝓝 (criticalCircle (-1) (.inr rfl) s)) := by
-  let := productRiemannianBundle hh hpos heven hhp
-  exact (tendsto_of_isMIntegralCurve_of_mem_Ioo_zero_pi hh hpos heven hhp hn
-    (isMIntegralCurve_heightFlow hh hpos heven hhp hn _) (θ := π / 2)
-    ⟨by positivity, by linarith [pi_pos]⟩
-    (by rw [Flow.map_zero_apply, levelSlice_coe])).2
-
-/-- **The source map is the double cover.** A trajectory from `C₁` to `C₀` corresponding to the
-point `[s]` of `ℝ / 2ℤ` starts at the point `[s]` of `C₁ ≅ ℝ / ℤ`. So the source map
-`𝓜(C₁, C₀) → C₁` is the covering `ℝ / 2ℤ → ℝ / ℤ`, `[s] ↦ [s]`. -/
-theorem tendsto_heightFlow_atBot_of_trajectoryHomeomorph_eq
+/-- **Both endpoint maps are the double cover.** A trajectory from `C₁` to `C₀` corresponding to
+the point `[s]` of `ℝ / 2ℤ` starts at the point `[s]` of `C₁ ≅ ℝ / ℤ` and ends at the point `[s]`
+of `C₀ ≅ ℝ / ℤ`. So the source map `𝓜(C₁, C₀) → C₁` and the target map `𝓜(C₁, C₀) → C₀` are the
+same covering `ℝ / 2ℤ → ℝ / ℤ`, `[s] ↦ [s]`. -/
+theorem tendsto_heightFlow_of_trajectoryHomeomorph_eq
     (x : connectingSet hh hpos heven hhp hn) {s : ℝ}
     (hs : trajectoryHomeomorph hh hpos heven hhp hn (Quotient.mk _ x) = s) :
     Tendsto (fun σ ↦ heightFlow hh hpos heven hhp hn σ x) atBot
-      (𝓝 (criticalCircle 1 (.inl rfl) s)) := by
+        (𝓝 (criticalCircle 1 (.inl rfl) s)) ∧
+      Tendsto (fun σ ↦ heightFlow hh hpos heven hhp hn σ x) atTop
+        (𝓝 (criticalCircle (-1) (.inr rfl) s)) := by
   obtain ⟨τ, hτ⟩ := (trajectoryHomeomorph_mk_eq_iff hh hpos heven hhp hn x s).1 hs
   simp only [← hτ, ← Flow.map_add]
-  exact (tendsto_heightFlow_levelSlice_atBot hh hpos heven hhp hn s).comp
-    (tendsto_atBot_add_const_right _ τ tendsto_id)
-
-/-- **The target map is the double cover.** A trajectory from `C₁` to `C₀` corresponding to the
-point `[s]` of `ℝ / 2ℤ` ends at the point `[s]` of `C₀ ≅ ℝ / ℤ`. So the target map
-`𝓜(C₁, C₀) → C₀` is the same covering `ℝ / 2ℤ → ℝ / ℤ`, `[s] ↦ [s]`. -/
-theorem tendsto_heightFlow_atTop_of_trajectoryHomeomorph_eq
-    (x : connectingSet hh hpos heven hhp hn) {s : ℝ}
-    (hs : trajectoryHomeomorph hh hpos heven hhp hn (Quotient.mk _ x) = s) :
-    Tendsto (fun σ ↦ heightFlow hh hpos heven hhp hn σ x) atTop
-      (𝓝 (criticalCircle (-1) (.inr rfl) s)) := by
-  obtain ⟨τ, hτ⟩ := (trajectoryHomeomorph_mk_eq_iff hh hpos heven hhp hn x s).1 hs
-  simp only [← hτ, ← Flow.map_add]
-  exact (tendsto_heightFlow_levelSlice_atTop hh hpos heven hhp hn s).comp
-    (tendsto_atTop_add_const_right _ τ tendsto_id)
+  obtain ⟨hbot, htop⟩ := tendsto_heightFlow_levelSlice hh hpos heven hhp hn s
+  exact ⟨hbot.comp (tendsto_atBot_add_const_right _ τ tendsto_id),
+    htop.comp (tendsto_atTop_add_const_right _ τ tendsto_id)⟩
 
 end KleinBottle
 
