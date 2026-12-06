@@ -608,22 +608,40 @@ theorem toCoinvariantsHomEquiv_symm_comp {X' X Y : Rep k G}
     [Representation.IsTrivial (Y.ρ.comp S.subtype)] (f : X' ⟶ X) (g : X ⟶ Y) :
     (toCoinvariantsHomEquiv S).symm (f ≫ g) =
       toCoinvariantsMap S f ≫ (toCoinvariantsHomEquiv S).symm g := by
-  rw [Equiv.symm_apply_eq, toCoinvariantsHomEquiv_apply, ← Category.assoc,
-    toCoinvariantsMkQ_comp_toCoinvariantsMap, Category.assoc, ← toCoinvariantsHomEquiv_apply,
-    Equiv.apply_symm_apply]
+  apply Rep.hom_ext
+  apply Representation.IntertwiningMap.ext
+  apply Coinvariants.hom_ext
+  ext x
+  simp only [LinearMap.comp_apply, Representation.IntertwiningMap.coe_toLinearMap, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply]
+  rw [toCoinvariantsHomEquiv_symm_apply_hom_mk, toCoinvariantsMap_hom_mk,
+    toCoinvariantsHomEquiv_symm_apply_hom_mk, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply]
 
 /-- `Rep.toCoinvariantsMap` preserves identity morphisms. -/
 @[simp]
 theorem toCoinvariantsMap_id (X : Rep k G) :
     toCoinvariantsMap S (𝟙 X) = 𝟙 (X.toCoinvariants S) := by
-  rw [toCoinvariantsMap, Category.id_comp, Equiv.symm_apply_eq, toCoinvariantsHomEquiv_apply,
-    Category.comp_id]
+  apply Rep.hom_ext
+  apply Representation.IntertwiningMap.ext
+  apply Coinvariants.hom_ext
+  ext x
+  simp only [LinearMap.comp_apply, Representation.IntertwiningMap.coe_toLinearMap, Rep.hom_id,
+    Representation.IntertwiningMap.id_apply]
+  rw [toCoinvariantsMap_hom_mk, Rep.hom_id, Representation.IntertwiningMap.id_apply]
 
 /-- `Rep.toCoinvariantsMap` preserves composition. -/
 @[simp]
 theorem toCoinvariantsMap_comp {X Y Z : Rep k G} (f : X ⟶ Y) (g : Y ⟶ Z) :
     toCoinvariantsMap S (f ≫ g) = toCoinvariantsMap S f ≫ toCoinvariantsMap S g := by
-  rw [toCoinvariantsMap, Category.assoc, toCoinvariantsHomEquiv_symm_comp, ← toCoinvariantsMap]
+  apply Rep.hom_ext
+  apply Representation.IntertwiningMap.ext
+  apply Coinvariants.hom_ext
+  ext x
+  simp only [LinearMap.comp_apply, Representation.IntertwiningMap.coe_toLinearMap, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply]
+  rw [toCoinvariantsMap_hom_mk, toCoinvariantsMap_hom_mk, toCoinvariantsMap_hom_mk, Rep.hom_comp,
+    Representation.IntertwiningMap.comp_apply]
 
 /-- Naturality of `(Rep.toCoinvariantsHomEquiv).symm` in the target representation `Y`. -/
 theorem toCoinvariantsHomEquiv_symm_comp_right {X Y Y' : Rep k G}
@@ -711,8 +729,9 @@ theorem quotientToCoinvariantsHomEquiv_comp (X : Rep k G) {Z Z' : Rep k (G ⧸ S
     quotientToCoinvariantsHomEquiv S X Z' (f ≫ g) =
       quotientToCoinvariantsHomEquiv S X Z f ≫ Rep.resMap (QuotientGroup.mk' S) g := by
   rw [quotientToCoinvariantsHomEquiv_apply, quotientToCoinvariantsHomEquiv_apply]
-  exact toCoinvariantsHomEquiv_comp S (Rep.resMap (QuotientGroup.mk' S) f)
-    (Rep.resMap (QuotientGroup.mk' S) g)
+  exact (congrArg (toCoinvariantsHomEquiv S)
+    ((Rep.resFunctor (k := k) (QuotientGroup.mk' S)).map_comp f g)).trans
+    (toCoinvariantsHomEquiv_comp S _ _)
 
 /-- Naturality of `(Rep.quotientToCoinvariantsHomEquiv).symm` in the source representation `X`. -/
 theorem quotientToCoinvariantsHomEquiv_symm_comp {X' X : Rep k G} (Z : Rep k (G ⧸ S))
@@ -756,7 +775,9 @@ theorem quotientToCoinvariantsAdjunction_unit_app (X : Rep k G) :
     rw [← quotientToCoinvariantsAdjunction_homEquiv]
     exact ((quotientToCoinvariantsAdjunction k S).homEquiv_id X).symm
   rw [hu, quotientToCoinvariantsHomEquiv_apply]
-  exact (toCoinvariantsHomEquiv_apply S (𝟙 (X.toCoinvariants S))).trans (Category.comp_id _)
+  exact (congrArg (toCoinvariantsHomEquiv S (Y := X.toCoinvariants S))
+    ((Rep.resFunctor (k := k) (QuotientGroup.mk' S)).map_id _)).trans
+    ((toCoinvariantsHomEquiv_apply S (𝟙 (X.toCoinvariants S))).trans (Category.comp_id _))
 
 /-- The unit of `Rep.quotientToCoinvariantsAdjunction` sends `x` to `Coinvariants.mk _ x`. -/
 theorem quotientToCoinvariantsAdjunction_unit_app_hom_apply (X : Rep k G) (x : X) :

@@ -116,8 +116,8 @@ theorem toCoinvariantsIndHomEquiv_comp (N : Subgroup B) [N.Normal]
     (f : (Rep.res B.subtype X.obj).toCoinvariants N ⟶ Y.obj) (g : Y ⟶ Y') :
     toCoinvariantsIndHomEquiv N (f ≫ g.hom) =
       toCoinvariantsIndHomEquiv N f ≫ (indFunctor A B).map g := by
-  rw [toCoinvariantsIndHomEquiv, toCoinvariantsIndHomEquiv, Equiv.trans_apply, Equiv.trans_apply,
-    Rep.toCoinvariantsHomEquiv_comp N f g.hom, resIndHomEquiv_comp]
+  simp only [toCoinvariantsIndHomEquiv, Equiv.trans_apply]
+  rw [Rep.toCoinvariantsHomEquiv_comp, resIndHomEquiv_comp]
 
 /-- Naturality of `(toCoinvariantsIndHomEquiv).symm` in the source representation `X` of `G`. -/
 theorem toCoinvariantsIndHomEquiv_symm_comp (N : Subgroup B) [N.Normal]
@@ -127,8 +127,8 @@ theorem toCoinvariantsIndHomEquiv_symm_comp (N : Subgroup B) [N.Normal]
     (toCoinvariantsIndHomEquiv N).symm (f ≫ F) =
       Rep.toCoinvariantsMap N (Rep.resMap B.subtype f.hom) ≫
         (toCoinvariantsIndHomEquiv N).symm F := by
-  rw [toCoinvariantsIndHomEquiv, toCoinvariantsIndHomEquiv, Equiv.symm_trans_apply,
-    Equiv.symm_trans_apply, resIndHomEquiv_symm_comp, Rep.toCoinvariantsHomEquiv_symm_comp]
+  simp only [toCoinvariantsIndHomEquiv, Equiv.symm_trans_apply]
+  rw [resIndHomEquiv_symm_comp, Rep.toCoinvariantsHomEquiv_symm_comp]
 
 /-- **Frobenius reciprocity for parabolic induction from a Levi quotient.**
 For a subgroup `B ≤ G`, a normal subgroup `N ◁ B`, a smooth representation `X` of `G`, and a smooth
