@@ -88,12 +88,13 @@ minus, infinity and plus differentials over `𝔽₂` have degree `-1`
 `IsMaslovGrading.isHomogeneous_plusDifferential`): a counted domain from `x` to `y` with
 `n_z(D) = k` has Maslov index one, so it joins `U ^ j x`, of degree `gr(x) - 2 j`, to
 `U ^ (j + k) y`, of degree `gr(y) - 2 (j + k) = gr(x) - 2 j - 1`. These degrees are proved for any
-coefficients and any matrix whose coefficients vanish except along such domains
-(`isHomogeneous_hat_of_apply_single_ne_zero`,
+coefficients and any matrix whose coefficient from `x` to `y` involving `U ^ k` vanishes unless
+`gr(x) - gr(y) ≡ 1 - 2 k (mod Λ)` (`isHomogeneous_hat_of_apply_single_ne_zero`,
 `isHomogeneous_minus_of_coeff_apply_single_ne_zero`), and passed from `CF⁻` to `CF^∞` and `CF⁺`
-by the inclusion and the quotient map (`isHomogeneous_infinity_of_apply_mapRange_toLaurent`,
-`isHomogeneous_plus_of_apply_mk`). The differentials over `𝔽₂` are instances, and so are the
-signed differentials over `ℤ` (`TauCeti.LowDimTopology.Heegaard.Flavor.Signed.Grading`).
+for maps intertwined with such a differential by the inclusion or the quotient map
+(`isHomogeneous_infinity_of_apply_mapRange_toLaurent`, `isHomogeneous_plus_of_apply_mk`). The
+differentials over `𝔽₂` are instances, and so are the signed differentials over `ℤ`
+(`TauCeti.LowDimTopology.Heegaard.Flavor.Signed.Grading`).
 
 The maps of the short exact sequences relating the flavors
 (`TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence`) are homogeneous: the inclusion of `CF⁻`
@@ -151,7 +152,11 @@ statements for Maslov gradings are the case `Λ = ⊥`, in which coarsening merg
   `TauCeti.HeegaardRegionSystem.isHomogeneous_minus_of_coeff_apply_single_ne_zero`,
   `TauCeti.HeegaardRegionSystem.isHomogeneous_infinity_of_apply_mapRange_toLaurent` and
   `TauCeti.HeegaardRegionSystem.isHomogeneous_plus_of_apply_mk`: the degree `-1` modulo `Λ` for any
-  coefficients and any matrix.
+  coefficients, for a map whose nonzero coefficients respect the grading, and passed along the
+  inclusion of `CF⁻` into `CF^∞` and the quotient map onto `CF⁺` for maps intertwined with one of
+  degree `-1`.
+* `TauCeti.HeegaardRegionSystem.isHomogeneous_restrictScalars_infinity`: a differential of `CF^∞`
+  of degree `-1` keeps its degree as an `R[X]`-linear map, as it is when it defines `HF^∞`.
 * `TauCeti.HeegaardRegionSystem.exists_eq_add_two_mul_of_notMem_minusLattice`: the degree of a
   homogeneous chain of `CF^∞` outside `CF⁻` is `gr(x) + 2 (k + 1)` for one of its generators `x`.
 * `TauCeti.HeegaardRegionSystem.X_smul_mem_minusGradedPiece`,
@@ -941,8 +946,7 @@ theorem isHomogeneous_hat_of_apply_single_ne_zero
   intro y hy
   conv at hy => rw [← c.sum_single, map_finsuppSum, Finsupp.sum_apply, Finsupp.sum]
   obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
-  rw [← mul_one (c x), ← smul_eq_mul, ← Finsupp.smul_single, map_smul, Finsupp.smul_apply,
-    smul_eq_mul] at hx
+  rw [← Finsupp.smul_single_one, map_smul, Finsupp.smul_apply, smul_eq_mul] at hx
   rw [← hc x (left_ne_zero_of_mul hx)]
   exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq (hd x y (right_ne_zero_of_mul hx))
     (by ring)
@@ -966,8 +970,7 @@ theorem isHomogeneous_minus_of_coeff_apply_single_ne_zero
   rw [hpiece]
   refine isHomogeneous_monomialGradedPiece (fun x y => d (Finsupp.single x 1) y)
     (fun x y a => ?_) fun x y k j hj => ?_
-  · rw [← smul_eq_mul, ← Finsupp.smul_apply, ← map_smul, Finsupp.smul_single, smul_eq_mul,
-      mul_one]
+  · rw [← Finsupp.smul_single_one, map_smul, Finsupp.smul_apply, smul_eq_mul]
   · exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq (hd x y j hj) (by push_cast; ring)
 
 /-- **A differential of `CF^∞` of degree `-1` modulo `Λ`.** If the inclusion of `CF⁻` into `CF^∞`
@@ -1027,6 +1030,18 @@ theorem isHomogeneous_plus_of_apply_mk
   obtain ⟨c, hc, rfl⟩ := mem_coarsenGrading_plusGrading_piece_iff.mp hy
   rw [hdp]
   exact mk_mem_coarsenGrading_plusGrading_piece (hdi.map_mem hc)
+
+/-- **A differential of `CF^∞` of degree `-1`, as an `R[X]`-linear map.** An `R[T;T⁻¹]`-linear map
+of `CF^∞` of degree `-1` keeps its degree for the grading
+`TauCeti.HeegaardRegionSystem.infinityGrading` after restricting its scalars to `R[X]`, as it is
+when it defines `HF^∞`. -/
+theorem isHomogeneous_restrictScalars_infinity
+    {di : (H.Generator →₀ R[T;T⁻¹]) →ₗ[R[T;T⁻¹]] H.Generator →₀ R[T;T⁻¹]}
+    (hdi : LinearMap.IsHomogeneous di (H.infinityGradedPiece R gr) (H.infinityGradedPiece R gr)
+      (-1)) :
+    LinearMap.IsHomogeneous (di.restrictScalars R[X]) (H.infinityGrading R gr).piece
+      (H.infinityGrading R gr).piece (-1) :=
+  hdi.restrictScalars R[X]
 
 variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
   {χ : Region → ℤ}

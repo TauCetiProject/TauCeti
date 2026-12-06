@@ -42,7 +42,8 @@ integral homologies.
   `IsMaslovGrading.signedPlusHomologyGrading`),
   and so is the integral `HF̂` when its differential squares to zero
   (`IsMaslovGrading.signedHatHomologyGrading`): a class has degree `q` when it is the class of a
-  cycle of degree `q`.
+  cycle of degree `q`. On `HF⁻`, `HF^∞` and `HF⁺`, `U` lowers the degree by two
+  (`IsMaslovGrading.X_smul_mem_signedMinusHomologyGrading_piece` and its two companions).
 
 The chain-level statements are instances of the degree computations of
 `TauCeti.LowDimTopology.Heegaard.Grading` for any coefficients and any matrix, of which the
@@ -72,6 +73,10 @@ hypothesis where it is needed.
   differentials have degree `-1`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.mem_signedMinusHomologyGrading_piece_iff` and its
   companions: a class has degree `q` exactly when it is the class of a cycle of degree `q`.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.X_smul_mem_signedMinusHomologyGrading_piece`,
+  `TauCeti.HeegaardRegionSystem.IsMaslovGrading.X_smul_mem_signedInfinityHomologyGrading_piece`
+  and `TauCeti.HeegaardRegionSystem.IsMaslovGrading.X_smul_mem_signedPlusHomologyGrading_piece`:
+  `U` lowers the degree of the integral `HF⁻`, `HF^∞` and `HF⁺` by two.
 
 ## References
 
@@ -214,11 +219,7 @@ consists of the classes of cycles of `CF^∞` of degree `q`, in which `U ^ k x` 
 noncomputable def signedInfinityHomologyGrading (h : H.IsMaslovGrading χ gr) :
     InternalGrading ℤ (H.signedInfinityHomology ε χ hm) ℚ :=
   (H.infinityGrading ℤ gr).homology
-    (by
-      rw [infinityGrading_piece]
-      exact LinearMap.isHomogeneous_def.2 fun _ _ hc => by
-        rw [LinearMap.restrictScalars_apply]
-        exact h.isHomogeneous_signedInfinityDifferential.map_mem hc)
+    (isHomogeneous_restrictScalars_infinity h.isHomogeneous_signedInfinityDifferential)
     (restrictScalars_signedInfinityDifferential_comp_self_eq_zero hm)
 
 variable (ε hm) in
@@ -272,6 +273,33 @@ theorem mem_signedPlusHomologyGrading_piece_iff (h : H.IsMaslovGrading χ gr) {q
           (H.signedPlusDifferential ε χ).homologyπ
             (signedPlusDifferential_comp_self_eq_zero hm) c = y :=
   InternalGrading.mem_homology_piece_iff _ _ _
+
+/-- **`U` lowers the degree of the integral `HF⁻` by two.** -/
+theorem X_smul_mem_signedMinusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    {y : H.signedMinusHomology ε χ hm} (hy : y ∈ (h.signedMinusHomologyGrading ε hm).piece q) :
+    (X : ℤ[X]) • y ∈ (h.signedMinusHomologyGrading ε hm).piece (q - 2) := by
+  rw [sub_eq_add_neg]
+  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
+  rw [minusGrading_piece] at hc ⊢
+  simpa [sub_eq_add_neg] using X_smul_mem_minusGradedPiece hc
+
+/-- **`U` lowers the degree of the integral `HF^∞` by two.** -/
+theorem X_smul_mem_signedInfinityHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    {y : H.signedInfinityHomology ε χ hm}
+    (hy : y ∈ (h.signedInfinityHomologyGrading ε hm).piece q) :
+    (X : ℤ[X]) • y ∈ (h.signedInfinityHomologyGrading ε hm).piece (q - 2) := by
+  rw [sub_eq_add_neg]
+  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
+  rw [infinityGrading_piece] at hc ⊢
+  simpa [sub_eq_add_neg] using X_smul_mem_infinityGradedPiece hc
+
+/-- **`U` lowers the degree of the integral `HF⁺` by two.** -/
+theorem X_smul_mem_signedPlusHomologyGrading_piece (h : H.IsMaslovGrading χ gr) {q : ℚ}
+    {y : H.signedPlusHomology ε χ hm} (hy : y ∈ (h.signedPlusHomologyGrading ε hm).piece q) :
+    (X : ℤ[X]) • y ∈ (h.signedPlusHomologyGrading ε hm).piece (q - 2) := by
+  rw [sub_eq_add_neg]
+  refine InternalGrading.smul_mem_homology_piece _ _ _ (fun _ _ hc => ?_) hy
+  simpa [sub_eq_add_neg] using X_smul_mem_plusGrading_piece hc
 
 end HomologyGrading
 
