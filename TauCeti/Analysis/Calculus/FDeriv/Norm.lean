@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.InnerProductSpace.Calculus
 public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Analysis.SpecialFunctions.Sqrt
 public import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
 import Mathlib.Analysis.Calculus.Deriv.Abs
 import Mathlib.Analysis.Calculus.FDeriv.Norm
 import Mathlib.Analysis.Calculus.LineDeriv.Basic
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.InnerProductSpace.Projection.Reflection
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Real.Sqrt
@@ -32,8 +34,10 @@ function that is nonincreasing in the norm has derivatives of equal norm at any 
 level where they do not vanish (`TauCeti.norm_fderiv_eq_of_antitone_norm`). Likewise, the
 `0`-homogeneous radial extension `TauCeti.sphereExtend f` has vanishing radial derivative everywhere
 (`TauCeti.fderiv_sphereExtend_self`). The norm itself, being `1`-Lipschitz, has derivative of norm
-at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`). In any real normed space, a curve whose
-derivative is a multiple `c • f a` of its value has norm with derivative
+at most `1` everywhere (`TauCeti.norm_fderiv_norm_le`). Where a map `f` does not vanish, the chain
+rule for `log ‖f‖²` gives `d‖f‖ = (‖f‖ / 2) d log ‖f‖²`
+(`TauCeti.fderiv_norm_eq_half_norm_smul_fderiv_log_norm_sq`). In any real normed space, a curve
+whose derivative is a multiple `c • f a` of its value has norm with derivative
 `c * ‖f a‖` (`HasDerivAt.norm_of_smul_self`).
 
 The squared norm of the derivative of a map from `ℂ` to a Euclidean space is at most twice the
@@ -138,6 +142,17 @@ theorem norm_fderiv_eq_of_antitone_norm {v : F → ℝ} (hv : ∀ x y, ‖x‖ �
 norm is not differentiable and its derivative is `0` by definition. -/
 theorem norm_fderiv_norm_le (x : E) : ‖fderiv ℝ (‖·‖ : E → ℝ) x‖ ≤ 1 := by
   simpa using norm_fderiv_le_of_lipschitz ℝ (lipschitzWith_one_norm (E := E))
+
+/-- `d‖f‖ = (‖f‖ / 2) d log ‖f‖²` where `‖f‖` is differentiable and nonzero, by the chain rule for
+`log (‖f‖²)`. -/
+theorem fderiv_norm_eq_half_norm_smul_fderiv_log_norm_sq {G : Type*} [SeminormedAddCommGroup G]
+    {f : E → G} {w : E} (hd : DifferentiableAt ℝ (fun w ↦ ‖f w‖) w) (hw : ‖f w‖ ≠ 0) :
+    fderiv ℝ (fun w ↦ ‖f w‖) w = (‖f w‖ / 2) • fderiv ℝ (fun w ↦ Real.log (‖f w‖ ^ 2)) w := by
+  rw [((hd.hasFDerivAt.pow 2).log (pow_ne_zero 2 hw)).fderiv]
+  ext v
+  simp only [smul_apply, smul_eq_mul, nsmul_eq_mul]
+  field_simp
+  ring
 
 /-- At a local extremum `w` of `‖ψ‖`, the Fréchet derivative of `ψ` is orthogonal to `ψ w`. This
 covers a map whose norm is constant near `w`: the derivative of a map into a sphere is tangent to

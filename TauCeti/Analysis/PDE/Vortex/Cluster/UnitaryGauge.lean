@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
+import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
@@ -427,10 +428,8 @@ private theorem exists_one_sub_mul_exp_le_sq_norm (m₁ m₂ : ℕ) {c : ℝ} (h
 /-- For a rate `c > 0`, `A exp (-(c δ)) ≤ 1 / 2` beyond a threshold `δ₀`. -/
 private theorem exists_mul_exp_le_one_half (A : ℝ) {c : ℝ} (hc₀ : 0 < c) :
     ∃ δ₀, ∀ δ, δ₀ ≤ δ → A * Real.exp (-(c * δ)) ≤ 1 / 2 := by
-  have hlim : Tendsto (fun δ : ℝ ↦ A * Real.exp (-(c * δ))) atTop (𝓝 0) := by
-    simpa [Function.comp_def] using
-      (Real.tendsto_exp_neg_atTop_nhds_zero.comp (tendsto_id.const_mul_atTop hc₀)).const_mul A
-  exact eventually_atTop.1 (hlim.eventually (ge_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)))
+  exact eventually_atTop.1 ((Real.tendsto_const_mul_exp_neg_mul_atTop A hc₀).eventually
+    (ge_mem_nhds (by norm_num : (0 : ℝ) < 1 / 2)))
 
 /-- **Uniform `L²` comparison of the fields in the unitary gauge.** For all degrees `m₁` and `m₂`
 and every rate `0 < c < 1 / 2` there are constants `K` and `δ₀` with the following property. Let
@@ -511,7 +510,7 @@ private theorem abs_mul_mul_sub_sub_add_one_le {g s₁ s₂ t e : ℝ} (hs₁₀
     (he : (1 - s₁) * (1 - s₂) ≤ e) :
     |g * (s₁ * s₂) - s₁ - s₂ + 1| ≤ t + e := by
   -- `g s₁ s₂ - s₁ - s₂ + 1 = (1 - s₁) (1 - s₂) - (1 - g) s₁ s₂`, two terms in `[0, e]`, `[0, t]`.
-  have hS : s₁ * s₂ ≤ 1 := (mul_le_mul hs₁ hs₂ hs₂₀ zero_le_one).trans_eq (one_mul 1)
+  have hS : s₁ * s₂ ≤ 1 := (mul_le_of_le_one_left hs₂₀ hs₁).trans hs₂
   have hov : 0 ≤ (1 - s₁) * (1 - s₂) := mul_nonneg (by linarith) (by linarith)
   have hgs : 0 ≤ (1 - g) * (s₁ * s₂) := mul_nonneg (by linarith) (mul_nonneg hs₁₀ hs₂₀)
   have hgs' : (1 - g) * (s₁ * s₂) ≤ t :=
@@ -641,18 +640,6 @@ theorem exists_norm_fderiv_log_norm_sq_le_mul_exp (m₁ m₂ : ℕ) {c : ℝ} (h
             hD₁ hD₂ hh₂ hh₀ hα δ hδ y)
     _ = (8 * K₀ + 340 * K₂) * Real.exp (-(c * δ)) := by ring
 
-/-- `d|h| = (|h| / 2) d log |h|²` where `h` does not vanish, by the chain rule for
-`log (|h|²)`. -/
-private theorem fderiv_norm_eq_half_norm_smul_fderiv_log_norm_sq {h : ℂ → ℂ} {w : ℂ}
-    (hd : DifferentiableAt ℝ (fun w ↦ ‖h w‖) w) (hw : h w ≠ 0) :
-    fderiv ℝ (fun w ↦ ‖h w‖) w = (‖h w‖ / 2) • fderiv ℝ (fun w ↦ Real.log (‖h w‖ ^ 2)) w := by
-  have hr : ‖h w‖ ≠ 0 := norm_ne_zero_iff.2 hw
-  rw [((hd.hasFDerivAt.pow 2).log (pow_ne_zero 2 hr)).fderiv]
-  ext v
-  simp only [smul_apply, smul_eq_mul, nsmul_eq_mul]
-  field_simp
-  ring
-
 /-- At a point, the squared distance of `u · x` from the product field is controlled by the
 derivative of `log |h|²`, which determines the connection difference, and by `1 - |h|²`, which
 determines the section difference. -/
@@ -674,7 +661,7 @@ private theorem norm_sq_gaugeTransform_sub_mulField_le_of_fderiv {D₁ D₂ : Mu
     hy₂hol hD₁ hD₂ hh hh₀ hα hu w
   have hsec := sq_add_sq_gaugeTransform_sub_mulField_eq hα hu w
   have hd := fderiv_norm_eq_half_norm_smul_fderiv_log_norm_sq
-    ((hh.norm ℝ hh₀).differentiable two_ne_zero w) (hh₀ w)
+    ((hh.norm ℝ hh₀).differentiable two_ne_zero w) (norm_ne_zero_iff.2 (hh₀ w))
   have hd₁ := congrArg (fun L ↦ L 1) hd
   have hdI := congrArg (fun L ↦ L I) hd
   simp only [smul_apply, smul_eq_mul] at hd₁ hdI
@@ -751,9 +738,8 @@ theorem exists_norm_gaugeTransform_sub_mulField_le_mul_exp (m₁ m₂ : ℕ) {c 
     hD₂ hh hh₀ hα δ (le_of_max_le_right hδ₀δ) hδ z).trans
       (mul_le_mul_of_nonneg_right (le_max_right K₀ K₁) hε.le)
   have hs : ‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2 ≤ 1 :=
-    (mul_le_mul (sq_norm_sectionValue_le_one hy₁' hy₁sol hy₁lim z)
-      (sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z) (by positivity) zero_le_one).trans_eq
-        (one_mul 1)
+    (mul_le_of_le_one_left (by positivity) (sq_norm_sectionValue_le_one hy₁' hy₁sol hy₁lim z)).trans
+      (sq_norm_sectionValue_le_one hy₂' hy₂sol hy₂lim z)
   have hbound := norm_sq_gaugeTransform_sub_mulField_le_of_fderiv (hx.of_le (by norm_num))
     (hy₁.of_le (by simp)) (hy₂.of_le (by simp)) (fun w ↦ by simp [hxsol w])
     (fun w ↦ by simp [hy₁sol w]) (fun w ↦ by simp [hy₂sol w]) hD₁ hD₂ (hh.of_le (by norm_num))
