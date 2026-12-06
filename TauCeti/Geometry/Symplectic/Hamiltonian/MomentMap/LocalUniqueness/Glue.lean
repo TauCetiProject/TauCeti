@@ -57,16 +57,19 @@ stabilizers, and comparing two local isomorphisms there needs the local models o
 
 ## Main results
 
-* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_comp_momentTwist`: two local
-  isomorphisms of a symplectic toric manifold differ by a moment twist by a gradient over a
-  star-convex open subset of the interior of the polytope.
+* `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_comp_momentTwist`: a local
+  isomorphism `Φ` over `W` and a partial diffeomorphism `Ψ` which is one on its source, with
+  target containing `μ₂⁻¹(W)`, differ by a moment twist by a gradient over a star-convex open
+  subset `W` of the interior of the polytope.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_eqOn_eqOn_of_eqOn_inter`: two maps which
   are local isomorphisms over open sets `P` and `Q` of `𝔤*` and agree over `P ∩ Q` glue to a local
   isomorphism over `P ∪ Q`.
 * `exists_gluing_of_inter_subset_interior_convexHull_range`, in the namespace
-  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: two local isomorphisms whose overlap is a
-  star-convex subset of the interior of the polytope glue to one over a neighbourhood of any
-  closed sets inside their domains.
+  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: a local isomorphism `Φ` over `U` and a partial
+  diffeomorphism `Ψ` which is one on its source, with source containing `μ₁⁻¹(V)` and target
+  containing `μ₂⁻¹(U ∩ V)`, where `U ∩ V` is a star-convex subset of the interior of the
+  polytope, glue to a local isomorphism over a neighbourhood of any closed sets `A ⊆ U` and
+  `B ⊆ V`.
 
 ## References
 
