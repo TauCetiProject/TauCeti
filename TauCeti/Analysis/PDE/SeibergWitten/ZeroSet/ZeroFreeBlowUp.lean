@@ -84,8 +84,9 @@ variable {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
 
 /-- A solution of the flat limiting equations in the frame `(u₀, v₀)` whose second component
 vanishes is a solution `(b, α u₀)` of the flat limiting equations on the canonical line. -/
-private theorem flat_of_flat_of_forall_eq_zero (v₀ : positiveHalfSpinors o ρ)
-    {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → Fin 2 → ℂ} (hα₁ : ∀ z, α z 1 = 0)
+theorem sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero
+    (v₀ : positiveHalfSpinors o ρ) {b : V → V [⋀^Fin 1]→L[ℝ] ℝ} {α : V → Fin 2 → ℂ}
+    (hα₁ : ∀ z, α z 1 = 0)
     (hflat : ∀ y, ∑ i, ∑ j, covariantDeriv b (fun z ↦ α z j) y (e i) •
         ρ (ι Q (e i)) ((![u₀, v₀] j : positiveHalfSpinors o ρ) : W) = 0 ∧
       (alternatingFormEquiv V 2).symm (-extDeriv b y) +
@@ -147,7 +148,9 @@ private theorem tendsto_norm_of_tendstoLocallyUniformly_mul [MeasurableSpace V] 
   have hα'0 (z : V) : ‖α' z 0‖ ≤ 1 := (sq_le_one_iff₀ (norm_nonneg _)).1 <|
     le_of_tendsto_of_tendsto ((hnorm 0 z).pow 2) (by simpa using tendsto_const_nhds.add hKr)
       ((hN.eventually (hα₁ z)).mono fun n hn ↦ by simpa using hn)
-  obtain ⟨hD', hF'⟩ := flat_of_flat_of_forall_eq_zero hkl v₀ hα'1 hflat
+  obtain ⟨hD', hF'⟩ :=
+    sum_covariantDeriv_smul_eq_zero_and_add_hodgeStar_eq_of_forall_apply_one_eq_zero hkl v₀ hα'1
+      hflat
   -- The defect of the limit grows at most quadratically.
   have hgrowth (y : V) (R : ℝ) (hR : 1 ≤ R) :
       ∫ z in ball y R, (1 - ‖α' z 0‖ ^ 2) ∂μ ≤ 8 * max C 0 * (1 + 2 * c₀ ^ 2) * R ^ 2 :=
