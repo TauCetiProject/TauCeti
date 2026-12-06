@@ -58,6 +58,8 @@ polynomial be irreducible.
 * `TauCeti.FiniteField.exists_pow_eq_add_algebraMap_of_orderOf_eq`: if `x` has order `q ^ r - 1`
   with `r > 1`, every translate `x + c` with `c` in the base field is a power `x ^ i` with
   `i < q ^ r - 1`.
+* `TauCeti.FiniteField.notMem_range_algebraMap_of_orderOf_eq`: such an element with `r > 1` does
+  not lie in the base field.
 * `TauCeti.FiniteField.aroots_eq_map_pow_card_pow`: the roots of an irreducible `P` with
   multiplicity are `x ^ q ^ i`, `i < deg P`.
 * `TauCeti.FiniteField.aroots_pow_eq_map_pow_card_pow`: the roots of `P ^ j` with multiplicity are
@@ -455,6 +457,31 @@ theorem exists_pow_eq_add_algebraMap_of_orderOf_eq
   have : NeZero (Nat.card K ^ r - 1) :=
     ⟨(Nat.sub_pos_of_lt (Nat.one_lt_pow (by omega) Finite.one_lt_card)).ne'⟩
   exact (IsPrimitiveRoot.iff_orderOf.2 hx).eq_pow_of_pow_eq_one hp
+
+/-- Over a finite field `K` with `q` elements, an element of order `q ^ r - 1` with `r > 1` does
+not lie in `K`: the image of a nonzero element of `K` has order dividing `q - 1 < q ^ r - 1`. -/
+theorem notMem_range_algebraMap_of_orderOf_eq
+    {K L : Type*} [Field K] [Finite K] [Ring L] [Algebra K L] {x : L} {r : ℕ}
+    (hr : 1 < r) (hx : orderOf x = Nat.card K ^ r - 1) : x ∉ Set.range (algebraMap K L) := by
+  rintro ⟨c, rfl⟩
+  have : Fintype K := Fintype.ofFinite K
+  have hq : 1 < Nat.card K := Finite.one_lt_card
+  have hlt : Nat.card K - 1 < Nat.card K ^ r - 1 := by
+    have := Nat.pow_lt_pow_right hq hr
+    rw [pow_one] at this
+    omega
+  rcases eq_or_ne c 0 with rfl | hc
+  · -- `0` has finite order only in the zero ring, where its order is `1`
+    rw [map_zero] at hx
+    have h₁ := pow_orderOf_eq_one (0 : L)
+    rw [hx, zero_pow (by omega)] at h₁
+    have : Subsingleton L := subsingleton_of_zero_eq_one h₁
+    rw [orderOf_eq_one_iff.2 (Subsingleton.elim _ _)] at hx
+    omega
+  · have hd := (orderOf_map_dvd (algebraMap K L : K →* L) c).trans
+      (orderOf_dvd_of_pow_eq_one (_root_.FiniteField.pow_card_sub_one_eq_one c hc))
+    rw [MonoidHom.coe_ofClass, hx, ← Nat.card_eq_fintype_card] at hd
+    exact absurd (Nat.le_of_dvd (by omega) hd) (by omega)
 
 end FiniteField
 

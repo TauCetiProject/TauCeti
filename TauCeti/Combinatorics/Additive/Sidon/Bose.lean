@@ -72,10 +72,7 @@ theorem mem_boseSet {θ : L} {x : ZMod n} :
 end
 
 private theorem bose_order_factor : n = (q + 1) * (q - 1) := by
-  generalize q = r
-  rcases r with _ | r
-  · rfl
-  · rw [Nat.add_sub_cancel, show (r + 1) ^ 2 = (r + 1 + 1) * r + 1 by ring, Nat.add_sub_cancel]
+  simpa using Nat.sq_sub_sq q 1
 
 /-- At most `q (q - 1)` residues modulo `q² - 1` have a representative not divisible by
 `q + 1`. -/
@@ -110,14 +107,14 @@ private theorem bose_order_pos [Finite k] : 0 < n :=
 
 variable {k} {θ : L}
 
-/-- A generator of order `q² - 1` does not lie in the base field. -/
-private theorem bose_not_mem_range [Finite k] (hθ : orderOf θ = n) :
-    θ ∉ Set.range (algebraMap k L) := by
-  rintro ⟨c, rfl⟩
-  have h := (FiniteField.isIntegral_and_natDegree_minpoly_eq_of_orderOf_eq
-    (by decide : 0 < 2) hθ).2
-  rw [minpoly.eq_X_sub_C, natDegree_X_sub_C] at h
-  omega
+/-- `1` and `θ` are linearly independent over the base field: if `u θ = v` with `u, v ∈ k`,
+then `u = 0`, since `θ` does not lie in `k`. -/
+private theorem bose_eq_zero_of_algebraMap_mul_eq [Finite k] (hθ : orderOf θ = n) {u v : k}
+    (h : algebraMap k L u * θ = algebraMap k L v) : u = 0 := by
+  by_contra hu
+  refine FiniteField.notMem_range_algebraMap_of_orderOf_eq (by decide : 1 < 2) hθ
+    ⟨v / u, mul_left_cancel₀ ((_root_.map_ne_zero (algebraMap k L)).2 hu) ?_⟩
+  rw [← map_mul, mul_div_cancel₀ _ hu, h]
 
 /-- Every element `θ + a` is a power of `θ` with exponent in the generator's period. -/
 private theorem bose_exists_pow [Finite k] (hθ : orderOf θ = n) (a : k) :
@@ -134,12 +131,27 @@ private theorem boseResidue_eq_iff [Finite k] (hθ : orderOf θ = n) {a : k} {i 
   rw [← (IsPrimitiveRoot.iff_orderOf.2 hθ).pow_eq_pow_iff_natCast_eq (bose_order_pos k).ne',
     (bose_exists_pow hθ a).choose_spec.2, eq_comm]
 
+/-- `θ` raised to the canonical representative of the residue of `θ + a` is `θ + a`. -/
+private theorem pow_val_boseResidue [Finite k] (hθ : orderOf θ = n) (a : k) :
+    θ ^ (boseResidue hθ a).val = θ + algebraMap k L a := by
+  have : NeZero n := ⟨(bose_order_pos k).ne'⟩
+  exact (boseResidue_eq_iff hθ).1 (ZMod.natCast_zmod_val _).symm
+
+omit [IsDomain L] [Algebra k L] in
+/-- Powers of `θ` at canonical representatives turn sums of residues into products. -/
+private theorem pow_val_add [Finite k] (hθ : orderOf θ = n) (x y : ZMod n) :
+    θ ^ (x + y).val = θ ^ x.val * θ ^ y.val := by
+  have : NeZero n := ⟨(bose_order_pos k).ne'⟩
+  rw [← pow_add, (IsPrimitiveRoot.iff_orderOf.2 hθ).pow_eq_pow_iff_natCast_eq
+    (bose_order_pos k).ne', Nat.cast_add, ZMod.natCast_zmod_val, ZMod.natCast_zmod_val,
+    ZMod.natCast_zmod_val]
+
 private theorem boseResidue_injective [Finite k] (hθ : orderOf θ = n) :
     Function.Injective (boseResidue hθ) := by
   intro a b hab
-  obtain ⟨i, -, hi⟩ := bose_exists_pow hθ b
-  have ha := (boseResidue_eq_iff hθ).1 (hab.trans ((boseResidue_eq_iff hθ).2 hi))
-  exact (algebraMap k L).injective (add_left_cancel (ha.symm.trans hi))
+  have h := congrArg (fun x : ZMod n ↦ θ ^ x.val) hab
+  simp only [pow_val_boseResidue] at h
+  exact (algebraMap k L).injective (add_left_cancel h)
 
 private theorem boseSet_eq_image [Fintype k] (hθ : orderOf θ = n) :
     boseSet k θ = univ.image (boseResidue hθ) := by
@@ -161,11 +173,7 @@ private theorem bose_mul_eq_mul [Finite k] (hθ : orderOf θ = n) {a b c d : k}
   have hkey : algebraMap k L (a + b - c - d) * θ = algebraMap k L (c * d - a * b) := by
     simp only [map_sub, map_add, map_mul]
     linear_combination h
-  have hs : a + b - c - d = 0 := by
-    by_contra hs
-    refine bose_not_mem_range hθ ⟨(c * d - a * b) / (a + b - c - d),
-      mul_left_cancel₀ ((_root_.map_ne_zero (algebraMap k L)).2 hs) ?_⟩
-    rw [← map_mul, mul_div_cancel₀ _ hs, hkey]
+  have hs : a + b - c - d = 0 := bose_eq_zero_of_algebraMap_mul_eq hθ hkey
   have hp : c * d - a * b = 0 := by
     rw [hs, map_zero, zero_mul] at hkey
     exact (map_eq_zero_iff _ (algebraMap k L).injective).1 hkey.symm
@@ -179,11 +187,7 @@ private theorem bose_eq_one_of_add_eq_mul [Finite k] (hθ : orderOf θ = n) {a b
   have hkey : algebraMap k L (1 - c) * θ = algebraMap k L (b * c - a) := by
     simp only [map_sub, map_one, map_mul]
     linear_combination h
-  by_contra hc
-  have hc' : 1 - c ≠ 0 := sub_ne_zero.mpr (Ne.symm hc)
-  refine bose_not_mem_range hθ ⟨(b * c - a) / (1 - c),
-    mul_left_cancel₀ ((_root_.map_ne_zero (algebraMap k L)).2 hc') ?_⟩
-  rw [← map_mul, mul_div_cancel₀ _ hc', hkey]
+  exact (sub_eq_zero.1 (bose_eq_zero_of_algebraMap_mul_eq hθ hkey)).symm
 
 omit [IsDomain L] in
 /-- Over an infinite field `q = 0`, so the exponent range and Bose's set are empty. -/
@@ -211,15 +215,10 @@ theorem isSidon_boseSet (hθ : orderOf θ = n) : (boseSet k θ).IsSidon := by
   rw [boseSet_eq_image hθ, isSidon_iff]
   simp only [forall_mem_image, mem_univ, true_implies]
   intro a b c d h
-  obtain ⟨i, -, hi⟩ := bose_exists_pow hθ a
-  obtain ⟨j, -, hj⟩ := bose_exists_pow hθ b
-  obtain ⟨r, -, hr⟩ := bose_exists_pow hθ c
-  obtain ⟨s, -, hs⟩ := bose_exists_pow hθ d
-  rw [(boseResidue_eq_iff hθ).2 hi, (boseResidue_eq_iff hθ).2 hj, (boseResidue_eq_iff hθ).2 hr,
-    (boseResidue_eq_iff hθ).2 hs, ← Nat.cast_add, ← Nat.cast_add,
-    ← (IsPrimitiveRoot.iff_orderOf.2 hθ).pow_eq_pow_iff_natCast_eq (bose_order_pos k).ne',
-    pow_add, pow_add, hi, hj, hr, hs] at h
-  rcases bose_mul_eq_mul hθ h with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
+  -- equal sums of residues give equal products of the elements `θ + c`
+  have h' := congrArg (fun x : ZMod n ↦ θ ^ x.val) h
+  simp only [pow_val_add hθ, pow_val_boseResidue] at h'
+  rcases bose_mul_eq_mul hθ h' with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩
   · exact .inl ⟨rfl, rfl⟩
   · exact .inr ⟨rfl, rfl⟩
 
@@ -238,21 +237,18 @@ theorem not_dvd_val_sub_of_mem_boseSet (hθ : orderOf θ = n) {x y : ZMod n}
   obtain ⟨a, -, rfl⟩ := mem_image.1 hx
   obtain ⟨b, -, rfl⟩ := mem_image.1 hy
   rintro ⟨t, ht⟩
-  obtain ⟨i, -, hi⟩ := bose_exists_pow hθ a
-  obtain ⟨j, -, hj⟩ := bose_exists_pow hθ b
-  rw [(boseResidue_eq_iff hθ).2 hi, (boseResidue_eq_iff hθ).2 hj] at hxy ht
-  have he : (i : ZMod n) = ((j + (q + 1) * t : ℕ) : ZMod n) := by
-    rw [Nat.cast_add, ← ht, ZMod.natCast_zmod_val, add_sub_cancel]
-  -- `θ ^ (q + 1)` lies in the base field
+  -- `θ ^ (q + 1)` lies in the base field, so `θ` to the difference is some `algebraMap e`
   obtain ⟨c, hc⟩ := FiniteField.pow_mem_range_algebraMap_of_orderOf_dvd (K := k) (a := θ)
     (m := q + 1) (by rw [hθ, bose_order_factor k])
-  have hpow := (IsPrimitiveRoot.iff_orderOf.2 hθ).pow_eq_pow_iff_natCast_eq (bose_order_pos k).ne'
-  have h₁ : θ ^ i = θ ^ j * algebraMap k L (c ^ t) := by
-    rw [(hpow _ _).2 he, pow_add, pow_mul, ← hc, map_pow]
-  have h₂ := h₁
-  rw [hi, hj] at h₂
-  rw [bose_eq_one_of_add_eq_mul hθ h₂, map_one, mul_one] at h₁
-  exact hxy ((hpow _ _).1 h₁)
+  set x := boseResidue hθ a - boseResidue hθ b
+  have hx : θ ^ x.val = algebraMap k L (c ^ t) := by rw [ht, pow_mul, ← hc, map_pow]
+  have h := pow_val_add hθ (boseResidue hθ b) x
+  rw [add_sub_cancel, pow_val_boseResidue, pow_val_boseResidue, hx] at h
+  rw [bose_eq_one_of_add_eq_mul hθ h, map_one] at hx
+  -- so `θ ^ x.val = 1 = θ ^ 0`, and the residues agree
+  rw [← pow_zero θ, (IsPrimitiveRoot.iff_orderOf.2 hθ).pow_eq_pow_iff_natCast_eq
+    (bose_order_pos k).ne', ZMod.natCast_zmod_val, Nat.cast_zero, sub_eq_zero] at hx
+  exact hxy hx
 
 /-- When `θ` has order `q² - 1`, every residue modulo `q² - 1` whose representative is not
 divisible by `q + 1` is the difference of a unique ordered pair from Bose's set. -/
