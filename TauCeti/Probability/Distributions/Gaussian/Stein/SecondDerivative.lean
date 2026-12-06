@@ -142,7 +142,7 @@ theorem abs_deriv_steinSolution_sub_le {h : ℝ → ℝ} {a b : ℝ}
   rw [deriv_steinSolution hint hLip.continuous.continuousAt,
     deriv_steinSolution hint hLip.continuous.continuousAt, abs_of_nonneg (sub_nonneg.2 hxy),
     abs_le]
-  constructor <;> nlinarith
+  constructor <;> linarith
 
 /-- **The Lipschitz bound on the Stein derivative.** If `h` is `K`-Lipschitz, then `f_h′` is
 `2K`-Lipschitz. See Ross, Lemma 2.5, and Daly, Theorem 1.1 with `k = 0`. -/

@@ -501,9 +501,10 @@ theorem mul_gaussianPDFReal_le_one_add_sq_mul_one_sub_cdf (r : ℝ) :
     linear_combination (4 * Real.exp (-r ^ 2 / 2)) * h +
       (r * √2 * √π * Real.erfc (r / √2) * (1 + r ^ 2)) * he +
       (√π * Real.erfc (r / √2) * (1 + r ^ 2) * Real.exp (r ^ 2 / 2) * Real.exp (-r ^ 2 / 2)) * hx2
+  -- Dividing `hA` by `2 √2 √π > 0` gives the claim.
   rw [one_sub_cdf_gaussianReal_eq_erfc]
   simp only [gaussianPDFReal_def, NNReal.coe_one, mul_one, sub_zero]
-  rw [Real.sqrt_mul zero_le_two, mul_left_comm, inv_mul_le_iff₀ (by positivity)]
+  rw [Real.sqrt_mul zero_le_two, mul_left_comm r, inv_mul_le_iff₀ (by positivity)]
   linarith
 
 /-- The standard Gaussian upper tail is at most half the Gaussian factor: for `r ≥ 0`,
