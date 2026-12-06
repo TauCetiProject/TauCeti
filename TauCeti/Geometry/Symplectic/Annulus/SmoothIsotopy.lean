@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Annulus.Isotopy
 public import TauCeti.Geometry.Symplectic.Annulus.PoincareBirkhoffLift
-import Mathlib.Analysis.Calculus.FDeriv.Congr
+import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Geometry.Symplectic.Annulus.AreaCorrection
 import TauCeti.Topology.Instances.AddCircle.Annulus
 
@@ -72,14 +72,6 @@ namespace TauCeti
 
 variable {h : ℝ → ℝ × ℝ ≃ₜ ℝ × ℝ}
 
-/-- Two maps of the plane differentiable at a point of the closed strip `ℝ × [0, 1]` and agreeing
-on the strip have the same derivative at that point, since the strip has unique derivatives. -/
-private theorem fderiv_eq_of_eqOn_strip {f g : ℝ × ℝ → ℝ × ℝ} {p : ℝ × ℝ}
-    (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) (hf : DifferentiableAt ℝ f p) (hg : DifferentiableAt ℝ g p)
-    (hfg : EqOn f g (univ ×ˢ Icc 0 1)) : fderiv ℝ f p = fderiv ℝ g p := by
-  have hU := uniqueDiffOn_univ.prod (uniqueDiffOn_Icc (zero_lt_one' ℝ)) p hp
-  rw [← hf.fderivWithin hU, fderivWithin_congr' hfg hp, hg.fderivWithin hU]
-
 /-- **Two fixed points of the time-one map of a smooth isotopy of the annulus.** Let `t ↦ h_t` be
 homeomorphisms of the plane, jointly `C⁴` in `(t, p)`, with `C³` inverses for `t ∈ [0, 1]`, and
 commuting with the deck translation `(x, y) ↦ (x + 1, y)`. For `t ∈ [0, 1]`, let `h_t` map the
@@ -112,8 +104,8 @@ theorem exists_ne_fixedPoints_of_isotopy_of_det_pos
   obtain ⟨hψbot, hψtop, hψS, hdetk, hψid⟩ := hψt
   -- `h_0` is the identity on the strip, which has unique derivatives, so it preserves area there.
   have hdet0 (p : ℝ × ℝ) (hp : p ∈ univ ×ˢ Icc (0 : ℝ) 1) : (fderiv ℝ (h 0) p).det = 1 := by
-    rw [fderiv_eq_of_eqOn_strip hp ((hht 0).differentiable (by norm_num) p)
-      differentiableAt_id h0, fderiv_id]
+    rw [fderiv_eq_of_eqOn (uniqueDiffOn_univ.prod (uniqueDiffOn_Icc zero_lt_one) p hp) hp
+      ((hht 0).differentiable (by norm_num) p) differentiableAt_id h0, fderiv_id]
     exact LinearMap.det_id
   -- `ψ_0` and `ψ_1` are the identity on the strip.
   have hψ0 : EqOn (ψ 0) id (univ ×ˢ Icc 0 1) := hψid 0 (left_mem_Icc.2 zero_le_one) hdet0
@@ -180,7 +172,8 @@ theorem IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy
         (by norm_num)) p
     have hdF : DifferentiableAt ℝ F p := (hF.contDiffOn.differentiableOn (by simp)).differentiableAt
       (F.open_source.mem_nhds (hF.subset_source hp))
-    rw [fderiv_eq_of_eqOn_strip hp hd1 hdF h1]
+    rw [fderiv_eq_of_eqOn (uniqueDiffOn_univ.prod (uniqueDiffOn_Icc zero_lt_one) p hp) hp hd1 hdF
+      h1]
     simpa using hF.density_mul_det p hp
   obtain ⟨p, hp, q, hq, hpq, hph, hqh⟩ := exists_ne_fixedPoints_of_isotopy_of_det_pos hh hhs hdeck
     hS hline hpos h0 hdet (fun x ↦ h1 (hstrip x (y := 0) (by simp)) ▸ hF.fst_apply_mk_zero_lt x)
