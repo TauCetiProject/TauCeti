@@ -111,7 +111,8 @@ theorem negEquiv_Tw (w : W) :
   have hneg : ω.map (fun i ↦ negEquiv R q n (T q i)) = (ω.map (T (-q))).map Neg.neg := by
     simp [List.map_map, Function.comp_def]
   rw [Tw_wordProd cs hω, Tw_wordProd cs hω, map_list_prod, List.map_map, Function.comp_def, hneg,
-    List.prod_map_neg, List.length_map, hω, Algebra.smul_def, map_pow, map_neg, map_one]
+    List.prod_map_neg]
+  simp [hω.eq, Algebra.smul_def]
 
 /-- The element `T_w` attached to the identity is `1`. -/
 @[simp]

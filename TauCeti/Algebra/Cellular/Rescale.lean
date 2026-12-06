@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Cellular.CellModule
 public import TauCeti.LinearAlgebra.Basis.SMul
 
-import Mathlib.Tactic.LinearCombination
-
 /-!
 # Rescaling a cellular basis by units
 
@@ -76,9 +74,7 @@ noncomputable def rescale : CellularBasis R A M where
       smul_smul]
     congr 2 with u
     congr 1
-    simp only [Units.val_mul]
-    calc _ = (((w μ u)⁻¹ : Rˣ) : R) * w μ u * (w μ s * w μ t * r u) := by ring
-      _ = _ := by rw [Units.inv_mul, one_mul]
+    grind [Units.val_mul, Units.inv_mul]
 
 /-- The basis vector `C' μ s t` of the rescaled basis is `w μ s w μ t • C μ s t`. -/
 @[simp]
@@ -121,9 +117,7 @@ theorem cellRep_rescale_apply (μ : Λ) (a : A) (u s : M μ) :
       (((w μ u)⁻¹ : Rˣ) : R) * w μ s * c.cellRep μ a u s := by
   rw [cellRep_apply, cellRep_apply, rescale_basis, mul_smul_comm, map_smul, Finsupp.smul_apply,
     rescale_basis_repr, smul_eq_mul]
-  calc _ = (((w μ u)⁻¹ : Rˣ) : R) * w μ s * ((((w μ s)⁻¹ : Rˣ) : R) * w μ s) *
-        c.basis.repr (a * c.basis ⟨μ, s, s⟩) ⟨μ, u, s⟩ := by ring
-    _ = _ := by rw [Units.inv_mul, mul_one]
+  grind [Units.inv_mul]
 
 /-- The Gram matrix of the rescaled basis: `φ'_μ(t, u) = w μ t w μ u φ_μ(t, u)`. -/
 @[simp]
@@ -133,8 +127,7 @@ theorem gramMatrix_rescale_apply (μ : Λ) (t u : M μ) :
   simp only [↓reduceIte, rescale_basis, map_smul, cellRep_rescale_apply, cellRep_basis,
     Matrix.smul_apply, smul_eq_mul] at h
   rw [← h]
-  calc _ = (((w μ t)⁻¹ : Rˣ) : R) * w μ t * (w μ t * w μ u * c.gramMatrix μ t u) := by ring
-    _ = _ := by rw [Units.inv_mul, one_mul]
+  grind [Units.inv_mul]
 
 /-- The Gram matrix of the rescaled basis is that of `c` multiplied on both sides by the diagonal
 matrix of the units `w μ s`. -/
@@ -178,8 +171,7 @@ noncomputable def rescaleCellModuleEquiv (μ : Λ) :
     simp only [LinearEquiv.apply_symm_apply, cellModuleEquiv_smul, Matrix.mulVec, dotProduct,
       cellRep_rescale_apply, RingHom.id_apply, Finset.mul_sum]
     refine Finset.sum_congr rfl fun s _ ↦ ?_
-    linear_combination (-((((w μ u)⁻¹ : Rˣ) : R) * c.cellRep μ a u s * c.cellModuleEquiv μ x s)) *
-      Units.mul_inv (w μ s)
+    grind [Units.inv_mul]
 
 /-- The coordinates of the image of `x` under `rescaleCellModuleEquiv` are those of `x` divided
 by the units `w μ s`. -/
@@ -200,6 +192,7 @@ theorem cellModuleEquiv_rescaleCellModuleEquiv_symm (μ : Λ) (x : (c.rescale w)
 
 /-- `rescaleCellModuleEquiv` sends the standard basis vector of `s` to `(w μ s)⁻¹` times the
 standard basis vector of `s` for the rescaled basis. -/
+@[simp]
 theorem rescaleCellModuleEquiv_cellBasis (μ : Λ) (s : M μ) :
     c.rescaleCellModuleEquiv w μ (c.cellBasis μ s) =
       (((w μ s)⁻¹ : Rˣ) : R) • (c.rescale w).cellBasis μ s := by
@@ -214,6 +207,7 @@ theorem rescaleCellModuleEquiv_cellBasis (μ : Λ) (s : M μ) :
 
 /-- The inverse of `rescaleCellModuleEquiv` sends the standard basis vector of `s` for the rescaled
 basis to `w μ s` times the standard basis vector of `s`. -/
+@[simp]
 theorem rescaleCellModuleEquiv_symm_cellBasis (μ : Λ) (s : M μ) :
     (c.rescaleCellModuleEquiv w μ).symm ((c.rescale w).cellBasis μ s) =
       (w μ s : R) • c.cellBasis μ s := by
@@ -234,9 +228,7 @@ theorem cellForm_rescaleCellModuleEquiv (μ : Λ) (x y : c.CellModule μ) :
   simp only [cellForm_apply, dotProduct, Matrix.mulVec, cellModuleEquiv_rescaleCellModuleEquiv,
     gramMatrix_rescale_apply, Finset.mul_sum]
   refine Finset.sum_congr rfl fun t _ ↦ Finset.sum_congr rfl fun u _ ↦ ?_
-  calc _ = ((((w μ t)⁻¹ : Rˣ) : R) * w μ t) * ((((w μ u)⁻¹ : Rˣ) : R) * w μ u) *
-        (c.cellModuleEquiv μ x t * (c.gramMatrix μ t u * c.cellModuleEquiv μ y u)) := by ring
-    _ = _ := by rw [Units.inv_mul, Units.inv_mul, one_mul, one_mul]
+  grind [Units.inv_mul]
 
 /-- The inverse of `rescaleCellModuleEquiv` is an isometry for the cell forms. -/
 @[simp]
@@ -248,38 +240,31 @@ theorem cellForm_rescaleCellModuleEquiv_symm (μ : Λ) (x y : (c.rescale w).Cell
 
 /-- `rescaleCellModuleEquiv` identifies the cell radicals of `c` and of its rescaling. -/
 theorem rescaleCellModuleEquiv_mem_cellRadical_iff (μ : Λ) (x : c.CellModule μ) :
-    c.rescaleCellModuleEquiv w μ x ∈ (c.rescale w).cellRadical μ ↔ x ∈ c.cellRadical μ := by
-  simp only [mem_cellRadical]
-  refine ⟨fun hx y ↦ ?_, fun hx y ↦ ?_⟩
-  · simpa using hx (c.rescaleCellModuleEquiv w μ y)
-  · obtain ⟨y, rfl⟩ := (c.rescaleCellModuleEquiv w μ).surjective y
-    simpa using hx y
+    c.rescaleCellModuleEquiv w μ x ∈ (c.rescale w).cellRadical μ ↔ x ∈ c.cellRadical μ :=
+  c.apply_mem_cellRadical_iff ((c.rescaleCellModuleEquiv w μ).restrictScalars R)
+    (c.cellForm_rescaleCellModuleEquiv w μ) x
 
 /-- Vanishing of the cell form does not depend on the normalization of the cellular basis. -/
 @[simp]
 theorem cellForm_rescale_eq_zero_iff (μ : Λ) :
     (c.rescale w).cellForm μ = 0 ↔ c.cellForm μ = 0 := by
-  simp only [← cellRadical_eq_top_iff, Submodule.eq_top_iff']
-  refine ⟨fun h x ↦ ?_, fun h x ↦ ?_⟩
-  · exact (c.rescaleCellModuleEquiv_mem_cellRadical_iff w μ x).mp (h _)
-  · obtain ⟨x, rfl⟩ := (c.rescaleCellModuleEquiv w μ).surjective x
-    exact (c.rescaleCellModuleEquiv_mem_cellRadical_iff w μ x).mpr (h x)
-
-/-- Triviality of the cell radical does not depend on the normalization of the cellular basis. -/
-@[simp]
-theorem cellRadical_rescale_eq_bot_iff (μ : Λ) :
-    (c.rescale w).cellRadical μ = ⊥ ↔ c.cellRadical μ = ⊥ := by
-  simp only [Submodule.eq_bot_iff]
-  refine ⟨fun h x hx ↦ ?_, fun h x hx ↦ ?_⟩
-  · exact (c.rescaleCellModuleEquiv w μ).map_eq_zero_iff.mp
-      (h _ ((c.rescaleCellModuleEquiv_mem_cellRadical_iff w μ x).mpr hx))
-  · obtain ⟨x, rfl⟩ := (c.rescaleCellModuleEquiv w μ).surjective x
-    rw [h x ((c.rescaleCellModuleEquiv_mem_cellRadical_iff w μ x).mp hx), map_zero]
+  simp only [cellForm_eq_zero_iff, ← Matrix.ext_iff, gramMatrix_rescale_apply, Matrix.zero_apply,
+    mul_assoc, Units.mul_right_eq_zero]
 
 /-- Nondegeneracy of the cell form does not depend on the normalization of the cellular basis. -/
 @[simp]
 theorem nondegenerate_cellForm_rescale_iff (μ : Λ) :
     ((c.rescale w).cellForm μ).Nondegenerate ↔ (c.cellForm μ).Nondegenerate := by
-  simp only [nondegenerate_cellForm_iff_cellRadical_eq_bot, cellRadical_rescale_eq_bot_iff]
+  rw [← LinearMap.BilinForm.nondegenerate_congr_iff
+    ((c.rescaleCellModuleEquiv w μ).restrictScalars R)]
+  congr! 1
+  ext x y
+  simp
+
+/-- Triviality of the cell radical does not depend on the normalization of the cellular basis. -/
+@[simp]
+theorem cellRadical_rescale_eq_bot_iff (μ : Λ) :
+    (c.rescale w).cellRadical μ = ⊥ ↔ c.cellRadical μ = ⊥ := by
+  simp only [← nondegenerate_cellForm_iff_cellRadical_eq_bot, nondegenerate_cellForm_rescale_iff]
 
 end TauCeti.CellularBasis

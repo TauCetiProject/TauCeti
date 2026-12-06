@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Cellular.Rescale
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Cellular
 
-import TauCeti.Algebra.Ring.Parity
-
 /-!
 # Murphy's cellular basis under the sign twist
 
@@ -79,22 +77,22 @@ section MurphySign
 
 variable (R) {μ : YoungDiagram}
 
-/-- The sign `ε(t) = (-1)^ℓ(d(t))` of a Young tableau `t`, where `d(t)` is the permutation
-`TauCeti.YoungTableau.rowYoungConjugator t` carrying the row-reading tableau to `t`. The sign
-twist sends Murphy's element `m_st` at the parameter `q` to `ε(s) ε(t) m_st` at the parameter
-`-q`. -/
+/-- The sign `ε(t) = (-1)^ℓ(d(t))` of a Young tableau `t`, the image in `Rˣ` of the sign of the
+permutation `d(t) = TauCeti.YoungTableau.rowYoungConjugator t` carrying the row-reading tableau
+to `t`. The sign twist sends Murphy's element `m_st` at the parameter `q` to `ε(s) ε(t) m_st` at
+the parameter `-q`. -/
 noncomputable def murphySign (t : YoungTableau μ) : Rˣ :=
-  (-1) ^ (permCoxeterSystem μ.card).length (rowYoungConjugator t)
+  Units.map (Int.castRingHom R : ℤ →* R) (Equiv.Perm.sign (rowYoungConjugator t))
 
-/-- The value of `murphySign` in the ring of scalars. -/
+/-- The value of `murphySign` in the ring of scalars is `(-1)^ℓ(d(t))`. -/
 theorem val_murphySign (t : YoungTableau μ) :
     (murphySign R t : R) = (-1) ^ (permCoxeterSystem μ.card).length (rowYoungConjugator t) := by
-  rw [murphySign, Units.val_pow_eq_pow_val, Units.val_neg, Units.val_one]
+  simp [murphySign, Equiv.Perm.neg_one_pow_length_permCoxeterSystem]
 
 /-- The sign `ε(t)` squares to `1`. -/
 @[simp]
-theorem murphySign_mul_self (t : YoungTableau μ) : murphySign R t * murphySign R t = 1 :=
-  neg_one_pow_mul_neg_one_pow _
+theorem murphySign_mul_self (t : YoungTableau μ) : murphySign R t * murphySign R t = 1 := by
+  rw [murphySign, ← map_mul, Int.units_mul_self, map_one]
 
 /-- The sign `ε(t)` squares to `1` in the ring of scalars. -/
 @[simp]
@@ -104,8 +102,8 @@ theorem val_murphySign_mul_self (t : YoungTableau μ) :
 
 /-- The sign `ε(t)` is its own inverse. -/
 @[simp]
-theorem murphySign_inv (t : YoungTableau μ) : (murphySign R t)⁻¹ = murphySign R t :=
-  inv_eq_of_mul_eq_one_right (murphySign_mul_self R t)
+theorem murphySign_inv (t : YoungTableau μ) : (murphySign R t)⁻¹ = murphySign R t := by
+  rw [murphySign, ← map_inv, Int.units_inv_eq_self]
 
 end MurphySign
 
@@ -115,9 +113,7 @@ parameter `-q`, where `ε(t) = (-1)^ℓ(d(t))` is the sign of the minimal coset 
 theorem negEquiv_murphyElement {μ : YoungDiagram} (s t : RowStandardTableau μ) :
     negEquiv R q μ.card (murphyElement q s t) =
       ((murphySign R s.toTableau : R) * murphySign R t.toTableau) • murphyElement (-q) s t := by
-  rw [murphyElement_def, murphyElement_def, map_mul, map_mul, negEquiv_Tw, negEquiv_Tw,
-    negEquiv_youngRowSymmetrizer, CoxeterSystem.length_inv, smul_mul_assoc, smul_mul_assoc,
-    mul_smul_comm, smul_smul, mul_assoc, val_murphySign, val_murphySign]
+  simp [murphyElement_def, val_murphySign, smul_smul, mul_assoc, mul_comm]
 
 /-- The sign twist sends the standard Murphy element `m_st` at the parameter `q` to
 `ε(s) ε(t) m_st` at the parameter `-q`. -/
@@ -151,8 +147,8 @@ theorem cellRep_murphyCellularBasis_neg_negEquiv (p : (n.Partition)ᵒᵈ)
         (murphyCellularBasis q n).cellRep p a u s := by
   have h := (murphyCellularBasis q n).cellRep_map (negEquiv R q n) p (negEquiv R q n a)
   rw [map_negEquiv_murphyCellularBasis, AlgEquiv.symm_apply_apply] at h
-  rw [← h, CellularBasis.cellRep_rescale_apply, murphySign_inv, ← mul_assoc, mul_mul_mul_comm,
-    val_murphySign_mul_self, val_murphySign_mul_self, one_mul, one_mul]
+  rw [← h, CellularBasis.cellRep_rescale_apply, murphySign_inv]
+  grind [val_murphySign_mul_self]
 
 /-- **The Gram matrices at `-q`.** The Gram matrix of the Specht module `S^p(-q)` is that of
 `S^p(q)` multiplied on both sides by the diagonal matrix of the signs `ε(t) = (-1)^ℓ(d(t))`. -/
@@ -163,8 +159,8 @@ theorem gramMatrix_murphyCellularBasis_neg (p : (n.Partition)ᵒᵈ)
         (murphyCellularBasis q n).gramMatrix p t u := by
   have h := (murphyCellularBasis q n).gramMatrix_map (negEquiv R q n) p
   rw [map_negEquiv_murphyCellularBasis] at h
-  rw [← h, CellularBasis.gramMatrix_rescale_apply, ← mul_assoc, mul_mul_mul_comm,
-    val_murphySign_mul_self, val_murphySign_mul_self, one_mul, one_mul]
+  rw [← h, CellularBasis.gramMatrix_rescale_apply]
+  grind [val_murphySign_mul_self]
 
 /-- **The Gram determinants at `q` and `-q` agree.** -/
 theorem det_gramMatrix_murphyCellularBasis_neg (p : (n.Partition)ᵒᵈ) :
@@ -220,11 +216,22 @@ theorem cellModuleEquiv_murphyCellModuleNegEquiv_symm (p : (n.Partition)ᵒᵈ)
 
 /-- `murphyCellModuleNegEquiv` sends the standard basis vector of `t` to `ε(t)` times the standard
 basis vector of `t`. -/
+@[simp]
 theorem murphyCellModuleNegEquiv_cellBasis (p : (n.Partition)ᵒᵈ)
     (t : StandardYoungTableau (ofPartition (ofDual p))) :
     murphyCellModuleNegEquiv q n p ((murphyCellularBasis q n).cellBasis p t) =
       (murphySign R t.toTableau : R) • (murphyCellularBasis (-q) n).cellBasis p t := by
-  simp [murphyCellModuleNegEquiv, CellularBasis.rescaleCellModuleEquiv_symm_cellBasis]
+  simp [murphyCellModuleNegEquiv]
+
+/-- The inverse of `murphyCellModuleNegEquiv` sends the standard basis vector of `t` to `ε(t)`
+times the standard basis vector of `t`. -/
+@[simp]
+theorem murphyCellModuleNegEquiv_symm_cellBasis (p : (n.Partition)ᵒᵈ)
+    (t : StandardYoungTableau (ofPartition (ofDual p))) :
+    (murphyCellModuleNegEquiv q n p).symm ((murphyCellularBasis (-q) n).cellBasis p t) =
+      (murphySign R t.toTableau : R) • (murphyCellularBasis q n).cellBasis p t := by
+  rw [LinearEquiv.symm_apply_eq, map_smul, murphyCellModuleNegEquiv_cellBasis, smul_smul,
+    val_murphySign_mul_self, one_smul]
 
 /-- `murphyCellModuleNegEquiv` intertwines the action of `a` on `S^p(q)` with the action of its
 sign twist on `S^p(-q)`. -/
