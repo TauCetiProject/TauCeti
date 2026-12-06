@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Lie.FundamentalVectorField
 public import TauCeti.Geometry.Manifold.DifferentialForm.Flow
 public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 
+import TauCeti.Geometry.Lie.FundamentalVectorField.OrbitMap
+
 /-!
 # Forms invariant under a Lie group action
 
@@ -24,6 +26,13 @@ every fundamental vector field:
 This is the infinitesimal form of invariance. For instance, it turns an action preserving a
 primitive `λ` of a symplectic form `ω = -dλ` into the moment map identity
 `d (λ(ξ_M)) = ι_{ξ_M} ω`, through Cartan's formula `L_{ξ_M} λ = ι_{ξ_M} dλ + d (λ(ξ_M))`.
+
+If moreover `α` vanishes as soon as one of its arguments is an orbit direction, then two maps
+`f, f' : P → M` related by a group-valued map, `f' q = γ q • f q`, pull `α` back to the same form
+(`TauCeti.SmoothForm.mpullback_smul_eq_mpullback`). Such forms are those that descend to the orbit
+space of a free proper action (`ProperSMul.existsUnique_mpullback_quotientMk_eq`). The statement
+here assumes neither freeness nor properness, so it also applies to the transition maps between
+slices of actions with finite stabilizers.
 
 ## Main results
 
@@ -41,6 +50,9 @@ primitive `λ` of a symplectic form `ω = -dλ` into the moment map identity
   of a two-form under the action.
 * `TauCeti.SmoothForm.mpullback_smul_mpullback_of_map_smul`: an equivariant smooth map pulls an
   invariant form back to an invariant form.
+* `TauCeti.mpullback_smul_apply_eq_mpullback_apply`,
+  `TauCeti.SmoothForm.mpullback_smul_eq_mpullback`: an invariant form vanishing on the orbit
+  directions has the same pullback along `f` and along `q ↦ γ q • f q`.
 
 ## References
 
@@ -107,6 +119,82 @@ theorem SmoothForm.mpullback_smul_mpullback_of_map_smul {k : ℕ} {f : M → N}
     show f ∘ (g • ·) = (g • ·) ∘ f from funext hfg, TauCeti.mpullback_comp hd hdN, hσ]
 
 end Pointwise
+
+section GroupValued
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I (minSmoothness ℝ 3) G]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H' M] [IsManifold I' ∞ M] [MulAction G M]
+  [ContMDiffSMul I I' ∞ G M]
+  {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
+  {J : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
+  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ}
+
+/-- **Pullbacks along maps related by a group-valued map, at a point.** Let `γ : P → G` and
+`f : P → M` be differentiable at `p`. If the form `α` is invariant at `f p` under `γ p`, and at
+`γ p • f p` vanishes as soon as one of its arguments is an orbit direction, then `α` has the same
+pullback at `p` along `q ↦ γ q • f q` and along `f`. -/
+theorem mpullback_smul_apply_eq_mpullback_apply {α : RoughForm I' M F k} {γ : P → G} {f : P → M}
+    {p : P}
+    (hγ : MDifferentiableAt J I γ p) (hf : MDifferentiableAt J I' f p)
+    (hinv : mpullback I' I' (γ p • ·) α (f p) = α (f p))
+    (hvert : ∀ (v : Fin k → TangentSpace I' (γ p • f p)) j,
+      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent (γ p • f p) →
+        α (γ p • f p) v = 0) :
+    mpullback J I' (fun q ↦ γ q • f q) α p = mpullback J I' f α p := by
+  classical
+  have hA : MDifferentiableAt (I.prod I') I' (fun x : G × M ↦ x.1 • x.2) (γ p, f p) :=
+    (ContMDiffSMul.contMDiff_smul (I := I) (I' := I') (n := ∞)).mdifferentiableAt (by simp)
+  -- The differential of `q ↦ γ q • f q` is an orbit direction, from `dγ`, plus the image of `df`
+  -- under `d(γ p • ·)`.
+  have hd (w : TangentSpace J p) : mfderiv J I' (fun q ↦ γ q • f q) p w =
+      mfderiv I' I' (γ p • ·) (f p) (mfderiv J I' f p w) +
+        mfderiv I I' (· • f p) (γ p) (mfderiv J I γ p w) := by
+    rw [show (fun q ↦ γ q • f q) = (fun x : G × M ↦ x.1 • x.2) ∘ fun q ↦ (γ q, f q) from rfl,
+      mfderiv_comp_apply p hA (hγ.prodMk hf), mfderiv_prodMk hγ hf, add_comm]
+    exact mfderiv_prod_eq_add_apply hA
+  have hmem (w : TangentSpace J p) : mfderiv I I' (· • f p) (γ p) (mfderiv J I γ p w) ∈
+      (InfinitesimalAction.fundamental I G I' M).orbitTangent (γ p • f p) := by
+    rw [← range_mfderiv_smul_const]
+    exact LinearMap.mem_range_self _ _
+  ext v
+  rw [mpullback_apply, mpullback_apply]
+  simp_rw [hd]
+  -- Expanding by multilinearity, every term with an orbit direction among its arguments
+  -- vanishes; the remaining term is computed by the invariance of `α`.
+  rw [← Pi.add_def, ContinuousAlternatingMap.map_add_univ, Finset.sum_eq_single Finset.univ,
+    Finset.piecewise_univ, ← mpullback_apply, hinv]
+  · intro s _ hs
+    obtain ⟨j, hj⟩ := Finset.exists_of_ssubset (Finset.ssubset_univ_iff.2 hs)
+    exact hvert _ j (by rw [Finset.piecewise_eq_of_notMem _ _ _ hj.2]; exact hmem (v j))
+  · exact fun h ↦ (h (Finset.mem_univ _)).elim
+
+variable [IsManifold J 1 P]
+
+/-- **Pullbacks along maps related by a group-valued map.** Let `α` be a smooth form on `M`
+invariant under every element of `G` and vanishing as soon as one of its arguments is an orbit
+direction. Then for smooth maps `γ : P → G` and `f : P → M`, the pullbacks of `α` along
+`q ↦ γ q • f q` and along `f` agree. -/
+theorem SmoothForm.mpullback_smul_eq_mpullback {α : SmoothForm I' M F k} {γ : P → G} {f : P → M}
+    (hγ : ContMDiff J I ∞ γ) (hf : ContMDiff J I' ∞ f)
+    (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
+    (hvert : ∀ x (v : Fin k → TangentSpace I' x) j,
+      v j ∈ (InfinitesimalAction.fundamental I G I' M).orbitTangent x → α.val x v = 0) :
+    SmoothForm.mpullback (fun q ↦ γ q • f q)
+      ((ContMDiffSMul.contMDiff_smul (I := I) (I' := I')).comp (hγ.prodMk hf)) α =
+      SmoothForm.mpullback f hf α :=
+  Subtype.ext <| funext fun p ↦ by
+    rw [SmoothForm.coe_mpullback, SmoothForm.coe_mpullback]
+    exact mpullback_smul_apply_eq_mpullback_apply (hγ.mdifferentiableAt (by simp))
+      (hf.mdifferentiableAt (by simp))
+      (by rw [← SmoothForm.coe_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) _), hinv])
+      fun v j ↦ hvert _ v j
+
+end GroupValued
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
