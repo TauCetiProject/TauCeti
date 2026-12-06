@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.DeRham.Period
 public import TauCeti.Topology.Homotopy.Monodromy.Basic
 public import Mathlib.Topology.Covering.Deck
+public import TauCeti.Topology.Covering.Clopen
 import TauCeti.Topology.IsLocalHomeomorph.Basic
 
 /-!
@@ -43,6 +44,34 @@ variable {E H M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologic
   [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
   {φ : RoughForm I M F 1}
 
+/-- A lifted path ends at a prescribed point of the target fibre exactly when its integral
+is the value difference. -/
+theorem monodromy_eq_iff (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0)
+    {x y : M} (γ : Path.Homotopic.Quotient x y)
+    (e : proj φ ⁻¹' {x}) (e' : proj φ ⁻¹' {y}) :
+    ((isCoveringMap_proj le_rfl hφ hclosed).monodromy γ e : PrimitiveSpace φ) = e' ↔
+      pathClassIntegral φ γ = value φ e' - value φ e := by
+  constructor
+  · intro h
+    have hv := value_monodromy hφ hclosed γ e
+    rw [h] at hv
+    exact eq_sub_of_add_eq' hv.symm
+  · intro h
+    apply ext
+    · exact ((isCoveringMap_proj le_rfl hφ hclosed).monodromy γ e).property.trans e'.property.symm
+    · rw [value_monodromy hφ hclosed, h, add_sub_cancel]
+
+/-- The projection from each connected component of the space of local primitives is a
+covering map, including when the group of periods is dense. -/
+theorem isCoveringMap_proj_connectedComponent (hφ : IsSmoothForm I 1 φ)
+    (hclosed : mextDeriv φ = 0) (e : PrimitiveSpace φ) :
+    IsCoveringMap (fun y : connectedComponent e ↦ proj φ y) := by
+  let : LocallyPathConnectedSpace M := I.locallyPathConnectedSpace_of_chartedSpace M
+  let : LocallyPathConnectedSpace (PrimitiveSpace φ) :=
+    (isCoveringMap_proj le_rfl hφ hclosed).isLocalHomeomorph.locallyPathConnectedSpace
+  exact (isCoveringMap_proj le_rfl hφ hclosed).domRestrict_of_isClopen_of_locallyConnectedSpace
+    isClopen_connectedComponent
+
 /-- Two points in the space of local primitives can be joined exactly when some path downstairs
 has integral equal to their value difference. -/
 theorem joined_iff_exists_pathClassIntegral (hφ : IsSmoothForm I 1 φ)
@@ -57,11 +86,8 @@ theorem joined_iff_exists_pathClassIntegral (hφ : IsSmoothForm I 1 φ)
       (γ := Γ.map hp.continuous) Γ.continuous (fun _ ↦ rfl)
   · rintro ⟨γ, hγ⟩
     let a : proj φ ⁻¹' {proj φ e} := ⟨e, rfl⟩
-    have he : (hp.monodromy γ a : PrimitiveSpace φ) = e' := by
-      apply ext
-      · exact (hp.monodromy γ a).property
-      · rw [value_monodromy hφ hclosed, hγ]
-        exact add_sub_cancel _ _
+    have he : (hp.monodromy γ a : PrimitiveSpace φ) = e' :=
+      (monodromy_eq_iff hφ hclosed γ a ⟨e', rfl⟩).2 hγ
     rw [← he]
     exact ⟨(hp.liftPathQuotient γ a).out⟩
 
@@ -74,18 +100,13 @@ theorem joined_iff_sub_mem_range_periodHom (hφ : IsSmoothForm I 1 φ)
   · intro h
     obtain ⟨γ, hγ⟩ := hp.exists_monodromy_eq_of_joined h
     refine ⟨Additive.ofMul γ, ?_⟩
-    rw [periodHom_apply]
-    have hv := value_monodromy hφ hclosed γ.toPath e
-    rw [hγ] at hv
-    exact eq_sub_of_add_eq' hv.symm
+    simpa only [periodHom_apply, toMul_ofMul] using
+      (monodromy_eq_iff hφ hclosed γ.toPath e e').1 (congrArg Subtype.val hγ)
   · rintro ⟨γ, hγ⟩
-    have he : (hp.monodromy (Additive.toMul γ).toPath e : PrimitiveSpace φ) = e' := by
-      apply ext
-      · exact (hp.monodromy (Additive.toMul γ).toPath e).property.trans e'.property.symm
-      · rw [value_monodromy hφ hclosed, ← periodHom_apply, hγ]
-        exact add_sub_cancel _ _
+    rw [periodHom_apply] at hγ
+    have he := (monodromy_eq_iff hφ hclosed (Additive.toMul γ).toPath e e').2 hγ
     rw [← he]
-    exact ⟨(hp.liftPathQuotient (Additive.toMul γ).toPath e).out⟩
+    exact hp.joined_monodromy (Additive.toMul γ).toPath e
 
 /-- On a fibre, membership in a connected component is measured by the period group. -/
 theorem mem_connectedComponent_iff_sub_mem_range_periodHom (hφ : IsSmoothForm I 1 φ)
@@ -104,20 +125,8 @@ theorem monodromy_eq_self_iff_periodHom_eq_zero (hφ : IsSmoothForm I 1 φ)
     (γ : FundamentalGroup M x) :
     (isCoveringMap_proj le_rfl hφ hclosed).monodromy γ.toPath e = e ↔
       periodHom φ x (Additive.ofMul γ) = 0 := by
-  constructor
-  · intro h
-    rw [periodHom_apply]
-    have hv := value_monodromy hφ hclosed γ.toPath e
-    rw [h] at hv
-    exact add_left_cancel (hv.symm.trans (add_zero _).symm)
-  · intro h
-    have hz : pathClassIntegral φ γ.toPath = 0 := by
-      simpa only [periodHom_apply, toMul_ofMul] using h
-    apply Subtype.ext
-    apply ext
-    · exact ((isCoveringMap_proj le_rfl hφ hclosed).monodromy γ.toPath e).property.trans
-        e.property.symm
-    · rw [value_monodromy hφ hclosed, hz, add_zero]
+  rw [Subtype.ext_iff, monodromy_eq_iff hφ hclosed, sub_self, periodHom_apply,
+    toMul_ofMul]
 
 /-- The subgroup of the fundamental group recovered from a pointed primitive-space projection
 is the kernel of the period homomorphism. The total space need not be connected. -/
@@ -141,7 +150,8 @@ theorem connectedComponent_translate_eq_iff (hφ : IsSmoothForm I 1 φ)
     mem_connectedComponent_iff_sub_mem_range_periodHom hφ hclosed
       (⟨e, rfl⟩ : proj φ ⁻¹' {proj φ e}) ⟨translate φ c e, proj_translate c e⟩
 
-/-- A period translation preserves every point of a chosen connected component. -/
+/-- Translation by a period at the projection of `e` maps the connected component of `e`
+into itself. -/
 theorem translate_mem_connectedComponent (hφ : IsSmoothForm I 1 φ)
     (hclosed : mextDeriv φ = 0) (e : PrimitiveSpace φ)
     {c : F} (hc : c ∈ (periodHom φ (proj φ e)).range)
@@ -253,7 +263,8 @@ theorem coe_componentDeckEquiv_apply (hφ : IsSmoothForm I 1 φ) (hclosed : mext
   (rfl)
 
 /-- Every deck transformation changes the value function by its period label. -/
-theorem value_componentDeck_apply (hφ : IsSmoothForm I 1 φ) (hclosed : mextDeriv φ = 0)
+theorem value_deck_apply_eq_add_componentDeckEquiv_symm (hφ : IsSmoothForm I 1 φ)
+    (hclosed : mextDeriv φ = 0)
     (e : PrimitiveSpace φ) (d : deck (fun y : connectedComponent e ↦ proj φ y))
     (y : connectedComponent e) :
     value φ (d.val y) = value φ y + ((componentDeckEquiv hφ hclosed e).symm d).toAdd := by
@@ -267,17 +278,7 @@ theorem coe_componentDeckEquiv_symm_apply (hφ : IsSmoothForm I 1 φ)
     (d : deck (fun y : connectedComponent e ↦ proj φ y)) :
     (((componentDeckEquiv hφ hclosed e).symm d).toAdd : F) =
       value φ (d.val ⟨e, mem_connectedComponent⟩) - value φ e := by
-  exact eq_sub_of_add_eq' (value_componentDeck_apply hφ hclosed e d
+  exact eq_sub_of_add_eq' (value_deck_apply_eq_add_componentDeckEquiv_symm hφ hclosed e d
     ⟨e, mem_connectedComponent⟩).symm
-
-/-- On a path-connected base, every component of the space of local primitives projects onto
-the whole manifold. -/
-theorem surjective_proj_connectedComponent [PathConnectedSpace M] (hφ : IsSmoothForm I 1 φ)
-    (hclosed : mextDeriv φ = 0) (e : PrimitiveSpace φ) :
-    Function.Surjective (fun y : connectedComponent e ↦ proj φ y) := by
-  intro x
-  obtain ⟨y, hy⟩ :=
-    (isCoveringMap_proj le_rfl hφ hclosed).comp_subtypeVal_pathComponent_surjective e x
-  exact ⟨⟨y, pathComponent_subset_component e y.property⟩, hy⟩
 
 end TauCeti.PrimitiveSpace
