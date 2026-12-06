@@ -27,9 +27,10 @@ unique up to scalar, and the invariant-subspace statement holds after every fiel
 Consequently two such pairs with the same characteristic polynomials are simultaneously
 conjugate (`LinearMap.exists_linearEquiv_conj_eq_of_levelt`). For monodromy triples
 `h₀ h₁ h∞ = 1` around `0`, `1` and `∞`, the pair `(h∞, h₀⁻¹)` satisfies these hypotheses when
-`h₁ - 1` has rank at most one. Two such triples are then simultaneously conjugate
-(`Matrix.GeneralLinearGroup.exists_conj_eq_of_levelt`), and each is conjugate to
-`(C(q)⁻¹, C(q) C(p)⁻¹, C(p))` for the characteristic polynomials `p` of `h∞` and `q` of `h₀⁻¹`
+the characteristic polynomials `p` of `h∞` and `q` of `h₀⁻¹` are coprime and `h₁ - 1` has rank
+at most one. Two such triples with the same `p` and the same `q` are then simultaneously
+conjugate (`Matrix.GeneralLinearGroup.exists_conj_eq_of_levelt`), and each such triple is
+conjugate to `(C(q)⁻¹, C(q) C(p)⁻¹, C(p))`
 (`Matrix.GeneralLinearGroup.exists_conj_eq_companion_of_levelt`).
 
 The companion matrices are `Polynomial.companion`. The proof uses the factorization of the
