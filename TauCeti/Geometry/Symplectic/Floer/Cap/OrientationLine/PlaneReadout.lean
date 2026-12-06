@@ -70,7 +70,6 @@ homological degree `μ`, so the coefficient is `(-1)^μ`; for `G` the output gen
 * `TauCeti.Floer.negativePlaneLineReadout`: the line readout `λ' ⊗ V∨ ≅ λ∨`.
 * `TauCeti.Floer.negativePlaneReadout` and `TauCeti.Floer.positivePlaneReadout`: the vector
   readouts `E_F ≅ m ⊗ o∨` and `E_G ≅ o ⊗ m∨`.
-* `CochainComplex.positiveBidualIso`: the positive bidual map `λ ≅ λ∨∨`.
 * `TauCeti.Floer.negativePlaneOperator` and `TauCeti.Floer.positivePlaneOperator`: the operators
   `m ⟶ o` and `o ⟶ m` of count functionals on `E_F` and `E_G`.
 
