@@ -44,6 +44,9 @@ This file proves the two root-chain consequences of such a string decomposition:
   `q ^ (N - 2) < ‖c‖ ^ 2` for a top element of a unitary or complementary-series string.
 * `TauCeti.mul_pow_mem_rootString_of_norm_sq_mul_pow_eq`: upward root chain
   `c * q ^ j ∈ rootString q c₀ m` for `j < k` when `‖c‖ ^ 2 * q ^ k = q ^ N`.
+* `TauCeti.HasTadicStringDecomposition` and `TauCeti.hasTadicStringDecomposition_iff`: the
+  predicate that every root of a complex polynomial lies in a unitary or complementary-series
+  string of roots of that polynomial, and its characterization.
 * `TauCeti.zpow_lt_norm_sq_of_isRoot_of_not_isRoot_mul`: polynomial version of the strict top-root
   lower bound.
 * `TauCeti.isRoot_mul_pow_of_norm_sq_mul_pow_eq`: polynomial version of the upward root chain.
@@ -80,7 +83,6 @@ def IsUnitaryRootString (q : ℝ) (N : ℤ) (c : ℂ) (m : ℕ) : Prop :=
   ‖c‖ ^ 2 = q ^ (N + (m : ℤ) - 2)
 
 /-- Characterization of `IsUnitaryRootString`. -/
-@[simp]
 theorem isUnitaryRootString_iff {q : ℝ} {N : ℤ} {c : ℂ} {m : ℕ} :
     IsUnitaryRootString q N c m ↔ ‖c‖ ^ 2 = q ^ (N + (m : ℤ) - 2) :=
   Iff.rfl
@@ -92,7 +94,6 @@ def IsComplementaryRootString (q : ℝ) (N : ℤ) (c : ℂ) (m : ℕ) : Prop :=
     ‖c‖ ^ 2 ≠ q ^ (N + (m : ℤ) - 2)
 
 /-- Characterization of `IsComplementaryRootString`. -/
-@[simp]
 theorem isComplementaryRootString_iff {q : ℝ} {N : ℤ} {c : ℂ} {m : ℕ} :
     IsComplementaryRootString q N c m ↔
       q ^ (N + (m : ℤ) - 3) < ‖c‖ ^ 2 ∧ ‖c‖ ^ 2 < q ^ (N + (m : ℤ) - 1) ∧
@@ -181,14 +182,27 @@ theorem mul_pow_mem_rootString_of_norm_sq_mul_pow_eq {q : ℝ} (hq : 0 < q) {N :
   congr 2
   omega
 
+/-- A complex polynomial `P` has a *Tadić string decomposition* for `(q, N)` when every root of `P`
+lies in a unitary or complementary-series string whose elements are all roots of `P`. -/
+def HasTadicStringDecomposition (q : ℝ) (N : ℤ) (P : Polynomial ℂ) : Prop :=
+  ∀ z, P.IsRoot z → ∃ c₀ m, z ∈ rootString q c₀ m ∧
+    (∀ w ∈ rootString q c₀ m, P.IsRoot w) ∧
+    (IsUnitaryRootString q N c₀ m ∨ IsComplementaryRootString q N c₀ m)
+
+/-- Characterization of `HasTadicStringDecomposition`. -/
+theorem hasTadicStringDecomposition_iff {q : ℝ} {N : ℤ} {P : Polynomial ℂ} :
+    HasTadicStringDecomposition q N P ↔
+      ∀ z, P.IsRoot z → ∃ c₀ m, z ∈ rootString q c₀ m ∧
+        (∀ w ∈ rootString q c₀ m, P.IsRoot w) ∧
+        (IsUnitaryRootString q N c₀ m ∨ IsComplementaryRootString q N c₀ m) :=
+  Iff.rfl
+
 /-- **Strict top-root lower bound for a polynomial whose roots decompose into unitary and
 complementary-series strings.** If `q > 1`, `P(c) = 0`, and `P(q * c) ≠ 0`, then
 `q ^ (N - 2) < ‖c‖ ^ 2`. -/
 theorem zpow_lt_norm_sq_of_isRoot_of_not_isRoot_mul {q : ℝ} (hq : 1 < q) {N : ℤ} {P : Polynomial ℂ}
-    (hP : ∀ z, P.IsRoot z → ∃ c₀ m, z ∈ rootString q c₀ m ∧
-      (∀ w ∈ rootString q c₀ m, P.IsRoot w) ∧
-      (IsUnitaryRootString q N c₀ m ∨ IsComplementaryRootString q N c₀ m))
-    {c : ℂ} (hc : P.IsRoot c) (hqc : ¬ P.IsRoot ((q : ℂ) * c)) :
+    (hP : HasTadicStringDecomposition q N P) {c : ℂ} (hc : P.IsRoot c)
+    (hqc : ¬ P.IsRoot ((q : ℂ) * c)) :
     q ^ (N - 2) < ‖c‖ ^ 2 := by
   obtain ⟨c₀, m, hcm, hsub, hs⟩ := hP c hc
   exact zpow_lt_norm_sq_of_mem_rootString_of_mul_notMem hq hcm (fun h => hqc (hsub _ h)) hs
@@ -197,10 +211,8 @@ theorem zpow_lt_norm_sq_of_isRoot_of_not_isRoot_mul {q : ℝ} (hq : 1 < q) {N : 
 complementary-series strings.** If `0 < q`, `P(c) = 0`, and `‖c‖ ^ 2 * q ^ k = q ^ N`, then
 `P(c * q ^ j) = 0` for every `j < k`. -/
 theorem isRoot_mul_pow_of_norm_sq_mul_pow_eq {q : ℝ} (hq : 0 < q) {N : ℤ} {P : Polynomial ℂ}
-    (hP : ∀ z, P.IsRoot z → ∃ c₀ m, z ∈ rootString q c₀ m ∧
-      (∀ w ∈ rootString q c₀ m, P.IsRoot w) ∧
-      (IsUnitaryRootString q N c₀ m ∨ IsComplementaryRootString q N c₀ m))
-    {c : ℂ} {k : ℕ} (hc : P.IsRoot c) (hnorm : ‖c‖ ^ 2 * q ^ k = q ^ N) {j : ℕ} (hj : j < k) :
+    (hP : HasTadicStringDecomposition q N P) {c : ℂ} {k : ℕ} (hc : P.IsRoot c)
+    (hnorm : ‖c‖ ^ 2 * q ^ k = q ^ N) {j : ℕ} (hj : j < k) :
     P.IsRoot (c * (q : ℂ) ^ j) := by
   obtain ⟨c₀, m, hcm, hsub, hs⟩ := hP c hc
   exact hsub _ (mul_pow_mem_rootString_of_norm_sq_mul_pow_eq hq hcm hs hnorm hj)
