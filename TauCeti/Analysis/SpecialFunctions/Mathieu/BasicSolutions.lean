@@ -267,11 +267,11 @@ end TaylorSeries
 
 section Analytic
 
-/-- For a family `W a q` of solutions with Cauchy data `(w₀, w₁)` at `0` independent of `(a, q)`,
-`(W a q z, (W a q)' z)` is an entire function of `(z, a, q)`. -/
-private lemma analyticOnNhd_pair_of_isMathieuSolution {W : ℂ → ℂ → ℂ → ℂ} {w₀ w₁ : ℂ}
-    (hW : ∀ a q, IsMathieuSolution a q (W a q)) (h₀ : ∀ a q, W a q 0 = w₀)
-    (h₁ : ∀ a q, deriv (W a q) 0 = w₁) :
+/-- For a family `W a q` of solutions with Cauchy data `(w₀, w₁)` at `z₀` independent of
+`(a, q)`, `(W a q z, (W a q)' z)` is an entire function of `(z, a, q)`. -/
+private lemma analyticOnNhd_pair_of_isMathieuSolution {W : ℂ → ℂ → ℂ → ℂ} {z₀ w₀ w₁ : ℂ}
+    (hW : ∀ a q, IsMathieuSolution a q (W a q)) (h₀ : ∀ a q, W a q z₀ = w₀)
+    (h₁ : ∀ a q, deriv (W a q) z₀ = w₁) :
     AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ (W p.2.1 p.2.2 p.1, deriv (W p.2.1 p.2.2) p.1)) univ :=
   analyticOnNhd_prodMk_deriv_of_deriv_deriv_add_mul_deriv_add_mul_eq_zero (V := ℂ × ℂ) (f := 0)
     (g := fun x ↦ x.2.1 - 2 * x.2.2 * Complex.cos (2 * x.1)) (differentiable_const 0)
@@ -310,24 +310,10 @@ theorem exists_analyticOnNhd_isMathieuSolution (z₀ w₀ w₁ : ℂ) :
     ∃ W : ℂ × ℂ × ℂ → ℂ, AnalyticOnNhd ℂ W univ ∧ ∀ a q,
       IsMathieuSolution a q (fun z ↦ W (z, a, q)) ∧ W (z₀, a, q) = w₀ ∧
         deriv (fun z ↦ W (z, a, q)) z₀ = w₁ := by
-  -- `W = c₁ w_I + c₂ w_II`, with the coefficients given by the unit Wronskian at `z₀`.
-  set c₁ : ℂ → ℂ → ℂ := fun a q ↦ w₀ * deriv (mathieuWII a q) z₀ - w₁ * mathieuWII a q z₀
-  set c₂ : ℂ → ℂ → ℂ := fun a q ↦ w₁ * mathieuWI a q z₀ - w₀ * deriv (mathieuWI a q) z₀
-  have hW (a q : ℂ) : IsMathieuSolution a q (c₁ a q • mathieuWI a q + c₂ a q • mathieuWII a q) :=
-    ((isMathieuSolution_mathieuWI a q).smul _).add ((isMathieuSolution_mathieuWII a q).smul _)
-  have hcomp {f : ℂ × ℂ × ℂ → ℂ} (hf : AnalyticOnNhd ℂ f univ) :
-      AnalyticOnNhd ℂ (fun p : ℂ × ℂ × ℂ ↦ f (z₀, p.2)) univ :=
-    hf.comp (fun p _ ↦ analyticAt_const.prod analyticAt_snd) (mapsTo_univ _ _)
-  refine ⟨fun p ↦ c₁ p.2.1 p.2.2 * mathieuWI p.2.1 p.2.2 p.1 +
-    c₂ p.2.1 p.2.2 * mathieuWII p.2.1 p.2.2 p.1, ?_, fun a q ↦ ⟨hW a q, ?_, ?_⟩⟩
-  · exact ((analyticOnNhd_const.mul (hcomp analyticOnNhd_deriv_mathieuWII)).sub
-      (analyticOnNhd_const.mul (hcomp analyticOnNhd_mathieuWII))).mul analyticOnNhd_mathieuWI |>.add
-      (((analyticOnNhd_const.mul (hcomp analyticOnNhd_mathieuWI)).sub
-        (analyticOnNhd_const.mul (hcomp analyticOnNhd_deriv_mathieuWI))).mul
-        analyticOnNhd_mathieuWII)
-  · linear_combination w₀ * wronskian_mathieuWI_mathieuWII a q z₀
-  · refine (deriv_mul_mathieuWI_add_mul_mathieuWII a q (c₁ a q) (c₂ a q) z₀).trans ?_
-    linear_combination w₁ * wronskian_mathieuWI_mathieuWII a q z₀
+  choose W hW using fun a q ↦ (existsUnique_isMathieuSolution a q z₀ w₀ w₁).exists
+  exact ⟨fun p ↦ W p.2.1 p.2.2 p.1, fun p hp ↦ analyticAt_fst.comp
+    (analyticOnNhd_pair_of_isMathieuSolution (fun a q ↦ (hW a q).1) (fun a q ↦ (hW a q).2.1)
+      (fun a q ↦ (hW a q).2.2) p hp), hW⟩
 
 end Analytic
 
