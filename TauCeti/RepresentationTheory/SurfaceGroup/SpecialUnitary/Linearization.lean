@@ -9,7 +9,7 @@ public import TauCeti.Algebra.Lie.Unitary.Special
 public import TauCeti.RepresentationTheory.SurfaceGroup.SpecialUnitary
 import Mathlib.Algebra.Star.UnitaryStarAlgAut
 import TauCeti.Algebra.Lie.GeneralLinear.TraceForm
-import TauCeti.Algebra.Star.Basic
+import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.LinearAlgebra.Matrix.SpecialUnitaryGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
@@ -248,6 +248,11 @@ private noncomputable def conjAut : specialUnitaryGroup (Fin r) ℂ →*
   (Unitary.conjStarAlgAut ℂ _).comp (Submonoid.inclusion specialUnitaryGroup_le_unitaryGroup)
 
 variable (u : specialUnitaryGroup (Fin r) ℂ) (Y M : Matrix (Fin r) (Fin r) ℂ)
+
+/-- Conjugation by an element of `SU(r)` as the automorphism `conjAut`. -/
+private theorem conjAut_apply :
+    conjAut u M = (u : Matrix (Fin r) (Fin r) ℂ) * M * star (u : Matrix (Fin r) (Fin r) ℂ) := by
+  rw [conjAut, MonoidHom.comp_apply, Unitary.conjStarAlgAut_apply, Submonoid.coe_inclusion]
 
 private theorem conjAut_inv_apply :
     (conjAut u)⁻¹ Y = star (u : Matrix (Fin r) (Fin r) ℂ) * Y * u := by
@@ -563,26 +568,6 @@ private theorem commutatorProductLinearization_suPart
     LinearMap.map_smul_of_tower, map_sub, commutatorProductLinearization_star,
     skewAdjointPart_apply_coe]
 
-/-- **The linearized relation is onto `𝔰𝔲(r)`** at a tuple `x` whose trace-free centralizer
-vanishes: every trace-free skew-Hermitian matrix is a value of `L_x` on a tuple of trace-free
-skew-Hermitian matrices. -/
-theorem commutatorProductLinearizationSpecialUnitary_surjective
-    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
-    (hcent : ∀ Y : Matrix (Fin r) (Fin r) ℂ, (∀ j, Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
-      Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
-    Function.Surjective (commutatorProductLinearizationSpecialUnitary x) := by
-  intro Z
-  obtain ⟨v, hv⟩ : (Z : Matrix (Fin r) (Fin r) ℂ) ∈
-      LinearMap.range (commutatorProductLinearization x) := by
-    rw [range_commutatorProductLinearization hcent]
-    exact trace_coe_specialUnitaryLieAlgebra Z
-  refine ⟨fun j ↦ (specialUnitaryPart (Fin r) (v j).1, specialUnitaryPart (Fin r) (v j).2),
-    Subtype.ext ?_⟩
-  rw [coe_commutatorProductLinearizationSpecialUnitary_apply]
-  dsimp only
-  rw [commutatorProductLinearization_suPart, hv]
-  exact skewAdjoint.coe_skewAdjointPart_apply ℝ (star_coe_specialUnitaryLieAlgebra Z)
-
 /-! ### The infinitesimal centralizer and the image of the linearization -/
 
 /-- The **infinitesimal centralizer** of a tuple `x = (A₁, B₁, …, A_g, B_g)` in `SU(r)`: the
@@ -607,13 +592,14 @@ theorem mem_infinitesimalCentralizer_iff
         Commute (Y : Matrix (Fin r) (Fin r) ℂ) ((x j).2 : Matrix (Fin r) (Fin r) ℂ) :=
   Iff.rfl
 
-/-- A complex matrix is its skew-Hermitian part plus `i` times the skew-Hermitian part of `-i M`. -/
-private theorem skewAdjointPart_add_I_smul_skewAdjointPart (M : Matrix (Fin r) (Fin r) ℂ) :
-    (skewAdjointPart ℝ M : Matrix (Fin r) (Fin r) ℂ) +
-      Complex.I • (skewAdjointPart ℝ (-Complex.I • M) : Matrix (Fin r) (Fin r) ℂ) = M := by
-  rw [skewAdjointPart_eq_I_smul_imaginaryPart, skewAdjointPart_eq_I_smul_imaginaryPart,
-    imaginaryPart_smul]
-  simpa [smul_smul, add_comm] using realPart_add_I_smul_imaginaryPart M
+/-- The infinitesimal centralizer vanishes when the trace-free centralizer of the tuple does. -/
+private theorem infinitesimalCentralizer_eq_bot
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    (hcent : ∀ Y : Matrix (Fin r) (Fin r) ℂ, (∀ j, Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
+      Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
+    infinitesimalCentralizer x = ⊥ :=
+  (Submodule.eq_bot_iff _).mpr fun Y hY ↦
+    Subtype.ext (hcent Y hY (trace_coe_specialUnitaryLieAlgebra Y))
 
 /-- A matrix pairing to zero with every value of the linearized relation on `𝔰𝔲(r)` pairs to zero
 with every value of the complex linearized relation: every value of `L_x` is a value on
@@ -677,6 +663,18 @@ theorem range_commutatorProductLinearizationSpecialUnitary
       (nondegenerate_killingForm_specialUnitaryLieAlgebra (Fin r))
       (LieModule.traceForm_isSymm ℝ _ _).isRefl]
 
+/-- **The linearized relation is onto `𝔰𝔲(r)`** at a tuple `x` whose trace-free centralizer
+vanishes: every trace-free skew-Hermitian matrix is a value of `L_x` on a tuple of trace-free
+skew-Hermitian matrices. This is the case of a vanishing infinitesimal centralizer in
+`TauCeti.range_commutatorProductLinearizationSpecialUnitary`. -/
+theorem commutatorProductLinearizationSpecialUnitary_surjective
+    {x : Fin g → specialUnitaryGroup (Fin r) ℂ × specialUnitaryGroup (Fin r) ℂ}
+    (hcent : ∀ Y : Matrix (Fin r) (Fin r) ℂ, (∀ j, Commute Y ((x j).1 : Matrix (Fin r) (Fin r) ℂ) ∧
+      Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
+    Function.Surjective (commutatorProductLinearizationSpecialUnitary x) := by
+  rw [← LinearMap.range_eq_top, range_commutatorProductLinearizationSpecialUnitary,
+    infinitesimalCentralizer_eq_bot hcent, LinearMap.BilinForm.orthogonal_bot]
+
 /-- **The rank of the linearized relation.** At any tuple `x`, the image of the linearized relation
 `𝔰𝔲(r)^{2g} → 𝔰𝔲(r)` and the infinitesimal centralizer of `x` have complementary dimensions in
 `𝔰𝔲(r)`. -/
@@ -734,10 +732,8 @@ theorem finrank_ker_commutatorProductLinearizationSpecialUnitary
       Commute Y ((x j).2 : Matrix (Fin r) (Fin r) ℂ)) → Y.trace = 0 → Y = 0) :
     finrank ℝ (LinearMap.ker (commutatorProductLinearizationSpecialUnitary x)) =
       (2 * g - 1) * (r * r - 1) := by
-  have hz : infinitesimalCentralizer x = ⊥ := (Submodule.eq_bot_iff _).mpr fun Y hY ↦
-    Subtype.ext (hcent Y hY (trace_coe_specialUnitaryLieAlgebra Y))
   have h := finrank_ker_commutatorProductLinearizationSpecialUnitary_add x
-  rw [hz, finrank_bot] at h
+  rw [infinitesimalCentralizer_eq_bot hcent, finrank_bot] at h
   rw [Nat.sub_mul, one_mul]
   omega
 
@@ -787,11 +783,6 @@ theorem ker_infinitesimalConjugation
     Prod.ext_iff, Prod.fst_zero, Prod.snd_zero, ← Subtype.coe_inj,
     coe_infinitesimalConjugation_apply_fst, coe_infinitesimalConjugation_apply_snd,
     ZeroMemClass.coe_zero, sub_eq_zero, ← conjAut_inv_apply, conjAut_inv_apply_eq_self_iff]
-
-/-- Conjugation by an element of `SU(r)` as the automorphism `conjAut`. -/
-private theorem conjAut_apply (u : specialUnitaryGroup (Fin r) ℂ) (M : Matrix (Fin r) (Fin r) ℂ) :
-    conjAut u M = (u : Matrix (Fin r) (Fin r) ℂ) * M * star (u : Matrix (Fin r) (Fin r) ℂ) := by
-  rw [conjAut, MonoidHom.comp_apply, Unitary.conjStarAlgAut_apply, Submonoid.coe_inclusion]
 
 /-- One summand of `L_x` on an infinitesimal conjugation: with `p` the prefix product before the
 pair `(A, B)`, it is `Ad_p X - Ad_{p ⁅A, B⁆} X`. -/
