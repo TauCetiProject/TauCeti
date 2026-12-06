@@ -86,7 +86,7 @@ variable {N : ℕ} {ι : Type*} {s : Finset ι} {a : ι → Fin 2 → ℤ} {m : 
 /-! ### The product on the upper half-plane -/
 
 /-- The parameter `a / N` multiplied on the right by `γ` is `(a γ) / N`. -/
-private theorem vecMul_map_div (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
+theorem vecMul_map_div (a : Fin 2 → ℤ) (γ : SL(2, ℤ)) :
     (fun j ↦ (a j : ℝ) / N) ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ).map (Int.castRingHom ℝ) =
       fun j ↦ ((a ᵥ* (γ : Matrix (Fin 2) (Fin 2) ℤ)) j : ℝ) / N := by
   ext j
