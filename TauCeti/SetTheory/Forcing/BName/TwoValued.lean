@@ -71,23 +71,11 @@ universe w
 namespace TauCeti.Forcing
 
 open FirstOrder Language BoundedFormula Set Substructure
+open Order.PFilter (mem_principal_top_Prop isPrime_principal_top_Prop)
 
 namespace BName
 
 /-! ### The two-valued filter quotient -/
-
-/-- A proposition lies in the principal filter of `⊤` exactly when it holds. -/
-private theorem mem_principal_top {p : Prop} : p ∈ Order.PFilter.principal (⊤ : Prop) ↔ p := by
-  rw [Order.PFilter.mem_principal, top_le_iff, Prop.top_eq_true, eq_iff_iff, iff_true]
-
-/-- The principal filter of `⊤` in `Prop` is prime: its complement is the principal ideal
-of `⊥`. -/
-private theorem isPrime_principal_top : (Order.PFilter.principal (⊤ : Prop)).IsPrime := by
-  refine ⟨?_⟩
-  convert (Order.Ideal.principal (⊥ : Prop)).isIdeal using 1
-  ext p
-  rw [mem_compl_iff, SetLike.mem_coe, mem_principal_top, SetLike.mem_coe,
-    Order.Ideal.mem_principal, le_bot_iff, Prop.bot_eq_false, eq_iff_iff, iff_false]
 
 namespace FilterQuotient
 
@@ -97,11 +85,11 @@ variable (D : Set (BName.{0, w} Prop))
 equality, embeds into the universe of sets: the class of a name is sent to the set it denotes. -/
 def toZFSet : FilterQuotient D (.principal ⊤) ↪[Language.set] ZFSet.{w} where
   toFun := lift (fun x ↦ x.val.toZFSet) fun _ _ h ↦
-    toZFSet_eq_toZFSet_iff.2 (mem_principal_top.1 h)
+    toZFSet_eq_toZFSet_iff.2 (mem_principal_top_Prop.1 h)
   inj' q r := by
     induction q using ind
     induction r using ind
-    rw [lift_mk, lift_mk, toZFSet_eq_toZFSet_iff, mk_eq_mk, mem_principal_top]
+    rw [lift_mk, lift_mk, toZFSet_eq_toZFSet_iff, mk_eq_mk, mem_principal_top_Prop]
     exact id
   map_fun' f := isEmptyElim f
   map_rel' R xs := by
@@ -109,7 +97,7 @@ def toZFSet : FilterQuotient D (.principal ⊤) ↪[Language.set] ZFSet.{w} wher
     cases R
     rw [ZFSet.relMap_mem]
     simp only [Function.comp_apply, lift_mk]
-    exact (toZFSet_mem_toZFSet_iff.trans mem_principal_top.symm).trans (relMap_mk _ xs).symm
+    exact (toZFSet_mem_toZFSet_iff.trans mem_principal_top_Prop.symm).trans (relMap_mk _ xs).symm
 
 variable {D}
 
@@ -138,8 +126,8 @@ private theorem truth_iff_realize_embedding {M : Type*} [Language.set.Structure 
     truth D φ v xs ↔ φ.Realize (f ∘ FilterQuotient.mk _ ∘ v) (f ∘ FilterQuotient.mk _ ∘ xs) := by
   let e : FilterQuotient D (.principal ⊤) ≃[Language.set] M :=
     ⟨Equiv.ofBijective f ⟨f.injective, hf⟩, f.map_fun', f.map_rel'⟩
-  refine mem_principal_top.symm.trans ?_
-  rw [← FilterQuotient.realize_mk_iff_truth_mem (isFull_of_nonempty hD) isPrime_principal_top]
+  refine mem_principal_top_Prop.symm.trans ?_
+  rw [← FilterQuotient.realize_mk_iff_truth_mem (isFull_of_nonempty hD) isPrime_principal_top_Prop]
   exact (StrongHomClass.realize_boundedFormula e φ).symm
 
 /-- **The two-valued Boolean value is truth in the sets denoted by the domain.** Over a nonempty
@@ -207,20 +195,22 @@ namespace SeparatedBName
 corresponds to the set `x.toZFSet` it denotes, and a set `ZFSet.mk y` to the separated name of the
 canonical name of `y`. -/
 noncomputable def equivZFSet : SeparatedBName.{0, w} Prop ≃ ZFSet.{w} where
-  toFun := lift BName.toZFSet fun _ _ h ↦
-    BName.toZFSet_eq_toZFSet_iff.2 (by rwa [Prop.top_eq_true, eq_iff_iff, iff_true] at h)
+  toFun := lift BName.toZFSet fun _ _ h ↦ BName.toZFSet_eq_toZFSet_iff.2 (by simpa using h)
   invFun z := mk z.out.toBName
   left_inv a := by
     induction a using ind with
     | h x =>
-      rw [lift_mk, mk_eq_mk, Prop.top_eq_true, eq_iff_iff, iff_true,
-        ← BName.toZFSet_eq_toZFSet_iff]
-      exact BName.rightInverse_toBName_out _
+      rw [lift_mk, mk_eq_mk]
+      simpa using BName.toZFSet_eq_toZFSet_iff.1 (BName.rightInverse_toBName_out x.toZFSet)
   right_inv z := by rw [lift_mk]; exact BName.rightInverse_toBName_out z
 
 @[simp]
 theorem equivZFSet_mk (x : BName.{0, w} Prop) : equivZFSet (mk x) = x.toZFSet :=
   lift_mk _ _ x
+
+/-- The set corresponding to the separated name of a name is the set the name denotes. -/
+theorem equivZFSet_comp_mk : equivZFSet ∘ mk = (BName.toZFSet : BName.{0, w} Prop → ZFSet.{w}) :=
+  funext equivZFSet_mk
 
 /-- Over the two-element algebra, Boolean membership of separated names is membership of the sets
 they correspond to. -/
@@ -243,8 +233,7 @@ variable {S : Set (SeparatedBName.{0, w} Prop)} {α : Type*} {n : ℕ}
 the members of `S`. -/
 private theorem image_toZFSet_preimage_mk :
     BName.toZFSet '' (mk ⁻¹' S) = equivZFSet '' S := by
-  rw [show (BName.toZFSet : BName.{0, w} Prop → ZFSet.{w}) = equivZFSet ∘ mk from
-    funext fun x ↦ (equivZFSet_mk x).symm, image_comp, image_preimage_eq S mk_surjective]
+  rw [← equivZFSet_comp_mk, image_comp, image_preimage_eq S mk_surjective]
 
 /-- Satisfaction in the substructure on a set of sets only depends on the set. -/
 private theorem realize_closure_congr {T T' : Set ZFSet.{w}} (h : T = T')
