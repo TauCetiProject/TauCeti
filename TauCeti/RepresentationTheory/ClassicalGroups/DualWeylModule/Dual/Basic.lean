@@ -237,7 +237,7 @@ private theorem dualTensorMatrix_map {R : Type*} [CommRing R] (hrow : μ'.rowLen
         (complFilling hrow hcol).toPEquiv.toMatrix := by
   classical
   rw [dualTensorMatrix, Matrix.map_mul, Matrix.diagonal_map (map_zero _), PEquiv.map_toMatrix]
-  rfl
+  simp only [Int.coe_castRingHom]
 
 /-- `dualTensorMatrix` has orthonormal columns: `Pᵀ * P = 1`. -/
 theorem transpose_mul_dualTensorMatrix (hrow : μ'.rowLen 0 = μ.rowLen 0)
