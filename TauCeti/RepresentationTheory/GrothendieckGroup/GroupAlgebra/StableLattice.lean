@@ -189,21 +189,21 @@ end Reduction
 /-! ### Lattices over a discrete valuation ring -/
 
 /-- **The reduction of a stable lattice is well defined in `G₀(k[G])`, for a general
-residue field.** Let `O` be a discrete valuation ring with fraction field `K`, let `k` be a
-field, and let `O → k` be a surjective ring homomorphism whose kernel is the maximal ideal
-of `O`. Let `ρ` and `σ` be representations of `G` on finitely generated torsion-free
+residue ring.** Let `O` be a discrete valuation ring with fraction field `K`, let `k` be a
+commutative ring, and let `O → k` be a surjective ring homomorphism whose kernel is the
+maximal ideal of `O`. Let `ρ` and `σ` be representations of `G` on finitely generated torsion-free
 `O`-modules, for instance `G`-stable lattices, whose scalar extensions to `K` are
 equivalent. Then the reductions `k ⊗_O M` and `k ⊗_O N` have the same class in
 `G₀(k[G])`. They need not be isomorphic.
 
-This is the general-residue-field form ported from PaperLib:
+This is the general form ported from PaperLib:
 `PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` in
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
 licensed under the Apache License 2.0. The residue-field case
 `TauCeti.reductionK0_residueField_eq_of_nonempty_equiv_baseChange` is a corollary. -/
 theorem reductionK0_eq_of_nonempty_equiv_baseChange_of_ker_eq_maximalIdeal
     [IsDomain O] [IsDiscreteValuationRing O] (K : Type*) [Field K] [Algebra O K]
-    [IsFractionRing O K] {k : Type u} [Field k] [Algebra O k]
+    [IsFractionRing O K] {k : Type u} [CommRing k] [Algebra O k]
     [Module.Finite O M] [Module.IsTorsionFree O M] [Module.Finite O N]
     [Module.IsTorsionFree O N]
     (hk : Function.Surjective (algebraMap O k))
