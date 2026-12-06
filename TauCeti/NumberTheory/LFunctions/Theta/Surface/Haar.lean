@@ -169,14 +169,6 @@ theorem surfaceHaar_apply {A : Set (normOneSurface K)} (hA : MeasurableSet A) :
     map_apply measurable_surfacePart hA',
     Measure.restrict_apply (measurable_surfacePart hA')]
 
-/-- The points of `S` with all coordinates in `[(k + 1)⁻¹, k + 1]`. They have finite `d*x`-mass
-and exhaust `S`. -/
-private def surfaceBox (k : ℕ) : Set (normOneSurface K) :=
-  Subtype.val ⁻¹' univ.pi fun _ ↦ Icc ((k + 1 : ℝ)⁻¹) (k + 1)
-
-private theorem measurableSet_surfaceBox (k : ℕ) : MeasurableSet (surfaceBox (K := K) k) :=
-  measurable_subtypeVal (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc)
-
 private theorem surfaceHaar_surfaceBox_lt_top (k : ℕ) : surfaceHaar K (surfaceBox k) < ∞ := by
   have hk : (0 : ℝ) < k + 1 := by positivity
   have hn : (0 : ℝ) ≤ 1 / (Module.finrank ℚ K : ℝ) := by positivity
@@ -190,7 +182,7 @@ private theorem surfaceHaar_surfaceBox_lt_top (k : ℕ) : surfaceHaar K (surface
       univ.pi fun _ ↦ Icc ((k + 1 : ℝ)⁻¹) ((k + 1) * Real.exp 1) := by
     filter_upwards [ae_archHaar_pos] with y hy ⟨⟨x, hx, hxy⟩, h1, he1⟩ w _
     have hN : 0 ≤ archNorm y := (archNorm_pos hy).le
-    obtain ⟨hb1, hb2⟩ := hx w trivial
+    obtain ⟨hb1, hb2⟩ := mem_surfaceBox.mp hx w
     rw [hxy, surfacePart_apply y hN] at hb1 hb2
     have hr1 : 1 ≤ archNorm y ^ (1 / (Module.finrank ℚ K : ℝ)) := Real.one_le_rpow h1 hn
     have hre : archNorm y ^ (1 / (Module.finrank ℚ K : ℝ)) ≤ Real.exp 1 :=
@@ -216,7 +208,7 @@ private theorem iUnion_surfaceBox : ⋃ k, surfaceBox (K := K) k = univ := by
       (x : realSpace K) w + ((x : realSpace K) w)⁻¹ ≤ k + 1 :=
     ((Finset.single_le_sum (fun v _ ↦ (add_pos (hx v) (inv_pos.mpr (hx v))).le)
       (Finset.mem_univ w)).trans hk).trans (le_add_of_nonneg_right zero_le_one)
-  refine mem_iUnion.mpr ⟨k, fun w _ ↦ ⟨?_, ?_⟩⟩
+  refine mem_iUnion.mpr ⟨k, mem_surfaceBox.mpr fun w ↦ ⟨?_, ?_⟩⟩
   · rw [inv_le_comm₀ (by positivity) (hx w)]
     exact (le_add_of_nonneg_left (hx w).le).trans (hle w)
   · exact (le_add_of_nonneg_right (inv_pos.mpr (hx w)).le).trans (hle w)
@@ -231,14 +223,9 @@ instance : SigmaFinite (surfaceHaar K) :=
 /-- A bounded set of parameters meets `S` in a set of finite `d*x`-mass: on `S` an upper bound on
 the coordinates is also a positive lower bound. -/
 theorem surfaceHaar_preimage_lt_top {D : Set (realSpace K)} (hD : Bornology.IsBounded D) :
-    surfaceHaar K (Subtype.val ⁻¹' D) < ∞ := by
-  obtain ⟨C, hC1, hC⟩ := exists_forall_mem_Icc_of_isBounded hD
-  obtain ⟨k, hk⟩ := exists_nat_ge C
-  have hCk : C ≤ k + 1 := hk.trans (le_add_of_nonneg_right zero_le_one)
-  refine (measure_mono (show Subtype.val ⁻¹' D ⊆ surfaceBox k from fun x hx w _ ↦ ?_)).trans_lt
-    (surfaceHaar_surfaceBox_lt_top k)
-  obtain ⟨h1, h2⟩ := hC x hx x.property w
-  exact ⟨(inv_anti₀ (zero_lt_one.trans_le hC1) hCk).trans h1, h2.trans hCk⟩
+    surfaceHaar K (Subtype.val ⁻¹' D) < ∞ :=
+  let ⟨k, hk⟩ := exists_subset_surfaceBox_of_isBounded hD
+  (measure_mono hk).trans_lt (surfaceHaar_surfaceBox_lt_top k)
 
 /-! ### The decomposition `dy / y = d*x × dt / t` -/
 

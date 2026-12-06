@@ -344,6 +344,55 @@ theorem exists_pos_le_of_isBounded_normOneSurface {D : Set (realSpace K)}
   obtain ⟨C, hC1, hC⟩ := exists_forall_mem_Icc_of_isBounded hD
   exact ⟨C⁻¹, inv_pos.mpr (zero_lt_one.trans_le hC1), fun x hx w ↦ (hC x hx (hS hx) w).1⟩
 
+/-- The points of `normOneSurface K` with all coordinates in `[(k + 1)⁻¹, k + 1]`. These boxes
+are compact, have finite `surfaceHaar` mass, and exhaust `normOneSurface K`. -/
+noncomputable def surfaceBox (k : ℕ) : Set (normOneSurface K) :=
+  Subtype.val ⁻¹' Set.univ.pi fun _ ↦ Set.Icc ((k + 1 : ℝ)⁻¹) (k + 1)
+
+/-- Membership in `surfaceBox k` means every coordinate lies in `[(k + 1)⁻¹, k + 1]`. -/
+theorem mem_surfaceBox {k : ℕ} {x : normOneSurface K} :
+    x ∈ surfaceBox k ↔ ∀ w, (x : realSpace K) w ∈ Set.Icc ((k + 1 : ℝ)⁻¹) (k + 1) := by
+  simp [surfaceBox, Pi.le_def, forall_and]
+
+/-- Each coordinate box `surfaceBox k` is measurable in `normOneSurface K`. -/
+theorem measurableSet_surfaceBox (k : ℕ) : MeasurableSet (surfaceBox (K := K) k) :=
+  measurable_subtypeVal (MeasurableSet.univ_pi fun _ ↦ measurableSet_Icc)
+
+/-- Each coordinate box `surfaceBox k` is compact in `normOneSurface K`. -/
+theorem isCompact_surfaceBox (k : ℕ) : IsCompact (surfaceBox (K := K) k) := by
+  classical
+  let B : Set (realSpace K) :=
+    Set.univ.pi (fun _ : InfinitePlace K ↦ Set.Icc ((k + 1 : ℝ)⁻¹) (k + 1)) ∩ archNorm ⁻¹' {1}
+  have hk : (0 : ℝ) < (k + 1 : ℝ)⁻¹ := by positivity
+  have hB : IsCompact B :=
+    (isCompact_univ_pi fun _ ↦ isCompact_Icc).inter_right
+      (isClosed_singleton.preimage continuous_archNorm)
+  have hrange : B ⊆ Set.range (Subtype.val : normOneSurface K → realSpace K) := by
+    rintro y ⟨hy, hN⟩
+    exact ⟨⟨y, mem_normOneSurface.mpr ⟨fun w ↦ hk.trans_le (hy w trivial).1, hN⟩⟩, rfl⟩
+  have hpre : Subtype.val ⁻¹' B = surfaceBox k := by
+    ext x
+    exact and_iff_left (mem_normOneSurface.mp x.property).2
+  simpa only [hpre] using Topology.IsInducing.subtypeVal.isCompact_preimage' hB hrange
+
+/-- Every bounded set of archimedean parameters meets `normOneSurface K` inside some coordinate
+box `surfaceBox k`. -/
+theorem exists_subset_surfaceBox_of_isBounded {D : Set (realSpace K)} (hD : IsBounded D) :
+    ∃ k : ℕ, Subtype.val ⁻¹' D ⊆ surfaceBox k := by
+  obtain ⟨C, hC1, hC⟩ := exists_forall_mem_Icc_of_isBounded hD
+  obtain ⟨k, hk⟩ := exists_nat_ge C
+  have hCk : C ≤ k + 1 := hk.trans (le_add_of_nonneg_right zero_le_one)
+  refine ⟨k, fun x hx ↦ mem_surfaceBox.mpr fun w ↦ ?_⟩
+  obtain ⟨h1, h2⟩ := hC x hx x.property w
+  exact ⟨(inv_anti₀ (zero_lt_one.trans_le hC1) hCk).trans h1, h2.trans hCk⟩
+
+/-- Every bounded set `D` of archimedean parameters has preimage on `normOneSurface K` enclosed
+in a compact subset of `normOneSurface K`. -/
+theorem exists_isCompact_superset_preimage {D : Set (realSpace K)} (hD : IsBounded D) :
+    ∃ S : Set (normOneSurface K), IsCompact S ∧ Subtype.val ⁻¹' D ⊆ S :=
+  let ⟨k, hk⟩ := exists_subset_surfaceBox_of_isBounded hD
+  ⟨surfaceBox k, isCompact_surfaceBox k, hk⟩
+
 /-! ### Unit fundamental domains -/
 
 variable (K) in
