@@ -9,7 +9,8 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.Combinatorics.Enumerative.Partition.RankCrank
 public import TauCeti.Combinatorics.Enumerative.Partition.ResidueCount
 
-import Mathlib.Algebra.Ring.GeomSum
+import Mathlib.Algebra.Ring.Regular
+import TauCeti.RingTheory.RootsOfUnity.Orthogonality
 
 /-!
 # Formal character filters for partition statistics
@@ -31,70 +32,40 @@ open Finset PowerSeries LaurentPolynomial
 
 namespace Nat.Partition
 
-private theorem zpow_eq_pow_zmod_val {A : Type*} [Group A] {t : ℕ} [NeZero t]
-    (ζ : A) (hζ : ζ ^ t = 1) (k : ℤ) :
-    ζ ^ k = ζ ^ (k : ZMod t).val := by
-  let a := (k : ZMod t).val
-  have hd : (t : ℤ) ∣ k - a := (ZMod.intCast_zmod_eq_zero_iff_dvd _ _).mp (by
-    simp [a])
-  obtain ⟨l, hl⟩ := hd
-  have hk : k = (a : ℤ) + (t : ℤ) * l := by omega
-  calc
-    ζ ^ k = ζ ^ ((a : ℤ) + (t : ℤ) * l) := congrArg (fun x : ℤ ↦ ζ ^ x) hk
-    _ = _ := by rw [zpow_add, zpow_mul, zpow_natCast, zpow_natCast, hζ, one_zpow, mul_one]
-
 /-- At a unit of period `t`, signed Laurent weights can be grouped into their residue counts. -/
-theorem sum_partitionResidueCount_mul_pow_eq_sum_zpow {S : Type*} [Semiring S] {n t : ℕ}
+theorem sum_residueCount_mul_pow_eq_sum_zpow {S : Type*} [Semiring S] {n t : ℕ}
     [NeZero t] (ζ : Sˣ) (hζ : ζ ^ t = 1) (stat : n.Partition → ℤ) :
-    (∑ r : ZMod t, (partitionResidueCount stat t r : S) * (ζ : S) ^ r.val) =
+    (∑ r : ZMod t, (residueCount stat t r : S) * (ζ : S) ^ r.val) =
       ∑ p : n.Partition, (↑(ζ ^ stat p) : S) := by
   rw [← sum_fiberwise univ (fun p ↦ (stat p : ZMod t))]
   refine sum_congr rfl fun r _ ↦ ?_
-  rw [partitionResidueCount_def, ← nsmul_eq_mul, ← sum_const]
+  rw [residueCount_def, ← nsmul_eq_mul, ← sum_const]
   refine sum_congr rfl fun p hp ↦ ?_
-  rw [zpow_eq_pow_zmod_val ζ hζ, Units.val_pow_eq_pow_val, (mem_filter.1 hp).2]
+  rw [zpow_eq_zpow_emod' (stat p) hζ, ← ZMod.val_intCast, zpow_natCast,
+    Units.val_pow_eq_pow_val, (mem_filter.1 hp).2]
+
+private theorem coeff_map_eval₂_eq_sum_residueCount {S : Type*} [CommSemiring S]
+    {n t : ℕ} [NeZero t] (ζ : Sˣ) (hζ : ζ ^ t = 1) (stat : n.Partition → ℤ)
+    (F : PowerSeries S[T;T⁻¹]) (hF : coeff n F = ∑ p : n.Partition, T (stat p)) :
+    coeff n (map (LaurentPolynomial.eval₂ (RingHom.id S) ζ) F) =
+      ∑ r : ZMod t, (residueCount stat t r : S) * (ζ : S) ^ r.val := by
+  rw [coeff_map, hF, map_sum]
+  simp_rw [LaurentPolynomial.eval₂_T]
+  exact (sum_residueCount_mul_pow_eq_sum_zpow ζ hζ stat).symm
 
 /-- A rank coefficient evaluated at a root of unity only depends on the rank residue counts. -/
-theorem coeff_map_eval₂_rankGenFun_eq_sum_partitionResidueCount {S : Type*} [CommSemiring S]
+theorem coeff_map_eval₂_rankGenFun_eq_sum_residueCount {S : Type*} [CommSemiring S]
     {t : ℕ} [NeZero t] (ζ : Sˣ) (hζ : ζ ^ t = 1) (n : ℕ) :
     coeff n (map (LaurentPolynomial.eval₂ (RingHom.id S) ζ) (rankGenFun S)) =
-      ∑ r : ZMod t, (partitionResidueCount (rank (n := n)) t r : S) * (ζ : S) ^ r.val := by
-  rw [coeff_map, coeff_rankGenFun, map_sum]
-  simp_rw [LaurentPolynomial.eval₂_T]
-  exact (sum_partitionResidueCount_mul_pow_eq_sum_zpow ζ hζ rank).symm
+      ∑ r : ZMod t, (residueCount (rank (n := n)) t r : S) * (ζ : S) ^ r.val :=
+  coeff_map_eval₂_eq_sum_residueCount ζ hζ rank _ (coeff_rankGenFun n)
 
 /-- A crank coefficient evaluated at a root of unity only depends on the crank residue counts. -/
-theorem coeff_map_eval₂_crankGenFun_eq_sum_partitionResidueCount {S : Type*} [CommSemiring S]
+theorem coeff_map_eval₂_crankGenFun_eq_sum_residueCount {S : Type*} [CommSemiring S]
     {t : ℕ} [NeZero t] (ζ : Sˣ) (hζ : ζ ^ t = 1) (n : ℕ) :
     coeff n (map (LaurentPolynomial.eval₂ (RingHom.id S) ζ) (crankGenFun S)) =
-      ∑ r : ZMod t, (partitionResidueCount (crank (n := n)) t r : S) * (ζ : S) ^ r.val := by
-  rw [coeff_map, coeff_crankGenFun, map_sum]
-  simp_rw [LaurentPolynomial.eval₂_T]
-  exact (sum_partitionResidueCount_mul_pow_eq_sum_zpow ζ hζ crank).symm
-
-private theorem sum_zpow_character_eq_indicator {R : Type*} [CommRing R] [NoZeroDivisors R]
-    {t : ℕ} (ζ : Rˣ) (hζ : IsPrimitiveRoot (ζ : R) t) (k : ℤ) :
-    (∑ j ∈ range t, (↑(ζ ^ (k * (j : ℤ))) : R)) =
-      if (k : ZMod t) = 0 then (t : R) else 0 := by
-  simp only [zpow_mul, zpow_natCast, Units.val_pow_eq_pow_val]
-  let x : R := ↑(ζ ^ k)
-  have hζ' := IsPrimitiveRoot.coe_units_iff.mp hζ
-  have hx : x = 1 ↔ (k : ZMod t) = 0 := by
-    rw [ZMod.intCast_zmod_eq_zero_iff_dvd, ← hζ'.zpow_eq_one_iff_dvd]
-    exact ⟨fun h ↦ Units.ext h, fun h ↦ congrArg Units.val h⟩
-  have hperiod : x ^ t = 1 := by
-    have hu : ζ ^ (k * (t : ℤ)) = 1 := (hζ'.zpow_eq_one_iff_dvd _).mpr (dvd_mul_left _ _)
-    simpa only [x, zpow_mul, zpow_natCast, Units.val_pow_eq_pow_val, Units.val_one] using
-      congrArg (fun u : Rˣ ↦ (u : R)) hu
-  by_cases hk : (k : ZMod t) = 0
-  · rw [ite_eq_left hk]
-    change ∑ j ∈ range t, x ^ j = (t : R)
-    simp [hx.mpr hk]
-  · rw [ite_eq_right hk]
-    change ∑ j ∈ range t, x ^ j = 0
-    have h := geom_sum_mul x t
-    rw [hperiod, sub_self] at h
-    exact (_root_.mul_eq_zero.mp h).resolve_right (sub_ne_zero.mpr (mt hx.mp hk))
+      ∑ r : ZMod t, (residueCount (crank (n := n)) t r : S) * (ζ : S) ^ r.val :=
+  coeff_map_eval₂_eq_sum_residueCount ζ hζ crank _ (coeff_crankGenFun n)
 
 private theorem sum_zpow_character_map_eq_indicator {R S : Type*} [CommRing R]
     [NoZeroDivisors R] [Semiring S] (f : R →+* S) {t : ℕ} (ζ : Rˣ)
@@ -106,16 +77,21 @@ private theorem sum_zpow_character_map_eq_indicator {R S : Type*} [CommRing R]
       (↑((Units.map f.toMonoidHom ζ) ^ l) : S) := by
     rw [← map_zpow]
     exact (Units.coe_map f.toMonoidHom _).symm
-  have h := congrArg f (sum_zpow_character_eq_indicator ζ hζ k)
+  have : IsCancelMulZero R := NoZeroDivisors.toIsCancelMulZero
+  have h := hζ.sum_units_zpow_pow_eq k
+  rw [Fin.sum_univ_eq_sum_range] at h
+  simp_rw [← Units.val_pow_eq_pow_val, ← zpow_natCast (ζ ^ k), ← zpow_mul,
+    ← ZMod.intCast_zmod_eq_zero_iff_dvd] at h
+  have h := congrArg f h
   simpa only [map_sum, hc, apply_ite, map_natCast, map_zero] using h
 
 /-- The finite character filter, multiplied by the modulus, for a partition statistic. The root
 of unity may be mapped to any target semiring, where it need no longer be primitive. -/
-theorem partitionResidueCount_characterFilter {R S : Type*} [CommRing R] [NoZeroDivisors R]
+theorem residueCount_characterFilter {R S : Type*} [CommRing R] [NoZeroDivisors R]
     [Semiring S] (f : R →+* S) {n t : ℕ} (ζ : Rˣ)
     (hζ : IsPrimitiveRoot (ζ : R) t) (stat : n.Partition → ℤ) (r : ZMod t) :
     let η := Units.map f.toMonoidHom ζ
-    (t : S) * (partitionResidueCount stat t r : S) =
+    (t : S) * (residueCount stat t r : S) =
       ∑ j ∈ range t, (↑(η ^ (-(r.val : ℤ) * j)) : S) *
         ∑ p : n.Partition, (↑((η ^ j) ^ stat p) : S) := by
   intro η
@@ -126,7 +102,7 @@ theorem partitionResidueCount_characterFilter {R S : Type*} [CommRing R] [NoZero
   classical
   calc
     _ = ∑ p : n.Partition, if (stat p : ZMod t) = r then (t : S) else 0 := by
-      rw [← sum_filter, sum_const, nsmul_eq_mul, partitionResidueCount_def]
+      rw [← sum_filter, sum_const, nsmul_eq_mul, residueCount_def]
       exact Nat.cast_commute _ _
     _ = ∑ p : n.Partition, ∑ j ∈ range t,
         (↑(η ^ ((stat p - r.val) * (j : ℤ))) : S) := by
@@ -141,37 +117,37 @@ theorem partitionResidueCount_characterFilter {R S : Type*} [CommRing R] [NoZero
       rw [← zpow_natCast η j, ← zpow_mul, ← Units.val_mul, ← zpow_add]
       exact congrArg (fun k : ℤ ↦ (↑(η ^ k) : S)) (by ring)
 
-private theorem partitionResidueGenFun_characterFilter_aux {R S : Type*} [CommRing R]
+private theorem residueGenFun_characterFilter_aux {R S : Type*} [CommRing R]
     [NoZeroDivisors R] [CommSemiring S] (f : R →+* S) {t : ℕ} (ζ : Rˣ)
     (hζ : IsPrimitiveRoot (ζ : R) t) (stat : ∀ n : ℕ, n.Partition → ℤ) (r : ZMod t)
     (F : PowerSeries S[T;T⁻¹]) (hF : ∀ n, coeff n F = ∑ p : n.Partition, T (stat n p)) :
     let η := Units.map f.toMonoidHom ζ
-    PowerSeries.C (t : S) * partitionResidueGenFun S stat t r =
+    PowerSeries.C (t : S) * residueGenFun S stat t r =
       ∑ j ∈ range t, PowerSeries.C (↑(η ^ (-(r.val : ℤ) * j)) : S) *
         map (LaurentPolynomial.eval₂ (RingHom.id S) (η ^ j)) F := by
   intro η
   apply PowerSeries.ext
   intro n
-  rw [coeff_C_mul, coeff_partitionResidueGenFun, map_sum]
+  rw [coeff_C_mul, coeff_residueGenFun, map_sum]
   simp_rw [coeff_C_mul, coeff_map, hF, map_sum, LaurentPolynomial.eval₂_T]
-  exact partitionResidueCount_characterFilter f ζ hζ (stat n) r
+  exact residueCount_characterFilter f ζ hζ (stat n) r
 
 /-- The multiplied formal character filter for the rank generating series, with scalar change. -/
 theorem rankGenFun_characterFilter {R S : Type*} [CommRing R] [NoZeroDivisors R] [CommSemiring S]
     (f : R →+* S) {t : ℕ} (ζ : Rˣ) (hζ : IsPrimitiveRoot (ζ : R) t) (r : ZMod t) :
     let η := Units.map f.toMonoidHom ζ
-    PowerSeries.C (t : S) * partitionResidueGenFun S (fun _ ↦ rank) t r =
+    PowerSeries.C (t : S) * residueGenFun S (fun _ ↦ rank) t r =
       ∑ j ∈ range t, PowerSeries.C (↑(η ^ (-(r.val : ℤ) * j)) : S) *
         map (LaurentPolynomial.eval₂ (RingHom.id S) (η ^ j)) (rankGenFun S) :=
-  partitionResidueGenFun_characterFilter_aux f ζ hζ (fun _ ↦ rank) r _ coeff_rankGenFun
+  residueGenFun_characterFilter_aux f ζ hζ (fun _ ↦ rank) r _ coeff_rankGenFun
 
 /-- The multiplied formal character filter for the crank generating series, with scalar change. -/
 theorem crankGenFun_characterFilter {R S : Type*} [CommRing R] [NoZeroDivisors R] [CommSemiring S]
     (f : R →+* S) {t : ℕ} (ζ : Rˣ) (hζ : IsPrimitiveRoot (ζ : R) t) (r : ZMod t) :
     let η := Units.map f.toMonoidHom ζ
-    PowerSeries.C (t : S) * partitionResidueGenFun S (fun _ ↦ crank) t r =
+    PowerSeries.C (t : S) * residueGenFun S (fun _ ↦ crank) t r =
       ∑ j ∈ range t, PowerSeries.C (↑(η ^ (-(r.val : ℤ) * j)) : S) *
         map (LaurentPolynomial.eval₂ (RingHom.id S) (η ^ j)) (crankGenFun S) :=
-  partitionResidueGenFun_characterFilter_aux f ζ hζ (fun _ ↦ crank) r _ coeff_crankGenFun
+  residueGenFun_characterFilter_aux f ζ hζ (fun _ ↦ crank) r _ coeff_crankGenFun
 
 end Nat.Partition

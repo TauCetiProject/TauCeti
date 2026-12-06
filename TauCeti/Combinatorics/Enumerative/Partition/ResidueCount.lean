@@ -29,62 +29,64 @@ open Finset PowerSeries
 namespace Nat.Partition
 
 /-- Count the partitions of `n` on which `stat` equals `r` modulo `t`. -/
-def partitionResidueCount {n : ℕ} (stat : n.Partition → ℤ) (t : ℕ) (r : ZMod t) : ℕ :=
+def residueCount {n : ℕ} (stat : n.Partition → ℤ) (t : ℕ) (r : ZMod t) : ℕ :=
   (univ.filter fun p ↦ (stat p : ZMod t) = r).card
 
-theorem partitionResidueCount_def {n : ℕ} (stat : n.Partition → ℤ) (t : ℕ) (r : ZMod t) :
-    partitionResidueCount stat t r = (univ.filter fun p ↦ (stat p : ZMod t) = r).card := by
+theorem residueCount_def {n : ℕ} (stat : n.Partition → ℤ) (t : ℕ) (r : ZMod t) :
+    residueCount stat t r = (univ.filter fun p ↦ (stat p : ZMod t) = r).card := by
   rfl
 
 /-- At modulus zero the count is the number of partitions with the exact statistic `r`. -/
-theorem partitionResidueCount_modulus_zero {n : ℕ} (stat : n.Partition → ℤ) (r : ℤ) :
-    partitionResidueCount stat 0 (Int.cast (R := ZMod 0) r) =
+theorem residueCount_modulus_zero {n : ℕ} (stat : n.Partition → ℤ) (r : ℤ) :
+    residueCount stat 0 (Int.cast (R := ZMod 0) r) =
       (univ.filter fun p ↦ stat p = r).card := by
-  rw [partitionResidueCount_def]
-  -- ZMod 0 uses the integer carrier and its integer cast is the identity.
-  congr 1
+  simp only [residueCount_def, Int.cast_inj]
 
 /-- At modulus one the only residue count is the total number of partitions. -/
-theorem partitionResidueCount_modulus_one {n : ℕ} (stat : n.Partition → ℤ) (r : ZMod 1) :
-    partitionResidueCount stat 1 r = Fintype.card n.Partition := by
-  rw [partitionResidueCount_def, filter_true_of_mem]
+@[simp]
+theorem residueCount_modulus_one {n : ℕ} (stat : n.Partition → ℤ) (r : ZMod 1) :
+    residueCount stat 1 r = Fintype.card n.Partition := by
+  rw [residueCount_def, filter_true_of_mem]
   · exact Finset.card_univ
   · intro p _
     exact Subsingleton.elim _ _
 
 /-- Summing all residue counts of a finite modulus counts every partition once. -/
-theorem sum_partitionResidueCount {n t : ℕ} [NeZero t] (stat : n.Partition → ℤ) :
-    ∑ r : ZMod t, partitionResidueCount stat t r = Fintype.card n.Partition := by
-  simp only [partitionResidueCount_def, ← Finset.card_univ (α := n.Partition)]
+@[simp]
+theorem sum_residueCount {n t : ℕ} [NeZero t] (stat : n.Partition → ℤ) :
+    ∑ r : ZMod t, residueCount stat t r = Fintype.card n.Partition := by
+  simp only [residueCount_def, ← Finset.card_univ (α := n.Partition)]
   exact (card_eq_sum_card_fiberwise (f := fun p : n.Partition ↦ (stat p : ZMod t))
     (fun _ _ ↦ mem_univ _)).symm
 
 /-- A residue count modulo `t` is the sum of all counts above it modulo a positive multiple
 `u` of `t`. -/
-theorem sum_partitionResidueCount_castHom {n t u : ℕ} [NeZero u] (h : t ∣ u)
+theorem sum_residueCount_castHom {n t u : ℕ} [NeZero u] (h : t ∣ u)
     (stat : n.Partition → ℤ) (r : ZMod t) :
     (∑ s ∈ univ.filter (fun s : ZMod u ↦ ZMod.castHom h (ZMod t) s = r),
-      partitionResidueCount stat u s) = partitionResidueCount stat t r := by
-  simp only [partitionResidueCount_def]
+      residueCount stat u s) = residueCount stat t r := by
+  simp only [residueCount_def]
   rw [sum_card_fiberwise_eq_card_filter _ _ (fun p ↦ (stat p : ZMod u))]
   simp only [mem_filter, mem_univ, true_and, map_intCast]
 
 /-- The generating series of a residue count, with coefficients in a chosen semiring. -/
-def partitionResidueGenFun (R : Type*) [Semiring R] (stat : ∀ n : ℕ, n.Partition → ℤ)
+def residueGenFun (R : Type*) [Semiring R] (stat : ∀ n : ℕ, n.Partition → ℤ)
     (t : ℕ) (r : ZMod t) : PowerSeries R :=
-  PowerSeries.mk fun n ↦ (partitionResidueCount (stat n) t r : R)
+  PowerSeries.mk fun n ↦ (residueCount (stat n) t r : R)
 
 /-- Each coefficient is the cast of the natural residue count. -/
-theorem coeff_partitionResidueGenFun {R : Type*} [Semiring R]
+@[simp]
+theorem coeff_residueGenFun {R : Type*} [Semiring R]
     (stat : ∀ n : ℕ, n.Partition → ℤ) (t : ℕ) (r : ZMod t) (n : ℕ) :
-    coeff n (partitionResidueGenFun R stat t r) = (partitionResidueCount (stat n) t r : R) :=
+    coeff n (residueGenFun R stat t r) = (residueCount (stat n) t r : R) :=
   coeff_mk _ _
 
 /-- Changing the coefficient semiring does not change the underlying residue counts. -/
-theorem map_partitionResidueGenFun {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
+@[simp]
+theorem map_residueGenFun {R S : Type*} [Semiring R] [Semiring S] (f : R →+* S)
     (stat : ∀ n : ℕ, n.Partition → ℤ) (t : ℕ) (r : ZMod t) :
-    map f (partitionResidueGenFun R stat t r) = partitionResidueGenFun S stat t r := by
+    map f (residueGenFun R stat t r) = residueGenFun S stat t r := by
   ext n
-  rw [coeff_map, coeff_partitionResidueGenFun, coeff_partitionResidueGenFun, map_natCast]
+  rw [coeff_map, coeff_residueGenFun, coeff_residueGenFun, map_natCast]
 
 end Nat.Partition
