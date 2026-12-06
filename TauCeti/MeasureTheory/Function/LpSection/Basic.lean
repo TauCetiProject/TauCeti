@@ -382,14 +382,15 @@ variable {ν : Measure B}
 `Lᵖ(E, μ)` to `Lᵖ(E, ν)` along `μ = ν`, as a linear isometric equivalence, as
 `TauCeti.castLpₗᵢ` does for `MeasureTheory.Lp`. It does not move representatives
 (`TauCeti.LpSection.coeFn_castₗᵢ`). -/
-@[expose] def castₗᵢ (h : μ = ν) : LpSection 𝕜 F E p μ ≃ₗᵢ[𝕜] LpSection 𝕜 F E p ν :=
-  h ▸ LinearIsometryEquiv.refl 𝕜 (LpSection 𝕜 F E p μ)
+def castₗᵢ (h : μ = ν) : LpSection 𝕜 F E p μ ≃ₗᵢ[𝕜] LpSection 𝕜 F E p ν :=
+  h.rec (motive := fun m _ ↦ LpSection 𝕜 F E p μ ≃ₗᵢ[𝕜] LpSection 𝕜 F E p m)
+    (LinearIsometryEquiv.refl 𝕜 _)
 
 /-- Transporting along `rfl` is the identity. -/
 @[simp]
 theorem castₗᵢ_refl : castₗᵢ (rfl : μ = μ) = LinearIsometryEquiv.refl 𝕜
     (LpSection 𝕜 F E p μ) :=
-  rfl
+  (rfl)
 
 /-- The inverse of the isometric transport is the transport along the reversed equality. -/
 @[simp]
