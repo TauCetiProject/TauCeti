@@ -107,9 +107,7 @@ theorem fourierMultiplierCLM_toDistr_toBesselPotentialSpace {ι : Type*} (s : Fi
         (toBesselPotentialSpace hp hp_top (k + J) u).toDistr =
       ∑ i ∈ s, c i • (toBesselPotentialSpace hp hp_top k (iteratedLineDerivL k (j i) (m i)
         (toOrderL (Nat.add_le_add_left (hj i) k) u))).toDistr := by
-  have hsymb (i : ι) :
-      (fun ξ : E ↦ (2 * π * I) ^ j i * ∏ l, (inner ℝ ξ (m i l) : ℂ)).HasTemperateGrowth :=
-    (Function.HasTemperateGrowth.const _).fun_mul (.prod _ fun l _ ↦ by fun_prop)
+  have hsymb (i : ι) := hasTemperateGrowth_two_pi_I_pow_mul_prod_inner (m i)
   rw [fourierMultiplierCLM_sum ℂ fun i _ ↦ (Function.HasTemperateGrowth.const _).fun_mul (hsymb i),
     sum_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
@@ -117,8 +115,6 @@ theorem fourierMultiplierCLM_toDistr_toBesselPotentialSpace {ι : Type*} (s : Fi
     ← inclusion_toBesselPotentialSpace_toOrderL, BesselPotentialSpace.toDistr_inclusion,
     ← fourierMultiplierCLM_two_pi_I_pow_mul_prod_inner, ← smul_apply,
     ← fourierMultiplierCLM_smul (hsymb i)]
-  -- The symbol `fun ξ ↦ c i * g ξ` is `c i • g` by the pointwise definition of scalar
-  -- multiplication of functions.
-  rfl
+  simp only [Pi.smul_def, smul_eq_mul]
 
 end TauCeti.Wkp
