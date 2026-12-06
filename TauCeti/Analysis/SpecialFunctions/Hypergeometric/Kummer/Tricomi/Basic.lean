@@ -65,7 +65,8 @@ theorem kummerULog_eq_div_sin (a : ℂ) {b : ℂ} (hb : ∀ n : ℤ, b ≠ n) (w
   rintro ⟨n, rfl⟩
   exact hb n rfl
 
-/-- At integer `b`, Tricomi's function is the parameter derivative of its bracket. -/
+/-- At integer `b = n`, Tricomi's function is `(-1)ⁿ` times the parameter derivative
+of its bracket. -/
 theorem kummerULog_intCast (a w : ℂ) (n : ℤ) :
     kummerULog a n w = (-1) ^ n * deriv (fun b => kummerUBracket a b w) n := by
   rw [kummerULog, ite_eq_left ⟨n, rfl⟩, mul_comm (π : ℂ), cos_int_mul_pi]
