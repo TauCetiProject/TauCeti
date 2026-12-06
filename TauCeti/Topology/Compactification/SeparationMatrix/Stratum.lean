@@ -313,6 +313,21 @@ def separationStratumHomeomorph :
   (separationStratumRangeHomeomorph b).trans
     (Homeomorph.piCongrRight fun _ ↦ separationMatrixHomeomorph.symm)
 
+/-- The family modulo translation recorded on the fibre `m` by
+`TauCeti.separationStratumHomeomorph` is the one whose separation matrix is the restriction of
+the matrix to that fibre. -/
+theorem separationStratumHomeomorph_apply (D : separationStratum b) (m : ι) :
+    separationStratumHomeomorph b D m = separationMatrixHomeomorph.symm
+      ⟨fun i j : {i // b i = m} ↦ D.val i j, restrict_mem_range_separationMatrix D.property m⟩ :=
+  (rfl)
+
+@[simp]
+theorem separationMatrixHomeomorph_separationStratumHomeomorph_apply (D : separationStratum b)
+    (m : ι) :
+    separationMatrixHomeomorph (separationStratumHomeomorph b D m) =
+      ⟨fun i j : {i // b i = m} ↦ D.val i j, restrict_mem_range_separationMatrix D.property m⟩ := by
+  rw [separationStratumHomeomorph_apply, Homeomorph.apply_symm_apply]
+
 @[simp]
 theorem separationStratumHomeomorph_symm_mk (τ : ∀ m, {i // b i = m} → ℝ) :
     (separationStratumHomeomorph b).symm (fun m ↦ Submodule.Quotient.mk (τ m)) =
