@@ -122,7 +122,7 @@ theorem norm_tensorExtension_Lp [Nontrivial (Lp 𝕜 r ν)] (hpr : p ≤ r) (hrq
 
 section Subquotient
 
-variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] (N : Submodule 𝕜 (Lp 𝕜 r ν))
+variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {N : Submodule 𝕜 (Lp 𝕜 r ν)}
   [IsClosed (N : Set (Lp 𝕜 r ν))] {J : X →L[𝕜] Lp 𝕜 r ν ⧸ N} {L : ℝ≥0}
 
 /-- **Extension to subspaces of quotients of `Lʳ`.** For `1 ≤ p ≤ r ≤ q < ∞`, every bounded

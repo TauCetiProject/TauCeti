@@ -16,6 +16,7 @@ import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.Analysis.Normed.Module.Quotient
 import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Indicator
@@ -376,8 +377,7 @@ private theorem norm_tensorToLp_rTensor_le_of_antilipschitz (h : T.HasTensorExte
   calc ‖g‖ ≤ L * ‖J.compLp g‖ := hg
     _ = L * ‖T.tensorExtension Y (J.compLp (Lp.tensorToLp 𝕜 X p μ t))‖ := by
         rw [compLp_tensorToLp, compLp_tensorToLp, h.tensorExtension_tensorToLp,
-          ← LinearMap.comp_apply (LinearMap.lTensor _ _), LinearMap.lTensor_comp_rTensor,
-          ← LinearMap.rTensor_comp_lTensor, LinearMap.comp_apply]
+          LinearMap.lTensor_rTensor_comm]
     _ ≤ L * (‖T.tensorExtension Y‖ * (‖J‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖)) := by
         gcongr
         exact (le_opNorm _ _).trans (by gcongr; exact J.norm_compLp_le _)
@@ -405,6 +405,7 @@ section Quotient
 
 variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (N : Submodule 𝕜 Y) [IsClosed (N : Set Y)]
 
+variable {N} in
 /-- For `p < ∞`, the extension of `T` to `Y` sends classes with values in a closed subspace `N`
 to classes with values in `N`. -/
 theorem HasTensorExtension.tensorExtension_mem_lp (hp : p ≠ ∞) (h : T.HasTensorExtension Y)
@@ -443,7 +444,7 @@ private theorem norm_mkQL_compLp_tensorExtension_le (hp : p ≠ ∞) (h : T.HasT
   have hfH : N.mkQL.compLp (T.tensorExtension Y f) = N.mkQL.compLp (T.tensorExtension Y H) := by
     have hsplit : (f : Lp Y p μ) = H + ((f : Lp Y p μ) - H) := by abel
     rw [hsplit, map_add, compLp_add,
-      (N.mkQL_compLp_eq_zero_iff _).2 (h.tensorExtension_mem_lp N hp hD), add_zero]
+      (N.mkQL_compLp_eq_zero_iff _).2 (h.tensorExtension_mem_lp hp hD), add_zero]
   calc ‖N.mkQL.compLp (T.tensorExtension Y f)‖ = ‖N.mkQL.compLp (T.tensorExtension Y H)‖ := by
         rw [hfH]
     _ ≤ ‖T.tensorExtension Y H‖ :=
@@ -464,13 +465,8 @@ private theorem norm_tensorToLp_rTensor_quotient_le (hp : p ≠ ∞) (h : T.HasT
     obtain ⟨y, rfl⟩ := N.mkQ_surjective v
     exact ⟨y, by simp⟩
   obtain ⟨t', rfl⟩ := LinearMap.lTensor_surjective (Lp 𝕜 p μ) hπ t
-  have hcomm : (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor (Y ⧸ N)
-      ((N.mkQL : Y →ₗ[𝕜] Y ⧸ N).lTensor (Lp 𝕜 p μ) t') =
-      (N.mkQL : Y →ₗ[𝕜] Y ⧸ N).lTensor (Lp 𝕜 q ν)
-        ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor Y t') := by
-    rw [← LinearMap.comp_apply, LinearMap.rTensor_comp_lTensor, ← LinearMap.lTensor_comp_rTensor,
-      LinearMap.comp_apply]
-  rw [hcomm, ← compLp_tensorToLp, ← compLp_tensorToLp, ← h.tensorExtension_tensorToLp]
+  rw [← LinearMap.lTensor_rTensor_comm, ← compLp_tensorToLp, ← compLp_tensorToLp,
+    ← h.tensorExtension_tensorToLp]
   exact norm_mkQL_compLp_tensorExtension_le N hp h _
 
 /-- **Extension to quotients.** For `p < ∞`, if `T` has a tensor extension to `Y`, then it has a
