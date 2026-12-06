@@ -67,8 +67,9 @@ order `8` as a closed instance of everything here.
 * `TauCeti.ClassData.structureConstant`, `TauCeti.ClassData.structureConstantTable`,
   `TauCeti.ClassData.classMultMatrix`: the single-scan structure constants, tabulated, and the
   matrices they assemble.
-* `TauCeti.ClassData.structureConstantTableOfClasses`: the same table, computed from explicitly
-  listed classes by membership tests.
+* `TauCeti.ClassData.structureConstantTableOfClasses`: the class-table counting formula for
+  supplied lists of elements and finite sets, computed by membership tests; on the
+  representatives and classes of class data it is the table of structure constants.
 
 ## Main results
 
@@ -613,12 +614,15 @@ section OfClasses
 -- Decidable equality is what lets the table below test membership in a class directly.
 variable [DecidableEq G]
 
-/-- The table of structure constants computed from a list `reps` of representatives and a list
-`cls` of classes: the entry indexed by `Cᵢ`, `Cⱼ` and `gₖ` counts the `x ∈ Cᵢ` with
-`x⁻¹ * gₖ ∈ Cⱼ`. Membership is tested directly in the given classes, so evaluating the table
-never decides conjugacy. -/
-@[expose] def structureConstantTableOfClasses (reps : List G) (cls : List (Finset G)) :
-    List (List (List ℕ)) :=
+/-- The class-table counting formula for supplied lists `reps` of elements and `cls` of finite
+sets: the entry indexed by `Cᵢ`, `Cⱼ` and `gₖ` counts the `x ∈ Cᵢ` with `x⁻¹ * gₖ ∈ Cⱼ`.
+Membership is tested directly in the given sets, so evaluating the table never decides conjugacy.
+
+When `reps` lists representatives of the conjugacy classes of a finite group and `cls` lists those
+classes in the same order, this is the table of structure constants of the class algebra; for
+class data `d` that is `TauCeti.ClassData.structureConstantTable_eq_ofClasses`. -/
+@[expose] def structureConstantTableOfClasses {α : Type*} [Mul α] [Inv α] [DecidableEq α]
+    (reps : List α) (cls : List (Finset α)) : List (List (List ℕ)) :=
   cls.map fun Ci => cls.map fun Cj => reps.map fun g => (Ci.filter fun x => x⁻¹ * g ∈ Cj).card
 
 /-- **The structure constants, computed from the listed classes.** Together with
