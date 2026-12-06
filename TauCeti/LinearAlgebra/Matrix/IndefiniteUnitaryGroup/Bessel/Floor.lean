@@ -48,6 +48,7 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `H = H_{ϱ+1}` of isometries fixing every `e_a`, `e*_a` and `z`.
 * `TauCeti.splitWeylElement l p T`: the Weyl element `w_p` with `e_a ↦ p_a e*_a` and
   `e*_a ↦ (star p_a)⁻¹ e_a` for `a < l`, fixing the other basis vectors.
+* `TauCeti.splitWeylRatio l p q`: the diagonal of `w_q⁻¹ w_p`.
 * `TauCeti.besselSimpleRootSum γ`: the sum `σ(γ)` of the entries `γ_{f_a, f_{a+1}}`.
 * `Matrix.frameMinor T γ j`: the leading principal minor `δ_j(γ)` of the frame Gram matrix.
 * `TauCeti.besselCongruenceSubgroup ϱ T 𝒪 g`: the subgroup `K_𝒪(g)` of `G_T`.
@@ -78,6 +79,9 @@ the unipotent Bessel group `U = TauCeti.besselU ϱ T` rests on:
   `TauCeti.inv_splitWeylElement_mul_splitWeylElement_succ_mulVec_single_inl`: the quotient of the
   Weyl elements of the first `a` and `a + 1` pairs fixes the floors below `a` and sends `e_a` to
   `p_a e*_a`.
+* `TauCeti.coe_inv_splitWeylElement_mul_splitWeylElement`: the quotient `w_q⁻¹ w_p` of two Weyl
+  elements of the first `l` pairs is diagonal, with entries `p_a / q_a` at `e_a` and
+  `star (q_a / p_a)` at `e*_a` for `a < l`, and `1` elsewhere.
 * `TauCeti.frameMinor_inv_mul_splitWeylElement_mul_mul`: for `u, u' ∈ U`, `σ ∈ H_l` and
   `j ≤ min(l + 1, ϱ)`, `δ_j(u⁻¹ w_p σ u')` is the product of the `p_a`, `a < min(j, l)`, times the
   pivot `σ_{e*_l, e_l}` when `j = l + 1`; `TauCeti.splitWeylElement_mul_apply_inl`: `w_p σ` sends
@@ -128,6 +132,8 @@ dependence of `w_p` on its parameters and the integrality of `w_p` follow the fi
 `New.Filling.frameGram_weylElem_mul`, `New.Filling.leadingMinor_weylElem_mul`,
 `New.Filling.weylElem_congr`, `New.Filling.weylOn_mem_intGL`), as does the triviality of an
 element of `U` fixing every `e*_b`, which is used there.
+The quotient of two Weyl elements follows the file `src/New/Spanning/Frames/Lengths.lean`
+(declarations `New.Floors.weylRatio`, `New.Floors.coe_weylRatio`).
 For the Bruhat decomposition and the Bessel data of a pair of unitary groups compare
 * V. Platonov and A. Rapinchuk, *Algebraic groups and number theory* (1994), §7.1;
 * W. T. Gan, B. H. Gross and D. Prasad, *Symplectic local root numbers, central critical
@@ -661,6 +667,26 @@ theorem splitWeylMatrix_congr {q : Fin ϱ → Rˣ} (h : ∀ a : Fin ϱ, (a : ℕ
     splitWeylMatrix_middle_eStar, splitWeylMatrix_eStar_inl, splitWeylMatrix_eStar_middle,
     splitWeylMatrix_eStar_eStar, diagonal_apply] <;> split_ifs <;> simp_all
 
+omit [DecidableEq μ] in
+/-- The diagonal of the quotient `w_q⁻¹ w_p` of two Weyl matrices of the first `l` pairs: the
+entry at `e_a` is `p_a / q_a` and the entry at `e*_a` is `star (q_a / p_a)` for `a < l`, and every
+other entry is `1`. -/
+def splitWeylRatio (p q : Fin ϱ → Rˣ) : SplitIndex ϱ μ → R :=
+  Sum.elim (fun a ↦ if (a : ℕ) < l then ((p a / q a : Rˣ) : R) else 1)
+    (Sum.elim (fun _ ↦ 1) fun a ↦ if (a : ℕ) < l then star ((q a / p a : Rˣ) : R) else 1)
+
+omit [DecidableEq μ] in
+@[simp] lemma splitWeylRatio_inl (q : Fin ϱ → Rˣ) (a : Fin ϱ) :
+    splitWeylRatio (μ := μ) l p q (.inl a) = if (a : ℕ) < l then ((p a / q a : Rˣ) : R) else 1 :=
+  (rfl)
+omit [DecidableEq μ] in
+@[simp] lemma splitWeylRatio_middle (q : Fin ϱ → Rˣ) (i : μ) :
+    splitWeylRatio l p q (.inr (.inl i)) = 1 := (rfl)
+omit [DecidableEq μ] in
+@[simp] lemma splitWeylRatio_eStar (q : Fin ϱ → Rˣ) (a : Fin ϱ) :
+    splitWeylRatio (μ := μ) l p q (.inr (.inr a)) =
+      if (a : ℕ) < l then star ((q a / p a : Rˣ) : R) else 1 := (rfl)
+
 variable [Fintype μ]
 
 /-- For a subring `𝒪` stable under `star`, the Weyl matrix of the first `l` pairs has entries in
@@ -751,6 +777,21 @@ theorem star_splitWeylMatrix_mul_splitGram_mul_splitWeylMatrix (T : Matrix μ μ
     by_cases ha : (a : ℕ) < l <;> rcases k with b | j | b <;>
       simp [ha, diagonal_apply, Matrix.one_apply]
 
+/-- The quotient `w_q⁻¹ w_p` of two Weyl matrices of the first `l` pairs is diagonal: `w_p` sends
+`e_a` to `p_a e*_a` and `w_q⁻¹` sends `e*_a` back to `q_a⁻¹ e_a`, and similarly for `e*_a`. -/
+theorem splitWeylMatrix_star_mul_splitWeylMatrix (q : Fin ϱ → Rˣ) :
+    splitWeylMatrix (μ := μ) ϱ l (star q) * splitWeylMatrix ϱ l p =
+      diagonal (splitWeylRatio l p q) := by
+  ext (a | i | a) k
+  · rw [splitWeylMatrix_mul_apply_inl]
+    by_cases ha : (a : ℕ) < l <;> rcases k with b | j | b <;>
+      simp [ha, diagonal_apply, div_eq_inv_mul]
+  · rw [splitWeylMatrix_mul_apply_middle]
+    rcases k with b | j | b <;> simp [diagonal_apply, Matrix.one_apply]
+  · rw [splitWeylMatrix_mul_apply_eStar]
+    by_cases ha : (a : ℕ) < l <;> rcases k with b | j | b <;>
+      simp [ha, diagonal_apply, div_eq_mul_inv]
+
 variable (T : Matrix μ μ R)
 
 /-- The **Weyl element** `w_p` of the first `l` hyperbolic pairs: the isometry with
@@ -774,6 +815,16 @@ theorem splitWeylElement_inv : (splitWeylElement l p T)⁻¹ = splitWeylElement 
   inv_eq_of_mul_eq_one_right <| Subtype.ext <| Units.ext <| by
     simpa only [Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement, Subgroup.coe_one,
       Units.val_one] using splitWeylMatrix_mul_splitWeylMatrix_star l p
+
+/-- The quotient `w_q⁻¹ w_p` of two Weyl elements of the first `l` hyperbolic pairs is the
+diagonal isometry with entries `p_a / q_a` at `e_a` and `star (q_a / p_a)` at `e*_a` for `a < l`,
+and `1` elsewhere. -/
+theorem coe_inv_splitWeylElement_mul_splitWeylElement (q : Fin ϱ → Rˣ) :
+    ((((splitWeylElement l q T)⁻¹ * splitWeylElement l p T : unitaryGroupOf (splitGram ϱ T)) :
+        GL (SplitIndex ϱ μ) R) : Matrix (SplitIndex ϱ μ) (SplitIndex ϱ μ) R) =
+      diagonal (splitWeylRatio l p q) := by
+  rw [splitWeylElement_inv, Subgroup.coe_mul, Units.val_mul, coe_splitWeylElement,
+    coe_splitWeylElement, splitWeylMatrix_star_mul_splitWeylMatrix]
 
 end Weyl
 

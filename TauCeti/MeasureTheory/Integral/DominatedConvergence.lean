@@ -29,7 +29,9 @@ depends continuously on `x ∈ s` as soon as `f` is jointly continuous on `s ×�
 at boundary points of `s` (such as the endpoints of a closed interval), where Mathlib's
 `intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'` would require continuity
 on the whole space. Finally, an almost-everywhere pointwise sum of integrable functions whose
-integrated norms are summable is integrable.
+integrated norms are summable is integrable, and the integrals of a series whose partial sums
+of norms are dominated, paired with a field of continuous linear maps, sum to the integral of
+the paired sum.
 
 ## Main declarations
 
@@ -67,8 +69,12 @@ integrated norms are summable is integrable.
   shells `{0 < w < η k}` tend to `0` as `η k` tends to `0`.
 * `TauCeti.integrable_of_hasSum_of_summable_integral_norm`: an a.e. pointwise sum of integrable
   functions whose integrated norms are summable is integrable.
+* `MeasureTheory.aestronglyMeasurable_of_ae_hasSum`: an a.e. sum of countably many
+  a.e.-strongly measurable functions is a.e.-strongly measurable.
 * `TauCeti.hasSum_integral_of_dominated_partialSums`: dominated convergence for countable
   `HasSum` series of Bochner integrals under a uniform integrable bound on finite partial sums.
+* `MeasureTheory.hasSum_integral_apply_of_ae_hasSum`: if the partial sums of `‖fᵢ‖` are bounded
+  by `G` and `‖φ‖ G` is integrable, the integrals `∫ φ(x) (fᵢ(x)) dμ` sum to `∫ φ(x) (F(x)) dμ`.
 * `TendstoUniformlyOn.tendsto_intervalIntegral_comp`: if `F i → f` uniformly on `[[a, b]]`, then
   `∫ g(t, F i t) dt → ∫ g(t, f t) dt` over `a..b` for every jointly continuous `g`.
 -/
@@ -94,6 +100,14 @@ theorem aestronglyMeasurable_of_tendsto_ae_of_eventually {ι β : Type*} [Topolo
   filter_upwards [lim] with x hx
   exact hx.comp (hu.comp (tendsto_add_atTop_nat N))
 
+/-- The almost everywhere sum of a countable family of almost everywhere strongly measurable
+functions is almost everywhere strongly measurable. -/
+theorem _root_.MeasureTheory.aestronglyMeasurable_of_ae_hasSum {ι E : Type*} [Countable ι]
+    [NormedAddCommGroup E] {f : ι → α → E} {F : α → E} (hf : ∀ i, AEStronglyMeasurable (f i) μ)
+    (hF : ∀ᵐ x ∂μ, HasSum (fun i ↦ f i x) (F x)) : AEStronglyMeasurable F μ :=
+  aestronglyMeasurable_of_tendsto_ae atTop
+    (fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun i _ ↦ hf i) hF
+
 /-- **Integrability of an a.e. series.** If the integrals of the norms of integrable functions
 `G n` are summable and `g x` is the sum of the `G n x` for almost every `x`, then `g` is
 integrable. Mathlib's `MeasureTheory.hasSum_integral_of_summable_integral_norm` computes the
@@ -105,9 +119,7 @@ theorem integrable_of_hasSum_of_summable_integral_norm {E : Type*} [NormedAddCom
     (hsum : Summable fun n ↦ ∫ x, ‖G n x‖ ∂μ) (hg : ∀ᵐ x ∂μ, HasSum (fun n ↦ G n x) (g x)) :
     Integrable g μ := by
   have hmeas : AEStronglyMeasurable g μ :=
-    aestronglyMeasurable_of_tendsto_ae atTop
-      (fun N ↦ (integrable_finsetSum (Finset.range N) fun n _ ↦ hG n).aestronglyMeasurable)
-      (hg.mono fun x hx ↦ hx.tendsto_sum_nat)
+    aestronglyMeasurable_of_ae_hasSum (fun n ↦ (hG n).aestronglyMeasurable) hg
   have hle : ∀ᵐ x ∂μ, ‖g x‖ₑ ≤ ∑' n, ‖G n x‖ₑ := by
     filter_upwards [hg] with x hx
     rw [← hx.tsum_eq]
@@ -139,6 +151,28 @@ theorem hasSum_integral_of_dominated_partialSums {ι E : Type*} [Countable ι]
       (.of_forall fun s ↦ Finset.aestronglyMeasurable_fun_sum s fun a _ ↦ hmeas a)
       (.of_forall hbound) hg hlim
   exact htend.congr fun s ↦ integral_finsetSum s fun a _ ↦ hint a
+
+/-- **Paired integrals of a dominated series.** Let the partial sums of norms of a countable
+family `fᵢ` be bounded by `G`, with almost everywhere sum `F`. For every almost everywhere strongly
+measurable field `φ` of continuous linear maps such that `‖φ‖ G` is integrable, the integrals
+`∫ φ(x) (fᵢ(x)) dμ` have sum `∫ φ(x) (F(x)) dμ`. -/
+theorem _root_.MeasureTheory.hasSum_integral_apply_of_ae_hasSum {ι 𝕜 E Z : Type*} [Countable ι]
+    [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E] [NormedAddCommGroup Z]
+    [NormedSpace 𝕜 Z] [NormedSpace ℝ Z] {f : ι → α → E} {G : α → ℝ} {F : α → E}
+    (hf : ∀ i, AEStronglyMeasurable (f i) μ)
+    (hfG : ∀ᵐ x ∂μ, ∀ s : Finset ι, ∑ i ∈ s, ‖f i x‖ ≤ G x)
+    (hF : ∀ᵐ x ∂μ, HasSum (fun i ↦ f i x) (F x)) {φ : α → E →L[𝕜] Z}
+    (hφ : AEStronglyMeasurable φ μ) (hφG : Integrable (fun x ↦ ‖φ x‖ * G x) μ) :
+    HasSum (fun i ↦ ∫ x, φ x (f i x) ∂μ) (∫ x, φ x (F x) ∂μ) := by
+  refine hasSum_integral_of_dominated_partialSums
+    (fun i ↦ (ContinuousLinearMap.id 𝕜 (E →L[𝕜] Z)).aestronglyMeasurable_comp₂ hφ (hf i)) hφG
+    (fun s ↦ ?_) (hF.mono fun x hx ↦ (φ x).hasSum hx)
+  filter_upwards [hfG] with x hx
+  calc ‖∑ i ∈ s, φ x (f i x)‖ ≤ ∑ i ∈ s, ‖φ x (f i x)‖ := norm_sum_le _ _
+    _ ≤ ∑ i ∈ s, ‖φ x‖ * ‖f i x‖ := Finset.sum_le_sum fun i _ ↦ (φ x).le_opNorm _
+    _ ≤ ‖φ x‖ * G x := by
+        rw [← Finset.mul_sum]
+        exact mul_le_mul_of_nonneg_left (hx s) (norm_nonneg _)
 
 /-- **Dominated convergence away from one point.** Suppose `K i` is eventually a.e.-strongly
 measurable, and `K i` is eventually dominated by `K₀` and converges to it away from a point

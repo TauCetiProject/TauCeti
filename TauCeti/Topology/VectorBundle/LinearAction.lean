@@ -46,6 +46,8 @@ isometric (`TauCeti.Topology.VectorBundle.Riemannian.HaarAverage`).
   equal points of the base agree, as points of the total space.
 * `TauCeti.LinearBundleAction.continuous_inv_smul`: the map `(g, y) ↦ g⁻¹ • y` on the base is
   continuous.
+* `TauCeti.LinearBundleAction.continuousSMul`: when inversion on `G` is continuous, so is the action
+  on the base.
 * `TauCeti.LinearBundleAction.isContinuousBundleMap`: the fibre maps of each element are continuous
   in charts.
 
@@ -204,6 +206,12 @@ theorem continuous_inv_smul : Continuous fun q : G × M ↦ q.1⁻¹ • q.2 :=
   (FiberBundle.continuous_proj F E).comp <| Φ.continuous_symm.comp <|
     continuous_fst.prodMk
       ((Trivialization.continuous_zeroSection 𝕜 (F := F) (E := E)).comp continuous_snd)
+
+include Φ in
+/-- When inversion on `G` is continuous, the action of `G` on the base is continuous. -/
+theorem continuousSMul [ContinuousInv G] : ContinuousSMul G M :=
+  ⟨(Φ.continuous_inv_smul.comp (continuous_fst.inv.prodMk continuous_snd)).congr fun q ↦ by
+    simp⟩
 
 /-- The fibre maps `Φ g y : E (g⁻¹ • y) → E y` of an element `g` are continuous in charts. -/
 theorem isContinuousBundleMap (g : G) :
