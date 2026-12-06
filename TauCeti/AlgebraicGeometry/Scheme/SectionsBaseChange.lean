@@ -31,7 +31,9 @@ square of commutative rings and as `IsBaseChange` for the linear map above.
 * `TauCeti.AlgebraicGeometry.baseRingToStructurePresheaf_app_comp_appLE_of_isPullback`: pulling
   back sections along `g` commutes with the base-ring maps.
 * `TauCeti.AlgebraicGeometry.appTop_baseRingToGlobalSections_of_isPullback`: the same on global
-  sections, for the base-ring maps to global functions.
+  sections, for the base-ring maps to global functions;
+  `AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections` is the trivial case of a morphism
+  over `Spec R`.
 * `TauCeti.AlgebraicGeometry.isPushout_baseRingToStructurePresheaf_app_of_flat`: flat base change
   for sections of the structure sheaf, as a pushout square of commutative rings.
 * `TauCeti.AlgebraicGeometry.sectionsBaseChange`: pulling back sections along `g`, as an `R`-linear
@@ -55,6 +57,16 @@ open CategoryTheory Limits AlgebraicGeometry Opposite
 universe u
 
 namespace TauCeti.AlgebraicGeometry
+
+/-- A morphism `f : X ⟶ Y` over `Spec R` carries the action of `R` on global functions of `Y` to
+that on `X`: this is the trivial base change, along the identity of `R`. -/
+lemma _root_.AlgebraicGeometry.Scheme.Hom.appTop_baseRingToGlobalSections {R : Type u}
+    [CommRing R] {X Y : Scheme.{u}} [X.Over (Spec (.of R))] [Y.Over (Spec (.of R))]
+    (f : X ⟶ Y) [f.IsOver (Spec (.of R))] (r : R) :
+    f.appTop (Scheme.Modules.baseRingToGlobalSections R Y r) =
+      Scheme.Modules.baseRingToGlobalSections R X r := by
+  rw [Scheme.Modules.baseRingToGlobalSections_apply, Scheme.Modules.baseRingToGlobalSections_apply,
+    ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, HomIsOver.comp_over]
 
 section
 

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Modules.Differentials.LogCanonical
 public import TauCeti.AlgebraicGeometry.LineBundle.NonvanishingLocus
 public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 public import TauCeti.AlgebraicGeometry.Modules.Sheaf
+import TauCeti.AlgebraicGeometry.Scheme.SectionsBaseChange
 
 /-!
 # Pluriforms with poles along an effective Cartier divisor
@@ -33,7 +34,7 @@ These modules carry the operations needed to compare the plurigenera of differen
 * pluriforms pull back along every morphism `f : X ⟶ Y` over `Spec R` whose cotangent map is an
   isomorphism, such as an open immersion or an isomorphism, once `f⁻¹ E` is effective Cartier
   (`pluriformPullback`). The nonvanishing locus of a pulled-back pluriform is the preimage
-  (`nonvanishingLocus_pluriformPullback`), so pullback is injective when `f` has dense image and
+  (`nonvanishingLocus_pluriformPullback`), so pullback is injective when `f` is dominant and
   `Y` is reduced (`injective_pluriformPullback`), and bijective when `f` is an isomorphism
   (`pluriformPullbackEquivOfIsIso`).
 
@@ -44,7 +45,7 @@ Cartier divisor it is just this vanishing condition on the twisted plurigenera. 
 excluded: the constant function `1` is a nonzero `0`-pluriform on every nonempty scheme
 (`nontrivial_pluriformSections_zero`). The condition is invariant under isomorphisms of pairs
 (`negLogKodaira_iff_of_isIso`), passes from a dense open to the whole of a reduced scheme
-(`NegLogKodaira.of_denseRange`), and fails on a nonempty scheme whose twisted canonical line is
+(`NegLogKodaira.of_isDominant`), and fails on a nonempty scheme whose twisted canonical line is
 trivial (`not_negLogKodaira_of_mk_logCanonical_eq_one`); classically this is the case for an
 elliptic curve with empty boundary and for the projective line with boundary `{0, ∞}`.
 
@@ -94,6 +95,16 @@ def pluriformSectionsZeroEquiv : pluriformSections R X hE 0 ≃ₗ[Γ(X, ⊤)] �
   -- The monoidal unit of `X.Modules` is the structure sheaf `SheafOfModules.unit`, whose module
   -- of sections over `⊤` is `Γ(X, ⊤)` acting on itself.
   LinearEquiv.refl _ _
+
+/-- `pluriformSectionsZeroEquiv` is the identity on underlying sections. -/
+lemma pluriformSectionsZeroEquiv_apply (s : pluriformSections R X hE 0) :
+    pluriformSectionsZeroEquiv R X hE s = s :=
+  (rfl)
+
+/-- The inverse of `pluriformSectionsZeroEquiv` is the identity on underlying sections. -/
+lemma pluriformSectionsZeroEquiv_symm_apply (r : Γ(X, ⊤)) :
+    (pluriformSectionsZeroEquiv R X hE).symm r = r :=
+  (rfl)
 
 /-- A nonempty scheme has a nonzero pluriform of degree zero, the constant function `1`. -/
 instance nontrivial_pluriformSections_zero [Nonempty X] :
@@ -153,7 +164,9 @@ function. -/
 lemma pluriformMul_pluriformSectionsZeroEquiv_symm {n : ℕ} (r : Γ(X, ⊤))
     (t : pluriformSections R X hE n) :
     pluriformMul R X hE 0 n ((pluriformSectionsZeroEquiv R X hE).symm r) t = r • t := by
-  rw [pluriformMul_apply, TauCeti.tensorPowAddIso_zero]
+  rw [pluriformMul_apply, pluriformSectionsZeroEquiv_symm_apply, TauCeti.tensorPowAddIso_zero]
+  -- The zeroth tensor power `TauCeti.tensorPow ω 0` is the monoidal unit by definition, so `r`
+  -- is a section of `𝟙_ X.Modules` and the left unitor applies.
   exact leftUnitor_hom_app_tmulRight r t
 
 /-- **The product vanishes nowhere exactly where both factors vanish nowhere.** -/
@@ -167,15 +180,13 @@ theorem nonvanishingLocus_pluriformMul {m n : ℕ} (s : pluriformSections R X hE
   rw [pluriformMul_apply, nonvanishingLocus_hom_app, nonvanishingLocus_tmulRight]
 
 /-- **Pluriforms on a reduced irreducible scheme have no zero divisors**: the product of two
-nonzero pluriforms is nonzero, because their nonvanishing loci are nonempty opens of an
-irreducible space. -/
+nonzero pluriforms is nonzero, as for sections of any invertible sheaves (`tmulRight_ne_zero`). -/
 theorem pluriformMul_ne_zero [IsReduced X] [IrreducibleSpace X] {m n : ℕ}
     {s : pluriformSections R X hE m} {t : pluriformSections R X hE n} (hs : s ≠ 0) (ht : t ≠ 0) :
     pluriformMul R X hE m n s t ≠ 0 := by
-  rw [Ne, ← nonvanishingLocus_eq_bot_iff, nonvanishingLocus_pluriformMul, ← Ne,
-    Opens.ne_bot_iff_nonempty]
-  rw [Ne, ← nonvanishingLocus_eq_bot_iff, ← Ne, Opens.ne_bot_iff_nonempty] at hs ht
-  exact nonempty_preirreducible_inter (Opens.isOpen _) (Opens.isOpen _) hs ht
+  rw [pluriformMul_apply, Ne, ← nonvanishingLocus_eq_bot_iff, nonvanishingLocus_hom_app,
+    nonvanishingLocus_eq_bot_iff]
+  exact tmulRight_ne_zero hs ht
 
 end Sections
 
@@ -218,8 +229,7 @@ def pluriformPullback (m : ℕ) :
     -- image of `⊤` is `⊤`.
     have h : f.appLE ⊤ ⊤ f.preimage_top.ge = f.appTop := f.appLE_eq_app
     congr 1
-    rw [h, baseRingToGlobalSections_apply, baseRingToGlobalSections_apply,
-      ← CommRingCat.comp_apply, ← Scheme.Hom.comp_appTop, HomIsOver.comp_over]
+    rw [h, f.appTop_baseRingToGlobalSections]
 
 /-- The pullback of a pluriform is its pullback as a section, transported by
 `pullbackTensorPowLogCanonicalIso`. -/
@@ -240,22 +250,16 @@ theorem nonvanishingLocus_pluriformPullback {m : ℕ} (s : pluriformSections R Y
   rw [pluriformPullback_apply, nonvanishingLocus_hom_app,
     Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
 
-/-- **Pullback to a dense open is injective.** If `f` has dense image and `Y` is reduced, a nonzero
-pluriform on `Y` pulls back to a nonzero pluriform on `X`: its nonvanishing locus is a nonempty
-open of `Y`, which meets the image of `f`. In particular, on a reduced irreducible scheme,
-restriction of pluriforms to a nonempty open subscheme is injective. -/
-theorem injective_pluriformPullback [IsReduced Y] (hf : DenseRange f.base) (m : ℕ) :
+/-- **Pullback to a dense open is injective.** If `f` is dominant and `Y` is reduced, a nonzero
+pluriform on `Y` pulls back to a nonzero pluriform on `X`, as for sections of any invertible sheaf
+(`Scheme.Hom.pullbackSections_injective_of_isDominant`). In particular, on a reduced irreducible
+scheme, restriction of pluriforms to a nonempty open subscheme is injective. -/
+theorem injective_pluriformPullback [IsReduced Y] [IsDominant f] (m : ℕ) :
     Function.Injective (pluriformPullback R f hE hE' m) := by
-  refine (injective_iff_map_eq_zero _).mpr fun s hs ↦ ?_
-  rw [← nonvanishingLocus_eq_bot_iff]
-  by_contra h
-  obtain ⟨y, hy⟩ := Opens.ne_bot_iff_nonempty _ |>.mp h
-  obtain ⟨x, hx⟩ := hf.exists_mem_open (Opens.isOpen _) ⟨y, hy⟩
-  have hx' : x ∈ (TauCeti.tensorPow (logCanonical R X hE').obj m).nonvanishingLocus
-      (pluriformPullback R f hE hE' m s) := by
-    rwa [nonvanishingLocus_pluriformPullback]
-  rw [hs, nonvanishingLocus_zero] at hx'
-  exact hx'
+  refine (ConcreteCategory.bijective_of_isIso
+    ((pullbackTensorPowLogCanonicalIso R f hE hE' m).hom.app ⊤)).injective.comp ?_
+  rw [funext (f.pullbackSectionsLE_top _)]
+  exact f.pullbackSections_injective_of_isDominant ⊤
 
 /-- **Pullback along an isomorphism is bijective.** An isomorphism is an open immersion onto the
 whole target, over which pulling back sections is bijective. -/
@@ -346,11 +350,11 @@ variable {Y : Scheme.{u}} [Y.Over (Spec (.of R))] [Smooth (Y ↘ Spec (.of R))]
   {D : Y.IdealSheafData} (hD : D.IsEffectiveCartier) (hD' : (D.comap f).IsEffectiveCartier)
 
 /-- **`NegLogKodaira` passes from a dense open.** If `f : X ⟶ Y` has invertible cotangent map and
-dense image, `Y` is reduced, and `(X, f⁻¹ D)` satisfies `NegLogKodaira`, then so does `(Y, D)`:
+is dominant, `Y` is reduced, and `(X, f⁻¹ D)` satisfies `NegLogKodaira`, then so does `(Y, D)`:
 pullback of pluriforms is injective. -/
-theorem NegLogKodaira.of_denseRange [IsReduced Y] (hf : DenseRange f.base)
+theorem NegLogKodaira.of_isDominant [IsReduced Y] [IsDominant f]
     (h : NegLogKodaira R X hD') : NegLogKodaira R Y hD :=
-  fun m hm s ↦ injective_pluriformPullback R f hD hD' hf m <| by
+  fun m hm s ↦ injective_pluriformPullback R f hD hD' m <| by
     rw [h.eq_zero hm (pluriformPullback R f hD hD' m s), map_zero]
 
 /-- **`NegLogKodaira` is invariant under isomorphisms of pairs.** -/
