@@ -241,6 +241,18 @@ theorem sqrt_cylindricalWeight_positiveEndChart_pos (q : Puncture) (ζ : ℝ × 
   exact Real.sqrt_pos.2 ((inv_pos.2 (pow_pos hd 2)).trans_le
     (inv_norm_sub_endCenter_sq_le_cylindricalWeight q _))
 
+/-- **The cylindrical weight on an end chart, from above.** On the part `s ≥ 0` of the positive
+end chart `φ'_q`, the cylindrical weight at `φ'_q(ζ)` times the square of the conformal scale of
+`φ'_q` at `ζ` is at most `20π²`: there the conformal metric `ρ |dw|²` is at most `20π²` times the
+cylindrical metric `ds² + dt²` of the end. -/
+theorem cylindricalWeight_positiveEndChart_mul_sq_positiveEndChartScale_le (q : Puncture)
+    {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
+    cylindricalWeight (positiveEndChart q ζ) * positiveEndChartScale q ζ ^ 2 ≤ 20 * π ^ 2 := by
+  have h := (cylindricalWeight_endChart_mul_det_fderiv_mem_Icc q (z := q.endSign • ζ)
+    (by simpa [← mul_assoc] using hζ)).2
+  rwa [det_fderiv_endChart, ← positiveEndChart_apply, ← det_fderiv_positiveEndChart,
+    ← sq_positiveEndChartScale] at h
+
 /-- **The cylindrical weight under a horizontal translation.** Far from the punctures, at
 `|w| ≥ 4`, translating by `c ∈ [0, 1]` changes the cylindrical weight `ρ` of the pair of pants by
 at most a factor `8`: `ρ(w + c) ≤ 8 ρ(w)`. -/
