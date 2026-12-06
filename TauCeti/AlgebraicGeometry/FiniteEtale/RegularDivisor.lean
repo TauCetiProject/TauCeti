@@ -113,9 +113,7 @@ private theorem isTorsionFree_localization [IsNoetherianRing R] [Module.Finite R
           (mt Ideal.mem_comap.mp ((PrimeSpectrum.mem_basicOpen _ _).mp hq)))
   have hf : f ∈ nonZeroDivisors Sp :=
     IsLocalization.nonZeroDivisors_le_comap (Algebra.algebraMapSubmonoid S p.primeCompl) Sp haS
-  let g := IsScalarTower.toAlgHom Rp Sp (Localization.Away f)
-  exact Function.Injective.moduleIsTorsionFree g
-    (IsLocalization.injective _ (Submonoid.powers_le.mpr hf)) (map_smul g)
+  exact .of_flat_localization (Submonoid.powers_le.mpr hf)
 
 /-- If `S` is integral over `R` and its local rings at the primes containing `a` are normal
 domains, then so are the local rings of `S_p` at its maximal ideals, for a prime `p` containing
@@ -194,7 +192,7 @@ private theorem etale_localization (h : IsUnramifiedAlong R S a) (p : Ideal R) [
       (Ideal.one_le_height_span_singleton_of_mem_nonZeroDivisors ha).trans
         (Ideal.height_mono ((Ideal.span_singleton_le_iff_mem _).mpr hap))
   have hRp : ¬IsField (Localization.AtPrime p) :=
-    fun h ↦ absurd (ringKrullDim_eq_zero_of_isField h ▸ hdim) (by decide)
+    fun h ↦ by norm_num [ringKrullDim_eq_zero_of_isField h] at hdim
   have := isTorsionFree_localization p haS
   -- Purity holds for the regular local rings of `R_p` of dimension at least two.
   have hpurity (𝔮 : Ideal (Localization.AtPrime p)) [𝔮.IsPrime] (h𝔮 : 2 ≤ 𝔮.height) :
