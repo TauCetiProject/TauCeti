@@ -27,10 +27,10 @@ smooth fibre metrics. The external tensor product `V ⊠ W` over `M × N` carrie
 * **Pure tensors are dense.** The finite sums of the sections `(x, y) ↦ s x ⊗ t y`, for smooth
   sections `s` of `V` and `t` of `W`, are dense in `H¹(V ⊠ W)`
   (`CovariantDerivative.SobolevH1.dense_span_ofSmooth_externalTensor`).
-* **Products of eigensections.** For metric connections, the external tensor product `u ⊗ v` of
-  weak eigensections of `∇*∇` with eigenvalues `μ` and `ν` is a weak eigensection of `∇*∇` on
-  `V ⊠ W` with eigenvalue `μ + ν`: `Q(u ⊗ v, z) = (μ + ν) ⟪[u ⊗ v], [z]⟫` for every
-  `z ∈ H¹(V ⊠ W)`, where `Q` is the energy form
+* **Products of eigensections.** The external tensor product `u ⊗ v` of weak eigensections of
+  `∇*∇` with eigenvalues `μ` and `ν` is a weak eigensection of `∇*∇` on `V ⊠ W` with eigenvalue
+  `μ + ν`: `Q(u ⊗ v, z) = (μ + ν) ⟪[u ⊗ v], [z]⟫` for every `z ∈ H¹(V ⊠ W)`, where `Q` is the
+  energy form
   (`CovariantDerivative.SobolevH1.energyForm_externalTensor_eq_add_mul_inner`).
 * **`H¹(V ⊠ W)` lies in the intersection of two tensor products.** Identify `L²(V ⊠ W)` with the
   completed Hilbert tensor product `L²(V) ⊗̂ L²(W)` through the unitary `U` sending `s ⊗ t` to

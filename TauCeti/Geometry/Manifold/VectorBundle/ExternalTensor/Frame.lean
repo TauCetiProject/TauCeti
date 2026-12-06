@@ -75,18 +75,16 @@ theorem exists_forall_eq_sum_smul_externalTensor :
     (F := G) (V := W)
   refine ⟨n₁, n₂, s, t, fun ζ ↦ ?_⟩
   -- The coefficients `fₖₗ = ⟪sₖ ⊗ tₗ, ζ⟫`.
-  let f : Fin n₁ × Fin n₂ → C^∞⟮I.prod J, M × N; ℝ⟯ := fun q ↦
-    ⟨fun p ↦ ⟪(s q.1).externalTensor (t q.2) p, ζ p⟫_ℝ,
-      ((s q.1).externalTensor (t q.2)).contMDiff.inner_bundle ζ.contMDiff⟩
-  refine ⟨f, ContMDiffSection.ext fun p ↦ ?_⟩
+  refine ⟨fun q ↦ ContMDiffSection.innerSection ((s q.1).externalTensor (t q.2)) ζ,
+    ContMDiffSection.ext fun p ↦ ?_⟩
   rw [ContMDiffSection.coe_sum, Finset.sum_apply]
   -- In the fibre over `p`, the tensors `sₖ ⊗ tₗ` of the two Parseval frames are a Parseval frame.
   refine (TensorProduct.sum_inner_tmul_smul_tmul (s := fun k ↦ s k p.1) (t := fun l ↦ t l p.2)
     (hs p.1 (Set.mem_univ _)) (ht p.2 (Set.mem_univ _)) (ζ p)).symm.trans
     (Finset.sum_congr rfl fun q _ ↦ ?_)
-  rw [ContMDiffSection.smul_apply (𝕜 := ℝ) (f q), ContMDiffSection.externalTensor_apply]
-  simp only [f, ContMDiffMap.coeFn_mk, ContMDiffSection.externalTensor_apply]
+  rw [ContMDiffSection.smul_apply (𝕜 := ℝ), ContMDiffSection.innerSection_apply, real_inner_comm,
+    ContMDiffSection.externalTensor_apply]
   -- The two sides differ only in how the instances on the fibre are unfolded.
-  congr 1
+  rfl
 
 end TauCeti
