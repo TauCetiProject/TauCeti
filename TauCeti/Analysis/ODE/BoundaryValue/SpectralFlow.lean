@@ -52,7 +52,9 @@ spectral flow `TauCeti.domainSpectralFlow ι B a b`. This file computes it from 
   `B x = c ι x`
   (`ContinuousLinearMap.countable_setOf_exists_ne_zero_apply_eq_ofReal_smul`).
 * **The kernel.** The kernel of `B` consists of the classical solutions `t ↦ Ψ(t) v` of `w' = S w`
-  with `v ∈ F₀` and `Ψ(1) v ∈ F₁` (`TauCeti.PathSobolev.kerCompLpLCompBoundaryValueOperatorEquiv`).
+  with `v ∈ F₀` and `Ψ(1) v ∈ F₁` (`TauCeti.PathSobolev.kerCompLpLCompBoundaryValueOperatorEquiv`),
+  so it is finite-dimensional
+  (`TauCeti.PathSobolev.finiteDimensional_ker_compLpL_comp_boundaryValueOperator`).
   An element `x` of the kernel solves `w' - (A + c K) w = -c K w` for an invertible shift, and the
   classical solution of this boundary value problem has `x` as its jet.
 * **The crossing form.** For a family `S μ r` with jointly continuous parameter derivative
@@ -364,6 +366,14 @@ def kerCompLpLCompBoundaryValueOperatorEquiv :
     ⟨fun _ _ h ↦ injective_jetH1_comp_solutionPath hS (congrArg Subtype.val h), fun x ↦
       (exists_jetH1_solutionPath_eq hJ hJinv hF₀ hF₁ hdim hA hS hSymm x.property).imp fun _ h ↦
         Subtype.ext h⟩
+
+include hJ hJinv hF₀ hF₁ hdim hA hS hSymm in
+/-- The kernel of the asymptotic operator `J (d/dt - A)` of a chord is finite-dimensional, since it
+is isomorphic to a space of initial values in `F₀`
+(`TauCeti.PathSobolev.kerCompLpLCompBoundaryValueOperatorEquiv`). -/
+theorem finiteDimensional_ker_compLpL_comp_boundaryValueOperator :
+    FiniteDimensional ℝ ((J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ A)).ker :=
+  (kerCompLpLCompBoundaryValueOperatorEquiv hJ hJinv hF₀ hF₁ hdim hA hS hSymm).finiteDimensional
 
 /-- The kernel element of an initial value `v` is the jet of the classical solution
 `t ↦ Ψ(t) v`: its value is `t ↦ Ψ(t) v` almost everywhere on `(0, 1]`. -/

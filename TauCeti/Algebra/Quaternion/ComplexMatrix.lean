@@ -68,6 +68,7 @@ equivalence is in `TauCeti/Analysis/Matrix/UnitaryGroup/Quaternion.lean`.
 ## Main definitions
 
 * `Quaternion.toComplexMatrix`: the `ℝ`-algebra embedding `ℍ[ℝ] →⋆ₐ[ℝ] M₂(ℂ)`.
+* `Quaternion.toComplexEnd`: the same embedding into the `ℂ`-linear endomorphisms of `ℂ²`.
 * `Quaternion.unitaryEquivSpecialUnitaryGroup`: the unit quaternions are `SU(2)`.
 * `Quaternion.ofFirstColumn`: the quaternion whose matrix has a given first column.
 
@@ -76,7 +77,8 @@ equivalence is in `TauCeti/Analysis/Matrix/UnitaryGroup/Quaternion.lean`.
 * `Quaternion.toComplexMatrix_apply`: the entries of the embedding.
 * `Quaternion.det_toComplexMatrix` and `Quaternion.trace_toComplexMatrix`: the determinant is the
   reduced norm and the trace is the reduced trace.
-* `Quaternion.toComplexMatrix_injective`: the embedding is injective.
+* `Quaternion.toComplexMatrix_injective` and `Quaternion.toComplexEnd_injective`: the embedding
+  is injective.
 * `Quaternion.mem_range_toComplexMatrix_iff`: the image is the set of matrices whose lower row is
   determined by the upper one by `M 1 1 = star (M 0 0)` and `M 1 0 = -star (M 0 1)`.
 * `Quaternion.mem_specialUnitaryGroup_toComplexMatrix` and
@@ -201,6 +203,21 @@ theorem toComplexMatrix_injective : Function.Injective toComplexMatrix := by
     simp
   rw [Complex.ofReal_eq_zero, normSq_eq_zero, sub_eq_zero] at hdet
   exact hdet
+
+/-- The `ℝ`-algebra map `ℍ → End_ℂ(ℂ²)` sending a quaternion to the linear map of its complex
+matrix `Quaternion.toComplexMatrix q`. -/
+noncomputable def toComplexEnd : ℍ[ℝ] →ₐ[ℝ] Module.End ℂ (Fin 2 → ℂ) :=
+  ((Matrix.toLinAlgEquiv' (R := ℂ) (n := Fin 2)).restrictScalars ℝ).toAlgHom.comp
+    (toComplexMatrix : ℍ[ℝ] →⋆ₐ[ℝ] Matrix (Fin 2) (Fin 2) ℂ).toAlgHom
+
+/-- `Quaternion.toComplexEnd q` is the linear map of the complex matrix of `q`. -/
+theorem toComplexEnd_apply (q : ℍ[ℝ]) :
+    toComplexEnd q = Matrix.toLin' (toComplexMatrix q) :=
+  (rfl)
+
+/-- `Quaternion.toComplexEnd` is injective. -/
+theorem toComplexEnd_injective : Function.Injective toComplexEnd :=
+  (Matrix.toLin' (R := ℂ) (n := Fin 2)).injective.comp toComplexMatrix_injective
 
 /-! ### The image is the real form -/
 

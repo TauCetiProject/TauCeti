@@ -517,6 +517,20 @@ theorem integralDensity_sub [IsManifold I 1 M] {μ ν : RoughDensity I M m}
     integralDensity (μ - ν) = integralDensity μ - integralDensity ν := by
   rw [sub_eq_add_neg, integralDensity_add hμ hν.neg, integralDensity_neg, ← sub_eq_add_neg]
 
+/-- A density is integrable exactly when its reading in another, equal, degree is. -/
+theorem integrableDensity_cast_iff {m' : ℕ} (h : m = m') (μ : RoughDensity I M m) :
+    IntegrableDensity (fun x ↦ LinearEquiv.cast (R := ℝ) (M := fun q ↦ Density (TangentSpace I x) q)
+      h (μ x)) ↔ IntegrableDensity μ := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
+
+/-- Integration of densities does not see a change of degree. -/
+theorem integralDensity_cast {m' : ℕ} (h : m = m') (μ : RoughDensity I M m) :
+    integralDensity (fun x ↦ LinearEquiv.cast (R := ℝ) (M := fun q ↦ Density (TangentSpace I x) q)
+      h (μ x)) = integralDensity μ := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
+
 /-- **Integration against a measure given in charts by a density.** Let `ν` be a measure on `M`
 which, over every measurable subset of a preferred chart source, integrates a continuous compactly
 supported function `f` as the coordinate integral of `f` weighted by the chart coefficient of a

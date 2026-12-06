@@ -50,6 +50,8 @@ exponential characteristic of `R`.
   exponential characteristic of the ring.
 * `AdicCompletion.isLocalHom_algebraMap_of_le_jacobson`: the canonical map `R → R̂` is a local
   homomorphism whenever `I ≤ Ring.jacobson R`.
+* `AdicCompletion.algebraMap_surjective_iff`, `AdicCompletion.algebraMap_surjective`: the
+  canonical map `R → R̂` is surjective if and only if `R` is `I`-adically precomplete.
 
 ## References
 
@@ -231,5 +233,18 @@ theorem isLocalHom_algebraMap_of_le_jacobson (hI : I ≤ Ring.jacobson R) :
   refine ⟨fun x hx ↦ isUnit_of_map_unit (Ideal.Quotient.mk I) x ?_⟩
   rw [← evalOneₐ_comp_algebraMap_eq_mk]
   exact hx.map (evalOneₐ I).toRingHom
+
+/-- The canonical ring homomorphism `algebraMap R (AdicCompletion I R)` is surjective if and only
+if `R` is `I`-adically precomplete. -/
+theorem algebraMap_surjective_iff (I : Ideal R) :
+    Function.Surjective (algebraMap R (AdicCompletion I R)) ↔ IsPrecomplete I R := by
+  simpa only [Function.Surjective, algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
+    using of_surjective_iff (I := I) (M := R)
+
+/-- For an `I`-adically precomplete commutative ring `R`, the canonical ring homomorphism
+`algebraMap R (AdicCompletion I R)` is surjective. -/
+theorem algebraMap_surjective (I : Ideal R) [IsPrecomplete I R] :
+    Function.Surjective (algebraMap R (AdicCompletion I R)) :=
+  (algebraMap_surjective_iff I).mpr ‹_›
 
 end AdicCompletion

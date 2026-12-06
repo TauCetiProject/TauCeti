@@ -13,8 +13,10 @@ public import Mathlib.Algebra.Module.Submodule.Defs
 A submodule of a semimodule is `Submodule.IsSubtractive` if `a + b ∈ I` and `b ∈ I`
 force `a ∈ I`. Using the semiring submodule API, `Submodule.subtractiveClosure` constructs
 the least subtractive submodule containing `I`, as characterized by
-`Submodule.subtractiveClosure_le_iff`. For left ideals of semirings, subtractive ideals are
-also called `k`-ideals, and their subtractive closure is called the `k`-closure.
+`Submodule.subtractiveClosure_le_iff`. Over a ring every submodule is subtractive
+(`Submodule.isSubtractive_of_ring`), so the notion only matters over semirings. For left
+ideals of semirings, subtractive ideals are also called `k`-ideals, and their subtractive
+closure is called the `k`-closure.
 
 ## References
 
@@ -102,5 +104,18 @@ theorem subtractiveClosure_mono ⦃I J : Submodule R M⦄ (h : I ≤ J) :
 theorem subtractiveClosure_subtractiveClosure (I : Submodule R M) :
     I.subtractiveClosure.subtractiveClosure = I.subtractiveClosure :=
   I.isSubtractive_subtractiveClosure.subtractiveClosure_eq
+
+end Submodule
+
+namespace Submodule
+
+variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+
+/-- Every submodule of a module over a ring is subtractive, since `a = (a + b) - b`. In particular
+every ideal of a ring is subtractive. Over a semiring this fails even for an additive group `M`:
+`ℕ` is an `ℕ`-submodule of `ℤ` containing `1` and `-1 + 1` but not `-1`. -/
+@[simp]
+theorem isSubtractive_of_ring (I : Submodule R M) : I.IsSubtractive :=
+  fun _ _ hb hab ↦ (I.add_mem_iff_left hb).mp hab
 
 end Submodule

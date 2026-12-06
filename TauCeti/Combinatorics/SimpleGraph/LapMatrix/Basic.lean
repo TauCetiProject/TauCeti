@@ -23,12 +23,16 @@ The per-edge matrix `Sym2.edgeLapMatrix` is the outer product of the difference 
 coordinate vectors by `Sym2.edgeLapMatrix_mk`, and is positive semidefinite by
 `Sym2.posSemidef_edgeLapMatrix`.
 
+The trace identity for `(D + bA)²` is adapted from
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT).
+
 Since the Laplacian is symmetric with `L 𝟙 = 0`, the all-ones vector is orthogonal to its range.
 -/
 
 public section
 
-open Matrix
+open Finset Matrix
 
 namespace Sym2
 
@@ -119,6 +123,26 @@ theorem trace_lapMatrix_eq_twice_card_edges (R : Type*) [NonAssocRing R]
   simpa only [Nat.cast_mul, Nat.cast_ofNat] using
     congrArg (fun n : ℕ => (n : R)) G.sum_degrees_eq_twice_card_edges
 
+/-- The trace of `(D + bA)²`, for the degree matrix `D` and the adjacency matrix `A`, is
+`∑ᵥ dᵥ² + 2b²m`, where `m` is the number of edges. -/
+theorem trace_sq_degMatrix_add_smul_adjMatrix (R : Type*) [CommSemiring R]
+    (G : SimpleGraph V) [DecidableRel G.Adj] (b : R) :
+    ((G.degMatrix R + b • G.adjMatrix R) ^ 2).trace =
+      ∑ v, (G.degree v : R) ^ 2 + b ^ 2 * (2 * #G.edgeFinset) := by
+  have hd : (G.degMatrix R * G.degMatrix R).trace = ∑ v, (G.degree v : R) ^ 2 := by
+    simp [degMatrix, diagonal_mul_diagonal, trace_diagonal, sq]
+  have hda : (G.degMatrix R * G.adjMatrix R).trace = 0 := by
+    simp only [degMatrix, Matrix.trace, diag_apply, diagonal_mul]
+    simp
+  have had : (G.adjMatrix R * G.degMatrix R).trace = 0 := (trace_mul_comm _ _).trans hda
+  have ha : (G.adjMatrix R * G.adjMatrix R).trace = 2 * #G.edgeFinset := by
+    simp only [Matrix.trace, diag_apply, adjMatrix_mul_self_apply_self]
+    simpa only [Nat.cast_sum, Nat.cast_mul, Nat.cast_ofNat] using
+      congrArg (fun n : ℕ => (n : R)) G.sum_degrees_eq_twice_card_edges
+  simp only [sq, add_mul, mul_add, mul_smul_comm, smul_mul_assoc, trace_add,
+    trace_smul, hd, hda, had, ha, smul_eq_mul]
+  ring
+
 /-- The Laplacians of a graph and its complement sum to the vertex count times the identity
 minus the all-ones matrix. -/
 theorem lapMatrix_add_lapMatrix_compl (R : Type*) [AddGroupWithOne R] (G : SimpleGraph V)
@@ -141,5 +165,23 @@ theorem one_dotProduct_mulVec_lapMatrix (G : SimpleGraph V) [DecidableRel G.Adj]
   simp only [mulVec, dotProduct, Pi.one_apply, mul_one, Pi.zero_apply] at h
   rw [← Finset.sum_mul, Finset.sum_congr rfl fun x _ ↦ (isSymm_lapMatrix R G).apply z x, h,
     zero_mul]
+
+variable {W : Type*} [Fintype W] [DecidableEq W]
+  {G : SimpleGraph V} [DecidableRel G.Adj] {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-- An isomorphism carries the degree matrix to the degree matrix. -/
+theorem Iso.reindex_degMatrix {R : Type*} [AddMonoidWithOne R] (e : G ≃g H) :
+    (G.degMatrix R).reindex e e = H.degMatrix R := by
+  have hdeg (i : W) : G.degree ((e : V ≃ W).symm i) = H.degree i :=
+    e.symm.degree_eq i
+  ext i j
+  simp [degMatrix, diagonal_apply, hdeg]
+
+/-- An isomorphism carries the Laplacian to the Laplacian. -/
+theorem Iso.reindex_lapMatrix {R : Type*} [AddGroupWithOne R] (e : G ≃g H) :
+    (G.lapMatrix R).reindex e e = H.lapMatrix R := by
+  rw [lapMatrix, lapMatrix, ← e.reindex_degMatrix, ← e.reindex_adjMatrix R]
+  ext i j
+  simp
 
 end SimpleGraph

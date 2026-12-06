@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.ClassGroup.ExtendedHom
+public import Mathlib.RingTheory.DedekindDomain.SelmerGroup
 public import TauCeti.AlgebraicGeometry.WeilDivisor.FractionalIdealDivisor.Basic
 public import TauCeti.RingTheory.ClassGroup.Basic
 import Mathlib.Algebra.GroupWithZero.Torsion
@@ -47,6 +48,9 @@ and the results remain true but say nothing: `1 ^ 0 = 1` is the only instance of
 * `nthRootHom_pow`: the `n`-th root homomorphism is a genuine `n`-th root — its value raised to the
   `n`-th power is the original ideal. For `n ≠ 0` it is the only one, by Mathlib's
   `HasUniqueRoots` instance on the fractional ideals of a Dedekind domain.
+* `mem_unitsNDivisible_iff_toPrincipalIdeal_mem` and `mem_unitsNDivisible_iff_forall_dvd`:
+  membership in `unitsNDivisible R K n` is membership of `(u)` in `nDivisible R K n`, that is,
+  divisibility by `n` of the `v`-adic valuation of `u` at every height-one prime `v`.
 * `mem_nDivisible_iff_exists_pow`: `nDivisible R K n` is exactly the subgroup of `n`-th powers.
   The forward direction is `exists_pow_eq_of_nDivisible` — an invertible fractional ideal whose
   multiplicities are all divisible by `n` is an `n`-th power — and the converse is
@@ -230,6 +234,29 @@ lemma mem_unitsNDivisible {n : ℕ} {u : Kˣ} :
       ∀ v : HeightOneSpectrum R, (n : ℤ) ∣ count K v (spanSingleton R⁰ (u : K)) := by
   rw [unitsNDivisible, Subgroup.mem_comap, mem_nDivisible]
   simp only [coe_toPrincipalIdeal]
+
+variable {R K} in
+/-- Membership in `unitsNDivisible R K n` is membership of the principal fractional ideal `(u)` in
+`nDivisible R K n`: the defining comap. -/
+lemma mem_unitsNDivisible_iff_toPrincipalIdeal_mem {n : ℕ} {u : Kˣ} :
+    u ∈ unitsNDivisible R K n ↔ toPrincipalIdeal R K u ∈ nDivisible R K n :=
+  (Iff.rfl)
+
+variable {R K} in
+/-- A unit `u` of `K` lies in `unitsNDivisible R K n` exactly when its `v`-adic valuation is
+divisible by `n` at every height-one prime `v` of `R`. -/
+lemma mem_unitsNDivisible_iff_forall_dvd {n : ℕ} {u : Kˣ} :
+    u ∈ unitsNDivisible R K n ↔
+      ∀ v : HeightOneSpectrum R, (n : ℤ) ∣ Multiplicative.toAdd (v.valuationOfNeZero u) := by
+  rw [mem_unitsNDivisible]
+  refine forall_congr' fun v ↦ ?_
+  have hv : Multiplicative.toAdd (v.valuationOfNeZero u) =
+      -count K v (spanSingleton R⁰ (u : K)) := by
+    have h := adicOrd_eq_fractionalIdeal_count (R := R) (K := K) v (Additive.ofMul u)
+    rw [coe_toPrincipalIdeal, toMul_ofMul, adicOrd_ofMul, ← valuationOfNeZero_eq] at h
+    rw [← h, neg_neg]
+    rfl
+  rw [hv, Int.dvd_neg]
 
 /-- An `n`-th power of a unit of `K` lies in `unitsNDivisible R K n`: the introduction rule, and
 the reason the subgroup contains the `n`-th powers that the quotient `Kˣ/(Kˣ)ⁿ` divides out. -/

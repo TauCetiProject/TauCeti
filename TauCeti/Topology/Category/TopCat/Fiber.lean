@@ -314,4 +314,16 @@ lemma restrictPreimage_ι_app_hom (j : J) :
     ((c.restrictPreimage S).ι.app j).hom = (c.ι.app j).hom.restrictPreimage S :=
   (rfl)
 
+/-- The restriction to the parts over `S` of a map of the diagram that is a closed embedding is a
+closed embedding. -/
+lemma isClosedEmbedding_preimageFunctor_map {j j' : J} {f : j ⟶ j'}
+    (hf : Topology.IsClosedEmbedding (F.map f)) :
+    Topology.IsClosedEmbedding ((c.preimageFunctor S).map f) := by
+  have h : ⇑((c.preimageFunctor S).map f) =
+      TauCeti.restrictPreimageMap S (congrArg TopCat.Hom.hom (c.w f)) :=
+    funext fun x ↦ Subtype.ext <| (c.coe_preimageFunctor_map_apply S f x).trans
+      (TauCeti.coe_restrictPreimageMap S _ x).symm
+  rw [h]
+  exact hf.restrictPreimageMap S _
+
 end CategoryTheory.Limits.Cocone

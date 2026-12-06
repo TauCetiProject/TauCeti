@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.GroupAlgGeom.CoefficientExtension
-public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.StandardMap
+public import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Standard.Map
 import TauCeti.GroupTheory.GroupAlgGeom.Quadratic.Surface
 import TauCeti.GroupTheory.HNNExtension.Basic
 import TauCeti.GroupTheory.PushoutI.Basic

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.HilbertComplex.Basic
 public import TauCeti.Geometry.Manifold.DeRham.Harmonic
 public import TauCeti.Geometry.Manifold.Riemannian.L2Form.Weak
+import TauCeti.Geometry.Manifold.Riemannian.Codifferential.Green
 
 /-!
 # The Hodge–Kodaira decomposition of `L²` forms
@@ -157,6 +158,13 @@ theorem isClosed_harmonicSpace (o : Manifold.Orientation I M (Fin m))
     (hkl : k + 1 + 1 + l = m) :
     IsClosed (harmonicSpace o hkl : Set (L2Form I M (k + 1))) :=
   LinearPMap.isClosed_harmonicSpace (dense_domain_toL2Operator _) (isClosed_weakExtDeriv o hkl)
+
+/-- The harmonic space is closed in the Hilbert space `L²Ωᵏ⁺¹(M)`, so it has an orthogonal
+projection. -/
+instance hasOrthogonalProjection_harmonicSpace (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + 1 + 1 + l = m) : (harmonicSpace o hkl).HasOrthogonalProjection :=
+  have := (isClosed_harmonicSpace o hkl).completeSpace_coe
+  inferInstance
 
 /-- The closure of the exterior derivatives of compactly supported smooth forms is orthogonal to
 the harmonic space. -/

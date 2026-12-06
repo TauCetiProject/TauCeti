@@ -1,0 +1,139 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
+public import Mathlib.Probability.BrownianMotion.Basic
+public import Mathlib.Topology.Order.Cadlag
+
+/-!
+# Lévy processes
+
+A real process `X : ℝ≥0 → Ω → ℝ` on a measure space `(Ω, P)` is a **Lévy process in law** if
+every `X t` is measurable, `X 0 = 0` almost surely, its increments are independent (Mathlib's
+`ProbabilityTheory.HasIndepIncrements`), the increment `X (s + t) - X s` has the law of `X t`, and
+`X s → X t` in probability as `s → t`. No condition is put on the paths. A **Lévy process** is a
+Lévy process in law whose paths are almost surely càdlàg (Mathlib's `IsCadlag`).
+
+The two notions differ: changing a Poisson process at an independent uniform time gives a Lévy
+process in law with the same finite-dimensional laws, whose paths are not right-continuous.
+
+## Main definitions and results
+
+* `TauCeti.IsLevyProcessInLaw`, `TauCeti.IsLevyProcess`: the two notions.
+* `TauCeti.IsLevyProcessInLaw.isProbabilityMeasure`: independent increments force `P` to be a
+  probability measure.
+* `TauCeti.IsLevyProcessInLaw.map_eval_add_sub`, `TauCeti.IsLevyProcessInLaw.indepFun_eval_sub`:
+  `X (s + t) - X s` has the law of `X t` and is independent of `X s`.
+* `TauCeti.IsLevyProcessInLaw.of_isPreBrownianReal`, `TauCeti.IsLevyProcess.of_isBrownianReal`: a
+  (pre-)Brownian motion with measurable coordinates is a Lévy process (in law).
+
+## References
+
+* K. Sato, *Lévy Processes and Infinitely Divisible Distributions*, Cambridge Studies in
+  Advanced Mathematics 68, Cambridge University Press, 1999, Definition 1.6.
+-/
+
+public section
+
+open MeasureTheory ProbabilityTheory Filter
+open scoped NNReal Topology
+
+namespace TauCeti
+
+variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {P : Measure Ω} {X : ℝ≥0 → Ω → ℝ}
+
+/-- A **Lévy process in law** (Sato, Definition 1.6): every `X t` is measurable, `X 0 = 0` almost
+surely, the increments are independent, the increment `X (s + t) - X s` has the law of `X t`, and
+`X` is continuous in probability. No condition is put on the paths; see `TauCeti.IsLevyProcess`. -/
+structure IsLevyProcessInLaw (X : ℝ≥0 → Ω → ℝ) (P : Measure Ω) : Prop where
+  /-- Every coordinate is measurable. -/
+  measurable : ∀ t, Measurable (X t)
+  /-- The process starts at `0` almost surely. -/
+  ae_eval_zero : ∀ᵐ ω ∂P, X 0 ω = 0
+  /-- The increments over monotone times are independent. -/
+  hasIndepIncrements : HasIndepIncrements X P
+  /-- The increments are stationary: `X (s + t) - X s` has the law of `X t`. -/
+  identDistrib_eval_add_sub : ∀ s t, IdentDistrib (fun ω ↦ X (s + t) ω - X s ω) (X t) P P
+  /-- The process is continuous in probability. -/
+  tendstoInMeasure : ∀ t, TendstoInMeasure P X (𝓝 t) (X t)
+
+/-- A **Lévy process**: a Lévy process in law whose paths are almost surely càdlàg. -/
+structure IsLevyProcess (X : ℝ≥0 → Ω → ℝ) (P : Measure Ω) : Prop
+    extends IsLevyProcessInLaw X P where
+  /-- Almost every path is càdlàg. -/
+  ae_isCadlag : ∀ᵐ ω ∂P, IsCadlag fun t ↦ X t ω
+
+namespace IsLevyProcessInLaw
+
+/-- The measure carrying a Lévy process in law is a probability measure. -/
+lemma isProbabilityMeasure (hX : IsLevyProcessInLaw X P) : IsProbabilityMeasure P :=
+  -- Independence of the empty family of increments forces a probability measure.
+  (hX.hasIndepIncrements 0 (fun _ ↦ 0) fun _ _ _ ↦ le_rfl).isProbabilityMeasure
+
+/-- Every coordinate is almost everywhere measurable. -/
+lemma aemeasurable (hX : IsLevyProcessInLaw X P) (t : ℝ≥0) : AEMeasurable (X t) P :=
+  (hX.measurable t).aemeasurable
+
+/-- The law of the increment `X (s + t) - X s` is the law of `X t`. -/
+lemma map_eval_add_sub (hX : IsLevyProcessInLaw X P) (s t : ℝ≥0) :
+    P.map (X (s + t) - X s) = P.map (X t) :=
+  (hX.identDistrib_eval_add_sub s t).map_eq
+
+/-- The value `X s` is independent of the increment `X t - X s` for `s ≤ t`. -/
+lemma indepFun_eval_sub (hX : IsLevyProcessInLaw X P) {s t : ℝ≥0} (hst : s ≤ t) :
+    (X s) ⟂ᵢ[P] (X t - X s) :=
+  hX.hasIndepIncrements.indepFun_eval_sub zero_le hst hX.ae_eval_zero
+
+/-- The law of `X 0` is the Dirac mass at `0`. -/
+lemma map_eval_zero (hX : IsLevyProcessInLaw X P) : P.map (X 0) = Measure.dirac 0 := by
+  have := hX.isProbabilityMeasure
+  rw [Measure.map_congr hX.ae_eval_zero, Measure.map_const, measure_univ, one_smul]
+
+end IsLevyProcessInLaw
+
+/-! ### Brownian motion -/
+
+/-- A pre-Brownian motion with measurable coordinates is a Lévy process in law. -/
+theorem IsLevyProcessInLaw.of_isPreBrownianReal (hB : IsPreBrownianReal X P)
+    (hm : ∀ t, Measurable (X t)) : IsLevyProcessInLaw X P where
+  measurable := hm
+  ae_eval_zero := hB.eval_zero_ae_eq_zero
+  hasIndepIncrements := hB.hasIndepIncrements
+  identDistrib_eval_add_sub s t := by
+    have h := hB.hasLaw_sub (s + t) s
+    have hd : nnDist (s + t).val s.val = t := by
+      ext
+      simp [coe_nnDist]
+    rw [hd] at h
+    exact ⟨h.aemeasurable, (hm t).aemeasurable, h.map_eq.trans (hB.hasLaw_eval t).map_eq.symm⟩
+  tendstoInMeasure t := by
+    have := (hB.hasLaw_eval 0).isProbabilityMeasure
+    refine tendstoInMeasure_iff_dist.2 fun ε hε ↦ ?_
+    refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+      (h := fun s ↦ ENNReal.ofReal (dist s t / ε ^ 2)) ?_ (fun _ ↦ zero_le) fun s ↦ ?_
+    · have : Tendsto (fun s : ℝ≥0 ↦ dist s t / ε ^ 2) (𝓝 t) (𝓝 (dist t t / ε ^ 2)) :=
+        (tendsto_id.dist tendsto_const_nhds).div_const _
+      simpa using ENNReal.tendsto_ofReal this
+    · have h := hB.hasLaw_sub s t
+      have hmean : P[X s - X t] = 0 := by rw [h.integral_eq, integral_id_gaussianReal]
+      have hvar : variance (X s - X t) P = dist s t := by
+        simp [h.variance_eq, coe_nnDist, NNReal.dist_eq, Real.dist_eq]
+      calc P {ω | ε ≤ dist (X s ω) (X t ω)}
+          = P {ω | ε ≤ |(X s - X t) ω - P[X s - X t]|} := by
+            rw [hmean]
+            simp [Real.dist_eq]
+        _ ≤ ENNReal.ofReal (variance (X s - X t) P / ε ^ 2) :=
+            meas_ge_le_variance_div_sq (h.memLp (memLp_id_gaussianReal 2)) hε
+        _ = ENNReal.ofReal (dist s t / ε ^ 2) := by rw [hvar]
+
+/-- A Brownian motion with measurable coordinates is a Lévy process. -/
+theorem IsLevyProcess.of_isBrownianReal (hB : IsBrownianReal X P) (hm : ∀ t, Measurable (X t)) :
+    IsLevyProcess X P where
+  toIsLevyProcessInLaw := .of_isPreBrownianReal hB.toIsPreBrownianReal hm
+  ae_isCadlag := hB.cont.mono fun _ h ↦ h.isCadlag
+
+end TauCeti

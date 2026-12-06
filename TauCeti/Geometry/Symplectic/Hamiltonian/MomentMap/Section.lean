@@ -68,6 +68,9 @@ Unqualified names below are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 
 * `TauCeti.mfderiv_torusAngleMap_inl`, `TauCeti.mfderiv_torusAngleMap_inr`,
   `TauCeti.mfderiv_torusAngleMap`: the differential of the angle map.
+* `TauCeti.mfderiv_mulInvariantExp_smul_const`: the differential `Y ↦ Y_M` of the orbit map
+  `X ↦ exp X • y`.
+* `eval₂_fundamentalVectorField_mfderiv_smul`: `σ(ξ_M, d(g •) v) = dμ_x(v)(ξ)` at `g • x`.
 * `eval₂_fundamentalVectorField_mfderiv_smul_section`: `σ(Y_M, d(g •)(ds b)) = b Y` along a
   section.
 * `eval₂_mfderiv_torusAngleMap`: the pullback of `σ` by the angle map of a section.
@@ -203,6 +206,30 @@ theorem mfderiv_torusAngleMap_inl {s : StrongDual ℝ E → M} {U : Set (StrongD
     (one_smul ℝ _)
 
 omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
+/-- **The differential of the exponential orbit map.** The map `X ↦ exp X • y` from `𝔤 = E` to `M`
+has differential `Y ↦ Y_M (exp X • y)` at `X`. -/
+theorem mfderiv_mulInvariantExp_smul_const (y : M) (X Y : E) :
+    mfderiv 𝓘(ℝ, E) I' (fun X : E ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y)
+        X Y =
+      fundamentalVectorField (I := I) (G := G) I' (Y : GroupLieAlgebra I G)
+        (mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y) := by
+  -- The map is the angle map of the constant section `y`, along the line `X ↦ (X, 0)`.
+  have hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E) I' ∞ (fun _ : StrongDual ℝ E ↦ y) univ :=
+    contMDiffOn_const
+  have hι : HasMFDerivAt 𝓘(ℝ, E) 𝓘(ℝ, E × StrongDual ℝ E)
+      (fun X : E ↦ ((X, 0) : E × StrongDual ℝ E)) X
+      ((ContinuousLinearMap.id ℝ E).prod 0) :=
+    hasMFDerivAt_iff_hasFDerivAt.2 ((hasFDerivAt_id X).prodMk (hasFDerivAt_const 0 X))
+  have hf : (fun X : E ↦ mulInvariantExp (I := I) (G := G) (X : GroupLieAlgebra I G) • y) =
+      torusAngleMap I G (fun _ ↦ y) ∘ fun X : E ↦ ((X, 0) : E × StrongDual ℝ E) :=
+    funext fun X ↦ (torusAngleMap_apply (I := I) (G := G) (fun _ ↦ y) X 0).symm
+  rw [hf, ((mdifferentiableAt_torusAngleMap (I := I) (G := G) isOpen_univ hs (mem_univ 0)
+    X).hasMFDerivAt.comp X hι).mfderiv]
+  have h := mfderiv_torusAngleMap_inl (I := I) (G := G) isOpen_univ hs (mem_univ 0) X Y
+  rw [torusAngleMap_apply] at h
+  exact h
+
+omit [FiniteDimensional ℝ E'] [IsManifold I' ∞ M] in
 /-- **The action directions.** In the direction `(0, b)`, the angle map at `(X, c)` is the section
 followed by the action of `exp X`: `dΨ_s(0, b) = d(exp X •)(ds b)`. -/
 theorem mfderiv_torusAngleMap_inr {s : StrongDual ℝ E → M} {U : Set (StrongDual ℝ E)}
@@ -264,6 +291,24 @@ variable {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra 
   {s : StrongDual ℝ E → M} {U : Set (StrongDual ℝ E)}
 
 omit [I.Boundaryless] [T2Space G] in
+/-- **The pairing of an orbit direction with a moved vector.** For every `g` and `v ∈ T_x M`,
+`σ(ξ_M, d(g •) v) = dμ_x(v)(ξ)` at `g • x`: the moment map is invariant. -/
+theorem eval₂_fundamentalVectorField_mfderiv_smul (h : σ.HamiltonianTorusData μ) (g : G)
+    (x : M) (ξ : GroupLieAlgebra I G) (v : TangentSpace I' x) :
+    SmoothBundleForm.eval₂ σ (g • x) (fundamentalVectorField I' ξ (g • x))
+        (mfderiv I' I' (fun y : M ↦ g • y) x v) =
+      h.toIsMomentMap.differential x v ξ := by
+  set f : M → ℝ := fun y ↦ μ y ξ
+  have hf : ContMDiff I' 𝓘(ℝ) ∞ f := h.contMDiff ξ
+  have hg : MDifferentiableAt I' I' (fun y : M ↦ g • y) x :=
+    (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt (by simp)
+  have hinv : f ∘ (fun y : M ↦ g • y) = f := funext fun y ↦ by simp [f, h.apply_smul_eq]
+  rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I') (M := M) ξ]
+  refine ((isHamiltonianVectorField_iff.1 (h.isHamiltonianVectorField ξ)) (g • x) _).trans ?_
+  rw [← mvfderiv_comp_apply x (hf.mdifferentiableAt (by simp)) hg, hinv]
+  exact (h.toIsMomentMap.differential_apply x v ξ).symm
+
+omit [I.Boundaryless] [T2Space G] in
 /-- **The pairing of the orbit and section directions.** If `s` is a section of the moment map
 over an open set `U`, then `σ(ξ_M, d(g •)(ds b)) = b ξ` at `g • s c` for `c ∈ U`: the moment map is
 invariant and `μ ∘ s` is the identity near `c`. -/
@@ -278,16 +323,11 @@ theorem eval₂_fundamentalVectorField_mfderiv_smul_section (h : σ.HamiltonianT
   have hf : ContMDiff I' 𝓘(ℝ) ∞ f := h.contMDiff ξ
   have hsc : MDifferentiableAt 𝓘(ℝ, StrongDual ℝ E) I' s c :=
     (hs.contMDiffAt (hU.mem_nhds hc)).mdifferentiableAt (by simp)
-  have hg : MDifferentiableAt I' I' (fun x : M ↦ g • x) (s c) :=
-    (ContMDiffSMul.contMDiff_const_smul (I := I) (n := ∞) g).mdifferentiableAt (by simp)
-  have hinv : f ∘ (fun x : M ↦ g • x) = f := funext fun x ↦ by simp [f, h.apply_smul_eq]
   -- Near `c`, the component `μ_ξ ∘ s` is the evaluation `c' ↦ c' ξ`.
   have hloc : f ∘ s =ᶠ[𝓝 c] fun c' : StrongDual ℝ E ↦ c' ξ :=
     eventually_of_mem (hU.mem_nhds hc) fun c' hc' ↦
       congrArg (fun L : StrongDual ℝ E ↦ L ξ) (hμs c' hc')
-  rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I') (M := M) ξ]
-  refine ((isHamiltonianVectorField_iff.1 (h.isHamiltonianVectorField ξ)) (g • s c) _).trans ?_
-  rw [← mvfderiv_comp_apply (s c) (hf.mdifferentiableAt (by simp)) hg, hinv]
+  rw [h.eval₂_fundamentalVectorField_mfderiv_smul, h.toIsMomentMap.differential_apply]
   refine (mvfderiv_comp_apply c (hf.mdifferentiableAt (by simp)) hsc b).symm.trans ?_
   rw [hloc.mvfderiv_eq]
   refine (mvfderiv_eq_fderiv_apply _ c b).trans ?_
