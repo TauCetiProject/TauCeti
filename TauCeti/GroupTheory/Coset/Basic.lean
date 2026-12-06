@@ -83,11 +83,14 @@ element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, t
 `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of `H`.
 `Subgroup.finite_image_mk_of_inv_mul_mem` passes finiteness of the image of a set in `G ⧸ K` to
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
-`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto; for normal subgroups it
-is multiplicative (`Subgroup.quotientMapOfLE_mul`) and the right multiplications by `K` act
-transitively on its fibres (`Subgroup.exists_mul_eq_of_quotientMapOfLE_eq`); when `H` is the
-kernel of a sign character `K →+ ZMod 2`, the fibre through `x` lies in `{x, x + ω₀}` for any
-`ω₀` with character value `1` (`AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq`).
+`Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto, and
+`Subgroup.apply_eq_apply_quotientMapOfLE` that a function on `G / H` agreeing with a function on
+`G / K` on the classes of `G` factors through it; for normal subgroups it is multiplicative
+(`Subgroup.quotientMapOfLE_mul`), invariant under the left multiplications by `K`
+(`Subgroup.quotientMapOfLE_mk_mul_of_mem`), and the right multiplications by `K` act transitively
+on its fibres (`Subgroup.exists_mul_eq_of_quotientMapOfLE_eq`); when `H` is the kernel of a sign
+character `K →+ ZMod 2`, the fibre through `x` lies in `{x, x + ω₀}` for any `ω₀` with character
+value `1` (`AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq`).
 `Subgroup.card_fiber_quotientMapOfLE` counts every fibre of `G / H → G / K` as `[K : H]`, and
 `Subgroup.sum_comp_quotientMapOfLE` sums a function on `G / K` along that map.
 `Subgroup.index_eq_of_equiv`, `Subgroup.ne_zero_of_equiv`, and `Subgroup.finiteIndex_of_equiv`
@@ -250,6 +253,17 @@ theorem quotientMapOfLE_surjective {G : Type*} [Group G] {H K : Subgroup G} (hHK
     Function.Surjective (quotientMapOfLE hHK) := fun q ↦
   QuotientGroup.induction_on q fun g ↦ ⟨g, rfl⟩
 
+/-- For `H ≤ K`, a function on `G / H` that agrees on the class of every `g : G` with a function
+on `G / K` is its composite with the map `G / H → G / K`. -/
+@[to_additive /-- For `H ≤ K`, a function on `G / H` that agrees on the class of every `g : G`
+with a function on `G / K` is its composite with the map `G / H → G / K`. -/]
+theorem apply_eq_apply_quotientMapOfLE {G β : Type*} [Group G] {H K : Subgroup G} (hHK : H ≤ K)
+    {f' : G ⧸ H → β} {f : G ⧸ K → β} (hf : ∀ g : G, f' g = f g) (x : G ⧸ H) :
+    f' x = f (quotientMapOfLE hHK x) := by
+  induction x using QuotientGroup.induction_on with | H g => ?_
+  rw [quotientMapOfLE_apply_mk]
+  exact hf g
+
 /-- For normal subgroups `H ≤ K`, the map `G / H → G / K` is multiplicative. -/
 @[to_additive /-- For normal additive subgroups `H ≤ K`, the map `G / H → G / K` is
 additive. -/]
@@ -259,6 +273,15 @@ theorem quotientMapOfLE_mul {G : Type*} [Group G] {H K : Subgroup G} [H.Normal] 
   induction a using QuotientGroup.induction_on
   induction b using QuotientGroup.induction_on
   simp only [← QuotientGroup.mk_mul, quotientMapOfLE_apply_mk]
+
+/-- For normal subgroups `H ≤ K`, the map `G / H → G / K` is invariant under left multiplication by
+the class of an element of `K`. -/
+@[to_additive /-- For normal additive subgroups `H ≤ K`, the map `G / H → G / K` is invariant
+under addition of the class of an element of `K`. -/]
+theorem quotientMapOfLE_mk_mul_of_mem {G : Type*} [Group G] {H K : Subgroup G} [H.Normal]
+    [K.Normal] (hHK : H ≤ K) {k : G} (hk : k ∈ K) (x : G ⧸ H) :
+    quotientMapOfLE hHK ((k : G ⧸ H) * x) = quotientMapOfLE hHK x := by
+  rw [quotientMapOfLE_mul, quotientMapOfLE_apply_mk, (QuotientGroup.eq_one_iff k).2 hk, one_mul]
 
 /-- For a normal subgroup `H ≤ K`, the right multiplications by the elements of `K` act
 transitively on each fibre of the map `G / H → G / K`. -/

@@ -254,40 +254,6 @@ variable {Λ Λ' : AddSubgroup ℂ} [DiscreteTopology Λ] [DiscreteTopology Λ']
   (hν : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν) (hμ : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ)
   (hν' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ ν') (hμ' : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ μ')
 
-omit [DiscreteTopology Λ] [DiscreteTopology Λ'] in
-/-- A map on `ℂ ⧸ Λ'` pulled back from `ℂ ⧸ Λ` is invariant under translation by the class of
-any vector of `Λ`. -/
-private theorem add_apply_eq_of_eq {β : Type*} {f' : ℂ ⧸ Λ' → β} {f : ℂ ⧸ Λ → β}
-    (hf : ∀ z : ℂ, f' z = f z) (ω₀ : Λ) (x : ℂ ⧸ Λ') : f' ((ω₀ : ℂ) + x) = f' x := by
-  obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
-  rw [← QuotientAddGroup.mk_add, hf, hf, QuotientAddGroup.mk_add,
-    (QuotientAddGroup.eq_zero_iff (ω₀ : ℂ)).2 ω₀.property, zero_add]
-
-omit [DiscreteTopology Λ] [DiscreteTopology Λ'] in
-/-- A map on `ℂ ⧸ Λ'` lifting to the same function on `ℂ` as a map on `ℂ ⧸ Λ` is its pullback
-along the cover `ℂ ⧸ Λ' → ℂ ⧸ Λ`. -/
-private theorem apply_eq_apply_quotientMapOfLE {β : Type*} (hΛ : Λ' ≤ Λ) {f' : ℂ ⧸ Λ' → β}
-    {f : ℂ ⧸ Λ → β} (hf : ∀ z : ℂ, f' z = f z) (x : ℂ ⧸ Λ') :
-    f' x = f (AddSubgroup.quotientMapOfLE hΛ x) := by
-  induction x using QuotientAddGroup.induction_on with | H z => ?_
-  rw [AddSubgroup.quotientMapOfLE_apply_mk]
-  exact hf z
-
-omit [DiscreteTopology Λ] in
-/-- If `c` and `c'` lift the sign characters `χ` and `χ'`, then `c + c'` lifts `χ + χ'`. -/
-private theorem cexp_add_apply_eq_uzpow {c c' : ℂ →L[ℝ] ℝ} {χ χ' : Λ →+ ZMod 2}
-    (hc : ∀ g : Λ, cexp (2 * π * I * c (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ g : ℤˣ) : ℂ))
-    (hc' : ∀ g : Λ, cexp (2 * π * I * c' (Λ.subtype g)) = (((-1 : ℤˣ) ^ χ' g : ℤˣ) : ℂ))
-    (g : Λ) : cexp (2 * π * I * (c + c') (Λ.subtype g)) = (((-1 : ℤˣ) ^ (χ + χ') g : ℤˣ) : ℂ) := by
-  simp only [add_apply, Complex.ofReal_add, mul_add, Complex.exp_add, hc, hc',
-    AddMonoidHom.add_apply, uzpow_add, Units.val_mul, Int.cast_mul]
-
-omit [DiscreteTopology Λ] [DiscreteTopology Λ'] in
-/-- The vectors of `Λ` in the kernel of `ι` lie in `Λ' = ker ι`. -/
-private theorem mem_of_apply_eq_zero {ι : Λ →+ ZMod 2} (hΛ' : Λ' = ι.ker.map Λ.subtype) {g : Λ}
-    (hg : ι g = 0) : (g : ℂ) ∈ Λ' :=
-  hΛ' ▸ AddSubgroup.mem_map.2 ⟨g, hg, rfl⟩
-
 omit [DiscreteTopology Λ'] in
 /-- The phase of the chosen lift of `ι` is periodic along `Λ' = ker ι`, so it is a function on the
 double cover. -/
@@ -336,8 +302,8 @@ private theorem torusDeckDetLineSign_eq_of_quotientMapOfLE (hΛ : Λ' ≤ Λ) {a
     fun x x' h ↦ by rw [Diffeomorph.constVAdd_apply, vadd_eq_add]; exact hfib x x' h
   have hF := range_torusZeroOneCoverL_eq_eigenspace (h := hΛ) (A := A) (A' := A') (p := p)
     (k := 0) (by simpa [hq0] using hqa 0) fun x hx ↦ by simpa using hfib 0 x (hq0.trans hx.symm)
-  have hqν := apply_eq_apply_quotientMapOfLE hΛ hν'_eq
-  have hqμ := apply_eq_apply_quotientMapOfLE hΛ hμ'_eq
+  have hqν := AddSubgroup.apply_eq_apply_quotientMapOfLE hΛ hν'_eq
+  have hqμ := AddSubgroup.apply_eq_apply_quotientMapOfLE hΛ hμ'_eq
   -- The two sides are those of the abstract statement, by `torusCanonicalDetLineOrientation_def`
   -- and the definitions of `torusDeckDetLineSign` and of the sign of the invariant part.
   rw [torusDeckDetLineSign_def, IsComplexLinearMap.restrictEigenspaceOneDetLineSign_def]
@@ -394,9 +360,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker
     (hp_top : p ≠ ⊤) :
     (torusCanonicalDetLineOrientation A' hν' hμ' hp hp_top).detLineSign =
       torusTwistSign A hν hμ hp hp_top 0 * torusTwistSign A hν hμ hp hp_top ι := by
-  have hΛ : Λ' ≤ Λ := by
-    rw [hΛ']
-    exact AddSubgroup.map_subtype_le _
+  have hΛ : Λ' ≤ Λ := hΛ' ▸ AddSubgroup.map_subtype_le _
   -- A vector `ω₀` with `ι ω₀ = 1`, whose class is the deck translation of the double cover.
   obtain ⟨ω₀, hω₀⟩ : ∃ ω₀ : Λ, ι ω₀ = 1 := by
     obtain ⟨g, hg⟩ := DFunLike.ne_iff.1 hι
@@ -404,8 +368,12 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker
   -- The class `a` of `ω₀` is the deck translation of the double cover, an involution.
   have ha : ((ω₀ : ℂ) : ℂ ⧸ Λ') + ((ω₀ : ℂ) : ℂ ⧸ Λ') = 0 := by
     rw [← QuotientAddGroup.mk_add, QuotientAddGroup.eq_zero_iff]
-    exact mem_of_apply_eq_zero hΛ' (g := ω₀ + ω₀) (by rw [map_add, hω₀]; decide)
-  have hqa := add_apply_eq_of_eq (f := id) (AddSubgroup.quotientMapOfLE_apply_mk hΛ) ω₀
+    exact hΛ' ▸ AddSubgroup.mem_map_of_mem _ (x := ω₀ + ω₀)
+      (by rw [ι.mem_ker, map_add, hω₀]; decide)
+  have hqa := AddSubgroup.quotientMapOfLE_mk_add_of_mem hΛ ω₀.property
+  -- The coefficients `ν'`, `μ'` are pulled back from `ℂ ⧸ Λ`, so they are deck invariant.
+  have hqν := AddSubgroup.apply_eq_apply_quotientMapOfLE hΛ hν'_eq
+  have hqμ := AddSubgroup.apply_eq_apply_quotientMapOfLE hΛ hμ'_eq
   have hfib (x x' : ℂ ⧸ Λ') (h : AddSubgroup.quotientMapOfLE hΛ x =
       AddSubgroup.quotientMapOfLE hΛ x') : x' = x ∨ x' = ((ω₀ : ℂ) : ℂ ⧸ Λ') + x :=
     (AddSubgroup.eq_or_eq_add_of_quotientMapOfLE_eq hΛ hΛ' hω₀ h).imp_right
@@ -437,7 +405,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker
   -- operator and of the operator in the frame `e`, which are the untwisted and the `ι`-twisted
   -- signs of `ℂ ⧸ Λ`.
   refine (detLineSign_torusCanonicalDetLineOrientation_eq_mul A' hν' hμ' hν''s hμ''s he he₀ ha
-    (add_apply_eq_of_eq hν'_eq ω₀) (add_apply_eq_of_eq hμ'_eq ω₀) hea hν''e hμ''e hp
+    (fun x ↦ by rw [hqν, hqν, hqa]) (fun x ↦ by rw [hqμ, hqμ, hqa]) hea hν''e hμ''e hp
     hp_top).trans ?_
   rw [torusTwistSign_zero]
   refine congrArg₂ (· * ·) (torusDeckDetLineSign_eq_of_quotientMapOfLE A A' hν hμ hν' hμ' hΛ ha _ _
@@ -478,7 +446,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestric
   have hμc : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) ∞ fun x ↦ μ x * torusLinearPhase Λ (-2 • c) hc₂ x :=
     contDiff_mul.comp_contMDiff (hμ.prodMk_space (contMDiff_torusLinearPhase hc₂))
   -- A lift of `χ + ι`.
-  have hcd := cexp_add_apply_eq_uzpow hc (cexp_signCharacterLift ι)
+  have hcd := cexp_add_apply_eq_neg_one_uzpow c hc (cexp_signCharacterLift ι)
   rw [detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker A A' hνc hμc hν' hμ' hΛ' hι
     hν'_eq (fun z ↦ by rw [hμ'_eq, torusLinearPhase_mk]) hp hp_top]
   congr 1
