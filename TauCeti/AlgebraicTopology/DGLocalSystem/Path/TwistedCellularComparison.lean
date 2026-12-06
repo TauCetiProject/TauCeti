@@ -160,16 +160,10 @@ private theorem mem_range_map_of_skeletonChainMap_mem_supportedIn {k d : ℕ}
       (Y := (skeletonPair C k).fst) (skeletonPair C k).map.hom
       (skeletonSystem C (restrictSystem L) (k + 1)) d) := by
   obtain ⟨v, hv⟩ := supportedIn_le_range_skeletonChainMap k d hu
-  have hv' : coefficientMap (skeletonPairSubspaceSystemIso C (restrictSystem L) k).hom d
-      (coefficientMap (skeletonPairSubspaceSystemIso C (restrictSystem L) k).inv d v) = v := by
-    have h := LinearMap.congr_fun (coefficientMap_comp
-      (skeletonPairSubspaceSystemIso C (restrictSystem L) k).inv
-      (skeletonPairSubspaceSystemIso C (restrictSystem L) k).hom d) v
-    exact h.symm.trans ((congrArg (fun η ↦ coefficientMap η d v) (Iso.inv_hom_id _)).trans
-      (LinearMap.congr_fun (coefficientMap_id d) v))
   refine ⟨coefficientMap (skeletonPairSubspaceSystemIso C (restrictSystem L) k).inv d v,
     skeletonChainMap_injective (k + 1) d ?_⟩
-  exact (skeletonChainMap_map_skeletonPair (L := L) k d _).trans (by rw [hv', hv])
+  exact (skeletonChainMap_map_skeletonPair (L := L) k d _).trans
+    ((congrArg (skeletonChainMap L k d) (coefficientMap_inv_hom_apply _ v)).trans hv)
 
 end Skeleton
 section Brown
@@ -271,9 +265,12 @@ private theorem exists_twistedCubicalHomologyδ_eq (m : ℕ) (x : cell C (m + 1 
     (twistedCubicalChainOfCube_def _ _ _)).symm
   refine twistedCubicalChainComplexπ_f_eq_of_sub_mem_range
     (mem_range_map_of_skeletonChainMap_mem_supportedIn (k := m + 1 + 1) ?_)
-  refine (congrArg (· ∈ supportedIn L _ _) ((map_sub (skeletonChainMap L _ _) _ _).trans
-    (congrArg₂ (· - ·) hc₁ (skeletonChainMap_ofCube_characteristicCube τ _ x a)))).mpr ?_
-  exact brownModel_twistedBaseChain_sub_ofCube_mem_supportedIn τ hC ⟨m + 1 + 1, x⟩ a
+  -- The subtraction in the goal lives in the chains of the ambient space of `skeletonPair`, which
+  -- `rw [map_sub]` does not match up to reducible unfolding, so `map_sub` is applied by `refine`.
+  convert brownModel_twistedBaseChain_sub_ofCube_mem_supportedIn (H := H) τ hC ⟨m + 1 + 1, x⟩ a
+    using 1
+  refine (map_sub _ _ _).trans ?_
+  rw [hc₁, skeletonChainMap_ofCube_characteristicCube]
 
 /-- In the situation of `exists_skeletonChainMap_eq_twistedBaseChain`, the chain `w₀` of the
 `(m + 1)`-skeleton is, modulo the `m`-skeleton, the combination of the characteristic cubes of the
@@ -304,11 +301,13 @@ private theorem twistedCubicalChainComplexπ_f_coefficientMap_eq_sum (m : ℕ)
   -- Pushed to `X`, `w₀` is the boundary of the twisted base chain of `x`.
   have hψ := skeletonChainMap_map_skeletonPair (L := L) (m + 1 + 1) (m + 1) w₀
   rw [hw₀, skeletonChainMap_boundary, hc₁] at hψ
-  refine (congrArg (· ∈ supportedIn L _ _) ((map_sub (skeletonChainMap L _ _) _ _).trans
-    ((congrArg₂ (· - ·) ((map_sum (skeletonChainMap L _ _) _ _).trans (Finset.sum_congr rfl
-      fun y _ ↦ skeletonChainMap_ofCube_characteristicCube τ _ y _)) hψ.symm).trans
-        (neg_sub _ _).symm))).mpr ?_
-  exact neg_mem (brownModel_boundary_twistedBaseChain_sub_mem_supportedIn τ hC (m + 1) x a)
+  -- As in `exists_twistedCubicalHomologyδ_eq`, `map_sub` and `map_sum` are applied by unification.
+  convert neg_mem
+    (brownModel_boundary_twistedBaseChain_sub_mem_supportedIn (H := H) τ hC (m + 1) x a) using 1
+  refine (map_sub _ _ _).trans ?_
+  rw [neg_sub, hψ]
+  refine congrArg (· - _) ((map_sum _ _ _).trans (Finset.sum_congr rfl fun y _ ↦ ?_))
+  exact skeletonChainMap_ofCube_characteristicCube τ _ y _
 
 /-- **The twisted cellular boundary of Brown's model, on characteristic cubes.** The cellular
 differential with coefficients in the restriction of `L` sends the class of the characteristic cube
@@ -434,11 +433,12 @@ theorem twistedCellularDifferential_twistedCellularChainGroupIso_inv_ι (m : ℕ
     restrictSystem_map_characteristicCubeCenterPath_cubeCoefficient, map_smul] at key
   simp only [twistedCubicalSingularHomologyIso_hom_homologyπ_characteristicCube,
     ← Finset.smul_sum] at key
+  -- The signs combine since `(m + 2 choose 2) = (m + 1) + (m + 1 choose 2)`.
   have hs₁ : ((-1 : R) ^ (m + 1 + 1).choose 2) * (-1) ^ (m + 1).choose 2 = (-1) ^ (m + 1) := by
-    rw [Nat.choose_succ_succ, Nat.choose_one_right, pow_add, mul_assoc, ← pow_add, ← two_mul,
-      pow_mul, neg_one_sq, one_pow, mul_one]
+    rw [Nat.choose_succ_succ', Nat.choose_one_right, pow_add, mul_assoc, ← pow_add,
+      Even.neg_one_pow ⟨_, rfl⟩, mul_one]
   have hs₂ : ((-1 : R) ^ (m + 1 + 1).choose 2) * (-1) ^ (m + 1 + 1).choose 2 = 1 := by
-    rw [← pow_add, ← two_mul, pow_mul, neg_one_sq, one_pow]
+    rw [← pow_add, Even.neg_one_pow ⟨_, rfl⟩]
   have key' := congrArg (((-1 : R) ^ (m + 1 + 1).choose 2) • ·) key
   simp only [smul_smul, hs₂, one_smul, hs₁] at key'
   refine key'.trans (congrArg _ (Finset.sum_congr rfl fun y _ ↦ ?_))

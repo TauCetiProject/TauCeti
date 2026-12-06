@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Relative
+public import TauCeti.AlgebraicTopology.Singular.Cubical.LocalCoefficients.Relative.Basic
 
 /-!
 # Relative classes with local coefficients, computed on chains of the ambient space
@@ -57,6 +57,7 @@ variable {R : Type u} [Ring R] {P : TopPair.{v}}
 
 /-- A chain of the subspace of a pair, with coefficients in the restriction of `L`, vanishes in the
 relative chains with coefficients in `L`. -/
+@[simp]
 theorem twistedCubicalChainComplexπ_f_map_eq_zero {n : ℕ}
     (y : (P.subspaceSystem L).NormalizedTwistedCubicalChain n) :
     (P.twistedCubicalChainComplexπ L).f n (NormalizedTwistedCubicalChain.map P.map.hom L n y) =
