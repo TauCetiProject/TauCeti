@@ -47,7 +47,8 @@ the orthonormal bases `b` and `J b`, give `(1/2) (2n - k - k) = n - k`.
 * `dualLefschetz_eq_sum`: `Λ = (1/2) ∑ᵢ ι_{J bᵢ} ι_{bᵢ}` for every orthonormal basis `b`.
 * `dualLefschetz_lefschetz_sub_lefschetz_dualLefschetz`: `[Λ, L] = (n - k) Id` on `⋀ᵏ V` for
   `k ≥ 2`, and `dualLefschetz_lefschetz_of_lt_two`: `Λ L = (n - k) Id` on `⋀ᵏ V` for `k < 2`.
-* `commutator_of_mem`: the same commutator in the exterior algebra, in every degree `k`.
+* `sum_contractLeft_contractLeft_kahlerForm_mul_sub_kahlerForm_mul_sum`: the same commutator
+  in the exterior algebra, in every degree `k`.
 * `zeroEquiv_dualLefschetz_zero`: on two-vectors, `Λ y = ⟪ω, y⟫` in degree zero, and
   `zeroEquiv_dualLefschetz_kahlerForm`: `Λ ω = n`.
 
@@ -216,7 +217,8 @@ private theorem sum_contractLeft_contractLeft_kahlerForm_mul (x : ExteriorAlgebr
 `x ∈ ⋀ᵏ V` and `Λₐ = (1/2) ∑ᵢ ι_{J bᵢ} ι_{bᵢ}` with `b` the standard orthonormal basis,
 `Λₐ (ω ∧ x) - ω ∧ Λₐ x = (n - k) x` with `2n = dim V`. Unlike
 `dualLefschetz_lefschetz_sub_lefschetz_dualLefschetz`, this holds in every degree `k`. -/
-theorem commutator_of_mem {k : ℕ} {x : ExteriorAlgebra ℝ V} (hx : x ∈ ⋀[ℝ]^k V) :
+theorem sum_contractLeft_contractLeft_kahlerForm_mul_sub_kahlerForm_mul_sum
+    {k : ℕ} {x : ExteriorAlgebra ℝ V} (hx : x ∈ ⋀[ℝ]^k V) :
     (2⁻¹ : ℝ) • ∑ i, contractLeft (Q := (0 : QuadraticForm ℝ V))
         (innerₗ V (J (stdOrthonormalBasis ℝ V i)))
         (contractLeft (innerₗ V (stdOrthonormalBasis ℝ V i)) (J.kahlerForm * x)) -
@@ -244,7 +246,7 @@ theorem dualLefschetz_lefschetz_sub_lefschetz_dualLefschetz (k : ℕ) (x : ⋀[�
       ((finrank ℝ V : ℝ) / 2 - (k + 2)) • x := by
   ext
   simpa [coe_dualLefschetz_apply (b := stdOrthonormalBasis ℝ V)] using
-    commutator_of_mem hJ x.property
+    sum_contractLeft_contractLeft_kahlerForm_mul_sub_kahlerForm_mul_sum hJ x.property
 
 /-- **`Λ L = (n - k) Id` on `⋀ᵏ V`** for `k < 2`, where `dim V = 2n`: in these degrees `Λ`
 vanishes, so the commutator `[Λ, L]` is `Λ L`. -/
@@ -253,7 +255,7 @@ theorem dualLefschetz_lefschetz_of_lt_two {k : ℕ} (hk : k < 2) (x : ⋀[ℝ]^k
   ext
   simpa [coe_dualLefschetz_apply (b := stdOrthonormalBasis ℝ V),
     ExteriorAlgebra.contractLeft_contractLeft_eq_zero_of_lt_two _ _ hk x.property] using
-    commutator_of_mem hJ x.property
+    sum_contractLeft_contractLeft_kahlerForm_mul_sub_kahlerForm_mul_sum hJ x.property
 
 /-- **`Λ ω = n`**, where `dim V = 2n`: the dual Lefschetz operator sends the Kähler two-vector to
 `n` under `⋀⁰ V ≃ ℝ`. -/

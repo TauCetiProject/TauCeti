@@ -168,7 +168,8 @@ private theorem commutator_apply {k : ℕ} {x : ExteriorAlgebra ℝ V} (hx : x �
       ((k : ℝ) - (finrank ℝ V : ℝ) / 2) • x := by
   rw [← neg_sub, ← neg_sub (finrank ℝ V / 2 : ℝ), neg_smul]
   congr 1
-  simpa [lefAlg, dualLefAlg, LinearMap.sum_apply, Finset.mul_sum] using commutator_of_mem hJ hx
+  simpa [lefAlg, dualLefAlg, LinearMap.sum_apply, Finset.mul_sum] using
+    sum_contractLeft_contractLeft_kahlerForm_mul_sub_kahlerForm_mul_sum hJ hx
 
 omit hJ in
 private theorem hhe : weightAlg V * J.lefAlg - J.lefAlg * weightAlg V = 2 • J.lefAlg := by
