@@ -20,11 +20,11 @@ functions, with norm at most the seminorm `p_{k,0}`
 On a finite-dimensional real inner product space, the **weighted jet** of the orders in a finite
 set `S` of pairs `(k, n)` collects the bounded continuous functions `x ↦ ‖x‖ ^ k D^n f (x) (e)`
 for `(k, n) ∈ S` and all tuples `e` of `n` vectors of the standard orthonormal basis
-(`SchwartzMap.weightedJetCLM`). It is a continuous linear map into a Banach space whose norm is
-comparable with the seminorms of the orders in `S`: each component is bounded by its seminorm
-(`SchwartzMap.norm_weightedJetCLM_apply_le`), and conversely each seminorm `p_{k,n}` with
-`(k, n) ∈ S` is at most `d ^ n` times the norm of the jet, `d` the dimension
-(`SchwartzMap.seminorm_le_mul_norm_weightedJetCLM`).
+(`SchwartzMap.weightedJetCLM`). It is a continuous linear map into a normed space, complete when
+`F` is, whose norm is comparable with the seminorms of the orders in `S`: each component is
+bounded by its seminorm (`SchwartzMap.norm_weightedJetCLM_apply_le`), and conversely each
+seminorm `p_{k,n}` with `(k, n) ∈ S` is at most `d ^ n` times the norm of the jet, `d` the
+dimension (`SchwartzMap.seminorm_le_mul_norm_weightedJetCLM`).
 
 A continuous linear map out of Schwartz space is bounded by finitely many seminorms, so it is
 bounded by the norm of a weighted jet, and Hahn–Banach factors each scalar functional of it
