@@ -7,7 +7,9 @@ module
 
 public import Mathlib.RingTheory.AdjoinRoot
 public import TauCeti.RingTheory.Hilbert90.TameLevel
+public import TauCeti.RingTheory.ProfiniteRing
 import TauCeti.RingTheory.AdjoinRoot.Automorphism
+import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
 # Tameness of the coefficient action on `AdjoinRoot`
@@ -22,6 +24,12 @@ applies to it.
 
 * `TauCeti.TameHilbert90.isTameAtLevel_adjoinRootMap`: the action of `σ` on the coefficients of
   `AdjoinRoot f` is tame at level `1` with exponent `orderOf σ`.
+* `TauCeti.TameHilbert90.isProfiniteRing_adjoinRoot_of_monic`: for a monic polynomial `Q` over a
+  profinite ring `O`, `AdjoinRoot Q` is profinite.
+* `TauCeti.TameHilbert90.adjoinRootMap_pow_eq_one_and_sum_pow_of_eq_one`: if `τ ^ p = 1`,
+  `∑ i < p, (τ ^ i) e = 1`, and `Q.map τ = Q`, then the coefficient endomorphism
+  `AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm)` has period `p` and maps `AdjoinRoot.of Q e` to trace
+  `1`.
 -/
 
 public section
@@ -67,5 +75,28 @@ theorem isTameAtLevel_adjoinRootMap {σ : G} (hσfin : IsOfFinOrder σ)
         rw [hof, ← map_sub] at hmem
         have hunit : IsUnit (AdjoinRoot.of f ((σ ^ i) • a - a)) := (sub_ne_zero.mpr ha).isUnit.map _
         exact P.eq_top_of_isUnit_mem hmem hunit ▸ Submodule.mem_top }
+
+/-- For a monic polynomial `Q` over a profinite commutative ring `O`, `AdjoinRoot Q` is
+profinite. -/
+theorem isProfiniteRing_adjoinRoot_of_monic {O : Type*} [CommRing O] [IsProfiniteRing O]
+    {Q : O[X]} (hQ : Q.Monic) : IsProfiniteRing (AdjoinRoot Q) :=
+  have := hQ.free_adjoinRoot
+  have := hQ.finite_adjoinRoot
+  IsProfiniteRing.of_free_of_finite O
+
+/-- If `τ ^ p = 1`, `∑ i < p, (τ ^ i) e = 1`, and `Q.map τ = Q`, then the induced endomorphism
+`θ = AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm)` on `AdjoinRoot Q` satisfies `θ ^ p = 1` and
+`∑ i < p, (θ ^ i) (AdjoinRoot.of Q e) = 1`. -/
+theorem adjoinRootMap_pow_eq_one_and_sum_pow_of_eq_one {O : Type*} [CommRing O]
+    {τ : O →+* O} {p : ℕ} (hτ : τ ^ p = 1) {e : O}
+    (he : ∑ i ∈ Finset.range p, (τ ^ i) e = 1) {Q : O[X]} (hQτ : Q.map τ = Q) :
+    AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm) ^ p = 1 ∧
+      ∑ i ∈ Finset.range p,
+        (AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm) ^ i) (AdjoinRoot.of Q e) = 1 := by
+  have hsemi : Function.Semiconj (AdjoinRoot.of Q) τ
+      (AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm)) := fun a ↦
+    (AdjoinRoot.map_of τ Q Q _ a).symm
+  exact ⟨AdjoinRoot.ringHom_pow_eq_one_of_pow_eq_one hsemi (AdjoinRoot.map_root _ _ _ _) hτ,
+    by simp only [AdjoinRoot.ringHom_pow_apply_of hsemi, ← map_sum, he, map_one]⟩
 
 end TauCeti.TameHilbert90

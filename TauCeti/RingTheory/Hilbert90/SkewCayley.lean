@@ -10,8 +10,8 @@ public import TauCeti.Algebra.Star.RootQuotient
 public import TauCeti.RingTheory.Hilbert90.Profinite
 
 import TauCeti.Algebra.Polynomial.Star
-import TauCeti.RingTheory.AdjoinRoot.Automorphism
 import TauCeti.RingTheory.AdjoinRoot.Basic
+import TauCeti.RingTheory.Hilbert90.AdjoinRoot
 
 /-!
 # Skew-Cayley lifts and twisted norm splittings over profinite star rings
@@ -134,29 +134,25 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
       (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) * adjoinRootLiftStarNegMul hQ_dvd
           (AdjoinRoot.mk Q (MonoidHom.twistedNorm (Polynomial.mapRingHom τ) p (1 + m • z))) =
         AdjoinRoot.mk Q (MonoidHom.twistedNorm (Polynomial.mapRingHom τ) p (1 + m • z)) := by
-  have := hQ_monic.free_adjoinRoot; have := hQ_monic.finite_adjoinRoot
-  have : IsProfiniteRing (AdjoinRoot Q) := IsProfiniteRing.of_free_of_finite O
-  have hQ_dvdτ : Q ∣ Q.map τ := by rw [hQτ]
-  let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q hQ_dvdτ
+  have : IsProfiniteRing (AdjoinRoot Q) := isProfiniteRing_adjoinRoot_of_monic hQ_monic
+  let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm)
   have hθ_of : θ.comp (AdjoinRoot.of Q) = (AdjoinRoot.of Q).comp τ :=
     RingHom.ext fun _ ↦ by simp [θ]
-  have h_semiconj : Function.Semiconj (AdjoinRoot.of Q) τ θ := fun a ↦ by simp [θ]
-  have hθ_pow : θ ^ p = 1 :=
-    AdjoinRoot.ringHom_pow_eq_one_of_pow_eq_one h_semiconj (by simp [θ]) h_tame.pow_eq_one
+  obtain ⟨hθ_pow, hθ_sum⟩ :=
+    adjoinRootMap_pow_eq_one_and_sum_pow_of_eq_one h_tame.pow_eq_one he hQτ
   have hw_mk := AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one_of_add_mul_eq_one hw
   have hθw : θ (AdjoinRoot.mk Q w) = AdjoinRoot.mk Q w := left_inv_eq_right_inv
     (by simpa [θ, h_tame.map_level] using congrArg θ hw_mk) ((mul_comm _ _).trans hw_mk)
   let ξ : (AdjoinRoot Q)ˣ := Units.mkOfMulEqOne (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q)
     (AdjoinRoot.mk Q w) (by rw [mul_comm, hw_mk])
   obtain ⟨g, hθg, hg_one, hg_rel⟩ := exists_fixed_unit_mul_map_eq_self hθ_pow
-    (e := AdjoinRoot.of Q e)
-    (by simp only [AdjoinRoot.ringHom_pow_apply_of h_semiconj, ← map_sum, he, map_one])
+    (e := AdjoinRoot.of Q e) hθ_sum
     (adjoinRootLiftStarNegMul_comp_self hm_star hw hQ_dvd)
-    (AdjoinRoot.ringHom_ext (RingHom.ext fun x ↦ by simp [θ, hτ_star]) (by simp [θ, hθw]))
-    (γ := AdjoinRoot.of Q c) (by simp [θ, hc])
+    (AdjoinRoot.ringHom_ext (RingHom.ext fun x ↦ by simp [hτ_star]) (by simp [θ, hθw]))
+    (γ := AdjoinRoot.of Q c) (by simp [hc])
     (by simpa using hc_unit.map (AdjoinRoot.of Q))
-    (m := AdjoinRoot.of Q m) (by simp [θ, h_tame.map_level]) (by simp [hm_star])
-    (ξ := ξ) (by simp [ξ, θ, h_tame.map_level]) ⟨AdjoinRoot.root Q, by simp [ξ]⟩
+    (m := AdjoinRoot.of Q m) (by simp [h_tame.map_level]) (by simp [hm_star])
+    (ξ := ξ) (by simp [ξ, h_tame.map_level]) ⟨AdjoinRoot.root Q, by simp [ξ]⟩
     (by simp only [ξ, Units.val_mkOfMulEqOne, map_add, map_one, map_mul,
           adjoinRootLiftStarNegMul_of, adjoinRootLiftStarNegMul_root, hm_star]
         linear_combination -(AdjoinRoot.of Q m * AdjoinRoot.root Q) * hw_mk)
@@ -196,9 +192,7 @@ theorem exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm {O : Type*} [Comm
     h_tame he hτ_star hc hc_unit hm_star hQ_monic hQτ hw hQ_dvd
   refine ⟨z, z', fun A _ _ _ _ B hB ↦ ?_⟩
   let ev : AdjoinRoot Q →ₐ[O] A := (AdjoinRoot.algHomEquiv A Q).symm ⟨B, hB⟩
-  have hev (q : O[X]) : ev (AdjoinRoot.mk Q q) = aeval B q := by
-    rw [AdjoinRoot.algHom_mk, AdjoinRoot.algHomEquiv_symm_apply_root]
-  refine ⟨by rw [← hev, hz_inv, map_one], fun hB_rel ↦ ?_⟩
+  refine ⟨by rw [← AdjoinRoot.algHomEquiv_symm_apply_mk ⟨B, hB⟩, hz_inv, map_one], fun hB_rel ↦ ?_⟩
   have hwB : (1 + m • B) * aeval B w = 1 := by
     have h1 := congrArg (aeval B) (by rwa [mul_comm w] at hw : a * Q + (1 + m • X) * w = 1)
     simpa [hB] using h1
@@ -208,13 +202,14 @@ theorem exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm {O : Type*} [Comm
       _ = aeval B (-(X * w)) := by rw [hB_rel, map_neg, map_mul, aeval_X, neg_mul]
   have hev_ρ (q : O[X]) : ev (adjoinRootLiftStarNegMul hQ_dvd (AdjoinRoot.mk Q q)) =
       star (aeval B q) := by
-    rw [adjoinRootLiftStarNegMul_mk, hev, aeval_comp, ← hstarB, ← star_aeval]
+    rw [adjoinRootLiftStarNegMul_mk, AdjoinRoot.algHomEquiv_symm_apply_mk, aeval_comp, ← hstarB,
+      ← star_aeval]
   have h1m : ev (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 + m • B := by
     have hmk : 1 + AdjoinRoot.of Q m * AdjoinRoot.root Q = AdjoinRoot.mk Q (1 + m • X) := by
       simp [smul_eq_C_mul]
-    rw [hmk, hev, map_add, map_one, map_smul, aeval_X]
+    rw [hmk, AdjoinRoot.algHomEquiv_symm_apply_mk, map_add, map_one, map_smul, aeval_X]
   have hval := congrArg ev hz_rel
-  rw [map_mul, h1m, hev_ρ, hev] at hval
+  rw [map_mul, h1m, hev_ρ, AdjoinRoot.algHomEquiv_symm_apply_mk] at hval
   exact isRootQuotient_iff.mpr hval
 
 end TauCeti.TameHilbert90

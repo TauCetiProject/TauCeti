@@ -789,4 +789,12 @@ theorem AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one_of_add_mul_eq_one {O : Type
     AdjoinRoot.mk Q w * (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 := by
   simpa [smul_eq_C_mul] using congrArg (AdjoinRoot.mk Q) hw
 
+/-- Evaluating `(AdjoinRoot.algHomEquiv A f).symm a` at `AdjoinRoot.mk f q` gives
+`Polynomial.aeval a.1 q`. -/
+@[simp]
+theorem AdjoinRoot.algHomEquiv_symm_apply_mk {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    {f : R[X]} (a : {x : A // Polynomial.aeval x f = 0}) (q : R[X]) :
+    (AdjoinRoot.algHomEquiv A f).symm a (AdjoinRoot.mk f q) = Polynomial.aeval a.val q := by
+  rw [AdjoinRoot.algHom_mk, AdjoinRoot.algHomEquiv_symm_apply_root]
+
 end
