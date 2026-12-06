@@ -14,6 +14,7 @@ import TauCeti.Analysis.Sobolev.WeakDeriv.Interval
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Primitive
 import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
@@ -233,12 +234,9 @@ private theorem ae_inner_sub_eq_add_integral (hd : finrank ℝ E ∈ Icc 2 4)
     simp only [Submodule.coe_inner, map_sub, Submodule.coe_sub]
     exact (hU.sub hV).inner hV
   have hcont : ContinuousWithinAt (fun t ↦ ∫ s in a..t, crossDeriv hd ν (u s) (v s) (f s))
-      (Icc a b) a := by
-    have h := intervalIntegral.continuousOn_primitive_interval (μ := volume) (a := a) (b := b)
-      (f := fun s ↦ crossDeriv hd ν (u s) (v s) (f s))
-      (by rw [uIcc_of_le hab.le, integrableOn_Icc_iff_integrableOn_Ioo]; exact hP')
-    rw [uIcc_of_le hab.le] at h
-    exact h a (left_mem_Icc.2 hab.le)
+      (Icc a b) a :=
+    TauCeti.intervalIntegral.continuousOn_primitive_interval_of_integrableOn_Ioo hP'
+      (left_mem_Icc.2 hab.le) a (left_mem_Icc.2 hab.le)
   have hlim₂ : Tendsto (fun t ↦ c + ∫ s in a..t, crossDeriv hd ν (u s) (v s) (f s))
       (𝓝[>] a ⊓ ae volume) (𝓝 c) := by
     have h := ((hcont.tendsto.mono_left (nhdsWithin_le_of_mem (Icc_mem_nhdsGT hab))).mono_left

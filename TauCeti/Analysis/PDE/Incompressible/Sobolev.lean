@@ -16,7 +16,7 @@ import TauCeti.Analysis.Calculus.BumpFunction.Convolution
 import TauCeti.Analysis.PDE.Incompressible.Convolution
 import TauCeti.Analysis.Sobolev.GraphStep.SobolevEmbedding
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.GradientEnergy
-import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
 
 /-!
