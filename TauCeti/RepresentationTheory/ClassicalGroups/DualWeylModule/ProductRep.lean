@@ -59,8 +59,8 @@ alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSch
   **44** (1982), 207–278.
 
 Adapted from `src/Lib/GLn/SchurModule/SchurMatrix.lean` (`New.schur_apply_eq_prod`,
-`New.schur_map`, `New.schur_one`, `New.schur_mul_left`, `New.schur_smul`, `New.schur_diagonal`,
-`New.weylRep`, `New.weyl_character`) in `grh-lean`
+`New.schur_map`, `New.schur_one`, `New.schur_mul_left`, `New.schur_mul_right`, `New.schur_smul`,
+`New.schur_diagonal`, `New.weylRep`, `New.weyl_character`) in `grh-lean`
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
