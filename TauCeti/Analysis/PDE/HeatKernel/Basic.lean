@@ -202,7 +202,7 @@ theorem hasGradientAt_heatKernel [CompleteSpace E] (t : ℝ) (x : E) :
 
 /-- The derivative in space of the heat kernel on the line: `∂ₓK_t(y) = -(2t)⁻¹ K_t(y) y`. The
 formula holds for every `t`, as in `TauCeti.hasGradientAt_heatKernel`. -/
-theorem hasDerivAt_heatKernel_real (t y : ℝ) :
+theorem hasDerivAt_heatKernel_real_space (t y : ℝ) :
     HasDerivAt (heatKernel t) (-(2 * t)⁻¹ * (heatKernel t y * y)) y := by
   simpa using (hasGradientAt_heatKernel (E := ℝ) t y).hasDerivAt
 

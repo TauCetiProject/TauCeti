@@ -165,7 +165,7 @@ private theorem deriv_appellTransform_eventuallyEq (hu : ContDiffAt ℝ 1 (u (-t
   have hc : Continuous fun y : ℝ ↦ y / t := by fun_prop
   filter_upwards [(hc.tendsto x).eventually (hu.eventually_differentiableAt le_rfl)] with y hy
   rw [appellTransform_eq]
-  exact ((hasDerivAt_heatKernel_real t y).mul
+  exact ((hasDerivAt_heatKernel_real_space t y).mul
     (hy.hasDerivAt.comp y ((hasDerivAt_id' y).div_const t))).deriv
 
 /-- The second derivative in space of the Appell transform, when the slice of `u` at time `-1/t`
@@ -175,7 +175,7 @@ private theorem iteratedDeriv_two_appellTransform (hu : ContDiffAt ℝ 2 (u (-t�
       (x ^ 2 / (4 * t ^ 2) - (2 * t)⁻¹) * heatKernel t x * u (-t⁻¹) (x / t) -
         x / t ^ 2 * heatKernel t x * deriv (u (-t⁻¹)) (x / t) +
         heatKernel t x / t ^ 2 * iteratedDeriv 2 (u (-t⁻¹)) (x / t) := by
-  have hK := hasDerivAt_heatKernel_real t x
+  have hK := hasDerivAt_heatKernel_real_space t x
   have hw := (hu.differentiableAt two_ne_zero).hasDerivAt.comp x ((hasDerivAt_id' x).div_const t)
   have hd := hu.differentiableAt_deriv_two.hasDerivAt.comp x ((hasDerivAt_id' x).div_const t)
   rw [iteratedDeriv_succ, iteratedDeriv_one,
