@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Product
-import TauCeti.LinearAlgebra.Matrix.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Kronecker.TensorCoordinates
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
@@ -47,7 +47,7 @@ symmetry, positive definiteness over ordered star rings, transpose adjointness
 * `TauCeti.DualWeylModule.prodWeylKernel_def`,
   `TauCeti.DualWeylModule.prodWeylKernel_map`,
   `TauCeti.DualWeylModule.prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec`,
-  `TauCeti.DualWeylModule.span_prod_evalVector_eq_top`, and
+  `TauCeti.DualWeylModule.span_range_algebraMap_prodEvalVector_eq_top`, and
   `TauCeti.DualWeylModule.prodGramMatrix_eq_iff`: defining formula, base change, kernel expansion
   `K(x, y) = ev_x ⬝ᵥ (G *ᵥ ev_y)`, spanning by product evaluation vectors, and uniqueness of
   `prodGramMatrix` over infinite integral domains.
@@ -176,7 +176,7 @@ theorem prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec [DecidableEq Φ] {n :
 /-- Over the fraction field of an infinite integral domain `R`, the images of the product evaluation
 vectors `prodEvalVector μ hμ x` span `(∀ τ, BoundedSSYT (N τ) (μ τ)) → FractionRing R`, whenever
 each `μ τ` has at most `n τ` rows. -/
-theorem span_prod_evalVector_eq_top [IsDomain R] [Infinite R] {n : Φ → ℕ}
+theorem span_range_algebraMap_prodEvalVector_eq_top [IsDomain R] [Infinite R] {n : Φ → ℕ}
     (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ) :
     Submodule.span (FractionRing R) (Set.range fun
         x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R ↦
@@ -198,7 +198,7 @@ theorem prodGramMatrix_eq_iff [DecidableEq Φ] [IsDomain R] [Infinite R] {n : Φ
         prodWeylKernel μ hμ x y = prodEvalVector μ hμ x ⬝ᵥ (A *ᵥ prodEvalVector μ hμ y) := by
   refine ⟨fun h x y ↦ h ▸ prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec μ hμ x y, fun h ↦ ?_⟩
   exact Matrix.eq_of_dotProduct_mulVec_eq_of_span_range_comp (IsFractionRing.injective R _)
-    (span_prod_evalVector_eq_top μ hμ) fun x y ↦ by
+    (span_range_algebraMap_prodEvalVector_eq_top μ hμ) fun x y ↦ by
       rw [← prodWeylKernel_eq_dotProduct_prodGramMatrix_mulVec μ hμ x y, h x y]
 
 end DualWeylModule

@@ -45,7 +45,7 @@ change), and intertwining `ι * S(g) = Λ(g) * ι` with multi-place Schur matric
   of `prodTensorEmbedding` on vectors.
 * `TauCeti.DualWeylModule.prodEvalVector_def`, `TauCeti.DualWeylModule.prodEvalVector_apply`,
   `TauCeti.DualWeylModule.prodEvalVector_map`, and
-  `TauCeti.DualWeylModule.prodTensorEmbedding_mulVec_evalVector_apply`: defining formula, entry
+  `TauCeti.DualWeylModule.prodTensorEmbedding_mulVec_prodEvalVector_apply`: defining formula, entry
   formula, base change, and action of `prodTensorEmbedding` on product evaluation vectors.
 * `TauCeti.DualWeylModule.prodTensorCompound_def`,
   `TauCeti.DualWeylModule.prodTensorCompound_apply`,
@@ -187,7 +187,7 @@ theorem prodEvalVector_map {S : Type*} [CommRing S] {n : Φ → ℕ} (μ : Φ �
 /-- Action of `prodTensorEmbedding` on a product evaluation vector: the `S`-entry is the product
 over `τ` of the evaluated bideterminants of `(S τ).filling` at `x τ`, whenever each `μ τ` has at
 most `n τ` rows. -/
-theorem prodTensorEmbedding_mulVec_evalVector_apply [DecidableEq Φ] {n : Φ → ℕ}
+theorem prodTensorEmbedding_mulVec_prodEvalVector_apply [DecidableEq Φ] {n : Φ → ℕ}
     (μ : Φ → YoungDiagram) (hμ : ∀ τ, (μ τ).colLen 0 ≤ n τ)
     (x : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (n τ)) R)
     (S : ∀ τ : Φ, ColumnStrictFilling (N τ) (μ τ)) :

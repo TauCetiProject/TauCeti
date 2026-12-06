@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor.Basic
 import Mathlib.Algebra.Order.Star.Rat
 import TauCeti.LinearAlgebra.ExteriorPower.Plucker
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.LinearAlgebra.Matrix.Gram.Basic
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
