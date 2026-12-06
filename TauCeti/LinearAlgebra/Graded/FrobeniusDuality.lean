@@ -17,7 +17,7 @@ import TauCeti.Algebra.BigOperators.ZPow
 import TauCeti.LinearAlgebra.BilinearForm.SymplecticBasis
 import TauCeti.LinearAlgebra.Charpoly.Pairing
 import TauCeti.LinearAlgebra.Determinant.Basic
-import TauCeti.LinearAlgebra.Prod
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Graded Frobenius duality

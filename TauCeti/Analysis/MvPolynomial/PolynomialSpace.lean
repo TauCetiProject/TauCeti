@@ -15,6 +15,7 @@ public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.FieldTheory.Finite.Polynomial
+import TauCeti.Algebra.MvPolynomial.Degrees
 import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.MvPolynomial.Jacobian
 
@@ -32,11 +33,22 @@ also when the coordinate type is empty.
 
 Evaluating a real multilinear map on the diagonal gives a polynomial function of degree at most
 the number of its arguments (`MultilinearMap.apply_const_mem_polynomialsDegLE`); this covers
-finite products of linear inner-product forms (`TauCeti.prod_inner_mem_polynomialsDegLE`), and
+affine functions, of degree at most one (`AffineMap.coe_mem_polynomialsDegLE`), finite products
+of linear inner-product forms (`TauCeti.prod_inner_mem_polynomialsDegLE`), and
 every partial sum of a real formal multilinear series belongs to `polynomialsDegLE ι (N - 1)`
 (`FormalMultilinearSeries.partialSum_mem_polynomialsDegLE`). Polynomial functions of bounded degree
-are closed under pointwise products (`TauCeti.mul_mem_polynomialsDegLE`,
-`TauCeti.finset_prod_mem_polynomialsDegLE`, `TauCeti.prod_coord_mem_polynomialsDegLE`).
+are closed under pointwise products and powers (`TauCeti.mul_mem_polynomialsDegLE`,
+`TauCeti.finset_prod_mem_polynomialsDegLE`, `TauCeti.prod_coord_mem_polynomialsDegLE`,
+`TauCeti.pow_mem_polynomialsDegLE`).
+
+Substituting polynomial functions of total degree at most `d` for the coordinates multiplies the
+total degree bound by `d` (`TauCeti.comp_mem_polynomialsDegLE`). In particular, precomposing with
+an affine map `EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ κ` does not raise the total degree
+(`TauCeti.comp_affineMap_mem_polynomialsDegLE`), and neither does a translation
+(`TauCeti.comp_add_mem_polynomialsDegLE`). For an affine equivalence, precomposition is a linear
+equivalence `AffineEquiv.polynomialsDegLECongr` between the spaces of polynomial functions of
+total degree at most `m`. This is how polynomial spaces are transported between a reference
+simplex and an arbitrary one, or restricted to a face, in finite element interpolation.
 
 The file also develops the foundational calculus of these polynomial functions on
 `EuclideanSpace ℝ ι`:
@@ -203,6 +215,14 @@ theorem _root_.MultilinearMap.apply_const_mem_polynomialsDegLE [Finite ι] {κ :
     conv_rhs => rw [← b.sum_repr x, m.map_sum]
     simp [m.map_smul_univ, b, mul_comm]
 
+/-- An affine function on `EuclideanSpace ℝ ι` is a polynomial function of degree at most one. -/
+theorem _root_.AffineMap.coe_mem_polynomialsDegLE [Finite ι]
+    (f : EuclideanSpace ℝ ι →ᵃ[ℝ] ℝ) : ⇑f ∈ polynomialsDegLE ι 1 := by
+  rw [f.decomp]
+  refine add_mem ?_ (const_mem_polynomialsDegLE ι 1 _)
+  simpa using (MultilinearMap.ofSubsingleton (RingHom.id ℝ) (EuclideanSpace ℝ ι) ℝ (0 : Fin 1)
+    f.linear).apply_const_mem_polynomialsDegLE
+
 /-- Every partial sum `p.partialSum N` of a real formal multilinear series on Euclidean space is a
 polynomial function of degree at most `N - 1`. -/
 theorem _root_.FormalMultilinearSeries.partialSum_mem_polynomialsDegLE {ι : Type*} [Finite ι]
@@ -261,6 +281,11 @@ theorem prod_coord_mem_polynomialsDegLE {α : Type*} (S : Finset α) (I : α →
   · simp
   · ext x; simp
 
+/-- The `n`-th power of a polynomial function of degree at most `m` has degree at most `n * m`. -/
+theorem pow_mem_polynomialsDegLE {m : ℕ} {f : EuclideanSpace ℝ ι → ℝ}
+    (hf : f ∈ polynomialsDegLE ι m) (n : ℕ) : f ^ n ∈ polynomialsDegLE ι (n * m) := by
+  simpa using finset_prod_mem_polynomialsDegLE (Finset.range n) fun _ _ ↦ hf
+
 end Operations
 
 /-- Bounded-degree polynomial functions form a finite-dimensional space. -/
@@ -289,6 +314,126 @@ theorem prod_inner_mem_polynomialsDegLE {ι α : Type*} [Fintype ι] (s : Finset
     ext x; simpa [M] using Finset.prod_attach s fun l => ⟪a l, x⟫_ℝ
   exact hfn ▸ polynomialsDegLE_mono ι (by simpa [Fintype.card_coe] using hm)
     M.apply_const_mem_polynomialsDegLE
+
+section Affine
+
+/-! ### Invariance under affine maps -/
+
+variable {ι κ : Type*}
+
+/-- **Composition.** If every coordinate of `F` is a polynomial function of total degree at most
+`d`, then precomposing a polynomial function of total degree at most `m` with `F` gives a
+polynomial function of total degree at most `m * d`. -/
+theorem comp_mem_polynomialsDegLE {m d : ℕ} {q : EuclideanSpace ℝ κ → ℝ}
+    (hq : q ∈ polynomialsDegLE κ m) {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ κ}
+    (hF : ∀ j, (fun x ↦ F x j) ∈ polynomialsDegLE ι d) :
+    q ∘ F ∈ polynomialsDegLE ι (m * d) := by
+  obtain ⟨p, hp, rfl⟩ := (mem_polynomialsDegLE_iff κ).1 hq
+  choose g hg hgF using fun j ↦ (mem_polynomialsDegLE_iff ι).1 (hF j)
+  refine (mem_polynomialsDegLE_iff ι).2 ⟨aeval g p,
+    (totalDegree_aeval_le p fun j _ ↦ hg j).trans (Nat.mul_le_mul_right d hp), ?_⟩
+  ext x
+  have hC : (eval fun i ↦ x i).comp C = RingHom.id ℝ := RingHom.ext fun _ ↦ eval_C _
+  have hx (j : κ) : eval (fun i ↦ x i) (g j) = F x j := congrFun (hgF j) x
+  simp [aeval_def, eval_eval₂, hC, hx]
+
+/-- Each coordinate of an affine map between Euclidean spaces is a polynomial function of total
+degree at most `1`. -/
+theorem _root_.AffineMap.apply_mem_polynomialsDegLE_one [Finite ι]
+    (F : EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ κ) (j : κ) :
+    (fun x ↦ F x j) ∈ polynomialsDegLE ι 1 := by
+  have := Fintype.ofFinite ι
+  have hF : (fun x ↦ F x j) = (fun _ ↦ F 0 j) +
+      ∑ i, F.linear (EuclideanSpace.basisFun ι ℝ i) j • fun x : EuclideanSpace ℝ ι ↦ x i := by
+    ext x
+    conv_lhs => rw [AffineMap.decomp F, Pi.add_apply, ← (EuclideanSpace.basisFun ι ℝ).sum_repr x]
+    simp [map_sum, add_comm, mul_comm]
+  rw [hF]
+  exact add_mem (const_mem_polynomialsDegLE ι 1 _) <| Submodule.sum_mem _ fun i _ ↦
+    Submodule.smul_mem _ _ ((coordinate_mem_polynomialsDegLE_iff ι 1 i).2 le_rfl)
+
+/-- **Affine invariance.** Precomposing a polynomial function of total degree at most `m` with an
+affine map between Euclidean spaces gives a polynomial function of total degree at most `m`. -/
+theorem comp_affineMap_mem_polynomialsDegLE [Finite ι] {m : ℕ} {q : EuclideanSpace ℝ κ → ℝ}
+    (hq : q ∈ polynomialsDegLE κ m) (F : EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ κ) :
+    q ∘ F ∈ polynomialsDegLE ι m := by
+  simpa using comp_mem_polynomialsDegLE hq F.apply_mem_polynomialsDegLE_one
+
+/-- **Translation invariance.** Translating a polynomial function of total degree at most `m` on
+`EuclideanSpace ℝ ι` gives a polynomial function of total degree at most `m`. -/
+theorem comp_add_mem_polynomialsDegLE {m : ℕ}
+    {q : EuclideanSpace ℝ ι → ℝ} (hq : q ∈ polynomialsDegLE ι m) (c : EuclideanSpace ℝ ι) :
+    (fun x ↦ q (x + c)) ∈ polynomialsDegLE ι m := by
+  simpa [Function.comp_def] using comp_mem_polynomialsDegLE (d := 1) (F := (· + c)) hq fun j ↦
+    add_mem ((coordinate_mem_polynomialsDegLE_iff ι 1 j).2 le_rfl)
+      (const_mem_polynomialsDegLE ι 1 (c j))
+
+/-- Precomposition with an affine equivalence of Euclidean spaces preserves and reflects
+membership in the polynomial functions of total degree at most `m`. -/
+@[simp]
+theorem _root_.AffineEquiv.comp_mem_polynomialsDegLE_iff [Finite ι] {m : ℕ}
+    {q : EuclideanSpace ℝ κ → ℝ} (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) :
+    q ∘ e ∈ polynomialsDegLE ι m ↔ q ∈ polynomialsDegLE κ m := by
+  classical
+  -- `κ` is finite, since `EuclideanSpace ℝ κ` is finite-dimensional.
+  have : Module.Finite ℝ (EuclideanSpace ℝ κ) := Module.Finite.equiv e.linear
+  have : Finite κ := (PiLp.linearIndependent_single_one (p := 2) (𝕜 := ℝ) (ι := κ)).finite
+  refine ⟨fun h ↦ ?_, fun h ↦ comp_affineMap_mem_polynomialsDegLE h e.toAffineMap⟩
+  convert comp_affineMap_mem_polynomialsDegLE h e.symm.toAffineMap using 1
+  ext x
+  simp
+
+/-- Precomposition with an injective affine self-map of a finite-dimensional Euclidean space
+preserves and reflects membership in the polynomial functions of total degree at most `m`. -/
+theorem comp_affineMap_mem_polynomialsDegLE_iff_of_injective [Finite ι] {m : ℕ}
+    {q : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι →ᵃ[ℝ] EuclideanSpace ℝ ι}
+    (hF : Function.Injective F) :
+    q ∘ F ∈ polynomialsDegLE ι m ↔ q ∈ polynomialsDegLE ι m := by
+  have hbij : Function.Bijective F := by
+    rw [← F.linear_bijective_iff, ← F.linear_injective_iff] at *
+    exact ⟨hF, LinearMap.injective_iff_surjective.1 hF⟩
+  exact (AffineEquiv.ofBijective hbij).comp_mem_polynomialsDegLE_iff
+
+variable [Finite ι]
+
+/-- Precomposition with an affine equivalence of Euclidean spaces maps the polynomial functions of
+total degree at most `m` on the target onto those on the source. -/
+theorem _root_.AffineEquiv.map_funLeft_polynomialsDegLE
+    (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) (m : ℕ) :
+    (polynomialsDegLE κ m).map (LinearMap.funLeft ℝ ℝ e) = polynomialsDegLE ι m := by
+  ext f
+  refine ⟨?_, fun hf ↦ ⟨f ∘ e.symm, ?_, ?_⟩⟩
+  · rintro ⟨q, hq, rfl⟩
+    exact e.comp_mem_polynomialsDegLE_iff.2 hq
+  · rw [SetLike.mem_coe, ← e.comp_mem_polynomialsDegLE_iff]
+    convert hf using 1
+    ext x
+    simp
+  · ext x
+    simp
+
+/-- The linear equivalence between polynomial functions of total degree at most `m` given by
+precomposition with an affine equivalence of Euclidean spaces. -/
+def _root_.AffineEquiv.polynomialsDegLECongr (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ)
+    (m : ℕ) :
+    polynomialsDegLE κ m ≃ₗ[ℝ] polynomialsDegLE ι m :=
+  (LinearEquiv.funCongrLeft ℝ ℝ e.toEquiv).ofSubmodules _ _ (e.map_funLeft_polynomialsDegLE m)
+
+@[simp]
+theorem _root_.AffineEquiv.coe_polynomialsDegLECongr_apply
+    (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) (m : ℕ) (q : polynomialsDegLE κ m) :
+    (e.polynomialsDegLECongr m q : EuclideanSpace ℝ ι → ℝ) = q ∘ e :=
+  (rfl)
+
+@[simp]
+theorem _root_.AffineEquiv.coe_polynomialsDegLECongr_symm_apply
+    (e : EuclideanSpace ℝ ι ≃ᵃ[ℝ] EuclideanSpace ℝ κ) (m : ℕ) (q : polynomialsDegLE ι m) :
+    ((e.polynomialsDegLECongr m).symm q : EuclideanSpace ℝ κ → ℝ) = q ∘ e.symm := by
+  obtain ⟨r, rfl⟩ := (e.polynomialsDegLECongr m).surjective q
+  ext x
+  simp
+
+end Affine
 
 section Calculus
 

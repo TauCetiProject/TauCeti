@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.PosDef
 public import Mathlib.LinearAlgebra.Matrix.Adjugate
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 import Mathlib.Analysis.InnerProductSpace.Positive
+import TauCeti.Analysis.InnerProductSpace.Spectral.Commuting
 import TauCeti.Analysis.Matrix.LDL
 import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Diagonal
@@ -103,6 +104,8 @@ symmetric matrix by an orthogonal one: `X = O * diagonal d * O⁻¹` with `O⁻�
   `Fin (Fintype.card ι) ≃ ι` reindexes the sorted eigenvalues `hB.eigenvalues₀` as the
   matrix-indexed eigenvalues `hB.eigenvalues`, so a simple sorted eigenvalue is simple as a
   matrix-indexed one;
+* `Matrix.IsHermitian.eigenvalues₀_mem_spectrum_real` — each sorted eigenvalue belongs to the
+  real spectrum;
 * `Matrix.IsHermitian.prod_erase_sub_eigenvalues_ne_zero` — at a simple sorted eigenvalue `λᵢ`,
   the gaps `λᵢ - λₖ` to the other matrix-indexed eigenvalues have nonzero product;
 * `Matrix.IsHermitian.det_scalar_eigenvalues₀_sub_eq_zero` — every sorted eigenvalue `μ` is a root
@@ -150,6 +153,19 @@ theorem toEuclideanLin_eigenvectorBasis (j : ι) :
     B.toEuclideanLin (hB.eigenvectorBasis j) = (hB.eigenvalues j : 𝕜) • hB.eigenvectorBasis j := by
   rw [← RCLike.real_smul_eq_coe_smul (K := 𝕜)]
   simp [toLpLin_apply, hB.mulVec_eigenvectorBasis]
+
+/-- Raising a Hermitian matrix to the power `k` raises its eigenvalues to the same power
+on the original orthonormal eigenbasis. -/
+theorem toEuclideanLin_pow_eigenvectorBasis (k : ℕ) (j : ι) :
+    (B ^ k).toEuclideanLin (hB.eigenvectorBasis j) =
+      (hB.eigenvalues j : 𝕜) ^ k • hB.eigenvectorBasis j := by
+  have hj : Module.End.HasEigenvector B.toEuclideanLin (hB.eigenvalues j : 𝕜)
+      (hB.eigenvectorBasis j) :=
+    Module.End.hasEigenvector_iff.mpr
+      ⟨Module.End.mem_eigenspace_iff.mpr (hB.toEuclideanLin_eigenvectorBasis j),
+        norm_ne_zero_iff.mp (by simp)⟩
+  rw [Matrix.toLpLin_pow]
+  exact hj.pow_apply k
 
 /-- In the eigen-coordinates of a Hermitian matrix, its quadratic form is the sum of the squared
 moduli of the coordinates weighted by the eigenvalues. -/
@@ -334,6 +350,28 @@ end Matrix.IsHermitian
 namespace Matrix.IsHermitian
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι : Type*} [Fintype ι] [DecidableEq ι] {A B : Matrix ι ι 𝕜}
+
+open Function Module.End in
+/-- Two commuting Hermitian matrices share an orthonormal eigenbasis with real eigenvalues. -/
+theorem exists_orthonormalBasis_toEuclideanLin_apply_eq_smul_of_commute
+    (hA : A.IsHermitian) (hB : B.IsHermitian) (hAB : Commute A B) :
+    ∃ (e : OrthonormalBasis ι 𝕜 (EuclideanSpace 𝕜 ι)) (a b : ι → ℝ),
+      (∀ i, toEuclideanLin A (e i) = (a i : 𝕜) • e i) ∧
+      ∀ i, toEuclideanLin B (e i) = (b i : 𝕜) • e i := by
+  let T (k : Bool) : EuclideanSpace 𝕜 ι →ₗ[𝕜] EuclideanSpace 𝕜 ι :=
+    cond k (toEuclideanLin B) (toEuclideanLin A)
+  have hs (k : Bool) : (T k).IsSymmetric := by
+    cases k <;> exact isSymmetric_toEuclideanLin_iff.mpr (by assumption)
+  have hc : Pairwise (Commute on T) :=
+    pairwise_on_bool.mpr (hAB.symm.map (Matrix.toLpLinAlgEquiv 2))
+  obtain ⟨e, d, he⟩ :=
+    LinearMap.IsSymmetric.exists_orthonormalBasis_apply_eq_smul_of_pairwise_commute
+      hs hc finrank_euclideanSpace.symm
+  have hre (k i) : ((RCLike.re (d k i) : ℝ) : 𝕜) = d k i :=
+    RCLike.conj_eq_iff_re.mp <| (hs k).conj_eigenvalue_eq_self <|
+      hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.mpr (he k i), e.toBasis.ne_zero i⟩
+  exact ⟨e, fun i => RCLike.re (d false i), fun i => RCLike.re (d true i),
+    fun i => by rw [hre]; exact he false i, fun i => by rw [hre]; exact he true i⟩
 
 /-- If the kernel of `B` lies in the kernel of the Hermitian matrix `A`, then an eigenvector of `B`
 with eigenvalue zero is orthogonal to every eigenvector of `A` with nonzero eigenvalue: a nonzero
@@ -533,6 +571,11 @@ theorem eigenvalues_apply_equivOfCardEq (hA : A.IsHermitian)
     hA.eigenvalues (Fintype.equivOfCardEq (Fintype.card_fin (Fintype.card ι)) i) =
       hA.eigenvalues₀ i := by
   simp only [IsHermitian.eigenvalues, Equiv.symm_apply_apply]
+
+/-- Each sorted eigenvalue of a Hermitian matrix belongs to its real spectrum. -/
+theorem eigenvalues₀_mem_spectrum_real (hA : A.IsHermitian) (i : Fin (Fintype.card ι)) :
+    hA.eigenvalues₀ i ∈ spectrum ℝ A :=
+  hA.eigenvalues_apply_equivOfCardEq i ▸ hA.eigenvalues_mem_spectrum_real _
 
 /-- The sorted eigenvalue at the index the canonical finite equivalence sends to `i` is the
 matrix-indexed eigenvalue at `i`. -/

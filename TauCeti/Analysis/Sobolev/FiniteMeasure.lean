@@ -51,8 +51,6 @@ with `κ = 1/n`). The estimate then passes from test functions to their closure 
   exponent `q > p` and constant `S` with `‖u‖_{L^q} ≤ S ‖∇u‖_{Lᵖ}` on `W^{1,p}_0(Ω)`.
 * `TauCeti.W1p.exists_forall_enorm_le_mul_enorm_gradient_of_measure_ne_top`: the Poincaré
   inequality `‖u‖_{W^{1,p}} ≤ C ‖∇u‖_{Lᵖ}` on `W^{1,p}_0(Ω)`, for `p < ∞`.
-* `TauCeti.W1p0.eq_zero_of_eLpNorm_gradient_eq_zero`: an element of `W^{1,p}_0(Ω)` with zero
-  gradient vanishes, for `p < ∞`.
 * `TauCeti.W1p.exists_mem_w1p0Submodule_tendsto_of_cauchySeq_gradient`: a sequence in
   `W^{1,p}_0(Ω)` whose gradients are Cauchy in `Lᵖ(Ω)` converges in `W^{1,p}_0(Ω)`.
 * `TauCeti.mul_two_sub_lt_two_mul_of_lt_two_mul`: for `r > 1`, the condition `r > n/2` implies
@@ -357,17 +355,6 @@ theorem W1p.exists_forall_enorm_le_mul_enorm_gradient_of_measure_ne_top [Nontriv
   rw [Lp.eNorm_def]
   exact hval u hu
 
-/-- **An element of `W^{1,p}_0(Ω)` with zero gradient vanishes.** If `Ω` has finite measure,
-`n ≥ 1` and `p < ∞`, then `u ∈ W^{1,p}_0(Ω)` with `‖∇u‖_{Lᵖ} = 0` is zero. No regularity of `Ω`
-is assumed. -/
-theorem W1p0.eq_zero_of_eLpNorm_gradient_eq_zero [Nontrivial E] (hp : p ≠ ∞)
-    (hOmega : mu Omega ≠ ∞) {u : W1p0 mu Omega p}
-    (h : eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) = 0) : u = 0 := by
-  obtain ⟨C, hC⟩ := W1p.exists_forall_enorm_le_mul_enorm_gradient_of_measure_ne_top hp hOmega
-  have hu := hC _ u.property
-  rw [Lp.eNorm_def, h, mul_zero, nonpos_iff_eq_zero] at hu
-  simpa [eNorm_eq_nnNorm] using hu
-
 /-- **Completeness of `W^{1,p}_0(Ω)` in the gradient norm.** If `Ω` has finite measure, `n ≥ 1` and
 `p < ∞`, a sequence in `W^{1,p}_0(Ω)` whose gradients form a Cauchy sequence in `Lᵖ(Ω)` converges in
 `W^{1,p}(Ω)` to an element of `W^{1,p}_0(Ω)`. -/
@@ -386,7 +373,7 @@ theorem W1p.exists_mem_w1p0Submodule_tendsto_of_cauchySeq_gradient [Nontrivial E
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hcau (ε / (S + 1)) (by positivity)
     refine ⟨N, fun m hm n hn => ?_⟩
     have hd := hN m hm n hn
-    rw [dist_eq_norm, ← W1p.gradient_sub] at hd
+    rw [dist_eq_norm, ← map_sub] at hd
     rw [dist_eq_norm]
     calc ‖u m - u n‖ ≤ S * ‖W1p.gradient (u m - u n)‖ :=
           hS _ ((w1p0Submodule mu Omega p).toSubmodule.sub_mem (hu m) (hu n))

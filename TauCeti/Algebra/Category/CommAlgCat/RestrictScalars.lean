@@ -27,6 +27,9 @@ Mathlib provides the analogous `AlgCat.restrictScalars` on the
   `CommAlgCat K ⥤ CommAlgCat k` along a fixed ring homomorphism `k →+* K`.
 * `CommAlgCat.restrictScalarsMap_hom`: the underlying algebra hom of a restricted
   categorical morphism.
+* `CommAlgCat.isoRestrictScalarsObjOfHom`: the canonical `k`-algebra isomorphism between a
+  `k`-algebra `C` and the restriction of scalars of `C` equipped with a compatible `K`-algebra
+  structure.
 -/
 
 public section
@@ -75,6 +78,11 @@ lemma restrictScalarsMap_hom {A B : CommAlgCat.{x} K} (f : k →+* K) (χ : A �
       χ.hom.restrictScalars k :=
   rfl
 
+/-- Applying a restricted morphism is the same as applying the original morphism. -/
+lemma restrictScalarsMap_hom_apply {A B : CommAlgCat.{x} K} (f : k →+* K) (χ : A ⟶ B) (a : A) :
+    (restrictScalarsMap f χ).hom a = χ.hom a :=
+  rfl
+
 /-- The restriction-of-scalars functor `CommAlgCat K ⥤ CommAlgCat k` along `f : k →+* K`. -/
 noncomputable abbrev restrictScalars (f : k →+* K) : CommAlgCat.{x} K ⥤ CommAlgCat.{x} k where
   obj A := restrictScalarsObj f A
@@ -90,6 +98,30 @@ lemma restrictScalars_obj (f : k →+* K) (A : CommAlgCat.{x} K) :
 @[simp]
 lemma restrictScalars_map (f : k →+* K) {A B : CommAlgCat.{x} K} (χ : A ⟶ B) :
     (restrictScalars f).map χ = restrictScalarsMap f χ :=
+  (rfl)
+
+
+/-- Given a `k`-algebra `C` and a ring homomorphism `φ : K →+* C` compatible with `f : k →+* K`
+(i.e. `φ.comp f = algebraMap k C`), the canonical `k`-algebra isomorphism between `C` and the
+restriction of scalars along `f` of `C` equipped with the `K`-algebra structure `φ.toAlgebra`. -/
+noncomputable def isoRestrictScalarsObjOfHom (f : k →+* K) (C : CommAlgCat.{x} k)
+    (φ : K →+* C) (hφ : φ.comp f = algebraMap k C) :
+    C ≅ restrictScalarsObj f (letI : Algebra K C := φ.toAlgebra; of K C) :=
+  CommAlgCat.isoMk <|
+    @AlgEquiv.ofCommutes k C C _ _ _ C.algebra (@Algebra.compHom K k C _ _ _ φ.toAlgebra f)
+      (RingEquiv.refl C) fun r ↦ by
+        simpa [RingHom.algebraMap_toAlgebra] using (RingHom.congr_fun hφ r).symm
+
+@[simp]
+lemma isoRestrictScalarsObjOfHom_hom_hom_apply (f : k →+* K) (C : CommAlgCat.{x} k)
+    (φ : K →+* C) (hφ : φ.comp f = algebraMap k C) (c : C) :
+    (isoRestrictScalarsObjOfHom f C φ hφ).hom.hom c = c :=
+  (rfl)
+
+@[simp]
+lemma isoRestrictScalarsObjOfHom_inv_hom_apply (f : k →+* K) (C : CommAlgCat.{x} k)
+    (φ : K →+* C) (hφ : φ.comp f = algebraMap k C) (c : C) :
+    (isoRestrictScalarsObjOfHom f C φ hφ).inv.hom c = c :=
   (rfl)
 
 end CommAlgCat

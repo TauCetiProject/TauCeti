@@ -66,6 +66,12 @@ is the Fourier integral of `t^{s-1}`, regularised at `∞`.
   regularised by integration by parts, is `e^{iπs/2} Γ(s) x^{-s}`.
 * `TauCeti.integral_norm_cpow_mul_exp_neg_mul_Ioi`: the integral of the norm of the integrand is
   `(Re w)^{−Re s} Γ(Re s)`.
+* `Complex.integral_cpow_mul_log_mul_exp_neg_mul_Ioi`: the logarithmic Gamma moment
+  `∫₀^∞ t^{s-1} log t e^{-xt} dt = (Γ′(s) - Γ(s) log x) x^{-s}` for `Re s > 0` and `x > 0`, the
+  derivative in `s` of the Gamma integral.
+* `TauCeti.integral_exp_neg_mul_rpow_mul_abs_log_le`: the absolute logarithmic Gamma moment
+  `∫₀^∞ e^{-xt} t^{s-1} |log t| dt` is at most `x^{-s} (M + Γ(s) |log x|)` with
+  `M = ∫₀^∞ e^{-u} u^{s-1} |log u| du`, for `s > 0` and `x > 0`.
 
 ## References
 
@@ -73,7 +79,9 @@ is the Fourier integral of `t^{s-1}`, regularised at `∞`.
   24 (2012), 49–84, §2, (2.2)–(2.4), p. 53.
 * The complex-rate evaluation proof is adapted from the lean-DLMF project
   (<https://github.com/bjbraams/lean-DLMF>), file
-  `DLMFMathlib/Analysis/Asymptotics/WatsonSector.lean`.
+  `DLMFMathlib/Analysis/Asymptotics/WatsonSector.lean`. The logarithmic Gamma moments follow
+  `integral_exp_neg_mul_rpow_sub_one_mul_log` of its file
+  `DLMFMathlib/Analysis/Asymptotics/WatsonLog.lean`.
 -/
 
 @[expose] public section
@@ -504,6 +512,57 @@ theorem integral_cpow_mul_exp_mul_I_add_sum_eq {α : ℂ} (hα : 0 < α.re) {n :
 
 end HalfLine
 
+/-- The logarithmic Gamma moment: for `Re s > 0` and `x > 0`,
+`∫₀^∞ t^{s-1} log t e^{-xt} dt = (Γ′(s) - Γ(s) log x) x^{-s}`. -/
+theorem integral_cpow_mul_log_mul_exp_neg_mul_Ioi {s : ℂ} (hs : 0 < s.re) {x : ℝ} (hx : 0 < x) :
+    ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * Real.log t * exp (-(x * t)) =
+      (deriv Gamma s - Gamma s * Real.log x) * (x : ℂ) ^ (-s) := by
+  have hs' : -1 < (s - 1).re := by simp only [sub_re, one_re]; linarith
+  have hL : IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s - 1) * Real.log t * exp (-t)) (Ioi 0) :=
+    (integrableOn_cpow_mul_log_pow_mul_exp_neg_mul_Ioi hs' (w := 1) (by simp) 1).congr_fun
+      (fun t ht => by simp [ofReal_log (le_of_lt ht)]) measurableSet_Ioi
+  have hE : IntegrableOn (fun t : ℝ => (t : ℂ) ^ (s - 1) * exp (-t)) (Ioi 0) := by
+    simpa using integrableOn_cpow_mul_exp_neg_mul_Ioi hs (w := 1) (by simp)
+  have hd : deriv Gamma s = ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * Real.log t * exp (-t) := by
+    rw [(hasDerivAt_Gamma_of_re_pos hs).deriv]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+    push_cast
+    ring
+  have hG : Gamma s = ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * exp (-t) := by
+    simpa using (integral_cpow_mul_exp_neg_mul_Ioi_of_re_pos hs (z := 1) (by simp)).symm
+  -- the substitution `u = xt`
+  have hsub := integral_comp_mul_left_Ioi
+    (fun u : ℝ => (u : ℂ) ^ (s - 1) * (Real.log u - Real.log x) * exp (-u)) 0 hx
+  rw [mul_zero] at hsub
+  have hf : ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * (Real.log u - Real.log x) * exp (-u) =
+      deriv Gamma s - Gamma s * Real.log x := by
+    simp_rw [mul_sub, sub_mul]
+    rw [integral_sub hL (by simpa only [mul_right_comm] using hE.mul_const (Real.log x : ℂ)),
+      hd, hG, ← integral_mul_const]
+    congr 1
+    refine setIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+    ring
+  rw [hf] at hsub
+  have hlhs : ∫ t in Ioi (0 : ℝ), ((x * t : ℝ) : ℂ) ^ (s - 1) * (Real.log (x * t) - Real.log x) *
+      exp (-((x * t : ℝ) : ℂ)) = (x : ℂ) ^ (s - 1) *
+        ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * Real.log t * exp (-(x * t)) := by
+    rw [← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
+    rw [ofReal_mul, ofReal_mul_cpow hx.le, Real.log_mul hx.ne' ht.ne']
+    push_cast
+    ring
+  rw [hlhs] at hsub
+  have hx₀ : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 hx.ne'
+  have hxs : (x : ℂ) ^ (-s) * (x : ℂ) ^ (s - 1) * x = 1 := by
+    rw [← cpow_add _ _ hx₀, show -s + (s - 1) = -1 by ring, cpow_neg_one, inv_mul_cancel₀ hx₀]
+  calc _ = (x : ℂ) ^ (-s) * x * ((x : ℂ) ^ (s - 1) *
+        ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * Real.log t * exp (-(x * t))) := by
+          linear_combination (-(∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (s - 1) * Real.log t *
+            exp (-(x * t)))) * hxs
+    _ = _ := by
+      rw [hsub, real_smul, ofReal_inv]
+      field_simp
+
 end Complex
 
 namespace TauCeti
@@ -518,5 +577,54 @@ theorem integral_norm_cpow_mul_exp_neg_mul_Ioi {s w : ℂ} (hs : 0 < s.re) (hw :
   rw [← Real.integral_rpow_mul_exp_neg_mul_Ioi hs hw]
   refine setIntegral_congr_fun measurableSet_Ioi fun t ht => ?_
   simpa [neg_mul] using norm_cpow_mul_log_pow_mul_exp_neg_mul (s - 1) w 0 ht
+
+/-- The absolute logarithmic Gamma moment: for `s > 0` and `x > 0`,
+`∫₀^∞ e^{-xt} t^{s-1} |log t| dt ≤ x^{-s} (M + Γ(s) |log x|)` with
+`M = ∫₀^∞ e^{-u} u^{s-1} |log u| du`. -/
+theorem integral_exp_neg_mul_rpow_mul_abs_log_le {s x : ℝ} (hs : 0 < s) (hx : 0 < x) :
+    ∫ t in Ioi (0 : ℝ), Real.exp (-x * t) * t ^ (s - 1) * |Real.log t| ≤
+      x ^ (-s) * ((∫ u in Ioi (0 : ℝ), Real.exp (-u) * u ^ (s - 1) * |Real.log u|) +
+        Real.Gamma s * |Real.log x|) := by
+  have hM : IntegrableOn (fun u : ℝ => Real.exp (-u) * u ^ (s - 1) * |Real.log u|) (Ioi 0) := by
+    refine (Real.integrableOn_abs_log_pow_mul_rpow_mul_exp_neg_mul_Ioi (s := s - 1) (b := 1)
+      (by linarith) one_pos 1).congr_fun (fun u _ => ?_) measurableSet_Ioi
+    simp only [pow_one, neg_mul, one_mul]
+    ring
+  have hΓ := (Real.GammaIntegral_convergent hs).mul_const |Real.log x|
+  -- the substitution `u = xt`
+  have hsub := integral_comp_mul_left_Ioi
+    (fun u : ℝ => Real.exp (-u) * u ^ (s - 1) * |Real.log u - Real.log x|) 0 hx
+  rw [mul_zero, smul_eq_mul] at hsub
+  have hlhs : ∫ t in Ioi (0 : ℝ), Real.exp (-(x * t)) * (x * t) ^ (s - 1) *
+      |Real.log (x * t) - Real.log x| =
+      x ^ (s - 1) * ∫ t in Ioi (0 : ℝ), Real.exp (-x * t) * t ^ (s - 1) * |Real.log t| := by
+    rw [← integral_const_mul]
+    refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => ?_
+    rw [Real.mul_rpow hx.le ht.le, Real.log_mul hx.ne' ht.ne', add_sub_cancel_left, neg_mul]
+    ring
+  rw [hlhs] at hsub
+  have hg : ∫ u in Ioi (0 : ℝ), Real.exp (-u) * u ^ (s - 1) * |Real.log u - Real.log x| ≤
+      (∫ u in Ioi (0 : ℝ), Real.exp (-u) * u ^ (s - 1) * |Real.log u|) +
+        Real.Gamma s * |Real.log x| := by
+    rw [Real.Gamma_eq_integral hs, ← integral_mul_const, ← integral_add hM hΓ]
+    refine setIntegral_mono_on ((hM.add hΓ).mono' (by fun_prop) ?_) (hM.add hΓ)
+      measurableSet_Ioi fun u (hu : 0 < u) => ?_
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with u (hu : 0 < u)
+      have h0 : 0 ≤ Real.exp (-u) * u ^ (s - 1) := by positivity
+      rw [Real.norm_of_nonneg (by positivity), Pi.add_apply, ← mul_add]
+      exact mul_le_mul_of_nonneg_left (abs_sub _ _) h0
+    · have h0 : 0 ≤ Real.exp (-u) * u ^ (s - 1) := by positivity
+      rw [← mul_add]
+      exact mul_le_mul_of_nonneg_left (abs_sub _ _) h0
+  have hxs : x ^ (-s) * (x ^ (s - 1) * x) = 1 := by
+    rw [← Real.rpow_add_one hx.ne', ← Real.rpow_add hx, show -s + (s - 1 + 1) = 0 by ring,
+      Real.rpow_zero]
+  calc _ = x ^ (-s) * (x * (x ^ (s - 1) *
+        ∫ t in Ioi (0 : ℝ), Real.exp (-x * t) * t ^ (s - 1) * |Real.log t|)) := by
+          linear_combination (-(∫ t in Ioi (0 : ℝ), Real.exp (-x * t) * t ^ (s - 1) *
+            |Real.log t|)) * hxs
+    _ ≤ _ := by
+      rw [hsub, mul_inv_cancel_left₀ hx.ne']
+      exact mul_le_mul_of_nonneg_left hg (by positivity)
 
 end TauCeti

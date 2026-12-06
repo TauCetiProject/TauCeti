@@ -234,11 +234,11 @@ private theorem hasWeakFDerivOn_comp_aux (hp : p ≠ ∞) (hF : ContDiff ℝ 1 F
     (W1p.restrictL_mem_closure_range_ofTestFunctionₗ hp hVc hVO u)
   choose phi hphi using ha_mem
   have hval : Tendsto (fun n => W1p.value (a n)) atTop (𝓝 (W1p.value w)) := by
-    simpa only [Function.comp_def, W1p.valueL_apply] using
-      (W1p.valueL.continuous.tendsto w).comp ha
+    simpa only [Function.comp_def] using
+      (W1p.value.continuous.tendsto w).comp ha
   have hgrad : Tendsto (fun n => W1p.gradient (a n)) atTop (𝓝 (W1p.gradient w)) := by
-    simpa only [Function.comp_def, W1p.gradientL_apply] using
-      (W1p.gradientL.continuous.tendsto w).comp ha
+    simpa only [Function.comp_def] using
+      (W1p.gradient.continuous.tendsto w).comp ha
   obtain ⟨ns, hns, hns_ae⟩ := (tendstoInMeasure_of_tendsto_Lp hval).exists_seq_tendsto_ae
   -- the values converge in `L¹(V)`, because `F` is Lipschitz
   have hconv1 : Tendsto (fun i => ∫⁻ x in (V : Set E),
@@ -915,8 +915,7 @@ theorem W1p.posPart_eq_self_of_ae_nonneg (hp : p ≠ ∞) {u : W1p mu Omega p}
 theorem W1p.posPart_zero (hp : p ≠ ∞) :
     W1p.posPart hp (0 : W1p mu Omega p) = 0 := by
   refine W1p.posPart_eq_self_of_ae_nonneg hp ?_
-  rw [W1p.value_zero]
-  exact (Lp.coeFn_zero ℝ p (mu.restrict Omega)).mono fun _ h => by rw [h, Pi.zero_apply]
+  exact W1p.value_zero_ae.mono fun _ h => by rw [h, Pi.zero_apply]
 
 /-- Taking `W1p.posPart` is idempotent. -/
 @[simp]

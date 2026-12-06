@@ -48,6 +48,7 @@ the divisors of a nonzero element. All of them hold in an arbitrary Dedekind dom
   multiplicity zero.
 * `Ideal.exists_prod_asIdeal_pow_eq`: a nonzero ideal is the product `∏_{𝔭 ∈ S} 𝔭 ^ e 𝔭` over
   any `Finset` `S` of the height-one primes dividing it, with nonzero exponents.
+* `Ideal.prod_asIdeal_eq_of_squarefree`: for a squarefree ideal these factors occur once.
 * `FractionalIdeal.hasFiniteMulSupport_zpow_count`: a family of powers indexed by the height one
   primes, with the multiplicities of a fixed fractional ideal as exponents, has finite
   multiplicative support. The bases are an arbitrary family in an arbitrary `DivInvMonoid`, since
@@ -261,6 +262,23 @@ theorem exists_prod_asIdeal_pow_eq {I : Ideal R} (hI : I ≠ 0) {S : Finset (Hei
   refine ⟨e, fun v ↦ (he v).mpr, ?_⟩
   exact (Finset.prod_coe_sort S (fun v ↦ v.asIdeal ^ e v)).symm.trans
     (prod_asIdeal_pow_count_eq hI S (fun v hv ↦ not_ne_iff.mp ((he v).not.mpr hv)))
+
+/-- A squarefree ideal is the product of its distinct height-one prime divisors. -/
+theorem prod_asIdeal_eq_of_squarefree (I : Ideal R) (hI : Squarefree I)
+    {S : Finset (HeightOneSpectrum R)} (hS : ∀ v, v ∈ S ↔ v.asIdeal ∣ I) :
+    ∏ v ∈ S, v.asIdeal = I := by
+  obtain ⟨e, he₀, he⟩ := Ideal.exists_prod_asIdeal_pow_eq hI.ne_zero hS
+  rw [← he]
+  refine Finset.prod_congr rfl fun v hv ↦ ?_
+  have he₂ : ¬ 2 ≤ e v := by
+    intro h
+    apply v.prime.not_isUnit
+    apply hI v.asIdeal
+    rw [← sq, ← he]
+    exact (pow_dvd_pow _ h).trans (Finset.dvd_prod_of_mem _ hv)
+  have hv₀ := he₀ v hv
+  have he₁ : e v = 1 := by omega
+  rw [he₁, pow_one]
 
 end Ideal
 

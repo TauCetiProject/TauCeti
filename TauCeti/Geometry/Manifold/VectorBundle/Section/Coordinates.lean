@@ -13,7 +13,9 @@ public import TauCeti.Topology.VectorBundle.Section
 
 A field of model vectors determines a section through the inverse of an atlas trivialization.
 The section has the regularity of that field on the frame domain. For Hom bundles, this is
-the inverse coordinate conjugation, with no algebraic condition on the field.
+the inverse coordinate conjugation, with no algebraic condition on the field. Conversely, the
+coordinates of a section in the preferred trivialization at a point have the regularity of the
+section there (`ContMDiffAt.contMDiffAt_continuousLinearMapAt_trivializationAt`).
 -/
 
 public noncomputable section
@@ -55,3 +57,21 @@ theorem contMDiff_sectionFromCoordinates (he : e.baseSet = univ) (A : M → F)
   exact contMDiffOn_sectionFromCoordinates (𝕜 := 𝕜) e A hA.contMDiffOn
 
 end Bundle.Trivialization
+
+/-- **The coordinates of a `C^n` section are `C^n`.** If a section `s` is `C^n` at `x₀`, then its
+coordinates `x ↦ tₓ (s x)` in the preferred trivialization `t` at `x₀`, read through the linear
+maps of `t` over any field `R`, are `C^n` at `x₀`. -/
+theorem ContMDiffAt.contMDiffAt_continuousLinearMapAt_trivializationAt {𝕜 M F : Type*}
+    [NontriviallyNormedField 𝕜] [TopologicalSpace M] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    {V : M → Type*} [∀ x, AddCommGroup (V x)] [∀ x, TopologicalSpace (V x)]
+    [TopologicalSpace (TotalSpace F V)] [FiberBundle F V] {E H : Type*} [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [TopologicalSpace H] [ChartedSpace H M] {I : ModelWithCorners 𝕜 E H}
+    {n : ℕ∞ω} {R : Type*} [NontriviallyNormedField R] [NormedSpace R F] [∀ x, Module R (V x)]
+    [VectorBundle R F V] {s : ∀ x, V x} {x₀ : M}
+    (hs : ContMDiffAt I (I.prod 𝓘(𝕜, F)) n (fun x ↦ TotalSpace.mk' F x (s x)) x₀) :
+    ContMDiffAt I 𝓘(𝕜, F) n
+      (fun x ↦ (trivializationAt F V x₀).continuousLinearMapAt R x (s x)) x₀ := by
+  refine ((contMDiffAt_section_iff x₀).1 hs).congr_of_eventuallyEq ?_
+  filter_upwards [(trivializationAt F V x₀).open_baseSet.mem_nhds
+    (FiberBundle.mem_baseSet_trivializationAt' x₀)] with x hx
+  exact (trivializationAt F V x₀).continuousLinearMapAt_apply_of_mem R hx _

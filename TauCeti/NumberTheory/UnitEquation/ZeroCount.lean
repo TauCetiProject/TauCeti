@@ -5,24 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.FieldTheory.Separable
-public import TauCeti.Algebra.LinearRecurrence.Nondegenerate
+public import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 public import TauCeti.NumberTheory.UnitEquation.RecurrenceZeros
 public import TauCeti.NumberTheory.UnitEquation.SolutionCount
 
-import TauCeti.Algebra.LinearRecurrence.ClosedForm
 import TauCeti.GroupTheory.Subgroup.AdditiveRank
 
 /-!
-# Uniform bounds for zeros of simple recurrences
+# Uniform bounds for zeros of simple exponential sums
 
 The unit-equation reduction partitions the terms of a vanishing exponential sum into minimal
 vanishing subsums. Each block contributes a unit equation in a cyclic group, with one fewer
 unknown than terms. Applying the rank-one case of the Evertse–Schlickewei–Schmidt bound to each
 block gives at most `exp ((6n)^(3n))` residue classes for a nonempty sum of `n` nonzero terms.
-For nondegenerate sums the same expression bounds the number of zeros. Applying this bound
-to the nonzero coefficients of the closed form gives a finite zero set for each nonzero solution
-of a nondegenerate recurrence with split separable characteristic polynomial.
+For nondegenerate sums the same expression bounds the number of zeros.
 
 The results assume the explicit unit-equation subspace cover over the algebraic closure of
 `ℚ`. The arithmetic input is `IsUnitEquationCoverBound` with the constants of the unperturbed
@@ -157,52 +153,3 @@ theorem encard_setOf_sum_mul_zpow_eq_zero_le_floor_exp_of_subspaceCover
     (sum_block_encard_le_floor_exp hcover a α)
 
 end TauCeti
-
-namespace LinearRecurrence
-
-open Polynomial
-
-/-- A nonzero solution of a nondegenerate recurrence with split separable characteristic
-polynomial has a finite zero set, given the explicit unit-equation subspace cover over the
-algebraic closure of `ℚ`. -/
-theorem finite_setOf_eq_zero_of_subspaceCover {K : Type*} [Field K] [CharZero K]
-    (E : LinearRecurrence K)
-    (hcover : TauCeti.IsUnitEquationCoverBound (AlgebraicClosure ℚ)
-      fun m s ↦ ⌊exp ((5 * m : ℝ) ^ (3 * m) * (s + 1))⌋₊)
-    (hE : E.IsNondegenerate) (hsplit : E.charPoly.Splits) (hsep : E.charPoly.Separable)
-    {u : ℕ → K} (hu : E.IsSolution u) (hu0 : u ≠ 0) :
-    {m : ℕ | u m = 0}.Finite := by
-  classical
-  obtain ⟨g, -, hg⟩ := E.exists_eq_sum_mul_pow hsplit (Polynomial.nodup_roots hsep) hu
-  let s := E.charPoly.roots.toFinset.filter (fun θ ↦ g θ ≠ 0)
-  have hg' (m : ℕ) : u m = ∑ θ : s, g θ * (θ : K) ^ m := by
-    rw [sum_coe_sort s (fun θ ↦ g θ * θ ^ m)]
-    exact (hg m).trans (sum_filter_of_ne (fun θ _ hθ ↦ (mul_ne_zero_iff.mp hθ).1)).symm
-  have hs : s.Nonempty := by
-    by_contra hs
-    have he := not_nonempty_iff_eq_empty.mp hs
-    apply hu0
-    funext m
-    rw [hg' m, sum_coe_sort s (fun θ ↦ g θ * θ ^ m), he, sum_empty, Pi.zero_apply]
-  let := hs.coe_sort
-  have hroot (θ : s) : (θ : K) ∈ E.charPoly.roots :=
-    Multiset.mem_toFinset.mp (mem_filter.mp θ.property).1
-  let α (θ : s) : Kˣ :=
-    Units.mk0 θ <| ne_zero_of_dvd_ne_zero hE.coeff_zero_ne_zero
-      (isRoot_of_mem_roots (hroot θ)).dvd_coeff_zero
-  have hα (θ : s) : (α θ : K) = θ := Units.val_mk0 _
-  have hmem (θ : s) : (θ : K) ∈ E.charPoly.rootSet K := by
-    rw [E.charPoly_monic.mem_rootSet, coe_aeval_eq_eval]
-    exact isRoot_of_mem_roots (hroot θ)
-  have hnd (θ θ' : s) (hne : θ ≠ θ') : ¬ IsOfFinOrder (α θ / α θ') := by
-    intro hfin
-    apply hE.not_isOfFinOrder_div_of_mem_rootSet (hmem θ) (hmem θ') (Subtype.val_injective.ne hne)
-    simpa only [Units.val_div_eq_div_val, hα] using Units.isOfFinOrder_val.mpr hfin
-  have hcount := TauCeti.encard_setOf_sum_mul_zpow_eq_zero_le_floor_exp_of_subspaceCover
-    hcover (fun θ : s ↦ (mem_filter.mp θ.property).2) hnd
-  have hpreimage := (Set.finite_of_encard_le_coe hcount).preimage
-    (f := (Nat.cast : ℕ → ℤ)) Int.ofNat_injective.injOn
-  exact hpreimage.subset fun m hm ↦ by
-    simpa only [Set.mem_preimage, Set.mem_ofPred_eq, zpow_natCast, hα, ← hg' m] using hm
-
-end LinearRecurrence

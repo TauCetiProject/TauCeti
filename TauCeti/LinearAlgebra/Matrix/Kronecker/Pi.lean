@@ -7,6 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.ConjTranspose
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
+public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.Matrix.Trace
+public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 
 /-!
 # Kronecker product of a finite family of matrices
@@ -28,6 +31,10 @@ Kronecker product `⊗ₖ`.
 * `Matrix.kroneckerPi_mulVec_prod`: `kroneckerPi` acts factorwise on pure coordinate tensors.
 * `Matrix.prod_dotProduct_kroneckerPi_mulVec_prod`: the corresponding pairing factors.
 * `Matrix.kroneckerPi_one`: `kroneckerPi` of identity matrices is the identity matrix.
+* `Matrix.kroneckerPi_diagonal`: `kroneckerPi` of diagonal matrices is diagonal.
+* `Matrix.trace_kroneckerPi`: the trace of `kroneckerPi` is the product of the factor traces.
+* `Matrix.kroneckerPi_smul`: scalar multiples pull out of `kroneckerPi` as the product of the
+  scalars.
 * `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
 * `Matrix.transpose_kroneckerPi`: transpose pushes inside `kroneckerPi`.
 * `Matrix.conjTranspose_kroneckerPi`: conjugate transpose pushes inside `kroneckerPi`.
@@ -35,6 +42,8 @@ Kronecker product `⊗ₖ`.
   inside `kroneckerPi`.
 * `Matrix.reindex_kroneckerPi_finTwo`: reindexing a two-factor `kroneckerPi` by `piFinTwoEquiv`
   recovers the binary Kronecker product `A 0 ⊗ₖ A 1`.
+* `PiTensorProduct.toMatrix_map`: in the product bases, the matrix of a tensor product of linear
+  maps is the `kroneckerPi` of their matrices.
 
 ## Provenance
 
@@ -107,6 +116,36 @@ theorem kroneckerPi_one {R : Type*} [CommMonoidWithZero R] [∀ s : S, Decidable
   simp only [kroneckerPi_apply, Matrix.one_apply, Finset.prod_boole, Finset.mem_univ,
     forall_const, ← funext_iff]
 
+/-- The Kronecker product of diagonal matrices is diagonal, with diagonal entries given by the
+product of the factor diagonal entries. -/
+@[simp]
+theorem kroneckerPi_diagonal {R : Type*} [CommMonoidWithZero R] [∀ s : S, DecidableEq (a s)]
+    (d : ∀ s : S, a s → R) :
+    kroneckerPi (fun s : S ↦ Matrix.diagonal (d s)) =
+      Matrix.diagonal fun v : ∀ s : S, a s ↦ ∏ s : S, d s (v s) := by
+  ext β α
+  by_cases h : β = α
+  · subst h
+    simp [kroneckerPi_apply]
+  · obtain ⟨s₀, hs₀⟩ := Function.ne_iff.mp h
+    rw [Matrix.diagonal_apply_ne _ h, kroneckerPi_apply]
+    exact Finset.prod_eq_zero (Finset.mem_univ s₀) (by simp [Matrix.diagonal_apply_ne _ hs₀])
+
+/-- The trace of a Kronecker product of square matrices is the product of the factor traces. -/
+@[simp]
+theorem trace_kroneckerPi {R : Type*} [CommSemiring R] [DecidableEq S] [∀ s : S, Fintype (a s)]
+    (A : ∀ s : S, Matrix (a s) (a s) R) :
+    Matrix.trace (kroneckerPi A) = ∏ s : S, Matrix.trace (A s) := by
+  simp only [Matrix.trace, Matrix.diag, kroneckerPi_apply, Fintype.prod_sum]
+
+/-- Scalar multiples pull out of `kroneckerPi` as the product of the scalars. -/
+@[simp]
+theorem kroneckerPi_smul {R : Type*} [CommMonoid R] (c : S → R)
+    (A : ∀ s : S, Matrix (a s) (b s) R) :
+    kroneckerPi (fun s : S ↦ c s • A s) = (∏ s : S, c s) • kroneckerPi A := by
+  ext β α
+  simp only [kroneckerPi_apply, Matrix.smul_apply, smul_eq_mul, Finset.prod_mul_distrib]
+
 /-- Entrywise monoid homomorphisms push inside `kroneckerPi`. -/
 @[simp]
 theorem map_kroneckerPi {R R' F : Type*} [CommMonoid R] [CommMonoid R']
@@ -149,3 +188,24 @@ theorem reindex_kroneckerPi_finTwo {R : Type*} [CommMonoid R] {a b : Fin 2 → T
   simp [Fin.prod_univ_two]
 
 end Matrix
+
+namespace PiTensorProduct
+
+variable {S R : Type*} [Fintype S] [DecidableEq S] [CommSemiring R] {a b : S → Type*}
+  [∀ s, Finite (a s)] [∀ s, Fintype (b s)] [∀ s, DecidableEq (b s)]
+  {M N : S → Type*} [∀ s, AddCommMonoid (M s)] [∀ s, Module R (M s)] [∀ s, AddCommMonoid (N s)]
+  [∀ s, Module R (N s)]
+
+/-- **The matrix of a tensor product of linear maps is the Kronecker product of their matrices.**
+In the product bases `Basis.piTensorProduct`, the matrix of `PiTensorProduct.map f` is
+`Matrix.kroneckerPi` of the matrices of the `f s`. This is the family version of
+`TensorProduct.toMatrix_map`. -/
+theorem toMatrix_map (bM : ∀ s, Module.Basis (b s) R (M s)) (bN : ∀ s, Module.Basis (a s) R (N s))
+    (f : ∀ s, M s →ₗ[R] N s) :
+    LinearMap.toMatrix (Basis.piTensorProduct bM) (Basis.piTensorProduct bN)
+        (map f) =
+      Matrix.kroneckerPi fun s ↦ LinearMap.toMatrix (bM s) (bN s) (f s) := by
+  ext β α
+  simp [LinearMap.toMatrix_apply]
+
+end PiTensorProduct

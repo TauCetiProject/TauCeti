@@ -47,14 +47,14 @@ and on a half-space.
   right side; here it is absorbed, so the shifted operator is injective on `W^{2,p}(ℝ^{n+1})` for
   `μ ≥ λ₀` (`TauCeti.PDE.exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO`). This
   is the a priori estimate of Krylov's whole-space theorem.
-* **A half-space.** For `2 < p < ∞` the same estimate holds, with norms on `H`, for every
+* **A half-space.** For `1 < p < ∞` the same estimate holds, with norms on `H`, for every
   `u ∈ W^{2,p}(H)` vanishing on the boundary of a half-space `H = {x | c₀ < ⟪x, ν⟫}`, with `λ₀`
   independent of `H`
 (`exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt`),
   and the shifted operator is injective there
   (`TauCeti.PDE.exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO_of_inner_lt`).
   The estimate without the shift is
-  `TauCeti.PDE.exists_norm_iteratedGradient_le_of_memVMO_of_inner_lt`, whose range `2 < p` this
+  `TauCeti.PDE.exists_norm_iteratedGradient_le_of_memVMO_of_inner_lt`, whose range `1 < p` this
   inherits. Odd reflection reduces the half-space case to the whole space for the Laplacian, but
   for variable coefficients it changes the sign of the mixed entries `a₁ⱼ` below the hyperplane,
   so the reflected coefficient need not have vanishing mean oscillation. So the argument is
@@ -1021,11 +1021,11 @@ private theorem mul_norm_value_le_of_forall_contDiff_of_inner_lt (hp_top : p ≠
 
 end HalfSpace
 
-/-- **The zero-order term of the shifted estimate on a half-space.** For `2 < p < ∞` there is `C`,
+/-- **The zero-order term of the shifted estimate on a half-space.** For `1 < p < ∞` there is `C`,
 depending on `n`, `p`, `λ`, `Λ`, such that for every uniformly elliptic coefficient field `a` of
 vanishing mean oscillation there is `λ₀ > 0` with `μ ‖u‖ ≤ C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u‖` for every
 half-space `H`, every `u ∈ W^{2,p}(H)` vanishing on `∂H` and every `μ ≥ λ₀`. -/
-private theorem exists_mul_norm_value_le_of_memVMO_of_inner_lt (hp : 2 < p) (hp_top : p ≠ ⊤)
+private theorem exists_mul_norm_value_le_of_memVMO_of_inner_lt (hp : 1 < p) (hp_top : p ≠ ⊤)
     (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
       MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
@@ -1061,7 +1061,7 @@ private theorem exists_mul_norm_value_le_of_memVMO_of_inner_lt (hp : 2 < p) (hp_
   rwa [lpNorm_congr_ae hf, ← Lp.norm_eq_lpNorm_of_ae_eq .rfl] at h
 
 /-- **The `W^{2,p}` estimate on a half-space with a zero-order shift, for coefficients of
-vanishing mean oscillation.** Let `2 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`, depending
+vanishing mean oscillation.** Let `1 < p < ∞` and `0 < λ ≤ Λ`. There is a constant `C`, depending
 only on `n`, `p`, `λ` and `Λ`, with the following property. Let `a` be a coefficient matrix on
 `ℝ^{n+1}`, uniformly elliptic with constants `λ, Λ`, whose operators `a(x)` have vanishing mean
 oscillation. Then there is `λ₀ > 0` such that for every `μ ≥ λ₀`, every half-space
@@ -1078,7 +1078,7 @@ right side does not contain `‖u‖`. This is the half-space counterpart of the
 -/
 theorem
     exists_mul_norm_add_sqrt_mul_norm_add_norm_le_of_sum_mul_inner_sub_mul_eq_of_memVMO_of_inner_lt
-    (hp : 2 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    (hp : 1 < p) (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
     ∃ C : ℝ≥0, ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ},
       MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
       UniformlyEllipticOn univ a lam Lam →
@@ -1118,12 +1118,12 @@ theorem
   push_cast
   ring
 
-/-- **Uniqueness for the shifted equation on a half-space.** For `2 < p < ∞` and a uniformly
+/-- **Uniqueness for the shifted equation on a half-space.** For `1 < p < ∞` and a uniformly
 elliptic coefficient field `a` of vanishing mean oscillation on `ℝ^{n+1}`, there is `λ₀ > 0` such
 that for `μ ≥ λ₀` and every half-space `H = {x | c₀ < ⟪x, ν⟫}`, `ν ≠ 0`, the only
 `u ∈ W^{2,p}(H)` vanishing on `∂H` with `∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u = 0` almost everywhere on `H` is
 `u = 0`. -/
-theorem exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO_of_inner_lt (hp : 2 < p)
+theorem exists_forall_eq_zero_of_sum_mul_inner_sub_mul_eq_zero_of_memVMO_of_inner_lt (hp : 1 < p)
     (hp_top : p ≠ ⊤) {lam Lam : ℝ}
     {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
     (hvmo : MemVMO (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume)

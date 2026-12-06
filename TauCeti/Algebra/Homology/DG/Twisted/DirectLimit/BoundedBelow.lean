@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.SpectralSequence.DirectLimit
 
+import TauCeti.Algebra.Category.ModuleCat.Colimits
 import TauCeti.Algebra.Homology.ModuleCat.Basic
 
 /-!
-# Direct limits of continuation systems with coefficients bounded below
+# Direct limits of continuation systems with coefficients or indices bounded below
 
 Let `(𝒜, d)` be a differential graded algebra concentrated in cohomological degrees `≤ 0`, as the
 cubical chains on a loop space are, `(ℳ, dM)` a differential graded right module over it, and `S`
@@ -47,18 +48,33 @@ form a cycle of the classical complex, the leading family of `f`.
 After at most `p - (k₀ - n) + 1` continuation maps, the top index is below `k₀ - n`, where the first
 case applies.
 
-The other side of Theorem 3.49(ii), condition (A), where `H(ℳ)` is bounded above in the
-cohomological grading, is not treated. There the second case may have to be repeated indefinitely,
-since the generators at later indices of `ι` can have arbitrarily small index. The identification
-of the abutment with the limit page of the colimit spectral sequence when the second page does not
-vanish is not treated either.
+On the other side of Theorem 3.49(ii), its condition (A), the cohomology of `ℳ` is bounded above in
+the cohomological grading and the classical homology is bounded below in the index. The argument
+above then needs more, since the second case may have to be repeated indefinitely: the generators
+at later indices of `ι` can have arbitrarily small index. This file treats the vanishing
+case when the indices of the generators are bounded below uniformly, `p₀ ≤ ind x` at every `i : ι`,
+a chain-level form of the bound on the classical homology. Then no hypothesis on `H(ℳ)` is needed:
+if in each degree `q ≥ p₀` every class of the classical homology in coefficient degree `n + q` is
+killed by a transition map, then every class of degree `n` of the cohomology of `S` is killed by a
+transition map (`TauCeti.ContinuationSystem.exists_homologyFunctor_map_eq_zero_of_le_ind`), and
+every colimit of it vanishes
+(`TauCeti.ContinuationSystem.isZero_of_isColimit_homologyFunctor_of_le_ind`).
+Each step of the second case lowers the top index by one, and a cocycle whose top index is below
+`p₀` has no nonzero component, so after at most `p - p₀ + 1` continuation maps the class is zero.
+
+The identification of the abutment with the limit page of the colimit spectral sequence when the
+second page does not vanish is not treated.
 
 ## Main results
 
 * `TauCeti.ContinuationSystem.exists_homologyFunctor_map_eq_zero_of_cohomologyGrading_eq_bot`:
-  every class of the cohomology of the system is killed by a transition map.
+  every class of the cohomology of the system is killed by a transition map, when the cohomology of
+  the coefficients is bounded below.
 * `TauCeti.ContinuationSystem.isZero_of_isColimit_homologyFunctor_of_cohomologyGrading_eq_bot`:
   the direct limit vanishes.
+* `TauCeti.ContinuationSystem.exists_homologyFunctor_map_eq_zero_of_le_ind`,
+  `TauCeti.ContinuationSystem.isZero_of_isColimit_homologyFunctor_of_le_ind`: the same, when the
+  indices of the generators are bounded below instead.
 
 ## References
 
@@ -313,6 +329,22 @@ private theorem exists_homologyπ_eq_of_indexCohomologyD_eq {n q : ℤ}
   refine m.exists_homologyπ_eq_of_twistedDifferential hM x hx (add_mem hgn hbn) fun y hy ↦ ?_
   rw [map_add, Pi.add_apply, hb y hy, Pi.sub_apply, add_sub_cancel]
 
+/-- **A cocycle with no components is a coboundary.** If the components of a cocycle `x` vanish
+above an index `p` below the index of every generator, then `x` is zero, so its class vanishes. -/
+private theorem homologyπ_eq_zero_of_forall_lt_ind {n p : ℤ} (hp : ∀ y, p < ind y)
+    (x : (m.twistedCochainComplex dM hM).X n)
+    (hx : (m.twistedCochainComplex dM hM).d n (n + 1) x = 0)
+    (hf : ∀ y, p < ind y →
+      (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n x : P → M) y = 0) :
+    (m.twistedCochainComplex dM hM).homologyπ n
+      ((m.twistedCochainComplex dM hM).moduleCatCyclesMk x (n + 1) (by simp) hx) = 0 := by
+  obtain rfl : x = 0 := (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n).injective <|
+    Subtype.ext <| funext fun y ↦ by simpa using hf y (hp y)
+  have h0 : (m.twistedCochainComplex dM hM).moduleCatCyclesMk (0 : (m.twistedCochainComplex dM
+      hM).X n) (n + 1) (by simp) hx = 0 :=
+    (m.twistedCochainComplex dM hM).moduleCat_iCycles_injective n (by simp)
+  rw [h0, map_zero]
+
 /-- **A cocycle whose components lie in degrees without cohomology is a coboundary.** If the
 cohomology of `ℳ` vanishes in every degree below `k₀`, and the components of a cocycle `x` of
 degree `n` vanish above an index `p` with `n + p < k₀`, then `x` is a coboundary: lower its top
@@ -325,23 +357,12 @@ private theorem homologyπ_eq_zero_of_lt {k₀ : ℤ} (hk₀ : ∀ k < k₀, hM.
     (m.twistedCochainComplex dM hM).homologyπ n
       ((m.twistedCochainComplex dM hM).moduleCatCyclesMk x (n + 1) (by simp) hx) = 0 := by
   obtain ⟨b, hb⟩ := (Set.finite_range ind).bddBelow
-  -- Below the smallest index, a cocycle with no components above `p` is zero.
-  have hzero : ∀ p ≤ b - 1, ∀ (x : (m.twistedCochainComplex dM hM).X n)
-      (hx : (m.twistedCochainComplex dM hM).d n (n + 1) x = 0),
-      (∀ y, p < ind y →
-        (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n x : P → M) y = 0) →
-      (m.twistedCochainComplex dM hM).homologyπ n
-        ((m.twistedCochainComplex dM hM).moduleCatCyclesMk x (n + 1) (by simp) hx) = 0 := by
-    intro p hp x hx hf
-    obtain rfl : x = 0 := (twistedCochainComplexXEquiv m.mem_graded m.twisting hM n).injective <|
-      Subtype.ext <| funext fun y ↦ by
-        simpa using hf y (by have := hb (Set.mem_range_self y); lia)
-    have h0 : (m.twistedCochainComplex dM hM).moduleCatCyclesMk (0 : (m.twistedCochainComplex dM
-        hM).X n) (n + 1) (by simp) hx = 0 :=
-      (m.twistedCochainComplex dM hM).moduleCat_iCycles_injective n (by simp)
-    rw [h0, map_zero]
+  -- Below the smallest index `b`, a cocycle with no components above `p` is zero.
+  have hlt : ∀ p ≤ b - 1, ∀ y, p < ind y := fun p hp y ↦ by
+    have := hb (Set.mem_range_self y)
+    lia
   induction p using Int.inductionOn' (b := b - 1) generalizing x with
-  | zero => exact hzero _ le_rfl x hx hf
+  | zero => exact m.homologyπ_eq_zero_of_forall_lt_ind hM (hlt _ le_rfl) x hx hf
   | succ p _ ih =>
     obtain ⟨x', hx', hf', hxx'⟩ := m.exists_homologyπ_eq_of_indexCohomologyD_eq hM x hx hf 0 <| by
       have : Subsingleton (hM.cohomologyGrading (n + (p + 1))) := by
@@ -350,7 +371,7 @@ private theorem homologyπ_eq_zero_of_lt {k₀ : ℤ} (hk₀ : ∀ k < k₀, hM.
       exact Subsingleton.elim _ _
     rw [hxx']
     exact ih (by lia) x' hx' hf'
-  | pred p _ _ => exact hzero _ (by lia) x hx hf
+  | pred p _ _ => exact m.homologyπ_eq_zero_of_forall_lt_ind hM (hlt _ (by lia)) x hx hf
 
 end TwistingCocycle
 
@@ -410,61 +431,92 @@ private theorem exists_indexCohomologyD_eq_indexCohomologyHom {k p : ℤ} (i : �
   exact he'
 
 include h𝒜 in
-/-- The induction behind `exists_homologyFunctor_map_eq_zero_of_cohomologyGrading_eq_bot`, on the
-top index `p` of a cocycle: below `k₀ - n` the cocycle is a coboundary, and at each index from
-`k₀ - n` on, the classical continuation maps kill the leading family, which lowers the top index
-after a continuation. -/
-private theorem exists_homologyFunctor_map_homologyπ_eq_zero {k₀ n : ℤ}
-    (hk₀ : ∀ k < k₀, hM.cohomologyGrading k = ⊥)
-    (hcl : ∀ q, k₀ ≤ n + q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
-      ∃ j, ∃ g : i ⟶ j, (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).map g c = 0)
-    (p : ℤ) (i : ι) (x : ((S.m i).twistedCochainComplex dM hM).X n)
+/-- **Lowering the top index after a continuation.** Let `x` be a cocycle of degree `n` at `i`
+whose components vanish above the index `p + 1`. If every class of the classical homology at the
+index `p + 1`, in coefficient degree `n + (p + 1)`, is killed by some transition map, then some
+transition map sends the class of `x` to the class of a cocycle whose components vanish above `p`:
+the classical continuation map kills the leading family of `x`, which is the leading family of the
+image of `x` since continuation cocycles do not raise the index. -/
+private theorem exists_homologyFunctor_map_homologyπ_eq_of_forall_lt {n p : ℤ}
+    (hcl : ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + (p + 1)) (p + 1)).obj i),
+      ∃ j, ∃ g : i ⟶ j,
+        (S.indexClassicalHomologyFunctor hM h𝒜 (n + (p + 1)) (p + 1)).map g c = 0)
+    (i : ι) (x : ((S.m i).twistedCochainComplex dM hM).X n)
     (hx : ((S.m i).twistedCochainComplex dM hM).d n (n + 1) x = 0)
-    (hf : ∀ y, p < S.ind i y →
+    (hf : ∀ y, p + 1 < S.ind i y →
       (twistedCochainComplexXEquiv (S.m i).mem_graded (S.m i).twisting hM n x : S.P i → M) y = 0) :
-    ∃ j, ∃ g : i ⟶ j, (S.homologyFunctor hM n).map g
-      (((S.m i).twistedCochainComplex dM hM).homologyπ n
-        (((S.m i).twistedCochainComplex dM hM).moduleCatCyclesMk x (n + 1) (by simp) hx)) = 0 := by
-  induction p using Int.inductionOn' (b := k₀ - n - 1) generalizing i x with
-  | zero =>
-    exact ⟨i, 𝟙 i, (congrArg _ ((S.m i).homologyπ_eq_zero_of_lt hM hk₀ (by lia) x hx hf)).trans
-      (map_zero _)⟩
-  | pred p hp _ =>
-    exact ⟨i, 𝟙 i, (congrArg _ ((S.m i).homologyπ_eq_zero_of_lt hM hk₀ (by lia) x hx hf)).trans
-      (map_zero _)⟩
-  | succ p hp ih =>
-    have hDf := (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl x).1 hx
-    -- Some classical continuation map sends the leading family to a classical boundary.
-    obtain ⟨j, g, e, he⟩ := S.exists_indexCohomologyD_eq_indexCohomologyHom hM h𝒜 i _
-      (TwistingCocycle.indexCohomologyD_leadingFamily hM
-        (twistedCochainComplexXEquiv (S.m i).mem_graded (S.m i).twisting hM n x).property hDf hf)
-      (hcl (p + 1) (by lia) i)
-    set ν := S.ν (leOfHom g)
-    -- The image of `x` at `j` is cohomologous to a cocycle of top index `p`.
-    set Φx := (ν.continuationHom hM).f n x
-    have hΦx : ((S.m j).twistedCochainComplex dM hM).d n (n + 1) Φx = 0 := by
-      rw [HomologicalComplex.Hom.comm_apply, hx, map_zero]
-    have hEΦx := ν.continuationHom_f_apply hM n x
-    have hΦf : ∀ y, p + 1 < S.ind j y →
-        (twistedCochainComplexXEquiv (S.m j).mem_graded (S.m j).twisting hM n Φx : S.P j → M) y =
-          0 := fun y hy ↦ by
-      rw [hEΦx]
-      exact (mem_twistedIndexFiltration_iff _).1 (continuationMap_mem_twistedIndexFiltration ν.ν
-        (fun _ _ ↦ ν.ν_eq_zero_of_lt_of_nonpos h𝒜) ((mem_twistedIndexFiltration_iff _).2 hf)) y hy
-    obtain ⟨x', hx', hf', hΦxx'⟩ := (S.m j).exists_homologyπ_eq_of_indexCohomologyD_eq hM Φx hΦx
-      hΦf e (he.trans (TwistingCocycle.leadingFamily_eq_indexCohomologyHom hM h𝒜 ν _ hDf hf _
-        ((twistedCochainComplex_d_eq_zero_iff _ _ _ rfl Φx).1 hΦx) hΦf hEΦx).symm)
-    obtain ⟨l, g', hg'⟩ := ih j x' hx' hf'
-    have hmap : (S.homologyFunctor hM n).map g
-        (((S.m i).twistedCochainComplex dM hM).homologyπ n
-          (((S.m i).twistedCochainComplex dM hM).moduleCatCyclesMk x (n + 1) (by simp) hx)) =
+    ∃ j, ∃ g : i ⟶ j, ∃ (x' : ((S.m j).twistedCochainComplex dM hM).X n)
+      (hx' : ((S.m j).twistedCochainComplex dM hM).d n (n + 1) x' = 0),
+      (∀ y, p < S.ind j y →
+        (twistedCochainComplexXEquiv (S.m j).mem_graded (S.m j).twisting hM n x' : S.P j → M) y =
+          0) ∧
+      (S.homologyFunctor hM n).map g
+          (((S.m i).twistedCochainComplex dM hM).homologyπ n
+            (((S.m i).twistedCochainComplex dM hM).moduleCatCyclesMk x (n + 1) (by simp) hx)) =
         ((S.m j).twistedCochainComplex dM hM).homologyπ n
-          (((S.m j).twistedCochainComplex dM hM).moduleCatCyclesMk Φx (n + 1) (by simp) hΦx) := by
-      rw [homologyFunctor_map]
-      exact HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk _ x (n + 1) (by simp) hx
+          (((S.m j).twistedCochainComplex dM hM).moduleCatCyclesMk x' (n + 1) (by simp) hx') := by
+  have hDf := (twistedCochainComplex_d_eq_zero_iff _ _ _ rfl x).1 hx
+  -- Some classical continuation map sends the leading family to a classical boundary.
+  obtain ⟨j, g, e, he⟩ := S.exists_indexCohomologyD_eq_indexCohomologyHom hM h𝒜 i _
+    (TwistingCocycle.indexCohomologyD_leadingFamily hM
+      (twistedCochainComplexXEquiv (S.m i).mem_graded (S.m i).twisting hM n x).property hDf hf)
+    (hcl i)
+  set ν := S.ν (leOfHom g)
+  -- The image of `x` at `j` is cohomologous to a cocycle of top index `p`.
+  set Φx := (ν.continuationHom hM).f n x
+  have hΦx : ((S.m j).twistedCochainComplex dM hM).d n (n + 1) Φx = 0 := by
+    rw [HomologicalComplex.Hom.comm_apply, hx, map_zero]
+  have hEΦx := ν.continuationHom_f_apply hM n x
+  have hΦf : ∀ y, p + 1 < S.ind j y →
+      (twistedCochainComplexXEquiv (S.m j).mem_graded (S.m j).twisting hM n Φx : S.P j → M) y =
+        0 := fun y hy ↦ by
+    rw [hEΦx]
+    exact (mem_twistedIndexFiltration_iff _).1 (continuationMap_mem_twistedIndexFiltration ν.ν
+      (fun _ _ ↦ ν.ν_eq_zero_of_lt_of_nonpos h𝒜) ((mem_twistedIndexFiltration_iff _).2 hf)) y hy
+  obtain ⟨x', hx', hf', hΦxx'⟩ := (S.m j).exists_homologyπ_eq_of_indexCohomologyD_eq hM Φx hΦx
+    hΦf e (he.trans (TwistingCocycle.leadingFamily_eq_indexCohomologyHom hM h𝒜 ν _ hDf hf _
+      ((twistedCochainComplex_d_eq_zero_iff _ _ _ rfl Φx).1 hΦx) hΦf hEΦx).symm)
+  refine ⟨j, g, x', hx', hf', ?_⟩
+  rw [homologyFunctor_map]
+  exact (HomologicalComplex.homologyMap_homologyπ_moduleCatCyclesMk _ x (n + 1) (by simp) hx).trans
+    hΦxx'
+
+include h𝒜 in
+/-- The induction behind `exists_homologyFunctor_map_eq_zero_of_cohomologyGrading_eq_bot` and
+`exists_homologyFunctor_map_eq_zero_of_le_ind`, on the top index `p` of a cocycle. Suppose that
+the class of every cocycle with no components above the threshold `b` is zero, and that at each
+index above `b` the classical continuation maps kill every class of the classical homology. Then
+at each index from `b + 1` on, a continuation map kills the leading family, which lowers the top
+index after a continuation, until it reaches `b`. -/
+private theorem exists_homologyFunctor_map_eq_zero_of_forall_lt {b n : ℤ}
+    (hb : ∀ i (x : ((S.m i).twistedCochainComplex dM hM).X n)
+      (hx : ((S.m i).twistedCochainComplex dM hM).d n (n + 1) x = 0),
+      (∀ y, b < S.ind i y →
+        (twistedCochainComplexXEquiv (S.m i).mem_graded (S.m i).twisting hM n x : S.P i → M) y =
+          0) →
+      ((S.m i).twistedCochainComplex dM hM).homologyπ n
+        (((S.m i).twistedCochainComplex dM hM).moduleCatCyclesMk x (n + 1) (by simp) hx) = 0)
+    (hcl : ∀ q, b < q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
+      ∃ j, ∃ g : i ⟶ j, (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).map g c = 0)
+    (i : ι) (α : (S.homologyFunctor hM n).obj i) :
+    ∃ j, ∃ g : i ⟶ j, (S.homologyFunctor hM n).map g α = 0 := by
+  obtain ⟨x, hx, rfl⟩ :=
+    ((S.m i).twistedCochainComplex dM hM).exists_homologyπ_moduleCatCyclesMk_eq (n + 1) (by simp) α
+  obtain ⟨p, hp⟩ := (Set.finite_range (S.ind i)).bddAbove
+  have hf : ∀ y, p < S.ind i y →
+      (twistedCochainComplexXEquiv (S.m i).mem_graded (S.m i).twisting hM n x : S.P i → M) y = 0 :=
+    fun y hy ↦ absurd (hp (Set.mem_range_self y)) (not_le.2 hy)
+  clear hp
+  induction p using Int.inductionOn' (b := b) generalizing i x with
+  | zero | pred =>
+    exact ⟨i, 𝟙 i, (congrArg _ (hb i x hx fun y hy ↦ hf y (by lia))).trans (map_zero _)⟩
+  | succ p hp ih =>
+    obtain ⟨j, g, x', hx', hf', hxx'⟩ :=
+      S.exists_homologyFunctor_map_homologyπ_eq_of_forall_lt hM h𝒜 (hcl (p + 1) (by lia)) i x hx hf
+    obtain ⟨l, g', hg'⟩ := ih j x' hx' hf'
     refine ⟨l, g ≫ g', ?_⟩
     rw [Functor.map_comp]
-    exact (congrArg ((S.homologyFunctor hM n).map g') (hmap.trans hΦxx')).trans hg'
+    exact (congrArg ((S.homologyFunctor hM n).map g') hxx').trans hg'
 
 include h𝒜 in
 /-- **Every class of a continuation system is killed by a transition map when every class of its
@@ -480,12 +532,10 @@ theorem exists_homologyFunctor_map_eq_zero_of_cohomologyGrading_eq_bot {k₀ n :
     (hcl : ∀ q, k₀ ≤ n + q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
       ∃ j, ∃ g : i ⟶ j, (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).map g c = 0)
     (i : ι) (α : (S.homologyFunctor hM n).obj i) :
-    ∃ j, ∃ g : i ⟶ j, (S.homologyFunctor hM n).map g α = 0 := by
-  obtain ⟨x, hx, rfl⟩ :=
-    ((S.m i).twistedCochainComplex dM hM).exists_homologyπ_moduleCatCyclesMk_eq (n + 1) (by simp) α
-  obtain ⟨p, hp⟩ := (Set.finite_range (S.ind i)).bddAbove
-  exact S.exists_homologyFunctor_map_homologyπ_eq_zero hM h𝒜 hk₀ hcl p i x hx fun y hy ↦
-    absurd (hp (Set.mem_range_self y)) (not_le.2 hy)
+    ∃ j, ∃ g : i ⟶ j, (S.homologyFunctor hM n).map g α = 0 :=
+  S.exists_homologyFunctor_map_eq_zero_of_forall_lt hM h𝒜 (b := k₀ - n - 1)
+    (fun i x hx hf ↦ (S.m i).homologyπ_eq_zero_of_lt hM hk₀ (by lia) x hx hf)
+    (fun q hq ↦ hcl q (by lia)) i α
 
 include h𝒜 in
 /-- **The direct limit of a continuation system vanishes when every class of its classical
@@ -499,15 +549,44 @@ theorem isZero_of_isColimit_homologyFunctor_of_cohomologyGrading_eq_bot {k₀ n 
     (hk₀ : ∀ k < k₀, hM.cohomologyGrading k = ⊥)
     (hcl : ∀ q, k₀ ≤ n + q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
       ∃ j, ∃ g : i ⟶ j, (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).map g c = 0)
-    {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c) : IsZero c.pt := by
-  rw [IsZero.iff_id_eq_zero]
-  refine hc.hom_ext fun i ↦ ?_
-  -- Every leg vanishes: each class is killed by a transition map, through which the leg factors.
-  ext α
-  obtain ⟨j, g, hg⟩ :=
-    S.exists_homologyFunctor_map_eq_zero_of_cohomologyGrading_eq_bot hM h𝒜 hk₀ hcl i α
-  simp only [Category.comp_id, comp_zero, ModuleCat.hom_zero, LinearMap.zero_apply]
-  rw [← c.w g, ModuleCat.comp_apply, hg, map_zero]
+    {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c) : IsZero c.pt :=
+  ModuleCat.isZero_of_isColimit_of_forall_exists_apply_eq_zero
+    (S.exists_homologyFunctor_map_eq_zero_of_cohomologyGrading_eq_bot hM h𝒜 hk₀ hcl) hc
+
+include h𝒜 in
+/-- **Every class of a continuation system is killed by a transition map when every class of its
+classical homology is and the indices of the generators are bounded below** (the vanishing case of
+Theorem 3.49(ii) of Barraud–Damian–Humilière–Oancea under a chain-level form of their condition
+(A)). Suppose that every generator of the system has index at least `p₀`, and that in each degree
+`q ≥ p₀`, every class of the classical homology in coefficient degree `n + q` is killed by some
+transition map. Then every cohomology class of degree `n` of the system is killed by some
+transition map. No hypothesis on the cohomology of `ℳ` is needed. For directed `ι`, the hypothesis
+on the classical homology says that the second page vanishes in total degree `n`. -/
+theorem exists_homologyFunctor_map_eq_zero_of_le_ind {p₀ n : ℤ} (hind : ∀ i x, p₀ ≤ S.ind i x)
+    (hcl : ∀ q, p₀ ≤ q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
+      ∃ j, ∃ g : i ⟶ j, (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).map g c = 0)
+    (i : ι) (α : (S.homologyFunctor hM n).obj i) :
+    ∃ j, ∃ g : i ⟶ j, (S.homologyFunctor hM n).map g α = 0 :=
+  S.exists_homologyFunctor_map_eq_zero_of_forall_lt hM h𝒜 (b := p₀ - 1)
+    (fun i x hx hf ↦ (S.m i).homologyπ_eq_zero_of_forall_lt_ind hM
+      (fun y ↦ by have := hind i y; lia) x hx hf)
+    (fun q hq ↦ hcl q (by lia)) i α
+
+include h𝒜 in
+/-- **The direct limit of a continuation system vanishes when every class of its classical
+homology is killed by a transition map and the indices of the generators are bounded below** (the
+vanishing case of Theorem 3.49(ii) of Barraud–Damian–Humilière–Oancea under a chain-level form of
+their condition (A)). If every generator of the system has index at least `p₀`, and in each degree
+`q ≥ p₀` every class of the classical homology in coefficient degree `n + q` is killed by some
+transition map, then every colimit of the cohomology of degree `n` of the system is zero, whatever
+the cohomology of `ℳ`. For directed `ι`, the hypothesis on the classical homology says that the
+second page vanishes in total degree `n`. -/
+theorem isZero_of_isColimit_homologyFunctor_of_le_ind {p₀ n : ℤ} (hind : ∀ i x, p₀ ≤ S.ind i x)
+    (hcl : ∀ q, p₀ ≤ q → ∀ i (c : (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).obj i),
+      ∃ j, ∃ g : i ⟶ j, (S.indexClassicalHomologyFunctor hM h𝒜 (n + q) q).map g c = 0)
+    {c : Cocone (S.homologyFunctor hM n)} (hc : IsColimit c) : IsZero c.pt :=
+  ModuleCat.isZero_of_isColimit_of_forall_exists_apply_eq_zero
+    (S.exists_homologyFunctor_map_eq_zero_of_le_ind hM h𝒜 hind hcl) hc
 
 end ContinuationSystem
 

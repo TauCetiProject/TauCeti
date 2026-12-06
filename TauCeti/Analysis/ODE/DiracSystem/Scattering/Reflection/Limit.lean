@@ -12,6 +12,7 @@ import TauCeti.MeasureTheory.Integral.Exp.Decay
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import Mathlib.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Topology.MetricSpace.Pseudo.Basic
+import TauCeti.Analysis.Complex.UpperHalfPlane.LocallyUniform
 
 /-!
 # The Dirac reflection limit
@@ -22,7 +23,7 @@ scattering function `a(s,z)`.
 The finite reflection ratios converge uniformly when the imaginary part stays above a positive
 constant. This yields a holomorphic reflection limit in the open upper half-plane. For a
 potential vanishing after a time `t ≥ 0`, the reflection limit is the reflection ratio at time `t`
-throughout the closed upper half-plane.
+throughout the closed upper half-plane, and so it is continuous there.
 
 ## References
 
@@ -108,6 +109,14 @@ theorem diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero
   rw [diracScatteringRhoLimit_def, ← intervalIntegral.integral_interval_add_Ioi' hIoc hIoi,
     integral_eq_zero_of_ae hzero, add_zero, diracScatteringRho_eq_integral hq ht hz]
 
+/-- If `q` is integrable on `[0, t]` and vanishes almost everywhere after `t ≥ 0`, then the
+infinite-time reflection ratio is continuous on the closed upper half-plane. -/
+theorem continuousOn_diracScatteringRhoLimit_of_ae_eq_zero (hq : IntegrableOn q (Icc 0 t))
+    (ht : 0 ≤ t) (h0 : ∀ᵐ u ∂volume.restrict (Ioi t), q u = 0) :
+    ContinuousOn (diracScatteringRhoLimit q) {z | 0 ≤ z.im} :=
+  (continuousOn_diracScatteringRho hq ht).congr fun _ hz ↦
+    diracScatteringRhoLimit_eq_diracScatteringRho_of_ae_eq_zero hq ht hz h0
+
 /-- At each point in the upper half-plane, the time truncations tend to the infinite reflection
 ratio. -/
 theorem tendsto_diracScatteringRho (hq : MemLp q 2 (volume.restrict (Ici 0)))
@@ -160,16 +169,9 @@ theorem tendstoUniformlyOn_diracScatteringRho (hq : MemLp q 2 (volume.restrict (
 half-plane. -/
 theorem tendstoLocallyUniformlyOn_diracScatteringRho (hq : MemLp q 2 (volume.restrict (Ici 0))) :
     TendstoLocallyUniformlyOn (fun t z ↦ diracScatteringRho q t z) (diracScatteringRhoLimit q)
-      atTop {z | 0 < z.im} := by
-  apply tendstoLocallyUniformlyOn_of_forall_exists_nhds
-  intro z hz
-  let η := z.im / 2
-  have hη : 0 < η := half_pos (show 0 < z.im from hz)
-  have hηz : η < z.im := half_lt_self (show 0 < z.im from hz)
-  refine ⟨{w | η ≤ w.im}, mem_nhdsWithin_of_mem_nhds ?_,
-    tendstoUniformlyOn_diracScatteringRho hq hη⟩
-  exact mem_of_superset ((isOpen_lt continuous_const continuous_im).mem_nhds hηz)
-    (fun _ hw ↦ le_of_lt hw)
+      atTop {z | 0 < z.im} :=
+  tendstoLocallyUniformlyOn_of_forall_tendstoUniformlyOn_le_im fun _ hη ↦
+    tendstoUniformlyOn_diracScatteringRho hq hη
 
 /-- The infinite-time reflection coefficient is holomorphic on the open upper half-plane. -/
 theorem differentiableOn_diracScatteringRhoLimit (hq : MemLp q 2 (volume.restrict (Ici 0))) :

@@ -10,6 +10,8 @@ public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Order.Interval.Finset.Nat
 
+public import TauCeti.Order.Partition.Finpartition
+
 import TauCeti.Order.Chain
 import TauCeti.Order.Grade
 
@@ -32,7 +34,9 @@ due to de Bruijn, van Ebbenhorst Tengbergen and Kruyswijk.
 This file contains the definition and the structure of a single part: along a part the grade goes
 up by exactly one at each step, so a part whose least element has grade `r` meets exactly the
 levels `r, r + 1, …, R - r`, each in one element. In particular every element has grade at most
-`R`, and every part meets the middle level `R / 2` in exactly one element.
+`R`, and every part meets the middle level `R / 2` in exactly one element. Conversely, a partition
+into chains whose grades fill intervals `[r, R - r]` is a symmetric chain decomposition. Hence
+symmetric chain decompositions pull back along grade-preserving order isomorphisms.
 
 ## Main definitions
 
@@ -48,6 +52,10 @@ levels `r, r + 1, …, R - r`, each in one element. In particular every element 
 * `Finpartition.IsSymmetricChainDecomposition.grade_le`: every element has grade at most `R`.
 * `Finpartition.IsSymmetricChainDecomposition.existsUnique_mem_grade_eq_half`: every part meets
   the middle level `R / 2` in exactly one element.
+* `Finpartition.isSymmetricChainDecomposition_iff`: a partition is a symmetric chain decomposition
+  of total rank `R` if and only if its parts are chains whose grades fill intervals `[r, R - r]`.
+* `Finpartition.IsSymmetricChainDecomposition.comap_orderIso`: symmetric chain decompositions pull
+  back along grade-preserving order isomorphisms.
 
 ## References
 
@@ -150,6 +158,18 @@ theorem card_of_mem_parts (hc : c ∈ P.parts) (hx : IsLeast (c : Set α) x) :
   have := hP.grade_le_half hc hx
   omega
 
+/-- The cardinality of a part is determined by its largest grade and the total rank. -/
+theorem card_add_rank_eq_two_mul_sup_grade_add_one (hc : c ∈ P.parts) :
+    #c + R = 2 * c.sup (grade ℕ) + 1 := by
+  obtain ⟨x, hx⟩ := hP.exists_isLeast hc
+  obtain ⟨y, hy⟩ := hP.exists_isGreatest hc
+  have hsup : c.sup (grade ℕ) = grade ℕ y :=
+    le_antisymm (Finset.sup_le fun z hz ↦ grade_mono (hy.2 hz)) (le_sup hy.1)
+  rw [hsup, hP.card_of_mem_parts hc hx]
+  have := hP.grade_add_grade c hc x y hx hy
+  have := grade_mono (𝕆 := ℕ) (hy.2 hx.1)
+  omega
+
 /-- Every element of a graded order with a symmetric chain decomposition of total rank `R` has
 grade at most `R`. -/
 theorem grade_le (x : α) : grade ℕ x ≤ R := by
@@ -174,5 +194,66 @@ theorem existsUnique_mem_grade_eq_half (hc : c ∈ P.parts) :
   exact (hP.exists_mem_grade_eq_iff hc hx).2 ⟨this, by omega⟩
 
 end IsSymmetricChainDecomposition
+
+/-- A finite partition is a symmetric chain decomposition of total rank `R` exactly when every
+part is a chain whose elements have as grades the integers of an interval `[r, R - r]`. -/
+theorem isSymmetricChainDecomposition_iff {P : Finpartition (univ : Finset α)} {R : ℕ} :
+    P.IsSymmetricChainDecomposition R ↔ ∀ c ∈ P.parts, IsChain (· ≤ ·) (c : Set α) ∧
+      ∃ r, c.image (grade ℕ) = Icc r (R - r) := by
+  refine ⟨fun hP c hc ↦ ⟨hP.isChain c hc, ?_⟩, fun h ↦ ⟨fun c hc ↦ (h c hc).1, ?_, ?_⟩⟩
+  · obtain ⟨x, hx⟩ := hP.exists_isLeast hc
+    exact ⟨grade ℕ x, hP.image_grade hc hx⟩
+  · -- Saturation: the grade `grade ℕ x + 1` is taken by some `z ∈ c` with `x < z`, and `z < y`
+    -- is excluded, so `y ≤ z` and `y` has grade `grade ℕ x + 1`.
+    intro c hc x hx y hy hxy hxy'
+    obtain ⟨hch, r, hr⟩ := h c hc
+    obtain ⟨hsurj, hgrade⟩ := image_eq_iff_surjOn_mapsTo.1 hr
+    have hgx := mem_Icc.1 (hgrade hx)
+    have hgy := mem_Icc.1 (hgrade hy)
+    have hlt := grade_strictMono (𝕆 := ℕ) hxy
+    obtain ⟨z, hz, hzx⟩ := hsurj (mem_Icc.2 (by omega) :
+      grade ℕ x + 1 ∈ Icc r (R - r))
+    have hxz : x < z := lt_of_le_of_ne ((hch.le_iff_le_of_strictMonoOn
+      ((grade_strictMono (𝕆 := ℕ)).strictMonoOn _) hx hz).2 (by omega)) (by rintro rfl; omega)
+    have hyz : y ≤ z := by
+      rcases hch.total hz hy with hzy | hyz
+      · rcases hzy.lt_or_eq with hzy | rfl
+        · exact absurd hzy (hxy' z hz hxz)
+        · exact le_rfl
+      · exact hyz
+    have := grade_mono (𝕆 := ℕ) hyz
+    exact covBy_iff_lt_covBy_grade.2 ⟨hxy, Nat.covBy_iff_add_one_eq.2 (by omega)⟩
+  · -- Symmetry: the least and greatest elements have the extreme grades `r` and `R - r`.
+    intro c hc x y hx hy
+    obtain ⟨-, r, hr⟩ := h c hc
+    obtain ⟨hsurj, hgrade⟩ := image_eq_iff_surjOn_mapsTo.1 hr
+    have hx' := mem_Icc.1 (hgrade hx.1)
+    have hy' := mem_Icc.1 (hgrade hy.1)
+    obtain ⟨z, hz, hzr⟩ := hsurj (left_mem_Icc.2 (by omega))
+    obtain ⟨w, hw, hwr⟩ := hsurj (right_mem_Icc.2 (by omega))
+    have := grade_mono (𝕆 := ℕ) (hx.2 hz)
+    have := grade_mono (𝕆 := ℕ) (hy.2 hw)
+    omega
+
+/-- **Transport along an order isomorphism.** A symmetric chain decomposition of `α` pulls back
+along a grade-preserving order isomorphism `e : β ≃o α` to a symmetric chain decomposition of `β`
+of the same total rank, whose parts are the images of the parts under `e.symm`. -/
+theorem IsSymmetricChainDecomposition.comap_orderIso {β : Type*} [PartialOrder β]
+    [GradeOrder ℕ β] [Fintype β] [DecidableEq β] {P : Finpartition (univ : Finset α)} {R : ℕ}
+    (hP : P.IsSymmetricChainDecomposition R) (e : β ≃o α)
+    (he : ∀ x, grade ℕ (e x) = grade ℕ x) :
+    ((P.copy (image_univ_equiv e.toEquiv).symm).comap e.toEquiv).IsSymmetricChainDecomposition
+      R := by
+  rw [isSymmetricChainDecomposition_iff] at hP ⊢
+  intro c hc
+  rw [parts_comap_copy_equiv] at hc
+  obtain ⟨B, hB, rfl⟩ := mem_image.1 hc
+  obtain ⟨hch, r, hr⟩ := hP B hB
+  refine ⟨?_, r, ?_⟩
+  · rw [coe_map]
+    exact (IsChain.image_iso_iff (φ := e.symm)).2 hch
+  · rw [← hr, map_eq_image, image_image]
+    refine image_congr fun x _ ↦ ?_
+    simpa using (he (e.symm x)).symm
 
 end Finpartition

@@ -79,6 +79,12 @@ variable (Δ : C →ₗ[R] C ⊗[R] C)
 theorem iteratedComul_zero :
     Δ.iteratedComul 0 = (TauCeti.TensorPower.oneEquiv R C).symm.toLinearMap := (rfl)
 
+/-- Transporting an iterated coproduct along an equality of cut counts. -/
+theorem cast_comp_iteratedComul {a b : ℕ} (e : a = b) :
+    (TensorPower.cast R C (congrArg (· + 1) e)).toLinearMap ∘ₗ Δ.iteratedComul a =
+      Δ.iteratedComul b := by
+  subst b
+  simp
 /-- Each further iterated coproduct cuts the left factor once more. -/
 theorem iteratedComul_succ (n : ℕ) :
     Δ.iteratedComul (n + 1) = TensorPower.mulEquiv.toLinearMap ∘ₗ

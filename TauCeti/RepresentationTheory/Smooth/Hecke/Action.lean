@@ -42,8 +42,12 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
 
 ## Main results
 
+* `TauCeti.HaarMeasureWithValues.integratedAction_trivial`: on a trivial representation,
+  `f · v = (∫ f dμ) • v`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_convolution`:
   `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`.
+* `TauCeti.HaarMeasureWithValues.integratedAction_regular`: the integrated action on the
+  translation representation of the test functions is left convolution.
 * `TauCeti.HaarMeasureWithValues.map_integratedAction`: intertwining maps commute with the
   integrated action.
 * `TauCeti.HaarMeasureWithValues.integratedAction_compactlySupportedRep`:
@@ -109,13 +113,24 @@ theorem integratedAction_apply (f : compactlySupported A G A) (v : V) :
     integratedAction μ ρ f v = μ.integral (ρ.orbitIntegrand f v) :=
   (rfl)
 
+/-- On a trivial representation, `f · v = (∫ f dμ) • v`. -/
+@[simp]
+theorem integratedAction_trivial (f : compactlySupported A G A) (v : V) :
+    integratedAction μ (trivial A G V) f v = μ.integral f • v := by
+  have h := μ.integral_comp_comm (LinearMap.smulRight (LinearMap.id : A →ₗ[A] A) v) f
+  rw [LinearMap.smulRight_apply, LinearMap.id_apply] at h
+  rw [integratedAction_apply, ← h]
+  congr 1
+  ext g
+  simp
+
 /-- Intertwining maps commute with the integrated action. -/
 theorem map_integratedAction {W : Type*} [AddCommMonoid W] [Module A W]
     {σ : Representation A G W} [σ.IsSmooth] (φ : ρ.IntertwiningMap σ)
     (f : compactlySupported A G A) (v : V) :
     φ (integratedAction μ ρ f v) = integratedAction μ σ f (φ v) := by
   rw [integratedAction_apply, integratedAction_apply, ← IntertwiningMap.toLinearMap_apply,
-    ← integral_comp_comm]
+    ← CompactOpensAddContent.integral_comp_comm]
   congr 1
   ext g
   simp only [compactlySupported.map_apply, orbitIntegrand_apply, map_smul,
@@ -128,7 +143,7 @@ variable [T2Space G]
 theorem integratedAction_compactlySupportedRep (g : G) (f : compactlySupported A G A) (v : V) :
     integratedAction μ ρ (compactlySupportedRep A G G A g f) v =
       ρ g (integratedAction μ ρ f v) := by
-  rw [integratedAction_apply, integratedAction_apply, ← integral_comp_comm,
+  rw [integratedAction_apply, integratedAction_apply, ← CompactOpensAddContent.integral_comp_comm,
     ← integral_compactlySupportedRep μ g (compactlySupported.map (ρ g) (ρ.orbitIntegrand f v))]
   congr 1
   ext x
@@ -150,7 +165,7 @@ theorem integratedAction_compactOpenIndicator (K : CompactOpens G) (a : A) {v : 
     integratedAction μ ρ ⟨compactOpenIndicator K a, compactOpenIndicator_mem_compactlySupported K a⟩
       v = μ K • a • v := by
   classical
-  rw [integratedAction_apply, ← integral_compactOpenIndicator]
+  rw [integratedAction_apply, ← μ.integral_compactOpenIndicator]
   congr 1
   ext g
   simp only [orbitIntegrand_apply, coe_compactOpenIndicator]
@@ -162,6 +177,21 @@ end Action
 
 variable [IsTopologicalGroup G] [T2Space G] (μ : HaarMeasureWithValues A G)
   (ρ : Representation A G V) [ρ.IsSmooth]
+
+/-- Integrating left translations on the space of test functions gives left convolution. -/
+theorem integratedAction_regular (f h : compactlySupported A G A) :
+    integratedAction μ (compactlySupportedRep A G G A) f h = μ.convolution f h := by
+  ext x
+  let ev := (LocallyConstant.evalₗ A x).comp (compactlySupported A G A).subtype
+  calc
+    _ = ev (μ.integral ((compactlySupportedRep A G G A).orbitIntegrand f h)) := by
+      rw [integratedAction_apply]
+      simp only [ev, LinearMap.comp_apply, Submodule.subtype_apply, LocallyConstant.evalₗ_apply]
+    _ = _ := by
+      rw [← CompactOpensAddContent.integral_comp_comm, convolution_apply]
+      congr 1
+      ext y
+      simp [ev, orbitIntegrand_apply, convolutionKernel_apply, smul_eq_mul]
 
 /-- **Convolution acts by composition.** `(f₁ ⋆ f₂) · v = f₁ · (f₂ · v)`. -/
 theorem integratedAction_convolution (f₁ f₂ : compactlySupported A G A) (v : V) :
@@ -175,7 +205,7 @@ theorem integratedAction_convolution (f₁ f₂ : compactlySupported A G A) (v :
       ((ρ.orbitLocallyConstant v).comap (ContinuousMap.fst : C(G × G, G)))
   have hL : ρ.orbitIntegrand (μ.convolution f₁ f₂) v = integralRight V μ K := by
     ext x
-    have h := integral_comp_comm μ (LinearMap.smulRight (LinearMap.id : A →ₗ[A] A) (ρ x v))
+    have h := μ.integral_comp_comm (LinearMap.smulRight (LinearMap.id : A →ₗ[A] A) (ρ x v))
       (compactlySupported.sliceRight A A x (convolutionKernel f₁ f₂))
     rw [LinearMap.smulRight_apply, LinearMap.id_apply] at h
     rw [integralRight_apply, orbitIntegrand_apply, convolution_apply, ← h]

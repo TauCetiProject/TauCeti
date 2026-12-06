@@ -16,6 +16,8 @@ import TauCeti.Data.Matrix.Mul
 
 The four blocks extracted from a matrix on sum index types are its submatrices along the
 corresponding sum injections. These identities connect the block and submatrix APIs.
+The lower-left block of a Hermitian matrix on `m ⊕ n` is the conjugate transpose of its upper-right
+block.
 For a Hermitian form, the Gram matrix of two concatenated column families has the two
 individual Gram matrices on the diagonal and the cross pairings off the diagonal.
 
@@ -71,6 +73,8 @@ identity matrices.
   inclusion.
 * `Matrix.eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero`: a matrix with vanishing
   off-diagonal blocks is block diagonal.
+* `Matrix.IsHermitian.toBlocks₂₁_eq` and `Matrix.IsHermitian.fromBlocks_toBlocks`: a Hermitian
+  matrix on `m ⊕ n` is `fromBlocks P u uᴴ D` for its blocks `P`, `u`, `D`.
 * `Matrix.det_blockDiagonal'`: `(blockDiagonal' M).det = ∏ i, (M i).det`.
 * `Matrix.det_eq_det_submatrix_of_col_eq_one`: the determinant of a square matrix whose columns
   off the image of an embedding `e` are those of `1` is the determinant of `M.submatrix e e`.
@@ -109,6 +113,8 @@ identity matrices.
   along matching row and column indices are identity matrices.
 * `Matrix.eq_diagonal_of_blockTriangular`: a matrix that is both block upper and block lower
   triangular for an injective ranking is diagonal.
+* `Matrix.det_toSquareBlock_diagonal_mulSingle`: the determinant of a square block of the diagonal
+  matrix with a single entry different from `1`.
 
 ## References
 
@@ -189,6 +195,20 @@ public theorem eq_fromBlocks_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero
     [Zero α] {X : Matrix (m ⊕ n) (p ⊕ q) α} (h₁₂ : X.toBlocks₁₂ = 0) (h₂₁ : X.toBlocks₂₁ = 0) :
     X = fromBlocks X.toBlocks₁₁ 0 0 X.toBlocks₂₂ := by
   rw [← h₁₂, ← h₂₁, fromBlocks_toBlocks]
+
+/-- The lower-left block of a Hermitian block matrix is the conjugate transpose of its upper-right
+block. -/
+public theorem IsHermitian.toBlocks₂₁_eq {m n α : Type*} [Star α]
+    {M : Matrix (m ⊕ n) (m ⊕ n) α} (hM : M.IsHermitian) : M.toBlocks₂₁ = M.toBlocks₁₂ᴴ := by
+  ext i j
+  simp [toBlocks₂₁, toBlocks₁₂, hM.apply]
+
+/-- A Hermitian block matrix is the block matrix of its diagonal blocks, its upper-right block and
+the conjugate transpose of that block. -/
+public theorem IsHermitian.fromBlocks_toBlocks {m n α : Type*} [Star α]
+    {M : Matrix (m ⊕ n) (m ⊕ n) α} (hM : M.IsHermitian) :
+    Matrix.fromBlocks M.toBlocks₁₁ M.toBlocks₁₂ M.toBlocks₁₂ᴴ M.toBlocks₂₂ = M := by
+  rw [← hM.toBlocks₂₁_eq, Matrix.fromBlocks_toBlocks]
 
 /-- The Gram matrix of concatenated columns for a Hermitian form `G` has the two individual
 Gram matrices as diagonal blocks and conjugate-transpose cross blocks. -/
@@ -496,5 +516,20 @@ public theorem eq_diagonal_of_blockTriangular {m α R : Type*} [DecidableEq m] [
     · exact hD₁ (OrderDual.toDual_lt_toDual.mpr hlt)
     · exact hD hgt
   exact hDiag.diagonal_diag.symm
+
+/-- A square block of the diagonal matrix with one entry `v` at `a` and `1` elsewhere has
+determinant `v` if `a` lies in the block, and `1` otherwise. -/
+public theorem det_toSquareBlock_diagonal_mulSingle {m β R : Type*} [Fintype m] [DecidableEq m]
+    [DecidableEq β] [CommRing R] (b : m → β) (k : β) (a : m) (v : R) :
+    ((diagonal (Pi.mulSingle a v)).toSquareBlock b k).det = if b a = k then v else 1 := by
+  rw [toSquareBlock_def, toBlock_diagonal_self, det_diagonal]
+  split_ifs with ha
+  · rw [Fintype.prod_eq_single ⟨a, ha⟩ fun i hi ↦ ?_]
+    · simp
+    · have : i.val ≠ a := fun h ↦ hi (Subtype.ext h)
+      simp [this]
+  · refine Fintype.prod_eq_one _ fun i ↦ ?_
+    have : i.val ≠ a := fun h ↦ ha (h ▸ i.property)
+    simp [this]
 
 end Matrix

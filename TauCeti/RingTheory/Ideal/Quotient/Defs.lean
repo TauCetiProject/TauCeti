@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Idempotent
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import Mathlib.RingTheory.Ideal.Span
 
 /-!
 # Quotient maps by two-sided ideals
@@ -17,12 +18,16 @@ For a two-sided ideal `I` of a ring `R` and an element `x ∈ R`, the fibre of t
 to a single residue class without assuming commutativity of multiplication.
 
 An element `a` is idempotent modulo `I` if and only if `a * a - a ∈ I`
-(`Ideal.Quotient.isIdempotentElem_mk_iff`).
+(`Ideal.Quotient.isIdempotentElem_mk_iff`). In a commutative ring, two elements have the same
+residue modulo the principal ideal `(a)` if and only if `a ∣ x - y`
+(`Ideal.Quotient.mk_span_singleton_eq_iff_dvd`).
 -/
 
 public section
 
 namespace Ideal.Quotient
+
+section
 
 variable {R : Type*} [Ring R] (I : Ideal R) [I.IsTwoSided]
 
@@ -40,5 +45,13 @@ variable {I} in
 /-- An element is idempotent modulo a two-sided ideal `I` if and only if `a * a - a ∈ I`. -/
 theorem isIdempotentElem_mk_iff {a : R} : IsIdempotentElem (mk I a) ↔ a * a - a ∈ I := by
   rw [IsIdempotentElem, ← map_mul, Ideal.Quotient.eq]
+
+end
+
+/-- Two elements of a commutative ring have the same residue modulo the principal ideal `(a)`
+if and only if `a ∣ x - y`. -/
+theorem mk_span_singleton_eq_iff_dvd {R : Type*} [CommRing R] {a x y : R} :
+    mk (Ideal.span {a}) x = mk (Ideal.span {a}) y ↔ a ∣ x - y :=
+  Ideal.Quotient.eq.trans Ideal.mem_span_singleton
 
 end Ideal.Quotient

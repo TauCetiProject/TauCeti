@@ -14,6 +14,7 @@ public import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Basic
 import Mathlib.Analysis.Complex.Polynomial.Basic
 import TauCeti.FieldTheory.FunctionField.Place.Degree
 import TauCeti.FieldTheory.FunctionField.Place.Extension.Fibre
+import TauCeti.FieldTheory.FunctionField.Place.Extension.Independence
 import TauCeti.FieldTheory.FunctionField.Place.RatFunc.Order
 
 /-!
@@ -148,7 +149,7 @@ rational function `r` has order the local multiplicity of `β` at `x` times the 
 the place at `β x` of the sphere. -/
 theorem ord_place_algebraMap
     (h : algebraMap (RatFunc ℂ) (MeromorphicFunction X) =
-      ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
+      ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
     (x : X) (r : RatFunc ℂ) :
     (place x).ord (algebraMap (RatFunc ℂ) (MeromorphicFunction X) r) =
       localMultiplicity β x * (place (β x)).ord (ratFuncEquiv r) := by
@@ -156,7 +157,7 @@ theorem ord_place_algebraMap
   · simp
   have hpull : algebraMap (RatFunc ℂ) (MeromorphicFunction X) r =
       comap β β.holomorphic β.nonconstant (ratFuncEquiv r) := by
-    simp [h, comapₐ_apply]
+    simp [h]
   rw [← WithTop.coe_inj, coe_ord_place x ((map_ne_zero _).mpr hr), WithTop.coe_mul,
     coe_ord_place (β x) ((map_ne_zero ratFuncEquiv).mpr hr), hpull, order_apply, order_apply,
     meromorphicOrderAt_finitePart_comap, mul_comm]
@@ -170,7 +171,7 @@ along `β`, and the places of `ℂ(t)` identified with those of the meromorphic 
 sphere, the place at `x` restricts to the place at `β x`. -/
 theorem restrict_place
     (h : algebraMap (RatFunc ℂ) (MeromorphicFunction X) =
-      ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
+      ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
     (x : X) :
     (place x).restrict ℂ (RatFunc ℂ) = (place (β x)).map ratFuncEquiv.symm :=
   (Place.restrict_eq_iff_exists_ord_eq ℂ (RatFunc ℂ) (place x) _).mpr
@@ -182,7 +183,7 @@ theorem restrict_place
 `x`. -/
 theorem ramificationIdx_place
     (h : algebraMap (RatFunc ℂ) (MeromorphicFunction X) =
-      ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
+      ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom)
     (x : X) :
     Place.ramificationIdx (RatFunc ℂ) (place x) = localMultiplicity β x :=
   Place.ramificationIdx_eq_of_forall_ord_eq ℂ (RatFunc ℂ) (place x) fun r ↦ by
@@ -236,7 +237,7 @@ theorem place_surjective : Function.Surjective (place (X := X)) := by
   classical
   intro P
   obtain ⟨β, -⟩ := exists_finiteHolomorphicMap_degree_le_analyticGenus_add_one (X := X)
-  let := ((comapₐ β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom.toAlgebra
+  let := ((comap β β.holomorphic β.nonconstant).comp ratFuncEquiv.toAlgHom).toRingHom.toAlgebra
   have := isScalarTower_ratFunc β rfl
   have := finiteDimensional_ratFunc β rfl
   obtain ⟨y, hy⟩ := exists_map_place_eq (P.restrict ℂ (RatFunc ℂ))

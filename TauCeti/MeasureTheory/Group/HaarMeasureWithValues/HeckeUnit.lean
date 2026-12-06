@@ -132,7 +132,7 @@ theorem convolution_compactOpenIndicator_singleton_one_left (c : A)
     · subst hy
       simp [hP]
     · simp [hP, hy]
-  rw [h, integral_compactOpenIndicator]
+  rw [h, CompactOpensAddContent.integral_compactOpenIndicator]
   simp only [smul_eq_mul, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply]
   ring
 
@@ -158,7 +158,7 @@ theorem convolution_compactOpenIndicator_singleton_one_right (c : A)
       simp [hP]
     · have hy' : y⁻¹ * x ≠ 1 := fun h ↦ hy (inv_mul_eq_one.1 h)
       simp [hP, hy', hy]
-  rw [h, integral_compactOpenIndicator, apply_smul]
+  rw [h, CompactOpensAddContent.integral_compactOpenIndicator, apply_smul]
   simp only [smul_eq_mul, Submodule.coe_smul, LocallyConstant.coe_smul, Pi.smul_apply]
   ring
 

@@ -207,6 +207,21 @@ theorem conjugate_le_conjugate_iff (I J : HopfIdeal R H)
     simpa using h'
   · exact conjugate_mono g
 
+/-- If `I` lies below a rational conjugate of `N`, so does each rational conjugate of `I`. -/
+theorem exists_le_conjugate_conjugate {I N : HopfIdeal R H}
+    (h : ∃ a : WithConv (H →ₐ[R] R), I ≤ N.conjugate a) (g : WithConv (H →ₐ[R] R)) :
+    ∃ a : WithConv (H →ₐ[R] R), I.conjugate g ≤ N.conjugate a := by
+  obtain ⟨a, ha⟩ := h
+  exact ⟨g * a, by simpa only [conjugate_mul] using conjugate_mono g ha⟩
+
+/-- Lying below some rational conjugate of `N` is invariant under conjugation. -/
+@[simp]
+theorem exists_le_conjugate_conjugate_iff (I N : HopfIdeal R H) (g : WithConv (H →ₐ[R] R)) :
+    (∃ a : WithConv (H →ₐ[R] R), I.conjugate g ≤ N.conjugate a) ↔
+      ∃ a : WithConv (H →ₐ[R] R), I ≤ N.conjugate a := by
+  refine ⟨fun h ↦ ?_, fun h ↦ exists_le_conjugate_conjugate h g⟩
+  simpa only [conjugate_inv_conjugate] using exists_le_conjugate_conjugate h g⁻¹
+
 /-- Conjugation preserves and reflects equality of Hopf ideals. -/
 @[simp]
 theorem conjugate_eq_conjugate_iff (I J : HopfIdeal R H)

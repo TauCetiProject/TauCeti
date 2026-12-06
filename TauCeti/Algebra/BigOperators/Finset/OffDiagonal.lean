@@ -7,15 +7,15 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.BigOperators.Group.Finset.Sigma
+public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Algebra.Group.Even
 
 /-!
 # Off-diagonal sums and products
 
-All three results are stated for products in a commutative monoid
-(`Finset.isSquare_prod_prod_erase`, `Finset.prod_prod_erase_eq_one`,
-`Finset.prod_prod_eq_one_of_diag`) and transferred to sums by `to_additive`; the additive forms
-are described below.
+Except for `Finset.sq_sum_eq_sum_sq_add_sum_offDiag`, the results are stated for products in a
+commutative monoid and transferred to sums by `to_additive`; the additive forms are described
+below.
 
 The off-diagonal sum of `f : α → α → M` over a finite set `s` is
 `∑ i ∈ s, ∑ j ∈ s.erase i, f i j`: every ordered pair of distinct elements of `s` contributes
@@ -26,7 +26,9 @@ antisymmetric the two contributions cancel, so the whole sum vanishes; this is
 diagonal terms vanish too, then so does the full double sum (`Finset.sum_sum_eq_zero_of_diag`).
 A function equal to `1` on the diagonal has the same product over the off-diagonal pairs of `s`
 as over `s ×ˢ s` (`Finset.prod_offDiag_eq_prod_product`), since the two index sets differ only by
-the diagonal.
+the diagonal. Each element of `s` is the first coordinate of `#s - 1` off-diagonal pairs, and
+the second coordinate of as many; splitting `s ×ˢ s` into the diagonal and the off-diagonal pairs
+expands the square of a sum.
 
 ## Main results
 
@@ -39,6 +41,11 @@ the diagonal.
 * `Finset.prod_offDiag_eq_prod_product`: a function equal to `1` on the diagonal has the same
   product over the off-diagonal pairs as over `s ×ˢ s` (`Finset.sum_offDiag_eq_sum_product`
   additively).
+* `Finset.prod_offDiag_fst`, `Finset.prod_offDiag_snd`: a function of one coordinate has product
+  `(∏ i ∈ s, f i) ^ (#s - 1)` over the off-diagonal pairs (`Finset.sum_offDiag_fst`,
+  `Finset.sum_offDiag_snd` additively).
+* `Finset.sq_sum_eq_sum_sq_add_sum_offDiag`: the square of a sum is the sum of the squares plus
+  the off-diagonal sum of the products.
 -/
 
 public section
@@ -121,5 +128,37 @@ theorem prod_offDiag_eq_prod_product {ι M : Type*} [CommMonoid M] (s : Finset �
     obtain ⟨a, b⟩ := p
     obtain ⟨ha, rfl : a = b⟩ := hp
     exact hf a ha
+
+/-- The product over the off-diagonal pairs of `s` of a function of the first coordinate: each
+element of `s` is the first coordinate of `#s - 1` such pairs. -/
+@[to_additive /-- The sum over the off-diagonal pairs of `s` of a function of the first
+coordinate: each element of `s` is the first coordinate of `#s - 1` such pairs. -/]
+theorem prod_offDiag_fst {ι M : Type*} [CommMonoid M] (s : Finset ι) (f : ι → M) :
+    ∏ p ∈ s.offDiag, f p.1 = (∏ i ∈ s, f i) ^ (#s - 1) := by
+  classical
+  rw [prod_finset_product s.offDiag s (fun i ↦ s.erase i) fun p ↦ by
+    simp [mem_offDiag, and_comm, ne_comm], ← prod_pow]
+  exact prod_congr rfl fun i hi ↦ (prod_const (f i)).trans (by rw [card_erase_of_mem hi])
+
+/-- The product over the off-diagonal pairs of `s` of a function of the second coordinate: each
+element of `s` is the second coordinate of `#s - 1` such pairs. -/
+@[to_additive /-- The sum over the off-diagonal pairs of `s` of a function of the second
+coordinate: each element of `s` is the second coordinate of `#s - 1` such pairs. -/]
+theorem prod_offDiag_snd {ι M : Type*} [CommMonoid M] (s : Finset ι) (f : ι → M) :
+    ∏ p ∈ s.offDiag, f p.2 = (∏ i ∈ s, f i) ^ (#s - 1) := by
+  rw [← prod_offDiag_fst]
+  exact prod_nbij' Prod.swap Prod.swap (fun p hp ↦ by simpa [ne_comm, and_left_comm] using hp)
+    (fun p hp ↦ by simpa [ne_comm, and_left_comm] using hp) (fun _ _ ↦ rfl) (fun _ _ ↦ rfl)
+    fun _ _ ↦ rfl
+
+/-- The square of a sum is the sum of the squares plus the sum over the off-diagonal pairs of
+the products. -/
+theorem sq_sum_eq_sum_sq_add_sum_offDiag {ι R : Type*} [Semiring R] (s : Finset ι)
+    (f : ι → R) :
+    (∑ i ∈ s, f i) ^ 2 = ∑ i ∈ s, f i ^ 2 + ∑ p ∈ s.offDiag, f p.1 * f p.2 := by
+  classical
+  rw [sq, sum_mul_sum, ← sum_product', ← diag_union_offDiag,
+    sum_union (disjoint_diag_offDiag s), sum_diag]
+  simp only [sq]
 
 end Finset

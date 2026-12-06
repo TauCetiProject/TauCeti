@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Calculus.GraphFlattening.Volume
 public import TauCeti.Analysis.Sobolev.W1p.MeasurePreserving
 import Mathlib.Analysis.Calculus.Rademacher
 import Mathlib.Analysis.InnerProductSpace.ProdL2
-import TauCeti.Analysis.Calculus.FDeriv.WithLp
+import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Analysis.Normed.Lp.ProdLp.Lipschitz
 
 /-!
@@ -36,7 +36,10 @@ chain rule `∇(u ∘ Φ) = DΦᵀ (∇u ∘ Φ)` almost everywhere, which for `
 
 (`TauCeti.W1p.gradient_compShearAlongEquivL_ae`). With `E = ℝⁿ`, `ν` a standard basis vector and
 `γ` a Lipschitz function of the other `n - 1` coordinates, this is the shear that moves one
-coordinate by a Lipschitz function of the others.
+coordinate by a Lipschitz function of the others. Separately, when `γ` is differentiable with
+`‖Dγ‖ ≤ K`, any `v ∈ W^{1,p}(U')` whose gradient is `DΦ* (∇u ∘ Φ)` a.e. on `U'` satisfies the
+`L^q` gradient transfer `∇v ∈ L^q(t)` and `‖∇v‖_{L^q(t)} ≤ (1 + K) ‖∇u‖_{L^q(S)}` on every
+`t ⊆ U' ∩ Φ⁻¹(S)` (`TauCeti.W1p.memLp_gradient_and_eLpNorm_le_of_shearAlong`).
 
 On the product `ℝ × E`, graph flattening `Φ (t, y) = (t - γ y, y)` (`TauCeti.graphFlattening`) is
 the shear along the normal direction `(1, 0)` by `-γ (·).snd`
@@ -69,6 +72,9 @@ adjoint is `g ↦ g + ⟪ν, g⟫ ∇γ`. For graph flattening the height `-γ (
 * `TauCeti.W1p.compShearAlongEquivL`: precomposition with a Lipschitz shear, with
   `TauCeti.W1p.value_compShearAlongEquivL_ae`, `TauCeti.W1p.gradient_compShearAlongEquivL_ae`,
   `TauCeti.W1p.norm_compShearAlongEquivL_le` and `TauCeti.W1p.compShearAlongEquivL_symm`.
+* `TauCeti.W1p.memLp_gradient_and_eLpNorm_le_of_shearAlong`: for a differentiable shear with
+  `‖Dγ‖ ≤ K`, transfers `∇u ∈ L^q(S)` to `∇v ∈ L^q(t)` with factor `1 + K` for any `v` whose
+  gradient is `DΦ* (∇u ∘ Φ)` a.e. on `U'`.
 * `TauCeti.W1p.compGraphFlatteningEquivL`: precomposition with graph flattening, with
   `TauCeti.W1p.value_compGraphFlatteningEquivL_ae`,
   `TauCeti.W1p.gradient_compGraphFlatteningEquivL_ae`,
@@ -185,6 +191,30 @@ theorem W1p.compShearAlongEquivL_symm (hν : ‖ν‖ ≤ 1) (hγ : LipschitzWit
 
 end ShearAlong
 
+/-- **The flattened gradient in `L^q`.** If `v ∈ W^{1,p}(U')` has gradient `DΦ* (∇u ∘ Φ)` on `U'`,
+for the shear `Φ = shearAlong γ ν` with `‖ν‖ ≤ 1` by a differentiable function `γ` invariant along
+`ν` with `‖Dγ‖ ≤ K`, and `∇u ∈ L^q(S)`, then `∇v ∈ L^q(t)` and
+`‖∇v‖_{L^q(t)} ≤ (1 + K) ‖∇u‖_{L^q(S)}` for every `t ⊆ U' ∩ Φ⁻¹(S)`, since `‖DΦ*‖ ≤ 1 + K` and `Φ`
+preserves `μ`. -/
+theorem W1p.memLp_gradient_and_eLpNorm_le_of_shearAlong {E : Type*} [NormedAddCommGroup E]
+    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
+    {μ : Measure E} [μ.IsAddHaarMeasure] {p : ℝ≥0∞} [Fact (1 ≤ p)] {γ : E → ℝ} {ν : E} {K : ℝ≥0}
+    (hν : ‖ν‖ ≤ 1) (hγ : Differentiable ℝ γ) (hγν : ∀ x (t : ℝ), γ (x + t • ν) = γ x)
+    (hK : ∀ x, ‖fderiv ℝ γ x‖ ≤ K) {Ω U' : Opens E} {S t : Set E} (hS : MeasurableSet S)
+    (htU' : t ⊆ U') (htS : t ⊆ shearAlong γ ν ⁻¹' S) {u : W1p μ Ω p} {v : W1p μ U' p}
+    (hv : ∀ᵐ y ∂μ.restrict U', W1p.gradient v y =
+      (fderiv ℝ (shearAlong γ ν) y).adjoint (W1p.gradient u (shearAlong γ ν y))) {q : ℝ≥0∞}
+    (hu : MemLp (W1p.gradient u) q (μ.restrict S)) :
+    MemLp (W1p.gradient v) q (μ.restrict t) ∧
+      eLpNorm (W1p.gradient v) q (μ.restrict t) ≤
+        ENNReal.ofReal (1 + K) * eLpNorm (W1p.gradient u) q (μ.restrict S) :=
+  memLp_and_eLpNorm_restrict_le_of_ae_norm_le_comp_shearAlong hγ.continuous.measurable hγν hS htS
+    hu ((Lp.aestronglyMeasurable (W1p.gradient v)).mono_measure
+      (Measure.restrict_mono htU' le_rfl)) (by
+      filter_upwards [ae_restrict_of_ae_restrict_of_subset htU' hv] with y hy
+      rw [hy]
+      exact norm_adjoint_fderiv_shearAlong_apply_le hν (hγ y) (hK y) _)
+
 /-! ### Graph flattening -/
 
 section GraphFlattening
@@ -252,7 +282,7 @@ theorem W1p.gradient_compGraphFlatteningEquivL_ae (hγ : LipschitzWith K γ)
   filter_upwards [W1p.gradient_compShearAlongEquivL_ae μ norm_toLp_one_zero
     (lipschitzWith_neg_comp_snd hγ) neg_comp_snd_add_smul
     (eq_preimage_shearAlong_of_eq_preimage_graphFlattening hγ.continuous hUV) u] with x hx
-  have hgrad := gradient_comp_withLp_snd (F := ℝ) (-γ) x
+  have hgrad := gradient_comp_snd (𝕜 := ℝ) (E := ℝ) (-γ) x
   simp only [Pi.neg_apply] at hgrad
   rw [W1p.compGraphFlatteningEquivL, hx, hgrad, ← coe_graphFlattening_eq_shearAlong γ hγ.continuous]
   apply (WithLp.ext_iff 2).2

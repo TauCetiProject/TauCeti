@@ -13,7 +13,10 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 
 `TauCeti.BoxIntegral.intervalBox` realizes a nondegenerate real interval as a box on `Fin 1`,
 and every box on `Fin 1` is the interval box of its endpoints
-(`BoxIntegral.Box.eq_intervalBox_lower_upper`).
+(`BoxIntegral.Box.eq_intervalBox_lower_upper`). The volume weights in an integral sum
+are interval lengths (`BoxIntegral.TaggedPrepartition.integralSum_volume_fin_one`).
+`BoxIntegral.Box.exists_radius_norm_sum_sub_le_of_continuousWithinAt` bounds the
+error on sufficiently fine Henstock prepartitions with a common tag.
 For a Bochner integrable function, the box integral agrees with its interval integral for
 any non-Riemann integration parameters, in particular Henstock–Kurzweil parameters.
 -/
@@ -100,6 +103,70 @@ theorem splitUpper_intervalBox (hac : a < c) (hcb : c < b) :
   simp only [Box.coe_splitUpper, Box.coe_coe, mem_inter_iff, mem_ofPred_eq, Box.mem_coe,
     mem_intervalBox, mem_Ioc]
   grind
+
+/-- The endpoint differences of `G` telescope over a partition of a one-dimensional box. -/
+theorem _root_.BoxIntegral.Prepartition.IsPartition.sum_sub_lower_upper_fin_one
+    {A : Type*} [AddCommGroup A] {I : Box (Fin 1)} {π : Prepartition I}
+    (hπ : π.IsPartition) (G : ℝ → A) :
+    (∑ J ∈ π.boxes, (G (J.lower 0) - G (J.upper 0))) = G (I.lower 0) - G (I.upper 0) := by
+  let A₀ := BoxAdditiveMap.upperSubLower (n := 0) I 0 (fun x _ ↦ -G x)
+    (fun x ↦ BoxAdditiveMap.ofMapSplitAdd (fun _ ↦ -G x) _ (fun _ _ i ↦ Fin.elim0 i))
+    -- This unfolds `BoxAdditiveMap.ofMapSplitAdd`, which has no coercion lemma in Mathlib.
+    (fun _ _ _ ↦ rfl)
+  have hA₀ (J : Box (Fin 1)) : A₀ J = G (J.lower 0) - G (J.upper 0) := calc
+    A₀ J = -G (J.upper 0) - -G (J.lower 0) := BoxAdditiveMap.upperSubLower_apply ..
+    _ = _ := neg_sub_neg _ _
+  simpa only [hA₀] using A₀.sum_partition_boxes le_rfl hπ
+
+/-- On a one-dimensional box, the volume-weighted integral sum is the Riemann sum with weights
+given by the lengths of the subintervals. -/
+theorem _root_.BoxIntegral.TaggedPrepartition.integralSum_volume_fin_one
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {I : Box (Fin 1)} (π : TaggedPrepartition I) (f : ℝ → E) :
+    integralSum (fun x ↦ f (x 0)) BoxAdditiveMap.volume π =
+      ∑ J ∈ π.boxes, (J.upper 0 - J.lower 0) • f (π.tag J 0) := by
+  simp only [integralSum, BoxAdditiveMap.volume_apply, Fin.prod_univ_one]
+
+open Metric in
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f G : ℝ → E} in
+/-- Continuity of `G` within a box at `c` gives a positive radius at which the constant gauge
+controls the Riemann-sum error on Henstock prepartitions tagged only at `c`. -/
+theorem _root_.BoxIntegral.Box.exists_radius_norm_sum_sub_le_of_continuousWithinAt
+    (I : Box (Fin 1)) {c : ℝ}
+    (hG : ContinuousWithinAt G (Icc (I.lower 0) (I.upper 0)) c) {ε : ℝ} (hε : 0 < ε) :
+    ∃ r : Ioi (0 : ℝ), ∀ π : TaggedPrepartition I,
+      π.IsHenstock → π.IsSubordinate (fun _ ↦ r) → (∀ J ∈ π, π.tag J 0 = c) →
+      ‖∑ J ∈ π.boxes,
+        ((J.upper 0 - J.lower 0) • f (π.tag J 0) - (G (J.upper 0) - G (J.lower 0)))‖ ≤ ε := by
+  let D (x : ℝ) := (x - c) • f c - (G x - G c)
+  have hlin : Continuous (fun x : ℝ ↦ (x - c) • f c) := by fun_prop
+  have hD : ContinuousWithinAt D (Icc (I.lower 0) (I.upper 0)) c :=
+    hlin.continuousWithinAt.sub (hG.sub continuousWithinAt_const)
+  obtain ⟨d, hd, hclose⟩ := Metric.continuousWithinAt_iff.1 hD (ε / 4) (by positivity)
+  have hDc : D c = 0 := by simp [D]
+  refine ⟨⟨d / 2, half_pos hd⟩, fun π hH hs ht ↦ ?_⟩
+  have hc : π.boxes.card ≤ 2 := by
+    have htags J (hJ : J ∈ π.boxes) : π.tag J = fun _ ↦ c :=
+      funext fun i ↦ Subsingleton.elim (0 : Fin 1) i ▸ ht J hJ
+    simpa only [Finset.filter_true_of_mem htags, Fintype.card_fin, pow_one] using
+      hH.card_filter_tag_eq_le (fun _ ↦ c)
+  refine (norm_sum_le_of_le π.boxes (n := fun _ ↦ ε / 2) fun J hJ ↦ ?_).trans ?_
+  · have hbound {z : Fin 1 → ℝ} (hz : z ∈ Box.Icc J) : ‖D (z 0)‖ ≤ ε / 4 := by
+      have hzI : z ∈ Box.Icc I := Box.le_iff_Icc.1 (π.le_of_mem hJ) hz
+      have hm : z 0 ∈ Icc (I.lower 0) (I.upper 0) := ⟨hzI.1 0, hzI.2 0⟩
+      have hd' : dist (z 0) c ≤ d / 2 := ht J hJ ▸
+        (dist_le_pi_dist z (π.tag J) 0).trans (mem_closedBall.mp (hs J hJ hz))
+      simpa only [hDc, dist_zero_right] using (hclose hm (hd'.trans_lt (by linarith))).le
+    rw [ht J hJ]
+    have he : (J.upper 0 - J.lower 0) • f c - (G (J.upper 0) - G (J.lower 0)) =
+        D (J.upper 0) - D (J.lower 0) := by
+      simp only [D, sub_smul]; abel
+    rw [he]
+    apply (norm_sub_le _ _).trans
+    linarith [hbound J.upper_mem_Icc, hbound J.lower_mem_Icc]
+  · rw [Finset.sum_const, nsmul_eq_mul]
+    have hc' : (π.boxes.card : ℝ) ≤ 2 := by exact_mod_cast hc
+    nlinarith
 
 variable {E : Type*} [TopologicalSpace E] [ENormedAddMonoid E]
 

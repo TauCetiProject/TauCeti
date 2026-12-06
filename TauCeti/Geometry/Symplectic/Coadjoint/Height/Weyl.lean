@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Lie.Adjoint.InvariantForm
+public import TauCeti.Geometry.Lie.Subgroup.LieAlgebra.GroupLieAlgebra
 public import TauCeti.Geometry.Lie.Subgroup.Weyl.AdjointOrbit
 public import TauCeti.Geometry.Lie.Subgroup.Weyl.Finite
 public import TauCeti.Geometry.Symplectic.Coadjoint.Height.RootPlane
@@ -419,6 +420,28 @@ theorem coe_weylOrbitPoint
       leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint (T.weylAdjointRepresentation (I := I) w μ) :=
   (rfl)
+
+/-- The Weyl orbit point of a product: `(w₁ w₂) μ` is the Weyl orbit point `w₁ μ'` of
+`μ' = w₂ μ`. -/
+theorem weylOrbitPoint_mul
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) (w₁ w₂ : T.normalizerQuotient) :
+    weylOrbitPoint ht μ (w₁ * w₂) =
+      weylOrbitPoint ht (T.weylAdjointRepresentation (I := I) w₂ μ) w₁ :=
+  Subtype.ext <| by simp only [coe_weylOrbitPoint, map_mul, mul_apply_eq_comp]
+
+/-- The Weyl orbit point of `μ` at the identity is `μ`, read in `t`. -/
+@[simp]
+theorem weylOrbitPoint_one
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
+    (μ : (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) :
+    weylOrbitPoint ht μ 1 = (equivLieSubalgebraOfSubgroup ht).symm μ :=
+  Subtype.ext <| by
+    rw [coe_weylOrbitPoint, map_one, one_apply_eq_self, coe_equivLieSubalgebraOfSubgroup_symm]
 
 /-- **The coadjoint orbit of `μ` meets `t` in the Weyl orbit of `μ`.** Let `T` be a maximal torus
 of a compact Lie group, `B` an invariant form with trivial left radical, and `t` the image of the

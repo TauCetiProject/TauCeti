@@ -13,7 +13,7 @@ public import Mathlib.NumberTheory.Padics.LocalField
 public import TauCeti.NumberTheory.LocalField.QuadraticForm.HilbertSymbolForm
 import TauCeti.Algebra.Group.Units.Basic
 import TauCeti.NumberTheory.LocalField.Padic
-import TauCeti.NumberTheory.Padics.PadicIntegers
+import TauCeti.NumberTheory.Padics.PadicInt.Basic
 
 /-!
 # The Hilbert symbol over `ℚ_2`
@@ -55,6 +55,8 @@ full `8 × 8` table of the symbol over `ℚ_2`, the check that pins the dyadic s
   `TauCeti.hilbertSymbol_five_five_padicTwo`: `(-1, 2) = (-1, 5) = (5, 5) = 1` over `ℚ_2`.
 * `TauCeti.padicTwoSquareClassBasis`: the classes of `-1`, `2`, `5` as a `ZMod 2`-basis of the
   square-class group of `ℚ_2`.
+* `TauCeti.squareClass_eq_padicTwoSquareClassBasis_equivFun_symm`: the square class of `2 ^ β u`
+  has coordinates `(ε(u), β, ω(u))` in that basis.
 * `TauCeti.hilbertSymbolOnSquareClasses_padicTwo`: the symbol on square classes in the coordinates
   of that basis.
 * `TauCeti.toMatrix_hilbertSymbolForm_padicTwo`: the Gram matrix of the `ZMod 2`-bilinear Hilbert
@@ -325,6 +327,32 @@ theorem coe_padicTwoSquareClassBasis :
       ![squareClass (-1), squareClass (Units.mk0 (2 : ℚ_[2]) two_ne_zero),
         squareClass (Units.mk0 (5 : ℚ_[2]) (by norm_num))] :=
   Module.Basis.coe_mk _ _
+
+/-- The square class of `(-1) ^ e 2 ^ a 5 ^ b` has coordinates `(e, a, b)` modulo `2` in the
+basis `-1`, `2`, `5` (`TauCeti.padicTwoSquareClassBasis`). -/
+theorem squareClass_neg_one_zpow_mul_two_zpow_mul_five_zpow_padicTwo (e a b : ℤ) :
+    squareClass ((-1) ^ e * Units.mk0 (2 : ℚ_[2]) two_ne_zero ^ a *
+        Units.mk0 (5 : ℚ_[2]) (by norm_num) ^ b) =
+      padicTwoSquareClassBasis.equivFun.symm ![(e : ZMod 2), (a : ZMod 2), (b : ZMod 2)] := by
+  rw [Module.Basis.equivFun_symm_apply, Fin.sum_univ_three, coe_padicTwoSquareClassBasis]
+  simp only [squareClass_mul, squareClass_zpow, Int.cast_smul_eq_zsmul (ZMod 2),
+    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_two, Matrix.head_cons,
+    Matrix.tail_cons]
+
+/-- **The coordinates of a square class of `ℚ_2`.** For `a = 2 ^ β u` with `u` a unit of `ℤ_2`,
+the square class of `a` has coordinates `(ε(u), β, ω(u))` in the basis `-1`, `2`, `5`
+(`TauCeti.padicTwoSquareClassBasis`), where `ε` and `ω` are Serre's signs. -/
+theorem squareClass_eq_padicTwoSquareClassBasis_equivFun_symm {a : ℚ_[2]ˣ} {β : ℤ}
+    {u : ℤ_[2]ˣ} (ha : (a : ℚ_[2]) = 2 ^ β * u) :
+    squareClass a =
+      padicTwoSquareClassBasis.equivFun.symm ![serreEps u, (β : ZMod 2), serreOmega u] := by
+  obtain ⟨w, hw⟩ := exists_eq_two_zpow_mul_neg_one_zpow_mul_unitFive_zpow_mul_sq ha
+  have h := squareClass_neg_one_zpow_mul_two_zpow_mul_five_zpow_padicTwo
+    ((serreEps u).val : ℤ) β ((serreOmega u).val : ℤ)
+  simp only [Int.cast_natCast, ZMod.natCast_zmod_val] at h
+  rw [← h, hw, mul_comm _ (w ^ 2), squareClass_sq_mul]
+  simp only [squareClass_mul]
+  abel
 
 private theorem squareClass_basisProd_repr (x : SquareClassGroup ℚ_[2]) :
     squareClass (basisProd (padicTwoSquareClassBasis.repr x)) = x := by

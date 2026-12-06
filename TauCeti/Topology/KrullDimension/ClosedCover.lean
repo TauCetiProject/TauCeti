@@ -78,6 +78,26 @@ theorem topologicalKrullDim_eq_iSup_of_isClosed {X ι : Type*} [TopologicalSpace
   obtain ⟨i, rfl⟩ : W ∈ Set.range Z := by simpa using hW
   exact le_iSup_of_le i (IsEmbedding.inclusion hCW).isInducing.topologicalKrullDim_le
 
+/-- The dimension of the closure of a finite union is the supremum of the individual
+closure dimensions, including for the empty family. -/
+theorem topologicalKrullDim_closure_iUnion_of_finite {X ι : Type*} [TopologicalSpace X] [Finite ι]
+    (s : ι → Set X) :
+    topologicalKrullDim (closure (⋃ i, s i)) = ⨆ i, topologicalKrullDim (closure (s i)) := by
+  let U := ⋃ i, closure (s i)
+  rw [closure_iUnion_of_finite]
+  trans ⨆ i, topologicalKrullDim ((Subtype.val : U → X) ⁻¹' closure (s i))
+  · simpa only [U] using topologicalKrullDim_eq_iSup_of_isClosed
+      (fun i ↦ (Subtype.val : U → X) ⁻¹' closure (s i))
+      (fun i ↦ isClosed_closure.preimage continuous_subtypeVal)
+      (fun y ↦ by
+        obtain ⟨i, hi⟩ := Set.mem_iUnion.mp y.property
+        exact ⟨i, Set.mem_preimage.mpr hi⟩)
+  apply iSup_congr
+  intro i
+  have h := (IsEmbedding.subtypeVal (p := (· ∈ U))).topologicalKrullDim_preimage (closure (s i))
+  have hi : closure (s i) ⊆ U := Set.subset_iUnion (fun j ↦ closure (s j)) i
+  rwa [Subtype.range_val, Set.inter_eq_left.mpr hi] at h
+
 end TauCeti
 
 namespace IsOpen

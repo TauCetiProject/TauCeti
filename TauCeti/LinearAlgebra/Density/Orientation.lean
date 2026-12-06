@@ -14,8 +14,9 @@ public import TauCeti.LinearAlgebra.Orientation.Basis
 On an `m`-dimensional real vector space with an orientation `o`, a top-degree alternating
 form `φ` determines the density `φ.toDensity o`. It agrees with `φ` on positively oriented
 bases and with `-φ` on negatively oriented ones. On an arbitrary tuple `v` it is
-`|b.det v| * φ b` for any positively oriented basis `b`. Reversing the orientation negates the
-density, and for a fixed orientation `φ ↦ φ.toDensity o` is a linear equivalence between top
+`|b.det v| * φ b` for any positively oriented basis `b`, and when it is nonnegative it is the
+absolute value `|φ|` (`AlternatingMap.toDensity_apply_eq_abs`). Reversing the orientation negates
+the density, and for a fixed orientation `φ ↦ φ.toDensity o` is a linear equivalence between top
 forms and densities (`Orientation.densityEquiv`).
 
 This is the pointwise half of the passage from oriented integration of top forms to the
@@ -94,6 +95,17 @@ theorem toDensity_apply_eq_abs_det_mul (φ : V [⋀^Fin m]→ₗ[ℝ] ℝ)
     {o : Orientation ℝ V (Fin m)} {b : Basis (Fin m) ℝ V} (hb : b.orientation = o)
     (v : Fin m → V) : φ.toDensity o v = |b.det v| * φ b := by
   rw [(φ.toDensity o).apply_eq_abs_det_mul b, toDensity_apply_of_orientation_eq φ hb]
+
+/-- If the density of a top form is nonnegative on one basis, then it is the absolute value of
+the form: `φ` is nonnegative on the bases of the orientation and nonpositive on the others. -/
+theorem toDensity_apply_eq_abs (φ : V [⋀^Fin m]→ₗ[ℝ] ℝ) {o : Orientation ℝ V (Fin m)}
+    {b : Basis (Fin m) ℝ V} (hb : 0 ≤ φ.toDensity o b) (v : Fin m → V) :
+    φ.toDensity o v = |φ v| := by
+  have hφb : φ.toDensity o b = |φ b| := by
+    rw [← abs_of_nonneg hb, toDensity_apply_basis, abs_mul, abs_unit_intCast, one_mul]
+  have hφv : φ v = φ b * b.det v := by
+    simpa only [smul_apply, smul_eq_mul] using congrArg (fun g ↦ g v) (φ.eq_smul_basis_det b)
+  rw [(φ.toDensity o).apply_eq_abs_det_mul b, hφb, hφv, abs_mul, mul_comm]
 
 /-- Reversing the orientation negates the density of a top form. -/
 @[simp]

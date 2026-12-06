@@ -52,7 +52,9 @@ definitional identity.
   series from `⊥` to `⊤` computes it.
 * `TauCeti.IsCompositionFactorAt.isSimpleModule`: the factors are simple, so the multiplicity of a
   module that is not simple vanishes
-  (`TauCeti.jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule`).
+  (`TauCeti.jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule`), and every composition
+  factor is a copy of a simple subquotient
+  (`TauCeti.exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero`).
 * `TauCeti.jordanHolderMultiplicity_eq_of_linearEquiv`: **the multiplicity is an invariant of the
   isomorphism class of the ambient module**, which is what makes `[Pᵢ : Sⱼ]` well posed for a
   projective cover, an object defined only up to isomorphism.  The transport of a composition
@@ -242,6 +244,16 @@ theorem jordanHolderMultiplicity_eq_zero_of_not_isSimpleModule [IsNoetherian R M
     (S : Type w) [AddCommGroup S] [Module R S] (hS : ¬ IsSimpleModule R S) :
     jordanHolderMultiplicity R M S = 0 :=
   compositionMultiplicity_eq_zero_of_not_isSimpleModule _ S hS
+
+/-- **A composition factor of `M` is a simple subquotient of `M`**: if `[M : S] ≠ 0`, then `S` is
+linearly equivalent to a simple quotient `N ⧸ P` of a submodule `N` of `M`. -/
+theorem exists_linearEquiv_subquotient_of_jordanHolderMultiplicity_ne_zero [IsNoetherian R M]
+    [IsArtinian R M] (h : jordanHolderMultiplicity R M S ≠ 0) :
+    ∃ (N : Submodule R M) (P : Submodule R N),
+      IsSimpleModule R (N ⧸ P) ∧ Nonempty ((N ⧸ P) ≃ₗ[R] S) := by
+  obtain ⟨s, hbot, htop⟩ := exists_compositionSeries_of_isNoetherian_isArtinian R M
+  obtain ⟨i, hi⟩ := (jordanHolderMultiplicity_ne_zero_iff s hbot htop S).mp h
+  exact ⟨_, _, isSimpleModule_subquotient s i, hi⟩
 
 /-! ### Transport along an injective or a surjective linear map -/
 

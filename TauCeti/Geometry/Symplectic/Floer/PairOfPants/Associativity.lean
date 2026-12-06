@@ -39,9 +39,12 @@ stated, and `N`, `N'` are the neck data of the two compositions
 * for `L > 2` it is `H_i(t) dt` far out on every input end `i` and `Hout(t) dt` far out on the
   output end, in the end coordinates of the configuration at `τ`, for every `τ`
   (`TauCeti.Floer.associativityPerturbation_cylindricalEndLift_of_pos`,
-  `TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le`); there the neck data
-  vanish, and the family is the datum `Σ_τ` of the moving input ends on the part `s > 0` of every
-  input end and the part `s ≤ -1` of the output end
+  `TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le`), and exactly `H_i(t) dt`
+  and `Hout(t) dt` beyond the height `2`
+  (`TauCeti.Floer.associativityPerturbation_cylindricalEndLift_of_two_le`,
+  `TauCeti.Floer.associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two`); there the neck
+  data vanish, and the family is the datum `Σ_τ` of the moving input ends on the part `s > 0` of
+  every input end and the part `s ≤ -1` of the output end
   (`associativityPerturbation_add_mul_cylindricalEndLift_eq_puncturedSpherePerturbation`,
   `associativityPerturbation_cylindricalEndLift_inf_eq_puncturedSpherePerturbation`, in the
   namespace `TauCeti.Floer`). Read in the end chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of
@@ -332,6 +335,27 @@ theorem associativityPerturbation_cylindricalEndLift_inf_of_le (hL : 2 < L) (τ 
     simpa using plumbedPerturbation_update_smul_cylindricalEndLift_inf_of_le
       (Hb := associativityRightReceiving H Hout G') (q := one) (by decide) hL
       (by simpa using hHout) (smoothTransition (τ - 1)) hz x v
+
+/-- Beyond the height `2` on the input end `i`, read through its end lift, the associativity
+family is `H_i(t) dt`. -/
+theorem associativityPerturbation_cylindricalEndLift_of_two_le (hL : 2 < L) (τ : ℝ) {i : Fin 3}
+    (hH : Periodic (H i) 1) {z : ℂ} (hz : 2 ≤ z.re) (x : M) (w : ℂ) :
+    associativityPerturbation H Hout G G' L τ
+        (associativityCenter (Real.exp (-(2 * π * L)) / 4) τ i +
+          associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * zero.cylindricalEndLift z) x
+        (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i *
+          (deriv zero.cylindricalEndLift z * w)) = w.im * H i z.im x := by
+  rw [associativityPerturbation_cylindricalEndLift_of_pos hL τ hH (by linarith) x w,
+    Real.smoothTransition.one_of_one_le (by linarith), one_mul]
+
+/-- Beyond the height `2` on the output end, read through its end lift, the associativity family
+is `Hout(t) dt`. -/
+theorem associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two (hL : 2 < L) (τ : ℝ)
+    (hHout : Periodic Hout 1) {z : ℂ} (hz : z.re ≤ -2) (x : M) (w : ℂ) :
+    associativityPerturbation H Hout G G' L τ (inf.cylindricalEndLift z) x
+        (deriv inf.cylindricalEndLift z * w) = w.im * Hout z.im x := by
+  rw [associativityPerturbation_cylindricalEndLift_inf_of_le hL τ hHout (by linarith) x w,
+    Real.smoothTransition.one_of_one_le (by linarith), one_mul]
 
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
