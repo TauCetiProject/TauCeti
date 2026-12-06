@@ -171,18 +171,7 @@ theorem integralTopForm_inner_selfDualPart_sub_inner_antiSelfDualPart_eq_of_sub_
             := by
   rw [← integralTopForm_wedge_self o hψ,
     ← integralTopForm_wedge_self o ((mem_compactlySupportedClosedForms I).mp hφ).1]
-  rcases Nat.even_or_odd k with hk | hk
-  · have hclosed : ψ ∈ closedForms I M k := by
-      simpa using (closedForms I M k).add_mem (exactForms_le_closedForms I k hψφ)
-        ((mem_compactlySupportedClosedForms I).mp hφ).2
-    exact integralTopForm_wedge_self_eq_of_sub_mem_exactForms o hk hφ
-      ((mem_compactlySupportedClosedForms I).mpr ⟨hψ, hclosed⟩) hψφ
-  · have hw (α : RoughForm I M ℝ k) : α.wedge α = 0 := by
-      funext x
-      simpa only [RoughForm.wedge_def, RoughForm.wedgeWith_apply',
-        ← ContinuousAlternatingMap.wedge_def, Pi.zero_apply] using
-        ContinuousAlternatingMap.wedge_self_of_odd hk (α x)
-    rw [hw, hw]
+  exact integralTopForm_wedge_self_eq_of_sub_mem_exactForms o hφ hψ hψφ
 
 /-- **The energy of a closed form from its self-dual energy**: on an oriented boundaryless
 Riemannian manifold of dimension `k + k`, compactly supported `k`-forms `φ`
