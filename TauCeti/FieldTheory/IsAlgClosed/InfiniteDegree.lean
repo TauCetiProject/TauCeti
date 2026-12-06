@@ -24,10 +24,10 @@ forcing `m ≤ m * |j| = n * |k|`.
 
 ## Main results
 
-* `Valuation.not_finite_of_valuation`, `Valuation.not_finite_of_valuation_of_finite`: an
+* `Valuation.not_finite_of_isAlgClosed`, `Valuation.not_finite_of_isAlgClosed_of_finite`: an
   algebraically closed extension of a field with a nontrivial `ℤᵐ⁰`-valued valuation is not finite
   over the base field or over any finite extension `L`.
-* `Valuation.aleph0_le_rank_of_valuation`: `ℵ₀ ≤ Module.rank L K` for an algebraically closed `K`
+* `Valuation.aleph0_le_rank_of_isAlgClosed`: `ℵ₀ ≤ Module.rank L K` for an algebraically closed `K`
   over a finite extension `L` of a field `F` with a nontrivial `ℤᵐ⁰`-valued valuation.
 
 ## Provenance
@@ -44,7 +44,7 @@ namespace Valuation
 
 /-- An algebraically closed extension `K` of a field `F` admitting a nontrivial `ℤᵐ⁰`-valued
 valuation is not finite over `F`. -/
-theorem not_finite_of_valuation {F K : Type*} [Field F] [Field K] [Algebra F K] [IsAlgClosed K]
+theorem not_finite_of_isAlgClosed {F K : Type*} [Field F] [Field K] [Algebra F K] [IsAlgClosed K]
     (v : Valuation F (WithZero (Multiplicative ℤ))) {x : F} (hx₀ : v x ≠ 0) (hx₁ : v x ≠ 1) :
     ¬ Module.Finite F K := by
   intro hfin
@@ -69,21 +69,22 @@ theorem not_finite_of_valuation {F K : Type*} [Field F] [Field K] [Algebra F K] 
 
 /-- An algebraically closed extension `K` of a finite extension `L` of a field `F` with a
 nontrivial `ℤᵐ⁰`-valued valuation is not finite over `L`. -/
-theorem not_finite_of_valuation_of_finite {F L K : Type*} [Field F] [Field L] [Field K]
+theorem not_finite_of_isAlgClosed_of_finite {F L K : Type*} [Field F] [Field L] [Field K]
     [Algebra F L] [Algebra L K] [IsAlgClosed K] [Module.Finite F L]
     (v : Valuation F (WithZero (Multiplicative ℤ))) {x : F} (hx₀ : v x ≠ 0) (hx₁ : v x ≠ 1) :
     ¬ Module.Finite L K := fun _ ↦ by
   let _ : Algebra F K := Algebra.compHom K (algebraMap F L)
   have : IsScalarTower F L K := IsScalarTower.of_algebraMap_eq' rfl
-  exact v.not_finite_of_valuation (K := K) hx₀ hx₁ (Module.Finite.trans L K)
+  exact v.not_finite_of_isAlgClosed (K := K) hx₀ hx₁ (Module.Finite.trans L K)
 
 /-- `ℵ₀ ≤ Module.rank L K` for an algebraically closed extension `K` of a finite extension `L` of a
 field `F` carrying a nontrivial `ℤᵐ⁰`-valued valuation. -/
-theorem aleph0_le_rank_of_valuation {F L K : Type*} [Field F] [Field L] [Field K]
+theorem aleph0_le_rank_of_isAlgClosed {F L K : Type*} [Field F] [Field L] [Field K]
     [Algebra F L] [Algebra L K] [IsAlgClosed K] [Module.Finite F L]
     (v : Valuation F (WithZero (Multiplicative ℤ))) {x : F} (hx₀ : v x ≠ 0) (hx₁ : v x ≠ 1) :
     Cardinal.aleph0 ≤ Module.rank L K :=
   le_of_not_gt fun hlt ↦
-    v.not_finite_of_valuation_of_finite (L := L) (K := K) hx₀ hx₁ (Module.rank_lt_aleph0_iff.mp hlt)
+    v.not_finite_of_isAlgClosed_of_finite (L := L) (K := K) hx₀ hx₁
+      (Module.rank_lt_aleph0_iff.mp hlt)
 
 end Valuation
