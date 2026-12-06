@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Ring.Subring.Basic
+public import Mathlib.Algebra.Ring.Subsemiring.Basic
 
 /-!
 # Ratios of ring-endomorphism eigenvectors and subsemiring divisibility
@@ -20,10 +20,10 @@ or regularity hypothesis on `c`.
 When `j : B →+* D` maps `t₁` and `t₂` to elements `d₁, d₂` of a subsemiring `D₀ : Subsemiring D`
 (such as `B_dR⁺ ⊆ B_dR`) with `d₂ ∣ d₁` in `D₀` (for instance, when both are uniformisers of a
 discrete valuation ring), `j (t₁ * ↑t₂⁻¹)` lies in `D₀` (`RingHom.map_mul_inv_mem_of_dvd`).
-Combining these over a commutative ring `B` with an identification of `φ`-fixed elements landing in
-`D₀` with the image of a base map `f : F → B` (such as `B_max^{φ=1} ∩ B_dR⁺ ⊆ ℚ_p`) expresses `t₁`
-as `f a * t₂` (`RingHom.exists_eq_mul_of_map_eq_mul`), with `IsUnit a` when `F` is a group with
-zero, `f : F →*₀ B`, and `t₁ ≠ 0` (`RingHom.exists_isUnit_eq_mul_of_map_eq_mul`).
+Combining these with an identification of `φ`-fixed elements landing in `D₀` with the image of a
+base map `f : F → B` (such as `B_max^{φ=1} ∩ B_dR⁺ ⊆ ℚ_p`) expresses `t₁` as `f a * t₂`
+(`RingHom.exists_eq_mul_of_map_eq_mul`), with `IsUnit a` when `F` is a group with zero,
+`f : F →*₀ B`, and `t₁ ≠ 0` (`RingHom.exists_isUnit_eq_mul_of_map_eq_mul`).
 
 ## Main results
 
@@ -31,9 +31,9 @@ zero, `f : F →*₀ B`, and `t₁ ≠ 0` (`RingHom.exists_isUnit_eq_mul_of_map_
   fixed by `φ`.
 * `RingHom.map_mul_inv_mem_of_dvd`: if `j t₁` and `j t₂` lift to `d₁, d₂ : D₀` with `d₂ ∣ d₁` in
   `D₀`, then `j (t₁ * ↑t₂⁻¹) ∈ D₀`.
-* `RingHom.exists_eq_mul_of_map_eq_mul`, `RingHom.exists_isUnit_eq_mul_of_map_eq_mul`: under
-  `RingHom.eqLocus φ (.id B) ∩ j⁻¹(D₀) ⊆ Set.range f`, `t₁ = f a * t₂` for some `a : F` (with
-  `IsUnit a` when `[GroupWithZero F]`, `f : F →*₀ B`, and `t₁ ≠ 0`).
+* `RingHom.exists_eq_mul_of_map_eq_mul`, `RingHom.exists_isUnit_eq_mul_of_map_eq_mul`: if every
+  `φ`-fixed element of `B` landing in `D₀` lies in `Set.range f`, then `t₁ = f a * t₂` for some
+  `a : F` (with `IsUnit a` when `[GroupWithZero F]`, `f : F →*₀ B`, and `t₁ ≠ 0`).
 
 ## References
 
@@ -46,8 +46,6 @@ zero, `f : F →*₀ B`, and `t₁ ≠ 0` (`RingHom.exists_isUnit_eq_mul_of_map_
 public section
 
 namespace RingHom
-
-section CommSemiring
 
 variable {B D : Type*} [CommSemiring B]
 
@@ -70,39 +68,30 @@ theorem map_mul_inv_mem_of_dvd [CommSemiring D] (j : B →+* D) (D₀ : Subsemir
   have hq : j (t₁ * ↑t₂⁻¹) = (u : D) := by rw [map_mul, hD, mul_right_comm, ← map_mul]; simp
   exact hq ▸ u.property
 
-end CommSemiring
-
-section CommRing
-
-variable {B D : Type*} [CommRing B] [CommSemiring D]
-
 /-- If `φ : B →+* B` scales `t₁ : B` and `t₂ : Bˣ` by a common factor `c`, `j : B →+* D` maps them
 to `d₁, d₂ : D₀` with `d₂ ∣ d₁`, and every `φ`-fixed element of `B` landing in `D₀` lies in
 `Set.range f`, then `t₁ = f a * t₂` for some `a : F`. -/
-theorem exists_eq_mul_of_map_eq_mul (φ : B →+* B) (j : B →+* D) (D₀ : Subsemiring D)
-    {F : Type*} (f : F → B) {t₁ c : B} {t₂ : Bˣ}
+theorem exists_eq_mul_of_map_eq_mul [CommSemiring D] (φ : B →+* B) (j : B →+* D)
+    (D₀ : Subsemiring D) {F : Type*} (f : F → B) {t₁ c : B} {t₂ : Bˣ}
     (h₁ : φ t₁ = c * t₁) (h₂ : φ t₂ = c * t₂)
     {d₁ d₂ : D₀} (hd₁ : (d₁ : D) = j t₁) (hd₂ : (d₂ : D) = j t₂) (hdvd : d₂ ∣ d₁)
-    (hfix : ∀ q ∈ RingHom.eqLocus φ (.id B), j q ∈ D₀ → q ∈ Set.range f) :
+    (hfix : ∀ q, φ q = q → j q ∈ D₀ → q ∈ Set.range f) :
     ∃ a : F, t₁ = f a * t₂ := by
-  obtain ⟨a, ha⟩ := hfix _
-    (RingHom.mem_eqLocus.mpr (by simpa using φ.map_mul_inv_eq_of_map_eq_mul h₁ h₂))
+  obtain ⟨a, ha⟩ := hfix _ (φ.map_mul_inv_eq_of_map_eq_mul h₁ h₂)
     (j.map_mul_inv_mem_of_dvd D₀ hd₁ hd₂ hdvd)
   exact ⟨a, by simp [ha]⟩
 
 /-- Normalization comparison for nonzero eigenperiods: under the hypotheses of
 `RingHom.exists_eq_mul_of_map_eq_mul` with a group with zero `F`, a `MonoidWithZeroHom`
 `f : F →*₀ B`, and `t₁ ≠ 0`, there is a unit `a : F` with `t₁ = f a * t₂`. -/
-theorem exists_isUnit_eq_mul_of_map_eq_mul (φ : B →+* B) (j : B →+* D) (D₀ : Subsemiring D)
-    {F : Type*} [GroupWithZero F] (f : F →*₀ B) {t₁ c : B} {t₂ : Bˣ} (ht₁ : t₁ ≠ 0)
-    (h₁ : φ t₁ = c * t₁) (h₂ : φ t₂ = c * t₂)
+theorem exists_isUnit_eq_mul_of_map_eq_mul [CommSemiring D] (φ : B →+* B) (j : B →+* D)
+    (D₀ : Subsemiring D) {F : Type*} [GroupWithZero F] (f : F →*₀ B) {t₁ c : B} {t₂ : Bˣ}
+    (ht₁ : t₁ ≠ 0) (h₁ : φ t₁ = c * t₁) (h₂ : φ t₂ = c * t₂)
     {d₁ d₂ : D₀} (hd₁ : (d₁ : D) = j t₁) (hd₂ : (d₂ : D) = j t₂) (hdvd : d₂ ∣ d₁)
-    (hfix : ∀ q ∈ RingHom.eqLocus φ (.id B), j q ∈ D₀ → q ∈ Set.range f) :
+    (hfix : ∀ q, φ q = q → j q ∈ D₀ → q ∈ Set.range f) :
     ∃ a : F, IsUnit a ∧ t₁ = f a * t₂ := by
   obtain ⟨a, ha⟩ := φ.exists_eq_mul_of_map_eq_mul j D₀ f h₁ h₂ hd₁ hd₂ hdvd hfix
   refine ⟨a, isUnit_iff_ne_zero.mpr fun ha0 ↦ ht₁ ?_, ha⟩
   simp [ha, ha0]
-
-end CommRing
 
 end RingHom
