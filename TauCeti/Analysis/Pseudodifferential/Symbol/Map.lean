@@ -220,9 +220,10 @@ theorem coefficient_smulLeft_ofReal {ψ : CoordinateSpace n → ℝ}
   simp [Complex.coe_smul]
 
 /-- Multiplying by a smooth function of the position commutes with raising the order. -/
-theorem inclusion_smulLeft {m' : ℝ} (h : m ≤ m') {ψ : CoordinateSpace n → ℂ}
+@[simp]
+theorem smulLeft_inclusion {m' : ℝ} (h : m ≤ m') {ψ : CoordinateSpace n → ℂ}
     (hψ : ContDiff ℝ ∞ ψ) (a : Symbol n V W m) :
-    inclusion h (smulLeft hψ a) = smulLeft hψ (inclusion h a) :=
+    smulLeft hψ (inclusion h a) = inclusion h (smulLeft hψ a) :=
   Symbol.ext (funext fun p ↦ by simp [coefficient_inclusion])
 
 /-- Multiplying a symbol with compact spatial support by a smooth function of the position keeps

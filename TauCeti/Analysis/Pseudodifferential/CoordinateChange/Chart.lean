@@ -608,7 +608,7 @@ private theorem Symbol.exists_kuranishiExpansion_of_eqOn
         hx))) hNκ) ψ a.coefficient ξ] with ⟨x', y, η⟩ hp hκp
     rw [← hκp]
     simp only [kuranishiCoefficient_apply, coefficient_smulLeft_ofReal, hp, one_smul]
-  · rw [inclusion_smulLeft]
+  · rw [← smulLeft_inclusion]
     exact hbt.smulLeft hφ'
 
 /-- **The expansion for an input cutoff near a point.** The output cutoff splits as
