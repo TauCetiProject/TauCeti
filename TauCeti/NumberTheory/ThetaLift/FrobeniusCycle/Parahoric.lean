@@ -56,6 +56,34 @@ theorem p_dvd_letterMatrix_of_mem_parahoricSubgroup [LinearOrder α] {τ : Fin k
     exact T.dvd_ι_of_mem_maximalIdeal
       ((mem_parahoricSubgroup τ _).mp ((parahoricSubgroup τ _).inv_mem hg) j i h) s
 
+/-- In characteristic `p`, a parahoric letter matrix vanishes at entries with `τ i < τ j`
+at even letters and with `τ j < τ i` at odd letters. -/
+theorem letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup [CharP R T.p] [LinearOrder α]
+    {τ : Fin k → α} {g : GL (Fin k) W} (hg : g ∈ parahoricSubgroup τ (maximalIdeal W))
+    {s : ZMod N} {i j : Fin k}
+    (h : T.isEven s = true ∧ τ i < τ j ∨ T.isEven s = false ∧ τ j < τ i) :
+    T.letterMatrix s g i j = 0 := by
+  simpa only [CharP.cast_eq_zero, zero_dvd_iff] using
+    T.p_dvd_letterMatrix_of_mem_parahoricSubgroup hg h
+
+/-- In characteristic `p`, each diagonal entry of a lower Iwahori letter matrix is a unit. -/
+theorem isUnit_letterMatrix_diag_of_mem_lowerIwahori [CharP R T.p] {g : GL (Fin k) W}
+    (hg : g ∈ parahoricSubgroup id (maximalIdeal W)) (s : ZMod N) (i : Fin k) :
+    IsUnit (T.letterMatrix s g i i) := by
+  have hu : IsUnit (T.letterMatrix (k := k) s g) := (Group.isUnit g).map (T.letterMatrix s)
+  have hd : IsUnit (T.letterMatrix s g).det := hu.map Matrix.detMonoidHom
+  have hprod : IsUnit (∏ j, T.letterMatrix s g j j) := by
+    cases hs : T.isEven s
+    · rw [← Matrix.det_of_isUpperTriangular]
+      · exact hd
+      · intro a b hab
+        exact T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg (.inr ⟨hs, hab⟩)
+    · rw [← Matrix.det_of_isLowerTriangular]
+      · exact hd
+      · intro a b hab
+        exact T.letterMatrix_apply_eq_zero_of_mem_parahoricSubgroup hg (.inl ⟨hs, hab⟩)
+  exact IsUnit.prod_univ_iff.mp hprod i
+
 /-- For `g` in the Levi subgroup of `τ`, the entries of every letter matrix `g_s` between
 indices of distinct labels vanish. -/
 theorem letterMatrix_apply_eq_zero_of_mem_leviSubgroup {τ : Fin k → α} {g : GL (Fin k) W}
