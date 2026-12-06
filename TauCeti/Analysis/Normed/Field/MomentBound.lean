@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Vandermonde
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import TauCeti.RingTheory.PowerSeries.MomentSeries
 import Mathlib.Analysis.SpecificLimits.Normed
+import TauCeti.Analysis.Normed.Ring.Basic
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -301,9 +302,8 @@ theorem eval_momentDenominator_ne_zero_of_grouped_moment_bound {ι : Type*} [Fin
     {N : ℕ} (hbound : ∀ n, N ≤ n → ‖∑ i, c i * β i ^ n‖ ≤ C * R ^ n) {z : K} (hz : R * ‖z‖ < 1) :
     (momentDenominator β).eval z ≠ 0 := by
   rw [eval_momentDenominator]
-  refine prod_ne_zero_iff.2 fun i _ h ↦ ?_
-  refine (norm_mul_lt_one_of_grouped_moment_bound hw hR hbound hz i).ne ?_
-  rw [← sub_eq_zero.1 h, norm_one]
+  exact prod_ne_zero_iff.2 fun i _ ↦
+    one_sub_ne_zero_of_norm_lt_one (norm_mul_lt_one_of_grouped_moment_bound hw hR hbound hz i)
 
 /-- **The generating series has the rational sum on the disc of radius `1 / R`.** If the weighted
 moments of the roots `β` with weights `c` are eventually bounded by `C * R ^ n` and every root
@@ -317,8 +317,8 @@ theorem hasSum_sum_mul_pow_succ_mul_pow_succ_of_grouped_moment_bound {ι : Type*
     HasSum (fun n : ℕ ↦ (∑ i, c i * β i ^ (n + 1)) * z ^ (n + 1))
       ((momentNumerator β c).eval z / (momentDenominator β).eval z) := by
   have hlt := norm_mul_lt_one_of_grouped_moment_bound hw hR hbound hz
-  rw [eval_momentNumerator_div_eval_momentDenominator β c fun i h ↦
-    (hlt i).ne (by rw [← sub_eq_zero.1 h, norm_one])]
+  rw [eval_momentNumerator_div_eval_momentDenominator β c
+    fun i ↦ one_sub_ne_zero_of_norm_lt_one (hlt i)]
   exact hasSum_sum_mul_pow_succ_mul_pow_succ c hlt
 
 end TauCeti

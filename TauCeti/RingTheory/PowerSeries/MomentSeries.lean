@@ -27,12 +27,11 @@ roots, the weights or the characteristic. Over a field this says that `G` is the
 of the rational function `B / D`. Since `D` has constant coefficient `1`, no division is needed in
 `R⟦X⟧` to state it.
 
-Over a field, the poles of `B / D` are exactly the inverses of the distinct nonzero roots of
-nonzero weight: evaluating `B` at `(β k)⁻¹` leaves only the `k`-th summand, so for pairwise
-distinct roots the simple zero of `D` at `(β k)⁻¹` cancels exactly when `c k = 0`. This is the
-cancellation analysis behind reading the eigenvalues of Frobenius off the rational form of a zeta
-function: the reciprocal roots that survive in lowest terms are the eigenvalues whose weights do
-not cancel.
+Over a field, for pairwise distinct roots, the poles of `B / D` are exactly the inverses of the
+nonzero roots of nonzero weight: evaluating `B` at `(β k)⁻¹` leaves only the `k`-th summand, so the
+simple zero of `D` at `(β k)⁻¹` cancels exactly when `c k = 0`. This is the cancellation analysis
+behind reading the eigenvalues of Frobenius off the rational form of a zeta function: the
+reciprocal roots that survive in lowest terms are the eigenvalues whose weights do not cancel.
 
 ## Main definitions
 
@@ -72,6 +71,9 @@ the roots `β`. Repeated roots contribute repeated factors and a zero root contr
 noncomputable def momentDenominator (β : ι → R) : R[X] :=
   ∏ i, (1 - C (β i) * X)
 
+theorem momentDenominator_def (β : ι → R) : momentDenominator β = ∏ i, (1 - C (β i) * X) :=
+  (rfl)
+
 @[simp]
 theorem eval_momentDenominator (β : ι → R) (z : R) :
     (momentDenominator β).eval z = ∏ i, (1 - β i * z) := by
@@ -94,6 +96,7 @@ theorem momentDenominator_sumElim {κ : Type*} [Fintype κ] (β₁ : ι → R) (
     momentDenominator (Sum.elim β₁ β₂) = momentDenominator β₁ * momentDenominator β₂ :=
   Fintype.prod_sum_type _
 
+@[simp]
 theorem map_momentDenominator {S : Type*} [CommRing S] (f : R →+* S) (β : ι → R) :
     (momentDenominator β).map f = momentDenominator (f ∘ β) := by
   simp [momentDenominator, Polynomial.map_prod]
@@ -106,6 +109,10 @@ variable [DecidableEq ι]
 moments of the roots `β` with weights `c`, over the common denominator `momentDenominator β`. -/
 noncomputable def momentNumerator (β c : ι → R) : R[X] :=
   ∑ i, C (c i * β i) * X * ∏ j ∈ univ.erase i, (1 - C (β j) * X)
+
+theorem momentNumerator_def (β c : ι → R) :
+    momentNumerator β c = ∑ i, C (c i * β i) * X * ∏ j ∈ univ.erase i, (1 - C (β j) * X) :=
+  (rfl)
 
 @[simp]
 theorem eval_momentNumerator (β c : ι → R) (z : R) :
@@ -152,6 +159,7 @@ theorem momentNumerator_sumElim {κ : Type*} [Fintype κ] [DecidableEq κ] (β�
     prod_disjSum, Sum.elim_inl, Sum.elim_inr]
   congr 1 <;> refine sum_congr rfl fun i _ ↦ by ring
 
+@[simp]
 theorem map_momentNumerator {S : Type*} [CommRing S] (f : R →+* S) (β c : ι → R) :
     (momentNumerator β c).map f = momentNumerator (f ∘ β) (f ∘ c) := by
   simp [momentNumerator, Polynomial.map_sum, Polynomial.map_prod]
@@ -166,6 +174,7 @@ rather than the zeroth moment `∑ i, c i`. -/
 noncomputable def momentSeries (β c : ι → R) : PowerSeries R :=
   PowerSeries.mk fun n ↦ if n = 0 then 0 else ∑ i, c i * β i ^ n
 
+@[simp]
 theorem coeff_momentSeries (β c : ι → R) (n : ℕ) :
     PowerSeries.coeff n (momentSeries β c) = if n = 0 then 0 else ∑ i, c i * β i ^ n :=
   PowerSeries.coeff_mk _ _
@@ -186,7 +195,7 @@ theorem momentSeries_eq_sum (β c : ι → R) :
       ∑ i, PowerSeries.C (c i) * (PowerSeries.mk (fun n ↦ β i ^ n) - 1) := by
   ext (_ | n)
   · simp
-  · simp [coeff_momentSeries_of_ne_zero, map_sum, PowerSeries.coeff_one]
+  · simp [map_sum, PowerSeries.coeff_one]
 
 @[simp]
 theorem momentSeries_zero (β : ι → R) : momentSeries β 0 = 0 := by
@@ -211,6 +220,7 @@ theorem momentSeries_sumElim {κ : Type*} [Fintype κ] (β₁ c₁ : ι → R) (
     momentSeries (Sum.elim β₁ β₂) (Sum.elim c₁ c₂) = momentSeries β₁ c₁ + momentSeries β₂ c₂ := by
   simp only [momentSeries_eq_sum, Fintype.sum_sum_type, Sum.elim_inl, Sum.elim_inr]
 
+@[simp]
 theorem map_momentSeries {S : Type*} [CommRing S] (f : R →+* S) (β c : ι → R) :
     PowerSeries.map f (momentSeries β c) = momentSeries (f ∘ β) (f ∘ c) := by
   ext n
@@ -233,7 +243,7 @@ theorem momentDenominator_mul_momentSeries [DecidableEq ι] (β c : ι → R) :
   refine (sum_congr rfl fun i _ ↦ ?_).trans (map_sum Polynomial.coeToPowerSeries.ringHom _ _).symm
   rw [momentDenominator, ← mul_prod_erase univ _ (mem_univ i)]
   simp only [Polynomial.coeToPowerSeries.ringHom_apply, Polynomial.coe_mul, Polynomial.coe_C,
-    Polynomial.coe_X, map_mul] at *
+    Polynomial.coe_X, map_mul] at key ⊢
   linear_combination (PowerSeries.C (c i) *
     ((∏ j ∈ univ.erase i, (1 - C (β j) * X) : R[X]) : PowerSeries R)) * key i
 
