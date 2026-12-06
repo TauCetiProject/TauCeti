@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Function
 public import Mathlib.Analysis.SpecialFunctions.Exp
 public import Mathlib.Order.Interval.Set.Basic
 
@@ -21,6 +22,8 @@ the likelihood-ratio thresholds of two-sided tests in one-parameter exponential 
 
 ## Main results
 
+* `Real.convexOn_mul_exp_add_mul_exp`: for `A, B ≥ 0` the function `A e^{β₁ t} + B e^{β₂ t}` is
+  convex.
 * `Real.exists_mul_exp_add_mul_exp_le_one_of_mem_Icc`: for `β₁ < 0 < β₂` and real `c₁`, `c₂`
   there are `A, B > 0` with `A e^{β₁ t} + B e^{β₂ t} ≤ 1` on `[c₁, c₂]` and `≥ 1` off
   `(c₁, c₂)`.
@@ -39,63 +42,17 @@ open Set
 
 namespace Real
 
-/-- Convexity of `t ↦ A e^{β₁ t} + B e^{β₂ t}` for `A, B ≥ 0`, in two-point form. -/
-private theorem mul_exp_add_mul_exp_convex {A B β₁ β₂ : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B)
-    (x y a b : ℝ) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1) :
-    A * exp (β₁ * (a * x + b * y)) + B * exp (β₂ * (a * x + b * y)) ≤
-      a * (A * exp (β₁ * x) + B * exp (β₂ * x)) + b * (A * exp (β₁ * y) + B * exp (β₂ * y)) := by
-  have key (β : ℝ) : exp (β * (a * x + b * y)) ≤ a * exp (β * x) + b * exp (β * y) := by
-    have := convexOn_exp.2 (mem_univ (β * x)) (mem_univ (β * y)) ha hb hab
-    simp only [smul_eq_mul] at this
-    calc exp (β * (a * x + b * y)) = exp (a * (β * x) + b * (β * y)) := by ring_nf
-      _ ≤ _ := this
-  nlinarith [mul_le_mul_of_nonneg_left (key β₁) hA, mul_le_mul_of_nonneg_left (key β₂) hB]
-
-/-- A convex function equal to `1` at `c₁ < c₂` is at most `1` on `[c₁, c₂]` and at least `1`
-off `(c₁, c₂)`. -/
-private theorem sublevel_of_convex_of_eq_one {g : ℝ → ℝ}
-    (hconv : ∀ x y a b : ℝ, 0 ≤ a → 0 ≤ b → a + b = 1 → g (a * x + b * y) ≤ a * g x + b * g y)
-    {c₁ c₂ : ℝ} (hlt : c₁ < c₂) (hg₁ : g c₁ = 1) (hg₂ : g c₂ = 1) (t : ℝ) :
-    (t ∈ Icc c₁ c₂ → g t ≤ 1) ∧ (t ∉ Ioo c₁ c₂ → 1 ≤ g t) := by
-  have hd : 0 < c₂ - c₁ := sub_pos.2 hlt
-  refine ⟨fun ht ↦ ?_, fun ht ↦ ?_⟩
-  · have h := hconv c₁ c₂ ((c₂ - t) / (c₂ - c₁)) ((t - c₁) / (c₂ - c₁))
-      (div_nonneg (by linarith [ht.2]) hd.le) (div_nonneg (by linarith [ht.1]) hd.le)
-      (by field_simp; ring)
-    have ht' : (c₂ - t) / (c₂ - c₁) * c₁ + (t - c₁) / (c₂ - c₁) * c₂ = t := by
-      field_simp; ring
-    rw [ht', hg₁, hg₂] at h
-    calc g t ≤ _ := h
-      _ = 1 := by field_simp; ring
-  · simp only [mem_Ioo, not_and_or, not_lt] at ht
-    rcases ht with ht | ht
-    · rcases ht.lt_or_eq with ht | rfl
-      · have hd' : 0 < c₂ - t := by linarith
-        have h := hconv t c₂ ((c₂ - c₁) / (c₂ - t)) ((c₁ - t) / (c₂ - t))
-          (div_nonneg hd.le hd'.le) (div_nonneg (by linarith) hd'.le) (by field_simp; ring)
-        have ht' : (c₂ - c₁) / (c₂ - t) * t + (c₁ - t) / (c₂ - t) * c₂ = c₁ := by
-          field_simp; ring
-        rw [ht', hg₁, hg₂] at h
-        have ha : 0 < (c₂ - c₁) / (c₂ - t) := div_pos hd hd'
-        have hsum : (c₂ - c₁) / (c₂ - t) + (c₁ - t) / (c₂ - t) = 1 := by field_simp; ring
-        nlinarith
-      · exact hg₁.ge
-    · rcases ht.lt_or_eq with ht | rfl
-      · have hd' : 0 < t - c₁ := by linarith
-        have h := hconv c₁ t ((t - c₂) / (t - c₁)) ((c₂ - c₁) / (t - c₁))
-          (div_nonneg (by linarith) hd'.le) (div_nonneg hd.le hd'.le) (by field_simp; ring)
-        have ht' : (t - c₂) / (t - c₁) * c₁ + (c₂ - c₁) / (t - c₁) * t = c₂ := by
-          field_simp; ring
-        rw [ht', hg₁, hg₂] at h
-        have hb : 0 < (c₂ - c₁) / (t - c₁) := div_pos hd hd'
-        have hsum : (t - c₂) / (t - c₁) + (c₂ - c₁) / (t - c₁) = 1 := by field_simp; ring
-        nlinarith
-      · exact hg₂.ge
+/-- For `A, B ≥ 0` the function `t ↦ A e^{β₁ t} + B e^{β₂ t}` is convex on `ℝ`. -/
+theorem convexOn_mul_exp_add_mul_exp {A B : ℝ} (hA : 0 ≤ A) (hB : 0 ≤ B) (β₁ β₂ : ℝ) :
+    ConvexOn ℝ univ fun t ↦ A * exp (β₁ * t) + B * exp (β₂ * t) := by
+  have h (β : ℝ) : ConvexOn ℝ univ fun t ↦ exp (β * t) := by
+    simpa [Function.comp_def] using convexOn_exp.comp_linearMap (LinearMap.mulLeft ℝ β)
+  exact ((h β₁).smul hA).add ((h β₂).smul hB)
 
 /-- **Two-sided exponential thresholds.** For exponents `β₁ < 0 < β₂` and real `c₁`, `c₂` there
 are `A, B > 0` such that `g t = A e^{β₁ t} + B e^{β₂ t}` satisfies `g ≤ 1` on `[c₁, c₂]` and
 `g ≥ 1` off `(c₁, c₂)`. For `c₁ < c₂` the constants solve `g c₁ = g c₂ = 1`; for `c₁ = c₂` they
-make `g` tangent to `1` at `c₁`; for `c₂ < c₁` the interval is empty and `A = B = 1`. -/
+make `g` tangent to `1` at `c₁`; for `c₂ < c₁` the interval is empty. -/
 theorem exists_mul_exp_add_mul_exp_le_one_of_mem_Icc {β₁ β₂ : ℝ} (hβ₁ : β₁ < 0) (hβ₂ : 0 < β₂)
     (c₁ c₂ : ℝ) :
     ∃ A B : ℝ, 0 < A ∧ 0 < B ∧ ∀ t,
@@ -114,8 +71,16 @@ theorem exists_mul_exp_add_mul_exp_le_one_of_mem_Icc {β₁ β₂ : ℝ} (hβ₁
       simp only [A, B]; field_simp; simp only [D]; ring_nf
     have hg₂ : A * exp (β₁ * c₂) + B * exp (β₂ * c₂) = 1 := by
       simp only [A, B]; field_simp; simp only [D]; ring_nf
-    refine ⟨A, B, hA, hB, sublevel_of_convex_of_eq_one
-      (fun x y a b ↦ mul_exp_add_mul_exp_convex hA.le hB.le x y a b) hlt hg₁ hg₂⟩
+    have hconv := convexOn_mul_exp_add_mul_exp hA.le hB.le β₁ β₂
+    refine ⟨A, B, hA, hB, fun t ↦ ⟨fun ht ↦ ?_, fun ht ↦ ?_⟩⟩
+    · refine (hconv.le_on_segment (mem_univ c₁) (mem_univ c₂) ?_).trans (by simp [hg₁, hg₂])
+      rwa [segment_eq_Icc hlt.le]
+    · simp only [mem_Ioo, not_and_or, not_lt] at ht
+      rcases ht with ht | ht
+      · exact hg₁.ge.trans (hconv.le_left_of_right_le'' (mem_univ t) (mem_univ c₂) ht hlt
+          (hg₂.trans hg₁.symm).le)
+      · exact hg₂.ge.trans (hconv.le_right_of_left_le'' (mem_univ c₁) (mem_univ t) hlt ht
+          (hg₁.trans hg₂.symm).le)
   · subst heq
     have hd : 0 < β₂ - β₁ := by linarith
     set p := β₂ / (β₂ - β₁)
