@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Derivative
@@ -186,5 +187,17 @@ theorem mul_eval₂_divX_pow (f : R →+* S) (p : R[X]) (a : ℕ) (y : S) :
   rw [mul_eval₂_divX, eval₂_pow, ← map_pow, ← constantCoeff_apply, map_pow, constantCoeff_apply]
 
 end Eval₂
+
+/-- A root `x` of a polynomial `p : k[X]` with nonzero constant term `p.coeff 0 ≠ 0` is a unit. -/
+theorem isUnit_of_aeval_eq_zero_of_coeff_zero_ne_zero {k K : Type*} [Field k] [Ring K]
+    [Algebra k K] {p : k[X]} (hp0 : p.coeff 0 ≠ 0) {x : K} (hx : aeval x p = 0) :
+    IsUnit x := by
+  have h_split : x * aeval x p.divX + algebraMap k K (p.coeff 0) = 0 := by
+    have h := congrArg (aeval x) (X_mul_divX_add p)
+    rwa [map_add, map_mul, aeval_X, aeval_C, hx] at h
+  have h_comm : Commute x (aeval x p.divX) := by
+    simpa using (commute_X p.divX).map (aeval x)
+  exact (h_comm.isUnit_mul_iff.1
+    (by rw [eq_neg_of_add_eq_zero_left h_split]; exact ((isUnit_iff_ne_zero.2 hp0).map _).neg)).1
 
 end Polynomial
