@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Induced.Tube
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
+import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Orbit
 
 /-!
@@ -158,12 +159,8 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm_
       (∀ g : G, BalancedProduct.mk K (K.toRightTranslation g) 0 ∈ Φ.source) ∧
       (∀ g : G, ∀ y ∈ Φ.source, g • y ∈ Φ.source ∧ Φ (g • y) = g • Φ y) ∧
       (∀ g : G, Φ (BalancedProduct.mk K (K.toRightTranslation g) 0) = g • p) ∧
-      ∀ y ∈ Φ.source, ∀ X Y : TangentSpace
-          𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) y,
-        σ.eval₂ (Φ y)
-            (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) IM Φ y X)
-            (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) IM Φ y Y) =
-          (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).eval₂ y X Y := by
+      (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).IsSymplecticMapOn σ Φ
+        Φ.source := by
   let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
   have := BalancedProduct.isManifold_rightTranslation (K := K) (Z := StrongDual ℝ 𝔪 × V)
@@ -238,12 +235,8 @@ theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap
       (∀ g : G, BalancedProduct.mk K (K.toRightTranslation g) 0 ∈ Φ.source) ∧
       (∀ g : G, ∀ y ∈ Φ.source, g • y ∈ Φ.source ∧ Φ (g • y) = g • Φ y) ∧
       (∀ g : G, Φ (BalancedProduct.mk K (K.toRightTranslation g) 0) = g • p) ∧
-      (∀ y ∈ Φ.source, ∀ X Y : TangentSpace
-          𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) y,
-        σ.eval₂ (Φ y)
-            (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) IM Φ y X)
-            (mfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace F (E × (StrongDual ℝ 𝔪 × V))) IM Φ y Y) =
-          (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).eval₂ y X Y) ∧
+      (balancedProductInducedForm I G (localModelForm 𝔪 ωV) hf hfK hσK hμ).IsSymplecticMapOn σ Φ
+        Φ.source ∧
       ∀ y ∈ Φ.source, μM (Φ y) = balancedProductInducedMomentMap G hfK y := by
   let _ := BalancedProduct.rightTranslationChartedSpace K (StrongDual ℝ 𝔪 × V) I
     𝓘(ℝ, StrongDual ℝ 𝔪 × V) F
@@ -262,17 +255,16 @@ theorem exists_partialDiffeomorph_apply_eq_balancedProductInducedMomentMap
   set S := {y | y ∈ Φ.source ∧ μM (Φ y) = balancedProductInducedMomentMap G hfK y}
   have hS : IsOpen S := hμM.toIsMomentMap.isOpen_setOf_mem_source_and_apply_eq
     hμY.toIsMomentMap Φ (fun y hy g ↦ (hG g y hy).2) hΦσ
-  refine ⟨Φ.restrOpen S hS, ?_⟩
-  simp only [PartialDiffeomorph.restrOpen_source, PartialDiffeomorph.coe_restrOpen, mem_inter_iff]
-  refine ⟨fun g ↦ ⟨h0 g, h0 g, ?_⟩, fun g y hy ↦ ?_, hp, fun y hy ↦ ?_, fun y hy ↦ hy.2.2⟩
+  refine ⟨Φ.restrOpen S hS, ?_, ?_, ?_, Φ.isSymplecticMapOn_restrOpen hΦσ hS, ?_⟩ <;>
+    simp only [PartialDiffeomorph.restrOpen_source, PartialDiffeomorph.coe_restrOpen, mem_inter_iff]
   · -- On the zero orbit both moment maps take the value `Ad*_g ν`.
+    refine fun g ↦ ⟨h0 g, h0 g, ?_⟩
     rw [hp, hμM.apply_smul, hμp, balancedProductInducedMomentMap_localModelMap_mk_zero]
-  · obtain ⟨hy₁, -, hyμ⟩ := hy
+  · rintro g y ⟨hy₁, -, hyμ⟩
     obtain ⟨hgy, hΦg⟩ := hG g y hy₁
     refine ⟨⟨hgy, hgy, ?_⟩, hΦg⟩
     rw [hΦg, hμM.apply_smul, hyμ, hμY.apply_smul]
-  · -- The restriction of `Φ` has the same differential as `Φ`.
-    rw [PartialDiffeomorph.coe_restrOpen]
-    exact hΦσ y hy.1
+  · exact hp
+  · exact fun y hy ↦ hy.2.2
 
 end TauCeti.CotangentBundle

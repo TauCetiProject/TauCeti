@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Prescribed
 public import TauCeti.Geometry.Symplectic.Manifold.RelativeMoser.Equivariant
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Manifold.Algebra.SMul
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
 import TauCeti.Geometry.Manifold.GroupAction.HomogeneousOrbit
@@ -15,6 +16,7 @@ import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.Submersion.Basic
+import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Manifold.Opens
 import TauCeti.Geometry.Symplectic.Manifold.PrescribedDerivative.Equivariant
 import TauCeti.Topology.Algebra.ConstMulAction
@@ -193,8 +195,7 @@ private theorem exists_partialDiffeomorph_of_diffeomorph_opens {θ : SmoothTwoFo
     ∃ Φ : PartialDiffeomorph J I₂ Y M₂ ∞, y₀ ∈ Φ.source ∧ Φ y₀ = φ ⟨y₀, hy₀⟩ ∧
       (∀ v, mfderiv J I₂ Φ y₀ v = mfderiv J I₂ φ ⟨y₀, hy₀⟩ v) ∧
       (∀ g : G, ∀ y ∈ Φ.source, g • y ∈ Φ.source ∧ Φ (g • y) = g • Φ y) ∧
-      ∀ y ∈ Φ.source, ∀ v w : TangentSpace J y,
-        σ₂.eval₂ (Φ y) (mfderiv J I₂ Φ y v) (mfderiv J I₂ Φ y w) = θ.eval₂ y v w := by
+      θ.IsSymplecticMapOn σ₂ Φ Φ.source := by
   set Φ := φ.toPartialDiffeomorph.liftOpens ⟨⟨y₀, hy₀⟩⟩ ⟨φ ⟨y₀, hy₀⟩⟩ with hΦ_def
   have hsrc (y : Y) : y ∈ Φ.source ↔ y ∈ U₀ := by
     rw [hΦ_def, PartialDiffeomorph.liftOpens_source]
@@ -206,17 +207,11 @@ private theorem exists_partialDiffeomorph_of_diffeomorph_opens {θ : SmoothTwoFo
       mfderiv J I₂ Φ y v = mfderiv J I₂ φ ⟨y, hy⟩ v :=
     (PartialDiffeomorph.mfderiv_liftOpens_apply_coe _ _ _ ⟨y, hy⟩ v).trans
       (by rw [Diffeomorph.coe_toPartialDiffeomorph])
-  refine ⟨Φ, (hsrc y₀).2 hy₀, hΦ y₀ hy₀, hdΦ y₀ hy₀, fun g y hy ↦ ?_, fun y hy v w ↦ ?_⟩
-  · rw [hsrc] at hy ⊢
-    obtain ⟨h, hg⟩ := hφG g ⟨y, hy⟩
-    exact ⟨h, by rw [hΦ _ h, hg, hΦ _ hy]⟩
-  · rw [hsrc] at hy
-    -- Evaluate `φ^* σ₂ = θ` on `U₀` at `y`, removing the inclusions of `U₀` and `U₁`.
-    have h := congrArg (fun τ : SmoothTwoForm J U₀ ↦ τ.eval₂ ⟨y, hy⟩ v w) hφσ
-    rw [hdΦ y hy, hdΦ y hy, hΦ y hy]
-    exact (eval₂_mpullback_subtype_val _ _ _).symm.trans
-      ((SmoothForm.eval₂_mpullback _ _ _ _ _ _).symm.trans
-        (h.trans (eval₂_mpullback_subtype_val _ _ _)))
+  refine ⟨Φ, (hsrc y₀).2 hy₀, hΦ y₀ hy₀, hdΦ y₀ hy₀, fun g y hy ↦ ?_,
+    φ.isSymplecticMapOn_toPartialDiffeomorph_liftOpens _ _ hφσ⟩
+  rw [hsrc] at hy ⊢
+  obtain ⟨h, hg⟩ := hφG g ⟨y, hy⟩
+  exact ⟨h, by rw [hΦ _ h, hg, hΦ _ hy]⟩
 
 omit [FiniteDimensional ℝ E₂] [I₂.Boundaryless] [T2Space M₂] in
 include I in
@@ -239,8 +234,7 @@ theorem exists_equivariant_partialDiffeomorph_mfderiv_eq_of_eval₂_eq [SecondCo
     ∃ Φ : PartialDiffeomorph J I₂ Y M₂ ∞, y₀ ∈ Φ.source ∧ Φ y₀ = Ψ y₀ ∧
       (∀ v, mfderiv J I₂ Φ y₀ v = mfderiv J I₂ Ψ y₀ v) ∧
       (∀ g : G, ∀ y ∈ Φ.source, g • y ∈ Φ.source ∧ Φ (g • y) = g • Φ y) ∧
-      ∀ y ∈ Φ.source, ∀ v w : TangentSpace J y,
-        σ₂.eval₂ (Φ y) (mfderiv J I₂ Φ y v) (mfderiv J I₂ Φ y w) = θ.eval₂ y v w := by
+      θ.IsSymplecticMapOn σ₂ Φ Φ.source := by
   have : T2Space G := I.t2Space_of_lieGroup ∞
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have : ContinuousSMul G Y := ContMDiffSMul.continuousSMul (I := I) (I' := J) ∞
@@ -328,7 +322,7 @@ private theorem exists_partialDiffeomorph_of_eval₂_eq [SecondCountableTopology
   obtain ⟨Φ, hx, hΦx, hΦG, hΦσ, hΦd⟩ := exists_partialDiffeomorph_symm_trans (σ₁ := σ₁)
     (σ₂ := σ₂) Φ₁ Ψ W.isOpen (fun y hy ↦ (hW hy).2) (fun y hy ↦ (hW hy).1)
     (fun g y hy ↦ ⟨Opens.smul_mem_invariantCore hy g, hΦ₁G g y, (hΨG g y (hW hy).1).2⟩)
-    (fun y hy a b ↦ by rw [hΨσ y (hW hy).1, SmoothForm.eval₂_mpullback]) hy₀W
+    (fun y hy a b ↦ by rw [hΨσ.apply (hW hy).1, SmoothForm.eval₂_mpullback]) hy₀W
   exact ⟨Φ, hx, hΦx.trans hΨ0, hΦG, hΦσ, fun a ↦ (hΦd a).trans (hdΨ0 a)⟩
 
 /-! ### Orbits with the same linear data -/

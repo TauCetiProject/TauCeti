@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Basic
+public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Geometry.Manifold.MFDeriv.Constancy
 
 /-!
@@ -142,15 +143,14 @@ theorem isOpen_setOf_mem_source_and_apply_eq [FiniteDimensional ℝ E]
     (h' : τ.IsMomentMap (InfinitesimalAction.fundamental I G IN N) μ')
     (Φ : PartialDiffeomorph IN I' N M ∞)
     (hΦG : ∀ y ∈ Φ.source, ∀ g : G, Φ (g • y) = g • Φ y)
-    (hΦσ : ∀ y ∈ Φ.source, ∀ v w : TangentSpace IN y,
-      σ.eval₂ (Φ y) (mfderiv IN I' Φ y v) (mfderiv IN I' Φ y w) = τ.eval₂ y v w) :
+    (hΦσ : τ.IsSymplecticMapOn σ Φ Φ.source) :
     IsOpen {y | y ∈ Φ.source ∧ μ (Φ y) = μ' y} := by
   refine isOpen_iff_mem_nhds.2 fun y ⟨hy, hyμ⟩ ↦ ?_
   -- Each component of `μ ∘ Φ - μ'` is locally constant on the source.
   have hloc (ξ : GroupLieAlgebra I G) :
       (fun z ↦ μ (Φ z) ξ - μ' z ξ) =ᶠ[nhds y] fun _ ↦ μ (Φ y) ξ - μ' y ξ := by
     refine MDifferentiableOn.eventuallyEq_const_of_mfderiv_eq_zero (fun z hz ↦ ?_) Φ.open_source
-      (fun z hz ↦ mfderiv_sub_comp_partialDiffeomorph_eq_zero h h' Φ hz (hΦG z hz) (hΦσ z hz) ξ)
+      (fun z hz ↦ mfderiv_sub_comp_partialDiffeomorph_eq_zero h h' Φ hz (hΦG z hz) (hΦσ.apply hz) ξ)
       hy
     exact (((h.mdifferentiableAt ξ (Φ z)).comp z (Φ.mdifferentiableAt (by simp) hz)).sub
       (h'.mdifferentiableAt ξ z)).mdifferentiableWithinAt
