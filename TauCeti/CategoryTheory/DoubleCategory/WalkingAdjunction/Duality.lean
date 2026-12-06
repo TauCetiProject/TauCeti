@@ -342,6 +342,11 @@ the opposite moved from the target to the source. -/
 theorem dualHomInverse_minus_minus :
     dualHomInverse minus minus = (dualHom plus plus).leftOp := (rfl)
 
+/-- On the positive-to-negative hom-category, inverse cell reversal is
+negative-to-positive reversal with the opposite moved to the source. -/
+theorem dualHomInverse_plus_minus :
+    dualHomInverse plus minus = (dualHom minus plus).leftOp := (rfl)
+
 /-- The inverse exchanges generators again and transports the endpoint involutions. -/
 @[simp]
 theorem dualHomInverse_obj (a b : WalkingAdjunction) (p : (swap a ⟶ swap b)ᵒᵖ) :
