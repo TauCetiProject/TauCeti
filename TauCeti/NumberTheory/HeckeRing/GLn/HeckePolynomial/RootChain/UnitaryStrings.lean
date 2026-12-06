@@ -33,9 +33,11 @@ This file proves the two root-chain consequences of such a string decomposition:
 
 * `TauCeti.rootString` and `TauCeti.mem_rootString_iff`: the finite set `{c * q ^ (-i) | i < m}`
   and its membership characterization.
-* `TauCeti.IsUnitaryRootString`: the Speh-string norm condition `‖c‖ ^ 2 = q ^ (N + m - 2)`.
-* `TauCeti.IsComplementaryRootString`: the complementary-series norm condition
-  `q ^ (N + m - 3) < ‖c‖ ^ 2 < q ^ (N + m - 1)` with `‖c‖ ^ 2 ≠ q ^ (N + m - 2)`.
+* `TauCeti.IsUnitaryRootString` and `TauCeti.isUnitaryRootString_iff`: the Speh-string norm
+  condition `‖c‖ ^ 2 = q ^ (N + m - 2)` and its characterization.
+* `TauCeti.IsComplementaryRootString` and `TauCeti.isComplementaryRootString_iff`: the
+  complementary-series norm condition `q ^ (N + m - 3) < ‖c‖ ^ 2 < q ^ (N + m - 1)` with
+  `‖c‖ ^ 2 ≠ q ^ (N + m - 2)` and its characterization.
 * `TauCeti.eq_top_of_mem_rootString_of_mul_notMem`: an element of a string whose `q`-multiple
   leaves the string is its top.
 * `TauCeti.zpow_lt_norm_sq_of_mem_rootString_of_mul_notMem`: strict lower bound
@@ -77,11 +79,25 @@ theorem mem_rootString_iff {q : ℝ} {c x : ℂ} {m : ℕ} :
 def IsUnitaryRootString (q : ℝ) (N : ℤ) (c : ℂ) (m : ℕ) : Prop :=
   ‖c‖ ^ 2 = q ^ (N + (m : ℤ) - 2)
 
+/-- Characterization of `IsUnitaryRootString`. -/
+@[simp]
+theorem isUnitaryRootString_iff {q : ℝ} {N : ℤ} {c : ℂ} {m : ℕ} :
+    IsUnitaryRootString q N c m ↔ ‖c‖ ^ 2 = q ^ (N + (m : ℤ) - 2) :=
+  Iff.rfl
+
 /-- A string of length `m` with top `c` is a *complementary-series* string for `(q, N)` when
 `q ^ (N + m - 3) < ‖c‖ ^ 2 < q ^ (N + m - 1)` and `‖c‖ ^ 2 ≠ q ^ (N + m - 2)`. -/
 def IsComplementaryRootString (q : ℝ) (N : ℤ) (c : ℂ) (m : ℕ) : Prop :=
   q ^ (N + (m : ℤ) - 3) < ‖c‖ ^ 2 ∧ ‖c‖ ^ 2 < q ^ (N + (m : ℤ) - 1) ∧
     ‖c‖ ^ 2 ≠ q ^ (N + (m : ℤ) - 2)
+
+/-- Characterization of `IsComplementaryRootString`. -/
+@[simp]
+theorem isComplementaryRootString_iff {q : ℝ} {N : ℤ} {c : ℂ} {m : ℕ} :
+    IsComplementaryRootString q N c m ↔
+      q ^ (N + (m : ℤ) - 3) < ‖c‖ ^ 2 ∧ ‖c‖ ^ 2 < q ^ (N + (m : ℤ) - 1) ∧
+        ‖c‖ ^ 2 ≠ q ^ (N + (m : ℤ) - 2) :=
+  Iff.rfl
 
 /-- An element of `rootString q c₀ m` whose upward `q`-translate leaves the string must be the
 top `c₀`. -/
