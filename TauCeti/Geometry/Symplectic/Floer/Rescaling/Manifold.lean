@@ -39,6 +39,7 @@ equation for the rescaled perturbation `ε K(c + ε w)` and the structure `J(c +
   `TauCeti.SmoothTwoForm.hamiltonianCurvature_rescale`), hence the energy of `v` over a region `s`
   and the integral of `|R|` along `v` over `s` are those of `u` over the image `c + ε • s`
   (`TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_rescale`,
+  `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_rescale`,
   `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_rescale`).
 
 None of these needs differentiability: the chain rule for the affine reparametrization
@@ -251,6 +252,24 @@ theorem lintegral_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) (hε : ε 
         (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w) =
       ∫⁻ z in (fun w ↦ c + ε • w) '' s, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u z) := by
   refine (lintegral_ofReal_image_eq_lintegral_ofReal_of_eq_abs_det_mul (φ := fun w ↦ c + ε • w) hs
+    (fun _ _ _ _ hab ↦ smul_right_injective _ hε (add_left_cancel hab))
+    (fun w _ ↦ (differentiableAt_id.const_smul ε).const_add c) fun w _ ↦ ?_).symm
+  -- The Jacobian determinant of `w ↦ c + ε • w` is `ε²`.
+  have h : HasFDerivAt (fun w : ℝ × ℝ ↦ c + ε • w) (ε • ContinuousLinearMap.id ℝ (ℝ × ℝ)) w :=
+    ((hasFDerivAt_id w).const_smul ε).const_add c
+  rw [h.fderiv, ω.floerEnergyDensity_rescale]
+  simp [ContinuousLinearMap.det, sq]
+
+/-- **The energy of a rescaled map, as a Bochner integral.** For a nonzero scale `ε`, the integral
+over a measurable set `s` of the energy density `ε² ρ(c + ε w)` of the rescaled map
+`w ↦ u(c + ε w)` for the rescaled perturbation `ε K(c + ε w)` is the integral of the energy
+density `ρ` of `u` for `K` over the image `c + ε • s`. -/
+theorem setIntegral_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) (hε : ε ≠ 0)
+    {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) :
+    ∫ w in s, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
+        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w =
+      ∫ z in (fun w ↦ c + ε • w) '' s, ω.floerEnergyDensity Ks Kt u z := by
+  refine (integral_image_eq_integral_of_eq_abs_det_smul (φ := fun w ↦ c + ε • w) hs
     (fun _ _ _ _ hab ↦ smul_right_injective _ hε (add_left_cancel hab))
     (fun w _ ↦ (differentiableAt_id.const_smul ε).const_add c) fun w _ ↦ ?_).symm
   -- The Jacobian determinant of `w ↦ c + ε • w` is `ε²`.

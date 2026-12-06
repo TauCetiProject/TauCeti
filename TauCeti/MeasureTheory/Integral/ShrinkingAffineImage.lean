@@ -15,7 +15,9 @@ public import Mathlib.Topology.Algebra.Module.Basic
 Let `K` be a compact subset of a topological space `X`, `L : X → E` a continuous map into a
 topological vector space and `c` a point of `E`. As `t → 0`, the affine images `y ↦ c + t • L y`
 of `K` eventually lie in any given neighbourhood of `c`
-(`IsCompact.eventually_forall_add_smul_mem`). Consequently, for a measure which is finite on
+(`IsCompact.eventually_forall_add_smul_mem`), and so do the affine images `v ↦ z + t • v` of a
+compact `K ⊆ E` when the centre `z` and a further parameter vary too
+(`IsCompact.eventually_forall_prodMk_add_smul_mem`). Consequently, for a measure which is finite on
 compact sets and a function `Φ` continuous near `c`, the integral over `K` of `Φ (c + t • L y)`
 tends to `μ K • Φ c` (`IsCompact.tendsto_setIntegral_add_smul`), by dominated convergence with a
 constant bound.
@@ -45,6 +47,17 @@ theorem _root_.IsCompact.eventually_forall_add_smul_mem {𝕜 : Type*} [Semiring
   have hlim : Tendsto (fun q : 𝕜 × X ↦ c + q.1 • L q.2) (𝓝 (0, y)) (𝓝 c) := by
     simpa using hcont.tendsto (0, y)
   exact hlim.eventually hU
+
+/-- **Rescaled compact sets shrink to their centres, with moving centres and parameters.** For a
+compact set `K ⊆ E`, a further parameter space `P` and a neighbourhood `T` of `(p₀, z₀)`, every
+`((p, z), t)` near `((p₀, z₀), 0)` has `(p, z + t • v) ∈ T` for all `v ∈ K`. -/
+theorem _root_.IsCompact.eventually_forall_prodMk_add_smul_mem {𝕜 P : Type*} [Semiring 𝕜]
+    [TopologicalSpace 𝕜] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [TopologicalSpace P] {K : Set E}
+    (hK : IsCompact K) {p₀ : P} {z₀ : E} {T : Set (P × E)} (hT : T ∈ 𝓝 (p₀, z₀)) :
+    ∀ᶠ q : (P × E) × 𝕜 in 𝓝 ((p₀, z₀), 0), ∀ v ∈ K, (q.1.1, q.1.2 + q.2 • v) ∈ T :=
+  hK.eventually_forall_of_forall_eventually fun v _ ↦
+    (by fun_prop : Continuous fun q : ((P × E) × 𝕜) × E ↦ (q.1.1.1, q.1.1.2 + q.1.2 • q.2))
+      |>.continuousAt (x := (((p₀, z₀), 0), v)) |>.eventually_mem (by simpa using hT)
 
 /-- **Integrals over shrinking affine images.** If `Φ` is continuous at every point near `c`, the
 integral over a compact set `K` of `Φ` along the affine map `y ↦ c + t • L y` tends to
