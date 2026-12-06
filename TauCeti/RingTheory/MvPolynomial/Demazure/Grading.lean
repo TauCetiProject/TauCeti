@@ -24,7 +24,7 @@ monoid, including the integers; the transposed variables must have equal weight.
 homogeneous-component formula also gives a bound on total degree.
 
 The divided difference `∂_w` of a permutation lowers degree by the Coxeter length of `w`
-(`TauCeti.homogeneousComponent_demazurePerm`). Equivalently, it maps the `(k + ℓ(w))`-th power of
+(`TauCeti.homogeneousComponent_demazurePerm`). Consequently, it maps the `(k + ℓ(w))`-th power of
 the ideal of the variables into the `k`-th power (`TauCeti.demazurePerm_mem_pow_idealOfVars`).
 
 All results hold over arbitrary commutative rings, including rings with zero divisors.

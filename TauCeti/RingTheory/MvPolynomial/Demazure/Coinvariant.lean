@@ -40,7 +40,8 @@ coinvariant module to `NHₙ₋ₘ ⊗ NHₘ`.
 * `TauCeti.PolynomialCoinvariant.longestDemazure`: the functional `∫ : C → R`.
 * `TauCeti.PolynomialCoinvariant.isPerfPair_longestDemazure`: the pairing `(f, g) ↦ ∫ f g` is
   perfect.
-* `TauCeti.PolynomialCoinvariant.mk_X_mul_staircase`: every variable kills the class of `x^δ`.
+* `TauCeti.PolynomialCoinvariant.mk_X_mul_staircase_eq_zero`: every variable kills the class of
+  `x^δ`.
 * `TauCeti.PolynomialCoinvariant.forall_mk_X_mul_eq_zero_iff`: the classes killed by every
   variable are the multiples of the class of `x^δ`.
 * `TauCeti.PolynomialCoinvariant.staircase_mem_of_ne_bot`: over a field, every nonzero ideal
@@ -89,14 +90,6 @@ private theorem constantCoeff_demazurePerm_revPerm_mul_eq_zero {p : MvPolynomial
   rw [hq, LinearMap.map_smul, Subalgebra.smul_def, smul_eq_mul, map_mul]
   simp [hg₀]
 
-/-- The descending staircase exponents add up to the length `n(n-1)/2` of the longest
-permutation. -/
-private theorem sum_staircase_exponent (n : ℕ) :
-    ∑ i : Fin n, (n - (i.val + 1)) = (permCoxeterSystem n).length Fin.revPerm := by
-  rw [permCoxeterSystem_length_revPerm, Nat.choose_two_right, ← Finset.sum_range_id,
-    Fin.sum_univ_eq_sum_range (fun i ↦ n - (i + 1)), ← Finset.sum_range_reflect (fun i ↦ i) n]
-  exact Finset.sum_congr rfl fun i _ ↦ by omega
-
 /-- A variable times the descending staircase monomial lies in the power of the ideal of the
 variables one above the length of the longest permutation. -/
 private theorem X_mul_staircase_mem_pow_idealOfVars (r : Fin n) :
@@ -104,7 +97,8 @@ private theorem X_mul_staircase_mem_pow_idealOfVars (r : Fin n) :
       idealOfVars (Fin n) R ^ (1 + (permCoxeterSystem n).length Fin.revPerm) := by
   have hX (i : Fin n) : (X i : MvPolynomial (Fin n) R) ∈ idealOfVars (Fin n) R :=
     Ideal.subset_span ⟨i, rfl⟩
-  rw [pow_add, pow_one, ← sum_staircase_exponent, ← Finset.prod_pow_eq_pow_sum]
+  rw [pow_add, pow_one, permCoxeterSystem_length_revPerm, Nat.choose_two_right,
+    ← Finset.sum_range_id, ← sum_staircase, ← Finset.prod_pow_eq_pow_sum]
   exact Ideal.mul_mem_mul (hX r) (Ideal.prod_mem_prod fun i _ ↦ Ideal.pow_mem_pow (hX i) _)
 
 namespace PolynomialCoinvariant
@@ -164,7 +158,7 @@ theorem longestDemazure_mk_staircase :
 
 /-- **The staircase class is killed by every variable.** Every product of a variable with the
 descending staircase monomial lies in the symmetric augmentation ideal. -/
-theorem mk_X_mul_staircase (r : Fin n) :
+theorem mk_X_mul_staircase_eq_zero (r : Fin n) :
     mk R (Fin n) (X r) * mk R (Fin n) (∏ i : Fin n, X i ^ (n - (i.val + 1))) = 0 := by
   refine eq_zero_of_forall_longestDemazure_mul_eq_zero fun g ↦ ?_
   obtain ⟨q, rfl⟩ := mk_surjective g
@@ -191,13 +185,14 @@ descending staircase monomial; the coefficient is then its value under `∫`. -/
 theorem forall_mk_X_mul_eq_zero_iff {t : PolynomialCoinvariant R (Fin n)} :
     (∀ r, mk R (Fin n) (X r) * t = 0) ↔
       t = longestDemazure R n t • mk R (Fin n) (∏ i : Fin n, X i ^ (n - (i.val + 1))) := by
-  refine ⟨fun ht ↦ ?_, fun ht r ↦ by rw [ht, mul_smul_comm, mk_X_mul_staircase, smul_zero]⟩
+  refine ⟨fun ht ↦ ?_, fun ht r ↦ by
+    rw [ht, mul_smul_comm, mk_X_mul_staircase_eq_zero, smul_zero]⟩
   rw [← sub_eq_zero]
   refine eq_zero_of_forall_longestDemazure_mul_eq_zero fun g ↦ ?_
   rw [sub_mul, smul_mul_assoc, mul_comm t, mul_comm _ g, mul_eq_augmentation_smul ht,
-    mul_eq_augmentation_smul (mk_X_mul_staircase (R := R)), map_sub, map_smul, map_smul,
-    map_smul, longestDemazure_mk_staircase, smul_eq_mul, smul_eq_mul, smul_eq_mul, mul_one,
-    mul_comm, sub_self]
+    mul_eq_augmentation_smul (mk_X_mul_staircase_eq_zero (R := R))]
+  simp only [map_sub, map_smul, longestDemazure_mk_staircase, smul_eq_mul]
+  ring
 
 /-- A subspace of the coinvariant algebra stable under multiplication by the variables is stable
 under multiplication by every class. -/
@@ -256,7 +251,7 @@ theorem staircase_mem_of_forall_mk_X_mul_mem {p : Submodule K (PolynomialCoinvar
 
 /-- **The head of the coinvariant algebra over a field is simple.** Over a field, every proper
 subspace of the coinvariant algebra stable under multiplication by the variables lies in the
-kernel of the augmentation, which is itself such a subspace of codimension one. For the nilHecke
+kernel of the augmentation. For the nilHecke
 action on the coinvariants, this says that the head of the coinvariant module over every
 subalgebra containing the dots is simple. -/
 theorem augmentation_eq_zero_of_forall_mk_X_mul_mem
