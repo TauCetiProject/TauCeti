@@ -162,7 +162,10 @@ theorem eLpNorm_le_of_forall_eLpNorm_indicator_le {α E : Type*} [MeasurableSpac
 end TauCeti
 
 /-- If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
-`Lᵖ` seminorm off some `m`-measurable set of finite measure. -/
+`Lᵖ` seminorm off some `m`-measurable set of finite measure.
+
+This is the `m`-measurable form of Mathlib's
+`MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt`, and its proof is adapted from that one. -/
 theorem MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim {α E : Type*}
     {m m0 : MeasurableSpace α} [NormedAddCommGroup E] {μ : Measure α} (hm : m ≤ m0)
     [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp_top : p ≠ ∞) {f : α → E} (hf : MemLp f p μ)
