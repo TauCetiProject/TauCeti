@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
 import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Closed
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Regularity
+import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Closed
 import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 
 /-!
@@ -601,16 +602,13 @@ theorem contMDiffOn_and_floer_and_setIntegral_le_realChart_add_mul_positiveEndCh
       ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)))
     (fun z hz ↦ floerEnergyDensity_nonneg hω (hJt _ _) (hufl z hz.1)) hE0
     ((lintegral_mono_set (prod_mono subset_rfl Ioo_subset_Icc_self)).trans (hlin.trans hE))
-  -- The half-strip `[b, ∞) × [0, 1)` lies in `(T, ∞) × (0, 1)` up to a null set.
-  have hsub : Ici b ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume] Ioi T ×ˢ Ioo (0 : ℝ) 1 := by
-    have h : Ici b ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume] Ioi T ×ˢ Ico (0 : ℝ) 1 :=
-      Eventually.of_forall fun y (hy : y ∈ Ici b ×ˢ Ico (0 : ℝ) 1) ↦
-        ⟨mem_Ioi.2 (hb.trans_le hy.1), hy.2⟩
-    exact h.trans (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico.symm).subset
-  have hnn := (ae_restrict_iff' hS.measurableSet).2 (ae_of_all volume fun y hy ↦
-    floerEnergyDensity_nonneg hω (hJt _ _) (hufl y hy.1))
+  -- Up to a null set, `(T, ∞) × (0, 1)` is `(T, ∞) × [0, 1)`, which contains `[b, ∞) × [0, 1)`.
+  have hae : Ioi T ×ˢ Ioo (0 : ℝ) 1 =ᵐ[volume] Ioi T ×ˢ Ico (0 : ℝ) 1 :=
+    Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico
+  obtain ⟨hint', hle'⟩ := integrableOn_and_setIntegral_prod_le_of_subset hω (J := fun z ↦ Jq z.2)
+    (fun _ _ ↦ hJt _ _) measurableSet_Ioi (Ici_subset_Ioi.2 hb) (fun z hz ↦ hufl z hz)
+    ((integrableOn_congr_set_ae hae).1 hint) ((setIntegral_congr_set hae).symm.trans_le hle)
   exact ⟨hucomp, fun _ _ ↦ by simp only [comp_apply, positiveEndChart_add_one],
-    fun z hz ↦ hufl z (hb.trans_le hz), hint.mono_set_ae hsub,
-    (setIntegral_mono_set hint hnn hsub).trans hle⟩
+    fun z hz ↦ hufl z (hb.trans_le hz), hint', hle'⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
