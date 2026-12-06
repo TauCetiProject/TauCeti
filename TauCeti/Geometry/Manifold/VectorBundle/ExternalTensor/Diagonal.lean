@@ -65,29 +65,28 @@ def diagonalEquiv (x : M) :
   haveI : IsModuleTopology 𝕜 (((ContinuousMap.ofClass (diagonalWithLp I M)) *ᵖ
       (ExternalTensor 𝕜 V W)) x) :=
     inferInstanceAs (IsModuleTopology 𝕜 (ExternalTensor 𝕜 V W (x, x)))
-  haveI := IsModuleTopology.toContinuousAdd 𝕜 (V x ⊗[𝕜] W x)
-  haveI := IsModuleTopology.toContinuousAdd 𝕜
-    (((ContinuousMap.ofClass (diagonalWithLp I M)) *ᵖ (ExternalTensor 𝕜 V W)) x)
   -- The two fibres are `V x ⊗ W x` by definition.
   let e : ((ContinuousMap.ofClass (diagonalWithLp I M)) *ᵖ (ExternalTensor 𝕜 V W)) x ≃ₗ[𝕜]
       V x ⊗[𝕜] W x :=
     LinearEquiv.refl 𝕜 (V x ⊗[𝕜] W x)
-  { e with
-    continuous_toFun := IsModuleTopology.continuous_of_linearMap e.toLinearMap
-    continuous_invFun := IsModuleTopology.continuous_of_linearMap e.symm.toLinearMap }
+  e.toContinuousLinearEquivOfIsModuleTopology
 
 omit [CompleteSpace 𝕜] [∀ x, TopologicalSpace (V x)] [∀ x, TopologicalSpace (W x)] in
 /-- The identification of the fibres of `Δ*(V ⊠ W)` and of `V ⊗ W` keeps every vector. -/
 theorem diagonalEquiv_apply (x : M)
     (z : ((ContinuousMap.ofClass (diagonalWithLp I M)) *ᵖ (ExternalTensor 𝕜 V W)) x) :
     diagonalEquiv I V W x z = z :=
-  (rfl)
+  -- The module topology of the pullback fibre, as in `diagonalEquiv`.
+  haveI : IsModuleTopology 𝕜 (((ContinuousMap.ofClass (diagonalWithLp I M)) *ᵖ
+      (ExternalTensor 𝕜 V W)) x) :=
+    inferInstanceAs (IsModuleTopology 𝕜 (ExternalTensor 𝕜 V W (x, x)))
+  congrFun (LinearEquiv.coe_toContinuousLinearEquivOfIsModuleTopology _) z
 
 omit [CompleteSpace 𝕜] [∀ x, TopologicalSpace (V x)] [∀ x, TopologicalSpace (W x)] in
 /-- The inverse identification of the fibres of `V ⊗ W` and of `Δ*(V ⊠ W)` keeps every vector. -/
 theorem diagonalEquiv_symm_apply (x : M) (z : V x ⊗[𝕜] W x) :
     (diagonalEquiv I V W x).symm z = z :=
-  (rfl)
+  (diagonalEquiv I V W x).symm_apply_eq.2 (diagonalEquiv_apply x z).symm
 
 /-- Over the base sets of the preferred trivializations of `V` and `W` at `a`, the preferred
 trivializations at `a` of `V ⊗ W` and of `Δ*(V ⊠ W)` give a vector the same coordinates. -/
@@ -132,19 +131,18 @@ private theorem snd_trivializationAt_tensorProduct_eq (a : M) {x : M}
   -- The pulled-back trivialization reads `z` over `x` as the trivialization of `V ⊠ W` reads it
   -- over `Δ x`.
   rw [tensorProduct_trivializationAt, Trivialization.pullback_apply]
-  -- `diagonalEquiv` keeps every vector, `Pullback.lift` keeps it too, and `Δ x = (x, x)`. The
-  -- fibres `Δ*(V ⊠ W) x`, `V x ⊗ W x` and `(V ⊠ W) (Δ x)` agree only by definition, so
-  -- `diagonalEquiv_apply`, `Pullback.lift_mk` and `diagonalWithLp_apply` cannot be rewritten here
-  -- (the rewritten vector `z` is ill-typed in its new fibre, or the pattern is not found up to
-  -- reducible unfolding). Restate the goal instead.
-  change ((trivializationAt F V a).tensorProduct 𝕜 (trivializationAt G W a) ⟨x, z⟩).2 =
+  -- `Pullback.lift` keeps every vector and `Δ x = (x, x)`. The fibres `Δ*(V ⊠ W) x` and
+  -- `(V ⊠ W) (Δ x)` agree only by definition, so `Pullback.lift_mk` and `diagonalWithLp_apply`
+  -- cannot be rewritten here (the rewritten vector `z` is ill-typed in its new fibre, or the
+  -- pattern is not found up to reducible unfolding). Restate the goal instead.
+  change ((trivializationAt F V a).tensorProduct 𝕜 (trivializationAt G W a)
+      ⟨x, diagonalEquiv I V W x z⟩).2 =
     (trivializationAt (ProjectiveTensor 𝕜 F G) (ExternalTensor 𝕜 V W) (a, a) ⟨(x, x), z⟩).2
-  rw [← congrFun hT z, ← congrFun hS z]
-  induction z using TensorProduct.inductionOn with
-  | tmul v w => exact (congrFun hT _).trans ((hL v w).trans ((hR v w).symm.trans
-      (congrFun hS _).symm))
-  | add z z' hz hz' => exact (map_add _ z z').trans ((congrArg₂ (· + ·) hz hz').trans
-      (map_add _ z z').symm)
+  rw [← congrFun hT, ← congrFun hS z]
+  -- `diagonalEquiv` keeps every vector; then compare the two linear maps on pure tensors.
+  refine (congrArg _ (diagonalEquiv_apply x z)).trans ?_
+  exact LinearMap.congr_fun (TensorProduct.ext' fun v w ↦ ((congrFun hT _).trans
+    ((hL v w).trans ((hR v w).symm.trans (congrFun hS _).symm)))) z
 
 /-- **The external tensor product along the diagonal is the tensor product.** The identification
 of the fibres of `Δ*(V ⊠ W)` and of `V ⊗ W` (`TauCeti.ExternalTensor.diagonalEquiv`) is a `C^n`
