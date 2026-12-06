@@ -35,6 +35,10 @@ subgroups is not proved here.
 * `TauCeti.HallAlgebra.rankPart n A`: the function `A|_n`, equal to `A` on classes of size `n` and
   to `0` elsewhere.
 * `TauCeti.HallAlgebra.toClassFunction A n`: the class function `g ↦ A(g)` on `GL_n(k)`.
+* `TauCeti.HallAlgebra.extendByZero n Y` and `TauCeti.HallAlgebra.ofClassFunction f`: extension by
+  zero of a class function on `GL n k` (or a sequence on all `GL (Fin n) k`) to `HallAlgebra k`.
+* `TauCeti.HallAlgebra.toClassFunction_eq_zero_iff`: `F` vanishes on every `GL (Fin n) k` iff it
+  vanishes on every invertible similarity class.
 * `TauCeti.HallAlgebra.moebius`: the inverse `μ` of `𝟙` for the product.
 * `TauCeti.HallAlgebra.eigenvalueSum K η`: the class function `β_η`, the sum of `η : K → ℂ` over
   the roots in a field `K ⊇ k` of the characteristic polynomial.
@@ -302,6 +306,83 @@ theorem toClassFunction_reindexGL (F : HallAlgebra k) {n m : Type*} [Fintype n] 
     (F.toClassFunction n).val g = (F.toClassFunction m).val (e.reindexGL k g) := by
   rw [toClassFunction_apply, toClassFunction_apply, Equiv.coe_reindexGL,
     ofEnd_toLin'_submatrix e.symm (g : Matrix n n k)]
+
+/-- Extend a class function `Y` on `GL n k` by zero to a function on all similarity classes over
+`k`. -/
+noncomputable def extendByZero (n : Type*) [Fintype n] [DecidableEq n]
+    (Y : ClassFunction ℂ (GL n k)) : HallAlgebra k :=
+  fun c ↦
+    open scoped Classical in
+    if h : ∃ g : GL n k, ofEnd (Matrix.toLin' (g : Matrix n n k)) = c then Y.val h.choose else 0
+
+/-- Restricting `extendByZero n Y` back to `GL n k` recovers `Y`. -/
+@[simp]
+theorem toClassFunction_extendByZero {n : Type*} [Fintype n] [DecidableEq n]
+    (Y : ClassFunction ℂ (GL n k)) : (extendByZero n Y).toClassFunction n = Y := by
+  classical
+  refine Subtype.ext (funext fun g ↦ ?_)
+  have h : ∃ g' : GL n k, ofEnd (Matrix.toLin' (g' : Matrix n n k)) =
+      ofEnd (Matrix.toLin' (g : Matrix n n k)) := ⟨g, rfl⟩
+  simp only [toClassFunction_apply, extendByZero, h, ↓reduceDIte]
+  exact ClassFunction.eq_of_isConj Y (isConj_of_ofEnd_toLin'_eq h.choose_spec)
+
+/-- `extendByZero n Y` is supported in rank `Fintype.card n`. -/
+@[simp]
+theorem rankPart_extendByZero {n : Type*} [Fintype n] [DecidableEq n]
+    (Y : ClassFunction ℂ (GL n k)) :
+    rankPart (Fintype.card n) (extendByZero n Y) = extendByZero n Y := by
+  classical
+  refine ext fun c ↦ ?_
+  rw [rankPart_apply]
+  split_ifs with hdim
+  · rfl
+  · rw [extendByZero, dite_eq_right_iff.mpr]
+    rintro ⟨g, rfl⟩
+    exact absurd (by rw [dim_ofEnd, Module.finrank_fintype_fun_eq_card]) hdim
+
+/-- `extendByZero n Y` vanishes on every similarity class whose representative is not invertible. -/
+theorem extendByZero_eq_zero_of_not_isUnit {n : Type*} [Fintype n] [DecidableEq n]
+    (Y : ClassFunction ℂ (GL n k)) {c : SimilarityClass k} (hc : ¬ IsUnit c.rep) :
+    extendByZero n Y c = 0 := by
+  classical
+  rw [extendByZero, dite_eq_right_iff.mpr]
+  rintro ⟨g, rfl⟩
+  exact absurd (isUnit_rep_ofEnd_toLin' g) hc
+
+/-- Extend a sequence of class functions on `GL (Fin n) k` (for all `n : ℕ`) by zero on
+non-invertible similarity classes. -/
+noncomputable def ofClassFunction (f : ∀ n : ℕ, ClassFunction ℂ (GL (Fin n) k)) :
+    HallAlgebra k :=
+  fun c ↦ extendByZero (Fin c.dim) (f c.dim) c
+
+/-- Restricting `ofClassFunction f` to `GL (Fin n) k` recovers `f n`, so the restriction map from
+`HallAlgebra k` to `∀ n, ClassFunction ℂ (GL (Fin n) k)` is surjective. -/
+@[simp]
+theorem toClassFunction_ofClassFunction (f : ∀ n : ℕ, ClassFunction ℂ (GL (Fin n) k)) (n : ℕ) :
+    (ofClassFunction f).toClassFunction (Fin n) = f n := by
+  refine Subtype.ext (funext fun g ↦ ?_)
+  have hdim : (ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k))).dim = n := by
+    rw [dim_ofEnd, Module.finrank_fin_fun]
+  rw [toClassFunction_apply, ofClassFunction]
+  have h : ∀ (m : ℕ) (_ : m = n) (c : SimilarityClass k),
+      c = ofEnd (Matrix.toLin' (g : Matrix (Fin n) (Fin n) k)) →
+      extendByZero (Fin m) (f m) c = (f n).val g := by
+    rintro m rfl _ rfl
+    have hval := congrFun (congrArg Subtype.val (toClassFunction_extendByZero (f m))) g
+    rw [toClassFunction_apply] at hval
+    exact hval
+  exact h _ hdim _ rfl
+
+/-- A function `F : HallAlgebra k` vanishes on `GL (Fin n) k` for every `n` if and only if it
+vanishes on every invertible similarity class. -/
+theorem toClassFunction_eq_zero_iff (F : HallAlgebra k) :
+    (∀ n : ℕ, F.toClassFunction (Fin n) = 0) ↔ ∀ c : SimilarityClass k, IsUnit c.rep → F c = 0 := by
+  refine ⟨fun h c hc ↦ ?_, fun h n ↦ Subtype.ext (funext fun g ↦ ?_)⟩
+  · obtain ⟨g, hg⟩ := (isUnit_rep_iff c).mp hc
+    rw [← hg, ← toClassFunction_apply F g, h c.dim]
+    rfl
+  · rw [toClassFunction_apply]
+    exact h _ (isUnit_rep_ofEnd_toLin' g)
 
 /-! ### The product -/
 

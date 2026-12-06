@@ -730,3 +730,50 @@ end SimilarityClass
 end FieldEquiv
 
 end TauCeti
+
+namespace Module.End
+
+/-- An endomorphism `f` is invertible if and only if the representative of its similarity class
+`TauCeti.SimilarityClass.ofEnd f` is invertible. -/
+theorem isUnit_rep_ofEnd_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
+    [Module.Finite k V] (f : Module.End k V) :
+    IsUnit (TauCeti.SimilarityClass.ofEnd f).rep ↔ IsUnit f := by
+  obtain ⟨e, he⟩ := TauCeti.SimilarityClass.ofEnd_eq_iff.mp
+    (TauCeti.SimilarityClass.ofEnd_rep (TauCeti.SimilarityClass.ofEnd f))
+  have hconj : f = e.conj (TauCeti.SimilarityClass.ofEnd f).rep := LinearMap.ext fun x ↦ by
+    have hx := (he (e.symm x)).symm
+    rw [e.apply_symm_apply] at hx
+    exact hx
+  refine ⟨fun h ↦ hconj ▸ h.map (LinearEquiv.conjRingEquiv e), fun h ↦ ?_⟩
+  rw [hconj] at h
+  have hmap := h.map (LinearEquiv.conjRingEquiv e).symm
+  rw [← (LinearEquiv.conjRingEquiv e).symm_apply_apply (TauCeti.SimilarityClass.ofEnd f).rep]
+  exact hmap
+
+end Module.End
+
+namespace TauCeti.SimilarityClass
+
+/-- The similarity class of an invertible matrix `g : GL n k` has an invertible representative. -/
+theorem isUnit_rep_ofEnd_toLin' {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (g : GL n k) :
+    IsUnit (ofEnd (Matrix.toLin' (g : Matrix n n k))).rep := by
+  rw [Module.End.isUnit_rep_ofEnd_iff, Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin]
+  exact (Matrix.GeneralLinearGroup.toLin g).isUnit
+
+/-- A similarity class `c` has an invertible representative if and only if it is the class of some
+`g : GL (Fin c.dim) k`. -/
+theorem isUnit_rep_iff {k : Type*} [Field k] (c : SimilarityClass k) :
+    IsUnit c.rep ↔
+      ∃ g : GL (Fin c.dim) k, ofEnd (Matrix.toLin' (g : Matrix (Fin c.dim) (Fin c.dim) k)) = c := by
+  refine ⟨fun hc ↦ ?_, ?_⟩
+  · refine ⟨(Matrix.GeneralLinearGroup.toLin (R := k) (n := Fin c.dim)).symm hc.unit, ?_⟩
+    have hcoe : Matrix.toLin' (((Matrix.GeneralLinearGroup.toLin (R := k) (n := Fin c.dim)).symm
+        hc.unit : GL (Fin c.dim) k) : Matrix (Fin c.dim) (Fin c.dim) k) = c.rep := by
+      rw [Matrix.toLin'_apply', ← Matrix.GeneralLinearGroup.coe_toLin, MulEquiv.apply_symm_apply,
+        IsUnit.unit_spec]
+    rw [hcoe, ofEnd_rep]
+  · rintro ⟨g, hg⟩
+    rw [← hg]
+    exact isUnit_rep_ofEnd_toLin' g
+
+end TauCeti.SimilarityClass

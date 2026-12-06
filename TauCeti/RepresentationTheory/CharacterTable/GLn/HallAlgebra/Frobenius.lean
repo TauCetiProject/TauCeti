@@ -69,14 +69,8 @@ variable {k : Type*} [Field k] (n : Type*) [Fintype n] [DecidableEq n]
 
 /-- Every class function on `GL n k` is `g ↦ X(g)` for an element `X` of the Hall algebra. -/
 theorem exists_toClassFunction_eq (Y : ClassFunction ℂ (GL n k)) :
-    ∃ X : HallAlgebra k, X.toClassFunction n = Y := by
-  classical
-  refine ⟨fun c ↦ if h : ∃ g : GL n k, ofEnd (toLin' (g : Matrix n n k)) = c then
-    Y.val h.choose else 0, Subtype.ext (funext fun g ↦ ?_)⟩
-  have h : ∃ g' : GL n k, ofEnd (toLin' (g' : Matrix n n k)) = ofEnd (toLin' (g : Matrix n n k)) :=
-    ⟨g, rfl⟩
-  simp only [toClassFunction_apply, h, ↓reduceDIte]
-  exact ClassFunction.eq_of_isConj Y (isConj_of_ofEnd_toLin'_eq h.choose_spec)
+    ∃ X : HallAlgebra k, X.toClassFunction n = Y :=
+  ⟨extendByZero n Y, toClassFunction_extendByZero Y⟩
 
 variable [Fintype k] [DecidableEq k]
 

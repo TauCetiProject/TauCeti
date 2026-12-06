@@ -39,6 +39,9 @@ Mathlib's `Equiv.sumAssoc` and `Equiv.sumComm`; it is its own inverse up to swap
 `Equiv.sumInterleave` regroups four pairs of summands into the sum of their left and right
 components, using Mathlib’s four-way commutations. Its application lemmas compute the image of
 each summand.
+
+`Equiv.sumElimFalseEquiv` and `Equiv.sumElimTrueEquiv` identify the `false`- and `true`-fibers of
+`Sum.elim (fun _ ↦ false) (fun _ ↦ true) : α ⊕ β → Bool` with `α` and `β`.
 -/
 
 public section
@@ -221,5 +224,23 @@ variable (α₁ α₂ β₁ β₂ γ₁ γ₂ δ₁ δ₂ : Type*)
       .inr (.inr (.inr (.inr d))) := (rfl)
 
 end SumInterleave
+
+/-- Equivalence between the `false`-fiber of `Sum.elim (fun _ ↦ false) (fun _ ↦ true)` on `α ⊕ β`
+and `α`. -/
+def sumElimFalseEquiv (α β : Type*) :
+    {i : α ⊕ β // Sum.elim (fun _ : α ↦ false) (fun _ : β ↦ true) i = false} ≃ α where
+  toFun := fun ⟨x, hx⟩ ↦ match x, hx with | Sum.inl a, _ => a
+  invFun := fun a ↦ ⟨Sum.inl a, rfl⟩
+  left_inv := fun ⟨x, hx⟩ ↦ by cases x <;> simp at hx ⊢
+  right_inv := fun _ ↦ rfl
+
+/-- Equivalence between the `true`-fiber of `Sum.elim (fun _ ↦ false) (fun _ ↦ true)` on `α ⊕ β`
+and `β`. -/
+def sumElimTrueEquiv (α β : Type*) :
+    {i : α ⊕ β // Sum.elim (fun _ : α ↦ false) (fun _ : β ↦ true) i = true} ≃ β where
+  toFun := fun ⟨x, hx⟩ ↦ match x, hx with | Sum.inr b, _ => b
+  invFun := fun b ↦ ⟨Sum.inr b, rfl⟩
+  left_inv := fun ⟨x, hx⟩ ↦ by cases x <;> simp at hx ⊢
+  right_inv := fun _ ↦ rfl
 
 end Equiv
