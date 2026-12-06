@@ -520,6 +520,7 @@ theorem gradingShift_torusPushOffTriple {a : Fin 2} {D : Fin 4 → ℤ}
 
 /-- The Maslov gradings of the diagram `(β, γ)` of `S¹ × S²` in `torusPushOffTriple` are the
 functions with `gr(θ₁) = gr(θ₀) - 1`: the top generator `θ₀` lies one degree above `θ₁`. -/
+@[simp]
 theorem isBetaGammaMaslovGrading_torusPushOffTriple_iff
     {gr : torusPushOffTriple.betaGamma.Generator → ℚ} :
     torusPushOffTriple.IsBetaGammaMaslovGrading 1 gr ↔
@@ -527,29 +528,29 @@ theorem isBetaGammaMaslovGrading_torusPushOffTriple_iff
   -- The diagrams `(α, β)` and `(α, γ)` have a single generator, the matching of their one point.
   let g : torusIntersection.Generator := torusIntersection.generatorOf 1 (fun _ => ())
     (fun _ => Subsingleton.elim _ _) (fun _ => Subsingleton.elim _ _)
-  have hex : ∀ y, ∃ E, torusPushOffTriple.IsTriangleDomain g y g E := by
+  have hex : ∀ y, ∃ x w E, torusPushOffTriple.IsTriangleDomain x y w E := by
     intro y
     obtain ⟨a, rfl⟩ := torusPushOffTheta_bijective.2 y
     fin_cases a
-    · exact ⟨_, isTriangleDomain_torusPushOffTriple_single_one g g⟩
-    · exact ⟨_, isTriangleDomain_torusPushOffTriple_theta_one g g⟩
+    · exact ⟨g, g, _, isTriangleDomain_torusPushOffTriple_single_one g g⟩
+    · exact ⟨g, g, _, isTriangleDomain_torusPushOffTriple_theta_one g g⟩
   rw [isBetaGammaMaslovGrading_iff (grAB := 0) (grAC := 0) hex]
   constructor
   · intro h
     have hE := isTriangleDomain_torusPushOffTriple_theta_one g g
-    have := h _ _ _ _ isBetaGammaDomainBetween_torusPushOffTriple_bigon_one hE
+    have := h _ _ _ _ _ _ isBetaGammaDomainBetween_torusPushOffTriple_bigon_one hE
     rw [gradingShift_torusPushOffTriple g g
         (isBetaGammaDomainBetween_torusPushOffTriple_bigon_one.add_isTriangleDomain hE),
       gradingShift_torusPushOffTriple g g hE] at this
     simp only [Fin.isValue, Fin.val_zero, Nat.cast_zero, sub_zero, Fin.val_one,
       Nat.cast_one] at this
     linarith
-  · intro h y y' D E hD hE
+  · intro h x y y' w D E hD hE
     obtain ⟨a, rfl⟩ := torusPushOffTheta_bijective.2 y
     obtain ⟨b, rfl⟩ := torusPushOffTheta_bijective.2 y'
-    rw [gradingShift_torusPushOffTriple g g (hD.add_isTriangleDomain hE),
-      gradingShift_torusPushOffTriple g g hE]
-    fin_cases a <;> fin_cases b <;> simp [h] <;> ring
+    rw [gradingShift_torusPushOffTriple x w (hD.add_isTriangleDomain hE),
+      gradingShift_torusPushOffTriple x w hE]
+    fin_cases a <;> fin_cases b <;> simp [h]
 
 /-- For every Maslov grading of the diagram `(β, γ)` of `S¹ × S²`, every triangle domain of
 `torusPushOffTriple` with corners `x₀`, `θₐ`, `w₀` has grading shift `gr(w₀) - gr(x₀) - gr(θ₀)`,

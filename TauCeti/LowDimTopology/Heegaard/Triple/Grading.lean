@@ -347,9 +347,10 @@ theorem IsTriangleDomain.gradingShift_eq_of_sub_mem (hAB : T.IsAlphaBetaMaslovGr
   have h₁ := hD₁.add_isTriangleDomain h₂
   have hF : D₁ + D₂ + E' + D₃ = D₁ + (D₂ + (E' + D₃)) := by abel
   rw [hF] at hP
-  rw [show E = D₁ + (D₂ + (E' + D₃)) + (E - (D₁ + (D₂ + (E' + D₃)))) by abel,
-    h₁.gradingShift_add_of_mem_doublyPeriodicDomains hAB hBC hAC hP, hD₁.gradingShift_add hAB h₂,
-    hD₂.gradingShift_add hBC h₃, hE'.gradingShift_add hAC hD₃]
+  -- `E` is the juxtaposition `D₁ + (D₂ + (E' + D₃))` plus the doubly periodic remainder `hP`.
+  have hE : E = D₁ + (D₂ + (E' + D₃)) + (E - (D₁ + (D₂ + (E' + D₃)))) := by abel
+  rw [hE, h₁.gradingShift_add_of_mem_doublyPeriodicDomains hAB hBC hAC hP,
+    hD₁.gradingShift_add hAB h₂, hD₂.gradingShift_add hBC h₃, hE'.gradingShift_add hAC hD₃]
 
 /-- **Homogeneity of the triangle map on a class.** For Maslov gradings of the three diagrams, two
 triangle domains of Maslov index zero in one class, in the sense of
@@ -375,51 +376,48 @@ section Characterization
 variable {χ : Region → ℤ} {grAB : T.alphaBeta.Generator → ℚ} {grBC : T.betaGamma.Generator → ℚ}
   {grAC : T.alphaGamma.Generator → ℚ}
 
-/-- When every generator of `(Σ, α, β)` is the corner `x` of a triangle domain with the other two
-corners `y`, `w` fixed, the Maslov gradings of `(Σ, α, β)` are exactly the functions for which
-juxtaposition at the corner `x` preserves the grading shift, whatever the gradings of the other
-two diagrams. -/
-theorem isAlphaBetaMaslovGrading_iff {y : T.betaGamma.Generator} {w : T.alphaGamma.Generator}
-    (hex : ∀ x, ∃ E, T.IsTriangleDomain x y w E) :
+/-- When every generator of `(Σ, α, β)` is the corner `x` of some triangle domain, the Maslov
+gradings of `(Σ, α, β)` are exactly the functions for which juxtaposition at the corner `x`
+preserves the grading shift, whatever the gradings of the other two diagrams. -/
+theorem isAlphaBetaMaslovGrading_iff (hex : ∀ x, ∃ y w E, T.IsTriangleDomain x y w E) :
     T.IsAlphaBetaMaslovGrading χ grAB ↔
-      ∀ x x' D E, T.IsAlphaBetaDomainBetween x x' D → T.IsTriangleDomain x' y w E →
+      ∀ x x' y w D E, T.IsAlphaBetaDomainBetween x x' D → T.IsTriangleDomain x' y w E →
         T.gradingShift χ grAB grBC grAC x y w (D + E) =
           T.gradingShift χ grAB grBC grAC x' y w E := by
-  refine ⟨fun h x x' D E hD hE => hD.gradingShift_add h hE, fun h => ⟨fun {x x' D} hD => ?_⟩⟩
-  obtain ⟨E, hE⟩ := hex x'
-  have := h x x' D E hD hE
+  refine ⟨fun h x x' y w D E hD hE => hD.gradingShift_add h hE,
+    fun h => ⟨fun {x x' D} hD => ?_⟩⟩
+  obtain ⟨y, w, E, hE⟩ := hex x'
+  have := h x x' y w D E hD hE
   rw [hD.gradingShift_add_eq hE] at this
   linarith
 
-/-- When every generator of `(Σ, β, γ)` is the corner `y` of a triangle domain with the other two
-corners `x`, `w` fixed, the Maslov gradings of `(Σ, β, γ)` are exactly the functions for which
-juxtaposition at the corner `y` preserves the grading shift, whatever the gradings of the other
-two diagrams. -/
-theorem isBetaGammaMaslovGrading_iff {x : T.alphaBeta.Generator} {w : T.alphaGamma.Generator}
-    (hex : ∀ y, ∃ E, T.IsTriangleDomain x y w E) :
+/-- When every generator of `(Σ, β, γ)` is the corner `y` of some triangle domain, the Maslov
+gradings of `(Σ, β, γ)` are exactly the functions for which juxtaposition at the corner `y`
+preserves the grading shift, whatever the gradings of the other two diagrams. -/
+theorem isBetaGammaMaslovGrading_iff (hex : ∀ y, ∃ x w E, T.IsTriangleDomain x y w E) :
     T.IsBetaGammaMaslovGrading χ grBC ↔
-      ∀ y y' D E, T.IsBetaGammaDomainBetween y y' D → T.IsTriangleDomain x y' w E →
+      ∀ x y y' w D E, T.IsBetaGammaDomainBetween y y' D → T.IsTriangleDomain x y' w E →
         T.gradingShift χ grAB grBC grAC x y w (D + E) =
           T.gradingShift χ grAB grBC grAC x y' w E := by
-  refine ⟨fun h y y' D E hD hE => hD.gradingShift_add h hE, fun h => ⟨fun {y y' D} hD => ?_⟩⟩
-  obtain ⟨E, hE⟩ := hex y'
-  have := h y y' D E hD hE
+  refine ⟨fun h x y y' w D E hD hE => hD.gradingShift_add h hE,
+    fun h => ⟨fun {y y' D} hD => ?_⟩⟩
+  obtain ⟨x, w, E, hE⟩ := hex y'
+  have := h x y y' w D E hD hE
   rw [hD.gradingShift_add_eq hE] at this
   linarith
 
-/-- When every generator of `(Σ, α, γ)` is the corner `w` of a triangle domain with the other two
-corners `x`, `y` fixed, the Maslov gradings of `(Σ, α, γ)` are exactly the functions for which
-juxtaposition at the corner `w` preserves the grading shift, whatever the gradings of the other
-two diagrams. -/
-theorem isAlphaGammaMaslovGrading_iff {x : T.alphaBeta.Generator} {y : T.betaGamma.Generator}
-    (hex : ∀ w, ∃ E, T.IsTriangleDomain x y w E) :
+/-- When every generator of `(Σ, α, γ)` is the corner `w` of some triangle domain, the Maslov
+gradings of `(Σ, α, γ)` are exactly the functions for which juxtaposition at the corner `w`
+preserves the grading shift, whatever the gradings of the other two diagrams. -/
+theorem isAlphaGammaMaslovGrading_iff (hex : ∀ w, ∃ x y E, T.IsTriangleDomain x y w E) :
     T.IsAlphaGammaMaslovGrading χ grAC ↔
-      ∀ w w' D E, T.IsAlphaGammaDomainBetween w w' D → T.IsTriangleDomain x y w E →
+      ∀ x y w w' D E, T.IsAlphaGammaDomainBetween w w' D → T.IsTriangleDomain x y w E →
         T.gradingShift χ grAB grBC grAC x y w' (E + D) =
           T.gradingShift χ grAB grBC grAC x y w E := by
-  refine ⟨fun h w w' D E hD hE => hE.gradingShift_add h hD, fun h => ⟨fun {w w' D} hD => ?_⟩⟩
-  obtain ⟨E, hE⟩ := hex w
-  have := h w w' D E hD hE
+  refine ⟨fun h x y w w' D E hD hE => hE.gradingShift_add h hD,
+    fun h => ⟨fun {w w' D} hD => ?_⟩⟩
+  obtain ⟨x, y, E, hE⟩ := hex w
+  have := h x y w w' D E hD hE
   rw [hE.gradingShift_add_eq hD] at this
   linarith
 
