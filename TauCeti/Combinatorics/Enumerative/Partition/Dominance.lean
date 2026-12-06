@@ -19,6 +19,9 @@ dominance implies the corresponding lexicographic comparison, strictly for stric
 The dominance order is the triangular order governing Kostka numbers and the occurrence of
 Specht modules in permutation modules.
 
+Adding a part `1` to a partition (`Nat.Partition.addOne`) is monotone for the lexicographic
+order relative to adding a box to the last row (`Nat.Partition.lex_lt_addOne`).
+
 The lexicographic linear order and the dominance partial order on `n.Partition` are provided as
 scoped instances, activated by `open scoped TauCeti.PartitionLex` and
 `open scoped TauCeti.DominanceOrder` respectively.
@@ -241,5 +244,26 @@ theorem dominates_iff_ne_indiscrete_of_parts_eq_pair {n : ℕ} {μ ν : n.Partit
           simp only [List.take_succ_cons, List.take_zero, List.sum_cons, List.sum_nil]
           omega
     · simpa [Nat.sub_add_cancel (by omega : 1 ≤ n)] using hle.trans_eq hsum
+
+/-! ### Adding a part `1` -/
+
+/-- **Adding a box to the last row is monotone for the lexicographic order.** Let `p` arise from
+`p'` by adding a box at the end of the last row (or a new row of length one), so that the sorted
+parts of `p` and `p'` are `B ++ [b + 1]` and `B ++ [b]` (with a part `0` dropped). Then every
+partition `ν` lexicographically larger than `p'` gives a partition `addOne ν` lexicographically
+larger than `p`. -/
+theorem lex_lt_addOne {n : ℕ} {p : (n + 1).Partition} {p' : n.Partition} {B : List ℕ} {b : ℕ}
+    (hp : p.parts.sort (· ≥ ·) = B ++ [b + 1])
+    (hp' : p'.parts.sort (· ≥ ·) = B ++ if b = 0 then [] else [b]) {ν : n.Partition}
+    (hν : p' < ν) : p < addOne ν := by
+  have hsum : (ν.parts.sort (· ≥ ·)).sum = B.sum + b := by
+    have h := sum_sort_parts p'
+    rw [hp'] at h
+    rw [sum_sort_parts ν, ← h]
+    split_ifs <;> simp_all
+  rw [TauCeti.PartitionLex.partition_lt_iff] at hν ⊢
+  rw [hp'] at hν
+  rw [hp, sort_parts_addOne]
+  exact List.append_lt_append_one (fun x hx ↦ ν.parts_pos ((Multiset.mem_sort _).mp hx)) hsum hν
 
 end Nat.Partition

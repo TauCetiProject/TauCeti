@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Combinatorics.Enumerative.Partition.YoungDiagram
 public import Mathlib.Data.Finset.Max
 public import TauCeti.Combinatorics.Young.Diagram
 
@@ -275,6 +276,50 @@ theorem eq_of_fst_eq (hc : IsCorner μ c) (hd : IsCorner μ d) (h : c.1 = d.1) :
 /-- The row of a corner is one of the rows of the diagram. -/
 theorem fst_lt_colLen_zero (h : IsCorner μ c) : c.1 < μ.colLen 0 :=
   _root_.YoungDiagram.mem_iff_lt_colLen.mp (μ.up_left_mem le_rfl (Nat.zero_le c.2) h.mem)
+
+/-- The row lengths of a diagram whose last row ends at the corner `c`: those of the rows above
+`c`, followed by the length `c.2 + 1` of the row of `c`. -/
+theorem rowLens_eq_take_append (h : IsCorner μ c) (hlast : μ.colLen 0 = c.1 + 1) :
+    μ.rowLens = μ.rowLens.take c.1 ++ [c.2 + 1] := by
+  simp only [rowLens, hlast, List.range_succ, List.map_append, List.map_singleton,
+    h.rowLen_eq_snd_add_one]
+  rw [List.take_left' (by simp)]
+
+/-- Erasing the corner `c` at the end of the last row shortens the last row by one, and drops it
+when it had length one. -/
+theorem rowLens_erase (h : IsCorner μ c) (hlast : μ.colLen 0 = c.1 + 1) :
+    (erase μ c).rowLens = μ.rowLens.take c.1 ++ if c.2 = 0 then [] else [c.2] := by
+  have hrows : (List.range c.1).map (erase μ c).rowLen = (List.range c.1).map μ.rowLen :=
+    List.map_congr_left fun i hi ↦ by
+      rw [h.rowLen_erase, ite_eq_right_iff]
+      have := List.mem_range.mp hi
+      omega
+  have htake : μ.rowLens.take c.1 = (List.range c.1).map μ.rowLen := by
+    simp only [rowLens, hlast, List.range_succ, List.map_append, List.map_singleton]
+    rw [List.take_left' (by simp)]
+  rw [htake, rowLens, h.colLen_erase, hlast]
+  split_ifs with h0
+  · rw [Nat.add_sub_cancel, hrows, List.append_nil]
+  · rw [List.range_succ, List.map_append, hrows, List.map_singleton, h.rowLen_erase]
+    simp [h.rowLen_eq_snd_add_one]
+
+/-- The decreasingly sorted parts of a partition `p` whose last row ends at the corner `c`: the
+parts above the row of `c`, followed by the part `c.2 + 1` of that row. -/
+theorem sort_parts_eq_take_append {n : ℕ} {p : n.Partition} (h : IsCorner (ofPartition p) c)
+    (hlast : (ofPartition p).colLen 0 = c.1 + 1) :
+    p.parts.sort (· ≥ ·) = (p.parts.sort (· ≥ ·)).take c.1 ++ [c.2 + 1] := by
+  rw [← rowLens_ofPartition_eq_sort_parts]
+  exact h.rowLens_eq_take_append hlast
+
+/-- The decreasingly sorted parts of a partition `p'` whose diagram is that of `p` with the
+corner `c` at the end of the last row erased: the last part of `p` shrinks by one, and is dropped
+when it was `1`. -/
+theorem sort_parts_eq_take_append_of_erase_eq {n m : ℕ} {p : n.Partition} {p' : m.Partition}
+    (h : IsCorner (ofPartition p) c) (hlast : (ofPartition p).colLen 0 = c.1 + 1)
+    (hp' : erase (ofPartition p) c = ofPartition p') :
+    p'.parts.sort (· ≥ ·) = (p.parts.sort (· ≥ ·)).take c.1 ++ if c.2 = 0 then [] else [c.2] := by
+  rw [← rowLens_ofPartition_eq_sort_parts, ← rowLens_ofPartition_eq_sort_parts, ← hp']
+  exact h.rowLens_erase hlast
 
 end IsCorner
 

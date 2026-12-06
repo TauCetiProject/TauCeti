@@ -206,6 +206,14 @@ theorem coe_youngPermutationModuleBasis (q : Rˣ) (μ : YoungDiagram) (t : RowSt
   rw [youngPermutationModuleBasis_eq_cosetBasis, coe_youngPermutationModuleCosetBasis,
     RowStandardTableau.minimalCosetRepEquiv_apply_coe]
 
+/-- The Dipper–James basis vector of the row-reading tableau is the Young symmetrizer `x_μ`. -/
+theorem coe_youngPermutationModuleBasis_rowSuperstandard (q : Rˣ) (μ : YoungDiagram) :
+    (youngPermutationModuleBasis (R := R) q μ (RowStandardTableau.rowSuperstandard μ) :
+        TypeAHeckeAlgebra R q μ.card) =
+      youngRowSymmetrizer q (shapePartition μ) := by
+  rw [coe_youngPermutationModuleBasis, RowStandardTableau.rowSuperstandard_toTableau,
+    YoungTableau.rowYoungConjugator_rowSuperstandard, Tw_one, one_mul]
+
 /-- Reversal of the Dipper–James basis vector `T_(d(t)) x_μ` is
 `x_μ T_(d(t)⁻¹)`. -/
 @[simp↓]

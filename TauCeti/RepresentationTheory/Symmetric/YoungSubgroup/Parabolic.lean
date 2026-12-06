@@ -52,6 +52,9 @@ and `TauCeti.isMinimalCosetRep_levelParabolicSet_iff`.
   `youngParabolicSet μ` if and only if `d` is strictly increasing on each block of `μ`.
 * `TauCeti.mem_youngParabolicSet_iff_forall_ne`: `i ∈ youngParabolicSet μ` exactly when `i + 1` is
   not a partial sum of the decreasing parts of `μ`.
+* `TauCeti.castLE_image_youngParabolicSet_subset` and
+  `TauCeti.youngParabolicSet_addOne_subset`: adding a box to the last row keeps every generator of
+  the rows, while adding a part `1` adds no new generator.
 
 ## References
 
@@ -121,6 +124,52 @@ theorem youngParabolicSet_ones (n : ℕ) :
   have hi := Equiv.Perm.congr_fun h (strand i)
   rw [transposition_apply_strand, Equiv.Perm.one_apply] at hi
   exact strand_ne_strandSucc i hi.symm
+
+/-- If `p` arises from `p'` by adding a box to the last row (or a new row of length one), the
+generators of the rows of `p'` are generators of the rows of `p`. -/
+theorem castLE_image_youngParabolicSet_subset {n : ℕ} {p : (n + 1).Partition} {p' : n.Partition}
+    {B : List ℕ} {b : ℕ}
+    (hp : p.parts.sort (· ≥ ·) = B ++ [b + 1])
+    (hp' : p'.parts.sort (· ≥ ·) = B ++ if b = 0 then [] else [b]) :
+    Fin.castLE (by omega) '' youngParabolicSet p' ⊆ youngParabolicSet p := by
+  rintro _ ⟨i, hi, rfl⟩
+  rw [mem_youngParabolicSet_iff_forall_ne] at hi ⊢
+  intro k hk
+  have hsum : B.sum + b = n := by
+    have h := Nat.Partition.sum_sort_parts p'
+    rw [hp'] at h
+    split_ifs at h with hb <;> simp_all
+  rw [hp] at hk
+  rcases le_or_gt k B.length with hkB | hkB
+  · apply hi k
+    rw [hp', List.take_append_of_le_length hkB]
+    rwa [List.take_append_of_le_length hkB] at hk
+  · obtain ⟨j, hj⟩ : ∃ j, k - B.length = j + 1 := ⟨k - B.length - 1, by omega⟩
+    rw [List.take_append, List.take_of_length_le hkB.le, List.sum_append, hj] at hk
+    have hi' := i.isLt
+    simp only [List.take_succ_cons, List.take_nil, List.sum_cons, List.sum_nil, add_zero,
+      Fin.val_castLE] at hk
+    omega
+
+/-- Adding a part `1` to `ν` only removes generators: the generators of the rows of the result are
+generators of the rows of `ν`. -/
+theorem youngParabolicSet_addOne_subset {n : ℕ} (ν : n.Partition) :
+    youngParabolicSet ν.addOne ⊆ Fin.castLE (by omega) '' youngParabolicSet ν := by
+  intro i hi
+  rw [mem_youngParabolicSet_iff_forall_ne, Nat.Partition.sort_parts_addOne] at hi
+  have hN := Nat.Partition.sum_sort_parts ν
+  have hin : (i : ℕ) + 1 ≠ n := fun h ↦ hi (ν.parts.sort (· ≥ ·)).length <| by
+    rw [List.take_left, hN, h]
+  have hlt : (i : ℕ) < n - 1 := by
+    have := i.isLt
+    omega
+  refine ⟨⟨i, hlt⟩, ?_, Fin.ext rfl⟩
+  rw [mem_youngParabolicSet_iff_forall_ne]
+  intro k hk
+  rcases le_or_gt k (ν.parts.sort (· ≥ ·)).length with hkN | hkN
+  · exact hi k (by rwa [List.take_append_of_le_length hkN])
+  · rw [List.take_of_length_le hkN.le, hN] at hk
+    exact hin hk.symm
 
 /-- **The Young subgroup of `μ` is the standard parabolic subgroup of `youngParabolicSet μ` in
 `permCoxeterSystem n`.** -/

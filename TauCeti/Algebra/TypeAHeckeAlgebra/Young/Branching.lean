@@ -179,4 +179,32 @@ theorem youngPermutationModuleCornerMap_smul (hc : μ.IsCorner c)
   | add x y _ _ hx hy => simp only [add_smul, map_add, hx, hy]
   | mul x y _ _ hx hy => simp only [mul_smul, map_mul, hx, hy]
 
+/-- **Restoring the last box on Young permutation modules.** For a corner `c` at the end of the
+last row of `μ` and a row-standard tableau `s` of `μ.erase c`, the Dipper–James basis vector
+`T_(d(s⁺)) x_μ` of the tableau `s⁺` with the largest label restored at `c` is
+`T_(d(s)) x_μ`, with `T_(d(s))` read on one more strand. -/
+theorem Tw_rowYoungConjugator_extend_mul (hc : μ.IsCorner c)
+    (hlast : μ.colLen 0 = c.1 + 1) (s : RowStandardTableau (μ.erase c)) :
+    Tw q (permCoxeterSystem μ.card)
+          (rowYoungConjugator (RowStandardTableau.extend hc s).toTableau) *
+        youngRowSymmetrizer q (shapePartition μ) =
+      AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) hc.card_erase
+          (strandIncl R q _ (Tw q (permCoxeterSystem _) (rowYoungConjugator s.toTableau))) *
+        youngRowSymmetrizer q (shapePartition μ) := by
+  -- Both sides are images of Dipper–James basis vectors under the corner embedding.
+  have h := youngPermutationModuleCornerMap_smul q hc
+    (Tw q (permCoxeterSystem _) (rowYoungConjugator s.toTableau))
+    (youngPermutationModuleBasis q (μ.erase c) (RowStandardTableau.rowSuperstandard _))
+  have hb : Tw q (permCoxeterSystem _) (rowYoungConjugator s.toTableau) •
+      youngPermutationModuleBasis q (μ.erase c) (RowStandardTableau.rowSuperstandard _) =
+      youngPermutationModuleBasis (R := R) q (μ.erase c) s := by
+    apply Subtype.ext
+    rw [Submodule.coe_smul, smul_eq_mul, coe_youngPermutationModuleBasis_rowSuperstandard,
+      coe_youngPermutationModuleBasis]
+  rw [hb, youngPermutationModuleCornerMap_basis, youngPermutationModuleCornerMap_basis,
+    RowStandardTableau.extend_rowSuperstandard hc hlast] at h
+  have h' := congrArg Subtype.val h
+  rwa [Submodule.coe_smul, smul_eq_mul, coe_youngPermutationModuleBasis,
+    coe_youngPermutationModuleBasis_rowSuperstandard] at h'
+
 end TauCeti.TypeAHeckeAlgebra

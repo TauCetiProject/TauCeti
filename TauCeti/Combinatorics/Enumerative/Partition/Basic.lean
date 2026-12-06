@@ -30,7 +30,9 @@ zero never occurs as a part, so filtering the parts by positivity keeps them all
 partition (`Nat.Partition.card_parts_le_one_iff`). Finally, `Nat.Partition.sum_sort_parts` and
 `Nat.Partition.sort_parts_injective` say that the decreasingly sorted parts of a partition of `n`
 sum to `n` and determine the partition, and `Nat.Partition.map_add_one_map_sub_one_parts` says that
-lowering every part by one and raising it back recovers the parts.
+lowering every part by one and raising it back recovers the parts. Adding a part `1` to a
+partition of `n` (`Nat.Partition.addOne`) gives a partition of `n + 1` whose sorted parts are
+those of the original followed by `1` (`Nat.Partition.sort_parts_addOne`).
 -/
 
 public section
@@ -172,5 +174,32 @@ theorem map_add_one_map_sub_one_parts {n : ℕ} (μ : n.Partition) :
   rw [Multiset.map_map]
   conv_rhs => rw [← Multiset.map_id μ.parts]
   exact Multiset.map_congr rfl fun i hi => Nat.sub_add_cancel (μ.parts_pos hi)
+
+/-- The partition of `n + 1` obtained from a partition `ν` of `n` by adding a part `1`, that is,
+a new row of length one at the bottom of its Young diagram. -/
+def addOne {n : ℕ} (ν : n.Partition) : (n + 1).Partition where
+  parts := 1 ::ₘ ν.parts
+  parts_pos hi := by
+    rcases Multiset.mem_cons.mp hi with rfl | hi
+    · exact Nat.one_pos
+    · exact ν.parts_pos hi
+  parts_sum := by rw [Multiset.sum_cons, ν.parts_sum, add_comm]
+
+/-- The parts of `addOne ν` are those of `ν` with a part `1` added. -/
+@[simp]
+theorem addOne_parts {n : ℕ} (ν : n.Partition) : (addOne ν).parts = 1 ::ₘ ν.parts :=
+  (rfl)
+
+/-- The sorted parts of `ν` with a part `1` added are those of `ν` followed by `1`. -/
+theorem sort_parts_addOne {n : ℕ} (ν : n.Partition) :
+    (addOne ν).parts.sort (· ≥ ·) = ν.parts.sort (· ≥ ·) ++ [1] := by
+  refine List.Perm.eq_of_pairwise (fun a b _ _ hab hba ↦ le_antisymm hba hab)
+    (Multiset.pairwise_sort _ _) ?_ ?_
+  · rw [List.pairwise_append]
+    refine ⟨Multiset.pairwise_sort _ _, List.pairwise_singleton _ _, fun a ha b hb ↦ ?_⟩
+    rw [List.mem_singleton.mp hb]
+    exact ν.parts_pos ((Multiset.mem_sort _).mp ha)
+  · rw [← Multiset.coe_eq_coe, Multiset.sort_eq, ← Multiset.coe_add, Multiset.sort_eq,
+      Multiset.coe_singleton, addOne_parts, ← Multiset.singleton_add, add_comm]
 
 end Nat.Partition

@@ -89,6 +89,19 @@ theorem murphyFamily_rowSuperstandard (n : ℕ) (p : n.Partition) :
     murphyElement_rowSuperstandard_rowSuperstandard]
   exact cast_youngRowSymmetrizer q _ (shapePartition_ofPartition_parts p)
 
+/-- A standard Murphy element of shape `p` with second tableau the row-reading tableau is
+`T_(d(s)) x_p`. -/
+theorem murphyFamily_rowSuperstandard_right {n : ℕ} (p : n.Partition)
+    (s : StandardYoungTableau (ofPartition p)) :
+    murphyFamily (R := R) q n ⟨p, s, StandardYoungTableau.rowSuperstandard _⟩ =
+      AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) (card_ofPartition p)
+          (Tw q (permCoxeterSystem _) (YoungTableau.rowYoungConjugator s.toRowStandard.toTableau)) *
+        youngRowSymmetrizer q p := by
+  rw [murphyFamily_apply, murphyElement_def, StandardYoungTableau.toRowStandard_rowSuperstandard,
+    RowStandardTableau.rowSuperstandard_toTableau, YoungTableau.rowYoungConjugator_rowSuperstandard,
+    inv_one, Tw_one, mul_one, map_mul,
+    cast_youngRowSymmetrizer q _ (shapePartition_ofPartition_parts p)]
+
 /-- The reversal anti-involution transposes the standard Murphy elements: `m_st* = m_ts`. -/
 @[simp]
 theorem reverse_murphyFamily (n : ℕ) (p : n.Partition)
