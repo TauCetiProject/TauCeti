@@ -454,14 +454,10 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_of_forall_energyFormH1_trans
       (w : W1p mu Omega 2) = -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p mu Omega 2) x⟫_ℝ ∂mu) :
     eLpNorm (W1p.gradient (v : W1p mu Omega 2)) 2 (mu.restrict Omega) ≤
       (ENNReal.ofReal lam)⁻¹ * eLpNorm g 2 (mu.restrict Omega) := by
-  -- The adjoint equation against test functions, in the form `-div (-g)`.
-  have htest (φ : 𝓓(Omega, ℝ)) : energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-      (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-        ∫ x in Omega, ⟪(-g) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-    simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (f := 0)
-      (fun w => by simpa using hv w) φ
+  -- The adjoint equation against test functions is `-div (-g)`.
   have hE := h.transpose.eLpNorm_gradient_two_le_of_mem_w1p0Submodule
-    (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) v.property htest hg.neg
+    (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) v.property
+    (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_of_source_eq_zero hv) hg.neg
   rwa [eLpNorm_neg, div_eq_mul_inv, mul_comm] at hE
 
 /-- **The `W^{1,p}` estimate below `2` from regularity of the adjoint problem above `2`.** Let
@@ -497,15 +493,6 @@ theorem exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose 
       eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
         C * eLpNorm F p (mu.restrict Omega) := by
   have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le hp2
-  -- The adjoint equation against test functions, in the form `-div (-g)`.
-  have htest (v : W1p0 mu Omega 2) (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
-      (hv : ∀ w : W1p0 mu Omega 2, energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-        (w : W1p mu Omega 2) = -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p mu Omega 2) x⟫_ℝ ∂mu)
-      (φ : 𝓓(Omega, ℝ)) : energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-        (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-          ∫ x in Omega, ⟪(-g) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-    simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (f := 0)
-      (fun w => by simpa using hv w) φ
   -- The adjoint estimate: the solution `v ∈ H¹₀(Ω)` of `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` has
   -- `‖∇v‖_{L^q} ≤ C ‖g‖_{L^q}`.
   obtain ⟨C, hC⟩ : ∃ C : ℝ≥0, ∀ (v : W1p0 mu Omega 2) (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
@@ -523,7 +510,8 @@ theorem exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose 
     · -- For `q > 2` this is the assumed regularity of the adjoint problem.
       obtain ⟨C, hC⟩ := hreg hq2
       refine ⟨C, fun v g _ hgq hv => ?_⟩
-      simpa only [eLpNorm_neg] using hC v (-g) v.property (htest v g hv) hgq.neg
+      simpa only [eLpNorm_neg] using hC v (-g) v.property
+        (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_of_source_eq_zero hv) hgq.neg
   exact ⟨C, fun u F hu =>
     eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose h ha hfin hC hu⟩
 
