@@ -193,7 +193,8 @@ theorem Hyperboloid.lorentzForm_self_eq_neg_one (p : hyperboloid E) :
     lorentzForm (p : ℝ × E) p = -1 := by
   rw [lorentzForm_self, (mem_hyperboloid.mp p.property).2]
 
-/-- A vector on the unit hyperboloid has Minkowski square `-1`. -/
+/-- The Minkowski bilinear form evaluated on a unit hyperboloid vector paired with itself
+is `-1`. -/
 theorem Hyperboloid.minkowskiForm_self_eq_neg_one (hv : v ∈ hyperboloid E) :
     minkowskiForm E v v = -1 := by
   rw [minkowskiForm_apply_self]
