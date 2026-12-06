@@ -68,12 +68,18 @@ noncomputable def IsAlgClosed.algHomEquiv : (R →ₐ[R₀] K) ≃ (R →ₐ[R�
     left_inv δ := by
       ext r
       simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_eq]
-      exact Subtype.ext (AlgEquiv.ofInjective_apply _ _ (δ r)).symm
+      refine Subtype.ext ?_
+      have he : ∀ y, (e y : L) = IsScalarTower.toAlgHom R₀ K L y :=
+        AlgEquiv.ofInjective_apply (IsScalarTower.toAlgHom R₀ K L) (algebraMap K L).injective
+      rw [he]
+      exact (AlgHom.coe_codRestrict _ _ _ r).trans (AlgHom.comp_apply _ _ r)
     right_inv γ := by
       ext r
       simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
-      exact congrArg Subtype.val
-        (e.apply_symm_apply (γ.codRestrict (IsScalarTower.toAlgHom R₀ K L).range _ r)) }
+      have he : ∀ y, (e y : L) = IsScalarTower.toAlgHom R₀ K L y :=
+        AlgEquiv.ofInjective_apply (IsScalarTower.toAlgHom R₀ K L) (algebraMap K L).injective
+      rw [← he, e.apply_symm_apply]
+      exact AlgHom.coe_codRestrict _ _ _ r }
 
 @[simp]
 theorem IsAlgClosed.algHomEquiv_apply (δ : R →ₐ[R₀] K) (r : R) :
