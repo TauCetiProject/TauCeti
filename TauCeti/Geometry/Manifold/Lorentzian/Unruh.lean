@@ -138,7 +138,7 @@ noncomputable def timeC (a : ℝ) (τ : ℂ) : ℂ := Complex.sinh (a * τ) / a
 noncomputable def spaceC (a : ℝ) (τ : ℂ) : ℂ := Complex.cosh (a * τ) / a
 
 /-- Scaling a shift of the proper time by `β i` with `a`. -/
-lemma mul_add_mul_I (τ : ℂ) (β : ℝ) :
+private lemma mul_add_mul_I (τ : ℂ) (β : ℝ) :
     (a : ℂ) * (τ + β * I) = a * τ + (a * β : ℝ) * I := by
   push_cast
   ring
