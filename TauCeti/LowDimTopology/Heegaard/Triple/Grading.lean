@@ -38,6 +38,15 @@ a Maslov grading of `(α, β)` is a function `gr` on its generators with
 (`TauCeti.HeegaardTripleRegionSystem.IsAlphaBetaMaslovGrading`), where `e(D) + n_x(D) + n_{x'}(D)`
 is Lipshitz's Maslov index of `D`. The triple data records the regions of the triple, which
 refine those of each of its three diagrams, so these gradings are stated directly in the triple.
+Such a grading is one function on *all* generators of its diagram, so it forces every periodic
+domain `P` of the diagram to have Maslov index `e(P) + 2 n_x(P) = 0` at every generator `x`
+(`TauCeti.HeegaardTripleRegionSystem.IsAlphaBetaMaslovGrading.eulerMeasure_add_two_mul_eq_zero`
+and its counterparts). On a geometric diagram `e(P) + 2 n_x(P)` is the pairing of `c₁(s_z(x))`
+with the class of `P`, so a Maslov grading exists only when every generator of the diagram lies in
+a torsion spin^c structure, and the results below say nothing about a diagram with some
+non-torsion generator. The genus-one push-off triple of
+`TauCeti.LowDimTopology.Heegaard.Triple.PushOff`, whose `(β, γ)` diagram is a diagram of
+`S¹ × S²` with both generators in its torsion spin^c structure, carries such gradings.
 
 The additivity of the Maslov index at the three corners of a triangle domain
 (`TauCeti.HeegaardTripleRegionSystem.IsAlphaBetaDomainBetween.maslovIndex_add` and its two
@@ -120,7 +129,12 @@ variable (T) in
 the triple: a rational grading `gr` of its generators with
 `gr(x) - gr(x') = e(D) + n_x(D) + n_{x'}(D) - 2 n_z(D)` for every domain `D` from `x` to `x'`, where
 `e(D) + n_x(D) + n_{x'}(D)` is Lipshitz's Maslov index of `D` for the region Euler
-characteristics `χ` and `n_z(D)` is the sum of the multiplicities of `D` at the basepoints. -/
+characteristics `χ` and `n_z(D)` is the sum of the multiplicities of `D` at the basepoints.
+
+It constrains every generator, so it can hold only when every periodic domain `P` of `(Σ, α, β)`
+has `e(P) + 2 n_x(P) = 0` at every generator `x`
+(`TauCeti.HeegaardTripleRegionSystem.IsAlphaBetaMaslovGrading.eulerMeasure_add_two_mul_eq_zero`):
+on a geometric diagram, only when every generator lies in a torsion spin^c structure. -/
 structure IsAlphaBetaMaslovGrading (χ : Region → ℤ) (gr : T.alphaBeta.Generator → ℚ) : Prop where
   /-- The grading drops by `e(D) + n_x(D) + n_{x'}(D) - 2 n_z(D)` along every domain `D`. -/
   sub_eq {x x' : T.alphaBeta.Generator} {D : Region → ℤ} (hD : T.IsAlphaBetaDomainBetween x x' D) :
@@ -130,7 +144,12 @@ structure IsAlphaBetaMaslovGrading (χ : Region → ℤ) (gr : T.alphaBeta.Gener
 variable (T) in
 /-- A **Maslov grading** of the Heegaard diagram `(Σ, β, γ)` of the triple, read in the regions of
 the triple: a rational grading `gr` of its generators with
-`gr(y) - gr(y') = e(D) + n_y(D) + n_{y'}(D) - 2 n_z(D)` for every domain `D` from `y` to `y'`. -/
+`gr(y) - gr(y') = e(D) + n_y(D) + n_{y'}(D) - 2 n_z(D)` for every domain `D` from `y` to `y'`.
+
+It constrains every generator, so it can hold only when every periodic domain `P` of `(Σ, β, γ)`
+has `e(P) + 2 n_y(P) = 0` at every generator `y`
+(`TauCeti.HeegaardTripleRegionSystem.IsBetaGammaMaslovGrading.eulerMeasure_add_two_mul_eq_zero`):
+on a geometric diagram, only when every generator lies in a torsion spin^c structure. -/
 structure IsBetaGammaMaslovGrading (χ : Region → ℤ) (gr : T.betaGamma.Generator → ℚ) : Prop where
   /-- The grading drops by `e(D) + n_y(D) + n_{y'}(D) - 2 n_z(D)` along every domain `D`. -/
   sub_eq {y y' : T.betaGamma.Generator} {D : Region → ℤ} (hD : T.IsBetaGammaDomainBetween y y' D) :
@@ -140,7 +159,12 @@ structure IsBetaGammaMaslovGrading (χ : Region → ℤ) (gr : T.betaGamma.Gener
 variable (T) in
 /-- A **Maslov grading** of the Heegaard diagram `(Σ, α, γ)` of the triple, read in the regions of
 the triple: a rational grading `gr` of its generators with
-`gr(w) - gr(w') = e(D) + n_w(D) + n_{w'}(D) - 2 n_z(D)` for every domain `D` from `w` to `w'`. -/
+`gr(w) - gr(w') = e(D) + n_w(D) + n_{w'}(D) - 2 n_z(D)` for every domain `D` from `w` to `w'`.
+
+It constrains every generator, so it can hold only when every periodic domain `P` of `(Σ, α, γ)`
+has `e(P) + 2 n_w(P) = 0` at every generator `w`
+(`TauCeti.HeegaardTripleRegionSystem.IsAlphaGammaMaslovGrading.eulerMeasure_add_two_mul_eq_zero`):
+on a geometric diagram, only when every generator lies in a torsion spin^c structure. -/
 structure IsAlphaGammaMaslovGrading (χ : Region → ℤ) (gr : T.alphaGamma.Generator → ℚ) :
     Prop where
   /-- The grading drops by `e(D) + n_w(D) + n_{w'}(D) - 2 n_z(D)` along every domain `D`. -/
