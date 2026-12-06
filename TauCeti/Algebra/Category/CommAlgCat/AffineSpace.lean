@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSpace
+public import TauCeti.AlgebraicGeometry.FunctorOfPoints.AffineSubfunctor.Basic
 import Mathlib.Data.Fin.Tuple.Basic
 import TauCeti.RingTheory.Ideal.Maps
 
@@ -28,8 +29,11 @@ provide the functorial building blocks for Grothendieck-symbol and point-class c
 
 ## Main results
 
-* `TauCeti.CommAlgCat.mem_unimodular_iff`, `TauCeti.CommAlgCat.affineSpaceSnoc_app_apply`:
-  membership and evaluation lemmas for `unimodular` and `affineSpaceSnoc`.
+* `TauCeti.CommAlgCat.mem_unimodular_iff`,
+  `TauCeti.CommAlgCat.unimodular_obj_eq_openSubfunctor_preimage`,
+  `TauCeti.CommAlgCat.affineSpaceSnoc_app_apply`:
+  membership, open-subfunctor identification, and evaluation lemmas for `unimodular` and
+  `affineSpaceSnoc`.
 * `TauCeti.CommAlgCat.unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc`:
   if either `v ∈ 𝔸^d` or `x ∈ 𝔸^1` is unimodular, then `(v, x) ∈ 𝔸^(d + 1)` is unimodular.
 
@@ -66,6 +70,29 @@ lemma mem_unimodular_iff {ι : Type v} {A : CommAlgCat.{w} k} {v : ι → A} :
     v ∈ (unimodular.{u, v, w} k ι).obj A ↔ Ideal.span (Set.range v) = ⊤ := by
   rfl
 
+/-- Functorial action of `unimodular.toFunctor` evaluates coordinatewise via `f.hom`. -/
+@[simp]
+theorem unimodular_toFunctor_map_apply {ι : Type v} {A B : CommAlgCat.{w} k} (f : A ⟶ B)
+    (v : (unimodular.{u, v, w} k ι).toFunctor.obj A) (i : ι) :
+    (((unimodular.{u, v, w} k ι).toFunctor.map f v).val : ι → B) i =
+      f.hom ((v.val : ι → A) i) :=
+  rfl
+
+/-- In a single universe `u`, the `A`-points of `unimodular` agree with the open subfunctor
+`D((Xᵢ))` of `Spec k[Xᵢ]` pulled back along `affineSpaceFunctorIsoYoneda`. -/
+theorem unimodular_obj_eq_openSubfunctor_preimage (ι : Type u) (A : CommAlgCat.{u} k) :
+    (unimodular.{u, u, u} k ι).obj A =
+      ((openSubfunctor (CommAlgCat.of k (MvPolynomial ι k))
+          (Ideal.span (Set.range (MvPolynomial.X : ι → MvPolynomial ι k)))).preimage
+        (affineSpaceFunctorIsoYoneda k ι).hom).obj (Opposite.op (Opposite.op A)) := by
+  ext v
+  simp only [Subfunctor.preimage_obj, Set.mem_preimage, affineSpaceFunctorIsoYoneda_hom_app_apply]
+  rw [mem_openSubfunctor_iff, Ideal.map_span, ← Set.range_comp]
+  have hcomp : (CommAlgCat.ofHom (MvPolynomial.aeval (R := k) v)).hom ∘ MvPolynomial.X = v :=
+    funext (MvPolynomial.aeval_X v)
+  rw [hcomp]
+  rfl
+
 /-- The natural transformation `𝔸^d × 𝔸^1 ⟶ 𝔸^(d + 1)` appending a last coordinate. -/
 def affineSpaceSnoc (d : ℕ) :
     (opOp (CommAlgCat.{w} k) ⋙ affineSpaceFunctor.{u, 0, w} k (Fin d)) ⊗
@@ -99,10 +126,8 @@ lemma unimodular_preimage_fst_sup_unimodular_preimage_snd_le_preimage_snoc (d : 
   -- `Prod.fst`/`Prod.snd`.
   have hsnoc {A : Type w} [CommRing A] (v : Fin d → A) (a : A)
       (h : Ideal.span (Set.range v) = ⊤ ∨ Ideal.span {a} = ⊤) :
-      Ideal.span (Set.range (Fin.snoc v a)) = ⊤ :=
-    h.elim
-      (eq_top_mono <| Ideal.span_mono <| by simp [Fin.range_snoc, Set.subset_insert])
-      (eq_top_mono <| Ideal.span_mono <| by simp [Fin.range_snoc])
+      Ideal.span (Set.range (Fin.snoc v a)) = ⊤ := by
+    rcases h with hv | ha <;> simp [Fin.range_snoc, Ideal.span_insert, *]
   rintro A ⟨v, x⟩ h
   dsimp only [Functor.comp_obj, opOp_obj, affineSpaceFunctor] at v x
   simp only [Subfunctor.preimage_obj, Set.mem_preimage]
