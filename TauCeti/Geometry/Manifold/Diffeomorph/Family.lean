@@ -53,8 +53,9 @@ source manifolds to apply the inverse function theorem at every point of `P × M
   where the fibre differential is invertible.
 * `TauCeti.isLocalDiffeomorph_fst_prodMk`: if `φ` is `C^n` and every slice `x ↦ φ (p, x)` has
   invertible differentials, then `(p, x) ↦ (p, φ (p, x))` is a `C^n` local diffeomorphism.
-* `TauCeti.eventually_injective_of_isLocalDiffeomorphAt_fst_prodMk`: injectivity out of a compact
-  space persists near a slice where `(p, x) ↦ (p, φ (p, x))` is a local diffeomorphism.
+* `TauCeti.eventually_injective_of_injOn_fst_prodMk`: injectivity out of a compact space
+  persists near a slice where `φ` is continuous and `(p, x) ↦ (p, φ (p, x))` is locally
+  injective.
 * `TauCeti.eventually_exists_diffeomorph_coe_eq`: over a compact finite-dimensional source, the
   slices near a diffeomorphic slice are diffeomorphisms.
 * `Diffeomorph.contMDiff_symm_family`: the inverses of a jointly `C^n` family of diffeomorphisms
@@ -145,19 +146,15 @@ section Compact
 
 open Filter Function Set Topology
 
-omit [CompleteSpace E] [CompleteSpace E'] [IsManifold I' n P] [IsManifold I n M]
-  [IsManifold J n N] [BoundarylessManifold I' P] [BoundarylessManifold I M] in
 /-- **Injectivity persists in families out of a compact space.** Let `φ : P × M → N`, with `M`
-compact and `N` Hausdorff, be such that `(p, x) ↦ (p, φ (p, x))` is a local diffeomorphism at
-every point of `{p₀} × M`. If the slice `x ↦ φ (p₀, x)` is injective, then so is every slice
-`x ↦ φ (p, x)` for `p` near `p₀`. -/
-theorem eventually_injective_of_isLocalDiffeomorphAt_fst_prodMk [CompactSpace M] [T2Space N]
-    {φ : P × M → N} {p₀ : P}
-    (hG : ∀ x, IsLocalDiffeomorphAt (I'.prod I) (I'.prod J) n (fun z : P × M ↦ (z.1, φ z)) (p₀, x))
+compact and `N` Hausdorff, be continuous at every point of `{p₀} × M`, and let
+`(p, x) ↦ (p, φ (p, x))` be injective on a neighbourhood of every such point. If the slice
+`x ↦ φ (p₀, x)` is injective, then so is every slice `x ↦ φ (p, x)` for `p` near `p₀`. -/
+theorem eventually_injective_of_injOn_fst_prodMk [CompactSpace M] [T2Space N]
+    {φ : P × M → N} {p₀ : P} (hφc : ∀ x, ContinuousAt φ (p₀, x))
+    (hloc : ∀ x, ∃ t ∈ 𝓝 (p₀, x), InjOn (fun z : P × M ↦ (z.1, φ z)) t)
     (hinj : Injective fun x ↦ φ (p₀, x)) :
     ∀ᶠ p in 𝓝 p₀, Injective fun x ↦ φ (p, x) := by
-  have hφc (x : M) : ContinuousAt φ (p₀, x) :=
-    continuous_snd.continuousAt.comp (hG x).contMDiffAt.continuousAt
   -- Near the diagonal of `M × M` use local injectivity of `(p, x) ↦ (p, φ (p, x))`; away from it
   -- use continuity, since the base slice separates the two points. Then use compactness.
   have h : ∀ᶠ p in 𝓝 p₀, ∀ z ∈ (univ : Set (M × M)), φ (p, z.1) = φ (p, z.2) → z.1 = z.2 :=
@@ -168,7 +165,7 @@ theorem eventually_injective_of_isLocalDiffeomorphAt_fst_prodMk [CompactSpace M]
         (continuous_fst.prodMk (continuous_snd.comp continuous_snd)).tendsto (p₀, (x, y))
       by_cases hxy : x = y
       · subst hxy
-        obtain ⟨t, ht, htinj⟩ := (hG x).exists_mem_nhds_injOn
+        obtain ⟨t, ht, htinj⟩ := hloc x
         filter_upwards [h₁ ht, h₂ ht] with q hq₁ hq₂ heq
         exact congrArg Prod.snd (htinj hq₁ hq₂ (Prod.ext rfl heq))
       · have hne : (φ (p₀, x), φ (p₀, y)) ∈ (diagonal N)ᶜ := hinj.ne hxy
@@ -220,8 +217,11 @@ theorem eventually_exists_diffeomorph_coe_eq {φ : P × M → N} {s : Set (P × 
     eventually_forall_injective_mfderiv (F := curry φ)
       (fun x ↦ (uncurry_curry φ).symm ▸ (hφ.contMDiffAt (hs.mem_nhds (hs₀ x)))) hn
       fun x ↦ (hinv₀ x).injective
-  filter_upwards [eventually_injective_of_isLocalDiffeomorphAt_fst_prodMk hG
-    (hslice₀ ▸ f₀.injective), hrange, hsub, hinj] with p hpi hpr hps hpinj
+  have hpinj₀ : ∀ᶠ p in 𝓝 p₀, Injective fun x ↦ φ (p, x) :=
+    eventually_injective_of_injOn_fst_prodMk
+      (fun x ↦ continuous_snd.continuousAt.comp (hG x).contMDiffAt.continuousAt)
+      (fun x ↦ (hG x).exists_mem_nhds_injOn) (hslice₀ ▸ f₀.injective)
+  filter_upwards [hpinj₀, hrange, hsub, hinj] with p hpi hpr hps hpinj
   -- Each slice has injective differential between spaces of the same finite dimension.
   have hloc : IsLocalDiffeomorph I J n fun x ↦ φ (p, x) := fun x ↦ by
     let e₀ := (f₀.isLocalDiffeomorph x).mfderivToContinuousLinearEquiv hn0

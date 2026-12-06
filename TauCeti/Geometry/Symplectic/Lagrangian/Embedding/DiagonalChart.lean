@@ -112,7 +112,9 @@ theorem mpullback_snd_sub_mpullback_fst_symm_section
   refine Eq.trans ?_ (h.trans (CotangentBundle.mpullback_symplecticForm α))
   rw [SmoothTwoForm.twistedProd_def, map_neg, map_sub, SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_mpullback, neg_sub]
-  rfl
+  -- Both sides pull `σ` back along the same maps, written as composites on the right.
+  exact congrArg₂ (· - ·) (SmoothForm.mpullback_congr _ _ (funext fun _ ↦ rfl) σ)
+    (SmoothForm.mpullback_congr _ _ (funext fun _ ↦ rfl) σ)
 
 variable {EP HP P : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [CompleteSpace EP]
   [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
@@ -158,8 +160,7 @@ private theorem eventually_exists_diffeomorph_eq_comp_symm_section [CompactSpace
     rw [heq]
     exact (hpr.comp (contMDiff_subtypeVal.comp (φ.symm.contMDiff.comp hc))).contMDiffAt
   have hΦ₀ (x : M) : Φ (p₀, x) = Diffeomorph.refl I M ∞ x := by
-    simp only [Φ, dite_eq_left (hSV₀ x), hsymm₀, hpr₀]
-    rfl
+    simp only [Φ, dite_eq_left (hSV₀ x), hsymm₀, hpr₀, Diffeomorph.coe_refl, id_eq]
   -- Near `p₀`, the whole graph lies in `V`.
   have hV : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ (univ : Set M), S (p, x) ∈ V :=
     isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦
