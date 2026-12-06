@@ -212,14 +212,20 @@ theorem rank_greedySpace_le (g : ℕ → V) (n : ℕ) : Module.rank ℝ (greedyS
 theorem greedyError_nonneg (K : Set V) (g : ℕ → V) (n : ℕ) : 0 ≤ greedyError K g n :=
   Real.iSup_nonneg fun _ ↦ infDist_nonneg
 
+/-- For a bounded set `K`, the distance of a point of `K` to a subspace `W` is at most the
+worst-case distance `⨆ v ∈ K, infDist v W`. -/
+theorem infDist_le_iSup_infDist {K : Set V} (hK : Bornology.IsBounded K) {v : V} (hv : v ∈ K)
+    (W : Submodule ℝ V) : infDist v (W : Set V) ≤ ⨆ w : K, infDist (w : V) (W : Set V) := by
+  obtain ⟨C, hC⟩ := hK.exists_norm_le
+  refine le_ciSup (f := fun w : K ↦ infDist (w : V) (W : Set V)) ⟨C, ?_⟩ ⟨v, hv⟩
+  rintro _ ⟨w, rfl⟩
+  exact (Submodule.infDist_le_norm _ _).trans (hC w w.prop)
+
 /-- The distance of a point of a bounded set to the greedy space is at most the greedy error. -/
 theorem infDist_le_greedyError {K : Set V} (hK : Bornology.IsBounded K) {v : V}
     (hv : v ∈ K) (g : ℕ → V) (n : ℕ) :
-    infDist v (greedySpace g n : Set V) ≤ greedyError K g n := by
-  obtain ⟨C, hC⟩ := hK.exists_norm_le
-  refine le_ciSup (f := fun v : K ↦ infDist (v : V) (greedySpace g n : Set V)) ⟨C, ?_⟩ ⟨v, hv⟩
-  rintro _ ⟨w, rfl⟩
-  exact (Submodule.infDist_le_norm _ _).trans (hC w w.prop)
+    infDist v (greedySpace g n : Set V) ≤ greedyError K g n :=
+  infDist_le_iSup_infDist hK hv _
 
 /-- A nonnegative pointwise bound on distances to the greedy space bounds the greedy error. -/
 theorem greedyError_le {K : Set V} {g : ℕ → V} {n : ℕ} {c : ℝ} (hc : 0 ≤ c)
