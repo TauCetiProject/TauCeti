@@ -240,7 +240,8 @@ namespace WittVector
 variable (p) {k : Type*} [CommRing k] [CharP k p] [PerfectRing k p]
 
 /-- The reduction modulo `𝔡(S)` of a ring homomorphism `g : 𝕎 k →+* S` into a `p`-adically
-complete ring `S`, factoring through `WittVector.constantCoeff : 𝕎 k →+* k`. -/
+complete ring `S` (using `span_natCast_le_factorialDvdPowIdeal` for `p ∈ 𝔡(S)`), factoring through
+`WittVector.constantCoeff : 𝕎 k →+* k`. -/
 noncomputable def factorialDvdPowReduction (g : _root_.WittVector p k →+* S) :
     k →+* S ⧸ factorialDvdPowIdeal S :=
   residueHom (span_natCast_le_factorialDvdPowIdeal S p (Ideal.mem_span_singleton_self _)) g

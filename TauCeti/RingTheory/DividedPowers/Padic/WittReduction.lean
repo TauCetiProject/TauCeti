@@ -158,7 +158,6 @@ theorem mk_factorialDvdPowReductionAlgHomEquiv_symm_teichmuller
 `T₀ →ₐ[𝕎 B] S` correspond bijectively to `B`-algebra homomorphisms `b →ₐ[B] S ⧸ 𝔡(S)`. -/
 def factorialDvdPowReductionAlgHomEquivOfCompletion {T₀ : Type*} [CommRing T₀]
     [Algebra (_root_.WittVector p B) T₀]
-    [IsAdicComplete (Ideal.span {(p : _root_.WittVector p B)}) S]
     (hmap : algebraMap (_root_.WittVector p B) (_root_.WittVector p b) =
       _root_.WittVector.map (algebraMap B b))
     (hB : algebraMap B (S ⧸ factorialDvdPowIdeal S) =
@@ -167,6 +166,10 @@ def factorialDvdPowReductionAlgHomEquivOfCompletion {T₀ : Type*} [CommRing T�
     (hκ : Function.Bijective
       (AdicCompletion.map (Ideal.span {(p : _root_.WittVector p B)}) κ.toLinearMap)) :
     (T₀ →ₐ[_root_.WittVector p B] S) ≃ (b →ₐ[B] S ⧸ factorialDvdPowIdeal S) :=
+  have : IsAdicComplete (Ideal.span {(p : _root_.WittVector p B)}) S := by
+    rw [← IsAdicComplete.map_algebraMap_iff (S := S), Ideal.map_span, Set.image_singleton,
+      map_natCast]
+    infer_instance
   (Equiv.ofBijective _ (AdicCompletion.bijective_algHom_comp_of_map_bijective hκ)).symm.trans
     (factorialDvdPowReductionAlgHomEquiv p hmap hB)
 
@@ -175,7 +178,6 @@ to `𝕎 b →ₐ[𝕎 B] S` and precomposes with `κ : T₀ →ₐ[𝕎 B] 𝕎
 @[simp]
 theorem factorialDvdPowReductionAlgHomEquivOfCompletion_symm_apply {T₀ : Type*} [CommRing T₀]
     [Algebra (_root_.WittVector p B) T₀]
-    [IsAdicComplete (Ideal.span {(p : _root_.WittVector p B)}) S]
     (hmap : algebraMap (_root_.WittVector p B) (_root_.WittVector p b) =
       _root_.WittVector.map (algebraMap B b))
     (hB : algebraMap B (S ⧸ factorialDvdPowIdeal S) =
@@ -193,7 +195,6 @@ theorem factorialDvdPowReductionAlgHomEquivOfCompletion_symm_apply {T₀ : Type*
 @[simp]
 theorem factorialDvdPowReductionAlgHomEquivOfCompletion_comp {T₀ : Type*} [CommRing T₀]
     [Algebra (_root_.WittVector p B) T₀]
-    [IsAdicComplete (Ideal.span {(p : _root_.WittVector p B)}) S]
     (hmap : algebraMap (_root_.WittVector p B) (_root_.WittVector p b) =
       _root_.WittVector.map (algebraMap B b))
     (hB : algebraMap B (S ⧸ factorialDvdPowIdeal S) =

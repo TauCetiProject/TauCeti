@@ -277,6 +277,7 @@ theorem residueHom_comp_constantCoeff (hpI : (p : A) ∈ I) (f : 𝕎 k →+* A)
 omit [IsAdicComplete I A] in
 /-- Evaluating `residueHom hpI f` on `x : k` agrees with applying `f` to the Teichmüller
 representative `[x]` and reducing modulo `I`. -/
+@[simp]
 theorem residueHom_apply (hpI : (p : A) ∈ I) (f : 𝕎 k →+* A) (x : k) :
     residueHom hpI f x = Ideal.Quotient.mk I (f (teichmuller p x)) := by
   have hx : constantCoeff (teichmuller p x) = x := by
