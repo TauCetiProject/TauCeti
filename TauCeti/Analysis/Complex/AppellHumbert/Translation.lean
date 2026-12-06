@@ -191,6 +191,12 @@ theorem riemannForm_ofAddChar (ψ : AddChar L Circle) : (ofAddChar ψ).riemannFo
   ext u v
   simp [riemannForm_apply]
 
+/-- Twisting an Appell–Humbert datum by a unitary character does not change its Riemann form. -/
+@[simp high]
+theorem riemannForm_add_ofAddChar (D : AppellHumbertData L) (ψ : AddChar L Circle) :
+    (D + ofAddChar ψ).riemannForm = D.riemannForm :=
+  (D + ofAddChar ψ).riemannForm_eq_of_form_eq (form_add_ofAddChar D ψ)
+
 /-- The datum of the trivial character is the zero datum. -/
 @[simp]
 theorem ofAddChar_one : ofAddChar (1 : AddChar L Circle) = 0 :=
@@ -233,6 +239,11 @@ theorem riemannChar_add (a b : V) : D.riemannChar (a + b) = D.riemannChar a * D.
 theorem riemannChar_neg (a : V) : D.riemannChar (-a) = (D.riemannChar a)⁻¹ := by
   ext l
   simp [mul_neg, Circle.exp_neg]
+
+/-- The Riemann character of a lattice vector `a ∈ L` is trivial on `L`. -/
+theorem riemannChar_apply_eq_one_of_mem {a : V} (ha : a ∈ L) (l : L) :
+    D.riemannChar a l = 1 :=
+  D.circleExp_two_pi_mul_riemannForm_eq_one ⟨a, ha⟩ l
 
 /-- The Riemann character of `n • D` at `a` is the Riemann character of `D` at `n • a`. -/
 @[simp]
@@ -314,6 +325,15 @@ evaluated at `-z`. -/
 theorem twistedTranslate_neg_comp_neg (a : V) (f : V → ℂ) (z : V) :
     D.twistedTranslate (-a) (fun w ↦ f (-w)) z = D.twistedTranslate a f (-z) := by
   simp [add_comm]
+
+/-- The twisted translate of `f` by `u + u` takes the value `f u` at `-u`. -/
+theorem twistedTranslate_add_self_apply_neg (f : V → ℂ) (u : V) :
+    D.twistedTranslate (u + u) f (-u) = f u := by
+  simp only [twistedTranslate_apply, neg_add_cancel_left]
+  have h0 : -(D.form (u + u) (-u) + D.form (u + u) (u + u) / 2) = 0 := by
+    simp only [map_add, map_neg, add_apply]
+    ring
+  rw [h0, exp_zero, one_mul]
 
 /-- **The Heisenberg commutation relation**: two twisted translations commute up to the phase
 `exp (2πi E (v, u))`. -/
