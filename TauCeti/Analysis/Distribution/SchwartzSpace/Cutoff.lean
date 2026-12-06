@@ -11,12 +11,11 @@ public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.Analysis.Calculus.BumpFunction.LatticePartition
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
-import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Calculus.ContDiff.Scaling
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Cutoff
+import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
@@ -443,12 +442,8 @@ theorem integrable_fourierInv : MeasureTheory.Integrable (𝓕⁻ (fun ξ ↦ (�
 
 /-- The inverse Fourier transform `𝓕⁻ φ` of a bump function has integral `φ 0 = 1`. -/
 theorem integral_fourierInv : ∫ x, 𝓕⁻ (fun ξ ↦ (φ ξ : ℂ)) x = 1 := by
-  -- `∫ 𝓕⁻ φ = 𝓕 (𝓕⁻ φ) 0 = φ 0`.
-  have h0 : (𝓕 (𝓕⁻ (φ.lowPassSchwartz one_ne_zero)) : 𝓢(E, ℂ)) = φ.lowPassSchwartz one_ne_zero :=
-    FourierTransform.fourier_fourierInv_eq _
-  have h := congrArg (fun g : 𝓢(E, ℂ) ↦ g 0) h0
-  simp only [SchwartzMap.fourier_coe, Real.fourier_apply_zero] at h
-  rw [fourierInv_eq_lowPassSchwartz_one, h, lowPassSchwartz_apply]
+  rw [fourierInv_eq_lowPassSchwartz_one, SchwartzMap.integral_fourierInv_eq_apply_zero,
+    lowPassSchwartz_apply]
   simp [φ.one_of_mem_closedBall (Metric.mem_closedBall_self φ.rIn_pos.le)]
 
 end FourierKernel

@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
-import TauCeti.Analysis.Fourier.Continuous
 
 /-!
 # Fourier kernels of the Littlewood–Paley cutoffs
@@ -34,8 +33,9 @@ block bounds, the commutator estimate and the Besov estimates.
   totalized Bochner integrals with weight `‖x‖ ^ s` scale by `2^{-js}`. They are finite moments
   when the weighted kernel norm is integrable, and zero by convention otherwise.
 * `ContDiffBump.integral_fourierInv_inhomogeneousLittlewoodPaley_succ_smul_apply_eq_zero`: the
-  kernels have vanishing polynomial moments in the completion of the target space, since
-  `ψ_{j+1}` vanishes near the origin.
+  kernels have vanishing polynomial moments in any complex Banach space, since `ψ_{j+1}`
+  vanishes near the origin. For an incomplete target, compose the polynomial with the
+  embedding into its completion to obtain the same cancellation there.
 * `exists_integrable_and_integral_norm_rpow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_le`,
   in the namespace `ContDiffBump`: the moments of real order `α ≥ 0` of the kernels `𝓕⁻ ψⱼ` are
   `O(2^{-jα})`.
@@ -131,15 +131,16 @@ theorem integral_norm_pow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ 
     φ.integral_norm_rpow_mul_norm_fourierInv_inhomogeneousLittlewoodPaley_succ k j
 
 /-- **The dyadic kernels have vanishing moments.** Since `ψ_{j+1}` vanishes near the origin, the
-kernel `𝓕⁻ ψ_{j+1}` annihilates the diagonal of every continuous multilinear map `A` after
-embedding its values in the completion of the target space. -/
+kernel `𝓕⁻ ψ_{j+1}` annihilates the diagonal of a continuous multilinear map into a complex
+Banach space. The integral in an incomplete target is zero by convention. Applying the theorem
+to `UniformSpace.Completion.toComplL.compContinuousMultilinearMap A` gives the vanishing
+moment in the completion. -/
 theorem integral_fourierInv_inhomogeneousLittlewoodPaley_succ_smul_apply_eq_zero (j : ℕ) {n : ℕ}
     (A : E [×n]→L[ℝ] F) :
     ∫ y, 𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley (j + 1) ξ : ℂ)) y •
-      (A (fun _ ↦ y) : UniformSpace.Completion F) = 0 := by
+      A (fun _ ↦ y) = 0 := by
   rw [← φ.coe_inhomogeneousLittlewoodPaleySchwartz, ← SchwartzMap.fourierInv_coe]
-  refine SchwartzMap.integral_smul_apply_eq_zero_of_iteratedFDeriv_fourier_eq_zero _ ?_
-    ((UniformSpace.Completion.toComplL : F →L[ℝ] _).compContinuousMultilinearMap A)
+  refine SchwartzMap.integral_smul_apply_eq_zero_of_iteratedFDeriv_fourier_eq_zero _ ?_ A
   have h0 : (𝓕 ⇑(𝓕⁻ (φ.inhomogeneousLittlewoodPaleySchwartz (j + 1)) : 𝓢(E, ℂ))) =ᶠ[𝓝 0] 0 := by
     rw [← SchwartzMap.fourier_coe, FourierTransform.fourier_fourierInv_eq]
     filter_upwards [Metric.closedBall_mem_nhds (0 : E) (mul_pos (pow_pos two_pos j) φ.rIn_pos)]
@@ -242,12 +243,9 @@ origin, so its kernel `𝓕⁻ ψⱼ` has integral `ψⱼ 0 = 0`: the blocks `Δ
 constants. -/
 theorem integral_fourierInv_inhomogeneousLittlewoodPaley_succ (j : ℕ) :
     ∫ x, 𝓕⁻ (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley (j + 1) ξ : ℂ)) x = 0 := by
-  set σ : 𝓢(E, ℂ) := φ.inhomogeneousLittlewoodPaleySchwartz (j + 1) with hσ
-  -- The integral of `𝓕⁻ σ` is the value at `0` of its Fourier transform `𝓕 (𝓕⁻ σ) = σ`.
-  have h0 : (𝓕 (𝓕⁻ σ : 𝓢(E, ℂ)) : 𝓢(E, ℂ)) 0 = σ 0 := by rw [fourier_fourierInv_eq]
-  simp only [SchwartzMap.fourier_coe, Real.fourier_apply_zero, SchwartzMap.fourierInv_coe, hσ,
-    φ.coe_inhomogeneousLittlewoodPaleySchwartz] at h0
-  rw [h0, φ.inhomogeneousLittlewoodPaley_succ_apply]
+  rw [← φ.coe_fourierInv_inhomogeneousLittlewoodPaleySchwartz,
+    SchwartzMap.integral_fourierInv_eq_apply_zero, inhomogeneousLittlewoodPaleySchwartz_apply,
+    φ.inhomogeneousLittlewoodPaley_succ_apply]
   simp
 
 /-- The kernels `𝓕⁻ ψⱼ` are even, since the symbols `ψⱼ` are. -/
