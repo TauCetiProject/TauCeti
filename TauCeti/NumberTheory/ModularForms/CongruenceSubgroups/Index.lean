@@ -42,6 +42,8 @@ The prime-power calculation is ported from Chris Birkbeck's AINTLIB file
 * `CongruenceSubgroup.Gamma0_index_eq_prod_factorization` and
   `CongruenceSubgroup.Gamma0_index_mul_prod_primeFactors`: `[SL₂(ℤ) : Γ₀(N)]` is
   `∏_{pᵏ ∥ N} p^(k-1) (p + 1) = N ∏_{p ∣ N} (1 + 1/p)` for `N ≠ 0`.
+* `CongruenceSubgroup.Gamma0_index_eq_mul_prod_one_add_inv`: the same product with reciprocals in
+  any field of characteristic zero.
 
 ## References
 
@@ -307,5 +309,17 @@ theorem Gamma0_index_mul_prod_primeFactors {N : ℕ} :
   refine Finsupp.prod_congr (M := ℕ) (N := ℕ) fun p hp ↦ ?_
   rw [Finsupp.mem_support_iff, ← pos_iff_ne_zero] at hp
   rw [mul_right_comm, ← pow_succ, Nat.sub_add_cancel hp]
+
+/-- The index of `Γ₀(N)` equals `N ∏_{p ∣ N} (1 + 1/p)` in any field of characteristic zero. -/
+theorem Gamma0_index_eq_mul_prod_one_add_inv (N : ℕ) {K : Type*} [Field K] [CharZero K] :
+    ((Gamma0 N).index : K) = N * ∏ p ∈ N.primeFactors, (1 + (p : K)⁻¹) := by
+  have hp0 {p : ℕ} (hp : p ∈ N.primeFactors) : (p : K) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
+  have hprod : (∏ p ∈ N.primeFactors, (p : K)) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun _ ↦ hp0
+  have h := congrArg (Nat.cast (R := K)) (Gamma0_index_mul_prod_primeFactors (N := N))
+  push_cast at h
+  rw [eq_div_of_mul_eq hprod h, mul_div_assoc, ← Finset.prod_div_distrib]
+  refine congrArg _ (Finset.prod_congr rfl fun p hp ↦ ?_)
+  field_simp [hp0 hp]
 
 end CongruenceSubgroup
