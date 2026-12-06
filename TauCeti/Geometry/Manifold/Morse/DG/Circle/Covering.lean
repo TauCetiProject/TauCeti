@@ -142,9 +142,9 @@ private noncomputable def homologyTransportIso (n : ℤ) :
   haveI := (hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc
     S).quasiIso_twistedCochainComplexMap _ _
       (isQuasiIso_transportLocalSystemHom (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀)
-  asIso (HomologicalComplex.homologyMap
+  isoOfQuasiIsoAt
     ((hX.barraudCorneaCocycle isMorse_circleCos hdense hθ hc S).twistedCochainComplexMap _ _
-      (transportLocalSystemHom (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀)) n)
+      (transportLocalSystemHom (R := R) (hp.isTransitive hp.mooreLiftingFunction) y₀)) n
 
 /-- `homologyTransportIso` sends the class of a cycle to the class of the transported cycle. -/
 private theorem homologyTransportIso_hom_homologyπ (n : ℤ)
@@ -167,7 +167,7 @@ private theorem homologyTransportIso_hom_homologyπ (n : ℤ)
           z) := by
   let := (hp.isTransitive hp.mooreLiftingFunction).mulAction y₀
   let := (hp.isTransitive hp.mooreLiftingFunction).continuousSMul y₀
-  rw [homologyTransportIso, asIso_hom, ← ConcreteCategory.comp_apply,
+  rw [homologyTransportIso, isoOfQuasiIsoAt_hom, ← ConcreteCategory.comp_apply,
     HomologicalComplex.homologyπ_naturality, ConcreteCategory.comp_apply]
 
 include hp hmax hmin in
