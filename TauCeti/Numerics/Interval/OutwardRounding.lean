@@ -11,32 +11,35 @@ public import Mathlib.Order.Interval.Basic
 /-!
 # Outward rounding of intervals
 
-Floating-point interval arithmetic replaces the exact result of each interval operation by the
-smallest interval with endpoints in the format that contains it: the lower endpoint is rounded
-down and the upper endpoint up. For a set `S` of reals and directed roundings `rd`, `ru` with
-values in `EReal`, the outward rounding `outward rd ru S` is the set of reals `z` with
-`rd s ≤ z ≤ ru t` for some `s, t ∈ S`. For an interval `[a, b]` and monotone roundings it is the
-set of reals between `rd a` and `ru b`; when `ru b = ⊤` (overflow) it is unbounded, which
-records the overflow without a junk value.
+Floating-point interval arithmetic replaces the exact result of each interval operation by an
+enclosing interval whose endpoints are obtained by rounding the lower endpoint down and the upper
+endpoint up. For a set `S` of reals and roundings `rd`, `ru` with values in `EReal`, the outward
+rounding `outward rd ru S` is the set of reals `z` with `rd s ≤ z ≤ ru t` for some `s, t ∈ S`.
+For a nonempty interval `[a, b]` (that is, `a ≤ b`) and roundings monotone on it, it is the set of
+reals between `rd a` and `ru b`.
 
-For the directed roundings of a floating-point format, an interval within `[-Ω, Ω]` rounds to the
-interval `[RD a, RU b]`, which is the least interval with endpoints in the format containing
-`[a, b]` (`FloatingPointFormat.outward_isLeast`). An interval reaching beyond `[-Ω, Ω]` rounds to
-an unbounded set, and no interval with endpoints in the format contains it.
+For the directed roundings of a floating-point format, a nonempty interval `[a, b]` within
+`[-Ω, Ω]` rounds to the interval `[RD a, RU b]` with endpoints in the format, the least interval
+with endpoints in the format containing `[a, b]` (`FloatingPointFormat.outward_isLeast`). If
+`[a, b]` reaches beyond `[-Ω, Ω]`, then `RD a = ⊥` or `RU b = ⊤`: the outward rounding is an
+unbounded set of reals, which records the overflow without a junk value, and no interval with
+endpoints in the format contains `[a, b]`.
 
 ## Main definitions
 
-* `TauCeti.outward rd ru S`: the outward rounding of a set of reals.
+* `TauCeti.outward rd ru S`: the outward rounding of a set of reals, with `outward_def` and
+  `mem_outward_iff`.
 
 ## Main results
 
 * `TauCeti.subset_outward`, `TauCeti.outward_mono`: a set lies in its outward rounding for
   faithful roundings, and outward rounding is monotone.
-* `TauCeti.outward_Icc`: for monotone roundings, `[a, b]` rounds to the reals between `rd a` and
-  `ru b`.
-* `TauCeti.FloatingPointFormat.outward_isLeast`: for an interval within `[-Ω, Ω]`, the outward
-  rounding is the interval `[RD a, RU b]`, the least interval with endpoints in the format
-  containing the given one.
+* `TauCeti.outward_singleton`: a constant `c` rounds to the reals between `rd c` and `ru c`.
+* `TauCeti.outward_Icc`: for `a ≤ b` and roundings monotone on `[a, b]`, `[a, b]` rounds to the
+  reals between `rd a` and `ru b`.
+* `TauCeti.FloatingPointFormat.outward_isLeast`: for a nonempty interval `[a, b]` within
+  `[-Ω, Ω]`, the outward rounding is the interval `[RD a, RU b]`, the least interval with
+  endpoints in the format containing `[a, b]`.
 
 ## References
 
@@ -57,14 +60,21 @@ noncomputable section
 namespace TauCeti
 
 /-- The outward rounding of a set `S` of reals by the roundings `rd` and `ru`: the reals `z` with
-`rd s ≤ z ≤ ru t` for some `s, t ∈ S`. For an interval `[a, b]` and monotone roundings it is the
-set of reals between `rd a` and `ru b` (`outward_Icc`), unbounded when a rounding overflows. -/
+`rd s ≤ z ≤ ru t` for some `s, t ∈ S`. For a nonempty interval `[a, b]` (`a ≤ b`) and roundings
+monotone on it, it is the set of reals between `rd a` and `ru b` (`outward_Icc`); for the
+directed roundings of a format it is unbounded when `RD a = ⊥` or `RU b = ⊤` (overflow). -/
 def outward (rd ru : ℝ → EReal) (S : Set ℝ) : Set ℝ :=
   {z | ∃ s ∈ S, ∃ t ∈ S, rd s ≤ (z : EReal) ∧ (z : EReal) ≤ ru t}
 
 variable {rd ru : ℝ → EReal} {S T : Set ℝ}
 
+/-- Unfolding `outward` as a set. -/
+theorem outward_def (rd ru : ℝ → EReal) (S : Set ℝ) :
+    outward rd ru S = {z : ℝ | ∃ s ∈ S, ∃ t ∈ S, rd s ≤ (z : EReal) ∧ (z : EReal) ≤ ru t} :=
+  (rfl)
+
 /-- Membership in the outward rounding. -/
+@[simp, grind =]
 theorem mem_outward_iff {z : ℝ} :
     z ∈ outward rd ru S ↔ ∃ s ∈ S, ∃ t ∈ S, rd s ≤ (z : EReal) ∧ (z : EReal) ≤ ru t :=
   Iff.rfl
@@ -73,24 +83,34 @@ theorem mem_outward_iff {z : ℝ} :
 @[simp]
 theorem outward_empty : outward rd ru ∅ = ∅ := by
   ext z
-  simp [mem_outward_iff]
+  simp
+
+/-- A constant `c` rounds to the reals between `rd c` and `ru c`. -/
+@[simp]
+theorem outward_singleton (c : ℝ) :
+    outward rd ru {c} = Real.toEReal ⁻¹' Set.Icc (rd c) (ru c) := by
+  ext z
+  simp
 
 /-- Outward rounding is monotone in the set. -/
 theorem outward_mono (h : S ⊆ T) : outward rd ru S ⊆ outward rd ru T := by
   rintro z ⟨s, hs, t, ht, hsz, hzt⟩
   exact ⟨s, h hs, t, h ht, hsz, hzt⟩
 
-/-- For faithful roundings, `rd x ≤ x ≤ ru x`, every set lies in its outward rounding. -/
-theorem subset_outward (hrd : ∀ x : ℝ, rd x ≤ (x : EReal)) (hru : ∀ x : ℝ, (x : EReal) ≤ ru x) :
+/-- For roundings faithful on `S`, `rd x ≤ x ≤ ru x` for `x ∈ S`, the set `S` lies in its
+outward rounding. -/
+theorem subset_outward (hrd : ∀ x ∈ S, rd x ≤ (x : EReal)) (hru : ∀ x ∈ S, (x : EReal) ≤ ru x) :
     S ⊆ outward rd ru S :=
-  fun z hz ↦ ⟨z, hz, z, hz, hrd z, hru z⟩
+  fun z hz ↦ ⟨z, hz, z, hz, hrd z hz, hru z hz⟩
 
-/-- For monotone roundings and `a ≤ b`, the outward rounding of `[a, b]` is the set of reals
-between `rd a` and `ru b`. -/
-theorem outward_Icc (hrd : Monotone rd) (hru : Monotone ru) {a b : ℝ} (hab : a ≤ b) :
-    outward rd ru (Set.Icc a b) = {z : ℝ | rd a ≤ (z : EReal) ∧ (z : EReal) ≤ ru b} := by
+/-- For `a ≤ b` and roundings monotone on `[a, b]`, the outward rounding of `[a, b]` is the set of
+reals between `rd a` and `ru b`. -/
+theorem outward_Icc {a b : ℝ} (hrd : MonotoneOn rd (Set.Icc a b))
+    (hru : MonotoneOn ru (Set.Icc a b)) (hab : a ≤ b) :
+    outward rd ru (Set.Icc a b) = Real.toEReal ⁻¹' Set.Icc (rd a) (ru b) := by
   ext z
-  refine ⟨fun ⟨s, hs, t, ht, hsz, hzt⟩ ↦ ⟨(hrd hs.1).trans hsz, hzt.trans (hru ht.2)⟩,
+  refine ⟨fun ⟨s, hs, t, ht, hsz, hzt⟩ ↦ ⟨(hrd ⟨le_rfl, hab⟩ hs hs.1).trans hsz,
+    hzt.trans (hru ht ⟨hab, le_rfl⟩ ht.2)⟩,
     fun ⟨hz₁, hz₂⟩ ↦ ⟨a, ⟨le_rfl, hab⟩, b, ⟨hab, le_rfl⟩, hz₁, hz₂⟩⟩
 
 namespace FloatingPointFormat
@@ -107,39 +127,18 @@ theorem outward_isLeast {rd ru : ℝ → EReal} (hd : F.IsRounding .down rd)
     ∃ Z : NonemptyInterval ℝ, (Z : Set ℝ) = outward rd ru I ∧
       (Z.fst : EReal) = rd I.fst ∧ (Z.snd : EReal) = ru I.snd ∧
       IsLeast {W : NonemptyInterval ℝ | I ≤ W ∧ W.fst ∈ F.numbers ∧ W.snd ∈ F.numbers} Z := by
-  -- `-Ω ≤ RD I.fst` and `RU I.snd ≤ Ω`, since `±Ω` are numbers of the format
-  have hlo : ((-F.maxFinite : ℝ) : EReal) ≤ rd I.fst :=
-    ((F.isRounding_down_iff).1 hd I.fst).2 ⟨(F.coe_mem_extendedNumbers_iff).2 F.isLeast_numbers.1,
-      EReal.coe_le_coe_iff.2 hI.1⟩
-  have hhi : ru I.snd ≤ (F.maxFinite : EReal) :=
-    ((F.isRounding_up_iff).1 hu I.snd).2 ⟨(F.coe_mem_extendedNumbers_iff).2 F.maxFinite_mem_numbers,
-      EReal.coe_le_coe_iff.2 hI.2⟩
-  obtain ⟨l, hl, hld⟩ : ∃ l ∈ F.numbers, (l : EReal) = rd I.fst := by
-    rcases (F.mem_extendedNumbers_iff).1 (hd.mem_extendedNumbers I.fst) with h | h | h
-    · exact h
-    · exact ((EReal.bot_lt_coe _).not_ge (h ▸ hlo)).elim
-    · exact ((EReal.coe_lt_top _).not_ge (h ▸ hd.down_le I.fst)).elim
-  obtain ⟨r, hr, hru⟩ : ∃ r ∈ F.numbers, (r : EReal) = ru I.snd := by
-    rcases (F.mem_extendedNumbers_iff).1 (hu.mem_extendedNumbers I.snd) with h | h | h
-    · exact h
-    · exact ((EReal.bot_lt_coe _).not_ge (h ▸ hu.le_up I.snd)).elim
-    · exact ((EReal.coe_lt_top _).not_ge (h ▸ hhi)).elim
+  obtain ⟨l, hl, hld⟩ := hd.exists_down_eq_coe hI.1
+  obtain ⟨r, hr, hru⟩ := hu.exists_up_eq_coe hI.2
   have hlI : l ≤ I.fst := EReal.coe_le_coe_iff.1 (hld ▸ hd.down_le I.fst)
   have hIr : I.snd ≤ r := EReal.coe_le_coe_iff.1 (hru ▸ hu.le_up I.snd)
   refine ⟨⟨(l, r), hlI.trans (I.fst_le_snd.trans hIr)⟩, ?_, hld, hru,
-    ⟨⟨hlI, hIr⟩, hl, hr⟩, ?_⟩
+    ⟨NonemptyInterval.le_def.2 ⟨hlI, hIr⟩, hl, hr⟩, fun W ⟨hIW, hWl, hWr⟩ ↦ ?_⟩
   · rw [NonemptyInterval.coe_def, NonemptyInterval.coe_def,
-      outward_Icc hd.monotone hu.monotone I.fst_le_snd, ← hld, ← hru]
-    ext z
-    simp only [Set.mem_Icc, Set.mem_ofPred_eq, EReal.coe_le_coe_iff]
-  · rintro W ⟨hIW, hWl, hWr⟩
-    refine ⟨?_, ?_⟩
-    · rw [← EReal.coe_le_coe_iff, hld]
-      exact ((F.isRounding_down_iff).1 hd I.fst).2
-        ⟨(F.coe_mem_extendedNumbers_iff).2 hWl, EReal.coe_le_coe_iff.2 hIW.1⟩
-    · rw [← EReal.coe_le_coe_iff, hru]
-      exact ((F.isRounding_up_iff).1 hu I.snd).2
-        ⟨(F.coe_mem_extendedNumbers_iff).2 hWr, EReal.coe_le_coe_iff.2 hIW.2⟩
+      outward_Icc (hd.monotone.monotoneOn _) (hu.monotone.monotoneOn _) I.fst_le_snd, ← hld, ← hru,
+      EReal.preimage_coe_Icc]
+  · obtain ⟨hW₁, hW₂⟩ := NonemptyInterval.le_def.1 hIW
+    exact NonemptyInterval.le_def.2 ⟨EReal.coe_le_coe_iff.1 (hld ▸ hd.le_down_of_mem hWl hW₁),
+      EReal.coe_le_coe_iff.1 (hru ▸ hu.up_le_of_mem hWr hW₂)⟩
 
 end FloatingPointFormat
 
