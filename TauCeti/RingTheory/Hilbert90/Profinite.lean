@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Hilbert90.TameLevel
 public import TauCeti.RingTheory.ProfiniteRing
 import Mathlib.Algebra.BigOperators.Pi
+import TauCeti.Algebra.BigOperators.Finset.Periodic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
@@ -25,11 +26,14 @@ statements of `TauCeti.RingTheory.Hilbert90.TameLevel` from Artinian and finite 
 * `TauCeti.TameHilbert90.IsTameAtLevel.exists_prod_range_pow_eq_of_isProfiniteRing`: a `σ`-fixed
   unit `x ≡ 1 [mod m]` is the orbit product of a unit `z` with `z ≡ 1` and `z⁻¹ ≡ 1 [mod m]`.
 
-As an application, `TauCeti.TameHilbert90.exists_fixed_mul_mul_map_eq_one` splits a unit `ξ` fixed
+As applications, `TauCeti.TameHilbert90.exists_fixed_mul_mul_map_eq_one` splits a unit `ξ` fixed
 by commuting endomorphisms `θ` (of finite order, with an element of trace `1`) and `ρ` (an
 involution, with a `θ`-fixed `γ` such that `γ - ρ γ` is a unit) as `g * ξ * ρ g = 1` with `g`
-fixed by `θ`: the orbit product theorem applies to the restriction of `ρ` to the fixed subring of
-`θ`, which is profinite (`TauCeti.isProfiniteRing_eqLocus`).
+fixed by `θ`, and `TauCeti.TameHilbert90.exists_fixed_unit_mul_map_eq_self` splits a `θ`-fixed unit
+`ξ ≡ 1 [mod m]` with `ξ * ρ ξ = 1` as `ξ * ρ g = g` with `g ≡ 1 [mod m]` fixed by `θ`: both apply
+to the restriction of `ρ` to the fixed subring of `θ`, which is profinite
+(`TauCeti.isProfiniteRing_eqLocus`) and tame
+(`TauCeti.TameHilbert90.isTameAtLevel_restrict_eqLocus`).
 
 The quotients `R ⧸ N! R` are finite (`TauCeti.IsProfiniteRing.finite_quotient`), hence Artinian,
 and tameness passes to them (`TauCeti.TameHilbert90.IsTameAtLevel.quotientMap`). A solution over
@@ -48,8 +52,10 @@ each quotient gives a solution over the product of the quotients, and the ring h
   `grh/src/Lib/GaloisRep/Hilbert90/TameActions.lean` (`New.IsTameAtLevel.hilbert90_gl`,
   `New.IsTameAtLevel.hilbert90_unit`, `New.IsTameAtLevel.exists_prod_range_pow_apply_eq`).
   `TauCeti.TameHilbert90.exists_fixed_mul_mul_map_eq_one` follows the frame construction of
-  `New.exists_fixed_orthonormal_frame` in `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean`
-  of the same commit.
+  `New.exists_fixed_orthonormal_frame` and
+  `TauCeti.TameHilbert90.exists_fixed_unit_mul_map_eq_self` follows the Hilbert 90 step in
+  `New.exists_isTwistedRoot_of_charpoly_eq` in `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean`
+  of the same commit (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
@@ -57,6 +63,8 @@ public section
 open Finset Matrix TauCeti.IsProfiniteRing
 
 namespace TauCeti.TameHilbert90
+
+section
 
 variable {R : Type*} [CommRing R] [IsProfiniteRing R] {σ : R →+* R} {p : ℕ} {m : R}
 
@@ -203,30 +211,63 @@ theorem IsTameAtLevel.exists_prod_range_pow_eq_of_isProfiniteRing (h_tame : IsTa
           rw [Finset.prod_apply, hz N]
       _ = x := ultralimRingHom_mk _
 
-/-- **Norms along an involution of a fixed subring.** Let `θ` and `ρ` be commuting ring
-endomorphisms of a profinite commutative ring `R`, with `θ ^ p = 1`, an element `e` of trace
-`∑ i < p, θ ^ i e = 1`, `ρ` an involution, and `γ` fixed by `θ` with `γ - ρ γ` a unit. Then a unit
-`ξ` fixed by `θ` and `ρ` satisfies `g * ξ * ρ g = 1` for some `g = 1 + (ξ - 1) * y` fixed by `θ`. -/
-theorem exists_fixed_mul_mul_map_eq_one {θ ρ : R →+* R} (hθ : θ ^ p = 1) {e : R}
-    (he : ∑ i ∈ range p, (θ ^ i) e = 1)
+end
+
+/-- If `θ` and `ρ` are commuting endomorphisms of `R`, `ρ` is an involution, and `γ` is `θ`-fixed
+with `γ - ρ γ` a unit, then the restriction of `ρ` to `θ.eqLocus (RingHom.id R)` is tame of
+exponent `2` at any `ρ`-fixed level `mF`. -/
+theorem isTameAtLevel_restrict_eqLocus {R : Type*} [CommRing R] {θ ρ : R →+* R}
     (hρρ : ρ.comp ρ = RingHom.id R) (h_comm : θ.comp ρ = ρ.comp θ) {γ : R} (hγ : θ γ = γ)
-    (hγ_unit : IsUnit (γ - ρ γ)) {ξ : R} (hξ_unit : IsUnit ξ) (hθξ : θ ξ = ξ) (hρξ : ρ ξ = ξ) :
-    ∃ g y : R, θ g = g ∧ g = 1 + (ξ - 1) * y ∧ g * ξ * ρ g = 1 := by
-  -- the fixed subring `F` of `θ` is profinite, and `ρ` restricts to an involution `r` of `F`
+    (hγ_unit : IsUnit (γ - ρ γ)) {mF : θ.eqLocus (RingHom.id R)} (hρm : ρ mF = mF) :
+    IsTameAtLevel (ρ.restrict (θ.eqLocus (RingHom.id R)) (θ.eqLocus (RingHom.id R))
+      fun x (hx : θ x = x) ↦ (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)) 2 mF := by
   let F := θ.eqLocus (RingHom.id R)
-  have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
   let r : F →+* F := ρ.restrict F F fun x (hx : θ x = x) ↦
     (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
   have hr (x : F) : (r x : R) = ρ x := RingHom.coe_restrict_apply _ _ _ _ x
   have hr_sq : r ^ 2 = 1 :=
     RingHom.ext fun x ↦ Subtype.ext (by simpa [sq, hr] using RingHom.congr_fun hρρ x)
-  -- `r` is tame at the level `ξ - 1`, because `γ - ρ γ` is a unit
+  exact .of_sq_eq_one_of_isUnit_sub (x := ⟨γ, hγ⟩) hr_sq (.of_map F.subtype _ hγ_unit)
+    (Subtype.ext ((hr mF).trans hρm))
+
+/-- If `θ ^ p = 1` and `∑ i ∈ range p, (θ ^ i) e = 1`, then divisibility between `θ`-fixed
+elements descends to the fixed subring `θ.eqLocus (RingHom.id R)`. -/
+theorem dvd_in_eqLocus {R : Type*} [CommRing R] {θ : R →+* R} {p : ℕ} (hθ : θ ^ p = 1) {e : R}
+    (he : ∑ i ∈ range p, (θ ^ i) e = 1) {m x : θ.eqLocus (RingHom.id R)}
+    (hmx : (m : R) ∣ (x : R)) : m ∣ x := by
+  obtain ⟨d, hd⟩ := hmx
+  have hθ_sum (y : R) : θ (∑ i ∈ range p, (θ ^ i) y) = ∑ i ∈ range p, (θ ^ i) y :=
+    Finset.map_sum_range_eq_self_of_periodic (θ : R →+ R) (fun i ↦ (θ ^ i) y)
+      (by rw [hθ, pow_zero]) fun i ↦ by simp [pow_succ']
+  refine ⟨⟨∑ i ∈ range p, (θ ^ i) (e * d), hθ_sum (e * d)⟩, Subtype.ext ?_⟩
+  have hpow_m (i : ℕ) : (θ ^ i) (m : R) = m := by
+    rw [RingHom.coe_pow]; exact Function.iterate_fixed m.property i
+  have hpow_x (i : ℕ) : (θ ^ i) (x : R) = x := by
+    rw [RingHom.coe_pow]; exact Function.iterate_fixed x.property i
+  calc (x : R) = (∑ i ∈ range p, (θ ^ i) e) * x := by rw [he, one_mul]
+    _ = ∑ i ∈ range p, (θ ^ i) e * (θ ^ i) ((m : R) * d) := by
+        rw [sum_mul]; exact sum_congr rfl fun i _ ↦ by rw [← hd, hpow_x]
+    _ = m * ∑ i ∈ range p, (θ ^ i) (e * d) := by
+        rw [mul_sum]; exact sum_congr rfl fun i _ ↦ by rw [map_mul, map_mul, hpow_m]; ring
+
+/-- **Norms along an involution of a fixed subring.** Let `θ` and `ρ` be commuting ring
+endomorphisms of a profinite commutative ring `R`, with `θ ^ p = 1`, an element `e` of trace
+`∑ i < p, θ ^ i e = 1`, `ρ` an involution, and `γ` fixed by `θ` with `γ - ρ γ` a unit. Then a unit
+`ξ` fixed by `θ` and `ρ` satisfies `g * ξ * ρ g = 1` for some `g = 1 + (ξ - 1) * y` fixed by `θ`. -/
+theorem exists_fixed_mul_mul_map_eq_one {R : Type*} [CommRing R] [IsProfiniteRing R]
+    {θ ρ : R →+* R} {p : ℕ} (hθ : θ ^ p = 1) {e : R} (he : ∑ i ∈ range p, (θ ^ i) e = 1)
+    (hρρ : ρ.comp ρ = RingHom.id R) (h_comm : θ.comp ρ = ρ.comp θ) {γ : R} (hγ : θ γ = γ)
+    (hγ_unit : IsUnit (γ - ρ γ)) {ξ : R} (hξ_unit : IsUnit ξ) (hθξ : θ ξ = ξ) (hρξ : ρ ξ = ξ) :
+    ∃ g y : R, θ g = g ∧ g = 1 + (ξ - 1) * y ∧ g * ξ * ρ g = 1 := by
+  let F := θ.eqLocus (RingHom.id R)
+  have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
+  let r : F →+* F := ρ.restrict F F fun x (hx : θ x = x) ↦
+    (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
+  have hr (x : F) : (r x : R) = ρ x := RingHom.coe_restrict_apply _ _ _ _ x
   let ξF : F := ⟨ξ, hθξ⟩
   have hrξ : r ξF = ξF := Subtype.ext (by simp [ξF, hr, hρξ])
   have hr_tame : IsTameAtLevel r 2 (ξF - 1) :=
-    .of_sq_eq_one_of_isUnit_sub (x := ⟨γ, hγ⟩) hr_sq (.of_map F.subtype _ hγ_unit)
-      (by rw [map_sub, hrξ, map_one])
-  -- `ξ` is a norm `z * r z` with `z⁻¹ ≡ 1` modulo `ξ - 1`, and `g = z⁻¹` splits it
+    isTameAtLevel_restrict_eqLocus hρρ h_comm hγ hγ_unit (by simp [ξF, hρξ])
   obtain ⟨ξu, hξu⟩ := IsUnit.of_map F.subtype ξF hξ_unit
   obtain ⟨z, -, ⟨y, hy⟩, hz⟩ := hr_tame.exists_prod_range_pow_eq_of_isProfiniteRing (x := ξu)
     (by rw [hξu, hrξ]) (by rw [hξu])
@@ -236,5 +277,35 @@ theorem exists_fixed_mul_mul_map_eq_one {θ ρ : R →+* R} (hθ : θ ^ p = 1) {
   refine ⟨((z⁻¹ : Fˣ) : F), y, ((z⁻¹ : Fˣ) : F).property, ?_, ?_⟩
   · simpa [ξF] using congrArg Subtype.val (eq_add_of_sub_eq' hy)
   · simpa [ξF, hr] using congrArg Subtype.val h_norm
+
+/-- **Hilbert's Theorem 90 along an involution of a fixed subring.** Let `θ` and `ρ` be commuting
+ring endomorphisms of a profinite commutative ring `R`, with `θ ^ p = 1`, an element `e` of trace
+`∑ i < p, (θ ^ i) e = 1`, `ρ` an involution, and `γ` fixed by `θ` with `γ - ρ γ` a unit. For any
+`θ`- and `ρ`-fixed level `m`, every `θ`-fixed unit `ξ` congruent to `1` modulo `m` with
+`ξ * ρ ξ = 1` splits as `ξ * ρ g = g` for a `θ`-fixed unit `g` congruent to `1` modulo `m`. -/
+theorem exists_fixed_unit_mul_map_eq_self {R : Type*} [CommRing R] [IsProfiniteRing R]
+    {θ ρ : R →+* R} {p : ℕ} (hθ : θ ^ p = 1) {e : R} (he : ∑ i ∈ range p, (θ ^ i) e = 1)
+    (hρρ : ρ.comp ρ = RingHom.id R) (h_comm : θ.comp ρ = ρ.comp θ) {γ : R} (hγ : θ γ = γ)
+    (hγ_unit : IsUnit (γ - ρ γ)) {m : R} (hθm : θ m = m) (hρm : ρ m = m) {ξ : Rˣ}
+    (hθξ : θ ξ = ξ) (hξ_one : m ∣ (ξ : R) - 1) (hξ_norm : (ξ : R) * ρ ξ = 1) :
+    ∃ g : Rˣ, θ g = g ∧ m ∣ (g : R) - 1 ∧ (ξ : R) * ρ g = g := by
+  let F := θ.eqLocus (RingHom.id R)
+  have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
+  let r : F →+* F := ρ.restrict F F fun x (hx : θ x = x) ↦
+    (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
+  have hr (x : F) : (r x : R) = ρ x := RingHom.coe_restrict_apply _ _ _ _ x
+  let mF : F := ⟨m, hθm⟩
+  have hr_tame : IsTameAtLevel r 2 mF :=
+    isTameAtLevel_restrict_eqLocus hρρ h_comm hγ hγ_unit hρm
+  obtain ⟨ξF, hξF⟩ := IsUnit.of_map F.subtype (⟨(ξ : R), hθξ⟩ : F) ξ.isUnit
+  have hξ_sub : mF ∣ (ξF : F) - 1 :=
+    dvd_in_eqLocus hθ he (m := mF) (x := (ξF : F) - 1) (by simpa [mF, hξF] using hξ_one)
+  have hξ_prod : ∏ i ∈ range 2, (r ^ i) (ξF : F) = 1 :=
+    Subtype.ext (by simpa [prod_range_succ, hr, hξF] using hξ_norm)
+  obtain ⟨g, hg_one, hg⟩ := hr_tame.exists_mul_map_eq_of_prod_eq_one_of_isProfiniteRing
+    hξ_sub hξ_prod
+  refine ⟨Units.map F.subtype.toMonoidHom g, g.val.property,
+    by simpa [mF] using map_dvd F.subtype hg_one,
+    by simpa [hr, hξF] using congrArg (fun u : Fˣ ↦ (u.val : R)) hg⟩
 
 end TauCeti.TameHilbert90

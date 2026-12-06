@@ -34,7 +34,9 @@ Let `R` be a commutative ring, `σ : R →+* R` a ring endomorphism of finite pe
 which `σ ^ i` acts trivially contains `m`.
 
 Tameness passes to the quotient by a `σ`-stable ideal
-(`TauCeti.TameHilbert90.IsTameAtLevel.quotientMap`). Over any Artinian commutative ring `R`, we
+(`TauCeti.TameHilbert90.IsTameAtLevel.quotientMap`) and transfers along any ring homomorphism
+intertwining `σ` with an endomorphism of period `p`
+(`TauCeti.TameHilbert90.IsTameAtLevel.of_semiconj`). Over any Artinian commutative ring `R`, we
 prove Hilbert's Theorem 90 with congruence level `m` for both `GL n R` and `Rˣ`:
 
 * `TauCeti.TameHilbert90.IsTameAtLevel.exists_smul_mem_span_fixedPoints`: Galois descent at any
@@ -151,6 +153,35 @@ theorem IsTameAtLevel.quotientMap {σ : R →+* R} {p : ℕ} {m : R} (h_tame : I
   · have h_mem := h_tame.mem_of_forall_sub_mem hi (P.comap (Ideal.Quotient.mk I))
       fun y ↦ by simpa [Ideal.mem_comap] using h_triv (Ideal.Quotient.mk I y)
     exact Ideal.mem_comap.mp h_mem
+
+/-- If `θ.comp f = f.comp σ`, then `(θ ^ k).comp f = f.comp (σ ^ k)` for every `k : ℕ`. -/
+theorem pow_comp_of_comp_eq {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* R} {θ : S →+* S}
+    {f : R →+* S} (h : θ.comp f = f.comp σ) (k : ℕ) :
+    (θ ^ k).comp f = f.comp (σ ^ k) :=
+  RingHom.ext fun x ↦ by
+    have hsemi : Function.Semiconj f σ θ := fun y ↦ (RingHom.congr_fun h y).symm
+    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_pow, RingHom.coe_pow]
+    exact (hsemi.iterate_right k x).symm
+
+/-- Tameness at level `m` transfers along any ring homomorphism `f : R →+* S` intertwining `σ` with
+an endomorphism `θ : S →+* S` satisfying `θ ^ p = 1`. -/
+theorem IsTameAtLevel.of_semiconj {S : Type*} [CommRing S] {σ : R →+* R}
+    {θ : S →+* S} {p : ℕ} {m : R} (h_tame : IsTameAtLevel σ p m) (f : R →+* S)
+    (h_semi : θ.comp f = f.comp σ) (hθ : θ ^ p = 1) : IsTameAtLevel θ p (f m) where
+  map_level := by rw [← RingHom.comp_apply, h_semi, RingHom.comp_apply, h_tame.map_level]
+  exists_dvd_sum_range_pow_sub_one := by
+    obtain ⟨e, he⟩ := h_tame.exists_dvd_sum_range_pow_sub_one
+    refine ⟨f e, ?_⟩
+    have hpow (k : ℕ) : (θ ^ k) (f e) = f ((σ ^ k) e) :=
+      RingHom.congr_fun (pow_comp_of_comp_eq h_semi k) e
+    simpa only [hpow, ← map_sum, ← map_one f, ← map_sub] using map_dvd f he
+  pow_eq_one := hθ
+  pos := h_tame.pos
+  mem_of_forall_sub_mem i hi P _ hP := by
+    have hpow (k : ℕ) (x : R) : (θ ^ k) (f x) = f ((σ ^ k) x) :=
+      RingHom.congr_fun (pow_comp_of_comp_eq h_semi k) x
+    exact h_tame.mem_of_forall_sub_mem hi (P.comap f) fun x ↦ by
+      simpa only [Ideal.mem_comap, map_sub, ← hpow] using hP (f x)
 
 /-- **Galois descent at a prime away from the level.** If `σ` is tame at level `m`, `τ` is a
 `σ`-semilinear map on an `R`-module `V` of period `p`, and `P` is a prime ideal with `m ∉ P`, then
