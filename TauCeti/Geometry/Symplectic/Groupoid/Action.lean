@@ -33,7 +33,7 @@ moment map is equivariant, `μ(g · x) = t(g)`, as for every groupoid action
 
 * **Pointwise and along families.** Multiplicativity says that
   `σ(d act ξ, d act η) = Ω(d pr_Γ ξ, d pr_Γ η) + σ(d pr_X ξ, d pr_X η)` for tangent vectors `ξ`,
-  `η` of the action domain (`TauCeti.SmoothTwoForm.isMultiplicativeAction_iff`). Equivalently,
+  `η` of the action domain (`TauCeti.SmoothTwoForm.isMultiplicativeAction_iff`). Consequently,
   for smooth families of arrows `a(y)` and points `x(y)` with `s(a(y)) = μ(x(y))`, the family
   `a(y) · x(y)` pulls `σ` back to `a^* Ω + x^* σ`
   (`TauCeti.SmoothTwoForm.IsMultiplicativeAction.eval₂_mfderiv_groupoidAct`).
