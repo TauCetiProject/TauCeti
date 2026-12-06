@@ -15,7 +15,11 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 /-!
 # Energy bounds and asymptotic loops on spheres with moving input ends
 
-The finite-truncation identity in
+Uniform energy bounds over the family of four-punctured spheres with moving inputs are needed to
+count the curves comparing the two products in the associativity proof.
+
+Assume the input and output Hamiltonians are jointly `C¹` in time and the target point and are
+period one in time. The finite-truncation identity in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.MovingEnds.Truncation` expresses the
 energy on `Σ_R` as the area plus the boundary Hamiltonian terms minus the integrated curvature.
 Assume the input scales are nonzero and the discs of radii `‖a i‖ / 2` about the centers `c i`
@@ -93,9 +97,8 @@ namespace TauCeti.ThricePuncturedSphere
 
 variable {ι : Type*} {c a : ι → ℂ}
 
-/-- If the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and lie in the
-disc `‖w‖ ≤ 2 exp (2π)`, then so do the smaller discs `‖w - c i‖ < ‖a i‖ exp (-2π) / 2` containing
-the parts `s ≥ 1` of the input ends. -/
+/-- Scaling the radii `‖a i‖ / 2` by `exp (-2π)` preserves the upper bounds on the sum of two
+radii and on the distance of each center from zero plus its radius. -/
 private theorem separation_norm_mul_exp_neg_two_pi_div_two
     (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) :
@@ -251,7 +254,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_puncturedSpherePerturbati
   -- The energy density is nonnegative on `Σ_R`, so the energy over `S` is at most that over `Σ_R`.
   have hmono := setIntegral_mono_set
     (hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout hHouts
-      ha hsep hout hVo hTV hu)
+      hVo hTV hu)
     (ae_restrict_of_forall_mem hT.isClosed.measurableSet fun z hz ↦
       floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz))
     (Eventually.of_forall hST)
@@ -310,7 +313,7 @@ theorem
       {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := fun z hz i ↦
     ne_of_mem_puncturedSphereTruncation (ha i) hz
   exact ⟨(hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout
-      hHouts ha hsep hout hVo hTV hu).mono_set hST,
+      hHouts hVo hTV hu).mono_set hST,
     (hω.setIntegral_floerEnergyDensity_puncturedSpherePerturbation_le hH hHs hHout hHouts ha hsep
       hout hB hBout hVo hTV hu hR hJ hfloer hST).trans (add_le_add hA le_rfl)⟩
 
@@ -574,7 +577,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbat
     (Eventually.of_forall fun n ↦ ?_).frequently
     (ae_restrict_of_forall_mem hPo.measurableSet fun z hz ↦ ⟨?_, tendsto_const_nhds⟩))
   · exact hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout
-      hHouts ha hsep hout hPo (hTP n) hu
+      hHouts hPo (hTP n) hu
   · -- The energy over `Σ_R` is at most its area plus the Hamiltonian terms of the boundary
     -- circles, up to the bound on the curvature.
     have hR : (1 : ℝ) ≤ n + 1 := by linarith [n.cast_nonneg (α := ℝ)]
@@ -739,7 +742,7 @@ theorem setIntegral_floerEnergyDensity_puncturedSpherePerturbation_le (ω : Symp
     hHs hHout hHouts ha hsep hout hB hBout hUo hTU hu hR
   refine (setIntegral_mono_set
     (ω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout hHouts
-      ha hsep hout hUo hTU hu)
+      hUo hTU hu)
     ((ae_restrict_iff' hT).2 (Eventually.of_forall fun z hz ↦
       ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz)))
     hΩ.eventuallySubset).trans ?_

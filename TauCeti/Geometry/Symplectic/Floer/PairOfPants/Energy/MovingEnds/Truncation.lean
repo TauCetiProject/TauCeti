@@ -18,8 +18,14 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 /-!
 # The energy identity on a truncated sphere with moving input ends
 
-Suppose the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and lie in the disc
-`‖w‖ ≤ 2 exp (2π)`, and the scales are nonzero. For `R ≥ 1` the truncation `Σ_R`
+Associativity of the pair-of-pants product compares the two broken products through a family of
+four-punctured spheres with moving input ends. The finite-truncation identity gives the energy
+estimates uniform in the configuration that are needed for finiteness of counts below each energy
+level in this family.
+
+Assume the input and output Hamiltonians are jointly `C¹` in time and the target point and are
+period one in time. Suppose the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise disjoint and lie in
+the disc `‖w‖ ≤ 2 exp (2π)`, and the scales are nonzero. For `R ≥ 1` the truncation `Σ_R`
 (`TauCeti.ThricePuncturedSphere.puncturedSphereTruncation`) cuts the sphere along the circle
 `s = R` of every input end and the circle `s = -R` of the output end. For a map `u` which is `C¹`
 on an open set containing `Σ_R`, into a finite-dimensional manifold with a nondegenerate
@@ -36,6 +42,10 @@ The truncation is the disjoint union of the pieces `1 ≤ s ≤ R` of the input 
 of each end the datum is the continuation datum `β(±s - 1) H(t) dt`, so each piece is handled by
 the energy identity over the image of a rectangle,
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_image_of_perturbationPullback`.
+
+The energy density is integrable on the compact truncation for arbitrary centers and scales:
+inputs with zero scale contribute zero, and the density is continuous away from the centers of
+the remaining inputs.
 
 The vector-space statements are the specializations to the constant form
 `SymplecticForm.constSmooth` of a symplectic vector space.
@@ -602,14 +612,14 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePertu
   ring
 
 /-- For a map `u` which is `C¹` on an open set containing the truncation `Σ_R`, the Floer energy
-density of the datum of a sphere with moving input ends is integrable over `Σ_R`. -/
+density of the datum of a sphere with moving input ends is integrable over `Σ_R` for arbitrary
+centers and scales. The truncation avoids the centers of all inputs with nonzero scale. -/
 theorem
     IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
-    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {u : ℝ × ℝ → M} {R : ℝ}
+    (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout))
+    {u : ℝ × ℝ → M} {R : ℝ}
     {V : Set (ℝ × ℝ)} (hVo : IsOpen V)
     (hTV : Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R ⊆ V)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u V) :
@@ -618,18 +628,33 @@ theorem
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
           Complex.I) u)
       (Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R) := by
-  have hKP (v : ℂ) : ContMDiffOn (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) 1
-      (uncurry fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
-        v) ((V ∩ {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i}) ×ˢ univ) :=
-    fun p hp ↦ (contMDiffAt_uncurry_puncturedSpherePerturbation hH hHs hHout hHouts ha hp.1.2
-      p.2 v).contMDiffWithinAt
-  exact hω.integrableOn_floerEnergyDensity
-    (hVo.inter (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous))
-    (hu.mono inter_subset_left) (hKP 1) (hKP Complex.I)
-    (isCompact_preimage_puncturedSphereTruncation c a R)
-    (subset_inter hTV fun z hz i ↦ ne_of_mem_puncturedSphereTruncation (ha i) hz)
-    (ω.integrableOn_hamiltonianCurvature_puncturedSpherePerturbation_truncation hH hHs hHout hHouts
-      ha hsep hout (hu.continuousOn.mono hTV))
+  classical
+  -- Only inputs with nonzero scale contribute to the perturbation.
+  let J := {i : ι // a i ≠ 0}
+  have hK : puncturedSpherePerturbation c a H Hout =
+      puncturedSpherePerturbation (fun i : J ↦ c i) (fun i : J ↦ a i) (fun i : J ↦ H i) Hout := by
+    funext w x
+    simp only [puncturedSpherePerturbation_def]
+    congr 1
+    refine (Fintype.sum_of_injective (Subtype.val : J → ι) Subtype.val_injective _ _
+      (fun i hi ↦ ?_) (fun _ ↦ rfl)).symm
+    have hai : a i = 0 := by_contra fun h ↦ hi ⟨⟨i, h⟩, rfl⟩
+    ext v
+    simp [inputEndPerturbation_apply, hai]
+  let U := V ∩ {z | ∀ i : J, Complex.equivRealProdCLM.symm z ≠ c i}
+  have hU : IsOpen U := hVo.inter (isOpen_forall_ne Complex.equivRealProdCLM.symm.continuous)
+  have hTU : Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R ⊆ U :=
+    subset_inter hTV fun _ hz i ↦ ne_of_mem_puncturedSphereTruncation i.property hz
+  have hX (v : ℂ) : ContinuousOn (fun p : (ℝ × ℝ) × M ↦ (⟨p.2, ω.hamiltonianVectorField
+      (fun x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm p.1) x v) p.2⟩
+        : TangentBundle I M)) (U ×ˢ univ) := by
+    rw [hK]
+    exact fun p hp ↦ (hω.contMDiffAt_hamiltonianVectorField_uncurry (n := 0) (by simp)
+      (contMDiffAt_uncurry_puncturedSpherePerturbation (fun i : J ↦ hH i) (fun i : J ↦ hHs i)
+        hHout hHouts (fun i : J ↦ i.property) hp.1.2 p.2 v)).continuousAt.continuousWithinAt
+  exact ((ω.continuousOn_floerEnergyDensity hU (hu.mono inter_subset_left) (hX 1)
+    (hX Complex.I)).mono hTU).integrableOn_compact
+      (isCompact_preimage_puncturedSphereTruncation c a R)
 
 /-- **The energy identity on the truncated sphere with moving input ends, for a manifold
 target.** Let `K` be the datum `puncturedSpherePerturbation c a H Hout` of input ends with centers
@@ -686,7 +711,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation_
   have hcurv := ω.integrableOn_hamiltonianCurvature_puncturedSpherePerturbation_truncation hH hHs
     hHout hHouts ha hsep hout (hu.continuousOn.mono hTV)
   have hE := hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout
-    hHouts ha hsep hout hVo hTV hu
+    hHouts hVo hTV hu
   -- On the core the energy is the area, and the curvature vanishes.
   have hCE : ∫ z in C, ω.floerEnergyDensity
       (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -723,9 +748,8 @@ integrable over `Σ_R`. This is the case of the constant form of the manifold st
 `IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation`. -/
 theorem integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation
     (ω : SymplecticForm V) (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 1 (uncurry (H i)))
-    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
-    (hsep : Pairwise fun i j => ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
-    (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {u : ℝ × ℝ → V} {R : ℝ}
+    (hHout : Periodic Hout 1) (hHouts : ContDiff ℝ 1 (uncurry Hout))
+    {u : ℝ × ℝ → V} {R : ℝ}
     {U : Set (ℝ × ℝ)} (hUo : IsOpen U)
     (hTU : Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R ⊆ U)
     (hu : ContDiffOn ℝ 1 u U) :
@@ -738,7 +762,7 @@ theorem integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation
   have hω := isNondegenerate_constSmooth ω
   exact hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation
     hH (fun i ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs i).contMDiff) hHout
-    (contMDiff_prod_modelWithCornersSelf_iff.2 hHouts.contMDiff) ha hsep hout hUo hTU
+    (contMDiff_prod_modelWithCornersSelf_iff.2 hHouts.contMDiff) hUo hTU
     (contMDiffOn_iff_contDiffOn.2 hu)
 
 /-- **The energy identity on the truncated sphere with moving input ends, for a symplectic vector
