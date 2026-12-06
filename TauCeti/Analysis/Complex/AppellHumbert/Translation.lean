@@ -125,7 +125,10 @@ characterization `TauCeti.AppellHumbertData.riemannChar_eq_one_iff` are new here
 `src/Lib/Shimura/ComplexTheta/DimensionFormula.lean`), and
 `TauCeti.AppellHumbertData.twistedTranslate_mul_twistedTranslate_sub_mem_thetaSpace` from the proof
 of `New.ThetaTori.bddAbove_of_mem_sizes` (file `src/Lib/Shimura/GoodReduction/TorsionSizes.lean`),
-at the same commit.
+and `TauCeti.AppellHumbertData.deriv_twistedTranslate_comp_mul_ne_zero` from
+`New.CMLattice.deriv_twistedTranslate_theta_comp_mul_ne_zero` (file
+`grh/src/Lib/CM/Sigma/ThetaSections.lean`, generalized to `TauCeti.AppellHumbertData`), at the
+same commit.
 
 ## References
 

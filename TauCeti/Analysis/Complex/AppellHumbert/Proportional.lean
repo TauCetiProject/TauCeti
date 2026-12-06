@@ -59,6 +59,15 @@ instead follows from `TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace`
 `TauCeti.AppellHumbertData.apply_smul_of_riemannForm_nonpos` (since the quotient `q` lies in the
 theta space of `D - D = 0` and may vanish).
 
+## Provenance
+
+`TauCeti.AppellHumbertData.exists_mul_eq_of_mem_thetaSpace` and
+`TauCeti.AppellHumbertData.exists_eq_smul_of_mem_thetaSpace` are adapted from
+`New.CMLattice.exists_mul_eq_of_mem_sections` and `New.CMLattice.sections_zero_le_const`
+(file `grh/src/Lib/CM/Sigma/ThetaSections.lean`) in grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC), generalized from `CMLattice d` to `TauCeti.AppellHumbertData`.
+
 ## References
 
 * Compare `New.HasThetaCoords.exists_theta_of_isSection` and

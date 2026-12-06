@@ -36,6 +36,13 @@ order hypotheses may be given as vanishing of derivatives through Mathlib's
 * `TauCeti.differentiableAt_ite_deriv_div`: if `g z = 0` forces `deriv g z ≠ 0` and `f z = 0`,
   then `f / g`, filled by `deriv f / deriv g` at the zeros of `g`, is differentiable at `z`.
 
+## Provenance
+
+`TauCeti.differentiableAt_ite_deriv_div` is adapted from `New.differentiable_ite_deriv_div_deriv`
+(file `grh/src/Lib/CM/Sigma/ThetaSections.lean`) in grh-lean
+(https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC).
+
 ## References
 
 * J.-H. Evertse, *Diophantine approximation*, lecture notes (2019), ch. 4, §4.4, Lemma 4.24.
