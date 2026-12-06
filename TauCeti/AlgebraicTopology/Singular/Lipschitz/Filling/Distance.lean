@@ -293,6 +293,7 @@ theorem range_toSSetObjEquiv_lipschitzSegmentSimplex (y₀ y₁ : E) :
     StdSimplex.homeomorphI.range_coe, image_univ, Subtype.range_coe, segment_eq_image_lineMap]
 
 /-- The affine segment has volume `edist y₀ y₁`. -/
+@[simp]
 theorem lipschitzSimplexVolume_lipschitzSegmentSimplex [MeasurableSpace E] [BorelSpace E]
     (y₀ y₁ : E) : lipschitzSimplexVolume (lipschitzSegmentSimplex y₀ y₁) = edist y₀ y₁ := by
   by_cases h : y₀ = y₁
@@ -318,26 +319,43 @@ theorem lipschitzSegmentChain_def (y₀ y₁ : E) :
     lipschitzSegmentChain y₀ y₁ = (lipschitzSingularSubcomplex E).toSSet.ιChainComplex
       (R := ModuleCat.of ℤ (ULift.{u} ℤ)) (lipschitzSegmentSimplex y₀ y₁) (ULift.up 1) := (rfl)
 
+/-- A face of the segment simplex is the point simplex at the vertex it keeps. -/
+private theorem lipschitzSingularSubcomplex_δ_lipschitzSegmentSimplex (y₀ y₁ : E) (i : Fin 2)
+    (y : E) (hy : AffineMap.lineMap y₀ y₁
+      ((StdSimplex.single (i.succAbove 0) : StdSimplex ℝ (Fin 2)).weights 1) = y) :
+    (lipschitzSingularSubcomplex E).toSSet.δ i (lipschitzSegmentSimplex y₀ y₁) =
+      lipschitzPointSimplex y := by
+  apply Subtype.ext
+  rw [lipschitzPointSimplex_val, lipschitzSingularSubcomplex_δ_val,
+    ← Equiv.symm_apply_apply ((of E).toSSetObjEquiv (.op ⦋1⦌))
+      (lipschitzSegmentSimplex y₀ y₁).val]
+  refine δ_toSSetObjEquiv_symm_eq _ i _ fun z ↦ ?_
+  rw [toSSetObjEquiv_lipschitzSegmentSimplex_apply, ContinuousMap.const_apply,
+    Subsingleton.elim z (StdSimplex.single 0), StdSimplex.map_single, hy]
+
+/-- The face `δ 0` of the segment from `y₀` to `y₁` is the point simplex at `y₁`. Not
+`@[simp]`, since simpNF rewrites its left-hand side with `Subfunctor.toFunctor_obj`. -/
+theorem lipschitzSingularSubcomplex_δ_zero_lipschitzSegmentSimplex (y₀ y₁ : E) :
+    (lipschitzSingularSubcomplex E).toSSet.δ 0 (lipschitzSegmentSimplex y₀ y₁) =
+      lipschitzPointSimplex y₁ :=
+  lipschitzSingularSubcomplex_δ_lipschitzSegmentSimplex y₀ y₁ 0 y₁ (by simp)
+
+/-- The face `δ 1` of the segment from `y₀` to `y₁` is the point simplex at `y₀`. Not
+`@[simp]`, since simpNF rewrites its left-hand side with `Subfunctor.toFunctor_obj`. -/
+theorem lipschitzSingularSubcomplex_δ_one_lipschitzSegmentSimplex (y₀ y₁ : E) :
+    (lipschitzSingularSubcomplex E).toSSet.δ 1 (lipschitzSegmentSimplex y₀ y₁) =
+      lipschitzPointSimplex y₀ :=
+  lipschitzSingularSubcomplex_δ_lipschitzSegmentSimplex y₀ y₁ 1 y₀ (by simp)
+
 /-- The boundary of the segment from `y₀` to `y₁` is `⟨y₁⟩ - ⟨y₀⟩`. -/
+@[simp]
 theorem lipschitzSingularChainComplex_d_lipschitzSegmentChain (y₀ y₁ : E) :
     (lipschitzSingularChainComplex E).d 1 0 (lipschitzSegmentChain y₀ y₁) =
       lipschitzPointChain y₁ - lipschitzPointChain y₀ := by
-  let L := (lipschitzSingularSubcomplex E).toSSet
-  -- The two faces of the segment are its endpoints.
-  have hface (i : Fin 2) (y : E)
-      (hy : AffineMap.lineMap y₀ y₁
-        ((StdSimplex.single (i.succAbove 0) : StdSimplex ℝ (Fin 2)).weights 1) = y) :
-      L.δ i (lipschitzSegmentSimplex y₀ y₁) = lipschitzPointSimplex y := by
-    apply Subtype.ext
-    rw [lipschitzPointSimplex_val]
-    rw [lipschitzSingularSubcomplex_δ_val]
-    rw [← Equiv.symm_apply_apply ((of E).toSSetObjEquiv (.op ⦋1⦌))
-      (lipschitzSegmentSimplex y₀ y₁).val]
-    refine δ_toSSetObjEquiv_symm_eq _ i _ fun z ↦ ?_
-    rw [toSSetObjEquiv_lipschitzSegmentSimplex_apply, ContinuousMap.const_apply,
-      Subsingleton.elim z (StdSimplex.single 0), StdSimplex.map_single, hy]
   rw [lipschitzSegmentChain_def, lipschitzSingularChainComplex_d_ιChainComplex_one,
-    hface 0 y₁ (by simp), hface 1 y₀ (by simp), lipschitzPointChain_def, lipschitzPointChain_def]
+    lipschitzSingularSubcomplex_δ_zero_lipschitzSegmentSimplex,
+    lipschitzSingularSubcomplex_δ_one_lipschitzSegmentSimplex, lipschitzPointChain_def,
+    lipschitzPointChain_def]
 
 /-- The affine segment from `y₀` to `y₁` has mass `edist y₀ y₁`. -/
 @[simp]
@@ -348,7 +366,8 @@ theorem lipschitzSingularChainMass_lipschitzSegmentChain [MeasurableSpace E] [Bo
   simp
 
 /-- **The filling volume of a pair of points in a normed space is their distance**:
-`FV₁(⟨y₁⟩ - ⟨y₀⟩) = ‖y₁ - y₀‖`, attained by the affine segment. -/
+`FV₁(⟨y₁⟩ - ⟨y₀⟩) = edist y₀ y₁`, attained by the affine segment. -/
+@[simp]
 theorem lipschitzChainFillingVolume_lipschitzPointChain_sub [MeasurableSpace E] [BorelSpace E]
     (y₀ y₁ : E) :
     lipschitzChainFillingVolume (lipschitzPointChain y₁ - lipschitzPointChain y₀) =
