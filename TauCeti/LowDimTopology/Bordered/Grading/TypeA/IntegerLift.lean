@@ -34,8 +34,7 @@ algebra is contained in the lifted grading of the algebra (for instance equal to
 grading of the module is an internal direct sum, the module therefore
 becomes a `ℤ`-graded right `A∞` module of the general theory
 (`TauCeti.UngradedAInfinityRightModule.IsGraded.toAInfinityRightModule`), with the same operations
-and with the lifted grading. This is its `ℤ`-cochain specialization: an integer grading is used
-only once such a lift is supplied, and the grading-set version remains the primary one.
+and with the lifted grading. This is its `ℤ`-cochain specialization.
 
 ## Main definitions
 
@@ -77,9 +76,8 @@ private theorem lift_smul_smul (φ : G →* Multiplicative ℤ) (ψ : S → ℤ)
     (hl : φ l = Multiplicative.ofAdd 1) (hψ : ∀ (g : G) (s : S), ψ (g • s) = ψ s - (φ g).toAdd)
     {n : ℕ} (g : Fin n → G) (s : S) :
     ψ ((List.ofFn g).prod⁻¹ • l ^ ((n : ℤ) - 1) • s) = ψ s + ∑ i, (φ (g i)).toAdd + (1 - n) := by
-  rw [hψ, hψ, map_inv, map_zpow, hl, map_list_prod, List.map_ofFn, List.prod_ofFn, toAdd_inv,
-    toAdd_zpow, toAdd_prod, toAdd_ofAdd]
-  simp only [Function.comp_apply, smul_eq_mul, mul_one]
+  rw [hψ, hψ]
+  simp [hl, map_list_prod, List.prod_ofFn, toAdd_prod]
   ring
 
 /-- **A graded type `A` module is integer graded by an integer lift of its grading.** Let `φ` be
@@ -94,23 +92,26 @@ theorem isIntGraded_coarsenGrading (hMm : Mm.IsGraded Ag Mg l) (φ : G →* Mult
   rw [isIntGraded_iff]
   intro n e a p x ha hx
   -- The module input: reduce to a homogeneous element `y` of a degree `s` over `p`.
-  refine (coarsenGrading_le_iff.2 fun s hs y hy ↦ ?_ :
-    coarsenGrading Mg ψ p ≤ (coarsenGrading Mg ψ (p + ∑ i, e i + (1 - n))).comap
-      ((LinearMap.applyₗ (R := R)).flip (Mm.act n a))) hx
-  rw [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply]
-  -- The algebra inputs lie in the spans of the pieces over their degrees; by multilinearity it
-  -- suffices to treat homogeneous inputs `b i ∈ Ag (g i)`.
-  have hspan := ((LinearMap.applyₗ (R := R) y).compMultilinearMap (Mm.act n)).map_mem_span_image_pi
-    (fun i ↦ ⋃ (g) (_ : (φ g).toAdd = e i), (Ag g : Set A)) (m := a) fun i ↦ by
-      simpa [Submodule.span_iUnion₂, coarsenGrading_apply] using ha i
-  refine Submodule.span_le.2 ?_ hspan
-  rintro _ ⟨b, hb, rfl⟩
-  simp only [Set.mem_pi, Set.mem_univ, Set.mem_iUnion, true_implies] at hb
-  choose g hg hbg using hb
-  rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply, SetLike.mem_coe]
-  have hdeg := lift_smul_smul φ ψ hl hψ g s
-  rw [hs, Finset.sum_congr rfl fun i _ ↦ hg i] at hdeg
-  exact hdeg ▸ le_coarsenGrading Mg ψ _ (hMm.act_mem hbg hy)
+  have hle : coarsenGrading Mg ψ p ≤ (coarsenGrading Mg ψ (p + ∑ i, e i + (1 - n))).comap
+      ((LinearMap.applyₗ (R := R)).flip (Mm.act n a)) := by
+    refine coarsenGrading_le_iff.2 fun s hs y hy ↦ ?_
+    rw [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply]
+    -- The algebra inputs lie in the spans of the pieces over their degrees; by multilinearity it
+    -- suffices to treat homogeneous inputs `b i ∈ Ag (g i)`.
+    have hspan :=
+      ((LinearMap.applyₗ (R := R) y).compMultilinearMap (Mm.act n)).map_mem_span_image_pi
+        (fun i ↦ ⋃ (g) (_ : (φ g).toAdd = e i), (Ag g : Set A)) (m := a) fun i ↦ by
+          simpa [Submodule.span_iUnion₂, coarsenGrading_apply] using ha i
+    refine Submodule.span_le.2 ?_ hspan
+    rintro _ ⟨b, hb, rfl⟩
+    simp only [Set.mem_pi, Set.mem_univ, Set.mem_iUnion, true_implies] at hb
+    choose g hg hbg using hb
+    rw [LinearMap.compMultilinearMap_apply, LinearMap.applyₗ_apply_apply, SetLike.mem_coe]
+    have hdeg := lift_smul_smul φ ψ hl hψ g s
+    rw [hs, Finset.sum_congr rfl fun i _ ↦ hg i] at hdeg
+    exact hdeg ▸ le_coarsenGrading Mg ψ _ (hMm.act_mem hbg hy)
+  have hx' := hle hx
+  rwa [Submodule.mem_comap, LinearMap.flip_apply, LinearMap.applyₗ_apply_apply] at hx'
 
 variable [CharP R 2] [DecidableEq S] {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜]
   [DirectSum.Decomposition 𝒜]

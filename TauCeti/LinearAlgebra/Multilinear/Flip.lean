@@ -17,7 +17,8 @@ A linear map `f : M →ₗ[R] MultilinearMap R E N` is the same as a multilinear
 maps with values in multilinear maps is a multilinear map with values in multilinear maps with
 values in linear maps (`LinearMap.flipMultilinear₂`). The inverse flip, from multilinear maps with
 values in linear maps back to linear maps with values in multilinear maps, is
-`MultilinearMap.flipLinear`.
+`MultilinearMap.flipLinear`, the algebraic analogue of Mathlib's
+`ContinuousMultilinearMap.flipLinear`.
 
 ## Main definitions
 
@@ -79,7 +80,8 @@ variable {R ι M N : Type*} {E : ι → Type*} [CommSemiring R] [∀ i, AddCommM
 
 /-- Flipping a multilinear map `f` with values in linear maps: the linear map sending `x` to the
 multilinear map `m ↦ f m x`. It is inverse to `LinearMap.flipMultilinear`
-(`MultilinearMap.flipMultilinear_flipLinear`, `LinearMap.flipLinear_flipMultilinear`). -/
+(`MultilinearMap.flipMultilinear_flipLinear`, `LinearMap.flipLinear_flipMultilinear`). This is
+the algebraic analogue of `ContinuousMultilinearMap.flipLinear`. -/
 def flipLinear (f : MultilinearMap (RingHom.id R) E (M →ₗ[R] N)) :
     M →ₗ[R] MultilinearMap (RingHom.id R) E N where
   toFun x :=
