@@ -109,22 +109,23 @@ theorem isSArc_one_iff (a : Fin 2 → V) : G.IsSArc 1 a ↔ G.Adj (a 0) (a 1) :=
 `v` is adjacent to its last vertex, and `v` differs from the vertex before the last one. -/
 theorem isSArc_snoc_iff {v : V} : G.IsSArc (s + 1) (Fin.snoc a v) ↔
     G.IsSArc s a ∧ G.Adj (a (Fin.last s)) v ∧ ∀ i : Fin (s + 1), (i : ℕ) + 1 = s → a i ≠ v := by
+  -- The adjacency conditions are those of the walk `Fin.snoc a v` from `a 0`.
+  have hw := isWalkFrom_snoc (G := G) (v₀ := a 0) a v
+  have h0 : (Fin.snoc a v : Fin (s + 2) → V) 0 = a 0 := by simp
   constructor
-  · refine fun h => ⟨⟨fun i => ?_, fun i j hij => ?_⟩, ?_, fun i hi => ?_⟩
-    · simpa [Fin.succ_castSucc, -Fin.castSucc_succ] using h.adj i.castSucc
+  · intro h
+    have hw' := hw.1 ((isWalkFrom_iff _).2 ⟨h0, h.1⟩)
+    refine ⟨⟨((isWalkFrom_iff a).1 hw'.1).2, fun i j hij => ?_⟩, hw'.2, fun i hi => ?_⟩
     · simpa using h.ne (i := i.castSucc) (j := j.castSucc) (by simpa using hij)
-    · simpa using h.adj (Fin.last s)
     · simpa using h.ne (i := i.castSucc) (j := Fin.last (s + 1)) (by simp; omega)
   · rintro ⟨ha, hadj, hne⟩
-    refine ⟨fun i => ?_, fun i j hij => ?_⟩
-    · induction i using Fin.lastCases with
-      | last => simpa using hadj
-      | cast i => simpa [Fin.succ_castSucc, -Fin.castSucc_succ] using ha.adj i
-    · obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (Fin.ne_of_val_ne (i := i) (j := Fin.last _)
-        (by have := j.isLt; simp only [Fin.val_last]; omega))
-      induction j using Fin.lastCases with
-      | last => simpa using hne i (by simp only [Fin.val_last, Fin.val_castSucc] at hij; omega)
-      | cast j => simpa using ha.ne (by simpa using hij)
+    refine ⟨((isWalkFrom_iff _).1 (hw.2 ⟨(isWalkFrom_iff a).2 ⟨rfl, ha.1⟩, hadj⟩)).2,
+      fun i j hij => ?_⟩
+    obtain ⟨i, rfl⟩ := Fin.exists_castSucc_eq.2 (Fin.ne_of_val_ne (i := i) (j := Fin.last _)
+      (by have := j.isLt; simp only [Fin.val_last]; omega))
+    induction j using Fin.lastCases with
+    | last => simpa using hne i (by simp only [Fin.val_last, Fin.val_castSucc] at hij; omega)
+    | cast j => simpa using ha.ne (by simpa using hij)
 
 /-- A graph embedding maps a vertex sequence to an `s`-arc exactly when the sequence is an
 `s`-arc. -/
