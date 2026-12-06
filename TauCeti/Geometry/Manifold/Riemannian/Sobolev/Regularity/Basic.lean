@@ -146,8 +146,7 @@ private theorem IsChartPDEData.exists_continuousOn_ae_eq [Nonempty (Fin (finrank
     have hψg : g (chartInvMap (I := I) p y) =
         preciseRepresentative volume (W1p.value (T w)) y := by
       dsimp only [g]
-      rw [chartInvMap_apply, (extChartAt I p).right_inv (d.mapsTo_target hy),
-        (coordEquiv E).apply_symm_apply]
+      rw [coordEquiv_extChartAt_chartInvMap (d.mapsTo_target hy)]
     rw [h1, h2, hψg]
 
 /-- **De Giorgi continuity on `H¹(M)`.** Let `M` be a closed smooth manifold with a continuous

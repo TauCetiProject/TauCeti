@@ -196,7 +196,9 @@ section Tangent
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [TopologicalSpace (TangentBundle I M)] [FiberBundle E (TangentSpace I : M → Type _)]
+  [VectorBundle ℝ E (TangentSpace I : M → Type _)]
 
 /-- Local instance passing from a `C¹` tangent metric to a continuous one. -/
 local instance toContinuousTangentOfOne

@@ -1,0 +1,282 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.ExtChartAt.EuclideanCoordinates
+public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Volume
+public import Mathlib.MeasureTheory.Function.LpSpace.Basic
+import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.Null
+import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
+
+/-!
+# Riemannian volume in basis-adapted Euclidean coordinates
+
+In the Euclidean coordinates of `TauCeti.Manifold.chartInvMap`, the Riemannian volume is Lebesgue
+measure weighted by the chart volume density. The change of variables transports almost-everywhere
+equalities and controls the norm of a pulled-back function wherever the density is bounded below.
+The function `TauCeti.chartWeighted` includes the density in the coordinate reading of a function.
+
+The coordinate integrals and norm comparison are adapted from
+[TauCetiProject/TauCeti#40536](https://github.com/TauCetiProject/TauCeti/pull/40536).
+-/
+
+public section
+
+open Bundle Filter MeasureTheory Module Set TopologicalSpace
+open TauCeti.EuclideanSpace (coordEquiv measurePreserving_coordEquiv_symm)
+open TauCeti.Manifold
+open scoped ContDiff ENNReal Manifold NNReal Topology
+
+noncomputable section
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+
+section ChartFields
+
+variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+
+/-- The reading `ρ (g ∘ ψ)` in the coordinates at `p` of a function `g` on `M`, weighted by the
+chart volume density `ρ`, where `ψ` is the inverse chart. Integrals against the Riemannian volume
+become Lebesgue integrals of such readings. -/
+@[expose] def chartWeighted (p : M) (g : M → ℝ) (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) : ℝ :=
+  chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) * g (chartInvMap (I := I) p y)
+
+/-- Unfolding lemma for `chartWeighted`. -/
+@[simp]
+theorem chartWeighted_apply (p : M) (g : M → ℝ) (y : EuclideanSpace ℝ (Fin (finrank ℝ E))) :
+    chartWeighted (I := I) p g y =
+      chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) * g (chartInvMap (I := I) p y) :=
+  (rfl)
+
+/-- Function-level unfolding lemma for `chartWeighted`. -/
+theorem chartWeighted_eq (p : M) (g : M → ℝ) :
+    chartWeighted (I := I) p g =
+      fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y) *
+        g (chartInvMap (I := I) p y) :=
+  (rfl)
+
+end ChartFields
+
+section CoordIntegral
+
+attribute [local instance] extChartAtMeasurableSpaceE extChartAtBorelSpaceE
+
+variable [LindelofSpace M] [IsManifold I 1 M] [MeasurableSpace M] [BorelSpace M]
+  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+
+/-- A real function on `M` vanishing outside `chartSet p Ω` integrates over `M` to the
+density-weighted Euclidean integral over `Ω`. -/
+theorem integral_riemannianVolume_eq_setIntegral_coord (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target)
+    {h : M → ℝ} (hsupp : ∀ x, x ∉ chartSet (I := I) p Ω → h x = 0) :
+    ∫ x, h x ∂riemannianVolume I M =
+      ∫ y in (Ω : Set _), chartWeighted (I := I) p h y := by
+  let ΩE : Set E := (coordEquiv E).symm '' (Ω : Set _)
+  have hΩEt : ΩE ⊆ (extChartAt I p).target := by
+    rintro _ ⟨y, hy, rfl⟩
+    exact hΩt hy
+  have hUsub : chartSet (I := I) p Ω ⊆ (chartAt H p).source :=
+    extChartAt_source (I := I) p ▸ chartSet_subset_source p Ω
+  have hUmeas : MeasurableSet (chartSet (I := I) p Ω) := (isOpen_chartSet p Ω).measurableSet
+  have himg : extChartAt I p '' chartSet (I := I) p Ω = ΩE := by
+    dsimp only [chartSet]
+    rw [PartialEquiv.image_source_inter_eq',
+      PartialEquiv.target_inter_inv_preimage_preimage, inter_eq_right.2 hΩEt]
+  rw [← setIntegral_eq_integral_of_forall_compl_eq_zero hsupp,
+    setIntegral_riemannianVolume_of_subset hUsub hUmeas, himg]
+  simp only [smul_eq_mul]
+  have hpre : (coordEquiv E).symm ⁻¹' ΩE = (Ω : Set _) :=
+    (coordEquiv E).symm.injective.preimage_image _
+  have hemb := (coordEquiv E).symm.toHomeomorph.measurableEmbedding
+  have hmp := (measurePreserving_coordEquiv_symm E).restrict_preimage_emb hemb ΩE
+  rw [← hpre]
+  exact (hmp.integral_comp hemb fun z ↦
+    chartVolumeDensity (I := I) p ((extChartAt I p).symm z) *
+      h ((extChartAt I p).symm z)).symm
+
+/-- A `riemannianVolume`-null subset of `chartSet p Ω` corresponds to a Lebesgue null subset of
+`Ω`. -/
+theorem ae_eq_restrict_chartSet_iff (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target)
+    {u g : M → ℝ} :
+    u =ᵐ[(riemannianVolume I M).restrict (chartSet (I := I) p Ω)] g ↔
+      (fun y ↦ u (chartInvMap (I := I) p y)) =ᵐ[volume.restrict (Ω : Set _)]
+        fun y ↦ g (chartInvMap (I := I) p y) := by
+  rw [EventuallyEq, EventuallyEq, ae_restrict_iff' (isOpen_chartSet p Ω).measurableSet,
+    ae_restrict_iff' Ω.isOpen.measurableSet, MeasureTheory.ae_iff, MeasureTheory.ae_iff]
+  simp only [Classical.not_imp]
+  let S : Set M := {x | x ∈ chartSet (I := I) p Ω ∧ u x ≠ g x}
+  let T : Set (EuclideanSpace ℝ (Fin (finrank ℝ E))) :=
+    {y | y ∈ (Ω : Set _) ∧ u (chartInvMap (I := I) p y) ≠ g (chartInvMap (I := I) p y)}
+  have hSsub : S ⊆ (extChartAt I p).source := fun _ hx ↦ chartSet_subset_source p Ω hx.1
+  rw [riemannianVolume_eq_zero_iff_image_of_subset hSsub (Module.finBasis ℝ E).addHaar]
+  have himg : (coordEquiv E).symm '' T = extChartAt I p '' S := by
+    ext z
+    constructor
+    · rintro ⟨y, ⟨hyΩ, hne⟩, rfl⟩
+      have hzt : (coordEquiv E).symm y ∈ (extChartAt I p).target := hΩt hyΩ
+      exact ⟨chartInvMap (I := I) p y, ⟨chartInvMap_mem_chartSet hΩt hyΩ, hne⟩,
+        (extChartAt I p).right_inv hzt⟩
+    · rintro ⟨x, ⟨hx, hne⟩, rfl⟩
+      obtain ⟨hxs, hxΩ⟩ := mem_chartSet_iff.1 hx
+      have hxy : chartInvMap (I := I) p (coordEquiv E (extChartAt I p x)) = x := by
+        rw [chartInvMap_apply, (coordEquiv E).symm_apply_apply, (extChartAt I p).left_inv hxs]
+      exact ⟨coordEquiv E (extChartAt I p x), ⟨hxΩ, by rwa [hxy]⟩,
+        (coordEquiv E).symm_apply_apply _⟩
+  have hvol : volume T = (Module.finBasis ℝ E).addHaar ((coordEquiv E).symm '' T) := by
+    have hemb := (coordEquiv E).symm.toHomeomorph.measurableEmbedding
+    have hpre : (coordEquiv E).symm ⁻¹' ((coordEquiv E).symm '' T) = T :=
+      (coordEquiv E).symm.injective.preimage_image T
+    rw [← (measurePreserving_coordEquiv_symm E).measure_preimage_emb hemb, hpre]
+  rw [← himg, hvol]
+
+/-- If the chart density is at least `m > 0` on `Ω`, precomposition with `chartInvMap p` multiplies
+`Lʳ` norms by at most `m^(-1/r)`: `‖f ∘ chartInvMap p‖_{Lʳ(Ω)} ≤ m^(-1/r) ‖f‖_{Lʳ(M)}`. -/
+private theorem eLpNorm_comp_chartInvMap_le (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target)
+    {m : ℝ} (hm : 0 < m)
+    (hρ : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))
+    (r : ℝ≥0∞) (f : M → ℝ) :
+    eLpNorm (fun y ↦ f (chartInvMap (I := I) p y)) r (volume.restrict (Ω : Set _)) ≤
+      ENNReal.ofReal m⁻¹ ^ (1 / r).toReal * eLpNorm f r (riemannianVolume I M) := by
+  classical
+  let ΩE : Set E := (coordEquiv E).symm '' (Ω : Set _)
+  have hΩEo : IsOpen ΩE := (coordEquiv E).symm.toHomeomorph.isOpenMap _ Ω.isOpen
+  have hΩEt : ΩE ⊆ (extChartAt I p).target := by
+    rintro _ ⟨y, hy, rfl⟩
+    exact hΩt hy
+  let ψ₀ : E → M := ΩE.piecewise (extChartAt I p).symm fun _ ↦ p
+  have hψ₀m : Measurable ψ₀ :=
+    ContinuousOn.measurable_piecewise ((continuousOn_extChartAt_symm p).mono hΩEt)
+      continuousOn_const hΩEo.measurableSet
+  let ψ : EuclideanSpace ℝ (Fin (finrank ℝ E)) → M := ψ₀ ∘ (coordEquiv E).symm
+  have hψm : Measurable ψ := hψ₀m.comp (coordEquiv E).symm.continuous.measurable
+  have hmap : (volume.restrict (Ω : Set _)).map ψ ≤
+      ENNReal.ofReal m⁻¹ • riemannianVolume I M := by
+    refine Measure.le_iff.2 fun s hs ↦ ?_
+    rw [Measure.map_apply hψm hs, smul_apply, smul_eq_mul, ← lintegral_indicator_one hs,
+      ← lintegral_indicator_one (hψm hs)]
+    have hemb := (coordEquiv E).symm.toHomeomorph.measurableEmbedding
+    have hpre : (coordEquiv E).symm ⁻¹' ΩE = (Ω : Set _) :=
+      (coordEquiv E).symm.injective.preimage_image _
+    have hmp := (measurePreserving_coordEquiv_symm E).restrict_preimage_emb hemb ΩE
+    calc ∫⁻ y, (ψ ⁻¹' s).indicator 1 y ∂volume.restrict (Ω : Set _)
+        = ∫⁻ y, (ψ₀ ⁻¹' s).indicator 1 ((coordEquiv E).symm y)
+            ∂volume.restrict ((coordEquiv E).symm ⁻¹' ΩE) := by
+          rw [hpre]
+          refine lintegral_congr fun y ↦ ?_
+          simp only [ψ, indicator_apply, mem_preimage, Function.comp_apply, Pi.one_apply]
+      _ = ∫⁻ z in ΩE, (ψ₀ ⁻¹' s).indicator 1 z ∂(Module.finBasis ℝ E).addHaar :=
+          hmp.lintegral_comp_emb hemb _
+      _ = ∫⁻ z in ΩE, s.indicator 1 ((extChartAt I p).symm z)
+            ∂(Module.finBasis ℝ E).addHaar := by
+          refine setLIntegral_congr_fun hΩEo.measurableSet fun z hz ↦ ?_
+          have hzψ : ψ₀ z = (extChartAt I p).symm z := piecewise_eq_of_mem _ _ _ hz
+          simp only [indicator_apply, mem_preimage, hzψ, Pi.one_apply]
+      _ ≤ ENNReal.ofReal m⁻¹ * ∫⁻ x, s.indicator 1 x ∂riemannianVolume I M := by
+          refine setLIntegral_comp_extChartAt_symm_le_mul_lintegral p hΩEo hΩEt hm ?_ _
+          rintro _ ⟨y, hy, rfl⟩
+          exact hρ y hy
+  have hψf : f ∘ ψ =ᵐ[volume.restrict (Ω : Set _)] fun y ↦ f (chartInvMap (I := I) p y) := by
+    filter_upwards [ae_restrict_mem Ω.isOpen.measurableSet] with y hy
+    have hmemE : (coordEquiv E).symm y ∈ ΩE := ⟨y, hy, rfl⟩
+    simp only [Function.comp_apply, ψ, ψ₀, chartInvMap, piecewise_eq_of_mem _ _ _ hmemE]
+  rw [← eLpNorm_congr_ae hψf]
+  exact eLpNorm_comp_le_of_map_le_smul hψm.aemeasurable hmap r
+
+/-- Precomposition with `chartInvMap p` maps `Lʳ(M)` into `Lʳ(Ω)` whenever the chart density is
+bounded below on `Ω`. -/
+theorem memLp_comp_chartInvMap (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target)
+    {m : ℝ} (hm : 0 < m)
+    (hρ : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y))
+    {r : ℝ≥0∞} {f : M → ℝ} (hf : MemLp f r (riemannianVolume I M)) :
+    MemLp (fun y ↦ f (chartInvMap (I := I) p y)) r (volume.restrict (Ω : Set _)) :=
+  memLp_iff.2 ((eLpNorm_comp_chartInvMap_le p hΩt hm hρ r f).trans_lt
+    (ENNReal.mul_lt_top (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg
+      ENNReal.ofReal_ne_top) (memLp_iff.1 hf)))
+
+/-- If the chart density is at least `m > 0` on `Ω`, then the `L²(Ω)` norm of `f ∘ chartInvMap p`
+is at most `√m⁻¹` times the `L²(M)` norm of `f`. -/
+theorem norm_le_sqrt_inv_mul_of_ae_eq_comp_chartInvMap (p : M)
+    {Ω : Opens (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hΩt : MapsTo (coordEquiv E).symm Ω (extChartAt I p).target) {m : ℝ} (hm : 0 < m)
+    (hρ : ∀ y ∈ Ω, m ≤ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) {f : M → ℝ}
+    {v : Lp ℝ 2 (volume.restrict (Ω : Set _))} {F : Lp ℝ 2 (riemannianVolume I M)}
+    (hv : v =ᵐ[volume.restrict (Ω : Set _)] fun y ↦ f (chartInvMap (I := I) p y))
+    (hF : F =ᵐ[riemannianVolume I M] f) : ‖v‖ ≤ √m⁻¹ * ‖F‖ := by
+  have h := eLpNorm_comp_chartInvMap_le p hΩt hm hρ 2 f
+  rw [← eLpNorm_congr_ae hv, ← eLpNorm_congr_ae hF] at h
+  simpa [Lp.norm_def, ← ENNReal.toReal_rpow, hm.le, Real.sqrt_eq_rpow] using
+    ENNReal.toReal_mono (by finiteness) h
+
+end CoordIntegral
+
+section Coefficients
+
+variable [IsManifold I 1 M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)]
+
+/-- The chart volume density read in coordinates is continuous on any set mapped into the chart
+target. -/
+theorem continuousOn_chartVolumeDensity_chartInvMap (p : M)
+    {K : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hKt : MapsTo (coordEquiv E).symm K (extChartAt I p).target) :
+    ContinuousOn (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) K :=
+  (continuousOn_chartVolumeDensity_extChartAt_symm p).comp
+    (coordEquiv E).symm.continuous.continuousOn hKt
+
+/-- Continuity of the density-weighted coordinate reading `chartWeighted p g` for a continuous
+Riemannian metric and a function `g` continuous on `chartInvMap p '' s`. -/
+theorem continuousOn_chartWeighted (p : M)
+    {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hs : MapsTo (coordEquiv E).symm s (extChartAt I p).target)
+    {g : M → ℝ} (hg : ContinuousOn g (chartInvMap (I := I) p '' s)) :
+    ContinuousOn (chartWeighted (I := I) p g) s := by
+  rw [chartWeighted_eq]
+  have hψ : ContinuousOn (chartInvMap (I := I) p) s :=
+    (continuousOn_extChartAt_symm p).comp (coordEquiv E).symm.continuous.continuousOn hs
+  exact (continuousOn_chartVolumeDensity_chartInvMap p hs).mul (hg.comp hψ (mapsTo_image _ _))
+
+end Coefficients
+
+section SmoothCoefficients
+
+variable [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
+  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
+
+/-- Smoothness of the chart volume density in coordinates when the Riemannian metric is smooth. -/
+theorem contDiffOn_chartVolumeDensity_chartInvMap (p : M)
+    {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hs : MapsTo (coordEquiv E).symm s (extChartAt I p).target) :
+    ContDiffOn ℝ ∞ (fun y ↦ chartVolumeDensity (I := I) p (chartInvMap (I := I) p y)) s := by
+  have : IsManifold I ((∞ : ℕ∞ω) + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  exact ((contMDiffOn_chartVolumeDensity (I := I) (n := ∞) p).comp
+    (contMDiffOn_chartInvMap p hs) (mapsTo_chartInvMap_baseSet p hs)).contDiffOn
+
+/-- Smoothness of the density-weighted coordinate reading `chartWeighted p g` when the Riemannian
+metric is smooth and `g` is smooth on `chartInvMap p '' s`. -/
+theorem contDiffOn_chartWeighted (p : M)
+    {s : Set (EuclideanSpace ℝ (Fin (finrank ℝ E)))}
+    (hs : MapsTo (coordEquiv E).symm s (extChartAt I p).target)
+    {g : M → ℝ} (hg : ContMDiffOn I 𝓘(ℝ) ∞ g (chartInvMap (I := I) p '' s)) :
+    ContDiffOn ℝ ∞ (chartWeighted (I := I) p g) s := by
+  rw [chartWeighted_eq]
+  exact (contDiffOn_chartVolumeDensity_chartInvMap p hs).mul
+    (hg.comp (contMDiffOn_chartInvMap p hs) (mapsTo_image _ _)).contDiffOn
+
+end SmoothCoefficients
+
+end TauCeti
