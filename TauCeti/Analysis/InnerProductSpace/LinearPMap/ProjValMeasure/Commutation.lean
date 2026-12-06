@@ -15,15 +15,13 @@ every pair of their spectral projections commutes. The resolvent points may be
 real. The proof uses the existing domain-aware resolvent intertwining criterion
 and the spectral commutant criterion, first for one operator, then for the other.
 
-This is the resolvent--spectral-projection part of UnboundedOperators UO-B03,
-Section 2.3. It assumes neither separability nor a common invariant core.
+No separability or common invariant core is assumed.
 
 ## References
 
 G. Teschl, Mathematical Methods in Quantum Mechanics (2009), Lemma 4.5,
-p.116, equations (4.24)--(4.25), and Lemma 4.9, p.117. The one-pair version is
-specified in UO-B03; the native spectral commutant criterion supplies its
-conjugate-resolvent implication.
+p.116, equations (4.24)--(4.25), and Lemma 4.9, p.117. The native spectral commutant criterion supplies the conjugate-resolvent
+implication needed for arbitrary resolvent points.
 -/
 
 public section
