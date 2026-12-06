@@ -133,9 +133,10 @@ theorem exists_hasFDerivAt_exec [Finite ι] (I : ElementalStep ι) {v : ι → �
     ∃ L : (ι → ℝ) →L[ℝ] (ι → ℝ), HasFDerivAt I.exec L v ∧ ∀ vDot, L vDot = I.tangent v vDot := by
   have := Fintype.ofFinite ι
   refine ⟨ContinuousLinearMap.pi fun j => if j = I.out then (I.dφ (v ∘ I.args)).comp I.argsCLM
-    else ContinuousLinearMap.proj j, I.exec_eq_ite ▸ hasFDerivAt_pi.2 fun j => ?_,
-    fun vDot => ?_⟩
-  · split_ifs
+    else ContinuousLinearMap.proj j, ?_, fun vDot => ?_⟩
+  · rw [exec_eq_ite]
+    refine hasFDerivAt_pi.2 fun j => ?_
+    split_ifs
     · exact (I.hasFDerivAt _ hv).comp v I.argsCLM.hasFDerivAt
     · exact hasFDerivAt_apply j v
   · funext j
@@ -149,7 +150,7 @@ theorem contDiffOn_exec [Fintype ι] (I : ElementalStep ι) {d : WithTop ℕ∞}
   rw [exec_eq_ite]
   refine contDiffOn_pi.2 fun j => ?_
   split_ifs
-  · exact hI.comp I.argsCLM.contDiff.contDiffOn fun w hw => hw
+  · exact hI.comp I.argsCLM.contDiff.contDiffOn fun w hw => by rwa [argsCLM_apply]
   · exact (ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι => ℝ) j).contDiff.contDiffOn
 
 /-- One step is continuous where its arguments lie in the domain. -/
@@ -168,8 +169,8 @@ theorem continuousOn_exec (I : ElementalStep ι) :
 omit [DecidableEq ι] in
 /-- The states whose arguments lie in the domain of a step form an open set. -/
 theorem isOpen_setOf_comp_args_mem_dom (I : ElementalStep ι) :
-    IsOpen {v : ι → ℝ | v ∘ I.args ∈ I.dom} :=
-  I.isOpen_dom.preimage I.argsCLM.continuous
+    IsOpen {v : ι → ℝ | v ∘ I.args ∈ I.dom} := by
+  simpa only [Set.preimage, argsCLM_apply] using I.isOpen_dom.preimage I.argsCLM.continuous
 
 /-- The adjoint step is the transpose of the tangent step at the same state. -/
 theorem adjoint_pairing [Fintype ι] (I : ElementalStep ι) (v vBar vDot : ι → ℝ) :
@@ -294,8 +295,10 @@ theorem exists_hasFDerivAt_run [Finite ι] (P : List (ElementalStep ι)) {v : ι
     rw [mem_runDom_cons] at hv
     obtain ⟨L₁, h₁, e₁⟩ := I.exists_hasFDerivAt_exec hv.1
     obtain ⟨L₂, h₂, e₂⟩ := ih hv.2
-    refine ⟨L₂.comp L₁, run_cons_eq_comp I P ▸ h₂.comp v h₁, fun vDot => ?_⟩
-    rw [ContinuousLinearMap.comp_apply, e₁, e₂, runTangent_cons]
+    refine ⟨L₂.comp L₁, ?_, fun vDot => ?_⟩
+    · rw [run_cons_eq_comp]
+      exact h₂.comp v h₁
+    · rw [ContinuousLinearMap.comp_apply, e₁, e₂, runTangent_cons]
 
 /-- The forward sweep computes the derivative (Griewank–Walther, (3.8)–(3.9) and Table 3.4). -/
 theorem runTangent_eq_fderiv [Finite ι] (P : List (ElementalStep ι)) {v : ι → ℝ}
@@ -313,16 +316,20 @@ theorem isOpen_runDom_and_contDiffOn (P : List (ElementalStep ι)) {d : WithTop 
     (hP : ∀ I ∈ P, ContDiffOn ℝ d I.φ I.dom) :
     IsOpen (runDom P) ∧ ContDiffOn ℝ d (run P) (runDom P) := by
   induction P with
-  | nil => exact ⟨runDom_nil (ι := ι) ▸ isOpen_univ, contDiffOn_id.congr fun v _ => run_nil v⟩
+  | nil =>
+    rw [runDom_nil]
+    exact ⟨isOpen_univ, contDiffOn_id.congr fun v _ => run_nil v⟩
   | cons I P ih =>
     obtain ⟨ho, hc⟩ := ih fun J hJ => hP J (List.mem_cons_of_mem I hJ)
     have hD : runDom (I :: P) = {v | v ∘ I.args ∈ I.dom} ∩ I.exec ⁻¹' runDom P := by
       ext v
       simp only [mem_runDom_cons, Set.mem_inter_iff, Set.mem_preimage, Set.mem_ofPred_eq]
-    refine ⟨hD ▸ I.continuousOn_exec.isOpen_inter_preimage I.isOpen_setOf_comp_args_mem_dom ho, ?_⟩
-    rw [run_cons_eq_comp]
-    exact hc.comp ((I.contDiffOn_exec (hP I List.mem_cons_self)).mono fun v hv => hv.1)
-      fun v hv => hv.2
+    constructor
+    · rw [hD]
+      exact I.continuousOn_exec.isOpen_inter_preimage I.isOpen_setOf_comp_args_mem_dom ho
+    · rw [run_cons_eq_comp]
+      exact hc.comp ((I.contDiffOn_exec (hP I List.mem_cons_self)).mono fun v hv =>
+        (mem_runDom_cons.1 hv).1) fun v hv => (mem_runDom_cons.1 hv).2
 
 /-- The reverse sweep is the transpose of the forward sweep (Griewank–Walther, (3.4) and
 (3.10)): `⟨xBar, xDot⟩ = ⟨yBar, yDot⟩`. No domain hypothesis is needed; the identity is
