@@ -130,17 +130,28 @@ section BaseChange
 variable (E E' : Type*) [CommSemiring E] [CommSemiring E'] [Algebra E E'] [Algebra E B]
   [Algebra E' B'] [Algebra E B'] [IsScalarTower E E' B'] [SMulCommClass F E B]
   [SMulCommClass G E B] [SMulCommClass F E' B'] [SMulCommClass G E' B'] [SMulCommClass F E B']
+/-- The `E`-linear map `D_B(ρ) →ₗ[E] D_{B'}(ρ)` induced by `φ ⊗ id`. -/
+def periodInvariantsMap (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B' e) :
+    ρ.periodInvariants B E →ₗ[E] ρ.periodInvariants B' E' where
+  toFun x := ⟨φ.toLinearMap.rTensor V x.val, rTensor_mem_periodInvariants ρ φ hφ E E' x.prop⟩
+  map_add' _ _ := Subtype.ext (map_add _ _ _)
+  map_smul' e x := Subtype.ext <| by
+    simp only [Submodule.coe_smul_of_tower, RingHom.id_apply]
+    rw [← algebraMap_smul B e, ← algebraMap_smul B' e,
+      AlgHom.rTensor_toLinearMap_apply_smul, hφE]
+
+variable {E E'} in
+/-- Underlying value of `periodInvariantsMap`. -/
+@[simp]
+theorem coe_periodInvariantsMap (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B' e)
+    (x : ρ.periodInvariants B E) :
+    (periodInvariantsMap ρ φ hφ E E' hφE x : B' ⊗[F] V) = φ.toLinearMap.rTensor V x.val := by
+  rfl
+
 /-- The canonical `E'`-linear base-change map `E' ⊗[E] D_B(ρ) →ₗ[E'] D_{B'}(ρ)`. -/
 def periodInvariantsMapBaseChange (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B' e) :
     E' ⊗[E] ρ.periodInvariants B E →ₗ[E'] ρ.periodInvariants B' E' :=
-  LinearMap.liftBaseChange E'
-    { toFun := fun x ↦ ⟨φ.toLinearMap.rTensor V x.val,
-        rTensor_mem_periodInvariants ρ φ hφ E E' x.prop⟩
-      map_add' := fun _ _ ↦ Subtype.ext (map_add _ _ _)
-      map_smul' := fun e x ↦ Subtype.ext <| by
-        simp only [Submodule.coe_smul_of_tower, RingHom.id_apply]
-        rw [← algebraMap_smul B e, ← algebraMap_smul B' e,
-          AlgHom.rTensor_toLinearMap_apply_smul, hφE] }
+  LinearMap.liftBaseChange E' (periodInvariantsMap ρ φ hφ E E' hφE)
 
 variable {E E'} in
 /-- Action of `periodInvariantsMapBaseChange` on pure tensors. -/
