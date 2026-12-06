@@ -96,6 +96,7 @@ theorem contMDiff_projectiveBlownUpPlaneCircleAction_real (t : ℝ) :
 
 /-- **The circle action preserves the ambient form** `2π (pr₁^* ω_FS + ε pr₂^* ω_FS)` of
 `ℂP² × ℂP¹`. -/
+@[simp]
 theorem mpullback_projectiveBlownUpPlaneCircleAction_projectiveBlownUpPlaneAmbientForm (t ε : ℝ) :
     SmoothForm.mpullback (projectiveBlownUpPlaneCircleAction t)
         (contMDiff_projectiveBlownUpPlaneCircleAction_real t)
