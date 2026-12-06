@@ -147,14 +147,10 @@ theorem exists_gramPoly_eq_smul_bideterminant_leadingWedge
           bideterminant R μ hμ S.filling
       = ∑ S : ColumnStrictFilling M (μ.dropRows q),
           (tensorEmbedding R M (μ.dropRows q) *ᵥ ζ) S •
-            bideterminant R μ hμ (leadingWedge q S).filling := by
-        rw [← Finset.sum_subset (Finset.subset_univ (Finset.univ.image (leadingWedge q)))]
-        · rw [Finset.sum_image (fun _ _ _ _ h ↦ leadingWedge_injective h)]
-          exact Finset.sum_congr rfl fun S _ ↦ by rw [leadingWedgeMatrix_mulVec_leadingWedge]
-        · intro S _ hS
-          have hnot : S ∉ Set.range (leadingWedge (M := M) (μ := μ) q) := by
-            rintro ⟨U, rfl⟩; exact hS (Finset.mem_image_of_mem _ (Finset.mem_univ U))
-          rw [leadingWedgeMatrix_mulVec_of_notMem_range _ hnot, zero_smul]
+            bideterminant R μ hμ (leadingWedge q S).filling :=
+        (Fintype.sum_of_injective (leadingWedge q) leadingWedge_injective _ _
+          (fun S hS ↦ by rw [leadingWedgeMatrix_mulVec_of_notMem_range _ hS, zero_smul])
+          (fun S ↦ by rw [leadingWedgeMatrix_mulVec_leadingWedge])).symm
     _ = ∑ S : ColumnStrictFilling M (μ.dropRows q),
           (Pi.single T₀ c : ColumnStrictFilling M (μ.dropRows q) → R) S •
             bideterminant R μ hμ (leadingWedge q S).filling :=

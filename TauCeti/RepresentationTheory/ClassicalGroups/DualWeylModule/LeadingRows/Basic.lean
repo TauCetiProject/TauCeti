@@ -228,20 +228,15 @@ theorem eval_columnMinor_fromBlocksOne_leadingWedge (hμ : μ.colLen 0 ≤ q + n
   have h1 : (fun p : Fin (q + M) × Fin (q + n) ↦ fromBlocksOne q y p.fst p.snd) =
       fun p ↦ (fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y).submatrix
         finSumFinEquiv.symm finSumFinEquiv.symm p.fst p.snd := by
-    funext ⟨i, k⟩
-    rcases finSumFinEquiv.surjective i with ⟨i' | i', rfl⟩ <;>
-      rcases finSumFinEquiv.surjective k with ⟨k' | k', rfl⟩ <;>
-      simp [fromBlocksOne_castAdd_castAdd, fromBlocksOne_castAdd_natAdd,
-        fromBlocksOne_natAdd_castAdd, fromBlocksOne_natAdd_natAdd]
+    funext p
+    simp only [fromBlocksOne_def, Matrix.reindex_apply]
   let : Invertible (1 : Matrix (Fin q) (Fin q) R) := invertibleOne
   rw [h1, eval_columnMinor_fromBlocks_leadingWedge hμ 1 0 0 y T₀ j]
   have hpref : (if h : μ.colLen j ≤ q then
       ((1 : Matrix (Fin q) (Fin q) R).submatrix (Fin.castLE h) (Fin.castLE h)).det
       else (1 : Matrix (Fin q) (Fin q) R).det) = 1 := by
     split_ifs with h
-    · have : (1 : Matrix (Fin q) (Fin q) R).submatrix (Fin.castLE h) (Fin.castLE h) = 1 := by
-        ext a b; simp [Matrix.one_apply, Fin.ext_iff]
-      rw [this, det_one]
+    · rw [Matrix.submatrix_one _ (Fin.castLE_injective h), det_one]
     · exact det_one
   rw [hpref]
   simp
