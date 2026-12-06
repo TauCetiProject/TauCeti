@@ -27,7 +27,7 @@ This file proves the closed-class permanence properties needed for dévissage an
   results in TauCeti.Algebra.Homology.DerivedCategory.Ext.WithAction.
 * The CategoryTheory.ObjectProperty.IsClosedClass instance
   (isClosedClass_hasFlatBaseChange), from which `IsClosedUnderExtensions`, and hence
-  `ObjectProperty.prop_biprod` and closure under finite coproducts, follows automatically.
+  `ObjectProperty.prop_biprod`, follows automatically.
 
 ## References
 
