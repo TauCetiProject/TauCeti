@@ -54,7 +54,9 @@ theorem strandIncl_parabolicEigenSum [Finite (cs.parabolic J)]
       (MulEquiv.subgroupCongr (map_parabolic_parabolicHom cs hf J))).toEquiv
   rw [parabolicEigenSum_eq_sum, parabolicEigenSum_eq_sum, map_sum]
   refine Fintype.sum_equiv e _ _ fun w ↦ ?_
-  have he : ((e w : W')) = cs.parabolicHom cs' hf w := rfl
+  have he : ((e w : W')) = cs.parabolicHom cs' hf w := by
+    simp only [e, MulEquiv.toEquiv_eq_coe, MulEquiv.coe_toEquiv, MulEquiv.trans_apply,
+      MulEquiv.subgroupCongr_apply, Subgroup.coe_equivMapOfInjective_apply]
   rw [map_smul, strandIncl_Tw cs cs', he, length_parabolicHom]
 
 end TauCeti.TypeAHeckeAlgebra

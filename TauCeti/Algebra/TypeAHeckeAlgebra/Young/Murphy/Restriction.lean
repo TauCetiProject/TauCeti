@@ -9,6 +9,7 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Factorization
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.StrandIncl
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Branching
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Cellular
+import TauCeti.Algebra.Algebra.Equiv
 
 /-!
 # Restricting Murphy's Specht modules to the last box of the last row
@@ -82,128 +83,9 @@ variable {R : Type*} [CommRing R] (q : Rˣ) {n : ℕ}
 
 /-! ### Partitions differing by the last box of the last row -/
 
-/-- The lexicographic step: if the sorted parts of `ν` exceed `B ++ [b]` (with a part `0` dropped),
-then appending a part `1` to `ν` exceeds `B ++ [b + 1]`. -/
-private theorem append_lt_append_one {B N : List ℕ} {b : ℕ} (hN : ∀ x ∈ N, 0 < x)
-    (hsum : N.sum = B.sum + b) (hlt : B ++ (if b = 0 then [] else [b]) < N) :
-    B ++ [b + 1] < N ++ [1] := by
-  induction B generalizing N with
-  | nil =>
-    exfalso
-    rcases N with _ | ⟨y, N₀⟩
-    · split_ifs at hlt <;> simp at hlt
-    · have hy := hN y List.mem_cons_self
-      have hN₀ : 0 < N₀.sum ∨ N₀ = [] := by
-        rcases N₀ with _ | ⟨z, N₁⟩
-        · exact Or.inr rfl
-        · exact Or.inl (lt_of_lt_of_le (hN z (by simp)) (by simp))
-      simp only [List.sum_cons, List.sum_nil, zero_add] at hsum
-      split_ifs at hlt with hb
-      · omega
-      · rw [List.nil_append, List.cons_lt_cons_iff] at hlt
-        rcases hlt with hlt | ⟨rfl, hlt⟩
-        · omega
-        · rcases hN₀ with hN₀ | rfl
-          · omega
-          · simp at hlt
-  | cons x B ih =>
-    rcases N with _ | ⟨y, N₀⟩
-    · simp at hlt
-    · rw [List.cons_append, List.cons_lt_cons_iff] at hlt
-      rw [List.cons_append, List.cons_append, List.cons_lt_cons_iff]
-      rcases hlt with hlt | ⟨rfl, hlt⟩
-      · exact Or.inl hlt
-      · refine Or.inr ⟨rfl, ih (fun z hz ↦ hN z (List.mem_cons_of_mem _ hz)) ?_ hlt⟩
-        simp only [List.sum_cons] at hsum
-        omega
-
-/-- Adding a part `1` to a partition. -/
-private def addOne (ν : n.Partition) : (n + 1).Partition where
-  parts := 1 ::ₘ ν.parts
-  parts_pos hi := by
-    rcases Multiset.mem_cons.mp hi with rfl | hi
-    · exact Nat.one_pos
-    · exact ν.parts_pos hi
-  parts_sum := by rw [Multiset.sum_cons, ν.parts_sum, add_comm]
-
-private theorem addOne_parts (ν : n.Partition) : (addOne ν).parts = 1 ::ₘ ν.parts :=
-  (rfl)
-
-/-- The sorted parts of `ν` with a part `1` added are those of `ν` followed by `1`. -/
-private theorem sort_parts_addOne (ν : n.Partition) :
-    (addOne ν).parts.sort (· ≥ ·) = ν.parts.sort (· ≥ ·) ++ [1] := by
-  refine List.Perm.eq_of_pairwise (fun a b _ _ hab hba ↦ le_antisymm hba hab)
-    (Multiset.pairwise_sort _ _) ?_ ?_
-  · rw [List.pairwise_append]
-    refine ⟨Multiset.pairwise_sort _ _, List.pairwise_singleton _ _, fun a ha b hb ↦ ?_⟩
-    rw [List.mem_singleton.mp hb]
-    exact ν.parts_pos ((Multiset.mem_sort _).mp ha)
-  · rw [← Multiset.coe_eq_coe, Multiset.sort_eq, ← Multiset.coe_add, Multiset.sort_eq,
-      Multiset.coe_singleton, addOne_parts, ← Multiset.singleton_add, add_comm]
-
 section LastBox
 
 variable {p : (n + 1).Partition} {p' : n.Partition} {B : List ℕ} {b : ℕ}
-
-/-- If `p` arises from `p'` by adding a box to the last row (or a new row of length one), the
-generators of the rows of `p'` are generators of the rows of `p`. -/
-private theorem castLE_image_youngParabolicSet_subset
-    (hp : p.parts.sort (· ≥ ·) = B ++ [b + 1])
-    (hp' : p'.parts.sort (· ≥ ·) = B ++ if b = 0 then [] else [b]) :
-    Fin.castLE (by omega) '' youngParabolicSet p' ⊆ youngParabolicSet p := by
-  rintro _ ⟨i, hi, rfl⟩
-  rw [mem_youngParabolicSet_iff_forall_ne] at hi ⊢
-  intro k hk
-  have hsum : B.sum + b = n := by
-    have h := Nat.Partition.sum_sort_parts p'
-    rw [hp'] at h
-    split_ifs at h with hb <;> simp_all
-  rw [hp] at hk
-  rcases le_or_gt k B.length with hkB | hkB
-  · apply hi k
-    rw [hp', List.take_append_of_le_length hkB]
-    rwa [List.take_append_of_le_length hkB] at hk
-  · obtain ⟨j, hj⟩ : ∃ j, k - B.length = j + 1 := ⟨k - B.length - 1, by omega⟩
-    rw [List.take_append, List.take_of_length_le hkB.le, List.sum_append, hj] at hk
-    have hi' := i.isLt
-    simp only [List.take_succ_cons, List.take_nil, List.sum_cons, List.sum_nil, add_zero,
-      Fin.val_castLE] at hk
-    omega
-
-/-- Adding a part `1` to `ν` only removes generators: the generators of the rows of the result are
-generators of the rows of `ν`. -/
-private theorem youngParabolicSet_addOne_subset (ν : n.Partition) :
-    youngParabolicSet (addOne ν) ⊆ Fin.castLE (by omega) '' youngParabolicSet ν := by
-  intro i hi
-  rw [mem_youngParabolicSet_iff_forall_ne, sort_parts_addOne] at hi
-  have hN := Nat.Partition.sum_sort_parts ν
-  have hin : (i : ℕ) + 1 ≠ n := fun h ↦ hi (ν.parts.sort (· ≥ ·)).length <| by
-    rw [List.take_left, hN, h]
-  have hlt : (i : ℕ) < n - 1 := by
-    have := i.isLt
-    omega
-  refine ⟨⟨i, hlt⟩, ?_, Fin.ext rfl⟩
-  rw [mem_youngParabolicSet_iff_forall_ne]
-  intro k hk
-  rcases le_or_gt k (ν.parts.sort (· ≥ ·)).length with hkN | hkN
-  · exact hi k (by rwa [List.take_append_of_le_length hkN])
-  · rw [List.take_of_length_le hkN.le, hN] at hk
-    exact hin hk.symm
-
-/-- Adding a box to the last row is monotone for the lexicographic order, in the sense that a
-partition `ν` larger than `p'` gives a partition `ν` plus a part `1` larger than `p`. -/
-private theorem lt_addOne (hp : p.parts.sort (· ≥ ·) = B ++ [b + 1])
-    (hp' : p'.parts.sort (· ≥ ·) = B ++ if b = 0 then [] else [b]) {ν : n.Partition}
-    (hν : p' < ν) : p < addOne ν := by
-  have hsum : (ν.parts.sort (· ≥ ·)).sum = B.sum + b := by
-    have h := Nat.Partition.sum_sort_parts p'
-    rw [hp'] at h
-    rw [Nat.Partition.sum_sort_parts ν, ← h]
-    split_ifs <;> simp_all
-  rw [PartitionLex.partition_lt_iff] at hν ⊢
-  rw [hp'] at hν
-  rw [hp, sort_parts_addOne]
-  exact append_lt_append_one (fun x hx ↦ ν.parts_pos ((Multiset.mem_sort _).mp hx)) hsum hν
 
 /-- **Factoring the Young symmetrizer of `p` through that of `p'`.** When `p` arises from `p'` by
 adding a box to the last row, `x_p` is the image of `x_(p')` under the tower map times an explicit
@@ -230,8 +112,8 @@ private theorem strandIncl_youngRowSymmetrizer_mem
   rw [youngRowSymmetrizer_def,
     strandIncl_parabolicEigenSum (permCoxeterSystem n) (permCoxeterSystem (n + 1)),
     ← parabolicCosetSum_mul_parabolicEigenSum _ _ _ (youngParabolicSet_addOne_subset ν)]
-  exact TwoSidedIdeal.mul_mem_left _ _ _
-    (TwoSidedIdeal.subset_span ⟨addOne ν, lt_addOne hp hp' hν, youngRowSymmetrizer_def q _⟩)
+  exact TwoSidedIdeal.mul_mem_left _ _ _ (TwoSidedIdeal.subset_span
+    ⟨ν.addOne, Nat.Partition.lex_lt_addOne hp hp' hν, youngRowSymmetrizer_def q _⟩)
 
 /-- The tower map sends the ideal `H^(>p')` into the ideal `H^(>p)`. -/
 private theorem strandIncl_mem_span_youngRowSymmetrizer_Ioi
@@ -254,23 +136,6 @@ end LastBox
 section Tableau
 
 open YoungTableau
-
-/-- Transport along two equalities of strand counts is transport along their composite. -/
-private theorem cast_cast_hecke {a b d : ℕ} (h₁ : a = b) (h₂ : b = d)
-    (x : TypeAHeckeAlgebra R q a) :
-    AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h₂
-        (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h₁ x) =
-      AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) (h₁.trans h₂) x := by
-  subst h₁ h₂
-  rfl
-
-/-- The tower map commutes with transport along an equality of strand counts. -/
-private theorem cast_strandIncl {a b : ℕ} (h : a = b) (h' : a + 1 = b + 1)
-    (x : TypeAHeckeAlgebra R q a) :
-    AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h' (strandIncl R q a x) =
-      strandIncl R q b (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h x) := by
-  subst h
-  rfl
 
 /-- Transporting a standard tableau along an equality of shapes does not change the element
 `T_(d(v))` attached to it, read on `n` strands. -/
@@ -373,8 +238,8 @@ private theorem murphyFamily_extend (hc : (ofPartition p).IsCorner c)
     (YoungDiagram.card_ofPartition p)) (Tw_rowYoungConjugator_extend_mul q hc hlast
       (hp' ▸ v).toRowStandard)
   rw [map_mul, map_mul, cast_youngRowSymmetrizer q _ (shapePartition_ofPartition_parts p),
-    cast_cast_hecke] at hT
-  rw [hT, cast_strandIncl q hcard, cast_Tw_rowYoungConjugator_cast q hp' v hcard
+    AlgEquiv.cast_cast] at hT
+  rw [hT, cast_strandIncl hcard, cast_Tw_rowYoungConjugator_cast q hp' v hcard
     (YoungDiagram.card_ofPartition p')]
 
 end Restriction

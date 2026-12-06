@@ -33,6 +33,8 @@ element is nontrivial when multiplication by `2` is injective. An automorphism m
 element by a fixed factor `c` multiplies it by `cᵏ` under its `k`-th power. Finally, compatible
 ring equivalences `e : K ≃+* K'` and `eL : L ≃+* L'` induce a group isomorphism
 `RingEquiv.algAutCongr : (L ≃ₐ[K] L) ≃* (L' ≃ₐ[K'] L')` by conjugation.
+Transport along equalities of indices with `AlgEquiv.cast` composes
+(`AlgEquiv.cast_cast`).
 -/
 
 public section
@@ -212,3 +214,16 @@ theorem algAutCongr_refl_toRingEquiv [Algebra K L'] (φ : L ≃ₐ[K] L')
   ext; rfl
 
 end RingEquiv
+
+namespace AlgEquiv
+
+/-- Transporting along two equalities of indices with `AlgEquiv.cast` is transporting along their
+composite. -/
+theorem cast_cast {R ι : Type*} {A : ι → Type*} [∀ i, Mul (A i)] [∀ i, Add (A i)]
+    [∀ i, SMul R (A i)] {i j k : ι} (h₁ : i = j) (h₂ : j = k) (x : A i) :
+    AlgEquiv.cast (R := R) (A := A) h₂ (AlgEquiv.cast (R := R) (A := A) h₁ x) =
+      AlgEquiv.cast (R := R) (A := A) (h₁.trans h₂) x := by
+  subst h₁ h₂
+  rfl
+
+end AlgEquiv

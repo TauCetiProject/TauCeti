@@ -48,6 +48,8 @@ injective.
   infinite one.**
 * `TauCeti.TypeAHeckeAlgebra.strandIncl_injective`: the tower maps are injective.
 * `TauCeti.TypeAHeckeAlgebra.strandIncl_Tw`: the tower maps send `T_w` to `T_w`.
+* `TauCeti.TypeAHeckeAlgebra.cast_strandIncl`: the tower maps commute with transport along an
+  equality of strand counts.
 * `TauCeti.TypeAHeckeAlgebra.linearIndependent_toInfinite_Tw`: the images of the elements
   `T_w` are linearly independent in the infinite algebra, so they form a basis of the stage.
 * `TauCeti.InfiniteTypeAHeckeAlgebra.finrank_stage_eq_natCard`: the rank of the stage is the order
@@ -217,6 +219,14 @@ theorem strandIncl_Tw {W'' : Type*} [Group W'']
     Tw_wordProd cs'' ((cs.isReduced_map_iff (coxeterMatrixA_castLE (m := n - 1) (by omega))).2 hω),
     map_list_prod, List.map_map, List.map_map]
   exact congrArg List.prod (List.map_congr_left fun i _ ↦ strandIncl_T i)
+
+/-- The tower map commutes with transport `AlgEquiv.cast` along an equality of strand counts. -/
+theorem cast_strandIncl {a b : ℕ} (h : a = b) (x : TypeAHeckeAlgebra R q a) :
+    AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) (congrArg (· + 1) h)
+        (strandIncl R q a x) =
+      strandIncl R q b (AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) h x) := by
+  subst h
+  rfl
 
 end TypeAHeckeAlgebra
 

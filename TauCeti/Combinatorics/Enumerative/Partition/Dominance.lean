@@ -19,6 +19,10 @@ dominance implies the corresponding lexicographic comparison, strictly for stric
 The dominance order is the triangular order governing Kostka numbers and the occurrence of
 Specht modules in permutation modules.
 
+Adding a part `1` to a partition (`Nat.Partition.addOne`) appends `1` to its sorted parts
+(`Nat.Partition.sort_parts_addOne`), and it is monotone for the lexicographic order relative to
+adding a box to the last row (`Nat.Partition.lex_lt_addOne`).
+
 The lexicographic linear order and the dominance partial order on `n.Partition` are provided as
 scoped instances, activated by `open scoped TauCeti.PartitionLex` and
 `open scoped TauCeti.DominanceOrder` respectively.
@@ -241,5 +245,88 @@ theorem dominates_iff_ne_indiscrete_of_parts_eq_pair {n : ℕ} {μ ν : n.Partit
           simp only [List.take_succ_cons, List.take_zero, List.sum_cons, List.sum_nil]
           omega
     · simpa [Nat.sub_add_cancel (by omega : 1 ≤ n)] using hle.trans_eq hsum
+
+/-! ### Adding a part `1` -/
+
+/-- The partition of `n + 1` obtained from a partition `ν` of `n` by adding a part `1`, that is,
+a new row of length one at the bottom of its Young diagram. -/
+def addOne {n : ℕ} (ν : n.Partition) : (n + 1).Partition where
+  parts := 1 ::ₘ ν.parts
+  parts_pos hi := by
+    rcases Multiset.mem_cons.mp hi with rfl | hi
+    · exact Nat.one_pos
+    · exact ν.parts_pos hi
+  parts_sum := by rw [Multiset.sum_cons, ν.parts_sum, add_comm]
+
+/-- The parts of `addOne ν` are those of `ν` with a part `1` added. -/
+@[simp]
+theorem addOne_parts {n : ℕ} (ν : n.Partition) : (addOne ν).parts = 1 ::ₘ ν.parts :=
+  (rfl)
+
+/-- The sorted parts of `ν` with a part `1` added are those of `ν` followed by `1`. -/
+theorem sort_parts_addOne {n : ℕ} (ν : n.Partition) :
+    (addOne ν).parts.sort (· ≥ ·) = ν.parts.sort (· ≥ ·) ++ [1] := by
+  refine List.Perm.eq_of_pairwise (fun a b _ _ hab hba ↦ le_antisymm hba hab)
+    (Multiset.pairwise_sort _ _) ?_ ?_
+  · rw [List.pairwise_append]
+    refine ⟨Multiset.pairwise_sort _ _, List.pairwise_singleton _ _, fun a ha b hb ↦ ?_⟩
+    rw [List.mem_singleton.mp hb]
+    exact ν.parts_pos ((Multiset.mem_sort _).mp ha)
+  · rw [← Multiset.coe_eq_coe, Multiset.sort_eq, ← Multiset.coe_add, Multiset.sort_eq,
+      Multiset.coe_singleton, addOne_parts, ← Multiset.singleton_add, add_comm]
+
+/-- The lexicographic step: if the sorted parts of `ν` exceed `B ++ [b]` (with a part `0` dropped),
+then appending a part `1` to `ν` exceeds `B ++ [b + 1]`. -/
+private theorem append_lt_append_one {B N : List ℕ} {b : ℕ} (hN : ∀ x ∈ N, 0 < x)
+    (hsum : N.sum = B.sum + b) (hlt : B ++ (if b = 0 then [] else [b]) < N) :
+    B ++ [b + 1] < N ++ [1] := by
+  induction B generalizing N with
+  | nil =>
+    exfalso
+    rcases N with _ | ⟨y, N₀⟩
+    · split_ifs at hlt <;> simp at hlt
+    · have hy := hN y List.mem_cons_self
+      have hN₀ : 0 < N₀.sum ∨ N₀ = [] := by
+        rcases N₀ with _ | ⟨z, N₁⟩
+        · exact Or.inr rfl
+        · exact Or.inl (lt_of_lt_of_le (hN z (by simp)) (by simp))
+      simp only [List.sum_cons, List.sum_nil, zero_add] at hsum
+      split_ifs at hlt with hb
+      · omega
+      · rw [List.nil_append, List.cons_lt_cons_iff] at hlt
+        rcases hlt with hlt | ⟨rfl, hlt⟩
+        · omega
+        · rcases hN₀ with hN₀ | rfl
+          · omega
+          · simp at hlt
+  | cons x B ih =>
+    rcases N with _ | ⟨y, N₀⟩
+    · simp at hlt
+    · rw [List.cons_append, List.cons_lt_cons_iff] at hlt
+      rw [List.cons_append, List.cons_append, List.cons_lt_cons_iff]
+      rcases hlt with hlt | ⟨rfl, hlt⟩
+      · exact Or.inl hlt
+      · refine Or.inr ⟨rfl, ih (fun z hz ↦ hN z (List.mem_cons_of_mem _ hz)) ?_ hlt⟩
+        simp only [List.sum_cons] at hsum
+        omega
+
+/-- **Adding a box to the last row is monotone for the lexicographic order.** Let `p` arise from
+`p'` by adding a box at the end of the last row (or a new row of length one), so that the sorted
+parts of `p` and `p'` are `B ++ [b + 1]` and `B ++ [b]` (with a part `0` dropped). Then every
+partition `ν` lexicographically larger than `p'` gives a partition `addOne ν` lexicographically
+larger than `p`. -/
+theorem lex_lt_addOne {n : ℕ} {p : (n + 1).Partition} {p' : n.Partition} {B : List ℕ} {b : ℕ}
+    (hp : p.parts.sort (· ≥ ·) = B ++ [b + 1])
+    (hp' : p'.parts.sort (· ≥ ·) = B ++ if b = 0 then [] else [b]) {ν : n.Partition}
+    (hν : p' < ν) : p < addOne ν := by
+  have hsum : (ν.parts.sort (· ≥ ·)).sum = B.sum + b := by
+    have h := sum_sort_parts p'
+    rw [hp'] at h
+    rw [sum_sort_parts ν, ← h]
+    split_ifs <;> simp_all
+  rw [TauCeti.PartitionLex.partition_lt_iff] at hν ⊢
+  rw [hp'] at hν
+  rw [hp, sort_parts_addOne]
+  exact append_lt_append_one (fun x hx ↦ ν.parts_pos ((Multiset.mem_sort _).mp hx)) hsum hν
 
 end Nat.Partition
