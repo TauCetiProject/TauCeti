@@ -374,7 +374,9 @@ theorem levelHomeomorph_smul
     (g : (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra))
     (x : (isEquivariantMomentMap_momentMap a b).levelSubMulAction ((-ε) • imCircleLieAlgebra)) :
     levelHomeomorph a b ε (g • x) = (g : Circle) • levelHomeomorph a b ε x :=
-  Subtype.ext (rfl)
+  Subtype.ext <| by
+    rw [coe_levelHomeomorph_apply, SubMulAction.val_smul, Subgroup.smul_def, equivProd_smul,
+      coe_smul_weightedEllipsoid, coe_levelHomeomorph_apply]
 
 /-- **The stabilizers on a level are those on the ellipsoid.** The stabilizer of a point of the
 level in the coadjoint stabilizer of `-ε ψ₀` has as many elements as the stabilizer of the
@@ -387,7 +389,7 @@ theorem natCard_stabilizer_levelSubMulAction
   -- The coadjoint action of the commutative circle is trivial, so `G_c` is the whole circle.
   have hle : MulAction.stabilizer Circle (x : WeightedPlane a b) ≤
       (Lie.coadjointRepresentation ℝ (𝓡 1) Circle).stabilizer ((-ε) • imCircleLieAlgebra) :=
-    fun u _ ↦ (Representation.stabilizer_eq_top _ _).ge (Subgroup.mem_top u)
+    fun u _ ↦ Representation.mem_stabilizer_of_isTrivial _ u _
   have heq : MulAction.stabilizer Circle (x : WeightedPlane a b) =
       MulAction.stabilizer Circle (levelHomeomorph a b ε x) :=
     stabilizer_eq_stabilizer_weightedEllipsoid (mem_levelSubMulAction_iff.1 x.property)
@@ -431,7 +433,7 @@ def levelQuotientHomeomorph :
   Homeomorph.Quotient.congr (levelHomeomorph a b ε) fun x y ↦ by
     simp only [MulAction.orbitRel_apply, MulAction.mem_orbit_iff]
     refine ⟨fun ⟨g, hg⟩ ↦ ⟨g, by rw [← levelHomeomorph_smul, hg]⟩, fun ⟨u, hu⟩ ↦
-      ⟨⟨u, (Representation.stabilizer_eq_top _ _).ge (Subgroup.mem_top u)⟩,
+      ⟨⟨u, Representation.mem_stabilizer_of_isTrivial _ u _⟩,
         (levelHomeomorph a b ε).injective ?_⟩⟩
     rw [levelHomeomorph_smul]
     exact hu
