@@ -79,6 +79,12 @@ theorem empiricalRisk_le_one {n : ℕ} (h : ∀ z, ℓ θ z ≤ 1) (S : Fin n �
   refine div_le_one_of_le₀ ?_ n.cast_nonneg
   simpa using sum_le_sum fun i (_ : i ∈ Finset.univ) ↦ h (S i)
 
+/-- A loss with values in `[0, 1]` is bounded in norm by `1`. -/
+theorem norm_le_one_of_mem_Icc (hb : ∀ θ z, ℓ θ z ∈ Set.Icc 0 1) (θ : Θ) (z : Z) :
+    ‖ℓ θ z‖ ≤ 1 := by
+  rw [Real.norm_eq_abs, abs_le]
+  exact ⟨by linarith [(hb θ z).1], (hb θ z).2⟩
+
 /-- On a fixed sample `S`, the empirical risk is integrable in the hypothesis as soon as the loss
 at each point of the sample is. -/
 theorem integrable_empiricalRisk [MeasurableSpace Θ] {ρ : Measure Θ} {n : ℕ} {S : Fin n → Z}
@@ -143,6 +149,14 @@ theorem integrable_risk [MeasurableSpace Θ] [IsFiniteMeasure P] {ρ : Measure �
   .of_bound (measurable_risk hℓ).aestronglyMeasurable (C * P.real Set.univ)
     (ae_of_all _ fun θ ↦ norm_integral_le_of_norm_le_const (hb θ))
 
+/-- Under a finite measure on hypotheses, the empirical risk on a fixed sample of a jointly
+measurable loss bounded in norm by `C` is integrable in the hypothesis. -/
+theorem integrable_empiricalRisk_of_norm_le [MeasurableSpace Θ] {ρ : Measure Θ}
+    [IsFiniteMeasure ρ] (hℓ : Measurable (uncurry ℓ)) {C : ℝ} (hb : ∀ θ z, ‖ℓ θ z‖ ≤ C) {n : ℕ}
+    (S : Fin n → Z) :
+    Integrable (empiricalRisk ℓ S) ρ :=
+  integrable_empiricalRisk fun i ↦ .of_bound hℓ.of_uncurry_right.aestronglyMeasurable C
+    (ae_of_all _ fun θ ↦ hb θ (S i))
 
 /-- Under a finite measure on hypotheses, for a jointly measurable loss bounded in norm by `C`, the
 average of the difference of the risk and the empirical risk on a sample `S` is the difference of
@@ -153,7 +167,6 @@ theorem integral_risk_sub_empiricalRisk [MeasurableSpace Θ] [IsFiniteMeasure P]
     ∫ θ, risk P ℓ θ - empiricalRisk ℓ S θ ∂ρ =
       ∫ θ, risk P ℓ θ ∂ρ - ∫ θ, empiricalRisk ℓ S θ ∂ρ :=
   integral_sub (integrable_risk hℓ fun θ ↦ ae_of_all _ (hb θ))
-    (integrable_empiricalRisk fun i ↦ .of_bound hℓ.of_uncurry_right.aestronglyMeasurable C
-      (ae_of_all _ fun θ ↦ hb θ (S i)))
+    (integrable_empiricalRisk_of_norm_le hℓ hb S)
 
 end TauCeti.PACBayes

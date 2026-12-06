@@ -13,6 +13,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.RCLike
 public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 public import Mathlib.Topology.Algebra.MetricSpace.Lipschitz
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Topology.Algebra.Support
 
 /-!
