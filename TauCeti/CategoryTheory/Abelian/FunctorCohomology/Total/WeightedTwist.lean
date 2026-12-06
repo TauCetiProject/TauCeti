@@ -27,10 +27,6 @@ weight-`h` twist identity after applying `totalExtComparison ψ γ δ`.
 
 ## Main results
 
-* `CategoryTheory.Functor.totalExtComparison_comm_of_natTrans`: intertwining of two
-  `totalExtComparison` composites along a natural transformation `e : ψ ⋙ T_D ⟶ T' ⋙ ψ`.
-* `CategoryTheory.Functor.totalExtComparison_comp_mk₀_pow`: `totalExtComparison` commutes with
-  powers `(TotalExt.mk₀ m) ^ h` of intertwining coefficient endomorphisms.
 * `CategoryTheory.Functor.totalExtComparison_weightedExtComparison_twist`: twisting
   `weightedExtComparison φ β κ π α h q x` along `(T', γS, τN')` scales it on the right by
   `TotalExt.mk₀ tS` and `(TotalExt.mk₀ mS) ^ h`.
@@ -54,45 +50,6 @@ open CategoryTheory Abelian
 universe t t' t'' w v u v' u' v'' u''
 
 namespace CategoryTheory.Functor
-
-section Intertwining
-
-variable {C' : Type u'} [Category.{v'} C'] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
-  {D : Type u''} [Category.{v''} D] [HasExt.{t''} (D ⥤ AddCommGrpCat.{w})]
-
-/-- If `e : ψ ⋙ T_D ⟶ T' ⋙ ψ` intertwines the coefficient maps `γ_G`, `γ_S` and the source maps
-`τ_M`, `τ_N'` with `(ψ, γ, δ)`, then `totalExtComparison ψ γ δ` intertwines the twist
-`totalExtComparison T_D γ_G τ_M` on `D` with the twist `totalExtComparison T' γ_S τ_N'` on `C'`. -/
-theorem totalExtComparison_comm_of_natTrans {G M : D ⥤ AddCommGrpCat.{w}}
-    {S N' : C' ⥤ AddCommGrpCat.{w}} (ψ : C' ⥤ D) (γ : ψ ⋙ G ⟶ S) (δ : N' ⟶ ψ ⋙ M)
-    (T_D : D ⥤ D) (γ_G : T_D ⋙ G ⟶ G) (τ_M : M ⟶ T_D ⋙ M)
-    (T' : C' ⥤ C') (γ_S : T' ⋙ S ⟶ S) (τ_N' : N' ⟶ T' ⋙ N')
-    (e : ψ ⋙ T_D ⟶ T' ⋙ ψ)
-    (hγ : whiskerRight e G ≫ T'.whiskerLeft γ ≫ γ_S = ψ.whiskerLeft γ_G ≫ γ)
-    (hδ : δ ≫ ψ.whiskerLeft τ_M ≫ whiskerRight e M = τ_N' ≫ T'.whiskerLeft δ)
-    (ξ : TotalExt.{t''} M G) :
-    totalExtComparison ψ γ δ (totalExtComparison T_D γ_G τ_M ξ) =
-      totalExtComparison T' γ_S τ_N' (totalExtComparison ψ γ δ ξ) := by
-  rw [totalExtComparison_totalExtComparison, ← hγ, totalExtComparison_whiskerRight_comp,
-    Category.assoc, hδ, ← totalExtComparison_totalExtComparison]
-
-/-- `totalExtComparison` commutes with powers `(TotalExt.mk₀ m) ^ h` of intertwining coefficient
-endomorphisms. -/
-theorem totalExtComparison_comp_mk₀_pow {G M : D ⥤ AddCommGrpCat.{w}}
-    {S N' : C' ⥤ AddCommGrpCat.{w}} (ψ : C' ⥤ D) (γ : ψ ⋙ G ⟶ S) (δ : N' ⟶ ψ ⋙ M)
-    {m_G : G ⟶ G} {m_S : S ⟶ S} (hm : ψ.whiskerLeft m_G ≫ γ = γ ≫ m_S)
-    (h : ℕ) (ξ : TotalExt.{t''} M G) :
-    totalExtComparison ψ γ δ (TotalExt.comp ξ ((TotalExt.mk₀ m_G) ^ h)) =
-      TotalExt.comp (totalExtComparison ψ γ δ ξ) ((TotalExt.mk₀ m_S) ^ h) := by
-  induction h generalizing ξ with
-  | zero =>
-    rw [pow_zero, pow_zero, TotalExt.one_eq_mk₀_id, TotalExt.one_eq_mk₀_id,
-      TotalExt.comp_mk₀_id, TotalExt.comp_mk₀_id]
-  | succ h ih =>
-    rw [pow_succ, pow_succ, TotalExt.mul_eq_comp, TotalExt.mul_eq_comp, ← TotalExt.comp_assoc,
-      ← TotalExt.comp_assoc, totalExtComparison_comp_mk₀ ψ hm, ih]
-
-end Intertwining
 
 section WeightedTwist
 
