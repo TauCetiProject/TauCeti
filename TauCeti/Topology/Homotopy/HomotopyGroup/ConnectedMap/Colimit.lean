@@ -84,9 +84,8 @@ theorem isNConnected_ι_app_of_isColimit {c : Cocone F} [∀ n, T1Space (F.obj n
   · -- `y` lies in some stage `j`, which we push on to a stage `m` after `N`, where it is joined
     -- to the image of `F N`.
     obtain ⟨j, hj⟩ := exists_subset_range_ι_of_isCompact
-      (fun i j hij ↦ ((hι j).injective.of_comp_iff _).1
-        (by rw [← TopCat.coe_comp, c.w]; exact (hι i).injective)) hc
-      (isCompact_singleton (x := y))
+      (fun _ _ hij ↦ injective_map_of_injective_ι_app (fun n ↦ (hι n).injective) (homOfLE hij))
+      hc (isCompact_singleton (x := y))
     obtain ⟨z, hz⟩ := hj rfl
     let f : N ⟶ max N j := homOfLE (le_max_left N j)
     obtain ⟨x, hx⟩ := (hmap f).exists_joined (F.map (homOfLE (le_max_right N j)) z)

@@ -104,6 +104,14 @@ def toInfiniteGrassmannian : C(RealProjectiveSpace n, infiniteGrassmannian ℝ 1
   (infiniteGrassmannian.projectivizationStage ℝ n).comp
     (homeomorphProjectivization n).toContinuousMap
 
+/-- The stage `RPⁿ → RP∞` as a function: the generic stage
+`TauCeti.infiniteGrassmannian.projectivizationStage` after `RPⁿ ≃ₜ ℙ(ℝⁿ⁺¹)`. Through it the
+generic closed-embedding, range, exhaustion and basepoint lemmas apply to these stages. -/
+theorem coe_toInfiniteGrassmannian :
+    ⇑(toInfiniteGrassmannian n) =
+      infiniteGrassmannian.projectivizationStage ℝ n ∘ homeomorphProjectivization n :=
+  (rfl)
+
 /-- The stage `RPⁿ → RP∞` is the comparison with `Gr₁(ℝⁿ⁺¹)` followed by the stage inclusion. -/
 theorem toInfiniteGrassmannian_apply (p : RealProjectiveSpace n) :
     toInfiniteGrassmannian n p = (homeomorphFiniteGrassmannian n p).toInfinite :=

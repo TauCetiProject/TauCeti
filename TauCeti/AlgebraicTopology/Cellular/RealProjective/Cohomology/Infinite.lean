@@ -122,10 +122,9 @@ private def restrictLinearEquiv {N d : ℕ} (hd : d < N) :
 
 /-- **Every cohomology group of `RP∞` with coefficients in `𝔽₂` is one-dimensional**: restriction
 identifies `Hᵈ(RP∞; 𝔽₂)` with `Hᵈ(RPᵈ⁺¹; 𝔽₂) ≅ 𝔽₂`. -/
-theorem finrank_modTwoCohomology (d : ℕ) : finrank (ZMod 2) (ModTwoCohomology d) = 1 := by
-  rw [(restrictLinearEquiv (N := d + 1) d.lt_succ_self).finrank_eq]
-  have := finrank_singularCohomology_of_two_eq_zero (N := d + 1) (k := ZMod 2) (by decide) d
-  rwa [ite_eq_left_iff.2 (fun h ↦ absurd d.le_succ h)] at this
+theorem finrank_modTwoCohomology (d : ℕ) : finrank (ZMod 2) (ModTwoCohomology d) = 1 :=
+  (restrictLinearEquiv d.lt_succ_self).finrank_eq.trans
+    (RealProjectiveSpace.finrank_modTwoCohomology d.le_succ)
 
 /-- A class `a ∈ H¹(RP∞; 𝔽₂)` spans this one-dimensional group exactly when it is nonzero. -/
 theorem span_singleton_eq_top_iff {a : ModTwoCohomology 1} :

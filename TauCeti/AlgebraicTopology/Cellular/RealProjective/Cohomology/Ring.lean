@@ -104,7 +104,7 @@ private theorem ModTwoCohomology.eq_zero_of_lt {d : ℕ} (hd : N < d) (x : ModTw
   (subsingleton_singularCohomology_of_lt (k := ZMod 2) (.inl (by decide)) _ hd).elim x 0
 
 /-- The cohomology of `RPᴺ` with coefficients in `𝔽₂` is one-dimensional in every degree `d ≤ N`. -/
-private theorem finrank_singularCohomology {d : ℕ} (hd : d ≤ N) :
+theorem finrank_modTwoCohomology {d : ℕ} (hd : d ≤ N) :
     finrank (ZMod 2) (ModTwoCohomology N d) = 1 := by
   have := finrank_singularCohomology_of_two_eq_zero (N := N) (k := ZMod 2) (by decide) d
   rwa [ite_eq_left_iff.2 (fun h ↦ absurd hd h)] at this
@@ -113,14 +113,14 @@ private theorem finrank_singularCohomology {d : ℕ} (hd : d ≤ N) :
 private theorem exists_ne_zero (hN : 1 ≤ N) :
     ∃ a : ModTwoCohomology N 1, a ≠ 0 := by
   have := Module.nontrivial_of_finrank_pos (R := ZMod 2)
-    ((finrank_singularCohomology (N := N) hN).symm ▸ Nat.one_pos)
+    ((finrank_modTwoCohomology (N := N) hN).symm ▸ Nat.one_pos)
   exact exists_ne 0
 
 /-- For `N ≥ 1`, a class `a ∈ H¹(RPᴺ; 𝔽₂)` spans this one-dimensional group exactly when it is
 nonzero. -/
 theorem span_singleton_eq_top_iff (hN : 1 ≤ N) {a : ModTwoCohomology N 1} :
     Submodule.span (ZMod 2) {a} = ⊤ ↔ a ≠ 0 :=
-  span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_singularCohomology hN) a
+  span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_modTwoCohomology hN) a
 
 /-! ### Restriction along `RPⁿ ⊆ RPⁿ⁺¹` -/
 
@@ -227,7 +227,7 @@ private theorem of_one_pow_self_ne_zero_of_odd :
         (λ_ _).hom 1 1 2 rfl a a ≠ 0 :=
       fun h0 ↦ ha ((singularCup_self_eq_zero_iff (by omega)).1 h0)
     obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' (K := ZMod 2) _ hsq).1
-      (finrank_singularCohomology (N := M + 2) (by omega)) z
+      (finrank_modTwoCohomology (N := M + 2) (by omega)) z
     have hx2 : DirectSum.of (ModTwoCohomology (M + 2)) 2
         ((TopCat.of (RealProjectiveSpace (M + 2))).singularCup (ZMod 2) (λ_ _).inv (λ_ _).hom
           1 1 2 rfl a a) = DirectSum.of (ModTwoCohomology (M + 2)) 1 a ^ 2 :=
@@ -310,7 +310,7 @@ theorem surjective_aeval_of_one
     Function.Surjective (aeval (R := ZMod 2) (DirectSum.of (ModTwoCohomology N) 1 a)) := by
   refine DirectSum.surjective_aeval_of_one fun d ↦ ?_
   by_cases hd : d ≤ N
-  · exact (span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_singularCohomology hd)
+  · exact (span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_modTwoCohomology hd)
       _).2 (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha hd))
   · exact eq_top_iff.2 fun x _ ↦
       ModTwoCohomology.eq_zero_of_lt (not_le.1 hd) x ▸ Submodule.zero_mem _
