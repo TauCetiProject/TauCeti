@@ -22,7 +22,7 @@ conditions `ev i x ∈ C i` in topological spaces `E i` with continuous orbit ma
 
 * `AlgHom.isClosed_comap_endPreserving_of_eval`: closedness of `(p.endPreserving S).comap φ` when
   `p` is cut out by closed conditions `ev i x ∈ C i` with continuous orbit maps.
-* `AlgHom.isClosed_comap_endPreserving`: special case where `p` is closed in a topological module
+* `AlgHom.isClosed_comap_endPreserving`: special case where `p` is closed in a topological space
   `M` and `a ↦ φ a x` is continuous for `x ∈ p`.
 * `AlgHom.isClosed_comap_endPreserving_of_eval_sum`: specialization to product algebras `X → K`
   whose evaluations are finite `K`-linear combinations of coordinates.
