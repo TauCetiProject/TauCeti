@@ -42,13 +42,15 @@ descent number.
 
 ## Main results
 
-* `TauCeti.sum_eulerianDescentLaw` — for `n ≥ 1`, `∑_{q < n} α_q = 1`.
+* `TauCeti.sum_range_eulerianDescentLaw` — for `n ≥ 1`, `∑_{q < n} α_q = 1`.
 * `TauCeti.eulerianDescentLaw_sub_one_sub` — row symmetry `α_(n - 1 - k) = α_k`.
 * `TauCeti.eulerianDifferenceLaw_eq_sum_filter` — `β_j` is the sum of `α_q α_r` over the pairs
   `q, r < n` with `q - r = j`.
 * `TauCeti.eulerianDifferenceLaw_eq_sum_mul_sub_one_add_sub` — the convolution form
   `β_j = ∑_q α_q α_(n - 1 + j - q)`.
+* `TauCeti.eulerianDescentLaw_pos_iff` — `α_k > 0` if and only if `0 ≤ k < n`.
 * `TauCeti.eulerianDifferenceLaw_eq_zero_of_le_natAbs` — `β_j = 0` for `|j| ≥ n`.
+* `TauCeti.eulerianDifferenceLaw_pos_iff` — `β_j > 0` if and only if `|j| < n`.
 * `TauCeti.eulerianDifferenceLaw_nonneg`, `TauCeti.eulerianDifferenceLaw_neg` — nonnegativity and
   the symmetry `β_(-j) = β_j`.
 * `TauCeti.sum_Ioo_mul_eulerianDifferenceLaw` — the expectation of `f` under `β` is the
@@ -56,7 +58,7 @@ descent number.
 * `TauCeti.sum_Ioo_eulerianDifferenceLaw` — for `n ≥ 1`, `∑_{|j| < n} β_j = 1`.
 * `TauCeti.factorial_mul_sq_mul_eulerianDifferenceLaw` — `N² β_j` is the multiplicity of the
   weight `j` in `End(V)` for the multiplicities `d A(n, q)`, where `N = n! d`.
-* `TauCeti.sum_Ioo_mul_eulerianDifferenceLaw_eq_zero` — `β` has mean `0`.
+* `TauCeti.sum_Ioo_intCast_mul_eulerianDifferenceLaw_eq_zero` — `β` has mean `0`.
 * `TauCeti.sum_Ioo_sq_mul_eulerianDifferenceLaw` — for `n ≥ 2`, `∑_j j² β_j = (n + 1) / 6`.
 
 ## References
@@ -109,8 +111,25 @@ theorem eulerianDescentLaw_nonneg (n : ℕ) (k : ℤ) : 0 ≤ eulerianDescentLaw
   · positivity
   · exact le_rfl
 
+/-- The descent law is positive exactly on its support `0 ≤ k < n`. -/
+@[simp]
+theorem eulerianDescentLaw_pos_iff {n : ℕ} {k : ℤ} :
+    0 < eulerianDescentLaw n k ↔ 0 ≤ k ∧ k < n := by
+  rw [eulerianDescentLaw_def]
+  split_ifs with hk
+  · exact iff_of_true (div_pos (Nat.cast_pos.2 (eulerianNumber_pos_of_lt (by omega)))
+      (by positivity)) hk
+  · exact iff_of_false (lt_irrefl 0) hk
+
+/-- The descent law vanishes exactly off its support `0 ≤ k < n`. -/
+@[simp]
+theorem eulerianDescentLaw_eq_zero_iff {n : ℕ} {k : ℤ} :
+    eulerianDescentLaw n k = 0 ↔ k < 0 ∨ n ≤ k := by
+  rw [eq_comm, ← (eulerianDescentLaw_nonneg n k).not_lt_iff_eq, eulerianDescentLaw_pos_iff]
+  omega
+
 /-- For `n ≥ 1` the descent law is a probability law: `∑_{q < n} α_q = 1`. -/
-theorem sum_eulerianDescentLaw {n : ℕ} (hn : 0 < n) :
+theorem sum_range_eulerianDescentLaw {n : ℕ} (hn : 0 < n) :
     ∑ q ∈ range n, eulerianDescentLaw n q = 1 := by
   rw [sum_congr rfl fun q hq => eulerianDescentLaw_natCast_of_lt (mem_range.1 hq), ← sum_div,
     ← Nat.cast_sum, sum_range_eulerianNumber_of_pos hn]
@@ -188,6 +207,25 @@ theorem eulerianDifferenceLaw_eq_zero_of_le_natAbs {n : ℕ} {j : ℤ} (hj : n �
   rw [mem_range] at hq
   omega
 
+/-- The difference law is positive exactly on its support `|j| < n`: the pair
+`q = max j 0`, `r = q - j` contributes a positive term. -/
+@[simp]
+theorem eulerianDifferenceLaw_pos_iff {n : ℕ} {j : ℤ} :
+    0 < eulerianDifferenceLaw n j ↔ j.natAbs < n := by
+  refine ⟨fun h => not_le.1 fun hj => h.ne' (eulerianDifferenceLaw_eq_zero_of_le_natAbs hj),
+    fun hj => ?_⟩
+  rw [eulerianDifferenceLaw_def]
+  refine sum_pos' (fun _ _ => mul_nonneg (eulerianDescentLaw_nonneg _ _)
+    (eulerianDescentLaw_nonneg _ _)) ⟨j.toNat, mem_range.2 (by omega), ?_⟩
+  exact mul_pos (eulerianDescentLaw_pos_iff.2 (by omega)) (eulerianDescentLaw_pos_iff.2 (by omega))
+
+/-- The difference law vanishes exactly off its support `|j| < n`. -/
+@[simp]
+theorem eulerianDifferenceLaw_eq_zero_iff {n : ℕ} {j : ℤ} :
+    eulerianDifferenceLaw n j = 0 ↔ n ≤ j.natAbs := by
+  rw [eq_comm, ← (eulerianDifferenceLaw_nonneg n j).not_lt_iff_eq, eulerianDifferenceLaw_pos_iff,
+    not_lt]
+
 /-- The difference law is symmetric: `β_(-j) = β_j`. -/
 @[simp]
 theorem eulerianDifferenceLaw_neg (n : ℕ) (j : ℤ) :
@@ -215,7 +253,7 @@ theorem sum_Ioo_mul_eulerianDifferenceLaw (n : ℕ) (f : ℤ → ℝ) :
 /-- For `n ≥ 1` the difference law is a probability law: `∑_{|j| < n} β_j = 1`. -/
 theorem sum_Ioo_eulerianDifferenceLaw {n : ℕ} (hn : 0 < n) :
     ∑ j ∈ Ioo (-(n : ℤ)) n, eulerianDifferenceLaw n j = 1 := by
-  simpa [← mul_sum, ← sum_mul, sum_eulerianDescentLaw hn] using
+  simpa [← mul_sum, ← sum_mul, sum_range_eulerianDescentLaw hn] using
     sum_Ioo_mul_eulerianDifferenceLaw n fun _ => 1
 
 /-- Up to the factor `N²`, the difference law is the multiplicity profile of the weights of
@@ -236,7 +274,7 @@ theorem factorial_mul_sq_mul_eulerianDifferenceLaw (n d : ℕ) (j : ℤ) :
   field_simp
 
 /-- The difference law has mean `0`. -/
-theorem sum_Ioo_mul_eulerianDifferenceLaw_eq_zero (n : ℕ) :
+theorem sum_Ioo_intCast_mul_eulerianDifferenceLaw_eq_zero (n : ℕ) :
     ∑ j ∈ Ioo (-(n : ℤ)) n, (j : ℝ) * eulerianDifferenceLaw n j = 0 := by
   rw [sum_Ioo_mul_eulerianDifferenceLaw]
   have hswap := sum_comm (s := range n) (t := range n)
@@ -269,7 +307,7 @@ theorem sum_Ioo_sq_mul_eulerianDifferenceLaw {n : ℕ} (hn : 2 ≤ n) :
     exact sum_congr rfl fun q hq => by
       simp only [hα]
       rw [eulerianDescentLaw_natCast_of_lt (mem_range.1 hq), mul_div_assoc]
-  have h0 : ∑ q ∈ range n, α q = 1 := sum_eulerianDescentLaw hpos
+  have h0 : ∑ q ∈ range n, α q = 1 := sum_range_eulerianDescentLaw hpos
   -- The centred descent number has mean `0` and second moment `(n + 1) / 3`.
   have h1 : ∑ q ∈ range n, y q * α q = 0 := by
     have hmean := two_mul_sum_range_mul_eulerianNumber (R := ℝ) hpos
