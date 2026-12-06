@@ -35,6 +35,17 @@ def IsDeBruijn (k n : ℕ) (s : Fin (k ^ n) → Fin k) : Prop :=
   ∀ u : Fin n → Fin k, ∃! i : Fin (k ^ n),
     ∀ j : Fin n, s ⟨((i : ℕ) + j) % k ^ n, Nat.mod_lt _ i.pos⟩ = u j
 
+theorem isDeBruijn_iff {k n : ℕ} {s : Fin (k ^ n) → Fin k} :
+    IsDeBruijn k n s ↔ ∀ u : Fin n → Fin k, ∃! i : Fin (k ^ n),
+      ∀ j : Fin n, s ⟨((i : ℕ) + j) % k ^ n, Nat.mod_lt _ i.pos⟩ = u j :=
+  (Iff.rfl)
+
+/-- In a de Bruijn sequence every word of length `n` occurs exactly once as a cyclic factor. -/
+theorem IsDeBruijn.existsUnique {k n : ℕ} {s : Fin (k ^ n) → Fin k} (hs : IsDeBruijn k n s)
+    (u : Fin n → Fin k) : ∃! i : Fin (k ^ n),
+      ∀ j : Fin n, s ⟨((i : ℕ) + j) % k ^ n, Nat.mod_lt _ i.pos⟩ = u j :=
+  isDeBruijn_iff.mp hs u
+
 /-- A word of length `kⁿ` in which every word of length `n` occurs at least once as a cyclic
 factor is a de Bruijn sequence: it has exactly `kⁿ` cyclic factors of length `n`, one for
 each of the `kⁿ` words. -/

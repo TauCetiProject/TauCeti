@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Words.Lyndon.Factorization
+import Mathlib.Data.List.TakeDrop
 
 /-!
 # Extending Lyndon words by increasing a letter
@@ -61,5 +62,45 @@ theorem IsLyndon.flatten_replicate_append_take_append_singleton (hw : w.IsLyndon
   | succ m ih =>
     simpa only [replicate_succ, flatten_cons, append_assoc] using
       And.intro (hw.append ih.1 ih.2) (lt_append_of_ne_nil w ih.1.ne_nil)
+
+/-- Appending a letter larger than the first letter of a Lyndon word gives a Lyndon word. -/
+theorem IsLyndon.append_singleton_of_lt (hw : w.IsLyndon)
+    (ha : w[0]'(length_pos_iff.mpr hw.ne_nil) < a) : (w ++ [a]).IsLyndon := by
+  simpa using hw.flatten_replicate_append_take_append_singleton 1
+    (length_pos_iff.mpr hw.ne_nil) ha
+
+/-- Appending any number of copies of a letter larger than the first letter of a Lyndon word
+gives a Lyndon word. -/
+theorem IsLyndon.append_replicate_of_lt (hw : w.IsLyndon)
+    (ha : w[0]'(length_pos_iff.mpr hw.ne_nil) < a) (j : ℕ) : (w ++ replicate j a).IsLyndon := by
+  induction j with
+  | zero => simpa using hw
+  | succ j ih =>
+    rw [replicate_succ', ← append_assoc]
+    exact ih.append_singleton_of_lt (by
+      simpa [getElem_append_left (length_pos_iff.mpr hw.ne_nil)] using ha)
+
+section OrderTop
+
+variable [OrderTop α]
+
+/-- A Lyndon word other than `[⊤]` begins with a letter smaller than `⊤`. -/
+theorem IsLyndon.getElem_zero_lt_top {w : List α} (hw : w.IsLyndon) (hne : w ≠ [⊤]) :
+    w[0]'(length_pos_iff.mpr hw.ne_nil) < ⊤ := by
+  obtain _ | ⟨a, t⟩ := w
+  · exact absurd rfl hw.ne_nil
+  refine (le_top : a ≤ ⊤).lt_of_ne fun ha ↦ ?_
+  subst ha
+  obtain _ | ⟨b, t'⟩ := t
+  · exact hne rfl
+  have h := hw.lt_drop (i := (⊤ :: b :: t').length - 1) (by simp) (by simp)
+  obtain ⟨c, hc⟩ : ∃ c, (⊤ :: b :: t').drop ((⊤ :: b :: t').length - 1) = [c] :=
+    ⟨_, drop_length_sub_one (by simp)⟩
+  rw [hc, cons_lt_cons_iff] at h
+  rcases h with h | ⟨-, h⟩
+  · exact not_lt_of_ge le_top h
+  · exact not_lt_nil _ h
+
+end OrderTop
 
 end List
