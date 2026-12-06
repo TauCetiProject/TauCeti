@@ -7,9 +7,9 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.Zonal.Polynomial
 public import TauCeti.RingTheory.MvPolynomial.Harmonic
-import Mathlib.Algebra.MvPolynomial.Equiv
 import Mathlib.Algebra.Polynomial.Degree.IsMonicOfDegree
 import Mathlib.LinearAlgebra.DFinsupp
+import TauCeti.Algebra.MvPolynomial.Equiv
 import TauCeti.Analysis.SpecialFunctions.Zonal.Harmonic
 import TauCeti.LinearAlgebra.Dimension.DirectSum
 
@@ -201,28 +201,11 @@ namespace Branching
 
 open Polynomial
 
-/-- A polynomial in `m + 1` variables as a polynomial in the last variable with coefficients
-polynomials in the first `m` variables. -/
-private noncomputable def lastVariableEquiv (m : ℕ) :
-    MvPolynomial (Fin (m + 1)) ℝ ≃ₐ[ℝ] (MvPolynomial (Fin m) ℝ)[X] :=
-  (renameEquiv ℝ finSuccEquivLast).trans (optionEquivLeft ℝ (Fin m))
-
-/-- A polynomial in the first `m` variables is constant in the last variable. -/
-private theorem lastVariableEquiv_rename (m : ℕ) (h : MvPolynomial (Fin m) ℝ) :
-    lastVariableEquiv m (rename Fin.castSucc h) = Polynomial.C h := by
-  induction h using MvPolynomial.induction_on with
-  | C a => simp [lastVariableEquiv, optionEquivLeft_C]
-  | add p q hp hq => simp only [map_add, hp, hq]
-  | mul_X p i hp =>
-    rw [map_mul, map_mul, hp, rename_X, map_mul]
-    simp [lastVariableEquiv, finSuccEquivLast_castSucc]
-
-/-- The squared norm in `m + 1` variables is `X² + |x'|²` in the last variable. -/
-private theorem lastVariableEquiv_normSq (m : ℕ) :
-    lastVariableEquiv m (normSq (Fin (m + 1)) ℝ) =
+/-- In the last variable, the squared norm in `m + 1` variables is `X² + |x'|²`. -/
+private theorem finSuccEquiv'_last_normSq (m : ℕ) :
+    MvPolynomial.finSuccEquiv' ℝ (Fin.last m) (normSq (Fin (m + 1)) ℝ) =
       Polynomial.X ^ 2 + Polynomial.C (normSq (Fin m) ℝ) := by
-  rw [normSq_def, normSq_def, map_sum, map_sum, Fin.sum_univ_castSucc]
-  simp [lastVariableEquiv, finSuccEquivLast_castSucc, finSuccEquivLast_last, add_comm]
+  simp [normSq_def, Fin.sum_univ_castSucc, ← Fin.succAbove_last, add_comm]
 
 /-- In the last variable `T`, each nonzero term `T^j (T² + |x'|²)^((d - j)/2)` of the branching
 factor of degree `d = l - k` is monic of degree `d`. -/
@@ -237,23 +220,22 @@ private theorem isMonicOfDegree_X_pow_mul_pow {m d j : ℕ} (hj : j ≤ d) (hpar
 
 /-- The branching factor in the last variable `T`: `∑_j c_j T^j (T² + |x'|²)^((l - k - j)/2)`
 over `j ≤ l - k` with `l - k - j` even. -/
-private theorem lastVariableEquiv_branchFactor (m l k : ℕ) :
-    lastVariableEquiv m (branchFactor m l k) = ∑ j ∈ Finset.range (l - k + 1),
+private theorem finSuccEquiv'_last_branchFactor (m l k : ℕ) :
+    MvPolynomial.finSuccEquiv' ℝ (Fin.last m) (branchFactor m l k) = ∑ j ∈ Finset.range (l - k + 1),
       if Even (l - k - j) then
         Polynomial.C (MvPolynomial.C ((zonalPolynomial (m + 1 + 2 * k) (l - k)).coeff j)) *
           (Polynomial.X ^ j * (Polynomial.X ^ 2 + Polynomial.C (normSq (Fin m) ℝ)) ^
             ((l - k - j) / 2))
       else 0 := by
   rw [branchFactor_def]
-  simp only [map_sum, apply_ite (lastVariableEquiv m), map_zero, map_mul, map_pow,
-    lastVariableEquiv_normSq, mul_assoc]
-  simp only [lastVariableEquiv, AlgEquiv.trans_apply, renameEquiv_apply, rename_C, rename_X,
-    finSuccEquivLast_last, optionEquivLeft_C, optionEquivLeft_X_none]
+  simp only [map_sum, apply_ite (MvPolynomial.finSuccEquiv' ℝ (Fin.last m)), map_zero, map_mul,
+    map_pow, finSuccEquiv'_last_normSq, mul_assoc, MvPolynomial.finSuccEquiv'_C,
+    MvPolynomial.finSuccEquiv'_X_self]
 
 /-- In the last variable, the branching factor has degree at most `l - k`. -/
-private theorem natDegree_lastVariableEquiv_branchFactor_le (m l k : ℕ) :
-    (lastVariableEquiv m (branchFactor m l k)).natDegree ≤ l - k := by
-  rw [lastVariableEquiv_branchFactor]
+private theorem natDegree_finSuccEquiv'_last_branchFactor_le (m l k : ℕ) :
+    (MvPolynomial.finSuccEquiv' ℝ (Fin.last m) (branchFactor m l k)).natDegree ≤ l - k := by
+  rw [finSuccEquiv'_last_branchFactor]
   refine natDegree_sum_le_of_forall_le _ _ fun j hj ↦ ?_
   split_ifs with hpar
   · exact (natDegree_C_mul_le _ _).trans
@@ -262,16 +244,17 @@ private theorem natDegree_lastVariableEquiv_branchFactor_le (m l k : ℕ) :
   · simp
 
 /-- For `m ≥ 1`, in the last variable, the branching factor is monic of degree `l - k`. -/
-private theorem isMonicOfDegree_lastVariableEquiv_branchFactor {m : ℕ} (hm : 1 ≤ m)
-    (l k : ℕ) : IsMonicOfDegree (lastVariableEquiv m (branchFactor m l k)) (l - k) := by
-  refine (isMonicOfDegree_iff _ _).mpr ⟨natDegree_lastVariableEquiv_branchFactor_le m l k, ?_⟩
+private theorem isMonicOfDegree_finSuccEquiv'_last_branchFactor {m : ℕ} (hm : 1 ≤ m)
+    (l k : ℕ) :
+    IsMonicOfDegree (MvPolynomial.finSuccEquiv' ℝ (Fin.last m) (branchFactor m l k)) (l - k) := by
+  refine (isMonicOfDegree_iff _ _).mpr ⟨natDegree_finSuccEquiv'_last_branchFactor_le m l k, ?_⟩
   -- the leading coefficient is `∑_j c_j = ω(1) = 1`, since `c_j = 0` for `l - k - j` odd
   have hs : ∑ j ∈ Finset.range (l - k + 1), (zonalPolynomial (m + 1 + 2 * k) (l - k)).coeff j =
       1 := by
     rw [← zonalPolynomial_eval_one (m + 1 + 2 * k) (l - k), eval_eq_sum_range,
       natDegree_zonalPolynomial (by omega)]
     simp
-  rw [lastVariableEquiv_branchFactor, Polynomial.finsetSum_coeff,
+  rw [finSuccEquiv'_last_branchFactor, Polynomial.finsetSum_coeff,
     ← map_one (MvPolynomial.C : ℝ →+* MvPolynomial (Fin m) ℝ), ← hs, map_sum]
   refine Finset.sum_congr rfl fun j hj ↦ ?_
   split_ifs with hpar
@@ -280,21 +263,23 @@ private theorem isMonicOfDegree_lastVariableEquiv_branchFactor {m : ℕ} (hm : 1
   · rw [coeff_zero, coeff_zonalPolynomial_eq_zero_of_not_even (by omega) hpar, map_zero]
 
 /-- The coefficient of degree `l - k` of `branchHarmonic m l k h` in the last variable is `h`. -/
-private theorem coeff_lastVariableEquiv_branchHarmonic {m : ℕ} (hm : 1 ≤ m) (l k : ℕ)
+private theorem coeff_finSuccEquiv'_last_branchHarmonic {m : ℕ} (hm : 1 ≤ m) (l k : ℕ)
     (h : MvPolynomial (Fin m) ℝ) :
-    (lastVariableEquiv m (branchHarmonic m l k h)).coeff (l - k) = h := by
-  rw [branchHarmonic_apply, map_mul, lastVariableEquiv_rename, Polynomial.coeff_mul_C,
-    ((isMonicOfDegree_iff _ _).mp (isMonicOfDegree_lastVariableEquiv_branchFactor hm l k)).2,
+    (MvPolynomial.finSuccEquiv' ℝ (Fin.last m) (branchHarmonic m l k h)).coeff (l - k) = h := by
+  rw [branchHarmonic_apply, map_mul, ← Fin.succAbove_last,
+    MvPolynomial.finSuccEquiv'_rename_succAbove, Polynomial.coeff_mul_C,
+    ((isMonicOfDegree_iff _ _).mp (isMonicOfDegree_finSuccEquiv'_last_branchFactor hm l k)).2,
     one_mul]
 
 /-- The coefficients of degree above `l - k` of `branchHarmonic m l k h` in the last variable
 vanish. -/
-private theorem coeff_lastVariableEquiv_branchHarmonic_eq_zero {m : ℕ} (l k : ℕ)
+private theorem coeff_finSuccEquiv'_last_branchHarmonic_eq_zero {m : ℕ} (l k : ℕ)
     (h : MvPolynomial (Fin m) ℝ) {j : ℕ} (hj : l - k < j) :
-    (lastVariableEquiv m (branchHarmonic m l k h)).coeff j = 0 := by
-  rw [branchHarmonic_apply, map_mul, lastVariableEquiv_rename, Polynomial.coeff_mul_C,
+    (MvPolynomial.finSuccEquiv' ℝ (Fin.last m) (branchHarmonic m l k h)).coeff j = 0 := by
+  rw [branchHarmonic_apply, map_mul, ← Fin.succAbove_last,
+    MvPolynomial.finSuccEquiv'_rename_succAbove, Polynomial.coeff_mul_C,
     coeff_eq_zero_of_natDegree_lt
-      ((natDegree_lastVariableEquiv_branchFactor_le m l k).trans_lt hj), zero_mul]
+      ((natDegree_finSuccEquiv'_last_branchFactor_le m l k).trans_lt hj), zero_mul]
 
 end Branching
 
@@ -303,8 +288,8 @@ open Branching in
 `branchHarmonic m l k h` in the last variable is `h`. -/
 theorem branchHarmonic_injective {m : ℕ} (hm : 1 ≤ m) (l k : ℕ) :
     Function.Injective (branchHarmonic m l k) := fun h₁ h₂ he ↦ by
-  simpa only [coeff_lastVariableEquiv_branchHarmonic hm l k] using
-    congrArg (fun f ↦ (lastVariableEquiv m f).coeff (l - k)) he
+  simpa only [coeff_finSuccEquiv'_last_branchHarmonic hm l k] using
+    congrArg (fun f ↦ (MvPolynomial.finSuccEquiv' ℝ (Fin.last m) f).coeff (l - k)) he
 
 open Branching in
 /-- **Branching decomposition, independence.** The images of the `H_k(ℝᵐ)`, `k ≤ l`, under the
@@ -333,19 +318,19 @@ theorem iSupIndep_map_branchHarmonic (m l : ℕ) :
   -- the branch of least index `k` in the support carries the top coefficient `l - k`
   set k := v.support.min' hs
   have hkv : v k ≠ 0 := DFinsupp.mem_support_iff.mp (Finset.min'_mem _ _)
-  have hl := congrArg (fun f ↦ (lastVariableEquiv m f).coeff (l - k)) hv
+  have hl := congrArg (fun f ↦ (MvPolynomial.finSuccEquiv' ℝ (Fin.last m) f).coeff (l - k)) hv
   simp only [DFinsupp.lsum_apply_apply, DFinsupp.sumAddHom_apply, DFinsupp.sum,
     LinearMap.toAddMonoidHom_coe, Submodule.subtype_apply, map_sum, map_zero, Polynomial.coeff_zero,
     Polynomial.finsetSum_coeff] at hl
   rw [Finset.sum_eq_single k (fun j hj hjk ↦ ?_) fun hn ↦ (hn (Finset.min'_mem _ _)).elim] at hl
   · obtain ⟨h, -, he⟩ := (v k).property
-    rw [← he, coeff_lastVariableEquiv_branchHarmonic hm l k h] at hl
+    rw [← he, coeff_finSuccEquiv'_last_branchHarmonic hm l k h] at hl
     exact hkv (Subtype.ext (by rw [← he, hl, map_zero, Submodule.coe_zero]))
   · have hlt : k < j := lt_of_le_of_ne (Finset.min'_le _ _ hj) (Ne.symm hjk)
     obtain ⟨h, -, he⟩ := (v j).property
     have : (k : ℕ) < j := hlt
     have := j.isLt
-    rw [← he, coeff_lastVariableEquiv_branchHarmonic_eq_zero l j h (by omega)]
+    rw [← he, coeff_finSuccEquiv'_last_branchHarmonic_eq_zero l j h (by omega)]
 
 /-- **Branching decomposition, spanning.** For `m ≥ 1`, `H_l(ℝ^{m+1})` is the sum over `k ≤ l`
 of the images of `H_k(ℝᵐ)` under the branching maps. -/
