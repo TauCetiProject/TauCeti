@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.InnerProductSpace.ProdL2
 import TauCeti.Analysis.Calculus.Gradient
+import TauCeti.Analysis.Calculus.Gradient.Prod
 import TauCeti.Geometry.Symplectic.Floer.TimeIndependent.SmallHamiltonian
 import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 import TauCeti.Geometry.Symplectic.Hamiltonian.Transport
@@ -130,12 +131,6 @@ private theorem hamiltonianVectorField_ωL2_fst (h : V → ℝ) :
   exact (hamiltonianVectorField_ωL2 (fun y ↦ h y.1) _).trans
     (congrArg _ stdSymplecticForm_hamiltonianVectorField_comp_fst)
 
-/-- The gradient of `H(q, p) = h(q)` on the Euclidean product is `(∇h(q), 0)`. -/
-private theorem gradient_fst (h : V → ℝ) (y : WithLp 2 (V × V)) :
-    ∇ (fun y : WithLp 2 (V × V) ↦ h y.fst) y = WithLp.toLp 2 (∇ h y.fst, 0) := by
-  rw [← apply_hamiltonianVectorField_eq_gradient ωL2_apply_JL2, hamiltonianVectorField_ωL2_fst]
-  simp [JL2]
-
 /-- The Floer equation of a map to `V × V` is the Floer equation of the transported map to the
 Euclidean product. -/
 private theorem isComplexLinearMap_perturbedFDeriv_ωL2_iff (Ks Kt : ℝ × ℝ → V × V → ℝ)
@@ -242,7 +237,7 @@ private theorem eqOn_and_hasDerivAt_toLp (hh : ContDiff ℝ 3 h)
     hh.comp (WithLp.fstL 2 ℝ V V).contDiff
   have hu' : ContDiff ℝ 3 (fun w ↦ WithLp.toLp 2 (u w)) := WithLp.contDiff_toLp.comp hu
   have hHL : ∀ x ∈ zeroSectionL2, ∇ (fun y : WithLp 2 (V × V) ↦ h y.fst) x ∈ zeroSectionL2 :=
-    fun x _ ↦ by simp [mem_zeroSectionL2, gradient_fst]
+    fun x _ ↦ by simp [mem_zeroSectionL2, gradient_comp_fst]
   have ha' : ∀ x,
       ‖fderiv ℝ (ωL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst) x‖ ≤ a :=
     fun x ↦ (norm_fderiv_hamiltonianVectorField_ωL2_fst_le hh x).trans (ha _)
@@ -270,7 +265,7 @@ private theorem eqOn_and_hasDerivAt_toLp (hh : ContDiff ℝ 3 h)
     isIsotropic_zeroSectionL2 hH hHL ha' hc' haπ hcM hu' hb0 hb1 hfl' hM, fun s ↦ ?_⟩
   have hd := hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
     ωL2_apply_JL2 isIsotropic_zeroSectionL2 hH hHL ha' hc' haπ hcM hu' hb0 hb1 hfl' hM s
-  rwa [gradient_fst] at hd
+  rwa [gradient_comp_fst] at hd
 
 /-- **Small Floer strips on the zero section are time-independent.** Let `h : V → ℝ` be `C³`
 with `‖d∇h‖ ≤ a < π` and `‖d²∇h‖ ≤ c`, and put `H(q, p) = h(q)` on the cotangent model `V × V`.
