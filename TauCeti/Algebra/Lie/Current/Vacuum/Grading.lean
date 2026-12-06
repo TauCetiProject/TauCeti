@@ -12,7 +12,9 @@ public import TauCeti.Algebra.Lie.UniversalEnveloping.Grading
 /-!
 # Natural creation-degree grading of affine vacuum modules
 
-The internal negative-current grading is transported through the native vacuum PBW equivalence.
+The internal negative-current Lie grading induces homogeneous pieces on its universal
+enveloping algebra. The native vacuum PBW equivalence transports these pieces to the vacuum
+module over a field.
 Its degree-zero component is the vacuum line at every level. This intrinsic construction supplies
 the grading underlying Popov's affine-vacuum argument in `VOA/Foundations/AffineLie.lean`,
 revision faedf8eb9e3fe275d3ac09e645aac694e496e965. Fedor Popov supplied the formal source;
@@ -48,13 +50,7 @@ theorem mem_vacuumDegreePiece_iff (n : ℕ) (v : VacuumModule Φ hΦ hΦs a) :
         TauCeti.UniversalEnvelopingAlgebra.homogeneousSubmodule
           (negativeDegreePiece Φ hΦ hΦs) n := by
   rw [vacuumDegreePiece_def]
-  constructor
-  · rintro ⟨u, hu, h⟩
-    rw [← h, LinearEquiv.coe_toLinearMap, LinearEquiv.symm_apply_apply]
-    exact hu
-  · intro hv
-    exact ⟨(vacuumPBWEquiv Φ hΦ hΦs a).symm v, hv,
-      (vacuumPBWEquiv Φ hΦ hΦs a).apply_symm_apply v⟩
+  exact Submodule.mem_map_equiv _
 
 /-- Every vacuum state has a unique finite decomposition by natural creation degree. -/
 theorem isInternal_vacuumDegreePiece :
@@ -63,6 +59,7 @@ theorem isInternal_vacuumDegreePiece :
     (negativeDegreePiece Φ hΦ hΦs)).map_linearEquiv (vacuumPBWEquiv Φ hΦ hΦs a)
 
 /-- Degree zero in the affine vacuum module is precisely the vacuum line, at every level. -/
+@[simp]
 theorem vacuumDegreePiece_zero_eq_span :
     vacuumDegreePiece Φ hΦ hΦs a 0 = K ∙ vacuum Φ hΦ hΦs a := by
   rw [vacuumDegreePiece_def,
@@ -76,18 +73,39 @@ theorem vacuumDegreePiece_zero_eq_span :
     Submodule.map_span, Set.image_singleton]
   simp only [LinearEquiv.coe_toLinearMap, vacuumPBWEquiv_one]
 
+/-- A negative creation mode raises the degree of every homogeneous vacuum state. -/
+theorem envelopingι_single_smul_mem_vacuumDegreePiece (n d : ℕ) (x : L)
+    {v : VacuumModule Φ hΦ hΦs a} (hv : v ∈ vacuumDegreePiece Φ hΦ hΦs a d) :
+    ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
+      (HahnSeries.single (-(n : ℤ) - 1) (1 : K) ⊗ₜ[K] x) • v ∈
+        vacuumDegreePiece Φ hΦ hΦs a (n + 1 + d) := by
+  rw [mem_vacuumDegreePiece_iff] at hv ⊢
+  have hx := TauCeti.UniversalEnvelopingAlgebra.ι_mem_homogeneousSubmodule
+    (negativeDegreePiece Φ hΦ hΦs) (show negativeMode Φ hΦ hΦs n x ∈
+      negativeDegreePiece Φ hΦ hΦs (n + 1) by
+      rw [negativeDegreePiece_succ, mem_negativeModePiece_iff]
+      exact ⟨x, rfl⟩)
+  have hm := SetLike.mul_mem_graded hx hv
+  have haction : vacuumPBWEquiv Φ hΦ hΦs a
+      (_root_.UniversalEnvelopingAlgebra.ι K (negativeMode Φ hΦ hΦs n x) *
+        (vacuumPBWEquiv Φ hΦ hΦs a).symm v) =
+      ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
+        (HahnSeries.single (-(n : ℤ) - 1) (1 : K) ⊗ₜ[K] x) • v := by
+    rw [vacuumPBWEquiv_mul, LinearEquiv.apply_symm_apply]
+    simp only [negativeMode_apply, negativeEnvelopingHom_ι_negativeSingle]
+  rw [← haction, LinearEquiv.symm_apply_apply]
+  exact hm
+
 /-- Each actual negative-current creation state has its prescribed natural degree. -/
 theorem envelopingι_single_smul_vacuum_mem_vacuumDegreePiece (n : ℕ) (x : L) :
     ofTwoCocycle.envelopingι (twoCocycleOfBilinear K L Φ hΦ hΦs) a
       (HahnSeries.single (-(n : ℤ) - 1) (1 : K) ⊗ₜ[K] x) • vacuum Φ hΦ hΦs a ∈
         vacuumDegreePiece Φ hΦ hΦs a (n + 1) := by
-  refine ⟨_root_.UniversalEnvelopingAlgebra.ι K (negativeMode Φ hΦ hΦs n x),
-    TauCeti.UniversalEnvelopingAlgebra.ι_mem_homogeneousSubmodule
-      (negativeDegreePiece Φ hΦ hΦs) (by
-        rw [negativeDegreePiece_succ, mem_negativeModePiece_iff]
-        exact ⟨x, rfl⟩), ?_⟩
-  simp only [LinearEquiv.coe_toLinearMap, vacuumPBWEquiv_apply, negativeMode_apply,
-    negativeEnvelopingHom_ι_negativeSingle]
+  have hv : vacuum Φ hΦ hΦs a ∈ vacuumDegreePiece Φ hΦ hΦs a 0 := by
+    rw [vacuumDegreePiece_zero_eq_span]
+    exact Submodule.mem_span_singleton_self _
+  simpa only [add_zero] using
+    envelopingι_single_smul_mem_vacuumDegreePiece Φ hΦ hΦs a n 0 x hv
 
 end Field
 

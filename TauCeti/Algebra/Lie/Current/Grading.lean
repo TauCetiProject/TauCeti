@@ -49,8 +49,9 @@ theorem isInternal_negativeModePiece : DirectSum.IsInternal (negativeModePiece �
     (e := fun n ↦ LinearEquiv.ofInjective (negativeMode Φ hΦ hΦs n)
       (by
         intro x y h
-        have hc := congrArg (negativeModeCoeff Φ hΦ hΦs n) h
-        simpa only [negativeModeCoeff_negativeMode, ite_true] using hc))
+        apply negativeSingle_injective (Φ := Φ) (hΦ := hΦ) (hΦs := hΦs)
+          (m := -(n : ℤ) - 1) (by omega)
+        simpa only [negativeMode_apply] using h))
     (E := negativeModeEquiv Φ hΦ hΦs)
   intro n x
   rw [negativeModeEquiv_lof]
@@ -75,6 +76,7 @@ theorem isInternal_negativeDegreePiece : DirectSum.IsInternal (negativeDegreePie
   (isInternal_negativeModePiece Φ hΦ hΦs).nat_cons_bot
 
 /-- Bracketing creation modes adds their positive natural degrees. -/
+@[simp]
 theorem lie_negativeMode_negativeMode (i j : ℕ) (x y : L) :
     ⁅negativeMode Φ hΦ hΦs i x, negativeMode Φ hΦ hΦs j y⁆ =
       negativeMode Φ hΦ hΦs (i + j + 1) ⁅x, y⁆ := by
@@ -85,10 +87,7 @@ theorem lie_negativeMode_negativeMode (i j : ℕ) (x y : L) :
     push_cast
     ring
   apply Subtype.ext
-  -- The subalgebra bracket is the ambient central-extension bracket on the same elements.
-  change ⁅(negativeMode Φ hΦ hΦs i x : ofTwoCocycle c),
-      (negativeMode Φ hΦ hΦs j y : ofTwoCocycle c)⁆ = _
-  simp only [negativeMode_apply, coe_negativeSingle_apply]
+  simp only [LieSubalgebra.coe_bracket, negativeMode_apply, coe_negativeSingle_apply]
   simp [bracket_ofTwoCocycle, twoCochainOfBilinear_apply_apply, hz,
     LieAlgebra.ExtendScalars.bracket_tmul, HahnSeries.single_mul_single, hexp]
 
