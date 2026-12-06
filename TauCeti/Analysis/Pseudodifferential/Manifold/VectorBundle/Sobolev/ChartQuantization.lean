@@ -330,7 +330,7 @@ theorem sectionChartSobolevInclusion_comp_sectionChartSobolevQuantization
       ψ₀ t₀ ρ₀ hρ₀ t₀' χ₀ hχ₀ hψ hρψ,
     sectionChartSobolevQuantization_toSectionChartSobolevSpace he t ρ hρ b he' φ t' χ hχ b' hc φ₀
       ψ₀ t₀ ρ₀ hρ₀ t₀' χ₀ hχ₀ hψ hρψ]
-  simp [← Symbol.inclusion_map, Symbol.coefficient_inclusion]
+  simp
 
 variable {ψ} in
 /-- **Continuity in the spectral parameter.** Let `B` be a parameter-dependent symbol of order `m`
