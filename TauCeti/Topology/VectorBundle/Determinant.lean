@@ -14,6 +14,7 @@ public import TauCeti.Topology.VectorBundle.FiniteRank.ExteriorPower
 public import TauCeti.Topology.VectorBundle.Hom
 public import TauCeti.Topology.VectorBundle.Pullback
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # The determinant line bundle of a vector bundle
@@ -962,15 +963,6 @@ theorem congrModelEquiv_ιMulti (e : ∀ x, E₁ x ≃L[K] E' x) (x : B)
   rw [ExteriorAlgebra.ιMulti_apply, ExteriorAlgebra.ιMulti_apply, List.ofFn_congr h]
   simp
 
-omit [FiniteDimensional K F'] in
-/-- A linear isomorphism `e` between the fibres of two vector bundles at a point `a` forces their
-model fibres to have the same rank. -/
-theorem finrank_eq_of_congr (a : B) (e : E₁ a ≃ₗ[K] E' a) :
-    finrank K F₁ = finrank K F' := by
-  let : FiniteDimensional K (E₁ a) := VectorBundle.finiteDimensional K F₁ E₁ a
-  rw [← VectorBundle.finrank_eq K F₁ E₁ a, ← VectorBundle.finrank_eq K F' E' a]
-  exact e.finrank_eq
-
 /-- **The transport between model presentations in coordinates.** Read in the chart coordinates of
 linear trivializations `t` of `E₁` and `t'` of `E'`, the transport `congrModelEquiv e` is
 multiplication by the determinant `ContinuousLinearMap.coordDet` of the coordinate expression
@@ -1019,7 +1011,7 @@ private theorem continuousAt_chartCoord_congrModelEquiv (e : ∀ x, E₁ x ≃L[
           ((chartCoord (trivializationAt F₁ E₁ a) hx).symm c)) = s x * c := by
   set t := trivializationAt F₁ E₁ a
   set t' := trivializationAt F' E' a
-  have hr := finrank_eq_of_congr (F₁ := F₁) (F' := F') a (e a).toLinearEquiv
+  have hr := finrank_eq_of_bijective_fiber (F := F₁) (F' := F') (e a).bijective
   -- The coordinate expression of `e` is a continuous family of operators `F₁ → F'`.
   let T : B → F₁ →L[K] F' := fun x ↦ (t'.continuousLinearMapAt K x).comp
     (((e x : E₁ x →L[K] E' x)).comp (t.symmL K x))

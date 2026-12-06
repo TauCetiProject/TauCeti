@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Determinant
+import TauCeti.Topology.VectorBundle.FiniteDimensional
 
 /-!
 # Naturality of `C^n` determinant lines
@@ -79,7 +80,7 @@ theorem contMDiff_congrModelEquiv (e : ∀ x, E₁ x ≃L[𝕜] E' x)
   have hS := (contMDiff_hom_bundle_iff (fun x ↦ (e x : E₁ x →L[𝕜] E' x))).2 he
   refine contMDiff_bundleMap_of_contMDiffAt_coordinates
     (fun x (v : DetBundle 𝕜 F₁ E₁ x) ↦ congrModelEquiv (F' := F') (E' := E') e x v) fun a ↦ ?_
-  have hr := finrank_eq_of_congr (F₁ := F₁) (F' := F') a (e a).toLinearEquiv
+  have hr := finrank_eq_of_bijective_fiber (F := F₁) (F' := F') (e a).bijective
   refine ⟨fun x ↦ (ContinuousLinearMap.inCoordinates F₁ E₁ F' E' a x a x (e x)).coordDet hr •
       ContinuousLinearMap.id 𝕜 𝕜, ?_, ?_⟩
   · -- The coordinate expression of `e` at `a` is `C^n` at `a`, being that of a `C^n` section of
