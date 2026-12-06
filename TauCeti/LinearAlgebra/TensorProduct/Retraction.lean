@@ -162,8 +162,12 @@ theorem exists_leftInverse_pi_baseChange_iff_injective {κ : Type*} [Finite κ]
       Function.Injective (LinearMap.pi fun i ↦ (f i).baseChange A) := by
   refine ⟨fun ⟨_, hΨ⟩ ↦ hΨ.injective, fun hf ↦ ?_⟩
   rw [exists_leftInverse_pi_baseChange_iff_baseChange_pi,
-    exists_leftInverse_baseChange_iff_injective K]
-  exact (TensorProduct.injective_pi_lTensor_iff (N := A) f).mp hf
+    exists_leftInverse_baseChange_iff_injective K, LinearMap.baseChange_eq_lTensor]
+  have hf' : Function.Injective (LinearMap.pi fun i ↦ (f i).lTensor A) := fun x y hxy ↦
+    hf (funext fun i ↦ by
+      have hi := congrFun hxy i
+      simpa only [LinearMap.pi_apply, LinearMap.baseChange_eq_lTensor] using hi)
+  exact (TensorProduct.injective_pi_lTensor_iff (N := A) f).mp hf'
 
 /-- Flat base change of an injective `R`-linear map admits an `A`-linear left inverse when `A`
 carries a compatible `K`-module structure over a division ring `K`. -/
