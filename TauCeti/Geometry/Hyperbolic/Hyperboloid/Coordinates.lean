@@ -330,10 +330,9 @@ theorem mem_lorentzGroup_of_lorentz_mulVec {n : ℕ}
     simpa only [Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec] using hg
   have hI : g ∈ (lorentzBilin n).isometryGroup.comap Matrix.SpecialLinearGroup.toLin' :=
     Subgroup.mem_comap.mpr (LinearMap.mem_isometryGroup_iff.mpr fun x y ↦ by
-      simpa only [Matrix.SpecialLinearGroup.toLin'_apply, Matrix.toLin'_apply,
-        lorentzBilin_apply] using hg x y)
+      simpa only [Matrix.SpecialLinearGroup.toLin'_apply, lorentzBilin_apply] using hg x y)
   have hg' : ∀ x y : Fin (n + 1) → ℝ, lorentz (g⁻¹ • x) (g⁻¹ • y) = lorentz x y := fun x y ↦ by
-    simpa only [Matrix.SpecialLinearGroup.toLin'_apply, Matrix.toLin'_apply, lorentzBilin_apply,
+    simpa only [Matrix.SpecialLinearGroup.toLin'_apply, lorentzBilin_apply,
       Matrix.SpecialLinearGroup.smul_def, Matrix.smul_eq_mulVec] using
       LinearMap.mem_isometryGroup_iff.mp (Subgroup.mem_comap.mp (inv_mem hI)) x y
   have hgo : g • basePoint n ∈ hyperboloid n := by
