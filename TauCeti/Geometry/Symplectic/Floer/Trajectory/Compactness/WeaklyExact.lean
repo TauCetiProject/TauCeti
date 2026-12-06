@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.WeaklyExact
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Bubble
-public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Regularity
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
 import TauCeti.MeasureTheory.Integral.Bochner.PeriodicStrip
 
@@ -141,10 +140,8 @@ theorem exists_tendstoLocallyUniformly_comp_subseq_of_ends_of_isWeaklyExact
   -- the mass lost at `z`, but a bubble of finite area has area zero in a weakly exact manifold.
   have hZ : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
     obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hW (hJt z) (hJs z) (hw.of_le (by simp))
-      hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero,
-      ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ z).not_ge hκw
+    exact (hκ z).not_ge (hω.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact hW (hJt z)
+      (hJs z) (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne hκw)
   subst hZ
   have hG : {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ (∅ : Finset (ℝ × ℝ))} = univ := by simp
   rw [hG] at hbd hv hconv hpt hvfl
