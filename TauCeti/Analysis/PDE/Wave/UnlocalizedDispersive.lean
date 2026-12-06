@@ -121,14 +121,11 @@ private theorem eLpNorm_halfWavePropagator_le_of_div_pos {t : ℝ} {C : ℝ≥0}
   have hts' : t / (t / s) = s := div_div_cancel₀ ht
   have h1 := eLpNorm_halfWavePropagator_div_le h hts g
   rw [hts'] at h1
-  -- `(t / s)ⁿ = |t|ⁿ |s|^{-n}`, since `t / s = |t| / |s|`.
+  -- `(t / s)ⁿ = |t|ⁿ |s|^{-n}`, since `(t / s)ⁿ ≥ 0` is its own norm.
   have hpow : ENNReal.ofReal ((t / s) ^ (n : ℝ)) = ‖t‖ₑ ^ n * ‖s‖ₑ ^ (-(n : ℝ)) := by
-    rw [← abs_of_pos hts, abs_div, Real.div_rpow (abs_nonneg _) (abs_nonneg _),
-      div_eq_mul_inv, ← Real.rpow_neg (abs_nonneg _),
-      ENNReal.ofReal_mul (Real.rpow_nonneg (abs_nonneg _) _),
-      ← ENNReal.ofReal_rpow_of_nonneg (abs_nonneg _) (Nat.cast_nonneg _),
-      ← ENNReal.ofReal_rpow_of_pos (abs_pos.2 hs), ← Real.eNorm_eq_ofReal_abs,
-      ← Real.eNorm_eq_ofReal_abs, ENNReal.rpow_natCast]
+    rw [Real.rpow_natCast, ← Real.eNorm_of_nonneg (pow_nonneg hts.le n), div_pow,
+      div_eq_mul_inv, eNorm_mul, eNorm_inv (pow_ne_zero n hs), eNorm_pow, eNorm_pow,
+      ENNReal.rpow_neg, ENNReal.rpow_natCast]
   rw [hpow] at h1
   refine h1.trans_eq ?_
   rw [ENNReal.coe_mul, ENNReal.coe_pow, eNorm_eq_nnNorm, eNorm_eq_nnNorm]
@@ -198,11 +195,7 @@ half-wave propagator `W₊(t) = exp(itD)` satisfy
 `‖W₊(t) g‖_∞ ≤ C ‖g‖₁` for every `g ∈ L²(E)`.
 
 Unlike the Schrödinger propagator, `W₊(t)` therefore has a dispersive estimate only on the
-frequency-localized pieces `Pⱼ g`. At `t = 0` the propagator is the identity. For `t ≠ 0`, scaling
-would turn such a bound into the decay `|s|^{-n}` at every time `s ≠ 0`, the abstract Strichartz
-theorem would then give a Strichartz estimate along a pair above the wave admissibility line, and
-the Knapp example (`TauCeti.waveAdmissible_of_eLpNorm_eLpNorm_halfWavePropagator_le`) rules that
-out. -/
+frequency-localized pieces `Pⱼ g`. -/
 theorem not_exists_eLpNorm_halfWavePropagator_le [Nontrivial E] (t : ℝ) :
     ¬ ∃ C : ℝ≥0, ∀ g : Lp ℂ 2 (volume : Measure E),
       eLpNorm (halfWavePropagator ℂ t g) ∞ volume ≤ C * eLpNorm g 1 volume := by
