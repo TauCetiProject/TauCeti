@@ -170,6 +170,17 @@ theorem restrictPushforwardIso_inv_app_val_app_apply (f : X ⟶ Y) (U : Y.Opens)
       M.val.map (eqToHom (image_morphismRestrict_preimage f U V).symm).op x) :=
   (rfl)
 
+/-- The comparison of pushforwards along equal morphisms acts as the identity on global
+sections. -/
+theorem pushforwardCongr_hom_app_top {f g : X ⟶ Y} (h : f = g) (F : X.Modules) :
+    ((Scheme.Modules.pushforwardCongr h).hom.app F).app ⊤ = 𝟙 Γ(F, ⊤) := by
+  subst g
+  rw [Scheme.Modules.pushforwardCongr_hom_app_app]
+  -- The preimage of the whole scheme is definitionally the whole scheme, and after
+  -- substitution the comparison restricts along the identity of this open.
+  change F.presheaf.map (𝟙 _) = _
+  exact F.presheaf.map_id _
+
 /-- Pushing a morphism forward and identifying a factorized composite acts on sections by the
 corresponding restriction along the equality of inverse-image opens. -/
 lemma pushforward_composite_app {A B C : Scheme.{u}} (a : A ⟶ B) (b : B ⟶ C)
@@ -286,10 +297,9 @@ lemma homEquiv_pullbackComp_congr {A B C : Scheme.{u}} (a : A ⟶ B) (b : B ⟶ 
             (Scheme.Modules.pushforwardCongr h).hom.app N := by
   subst h
   have hcongr : (Scheme.Modules.pushforwardCongr (rfl : a ≫ b = a ≫ b)).hom.app N = 𝟙 _ := by
-    apply Scheme.Modules.hom_ext
-    intro W
-    simp only [Scheme.Modules.pushforwardCongr_hom_app_app, Scheme.Modules.Hom.id_app]
-    exact N.presheaf.map_id _
+    refine Scheme.Modules.hom_ext _ _ fun W ↦ ?_
+    simpa only [Scheme.Modules.pushforwardCongr_hom_app_app, Scheme.Modules.Hom.id_app]
+      using! N.presheaf.map_id (.op ((a ≫ b) ⁻¹ᵁ W))
   rw [hcongr, Category.comp_id]
   simpa only [Scheme.Modules.pullbackCongr, eqToIso_refl, Iso.refl_inv, NatTrans.id_app,
     Category.id_comp] using homEquiv_pullbackComp a b M N φ

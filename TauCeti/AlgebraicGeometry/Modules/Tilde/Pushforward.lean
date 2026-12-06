@@ -96,6 +96,8 @@ theorem tildeToPushforward_toOpen (g : M ⟶ (ModuleCat.restrictScalars φ.hom).
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((tildeToPushforward φ g).val.app (.op ⊤) (tilde.toOpen M ⊤ m) = tilde.toOpen N ⊤ (g m)) := by
   let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
+  -- `Hom.app` forgets the module structure of `val.app` at the opposite open, so the
+  -- applications agree definitionally and `Hom.comp_app` applies.
   change (tildeToPushforward φ g).app ⊤ s = _
   rw [tildeToPushforward, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
   have hg : (tilde.map g).app ⊤ s = tilde.toOpen _ ⊤ (g m) := tilde_map_val_app_toOpen g ⊤ m
@@ -128,14 +130,6 @@ need them. -/
 variable {R S T : CommRingCat.{u}} {M : ModuleCat.{u} R} {N : ModuleCat.{u} S}
   {P : ModuleCat.{u} T}
 
--- Preimages of the whole scheme are definitionally the whole scheme.
-private theorem pushforwardCongr_hom_app_top {X Y : Scheme.{u}} {f g : X ⟶ Y} (h : f = g)
-    (F : X.Modules) : ((Scheme.Modules.pushforwardCongr h).hom.app F).app ⊤ = 𝟙 Γ(F, ⊤) := by
-  subst g
-  rw [Scheme.Modules.pushforwardCongr_hom_app_app]
-  change F.presheaf.map (𝟙 _) = _
-  exact F.presheaf.map_id _
-
 /-- Along a morphism `a` equal to `Spec.map φ`, the morphism `M~ ⟶ a_* N~` induced by `g` sends
 the section of `m` over an open `U` to the section of `g m` over `a⁻¹ U`. -/
 theorem tildeToPushforward_comp_pushforwardCongr_toOpen {φ : R ⟶ S} {a : Spec S ⟶ Spec R}
@@ -149,6 +143,8 @@ theorem tildeToPushforward_comp_pushforwardCongr_toOpen {φ : R ⟶ S} {a : Spec
   have h1 : (tildeToPushforward φ g ≫ (Scheme.Modules.pushforwardCongr ha).hom.app _).val.app
       (.op ⊤) (tilde.toOpen M ⊤ m) = tilde.toOpen N ⊤ (g m) := by
     let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
+    -- On elements `Hom.app` is definitionally `val.app` at the opposite open, letting
+    -- us use the composition and pushforward comparison formulas for `Hom.app`.
     change (tildeToPushforward φ g ≫ (Scheme.Modules.pushforwardCongr ha).hom.app _).app ⊤ s = _
     rw [Scheme.Modules.Hom.comp_app, pushforwardCongr_hom_app_top]
     exact (ConcreteCategory.congr_hom (Category.comp_id _) s).trans
@@ -174,6 +170,8 @@ theorem tildeToPushforward_comp_pushforwardCongr_id {φ : R ⟶ R} {a : Spec R �
   apply tilde_hom_ext
   intro m
   let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
+  -- Rewrite the extensionality goal in terms of `Hom.app`, which definitionally acts
+  -- as `val.app` at the opposite open, to use the formulas for identities.
   change (tildeToPushforward (𝟙 R) g ≫ _).app ⊤ s = Scheme.Modules.Hom.app (𝟙 (tilde M)) ⊤ s
   simp only [Scheme.Modules.Hom.comp_app, pushforwardCongr_hom_app_top,
     Scheme.Modules.pushforwardId_hom_app_app, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply]
@@ -199,6 +197,8 @@ theorem tildeToPushforward_comp_pushforwardCongr_comp {φ : R ⟶ S} {ψ : S ⟶
   apply tilde_hom_ext
   intro m
   let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
+  -- The same component is definitionally `Hom.app` on the open or `val.app` on its
+  -- opposite when applied to a section. The composition formulas use `Hom.app`.
   change (tildeToPushforward (φ ≫ ψ) k ≫ _).app ⊤ s = (tildeToPushforward φ g ≫ _).app ⊤ s
   simp only [Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforward_map_app,
     Scheme.Hom.preimage_top, pushforwardCongr_hom_app_top,

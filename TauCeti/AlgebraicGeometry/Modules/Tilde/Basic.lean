@@ -248,8 +248,8 @@ theorem bijective_comapFun_of_isLocalizedModule {M N : ModuleCat.{u} R} (g : M �
       ?_⟩
     rw [StructureSheaf.Localizations.comapFun_mk]
     simp only [Submonoid.smul_def] at ha
-    rw [← ha, LocalizedModule.mk_eq]
-    exact ⟨1, by simp [Submonoid.smul_def, mul_smul, smul_comm (f ^ n) (s : R)]⟩
+    rw [← ha]
+    exact LocalizedModule.mk_cancel_common_left ⟨f ^ n, hpow n⟩ s b
 
 /-- **The associated sheaf of a localization away from `f` agrees over `D(f)`**: if `g : M → N`
 is the localization of `M` away from `f`, then `M~ ⟶ N~` is bijective on sections over every
@@ -274,15 +274,16 @@ theorem bijective_tilde_map_app_of_le_basicOpen {M N : ModuleCat.{u} R} (g : M �
   obtain ⟨⟨a, _, k, rfl⟩, ha⟩ := IsLocalizedModule.surj (.powers f) g.hom n
   refine ⟨V, hqV, i, a, f ^ k * h, fun x ↦ ?_⟩
   obtain ⟨hh, hx⟩ := w x
-  have hfx : f ^ k * h ∉ x.val.asIdeal := x.val.asIdeal.primeCompl.mul_mem
-    (fun hk ↦ hU (i.le x.property) (x.val.isPrime.mem_of_pow_mem k hk)) hh
+  have hfk : f ^ k ∉ x.val.asIdeal :=
+    fun hk ↦ hU (i.le x.property) (x.val.isPrime.mem_of_pow_mem k hk)
+  have hfx : f ^ k * h ∉ x.val.asIdeal := x.val.asIdeal.primeCompl.mul_mem hfk hh
   refine ⟨hfx, (he _).1 ?_⟩
   dsimp only at hx ⊢
   refine ((hs (i x)).trans hx).trans
     (Eq.trans ?_ (StructureSheaf.Localizations.comapFun_mk g.hom _ a ⟨f ^ k * h, hfx⟩).symm)
   simp only [Submonoid.smul_def] at ha
-  rw [← ha, LocalizedModule.mk_eq]
-  exact ⟨1, by simp [Submonoid.smul_def, mul_smul, smul_comm (f ^ k) h]⟩
+  rw [← ha]
+  exact (LocalizedModule.mk_cancel_common_left ⟨f ^ k, hfk⟩ ⟨h, hh⟩ n).symm
 
 end Localization
 

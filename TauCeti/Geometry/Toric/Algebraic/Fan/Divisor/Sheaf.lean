@@ -152,10 +152,9 @@ theorem bijective_divisorSheafGlueData_map_app (a : Φ.Ray → ℤ) {τ σ : Φ.
   have hW' : W ≤ PrimeSpectrum.basicOpen (single (⟨m, hm⟩ : dualSemigroup Φ.lattice σ.val)
       (1 : R)) := by
     intro x hx
-    have hxRange : x ∈ Set.range ((Φ.affineChartDiagram R).map f) :=
-      Scheme.Hom.mem_opensRange.1 (hW hx)
-    change x ∈ Set.range (faceAffineChartMap R Φ.lattice
-      (Φ.isFaceOf_of_le σ.property τ.property (leOfHom f))) at hxRange
+    have hxRange : x ∈ Set.range (faceAffineChartMap R Φ.lattice
+        (Φ.isFaceOf_of_le σ.property τ.property (leOfHom f))) := by
+      simpa only [affineChartDiagram_map] using! Scheme.Hom.mem_opensRange.1 (hW hx)
     rw [range_faceAffineChartMap R Φ.lattice (Φ.isToricCone σ.property).fg _ ⟨m, hm⟩ htau]
       at hxRange
     exact hxRange
