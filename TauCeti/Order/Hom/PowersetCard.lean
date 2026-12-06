@@ -523,12 +523,9 @@ theorem forall_le_symm_iff_eq_map_topBlock {ι : Type*} (σ : Fin N ≃ ι) {k :
 theorem ofFinEmbEquiv_castLE_eq_compl_topBlock {k : ℕ} (h : k + p = N) :
     Set.powersetCard.ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) =
       Set.powersetCard.compl (by rw [Fintype.card_fin]; exact h) (topBlock h) := by
-  ext x
-  simp only [Set.powersetCard.compl, Equiv.coe_fn_mk, Finset.mem_compl]
-  rw [show (x ∈ (ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) : Finset (Fin N))) ↔
-      x ∈ ofFinEmbEquiv (Fin.castLEOrderEmb (by omega : k ≤ N)) from Iff.rfl,
-    show (x ∈ (topBlock h : Finset (Fin N))) ↔ x ∈ topBlock h from Iff.rfl,
-    Set.powersetCard.mem_ofFinEmbEquiv_iff_mem_range, mem_topBlock]
+  refine SetLike.ext fun x ↦ ?_
+  simp only [Set.powersetCard.mem_compl, Set.powersetCard.mem_ofFinEmbEquiv_iff_mem_range,
+    mem_topBlock]
   simp [Fin.castLEOrderEmb, Fin.range_castLE]
 
 end TauCeti

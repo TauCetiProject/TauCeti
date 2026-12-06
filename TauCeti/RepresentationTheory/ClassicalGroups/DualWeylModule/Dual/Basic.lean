@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.B
 import Mathlib.LinearAlgebra.Matrix.MvPolynomial
 import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.Permutation
+import TauCeti.Algebra.Ring.Int.Units
 import TauCeti.LinearAlgebra.ExteriorPower.WedgePairing
 import TauCeti.LinearAlgebra.Matrix.Compound
 
@@ -133,10 +134,8 @@ theorem compl_colLen_symm (hrow : μ'.rowLen 0 = μ.rowLen 0)
 
 private lemma filling_mem_rev_cast_rev_cast (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (S : ColumnStrictFilling N μ) (j : Fin (μ.rowLen 0)) (x : Fin N) :
-    x ∈ (S ((j.rev.cast hrow.symm).rev.cast hrow) : Finset (Fin N)) ↔
-      x ∈ (S j : Finset (Fin N)) :=
-  Iff.of_eq (congrArg (fun k : Fin (μ.rowLen 0) ↦ x ∈ (S k : Finset (Fin N)))
-    (by simp [← Fin.cast_rev]))
+    x ∈ S ((j.rev.cast hrow.symm).rev.cast hrow) ↔ x ∈ S j :=
+  Iff.of_eq (congrArg (fun k : Fin (μ.rowLen 0) ↦ x ∈ S k) (by simp [← Fin.cast_rev]))
 
 /-- The bijection `ColumnStrictFilling N μ ≃ ColumnStrictFilling N μ'` replacing each column `S j`
 by its complement in `Fin N`, placed at the reversed column index `j.rev.cast hrow.symm`. -/
@@ -150,12 +149,12 @@ noncomputable def complFilling (hrow : μ'.rowLen 0 = μ.rowLen 0)
     Set.powersetCard.compl (by have := colLen_add_eq_card hrow hcol j; omega)
       (T (j.rev.cast hrow.symm))
   left_inv S := by
-    funext j; ext x
-    simp only [Set.powersetCard.compl, Equiv.coe_fn_mk, Finset.mem_compl, not_not]
+    funext j; refine SetLike.ext fun x ↦ ?_
+    simp only [Set.powersetCard.mem_compl, not_not]
     exact filling_mem_rev_cast_rev_cast hrow S j x
   right_inv T := by
-    funext j'; ext x
-    simp only [Set.powersetCard.compl, Equiv.coe_fn_mk, Finset.mem_compl, not_not]
+    funext j'; refine SetLike.ext fun x ↦ ?_
+    simp only [Set.powersetCard.mem_compl, not_not]
     exact filling_mem_rev_cast_rev_cast hrow.symm T j' x
 
 @[simp]
@@ -173,8 +172,8 @@ theorem complFilling_apply_rev (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (S : ColumnStrictFilling N μ) (j : Fin (μ.rowLen 0)) :
     complFilling hrow hcol S (j.rev.cast hrow.symm) =
       Set.powersetCard.compl (by rw [Fintype.card_fin]; exact hcol j) (S j) := by
-  ext x
-  simp only [complFilling_apply, Set.powersetCard.compl, Equiv.coe_fn_mk, Finset.mem_compl]
+  refine SetLike.ext fun x ↦ ?_
+  simp only [complFilling_apply, Set.powersetCard.mem_compl]
   exact not_congr (filling_mem_rev_cast_rev_cast hrow S j x)
 
 /-- The inverse of `complFilling hrow hcol` is `complFilling` for the swapped diagrams. -/
@@ -183,10 +182,6 @@ theorem complFilling_symm (hrow : μ'.rowLen 0 = μ.rowLen 0)
     (hcol : ∀ j : Fin (μ.rowLen 0), μ'.colLen (j.rev.cast hrow.symm) + μ.colLen j = N) :
     (complFilling hrow hcol).symm = complFilling hrow.symm (compl_colLen_symm hrow hcol) :=
   Equiv.ext fun _ ↦ rfl
-
-private lemma intUnits_cast_mul_self {R : Type*} [CommRing R] (u : ℤˣ) :
-    ((u : ℤ) : R) * ((u : ℤ) : R) = 1 := by
-  rw [← Int.cast_mul, Int.units_coe_mul_self, Int.cast_one]
 
 private theorem prod_col_rev (hrow : μ'.rowLen 0 = μ.rowLen 0) {M : Type*} [CommMonoid M]
     (f : Fin (μ'.rowLen 0) → M) :
@@ -300,8 +295,8 @@ theorem dualTensorMatrix_mul_tensorCompound {R : Type*} [CommRing R]
       simpa [Units.smul_def, zsmul_eq_mul] using
         Matrix.compound_compl_eq_det_mul_compound_inv_transpose
           (colLen_add_eq_card hrow hcol j) hg (S j) (S' j)
-  have hu2 : ((dualTensorSign hrow hcol S' : ℤ) : R) ^ 2 = 1 := by
-    rw [sq, intUnits_cast_mul_self]
+  have hu2 : ((dualTensorSign hrow hcol S' : ℤ) : R) ^ 2 = 1 :=
+    Int.cast_units_sq (dualTensorSign hrow hcol S')
   linear_combination ((dualTensorSign hrow hcol S' : ℤ) : R) * hmul -
     ((dualTensorSign hrow hcol S : ℤ) : R) * X * hu2
 
@@ -339,7 +334,8 @@ theorem dualTensorMatrix_mulVec_tensorEmbedding_evalVector {R : Type*} [CommRing
         (Set.powersetCard.compl (colLen_add_eq_card hrow hcol j) (topBlock (hcol j))) := by
     rw [← ofFinEmbEquiv_castLE_eq_compl_topBlock (hcol j), ← complFilling_apply_rev hrow hcol S j,
       Matrix.compound_apply, Equiv.symm_apply_apply]
-    rfl
+    refine congrArg Matrix.det (Matrix.ext fun a b ↦ ?_)
+    simp only [Matrix.submatrix_apply, Fin.castLEOrderEmb_apply]
   have hR : ((y⁻¹ᵀ * Fin.revPerm.toPEquiv.toMatrix).submatrix
         (Set.powersetCard.ofFinEmbEquiv.symm (S j))
         (Fin.castLE ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))).det =
@@ -347,7 +343,8 @@ theorem dualTensorMatrix_mulVec_tensorEmbedding_evalVector {R : Type*} [CommRing
         y⁻¹ᵀ.compound (μ.colLen j) (S j) (topBlock (hcol j)) := by
     rw [← Matrix.compound_mul_revPerm_eq_sign_mul_topBlock (hcol j), Matrix.compound_apply,
       Equiv.symm_apply_apply]
-    rfl
+    refine congrArg Matrix.det (Matrix.ext fun a b ↦ ?_)
+    simp only [Matrix.submatrix_apply, Fin.castLEOrderEmb_apply]
   rw [hL, hR]
   have hjac := Matrix.compound_compl_eq_det_mul_compound_inv_transpose
     (colLen_add_eq_card hrow hcol j) hy (S j) (topBlock (hcol j))
@@ -600,7 +597,7 @@ private theorem dualIsometryMatrix_mulVec_evalVector_perm {R : Type*} [CommRing 
   rw [Matrix.map_smul' _ _ _ (map_mul (Int.castRingHom R)), Matrix.smul_mulVec, hev, smul_smul]
   have h1 : (((p.sign ^ (μ.rowLen 0) : ℤˣ) : ℤ) : R) * ((p.sign : R) ^ (μ.rowLen 0)) = 1 := by
     simpa only [Units.val_pow_eq_pow_val, Int.cast_pow] using
-      intUnits_cast_mul_self (R := R) (p.sign ^ (μ.rowLen 0))
+      Int.cast_units_mul_self (R := R) (p.sign ^ (μ.rowLen 0))
   rw [Int.coe_castRingHom, h1, one_smul]
 
 end Basic
