@@ -8,22 +8,37 @@ module
 public import Mathlib.LinearAlgebra.Determinant
 
 /-!
-# The determinant of `id - f` for an invertible `f`
+# The image and the determinant of `id - f` for an invertible `f`
 
 For endomorphisms `P` and `Q` of a module with `Q ∘ₗ P = id`, the endomorphism `id - Q` factors as
 `(-Q) ∘ₗ (id - P)`, and `-Q` has a unit determinant, inverse to that of `-P`. So `det (id - Q)` is
 nonzero exactly when `det (id - P)` is, over every commutative ring. For instance, the condition
 `det (1 - φ_*) ≠ 0` on the map induced by a homeomorphism `φ` is the same for `φ` and `φ⁻¹`.
+Likewise, when `P` and `Q` are inverse to each other, `id - Q` and `id - P` have the same image,
+so `φ` and `φ⁻¹` have the same coinvariants `H ⧸ (1 - φ_*)`.
 
 ## Main results
 
 * `LinearMap.det_id_sub_ne_zero_iff_of_comp_eq_id`: if `Q ∘ₗ P = id`, then `det (id - Q) ≠ 0`
   exactly when `det (id - P) ≠ 0`.
+* `LinearMap.range_id_sub_eq_of_comp_eq_id`: if `P` and `Q` are inverse to each other, then
+  `id - Q` and `id - P` have the same image.
 -/
 
 public section
 
 namespace LinearMap
+
+/-- If `P` and `Q` are inverse to each other, then `id - Q` and `id - P` have the same image, since
+`id - Q = -(id - P) ∘ₗ Q` and `id - P = -(id - Q) ∘ₗ P`. -/
+theorem range_id_sub_eq_of_comp_eq_id {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
+    {P Q : M →ₗ[R] M} (hQP : Q ∘ₗ P = id) (hPQ : P ∘ₗ Q = id) :
+    range (id - Q) = range (id - P) := by
+  apply le_antisymm
+  · rintro _ ⟨z, rfl⟩
+    exact ⟨-Q z, by simp [← comp_apply P Q, hPQ, neg_add_eq_sub]⟩
+  · rintro _ ⟨z, rfl⟩
+    exact ⟨-P z, by simp [← comp_apply Q P, hQP, neg_add_eq_sub]⟩
 
 variable {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
 
