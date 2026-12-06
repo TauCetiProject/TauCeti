@@ -58,12 +58,12 @@ right half-plane.
 The analytic input is `ContinuousLinearMap.exists_norm_exp_smul_le_of_aeval_eq_zero`: if
 `aeval B p = 0` for a polynomial `p` all of whose complex roots have negative real part, then
 `‖exp (t • B)‖ ≤ K * exp (-α t)` for `t ≥ 0`. It is first proved for operators `T` on a
-finite-dimensional complex space (`ContinuousLinearMap.exists_norm_exp_smul_le_of_aeval_eq_zero'`),
+complex Banach space (`ContinuousLinearMap.exists_norm_exp_smul_le_of_aeval_eq_zero'`),
 and transferred to real operators through the isometric complexification
 `ContinuousLinearMap.complexify`. For the complex statement, the spectral values of `T` are
 roots of `p`, so they have negative real part, and the bound is the exponential decay of a stable
 element of a complex Banach algebra (`TauCeti.exists_norm_exp_smul_le_of_re_neg`), applied in the
-algebra of operators on the finite-dimensional, hence complete, space.
+algebra of operators on the complete space.
 
 For the dichotomy, the operator `B = A P - (1 - P)` agrees with `A` on the range of `P` and with
 `-1` on its kernel. It is annihilated by `pₛ(X) (X + 1)`, whose roots have negative real part, and
@@ -162,16 +162,15 @@ namespace ContinuousLinearMap
 
 section Complex
 
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [CompleteSpace V]
 
-/-- **Exponential decay for complex operators.** Let `T` be an operator on a finite-dimensional
-complex normed space, annihilated by a polynomial `q` all of whose roots have negative real part,
-so that every eigenvalue of `T` lies in the open left half-plane. Then `exp (t T)` decays
+/-- **Exponential decay for complex operators.** Let `T` be an operator on a complex Banach
+space, annihilated by a polynomial `q` all of whose roots have negative real part,
+so that every spectral value of `T` lies in the open left half-plane. Then `exp (t T)` decays
 exponentially: `‖exp (t T)‖ ≤ K * exp (-α t)` for `t ≥ 0`, with `K, α > 0`. -/
 theorem exists_norm_exp_smul_le_of_aeval_eq_zero' (T : V →L[ℂ] V) {q : ℂ[X]}
     (hq : aeval T q = 0) (hroots : ∀ z : ℂ, q.eval z = 0 → z.re < 0) :
     ∃ K α : ℝ, 0 < K ∧ 0 < α ∧ ∀ t : ℝ, 0 ≤ t → ‖exp ((t : ℂ) • T)‖ ≤ K * Real.exp (-α * t) := by
-  have := FiniteDimensional.completeSpace ℂ V
   refine TauCeti.exists_norm_exp_smul_le_of_re_neg T fun μ hμ ↦ hroots μ ?_
   -- A spectral value `μ` of `T` is a root of `q`: `q (μ)` lies in the spectrum of `q (T) = 0`.
   rcases subsingleton_or_nontrivial (V →L[ℂ] V) with h | h

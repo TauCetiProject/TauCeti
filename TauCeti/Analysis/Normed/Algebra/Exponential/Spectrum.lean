@@ -77,8 +77,8 @@ namespace TauCeti
 theorem norm_exp_add_algebraMap (x : 𝔸) (z : ℂ) :
     ‖exp (x + algebraMap ℂ 𝔸 z)‖ = Real.exp z.re * ‖exp x‖ := by
   let +nondep : NormedAlgebra ℚ 𝔸 := .restrictScalars ℚ ℂ _
-  rw [exp_add_of_commute (Algebra.commute_algebraMap_right _ _), ← algebraMap_exp_comm,
-    ← Algebra.commutes, ← Algebra.smul_def, norm_smul, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp]
+  rw [exp_add_of_commute (Algebra.commute_algebraMap_right _ _), ← algebraMap_exp_comm]
+  simp [Algebra.algebraMap_eq_smul_one, norm_smul, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp]
 
 /-- The decay bound for an algebra whose unit has norm at most one. -/
 private theorem exists_norm_exp_smul_le_of_re_neg_of_norm_one_le [Nontrivial 𝔸]
@@ -98,9 +98,8 @@ private theorem exists_norm_exp_smul_le_of_re_neg_of_norm_one_le [Nontrivial �
     intro z hz
     rw [spectrum.map_exp, hN, ← spectrum.add_singleton_eq] at hz
     obtain ⟨_, ⟨μ, hμ, _, rfl, rfl⟩, rfl⟩ := hz
-    rw [← NNReal.coe_lt_coe, coe_nnNorm, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp,
-      NNReal.coe_one, Real.exp_lt_one_iff, Complex.add_re, Complex.ofReal_re]
-    linarith [hβa μ hμ]
+    have hre : μ.re + β < 0 := by linarith [hβa μ hμ]
+    simpa [← NNReal.coe_lt_coe, ← Complex.exp_eq_exp_ℂ, Complex.norm_exp] using hre
   -- By Gelfand's formula the powers of `exp N` are bounded.
   have hρ := spectrum.spectralRadius_lt_of_forall_lt _ (r := 1) fun z hz ↦ by
     simpa [eNorm_eq_nnNorm] using ENNReal.coe_lt_coe.2 (hspec z hz)
