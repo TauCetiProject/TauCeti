@@ -131,6 +131,42 @@ lemma restrictionScIsoOfSurjective_inv_τ₂ (K : HomologicalComplex C c') (j : 
     (K.restrictionScIsoOfSurjective e he j j' hj).inv.τ₂ = (K.restrictionXIso e hj).inv := by
   simp [restrictionScIsoOfSurjective]
 
+/-- On the left objects, `restrictionScIsoOfSurjective` is `restrictionXIso` at the previous
+indices. -/
+@[simp]
+lemma restrictionScIsoOfSurjective_hom_τ₁ (K : HomologicalComplex C c') (j : ι) (j' : ι')
+    (hj : e.f j = j') :
+    (K.restrictionScIsoOfSurjective e he j j' hj).hom.τ₁ =
+      (K.restrictionXIso e (by rw [← hj, e.prev_f_of_surjective he j])).hom := by
+  simp [restrictionScIsoOfSurjective, restrictionXIso, XIsoOfEq]
+
+/-- On the left objects, the inverse of `restrictionScIsoOfSurjective` is the inverse of
+`restrictionXIso` at the previous indices. -/
+@[simp]
+lemma restrictionScIsoOfSurjective_inv_τ₁ (K : HomologicalComplex C c') (j : ι) (j' : ι')
+    (hj : e.f j = j') :
+    (K.restrictionScIsoOfSurjective e he j j' hj).inv.τ₁ =
+      (K.restrictionXIso e (by rw [← hj, e.prev_f_of_surjective he j])).inv := by
+  simp [restrictionScIsoOfSurjective, restrictionXIso, XIsoOfEq]
+
+/-- On the right objects, `restrictionScIsoOfSurjective` is `restrictionXIso` at the next
+indices. -/
+@[simp]
+lemma restrictionScIsoOfSurjective_hom_τ₃ (K : HomologicalComplex C c') (j : ι) (j' : ι')
+    (hj : e.f j = j') :
+    (K.restrictionScIsoOfSurjective e he j j' hj).hom.τ₃ =
+      (K.restrictionXIso e (by rw [← hj, e.next_f_of_surjective he j])).hom := by
+  simp [restrictionScIsoOfSurjective, restrictionXIso, XIsoOfEq]
+
+/-- On the right objects, the inverse of `restrictionScIsoOfSurjective` is the inverse of
+`restrictionXIso` at the next indices. -/
+@[simp]
+lemma restrictionScIsoOfSurjective_inv_τ₃ (K : HomologicalComplex C c') (j : ι) (j' : ι')
+    (hj : e.f j = j') :
+    (K.restrictionScIsoOfSurjective e he j j' hj).inv.τ₃ =
+      (K.restrictionXIso e (by rw [← hj, e.next_f_of_surjective he j])).inv := by
+  simp [restrictionScIsoOfSurjective, restrictionXIso, XIsoOfEq]
+
 /-- The map in homology of `restrictionScIsoOfSurjective` is the comparison
 `restrictionHomologyIsoOfSurjective`. -/
 @[simp]
@@ -142,7 +178,9 @@ lemma homologyMap_restrictionScIsoOfSurjective_hom (K : HomologicalComplex C c')
     homologyπ_restrictionHomologyIso_hom]
   refine (ShortComplex.homologyπ_naturality _).trans (congrArg (· ≫ _) ?_)
   rw [← cancel_mono (K.iCycles j')]
-  -- `HomologicalComplex.iCycles` is by definition the `iCycles` of the short complex `sc`.
-  exact (ShortComplex.cyclesMap_i _).trans (by simp; rfl)
+  refine (ShortComplex.cyclesMap_i _).trans ?_
+  -- `HomologicalComplex.iCycles` is defined as the `iCycles` of the short complex `sc`.
+  rw [restrictionScIsoOfSurjective_hom_τ₂, restrictionCyclesIso_hom_iCycles,
+    Iso.cancel_iso_hom_right, HomologicalComplex.iCycles]
 
 end HomologicalComplex

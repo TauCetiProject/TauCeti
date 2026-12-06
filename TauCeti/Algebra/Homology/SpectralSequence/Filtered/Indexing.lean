@@ -80,7 +80,9 @@ filtration converges strongly to the homology of the complex
 `E^∞_{p,q} ≅ F_p H_{p+q} / F_{p-1} H_{p+q}`
 (`CochainComplex.homologicalFiltrationSpectralSequenceLimitPageIsoGraded`), and the spectral
 sequence of a decreasing filtration converges strongly to the cohomology of the complex
-(`CochainComplex.decreasingFiltrationStrongConvergenceOfBoundedAbove`), with no upper or lower
+(`CochainComplex.decreasingFiltrationStrongConvergenceOfBoundedAbove`), with limit page
+`E_∞^{p,q} ≅ F^p H^{p+q} / F^{p+1} H^{p+q}`
+(`CochainComplex.decreasingFiltrationSpectralSequenceLimitPageIsoGraded`), with no upper or lower
 bound on the filtration respectively.
 
 ## References
@@ -870,8 +872,9 @@ some stage. Then the spectral sequence of `F` converges strongly, in the degrees
 cohomology of `K` filtered by the images of the cohomology of the stages. The bidegree assignment is
 that of the native positions read through `CochainComplex.decreasingFiltrationBidegreeEquiv`: the
 object at `(p, q)` has total degree `p + q` and filtration degree `2p + q + 1`, and the graded piece
-of the abutment there is `F^p H^{p+q} / F^{p+1} H^{p+q}`. No lower bound on the filtration is
-assumed, and the vanishing stage may depend on the degree. -/
+of the abutment there is `F^p H^{p+q} / F^{p+1} H^{p+q}`
+(`CochainComplex.decreasingFiltrationSpectralSequenceLimitPageIsoGraded`). No lower bound on the
+filtration is assumed, and the vanishing stage may depend on the degree. -/
 noncomputable def decreasingFiltrationStrongConvergenceOfBoundedAbove (F : ℤ → Subobject K)
     (hF : Antitone F) (I : Set ℤ)
     (hs : ∀ n ∈ I, ∃ s, IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X n) ∧
@@ -898,6 +901,39 @@ noncomputable def decreasingFiltrationStrongConvergenceOfBoundedAbove (F : ℤ �
         rw [Function.comp_apply, neg_neg]
         exact h)).reindex 1
     decreasingFiltrationBidegreeEquiv decreasingFiltrationBidegreeEquiv_rel_iff (by lia)
+
+/-- **The limit page of the spectral sequence of a decreasing filtration bounded above.** Let `F` be
+a decreasing filtration of a complex of modules. Suppose that some stage `F^s` vanishes in degrees
+`p + q` and `p + q + 1`, and that every element of `K^{p+q}` and of `K^{p+q-1}` lies in some stage.
+Then the limit page at `(p, q)` is the graded piece `F^p H^{p+q} / F^{p+1} H^{p+q}` of the induced
+filtration of `H^{p+q}(K)`. -/
+noncomputable def decreasingFiltrationSpectralSequenceLimitPageIsoGraded (F : ℤ → Subobject K)
+    (hF : Antitone F) (p q : ℤ)
+    (hs : ∃ s, IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X (p + q)) ∧
+      IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X (p + q + 1)))
+    (hex : ∀ x : K.X (p + q), ∃ i, x ∈ LinearMap.range ((F i).arrow.f (p + q)).hom)
+    (hex' : ∀ x : K.X (p + q - 1), ∃ i, x ∈ LinearMap.range ((F i).arrow.f (p + q - 1)).hom) :
+    (decreasingFiltrationSpectralSequence F hF).limitPage (p, q) ≅
+      cokernel (Abelian.SpectralObject.abutmentFiltrationMap
+        (spectralObject (filtrationFunctor _ (hF.comp fun _ _ h ↦ neg_le_neg h))) (-p - 1)
+        (p + q)) :=
+  (decreasingFiltrationStrongConvergenceOfBoundedAbove F hF {p + q}
+      (fun n hn ↦ by rw [Set.mem_singleton_iff.1 hn]; exact hs)
+      (fun n hn ↦ by rw [Set.mem_singleton_iff.1 hn]; exact hex)
+      (fun n hn ↦ by rw [Set.mem_singleton_iff.1 hn]; exact hex')).comparison (p, q)
+      (by simp only [TauCeti.BidegreeAssignment.comap_deg,
+        TauCeti.BidegreeAssignment.cohomological_deg, decreasingFiltrationBidegreeEquiv_apply,
+        Set.mem_singleton_iff]; lia) ≪≫
+    eqToIso (by
+      simp only [TauCeti.BidegreeAssignment.comap_deg, TauCeti.BidegreeAssignment.comap_fil,
+        TauCeti.BidegreeAssignment.cohomological_deg, TauCeti.BidegreeAssignment.cohomological_fil,
+        decreasingFiltrationBidegreeEquiv_apply]
+      rw [show 2 * p + q + 1 + (-p - 1) = p + q by lia]) ≪≫
+    ((spectralObject (filtrationFunctor _ (hF.comp fun _ _ h ↦ neg_le_neg h))).EInftyIsoGr (p + q)
+      (2 * p + q + 1)).symm ≪≫
+    eqToIso (by rw [show p + q - (2 * p + q + 1) = -p - 1 by lia]) ≪≫
+    (spectralObject (filtrationFunctor _ (hF.comp fun _ _ h ↦ neg_le_neg h))).EInftyIsoCokernel
+      (-p - 1) (p + q)
 
 end ModuleCat
 
