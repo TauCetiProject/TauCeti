@@ -21,6 +21,8 @@ the form `H ⧸ K.subgroupOf H`:
   `(H.map M.subtype) ⧸ (K.map M.subtype).subgroupOf (H.map M.subtype)`.
 * **Boundary case `H = ⊤, K = ⊥`**: `Subgroup.subquotientEquivOfEqTopOfEqBot` identifies
   `H ⧸ K.subgroupOf H` with `G`.
+* **Equal pairs of subgroups**: for `H = H'` and `K = K'`, `Subgroup.subquotientEquivOfEq`
+  identifies `K ⧸ H.subgroupOf K` with `K' ⧸ H'.subgroupOf K'`.
 
 ## Main definitions
 
@@ -29,6 +31,7 @@ the form `H ⧸ K.subgroupOf H`:
 * `Subgroup.mapSubtypeSubquotientEquiv`: subquotient isomorphism for images under a subgroup
   inclusion.
 * `Subgroup.subquotientEquivOfEqTopOfEqBot`: subquotient isomorphism when `H = ⊤` and `K = ⊥`.
+* `Subgroup.subquotientEquivOfEq`: subquotient isomorphism between equal pairs of subgroups.
 -/
 
 public section
@@ -165,5 +168,25 @@ theorem subquotientEquivOfEqTopOfEqBot_mk {H K : Subgroup G} [(K.subgroupOf H).N
   simp only [subquotientEquivOfEqTopOfEqBot, MulEquiv.trans_apply,
     QuotientGroup.quotientMulEquivOfEq_mk, Subgroup.topEquiv_apply,
     ← QuotientGroup.quotientBot_symm_apply, MulEquiv.apply_symm_apply]
+
+/-- Equal pairs of subgroups have canonically isomorphic subquotients: for `H = H'` and `K = K'`,
+`K ⧸ H.subgroupOf K` is identified with `K' ⧸ H'.subgroupOf K'`. -/
+@[to_additive /-- Equal pairs of additive subgroups have canonically isomorphic subquotients: for
+`H = H'` and `K = K'`, `K ⧸ H.addSubgroupOf K` is identified with `K' ⧸ H'.addSubgroupOf K'`. -/]
+noncomputable def subquotientEquivOfEq {H K H' K' : Subgroup G} [(H.subgroupOf K).Normal]
+    [(H'.subgroupOf K').Normal] (hH : H = H') (hK : K = K') :
+    (K ⧸ H.subgroupOf K) ≃* (K' ⧸ H'.subgroupOf K') := by
+  subst hH hK
+  exact MulEquiv.refl _
+
+/-- Evaluation of `Subgroup.subquotientEquivOfEq` on coset representatives. -/
+@[to_additive (attr := simp) /-- Evaluation of `AddSubgroup.subquotientEquivOfEq` on coset
+representatives. -/]
+theorem subquotientEquivOfEq_mk {H K H' K' : Subgroup G} [(H.subgroupOf K).Normal]
+    [(H'.subgroupOf K').Normal] (hH : H = H') (hK : K = K') (x : K) :
+    subquotientEquivOfEq hH hK (QuotientGroup.mk x) =
+      QuotientGroup.mk (⟨x, hK ▸ x.property⟩ : K') := by
+  subst hH hK
+  rfl
 
 end Subgroup

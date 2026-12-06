@@ -35,6 +35,8 @@ series of `G`; hence the composition factors of `G` are those of `N` together wi
 
 * `Subgroup.isCompositionStepJordanHolderLattice`: the Jordan–Hölder lattice structure on
   `Subgroup G` given by composition steps.
+* `TauCeti.GroupCompositionSeries.extension`: a composition series of a normal subgroup `N`,
+  pushed into `G`, followed by the preimages of a composition series of `G ⧸ N`.
 * `TauCeti.GroupCompositionSeries.factors`: the multiset of factors of a composition series of a
   finite group.
 * `TauCeti.compositionFactors G`, `TauCeti.compositionLength G`: the composition factors and the
@@ -47,6 +49,8 @@ series of `G`; hence the composition factors of `G` are those of `N` together wi
   isomorphism.
 * `TauCeti.GroupCompositionSeries.factors_eq`: two composition series of a finite group have the
   same multiset of factors.
+* `TauCeti.GroupCompositionSeries.factors_extension`: the factors of the extension are those of
+  the two series.
 * `TauCeti.GroupCompositionSeries.factors_add`: the factors of composition series of `G ⧸ N` and
   of `N` add up to the factors of a composition series of `G`.
 * `TauCeti.compositionLength_quotient_add`: `ℓ(G ⧸ N) + ℓ(N) = ℓ(G)`.
@@ -108,13 +112,6 @@ private theorem quotientRel_of_iso {p q : Subgroup G × Subgroup G}
     exact Or.inr ⟨_, _, ⟨((quotientMulEquivOfEq (inf_subgroupOf_left x y)).trans
       (quotientInfEquivProdNormalizerQuotient y x hle)).symm⟩⟩
 
-/-- Equal normal inclusions have isomorphic quotients. -/
-private theorem nonempty_mulEquiv_of_eq {H K H' K' : Subgroup G} [(H.subgroupOf K).Normal]
-    [(H'.subgroupOf K').Normal] (hH : H = H') (hK : K = K') :
-    Nonempty ((K ⧸ H.subgroupOf K) ≃* (K' ⧸ H'.subgroupOf K')) := by
-  subst hH hK
-  exact ⟨MulEquiv.refl _⟩
-
 end Subgroup
 
 namespace TauCeti
@@ -138,7 +135,7 @@ theorem jordan_holder (s t : GroupCompositionSeries G) :
     (s.last_eq_top.trans t.last_eq_top.symm)
   refine ⟨e, fun i ↦ ?_⟩
   rcases Subgroup.quotientRel_of_iso (he i) with h | ⟨_, _, h⟩
-  · exact Subgroup.nonempty_mulEquiv_of_eq (Prod.ext_iff.1 h).1 (Prod.ext_iff.1 h).2
+  · exact ⟨Subgroup.subquotientEquivOfEq (Prod.ext_iff.1 h).1 (Prod.ext_iff.1 h).2⟩
   · exact h
 
 /-- Two composition series of a group have the same length. -/
@@ -188,11 +185,12 @@ theorem factors_eq (s t : GroupCompositionSeries G) : s.factors = t.factors := b
     Multiset.map_map]
   exact Multiset.map_congr rfl fun i _ ↦ IsoClass.mk_eq_mk_of_mulEquiv (he i).some
 
-/-- Equal normal inclusions have the same factor class. -/
+/-- Equal normal inclusions have the same factor class. The normality hypotheses are implicit
+arguments, so that they are found by unification where instance search does not apply. -/
 private theorem mk_quotient_congr {H K H' K' : Subgroup G} {_ : (H.subgroupOf K).Normal}
     {_ : (H'.subgroupOf K').Normal} (hH : H = H') (hK : K = K') :
     IsoClass.mk (K ⧸ H.subgroupOf K) = IsoClass.mk (K' ⧸ H'.subgroupOf K') :=
-  IsoClass.mk_eq_mk_of_mulEquiv (Subgroup.nonempty_mulEquiv_of_eq hH hK).some
+  IsoClass.mk_eq_mk_of_mulEquiv (Subgroup.subquotientEquivOfEq hH hK)
 
 end GroupCompositionSeries
 
@@ -200,21 +198,23 @@ section Extension
 
 variable {N : Subgroup G} [N.Normal]
 
+namespace GroupCompositionSeries
+
 /-- Pushing subgroups of `N` into `G` preserves composition steps. -/
-private def mapSubtypeHom (N : Subgroup G) :
+def mapSubtypeHom (N : Subgroup G) :
     SetRel.Hom {p : Subgroup N × Subgroup N | p.1.IsCompositionStep p.2}
       {p : Subgroup G × Subgroup G | p.1.IsCompositionStep p.2} :=
   ⟨fun H ↦ H.map N.subtype, fun {_ _} h ↦ h.map_subtype⟩
 
 /-- Pulling subgroups of `G ⧸ N` back to `G` preserves composition steps. -/
-private def comapMkHom (N : Subgroup G) [N.Normal] :
+def comapMkHom (N : Subgroup G) [N.Normal] :
     SetRel.Hom {p : Subgroup (G ⧸ N) × Subgroup (G ⧸ N) | p.1.IsCompositionStep p.2}
       {p : Subgroup G × Subgroup G | p.1.IsCompositionStep p.2} :=
   ⟨fun H ↦ H.comap (mk' N), fun {_ _} h ↦ h.comap _ (mk'_surjective N)⟩
 
 /-- The pushed composition series of `N` ends where the pulled-back composition series of `G ⧸ N`
 starts, at `N`. -/
-private theorem last_map_mapSubtypeHom_eq_head (t : GroupCompositionSeries N)
+theorem last_map_mapSubtypeHom_eq_head (t : GroupCompositionSeries N)
     (s : GroupCompositionSeries (G ⧸ N)) :
     (t.toRelSeries.map (mapSubtypeHom N)).last = (s.toRelSeries.map (comapMkHom N)).head := by
   simp [mapSubtypeHom, comapMkHom, t.last_eq_top, s.head_eq_bot, Subgroup.map_top,
@@ -222,16 +222,54 @@ private theorem last_map_mapSubtypeHom_eq_head (t : GroupCompositionSeries N)
 
 /-- A composition series of a normal subgroup `N`, pushed into `G`, followed by the preimages of
 the terms of a composition series of `G ⧸ N`: a composition series of `G` passing through `N`. -/
-private def GroupCompositionSeries.extension (t : GroupCompositionSeries N)
+@[expose] def extension (t : GroupCompositionSeries N)
     (s : GroupCompositionSeries (G ⧸ N)) : GroupCompositionSeries G where
   toRelSeries := (t.toRelSeries.map (mapSubtypeHom N)).smash (s.toRelSeries.map (comapMkHom N))
     (last_map_mapSubtypeHom_eq_head t s)
   head_eq_bot := by simp [mapSubtypeHom, t.head_eq_bot]
   last_eq_top := by simp [comapMkHom, s.last_eq_top]
 
+/-- The length of the extension is the sum of the lengths of the two series. -/
+@[simp]
+theorem length_extension (t : GroupCompositionSeries N) (s : GroupCompositionSeries (G ⧸ N)) :
+    (t.extension s).length = t.length + s.length :=
+  (rfl)
+
+/-- The first `t.length` steps of the extension start at the terms of `t`, pushed into `G`. -/
+theorem extension_castAdd (t : GroupCompositionSeries N) (s : GroupCompositionSeries (G ⧸ N))
+    (i : Fin t.length) :
+    t.extension s (i.castAdd s.length).castSucc = (t i.castSucc).map N.subtype :=
+  RelSeries.smash_castAdd (last_map_mapSubtypeHom_eq_head t s) i
+
+/-- The first `t.length` steps of the extension end at the terms of `t`, pushed into `G`. -/
+theorem extension_succ_castAdd (t : GroupCompositionSeries N) (s : GroupCompositionSeries (G ⧸ N))
+    (i : Fin t.length) :
+    t.extension s (i.castAdd s.length).succ = (t i.succ).map N.subtype :=
+  RelSeries.smash_succ_castAdd (last_map_mapSubtypeHom_eq_head t s) i
+
+/-- The last `s.length` steps of the extension start at the preimages of the terms of `s`. -/
+theorem extension_natAdd (t : GroupCompositionSeries N) (s : GroupCompositionSeries (G ⧸ N))
+    (i : Fin s.length) :
+    t.extension s (i.natAdd t.length).castSucc = (s i.castSucc).comap (mk' N) :=
+  RelSeries.smash_natAdd (last_map_mapSubtypeHom_eq_head t s) i
+
+/-- The last `s.length` steps of the extension end at the preimages of the terms of `s`. -/
+theorem extension_succ_natAdd (t : GroupCompositionSeries N) (s : GroupCompositionSeries (G ⧸ N))
+    (i : Fin s.length) :
+    t.extension s (i.natAdd t.length).succ = (s i.succ).comap (mk' N) :=
+  RelSeries.smash_succ_natAdd (last_map_mapSubtypeHom_eq_head t s) i
+
+/-- The extension passes through `N`, as its term of index `t.length`. -/
+theorem extension_mk_length (t : GroupCompositionSeries N) (s : GroupCompositionSeries (G ⧸ N)) :
+    t.extension s ⟨t.length, by simp⟩ = N := by
+  refine (RelSeries.smash_castLE (last_map_mapSubtypeHom_eq_head t s) (Fin.last _)).trans ?_
+  -- The pushed series ends at the image of the last term of `t`, by definition of `RelSeries.map`.
+  change t.toRelSeries.last.map N.subtype = N
+  rw [t.last_eq_top, Subgroup.map_top, Subgroup.range_subtype]
+
 /-- The factors of the extension of a composition series of `G ⧸ N` by one of `N` are the factors
 of the two series: pushing into `G` and pulling back along `G → G ⧸ N` preserve factors. -/
-private theorem GroupCompositionSeries.factors_extension [Finite G] (t : GroupCompositionSeries N)
+theorem factors_extension [Finite G] (t : GroupCompositionSeries N)
     (s : GroupCompositionSeries (G ⧸ N)) : (t.extension s).factors = t.factors + s.factors := by
   rw [factors_def, factors_def, factors_def]
   -- The extension is a `smash`, whose length is `t.length + s.length` by definition.
@@ -241,14 +279,14 @@ private theorem GroupCompositionSeries.factors_extension [Finite G] (t : GroupCo
       (K' := (t i.succ).map N.subtype) ?_ ?_).trans
       (IsoClass.mk_eq_mk_of_mulEquiv
         (Subgroup.mapSubtypeSubquotientEquiv (t i.castSucc) (t i.succ)).symm)
-    exacts [RelSeries.smash_castAdd (last_map_mapSubtypeHom_eq_head t s) i,
-      RelSeries.smash_succ_castAdd (last_map_mapSubtypeHom_eq_head t s) i]
+    exacts [extension_castAdd t s i, extension_succ_castAdd t s i]
   · refine (mk_quotient_congr (H' := (s i.castSucc).comap (mk' N))
       (K' := (s i.succ).comap (mk' N)) ?_ ?_).trans
       (IsoClass.mk_eq_mk_of_mulEquiv
         ((mk' N).comapSubquotientEquivOfSurjective (mk'_surjective N) (s i.castSucc) (s i.succ)))
-    exacts [RelSeries.smash_natAdd (last_map_mapSubtypeHom_eq_head t s) i,
-      RelSeries.smash_succ_natAdd (last_map_mapSubtypeHom_eq_head t s) i]
+    exacts [extension_natAdd t s i, extension_succ_natAdd t s i]
+
+end GroupCompositionSeries
 
 variable [Finite G]
 

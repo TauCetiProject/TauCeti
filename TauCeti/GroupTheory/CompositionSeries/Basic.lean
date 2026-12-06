@@ -194,20 +194,14 @@ theorem apply_last (s : GroupCompositionSeries G) : s (Fin.last s.length) = ⊤ 
 theorem strictMono (s : GroupCompositionSeries G) : StrictMono s :=
   LTSeries.strictMono (s.toRelSeries.ofLE fun _ h ↦ h.lt)
 
-/-- Each term of a composition series is normal in its successor. -/
-theorem normal_subgroupOf_succ (s : GroupCompositionSeries G) (i : Fin s.length) :
+/-- Each term of a composition series is normal in its successor, so the successive quotients
+`s (i + 1) ⧸ s i` are groups. -/
+instance normal_subgroupOf_succ (s : GroupCompositionSeries G) (i : Fin s.length) :
     ((s i.castSucc).subgroupOf (s i.succ)).Normal :=
   (s.step i).normal
 
-/-- Each term of a composition series is normal in its successor, so the successive quotients
-`s (i + 1) ⧸ s i` are groups. -/
-instance (s : GroupCompositionSeries G) (i : Fin s.length) :
-    ((s i.castSucc).subgroupOf (s i.succ)).Normal :=
-  s.normal_subgroupOf_succ i
-
 /-- The successive quotients of a composition series are simple, on their actual carriers. -/
 theorem isSimpleGroup_quotient (s : GroupCompositionSeries G) (i : Fin s.length) :
-    letI := s.normal_subgroupOf_succ i
     IsSimpleGroup (s i.succ ⧸ (s i.castSucc).subgroupOf (s i.succ)) :=
   (s.step i).isSimpleGroup_quotient
 
