@@ -144,14 +144,15 @@ theorem SmoothForm.eval₂_mfderiv_smul_of_mpullback_smul_eq {F : Type*} [Normed
     σ.eval₂ (a • x) (mfderiv I' I' (a • ·) x u) (mfderiv I' I' (a • ·) x v) = σ.eval₂ x u v := by
   rw [← SmoothForm.eval₂_mpullback _ (ContMDiffSMul.contMDiff_const_smul (I := I) a), hG a]
 
-omit [T2Space G] [BoundarylessManifold I G] [I'.Boundaryless] [T2Space M] in
+omit [T2Space G] [BoundarylessManifold I G] [FiniteDimensional ℝ E'] [I'.Boundaryless]
+  [T2Space M] in
 /-- **Invariant forms vanishing on orbit directions do not see the group coordinate.** Let `α` be
 a form on `M` that is invariant under every element of `G` and vanishes as soon as one of its
 arguments is an orbit direction. If two maps `f₁, f₂ : P → M` satisfy `f₂ z = γ z • f₁ z` for `z`
 near `z₀`, with `γ : P → G` and `f₁` differentiable at `z₀`, then `f₁` and `f₂` pull `α` back to the
 same form at `z₀`. No differentiability of `f₂` is needed: it follows from the relation. -/
-theorem SmoothForm.mpullback_eq_of_eventually_smul_eq {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] {k : ℕ} {α : SmoothForm I' M F k}
+theorem SmoothForm.mpullback_eq_of_eventually_smul_eq [CompleteSpace E'] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] {k : ℕ} {α : SmoothForm I' M F k}
     (hinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
     (hvert : ∀ x (v : Fin k → TangentSpace I' x) j,
