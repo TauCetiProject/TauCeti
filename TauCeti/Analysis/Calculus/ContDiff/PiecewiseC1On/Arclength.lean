@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.ContDiff.ClosedInterval
 import TauCeti.Analysis.Calculus.ContDiff.PiecewiseC1On.AbsolutelyContinuous
 import TauCeti.Analysis.Calculus.MetricVariation
 import TauCeti.Topology.MetricSpace.Arclength.Basic
+import TauCeti.Topology.Separation.InvFunOn
 
 /-!
 # The arclength parametrization of a piecewise `C¹` curve
@@ -44,55 +45,26 @@ namespace TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {γ : ℝ → E} {a b q q' : ℝ}
 
 /-- The inverse `Function.invFunOn θ (Icc q q')` of a continuous strictly increasing `θ` on
-`[q, q']`, `q < q'`, maps `[θ q, θ q']` to `[q, q']` and its interior to the interior, inverts `θ`
-on both sides, and is continuous on `[θ q, θ q']`. -/
+`[q, q']`, `q < q'`, maps `[θ q, θ q']` to `[q, q']` and its interior to the interior, is a right
+inverse of `θ` there, and is continuous on `[θ q, θ q']`. -/
 private theorem invFunOn_Icc_of_strictMonoOn {θ : ℝ → ℝ} (hqq' : q < q')
     (hθ : StrictMonoOn θ (Icc q q')) (hcont : ContinuousOn θ (Icc q q')) :
     MapsTo (Function.invFunOn θ (Icc q q')) (Icc (θ q) (θ q')) (Icc q q') ∧
       (∀ σ ∈ Icc (θ q) (θ q'), θ (Function.invFunOn θ (Icc q q') σ) = σ) ∧
-      (∀ x ∈ Icc q q', Function.invFunOn θ (Icc q q') (θ x) = x) ∧
       MapsTo (Function.invFunOn θ (Icc q q')) (Ioo (θ q) (θ q')) (Ioo q q') ∧
       ContinuousOn (Function.invFunOn θ (Icc q q')) (Icc (θ q) (θ q')) := by
-  set ψ := Function.invFunOn θ (Icc q q')
-  have hq : q ∈ Icc q q' := left_mem_Icc.2 hqq'.le
-  have hq' : q' ∈ Icc q q' := right_mem_Icc.2 hqq'.le
-  have hσ : θ q < θ q' := hθ hq hq' hqq'
-  have hex (σ : ℝ) (hσ' : σ ∈ Icc (θ q) (θ q')) : ∃ x ∈ Icc q q', θ x = σ := by
-    rwa [← hcont.image_Icc_of_monotoneOn hqq'.le hθ.monotoneOn] at hσ'
-  have hψmem (σ : ℝ) (hσ' : σ ∈ Icc (θ q) (θ q')) : ψ σ ∈ Icc q q' :=
-    Function.invFunOn_mem (hex σ hσ')
-  have hθψ (σ : ℝ) (hσ' : σ ∈ Icc (θ q) (θ q')) : θ (ψ σ) = σ := Function.invFunOn_eq (hex σ hσ')
-  have hψθ (x : ℝ) (hx : x ∈ Icc q q') : ψ (θ x) = x := hθ.injOn.leftInvOn_invFunOn hx
-  have hψmono : StrictMonoOn ψ (Icc (θ q) (θ q')) := fun σ₁ h₁ σ₂ h₂ h12 ↦ by
-    by_contra hle
-    have h := hθ.monotoneOn (hψmem σ₂ h₂) (hψmem σ₁ h₁) (not_lt.1 hle)
-    rw [hθψ σ₁ h₁, hθψ σ₂ h₂] at h
-    exact absurd h12 (not_lt.2 h)
-  have hψimage : ψ '' Icc (θ q) (θ q') = Icc q q' :=
-    (MapsTo.image_subset fun σ hσ' ↦ hψmem σ hσ').antisymm fun x hx ↦
-      ⟨θ x, ⟨hθ.monotoneOn hq hx hx.1, hθ.monotoneOn hx hq' hx.2⟩, hψθ x hx⟩
-  have hψIoo (σ : ℝ) (hσ' : σ ∈ Ioo (θ q) (θ q')) : ψ σ ∈ Ioo q q' := by
-    have hm := hψmem σ (Ioo_subset_Icc_self hσ')
-    have hθσ := hθψ σ (Ioo_subset_Icc_self hσ')
-    refine ⟨lt_of_le_of_ne hm.1 fun h ↦ hσ'.1.ne ?_, lt_of_le_of_ne hm.2 fun h ↦ hσ'.2.ne' ?_⟩
-    · rwa [← h] at hθσ
-    · rwa [h] at hθσ
-  refine ⟨fun σ hσ' ↦ hψmem σ hσ', hθψ, hψθ, fun σ hσ' ↦ hψIoo σ hσ', fun σ hσ' ↦ ?_⟩
-  rcases eq_or_lt_of_le hσ'.1 with h | h
-  · rw [← h]
-    refine (hψmono.continuousWithinAt_right_of_image_mem_nhdsWithin (Icc_mem_nhdsGE hσ)
-      ?_).mono Icc_subset_Ici_self
-    rw [hψimage, hψθ q hq]
-    exact Icc_mem_nhdsGE hqq'
-  rcases eq_or_lt_of_le hσ'.2 with h' | h'
-  · rw [h']
-    refine (hψmono.continuousWithinAt_left_of_image_mem_nhdsWithin (Icc_mem_nhdsLE hσ)
-      ?_).mono Icc_subset_Iic_self
-    rw [hψimage, hψθ q' hq']
-    exact Icc_mem_nhdsLE hqq'
-  refine (hψmono.continuousAt_of_image_mem_nhds (Icc_mem_nhds h h') ?_).continuousWithinAt
-  rw [hψimage]
-  exact Icc_mem_nhds (hψIoo σ ⟨h, h'⟩).1 (hψIoo σ ⟨h, h'⟩).2
+  have himage := hcont.image_Icc_of_monotoneOn hqq'.le hθ.monotoneOn
+  have hsurj : SurjOn θ (Icc q q') (Icc (θ q) (θ q')) := himage.ge
+  have hcontψ := hcont.continuousOn_invFunOn_image_of_isCompact isCompact_Icc subset_rfl hθ.injOn
+    (by simp)
+  rw [himage] at hcontψ
+  refine ⟨hsurj.mapsTo_invFunOn, fun σ hσ ↦ hsurj.rightInvOn_invFunOn hσ, fun σ hσ ↦ ?_, hcontψ⟩
+  -- A point of the interior is not the image of an end of the piece.
+  have hm := hsurj.mapsTo_invFunOn (Ioo_subset_Icc_self hσ)
+  have hθσ := hsurj.rightInvOn_invFunOn (Ioo_subset_Icc_self hσ)
+  refine ⟨lt_of_le_of_ne hm.1 fun h ↦ hσ.1.ne ?_, lt_of_le_of_ne hm.2 fun h ↦ hσ.2.ne' ?_⟩
+  · rwa [← h] at hθσ
+  · rwa [h] at hθσ
 
 /-- On a `C¹` piece `[q, q']` with derivative vanishing nowhere inside, the unit tangent
 `‖γ'‖⁻¹ • γ'` extends from `(q, q')` to a continuous function of norm one on `[q, q']`, when it has
@@ -216,7 +188,7 @@ private theorem contDiffOn_naturalParameterization_of_piece
   have ha : a ∈ Icc a b := left_mem_Icc.2 hab
   have hθcont : ContinuousOn θ (Icc q q') := fun t ht ↦
     ((hBV.continuousWithinAt_variationOnFromTo_iff ha (hsub ht)).2 (hcont t (hsub ht))).mono hsub
-  obtain ⟨hψmem, hθψ, -, hψIoo, hψcont⟩ := invFunOn_Icc_of_strictMonoOn hqq'
+  obtain ⟨hψmem, hθψ, hψIoo, hψcont⟩ := invFunOn_Icc_of_strictMonoOn hqq'
     (hlbv.strictMonoOn_variationOnFromTo_of_deriv_ne_zero ha hsub hne) hθcont
   set ψ := Function.invFunOn θ (Icc q q')
   obtain ⟨v, hv⟩ := exists_tendsto_unitTangent_nhdsGT hqq' hC hright
