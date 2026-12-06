@@ -247,8 +247,7 @@ theorem adelicHeight_smul_of_mul_eq_one [DecidableEq ι] {A : Matrix ι' ι (Ade
       Sum.inl_injective).subset fun v hv ↦ ?_
     simp only [Function.mem_mulSupport, Function.comp_apply,
       GlobalNumberFields.normAbs_inl] at hv ⊢
-    rwa [FinitePlace.norm_algebraMap_adicCompletion, FinitePlace.mk_apply,
-      FinitePlace.norm_embedding] at hv
+    rwa [FinitePlace.norm_algebraMap_adicCompletion_eq_adicAbv] at hv
   rw [adelicHeight_eq_mulVec, adelicHeight_eq_mulVec]
   simp_rw [hinf, hfin]
   rw [Finset.prod_mul_distrib, finprod_mul_distrib ha_supp hfin_supp, mul_mul_mul_comm,
