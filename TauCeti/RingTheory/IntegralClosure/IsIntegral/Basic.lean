@@ -266,14 +266,14 @@ theorem IsIntegral.natCast_pow_mul_pow {R A : Type*} [CommRing R] [Ring A] [Alge
   rw [pow_add, mul_assoc, ← (Nat.cast_commute b x).mul_pow, ← Nat.cast_pow, ← nsmul_eq_mul]
   exact (hbx.pow j).smul _
 
-/-- In a commutative star algebra over a ring with trivial star, the conjugate of an integral
-element is integral, since `star` is then an algebra endomorphism. -/
-theorem IsIntegral.star {R A : Type*} [CommRing R] [StarRing R] [TrivialStar R] [CommRing A]
+/-- In a commutative star algebra over a commutative star ring, the conjugate of an integral
+element is integral: conjugating the coefficients of a monic polynomial killing `x` gives a monic
+polynomial killing `star x`. -/
+theorem IsIntegral.star {R A : Type*} [CommRing R] [StarRing R] [CommRing A]
     [StarRing A] [Algebra R A] [StarModule R A] {x : A} (hx : IsIntegral R x) :
     IsIntegral R (star x) :=
-  hx.map ({ starRingEnd A with
-    commutes' := fun r ↦ by rw [RingHom.toFun_eq_coe, starRingEnd_apply, ← algebraMap_star_comm,
-      star_trivial] } : A →ₐ[R] A)
+  hx.map_of_comp_eq (starRingEnd R) (starRingEnd A)
+    (RingHom.ext fun r ↦ algebraMap_star_comm r)
 
 /-- Every finite-order element of a ring is integral over `ℤ`: it is a root of the monic
 polynomial `X ^ orderOf x - 1`. -/
