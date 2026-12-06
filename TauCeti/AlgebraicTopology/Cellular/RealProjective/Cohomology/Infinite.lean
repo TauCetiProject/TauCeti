@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Cohomology.Ring
-public import TauCeti.Topology.CWComplex.Classical.RealProjective.Grassmannian
-public import TauCeti.Topology.Homotopy.HomotopyGroup.ConnectedMap.Colimit
+public import TauCeti.AlgebraicTopology.Cellular.RealProjective.Infinite
 
 /-!
 # The mod `2` cohomology ring of infinite real projective space
@@ -47,8 +46,6 @@ With the truncated polynomial ring `H*(RPᴺ; 𝔽₂) ≅ 𝔽₂[a] / (a ^ (N 
 
 ## Main results
 
-* `TauCeti.RealProjectiveSpace.isNConnected_toInfiniteGrassmannian`: the stage `RPᴺ → RP∞` is
-  `N`-connected.
 * `TauCeti.RealProjectiveSpace.isIso_singularCohomologyMap_toInfiniteGrassmannian`,
   `TauCeti.RealProjectiveSpace.mono_singularCohomologyMap_toInfiniteGrassmannian`: restriction from
   `RP∞` to `RPᴺ` is an isomorphism below degree `N` and injective in degree `N`.
@@ -73,42 +70,6 @@ noncomputable section
 open CategoryTheory MonoidalCategory DirectSum Polynomial Module
 
 namespace TauCeti.RealProjectiveSpace
-
-/-! ### Connectivity of the stages -/
-
-/-- **The stage `RPᴺ → RP∞` is `N`-connected.** The finite Grassmannians `Gr₁(ℝᵐ⁺¹) ≅ RPᵐ` form a
-sequence along the inclusions of skeleta, which are `m`-connected, and `RP∞` is its colimit along
-closed embeddings. -/
-theorem isNConnected_toInfiniteGrassmannian (N : ℕ) :
-    (toInfiniteGrassmannian N).IsNConnected N := by
-  have hc := infiniteGrassmannian.isColimit ℝ 1
-  have hι (m : ℕ) : Topology.IsEmbedding ((infiniteGrassmannian.cocone ℝ 1).ι.app m) :=
-    finiteGrassmannian.isClosedEmbedding_toInfinite.isEmbedding
-  -- From `Gr₁(ℝᴺ⁺¹)` on, the one-step maps of the sequence are the inclusions `RPᵐ → RPᵐ⁺¹`, read
-  -- through the homeomorphisms `RPᵐ ≃ₜ Gr₁(ℝᵐ⁺¹)`.
-  have hF (m : ℕ) (hm : N + 1 ≤ m) :
-      ((infiniteGrassmannian.diagram ℝ 1).map (homOfLE m.le_succ)).hom.IsNConnected N := by
-    obtain ⟨m, rfl⟩ := Nat.exists_eq_add_of_le' (by omega : 1 ≤ m)
-    have hsq : (homeomorphFiniteGrassmannian (m + 1)).toContinuousMap.comp (inclusion m) =
-        ((infiniteGrassmannian.diagram ℝ 1).map (homOfLE (m + 1).le_succ)).hom.comp
-          (homeomorphFiniteGrassmannian m).toContinuousMap :=
-      ContinuousMap.ext fun p ↦ (homeomorphFiniteGrassmannian_inclusion m p).trans
-        ((finiteGrassmannian.ambientInclusion_succ _).symm.trans
-          (infiniteGrassmannian.diagram_map_apply 1 (homOfLE (m + 1).le_succ) _).symm)
-    exact ((homeomorphFiniteGrassmannian m).isWeakHomotopyEquivalence.isNConnected_iff_of_comp_eq
-      (homeomorphFiniteGrassmannian (m + 1)).isWeakHomotopyEquivalence hsq).2
-      ((isNConnected_inclusion m).mono (by omega))
-  have : ∀ m, T1Space ((infiniteGrassmannian.diagram ℝ 1).obj m) := fun m ↦
-    inferInstanceAs (T1Space (finiteGrassmannian ℝ 1 m))
-  have hstage := TopCat.isNConnected_ι_app_of_isColimit hc hι hF
-  -- The stage `RPᴺ → RP∞` is the stage `Gr₁(ℝᴺ⁺¹) → RP∞` after the homeomorphism.
-  have heq : toInfiniteGrassmannian N = ((infiniteGrassmannian.cocone ℝ 1).ι.app (N + 1)).hom.comp
-      (homeomorphFiniteGrassmannian N).toContinuousMap :=
-    ContinuousMap.ext fun p ↦ (toInfiniteGrassmannian_apply N p).trans
-      (infiniteGrassmannian.cocone_ι_app_apply 1 (N + 1) _).symm
-  rw [heq]
-  exact ((homeomorphFiniteGrassmannian N).isWeakHomotopyEquivalence.isNConnected_comp_iff').2
-    hstage
 
 /-- **Restriction from `RP∞` to `RPᴺ` is an isomorphism on cohomology below degree `N`**: for every
 coefficient ring `R`, every `R`-module `M` and every `m < N`, the stage `RPᴺ → RP∞` induces an
@@ -197,29 +158,15 @@ theorem of_one_pow_ne_zero {a : ModTwoCohomology 1} (ha : Submodule.span (ZMod 2
   refine fun h ↦ hpow ?_
   rw [← singularCohomologyAlgHom_of_one_pow, h, map_zero]
 
-/-- The component of degree `d` of the power `aᵈ` of a spanning class is nonzero. -/
-private theorem of_one_pow_apply_ne_zero {a : ModTwoCohomology 1}
-    (ha : Submodule.span (ZMod 2) {a} = ⊤) (d : ℕ) :
-    (DirectSum.of ModTwoCohomology 1 a ^ d) d ≠ 0 := fun h0 ↦
-  of_one_pow_ne_zero ha d (by rw [of_one_pow_eq_of_apply, h0, map_zero])
-
 /-! ### The cohomology ring -/
 
 /-- The polynomials in a class `a` spanning `H¹(RP∞; 𝔽₂)` exhaust the cohomology ring: every class
 of degree `d` is a multiple of `aᵈ`. -/
 theorem surjective_aeval_of_one {a : ModTwoCohomology 1} (ha : Submodule.span (ZMod 2) {a} = ⊤) :
-    Function.Surjective (aeval (R := ZMod 2) (DirectSum.of ModTwoCohomology 1 a)) := by
-  intro y
-  induction y using DirectSum.induction_on with
-  | zero => exact ⟨0, map_zero _⟩
-  | of d g =>
-    obtain ⟨c, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' (K := ZMod 2) _
-      (of_one_pow_apply_ne_zero ha d)).1 (finrank_modTwoCohomology d) g
-    exact ⟨c • X ^ d, by rw [map_smul, aeval_X_pow, DirectSum.of_smul, ← of_one_pow_eq_of_apply]⟩
-  | add y z hy hz =>
-    obtain ⟨p, rfl⟩ := hy
-    obtain ⟨q, rfl⟩ := hz
-    exact ⟨p + q, map_add _ _ _⟩
+    Function.Surjective (aeval (R := ZMod 2) (DirectSum.of ModTwoCohomology 1 a)) :=
+  DirectSum.surjective_aeval_of_one fun d ↦
+    (span_singleton_eq_top_iff_ne_zero_of_finrank_eq_one (finrank_modTwoCohomology d) _).2
+      (of_one_pow_apply_ne_zero (of_one_pow_ne_zero ha d))
 
 /-- There are no relations among the powers of a class `a` spanning `H¹(RP∞; 𝔽₂)`: evaluation of
 polynomials at `a` is injective. -/
@@ -227,18 +174,9 @@ theorem injective_aeval_of_one {a : ModTwoCohomology 1} (ha : Submodule.span (ZM
     Function.Injective (aeval (R := ZMod 2) (DirectSum.of ModTwoCohomology 1 a)) := by
   rw [injective_iff_map_eq_zero]
   intro p hp
-  -- Reading off the component of degree `d` of `∑ i, pᵢ • aⁱ = 0` gives `p_d • aᵈ = 0`.
   ext d
-  have hc := congrArg (fun x ↦ x d) hp
-  simp only [aeval_eq_sum_range, DirectSum.sum_apply, DirectSum.smul_apply,
-    DirectSum.zero_apply] at hc
   rw [coeff_zero]
-  by_cases hd : d ≤ p.natDegree
-  · rw [Finset.sum_eq_single d (fun i _ hi ↦ by
-        rw [of_one_pow_eq_of_apply a i, DirectSum.of_eq_of_ne _ _ _ (Ne.symm hi), smul_zero])
-      (fun h ↦ absurd (Finset.mem_range.2 (Nat.lt_succ_of_le hd)) h)] at hc
-    exact (smul_eq_zero.1 hc).resolve_right (of_one_pow_apply_ne_zero ha d)
-  · exact coeff_eq_zero_of_natDegree_lt (by omega)
+  exact DirectSum.coeff_eq_zero_of_aeval_of_one_eq_zero hp (of_one_pow_ne_zero ha d)
 
 /-- **The mod `2` cohomology ring of `RP∞` is a polynomial ring** (Hatcher, Theorem 3.19): for a
 class `a` spanning `H¹(RP∞; 𝔽₂)`, that is, its nonzero class, evaluating polynomials at `a` is an

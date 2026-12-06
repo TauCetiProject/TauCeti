@@ -58,10 +58,11 @@ theorem isNConnected_map_homOfLE
     (F.map (homOfLE h)).hom.IsNConnected n := by
   induction m, h using Nat.le_induction with
   | base =>
-    rw [show homOfLE (le_refl N) = 𝟙 N from rfl, F.map_id]
+    rw [show homOfLE (le_refl N) = 𝟙 N from Subsingleton.elim _ _, F.map_id]
     exact ContinuousMap.IsWeakHomotopyEquivalence.id.isNConnected n
   | succ m hNm ih =>
-    rw [show homOfLE (hNm.trans m.le_succ) = homOfLE hNm ≫ homOfLE m.le_succ from rfl,
+    rw [show homOfLE (hNm.trans m.le_succ) = homOfLE hNm ≫ homOfLE m.le_succ from
+        Subsingleton.elim _ _,
       F.map_comp, TopCat.hom_comp]
     exact (hF m hNm).comp ih
 
