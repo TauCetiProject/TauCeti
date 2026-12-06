@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Simplex.Whiskering
+public import TauCeti.CategoryTheory.DoubleCategory.WalkingAdjunction.Ordinal.Horizontal
 
 /-!
 # Realization of horizontal composition in the positive hom-category
@@ -33,6 +33,15 @@ namespace TauCeti.WalkingAdjunction
 
 open CategoryTheory CategoryTheory.Bicategory MonoidalCategory Simplicial
 open scoped CategoryTheory.Prod
+
+/-- Realization turns ordinal sum into path composition with reversed factors. -/
+@[simp]
+theorem plusSimplex_obj_tensor (X Y : AugmentedSimplexCategory) :
+    plusSimplex.obj (X ⊗ Y) = plusSimplex.obj Y ≫ plusSimplex.obj X := by
+  apply plusOrdinal.bijective_obj.injective
+  rw [plusOrdinal_obj_plusSimplex_obj]
+  rw [plusOrdinal_obj_comp, plusOrdinal_obj_plusSimplex_obj,
+    plusOrdinal_obj_plusSimplex_obj]
 
 /-- Realization carries ordinal sum to the full positive horizontal-composition
 functor, reversing its factors. Both ordinal factors may be empty. -/
