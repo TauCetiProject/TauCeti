@@ -58,18 +58,17 @@ private theorem eventually_one_le_re_add_natCast (c : ℂ) :
   simp only [add_re, natCast_re]
   linarith
 
-/-- The consecutive coefficients of `Γ(s) ₀F₁(; s; ·)`, for `Re s > 0`. -/
-private theorem Gamma_mul_regularizedHGFunCoeff_zero_singleton_succ {s : ℂ} (hs : 0 < s.re)
-    (k : ℕ) :
+/-- The consecutive coefficients of `Γ(s) ₀F₁(; s; ·)`. Where `Γ(s)` is the junk value `0` both
+sides vanish. -/
+private theorem Gamma_mul_regularizedHGFunCoeff_zero_singleton_succ (s : ℂ) (k : ℕ) :
     Gamma s * regularizedHGFunCoeff 0 {s} (k + 1) =
       Gamma s * regularizedHGFunCoeff 0 {s} k / ((s + k) * (k + 1)) := by
-  have hsk : s + k ≠ 0 := fun h => by
-    have := congrArg re h
-    simp only [add_re, natCast_re, zero_re] at this
-    linarith [k.cast_nonneg (α := ℝ)]
-  have hG : Gamma (s + k) ≠ 0 := Gamma_ne_zero_of_re_pos (by
-    simp only [add_re, natCast_re]
-    linarith [k.cast_nonneg (α := ℝ)])
+  rcases eq_or_ne (Gamma s) 0 with hG0 | hG0
+  · simp [hG0]
+  -- Since `s` is not a pole, neither is `s + k`.
+  have hG : Gamma (s + k) ≠ 0 := Gamma_ne_zero fun m h => hG0 <|
+    (Gamma_eq_zero_iff s).2 ⟨m + k, by push_cast; linear_combination h⟩
+  have hsk : s + k ≠ 0 := fun h => hG (by rw [h, Gamma_zero])
   simp only [regularizedHGFunCoeff_zero_singleton, Nat.factorial_succ, Nat.cast_mul,
     Nat.cast_add, Nat.cast_one, ← add_assoc, Gamma_add_one _ hsk]
   field_simp
@@ -85,7 +84,7 @@ private theorem norm_Gamma_mul_regularizedHGFunCoeff_zero_singleton_le {s : ℂ}
       simp only [add_re, natCast_re]
       linarith [k.cast_nonneg (α := ℝ)]
     have h2 : ‖(k : ℂ) + 1‖ = k + 1 := by exact_mod_cast norm_natCast (k + 1)
-    rw [Gamma_mul_regularizedHGFunCoeff_zero_singleton_succ (by linarith) k]
+    rw [Gamma_mul_regularizedHGFunCoeff_zero_singleton_succ s k]
     rw [norm_div, norm_mul (s + k)]
     rw [h2, Nat.factorial_succ, Nat.cast_mul, mul_inv, Nat.cast_add_one]
     calc _ ≤ ‖Gamma s * regularizedHGFunCoeff 0 {s} k‖ / (1 * ((k : ℝ) + 1)) := by gcongr
@@ -113,9 +112,8 @@ private theorem tendsto_Gamma_mul_regularizedHGFunCoeff_zero_singleton_add_natCa
     have hlim := ih.mul hinv
     rw [mul_zero] at hlim
     simp only [Nat.add_one_ne_zero, ↓reduceIte]
-    refine hlim.congr' ?_
-    filter_upwards [eventually_one_le_re_add_natCast c] with n hn
-    rw [Gamma_mul_regularizedHGFunCoeff_zero_singleton_succ (by linarith) k, div_eq_mul_inv]
+    refine hlim.congr fun n => ?_
+    rw [Gamma_mul_regularizedHGFunCoeff_zero_singleton_succ _ k, div_eq_mul_inv]
 
 /-- For fixed `c` and `w`, `Γ(c + n) ₀F₁(; c + n; w) → 1` as the natural number `n` tends to
 infinity. -/
