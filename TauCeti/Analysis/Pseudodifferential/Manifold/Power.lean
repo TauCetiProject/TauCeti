@@ -119,8 +119,8 @@ resolvents. If `(A + t) B t = 1 + R t` for `t > 0`, with remainders `R t : L²(M
 bounded uniformly in `t`, then `A^{-σ}` is the integral `(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B t dt` up to
 an operator `L²(M, μ) → H^{s m}(M)`
 (`TauCeti.IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub`). This is the
-abstract `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul`, with `A^{-s}` identified with the
-inclusion of `H^{s m}(M)`. It is the form in which a parametrix of `A + t` with remainders
+abstract `LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq`, with `A^{-s}` identified
+with the inclusion of `H^{s m}(M)`. It is the form in which a parametrix of `A + t` with remainders
 bounded `L²(M, μ) → H^{s m}(M)`, uniformly in `t`, describes `A^{-σ}` modulo a bounded operator
 `L²(M, μ) → H^{s m}(M)`.
 
