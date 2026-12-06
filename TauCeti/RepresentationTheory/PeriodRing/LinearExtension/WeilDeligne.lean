@@ -42,8 +42,8 @@ Fontaine's recipe `w ↦ w̄ ∘ φD ^ (-deg w)` assembles into an `E`-linear re
 
 ## Main results
 
-* `Representation.periodAction_comp_tensorMap_eq`,
-  `Representation.tensorMap_comp_periodAction_eq`: relation and commutativity of the diagonal
+* `Representation.periodAction_tensorMap_eq_tensorMap_comp`,
+  `Representation.tensorMap_periodAction_comm`: relation and commutativity of the diagonal
   action `s ⊗ ρ s` with `ψ ⊗ 1`.
 * `Representation.eq_endAlgHom_weilDeligneOp_iff`: the `B`-linear extension of
   `weilDeligneOp` along `h : IsBaseChange B D.subtype` is the unique `B`-linear endomorphism of
@@ -91,7 +91,7 @@ variable {F W : Type*} (B : Type*) {E V : Type*} [CommSemiring F] [CommSemiring 
   [AddCommMonoid V] [Module F V] [Monoid W] [MulSemiringAction W B] [SMulCommClass W F B]
 
 /-- The composite `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` equals `((s ∘ ψ) ⊗ ρ s)` on `B ⊗[F] V`. -/
-theorem periodAction_comp_tensorMap_eq (ρ : Representation F W V) (ψ : B →ₐ[F] B) (s : W)
+theorem periodAction_tensorMap_eq_tensorMap_comp (ρ : Representation F W V) (ψ : B →ₐ[F] B) (s : W)
     (x : B ⊗[F] V) :
     ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) =
       TensorProduct.map ((MulSemiringAction.toAlgHom F B s).comp ψ).toLinearMap (ρ s) x := by
@@ -100,7 +100,7 @@ theorem periodAction_comp_tensorMap_eq (ρ : Representation F W V) (ψ : B →�
   | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
 
 /-- When `s` commutes with `ψ`, `ψ ⊗ 1` commutes with the diagonal action `s ⊗ ρ s`. -/
-theorem tensorMap_comp_periodAction_eq (ρ : Representation F W V) (ψ : B →ₐ[F] B) (s : W)
+theorem tensorMap_periodAction_comm (ρ : Representation F W V) (ψ : B →ₐ[F] B) (s : W)
     (hψ : ∀ b : B, s • ψ b = ψ (s • b)) (x : B ⊗[F] V) :
     TensorProduct.map ψ.toLinearMap LinearMap.id (ρ.periodAction B s x) =
       ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) := by
@@ -118,7 +118,7 @@ def weilDeligneOp (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V)) (ψ
     Module.End E D :=
   D.restrictTensorMap ((MulSemiringAction.toAlgHom F B s).comp ψ) (ρ s)
     (fun e ↦ by simpa using hE e)
-    (fun x hx ↦ by rw [← ρ.periodAction_comp_tensorMap_eq B ψ s x]; exact hD x hx)
+    (fun x hx ↦ by rw [← ρ.periodAction_tensorMap_eq_tensorMap_comp B ψ s x]; exact hD x hx)
 
 /-- Evaluation of `weilDeligneOp` on an element of `D`. -/
 @[simp]
@@ -129,7 +129,7 @@ theorem weilDeligneOp_apply_coe (ρ : Representation F W V) (D : Submodule E (B 
     (x : D) :
     (ρ.weilDeligneOp B D ψ s hE hD x : B ⊗[F] V) =
       ρ.periodAction B s (TensorProduct.map ψ.toLinearMap LinearMap.id x) := by
-  rw [weilDeligneOp, Submodule.restrictTensorMap_apply_coe, ← ρ.periodAction_comp_tensorMap_eq B]
+  rw [weilDeligneOp, Submodule.restrictTensorMap_apply_coe, ← ρ.periodAction_tensorMap_eq_tensorMap_comp B]
 
 /-- A `B`-linear endomorphism `β` of `B ⊗[F] V` equals the `B`-linear extension of Fontaine's
 operator `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` along `h : IsBaseChange B D.subtype` iff it agrees with
@@ -176,7 +176,7 @@ theorem commute_toHomUnits_periodActionRestrictHom {W : Type*} [Group W] [MulSem
   Units.ext <| LinearMap.ext fun x ↦ Subtype.ext <| by
     simp only [Units.val_mul, mul_apply_eq_comp, MonoidHom.coe_toHomUnits,
       periodActionRestrictHom_apply_coe, hφD]
-    exact (ρ.tensorMap_comp_periodAction_eq B φ w (hφ w) x).symm
+    exact (ρ.tensorMap_periodAction_comm B φ w (hφ w) x).symm
 
 /-- When `φ : B →ₐ[F] B` is a Frobenius endomorphism commuting with a group `W` whose action
 `φ ⊗ 1` restricts to a unit `φD : (Module.End ℕ D)ˣ` (without requiring `φ` to be invertible on
