@@ -41,7 +41,8 @@ square chart by chart, where it is the base change of an affine semigroup scheme
 * `TauCeti.Toric.Fan.isColimitAffineChartCocone`: the toric scheme is the colimit of the charts.
 * `TauCeti.Toric.Fan.finiteFanSchemeDesc`: gluing compatible morphisms out of the charts.
 * `TauCeti.Toric.Fan.affineChartOpenCover`: the locally directed affine open cover by the charts.
-* `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`.
+* `TauCeti.Toric.Fan.finiteFanSchemeToSpec`: the structure morphism to `Spec R`, which makes
+  `X_{Φ,R}` a scheme over `Spec R` (`TauCeti.Toric.Fan.finiteFanSchemeOver`).
 * `TauCeti.Toric.Fan.finiteFanSchemeMap`: the coefficient change morphism `X_{Φ,S} ⟶ X_{Φ,R}`.
 * `TauCeti.Toric.Fan.isPullback_finiteFanSchemeMap`: `X_{Φ,S}` is the base change of `X_{Φ,R}`
   along `Spec S ⟶ Spec R`.
@@ -296,6 +297,15 @@ theorem affineChartι_finiteFanSchemeToSpec (σ : Φ.cones) :
     Φ.affineChartι R σ ≫ Φ.finiteFanSchemeToSpec R =
       Spec.algebraMap R (affineChartRing R Φ.lattice σ) :=
   Φ.affineChartι_finiteFanSchemeDesc R _ (Φ.faceAffineChartMap_comp_specAlgebraMap_of_le R) σ
+
+/-- The structure morphism makes the toric scheme of a fan over `R` a scheme over `Spec R`. -/
+noncomputable instance finiteFanSchemeOver : (Φ.finiteFanScheme R).Over (Spec (.of R)) where
+  hom := Φ.finiteFanSchemeToSpec R
+
+/-- The structure morphism over `Spec R` of the toric scheme is `finiteFanSchemeToSpec`. -/
+@[simp]
+theorem finiteFanScheme_over : Φ.finiteFanScheme R ↘ Spec (.of R) = Φ.finiteFanSchemeToSpec R :=
+  (rfl)
 
 /-- The structure morphism of a finite fan scheme is locally of finite type. -/
 instance locallyOfFiniteType_finiteFanSchemeToSpec :
