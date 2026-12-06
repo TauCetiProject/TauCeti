@@ -213,7 +213,8 @@ theorem ocneanuTrace_star_mul_self_nonneg_geometric {r : ℕ} {c : R}
     0 ≤ ocneanuTrace R q (c * (q : R) ^ (2 * r + 1)) (star x * x) :=
   map_star_mul_self_nonneg_of_eq_atomicTrace (fun _ : Fin (r + 1) ↦ True)
     (fun _ ↦ mul_nonneg
-      (nonneg_of_mul_eq_one (Finset.sum_nonneg fun a _ ↦ pow_nonneg hq.out.sq_nonneg a) hc)
+      (StarOrderedRing.nonneg_of_mul_eq_one
+        (Finset.sum_nonneg fun a _ ↦ pow_nonneg hq.out.sq_nonneg a) hc)
       (pow_nonneg hq.out.sq_nonneg _))
     (fun _ ↦ TypeAHeckeAlgebra.atomicTrace_geometric_eq q hc) x
 
@@ -228,7 +229,8 @@ theorem ocneanuTrace_star_mul_self_nonneg_negGeometric {r : ℕ} {c : R}
     0 ≤ ocneanuTrace R q (-(c * ↑q⁻¹)) (star x * x) :=
   map_star_mul_self_nonneg_of_eq_atomicTrace (fun _ : Fin (r + 1) ↦ False)
     (fun _ ↦ mul_nonneg
-      (nonneg_of_mul_eq_one (Finset.sum_nonneg fun a _ ↦ pow_nonneg hq.out.sq_nonneg a) hc)
+      (StarOrderedRing.nonneg_of_mul_eq_one
+        (Finset.sum_nonneg fun a _ ↦ pow_nonneg hq.out.sq_nonneg a) hc)
       (pow_nonneg hq.out.sq_nonneg _))
     (fun _ ↦ TypeAHeckeAlgebra.atomicTrace_negGeometric_eq q hc) x
 
