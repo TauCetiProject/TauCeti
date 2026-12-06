@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import Mathlib.RingTheory.Valuation.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm
 public import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.Doubling
 import Mathlib.Topology.Algebra.Valued.NormedValued
 import TauCeti.LinearAlgebra.Alternating.TopDegree
@@ -26,7 +27,10 @@ norm) of a pair to the fourth power (`WeierstrassCurve.max_valuation_orderTwoFor
 `j` iterates of `orderTwoFormDoubling c` send two integral pairs `w, w'` (with `w'` primitive) to
 `(0, *)` of valuation `1` and `(*, 0)` respectively, then their determinant
 `w.1 * w'.2 - w.2 * w'.1` is a unit (`Valuation.det_eq_one_of_iterate_orderTwoFormDoubling`,
-`WeierstrassCurve.norm_det_eq_one_of_iterate_orderTwoFormDoubling`).
+`WeierstrassCurve.norm_det_eq_one_of_iterate_orderTwoFormDoubling`). In addition, over an
+ultrametric seminormed commutative ring with multiplicative seminorm, any point `(x, y)` on
+`orderTwoForm a` with `‖a‖ ≤ 1` and `‖x‖ ≤ 1` has `‖y‖ ≤ 1`
+(`WeierstrassCurve.norm_y_le_one_of_orderTwoForm_equation`).
 
 ## Provenance
 
@@ -145,6 +149,33 @@ theorem _root_.Valuation.det_eq_one_of_iterate_orderTwoFormDoubling {c : K} (hc 
     (by simpa using hval) hzero
 
 end Valuation
+
+section SeminormedCommRing
+
+/-- Over an ultrametric seminormed commutative ring with multiplicative seminorm, any point `(x, y)`
+on `orderTwoForm a` (`y² + a x y = x³ + x`) with `‖a‖ ≤ 1` and `‖x‖ ≤ 1` satisfies `‖y‖ ≤ 1`. -/
+theorem norm_y_le_one_of_orderTwoForm_equation {R : Type*} [SeminormedCommRing R]
+    [NormMulClass R] [IsUltrametricDist R] {a x y : R} (ha : ‖a‖ ≤ 1) (hx : ‖x‖ ≤ 1)
+    (hE : (orderTwoForm a).toAffine.Equation x y) : ‖y‖ ≤ 1 := by
+  have hcurve : y ^ 2 = -(a * x) * y + (x ^ 3 + x) := by
+    have heq := (orderTwoForm_equation_iff a x y).mp hE
+    linear_combination heq
+  by_contra! hlt
+  have hlin : ‖-(a * x) * y‖ ≤ ‖y‖ := by
+    rw [norm_mul, norm_neg, norm_mul]
+    calc ‖a‖ * ‖x‖ * ‖y‖ ≤ 1 * 1 * ‖y‖ := by gcongr
+      _ = ‖y‖ := by ring
+  have hcube : ‖x ^ 3‖ ≤ 1 := by
+    rw [show x ^ 3 = x * (x * x) by ring, norm_mul, norm_mul]
+    calc ‖x‖ * (‖x‖ * ‖x‖) ≤ 1 * (1 * 1) := by gcongr
+      _ = 1 := by ring
+  have hconst : ‖x ^ 3 + x‖ ≤ 1 := (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hcube hx)
+  have hsq : ‖y‖ ^ 2 ≤ ‖y‖ := by
+    rw [sq, ← norm_mul, ← sq, hcurve]
+    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hlin (hconst.trans hlt.le))
+  exact (lt_self_pow₀ hlt one_lt_two).not_ge hsq
+
+end SeminormedCommRing
 
 section NormedField
 

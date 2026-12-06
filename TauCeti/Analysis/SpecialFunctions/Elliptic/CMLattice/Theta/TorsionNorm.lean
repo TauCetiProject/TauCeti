@@ -11,6 +11,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.OrderTw
 import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.ZMod.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.GoodReduction
+import TauCeti.Analysis.Normed.Ring.Ultra
 
 /-!
 # Ultrametric norms of theta and sigma torsion values
@@ -21,8 +22,8 @@ the quartic doubling forms raise the norm of `(ι (T_z θ 0)², ι (T_z σ 0)²)
 so at every torsion point `u` (`n * u ∈ Λ`, `n ≠ 0`) we have `max ‖ι (T_u σ 0)‖ ‖ι (T_u θ 0)‖ = 1`.
 Moreover, projective separation of `(t / 2 ^ j, v)` (`2 ^ j * v ∈ Λ`) implies that
 `T_{t / 2 ^ (i + 1)} θ 0` and `T_{t / 2 ^ i} σ 0` have ultrametric norm `1`, whence `x(u)` and
-`y(u)` are integral wherever `‖ι (T_u θ 0)‖ = 1`, the halving-point nodes `x(t / 2 ^ (i + 1))`
-are pairwise separated by norm `1`, and `‖ι (x'(t / 2 ^ (i + 1)))‖ = 1`.
+`y(u)` are integral at every torsion point `u` with `‖ι (T_u θ 0)‖ = 1`, the halving-point nodes
+`x(t / 2 ^ (i + 1))` are pairwise separated by norm `1`, and `‖ι (x'(t / 2 ^ (i + 1)))‖ = 1`.
 
 ## Provenance
 
@@ -30,8 +31,11 @@ Adapted and generalized from `New.CMLattice.norm_squarePair_two_pow_mul`,
 `New.CMLattice.max_norm_torsionValue`, `New.CMLattice.hasIntegralValues_sigma`, and
 `New.CMLattice.hasIntegralValues_theta` in `grh/src/Lib/CM/Integrality/TorsionValues.lean`, and
 `New.CMLattice.norm_det_squarePair_halvingPoint`,
-`New.CMLattice.norm_torsionValue_theta_halvingPoint`, and
-`New.CMLattice.norm_torsionValue_sigma_halvingPoint` in
+`New.CMLattice.norm_torsionValue_theta_halvingPoint`,
+`New.CMLattice.norm_torsionValue_sigma_halvingPoint`,
+`New.CMLattice.norm_translatedX_le_one`, `New.CMLattice.norm_translatedY_le_one`,
+`New.CMLattice.norm_translatedX_halvingPoint_sub`, and
+`New.CMLattice.norm_deriv_translatedX_halvingPoint` in
 `grh/src/Lib/CM/Integrality/IntegralSections.lean` in `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic, PBC),
 generalized from `CMLattice d` and `ℂ_[p]` to any `PeriodPair.IsNormalizedPointed` with
@@ -155,13 +159,6 @@ private theorem two_pow_succ_mul_div_two_pow_mem (h : L.IsNormalizedPointed t a�
   rw [hmul]
   exact h.two_mul_mem
 
-private theorem norm_le_one_of_norm_pow_four_sub_64 {x : K} (hx : ‖x ^ 4 - 64‖ = 1) : ‖x‖ ≤ 1 := by
-  have h4 : ‖x‖ ^ 4 ≤ 1 := by
-    rw [← norm_pow, ← sub_add_cancel (x ^ 4) 64]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans
-      (max_le hx.le (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64))
-  exact (pow_le_one_iff_of_nonneg (norm_nonneg _) four_ne_zero).mp h4
-
 /-- Projective separation at halving points: if `2 ^ j * v ∈ Λ`, then the 2×2 determinant of the
 squared torsion-value pairs at `t / 2 ^ j` and `v` has ultrametric norm `1`. -/
 theorem norm_det_twistedTranslate_zero_sq_div_two_pow (h : L.IsNormalizedPointed t a₁)
@@ -173,7 +170,8 @@ theorem norm_det_twistedTranslate_zero_sq_div_two_pow (h : L.IsNormalizedPointed
      ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ j) L.reducedSigma 0) ^ 2 *
       ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate v
         (L.translatedTheta t) 0) ^ 2‖ = 1 := by
-  have hc : ‖ι a₁‖ ≤ 1 := norm_le_one_of_norm_pow_four_sub_64 hdisc
+  have hc : ‖ι a₁‖ ≤ 1 := IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero hdisc.le
+    (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64)
   have hnorm_pair {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
       ‖(ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0) ^ 2,
         ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma 0) ^ 2)‖ = 1 := by
@@ -280,29 +278,16 @@ theorem norm_translatedY_le_one (h : L.IsNormalizedPointed t a₁) (ι : ℂ →
     (hθ : ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0)‖ = 1) :
     ‖ι (L.translatedY t a₁ u)‖ ≤ 1 := by
   have hut := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
-  have hx : ‖ι (L.translatedX t u)‖ ≤ 1 := h.norm_translatedX_le_one ι hdisc hn hnu hθ
-  have ha₁ : ‖ι a₁‖ ≤ 1 := norm_le_one_of_norm_pow_four_sub_64 hdisc
-  have hcurve : ι (L.translatedY t a₁ u) ^ 2 =
-      -(ι a₁ * ι (L.translatedX t u)) * ι (L.translatedY t a₁ u) +
-        (ι (L.translatedX t u) ^ 3 + ι (L.translatedX t u)) := by
+  have ha₁ : ‖ι a₁‖ ≤ 1 := IsUltrametricDist.norm_le_one_of_norm_pow_sub_le_one four_ne_zero
+    hdisc.le (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64)
+  have hE : (WeierstrassCurve.orderTwoForm (ι a₁)).toAffine.Equation
+      (ι (L.translatedX t u)) (ι (L.translatedY t a₁ u)) := by
+    rw [WeierstrassCurve.orderTwoForm_equation_iff]
     have heq := congrArg ι ((WeierstrassCurve.orderTwoForm_equation_iff a₁ _ _).mp
       (h.equation_orderTwoForm hut))
-    simp only [map_add, map_mul, map_pow, ← translatedX_apply, ← translatedY_apply] at heq
-    linear_combination heq
-  by_contra! hlt
-  have hlin : ‖-(ι a₁ * ι (L.translatedX t u)) * ι (L.translatedY t a₁ u)‖ ≤
-      ‖ι (L.translatedY t a₁ u)‖ := by
-    rw [norm_mul, norm_neg, norm_mul]
-    calc ‖ι a₁‖ * ‖ι (L.translatedX t u)‖ * ‖ι (L.translatedY t a₁ u)‖
-        ≤ 1 * 1 * ‖ι (L.translatedY t a₁ u)‖ := by gcongr
-      _ = ‖ι (L.translatedY t a₁ u)‖ := by ring
-  have hconst : ‖ι (L.translatedX t u) ^ 3 + ι (L.translatedX t u)‖ ≤ 1 :=
-    (IsUltrametricDist.norm_add_le_max _ _).trans
-      (max_le (by rw [norm_pow]; exact pow_le_one₀ (norm_nonneg _) hx) hx)
-  have hsq : ‖ι (L.translatedY t a₁ u)‖ ^ 2 ≤ ‖ι (L.translatedY t a₁ u)‖ := by
-    rw [← norm_pow, hcurve]
-    exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hlin (hconst.trans hlt.le))
-  exact (lt_self_pow₀ hlt one_lt_two).not_ge hsq
+    simpa only [map_add, map_mul, map_pow, ← translatedX_apply, ← translatedY_apply] using heq
+  exact WeierstrassCurve.norm_y_le_one_of_orderTwoForm_equation ha₁
+    (h.norm_translatedX_le_one ι hdisc hn hnu hθ) hE
 
 /-- The halving-point `x`-coordinates `x(t / 2 ^ (i + 1))` are pairwise separated by ultrametric
 norm `1` for `i ≠ j`. -/
@@ -347,7 +332,7 @@ theorem norm_deriv_translatedX_div_two_pow_succ (h : L.IsNormalizedPointed t a�
   have hut := h.add_notMem_of_norm_twistedTranslate_translatedTheta_eq_one ι hθ
   have h2 : 2 * (t / 2 ^ (i + 1)) = t / 2 ^ i := by rw [pow_succ]; field_simp
   have heq := congrArg (fun z ↦ ‖ι z‖)
-    (h.twistedTranslate_reducedSigma_two_mul_zero_sq_eq hut)
+    (h.twistedTranslate_reducedSigma_two_mul_zero_sq_eq_mul_deriv_translatedX_sq hut)
   rw [h2] at heq
   simp only [map_mul, map_pow, norm_mul, norm_pow, hθ,
     h.norm_twistedTranslate_reducedSigma_div_two_pow ι hdisc i, one_pow, one_mul] at heq
