@@ -67,6 +67,11 @@ theorem Module.Flat.lTensor_pi_injective (f : ∀ i : κ, T →ₗ[R₀] S i)
 
 end FlatLTensor
 
+@[simp]
+theorem Module.End.baseChangeHom_apply {R A M : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [AddCommMonoid M] [Module R M] (f : Module.End R M) :
+    Module.End.baseChangeHom R A M f = f.baseChange A := rfl
+
 section FlatBaseChange
 
 variable {R₀ B T κ : Type*} {S : κ → Type*} [CommSemiring R₀] [Semiring B] [Algebra R₀ B]
@@ -116,9 +121,7 @@ theorem Polynomial.eval₂_baseChange_eq_zero_of_jointly_injective {R' R : Type*
     hβ (fun i a y ↦ ?_) hQ
   induction y with
   | tmul b t =>
-    have hT : Module.End.baseChangeHom R₀ B T (c' a) = (c' a).baseChange B := rfl
-    have hS : Module.End.baseChangeHom R₀ B (S i) (c i (φ a)) = (c i (φ a)).baseChange B := rfl
-    simp [hT, hS, LinearMap.baseChange_tmul, hφ]
+    simp [LinearMap.baseChange_tmul, hφ]
   | add y₁ y₂ hy₁ hy₂ =>
     simp only [LinearMap.toAddMonoidHom_coe, map_add] at hy₁ hy₂ ⊢; rw [hy₁, hy₂]
 
