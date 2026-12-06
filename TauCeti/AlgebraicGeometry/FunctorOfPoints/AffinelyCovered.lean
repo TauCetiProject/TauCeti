@@ -19,9 +19,9 @@ equalizes `x` and `y` iff `J ≤ ker φ`. A functor `X` is *affinely covered* re
 point `y ∈ X(B)` whose images under morphisms `B ⟶ ι c` exhaust `X(ι c)` for all `c : C`.
 
 The main theorem (`TauCeti.CommAlgCat.exists_quotient_tensor_iso_pointFiberProduct`) shows that for
-any separated `X`, finite index type `α`, and family of affine points `y i ∈ X(T i)`, the fibre
-product `TauCeti.CommAlgCat.pointFiberProduct y` is corepresented by a quotient of `⨂[R] i, T i`,
-hence is corepresentable and affinely covered.
+any separated `X`, finite nonempty index type `α`, and family of affine points `y i ∈ X(T i)`, the
+fibre product `TauCeti.CommAlgCat.pointFiberProduct y` is corepresented by a quotient of
+`⨂[R] i, T i`, hence is corepresentable and affinely covered.
 
 Adapted and generalized from `New.Variety.IsSeparatedFunctor`, `New.Variety.IsAffinelyCovered`
 (`src/Lib/General/Geometry/EtaleCharts.lean`), `New.Variety.isAffinelyCovered_reprBy`, and
@@ -81,9 +81,9 @@ instance IsSeparatedFunctor.subfunctor {X : CommAlgCat.{u} R ⥤ Type v} [IsSepa
     (U : Subfunctor X) : IsSeparatedFunctor U.toFunctor :=
   IsSeparatedFunctor.of_app_injective U.ι fun _ ↦ Subtype.val_injective
 
-/-- The fibre product over `X` of a family of affine points `y i ∈ X(T i)`: tuples
+/-- The fibre product over `X` of a nonempty family of affine points `y i ∈ X(T i)`: tuples
 `s : ∀ i, T i ⟶ B` whose images `X.map (s i) (y i)` in `X(B)` all coincide. -/
-@[expose] def pointFiberProduct {X : CommAlgCat.{u} R ⥤ Type v} {α : Type w}
+@[expose] def pointFiberProduct {X : CommAlgCat.{u} R ⥤ Type v} {α : Type w} [Nonempty α]
     {T : α → CommAlgCat.{u} R} (y : ∀ i, X.obj (T i)) :
     CommAlgCat.{u} R ⥤ Type (max w u) where
   obj B := { s : ∀ i, T i ⟶ B // ∀ i j : α, X.map (s i) (y i) = X.map (s j) (y j) }
@@ -93,22 +93,22 @@ instance IsSeparatedFunctor.subfunctor {X : CommAlgCat.{u} R ⥤ Type v} [IsSepa
 /-- Evaluating the functorial action of `pointFiberProduct` on a tuple composes each component
 with `φ`. -/
 @[simp]
-theorem pointFiberProduct_map_val {X : CommAlgCat.{u} R ⥤ Type v} {α : Type w}
+theorem pointFiberProduct_map_val {X : CommAlgCat.{u} R ⥤ Type v} {α : Type w} [Nonempty α]
     {T : α → CommAlgCat.{u} R} (y : ∀ i, X.obj (T i)) {B B' : CommAlgCat.{u} R} (φ : B ⟶ B')
     (s : (pointFiberProduct y).obj B) (i : α) :
     ((pointFiberProduct y).map φ s).val i = s.val i ≫ φ :=
   rfl
 
 /-- Two points of `pointFiberProduct y` are equal iff all their components are equal. -/
-theorem pointFiberProduct_ext_iff {X : CommAlgCat.{u} R ⥤ Type v} {α : Type w}
+theorem pointFiberProduct_ext_iff {X : CommAlgCat.{u} R ⥤ Type v} {α : Type w} [Nonempty α]
     {T : α → CommAlgCat.{u} R} {y : ∀ i, X.obj (T i)} {B : CommAlgCat.{u} R}
     {s s' : (pointFiberProduct y).obj B} :
     s = s' ↔ ∀ i : α, s.val i = s'.val i :=
   Subtype.ext_iff.trans funext_iff
 
-/-- The fibre product of a family of affine points is separated. -/
+/-- The fibre product of a nonempty family of affine points is separated. -/
 instance IsSeparatedFunctor.pointFiberProduct {X : CommAlgCat.{u} R ⥤ Type v} {α : Type w}
-    {T : α → CommAlgCat.{u} R} (y : ∀ i, X.obj (T i)) :
+    [Nonempty α] {T : α → CommAlgCat.{u} R} (y : ∀ i, X.obj (T i)) :
     IsSeparatedFunctor (pointFiberProduct y) where
   exists_ideal _ s s' :=
     ⟨⨆ (i : α) (a : T i), Ideal.span {(s.val i).hom a - (s'.val i).hom a}, fun _ _ ↦ by
@@ -139,9 +139,9 @@ theorem pointFiberProductIdeal_le_ker_iff {B : CommAlgCat.{u} R}
     (X.map ((tensorCofan T).inj i) (y i))
     (X.map ((tensorCofan T).inj j) (y j))).choose_spec B σ).symm
 
-/-- For finite `α`, morphisms out of `(⨂[R] i, T i) ⧸ pointFiberProductIdeal y` correspond
-bijectively to points of `pointFiberProduct y`. -/
-noncomputable def pointFiberProductEquiv [Finite α] (B : CommAlgCat.{u} R) :
+/-- For finite nonempty `α`, morphisms out of `(⨂[R] i, T i) ⧸ pointFiberProductIdeal y`
+correspond bijectively to points of `pointFiberProduct y`. -/
+noncomputable def pointFiberProductEquiv [Finite α] [Nonempty α] (B : CommAlgCat.{u} R) :
     (CommAlgCat.of R ((CommAlgCat.of R (⨂[R] i, T i)) ⧸ pointFiberProductIdeal y) ⟶ B) ≃
       (pointFiberProduct y).obj B where
   toFun ψ :=
@@ -168,7 +168,7 @@ noncomputable def pointFiberProductEquiv [Finite α] (B : CommAlgCat.{u} R) :
 /-- Evaluating `pointFiberProductEquiv` on a morphism `ψ` composes `ψ` with the quotient map and
 the coproduct inclusions. -/
 @[simp]
-theorem pointFiberProductEquiv_apply_val [Finite α] (B : CommAlgCat.{u} R)
+theorem pointFiberProductEquiv_apply_val [Finite α] [Nonempty α] (B : CommAlgCat.{u} R)
     (ψ : CommAlgCat.of R ((CommAlgCat.of R (⨂[R] i, T i)) ⧸ pointFiberProductIdeal y) ⟶ B)
     (i : α) :
     (pointFiberProductEquiv y B ψ).val i =
@@ -177,7 +177,7 @@ theorem pointFiberProductEquiv_apply_val [Finite α] (B : CommAlgCat.{u} R)
 
 /-- Natural isomorphism corepresenting `pointFiberProduct y` by
 `(⨂[R] i, T i) ⧸ pointFiberProductIdeal y`. -/
-noncomputable def coyonedaQuotientTensorIsoPointFiberProduct [Finite α] :
+noncomputable def coyonedaQuotientTensorIsoPointFiberProduct [Finite α] [Nonempty α] :
     coyoneda.obj (op (CommAlgCat.of R
         ((CommAlgCat.of R (⨂[R] i, T i)) ⧸ pointFiberProductIdeal y))) ≅
       pointFiberProduct y :=
@@ -191,11 +191,11 @@ noncomputable def coyonedaQuotientTensorIsoPointFiberProduct [Finite α] :
 
 end Corepresentable
 
-/-- For a separated functor `X`, finite `α`, and family `y i ∈ X(T i)`, `pointFiberProduct y` is
-corepresented by a quotient of `⨂[R] i, T i` by the ideal cutting out pairwise agreement of the
-`y i`. -/
+/-- For a separated functor `X`, finite nonempty `α`, and family `y i ∈ X(T i)`,
+`pointFiberProduct y` is corepresented by a quotient of `⨂[R] i, T i` by the ideal cutting out
+pairwise agreement of the `y i`. -/
 theorem exists_quotient_tensor_iso_pointFiberProduct {X : CommAlgCat.{u} R ⥤ Type v}
-    [IsSeparatedFunctor X] {α : Type u} [Finite α] {T : α → CommAlgCat.{u} R}
+    [IsSeparatedFunctor X] {α : Type u} [Finite α] [Nonempty α] {T : α → CommAlgCat.{u} R}
     (y : ∀ i, X.obj (T i)) :
     ∃ I : Ideal (⨂[R] i, T i),
       Nonempty (coyoneda.obj (op (CommAlgCat.of R ((⨂[R] i, T i) ⧸ I))) ≅
@@ -203,9 +203,10 @@ theorem exists_quotient_tensor_iso_pointFiberProduct {X : CommAlgCat.{u} R ⥤ T
   classical
   exact ⟨pointFiberProductIdeal y, ⟨coyonedaQuotientTensorIsoPointFiberProduct y⟩⟩
 
-/-- Every finite fibre product of affine points in a separated functor is corepresentable. -/
+/-- Every finite nonempty fibre product of affine points in a separated functor is
+corepresentable. -/
 theorem isCorepresentable_pointFiberProduct {X : CommAlgCat.{u} R ⥤ Type v}
-    [IsSeparatedFunctor X] {α : Type u} [Finite α] {T : α → CommAlgCat.{u} R}
+    [IsSeparatedFunctor X] {α : Type u} [Finite α] [Nonempty α] {T : α → CommAlgCat.{u} R}
     (y : ∀ i, X.obj (T i)) :
     (pointFiberProduct y).IsCorepresentable :=
   let ⟨I, ⟨e⟩⟩ := exists_quotient_tensor_iso_pointFiberProduct y
@@ -244,10 +245,11 @@ theorem isAffinelyCovered_coyoneda {C : Type w₁} [Category.{w₂} C] (ι : C �
     (T : CommAlgCat.{u} R) : IsAffinelyCovered ι (coyoneda.obj (op T)) :=
   ⟨inferInstance, T, 𝟙 T, fun _ φ ↦ ⟨φ, Category.id_comp φ⟩⟩
 
-/-- Every finite fibre product of affine points in a separated functor is affinely covered. -/
+/-- Every finite nonempty fibre product of affine points in a separated functor is affinely
+covered. -/
 theorem isAffinelyCovered_pointFiberProduct {C : Type w₁} [Category.{w₂} C]
     (ι : C ⥤ CommAlgCat.{u} R) {X : CommAlgCat.{u} R ⥤ Type v} [IsSeparatedFunctor X]
-    {α : Type u} [Finite α] {T : α → CommAlgCat.{u} R} (y : ∀ i, X.obj (T i)) :
+    {α : Type u} [Finite α] [Nonempty α] {T : α → CommAlgCat.{u} R} (y : ∀ i, X.obj (T i)) :
     IsAffinelyCovered ι (pointFiberProduct y) :=
   let ⟨_, ⟨e⟩⟩ := exists_quotient_tensor_iso_pointFiberProduct y
   (isAffinelyCovered_coyoneda ι _).of_iso e
