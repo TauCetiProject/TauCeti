@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+public import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -89,15 +90,6 @@ theorem invariant_iff_rTensor_invariant {R G A B T : Type*} [CommSemiring R] [Mo
   exact ⟨fun hx g ↦ by rw [rTensor_map_toAlgHom_comm ρ f hf, hx g],
     fun hx g ↦ hmap (by rw [← rTensor_map_toAlgHom_comm ρ f hf, hx g])⟩
 
-/-- Compatibility of `φ` with `algebraMap E E'` derived from `hφE` and `IsScalarTower E E' B'`. -/
-theorem algebraMap_compat_of_isScalarTower {F B B' E E' : Type*} [CommSemiring F]
-    [Semiring B] [Algebra F B] [Semiring B'] [Algebra F B']
-    [CommSemiring E] [CommSemiring E'] [Algebra E E'] [Algebra E B] [Algebra E' B'] [Algebra E B']
-    [IsScalarTower E E' B'] (φ : B →ₐ[F] B')
-    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B' e) (e : E) :
-    φ (algebraMap E B e) = algebraMap E' B' (algebraMap E E' e) := by
-  rw [← IsScalarTower.algebraMap_apply E E' B', hφE]
-
 variable {F G B B' V : Type*} [Field F] [CommRing B] [Algebra F B] [CommRing B'] [Algebra F B']
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [MulSemiringAction G B'] [SMulCommClass G F B']
@@ -134,6 +126,7 @@ theorem periodComparison_bijective_of_algHom {E' : Type*} [Field E'] [Algebra E'
     (hsurj : Function.Surjective (ρ.periodComparison B E)) :
     Function.Bijective (ρ.periodComparison B' E') :=
   ⟨ρ.periodComparison_injective h', periodComparison_surjective_of_algHom ρ φ hφ E E' hsurj⟩
+variable {E E'} in
 /-- The `σ`-semilinear map `D_B(ρ) →ₛₗ[σ] D_{B'}(ρ)` induced by `φ ⊗ id`. -/
 def periodInvariantsMap (σ : E →+* E')
     (hφσ : ∀ e : E, φ (algebraMap E B e) = algebraMap E' B' (σ e)) :
@@ -151,7 +144,7 @@ variable {E E'} in
 theorem coe_periodInvariantsMap (σ : E →+* E')
     (hφσ : ∀ e : E, φ (algebraMap E B e) = algebraMap E' B' (σ e))
     (x : ρ.periodInvariants B E) :
-    (periodInvariantsMap ρ φ hφ E E' σ hφσ x : B' ⊗[F] V) = φ.toLinearMap.rTensor V x.val := by
+    (periodInvariantsMap ρ φ hφ σ hφσ x : B' ⊗[F] V) = φ.toLinearMap.rTensor V x.val := by
   rfl
 
 variable {E E'} in
@@ -159,7 +152,7 @@ variable {E E'} in
 theorem periodInvariantsMap_injective (σ : E →+* E')
     (hφσ : ∀ e : E, φ (algebraMap E B e) = algebraMap E' B' (σ e))
     (hφ_inj : Function.Injective φ) :
-    Function.Injective (periodInvariantsMap ρ φ hφ E E' σ hφσ) := fun _ _ h ↦
+    Function.Injective (periodInvariantsMap ρ φ hφ σ hφσ) := fun _ _ h ↦
   Subtype.ext <| Module.Flat.rTensor_preserves_injective_linearMap φ.toLinearMap hφ_inj <| by
     simpa only [coe_periodInvariantsMap] using congrArg Subtype.val h
 end Invariants
@@ -172,8 +165,8 @@ variable (E E' : Type*) [CommSemiring E] [CommSemiring E'] [Algebra E E'] [Algeb
 def periodInvariantsMapBaseChange (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B' e) :
     E' ⊗[E] ρ.periodInvariants B E →ₗ[E'] ρ.periodInvariants B' E' :=
   LinearMap.liftBaseChange E'
-    { toFun := periodInvariantsMap ρ φ hφ E E' (algebraMap E E')
-        (algebraMap_compat_of_isScalarTower φ hφE)
+    { toFun := periodInvariantsMap ρ φ hφ (algebraMap E E')
+        (φ.algebraMap_apply_eq_of_isScalarTower hφE)
       map_add' := fun _ _ ↦ map_add _ _ _
       map_smul' := fun e x ↦ by
         simp only [RingHom.id_apply, map_smulₛₗ, algebraMap_smul] }
@@ -184,8 +177,8 @@ variable {E E'} in
 theorem periodInvariantsMapBaseChange_tmul (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B' e)
     (e' : E') (x : ρ.periodInvariants B E) :
     periodInvariantsMapBaseChange ρ φ hφ E E' hφE (e' ⊗ₜ x) =
-      e' • periodInvariantsMap ρ φ hφ E E' (algebraMap E E')
-        (algebraMap_compat_of_isScalarTower φ hφE) x :=
+      e' • periodInvariantsMap ρ φ hφ (algebraMap E E')
+        (φ.algebraMap_apply_eq_of_isScalarTower hφE) x :=
   LinearMap.liftBaseChange_tmul _ _ _ _
 end BaseChange
 section BaseChangeRegular

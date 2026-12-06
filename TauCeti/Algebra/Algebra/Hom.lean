@@ -258,6 +258,15 @@ theorem AlgHom.exists_comp_eq_of_range_subset {G : Type*} [SMul G A] [SMul G R] 
   have hψχ (a : A) : ψ (χ a) = φ a := DFunLike.congr_fun hχ a
   exact ⟨χ, hψχ, fun g a ↦ hψ_inj (by rw [← hψ, hψχ, hψχ, hφ])⟩
 
+/-- If `φ : R →ₐ[k] S` intertwines `algebraMap E R` and `algebraMap E S` and `IsScalarTower E E' S`,
+then `φ` sends `algebraMap E R e` to `algebraMap E' S (algebraMap E E' e)`. -/
+theorem AlgHom.algebraMap_apply_eq_of_isScalarTower {E E' : Type*} [CommSemiring E]
+    [CommSemiring E'] [Algebra E E'] [Algebra E R] [Algebra E' S] [Algebra E S]
+    [IsScalarTower E E' S] (φ : R →ₐ[k] S)
+    (hφE : ∀ e : E, φ (algebraMap E R e) = algebraMap E S e) (e : E) :
+    φ (algebraMap E R e) = algebraMap E' S (algebraMap E E' e) := by
+  rw [← IsScalarTower.algebraMap_apply E E' S, hφE]
+
 /-- Lifting through an injective coefficient map can be tested on any algebra generating family. -/
 theorem AlgHom.range_comp_left_eq_of_adjoin_eq_top (ψ : R →ₐ[k] S)
     (hψ : Function.Injective ψ) {ι : Type*} {a : ι → A}
