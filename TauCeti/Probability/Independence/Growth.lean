@@ -35,17 +35,18 @@ immigration (Seneta's theorem).
 
 ## Main results
 
-* `TauCeti.Probability.ae_frequently_lt_div_of_lintegral_ofReal_eq_top` — for independent,
-  identically distributed variables whose positive part has infinite mean, almost surely
-  `C < X n / n` frequently for every `C`.
-* `TauCeti.Probability.ae_frequently_lt_div_of_not_integrable` — the same for nonnegative
-  variables that are not integrable.
-* `TauCeti.Probability.ae_tendsto_div_natCast_iff_integrable` — for independent, identically
-  distributed variables, `X n / n → 0` almost surely if and only if `X 0` is integrable.
+* `ProbabilityTheory.iIndepFun.ae_frequently_lt_div_of_lintegral_ofReal_eq_top` — for
+  independent, identically distributed variables whose positive part has infinite mean, almost
+  surely `C < X n / n` frequently for every `C`.
+* `ProbabilityTheory.iIndepFun.ae_frequently_lt_div_of_not_integrable` — the same for
+  nonnegative variables that are not integrable.
+* `ProbabilityTheory.iIndepFun.ae_tendsto_div_natCast_iff_integrable` — for independent,
+  identically distributed variables, `X n / n → 0` almost surely if and only if `X 0` is
+  integrable.
 * `TauCeti.Probability.ae_eventually_abs_le_pow_of_integrable_posLog`,
   `TauCeti.Probability.ae_summable_div_pow_of_integrable_posLog` and
-  `TauCeti.Probability.ae_frequently_mul_pow_lt_abs_of_not_integrable_posLog` — the logarithmic
-  forms.
+  `ProbabilityTheory.iIndepFun.ae_frequently_mul_pow_lt_abs_of_not_integrable_posLog` — the
+  logarithmic forms.
 
 ## References
 
@@ -105,7 +106,9 @@ theorem ae_summable_div_pow_of_integrable_posLog (hid : ∀ i, IdentDistrib (X i
 
 end IdentDistrib
 
-section Independent
+end TauCeti.Probability
+
+namespace ProbabilityTheory.iIndepFun
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ℕ → Ω → ℝ}
 
@@ -161,7 +164,7 @@ theorem ae_frequently_lt_div_of_not_integrable (hindep : iIndepFun X P)
     (hid : ∀ i, IdentDistrib (X i) (X 0) P P) (hnonneg : 0 ≤ᵐ[P] X 0)
     (hint : ¬ Integrable (X 0) P) :
     ∀ᵐ ω ∂P, ∀ C : ℝ, ∃ᶠ n : ℕ in atTop, C < X n ω / n := by
-  refine ae_frequently_lt_div_of_lintegral_ofReal_eq_top hindep hid ?_
+  refine hindep.ae_frequently_lt_div_of_lintegral_ofReal_eq_top hid ?_
   by_contra h
   exact hint ((lintegral_ofReal_ne_top_iff_integrable
     (hid 0).aemeasurable_fst.aestronglyMeasurable hnonneg).1 h)
@@ -172,7 +175,7 @@ only if `X 0` is integrable. -/
 theorem ae_tendsto_div_natCast_iff_integrable (hindep : iIndepFun X P)
     (hid : ∀ i, IdentDistrib (X i) (X 0) P P) :
     (∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ X n ω / n) atTop (𝓝 0)) ↔ Integrable (X 0) P := by
-  refine ⟨fun h ↦ ?_, ae_tendsto_div_natCast_of_identDistrib hid⟩
+  refine ⟨fun h ↦ ?_, TauCeti.Probability.ae_tendsto_div_natCast_of_identDistrib hid⟩
   have := hindep.isProbabilityMeasure
   -- A sequence frequently above `1` cannot tend to `0`.
   have hfreq_false {Y : ℕ → Ω → ℝ} (hY : ∀ᵐ ω ∂P, Tendsto (fun n : ℕ ↦ Y n ω / n) atTop (𝓝 0))
@@ -187,16 +190,15 @@ theorem ae_tendsto_div_natCast_iff_integrable (hindep : iIndepFun X P)
       ∫⁻ ω, ENNReal.ofReal (-X 0 ω) ∂P = ∞ := by
     by_contra! hne
     exact hint ⟨hmeas.aestronglyMeasurable,
-      (MeasureTheory.hasFiniteIntegral_iff_lintegral_ofReal_ne_top_and_lintegral_ofReal_neg_ne_top
-        hmeas).2 hne⟩
+      hmeas.hasFiniteIntegral_iff_lintegral_ofReal_ne_top_and_lintegral_ofReal_neg_ne_top.2 hne⟩
   rcases htop with htop | htop
-  · exact hfreq_false h (ae_frequently_lt_div_of_lintegral_ofReal_eq_top hindep hid htop)
+  · exact hfreq_false h (hindep.ae_frequently_lt_div_of_lintegral_ofReal_eq_top hid htop)
   · refine hfreq_false (Y := fun n ω ↦ -X n ω) ?_ ?_
     · filter_upwards [h] with ω hω
       simpa [neg_div] using hω.neg
-    · exact ae_frequently_lt_div_of_lintegral_ofReal_eq_top
-        (hindep.comp (fun _ ↦ Neg.neg) fun _ ↦ measurable_neg)
-        (fun i ↦ (hid i).comp measurable_neg) htop
+    · exact (hindep.comp (fun _ ↦ Neg.neg) fun _ ↦ measurable_neg)
+        |>.ae_frequently_lt_div_of_lintegral_ofReal_eq_top
+          (fun i ↦ (hid i).comp measurable_neg) htop
 
 /-- If the `X n` are independent and identically distributed and `E log⁺ |X 0| = ∞`, then
 almost surely `C * c ^ n < |X n|` for infinitely many `n`, simultaneously for all real `C` and
@@ -206,8 +208,9 @@ theorem ae_frequently_mul_pow_lt_abs_of_not_integrable_posLog (hindep : iIndepFu
     (hint : ¬ Integrable (fun ω ↦ Real.posLog (X 0 ω)) P) :
     ∀ᵐ ω ∂P, ∀ C c : ℝ, ∃ᶠ n : ℕ in atTop, C * c ^ n < |X n ω| := by
   have hm : Measurable Real.posLog := Real.continuous_posLog.measurable
-  filter_upwards [ae_frequently_lt_div_of_not_integrable (hindep.comp (fun _ ↦ Real.posLog)
-    fun _ ↦ hm) (fun i ↦ (hid i).comp hm) (.of_forall fun _ ↦ Real.posLog_nonneg) hint]
+  filter_upwards [(hindep.comp (fun _ ↦ Real.posLog) fun _ ↦ hm)
+    |>.ae_frequently_lt_div_of_not_integrable (fun i ↦ (hid i).comp hm)
+      (.of_forall fun _ ↦ Real.posLog_nonneg) hint]
     with ω hω C c
   -- Since `C * c ^ n ≤ C' * c' ^ n` for `C' = max |C| 1` and `c' = max |c| 1`, it suffices to
   -- compare `log |X n|` with `log C' + n log c' ≤ (log C' + log c') n`.
@@ -233,6 +236,4 @@ theorem ae_frequently_mul_pow_lt_abs_of_not_integrable_posLog (hindep : iIndepFu
         (by positivity), Real.log_pow]
       nlinarith
 
-end Independent
-
-end TauCeti.Probability
+end ProbabilityTheory.iIndepFun

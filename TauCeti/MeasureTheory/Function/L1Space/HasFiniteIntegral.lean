@@ -21,7 +21,7 @@ A function with finite integral for the infinite multiple `∞ • μ` vanishes 
 
 An almost everywhere measurable real function has finite integral exactly when its positive and
 negative parts have finite lower Lebesgue integrals
-(`hasFiniteIntegral_iff_lintegral_ofReal_ne_top_and_lintegral_ofReal_neg_ne_top`).
+(`AEMeasurable.hasFiniteIntegral_iff_lintegral_ofReal_ne_top_and_lintegral_ofReal_neg_ne_top`).
 -/
 
 public section
@@ -52,9 +52,11 @@ theorem ae_eq_zero_of_hasFiniteIntegral_top_smul {α E : Type*} {m : MeasurableS
   have h_norm : ∫⁻ x, ‖f x‖ₑ ∂μ = 0 := by simpa [ENNReal.mul_lt_top_iff] using h_lt
   filter_upwards [(lintegral_eq_zero_iff' hf.eNorm).1 h_norm] with x hx using by simpa using hx
 
+end TauCeti.MeasureTheory
+
 /-- An almost everywhere measurable real function has finite integral exactly when the lower
 Lebesgue integrals of its positive part and of its negative part are both finite. -/
-theorem hasFiniteIntegral_iff_lintegral_ofReal_ne_top_and_lintegral_ofReal_neg_ne_top
+theorem AEMeasurable.hasFiniteIntegral_iff_lintegral_ofReal_ne_top_and_lintegral_ofReal_neg_ne_top
     {α : Type*} {m : MeasurableSpace α} {μ : Measure α} {f : α → ℝ} (hf : AEMeasurable f μ) :
     HasFiniteIntegral f μ ↔
       ∫⁻ x, ENNReal.ofReal (f x) ∂μ ≠ ∞ ∧ ∫⁻ x, ENNReal.ofReal (-f x) ∂μ ≠ ∞ := by
@@ -66,5 +68,3 @@ theorem hasFiniteIntegral_iff_lintegral_ofReal_ne_top_and_lintegral_ofReal_neg_n
   rcases le_total 0 (f x) with h | h
   · rw [abs_of_nonneg h, ENNReal.ofReal_of_nonpos (neg_nonpos.2 h), add_zero]
   · rw [abs_of_nonpos h, ENNReal.ofReal_of_nonpos h, zero_add]
-
-end TauCeti.MeasureTheory
