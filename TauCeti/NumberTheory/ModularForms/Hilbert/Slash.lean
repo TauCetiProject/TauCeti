@@ -219,11 +219,10 @@ theorem slashFactor_scalar (k : Weight F) (a : Fˣ) (z : UpperHalfSpace F) :
   have ha : ((w.realEmbedding (a : F) : ℝ) : ℂ) ≠ 0 := by simp
   have hdenom : denom (w.toGLReal (scalar F a).val) (z w) = w.realEmbedding (a : F) := by
     simp [UpperHalfPlane.denom, GeneralLinearGroup.map_scalar]
-  rw [hdenom, det₀_scalar, map_pow, Complex.ofReal_pow, ← zpow_natCast, ← _root_.zpow_mul,
-    ← zpow_add₀ ha]
-  congr 1
-  push_cast
-  linarith [k.two_mul_m w]
+  -- The exponent bookkeeping: `k₀ - 2 = 2 (k_w + m_w - 1) - k_w`.
+  have hexp : k.top - 2 = 2 * (k w + k.m w - 1) + -k w := by linarith [k.two_mul_m w]
+  rw [hdenom, det₀_scalar, hexp, zpow_add₀ ha, _root_.zpow_mul]
+  simp
 
 /-- **A scalar matrix `a` acts by `N(a)^(k₀ - 2)`**, with the signed norm `N = N_{F/ℚ}`. -/
 @[simp]
@@ -243,10 +242,10 @@ theorem slash_prod_apply (k : Weight F) (g : gl2Pos F) (f : InfinitePlace F → 
   rw [slash_apply, slashFactor_def, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   have hpos := det_toGLReal_pos g w
+  have hpos' : 0 < w.realEmbedding (det₀ g) := det_toGLReal g w ▸ hpos
   have hdet : ((w.realEmbedding (det₀ g) : ℝ) : ℂ) ≠ 0 := by simp [det₀_ne_zero]
-  rw [ModularForm.slash_apply, σ_eq_refl_of_det_pos hpos, ContinuousAlgEquiv.refl_apply,
-    abs_of_pos hpos, det_toGLReal, smul_apply]
-  simp only [zpow_sub₀ hdet, zpow_add₀ hdet]
+  simp only [ModularForm.slash_apply, σ_eq_refl_of_det_pos hpos, ContinuousAlgEquiv.refl_apply,
+    det_toGLReal, abs_of_pos hpos', smul_apply, zpow_sub₀ hdet, zpow_add₀ hdet]
   ring
 
 /-- **Comparison with the one-variable slash in parallel weight.** On a product of functions of
@@ -272,7 +271,8 @@ theorem mdifferentiable_slashFactor (k : Weight F) (g : gl2Pos F) :
 /-- **The slash preserves holomorphy** in the product complex structure. -/
 theorem mdifferentiable_slash (k : Weight F) (g : gl2Pos F) {f : UpperHalfSpace F → ℂ}
     (hf : MDifferentiable (ModelWithCorners.pi fun _ : InfinitePlace F ↦ 𝓘(ℂ)) 𝓘(ℂ) f) :
-    MDifferentiable (ModelWithCorners.pi fun _ : InfinitePlace F ↦ 𝓘(ℂ)) 𝓘(ℂ) (f ∣[k] g) :=
-  MDifferentiable.mul (mdifferentiable_slashFactor k g) (hf.comp (mdifferentiable_const_smul g))
+    MDifferentiable (ModelWithCorners.pi fun _ : InfinitePlace F ↦ 𝓘(ℂ)) 𝓘(ℂ) (f ∣[k] g) := by
+  rw [slash_def]
+  exact (mdifferentiable_slashFactor k g).mul (hf.comp (mdifferentiable_const_smul g))
 
 end TauCeti.HilbertModularForm
