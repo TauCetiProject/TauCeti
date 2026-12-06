@@ -352,7 +352,7 @@ private lemma abs_down_eq_one (j : cell C 1) (x : (cellDiskPullbackPair p C 1 j)
 variable (p) in
 /-- The part of the boundary `∂Pⱼ` of the pullback along a `1`-cell `j` over the end point `c`,
 for `c = ±1`, as an open set. -/
-private def cellBoundaryOpens (j : cell C 1) (c : ℝ) :
+def cellBoundaryOpens (j : cell C 1) (c : ℝ) :
     TopologicalSpace.Opens (cellDiskPullbackPair p C 1 j).snd :=
   ⟨{x | 0 < c * (x.val.val.1 : ULift.{u} (Fin 1 → ℝ)).down 0},
     isOpen_lt continuous_const (by fun_prop)⟩
@@ -379,7 +379,7 @@ private lemma closedBallOnePoint_eq_of_mem_cellBoundaryOpens (j : cell C 1) {c :
 
 variable (p) in
 /-- The fibre of `p` over the end point `χⱼ(c)` of a `1`-cell is the part of `∂Pⱼ` over `c`. -/
-private def cellBoundaryOpensHomeomorph (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
+def cellBoundaryOpensHomeomorph (j : cell C 1) (c : ℝ) (hc : |c| = 1) :
     p.fiber (map 1 j fun _ ↦ c) ≃ₜ cellBoundaryOpens p j c where
   toFun e := ⟨cellBoundaryFiberι p j c hc e, by
     -- The point of the ball under `cellBoundaryFiberι` is `c`.
@@ -396,12 +396,52 @@ private def cellBoundaryOpensHomeomorph (j : cell C 1) (c : ℝ) (hc : |c| = 1) 
   continuous_toFun := by fun_prop
   continuous_invFun := by fun_prop
 
+omit [T2Space B] in
+/-- Read in `∂Pⱼ`, the fibre over the end point `χⱼ(c)` is included by `cellBoundaryFiberι`. -/
+@[simp]
+lemma coe_cellBoundaryOpensHomeomorph_apply (j : cell C 1) (c : ℝ) (hc : |c| = 1)
+    (e : p.fiber (map 1 j fun _ ↦ c)) :
+    (cellBoundaryOpensHomeomorph p j c hc e : (cellDiskPullbackPair p C 1 j).snd) =
+      cellBoundaryFiberι p j c hc e :=
+  (rfl)
+
 /-- The end point of the closed unit ball of `ℝ¹` indexed by a boolean: `true` gives the initial
 end `-1` of the path of a `1`-cell and `false` its final end `1`. -/
-private def cellEnd (i : ULift.{u} Bool) : ℝ := bif i.down then -1 else 1
+def cellEnd (i : ULift.{u} Bool) : ℝ := bif i.down then -1 else 1
 
-private lemma abs_cellEnd (i : ULift.{u} Bool) : |cellEnd i| = 1 := by
+@[simp]
+lemma cellEnd_true : cellEnd (⟨true⟩ : ULift.{u} Bool) = -1 :=
+  (rfl)
+
+@[simp]
+lemma cellEnd_false : cellEnd (⟨false⟩ : ULift.{u} Bool) = 1 :=
+  (rfl)
+
+@[simp]
+lemma abs_cellEnd (i : ULift.{u} Bool) : |cellEnd i| = 1 := by
   rcases i with ⟨_ | _⟩ <;> norm_num [cellEnd]
+
+omit [T2Space B] in
+/-- The parts of `∂Pⱼ` over the two end points of a `1`-cell are disjoint. -/
+lemma pairwise_disjoint_cellBoundaryOpens (j : cell C 1) :
+    Pairwise (Function.onFun Disjoint
+      fun i : ULift.{u} Bool ↦ cellBoundaryOpens p j (cellEnd i)) := by
+  rintro ⟨_ | _⟩ ⟨_ | _⟩ h
+  all_goals first
+    | exact absurd rfl h
+    | exact TopologicalSpace.Opens.coe_disjoint.1 <| Set.disjoint_left.2 fun x hx hx' ↦ by
+        simp only [SetLike.mem_coe, mem_cellBoundaryOpens, cellEnd, Bool.cond_true,
+          Bool.cond_false] at hx hx'
+        linarith
+
+omit [T2Space B] in
+/-- The parts of `∂Pⱼ` over the two end points of a `1`-cell cover it. -/
+lemma mem_iSup_cellBoundaryOpens (j : cell C 1) (x : (cellDiskPullbackPair p C 1 j).snd) :
+    x ∈ ⨆ i : ULift.{u} Bool, cellBoundaryOpens p j (cellEnd i) := by
+  rw [TopologicalSpace.Opens.mem_iSup]
+  rcases abs_eq zero_le_one |>.1 (abs_down_eq_one j x) with h | h
+  · exact ⟨⟨false⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
+  · exact ⟨⟨true⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
 
 omit [T2Space B] in
 /-- **The homology of the boundary of a `1`-cell is the direct sum of the homology of its two end
@@ -414,20 +454,10 @@ private def isColimitCellBoundaryCofan (q : ℕ) (j : cell C 1) :
   let H := (AlgebraicTopology.singularHomologyFunctor (ModuleCat.{u} R) q).obj (ModuleCat.of R R)
   let s : ULift.{u} Bool → TopologicalSpace.Opens (cellDiskPullbackPair p C 1 j).snd :=
     fun i ↦ cellBoundaryOpens p j (cellEnd i)
-  have hs : Pairwise (Function.onFun Disjoint s) := by
-    rintro ⟨_ | _⟩ ⟨_ | _⟩ h
-    all_goals first
-      | exact absurd rfl h
-      | exact TopologicalSpace.Opens.coe_disjoint.1 <| Set.disjoint_left.2 fun x hx hx' ↦ by
-          simp only [s, SetLike.mem_coe, mem_cellBoundaryOpens, cellEnd, Bool.cond_true,
-            Bool.cond_false] at hx hx'
-          linarith
+  have hs : Pairwise (Function.onFun Disjoint s) := pairwise_disjoint_cellBoundaryOpens j
   -- The two ends cover the boundary, so the inclusion of their union is a homeomorphism.
-  have hcov (x : (cellDiskPullbackPair p C 1 j).snd) : x ∈ ⨆ i, s i := by
-    rw [TopologicalSpace.Opens.mem_iSup]
-    rcases abs_eq zero_le_one |>.1 (abs_down_eq_one j x) with h | h
-    · exact ⟨⟨false⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
-    · exact ⟨⟨true⟩, (mem_cellBoundaryOpens j _ x).2 (by simp [cellEnd, h])⟩
+  have hcov (x : (cellDiskPullbackPair p C 1 j).snd) : x ∈ ⨆ i, s i :=
+    mem_iSup_cellBoundaryOpens j x
   let val : _root_.TopCat.of ↥(⨆ i, s i) ⟶ (cellDiskPullbackPair p C 1 j).snd :=
     _root_.TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩
   haveI : IsIso val := (_root_.TopCat.isIso_iff_isHomeomorph _).2
