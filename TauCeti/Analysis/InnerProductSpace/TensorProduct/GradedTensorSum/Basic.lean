@@ -513,6 +513,20 @@ theorem finrank_ker_gradedTensorSum :
       (fun _ ↦ RCLike.ofReal_nonneg.2 (sq_nonneg _))]
   simp [finrank_ker_diagonalPMap]
 
+/-- **The kernel of the graded tensor sum is finite-dimensional** when those of
+`S = b.diagonalPMap λ` and `T = c.diagonalPMap μ` are: it is spanned by the finitely many
+`b i ⊗ c j` with `λ i = 0` and `μ j = 0`. -/
+theorem finiteDimensional_ker_gradedTensorSum
+    [FiniteDimensional 𝕜 (b.diagonalPMap fun i ↦ (lam i : 𝕜)).ker]
+    [FiniteDimensional 𝕜 (c.diagonalPMap fun j ↦ (mu j : 𝕜)).ker] :
+    FiniteDimensional 𝕜 (b.gradedTensorSum c lam mu Γ).ker := by
+  rw [ker_gradedTensorSum_eq_ker_diagonalPMap hΓ hΓ2 hΓb]
+  refine (b.tensorProduct c).finiteDimensional_ker_diagonalPMap_of_finite _
+    (((b.finite_setOf_eq_zero_of_finiteDimensional_ker fun i ↦ (lam i : 𝕜)).prod
+      (c.finite_setOf_eq_zero_of_finiteDimensional_ker fun j ↦ (mu j : 𝕜))).subset fun p hp ↦ ?_)
+  rw [Set.mem_ofPred_eq, ← RCLike.ofReal_add, RCLike.ofReal_eq_zero, sq_add_sq_eq_zero] at hp
+  simp [hp.1, hp.2]
+
 /-! ### The square of the graded tensor sum -/
 
 omit [CompleteSpace E] hΓ hΓ2 in
