@@ -147,22 +147,29 @@ def autFreeEquiv : GL ι R ≃* Aut (free R ι) :=
         (Aut.unitsEndEquivAut (free R ι).obj).trans
           ((finiteProjectiveModules Rᵐᵒᵖ).fullyFaithfulι.autMulEquivOfFullyFaithful (free R ι)).symm
 
+-- `simp` evaluates `autFreeEquiv` one equivalence at a time. It unfolds the Mathlib equivalences
+-- whose `simp` lemmas do not apply here: `generalLinearEquiv` and `ModuleCat.endRingEquiv` have
+-- none for their inverses, and the `simps` lemmas of `autMulEquivOfFullyFaithful` and `isoEquiv`,
+-- stated for `F.obj X`, do not match the object `(free R ι).obj` of the composite.
 @[simp]
 theorem autFreeEquiv_asIso_hom_hom_hom (u : GL ι R) :
-    (autFreeEquiv R ι u).asIso.hom.hom.hom = mulVecBilin R Rᵐᵒᵖ (u : Matrix ι ι R) :=
-  LinearMap.ext (matrixLinearEquivOp_apply u)
+    (autFreeEquiv R ι u).asIso.hom.hom.hom = mulVecBilin R Rᵐᵒᵖ (u : Matrix ι ι R) := by
+  refine LinearMap.ext fun v ↦ ?_
+  simp [autFreeEquiv, LinearMap.GeneralLinearGroup.generalLinearEquiv, ModuleCat.endRingEquiv,
+    Functor.FullyFaithful.autMulEquivOfFullyFaithful, Functor.FullyFaithful.isoEquiv]
 
 @[simp]
 theorem autFreeEquiv_asIso_inv_hom_hom (u : GL ι R) :
     (autFreeEquiv R ι u).asIso.inv.hom.hom =
-      mulVecBilin R Rᵐᵒᵖ ((u⁻¹ : GL ι R) : Matrix ι ι R) :=
-  LinearMap.ext (symm_matrixLinearEquivOp_apply u)
+      mulVecBilin R Rᵐᵒᵖ ((u⁻¹ : GL ι R) : Matrix ι ι R) := by
+  rw [← autFreeEquiv_asIso_hom_hom_hom, map_inv, Aut.inv_asIso, Iso.symm_hom]
 
 /-- The `j`-th column of the matrix of an automorphism `a` of `R^ι` is `a eⱼ`. -/
 @[simp]
 theorem coe_autFreeEquiv_symm_apply (a : Aut (free R ι)) (i j : ι) :
-    ((autFreeEquiv R ι).symm a : Matrix ι ι R) i j = a.asIso.hom.hom.hom (Pi.single j 1) i :=
-  coe_matrixLinearEquivOp_symm_apply _ i j
+    ((autFreeEquiv R ι).symm a : Matrix ι ι R) i j = a.asIso.hom.hom.hom (Pi.single j 1) i := by
+  simp [autFreeEquiv, LinearMap.GeneralLinearGroup.generalLinearEquiv, ModuleCat.endRingEquiv,
+    Functor.FullyFaithful.autMulEquivOfFullyFaithful, Functor.FullyFaithful.isoEquiv]
 
 /-- A block diagonal matrix acts on `R^(ι ⊕ κ) ≅ R^ι ⊕ R^κ` as the biproduct of its blocks. -/
 theorem autFreeEquiv_fromBlocksGL (u : GL ι R) (v : GL κ R) :
