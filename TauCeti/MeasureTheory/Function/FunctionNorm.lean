@@ -208,7 +208,7 @@ theorem hasFatouProperty_lintegral : (lintegral μ).HasFatouProperty := by
   refine lintegral_iSup' (fun n ↦ (f n).aemeasurable) ?_
   filter_upwards [ae_all_iff.2 fun m ↦ ae_all_iff.2 fun n ↦ ae_all_iff.2 fun (_ : m ≤ n) ↦
     AEEqFun.coeFn_le.2 (hf ‹_›)] with x hx
-  exact fun m n hmn ↦ hx m n hmn
+  exact hx
 
 /-! ### The norm of a real class -/
 
@@ -220,28 +220,32 @@ def eNormOf (f : α →ₘ[μ] ℝ) : ℝ≥0∞ :=
 theorem eNormOf_def (f : α →ₘ[μ] ℝ) : ρ.eNormOf f = ρ (f.comp (‖·‖ₑ) continuous_eNorm) :=
   (rfl)
 
-theorem eNormOf_le_add_of_ae {f g h : α →ₘ[μ] ℝ} (hfgh : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖ + ‖h x‖) :
-    ρ.eNormOf f ≤ ρ.eNormOf g + ρ.eNormOf h := by
-  refine (map_mono ?_).trans (ρ.map_add_le _ _)
-  rw [← AEEqFun.coeFn_le]
-  filter_upwards [hfgh, AEEqFun.coeFn_comp _ continuous_eNorm f,
-    AEEqFun.coeFn_comp _ continuous_eNorm g, AEEqFun.coeFn_comp _ continuous_eNorm h,
-    AEEqFun.coeFn_add (g.comp (‖·‖ₑ) continuous_eNorm) (h.comp (‖·‖ₑ) continuous_eNorm)]
-    with x hx hf hg hh hgh
-  rw [hgh, Pi.add_apply, hf, hg, hh]
-  simp only [Function.comp_apply, ← _root_.ofReal_norm, ← ENNReal.ofReal_add (norm_nonneg _)
-    (norm_nonneg _)]
-  exact ENNReal.ofReal_le_ofReal hx
+/-- The class `‖f‖ₑ` is represented almost everywhere by `x ↦ ‖f x‖ₑ`. -/
+private theorem coeFn_comp_eNorm (f : α →ₘ[μ] ℝ) :
+    ⇑(f.comp (‖·‖ₑ) continuous_eNorm) =ᵐ[μ] fun x ↦ ‖f x‖ₑ :=
+  AEEqFun.coeFn_comp _ continuous_eNorm f
 
-theorem eNormOf_mono_ae {f g : α →ₘ[μ] ℝ} (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖) :
-    ρ.eNormOf f ≤ ρ.eNormOf g := by
+/-- `ρ ‖f‖ₑ ≤ ρ g` when `‖f‖ₑ ≤ g` almost everywhere. -/
+theorem eNormOf_le_of_ae {f : α →ₘ[μ] ℝ} (hfg : ∀ᵐ x ∂μ, ‖f x‖ₑ ≤ g x) : ρ.eNormOf f ≤ ρ g := by
   refine map_mono ?_
   rw [← AEEqFun.coeFn_le]
-  filter_upwards [hfg, AEEqFun.coeFn_comp _ continuous_eNorm f,
-    AEEqFun.coeFn_comp _ continuous_eNorm g] with x hx hf hg
-  rw [hf, hg]
-  simp only [Function.comp_apply, ← _root_.ofReal_norm]
-  exact ENNReal.ofReal_le_ofReal hx
+  filter_upwards [hfg, coeFn_comp_eNorm f] with x hx hf
+  rwa [hf]
+
+theorem eNormOf_le_add_of_ae {f g h : α →ₘ[μ] ℝ} (hfgh : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖ + ‖h x‖) :
+    ρ.eNormOf f ≤ ρ.eNormOf g + ρ.eNormOf h := by
+  refine (eNormOf_le_of_ae ?_).trans (ρ.map_add_le _ _)
+  filter_upwards [hfgh, coeFn_comp_eNorm g, coeFn_comp_eNorm h,
+    AEEqFun.coeFn_add (g.comp (‖·‖ₑ) continuous_eNorm) (h.comp (‖·‖ₑ) continuous_eNorm)]
+    with x hx hg hh hgh
+  simpa only [hgh, Pi.add_apply, hg, hh, ENNReal.ofReal_add, norm_nonneg, _root_.ofReal_norm]
+    using ENNReal.ofReal_le_ofReal hx
+
+theorem eNormOf_mono_ae {f g : α →ₘ[μ] ℝ} (hfg : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖) :
+    ρ.eNormOf f ≤ ρ.eNormOf g :=
+  eNormOf_le_of_ae <| by
+    filter_upwards [hfg, coeFn_comp_eNorm g] with x hx hg
+    simpa only [hg, _root_.ofReal_norm] using ENNReal.ofReal_le_ofReal hx
 
 theorem eNormOf_add_le (f g : α →ₘ[μ] ℝ) : ρ.eNormOf (f + g) ≤ ρ.eNormOf f + ρ.eNormOf g :=
   eNormOf_le_add_of_ae <| by
@@ -252,7 +256,7 @@ theorem eNormOf_add_le (f g : α →ₘ[μ] ℝ) : ρ.eNormOf (f + g) ≤ ρ.eNo
 theorem eNormOf_eq_zero_iff {f : α →ₘ[μ] ℝ} : ρ.eNormOf f = 0 ↔ f = 0 := by
   rw [eNormOf, eq_zero_iff, AEEqFun.ext_iff, AEEqFun.ext_iff]
   refine eventually_congr ?_
-  filter_upwards [AEEqFun.coeFn_comp _ continuous_eNorm f,
+  filter_upwards [coeFn_comp_eNorm f,
     AEEqFun.coeFn_zero (μ := μ) (β := ℝ≥0∞), AEEqFun.coeFn_zero (μ := μ) (β := ℝ)]
     with x h₁ h₂ h₃
   simp [h₁, h₂, h₃]
@@ -266,10 +270,10 @@ theorem eNormOf_smul (c : ℝ) (f : α →ₘ[μ] ℝ) : ρ.eNormOf (c • f) = 
   rw [eNormOf, eNormOf, eNorm_eq_nnNorm c, ← map_smul]
   congr 1
   refine AEEqFun.ext ?_
-  filter_upwards [AEEqFun.coeFn_comp _ continuous_eNorm (c • f), AEEqFun.coeFn_smul c f,
-    AEEqFun.coeFn_smul ‖c‖₊ (f.comp (‖·‖ₑ) continuous_eNorm),
-    AEEqFun.coeFn_comp _ continuous_eNorm f] with x h₁ h₂ h₃ h₄
-  rw [h₁, h₃, Pi.smul_apply, h₄, Function.comp_apply, Function.comp_apply, h₂]
+  filter_upwards [coeFn_comp_eNorm (c • f), AEEqFun.coeFn_smul c f,
+    AEEqFun.coeFn_smul ‖c‖₊ (f.comp (‖·‖ₑ) continuous_eNorm), coeFn_comp_eNorm f]
+    with x h₁ h₂ h₃ h₄
+  simp only [h₁, h₂, h₃, h₄, Pi.smul_apply]
   simp [ENNReal.smul_def, eNorm_eq_nnNorm]
 
 @[simp]
@@ -393,12 +397,12 @@ instance : IsOrderedModule ℝ ρ.space where
 
 instance : HasSolidNorm ρ.space where
   solid f g hfg := by
-    rw [← Subtype.coe_le_coe, coe_abs, coe_abs, ← AEEqFun.coeFn_le] at hfg
+    rw [← coeFn_le] at hfg
     rw [norm_def, norm_def, ENNReal.toReal_le_toReal (eNormOf_lt_top f).ne (eNormOf_lt_top g).ne]
     refine eNormOf_mono_ae ?_
-    filter_upwards [hfg, AEEqFun.coeFn_abs (f : α →ₘ[μ] ℝ), AEEqFun.coeFn_abs (g : α →ₘ[μ] ℝ)]
-      with x hx hf hg
-    simpa [hf, hg, Real.norm_eq_abs] using hx
+    filter_upwards [hfg, coeFn_abs f, coeFn_abs g] with x hx hf hg
+    rw [hf, hg] at hx
+    simpa [Real.norm_eq_abs] using hx
 
 /-! ### Completeness -/
 
@@ -439,14 +443,12 @@ theorem completeSpace_space (hρ : ρ.HasFatouProperty) : CompleteSpace ρ.space
   -- The distance from the sum `L` to the partial sums is at most the tails.
   have hdist (N : ℕ) : ρ.eNormOf (AEEqFun.mk L hL - ∑ i ∈ Finset.range N, (u i : α →ₘ[μ] ℝ)) ≤
       ENNReal.ofReal (∑' n, ‖u (n + N)‖) := by
-    refine le_trans (map_mono ?_) (htail N)
-    rw [← AEEqFun.coeFn_le]
-    filter_upwards [hsum, AEEqFun.coeFn_comp _ continuous_eNorm
-      (AEEqFun.mk L hL - ∑ i ∈ Finset.range N, (u i : α →ₘ[μ] ℝ)),
+    refine (eNormOf_le_of_ae ?_).trans (htail N)
+    filter_upwards [hsum,
       AEEqFun.coeFn_sub (AEEqFun.mk L hL) (∑ i ∈ Finset.range N, (u i : α →ₘ[μ] ℝ)),
       AEEqFun.coeFn_mk L hL, AEEqFun.coeFn_finsetSum (Finset.range N) fun i ↦ (u i : α →ₘ[μ] ℝ),
-      AEEqFun.coeFn_mk _ (hmeas N)] with x hx h₁ h₂ h₃ h₄ h₅
-    rw [h₁, h₅, Function.comp_apply, h₂, Pi.sub_apply, h₃, h₄, Finset.sum_apply]
+      AEEqFun.coeFn_mk _ (hmeas N)] with x hx h₁ h₂ h₃ h₄
+    simp only [h₁, h₂, h₃, h₄, Pi.sub_apply, Finset.sum_apply]
     have : L x - ∑ i ∈ Finset.range N, F i x = ∑' n, F (n + N) x := by
       simp only [L]
       rw [← hx.sum_add_tsum_nat_add N, add_sub_cancel_left]
