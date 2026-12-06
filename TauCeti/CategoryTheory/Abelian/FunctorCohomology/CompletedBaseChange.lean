@@ -84,12 +84,18 @@ theorem HasFlatBaseChange.isExtComparisonBijective_of_isSMulReductionMod
   have h_src : ModShortExact π (moduleCoeffMap (j ≫ q)) :=
     modShortExact_of_isSMulRegular_of_isSMulReductionMod
       (fun A ↦ IsSMulRegular.lTensor S (hregΦ A)) fun A ↦ by
-        have h : (fun x ↦ (moduleCoeffMap (j ≫ q)).app A x) =
-            fun x ↦ (π • (⊤ : Submodule W (Ψ.obj A))).mkQ (j.app A x) :=
-          funext fun x ↦ by
-            rw [moduleCoeffMap_app_apply, NatTrans.comp_app, ModuleCat.comp_apply,
-              Functor.whiskerLeft_app, TauCeti.ModuleCat.quotSMulTopNatTrans_app_apply]
-        exact h.symm ▸ hj A
+        rw [isSMulReductionMod_iff]
+        obtain ⟨hsurj, hexact⟩ := (isSMulReductionMod_iff _ _).mp (hj A)
+        have hq (x : (Φ ⋙ tensorLeft (ModuleCat.of W S)).obj A) :
+            (moduleCoeffMap (j ≫ q)).app A x = (π • (⊤ : Submodule W (Ψ.obj A))).mkQ (j.app A x) :=
+          (moduleCoeffMap_app_apply (j ≫ q) A x).trans <|
+            TauCeti.ModuleCat.quotSMulTopNatTrans_app_apply W π (Ψ.obj A) (j.app A x)
+        refine ⟨fun y ↦ ?_, fun y ↦ ?_⟩
+        · obtain ⟨x, hx⟩ := hsurj y
+          exact ⟨x, (hq x).trans hx⟩
+        · dsimp only
+          rw [hq y]
+          exact hexact y
   have h_tgt : ModShortExact π (moduleCoeffMap q) :=
     modShortExact_of_isSMulRegular_of_isSMulReductionMod hregΨ fun A ↦
       TauCeti.ModuleCat.isSMulReductionMod_quotSMulTopNatTrans_app W π (Ψ.obj A)
