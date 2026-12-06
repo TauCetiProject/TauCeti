@@ -298,6 +298,14 @@ private theorem apply_one_add_apply_apply_I_eq_zero {A : F →L[ℝ] F} (hAA : �
     linear_combination (norm := module) (2⁻¹ : ℝ) • h
   rw [← hq, hAA, add_neg_cancel]
 
+/-- `i + A = 2 i` is invertible when `A` acts as multiplication by `i`. -/
+private theorem isUnit_lsmul_I_add_of_apply_eq {A : F →L[ℝ] F} (hA : ∀ v, A v = I • v) :
+    IsUnit (ContinuousLinearMap.lsmul ℝ ℂ I + A) := by
+  have h2 := (IsUnit.mk0 (2 : ℝ) two_ne_zero).map (algebraMap ℝ (F →L[ℝ] F))
+  rw [map_ofNat] at h2
+  rw [eq_lsmul_I hA, ← two_mul]
+  exact isUnit_two_mul_of_mul_self_eq_neg_one h2 ContinuousLinearMap.lsmul_I_mul_lsmul_I
+
 /-- Near a point `(p, 0)` where the structures `J` are `C²` with `J p 0 = i` and square to `-1`
 nearby, they are `C²`, square to `-1` and `i + J` is invertible. -/
 private theorem eventually_contDiffAt_and_isUnit [CompleteSpace F] {P : Type*}
@@ -307,12 +315,7 @@ private theorem eventually_contDiffAt_and_isUnit [CompleteSpace F] {P : Type*}
     ∀ᶠ q in 𝓝 (p, (0 : F)), ContDiffAt ℝ 2 (fun q : P × F ↦ J q.1 q.2) q ∧
       (∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) ∧
       IsUnit (ContinuousLinearMap.lsmul ℝ ℂ I + J q.1 q.2) := by
-  have hI0 := eq_lsmul_I hJ0
-  have hU : IsUnit (ContinuousLinearMap.lsmul ℝ ℂ I + J p 0) := by
-    have h2 := (IsUnit.mk0 (2 : ℝ) two_ne_zero).map (algebraMap ℝ (F →L[ℝ] F))
-    rw [map_ofNat] at h2
-    rw [hI0, ← two_mul]
-    exact isUnit_two_mul_of_mul_self_eq_neg_one h2 ContinuousLinearMap.lsmul_I_mul_lsmul_I
+  have hU := isUnit_lsmul_I_add_of_apply_eq hJ0
   exact (hJ.eventually (by simp)).and (hJJ.and
     ((continuousAt_const.add hJ.continuousAt).eventually (Units.isOpen.mem_nhds hU)))
 
@@ -407,13 +410,8 @@ private theorem exists_neg_cayleyCoord_local [CompleteSpace F] {J : E → F → 
       ∀ q ∈ closedBall (p₀, (0 : F)) r,
         (∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) ∧
           IsUnit (ContinuousLinearMap.lsmul ℝ ℂ I + J q.1 q.2) := by
-  have hI0 := eq_lsmul_I hJ0.self_of_nhds
   -- `Q` is `C²` near `(p₀, 0)`, since `i + J p₀ 0 = 2 i` is invertible.
-  have hU : IsUnit (ContinuousLinearMap.lsmul ℝ ℂ I + J p₀ 0) := by
-    have h2 := (IsUnit.mk0 (2 : ℝ) two_ne_zero).map (algebraMap ℝ (F →L[ℝ] F))
-    rw [map_ofNat] at h2
-    rw [hI0, ← two_mul]
-    exact isUnit_two_mul_of_mul_self_eq_neg_one h2 ContinuousLinearMap.lsmul_I_mul_lsmul_I
+  have hU := isUnit_lsmul_I_add_of_apply_eq hJ0.self_of_nhds
   have hAC : ContDiffAt ℝ 2
       (fun q : E × F ↦ ContinuousLinearMap.lsmul ℝ ℂ I + J q.1 q.2) (p₀, 0) :=
     contDiffAt_const.add hJ
@@ -592,17 +590,18 @@ private theorem rescaled_disc {J : F → F →L[ℝ] F} {t : ℝ} (ht : 0 < t) {
 
 /-- One rescaling serves all base points near `p₀`. For a family of structures `J p`, jointly of
 class `C²` near `(p₀, 0)`, with `J p 0 = i` for `p` near `p₀` and `(J p x)² = -1` near `(p₀, 0)`,
-and for `η > 0`, there are `r > 0`, `0 < t ≤ 1` and `L ≥ 0` such that,
-for `‖p - p₀‖ ≤ r`, the rescaled Beltrami coefficient `x ↦ -cayleyCoord i (J p (t x))` vanishes at
-`0`, its derivative and the Lipschitz constant of its derivative are at most `η` on the ball of
-radius `4`, and `J p (t x)² = -1` with `i + J p (t x)` invertible for `‖x‖ ≤ 2`; and the rescaled
-coefficients at two such base points `p`, `p'` and their derivatives differ by at most
+and for `η > 0` and `ρ > 0`, there are `0 < r ≤ ρ`, `0 < t ≤ 1` with `4 t ≤ r` and `L ≥ 0` such
+that, for `‖p - p₀‖ ≤ r`, the rescaled Beltrami coefficient `x ↦ -cayleyCoord i (J p (t x))`
+vanishes at `0`, its derivative and the Lipschitz constant of its derivative are at most `η` on
+the ball of radius `4`, and `J p (t x)² = -1` with `i + J p (t x)` invertible for `‖x‖ ≤ 2`; and
+the rescaled coefficients at two such base points `p`, `p'` and their derivatives differ by at most
 `L ‖p - p'‖` on the ball of radius `4`. -/
 private theorem exists_rescaled_beltrami_family [CompleteSpace F] {J : E → F → F →L[ℝ] F}
     {p₀ : E} (hJ : ContDiffAt ℝ 2 (uncurry J) (p₀, 0))
     (hJ0 : ∀ᶠ p in 𝓝 p₀, ∀ v, J p 0 v = I • v)
-    (hJJ : ∀ᶠ q in 𝓝 (p₀, (0 : F)), ∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) {η : ℝ} (hη : 0 < η) :
-    ∃ r > 0, ∃ t > (0 : ℝ), t ≤ 1 ∧ ∃ L ≥ (0 : ℝ),
+    (hJJ : ∀ᶠ q in 𝓝 (p₀, (0 : F)), ∀ v, J q.1 q.2 (J q.1 q.2 v) = -v) {η : ℝ} (hη : 0 < η)
+    {ρ : ℝ} (hρ : 0 < ρ) :
+    ∃ r > 0, r ≤ ρ ∧ ∃ t > (0 : ℝ), t ≤ 1 ∧ 4 * t ≤ r ∧ ∃ L ≥ (0 : ℝ),
       (∀ p ∈ closedBall p₀ r,
         (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) 0 = 0 ∧
         (∀ x ∈ closedBall (0 : F) 4, DifferentiableAt ℝ
@@ -624,7 +623,19 @@ private theorem exists_rescaled_beltrami_family [CompleteSpace F] {J : E → F �
           ‖fderiv ℝ (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p (t • x))) x -
             fderiv ℝ (fun x ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J p' (t • x))) x‖ ≤
               L * ‖p - p'‖ := by
-  obtain ⟨r, hr, K, hQ0, hd, hL, hrJ⟩ := exists_neg_cayleyCoord_local hJ hJ0 hJJ
+  obtain ⟨r₀, hr₀, K, hQ0, hd, hL, hrJ⟩ := exists_neg_cayleyCoord_local hJ hJ0 hJJ
+  -- Shrink the radius below `ρ`; all the local properties persist on the smaller balls.
+  set r := min r₀ ρ
+  have hr : 0 < r := lt_min hr₀ hρ
+  have hsub : closedBall (p₀, (0 : F)) r ⊆ closedBall (p₀, 0) r₀ :=
+    closedBall_subset_closedBall (min_le_left _ _)
+  replace hQ0 := fun p (hp : p ∈ closedBall p₀ r) ↦
+    hQ0 p (closedBall_subset_closedBall (min_le_left _ _) hp)
+  replace hd := fun q (hq : q ∈ closedBall (p₀, (0 : F)) r) ↦ hd q (hsub hq)
+  replace hL := fun q (hq : q ∈ closedBall (p₀, (0 : F)) r) q'
+      (hq' : q' ∈ closedBall (p₀, (0 : F)) r) ↦
+    hL q (hsub hq) q' (hsub hq')
+  replace hrJ := fun q (hq : q ∈ closedBall (p₀, (0 : F)) r) ↦ hrJ q (hsub hq)
   set Q : E × F → F →L[ℝ] F :=
     fun q ↦ -cayleyCoord (ContinuousLinearMap.lsmul ℝ ℂ I) (J q.1 q.2)
   -- On the ball of radius `r` about `(p₀, 0)`, `DQ` is bounded by `A = ‖DQ(p₀, 0)‖ + K r`.
@@ -635,7 +646,8 @@ private theorem exists_rescaled_beltrami_family [CompleteSpace F] {J : E → F �
         (mem_closedBall_iff_norm.1 hq)
   have hA0 : 0 ≤ A := by positivity
   obtain ⟨t, ht, ht1, htr, htA, htK⟩ := exists_rescale hη hr hA0 K.coe_nonneg
-  refine ⟨r, hr, t, ht, ht1, A + K, add_nonneg hA0 K.coe_nonneg, fun p hp ↦ ?_,
+  refine ⟨r, hr, min_le_right _ _, t, ht, ht1, htr, A + K, add_nonneg hA0 K.coe_nonneg,
+    fun p hp ↦ ?_,
     fun p hp p' hp' ↦ rescaled_slice_sub_le hd hA hL ht ht1 htr hp hp'⟩
   obtain ⟨hd', hA', hL'⟩ := slice_bounds hd hA hL hp
   obtain ⟨hdt, hAt, hLt⟩ := rescale_bounds _ ht htr htA htK hd' hA' hL'
@@ -686,7 +698,8 @@ theorem exists_pos_exists_fderiv_one_add_apply_fderiv_I_eq_zero_and_norm_sub_le_
   set η' := min η a
   have hη' : 0 < η' := lt_min hη ha
   have hCη : C * (4 * η') ≤ κ := by nlinarith [mul_le_mul_of_nonneg_left (min_le_right η a) hC]
-  obtain ⟨r, hr, t, ht, ht1, L, hL0, hQt, hQsub⟩ := exists_rescaled_beltrami_family hJ hJ0 hJJ hη'
+  obtain ⟨r, hr, -, t, ht, ht1, -, L, hL0, hQt, hQsub⟩ :=
+    exists_rescaled_beltrami_family hJ hJ0 hJJ hη' one_pos
   -- For each `p`, `Q_p` is bounded by `η`, so it has Beltrami discs, which rescale back.
   have hQη := fun p (hp : p ∈ closedBall p₀ r) ↦
     fderiv_bounds_mono (min_le_left η _) (hQt p hp).2.2.1 (hQt p hp).2.2.2.1
