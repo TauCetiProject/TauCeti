@@ -17,6 +17,7 @@ import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Ring
 import TauCeti.Algebra.Polynomial.Laurent.Coeff
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Maslov gradings of the generators and of the flavor complexes
@@ -944,9 +945,9 @@ theorem isHomogeneous_hat_of_apply_single_ne_zero
   refine LinearMap.isHomogeneous_def.2 fun p c hc => ?_
   rw [InternalGrading.mem_coarsenGrading_finsupp_piece_iff] at hc ⊢
   intro y hy
-  conv at hy => rw [← c.sum_single, map_finsuppSum, Finsupp.sum_apply, Finsupp.sum]
+  rw [d.apply_apply_eq_finsuppSum_mul, Finsupp.sum] at hy
   obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
-  rw [← Finsupp.smul_single_one, map_smul, Finsupp.smul_apply, smul_eq_mul] at hx
+  rw [RingHom.id_apply] at hx
   rw [← hc x (left_ne_zero_of_mul hx)]
   exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq (hd x y (right_ne_zero_of_mul hx))
     (by ring)
@@ -970,7 +971,7 @@ theorem isHomogeneous_minus_of_coeff_apply_single_ne_zero
   rw [hpiece]
   refine isHomogeneous_monomialGradedPiece (fun x y => d (Finsupp.single x 1) y)
     (fun x y a => ?_) fun x y k j hj => ?_
-  · rw [← Finsupp.smul_single_one, map_smul, Finsupp.smul_apply, smul_eq_mul]
+  · exact d.apply_single_apply_eq_mul x a y
   · exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq (hd x y j hj) (by push_cast; ring)
 
 /-- **A differential of `CF^∞` of degree `-1` modulo `Λ`.** If the inclusion of `CF⁻` into `CF^∞`
