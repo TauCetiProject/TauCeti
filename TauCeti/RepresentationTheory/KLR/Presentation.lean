@@ -204,6 +204,21 @@ theorem commute_e_aeval_y (i : Fin n → I) (r : Fin n) (p : Polynomial k) :
   Algebra.commute_of_mem_adjoin_singleton_of_commute (Polynomial.aeval_mem_adjoin_singleton k _)
     (commute_y_e r i).symm
 
+/-- Sequence idempotents commute with polynomials in the dots taken in any order: for
+`σ : Fin m → Fin n`, `e(i)` commutes with `p(y_{σ 1}, …, y_{σ m})`. -/
+theorem commute_e_orderedProdEval {m : ℕ} (i : Fin n → I) (σ : Fin m → Fin n)
+    (p : MvPolynomial (Fin m) k) :
+    Commute (e (P := P) i) (orderedProdEval (fun r ↦ y (σ r)) p) := by
+  induction p using MvPolynomial.induction_on' with
+  | monomial d a =>
+    rw [orderedProdEval_monomial]
+    refine (Commute.list_prod_right _ _ fun z hz ↦ ?_).smul_right a
+    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hz
+    exact (commute_y_e _ i).symm.pow_right _
+  | add p q hp hq =>
+    rw [map_add]
+    exact hp.add_right hq
+
 /-- A crossing exchanges the two adjacent colours of a sequence idempotent. -/
 theorem psi_mul_e (r : Fin (n - 1)) (i : Fin n → I) :
     psi (P := P) r * e (P := P) i =
@@ -245,6 +260,20 @@ theorem y_mul_psi (r : Fin (n - 1)) (i : Fin n → I) :
       (psi (P := P) r * y (P := P) ⟨r, by omega⟩ +
           if i ⟨r, by omega⟩ = i ⟨r + 1, by omega⟩ then 1 else 0) * e (P := P) i := by
   simpa using mkAlgHom_rel (Rel.y_mul_psi (P := P) r i)
+
+/-- A crossing of two different colours moves the right dot to the left strand:
+`ψᵣ yᵣ₊₁ e(i) = yᵣ ψᵣ e(i)` when `iᵣ ≠ iᵣ₊₁`. -/
+theorem psi_mul_y_mul_e_of_ne (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩) :
+    psi (P := P) r * y ⟨r + 1, by omega⟩ * e i = y ⟨r, by omega⟩ * psi r * e i := by
+  simpa [h] using psi_mul_y (P := P) r i
+
+/-- A crossing of two different colours moves the left dot to the right strand:
+`yᵣ₊₁ ψᵣ e(i) = ψᵣ yᵣ e(i)` when `iᵣ ≠ iᵣ₊₁`. -/
+theorem y_mul_psi_mul_e_of_ne (r : Fin (n - 1)) (i : Fin n → I)
+    (h : i ⟨r, by omega⟩ ≠ i ⟨r + 1, by omega⟩) :
+    y (P := P) ⟨r + 1, by omega⟩ * psi r * e i = psi r * y ⟨r, by omega⟩ * e i := by
+  simpa [h] using y_mul_psi (P := P) r i
 
 /-- A crossing squared is the parameter polynomial on each colour sequence. -/
 theorem psi_mul_self_mul_e (r : Fin (n - 1)) (i : Fin n → I) :

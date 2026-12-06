@@ -192,18 +192,16 @@ private theorem matrixCrossing_mul_matrixDot_mul_matrixIdempotent (i : Fin 2 →
     matrixCrossing P hcd * matrixDot 1 * matrixIdempotent c d i =
       (matrixDot 0 * matrixCrossing P hcd + if i 0 = i 1 then 1 else 0) *
         matrixIdempotent c d i := by
-  rw [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot]
-  -- `Fin.rev 1` reduces to `0`.
-  rfl
+  rw [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot,
+    show Fin.rev (1 : Fin 2) = 0 from rfl]
 
 omit [Fintype I] in
 private theorem matrixDot_mul_matrixCrossing_mul_matrixIdempotent (i : Fin 2 → I) :
     matrixDot 1 * matrixCrossing P hcd * matrixIdempotent c d i =
       (matrixCrossing P hcd * matrixDot 0 + if i 0 = i 1 then 1 else 0) *
         matrixIdempotent c d i := by
-  rw [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot]
-  -- `Fin.rev 1` reduces to `0`.
-  rfl
+  rw [add_mul, ite_mul_matrixIdempotent hcd, add_zero, matrixCrossing_mul_matrixDot,
+    show Fin.rev (0 : Fin 2) = 1 from rfl]
 
 omit [Fintype I] in
 private theorem matrixCrossing_mul_matrixCrossing_mul_matrixIdempotent (hA : A.cartan c d = 0)
@@ -298,11 +296,6 @@ theorem toMatrix_e_add_e : toMatrix P hcd hA (e ![c, d] + e ![d, c]) = 1 := by
 
 section MatrixUnits
 
-/-- Pushing a sequence idempotent past a dot. -/
-private theorem e_mul_y_mul (i : Fin 2 → I) (r : Fin 2) (z : QuiverHeckeAlgebra P 2) :
-    e i * (y r * z) = y r * (e i * z) := by
-  rw [← mul_assoc, ← (commute_y_e r i).eq, mul_assoc]
-
 private theorem e_pair_mul_psi_mul (c d : I) (z : QuiverHeckeAlgebra P 2) :
     e ![c, d] * (psi 0 * z) = psi 0 * (e ![d, c] * z) := by
   rw [← mul_assoc, ← psi_mul_e_pair, mul_assoc]
@@ -310,14 +303,11 @@ private theorem e_pair_mul_psi_mul (c d : I) (z : QuiverHeckeAlgebra P 2) :
 /-- A crossing of two different colours exchanges the dots. -/
 private theorem psi_mul_y_mul_e {i : Fin 2 → I} (hi : i 0 ≠ i 1) (r : Fin 2) :
     psi (P := P) 0 * (y r * e i) = y r.rev * (psi 0 * e i) := by
+  -- The strands `⟨0, _⟩` and `⟨0 + 1, _⟩` of the presentation are the numerals `0` and `1`.
   fin_cases r
-  · have h := y_mul_psi (P := P) (n := 2) 0 i
-    simp only [Fin.isValue, Fin.val_zero, zero_add, Fin.mk_one, Fin.zero_eta, hi, ite_false,
-      add_zero, mul_assoc] at h
+  · have h : y 1 * psi 0 * e i = psi 0 * y 0 * e i := y_mul_psi_mul_e_of_ne (P := P) 0 i hi
     simpa [mul_assoc] using h.symm
-  · have h := psi_mul_y (P := P) (n := 2) 0 i
-    simp only [Fin.isValue, Fin.val_zero, zero_add, Fin.mk_one, Fin.zero_eta, hi, ite_false,
-      add_zero, mul_assoc] at h
+  · have h : psi 0 * y 1 * e i = y 0 * psi 0 * e i := psi_mul_y_mul_e_of_ne (P := P) 0 i hi
     simpa [mul_assoc] using h
 
 /-- The first column of matrix units, `E₁₁ = e(cd)` and `E₂₁ = ψ₁ e(cd)`. -/
@@ -386,13 +376,14 @@ include hcd in
 private theorem dotPair_mul_unitCol (r a : Fin 2) :
     dotPair P c d r * unitCol P c d a = unitCol P c d a * (y r * e ![c, d]) := by
   fin_cases a <;>
-    simp [dotPair, unitCol, add_mul, mul_assoc, e_mul_e, (vec_ne hcd).symm, e_mul_y_mul,
-      e_pair_mul_psi_mul, psi_mul_y_mul_e P (i := ![c, d]) (by simpa using hcd)]
+    simp [dotPair, unitCol, add_mul, mul_assoc, e_mul_e, (vec_ne hcd).symm,
+      (commute_y_e _ _).symm.left_comm, e_pair_mul_psi_mul,
+      psi_mul_y_mul_e P (i := ![c, d]) (by simpa using hcd)]
 
 private theorem unitRow_mul_dotPair (r b : Fin 2) :
     unitRow P hcd b * dotPair P c d r = y r * e ![c, d] * unitRow P hcd b := by
   fin_cases b <;>
-    simp [dotPair, unitRow, mul_add, mul_assoc, e_mul_e, hcd, e_mul_y_mul,
+    simp [dotPair, unitRow, mul_add, mul_assoc, e_mul_e, hcd, (commute_y_e _ _).symm.left_comm,
       e_pair_mul_psi_mul, psi_mul_y_mul_e P (i := ![d, c]) (by simpa using hcd.symm)]
 
 private theorem commute_unitMat_dotPair (a b r : Fin 2) :
@@ -405,15 +396,11 @@ private theorem commute_unitMat_dotPair (a b r : Fin 2) :
     _ = dotPair P c d r * unitMat P hcd a b := by
         rw [← dotPair_mul_unitCol P hcd, mul_assoc, unitMat]
 
-private theorem commute_y_mul_e (r s : Fin 2) (i j : Fin 2 → I) :
-    Commute (y (P := P) r * e i) (y s * e j) := by
-  exact ((commute_y r s).mul_right (commute_y_e r j)).mul_left
-    (((commute_y_e s i).symm).mul_right (commute_e i j))
-
 private theorem commute_dotPair (r s : Fin 2) : Commute (dotPair P c d r) (dotPair P c d s) := by
-  unfold dotPair
-  exact ((commute_y_mul_e P _ _ _ _).add_right (commute_y_mul_e P _ _ _ _)).add_left
-    ((commute_y_mul_e P _ _ _ _).add_right (commute_y_mul_e P _ _ _ _))
+  have h (r s : Fin 2) (i j : Fin 2 → I) : Commute (y (P := P) r * e i) (y s * e j) :=
+    ((commute_y r s).mul_right (commute_y_e r j)).mul_left
+      ((commute_y_e s i).symm.mul_right (commute_e i j))
+  exact ((h _ _ _ _).add_right (h _ _ _ _)).add_left ((h _ _ _ _).add_right (h _ _ _ _))
 
 end MatrixUnits
 
@@ -500,6 +487,18 @@ private theorem fromMatrix_single (a b : Fin 2) (p : MvPolynomial (Fin 2) k) :
     fromMatrix P hcd hA (single a b p) = cornerDots P hcd p * cornerUnit P hcd a b :=
   liftOfMatrixUnits_single _ _ _ _ _ a b p
 
+/-- The inverse sends `y_r` times a matrix unit to the compressed product with the dot pair. -/
+private theorem fromMatrix_single_X (a b r : Fin 2) :
+    fromMatrix P hcd hA (single a b (X r)) =
+      compress P hcd (dotPair P c d r * unitMat P hcd a b) := by
+  rw [fromMatrix_single, cornerDots_X, cornerUnit, map_mul]
+
+/-- The inverse sends a constant times a matrix unit to the compressed scaled unit. -/
+private theorem fromMatrix_single_C (a b : Fin 2) (t : k) :
+    fromMatrix P hcd hA (single a b (C t)) = compress P hcd (t • unitMat P hcd a b) := by
+  rw [fromMatrix_single, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, ← Algebra.smul_def,
+    cornerUnit, map_smul]
+
 private theorem fromMatrix_scalar (p : MvPolynomial (Fin 2) k) :
     fromMatrix P hcd hA (scalar (Fin 2) p) = cornerDots P hcd p :=
   liftOfMatrixUnits_scalar _ _ _ _ _ p
@@ -539,16 +538,14 @@ private theorem fromMatrix_comp_toMatrix :
         y r * (e ![c, d] + e ![d, c]) := by
       simp [unitMat_zero_zero, unitMat_one_one P hcd hA, dotPair, add_mul, mul_add, mul_assoc,
         e_mul_e, vec_ne hcd, (vec_ne hcd).symm]
-    rw [AlgHom.comp_apply, toMatrix_y, hdiag, map_add, fromMatrix_single, fromMatrix_single,
-      cornerDots_X, cornerDots_X, cornerUnit, cornerUnit, ← map_mul, ← map_mul, ← map_add, key,
-      map_mul, compress_e_add_e, mul_one]
+    rw [AlgHom.comp_apply, toMatrix_y, hdiag, map_add, fromMatrix_single_X, fromMatrix_single_X,
+      ← map_add, key, map_mul, compress_e_add_e, mul_one]
   · obtain rfl : r = 0 := Subsingleton.elim (α := Fin 1) _ _
     have key : unitMat P hcd 1 0 + (P.t c d hcd : k) • unitMat P hcd 0 1 =
         psi 0 * (e ![c, d] + e ![d, c]) := by
       simp [unitMat_one_zero, unitMat_zero_one, smul_smul, mul_add]
-    rw [AlgHom.comp_apply, toMatrix_psi, map_add, fromMatrix_single, fromMatrix_single, map_one,
-      one_mul, ← MvPolynomial.algebraMap_eq, AlgHom.commutes, ← Algebra.smul_def, cornerUnit,
-      cornerUnit, ← map_smul, ← map_add, key, map_mul, compress_e_add_e, mul_one]
+    rw [AlgHom.comp_apply, toMatrix_psi, ← C_1, map_add, fromMatrix_single_C, fromMatrix_single_C,
+      one_smul, ← map_add, key, map_mul, compress_e_add_e, mul_one]
 
 /-- The corner `(e(cd) + e(dc)) R₂ (e(cd) + e(dc))` of two disconnected colours, which is the
 fixed-content algebra `R(α_c + α_d)`, is the matrix algebra `M₂(k[y₁, y₂])`. -/
@@ -607,27 +604,14 @@ private theorem toMatrix_orderedProdEval (σ : Fin 2 → Fin 2) (p : MvPolynomia
   funext a
   fin_cases a <;> simp [hev]
 
-/-- Sequence idempotents commute with polynomials in the dots. -/
-private theorem commute_e_orderedProdEval (i : Fin 2 → I) (σ : Fin 2 → Fin 2)
-    (p : MvPolynomial (Fin 2) k) :
-    Commute (e i) (orderedProdEval (fun r ↦ y (P := P) (σ r)) p) := by
-  induction p using MvPolynomial.induction_on' with
-  | monomial d a =>
-    rw [orderedProdEval_monomial]
-    refine (Commute.list_prod_right _ _ fun z hz ↦ ?_).smul_right a
-    obtain ⟨j, rfl⟩ := List.mem_ofFn.mp hz
-    exact ((commute_y_e _ i).symm.pow_right _)
-  | add p q hp hq =>
-    rw [map_add]
-    exact hp.add_right hq
-
 /-- The inverse sends `f E₁₁` to `f(y₁, y₂) e(cd)`. -/
 @[simp]
 theorem val_cornerMatrixEquiv_symm_single_zero_zero (p : MvPolynomial (Fin 2) k) :
     ((cornerMatrixEquiv P hcd hA).symm (single 0 0 p)).val = orderedProdEval y p * e ![c, d] := by
   refine val_cornerMatrixEquiv_symm_eq P hcd hA ?_ ?_
-  · rw [← mul_assoc, ((commute_e_orderedProdEval P _ (fun r ↦ r) p).add_left
-      (commute_e_orderedProdEval P _ (fun r ↦ r) p)).eq, mul_assoc, add_mul, e_mul_e, e_mul_e]
+  · rw [← mul_assoc, ((commute_e_orderedProdEval (P := P) _ (fun r ↦ r) p).add_left
+      (commute_e_orderedProdEval (P := P) _ (fun r ↦ r) p)).eq, mul_assoc, add_mul, e_mul_e,
+      e_mul_e]
     simp [(vec_ne hcd).symm]
   · rw [map_mul, toMatrix_orderedProdEval P hcd hA (fun r ↦ r)]
     ext a b : 1
@@ -639,8 +623,8 @@ theorem val_cornerMatrixEquiv_symm_single_one_one (p : MvPolynomial (Fin 2) k) :
     ((cornerMatrixEquiv P hcd hA).symm (single 1 1 p)).val =
       orderedProdEval (fun r ↦ y r.rev) p * e ![d, c] := by
   refine val_cornerMatrixEquiv_symm_eq P hcd hA ?_ ?_
-  · rw [← mul_assoc, ((commute_e_orderedProdEval P _ Fin.rev p).add_left
-      (commute_e_orderedProdEval P _ Fin.rev p)).eq, mul_assoc, add_mul, e_mul_e, e_mul_e]
+  · rw [← mul_assoc, ((commute_e_orderedProdEval (P := P) _ Fin.rev p).add_left
+      (commute_e_orderedProdEval (P := P) _ Fin.rev p)).eq, mul_assoc, add_mul, e_mul_e, e_mul_e]
     simp [vec_ne hcd]
   · rw [map_mul, toMatrix_orderedProdEval P hcd hA Fin.rev]
     ext a b : 1
@@ -669,12 +653,6 @@ theorem val_cornerMatrixEquiv_symm_diagonal (p : MvPolynomial (Fin 2) k) :
     fin_cases a <;> fin_cases b <;> simp
   rw [h, map_add, IsIdempotentElem.Corner.val_add, val_cornerMatrixEquiv_symm_single_zero_zero,
     val_cornerMatrixEquiv_symm_single_one_one]
-
-/-- The inverse sends the scalar matrix `y_r` to `y_r e(cd) + y_{3-r} e(dc)`. -/
-theorem val_cornerMatrixEquiv_symm_diagonal_X (r : Fin 2) :
-    ((cornerMatrixEquiv P hcd hA).symm (diagonal fun _ ↦ X r)).val =
-      y r * e ![c, d] + y r.rev * e ![d, c] := by
-  rw [val_cornerMatrixEquiv_symm_diagonal, orderedProdEval_X, orderedProdEval_X]
 
 /-- The map `toMatrix` is surjective. -/
 theorem toMatrix_surjective : Function.Surjective (toMatrix P hcd hA) :=

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Basis
+public import TauCeti.Data.Matrix.Basis
 
 /-!
 # Algebra maps out of matrix algebras
@@ -37,15 +37,6 @@ namespace Matrix
 
 variable {n R A B : Type*} [Fintype n] [DecidableEq n] [CommSemiring R]
   [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
-
-/-- A matrix is the sum over its entries of the scalar matrix of each entry times the
-corresponding matrix unit. -/
-theorem eq_sum_sum_scalar_mul_single (M : Matrix n n A) :
-    M = ∑ a, ∑ b, scalar n (M a b) * single a b 1 := by
-  conv_lhs => rw [matrix_eq_sum_single M]
-  refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦ ?_
-  ext i j
-  simp [scalar_apply, single_apply, diagonal_mul]
 
 /-- Algebra maps out of a matrix algebra are determined by the scalar matrices and the matrix
 units. -/
