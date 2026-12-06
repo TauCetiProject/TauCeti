@@ -57,6 +57,13 @@ theorem apply_eq_det_smul_of_sub_mem_span (f : V →ₗ[K] V) {x : V} (hx : x �
 
 section CommRing
 
+/-- The rank-one determinant lemma at the identity, including rank zero. -/
+theorem det_one_add_smulRight {R M : Type*} [CommRing R] [AddCommGroup M] [Module R M]
+    [Module.Free R M] [Module.Finite R M] (l : M →ₗ[R] R) (u : M) :
+    (1 + l.smulRight u).det = 1 + l u := by
+  rw [← toSpanSingleton_comp, det_one_add_comp_comm]
+  simp
+
 variable {R M : Type*} [CommRing R] [Nontrivial R] [AddCommGroup M] [Module R M] [Module.Free R M]
   [Module.Finite R M]
 
