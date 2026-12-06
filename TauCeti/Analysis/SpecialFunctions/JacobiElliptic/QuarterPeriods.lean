@@ -200,11 +200,11 @@ theorem jacobiCnTau_add_tau_mul_jacobiK (τ u : ℂ) :
       -I * (thetaModulus τ)⁻¹ * jacobiGlaisherTau .d .s τ u := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  -- `θ_n(u + τK)` carries a factor `i`; `i⁻¹ = -i` takes it out of the denominator.
   simp only [jacobiGlaisherTau_def, nevilleTheta_c_add_tau_mul_jacobiK,
-    nevilleTheta_n_add_tau_mul_jacobiK, thetaModulus_def]
+    nevilleTheta_n_add_tau_mul_jacobiK, thetaModulus_def, div_eq_mul_inv, mul_inv, inv_I]
   field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
     thetaMultiplier_ne_zero]
-  linear_combination (nevilleTheta .d τ u * (nevilleTheta .s τ u)⁻¹) * I_sq
 
 /-- The quarter-period translation `dn(u + iK′) = -i cs(u)`, with `iK′ = τK`
 (DLMF Table 22.4.3). -/
@@ -212,11 +212,11 @@ theorem jacobiDnTau_add_tau_mul_jacobiK (τ u : ℂ) :
     jacobiDnTau τ (u + τ * jacobiK τ) = -I * jacobiGlaisherTau .c .s τ u := by
   rcases le_or_gt τ.im 0 with hτ | hτ
   · simp [jacobiGlaisherTau_def, nevilleTheta_undef _ hτ]
+  -- `θ_n(u + τK)` carries a factor `i`; `i⁻¹ = -i` takes it out of the denominator.
   simp only [jacobiGlaisherTau_def, nevilleTheta_d_add_tau_mul_jacobiK,
-    nevilleTheta_n_add_tau_mul_jacobiK]
+    nevilleTheta_n_add_tau_mul_jacobiK, div_eq_mul_inv, mul_inv, inv_I]
   field_simp [jacobiThetaTwo_zero_ne_zero hτ, jacobiThetaThree_zero_ne_zero hτ,
     thetaMultiplier_ne_zero]
-  linear_combination (nevilleTheta .c τ u * (nevilleTheta .s τ u)⁻¹) * I_sq
 
 end TauShift
 
