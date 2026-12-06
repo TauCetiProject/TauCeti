@@ -78,6 +78,16 @@ preferred chart at `z`. -/
 def partialP (z : CotangentBundle 𝓘(ℝ) ℝ) : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) z :=
   ((0 : ℝ), (1 : ℝ →L[ℝ] ℝ))
 
+/-- In the preferred chart, `∂_q` is the pair `(1, 0)`. -/
+theorem partialQ_eq (z : CotangentBundle 𝓘(ℝ) ℝ) :
+    partialQ z = ((1 : ℝ), (0 : ℝ →L[ℝ] ℝ)) :=
+  (rfl)
+
+/-- In the preferred chart, `∂_p` is the pair `(0, 1)`. -/
+theorem partialP_eq (z : CotangentBundle 𝓘(ℝ) ℝ) :
+    partialP z = ((0 : ℝ), (1 : ℝ →L[ℝ] ℝ)) :=
+  (rfl)
+
 /-- The position component of `∂_q` is `1`. -/
 @[simp]
 theorem partialQ_fst (z : CotangentBundle 𝓘(ℝ) ℝ) : (partialQ z).1 = 1 :=
@@ -109,8 +119,8 @@ theorem liouvilleForm_apply_line (z : CotangentBundle 𝓘(ℝ) ℝ)
 
 /-- **`ω(∂_q, ∂_p) = 1`.** The canonical symplectic form of `T*ℝ` is `dq ∧ dp`. -/
 theorem eval₂_symplecticForm_partialQ_partialP (z : CotangentBundle 𝓘(ℝ) ℝ) :
-    SmoothBundleForm.eval₂ (symplecticForm 𝓘(ℝ) ℝ) z (partialQ z) (partialP z) = 1 :=
-  (eval₂_symplecticForm z _ _).trans strongDualCotangentSymplecticForm_real_dq_dp
+    SmoothBundleForm.eval₂ (symplecticForm 𝓘(ℝ) ℝ) z (partialQ z) (partialP z) = 1 := by
+  rw [eval₂_symplecticForm, partialQ_eq, partialP_eq, strongDualCotangentSymplecticForm_real_dq_dp]
 
 /-- **The opposite convention.** The exterior derivative `dλ`, the canonical form of the
 convention `ω = dλ`, takes the value `-1` on `(∂_q, ∂_p)`. -/
@@ -138,14 +148,14 @@ theorem mvfderiv_momentum (z : CotangentBundle 𝓘(ℝ) ℝ) (v : ℝ × (ℝ �
 /-- `dp(∂_p) = 1`. -/
 theorem mvfderiv_momentum_partialP (z : CotangentBundle 𝓘(ℝ) ℝ) :
     mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) momentum z (partialP z) = 1 :=
-  mvfderiv_momentum z _
+  (mvfderiv_momentum z _).trans (by rw [partialP_snd, one_apply_eq_self])
 
 /-- **`ι_{∂_q} ω = dp`.** The constant field `∂_q` is the Hamiltonian vector field of the momentum
 `p` for the canonical symplectic form of `T*ℝ`. -/
 theorem isHamiltonianVectorField_momentum :
     (symplecticForm 𝓘(ℝ) ℝ).IsHamiltonianVectorField momentum partialQ := by
   refine SmoothTwoForm.isHamiltonianVectorField_iff.2 fun z v ↦ ?_
-  rw [eval₂_symplecticForm]
+  rw [eval₂_symplecticForm, partialQ_eq]
   refine Eq.trans ?_ (mvfderiv_momentum z v).symm
   -- `ω((1, 0), (δq, δp)) = δp(1)`.
   have h (w : ℝ × (ℝ →L[ℝ] ℝ)) :
@@ -229,8 +239,12 @@ theorem not_forall_inChartAt_two_smul_symplecticForm_apply :
   rw [RoughForm.inChartAt_extChartAt_self] at h₁
   have h₂ := eval₂_two_smul_symplecticForm_partialQ_partialP z₀
   rw [SmoothBundleForm.eval₂_apply] at h₂
-  have h₃ : (2 : ℝ) = 1 :=
-    (h₂.symm.trans h₁).trans strongDualCotangentSymplecticForm_real_dq_dp
-  norm_num at h₃
+  -- The linear form takes the value `1` on `(∂_q, ∂_p) = ((1, 0), (0, 1))`.
+  have h₃ : strongDualCotangentSymplecticForm (V := ℝ) (![partialQ z₀, partialP z₀] 0)
+      (![partialQ z₀, partialP z₀] 1) = 1 := by
+    rw [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_zero, partialQ_eq,
+      partialP_eq, strongDualCotangentSymplecticForm_real_dq_dp]
+  have h₄ : (2 : ℝ) = 1 := (h₂.symm.trans h₁).trans h₃
+  norm_num at h₄
 
 end TauCeti.Examples.CotangentCanonicalForm
