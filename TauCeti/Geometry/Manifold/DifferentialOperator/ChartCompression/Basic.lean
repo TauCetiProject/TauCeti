@@ -687,6 +687,39 @@ theorem complexChartCompression_mulLeft_comp_of_eq_one {φ ψ θ : 𝓓(⟨e.tar
   simp [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hyt), e.right_inv hyt,
     hθ y (subset_tsupport _ hy)]
 
+/-- Localizing an operator `D` by cutoffs `φ` and `ψ` read on `M`, as `u ↦ φ · D (ψ u)`, turns its
+chart compression by cutoffs `φ₀` and `ψ₀` equal to `1` on the supports of `φ` and `ψ` into its
+chart compression by `φ` and `ψ`. -/
+theorem complexChartCompression_mulLeft_comp_comp_mulLeft_of_eq_one
+    {φ ψ φ₀ ψ₀ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφ₀ : ∀ y ∈ tsupport φ, φ₀ y = 1)
+    (hψ₀ : ∀ y ∈ tsupport ψ, ψ₀ y = 1)
+    (D : C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] C^∞⟮𝓘(ℝ, E), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.complexChartCompression he φ₀ ψ₀ (LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ
+        D ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1)) =
+      e.complexChartCompression he φ ψ D := by
+  -- On the input side, `ψ · ψ₀ f = ψ f` read on `M`.
+  have hin (f : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯) :
+      e.complexCutoffPullback he ψ 1 * e.complexCutoffPullback he ψ₀ f =
+        e.complexCutoffPullback he ψ f := by
+    ext p
+    by_cases hp : p ∈ e.source
+    · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hp,
+        ContMDiffMap.coe_one, Pi.one_apply]
+      by_cases h : ψ (e p) = 0
+      · simp [h]
+      · simp [hψ₀ _ (subset_tsupport _ h)]
+    · simp [complexCutoffPullback_apply_of_notMem he _ _ hp]
+  ext f y
+  simp only [complexChartCompression_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, hin,
+    ContMDiffMap.coe_mul, Pi.mul_apply]
+  by_cases hy : y ∈ e.target
+  · rw [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hy), e.right_inv hy]
+    by_cases h : φ y = 0
+    · simp [h]
+    · simp [hφ₀ y (subset_tsupport _ h)]
+  · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h),
+      image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ₀.tsupport_subset h), zero_smul, zero_smul]
+
 /-- The chart compression of the complexification of a real-linear operator `D` on the
 real-valued smooth functions on `M` is the complexification of the chart compression of `D`. -/
 theorem complexChartCompression_complexifyLinearMap (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
