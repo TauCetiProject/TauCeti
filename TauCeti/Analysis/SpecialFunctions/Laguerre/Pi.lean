@@ -22,7 +22,8 @@ Hilbert basis of `L²` for the product of Lebesgue measures on `(0, ∞)`.
 Both bases are `TauCeti.piHilbertBasis` applied to the one-variable bases of
 `Polynomial.exists_hilbertBasis_laguerreMeasure` and
 `Polynomial.exists_hilbertBasis_laguerreFunction`. The coordinatewise a.e. identifications
-transfer to the product measure by `MeasureTheory.Measure.ae_eq_pi`.
+transfer to the product measure by `TauCeti.coeFn_piHilbertBasis_of_ae_eq`, which rests on
+`MeasureTheory.Measure.ae_eq_pi`.
 
 ## Main statements
 
@@ -56,11 +57,7 @@ theorem exists_hilbertBasis_pi_laguerreMeasure (hα : ∀ i, -1 < α i) :
         ∏ i, algebraMap ℝ 𝕜 ((laguerre (α i) (k i)).eval (x i) /
           sqrt (Gamma (k i + α i + 1) / (k i).factorial)) := by
   choose b hb using fun i => exists_hilbertBasis_laguerreMeasure (𝕜 := 𝕜) (hα i)
-  refine ⟨piHilbertBasis b, fun k => ?_⟩
-  filter_upwards [coeFn_piHilbertBasis b k,
-    Measure.ae_eq_pi (μ := fun i => laguerreMeasure (α i)) fun i => hb i (k i)] with x hx hk
-  rw [hx]
-  exact Finset.prod_congr rfl fun i _ => congrFun hk i
+  exact ⟨piHilbertBasis b, fun k => coeFn_piHilbertBasis_of_ae_eq b fun i => hb i (k i)⟩
 
 /-- For a finite index type `ι` and parameters `-1 < α i`, the products over `i : ι` of the
 normalized Laguerre functions `Lₖᵢ^{(αᵢ)}(xᵢ) √(xᵢ ^ αᵢ e^{-xᵢ}) / √(Γ(kᵢ + αᵢ + 1) / kᵢ!)` form a
@@ -80,11 +77,6 @@ theorem exists_hilbertBasis_pi_laguerreFunction (hα : ∀ i, -1 < α i) :
         sqrt (Gamma (n + α i + 1) / n.factorial)) := by
     filter_upwards [hb i n, ae_restrict_mem measurableSet_Ioi] with x hx (hx₀ : 0 < x)
     rw [hx, sqrt_laguerreWeight hx₀.le, mul_assoc]
-  refine ⟨piHilbertBasis b, fun k => ?_⟩
-  filter_upwards [coeFn_piHilbertBasis b k,
-    Measure.ae_eq_pi (μ := fun _ : ι => volume.restrict (Ioi (0 : ℝ))) fun i => hb' i (k i)]
-    with x hx hk
-  rw [hx]
-  exact Finset.prod_congr rfl fun i _ => congrFun hk i
+  exact ⟨piHilbertBasis b, fun k => coeFn_piHilbertBasis_of_ae_eq b fun i => hb' i (k i)⟩
 
 end Polynomial
