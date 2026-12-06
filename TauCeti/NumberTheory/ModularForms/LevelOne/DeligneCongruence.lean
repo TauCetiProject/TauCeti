@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.NumberTheory.ModularForms.NormTrace
 public import Mathlib.NumberTheory.Padics.RingHoms
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 
@@ -29,11 +28,12 @@ valuation `-1` for `B_k`. The Eisenstein multiplier `-2k/B_k` therefore has valu
   agree over `ℚ_[p]`.
 * `TauCeti.ModularForm.map_toZMod_eisensteinQExpansionPadic`: the integral series
   reduces to `1` when the multiplier has norm less than one.
-* `ModularForm.qExpansion_mul_restrict_E`: let `f` be a modular form on a subgroup `Γ`
-  of the image of `SL(2, ℝ)`, with `Γ.HasDetPlusMinusOne`, `cuspFunction 1 f` analytic at zero,
-  and compatible rational and integral expansions `S` and `T`. For even `k ≥ 3` with multiplier
-  of `p`-adic norm less than one, multiplying `f` by the restricted level-one Eisenstein series
-  gives expansions `S * eisensteinQExpansionRat k` and `T * eisensteinQExpansionPadic k _`.
+* `ModularForm.qExpansion_mul_restrict_E_and_map_toZMod`: let `f` be a modular form on a
+  subgroup `Γ` of the image of `SL(2, ℝ)`, with `Γ.HasDetPlusMinusOne`, `cuspFunction 1 f`
+  analytic at zero, and compatible rational and integral expansions `S` and `T`. For even
+  `k ≥ 3` with multiplier of `p`-adic norm less than one, multiplying `f` by the restricted
+  level-one Eisenstein series gives expansions `S * eisensteinQExpansionRat k` and
+  `T * eisensteinQExpansionPadic k _`.
   The new integral expansion has the same reduction modulo `p` as `T`.
 
 ## References
@@ -208,9 +208,10 @@ namespace ModularForm
 variable {p : ℕ} [Fact p.Prime]
 
 open TauCeti.ModularForm in
-/-- Multiplication by a level-one Eisenstein series with trivial residue expansion raises
-the weight and preserves the reduction of any compatible integral expansion. -/
-theorem qExpansion_mul_restrict_E
+/-- Multiplication by a restricted level-one Eisenstein series gives compatible rational and
+`p`-adic integral expansions. If the multiplier has norm less than one, the integral product
+has the same reduction modulo `p` as the original expansion. -/
+theorem qExpansion_mul_restrict_E_and_map_toZMod
     {Γ : Subgroup (GL (Fin 2) ℝ)} [Γ.HasDetPlusMinusOne]
     {w : ℤ} (f : ModularForm Γ w) (hΓ : Γ ≤ (Matrix.SpecialLinearGroup.mapGL ℝ).range)
     (hf₀ : AnalyticAt ℂ (cuspFunction 1 f) 0)
@@ -225,11 +226,7 @@ theorem qExpansion_mul_restrict_E
       S'.map (Rat.castHom ℚ_[p]) = T'.map (algebraMap ℤ_[p] ℚ_[p]) ∧
       T'.map PadicInt.toZMod = T.map PadicInt.toZMod := by
   dsimp only
-  refine ⟨?_, ?_, ?_⟩
-  · have hE := ModularFormClass.analyticAt_cuspFunction_zero (E hk) one_pos
-      one_mem_strictPeriods_SL
-    rw [ModularForm.coe_mul, ModularForm.coe_restrict, UpperHalfPlane.qExpansion_mul hf₀ hE,
-      map_mul, hS, map_eisensteinQExpansionRat_eq_qExpansion_E hk he]
+  refine ⟨f.qExpansion_mul_restrict_E hΓ hf₀ hk he hS, ?_, ?_⟩
   · rw [map_mul, map_mul, hT, map_eisensteinQExpansionPadic h.le]
   · have hnorm : (padicNorm p (eisensteinMultiplier k) : ℝ) < 1 := by
       simpa only [Padic.eq_padicNorm] using h
