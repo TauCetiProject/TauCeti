@@ -184,6 +184,16 @@ theorem SobolevSection.Represents.torusOneFormTranslateL (a : ℂ ⧸ Λ)
   simp only [Diffeomorph.constVAdd_apply, vadd_eq_add] at h
   exact h
 
+/-- The translate of `w` by `a` is the Sobolev one-form represented by `x ↦ θ (a + x)`, for any
+one-form `θ` representing `w`. -/
+theorem torusOneFormTranslateL_apply_eq_iff (a : ℂ ⧸ Λ)
+    {w w' : SobolevSection A.tangentHom volume p k} {θ : ℂ ⧸ Λ → ℂ →L[ℝ] F}
+    (hθ : w.Represents θ) :
+    torusOneFormTranslateL A p k a w = w' ↔ w'.Represents fun x ↦ θ (a + x) :=
+  ⟨fun h ↦ h ▸ SobolevSection.Represents.torusOneFormTranslateL a hθ,
+    fun h ↦ SobolevSection.eq_of_ae_eq_coord (SobolevSection.Represents.torusOneFormTranslateL a hθ)
+      h⟩
+
 variable (A p k) in
 /-- Translation by `0` is the identity. -/
 @[simp]
@@ -210,6 +220,12 @@ theorem torusOneFormTranslateL_add (a b : ℂ ⧸ Λ) :
     (SobolevSection.Represents.torusOneFormTranslateL (a + b) hθ) h
 
 /-! ### Translations of `(0,1)`-forms -/
+
+/-- **Translations preserve `(0,1)`-forms.** -/
+theorem torusOneFormTranslateL_mem_zeroOneSobolevSections (a : ℂ ⧸ Λ)
+    {w : SobolevSection A.tangentHom volume p k} (hw : w ∈ zeroOneSobolevSections A volume p k) :
+    torusOneFormTranslateL A p k a w ∈ zeroOneSobolevSections A volume p k :=
+  torusOneFormCompL_mem_zeroOneSobolevSections hw
 
 variable (A p k) in
 /-- **Translation of Sobolev `(0,1)`-forms.** The pullback `θ ↦ (x ↦ θ (a + x))` along the
