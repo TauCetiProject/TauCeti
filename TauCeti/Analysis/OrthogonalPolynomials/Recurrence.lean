@@ -31,9 +31,9 @@ and `c_n` (DLMF 18.2.11); telescoping the first one gives `∑_{j ≤ n} b_j = -
 ## Main results
 
 * `recA_eq_zero_iff`: `a_n = 0` iff `p n = 0` or `p (n + 1) = 0`.
-* `IsOrthogonal.coeff_self`: the coefficient of `xⁿ` in `p n` is `k_n`.
 * `IsOrthogonal.pairing_X_mul_eq_zero`: `⟨x p_n, p_m⟩ = 0` for `m + 1 < n`.
-* `IsOrthogonal.pairing_X_mul_succ`: `⟨x p_n, p_{n+1}⟩ = a_n h_{n+1}`.
+* `IsOrthogonal.pairing_X_mul_succ`: `⟨x p_n, p_{n+1}⟩ = a_n h_{n+1}`, and
+  `IsOrthogonal.pairing_X_mul_pred`: `⟨x p_{n+1}, p_n⟩ = a_n h_{n+1}`.
 * `X_mul_eq_recurrence`: the second form of the recurrence, `x p_0 = a_0 p_1 + b_0 p_0` and
   `x p_{n+1} = a_{n+1} p_{n+2} + b_{n+1} p_{n+1} + c_{n+1} p_n`.
 * `recB_eq_coeff`: `b_n = k'_n/k_n - k'_{n+1}/k_{n+1}`.
@@ -146,18 +146,18 @@ theorem pairing_X_mul_succ (n : ℕ) :
     refine degree_sub_lt_left ?_ hX ?_
     · rw [hXdeg, degree_eq_natDegree hC, natDegree_C_mul (C_ne_zero.1 (left_ne_zero_of_mul hC)),
         hp.natDegree_eq]
-    · rw [leadingCoeff_mul, leadingCoeff_X, one_mul, leadingCoeff_mul, leadingCoeff_C, recA_def,
-        div_mul_cancel₀ _ hlc]
+    · simp [recA_def, hlc]
   have h := hp.pairing_eq_zero_of_natDegree_lt hint hdeg
-  rwa [pairing_comm, pairing_sub_left hint, pairing_C_mul_left, ← normSq_def, sub_eq_zero] at h
+  rw [pairing_comm] at h
+  simpa [pairing_sub_left hint, pairing_C_mul_left, normSq_def, sub_eq_zero] using h
+
+/-- With finite moments, `⟨x p_{n+1}, p_n⟩ = a_n h_{n+1}`, by the symmetry of multiplication by
+`x`. -/
+theorem pairing_X_mul_pred (n : ℕ) :
+    pairing μ (X * p (n + 1)) (p n) = recA p n * normSq μ p (n + 1) := by
+  rw [pairing_X_mul, pairing_comm, hp.pairing_X_mul_succ hint]
 
 end IsOrthogonal
-
-/-- The coefficient of `xⁿ` in the member `p n` of an orthogonal system is its leading
-coefficient `k_n`. -/
-theorem IsOrthogonal.coeff_self (hp : IsOrthogonal μ p) (n : ℕ) :
-    (p n).coeff n = (p n).leadingCoeff := by
-  rw [leadingCoeff, hp.natDegree_eq]
 
 /-- The recurrence in the uniform form `x p_n = a_n p_{n+1} + b_n p_n + c_n p_{n-1}`, where the
 last term vanishes for `n = 0` since `c_0 = 0`. -/
@@ -176,11 +176,14 @@ private theorem X_mul_eq (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ
   cases n with
   | zero => simp
   | succ m =>
-    rw [Finset.sum_range_succ, Finset.sum_eq_zero fun k hk => by
-      rw [hp.pairing_X_mul_eq_zero hint (by have := Finset.mem_range.1 hk; omega), zero_div,
-        C_0, zero_mul], zero_add, Nat.add_sub_cancel, recC_succ, pairing_X_mul, pairing_comm,
-      hp.pairing_X_mul_succ hint]
-    exact add_right_comm _ _ _
+    -- the members `p k` with `k + 1 < m + 1` do not contribute
+    have hlow : ∑ k ∈ Finset.range m,
+        C (pairing μ (X * p (m + 1)) (p k) / normSq μ p k) * p k = 0 :=
+      Finset.sum_eq_zero fun k hk => by
+        rw [hp.pairing_X_mul_eq_zero hint (by have := Finset.mem_range.1 hk; omega), zero_div,
+          C_0, zero_mul]
+    rw [Finset.sum_range_succ, hlow, hp.pairing_X_mul_pred hint, recC_succ, Nat.add_sub_cancel]
+    ring
 
 /-- **The three-term recurrence, second form** (DLMF 18.2.10; Schmüdgen, Proposition 5.6, for
 the orthonormal case). For an orthogonal system `p` of an orthogonality measure `μ`,
