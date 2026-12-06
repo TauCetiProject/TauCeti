@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SmoothKernel
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Inner
+import TauCeti.Geometry.Manifold.VectorBundle.Trivialization
 
 /-!
 # Finite-rank operators between vector bundles have smooth kernels
@@ -71,33 +72,6 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   {ι : Type*} {S : Finset ι} {u : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
   {w : ι → Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯}
 
-omit [T2Space M] [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] in
-/-- For a smooth Hermitian metric, the pairing `y ↦ ⟪u(y), t_y⁻¹ v⟫` of a smooth section `u` with
-a frame vector of a trivialization `t` is smooth on the base set of `t`. -/
-private theorem contMDiffOn_inner_symmL
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
-    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (t : Trivialization V (π V E))
-    [MemTrivializationAtlas t] (v : V) :
-    ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞ (fun y ↦ ⟪s y, t.symmL ℂ y v⟫_ℂ) t.baseSet := by
-  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
-  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
-  -- The frame vectors `y ↦ t_y⁻¹ c` form a smooth section over the base set.
-  have hframe (c : V) : ContMDiffOn 𝓘(ℝ, CoordinateSpace n)
-      (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, V)) ∞
-      (fun y ↦ TotalSpace.mk' V y (t.symmL ℂ y c)) t.baseSet := by
-    refine (Trivialization.contMDiffOn_section_iff t t.open_baseSet subset_rfl).2
-      ((contMDiffOn_const (c := c)).congr fun y hy ↦ ?_)
-    rw [t.symmL_apply (R := ℂ) hy, t.apply_mk_symm hy]
-  -- The complex pairing is `⟪s, t⁻¹ v⟫_ℝ - i ⟪s, t⁻¹ (i v)⟫_ℝ`.
-  have h₁ := s.contMDiff.contMDiffOn.inner_bundle (hframe v)
-  have h₂ := s.contMDiff.contMDiffOn.inner_bundle (hframe (Complex.I • v))
-  refine ((Complex.ofRealCLM.contMDiff.comp_contMDiffOn h₁).sub
-    ((contMDiffOn_const (c := Complex.I)).mul
-      (Complex.ofRealCLM.contMDiff.comp_contMDiffOn h₂))).congr fun y _ ↦ ?_
-  simp [← extendRCLike_innerₗ_eq_inner, extendRCLike_innerₗ_apply, map_smul]
-
 omit [T2Space M] in
 /-- For a smooth Hermitian metric on `E`, the kernel `K(x, y) = ∑ₖ wₖ(x) ⟪uₖ(y), ·⟫` of a
 finite-rank operator, read in trivializations `t` of `E` and `t'` of `F`, is smooth on the product
@@ -114,6 +88,17 @@ private theorem contMDiffOn_sum_smulRight_innerSL
   have hterm (k : ι) : ContMDiffOn (𝓘(ℝ, CoordinateSpace n).prod 𝓘(ℝ, CoordinateSpace n))
       𝓘(ℝ, W) ∞ (fun p : M × M ↦ ⟪u k p.2, t.symmL ℂ p.2 v⟫_ℂ •
         t'.continuousLinearMapAt ℂ p.1 (w k p.1)) (t'.baseSet ×ˢ t.baseSet) := by
+    -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
+    let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
+    have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E := hE
+    -- The pairing `y ↦ ⟪u k y, t_y⁻¹ v⟫` of `u k` with a frame vector of `t` is smooth on the base
+    -- set of `t`, since the frame vector `y ↦ t_y⁻¹ v` is a smooth section there.
+    have hu : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, ℂ) ∞
+        (fun y ↦ ⟪u k y, t.symmL ℂ y v⟫_ℂ) t.baseSet :=
+      ((u k).contMDiff.contMDiffOn.extendRCLike_innerₗ_bundle
+        ((t.contMDiffOn_section_symm subset_rfl (contMDiffOn_const (c := v))).congr
+          fun y hy ↦ by rw [t.symmL_apply (R := ℂ) hy])).congr fun y _ ↦
+        (extendRCLike_innerₗ_eq_inner _ _).symm
     -- The coordinates of `w k` in `t'` are smooth on the base set of `t'`.
     have hw : ContMDiffOn 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, W) ∞
         (fun x ↦ t'.continuousLinearMapAt ℂ x (w k x)) t'.baseSet :=
@@ -123,7 +108,7 @@ private theorem contMDiffOn_sum_smulRight_innerSL
     have h₁ : MapsTo Prod.fst (t'.baseSet ×ˢ t.baseSet) t'.baseSet := fun _ hp ↦ hp.1
     -- Multiplication of a vector by a complex scalar is a real continuous bilinear map.
     exact ((ContinuousLinearMap.lsmul ℝ ℂ : ℂ →L[ℝ] W →L[ℝ] W).contMDiff.comp_contMDiffOn
-      ((contMDiffOn_inner_symmL hE (u k) t v).comp contMDiff_snd.contMDiffOn h₂)).clm_apply
+      (hu.comp contMDiff_snd.contMDiffOn h₂)).clm_apply
       (hw.comp contMDiff_fst.contMDiffOn h₁)
   refine (contMDiffOn_finsetSum (t := S) fun k _ ↦ hterm k).congr fun p _ ↦ ?_
   simp [map_sum, map_smul]

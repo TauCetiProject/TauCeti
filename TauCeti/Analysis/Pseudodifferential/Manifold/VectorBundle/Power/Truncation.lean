@@ -31,16 +31,16 @@ approximates the identity from `H^{s m}(M; E)` to `L²(E, μ)` at the rate `Λ^{
 
 * **Finite rank.** Only finitely many eigenvalues `λₖ` are at most `Λ`, and
   `Π_Λ f = ∑_{λₖ ≤ Λ} ⟪uₖ, f⟫ uₖ` (`TauCeti.exists_finset_projection_setOf_le_apply_eq_sum`).
-* **Smooth kernels.** If the Hermitian metric of `E` is smooth, then on smooth sections `Π_Λ` is
-  an operator of order `-∞`, the integral operator with the smooth kernel
-  `∑_{λₖ ≤ Λ} uₖ(x) ⟪uₖ(y), ·⟫`
+* **Smooth kernels.** If the Hermitian metric of `E` is smooth, then on smooth sections `Π_Λ`
+  agrees in `L²` with an operator of order `-∞`
   (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_projection`). More
-  generally, so is `T Π_Λ` for every linear map `T` from `L²(E, μ)` to `L²(F, μ)` sending the
-  eigensections `uₖ` with `λₖ ≤ Λ` to smooth sections `wₖ`, with kernel
-  `∑_{λₖ ≤ Λ} wₖ(x) ⟪uₖ(y), ·⟫`
+  generally, so does `T Π_Λ` for every linear map `T` from `L²(E, μ)` to `L²(F, μ)` sending the
+  eigensections `uₖ` with `λₖ ≤ Λ` to smooth sections `wₖ`
   (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection`).
-  This is the finite-rank case of
-  `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul`.
+  The operator constructed is `s ↦ ∑_{λₖ ≤ Λ} (∫ ⟪uₖ, s⟫ dμ) • wₖ`, which has order `-∞` with
+  the smooth kernel `∑_{λₖ ≤ Λ} wₖ(x) ⟪uₖ(y), ·⟫` by
+  `TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul`;
+  the statements record only its existence.
 * **The tail estimate.** For every real `s ≥ 0` there is a constant `C`, independent of `Λ`, with
 
   `‖x - Π_Λ x‖_{L²} ≤ C Λ^{-s} ‖x‖_{H^{s m}}` for all `Λ > 0` and `x ∈ H^{s m}(M; E)`
@@ -170,10 +170,11 @@ resolvent and a nonnegative quadratic form, let `B` be a Hilbert basis of `L²(E
 the classes of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`, and let the Hermitian metric of `E` be
 smooth. Let `T : L²(E, μ) → L²(F, μ)` be a linear map sending each `uₖ` with `λₖ ≤ Λ` to the class
 of a smooth section `wₖ` of `F`. Then `T ∘ Π_Λ`, where `Π_Λ = B.projection {k | λₖ ≤ Λ}`, is given
-on smooth sections by an operator `Q` of order `-∞`: `[Q s] = T (Π_Λ [s])`. Explicitly,
-`Q s = ∑_{λₖ ≤ Λ} (∫ ⟪uₖ, s⟫ dμ) • wₖ`, the integral operator with the smooth kernel
-`∑_{λₖ ≤ Λ} wₖ(x) ⟪uₖ(y), ·⟫`; since `μ` has a positive density, `Q` is determined by the identity
-`[Q s] = T (Π_Λ [s])`. -/
+on smooth sections by an operator `Q` of order `-∞`: `[Q s] = T (Π_Λ [s])`. The statement only
+asserts that such a `Q` exists; the proof takes `Q s = ∑_{λₖ ≤ Λ} (∫ ⟪uₖ, s⟫ dμ) • wₖ`, the integral
+operator with the smooth kernel `∑_{λₖ ≤ Λ} wₖ(x) ⟪uₖ(y), ·⟫`, and applies
+`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul`.
+Uniqueness of `Q` is not formalised. -/
 theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
@@ -208,8 +209,9 @@ be a classical pseudodifferential operator of order `m ≥ 0` whose realization 
 compact resolvent and a nonnegative quadratic form, let `B` be a Hilbert basis of `L²(E, μ)`
 consisting of the classes of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`, and let the Hermitian
 metric of `E` be smooth. Then the truncation `Π_Λ = B.projection {k | λₖ ≤ Λ}` is given on smooth
-sections by an operator `Q` of order `-∞`, `[Q s] = Π_Λ [s]`. Explicitly, `Q` is the integral
-operator with the smooth kernel `∑_{λₖ ≤ Λ} uₖ(x) ⟪uₖ(y), ·⟫`. -/
+sections by an operator `Q` of order `-∞`, `[Q s] = Π_Λ [s]`. The statement only asserts that
+such a `Q` exists; the proof takes the integral operator with the smooth kernel
+`∑_{λₖ ≤ Λ} uₖ(x) ⟪uₖ(y), ·⟫`. -/
 theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_projection
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
