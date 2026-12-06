@@ -29,7 +29,7 @@ When `ind p = ind r` the parametrized intersection is one-dimensional, and its a
 source: they accumulate on configurations `(y₀, z₀)` of a trajectory of `X₀` from `p` to a critical
 point `a` with `ind p = ind a + 1`, through `y₀`, and a point `z₀` of the rigid parametrized
 intersection from `a` to `r`. For the transition maps of a family of continuations these are the
-configurations counted by `∂₁ ∘ K` in the digon identity, with the signs
+configurations counted by `K ∘ ∂₀` in the digon identity, with the signs
 `TauCeti.IsAdaptedPseudoGradient.trajectorySign` of the trajectory and
 `TauCeti.IsAdaptedPseudoGradient.parametrizedPairSign` of the point. This file computes the
 orientation of the arcs near such a configuration, through the limit of their comparison maps.
