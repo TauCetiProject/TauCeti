@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.DeRham.MappingTorus.TimeClass
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Homology
-import TauCeti.AlgebraicTopology.Singular.MappingTorus.Wang
 
 /-!
 # Torsion labels of the closed orbits of a mapping torus
@@ -17,12 +16,11 @@ classes of the closed orbits of the suspension flow of `Y_φ` live in `H₁(Y_φ
 has torsion. This file describes `H₁(Y_φ; ℤ)` through the monodromy, keeping its torsion, and
 reads off the class of each closed orbit from a label in the coinvariants of the monodromy.
 
-**The coinvariants of the monodromy.** By the Wang sequence, the kernel of the map
-`H_m(M; k) → H_m(Y_φ; k)` induced by the inclusion of the fibre is the image of `1 - φ_*`
-(`TauCeti.SmoothMappingTorus.ker_singularHomologyMap_fiberInclusion`). So the inclusion of the fibre
-induces an injective map from the coinvariants `H_m(M; k) ⧸ (1 - φ_*)` of the monodromy
+**The coinvariants of the monodromy.** By the Wang sequence, the inclusion of the fibre induces an
+injective map `ι` from the coinvariants `H_m(M; k) ⧸ (1 - φ_*)` of the monodromy to `H_m(Y_φ; k)`
 (`TauCeti.SmoothMappingTorus.fiberCoinvariantsMap`,
-`TauCeti.SmoothMappingTorus.fiberCoinvariantsMap_injective`).
+`TauCeti.SmoothMappingTorus.fiberCoinvariantsMap_injective`, in
+`TauCeti.Geometry.Manifold.DeRham.MappingTorus.TimeClass`).
 
 **Torsion labels.** Let `M` be path-connected and let `x₀` be a fixed point of `φ`. For a point `x`
 of period `d`, choose a path `q` from `x₀` to `x`; then `q' = φ^[d] ∘ q` is another one. The
@@ -60,8 +58,6 @@ linear map of a torus the coinvariants are `ℤⁱ ⧸ (1 - A) ℤⁱ`, computed
 
 ## Main definitions
 
-* `TauCeti.SmoothMappingTorus.fiberCoinvariantsMap`: the map `H_m(M; k) ⧸ (1 - φ_*) → H_m(Y_φ; k)`
-  induced by the inclusion of the fibre.
 * `TauCeti.SmoothMappingTorus.torsionLabel`: the torsion label `τ_d(x)` of a point of period `d`,
   relative to a fixed point `x₀`.
 * `TauCeti.SmoothMappingTorus.coinvariantsPeriodClassHom`,
@@ -70,10 +66,6 @@ linear map of a torus the coinvariants are `ℤⁱ ⧸ (1 - A) ℤⁱ`, computed
 
 ## Main results
 
-* `TauCeti.SmoothMappingTorus.ker_singularHomologyMap_fiberInclusion`: the kernel of the inclusion
-  of the fibre on homology is the image of `1 - φ_*`.
-* `TauCeti.SmoothMappingTorus.fiberCoinvariantsMap_injective`: the coinvariants of the monodromy
-  inject into the homology of the mapping torus.
 * `TauCeti.SmoothMappingTorus.torsionLabel_eq_mk`: the torsion label is computed by any path from
   `x₀` to `x`.
 * `TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_nsmul_sub_fiberCoinvariantsMap`:
@@ -99,76 +91,6 @@ open TauCeti.HurewiczOne
 open scoped Manifold ContDiff
 
 namespace TauCeti.SmoothMappingTorus
-
-/-! ### The coinvariants of the monodromy -/
-
-section FiberInclusion
-
-variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω}
-  (φ : M ≃ₘ^n⟮I, I⟯ M) (k : Type) [CommRing k] (m : ℕ)
-
-/-- `1 - φ_*⁻¹` and `1 - φ_*` have the same image, since `1 - φ_*⁻¹ = -(1 - φ_*) φ_*⁻¹`. -/
-private theorem range_id_sub_singularHomologyMap_symm :
-    LinearMap.range (LinearMap.id -
-        ContinuousMap.singularHomologyMap k m φ.toHomeomorph.symm.toContinuousMap) =
-      LinearMap.range
-        (LinearMap.id - ContinuousMap.singularHomologyMap k m φ.toHomeomorph.toContinuousMap) := by
-  set f := ContinuousMap.singularHomologyMap k m φ.toHomeomorph.toContinuousMap
-  set g := ContinuousMap.singularHomologyMap k m φ.toHomeomorph.symm.toContinuousMap
-  have hgf (z) : g (f z) = z := φ.toHomeomorph.singularHomologyMap_symm_apply_apply z
-  have hfg (z) : f (g z) = z := φ.toHomeomorph.singularHomologyMap_apply_symm_apply z
-  apply le_antisymm
-  · rintro _ ⟨z, rfl⟩
-    exact ⟨-g z, by simp [hfg, neg_add_eq_sub]⟩
-  · rintro _ ⟨z, rfl⟩
-    exact ⟨-f z, by simp [hgf, neg_add_eq_sub]⟩
-
-/-- **The kernel of the inclusion of the fibre.** By the Wang sequence, the kernel of the map
-`H_m(M; k) → H_m(Y_φ; k)` induced by the inclusion of the fibre is the image of `1 - φ_*`. -/
-theorem ker_singularHomologyMap_fiberInclusion :
-    LinearMap.ker (ContinuousMap.singularHomologyMap k m (fiberInclusion φ)) =
-      LinearMap.range
-        (LinearMap.id - ContinuousMap.singularHomologyMap k m ⟨φ, φ.continuous⟩) := by
-  set e := homeomorphMappingTorus φ
-  have hinj : Function.Injective (ContinuousMap.singularHomologyMap k m ⟨e, e.continuous⟩) :=
-    Function.LeftInverse.injective e.singularHomologyMap_symm_apply_apply
-  -- through `Y_φ ≃ₜ T_(φ⁻¹)`, the inclusion of the fibre is the fibre inclusion of `T_(φ⁻¹)`
-  have hker : LinearMap.ker (ContinuousMap.singularHomologyMap k m (fiberInclusion φ)) =
-      LinearMap.ker (HomologicalComplex.homologyMap
-        (MappingTorus.fibreInclusionChainMap φ.toHomeomorph.symm (ModuleCat.of k k)) m).hom := by
-    ext z
-    rw [LinearMap.mem_ker, LinearMap.mem_ker,
-      ← singularHomologyMap_homeomorphMappingTorus_fiberInclusion φ k m z,
-      ← map_zero (ContinuousMap.singularHomologyMap k m ⟨e, e.continuous⟩), hinj.eq_iff]
-  rw [hker, MappingTorus.ker_homologyMap_fibreInclusionChainMap, MappingTorus.monodromyChainMap_def]
-  -- `ContinuousMap.singularHomologyMap` is by definition (an `abbrev`) the homology map of the
-  -- singular chain functor, so this is the comparison of the images of `1 - φ_*⁻¹` and `1 - φ_*`.
-  exact range_id_sub_singularHomologyMap_symm φ k m
-
-/-- The map from the coinvariants `H_m(M; k) ⧸ (1 - φ_*)` of the monodromy to `H_m(Y_φ; k)`
-induced by the inclusion of the fibre. It is well defined because the inclusion of the fibre is
-homotopic to its composite with `φ`, and it is injective
-(`TauCeti.SmoothMappingTorus.fiberCoinvariantsMap_injective`). -/
-def fiberCoinvariantsMap :
-    (((singularChains k).obj (TopCat.of M)).homology m ⧸ LinearMap.range
-        (LinearMap.id - ContinuousMap.singularHomologyMap k m ⟨φ, φ.continuous⟩)) →ₗ[k]
-      ((singularChains k).obj (TopCat.of (SmoothMappingTorus φ))).homology m :=
-  Submodule.liftQ _ (ContinuousMap.singularHomologyMap k m (fiberInclusion φ))
-    (ker_singularHomologyMap_fiberInclusion φ k m).ge
-
-@[simp]
-theorem fiberCoinvariantsMap_mk (z : ((singularChains k).obj (TopCat.of M)).homology m) :
-    fiberCoinvariantsMap φ k m (Submodule.Quotient.mk z) =
-      ContinuousMap.singularHomologyMap k m (fiberInclusion φ) z :=
-  (rfl)
-
-/-- **The coinvariants of the monodromy inject into the homology of the mapping torus.** -/
-theorem fiberCoinvariantsMap_injective : Function.Injective (fiberCoinvariantsMap φ k m) := by
-  rw [← LinearMap.ker_eq_bot, fiberCoinvariantsMap]
-  exact Submodule.ker_liftQ_eq_bot' _ _ (ker_singularHomologyMap_fiberInclusion φ k m).symm
-
-end FiberInclusion
 
 /-! ### Torsion labels -/
 
@@ -251,7 +173,7 @@ class of the closed orbit of period `1` through `x₀` and `ι` is induced by th
 fibre (`TauCeti.SmoothMappingTorus.fiberCoinvariantsMap`). It sends the torsion label and the period
 of a periodic point to the class of its closed orbit
 (`TauCeti.SmoothMappingTorus.closedOrbitHomologyClass_eq_coinvariantsPeriodClassHom`), and it is an
-isomorphism when `M` is path-connected
+isomorphism for a smooth `φ` of a finite-dimensional path-connected manifold
 (`TauCeti.SmoothMappingTorus.coinvariantsPeriodClassEquiv`). -/
 def coinvariantsPeriodClassHom (hx₀ : Function.IsFixedPt φ x₀) :
     (((singularChains ℤ).obj (TopCat.of M)).homology 1 ⧸ LinearMap.range
@@ -286,16 +208,6 @@ section PeriodClass
 variable {E H M : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
   [IsManifold I ∞ M] [T2Space M] [LocallyCompactSpace M] {φ : M ≃ₘ⟮I, I⟯ M} {x₀ : M}
-
-/-- The classes of `H₁(Y_φ; ℤ)` coming from the coinvariants of the monodromy through the
-inclusion of the fibre have integral time period `0`. -/
-@[simp]
-theorem intTimePeriodHom_fiberCoinvariantsMap
-    (c : ((singularChains ℤ).obj (TopCat.of M)).homology 1 ⧸ LinearMap.range
-      (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩)) :
-    intTimePeriodHom φ (fiberCoinvariantsMap φ ℤ 1 c) = 0 := by
-  induction c using Submodule.Quotient.induction_on with
-  | H z => rw [fiberCoinvariantsMap_mk, intTimePeriodHom_singularHomologyMap_fiberInclusion]
 
 /-- The class of a torsion label `c` and a period `n` has integral time period `n`. -/
 @[simp]

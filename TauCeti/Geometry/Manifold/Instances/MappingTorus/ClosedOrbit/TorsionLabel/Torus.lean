@@ -181,24 +181,20 @@ theorem singularHomologyMap_torusFirstHomologyEquiv_symm (hφ : ⇑φ = fun y �
   exact this.symm
 
 /-- Under `H₁(ι → AddCircle p; ℤ) = ℤⁱ`, the image of `1 - φ_*` is `(1 - A) ℤⁱ`. -/
-theorem torusFirstHomologyEquiv_symm_mem_range_iff (hφ : ⇑φ = fun y ↦ A • y) (v : ι → ℤ) :
-    (torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ (Fact.out : 0 < p).ne').symm v ∈
-        LinearMap.range
-          (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩) ↔
-      v ∈ LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin := by
+theorem map_range_torusFirstHomologyEquiv_symm (hφ : ⇑φ = fun y ↦ A • y) :
+    (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).map
+        (torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ (Fact.out : 0 < p).ne').symm.toLinearMap =
+      LinearMap.range (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩) := by
   set e := torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ (Fact.out : 0 < p).ne'
-  have hsub (u : ι → ℤ) : (LinearMap.id -
-      ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩ : _ →ₗ[ℤ] _) (e.symm u) =
-        e.symm ((1 - (A : Matrix ι ι ℤ)).mulVecLin u) := by
-    rw [LinearMap.sub_apply, LinearMap.id_apply,
-      singularHomologyMap_torusFirstHomologyEquiv_symm hφ, Matrix.mulVecLin_apply,
-      Matrix.sub_mulVec, Matrix.one_mulVec, map_sub]
-  constructor
-  · rintro ⟨z, hz⟩
-    refine ⟨e z, e.symm.injective ?_⟩
-    rw [← hsub, LinearEquiv.symm_apply_apply, hz]
-  · rintro ⟨u, rfl⟩
-    exact ⟨e.symm u, hsub u⟩
+  -- `1 - φ_*` is `1 - A` read through `e`
+  have hsub : e.symm.toLinearMap ∘ₗ (1 - (A : Matrix ι ι ℤ)).mulVecLin =
+      (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩) ∘ₗ
+        e.symm.toLinearMap := by
+    refine LinearMap.ext fun u ↦ ?_
+    rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply,
+      LinearEquiv.coe_toLinearMap, singularHomologyMap_torusFirstHomologyEquiv_symm hφ,
+      Matrix.mulVecLin_apply, Matrix.sub_mulVec, Matrix.one_mulVec, map_sub]
+  rw [← LinearMap.range_comp, hsub, LinearMap.range_comp_of_range_eq_top _ e.symm.range]
 
 variable (φ) in
 /-- **The cokernel of `1 - A` is the coinvariants of the monodromy.** For `φ(x) = A • x`, the
@@ -208,29 +204,22 @@ def cokernelCoinvariantsEquiv (hφ : ⇑φ = fun y ↦ A • y) :
     (ι → ℤ) ⧸ (LinearMap.range (1 - (A : Matrix ι ι ℤ)).mulVecLin).toAddSubgroup ≃+
       ((singularChains ℤ).obj (TopCat.of (ι → AddCircle p))).homology 1 ⧸ LinearMap.range
         (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩) :=
-  AddEquiv.ofBijective
-    (QuotientAddGroup.lift _ ((Submodule.mkQ _).toAddMonoidHom.comp
-      (torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ (Fact.out : 0 < p).ne').symm.toAddMonoidHom)
-      fun v hv ↦ by
-        simpa [Submodule.Quotient.mk_eq_zero, torusFirstHomologyEquiv_symm_mem_range_iff hφ]
-          using hv)
-    ⟨by
-      rw [injective_iff_map_eq_zero]
-      intro c hc
-      induction c using QuotientAddGroup.induction_on with | H v => ?_
-      simpa [Submodule.Quotient.mk_eq_zero, torusFirstHomologyEquiv_symm_mem_range_iff hφ]
-        using hc,
-    by
-      intro c
-      induction c using Submodule.Quotient.induction_on with | H z => ?_
-      exact ⟨QuotientAddGroup.mk
-        (torusFirstHomologyEquiv (fun _ : ι ↦ p) (fun _ ↦ (Fact.out : 0 < p).ne') z), by simp⟩⟩
+  QuotientAddGroup.congr _ _
+    (torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ (Fact.out : 0 < p).ne').symm.toAddEquiv
+    (by rw [← map_range_torusFirstHomologyEquiv_symm hφ, Submodule.map_toAddSubgroup]; rfl)
 
 @[simp]
 theorem cokernelCoinvariantsEquiv_mk (hφ : ⇑φ = fun y ↦ A • y) (v : ι → ℤ) :
     cokernelCoinvariantsEquiv φ hφ (QuotientAddGroup.mk v) = Submodule.Quotient.mk
       ((torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ (Fact.out : 0 < p).ne').symm v) :=
-  (rfl)
+  QuotientAddGroup.congr_mk _ _ _ _ v
+
+@[simp]
+theorem cokernelCoinvariantsEquiv_symm_mk (hφ : ⇑φ = fun y ↦ A • y)
+    (z : ((singularChains ℤ).obj (TopCat.of (ι → AddCircle p))).homology 1) :
+    (cokernelCoinvariantsEquiv φ hφ).symm (Submodule.Quotient.mk z) = QuotientAddGroup.mk
+      (torusFirstHomologyEquiv (fun _ : ι ↦ p) (fun _ ↦ (Fact.out : 0 < p).ne') z) := by
+  rw [AddEquiv.symm_apply_eq, cokernelCoinvariantsEquiv_mk, LinearEquiv.symm_apply_apply]
 
 variable (φ) in
 /-- The map from `ℤⁱ ⧸ (1 - A) ℤⁱ` to the first homology of the mapping torus of `x ↦ A • x`
@@ -264,14 +253,14 @@ theorem fiberCokernelHom_injective (hφ : ⇑φ = fun y ↦ A • y) :
     Function.Injective (fiberCokernelHom φ hφ) :=
   (fiberCoinvariantsMap_injective φ ℤ 1).comp (cokernelCoinvariantsEquiv φ hφ).injective
 
-/-- Every iterate of `φ(x) = A • x` fixes `0`. -/
-theorem isPeriodicPt_zero_of_coe_eq_smul (hφ : ⇑φ = fun y ↦ A • y) (m : ℕ) :
-    Function.IsPeriodicPt φ m 0 :=
-  hφ ▸ AddCircle.isPeriodicPt_generalLinearGroup_smul_zero p A m
-
 /-- `φ(x) = A • x` fixes `0`. -/
 theorem isFixedPt_zero_of_coe_eq_smul (hφ : ⇑φ = fun y ↦ A • y) : Function.IsFixedPt φ 0 := by
   simp [Function.IsFixedPt, hφ]
+
+/-- Every iterate of `φ(x) = A • x` fixes `0`. -/
+theorem isPeriodicPt_zero_of_coe_eq_smul (hφ : ⇑φ = fun y ↦ A • y) (m : ℕ) :
+    Function.IsPeriodicPt φ m 0 :=
+  (isFixedPt_zero_of_coe_eq_smul hφ).isPeriodicPt m
 
 /-- **The torsion label is the class of the closed orbit relative to the orbit through `0`.** For
 a point `x` of period `d` of `x ↦ A • x`, the class of its closed orbit minus that of the closed
