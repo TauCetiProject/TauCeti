@@ -170,6 +170,12 @@ theorem endGluedStabilizer_apply (ι₁ : S₁ →L[ℝ] Lp W 2 (volume.restrict
     Φ.endGluedStabilizer ι₁ ι₂ R σ = ι₁ σ.1 + Φ.lpEquiv (translateLp (-(2 * R)) (ι₂ σ.2)) :=
   (rfl)
 
+/-- The glued stabilizer of the zero stabilizers is zero. -/
+theorem endGluedStabilizer_zero (R : ℝ) :
+    Φ.endGluedStabilizer (0 : S₁ →L[ℝ] Lp W 2 (volume.restrict U))
+      (0 : S₂ →L[ℝ] Lp W 2 stripMeasure) R = 0 :=
+  ContinuousLinearMap.ext fun σ ↦ by simp
+
 end Stabilizer
 
 /-! ### The pieces of the spliced inverse -/

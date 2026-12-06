@@ -295,30 +295,20 @@ private theorem bijective_projKerOfRightInverse_endPreglue_of_bijective (q : Pun
   -- An element `(ξ, ())` lies in a stabilized kernel exactly when `ξ` lies in the kernel, so the
   -- stabilized gluing map is a bijection exactly when the map of the statement is.
   refine ⟨fun k k' hkk' ↦ ?_, fun ⟨η, hη⟩ ↦ ?_⟩
-  · have h := @hG.1 (⟨((k.1 : _), ()), by simp [LinearMap.mem_ker]⟩,
-        ⟨((k.2 : _), ()), by simp [LinearMap.mem_ker]⟩)
-      (⟨((k'.1 : _), ()), by simp [LinearMap.mem_ker]⟩,
-        ⟨((k'.2 : _), ()), by simp [LinearMap.mem_ker]⟩)
+  · have h := @hG.1 (⟨((k.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.1.property⟩,
+        ⟨((k.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k.2.property⟩)
+      (⟨((k'.1 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k'.1.property⟩,
+        ⟨((k'.2 : _), ()), ContinuousLinearMap.mem_ker_coprod_zero_iff.2 k'.2.property⟩)
       (Subtype.ext (Prod.ext ((hcoe _ _ _ _).trans ((congrArg Subtype.val hkk').trans
         (hcoe _ _ _ _).symm)) (Subsingleton.elim _ _)))
     exact Prod.ext (Subtype.ext (congrArg (fun w ↦ w.1.val.1) h))
       (Subtype.ext (congrArg (fun w ↦ w.2.val.1) h))
-  · obtain ⟨⟨a₁, a₂⟩, ha⟩ := hG.2 ⟨(η, ((), ())), by
-      simpa [LinearMap.mem_ker] using hη⟩
-    have h₁ : (a₁ : _ × Unit).1 ∈
-        ((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
-        (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).ker := by
-      simpa [LinearMap.mem_ker] using a₁.property
-    have h₂ : (a₂ : _ × Unit).1 ∈
-        ((jetOperator 2 stripMeasure N).comp (CylinderSobolev.H1 V).subtypeL).ker := by
-      simpa [LinearMap.mem_ker] using a₂.property
-    refine ⟨(⟨_, h₁⟩, ⟨_, h₂⟩), Subtype.ext ?_⟩
-    have ha₁ : (⟨((a₁ : _ × Unit).1, ()), by simpa [LinearMap.mem_ker] using h₁⟩ : type_of% a₁) =
-        a₁ := Subtype.ext (Prod.ext rfl (Subsingleton.elim _ _))
-    have ha₂ : (⟨((a₂ : _ × Unit).1, ()), by simpa [LinearMap.mem_ker] using h₂⟩ : type_of% a₂) =
-        a₂ := Subtype.ext (Prod.ext rfl (Subsingleton.elim _ _))
-    rw [← hcoe _ _ (by simpa [LinearMap.mem_ker] using h₁) (by simpa [LinearMap.mem_ker] using h₂),
-      ha₁, ha₂, ha]
+  · obtain ⟨⟨⟨⟨a₁, ⟨⟩⟩, ha₁⟩, ⟨⟨a₂, ⟨⟩⟩, ha₂⟩⟩, ha⟩ := hG.2 ⟨(η, ((), ())), by
+      rw [ConformalBandChart.endGluedStabilizer_zero]
+      exact ContinuousLinearMap.mem_ker_coprod_zero_iff.2 hη⟩
+    exact ⟨(⟨a₁, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₁⟩,
+        ⟨a₂, ContinuousLinearMap.mem_ker_coprod_zero_iff.1 ha₂⟩),
+      Subtype.ext ((hcoe _ _ ha₁ ha₂).symm.trans (congrArg (fun w ↦ w.val.1) ha))⟩
 
 /-- **The gluing isomorphism of the kernels at an end, without stabilizers.** Let `D` and `D_N` be
 as in `TauCeti.Floer.exists_forall_ge_forall_endGluingKerMap_bijective`, onto with right inverses
