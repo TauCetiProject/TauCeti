@@ -30,7 +30,8 @@ injective on finitely supported exponent tuples. Multiplying `m ≠ 0` by a prim
 does not divide `m` (`Nat.Prime.factorization_pow_mul_of_not_dvd`), and `a * p` has `p`-exponent
 one more than `a` (`Nat.Prime.factorization_mul_self_apply`). A product `∏ p ∈ s, p ^ e p` over a
 finite set of primes has exponent `e q` at `q ∈ s` and `0` elsewhere
-(`Nat.factorization_prod_pow_apply`).
+(`Nat.factorization_prod_pow_apply`), and the product of a multiset of primes has `p`-exponent
+equal to the multiplicity of `p` (`Nat.factorization_multiset_prod_of_forall_prime`).
 
 Conversely, a nonzero `n` is coprime to `q` once no prime factor of `n` divides `q`. Thus, for a
 set `S`, the nonzero `n` all of whose prime factors lie in `S` (the `S`-factored numbers) are all
@@ -174,6 +175,16 @@ theorem factorization_prod_pow_apply {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime
   rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, Finset.sum_apply',
     Finset.sum_congr rfl fun p hp ↦ by rw [(hs p hp).factorization_pow, Finsupp.single_apply],
     Finset.sum_ite_eq']
+
+/-- A product of a multiset of primes has `p`-exponent equal to the multiplicity of `p` in the
+multiset. -/
+theorem factorization_multiset_prod_of_forall_prime {S : Multiset ℕ} (hS : ∀ q ∈ S, q.Prime)
+    (p : ℕ) : S.prod.factorization p = S.count p := by
+  rw [Finset.prod_multiset_count, factorization_prod_pow_apply
+    fun q hq ↦ hS q (Multiset.mem_toFinset.1 hq)]
+  split_ifs with hp
+  · rfl
+  · exact (Multiset.count_eq_zero.2 (mt Multiset.mem_toFinset.2 hp)).symm
 
 end Nat
 

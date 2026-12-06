@@ -13,9 +13,11 @@ public import TauCeti.NumberTheory.FactorialFactorization.Balance
 public import TauCeti.NumberTheory.FactorialFactorization.Basic
 public import TauCeti.NumberTheory.FactorialFactorization.Score
 import Mathlib.Algebra.BigOperators.Intervals
+import Mathlib.Analysis.SpecialFunctions.Log.Base
 import Mathlib.Analysis.SpecialFunctions.Log.Sum
-import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import Mathlib.Data.Nat.Choose.Factorization
+import TauCeti.Algebra.Order.BigOperators.Sum.Union
+import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
 import TauCeti.Data.Nat.Interval
 import TauCeti.NumberTheory.Chebyshev.PowerTail
 
@@ -23,9 +25,9 @@ import TauCeti.NumberTheory.Chebyshev.PowerTail
 # Asymptotics for bounded factorial factorizations and Erdős problem 392
 
 This file constructs the initial smooth approximate factorization
-`Nat.initialFactorization n M L` of `n!`, consisting of `M` copies of each `(n / L)`-smooth
-integer in `[n - n / M, n)`, bounds its prime-exponent balances and waste-and-score penalty,
-and deduces the two asymptotics for `Nat.factorialFactorCount`:
+`Nat.factorialFactorizationInitial n M L` of `n!`, consisting of `M` copies of each
+`(n / L)`-smooth integer in `[n - n / M, n)`, bounds its prime-exponent balances and
+waste-and-score penalty, and deduces the two asymptotics for `Nat.factorialFactorCount`:
 * `Nat.factorialFactorCount_self_sub_isLittleO`:
   `factorialFactorCount n n = n - n / log n + o(n / log n)`;
 * `Nat.factorialFactorCount_sq_sub_isLittleO` (Erdős problem 392):
@@ -50,62 +52,66 @@ namespace Nat
 /-! ### Initial smooth factorization -/
 
 /-- The `(n / L)`-smooth integers in `[n - n / M, n)`. -/
-def initialSmoothSet (n M L : ℕ) : Finset ℕ :=
+def factorialFactorizationInitialSmoothSet (n M L : ℕ) : Finset ℕ :=
   (Finset.Ico (n - n / M) n).filter (· ∈ Nat.smoothNumbers (n / L))
 
-/-- Defining formula for `Nat.initialSmoothSet`. -/
-theorem initialSmoothSet_def (n M L : ℕ) :
-    initialSmoothSet n M L =
+/-- Defining formula for `Nat.factorialFactorizationInitialSmoothSet`. -/
+theorem factorialFactorizationInitialSmoothSet_def (n M L : ℕ) :
+    factorialFactorizationInitialSmoothSet n M L =
       (Finset.Ico (n - n / M) n).filter (· ∈ Nat.smoothNumbers (n / L)) := (rfl)
 
-/-- Membership criterion for `Nat.initialSmoothSet`. -/
-theorem mem_initialSmoothSet {n M L a : ℕ} :
-    a ∈ initialSmoothSet n M L ↔ n - n / M ≤ a ∧ a < n ∧ a ∈ Nat.smoothNumbers (n / L) := by
-  simp [initialSmoothSet_def, and_assoc]
+/-- Membership criterion for `Nat.factorialFactorizationInitialSmoothSet`. -/
+@[simp]
+theorem mem_factorialFactorizationInitialSmoothSet {n M L a : ℕ} :
+    a ∈ factorialFactorizationInitialSmoothSet n M L ↔
+      n - n / M ≤ a ∧ a < n ∧ a ∈ Nat.smoothNumbers (n / L) := by
+  simp [factorialFactorizationInitialSmoothSet_def, and_assoc]
 
 /-- The initial approximate factorization `A₀` of `n!`, consisting of `M` copies of each
 `(n / L)`-smooth integer in `[n - n / M, n)`. -/
-def initialFactorization (n M L : ℕ) : Multiset ℕ :=
-  M • (initialSmoothSet n M L).val
+def factorialFactorizationInitial (n M L : ℕ) : Multiset ℕ :=
+  M • (factorialFactorizationInitialSmoothSet n M L).val
 
-/-- Defining formula for `Nat.initialFactorization`. -/
-theorem initialFactorization_def (n M L : ℕ) :
-    initialFactorization n M L = M • (initialSmoothSet n M L).val := (rfl)
+/-- Defining formula for `Nat.factorialFactorizationInitial`. -/
+theorem factorialFactorizationInitial_def (n M L : ℕ) :
+    factorialFactorizationInitial n M L =
+      M • (factorialFactorizationInitialSmoothSet n M L).val := (rfl)
 
-/-- Every element of `Nat.initialFactorization n M L` lies in `[1, n]`. -/
-theorem mem_initialFactorization_bounds (n M L : ℕ) :
-    ∀ a ∈ initialFactorization n M L, 1 ≤ a ∧ a ≤ n := by
+/-- Every element of `Nat.factorialFactorizationInitial n M L` lies in `[1, n]`. -/
+theorem mem_factorialFactorizationInitial_bounds (n M L : ℕ) :
+    ∀ a ∈ factorialFactorizationInitial n M L, 1 ≤ a ∧ a ≤ n := by
   intro a ha
-  rw [initialFactorization_def, Multiset.mem_nsmul] at ha
-  have ha' := mem_initialSmoothSet.1 ha.2
+  rw [factorialFactorizationInitial_def, Multiset.mem_nsmul] at ha
+  have ha' := mem_factorialFactorizationInitialSmoothSet.1 ha.2
   exact ⟨Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_smoothNumbers ha'.2.2), ha'.2.1.le⟩
 
-/-- The cardinality of `Nat.initialFactorization n M L` is at most `n`. -/
-theorem card_initialFactorization_le (n M L : ℕ) :
-    (initialFactorization n M L).card ≤ n := by
-  rw [initialFactorization_def, Multiset.card_nsmul, Finset.card_val]
+/-- The cardinality of `Nat.factorialFactorizationInitial n M L` is at most `n`. -/
+theorem card_factorialFactorizationInitial_le (n M L : ℕ) :
+    (factorialFactorizationInitial n M L).card ≤ n := by
+  rw [factorialFactorizationInitial_def, Multiset.card_nsmul, Finset.card_val]
   calc
-    M * #(initialSmoothSet n M L) ≤ M * #(Finset.Ico (n - n / M) n) :=
-      Nat.mul_le_mul_left M (Finset.card_le_card (Finset.filter_subset _ _))
+    M * #(factorialFactorizationInitialSmoothSet n M L)
+      ≤ M * #(Finset.Ico (n - n / M) n) :=
+        Nat.mul_le_mul_left M (Finset.card_le_card (Finset.filter_subset _ _))
     _ = M * (n - (n - n / M)) := by rw [Nat.card_Ico]
     _ = M * (n / M) := by rw [Nat.sub_sub_self (Nat.div_le_self n M)]
     _ ≤ n := Nat.mul_div_le n M
 
-/-- For `2 ≤ M`, the waste of `Nat.initialFactorization n M L` is at most
+private lemma one_sub_inv_pos {M : ℕ} (hM : 2 ≤ M) : 0 < 1 - 1 / (M : ℝ) :=
+  sub_pos.2 ((div_lt_one (by positivity)).2 (by exact_mod_cast (by omega : 1 < M)))
+
+/-- For `2 ≤ M`, the waste of `Nat.factorialFactorizationInitial n M L` is at most
 `n * log (1 / (1 - 1 / M))`. -/
-theorem factorialFactorizationWaste_initialFactorization_le {n M L : ℕ} (hM : 2 ≤ M) :
-    factorialFactorizationWaste n (initialFactorization n M L) ≤
+theorem factorialFactorizationWaste_factorialFactorizationInitial_le {n M L : ℕ} (hM : 2 ≤ M) :
+    factorialFactorizationWaste n (factorialFactorizationInitial n M L) ≤
       n * Real.log (1 / (1 - 1 / (M : ℝ))) := by
   have hM0 : (0 : ℝ) < M := by positivity
-  have h1M : 0 < 1 - 1 / (M : ℝ) := by
-    have : (1 : ℝ) / M ≤ 1 / 2 :=
-      _root_.div_le_div_of_nonneg_left zero_le_one (by norm_num) (by exact_mod_cast hM)
-    linarith
+  have h1M : 0 < 1 - 1 / (M : ℝ) := one_sub_inv_pos hM
   have hlog0 : 0 ≤ Real.log (1 / (1 - 1 / (M : ℝ))) :=
     Real.log_nonneg ((one_le_div h1M).2 (by linarith [_root_.div_pos zero_lt_one hM0]))
-  have hterm (a : ℕ) (ha : a ∈ initialSmoothSet n M L) :
+  have hterm (a : ℕ) (ha : a ∈ factorialFactorizationInitialSmoothSet n M L) :
       Real.log ((n : ℝ) / (a : ℝ)) ≤ Real.log (1 / (1 - 1 / (M : ℝ))) := by
-    have ha_mem := mem_initialSmoothSet.1 ha
+    have ha_mem := mem_factorialFactorizationInitialSmoothSet.1 ha
     have ha1 : 1 ≤ a := Nat.pos_of_ne_zero (Nat.ne_zero_of_mem_smoothNumbers ha_mem.2.2)
     have ha_pos : (0 : ℝ) < a := by exact_mod_cast ha1
     have hn_pos : (0 : ℝ) < n := by exact_mod_cast (ha1.trans ha_mem.2.1.le)
@@ -118,45 +124,24 @@ theorem factorialFactorizationWaste_initialFactorization_le {n M L : ℕ} (hM : 
     have ha_ge : (n : ℝ) * (1 - 1 / (M : ℝ)) ≤ a := hsub.trans (by exact_mod_cast ha_mem.1)
     rw [div_le_div_iff₀ ha_pos h1M, one_mul]
     exact ha_ge
-  have hsum : ((initialSmoothSet n M L).val.map
-      (fun a : ℕ ↦ Real.log ((n : ℝ) / (a : ℝ)))).sum =
-      ∑ a ∈ initialSmoothSet n M L, Real.log ((n : ℝ) / (a : ℝ)) := rfl
-  rw [initialFactorization_def, factorialFactorizationWaste_nsmul, factorialFactorizationWaste_def,
-    hsum]
+  rw [factorialFactorizationInitial_def, factorialFactorizationWaste_nsmul,
+    factorialFactorizationWaste_def, ← Finset.sum_eq_multiset_sum]
   calc
-    (M : ℝ) * ∑ a ∈ initialSmoothSet n M L, Real.log ((n : ℝ) / (a : ℝ))
-      ≤ (M : ℝ) * ∑ _ ∈ initialSmoothSet n M L, Real.log (1 / (1 - 1 / (M : ℝ))) :=
+    (M : ℝ) * ∑ a ∈ factorialFactorizationInitialSmoothSet n M L, Real.log ((n : ℝ) / (a : ℝ))
+      ≤ (M : ℝ) * ∑ _ ∈ factorialFactorizationInitialSmoothSet n M L,
+          Real.log (1 / (1 - 1 / (M : ℝ))) :=
         mul_le_mul_of_nonneg_left (Finset.sum_le_sum hterm) hM0.le
-    _ = ((initialFactorization n M L).card : ℝ) * Real.log (1 / (1 - 1 / (M : ℝ))) := by
-        rw [Finset.sum_const, nsmul_eq_mul, initialFactorization_def, Multiset.card_nsmul,
-          Finset.card_val, Nat.cast_mul]; ring
+    _ = ((factorialFactorizationInitial n M L).card : ℝ) *
+          Real.log (1 / (1 - 1 / (M : ℝ))) := by
+        rw [Finset.sum_const, nsmul_eq_mul, factorialFactorizationInitial_def,
+          Multiset.card_nsmul, Finset.card_val, Nat.cast_mul]; ring
     _ ≤ n * Real.log (1 / (1 - 1 / (M : ℝ))) :=
-        mul_le_mul_of_nonneg_right (by exact_mod_cast card_initialFactorization_le n M L) hlog0
+        mul_le_mul_of_nonneg_right
+          (by exact_mod_cast card_factorialFactorizationInitial_le n M L) hlog0
 
 /-! ### Interval prime-exponent bounds -/
 
-private lemma div_sub_div_bounds {a b d : ℕ} (hab : b ≤ a) (hd : 1 ≤ d) :
-    (a - b) / d ≤ a / d - b / d ∧ a / d - b / d ≤ (a - b) / d + 1 := by
-  have hlo : (a - b) / d ≤ a / d - b / d := by
-    have hmul : d * (b / d + (a - b) / d) ≤ a := by
-      rw [mul_add]
-      exact (Nat.add_le_add (Nat.mul_div_le b d) (Nat.mul_div_le (a - b) d)).trans_eq (by omega)
-    have hle : b / d + (a - b) / d ≤ a / d := (Nat.le_div_iff_mul_le hd).2 (by linarith)
-    omega
-  have hhi : a / d - b / d ≤ (a - b) / d + 1 := by
-    have h1 : b < d * (b / d + 1) := Nat.lt_mul_div_succ b hd
-    have h2 : a - b < d * ((a - b) / d + 1) := Nat.lt_mul_div_succ (a - b) hd
-    have hlt : a < (b / d + (a - b) / d + 2) * d := by
-      calc
-        a = b + (a - b) := by omega
-        _ < d * (b / d + 1) + d * ((a - b) / d + 1) := Nat.add_lt_add h1 h2
-        _ = (b / d + (a - b) / d + 2) * d := by ring
-    have hle : a / d < b / d + (a - b) / d + 2 := (Nat.div_lt_iff_lt_mul hd).2 hlt
-    exact Nat.sub_le_iff_le_add'.2 ((Nat.lt_succ_iff.1 hle).trans_eq (add_assoc _ _ _))
-  exact ⟨hlo, hhi⟩
-
-private lemma card_Ico_sub_div_filter_dvd_bounds {n M d : ℕ} (hM : 2 ≤ M) (hn : 1 ≤ n)
-    (hd : 1 ≤ d) :
+private lemma card_Ico_sub_div_filter_dvd_bounds {n M d : ℕ} (hM : 2 ≤ M) (hn : 1 ≤ n) :
     (n / M) / d ≤ #((Finset.Ico (n - n / M) n).filter (d ∣ ·)) ∧
       #((Finset.Ico (n - n / M) n).filter (d ∣ ·)) ≤ (n / M) / d + 1 := by
   have hdiv2 : n / M ≤ n / 2 := Nat.div_le_div_left hM zero_lt_two
@@ -165,9 +150,10 @@ private lemma card_Ico_sub_div_filter_dvd_bounds {n M d : ℕ} (hM : 2 ≤ M) (h
   have hIco_eq : Finset.Ico (n - n / M) n = Finset.Ioc (n - n / M - 1) (n - 1) := by
     ext x; simp only [Finset.mem_Ico, Finset.mem_Ioc]; omega
   rw [hIco_eq, Nat.Ioc_filter_dvd_card]
-  have hab : n - n / M - 1 ≤ n - 1 := Nat.sub_le_sub_right (Nat.sub_le n (n / M)) 1
-  have hdiff : (n - 1) - (n - n / M - 1) = n / M := by omega
-  simpa [hdiff] using div_sub_div_bounds hab hd
+  have hdiff : (n - 1) - (n - n / M - 1) = n / M := by
+    rw [Nat.sub_sub_sub_cancel_right hsub1, Nat.sub_sub_self (hdiv2.trans hlt2.le)]
+  exact ⟨by simpa [hdiff] using Nat.sub_div_le_div_sub_div (n - 1) (n - n / M - 1) d,
+    by simpa [hdiff] using Nat.div_sub_div_le_sub_div_add_one (n - 1) (n - n / M - 1) d⟩
 
 private lemma sum_Ico_factorization_eq {n M p : ℕ} (hM : 2 ≤ M) (hn : 1 ≤ n) (hp : p.Prime) :
     ∑ m ∈ Finset.Ico (n - n / M) n, m.factorization p =
@@ -198,7 +184,7 @@ private lemma mul_sum_Ico_factorization_le {n M p : ℕ} (hM : 2 ≤ M) (hn : 1 
       ≤ ∑ i ∈ Finset.Ico 1 (Nat.log p n + 1), (n / p ^ i + M) := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
         have hd : 1 ≤ p ^ i := Nat.one_le_pow i p hp.pos
-        have hhi := (card_Ico_sub_div_filter_dvd_bounds hM hn hd).2
+        have hhi := (card_Ico_sub_div_filter_dvd_bounds (d := p ^ i) hM hn).2
         have hmul : M * ((n / M) / p ^ i) ≤ n / p ^ i := by
           rw [Nat.le_div_iff_mul_le hd]
           calc
@@ -223,7 +209,7 @@ private lemma factorization_factorial_le_mul_sum_Ico {n M p : ℕ} (hM : 2 ≤ M
           (M * #((Finset.Ico (n - n / M) n).filter (p ^ i ∣ ·)) + M) := by
         refine Finset.sum_le_sum fun i _ ↦ ?_
         have hd : 1 ≤ p ^ i := Nat.one_le_pow i p hp.pos
-        have hlo := (card_Ico_sub_div_filter_dvd_bounds hM hn hd).1
+        have hlo := (card_Ico_sub_div_filter_dvd_bounds (d := p ^ i) hM hn).1
         have hlt : n < (M * ((n / M) / p ^ i) + M) * p ^ i := by
           have h1 : n < M * (n / M + 1) := by
             have := Nat.div_add_mod n M
@@ -252,154 +238,94 @@ private lemma mul_sum_Ico_factorization_bounds {n M p : ℕ} (hM : 2 ≤ M) (hn 
 /-! ### Balance bounds for the initial factorization -/
 
 private lemma initialSmoothSet_prod_factorization {n M L p : ℕ} :
-    (initialFactorization n M L).prod.factorization p =
-      M * ∑ m ∈ initialSmoothSet n M L, m.factorization p := by
-  rw [initialFactorization_def, Multiset.prod_nsmul, factorization_pow, Finsupp.coe_smul,
+    (factorialFactorizationInitial n M L).prod.factorization p =
+      M * ∑ m ∈ factorialFactorizationInitialSmoothSet n M L, m.factorization p := by
+  rw [factorialFactorizationInitial_def, Multiset.prod_nsmul, factorization_pow, Finsupp.coe_smul,
     Pi.smul_apply, smul_eq_mul, Finset.prod_val]
   simp only [id_eq]
   rw [factorization_prod_apply]
   intro m hm
-  exact Nat.ne_zero_of_mem_smoothNumbers (mem_initialSmoothSet.1 hm).2.2
+  exact Nat.ne_zero_of_mem_smoothNumbers (mem_factorialFactorizationInitialSmoothSet.1 hm).2.2
 
-private lemma div_lt_of_sq_lt {n L : ℕ} (hn2 : n < (n / L) ^ 2) :
-    L < n / L ∧ n < (L + 1) * (n / L) := by
-  have hL0 : 0 < L := Nat.pos_of_ne_zero (by rintro rfl; simp at hn2)
-  have hq0 : 0 < n / L := Nat.pos_of_ne_zero (by intro h; rw [h] at hn2; simp at hn2)
-  have h1 : L < n / L := by
-    have : L * (n / L) < (n / L) * (n / L) :=
-      (Nat.mul_div_le n L).trans_lt (by simpa [pow_two] using hn2)
-    exact (Nat.mul_lt_mul_right hq0).1 this
-  have h2 : n < (L + 1) * (n / L) := by
-    have hmod := Nat.div_add_mod n L
-    have hlt := Nat.mod_lt n hL0
-    nlinarith
-  exact ⟨h1, h2⟩
-
-private lemma log_nat_le_log_div_log_two {n p : ℕ} (hn : 1 ≤ n) (hp : p.Prime) :
-    (Nat.log p n : ℝ) ≤ Real.log n / Real.log 2 := by
-  have h2 : 2 ^ Nat.log p n ≤ n :=
-    (Nat.pow_le_pow_left hp.two_le _).trans (Nat.pow_log_le_self p (by omega))
-  have h2R : (2 : ℝ) ^ (Nat.log p n : ℝ) ≤ n := by exact_mod_cast h2
-  have hlog2 : 0 < Real.log 2 := Real.log_pos one_lt_two
-  rw [le_div_iff₀ hlog2, ← Real.log_rpow zero_lt_two]
-  exact Real.log_le_log (by positivity) h2R
-
-/-- For primes `p ≥ n / L`, `initialFactorization n M L` has no factor divisible by `p`,
+/-- For primes `p ≥ n / L`, `factorialFactorizationInitial n M L` has no factor divisible by `p`,
 so its balance at `p` is `-(n / p)`. -/
-theorem factorialFactorizationBalance_initialFactorization_of_div_le {n M L p : ℕ}
+theorem factorialFactorizationBalance_factorialFactorizationInitial_of_div_le {n M L p : ℕ}
     (hn2 : n < (n / L) ^ 2) (hp : p.Prime) (hp_ge : n / L ≤ p) :
-    factorialFactorizationBalance n (initialFactorization n M L) p = -((n / p : ℕ) : ℤ) := by
+    factorialFactorizationBalance n (factorialFactorizationInitial n M L) p =
+      -((n / p : ℕ) : ℤ) := by
   have hn0 : n ≠ 0 := by rintro rfl; simp at hn2
-  have hsum0 : ∑ m ∈ initialSmoothSet n M L, m.factorization p = 0 := by
+  have hsum0 : ∑ m ∈ factorialFactorizationInitialSmoothSet n M L, m.factorization p = 0 := by
     refine Finset.sum_eq_zero fun m hm ↦ ?_
     refine factorization_eq_zero_of_not_dvd fun hdvd ↦ ?_
-    have hlt := (mem_initialSmoothSet.1 hm).2.2.2 p
+    have hlt := (mem_factorialFactorizationInitialSmoothSet.1 hm).2.2.2 p
       ((Nat.mem_primeFactorsList (Nat.ne_zero_of_mem_smoothNumbers
-        (mem_initialSmoothSet.1 hm).2.2)).2 ⟨hp, hdvd⟩)
+        (mem_factorialFactorizationInitialSmoothSet.1 hm).2.2)).2 ⟨hp, hdvd⟩)
     omega
   have hfac_n : (n !).factorization p = n / p := by
     have hnp : n < p ^ 2 := hn2.trans_le (Nat.pow_le_pow_left hp_ge 2)
     have hlog : Nat.log p n < 2 := Nat.log_lt_of_lt_pow hn0 hnp
-    rw [Nat.factorization_factorial hp hlog, show Finset.Ico 1 2 = {1} from rfl,
+    rw [Nat.factorization_factorial hp hlog, Nat.Ico_succ_singleton 1,
       Finset.sum_singleton, pow_one]
   rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization,
     hsum0, mul_zero, hfac_n, Int.natCast_zero, zero_sub]
 
-/-- For every prime `p` with `n < p ^ 2`, `balance_p ≤ M`. -/
-theorem factorialFactorizationBalance_initialFactorization_le_of_lt_sq {n M L p : ℕ}
-    (hM : 2 ≤ M) (hp : p.Prime) (hnp : n < p ^ 2) :
-    factorialFactorizationBalance n (initialFactorization n M L) p ≤ M := by
+/-- For every prime `p`, the balance of `factorialFactorizationInitial n M L` at `p` is at most
+`M * Nat.log p n`. -/
+theorem factorialFactorizationBalance_factorialFactorizationInitial_le_mul_log {n M L p : ℕ}
+    (hM : 2 ≤ M) (hp : p.Prime) :
+    factorialFactorizationBalance n (factorialFactorizationInitial n M L) p ≤
+      ((M * Nat.log p n : ℕ) : ℤ) := by
   rcases eq_or_ne n 0 with rfl | hn0
-  · have hsum0 : ∑ m ∈ initialSmoothSet 0 M L, m.factorization p = 0 := by
-      simp [initialSmoothSet]
+  · have hsum0 : ∑ m ∈ factorialFactorizationInitialSmoothSet 0 M L, m.factorization p = 0 := by
+      simp [factorialFactorizationInitialSmoothSet]
     rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization, hsum0]
     simp
   have hn : 1 ≤ n := Nat.pos_of_ne_zero hn0
-  have hsum_le : ∑ m ∈ initialSmoothSet n M L, m.factorization p ≤
+  have hsum_le : ∑ m ∈ factorialFactorizationInitialSmoothSet n M L, m.factorization p ≤
       ∑ m ∈ Finset.Ico (n - n / M) n, m.factorization p :=
     Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
   have hup := (mul_sum_Ico_factorization_bounds hM hn hp).1
-  have hlog : Nat.log p n ≤ 1 := by
-    have : Nat.log p n < 2 := Nat.log_lt_of_lt_pow hn0 hnp
-    omega
   rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization]
-  have h1 : M * ∑ m ∈ initialSmoothSet n M L, m.factorization p ≤
-      M * ∑ m ∈ Finset.Ico (n - n / M) n, m.factorization p :=
-    Nat.mul_le_mul_left M hsum_le
-  have h2 : M * Nat.log p n ≤ M := (Nat.mul_le_mul_left M hlog).trans_eq (mul_one M)
+  have := Nat.mul_le_mul_left M hsum_le
   omega
 
-/-- For primes `p` with `n < p ^ 2` and `p < n / L`, every multiple of `p` in `[n - n / M, n)`
-is `(n / L)`-smooth, so `-(M : ℤ) ≤ balance_p`. -/
-theorem neg_le_factorialFactorizationBalance_initialFactorization_of_lt_sq {n M L p : ℕ}
-    (hM : 2 ≤ M) (hp : p.Prime) (hnp : n < p ^ 2) (hp_lt : p < n / L) :
-    -(M : ℤ) ≤ factorialFactorizationBalance n (initialFactorization n M L) p := by
-  have hn0 : n ≠ 0 := by rintro rfl; simp at hp_lt
-  have hn : 1 ≤ n := Nat.pos_of_ne_zero hn0
-  have hdiv2 : n / M ≤ n / 2 := Nat.div_le_div_left hM zero_lt_two
-  have hlt2 : n / 2 < n := Nat.div_lt_self hn one_lt_two
-  have hsum_eq : ∑ m ∈ initialSmoothSet n M L, m.factorization p =
-      ∑ m ∈ Finset.Ico (n - n / M) n, m.factorization p := by
-    refine Finset.sum_subset (Finset.filter_subset _ _) fun m hm hmS ↦ ?_
-    by_cases hdvd : p ∣ m
-    · exfalso
-      have hm1 : 1 ≤ m := (by omega : 1 ≤ n - n / M).trans (Finset.mem_Ico.1 hm).1
-      have hnot : m ∉ Nat.smoothNumbers (n / L) := fun h ↦
-        hmS (Finset.mem_filter.2 ⟨hm, h⟩)
-      rw [Nat.mem_smoothNumbers'] at hnot
-      push Not at hnot
-      obtain ⟨q, hq, hqm, hq_ge⟩ := hnot
-      have hpq : p ≠ q := by omega
-      have hpq_le : p * q ≤ m := Nat.le_of_dvd hm1
-        (((Nat.coprime_primes hp hq).2 hpq).mul_dvd_of_dvd_of_dvd hdvd hqm)
-      have hm_lt : m < n := (Finset.mem_Ico.1 hm).2
-      have : n < p * q := by nlinarith
-      omega
-    · exact factorization_eq_zero_of_not_dvd hdvd
-  have hdn := (mul_sum_Ico_factorization_bounds hM hn hp).2
+/-- For every prime `p` with `n < p ^ 2`, `balance_p ≤ M`. -/
+theorem factorialFactorizationBalance_factorialFactorizationInitial_le_of_lt_sq {n M L p : ℕ}
+    (hM : 2 ≤ M) (hp : p.Prime) (hnp : n < p ^ 2) :
+    factorialFactorizationBalance n (factorialFactorizationInitial n M L) p ≤ M := by
   have hlog : Nat.log p n ≤ 1 := by
-    have : Nat.log p n < 2 := Nat.log_lt_of_lt_pow hn0 hnp
-    omega
-  rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization, hsum_eq]
+    rcases eq_or_ne n 0 with rfl | hn0
+    · simp
+    · have : Nat.log p n < 2 := Nat.log_lt_of_lt_pow hn0 hnp
+      omega
+  have h1 := factorialFactorizationBalance_factorialFactorizationInitial_le_mul_log
+    (n := n) (L := L) hM hp
   have h2 : M * Nat.log p n ≤ M := (Nat.mul_le_mul_left M hlog).trans_eq (mul_one M)
   omega
 
 /-- For every prime `p`, `balance_p ≤ M * log n / log 2`. -/
-theorem factorialFactorizationBalance_initialFactorization_le {n M L p : ℕ}
+theorem factorialFactorizationBalance_factorialFactorizationInitial_le {n M L p : ℕ}
     (hM : 2 ≤ M) (hp : p.Prime) :
-    (factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) ≤
+    (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) ≤
       M * (Real.log n / Real.log 2) := by
-  rcases eq_or_ne n 0 with rfl | hn0
-  · have hsum0 : ∑ m ∈ initialSmoothSet 0 M L, m.factorization p = 0 := by
-      simp [initialSmoothSet]
-    rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization, hsum0]
-    simp
-  have hn : 1 ≤ n := Nat.pos_of_ne_zero hn0
-  have hsum_le : ∑ m ∈ initialSmoothSet n M L, m.factorization p ≤
-      ∑ m ∈ Finset.Ico (n - n / M) n, m.factorization p :=
-    Finset.sum_le_sum_of_subset (Finset.filter_subset _ _)
-  have hup := (mul_sum_Ico_factorization_bounds hM hn hp).1
-  have hbal_le : factorialFactorizationBalance n (initialFactorization n M L) p ≤
-      ((M * Nat.log p n : ℕ) : ℤ) := by
-    rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization]
-    have := Nat.mul_le_mul_left M hsum_le
-    omega
+  have hbal := factorialFactorizationBalance_factorialFactorizationInitial_le_mul_log
+    (n := n) (L := L) hM hp
+  have hlog : (Nat.log p n : ℝ) ≤ Real.log n / Real.log 2 :=
+    (Nat.cast_le.mpr (Nat.log_anti_left one_lt_two hp.two_le)).trans
+      (by simpa [Real.logb] using Real.natLog_le_logb n 2)
   calc
-    (factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) ≤ M * Nat.log p n := by
-      exact_mod_cast hbal_le
-    _ ≤ M * (Real.log n / Real.log 2) :=
-      mul_le_mul_of_nonneg_left (log_nat_le_log_div_log_two hn hp) (Nat.cast_nonneg M)
+    (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ)
+      ≤ M * Nat.log p n := by exact_mod_cast hbal
+    _ ≤ M * (Real.log n / Real.log 2) := mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg M)
 
-/-- For primes `L < p < n / L`, every multiple of `p` in `[n - n / M, n)` is `(n / L)`-smooth,
-so `-(M * log n / log 2) ≤ balance_p`. -/
-theorem neg_le_factorialFactorizationBalance_initialFactorization_of_gt {n M L p : ℕ}
-    (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2) (hp : p.Prime) (hpL : L < p) (hp_lt : p < n / L) :
-    -(M * (Real.log n / Real.log 2)) ≤
-      (factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) := by
-  have hn1 : 1 ≤ n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn2)
+private lemma neg_mul_log_le_factorialFactorizationBalance_initial_of {n M L p : ℕ}
+    (hM : 2 ≤ M) (hn : 1 ≤ n) (hp : p.Prime) (hp_lt : p < n / L)
+    (hmul : ∀ q, q.Prime → n / L ≤ q → n ≤ p * q) :
+    -((M * Nat.log p n : ℕ) : ℤ) ≤
+      factorialFactorizationBalance n (factorialFactorizationInitial n M L) p := by
   have hdiv2 : n / M ≤ n / 2 := Nat.div_le_div_left hM zero_lt_two
-  have hdiv := (div_lt_of_sq_lt hn2).2
-  have hsum_eq : ∑ m ∈ initialSmoothSet n M L, m.factorization p =
+  have hlt2 : n / 2 < n := Nat.div_lt_self hn one_lt_two
+  have hsum_eq : ∑ m ∈ factorialFactorizationInitialSmoothSet n M L, m.factorization p =
       ∑ m ∈ Finset.Ico (n - n / M) n, m.factorization p := by
     refine Finset.sum_subset (Finset.filter_subset _ _) fun m hm hmS ↦ ?_
     by_cases hdvd : p ∣ m
@@ -414,19 +340,45 @@ theorem neg_le_factorialFactorizationBalance_initialFactorization_of_gt {n M L p
       have hpq_le : p * q ≤ m := Nat.le_of_dvd hm1
         (((Nat.coprime_primes hp hq).2 hpq).mul_dvd_of_dvd_of_dvd hdvd hqm)
       have hm_lt : m < n := (Finset.mem_Ico.1 hm).2
-      have hmul_ge : (L + 1) * (n / L) ≤ p * q := Nat.mul_le_mul hpL hq_ge
+      have hle := hmul q hq hq_ge
       omega
     · exact factorization_eq_zero_of_not_dvd hdvd
-  have hdn := (mul_sum_Ico_factorization_bounds hM hn1 hp).2
-  have hbal_ge : -((M * Nat.log p n : ℕ) : ℤ) ≤
-      factorialFactorizationBalance n (initialFactorization n M L) p := by
-    rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization, hsum_eq]
+  have hdn := (mul_sum_Ico_factorization_bounds hM hn hp).2
+  rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization, hsum_eq]
+  omega
+
+/-- For primes `p` with `n < p ^ 2` and `p < n / L`, every multiple of `p` in `[n - n / M, n)`
+is `(n / L)`-smooth, so `-(M : ℤ) ≤ balance_p`. -/
+theorem neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_lt_sq {n M L p : ℕ}
+    (hM : 2 ≤ M) (hp : p.Prime) (hnp : n < p ^ 2) (hp_lt : p < n / L) :
+    -(M : ℤ) ≤ factorialFactorizationBalance n (factorialFactorizationInitial n M L) p := by
+  have hn0 : n ≠ 0 := by rintro rfl; simp at hp_lt
+  have hge := neg_mul_log_le_factorialFactorizationBalance_initial_of hM
+    (Nat.pos_of_ne_zero hn0) hp hp_lt fun q _ hq_ge ↦ by nlinarith
+  have hlog : Nat.log p n ≤ 1 := by
+    have : Nat.log p n < 2 := Nat.log_lt_of_lt_pow hn0 hnp
     omega
+  have h2 : M * Nat.log p n ≤ M := (Nat.mul_le_mul_left M hlog).trans_eq (mul_one M)
+  omega
+
+/-- For primes `L < p < n / L`, every multiple of `p` in `[n - n / M, n)` is `(n / L)`-smooth,
+so `-(M * log n / log 2) ≤ balance_p`. -/
+theorem neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_gt {n M L p : ℕ}
+    (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2) (hp : p.Prime) (hpL : L < p) (hp_lt : p < n / L) :
+    -(M * (Real.log n / Real.log 2)) ≤
+      (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) := by
+  have hn1 : 1 ≤ n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn2)
+  have hdiv := Nat.lt_add_one_mul_div_of_lt_div (Nat.lt_div_of_lt_div_sq hn2)
+  have hbal_ge := neg_mul_log_le_factorialFactorizationBalance_initial_of hM hn1 hp hp_lt
+    fun q _ hq_ge ↦ hdiv.le.trans (Nat.mul_le_mul hpL hq_ge)
+  have hlog : (Nat.log p n : ℝ) ≤ Real.log n / Real.log 2 :=
+    (Nat.cast_le.mpr (Nat.log_anti_left one_lt_two hp.two_le)).trans
+      (by simpa [Real.logb] using Real.natLog_le_logb n 2)
   calc
     -(M * (Real.log n / Real.log 2)) ≤ -((M : ℝ) * (Nat.log p n : ℝ)) := by
-      have := mul_le_mul_of_nonneg_left (log_nat_le_log_div_log_two hn1 hp) (Nat.cast_nonneg M)
+      have := mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg M)
       linarith
-    _ ≤ (factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) := by
+    _ ≤ (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) := by
       exact_mod_cast hbal_ge
 
 private lemma sum_Ico_filter_dvd_factorization_le {n L p q : ℕ} (hL_lt : L < n / L)
@@ -468,32 +420,18 @@ private lemma sum_Ico_filter_dvd_factorization_le {n L p q : ℕ} (hL_lt : L < n
   have hL_div := Nat.factorization_factorial_le_div_pred hp L
   exact (hsum_div.trans_le hle_Icc).trans ((hfac_L ▸ hL_div).trans (Nat.div_le_self L (p - 1)))
 
-private lemma sum_biUnion_filter_dvd_le {n p : ℕ} (Q : Finset ℕ) :
-    ∑ m ∈ Q.biUnion fun q ↦ (Finset.Ico 1 n).filter (q ∣ ·), m.factorization p ≤
-      ∑ q ∈ Q, ∑ m ∈ (Finset.Ico 1 n).filter (q ∣ ·), m.factorization p := by
-  calc
-    _ ≤ ∑ m ∈ Q.biUnion (fun q ↦ (Finset.Ico 1 n).filter (q ∣ ·)),
-          ∑ q ∈ Q, if m ∈ (Finset.Ico 1 n).filter (q ∣ ·) then m.factorization p else 0 := by
-        refine Finset.sum_le_sum fun m hm ↦ ?_
-        obtain ⟨q, hq, hmq⟩ := Finset.mem_biUnion.1 hm
-        simpa [hmq] using Finset.single_le_sum
-          (f := fun x ↦ if m ∈ (Finset.Ico 1 n).filter (x ∣ ·) then m.factorization p else 0)
-          (fun _ _ ↦ Nat.zero_le _) hq
-    _ = ∑ q ∈ Q, ∑ m ∈ Q.biUnion (fun q ↦ (Finset.Ico 1 n).filter (q ∣ ·)),
-          if m ∈ (Finset.Ico 1 n).filter (q ∣ ·) then m.factorization p else 0 := Finset.sum_comm
-    _ = _ := Finset.sum_congr rfl fun q hq ↦ by
-        rw [Finset.sum_ite_mem, Finset.inter_eq_right.2 (Finset.subset_biUnion_of_mem _ hq)]
-
 private lemma sum_Ico_sdiff_initialSmoothSet_factorization_le {n M L p : ℕ}
     (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2) (hp : p.Prime) (hpL : p ≤ L) :
-    ∑ m ∈ Finset.Ico (n - n / M) n \ initialSmoothSet n M L, m.factorization p ≤
+    ∑ m ∈ Finset.Ico (n - n / M) n \ factorialFactorizationInitialSmoothSet n M L,
+        m.factorization p ≤
       L * Nat.primeCounting n := by
   let Q := (Nat.primesLE n).filter (n / L ≤ ·)
   have hn1 : 1 ≤ n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn2)
   have hdiv2 : n / M ≤ n / 2 := Nat.div_le_div_left hM zero_lt_two
   have hlt2 : n / 2 < n := Nat.div_lt_self hn1 one_lt_two
-  have hdiv := div_lt_of_sq_lt hn2
-  have hsub : Finset.Ico (n - n / M) n \ initialSmoothSet n M L ⊆
+  have hL_lt : L < n / L := Nat.lt_div_of_lt_div_sq hn2
+  have hdiv : n < (L + 1) * (n / L) := Nat.lt_add_one_mul_div_of_lt_div hL_lt
+  have hsub : Finset.Ico (n - n / M) n \ factorialFactorizationInitialSmoothSet n M L ⊆
       Q.biUnion fun q ↦ (Finset.Ico 1 n).filter (q ∣ ·) := by
     intro m hm
     rw [Finset.mem_sdiff, Finset.mem_Ico] at hm
@@ -507,13 +445,13 @@ private lemma sum_Ico_sdiff_initialSmoothSet_factorization_le {n M L p : ℕ}
       Finset.mem_filter.2 ⟨Finset.mem_Ico.2 ⟨hm1, hm.1.2⟩, hqm⟩⟩
     exact (Nat.le_of_dvd hm1 hqm).trans hm.1.2.le
   calc
-    ∑ m ∈ Finset.Ico (n - n / M) n \ initialSmoothSet n M L, m.factorization p
+    ∑ m ∈ Finset.Ico (n - n / M) n \ factorialFactorizationInitialSmoothSet n M L, m.factorization p
       ≤ ∑ m ∈ Q.biUnion (fun q ↦ (Finset.Ico 1 n).filter (q ∣ ·)), m.factorization p :=
         Finset.sum_le_sum_of_subset hsub
     _ ≤ ∑ q ∈ Q, ∑ m ∈ (Finset.Ico 1 n).filter (q ∣ ·), m.factorization p :=
-        sum_biUnion_filter_dvd_le Q
+        Finset.sum_biUnion_le fun _ _ ↦ Nat.zero_le _
     _ ≤ ∑ _ ∈ Q, L := Finset.sum_le_sum fun q hq ↦
-        sum_Ico_filter_dvd_factorization_le hdiv.1 hdiv.2 hp hpL (Finset.mem_filter.1 hq).1
+        sum_Ico_filter_dvd_factorization_le hL_lt hdiv hp hpL (Finset.mem_filter.1 hq).1
           (Finset.mem_filter.1 hq).2
     _ = L * Q.card := by rw [Finset.sum_const, smul_eq_mul, mul_comm]
     _ ≤ L * Nat.primeCounting n := by
@@ -522,31 +460,35 @@ private lemma sum_Ico_sdiff_initialSmoothSet_factorization_le {n M L p : ℕ}
           (Nat.primesLE_card_eq_primeCounting n)
 
 /-- For primes `p ≤ L`, `-(M * log n / log 2 + M * L * π(n)) ≤ balance_p`. -/
-theorem neg_le_factorialFactorizationBalance_initialFactorization_of_le {n M L p : ℕ}
+theorem neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_le {n M L p : ℕ}
     (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2) (hp : p.Prime) (hpL : p ≤ L) :
     -(M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ)) ≤
-      (factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) := by
+      (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) := by
   have hn1 : 1 ≤ n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn2)
   have hsplit : ∑ m ∈ Finset.Ico (n - n / M) n, m.factorization p =
-      ∑ m ∈ initialSmoothSet n M L, m.factorization p +
-        ∑ m ∈ Finset.Ico (n - n / M) n \ initialSmoothSet n M L, m.factorization p := by
-    rw [initialSmoothSet_def, ← Finset.sum_sdiff (Finset.filter_subset
+      ∑ m ∈ factorialFactorizationInitialSmoothSet n M L, m.factorization p +
+        ∑ m ∈ Finset.Ico (n - n / M) n \ factorialFactorizationInitialSmoothSet n M L,
+          m.factorization p := by
+    rw [factorialFactorizationInitialSmoothSet_def, ← Finset.sum_sdiff (Finset.filter_subset
       (· ∈ Nat.smoothNumbers (n / L)) (Finset.Ico (n - n / M) n)), add_comm]
   have hsdiff := sum_Ico_sdiff_initialSmoothSet_factorization_le hM hn2 hp hpL
   have hdn := (mul_sum_Ico_factorization_bounds hM hn1 hp).2
   have hbal_ge : -((M * Nat.log p n + M * (L * Nat.primeCounting n) : ℕ) : ℤ) ≤
-      factorialFactorizationBalance n (initialFactorization n M L) p := by
+      factorialFactorizationBalance n (factorialFactorizationInitial n M L) p := by
     rw [factorialFactorizationBalance_eq_sub, initialSmoothSet_prod_factorization]
     have := Nat.mul_le_mul_left M hsdiff
     rw [hsplit, mul_add] at hdn
     omega
+  have hlog : (Nat.log p n : ℝ) ≤ Real.log n / Real.log 2 :=
+    (Nat.cast_le.mpr (Nat.log_anti_left one_lt_two hp.two_le)).trans
+      (by simpa [Real.logb] using Real.natLog_le_logb n 2)
   calc
     -(M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ))
       ≤ -((M * Nat.log p n + M * (L * Nat.primeCounting n) : ℕ) : ℝ) := by
         push_cast
-        have := mul_le_mul_of_nonneg_left (log_nat_le_log_div_log_two hn1 hp) (Nat.cast_nonneg M)
+        have := mul_le_mul_of_nonneg_left hlog (Nat.cast_nonneg M)
         linarith
-    _ ≤ (factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) := by
+    _ ≤ (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) := by
         exact_mod_cast hbal_ge
 
 /-! ### Initial score bound and `o(n)` score existence -/
@@ -554,19 +496,20 @@ theorem neg_le_factorialFactorizationBalance_initialFactorization_of_le {n M L p
 private lemma sum_penalty_le_of_div_le {n M L : ℕ} (hn2 : n < (n / L) ^ 2) :
     ∑ p ∈ (Nat.primesLE n).filter (n / L ≤ ·),
         factorialFactorizationPrimePenalty n L p
-          (factorialFactorizationBalance n (initialFactorization n M L) p) ≤
+          (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p) ≤
       (Nat.primeCounting n : ℝ) * ((L + 1) * Real.log (L + 1)) := by
-  have hdiv := div_lt_of_sq_lt hn2
+  have hL_lt : L < n / L := Nat.lt_div_of_lt_div_sq hn2
+  have hdiv : n < (L + 1) * (n / L) := Nat.lt_add_one_mul_div_of_lt_div hL_lt
   have hn0 : 0 < n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn2)
   have hterm (p : ℕ) (hp : p ∈ (Nat.primesLE n).filter (n / L ≤ ·)) :
       factorialFactorizationPrimePenalty n L p
-          (factorialFactorizationBalance n (initialFactorization n M L) p) ≤
+          (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p) ≤
         (L + 1) * Real.log (L + 1) := by
     have hp_mem := Finset.mem_filter.1 hp
     have hp_prime := Nat.prime_of_mem_primesLE hp_mem.1
-    have hpL : L < p := hdiv.1.trans_le hp_mem.2
-    have hbal := factorialFactorizationBalance_initialFactorization_of_div_le (M := M) hn2
-      hp_prime hp_mem.2
+    have hpL : L < p := hL_lt.trans_le hp_mem.2
+    have hbal := factorialFactorizationBalance_factorialFactorizationInitial_of_div_le
+      (M := M) hn2 hp_prime hp_mem.2
     rw [hbal]
     have hlogL1 : 0 ≤ Real.log ((L : ℝ) + 1) :=
       Real.log_nonneg (by exact_mod_cast Nat.le_add_left 1 L)
@@ -578,7 +521,7 @@ private lemma sum_penalty_le_of_div_le {n M L : ℕ} (hn2 : n < (n / L) ^ 2) :
         Int.cast_neg, neg_neg, Int.cast_natCast]
       have hdiv_le : (n : ℝ) / p ≤ L + 1 := by
         rw [div_le_iff₀ (by exact_mod_cast hp_prime.pos)]
-        exact_mod_cast (hdiv.2.le.trans (Nat.mul_le_mul_left (L + 1) hp_mem.2))
+        exact_mod_cast (hdiv.le.trans (Nat.mul_le_mul_left (L + 1) hp_mem.2))
       have hnp_le : ((n / p : ℕ) : ℝ) ≤ L + 1 :=
         ((Nat.cast_div_le : ((n / p : ℕ) : ℝ) ≤ (n : ℝ) / p)).trans hdiv_le
       have hlog_le : Real.log ((n : ℝ) / p) ≤ Real.log (L + 1) :=
@@ -604,26 +547,26 @@ private lemma sum_penalty_le_of_div_le {n M L : ℕ} (hn2 : n < (n / L) ^ 2) :
 private lemma penalty_le_of_lt_sq_lt_div {n M L p : ℕ} (hM : 2 ≤ M)
     (hp : p ∈ (Nat.primesLE n).filter (fun p ↦ n < p ^ 2 ∧ p < n / L)) :
     factorialFactorizationPrimePenalty n L p
-        (factorialFactorizationBalance n (initialFactorization n M L) p) ≤
+        (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p) ≤
       M * Real.log n := by
   have hp_mem := Finset.mem_filter.1 hp
   have hp_prime := Nat.prime_of_mem_primesLE hp_mem.1
   have hpn := Nat.le_of_mem_primesLE hp_mem.1
   have hn1 : 1 ≤ n := hp_prime.one_le.trans hpn
-  have hup := factorialFactorizationBalance_initialFactorization_le_of_lt_sq (L := L) hM
-    hp_prime hp_mem.2.1
-  have hdn := neg_le_factorialFactorizationBalance_initialFactorization_of_lt_sq (L := L) hM
-    hp_prime hp_mem.2.1 hp_mem.2.2
+  have hup := factorialFactorizationBalance_factorialFactorizationInitial_le_of_lt_sq
+    (L := L) hM hp_prime hp_mem.2.1
+  have hdn := neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_lt_sq
+    (L := L) hM hp_prime hp_mem.2.1 hp_mem.2.2
   rw [factorialFactorizationPrimePenalty_def]
   split_ifs with hb hpL
-  · have h1 : (factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) ≤ M := by
-      exact_mod_cast hup
+  · have h1 : (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) ≤ M :=
+      by exact_mod_cast hup
     have h2 : Real.log p ≤ Real.log n :=
       Real.log_le_log (by exact_mod_cast hp_prime.pos) (by exact_mod_cast hpn)
     exact mul_le_mul h1 h2 (Real.log_natCast_nonneg p) (by positivity)
-  · have h1 : (-factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) ≤ M := by
-      exact_mod_cast (by
-        omega : -factorialFactorizationBalance n (initialFactorization n M L) p ≤ M)
+  · have h1 : (-factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) ≤ M :=
+      by exact_mod_cast (by
+        omega : -factorialFactorizationBalance n (factorialFactorizationInitial n M L) p ≤ M)
     have hLn : L ≤ n := by
       rcases eq_or_ne L 0 with rfl | _
       · exact Nat.zero_le n
@@ -635,9 +578,9 @@ private lemma penalty_le_of_lt_sq_lt_div {n M L p : ℕ} (hM : 2 ≤ M)
       · simp [Real.log_natCast_nonneg n]
       · exact Real.log_le_log (by exact_mod_cast hL0) (by exact_mod_cast hLn)
     exact mul_le_mul h1 h2 (Real.log_natCast_nonneg L) (by positivity)
-  · have h1 : (-factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) ≤ M := by
-      exact_mod_cast (by
-        omega : -factorialFactorizationBalance n (initialFactorization n M L) p ≤ M)
+  · have h1 : (-factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) ≤ M :=
+      by exact_mod_cast (by
+        omega : -factorialFactorizationBalance n (factorialFactorizationInitial n M L) p ≤ M)
     have h2 : Real.log ((n : ℝ) / p) ≤ Real.log n :=
       Real.log_le_log (_root_.div_pos (by exact_mod_cast hn1) (by exact_mod_cast hp_prime.pos))
         (_root_.div_le_self (Nat.cast_nonneg n) (by exact_mod_cast hp_prime.one_le))
@@ -648,7 +591,7 @@ private lemma penalty_le_of_lt_sq_lt_div {n M L p : ℕ} (hM : 2 ≤ M)
 private lemma sum_penalty_le_of_lt_sq_lt_div {n M L : ℕ} (hM : 2 ≤ M) :
     ∑ p ∈ (Nat.primesLE n).filter (fun p ↦ n < p ^ 2 ∧ p < n / L),
         factorialFactorizationPrimePenalty n L p
-          (factorialFactorizationBalance n (initialFactorization n M L) p) ≤
+          (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p) ≤
       (Nat.primeCounting (n / L) : ℝ) * (M * Real.log n) := by
   have hsub : (Nat.primesLE n).filter (fun p ↦ n < p ^ 2 ∧ p < n / L) ⊆ Nat.primesLE (n / L) := by
     intro p hp
@@ -666,24 +609,25 @@ private lemma sum_penalty_le_of_lt_sq_lt_div {n M L : ℕ} (hM : 2 ≤ M) :
 
 private lemma penalty_le_of_sq_le_neg {n M L p : ℕ} (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2)
     (hp : p.Prime) (hpn : p ≤ n) (hp_lt : p < n / L)
-    (hb : ¬0 ≤ factorialFactorizationBalance n (initialFactorization n M L) p) :
+    (hb : ¬0 ≤ factorialFactorizationBalance n (factorialFactorizationInitial n M L) p) :
     factorialFactorizationPrimePenalty n L p
-        (factorialFactorizationBalance n (initialFactorization n M L) p) ≤
+        (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p) ≤
       M * (Real.log n) ^ 2 / Real.log 2 +
         if p ≤ L then (M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ)) *
           Real.log L else 0 := by
   have hn1 : 1 ≤ n := Nat.pos_of_ne_zero (by rintro rfl; simp at hn2)
   rw [factorialFactorizationPrimePenalty_def]
   by_cases hpL : p ≤ L <;> simp only [hb, hpL, ↓reduceIte]
-  · have hdn := neg_le_factorialFactorizationBalance_initialFactorization_of_le hM hn2 hp hpL
-    have hneg : (-factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) ≤
+  · have hdn := neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_le
+      hM hn2 hp hpL
+    have hneg : (-factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) ≤
         M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ) := by linarith
     have hmul := mul_le_mul_of_nonneg_right hneg (Real.log_natCast_nonneg L)
     have hnonneg : 0 ≤ (M : ℝ) * (Real.log n) ^ 2 / Real.log 2 := by positivity
     linarith
-  · have hdn := neg_le_factorialFactorizationBalance_initialFactorization_of_gt hM hn2 hp
-      (not_le.1 hpL) hp_lt
-    have hneg : (-factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) ≤
+  · have hdn := neg_le_factorialFactorizationBalance_factorialFactorizationInitial_of_gt
+      hM hn2 hp (not_le.1 hpL) hp_lt
+    have hneg : (-factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) ≤
         M * (Real.log n / Real.log 2) := by linarith
     have h1 : Real.log ((n : ℝ) / p) ≤ Real.log n := Real.log_le_log
       (_root_.div_pos (by exact_mod_cast hn1) (by exact_mod_cast hp.pos))
@@ -698,7 +642,7 @@ private lemma penalty_le_of_sq_le_neg {n M L p : ℕ} (hM : 2 ≤ M) (hn2 : n < 
 private lemma penalty_le_of_sq_le {n M L p : ℕ} (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2)
     (hp : p ∈ (Nat.primesLE n).filter (fun p ↦ p ^ 2 ≤ n)) :
     factorialFactorizationPrimePenalty n L p
-        (factorialFactorizationBalance n (initialFactorization n M L) p) ≤
+        (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p) ≤
       M * (Real.log n) ^ 2 / Real.log 2 +
         if p ≤ L then (M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ)) *
           Real.log L else 0 := by
@@ -706,12 +650,14 @@ private lemma penalty_le_of_sq_le {n M L p : ℕ} (hM : 2 ≤ M) (hn2 : n < (n /
   have hp_prime := Nat.prime_of_mem_primesLE hp_mem.1
   have hpn := Nat.le_of_mem_primesLE hp_mem.1
   have hp_lt : p < n / L := by by_contra! h; have := Nat.pow_le_pow_left h 2; omega
-  by_cases hb : 0 ≤ factorialFactorizationBalance n (initialFactorization n M L) p
+  by_cases hb : 0 ≤ factorialFactorizationBalance n (factorialFactorizationInitial n M L) p
   · rw [factorialFactorizationPrimePenalty_of_nonneg hb]
-    have hup := factorialFactorizationBalance_initialFactorization_le (n := n) (L := L) hM hp_prime
+    have hup := factorialFactorizationBalance_factorialFactorizationInitial_le
+      (n := n) (L := L) hM hp_prime
     have h1 : Real.log p ≤ Real.log n :=
       Real.log_le_log (by exact_mod_cast hp_prime.pos) (by exact_mod_cast hpn)
-    have h2 : (factorialFactorizationBalance n (initialFactorization n M L) p : ℝ) * Real.log p ≤
+    have h2 : (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p : ℝ) *
+          Real.log p ≤
         M * (Real.log n / Real.log 2) * Real.log n :=
       mul_le_mul hup h1 (Real.log_natCast_nonneg p) (by positivity)
     have hsq : (M : ℝ) * (Real.log n / Real.log 2) * Real.log n =
@@ -726,7 +672,7 @@ private lemma penalty_le_of_sq_le {n M L p : ℕ} (hM : 2 ≤ M) (hn2 : n < (n /
 private lemma sum_penalty_le_of_sq_le {n M L : ℕ} (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2) :
     ∑ p ∈ (Nat.primesLE n).filter (fun p ↦ p ^ 2 ≤ n),
         factorialFactorizationPrimePenalty n L p
-          (factorialFactorizationBalance n (initialFactorization n M L) p) ≤
+          (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p) ≤
       Real.sqrt n * (M * (Real.log n) ^ 2 / Real.log 2) +
         L * (M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ)) * Real.log L := by
   have hcard1 : #((Nat.primesLE n).filter (fun p ↦ p ^ 2 ≤ n)) ≤ Nat.sqrt n := by
@@ -769,18 +715,18 @@ private lemma sum_penalty_le_of_sq_le {n M L : ℕ} (hM : 2 ≤ M) (hn2 : n < (n
         exact _root_.add_le_add (_root_.mul_le_mul_of_nonneg_right hcard1R (by positivity))
           (_root_.mul_le_mul_of_nonneg_right hcard2R hC)
 
-/-- Explicit upper bound on `factorialFactorizationScore n L (initialFactorization n M L)`
+/-- Explicit upper bound on `factorialFactorizationScore n L (factorialFactorizationInitial n M L)`
 for `2 ≤ M` and `n < (n / L) ^ 2`. -/
-theorem factorialFactorizationScore_initialFactorization_le {n M L : ℕ}
+theorem factorialFactorizationScore_factorialFactorizationInitial_le {n M L : ℕ}
     (hM : 2 ≤ M) (hn2 : n < (n / L) ^ 2) :
-    factorialFactorizationScore n L (initialFactorization n M L) ≤
+    factorialFactorizationScore n L (factorialFactorizationInitial n M L) ≤
       n * Real.log (1 / (1 - 1 / (M : ℝ))) + Real.log n +
         (Nat.primeCounting (n / L) : ℝ) * (M * Real.log n) +
         Real.sqrt n * (M * (Real.log n) ^ 2 / Real.log 2) +
         L * (M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ)) * Real.log L +
         (Nat.primeCounting n : ℝ) * ((L + 1) * Real.log (L + 1)) := by
-  have hwaste := factorialFactorizationWaste_initialFactorization_le (n := n) (L := L) hM
-  have himb : (if factorialFactorizationImbalance n (initialFactorization n M L) ≠ 0 then
+  have hwaste := factorialFactorizationWaste_factorialFactorizationInitial_le (n := n) (L := L) hM
+  have himb : (if factorialFactorizationImbalance n (factorialFactorizationInitial n M L) ≠ 0 then
       Real.log n else 0) ≤ Real.log n := by
     split_ifs <;> simp [Real.log_natCast_nonneg n]
   let S₁ := (Nat.primesLE n).filter (fun p ↦ p ^ 2 ≤ n)
@@ -805,87 +751,48 @@ theorem factorialFactorizationScore_initialFactorization_le {n M L : ℕ}
       omega
     · have := (Finset.mem_filter.1 hp2).2.2; omega
   have hsum_eq : ∑ p ∈ Nat.primesLE n, factorialFactorizationPrimePenalty n L p
-        (factorialFactorizationBalance n (initialFactorization n M L) p) =
+        (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p) =
       (∑ p ∈ S₁, factorialFactorizationPrimePenalty n L p
-        (factorialFactorizationBalance n (initialFactorization n M L) p)) +
+        (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p)) +
       (∑ p ∈ S₂, factorialFactorizationPrimePenalty n L p
-        (factorialFactorizationBalance n (initialFactorization n M L) p)) +
+        (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p)) +
       (∑ p ∈ S₃, factorialFactorizationPrimePenalty n L p
-        (factorialFactorizationBalance n (initialFactorization n M L) p)) := by
+        (factorialFactorizationBalance n (factorialFactorizationInitial n M L) p)) := by
     rw [hpart, Finset.sum_union hdisj123, Finset.sum_union hdisj12]
   have h1 := sum_penalty_le_of_sq_le (n := n) (M := M) (L := L) hM hn2
   have h2 := sum_penalty_le_of_lt_sq_lt_div (n := n) (M := M) (L := L) hM
   have h3 := sum_penalty_le_of_div_le (n := n) (M := M) (L := L) hn2
   rw [factorialFactorizationScore_def, hsum_eq]; linarith
 
-private lemma primeCounting_isLittleO_id :
-    (fun n : ℕ ↦ (Nat.primeCounting n : ℝ)) =o[atTop] (fun n : ℕ ↦ (n : ℝ)) := by
-  rw [Asymptotics.isLittleO_iff]
-  intro c hc
-  have hlim : Tendsto (fun n : ℕ ↦ (2 * Real.log 4 + 2) / Real.log n) atTop (𝓝 0) :=
-    tendsto_const_nhds.div_atTop (Real.tendsto_log_atTop.comp tendsto_natCast_atTop_atTop)
-  filter_upwards [eventually_ge_atTop 2, hlim.eventually (gt_mem_nhds hc)] with n hn hlt
-  have hn1 : (1 : ℝ) < n := by exact_mod_cast hn
-  have hpi := TauCeti.primeCounting_floor_le hn1
-  rw [Nat.floor_natCast] at hpi
-  rw [Real.norm_of_nonneg (Nat.cast_nonneg _), Real.norm_of_nonneg (Nat.cast_nonneg _)]
-  calc
-    (Nat.primeCounting n : ℝ) ≤ (2 * Real.log 4 + 2) * n / Real.log n := hpi
-    _ = ((2 * Real.log 4 + 2) / Real.log n) * n := by ring
-    _ ≤ c * n := mul_le_mul_of_nonneg_right hlt.le (Nat.cast_nonneg n)
-
-private lemma sqrt_mul_log_sq_isLittleO_id :
-    (fun n : ℕ ↦ Real.sqrt n * (Real.log n) ^ 2) =o[atTop] (fun n : ℕ ↦ (n : ℝ)) := by
-  have hlog : (fun n : ℕ ↦ Real.log (n : ℝ)) =o[atTop] (fun n : ℕ ↦ (n : ℝ) ^ (1 / 8 : ℝ)) := by
-    simpa [Function.comp_def] using
-      (isLittleO_log_rpow_rpow_atTop (1 : ℝ) (by norm_num : (0 : ℝ) < 1 / 8)).comp_tendsto
-        tendsto_natCast_atTop_atTop
-  have hsq : (fun n : ℕ ↦ (Real.log (n : ℝ)) ^ 2) =o[atTop]
-      (fun n : ℕ ↦ ((n : ℝ) ^ (1 / 8 : ℝ)) ^ 2) := by
-    simpa [pow_two] using hlog.mul hlog
-  have hmul : (fun n : ℕ ↦ Real.sqrt (n : ℝ) * (Real.log (n : ℝ)) ^ 2) =o[atTop]
-      (fun n : ℕ ↦ (n : ℝ) ^ (1 / 2 : ℝ) * ((n : ℝ) ^ (1 / 8 : ℝ)) ^ 2) := by
-    refine (IsBigO.of_bound 1 ?_).mul_isLittleO hsq
-    filter_upwards [eventually_ge_atTop 1] with n _
-    rw [Real.sqrt_eq_rpow, one_mul]
-  refine hmul.trans_isBigO (IsBigO.of_bound 1 ?_)
-  filter_upwards [eventually_ge_atTop 1] with n hn
-  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-  have hrhs : (n : ℝ) ^ (1 / 2 : ℝ) * ((n : ℝ) ^ (1 / 8 : ℝ)) ^ 2 = (n : ℝ) ^ (3 / 4 : ℝ) := by
-    rw [← Real.rpow_natCast, ← Real.rpow_mul (by positivity), ← Real.rpow_add (by positivity)]
-    norm_num
-  rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (by positivity), one_mul, hrhs]
-  exact (Real.rpow_le_rpow_of_exponent_le hn1 (by norm_num)).trans_eq (Real.rpow_one _)
-
-private lemma log_isLittleO_id :
-    (fun n : ℕ ↦ Real.log (n : ℝ)) =o[atTop] (fun n : ℕ ↦ (n : ℝ)) := by
-  simpa [Function.comp_def] using
-    (isLittleO_log_rpow_rpow_atTop (1 : ℝ) zero_lt_one).comp_tendsto tendsto_natCast_atTop_atTop
-
 private lemma remainder_terms_isLittleO_id (M L : ℕ) :
     (fun n : ℕ ↦ Real.log n + Real.sqrt n * (M * (Real.log n) ^ 2 / Real.log 2) +
         L * (M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ)) * Real.log L +
         (Nat.primeCounting n : ℝ) * ((L + 1) * Real.log (L + 1))) =o[atTop]
       (fun n : ℕ ↦ (n : ℝ)) := by
-  have h1 := log_isLittleO_id
+  have h1 : (fun n : ℕ ↦ Real.log (n : ℝ)) =o[atTop] fun n : ℕ ↦ (n : ℝ) :=
+    Real.isLittleO_log_id_atTop.comp_tendsto tendsto_natCast_atTop_atTop
+  have hsqrt : (fun n : ℕ ↦ Real.sqrt n * (Real.log n) ^ 2) =o[atTop] fun n : ℕ ↦ (n : ℝ) := by
+    simpa [Function.comp_def, Real.sqrt_eq_rpow] using
+      (TauCeti.Real.isLittleO_rpow_mul_log_pow_rpow_atTop
+        (show (1 / 2 : ℝ) < 1 by norm_num) 2).comp_tendsto tendsto_natCast_atTop_atTop
   have h2 : (fun n : ℕ ↦ Real.sqrt n * (M * (Real.log n) ^ 2 / Real.log 2)) =o[atTop]
       (fun n : ℕ ↦ (n : ℝ)) := by
     have : (fun n : ℕ ↦ Real.sqrt n * (M * (Real.log n) ^ 2 / Real.log 2)) =
         fun n : ℕ ↦ ((M : ℝ) / Real.log 2) * (Real.sqrt n * (Real.log n) ^ 2) := by
       ext n; ring
     rw [this]
-    exact sqrt_mul_log_sq_isLittleO_id.const_mul_left _
+    exact hsqrt.const_mul_left _
   have h3 : (fun n : ℕ ↦ L * (M * (Real.log n / Real.log 2) +
       M * L * (Nat.primeCounting n : ℝ)) * Real.log L) =o[atTop] (fun n : ℕ ↦ (n : ℝ)) := by
     have h3a : (fun n : ℕ ↦ ((L : ℝ) * M * Real.log L / Real.log 2) * Real.log n) =o[atTop]
-        (fun n : ℕ ↦ (n : ℝ)) := log_isLittleO_id.const_mul_left _
+        (fun n : ℕ ↦ (n : ℝ)) := h1.const_mul_left _
     have h3b : (fun n : ℕ ↦ ((L : ℝ) * M * L * Real.log L) * (Nat.primeCounting n : ℝ)) =o[atTop]
-        (fun n : ℕ ↦ (n : ℝ)) := primeCounting_isLittleO_id.const_mul_left _
+        (fun n : ℕ ↦ (n : ℝ)) := Nat.primeCounting_isLittleO_id.const_mul_left _
     exact (h3a.add h3b).congr'
       (Eventually.of_forall fun _ ↦ by ring) (Eventually.of_forall fun _ ↦ rfl)
   have h4 : (fun n : ℕ ↦ (Nat.primeCounting n : ℝ) * ((L + 1) * Real.log (L + 1))) =o[atTop]
       (fun n : ℕ ↦ (n : ℝ)) :=
-    (primeCounting_isLittleO_id.const_mul_left ((L + 1 : ℝ) * Real.log (L + 1))).congr'
+    (Nat.primeCounting_isLittleO_id.const_mul_left ((L + 1 : ℝ) * Real.log (L + 1))).congr'
       (Eventually.of_forall fun _ ↦ mul_comm _ _) (Eventually.of_forall fun _ ↦ rfl)
   exact ((h1.add h2).add h3).add h4
 
@@ -898,10 +805,7 @@ private lemma exists_nat_log_one_sub_inv_le {ε : ℝ} (hε : 0 < ε) :
     have h2 : (⌈1 / ε⌉₊ + 1 : ℝ) ≤ M := by exact_mod_cast le_max_right 2 (⌈1 / ε⌉₊ + 1)
     linarith
   have hM0 : (0 : ℝ) < M := by positivity
-  have h1M : 0 < 1 - 1 / (M : ℝ) := by
-    have : (1 : ℝ) / M ≤ 1 / 2 :=
-      _root_.div_le_div_of_nonneg_left zero_le_one (by norm_num) (by exact_mod_cast hM2)
-    linarith
+  have h1M : 0 < 1 - 1 / (M : ℝ) := one_sub_inv_pos hM2
   have hlog := Real.log_le_sub_one_of_pos (one_div_pos.2 h1M)
   have hM1 : (0 : ℝ) < (M : ℝ) - 1 := by
     have hM2R : (2 : ℝ) ≤ M := by exact_mod_cast hM2
@@ -973,19 +877,26 @@ theorem exists_factorialFactorizationScore_le_mul {ε : ℝ} (hε : 0 < ε) :
     have : 4 * L ≤ n / L := (Nat.le_div_iff_mul_le (by omega)).2 (by nlinarith)
     omega
   have hpi_div := primeCounting_div_mul_log_le (by omega : 0 < L) hn2_lt hdiv_ge2 hmid_c
-  have hscore := factorialFactorizationScore_initialFactorization_le (n := n) (M := M) (L := L)
-    hM2 hn2_lt
+  have hscore := factorialFactorizationScore_factorialFactorizationInitial_le
+    (n := n) (M := M) (L := L) hM2 hn2_lt
   have hrem' : Real.log n + Real.sqrt n * (M * (Real.log n) ^ 2 / Real.log 2) +
       L * (M * (Real.log n / Real.log 2) + M * L * (Nat.primeCounting n : ℝ)) * Real.log L +
       (Nat.primeCounting n : ℝ) * ((L + 1) * Real.log (L + 1)) ≤ 3 * ε / 5 * n := by
     have h1 := (le_abs_self _).trans hrem
     rwa [Real.norm_of_nonneg (Nat.cast_nonneg n)] at h1
-  refine ⟨L, initialFactorization n M L, mem_initialFactorization_bounds n M L, ?_⟩
+  refine ⟨L, factorialFactorizationInitial n M L,
+    mem_factorialFactorizationInitial_bounds n M L, ?_⟩
   have h1 : n * Real.log (1 / (1 - 1 / (M : ℝ))) ≤ ε / 5 * n :=
     (mul_comm (n : ℝ) _).le.trans (mul_le_mul_of_nonneg_right hwaste_c (Nat.cast_nonneg n))
   linarith
 
 /-! ### Main asymptotics -/
+
+private lemma log_add_one_isLittleO_id :
+    (fun n : ℕ ↦ Real.log (n : ℝ) + 1) =o[atTop] fun n : ℕ ↦ (n : ℝ) :=
+  (Real.isLittleO_log_id_atTop.comp_tendsto tendsto_natCast_atTop_atTop).add
+    (Asymptotics.isLittleO_const_left.2
+      (Or.inr (tendsto_norm_atTop_atTop.comp tendsto_natCast_atTop_atTop)))
 
 /-- **Factors of `n!` at most `n`.** The least number of factors at most `n` whose product is `n!`
 is `n - n / log n + o(n / log n)`. -/
@@ -996,11 +907,8 @@ theorem factorialFactorCount_self_sub_isLittleO :
   intro ε hε
   have hev_score := exists_factorialFactorizationScore_le_mul (show 0 < ε / 2 by positivity)
   have hev_log : ∀ᶠ n : ℕ in atTop, Real.log n + 1 ≤ (ε / 2) * n := by
-    have h1 : (fun n : ℕ ↦ Real.log (n : ℝ) + 1) =o[atTop] (fun n : ℕ ↦ (n : ℝ)) :=
-      log_isLittleO_id.add (Asymptotics.isLittleO_const_left.2
-        (Or.inr (tendsto_norm_atTop_atTop.comp tendsto_natCast_atTop_atTop)))
-    filter_upwards [(Asymptotics.isLittleO_iff.1 h1) (show 0 < ε / 2 by positivity),
-      eventually_ge_atTop 1] with n hn _
+    filter_upwards [(Asymptotics.isLittleO_iff.1 log_add_one_isLittleO_id)
+      (show 0 < ε / 2 by positivity), eventually_ge_atTop 1] with n hn _
     rw [Real.norm_of_nonneg (by positivity), Real.norm_of_nonneg (Nat.cast_nonneg n)] at hn
     exact hn
   filter_upwards [eventually_ge_atTop 2, hev_score, hev_log] with n hn2 ⟨L, A, hA, hscore⟩ hlog1
@@ -1040,25 +948,8 @@ theorem factorialFactorCount_sq_sub_isLittleO :
       =o[atTop] fun n : ℕ ↦ (n : ℝ) / Real.log n :=
     (factorialFactorCount_self_sub_isLittleO.const_mul_left (1 / 2)).congr'
       (Eventually.of_forall fun _ ↦ by ring) (Eventually.of_forall fun _ ↦ rfl)
-  have h2 : (fun _ : ℕ ↦ (1 / 2 : ℝ)) =o[atTop] fun n : ℕ ↦ (n : ℝ) / Real.log n := by
-    refine Asymptotics.isLittleO_const_left.2 (Or.inr ?_)
-    have hdiv : Tendsto (fun n : ℕ ↦ Real.log n / n) atTop (𝓝 0) := by
-      simpa using log_isLittleO_id.tendsto_div_nhds_zero
-    rw [Filter.tendsto_atTop_atTop]
-    intro b
-    have hC : 0 < max 1 b := by positivity
-    obtain ⟨N, hN⟩ := Filter.eventually_atTop.1
-      ((eventually_ge_atTop 2).and (hdiv.eventually (gt_mem_nhds (one_div_pos.2 hC))))
-    refine ⟨N, fun n hn ↦ ?_⟩
-    obtain ⟨hn2, hlt⟩ := hN n hn
-    have hn_pos : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-    have hlog_pos : 0 < Real.log n := Real.log_pos (by exact_mod_cast (by omega : 1 < n))
-    have hle : max 1 b ≤ n / Real.log n := by
-      rw [le_div_iff₀ hlog_pos]
-      have h1' : Real.log n / n < 1 / max 1 b := hlt
-      rw [div_lt_div_iff₀ hn_pos hC, one_mul] at h1'
-      linarith
-    exact (le_max_right 1 b).trans (hle.trans (le_abs_self _))
+  have h2 : (fun _ : ℕ ↦ (1 / 2 : ℝ)) =o[atTop] fun n : ℕ ↦ (n : ℝ) / Real.log n :=
+    (TauCeti.Real.isLittleO_const_div_log (1 / 2)).comp_tendsto tendsto_natCast_atTop_atTop
   have hsum := h1.add h2
   rw [Asymptotics.isLittleO_iff] at hsum ⊢
   intro ε hε

@@ -16,7 +16,10 @@ import Mathlib.Data.Nat.Factorization.Basic
 /-!
 # Counting in natural intervals
 
-The exact number of multiples of `d` in `(a, b]` is `b / d - a / d`.
+The exact number of multiples of `d` in `(a, b]` is `b / d - a / d`, which lies between
+`(b - a) / d` and `(b - a) / d + 1` (`Nat.sub_div_le_div_sub_div`,
+`Nat.div_sub_div_le_sub_div_add_one`). When `n < (n / L) ^ 2`, `L < n / L`
+(`Nat.lt_div_of_lt_div_sq`) and `n < (L + 1) * (n / L)` (`Nat.lt_add_one_mul_div_of_lt_div`).
 This supplies the exact local counts for interval sieves. Complementing Mathlib's
 `Nat.Ioc_filter_dvd_card_eq_div`, the non-multiples of `d` in `(0, n]` combine with `n / d` to
 give `n`, and those in `[1, n)` combine with `(n - 1) / d` to give `n - 1`. A sum over the
@@ -52,6 +55,52 @@ theorem Ioc_filter_dvd_card (a b d : ℕ) :
       Nat.Ioc_filter_dvd_card_eq_div, Nat.Ioc_filter_dvd_card_eq_div] at hcard
     omega
   · simp [Finset.Ioc_eq_empty_of_le h, Nat.div_le_div_right h]
+
+/-- Truncated quotient subtraction is at least the quotient of the difference:
+`(a - b) / d ≤ a / d - b / d`. -/
+theorem sub_div_le_div_sub_div (a b d : ℕ) : (a - b) / d ≤ a / d - b / d := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp
+  rcases le_or_gt b a with hab | hab
+  · have hmul : (b / d + (a - b) / d) * d ≤ a := by
+      rw [Nat.add_mul, Nat.mul_comm _ d, Nat.mul_comm _ d]
+      exact (Nat.add_le_add (Nat.mul_div_le b d) (Nat.mul_div_le (a - b) d)).trans_eq
+        (Nat.add_sub_of_le hab)
+    have hle : b / d + (a - b) / d ≤ a / d := (Nat.le_div_iff_mul_le hd).2 hmul
+    omega
+  · simp [Nat.sub_eq_zero_of_le hab.le]
+
+/-- Truncated quotient subtraction exceeds the quotient of the difference by at most `1`:
+`a / d - b / d ≤ (a - b) / d + 1`. -/
+theorem div_sub_div_le_sub_div_add_one (a b d : ℕ) : a / d - b / d ≤ (a - b) / d + 1 := by
+  rcases Nat.eq_zero_or_pos d with rfl | hd
+  · simp
+  rcases le_or_gt b a with hab | hab
+  · have hlt : a < (b / d + (a - b) / d + 2) * d := by
+      calc
+        a = b + (a - b) := (Nat.add_sub_of_le hab).symm
+        _ < d * (b / d + 1) + d * ((a - b) / d + 1) :=
+            Nat.add_lt_add (Nat.lt_mul_div_succ b hd) (Nat.lt_mul_div_succ (a - b) hd)
+        _ = (b / d + (a - b) / d + 2) * d := by
+            rw [← Nat.mul_add, Nat.mul_comm]
+            congr 1; omega
+    have hle : a / d < b / d + (a - b) / d + 2 := (Nat.div_lt_iff_lt_mul hd).2 hlt
+    exact Nat.sub_le_iff_le_add'.2 ((Nat.lt_succ_iff.1 hle).trans_eq (add_assoc _ _ _))
+  · simp [Nat.sub_eq_zero_of_le (Nat.div_le_div_right hab.le)]
+
+/-- If `n < (n / L) ^ 2`, then `L < n / L`. -/
+theorem lt_div_of_lt_div_sq {n L : ℕ} (h : n < (n / L) ^ 2) : L < n / L := by
+  have hq : 0 < n / L := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at h
+  exact (Nat.mul_lt_mul_right hq).1 ((Nat.mul_div_le n L).trans_lt (by simpa [pow_two] using h))
+
+/-- If `L < n / L`, then `n < (L + 1) * (n / L)`. -/
+theorem lt_add_one_mul_div_of_lt_div {n L : ℕ} (h : L < n / L) : n < (L + 1) * (n / L) := by
+  have hL : 0 < L := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at h
+  calc
+    n = L * (n / L) + n % L := (Nat.div_add_mod n L).symm
+    _ < L * (n / L) + L := Nat.add_lt_add_left (Nat.mod_lt n hL) _
+    _ < L * (n / L) + n / L := Nat.add_lt_add_left h _
+    _ = (L + 1) * (n / L) := by rw [Nat.succ_mul]
 
 /-- Among the naturals in `(0, n]`, those not divisible by `d` together with the `n / d`
 multiples of `d` account for all `n` elements. -/
