@@ -99,7 +99,9 @@ of `T`.
   into itself under the adjoint action; `TauCeti.Lie.lieAnnihilatorSubrepresentation` records `𝔤_ν`
   as a subrepresentation of the adjoint representation of any subgroup of `G_ν`.
 * `TauCeti.Lie.le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup`: a
-  commutative subgroup `T` lies in `G_(B (e μ))` for every `μ` in its Lie algebra.
+  commutative subgroup `T` lies in `G_(B (e μ))` for every `μ` in its Lie algebra;
+  `TauCeti.Lie.le_stabilizer_coadjointRepresentation_apply` states this for the points of the
+  image `t` of that Lie algebra.
 
 ## References
 
@@ -344,6 +346,21 @@ theorem le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup
   rw [Representation.mem_stabilizer, coadjointRepresentation_apply_bilinForm hB,
     ← tangentAd_apply, ← leftInvariantDerivationLieEquivGroupLieAlgebra_Ad,
     Ad_apply_eq_self_of_mem_lieSubalgebraOfSubgroup hg hμ]
+
+/-- **A commutative subgroup fixes the covectors of its tangent Lie algebra.** For an invariant
+form `B`, if `t ⊆ GroupLieAlgebra I G` is the image of the Lie algebra of a commutative subgroup
+`T`, then `T` fixes the covector `B p` of every point `p ∈ t` under the coadjoint action. -/
+theorem le_stabilizer_coadjointRepresentation_apply {T : Subgroup G} [IsMulCommutative T]
+    {t : Submodule ℝ (GroupLieAlgebra I G)}
+    (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
+    (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
+      (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+        BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap) (p : t) :
+    T ≤ (coadjointRepresentation ℝ I G).stabilizer (B p) := by
+  subst ht
+  obtain ⟨Z, hZ, hZp⟩ := Submodule.mem_map.mp p.property
+  rw [← hZp]
+  exact le_stabilizer_coadjointRepresentation_of_mem_lieSubalgebraOfSubgroup hB hZ
 
 end InvariantForm
 

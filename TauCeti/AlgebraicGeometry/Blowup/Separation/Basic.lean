@@ -7,16 +7,14 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Restriction
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
-public import Mathlib.AlgebraicGeometry.Noetherian
-import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
 
 /-!
-# Separating closed subsets by a blowup
+# Separation of supports by a blowup
 
 Blowing up the intersection of two closed subschemes separates the closures of their
-inverse images away from that intersection. On a locally Noetherian scheme this gives a
-proper blowup separating any two disjoint closed subsets of an open subscheme, without
-changing that open. This is the separation step used when gluing compactifications.
+inverse images away from that intersection. If the sum ideal is of finite type and its
+support avoids an open, the blowup is proper and is an isomorphism over that open
+(`AlgebraicGeometry.Scheme.Opens.blowup_separating_of_fg`).
 
 The separation assertion is topological: no reduced structure is imposed on the blowup
 or on its ambient scheme.
@@ -27,7 +25,7 @@ exceptional divisor, so its strict-transform support misses that entire chart.
 
 ## References
 
-* The Stacks Project, Section 38.33, *Nagata compactification*, Tag 0F41.
+* The Stacks Project, Lemma 38.33.2, *Nagata compactification*, Tag 0F3V.
 * The Stacks Project, Section 31.32, *Blowing up*, Tag 01OF.
 -/
 
@@ -148,49 +146,25 @@ open Scheme.IdealSheafData
 
 variable {X : Scheme.{u}}
 
-/-- Two disjoint closed subsets of an open subscheme of a locally Noetherian scheme can
-be separated by a proper blowup whose centre misses that open. The closures upstairs
-are taken in the whole blowup, not merely in its unchanged open subscheme. -/
-theorem exists_blowup_separating (U : X.Opens) [IsLocallyNoetherian X]
-    (Z₁ Z₂ : Closeds U.toScheme) (hZ : Disjoint Z₁ Z₂) :
-    ∃ I : X.IdealSheafData,
-      IsProper I.blowupToBase ∧
-      Disjoint (U : Set X) (I.support : Set X) ∧
-      IsIso (I.blowupToBase ∣_ U) ∧
+/-- If the sum of two ideals is of finite type and its support avoids an open, its blowup
+is proper and unchanged on that open. The inverse images of the two supports restricted to
+the open have disjoint closures in the whole blowup. This generalizes the sum-centre argument
+for closed-subset separation, using
+`Scheme.IdealSheafData.disjoint_closure_preimage_support_sdiff_blowup`. -/
+theorem blowup_separating_of_fg (U : X.Opens) (I J : X.IdealSheafData)
+    (hfg : ∀ V : X.affineOpens, ((I ⊔ J).ideal V).FG)
+    (hU : Disjoint (U : Set X) ((I ⊔ J).support : Set X)) :
+    IsProper (I ⊔ J).blowupToBase ∧ IsIso ((I ⊔ J).blowupToBase ∣_ U) ∧
       Disjoint
-        (closure (I.blowupToBase ⁻¹' (U.ι '' (Z₁ : Set U.toScheme))))
-        (closure (I.blowupToBase ⁻¹' (U.ι '' (Z₂ : Set U.toScheme)))) := by
-  let I := vanishingIdeal (Closeds.closure (U.ι '' (Z₁ : Set U.toScheme)))
-  let J := vanishingIdeal (Closeds.closure (U.ι '' (Z₂ : Set U.toScheme)))
-  have hsI : (I.support : Set X) = closure (U.ι '' (Z₁ : Set U.toScheme)) := by
-    simp [I]
-  have hsJ : (J.support : Set X) = closure (U.ι '' (Z₂ : Set U.toScheme)) := by
-    simp [J]
-  have hpre (Z : Closeds U.toScheme) :
-      U.ι ⁻¹' closure (U.ι '' (Z : Set U.toScheme)) = Z :=
-    U.ι.isOpenEmbedding.isOpenMap.preimage_closure_image
-      U.ι.isOpenEmbedding.injective U.ι.continuous _ Z.isClosed
-  have hU : Disjoint (U : Set X) ((I ⊔ J).support : Set X) := by
-    refine Set.disjoint_left.mpr fun x hxU hx ↦ ?_
-    have hs : ((I ⊔ J).support : Set X) =
-        closure (U.ι '' (Z₁ : Set U.toScheme)) ∩
-          closure (U.ι '' (Z₂ : Set U.toScheme)) := by
-      simp only [support_sup, Closeds.coe_inf, hsI, hsJ]
-    rw [hs] at hx
-    let y : U.toScheme := ⟨x, hxU⟩
-    have hy : y ∈ Z₁ ⊓ Z₂ :=
-      ⟨(Set.ext_iff.mp (hpre Z₁) y).mp hx.1, (Set.ext_iff.mp (hpre Z₂) y).mp hx.2⟩
-    exact hZ.le_bot hy
-  have hsub (Z : Closeds U.toScheme) :
-      U.ι '' (Z : Set U.toScheme) ⊆
-        closure (U.ι '' (Z : Set U.toScheme)) \ (I ⊔ J).support := by
-    rintro _ ⟨z, hz, rfl⟩
-    exact ⟨subset_closure ⟨z, hz, rfl⟩, Set.disjoint_left.mp hU z.property⟩
-  refine ⟨I ⊔ J, (I ⊔ J).isProper_blowupToBase (I ⊔ J).fg_ideal, hU,
+        (closure ((I ⊔ J).blowupToBase ⁻¹' ((I.support : Set X) ∩ U)))
+        (closure ((I ⊔ J).blowupToBase ⁻¹' ((J.support : Set X) ∩ U))) := by
+  refine ⟨(I ⊔ J).isProper_blowupToBase hfg,
     (I ⊔ J).isIso_blowupToBase_restrict_of_disjoint_support hU, ?_⟩
-  · have hsep := I.disjoint_closure_preimage_support_sdiff_blowup J
-    rw [hsI, hsJ] at hsep
-    exact hsep.mono (closure_mono (Set.preimage_mono (hsub Z₁)))
-      (closure_mono (Set.preimage_mono (hsub Z₂)))
+  have hsub (L : X.IdealSheafData) :
+      (L.support : Set X) ∩ U ⊆ (L.support : Set X) \ (I ⊔ J).support :=
+    fun _ hx ↦ ⟨hx.1, Set.disjoint_left.mp hU hx.2⟩
+  exact (I.disjoint_closure_preimage_support_sdiff_blowup J).mono
+    (closure_mono (Set.preimage_mono (hsub I)))
+    (closure_mono (Set.preimage_mono (hsub J)))
 
 end AlgebraicGeometry.Scheme.Opens

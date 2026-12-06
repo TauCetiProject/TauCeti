@@ -218,6 +218,29 @@ theorem continuous_waveSinSymbol (t : ℝ) : Continuous (waveSinSymbol (E := E) 
   continuous_const.mul (Complex.continuous_ofReal.comp
     (Real.continuous_sinc.comp (continuous_const.mul sqrtNegLaplacianSymbol.continuous)))
 
+/-- The symbol of `cos(tD)` is jointly continuous in time and frequency. -/
+theorem continuous_waveCosSymbol_uncurry :
+    Continuous (Function.uncurry (waveCosSymbol (E := E))) := by
+  have h : Function.uncurry (waveCosSymbol (E := E)) = fun p : ℝ × E ↦
+      (Real.cos (p.1 * sqrtNegLaplacianSymbol p.2) : ℂ) := by
+    funext ⟨t, ξ⟩
+    rw [Function.uncurry_apply_pair, waveCosSymbol_apply]
+  rw [h]
+  exact Complex.continuous_ofReal.comp (Real.continuous_cos.comp (continuous_fst.mul
+    (sqrtNegLaplacianSymbol.continuous.comp continuous_snd)))
+
+/-- The symbol of `D⁻¹ sin(tD)` is jointly continuous in time and frequency. -/
+theorem continuous_waveSinSymbol_uncurry :
+    Continuous (Function.uncurry (waveSinSymbol (E := E))) := by
+  have h : Function.uncurry (waveSinSymbol (E := E)) = fun p : ℝ × E ↦
+      (p.1 : ℂ) * (Real.sinc (p.1 * sqrtNegLaplacianSymbol p.2) : ℂ) := by
+    funext ⟨t, ξ⟩
+    rw [Function.uncurry_apply_pair, waveSinSymbol_apply]
+  rw [h]
+  exact (Complex.continuous_ofReal.comp continuous_fst).mul (Complex.continuous_ofReal.comp
+    (Real.continuous_sinc.comp (continuous_fst.mul
+      (sqrtNegLaplacianSymbol.continuous.comp continuous_snd))))
+
 theorem norm_waveCosSymbol_smul_le {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F]
     (t : ℝ) (ξ : E) (y : F) : ‖waveCosSymbol t ξ • y‖ ≤ ‖y‖ := by
   rw [norm_smul]
