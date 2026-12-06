@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import TauCeti.LinearAlgebra.Projection.Centralizer
 public import TauCeti.RingTheory.Idempotents.SquareRootOne
 
+import Mathlib.LinearAlgebra.Dimension.Free
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import TauCeti.LinearAlgebra.End.Basic
 
 /-!
@@ -38,6 +40,9 @@ identity.
   has no nonzero fixed vector exactly when it is `-1`.
 * `Module.End.hasEigenvalue_or_neg_of_involutive`: hence one of these eigenspaces is nonzero if
   `Y` is nontrivial, with no hypothesis on `2`.
+* `Module.End.finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two`: on a plane over a
+  field, every `μ`-eigenspace of an involution that is not a scalar is a line, in every
+  characteristic.
 * `Module.End.exists_apply_eq_one_and_apply_eq_neg_of_involutive`: over a field in which `2` is
   invertible, a nonzero functional `φ` with `φ ∘ g = -φ` takes the value `1` on the
   `-1`-eigenspace of `g`.
@@ -165,6 +170,22 @@ theorem hasEigenvalue_or_neg_of_involutive [Nontrivial Y] (hg : Function.Involut
     eq_neg_smul_one_of_eigenspace_eq_bot hg hμ (not_not.1 (mt hasEigenvalue_iff.2 h))
   obtain ⟨y, hy⟩ := exists_ne (0 : Y)
   exact hasEigenvalue_of_hasEigenvector ⟨mem_eigenspace_iff.2 (by simp [hg']), hy⟩
+
+/-- **The eigenspaces of a two-dimensional involution that is not a scalar are lines.** For
+`μ * μ = 1`, the `μ`-eigenspace of an involution `g` of a plane is not `⊥`, since then `g = -μ • 1`
+(`Module.End.eq_neg_smul_one_of_eigenspace_eq_bot`), and not everything, since then `g = μ • 1`.
+This holds in every characteristic; in characteristic `2` the eigenvalues `1` and `-1` agree. -/
+theorem finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two {K : Type*} [Field K]
+    [Module K Y] {g : Module.End K Y} (hg : Function.Involutive g) (hY : finrank K Y = 2)
+    (hc : ∀ c : K, g ≠ c • 1) {μ : K} (hμ : μ * μ = 1) : finrank K (g.eigenspace μ) = 1 := by
+  have := Module.finite_of_finrank_eq_succ hY
+  have h0 : g.eigenspace μ ≠ ⊥ := fun hb ↦ hc _ (eq_neg_smul_one_of_eigenspace_eq_bot hg hμ hb)
+  have htop : g.eigenspace μ ≠ ⊤ := fun ht ↦ hc μ <| by
+    simpa only [eigenspace_def, LinearMap.ker_eq_top, sub_eq_zero,
+      Algebra.algebraMap_eq_smul_one] using ht
+  have hpos := mt Submodule.finrank_eq_zero.1 h0
+  have hlt := Submodule.finrank_lt htop
+  omega
 
 /-- Over a field in which `2` is invertible, a nonzero functional `φ` that an involution `g`
 negates (`φ ∘ g = -φ`) takes the value `1` at a vector `c` with `g c = -c`: project a vector on
