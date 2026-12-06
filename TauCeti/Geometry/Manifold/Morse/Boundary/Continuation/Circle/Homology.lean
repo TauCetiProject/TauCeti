@@ -195,13 +195,15 @@ theorem signedContinuationHom_circleCosTwo_eq_comp (hδ : 0 < δ) (hm : m = k + 
   · simp only [signedContinuationHom_comp_f_hom_apply, signedContinuationHom_f_apply,
       signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΦmin,
       signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΨmin,
-      signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΘmin, add_assoc]
-    rfl
+      signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΘmin]
+    congr 3
+    exact (add_assoc i k k').symm
   · simp only [signedContinuationHom_comp_f_hom_apply, signedContinuationHom_f_apply,
       signedContinuationMapAt_one_single_circleCosTwoMaxCrit hδ hΦmax,
       signedContinuationMapAt_one_single_circleCosTwoMaxCrit hδ hΨmax,
-      signedContinuationMapAt_one_single_circleCosTwoMaxCrit hδ hΘmax, add_assoc]
-    rfl
+      signedContinuationMapAt_one_single_circleCosTwoMaxCrit hδ hΘmax]
+    congr 3
+    exact (add_assoc j k k').symm
 
 /-- **Continuation maps shifting the labels compose up to the exchange.** For `δ > 0`, let `Φ`,
 `Ψ` and `Θ` be diffeomorphisms of the circle whose integral continuation maps shift the labels of
@@ -222,14 +224,16 @@ theorem signedContinuationHom_circleCosTwo_eq_comp_comp_circleCosTwoExchange (h�
       signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΦmin,
       signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΨmin,
       signedContinuationMapAt_zero_single_circleCosTwoMinCrit hδ hΘmin,
-      circleCosTwoExchange_f_zero_single, add_assoc]
-    rfl
+      circleCosTwoExchange_f_zero_single]
+    congr 3
+    abel
   · simp only [signedContinuationHom_comp_f_hom_apply, signedContinuationHom_f_apply,
       signedContinuationMapAt_one_single_circleCosTwoMaxCrit hδ hΦmax,
       signedContinuationMapAt_one_single_circleCosTwoMaxCrit hδ hΨmax,
       signedContinuationMapAt_one_single_circleCosTwoMaxCrit hδ hΘmax,
-      circleCosTwoExchange_f_one_single, add_assoc]
-    rfl
+      circleCosTwoExchange_f_one_single]
+    congr 3
+    abel
 
 omit hΦmin hΨmin hΘmin in
 /-- **Continuation maps shifting the labels do not compose strictly.** In the setting of
