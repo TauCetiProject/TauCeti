@@ -184,53 +184,6 @@ variable {βK : realSpinLieModel n × EuclideanSpace ℝ (Fin 1) →L[ℝ]
     SpecialOrthogonalLieModel(n)}
   {β' : EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1)}
 
-/-- The `so(n)`-component of `e : spinᶜ(n) ≃ so(n) × u(1)` carries the bracket `βK` of `spinᶜ(n)`
-to the bracket `β` of `so(n)`. -/
-private theorem fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_apply
-    (hβK : ∀ a b : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
-      (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
-    (hβ : ∀ a b : GroupLieAlgebra 𝓘(ℝ, SpecialOrthogonalLieModel(n))
-      (SpecialOrthogonalUnitsRange(n)), β a b = ⁅a, b⁆)
-    (a b : realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) :
-    (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ (βK a b)).1 =
-      β (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ a).1
-        (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ b).1 := by
-  -- The first projection `SO(n) × U(1) → SO(n)` is a smooth homomorphism with the linear
-  -- projection as differential, so the bracket of the product is componentwise.
-  have h := (ContMDiffMonoidMorphism.fst (I := 𝓘(ℝ, SpecialOrthogonalLieModel(n)))
-    (I' := 𝓡 1) (n := ∞) (G := SpecialOrthogonalUnitsRange(n))
-      (G' := Circle)).groupLieAlgebraMap_lie
-      (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ a)
-      (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ b)
-  rw [ContMDiffMonoidMorphism.toMonoidHom_fst, MonoidHom.groupLieAlgebraMap_fst] at h
-  -- The brackets live on the Lie algebras, which are the model spaces; the chain is assembled
-  -- with `trans` because `rw` does not match across these type synonyms.
-  exact (congrArg (fun y ↦ (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ
-    y).1) (hβK a b)).trans ((congrArg Prod.fst
-      (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b)).trans
-        (h.trans (hβ _ _).symm))
-
-/-- The `u(1)`-component of `e : spinᶜ(n) ≃ so(n) × u(1)` carries the bracket `βK` of `spinᶜ(n)`
-to the bracket `β'` of `u(1)`. -/
-private theorem snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_apply
-    (hβK : ∀ a b : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
-      (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
-    (hβ' : ∀ a b : GroupLieAlgebra (𝓡 1) Circle, β' a b = ⁅a, b⁆)
-    (a b : realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) :
-    (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ (βK a b)).2 =
-      β' (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ a).2
-        (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ b).2 := by
-  have h := (ContMDiffMonoidMorphism.snd (I := 𝓘(ℝ, SpecialOrthogonalLieModel(n)))
-    (I' := 𝓡 1) (n := ∞) (G := SpecialOrthogonalUnitsRange(n))
-      (G' := Circle)).groupLieAlgebraMap_lie
-      (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ a)
-      (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ b)
-  rw [ContMDiffMonoidMorphism.toMonoidHom_snd, MonoidHom.groupLieAlgebraMap_snd] at h
-  exact (congrArg (fun y ↦ (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ
-    y).2) (hβK a b)).trans ((congrArg Prod.snd
-      (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b)).trans
-        (h.trans (hβ' _ _).symm))
-
 /-- **The rotation part of the curvature of a `Spinᶜ` connection.** The `so(n)`-component, under
 `e : spinᶜ(n) ≃ so(n) × u(1)`, of the curvature of the `Spinᶜ` connection form of `A` and `A'` is
 the pullback `f^* pr₁^* F_A` of the curvature of the `SO(n)`-connection `A`. Here `βK` and `β` are
@@ -246,8 +199,13 @@ theorem mapCoeff_fst_comp_gaugeCurvature_spinCConnectionForm
         (gaugeCurvature βK (spinCConnectionForm hQ hf A A')) =
       SmoothForm.mpullback f hf
         (SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst (gaugeCurvature β A)) :=
-  mapCoeff_fst_comp_gaugeCurvature_liftForm hf _ A A'
-    (fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_apply hβK hβ)
+  -- The brackets live on the Lie algebras, which are the model spaces; the chain is assembled
+  -- with `trans` because `rw` does not match across these type synonyms.
+  mapCoeff_fst_comp_gaugeCurvature_liftForm hf _ A A' fun a b ↦
+    (congrArg (fun y ↦ (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ y).1)
+      (hβK a b)).trans
+      ((spinCGroup.fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b).trans
+        (hβ _ _).symm)
 
 /-- **The determinant part of the curvature of a `Spinᶜ` connection.** The `u(1)`-component, under
 `e : spinᶜ(n) ≃ so(n) × u(1)`, of the curvature of the `Spinᶜ` connection form of `A` and `A'` is
@@ -263,8 +221,11 @@ theorem mapCoeff_snd_comp_gaugeCurvature_spinCConnectionForm
         (gaugeCurvature βK (spinCConnectionForm hQ hf A A')) =
       SmoothForm.mpullback f hf
         (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd (gaugeCurvature β' A')) :=
-  mapCoeff_snd_comp_gaugeCurvature_liftForm hf _ A A'
-    (snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_apply hβK hβ')
+  mapCoeff_snd_comp_gaugeCurvature_liftForm hf _ A A' fun a b ↦
+    (congrArg (fun y ↦ (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ y).2)
+      (hβK a b)).trans
+      ((spinCGroup.snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b).trans
+        (hβ' _ _).symm)
 
 /-- The rotation part of the curvature of a `Spinᶜ` connection, at a point `p` of `R` and tangent
 vectors `w`: the `so(n)`-component of `e (F_ω(w))` is `(f^* pr₁^* F_A)(w)`. -/
@@ -279,9 +240,9 @@ theorem fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_sp
         ((gaugeCurvature βK (spinCConnectionForm hQ hf A A')).val p w)).1 =
       (SmoothForm.mpullback f hf
         (SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst (gaugeCurvature β A))).val p w := by
-  -- `rw [SmoothForm.coe_mapCoeff]` does not find the coefficient map here, whose codomain is the
-  -- Lie algebra of `SO(n)`, so the identity is unfolded by `Eq.trans`, which unifies up to
-  -- definitional equality.
+  -- `SmoothForm.mapCoeff` is not exposed for unfolding, and `rw [SmoothForm.coe_mapCoeff]` does
+  -- not match the coefficient map into the Lie algebra of `SO(n)`, so both components read the
+  -- identity of forms at `p` and `w` through `Eq.trans`, which unifies up to definitional equality.
   have h := (SmoothForm.coe_mapCoeff _ _).symm.trans (congrArg Subtype.val
     (mapCoeff_fst_comp_gaugeCurvature_spinCConnectionForm hf A A' hβK hβ))
   exact (RoughForm.mapCoeff_apply _ _ p w).symm.trans (DFunLike.congr_fun (congrFun h p) w)
@@ -298,9 +259,10 @@ theorem snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_sp
         ((gaugeCurvature βK (spinCConnectionForm hQ hf A A')).val p w)).2 =
       (SmoothForm.mpullback f hf
         (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd (gaugeCurvature β' A'))).val p w := by
-  have h := congrArg (fun φ ↦ φ.val p w)
-    (mapCoeff_snd_comp_gaugeCurvature_spinCConnectionForm hf A A' hβK hβ')
-  rwa [SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply] at h
+  -- Read off as in the rotation part.
+  have h := (SmoothForm.coe_mapCoeff _ _).symm.trans (congrArg Subtype.val
+    (mapCoeff_snd_comp_gaugeCurvature_spinCConnectionForm hf A A' hβK hβ'))
+  exact (RoughForm.mapCoeff_apply _ _ p w).symm.trans (DFunLike.congr_fun (congrFun h p) w)
 
 end FiberProd
 

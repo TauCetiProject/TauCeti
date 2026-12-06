@@ -44,7 +44,8 @@ of the connection induced on an associated bundle is `F_ω` acting through the i
 with `ι z = [1, z]` the central circle, since `[s, z] ↦ (π(s), z²)` doubles it. On a representation
 on which the central circle acts with weight `k`, `ι_*(γ / 2)` acts by `k γ / 2`, with `γ` read as
 an imaginary number through the inclusion `Circle → ℂ`
-(`fundamentalLinearMap_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`).
+(`fundamentalLinearMap_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`, in
+`TauCeti.Geometry.Lie.CliffordAlgebra.SpinC.Projection`).
 So on the bundle associated with a representation of central weight `k`, in any dimension `n`,
 the curvature is `ρ_*(R_A) + (k F_A' / 2) Id`
 (`CliffordAlgebra.spinCGroup.curvatureOperator_covariantDerivative_spinCConnectionForm`).
@@ -53,8 +54,6 @@ Half-spinors have weight one, so the determinant part of the curvature acts on t
 
 ## Main results
 
-* `fundamentalLinearMap_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod`: the
-  determinant direction `e⁻¹(0, γ)` acts with half the central weight.
 * `CliffordAlgebra.spinCGroup.curvatureOperator_covariantDerivative_spinCConnectionForm`: the
   curvature of a `Spinᶜ(n)` connection on a representation of central weight `k` is
   `ρ_*(R_A) + (k F_A' / 2) Id`, along every `C²` local section of the principal bundle.
@@ -89,38 +88,7 @@ local notation "SpecialOrthogonalLieModel(" n ")" =>
   LieSubalgebra.toSubmodule (TauCeti.Lie.lieSubalgebraOfSubgroup
     (I := 𝓘(ℝ, Matrix (Fin n) (Fin n) ℝ)) (SpecialOrthogonalUnitsRange(n)))
 
-/-! ### The determinant direction -/
-
 namespace CliffordAlgebra.spinCGroup
-
-section Weight
-
-variable (n : ℕ) (hQ : realCliffordForm n 0 ≠ 0)
-
-/-- **The determinant direction acts with half the central weight.** If the central circle acts on
-a complex representation `V` of `Spinᶜ(n)` with weight `k`, `[1, z] • v = z ^ k • v`, then the
-preimage `e⁻¹(0, γ)` of a tangent vector `γ` of the circle under `e : spinᶜ(n) ≃ so(n) × u(1)` acts
-infinitesimally by multiplication by `k γ / 2`, where `γ` is read as an imaginary number through
-the differential of `Circle → ℂ` at `1`. -/
-theorem fundamentalLinearMap_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod
-    {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedSpace ℂ V] [IsScalarTower ℝ ℂ V]
-    [DistribMulAction (spinCGroup (realCliffordForm n 0) hQ) V]
-    [SMulCommClass (spinCGroup (realCliffordForm n 0) hQ) ℝ V]
-    [ContMDiffSMul (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)) 𝓘(ℝ, V) 1
-      (spinCGroup (realCliffordForm n 0) hQ) V] (k : ℤ)
-    (hk : ∀ (z : Circle) (v : V), ofCircle _ hQ z • v = ((z : ℂ) ^ k) • v)
-    (γ : GroupLieAlgebra (𝓡 1) Circle) (v : V) :
-    fundamentalLinearMap (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
-        (spinCGroup (realCliffordForm n 0) hQ) V
-        ((realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ).symm (0, γ)) v =
-      ((k : ℂ) * mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 γ / 2) • v := by
-  rw [realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod,
-    MonoidHom.groupLieAlgebraMap_apply]
-  refine (fundamentalLinearMap_mfderiv_ofCircle n hQ k hk _ v).trans ?_
-  rw [map_smul, Complex.real_smul, Complex.ofReal_inv, Complex.ofReal_ofNat]
-  ring_nf
-
-end Weight
 
 open FiberProd in
 /-- **The curvature of a `Spinᶜ` connection on a representation of central weight `k`.** Let `ω`
