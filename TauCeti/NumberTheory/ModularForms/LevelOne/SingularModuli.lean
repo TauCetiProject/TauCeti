@@ -27,7 +27,7 @@ It discharges the hypothesis `IsIntegral ℤ (j τ)` for modular functions integ
 such as the Siegel-function norms used in the class number one problem.
 
 The proof is the classical one through the modular equation. For a positive integer `n`, let
-`Φ_n(X, j(τ)) = ∏ (X - j(A τ))` be the polynomial over the cyclic `n`-isogenies
+`Φ_n(j(τ), X) = ∏ (X - j(A τ))` be the polynomial over the cyclic `n`-isogenies
 (`TauCeti.ModularForm.cyclicIsogenyPolynomial`), the product over the primitive upper-triangular
 representatives `A = (a b; 0 d)` of determinant `n`.
 
@@ -44,7 +44,7 @@ representatives `A = (a b; 0 d)` of determinant `n`.
    integers (`TauCeti.ModularForm.isUnit_leadingCoeff_of_aeval_j_eq_eval_cyclicIsogenyPolynomial`).
 3. If `a τ² + b τ + c = 0` with `a > 0`, then for `x = 1 + a (|b| + 4ac - b²)` the primitive
    matrix `(x - b, -c; a, x)` fixes `τ` and has a nonsquare determinant `n = x² - b x + a c`. So
-   `j(τ)` is a root of `Φ_n(X, j(τ))`, hence of `P`, and it is integral over the algebraic integers
+   `j(τ)` is a root of `Φ_n(j(τ), X)`, hence of `P`, and it is integral over the algebraic integers
    (`TauCeti.ModularForm.isIntegral_j_of_isPrimitive`).
 
 ## References
@@ -162,12 +162,10 @@ coefficients**: they are integers times roots of unity. -/
 theorem isIntegral_coeff_laurentQExpansion_j_toGLReal_smul (hA : A ∈ reps (n : ℤ)) (k : ℤ) :
     IsIntegral ℤ
       ((laurentQExpansion n fun τ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)).coeff k) := by
-  rw [laurentQExpansion_j_toGLReal_smul hA]
-  change IsIntegral ℤ ((LaurentSeries.expand ℂ (repsExponent A)
-    (LaurentSeries.rescale (repsTwist A) (laurentQExpansion 1 j))).coeff k)
-  rw [← map_repsTwistUnit hA]
-  exact mem_integralLaurentSeries_iff.1 (expand_mem_integralLaurentSeries
-    (rescale_mem_integralLaurentSeries laurentQExpansion_j_mem_integralLaurentSeries _) _) k
+  simpa only [laurentQExpansion_j_toGLReal_smul hA, map_repsTwistUnit, repsTwist, repsExponent]
+    using mem_integralLaurentSeries_iff.1 (expand_mem_integralLaurentSeries
+      (rescale_mem_integralLaurentSeries laurentQExpansion_j_mem_integralLaurentSeries
+        (repsTwistUnit hA)) (repsExponent A)) k
 
 end Reps
 
@@ -206,10 +204,9 @@ private theorem laurentQExpansion_sub_j_toGLReal_smul
       LaurentSeries.expand ℂ (nPNat n) (laurentQExpansion 1 j) -
         LaurentSeries.expand ℂ (repsExponent A)
           (LaurentSeries.rescale (repsTwist A) (laurentQExpansion 1 j)) := by
-  rw [← laurentQExpansion_j_nat,
-    ← laurentQExpansion_j_toGLReal_smul hA]
-  exact laurentQExpansion_sub meromorphicAt_cuspFunction_j_nat
-    (meromorphicAt_cuspFunction_j_toGLReal_smul hA)
+  simpa only [laurentQExpansion_j_nat, laurentQExpansion_j_toGLReal_smul hA, repsExponent,
+    repsTwist, Pi.sub_def] using laurentQExpansion_sub meromorphicAt_cuspFunction_j_nat
+      (meromorphicAt_cuspFunction_j_toGLReal_smul hA)
 
 /-- `Φ_n(j(τ), j(τ))` is holomorphic. -/
 private theorem mdifferentiable_eval_cyclicIsogenyPolynomial_j :

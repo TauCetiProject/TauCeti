@@ -88,73 +88,23 @@ section CyclicExpansion
 
 variable {n : ℕ} [NeZero n]
 
-/-- At width `n`, the Laurent `q`-expansion commutes with the coefficients of a `Finset` product of
-linear factors `X - C (g A τ)`. -/
-private theorem meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C
-    (s : Finset (FixedDetMatrix (Fin 2) ℤ n)) (hs : ∀ A ∈ s, A ∈ reps (n : ℤ)) (k : ℕ) :
-    MeromorphicAt (cuspFunction n fun τ : ℍ ↦
-      (∏ A ∈ s, (X - C (j (toGLReal (NeZero.ne (n : ℤ)) A • τ)))).coeff k) 0 ∧
-    UpperHalfPlane.laurentQExpansion n (fun τ : ℍ ↦
-      (∏ A ∈ s, (X - C (j (toGLReal (NeZero.ne (n : ℤ)) A • τ)))).coeff k) =
-      (∏ A ∈ s, (X - C (UpperHalfPlane.laurentQExpansion n
-        fun τ : ℍ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)))).coeff k := by
-  classical
-  induction s using Finset.induction_on generalizing k with
-  | empty =>
-    refine ⟨UpperHalfPlane.meromorphicAt_cuspFunction_const _, ?_⟩
-    simp [Finset.prod_empty, coeff_one]
-  | @insert A s hAs ih =>
-    have hA : MeromorphicAt (cuspFunction n fun τ : ℍ ↦
-        j (toGLReal (NeZero.ne (n : ℤ)) A • τ)) 0 :=
-      meromorphicAt_cuspFunction_j_toGLReal_smul (hs A (Finset.mem_insert_self A s))
-    have hs' : ∀ B ∈ s, B ∈ reps (n : ℤ) := fun B hB ↦ hs B (Finset.mem_insert_of_mem hB)
-    cases k with
-    | zero =>
-      have hfun : (fun τ : ℍ ↦ (∏ B ∈ insert A s,
-          (X - C (j (toGLReal (NeZero.ne (n : ℤ)) B • τ)))).coeff 0) =
-          -(fun τ : ℍ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)) *
-            fun τ : ℍ ↦ (∏ B ∈ s, (X - C (j (toGLReal (NeZero.ne (n : ℤ)) B • τ)))).coeff 0 := by
-        ext τ
-        simp only [Finset.prod_insert hAs, mul_coeff_zero, coeff_sub, coeff_X_zero, coeff_C_zero,
-          zero_sub, Pi.mul_apply, Pi.neg_apply]
-      rw [hfun]
-      refine ⟨UpperHalfPlane.meromorphicAt_cuspFunction_mul
-        (UpperHalfPlane.meromorphicAt_cuspFunction_neg hA) (ih hs' 0).1, ?_⟩
-      rw [UpperHalfPlane.laurentQExpansion_mul (UpperHalfPlane.meromorphicAt_cuspFunction_neg hA)
-        (ih hs' 0).1, UpperHalfPlane.laurentQExpansion_neg hA, (ih hs' 0).2,
-        Finset.prod_insert hAs, mul_coeff_zero]
-      simp only [coeff_sub, coeff_X_zero, coeff_C_zero, zero_sub]
-    | succ k =>
-      have hfun : (fun τ : ℍ ↦ (∏ B ∈ insert A s,
-          (X - C (j (toGLReal (NeZero.ne (n : ℤ)) B • τ)))).coeff (k + 1)) =
-          (fun τ : ℍ ↦ (∏ B ∈ s, (X - C (j (toGLReal (NeZero.ne (n : ℤ)) B • τ)))).coeff k) -
-          (fun τ : ℍ ↦ j (toGLReal (NeZero.ne (n : ℤ)) A • τ)) *
-            fun τ : ℍ ↦
-              (∏ B ∈ s, (X - C (j (toGLReal (NeZero.ne (n : ℤ)) B • τ)))).coeff (k + 1) := by
-        ext τ
-        rw [Finset.prod_insert hAs, coeff_X_sub_C_mul]
-        rfl
-      rw [hfun]
-      have hm1 := (ih hs' k).1
-      have hm2 := UpperHalfPlane.meromorphicAt_cuspFunction_mul hA (ih hs' (k + 1)).1
-      refine ⟨UpperHalfPlane.meromorphicAt_cuspFunction_sub hm1 hm2, ?_⟩
-      rw [UpperHalfPlane.laurentQExpansion_sub hm1 hm2,
-        UpperHalfPlane.laurentQExpansion_mul hA (ih hs' (k + 1)).1,
-        (ih hs' k).2, (ih hs' (k + 1)).2, Finset.prod_insert hAs, coeff_X_sub_C_mul]
+/-- The coefficients of the cyclic isogeny polynomial in `j` are periodic of period one. -/
+private theorem periodic_coeff_cyclicIsogenyPolynomial_j (k : ℕ) :
+    Periodic ((fun τ : ℍ ↦ (cyclicIsogenyPolynomial n j τ).coeff k) ∘ ofComplex) 1 :=
+  UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
+    rw [← UpperHalfPlane.modular_T_smul]
+    exact congrArg (fun p : ℂ[X] ↦ p.coeff k) (cyclicIsogenyPolynomial_smul j_smul_SL2Z _ τ)
 
 /-- Every coefficient of `cyclicIsogenyPolynomial n j` has a meromorphic width-one cusp function at
 `q = 0`. -/
 private theorem meromorphicAt_cuspFunction_coeff_cyclicIsogenyPolynomial_j (k : ℕ) :
     MeromorphicAt (cuspFunction 1 fun τ : ℍ ↦ (cyclicIsogenyPolynomial n j τ).coeff k) 0 := by
-  have hper : Periodic ((fun τ : ℍ ↦ (cyclicIsogenyPolynomial n j τ).coeff k) ∘ ofComplex) 1 :=
-    UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
-      rw [← UpperHalfPlane.modular_T_smul]
-      exact congrArg (fun p : ℂ[X] ↦ p.coeff k) (cyclicIsogenyPolynomial_smul j_smul_SL2Z _ τ)
-  refine TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_pnat_mul one_pos hper
+  refine TauCeti.UpperHalfPlane.meromorphicAt_cuspFunction_of_pnat_mul one_pos
+    (periodic_coeff_cyclicIsogenyPolynomial_j k)
     (mdifferentiable_coeff_cyclicIsogenyPolynomial j_mdifferentiable k) ⟨n, NeZero.pos n⟩ ?_
   simp only [PNat.mk_coe, mul_one, cyclicIsogenyPolynomial_def]
-  exact (meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C _
-    (fun _ hA ↦ (mem_primitiveReps.1 hA).1) k).1
+  exact (UpperHalfPlane.meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C
+    (fun _ hA ↦ meromorphicAt_cuspFunction_j_toGLReal_smul (mem_primitiveReps.1 hA).1) k).1
 
 end CyclicExpansion
 
@@ -338,11 +288,8 @@ private theorem laurentQExpansion_coeff_cyclicIsogenyPolynomial_j_mem_int (k : �
     (fun _ hA ↦ (mem_primitiveReps.1 hA).1) k ((d : ℤ) * m)
   obtain ⟨z, hz⟩ := IsIntegrallyClosed.isIntegral_iff.1 (isIntegral_algebraMap_iff.1 (hq ▸ hx_int))
   refine ⟨z, ?_⟩
-  have hper_f : Periodic ((fun τ : ℍ ↦ (cyclicIsogenyPolynomial n j τ).coeff k) ∘ ofComplex) 1 :=
-    UpperHalfPlane.periodic_comp_ofComplex fun τ ↦ by
-      rw [← UpperHalfPlane.modular_T_smul]
-      exact congrArg (fun p : ℂ[X] ↦ p.coeff k) (cyclicIsogenyPolynomial_smul j_smul_SL2Z _ τ)
-  have hexp := UpperHalfPlane.laurentQExpansion_pnat_mul hper_f
+  have hexp := UpperHalfPlane.laurentQExpansion_pnat_mul
+    (periodic_coeff_cyclicIsogenyPolynomial_j k)
     (meromorphicAt_cuspFunction_coeff_cyclicIsogenyPolynomial_j (n := n) k) d
   have hd_mul : ((d : ℕ) : ℝ) * 1 = n := mul_one _
   rw [hd_mul] at hexp
@@ -350,8 +297,8 @@ private theorem laurentQExpansion_coeff_cyclicIsogenyPolynomial_j_mem_int (k : �
       UpperHalfPlane.laurentQExpansion n
         (fun τ : ℍ ↦ (cyclicIsogenyPolynomial n j τ).coeff k) := by
     simp only [cyclicIsogenyPolynomial_def]
-    rw [(meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C _
-      (fun _ hA ↦ (mem_primitiveReps.1 hA).1) k).2]
+    rw [(UpperHalfPlane.meromorphicAt_and_laurentQExpansion_coeff_prod_X_sub_C
+      (fun _ hA ↦ meromorphicAt_cuspFunction_j_toGLReal_smul (mem_primitiveReps.1 hA).1) k).2]
     simp only [PK, Polynomial.map_prod, Polynomial.map_sub, map_X, map_C]
     exact congrArg (fun p : (LaurentSeries ℂ)[X] ↦ p.coeff k)
       (Finset.prod_congr rfl fun A hA ↦ by rw [map_val_repLaurentSeries (mem_primitiveReps.1 hA).1])

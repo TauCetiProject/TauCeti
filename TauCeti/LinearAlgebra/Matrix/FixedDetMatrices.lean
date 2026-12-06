@@ -61,6 +61,8 @@ Chris Birkbeck formalized the upper-triangular representatives. Xiangmiao Yin co
 squarefree-determinant and coprime-entry criteria for primitivity in
 [Tau Ceti #52289](https://github.com/TauCetiProject/TauCeti/pull/52289) and
 [Tau Ceti #52293](https://github.com/TauCetiProject/TauCeti/pull/52293), respectively.
+The action `FixedDetMatrices.scaleRep` and its permutation lemmas are adapted from
+[mo271’s Tau Ceti #41736](https://github.com/TauCetiProject/TauCeti/pull/41736).
 
 ## References
 
