@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.EquivariantMomentMap.Prod
 
+import TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.MomentMap
+
 /-!
 # Naturality of cross-sections of moment maps
 
@@ -21,7 +23,8 @@ products of Hamiltonian actions.
 
 * **Transport.** Let `φ : M' → M` be a diffeomorphism and `μ' = μ ∘ φ`, for instance the
   moment map transported along an equivariant symplectomorphism
-  (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback`). Then `dμ'_x = dμ_{φ x} ∘ dφ_x`, so the
+  (`TauCeti.SmoothTwoForm.IsMomentMap.mpullback`). Then `dμ'_x = dμ_{φ x} ∘ dφ_x`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.differential_mfderiv_eq_of_comp_eq`), so the
   regularity hypothesis is transported: `v ↦ dμ'_x(v)|_S` is surjective wherever
   `v ↦ dμ_{φ x}(v)|_S` is (`surjective_dualRestrict_comp_differential_of_surjective_mfderiv`, in
   the namespace `TauCeti.SmoothTwoForm.IsMomentMap`), and the cross-section of `μ'` in `φ⁻¹(U)` is
@@ -88,14 +91,13 @@ theorem surjective_dualRestrict_comp_differential_of_surjective_mfderiv
   obtain ⟨w, rfl⟩ := hx f
   obtain ⟨v, rfl⟩ := hdφ w
   by_cases hφ : MDifferentiableAt I' I φ x
-  · -- The chain rule for the components gives `dμ'_x = dμ_{φ x} ∘ dφ_x`.
+  · -- The chain rule for related moment maps, with `μ' ∘ id = μ ∘ φ`, gives
+    -- `dμ'_x = dμ_{φ x} ∘ dφ_x`.
     refine ⟨v, ?_⟩
-    rw [LinearMap.comp_apply, LinearMap.comp_apply]
-    congr 1
-    ext Z
-    rw [differential_apply, differential_apply, ← ContinuousLinearMap.comp_apply,
-      ← mvfderiv_comp x (h.mdifferentiableAt Z (φ x)) hφ]
-    simp only [hμ, Function.comp_def]
+    rw [LinearMap.comp_apply, LinearMap.comp_apply,
+      ← h.differential_mfderiv_eq_of_comp_eq h' (i := φ) (p := id) (funext hμ) x hφ
+        mdifferentiableAt_id v, mfderiv_id]
+    rfl
   · -- Otherwise `dφ_x = 0`, so both sides vanish.
     exact ⟨0, by simp [mfderiv_zero_of_not_mdifferentiableAt hφ]⟩
 

@@ -70,16 +70,17 @@ noncomputable section
 
 namespace Diffeomorph
 
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
-  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
-  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
-  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'}
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
-  {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℝ F₀]
-  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners ℝ F₀ G}
-  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
-  {G' : Type*} [TopologicalSpace G'] {J' : ModelWithCorners ℝ F₁ G'}
+  {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace 𝕜 F₀]
+  {G : Type*} [TopologicalSpace G] {J : ModelWithCorners 𝕜 F₀ G}
+  {F₁ : Type*} [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+  {G' : Type*} [TopologicalSpace G'] {J' : ModelWithCorners 𝕜 F₁ G'}
   {n : WithTop ℕ∞} {s : Set M} {t : Set N} [ChartedSpace G s] [ChartedSpace G' t]
 
 /-- The restriction of a `C^n` diffeomorphism `F : M → N` to a `C^n` diffeomorphism between
@@ -115,8 +116,8 @@ theorem subtype_val_comp_subtypeOfIsSmoothEmbedding :
 
 section Prod
 
-variable {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
-  {G₂ : Type*} [TopologicalSpace G₂] {J₂ : ModelWithCorners ℝ F₂ G₂}
+variable {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+  {G₂ : Type*} [TopologicalSpace G₂] {J₂ : ModelWithCorners 𝕜 F₂ G₂}
   {u : Set (M × N)} [ChartedSpace G₂ u]
 
 /-- **Embedded products.** If a smoothly embedded subset `u ⊆ M × N` is the product of smoothly
