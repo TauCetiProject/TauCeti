@@ -155,16 +155,11 @@ private lemma ibp_finite_interval (f : ℝ → ℝ) (hcm : IsCompletelyMonotone 
   have hibp := integral_mul_deriv_eq_deriv_mul_of_hasDeriv_right
     hu_cont hg_cont hu_deriv hg_deriv hu'_int hg'_int
   have hu0 : u x = 0 := by simp [u, sub_self, zero_pow hk]
-  rw [hu0, zero_mul, sub_zero] at hibp
-  have _ : ∫ t in x..T, (-1 : ℝ) ^ (k + 1) / ↑k.factorial * (t - x) ^ k *
-        iteratedDerivWithin (k + 1) f (Ici 0) t =
-      ∫ t in x..T, u t * g' t :=
-    intervalIntegral.integral_congr_ae (ae_of_all _ fun t _ => by ring)
-  have h2 : ∫ t in x..T, u' t * g t =
+  have hderiv_integral : ∫ t in x..T, u' t * g t =
       ∫ t in x..T, (-1 : ℝ) ^ (k + 1) / ↑(k - 1).factorial * (t - x) ^ (k - 1) *
         iteratedDerivWithin k f (Ici 0) t :=
     intervalIntegral.integral_congr_ae (ae_of_all _ fun t _ => by rw [hu'_eq])
-  linarith
+  simpa only [hu0, zero_mul, sub_zero, hderiv_integral] using hibp
 
 /-- Pointwise lower bound for the density on `Icc (T/2) T`: at each such point `t`,
 `chafaiDensity f k` is at least the constant `(1/(k-1)!)·(T/2)^(k-1)·h T`. -/
@@ -234,8 +229,6 @@ private lemma density_tail_lower_bound_eventually (f : ℝ → ℝ)
       (T - x) ^ k * h T ≤
         ((4 : ℝ) ^ k * ↑((k - 1).factorial)) *
           ∫ t in Ioi (T / 2), chafaiDensity f k t := by
-  have hcont_density : ContinuousOn (chafaiDensity f k) (Ici 0) :=
-    continuousOn_chafaiDensity (n := k) (hcm.contDiffOn.of_le (mod_cast le_top))
   filter_upwards [eventually_gt_atTop (max (2 * |x|) 2)] with T hT
   have hT2 : (2 : ℝ) < T := lt_of_le_of_lt (le_max_right (2 * |x|) 2) hT
   have hTpos : 0 < T := by linarith
@@ -261,7 +254,8 @@ private lemma density_tail_lower_bound_eventually (f : ℝ → ℝ)
     have hmul := mul_le_mul_of_nonneg_left
       ((const_le_intervalIntegral_chafaiDensity f k hk h h_antitone T hTpos.le
         (fun t _ => h_density_eq t)
-        ((hcont_density.mono hIcc_subset).intervalIntegrable_of_Icc (by linarith))
+        (((hcm.continuousOn_chafaiDensity k).mono hIcc_subset).intervalIntegrable_of_Icc
+          (by linarith))
         hhT_nonneg).trans h_interval_le) hfact_pos.le
     have hfact_cancel :
         ↑((k - 1).factorial) * ((1 / ↑((k - 1).factorial)) * (T / 2) ^ k * h T) =
@@ -457,11 +451,9 @@ lemma chafaiRescaled_integral_bernsteinKernel_eq_sub_tendsto_atTop
         ∫ t in Ioi 0,
           bernsteinKernel n x (((n : ℝ) - 1) / t) * chafaiDensity f n t := by
     rw [chafaiMeasure_eq_withDensity]
-    have hcont_density : ContinuousOn (chafaiDensity f n) (Ici 0) :=
-      continuousOn_chafaiDensity (n := n) (hcm.contDiffOn.of_le (mod_cast le_top))
     rw [integral_withDensity_eq_integral_toReal_smul₀
       (AEMeasurable.ennreal_ofReal
-        ((hcont_density.mono Ioi_subset_Ici_self).aestronglyMeasurable
+        (((hcm.continuousOn_chafaiDensity n).mono Ioi_subset_Ici_self).aestronglyMeasurable
           measurableSet_Ioi |>.aemeasurable))
       (ae_of_all _ fun _ => ENNReal.ofReal_lt_top)]
     exact setIntegral_congr_ae measurableSet_Ioi

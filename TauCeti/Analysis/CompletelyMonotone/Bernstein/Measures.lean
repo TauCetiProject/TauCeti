@@ -82,6 +82,12 @@ lemma continuousOn_chafaiDensity {n : ℕ} (hf : ContDiffOn ℝ (n : WithTop ℕ
   exact (continuousOn_const.mul (continuous_pow _).continuousOn).mul
     (hf.continuousOn_iteratedDerivWithin le_rfl (uniqueDiffOn_Ici 0))
 
+/-- Every Chafaï density of a completely monotone function is continuous on the nonnegative
+half-line. -/
+lemma IsCompletelyMonotone.continuousOn_chafaiDensity (hcm : IsCompletelyMonotone f) (n : ℕ) :
+    ContinuousOn (chafaiDensity f n) (Ici 0) :=
+  TauCeti.continuousOn_chafaiDensity (hcm.contDiffOn.of_le (mod_cast le_top))
+
 /-- The `n`-th Chafaï approximating measure `σ_n` for the Bernstein representation, with density
 `ρ_n` on
 `(0, ∞)`. -/
@@ -224,9 +230,8 @@ lemma chafaiRescaled_mass_eq (f : ℝ → ℝ) (n : ℕ) :
 private lemma aemeasurable_chafaiDensity_ofReal (f : ℝ → ℝ) (hcm : IsCompletelyMonotone f) (n : ℕ) :
     AEMeasurable (fun t => ENNReal.ofReal (chafaiDensity f n t))
       (volume.restrict (Ioi 0)) := by
-  have hcont : ContinuousOn (chafaiDensity f n) (Ici 0) :=
-    continuousOn_chafaiDensity (n := n) (hcm.contDiffOn.of_le (mod_cast le_top))
-  exact ((hcont.mono Ioi_subset_Ici_self).aemeasurable measurableSet_Ioi).ennreal_ofReal
+  have hcont := (hcm.continuousOn_chafaiDensity n).mono Ioi_subset_Ici_self
+  exact (hcont.aemeasurable measurableSet_Ioi).ennreal_ofReal
 
 private lemma chafaiDensity_neg_derivWithin_pred (f : ℝ → ℝ)
     {n : ℕ} (hn : 2 ≤ n) {t : ℝ} (ht : 0 < t) :
@@ -436,14 +441,13 @@ lemma IsCompletelyMonotone.integrableOn_chafaiDensity (hcm : IsCompletelyMonoton
     exact integrableOn_zero
   obtain ⟨L, hL, -⟩ :=
     (IsContinuousCompletelyMonotoneOnIoi.of_isCompletelyMonotone hcm).exists_nonneg_tendsto_atTop
-  have hcont : ContinuousOn (chafaiDensity f n) (Ici 0) :=
-    continuousOn_chafaiDensity (n := n) ((hcm.contDiffOn).of_le (mod_cast le_top))
   -- The improper-integrability criterion reduces the proof to compact integrability on each
   -- interval and a uniform bound for interval integrals of `|ρ_n|`.
   apply integrableOn_Ioi_of_intervalIntegral_norm_bounded (f 0 - L) 0
     (l := atTop) (b := id)
   -- Compact integrability comes from continuity of the density on `[0, ∞)`.
   · intro T
+    have hcont := hcm.continuousOn_chafaiDensity n
     exact (hcont.mono Icc_subset_Ici_self).integrableOn_compact isCompact_Icc
       |>.mono_set Ioc_subset_Icc_self
   · exact tendsto_id
