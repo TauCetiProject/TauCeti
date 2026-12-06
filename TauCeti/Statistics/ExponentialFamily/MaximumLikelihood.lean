@@ -9,8 +9,11 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Order.Filter.Extr
 public import TauCeti.Statistics.ExponentialFamily.LogPartition
 
+import Mathlib.Analysis.Calculus.Deriv.AffineMap
+import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
+import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Convex.Separation
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
@@ -31,7 +34,9 @@ with `⟪u, x - t⟫ ≤ 0` on the support; moving a maximizer `η` to `η + u` 
 likelihood unless `ν` lives on the hyperplane `⟪u, x - t⟫ = 0`, which minimality excludes.
 
 For an arbitrary statistic `T`, a maximizer in the interior of `N` solves the likelihood equation:
-the mean of `T` under the fitted law is `t`. In a minimal family the maximizer is unique, by
+the mean of `T` under the fitted law is `t`. Conversely, by the gradient inequality for the convex
+log partition function, an interior parameter whose mean is `t` maximizes the log likelihood of
+`t`. In a minimal family the maximizer is unique, by
 strict midpoint convexity of the log partition function.
 
 ## Main results
@@ -44,6 +49,8 @@ strict midpoint convexity of the log partition function.
   estimate for the shifted partition function.
 * `TauCeti.integral_exponentialFamilyMeasure_eq_of_isMaxOn`: the likelihood equation at an
   interior maximizer.
+* `TauCeti.isMaxOn_logLikelihood_iff_integral_exponentialFamilyMeasure_eq`: an interior parameter
+  maximizes the log likelihood of `t` if and only if its mean is `t`.
 * `TauCeti.IsMinimalExponentialFamily.eq_of_isMaxOn`: uniqueness of the maximizer.
 
 ## References
@@ -260,6 +267,34 @@ theorem integral_exponentialFamilyMeasure_eq_of_isMaxOn [FiniteDimensional ℝ E
       (Eventually.of_forall fun ζ ↦ real_inner_comm _ _)).sub hA)
   rw [sub_eq_zero] at h0
   exact ext_inner_right ℝ fun v ↦ by simpa using (congrArg (· v) h0).symm
+
+/-- **Maximum likelihood at an interior parameter.** An interior natural parameter `η` maximizes
+the log likelihood `ζ ↦ ⟪ζ, t⟫ - logPartition ν T ζ` of an observation `t` on the natural
+parameter space if and only if the mean of the statistic `T` under the law with parameter `η` is
+`t`. -/
+theorem isMaxOn_logLikelihood_iff_integral_exponentialFamilyMeasure_eq [FiniteDimensional ℝ E]
+    (hη : η ∈ interior (naturalParameterSpace ν T)) :
+    IsMaxOn (fun ζ ↦ ⟪ζ, t⟫ - logPartition ν T ζ) (naturalParameterSpace ν T) η ↔
+      ∫ x, T x ∂exponentialFamilyMeasure ν T η = t := by
+  refine ⟨integral_exponentialFamilyMeasure_eq_of_isMaxOn hη, ?_⟩
+  rintro rfl ζ hζ
+  -- restrict the convex log partition function to the line through `η` and `ζ`
+  set ℓ : ℝ →ᵃ[ℝ] E := AffineMap.lineMap η ζ
+  have hconv := (convexOn_logPartition ν T).comp_affineMap ℓ
+  have h0 : ℓ 0 = η := AffineMap.lineMap_apply_zero η ζ
+  have h1 : ℓ 1 = ζ := AffineMap.lineMap_apply_one η ζ
+  have hd : HasDerivAt (logPartition ν T ∘ ℓ)
+      ⟪∫ x, T x ∂exponentialFamilyMeasure ν T η, ζ - η⟫ 0 := by
+    have hA := (hasFDerivAt_logPartition hη).comp_hasDerivAt_of_eq (x := (0 : ℝ))
+      AffineMap.hasDerivAt_lineMap h0.symm
+    simpa only [innerSL_apply_apply] using hA
+  have hslope := hconv.le_slope_of_hasDerivAt (x := 0) (y := 1)
+    (by simpa [h0] using interior_subset hη) (by simpa [h1] using hζ) zero_lt_one hd
+  rw [slope_def_field, Function.comp_apply, Function.comp_apply, h0, h1, sub_zero,
+    div_one] at hslope
+  simp only [mem_ofPred_eq]
+  rw [inner_sub_right, real_inner_comm ζ, real_inner_comm η] at hslope
+  linarith
 
 /-- **Uniqueness of the maximum likelihood estimator.** In a minimal natural exponential family,
 the log likelihood `ζ ↦ ⟪ζ, t⟫ - logPartition ν T ζ` of an observation `t` has at most one maximizer

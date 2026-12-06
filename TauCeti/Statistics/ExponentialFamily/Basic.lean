@@ -11,6 +11,7 @@ public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
+import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
@@ -22,8 +23,9 @@ reference measure forward by the statistic preserves the parameter space and the
 partition function, and gives the law of the statistic under each tilt. On the natural parameter
 space, integrability and a vanishing Bochner integral under the law are integrability and a
 vanishing Bochner integral of the exponentially weighted observable under the reference measure;
-for integrable observables the former is a zero mean. In a minimal family the log partition
-function is strictly midpoint convex on the natural parameter space
+for integrable observables the former is a zero mean. The log partition function is convex on the
+natural parameter space (`TauCeti.convexOn_logPartition`), by Hölder's inequality for the weights
+`exp (a ⟪η, T x⟫) = (exp ⟪η, T x⟫) ^ a`. In a minimal family it is strictly midpoint convex
 (`TauCeti.IsMinimalExponentialFamily.logPartition_midpoint_lt`), by the equality case of the
 Cauchy–Schwarz inequality.
 
@@ -237,6 +239,38 @@ theorem IsMinimalExponentialFamily.logPartition_midpoint_lt (hmin : IsMinimalExp
   simp only [logPartition_def]
   push_cast at hlog
   linarith
+
+/-- **Convexity of the log partition function:** the log partition function is convex on the
+natural parameter space. -/
+theorem convexOn_logPartition (ν : Measure X) (T : X → E) :
+    ConvexOn ℝ (naturalParameterSpace ν T) (logPartition ν T) := by
+  refine ⟨convex_naturalParameterSpace ν T, fun η hη ζ hζ a b ha hb hab ↦ ?_⟩
+  obtain rfl | _ := eq_zero_or_neZero ν
+  · simp
+  have hc := convex_naturalParameterSpace ν T hη hζ ha hb hab
+  rw [mem_naturalParameterSpace] at hη hζ hc
+  have hηpos := integral_exp_pos hη
+  have hζpos := integral_exp_pos hζ
+  -- Hölder's inequality for the lower integrals of the weights
+  have key : ∫ x, exp ⟪a • η + b • ζ, T x⟫ ∂ν ≤
+      (∫ x, exp ⟪η, T x⟫ ∂ν) ^ a * (∫ x, exp ⟪ζ, T x⟫ ∂ν) ^ b := by
+    have hnn (θ : E) : 0 ≤ᵐ[ν] fun x ↦ exp ⟪θ, T x⟫ := ae_of_all _ fun x ↦ (exp_pos _).le
+    rw [← ENNReal.ofReal_le_ofReal_iff (by positivity),
+      ofReal_integral_eq_lintegral_ofReal hc (hnn _),
+      ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg hηpos.le ha,
+      ← ENNReal.ofReal_rpow_of_nonneg hζpos.le hb,
+      ofReal_integral_eq_lintegral_ofReal hη (hnn _),
+      ofReal_integral_eq_lintegral_ofReal hζ (hnn _)]
+    refine le_of_eq_of_le (lintegral_congr fun x ↦ ?_)
+      (ENNReal.lintegral_mul_norm_pow_le hη.aemeasurable.ennreal_ofReal
+        hζ.aemeasurable.ennreal_ofReal ha hb hab)
+    rw [ENNReal.ofReal_rpow_of_nonneg (exp_pos _).le ha,
+      ENNReal.ofReal_rpow_of_nonneg (exp_pos _).le hb, ← ENNReal.ofReal_mul (by positivity),
+      ← exp_mul, ← exp_mul, ← exp_add, inner_add_left, real_inner_smul_left,
+      real_inner_smul_left, mul_comm a, mul_comm b]
+  have hlog := log_le_log (integral_exp_pos hc) key
+  rw [log_mul (by positivity) (by positivity), log_rpow hηpos, log_rpow hζpos] at hlog
+  simpa only [logPartition_def, smul_eq_mul] using hlog
 
 section Map
 
