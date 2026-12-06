@@ -169,7 +169,7 @@ theorem finrank_tateCohomology_trivial_of_isTorsionBy
       (Module.isTorsionBy_iff_torsionBy_eq_top _).1 hM, finrank_top]
 
 /-- **Tate cohomology of a finite cyclic group with coefficients in `ℤ/m`.** If `G` is a finite
-cyclic group and `m > 1` divides `|G|`, then `Hⁿ(G, ℤ/m)` is free of rank one over `ℤ/m` in every
+cyclic group and `m > 1` divides `|G|`, then `Hⁿ(G, ℤ/m)` has `finrank` one over `ℤ/m` in every
 integer degree `n`. For a prime `p` dividing `|G|`, `Hⁿ(G, 𝔽_p)` is one-dimensional over `𝔽_p`. -/
 theorem finrank_tateCohomology_trivial_zmod {G : Type} [Group G] [Fintype G] [IsCyclic G]
     (m : ℕ) [Fact (1 < m)] (hm : m ∣ Nat.card G) (n : ℤ) :
