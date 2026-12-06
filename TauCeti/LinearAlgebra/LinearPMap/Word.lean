@@ -6,6 +6,7 @@ Authors: Jin Guu
 module
 
 public import TauCeti.LinearAlgebra.LinearPMap.Restrict
+public import TauCeti.LinearAlgebra.LinearPMap.DomainPow
 
 /-!
 # Ordered words of partial linear maps
@@ -14,6 +15,7 @@ For a family of partial endomorphisms, `LinearPMap.applyWord` evaluates a finite
 word with its rightmost letter acting first. It returns `none` if any required
 domain admission fails; an undefined value is distinct from the zero vector.
 The vectors admitting a word form the submodule `LinearPMap.wordDomain`.
+For a repeated-letter word, this is exactly the existing `LinearPMap.domainPow`.
 
 A common invariant submodule contained in all generator domains admits every
 word, with the resulting vector still in that submodule. No density, topology,
@@ -102,6 +104,32 @@ def wordDomain (S : I → E →ₗ.[R] E) (w : List I) : Submodule R E where
 theorem mem_wordDomain {S : I → E →ₗ.[R] E} {w : List I} {x : E} :
     x ∈ wordDomain S w ↔ ∃ y, applyWord S w x = some y := by
   rfl
+
+/-- Concatenation acts by first evaluating the suffix, then the prefix,
+with a failed domain admission propagating as `none`. -/
+theorem applyWord_append (S : I → E →ₗ.[R] E) (u v : List I) (x : E) :
+    applyWord S (u ++ v) x = (applyWord S v x).bind (applyWord S u) := by
+  classical
+  induction u with
+  | nil => simp [applyWord]
+  | cons i u ih => simp [applyWord, ih, Option.bind_assoc]
+
+/-- Repeating one letter has exactly the native iterated domain of its operator. -/
+theorem wordDomain_replicate (S : I → E →ₗ.[R] E) (i : I) (n : ℕ) :
+    wordDomain S (List.replicate n i) = (S i).domainPow n := by
+  classical
+  induction n with
+  | zero => ext x; simp [mem_wordDomain, applyWord_nil, domainPow_zero]
+  | succ n ih =>
+      ext x
+      rw [mem_wordDomain, mem_domainPow_succ, List.replicate_succ', applyWord_append]
+      by_cases hx : x ∈ (S i).domain
+      · have hstep : applyWord S [i] x = some (S i ⟨x, hx⟩) :=
+          applyWord_cons_eq_some.mpr ⟨x, applyWord_nil S x, hx, rfl⟩
+        rw [hstep, Option.bind_some, ← mem_wordDomain, ih]
+        exact ⟨fun h ↦ ⟨hx, h⟩, fun ⟨_, h⟩ ↦ h⟩
+      · have hstep : applyWord S [i] x = none := by simp [applyWord, hx]
+        simp [hstep, hx]
 
 /-- A common invariant submodule contained in all generator domains admits every
 word, and the word value remains in that submodule. -/
