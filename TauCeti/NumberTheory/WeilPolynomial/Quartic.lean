@@ -125,11 +125,11 @@ theorem norm_eq_sqrt_of_sq_sub_mul_add_eq_zero {z : ℂ} {t q : ℝ} (ht : t ^ 2
 /-- A real root `u` of a monic real quadratic `T² + a T + c` lies in `[-2 s, 2 s]` when
 `|a| ≤ 4 s` and the quadratic is nonnegative at `± 2 s`. -/
 private lemma sq_le_of_quadratic {u a c s : ℝ} (hu : u ^ 2 + a * u + c = 0)
-    (ha : a ^ 2 ≤ (4 * s) ^ 2) (hs : 0 ≤ s) (hpos : 0 ≤ (2 * s) ^ 2 + a * (2 * s) + c)
+    (ha : a ^ 2 ≤ 4 * (2 * s) ^ 2) (hs : 0 ≤ s) (hpos : 0 ≤ (2 * s) ^ 2 + a * (2 * s) + c)
     (hneg : 0 ≤ (2 * s) ^ 2 - a * (2 * s) + c) : u ^ 2 ≤ (2 * s) ^ 2 := by
   -- The other root is `-a - u`; a root beyond `± 2 s` forces the other one beyond it too.
   have hc : c = u * (-a - u) := by linarith
-  have ha' := abs_le_of_sq_le_sq' ha (by positivity)
+  have ha' := abs_le_of_sq_le_sq' (show a ^ 2 ≤ (4 * s) ^ 2 by linarith) (by positivity)
   subst hc
   apply sq_le_sq'
   · by_contra! h
@@ -231,16 +231,19 @@ private lemma norm_eq_sqrt_of_conditions {q : ℕ} {a b : ℤ} (h₁ : a ^ 2 ≤
     · exact ⟨(-√d - a) / 2, by push_cast; linear_combination h / 2⟩
   have hu : u ^ 2 + a * u + (b - 2 * q) = 0 := by exact_mod_cast hg
   -- It lies in `[-2 √q, 2 √q]`, so `z` has absolute value `√q`.
-  have hs := Real.sq_sqrt (Nat.cast_nonneg (α := ℝ) q)
+  have h2s : (2 * √(q : ℝ)) ^ 2 = 4 * q := by
+    rw [mul_pow, Real.sq_sqrt (Nat.cast_nonneg _)]
+    norm_num
   have hab : |(a : ℝ) * (2 * √q)| ≤ b + 2 * q := by
     apply abs_le_of_sq_le_sq _ (by exact_mod_cast h₃)
-    rw [mul_pow, mul_pow, hs]
+    rw [mul_pow, h2s]
     have h₄' : 4 * q * (a : ℝ) ^ 2 ≤ (b + 2 * q) ^ 2 := by exact_mod_cast h₄
     linarith
   rw [abs_le] at hab
-  have hu' := sq_le_of_quadratic hu (by rw [mul_pow, hs]; exact_mod_cast h₁)
-    (Real.sqrt_nonneg _) (by rw [mul_pow, hs]; linarith) (by rw [mul_pow, hs]; linarith)
-  exact norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (by rw [mul_pow, hs] at hu'; linarith) hzt
+  have h₁' : (a : ℝ) ^ 2 ≤ 16 * q := by exact_mod_cast h₁
+  have hu' := sq_le_of_quadratic hu (by rw [h2s]; linarith) (Real.sqrt_nonneg _)
+    (by rw [h2s]; linarith) (by rw [h2s]; linarith)
+  exact norm_eq_sqrt_of_sq_sub_mul_add_eq_zero (by rw [h2s] at hu'; linarith) hzt
 
 /-- **Weil quartics.** For every `q`, the symmetric quartic `X⁴ + a X³ + b X² + q a X + q²` is a
 Weil `q`-polynomial if and only if `a² ≤ 16 q`, `4 (b - 2 q) ≤ a²`, `0 ≤ b + 2 q` and
@@ -377,18 +380,24 @@ theorem setOf_isOrdinaryWeilQuartic_two :
         (1, 1), (-1, 1), (2, 3), (-2, 3), (1, 3), (-1, 3)} := by
   rw [setOf_isOrdinaryWeilQuartic_eq_filter Nat.prime_two]
   simp only [← Finset.coe_singleton, ← Finset.coe_insert, Finset.coe_inj]
-  decide
+  -- Kernel evaluation of the filter over the box, rather than elaborator reduction of the
+  -- `Decidable` instance through `Finset.Icc` on `ℤ`.
+  decide +kernel
 
 /-- There are exactly sixteen ordinary Weil quartics at `2`. -/
 theorem ncard_setOf_isOrdinaryWeilQuartic_two :
     {x : ℤ × ℤ | IsOrdinaryWeilQuartic 2 x.1 x.2}.ncard = 16 := by
   rw [setOf_isOrdinaryWeilQuartic_eq_filter Nat.prime_two, Set.ncard_coe_finset]
-  decide
+  -- Kernel evaluation of the filter over the box, rather than elaborator reduction of the
+  -- `Decidable` instance through `Finset.Icc` on `ℤ`.
+  decide +kernel
 
 /-- There are exactly forty ordinary Weil quartics at `3`. -/
 theorem ncard_setOf_isOrdinaryWeilQuartic_three :
     {x : ℤ × ℤ | IsOrdinaryWeilQuartic 3 x.1 x.2}.ncard = 40 := by
   rw [setOf_isOrdinaryWeilQuartic_eq_filter Nat.prime_three, Set.ncard_coe_finset]
-  decide
+  -- Kernel evaluation of the filter over the box, rather than elaborator reduction of the
+  -- `Decidable` instance through `Finset.Icc` on `ℤ`.
+  decide +kernel
 
 end TauCeti
