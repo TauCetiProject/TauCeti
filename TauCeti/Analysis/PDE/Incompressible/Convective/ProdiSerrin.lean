@@ -390,6 +390,16 @@ private theorem exists_norm_convectiveFormL_apply_self_le {r : ℝ≥0∞}
     rw [ENNReal.coe_toReal]
     exact norm_convectiveFormL_apply_self_le_of_memLp hd u (by exact_mod_cast hr) hu
 
+/-- If the `L²` class of `φ ∈ H¹_σ` is represented by `ψ ∈ Lʳ`, then `φ` lies in `Lʳ` with `Lʳ`
+norm `‖ψ‖`. -/
+private theorem memLp_prev_subtypeₗᵢ_and_eLpNorm_eq {r : ℝ≥0∞}
+    {φ : SolenoidalW1p E 2 (volume : Measure E)} {ψ : Lp E r (volume : Measure E)}
+    (hφ : ⇑(toLpL E 2 volume φ : Lp E 2 (volume : Measure E)) =ᵐ[volume] ⇑ψ) :
+    MemLp (⇑(WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume φ))) r ∧
+      (eLpNorm (⇑(WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume φ))) r volume).toReal = ‖ψ‖ := by
+  rw [coeFn_prev_subtypeₗᵢ, eLpNorm_congr_ae hφ, ← Lp.norm_def]
+  exact ⟨(Lp.memLp ψ).ae_eq hφ.symm, rfl⟩
+
 /-- **The convective term against a field in `Lʳ`.** For `d < r ≤ ∞` and `θ = d / r`,
 `B(u, u) φ` is controlled by the `Lʳ` norm of `φ ∈ H¹_σ`:
 `|B(u, u) φ| = |b(u, φ, u)| ≤ K ‖u‖₂^{1 - θ} ‖∇u‖₂^{1 + θ} ‖ψ‖_r`, where `ψ ∈ Lʳ` is the class
@@ -403,12 +413,9 @@ theorem exists_norm_convectiveFormL_apply_self_apply_le {r : ℝ≥0∞}
   obtain ⟨K, hK⟩ := exists_norm_convectiveForm_apply_le_of_isSolenoidalOn hd hr.le
     ((Nat.ofNat_le_cast.2 hd.1).trans_lt hr)
   refine ⟨K, fun u φ ψ hφ ↦ ?_⟩
-  have hφr : MemLp (⇑(WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume φ))) r := by
-    rw [coeFn_prev_subtypeₗᵢ]
-    exact (Lp.memLp ψ).ae_eq hφ.symm
+  obtain ⟨hφr, hφn⟩ := memLp_prev_subtypeₗᵢ_and_eLpNorm_eq hφ
   have h := hK u.isSolenoidalOn hφr
-  rw [coeFn_prev_subtypeₗᵢ, eLpNorm_congr_ae hφ, ← Lp.norm_def, norm_prev_subtypeₗᵢ,
-    norm_weakFDeriv_subtypeₗᵢ] at h
+  rw [hφn, norm_prev_subtypeₗᵢ, norm_weakFDeriv_subtypeₗᵢ] at h
   rw [convectiveFormL_apply_apply_eq_neg, norm_neg, convectiveFormL_apply_apply,
     ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap]
   exact h.trans_eq (by ring)
@@ -426,12 +433,9 @@ theorem exists_norm_convectiveFormL_apply_le_add {r : ℝ≥0∞} [Fact (1 ≤ r
         C * ν ^ (1 - (q : ℝ)) * ‖W‖ ^ (q : ℝ) * ‖toLpL E 2 volume z‖ ^ 2 := by
   obtain ⟨C, hC⟩ := exists_norm_convectiveForm_apply_le_add_of_isSolenoidalOn hd hr hqr
   refine ⟨max C 0, le_max_right _ _, fun {ν} hν z v W hvW ↦ ?_⟩
-  have hvr : MemLp (⇑(WeakDerivStep.prev _ (subtypeₗᵢ E 2 volume v))) r := by
-    rw [coeFn_prev_subtypeₗᵢ]
-    exact (Lp.memLp W).ae_eq hvW.symm
+  obtain ⟨hvr, hvn⟩ := memLp_prev_subtypeₗᵢ_and_eLpNorm_eq hvW
   have h := hC hν z.isSolenoidalOn hvr
-  rw [coeFn_prev_subtypeₗᵢ, eLpNorm_congr_ae hvW, ← Lp.norm_def, norm_prev_subtypeₗᵢ,
-    norm_weakFDeriv_subtypeₗᵢ] at h
+  rw [hvn, norm_prev_subtypeₗᵢ, norm_weakFDeriv_subtypeₗᵢ] at h
   rw [convectiveFormL_apply_apply, ContinuousLinearMap.comp_apply,
     LinearIsometry.coe_toContinuousLinearMap]
   refine h.trans (add_le_add (mul_le_mul_of_nonneg_left

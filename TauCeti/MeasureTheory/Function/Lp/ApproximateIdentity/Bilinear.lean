@@ -6,18 +6,19 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
-import Mathlib.MeasureTheory.Function.Holder
+import TauCeti.MeasureTheory.Function.Lp.Holder
 import TauCeti.MeasureTheory.Function.Lp.Restriction
 
 /-!
 # Bilinear pairings with local mollifications
 
 Let `t ⊆ s` be subsets of a finite-dimensional real normed space with an additive Haar measure,
-with `s` null-measurable and `t` measurable. Let `c ∈ L^q(s)` with `q < ∞`, extend `c` by zero
-outside `s`, and mollify it with normalized bumps `ρᵢ` whose supports shrink to `0`. For a
-continuous bilinear map `B` and `a ∈ Lᵖ(s)` with `1 / p + 1 / q = 1`, the pairings
-`B (a x) ((ρᵢ ⋆ c) x)` converge to `B (a x) (c x)` in `L¹(t)`, by Hölder's inequality and the
-`L^q` approximate identity `TauCeti.tendsto_normedBumpLp`.
+with `s` null-measurable and `t` measurable of finite measure. Let `c ∈ L^q(s)` with `q < ∞`,
+extend `c` by zero outside `s`, and mollify it with normalized bumps `ρᵢ` whose supports shrink to
+`0`. For a continuous bilinear map `B` and `a ∈ Lᵖ(s)` with `1 / p + 1 / q = 1`, the pairings
+`B (a x) ((ρᵢ ⋆ c) x)` converge to `B (a x) (c x)` in `L¹(t)`: this is
+`TauCeti.tendsto_setLIntegral_enorm_bilin_sub` applied to the `L^q` approximate identity
+`TauCeti.tendsto_normedBumpLp`.
 
 ## Main declarations
 
@@ -41,13 +42,13 @@ variable {E F G K : Type*} [MeasurableSpace E] [NormedAddCommGroup E] [NormedSpa
 namespace TauCeti
 
 /-- **Bilinear pairings with local mollifications converge in `L¹`.** Let `t ⊆ s`, with `s`
-null-measurable and `t` measurable, let `a ∈ Lᵖ(s)` and `c ∈ L^q(s)` with `1 / p + 1 / q = 1` and
-`q < ∞`, and let `ρᵢ` be normalized bumps whose supports shrink to `0`. Then
+null-measurable and `t` measurable of finite measure, let `a ∈ Lᵖ(s)` and `c ∈ L^q(s)` with
+`1 / p + 1 / q = 1` and `q < ∞`, and let `ρᵢ` be normalized bumps whose supports shrink to `0`. Then
 `B (a x) ((ρᵢ ⋆ c) x) → B (a x) (c x)` in `L¹(t)`, where `c` is extended by zero outside `s` before
 it is mollified. -/
 theorem tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub [CompleteSpace G]
     [ENNReal.HolderTriple p q 1] (hq : q ≠ ∞) (B : F →L[ℝ] G →L[ℝ] K)
-    (hs : NullMeasurableSet s mu) (ht : MeasurableSet t) (hts : t ⊆ s)
+    (hs : NullMeasurableSet s mu) (ht : MeasurableSet t) (htfin : mu t < ∞) (hts : t ⊆ s)
     {I : Type*} {l : Filter I} {φ : I → ContDiffBump (0 : E)}
     (hφ : Tendsto (fun i ↦ (φ i).rOut) l (𝓝 0)) {a : E → F} {c : E → G}
     (ha : MemLp a p (mu.restrict s)) (hc : MemLp c q (mu.restrict s)) :
@@ -57,22 +58,12 @@ theorem tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub [Compl
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
   have hA := (memLp_indicator_iff_restrict hs).2 ha
   have hC := (memLp_indicator_iff_restrict hs).2 hc
-  -- Hölder's inequality on the whole space: the pairings converge in `L¹`, so on `t` too.
-  set P := B.holderL mu p q 1 (hA.toLp _)
-  have hP := (Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1
-    ((P.continuous.tendsto _).comp (tendsto_normedBumpLp hq hφ (hC.toLp _)))
-  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hP (fun _ ↦ zero_le)
-    fun i ↦ ?_
-  rw [Function.comp_apply,
-    eLpNorm_one_eq_lintegral_eNorm ((Lp.aestronglyMeasurable _).sub (Lp.aestronglyMeasurable _))]
-  refine le_of_eq_of_le (lintegral_congr_ae ?_) (setLIntegral_le_lintegral t _)
-  filter_upwards [ae_restrict_of_ae (B.coeFn_holder (r := 1) (hA.toLp _)
-      (normedBumpLp hq (φ i) mu (hC.toLp _))),
-    ae_restrict_of_ae (B.coeFn_holder (r := 1) (hA.toLp _) (hC.toLp _)),
-    hA.coeFn_toLp_indicator_restrict ht hts,
-    ae_restrict_of_ae (normedBumpLp_ae_eq_convolution hq (φ i) hC),
-    hC.coeFn_toLp_indicator_restrict ht hts] with x h₁ h₂ h₃ h₄ h₅
-  simp only [P, holderL_apply_apply, Pi.sub_apply, h₁, h₂, h₃, h₄, h₅]
+  -- Hölder's inequality with the first factor held fixed, then `s.indicator a = a` on `t`.
+  refine (tendsto_setLIntegral_enorm_bilin_sub (r := 1) B htfin tendsto_const_nhds
+    (tendsto_normedBumpLp hq hφ (hC.toLp _)) (fun _ ↦ hA.coeFn_toLp)
+    (hA.coeFn_toLp_indicator_restrict ht hts) (fun i ↦ normedBumpLp_ae_eq_convolution hq (φ i) hC)
+    (hC.coeFn_toLp_indicator_restrict ht hts)).congr fun i ↦
+      setLIntegral_congr_fun ht fun x hx ↦ by rw [indicator_of_mem (hts hx)]
 
 end TauCeti
 

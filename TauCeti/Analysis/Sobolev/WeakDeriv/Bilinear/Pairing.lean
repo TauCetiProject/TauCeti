@@ -195,16 +195,46 @@ private theorem hasWeakLineDerivOn_inner_convolution [CompleteSpace V] [Complete
   simp only [hder, apply_apply, add_apply, gelfandDual_apply]
   rw [hkey, real_inner_comm]
 
+/-- The mollified pair `(ρ ⋆ w, ρ ⋆ x)`, with `w` and `x` extended by zero outside `Ω`, lies in the
+closure of `C` at every point: it is the mollification of the extended pair, which takes its values
+in `C` or at `0`. -/
+private theorem convolution_indicator_mem_topologicalClosure [CompleteSpace V] [CompleteSpace X]
+    (hWl : LocallyIntegrable ((Ω : Set ℝ).indicator w))
+    (hYl : LocallyIntegrable ((Ω : Set ℝ).indicator x))
+    (hwx : ∀ᵐ t ∂volume.restrict Ω, (w t, x t) ∈ C) (φ : ContDiffBump (0 : ℝ)) (t : ℝ) :
+    ((φ.normed volume ⋆[lsmul ℝ ℝ, volume] (Ω : Set ℝ).indicator w) t,
+      (φ.normed volume ⋆[lsmul ℝ ℝ, volume] (Ω : Set ℝ).indicator x) t) ∈
+        C.topologicalClosure := by
+  have hWY : ∀ᵐ s, ((Ω : Set ℝ).indicator w s, (Ω : Set ℝ).indicator x s) ∈
+      C.topologicalClosure := by
+    filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1 hwx] with s hs
+    by_cases hsΩ : s ∈ (Ω : Set ℝ)
+    · simpa [hsΩ] using C.le_topologicalClosure (hs hsΩ)
+    · simp only [indicator_of_notMem hsΩ]
+      exact zero_mem _
+  have hWYl : LocallyIntegrable fun s ↦ ((Ω : Set ℝ).indicator w s, (Ω : Set ℝ).indicator x s) :=
+    fun s ↦
+      have ⟨U, hU, hWU⟩ := hWl s
+      have ⟨U', hU', hYU'⟩ := hYl s
+      ⟨U ∩ U', inter_mem hU hU',
+        (hWU.mono_set inter_subset_left).prodMk (hYU'.mono_set inter_subset_right)⟩
+  have hρ := φ.hasCompactSupport_normed (μ := volume)
+  rw [convolution_def, convolution_def,
+    ← integral_pair (hρ.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hWl t).integrable
+      (hρ.convolutionExists_left (lsmul ℝ ℝ) φ.continuous_normed hYl t).integrable]
+  simpa only [convolution_def, lsmul_apply, Prod.smul_mk] using
+    hρ.convolution_mem_of_ae_mem φ.continuous_normed C.isClosed_topologicalClosure hWYl hWY t
+
 /-- The convergence of the derivatives in the proof of
-`TauCeti.HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul`. For an open `O ⊆ Ω` and normalized
-bumps `ρₙ` whose supports shrink to `0`, the derivatives
+`TauCeti.HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul`. For an open `O ⊆ Ω` of finite measure
+and normalized bumps `ρₙ` whose supports shrink to `0`, the derivatives
 `(d + k)(ρₙ ⋆ w) + (ρₙ ⋆ d')(u) + ⟪ρₙ ⋆ g, ι u⟫` converge in `L¹(O)` to
 `(d + k)(w) + d'(u) + ⟪g, ι u⟫`, where `w`, `d'` and `g` are extended by zero outside `Ω` before
 they are mollified. The term with `k` converges because `(ρₙ ⋆ w, ρₙ ⋆ x)` lies in the closure
 of `C`. -/
 private theorem tendsto_setLIntegral_enorm_deriv_sub [CompleteSpace V] [CompleteSpace H]
     [CompleteSpace X] (hq : q ≠ ∞)
-    {O : Opens ℝ} (hOΩ : (O : Set ℝ) ⊆ Ω)
+    {O : Opens ℝ} (hOfin : volume (O : Set ℝ) < ∞) (hOΩ : (O : Set ℝ) ⊆ Ω)
     {φ : ℕ → ContDiffBump (0 : ℝ)} (hφ : Tendsto (fun n ↦ (φ n).rOut) atTop (𝓝 0))
     (huL : MemLp u 2 (volume.restrict Ω)) (hιu : MemLp (fun t ↦ ι (u t)) ∞ (volume.restrict Ω))
     (hwL : MemLp w 2 (volume.restrict Ω)) (hd : MemLp d 2 (volume.restrict Ω))
@@ -231,14 +261,6 @@ private theorem tendsto_setLIntegral_enorm_deriv_sub [CompleteSpace V] [Complete
     ((memLp_indicator_iff_restrict hΩ).2 hwL).locallyIntegrable one_le_two
   have hYl : LocallyIntegrable ((Ω : Set ℝ).indicator x) :=
     ((memLp_indicator_iff_restrict hΩ).2 hx).locallyIntegrable Fact.out
-  -- The pair `(w, x)`, extended by zero, takes its values in `C` or at `0`.
-  have hWY : ∀ᵐ s, ((Ω : Set ℝ).indicator w s, (Ω : Set ℝ).indicator x s) ∈
-      C.topologicalClosure := by
-    filter_upwards [(ae_restrict_iff' Ω.isOpen.measurableSet).1 hwx] with s hs
-    by_cases hsΩ : s ∈ (Ω : Set ℝ)
-    · simpa [hsΩ] using C.le_topologicalClosure (hs hsΩ)
-    · simp only [indicator_of_notMem hsΩ]
-      exact zero_mem _
   -- The four parts of the error converge, by Hölder's inequality.
   have hO := O.isOpen.measurableSet
   have hOΩμ : volume.restrict (O : Set ℝ) ≤ volume.restrict Ω := Measure.restrict_mono hOΩ le_rfl
@@ -246,26 +268,25 @@ private theorem tendsto_setLIntegral_enorm_deriv_sub [CompleteSpace V] [Complete
     (.of_forall fun n ↦ aemeasurable_enorm_bilin_normed_convolution_indicator_sub _ hΩ hOΩ
       (hd.aestronglyMeasurable.mono_measure hOΩμ) hwL (φ n))
     (tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub ENNReal.ofNat_ne_top
-      (.id ℝ (StrongDual ℝ V)) hΩ hO hOΩ hφ hd hwL)
+      (.id ℝ (StrongDual ℝ V)) hΩ hO hOfin hOΩ hφ hd hwL)
     (tendsto_lintegral_zero_of_le_add (.of_forall fun _ ↦ .of_forall fun _ ↦ le_rfl)
       (.of_forall fun n ↦ aemeasurable_enorm_bilin_normed_convolution_indicator_sub _ hΩ hOΩ
         (hκ.aestronglyMeasurable.mono_measure hOΩμ) hx (φ n))
       (tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub hq
-        (lsmul ℝ ℝ : ℝ →L[ℝ] X →L[ℝ] X) hΩ hO hOΩ hφ hκ hx)
+        (lsmul ℝ ℝ : ℝ →L[ℝ] X →L[ℝ] X) hΩ hO hOfin hOΩ hφ hκ hx)
       (tendsto_lintegral_zero_of_le_add (.of_forall fun _ ↦ .of_forall fun _ ↦ le_rfl)
         (.of_forall fun n ↦ aemeasurable_enorm_bilin_normed_convolution_indicator_sub _ hΩ hOΩ
           (huL.aestronglyMeasurable.mono_measure hOΩμ) hd' (φ n))
         (tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub ENNReal.ofNat_ne_top
-          (apply ℝ ℝ : V →L[ℝ] StrongDual ℝ V →L[ℝ] ℝ) hΩ hO hOΩ hφ huL hd')
+          (apply ℝ ℝ : V →L[ℝ] StrongDual ℝ V →L[ℝ] ℝ) hΩ hO hOfin hOΩ hφ huL hd')
         (tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub ENNReal.one_ne_top
-          (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ) hΩ hO hOΩ hφ hιu (memLp_one_iff_integrable.2 hg))))
+          (innerSL ℝ : H →L[ℝ] H →L[ℝ] ℝ) hΩ hO hOfin hOΩ hφ hιu (memLp_one_iff_integrable.2 hg))))
   filter_upwards [ae_restrict_of_ae_restrict_of_subset hOΩ hwx,
     ae_restrict_of_ae_restrict_of_subset hOΩ hk'] with t hwxt hkt
   simp only [Pi.add_apply, id_apply, lsmul_apply, apply_apply]
   refine enorm_add_apply_sub_le ?_ hkt
   simpa only [Prod.mk_sub_mk] using C.topologicalClosure.sub_mem
-    (((φ n).hasCompactSupport_normed (μ := volume)).prodMk_convolution_mem_of_ae_mem
-      (φ n).continuous_normed C.isClosed_topologicalClosure hWl hYl hWY t)
+    (convolution_indicator_mem_topologicalClosure hWl hYl hwx (φ n) t)
     (C.le_topologicalClosure hwxt)
 
 /-- **A weak product rule in a Gelfand triple with a rough derivative.** Let `ι : V →L[ℝ] H` with
@@ -318,16 +339,17 @@ theorem HasWeakLineDerivOn.inner_of_gelfandDual_of_le_mul [CompleteSpace V] [Com
   rw [hasWeakLineDerivOn_iff_forall_isCompact_closure]
   intro O hOc hOΩ
   have hOΩ' : (O : Set ℝ) ⊆ Ω := subset_closure.trans hOΩ
+  have hOfin : volume (O : Set ℝ) < ∞ := (measure_mono subset_closure).trans_lt hOc.measure_lt_top
   obtain ⟨φ, hφ, hsupp⟩ := ContDiffBump.exists_seq_sub_tsupport_subset (μ := volume) hOc hOΩ
   have hval : Tendsto (fun n ↦ ∫⁻ t in O, ‖⟪ι (u t), ι (((φ n).normed volume ⋆[lsmul ℝ ℝ, volume]
       (Ω : Set ℝ).indicator w) t)⟫_ℝ - ⟪ι (u t), ι (w t)⟫_ℝ‖ₑ) atTop (𝓝 0) := by
     simpa only [comp_apply, gelfandDual_apply] using
       tendsto_setLIntegral_enorm_bilin_normed_convolution_indicator_sub ENNReal.ofNat_ne_top
-        (ι.gelfandDual.comp ι) hΩ O.isOpen.measurableSet hOΩ' hφ huL hwL
+        (ι.gelfandDual.comp ι) hΩ O.isOpen.measurableSet hOfin hOΩ' hφ huL hwL
   exact hasWeakLineDerivOn_of_tendsto_lintegral_enorm_sub
     (hlim.mono_set hOΩ').locallyIntegrableOn (hlim'.mono_set hOΩ').locallyIntegrableOn
     (fun n ↦ hasWeakLineDerivOn_inner_convolution (hu.mono hOΩ') hind hWl hD'l
       (hGm.locallyIntegrable le_rfl) (φ n) (hsupp n)) hval
-    (tendsto_setLIntegral_enorm_deriv_sub hq hOΩ' hφ huL hιu hwL hd hd' hg hx hκ hwx hk)
+    (tendsto_setLIntegral_enorm_deriv_sub hq hOfin hOΩ' hφ huL hιu hwL hd hd' hg hx hκ hwx hk)
 
 end TauCeti
