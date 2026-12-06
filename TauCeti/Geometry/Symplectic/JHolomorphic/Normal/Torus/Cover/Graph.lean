@@ -43,8 +43,8 @@ nondegeneracy of the normal operator on the finite covers of `C` excludes it.
   every `C¹` solution `v` with `v (z + γ) = ψ γ v z` for `γ ∈ Λ'` vanishes, then every such curve
   lies on the zero section: `u z = [(z, 0)]`
   (`TauCeti.FlatLine.apply_eq_mk_zero_of_isPseudoholomorphicAt`). Conversely, the graph of a
-  nonzero twisted solution is a `J_N`-holomorphic map over the projection, periodic along `Λ'`,
-  off the zero section (`TauCeti.FlatLine.isPseudoholomorphicAt_mk_graph_of_mem`).
+  twisted solution is a `J_N`-holomorphic map over the projection, periodic along `Λ'`
+  (`TauCeti.FlatLine.isPseudoholomorphicAt_mk_graph_of_mem`).
 
 The nondegeneracy of the normal operators of the relevant finite covers is the cover condition of
 count-admissibility; for the untwisted realizations `W^{1,p} → Lᵖ` on a torus, the kernel is the
@@ -53,8 +53,6 @@ an arbitrary unbranched cover of `C` to the quotient `ℂ / Λ'` by a sublattice
 
 ## Main results
 
-* `TauCeti.FlatLine.contDiff_fiberCoord_self`: the fibre coordinate of a `C^n` map lying over the
-  projection `ℂ → ℂ / L` is `C^n`.
 * `TauCeti.FlatLine.isPseudoholomorphicAt_mk_graph_iff`: the graph of `v` in the flat line is
   `J_N`-holomorphic at `z` exactly when `∂bar v + ν v + μ conj v = 0` at `z`.
 * `TauCeti.FlatLine.forall_isPseudoholomorphicAt_iff_fiberCoord_mem`: a `C¹` map lying over the
@@ -84,35 +82,6 @@ namespace FlatLine
 open SmoothAlmostComplexStructure
 
 variable {L : Submodule ℤ ℂ} {ψ : AddChar L Circle} {ν μ : ℂ → ℂ} [DiscreteTopology L]
-
-/-! ### The fibre coordinate of a map over the projection -/
-
-/-- **The fibre coordinate of a map over the projection is as regular as the map.** If
-`u : ℂ → N` is `C^n` for the real manifold structures and lies over the projection `ℂ → ℂ / L`,
-`proj (u z) = [z]`, then its fibre coordinate `z ↦ fiberCoord z (u z)` over the identity lift is
-`C^n`. -/
-theorem contDiff_fiberCoord_self {n : WithTop ℕ∞} {u : ℂ → FlatLine ψ}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) n u)
-    (hb : ∀ z, proj (u z) = Quotient.mk (AddAction.orbitRel L ℂ) z) :
-    ContDiff ℝ n fun z ↦ fiberCoord z (u z) :=
-  contMDiff_iff_contDiff.1 fun z ↦
-    contMDiffAt_fiberCoord (z := id) (hu z) continuousAt_id (.of_forall hb)
-
-omit [DiscreteTopology L] in
-/-- Moving the lift by a lattice vector `γ` along which `u` is periodic multiplies the fibre
-coordinate by the holonomy: `v (z + γ) = ψ γ v z` for `v z = fiberCoord z (u z)`. -/
-theorem fiberCoord_self_add_of_apply_add_eq {u : ℂ → FlatLine ψ}
-    (hb : ∀ z, proj (u z) = Quotient.mk (AddAction.orbitRel L ℂ) z) {γ : L}
-    (hγ : ∀ z, u (z + γ) = u z) (z : ℂ) :
-    fiberCoord (z + γ) (u (z + γ)) = ψ γ * fiberCoord z (u z) := by
-  rw [hγ]
-  exact fiberCoord_add (hb z) γ
-
-omit [DiscreteTopology L] in
-/-- Conversely, the graph of a map `v` with `v (z + γ) = ψ γ v z` is periodic along `γ`. -/
-theorem mk_add_eq_mk_of_eq_mul {v : ℂ → ℂ} {γ : L} (hγ : ∀ z, v (z + γ) = ψ γ * v z) (z : ℂ) :
-    (Quotient.mk _ (z + γ, v (z + γ)) : FlatLine ψ) = Quotient.mk _ (z, v z) := by
-  rw [hγ, mk_add_mul]
 
 /-! ### Graphs in the flat line -/
 

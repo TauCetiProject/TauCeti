@@ -63,6 +63,8 @@ the zero section.
 * `TauCeti.FlatLine.contMDiff_proj`: the projection is holomorphic.
 * `TauCeti.FlatLine.contMDiffAt_fiberCoord`: the fibre coordinate over a continuous lift of the
   base point is as regular as the map into the flat line.
+* `TauCeti.FlatLine.contDiff_fiberCoord_self`: the fibre coordinate of a `C^n` map lying over the
+  projection `ℂ → ℂ / L` is `C^n`.
 * `TauCeti.FlatLine.exists_eq_mk_zero_of_mdifferentiable`: compact holomorphic curves in a flat
   line of infinite order lie on the zero section.
 
@@ -263,6 +265,22 @@ theorem fiberCoord_add {z : ℂ} {x : FlatLine ψ}
   conv_lhs => rw [← mk_fiberCoord hx]
   rw [fiberCoord_add_mk]
 
+omit [DiscreteTopology L] in
+/-- Moving the lift by a lattice vector `γ` along which `u` is periodic multiplies the fibre
+coordinate by the holonomy: `v (z + γ) = ψ γ v z` for `v z = fiberCoord z (u z)`. -/
+theorem fiberCoord_self_add_of_apply_add_eq {u : ℂ → FlatLine ψ}
+    (hb : ∀ z, proj (u z) = Quotient.mk (AddAction.orbitRel L ℂ) z) {γ : L}
+    (hγ : ∀ z, u (z + γ) = u z) (z : ℂ) :
+    fiberCoord (z + γ) (u (z + γ)) = ψ γ * fiberCoord z (u z) := by
+  rw [hγ]
+  exact fiberCoord_add (hb z) γ
+
+omit [DiscreteTopology L] in
+/-- Conversely, the graph of a map `v` with `v (z + γ) = ψ γ v z` is periodic along `γ`. -/
+theorem mk_add_eq_mk_of_eq_mul {v : ℂ → ℂ} {γ : L} (hγ : ∀ z, v (z + γ) = ψ γ * v z) (z : ℂ) :
+    (Quotient.mk _ (z + γ, v (z + γ)) : FlatLine ψ) = Quotient.mk _ (z, v z) := by
+  rw [hγ, mk_add_mul]
+
 /-- **Locally, the fibre coordinate is a holonomy multiple of a chart coordinate.** Let `u` be a map
 into the flat line, continuous at `x`, and `z` a lift of its base point near `x`, continuous at `x`.
 Then for one lattice vector `ω`, near `x` the fibre coordinate of `u x'` over `z x'` is `ψ ω` times
@@ -334,6 +352,17 @@ theorem contMDiffAt_fiberCoord {X EX HX : Type*} [TopologicalSpace X] [NormedAdd
   refine ContMDiffAt.congr_of_eventuallyEq ?_ hω
   exact (contMDiffAt_iff_contDiffAt.2 ((contDiffAt_const (c := (ψ ω : ℂ))).mul
     contDiffAt_snd)).comp (g := fun p : ℂ × ℂ ↦ (ψ ω : ℂ) * p.2) x hlift
+
+/-- **The fibre coordinate of a map over the projection is as regular as the map.** If
+`u : ℂ → N` is `C^n` for the real manifold structures and lies over the projection `ℂ → ℂ / L`,
+`proj (u z) = [z]`, then its fibre coordinate `z ↦ fiberCoord z (u z)` over the identity lift is
+`C^n`. -/
+theorem contDiff_fiberCoord_self {n : WithTop ℕ∞} {u : ℂ → FlatLine ψ}
+    (hu : ContMDiff 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ × ℂ) n u)
+    (hb : ∀ z, proj (u z) = Quotient.mk (AddAction.orbitRel L ℂ) z) :
+    ContDiff ℝ n fun z ↦ fiberCoord z (u z) :=
+  contMDiff_iff_contDiff.1 fun z ↦
+    contMDiffAt_fiberCoord (z := id) (hu z) continuousAt_id (.of_forall hb)
 
 /-! ### Compact holomorphic curves lie on the zero section -/
 
