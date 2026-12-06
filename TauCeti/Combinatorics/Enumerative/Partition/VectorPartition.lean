@@ -141,6 +141,11 @@ theorem swap_third_parts (p : VectorPartition n) : (swap p).third.parts = p.seco
 theorem swap_swap (p : VectorPartition n) : swap (swap p) = p :=
   swap.left_inv p
 
+/-- The inverse permutation is the same swap. -/
+@[simp]
+theorem swap_symm : (swap : Equiv.Perm (VectorPartition n)).symm = swap :=
+  Function.Involutive.toPerm_symm _
+
 /-- The sign of a vector partition is `(-1)` to the number of parts of its first component. -/
 def weight (p : VectorPartition n) : ℤ := (-1) ^ p.first.parts.card
 
@@ -173,12 +178,16 @@ instance : Unique (VectorPartition 0) where
 @[simp]
 theorem weight_zero (p : VectorPartition 0) : p.weight = 1 := by
   rw [Unique.eq_default p]
-  rfl
+  -- Reduce the vector partition projection so simp can use the size-zero partition lemma.
+  change (-1 : ℤ) ^ (default : Partition 0).parts.card = 1
+  simp
 
 @[simp]
 theorem crank_zero (p : VectorPartition 0) : p.crank = 0 := by
   rw [Unique.eq_default p]
-  rfl
+  -- Reduce both vector partition projections to partitions of zero.
+  change ((default : Partition 0).parts.card : ℤ) - (default : Partition 0).parts.card = 0
+  simp
 
 /-- The formal power series of all signed vector-crank counts. Its coefficients are Laurent
 polynomials in the crank variable. -/
@@ -187,15 +196,23 @@ noncomputable def genFun (R : Type*) [Ring R] : PowerSeries R[T;T⁻¹] :=
     ∑ p : VectorPartition n, LaurentPolynomial.C (p.weight : R) * T p.crank
 
 /-- The coefficient of degree `n` is the weighted Laurent sum over all vector partitions of `n`. -/
-@[simp]
+@[simp low]
 theorem coeff_genFun {R : Type*} [Ring R] (n : ℕ) :
     coeff n (genFun R) =
       ∑ p : VectorPartition n, LaurentPolynomial.C (p.weight : R) * T p.crank :=
   coeff_mk _ _
 
+/-- The coefficient of `T^m X^n` sums the signs of the vector partitions of size `n` and
+crank `m`. -/
+theorem coeff_coeff_genFun {R : Type*} [Ring R] (n : ℕ) (m : ℤ) :
+    (coeff n (genFun R)).coeff m = ∑ p : VectorPartition n with p.crank = m, (p.weight : R) := by
+  simp only [coeff_genFun, AddMonoidAlgebra.coeff_sum, ← single_eq_C_mul_T, Finset.sum_apply',
+    AddMonoidAlgebra.coeff_single, Finsupp.single_apply, sum_filter]
+
 /-- The unique empty triple contributes the constant polynomial one. -/
-@[simp high]
-theorem coeff_zero_genFun {R : Type*} [Ring R] : coeff 0 (genFun R) = 1 := by
+@[simp]
+theorem constantCoeff_genFun {R : Type*} [Ring R] : constantCoeff (genFun R) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_genFun]
   simp [T_zero]
 
 /-- The three factors of the vector series count the three component partitions. -/

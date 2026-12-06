@@ -7,10 +7,10 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.RingTheory.PowerSeries.Inverse
+public import TauCeti.Combinatorics.Enumerative.Partition.BoundedGenFun
 public import TauCeti.RingTheory.QCalculus.FormalProduct
 
 import Mathlib.Combinatorics.Enumerative.Partition.GenFun
-import TauCeti.Combinatorics.Enumerative.Partition.BoundedGenFun
 import TauCeti.Data.Finsupp.Multiset
 import TauCeti.RingTheory.PowerSeries.Jet
 
@@ -42,18 +42,33 @@ def distinctPartGenFun {R : Type*} [Semiring R] (a : R) : R⟦X⟧ :=
   PowerSeries.mk fun n ↦ ∑ p ∈ distincts n, a ^ p.parts.card
 
 /-- The coefficient of the unrestricted weighted partition series. -/
-@[simp]
+@[simp low]
 theorem coeff_partCountGenFun {R : Type*} [Semiring R] (a : R) (n : ℕ) :
     coeff n (partCountGenFun a) = ∑ p : n.Partition, a ^ p.parts.card :=
   coeff_mk _ _
 
 /-- The coefficient of the distinct weighted partition series. -/
-@[simp]
+@[simp low]
 theorem coeff_distinctPartGenFun {R : Type*} [Semiring R] (a : R) (n : ℕ) :
     coeff n (distinctPartGenFun a) = ∑ p ∈ distincts n, a ^ p.parts.card :=
   coeff_mk _ _
 
-private theorem coeff_partCountGenFun_eq_bounded {R : Type*} [Semiring R] (a : R) {n k : ℕ}
+/-- The empty partition contributes one to the unrestricted series. -/
+@[simp]
+theorem constantCoeff_partCountGenFun {R : Type*} [Semiring R] (a : R) :
+    constantCoeff (partCountGenFun a) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_partCountGenFun]
+  simp
+
+/-- The empty partition contributes one to the distinct-part series. -/
+@[simp]
+theorem constantCoeff_distinctPartGenFun {R : Type*} [Semiring R] (a : R) :
+    constantCoeff (distinctPartGenFun a) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_distinctPartGenFun]
+  simp [distincts]
+
+/-- A bound at least the coefficient degree permits every partition of that degree. -/
+theorem coeff_partCountGenFun_eq_bounded {R : Type*} [Semiring R] (a : R) {n k : ℕ}
     (h : n ≤ k) : coeff n (partCountGenFun a) = coeff n (boundedPartGenFun a k) := by
   rw [coeff_partCountGenFun, coeff_boundedPartGenFun, restricted, filter_true_of_mem]
   intro p _ i hi
