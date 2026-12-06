@@ -818,4 +818,53 @@ theorem eLpNorm_indicator_compl_setOf_lt_le (hg : AEStronglyMeasurable g μ) (hr
 
 end Dyadic
 
+/-- The integral of the decreasing rearrangement over the positive interval up to `t`. -/
+noncomputable def integratedDecreasingRearrangement (f : α → ℝ≥0∞) (t : ℝ) : ℝ≥0∞ :=
+  ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s
+
+theorem integratedDecreasingRearrangement_apply (f : α → ℝ≥0∞) (t : ℝ) :
+    μ.integratedDecreasingRearrangement f t =
+      ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement f s := by
+  simp only [integratedDecreasingRearrangement]
+
+theorem integratedDecreasingRearrangement_congr_ae {f g : α → ℝ≥0∞}
+    (h : f =ᵐ[μ] g) (t : ℝ) :
+    μ.integratedDecreasingRearrangement f t = μ.integratedDecreasingRearrangement g t := by
+  simp only [integratedDecreasingRearrangement_apply, μ.decreasingRearrangement_congr_ae h]
+
+theorem integratedDecreasingRearrangement_mono_ae {f g : α → ℝ≥0∞}
+    (h : f ≤ᵐ[μ] g) (t : ℝ) :
+    μ.integratedDecreasingRearrangement f t ≤ μ.integratedDecreasingRearrangement g t :=
+  lintegral_mono fun s ↦ μ.decreasingRearrangement_mono_ae h s
+
+theorem integratedDecreasingRearrangement_const_mul (c : ℝ≥0∞) (f : α → ℝ≥0∞) (t : ℝ) :
+    μ.integratedDecreasingRearrangement (fun x ↦ c * f x) t =
+      c * μ.integratedDecreasingRearrangement f t := by
+  simp_rw [integratedDecreasingRearrangement_apply, μ.decreasingRearrangement_const_mul]
+  exact lintegral_const_mul _ (μ.measurable_decreasingRearrangement f)
+
+/-- A single positive cutoff detects whether the original function vanishes almost everywhere. -/
+theorem integratedDecreasingRearrangement_eq_zero_iff {f : α → ℝ≥0∞} {t : ℝ} (ht : 0 < t) :
+    μ.integratedDecreasingRearrangement f t = 0 ↔ f =ᵐ[μ] 0 := by
+  constructor
+  · intro h
+    rw [← ENNReal.essSup_eq_zero_iff, ← μ.essSup_decreasingRearrangement,
+      ENNReal.essSup_eq_zero_iff]
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with r hr
+    let u := min r t
+    have hu : 0 < u := lt_min hr ht
+    have hi : ∫⁻ s in Ioc 0 u, μ.decreasingRearrangement f s ≤
+        μ.integratedDecreasingRearrangement f t :=
+      lintegral_mono_set (Ioc_subset_Ioc_right (min_le_right r t))
+    have hz : ENNReal.ofReal u * μ.decreasingRearrangement f u = 0 :=
+      nonpos_iff_eq_zero.1
+        ((μ.mul_decreasingRearrangement_le_setLIntegral_Ioc f u).trans (hi.trans_eq h))
+    have hu0 := (mul_eq_zero.1 hz).resolve_left (ENNReal.ofReal_pos.2 hu).ne'
+    exact nonpos_iff_eq_zero.1
+      ((μ.antitone_decreasingRearrangement f (min_le_left r t)).trans_eq hu0)
+  · intro h
+    rw [μ.integratedDecreasingRearrangement_congr_ae h t]
+    simp only [integratedDecreasingRearrangement_apply, decreasingRearrangement_zero_left,
+      lintegral_zero]
+
 end MeasureTheory.Measure
