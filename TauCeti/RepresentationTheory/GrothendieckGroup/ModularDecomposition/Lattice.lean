@@ -31,14 +31,11 @@ the maximal ideal $\mathfrak{m}_R$ of $R$. For any finite group $G$, this module
 This file is a port of
 `PaperLib/RepresentationTheory/GrothendieckGroup/ModularDecomposition/Lattice.lean` from
 google-deepmind/formal-papers (commit `642cfe616ff9cac7357068d0bb3f4043ef4a7be6`),
-licensed under the Apache License 2.0. The three public declarations below keep the source
-file's statements verbatim. Their proofs are *not* carried over: on current TauCeti main the
-source file's private reduction machinery already exists, in refactored form, as
-`TauCeti.reductionK0` and its lattice-independence lemmas in
-`TauCeti/RepresentationTheory/GrothendieckGroup/GroupAlgebra/StableLattice.lean`, and the
-existence of stable full lattices is `TauCeti.exists_isFullLattice_subrepresentation`. The
-proofs here are short derivations from those on-main results; see the PR body for the full
-declaration-by-declaration reconciliation and drift list.
+licensed under the Apache License 2.0. The public statements below are the source file's,
+with one strengthening: the existence theorem is stated over a principal ideal ring and a
+monoid rather than a discrete valuation ring and a group. The reduction-class arguments are
+those of `TauCeti.reductionK0` (`GroupAlgebra/StableLattice.lean`),
+of which the invariance theorem below is the general-residue-field form.
 
 ## Main declarations
 
@@ -60,8 +57,8 @@ open scoped MonoidAlgebra Pointwise
 
 universe u
 
-/-- A finite-dimensional `F`-representation of `M`, bundled directly in `FGModuleCat F[M]` via
-`Representation.asModule`. -/
+/-- A representation of `M` on a finitely generated `F`-module, bundled directly in
+`FGModuleCat F[M]` via `Representation.asModule`. -/
 noncomputable abbrev asModuleFG {F M W : Type u} [CommRing F] [Monoid M] [AddCommGroup W]
     [Module F W] [Module.Finite F W] (ρ : Representation F M W) : FGModuleCat.{u} F[M] :=
   let _ : Module.Finite F[M] ρ.asModule :=
@@ -78,12 +75,10 @@ finite group $G$ contains a $G$-stable full $R$-lattice (constructed as the $R$-
 $G$-orbits of a finite $K$-basis), which is finitely generated and free over $R$ and whose
 $K$-scalar extension is equivariantly isomorphic to the original representation.
 
-On main, the lattice itself is `TauCeti.exists_isFullLattice_subrepresentation`; the remaining
-conclusions are the finiteness and freeness of a lattice over a principal ideal ring and the
-rationalization equivalence `Subrepresentation.rationalizationEquiv`. The source states this
-over a discrete valuation ring for a group; the proof needs only a principal ideal ring and a
-monoid, so it is stated at that generality here (a discrete valuation ring is a principal ideal
-ring, so downstream consumers over a DVR, such as the decomposition-map port, are unaffected). -/
+The lattice is the one of `TauCeti.exists_isFullLattice_subrepresentation`. The statement is
+at the generality the argument gives: a principal ideal ring (a discrete valuation ring is
+one) and a monoid, since a lattice over a principal ideal ring is finitely generated and free
+and recovers its ambient representation by `Subrepresentation.rationalizationEquiv`. -/
 theorem exists_stableLattice_of_finiteDimensional {V : Type u} [AddCommGroup V] [Module R V]
     [Module K V] [IsScalarTower R K V] [FiniteDimensional K V] (ρ : Representation K G V) :
     ∃ L : Subrepresentation (Representation.restrictScalars R ρ),
@@ -109,12 +104,10 @@ valuation ring with fraction field $K$ and residue field $k$ such that $R \to k$
 kernel $\mathfrak{m}_R$. Any two finitely generated torsion-free $R$-representations of $G$ whose
 $K$-scalar extensions are equivalent have equal modular reduction classes in $G_0(k[G])$.
 
-The statement is the source file's, for a general residue field $k$; on main the special case
-$k = $ `IsLocalRing.ResidueField R` is
-`TauCeti.reductionK0_residueField_eq_of_nonempty_equiv_baseChange`. The proof here follows the
-same route through the on-main `TauCeti.reductionK0_eq_of_pow_smul_le`, which is stated for a
-general $k$ with kernel a principal ideal $(\varpi)$. The conclusion is stated with
-`TauCeti.asModuleFG`, which agrees with `TauCeti.reductionK0` by `TauCeti.reductionK0_def`. -/
+For $k = $ `IsLocalRing.ResidueField R` this is
+`TauCeti.reductionK0_residueField_eq_of_nonempty_equiv_baseChange`; the conclusion is the
+class `TauCeti.reductionK0` of the reduction, written with `TauCeti.asModuleFG` (the two agree
+by `TauCeti.reductionK0_def`). -/
 theorem dvr_baseChange_exactK0_eq_of_equiv_baseChange
     (hπ_surj : Function.Surjective (algebraMap R k))
     (hπ_ker : RingHom.ker (algebraMap R k) = IsLocalRing.maximalIdeal R)
@@ -148,6 +141,8 @@ theorem dvr_baseChange_exactK0_eq_of_equiv_baseChange
   let eρ : ρ₁.Equiv f.range.toRepresentation :=
     .mk (LinearEquiv.ofInjective f.toLinearMap hf) fun g ↦
       LinearMap.ext fun v ↦ Subtype.ext <| by
+        -- `LinearEquiv.ofInjective` sends `v` to `f v`, and the range representation acts
+        -- through `ρ₂`; both hold definitionally, which is what this `change` exposes.
         change f (ρ₁ g v) = ρ₂ g (f v)
         exact f.isIntertwining _ _ g v
   let eσ : (⊤ : Subrepresentation ρ₂).toRepresentation.Equiv ρ₂ :=
