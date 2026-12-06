@@ -386,7 +386,7 @@ private lemma map_inl_apply_mem_infiniteSlope (b : ℚ_[p]) {v : V} (hv : v ∈ 
   have hc : Commute (ρ (inl (ofAdd ((p : ℚ_[p]) ^ m * b))))
       ((∑ i ∈ range (p ^ n), ρ (inl (ofAdd (i : ℚ_[p])))) ^ k) :=
     (Commute.sum_right _ _ _ fun i _ ↦ commute_map_inl ρ _ _).pow_right k
-  rw [← mul_apply_eq_comp (ρ _), (semiconjBy_map_padicPhi_zpow ρ m b).eq, mul_apply_eq_comp]
+  rw [(semiconjBy_map_padicPhi_zpow ρ m b).apply_apply]
   exact SemiconjBy.apply_eq_zero hc hv
 
 /-- The infinite-slope condition is stable under the powers of `φ`. -/
@@ -567,8 +567,7 @@ private lemma map_inr_apply_mem_infiniteSlope
     simpa [mul_inv_cancel₀ a.ne_zero] using semiconjBy_map_inr_map_inl ρ a (a : ℚ_[p])⁻¹
   have hs' : SemiconjBy (ρ (inr a)) (aeval (ρ (inl (ofAdd (a : ℚ_[p])⁻¹))) P) (aeval A P) := by
     simpa only [aeval_eq_smeval] using hs.smeval_right P
-  rw [← mul_apply_eq_comp (ρ _), (commute_map_padicPhi_zpow_map_inr ρ m a).eq,
-    mul_apply_eq_comp]
+  rw [(commute_map_padicPhi_zpow_map_inr ρ m a).apply_apply]
   refine hs'.apply_eq_zero ?_
   have hc := aeval_map_inl_mul_apply_eq_zero ρ (hρ w) 1 P
     (IsUltrametricDist.isOpen_sphere (0 : ℤ_[p]) one_ne_zero) (fun c hc ↦ ?_)
@@ -611,8 +610,7 @@ theorem sum_pow_apply_padicPhi_zpow_one_sub_pow_eq_zero
   have h₂ : Commute (S ^ k) ((1 - ρ (inl (ofAdd c))) ^ k) :=
     (((Commute.one_right _).sub_right (Commute.sum_left _ _ _ fun i _ ↦
       commute_map_inl ρ _ _)).pow_pow k k)
-  rw [← mul_apply_eq_comp (ρ _), h₁.eq, mul_apply_eq_comp, ← mul_apply_eq_comp,
-    h₂.eq, mul_apply_eq_comp]
+  rw [h₁.apply_apply, h₂.apply_apply]
   -- The vector `(1 - u(y))^k S^k w` vanishes for natural `y`, hence for all `y ∈ ℤ_p`.
   have h := aeval_map_inl_mul_apply_eq_zero ρ (hρ ((S ^ k) w)) 1 ((1 - X) ^ k) isOpen_univ
     (fun y _ ↦ ?_) (Set.mem_univ (Padic.lift c hm))
@@ -724,8 +722,7 @@ private lemma map_inl_apply_mem_mirabolicFinite
     rw [hy, h]
     ring
   simp only [SetLike.mem_coe]
-  rw [← mul_apply_eq_comp, (semiconjBy_map_inr_map_inl ρ a b).eq, mul_apply_eq_comp, hab,
-    map_inl_add, mul_apply_eq_comp]
+  rw [(semiconjBy_map_inr_map_inl ρ a b).apply_apply, hab, map_inl_add, mul_apply_eq_comp]
   exact mem_iSup_of_mem ⟨α.appr e, PadicInt.appr_lt α e⟩
     (mem_map_of_mem (hF (subset_span ⟨a, ha, rfl⟩) y))
 

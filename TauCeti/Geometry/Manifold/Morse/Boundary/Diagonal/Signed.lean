@@ -224,8 +224,7 @@ private theorem card_fin_eq_finrank_prod (hpqr : manifoldMorseIndex 𝓘(ℝ, E)
       manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) :
     Fintype.card (Fin (manifoldMorseIndex 𝓘(ℝ, E) f₀ p)) =
       Module.finrank ℝ (({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ)) := by
-  rw [Fintype.card_fin, Module.finrank_prod, φq.finrank_negativeWeight_fun,
-    φr.finrank_negativeWeight_fun, hpqr]
+  rw [Fintype.card_fin, φq.finrank_negativeWeight_fun_prod φr, hpqr]
 
 open scoped Classical in
 /-- Where the comparison map is an isomorphism, the sign compares the orientation it carries `o₀`

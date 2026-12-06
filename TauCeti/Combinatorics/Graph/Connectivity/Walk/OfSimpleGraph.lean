@@ -232,6 +232,21 @@ theorem walkEquivOfSimpleGraph_symm_apply (H : SimpleGraph α)
     (p : (Graph.ofSimpleGraph H).Walk x y) :
     (H.walkEquivOfSimpleGraph x y).symm p = p.toSimpleGraph := (rfl)
 
+/-- Endpoint-indexed walks in a simple graph are equivalent to endpoint-indexed walks in its
+associated `Graph`. -/
+def sigmaWalkEquivOfSimpleGraph (H : SimpleGraph α) :
+    (Σ u v : α, H.Walk u v) ≃ Σ u v : α, (Graph.ofSimpleGraph H).Walk u v :=
+  Equiv.sigmaCongrRight fun u ↦ Equiv.sigmaCongrRight fun v ↦ H.walkEquivOfSimpleGraph u v
+
+@[simp]
+theorem sigmaWalkEquivOfSimpleGraph_apply (H : SimpleGraph α) (w : Σ u v : α, H.Walk u v) :
+    H.sigmaWalkEquivOfSimpleGraph w = ⟨w.1, w.2.1, w.2.2.toGraph⟩ := (rfl)
+
+@[simp]
+theorem sigmaWalkEquivOfSimpleGraph_symm_apply (H : SimpleGraph α)
+    (w : Σ u v : α, (Graph.ofSimpleGraph H).Walk u v) :
+    H.sigmaWalkEquivOfSimpleGraph.symm w = ⟨w.1, w.2.1, w.2.2.toSimpleGraph⟩ := (rfl)
+
 namespace Walk
 
 @[simp]

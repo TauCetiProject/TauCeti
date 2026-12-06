@@ -185,17 +185,14 @@ variable (I)
 ring. -/
 theorem stabilizer_lattice : MulAction.stabilizer (GL (Fin 2) A) (lattice I) = GL2K0 I := by
   ext g
-  rw [MulAction.mem_stabilizer_iff]
-  refine ⟨fun hg ↦ ?_, fun hg ↦ le_antisymm (smul_lattice_le hg) ?_⟩
-  · -- `g • (1, 0) ∈ g • (A ⊕ I) = A ⊕ I` is the first column of `g`.
-    have h : g • (Pi.single 0 1 : Fin 2 → A) ∈ g • lattice I :=
-      Submodule.smul_mem_pointwise_smul _ _ _ (mem_lattice.mpr (by simp))
-    rw [hg, mem_lattice, Units.smul_def, Matrix.smul_eq_mulVec, Matrix.mulVec_single_one] at h
-    simpa using h
-  · calc lattice I = g • g⁻¹ • lattice I := (smul_inv_smul g _).symm
-      _ ≤ g • lattice I := fun x hx ↦ by
-        obtain ⟨y, hy, rfl⟩ := (Submodule.mem_smul_pointwise_iff_exists _ _ _).1 hx
-        exact Submodule.smul_mem_pointwise_smul _ _ _ (smul_lattice_le (inv_mem hg) hy)
+  refine ⟨fun hg ↦ ?_, fun hg ↦ Submodule.mem_stabilizer_iff_smul_le.mpr
+    ⟨smul_lattice_le hg, smul_lattice_le (inv_mem hg)⟩⟩
+  -- `g • (1, 0) ∈ g • (A ⊕ I) = A ⊕ I` is the first column of `g`.
+  have h : g • (Pi.single 0 1 : Fin 2 → A) ∈ g • lattice I :=
+    Submodule.smul_mem_pointwise_smul _ _ _ (mem_lattice.mpr (by simp))
+  rw [MulAction.mem_stabilizer_iff.mp hg, mem_lattice, Units.smul_def, Matrix.smul_eq_mulVec,
+    Matrix.mulVec_single_one] at h
+  simpa using h
 
 /-! ### The quotient `A² ⧸ (A ⊕ I)` -/
 

@@ -44,7 +44,7 @@ theorem mapsTo_ker_pow (f : Module.End R M) (n : ℕ) :
 theorem mapsTo_range_pow (f : Module.End R M) (n : ℕ) :
     Set.MapsTo f (range (f ^ n)) (range (f ^ n)) := by
   rintro x ⟨y, rfl⟩
-  exact ⟨f y, LinearMap.congr_fun (Commute.self_pow f n).eq.symm y⟩
+  exact ⟨f y, ((Commute.self_pow f n).apply_apply y).symm⟩
 
 /-- Restricting an endomorphism to the kernel of its `n`th power gives an endomorphism
 annihilated by the same power. -/

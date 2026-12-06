@@ -29,7 +29,8 @@ twisted-duality law for Hodge–Tate jumps under a perfect pairing:
 * `PadicComplex.hasHodgeTateJumps_of_rows`: when `Set.range j ∈ 𝓝 1` and every scalar `γ r` is
   eventually fixed near `1`, such a row frame in a finite `R`-basis `e` computes the Hodge–Tate
   jump multiset as `Finset.univ.val.map k`.
-* `PadicComplex.IsHodgeTateFrame`, `PadicComplex.exists_basis_hodgeTateMaps_of_cols`, and
+* `PadicComplex.IsHodgeTateFrame`, `PadicComplex.toMatrix_eq_of_isHodgeTateFrame`,
+  `PadicComplex.exists_basis_hodgeTateMaps_of_cols`, and
   `PadicComplex.hasHodgeTateJumps_of_cols`: an invertible column Hodge–Tate frame `P` of weights
   `k` in a finite `R`-basis `e` of `T` (satisfying
   `γ(ρ g) *ᵥ (j g • P.col i) = χ(j g) ^ (-k i) • P.col i` near `1`) yields, whenever every scalar
@@ -127,6 +128,33 @@ theorem isHodgeTateFrame_iff (e : Basis ι R T) (P : Matrix ι ι ℂ_[p]) (k : 
           twist (-k i) (j g).toRingEquiv • P.col i :=
   (Iff.rfl)
 
+/-- A column Hodge–Tate frame `P` of weights `k` for `ρ` in a finite basis `e` expresses
+`((ρ g).toMatrix e e).map γ` near `1` as `P * diagonal (χ(j g) ^ (-k l)) * j g • P⁻¹`. -/
+theorem toMatrix_eq_of_isHodgeTateFrame {e : Basis ι R T}
+    {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
+    ∀ᶠ g in comap j (𝓝 1), ((ρ g).toMatrix e e).map γ =
+      P * Matrix.diagonal (fun l ↦ twist (-k l) (j g).toRingEquiv) *
+        P⁻¹.map (MulSemiringAction.toRingHom _ ℂ_[p] (j g)) := by
+  obtain ⟨hP_unit, h_cols⟩ := (isHodgeTateFrame_iff e P k).mp hP
+  filter_upwards [h_cols] with g hg
+  let φ := MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℂ_[p] (j g)
+  have hAP : ((ρ g).toMatrix e e).map γ * P.map φ =
+      P * Matrix.diagonal (fun l ↦ twist (-k l) (j g).toRingEquiv) := by
+    ext a r
+    have hcol : (P.map φ).col r = j g • P.col r := by ext l; simp [φ]
+    have hmv : (((ρ g).toMatrix e e).map γ * P.map φ) a r =
+        (((ρ g).toMatrix e e).map γ *ᵥ (j g • P.col r)) a := by
+      rw [← hcol, ← Matrix.col_mul_eq_mulVec_col, Matrix.col_apply]
+    rw [hmv, hg r, Pi.smul_apply, Matrix.col_apply, smul_eq_mul, Matrix.mul_diagonal,
+      mul_comm (P a r)]
+  have hPmap : P.map φ * P⁻¹.map φ = 1 := by
+    simpa [IsUnit.unit_spec] using
+      Matrix.GeneralLinearGroup.coe_map_mul_map_inv (f := φ) hP_unit.unit
+  calc ((ρ g).toMatrix e e).map γ
+      = ((ρ g).toMatrix e e).map γ * (P.map φ * P⁻¹.map φ) := by rw [hPmap, Matrix.mul_one]
+    _ = (((ρ g).toMatrix e e).map γ * P.map φ) * P⁻¹.map φ := by simp only [Matrix.mul_assoc]
+    _ = _ := by rw [hAP]
+
 /-- If `e` is a finite `R`-basis of `T`, every scalar `γ r` is eventually fixed by `j g` near `1`,
 and `P` is a column Hodge–Tate frame of weights `k` for `ρ` in `e` (`IsHodgeTateFrame`),
 then the rows of `P⁻¹` define a `ℂ_[p]`-basis `b` of `T →ₛₗ[γ] ℂ_[p]` with
@@ -136,31 +164,16 @@ theorem exists_basis_hodgeTateMaps_of_cols {e : Basis ι R T}
     {P : Matrix ι ι ℂ_[p]} {k : ι → ℤ} (hP : IsHodgeTateFrame j ρ γ e P k) :
     ∃ b : Basis ι ℂ_[p] (T →ₛₗ[γ] ℂ_[p]),
       (∀ i : ι, b i ∈ hodgeTateMaps j ρ γ (k i)) ∧ ∀ i l : ι, b i (e l) = P⁻¹ i l := by
-  obtain ⟨hP, h_cols⟩ := (isHodgeTateFrame_iff e P k).mp hP
-  have hdet : IsUnit P.det := (Matrix.isUnit_iff_isUnit_det P).mp hP
-  have hQ : IsUnit P⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hP
+  obtain ⟨hP_unit, -⟩ := (isHodgeTateFrame_iff e P k).mp hP
+  have hdet : IsUnit P.det := (Matrix.isUnit_iff_isUnit_det P).mp hP_unit
+  have hQ : IsUnit P⁻¹ := Matrix.isUnit_nonsing_inv_iff.mpr hP_unit
   refine exists_basis_hodgeTateMaps_of_rows e hγ hQ ?_
-  filter_upwards [h_cols] with g hg i l
-  let φ := MulSemiringAction.toRingHom (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) ℂ_[p] (j g)
-  let A : Matrix ι ι ℂ_[p] := ((ρ g).toMatrix e e).map γ
-  let D : Matrix ι ι ℂ_[p] := Matrix.diagonal fun r ↦ twist (-k r) (j g).toRingEquiv
-  have hAP : A * P.map φ = P * D := by
-    ext m r
-    have hcol : (P.map φ).col r = j g • P.col r := by
-      ext k
-      simp [φ]
-    have hmulVec : (A * P.map φ) m r = (A *ᵥ (j g • P.col r)) m := by
-      rw [← hcol, ← Matrix.col_mul_eq_mulVec_col, Matrix.col_apply]
-    rw [hmulVec, hg r, Pi.smul_apply, Matrix.col_apply, smul_eq_mul,
-      Matrix.mul_diagonal, mul_comm (P m r)]
-  have hPmap : P.map φ * P⁻¹.map φ = 1 := by
-    simpa [IsUnit.unit_spec] using Matrix.GeneralLinearGroup.coe_map_mul_map_inv (f := φ) hP.unit
-  have hQA : P⁻¹ * A = D * P⁻¹.map φ := by
-    calc P⁻¹ * A
-        = P⁻¹ * A * (P.map φ * P⁻¹.map φ) := by rw [hPmap, Matrix.mul_one]
-      _ = (P⁻¹ * (A * P.map φ)) * P⁻¹.map φ := by simp only [Matrix.mul_assoc]
-      _ = D * P⁻¹.map φ := by rw [hAP, Matrix.nonsing_inv_mul_cancel_left _ _ hdet]
-  simpa only [A, D, φ, Matrix.diagonal_mul, Matrix.map_apply,
+  filter_upwards [toMatrix_eq_of_isHodgeTateFrame hP] with g hg i l
+  have hQA : P⁻¹ * ((ρ g).toMatrix e e).map γ =
+      Matrix.diagonal (fun r ↦ twist (-k r) (j g).toRingEquiv) *
+        P⁻¹.map (MulSemiringAction.toRingHom _ ℂ_[p] (j g)) := by
+    rw [hg, Matrix.mul_assoc, Matrix.nonsing_inv_mul_cancel_left _ _ hdet]
+  simpa only [Matrix.diagonal_mul, Matrix.map_apply,
     MulSemiringAction.toRingHom_apply] using congrFun (congrFun hQA i) l
 
 /-- Under `Set.range j ∈ 𝓝 1`, if `e` is a finite `R`-basis of `T`, every scalar `γ r` is

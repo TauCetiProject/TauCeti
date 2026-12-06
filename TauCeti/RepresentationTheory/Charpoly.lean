@@ -184,11 +184,7 @@ variable (ρ) in
 `ρ.asAlgebraHom a`. -/
 theorem charpoly_lsmul_asModule (a : MonoidAlgebra R G) :
     (Algebra.lsmul R R ρ.asModule a).charpoly = (ρ.asAlgebraHom a).charpoly := by
-  rw [← ρ.asModuleEquiv.charpoly_conj]
-  refine congrArg LinearMap.charpoly (LinearMap.ext fun x => ?_)
-  simp only [LinearEquiv.conj_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      Algebra.lsmul_coe,
-    asModuleEquiv_map_smul, LinearEquiv.apply_symm_apply]
+  rw [asAlgebraHom_eq_conj_lsmul, LinearEquiv.charpoly_conj]
 
 variable (ρ) in
 /-- The action of `g` on the `R[G]`-module `ρ.asModule` has the characteristic polynomial of

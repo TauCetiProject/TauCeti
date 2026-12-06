@@ -8,6 +8,8 @@ module
 public import TauCeti.Probability.Kernel.PMF
 public import Mathlib.Probability.Kernel.Invariance
 public import Mathlib.Probability.Kernel.Composition.MeasureCompProd
+public import Mathlib.MeasureTheory.Function.LpSeminorm.Defs
+import TauCeti.MeasureTheory.Integral.Bind
 import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -33,6 +35,10 @@ Detailed balance is much more restrictive for deterministic kernels: the kernel 
 satisfies it exactly when `f` is an involution preserving the singleton masses on the support of
 `π`.
 
+On a general measurable space, a measure `μ` invariant under a Markov kernel `κ` makes the
+averaging operator `f ↦ (x ↦ ∫ y, f y ∂κ x)` a contraction of every `L^p(μ)` with `1 ≤ p ≤ ∞`,
+and it preserves `μ`-integrals: `∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ`.
+
 On a finite space, a finite invariant measure also satisfies the balance equation in real masses,
 `∑ x, π.real {x} * (κ x).real {y} = π.real {y}`. Summed against weights `w` on the target
 states, this gives `∑ x, ∑ y, w y * π.real {x} * (κ x).real {y} = ∑ y, w y * π.real {y}`; for a
@@ -52,6 +58,10 @@ row-vector and symmetric-matrix forms are in `TauCeti.Probability.Kernel.Matrix.
 * `ProbabilityTheory.Kernel.invariant_iff_of_apply_eq_smul_dirac_add_smul`: a kernel that
   stays put with weight `a` and otherwise moves by `κ` has the same finite invariant measures
   as `κ`.
+* `ProbabilityTheory.Kernel.Invariant.integral_integral` and
+  `ProbabilityTheory.Kernel.Invariant.eLpNorm_integral_le_eLpNorm`: averaging against a kernel
+  preserves the integrals of an invariant measure and contracts its `L^p` seminorms for
+  `1 ≤ p`.
 * `ProbabilityTheory.Kernel.invariant_iff_singleton`: invariance as a balance equation at
   each state.
 * `ProbabilityTheory.Kernel.Invariant.sum_measureReal_mul_measureReal`: on a finite space, the
@@ -148,6 +158,28 @@ theorem isReversible_iff_map_swap_compProd_eq {κ : Kernel α α} [IsFiniteKerne
   refine forall₂_congr fun A B => forall₂_congr fun hA hB => ?_
   rw [Measure.map_apply measurable_swap (hA.prod hB), Set.preimage_swap_prod,
     Measure.compProd_apply_prod hB hA, Measure.compProd_apply_prod hA hB, eq_comm]
+
+section Integral
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {κ : Kernel α α} {μ : Measure α}
+  {f : α → E}
+
+/-- Averaging against a kernel preserves the integral with respect to an invariant measure. -/
+theorem Invariant.integral_integral (h : κ.Invariant μ) (hf : Integrable f μ) :
+    ∫ x, ∫ y, f y ∂κ x ∂μ = ∫ x, f x ∂μ := by
+  rw [← Measure.integral_bind κ.measurable.aemeasurable (by rwa [h.def]), h.def]
+
+/-- Averaging against a Markov kernel is a contraction of `L^p(μ)` for `1 ≤ p ≤ ∞` when `μ` is
+invariant under the kernel. -/
+theorem Invariant.eLpNorm_integral_le_eLpNorm [IsMarkovKernel κ] (h : κ.Invariant μ)
+    {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun x ↦ ∫ y, f y ∂κ x) p μ ≤ eLpNorm f p μ := by
+  -- Every component has mass `1`, so the mixture bound has constant factor `1`.
+  have := Measure.eLpNorm_integral_bind_le (μ := μ) (f := f) hp (c := 1)
+    κ.measurable.aemeasurable (ae_of_all _ fun x ↦ by simp)
+  rwa [h.def, ENNReal.coe_one, ENNReal.one_rpow, one_mul] at this
+
+end Integral
 
 /-- A kernel is reversible if and only if it satisfies detailed balance between disjoint
 measurable sets. This criterion applies to any reference measure. -/

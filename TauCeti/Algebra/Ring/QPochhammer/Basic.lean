@@ -119,6 +119,13 @@ theorem qFactorial_succ (q : R) (n : ℕ) :
     qFactorial q (n + 1) = qFactorial q n * ∑ j ∈ range (n + 1), q ^ j := by
   simp [qFactorial_def, prod_range_succ]
 
+/-- The q-factorial as the product `[n]_q! = ∏_{d = 1}^{n} [d]_q` over `Icc 1 n`. -/
+theorem qFactorial_eq_prod_Icc (q : R) (n : ℕ) :
+    qFactorial q n = ∏ d ∈ Icc 1 n, ∑ j ∈ range d, q ^ j := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [qFactorial_succ, ih, prod_Icc_succ_top (by omega)]
+
 /-- `[1]_q! = 1`. -/
 @[simp]
 theorem qFactorial_one (q : R) : qFactorial q 1 = 1 := by
@@ -196,6 +203,12 @@ theorem qPochhammer_add (x q : R) (m n : ℕ) :
     qPochhammer x q (m + n) = qPochhammer x q m * qPochhammer (x * q ^ m) q n := by
   simp [qPochhammer_def, prod_range_add, pow_add, mul_assoc]
 
+/-- Cancelling a unit prefix of a q-Pochhammer product leaves the shifted tail. -/
+theorem qPochhammer_add_mul_inv (x q : R) (m n : ℕ) (u : Rˣ)
+    (hu : (u : R) = qPochhammer x q m) :
+    qPochhammer x q (m + n) * ↑(u⁻¹) = qPochhammer (x * q ^ m) q n := by
+  rw [Units.mul_inv_eq_iff_eq_mul, hu, qPochhammer_add, mul_comm]
+
 /-- The shift law, splitting off the first factor: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`. -/
 theorem qPochhammer_succ' (x q : R) (n : ℕ) :
     qPochhammer x q (n + 1) = (1 - x) * qPochhammer (x * q) q n := by
@@ -222,6 +235,12 @@ polynomial. -/
 theorem qPochhammer_self (q : R) (n : ℕ) :
     qPochhammer q q n = ∏ i ∈ range n, (1 - q ^ (i + 1)) := by
   simp [qPochhammer_def, pow_succ']
+
+/-- The factors of `(a q; q)_n` use the powers of `q` from `1` through `n`. -/
+theorem qPochhammer_mul_eq_prod_Icc (a q : R) (n : ℕ) :
+    qPochhammer (a * q) q n = ∏ i ∈ Icc 1 n, (1 - a * q ^ i) := by
+  rw [qPochhammer_def, ← Ico_add_one_right_eq_Icc, prod_Ico_eq_prod_range, Nat.add_sub_cancel]
+  simp only [Nat.add_comm 1, pow_succ', mul_assoc]
 
 /-- The finite q-Pochhammer product commutes with ring homomorphisms. -/
 @[simp]

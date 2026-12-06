@@ -121,6 +121,8 @@ complements have small measure the functions agree with families converging in m
   finite measure spaces along arbitrary filters.
 * `MeasureTheory.TendstoInMeasure.continuous_comp₂`: the corresponding binary transformation
   theorem, obtained by pairing and unary composition.
+* `MeasureTheory.TendstoInMeasure.congr_of_tendsto_measure_ne`: convergence in measure survives
+  changing the functions on events whose measures tend to `0`.
 * `MeasureTheory.TendstoInMeasure.uniformContinuous_comp` and
   `MeasureTheory.TendstoInMeasure.uniformContinuous₂_comp`: post-composition with uniformly
   continuous unary and binary maps on arbitrary measure spaces.
@@ -925,6 +927,17 @@ theorem tendsto_measure_ge_of_eventually_le {α β ι : Type*} {mα : Measurable
   by_cases hxB : x ∈ B k
   · exact Set.mem_biUnion (Finset.mem_univ true) hxB
   · exact Set.mem_biUnion (Finset.mem_univ false) (hk.trans (hx.trans (hdomk x hxB)))
+
+/-- Convergence in measure transfers to a family `f'` that differs from the convergent family `f`
+only on events whose measures tend to `0`. No measurability is needed, since only the
+monotonicity and subadditivity of the outer measure are used. -/
+theorem TendstoInMeasure.congr_of_tendsto_measure_ne {α ι E : Type*} [MeasurableSpace α]
+    {μ : Measure α} [EDist E] {l : Filter ι} {f f' : ι → α → E} {g : α → E}
+    (h_tendsto : TendstoInMeasure μ f l g)
+    (h : Tendsto (fun i ↦ μ {x | f i x ≠ f' i x}) l (𝓝 0)) : TendstoInMeasure μ f' l g :=
+  fun ε hε ↦ tendsto_measure_ge_of_eventually_le (rate := fun _ ↦ ε) (δ := fun _ ↦ ε)
+    (.of_forall fun _ ↦ le_rfl) h (h_tendsto ε hε)
+    (.of_forall fun i x hx ↦ by rw [not_not.1 hx])
 
 /-- Convergence to `0` in outer measure of the upper tails is stable under deterministic
 perturbations that tend to `0`: if `d i x ≤ e i x + c i` with `c i → 0`, and

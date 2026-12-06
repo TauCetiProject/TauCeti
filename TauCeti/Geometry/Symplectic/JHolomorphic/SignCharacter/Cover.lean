@@ -39,12 +39,13 @@ which is `+` when `φ` is not a restriction
 (`TauCeti.coverTwistSign_eq_one_of_forall_domRestrict_ne`). That the oriented determinant signs
 of the twisted normal operators of `C'` are these products is an analytic statement not proved
 here; at the level of kernels, the splitting is proved for double covers in
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`, and for covers of every
-finite degree its consequence modulo `2`, for spaces of twisted maps, that the dimension for a
-twist `φ` of the cover is the sum of those for the twists `χ` of `C` with `χ|H = φ`, in
-`TauCeti.finrank_signTwisted_domRestrict_inf_modEq_finsum`. For the normal operator,
-`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.OddCover` states it only for the untwisted
-operator of the cover (`φ = 0`).
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`
+(`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_of_eq_map_ker_of_domRestrict`), and for covers of
+every finite degree its consequence modulo `2`, for spaces of twisted maps, that the dimension for
+a twist `φ` of the cover is the sum of those for the twists `χ` of `C` with `χ|H = φ`, in
+`TauCeti.finrank_signTwisted_domRestrict_inf_modEq_finsum`. For the normal operator of the cover
+twisted by any `φ`, in a phase frame, this is
+`TauCeti.finrank_ker_torusCauchyRiemannSobolevL_modEq_finsum_of_eq_map`.
 
 **The fibre of restriction.** The sign characters restricting to `H` like `χ` are the `χ + ψ`
 for the sign characters `ψ` vanishing on `H`, so `s' (χ|H) = ∏ s (χ + ψ)` over these `ψ`
@@ -69,9 +70,10 @@ nonzero `ι`, as for `H = ker ι`, the characters restricting like `χ` are `χ`
 `s' (χ|H) = s χ * s (χ + ι)`
 (`TauCeti.coverTwistSign_domRestrict_of_forall_domRestrict_eq_zero_iff`,
 `TauCeti.coverTwistSign_ker_domRestrict`); in particular the untwisted sign of the double cover
-is `s 0 * s ι` (`TauCeti.coverTwistSign_ker_zero`). On a torus the only nonzero sign character of
-`ker ι` that is a restriction is `χ|H` for `χ ∉ {0, ι}`, so the double cover has twist index `1`
-or `0` according as `s χ * s (χ + ι)` is `-1` or not
+is `s 0 * s ι` (`TauCeti.coverTwistSign_ker_zero`), and changing the sign `s ι` changes only
+this untwisted sign of the double cover (`TauCeti.coverTwistSign_ker_update`). On a torus the
+only nonzero sign character of `ker ι` that is a restriction is `χ|H` for `χ ∉ {0, ι}`, so the
+double cover has twist index `1` or `0` according as `s χ * s (χ + ι)` is `-1` or not
 (`TauCeti.twistIndex_coverTwistSign_ker`), and so has every cover in this case
 (`TauCeti.twistIndex_coverTwistSign_of_forall_domRestrict_eq_zero_iff`). When no sign vanishes
 this is the parity of the twist index of `C` corrected by the sign of `ι`
@@ -93,7 +95,11 @@ weights are unchanged because of the identities `TauCeti.torusWeightSeries_castS
 the signs `s'` of `C` before the flip (`TauCeti.torusWeightSeries_eq_mul_expand_coverTwistSign`).
 This identity of power series is consistent with the torus born in twice the class carrying the
 label of this double cover; that it does carry it would follow once the cover signs are
-identified with the determinant signs of the cover, which is not proved here.
+identified with the determinant signs of the cover, which is not proved here. Since changing
+`s ι` reverses the untwisted sign of the double cover (`TauCeti.coverTwistSign_ker_update`), the
+signs `s'` are those of the double cover of `C` after the flip with the untwisted sign reversed.
+The resulting invariance of the weighted count is
+`TauCeti.Geometry.Symplectic.JHolomorphic.Bifurcation.TwistSign`.
 
 ## Main definitions
 
@@ -113,6 +119,7 @@ identified with the determinant signs of the cover, which is not proved here.
 * `TauCeti.coverTwistSign_zero_eq_mul_neg_one_pow_twistIndex`,
   `TauCeti.twistIndex_coverTwistSign_of_forall_domRestrict_eq_zero`: the label of a cover on
   which every sign character vanishes.
+* `TauCeti.coverTwistSign_ker_update`: changing the sign of the character defining a double cover.
 * `TauCeti.torusWeightSeries_eq_mul_expand_coverTwistSign`: period doubling in terms of the signs.
 
 ## References
@@ -350,6 +357,26 @@ theorem coverTwistSign_ker_zero (hι : ι ≠ 0) (s : (Λ →+ ZMod 2) → SignT
     coverTwistSign ι.ker s 0 = s 0 * s ι := by
   simpa [show (0 : Λ →+ ZMod 2).domRestrict ι.ker = 0 by ext; simp] using
     coverTwistSign_ker_domRestrict hι s 0
+
+/-- **Changing the sign of the defining character.** Changing the sign of the nonzero sign
+character `ι` of `C` to `a` changes, on the double cover defined by `ι`, only the untwisted sign,
+to `s 0 * a`: `ι` restricts to the trivial sign character of the cover, and every other
+restriction class avoids `ι`. In particular reversing `s ι` reverses the untwisted sign of the
+double cover and keeps its twisted signs. -/
+theorem coverTwistSign_ker_update [DecidableEq (Λ →+ ZMod 2)] [DecidableEq (ι.ker →+ ZMod 2)]
+    (hι : ι ≠ 0)
+    (s : (Λ →+ ZMod 2) → SignType) (a : SignType) :
+    coverTwistSign ι.ker (Function.update s ι a) =
+      Function.update (coverTwistSign ι.ker s) 0 (s 0 * a) := by
+  ext φ
+  rcases eq_or_ne φ 0 with rfl | hφ
+  · rw [coverTwistSign_ker_zero hι, Function.update_self, Function.update_self,
+      Function.update_of_ne hι.symm]
+  · rw [Function.update_of_ne hφ, coverTwistSign_def, coverTwistSign_def]
+    refine finprod_mem_congr rfl fun χ (hχ : χ.domRestrict ι.ker = φ) ↦ Function.update_of_ne ?_ _ _
+    rintro rfl
+    exact hφ (hχ.symm.trans
+      ((AddMonoidHom.domRestrict_ker_eq_zero_iff_zmod_two hι).2 (Or.inr rfl)))
 
 variable [Module.Free ℤ Λ] [Module.Finite ℤ Λ]
 

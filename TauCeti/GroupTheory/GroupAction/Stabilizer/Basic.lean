@@ -113,6 +113,8 @@ normality of it is equivalent to freeness of the action of the image.
 * `TauCeti.cardStabilizerOnOrbit_orbitRelQuotientSumEquiv_symm`: the splitting
   `TauCeti.MulAction.orbitRelQuotientSumEquiv` of the orbit space of an action on `α ⊕ β`
   preserves the stabiliser orders.
+* `MulAction.smul_eq_self_of_mem_sup_of_normal`: a point fixed by `j⁻¹(I)` (`I ◁ G`) and by
+  lifts of every element of `V' ≤ G` is fixed by `j⁻¹(I ⊔ V')`.
 * `TauCeti.card_stabilizer_eq_card_ker_mul_card_stabilizer`: the stabiliser order divides by
   `Nat.card f.ker` along a surjection `f`, with
   `TauCeti.card_stabilizer_eq_card_subgroup_mul_card_stabilizer_quotient` the quotient-map
@@ -706,5 +708,22 @@ theorem normal_comap_stabilizer_iff_isCancelSMul (ρ : G →* Perm α)
     infer_instance
 
 end MonoidHom
+
+namespace MulAction
+
+/-- If `I ◁ G` is normal, `x` is fixed by `j⁻¹(I)`, and every element of `V' ≤ G` lifts along `j`
+to an element of `Γ` fixing `x`, then `x` is fixed by `j⁻¹(I ⊔ V')`. -/
+theorem smul_eq_self_of_mem_sup_of_normal {Γ G X : Type*} [Monoid Γ] [Group G] [MulAction Γ X]
+    (j : Γ →* G) {I V' : Subgroup G} [I.Normal] {x : X} (hI : ∀ g : Γ, j g ∈ I → g • x = x)
+    (hV : ∀ v ∈ V', ∃ t : Γ, t • x = x ∧ j t = v) {g : Γ} (hg : j g ∈ I ⊔ V') :
+    g • x = x := by
+  obtain ⟨i, hi, v, hv, h_eq⟩ := Subgroup.mem_sup_of_normal_left.mp hg
+  obtain ⟨t, ht, hjt⟩ := hV v⁻¹ (V'.inv_mem hv)
+  have hgt : j (g * t) ∈ I := by simpa [map_mul, ← h_eq, hjt] using hi
+  calc g • x = g • (t • x) := by rw [ht]
+    _ = (g * t) • x := (mul_smul g t x).symm
+    _ = x := hI _ hgt
+
+end MulAction
 
 end

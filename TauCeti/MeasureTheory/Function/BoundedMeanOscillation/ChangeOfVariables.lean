@@ -10,6 +10,7 @@ import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Comp
 import TauCeti.MeasureTheory.Measure.QuasiMeasurePreserving
 import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Mean oscillation under changes of variables

@@ -355,14 +355,8 @@ private theorem exists_forall_energyFormH1_eq_zero_setAverage_norm_gradient_sub_
       (⨍ x in ball x₀ R, ‖G x - c‖ ^ 2) / lam ^ 2 := by
     rw [setAverage_eq, setAverage_eq, smul_eq_mul, smul_eq_mul, mul_div_assoc]
     exact mul_le_mul_of_nonneg_left hE (inv_nonneg.2 measureReal_nonneg)
-  refine ⟨h, hh0, hE', (setAverage_le_mul_add_of_ae_le (huR.integrable_norm_pow two_ne_zero)
-    ((huR.sub (Lp.memLp (W1p.gradient h))).integrable_norm_pow two_ne_zero)
-    (ae_of_all _ fun x => by positivity) (ae_of_all _ fun x => ?_)).trans
-      (by gcongr; exact hE')⟩
-  -- Pointwise, `‖∇h‖ ≤ ‖∇u‖ + ‖∇u - ∇h‖`.
-  have h1 := norm_sub_le (W1p.gradient u x) (W1p.gradient u x - W1p.gradient h x)
-  rw [sub_sub_cancel] at h1
-  exact (pow_le_pow_left₀ (norm_nonneg _) h1 2).trans add_sq_le
+  exact ⟨h, hh0, hE', (setAverage_norm_sq_le_two_mul_add huR (Lp.memLp (W1p.gradient h))).trans
+    (by gcongr)⟩
 
 /-- The bookkeeping of the constants in the comparisons with a frozen or a flat problem: if
 `Y ≤ 2 (N G + C S D)` and `D ≤ 2 (U + G)`, with `N, C, S, U, G ≥ 0` and `S ≤ 2K`, then
@@ -379,6 +373,23 @@ theorem le_mul_add_of_le_two_mul_add {Y N C S D U G K : ℝ} (hN : 0 ≤ N) (hC 
       nlinarith [mul_nonneg (mul_nonneg hN hS0) hU,
         mul_nonneg (mul_nonneg (mul_nonneg (by linarith : 0 ≤ K) hC) hS0) hU,
         mul_nonneg (mul_nonneg hC (by linarith : 0 ≤ 1 + 2 * K - S)) hG]
+
+open Filter Topology in
+/-- The choice of the smallness threshold in the spreading statements: for `γ > 0` there is
+`0 < δ < b` making the comparison error `η = c (δ ^ γ + δ)` at most `1` and `D η` below any given
+`ε > 0`, for `D > 0`, since `η → 0` as `δ → 0`. -/
+theorem exists_pos_lt_and_mul_rpow_add_le_one_and_mul_lt {D b γ c ε : ℝ} (hD : 0 < D)
+    (hb : 0 < b) (hγ : 0 < γ) (hε : 0 < ε) :
+    ∃ δ : ℝ, 0 < δ ∧ δ < b ∧ c * (δ ^ γ + δ) ≤ 1 ∧ D * (c * (δ ^ γ + δ)) < ε := by
+  have h0 : Tendsto (fun δ : ℝ => c * (δ ^ γ + δ)) (𝓝 0) (𝓝 (c * ((0 : ℝ) ^ γ + 0))) :=
+    (continuousAt_const.mul
+      ((Real.continuousAt_rpow_const 0 γ (Or.inr hγ.le)).add continuousAt_id)).tendsto
+  rw [Real.zero_rpow hγ.ne', add_zero, mul_zero] at h0
+  obtain ⟨δ, hδε, hδ⟩ := (((h0.mono_left nhdsWithin_le_nhds).eventually
+    (gt_mem_nhds (lt_min one_pos (div_pos hε hD)))).and (Ioo_mem_nhdsGT hb)).exists
+  refine ⟨δ, hδ.1, hδ.2, hδε.le.trans (min_le_left _ _), ?_⟩
+  have := hδε.trans_le (min_le_right _ _)
+  rwa [lt_div_iff₀ hD, mul_comm] at this
 
 /-- **Comparison with a frozen problem for coefficients of small mean oscillation.** For a bound
 `K` on the ellipticity ratio there are an exponent `γ > 0` and a constant `C`, depending only on

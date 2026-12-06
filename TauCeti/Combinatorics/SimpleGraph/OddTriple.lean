@@ -247,6 +247,39 @@ theorem triple_mem_oddTripleFinset_iff {a b c : V} :
     {a, b, c} ∈ G.oddTripleFinset ↔ Xor (G.Adj a b) (Xor (G.Adj a c) (G.Adj b c)) := by
   rw [← mem_coe, coe_oddTripleFinset, triple_mem_oddTripleSet_iff]
 
+omit [DecidableEq V] in
+/-- The odd triples containing two distinct vertices `a` and `b` are the triples `{a, b, c}`
+with an odd number of edges, one for each such third vertex `c`. -/
+theorem ncard_sep_oddTripleSet_mem_and_mem {a b : V} (hab : a ≠ b) :
+    {t ∈ G.oddTripleSet | a ∈ t ∧ b ∈ t}.ncard =
+      #{c | Xor (G.Adj a b) (Xor (G.Adj a c) (G.Adj b c))} := by
+  classical
+  have hne {c : V} (hc : Xor (G.Adj a b) (Xor (G.Adj a c) (G.Adj b c))) : c ≠ a ∧ c ≠ b := by
+    constructor <;> rintro rfl <;> simp [G.adj_comm, xor_def] at hc
+  have h : {t ∈ G.oddTripleSet | a ∈ t ∧ b ∈ t} =
+      (({c | Xor (G.Adj a b) (Xor (G.Adj a c) (G.Adj b c))} : Finset V).image
+        fun c ↦ {a, b, c} : Finset (Finset V)) := by
+    ext t
+    simp only [Set.mem_ofPred_eq, coe_image, coe_filter, mem_univ, true_and, Set.mem_image]
+    constructor
+    · rintro ⟨ht, ha, hb⟩
+      have hb' : b ∈ t.erase a := mem_erase.mpr ⟨hab.symm, hb⟩
+      have hc : #((t.erase a).erase b) = 1 := by
+        rw [card_erase_of_mem hb', card_erase_of_mem ha, (mem_oddTripleSet.mp ht).1]
+      obtain ⟨c, hc⟩ := card_eq_one.mp hc
+      have ht' : t = {a, b, c} := by rw [← hc, insert_erase hb', insert_erase ha]
+      exact ⟨c, triple_mem_oddTripleSet_iff.mp (ht' ▸ ht), ht'.symm⟩
+    · rintro ⟨c, hc, rfl⟩
+      exact ⟨triple_mem_oddTripleSet_iff.mpr hc, by simp, by simp⟩
+  rw [h, Set.ncard_coe_finset, card_image_of_injOn]
+  intro c hc c' hc' hcc'
+  have hc := hne (mem_filter.mp hc).2
+  have hc' := hne (mem_filter.mp hc').2
+  have hcc' : ({a, b, c} : Finset V) = {a, b, c'} := hcc'
+  have hmem : c ∈ ({a, b, c'} : Finset V) := hcc' ▸ by simp
+  simp only [mem_insert, mem_singleton] at hmem
+  tauto
+
 variable (G)
 
 /-- The triples containing `v` whose other two vertices are neighbours of `v` correspond to

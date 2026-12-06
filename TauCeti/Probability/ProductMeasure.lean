@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.ProductMeasure
+public import Mathlib.Probability.UniformOn
 -- Non-public: independence of disjoint coordinate blocks is used only inside the proofs.
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -49,6 +50,10 @@ The finite-cylinder formula gives positivity on nonempty open sets and the Haar 
   measure of an intersection of cylinders reindexed along injective maps onto pairwise disjoint
   blocks of coordinates.
 * `TauCeti.infinitePi_real_setOf_mem_and_mem`: two distinct coordinates are independent.
+* `TauCeti.infinitePi_uniformOn_univ_pi_singleton`: independent uniform coordinates on a finite
+  type `α` take prescribed values on a finite set `s` with probability `(card α)⁻¹ ^ #s`.
+* `TauCeti.infinitePi_uniformOn_univ_setOf_forall_eq_le`: independent uniform coordinates are
+  constant on a finite set `s` with probability at most `card α · (card α)⁻¹ ^ #s`.
 -/
 
 public section
@@ -56,6 +61,7 @@ public section
 noncomputable section
 
 open MeasureTheory ProbabilityTheory
+open scoped ENNReal
 
 namespace TauCeti
 
@@ -209,5 +215,35 @@ theorem infinitePi_real_setOf_mem_and_mem {ι : Type*} {X : ι → Type*}
     ext
     simp
   rw [hset, hmp.measureReal_preimage (ha.prod hb).nullMeasurableSet, measureReal_prod_prod]
+
+section UniformCoordinates
+
+variable {ι α : Type*} [Fintype α] [Nonempty α] [MeasurableSpace α] [MeasurableSingletonClass α]
+
+/-- **Uniform coordinates on a finite cylinder.** Under independent uniform coordinates on a finite
+type `α`, the coordinates in a finite set `s` take prescribed values `b i` with probability
+`(card α)⁻¹ ^ #s`. -/
+theorem infinitePi_uniformOn_univ_pi_singleton (s : Finset ι) (b : ι → α) :
+    Measure.infinitePi (fun _ : ι => uniformOn (Set.univ : Set α))
+        ((s : Set ι).pi fun i => {b i}) = (Fintype.card α : ℝ≥0∞)⁻¹ ^ s.card := by
+  rw [infinitePi_pi', ← Finset.prod_const]
+  refine Finset.prod_congr rfl fun i _ => ?_
+  rw [uniformOn_univ, Measure.count_singleton, one_div]
+
+/-- **Uniform coordinates are rarely constant.** Under independent uniform coordinates on a finite
+type `α`, the event that the coordinates are constant on a finite set `s` has probability at most
+`card α · (card α)⁻¹ ^ #s`. -/
+theorem infinitePi_uniformOn_univ_setOf_forall_eq_le (s : Finset ι) :
+    Measure.infinitePi (fun _ : ι => uniformOn (Set.univ : Set α))
+        {ω | ∃ a, ∀ i ∈ s, ω i = a} ≤ Fintype.card α * (Fintype.card α : ℝ≥0∞)⁻¹ ^ s.card := by
+  have hset : {ω : ι → α | ∃ a, ∀ i ∈ s, ω i = a} = ⋃ a : α, (s : Set ι).pi fun _ => {a} := by
+    ext ω
+    simp [Set.mem_pi]
+  rw [hset]
+  refine (measure_iUnion_fintype_le _ _).trans_eq ?_
+  simp_rw [infinitePi_uniformOn_univ_pi_singleton s fun _ => _]
+  rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
+
+end UniformCoordinates
 
 end TauCeti

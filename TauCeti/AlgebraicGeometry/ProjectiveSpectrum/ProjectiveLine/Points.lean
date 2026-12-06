@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ProjectiveLine.Basic
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.CoordinateMap
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.ChartEquality
 import TauCeti.AlgebraicGeometry.Pullback.SpecMap
+import TauCeti.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 
 /-!
 # Polynomial chart points of the projective line
@@ -17,7 +18,8 @@ import TauCeti.AlgebraicGeometry.Pullback.SpecMap
 Evaluating one affine coordinate gives a point in a standard chart over any commutative ring.
 On the overlap, reciprocal coordinates give the same point. The evaluation maps are natural
 in the target ring and under extension of coefficients. The universal evaluations identify
-the base-change squares of the polynomial charts.
+the base-change squares of the polynomial charts. An endomorphism of `ℙ¹_S` over `Spec S` that
+fixes the universal point of the second chart of the special fibre fixes the special fibre.
 -/
 
 public section
@@ -62,6 +64,16 @@ lemma pointCoordinates_coord_self (f : R →+* A) (i : Fin 2) (a : A) :
 lemma pointCoordinates_coord_rev (f : R →+* A) (i : Fin 2) (a : A) :
     pointCoordinates R f i a (coord R i.rev) = a := by
   simp [pointCoordinates]
+
+/-- In the chart `D₊(Xᵢ)`, the linear form `m` takes the value `mᵢ + m_{rev i} a` at the point
+whose `i`-th coordinate is `1` and other coordinate is `a`. -/
+@[simp]
+lemma pointCoordinates_ι (f : R →+* A) (i : Fin 2) (a : A) (m : Fin 2 → R) :
+    pointCoordinates R f i a (_root_.SymmetricAlgebra.ι R (Fin 2 → R) m) =
+      f (m i) + f (m i.rev) * a := by
+  rw [ι_eq_smul_coord_add_smul_coord R i]
+  simp only [Algebra.smul_def, map_add, map_mul, pointCoordinates_algebraMap,
+    pointCoordinates_coord_self, pointCoordinates_coord_rev, mul_one]
 
 /-- Normalized homogeneous coordinates map the irrelevant ideal to the unit ideal. -/
 lemma pointCoordinates_irrelevant (f : R →+* A) (i : Fin 2) (a : A) :
@@ -287,5 +299,33 @@ lemma polynomialPoint_mem_range_polynomialChartι_iff_of_ne (f : R →+* A) {i j
   rw [polynomialPoint_def, Scheme.Hom.comp_apply, polynomialChartι_mem_range_iff, Spec.map_apply,
     CommRingCat.hom_ofHom, PrimeSpectrum.comap_asIdeal (eval₂RingHom f a) x, Ideal.mem_comap,
     coe_eval₂RingHom, eval₂_X]
+
+
+/-- **An endomorphism fixing the universal point of the special fibre fixes the special fibre.**
+Let `ρ : S → R` be a retraction of `R → S` and `j : ℙ¹_R ⟶ ℙ¹_S` a morphism over `Spec ρ` that is a
+section of the projection `ℙ¹_S ⟶ ℙ¹_R`, the inclusion of the fibre over `Spec ρ`. An endomorphism
+`g` of `ℙ¹_S` over `Spec S` that fixes the point `t = X` of the second chart with coefficients
+`C ∘ ρ : S → R[X]` satisfies `j ≫ g = j`. -/
+lemma comp_eq_self_of_polynomialPoint_comp_eq {R S : Type u} [CommRing R] [CommRing S]
+    [Algebra R S] (ρ : S →+* R) (hρ : ρ.comp (algebraMap R S) = RingHom.id R)
+    (j : projectiveLine R ⟶ projectiveLine S) (hj : j ≫ baseChangeProjection R S = 𝟙 _)
+    (hj' : j ≫ (projectiveLine S ↘ Spec (.of S)) =
+      (projectiveLine R ↘ Spec (.of R)) ≫ Spec.map (CommRingCat.ofHom ρ))
+    (g : projectiveLine S ⟶ projectiveLine S)
+    (hg : g ≫ (projectiveLine S ↘ Spec (.of S)) = projectiveLine S ↘ Spec (.of S))
+    (hgX : polynomialPoint S (Polynomial.C.comp ρ) 1 Polynomial.X ≫ g =
+      polynomialPoint S (Polynomial.C.comp ρ) 1 Polynomial.X) :
+    j ≫ g = j := by
+  -- On the second chart, `j` is the point `t = X` with coefficients `C ∘ ρ`.
+  have key : polynomialChartι R 1 ≫ j = polynomialPoint S (Polynomial.C.comp ρ) 1 Polynomial.X := by
+    apply (isPullback_baseChangeProjection R S).hom_ext
+    · rw [Category.assoc, hj, Category.comp_id, polynomialPoint_comp_baseChangeProjection,
+        RingHom.comp_assoc, hρ, RingHom.comp_id, polynomialPoint_X]
+    · rw [Category.assoc, hj', polynomialPoint_over, polynomialChartι_over_assoc,
+        ← Spec.map_comp, ← CommRingCat.ofHom_comp, Polynomial.algebraMap_eq]
+  apply ext_of_isSchemeTheoreticallyDominant (polynomialChartι R 1)
+    (projectiveLine S ↘ Spec (.of S))
+  · rw [Category.assoc, hg]
+  · rw [reassoc_of% key, hgX, key]
 
 end TauCeti.AlgebraicGeometry.projectiveLine
