@@ -64,41 +64,31 @@ theorem sum_baseChange_comp_periodLinearExt_eq_zero_iff_of_equiv
       (∑ i ∈ s, (u₂ i).baseChange B ∘ₗ
         ρ₂.periodLinearExt B E hbij₂ (ρ₂.periodInvariantsEnd B E (φ i) (f₂ i) (hφE i) (hmem₂ i))) =
         0 := by
+  let bV := eV.toLinearEquiv.baseChange F B V₁ V₂
+  let bW := eW.baseChange F B W₁ W₂
   let β₁ (i : α) := ρ₁.periodLinearExt B E hbij₁
     (ρ₁.periodInvariantsEnd B E (φ i) (f₁ i) (hφE i) (hmem₁ i))
   let β₂ (i : α) := ρ₂.periodLinearExt B E hbij₂
     (ρ₂.periodInvariantsEnd B E (φ i) (f₂ i) (hφE i) (hmem₂ i))
-  have hcomm : eW.toLinearMap.baseChange B ∘ₗ (∑ i ∈ s, (u₁ i).baseChange B ∘ₗ β₁ i) =
-      (∑ i ∈ s, (u₂ i).baseChange B ∘ₗ β₂ i) ∘ₗ (eV.toLinearEquiv : V₁ →ₗ[F] V₂).baseChange B := by
+  have hcomm : bW.toLinearMap ∘ₗ (∑ i ∈ s, (u₁ i).baseChange B ∘ₗ β₁ i) =
+      (∑ i ∈ s, (u₂ i).baseChange B ∘ₗ β₂ i) ∘ₗ bV.toLinearMap := by
     refine LinearMap.ext fun x ↦ ?_
     simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum]
     refine Finset.sum_congr rfl fun i hi ↦ ?_
-    have hu_bc : eW.toLinearMap.baseChange B ∘ₗ (u₁ i).baseChange B =
-        (u₂ i).baseChange B ∘ₗ (eV.toLinearEquiv : V₁ →ₗ[F] V₂).baseChange B := by
-      rw [← LinearMap.baseChange_comp, ← LinearMap.baseChange_comp]
+    have hu_bc : bW.toLinearMap ∘ₗ (u₁ i).baseChange B =
+        (u₂ i).baseChange B ∘ₗ bV.toLinearMap := by
+      simp only [bW, bV, LinearEquiv.coe_baseChange, ← LinearMap.baseChange_comp]
       congr 1; exact LinearMap.ext (hu i hi)
-    have hβ : (eV.toLinearEquiv : V₁ →ₗ[F] V₂).baseChange B ∘ₗ β₁ i =
-        β₂ i ∘ₗ (eV.toLinearEquiv : V₁ →ₗ[F] V₂).baseChange B :=
-      ρ₁.baseChange_comp_periodLinearExt eV.toIntertwiningMap hbij₁ hbij₂ (φ i) (f₁ i) (f₂ i)
-        (hf i hi) (hφE i) (hmem₁ i) (hmem₂ i)
-    have hstep : eW.toLinearMap.baseChange B ∘ₗ ((u₁ i).baseChange B ∘ₗ β₁ i) =
-        ((u₂ i).baseChange B ∘ₗ β₂ i) ∘ₗ (eV.toLinearEquiv : V₁ →ₗ[F] V₂).baseChange B := by
-      rw [← LinearMap.comp_assoc, hu_bc, LinearMap.comp_assoc, hβ, ← LinearMap.comp_assoc]
+    have hβ : bV.toLinearMap ∘ₗ β₁ i = β₂ i ∘ₗ bV.toLinearMap := by
+      simpa only [bV, LinearEquiv.coe_baseChange] using
+        ρ₁.baseChange_comp_periodLinearExt eV.toIntertwiningMap hbij₁ hbij₂ (φ i) (f₁ i) (f₂ i)
+          (hf i hi) (hφE i) (hmem₁ i) (hmem₂ i)
+    have hstep : bW.toLinearMap ∘ₗ ((u₁ i).baseChange B ∘ₗ β₁ i) =
+        ((u₂ i).baseChange B ∘ₗ β₂ i) ∘ₗ bV.toLinearMap := by
+      simp only [← LinearMap.comp_assoc, hu_bc]
+      simp only [LinearMap.comp_assoc, hβ]
     exact LinearMap.congr_fun hstep x
-  constructor
-  · intro h1
-    rw [h1, LinearMap.comp_zero] at hcomm
-    refine LinearMap.ext fun y ↦ ?_
-    obtain ⟨x, rfl⟩ := (eV.toLinearEquiv.baseChange F B V₁ V₂).surjective y
-    have hxy := LinearMap.congr_fun hcomm x
-    rw [LinearMap.comp_apply, LinearMap.zero_apply] at hxy
-    simpa only [LinearMap.zero_apply, ← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_baseChange]
-      using hxy.symm
-  · intro h2
-    rw [h2, LinearMap.zero_comp] at hcomm
-    refine LinearMap.ext fun x ↦ (eW.baseChange F B W₁ W₂).injective ?_
-    have hx := LinearMap.congr_fun hcomm x
-    simpa only [LinearMap.comp_apply, LinearMap.zero_apply, map_zero,
-      ← LinearEquiv.coe_baseChange, LinearEquiv.coe_toLinearMap] using hx
+  rw [← bW.comp_toLinearMap_eq_iff _ 0, LinearMap.comp_zero, hcomm,
+    ← LinearMap.zero_comp bV.toLinearMap, bV.eq_comp_toLinearMap_iff]
 
 end Representation

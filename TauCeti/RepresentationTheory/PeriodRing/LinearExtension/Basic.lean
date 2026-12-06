@@ -234,10 +234,8 @@ theorem baseChange_comp_periodLinearExt {V' : Type*} [AddCommGroup V'] [Module F
         p.toLinearMap.baseChange B := by
   refine ρ.comp_periodLinearExt_eq hbij₁ hbij₂
     (fun x ↦ periodInvariants.baseChange_mem p x) fun x ↦ ?_
-  rw [periodInvariantsEnd_apply_coe, periodInvariantsEnd_apply_coe]
-  dsimp only
-  rw [LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map, LinearMap.map_lTensor]
-  congr 2
-  exact LinearMap.ext hf
+  have hf' : p.toLinearMap ∘ₗ f₁ = f₂ ∘ₗ p.toLinearMap := LinearMap.ext hf
+  simp only [periodInvariantsEnd_apply_coe, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map,
+    LinearMap.map_lTensor, hf']
 
 end Representation

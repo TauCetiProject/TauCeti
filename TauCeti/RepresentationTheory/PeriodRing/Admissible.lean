@@ -257,13 +257,11 @@ def periodInvariantsEquiv (e : ρ₁.Equiv ρ₂) :
   LinearEquiv.ofLinearMap (periodInvariants.map B E e.toIntertwiningMap)
     (periodInvariants.map B E e.symm.toIntertwiningMap)
     (by
-      rw [← periodInvariants.map_comp, ← Representation.Equiv.toIntertwiningMap_trans,
-        Representation.Equiv.symm_trans, Representation.Equiv.toIntertwiningMap_refl,
-        periodInvariants.map_id])
+      rw [← periodInvariants.map_comp, ← periodInvariants.map_id B E (ρ := ρ₂)]
+      congr 1; ext; simp)
     (by
-      rw [← periodInvariants.map_comp, ← Representation.Equiv.toIntertwiningMap_trans,
-        Representation.Equiv.trans_symm, Representation.Equiv.toIntertwiningMap_refl,
-        periodInvariants.map_id])
+      rw [← periodInvariants.map_comp, ← periodInvariants.map_id B E (ρ := ρ₁)]
+      congr 1; ext; simp)
 
 /-- Applying `periodInvariantsEquiv` agrees with `e.toLinearMap.baseChange B` on underlying
 elements of `B ⊗[F] V₁`. -/
@@ -412,13 +410,9 @@ theorem periodComparison_bijective_iff_of_equiv (e : ρ₁.Equiv ρ₂) :
     Function.Bijective (ρ₁.periodComparison B E) ↔
       Function.Bijective (ρ₂.periodComparison B E) :=
   ⟨periodComparison_bijective_of_retract B E e.toIntertwiningMap e.symm.toIntertwiningMap
-      (by
-        rw [← Representation.Equiv.toIntertwiningMap_trans, Representation.Equiv.symm_trans,
-          Representation.Equiv.toIntertwiningMap_refl]),
+      (by ext; simp),
     periodComparison_bijective_of_retract B E e.symm.toIntertwiningMap e.toIntertwiningMap
-      (by
-        rw [← Representation.Equiv.toIntertwiningMap_trans, Representation.Equiv.trans_symm,
-          Representation.Equiv.toIntertwiningMap_refl])⟩
+      (by ext; simp)⟩
 
 end ComparisonFunctoriality
 
