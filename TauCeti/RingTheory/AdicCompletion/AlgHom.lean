@@ -42,6 +42,13 @@ at a prime.
   is surjective modulo `f ξ`, and `ξ ^ n`-divisibility descends along `f`, with
   `mapEquivOfSpanSingleton_apply`, `evalₐ_mapEquivOfSpanSingleton`, `mapEquivOfSpanSingleton_of`,
   `mapEquivOfSpanSingleton_symm_of`, and `mapEquivOfSpanSingleton_mapₐ`.
+
+## Provenance
+
+`AdicCompletion.mapEquivOfSpanSingleton` and its API are adapted and generalized from
+`New.Period.BdRPlus` in `src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 * `AdicCompletion.congrₐ`: the isomorphism of completions induced by an algebra isomorphism,
   with `AdicCompletion.toAlgHom_congrₐ` (it is `mapₐ` of the underlying homomorphism),
   `AdicCompletion.evalₐ_congrₐ`, `AdicCompletion.congrₐ_of`, and the laws
@@ -228,12 +235,14 @@ theorem mapₐ_mapₐ (g : S' →ₐ[R] S'') (hg : I' ≤ I''.comap g) (f : S �
     mapₐ g hg (mapₐ f hf x) = mapₐ (g.comp f) (hf.trans (Ideal.comap_mono hg)) x :=
   DFunLike.congr_fun (mapₐ_comp g hg f hf) x
 
-/-- `AdicCompletion.mapₐ` respects a commuting square of algebra homomorphisms. -/
-theorem mapₐ_comm (g : S →ₐ[R] S') (hg : I ≤ I'.comap g) (σ : S →ₐ[R] S) (hσ : I ≤ I.comap σ)
-    (τ : S' →ₐ[R] S') (hτ : I' ≤ I'.comap τ) (h : ∀ x, τ (g x) = g (σ x))
+/-- `AdicCompletion.mapₐ` respects a general commuting square of algebra homomorphisms. -/
+theorem mapₐ_comm {T T' : Type*} [CommRing T] [CommRing T'] [Algebra R T] [Algebra R T']
+    {J : Ideal T} {J' : Ideal T'} (g : S →ₐ[R] S') (hg : I ≤ I'.comap g)
+    (g' : T →ₐ[R] T') (hg' : J ≤ J'.comap g') (σ : S →ₐ[R] T) (hσ : I ≤ J.comap σ)
+    (τ : S' →ₐ[R] T') (hτ : I' ≤ J'.comap τ) (h : ∀ x, τ (g x) = g' (σ x))
     (z : AdicCompletion I S) :
-    mapₐ g hg (mapₐ σ hσ z) = mapₐ τ hτ (mapₐ g hg z) :=
-  (mapₐ_mapₐ g hg σ hσ z).trans
+    mapₐ g' hg' (mapₐ σ hσ z) = mapₐ τ hτ (mapₐ g hg z) :=
+  (mapₐ_mapₐ g' hg' σ hσ z).trans
     ((mapₐ_congr (fun x ↦ (h x).symm) z).trans (mapₐ_mapₐ τ hτ g hg z).symm)
 
 /-- An `R`-algebra isomorphism `e : S ≃ₐ[R] S'` carrying `I` onto `I'` induces an `R`-algebra
@@ -380,6 +389,7 @@ theorem mapEquivOfSpanSingleton_mapₐ (σ : S →ₐ[R] S) (σ' : S' →ₐ[R] 
     mapEquivOfSpanSingleton f hI hsurj hdvd (mapₐ σ hσ z) =
       mapₐ σ' hσ' (mapEquivOfSpanSingleton f hI hsurj hdvd z) :=
   mapₐ_comm f (hI ▸ (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span rfl))
+    f (hI ▸ (Ideal.span_singleton_le_iff_mem _).mpr (Ideal.subset_span rfl))
     σ hσ σ' hσ' hcomm z
 
 end MapEquivOfSpanSingleton

@@ -25,6 +25,13 @@ of a basic open subset.
 We also record `Ideal.quotientMap_pow_bijective`: for a principal ideal `I = (ξ)` of `R`, if
 `f : R →+* S` is surjective modulo `f ξ` and divisibility by `ξ ^ n` descends along `f`, then
 `R ⧸ I ^ n →+* S ⧸ (f ξ) ^ n` is bijective.
+
+## Provenance
+
+`Ideal.quotientMap_pow_bijective` is adapted and generalized from `New.Period.BdRPlus` in
+`src/Lib/PadicHodge/PeriodRings/CrystallineRings.lean` of `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
