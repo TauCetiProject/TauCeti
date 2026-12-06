@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
@@ -143,6 +143,12 @@ theorem inputEndPerturbation_zero (c a : ℂ) (w : ℂ) (x : M) :
   ext v
   simp [inputEndPerturbation_apply, positivePlanePerturbation_def]
 
+/-- An input end of scale zero contributes the zero perturbation at every point. -/
+@[simp]
+theorem inputEndPerturbation_zero_scale (c : ℂ) (H : ℝ → M → ℝ) (w : ℂ) (x : M) :
+    inputEndPerturbation c 0 H w x = 0 :=
+  inputEndPerturbation_eq_zero_of_le_norm_sub (by simp) x
+
 /-- **Pushing an input end forward along an affine map.** The pushforward
 `v ↦ K((w - c₀) / f)(v / f)` of the datum of the input end with center `c` and scale `a` along
 `w ↦ c₀ + f w` is the datum of the input end with center `c₀ + f c` and scale `f a`. -/
@@ -151,9 +157,9 @@ theorem inputEndPerturbation_sub_div_comp (c₀ f c a : ℂ) (H : ℝ → M → 
       inputEndPerturbation (c₀ + f * c) (f * a) H w x := by
   ext v
   rcases eq_or_ne f 0 with rfl | hf
-  · simp [inputEndPerturbation_apply]
+  · simp
   rcases eq_or_ne a 0 with rfl | ha
-  · simp [inputEndPerturbation_apply]
+  · simp
   have hw : ((w - c₀) / f - c) / a = (w - (c₀ + f * c)) / (f * a) := by
     field_simp
     ring
@@ -188,6 +194,21 @@ theorem puncturedSpherePerturbation_def (c a : ι → ℂ) (H : ι → ℝ → M
     puncturedSpherePerturbation c a H Hout w x =
       ∑ i, inputEndPerturbation (c i) (a i) (H i) w x + negativePlanePerturbation Hout w x :=
   (rfl)
+
+/-- Restricting the inputs to those of nonzero scale preserves the punctured-sphere datum. -/
+theorem puncturedSpherePerturbation_eq_subtype_ne_zero (c a : ι → ℂ) (H : ι → ℝ → M → ℝ)
+    (Hout : ℝ → M → ℝ) :
+    puncturedSpherePerturbation c a H Hout =
+      puncturedSpherePerturbation (fun i : {i // a i ≠ 0} ↦ c i) (fun i ↦ a i) (fun i ↦ H i)
+        Hout := by
+  classical
+  funext w x
+  simp only [puncturedSpherePerturbation_def]
+  congr 1
+  refine Finset.sum_congr_set {i | a i ≠ 0} _ _ (fun _ _ ↦ rfl) ?_
+  intro i hi
+  simp only [mem_ofPred_eq, not_not] at hi
+  simp [hi]
 
 /-- **Normalizing the Hamiltonians.** Adding functions `k i` and `kout` of time to the input and
 output Hamiltonians adds the datum of the target-independent Hamiltonians `k i` and `kout`. -/

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.AlmostComplex.Basic
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Cayley.Path
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 
 /-!
 # Pair-of-pants almost complex data on a manifold

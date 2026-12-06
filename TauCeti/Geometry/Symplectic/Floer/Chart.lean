@@ -239,6 +239,16 @@ theorem contDiffOn_almostComplexInChartAt_of_uncurry {Q : Type*} [NormedAddCommG
   (hJ.comp ((contDiff_const.prodMk contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
     fun _ _ ↦ (almostComplexInChartAt_uncurry _ _ _ _).symm
 
+/-- A family of structures reparametrized by a `Cⁿ` map `f` of the parameter, read in the chart, is
+as regular as the family read in the chart. -/
+theorem contDiffOn_almostComplexInChartAt_comp {Q : Type*} [NormedAddCommGroup P]
+    [NormedSpace ℝ P] [NormedAddCommGroup Q] [NormedSpace ℝ Q] {n : WithTop ℕ∞} {f : Q → P}
+    {S : Set (Q × E)} {T : Set (P × E)} (hJ : ContDiffOn ℝ n (almostComplexInChartAt I α J) T)
+    (hf : ContDiff ℝ n f) (hS : MapsTo (fun q : Q × E ↦ (f q.1, q.2)) S T) :
+    ContDiffOn ℝ n (almostComplexInChartAt I α fun q ↦ J (f q)) S :=
+  (hJ.comp ((hf.comp contDiff_fst).prodMk contDiff_snd).contDiffOn hS).congr
+    fun p _ ↦ almostComplexInChartAt_comp f p
+
 /-- The family read in the chart of the constant family `(r, q) ↦ J q` over a further parameter
 `r` is continuous wherever the family `J` read in the chart is, after forgetting `r`. -/
 theorem continuousOn_almostComplexInChartAt_uncurry_const {R : Type*} [TopologicalSpace P]

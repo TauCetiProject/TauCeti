@@ -287,8 +287,10 @@ private theorem wassersteinEDist_le_mul_edist (hq : G.maxDegree < q)
     (fun a b hab ↦ (em _).imp id (exists_dist_add_dist_eq_of_dist_ne_one hab))
     (fun a b hab ↦ ?_) a b
   -- Two words at Hamming distance one differ at a single vertex `v`.
-  obtain ⟨v, hv⟩ := exists_forall_ne_eq_of_hammingDist_eq_one
+  obtain ⟨v, -, hv⟩ := hammingDist_eq_one_iff.1
     (by exact_mod_cast (dist_eq_hammingDist a b).symm.trans hab)
+  replace hv : ∀ u, u ≠ v → ofHamming a u = ofHamming b u := fun u hu ↦ by
+    rw [hv, Function.update_of_ne hu]
   obtain ⟨x, rfl⟩ := MeasurableEquiv.toHamming.surjective a
   obtain ⟨y, rfl⟩ := MeasurableEquiv.toHamming.surjective b
   rw [← hη, ← hη, edist_dist, hab, ENNReal.ofReal_one, mul_one]

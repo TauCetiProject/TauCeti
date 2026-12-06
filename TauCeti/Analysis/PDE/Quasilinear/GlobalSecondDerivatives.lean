@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.PDE.Quasilinear.CoefficientExtension
@@ -376,7 +377,7 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinea
   obtain ⟨v, hv, huv⟩ :=
     exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq hb hbdry hα
       hα1 hA hAC hdA hf hG hg 0 (g := 0) (by simp)
-      (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
+      (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
   exact ⟨v, by simpa using hv, huv⟩
 
 /-- **The quasilinear Dirichlet problem has a solution in `C^{2,α}`.** Let `0 < α < 1`, let
@@ -492,7 +493,7 @@ theorem exists_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend
   obtain ⟨u, hu0, hu, v, hv, huv⟩ :=
     exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend hb
       hbdry hα hα1 hA hAx hAs hAC hdA hf hG hg 0 (g := 0)
-      (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..)
+      (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..)
   exact ⟨⟨u, by simpa using hu0⟩, hu, v, by simpa using hv, huv⟩
 
 end PDE
