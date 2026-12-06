@@ -222,24 +222,6 @@ theorem totalSpaceMap_torusBorelMk {N : Type*} [TopologicalSpace N]
 
 /-! ### The stage inclusions -/
 
-/-- The inclusion of finite torus models, as a map of principal bundles over the coordinatewise
-inclusion `(CPⁿ)^ι → (CPⁿ⁺¹)^ι`. -/
-private def torusModelInclusionFiber (b : ι → ComplexProjectiveSpace n)
-    (x : MapFiber (torusModelProj ι n) b) :
-    MapFiber (torusModelProj ι (n + 1)) (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) b) :=
-  ⟨torusModelInclusion ι n x.val, by
-    rw [torusModelProj_torusModelInclusion, x.property, ContinuousMap.coe_piMap]
-    ext i
-    rw [Pi.map_apply]⟩
-
-omit [Finite ι] in
-private theorem torusModelInclusionFiber_op_smul (b : ι → ComplexProjectiveSpace n)
-    (x : MapFiber (torusModelProj ι n) b) (t : ι → sphere (0 : ℂ) 1) :
-    torusModelInclusionFiber b (op t • x) = op t • torusModelInclusionFiber b x :=
-  Subtype.ext <| by
-    simp only [torusModelInclusionFiber, coe_torusModelFiberAction_smul,
-      torusModelInclusion_op_smul]
-
 variable (ι n M) in
 /-- The **stage inclusion** `ETₙ ×_T M → ETₙ₊₁ ×_T M` of finite Borel constructions,
 `[x, v] ↦ [x, v]`, induced by the inclusion `(S²ⁿ⁺¹)^ι → (S²ⁿ⁺³)^ι` appending a zero coordinate in
@@ -255,6 +237,7 @@ inclusion of finite torus models; in particular it commutes with the inclusions 
 theorem torusBorelInclusion_torusBorelMk (x : ET ι n) (v : M) :
     torusBorelInclusion ι n M (torusBorelMk x v) = torusBorelMk (torusModelInclusion ι n x) v := by
   rw [torusBorelInclusion, torusBorelMk, totalSpaceBaseMap_mk]
+  rw [← coe_torusModelInclusionFiber (torusModelProj ι n x) ⟨x, rfl⟩]
   exact (torusBorelMk_val (torusModelInclusionFiber _ ⟨x, rfl⟩) v).symm
 
 /-- The stage inclusion commutes with the fibre inclusions: it sends the fibre `v ↦ [x, v]` of
@@ -273,25 +256,6 @@ theorem torusBorelInclusion_proj (z : TotalSpace M (TorusBorel ι n M)) :
   rw [torusBorelInclusion, totalSpaceBaseMap_proj, ContinuousMap.coe_piMap]
   ext i
   rw [Pi.map_apply]
-
-omit [Finite ι] in
-/-- The inclusion of finite torus models is continuous as a map of the total spaces of their
-fibres. -/
-private theorem continuous_torusModelInclusionFiber :
-    Continuous fun x : TotalSpace (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) ↦
-      TotalSpace.mk' (ι → sphere (0 : ℂ) 1) (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) x.proj)
-        (torusModelInclusionFiber x.proj x.snd) := by
-  have h : (fun x : TotalSpace (ι → sphere (0 : ℂ) 1) (MapFiber (torusModelProj ι n)) ↦
-      TotalSpace.mk' (ι → sphere (0 : ℂ) 1) (ContinuousMap.piMap (fun _ : ι ↦ inclusion n) x.proj)
-        (torusModelInclusionFiber x.proj x.snd)) =
-      (MapFiber.totalSpaceHomeomorph _ (torusModelProj ι (n + 1))).symm ∘
-        torusModelInclusion ι n ∘ MapFiber.totalSpaceHomeomorph _ (torusModelProj ι n) := by
-    funext x
-    apply (MapFiber.totalSpaceHomeomorph (ι → sphere (0 : ℂ) 1)
-      (torusModelProj ι (n + 1))).injective
-    simp [torusModelInclusionFiber]
-  rw [h]
-  fun_prop
 
 /-- The stage inclusion of finite Borel constructions is continuous. -/
 @[fun_prop]
