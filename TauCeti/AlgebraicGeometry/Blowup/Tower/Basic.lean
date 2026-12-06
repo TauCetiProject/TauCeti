@@ -34,6 +34,8 @@ sheaf (`TauCeti.AlgebraicGeometry.BlowupTower.exists_iso_blowup`).
 * `TauCeti.AlgebraicGeometry.BlowupTower.toBase`: the composite projection `Y ⟶ X`.
 * `TauCeti.AlgebraicGeometry.BlowupTower.append`: perform the blowups of a second tower, built on
   the top of the first, after those of the first.
+* `TauCeti.AlgebraicGeometry.BlowupTower.rebase`: transport a tower along a base isomorphism to
+  concatenate towers whose intermediate schemes are isomorphic.
 
 ## Main results
 
@@ -105,6 +107,30 @@ theorem append_nil (T : BlowupTower X m Y) : T.append nil = T := (rfl)
 theorem append_snoc (T : BlowupTower X m Y) (U : BlowupTower Y n Z) (I : Z.IdealSheafData) :
     T.append (U.snoc I) = (T.append U).snoc I := (rfl)
 
+private theorem cast_snoc {n' : ℕ} (h : n = n') (T : BlowupTower X n Y) (I : Y.IdealSheafData) :
+    (congrArg (· + 1) h ▸ T.snoc I : BlowupTower X (n' + 1) I.blowup) =
+      (h ▸ T : BlowupTower X n' Y).snoc I := by
+  cases h
+  rfl
+
+/-- Prepending the empty tower preserves the tower, after identifying the lengths. -/
+@[simp]
+theorem nil_append (T : BlowupTower X n Y) :
+    (Nat.zero_add n ▸ (nil (X := X)).append T : BlowupTower X n Y) = T := by
+  induction T with
+  | nil => rfl
+  | snoc T I ih => rw [append_snoc, cast_snoc (Nat.zero_add _), ih]
+
+/-- Concatenation is associative after identifying the lengths. -/
+theorem append_assoc {W : Scheme.{u}} {p : ℕ} (T : BlowupTower X m Y) (U : BlowupTower Y n Z)
+    (V : BlowupTower Z p W) :
+    (Nat.add_assoc m n p ▸ (T.append U).append V : BlowupTower X (m + (n + p)) W) =
+      T.append (U.append V) := by
+  induction V with
+  | nil => rfl
+  | @snoc p W V I ih => rw [append_snoc, cast_snoc (Nat.add_assoc m n p), ih, append_snoc,
+      append_snoc]
+
 /-- The projection of a concatenation is the composite of the two projections. -/
 @[simp]
 theorem toBase_append (T : BlowupTower X m Y) (U : BlowupTower Y n Z) :
@@ -112,6 +138,45 @@ theorem toBase_append (T : BlowupTower X m Y) (U : BlowupTower Y n Z) :
   induction U with
   | nil => simp
   | snoc U I ih => simp [ih]
+
+section Rebase
+
+variable {X' : Scheme.{u}} (e : X' ≅ X)
+
+/-- Transport a tower along an isomorphism to its base, pulling back its centres in order.
+The result includes the induced isomorphism from the new top to the original top. -/
+def rebase : {n : ℕ} → {Y : Scheme.{u}} → BlowupTower X n Y →
+    Σ Y' : Scheme.{u}, BlowupTower X' n Y' × (Y' ≅ Y)
+  | _, _, .nil => ⟨X', .nil, e⟩
+  | _, _, .snoc T I =>
+    let new := rebase T
+    ⟨_, new.2.1.snoc (I.comap new.2.2.hom), Scheme.IdealSheafData.blowupIso new.2.2 rfl⟩
+
+/-- Transporting the empty tower gives the empty tower and the original base isomorphism. -/
+@[simp]
+theorem rebase_nil : (nil (X := X)).rebase e = ⟨X', .nil, e⟩ := (rfl)
+
+/-- Transporting one more blowup pulls back its centre along the isomorphism of current tops. -/
+@[simp]
+theorem rebase_snoc (T : BlowupTower X n Y) (I : Y.IdealSheafData) :
+    (T.snoc I).rebase e =
+      ⟨_, (T.rebase e).2.1.snoc (I.comap (T.rebase e).2.2.hom),
+        Scheme.IdealSheafData.blowupIso (T.rebase e).2.2 rfl⟩ := (rfl)
+
+/-- The isomorphism on the tops of the towers commutes with the projections over `e`. -/
+@[reassoc]
+theorem rebase_toBase (T : BlowupTower X n Y) :
+    (T.rebase e).2.2.hom ≫ T.toBase = (T.rebase e).2.1.toBase ≫ e.hom := by
+  induction T with
+  | nil =>
+    dsimp only [rebase]
+    simp
+  | snoc T I ih =>
+    dsimp only [rebase]
+    simp only [toBase_snoc, Category.assoc,
+      Scheme.IdealSheafData.blowupIso_hom_blowupToBase_assoc, ih]
+
+end Rebase
 
 /-- **The projection of a tower over a locally Noetherian base is proper.** -/
 instance isProper_toBase [IsLocallyNoetherian X] (T : BlowupTower X n Y) : IsProper T.toBase := by

@@ -92,8 +92,11 @@ inductive IsRegularPointTower (X : Scheme.{u}) :
 
 namespace IsRegularPointTower
 
+attribute [simp] IsRegularPointTower.nil
+
 /-- A nonempty tower is a regular point tower exactly when its first stages are, and its last
 centre is the reduced closed point of a point at which the top is regular of dimension two. -/
+@[simp]
 theorem snoc_iff {T : BlowupTower X n Y} {I : Y.IdealSheafData} :
     IsRegularPointTower X (T.snoc I) ↔
       IsRegularPointTower X T ∧ ∃ p : Y, IsClosed ({p} : Set Y) ∧
@@ -128,6 +131,29 @@ protected theorem append {T : BlowupTower X m Y} {U : BlowupTower Y n Z}
     (hT : IsRegularPointTower X T) (hU : IsRegularPointTower Y U) :
     IsRegularPointTower X (T.append U) :=
   append_iff.mpr ⟨hT, hU⟩
+
+/-- Transport along a base isomorphism preserves regular point towers. -/
+protected theorem rebase {X' : Scheme.{u}} {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) (e : X' ≅ X) : IsRegularPointTower X' (T.rebase e).2.1 := by
+  induction hT with
+  | nil =>
+    rw [rebase_nil]
+    exact IsRegularPointTower.nil
+  | @snoc n Y T hT p hp hreg hdim ih =>
+    rw [rebase_snoc, snoc_iff]
+    let f := (T.rebase e).2.2
+    have hp' : IsClosed ({f.inv p} : Set (T.rebase e).1) := by
+      simpa only [Set.image_singleton] using f.inv.isClosedMap _ hp
+    have hreg' : IsRegularLocalRing ((T.rebase e).1.presheaf.stalk (f.inv p)) := by
+      apply (isRegularLocalRing_stalk_iff_of_isOpenImmersion f.hom (f.inv p)).mp
+      rwa [Scheme.inv_hom_apply]
+    have hdim' : ringKrullDim ((T.rebase e).1.presheaf.stalk (f.inv p)) = 2 := by
+      rw [← ringKrullDim_eq_of_ringEquiv
+        (asIso (f.hom.stalkMap (f.inv p))).commRingCatIsoToRingEquiv, Scheme.inv_hom_apply]
+      exact hdim
+    refine ⟨ih, f.inv p, hp', hreg', hdim', ?_⟩
+    simpa only [Scheme.inv_hom_apply] using
+      Scheme.IdealSheafData.comap_vanishingIdeal_closure_singleton_apply f.hom (f.inv p)
 
 /-- **A regular point tower preserves regularity.** -/
 theorem isRegular [IsRegular X] {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) :
