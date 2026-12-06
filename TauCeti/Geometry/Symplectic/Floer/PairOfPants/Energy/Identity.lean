@@ -179,12 +179,10 @@ private theorem integrable_boundaryForm (ω : SymplecticForm V)
     (hu : ContDiffOn ℝ 2 u thricePuncturedSphereReal)
     (T : ℝ) :
     Integrable (boundaryForm ω K u T) :=
-  (integrable_fderiv_truncationCutoff_mul T _
-    ((contDiffOn_primitiveT ω hK hu).continuousOn.locallyIntegrableOn
-      isOpen_thricePuncturedSphereReal.measurableSet)).sub
-    (integrable_fderiv_truncationCutoff_mul T _
-    ((contDiffOn_primitiveS ω hK hu).continuousOn.locallyIntegrableOn
-      isOpen_thricePuncturedSphereReal.measurableSet))
+  (integrable_fderiv_truncationCutoff_mul_of_continuousOn T _
+    (contDiffOn_primitiveT ω hK hu).continuousOn).sub
+    (integrable_fderiv_truncationCutoff_mul_of_continuousOn T _
+      (contDiffOn_primitiveS ω hK hu).continuousOn)
 
 /-- **Integration by parts against the cutoff.** The energy density plus the curvature, weighted by
 the cutoff at height `T`, integrates to minus the integral of `dχ ∧ α`, for the one-form
@@ -221,10 +219,9 @@ private theorem integral_truncationCutoff_mul_eq (ω : SymplecticForm V)
           integral_truncationCutoff_mul_fderiv T hT,
           integral_truncationCutoff_mul_fderiv T hS]
         simp only [boundaryForm]
-        rw [integral_sub (integrable_fderiv_truncationCutoff_mul T _
-          (hT.continuousOn.locallyIntegrableOn isOpen_thricePuncturedSphereReal.measurableSet))
-          (integrable_fderiv_truncationCutoff_mul T _
-            (hS.continuousOn.locallyIntegrableOn isOpen_thricePuncturedSphereReal.measurableSet))]
+        rw [integral_sub
+          (integrable_fderiv_truncationCutoff_mul_of_continuousOn T _ hT.continuousOn)
+          (integrable_fderiv_truncationCutoff_mul_of_continuousOn T _ hS.continuousOn)]
         ring
 
 end Parts
@@ -568,16 +565,13 @@ theorem lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm (ω : Symplect
     rw [← integral_truncationCutoff_mul_eq_sum ω hK hKH hH hHc hu
       (by linarith [n.cast_nonneg (α := ℝ), le_max_left 2 T₀])
       (by linarith [n.cast_nonneg (α := ℝ), le_max_right 2 T₀]), eq_sub_iff_add_eq,
-      ← integral_add (integrable_truncationCutoff_mul _ (he'.locallyIntegrableOn
-        isOpen_thricePuncturedSphereReal.measurableSet))
-        (integrable_truncationCutoff_mul _ (hr'.locallyIntegrableOn
-        isOpen_thricePuncturedSphereReal.measurableSet))]
+      ← integral_add (integrable_truncationCutoff_mul_of_continuousOn _ he')
+        (integrable_truncationCutoff_mul_of_continuousOn _ hr')]
     simp only [mul_add]
   refine tendsto_nhds_unique
     (tendsto_ofReal_integral_truncationCutoff_mul (max 2 T₀)
       (ae_mem_thricePuncturedSphereReal.mono he)
-      fun _ ↦ integrable_truncationCutoff_mul _ (he'.locallyIntegrableOn
-        isOpen_thricePuncturedSphereReal.measurableSet)) ?_
+      fun _ ↦ integrable_truncationCutoff_mul_of_continuousOn _ he') ?_
   simp only [hid]
   exact (ENNReal.continuous_ofReal.tendsto _).comp
     (((tendsto_sum_integral_deriv_smoothTransition_mul ω hK hKH hH hHc hu hA).comp hT).sub

@@ -253,6 +253,13 @@ theorem integrable_truncationCutoff_mul (T : ℝ) {F : ℝ × ℝ → ℝ}
     (hasCompactSupport_truncationCutoff T) fun _ hz ↦
       mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff hz
 
+/-- Cutting off a density continuous on the punctured sphere gives an integrable product. -/
+theorem integrable_truncationCutoff_mul_of_continuousOn (T : ℝ) {F : ℝ × ℝ → ℝ}
+    (hF : ContinuousOn F thricePuncturedSphereReal) :
+    Integrable fun z ↦ truncationCutoff T z * F z :=
+  integrable_truncationCutoff_mul T (hF.locallyIntegrableOn
+    isOpen_thricePuncturedSphereReal.measurableSet)
+
 /-- The directional derivative of the cutoff times a locally integrable density is integrable. -/
 theorem integrable_fderiv_truncationCutoff_mul (T : ℝ) (v : ℝ × ℝ) {F : ℝ × ℝ → ℝ}
     (hF : LocallyIntegrableOn F thricePuncturedSphereReal volume) :
@@ -264,13 +271,19 @@ theorem integrable_fderiv_truncationCutoff_mul (T : ℝ) (v : ℝ × ℝ) {F : �
       mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff
         (tsupport_fderiv_apply_subset ℝ v hz)
 
+/-- A cutoff derivative times a density continuous on the punctured sphere is integrable. -/
+theorem integrable_fderiv_truncationCutoff_mul_of_continuousOn (T : ℝ) (v : ℝ × ℝ)
+    {F : ℝ × ℝ → ℝ} (hF : ContinuousOn F thricePuncturedSphereReal) :
+    Integrable fun z ↦ fderiv ℝ (truncationCutoff T) z v * F z :=
+  integrable_fderiv_truncationCutoff_mul T v (hF.locallyIntegrableOn
+    isOpen_thricePuncturedSphereReal.measurableSet)
+
 /-- The cutoff times a directional derivative of a `C¹` function on the sphere is integrable. -/
 theorem integrable_truncationCutoff_mul_fderiv (T : ℝ) {F : ℝ × ℝ → ℝ}
     (hF : ContDiffOn ℝ 1 F thricePuncturedSphereReal) (v : ℝ × ℝ) :
     Integrable fun z ↦ truncationCutoff T z * fderiv ℝ F z v :=
-  integrable_truncationCutoff_mul T (((hF.continuousOn_fderiv_of_isOpen
-    isOpen_thricePuncturedSphereReal le_rfl).clm_apply continuousOn_const).locallyIntegrableOn
-      isOpen_thricePuncturedSphereReal.measurableSet)
+  integrable_truncationCutoff_mul_of_continuousOn T ((hF.continuousOn_fderiv_of_isOpen
+    isOpen_thricePuncturedSphereReal le_rfl).clm_apply continuousOn_const)
 
 /-- **Integration by parts against the cutoff.** For a function `F` which is `C¹` on the
 thrice-punctured sphere, the derivative of `F` in a direction `v`, weighted by the cutoff at
@@ -284,11 +297,9 @@ theorem integral_truncationCutoff_mul_fderiv (T : ℝ) {F : ℝ × ℝ → ℝ}
   have hχS : tsupport (truncationCutoff T) ⊆ thricePuncturedSphereReal := fun z hz ↦
     mem_thricePuncturedSphereReal_of_mem_tsupport_truncationCutoff hz
   exact integral_mul_fderiv_eq_neg_fderiv_mul_of_integrable
-    (integrable_fderiv_truncationCutoff_mul T v (hF.continuousOn.locallyIntegrableOn
-      isOpen_thricePuncturedSphereReal.measurableSet))
+    (integrable_fderiv_truncationCutoff_mul_of_continuousOn T v hF.continuousOn)
     (integrable_truncationCutoff_mul_fderiv T hF v)
-    (integrable_truncationCutoff_mul T (hF.continuousOn.locallyIntegrableOn
-      isOpen_thricePuncturedSphereReal.measurableSet))
+    (integrable_truncationCutoff_mul_of_continuousOn T hF.continuousOn)
     (fun z _ ↦ (contDiff_truncationCutoff T (n := 1)).differentiable one_ne_zero z)
     (fun z hz ↦ (hF.differentiableOn one_ne_zero z (hχS hz)).differentiableAt
       (isOpen_thricePuncturedSphereReal.mem_nhds (hχS hz)))

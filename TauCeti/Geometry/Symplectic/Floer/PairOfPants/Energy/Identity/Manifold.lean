@@ -143,12 +143,10 @@ private theorem integrable_boundaryForm
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (T : ℝ) :
     Integrable (boundaryForm K u T) :=
-  (integrable_fderiv_truncationCutoff_mul T _
-    ((contDiffOn_perturbation_comp hK hu Complex.I).continuousOn.locallyIntegrableOn
-      isOpen_thricePuncturedSphereReal.measurableSet)).sub
-    (integrable_fderiv_truncationCutoff_mul T _
-      ((contDiffOn_perturbation_comp hK hu 1).continuousOn.locallyIntegrableOn
-      isOpen_thricePuncturedSphereReal.measurableSet))
+  (integrable_fderiv_truncationCutoff_mul_of_continuousOn T _
+    (contDiffOn_perturbation_comp hK hu Complex.I).continuousOn).sub
+    (integrable_fderiv_truncationCutoff_mul_of_continuousOn T _
+      (contDiffOn_perturbation_comp hK hu 1).continuousOn)
 
 omit [IsManifold I (⊤ : ℕ∞) M] in
 /-- The exterior derivative of `K(u)`, weighted by the cutoff at height `T`, integrates to minus
@@ -168,10 +166,8 @@ private theorem integral_truncationCutoff_mul_exteriorDeriv_eq
     (integrable_truncationCutoff_mul_fderiv T hS _), integral_truncationCutoff_mul_fderiv T hT,
     integral_truncationCutoff_mul_fderiv T hS]
   unfold boundaryForm
-  rw [integral_sub (integrable_fderiv_truncationCutoff_mul T _
-      (hT.continuousOn.locallyIntegrableOn isOpen_thricePuncturedSphereReal.measurableSet))
-    (integrable_fderiv_truncationCutoff_mul T _
-      (hS.continuousOn.locallyIntegrableOn isOpen_thricePuncturedSphereReal.measurableSet))]
+  rw [integral_sub (integrable_fderiv_truncationCutoff_mul_of_continuousOn T _ hT.continuousOn)
+    (integrable_fderiv_truncationCutoff_mul_of_continuousOn T _ hS.continuousOn)]
   ring
 
 /-- **Integration by parts against the cutoff, for a manifold target.** The energy density,
@@ -215,8 +211,7 @@ private theorem IsNondegenerate.integral_truncationCutoff_mul_floerEnergyDensity
     isOpen_thricePuncturedSphereReal hu stdComplexLineReal stdComplexLineImag
   simp only [← SmoothBundleForm.eval₂_apply] at ha
   have hχa : Integrable fun z ↦ χ z * a z :=
-    integrable_truncationCutoff_mul T (ha.locallyIntegrableOn
-      isOpen_thricePuncturedSphereReal.measurableSet)
+    integrable_truncationCutoff_mul_of_continuousOn T ha
   have hχd' : Integrable fun z ↦ χ z * dT z - χ z * dS z :=
     (integrable_truncationCutoff_mul_fderiv T (contDiffOn_perturbation_comp hK hu Complex.I) _).sub
       (integrable_truncationCutoff_mul_fderiv T (contDiffOn_perturbation_comp hK hu 1) _)

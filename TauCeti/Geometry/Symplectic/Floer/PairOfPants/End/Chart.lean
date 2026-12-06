@@ -606,26 +606,20 @@ theorem contDiff_endChart (q : Puncture) (n : WithTop ℕ∞) : ContDiff ℝ n (
 other end `r ≠ q` is nonpositive. -/
 theorem fst_positiveEndCoord_endChart_nonpos_of_ne {q r : Puncture} (hr : r ≠ q)
     {ζ : ℝ × ℝ} (hζ : 0 ≤ q.endSign * ζ.1) : (positiveEndCoord r (endChart q ζ)).1 ≤ 0 := by
-  have hzS : endChart q ζ ∈ thricePuncturedSphereReal := endChart_mem_thricePuncturedSphereReal hζ
-  have h1 : ContinuousAt (fun ε : ℝ ↦ endChart q (ζ.1 + q.endSign * ε, ζ.2)) 0 :=
-    (contDiff_endChart q 1).continuous.continuousAt.comp
-      ((continuousAt_const.add (continuousAt_const.mul continuousAt_id)).prodMk continuousAt_const)
-  have h0 : ContinuousAt (fun z' ↦ (positiveEndCoord r z').1)
-      (endChart q (ζ.1 + q.endSign * 0, ζ.2)) := by
-    simpa using (contDiffAt_fst_positiveEndCoord_of_mem r hzS (n := 0)).continuousAt
-  have hcont : ContinuousAt (fun ε : ℝ ↦ (positiveEndCoord r
-      (endChart q (ζ.1 + q.endSign * ε, ζ.2))).1) 0 :=
-    ContinuousAt.comp (g := fun z' ↦ (positiveEndCoord r z').1)
-      (f := fun ε : ℝ ↦ endChart q (ζ.1 + q.endSign * ε, ζ.2)) h0 h1
-  have hlim : Tendsto (fun ε : ℝ ↦ (positiveEndCoord r
-      (endChart q (ζ.1 + q.endSign * ε, ζ.2))).1) (𝓝[>] 0)
-      (𝓝 (positiveEndCoord r (endChart q ζ)).1) := by
-    simpa using hcont.tendsto.mono_left nhdsWithin_le_nhds
-  exact le_of_tendsto hlim (eventually_nhdsWithin_of_forall fun ε (hε : 0 < ε) ↦
-    fst_positiveEndCoord_nonpos_of_ne (Ne.symm hr) (by
-      rw [fst_positiveEndCoord_endChart]
-      have hsq : q.endSign * q.endSign = 1 := q.endSign_mul_self
-      nlinarith))
+  have hcont : ContinuousAt (fun w ↦ (positiveEndCoord r (endChart q w)).1) ζ :=
+    (contDiffAt_fst_positiveEndCoord_of_mem r
+      (endChart_mem_thricePuncturedSphereReal hζ) (n := 0)).continuousAt.comp
+        (contDiff_endChart q 1).continuous.continuousAt
+  -- Approach the closed end through larger signed heights, where distinct ends are separated.
+  have hpath : Tendsto (fun s : ℝ ↦ (q.endSign * s, ζ.2)) (𝓝[>] (q.endSign * ζ.1)) (𝓝 ζ) := by
+    have hc : Continuous (fun s : ℝ ↦ (q.endSign * s, ζ.2)) :=
+      (continuous_const.mul continuous_id).prodMk continuous_const
+    simpa only [← mul_assoc, q.endSign_mul_self, one_mul] using
+      (hc.continuousAt (x := q.endSign * ζ.1)).tendsto.mono_left nhdsWithin_le_nhds
+  refine le_of_tendsto (hcont.tendsto.comp hpath) (eventually_nhdsWithin_of_forall fun s hs ↦ ?_)
+  apply fst_positiveEndCoord_nonpos_of_ne hr.symm
+  rw [fst_positiveEndCoord_endChart]
+  simpa only [← mul_assoc, q.endSign_mul_self, one_mul] using! hζ.trans_lt hs
 
 /-- **Perturbation data in end coordinates.** Let `K` be a perturbation one-form on `ℂ`, with
 `ds` and `dt` components `K(z)(1)` and `K(z)(i)` in the global coordinate `z = s + i t`. Its
