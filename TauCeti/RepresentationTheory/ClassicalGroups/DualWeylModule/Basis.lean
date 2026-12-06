@@ -177,22 +177,6 @@ theorem filling_ofBoundedSSYT (U : BoundedSSYT N μ) :
   funext i j h
   rw [ColumnStrictFilling.filling_ofBoundedSSYT_apply, ssytFilling]
 
-/-- The canonical highest-weight tableau of shape `μ` in the alphabet `{0, …, N - 1}`, placing
-letter `i` in every cell `(i, j) ∈ μ`. -/
-def _root_.TauCeti.BoundedSSYT.highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ N) :
-    BoundedSSYT N μ :=
-  ⟨SemistandardYoungTableau.highestWeight μ, fun i j h ↦ by
-    simpa [SemistandardYoungTableau.highestWeight_apply, h] using
-      (YoungDiagram.mem_iff_lt_colLen.mp h).trans_le
-        ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hN)⟩
-
-/-- The underlying tableau of `BoundedSSYT.highestWeight` is
-`SemistandardYoungTableau.highestWeight`. -/
-@[simp]
-theorem _root_.TauCeti.BoundedSSYT.val_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ N) :
-    (BoundedSSYT.highestWeight μ hN).val = SemistandardYoungTableau.highestWeight μ :=
-  (rfl)
-
 /-- The filling of `BoundedSSYT.highestWeight` places row index `i` in cell `(i, j)`. -/
 theorem val_ssytFilling_highestWeight (μ : YoungDiagram) (hN : μ.colLen 0 ≤ N) {i j : ℕ}
     (h : (i, j) ∈ μ) :
