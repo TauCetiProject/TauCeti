@@ -317,13 +317,9 @@ theorem imageIdealSheaf_eq_iff_exists_iso_comp_eq {N : X.Modules} [N.IsQuasicohe
     ψ.imageIdealSheafIso.symm, ?_⟩
   have hψ : ψ.imageIdealSheafIso.inv ≫ ψ = ψ.imageIdealSheaf.sheafι :=
     ψ.imageIdealSheafIso.inv_comp_eq.mpr ψ.imageIdealSheafIso_hom_ι.symm
-  calc (φ.imageIdealSheafIso.hom ≫ eqToHom (congrArg IdealSheafData.sheaf h) ≫
-        ψ.imageIdealSheafIso.inv) ≫ ψ
-      = φ.imageIdealSheafIso.hom ≫ eqToHom (congrArg IdealSheafData.sheaf h) ≫
-          ψ.imageIdealSheafIso.inv ≫ ψ :=
-        (Category.assoc _ _ _).trans (congrArg (_ ≫ ·) (Category.assoc _ _ _))
-    _ = φ.imageIdealSheafIso.hom ≫ φ.imageIdealSheaf.sheafι := by rw [hψ, hι _ _ h]
-    _ = φ := φ.imageIdealSheafIso_hom_ι
+  simp only [Iso.trans_hom, Iso.symm_hom, eqToIso.hom]
+  -- The unit codomain is presented both in `X.Modules` and in `SheafOfModules`.
+  erw [Category.assoc, Category.assoc, hψ, hι _ _ h, imageIdealSheafIso_hom_ι]
 
 end
 

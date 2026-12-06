@@ -160,6 +160,11 @@ theorem zeroIdealSheaf_eq_bot_iff (s : Γ(L.obj, ⊤)) : L.zeroIdealSheaf s = �
     Equiv.symm_trans_apply _ _ s
   rw [← hs, e.symm_apply_eq, he]
 
+/-- The zero section cuts out the whole scheme, with ideal sheaf `⊥`. -/
+@[simp]
+theorem zeroIdealSheaf_zero : L.zeroIdealSheaf 0 = ⊥ :=
+  (L.zeroIdealSheaf_eq_bot_iff 0).2 rfl
+
 /-- At each point, the support of the zero ideal sheaf detects vanishing in the residue
 field. -/
 @[simp]

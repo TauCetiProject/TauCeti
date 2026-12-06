@@ -187,14 +187,8 @@ theorem exists_zeroIdealSheaf_eq {I : X.IdealSheafData} (hI : I.IsEffectiveCarti
     (eqToIso (dual_obj L)).symm ≪≫ e.symm ≪≫ eqToIso hI.toInvertibleSheaf_obj
   refine ⟨L.evaluationEquiv.symm (e'.hom ≫ I.sheafιUnit), ?_⟩
   rw [← imageIdealSheaf_evaluationEquiv, Equiv.apply_symm_apply,
-    Scheme.Modules.Hom.imageIdealSheaf_comp_iso, Scheme.IdealSheafData.sheafιUnit_def]
-  -- The image ideal of the inclusion `I ⟶ 𝒪_X` is `I`: on affine opens both are the sections
-  -- of `I`.
-  ext U t
-  rw [Scheme.Modules.Hom.imageIdealSheaf_ideal, Scheme.Modules.Hom.mem_imageIdeal,
-    ← Scheme.IdealSheafData.sections_eq_ideal, ← SetLike.mem_coe,
-    ← Scheme.IdealSheafData.range_sheafι_app]
-  exact Iff.rfl
+    Scheme.Modules.Hom.imageIdealSheaf_comp_iso, Scheme.IdealSheafData.sheafιUnit_def,
+    Scheme.IdealSheafData.imageIdealSheaf_sheafι]
 
 end Evaluation
 
@@ -264,11 +258,11 @@ theorem zeroIdealSheaf_eq_zeroIdealSheaf_iff {s t : Γ(L.obj, ⊤)} :
   refine ⟨fun h ↦ ?_, fun ⟨u, hu⟩ ↦ hu ▸ L.zeroIdealSheaf_units_smul u t⟩
   by_cases hs : s = 0
   · subst hs
-    rw [(L.zeroIdealSheaf_eq_bot_iff 0).mpr rfl, eq_comm, zeroIdealSheaf_eq_bot_iff] at h
+    rw [zeroIdealSheaf_zero, eq_comm, zeroIdealSheaf_eq_bot_iff] at h
     exact ⟨1, by rw [h, smul_zero]⟩
   have ht : t ≠ 0 := by
     rintro rfl
-    rw [(L.zeroIdealSheaf_eq_bot_iff 0).mpr rfl, zeroIdealSheaf_eq_bot_iff] at h
+    rw [zeroIdealSheaf_zero, zeroIdealSheaf_eq_bot_iff] at h
     exact hs h
   have := L.mono_evaluationEquiv hs
   have := L.mono_evaluationEquiv ht
@@ -292,7 +286,7 @@ theorem exists_ne_zero_zeroIdealSheaf_eq_iff (I : X.IdealSheafData) :
     exact ⟨L.isEffectiveCartier_zeroIdealSheaf hs, L.mk_toInvertibleSheaf_zeroIdealSheaf hs⟩
   obtain ⟨s, rfl⟩ := L.exists_zeroIdealSheaf_eq hI h
   refine ⟨s, fun hs ↦ ?_, rfl⟩
-  rw [hs, (L.zeroIdealSheaf_eq_bot_iff 0).mpr rfl] at hI
+  rw [hs, zeroIdealSheaf_zero] at hI
   obtain ⟨x⟩ := (inferInstance : Nonempty X)
   exact hI.stalkIdeal_ne_bot x (Scheme.IdealSheafData.stalkIdeal_bot x)
 
