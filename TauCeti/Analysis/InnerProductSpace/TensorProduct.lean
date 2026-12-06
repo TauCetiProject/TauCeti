@@ -21,6 +21,10 @@ Every element of `M ⊗[𝕜] V`, for a module `M` and an inner product space `V
 elementary tensors `m i ⊗ₜ e i` whose second factors form an orthonormal family
 (`TensorProduct.exists_orthonormal_sum_tmul_eq`): expand the second factors of any finite
 representation in an orthonormal basis of their span.
+
+If `sᵢ` and `tⱼ` are Parseval frames of `V` and `W`, so that `v = ∑ᵢ ⟪sᵢ, v⟫ sᵢ` and
+`w = ∑ⱼ ⟪tⱼ, w⟫ tⱼ`, then the pure tensors `sᵢ ⊗ tⱼ` are a Parseval frame of `V ⊗[𝕜] W`
+(`TensorProduct.sum_inner_tmul_smul_tmul`).
 -/
 
 public section
@@ -72,3 +76,22 @@ theorem TensorProduct.exists_orthonormal_sum_tmul_eq {M : Type*} [AddCommMonoid 
         simp only [TensorProduct.tmul_sum, TensorProduct.sum_tmul, TensorProduct.tmul_smul,
           TensorProduct.smul_tmul']
         exact Finset.sum_comm
+
+/-- **Pure tensors of Parseval frames are a Parseval frame.** If `v = ∑ᵢ ⟪sᵢ, v⟫ sᵢ` for every
+`v ∈ V` and `w = ∑ⱼ ⟪tⱼ, w⟫ tⱼ` for every `w ∈ W`, then `z = ∑ᵢⱼ ⟪sᵢ ⊗ tⱼ, z⟫ (sᵢ ⊗ tⱼ)` for
+every `z ∈ V ⊗[𝕜] W`. -/
+theorem TensorProduct.sum_inner_tmul_smul_tmul [Fintype ι] [Fintype κ] {s : ι → V} {t : κ → W}
+    (hs : ∀ v, ∑ i, ⟪s i, v⟫_𝕜 • s i = v) (ht : ∀ w, ∑ j, ⟪t j, w⟫_𝕜 • t j = w)
+    (z : V ⊗[𝕜] W) :
+    ∑ q : ι × κ, ⟪s q.1 ⊗ₜ[𝕜] t q.2, z⟫_𝕜 • (s q.1 ⊗ₜ[𝕜] t q.2) = z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul v w =>
+    conv_rhs => rw [← hs v, ← ht w]
+    rw [TensorProduct.sum_tmul, Fintype.sum_prod_type]
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
+    rw [TensorProduct.tmul_sum]
+    refine Finset.sum_congr rfl fun j _ ↦ ?_
+    rw [TensorProduct.smul_tmul_smul]
+    exact congrArg (· • _) (TensorProduct.inner_tmul ..)
+  | add z z' hz hz' =>
+    simp only [inner_add_right, add_smul, Finset.sum_add_distrib, hz, hz']

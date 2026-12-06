@@ -111,6 +111,12 @@ namespace TauCeti
 
 universe u
 
+/-- If `ζ` has order `a * d`, the exponent of `ζ ^ a` can be reduced modulo `d`. -/
+theorem _root_.IsPrimitiveRoot.pow_mul_eq_pow_mul_mod {M : Type*} [CommMonoid M] {ζ : M}
+    {n a d : ℕ} (hζ : IsPrimitiveRoot ζ n) (had : a * d = n) (k : ℕ) :
+    ζ ^ (a * k) = ζ ^ (a * (k % d)) := by
+  rw [← pow_mod_orderOf ζ (a * k), ← hζ.eq_orderOf, ← had, Nat.mul_mod_mul_left]
+
 /-- The two signs give different powers of a primitive root of order greater than two. -/
 theorem _root_.IsPrimitiveRoot.zpow_intUnits_injective {R : Type*} [DivisionCommMonoid R] {r : R}
     {m : ℕ} (hr : IsPrimitiveRoot r m) (hm : 2 < m) :

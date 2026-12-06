@@ -111,6 +111,11 @@ noncomputable abbrev mk₀ (f : X ⟶ Y) : TotalExt X Y := of _ 0 (Ext.mk₀ f)
 lemma mk₀_comp_mk₀ (f : X ⟶ Y) (g : Y ⟶ Z) : comp (mk₀ f) (mk₀ g) = mk₀ (f ≫ g) := by
   simp
 
+/-- `TotalExt.mk₀` respects `ℕ`-scalar multiplication. -/
+@[simp]
+lemma mk₀_nsmul (n : ℕ) (f : X ⟶ Y) : mk₀.{w} (n • f) = n • mk₀.{w} f := by
+  rw [mk₀, Ext.mk₀_nsmul, map_nsmul]
+
 /-- The class of the identity is a right unit for the product. -/
 @[simp]
 lemma comp_mk₀_id (x : TotalExt X Y) : comp x (mk₀ (𝟙 Y)) = x := by
@@ -139,6 +144,32 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
 theorem subsingleton_of_isZero_left (hX : IsZero X) : Subsingleton (TotalExt.{w} X Y) := by
   have := TauCeti.subsingleton_ext_of_isZero_left.{w} hX Y
   infer_instance
+
+/-- As a function, left multiplication by `mk₀ f` equals `DirectSum.map` of precomposition. -/
+lemma coe_mk₀_comp (f : X ⟶ Y) :
+    ⇑(comp (Z := Z) (mk₀ f)) = ⇑(DirectSum.map fun n ↦ (Ext.mk₀ f).precomp Z (zero_add n)) :=
+  funext (mk₀_comp f)
+
+/-- Left multiplication by `TotalExt.mk₀ f` is surjective on `TotalExt (-, Z)` if and only if
+precomposition with `Ext.mk₀ f` is surjective on `Extⁿ(-, Z)` in every degree `n`. -/
+lemma mk₀_comp_surjective_iff (f : X ⟶ Y) :
+    Function.Surjective (comp (Z := Z) (mk₀ f)) ↔
+      ∀ n : ℕ, Function.Surjective ((Ext.mk₀ f).precomp Z (zero_add n)) := by
+  rw [coe_mk₀_comp, DirectSum.map_surjective]
+
+/-- If `r • 𝟙 Y = 0`, then `r` annihilates `TotalExt X Y` for every `X`. -/
+theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {r : R}
+    (hY : r • 𝟙 Y = 0) (y : TotalExt.{w} X Y) : r • y = 0 := by
+  ext n
+  simp only [DirectSum.smul_apply, DirectSum.zero_apply]
+  exact Ext.smul_eq_zero_of_smul_id_eq_zero hY (y n)
+
+/-- If `ℓ • 𝟙 Y = 0`, then `ℓ` annihilates `TotalExt X Y` for every `X`. -/
+theorem nsmul_eq_zero_of_nsmul_id_eq_zero {ℓ : ℕ} (hY : ℓ • 𝟙 Y = 0)
+    (y : TotalExt.{w} X Y) : ℓ • y = 0 := by
+  ext n
+  simp only [DirectSum.smul_apply, DirectSum.zero_apply]
+  exact Ext.nsmul_eq_zero_of_nsmul_id_eq_zero hY (y n)
 
 /-! ### Projective source -/
 

@@ -12,7 +12,7 @@ public import Mathlib.Topology.Algebra.Group.Matrix
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup
 public import TauCeti.RepresentationTheory.DiscreteSeries.RightDeriv
-public import TauCeti.RepresentationTheory.DiscreteSeries.UnitaryLie
+public import TauCeti.RepresentationTheory.DiscreteSeries.Unitary.Lie
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 
 import Mathlib.Analysis.Calculus.ParametricIntegral

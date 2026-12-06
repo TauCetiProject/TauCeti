@@ -272,6 +272,25 @@ theorem exists_isMIntegralCurve_neg_mgradient_height (hn : 1 ≤ n) (y : KleinBo
   exact ⟨angleCover ∘ γ, by rw [comp_apply, hγ0],
     isMIntegralCurve_angleCover_comp_of_hasDerivAt_shearedTorusField hh hpos heven hhp hγ⟩
 
+/-- For a `C^n` product metric with `n ≥ 1`, the metric is `C¹`. -/
+theorem isContMDiffRiemannianBundle_one_productRiemannianBundle (hn : 1 ≤ n) :
+    letI := productRiemannianBundle hh hpos heven hhp
+    IsContMDiffRiemannianBundle (𝓘(ℝ).prod (𝓡 1)) 1 (ℝ × EuclideanSpace ℝ (Fin 1))
+      (fun y : KleinBottle ↦ TangentSpace (𝓘(ℝ).prod (𝓡 1)) y) :=
+  letI := productRiemannianBundle hh hpos heven hhp
+  IsContMDiffRiemannianBundle.of_le (n := n) (by exact_mod_cast hn)
+
+/-- For a `C^n` product metric with `n ≥ 1`, the negative gradient of the height is a `C¹` vector
+field on the Klein bottle. -/
+theorem contMDiff_neg_mgradient_height (hn : 1 ≤ n) :
+    letI := productRiemannianBundle hh hpos heven hhp
+    ContMDiff (𝓘(ℝ).prod (𝓡 1)) (𝓘(ℝ).prod (𝓡 1)).tangent 1
+      (fun y ↦ (⟨y, (-mgradient (𝓘(ℝ).prod (𝓡 1)) height) y⟩ :
+        TangentBundle (𝓘(ℝ).prod (𝓡 1)) KleinBottle)) := by
+  let := productRiemannianBundle hh hpos heven hhp
+  have := isContMDiffRiemannianBundle_one_productRiemannianBundle hh hpos heven hhp hn
+  exact contMDiff_neg_mgradient_one (contMDiff_height.of_le (by simp))
+
 /-- **Lifting trajectories.** For a `C¹` product metric, a negative gradient trajectory `γ` of the
 height on the Klein bottle is the image of the integral curve of `(sin θ / h θ) ∂_θ` on the plane
 starting at any lift of `γ 0`. -/
@@ -281,11 +300,8 @@ theorem eq_angleCover_comp_of_isMIntegralCurve (hn : 1 ≤ n) {γ : ℝ → Klei
     {γ' : ℝ → ℝ × ℝ} (hγ' : ∀ t, HasDerivAt γ' (shearedTorusField h 0 (γ' t)) t)
     (h0 : γ 0 = angleCover (γ' 0)) : γ = angleCover ∘ γ' := by
   let := productRiemannianBundle hh hpos heven hhp
-  have : IsContMDiffRiemannianBundle (𝓘(ℝ).prod (𝓡 1)) 1 (ℝ × EuclideanSpace ℝ (Fin 1))
-      (fun y : KleinBottle ↦ TangentSpace (𝓘(ℝ).prod (𝓡 1)) y) :=
-    IsContMDiffRiemannianBundle.of_le (n := n) (by exact_mod_cast hn)
   exact isMIntegralCurve_eq_of_contMDiff (t₀ := 0) (fun _ ↦ BoundarylessManifold.isInteriorPoint)
-    (contMDiff_neg_mgradient_one (contMDiff_height.of_le (by simp))) hγ
+    (contMDiff_neg_mgradient_height hh hpos heven hhp hn) hγ
     (isMIntegralCurve_angleCover_comp_of_hasDerivAt_shearedTorusField hh hpos heven hhp hγ') h0
 
 /-- **Trajectories keep the base coordinate.** For a `C¹` product metric, the projection

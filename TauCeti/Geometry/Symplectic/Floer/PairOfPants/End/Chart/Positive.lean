@@ -38,6 +38,9 @@ apply to all three ends.
   far out in it have period one (`TauCeti.Floer.periodic_apply_of_forall_positiveEndChart_add_eq`).
 * `TauCeti.Floer.positiveEndChart_eq_realChart`: the positive end chart is the real chart of
   `w ↦ φ_q(ε_q w)`, where `ε_q` is the sign of the end.
+* `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_endCenter`,
+  `TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_ne_zero`: the positive end chart avoids
+  the center of the end, so on the ends `0` and `∞` it lands in `ℂ ∖ {0}`.
 * `TauCeti.Floer.positiveEndChart_endSign_mul_endCoord`,
   `TauCeti.Floer.exists_endCoord_positiveEndChart`: the signed end coordinates `(±Re ζ_q, ±Im ζ_q)`
   invert the positive end chart, up to an integer shift of the angular coordinate.
@@ -104,6 +107,11 @@ theorem positiveEndChart_apply (q : Puncture) (z : ℝ × ℝ) :
 theorem positiveEndChart_mk (q : Puncture) (s t : ℝ) :
     positiveEndChart q (s, t) = endChart q (q.endSign * s, q.endSign * t) := by
   simp [positiveEndChart_apply]
+
+/-- On an input end, the positive end chart is the end chart `φ_q`. -/
+theorem positiveEndChart_of_endSign_eq_one {q : Puncture} (h : q.endSign = 1) :
+    positiveEndChart q = endChart q :=
+  funext fun z ↦ by rw [positiveEndChart_apply, h, one_smul]
 
 /-- The end chart at `(±s, t)` is the positive end chart at `(s, ±t)`. -/
 theorem endChart_eq_positiveEndChart (q : Puncture) (s t : ℝ) :
@@ -237,6 +245,16 @@ theorem det_fderiv_positiveEndChart_pos (q : Puncture) (z : ℝ × ℝ) :
 theorem equivRealProdCLM_symm_positiveEndChart_ne_endCenter (q : Puncture) (ζ : ℝ × ℝ) :
     Complex.equivRealProdCLM.symm (positiveEndChart q ζ) ≠ q.endCenter :=
   positiveEndChart_apply q ζ ▸ equivRealProdCLM_symm_endChart_ne_endCenter q _
+
+/-- The positive end chart of an end `q ≠ 1` avoids `0`, the center of the end, so it lands in the
+plane `ℂ ∖ {0}`. -/
+theorem equivRealProdCLM_symm_positiveEndChart_ne_zero {q : Puncture} (hq : q ≠ .one)
+    (ζ : ℝ × ℝ) : Complex.equivRealProdCLM.symm (positiveEndChart q ζ) ≠ 0 := by
+  have h := equivRealProdCLM_symm_positiveEndChart_ne_endCenter q ζ
+  cases q
+  · rwa [Puncture.endCenter_zero] at h
+  · exact absurd rfl hq
+  · rwa [Puncture.endCenter_inf] at h
 
 /-- The **conformal scale** `2π |φ'_q(ζ) - c_q|` of the positive end chart `φ'_q` at `ζ`, where
 `c_q` is the center of the end: the derivative of `φ'_q` at `ζ` is a rotation followed by
