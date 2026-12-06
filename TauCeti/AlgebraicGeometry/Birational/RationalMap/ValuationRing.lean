@@ -54,8 +54,9 @@ specializes to each closed fibre.
 ## Main results
 
 * `AlgebraicGeometry.Scheme.exists_partialMap_of_valuationRing`: for `X` integral over `S` and `Y`
-  universally closed and locally of finite type over `S`, any `S`-morphism `Spec K(X) ⟶ Y` extends
-  to an `S`-partial map defined at each point `x` of `X` whose local ring is a valuation ring.
+  universally closed and locally of finite type over `S`, for each point `x` of `X` whose local
+  ring is a valuation ring, any `S`-morphism `Spec K(X) ⟶ Y` extends to an `S`-partial map
+  defined at `x`.
 * `AlgebraicGeometry.Scheme.RationalMap.domain_eq_top_of_valuationRing`: an `S`-rational map from
   an integral scheme whose local rings are valuation rings to a universally closed `S`-scheme
   locally of finite type is defined everywhere.

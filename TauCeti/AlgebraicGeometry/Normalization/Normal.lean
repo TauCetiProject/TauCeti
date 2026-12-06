@@ -97,11 +97,14 @@ normalization of `Y` along `Spec k(Y) ⟶ Y` is an isomorphism. -/
 instance isIso_fromNormalization_fromSpecStalk_genericPoint
     (Y : Scheme.{u}) [IsIntegral Y] [IsNormalScheme Y] :
     IsIso (Y.fromSpecStalk (genericPoint Y)).fromNormalization := by
-  refine IsZariskiLocalAtTarget.of_forall_exists_morphismRestrict
-    (P := MorphismProperty.isomorphisms _) fun y ↦ ?_
-  obtain ⟨U, hU, hy, -⟩ := exists_isAffineOpen_mem_and_subset (TopologicalSpace.Opens.mem_top y)
-  have : Nonempty U := ⟨⟨y, hy⟩⟩
-  have := IsNormalScheme.isIntegrallyClosed_of_isAffineOpen hU
-  exact ⟨U, hy, isIso_morphismRestrict_fromNormalization_of_isIntegrallyClosed hU⟩
+  let f := Y.fromSpecStalk (genericPoint Y)
+  -- The normalization and its map depend on the quasi-compact and quasi-separated morphism.
+  have iso (g : Spec Y.functionField ⟶ Y) [QuasiCompact g] [QuasiSeparated g]
+      (hg : g = f ≫ 𝟙 Y) : IsIso g.fromNormalization := by
+    subst g
+    rw [← (f ≫ 𝟙 Y).normalizationDesc_comp f (𝟙 Y) rfl, isIso_comp_right_iff]
+    exact isIso_normalizationDesc_fromSpecStalk_genericPoint
+      IsNormalScheme.isIntegrallyClosed_stalk (𝟙 Y)
+  exact iso f (Category.comp_id f).symm
 
 end AlgebraicGeometry.Scheme
