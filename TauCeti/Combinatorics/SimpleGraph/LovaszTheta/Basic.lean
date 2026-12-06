@@ -43,6 +43,8 @@ can only decrease `ϑ`.
 * `SimpleGraph.isGreatest_lovaszTheta`: on a nonempty vertex type, `ϑ(G)` is the greatest
   admissible entry sum.
 * `SimpleGraph.sum_le_lovaszTheta`: every admissible entry sum is at most `ϑ(G)`.
+* `SimpleGraph.sum_sum_le_lovaszTheta_mul_trace`: the homogeneous form, in which the trace of a
+  positive-semidefinite matrix vanishing on the edges is not normalized to `1`.
 * `SimpleGraph.lovaszTheta_antitone`: `ϑ` is antitone in the graph.
 * `SimpleGraph.Iso.lovaszTheta_eq`: `ϑ` is invariant under graph isomorphism.
 * `SimpleGraph.lovaszTheta_bot`, `SimpleGraph.lovaszTheta_top`: the edgeless graph on `n`
@@ -136,6 +138,21 @@ theorem sum_le_lovaszTheta {G : SimpleGraph V} {B : Matrix V V ℝ} (hB : B.PosS
     rw [not_nonempty_iff] at hV
     simp [trace] at htr
   exact (isGreatest_lovaszTheta G).2 ⟨B, hB, htr, hG, rfl⟩
+
+/-- **The homogeneous form of the Lovász theta function.** Every positive semidefinite real
+matrix `B` that vanishes on the edges of `G` satisfies `∑ i, ∑ j, B i j ≤ ϑ(G) * trace B`. -/
+theorem sum_sum_le_lovaszTheta_mul_trace {G : SimpleGraph V} {B : Matrix V V ℝ}
+    (hB : B.PosSemidef) (hBG : ∀ i j, G.Adj i j → B i j = 0) :
+    ∑ i, ∑ j, B i j ≤ G.lovaszTheta * B.trace := by
+  rcases hB.trace_nonneg.eq_or_lt with htr | htr
+  · -- A positive semidefinite matrix of trace `0` vanishes.
+    simp [hB.trace_eq_zero_iff.1 htr.symm]
+  · -- Otherwise `B / trace B` is admissible in the definition of `ϑ(G)`.
+    have h := sum_le_lovaszTheta (G := G) (hB.smul (inv_nonneg.2 htr.le))
+      (by rw [trace_smul, smul_eq_mul, inv_mul_cancel₀ htr.ne']) fun i j hij ↦ by
+        simp [hBG i j hij]
+    simp only [Matrix.smul_apply, smul_eq_mul, ← Finset.mul_sum] at h
+    rwa [inv_mul_le_iff₀ htr, mul_comm] at h
 
 /-- On the empty vertex type no matrix has trace `1`, so `lovaszTheta G = 0`. -/
 @[simp]
