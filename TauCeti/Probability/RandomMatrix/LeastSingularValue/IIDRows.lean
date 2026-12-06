@@ -47,14 +47,13 @@ with `p (k + 1) ≤ p_{r j,ν}(v)`:
 * rich vectors: `‖(M + X) v‖ ≤ t` for some rich unit vector `v` has probability at most the sum
   over `j < J` and `k < K` of `P(‖M + X‖ > L) + #(V j k) C(N, N - m) min(c p k, d) ^ (N - m)`,
   provided `0 ≤ s j`, `s j + T N r j ≤ r (j + 1)` and `(t + L √N r j) ^ 2 ≤ (m + 1) s j ^ 2`;
-* least singular value: with `r 0 = 2 √N t`, the least singular value of `M + X` is less than
-  `t` with probability at most `N q₀` plus the same sum.
+* least singular value: if `2 √N t ≤ r 0`, the least singular value of `M + X` is less than `t`
+  with probability at most `N q₀` plus the same sum.
 
 When the radii are positive, finite sets `V j k` with this covering property exist because the
 unit sphere is compact. For entries with controlled second moment, Tao and Vu's inverse
 Littlewood–Offord theorem gives such sets of size at most `N^{(ε - 1/2) N} p (k + 1)^{-N}` plus a
-subexponential term, and their crude second-moment bound gives some `d < 1` once `r J` is small;
-with their choice of radii and levels, the sum is then exponentially small in `N`.
+subexponential term, and their crude second-moment bound gives some `d < 1` once `r J` is small.
 
 ## Main results
 
@@ -69,8 +68,8 @@ with their choice of radii and levels, the sum is then exponentially small in `N
 * `ProbabilityTheory.iIndepFun.measure_exists_lt_smallBallProb_norm_toEuclideanLin_add_le_le`:
   the probability that `‖(M + X) v‖ ≤ t` for some unit vector `v` with `q₀ < p_{r 0,ν}(v)` is at
   most `∑_{j < J} ∑_{k < K} (P(‖M + X‖ > L) + #(V j k) C(N, N - m) min(c p k, d) ^ (N - m))`.
-* `ProbabilityTheory.iIndepFun.measure_minimalStretch_toEuclideanLin_add_lt_le`: with
-  `r 0 = 2 √N t`, the least singular value of `M + X` is less than `t` with probability at most
+* `ProbabilityTheory.iIndepFun.measure_minimalStretch_toEuclideanLin_add_lt_le`: if
+  `2 √N t ≤ r 0`, the least singular value of `M + X` is less than `t` with probability at most
   `N q₀ + ∑_{j < J} ∑_{k < K} (P(‖M + X‖ > L) + #(V j k) C(N, N - m) min(c p k, d) ^ (N - m))`.
 
 ## Implementation notes
@@ -223,23 +222,20 @@ private theorem exists_smallBallProb_mem_level [IsProbabilityMeasure ν]
     exact absurd ((hc.trans_lt hlt).trans_le ((hpow J le_rfl).trans
       (smallBallProb_le_one ν v _))) (lt_irrefl 1)
   have hfj : q₀ < f j := hq₀.trans_le (smallBallProb_mono ν v (by exact_mod_cast hr j.zero_le))
+  -- Without levels, `1 ≤ p 0 ≤ q₀ < f j ≤ 1` is absurd.
+  obtain _ | K := K
+  · exact absurd ((hp₀.trans hpK).trans_lt hfj) (smallBallProb_le_one ν v _).not_gt
   -- The level of `f j` is the first `k` with `p (k + 1) ≤ f j`.
-  have hK : ∃ k, p (k + 1) ≤ f j := by
-    obtain _ | K := K
-    · exact absurd ((hp₀.trans hpK).trans_lt hfj) (smallBallProb_le_one ν v _).not_gt
-    · exact ⟨K, hpK.trans hfj.le⟩
+  have hK : ∃ k, p (k + 1) ≤ f j := ⟨K, hpK.trans hfj.le⟩
   classical
-  refine ⟨j, hj, Nat.find hK, ?_, Nat.find_spec hK, ?_, hjc⟩
-  · by_contra! hKk
-    obtain _ | K := K
-    · exact absurd ((hp₀.trans hpK).trans_lt hfj) (smallBallProb_le_one ν v _).not_gt
-    · exact (Nat.find_min hK (show K < Nat.find hK by omega)) (hpK.trans hfj.le)
-  · rcases Nat.eq_zero_or_pos (Nat.find hK) with hk | hk
-    · rw [hk]
-      exact (smallBallProb_le_one ν v _).trans hp₀
-    · have hmin := not_le.1 (Nat.find_min hK (show Nat.find hK - 1 < Nat.find hK by omega))
-      rw [Nat.sub_add_cancel hk] at hmin
-      exact hmin.le
+  refine ⟨j, hj, Nat.find hK, Nat.lt_succ_of_le (Nat.find_le (hpK.trans hfj.le)),
+    Nat.find_spec hK, ?_, hjc⟩
+  rcases Nat.eq_zero_or_pos (Nat.find hK) with hk | hk
+  · rw [hk]
+    exact (smallBallProb_le_one ν v _).trans hp₀
+  · have hmin := not_le.1 (Nat.find_min hK (show Nat.find hK - 1 < Nat.find hK by omega))
+    rw [Nat.sub_add_cancel hk] at hmin
+    exact hmin.le
 
 /-- **Rich vectors are negligible, given nets of their level sets** (Tao–Vu, Lemma 11.4). Let
 `M` be a deterministic `N × N` matrix and `X` a random matrix with independent rows, each with
@@ -280,11 +276,8 @@ theorem iIndepFun.measure_exists_lt_smallBallProb_norm_toEuclideanLin_add_le_le
     have h := ((hX (Classical.arbitrary n)).isProbabilityMeasure_iff.1
       hind.isProbabilityMeasure).measure_univ
     rw [Measure.pi_univ, Finset.prod_const, Finset.card_univ] at h
-    refine ⟨?_⟩
-    rcases lt_trichotomy (ν univ) 1 with hlt | heq | hgt
-    · exact absurd h (pow_lt_one₀ zero_le hlt Fintype.card_ne_zero).ne
-    · exact heq
-    · exact absurd h (one_lt_pow₀ hgt Fintype.card_ne_zero).ne'
+    exact ⟨by rw [← ENNReal.pow_rpow_inv_natCast (Fintype.card_ne_zero (α := n)) (ν univ),
+      h, ENNReal.one_rpow]⟩
   -- `S j k`: the unit vectors at level `k` on scale `j` whose small ball probability grows by
   -- at most the factor `c` from scale `j` to scale `j + 1`.
   set S : ℕ → ℕ → Set (EuclideanSpace ℂ n) := fun j k ↦ {v | ‖v‖ = 1 ∧
@@ -312,14 +305,14 @@ Theorem 11.1). Let `M` be a deterministic `N × N` matrix with `N ≥ 1` and `X`
 with independent rows, each with independent entries of a σ-finite law `ν` bounded by `T`.
 Under the hypotheses of
 `ProbabilityTheory.iIndepFun.measure_exists_lt_smallBallProb_norm_toEuclideanLin_add_le_le`,
-with first radius `r 0 = 2 √N t`, the least singular value of `M + X` is less than `t` with
+with first radius `r 0 ≥ 2 √N t`, the least singular value of `M + X` is less than `t` with
 probability at most `N q₀` plus the sum over `j < J` and `k < K` of
 `P(‖M + X‖ > L) + #(V j k) C(N, N - m) min(c p k, d) ^ (N - m)`. -/
 theorem iIndepFun.measure_minimalStretch_toEuclideanLin_add_lt_le [Nonempty n]
     [SigmaFinite ν] (hind : iIndepFun (fun i ω ↦ (X ω).row i) P)
     (hX : ∀ i, HasLaw (fun ω ↦ (X ω).row i) (Measure.pi fun _ : n ↦ ν) P) {T : ℝ}
     (hν : ∀ᵐ x ∂ν, ‖x‖ ≤ T) (M : Matrix n n ℂ) {J K m : ℕ} {r : ℕ → ℝ≥0} (hr : Monotone r)
-    {s : ℕ → ℝ} {t L : ℝ} (hr₀ : (r 0 : ℝ) = 2 * √(Fintype.card n) * t)
+    {s : ℕ → ℝ} {t L : ℝ} (hr₀ : 2 * √(Fintype.card n) * t ≤ r 0)
     (hs : ∀ j < J, 0 ≤ s j) (hsr : ∀ j < J, s j + T * (Fintype.card n * r j) ≤ r (j + 1))
     (hts : ∀ j < J, (t + L * (√(Fintype.card n) * r j)) ^ 2 ≤ (m + 1) * s j ^ 2)
     {c : ℝ≥0} {q₀ d : ℝ≥0∞} (hc : 1 ≤ (c : ℝ≥0∞) ^ J * q₀)
@@ -343,7 +336,7 @@ theorem iIndepFun.measure_minimalStretch_toEuclideanLin_add_lt_le [Nonempty n]
     rw [mem_sphere_zero_iff_norm] at hv
     rw [mem_ofPred_eq, ← hMv] at hω
     rcases le_or_gt (smallBallProb ν v (r 0)) q₀ with hpoor | hrich
-    · exact Or.inl ⟨v, hv, hr₀ ▸ hpoor, hω⟩
+    · exact Or.inl ⟨v, hv, (smallBallProb_mono ν v hr₀).trans hpoor, hω⟩
     · exact Or.inr ⟨v, hv, hrich, hω.le⟩
   refine (measure_mono hsplit).trans ((measure_union_le _ _).trans (add_le_add
     (hind.measure_exists_norm_toEuclideanLin_add_lt_le hX M t q₀)
