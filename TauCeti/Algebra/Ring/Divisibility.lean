@@ -43,6 +43,7 @@ of a finite extension of `ℚ_p` with normalised valuation `v`, it asks `v(s) �
 ## Main results
 
 * `IsUnit.dvd_iff_of_eq_mul_add`: if `y = v * (x + a * z)` with `v` a unit, then `a ∣ y ↔ a ∣ x`.
+* `TauCeti.dvd_mul_add_of_dvd_mul`: if `a ∣ e * b`, then `a ∣ e * (a + b)`.
 * `AddMonoidHom.natCast_dvd_map`: an additive homomorphism carries `M ∣ a` to `M ∣ f a` for
   `M : ℕ`.
 * `TauCeti.natCast_add_one_dvd_pow`: a sufficient condition for `n + 1 ∣ sⁿ` for every `n`.
@@ -68,6 +69,11 @@ theorem AddMonoidHom.natCast_dvd_map {T U : Type*} [Semiring T] [Semiring U] (f 
   exact ⟨f c, by rw [← nsmul_eq_mul, map_nsmul, nsmul_eq_mul]⟩
 
 namespace TauCeti
+
+/-- If `a ∣ e * b` in a commutative semiring, then `a ∣ e * (a + b)`. -/
+theorem dvd_mul_add_of_dvd_mul {R : Type*} [CommSemiring R] {a b e : R} (h : a ∣ e * b) :
+    a ∣ e * (a + b) :=
+  mul_add e a b ▸ dvd_add (dvd_mul_left a e) h
 
 /-- **`n + 1` divides `sⁿ` for every `n`**, if `p ∣ s ^ (p - 1)` for a prime `p` and every natural
 number prime to `p` is a unit. -/
