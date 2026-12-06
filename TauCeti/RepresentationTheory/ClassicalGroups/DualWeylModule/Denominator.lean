@@ -28,8 +28,8 @@ over a commutative ring `R`, multiplication by `c` clears denominators in both d
 
 ## Main results
 
-* `TauCeti.DualWeylModule.gramMatrix_mul_map_eq_smul`: base change of an integral cleared Gram
-  inverse `gramMatrix ℤ N μ * F = c • 1` to any commutative ring `R`.
+* `TauCeti.DualWeylModule.gramMatrix_mul_map_eq_smul`: base change of a cleared Gram inverse
+  `gramMatrix R N μ * F = c • 1` along any ring homomorphism `φ : R →+* S`.
 * `TauCeti.DualWeylModule.exists_sum_gramMatrix_mulVec_smul_bideterminant_eq_smul`: every
   `f ∈ dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` has `c • f` in the image of the Gram
   polynomial map.
@@ -61,15 +61,15 @@ namespace DualWeylModule
 
 variable {R : Type*} [CommRing R] {N n : ℕ} {μ : YoungDiagram}
 
-/-- Base change of an integral cleared Gram inverse `gramMatrix ℤ N μ * F = c • 1` to any
-commutative ring `R`. -/
-theorem gramMatrix_mul_map_eq_smul [DecidableEq (BoundedSSYT N μ)] {c : ℤ}
-    {F : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) ℤ}
-    (hGF : gramMatrix ℤ N μ * F = c • 1) :
-    gramMatrix R N μ * F.map (Int.castRingHom R) = (c : R) • 1 := by
-  rw [← gramMatrix_map (Int.castRingHom R), ← Matrix.map_mul, hGF,
-    Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_one _ (map_zero _) (map_one _),
-    Int.coe_castRingHom]
+/-- Base change of a cleared Gram inverse `gramMatrix R N μ * F = c • 1` along any ring
+homomorphism `φ : R →+* S`. -/
+theorem gramMatrix_mul_map_eq_smul {S : Type*} [CommRing S] (φ : R →+* S)
+    [DecidableEq (BoundedSSYT N μ)] {c : R}
+    {F : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R}
+    (hGF : gramMatrix R N μ * F = c • 1) :
+    gramMatrix S N μ * F.map φ = φ c • 1 := by
+  rw [← gramMatrix_map φ, ← Matrix.map_mul, hGF,
+    Matrix.map_smul' _ _ _ (map_mul _), Matrix.map_one _ (map_zero _) (map_one _)]
 
 /-- **Dual Weyl module denominator bound.** Given a cleared inverse `gramMatrix R N μ * F = c • 1`,
 every `f ∈ dualWeylModule R N (fun s : Fin n ↦ μ.rowLen s)` satisfies
