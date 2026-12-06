@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Moments.Variance
-public import TauCeti.Probability.MonteCarlo.MultilevelBudget
+public import TauCeti.Probability.MonteCarlo.Multilevel.Budget
 import TauCeti.Probability.Moments.Variance
 
 /-!
@@ -101,14 +101,14 @@ theorem multilevelEstimator_mean_and_meanSquareError (P : Measure Ω) [IsProbabi
   have hN' (l : ℕ) (hl : l ∈ range (L + 1)) : (N l : ℝ) ≠ 0 :=
     Nat.cast_ne_zero.2 (hN l (Nat.lt_succ_iff.1 (mem_range.1 hl))).ne'
   have hmeanY : P[multilevelEstimator D N L] = m L := by
-    rw [hY]
+    -- level `l` contributes its mean `m l - m (l - 1)`, and these differences telescope
+    rw [hY, eq_sum_range_sub' m L]
     simp only [Finset.sum_apply]
     rw [integral_finsetSum S fun x _ ↦ (hX x).integrable one_le_two, sum_sigma]
-    simp only [X, integral_const_mul, hmean, sum_const, card_range, nsmul_eq_mul]
-    rw [sum_congr rfl fun l hl ↦ by rw [← mul_assoc, mul_inv_cancel₀ (hN' l hl), one_mul],
-      sum_range_succ']
-    simp only [Nat.add_one_ne_zero, ↓reduceIte, add_tsub_cancel_right, sub_zero]
-    rw [sum_range_sub m, sub_add_cancel]
+    refine sum_congr rfl fun l hl ↦ ?_
+    simp only [X, integral_const_mul, hmean, sum_const, card_range, nsmul_eq_mul,
+      mul_inv_cancel_left₀ (hN' l hl)]
+    split_ifs with hl0 <;> simp [hl0]
   have hvarY : Var[multilevelEstimator D N L; P] = ∑ l ∈ range (L + 1), V l / N l := by
     rw [hY, IndepFun.variance_sum (fun x _ ↦ hX x) fun x _ y _ hxy ↦ ?_, sum_sigma]
     · simp only [X, variance_const_mul, hvar, sum_const, card_range, nsmul_eq_mul]

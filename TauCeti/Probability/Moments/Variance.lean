@@ -217,10 +217,8 @@ theorem integral_sub_sq_eq_variance_add {Ω : Type*} [MeasurableSpace Ω] {μ : 
     [IsProbabilityMeasure μ] {X : Ω → ℝ} (hX : MemLp X 2 μ) (c : ℝ) :
     ∫ ω, (X ω - c) ^ 2 ∂μ = variance X μ + (μ[X] - c) ^ 2 := by
   rw [← variance_sub_const hX.aestronglyMeasurable c,
-    variance_eq_sub (X := fun ω ↦ X ω - c) (hX.sub (memLp_const c)),
-    integral_sub (hX.integrable one_le_two) (integrable_const c), integral_const, probReal_univ,
-    one_smul, sub_add_cancel]
-  simp only [Pi.pow_apply]
+    variance_eq_sub (X := fun ω ↦ X ω - c) (hX.sub (memLp_const c))]
+  simp [integral_sub (hX.integrable one_le_two) (integrable_const c)]
 
 end ProbabilityTheory
 
