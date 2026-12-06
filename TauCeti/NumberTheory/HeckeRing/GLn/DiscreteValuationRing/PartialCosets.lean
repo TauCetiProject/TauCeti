@@ -120,7 +120,7 @@ theorem partialMinusculeCosets_eq_empty_of_le (hϖ : Irreducible ϖ) (hπ : alge
   ext g
   simp only [Set.mem_empty_iff_false, iff_false]
   rintro ⟨hgD, hgcols⟩
-  rw [← minusculeDiag_min_self π n j] at hgD
+  rw [← minusculeDiag_min π n j] at hgD
   obtain ⟨A, -, hA, -, hdet⟩ :=
     (mem_doubleCoset_minusculeDiag_iff hϖ hπ (min_le_right j n) g).mp hgD
   choose C hC using fun a b ↦ hgcols a b (lt_of_lt_of_le b.isLt hm)

@@ -239,7 +239,7 @@ theorem minusculeDiag_of_le (π : Kˣ) {n j : ℕ} (hj : n ≤ j) :
 
 /-- `η_j` depends only on `min j n`. -/
 @[simp]
-theorem minusculeDiag_min_self (π : Kˣ) (n j : ℕ) :
+theorem minusculeDiag_min (π : Kˣ) (n j : ℕ) :
     minusculeDiag π n (min j n) = minusculeDiag π n j := by
   simp only [minusculeDiag_def]
   congr 1
