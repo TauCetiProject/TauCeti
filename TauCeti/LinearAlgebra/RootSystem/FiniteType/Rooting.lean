@@ -128,15 +128,17 @@ private theorem apply_mul_apply_le_one_of_isPath (h : IsFiniteType A) {d : B →
     (v := fun t ↦ q.getVert (s + t))
     (fun a ha b hb hab ↦ by
       simp only [Set.mem_Iio] at ha hb
-      have := hq.getVert_injOn (show s + a ≤ q.length by omega)
-        (show s + b ≤ q.length by omega) hab
+      have ha' : s + a ≤ q.length := by omega
+      have hb' : s + b ≤ q.length := by omega
+      have := hq.getVert_injOn ha' hb' hab
       omega)
     (fun a b hab hb ↦ by
       by_contra hc
       refine h.isAcyclic_diagramGraph.not_adj_getVert_of_add_one_lt hq (i := s + a) (j := s + b)
         (by omega) (by omega) ((h.diagramGraph_adj_iff).mpr ⟨fun heq ↦ ?_, hc⟩)
-      have := hq.getVert_injOn (show s + a ≤ q.length by omega)
-        (show s + b ≤ q.length by omega) heq
+      have ha' : s + a ≤ q.length := by omega
+      have hb' : s + b ≤ q.length := by omega
+      have := hq.getVert_injOn ha' hb' heq
       omega)
     (fun t ht ht' ↦ by
       rw [← add_assoc]
@@ -149,8 +151,9 @@ private theorem apply_mul_apply_le_one_of_isPath (h : IsFiniteType A) {d : B →
         mt (h.apply_mul_apply_eq_one_iff_of_symmetrizer hd hsym (hadj s (by omega))).mp hPs
       simp only [add_zero]
       omega)
-  rwa [show s + (q.length - s - 2 + 1) = q.length - 1 by omega,
-    show s + (q.length - s - 2 + 2) = q.length by omega, q.getVert_length] at hchain
+  have hpen : s + (q.length - s - 2 + 1) = q.length - 1 := by omega
+  have hend : s + (q.length - s - 2 + 2) = q.length := by omega
+  rwa [hpen, hend, q.getVert_length] at hchain
 
 /-- **On a path from an index `r` to `j` whose penultimate vertex is `i`, if `r` has symmetrizer at
 most that of `j`, then `A j i = -1`.** Otherwise the edge from `i` to `j` is multiple with `i` the
@@ -179,7 +182,8 @@ private theorem apply_eq_neg_one_of_isPath (h : IsFiniteType A) {d : B → ℚ} 
     exact hdij.ne
   have hlen : 2 ≤ q.length := by
     by_contra hc
-    exact hne0 (by rw [show q.length - 1 = 0 by omega, Walk.getVert_zero])
+    have h0 : q.length - 1 = 0 := by omega
+    exact hne0 (by rw [h0, Walk.getVert_zero])
   have hlast := apply_mul_apply_le_one_of_isPath h hd hsym hq hlen hne0
   rw [hpen, hi1] at hlast
   linarith
