@@ -209,27 +209,18 @@ theorem exists_castLE_eq_and_basis_tmul_D {A L : Type*} [CommRing A] [Algebra R 
     convert h using 3
     ext x
     simp [δ, map_D]
-  obtain ⟨n, h, w, hw, hws, hwli, hwsp⟩ :=
+  obtain ⟨n', z, hz, hli', hsp', -⟩ :=
     (linearIndependent_tmul_D_of_linearIndependent_toCotangent (k := R)
-      hli).exists_castLE_eq_of_span_eq_top hspan
+      hli).exists_sumElim_mem_of_span_eq_top hspan
   -- Choose preimages in `A` of the vectors added to the `fᵢ`.
-  choose g hg using hws
-  classical
-  let a : Fin n → A := fun j ↦ if hj : r ≤ (j : ℕ) then g j hj else f ⟨j, by omega⟩
-  have ha : ∀ j, δ (a j) = w j := by
-    intro j
-    by_cases hj : r ≤ (j : ℕ)
-    · simpa only [a, hj, ↓reduceDIte] using hg j hj
-    · simp only [a, hj, ↓reduceDIte]
-      -- `Fin.castLE h ⟨j, _⟩` is `j` up to structure eta.
-      exact (hw ⟨j, by omega⟩).symm
-  have hwa : w = δ ∘ a := funext fun j ↦ (ha j).symm
-  refine ⟨n, h, a, fun i ↦ ?_, ?_, ?_⟩
-  · simp [a, Fin.castLE]
-  · rw [hwa] at hwli
-    exact hwli
-  · rw [hwa] at hwsp
-    exact hwsp
+  choose g hg using hz
+  have hcomp : (δ ∘ Fin.append f g) ∘ finSumFinEquiv = Sum.elim (δ ∘ f) z := by
+    ext (i | j) <;> simp [hg]
+  refine ⟨r + n', Nat.le_add_right r n', Fin.append f g, Fin.append_left' f g,
+    (linearIndependent_equiv' finSumFinEquiv hcomp).mp hli', ?_⟩
+  change span κ (Set.range (δ ∘ Fin.append f g)) = ⊤
+  rw [← finSumFinEquiv.surjective.range_comp (δ ∘ Fin.append f g), hcomp]
+  exact hsp'
 
 end KaehlerDifferential
 
