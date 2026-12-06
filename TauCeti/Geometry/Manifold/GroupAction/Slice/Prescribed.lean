@@ -55,12 +55,13 @@ tensor at `p`.
 
 **Transporting a linear slice.** A linear map `A : T_p M → T_q N` which sends each orbit
 direction `ξ_M(p)` to `ξ_N(q)` carries the orbit tangent space `𝔤 · p` onto `𝔤 · q`
-(`TauCeti.orbitTangent_fundamental_eq_map`). If `A` is injective, `p` and `q` have the same
-isotropy algebra (`TauCeti.isotropy_fundamental_eq_of_apply_fundamental_eq`), and if `A` is an
-isomorphism, `A ∘ L` is a complement of `𝔤 · q` whenever `L` is one of `𝔤 · p`
-(`TauCeti.isCompl_orbitTangent_range_comp`). If `A` also intertwines the tangent representations
-of `K`, then so does `A ∘ L` (`TauCeti.comp_smul_eq_mfderiv_smul_comp`). Thus `A ∘ L` is a linear
-slice at `q`, and the two tubes can be compared on the common model `G ×_K Z`.
+(`TauCeti.orbitTangent_fundamental_eq_map`), and if `A` is injective, `p` and `q` have the same
+isotropy algebra (`TauCeti.isotropy_fundamental_eq_of_apply_fundamental_eq`); both are in
+`TauCeti.Geometry.Lie.FundamentalVectorField`. If `A` is an isomorphism, `A ∘ L` is a complement
+of `𝔤 · q` whenever `L` is one of `𝔤 · p` (`TauCeti.isCompl_orbitTangent_range_comp`). If `A` also
+intertwines the tangent representations of `K`, then so does `A ∘ L`
+(`TauCeti.comp_smul_eq_mfderiv_smul_comp`). Thus `A ∘ L` is a linear slice at `q`, and the two
+tubes can be compared on the common model `G ×_K Z`.
 
 ## Main results
 
@@ -176,30 +177,6 @@ variable [CompleteSpace E] [CompleteSpace EM]
   [TopologicalSpace HN] {IN : ModelWithCorners ℝ EN HN} {N : Type*} [TopologicalSpace N]
   [ChartedSpace HN N] [IsManifold IN ∞ N] [MulAction G N] [ContMDiffSMul I IN ∞ G N]
   {p : M} {q : N}
-
-omit [ChartedSpace F K] [LieGroup 𝓘(ℝ, F) ∞ K] in
-/-- A linear map `A : T_p M → T_q N` sending each orbit direction `ξ_M(p)` to `ξ_N(q)` carries
-the orbit tangent space `𝔤 · p` onto `𝔤 · q`. -/
-theorem orbitTangent_fundamental_eq_map {A : TangentSpace IM p →L[ℝ] TangentSpace IN q}
-    (hAG : ∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G IM M ξ p) =
-      InfinitesimalAction.fundamental I G IN N ξ q) :
-    (InfinitesimalAction.fundamental I G IN N).orbitTangent q =
-      ((InfinitesimalAction.fundamental I G IM M).orbitTangent p).map A.toLinearMap := by
-  ext v
-  simp only [InfinitesimalAction.mem_orbitTangent_iff, Submodule.mem_map, ← hAG]
-  exact ⟨fun ⟨Z, hZ⟩ ↦ ⟨_, ⟨Z, rfl⟩, hZ⟩, fun ⟨_, ⟨Z, hZ⟩, h⟩ ↦ ⟨Z, hZ ▸ h⟩⟩
-
-omit [ChartedSpace F K] [LieGroup 𝓘(ℝ, F) ∞ K] in
-/-- An injective linear map `A : T_p M → T_q N` sending each orbit direction `ξ_M(p)` to
-`ξ_N(q)` shows that `p` and `q` have the same isotropy algebra. -/
-theorem isotropy_fundamental_eq_of_apply_fundamental_eq
-    {A : TangentSpace IM p →L[ℝ] TangentSpace IN q} (hA : Function.Injective A)
-    (hAG : ∀ ξ : GroupLieAlgebra I G, A (InfinitesimalAction.fundamental I G IM M ξ p) =
-      InfinitesimalAction.fundamental I G IN N ξ q) :
-    (InfinitesimalAction.fundamental I G IN N).isotropy q =
-      (InfinitesimalAction.fundamental I G IM M).isotropy p := by
-  ext ξ
-  simp only [InfinitesimalAction.mem_isotropy_iff, ← hAG, map_eq_zero_iff A hA]
 
 omit [ChartedSpace F K] [LieGroup 𝓘(ℝ, F) ∞ K] [FiniteDimensional ℝ EZ] [DistribMulAction K EZ]
   [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, EZ) ∞ K EZ] in
