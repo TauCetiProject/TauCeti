@@ -8,6 +8,7 @@ module
 public import TauCeti.CategoryTheory.Groupoid.Action
 public import TauCeti.Geometry.Manifold.Groupoid.Examples
 public import TauCeti.Geometry.Manifold.Groupoid.Fibers
+import TauCeti.Geometry.Manifold.Immersion.Differential
 
 /-!
 # Smooth actions of Lie groupoids
@@ -44,6 +45,8 @@ The basic examples:
 * a Lie groupoid acts smoothly on its target map by composition
   (`TauCeti.IsLieGroupoid.isLieGroupoidAction_totalRight`), the action whose isotropy quotients
   are the orbits of the groupoid;
+* a Lie groupoid acts smoothly on its objects along the identity map, an arrow sending its source
+  to its target (`TauCeti.IsLieGroupoid.isLieGroupoidAction_id`);
 * an action of a Lie group `G` on a manifold is an action of the one-object Lie groupoid
   `SingleObj G` on the constant map to its object, and it is smooth as a groupoid action exactly
   when it is smooth as a group action
@@ -67,6 +70,9 @@ groupoid reduction.
 * `ContMDiff.groupoidAct`: smooth families of arrows act smoothly on smooth families of points.
 * `TauCeti.IsLieGroupoid.isLieGroupoidAction_totalRight`: a Lie groupoid acts smoothly on its
   target map.
+* `TauCeti.IsLieGroupoid.isLieGroupoidAction_id`: a Lie groupoid acts smoothly on its objects.
+* `TauCeti.IsLieGroupoidAction.isSmoothEmbedding_graph`: the graph `(g, x) ↦ (g, x, g · x)` of a
+  smooth action is a smooth embedding.
 * `TauCeti.OneObjectGroupoid.isLieGroupoidAction_iff_contMDiffSMul`: smooth actions of `SingleObj G`
   are the smooth actions of the Lie group `G`.
 
@@ -264,6 +270,44 @@ theorem contMDiff_act_sourceFiber (x : X) :
   exact (IsLieGroupoid.isSmoothEmbedding_coe_sourceFiber I J (p x)).contMDiff.groupoidAct I J
     le_rfl contMDiff_const _
 
+/-- The graph `(g, x) ↦ (g, x, g · x)` of a smooth action is smooth on the action domain. -/
+theorem contMDiff_graph :
+    letI := IsLieGroupoid.actionDomainChartedSpace I J (contMDiff_anchor (I := I) (J := J) (K := K)
+      (p := p))
+    ContMDiff 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ) (J.prod (K.prod K)) ∞
+      (GroupoidAction.graph (p := p)) := by
+  have hp := contMDiff_anchor (I := I) (J := J) (K := K) (p := p)
+  let := IsLieGroupoid.actionDomainChartedSpace I J hp
+  have hemb := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J hp).contMDiff
+  rw [funext GroupoidAction.graph_apply]
+  exact hemb.fst.prodMk (hemb.snd.prodMk (contMDiff_act (I := I) (J := J) (K := K) (p := p)))
+
+/-- **The graph of a smooth action is a smooth embedding** `(g, x) ↦ (g, x, g · x)` of the action
+domain into `Γ × X × X`: followed by the projection to `Γ × X`, it is the inclusion of the action
+domain. -/
+theorem isSmoothEmbedding_graph :
+    letI := IsLieGroupoid.actionDomainChartedSpace I J (contMDiff_anchor (I := I) (J := J) (K := K)
+      (p := p))
+    Manifold.IsSmoothEmbedding 𝓘(ℝ, Fin (finrank ℝ E' + finrank ℝ EX - finrank ℝ E) → ℝ)
+      (J.prod (K.prod K)) ∞ (GroupoidAction.graph (p := p)) := by
+  have hp := contMDiff_anchor (I := I) (J := J) (K := K) (p := p)
+  let := IsLieGroupoid.actionDomainChartedSpace I J hp
+  have := IsLieGroupoid.isManifold_actionDomain I J hp
+  have hemb := IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I J hp
+  have hgr := contMDiff_graph I J (K := K) (p := p)
+  -- The projection `(g, x, y) ↦ (g, x)` recovers the inclusion of the action domain.
+  let π : Quiver.Total C × X × X → Quiver.Total C × X := fun e ↦ (e.1, e.2.1)
+  have hπ : ContMDiff (J.prod (K.prod K)) (J.prod K) ∞ π :=
+    contMDiff_fst.prodMk (contMDiff_fst.comp contMDiff_snd)
+  have hcomp : π ∘ GroupoidAction.graph (p := p) = Subtype.val :=
+    funext fun q ↦ by simp [π]
+  refine ⟨hgr.isImmersion_of_injective_mfderiv (by simp) fun q ↦ ?_,
+    Topology.IsEmbedding.of_comp hgr.continuous hπ.continuous (hcomp ▸ hemb.isEmbedding)⟩
+  have hinj := hemb.isImmersion.mfderiv_injective (by simp) q
+  rw [← hcomp, mfderiv_comp q ((hπ _).mdifferentiableAt (by simp))
+    ((hgr q).mdifferentiableAt (by simp)), ContinuousLinearMap.coe_comp] at hinj
+  exact hinj.of_comp
+
 /-! ### Transport between regular fibres -/
 
 /-- The smooth manifold atlas on the fibre `{x | p x = m}` of the anchor over a regular value
@@ -364,6 +408,12 @@ instance isLieGroupoidAction_totalRight :
     have hemb := (isSmoothEmbedding_coe_actionDomain I J (contMDiff_target I J C)).contMDiff
     simpa only [GroupoidAction.act_totalRight] using
       hemb.snd.totalComp I J C le_rfl hemb.fst fun q ↦ q.property.symm
+
+/-- **A Lie groupoid acts smoothly on its objects** along the identity map: an arrow sends its
+source to its target. -/
+instance isLieGroupoidAction_id : IsLieGroupoidAction I J I (id : C → C) :=
+  isLieGroupoidAction_of_eq I J contMDiff_id ((contMDiff_target I J C).comp contMDiff_fst)
+    fun q ↦ GroupoidAction.act_id q.val.1 q.val.2 q.property
 
 end IsLieGroupoid
 
