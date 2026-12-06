@@ -422,28 +422,11 @@ theorem comp_zsmul {X Y Z : C} {n m p : ℕ} (α : Ext.{w} X Y n) (k : ℤ) (β 
     (h : n + m = p) : α.comp (k • β) h = k • α.comp β h := by
   rw [← bilinearComp_apply_apply, map_zsmul, bilinearComp_apply_apply]
 
--- General `R` selects the `Linear R C` module structure (`Ext.instModule`) rather than `zsmul`.
-private theorem natCast_smul_ext {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (ℓ : ℕ)
-    (y : Ext.{w} N M n) : (ℓ : R) • y = ℓ • y :=
-  Nat.cast_smul_eq_nsmul R ℓ y
-
 /-- Precomposing with `Ext.mk₀ (r • 𝟙 N)` is scalar multiplication by `r`. -/
 @[simp]
 theorem mk₀_smul_id_comp {R : Type*} [Ring R] [Linear R C] {N M : C} {n : ℕ} (r : R)
     (y : Ext.{w} N M n) : (Ext.mk₀ (r • 𝟙 N)).comp y (zero_add n) = r • y := by
   rw [Ext.mk₀_smul, Ext.smul_comp, Ext.mk₀_id_comp]
-
-/-- Postcomposing with `Ext.mk₀ (ℓ • 𝟙 M)` is multiplication by `ℓ`. -/
-@[simp]
-theorem comp_mk₀_nsmul_id {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
-    y.comp (Ext.mk₀ (ℓ • 𝟙 M)) (add_zero n) = ℓ • y := by
-  rw [← natCast_zsmul (𝟙 M) ℓ, ← Ext.smul_eq_comp_mk₀, natCast_smul_ext (R := ℤ)]
-
-/-- Precomposing with `Ext.mk₀ (ℓ • 𝟙 N)` is multiplication by `ℓ`. -/
-@[simp]
-theorem mk₀_nsmul_id_comp {N M : C} {n : ℕ} (ℓ : ℕ) (y : Ext.{w} N M n) :
-    (Ext.mk₀ (ℓ • 𝟙 N)).comp y (zero_add n) = ℓ • y := by
-  rw [← natCast_zsmul (𝟙 N) ℓ, mk₀_smul_id_comp, natCast_smul_ext (R := ℤ)]
 
 /-- If `r • 𝟙 M = 0`, then `r` annihilates `Extⁿ(N, M)` for every `N` and `n`. -/
 theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {N M : C} {r : R}
@@ -454,7 +437,8 @@ theorem smul_eq_zero_of_smul_id_eq_zero {R : Type*} [Ring R] [Linear R C] {N M :
 theorem nsmul_eq_zero_of_nsmul_id_eq_zero {N M : C} {ℓ n : ℕ} (hM : ℓ • 𝟙 M = 0)
     (y : Ext.{w} N M n) : ℓ • y = 0 := by
   rw [← natCast_zsmul (𝟙 M) ℓ] at hM
-  rw [← natCast_smul_ext (R := ℤ) ℓ y]
+  -- Pin `Ext.instModule` (from `Linear ℤ C`) so `Nat.cast_smul_eq_nsmul` matches `smul_eq_zero_*`.
+  rw [← @Nat.cast_smul_eq_nsmul ℤ _ _ _ Ext.instModule ℓ y]
   exact smul_eq_zero_of_smul_id_eq_zero hM y
 
 /-- Composition of `Ext` classes is associative when the first class has degree zero. -/
