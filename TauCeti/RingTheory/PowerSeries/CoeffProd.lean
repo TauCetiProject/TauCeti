@@ -63,7 +63,8 @@ commutative ring.
 * `PowerSeries.coeff_prod_one_sub_C_mul_X_pow_eq`: factors `1 - a X ^ e i` with `n < e i` do not
   affect the `n`-th coefficient of a finite product.
 * `PowerSeries.prodOneSubCMulXPow`: the finite product of Euler denominators, with constant
-  coefficient one and positive coefficients computed by `PowerSeries.coeff_prodOneSubCMulXPow`.
+  coefficient one and positive coefficients computed by `PowerSeries.coeff_prodOneSubCMulXPow`
+  using the cutoff recursion `PowerSeries.prodOneSubCMulXPow_succ`.
 * `PowerSeries.coeff_mul_prod_one_add_X_pow_of_lt`: multiplying by a finite product of factors
   `1 + X ^ d i` with `k < d i` does not change the `k`-th coefficient.
 * `PowerSeries.coeff_prod_sum_type`: the coefficients of a product over `σ ⊕ τ` of mapped factors
@@ -226,12 +227,27 @@ theorem coeff_prod_one_sub_C_mul_X_pow_eq [DecidableEq ι] (a : R) (e : ι → �
 noncomputable def prodOneSubCMulXPow (N : ℕ) (a : ℕ → R) : R⟦X⟧ :=
   ∏ d ∈ Ioc 0 N, (1 - C (a d) * X ^ d)
 
+/-- The finite Euler denominator product is the product over the positive indices up to `N`. -/
+theorem prodOneSubCMulXPow_eq_prod (N : ℕ) (a : ℕ → R) :
+    prodOneSubCMulXPow N a = ∏ d ∈ Ioc 0 N, (1 - C (a d) * X ^ d) := by
+  rw [prodOneSubCMulXPow]
+
+/-- At cutoff zero the Euler denominator product is empty. -/
+@[simp] theorem prodOneSubCMulXPow_zero (a : ℕ → R) : prodOneSubCMulXPow 0 a = 1 := by
+  rw [prodOneSubCMulXPow_eq_prod, Ioc_self, prod_empty]
+
+/-- Increasing the cutoff appends the Euler denominator at the new index. -/
+theorem prodOneSubCMulXPow_succ (n : ℕ) (a : ℕ → R) :
+    prodOneSubCMulXPow (n + 1) a =
+      (1 - C (a (n + 1)) * X ^ (n + 1)) * prodOneSubCMulXPow n a := by
+  simp only [prodOneSubCMulXPow_eq_prod, prod_Ioc_succ_top (Nat.zero_le n), mul_comm]
+
 -- Prefer specialized simp rules, such as the constant coefficient computation below.
 /-- Mapping a finite Euler denominator product sends each denominator through the map. -/
 @[simp low] theorem map_prodOneSubCMulXPow {S F : Type*} [CommMonoid S]
     [FunLike F R⟦X⟧ S] [MonoidHomClass F R⟦X⟧ S] (f : F) (N : ℕ) (a : ℕ → R) :
     f (prodOneSubCMulXPow N a) = ∏ d ∈ Ioc 0 N, f (1 - C (a d) * X ^ d) := by
-  rw [prodOneSubCMulXPow, map_prod]
+  rw [prodOneSubCMulXPow_eq_prod, map_prod]
 
 /-- The Euler denominator product `prodOneSubCMulXPow N a` has constant coefficient one. -/
 @[simp] theorem constantCoeff_prodOneSubCMulXPow (N : ℕ) (a : ℕ → R) :
@@ -244,17 +260,15 @@ from indices strictly below `n` minus the coordinate `a n`. -/
 theorem coeff_prodOneSubCMulXPow (N n : ℕ) (hn : 0 < n) (hN : n ≤ N) (a : ℕ → R) :
     coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow (n - 1) a) - a n := by
   have hc : coeff n (prodOneSubCMulXPow N a) = coeff n (prodOneSubCMulXPow n a) := by
-    rw [prodOneSubCMulXPow, prodOneSubCMulXPow]
+    simp only [prodOneSubCMulXPow_eq_prod]
     apply coeff_prod_eq_coeff_prod_of_X_pow_dvd_sub_one
     · exact Ioc_subset_Ioc_right hN
     · intro d hd
       have hd' : n + 1 ≤ d := by grind
       simpa using (pow_dvd_pow (X : R⟦X⟧) hd').mul_left (C (a d))
   rw [hc]
-  have hs : Ioc 0 n = insert n (Ioc 0 (n - 1)) := (insert_Ioc_sub_one_right_eq_Ioc hn).symm
-  have hprod : prodOneSubCMulXPow n a =
-      (1 - C (a n) * X ^ n) * prodOneSubCMulXPow (n - 1) a := by
-    rw [prodOneSubCMulXPow, hs, prod_insert (by simp [mem_Ioc, hn]), prodOneSubCMulXPow]
+  have hprod := prodOneSubCMulXPow_succ (n - 1) a
+  rw [Nat.sub_add_cancel hn] at hprod
   rw [hprod, sub_mul, map_sub]
   have hterm : C (a n) * X ^ n * prodOneSubCMulXPow (n - 1) a =
       (C (a n) * prodOneSubCMulXPow (n - 1) a) * X ^ n := by ac_rfl

@@ -188,7 +188,7 @@ theorem exists_prodOneSubCMulXPow (N : ℕ) (f : R⟦X⟧) (hf : constantCoeff f
   | zero =>
     exact ⟨0, jet_eq_jet_iff.mpr fun n hn ↦ by
       obtain rfl : n = 0 := by lia
-      simp only [coeff_zero_eq_constantCoeff, constantCoeff_prodOneSubCMulXPow, hf]⟩
+      simp only [prodOneSubCMulXPow_zero, coeff_zero_eq_constantCoeff, map_one, hf]⟩
   | succ N ih =>
     obtain ⟨a, ha⟩ := ih
     let b := Function.update a (N + 1)
