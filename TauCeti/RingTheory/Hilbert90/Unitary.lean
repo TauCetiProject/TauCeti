@@ -8,9 +8,9 @@ module
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Form
 public import TauCeti.RingTheory.Hilbert90.Profinite
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Coeff
+import TauCeti.RingTheory.AdjoinRoot.Automorphism
 import TauCeti.RingTheory.AdjoinRoot.Basic
 import TauCeti.RingTheory.AdjoinRoot.Charpoly
-import TauCeti.RingTheory.Hilbert90.AdjoinRoot
 import TauCeti.Algebra.Polynomial.Star
 
 /-!
@@ -78,11 +78,11 @@ private theorem exists_polynomial_mul_mul_conjTranspose_eq_one [IsProfiniteRing 
       simp [starRingEnd_apply]
     rw [hQ_def, ← charpoly_map, ← charpoly_transpose, ← transpose_map, h_conj]
   -- `O[X] ⧸ (Q)` is profinite, as a finite free `O`-module
-  have : IsProfiniteRing (AdjoinRoot Q) := isProfiniteRing_adjoinRoot_of_monic (charpoly_monic h)
+  have : IsProfiniteRing (AdjoinRoot Q) := IsProfiniteRing.adjoinRoot_of_monic (charpoly_monic h)
   let ρ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map (starRingEnd O) Q Q (by rw [hQ_star])
-  obtain ⟨hθ_pow, hθ_sum⟩ := adjoinRootMap_pow_eq_one_and_sum_pow_of_eq_one hτ he hQτ
-  obtain ⟨g, y₀, hθg, rfl, hg⟩ := exists_fixed_mul_mul_map_eq_one (ρ := ρ) hθ_pow
-    (e := AdjoinRoot.of Q e) hθ_sum
+  obtain ⟨g, y₀, hθg, rfl, hg⟩ :=
+    exists_fixed_mul_mul_map_eq_one (ρ := ρ) (AdjoinRoot.map_pow_eq_one hτ hQτ)
+      (e := AdjoinRoot.of Q e) (by rw [AdjoinRoot.sum_map_pow_of hQτ, he, map_one])
     (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [ρ]) (by simp [ρ]))
     (AdjoinRoot.ringHom_ext (RingHom.ext fun a ↦ by simp [ρ, hτ_star, starRingEnd_apply])
       (by simp [ρ]))

@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Algebra.Group.Pi.Units
 public import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 public import Mathlib.Order.Filter.Ultrafilter.Basic
+public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
 public import Mathlib.Topology.Algebra.Ring.Basic
 public import TauCeti.RingTheory.Ideal.Maps
@@ -419,6 +420,14 @@ variable (R) in
 theorem of_free_of_finite [IsProfiniteRing R] [Module R S] [Module.Free R S] [Module.Finite R S] :
     IsProfiniteRing S :=
   of_addEquiv (Module.Free.chooseBasis R S).equivFun.toAddEquiv
+
+/-- For a monic polynomial `Q` over a profinite commutative ring `R`, `AdjoinRoot Q` is
+profinite. -/
+theorem adjoinRoot_of_monic [IsProfiniteRing R] {Q : Polynomial R} (hQ : Q.Monic) :
+    IsProfiniteRing (AdjoinRoot Q) :=
+  have := hQ.free_adjoinRoot
+  have := hQ.finite_adjoinRoot
+  of_free_of_finite R
 
 end IsProfiniteRing
 

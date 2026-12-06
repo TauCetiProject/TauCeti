@@ -21,7 +21,6 @@ import Mathlib.LinearAlgebra.Matrix.Unique
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.BigOperators.Finset.Periodic
-import TauCeti.Algebra.Ring.Hom
 -- `Matrix.GeneralLinearGroup.iterate_mul_map_eq_twistedNorm_mul_map`: iterates of `v ↦ c * σ(v)`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedNorm
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility

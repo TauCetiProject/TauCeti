@@ -13,7 +13,7 @@ import TauCeti.Algebra.BigOperators.Finset.Periodic
 /-!
 # Fixed subrings of finite-order ring endomorphisms
 
-For a ring endomorphism `σ : R →+* R` of a commutative ring `R`, this file records basic algebraic
+For a ring endomorphism `σ : R →+* R` of a ring `R`, this file records basic algebraic
 infrastructure for the fixed subring `σ.eqLocus (RingHom.id R)`:
 
 * `TauCeti.pow_apply_eq_self_of_mem_eqLocus`: every iterate `σ ^ i` fixes elements of
@@ -35,7 +35,7 @@ open scoped BigOperators
 
 namespace TauCeti
 
-variable {R : Type*} [CommRing R]
+variable {R : Type*} [Ring R]
 
 /-- Every power `σ ^ i` fixes elements of `σ.eqLocus (RingHom.id R)`. -/
 @[simp]
@@ -60,15 +60,6 @@ theorem coe_eqLocusRetraction_apply {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1
     (eqLocusRetraction hσ e x : R) = ∑ i ∈ Finset.range p, (σ ^ i) (e * x) :=
   (rfl)
 
-/-- `eqLocusRetraction hσ e` commutes with left multiplication by `σ`-fixed elements. -/
-theorem eqLocusRetraction_mul_left {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) (e : R)
-    (m : σ.eqLocus (RingHom.id R)) (x : R) :
-    eqLocusRetraction hσ e ((m : R) * x) = m * eqLocusRetraction hσ e x := by
-  refine Subtype.ext ?_
-  simp only [coe_eqLocusRetraction_apply, Subring.coe_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by
-    rw [← mul_assoc, mul_comm e m, mul_assoc, map_mul, pow_apply_eq_self_of_mem_eqLocus]
-
 /-- When `∑ i < p, (σ ^ i) e = 1`, `eqLocusRetraction hσ e` is the identity on
 `σ.eqLocus (RingHom.id R)`. -/
 theorem eqLocusRetraction_coe {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e : R}
@@ -78,6 +69,19 @@ theorem eqLocusRetraction_coe {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e :
   simp only [coe_eqLocusRetraction_apply, map_mul, pow_apply_eq_self_of_mem_eqLocus,
     ← Finset.sum_mul, he, one_mul]
 
+section CommRing
+
+variable {R : Type*} [CommRing R]
+
+/-- `eqLocusRetraction hσ e` commutes with left multiplication by `σ`-fixed elements. -/
+theorem eqLocusRetraction_mul_left {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) (e : R)
+    (m : σ.eqLocus (RingHom.id R)) (x : R) :
+    eqLocusRetraction hσ e ((m : R) * x) = m * eqLocusRetraction hσ e x := by
+  refine Subtype.ext ?_
+  simp only [coe_eqLocusRetraction_apply, Subring.coe_mul, Finset.mul_sum]
+  exact Finset.sum_congr rfl fun i _ ↦ by
+    rw [← mul_assoc, mul_comm e m, mul_assoc, map_mul, pow_apply_eq_self_of_mem_eqLocus]
+
 /-- If `σ ^ p = 1` and `∑ i < p, (σ ^ i) e = 1`, then divisibility between `σ`-fixed elements
 descends to the fixed subring `σ.eqLocus (RingHom.id R)`. -/
 theorem dvd_eqLocus_of_coe_dvd {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e : R}
@@ -86,6 +90,8 @@ theorem dvd_eqLocus_of_coe_dvd {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e 
   obtain ⟨d, hd⟩ := hmx
   refine ⟨eqLocusRetraction hσ e d, ?_⟩
   rw [← eqLocusRetraction_mul_left hσ e m d, ← hd, eqLocusRetraction_coe hσ he]
+
+end CommRing
 
 end TauCeti
 
