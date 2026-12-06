@@ -6,17 +6,17 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Analytic.Constructions
-public import TauCeti.Analysis.Calculus.ContDiff.Matrix
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
+import TauCeti.Analysis.Calculus.ContDiff.Matrix
 
 /-!
-# Analyticity of determinants and products of principal minors
+# Analyticity of products of principal minors
 
-A matrix-valued map whose entries are analytic at a point has a determinant that is analytic
-there (`AnalyticAt.matrix_det`), the analytic case of `ContDiffAt.matrix_det`. Consequently the
-product of principal minors `Matrix.principalMinorProd` of such a map is analytic at every point
-where the matrix is invertible (`Matrix.analyticAt_principalMinorProd`), the analytic counterpart
-of `Matrix.continuous_principalMinorProd`.
+Since a matrix-valued map whose entries are analytic at a point has an analytic determinant
+(`AnalyticAt.matrix_det`), the product of principal minors `Matrix.principalMinorProd` of such a
+map is analytic at every point where the matrix is invertible
+(`Matrix.analyticAt_principalMinorProd`), the analytic counterpart of
+`Matrix.continuous_principalMinorProd`.
 
 ## References
 
@@ -29,16 +29,8 @@ of `Matrix.continuous_principalMinorProd`.
 
 public section
 
-open scoped ContDiff
-
 variable {𝕜 E ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [NormedAddCommGroup E]
   [NormedSpace 𝕜 E] [Fintype ι] [DecidableEq ι]
-
-/-- A matrix-valued map whose entries are analytic at a point has a determinant which is analytic
-there. -/
-theorem AnalyticAt.matrix_det {M : E → Matrix ι ι 𝕜} {x : E}
-    (hM : ∀ i j, AnalyticAt 𝕜 (fun y ↦ M y i j) x) : AnalyticAt 𝕜 (fun y ↦ (M y).det) x :=
-  (ContDiffAt.matrix_det (n := ω) fun i j ↦ (hM i j).contDiffAt).analyticAt
 
 namespace Matrix
 
