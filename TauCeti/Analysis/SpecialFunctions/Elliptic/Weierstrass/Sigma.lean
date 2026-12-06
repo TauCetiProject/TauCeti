@@ -382,29 +382,23 @@ conj (L.weierstrassSigma z)` for every `z : ℂ`. -/
 @[simp]
 theorem weierstrassSigma_star (z : ℂ) :
     (star L).weierstrassSigma (conj z) = conj (L.weierstrassSigma z) := by
-  let e : L.lattice ≃ (star L).lattice :=
-    { toFun := fun l ↦ ⟨conj (l : ℂ), L.mem_lattice_star_iff.mpr (by simp)⟩
-      invFun := fun l ↦ ⟨conj (l : ℂ), L.mem_lattice_star_iff.mp l.property⟩
-      left_inv := fun l ↦ Subtype.ext (by simp)
-      right_inv := fun l ↦ Subtype.ext (by simp) }
   have hprod_L : HasProd (fun l : L.lattice ↦ weierstrassFactor 2 (z / l))
       (∏' l : L.lattice, weierstrassFactor 2 (z / l)) :=
     (L.hasProdUniformlyOn_weierstrassFactor_two_div isCompact_singleton).hasProd
       (Set.mem_singleton z)
-  have hconj_wf (w : ℂ) : conj (weierstrassFactor 2 w) = weierstrassFactor 2 (conj w) := by
-    simp [weierstrassFactor_def, logTaylor, ← Complex.exp_conj]
   have hprod_star : HasProd (fun l : (star L).lattice ↦ weierstrassFactor 2 (conj z / l))
       (conj (∏' l : L.lattice, weierstrassFactor 2 (z / l))) := by
     have h := hprod_L.map (starRingEnd ℂ).toMonoidHom Complex.continuous_conj
-    refine e.hasProd_iff.mp (h.congr_fun fun l ↦ ?_)
-    simpa [e] using (hconj_wf (z / l)).symm
+    refine L.latticeStarEquiv.hasProd_iff.mp (h.congr_fun fun l ↦ ?_)
+    simpa [← map_div₀] using weierstrassFactor_conj 2 (z / l)
   rw [weierstrassSigma_def, weierstrassSigma_def, hprod_star.tprod_eq, map_mul]
 
 open scoped ComplexConjugate in
-/-- If a period lattice is stable under complex conjugation, then `L.weierstrassSigma (conj z) =
-conj (L.weierstrassSigma z)` for every `z : ℂ`. -/
-theorem weierstrassSigma_conj_of_lattice_star_eq (h : (star L).lattice = L.lattice) (z : ℂ) :
+/-- **`σ` of a conjugation-stable lattice commutes with complex conjugation**:
+`L.weierstrassSigma (conj z) = conj (L.weierstrassSigma z)`. -/
+theorem weierstrassSigma_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (z : ℂ) :
     L.weierstrassSigma (conj z) = conj (L.weierstrassSigma z) := by
-  rw [← L.weierstrassSigma_star, weierstrassSigma_eq_of_lattice_eq h]
+  rw [← L.weierstrassSigma_star,
+    weierstrassSigma_eq_of_lattice_eq (L.lattice_star_eq_of_conj_mem h)]
 
 end PeriodPair

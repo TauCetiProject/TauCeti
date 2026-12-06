@@ -300,8 +300,9 @@ theorem sigmaCorrection_star : (star L).sigmaCorrection = conj L.sigmaCorrection
 
 /-- If a period lattice is stable under complex conjugation, then its sigma correction is real
 (`conj L.sigmaCorrection = L.sigmaCorrection`). -/
-theorem conj_sigmaCorrection_of_lattice_star_eq (h : (star L).lattice = L.lattice) :
+theorem conj_sigmaCorrection (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) :
     conj L.sigmaCorrection = L.sigmaCorrection := by
-  rw [← L.sigmaCorrection_star, sigmaCorrection_eq_of_lattice_eq h]
+  rw [← L.sigmaCorrection_star,
+    sigmaCorrection_eq_of_lattice_eq (L.lattice_star_eq_of_conj_mem h)]
 
 end PeriodPair

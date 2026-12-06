@@ -236,18 +236,8 @@ conj (L.weierstrassZeta z)` for every `z : ℂ`. -/
 @[simp]
 theorem weierstrassZeta_star (z : ℂ) :
     (star L).weierstrassZeta (conj z) = conj (L.weierstrassZeta z) := by
-  let e : L.lattice ≃ (star L).lattice :=
-    { toFun := fun l ↦ ⟨conj (l : ℂ), L.mem_lattice_star_iff.mpr (by simp)⟩
-      invFun := fun l ↦ ⟨conj (l : ℂ), L.mem_lattice_star_iff.mp l.property⟩
-      left_inv := fun l ↦ Subtype.ext (by simp)
-      right_inv := fun l ↦ Subtype.ext (by simp) }
-  have hsum : HasSum (fun l : L.lattice ↦
-      1 / (conj z - (e l : ℂ)) + 1 / (e l : ℂ) + conj z / (e l : ℂ) ^ 2)
-      (conj (L.weierstrassZeta z)) := by
-    have h := (L.hasSum_weierstrassZeta z).map Complex.conjCLE Complex.conjCLE.continuous
-    refine h.congr_fun fun l ↦ ?_
-    simp [e]
-  exact ((e.hasSum_iff.mp hsum).tsum_eq)
+  rw [weierstrassZeta, weierstrassZeta, ← L.latticeStarEquiv.tsum_eq, Complex.conj_tsum]
+  simp
 
 open scoped ComplexConjugate in
 /-- **Complex conjugation of quasi-periods**:
@@ -259,10 +249,17 @@ theorem quasiPeriod_star (l : L.lattice) :
   rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, L.weierstrassZeta_star]
 
 open scoped ComplexConjugate in
-/-- If a period lattice is stable under complex conjugation, then `L.weierstrassZeta (conj z) =
-conj (L.weierstrassZeta z)` for every `z : ℂ`. -/
-theorem weierstrassZeta_conj_of_lattice_star_eq (h : (star L).lattice = L.lattice) (z : ℂ) :
+/-- **`ζ` of a conjugation-stable lattice commutes with complex conjugation**:
+`L.weierstrassZeta (conj z) = conj (L.weierstrassZeta z)`. -/
+theorem weierstrassZeta_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (z : ℂ) :
     L.weierstrassZeta (conj z) = conj (L.weierstrassZeta z) := by
-  rw [← L.weierstrassZeta_star, weierstrassZeta_eq_of_lattice_eq h]
+  rw [← L.weierstrassZeta_star, weierstrassZeta_eq_of_lattice_eq (L.lattice_star_eq_of_conj_mem h)]
+
+open scoped ComplexConjugate in
+/-- **Quasi-periods of a conjugation-stable lattice commute with complex conjugation**:
+`L.quasiPeriod ⟨conj l, _⟩ = conj (L.quasiPeriod l)`. -/
+theorem quasiPeriod_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (l : L.lattice) :
+    L.quasiPeriod ⟨conj (l : ℂ), h l l.property⟩ = conj (L.quasiPeriod l) := by
+  rw [← weierstrassZeta_coe, ← weierstrassZeta_coe, L.weierstrassZeta_conj h]
 
 end PeriodPair

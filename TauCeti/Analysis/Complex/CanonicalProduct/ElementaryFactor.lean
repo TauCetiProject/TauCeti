@@ -79,6 +79,11 @@ theorem weierstrassFactor_eq_mul_exp_sum (p : ℕ) (z : ℂ) :
       (1 - z) * exp (∑ k ∈ Finset.range p, z ^ (k + 1) / (k + 1)) := by
   rw [weierstrassFactor_def, neg_logTaylor_succ_neg_eq_sum]
 
+/-- Complex conjugation commutes with `weierstrassFactor p`. -/
+theorem weierstrassFactor_conj (p : ℕ) (z : ℂ) :
+    weierstrassFactor p ((starRingEnd ℂ) z) = (starRingEnd ℂ) (weierstrassFactor p z) := by
+  simp [weierstrassFactor_eq_mul_exp_sum, ← Complex.exp_conj]
+
 /-- The genus-zero factor is linear. -/
 @[simp]
 theorem weierstrassFactor_zero_left (z : ℂ) : weierstrassFactor 0 z = 1 - z := by
