@@ -64,7 +64,7 @@ scalar Sobolev spaces passes to `Q`.
 * `TauCeti.exists_linearMap_sectionClassicalPrincipalSymbol_eq_and_continuous`: on a compact
   manifold there is a linear map `Q` from principal symbols to classical pseudodifferential
   operators between the bundles with `σ_m(Q(a)) = a`, continuous in the above sense.
-* `TauCeti.continuous_chartHomogeneousSymbol_of_contDiffOn_sectionHomogeneousCotangentSymbols`:
+* `Bundle.Trivialization.continuous_chartHomogeneousSymbol_of_contDiffOn`:
   a reading of a family of principal symbols that is jointly smooth in the parameter, the position
   and the nonzero frequency is continuous in this sense.
 * `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_continuous_sectionChartSobolevExtension`:
@@ -368,7 +368,7 @@ parameter `p`, the position and the nonzero frequency. Then this reading, locali
 at once, this is the continuity hypothesis of
 `TauCeti.exists_sectionClassicalPrincipalSymbol_eq_and_continuous_sectionChartSobolevExtension`,
 and the bundle form of `OpenPartialHomeomorph.continuous_chartHomogeneousSymbol_of_contDiffOn`. -/
-theorem continuous_chartHomogeneousSymbol_of_contDiffOn_sectionHomogeneousCotangentSymbols
+theorem _root_.Bundle.Trivialization.continuous_chartHomogeneousSymbol_of_contDiffOn
     {Y : Type*} [NormedAddCommGroup Y] [NormedSpace ℝ Y]
     {c : Y → sectionHomogeneousCotangentSymbols n V E W F m}
     (t₀ : Trivialization V (π V E)) [MemTrivializationAtlas t₀]
