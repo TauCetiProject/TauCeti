@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
 import TauCeti.Algebra.Algebra.Hom
-import TauCeti.LinearAlgebra.Dimension.LinearMap
+import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 
 /-!
 # Period comparison and invariant bijectivity via two-way or range-factoring maps

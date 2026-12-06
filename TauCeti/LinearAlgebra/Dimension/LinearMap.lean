@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Dimension.LinearMap
 import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
 
 /-!
 # Rank and finrank lemmas for linear maps
@@ -19,9 +18,6 @@ import TauCeti.LinearAlgebra.FiniteDimensional.Semilinear
   `f : M →ₗ[R] N` into a finite-rank module `N` (`Module.rank R N < Cardinal.aleph0`) whose range
   has full rank (`Module.rank R (LinearMap.range f) = Module.rank R N`) has torsion cokernel, i.e.,
   every `n : N` has a nonzero `R`-multiple in `LinearMap.range f`.
-* `LinearMap.bijective_of_injective_of_injectiveₛ`: over a division ring `K`, an injective linear
-  map `f : M →ₗ[K] N` from a finite-dimensional module `M` is bijective whenever there is an
-  injective `σ`-semilinear map `g : N →ₛₗ[σ.toRingHom] M` for a ring automorphism `σ : K ≃+* K`.
 -/
 
 public section
@@ -55,18 +51,5 @@ theorem exists_smul_mem_range_of_rank_eq {R M N : Type*} [CommRing R] [IsDomain 
   obtain ⟨t, ht, hmem⟩ := rank_eq_zero_iff.mp h_quot ((LinearMap.range f).mkQ n)
   rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hmem
   exact ⟨t, ht, hmem⟩
-
-/-- Over a division ring `K`, an injective linear map `f : M →ₗ[K] N` from a finite-dimensional
-module `M` is bijective if there is an injective `σ`-semilinear map `g : N →ₛₗ[σ.toRingHom] M`
-for a ring automorphism `σ : K ≃+* K`. -/
-theorem bijective_of_injective_of_injectiveₛ {K M N : Type*} [DivisionRing K]
-    [AddCommGroup M] [Module K M] [Module.Finite K M] [AddCommGroup N] [Module K N]
-    (σ : K ≃+* K) (f : M →ₗ[K] N) (hf : Function.Injective f)
-    (g : N →ₛₗ[σ.toRingHom] M) (hg : Function.Injective g) :
-    Function.Bijective f := by
-  have : RingHomSurjective σ.toRingHom := ⟨σ.surjective⟩
-  have hsurj : Function.Surjective (g ∘ f) :=
-    LinearMap.surjective_of_injectiveₛₗ (f := g.comp f) (hg.comp hf)
-  exact ⟨hf, hsurj.of_comp_left hg⟩
 
 end LinearMap
