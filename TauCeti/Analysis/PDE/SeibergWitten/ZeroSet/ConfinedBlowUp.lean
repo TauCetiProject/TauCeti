@@ -224,14 +224,8 @@ private theorem forall_tendsto_sq_smul_and_forall_eventually_norm_sq_le {I : Typ
   have hr₀ (i : I) : 0 < r i :=
     pos_of_mul_pos_right (by rw [hr i]; norm_num) (pow_pos (hh i) 2).le
   obtain ⟨Kη, hKη⟩ := hη
-  refine ⟨fun y ↦ ?_, fun y ↦ .of_forall fun n ↦ ?_, fun y ↦ ?_, fun y ↦ .of_forall fun n ↦ ?_⟩
-  · -- The blown-up forcing is `h² η = η / (2 r)`, with `η` bounded.
-    refine squeeze_zero_norm (fun n ↦ ?_) ((tendsto_const_nhds (x := Kη / 2)).div_atTop hι)
-    have hh2 : h (ι n) ^ 2 = 1 / 2 / r (ι n) := (eq_div_iff (hr₀ _).ne').2 (hr _)
-    rw [norm_smul, Real.norm_of_nonneg (sq_nonneg _), hh2]
-    calc 1 / 2 / r (ι n) * ‖η (ι n) (x n + h (ι n) • y)‖ ≤ 1 / 2 / r (ι n) * Kη :=
-          mul_le_mul_of_nonneg_left (hKη _ _) (by have := hr₀ (ι n); positivity)
-      _ = Kη / 2 / r (ι n) := by ring
+  refine ⟨fun y ↦ tendsto_sq_smul_of_norm_le (fun n ↦ hr (ι n)) hι fun n ↦ hKη _ _,
+    fun y ↦ .of_forall fun n ↦ ?_, fun y ↦ ?_, fun y ↦ .of_forall fun n ↦ ?_⟩
   · refine (hup _ _).trans ?_
     rw [mul_div_assoc]
     linarith [div_nonneg hC (hr₀ (ι n)).le]
