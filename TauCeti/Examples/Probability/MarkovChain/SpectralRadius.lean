@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Probability.MarkovChain.SpectralRadius
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Kernel.Composition.Power
 
 /-!
@@ -34,13 +33,12 @@ theorem absSpectralGap_id : (Kernel.id : Kernel (Fin 2) (Fin 2)).absSpectralGap 
 /-- The identity kernel on two states stays at distance `1 / 2` from the uniform law. -/
 theorem tvToStationary_id (t : ℕ) :
     (Kernel.id : Kernel (Fin 2) (Fin 2)).tvToStationary (uniformOn Set.univ) t = 1 / 2 := by
-  have hrow (x : Fin 2) :
-      tvDist (((Kernel.id : Kernel (Fin 2) (Fin 2)) ^ t) x) (uniformOn Set.univ) / 2 = 1 / 2 := by
-    rw [← Kernel.one_def, one_pow, Kernel.one_def, Kernel.id_apply, tvDist_dirac_left]
-    norm_num [Measure.real, uniformOn_univ]
-  refine le_antisymm (Kernel.tvToStationary_le_iff.2 fun x ↦ (hrow x).le) ?_
-  rw [← hrow 0]
-  exact Kernel.tvDist_pow_apply_div_two_le_tvToStationary _ 0
+  -- The chain never moves, so its distance at time `t` is its distance at time `0`.
+  have h0 : (Kernel.id : Kernel (Fin 2) (Fin 2)).tvToStationary (uniformOn Set.univ) t =
+      (Kernel.id : Kernel (Fin 2) (Fin 2)).tvToStationary (uniformOn Set.univ) 0 := by
+    simp only [Kernel.tvToStationary_def, ← Kernel.one_def, one_pow]
+  rw [h0, Kernel.tvToStationary_zero]
+  norm_num [Measure.real, uniformOn_univ]
 
 /-- **Irreducibility is needed in the Gelfand limit.** For the identity kernel on two states and
 its stationary uniform law, `d(t) ^ (1 / t)` does not tend to `1 - γ⋆ = 0`. -/

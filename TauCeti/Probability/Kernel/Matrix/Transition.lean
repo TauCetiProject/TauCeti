@@ -46,8 +46,6 @@ the fundamental matrix of a finite chain.
   (`ProbabilityTheory.Kernel.IsReversible.measureReal_mul_transitionMatrix`) needs no finiteness.
 * `MeasureTheory.Measure.stationaryMatrix`: the matrix with every row equal to `π`.
   It annihilates exactly the functions of zero integral (`stationaryMatrix_mulVec_eq_zero_iff`).
-  Over a complete normed `ℝ`-algebra such as `ℂ` it still sends a function to the constant
-  function equal to its integral (`stationaryMatrix_map_mulVec`).
 * `ProbabilityTheory.Kernel.transitionMatrix_sub_stationaryMatrix_pow`: `(P - Π) ^ t = P ^ t - Π`
   for `t ≠ 0`.
 
@@ -297,15 +295,6 @@ theorem stationaryMatrix_mulVec (π : Measure S) [IsFiniteMeasure π] (v : S →
     π.stationaryMatrix *ᵥ v = fun _ => ∫ y, v y ∂π := by
   funext x
   simp [Matrix.mulVec, dotProduct, integral_fintype Integrable.of_finite]
-
-/-- Over a complete normed `ℝ`-algebra `𝕜`, the stationary matrix of a finite measure sends a
-`𝕜`-valued function to the constant function equal to its `π`-integral. -/
-@[simp]
-theorem stationaryMatrix_map_mulVec {𝕜 : Type*} [NormedRing 𝕜] [NormedAlgebra ℝ 𝕜]
-    [CompleteSpace 𝕜] (π : Measure S) [IsFiniteMeasure π] (v : S → 𝕜) :
-    π.stationaryMatrix.map (algebraMap ℝ 𝕜) *ᵥ v = fun _ => ∫ y, v y ∂π := by
-  funext x
-  simp [Matrix.mulVec, dotProduct, integral_fintype Integrable.of_finite, Algebra.smul_def]
 
 /-- The stationary matrix of a finite measure annihilates exactly the functions of zero integral. -/
 @[simp↓]

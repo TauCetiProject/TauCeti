@@ -8,8 +8,6 @@ module
 public import TauCeti.Probability.Kernel.Lazy
 public import TauCeti.Probability.Kernel.Reachability
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
-import TauCeti.LinearAlgebra.Matrix.OfReal
-import TauCeti.LinearAlgebra.Matrix.Stochastic
 
 /-!
 # The fundamental matrix of a finite Markov chain
@@ -43,8 +41,6 @@ transition matrix `(1 + P) / 2`, has fundamental matrix `2 Z`.
 
 * `ProbabilityTheory.Kernel.transitionMatrix_mulVec_eq_self_iff`: the functions fixed by the
   transition matrix of an irreducible Markov kernel are the constants.
-* `ProbabilityTheory.Kernel.transitionMatrix_map_mulVec_eq_self_iff`: the same for complex
-  functions and the complexified transition matrix.
 * `ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`: `1 - P + Π`
   is invertible for an irreducible Markov kernel and a nonzero finite measure.
 * `ProbabilityTheory.Kernel.Invariant.smul_stationaryMatrix_mul_inv` and
@@ -113,25 +109,6 @@ theorem transitionMatrix_mulVec_eq_self_iff {v : S → ℝ} :
     exact apply_eq_of_transitionMatrix_mulVec_apply_eq_of_forall_le (congrFun (hpow n) x₀) hx₀ hn
   · rintro ⟨c, rfl⟩
     exact transitionMatrix_mulVec_const κ c
-
-/-- **Maximum principle**, complex form. The complex functions fixed by the transition matrix of an
-irreducible Markov kernel on a finite state space are exactly the constants. -/
-theorem transitionMatrix_map_mulVec_eq_self_iff {v : S → ℂ} :
-    κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ v = v ↔ ∃ c : ℂ, v = fun _ ↦ c := by
-  constructor
-  · intro hv
-    -- The real and imaginary parts are fixed by the real transition matrix.
-    rw [Complex.coe_algebraMap] at hv
-    have hre : κ.transitionMatrix *ᵥ (fun y ↦ (v y).re) = fun y ↦ (v y).re := by
-      rw [Matrix.mulVec_re, hv]
-    have him : κ.transitionMatrix *ᵥ (fun y ↦ (v y).im) = fun y ↦ (v y).im := by
-      rw [Matrix.mulVec_im, hv]
-    obtain ⟨a, ha⟩ := transitionMatrix_mulVec_eq_self_iff.1 hre
-    obtain ⟨b, hb⟩ := transitionMatrix_mulVec_eq_self_iff.1 him
-    exact ⟨⟨a, b⟩, funext fun x ↦ Complex.ext (congrFun ha x) (congrFun hb x)⟩
-  · rintro ⟨c, rfl⟩
-    classical
-    exact Matrix.map_mulVec_const_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic c
 
 /-- For an irreducible Markov kernel and a nonzero finite measure `π`, the matrix `1 - P + Π`
 is invertible. Stationarity of `π` is not needed. -/

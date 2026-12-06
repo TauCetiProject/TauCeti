@@ -9,8 +9,9 @@ public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.Mixing
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Charpoly.RankOne
 import TauCeti.LinearAlgebra.Matrix.Stochastic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.MarkovChain.FundamentalMatrix
@@ -25,12 +26,14 @@ Write `λ⋆ = 1 - γ⋆` for the largest modulus of a complex eigenvalue of `P`
 (`ProbabilityTheory.Kernel.absSpectralGap`).
 
 If `κ` is irreducible, the complex eigenvalues of `P - Π` are `0` together with the eigenvalues of
-`P` other than `1`, for every probability measure `π`, invariant or not. Since `P` and `Π` both
-send a constant function `c` to `c`, an eigenvector of `P` for `z ∉ {0, 1}`, shifted by a suitable
-constant, is an eigenvector of `P - Π` for `z`, and conversely (this is Brauer's theorem for the
-rank-one perturbation `Π`). The value `1` is excluded because `1 - P + Π` is invertible
-(`ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`), and `0` is the
-eigenvalue of the constants. Hence the spectral radius of `P - Π` is `λ⋆`.
+`P` other than `1`, for every probability measure `π`, invariant or not. Since `P` fixes the
+constant function `1` and `Π` is the rank-one matrix `1 mᵀ`, where `m` is the mass vector of `π`,
+the characteristic polynomials satisfy `(X - 1) χ_{P - Π} = X χ_P` (Brauer's theorem, a case of
+the rank-one identity `Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul`). So `0` is an eigenvalue
+of `P - Π`, and `P - Π` and `P` have the same eigenvalues outside `{0, 1}`. The value `1` is
+excluded because `1 - P + Π` is invertible
+(`ProbabilityTheory.Kernel.isUnit_one_sub_transitionMatrix_add_stationaryMatrix`). Hence the
+spectral radius of `P - Π` is `λ⋆`.
 
 The distance to `π` is half the `L∞` operator norm (the largest absolute row sum) of
 `P ^ t - Π`, which for `t ≥ 1` is `(P - Π) ^ t` when `π` is invariant. Gelfand's formula then
@@ -82,110 +85,51 @@ variable [IsMarkovKernel κ] [IsIrreducible Measure.count κ]
 variable [IsProbabilityMeasure π]
 
 omit [IsIrreducible Measure.count κ] in
-/-- A nonzero eigenvalue `z` of `P - Π` is an eigenvalue of `P`: for `z ≠ 1`, shifting an
-eigenvector `v` by the constant `E_π v / (1 - z)` gives an eigenvector of `P`. -/
-private theorem mem_spectrum_of_mulVec_sub_eq_smul {z : ℂ} {v : S → ℂ} (hz : z ≠ 0)
-    (hv : v ≠ 0) (hzv : (κ.transitionMatrix.map (algebraMap ℝ ℂ) -
-      π.stationaryMatrix.map (algebraMap ℝ ℂ)) *ᵥ v = z • v) :
-    z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)) := by
-  have hP := Matrix.map_mulVec_const_of_mem_rowStochastic (𝕜 := ℂ)
-    κ.transitionMatrix_mem_rowStochastic
-  rcases eq_or_ne z 1 with rfl | hz1
-  · -- `P` fixes the constant function `1`.
-    obtain ⟨x, -⟩ := Function.ne_iff.1 hv
-    exact Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨fun _ ↦ 1,
-      Function.ne_iff.2 ⟨x, one_ne_zero⟩, by rw [hP, one_smul]⟩
-  rw [Matrix.sub_mulVec, Measure.stationaryMatrix_map_mulVec] at hzv
-  set c := (∫ x, v x ∂π) / (1 - z)
-  have hc : c * (1 - z) = ∫ x, v x ∂π := div_mul_cancel₀ _ (sub_ne_zero.2 hz1.symm)
-  refine Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
-    ⟨v - fun _ ↦ c, fun h ↦ hv ?_, funext fun x ↦ ?_⟩
-  · -- A constant `v` is killed by `P - Π`, so it vanishes.
-    rw [sub_eq_zero.1 h, hP] at hzv
-    rw [sub_eq_zero.1 h]
-    simpa [hz, eq_comm] using hzv
-  · have h := congrFun hzv x
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h
-    rw [Matrix.mulVec_sub, hP]
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
-    linear_combination h - hc
+open Polynomial in
+/-- **Brauer's identity** `(X - 1) χ_{P - Π} = X χ_P`. The stationary matrix `Π` is the rank-one
+matrix `1 mᵀ` built on the eigenvector `1` of `P`, where `m` is the mass vector of `π`, so
+subtracting it moves the eigenvalue `1` of that eigenvector to `1 - π(S) = 0`. -/
+private theorem charpoly_transitionMatrix_sub_stationaryMatrix :
+    (X - 1) * ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)).charpoly =
+      X * (κ.transitionMatrix.map (algebraMap ℝ ℂ)).charpoly := by
+  have hu : κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ (fun _ ↦ 1) = (1 : ℂ) • fun _ ↦ 1 := by
+    rw [Matrix.map_mulVec_const_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic, one_smul]
+  have hrank : (κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ) =
+      κ.transitionMatrix.map (algebraMap ℝ ℂ) +
+        Matrix.vecMulVec (fun _ ↦ 1) fun y ↦ -(π.real {y} : ℂ) := by
+    ext x y
+    simp [Matrix.vecMulVec_apply, sub_eq_add_neg]
+  have hdot : ((fun y ↦ -(π.real {y} : ℂ)) ⬝ᵥ fun _ ↦ 1) = -1 := by
+    simp [dotProduct, ← Complex.ofReal_sum]
+  have h := Matrix.charpoly_add_vecMulVec_of_mulVec_eq_smul hu fun y ↦ -(π.real {y} : ℂ)
+  rwa [hdot, add_neg_cancel, C_0, sub_zero, C_1, ← hrank] at h
 
-omit [IsIrreducible Measure.count κ] in
-/-- `0` is an eigenvalue of `P - Π`, with the constant eigenvector `1`. -/
-private theorem zero_mem_spectrum_sub :
-    (0 : ℂ) ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ) -
-      π.stationaryMatrix.map (algebraMap ℝ ℂ)) := by
-  have : Nonempty S := nonempty_of_isProbabilityMeasure π
-  refine Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
-    ⟨fun _ ↦ 1, Function.ne_iff.2 ⟨Classical.arbitrary S, one_ne_zero⟩, ?_⟩
-  rw [Matrix.sub_mulVec, Measure.stationaryMatrix_map_mulVec,
-    Matrix.map_mulVec_const_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic]
-  simp
-
-omit [IsIrreducible Measure.count κ] in
-/-- An eigenvalue `z ≠ 1` of `P` is an eigenvalue of `P - Π`: for `z ≠ 0`, shifting an eigenvector
-`v` by the constant `E_π v / z` gives an eigenvector of `P - Π`. -/
-private theorem mem_spectrum_sub_of_mulVec_eq_smul {z : ℂ} {v : S → ℂ} (hz1 : z ≠ 1)
-    (hv : v ≠ 0) (hzv : κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ v = z • v) :
-    z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ) -
-      π.stationaryMatrix.map (algebraMap ℝ ℂ)) := by
-  have hP := Matrix.map_mulVec_const_of_mem_rowStochastic (𝕜 := ℂ)
-    κ.transitionMatrix_mem_rowStochastic
-  rcases eq_or_ne z 0 with rfl | hz
-  · exact zero_mem_spectrum_sub
-  set c := (∫ x, v x ∂π) / z
-  have hc : c * z = ∫ x, v x ∂π := div_mul_cancel₀ _ hz
-  refine Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
-    ⟨v - fun _ ↦ c, fun h ↦ hv ?_, funext fun x ↦ ?_⟩
-  · -- A constant `v` is fixed by `P`, so it vanishes as `z ≠ 1`.
-    rw [sub_eq_zero.1 h, hP] at hzv
-    have : Nonempty S := nonempty_of_isProbabilityMeasure π
-    have h' := congrFun hzv (Classical.arbitrary S)
-    simp only [Pi.smul_apply, smul_eq_mul] at h'
-    have hc0 : (1 - z) * c = 0 := by linear_combination h'
-    exact (sub_eq_zero.1 h).trans
-      (funext fun _ ↦ (mul_eq_zero.1 hc0).resolve_left (sub_ne_zero.2 hz1.symm))
-  · have h := congrFun hzv x
-    simp only [Pi.smul_apply, smul_eq_mul] at h
-    rw [Matrix.sub_mulVec, Measure.stationaryMatrix_map_mulVec, Matrix.mulVec_sub, hP]
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
-      integral_sub (Integrable.of_finite (f := v)) (integrable_const c), integral_const,
-      probReal_univ, one_smul]
-    linear_combination h + hc
-
+open Polynomial in
 /-- **The spectrum of `P - Π`.** For an irreducible Markov kernel and a probability measure `π`,
 the complex eigenvalues of `P - Π` are `0` and the complex eigenvalues of `P` other than `1`. The
 measure `π` need not be invariant. -/
 theorem spectrum_transitionMatrix_sub_stationaryMatrix :
     spectrum ℂ ((κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ)) =
       insert 0 (spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)) \ {1}) := by
-  set P := κ.transitionMatrix.map (algebraMap ℝ ℂ)
-  have hsub : (κ.transitionMatrix - π.stationaryMatrix).map (algebraMap ℝ ℂ) =
-      P - π.stationaryMatrix.map (algebraMap ℝ ℂ) := by
-    ext x y
-    simp [P]
+  -- `1` is not an eigenvalue of `P - Π`, since `1 - (P - Π) = 1 - P + Π` is invertible.
+  have h1 : (1 : ℂ) ∉ spectrum ℂ ((κ.transitionMatrix - π.stationaryMatrix).map
+      (algebraMap ℝ ℂ)) := by
+    have hunit := (isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π).map
+      (algebraMap ℝ ℂ).mapMatrix
+    rw [sub_add, map_sub, map_one, RingHom.mapMatrix_apply] at hunit
+    exact spectrum.notMem_iff.2 (by rwa [map_one])
   ext z
-  rw [hsub, Set.mem_insert_iff, Set.mem_sdiff, Set.mem_singleton_iff]
+  rcases eq_or_ne z 1 with rfl | hz1
+  · simpa using h1
+  -- Otherwise compare the characteristic polynomials through Brauer's identity at `z`.
+  have h := congrArg (eval z) (charpoly_transitionMatrix_sub_stationaryMatrix (κ := κ) (π := π))
+  simp only [eval_mul, eval_sub, eval_X, eval_one] at h
+  rw [Matrix.mem_spectrum_iff_isRoot_charpoly, IsRoot.def, Set.mem_insert_iff, Set.mem_sdiff,
+    Set.mem_singleton_iff, Matrix.mem_spectrum_iff_isRoot_charpoly, IsRoot.def]
   rcases eq_or_ne z 0 with rfl | hz
-  · exact iff_of_true zero_mem_spectrum_sub (Or.inl rfl)
-  simp only [hz, false_or]
-  refine ⟨fun h ↦ ?_, fun ⟨h, hz1⟩ ↦ ?_⟩
-  · obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 h
-    -- `1` is not an eigenvalue of `P - Π`, since `1 - P + Π` is invertible.
-    have hz1 : z ≠ 1 := by
-      rintro rfl
-      have hunit := (isUnit_one_sub_transitionMatrix_add_stationaryMatrix (κ := κ) π).map
-        (algebraMap ℝ ℂ).mapMatrix
-      have hmap : (algebraMap ℝ ℂ).mapMatrix (1 - κ.transitionMatrix + π.stationaryMatrix) =
-          1 - (P - π.stationaryMatrix.map (algebraMap ℝ ℂ)) := by
-        rw [map_add, map_sub, map_one, RingHom.mapMatrix_apply, RingHom.mapMatrix_apply]
-        abel
-      refine hv (Matrix.mulVec_injective_iff_isUnit.2 hunit ?_)
-      rw [hmap, Matrix.sub_mulVec 1 _ v, hzv]
-      simp
-    exact ⟨mem_spectrum_of_mulVec_sub_eq_smul hz hv hzv, hz1⟩
-  · obtain ⟨v, hv, hzv⟩ := Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.1 h
-    exact mem_spectrum_sub_of_mulVec_eq_smul hz1 hv hzv
+  · simpa using h
+  rw [← mul_eq_zero_iff_left (sub_ne_zero.2 hz1), h, mul_eq_zero_iff_left hz]
+  simp [hz, hz1]
 
 /-- **The spectral radius of `P - Π`.** For an irreducible Markov kernel and a probability measure
 `π`, the spectral radius of `P - Π` is `λ⋆ = 1 - γ⋆`, the largest modulus of a complex eigenvalue
