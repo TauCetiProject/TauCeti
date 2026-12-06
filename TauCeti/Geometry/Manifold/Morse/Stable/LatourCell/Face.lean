@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Set.Prod
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
 import TauCeti.Topology.Order.OrderClosed
@@ -154,13 +155,8 @@ theorem range_morseLatourCellComp_compl_prod_compl (x z : criticalPoints 𝓘(�
     (range fun r : ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
         ↥(hX.morseLatourCellBoundary c z)ᶜ ↦ hX.morseLatourCellComp hc x z (r.1, r.2)) =
       hX.morseLatourCellComp hc x z ''
-        ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ (hX.morseLatourCellBoundary c z)ᶜ) := by
-  ext w
-  constructor
-  · rintro ⟨r, rfl⟩
-    exact ⟨(r.1, r.2), ⟨r.1.property, r.2.property⟩, rfl⟩
-  · rintro ⟨p, ⟨h₁, h₂⟩, rfl⟩
-    exact ⟨(⟨p.1, h₁⟩, ⟨p.2, h₂⟩), rfl⟩
+        ((hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×ˢ (hX.morseLatourCellBoundary c z)ᶜ) :=
+  range_restrict_prod _ _ _
 
 /-- **The once-broken half-trajectories** of `∂Ū(x)`, the union over the critical points `z` of the
 interiors of the faces: the points of the boundary that are the concatenation at some `z` of an
@@ -340,7 +336,7 @@ theorem isClosed_range_morseLatourCellComp [Countable ι] (x z : criticalPoints 
   have := h.compactSpace_morseBrokenTrajectorySpace hf hc x z
   have : CompactSpace (hX.morseLatourCell c z) := isCompact_iff_compactSpace.1 <|
     h.isCompact_morseLatourCell hf
-      (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) z
+      (mfderiv_ne_zero_of_apply_eq hc) z
   exact (isCompact_range (map_continuous _)).isClosed
 
 variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
@@ -394,7 +390,7 @@ theorem dense_morseLatourCellFaceInterior (x : criticalPoints 𝓘(ℝ, E) f) :
     rw [closure_subtype]
     refine closure_mono (fun v hv ↦ ?_) (h.morseBrokenUnstableRecords_subset_closure hf
       (c := (c ⁻¹' Iio (f z)).domRestrict c)
-      (fun i y hy hy' ↦ hc i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm)
+      (mfderiv_ne_zero_of_apply_eq fun i ↦ hc i)
       (fun i ↦ i.property) (mem_morseLatourCell.1 b.property))
     refine ⟨⟨v, mem_morseLatourCell.2
       (hX.morseUnstableRecords_subset_morseBrokenUnstableRecords (fun i ↦ i.property) hv)⟩,

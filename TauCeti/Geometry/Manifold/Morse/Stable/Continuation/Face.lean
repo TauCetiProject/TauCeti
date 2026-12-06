@@ -66,10 +66,11 @@ limit of unbroken configurations. That every continuation space is the closure o
 configurations is a gluing theorem for the continuation trajectories, which is not proved here.
 
 With the unbroken trajectories and the unbroken configurations as interiors, these facts supply
-the hypotheses `hj`, `hκj`, `hκ'j`, `hUκ`, `hUκ'`, `hU'κ`, `hU'κ'` and `hUB` of
+the hypotheses `hj`, `hκj`, `hκ'j`, `hUκ`, `hUκ'`, `hU'κ`, `hU'κ'`, `hUB` and `hU'B` of
 `TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units` for the continuation
 spaces, once the complement of the range of the inclusion of the unbroken configurations is read as
-the boundary; the density statement reduces its hypothesis `hU` to that gluing theorem. Its other
+the boundary; the density statement reduces its hypothesis `hU` to that gluing theorem. Its
+associativity hypotheses and `hκB`, `hκ'B` already hold for the composition maps. The remaining
 hypotheses are the charts and collars of the boundaries and the local generators, which need the
 transversality of `φ` to the stable manifolds of `X₁` and are not proved here.
 
@@ -169,8 +170,9 @@ theorem exists_morseContinuationSpaceTargetComp_eq {p : M} {r : criticalPoints �
   obtain ⟨b, rfl⟩ := (hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁
     (Set.equivOfEq criticalPoints_neg y) r).surjective a
   refine ⟨Set.equivOfEq criticalPoints_neg y, ⟨(uv.val.1, v), ?_⟩, b,
-    fun hb ↦ ha ((hX₁.morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary
-      hf₁ c₁).2 hb), ?_⟩
+    fun hb ↦ ha
+      ((hX₁.morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
+        hf₁ c₁).2 hb), ?_⟩
   · rw [mem_morseContinuationSpace, mem_morseContinuationSpace.1 uv.property, ← hav,
       coe_morseLatourCellComp_apply]
   · refine Subtype.ext ?_
@@ -249,13 +251,8 @@ theorem range_morseContinuationSpaceSourceComp_compl_prod_compl (x z : criticalP
       hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (q.1, q.2)) =
       hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r ''
         ((hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×ˢ
-          (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ) := by
-  ext uv
-  constructor
-  · rintro ⟨q, rfl⟩
-    exact ⟨(q.1, q.2), ⟨q.1.property, q.2.property⟩, rfl⟩
-  · rintro ⟨q, ⟨h₁, h₂⟩, rfl⟩
-    exact ⟨(⟨q.1, h₁⟩, ⟨q.2, h₂⟩), rfl⟩
+          (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ) :=
+  range_restrict_prod _ _ _
 
 /-- The composites at the target at `w` of an unbroken configuration and an unbroken trajectory,
 as the image of the product of the unbroken parts. -/
@@ -266,13 +263,8 @@ theorem range_morseContinuationSpaceTargetComp_compl_prod_compl (p : M)
       hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p w r (q.1, q.2)) =
       hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p w r ''
         ((hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p w)ᶜ ×ˢ
-          (hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ) := by
-  ext uv
-  constructor
-  · rintro ⟨q, rfl⟩
-    exact ⟨(q.1, q.2), ⟨q.1.property, q.2.property⟩, rfl⟩
-  · rintro ⟨q, ⟨h₁, h₂⟩, rfl⟩
-    exact ⟨(⟨q.1, h₁⟩, ⟨q.2, h₂⟩), rfl⟩
+          (hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ) :=
+  range_restrict_prod _ _ _
 
 /-! ### The faces of the boundary -/
 
@@ -372,8 +364,8 @@ theorem disjoint_range_morseContinuationSpaceTargetComp_image {p : M}
     ⟨(hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ w' r b', e'.val.2), rfl⟩
     ⟨(hX₁.morseBrokenTrajectorySpaceNegHomeomorph hf₁ c₁ w r b, e.val.2),
       ⟨fun hb' ↦ hb
-        ((morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary hX₁ hf₁
-          c₁).1 hb'), fun hv ↦ he (mem_morseContinuationSpaceBoundary.2 (Or.inr hv))⟩, h₂⟩
+        ((morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
+          hX₁ hf₁ c₁).1 hb'), fun hv ↦ he (mem_morseContinuationSpaceBoundary.2 (Or.inr hv))⟩, h₂⟩
 
 include hdense₀ hdense₁ in
 /-- **The interior of a face at the source.** The composites at the source at `z` of an unbroken
@@ -578,8 +570,7 @@ theorem isClosed_range_morseContinuationSpaceSourceComp [Countable ι]
     IsClosed (range (hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ (c₁ := c₁) hc₀ x z r)) := by
   have := h₀.compactSpace_morseBrokenTrajectorySpace hf₀ hc₀ x z
   have := compactSpace_morseContinuationSpace φ h₀ h₁ hf₀ hf₁
-    (fun i y hy hy' ↦ hc₀ i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm)
-    (fun i y hy hy' ↦ hc₁ i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) z r
+    (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) z r
   exact (isCompact_range (map_continuous _)).isClosed
 
 include hc₀ h₀ h₁ hf₀ in
@@ -589,8 +580,7 @@ theorem isClosed_range_morseContinuationSpaceTargetComp [Countable ι] (p : M)
     IsClosed (range (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ (c₀ := c₀) hc₁ p w r)) := by
   have := h₁.compactSpace_morseBrokenTrajectorySpace hf₁ hc₁ w r
   have := compactSpace_morseContinuationSpace φ h₀ h₁ hf₀ hf₁
-    (fun i y hy hy' ↦ hc₀ i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm)
-    (fun i y hy hy' ↦ hc₁ i ⟨y, mem_criticalPoints_iff_mfderiv_eq_zero.2 hy'⟩ hy.symm) p w
+    (mfderiv_ne_zero_of_apply_eq hc₀) (mfderiv_ne_zero_of_apply_eq hc₁) p w
   exact (isCompact_range (map_continuous _)).isClosed
 
 variable (hdense₀ : ∀ x y : criticalPoints 𝓘(ℝ, E) f₀, Ioo (f₀ y) (f₀ x) ⊆ closure (range c₀))

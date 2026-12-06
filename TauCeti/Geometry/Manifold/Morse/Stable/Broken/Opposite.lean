@@ -51,7 +51,7 @@ with those of the trajectory spaces of `X`.
   unbroken trajectories.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph`: the trajectory space
   of `X` from `x` to `y` is homeomorphic to the trajectory space of `-X` from `y` to `x`.
-* `morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary`:
+* `morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff`:
   this homeomorphism preserves the boundaries, the broken trajectories that are not unbroken.
 * `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph_concat`,
   `TauCeti.IsAdaptedPseudoGradient.morseBrokenTrajectorySpaceNegHomeomorph_comp`: this
@@ -216,8 +216,8 @@ theorem coe_morseBrokenTrajectorySpaceNegHomeomorph_symm_apply {x y : M}
 /-- **Reading backwards preserves the boundary.** A broken trajectory of `X` from `x` to `y` is
 unbroken exactly when its backward reading, a broken trajectory of `-X` from `y` to `x`, is
 unbroken (`TauCeti.IsAdaptedPseudoGradient.mem_morseTrajectoryRecords_neg`). -/
-theorem morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary {x y : M}
-    {w : hX.morseBrokenTrajectorySpace c x y} :
+theorem morseBrokenTrajectorySpaceNegHomeomorph_mem_morseBrokenTrajectorySpaceBoundary_iff
+    {x y : M} {w : hX.morseBrokenTrajectorySpace c x y} :
     hX.morseBrokenTrajectorySpaceNegHomeomorph hf c x y w ∈
         (hX.neg hf).morseBrokenTrajectorySpaceBoundary (-c) y x ↔
       w ∈ hX.morseBrokenTrajectorySpaceBoundary c x y := by
