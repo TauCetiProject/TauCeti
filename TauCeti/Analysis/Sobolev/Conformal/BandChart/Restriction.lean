@@ -290,8 +290,14 @@ theorem transferCoeff_one_restrictCoeff_apply {ρ : ℝ × ℝ → ℝ} (χ : �
     Φ.transferCoeff ρ (fun _ ↦ 1) ζ (Φ.restrictCoeff ρ χ ζ v) =
       χ ζ.1 • v + deriv χ ζ.1 •
         Φ.transferCoeff ρ (fun _ ↦ 1) ζ (0, (Φ.scale ζ * √(ρ (Φ.chart ζ)))⁻¹ • v.1, 0) := by
-  have hab := Φ.sq_scale ζ
   have hr : Φ.scale ζ ≠ 0 := (Φ.scale_pos ζ).ne'
+  -- `(a, b) / r` is a unit vector.
+  have hab : (fderiv ℝ Φ.chart ζ (1, 0)).1 / Φ.scale ζ *
+        ((fderiv ℝ Φ.chart ζ (1, 0)).1 / Φ.scale ζ) +
+      (fderiv ℝ Φ.chart ζ (1, 0)).2 / Φ.scale ζ *
+        ((fderiv ℝ Φ.chart ζ (1, 0)).2 / Φ.scale ζ) = 1 := by
+    field_simp
+    linarith [Φ.sq_scale ζ]
   rw [transferCoeff_apply, transferCoeff_apply, restrictCoeff_apply]
   have hs : √(ρ (Φ.chart ζ)) ≠ 0 := right_ne_zero_of_mul hk
   simp only [fderiv_const_apply, zero_apply, mul_zero, zero_smul, zero_add, mul_one, smul_zero,
@@ -302,9 +308,15 @@ theorem transferCoeff_one_restrictCoeff_apply {ρ : ℝ × ℝ → ℝ} (χ : �
       χ ζ.1 by field_simp]
   · simp only [Prod.snd_add, Prod.fst_add, Prod.smul_snd, Prod.smul_fst, smul_add, smul_sub,
       smul_smul]
-    match_scalars <;> field_simp <;> rw [hab] <;> ring
+    match_scalars
+    · ring
+    · linear_combination χ ζ.1 * hab
+    · ring
   · simp only [Prod.snd_add, Prod.smul_snd, smul_add, smul_sub, smul_smul]
-    match_scalars <;> field_simp <;> rw [hab] <;> ring
+    match_scalars
+    · ring
+    · ring
+    · linear_combination χ ζ.1 * hab
 
 /-- **The transfer inverts the restriction on jets** for the cutoff `1`: where `r √ρ ≠ 0`, a
 conformal jet read along the chart and transferred back, both with the cutoff `1`, is the jet

@@ -119,8 +119,8 @@ private theorem transferCoeff_cutoffCoeff_restrictCoeff_one {q : Puncture} {R : 
   by_cases hζ : 2 ≤ ζ.1
   · rw [transferCoeff_endCutoff_of_add_one_le (by linarith),
       ContinuousLinearMap.apply_cutoffCoeff,
-      (positiveEndBandChart q).transferCoeff_one_restrictCoeff_one_apply (two_pi_pos.trans_le
-        (two_mul_pi_le_positiveEndBandChart_scale_mul_sqrt_cylindricalWeight q ζ)).ne']
+      (positiveEndBandChart q).transferCoeff_one_restrictCoeff_one_apply
+        (positiveEndBandChart_scale_mul_sqrt_cylindricalWeight_ne_zero q ζ)]
   · have hR0 : 0 < R := by linarith
     have h0 : slowCutoff R ζ.1 = 0 := slowCutoff_eq_zero hR0 (by linarith)
     simp [cutoffCoeff_apply, h0,

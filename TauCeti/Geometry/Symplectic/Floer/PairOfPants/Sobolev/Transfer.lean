@@ -121,6 +121,12 @@ theorem positiveEndBandChart_chart (q : Puncture) :
     (positiveEndBandChart q).chart = positiveEndChart q :=
   (rfl)
 
+/-- The positive end chart, as the chart of a conformal band chart, is smooth. -/
+theorem contDiff_positiveEndBandChart_chart (q : Puncture) {n : WithTop ℕ∞} :
+    ContDiff ℝ n (positiveEndBandChart q).chart := by
+  rw [positiveEndBandChart_chart]
+  exact contDiff_positiveEndChart q n
+
 @[simp]
 theorem positiveEndBandChart_scale (q : Puncture) :
     (positiveEndBandChart q).scale = positiveEndChartScale q :=

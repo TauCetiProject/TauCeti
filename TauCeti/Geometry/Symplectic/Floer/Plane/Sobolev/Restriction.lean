@@ -139,12 +139,10 @@ theorem norm_endRestrictL_apply_le (hχ : ContDiff ℝ 2 χ) (hχ0 : tsupport χ
     (hB : ∀ s, |χ s| ≤ B) (hB' : ∀ s, |deriv χ s| ≤ B)
     (x : ConformalSobolev.H1 V univ cylindricalWeight) :
     ‖endRestrictL hχ hχ0 hB hB' x‖ ≤ 3 * B * ‖x‖ := by
-  have h := endLiftBandChart.norm_restrictH1_apply_le continuous_cylindricalWeight.measurable
-    contDiff_endLiftBandChart_chart hχ
-    (fun K _ hK ↦ exists_forall_le_abs_eq_zero_or_endLiftBandChart_chart_notMem hχ0 K hK) one_pos
-    (fun _ hζ ↦ one_le_endLiftBandChart_scale_mul_sqrt_cylindricalWeight (hχ0 hζ)) hB hB' x
-  rw [inv_one, show B * (1 + 2) = 3 * B by ring] at h
-  exact h
+  rw [endRestrictL]
+  refine (endLiftBandChart.norm_restrictH1_apply_le _ _ _ _ _ _ _ _ x).trans_eq ?_
+  rw [inv_one]
+  ring
 
 /-- **The far-end transfer inverts the restriction on jets, up to the cutoff.** Beyond the height
 `T + 1`, a conformal jet read along the end lift with the cutoff `χ` and transferred back with the
