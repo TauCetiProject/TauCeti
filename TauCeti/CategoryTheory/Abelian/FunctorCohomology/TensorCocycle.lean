@@ -41,12 +41,18 @@ private noncomputable def tensorLeft (A : AddCommGrpCat.{w}) :
   map_id _ := tensor_hom_ext fun _ _ ↦ by simp
   map_comp _ _ := tensor_hom_ext fun _ _ ↦ by simp
 
+-- The `show (tensorLeft A).obj X from a ⊗ₜ x` ascription is required so downstream `rw`
+-- steps (which check types at `implicit` transparency) match `ConcreteCategory.hom` on
+-- `(tensorLeft A).obj X`; it uses the definitional equality
+-- `(tensorLeft A).obj X = AddCommGrpCat.of (A ⊗[ℤ] X)`.
 private lemma tensorLeft_hom_ext {A X Y : AddCommGrpCat.{w}} {f g : (tensorLeft A).obj X ⟶ Y}
     (h : ∀ (a : A) (x : X),
       f (show (tensorLeft A).obj X from a ⊗ₜ x) = g (show (tensorLeft A).obj X from a ⊗ₜ x)) :
     f = g :=
   tensor_hom_ext h
 
+-- Uses the definitional equality `(tensorLeft A).obj X = AddCommGrpCat.of (A ⊗[ℤ] X)` so `rw`
+-- sees a term of type `↑((tensorLeft A).obj X)` under `implicit` transparency.
 private lemma tensorLeft_map_tmul (A : AddCommGrpCat.{w}) {X Y : AddCommGrpCat.{w}} (f : X ⟶ Y)
     (a : A) (x : X) :
     (tensorLeft A).map f (show (tensorLeft A).obj X from a ⊗ₜ x) = a ⊗ₜ f x :=
@@ -110,12 +116,18 @@ private noncomputable def objectwiseTensorMap {A B A' B' : C ⥤ AddCommGrpCat.{
     (((T).obj A).obj B).obj c ⟶ (((T).obj A').obj B').obj d :=
   ofHom (TensorProduct.map u.hom.toIntLinearMap v.hom.toIntLinearMap)
 
+-- The `show (((T).obj A).obj B).obj c from a ⊗ₜ b` ascriptions are required so downstream `rw`
+-- steps (at `implicit` transparency) see elements of `↑(((T).obj A).obj B).obj c` rather than
+-- bare `A.obj c ⊗[ℤ] B.obj c`; they use the definitional equality
+-- `(((T).obj A).obj B).obj c = AddCommGrpCat.of (A.obj c ⊗[ℤ] B.obj c)`.
 private lemma objectwiseTensorMap_tmul {A B A' B' : C ⥤ AddCommGrpCat.{w}} {c d : C}
     (u : A.obj c ⟶ A'.obj d) (v : B.obj c ⟶ B'.obj d) (a : A.obj c) (b : B.obj c) :
     objectwiseTensorMap u v (show (((T).obj A).obj B).obj c from a ⊗ₜ b) =
       (show (((T).obj A').obj B').obj d from u a ⊗ₜ v b) :=
   rfl
 
+-- Same `implicit`-transparency ascription via
+-- `(((T).obj A).obj B).obj c = AddCommGrpCat.of (A.obj c ⊗[ℤ] B.obj c)`.
 private lemma objectwiseTensor_obj_hom_ext {A B : C ⥤ AddCommGrpCat.{w}} {c : C}
     {X : AddCommGrpCat.{w}} {f g : (((T).obj A).obj B).obj c ⟶ X}
     (h : ∀ (a : A.obj c) (b : B.obj c),
