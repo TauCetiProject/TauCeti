@@ -7,7 +7,10 @@ module
 
 public import Mathlib.Analysis.Normed.Group.Basic
 public import Mathlib.Analysis.Normed.Group.Continuity
+import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
+import Mathlib.Algebra.Order.Group.Indicator
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.Algebra.Ring.Real
 import Mathlib.Topology.MetricSpace.Bounded
 
@@ -57,6 +60,9 @@ The points at which a map comes within `ε` of a set form the preimage of the un
 
 A point off a finite set stays farther than `ε` from all of its points for every small enough
 `ε > 0`.
+
+Over a pairwise disjoint family of sets `Aᵢ`, a finite sum `∑ᵢ 𝟙_{Aᵢ} cᵢ` is bounded in norm by
+any bound on its coefficients (`Pairwise.norm_sum_indicator_le`).
 
 A fixed point `v` of a map `T` with `‖T v‖ ≤ R + γ ‖v‖` and `γ < 1` has norm at most
 `R / (1 - γ)`.
@@ -424,3 +430,18 @@ theorem exists_isPeak {X E : Type*} [NormedAddGroup E] {F : X → E}
     exact ⟨y, norm_pos_iff.mpr hy⟩
 
 end TauCeti
+
+/-- Over a pairwise disjoint family of sets `Aᵢ`, a finite sum `∑ᵢ 𝟙_{Aᵢ} cᵢ` of indicators of
+constants is bounded in norm by any nonnegative bound on the coefficients. -/
+theorem Pairwise.norm_sum_indicator_le {ι α E : Type*} [SeminormedAddCommGroup E]
+    {A : ι → Set α} (hd : Pairwise (Function.onFun Disjoint A)) {s : Finset ι} {c : ι → E}
+    {C : ℝ} (hC : 0 ≤ C) (hc : ∀ i ∈ s, ‖c i‖ ≤ C) (x : α) :
+    ‖∑ i ∈ s, (A i).indicator (fun _ => c i) x‖ ≤ C := by
+  calc ‖∑ i ∈ s, (A i).indicator (fun _ => c i) x‖
+      ≤ ∑ i ∈ s, (A i).indicator (fun _ => C) x := by
+        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun i hi => ?_)
+        rw [norm_indicator_eq_indicator_norm]
+        exact Set.indicator_le_indicator (hc i hi)
+    _ = (⋃ i ∈ s, A i).indicator (fun _ => C) x :=
+        (Finset.indicator_biUnion_apply s A (fun i _ j _ hij => hd hij) x).symm
+    _ ≤ C := Set.indicator_apply_le' (fun _ => le_rfl) fun _ => hC

@@ -22,7 +22,9 @@ density at the exponent `∞`.
   functions `∑ₙ 𝟙_{Aₙ} cₙ`, with pairwise disjoint measurable `Aₙ` of finite measure, are norm
   dense. The approximant can be chosen with `‖cₙ‖ ≤ ‖f‖` and hence with norm at most `‖f‖`
   (`TauCeti.exists_ae_eq_tsum_indicator_const_dist_lt`), and the closure of these classes is
-  exactly `L∞_σ` (`TauCeti.closure_setOf_ae_eq_tsum_indicator_const`).
+  exactly `L∞_σ` (`TauCeti.closure_setOf_ae_eq_tsum_indicator_const`). In a representation
+  `f = ∑ₙ 𝟙_{Aₙ} xₙ` the values on sets of positive measure are bounded by `‖f‖`, and the others
+  can be replaced by zero (`TauCeti.exists_norm_le_ae_hasSum_indicator`).
 * In native `L∞`, simple functions approximate locally in measure: on a set of finite measure and
   outside a set of arbitrarily small measure, a simple function of finite-measure support bounded
   by `‖f‖` is uniformly close to `f`
@@ -96,6 +98,36 @@ theorem closure_setOf_ae_eq_tsum_indicator_const :
     obtain ⟨A, c, hA, hμA, hAd, -, g, -, hg, -, hfg⟩ :=
       exists_ae_eq_tsum_indicator_const_dist_lt hf hε
     exact ⟨g, ⟨A, c, hA, hμA, hAd, hg⟩, hfg⟩
+
+/-- **Bounding the values of a countably valued class.** If `f = ∑ᵢ 𝟙_{Aᵢ} xᵢ` almost everywhere
+with pairwise disjoint sets `Aᵢ`, then also `f = ∑ᵢ 𝟙_{Aᵢ} yᵢ` almost everywhere, where `‖yᵢ‖ ≤ ‖f‖`
+and `yᵢ = xᵢ` unless `μ Aᵢ = 0`. -/
+theorem exists_norm_le_ae_hasSum_indicator {ι : Type*} [Countable ι] {A : ι → Set α}
+    (hd : Pairwise (Disjoint on A)) {x : ι → E} {f : Lp E ∞ μ}
+    (hf : ∀ᵐ s ∂μ, HasSum (fun i => (A i).indicator (fun _ => x i) s) (f s)) :
+    ∃ y : ι → E, (∀ i, ‖y i‖ ≤ ‖f‖) ∧ (∀ i, μ (A i) ≠ 0 → y i = x i) ∧
+      ∀ᵐ s ∂μ, HasSum (fun i => (A i).indicator (fun _ => y i) s) (f s) := by
+  classical
+  refine ⟨fun i => if μ (A i) = 0 then 0 else x i, fun i => ?_, fun i h => by simp [h], ?_⟩
+  · dsimp only
+    split_ifs with h
+    · simp
+    -- On a set of positive measure, `f = xᵢ` almost everywhere and `‖f‖` bounds `f`.
+    by_contra hlt
+    refine h (measure_mono_null (fun s hs => ?_) (ae_iff.1 (hf.and (Lp.ae_norm_le_norm_top f))))
+    rintro ⟨h₁, h₂⟩
+    rw [h₁.unique (hd.hasSum_indicator_apply_of_mem (fun j _ => x j) hs)] at h₂
+    exact hlt h₂
+  have hnull : ∀ᵐ s ∂μ, ∀ i, μ (A i) = 0 → s ∉ A i := by
+    refine ae_all_iff.2 fun i => ?_
+    by_cases h : μ (A i) = 0
+    · filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with s hs _ using hs
+    · exact .of_forall fun s h' => absurd h' h
+  filter_upwards [hf, hnull] with s hs hsn
+  convert hs using 2 with i
+  by_cases h : μ (A i) = 0
+  · simp [indicator_of_notMem (hsn i h)]
+  · simp [h]
 
 end TauCeti
 

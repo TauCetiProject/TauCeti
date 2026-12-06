@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Operator.Banach
 public import Mathlib.MeasureTheory.Function.LpSpace.Complete
 import Mathlib.Analysis.Normed.Module.HahnBanach
 import Mathlib.Analysis.RCLike.Lemmas
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import TauCeti.Analysis.Normed.Operator.Norming
 
@@ -42,6 +43,9 @@ every `ι y ∘ f` already forces `f ∈ L∞(μ; X)` (`TauCeti.memLp_top_of_nor
 `‖f‖_∞ = ‖scalarEvalLp f ι hf‖` (`TauCeti.norm_scalarEvalLp_top`). Over `ℝ` or `ℂ` the whole dual
 norms `X` by the Hahn–Banach theorem, which gives `TauCeti.eLpNorm_top_eq_iSup_strongDual_apply`
 and `TauCeti.memLp_top_iff_forall_strongDual_apply` for every a.e. strongly measurable `f`.
+
+Over `ℝ` or `ℂ` the scalar tests also separate classes: two classes in `L^q(ν; X)` whose scalar
+tests `l ∘ F` agree for every `l ∈ X*` are equal (`MeasureTheory.Lp.eq_of_forall_compLp_eq`).
 
 ## References
 
@@ -346,3 +350,24 @@ theorem memLp_top_iff_forall_strongDual_apply (hf : AEStronglyMeasurable f μ) :
 end RCLike
 
 end TauCeti
+
+namespace MeasureTheory.Lp
+
+variable {𝕜 R X : Type*} [RCLike 𝕜] [MeasurableSpace R] {ν : Measure R} [NormedAddCommGroup X]
+  [NormedSpace 𝕜 X] {q : ℝ≥0∞}
+
+/-- **Scalar tests separate Bochner classes.** Two classes in `L^q(ν; X)` whose scalar tests
+`l ∘ F` agree for every `l ∈ X*` are equal. -/
+theorem eq_of_forall_compLp_eq {F G : Lp X q ν}
+    (h : ∀ l : StrongDual 𝕜 X, l.compLp F = l.compLp G) : F = G := by
+  refine Lp.ext ?_
+  obtain ⟨K, hK, hFK⟩ :=
+    ((Lp.aestronglyMeasurable F).sub (Lp.aestronglyMeasurable G)).isSeparable_ae_range
+  have h₀ := ae_eq_zero_of_forall_dual_of_isSeparable 𝕜 hK (fun l => ?_) hFK
+  · filter_upwards [h₀] with t ht
+    exact sub_eq_zero.1 ht
+  · have hl : (l.compLp F : R → 𝕜) =ᵐ[ν] l.compLp G := by rw [h l]
+    filter_upwards [l.coeFn_compLp F, l.coeFn_compLp G, hl] with t h₁ h₂ h₃
+    simp only [Pi.sub_apply, map_sub, ← h₁, ← h₂, h₃, sub_self, Pi.zero_apply]
+
+end MeasureTheory.Lp
