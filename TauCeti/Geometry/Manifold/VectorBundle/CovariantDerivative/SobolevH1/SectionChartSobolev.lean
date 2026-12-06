@@ -58,8 +58,9 @@ sections extends to an isomorphism (`LinearEquiv.extend`).
 
 All in the namespace `CovariantDerivative.SobolevH1`:
 
-* `toSectionChartSobolevSpaceEquiv_ofSmooth`, `toSectionChartSobolevSpaceEquiv_symm_apply`: the
-  isomorphism and its inverse are the identity on smooth sections.
+* `toSectionChartSobolevSpaceEquiv_ofSmooth`,
+  `toSectionChartSobolevSpaceEquiv_symm_toSectionChartSobolevSpace`: the isomorphism and its
+  inverse are the identity on smooth sections.
 * `complexToReal_sectionChartSobolevToLpSection_toSectionChartSobolevSpaceEquiv`: the isomorphism
   commutes with the values in `L²(E)`.
 * `exists_toLp_eq_complexToReal_iff_exists_sectionChartSobolevToLpSection_eq`: the values of
@@ -260,7 +261,8 @@ theorem toSectionChartSobolevSpaceEquiv_ofSmooth (u : Cₛ^∞⟮𝓘(ℝ, Coord
 
 /-- The inverse of the isomorphism `H¹(E) ≃ H¹(M; E)` is the identity on smooth sections. -/
 @[simp]
-theorem toSectionChartSobolevSpaceEquiv_symm_apply (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
+theorem toSectionChartSobolevSpaceEquiv_symm_toSectionChartSobolevSpace
+    (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
     letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
     haveI := hE
     haveI := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
