@@ -243,11 +243,9 @@ private theorem exists_continuousLinearEquiv_comp_groupLieAlgebraMap {F' : Type*
       LinearMap.finrank_range_of_inj d.injective_groupLieAlgebraMap_subtype]
     -- `GroupLieAlgebra 𝓘(ℝ, F') T` is the abbreviation `TangentSpace 𝓘(ℝ, F') 1`, which is `F'`.
     rfl
-  let Ψe := LinearEquiv.ofBijective Ψ
-    ⟨hinj, (LinearMap.injective_iff_surjective_of_finrank_eq_finrank hdim).mp hinj⟩
-  -- `Ψe p` is `Ψ p` by `LinearEquiv.ofBijective_apply`, and `Ψ p` is the stated map by the
-  -- definitions of `∘ₗ` and `LinearMap.dualMap`.
-  exact ⟨Ψe.toContinuousLinearEquiv, fun p ↦ rfl⟩
+  -- `Ψ.linearEquivOfInjective hinj hdim p` is `Ψ p` by `LinearMap.linearEquivOfInjective_apply`,
+  -- and `Ψ p` is the stated map by the definitions of `∘ₗ` and `LinearMap.dualMap`.
+  exact ⟨(Ψ.linearEquivOfInjective hinj hdim).toContinuousLinearEquiv, fun p ↦ rfl⟩
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [T2Space G] [CompactSpace G] [ConnectedSpace G]
   [FiniteDimensional ℝ E'] [I'.Boundaryless] in
