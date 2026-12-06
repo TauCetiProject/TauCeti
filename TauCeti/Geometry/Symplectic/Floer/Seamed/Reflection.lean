@@ -106,10 +106,10 @@ protected theorem reflect (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
     rw [h, Homeomorph.symm_apply_apply, show (1 : ℝ) - (t + 1) = -t by ring]
   apply_zero t := by
     rw [SeamedPath.symmHomeomorph_apply, ← hu.apply_zero, unitInterval.coe_symm_eq]
-    rfl
+    simp only [Function.comp_apply, Prod.map_apply, id_eq]
   apply_one t := by
     rw [SeamedPath.symmHomeomorph_apply, ← hu.apply_one, unitInterval.coe_symm_eq]
-    rfl
+    simp only [Function.comp_apply, Prod.map_apply, id_eq]
 
 /-- **The path of seamed paths of the reflected cylinder** is the reversal of the path of seamed
 paths of `u`. -/
@@ -128,30 +128,23 @@ theorem coe_componentPath_reflect_apply (hu : IsSmoothReferenceCylinder I ψ γ 
   refine Subtype.ext <| ContinuousMap.ext fun t ↦ ?_
   rw [componentPath_apply, coe_seamedPathComponentSymm_apply, SeamedPath.symmHomeomorph_apply,
     componentPath_apply, unitInterval.coe_symm_eq]
-  rfl
-
-/-- Two points of a universal cover agree when their endpoints agree and their representing paths
-agree pointwise. -/
-private theorem mk_eq_mk_of_forall_apply_eq {X : Type*} [TopologicalSpace X] {x₀ x y : X}
-    (hxy : x = y) {p : Path x₀ x} {q : Path x₀ y} (h : ∀ t, p t = q t) :
-    UniversalCover.mk x (Path.Homotopic.Quotient.mk p) =
-      UniversalCover.mk y (Path.Homotopic.Quotient.mk q) := by
-  subst hxy
-  rw [Path.ext (funext h)]
+  simp only [Function.comp_apply, Prod.map_apply, id_eq]
 
 /-- **The point of the universal cover of the reflected cylinder** is the image of the point of
 `u` under reversal of the path components (`TauCeti.Floer.seamedPathComponentSymm`). -/
 theorem toUniversalCover_reflect (hu : IsSmoothReferenceCylinder I ψ γ γ₀ u) :
     hu.reflect.toUniversalCover =
+      -- `UniversalCover.map` takes a continuous map, so the base-point equation is read through
+      -- the coercion `toContinuousMap`, as in `TauCeti.Floer.referenceCylinderCoverSymm`.
       UniversalCover.map (seamedPathComponentSymm γ₀).toContinuousMap
         (show (seamedPathComponentSymm γ₀).toContinuousMap _ = _ from
           seamedPathComponentSymm_self γ₀) hu.toUniversalCover := by
   rw [toUniversalCover_def, toUniversalCover_def, UniversalCover.map_mk,
     ← Path.Homotopic.Quotient.mk_map, ← Path.Homotopic.Quotient.mk_cast]
-  refine mk_eq_mk_of_forall_apply_eq (Subtype.ext ?_) fun s ↦ Subtype.ext ?_
-  · rw [Homeomorph.coe_toContinuousMap, coe_seamedPathComponentSymm_apply]
-  · rw [coe_componentPath_reflect_apply, Path.cast_coe, Path.map_coe, Function.comp_apply]
-    rfl
+  refine UniversalCover.ext (Subtype.ext ?_) (Path.Homotopic.hpath_hext fun s ↦ Subtype.ext ?_)
+  · simp only [Homeomorph.coe_toContinuousMap, coe_seamedPathComponentSymm_apply]
+  · rw [coe_componentPath_reflect_apply, Path.cast_coe, Path.map_coe, Function.comp_apply,
+      Homeomorph.coe_toContinuousMap]
 
 variable (Iω : ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ ℤ)).obj
     (TopCat.of (MappingTorus ψ)) →+ ℝ)
@@ -260,6 +253,9 @@ theorem referenceCylinderCoverAction_reflect_referenceCylinderCoverSymm
         hσc Ic' hu.reflect (fun t x ↦ -Ham (1 - t) x)
         ⟨referenceCylinderCoverSymm γ₀
           (areaTransgression_symm_singularHomologyMap_symmHomeomorph hσ hσc) hc e,
+          -- Elaborated by `exact` against the expected type: as a plain term, unifying the fibre of
+          -- the `φ⁻¹⁻¹`-seamed paths with the one of the `φ`-seamed paths, which agree only up to
+          -- unfolding `Diffeomorph.symm`, fails to solve for `e`.
           by
             exact referenceCylinderCoverSymm_mem_fiber _ Ic
               (areaTransgression_symm_singularHomologyMap_symmHomeomorph hσ hσc)

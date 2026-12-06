@@ -15,7 +15,7 @@ import TauCeti.Geometry.Diffeomorphism.Group
 For a diffeomorphism `φ` of a manifold `M`, the smooth mapping torus
 `Y_φ = (ℝ × M) / ((t + 1, x) ∼ (t, φ x))` (`TauCeti.SmoothMappingTorus`) and the mapping torus
 `Y_{φ⁻¹}` of the inverse are exchanged by reversing the real coordinate: `[t, x] ↦ [1 - t, x]`
-is well defined, since `[1 - (t + 1), x] = [1 - t, φ⁻¹ x]` in `Y_{φ⁻¹}`. This is the **time
+is well defined, since `[1 - (t + 1), x] = [1 - t, φ x]` in `Y_{φ⁻¹}`. This is the **time
 reversal** `TauCeti.SmoothMappingTorus.symmMap φ`. It is smooth
 (`TauCeti.SmoothMappingTorus.contMDiff_symmMap`), and under the homeomorphisms of the smooth
 mapping tori with the topological ones (`TauCeti.SmoothMappingTorus.homeomorphMappingTorus`), it is
@@ -104,9 +104,9 @@ theorem homeomorphMappingTorus_symmMap (z : SmoothMappingTorus φ) :
     homeomorphMappingTorus φ.symm (symmMap φ z) =
       MappingTorus.symmHomeomorph φ.toHomeomorph.symm (homeomorphMappingTorus φ z) := by
   obtain ⟨⟨t, x⟩, rfl⟩ := uncurry_mk_surjective φ z
-  simp only [uncurry_apply_pair, symmMap_mk, homeomorphMappingTorus_mk,
+  rw [uncurry_apply_pair, symmMap_mk, homeomorphMappingTorus_mk, homeomorphMappingTorus_mk,
     MappingTorus.symmHomeomorph_mk]
-  rfl
+  simp only [Diffeomorph.symm_toHomeomorph, Homeomorph.symm_symm]
 
 end SmoothMappingTorus
 
