@@ -796,4 +796,70 @@ theorem exists_simple_character_eq_of_characterPairing_self_eq_one [Fintype G] [
 
 end NormCharZero
 
+section CharacterSpan
+
+open CategoryTheory MonoidalCategory
+
+variable {k Z : Type*} [Field k] [CommSemiring Z] [Algebra Z k]
+
+/-- The constant function `1` lies in the `Z`-span of characters of `G`. -/
+theorem one_mem_span_character {G : Type*} [Monoid G] :
+    (1 : G → k) ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)) :=
+  Submodule.subset_span ⟨𝟙_ (FDRep k G), FDRep.char_tensorUnit k G⟩
+
+/-- Pulling back along a monoid homomorphism preserves the `Z`-span of characters. -/
+theorem comp_mem_span_character {G H : Type*} [Monoid G] [Monoid H] (φ : H →* G)
+    {f : G → k} (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) :
+    f ∘ φ ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k H → H → k)) := by
+  induction hf using Submodule.span_induction with
+  | mem g hg =>
+    obtain ⟨V, rfl⟩ := hg
+    exact Submodule.subset_span ⟨(Action.res (FGModuleCat k) φ).obj V, rfl⟩
+  | zero => exact zero_mem _
+  | add x y _ _ hx hy => exact add_mem hx hy
+  | smul c x _ hx => exact Submodule.smul_mem _ c hx
+
+/-- The `Z`-span of characters is closed under pointwise multiplication. -/
+theorem mul_mem_span_character {G : Type*} [Monoid G] {f g : G → k}
+    (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)))
+    (hg : g ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) :
+    f * g ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)) := by
+  induction hf using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨V, rfl⟩ := hx
+    induction hg using Submodule.span_induction with
+    | mem y hy =>
+      obtain ⟨W, rfl⟩ := hy
+      exact Submodule.subset_span ⟨V ⊗ W, FDRep.char_tensor V W⟩
+    | zero => simp
+    | add y z _ _ hy hz => rw [mul_add]; exact add_mem hy hz
+    | smul c y _ hy => rw [mul_smul_comm]; exact Submodule.smul_mem _ c hy
+  | zero => simp
+  | add x y _ _ hx hy => rw [add_mul]; exact add_mem hx hy
+  | smul c x _ hx => rw [smul_mul_assoc]; exact Submodule.smul_mem _ c hx
+
+/-- The `Z`-span of characters is closed under finite pointwise products. -/
+theorem prod_mem_span_character {G ι : Type*} [Monoid G] (s : Finset ι) {f : ι → G → k}
+    (hf : ∀ a ∈ s, f a ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) :
+    (∏ a ∈ s, f a) ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k)) := by
+  classical
+  induction s using Finset.induction with
+  | empty => simpa using one_mem_span_character
+  | @insert a s ha ih =>
+    rw [Finset.prod_insert ha]
+    exact mul_mem_span_character (hf a (Finset.mem_insert_self a s))
+      (ih fun b hb ↦ hf b (Finset.mem_insert_of_mem hb))
+
+/-- Every function in the `Z`-span of characters of a group `G` is conjugation-invariant. -/
+theorem span_character_apply_conj {G : Type*} [Group G] {f : G → k}
+    (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) (y c : G) :
+    f (c * y * c⁻¹) = f y := by
+  induction hf using Submodule.span_induction with
+  | mem g hg => obtain ⟨V, rfl⟩ := hg; exact FDRep.char_conj V y c
+  | zero => simp
+  | add x₁ x₂ _ _ hx₁ hx₂ => simp [hx₁, hx₂]
+  | smul t x _ hx => simp [hx]
+
+end CharacterSpan
+
 end TauCeti

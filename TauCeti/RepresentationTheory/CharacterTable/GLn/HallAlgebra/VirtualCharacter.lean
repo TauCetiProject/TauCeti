@@ -80,22 +80,17 @@ theorem toClassFunction_rankPart_mul_rankPart_mem_virtualCharacters {F H : HallA
   by_cases hrm : r ≤ m
   · classical
     let _ := Fintype.ofFinite k
-    let b : Fin m → Fin 2 := fun i ↦ if i.val < r then 0 else 1
-    have hcard0 : Fintype.card {i : Fin m // b i = 0} = r := by
-      simp [b, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
-    have hcard1 : Fintype.card {i : Fin m // b i = 1} = m - r := by
-      have hpred : ∀ i : Fin m, (b i = 1) ↔ ¬ b i = 0 := fun i ↦ by
-        dsimp only [b]; split_ifs <;> simp
-      simp [hpred, Fintype.card_subtype_compl, hcard0]
-    have hind := toClassFunction_prod_rankPart_eq_indClassFun b ![F, H]
+    have hcard0 := card_twoBlockPartition_zero hrm
+    have hcard1 := card_twoBlockPartition_one hrm
+    have hind := toClassFunction_prod_rankPart_eq_indClassFun (twoBlockPartition m r) ![F, H]
       (s := Finset.univ) (fun _ ↦ Finset.mem_univ _)
     simp only [Fin.prod_univ_two, hcard0, hcard1, Matrix.cons_val_zero, Matrix.cons_val_one] at hind
     rw [hind]
-    refine Subgroup.indClassFun_mem_virtualCharacters (blockTriangularGroup k b) ?_
+    refine Subgroup.indClassFun_mem_virtualCharacters (blockTriangularGroup k _) ?_
     exact mul_mem_virtualCharacters
-      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 0)
+      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock (twoBlockPartition m r) 0)
         (toClassFunction_mem_virtualCharacters_of_equiv (Fintype.equivFinOfCardEq hcard0) hF))
-      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock b 1)
+      (comp_mem_virtualCharacters (BlockTriangularGroup.diagBlock (twoBlockPartition m r) 1)
         (toClassFunction_mem_virtualCharacters_of_equiv (Fintype.equivFinOfCardEq hcard1) hH))
   · rw [← rankPart_mul_rankPart r (m - r) F H,
       toClassFunction_rankPart_of_ne _ (Fin m) (by simp; omega), Submodule.coe_zero]

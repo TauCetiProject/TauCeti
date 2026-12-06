@@ -170,4 +170,21 @@ theorem star_toClassFunction_prod_rankPart_detChar [Fintype ι] {n : Type*} [Fin
   simp [BlockTriangularGroup.detProdChar_apply, ← Complex.star_def, -RCLike.star_def,
     MulChar.star_apply', MulChar.inv_apply_eq_inv']
 
+/-- The two-block ranking of `Fin m` placing indices `< r` in block `0` and indices `≥ r` in
+block `1`. -/
+def twoBlockPartition (m r : ℕ) (i : Fin m) : Fin 2 :=
+  if i.val < r then 0 else 1
+
+/-- The first block of `twoBlockPartition m r` has cardinality `r` whenever `r ≤ m`. -/
+theorem card_twoBlockPartition_zero {m r : ℕ} (hrm : r ≤ m) :
+    Fintype.card {i : Fin m // twoBlockPartition m r i = 0} = r := by
+  simp [twoBlockPartition, Fintype.card_subtype, Fin.card_filter_val_lt, hrm]
+
+/-- The second block of `twoBlockPartition m r` has cardinality `m - r` whenever `r ≤ m`. -/
+theorem card_twoBlockPartition_one {m r : ℕ} (hrm : r ≤ m) :
+    Fintype.card {i : Fin m // twoBlockPartition m r i = 1} = m - r := by
+  have hpred : ∀ i : Fin m, (twoBlockPartition m r i = 1) ↔ ¬ twoBlockPartition m r i = 0 :=
+    fun i ↦ by dsimp only [twoBlockPartition]; split_ifs <;> simp
+  simp [hpred, Fintype.card_subtype_compl, card_twoBlockPartition_zero hrm]
+
 end TauCeti.HallAlgebra
