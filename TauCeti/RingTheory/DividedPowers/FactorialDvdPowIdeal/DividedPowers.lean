@@ -31,8 +31,6 @@ and terminal for divided power morphisms into `A`.
 
 ## Main results
 
-* `TauCeti.mem_factorialDvdPowIdeal_of_factorial_mul_eq_pow`: closure of `𝔡(A)` under dividing
-  `x ^ n` by `n !` for `n ≠ 0` when `n !` is regular.
 * `TauCeti.dividedPowersFactorialDvdPowIdeal_dpow_eq_iff`: characterization
   `γₙ(x) = y ↔ n! * y = x ^ n`.
 * `DividedPowers.dpow_eq_dividedPowersFactorialDvdPowIdeal_dpow`: every divided power structure on
@@ -59,22 +57,6 @@ namespace TauCeti
 section RegularFactorial
 
 variable {A : Type*} [CommSemiring A]
-
-/-- If `x ∈ 𝔡(A)`, `n ≠ 0`, `n !` is regular in `A`, and `n ! * y = x ^ n`, then `y ∈ 𝔡(A)`. -/
-theorem mem_factorialDvdPowIdeal_of_factorial_mul_eq_pow {x y : A}
-    (hx : x ∈ factorialDvdPowIdeal A) {n : ℕ} (hn : n ≠ 0)
-    (hreg : IsSMulRegular A (n ! : A)) (hxy : (n ! : A) * y = x ^ n) :
-    y ∈ factorialDvdPowIdeal A := by
-  refine mem_factorialDvdPowIdeal.mpr fun m ↦ ?_
-  obtain ⟨c, hc⟩ := mem_factorialDvdPowIdeal.mp hx (m * n)
-  refine ⟨Nat.uniformBell m n * c, (hreg.pow m) ?_⟩
-  have hbell : (Nat.uniformBell m n * n ! ^ m * m ! : A) = ((m * n)! : A) := by
-    simpa using congrArg (Nat.cast : ℕ → A) (Nat.uniformBell_mul_eq m hn)
-  simp only [smul_eq_mul]
-  calc (n ! : A) ^ m * y ^ m = ((n ! : A) * y) ^ m := (mul_pow _ _ m).symm
-    _ = x ^ (m * n) := by rw [hxy, ← pow_mul, mul_comm m n]
-    _ = ((m * n)! : A) * c := hc
-    _ = (n ! : A) ^ m * ((m ! : A) * (Nat.uniformBell m n * c)) := by rw [← hbell]; ring
 
 /-- The canonical divided power structure on `TauCeti.factorialDvdPowIdeal A` when every factorial
 `n !` is a regular element of `A`, sending `x ∈ 𝔡(A)` to the unique `y` with `n ! * y = x ^ n`. -/
