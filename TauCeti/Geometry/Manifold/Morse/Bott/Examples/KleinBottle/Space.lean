@@ -111,28 +111,14 @@ variable {n : ℕ∞} {h : ℝ → ℝ} (hh : ContDiff ℝ n h) (hpos : ∀ θ, 
 
 /-! ### The negative gradient flow -/
 
-include hn in
-/-- For a `C^n` product metric with `n ≥ 1`, the negative gradient of the height is a `C¹` vector
-field on the Klein bottle. -/
-private theorem contMDiff_neg_mgradient_height_productRiemannianBundle :
-    letI := productRiemannianBundle hh hpos heven hhp
-    ContMDiff (𝓘(ℝ).prod (𝓡 1)) (𝓘(ℝ).prod (𝓡 1)).tangent 1
-      (fun y ↦ (⟨y, (-mgradient (𝓘(ℝ).prod (𝓡 1)) height) y⟩ :
-        TangentBundle (𝓘(ℝ).prod (𝓡 1)) KleinBottle)) := by
-  let := productRiemannianBundle hh hpos heven hhp
-  have : IsContMDiffRiemannianBundle (𝓘(ℝ).prod (𝓡 1)) 1 (ℝ × EuclideanSpace ℝ (Fin 1))
-      (fun y : KleinBottle ↦ TangentSpace (𝓘(ℝ).prod (𝓡 1)) y) :=
-    IsContMDiffRiemannianBundle.of_le (n := n) (by exact_mod_cast hn)
-  exact contMDiff_neg_mgradient_one (contMDiff_height.of_le (by simp))
-
 /-- **The negative gradient flow** of the height `[t, θ] ↦ cos θ` on the Klein bottle, for the
 product metric `h(θ) dθ² + dt²` of a `C^n` profile with `n ≥ 1`. It is defined for all times since
 the Klein bottle is compact. -/
 def heightFlow : Flow ℝ KleinBottle :=
   letI := productRiemannianBundle hh hpos heven hhp
-  globalFlow _ (contMDiff_neg_mgradient_height_productRiemannianBundle hh hpos heven hhp hn)
+  globalFlow _ (contMDiff_neg_mgradient_height hh hpos heven hhp hn)
     (isCompleteVectorField_of_compactSpace
-      (contMDiff_neg_mgradient_height_productRiemannianBundle hh hpos heven hhp hn))
+      (contMDiff_neg_mgradient_height hh hpos heven hhp hn))
 
 /-- The flow lines of `TauCeti.KleinBottle.heightFlow` are negative gradient trajectories of the
 height. -/
@@ -206,9 +192,7 @@ theorem connectingSet_eq : connectingSet hh hpos heven hhp hn = height ⁻¹' Io
 theorem strictAnti_height_heightFlow {x : KleinBottle} (hx : height x ∈ Ioo (-1) 1) :
     StrictAnti fun σ ↦ height (heightFlow hh hpos heven hhp hn σ x) := by
   let := productRiemannianBundle hh hpos heven hhp
-  have : IsContMDiffRiemannianBundle (𝓘(ℝ).prod (𝓡 1)) 1 (ℝ × EuclideanSpace ℝ (Fin 1))
-      (fun y : KleinBottle ↦ TangentSpace (𝓘(ℝ).prod (𝓡 1)) y) :=
-    IsContMDiffRiemannianBundle.of_le (n := n) (by exact_mod_cast hn)
+  have := isContMDiffRiemannianBundle_one_productRiemannianBundle hh hpos heven hhp hn
   refine IsMIntegralCurve.strictAnti_comp_neg_mgradient
     (isMIntegralCurve_heightFlow hh hpos heven hhp hn x) (contMDiff_height.of_le (by simp)) ?_
   rw [Flow.map_zero_apply, criticalPoints_height]
