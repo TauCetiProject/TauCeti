@@ -7,12 +7,13 @@ module
 
 public import Mathlib.Data.ZMod.Defs
 public import Mathlib.LinearAlgebra.Matrix.SpecialLinearGroup
+public import TauCeti.Data.ZMod.Three
 public import TauCeti.NumberTheory.Quaternion.Order.Hurwitz.Map
 public import TauCeti.NumberTheory.Quaternion.Order.Units
-import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Card
 import TauCeti.Algebra.Quaternion.Basic
 import TauCeti.Algebra.Quaternion.SpecialLinear
 import TauCeti.Algebra.Quaternion.SplittingCriterion
+import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.ZMod.Three
 import TauCeti.RepresentationTheory.SU2.BinaryTetrahedral
 import Mathlib.Data.Rat.Floor
 import Mathlib.Algebra.Field.ZMod
@@ -52,6 +53,7 @@ and its norm-one group is `SL₂(𝔽₃)`; hence `O_Hˣ ≃* SL₂(𝔽₃)`.
 * `TauCeti.QuaternionAlgebra.mem_units_hurwitzOrder_iff`: the units of `O_H` are the quaternions
   `⟨A/2, B/2, C/2, D/2⟩` with `A² + B² + C² + D² = 4`.
 * `TauCeti.QuaternionAlgebra.card_units_hurwitzOrder`: `O_Hˣ` has `24` elements.
+* `TauCeti.QuaternionAlgebra.nonempty_algEquiv_matrix_zmod_three`: `ℍ[𝔽₃,-1,-1]` is split.
 * `TauCeti.QuaternionAlgebra.nonempty_units_hurwitzOrder_mulEquiv_specialLinearGroup`:
   `O_Hˣ ≃* SL₂(𝔽₃)`.
 
@@ -177,9 +179,11 @@ end Hom
 
 section ZModThree
 
-/-- `2` is invertible in `ZMod 3`, with inverse `2`. -/
-private local instance invertibleTwoZModThree : Invertible (2 : ZMod 3) :=
-  ⟨2, by decide, by decide⟩
+/-- **`ℍ[𝔽₃,-1,-1]` is split**, as `-1 = 1² + 1²` in `𝔽₃`. -/
+theorem nonempty_algEquiv_matrix_zmod_three :
+    Nonempty (ℍ[ZMod 3,-1,-1] ≃ₐ[ZMod 3] Matrix (Fin 2) (Fin 2) (ZMod 3)) := by
+  simpa using (nonempty_algEquiv_matrix_iff_exists_eq_sq_sub_mul_sq (K := ZMod 3) (-1) (-1)).2
+    ⟨1, 1, by decide⟩
 
 /-- **Reduction modulo `3` is injective on `O_Hˣ`.** A unit `γ ≡ 1` has doubled coordinates
 `A ≡ 2` and `B ≡ C ≡ D ≡ 0` modulo `3`, and `A² + B² + C² + D² = 4` then forces `γ = 1`. -/
@@ -237,8 +241,7 @@ noncomputable def unitsHurwitzOrderMulEquiv :
   MulEquiv.ofBijective (unitsHurwitzOrderHom (ZMod 3)) <| by
     obtain ⟨e⟩ := nonempty_algEquiv_matrix_zmod_three
     have hcard : Nat.card (unitary ℍ[ZMod 3,-1,-1]) = 24 := by
-      rw [Nat.card_congr (unitaryEquivSpecialLinearOfAlgEquiv e).toEquiv, Matrix.card_SL_field]
-      simp [Fin.prod_univ_two, ZMod.card]
+      rw [Nat.card_congr (unitaryEquivSpecialLinearOfAlgEquiv e).toEquiv, natCard_sl2_zmod_three]
     have : Finite (unitary ℍ[ZMod 3,-1,-1]) := Nat.finite_of_card_ne_zero (by rw [hcard]; norm_num)
     exact unitsHurwitzOrderHom_zmod_three_injective.bijective_of_nat_card_le
       (by rw [hcard, card_units_hurwitzOrder])
@@ -260,7 +263,6 @@ theorem nonempty_units_hurwitzOrder_mulEquiv_specialLinearGroup :
     Nonempty (hurwitzOrder.toSubmonoid.units ≃* Matrix.SpecialLinearGroup (Fin 2) (ZMod 3)) := by
   obtain ⟨e⟩ := nonempty_algEquiv_matrix_zmod_three
   exact ⟨unitsHurwitzOrderMulEquiv.trans (unitaryEquivSpecialLinearOfAlgEquiv e)⟩
-
 
 end ZModThree
 
