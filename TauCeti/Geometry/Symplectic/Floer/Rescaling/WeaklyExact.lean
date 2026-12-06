@@ -97,10 +97,9 @@ theorem not_forall_eventually_le_setIntegral_ball_inter_of_isWeaklyExact
   -- The energy concentrating at `z₀` in `U` concentrates there in the disc of radius `r z₀`.
   have hconc' (ρ : ℝ) (hρ : 0 < ρ) : ∀ᶠ n in atTop,
       δ ≤ ∫ y in ball z₀ ρ ∩ ball z₀ (r z₀), ω.floerEnergyDensity Ks Kt (u n) y := by
-    have hball : ball z₀ (min ρ (r z₀)) ∩ U = ball z₀ ρ ∩ ball z₀ (r z₀) := by
-      ext y
-      simp only [mem_inter_iff, mem_ball, lt_min_iff]
-      exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hballU h.2⟩⟩
+    have hball : ball z₀ (min ρ (r z₀)) ∩ U = ball z₀ ρ ∩ ball z₀ (r z₀) :=
+      (inter_eq_left.2 ((ball_subset_ball (min_le_right ρ (r z₀))).trans hballU)).trans
+        (ext fun _ ↦ mem_ball.trans lt_min_iff)
     simpa only [hball] using hconc _ (lt_min hρ hr)
   -- So `z₀` carries a bubble, of area at least the quantum `κ z₀`.
   obtain ⟨φ, -, -, w, -, -, -, -, -, hw, hhol, hκw, hle⟩ :=

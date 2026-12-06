@@ -59,11 +59,11 @@ without any bound on their size.
   `S` to a `C¹` Floer pair of pants `v`, and their pullbacks by the plumbing maps on compact subsets
   of the whole inserted pair of pants to a `C¹` Floer pair of pants `v'`, with integrable energy
   densities, and the energies of `v` and `v'` over `S` add up to at most the energy bound.
-* **The orbits at the ends**
-  (`exists_mem_periodicSolutions_endChart_subseq_plumbedPerturbation_of_isWeaklyExact`). For
-  structures cylindrical on the ends of both pieces, these limits are finite-energy Floer pairs of
-  pants on the whole of `S`, so each breaks off a `1`-periodic orbit at each of its three ends
-  (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset`, in
+* **The orbits at the ends**, the theorem
+`exists_mem_periodicSolutions_tendstoUniformly_endChart_subseq_plumbedPerturbation_of_isWeaklyExact`
+  below. For structures cylindrical on the ends of both pieces, these limits are finite-energy
+  Floer pairs of pants on the whole of `S`, so each breaks off a `1`-periodic orbit at each of its
+  three ends (`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset`, in
   `TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.OffFinset`).
 
 So in a weakly exact manifold the limits at the broken-product end are two Floer pairs of pants,
@@ -311,10 +311,9 @@ private theorem eq_empty_of_concentration_of_isWeaklyExact (hω : ω.IsNondegene
     (fun n y hy ↦ hfl _ y (hballU n hy)) (fun n ↦ (lintegral_mono_set (hballU n)).trans (hEn _))
     (mem_ball_self hρ) hδ
     fun r hr ↦ ?_
-  have hball (n : ℕ) : ball z (min r ρ) ∩ U (n + N) = ball z r ∩ ball z ρ := by
-    ext y
-    simp only [mem_inter_iff, mem_ball, lt_min_iff]
-    exact ⟨fun h ↦ h.1, fun h ↦ ⟨h, hballU n h.2⟩⟩
+  have hball (n : ℕ) : ball z (min r ρ) ∩ U (n + N) = ball z r ∩ ball z ρ :=
+    (inter_eq_left.2 ((ball_subset_ball (min_le_right r ρ)).trans (hballU n))).trans
+      (ext fun _ ↦ mem_ball.trans lt_min_iff)
   filter_upwards [(tendsto_add_atTop_nat N).eventually (hzconc _ (lt_min hr hρ))] with n hn
   rwa [hball n] at hn
 
@@ -467,6 +466,49 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_plumbedPerturbation_of_is
   exact ⟨σ, v, v', hσ, hv, hlim, hpt, hdconv, hvfl, hint, hv', hlim', hpt', hdconv', hvfl', hint',
     hsum⟩
 
+omit [I.Boundaryless] in
+/-- A `C¹` Floer pair of pants `v` on the whole of `S`, for the pair-of-pants perturbation of `H`
+and structures `J(z, x)` which are uniformly tame over compact subsets of `S` and cylindrical
+beyond `T₀` on every end, with integrable energy density over `S`, breaks off a `1`-periodic orbit
+of `H r` at the end `r`: this is the case of no exceptional points of
+`exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset`. -/
+private theorem
+    exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation
+    [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) {H : Puncture → ℝ → M → ℝ}
+    (hH : ∀ r, Periodic (H r) 1) (hHs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H r)))
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {T₀ : ℝ} {Jr : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ r s t x, T₀ ≤ s → J (endChart r (r.endSign * s, t)) x = Jr r t x)
+    {e : M → F} (he : ContMDiff I 𝓘(ℝ, F) 1 e) (he_inj : Injective e)
+    (hde : ∀ p, Injective (mvfderiv I e p))
+    (hJc : ∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → ∃ c > 0, ∀ z ∈ C, ∀ x v,
+      c * ‖mvfderiv I e x v‖ ^ 2 ≤ hω.symplecticFormAt x v (J z x v))
+    {v : ℝ × ℝ → M} (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v thricePuncturedSphereReal)
+    (hvfl : ∀ y ∈ thricePuncturedSphereReal, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (J y (v y)) (ω.perturbedMFDeriv
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I)
+        v y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsPerturbation H (equivRealProdCLM.symm z) x Complex.I) v)
+      thricePuncturedSphereReal) (r : Puncture) :
+    ∃ y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H r t)) 1,
+      ∃ R : ℕ → ℝ, Tendsto R atTop atTop ∧
+        TendstoUniformly (fun n t ↦ e (v (endChart r (r.endSign * R n, t)))) (e ∘ y) atTop ∧
+        ∀ t, Tendsto (fun n ↦ v (endChart r (r.endSign * R n, t))) atTop (𝓝 (y t)) := by
+  -- Beyond the height `max T₀ 2` of the end `r` the data are cylindrical.
+  obtain ⟨c, hc, hJr⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc (hJe r)
+  obtain ⟨y, hy, -, h⟩ :=
+    hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset
+      (K := pairOfPantsPerturbation H) (T₀ := max T₀ 2) (Z := ∅) r
+      (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
+        ((le_max_right T₀ 2).trans hw) x) (hH r) (hHs r) he isCompact_univ he_inj.injOn
+      (fun x _ ↦ hde x) (by simpa using hv) (fun _ _ ↦ mem_univ _)
+      (fun s t x hs ↦ hJe r s t x ((le_max_left T₀ 2).trans hs)) hc (fun t x _ v ↦ hJr t x v)
+      (by simpa using hvfl) (by simpa using hint.lintegral_lt_top.ne)
+  exact ⟨y, hy, h⟩
+
 /-- **The limits on the whole pieces of plumbed four-punctured spheres in a closed weakly exact
 manifold break off an orbit at each end.** Under the hypotheses of
 `exists_tendstoLocallyUniformlyOn_fderiv_subseq_plumbedPerturbation_of_isWeaklyExact`, let moreover
@@ -480,7 +522,8 @@ the Hamiltonian vector field of `Hb r` and heights `Rₙ → ∞` such that the 
 likewise for `v'` and an orbit of `Ha r`. At the end `q` of the receiving pair of pants and the end
 `∞` of the inserted one these are the orbits at which the neck breaks; the Floer cylinders that may
 break off along the neck between them are not treated here. -/
-theorem exists_mem_periodicSolutions_endChart_subseq_plumbedPerturbation_of_isWeaklyExact
+theorem
+  exists_mem_periodicSolutions_tendstoUniformly_endChart_subseq_plumbedPerturbation_of_isWeaklyExact
     [FiniteDimensional ℝ F] (hω : ω.IsNondegenerate) (hωW : IsWeaklyExact ω.val) (hq : q ≠ inf)
     (hHa : ∀ r, Periodic (Ha r) 1) (hHb : ∀ r, Periodic (Hb r) 1)
     (hHas : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (Ha r)))
@@ -591,28 +634,12 @@ theorem exists_mem_periodicSolutions_endChart_subseq_plumbedPerturbation_of_isWe
       hωW hq hHa hHb hHas hHbs hab hJ hJ' hJt hJ't hJ₀ hJ'₀ he he_inj hJc hJ'c hBb hBa hL4 hL hu hfl
       hJΩ hJΩ' hE
   refine ⟨σ, v, v', hσ, hv, hlim, hpt, hdconv, hvfl, hint, hv', hlim', hpt', hdconv', hvfl', hint',
-    hsum, fun r ↦ ?_, fun r ↦ ?_⟩
-  -- Each limit is a `C¹` Floer pair of pants of finite energy on the whole of `S`, and beyond the
-  -- height `max T₀ 2` of each end its data are cylindrical, so it breaks off an orbit there.
-  · obtain ⟨c, hc, hJr⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJc (hJe r)
-    obtain ⟨y, hy, -, h⟩ :=
-      hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset
-        (K := pairOfPantsPerturbation Hb) (T₀ := max T₀ 2) (Z := ∅) r
-        (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
-          ((le_max_right T₀ 2).trans hw) x) (hHb r) ((hHbs r).of_le (by norm_num)) he
-        isCompact_univ he_inj.injOn (fun x _ ↦ hde x) (by simpa using hv) (fun _ _ ↦ mem_univ _)
-        (fun s t x hs ↦ hJe r s t x ((le_max_left T₀ 2).trans hs)) hc (fun t x _ v ↦ hJr t x v)
-        (by simpa using hvfl) (by simpa using hint.lintegral_lt_top.ne)
-    exact ⟨y, hy, h⟩
-  · obtain ⟨c, hc, hJr⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_endChart hJ'c (hJ'e r)
-    obtain ⟨y, hy, -, h⟩ :=
-      hω.exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_of_finset
-        (K := pairOfPantsPerturbation Ha) (T₀ := max T₀ 2) (Z := ∅) r
-        (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm
-          ((le_max_right T₀ 2).trans hw) x) (hHa r) ((hHas r).of_le (by norm_num)) he
-        isCompact_univ he_inj.injOn (fun x _ ↦ hde x) (by simpa using hv') (fun _ _ ↦ mem_univ _)
-        (fun s t x hs ↦ hJ'e r s t x ((le_max_left T₀ 2).trans hs)) hc (fun t x _ v ↦ hJr t x v)
-        (by simpa using hvfl') (by simpa using hint'.lintegral_lt_top.ne)
-    exact ⟨y, hy, h⟩
+    hsum, ?_, ?_⟩
+  -- Each limit is a `C¹` Floer pair of pants of finite energy on the whole of `S`, with data
+  -- cylindrical on its ends, so it breaks off an orbit at each end.
+  · exact exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hω
+      hHb (fun r ↦ (hHbs r).of_le (by norm_num)) hJe he he_inj hde hJc hv hvfl hint
+  · exact exists_mem_periodicSolutions_tendstoUniformly_endChart_of_floer_pairOfPantsPerturbation hω
+      hHa (fun r ↦ (hHas r).of_le (by norm_num)) hJ'e he he_inj hde hJ'c hv' hvfl' hint'
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
