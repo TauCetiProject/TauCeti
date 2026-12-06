@@ -97,9 +97,10 @@ continuous derivative
 
 (`TauCeti.SeibergWitten.integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub`). The identity for a
 fixed field above is its case `∂_s X = ∂_t X = 0`. When `‖D_w X‖ ≤ M` on the support of `Η` the
-correction is at most `‖Z‖ M ∫ (|Ξ|² + |Η|²)`
-(`abs_integral_inner_gaugeFixedZerothOrder_add_le`), so the coercivity of the paired block and the
-bound on the energy along the base survive the motion of the field up to that cost
+correction is at most `2 ‖Z‖ M ∫ (|Ξ|² + |Η|²)`
+(`abs_integral_inner_gaugeFixedZerothOrder_add_le` bounds the integral it doubles), so the
+coercivity of the paired block and the bound on the energy along the base survive the motion of
+the field up to that cost
 (`mul_integral_norm_sq_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`).
 Coercivity modulo the kernel also needs the commutator of the base derivatives with the moving
 projection onto the slicewise kernel, which is not treated here. In Taubes's coordinates rescaled
@@ -714,10 +715,12 @@ private theorem mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedAdjoint_slice
     hgap w _ (hΗ.comp (contDiff_const.prodMk contDiff_id)) (hΗc.comp_prodMk_right w)
 
 /-- **The size of the correction for a moving field.** If the base derivative of the family of
-fields is bounded on the support of `Η`, `‖X' p‖ ≤ M` there with `0 ≤ M`, then the correction term
-of the energy identity along a moving family of fields
-(`TauCeti.SeibergWitten.integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub`) is bounded by
-`‖Z‖ M ∫ (|Ξ|² + |Η|²)`, with `Z` the zeroth-order part of the gauge-fixed operator. -/
+fields is bounded on the support of `Η`, `‖X' p‖ ≤ M` there with `0 ≤ M`, then the integral
+`∫ (⟪Z(∂_s X, Ξ), Η⟫ + ⟪Z(∂_t X, J Ξ), Η⟫)`, half the correction term of the energy identity along
+a moving family of fields
+(`TauCeti.SeibergWitten.integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub`), is bounded by
+`‖Z‖ M ∫ (|Ξ|² + |Η|²)`, with `Z` the zeroth-order part of the gauge-fixed operator. So the
+correction term itself is at most `2 ‖Z‖ M ∫ (|Ξ|² + |Η|²)`. -/
 theorem abs_integral_inner_gaugeFixedZerothOrder_add_le {M : ℝ} (hM₀ : 0 ≤ M)
     (hM : ∀ p ∈ tsupport Η, ‖X' p‖ ≤ M)
     (hΞ : Continuous Ξ) (hΗ : Continuous Η) (hΞc : HasCompactSupport Ξ)
