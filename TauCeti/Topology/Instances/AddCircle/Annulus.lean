@@ -35,7 +35,9 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
 
 * `TauCeti.apply_add_int_mul_of_apply_add`: a map commuting with the deck translation commutes
   with all of its integer powers; `TauCeti.apply_add_int_mul_of_apply_add_on_line` is the version
-  along a single horizontal line.
+  along a single horizontal line, and `TauCeti.apply_add_intCast_of_apply_add_on_band` and
+  `TauCeti.symm_apply_add_intCast_of_apply_add_on_band` the versions on a band `ℝ × J` of the
+  plane, for a map and for the inverse of a homeomorphism.
 * `TauCeti.trans_apply_add_of_apply_add`, `Homeomorph.annulusHomeomorphOfLift_trans`,
   `Homeomorph.annulusHomeomorphOfLift_symm`, `Homeomorph.annulusHomeomorphOfLift_refl`: the
   induced homeomorphism respects composition, inverses and the identity.
@@ -80,6 +82,17 @@ theorem apply_add_int_mul_of_apply_add {F : ℝ × Y → ℝ × Y}
     F (x + n * ℓ, y) = ((F (x, y)).1 + n * ℓ, (F (x, y)).2) :=
   apply_add_int_mul_of_apply_add_on_line (fun x ↦ hF (x, y)) n x
 
+/-- A map of the plane commuting with the deck translation `(x, y) ↦ (x + 1, y)` on a band `ℝ × J`
+commutes with every integer translation `(x, y) ↦ (x + k, y)` there. -/
+theorem apply_add_intCast_of_apply_add_on_band {J : Set ℝ} {f : ℝ × ℝ → ℝ × ℝ}
+    (hf : ∀ q ∈ Prod.snd ⁻¹' J, f (q + (1, 0)) = f q + (1, 0)) (k : ℤ) {q : ℝ × ℝ}
+    (hq : q ∈ Prod.snd ⁻¹' J) : f (q + ((k : ℝ), 0)) = f q + ((k : ℝ), 0) := by
+  have h := apply_add_int_mul_of_apply_add_on_line (ℓ := 1) (y := q.2)
+    (fun x ↦ by simpa [Prod.ext_iff] using hf (x, q.2) hq) k q.1
+  rw [mul_one] at h
+  rw [show q + ((k : ℝ), 0) = (q.1 + k, q.2) by ext <;> simp, h]
+  ext <;> simp
+
 /-- For a nonzero period, the first coordinate of a map of the strip commuting with the deck
 translation and continuous along a horizontal line takes every real value along that line. -/
 theorem surjective_fst_apply_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
@@ -119,6 +132,14 @@ theorem symm_apply_add_of_apply_add {F : ℝ × Y ≃ₜ ℝ × Y}
     F.symm (p.1 + ℓ, p.2) = ((F.symm p).1 + ℓ, (F.symm p).2) := by
   apply F.injective
   rw [F.apply_symm_apply, hF, F.apply_symm_apply]
+
+/-- The inverse of a homeomorphism of the plane commuting with the deck translation on a band
+`ℝ × J` commutes with every integer translation at the points it sends into `ℝ × J`. -/
+theorem symm_apply_add_intCast_of_apply_add_on_band {J : Set ℝ} {e : ℝ × ℝ ≃ₜ ℝ × ℝ}
+    (he : ∀ q ∈ Prod.snd ⁻¹' J, e (q + (1, 0)) = e q + (1, 0)) (k : ℤ) {q : ℝ × ℝ}
+    (hq : e.symm q ∈ Prod.snd ⁻¹' J) : e.symm (q + ((k : ℝ), 0)) = e.symm q + ((k : ℝ), 0) := by
+  rw [Homeomorph.symm_apply_eq, apply_add_intCast_of_apply_add_on_band he k hq,
+    Homeomorph.apply_symm_apply]
 
 variable (ℓ) in
 /-- The deck translation `(x, y) ↦ (x + m ℓ, y)` of the strip `ℝ × Y`. -/

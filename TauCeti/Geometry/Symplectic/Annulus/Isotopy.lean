@@ -16,6 +16,7 @@ import TauCeti.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Geometry.Symplectic.Annulus.Block.AreaPreserving
 import TauCeti.Analysis.Calculus.PeriodicDeriv
+import TauCeti.Data.ZMod.Two
 import TauCeti.Topology.Instances.AddCircle.Annulus
 import TauCeti.Topology.MetricSpace.Thickening
 
@@ -82,37 +83,9 @@ namespace TauCeti
 
 variable {J : Set ℝ}
 
-/-! ### Integer translations -/
-
-/-- A map commuting with the deck translation `(x, y) ↦ (x + 1, y)` on a band `ℝ × J` commutes
-with every integer translation `(x, y) ↦ (x + k, y)` there. -/
-private theorem apply_add_intCast {f : ℝ × ℝ → ℝ × ℝ}
-    (hf : ∀ q ∈ Prod.snd ⁻¹' J, f (q + (1, 0)) = f q + (1, 0)) (k : ℤ) {q : ℝ × ℝ}
-    (hq : q ∈ Prod.snd ⁻¹' J) : f (q + ((k : ℝ), 0)) = f q + ((k : ℝ), 0) := by
-  have h := apply_add_int_mul_of_apply_add_on_line (ℓ := 1) (y := q.2)
-    (fun x ↦ by simpa [Prod.ext_iff] using hf (x, q.2) hq) k q.1
-  rw [mul_one] at h
-  rw [show q + ((k : ℝ), 0) = (q.1 + k, q.2) by ext <;> simp, h]
-  ext <;> simp
-
-/-- The inverse of a homeomorphism commuting with the deck translation on `ℝ × J` commutes with the
-integer translations at the points it sends into `ℝ × J`. -/
-private theorem symm_apply_add_intCast {e : ℝ × ℝ ≃ₜ ℝ × ℝ}
-    (he : ∀ q ∈ Prod.snd ⁻¹' J, e (q + (1, 0)) = e q + (1, 0)) (k : ℤ) {q : ℝ × ℝ}
-    (hq : e.symm q ∈ Prod.snd ⁻¹' J) : e.symm (q + ((k : ℝ), 0)) = e.symm q + ((k : ℝ), 0) := by
-  rw [Homeomorph.symm_apply_eq, apply_add_intCast he k hq, Homeomorph.apply_symm_apply]
-
 /-! ### The factors of the twist chain on a collar -/
 
 variable {φ : ℝ → ℝ × ℝ ≃ₜ ℝ × ℝ} {K : ℕ}
-
-/-- The times `t_j = j / K` and `t_(j+1) = (j + 1) / K` of a factor of index `j < K` lie in
-`[0, 1]`. -/
-private theorem div_mem_Icc_of_lt {j : ℕ} (hj : j < K) :
-    (j : ℝ) / K ∈ Icc (0 : ℝ) 1 ∧ ((j : ℝ) + 1) / K ∈ Icc (0 : ℝ) 1 := by
-  have hK : (0 : ℝ) < K := by exact_mod_cast (show 0 < K by omega)
-  have hjK : (j : ℝ) + 1 ≤ K := by exact_mod_cast hj
-  exact ⟨⟨by positivity, (div_le_one hK).2 (by linarith)⟩, ⟨by positivity, (div_le_one hK).2 hjK⟩⟩
 
 /-- The set of points of an open set `A` where a map `C¹` on `A` twists negatively,
 `∂_y X < 0`, is open. -/
@@ -146,7 +119,7 @@ private theorem factor_collar {j : ℕ} (hj : j < K) :
   obtain ⟨hs, ht⟩ := div_mem_Icc_of_lt hj
   have hJo : IsOpen (Prod.snd ⁻¹' J : Set (ℝ × ℝ)) := hJ.preimage continuous_snd
   refine ⟨hJo.inter (hJo.preimage (φ _).symm.continuous), fun q hq k ↦ ⟨?_, ?_, ?_⟩⟩
-  · have h := symm_apply_add_intCast (hdeck _ hs) k hq.2
+  · have h := symm_apply_add_intCast_of_apply_add_on_band (hdeck _ hs) k hq.2
     refine ⟨by simpa using hq.1, ?_⟩
     rw [mem_preimage, h]
     simpa using hq.2
@@ -155,8 +128,9 @@ private theorem factor_collar {j : ℕ} (hj : j < K) :
       ((hφ _ ht _ hq.2).comp q (hφs _ hs q hq.1))
   · rw [stripTwistChain_two_mul]
     simp only [comp_apply]
-    rw [symm_apply_add_intCast (hdeck _ hs) k hq.2, apply_add_intCast (hdeck _ ht) k hq.2,
-      stripShear_symm, stripShear_add_fst]
+    rw [symm_apply_add_intCast_of_apply_add_on_band (hdeck _ hs) k hq.2,
+      apply_add_intCast_of_apply_add_on_band (hdeck _ ht) k hq.2, stripShear_symm,
+      stripShear_add_fst]
 
 variable (hS : ∀ t ∈ Icc (0 : ℝ) 1, φ t '' (univ ×ˢ Icc 0 1) = univ ×ˢ Icc 0 1)
   (h01 : Icc (0 : ℝ) 1 ⊆ J)
@@ -187,10 +161,7 @@ private theorem exists_band_stripTwistChain
         eventually_of_mem (hA.mem_nhds hq.1) fun r hr ↦ (hAq r hr k).2.2
       rw [fderiv_add_eq_of_eventually_apply_add_eq_add hev]
       exact hq.2
-    · have hs := (div_mem_Icc_of_lt hj).1
-      have hq' : (φ (j / K)).symm q ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
-        rwa [← mem_preimage, Homeomorph.preimage_symm, hS _ hs]
-      exact h01 hq'.2
+    · exact h01 (symm_mem_strip hS (div_mem_Icc_of_lt hj).1 hq).2
   have hW : IsOpen W := isOpen_biInter_finset fun j hj ↦ (hB j (Finset.mem_range.1 hj)).1
   have hWper (x y : ℝ) (k : ℤ) (h : (x, y) ∈ W) : (x + k, y) ∈ W := by
     simp only [W, mem_iInter₂] at h ⊢
@@ -269,48 +240,9 @@ private theorem exists_mem_Ico_prod_Ioo_apply_eq (h01 : Icc (0 : ℝ) 1 ⊆ J)
   refine ⟨p + (((-⌊p.1⌋ : ℤ) : ℝ), 0), ⟨?_, by simpa using hp⟩, ?_, ?_⟩
   · simp only [Prod.fst_add, Int.cast_neg, ← sub_eq_add_neg, Int.self_sub_floor]
     exact ⟨Int.fract_nonneg _, Int.fract_lt_one _⟩
-  · rw [apply_add_intCast hdeck _ (h01 (Ioo_subset_Icc_self hp)), hfix]
+  · rw [apply_add_intCast_of_apply_add_on_band hdeck _ (h01 (Ioo_subset_Icc_self hp)), hfix]
   · refine Prod.ext ?_ (by simp)
     exact QuotientAddGroup.mk_add_of_mem _ (AddSubgroup.mem_zmultiples_iff.2 ⟨-⌊p.1⌋, by simp⟩)
-
-/-- In `ZMod (2 K)`, the successor of an element with odd value has even value: the parities of
-the twist chain alternate cyclically. -/
-private theorem not_odd_val_add_one (hK : 0 < K) (k : ZMod (2 * K)) (hk : Odd k.val) :
-    ¬Odd (k + 1).val := by
-  have : NeZero (2 * K) := ⟨by omega⟩
-  have : Fact (1 < 2 * K) := ⟨by omega⟩
-  rw [ZMod.val_add, ZMod.val_one]
-  rcases (show k.val + 1 < 2 * K ∨ k.val + 1 = 2 * K by have := k.val_lt; omega) with h | h
-  · rw [Nat.mod_eq_of_lt h]
-    exact fun h' ↦ Nat.odd_add_one.1 h' hk
-  · rw [h, Nat.mod_self]
-    simp
-
-/-- If the factors `N_j` have `∂ₓ X > 0` on the strip, the first component of every factor of the
-twist chain is strictly increasing in the position along each line of the strip. -/
-private theorem strictMono_stripTwistChain
-    (hposx : ∀ j < K, ∀ q ∈ univ ×ˢ Icc (0 : ℝ) 1,
-      0 < (fderiv ℝ (stripTwistChain φ 1 K (2 * j)) q (1, 0)).1) :
-    ∀ k < 2 * K, ∀ t ∈ Icc (0 : ℝ) 1, StrictMono fun x ↦ (stripTwistChain φ 1 K k (x, t)).1 := by
-  intro k hk t ht
-  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · refine strictMono_of_deriv_pos fun x ↦ ?_
-    have hpx := hposx j (by omega) (x, t) ⟨mem_univ _, ht⟩
-    have hd : DifferentiableAt ℝ (stripTwistChain φ 1 K (2 * j)) (x, t) :=
-      differentiableAt_of_fderiv_ne_zero fun h ↦ hpx.ne' (by rw [h]; simp)
-    rw [(hasDerivAt_fst_slice_left hd).deriv]
-    exact hpx
-  · simp only [stripTwistChain_two_mul_add_one, stripShear_apply]
-    exact fun a b hab ↦ by simpa using hab
-
-/-- Every factor of the twist chain of a path of homeomorphisms is injective. -/
-private theorem injective_stripTwistChain {c : ℝ} (k : ℕ) :
-    Injective (stripTwistChain φ c K k) := by
-  obtain ⟨j, rfl | rfl⟩ := Nat.even_or_odd' k
-  · rw [stripTwistChain_two_mul]
-    exact (stripShear c).symm.injective.comp ((φ _).injective.comp (φ _).symm.injective)
-  · rw [stripTwistChain_two_mul_add_one]
-    exact (stripShear c).injective
 
 /-- **Two periodic chains of the twist chain.** Suppose the factors `N_j` of the twist chain of an
 area-preserving isotopy from the identity are `C³`, commute with the deck translation and twist
@@ -358,10 +290,10 @@ private theorem exists_periodic_stripTwistChain
     obtain ⟨j, rfl⟩ := (Nat.not_odd_iff_even.1 hkP).two_dvd
     exact (hband j (by omega) q hq).2.2
   have hPP (k : ZMod (2 * K)) (hk : k.val ∈ {k | Odd k}) : (k + 1).val ∉ {k | Odd k} :=
-    not_odd_val_add_one hK k hk
+    Nat.not_odd_iff_even.2 (ZMod.even_val_add_one_of_odd_val (even_two_mul K) hk)
   refine exists_periodic_prodMap_coe_ne_and_snd_mem_Ioo_of_det_eq_one hJ' hJ'c h01' hF hdk
     (fun k hk q hq ↦ det_fderiv_stripTwistChain hS hdet hk ⟨mem_univ _, hq⟩) hpos hneg hPP
-    (strictMono_stripTwistChain hposx)
+    (fun _ hk _ ht ↦ strictMono_stripTwistChain hposx hk ht)
     (fun k hk p hp ↦ (stripTwistChain_mem_strip hS hk ⟨mem_univ _, hp⟩).2)
     (fun k _ ↦ (injective_stripTwistChain k).injOn)
     (fun k hk x ↦ stripTwistChain_apply_snd hline hk (by simp) x)
@@ -395,34 +327,13 @@ theorem exists_ne_fixedPoints_of_isotopy (hJ : IsOpen J) (h01 : Icc (0 : ℝ) 1 
     (hlt₀ : ∀ x, (φ 1 (x, 0)).1 < x) (hlt₁ : ∀ x, x < (φ 1 (x, 1)).1) :
     ∃ p ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1, ∃ q ∈ Ico (0 : ℝ) 1 ×ˢ Ioo (0 : ℝ) 1,
       p ≠ q ∧ φ 1 p = p ∧ φ 1 q = q := by
-  -- The hypotheses of the twist factorization.
-  have hunit (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (p : ℝ × ℝ) (hp : p ∈ Icc (0 : ℝ) 1 ×ˢ Icc 0 1) :
-      IsUnit (fderiv ℝ (φ t) p) := by
-    have hne : (fderiv ℝ (φ t) p).det ≠ 0 := by
-      rw [hdet t ht p ⟨mem_univ _, hp.2⟩]
-      exact one_ne_zero
-    exact ⟨((fderiv ℝ (φ t) p).toContinuousLinearEquivOfDetNeZero hne).toUnit,
-      (fderiv ℝ (φ t) p).coe_toContinuousLinearEquivOfDetNeZero hne⟩
+  -- The derivative signs of the factors `N_j` on the strip.
   have hper (t : ℝ) (ht : t ∈ Icc (0 : ℝ) 1) (p : ℝ × ℝ) (hp : p.2 ∈ Icc (0 : ℝ) 1) :
       fderiv ℝ (φ t) (p + (1, 0)) = fderiv ℝ (φ t) p :=
     fderiv_add_eq_of_eventually_apply_add_eq_add (eventually_of_mem
       ((hJ.preimage continuous_snd).mem_nhds (h01 hp)) fun r hr ↦ hdeck t ht r hr)
-  obtain ⟨K, hK, hsign⟩ :=
-    exists_pos_forall_lt_fderiv_stripShear_symm_comp_div_apply_fst_pos_and_neg
-      (h := fun t ↦ φ t) hD hunit hper one_pos
-  -- The derivative signs of the factors `N_j` on the strip.
-  have hsignN (j : ℕ) (hj : j < K) (q : ℝ × ℝ) (hq : q ∈ univ ×ˢ Icc (0 : ℝ) 1) :
-      0 < (fderiv ℝ (stripTwistChain φ 1 K (2 * j)) q (1, 0)).1 ∧
-        (fderiv ℝ (stripTwistChain φ 1 K (2 * j)) q (0, 1)).1 < 0 := by
-    obtain ⟨hs, ht⟩ := div_mem_Icc_of_lt hj
-    have hp : (φ (j / K)).symm q ∈ univ ×ˢ Icc (0 : ℝ) 1 := by
-      rwa [← mem_preimage, Homeomorph.preimage_symm, hS _ hs]
-    have hH : DifferentiableAt ℝ (φ ((j + 1) / K) ∘ (φ (j / K)).symm) q :=
-      ((hφ _ ht _ (h01 hp.2)).comp q (hφs _ hs q (h01 hq.2))).differentiableAt (by norm_num)
-    have h := hsign j hj _ hp.2 (φ ((j + 1) / K) ∘ (φ (j / K)).symm)
-      (by rwa [Homeomorph.apply_symm_apply]) (Eventually.of_forall fun r ↦ by simp)
-    rw [Homeomorph.apply_symm_apply] at h
-    rwa [stripTwistChain_two_mul]
+  obtain ⟨K, hK, hsignN⟩ := exists_pos_forall_fderiv_stripTwistChain_two_mul_apply_fst_pos_and_neg
+    hS (fun t ht p hp ↦ by simp [hdet t ht p hp]) hD hper one_pos
   obtain ⟨J', hJ', hJ'c, h01', hband⟩ := exists_band_stripTwistChain hJ hφ hφs hdeck hS h01
     fun j hj q hq ↦ (hsignN j hj q hq).2
   obtain ⟨z, z', hz, hz', hz0, hz0', hne⟩ := exists_periodic_stripTwistChain hS hline hdet h0
