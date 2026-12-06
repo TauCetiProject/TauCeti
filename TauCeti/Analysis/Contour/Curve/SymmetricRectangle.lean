@@ -29,10 +29,6 @@ open scoped Interval
 
 namespace Complex
 
-private theorem integral_starRingEnd (f : ℝ → ℂ) (a b : ℝ) :
-    (∫ x in a..b, conj (f x)) = conj (∫ x in a..b, f x) := by
-  simp only [intervalIntegral, map_sub, integral_conj]
-
 private theorem mem_frontier_horizontal {a b T x : ℝ} (hx : x ∈ [[a, b]]) :
     (x + T * I : ℂ) ∈ frontier (Rectangle (a : ℂ) (b + T * I)) := by
   rw [frontier_rectangle]
@@ -65,7 +61,7 @@ private theorem integral_bottom_eq_zero {f : ℂ → ℂ} {a b : ℝ}
     (fun x : ℝ ↦ f (x : ℂ)) (a + b)
   rw [show a + b - b = a by ring, show a + b - a = b by ring] at hchange
   have hanti : (∫ x in a..b, f ((a + b - x : ℝ) : ℂ)) = -conj (∫ x in a..b, f (x : ℂ)) := by
-    rw [← integral_starRingEnd, ← intervalIntegral.integral_neg]
+    rw [← intervalIntegral.intervalIntegral_conj, ← intervalIntegral.integral_neg]
     exact intervalIntegral.integral_congr hreflect
   rw [conj_eq_iff_im.mpr hreal] at hanti
   exact self_eq_neg.mp (hchange.symm.trans hanti)
@@ -73,7 +69,7 @@ private theorem integral_bottom_eq_zero {f : ℂ → ℂ} {a b : ℝ}
 private theorem integral_left_eq_neg_conj_right {f : ℂ → ℂ} {a b T : ℝ}
     (hreflect : ∀ y ∈ [[0, T]], f (a + y * I) = -conj (f (b + y * I))) :
     (∫ y in (0 : ℝ)..T, f (a + y * I)) = -conj (∫ y in (0 : ℝ)..T, f (b + y * I)) := by
-  rw [← integral_starRingEnd, ← intervalIntegral.integral_neg]
+  rw [← intervalIntegral.intervalIntegral_conj, ← intervalIntegral.integral_neg]
   exact intervalIntegral.integral_congr hreflect
 
 private theorem integral_top_left_eq_neg_conj_right {f : ℂ → ℂ} {a b T : ℝ}
@@ -84,7 +80,7 @@ private theorem integral_top_left_eq_neg_conj_right {f : ℂ → ℂ} {a b T : �
   have hchange := intervalIntegral.integral_comp_sub_left (a := (a + b) / 2) (b := b)
     (fun x : ℝ ↦ f (x + T * I)) (a + b)
   rw [show a + b - b = a by ring, show a + b - (a + b) / 2 = (a + b) / 2 by ring] at hchange
-  rw [← hchange, ← integral_starRingEnd, ← intervalIntegral.integral_neg]
+  rw [← hchange, ← intervalIntegral.intervalIntegral_conj, ← intervalIntegral.integral_neg]
   exact intervalIntegral.integral_congr hreflect
 
 private theorem reflect_ofReal_add_mul_I (m x t : ℝ) :

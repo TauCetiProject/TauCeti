@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.Completion.RiemannZeta.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.Counting.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.RiemannVonMangoldt.Argument
 import TauCeti.Analysis.Contour.Curve.SymmetricRectangle
+import TauCeti.Analysis.Meromorphic.Order
 import TauCeti.NumberTheory.LFunctions.Zeros.Divisor
 import TauCeti.NumberTheory.LSeries.RiemannZeta.Basic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
@@ -37,30 +38,17 @@ open scoped Real Topology Interval
 
 namespace TauCeti.LFunctions
 
-private theorem analyticAt_zetaEntireCompletion (s : ℂ) :
-    AnalyticAt ℂ zetaEntireCompletion s :=
-  differentiable_zetaEntireCompletion.analyticAt s
-
-private theorem meromorphicOn_zetaEntireCompletion : MeromorphicOn zetaEntireCompletion univ :=
-  fun s _ ↦ (analyticAt_zetaEntireCompletion s).meromorphicAt
-
 /-- The entire completion vanishes exactly at the zeta zeros of positive real part. -/
 theorem zetaEntireCompletion_eq_zero_iff {s : ℂ} :
     zetaEntireCompletion s = 0 ↔ riemannZeta s = 0 ∧ 0 < s.re := by
-  have hiff (hs : s.re ∈ Ioo (0 : ℝ) 1) :
-      zetaEntireCompletion s = 0 ↔ riemannZeta s = 0 := by
-    have h0 : s ≠ 0 := by rintro rfl; simpa using hs.1
-    have h1 : s ≠ 1 := by rintro rfl; simpa using hs.2
-    rw [zetaEntireCompletion_eq_mul h0 h1, riemannZeta_def_of_ne_zero h0]
-    simp only [mul_eq_zero, h0, sub_ne_zero.mpr h1, false_or, div_eq_zero_iff,
-      Gammaℝ_ne_zero_of_re_pos hs.1, or_false]
-  constructor
-  · intro hs
-    have hr := re_mem_Ioo_of_zetaEntireCompletion_eq_zero hs
-    exact ⟨(hiff hr).mp hs, hr.1⟩
-  · rintro ⟨hz, hr⟩
-    have hre : s.re < 1 := lt_of_not_ge fun h ↦ riemannZeta_ne_zero_of_one_le_re h hz
-    exact (hiff ⟨hr, hre⟩).mpr hz
+  have ha : AnalyticOnNhd ℂ zetaEntireCompletion univ :=
+    fun z _ ↦ differentiable_zetaEntireCompletion.analyticAt z
+  have htop := ha.meromorphicOrderAt_ne_top_of_exists_ne_zero isConnected_univ
+    ⟨0, mem_univ 0, by simp⟩ (mem_univ s)
+  rw [← ha.meromorphicOn.zero_lt_divisor_iff_of_analyticAt (ha s (mem_univ s)) (mem_univ s) htop,
+    zero_lt_divisor_zetaEntireCompletion_iff, zero_lt_divisor_completedRiemannZeta_iff_mem_Ioo]
+  exact and_congr_right fun hz ↦
+    ⟨fun h ↦ h.1, fun h ↦ ⟨h, lt_of_not_ge fun h₁ ↦ riemannZeta_ne_zero_of_one_le_re h₁ hz⟩⟩
 
 /-- The entire completion of the Riemann zeta function does not vanish on the real axis. -/
 theorem zetaEntireCompletion_ofReal_ne_zero (x : ℝ) : zetaEntireCompletion x ≠ 0 := by
@@ -135,18 +123,14 @@ theorem zeroCount_zetaEntireCompletion_counting_rectangle {T : ℝ} (hT : 0 ≤ 
       (by linarith [hs.1.2] : s.re ≤ 2)) (And.intro hs.2.1.le hs.2.2)
   have hzero : ∀ s ∈ R, 0 < MeromorphicOn.divisor zetaEntireCompletion univ s → s ∈ S := by
     intro s hs hd
-    have hz : zetaEntireCompletion s = 0 := by
-      by_contra hn
-      rw [meromorphicOn_zetaEntireCompletion.divisor_eq_analyticOrderNatAt
-        (analyticAt_zetaEntireCompletion s) (mem_univ s), analyticOrderNatAt,
-        (analyticAt_zetaEntireCompletion s).analyticOrderAt_eq_zero.mpr hn] at hd
-      simp at hd
-    have hconf := re_mem_Ioo_of_zetaEntireCompletion_eq_zero hz
+    obtain ⟨hζ, hconf⟩ := zero_lt_divisor_completedRiemannZeta_iff_mem_Ioo.mp
+      (zero_lt_divisor_zetaEntireCompletion_iff.mp hd)
     have hsim : 0 ≤ s.im ∧ s.im ≤ T := by
       simpa using ((mem_rectangle_iff hre him).mp hs).2
     have hsp : 0 < s.im := hsim.1.lt_of_ne (by
       intro he
-      exact zetaEntireCompletion_ne_zero_of_im_eq_zero he.symm hz)
+      exact zetaEntireCompletion_ne_zero_of_im_eq_zero he.symm
+        (zetaEntireCompletion_eq_zero_iff.mpr ⟨hζ, hconf.1⟩))
     exact ⟨⟨hconf.1.le, hconf.2.le⟩, ⟨hsp, hsim.2⟩⟩
   rw [AnalyticLFunctionData.zeroCountingFunction_def]
   change zeroCount zetaEntireCompletion univ R = zeroCount riemannZetaData.completed univ S
@@ -161,11 +145,15 @@ theorem integral_logDeriv_zetaEntireCompletion_counting_rectangle {T : ℝ} (hT 
     (∫ t in (0 : ℝ)..4, deriv (rectBoundary (-1 : ℂ) (2 + T * I)) t •
       logDeriv zetaEntireCompletion (rectBoundary (-1 : ℂ) (2 + T * I) t)) =
       2 * π * I * (riemannZetaData.zeroCountingFunction T : ℂ) := by
+  have hmero : MeromorphicOn zetaEntireCompletion univ := by
+    simpa only [riemannZetaData_entireCompletion] using
+      riemannZetaData_hasMeromorphicContinuation.meromorphicOn_entireCompletion
   rw [Contour.argumentPrinciple_rectBoundary_zeroCount (by norm_num) (by simpa using hT)
-    (subset_univ _) meromorphicOn_zetaEntireCompletion ?_ ?_,
+    (subset_univ _) hmero ?_ ?_,
     zeroCount_zetaEntireCompletion_counting_rectangle hT]
   · intro z hz
-    exact (analyticAt_zetaEntireCompletion z).meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mpr
+    have ha := differentiable_zetaEntireCompletion.analyticAt z
+    exact ha.meromorphicNFAt.meromorphicOrderAt_eq_zero_iff.mpr
       (zetaEntireCompletion_ne_zero_on_counting_frontier havoid z hz)
   · intro z _
     simpa only [riemannZetaData_entireCompletion] using
@@ -175,7 +163,7 @@ private theorem continuousOn_logDeriv_zetaEntireCompletion_frontier {T : ℝ}
     (hT : ∀ σ ∈ Ico (1 / 2 : ℝ) 1, riemannZeta (σ + T * I) ≠ 0) :
     ContinuousOn (logDeriv zetaEntireCompletion) (frontier (Rectangle (-1 : ℂ) (2 + T * I))) := by
   intro z hz
-  exact ((analyticAt_zetaEntireCompletion z).logDeriv
+  exact ((differentiable_zetaEntireCompletion.analyticAt z).logDeriv
     (zetaEntireCompletion_ne_zero_on_counting_frontier hT z hz)).continuousAt.continuousWithinAt
 
 private theorem integral_zetaSPath_first_edge (T : ℝ) (f : ℂ → ℂ) :
@@ -276,7 +264,7 @@ theorem pi_mul_zeroCountingFunction_eq_im_integral_logDeriv_zetaEntireCompletion
       continuousOn_logDeriv_zetaEntireCompletion_frontier havoid)
     (by
       apply conj_eq_iff_im.mp
-      simp only [intervalIntegral, map_sub, ← integral_conj, ← logDeriv_zetaEntireCompletion_conj,
+      simp only [← intervalIntegral.intervalIntegral_conj, ← logDeriv_zetaEntireCompletion_conj,
         conj_ofReal]) (by
       intro z _
       norm_num
