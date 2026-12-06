@@ -145,8 +145,11 @@ private theorem mem_range_awayLift_iff {p : ℕ} (hp : p ≠ 0) {x : E} :
     ⟨⟨_, k, rfl⟩, ⟨_, hk⟩, by simp [zsmul_eq_mul]⟩⟩
   rintro ⟨⟨_, k, rfl⟩, a, ha⟩
   refine ⟨k, ?_⟩
-  convert a.property using 1
-  simpa [zsmul_eq_mul] using ha.symm
+  simp only [AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId, Subalgebra.algebraMap_apply,
+    algebraMap_int_eq, map_natCast, SubmonoidClass.coe_pow, SubringClass.coe_natCast] at ha
+  have hx : (p ^ k : ℤ) • x = a := by
+    rw [zsmul_eq_mul, ha, Int.cast_pow, Int.cast_natCast]
+  exact hx ▸ a.property
 
 /-- **Maximality at `p` inside a `ℚ`-algebra.** Let `Λ` be a subring of a commutative `ℚ`-algebra
 `E`, finitely generated as an abelian group, and `p ≠ 0`. Then `Λ` is maximal at `p` exactly when
@@ -168,8 +171,7 @@ theorem isMaximalAt_iff_forall_isIntegral [Module.Finite ℤ Λ] {p : ℕ} (hp :
     obtain ⟨k, hk⟩ := (mem_range_awayLift_iff hp).1 ⟨z, rfl⟩
     have hmem := h _ (isIntegral_trans _ (hz.map (awayLift (Λ := Λ) hp))) k hk
     refine Algebra.mem_bot.2 ⟨⟨_, hmem⟩, awayLift_injective hp ?_⟩
-    rw [AlgHom.commutes]
-    rfl
+    rw [AlgHom.commutes, Subalgebra.algebraMap_apply]
 
 /-- **Local–global principle for maximal orders.** A `ℤ`-order in a commutative `ℚ`-algebra is a
 maximal order exactly when it is maximal at every prime. -/

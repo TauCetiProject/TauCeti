@@ -10,7 +10,9 @@ public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Polynomial.Eisenstein.Basic
 public import TauCeti.RingTheory.Localization.Away.Basic
 -- The statements only need the public imports above.
+import Mathlib.RingTheory.Localization.AsSubring
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Integrally closed algebras and subrings
@@ -248,21 +250,10 @@ closed and `M` consists of nonzerodivisors, then `R` is integrally closed in its
 `M`. -/
 theorem of_isLocalization_of_le_nonZeroDivisors [IsIntegrallyClosed R]
     {M : Submonoid R} (hM : M ≤ nonZeroDivisors R) [IsLocalization M A] :
-    IsIntegrallyClosedIn R A := by
-  have hM' : M ≤ (nonZeroDivisors R).comap (RingHom.id R) := hM
-  let f : A →+* FractionRing R := IsLocalization.map (FractionRing R) (RingHom.id R) hM'
-  have hf (r : R) : f (algebraMap R A r) = algebraMap R (FractionRing R) r :=
-    IsLocalization.map_eq hM' r
-  refine isIntegrallyClosedIn_iff.mpr ⟨IsLocalization.injective A hM, fun {z} hz ↦ ?_⟩
-  obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp
-    (hz.map_of_comp_eq (RingHom.id R) f (RingHom.ext fun r ↦ (hf r).symm))
-  obtain ⟨⟨a, m⟩, hzm⟩ := IsLocalization.surj M z
-  dsimp only at hzm
-  -- `y m = a` holds in the fraction field, hence in `R`, hence `y = z` in `A`
-  have hym : y * m = a := IsFractionRing.injective R (FractionRing R) <| by
-    rw [map_mul, hy, ← hf, ← hf, ← map_mul, hzm]
-  refine ⟨y, (IsLocalization.map_units A m).mul_right_cancel ?_⟩
-  rw [hzm, ← map_mul, hym]
+    IsIntegrallyClosedIn R A :=
+  (Localization.mapToFractionRing (FractionRing R) M A hM).isIntegrallyClosedIn
+    (IsLocalization.lift_injective_of_injective _ (IsFractionRing.injective R (FractionRing R)))
+    ‹IsIntegrallyClosed R›
 
 end IsIntegrallyClosedIn
 
