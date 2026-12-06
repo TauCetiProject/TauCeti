@@ -9,7 +9,6 @@ public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
 public import TauCeti.Geometry.Symplectic.Manifold.SymplecticMap
 import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
-import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
