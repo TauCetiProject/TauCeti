@@ -308,6 +308,13 @@ theorem diracOperator_unitSectionConnection_self_eq_zero
 
 /-! ### The projected Dirac equation on a manifold -/
 
+section ProjectedDirac
+
+/-! The projected Dirac equation uses only first derivatives, so it holds on a `C¹` manifold. -/
+
+omit [IsManifold I 2 M]
+variable [IsManifold I 1 M]
+
 omit [FiniteDimensional ℝ E] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I 1 F V] in
@@ -464,6 +471,8 @@ theorem norm_le_sqrt_sum_norm_sq_of_diracOperator_add_eq_zero
   simp only [OrthonormalBasis.map_apply, κ.norm_map, ← hκc, ← map_sum,
     ← CovariantDerivative.diracOperator_eq_sum] at hy
   linarith
+
+end ProjectedDirac
 
 include hQ hkl h₀ h₂ he in
 /-- **On an almost Kähler manifold `|∂bar_b α| ≤ |∇β|`.** Under the hypotheses of
