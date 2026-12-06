@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Derivative
@@ -186,5 +187,23 @@ theorem mul_eval₂_divX_pow (f : R →+* S) (p : R[X]) (a : ℕ) (y : S) :
   rw [mul_eval₂_divX, eval₂_pow, ← map_pow, ← constantCoeff_apply, map_pow, constantCoeff_apply]
 
 end Eval₂
+
+section Aeval
+
+variable {A : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+
+/-- Evaluating `p` at `y` splits into `y` times the value of `p.divX` plus the constant term. -/
+theorem aeval_eq_mul_aeval_divX_add (p : R[X]) (y : A) :
+    aeval y p = y * aeval y p.divX + algebraMap R A (p.coeff 0) := by
+  conv_lhs => rw [← p.X_mul_divX_add]
+  simp only [map_add, map_mul, aeval_X, aeval_C]
+
+/-- Evaluating `p` at `y` splits into the value of `p.divX` times `y` plus the constant term. -/
+theorem aeval_eq_aeval_divX_mul_add (p : R[X]) (y : A) :
+    aeval y p = aeval y p.divX * y + algebraMap R A (p.coeff 0) := by
+  conv_lhs => rw [← p.divX_mul_X_add]
+  simp only [map_add, map_mul, aeval_X, aeval_C]
+
+end Aeval
 
 end Polynomial
