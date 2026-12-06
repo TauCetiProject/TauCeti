@@ -7,7 +7,6 @@ module
 
 public import TauCeti.GroupTheory.Coxeter.Reye.ParabolicLongest
 public import TauCeti.GroupTheory.Coxeter.Reye.RadicalFixing
-import Mathlib.Algebra.Field.ZMod
 
 /-!
 # The image of the T246 reflection group modulo two contains every shear
@@ -108,10 +107,12 @@ private theorem shearForms_ne_bot : shearForms ≠ ⊥ := by
     rw [range_reyeShear, ← Subgroup.mem_comap, MonoidHom.comap_ker, ← reyeSymplecticAction_def]
     exact reyeLongestE7'_mul_simple_mem_ker_reyeSymplecticAction
   obtain ⟨ℓ, hℓ⟩ := hG
-  refine (Submodule.ne_bot_iff _).mpr ⟨ℓ.toAdd, mem_shearForms_iff.mpr ⟨_, hℓ.symm⟩, fun h ↦ ?_⟩
+  refine (Submodule.ne_bot_iff _).mpr
+    ⟨ℓ.toAdd, mem_shearForms_iff.mpr (by rw [ofAdd_toAdd]; exact ⟨_, hℓ.symm⟩), fun h ↦ ?_⟩
+  rw [toAdd_eq_zero] at h
+  rw [h, map_one] at hℓ
   apply reyeReductionAction_reyeLongestE7'_mul_simple_ne_one
-  rw [← coe_reyeRadicalFixingAction, ← hℓ, ← ofAdd_toAdd ℓ, h, ofAdd_zero, map_one,
-    OneMemClass.coe_one]
+  simp [← coe_reyeRadicalFixingAction, ← hℓ]
 
 /-- **Every shear is the action of an element of the T246 Coxeter group**: the image of `W` in the
 isometries of `reyeQuadratic` fixing the polar radical pointwise contains the whole kernel of the

@@ -141,6 +141,9 @@ def graph : SimpleGraph B where
 @[simp]
 theorem graph_adj {i j : B} : M.graph.Adj i j ↔ i ≠ j ∧ M i j ≠ 2 := Iff.rfl
 
+instance [DecidableEq B] : DecidableRel M.graph.Adj := fun _ _ ↦
+  decidable_of_iff' _ M.graph_adj
+
 /-- A bijection `e : B ≃ B'` of index types carrying the Coxeter matrix `M` to `M'`,
 `M' (e i) (e i') = M i i'`, is an isomorphism of Coxeter graphs. For `M' = M`, this is the graph
 automorphism underlying a diagram automorphism of `M`. -/
