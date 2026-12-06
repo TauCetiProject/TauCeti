@@ -21,10 +21,10 @@ commutes with `ψ`.
 
 When `s ∘ ψ` fixes `E` pointwise and preserves `D`, restricting it via `Submodule.restrictTensorMap`
 gives Fontaine's `E`-linear operator `Representation.weilDeligneOp` on `D`, whose unique `B`-linear
-extension (via `Submodule.liftBaseChangeEnd`) is characterized by agreement with
-`(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`. For a Frobenius endomorphism `φ : B →ₐ[F] B` commuting with a group
-`W` equipped with an arithmetic degree `deg : W →* Multiplicative ℤ` — without assuming `φ` is
-invertible on `B` (as in `B_max` and `B_cris`) — once `φ ⊗ 1` restricts to a unit
+extension (via `IsBaseChange.endAlgHom` along `h : IsBaseChange B D.subtype`) is characterized by
+agreement with `(s ⊗ ρ s) ∘ (ψ ⊗ 1)` on `D`. For a Frobenius endomorphism `φ : B →ₐ[F] B` commuting
+with a group `W` equipped with an arithmetic degree `deg : W →* Multiplicative ℤ` — without assuming
+`φ` is invertible on `B` (as in `B_max` and `B_cris`) — once `φ ⊗ 1` restricts to a unit
 `φD : (Module.End ℕ D)ˣ` (an invertible additive endomorphism of `D`) and `W` preserves `D`,
 Fontaine's recipe `w ↦ w̄ ∘ φD ^ (-deg w)` assembles into an `E`-linear representation
 `Representation.weilDeligneRep` of `W` on `D`, agreeing with `weilDeligneOp` on every Weil pair
