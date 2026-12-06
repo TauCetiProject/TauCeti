@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Adjoint
-import TauCeti.NumberTheory.NumberField.CMField.UnitaryCongruence
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # CM-field unitary invariance of the Weyl Gram pairing
@@ -55,34 +55,40 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_of_isCMField {N :
     {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT N (μ τ))] (e : Φ → ℤ)
     (σ : Φ → (E →+* ℂ)) {γ : GL (Fin N) E} (hγ : γ.valᴴ * γ.val = 1)
     (u v : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
-    let ρ := kroneckerPi (fun τ ↦
-      (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (σ τ) γ) : Matrix _ _ ℂ))
-    let G := kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ))
-    star (ρ *ᵥ u) ⬝ᵥ (G *ᵥ (ρ *ᵥ v)) = star u ⬝ᵥ (G *ᵥ v) := by
+    star (kroneckerPi (fun τ ↦
+          (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (σ τ) γ) : Matrix _ _ ℂ)) *ᵥ u) ⬝ᵥ
+        (kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ)) *ᵥ
+          (kroneckerPi (fun τ ↦
+            (schurRep (μ τ) (e τ) (GeneralLinearGroup.map (σ τ) γ) : Matrix _ _ ℂ)) *ᵥ v)) =
+      star u ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ)) *ᵥ v) := by
   let uCm (τ : Φ) : unitaryGroup (Fin N) ℂ :=
     ⟨γ.val.map (σ τ), IsCMField.map_mem_unitaryGroup hγ (σ τ)⟩
   have hunit (τ : Φ) : Unitary.toUnits (uCm τ) = GeneralLinearGroup.map (σ τ) γ := by
     ext i j
-    simp [uCm, Unitary.val_toUnits_apply, GeneralLinearGroup.map]
+    simp [uCm, Unitary.val_toUnits_apply]
   simpa only [hunit] using
     star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep (R := ℂ) e uCm u v
 
-/-- **Coordinate-endomorphism invariance:** for a CM field `E`, embeddings
-`ι : Φ → (E →+* ℂ)`, `γ : GL (Fin N) E` with `γᴴ * γ = 1` acting via `ι τ ∘ complexConj E`,
-and any ring endomorphism `σ : ℂ →+* ℂ` applied to coordinates,
+/-- **Coordinate-endomorphism invariance:** for a CM field `E`, embeddings `ι : Φ → (E →+* ℂ)`,
+`γ : GL (Fin N) E` with `γᴴ * γ = 1` acting via `ι τ ∘ complexConj E`, and any ring endomorphism
+`σ : ℂ →+* ℂ` applied to coordinates,
 `⟨σ ∘ (γ · u), σ ∘ (γ · v)⟩_G = ⟨σ ∘ u, σ ∘ v⟩_G`. -/
 theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_comp_schurRep_of_isCMField {N : ℕ}
     {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT N (μ τ))] (e : Φ → ℤ)
     (ι : Φ → (E →+* ℂ)) {γ : GL (Fin N) E} (hγ : γ.valᴴ * γ.val = 1)
     (σ : ℂ →+* ℂ) (u v : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
-    let ρ := kroneckerPi (fun τ ↦
-      (schurRep (μ τ) (e τ)
-        (GeneralLinearGroup.map ((ι τ).comp (IsCMField.complexConj E : E →+* E)) γ) :
-        Matrix _ _ ℂ))
-    let G := kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ))
-    star (σ ∘ (ρ *ᵥ u)) ⬝ᵥ (G *ᵥ (σ ∘ (ρ *ᵥ v))) =
-      star (σ ∘ u) ⬝ᵥ (G *ᵥ (σ ∘ v)) := by
-  intro ρ G
+    star (σ ∘ (kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ)
+          (GeneralLinearGroup.map ((ι τ).comp (IsCMField.complexConj E : E →+* E)) γ) :
+          Matrix _ _ ℂ)) *ᵥ u)) ⬝ᵥ
+        (kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ)) *ᵥ
+          (σ ∘ (kroneckerPi (fun τ ↦ (schurRep (μ τ) (e τ)
+            (GeneralLinearGroup.map ((ι τ).comp (IsCMField.complexConj E : E →+* E)) γ) :
+            Matrix _ _ ℂ)) *ᵥ v))) =
+      star (σ ∘ u) ⬝ᵥ (kroneckerPi (fun τ ↦ gramMatrix ℂ N (μ τ)) *ᵥ (σ ∘ v)) := by
+  let ρ := kroneckerPi fun τ ↦
+    (schurRep (μ τ) (e τ)
+      (GeneralLinearGroup.map ((ι τ).comp (IsCMField.complexConj E : E →+* E)) γ) :
+      Matrix (BoundedSSYT N (μ τ)) (BoundedSSYT N (μ τ)) ℂ)
   have hmap (w : (∀ τ, BoundedSSYT N (μ τ)) → ℂ) :
       σ ∘ (ρ *ᵥ w) = ρ.map σ *ᵥ (σ ∘ w) :=
     funext (RingHom.map_mulVec σ ρ w)
@@ -92,7 +98,8 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_comp_schurRep_of_isCMField
         Matrix _ _ ℂ)) := by
     rw [map_kroneckerPi]
     congr 1; funext τ
-    simp only [schurRep_map, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
+    simp only [← schurRep_map, GeneralLinearGroup.map_comp, MonoidHom.comp_apply]
+  dsimp only [ρ] at hmap hρ
   rw [hmap u, hmap v, hρ]
   exact star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep_of_isCMField e
     (fun τ ↦ σ.comp ((ι τ).comp (IsCMField.complexConj E : E →+* E))) hγ

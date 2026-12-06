@@ -204,7 +204,7 @@ theorem conjTranspose_schurMatrix [StarRing R] (z : Matrix (Fin N') (Fin N) R) :
     (schurMatrix_map μ (starRingEnd R) z).symm
   have hstar : (starRingEnd R : R → R) = star := funext starRingEnd_apply
   rw [hstar] at h
-  rw [Matrix.conjTranspose, ← h, Matrix.transpose_map]
+  rw [← Matrix.transpose_transpose (schurMatrix μ z)ᴴ, Matrix.conjTranspose_transpose, h]
 
 /-- **The entries of a Schur matrix are integer polynomials in the entries of the matrix.** The
 Schur matrix of `z` is obtained from the Schur matrix of the generic `N' × N` matrix over
@@ -289,15 +289,20 @@ theorem coe_schurRep_apply [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (g : GL (F
 /-- Base change of `schurRep` along any ring homomorphism `φ : R →+* S`. -/
 theorem schurRep_map {S : Type*} [CommRing S] [DecidableEq (BoundedSSYT N μ)]
     (φ : R →+* S) (e : ℤ) (g : GL (Fin N) R) :
-    (schurRep μ e g).val.map φ = (schurRep μ e (GeneralLinearGroup.map φ g)).val := by
+    (schurRep μ e (GeneralLinearGroup.map φ g) : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) S) =
+      (schurRep μ e g : Matrix (BoundedSSYT N μ) (BoundedSSYT N μ) R).map φ := by
   rw [coe_schurRep_apply, coe_schurRep_apply, Matrix.map_smul' _ _ _ (map_mul φ),
     ← schurMatrix_map]
-  have hdet : φ ((GeneralLinearGroup.det g ^ e : Rˣ) : R) =
-      ((GeneralLinearGroup.det (GeneralLinearGroup.map φ g) ^ e : Sˣ) : S) := by
+  have hdet : ((GeneralLinearGroup.det (GeneralLinearGroup.map φ g) ^ e : Sˣ) : S) =
+      φ ((GeneralLinearGroup.det g ^ e : Rˣ) : R) := by
     rw [GeneralLinearGroup.map_det]
-    exact congrArg Units.val ((Units.map φ.toMonoidHom).map_zpow (GeneralLinearGroup.det g) e)
-  rw [hdet]
-  simp [GeneralLinearGroup.map]
+    exact (congrArg Units.val
+      ((Units.map φ.toMonoidHom).map_zpow (GeneralLinearGroup.det g) e)).symm
+  have hg : (GeneralLinearGroup.map φ g : Matrix (Fin N) (Fin N) S) =
+      (g : Matrix (Fin N) (Fin N) R).map φ := by
+    ext i j
+    simp only [GeneralLinearGroup.map_apply, Matrix.map_apply]
+  rw [hdet, hg]
 
 /-! ### Evaluation vectors -/
 
