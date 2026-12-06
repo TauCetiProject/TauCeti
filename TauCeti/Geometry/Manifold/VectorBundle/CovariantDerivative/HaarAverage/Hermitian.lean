@@ -38,11 +38,11 @@ Together with the existence of smooth metric connections
 (`CovariantDerivative.exists_contMDiffCovariantDerivative_isMetricCompatible`) and the
 complex-linear part of a connection (`CovariantDerivative.complexLinearPart`), this gives smooth
 invariant Hermitian connections
-(`TauCeti.LinearBundleAction.exists_contMDiffCovariantDerivative_isMetricCompatible_smul_section`):
-a smooth action of a compact Lie group on a smooth vector bundle, preserving a smooth fibre metric
-and an orthogonal complex structure `J`, preserves a smooth connection which is metric and for
-which `J` is parallel. Such connections are the input for an invariant connection Laplacian
-`1 + ∇*∇` on a Hermitian bundle with a compact group action.
+(`exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section`, in
+`TauCeti.LinearBundleAction`): a smooth action of a compact Lie group on a smooth vector bundle,
+preserving a smooth fibre metric and an orthogonal complex structure `J`, preserves a smooth
+connection which is metric and for which `J` is parallel. Such connections are the input for an
+invariant connection Laplacian `1 + ∇*∇` on a Hermitian bundle with a compact group action.
 
 ## The arguments
 
@@ -65,8 +65,8 @@ each `g • ∇ - ∇` commutes with `J`, since `g • ∇` and `∇` do, and so
 * `TauCeti.LinearBundleAction.mapCovariantDerivative_apply_comm`,
   `TauCeti.LinearBundleAction.averageCovariantDerivative_apply_comm`: moving and averaging preserve
   commutation with an endomorphism field commuting with the action.
-* `TauCeti.LinearBundleAction.exists_contMDiffCovariantDerivative_isMetricCompatible_smul_section`:
-  smooth invariant Hermitian connections exist.
+* `exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section`
+  (in `TauCeti.LinearBundleAction`): smooth invariant Hermitian connections exist.
 
 ## References
 
@@ -79,7 +79,7 @@ each `g • ∇ - ∇` commutes with `J`, since `g • ∇` and `∇` do, and so
 
 public section
 
-open Bundle MeasureTheory FiberBundle
+open Bundle MeasureTheory
 open scoped Manifold ContDiff
 
 noncomputable section
@@ -222,19 +222,12 @@ theorem isMetricCompatible_averageCovariantDerivative [IsContMDiffRiemannianBund
   have hΦ' := Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)
   refine (CovariantDerivative.isMetricCompatible_iff_inner_difference_add_inner_difference_eq_zero
     hcov).2 fun x X u w ↦ ?_
-  -- The difference of `∇^G` from `∇` is the integral of the differences of the `g • ∇`.
-  have hdiff (u : E x) : (Φ.averageCovariantDerivative hΦ cov μ).difference cov x u X =
-      ∫ g, (Φ.mapCovariantDerivative hΦ' g cov).difference cov x u X ∂μ := by
-    rw [CovariantDerivative.difference_apply_eq_extend, sub_apply,
-      Φ.averageCovariantDerivative_apply_eq_add, extend_apply_self]
-    abel
-  have hint (u : E x) :
-      Integrable (fun g ↦ (Φ.mapCovariantDerivative hΦ' g cov).difference cov x u X) μ :=
-    (Φ.continuous_mapCovariantDerivative_difference_apply hΦ cov x u
-      X).integrable_of_hasCompactSupport (.of_compactSpace _)
+  have hint := Φ.integrable_mapCovariantDerivative_difference_apply hΦ cov μ x (v := X)
   have := VectorBundle.finiteDimensional ℝ F E x
-  -- Each difference `g • ∇ - ∇` is skew-adjoint, and so is their integral.
-  rw [hdiff, hdiff, real_inner_comm w, ← integral_inner (hint u), ← integral_inner (hint w),
+  -- `∇^G - ∇` is the integral of the differences `g • ∇ - ∇`; each of them is skew-adjoint, and so
+  -- is their integral.
+  rw [Φ.averageCovariantDerivative_difference_apply, Φ.averageCovariantDerivative_difference_apply,
+    real_inner_comm w, ← integral_inner (hint u), ← integral_inner (hint w),
     ← integral_add ((hint u).const_inner w) ((hint w).const_inner u)]
   refine integral_eq_zero_of_ae (.of_forall fun g ↦ ?_)
   have h := (Φ.isMetricCompatible_mapCovariantDerivative hΦ' hiso hcov
@@ -273,8 +266,8 @@ theorem averageCovariantDerivative_apply_comm [IsFiniteMeasure μ] {J : ∀ x, E
   rw [Φ.averageCovariantDerivative_apply_eq_add, Φ.averageCovariantDerivative_apply_eq_add,
     hcov hσ, map_add]
   simp_rw [hdiff]
-  rw [(J y).integral_comp_comm ((Φ.continuous_mapCovariantDerivative_difference_apply hΦ cov y
-    (σ y) v).integrable_of_hasCompactSupport (.of_compactSpace _))]
+  rw [(J y).integral_comp_comm (Φ.integrable_mapCovariantDerivative_difference_apply hΦ cov μ y
+    (σ y) v)]
 
 end Average
 
@@ -286,7 +279,7 @@ commutes with the action. Then there is a smooth connection `∇` on `E` which i
 `J` is parallel, `∇ (J σ) = J ∇ σ` on sections differentiable at the point, and which is invariant
 under the action: `∇ (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y` for `σ` differentiable at
 `g⁻¹ • y`. It is the Haar average of the complex-linear part of any smooth metric connection. -/
-theorem exists_contMDiffCovariantDerivative_isMetricCompatible_smul_section
+theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section
     {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [FiniteDimensional ℝ EB]
     {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
     {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B] [T2Space B]
