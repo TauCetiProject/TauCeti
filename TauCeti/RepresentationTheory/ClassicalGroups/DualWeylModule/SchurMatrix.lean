@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Evaluation
-public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns
+public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.FullColumns.Basic
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Schur.Bialternant
