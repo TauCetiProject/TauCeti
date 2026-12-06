@@ -536,7 +536,7 @@ theorem normalizedTranslate_comm_of_exp_riemannForm_eq_one (b : V →L[ℂ] V) {
 
 /-- A linear map `T` that commutes with `D.normalizedTranslate b x` on `f` also commutes with
 `D.twistedTranslate x` on `f`. -/
-theorem twistedTranslate_comp_of_normalizedTranslate_comm (b : V →L[ℂ] V) (x : V)
+theorem twistedTranslate_comm_of_normalizedTranslate_comm (b : V →L[ℂ] V) (x : V)
     {T : (V → ℂ) →ₗ[ℂ] V → ℂ} {f : V → ℂ}
     (hcomm : T (D.normalizedTranslate b x f) = D.normalizedTranslate b x (T f)) :
     D.twistedTranslate x (T f) = T (D.twistedTranslate x f) := by

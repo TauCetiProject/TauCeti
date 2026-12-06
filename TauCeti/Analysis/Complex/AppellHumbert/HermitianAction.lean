@@ -99,7 +99,9 @@ convention `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, the canoni
   `TauCeti.IsHermitianAction.pullbackForm` is adapted from the private `isHermitianAction_pullForm`
   (file `src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean`) at the same commit (Apache 2.0,
   Copyright 2026 Anthropic, PBC), with `c ≠ 0` in a domain finite over `ℤ` replaced by the
-  injectivity of `F c`.
+  injectivity of `F c`. `TauCeti.IsHermitianAction.normalizedTranslate_comp_equiv` is adapted
+  from `New.ThetaTori.IsHermitianAction.normShift_comp_inverse_eq` in the same file and commit,
+  with an explicit equivalence `e : V ≃L[ℂ] V` representing `F (star c)`.
 * C. Birkenhake, H. Lange, *Complex Abelian Varieties*, 2nd ed., Grundlehren 302, Springer, 2004,
   Chapters 2 and 3 (factors of automorphy, canonical factors).
 -/

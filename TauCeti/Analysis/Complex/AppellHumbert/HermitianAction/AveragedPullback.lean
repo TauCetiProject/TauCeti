@@ -23,7 +23,7 @@ so Schur's lemma (`IsPositive.exists_eq_smul_one_of_commute`) forces it to act a
 
 ## Provenance
 
-Adapted from `New.ThetaTori.IsHermitianAction.normShift_comp_inverse_eq`, `averagedPullback`,
+Adapted from `New.ThetaTori.IsHermitianAction.averagedPullback`,
 `averagedPullback_mem_thetaSpace`, `averagedPullback_normShift_of_mem_dualLattice`, and
 `exists_averagedPullback_eq_smul` in `grh/src/Lib/Shimura/GoodReduction/MultiplicativeNorm.lean` of
 grh-lean (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
@@ -156,7 +156,7 @@ theorem exists_averagedPullback_eq_smul [FiniteDimensional ℂ V] [DiscreteTopol
   have hQ_comm (a : h.appellHumbertData.riemannForm.dualSubmodule L) :
       Commute (h.appellHumbertData.twistedTranslateEnd a) Q := by
     refine LinearMap.ext fun t ↦ Subtype.ext ?_
-    have htw := h.appellHumbertData.twistedTranslate_comp_of_normalizedTranslate_comm (F β) a
+    have htw := h.appellHumbertData.twistedTranslate_comm_of_normalizedTranslate_comm (F β) a
       (h.averagedPullback_normalizedTranslate_of_mem_dualSubmodule he a.property
         (hc_dual a a.property) (hstar_dual a a.property) t.property)
     simp only [mul_apply_eq_comp, Q, LinearMap.restrict_apply, coe_twistedTranslateEnd_apply]
