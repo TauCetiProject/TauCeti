@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.ConditionalExpectation.PullOut
 import Mathlib.Probability.Moments.Basic
 import TauCeti.Analysis.SpecialFunctions.Exp.QuadraticBound
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.Probability.Martingale.Difference.Series
 import TauCeti.Probability.Moments.IntegrableExpMul
 
 /-!
@@ -112,11 +113,6 @@ private theorem stronglyMeasurable_sum_condExp {n j : ℕ} (hnj : n ≤ j + 1) :
   Finset.stronglyMeasurable_fun_sum _ fun k hk ↦
     stronglyMeasurable_condExp.mono (ℱ.mono (by simp at hk; omega))
 
-/-- The sum `∑_{k < n} Y (k + 1)` of a strongly adapted sequence is `ℱ n`-measurable. -/
-private theorem stronglyMeasurable_sum_range (hY : StronglyAdapted ℱ Y) (n : ℕ) :
-    StronglyMeasurable[ℱ n] fun ω ↦ ∑ k ∈ range n, Y (k + 1) ω :=
-  Finset.stronglyMeasurable_fun_sum _ fun k hk ↦ (hY (k + 1)).mono (ℱ.mono (by simp at hk; omega))
-
 /-- The predictable quadratic variation is nonnegative almost surely. -/
 private theorem ae_nonneg_sum_condExp (n : ℕ) :
     ∀ᵐ ω ∂μ, 0 ≤ ∑ k ∈ range n, μ[fun ω' ↦ Y (k + 1) ω' ^ 2 | ℱ k] ω := by
@@ -185,8 +181,10 @@ theorem integral_exp_mul_sum_sub_le_one [IsProbabilityMeasure μ] (hY : Strongly
     simp only [hsplit] at hZW
     refine (TauCeti.MeasureTheory.integral_mul_le_of_condExp_le (K := 1) (ℱ.le n) ?_ hZ hW hZW
       ?_).trans (by rwa [one_mul])
-    · exact (continuous_exp.comp_stronglyMeasurable (((stronglyMeasurable_sum_range hY n).const_mul
-        t).sub ((stronglyMeasurable_sum_condExp (Nat.le_succ n)).const_mul c))).aestronglyMeasurable
+    · exact (continuous_exp.comp_stronglyMeasurable
+        (((TauCeti.MeasureTheory.stronglyMeasurable_sum_range_of_succ
+          (fun k ↦ hY (k + 1)) n).const_mul t).sub
+            ((stronglyMeasurable_sum_condExp (Nat.le_succ n)).const_mul c))).aestronglyMeasurable
     · filter_upwards [hpull, hcond] with ω h1 h2
       have h1' : μ[W | ℱ n] ω = exp (-(c * q ω)) * μ[fun ω ↦ exp (t * Y (n + 1) ω) | ℱ n] ω := by
         rw [hWeq]
