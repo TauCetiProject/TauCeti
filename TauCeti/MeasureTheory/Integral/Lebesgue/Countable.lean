@@ -10,6 +10,11 @@ public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
 # Limits of Lebesgue integrals on countable spaces
+
+On a countable space with measurable singletons, pointwise convergence to a function that
+eventually bounds the approximants from above gives convergence of their lower integrals.
+The limiting integral may be infinite, which allows the criterion to handle limits involving
+extended moments of discrete distributions.
 -/
 
 public section
@@ -38,7 +43,8 @@ theorem tendsto_lintegral_countable_of_eventually_le {α ι : Type*} [Countable 
       · rw [hg, zero_mul]
         refine tendsto_const_nhds.congr' ?_
         filter_upwards [hle] with i hi
-        rw [show f i k = 0 from nonpos_iff_eq_zero.mp (hg ▸ hi k), zero_mul]
+        have hf : f i k = 0 := nonpos_iff_eq_zero.mp (hg ▸ hi k)
+        rw [hf, zero_mul]
       · exact ENNReal.Tendsto.mul_const (ht k) (Or.inl hg)
     filter_upwards [hlim.eventually (lt_mem_nhds hs)] with i hi
     exact hi.trans_le (sum_le_tsum s)
