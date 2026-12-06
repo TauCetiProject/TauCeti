@@ -33,8 +33,8 @@ parametrices are used are chosen once, independently of the number `N` of terms,
 `N`. So
 `A^{-σ} - ∑ᵢ θᵢ Op(cᵢ) φᵢ` maps `L²(M, μ)` into every `H^{2 s}(M)`: `A^{-σ}` is patched from
 classical pseudodifferential operators of order `-2 σ` in the charts, whose principal symbols are
-the powers `q ^ (-σ)` of the principal symbol of `D` where `ψᵢ = 1`, modulo an operator gaining
-every order. This refines
+the powers `q ^ (-σ)` of the principal symbol of `D` where `ψᵢ = 1`, modulo an operator mapping
+`L²(M, μ)` into every `H^{2 s}(M)`. This refines
 `TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub`, where the symbols
 are the Balakrishnan integrals of the truncated parametrices, not shown to be classical.
 
@@ -59,7 +59,8 @@ Balakrishnan integral has order `-N - 2 σ` and so quantizes to an operator `L²
   Balakrishnan integral is the Balakrishnan integral of the chart quantizations.
 * `TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub`:
   the negative powers of an operator of Laplace type are chart quantizations of classical symbols
-  of order `-2 σ` with principal symbol `q ^ (-σ)`, modulo an operator gaining every order.
+  of order `-2 σ` with principal symbol `q ^ (-σ)`, modulo an operator mapping `L²(M, μ)` into
+  every `H^{2 s}(M)`.
 
 ## References
 
@@ -170,30 +171,20 @@ private theorem exists_coefficient_balakrishnanIntegral_ofSpatial_comp_expansion
         ∀ p, (((ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ ℂ) (hψ.smul contDiff_const)).comp
           (expansionRightParametrix (cutoffExpansion s v b hb hk) he N)).balakrishnanIntegral hΛ hσ
             hm).coefficient p = c.toSymbol.coefficient p - R.coefficient p := by
-  obtain ⟨B, c, hB, hc, hprin'⟩ :=
-    exists_classicalSymbol_balakrishnanIntegral_cutoffExpansion s v b hb hk hΛ hσ (by linarith) he
-      hq hprin
+  obtain ⟨c, hprin', hd⟩ :=
+    exists_classicalSymbol_forall_balakrishnanIntegral_expansionRightParametrix_eq_sub s v b hb hk
+      hΛ hσ (by linarith) he hq hprin
   have hψc : ContDiff ℝ ∞ (Complex.ofRealCLM ∘ ψ) := Complex.ofRealCLM.contDiff.comp hψ
   refine ⟨c.smulLeft hψc, fun x ξ hξ ↦ ?_, fun x hx ξ ↦ by simp [hx], fun N ↦ ?_⟩
-  · rw [ClassicalSymbol.coefficient_principal_smulLeft, hprin' x ξ hξ, Function.comp_apply,
+  · rw [ClassicalSymbol.coefficient_principal_smulLeft,
+      hprin' x ξ (norm_pos_iff.1 (two_pos.trans hξ)), Function.comp_apply,
       Complex.ofRealCLM_apply, Complex.coe_smul, smul_smul]
-  -- The first `N` terms of the parametrix are its asymptotic sum `B` minus a remainder `r`.
-  obtain ⟨r, hr⟩ := isAsymptoticSum_iff.1 hB N
-  have hrN : (-2 : ℝ) - N ≤ -2 := by linarith [(Nat.cast_nonneg N : (0 : ℝ) ≤ N)]
-  have hT : expansionRightParametrix (cutoffExpansion s v b hb hk) he N =
-      B - ParameterSymbol.inclusion hrN r := by
-    refine coefficient_injective ?_
-    rw [coefficient_expansionRightParametrix, coefficient_sub, coefficient_inclusion, ← hr,
-      coefficient_inclusion]
-    abel
-  have hmr : (-2 - N : ℝ) - 2 * σ + 2 < 0 := by linarith
-  refine ⟨Symbol.smulLeft hψc (r.balakrishnanIntegral hΛ hσ hmr), fun x hx ξ ↦ by simp [hx],
-    fun p ↦ ?_⟩
+  -- The first `N` terms give `c` minus a symbol `d` of order `-N - 2 σ`, multiplied by `ψ`.
+  obtain ⟨d, hd⟩ := hd N
+  refine ⟨Symbol.smulLeft hψc d, fun x hx ξ ↦ by simp [hx], fun p ↦ ?_⟩
   rw [balakrishnanIntegral_ofSpatial_comp, Symbol.coefficient_inclusion, Symbol.coefficient_comp,
-    Symbol.coefficient_ofSpatial, hT, balakrishnanIntegral_sub,
-    balakrishnanIntegral_inclusion hΛ hσ hrN (by linarith) r, Symbol.coefficient_sub,
-    Symbol.coefficient_inclusion, ← hc]
-  simp [smul_comm _ (ψ p.1)]
+    Symbol.coefficient_ofSpatial, hd, Symbol.coefficient_sub, Symbol.coefficient_inclusion]
+  simp
 
 /-! ### The negative powers -/
 
@@ -286,8 +277,7 @@ support and principal symbol `ψᵢ(x) q i (x, ξ) ^ (-σ)` at frequencies `‖�
 `A^{-σ} = ∑ᵢ θᵢ Op(cᵢ) φᵢ - S`,
 
 the chart quantization `H⁰(M) → H^{2 σ}(M)` of the `cᵢ` read in `L²(M, μ)`. The symbols `cᵢ` do not
-depend on `s`, so `A^{-σ} - ∑ᵢ θᵢ Op(cᵢ) φᵢ` maps `L²(M, μ)` into every `H^{2 s}(M)`: it gains every
-order. -/
+depend on `s`, so `A^{-σ} - ∑ᵢ θᵢ Op(cᵢ) φᵢ` maps `L²(M, μ)` into every `H^{2 s}(M)`. -/
 theorem exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_classicalSymbol_sub
     (hD : ∀ (x : M) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ), ξ ≠ 0 →
       smoothPrincipalSymbol 𝓘(ℝ, CoordinateSpace n) BoundarylessManifold.isInteriorPoint D ξ < 0)
