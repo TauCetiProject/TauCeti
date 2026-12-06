@@ -43,6 +43,19 @@ along the filter `atBot ×ˢ ⊤`.
   (`Function.Periodic.exists_periodic_iff_of_tendsto_atBot`): translations act freely, and the
   stabilizer of the action of `ℝ × ℝ / ℤ` is finite.
 
+Translation along `s` alone acts on the maps that are periodic in `s`. Its rest points are the maps
+that do not depend on `s` (`ContinuousMap.forall_translationFlow_apply_eq_iff`). A map `u` of
+period `T > 0` in `s` that depends on `s` is a periodic trajectory of this flow
+(`ContinuousMap.translationTrajectory`), so its closed orbit has a multiplicity `m`
+(`Flow.ClosedOrbit.multiplicity`). The periods of `u` in `s` are the integer multiples of `T / m`
+(`ContinuousMap.periods_translationFlow_eq_zmultiples`), and the translations of the circle
+`ℝ ⧸ Tℤ` that fix `u` form the reparametrization subgroup of its trajectory
+(`ContinuousMap.coe_mem_reparamSubgroup_translationTrajectory_iff`), cyclic of order `m`
+(`Flow.ClosedOrbit.natCard_reparamSubgroup`). So `u`, read with the period `T`, is the `m`-fold
+cover of `u` read with its least period `T / m`. This is how the closed formal flows of
+Floer–Novikov theory, seamed Floer cylinders periodic in `s`, split into simple flows and their
+multiple covers.
+
 These are the topological facts about stabilizers used in the dimension count for autonomous Floer
 cylinders: away from the time-invariant cylinders, the translation and rotation action has finite
 stabilizers. Only continuity is used; no equation is involved.
@@ -64,11 +77,22 @@ stabilizers. Only continuity is used; no equation is involved.
   of a cylinder which is not time-invariant are `(1 / n) ℤ`.
 * `Function.Periodic.exists_periodic_iff_of_tendsto_atBot`: the periods of a cylinder with a
   constant end which is not time-invariant are `{0} × (1 / n) ℤ`.
+* `ContinuousMap.forall_translationFlow_apply_eq_iff`: the rest points of the translation in `s`
+  are the maps that do not depend on `s`.
+* `ContinuousMap.translationTrajectory`: a map periodic in `s` that depends on `s`, as a periodic
+  trajectory of the translation in `s`.
+* `ContinuousMap.periods_translationFlow_eq_zmultiples`: its periods in `s` are the multiples of
+  `T / m`, for the multiplicity `m` of its closed orbit.
+* `ContinuousMap.coe_mem_reparamSubgroup_translationTrajectory_iff`: its stabilizer in the circle of
+  translations is the reparametrization subgroup of its trajectory.
 
 ## References
 
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
   Applications to cotangent bundles*, arXiv:2404.07953, §3.
+* M. Hutchings, Y.-J. Lee, *Circle-valued Morse theory, Reidemeister torsion, and Seiberg–Witten
+  invariants of 3-manifolds*, Topology 38 (1999), 861–888, §2, on closed orbits of a flow, their
+  multiplicities and the weights `1 / m` in the zeta function.
 * D. Salamon, *Lectures on Floer homology*, in *Symplectic geometry and topology*, IAS/Park City
   Math. Ser. 7 (1999), Lecture 1, on the translation action on connecting trajectories.
 -/
@@ -224,3 +248,90 @@ theorem exists_periodic_iff_of_tendsto_atBot [T2Space X] (h₁ : Periodic u (0, 
   · rwa [← hP, mem_periods_translationFlow, hc₂ c hc₁] at hc₂'
 
 end Function.Periodic
+
+/-! ### Maps periodic in the first coordinate of the cylinder -/
+
+namespace ContinuousMap
+
+open TauCeti
+
+section CylinderTranslation
+
+variable {X : Type*} [TopologicalSpace X] {u : C(ℝ × ℝ, X)} {T : ℝ}
+
+/-- The translation flow along the first coordinate `s` of the cylinder fixes a map exactly when
+the map does not depend on `s`: its rest points are the maps constant in `s`. -/
+theorem forall_translationFlow_apply_eq_iff :
+    (∀ τ, translationFlow ((1, 0) : ℝ × ℝ) τ u = u) ↔ ∀ s t, u (s, t) = u (0, t) := by
+  refine ⟨fun h s t ↦ by simpa using DFunLike.congr_fun (h s) (0, t), fun h τ ↦ ?_⟩
+  ext ⟨s, t⟩
+  simp [h (s + τ) t, h s t]
+
+/-- **A map periodic in `s` as a periodic trajectory of the translation in `s`.** A map `u` of the
+cylinder `ℝ × ℝ` that is periodic of period `T > 0` in its first coordinate `s` and depends on `s`
+is a periodic trajectory, of period `T`, of the translation flow along `s`. The multiplicity of its
+closed orbit, `(Flow.ClosedOrbit.mk (translationTrajectory u hT hper hne)).multiplicity`, is the
+order of the stabilizer of `u` in the circle `ℝ ⧸ Tℤ` of translations. -/
+def translationTrajectory (u : C(ℝ × ℝ, X)) (hT : 0 < T) (hper : ∀ s t, u (s + T, t) = u (s, t))
+    (hne : ∃ s t, u (s, t) ≠ u (0, t)) :
+    Flow.PeriodicTrajectory (translationFlow (X := X) ((1, 0) : ℝ × ℝ)) where
+  point := u
+  period := T
+  period_pos := hT
+  apply_period := by
+    ext ⟨s, t⟩
+    simp [hper]
+  exists_apply_ne := by
+    by_contra h
+    simp only [not_exists, not_not] at h
+    obtain ⟨s, t, hst⟩ := hne
+    exact hst (forall_translationFlow_apply_eq_iff.1 h s t)
+
+variable (hT : 0 < T) (hper : ∀ s t, u (s + T, t) = u (s, t)) (hne : ∃ s t, u (s, t) ≠ u (0, t))
+
+@[simp]
+theorem translationTrajectory_point : (translationTrajectory u hT hper hne).point = u :=
+  (rfl)
+
+@[simp]
+theorem translationTrajectory_period : (translationTrajectory u hT hper hne).period = T :=
+  (rfl)
+
+/-- **The periods in `s` of a periodic map of the cylinder.** If `u` is periodic of period `T > 0`
+in `s` and depends on `s`, then its periods in `s` are exactly the integer multiples of `T / m`,
+where `m` is the multiplicity of its closed orbit under the translation in `s`. -/
+theorem periods_translationFlow_eq_zmultiples [T1Space X] :
+    (translationFlow ((1, 0) : ℝ × ℝ)).periods u = AddSubgroup.zmultiples
+      (T / (Flow.ClosedOrbit.mk (translationTrajectory u hT hper hne)).multiplicity) := by
+  have h := (Flow.ClosedOrbit.mk
+    (translationTrajectory u hT hper hne)).minimalPeriod_eq_period_div_multiplicity
+  rw [Flow.ClosedOrbit.minimalPeriod_mk, Flow.ClosedOrbit.period_mk,
+    translationTrajectory_point, translationTrajectory_period] at h
+  rw [← h]
+  exact Flow.periods_eq_zmultiples_minimalPeriod _
+    (translationTrajectory u hT hper hne).exists_apply_ne
+
+/-- **The stabilizer of a periodic map of the cylinder in the circle of translations.** If `u` is
+periodic of period `T > 0` in `s` and depends on `s`, a translation `τ` fixes `u` exactly when its
+class modulo `T` lies in the reparametrization subgroup of the trajectory of `u`, the cyclic
+subgroup of `ℝ ⧸ Tℤ` whose order is the multiplicity of its closed orbit
+(`Flow.ClosedOrbit.natCard_reparamSubgroup`). -/
+theorem coe_mem_reparamSubgroup_translationTrajectory_iff [T1Space X] {τ : ℝ} :
+    (τ : AddCircle (translationTrajectory u hT hper hne).period) ∈
+        (translationTrajectory u hT hper hne).reparamSubgroup ↔
+      ∀ s t, u (s + τ, t) = u (s, t) := by
+  set γ := translationTrajectory u hT hper hne
+  have hτ : (∀ s t, u (s + τ, t) = u (s, t)) ↔ translationFlow ((1, 0) : ℝ × ℝ) τ u = u := by
+    refine ⟨fun h ↦ ?_, fun h s t ↦ by simpa using DFunLike.congr_fun h (s, t)⟩
+    ext ⟨s, t⟩
+    simp [h]
+  rw [Flow.PeriodicTrajectory.mem_reparamSubgroup_iff_forall_circleMap_add, hτ]
+  refine ⟨fun h ↦ ?_, fun h θ ↦ ?_⟩
+  · simpa [γ, ← AddCircle.coe_add, Flow.PeriodicTrajectory.circleMap_coe] using h ((0 : ℝ) : _)
+  · induction θ using QuotientAddGroup.induction_on with | H a => ?_
+    rw [← AddCircle.coe_add, Flow.PeriodicTrajectory.circleMap_coe,
+      Flow.PeriodicTrajectory.circleMap_coe, Flow.map_add, translationTrajectory_point, h]
+
+end CylinderTranslation
+
+end ContinuousMap
