@@ -59,6 +59,8 @@ Over a commutative ring the elementary matrices are Mathlib's determinant-one tr
 
 ## Main results
 
+* `TauCeti.exists_mem_elementarySubgroup_mulVec_single_eq_single_one`: using a second index,
+  elementary row operations take a unit multiple of a standard basis vector to that basis vector.
 * `TauCeti.commutator_elementarySubgroup_self`: `⁅E n A, E n A⁆ = E n A` when `3 ≤ card n`.
 * `TauCeti.elementarySubgroup_le_commutator`: `E n A ≤ ⁅GL n A, GL n A⁆` when `3 ≤ card n`.
 * `TauCeti.commutatorElement_diagGL_mulSingle_transvectionUnit`: the commutator of `diag(a, 1, …)`
@@ -162,6 +164,25 @@ theorem elementarySubgroup_def :
 theorem transvectionUnit_mem_elementarySubgroup (hij : i ≠ j) (a : A) :
     transvectionUnit hij a ∈ elementarySubgroup n A :=
   Subgroup.subset_closure ⟨i, j, hij, a, rfl⟩
+
+/-- Three elementary row operations carry a unit multiple of a standard basis vector to that
+basis vector, using a second index `q`. -/
+theorem exists_mem_elementarySubgroup_mulVec_single_eq_single_one {p q : n}
+    (hqp : q ≠ p) (u : Aˣ) :
+    ∃ e ∈ elementarySubgroup n A,
+      (e : Matrix n n A) *ᵥ Pi.single p (u : A) = Pi.single p 1 := by
+  refine ⟨transvectionUnit hqp (-1) * transvectionUnit hqp.symm (1 - (u : A)) *
+      transvectionUnit hqp ((u⁻¹ : Aˣ) : A),
+    mul_mem (mul_mem (transvectionUnit_mem_elementarySubgroup _ _)
+      (transvectionUnit_mem_elementarySubgroup _ _)) (transvectionUnit_mem_elementarySubgroup _ _),
+    ?_⟩
+  simp only [Units.val_mul, ← mulVec_mulVec, transvectionUnit_mulVec]
+  ext k
+  rcases eq_or_ne k p with rfl | hkp
+  · simp [Function.update_apply, hqp.symm]
+  · rcases eq_or_ne k q with rfl | hkq
+    · simp [Function.update_apply, hkp.symm]
+    · simp [Function.update_apply, hkp, hkq]
 
 /-- The elementary subgroup is contained in a subgroup exactly when every elementary matrix is. -/
 theorem elementarySubgroup_le_iff {H : Subgroup (GL n A)} :

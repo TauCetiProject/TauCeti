@@ -106,31 +106,12 @@ theorem exists_mem_elementarySubgroup_mulVec_eq_single (v : n → R) (p : n) :
     · exact hj
     · rw [hfix k (fun h ↦ hp.2 (h ▸ hk)) (fun h ↦ hjs (h ▸ hk)), hs k hk]
 
-/-- Three elementary row operations carry a unit multiple of a standard basis vector to that
-basis vector, using a second index `q`. -/
-private theorem exists_mem_elementarySubgroup_mulVec_single_eq_single_one {S : Type*} [Ring S]
-    {p q : n} (hqp : q ≠ p) (u : Sˣ) :
-    ∃ e ∈ elementarySubgroup n S,
-      (e : Matrix n n S) *ᵥ Pi.single p (u : S) = Pi.single p 1 := by
-  refine ⟨transvectionUnit hqp (-1) * transvectionUnit hqp.symm (1 - (u : S)) *
-      transvectionUnit hqp ((u⁻¹ : Sˣ) : S),
-    mul_mem (mul_mem (transvectionUnit_mem_elementarySubgroup _ _)
-      (transvectionUnit_mem_elementarySubgroup _ _)) (transvectionUnit_mem_elementarySubgroup _ _),
-    ?_⟩
-  simp only [Units.val_mul, ← mulVec_mulVec, transvectionUnit_mulVec]
-  ext k
-  rcases eq_or_ne k p with rfl | hkp
-  · simp [Function.update_apply, hqp.symm]
-  · rcases eq_or_ne k q with rfl | hkq
-    · simp [Function.update_apply, hkp.symm]
-    · simp [Function.update_apply, hkp, hkq]
-
 /-- Over a Euclidean domain, as soon as there is a second index `q`, elementary row operations
 reduce the `p`-th column of an invertible matrix to the `p`-th standard basis vector. -/
-private theorem exists_mem_elementarySubgroup_mul_apply_eq_single {p q : n} (hqp : q ≠ p)
+private theorem exists_mem_elementarySubgroup_mul_col_eq_single {p q : n} (hqp : q ≠ p)
     (g : GL n R) :
     ∃ e ∈ elementarySubgroup n R,
-      (fun i ↦ ((e * g : GL n R) : Matrix n n R) i p) = Pi.single p 1 := by
+      ((e * g : GL n R) : Matrix n n R).col p = Pi.single p 1 := by
   obtain ⟨e, he, d, hd⟩ := exists_mem_elementarySubgroup_mulVec_eq_single
     ((g : Matrix n n R).col p) p
   -- The surviving entry `d` is a unit: the `(p, p)` entry of `(e g)⁻¹ (e g) = 1` is `x d`.
@@ -144,7 +125,6 @@ private theorem exists_mem_elementarySubgroup_mul_apply_eq_single {p q : n} (hqp
   obtain ⟨e', he', he'd⟩ :=
     exists_mem_elementarySubgroup_mulVec_single_eq_single_one hqp hd'.unit
   refine ⟨e' * e, mul_mem he' he, ?_⟩
-  change (((e' * e * g : GL n R) : Matrix n n R).col p) = _
   rw [mul_assoc, Units.val_mul, col_mul_eq_mulVec_col, Units.val_mul, col_mul_eq_mulVec_col, hd]
   exact he'd
 
@@ -163,7 +143,7 @@ private theorem mem_elementarySubgroup_sum_of_det_eq_one {m : Type*} [DecidableE
     have hmem : g ∈ GeneralLinearGroup.det.ker := hg
     rw [GeneralLinearGroup.ker_det_eq_bot_of_subsingleton] at hmem
     exact bot_le (a := elementarySubgroup _ _) hmem
-  obtain ⟨e, he, hcol⟩ := exists_mem_elementarySubgroup_mul_apply_eq_single
+  obtain ⟨e, he, hcol⟩ := exists_mem_elementarySubgroup_mul_col_eq_single
     (Sum.inl_ne_inr (a := Classical.arbitrary m) (b := (0 : Fin 1))) g
   set h := e * g with h_def
   set C : Matrix (Fin 1) m R := toBlocks₂₁ (h : Matrix (m ⊕ Fin 1) (m ⊕ Fin 1) R)
@@ -171,9 +151,10 @@ private theorem mem_elementarySubgroup_sum_of_det_eq_one {m : Type*} [DecidableE
   have hh : (h : Matrix (m ⊕ Fin 1) (m ⊕ Fin 1) R) = fromBlocks A 0 C 1 := by
     ext (i | i) (j | j)
     · rfl
-    · simpa [Fin.fin_one_eq_zero j] using congr_fun hcol (Sum.inl i)
+    · simpa [Matrix.col_apply, Fin.fin_one_eq_zero j] using congr_fun hcol (Sum.inl i)
     · rfl
-    · simpa [Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j] using congr_fun hcol (Sum.inr 0)
+    · simpa [Matrix.col_apply, Fin.fin_one_eq_zero i, Fin.fin_one_eq_zero j] using
+        congr_fun hcol (Sum.inr 0)
   -- Clearing the last row leaves the block diagonal matrix `A ⊕ 1`.
   have hk : ((h * lowerBlockGL (-C) : GL (m ⊕ Fin 1) R) : Matrix (m ⊕ Fin 1) (m ⊕ Fin 1) R) =
       fromBlocks A 0 0 1 := by
