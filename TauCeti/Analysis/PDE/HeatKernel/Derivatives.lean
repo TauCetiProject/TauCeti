@@ -9,6 +9,8 @@ public import Mathlib.Analysis.Calculus.LineDeriv.IntegrationByParts
 public import TauCeti.Analysis.Calculus.GaussianDecay
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 public import TauCeti.Analysis.PDE.HeatKernel.Bounds
+import TauCeti.Analysis.Calculus.Deriv.Second
+import TauCeti.Analysis.Calculus.IteratedFDeriv.CompContinuousLinearEquiv
 import TauCeti.MeasureTheory.Integral.OddSymmetric
 
 /-!
@@ -31,6 +33,12 @@ whose constants do not depend on the time, as needed for the Hölder estimates o
   when `0 < a ≤ b ≤ 2a`, by the mean value theorem in time;
 * `∫ D^m K_t = 0` for `m ≥ 1`.
 
+Between two times, the parabolic scaling `(x, t) ↦ (r x, r² t)`, `r > 0`, multiplies the
+space-time derivatives by `r^(-(n + m + 2j))`: `∂ₛ^j D^m K_s(r x)` at `s = r² t` is
+`r^(-(n + m + 2j)) ∂ₛ^j D^m K_s(x)` at `s = t`, for every time `t`. The Gaussian majorant
+`t^(-(n + m + 2j) / 2) exp(-‖x‖² / (8t))` changes by the same factor, so the space-time bound holds
+at `(r x, r² t)` exactly when it holds, with the same constant, at `(x, t)`.
+
 Every time derivative of `D^m K_s(x)` at `s = t` again has the scaling form `s^(-b) Ψ(s^(-1/2) x)`
 for a profile `Ψ` all of whose derivatives decay like `exp(-‖y‖² / 8)`, so the time bound
 reduces to a bound on the profile. The vanishing integral follows by integrating by parts against
@@ -39,10 +47,15 @@ the constant function `1`.
 ## Main declarations
 
 * `TauCeti.iteratedFDeriv_heatKernel_eq_rpow_smul`: parabolic scaling of the derivatives.
+* `TauCeti.iteratedFDeriv_heatKernel_sq_mul_smul`,
+  `TauCeti.iteratedDeriv_iteratedFDeriv_heatKernel_sq_mul_smul`: parabolic scaling between two
+  times, of the spatial and of the space-time derivatives.
 * `TauCeti.differentiableAt_iteratedFDeriv_heatKernel`: the spatial derivatives are
   differentiable in time.
 * `TauCeti.exists_norm_iteratedDeriv_iteratedFDeriv_heatKernel_le`: Gaussian bounds on the
   space-time derivatives.
+* `TauCeti.norm_iteratedDeriv_iteratedFDeriv_heatKernel_sq_mul_smul_le_iff`: these bounds are
+  invariant under parabolic scaling.
 * `TauCeti.exists_norm_iteratedFDeriv_heatKernel_le_rpow_mul_exp`: the case of spatial
   derivatives.
 * `TauCeti.exists_norm_iteratedFDeriv_exp_neg_mul_norm_sq_le`: the derivatives of the Gaussian
@@ -105,6 +118,19 @@ theorem iteratedFDeriv_heatKernel_eq_rpow_smul {t : ℝ} (ht : 0 ≤ t) (m : ℕ
   congr 2
   push_cast
   ring
+
+/-- **Parabolic scaling of the spatial derivatives of the heat kernel.** For `r > 0` and every
+time `t`, `D^m K_{r² t}(r x) = r^(-(n + m)) D^m K_t(x)`, where `n = dim E`. -/
+theorem iteratedFDeriv_heatKernel_sq_mul_smul {r : ℝ} (hr : 0 < r) (m : ℕ) (t : ℝ) (x : E) :
+    iteratedFDeriv ℝ m (heatKernel (r ^ 2 * t)) (r • x) =
+      r⁻¹ ^ (finrank ℝ E + m) • iteratedFDeriv ℝ m (heatKernel t) x := by
+  have hK : heatKernel (r ^ 2 * t) = fun y : E => r⁻¹ ^ finrank ℝ E • heatKernel t (r⁻¹ • y) :=
+    funext fun y => by
+      rw [heatKernel_mul_eq_mul_heatKernel_smul (sq_nonneg r) y, sqrt_sq hr.le, smul_eq_mul]
+  have hsmooth : ContDiffAt ℝ m (fun y : E => heatKernel t (r⁻¹ • y)) (r • x) :=
+    ((contDiff_heatKernel t).comp (contDiff_const_smul _)).contDiffAt
+  rw [hK, iteratedFDeriv_const_smul_apply' hsmooth, iteratedFDeriv_comp_const_smul_apply,
+    smul_smul, ← pow_add, inv_smul_smul₀ hr.ne']
 
 section TimeDerivatives
 
@@ -178,6 +204,52 @@ theorem differentiableAt_iteratedFDeriv_heatKernel {t : ℝ} (ht : 0 < t) (m : �
   exact (differentiableAt_id.rpow_const (Or.inl ht.ne')).smul
     (((contDiff_heatKernel (E := E) (k := ⊤) 1).differentiable_iteratedFDeriv
       (WithTop.coe_lt_top _) _).comp t hscale)
+
+/-- **Parabolic scaling of the space-time derivatives of the heat kernel.** For `r > 0`, every
+time `t` and all orders `j` in time and `m` in space, the derivative `∂ₛ^j D^m K_s(r x)` at
+`s = r² t` is `r^(-(n + m + 2j))` times `∂ₛ^j D^m K_s(x)` at `s = t`, where `n = dim E`. -/
+theorem iteratedDeriv_iteratedFDeriv_heatKernel_sq_mul_smul {r : ℝ} (hr : 0 < r) (j m : ℕ)
+    (t : ℝ) (x : E) :
+    iteratedDeriv j (fun s => iteratedFDeriv ℝ m (heatKernel s) (r • x)) (r ^ 2 * t) =
+      r⁻¹ ^ (finrank ℝ E + m + 2 * j) •
+        iteratedDeriv j (fun s => iteratedFDeriv ℝ m (heatKernel s) x) t := by
+  have hG : (fun s => iteratedFDeriv ℝ m (heatKernel (r ^ 2 * s)) (r • x)) =
+      r⁻¹ ^ (finrank ℝ E + m) • fun s => iteratedFDeriv ℝ m (heatKernel s) x :=
+    funext fun s => iteratedFDeriv_heatKernel_sq_mul_smul hr m s x
+  have h := congrFun (iteratedDeriv_comp_mul_left j (r ^ 2)
+    fun s => iteratedFDeriv ℝ m (heatKernel s) (r • x)) t
+  rw [hG, iteratedDeriv_const_smul_field] at h
+  have hc : (r ^ 2) ^ j ≠ 0 := by positivity
+  rw [← inv_smul_smul₀ hc (iteratedDeriv j _ (r ^ 2 * t)), ← h, smul_smul]
+  congr 1
+  ring
+
+/-- **The Gaussian bounds on the space-time derivatives of the heat kernel are invariant under
+parabolic scaling.** For `r > 0` and `t > 0`, the bound
+`‖∂ₛ^j D^m K_s(y)‖ ≤ C s^(-(n + m + 2j) / 2) exp(-‖y‖² / (8s))` of
+`TauCeti.exists_norm_iteratedDeriv_iteratedFDeriv_heatKernel_le` holds at `(y, s) = (r x, r² t)`
+if and only if it holds, with the same constant `C`, at `(y, s) = (x, t)`: both sides of the bound
+change by the factor `r^(-(n + m + 2j))`, where `n = dim E`. -/
+theorem norm_iteratedDeriv_iteratedFDeriv_heatKernel_sq_mul_smul_le_iff {r t : ℝ} (hr : 0 < r)
+    (ht : 0 < t) (j m : ℕ) (x : E) (C : ℝ) :
+    ‖iteratedDeriv j (fun s => iteratedFDeriv ℝ m (heatKernel s) (r • x)) (r ^ 2 * t)‖ ≤
+        C * (r ^ 2 * t) ^ (-(finrank ℝ E + m + 2 * j : ℝ) / 2) *
+          exp (-‖r • x‖ ^ 2 / (8 * (r ^ 2 * t))) ↔
+      ‖iteratedDeriv j (fun s => iteratedFDeriv ℝ m (heatKernel s) x) t‖ ≤
+        C * t ^ (-(finrank ℝ E + m + 2 * j : ℝ) / 2) * exp (-‖x‖ ^ 2 / (8 * t)) := by
+  have hpow : (r ^ 2 * t) ^ (-(finrank ℝ E + m + 2 * j : ℝ) / 2) =
+      r⁻¹ ^ (finrank ℝ E + m + 2 * j) * t ^ (-(finrank ℝ E + m + 2 * j : ℝ) / 2) := by
+    rw [mul_rpow (by positivity) ht.le, ← rpow_natCast r 2, ← rpow_mul hr.le, inv_pow,
+      ← rpow_natCast, ← rpow_neg hr.le]
+    congr 2
+    push_cast
+    ring
+  have hexp : -‖r • x‖ ^ 2 / (8 * (r ^ 2 * t)) = -‖x‖ ^ 2 / (8 * t) := by
+    rw [norm_smul, norm_of_nonneg hr.le]
+    field_simp
+  rw [iteratedDeriv_iteratedFDeriv_heatKernel_sq_mul_smul hr, norm_smul,
+    norm_of_nonneg (by positivity), hpow, hexp, mul_left_comm C, mul_assoc]
+  exact mul_le_mul_iff_right₀ (by positivity)
 
 end TimeDerivatives
 
