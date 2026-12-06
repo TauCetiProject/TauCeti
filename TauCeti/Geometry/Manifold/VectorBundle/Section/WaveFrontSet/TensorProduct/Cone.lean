@@ -132,6 +132,38 @@ theorem smul_mem_tensorCone
   exact ⟨smul_ne_zero ht.ne' h0, h₁ ▸ smul_eq_zero_or_mem hcone₁ hξ ht,
     h₂ ▸ smul_eq_zero_or_mem hcone₂ hη ht⟩
 
+/-- **The tensor cone misses the normal set of the diagonal.** If no covector of `Γ₁` has its
+opposite in `Γ₂` at the same point, then no covector `ζ` of `Γ₁ ⊠ Γ₂` at a diagonal point
+`(x, x)` satisfies `ζ ∘ D Δ(x) = 0`, for the diagonal `Δ : M → M × M`. This is Hörmander's
+condition for pulling a distribution with wave front set in `Γ₁ ⊠ Γ₂` back along `Δ`. -/
+theorem comp_mfderiv_diagonalWithLp_ne_zero_of_mem_tensorCone {Γ₁ Γ₂ : Set (CotangentBundle I M)}
+    (h : ∀ x (ξ : TangentSpace I x →L[ℝ] ℝ), TotalSpace.mk x ξ ∈ Γ₁ → TotalSpace.mk x (-ξ) ∉ Γ₂)
+    {p : CotangentBundle (I.prodWithLp I) (M × M)} (hp : p ∈ tensorCone Γ₁ Γ₂) {x : M}
+    (hx : diagonalWithLp I M x = p.proj) :
+    p.snd ∘L mfderiv I (I.prodWithLp I) (diagonalWithLp I M) x ≠ 0 := by
+  obtain ⟨q, ζ⟩ := p
+  obtain rfl : diagonalWithLp I M x = q := hx
+  obtain ⟨hζ, h₁, h₂⟩ := hp
+  intro hΔ
+  -- Since `D Δ(x) v = ι₁ v + ι₂ v`, the restrictions of `ζ` to the two factors are opposite.
+  have hr : ζ ∘L inrL2 ℝ E E = -(ζ ∘L inlL2 ℝ E E) := by
+    ext v
+    have hv : (ζ ∘L inlL2 ℝ E E) v + (ζ ∘L inrL2 ℝ E E) v = 0 :=
+      (ζ.map_add (inlL2 ℝ E E v) (inrL2 ℝ E E v)).symm.trans <|
+        (congrArg ζ (by simp [← WithLp.toLp_add] :
+          inlL2 ℝ E E v + inrL2 ℝ E E v = toLp 2 (v, v))).trans <|
+        (congrArg ζ (mfderiv_diagonalWithLp_apply x v)).symm.trans (DFunLike.congr_fun hΔ v)
+    rw [neg_apply, eq_neg_iff_add_eq_zero, add_comm]
+    exact hv
+  -- If the first restriction vanishes, so does the second, and `ζ = 0`.
+  have hl : ζ ∘L inlL2 ℝ E E ≠ 0 := fun hl ↦ hζ <| ContinuousLinearMap.ext_inlL2_inrL2 (g := 0)
+    (hl.trans (ContinuousLinearMap.zero_comp _).symm)
+    (hr.trans <| (congrArg Neg.neg hl).trans <|
+      neg_zero.trans (ContinuousLinearMap.zero_comp _).symm)
+  -- Otherwise the first restriction lies in `Γ₁` and its opposite, the second, in `Γ₂`.
+  rw [hr, neg_eq_zero] at h₂
+  exact h x _ (h₁.resolve_left hl) (h₂.resolve_left hl)
+
 end Cone
 
 variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]

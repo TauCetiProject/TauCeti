@@ -9,6 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Dual
 public import TauCeti.Analysis.InnerProductSpace.ProdL2
 public import TauCeti.Geometry.Manifold.ModelWithCorners.LinearEquiv
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # The Euclidean product model and product charts
@@ -42,7 +43,8 @@ of `ζ ∘ ι₂` in `d` (`OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWi
 * `TauCeti.fstWithLp`, `TauCeti.sndWithLp`: the projections of `M × N`, as smooth maps for the
   Euclidean product model.
 * `TauCeti.diagonalWithLp`: the diagonal `x ↦ (x, x)`, as a smooth map into `M × M` with the
-  Euclidean product model.
+  Euclidean product model; `TauCeti.mfderiv_diagonalWithLp_apply`: its derivative is
+  `v ↦ (v, v)`.
 -/
 
 public section
@@ -195,7 +197,9 @@ model `I.prodWithLp I`: the diagonal embedding `TauCeti.SmoothEmbedding.diagonal
 `I.prod I`, followed by the identity of `M × M` from the model `I.prod I` to `I.prodWithLp I`. The
 pullback of scalar distributions along it is defined on the readings in the preferred charts of
 `I.prodWithLp I`, whose model space is an inner product space when `E` is. -/
-def diagonalWithLp : C^∞⟮I, M; I.prodWithLp I, M × M⟯ :=
+-- The body is exposed so that the fibre over `x` of the pullback along the diagonal of a bundle
+-- `E` over `M × M` is `E (x, x)` by definition.
+@[expose] def diagonalWithLp : C^∞⟮I, M; I.prodWithLp I, M × M⟯ :=
   ⟨fun x ↦ (x, x), ((prodContinuousLinearEquiv 2 𝕜 E E).symm.toTransContinuousLinearEquiv
     (I.prod I) (M × M) (n := ∞)).contMDiff.comp (contMDiff_id.prodMk contMDiff_id)⟩
 
@@ -204,6 +208,16 @@ variable {I M}
 @[simp]
 theorem diagonalWithLp_apply (x : M) : diagonalWithLp I M x = (x, x) :=
   (rfl)
+
+/-- The derivative of the diagonal `x ↦ (x, x)` sends a tangent vector `v` to `(v, v)`. -/
+@[simp]
+theorem mfderiv_diagonalWithLp_apply (x : M) (v : TangentSpace I x) :
+    mfderiv I (I.prodWithLp I) (diagonalWithLp I M) x v = toLp 2 (v, v) := by
+  -- The diagonal for the model `I.prod I`, followed by the change of model to `I.prodWithLp I`.
+  have h := (hasMFDerivAt_diag (I := I) x).mfderiv
+  rw [show (diagonalWithLp I M : M → M × M) = fun y ↦ (y, y) from rfl,
+    (I.prod I).mfderiv_transContinuousLinearEquiv_right I]
+  exact congrArg (prodContinuousLinearEquiv 2 𝕜 E E).symm (DFunLike.congr_fun h v)
 
 section Projections
 
