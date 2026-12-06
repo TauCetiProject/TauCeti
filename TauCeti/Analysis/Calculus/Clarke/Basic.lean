@@ -52,9 +52,10 @@ subset of the closed ball of radius `K`, and `f°(x; v)` is the largest value of
   `TauCeti.clarkeDirDeriv_add_le`, `TauCeti.clarkeDirDeriv_le_add_mul_norm`,
   `TauCeti.upperSemicontinuousAt_clarkeDirDeriv`: bounds, finiteness, subadditivity and joint
   upper semicontinuity for `f` Lipschitz near `x`;
-* `TauCeti.exists_mem_clarkeSubdiff_coe_apply_eq`, `TauCeti.norm_le_of_mem_clarkeSubdiff`,
-  `TauCeti.isCompact_toWeakDual_image_clarkeSubdiff`: support function, norm bound and weak-star
-  compactness of `∂f(x)` for `f` Lipschitz near `x`;
+* `TauCeti.exists_mem_clarkeSubdiff_toLinearMap_eq`,
+  `TauCeti.exists_mem_clarkeSubdiff_coe_apply_eq`, `TauCeti.norm_le_of_mem_clarkeSubdiff`,
+  `TauCeti.isCompact_toWeakDual_image_clarkeSubdiff`: linear minorants of `f°(x; ·)`, support
+  function, norm bound and weak-star compactness of `∂f(x)` for `f` Lipschitz near `x`;
 * `TauCeti.clarkeDirDeriv_spec`, `TauCeti.clarkeSubdiff_spec`: the bundled statements of Clarke's
   Propositions 10.2 and 10.5.
 
@@ -320,24 +321,30 @@ theorem clarkeDirDeriv_spec (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U) :
     rw [dist_eq_norm]
     linarith [hle (v - w)]
 
+/-- For `f` Lipschitz of rank `K` on a neighbourhood of `x`, every linear functional bounded above
+by `f°(x; ·)` is continuous, hence a generalized gradient. -/
+theorem exists_mem_clarkeSubdiff_toLinearMap_eq (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
+    {ℓ : E →ₗ[ℝ] ℝ} (hℓ : ∀ v, ((ℓ v : ℝ) : EReal) ≤ clarkeDirDeriv f x v) :
+    ∃ ζ ∈ clarkeSubdiff f x, (ζ : E →ₗ[ℝ] ℝ) = ℓ := by
+  have hle (v : E) : ℓ v ≤ K * ‖v‖ :=
+    EReal.coe_le_coe_iff.1 ((hℓ v).trans (clarkeDirDeriv_le_mul_norm hU hf v))
+  have hbound (v : E) : ‖ℓ v‖ ≤ K * ‖v‖ := by
+    have h := hle (-v)
+    rw [map_neg, norm_neg] at h
+    rw [Real.norm_eq_abs, abs_le]
+    constructor <;> linarith [hle v]
+  exact ⟨ℓ.mkContinuous K hbound, fun v => by simpa using hℓ v, by ext; simp⟩
+
 /-- **Hahn–Banach for Clarke's derivative.** For `f` Lipschitz on a neighbourhood of `x` and
 every direction `v`, some generalized gradient `ζ` attains `ζ v = f°(x; v)`. -/
 theorem exists_mem_clarkeSubdiff_coe_apply_eq (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
     (v : E) : ∃ ζ ∈ clarkeSubdiff f x, ((ζ v : ℝ) : EReal) = clarkeDirDeriv f x v := by
-  obtain ⟨φ, hφ, hbd, hsmul, hadd, -⟩ := clarkeDirDeriv_spec hU hf
+  obtain ⟨φ, hφ, -, hsmul, hadd, -⟩ := clarkeDirDeriv_spec hU hf
   obtain ⟨g, hg_le, hg_v⟩ :=
     exists_linearMap_le_sublinear_apply_eq φ (fun c hc w => hsmul w c hc.le) hadd v
-  have hbound (w : E) : ‖g w‖ ≤ K * ‖w‖ := by
-    have h₁ := hg_le (-w)
-    have h₂ := (abs_le.1 (hbd (-w))).2
-    rw [map_neg] at h₁
-    rw [norm_neg] at h₂
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [(abs_le.1 (hbd w)).2, hg_le w]
-  refine ⟨g.mkContinuous K hbound, fun w => ?_, ?_⟩
-  · rw [LinearMap.mkContinuous_apply, hφ]
-    exact EReal.coe_le_coe_iff.2 (hg_le w)
-  · rw [LinearMap.mkContinuous_apply, hφ, hg_v]
+  obtain ⟨ζ, hζ, rfl⟩ := exists_mem_clarkeSubdiff_toLinearMap_eq hU hf (ℓ := g)
+    fun w => by rw [hφ]; exact EReal.coe_le_coe_iff.2 (hg_le w)
+  exact ⟨ζ, hζ, by rw [hφ, ← hg_v]; rfl⟩
 
 /-- For `f` Lipschitz of rank `K` on a neighbourhood of `x`, every generalized gradient has norm
 at most `K`. -/

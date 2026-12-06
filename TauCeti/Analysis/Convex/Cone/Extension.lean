@@ -84,18 +84,11 @@ theorem exists_linearMap_le_sublinear_add_eq (N₁ N₂ : E → ℝ)
       linarith [N₁_add p.1 q.1, N₂_add p.2 q.2])
     (by
       rintro ⟨p, hp⟩
-      rw [LinearPMap.mk_apply, LinearMap.domRestrict_apply, LinearMap.comp_apply,
-        LinearMap.fst_apply, (hD p).1 hp]
-      exact hg p.2)
+      simpa [(hD p).1 hp] using hg p.2)
   refine ⟨L.comp (LinearMap.inl ℝ E E), L.comp (LinearMap.inr ℝ E E), fun u => ?_, fun w => ?_, ?_⟩
   · simpa [N₂_0] using hL_le (u, 0)
   · simpa [N₁_0] using hL_le (0, w)
   · ext u
-    have h := hL_eq ⟨(u, u), (hD _).2 rfl⟩
-    rw [LinearPMap.mk_apply, LinearMap.domRestrict_apply, LinearMap.comp_apply,
-      LinearMap.fst_apply] at h
-    simp only [LinearMap.add_apply, LinearMap.comp_apply, LinearMap.inl_apply,
-      LinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
-    exact h
+    simpa [← map_add] using hL_eq ⟨(u, u), (hD _).2 rfl⟩
 
 end TauCeti

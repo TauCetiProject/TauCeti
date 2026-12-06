@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.Clarke.Basic
 import Mathlib.Topology.Order.Rolle
 import TauCeti.Analysis.Convex.Cone.Extension
+import TauCeti.Topology.Instances.EReal
 
 /-!
 # Fermat's rule, the sum rule and Lebourg's mean value theorem for Clarke's gradient
@@ -26,8 +27,7 @@ Optimal Control*, GTM 264, Springer 2013, §10.1.
 
 Along the way we record that adding a linear function `ℓ` shifts `f°(x; v)` by `ℓ v`, that the
 restriction of `f` to a line has generalized directional derivatives bounded by those of `f`, and,
-for `f` Lipschitz near `x`, that every linear functional bounded above by `f°(x; ·)` is a
-generalized gradient and that the values `ζ w` over `ζ ∈ ∂f(x)` fill the interval
+for `f` Lipschitz near `x`, that the values `ζ w` over `ζ ∈ ∂f(x)` fill the interval
 `[-f°(x; -w), f°(x; w)]`.
 
 The sum rule compares support functions: a functional below `(f + g)°(x; ·) ≤ f°(x; ·) + g°(x; ·)`
@@ -42,8 +42,6 @@ values at `0` and `1` and so has an interior extremum.
   restriction of `f` to a line, and of a sum;
 * `IsLocalMin.zero_mem_clarkeSubdiff`, `IsLocalMax.zero_mem_clarkeSubdiff`,
   `IsLocalExtr.zero_mem_clarkeSubdiff`: Fermat's rule;
-* `TauCeti.exists_mem_clarkeSubdiff_toLinearMap_eq`: linear minorants of `f°(x; ·)` are generalized
-  gradients;
 * `TauCeti.exists_mem_clarkeSubdiff_apply_eq`: the values of generalized gradients at `w` fill
   `[-f°(x; -w), f°(x; w)]`;
 * `TauCeti.clarkeSubdiff_add_subset`: the sum rule;
@@ -68,27 +66,17 @@ namespace TauCeti
 direction `v`. -/
 theorem clarkeDirDeriv_add_linearMap (f : E → ℝ) (ℓ : E →ₗ[ℝ] ℝ) (x v : E) :
     clarkeDirDeriv (fun y => f y + ℓ y) x v = clarkeDirDeriv f x v + ℓ v := by
-  set u : E × ℝ → EReal := fun p => (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal)
   have key : (fun p : E × ℝ =>
       ((((f (p.1 + p.2 • v) + ℓ (p.1 + p.2 • v)) - (f p.1 + ℓ p.1)) / p.2 : ℝ) : EReal)) =ᶠ[
-        𝓝 x ×ˢ 𝓝[>] (0 : ℝ)] u + fun _ => ((ℓ v : ℝ) : EReal) := by
+        𝓝 x ×ˢ 𝓝[>] (0 : ℝ)]
+        fun p => ((ℓ v : ℝ) : EReal) + (((f (p.1 + p.2 • v) - f p.1) / p.2 : ℝ) : EReal) := by
     filter_upwards [tendsto_snd.eventually (self_mem_nhdsWithin (s := Ioi (0 : ℝ)))]
       with p (hp : 0 < p.2)
-    simp only [u, Pi.add_apply, ← EReal.coe_add, map_add, map_smul, smul_eq_mul]
+    simp only [← EReal.coe_add, map_add, map_smul, smul_eq_mul]
     congr 1
     field_simp
     ring
-  rw [clarkeDirDeriv, limsup_congr key]
-  refine le_antisymm (EReal.limsup_add_le (u := u) (v := fun _ => ((ℓ v : ℝ) : EReal))
-    (f := 𝓝 x ×ˢ 𝓝[>] (0 : ℝ))
-    (.inr (by rw [limsup_const]; exact EReal.coe_ne_top _))
-    (.inr (by rw [limsup_const]; exact EReal.coe_ne_bot _)) |>.trans_eq
-      (by rw [limsup_const, clarkeDirDeriv_def])) ?_
-  calc clarkeDirDeriv f x v + ((ℓ v : ℝ) : EReal)
-      = limsup u (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) +
-          liminf (fun _ => ((ℓ v : ℝ) : EReal)) (𝓝 x ×ˢ 𝓝[>] (0 : ℝ)) := by
-        rw [liminf_const, clarkeDirDeriv_def]
-    _ ≤ _ := EReal.le_limsup_add
+  rw [clarkeDirDeriv, limsup_congr key, EReal.limsup_coe_add, clarkeDirDeriv_def, add_comm]
 
 end TauCeti
 
@@ -174,20 +162,6 @@ theorem clarkeDirDeriv_add_le_add (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f 
   exact EReal.limsup_add_le (.inl (by rw [← clarkeDirDeriv_def, ← h₁]; exact EReal.coe_ne_bot _))
     (.inl (by rw [← clarkeDirDeriv_def, ← h₁]; exact EReal.coe_ne_top _))
 
-/-- For `f` Lipschitz of rank `K` on a neighbourhood of `x`, every linear functional bounded above
-by `f°(x; ·)` is continuous, hence a generalized gradient. -/
-theorem exists_mem_clarkeSubdiff_toLinearMap_eq (hU : U ∈ 𝓝 x) (hf : LipschitzOnWith K f U)
-    {ℓ : E →ₗ[ℝ] ℝ} (hℓ : ∀ v, ((ℓ v : ℝ) : EReal) ≤ clarkeDirDeriv f x v) :
-    ∃ ζ ∈ clarkeSubdiff f x, (ζ : E →ₗ[ℝ] ℝ) = ℓ := by
-  have hle (v : E) : ℓ v ≤ K * ‖v‖ :=
-    EReal.coe_le_coe_iff.1 ((hℓ v).trans (clarkeDirDeriv_le_mul_norm hU hf v))
-  have hbound (v : E) : ‖ℓ v‖ ≤ K * ‖v‖ := by
-    have h := hle (-v)
-    rw [map_neg, norm_neg] at h
-    rw [Real.norm_eq_abs, abs_le]
-    constructor <;> linarith [hle v]
-  exact ⟨ℓ.mkContinuous K hbound, fun v => by simpa using hℓ v, by ext; simp⟩
-
 /-- For `f` Lipschitz near `x`, every value between `-f°(x; -w)` and `f°(x; w)` is the value at `w`
 of some generalized gradient: the values `ζ w` over `ζ ∈ ∂f(x)` form the whole interval
 `[-f°(x; -w), f°(x; w)]`. -/
@@ -255,24 +229,18 @@ theorem exists_mem_clarkeSubdiff_eq_sub_of_continuousOn {y : E}
     rw [openSegment_eq_image']
     exact mem_image_of_mem _ ht
   obtain ⟨K, U, hU, hfU⟩ := hl z hz
+  have hφ := coe_toReal_clarkeDirDeriv hU hfU
   -- Fermat's rule for `g` at `t` bounds `f°(z; ±(y - x))` below.
-  have hferm (s : ℝ) : (0 : EReal) ≤ clarkeDirDeriv f z (s • (y - x)) + ((c * s : ℝ) : EReal) := by
+  have hferm (s : ℝ) : -(c * s) ≤ (clarkeDirDeriv f z (s • (y - x))).toReal := by
     have h := hext.zero_mem_clarkeSubdiff s
     rw [zero_apply, clarkeDirDeriv_add_linearMap, hℓ] at h
-    exact h.trans (add_le_add (clarkeDirDeriv_comp_add_smul_le f x (y - x) t s) le_rfl)
+    have h' := h.trans (add_le_add (clarkeDirDeriv_comp_add_smul_le f x (y - x) t s) le_rfl)
+    rw [← hφ, ← EReal.coe_add, EReal.coe_le_coe_iff] at h'
+    linarith
   -- These bounds place `f y - f x = -c` among the values `ζ (y - x)` of gradients at `z`.
-  have hφ := coe_toReal_clarkeDirDeriv hU hfU
   obtain ⟨ζ, hζ, hζv⟩ := exists_mem_clarkeSubdiff_apply_eq hU hfU (a := f y - f x) (w := y - x)
-    (by
-      have h := hferm 1
-      rw [one_smul, mul_one, ← hφ, ← EReal.coe_add, EReal.coe_nonneg] at h
-      rw [← hφ, EReal.coe_le_coe_iff]
-      linarith)
-    (by
-      have h := hferm (-1)
-      rw [neg_one_smul, mul_neg_one, ← hφ, ← EReal.coe_add, EReal.coe_nonneg] at h
-      rw [← hφ, EReal.coe_le_coe_iff]
-      linarith)
+    (by rw [← hφ, EReal.coe_le_coe_iff]; simpa [c] using hferm 1)
+    (by rw [← hφ, EReal.coe_le_coe_iff]; simpa [c] using hferm (-1))
   exact ⟨z, hz, ζ, hζ, hζv.symm⟩
 
 /-- **Lebourg's mean value theorem** (Clarke, Theorem 10.17, p. 201): for `f` Lipschitz on an open
