@@ -9,7 +9,9 @@ public import Mathlib.Analysis.Normed.Algebra.GelfandFormula
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.Probability.MarkovChain.AbsoluteSpectralGap
 public import TauCeti.Probability.MarkovChain.Mixing
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
+import TauCeti.LinearAlgebra.Matrix.Stochastic
 import TauCeti.MeasureTheory.Measure.TotalVariation.Countable
 import TauCeti.Probability.MarkovChain.FundamentalMatrix
 import TauCeti.Probability.MarkovChain.RelaxationTime
@@ -79,20 +81,6 @@ variable [IsMarkovKernel κ] [IsIrreducible Measure.count κ]
 
 variable [IsProbabilityMeasure π]
 
-omit [DecidableEq S] [MeasurableSingletonClass S] [IsProbabilityMeasure π] in
-variable (π) in
-/-- `Π` sends a complex function to the constant function equal to its `π`-mean. -/
-private theorem stationaryMatrix_map_mulVec (v : S → ℂ) :
-    π.stationaryMatrix.map (algebraMap ℝ ℂ) *ᵥ v = fun _ ↦ ∑ x, (π.real {x} : ℂ) * v x := by
-  funext x
-  simp [Matrix.mulVec, dotProduct]
-
-omit [DecidableEq S] in
-/-- The `π`-mean of a constant is that constant. -/
-private theorem sum_measureReal_mul_const (c : ℂ) : ∑ x, (π.real {x} : ℂ) * c = c := by
-  rw [← Finset.sum_mul, ← Complex.ofReal_sum, sum_measureReal_singleton, Finset.coe_univ,
-    probReal_univ, Complex.ofReal_one, one_mul]
-
 omit [IsIrreducible Measure.count κ] in
 /-- A nonzero eigenvalue `z` of `P - Π` is an eigenvalue of `P`: for `z ≠ 1`, shifting an
 eigenvector `v` by the constant `E_π v / (1 - z)` gives an eigenvector of `P`. -/
@@ -100,23 +88,25 @@ private theorem mem_spectrum_of_mulVec_sub_eq_smul {z : ℂ} {v : S → ℂ} (hz
     (hv : v ≠ 0) (hzv : (κ.transitionMatrix.map (algebraMap ℝ ℂ) -
       π.stationaryMatrix.map (algebraMap ℝ ℂ)) *ᵥ v = z • v) :
     z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)) := by
+  have hP := Matrix.map_mulVec_const_of_mem_rowStochastic (𝕜 := ℂ)
+    κ.transitionMatrix_mem_rowStochastic
   rcases eq_or_ne z 1 with rfl | hz1
   · -- `P` fixes the constant function `1`.
     obtain ⟨x, -⟩ := Function.ne_iff.1 hv
     exact Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨fun _ ↦ 1,
-      Function.ne_iff.2 ⟨x, one_ne_zero⟩, by rw [transitionMatrix_map_mulVec_const κ, one_smul]⟩
-  rw [Matrix.sub_mulVec, stationaryMatrix_map_mulVec] at hzv
-  set c := (∑ x, (π.real {x} : ℂ) * v x) / (1 - z)
-  have hc : c * (1 - z) = ∑ x, (π.real {x} : ℂ) * v x := div_mul_cancel₀ _ (sub_ne_zero.2 hz1.symm)
+      Function.ne_iff.2 ⟨x, one_ne_zero⟩, by rw [hP, one_smul]⟩
+  rw [Matrix.sub_mulVec, Measure.stationaryMatrix_map_mulVec] at hzv
+  set c := (∫ x, v x ∂π) / (1 - z)
+  have hc : c * (1 - z) = ∫ x, v x ∂π := div_mul_cancel₀ _ (sub_ne_zero.2 hz1.symm)
   refine Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
     ⟨v - fun _ ↦ c, fun h ↦ hv ?_, funext fun x ↦ ?_⟩
   · -- A constant `v` is killed by `P - Π`, so it vanishes.
-    rw [sub_eq_zero.1 h, transitionMatrix_map_mulVec_const κ, sum_measureReal_mul_const, sub_self,
-      eq_comm, smul_eq_zero] at hzv
+    rw [sub_eq_zero.1 h, hP, integral_const, probReal_univ, one_smul, sub_self, eq_comm,
+      smul_eq_zero] at hzv
     exact (sub_eq_zero.1 h).trans (hzv.resolve_left hz)
   · have h := congrFun hzv x
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul] at h
-    rw [Matrix.mulVec_sub, transitionMatrix_map_mulVec_const κ]
+    rw [Matrix.mulVec_sub, hP]
     simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
     linear_combination h - hc
 
@@ -128,8 +118,9 @@ private theorem zero_mem_spectrum_sub :
   have : Nonempty S := nonempty_of_isProbabilityMeasure π
   refine Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
     ⟨fun _ ↦ 1, Function.ne_iff.2 ⟨Classical.arbitrary S, one_ne_zero⟩, ?_⟩
-  rw [Matrix.sub_mulVec, stationaryMatrix_map_mulVec, sum_measureReal_mul_const, zero_smul,
-    transitionMatrix_map_mulVec_const κ, sub_self]
+  rw [Matrix.sub_mulVec, Measure.stationaryMatrix_map_mulVec, integral_const, probReal_univ,
+    one_smul, zero_smul,
+    Matrix.map_mulVec_const_of_mem_rowStochastic κ.transitionMatrix_mem_rowStochastic, sub_self]
 
 omit [IsIrreducible Measure.count κ] in
 /-- An eigenvalue `z ≠ 1` of `P` is an eigenvalue of `P - Π`: for `z ≠ 0`, shifting an eigenvector
@@ -138,14 +129,16 @@ private theorem mem_spectrum_sub_of_mulVec_eq_smul {z : ℂ} {v : S → ℂ} (hz
     (hv : v ≠ 0) (hzv : κ.transitionMatrix.map (algebraMap ℝ ℂ) *ᵥ v = z • v) :
     z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ) -
       π.stationaryMatrix.map (algebraMap ℝ ℂ)) := by
+  have hP := Matrix.map_mulVec_const_of_mem_rowStochastic (𝕜 := ℂ)
+    κ.transitionMatrix_mem_rowStochastic
   rcases eq_or_ne z 0 with rfl | hz
   · exact zero_mem_spectrum_sub
-  set c := (∑ x, (π.real {x} : ℂ) * v x) / z
-  have hc : c * z = ∑ x, (π.real {x} : ℂ) * v x := div_mul_cancel₀ _ hz
+  set c := (∫ x, v x ∂π) / z
+  have hc : c * z = ∫ x, v x ∂π := div_mul_cancel₀ _ hz
   refine Matrix.mem_spectrum_iff_exists_mulVec_eq_smul.2
     ⟨v - fun _ ↦ c, fun h ↦ hv ?_, funext fun x ↦ ?_⟩
   · -- A constant `v` is fixed by `P`, so it vanishes as `z ≠ 1`.
-    rw [sub_eq_zero.1 h, transitionMatrix_map_mulVec_const κ] at hzv
+    rw [sub_eq_zero.1 h, hP] at hzv
     have : Nonempty S := nonempty_of_isProbabilityMeasure π
     have h' := congrFun hzv (Classical.arbitrary S)
     simp only [Pi.smul_apply, smul_eq_mul] at h'
@@ -154,10 +147,10 @@ private theorem mem_spectrum_sub_of_mulVec_eq_smul {z : ℂ} {v : S → ℂ} (hz
       (funext fun _ ↦ (mul_eq_zero.1 hc0).resolve_left (sub_ne_zero.2 hz1.symm))
   · have h := congrFun hzv x
     simp only [Pi.smul_apply, smul_eq_mul] at h
-    rw [Matrix.sub_mulVec, stationaryMatrix_map_mulVec, Matrix.mulVec_sub,
-      transitionMatrix_map_mulVec_const κ]
-    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul, mul_sub, Finset.sum_sub_distrib,
-      sum_measureReal_mul_const]
+    rw [Matrix.sub_mulVec, Measure.stationaryMatrix_map_mulVec, Matrix.mulVec_sub, hP]
+    simp only [Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
+      integral_sub (Integrable.of_finite (f := v)) (integrable_const c), integral_const,
+      probReal_univ, one_smul]
     linear_combination h + hc
 
 /-- **The spectrum of `P - Π`.** For an irreducible Markov kernel and a probability measure `π`,
@@ -267,11 +260,9 @@ theorem Invariant.tendsto_tvToStationary_rpow [IsMarkovKernel κ] [IsIrreducible
   -- Lower bound: `λ⋆ ^ t ≤ 2 d(t)`, so `λ⋆ (1 / 2) ^ (1 / t) ≤ d(t) ^ (1 / t)`.
   have hlower : Tendsto (fun t : ℕ ↦ (1 - κ.absSpectralGap) * (1 / 2 : ℝ) ^ (1 / t : ℝ)) atTop
       (𝓝 (1 - κ.absSpectralGap)) := by
-    have h : Tendsto (fun t : ℕ ↦ (1 / 2 : ℝ) ^ (1 / t : ℝ)) atTop (𝓝 1) := by
-      have h := (Real.continuousAt_const_rpow (a := (1 / 2 : ℝ)) (by norm_num)).tendsto.comp
-        tendsto_one_div_atTop_nhds_zero_nat
-      rwa [Real.rpow_zero] at h
-    simpa using h.const_mul (1 - κ.absSpectralGap)
+    simpa only [Function.comp_def, one_div, mul_one] using
+      ((Real.tendsto_const_rpow_inv_atTop (B := 1 / 2) (by norm_num)).comp
+        tendsto_natCast_atTop_atTop).const_mul (1 - κ.absSpectralGap)
   refine tendsto_of_tendsto_of_tendsto_of_le_of_le' hlower hgelfand ?_ ?_
   · filter_upwards [eventually_ne_atTop 0] with t ht
     by_cases h : ∃ z ∈ spectrum ℂ (κ.transitionMatrix.map (algebraMap ℝ ℂ)), z ≠ 1

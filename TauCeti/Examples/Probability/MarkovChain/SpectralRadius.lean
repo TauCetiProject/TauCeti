@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.MarkovChain.SpectralRadius
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.MeasureTheory.Measure.TotalVariation.Basic
 import TauCeti.Probability.Kernel.Composition.Power
 
@@ -15,9 +16,8 @@ import TauCeti.Probability.Kernel.Composition.Power
 The identity kernel on two states fixes the uniform law. Its transition matrix is `1`, whose only
 eigenvalue is `1`, so `λ⋆ = 0` and the absolute spectral gap is `γ⋆ = 1`. The chain never moves, so
 its distance to the uniform law stays at `d(t) = 1 / 2` and `d(t) ^ (1 / t)` tends to `1`, not to
-`λ⋆ = 0`. The identity kernel is not irreducible, and this is the check of MarkovChainMixing 2.3
-that irreducibility is needed in
-`ProbabilityTheory.Kernel.Invariant.tendsto_tvToStationary_rpow`.
+`λ⋆ = 0`. The identity kernel is not irreducible, so this shows that irreducibility cannot be
+dropped from `ProbabilityTheory.Kernel.Invariant.tendsto_tvToStationary_rpow`.
 -/
 
 public section
@@ -50,11 +50,10 @@ theorem not_tendsto_tvToStationary_rpow :
         (Kernel.id : Kernel (Fin 2) (Fin 2)).tvToStationary (uniformOn Set.univ) t ^ (1 / t : ℝ))
       atTop (𝓝 (1 - (Kernel.id : Kernel (Fin 2) (Fin 2)).absSpectralGap)) := by
   intro h
-  have hone : Tendsto (fun t : ℕ ↦ (1 / 2 : ℝ) ^ (1 / t : ℝ)) atTop (𝓝 1) := by
-    have h := (Real.continuousAt_const_rpow (a := (1 / 2 : ℝ)) (by norm_num)).tendsto.comp
-      tendsto_one_div_atTop_nhds_zero_nat
-    rwa [Real.rpow_zero] at h
-  simp only [tvToStationary_id, absSpectralGap_id, sub_self] at h
+  have hone := (Real.tendsto_const_rpow_inv_atTop (B := 1 / 2) (by norm_num)).comp
+    tendsto_natCast_atTop_atTop
+  simp only [tvToStationary_id, absSpectralGap_id, sub_self, one_div] at h
+  simp only [Function.comp_def, one_div] at hone
   exact one_ne_zero (tendsto_nhds_unique hone h)
 
 end TauCeti.Examples.GelfandLimit
