@@ -9,6 +9,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Block.Homogenize
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
 import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
 # Fixed-degree homogenization of bounded-degree polynomials
@@ -259,10 +260,8 @@ theorem pderiv_aeval_option_elim_one_X (F : MvPolynomial (Option σ) R) (j : σ)
     pderiv j (aeval (Option.elim' 1 X : Option σ → MvPolynomial σ R) F) =
       aeval (Option.elim' 1 X) (pderiv (some j) F) := by
   classical
-  induction F using MvPolynomial.induction_on with
-  | C a => simp
-  | add p q hp hq => simp [hp, hq]
-  | mul_X p v h => cases v <;> simp [h, Pi.single_apply, apply_ite]
+  exact (pderiv j).map_aeval_eq_aeval_pderiv
+    (by rintro (_ | j') <;> simp [Pi.single_apply, eq_comm]) F
 
 /-- The homogenization of `f` takes the value `f(x)` at the point `(1, x)` of the affine chart. -/
 @[simp]
