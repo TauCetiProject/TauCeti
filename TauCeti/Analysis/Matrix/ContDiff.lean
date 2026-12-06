@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Data.Matrix.Mul
 public import Mathlib.Analysis.Matrix.Normed
+import Mathlib.LinearAlgebra.Matrix.Bilinear
 
 /-!
 # Smooth matrix products
@@ -57,6 +58,19 @@ theorem ContDiff.matrix_mulVec {f : E → Matrix m n R} {g : E → n → R}
     ContDiff 𝕜 k (fun x => f x *ᵥ g x) := by
   refine contDiff_pi' fun i => ?_
   exact (contDiff_pi.mp hf i).dotProduct hg
+
+section Frobenius
+
+open scoped Matrix.Norms.Frobenius
+
+/-- Rectangular matrix multiplication is smooth for the Frobenius norm on each matrix space. -/
+theorem Matrix.contDiff_frobenius_mul {𝕜 R : Type*} [NontriviallyNormedField 𝕜]
+    [RCLike R] [NormedAlgebra 𝕜 R] {a b c : Type*} [Fintype a] [Fintype b] [Fintype c]
+    {k : ℕ∞ω} : ContDiff 𝕜 k (fun p : Matrix a b R × Matrix b c R ↦ p.1 * p.2) :=
+  ((mulLinearMap (l := a) (m := b) (n := c) (A := R) 𝕜).mkContinuous₂ 1 fun A B ↦
+    by simpa using frobenius_norm_mul A B).isBoundedBilinearMap.contDiff
+
+end Frobenius
 
 /-- Multiplying a matrix family by a vector family, both smooth on the same set, is smooth on
 that set. -/
