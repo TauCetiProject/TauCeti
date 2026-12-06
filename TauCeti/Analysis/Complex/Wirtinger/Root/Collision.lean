@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.CauchyRiemann.Similarity
 public import TauCeti.Analysis.Complex.Wirtinger.Root.Branch
 public import Mathlib.RingTheory.Polynomial.Resultant.Basic
+import TauCeti.Analysis.Complex.Wirtinger.Root.Multiple
 import TauCeti.Analysis.Polynomial.Discriminant
 import TauCeti.RingTheory.Polynomial.Resultant.Discriminant
 
@@ -110,8 +111,13 @@ theorem norm_conjWirtingerDeriv_discr_le_of_nodup [CompleteSpace V] {m : ℕ} {b
     ‖conjWirtingerDeriv (fun y ↦ ((R y).map fun w ↦ X - C w).prod.discr) x‖ ≤
       ((m * (m - 1) : ℕ) * (‖ν x‖ + ‖μ x‖)) * ‖((R x).map fun w ↦ X - C w).prod.discr‖ := by
   classical
-  obtain ⟨v, hv, hRv⟩ :=
-    exists_root_branches_conjWirtingerDeriv_add_add_eq_zero_of_nodup one_ne_zero hb hR hx ν μ heq
+  -- No nearby `R(y)` has more distinct points than its `m` points, the number in `R(x)`.
+  have hcard' : ∀ᶠ y in 𝓝 x, (R y).toFinset.card ≤ (R x).toFinset.card := by
+    filter_upwards [hR] with y hy
+    rw [Multiset.toFinset_card_of_nodup hx, hR.self_of_nhds.1, ← hy.1]
+    exact Multiset.toFinset_card_le _
+  obtain ⟨v, hv, hRv⟩ := exists_root_branches_conjWirtingerDeriv_add_add_eq_zero_of_card_toFinset_le
+    one_ne_zero hb hR hcard' ν μ heq
   set s : Finset ℂ := (R x).toFinset
   have hsval : s.val = R x := by rw [Multiset.toFinset_val, hx.dedup]
   have hcard : #s = m := by rw [← Finset.card_val, hsval, hR.self_of_nhds.1]

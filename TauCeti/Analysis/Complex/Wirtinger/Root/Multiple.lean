@@ -9,10 +9,11 @@ public import TauCeti.Analysis.Complex.Wirtinger.Basic
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
 import Mathlib.Analysis.Calculus.ContDiff.Operations
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Calculus.FDeriv.Multiset
 import TauCeti.Analysis.Polynomial.ContinuityOfRoots.Basic
 import TauCeti.Analysis.Polynomial.MultipleRoots.ContDiff
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Elementary
-import TauCeti.RingTheory.Polynomial.Vieta
+import TauCeti.RingTheory.Polynomial.Vieta.Indexed
 
 /-!
 # Root branches of constant multiplicity of the Newton coefficient equation
@@ -24,11 +25,11 @@ real Cauchy–Riemann operator `D_C = \bar∂ + ν W + μ \bar W`,
 
 `\bar∂ b_j + j ν b_j + (∑_{w ∈ R} \bar w e_{j-1}(R ∖ w)) μ = 0`,  `1 ≤ j ≤ m`.
 
-Where the roots are simple they are the values of `Cⁿ` branches solving `D_C v = 0`
-(`TauCeti.exists_root_branches_conjWirtingerDeriv_add_add_eq_zero_of_nodup`). This file treats
-repeated roots whose multiplicities do not change, as along a multiply covered component of the
-limiting curve, where two roots coincide on a whole open set and the discriminant vanishes
-identically.
+Through a simple root passes a `Cⁿ` branch solving `D_C v = 0`
+(`TauCeti.exists_root_branch_conjWirtingerDeriv_add_add_eq_zero`). This file treats all the roots
+at once, including repeated roots whose multiplicities do not change, as along a multiply covered
+component of the limiting curve, where two roots coincide on a whole open set and the discriminant
+vanishes identically.
 
 * `TauCeti.conjWirtingerDeriv_esymm_map`: for differentiable functions `v_i`, indexed by a
   multiset `s` with repetitions,
@@ -76,20 +77,6 @@ section Esymm
 
 variable {ι : Type*}
 
-/-- The elementary symmetric functions of differentiable functions are differentiable. -/
-private theorem differentiableAt_esymm_map (s : Multiset ι) {v : ι → V → ℂ} {x : V}
-    (hv : ∀ i ∈ s, DifferentiableAt ℝ (v i) x) (k : ℕ) :
-    DifferentiableAt ℝ (fun y ↦ (s.map fun i ↦ v i y).esymm k) x := by
-  induction s using Multiset.induction_on generalizing k with
-  | empty => simp
-  | cons i₁ t ih =>
-    have ht : ∀ i ∈ t, DifferentiableAt ℝ (v i) x := fun i hi ↦ hv i (Multiset.mem_cons_of_mem hi)
-    cases k with
-    | zero => simp
-    | succ k =>
-      simp only [Multiset.map_cons, Multiset.esymm_cons]
-      exact (ih ht (k + 1)).add ((hv i₁ (Multiset.mem_cons_self _ _)).mul (ih ht k))
-
 /-- **The derivative of the elementary symmetric functions of a family.** For functions `v_i`
 real differentiable at `x`, indexed by the elements of a multiset `s` counted with multiplicity,
 
@@ -107,23 +94,21 @@ theorem conjWirtingerDeriv_esymm_map [DecidableEq ι] (s : Multiset ι) {v : ι 
   | cons i₁ t ih =>
     have ht : ∀ i ∈ t, DifferentiableAt ℝ (v i) x := fun i hi ↦ hv i (Multiset.mem_cons_of_mem hi)
     have hi₁ := hv i₁ (Multiset.mem_cons_self _ _)
-    -- erasing `i ∈ t` from `i₁ :: t` keeps `i₁`
     have herase : (t.map fun i ↦ (((i₁ ::ₘ t).erase i).map fun u ↦ v u x).esymm k •
         conjWirtingerDeriv (v i) x) = t.map fun i ↦
           (v i₁ x ::ₘ (t.erase i).map fun u ↦ v u x).esymm k • conjWirtingerDeriv (v i) x :=
-      Multiset.map_congr rfl fun i hi ↦ by
-        rw [Multiset.erase_cons_tail_of_mem hi, Multiset.map_cons]
+      Multiset.map_congr rfl fun i hi ↦ by rw [Multiset.map_erase_cons_of_mem _ i₁ hi]
     have hsmul (c : ℂ) (g : ι → V →L⋆[ℂ] ℂ) : (t.map fun i ↦ c • g i).sum = c • (t.map g).sum := by
-      rw [Multiset.smul_sum, Multiset.map_map]
-      rfl
+      simp only [Multiset.smul_sum, Multiset.map_map, Function.comp_def]
     have hadd : conjWirtingerDeriv (fun y ↦ (t.map fun i ↦ v i y).esymm (k + 1) +
         v i₁ y * (t.map fun i ↦ v i y).esymm k) x =
         conjWirtingerDeriv (fun y ↦ (t.map fun i ↦ v i y).esymm (k + 1)) x +
           conjWirtingerDeriv (fun y ↦ v i₁ y * (t.map fun i ↦ v i y).esymm k) x :=
-      conjWirtingerDeriv_add (differentiableAt_esymm_map t ht _)
-        (hi₁.mul (differentiableAt_esymm_map t ht _))
+      conjWirtingerDeriv_add (DifferentiableAt.fun_multisetEsymm ht _)
+        (hi₁.mul (DifferentiableAt.fun_multisetEsymm ht _))
     simp only [Multiset.map_cons, Multiset.esymm_cons, Multiset.sum_cons, Multiset.erase_cons_head]
-    rw [hadd, conjWirtingerDeriv_fun_mul hi₁ (differentiableAt_esymm_map t ht _), ih ht k, herase]
+    rw [hadd, conjWirtingerDeriv_fun_mul hi₁ (DifferentiableAt.fun_multisetEsymm ht _), ih ht k,
+      herase]
     cases k with
     | zero =>
       simp only [Multiset.esymm_zero, one_smul,
@@ -186,9 +171,7 @@ theorem conjWirtingerDeriv_add_add_eq_zero_of_eventually_eq_map {ι : Type*}
       rw [Function.comp_apply, ← Multiset.map_erase_of_mem _ _ hi, mul_comm])
   have hsmul (g : ι → ℂ) (w : V →L⋆[ℂ] ℂ) (t : Multiset ι) :
       (t.map fun i ↦ g i • w).sum = (t.map g).sum • w := by
-    induction t using Multiset.induction_on with
-    | empty => simp only [Multiset.map_zero, Multiset.sum_zero]; module
-    | cons i t ih => simp only [Multiset.map_cons, Multiset.sum_cons, ih]; module
+    rw [Multiset.sum_smul (R := ℂ) (M := V →L⋆[ℂ] ℂ), Multiset.map_map, Function.comp_def]
   rw [hν, hμ] at h
   simp only [smul_add, Multiset.sum_map_add, smul_smul, hsmul]
   linear_combination (norm := module) h

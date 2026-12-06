@@ -5,8 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Polynomial.Derivative
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Order.Filter.Basic
+import Mathlib.Algebra.Polynomial.FieldDivision
 import TauCeti.Algebra.Ring.Hom
 
 /-!
@@ -46,7 +48,12 @@ nonzero polynomials is the sum of the mapped root sums of the factors
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
 `Polynomial.rootMultiplicity_map_eq_sum`. If every root of `p` satisfies a predicate and no
 root of `q` does, the roots of `p * q` satisfying it, in any domain extension, are those of `p`
-(`Polynomial.filter_aroots_mul_eq_aroots_left`).
+(`Polynomial.filter_aroots_mul_eq_aroots_left`). Conversely to
+`TauCeti.rootMultiplicity_eq_of_roots_eq_map`, a bijection of the distinct roots of `f` onto those
+of `g` that preserves multiplicities carries `f.roots` onto `g.roots`
+(`Polynomial.roots_eq_map_of_bijOn`). In characteristic zero the derivative of order
+`p.rootMultiplicity t` of a nonzero `p` does not vanish at `t`
+(`Polynomial.eval_iterate_derivative_rootMultiplicity_ne_zero`).
 
 Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
 power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
@@ -221,6 +228,32 @@ theorem filter_aroots_mul_eq_aroots_left {S : Type*} [CommRing S] [IsDomain S] [
     ((p * q).aroots S).filter P = p.aroots S := by
   rw [aroots_mul hpq, Multiset.filter_add, Multiset.filter_eq_self.2 hp,
     Multiset.filter_eq_nil.2 hq, add_zero]
+
+/-- A bijection between the distinct roots of `f` and those of `g` that preserves multiplicities
+carries the roots of `f` onto those of `g`, with multiplicity. This is a converse of
+`TauCeti.rootMultiplicity_eq_of_roots_eq_map`. -/
+theorem roots_eq_map_of_bijOn [DecidableEq R] {f g : R[X]} {e : R → R}
+    (he : Set.BijOn e f.roots.toFinset g.roots.toFinset)
+    (hmult : ∀ z ∈ f.roots, g.rootMultiplicity (e z) = f.rootMultiplicity z) :
+    g.roots = f.roots.map e := by
+  have hinj : Set.InjOn e {z | z ∈ f.roots} := fun z hz z' hz' h =>
+    he.injOn (by simpa using hz) (by simpa using hz') h
+  ext w
+  by_cases hw : w ∈ f.roots.map e
+  · obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hw
+    rw [Multiset.count_map_eq_count e _ hinj z hz, count_roots, count_roots, hmult z hz]
+  · rw [Multiset.count_eq_zero.2 hw, Multiset.count_eq_zero]
+    intro hwg
+    obtain ⟨z, hz, rfl⟩ := he.surjOn (Multiset.mem_toFinset.2 hwg)
+    exact hw (Multiset.mem_map_of_mem e (by simpa using hz))
+
+/-- In characteristic zero, the derivative of order `p.rootMultiplicity t` of a nonzero `p` does
+not vanish at `t`. -/
+theorem eval_iterate_derivative_rootMultiplicity_ne_zero [CharZero R] {p : R[X]} (hp : p ≠ 0)
+    (t : R) : (derivative^[p.rootMultiplicity t] p).eval t ≠ 0 := by
+  rw [eval_iterate_derivative_rootMultiplicity, nsmul_eq_mul]
+  exact mul_ne_zero (Nat.cast_ne_zero.2 (Nat.factorial_ne_zero _))
+    (eval_divByMonic_pow_rootMultiplicity_ne_zero t hp)
 
 end Polynomial
 

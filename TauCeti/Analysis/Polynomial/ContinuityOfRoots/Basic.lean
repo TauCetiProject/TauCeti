@@ -191,24 +191,6 @@ private theorem exists_bijOn_roots_toFinset_of_norm_sub_lt [DecidableEq K] {f g 
   · rw [he]
     exact hcount i
 
-open scoped Classical in
-/-- A bijection between the distinct roots of `f` and those of `g` that preserves multiplicities
-carries the roots of `f` onto those of `g`, with multiplicity. -/
-private theorem roots_eq_map_of_bijOn {f g : K[X]} {e : K → K}
-    (he : Set.BijOn e f.roots.toFinset g.roots.toFinset)
-    (hmult : ∀ z ∈ f.roots, g.rootMultiplicity (e z) = f.rootMultiplicity z) :
-    g.roots = f.roots.map e := by
-  have hinj : Set.InjOn e {z | z ∈ f.roots} := fun z hz z' hz' h =>
-    he.injOn (by simpa using hz) (by simpa using hz') h
-  ext w
-  by_cases hw : w ∈ f.roots.map e
-  · obtain ⟨z, hz, rfl⟩ := Multiset.mem_map.1 hw
-    rw [Multiset.count_map_eq_count e _ hinj z hz, count_roots, count_roots, hmult z hz]
-  · rw [Multiset.count_eq_zero.2 hw, Multiset.count_eq_zero]
-    intro hwg
-    obtain ⟨z, hz, rfl⟩ := he.surjOn (Multiset.mem_toFinset.2 hwg)
-    exact hw (Multiset.mem_map_of_mem e (by simpa using hz))
-
 end Matching
 
 section Continuity
@@ -423,7 +405,7 @@ polynomials of degree `d`, near `x₀`, whose coefficients of index at most `d` 
 Then near `x₀` the roots of `F x` are listed, with multiplicity, by branches through the roots of
 `F x₀`: there are functions `v z`, continuous at `x₀` with `v z x₀ = z`, such that `(F x).roots` is
 the multiset of the values `v z x`, `z ∈ (F x₀).roots`. A root of `F x₀` of multiplicity `k` thus
-stays a root of multiplicity `k` of the nearby `F x`, moving continuously. -/
+stays a root of multiplicity `k` of the nearby `F x`, along a branch continuous at `x₀`. -/
 theorem exists_continuousAt_roots_eq_map_of_card_toFinset_le {B : Type*} [TopologicalSpace B]
     {F : B → K[X]} {x₀ : B} {d : ℕ} (hF : ∀ i ≤ d, ContinuousAt (fun x => (F x).coeff i) x₀)
     (hdeg : ∀ᶠ x in 𝓝 x₀, (F x).degree = d)
