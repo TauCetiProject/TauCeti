@@ -792,11 +792,11 @@ theorem integrableOn_and_norm_integral_exp_neg_mul_mul_pow_smul_le {E : Type*}
 section Cutoff
 
 /-- **A cutoff at `-∞` against a growing exponential.** If the continuous cutoff `χ` is `1` near
-`-∞` and `0` near `+∞`, then `exp (c s) χ s` lies in every `Lᵖ` for every `c > 0`: it vanishes
-near `+∞` and decays like `exp (c s)` at `-∞`, so it is dominated by a multiple of the two-sided
-exponential `exp (-(c |s|))`. -/
+`-∞` and `0` near `+∞`, then `exp (c s) χ s` lies in every `Lᵖ` with `p ≠ 0` for every `c > 0`
+(not in `L⁰`, as `χ = 1` on a half-line): it vanishes near `+∞` and decays like `exp (c s)` at
+`-∞`, so it is dominated by a multiple of the two-sided exponential `exp (-(c |s|))`. -/
 theorem memLp_exp_mul_mul_of_eventually_eq {χ : ℝ → ℝ} {c : ℝ} (hc : 0 < c) (hχ : Continuous χ)
-    (hbot : ∀ᶠ s in atBot, χ s = 1) (htop : ∀ᶠ s in atTop, χ s = 0) (p : ℝ≥0∞) :
+    (hbot : ∀ᶠ s in atBot, χ s = 1) (htop : ∀ᶠ s in atTop, χ s = 0) (p : ℝ≥0∞) (hp : p ≠ 0) :
     MemLp (fun s ↦ Real.exp (c * s) * χ s) p := by
   obtain ⟨a, ha⟩ := eventually_atTop.1 htop
   obtain ⟨b, hb⟩ := eventually_atBot.1 hbot
@@ -811,7 +811,7 @@ theorem memLp_exp_mul_mul_of_eventually_eq {χ : ℝ → ℝ} {c : ℝ} (hc : 0 
     · rw [ha s hs'.le, abs_zero]
       exact (zero_le_one.trans (le_max_right _ _))
   -- On `(-∞, a]` the growing exponential is at most `exp (2 c |a|)` times `exp (-(c |s|))`.
-  refine (memLp_exp_neg_mul_abs hc p).of_le_mul (c := max K 1 * Real.exp (2 * c * |a|))
+  refine (memLp_exp_neg_mul_abs hc p hp).of_le_mul (c := max K 1 * Real.exp (2 * c * |a|))
     ((continuous_const.mul continuous_id).rexp.mul hχ).aestronglyMeasurable
     (.of_forall fun s ↦ ?_)
   rw [Real.norm_of_nonneg (Real.exp_pos _).le, norm_mul, Real.norm_of_nonneg (Real.exp_pos _).le,
