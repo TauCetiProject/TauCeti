@@ -26,8 +26,7 @@ Using the characterization of torsion classes in `ClassGroup R` via elements van
   contained in `w.asIdeal.primeCompl`) iff `P w` holds.
 * `TauCeti.HeightOneSpectrum.disjoint_iInf_primeCompl_iff`: specialization to Dedekind domains with
   finite class group (in particular, rings of integers of number fields).
-* `TauCeti.HeightOneSpectrum.iInf_primeCompl_le_iInf_primeCompl_iff` and
-  `TauCeti.HeightOneSpectrum.iInf_primeCompl_injective`: when every height-one prime has finite
+* `TauCeti.HeightOneSpectrum.iInf_primeCompl_injective`: when every height-one prime has finite
   order in `ClassGroup R`, subsets of `HeightOneSpectrum R` are uniquely determined by the
   intersection of their prime complements.
 
@@ -82,18 +81,6 @@ theorem disjoint_iInf_primeCompl_iff [Finite (ClassGroup R)]
         (w.asIdeal : Set R) ↔ P w :=
   disjoint_iInf_primeCompl_iff_of_isOfFinOrder (isOfFinOrder_of_finite _)
 
-/-- When every height-one prime class has finite order in `ClassGroup R`, inclusion of
-prime-complement intersections reverses inclusion of the defining predicates. -/
-@[simp]
-theorem iInf_primeCompl_le_iInf_primeCompl_iff
-    (hfin : ∀ w : HeightOneSpectrum R,
-      IsOfFinOrder (ClassGroup.mk0 ⟨w.asIdeal, mem_nonZeroDivisors_of_ne_zero w.ne_bot⟩))
-    {P Q : HeightOneSpectrum R → Prop} :
-    (⨅ (u : HeightOneSpectrum R) (_ : P u), u.asIdeal.primeCompl : Submonoid R) ≤
-      (⨅ (u : HeightOneSpectrum R) (_ : Q u), u.asIdeal.primeCompl : Submonoid R) ↔
-      ∀ w, Q w → P w := by
-  simp only [le_iInf_iff, iInf_primeCompl_le_primeCompl_iff_of_isOfFinOrder (hfin _)]
-
 /-- When every height-one prime class has finite order in `ClassGroup R`, the map sending a set of
 height-one primes to the intersection of their prime complements is injective. -/
 theorem iInf_primeCompl_injective
@@ -102,8 +89,10 @@ theorem iInf_primeCompl_injective
     Function.Injective fun S : Set (HeightOneSpectrum R) ↦
       (⨅ u ∈ S, u.asIdeal.primeCompl : Submonoid R) := by
   intro S T hST
+  have hge := hST.ge
+  have hle := hST.le
+  simp only [le_iInf_iff, iInf_primeCompl_le_primeCompl_iff_of_isOfFinOrder (hfin _)] at hge hle
   ext w
-  exact ⟨fun hw ↦ (iInf_primeCompl_le_iInf_primeCompl_iff hfin).mp hST.ge w hw,
-    fun hw ↦ (iInf_primeCompl_le_iInf_primeCompl_iff hfin).mp hST.le w hw⟩
+  exact ⟨hge w, hle w⟩
 
 end TauCeti.HeightOneSpectrum
