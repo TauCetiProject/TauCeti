@@ -33,10 +33,14 @@ under derivations. This is the sheaf of lifts of Stacks, Lemma 37.9.5 (04FJ).
 * `TauCeti.AlgebraicGeometry.ThickeningLift.restrictLE`: restricting a lift over `U` to `V ≤ U`.
 * `TauCeti.AlgebraicGeometry.liftPresheaf i a f h`: the presheaf of lifts on `T'`.
 * `TauCeti.AlgebraicGeometry.liftSheaf i a f h`: the sheaf of lifts on `T'`.
+* `TauCeti.AlgebraicGeometry.ThickeningLift.equivLiftPresheafObjTop`: global lifts are the
+  sections of the lift presheaf over the top open.
 
 ## Main results
 
 * `TauCeti.AlgebraicGeometry.isSheaf_liftPresheaf`: the presheaf of lifts is a sheaf.
+* `TauCeti.AlgebraicGeometry.ThickeningLift.nonempty_and_subsingleton_of_locally_nonempty`:
+  local existence and uniqueness on opens give a unique global lift.
 
 ## References
 
@@ -174,5 +178,59 @@ noncomputable abbrev liftSheaf : TopCat.Sheaf (Type u) T'.carrier :=
 @[simp]
 theorem liftSheaf_obj : (liftSheaf i a f h).obj = liftPresheaf i a f h := by
   rw [liftSheaf]
+
+private noncomputable def liftOfObjTop
+    (b : (liftPresheaf i a f h).obj (Opposite.op ⊤)) : ThickeningLift i a f h := by
+  have hi : IsIso (i ⁻¹ᵁ (⊤ : T'.Opens)).ι := by
+    rw [Scheme.Hom.preimage_top, ← Scheme.topIso_hom]
+    infer_instance
+  have e : ((i ⁻¹ᵁ (⊤ : T'.Opens)).ι ≫ i) ≫ T'.topIso.inv = i ∣_ ⊤ := by
+    apply (cancel_mono T'.topIso.hom).mp
+    rw [Category.assoc, Iso.inv_hom_id, Category.comp_id, Scheme.topIso_hom, morphismRestrict_ι]
+  refine ⟨T'.topIso.inv ≫ b.hom, ?_, ?_⟩
+  · rw [← cancel_epi (i ⁻¹ᵁ (⊤ : T'.Opens)).ι, ← Category.assoc, ← Category.assoc, e]
+    exact b.comp_hom
+  · rw [Category.assoc, b.hom_comp, ← Scheme.topIso_hom, Iso.inv_hom_id_assoc]
+
+/-- Global lifts are equivalent to sections of the lift presheaf over the top open. -/
+noncomputable def ThickeningLift.equivLiftPresheafObjTop :
+    ThickeningLift i a f h ≃ (liftPresheaf i a f h).obj (Opposite.op ⊤) where
+  toFun b := b.restrict ⊤
+  invFun := liftOfObjTop
+  left_inv b := ThickeningLift.ext (by
+    -- The underlying morphism is the restriction precomposed with the inverse top isomorphism.
+    dsimp only [liftOfObjTop]
+    rw [ThickeningLift.restrict_hom, ← Scheme.topIso_hom, Iso.inv_hom_id_assoc])
+  right_inv b := ThickeningLift.ext (by
+    rw [ThickeningLift.restrict_hom]
+    dsimp only [liftOfObjTop]
+    simp only [← Scheme.topIso_hom, Iso.hom_inv_id_assoc])
+
+/-- The forward equivalence restricts the global lift to the top open. -/
+theorem ThickeningLift.equivLiftPresheafObjTop_apply_hom (b : ThickeningLift i a f h) :
+    (equivLiftPresheafObjTop b).hom = (⊤ : T'.Opens).ι ≫ b.hom :=
+  b.restrict_hom ⊤
+
+/-- The inverse equivalence identifies the scheme with its top open. -/
+theorem ThickeningLift.equivLiftPresheafObjTop_symm_apply_hom
+    (b : (liftPresheaf i a f h).obj (Opposite.op ⊤)) :
+    (equivLiftPresheafObjTop.symm b).hom = T'.topIso.inv ≫ b.hom := by
+  -- The inverse is defined by precomposing with `T'.topIso.inv`.
+  rfl
+
+/-- If lifts exist near every point and are unique on each open, there is a unique global lift. -/
+theorem ThickeningLift.nonempty_and_subsingleton_of_locally_nonempty
+    (hloc : ∀ t : T', ∃ U : T'.Opens, t ∈ U ∧ Nonempty ((liftPresheaf i a f h).obj (Opposite.op U)))
+    (hsub : ∀ U : T'.Opens, Subsingleton ((liftPresheaf i a f h).obj (Opposite.op U))) :
+    Nonempty (ThickeningLift i a f h) ∧ Subsingleton (ThickeningLift i a f h) := by
+  classical
+  choose U hU b using hloc
+  have htop : (⊤ : T'.Opens) ≤ ⨆ t, U t := fun t _ ↦ Opens.mem_iSup.mpr ⟨t, hU t⟩
+  have hglue := (liftSheaf i a f h).existsUnique_gluing' U ⊤ (fun _ ↦ homOfLE le_top) htop
+  rw [liftSheaf_obj] at hglue
+  obtain ⟨l, -, -⟩ := hglue (fun t ↦ Classical.choice (b t))
+    (fun s t ↦ (hsub (U s ⊓ U t)).elim _ _)
+  let e := equivLiftPresheafObjTop (i := i) (a := a) (f := f) (h := h)
+  exact ⟨⟨e.symm l⟩, ⟨fun x y ↦ e.injective ((hsub ⊤).elim (e x) (e y))⟩⟩
 
 end TauCeti.AlgebraicGeometry

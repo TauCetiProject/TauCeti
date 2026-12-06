@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.BaseChange.GroupLaw
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Scheme.Geom.GroupLaw
+import TauCeti.AlgebraicGeometry.GroupScheme.Multiplication.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.FinitePresentation.Basic
 
 /-!
@@ -151,10 +152,9 @@ theorem mulBy_left_structureMap (n : ℤ) :
 
 /-- **Multiplication by `n` is proper**, as a morphism over `S` between schemes proper over `S`. -/
 instance isProper_mulBy_left (n : ℤ) : IsProper (E.mulBy n).left := by
-  have : IsProper ((E.mulBy n).left ≫ E.structureMap) := by
-    rw [mulBy_left_structureMap]
-    infer_instance
-  exact .of_comp _ E.structureMap
+  rw [mulBy_eq_zpow]
+  let : IsProper (Over.mk E.structureMap).hom := E.proper
+  infer_instance
 
 /-- **Multiplication by `n` is locally of finite presentation**: it is a morphism over `S` between
 schemes smooth over `S`. -/
