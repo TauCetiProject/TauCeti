@@ -54,6 +54,9 @@ norm is integrable. The threshold `2 d` comes from the crude covering argument a
 * `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg` and
   `Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg_of_isMulRightInvariant`: integrability of
   inverse norm powers for continuous `j` when the ball `{s | ‖j s - 1‖ ≤ 1}` has finite measure.
+* `Matrix.unitaryGroupOf.isCompact_setOf_norm_sub_le` and
+  `Matrix.unitaryGroupOf.isCompact_setOf_norm_le`: for invertible `J`, closed balls and norm
+  balls `{g | ‖g‖ ≤ T}` of `unitaryGroupOf J` in the operator norm are compact.
 * `Matrix.unitaryGroupOf.integrable_norm_rpow_neg`: for a left-invariant measure on
   `unitaryGroupOf J` that is finite on compact sets, `g ↦ ‖g‖ ^ (-A)` is integrable for `A > 2 d`.
 
@@ -62,10 +65,12 @@ norm is integrable. The threshold `2 d` comes from the crude covering argument a
 `MeasureTheory.measure_setOf_norm_le_and_norm_inv_le_le`,
 `Matrix.unitaryGroupOf.measure_setOf_norm_mul_le_le`,
 `Matrix.unitaryGroupOf.lintegral_norm_mul_rpow_neg_le`,
-`Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg` and
-`Matrix.unitaryGroupOf.integrable_norm_rpow_neg` are adapted from
+`Matrix.unitaryGroupOf.integrable_norm_mul_rpow_neg`,
+`Matrix.unitaryGroupOf.integrable_norm_rpow_neg` and
+`Matrix.unitaryGroupOf.isCompact_setOf_norm_le` are adapted from
 `New.DiscreteSeries.measure_ball_le_covering`, `New.DiscreteSeries.integral_decay_le`,
-`New.DiscreteSeries.lintegral_decay_le` and `New.DiscreteSeries.measure_ball_ne_top_of_isProperMap`
+`New.DiscreteSeries.lintegral_decay_le`, `New.DiscreteSeries.measure_ball_ne_top_of_isProperMap`
+and `New.isCompact_U_norm_le`
 (file `src/Lib/DiscreteSeries/Haar/TotalMass.lean`) in grh-lean
 (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The source
 treats right-invariant measures, Hermitian involutions `J` and natural exponents `c > 8 n²`, and
@@ -239,6 +244,25 @@ theorem integrable_norm_mul_rpow_neg_of_isMulRightInvariant
 
 end Covering
 
+/-- **Closed balls of `unitaryGroupOf J` are compact.** For an invertible matrix `J`, the elements
+`g` of `unitaryGroupOf J` with `‖g - x‖ ≤ r` in the operator norm form a compact set, as
+`unitaryGroupOf J` is closed in the matrices. -/
+theorem isCompact_setOf_norm_sub_le (hJ : IsUnit J) (x : Matrix n n 𝕜) (r : ℝ) :
+    IsCompact {g : unitaryGroupOf J | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - x‖ ≤ r} := by
+  have : ProperSpace (Matrix n n 𝕜) := FiniteDimensional.proper_rclike 𝕜 _
+  have hset : {g : unitaryGroupOf J | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - x‖ ≤ r} =
+      (fun g : unitaryGroupOf J ↦ ((g : GL n 𝕜) : Matrix n n 𝕜)) ⁻¹' Metric.closedBall x r := by
+    ext g
+    exact mem_closedBall_iff_norm.symm
+  rw [hset]
+  exact (isClosedEmbedding_val hJ).isCompact_preimage (isCompact_closedBall x r)
+
+/-- **Norm balls of `unitaryGroupOf J` are compact.** For an invertible matrix `J`, the elements
+`g` of `unitaryGroupOf J` with `‖g‖ ≤ T` in the operator norm form a compact set. -/
+theorem isCompact_setOf_norm_le (hJ : IsUnit J) (T : ℝ) :
+    IsCompact {g : unitaryGroupOf J | ‖((g : GL n 𝕜) : Matrix n n 𝕜)‖ ≤ T} := by
+  simpa using isCompact_setOf_norm_sub_le hJ 0 T
+
 variable [MeasurableSpace (unitaryGroupOf J)] [BorelSpace (unitaryGroupOf J)]
 
 /-- **Inverse powers of the norm are integrable for a Haar measure on `unitaryGroupOf J`.** For a
@@ -249,17 +273,7 @@ theorem integrable_norm_rpow_neg (μ : Measure (unitaryGroupOf J)) [μ.IsMulLeft
     [IsFiniteMeasureOnCompacts μ] (hJ : J ∈ unitary (Matrix n n 𝕜)) {A : ℝ}
     (hA : 2 * finrank ℝ (Matrix n n 𝕜) < A) :
     Integrable (fun g : unitaryGroupOf J ↦ ‖((g : GL n 𝕜) : Matrix n n 𝕜)‖ ^ (-A)) μ := by
-  have : ProperSpace (Matrix n n 𝕜) := FiniteDimensional.proper_rclike 𝕜 _
-  -- The unit ball around `1` is compact, as `unitaryGroupOf J` is closed in the matrices.
-  have hcpt : IsCompact {g : unitaryGroupOf J | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} := by
-    have hset : {g : unitaryGroupOf J | ‖((g : GL n 𝕜) : Matrix n n 𝕜) - 1‖ ≤ 1} =
-        (fun g : unitaryGroupOf J ↦ ((g : GL n 𝕜) : Matrix n n 𝕜)) ⁻¹'
-          Metric.closedBall 1 1 := by
-      ext g
-      exact mem_closedBall_iff_norm.symm
-    rw [hset]
-    exact (isClosedEmbedding_val (Unitary.isUnit_coe (U := ⟨J, hJ⟩))).isCompact_preimage
-      (isCompact_closedBall (1 : Matrix n n 𝕜) 1)
+  have hcpt := isCompact_setOf_norm_sub_le (Unitary.isUnit_coe (U := ⟨J, hJ⟩)) 1 1
   simpa using integrable_norm_mul_rpow_neg μ hJ (j := .id _) continuous_id
     hcpt.measure_ne_top 1 hA
 
