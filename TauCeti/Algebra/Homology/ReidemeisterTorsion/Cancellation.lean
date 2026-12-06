@@ -7,7 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Componentwise.Basic
 public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.Basic
+public import TauCeti.Algebra.Homology.ReidemeisterTorsion.Periodic.SignRefined
 import TauCeti.Algebra.Homology.ModuleCat.Finrank
+import TauCeti.Algebra.Ring.Parity
 import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.LinearAlgebra.Determinant.Cons
 import TauCeti.RingTheory.Artinian.EquivPi
@@ -72,6 +74,24 @@ and after the death differ by `(1 + b)^(±1)` up to the sign `(-1) ^ q` in every
 of the total quotient ring, including the components where both complexes are not acyclic and
 both torsions vanish.
 
+The sign comes from the ranks of the differentials: the differential `C.d i i'` joining the pair
+has rank one more than `D.d i i'`, and the other differentials have the same rank `q`
+(`HomologicalComplex.finrank_range_d_eq_add_one_of_cancel`,
+`HomologicalComplex.finrank_range_d_eq_of_cancel`). So the sign-refined torsion
+`τ' = (-1) ^ (r₀ r₁) · τ` (`HomologicalComplex.signRefinedParityTorsion`), whose sign
+`(-1) ^ (r₀ r₁)` for `C` is `(-1) ^ q` times that for `D`, satisfies the identities exactly:
+`τ'(C) = a⁻¹ · τ'(D)` when `z⁺` is odd and `τ'(C) = a · τ'(D)` when `z⁺` is even
+(`HomologicalComplex.signRefinedParityTorsion_eq_of_cancel_one_zero`,
+`HomologicalComplex.signRefinedParityTorsion_eq_of_cancel_zero_one`). Over a commutative ring, the
+componentwise sign-refined torsions of the complexes before and after a death therefore differ by
+exactly `(f a)⁻¹`, respectively `f a`, in the whole reduced Artinian ring `Q`, with no
+componentwise sign
+(`HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_of_cancel_one_zero`,
+`HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_of_cancel_zero_one`). With
+`a = 1 + b` at a death, `τ'₋ = τ'(C)` before it and `τ'₊ = τ'(D)` after it, these are the
+multiplication identities `τ'₊ = (1 + b) τ'₋` when `z⁺` is odd and `τ'₊ = (1 + b)⁻¹ τ'₋` when `z⁺`
+is even; read backwards, they are the identities at a birth.
+
 ## Main results
 
 * `HomologicalComplex.acyclic_iff_of_cancel`: cancellation preserves acyclicity.
@@ -85,6 +105,15 @@ both torsions vanish.
 * `HomologicalComplex.mk_componentwiseParityTorsion_eq_of_cancel_one_zero`,
   `HomologicalComplex.exists_componentwiseParityTorsion_eq_of_cancel_one_zero` and their
   even-to-odd versions: the componentwise torsion after cancelling a pair.
+* `HomologicalComplex.finrank_range_d_eq_add_one_of_cancel`,
+  `HomologicalComplex.finrank_range_d_eq_of_cancel`: the ranks of the differentials after
+  cancelling a pair.
+* `HomologicalComplex.signRefinedParityTorsion_eq_of_cancel_one_zero`,
+  `HomologicalComplex.signRefinedParityTorsion_matrixBaseChange_eq_of_cancel_one_zero`,
+  `HomologicalComplex.mk_componentwiseSignRefinedParityTorsion_eq_of_cancel_one_zero`,
+  `HomologicalComplex.componentwiseSignRefinedParityTorsion_eq_of_cancel_one_zero` and their
+  even-to-odd versions: the sign-refined torsion after cancelling a pair changes by exactly `a⁻¹`,
+  respectively `a`.
 
 ## References
 
@@ -229,21 +258,31 @@ private theorem torsionBracket_image {i i' : ZMod 2}
     torsionBracket_eq_det_append e hi hk hD _ _ _ _ hn', hb₀,
     (c i).det_append_cons_comp (e i) (hc i) _ _ hn hn']
 
+/-- The differential joining the pair has rank one more than the corresponding differential of
+`D`. -/
+private theorem finrank_range_d_eq_add_one_of_block {i i' : ZMod 2} {a : F} (ha : a ≠ 0)
+    (hd : (C.d i i').hom (c i 0) = a • c i' 0) :
+    finrank F (LinearMap.range (C.d i i').hom) =
+      finrank F (LinearMap.range (D.d i i').hom) + 1 := by
+  rw [← span_cons_eq_range hc hd (chosenBoundaryBasis D e i i'),
+    finrank_span_eq_card (linearIndependent_cons hc ha _), Fintype.card_fin]
+
+/-- The other differential has the same rank as the corresponding differential of `D`. -/
+private theorem finrank_range_d_eq_of_block {i i' : ZMod 2} {a : F} (ha : a ≠ 0)
+    (hd : (C.d i i').hom (c i 0) = a • c i' 0) :
+    finrank F (LinearMap.range (C.d i' i).hom) = finrank F (LinearMap.range (D.d i' i).hom) := by
+  rw [← span_image_eq_range hc ha hd (chosenBoundaryBasis D e i' i),
+    finrank_span_eq_card (Basis.linearIndependent_map_coe_basis _ (injective_f hc i).injOn),
+    Fintype.card_fin]
+
 private theorem acyclic_iff_of_block {i i' : ZMod 2} {a : F} (ha : a ≠ 0)
     (hd : (C.d i i').hom (c i 0) = a • c i' 0) : C.Acyclic ↔ D.Acyclic := by
   have hii' : i + 1 = i' := by
     by_contra h
     rw [C.shape i i' h] at hd
     exact (smul_ne_zero ha ((c i').ne_zero 0)) hd.symm
-  have h₁ : finrank F (LinearMap.range (C.d i i').hom) =
-      finrank F (LinearMap.range (D.d i i').hom) + 1 := by
-    rw [← span_cons_eq_range hc hd (chosenBoundaryBasis D e i i'),
-      finrank_span_eq_card (linearIndependent_cons hc ha _), Fintype.card_fin]
-  have h₂ : finrank F (LinearMap.range (C.d i' i).hom) =
-      finrank F (LinearMap.range (D.d i' i).hom) := by
-    rw [← span_image_eq_range hc ha hd (chosenBoundaryBasis D e i' i),
-      finrank_span_eq_card (Basis.linearIndependent_map_coe_basis _ (injective_f hc i).injOn),
-      Fintype.card_fin]
+  have h₁ := finrank_range_d_eq_add_one_of_block hc ha hd
+  have h₂ := finrank_range_d_eq_of_block hc ha hd
   have hii : i' + 1 = i := by rw [← hii', add_assoc, CharTwo.add_self_eq_zero, add_zero]
   -- In either degree `j`, with `j'` the other one, exactness compares the sum of the dimensions of
   -- the two boundary spaces with that of `C.X j` or `D.X j`, and all of these drop by one.
@@ -393,6 +432,29 @@ theorem acyclic_iff_of_cancel {i i' : ZMod 2}
   obtain ⟨c', hc', hd', -⟩ := exists_adapted hφ hφ' ha
   exact acyclic_iff_of_block hc' ha hd'
 
+/-- **Cancelling a pair lowers the rank of the differential joining it by one.** Under the
+hypotheses of `HomologicalComplex.acyclic_iff_of_cancel`, the image of the differential
+`C.d i i'` joining the cancelled pair has dimension one more than that of `D.d i i'`. -/
+theorem finrank_range_d_eq_add_one_of_cancel {i i' : ZMod 2}
+    (hφ : ∀ l, (φ.f i).hom (e i l) - c i l.succ ∈ F ∙ c i 0)
+    (hφ' : ∀ l, (φ.f i').hom (e i' l) - c i' l.succ ∈ F ∙ (C.d i i').hom (c i 0))
+    (ha : (c i').repr ((C.d i i').hom (c i 0)) 0 ≠ 0) :
+    finrank F (LinearMap.range (C.d i i').hom) =
+      finrank F (LinearMap.range (D.d i i').hom) + 1 := by
+  obtain ⟨c', hc', hd', -⟩ := exists_adapted hφ hφ' ha
+  exact finrank_range_d_eq_add_one_of_block hc' ha hd'
+
+/-- **Cancelling a pair keeps the rank of the other differential.** Under the hypotheses of
+`HomologicalComplex.acyclic_iff_of_cancel`, the images of the differentials `C.d i' i` and
+`D.d i' i`, going the other way, have the same dimension. -/
+theorem finrank_range_d_eq_of_cancel {i i' : ZMod 2}
+    (hφ : ∀ l, (φ.f i).hom (e i l) - c i l.succ ∈ F ∙ c i 0)
+    (hφ' : ∀ l, (φ.f i').hom (e i' l) - c i' l.succ ∈ F ∙ (C.d i i').hom (c i 0))
+    (ha : (c i').repr ((C.d i i').hom (c i 0)) 0 ≠ 0) :
+    finrank F (LinearMap.range (C.d i' i).hom) = finrank F (LinearMap.range (D.d i' i).hom) := by
+  obtain ⟨c', hc', hd', -⟩ := exists_adapted hφ hφ' ha
+  exact finrank_range_d_eq_of_block hc' ha hd'
+
 /-- **The torsion after cancelling a pair joined by the odd-to-even differential.** Let `φ : D ⟶ C`
 send each `e 1 l` to `c 1 l.succ` up to a multiple of `c 1 0`, and each `e 0 l` to `c 0 l.succ` up
 to a multiple of `d (c 1 0)`, and let the coordinate `a` of `d (c 1 0)` along `c 0 0` be nonzero.
@@ -422,6 +484,40 @@ theorem parityTorsion_eq_of_cancel_zero_one
   obtain ⟨c', hc', hd', hdet⟩ := exists_adapted hφ hφ' ha
   rw [← parityTorsion_eq_of_block_zero_one hc' ha hd', parityTorsion_eq_mul_det c c', hdet, hdet]
   simp
+
+/-- **The sign-refined torsion after cancelling a pair joined by the odd-to-even differential.**
+Under the hypotheses of `HomologicalComplex.parityTorsion_eq_of_cancel_one_zero`, with `a` the
+coordinate of `d (c 1 0)` along `c 0 0`, the sign-refined torsions satisfy `τ'(C) = a⁻¹ · τ'(D)`,
+with no sign. Both sides vanish when the complexes are not acyclic. -/
+theorem signRefinedParityTorsion_eq_of_cancel_one_zero
+    (hφ : ∀ l, (φ.f 1).hom (e 1 l) - c 1 l.succ ∈ F ∙ c 1 0)
+    (hφ' : ∀ l, (φ.f 0).hom (e 0 l) - c 0 l.succ ∈ F ∙ (C.d 1 0).hom (c 1 0))
+    (ha : (c 0).repr ((C.d 1 0).hom (c 1 0)) 0 ≠ 0) :
+    C.signRefinedParityTorsion c =
+      ((c 0).repr ((C.d 1 0).hom (c 1 0)) 0)⁻¹ * D.signRefinedParityTorsion e := by
+  rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def,
+    parityTorsion_eq_of_cancel_one_zero hφ hφ' ha, finrank_range_d_eq_of_cancel hφ hφ' ha,
+    finrank_range_d_eq_add_one_of_cancel hφ hφ' ha, mul_add_one, pow_add]
+  -- The rank `q` of `D.d 0 1` enters twice, and the two signs `(-1) ^ q` cancel.
+  simp only [mul_assoc, TauCeti.neg_one_pow_mul_neg_one_pow_mul]
+  ring
+
+/-- **The sign-refined torsion after cancelling a pair joined by the even-to-odd differential.**
+Under the hypotheses of `HomologicalComplex.parityTorsion_eq_of_cancel_zero_one`, with `a` the
+coordinate of `d (c 0 0)` along `c 1 0`, the sign-refined torsions satisfy `τ'(C) = a · τ'(D)`,
+with no sign. Both sides vanish when the complexes are not acyclic. -/
+theorem signRefinedParityTorsion_eq_of_cancel_zero_one
+    (hφ : ∀ l, (φ.f 0).hom (e 0 l) - c 0 l.succ ∈ F ∙ c 0 0)
+    (hφ' : ∀ l, (φ.f 1).hom (e 1 l) - c 1 l.succ ∈ F ∙ (C.d 0 1).hom (c 0 0))
+    (ha : (c 1).repr ((C.d 0 1).hom (c 0 0)) 0 ≠ 0) :
+    C.signRefinedParityTorsion c =
+      (c 1).repr ((C.d 0 1).hom (c 0 0)) 0 * D.signRefinedParityTorsion e := by
+  rw [signRefinedParityTorsion_def, signRefinedParityTorsion_def,
+    parityTorsion_eq_of_cancel_zero_one hφ hφ' ha, finrank_range_d_eq_of_cancel hφ hφ' ha,
+    finrank_range_d_eq_add_one_of_cancel hφ hφ' ha, add_one_mul, pow_add]
+  -- The rank `q` of `D.d 1 0` enters twice, and the two signs `(-1) ^ q` cancel.
+  simp only [mul_assoc, TauCeti.neg_one_pow_mul_neg_one_pow_mul]
+  ring
 
 end Field
 
@@ -544,6 +640,47 @@ theorem exists_componentwiseParityTorsion_eq_of_cancel_one_zero
       (ha.map (Ideal.Quotient.mk m.asIdeal)).ne_zero).trans <| by
         rw [mul_assoc, map_mul, map_units_inv, IsUnit.unit_spec]
 
+/-- **The sign-refined torsion after cancelling a pair joined by the odd-to-even differential,
+over a ring.** Under the hypotheses of
+`HomologicalComplex.parityTorsion_matrixBaseChange_eq_of_cancel_one_zero`, the sign-refined
+torsions of the coordinate base changes along `g` satisfy `τ'(C) = (g a)⁻¹ · τ'(D)`. -/
+theorem signRefinedParityTorsion_matrixBaseChange_eq_of_cancel_one_zero {K : Type*} [Field K]
+    (g : A →+* K) (ha : g ((c 0).repr ((C.d 1 0).hom (c 1 0)) 0) ≠ 0) :
+    (C.matrixBaseChange c g).signRefinedParityTorsion (C.matrixBaseChangeBasis c g) =
+      (g ((c 0).repr ((C.d 1 0).hom (c 1 0)) 0))⁻¹ *
+        (D.matrixBaseChange e g).signRefinedParityTorsion (D.matrixBaseChangeBasis e g) := by
+  rw [← repr_matrixBaseChange_d_basis] at ha ⊢
+  exact signRefinedParityTorsion_eq_of_cancel_one_zero
+    (fun l ↦ matrixBaseChangeMap_sub_mem_span_basis g (hφ l))
+    (fun l ↦ matrixBaseChangeMap_sub_mem_span_d g (hφ' l)) ha
+
+/-- **The componentwise sign-refined torsion after cancelling a pair joined by the odd-to-even
+differential.** In every residue field `Q ⧸ m` where the image of the entry `f a` is nonzero, the
+components of the componentwise sign-refined torsions satisfy `τ'(C) = (f a)⁻¹ · τ'(D)`, with no
+sign. -/
+theorem mk_componentwiseSignRefinedParityTorsion_eq_of_cancel_one_zero (m : MaximalSpectrum Q)
+    (ha : Ideal.Quotient.mk m.asIdeal (f ((c 0).repr ((C.d 1 0).hom (c 1 0)) 0)) ≠ 0) :
+    Ideal.Quotient.mk m.asIdeal (C.componentwiseSignRefinedParityTorsion c f) =
+      (Ideal.Quotient.mk m.asIdeal (f ((c 0).repr ((C.d 1 0).hom (c 1 0)) 0)))⁻¹ *
+        Ideal.Quotient.mk m.asIdeal (D.componentwiseSignRefinedParityTorsion e f) := by
+  rw [mk_componentwiseSignRefinedParityTorsion, mk_componentwiseSignRefinedParityTorsion]
+  exact signRefinedParityTorsion_matrixBaseChange_eq_of_cancel_one_zero hφ hφ' _ ha
+
+/-- **The death identity for the componentwise sign-refined torsion, for a pair joined by the
+odd-to-even differential.** If the entry `a` of the matrix of `C.d 1 0` at the cancelled pair maps
+to a unit of `Q`, then `τ'(C) = (f a)⁻¹ · τ'(D)` in the whole reduced Artinian ring `Q`, with no
+sign: unlike the componentwise torsion
+(`HomologicalComplex.exists_componentwiseParityTorsion_eq_of_cancel_one_zero`), the sign-refined
+torsion changes by exactly `(f a)⁻¹`. -/
+theorem componentwiseSignRefinedParityTorsion_eq_of_cancel_one_zero
+    (ha : IsUnit (f ((c 0).repr ((C.d 1 0).hom (c 1 0)) 0))) :
+    C.componentwiseSignRefinedParityTorsion c f =
+      ↑ha.unit⁻¹ * D.componentwiseSignRefinedParityTorsion e f :=
+  (eq_componentwiseSignRefinedParityTorsion_iff.2 fun m ↦ by
+    rw [map_mul, map_units_inv, IsUnit.unit_spec, ← mk_componentwiseSignRefinedParityTorsion,
+      mk_componentwiseSignRefinedParityTorsion_eq_of_cancel_one_zero hφ hφ' f m
+        (ha.map (Ideal.Quotient.mk m.asIdeal)).ne_zero]).symm
+
 end OneZero
 
 section ZeroOne
@@ -605,6 +742,47 @@ theorem exists_componentwiseParityTorsion_eq_of_cancel_zero_one
   exact IsArtinianRing.exists_mul_self_eq_one_and_eq_mul _ fun m ↦
     (mk_componentwiseParityTorsion_eq_of_cancel_zero_one hφ hφ' f m
       (ha.map (Ideal.Quotient.mk m.asIdeal)).ne_zero).trans <| by rw [mul_assoc, map_mul]
+
+/-- **The sign-refined torsion after cancelling a pair joined by the even-to-odd differential,
+over a ring.** Under the hypotheses of
+`HomologicalComplex.parityTorsion_matrixBaseChange_eq_of_cancel_zero_one`, the sign-refined
+torsions of the coordinate base changes along `g` satisfy `τ'(C) = g a · τ'(D)`. -/
+theorem signRefinedParityTorsion_matrixBaseChange_eq_of_cancel_zero_one {K : Type*} [Field K]
+    (g : A →+* K) (ha : g ((c 1).repr ((C.d 0 1).hom (c 0 0)) 0) ≠ 0) :
+    (C.matrixBaseChange c g).signRefinedParityTorsion (C.matrixBaseChangeBasis c g) =
+      g ((c 1).repr ((C.d 0 1).hom (c 0 0)) 0) *
+        (D.matrixBaseChange e g).signRefinedParityTorsion (D.matrixBaseChangeBasis e g) := by
+  rw [← repr_matrixBaseChange_d_basis] at ha ⊢
+  exact signRefinedParityTorsion_eq_of_cancel_zero_one
+    (fun l ↦ matrixBaseChangeMap_sub_mem_span_basis g (hφ l))
+    (fun l ↦ matrixBaseChangeMap_sub_mem_span_d g (hφ' l)) ha
+
+/-- **The componentwise sign-refined torsion after cancelling a pair joined by the even-to-odd
+differential.** In every residue field `Q ⧸ m` where the image of the entry `f a` is nonzero, the
+components of the componentwise sign-refined torsions satisfy `τ'(C) = f a · τ'(D)`, with no
+sign. -/
+theorem mk_componentwiseSignRefinedParityTorsion_eq_of_cancel_zero_one (m : MaximalSpectrum Q)
+    (ha : Ideal.Quotient.mk m.asIdeal (f ((c 1).repr ((C.d 0 1).hom (c 0 0)) 0)) ≠ 0) :
+    Ideal.Quotient.mk m.asIdeal (C.componentwiseSignRefinedParityTorsion c f) =
+      Ideal.Quotient.mk m.asIdeal (f ((c 1).repr ((C.d 0 1).hom (c 0 0)) 0)) *
+        Ideal.Quotient.mk m.asIdeal (D.componentwiseSignRefinedParityTorsion e f) := by
+  rw [mk_componentwiseSignRefinedParityTorsion, mk_componentwiseSignRefinedParityTorsion]
+  exact signRefinedParityTorsion_matrixBaseChange_eq_of_cancel_zero_one hφ hφ' _ ha
+
+/-- **The death identity for the componentwise sign-refined torsion, for a pair joined by the
+even-to-odd differential.** If the entry `a` of the matrix of `C.d 0 1` at the cancelled pair maps
+to a unit of `Q`, then `τ'(C) = f a · τ'(D)` in the whole reduced Artinian ring `Q`, with no
+sign: unlike the componentwise torsion
+(`HomologicalComplex.exists_componentwiseParityTorsion_eq_of_cancel_zero_one`), the sign-refined
+torsion changes by exactly `f a`. -/
+theorem componentwiseSignRefinedParityTorsion_eq_of_cancel_zero_one
+    (ha : IsUnit (f ((c 1).repr ((C.d 0 1).hom (c 0 0)) 0))) :
+    C.componentwiseSignRefinedParityTorsion c f =
+      f ((c 1).repr ((C.d 0 1).hom (c 0 0)) 0) * D.componentwiseSignRefinedParityTorsion e f :=
+  (eq_componentwiseSignRefinedParityTorsion_iff.2 fun m ↦ by
+    rw [map_mul, ← mk_componentwiseSignRefinedParityTorsion,
+      mk_componentwiseSignRefinedParityTorsion_eq_of_cancel_zero_one hφ hφ' f m
+        (ha.map (Ideal.Quotient.mk m.asIdeal)).ne_zero]).symm
 
 end ZeroOne
 

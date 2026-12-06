@@ -37,6 +37,8 @@ whose cones are acyclic.
 
 * `CochainComplex.mappingCone.inrCompHomotopy`: the standard null-homotopy of the composite of
   `f` with the right inclusion into its mapping cone.
+* `CochainComplex.mappingCone.lift_comp_triangle_mor₃`: the composite of a lift into a mapping cone
+  with the third morphism of its triangle.
 * `CochainComplex.mappingCone.nonempty_homotopy_id_zero_of_isIso_quotient_map`: the mapping cone
   of a morphism inverted by the homotopy category is contractible.
 * `CochainComplex.mappingCone.nonempty_homotopy_id_zero_of_homotopyEquiv`: the mapping cone of a
@@ -161,6 +163,20 @@ instance mono_inr : Mono (inr f) :=
 end HasHomotopyCofiber
 
 variable [HasBinaryBiproducts C]
+
+open HomComplex in
+/-- Composing a lift into a mapping cone with the third morphism of its triangle gives the
+shifted morphism corresponding to the negative of the lift's degree-one cocycle. -/
+theorem lift_comp_triangle_mor₃ {M : CochainComplex C ℤ}
+    (α : Cocycle M K 1) (β : Cochain M L 0)
+    (h : δ 0 1 β + α.val.comp (Cochain.ofHom f) (add_zero 1) = 0) :
+    lift f α β h ≫ (triangle f).mor₃ = Cocycle.equivHomShift.symm (-α) := by
+  -- The third morphism of `triangle f` is represented by the negative of the first projection.
+  change _ ≫ Cocycle.equivHomShift.symm (-fst f) = _
+  rw [← Cocycle.equivHomShift_symm_precomp]
+  apply congrArg Cocycle.equivHomShift.symm
+  apply Cocycle.ext
+  simp only [Cocycle.precomp_coe, Cocycle.coe_neg, Cochain.comp_neg, lift_fst]
 
 section
 

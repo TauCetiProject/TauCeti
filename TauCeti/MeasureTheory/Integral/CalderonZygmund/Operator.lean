@@ -36,6 +36,16 @@ basic theorems about this class.
   Calderón–Zygmund theorems under Hörmander's condition on `V`
   (`TauCeti.exists_mul_volume_lt_enorm_le_of_hormander`, `TauCeti.exists_eLpNorm_le_of_hormander`),
   whose hypotheses on the adjoint the adjoint theorem supplies.
+* **Linear combinations.** If `T₁` and `T₂` have the standard kernels `K₁` and `K₂`, then
+  `T₁ + T₂`, `T₁ - T₂`, `c • T₁` and `-T₁` have the kernels `K₁ + K₂`, `K₁ - K₂`, `c • K₁` and `-K₁`
+  (`TauCeti.HasStandardKernel.add`, `TauCeti.HasStandardKernel.sub`,
+  `TauCeti.HasStandardKernel.smul`, `TauCeti.HasStandardKernel.neg`), and the zero operator has
+  the kernel `0` (`TauCeti.hasStandardKernel_zero`). Lowering the exponent keeps a standard kernel
+  (`TauCeti.HasStandardKernel.mono_exponent`), so kernels with different exponents can be added.
+  The class is not closed under composition with multiplication operators: on the real line,
+  `f ↦ a · H f` for the Hilbert transform `H` has a standard kernel only for almost everywhere
+  constant `a ∈ L^∞`
+  (`TauCeti.exists_hasStandardKernel_multiplicationOperator_comp_rieszTransform_iff`).
 * **Examples.** The identity has the kernel `0` (`TauCeti.hasStandardKernel_id`), and the Riesz
   transforms are Calderón–Zygmund operators (`TauCeti.hasStandardKernel_rieszTransform`). A
   difference kernel `(x, y) ↦ k (x - y)` satisfies the smoothness estimate in both variables once
@@ -164,6 +174,104 @@ theorem continuousOn_uncurry (h : HasStandardKernel T K C δ) :
     _ ≤ b (x, y) := add_le_add
         ((le_add_of_nonneg_right (norm_nonneg _)).trans (h.norm_sub_add_norm_sub_le x y y₀ hp₁))
         ((le_add_of_nonneg_left (norm_nonneg _)).trans (h.norm_sub_add_norm_sub_le y₀ x x₀ hp₂))
+
+/-- For fixed `x`, the kernel `y ↦ K x y` is continuous on every set avoiding `x`. -/
+theorem continuousOn_of_notMem (h : HasStandardKernel T K C δ) {x : V} {s : Set V} (hx : x ∉ s) :
+    ContinuousOn (K x) s :=
+  -- Membership of `(x, y)` in the off-diagonal `{p | p.1 ≠ p.2}` is `x ≠ y` by definition.
+  h.continuousOn_uncurry.comp (Continuous.prodMk_right x).continuousOn
+    fun y hy ↦ show x ≠ y from fun hxy ↦ hx (hxy ▸ hy)
+
+/-! ### Linear combinations
+
+The Calderón–Zygmund operators on `L²(V, F)` form a complex vector space, and their standard
+kernels combine in the same way: `T₁ + T₂` has the kernel `K₁ + K₂` and `c • T` the kernel `c • K`.
+Two kernels with different exponents are combined after lowering the larger exponent, which only
+weakens the smoothness estimate. -/
+
+/-- The estimates of a standard kernel persist under a smaller positive exponent: the smoothness
+estimate is only asked where `dist y y' / dist x y < 1 / 2`. -/
+theorem mono_exponent (h : HasStandardKernel T K C δ) {δ' : ℝ} (hδ' : 0 < δ') (hδ : δ' ≤ δ) :
+    HasStandardKernel T K C δ' where
+  exponent_pos := hδ'
+  norm_le := h.norm_le
+  norm_sub_add_norm_sub_le x y y' hy := by
+    refine (h.norm_sub_add_norm_sub_le x y y' hy).trans ?_
+    have hd : 0 < dist x y := (mul_nonneg zero_le_two dist_nonneg).trans_lt hy
+    -- Both sides are `C (dist y y' / dist x y) ^ e / dist x y ^ n`, and the ratio is below `1`.
+    have key (e : ℝ) : C * dist y y' ^ e / dist x y ^ (Module.finrank ℝ V + e) =
+        C * (dist y y' / dist x y) ^ e / dist x y ^ (Module.finrank ℝ V : ℝ) := by
+      have := (Real.rpow_pos_of_pos hd e).ne'
+      rw [Real.rpow_add hd, Real.div_rpow dist_nonneg hd.le]
+      field_simp
+    rw [key, key]
+    refine div_le_div_of_nonneg_right (mul_le_mul_of_nonneg_left ?_ C.property) (by positivity)
+    exact Real.rpow_le_rpow_of_exponent_ge' (div_nonneg dist_nonneg hd.le)
+      ((div_le_one hd).2 (by linarith [dist_nonneg (x := y) (y := y')])) hδ'.le hδ
+  ae_apply_eq_integral := h.ae_apply_eq_integral
+
+/-- Off a compact set `s` carrying `f ∈ L²`, the integrand `y ↦ K x y • f y` is integrable. -/
+private theorem integrable_smul (h : HasStandardKernel T K C δ) {f : Lp F 2 (volume : Measure V)}
+    {s : Set V} (hs : IsCompact s) (hf : ∀ᵐ y, y ∉ s → f y = 0) {x : V} (hx : x ∉ s) :
+    Integrable fun y ↦ K x y • f y := by
+  refine ((((Lp.memLp f).locallyIntegrable one_le_two).integrableOn_isCompact hs).continuousOn_smul
+    (h.continuousOn_of_notMem hx) hs).integrable_of_ae_notMem_eq_zero ?_
+  filter_upwards [hf] with y hy hys
+  rw [hy hys, smul_zero]
+
+/-- **Sums of Calderón–Zygmund operators.** If `T₁` and `T₂` have the standard kernels `K₁` and
+`K₂` with the same exponent, then `T₁ + T₂` has the standard kernel `K₁ + K₂`, with the sum of the
+constants. -/
+theorem add {T₁ T₂ : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)}
+    {K₁ K₂ : V → V → ℂ} {C₁ C₂ : ℝ≥0} (h₁ : HasStandardKernel T₁ K₁ C₁ δ)
+    (h₂ : HasStandardKernel T₂ K₂ C₂ δ) : HasStandardKernel (T₁ + T₂) (K₁ + K₂) (C₁ + C₂) δ where
+  exponent_pos := h₁.exponent_pos
+  norm_le x y hxy := by
+    rw [Pi.add_apply, Pi.add_apply, NNReal.coe_add, add_div]
+    exact (norm_add_le _ _).trans (add_le_add (h₁.norm_le x y hxy) (h₂.norm_le x y hxy))
+  norm_sub_add_norm_sub_le x y y' hy := by
+    simp only [Pi.add_apply, add_sub_add_comm, NNReal.coe_add, add_mul, add_div]
+    linarith [norm_add_le (K₁ x y - K₁ x y') (K₂ x y - K₂ x y'),
+      norm_add_le (K₁ y x - K₁ y' x) (K₂ y x - K₂ y' x), h₁.norm_sub_add_norm_sub_le x y y' hy,
+      h₂.norm_sub_add_norm_sub_le x y y' hy]
+  ae_apply_eq_integral f s hs hf := by
+    filter_upwards [h₁.ae_apply_eq_integral f s hs hf, h₂.ae_apply_eq_integral f s hs hf,
+      Lp.coeFn_add (T₁ f) (T₂ f)] with x h₁x h₂x hadd hxs
+    rw [add_apply, hadd, Pi.add_apply, h₁x hxs, h₂x hxs,
+      ← integral_add (h₁.integrable_smul hs hf hxs) (h₂.integrable_smul hs hf hxs)]
+    simp only [Pi.add_apply, add_smul]
+
+/-- **Scalar multiples of Calderón–Zygmund operators.** If `T` has the standard kernel `K`, then
+`c • T` has the standard kernel `c • K`, with the constant multiplied by `‖c‖`. -/
+theorem smul (h : HasStandardKernel T K C δ) (c : ℂ) :
+    HasStandardKernel (c • T) (c • K) (‖c‖₊ * C) δ where
+  exponent_pos := h.exponent_pos
+  norm_le x y hxy := by
+    rw [Pi.smul_apply, Pi.smul_apply, norm_smul, NNReal.coe_mul, coe_nnNorm, mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left (h.norm_le x y hxy) (norm_nonneg c)
+  norm_sub_add_norm_sub_le x y y' hy := by
+    simp only [Pi.smul_apply, ← smul_sub, norm_smul, ← mul_add, NNReal.coe_mul, coe_nnNorm,
+      mul_assoc, mul_div_assoc]
+    exact mul_le_mul_of_nonneg_left
+      (by simpa only [mul_div_assoc] using h.norm_sub_add_norm_sub_le x y y' hy) (norm_nonneg c)
+  ae_apply_eq_integral f s hs hf := by
+    filter_upwards [h.ae_apply_eq_integral f s hs hf, Lp.coeFn_smul c (T f)] with x hx hsmul hxs
+    rw [smul_apply, hsmul, Pi.smul_apply, hx hxs, ← integral_smul]
+    simp only [Pi.smul_apply, smul_eq_mul, mul_smul]
+
+/-- **Negatives of Calderón–Zygmund operators.** If `T` has the standard kernel `K`, then `-T` has
+the standard kernel `-K`, with the same constants. -/
+theorem neg (h : HasStandardKernel T K C δ) : HasStandardKernel (-T) (-K) C δ := by
+  have h' := h.smul (-1)
+  rwa [neg_one_smul ℂ T, neg_one_smul ℂ K, nnNorm_neg, nnNorm_one, one_mul] at h'
+
+/-- **Differences of Calderón–Zygmund operators.** If `T₁` and `T₂` have the standard kernels `K₁`
+and `K₂` with the same exponent, then `T₁ - T₂` has the standard kernel `K₁ - K₂`, with the sum of
+the constants. -/
+theorem sub {T₁ T₂ : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)}
+    {K₁ K₂ : V → V → ℂ} {C₁ C₂ : ℝ≥0} (h₁ : HasStandardKernel T₁ K₁ C₁ δ)
+    (h₂ : HasStandardKernel T₂ K₂ C₂ δ) : HasStandardKernel (T₁ - T₂) (K₁ - K₂) (C₁ + C₂) δ := by
+  simpa only [sub_eq_add_neg] using h₁.add h₂.neg
 
 /-! ### The kernel modified on the diagonal
 
@@ -432,5 +540,18 @@ theorem hasStandardKernel_id (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
   ae_apply_eq_integral f s _ hf := by
     filter_upwards [hf] with x hx hxs
     simp [hx hxs]
+
+/-- The zero operator is a Calderón–Zygmund operator, with the kernel `0`. -/
+theorem hasStandardKernel_zero (C : ℝ≥0) {δ : ℝ} (hδ : 0 < δ) :
+    HasStandardKernel (0 : Lp F 2 (volume : Measure V) →L[ℂ] Lp F 2 (volume : Measure V)) 0 C δ
+    where
+  exponent_pos := hδ
+  norm_le x y _ := by
+    simp only [Pi.zero_apply, norm_zero]
+    positivity
+  norm_sub_add_norm_sub_le x y y' _ := by
+    simp only [Pi.zero_apply, sub_zero, norm_zero, add_zero]
+    positivity
+  ae_apply_eq_integral f s _ _ := .of_forall fun x _ ↦ by simp
 
 end TauCeti

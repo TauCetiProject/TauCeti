@@ -90,10 +90,14 @@ linear maps `X` and `Y` between two free modules of finite rank, possibly of dif
   not a square, with an endomorphism squaring to `-1`, has even dimension.
 * `Module.Basis.det_comp_eq_mul`: `b'.det (f ∘ v) = b'.det (f ∘ b) * b.det v` for a linear map
   `f` between two modules with bases `b` and `b'`.
+* `Module.Basis.det_equiv_comp`: carrying a family along the linear equivalence `b.equiv b'` that
+  sends a basis `b` to a basis `b'` with the same index type preserves its determinant.
 * `Module.Basis.prod_det_sumElim`: the determinant in a product basis of a family split between
   the two factors is the product of the two determinants.
 * `Module.Basis.exists_prod_det_eq_sign_smul_mul`: the same up to sign for a family with exactly
   as many members in the first factor as the rank of the first factor.
+* `Module.Basis.det_reindex_self`, `Module.Basis.reindex_det_self`: a basis and its reordering by
+  a permutation `σ` have determinants the sign of `σ` in each other.
 * `Module.Basis.det_unique`: over an index type with a single element, the determinant of a
   family in a basis `b` is the coordinate in `b` of its single vector.
 * `Module.Basis.det_unique_smul`: over an index type with a single element, the single vector of
@@ -236,6 +240,18 @@ theorem exists_prod_det_eq_sign_smul_mul (b : Basis ι R M) (b' : Basis ι' R M'
   rw [hσ, prod_det_sumElim] at h
   rw [h, smul_smul, Int.units_mul_self, one_smul]
 
+/-- Reordering a basis `b` by a permutation `σ` gives a family whose determinant in `b` is the sign
+of `σ`. -/
+theorem det_reindex_self (b : Basis ι R M) (σ : Equiv.Perm ι) :
+    b.det (b.reindex σ) = ((Equiv.Perm.sign σ : ℤ) : R) := by
+  rw [coe_reindex, AlternatingMap.map_perm, det_self, Equiv.Perm.sign_symm, Units.smul_def,
+    zsmul_one]
+
+/-- The determinant of a basis `b` in its reordering by a permutation `σ` is the sign of `σ`. -/
+theorem reindex_det_self (b : Basis ι R M) (σ : Equiv.Perm ι) :
+    (b.reindex σ).det b = ((Equiv.Perm.sign σ : ℤ) : R) := by
+  rw [det_reindex, AlternatingMap.map_perm, det_self, Units.smul_def, zsmul_one]
+
 /-- Over an index type with a single element, the determinant of a family `v` in a basis `b` is
 the coordinate in `b` of its single vector. This is `Matrix.det_unique` for `Module.Basis.det`. -/
 theorem det_unique [Unique ι] (b : Basis ι R M) (v : ι → M) :
@@ -282,6 +298,16 @@ under a linear map `f : M → M'` gives its value on `f ∘ b` times the determi
 theorem det_comp_eq_mul (b : Basis ι R M) (b' : Basis ι R M') (f : M →ₗ[R] M') (v : ι → M) :
     b'.det (f ∘ v) = b'.det (f ∘ b) * b.det v :=
   DFunLike.congr_fun (AlternatingMap.eq_smul_basis_det b (b'.det.compLinearMap f)) v
+
+/-- Carrying a family `v` along the linear equivalence that sends the basis `b` to the basis `b'`
+with the same index type preserves its determinant: the determinant of the image in `b'` is the
+determinant of `v` in `b`. -/
+theorem det_equiv_comp (b : Basis ι R M) (b' : Basis ι R M') (v : ι → M) :
+    b'.det (b.equiv b' (Equiv.refl ι) ∘ v) = b.det v := by
+  have h : ⇑(b.equiv b' (Equiv.refl ι)).toLinearMap ∘ ⇑b = b' := by
+    ext i
+    simp [equiv_apply]
+  rw [← LinearEquiv.coe_toLinearMap, det_comp_eq_mul b b', h, det_self, one_mul]
 
 /-- The determinant of a linearly independent family `v` in a basis `b` of the same size is a
 non-zero-divisor, although `v` need not span: over `ℤ`, the family `(2)` in the basis `(1)` of `ℤ`

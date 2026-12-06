@@ -49,6 +49,8 @@ This development adapts the left-module construction in
 * `TauCeti.IsDGRightModule.instModuleCohomology`: `H(M)` is a right module over `H(A)`.
 * `TauCeti.IsDGRightModule.op_quotientMk_smul`: the descended action is computed on cycle
   representatives.
+* `TauCeti.IsDGRightModule.subsingleton_cohomology_iff_exact`: `H(M)` vanishes exactly when the
+  differential is exact.
 * `TauCeti.IsDGRightModule.instGradedSMulCyclesDeg`: the cycles are a graded right module over the
   graded algebra of cycles.
 * `TauCeti.IsDGRightModule.isInternal_cyclesDeg`: the homogeneous cycle spaces form an internal
@@ -159,6 +161,16 @@ theorem quotientMk_eq_zero_iff (hM : IsDGRightModule h ℳ dM) {z : hM.cycles} :
 theorem quotientMk_map_eq_zero (hM : IsDGRightModule h ℳ dM) (x : M) :
     (Submodule.Quotient.mk (⟨dM x, hM.map_mem_cycles x⟩ : hM.cycles) : hM.Cohomology) = 0 :=
   hM.quotientMk_eq_zero_iff.mpr (hM.map_mem_boundaries x)
+
+/-- Module cohomology vanishes exactly when the differential is exact, that is, when every
+cycle is a boundary. -/
+theorem subsingleton_cohomology_iff_exact (hM : IsDGRightModule h ℳ dM) :
+    Subsingleton hM.Cohomology ↔ Function.Exact dM dM := by
+  rw [Submodule.Quotient.subsingleton_iff, Submodule.eq_top_iff']
+  refine ⟨fun hc x ↦ ⟨fun hx ↦ hM.mem_boundaries.mp (hc ⟨x, hM.mem_cycles.mpr hx⟩), ?_⟩,
+    fun hc z ↦ hM.mem_boundaries.mpr ((hc z).1 (hM.mem_cycles.mp z.property))⟩
+  rintro ⟨y, rfl⟩
+  exact hM.sq_zero y
 
 /-- The opposite boundary ideal of the algebra annihilates module cohomology. -/
 theorem isTorsionBySet_boundaries (hM : IsDGRightModule h ℳ dM) :

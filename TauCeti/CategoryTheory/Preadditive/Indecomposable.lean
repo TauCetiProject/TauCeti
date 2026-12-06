@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 public import Mathlib.RingTheory.LocalRing.Defs
 public import Mathlib.RingTheory.Artinian.Defs
 import Mathlib.CategoryTheory.Adjunction.Limits
+import TauCeti.CategoryTheory.Endomorphism
 import TauCeti.RingTheory.KrullSchmidt.Indecomposable
 import Mathlib.RingTheory.HopkinsLevitzki
 
@@ -304,8 +305,7 @@ theorem isLocalRing_end_of_idempotent_eq_zero_or_id {R : Type*} [CommRing R] [Is
   have hA : IsFiniteLength (End X) (End X) := isFiniteLength_iff_isNoetherian_isArtinian.2
     ⟨isNoetherian_of_tower R inferInstance, isArtinian_of_tower R inferInstance⟩
   refine isLocalRing_of_isIndecomposableModule_self hA ((isIndecomposableModule_self_iff _).2
-    ⟨nontrivial_of_ne 1 0 fun h ↦ hX ((IsZero.iff_id_eq_zero X).2 congr(($h).asHom)),
-      fun e he ↦ ?_⟩)
+    ⟨nontrivial_end_of_not_isZero hX, fun e he ↦ ?_⟩)
   rcases h e.asHom congr($(he.eq).asHom) with h | h
   · exact Or.inl (End.ext h)
   · exact Or.inr (End.ext h)

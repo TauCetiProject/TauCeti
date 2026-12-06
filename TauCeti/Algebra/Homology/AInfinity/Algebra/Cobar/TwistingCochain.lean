@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.Cobar
+public import TauCeti.Algebra.Homology.AInfinity.Algebra.Cobar.BarTwistingCochain
 public import TauCeti.Algebra.Homology.AInfinity.Algebra.DG
 public import TauCeti.Algebra.Homology.DG.Coalgebra.Cobar.TwistingCochain
 
@@ -35,14 +36,15 @@ When `D` is unital, composing with the cobar universal property
 DG algebra maps `Ω Tᶜ(sA) ⟶ D` (`TauCeti.AInfinityAlgebra.cobarBarHomEquiv`).  The identity of
 `Ω Tᶜ(sA)` corresponds to the canonical `A∞` morphism `A ⟶ Ω Tᶜ(sA)`
 (`TauCeti.AInfinityAlgebra.toCobarBar`), whose Taylor components are `z ↦ (-1) ^ |z| s⁻¹ z`, and
-every `A∞` morphism from `A` to a DG algebra factors uniquely through it by a DG algebra map
-(`TauCeti.AInfinityAlgebra.bijective_comp_toCobarBar`).  Applying `cobarMap` to the induced bar
-coalgebra map makes `Ω Tᶜ(s-)` functorial (`TauCeti.AInfinityHom.cobarBarMap`) and renders the
-adjunction natural in both variables.  Since `Tᶜ(sA)` is the coaugmentation
-coideal of the bar construction of the augmented algebra `R ⊕ A`, the DG algebra `Ω Tᶜ(sA)` is the
-enveloping DG algebra `Ω B (R ⊕ A)`, and this is its universal property among nonunital `A∞`
-morphisms out of `A`.  It holds over any commutative ring: no conilpotence, flatness or field
-hypothesis is involved.
+every `A∞` morphism from `A` to a DG algebra is a DG algebra map composed with it
+(`TauCeti.AInfinityAlgebra.cobarBarHomEquiv_symm_apply`).  Applying `cobarMap` to the induced bar
+coalgebra map makes `Ω Tᶜ(s-)` functorial (`TauCeti.AInfinityHom.cobarBarMap`) and renders
+the correspondence natural in both variables; the resulting bar–cobar adjunction on the
+categories of `A∞` and DG algebras is `TauCeti.AInfinityAlgCat.cobarBarAdjunction`.  Since
+`Tᶜ(sA)` is the coaugmentation coideal of the bar construction of the augmented algebra
+`R ⊕ A`, the DG algebra `Ω Tᶜ(sA)` is the enveloping DG algebra `Ω B (R ⊕ A)`, and this is its
+universal property among nonunital `A∞` morphisms out of `A`.  It holds over any commutative ring:
+no conilpotence, flatness or field hypothesis is involved.
 
 ## Main definitions
 
@@ -58,7 +60,6 @@ hypothesis is involved.
 * `TauCeti.AInfinityAlgebra.taylor_toCobarBar`: the Taylor components of the canonical morphism.
 * `TauCeti.AInfinityAlgebra.cobarBarHomEquiv_symm_apply`: the `A∞` morphism of a DG algebra map
   `Ω Tᶜ(sA) ⟶ D` is that map composed with the canonical morphism.
-* `TauCeti.AInfinityAlgebra.bijective_comp_toCobarBar`: **the universal property of `Ω Tᶜ(sA)`**.
 * `TauCeti.AInfinityHom.cobarBarMap_comp_toCobarBar`: naturality of `toCobarBar` with respect to
   `cobarBarMap`.
 
@@ -90,84 +91,10 @@ variable {R : Type uR} {A : Type uA} {D : Type uD} [CommRing R] [AddCommGroup A]
 
 /-! ### `A∞` morphisms into a DG algebra as twisting cochains -/
 
-/-- The Taylor map of a DG algebra after the Taylor expansion of `g`: the differential of `g` plus
-the product of the two halves of each cut, the left one twisted. -/
-private theorem taylor_coalgHom_apply (g : ReducedTensorWords R A →ₗ[R] D)
-    (z : ReducedTensorWords R A) :
-    hD.toAInfinityAlgebra.taylor (ReducedTensorWords.coalgHom R g z) =
-      d (g z) + LinearMap.mul' R D (TensorProduct.map
-        ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) g
-          (ReducedTensorWords.deconcatenation R A z)) := by
-  rw [IsNonUnitalDGAlgebra.toAInfinityAlgebra_taylor, LinearMap.add_apply, LinearMap.comp_apply,
-    ← LinearMap.comp_apply (ReducedTensorWords.letter R D), ReducedTensorWords.letter_comp_coalgHom,
-    LinearMap.comp_apply, LinearMap.comp_apply,
-    (ReducedTensorWords.isCoalgHom_coalgHom g).deconcatenation_apply, TensorProduct.map_map,
-    LinearMap.comp_assoc, ReducedTensorWords.letter_comp_coalgHom]
-
-/-- Suspended Taylor components into a DG algebra raise the unsuspended degree by one, so they
-anticommute with the Koszul twists. -/
-private theorem apply_koszulTwist (g : ReducedTensorWords R A →ₗ[R] D)
-    (hg : LinearMap.IsHomogeneous g (ReducedTensorWords.gradedPiece (𝒜.grading.shift 1))
-      (hD.toAInfinityAlgebra.grading.shift 1).piece 0)
-    (z : ReducedTensorWords R A) :
-    g ((ReducedTensorWords.grading (𝒜.grading.shift 1)).koszulTwist 1 z) =
-      -(InternalGrading.ofDecomposition 𝒟).koszulTwist 1 (g z) := by
-  rw [← ReducedTensorWords.grading_piece] at hg
-  have h := hg.koszulTwist_apply 1 z
-  rw [InternalGrading.koszulTwist_one_shift_one, IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading]
-    at h
-  simpa using h.symm
-
-/-- The Koszul twist of the twisting-cochain expression of `σ ∘ g` is minus the defect of the
-component equation of `g`. -/
-private theorem koszulTwist_twistingSum (g : ReducedTensorWords R A →ₗ[R] D)
-    (hg : ∀ z, g ((ReducedTensorWords.grading (𝒜.grading.shift 1)).koszulTwist 1 z) =
-      -(InternalGrading.ofDecomposition 𝒟).koszulTwist 1 (g z))
-    (z : ReducedTensorWords R A) :
-    (InternalGrading.ofDecomposition 𝒟).koszulTwist 1
-        (d (((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) z) +
-          ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) (𝒜.barDifferential z) +
-          LinearMap.mul' R D (TensorProduct.map
-            (((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) ∘ₗ
-              (ReducedTensorWords.grading (𝒜.grading.shift 1)).koszulTwist 1)
-            ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g)
-            (ReducedTensorWords.deconcatenation R A z))) =
-      g (𝒜.barDifferential z) - hD.toAInfinityAlgebra.taylor
-        (ReducedTensorWords.coalgHom R g z) := by
-  have hq (w : ReducedTensorWords R A ⊗[R] ReducedTensorWords R A) :
-      (InternalGrading.ofDecomposition 𝒟).koszulTwist 1 (LinearMap.mul' R D (TensorProduct.map
-          (((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) ∘ₗ
-            (ReducedTensorWords.grading (𝒜.grading.shift 1)).koszulTwist 1)
-          ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) w)) =
-        -LinearMap.mul' R D
-          (TensorProduct.map ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) g w) := by
-    induction w using TensorProduct.inductionOn with
-    | tmul x y =>
-      simp only [TensorProduct.map_tmul, LinearMap.comp_apply, LinearMap.mul'_apply, hg,
-        InternalGrading.koszulTwist_ofDecomposition_mul, InternalGrading.koszulTwist_koszulTwist,
-        map_neg, neg_mul]
-    | add x y hx hy => simp only [map_add, hx, hy, neg_add]
-  rw [taylor_coalgHom_apply hD, map_add, map_add, hq, LinearMap.comp_apply, LinearMap.comp_apply,
-    InternalGrading.koszulTwist_koszulTwist, hD.koszulTwist_one_map,
-    InternalGrading.koszulTwist_koszulTwist]
-  abel
-
-/-- `σ ∘ g` raises the degree by one exactly when `g` has degree zero for the suspended
-gradings. -/
-private theorem isHomogeneous_koszulTwist_comp_iff (g : ReducedTensorWords R A →ₗ[R] D) :
-    LinearMap.IsHomogeneous ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g)
-        (ReducedTensorWords.grading (𝒜.grading.shift 1)).piece 𝒟 1 ↔
-      LinearMap.IsHomogeneous g (ReducedTensorWords.gradedPiece (𝒜.grading.shift 1))
-        (hD.toAInfinityAlgebra.grading.shift 1).piece 0 := by
-  have hσ {x : D} {k : ℤ} : (InternalGrading.ofDecomposition 𝒟).koszulTwist 1 x ∈ 𝒟 k ↔ x ∈ 𝒟 k :=
-    ⟨fun h ↦ by simpa using InternalGrading.koszulTwist_mem_ofDecomposition 𝒟 h 1,
-      fun h ↦ InternalGrading.koszulTwist_mem_ofDecomposition 𝒟 h 1⟩
-  simp only [LinearMap.isHomogeneous_def, ReducedTensorWords.grading_piece,
-    InternalGrading.shift_piece, IsNonUnitalDGAlgebra.toAInfinityAlgebra_grading,
-    InternalGrading.ofDecomposition_piece, LinearMap.comp_apply, add_zero, hσ]
-
 /-- For suspended Taylor components `g` of degree zero, `σ ∘ g` is a twisting cochain exactly when
-`g` satisfies the component equation of an `A∞` morphism. -/
+`g` satisfies the component equation of an `A∞` morphism.  This is the case `C = Tᶜ(sA)`,
+`F = coalgHom g` of
+`TauCeti.IsNonCounitalDGCoalgebra.isTwistingCochain_koszulTwist_comp_letter_comp_iff`. -/
 private theorem isTwistingCochain_koszulTwist_comp_iff (g : ReducedTensorWords R A →ₗ[R] D)
     (hg : LinearMap.IsHomogeneous g (ReducedTensorWords.gradedPiece (𝒜.grading.shift 1))
       (hD.toAInfinityAlgebra.grading.shift 1).piece 0) :
@@ -176,16 +103,15 @@ private theorem isTwistingCochain_koszulTwist_comp_iff (g : ReducedTensorWords R
         ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ g) ↔
       hD.toAInfinityAlgebra.taylor ∘ₗ ReducedTensorWords.coalgHom R g =
         g ∘ₗ 𝒜.barDifferential := by
-  have key := koszulTwist_twistingSum 𝒜 hD g (apply_koszulTwist 𝒜 hD g hg)
-  constructor
-  · refine fun h ↦ LinearMap.ext fun z ↦ ?_
-    have hz := key z
-    rw [h.equation z, map_zero, eq_comm, sub_eq_zero] at hz
-    exact hz.symm
-  · refine fun h ↦ ⟨(isHomogeneous_koszulTwist_comp_iff 𝒜 hD g).2 hg, fun z ↦ ?_⟩
-    have hz := congrArg ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1) (key z)
-    rwa [← LinearMap.comp_apply (hD.toAInfinityAlgebra.taylor), h,
-      LinearMap.comp_apply g, sub_self, map_zero, InternalGrading.koszulTwist_koszulTwist] at hz
+  have hF := ReducedTensorWords.isCoalgHom_coalgHom g
+  have hF₀ := ReducedTensorWords.isHomogeneous_coalgHom hg
+  have h := 𝒜.isNonCounitalDGCoalgebra_bar.isTwistingCochain_koszulTwist_comp_letter_comp_iff hD
+    (by simpa only [ReducedTensorWords.grading_piece] using hF₀)
+    (ReducedTensorWords.isCoalgHom_iff.1 hF)
+  rw [ReducedTensorWords.letter_comp_coalgHom] at h
+  rw [h, hF.comp_eq_comp_iff_letter_comp_eq hF₀ 𝒜.isGradedCoderivation_barDifferential
+    hD.toAInfinityAlgebra.isGradedCoderivation_barDifferential, ← LinearMap.comp_assoc,
+    letter_comp_barDifferential, ← LinearMap.comp_assoc, ReducedTensorWords.letter_comp_coalgHom]
 
 /-- **`A∞` morphisms into a nonunital DG algebra are the twisting cochains on the bar
 construction.**  An `A∞` morphism `f : A ⟶ D` corresponds to the twisting cochain
@@ -201,9 +127,10 @@ noncomputable def homTwistingCochainEquiv :
       rw [← f.barMap_eq_coalgHom]
       exact f.taylor_comp_barMap⟩
   invFun τ :=
-    have hτ := (isHomogeneous_koszulTwist_comp_iff 𝒜 hD
+    have hτ := (hD.isHomogeneous_koszulTwist_comp_iff
+      (ℳ := ReducedTensorWords.gradedPiece (𝒜.grading.shift 1))
       ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ τ.val)).1 <| by
-        rw [InternalGrading.koszulTwist_comp_koszulTwist_comp]
+        rw [InternalGrading.koszulTwist_comp_koszulTwist_comp, ← ReducedTensorWords.grading_piece]
         exact τ.property.isHomogeneous
     AInfinityHom.ofTaylor ((InternalGrading.ofDecomposition 𝒟).koszulTwist 1 ∘ₗ τ.val) hτ <|
       (isTwistingCochain_koszulTwist_comp_iff 𝒜 hD _ hτ).1 <| by
@@ -373,35 +300,6 @@ theorem cobarBarHomEquiv_symm_apply
   rw [AInfinityStrictHom.taylor_toAInfinityHom_comp, taylor_toCobarBar,
     taylor_cobarBarHomEquiv_symm]
   simp [h]
-
-/-- **The universal property of `Ω Tᶜ(sA)`**: every `A∞` morphism from `A` to a DG algebra `D` is
-the composite of the canonical morphism `A ⟶ Ω Tᶜ(sA)` with exactly one DG algebra map
-`Ω Tᶜ(sA) ⟶ D`. -/
-theorem bijective_comp_toCobarBar :
-    Function.Bijective fun φ : DGAlgHom
-        𝒜.isNonCounitalDGCoalgebra_bar.isDGAlgebra_cobarDifferential hD ↦
-      φ.toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom.comp 𝒜.toCobarBar := by
-  convert (cobarBarHomEquiv 𝒜 hD).symm.bijective using 1
-  funext φ
-  exact (cobarBarHomEquiv_symm_apply 𝒜 hD φ).symm
-
-/-- Every `A∞` morphism `f : A ⟶ D` into a DG algebra factors through `toCobarBar` via
-`cobarBarHomEquiv 𝒜 hD f`. -/
-@[simp]
-theorem toAInfinityHom_cobarBarHomEquiv_comp_toCobarBar
-    (f : AInfinityHom 𝒜 hD.toIsNonUnitalDGAlgebra.toAInfinityAlgebra) :
-    (cobarBarHomEquiv 𝒜 hD f).toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom.comp
-        𝒜.toCobarBar = f := by
-  rw [← cobarBarHomEquiv_symm_apply 𝒜 hD, Equiv.symm_apply_apply]
-
-/-- Universal factorization characterization: `φ : Ω Tᶜ(sA) ⟶ D` is the DG algebra lift of
-`g : A ⟶ D` if and only if `φ ∘ 𝒜.toCobarBar = g`. -/
-theorem eq_cobarBarHomEquiv_iff
-    (φ : DGAlgHom 𝒜.isNonCounitalDGCoalgebra_bar.isDGAlgebra_cobarDifferential hD)
-    (g : AInfinityHom 𝒜 hD.toIsNonUnitalDGAlgebra.toAInfinityAlgebra) :
-    φ = cobarBarHomEquiv 𝒜 hD g ↔
-      φ.toNonUnitalDGAlgHom.toAInfinityStrictHom.toAInfinityHom.comp 𝒜.toCobarBar = g := by
-  rw [← Equiv.symm_apply_eq, cobarBarHomEquiv_symm_apply]
 
 variable {E : Type uE} [Ring E] [Algebra R E] {ℰ : ℤ → Submodule R E} [GradedAlgebra ℰ]
   {dE : E →ₗ[R] E}

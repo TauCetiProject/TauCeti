@@ -111,6 +111,11 @@ theorem Connected.isSpanningForest_iff_le_and_isTree (hG : G.Connected) :
 
 namespace IsSpanningForest
 
+/-- A spanning forest contained in another spanning forest of the same graph equals it. -/
+theorem eq_of_le (hF : F.IsSpanningForest G) (hF' : F'.IsSpanningForest G)
+    (h : F' ≤ F) : F' = F :=
+  (isSpanningForest_iff_maximal.mp hF').eq_of_le ⟨hF.le, hF.isAcyclic⟩ h
+
 /-- Two vertices are joined in a spanning forest of `G` exactly when they are joined in `G`. -/
 theorem reachable_iff (hF : F.IsSpanningForest G) : F.Reachable u v ↔ G.Reachable u v := by
   rw [hF.reachable_eq]

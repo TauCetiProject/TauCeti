@@ -112,7 +112,7 @@ theorem IsMaximalTorus.exists_mem_normalizer_Ad_eq {T : Subgroup G} (hT : IsMaxi
   obtain ⟨c, hc, hn⟩ :=
     hT.exists_mem_connectedComponentIn_stabilizer_mul_mem_normalizer hX hY hg
   refine ⟨c * g, hn, ?_⟩
-  rw [Ad_mul, LieEquiv.trans_apply, hg]
+  rw [map_mul, mul_apply_eq_comp, hg]
   exact mem_stabilizer_continuousAdjointRepresentation_iff.mp (connectedComponentIn_subset _ _ hc)
 
 /-- **The adjoint orbit of an element of `𝔱` meets `𝔱` in its normalizer orbit.** For a maximal
@@ -217,7 +217,7 @@ theorem IsMaximalTorus.exists_mem_stabilizer_mem_normalizer_Ad_eq {T : Subgroup 
     (le_inf (hkX ▸ hconj hX) (hkY ▸ hconj hY))
   have hc' := connectedComponentIn_subset _ _ hc
   refine ⟨c * k, mul_mem (Subgroup.mem_inf.mp hc').1 hk, hn, ?_⟩
-  rw [Ad_mul, LieEquiv.trans_apply, hkY]
+  rw [map_mul, mul_apply_eq_comp, hkY]
   exact mem_stabilizer_continuousAdjointRepresentation_iff.mp (Subgroup.mem_inf.mp hc').2
 
 end Compact

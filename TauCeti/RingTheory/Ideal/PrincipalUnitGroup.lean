@@ -47,6 +47,8 @@ so `1 + I` is an iterated extension of additive groups.
 ## Main definitions
 
 * `Ideal.principalUnitGroup`: the units `u` with `u - 1 ∈ I`.
+* `Ideal.principalUnitGroupMap`: a ring homomorphism carrying one ideal into another induces a
+  homomorphism of their principal unit groups.
 * `Ideal.unitsQuotientPrincipalUnitGroupEquiv`: for a two-sided `I` in the Jacobson radical,
   `Rˣ ⧸ (1 + I) ≃* (R ⧸ I)ˣ`.
 * `Ideal.principalUnitGroupToQuotient`: for `J * J ≤ J'`, the homomorphism `1 + x ↦ x mod J'`
@@ -114,6 +116,43 @@ theorem mem_principalUnitGroup {I : Ideal R} {u : Rˣ} :
 
 theorem principalUnitGroup_mono : Monotone (principalUnitGroup (R := R)) :=
   fun _ _ h _ hu ↦ h hu
+
+/-- A ring homomorphism carrying `I` into `J` sends principal units of `I` to those of `J`. -/
+def principalUnitGroupMap {S : Type*} [Ring S] (f : R →+* S) {I : Ideal R} {J : Ideal S}
+    (h : I ≤ J.comap f) : I.principalUnitGroup →* J.principalUnitGroup :=
+  ((Units.map f.toMonoidHom).comp I.principalUnitGroup.subtype).codRestrict _ fun u ↦ by
+    have hu := Ideal.mem_comap.mp (h (mem_principalUnitGroup.mp u.property))
+    simpa [map_sub] using hu
+
+@[simp]
+theorem coe_principalUnitGroupMap_apply {S : Type*} [Ring S] (f : R →+* S)
+    {I : Ideal R} {J : Ideal S} (h : I ≤ J.comap f) (u : I.principalUnitGroup) :
+    (principalUnitGroupMap f h u : Sˣ) = Units.map f.toMonoidHom (u : Rˣ) :=
+  (rfl)
+
+@[simp]
+theorem principalUnitGroupMap_id (I : Ideal R) (h : I ≤ I.comap (RingHom.id R)) :
+    principalUnitGroupMap (RingHom.id R) h = MonoidHom.id I.principalUnitGroup := by
+  apply MonoidHom.ext
+  intro u
+  apply Subtype.ext
+  apply Units.ext
+  simp only [coe_principalUnitGroupMap_apply, Units.coe_map, MonoidHom.id_apply]
+  exact RingHom.id_apply _
+
+/-- Principal-unit maps respect composition of ring homomorphisms carrying the given ideals
+into one another. -/
+@[simp ←]
+theorem principalUnitGroupMap_comp {S T : Type*} [Ring S] [Ring T]
+    (f : R →+* S) (g : S →+* T) {I : Ideal R} {J : Ideal S} {K : Ideal T}
+    (hf : I ≤ J.comap f) (hg : J ≤ K.comap g) :
+    principalUnitGroupMap (g.comp f) (fun _ hx ↦ hg (hf hx)) =
+      (principalUnitGroupMap g hg).comp (principalUnitGroupMap f hf) := by
+  apply MonoidHom.ext
+  intro u
+  apply Subtype.ext
+  simp only [MonoidHom.comp_apply, coe_principalUnitGroupMap_apply]
+  exact DFunLike.congr_fun (Units.map_comp f.toMonoidHom g.toMonoidHom) (u : Rˣ)
 
 @[simp]
 theorem principalUnitGroup_top : (⊤ : Ideal R).principalUnitGroup = ⊤ :=

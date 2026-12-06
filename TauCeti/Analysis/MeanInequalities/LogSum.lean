@@ -31,6 +31,8 @@ When `∑ a = ∑ b` the log-sum inequality is the Gibbs inequality.
 ## Main results
 
 * `TauCeti.sum_mul_log_div_le`: the log-sum inequality.
+* `TauCeti.sum_mul_log_div_le_of_nonneg`: the log-sum inequality allowing zero denominators
+  when the corresponding numerators also vanish.
 * `TauCeti.sum_mul_log_div_eq_iff`: equality holds if and only if `a i = c * b i` on `s` for
   some real `c`.
 
@@ -87,6 +89,24 @@ theorem sum_mul_log_div_le (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 0 < 
   exact convexOn_mul_log.map_sum_le (fun i hi ↦ div_nonneg (hb i hi).le hB.le)
     (by rw [← sum_div, div_self hB.ne'])
     fun i hi ↦ Set.mem_Ici.2 (div_nonneg (ha i hi) (hb i hi).le)
+
+/-- The log-sum inequality for nonnegative `a` and `b`, where `a` vanishes
+on the zero set of `b` in `s`. -/
+theorem sum_mul_log_div_le_of_nonneg (ha : ∀ i ∈ s, 0 ≤ a i) (hb : ∀ i ∈ s, 0 ≤ b i)
+    (hzero : ∀ i ∈ s, b i = 0 → a i = 0) :
+    (∑ i ∈ s, a i) * log ((∑ i ∈ s, a i) / ∑ i ∈ s, b i) ≤
+      ∑ i ∈ s, a i * log (a i / b i) := by
+  classical
+  have hsum (f : κ → ℝ) (hf : ∀ i ∈ s, b i = 0 → f i = 0) :
+      ∑ i ∈ s.filter (fun i ↦ 0 < b i), f i = ∑ i ∈ s, f i := by
+    refine sum_subset (filter_subset _ _) fun i hi hnot ↦ hf i hi ?_
+    have hn : ¬ 0 < b i := fun hp ↦ hnot (mem_filter.mpr ⟨hi, hp⟩)
+    exact le_antisymm (le_of_not_gt hn) (hb i hi)
+  have h := sum_mul_log_div_le (s := s.filter (fun i ↦ 0 < b i)) (a := a) (b := b)
+    (fun i hi ↦ ha i (mem_filter.mp hi).1) (fun i hi ↦ (mem_filter.mp hi).2)
+  rw [hsum a hzero, hsum b (fun _ _ h ↦ h),
+    hsum _ (fun i hi hz ↦ by simp only [hzero i hi hz, zero_mul])] at h
+  exact h
 
 /-- The equality case of the **log-sum inequality**: for `a ≥ 0` and `b > 0` on a finset `s`,
 `(∑ a) * log ((∑ a) / ∑ b) = ∑ a i * log (a i / b i)` if and only if `a = c * b` on `s` for some

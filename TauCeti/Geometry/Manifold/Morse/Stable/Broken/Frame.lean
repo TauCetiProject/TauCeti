@@ -278,8 +278,7 @@ theorem tendsto_exp_smul_mvfderiv_comp_flow_comp {F : Type*} [NormedAddCommGroup
   rw [← hlim]
   refine hK.congr' ?_
   have hya : ∀ᶠ n in l, hX.flow a (y n) ∈ φr.toChart.source :=
-    ((hX.flow.continuous continuous_const continuous_id).continuousAt.tendsto.comp hy).eventually
-      (φr.toChart.open_source.mem_nhds ((hX.mem_linearForwardTimes φr).1 ha).1)
+    hy.eventually (eventually_flow_mem_source_of_mem_linearForwardTimes ha)
   have hhd : ∀ᶠ n in l, DifferentiableAt ℝ h (e (hX.flow (T n) (y n))) :=
     hez.eventually ((hh.eventually (by simp)).mono fun u hu ↦ hu.differentiableAt one_ne_zero)
   filter_upwards [hya, hhd, hcross, hT.eventually_ge_atTop (a + b)] with n hyan hhdn hcrossn hTn
