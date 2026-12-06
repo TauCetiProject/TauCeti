@@ -88,14 +88,18 @@ private theorem besselJ_airyZeta (ν z : ℂ) :
       ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ ν * regularizedHGFun 0 {ν + 1} ((-z) ^ 3 / 9) := by
   rw [besselJ_def]
   dsimp only
-  rw [div_pow, show (2 : ℂ) ^ 2 = 4 by norm_num, airyZeta_sq_div_four]
+  rw [div_pow]
+  norm_num only
+  rw [airyZeta_sq_div_four]
   ring_nf
 
 /-- `I_ν(ζ) = (ζ/2)^ν regularized ₀F₁(; ν + 1; z³/9)` for `ζ = (2/3) z^{3/2}`. -/
 private theorem besselI_airyZeta (ν z : ℂ) :
     besselI ν ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ)) =
       ((2 / 3 : ℂ) * z ^ (3 / 2 : ℂ) / 2) ^ ν * regularizedHGFun 0 {ν + 1} (z ^ 3 / 9) := by
-  rw [besselI_def, div_pow, show (2 : ℂ) ^ 2 = 4 by norm_num, airyZeta_sq_div_four]
+  rw [besselI_def, div_pow]
+  norm_num only
+  rw [airyZeta_sq_div_four]
 
 /-- Normalize the two value coefficients once, for arbitrary series values and signs. -/
 private theorem airy_value_coefficients {z : ℂ} (hz0 : z ≠ 0)
