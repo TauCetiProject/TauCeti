@@ -60,9 +60,10 @@ by `e` carries `D'₊` to the part of `D` on the `-1`-eigenspaces
 On the double cover, with `e` the phase frame of a lift of `ι`, the `1`-eigenspaces consist of the
 sections and forms pulled back from `C`, and `D'` is the pullback of the operator on `C` twisted by
 `ι` in its phase frame. The comparison of `D₊` with `D` on `C`, and of `D'₊` with the twisted
-operator on `C`, through the pullback along the covering map, is not made here; with it, the sign
-of the normal operator of the double cover is the product of the untwisted and the `ι`-twisted
-signs of `C`.
+operator on `C`, through the pullback along the covering map, is made in
+`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DoubleCover`: there the sign of the normal
+operator of the double cover is the product of the untwisted and the `ι`-twisted signs of `C`
+(`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`).
 
 ## Main definitions
 
@@ -244,6 +245,21 @@ def torusDeckDetLineSign (ha : a + a = 0) (hνa : ∀ x, ν (a + x) = ν x)
     (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
     (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν contMDiff_const hνa (fun _ ↦ rfl) hp_top)
     (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν hμ hνa hμa hp_top)
+
+theorem torusDeckDetLineSign_def (ha : a + a = 0) (hνa : ∀ x, ν (a + x) = ν x)
+    (hμa : ∀ x, μ (a + x) = μ x) (hp : 1 < p) (hp_top : p ≠ ⊤) :
+    torusDeckDetLineSign A hν hμ ha hνa hμa hp hp_top =
+      (isComplexLinearMap_torusCauchyRiemannSobolevL A hν p).restrictEigenspaceOneDetLineSign
+        (SobolevSection.compDiffeomorphL_constVAdd_involutive A volume p 1 ha)
+        (torusZeroOneTranslateL_involutive A p 0 ha)
+        (fun _ ↦ SobolevSection.compDiffeomorphL_almostComplexStructure _)
+        (torusZeroOneTranslateL_almostComplexStructure a)
+        (isFredholm_torusCauchyRiemannSobolevL A hν contMDiff_const p hp hp_top)
+        (isCompactOperator_torusCauchyRiemannSobolevL_sub A hν p hμ hp_top)
+        (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν contMDiff_const hνa (fun _ ↦ rfl)
+          hp_top)
+        (torusCauchyRiemannSobolevL_comp_compDiffeomorphL hν hμ hνa hμa hp_top) :=
+  (rfl)
 
 /-- **The first coefficient in an anti-invariant frame is invariant.** If `ν` is invariant under
 `τ_a` and `e (a + x) = -e x`, then so is `ν' = ν + ∂bar e / e`. -/
