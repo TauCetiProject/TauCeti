@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.H2
+import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.RCLike
 
@@ -96,6 +97,21 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 attribute [local instance] Manifold.SobolevH1.instIsContinuousRiemannianBundleOfContMDiffInfty
 
+variable {ι : Type*} [Fintype ι] {c : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
+  (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
+  (ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ))
+  (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
+
+/-- **The `H²` realization of the complexification of `1 - Δ` has compact resolvent.** -/
+theorem hasCompactResolvent_chartSobolevRealization_id_sub_smoothLaplaceBeltrami [NeZero n] :
+    (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
+      (ContMDiffMap.complexifyLinearMap
+        (LinearMap.id - smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
+      zero_le_two).HasCompactResolvent :=
+  IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization _ hc ψ hψ
+    isClassicalElliptic_complexifyLinearMap_id_sub_smoothLaplaceBeltrami two_pos
+    integral_inner_complexifyLinearMap_id_sub_smoothLaplaceBeltrami
+
 namespace Manifold.SobolevH1
 
 /-! ### Real and imaginary parts -/
@@ -123,11 +139,6 @@ private theorem norm_toL2_sq (v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(
   rw [@norm_sq_eq_re_inner ℂ, toL2_eq_ofRealCLM_compLp_add,
     Lp.re_inner_ofRealCLM_compLp_add_I_smul, real_inner_self_eq_norm_sq,
     real_inner_self_eq_norm_sq]
-
-variable {ι : Type*} [Fintype ι] {c : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
-  (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-  (ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ))
-  (hψ : ∀ x, ∑ i, (c i).cutoffPullback (hc i) (ψ i) 1 x = 1)
 
 /-! ### The quadratic form of `1 - Δ` -/
 
@@ -226,19 +237,11 @@ theorem norm_posPow_half_chartSobolevRealization_id_sub_smoothLaplaceBeltrami_sq
   have hpos := re_inner_chartSobolevRealization_id_sub_smoothLaplaceBeltrami_nonneg hc ψ hψ
   have hker := ker_chartSobolevRealization_id_sub_smoothLaplaceBeltrami_eq_bot hc ψ hψ
   set u : A.domain := ⟨_, toLp_mem_domain_chartSobolevRealization _ hc ψ hψ _ _ v⟩
-  -- `u = A^{-1} (A u) = A^{-1/2} (A^{-1/2} (A u))`, so `‖A^{1/2} u‖² = re ⟪A u, u⟫`.
-  have hu : A.negPow (isSelfAdjoint_chartSobolevRealization_id_sub_smoothLaplaceBeltrami hc ψ hψ)
-      (hasCompactResolvent_chartSobolevRealization_id_sub_smoothLaplaceBeltrami hc ψ hψ) 1 (A u) =
-      u := by
-    rw [LinearPMap.negPow_one hpos, A.greenOperator_apply_apply_of_ker_eq_bot _ _ hker]
-  obtain ⟨hu', hA'⟩ := LinearPMap.posPow_apply_of_negPow_apply_eq hpos hker
-    ((LinearPMap.negPow_half_apply_negPow_half_apply hpos 1 (A u)).trans hu)
+  obtain ⟨hu, hA'⟩ := LinearPMap.re_inner_apply_eq_norm_posPow_half_sq hpos hker u
   -- The goal names the same element of the domain of `A^{1/2}` with another membership proof.
-  calc _ = ‖A.posPow _ _ (1 / 2) ⟨u, hu'⟩‖ ^ 2 := rfl
+  calc _ = ‖A.posPow _ _ (1 / 2) ⟨u, hu⟩‖ ^ 2 := rfl
     _ = _ := by
-      rw [hA', ← LinearPMap.re_inner_negPow_apply_eq_norm_sq hpos, hu, ← inner_conj_symm,
-        RCLike.conj_re,
-        ← re_inner_chartSobolevRealization_id_sub_smoothLaplaceBeltrami_toL2 hc ψ hψ v,
+      rw [← hA', ← re_inner_chartSobolevRealization_id_sub_smoothLaplaceBeltrami_toL2 hc ψ hψ v,
         ContMDiffMap.toL2_apply]
 
 /-! ### The inclusion of `H¹(M)` into the chart space `H¹` -/
@@ -331,12 +334,14 @@ theorem chartSobolevToLp_toChartSobolevSpaceOne (w : SobolevH1 𝓘(ℝ, Coordin
     ofRealCLM_compLp_toLp_ofSmooth, ContMDiffMap.toL2_apply]
 
 /-- **The real part of an element of the chart space `H¹`**, as an element of `H¹(M)`: the
-continuous real-linear extension of `v ↦ Re v` from the complex smooth functions
-(`TauCeti.Manifold.SobolevH1.reOfChartSobolevSpace_toChartSobolevSpace`). It is a left inverse of
-the inclusion `H¹(M) → H¹`
+`LinearMap.extendOfNorm` of `v ↦ Re v` from the complex smooth functions. When `ψ` is a partition
+of unity, `∑ i, cutoffPullback (ψ i) = 1`, this is the continuous real-linear extension of
+`v ↦ Re v` (`TauCeti.Manifold.SobolevH1.reOfChartSobolevSpace_toChartSobolevSpace`), a left inverse
+of the inclusion `H¹(M) → H¹`
 (`TauCeti.Manifold.SobolevH1.reOfChartSobolevSpace_toChartSobolevSpaceOne`), and its value in
 `L²(M)` is the real part of the value of its argument
-(`TauCeti.Manifold.SobolevH1.toLp_reOfChartSobolevSpace`). -/
+(`TauCeti.Manifold.SobolevH1.toLp_reOfChartSobolevSpace`). For other `ψ` its value is unspecified.
+-/
 def reOfChartSobolevSpace :
     chartSobolevSpace hc ψ 1 →L[ℝ] SobolevH1 𝓘(ℝ, CoordinateSpace n) M :=
   (ofSmooth ∘ₗ ContMDiffMap.re).extendOfNorm ((toChartSobolevSpace hc ψ 1).restrictScalars ℝ)
