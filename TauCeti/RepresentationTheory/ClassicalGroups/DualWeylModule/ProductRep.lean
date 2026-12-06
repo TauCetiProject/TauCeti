@@ -20,8 +20,9 @@ the Kronecker product `Matrix.kroneckerPi` of the one-place Schur matrices
 
 This supplies the actual product-group representation object whose character is
 `TauCeti.DualWeylModule.prodSchurChar` (in `DualWeylModule.WeylCharacter.Product`), establishing
-base change, multiplicativity, homogeneity, diagonal action, and Weyl's character formula directly
-on `Matrix.trace (prodSchurRep μ e g)`.
+base change, multiplicativity, homogeneity, and the diagonal action for `prodSchurMatrix`, and
+identifying `Matrix.trace (prodSchurRep μ e g)` with `prodSchurChar`, together with Weyl's
+character formula.
 
 ## Main definitions
 
@@ -172,9 +173,9 @@ theorem trace_prodSchurMatrix [DecidableEq Φ] (μ : Φ → YoungDiagram)
   rw [prodSchurMatrix, trace_kroneckerPi]
 
 /-- **Untwisted Weyl character formula for `prodSchurMatrix` on arbitrary diagonal families.**
-For any `x : ∀ τ, Fin (N τ) → R` (including singular diagonal matrices), the trace of
-`prodSchurMatrix μ (fun τ ↦ diagonal (x τ))` times the product of the Vandermonde alternants equals
-the product of the shifted alternants. -/
+If each `μ τ` has at most `N τ` rows, then for any `x : ∀ τ, Fin (N τ) → R` (including singular
+diagonal matrices), the trace of `prodSchurMatrix μ (fun τ ↦ diagonal (x τ))` times the product of
+the Vandermonde alternants equals the product of the shifted alternants. -/
 theorem trace_prodSchurMatrix_diagonal_mul_prod_det [DecidableEq Φ] (μ : Φ → YoungDiagram)
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (x : ∀ τ : Φ, Fin (N τ) → R) :
     trace (prodSchurMatrix μ (fun τ ↦ diagonal (x τ))) *
@@ -234,9 +235,10 @@ section Domain
 
 variable {R : Type*} [CommRing R] [IsDomain R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
 
-/-- **Weyl's character formula for `prodSchurRep`.** The trace of the product-group representation
-`prodSchurRep μ e g` times the product of the Vandermonde alternants equals the product of the
-shifted alternants. -/
+/-- **Weyl's character formula for `prodSchurRep`.** If for every `τ` the units `x τ a` are roots of
+the characteristic polynomial of `g τ` and each `μ τ` has at most `N τ` rows, then the trace of the
+product-group representation `prodSchurRep μ e g` times the product of the Vandermonde alternants
+equals the product of the shifted alternants. -/
 theorem trace_prodSchurRep_mul_prod_det_of_isRoot_charpoly (N : Φ → ℕ) (μ : Φ → YoungDiagram)
     (e : Φ → ℤ) [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
     (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (g : ∀ τ, GL (Fin (N τ)) R)
