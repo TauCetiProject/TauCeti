@@ -11,7 +11,6 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Winding
 import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
-import TauCeti.Analysis.InnerProductSpace.SkewSymmetric.Basic
 
 /-!
 # The curvature integral of a Hermitian line over a surface and local degrees

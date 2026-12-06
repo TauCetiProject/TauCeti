@@ -124,14 +124,9 @@ theorem norm_apply (hL : cov.IsHermitianLine J) (x : M) (a : V x) : ‖J x a‖ 
 /-- In a fibre of a Hermitian line, the coordinates of `w` in the orthonormal frame `(a, J a)` of
 a unit vector `a` satisfy `⟪a, w⟫² + ⟪J a, w⟫² = ‖w‖²`. -/
 theorem inner_sq_add_inner_apply_sq_eq_norm_sq (hL : cov.IsHermitianLine J) {x : M} {a : V x}
-    (ha : ‖a‖ = 1) (w : V x) : inner ℝ a w ^ 2 + inner ℝ (J x a) w ^ 2 = ‖w‖ ^ 2 := by
-  have h := (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x)
-    (hL.apply_apply x) ha).eq_inner_smul_add_inner_smul (hL.finrank_fiber x) w
-  rw [← real_inner_self_eq_norm_sq]
-  conv_rhs => arg 3; rw [h]
-  simp only [inner_add_right, inner_smul_right]
-  rw [real_inner_comm a w, real_inner_comm (J x a) w]
-  ring
+    (ha : ‖a‖ = 1) (w : V x) : inner ℝ a w ^ 2 + inner ℝ (J x a) w ^ 2 = ‖w‖ ^ 2 :=
+  (orthonormal_self_apply_of_skew_of_sq_neg_id (hL.inner_apply_left x) (hL.apply_apply x)
+    ha).inner_sq_add_inner_sq_eq_norm_sq (hL.finrank_fiber x) w
 
 /-- **The phase form under a change of unit section.** Let `e` and `u` be sections of a
 Hermitian line, differentiable at `x`, with `e` of length one near `x` and `u` of length one at
