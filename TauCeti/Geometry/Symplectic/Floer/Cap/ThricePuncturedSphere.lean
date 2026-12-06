@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.OutputSweep
 public import TauCeti.Topology.Homotopy.AsymptoticCylinder
 public import TauCeti.Topology.PathSpace.CollaredTrans
 
@@ -72,8 +73,6 @@ The convergence hypotheses follow from uniform convergence of the end loops to c
 
 * `TauCeti.Floer.pairOfPantsInputLoop`: the loop of `u` along an input circle at height `0`.
 * `TauCeti.Floer.pairOfPantsInputHomotopy`: the input end of `u` as a free homotopy of loops.
-* `TauCeti.Floer.pairOfPantsOutputChart`: the cylinder swept out by the core chart, the output
-  cylinder and the output end of the pair of pants.
 * `TauCeti.Floer.pairOfPantsOutputHomotopy`: the core and the output end of `u` as a free
   homotopy of loops.
 * `TauCeti.Floer.pairOfPantsSeam`: the seam of `u` from an input loop to the output loop.
@@ -189,7 +188,7 @@ theorem pairOfPantsInputHomotopy_apply_of_mem_Ioo (hu : ContinuousOn u thricePun
 
 /-- The collared concatenation of the loops of `u` along the input circles at height `0` runs
 along the core chart at `s = 0`. -/
-theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
+private theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePuncturedSphereReal)
     (t : I) :
     u (pairOfPantsCoreChart (0, t)) =
       (pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
@@ -198,60 +197,11 @@ theorem apply_pairOfPantsCoreChart_mk_zero (hu : ContinuousOn u thricePuncturedS
   exact loopwiseTrans_eq_collaredTrans (pairOfPantsInputLoop_apply hu _)
     (pairOfPantsInputLoop_apply hu _) t
 
-/-- The **output chart** of the pair of pants: the cylinder swept out by the core chart
-(`TauCeti.Floer.pairOfPantsCoreChart`) at the heights `s ≤ 1`, then by the output cylinder
-(`TauCeti.Floer.pairOfPantsOutputCylinder`) at the height `s - 1` for `1 < s ≤ 2`, and then by
-the output end at the height `2 - s ≤ 0` for `s > 2`. It is continuous, but not smooth at the
-heights `1` and `2`. -/
-def pairOfPantsOutputChart (z : ℝ × ℝ) : ℝ × ℝ :=
-  if z.1 ≤ 1 then pairOfPantsCoreChart z
-  else if z.1 ≤ 2 then pairOfPantsOutputCylinder (z.1 - 1, z.2)
-  else endChart .inf (2 - z.1, z.2)
-
-theorem pairOfPantsOutputChart_of_le_one {s : ℝ} (hs : s ≤ 1) (t : ℝ) :
-    pairOfPantsOutputChart (s, t) = pairOfPantsCoreChart (s, t) := by
-  simp [pairOfPantsOutputChart, hs]
-
-theorem pairOfPantsOutputChart_of_mem_Ioc {s : ℝ} (hs : s ∈ Ioc 1 2) (t : ℝ) :
-    pairOfPantsOutputChart (s, t) = pairOfPantsOutputCylinder (s - 1, t) := by
-  simp [pairOfPantsOutputChart, not_le.2 hs.1, hs.2]
-
-theorem pairOfPantsOutputChart_of_two_lt {s : ℝ} (hs : 2 < s) (t : ℝ) :
-    pairOfPantsOutputChart (s, t) = endChart .inf (2 - s, t) := by
-  simp [pairOfPantsOutputChart, not_le.2 hs, not_le.2 (one_lt_two.trans hs)]
-
-theorem continuous_pairOfPantsOutputChart : Continuous pairOfPantsOutputChart := by
-  refine (contDiff_pairOfPantsCoreChart (n := 0)).continuous.if_le
-    ((((contDiff_pairOfPantsOutputCylinder (n := 0)).continuous.comp (by fun_prop))).if_le
-      ((contDiff_endChart .inf 0).continuous.comp (by fun_prop)) continuous_fst continuous_const
-      fun z hz ↦ ?_) continuous_fst continuous_const fun z hz ↦ ?_ <;>
-    obtain ⟨s, t⟩ := z <;> dsimp only at hz <;> subst hz
-  · norm_num [pairOfPantsOutputCylinder_mk_one]
-  · norm_num [pairOfPantsOutputCylinder_mk_zero]
-
-theorem pairOfPantsOutputChart_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
-    pairOfPantsOutputChart z ∈ thricePuncturedSphereReal := by
-  unfold pairOfPantsOutputChart
-  split_ifs with h₁ h₂
-  · exact pairOfPantsCoreChart_mem_thricePuncturedSphereReal z
-  · exact pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal _
-  · exact endChart_mem_thricePuncturedSphereReal (by simp; linarith)
-
-/-- The output chart is `1`-periodic in its second variable. -/
-@[simp]
-theorem pairOfPantsOutputChart_apply_add_one (s t : ℝ) :
-    pairOfPantsOutputChart (s, t + 1) = pairOfPantsOutputChart (s, t) := by
-  unfold pairOfPantsOutputChart
-  split_ifs
-  · exact pairOfPantsCoreChart_apply_add_one s t
-  · exact pairOfPantsOutputCylinder_apply_add_one (s - 1) t
-  · exact endChart_add_one .inf (2 - s) t
-
-/-- The loops of the output cylinder start, as `s → -∞`, at the collared concatenation of the
-input loops of `u`. -/
-private theorem tendsto_pairOfPantsOutputChart_atBot (hu : ContinuousOn u thricePuncturedSphereReal)
+/-- The loops of `u` along the output sweep start, as `s → -∞`, at the collared concatenation of
+the input loops of `u`. -/
+theorem tendsto_pairOfPantsOutputSweep_atBot (hu : ContinuousOn u thricePuncturedSphereReal)
     (t : I) :
-    Tendsto (u ∘ pairOfPantsOutputChart) (atBot ×ˢ 𝓝 (t : ℝ))
+    Tendsto (u ∘ pairOfPantsOutputSweep) (atBot ×ˢ 𝓝 (t : ℝ))
       (𝓝 ((pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
         (pairOfPantsInputLoop hu (q := .one) (by decide)) t)) := by
   have hc : Continuous fun t : ℝ ↦ u (pairOfPantsCoreChart (0, t)) :=
@@ -259,21 +209,23 @@ private theorem tendsto_pairOfPantsOutputChart_atBot (hu : ContinuousOn u thrice
       fun _ ↦ pairOfPantsCoreChart_mem_thricePuncturedSphereReal _
   rw [← apply_pairOfPantsCoreChart_mk_zero hu t]
   refine ((hc.tendsto (t : ℝ)).comp tendsto_snd).congr' ?_
-  filter_upwards [(eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
-  simp only [Function.comp_apply, pairOfPantsOutputChart, hz.trans zero_le_one, ↓reduceIte]
-  rw [← pairOfPantsCoreChart_mk_of_nonpos hz]
+  filter_upwards [(eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 (t : ℝ))] with ⟨s, t'⟩ hs
+  dsimp only at hs
+  simp only [Function.comp_apply, pairOfPantsOutputSweep_mk_of_le_one (hs.trans zero_le_one),
+    pairOfPantsCoreChart_mk_of_nonpos hs]
 
-/-- The loops of the output cylinder converge, as `s → +∞`, to the asymptotic loop of the output
-end. -/
-private theorem tendsto_pairOfPantsOutputChart_atTop {y : X} {γ : Path y y}
+/-- The loops of `u` along the output sweep converge, as `s → +∞`, to the asymptotic loop of the
+output end. -/
+private theorem tendsto_pairOfPantsOutputSweep_atTop {y : X} {γ : Path y y}
     (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) (t : I) :
-    Tendsto (u ∘ pairOfPantsOutputChart) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
+    Tendsto (u ∘ pairOfPantsOutputSweep) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t)) := by
   have h₂ : Tendsto (fun s : ℝ ↦ 2 - s) atTop atBot :=
     (tendsto_atBot_add_const_left atTop 2 tendsto_neg_atTop_atBot).congr fun s ↦
       (sub_eq_add_neg 2 s).symm
   refine ((hγ t).comp (h₂.prodMap tendsto_id)).congr' ?_
-  filter_upwards [(eventually_gt_atTop (2 : ℝ)).prod_inl (𝓝 (t : ℝ))] with z hz
-  simp [pairOfPantsOutputChart, Prod.map, not_le.2 hz, not_le.2 (one_lt_two.trans hz)]
+  filter_upwards [(eventually_gt_atTop (2 : ℝ)).prod_inl (𝓝 (t : ℝ))] with ⟨s, t'⟩ hs
+  dsimp only at hs
+  simp [pairOfPantsOutputSweep_mk_of_two_lt hs]
 
 /-- **The core and the output end as a free homotopy of loops.** For a map `u` continuous on the
 pair of pants whose loops `t ↦ u(φ_∞(s, t))` along the output end converge to the loop `γ` as
@@ -287,22 +239,22 @@ def pairOfPantsOutputHomotopy (hu : ContinuousOn u thricePuncturedSphereReal) {y
     HomotopyWith ((pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
       (pairOfPantsInputLoop hu (q := .one) (by decide))).toContinuousMap γ.toContinuousMap
       fun g ↦ g 0 = g 1 :=
-  asymptoticLoopHomotopy (hu.comp_continuous continuous_pairOfPantsOutputChart
-      pairOfPantsOutputChart_mem_thricePuncturedSphereReal)
-    (fun s ↦ congrArg u (by simpa using (pairOfPantsOutputChart_apply_add_one s 0).symm))
-    (tendsto_pairOfPantsOutputChart_atBot hu)
-    (tendsto_pairOfPantsOutputChart_atTop hγ)
+  asymptoticLoopHomotopy (hu.comp_continuous continuous_pairOfPantsOutputSweep
+      pairOfPantsOutputSweep_mem_thricePuncturedSphereReal)
+    (fun s ↦ congrArg u (by simpa using (pairOfPantsOutputSweep_apply_add_one s 0).symm))
+    (tendsto_pairOfPantsOutputSweep_atBot hu)
+    (tendsto_pairOfPantsOutputSweep_atTop hγ)
 
 /-- At a time `r ∈ (0, 1)`, the loop of the output homotopy is the loop of `u` at the height
-`σ = log (r / (1 - r))` of the cylinder swept out by the core chart for `σ ≤ 1`, by the output
-cylinder at the height `σ - 1` for `1 < σ ≤ 2`, and by the output end at the height `2 - σ` for
-`σ > 2`. -/
+`σ = log (r / (1 - r))` of the output sweep (`TauCeti.Floer.pairOfPantsOutputSweep`), the cylinder
+swept out by the core chart for `σ ≤ 1`, by the output cylinder at the height `σ - 1` for
+`1 < σ ≤ 2`, and by the output end at the height `2 - σ` for `σ > 2`. -/
 theorem pairOfPantsOutputHomotopy_apply_of_mem_Ioo (hu : ContinuousOn u thricePuncturedSphereReal)
     {y : X} {γ : Path y y}
     (hγ : ∀ t : I, Tendsto (u ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ t))) {r : I}
     (hr : (r : ℝ) ∈ Ioo 0 1) (t : I) :
     pairOfPantsOutputHomotopy hu hγ (r, t) =
-      u (pairOfPantsOutputChart (Real.log (r / (1 - r)), t)) :=
+      u (pairOfPantsOutputSweep (Real.log (r / (1 - r)), t)) :=
   asymptoticLoopHomotopy_apply_of_mem_Ioo _ _ _ _ hr t
 
 /-! ### The seamed pair of pants -/

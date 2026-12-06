@@ -8,8 +8,6 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Area
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Asymptotic.Area
 public import TauCeti.Geometry.Symplectic.Floer.Cap.ThricePuncturedSphere
-import Mathlib.Analysis.Complex.ExponentialBounds
-import Mathlib.Analysis.Real.Pi.Bounds
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Annulus
 
 /-!
@@ -46,8 +44,8 @@ classes (`TauCeti.Floer.SphericalCapClass.area_transportAlong_pairOfPantsOutputH
 glued cap has the area of the two input caps plus the integral of `u^* φ` over the core, minus the
 integral of `v^* φ` over the half-cylinder `[0, ∞) × [0, 1]`.
 
-**The proof.** The cylinder traced by `F` is the output chart
-(`TauCeti.Floer.pairOfPantsOutputChart`): it runs through the core chart, the output cylinder and
+**The proof.** The cylinder traced by `F` is the output sweep
+(`TauCeti.Floer.pairOfPantsOutputSweep`): it runs through the core chart, the output cylinder and
 the output end in turn. It is continuous but not smooth where these pieces meet.
 Reparametrizing its height by a function which pauses at each junction, where the cylinder is
 constant in the height, makes it smooth; the reparametrization
@@ -133,74 +131,42 @@ private theorem sweepHeight_of_ge {s : ℝ} (hs : 9 / 2 ≤ s) : sweepHeight s =
   ring
 
 /-- Up to the height `5/4` the smoothed sweep is the core chart. -/
-private theorem pairOfPantsOutputChart_sweepHeight_of_le {s : ℝ} (hs : s ≤ 5 / 4) (t : ℝ) :
-    pairOfPantsOutputChart (sweepHeight s, t) = pairOfPantsCoreChart (s, t) := by
+private theorem pairOfPantsOutputSweep_sweepHeight_of_le {s : ℝ} (hs : s ≤ 5 / 4) (t : ℝ) :
+    pairOfPantsOutputSweep (sweepHeight s, t) = pairOfPantsCoreChart (s, t) := by
   have h : sweepHeight s = min s 1 := by
     rw [sweepHeight, smoothTransition.zero_of_nonpos (by linarith), endHeight_of_le (by linarith)]
     ring
-  rw [h, pairOfPantsOutputChart_of_le_one (min_le_right _ _)]
+  rw [h, pairOfPantsOutputSweep_mk_of_le_one (min_le_right _ _)]
   rcases le_or_gt s 1 with h₁ | h₁
   · rw [min_eq_left h₁]
   · rw [min_eq_right h₁.le, pairOfPantsCoreChart_mk_of_one_le h₁.le]
 
 /-- Between the heights `1` and `3` the smoothed sweep is the output cylinder, reparametrized. -/
-private theorem pairOfPantsOutputChart_sweepHeight_of_mem {s : ℝ} (hs₁ : 1 ≤ s) (hs₃ : s ≤ 3)
-    (t : ℝ) : pairOfPantsOutputChart (sweepHeight s, t) =
+private theorem pairOfPantsOutputSweep_sweepHeight_of_mem {s : ℝ} (hs₁ : 1 ≤ s) (hs₃ : s ≤ 3)
+    (t : ℝ) : pairOfPantsOutputSweep (sweepHeight s, t) =
       pairOfPantsOutputCylinder (smoothTransition (s - 3 / 2), t) := by
   have h : sweepHeight s = 1 + smoothTransition (s - 3 / 2) := by
     rw [sweepHeight, min_eq_right hs₁, endHeight_of_le (by linarith), add_zero]
   have h₂ := smoothTransition.le_one (s - 3 / 2)
   rw [h]
   rcases (smoothTransition.nonneg (s - 3 / 2)).eq_or_lt with h₀ | h₀
-  · rw [← h₀, add_zero, pairOfPantsOutputChart_of_le_one le_rfl, pairOfPantsOutputCylinder_mk_zero]
-  · rw [pairOfPantsOutputChart_of_mem_Ioc ⟨by linarith, by linarith⟩, add_sub_cancel_left]
+  · rw [← h₀, add_zero, pairOfPantsOutputSweep_mk_of_le_one le_rfl,
+      pairOfPantsOutputCylinder_mk_zero]
+  · rw [pairOfPantsOutputSweep_mk_of_mem_Ioc ⟨by linarith, by linarith⟩, add_sub_cancel_left]
 
 /-- From the height `5/2` on the smoothed sweep is the output end at the height `-endHeight s`. -/
-private theorem pairOfPantsOutputChart_sweepHeight_of_ge {s : ℝ} (hs : 5 / 2 ≤ s) (t : ℝ) :
-    pairOfPantsOutputChart (sweepHeight s, t) = endChart .inf (-endHeight s, t) := by
+private theorem pairOfPantsOutputSweep_sweepHeight_of_ge {s : ℝ} (hs : 5 / 2 ≤ s) (t : ℝ) :
+    pairOfPantsOutputSweep (sweepHeight s, t) = endChart .inf (-endHeight s, t) := by
   have h : sweepHeight s = 2 + endHeight s := by
     rw [sweepHeight, min_eq_right (by linarith), smoothTransition.one_of_one_le (by linarith)]
     ring
   rw [h]
   rcases (endHeight_nonneg s).eq_or_lt with h₀ | h₀
-  · rw [← h₀, add_zero, neg_zero, pairOfPantsOutputChart_of_mem_Ioc ⟨one_lt_two, le_rfl⟩]
+  · rw [← h₀, add_zero, neg_zero, pairOfPantsOutputSweep_mk_of_mem_Ioc ⟨one_lt_two, le_rfl⟩]
     norm_num [pairOfPantsOutputCylinder_mk_one]
-  · rw [pairOfPantsOutputChart_of_two_lt (by linarith)]
+  · rw [pairOfPantsOutputSweep_mk_of_two_lt (by linarith)]
     congr 2
     ring
-
-/-- A smooth function of the height which is the identity on `[0, ∞)` and stays above `-1/20`, so
-that the output end read through it stays in the pair of pants. -/
-private def endClamp (s : ℝ) : ℝ :=
-  s * smoothTransition (20 * s + 1)
-
-private theorem endClamp_of_nonneg {s : ℝ} (hs : 0 ≤ s) : endClamp s = s := by
-  rw [endClamp, smoothTransition.one_of_one_le (by linarith), mul_one]
-
-private theorem neg_le_endClamp (s : ℝ) : -(1 / 20) ≤ endClamp s := by
-  rcases le_or_gt 0 s with hs | hs
-  · rw [endClamp_of_nonneg hs]
-    linarith
-  rcases le_or_gt s (-(1 / 20)) with hs' | hs'
-  · rw [endClamp, smoothTransition.zero_of_nonpos (by linarith), mul_zero]
-    linarith
-  · have h := smoothTransition.le_one (20 * s + 1)
-    rw [endClamp]
-    nlinarith [smoothTransition.nonneg (20 * s + 1)]
-
-private theorem contDiff_endClamp {n : ℕ∞} : ContDiff ℝ n endClamp :=
-  contDiff_id.mul (smoothTransition.contDiff.comp ((contDiff_const.mul contDiff_id).add
-    contDiff_const))
-
-/-- The output end read through `endClamp` lies in the pair of pants. -/
-private theorem endChart_endClamp_mem (z : ℝ × ℝ) :
-    endChart .inf (-endClamp z.1, z.2) ∈ thricePuncturedSphereReal := by
-  refine endChart_mem_thricePuncturedSphereReal_of_neg_log_two_lt ?_
-  have h₁ := neg_le_endClamp z.1
-  have h₂ := Real.log_two_gt_d9
-  have h₃ := Real.pi_lt_four
-  simp only [Puncture.endSign_inf, neg_mul, one_mul, neg_neg]
-  nlinarith [Real.pi_pos]
 
 section Sweep
 
@@ -209,19 +175,19 @@ variable {X : Type*} {u : ℝ × ℝ → X}
 /-- The cylinder of the core and the output end of `u`, with its height reparametrized by
 `sweepHeight`. -/
 private def sweepMap (u : ℝ × ℝ → X) (z : ℝ × ℝ) : X :=
-  u (pairOfPantsOutputChart (sweepHeight z.1, z.2))
+  u (pairOfPantsOutputSweep (sweepHeight z.1, z.2))
 
 private theorem sweepMap_of_le {z : ℝ × ℝ} (hz : z.1 ≤ 5 / 4) :
     sweepMap u z = u (pairOfPantsCoreChart z) :=
-  congrArg u (pairOfPantsOutputChart_sweepHeight_of_le hz z.2)
+  congrArg u (pairOfPantsOutputSweep_sweepHeight_of_le hz z.2)
 
 private theorem sweepMap_of_mem {z : ℝ × ℝ} (hz₁ : 1 ≤ z.1) (hz₃ : z.1 ≤ 3) :
     sweepMap u z = u (pairOfPantsOutputCylinder (smoothTransition (z.1 - 3 / 2), z.2)) :=
-  congrArg u (pairOfPantsOutputChart_sweepHeight_of_mem hz₁ hz₃ z.2)
+  congrArg u (pairOfPantsOutputSweep_sweepHeight_of_mem hz₁ hz₃ z.2)
 
 private theorem sweepMap_of_ge {z : ℝ × ℝ} (hz : 5 / 2 ≤ z.1) :
     sweepMap u z = u (endChart .inf (-endHeight z.1, z.2)) :=
-  congrArg u (pairOfPantsOutputChart_sweepHeight_of_ge hz z.2)
+  congrArg u (pairOfPantsOutputSweep_sweepHeight_of_ge hz z.2)
 
 /-- Far out, the smoothed sweep is the output end translated in the height. -/
 private theorem sweepMap_of_ge_nine_halves {z : ℝ × ℝ} (hz : 9 / 2 ≤ z.1) :
@@ -229,7 +195,7 @@ private theorem sweepMap_of_ge_nine_halves {z : ℝ × ℝ} (hz : 9 / 2 ≤ z.1)
   rw [sweepMap_of_ge (by linarith), endHeight_of_ge hz]
 
 private theorem sweepMap_apply_add_one (z : ℝ × ℝ) : sweepMap u (z.1, z.2 + 1) = sweepMap u z := by
-  exact congrArg u (pairOfPantsOutputChart_apply_add_one _ _)
+  exact congrArg u (pairOfPantsOutputSweep_apply_add_one _ _)
 
 /-- The smoothed sweep does not change at the nonpositive heights, where the core chart is
 constant. -/
@@ -242,16 +208,16 @@ private theorem sweepMap_max_zero (s t : ℝ) : sweepMap u (max s 0, t) = sweepM
 /-- The family of cylinders deforming the cylinder of the core and the output end into the
 smoothed sweep: its height at `s` is the convex combination of `s` and `sweepHeight s`. -/
 private def sweepFamily (u : ℝ × ℝ → X) (μ : unitInterval) (z : ℝ × ℝ) : X :=
-  u (pairOfPantsOutputChart ((1 - (μ : ℝ)) * z.1 + μ * sweepHeight z.1, z.2))
+  u (pairOfPantsOutputSweep ((1 - (μ : ℝ)) * z.1 + μ * sweepHeight z.1, z.2))
 
-private theorem sweepFamily_of_nonpos (μ : unitInterval) {z : ℝ × ℝ} (hz : z.1 ≤ 0) :
-    sweepFamily u μ z = u (pairOfPantsCoreChart (0, z.2)) := by
-  have h₁ : z.1 ≤ 1 := hz.trans zero_le_one
+/-- Up to the height `1` every member of the family is the cylinder of the core and the output
+end. -/
+private theorem sweepFamily_of_le_one (μ : unitInterval) {z : ℝ × ℝ} (hz : z.1 ≤ 1) :
+    sweepFamily u μ z = u (pairOfPantsOutputSweep z) := by
   have h : (1 - (μ : ℝ)) * z.1 + μ * sweepHeight z.1 = z.1 := by
-    rw [sweepHeight_of_le h₁]
+    rw [sweepHeight_of_le hz]
     ring
-  rw [sweepFamily, h, pairOfPantsOutputChart_of_le_one h₁]
-  exact congrArg u (pairOfPantsCoreChart_mk_of_nonpos hz z.2)
+  rw [sweepFamily, h]
 
 private theorem sweepFamily_of_ge (μ : unitInterval) {z : ℝ × ℝ} (hz : 9 / 2 ≤ z.1) :
     sweepFamily u μ z = u (endChart .inf (2 - z.1 + 3 / 2 * μ, z.2)) := by
@@ -259,7 +225,7 @@ private theorem sweepFamily_of_ge (μ : unitInterval) {z : ℝ × ℝ} (hz : 9 /
   have h : (1 - (μ : ℝ)) * z.1 + μ * sweepHeight z.1 = z.1 - 3 / 2 * μ := by
     rw [sweepHeight_of_ge hz]
     ring
-  rw [sweepFamily, h, pairOfPantsOutputChart_of_two_lt (by linarith)]
+  rw [sweepFamily, h, pairOfPantsOutputSweep_mk_of_two_lt (by linarith)]
   congr 3
   ring
 
@@ -284,26 +250,23 @@ private theorem exists_transportAlong_pairOfPantsOutputHomotopy_eq
         G (r, t) = sweepMap u (Real.log (r / (1 - r)), t)) ∧
       RawCap.transportAlong (pairOfPantsOutputHomotopy hu hγ) D = RawCap.transportAlong G D := by
   have hW : Continuous fun q : unitInterval × ℝ × ℝ ↦ sweepFamily u q.1 q.2 :=
-    hu.comp_continuous (continuous_pairOfPantsOutputChart.comp
+    hu.comp_continuous (continuous_pairOfPantsOutputSweep.comp
       ((((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).mul
         (continuous_fst.comp continuous_snd)).add ((continuous_subtypeVal.comp continuous_fst).mul
           (continuous_sweepHeight.comp (continuous_fst.comp continuous_snd)))).prodMk
         (continuous_snd.comp continuous_snd))) fun _ ↦
-        pairOfPantsOutputChart_mem_thricePuncturedSphereReal _
+        pairOfPantsOutputSweep_mem_thricePuncturedSphereReal _
   have hloop (μ : unitInterval) (s : ℝ) : sweepFamily u μ (s, 0) = sweepFamily u μ (s, 1) :=
-    congrArg u (by simpa using (pairOfPantsOutputChart_apply_add_one _ 0).symm)
-  -- At the nonpositive heights every member is the collared concatenation of the input loops.
+    congrArg u (by simpa using (pairOfPantsOutputSweep_apply_add_one _ 0).symm)
+  -- Up to the height `1` every member is the output sweep, whose loops start at the collared
+  -- concatenation of the input loops.
   have H₀ (μ : unitInterval) (t : unitInterval) :
       Tendsto (fun q : unitInterval × ℝ × ℝ ↦ sweepFamily u q.1 q.2) (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ)))
         (𝓝 ((pairOfPantsInputLoop hu (q := .zero) (by decide)).collaredTrans
           (pairOfPantsInputLoop hu (q := .one) (by decide)) t)) := by
-    have hc : Continuous fun t : ℝ ↦ u (pairOfPantsCoreChart (0, t)) :=
-      hu.comp_continuous ((contDiff_pairOfPantsCoreChart (n := 0)).continuous.comp (by fun_prop))
-        fun _ ↦ pairOfPantsCoreChart_mem_thricePuncturedSphereReal _
-    rw [← apply_pairOfPantsCoreChart_mk_zero hu t]
-    refine ((hc.tendsto (t : ℝ)).comp (tendsto_snd.comp tendsto_snd)).congr' ?_
-    filter_upwards [((eventually_le_atBot (0 : ℝ)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)] with q hq
-    exact (sweepFamily_of_nonpos q.1 hq).symm
+    refine ((tendsto_pairOfPantsOutputSweep_atBot hu t).comp tendsto_snd).congr' ?_
+    filter_upwards [((eventually_le_atBot (1 : ℝ)).prod_inl (𝓝 (t : ℝ))).prod_inr (𝓝 μ)] with q hq
+    exact (sweepFamily_of_le_one q.1 hq).symm
   -- Far out every member is the output end, translated by at most `3/2`.
   have H₁ (μ : unitInterval) (t : unitInterval) :
       Tendsto (fun q : unitInterval × ℝ × ℝ ↦ sweepFamily u q.1 q.2) (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ)))
@@ -337,13 +300,30 @@ variable {E H M V W : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topolog
   [NormedAddCommGroup V] [NormedSpace ℝ V] [NormedAddCommGroup W] [NormedSpace ℝ W]
   {u : ℝ × ℝ → M}
 
+/-- A map `C^n` on the pair of pants composed with the core chart is `C^n`. -/
+private theorem contMDiff_comp_pairOfPantsCoreChart {n : ℕ∞}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (u ∘ pairOfPantsCoreChart) :=
+  hu.comp_contMDiff contDiff_pairOfPantsCoreChart.contMDiff
+    pairOfPantsCoreChart_mem_thricePuncturedSphereReal
+
+/-- The output end of `u`, read with the height `s ≥ 0` growing towards the puncture through the
+clamped end chart, is a `C^n` map of the whole plane. -/
+private theorem contMDiff_comp_endClampChart_comp_neg {n : ℕ∞}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
+    ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (u ∘ endClampChart .inf ∘ Prod.map Neg.neg id) :=
+  (contMDiff_comp_endClampChart hu .inf).comp (contDiff_neg.prodMap contDiff_id).contMDiff
+
+/-- For `s ≥ 0`, the clamped end chart of the output end at the height `-s` is its end chart. -/
+private theorem endClampChart_inf_mk_neg {z : ℝ × ℝ} (hz : 0 ≤ z.1) :
+    endClampChart .inf (-z.1, z.2) = endChart .inf (-z.1, z.2) :=
+  endClampChart_of_nonneg (by simpa using hz)
+
 /-- The smoothed sweep of a smooth map of the pair of pants is smooth. -/
 private theorem contMDiff_sweepMap {n : ℕ∞}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I n u thricePuncturedSphereReal) :
     ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (sweepMap u) := by
-  have h₁ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n (u ∘ pairOfPantsCoreChart) :=
-    hu.comp_contMDiff contDiff_pairOfPantsCoreChart.contMDiff
-      pairOfPantsCoreChart_mem_thricePuncturedSphereReal
+  have h₁ := contMDiff_comp_pairOfPantsCoreChart hu
   have h₂ : ContMDiff 𝓘(ℝ, ℝ × ℝ) I n
       (fun z : ℝ × ℝ ↦ u (pairOfPantsOutputCylinder (smoothTransition (z.1 - 3 / 2), z.2))) :=
     hu.comp_contMDiff (contDiff_pairOfPantsOutputCylinder.comp
@@ -368,13 +348,6 @@ private theorem contMDiff_sweepMap {n : ℕ∞}
       (lt_mem_nhds (by linarith : 5 / 2 < z.1))] with z' hz''
     exact sweepMap_of_ge hz''.le
 
-/-- The first coordinates of the points of a rectangle with ordered corners lie between those of
-the corners. -/
-private theorem fst_mem_Icc_of_mem {a b c d : ℝ} (hab : a ≤ b) (hcd : c ≤ d) {z : ℝ × ℝ}
-    (hz : z ∈ [[(a, c).1, (b, d).1]] ×ˢ [[(a, c).2, (b, d).2]]) : a ≤ z.1 ∧ z.1 ≤ b := by
-  rw [mem_prod, uIcc_of_le hab, uIcc_of_le hcd] at hz
-  exact hz.1
-
 variable [IsManifold I 1 M] {φ : RoughForm I M W 2}
 
 /-- Up to the height `5/4` the integral over the smoothed sweep is that over the core chart, which
@@ -383,20 +356,18 @@ private theorem rectangleIntegral_sweepMap_core (hφ : IsSmoothForm I 0 φ)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) :
     rectangleIntegral φ (sweepMap u) (0, 0) (5 / 4, 1) =
       rectangleIntegral φ (u ∘ pairOfPantsCoreChart) (0, 0) (1, 1) := by
-  have hcore : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 (u ∘ pairOfPantsCoreChart) :=
-    hu.comp_contMDiff contDiff_pairOfPantsCoreChart.contMDiff
-      pairOfPantsCoreChart_mem_thricePuncturedSphereReal
-  rw [rectangleIntegral_congr (v := u ∘ pairOfPantsCoreChart)
-    fun z hz ↦ sweepMap_of_le (fst_mem_Icc_of_mem (by norm_num) zero_le_one hz).2]
-  have e := rectangleIntegral_add_adjacent_fst hφ hcore ((0 : ℝ), (0 : ℝ))
+  rw [rectangleIntegral_congr (v := u ∘ pairOfPantsCoreChart) fun z hz ↦ sweepMap_of_le
+    (by simpa only [uIcc_of_le (by norm_num : (0 : ℝ) ≤ 5 / 4)] using hz.1 : z.1 ∈ Icc _ _).2]
+  have e := rectangleIntegral_add_adjacent_fst hφ (contMDiff_comp_pairOfPantsCoreChart hu)
+    ((0 : ℝ), (0 : ℝ))
     ((5 / 4 : ℝ), (1 : ℝ)) 1
   dsimp only at e
   rw [← e, rectangleIntegral_congr (a := (1, 0)) (b := (5 / 4, 1))
     (v := (fun t ↦ u (pairOfPantsCoreChart (1, t))) ∘ Prod.snd) fun z hz ↦ ?_,
     rectangleIntegral_comp_snd, add_zero]
   obtain ⟨s, t⟩ := z
-  exact congrArg u
-    (pairOfPantsCoreChart_mk_of_one_le (fst_mem_Icc_of_mem (by norm_num) zero_le_one hz).1 t)
+  exact congrArg u (pairOfPantsCoreChart_mk_of_one_le
+    (by simpa only [uIcc_of_le (by norm_num : (1 : ℝ) ≤ 5 / 4)] using hz.1 : s ∈ Icc _ _).1 t)
 
 /-- Between the heights `5/4` and `11/4` the smoothed sweep runs in the output circle, so its
 integral vanishes. -/
@@ -411,7 +382,8 @@ private theorem rectangleIntegral_sweepMap_cylinder (hφ : IsSmoothForm I 0 φ)
     rectangleIntegral_comp_prodMap_of_contDiff (σ := fun s ↦ smoothTransition (s - 3 / 2)) hφ
       hcyl (smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const)),
     rectangleIntegral_comp_pairOfPantsOutputCylinder hu]
-  have h := fst_mem_Icc_of_mem (by norm_num) zero_le_one hz
+  obtain ⟨h₁, h₂⟩ : z.1 ∈ Icc (5 / 4 : ℝ) (11 / 4) := by
+    simpa only [uIcc_of_le (by norm_num : (5 / 4 : ℝ) ≤ 11 / 4)] using hz.1
   exact sweepMap_of_mem (by linarith) (by linarith)
 
 /-- From the height `11/4` to `T ≥ 9/2` the integral over the smoothed sweep is that over the
@@ -421,20 +393,19 @@ private theorem rectangleIntegral_sweepMap_end (hφ : IsSmoothForm I 0 φ)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {T : ℝ} (hT : 9 / 2 ≤ T) :
     rectangleIntegral φ (sweepMap u) (11 / 4, 0) (T, 1) =
       rectangleIntegral φ (fun z ↦ u (endChart .inf (-z.1, z.2))) (0, 0) (T - 7 / 2, 1) := by
-  -- The output end read through `endClamp` is a `C¹` map of the whole plane.
-  have hend : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 fun z : ℝ × ℝ ↦ u (endChart .inf (-endClamp z.1, z.2)) :=
-    hu.comp_contMDiff ((contDiff_endChart .inf 1).comp
-      ((contDiff_endClamp.comp contDiff_fst).neg.prodMk contDiff_snd)).contMDiff
-      endChart_endClamp_mem
-  rw [rectangleIntegral_congr (v := (fun z : ℝ × ℝ ↦ u (endChart .inf (-endClamp z.1, z.2))) ∘
+  rw [rectangleIntegral_congr (v := (u ∘ endClampChart .inf ∘ Prod.map Neg.neg id) ∘
       Prod.map endHeight id) fun z hz ↦ ?_,
-    rectangleIntegral_comp_prodMap_of_contDiff hφ hend contDiff_endHeight,
-    endHeight_of_le (by norm_num), endHeight_of_ge hT]
+    rectangleIntegral_comp_prodMap_of_contDiff hφ (contMDiff_comp_endClampChart_comp_neg hu)
+      contDiff_endHeight, endHeight_of_le (by norm_num), endHeight_of_ge hT]
   · refine rectangleIntegral_congr fun z hz ↦ ?_
-    have h := fst_mem_Icc_of_mem (by linarith) zero_le_one hz
-    simp [endClamp_of_nonneg h.1]
-  · have h := fst_mem_Icc_of_mem (by linarith) zero_le_one hz
-    simp [sweepMap_of_ge (by linarith : 5 / 2 ≤ z.1), endClamp_of_nonneg (endHeight_nonneg _)]
+    have h : z.1 ∈ Icc 0 (T - 7 / 2) := by
+      simpa only [uIcc_of_le (by linarith : (0 : ℝ) ≤ T - 7 / 2)] using hz.1
+    exact congrArg u (endClampChart_inf_mk_neg h.1)
+  · have h : z.1 ∈ Icc (11 / 4) T := by
+      simpa only [uIcc_of_le (by linarith : (11 / 4 : ℝ) ≤ T)] using hz.1
+    rw [sweepMap_of_ge (by linarith [h.1] : 5 / 2 ≤ z.1)]
+    exact congrArg u
+      (endClampChart_inf_mk_neg (z := (endHeight z.1, z.2)) (endHeight_nonneg _)).symm
 
 /-- **The integral of the smoothed sweep.** Beyond the height `9/2`, the integral of a continuous
 form over the smoothed sweep of `u` on `[0, T] × [0, 1]` is its integral over the core chart plus
@@ -454,19 +425,17 @@ private theorem rectangleIntegral_sweepMap (hφ : IsSmoothForm I 0 φ)
 
 /-- For `S ≥ 0`, the integral of the pullback of a continuous form by the output end of `u` over
 the rectangle `[0, S] × [0, 1]` is its rectangle integral. The output end is only `C¹` near the
-half-plane `s ≥ 0`, so this compares it with the output end read through `endClamp`. -/
+half-plane `s ≥ 0`, so this compares it with the output end read through the clamped end chart
+`TauCeti.Floer.endClampChart`. -/
 private theorem setIntegral_outputEnd_eq_rectangleIntegral (hφ : IsSmoothForm I 0 φ)
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {S : ℝ} (hS : 0 ≤ S) :
     ∫ z in Icc ((0 : ℝ), (0 : ℝ)) (S, 1), φ (u (endChart .inf (-z.1, z.2)))
         ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart .inf (-z.1, z.2))) z (1, 0),
           mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart .inf (-z.1, z.2))) z (0, 1)] =
       rectangleIntegral φ (fun z ↦ u (endChart .inf (-z.1, z.2))) (0, 0) (S, 1) := by
-  set v : ℝ × ℝ → M := fun z ↦ u (endChart .inf (-z.1, z.2)) with hv
-  set v' : ℝ × ℝ → M := fun z ↦ u (endChart .inf (-endClamp z.1, z.2)) with hv'
-  have hv'd : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v' :=
-    hu.comp_contMDiff ((contDiff_endChart .inf 1).comp
-      ((contDiff_endClamp.comp contDiff_fst).neg.prodMk contDiff_snd)).contMDiff
-      endChart_endClamp_mem
+  set v : ℝ × ℝ → M := fun z ↦ u (endChart .inf (-z.1, z.2))
+  set v' : ℝ × ℝ → M := u ∘ endClampChart .inf ∘ Prod.map Neg.neg id
+  have hv'd : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v' := contMDiff_comp_endClampChart_comp_neg hu
   -- The line `s = 0`, where `v` and `v'` may have different derivatives, is a null set.
   have hnull : ∀ᵐ z : ℝ × ℝ, z.1 ≠ 0 := by
     rw [ae_iff]
@@ -481,12 +450,12 @@ private theorem setIntegral_outputEnd_eq_rectangleIntegral (hφ : IsSmoothForm I
     have hpos : 0 < z.1 := lt_of_le_of_ne hzI.1.1 (Ne.symm hz)
     have heq : v =ᶠ[𝓝 z] v' := by
       filter_upwards [continuous_fst.continuousAt.eventually (lt_mem_nhds hpos)] with z' hz'
-      simp [hv, hv', endClamp_of_nonneg hz'.le]
+      exact congrArg u (endClampChart_inf_mk_neg hz'.le).symm
     exact (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) v φ z (1, 0) (0, 1)).symm.trans
       ((congrArg (fun η ↦ η ![(1, 0), (0, 1)]) (heq.mpullback_eq (I := 𝓘(ℝ, ℝ × ℝ)) φ)).trans
         (mpullback_apply_pair (I := 𝓘(ℝ, ℝ × ℝ)) v' φ z (1, 0) (0, 1)))
   · rw [mem_prod, uIcc_of_le hS, uIcc_of_le zero_le_one] at hz
-    simp [hv, hv', endClamp_of_nonneg hz.1.1]
+    exact congrArg u (endClampChart_inf_mk_neg hz.1.1).symm
 
 end Main
 
@@ -605,17 +574,7 @@ theorem RawCap.area_transportAlong_pairOfPantsOutputHomotopy (hφ : IsSmoothForm
         ∫ z in Ici 0 ×ˢ Icc 0 1, φ (u (endChart .inf (-z.1, z.2)))
           ![mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart .inf (-z.1, z.2))) z (1, 0),
             mfderiv 𝓘(ℝ, ℝ × ℝ) I (fun z : ℝ × ℝ ↦ u (endChart .inf (-z.1, z.2))) z (0, 1)] := by
-  -- The rectangles `[0, S] × [0, 1]` exhaust the half-cylinder.
-  have hU : ⋃ S : ℝ, Icc ((0 : ℝ), (0 : ℝ)) (S, 1) = Ici 0 ×ˢ Icc 0 1 := by
-    ext ⟨s, t⟩
-    simp only [mem_iUnion, mem_Icc, Prod.mk_le_mk, mem_prod, mem_Ici]
-    exact ⟨fun ⟨_, ⟨hs, ht⟩, _, ht'⟩ ↦ ⟨hs, ht, ht'⟩,
-      fun ⟨hs, ht, ht'⟩ ↦ ⟨s, ⟨hs, ht⟩, le_rfl, ht'⟩⟩
-  have hlim := tendsto_setIntegral_of_monotone (μ := volume)
-    (s := fun S : ℝ ↦ Icc ((0 : ℝ), (0 : ℝ)) (S, 1)) (fun _ ↦ measurableSet_Icc)
-    (fun _ _ hab ↦ Icc_subset_Icc le_rfl ⟨hab, le_rfl⟩) (hU ▸ hint)
-  rw [hU] at hlim
-  have e := tendsto_nhds_unique (hlim.congr' ?_)
+  have e := tendsto_nhds_unique ((tendsto_setIntegral_Icc_setIntegral_Ici_prod_Icc hint).congr' ?_)
     (RawCap.tendsto_rectangleIntegral_pairOfPantsOutputHomotopy hφ hdφ hu hγ hξ hξp hξΦ hsrc hconv
       h₀₁ h₀ h₁ h D₀ D₁)
   · rw [e]
