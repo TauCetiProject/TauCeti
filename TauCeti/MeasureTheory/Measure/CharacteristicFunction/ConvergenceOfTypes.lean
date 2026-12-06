@@ -8,12 +8,12 @@ module
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.ProbabilityMeasure
 public import Mathlib.NumberTheory.Real.Irrational
+public import TauCeti.MeasureTheory.Measure.Dirac
 import Mathlib.MeasureTheory.Measure.LevyConvergence
 import Mathlib.Topology.MetricSpace.Sequences
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Lattice.Basic
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.LocallyUniform
-import TauCeti.MeasureTheory.Measure.Dirac
 import TauCeti.MeasureTheory.Measure.Portmanteau
 
 /-!
@@ -29,7 +29,6 @@ degenerate, then `a n → a₀ > 0`, `b n → b₀` and `ν₀ = affineMap μ₀
 
 ## Main definitions
 
-* `TauCeti.IsDegenerate μ`: `μ` is a Dirac measure.
 * `TauCeti.affineMap μ a b`: the image of a probability law on `ℝ` under `x ↦ a * x + b`.
 
 ## Main results
@@ -62,30 +61,6 @@ namespace TauCeti
 
 /-! ### Degenerate laws -/
 
-section Degenerate
-
-variable {α : Type*} [MeasurableSpace α]
-
-/-- A measure is degenerate when it is a point mass. -/
-def IsDegenerate (μ : Measure α) : Prop := ∃ c : α, μ = Measure.dirac c
-
-/-- The defining property of a degenerate measure. -/
-theorem isDegenerate_iff {μ : Measure α} : IsDegenerate μ ↔ ∃ c : α, μ = Measure.dirac c :=
-  Iff.rfl
-
-/-- A Dirac measure is degenerate. -/
-@[simp]
-theorem isDegenerate_dirac (c : α) : IsDegenerate (Measure.dirac c) :=
-  ⟨c, rfl⟩
-
-/-- The image of a degenerate measure under an almost everywhere measurable map is degenerate. -/
-theorem IsDegenerate.map {β : Type*} [MeasurableSpace β] {μ : Measure α} (h : IsDegenerate μ)
-    {f : α → β} (hf : AEMeasurable f μ) : IsDegenerate (μ.map f) := by
-  obtain ⟨c, rfl⟩ := h
-  exact ⟨f c, Measure.map_dirac_of_aemeasurable hf⟩
-
-end Degenerate
-
 /-- **Degeneracy from the modulus of the characteristic function.** A probability law on `ℝ` whose
 characteristic function has modulus one at two frequencies `s`, `t` with irrational ratio `s / t`
 is degenerate: almost every point lies on two translated lattices of incommensurable spans. -/
@@ -116,7 +91,7 @@ theorem isDegenerate_of_norm_charFun_eq_one (μ : Measure ℝ) [IsProbabilityMea
     refine (irrational_iff_ne_rational _).1 hst (n - n') (m - m') hm0 ?_
     rw [← mul_div_mul_left s t hxy', h1, h2, mul_div_mul_right _ _ (by positivity)]
   obtain ⟨x₀, hx₀⟩ := hS.exists
-  refine ⟨x₀, Measure.eq_dirac_of_measure_singleton_eq_one ?_⟩
+  refine isDegenerate_iff.2 ⟨x₀, Measure.eq_dirac_of_measure_singleton_eq_one ?_⟩
   have h1 : ∀ᵐ x ∂μ, x ∈ ({x₀} : Set ℝ) := hS.mono fun x hx ↦ hsub hx hx₀
   exact (prob_compl_eq_zero_iff (measurableSet_singleton x₀)).1 (mem_ae_iff.1 h1)
 
@@ -190,7 +165,7 @@ theorem isDegenerate_affineMap_iff (μ : ProbabilityMeasure ℝ) {a : ℝ} (ha :
 /-- The image of a law under a constant map `x ↦ 0 * x + b` is degenerate. -/
 theorem isDegenerate_affineMap_zero (μ : ProbabilityMeasure ℝ) (b : ℝ) :
     IsDegenerate (affineMap μ 0 b : Measure ℝ) :=
-  ⟨b, by simp [Measure.map_const]⟩
+  isDegenerate_iff.2 ⟨b, by simp [Measure.map_const]⟩
 
 /-- The characteristic function of an affine image:
 `charFun (affineMap μ a b) t = charFun μ (a * t) * exp (i b t)`. -/
