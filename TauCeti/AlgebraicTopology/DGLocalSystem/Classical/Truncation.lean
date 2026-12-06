@@ -119,8 +119,8 @@ private theorem decompose_op_smul_zero_of_mem (a : loopChainAlgebra X x R) {q : 
     · rw [decompose_of_mem_ne _ hmem (by omega), DirectSum.of_eq_of_ne _ _ _ (Ne.symm hn),
         map_zero, op_zero, zero_smul]
   | add a b ha hb =>
-    rw [MulOpposite.op_add, add_smul, decompose_add, DirectSum.add_apply, Submodule.coe_add, ha,
-      hb, DirectSum.add_apply, map_add, MulOpposite.op_add, add_smul]
+    simp only [MulOpposite.op_add, add_smul, decompose_add, DirectSum.add_apply, Submodule.coe_add,
+      ha, hb, map_add]
 
 /-- A chain acts on an element whose components of positive degree vanish, as far as the component
 of degree `0` is concerned, through its `0`-dimensional part. -/
@@ -164,8 +164,8 @@ private theorem truncLEZeroCycle_add
     (y y' : M.truncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0) :
     truncLEZeroCycle M (y + y') = truncLEZeroCycle M y + truncLEZeroCycle M y' :=
   Subtype.ext <| by
-    rw [Submodule.coe_add, coe_truncLEZeroCycle, coe_truncLEZeroCycle, coe_truncLEZeroCycle,
-      map_add, Submodule.coe_add, decompose_add, DirectSum.add_apply, Submodule.coe_add]
+    simp only [Submodule.coe_add, coe_truncLEZeroCycle, map_add, decompose_add,
+      DirectSum.add_apply]
 
 private theorem truncLEZeroCycle_op_smul (a : loopChainAlgebra X x R)
     (y : M.truncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0) :
@@ -206,8 +206,8 @@ private theorem truncLEZeroClass_add
     (y y' : M.truncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0) :
     truncLEZeroClass M (y + y') = truncLEZeroClass M y + truncLEZeroClass M y' :=
   Subtype.ext <| by
-    rw [coe_add_cohomologyLocalSystem, coe_truncLEZeroClass, coe_truncLEZeroClass,
-      coe_truncLEZeroClass, truncLEZeroCycle_add, Submodule.Quotient.mk_add]
+    simp only [coe_add_cohomologyLocalSystem, coe_truncLEZeroClass, truncLEZeroCycle_add,
+      Submodule.Quotient.mk_add]
 
 private theorem truncLEZeroClass_op_smul (a : loopChainAlgebra X x R)
     (y : M.truncLE (fun _ ↦ cubicalChainGrading_eq_bot _ _) 0) :
