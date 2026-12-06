@@ -277,12 +277,11 @@ theorem periodLattice_oscillatorEnergies (hm : ∀ i, 0 < m i) (hν : ∀ i, 0 <
   rw [L.mfderiv_eq] at hd
   have hdj : mfderiv 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) (L ∘ Subtype.val) c v j = v j / ν j :=
     (congrFun hd j).trans (congrFun (hL v) j)
-  -- `rfl`: the composite at `v` is the `j`-th coordinate of `da_c v`, the tangent spaces of
-  -- `ι → ℝ` being `ι → ℝ` itself.
-  calc _ = 2 * π * mfderiv 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) (L ∘ Subtype.val) c v j := rfl
-    _ = _ := by
-      rw [hdj]
-      simp only [smul_apply, ContinuousLinearMap.proj_apply, smul_eq_mul]
-      ring
+  rw [smul_apply, smul_apply, smul_eq_mul, smul_eq_mul, ContinuousLinearMap.proj_apply]
+  -- The composite `proj j ∘L da_c` is typed through the tangent spaces of `ι → ℝ`, which are
+  -- `ι → ℝ` only up to definitional unfolding, so `comp_apply` cannot rewrite it.
+  change 2 * π * mfderiv 𝓘(ℝ, ι → ℝ) 𝓘(ℝ, ι → ℝ) (L ∘ Subtype.val) c v j = _
+  rw [hdj]
+  ring
 
 end TauCeti
