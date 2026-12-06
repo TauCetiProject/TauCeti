@@ -50,6 +50,8 @@ finitely presented functors are additive, so `mod C` is a full subcategory of `M
 * `Projective ((ModCat.yoneda C).obj X)`: representable modules are projective.
 * `ModCat.preservesColimitsOfSize_of_evaluation`: a functor into modules preserves colimits if
   each of its evaluations does.
+* `ModCat.isoOfEvaluation`: an isomorphism of functors into modules from isomorphisms of their
+  evaluations, natural in the evaluation object.
 * `ModCat.exists_retract_coproduct_yoneda` shows that over an essentially small preadditive
   category, every projective module is a retract of a small coproduct of representable modules.
 * `TauCeti.ModCat.linear`: the scoped instance `Linear R (D ⥤+ AddCommGrpCat)` for an `R`-linear
@@ -101,6 +103,41 @@ theorem preservesColimitsOfSize_of_evaluation {X : Type*} [Category* X] (G : X �
   have := preservesColimits_of_evaluation (G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι)
     fun c ↦ h c.unop
   preservesColimits_of_reflects_of_preserves G (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
+
+section IsoOfEvaluation
+
+variable {C} {X : Type*} [Category* X] {G H : X ⥤ ModCat.{w} C}
+  (e : ∀ c : Cᵒᵖ, G ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj c ≅
+    H ⋙ (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ⋙ (evaluation _ _).obj c)
+  (he : ∀ {c c' : Cᵒᵖ} (f : c ⟶ c'),
+    Functor.whiskerLeft G (Functor.whiskerLeft (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι
+        ((evaluation _ _).map f)) ≫ (e c').hom =
+      (e c).hom ≫ Functor.whiskerLeft H
+        (Functor.whiskerLeft (additiveFunctor Cᵒᵖ AddCommGrpCat.{w}).ι ((evaluation _ _).map f)))
+
+/-- An isomorphism of functors into modules, assembled from isomorphisms between their
+evaluations at the objects of `Cᵒᵖ` which are natural in the object. -/
+def isoOfEvaluation : G ≅ H :=
+  NatIso.ofComponents
+    (fun x ↦ ObjectProperty.isoMk _ (NatIso.ofComponents (fun c ↦ (e c).app x)
+      (fun f ↦ NatTrans.congr_app (he f) x)))
+    (fun φ ↦ by
+      apply ObjectProperty.hom_ext
+      apply NatTrans.ext
+      funext c
+      exact (e c).hom.naturality φ)
+
+@[simp]
+theorem isoOfEvaluation_hom_app_hom_app (x : X) (c : Cᵒᵖ) :
+    ((isoOfEvaluation e he).hom.app x).hom.app c = (e c).hom.app x :=
+  (rfl)
+
+@[simp]
+theorem isoOfEvaluation_inv_app_hom_app (x : X) (c : Cᵒᵖ) :
+    ((isoOfEvaluation e he).inv.app x).hom.app c = (e c).inv.app x :=
+  (rfl)
+
+end IsoOfEvaluation
 
 /-- The Yoneda embedding `X ↦ Hom(-, X)` of `C` into `Mod C`: the lift of `preadditiveYoneda`
 through the full subcategory of additive functors. It is fully faithful by the `ObjectProperty.lift`
