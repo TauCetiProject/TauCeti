@@ -44,10 +44,15 @@ theorem congrLeft_baseChange_periodAction {k K G V₁ V₂ H : Type*}
     (t : K ⊗[k] V₂) :
     (e.toLinearEquiv.baseChange k K V₁ V₂).congrLeft H K J (ρ₂.periodAction K g t) =
       β ((e.toLinearEquiv.baseChange k K V₁ V₂).congrLeft H K J t) := by
-  have h := Representation.periodAction_baseChange e.symm.toIntertwiningMap g t
-  have hcoe : e.toLinearEquiv.symm.toLinearMap = e.symm.toIntertwiningMap.toLinearMap :=
-    (Representation.Equiv.toLinearMap_symm e).symm
-  rw [LinearEquiv.congrLeft_baseChange_apply, LinearEquiv.congrLeft_baseChange_apply,
-    ← LinearEquiv.coe_toLinearMap, LinearEquiv.coe_baseChange, hcoe, ← h, hJ]
+  have hcoe : e.symm.toIntertwiningMap.toLinearMap = e.toLinearEquiv.symm.toLinearMap := by
+    ext y
+    rw [Representation.IntertwiningMap.toLinearMap_apply,
+      Representation.Equiv.coe_toIntertwiningMap, ← Representation.Equiv.toLinearMap_symm,
+      Representation.Equiv.coe_toLinearMap]
+  have h : ρ₁.periodAction K g (e.toLinearEquiv.symm.baseChange k K V₂ V₁ t) =
+      e.toLinearEquiv.symm.baseChange k K V₂ V₁ (ρ₂.periodAction K g t) := by
+    simpa only [hcoe, ← LinearEquiv.coe_baseChange, LinearEquiv.coe_toLinearMap] using
+      Representation.periodAction_baseChange e.symm.toIntertwiningMap g t
+  rw [LinearEquiv.congrLeft_baseChange_apply, LinearEquiv.congrLeft_baseChange_apply, ← h, hJ]
 
 end Representation.Equiv
