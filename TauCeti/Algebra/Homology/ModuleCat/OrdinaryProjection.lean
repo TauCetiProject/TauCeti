@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
 public import TauCeti.LinearAlgebra.End.OrdinaryProjection
+import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
 # Ordinary parts of complexes of finite modules and their homology
@@ -289,64 +290,41 @@ theorem nonOrdinaryRetract_r_i (T : C ⟶ C) :
     (nonOrdinaryRetract T).r ≫ (nonOrdinaryRetract T).i = 𝟙 C - ordinaryProjection T :=
   nonOrdinaryRetract_r_ι T
 
-/-- The decomposition `C = C_ord ⊕ C_nord` as a binary bicone with cone point `C`, whose
-inclusions and projections are those of `ordinaryRetract T` and `nonOrdinaryRetract T`. -/
-@[expose, simps]
-noncomputable def ordinaryBinaryBicone (T : C ⟶ C) :
-    BinaryBicone (ordinaryPart T) (nonOrdinaryPart T) where
-  pt := C
-  fst := (ordinaryRetract T).r
-  snd := (nonOrdinaryRetract T).r
-  inl := (ordinaryRetract T).i
-  inr := (nonOrdinaryRetract T).i
-  inl_fst := (ordinaryRetract T).retract
-  inl_snd := by
-    rw [← cancel_mono (nonOrdinaryRetract T).i, Category.assoc, nonOrdinaryRetract_r_i]
-    exact (kernel.condition _).trans zero_comp.symm
-  inr_fst := by
-    rw [← cancel_mono (ordinaryRetract T).i, Category.assoc, ordinaryRetract_r_i]
-    exact (kernel.condition _).trans zero_comp.symm
-  inr_snd := (nonOrdinaryRetract T).retract
-
-/-- The bicone `ordinaryBinaryBicone T` is a biproduct: `C = C_ord ⊕ C_nord`, because
-`e_T + (𝟙 - e_T) = 𝟙`. -/
-noncomputable def isBilimitOrdinaryBinaryBicone (T : C ⟶ C) :
-    (ordinaryBinaryBicone T).IsBilimit :=
-  isBinaryBilimitOfTotal _ <| by
-    simp only [ordinaryBinaryBicone, ordinaryRetract_r_i, nonOrdinaryRetract_r_i]
-    exact add_sub_cancel _ _
-
-/-- A complex of finite modules is the biproduct of its ordinary and non-ordinary summands. -/
+/-- A complex of finite modules is the biproduct of its ordinary and non-ordinary summands,
+because `e_T + (𝟙 - e_T) = 𝟙`. -/
 noncomputable def isoBiprodOrdinaryPart (T : C ⟶ C) : C ≅ ordinaryPart T ⊞ nonOrdinaryPart T :=
-  biprod.uniqueUpToIso _ _ (isBilimitOrdinaryBinaryBicone T)
+  TauCeti.isoBiprodOfRetracts (ordinaryRetract T).i (ordinaryRetract T).r
+    (nonOrdinaryRetract T).i (nonOrdinaryRetract T).r (ordinaryRetract T).retract
+    (nonOrdinaryRetract T).retract (by rw [ordinaryRetract_r_i, nonOrdinaryRetract_r_i,
+      add_sub_cancel])
 
 /-- The first component of `isoBiprodOrdinaryPart` is the retraction onto the ordinary
 summand. -/
 @[reassoc (attr := simp)]
 theorem isoBiprodOrdinaryPart_hom_fst (T : C ⟶ C) :
-    (isoBiprodOrdinaryPart T).hom ≫ biprod.fst = (ordinaryRetract T).r :=
-  biprod.lift_fst _ _
+    (isoBiprodOrdinaryPart T).hom ≫ biprod.fst = (ordinaryRetract T).r := by
+  simp [isoBiprodOrdinaryPart]
 
 /-- The second component of `isoBiprodOrdinaryPart` is the retraction onto the non-ordinary
 summand. -/
 @[reassoc (attr := simp)]
 theorem isoBiprodOrdinaryPart_hom_snd (T : C ⟶ C) :
-    (isoBiprodOrdinaryPart T).hom ≫ biprod.snd = (nonOrdinaryRetract T).r :=
-  biprod.lift_snd _ _
+    (isoBiprodOrdinaryPart T).hom ≫ biprod.snd = (nonOrdinaryRetract T).r := by
+  simp [isoBiprodOrdinaryPart]
 
 /-- Under `isoBiprodOrdinaryPart`, the first biproduct inclusion is the inclusion of the ordinary
 summand. -/
 @[reassoc (attr := simp)]
 theorem isoBiprodOrdinaryPart_inl_inv (T : C ⟶ C) :
-    biprod.inl ≫ (isoBiprodOrdinaryPart T).inv = kernel.ι (𝟙 C - ordinaryProjection T) :=
-  biprod.inl_desc _ _
+    biprod.inl ≫ (isoBiprodOrdinaryPart T).inv = kernel.ι (𝟙 C - ordinaryProjection T) := by
+  simp [isoBiprodOrdinaryPart]
 
 /-- Under `isoBiprodOrdinaryPart`, the second biproduct inclusion is the inclusion of the
 non-ordinary summand. -/
 @[reassoc (attr := simp)]
 theorem isoBiprodOrdinaryPart_inr_inv (T : C ⟶ C) :
-    biprod.inr ≫ (isoBiprodOrdinaryPart T).inv = kernel.ι (ordinaryProjection T) :=
-  biprod.inr_desc _ _
+    biprod.inr ≫ (isoBiprodOrdinaryPart T).inv = kernel.ι (ordinaryProjection T) := by
+  simp [isoBiprodOrdinaryPart]
 
 /-- The homology of the ordinary summand `C_ord` is the ordinary part of the homology of `C` for
 the endomorphism `H_i(T)`, through the map induced by the inclusion. -/
