@@ -203,10 +203,13 @@ theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP0 : P.coeff 
 
 end RootOfUnity
 
-/-- Iterated `q`-th powers (`q = Fintype.card k`) preserve roots of any polynomial `P ∈ k[X]` in a
+omit [Fintype k] in
+/-- Iterated `q`-th powers (`q = Nat.card k`) preserve roots of any polynomial `P ∈ k[X]` in a
 commutative `k`-algebra `K`. -/
-theorem aeval_pow_card_pow_eq_zero [CommRing K] [Algebra k K] {x : K} (hx : aeval x P = 0)
-    (i : ℕ) : aeval (x ^ Fintype.card k ^ i) P = 0 := by
+theorem aeval_pow_card_pow_eq_zero [Finite k] [CommRing K] [Algebra k K] {x : K}
+    (hx : aeval x P = 0) (i : ℕ) : aeval (x ^ Nat.card k ^ i) P = 0 := by
+  have := Fintype.ofFinite k
+  rw [Nat.card_eq_fintype_card]
   simpa [_root_.FiniteField.coe_frobeniusAlgHom, hx] using
     aeval_algHom_apply (_root_.FiniteField.frobeniusAlgHom k K ^ i) x P
 
@@ -225,8 +228,9 @@ theorem aroots_eq_map_pow_card_pow :
       ((pow_card_pow_eq_pow_card_pow_iff hP hx).1 h_eq).eq_of_lt_of_lt
         (Multiset.mem_range.1 ha) (Multiset.mem_range.1 hb)
   have h_le : ((Multiset.range P.natDegree).map fun i ↦ x ^ Fintype.card k ^ i) ≤ P.aroots K :=
-    (Multiset.le_iff_subset h_nodup).2
-      (by simpa [Multiset.subset_iff, hP.ne_zero] using fun i _ ↦ aeval_pow_card_pow_eq_zero hx i)
+    (Multiset.le_iff_subset h_nodup).2 (by
+      simpa [Multiset.subset_iff, hP.ne_zero, ← Nat.card_eq_fintype_card] using
+        fun i _ ↦ aeval_pow_card_pow_eq_zero hx i)
   exact (Multiset.eq_of_le_of_card_le h_le
     (by simpa using card_roots' (P.map (algebraMap k K)))).symm
 
@@ -497,18 +501,11 @@ theorem disjoint_frobeniusOrbit {P Q : k[X]} (hPm : P.Monic) (hP : Irreducible P
     (hPQ : P ≠ Q) :
     Disjoint (TauCeti.frobeniusOrbit (Nat.card k) P.natDegree x)
       (TauCeti.frobeniusOrbit (Nat.card k) Q.natDegree y) := by
-  have := Fintype.ofFinite k
   refine Finset.disjoint_left.mpr fun z hzP hzQ ↦ hPQ ?_
   obtain ⟨i, -, rfl⟩ := TauCeti.mem_frobeniusOrbit.mp hzP
   obtain ⟨j, -, hj⟩ := TauCeti.mem_frobeniusOrbit.mp hzQ
-  have hrootP : aeval (x ^ (Nat.card k ^ i)) P = 0 := by
-    rw [Nat.card_eq_fintype_card]
-    exact aeval_pow_card_pow_eq_zero hx i
-  have hrootQ : aeval (x ^ (Nat.card k ^ i)) Q = 0 := by
-    rw [← hj, Nat.card_eq_fintype_card]
-    exact aeval_pow_card_pow_eq_zero hy j
-  exact (minpoly.eq_of_irreducible_of_monic hP hrootP hPm).trans
-    (minpoly.eq_of_irreducible_of_monic hQ hrootQ hQm).symm
+  exact (minpoly.eq_of_irreducible_of_monic hP (aeval_pow_card_pow_eq_zero hx i) hPm).trans
+    (minpoly.eq_of_irreducible_of_monic hQ (hj ▸ aeval_pow_card_pow_eq_zero hy j) hQm).symm
 
 /-- If a root `y : L` of a monic irreducible `Q ∈ k[X]` lies in the Frobenius orbit of a root
 `x : L` of a monic irreducible `P ∈ k[X]`, then `P = Q`. -/

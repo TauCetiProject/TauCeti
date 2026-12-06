@@ -90,10 +90,10 @@ under raising to the `q`-th power. -/
 theorem pow_mem_frobeniusOrbit {q d : ℕ} {a b : M} (hb : b ∈ frobeniusOrbit q d a)
     (hfix : a ^ (q ^ d) = a) : b ^ q ∈ frobeniusOrbit q d a := by
   obtain ⟨i, hi, rfl⟩ := mem_frobeniusOrbit.mp hb
-  rw [← pow_mul, ← Nat.pow_succ]
+  rw [← pow_mul, ← Nat.pow_add_one]
   by_cases h : i + 1 < d
   · exact mem_frobeniusOrbit.mpr ⟨i + 1, h, rfl⟩
-  · have hid : i.succ = d := by omega
+  · have hid : i + 1 = d := by omega
     rw [hid, hfix]
     exact mem_frobeniusOrbit_self (by omega) a
 
