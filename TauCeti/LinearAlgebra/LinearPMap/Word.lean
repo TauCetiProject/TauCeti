@@ -250,7 +250,7 @@ theorem applyWord_eq_none_iff {S : I → E →ₗ.[R] E} {w : List I} {x : E} :
   · intro h hx
     obtain ⟨y, hy⟩ := mem_wordDomain.mp hx
     rw [h] at hy
-    exact Option.noConfusion hy
+    cases hy
   · intro hx
     cases h : applyWord S w x with
     | none => rfl
@@ -330,7 +330,7 @@ theorem isInvariant_wordPMap {S : I → E →ₗ.[R] E} {D : Submodule R E}
   rw [isInvariant_iff]
   intro x hx
   obtain ⟨y, hy, hyD⟩ := exists_applyWord_mem hD hinv hx w
-  obtain ⟨hx, hxy⟩ := applyWord_eq_some_iff.mp hy
+  obtain ⟨_hx, hxy⟩ := applyWord_eq_some_iff.mp hy
   have hvalue : wordPMap S w x = y := hxy
   rw [hvalue]
   exact hyD
