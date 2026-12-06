@@ -9,12 +9,10 @@ public import Mathlib.MeasureTheory.Measure.Support
 public import Mathlib.Order.Filter.Extr
 public import TauCeti.Statistics.ExponentialFamily.LogPartition
 
-import Mathlib.Analysis.Calculus.Deriv.AffineMap
-import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
-import Mathlib.Analysis.Convex.Deriv
 import TauCeti.Analysis.Convex.Separation
+import TauCeti.Analysis.Convex.Strong
 import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
@@ -277,23 +275,13 @@ theorem isMaxOn_logLikelihood_iff_integral_exponentialFamilyMeasure_eq [FiniteDi
     IsMaxOn (fun ζ ↦ ⟪ζ, t⟫ - logPartition ν T ζ) (naturalParameterSpace ν T) η ↔
       ∫ x, T x ∂exponentialFamilyMeasure ν T η = t := by
   refine ⟨integral_exponentialFamilyMeasure_eq_of_isMaxOn hη, ?_⟩
-  rintro rfl ζ hζ
-  -- restrict the convex log partition function to the line through `η` and `ζ`
-  set ℓ : ℝ →ᵃ[ℝ] E := AffineMap.lineMap η ζ
-  have hconv := (convexOn_logPartition ν T).comp_affineMap ℓ
-  have h0 : ℓ 0 = η := AffineMap.lineMap_apply_zero η ζ
-  have h1 : ℓ 1 = ζ := AffineMap.lineMap_apply_one η ζ
-  have hd : HasDerivAt (logPartition ν T ∘ ℓ)
-      ⟪∫ x, T x ∂exponentialFamilyMeasure ν T η, ζ - η⟫ 0 := by
-    have hA := (hasFDerivAt_logPartition hη).comp_hasDerivAt_of_eq (x := (0 : ℝ))
-      AffineMap.hasDerivAt_lineMap h0.symm
-    simpa only [innerSL_apply_apply] using hA
-  have hslope := hconv.le_slope_of_hasDerivAt (x := 0) (y := 1)
-    (by simpa [h0] using interior_subset hη) (by simpa [h1] using hζ) zero_lt_one hd
-  rw [slope_def_field, Function.comp_apply, Function.comp_apply, h0, h1, sub_zero,
-    div_one] at hslope
-  simp only [mem_ofPred_eq]
-  rw [inner_sub_right, real_inner_comm ζ, real_inner_comm η] at hslope
+  rintro rfl
+  refine isMaxOn_iff.2 fun ζ hζ ↦ ?_
+  -- the gradient inequality for the convex log partition function at `η`
+  have h := (convexOn_logPartition ν T).add_le_of_hasFDerivWithinAt (interior_subset hη) hζ
+    (hasFDerivAt_logPartition hη).hasFDerivWithinAt
+  simp only [innerSL_apply_apply, inner_sub_right] at h
+  rw [real_inner_comm ζ, real_inner_comm η] at h
   linarith
 
 /-- **Uniqueness of the maximum likelihood estimator.** In a minimal natural exponential family,

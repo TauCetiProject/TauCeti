@@ -11,7 +11,7 @@ public import Mathlib.Probability.Moments.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
 
 import Mathlib.Analysis.Convex.SpecificFunctions.Basic
-import Mathlib.MeasureTheory.Integral.MeanInequalities
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Measure.Tilted
 
 /-!
@@ -253,23 +253,14 @@ theorem convexOn_logPartition (ν : Measure X) (T : X → E) :
   rw [mem_naturalParameterSpace] at hη hζ hc
   have hηpos := integral_exp_pos hη
   have hζpos := integral_exp_pos hζ
-  -- Hölder's inequality for the lower integrals of the weights
+  -- Hölder's inequality for the weights
   have key : ∫ x, exp ⟪a • η + b • ζ, T x⟫ ∂ν ≤
       (∫ x, exp ⟪η, T x⟫ ∂ν) ^ a * (∫ x, exp ⟪ζ, T x⟫ ∂ν) ^ b := by
     have hnn (θ : E) : 0 ≤ᵐ[ν] fun x ↦ exp ⟪θ, T x⟫ := ae_of_all _ fun x ↦ (exp_pos _).le
-    rw [← ENNReal.ofReal_le_ofReal_iff (by positivity),
-      ofReal_integral_eq_lintegral_ofReal hc (hnn _),
-      ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_rpow_of_nonneg hηpos.le ha,
-      ← ENNReal.ofReal_rpow_of_nonneg hζpos.le hb,
-      ofReal_integral_eq_lintegral_ofReal hη (hnn _),
-      ofReal_integral_eq_lintegral_ofReal hζ (hnn _)]
-    refine le_of_eq_of_le (lintegral_congr fun x ↦ ?_)
-      (ENNReal.lintegral_mul_norm_pow_le hη.aemeasurable.ennreal_ofReal
-        hζ.aemeasurable.ennreal_ofReal ha hb hab)
-    rw [ENNReal.ofReal_rpow_of_nonneg (exp_pos _).le ha,
-      ENNReal.ofReal_rpow_of_nonneg (exp_pos _).le hb, ← ENNReal.ofReal_mul (by positivity),
-      ← exp_mul, ← exp_mul, ← exp_add, inner_add_left, real_inner_smul_left,
-      real_inner_smul_left, mul_comm a, mul_comm b]
+    refine le_of_eq_of_le (integral_congr_ae (ae_of_all _ fun x ↦ ?_))
+      (integral_rpow_mul_rpow_le (hnn η) (hnn ζ) hη hζ ha hb hab)
+    simp only [← exp_mul, ← exp_add, inner_add_left, real_inner_smul_left]
+    ring_nf
   have hlog := log_le_log (integral_exp_pos hc) key
   rw [log_mul (by positivity) (by positivity), log_rpow hηpos, log_rpow hζpos] at hlog
   simpa only [logPartition_def, smul_eq_mul] using hlog

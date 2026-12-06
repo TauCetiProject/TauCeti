@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Statistics.ExponentialFamily.MaximumLikelihood
-public import TauCeti.Statistics.ExponentialFamily.Mean
+public import TauCeti.Statistics.ExponentialFamily.Mean.Basic
 
-import Mathlib.Analysis.Calculus.FDeriv.Analytic
-import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
+import TauCeti.Analysis.Analytic.Inverse
 
 /-!
 # The mean parametrization of a natural exponential family
@@ -114,9 +113,8 @@ theorem analyticOnNhd_invFunOn_integral_exponentialFamilyMeasure (hne : ν ≠ 0
   have hleft : ∀ᶠ ζ in 𝓝 η, invFunOn M (naturalParameterSpace ν id) (M ζ) = ζ := by
     filter_upwards [hN.mem_nhds hη] with ζ hζ
     exact hbij.injOn.leftInvOn_invFunOn hζ
-  refine AnalyticAt.congr ?_ (EventuallyEq.symm (hD.localInverse_unique hleft))
-  exact (hD.toOpenPartialHomeomorph M).analyticAt_symm' hD.mem_toOpenPartialHomeomorph_source
-    (analyticOnNhd_integral_exponentialFamilyMeasure η hηi) hD.hasFDerivAt.fderiv
+  exact (hD.analyticAt_localInverse (analyticOnNhd_integral_exponentialFamilyMeasure η hηi)).congr
+    (EventuallyEq.symm (hD.localInverse_unique hleft))
 
 /-- **The mean parametrization of a regular minimal exponential family.** For a nonzero minimal
 natural exponential family with statistic the identity whose natural parameter space `N` is open
