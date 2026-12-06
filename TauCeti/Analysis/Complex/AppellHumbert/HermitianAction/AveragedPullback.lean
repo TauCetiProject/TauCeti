@@ -294,7 +294,8 @@ theorem mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum {c : R} {e : 
       at h0
     rw [← h0]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
-    rw [h.normalizedTranslate_comp_equiv he z.out f, h.normalizedTranslate_comp_equiv he q,
+    rw [h.normalizedTranslate_map_star_comp_symm he z.out f,
+      h.normalizedTranslate_map_star_comp_symm he q,
       Function.comp_apply, Function.comp_apply, map_zero, map_zero]
   have hmoved : ∑ z : ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V) ⧸
         L.submoduleOf (ZLattice.comap ℂ L (F (star c) : V →ₗ[ℂ] V)),
@@ -306,8 +307,9 @@ theorem mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum {c : R} {e : 
       Pi.smul_apply, smul_eq_mul] at h0
     rw [← h0]
     refine Finset.sum_congr rfl fun z _ ↦ ?_
-    rw [h.normalizedTranslate_comp_equiv he z.out f, h.normalizedTranslate_comp_equiv he g,
-      h.normalizedTranslate_comp_equiv he q,
+    rw [h.normalizedTranslate_map_star_comp_symm he z.out f,
+      h.normalizedTranslate_map_star_comp_symm he g,
+      h.normalizedTranslate_map_star_comp_symm he q,
       h.appellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap (F β) (F c g),
       (h.mem_thetaSpace_appellHumbertData_iff.mp hf).2 ⟨F c g, hg⟩, map_smul, Function.comp_apply,
       Function.comp_apply, map_zero, map_zero, Pi.smul_apply, smul_eq_mul]
