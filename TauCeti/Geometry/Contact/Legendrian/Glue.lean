@@ -353,7 +353,8 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_of_isLegendrianImmersio
   have : LocallyCompactSpace Q := Manifold.locallyCompact_of_finiteDimensional J
   have hc (q : Q) : Injective (c q) := by
     obtain ⟨U, -, hqU, φ, hφU, hφ, hcφ⟩ := hloc q
-    exact φ.injective_of_mkQ_mfderiv_eq hφ (hφU q hqU).1 (hφU q hqU).2 (hcφ q hqU)
+    exact φ.injective_of_mkQ_mfderiv_eq (hφU q hqU).1 (hφ _ (hφU q hqU).1) (hφU q hqU).2
+      (hcφ q hqU)
   -- Glue the differentials of the local germs into global admissible data.
   obtain ⟨A, hA, hAm⟩ := exists_forall_mem_legendrianDataSet hi.isHorizontalMap hg fun q₀ ↦ by
     obtain ⟨U, hU, hqU, φ, hφU, hφ, hcφ⟩ := hloc q₀

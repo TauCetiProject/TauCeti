@@ -65,7 +65,8 @@ not claimed to have differential `A` along `i(Q)`.
   diffeomorphism from a neighbourhood of `S` carrying `ξ` onto `ξ'`.
 * `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv` and
   `PartialDiffeomorph.injective_of_mkQ_mfderiv_eq`: a partial diffeomorphism carrying `ξ` onto `ξ'`
-  preserves Levi forms and induces injective maps of contact lines.
+  preserves Levi forms, and one carrying `ξ x` onto `ξ' (φ x)` at a point `x` induces an injective
+  map of contact lines there.
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq`: an identification of
   the first-order data of two hyperplane fields along an embedded submanifold, over a map `g`,
   extends `g` to a partial diffeomorphism from a neighbourhood of the submanifold carrying one onto
@@ -301,19 +302,20 @@ theorem distributionLeviForm_restrict_mfderiv (φ : PartialDiffeomorph I K M N �
 
 omit [FiniteDimensional ℝ E] [CompleteSpace F] [I.Boundaryless] [IsManifold I ∞ M]
   [T2Space M] [SecondCountableTopology M] [IsManifold K ∞ N] in
-/-- **A contactomorphism of hyperplane fields induces injective maps of contact lines.** If a
-partial diffeomorphism `φ` carrying `ξ` onto `ξ'` induces a linear map `c` of contact lines at a
-point `x` of its source, `[v] ↦ [dφ_x v]`, then `c` is injective. The target point is read as any
-`y` equal to `φ x`, to avoid transporting tangent spaces along the equality. -/
-theorem injective_of_mkQ_mfderiv_eq (φ : PartialDiffeomorph I K M N ∞)
-    (hφ : ∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) {x : M}
-    (hx : x ∈ φ.source) {y : N} (hy : φ x = y)
+/-- **A contactomorphism of hyperplane fields induces injective maps of contact lines.** If the
+differential of a partial diffeomorphism `φ` at a point `x` of its source carries `ξ x` onto
+`ξ' (φ x)` and induces a linear map `c` of contact lines, `[v] ↦ [dφ_x v]`, then `c` is injective.
+The target point is read as any `y` equal to `φ x`, to avoid transporting tangent spaces along the
+equality. -/
+theorem injective_of_mkQ_mfderiv_eq (φ : PartialDiffeomorph I K M N ∞) {x : M}
+    (hx : x ∈ φ.source) (hφx : (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) {y : N}
+    (hy : φ x = y)
     {c : (TangentSpace I x ⧸ ξ x) →ₗ[ℝ] TangentSpace K y ⧸ ξ' y}
     (hc : ∀ v, (ξ' y).mkQ (mfderiv I K φ x v) = c ((ξ x).mkQ v)) : Injective c := by
   subst hy
   -- `c` is the quotient map of `dφ_x`, and `ξ x` is the full preimage of `ξ' (φ x)`.
   have hcomap :=
-    (φ.isLocalDiffeomorphAt I K ∞ hx).eq_comap_mfderiv_of_map_mfderiv_eq (by simp) (hφ x hx)
+    (φ.isLocalDiffeomorphAt I K ∞ hx).eq_comap_mfderiv_of_map_mfderiv_eq (by simp) hφx
   rw [← Submodule.mapQ_eq_of_mkQ_apply_eq hc hcomap.le]
   exact (Submodule.mapQ_injective_iff _ _ _ hcomap.le).2 hcomap.ge
 
