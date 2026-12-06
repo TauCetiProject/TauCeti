@@ -7,35 +7,33 @@ module
 
 public import Mathlib.Algebra.Group.Hom.Defs
 public import Mathlib.Data.Finset.Card
-public import Mathlib.Data.Finset.Image
-public import Mathlib.Data.Finset.Range
 
 /-!
 # Finite `q`-th-power orbits in a monoid
 
 For a natural number `q`, a length `d`, and an element `a` of a monoid `M`, this file defines the
-finite set `Monoid.frobeniusOrbit q d a = {a ^ (q ^ i) | 0 ≤ i < d}` of the first `d` iterated
+finite set `TauCeti.frobeniusOrbit q d a = {a ^ (q ^ i) | 0 ≤ i < d}` of the first `d` iterated
 `q`-th powers of `a`, together with its basic membership, cardinality, stability, and
 functoriality lemmas.
 
 ## Main declarations
 
-* `Monoid.frobeniusOrbit`: `{a ^ (q ^ i) | 0 ≤ i < d}` as a `Finset M`.
-* `Monoid.frobeniusOrbit_zero`, `Monoid.frobeniusOrbit_one`, `Monoid.mem_frobeniusOrbit`,
-  `Monoid.mem_frobeniusOrbit_self`, `Monoid.frobeniusOrbit_nonempty`,
-  `Monoid.card_frobeniusOrbit_le`, `Monoid.card_frobeniusOrbit_of_injOn`: basic membership,
+* `TauCeti.frobeniusOrbit`: `{a ^ (q ^ i) | 0 ≤ i < d}` as a `Finset M`.
+* `TauCeti.frobeniusOrbit_zero`, `TauCeti.frobeniusOrbit_one`, `TauCeti.mem_frobeniusOrbit`,
+  `TauCeti.mem_frobeniusOrbit_self`, `TauCeti.frobeniusOrbit_nonempty`,
+  `TauCeti.card_frobeniusOrbit_le`, `TauCeti.card_frobeniusOrbit_of_injOn`: basic membership,
   nonemptiness, and cardinality lemmas.
-* `Monoid.pow_mem_frobeniusOrbit`: stability under `· ^ q` when `a ^ (q ^ d) = a`.
-* `Monoid.image_frobeniusOrbit`: compatibility with monoid homomorphisms `f : M →* N`.
+* `TauCeti.pow_mem_frobeniusOrbit`: stability under `· ^ q` when `a ^ (q ^ d) = a`.
+* `MonoidHom.image_frobeniusOrbit`: compatibility with monoid homomorphisms `f : M →* N`.
 -/
 
 public section
 
 open Finset
 
-namespace Monoid
+namespace TauCeti
 
-variable {M N : Type*} [Monoid M] [Monoid N]
+variable {M : Type*} [Monoid M]
 
 /-- The `d`-step `q`-th-power orbit `{a ^ (q ^ i) | 0 ≤ i < d}` of an element `a` in a monoid. -/
 noncomputable def frobeniusOrbit (q d : ℕ) (a : M) : Finset M :=
@@ -54,7 +52,7 @@ theorem frobeniusOrbit_one (q : ℕ) (a : M) : frobeniusOrbit q 1 a = {a} := by
   classical
   simp [frobeniusOrbit]
 
-/-- Membership in `Monoid.frobeniusOrbit q d a`. -/
+/-- Membership in `TauCeti.frobeniusOrbit q d a`. -/
 @[simp]
 theorem mem_frobeniusOrbit {q d : ℕ} {a b : M} :
     b ∈ frobeniusOrbit q d a ↔ ∃ i < d, a ^ (q ^ i) = b := by
@@ -79,15 +77,15 @@ theorem card_frobeniusOrbit_le (q d : ℕ) (a : M) :
     (s := Finset.range d)
 
 /-- If the first `d` iterated `q`-th powers of `a` are pairwise distinct, then
-`Monoid.frobeniusOrbit q d a` has cardinality `d`. -/
+`TauCeti.frobeniusOrbit q d a` has cardinality `d`. -/
 theorem card_frobeniusOrbit_of_injOn {q d : ℕ} {a : M}
     (hinj : Set.InjOn (fun i : ℕ ↦ a ^ (q ^ i)) (Finset.range d : Set ℕ)) :
     (frobeniusOrbit q d a).card = d := by
   classical
   rw [frobeniusOrbit, Finset.card_image_of_injOn hinj, Finset.card_range]
 
-/-- If `a` is fixed by the `q ^ d`-th power map, then `Monoid.frobeniusOrbit q d a` is closed under
-raising to the `q`-th power. -/
+/-- If `a` is fixed by the `q ^ d`-th power map, then `TauCeti.frobeniusOrbit q d a` is closed
+under raising to the `q`-th power. -/
 theorem pow_mem_frobeniusOrbit {q d : ℕ} {a b : M} (hb : b ∈ frobeniusOrbit q d a)
     (hfix : a ^ (q ^ d) = a) : b ^ q ∈ frobeniusOrbit q d a := by
   obtain ⟨i, hi, rfl⟩ := mem_frobeniusOrbit.mp hb
@@ -98,17 +96,22 @@ theorem pow_mem_frobeniusOrbit {q d : ℕ} {a b : M} (hb : b ∈ frobeniusOrbit 
     rw [hid, hfix]
     exact mem_frobeniusOrbit_self (by omega) a
 
+end TauCeti
+
+namespace MonoidHom
+
 /-- A monoid homomorphism maps Frobenius orbits to Frobenius orbits. -/
 @[simp]
-theorem image_frobeniusOrbit [DecidableEq N] (f : M →* N) (q d : ℕ) (a : M) :
-    (frobeniusOrbit q d a).image f = frobeniusOrbit q d (f a) := by
+theorem image_frobeniusOrbit {M N : Type*} [Monoid M] [Monoid N] [DecidableEq N]
+    (f : M →* N) (q d : ℕ) (a : M) :
+    (TauCeti.frobeniusOrbit q d a).image f = TauCeti.frobeniusOrbit q d (f a) := by
   classical
   ext b
-  simp only [Finset.mem_image, mem_frobeniusOrbit]
+  simp only [Finset.mem_image, TauCeti.mem_frobeniusOrbit]
   constructor
   · rintro ⟨_, ⟨i, hi, rfl⟩, rfl⟩
     exact ⟨i, hi, (map_pow f a (q ^ i)).symm⟩
   · rintro ⟨i, hi, rfl⟩
     exact ⟨a ^ (q ^ i), ⟨i, hi, rfl⟩, map_pow f a (q ^ i)⟩
 
-end Monoid
+end MonoidHom
