@@ -189,6 +189,7 @@ supported on the generators of degree `n`. -/
 def gradingOn (s : Set α) (n : ℤ) : Submodule R (∀ i, N i) :=
   piDegreePiece R N D.degree n ⊓ D.chainsOn s
 
+@[simp]
 theorem mem_gradingOn_iff {s : Set α} {n : ℤ} {c : ∀ i, N i} :
     c ∈ D.gradingOn s n ↔ c ∈ piDegreePiece R N D.degree n ∧ c ∈ D.chainsOn s :=
   Submodule.mem_inf
@@ -461,12 +462,14 @@ def bandSequence {a b : α} (hab : a ≤ b) : ShortComplex (CochainComplex (Modu
 
 /-- A chain of the sublevel of `b` whose restriction to the band `Ioc a b` vanishes comes from the
 sublevel of `a`. -/
-private theorem exists_complexOnInclusion_f_eq {a b : α} (hab : a ≤ b) (n : ℤ)
+-- The order hypotheses are arguments, so that by proof irrelevance the maps are those of
+-- `bandSequence` without restating its proofs.
+private theorem exists_complexOnInclusion_f_eq {a b : α} (hab : a ≤ b)
+    (hlow : ∀ x ∈ Iic b, ∀ y ∈ Iic a, x < y → x ∈ Iic a)
+    (hup : ∀ x ∈ Iic b, ∀ y ∈ Ioc a b, y < x → x ∈ Ioc a b) (n : ℤ)
     (c : (D.complexOn (Iic b)).X n)
-    (hc : ((D.complexOnRestriction (s := Ioc a b) Ioc_subset_Iic_self
-      fun _ hx _ hy hyx ↦ ⟨hy.1.trans hyx, hx⟩).f n).hom c = 0) :
-    ∃ c', ((D.complexOnInclusion (Iic_subset_Iic.2 hab)
-      fun _ _ _ hy hxy ↦ hxy.le.trans hy).f n).hom c' = c := by
+    (hc : ((D.complexOnRestriction Ioc_subset_Iic_self hup).f n).hom c = 0) :
+    ∃ c', ((D.complexOnInclusion (Iic_subset_Iic.2 hab) hlow).f n).hom c' = c := by
   have hc' : D.restrict (Ioc a b) (D.complexOnXEquiv (Iic b) n c) = 0 := by
     simpa using (D.coe_complexOnXEquiv_injective (Ioc a b) n).eq_iff.2 hc
   have hb := mem_gradingOn_iff.1 (D.complexOnXEquiv (Iic b) n c).property
@@ -483,14 +486,11 @@ private theorem exists_complexOnInclusion_f_eq {a b : α} (hab : a ≤ b) (n : �
 /-- **The sublevel–band sequence is short exact.** For `a ≤ b`, the chains of the sublevel of `a`
 are the chains of the sublevel of `b` which vanish on the band `Ioc a b`. -/
 theorem bandSequence_shortExact {a b : α} (hab : a ≤ b) : (D.bandSequence hab).ShortExact := by
+  -- A chain of the sublevel of `b` vanishing on the band is a chain of the sublevel of `a`.
   refine shortExact_of_degreewise_shortExact _ fun n ↦ .mk'
-    ((ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).2 fun c ↦ ⟨fun hc ↦ ?_, ?_⟩)
+    ((ShortComplex.moduleCat_exact_iff _).2 (D.exists_complexOnInclusion_f_eq hab _ _ n))
     ((ModuleCat.mono_iff_injective _).2 (D.complexOnInclusion_f_injective _ _ n))
     ((ModuleCat.epi_iff_surjective _).2 (D.complexOnRestriction_f_surjective _ _ n))
-  · -- A chain of the sublevel of `b` vanishing on the band is a chain of the sublevel of `a`.
-    exact D.exists_complexOnInclusion_f_eq hab n c hc
-  · rintro ⟨c', rfl⟩
-    exact congrArg (fun φ ↦ (φ.f n).hom c') (D.bandSequence hab).zero
 
 end ValueFilteredChainData
 
