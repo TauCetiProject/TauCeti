@@ -8,6 +8,7 @@ module
 public import Mathlib.Dynamics.Flow
 public import TauCeti.Analysis.ODE.InitialCondition
 import Mathlib.Analysis.ODE.ExistUnique
+import TauCeti.Analysis.Calculus.Taylor.LipschitzDeriv
 import TauCeti.Analysis.ODE.Gronwall.TwoSided
 
 /-!
@@ -53,6 +54,8 @@ the initial condition, and the joint continuity required by `Flow` is
   `exp (K |t|) - 1` of the identity in derivative. This is Grönwall's inequality for the difference
   of two orbits and their initial points.
 * `TauCeti.flowOfLipschitz_eq_add_integral`: orbits satisfy the integral equation.
+* `TauCeti.flowOfLipschitz_sub_sub_smul_isBigO`: the first-order expansion
+  `φₜ y = y + t • v y + O(t²)`, for a merely Lipschitz field.
 
 ## References
 
@@ -61,7 +64,7 @@ the initial condition, and the joint continuity required by `Flow` is
 
 public section
 
-open Filter Set Topology
+open Asymptotics Filter Set Topology
 open scoped NNReal
 
 namespace TauCeti
@@ -295,5 +298,18 @@ theorem norm_fderiv_flowOfLipschitz_sub_id_le (hv : LipschitzWith K v) {x : E} {
 theorem flowOfLipschitz_eq_add_integral (hv : LipschitzWith K v) (y : E) (t : ℝ) :
     flowOfLipschitz v hv t y = y + ∫ τ in (0 : ℝ)..t, v (flowOfLipschitz v hv τ y) := by
   simpa only [flowOfLipschitz_apply] using ODE.globalSolution_eq_integral v hv y t
+
+/-- **First-order expansion of the flow.** For a Lipschitz vector field `v`,
+`φₜ y = y + t • v y + O(t²)` as `t → 0`; no smoothness of `v` is needed, since the velocity
+`v (φₜ y)` of the orbit is Lipschitz in `t` near `0`. -/
+theorem flowOfLipschitz_sub_sub_smul_isBigO (hv : LipschitzWith K v) (y : E) :
+    (fun t ↦ flowOfLipschitz v hv t y - y - t • v y) =O[𝓝 0] fun t ↦ t ^ 2 := by
+  have hd := hasDerivAt_flowOfLipschitz hv y
+  have hw' : (fun t ↦ v (flowOfLipschitz v hv t y) - v (flowOfLipschitz v hv 0 y)) =O[𝓝 0]
+      fun t ↦ t - 0 :=
+    (isBigO_of_le' (c := K) (𝓝 0) fun t ↦ by
+      rw [← dist_eq_norm, ← dist_eq_norm]
+      exact hv.dist_le_mul _ _).trans (hd 0).isBigO_sub
+  simpa using isBigO_add_sub_sub_smul_sq (Eventually.of_forall hd) hw'
 
 end TauCeti
