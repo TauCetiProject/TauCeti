@@ -159,7 +159,7 @@ def frobeniusAlgHom [Algebra ℤ_[p] (𝕎 k)] :
   commutes' z := by simp
 
 @[simp]
-theorem frobeniusAlgHom_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
+theorem _root_.WittVector.frobeniusAlgHom_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
     frobeniusAlgHom w = _root_.WittVector.frobenius w := by rfl
 
 /-- The `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`. -/
@@ -168,7 +168,7 @@ def frobeniusSubId [Algebra ℤ_[p] (𝕎 k)] :
   (frobeniusAlgHom (p := p) (k := k)).toLinearMap - LinearMap.id
 
 @[simp]
-theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
+theorem _root_.WittVector.frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
     frobeniusSubId w = _root_.WittVector.frobenius w - w := by
   rfl
 

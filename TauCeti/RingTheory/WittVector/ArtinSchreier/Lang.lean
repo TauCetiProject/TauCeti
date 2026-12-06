@@ -92,7 +92,7 @@ def frobeniusTensor [Algebra ℤ_[p] (𝕎 k)]
   Algebra.TensorProduct.rTensor T (frobeniusAlgHom (p := p) (k := k))
 
 @[simp]
-theorem frobeniusTensor_tmul [Algebra ℤ_[p] (𝕎 k)]
+theorem _root_.WittVector.frobeniusTensor_tmul [Algebra ℤ_[p] (𝕎 k)]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (w : 𝕎 k) (t : T) :
     frobeniusTensor (p := p) (k := k) T (w ⊗ₜ[ℤ_[p]] t) =
       _root_.WittVector.frobenius w ⊗ₜ[ℤ_[p]] t := by
@@ -273,6 +273,8 @@ theorem one_sub_one_tmul_mem_jacobson [Algebra ℤ_[p] (𝕎 k)]
   rw [Ideal.jacobson_bot, hc]
   exact Ideal.mul_mem_right c _ hp_jac
 
+section Perfect
+
 variable [PerfectRing k p]
 
 /-- The map `φ ⊗ id - id` is surjective on `W(k) ⊗[ℤ_[p]] T` whenever `k` is perfect and
@@ -358,6 +360,8 @@ theorem exists_isUnit_mul_frobeniusTensor_eq [IsAbsolutelyIntegrallyClosed k]
   · simp only [map_add, map_mul, map_sub, map_one, α, frobeniusTensor_tmul]
     linear_combination (1 - α) * hx
 
+end Perfect
+
 /-- **Existence of unramified periods (Lang's equation with group and Weil-pair actions).**
 Under the hypotheses of `exists_isUnit_mul_frobeniusTensor_eq` with `k` a domain, given a
 ring-endomorphism action of a monoid `G` on `k` and a residual map `π : k →+* k₀` to a ring of
@@ -382,6 +386,9 @@ theorem exists_unramified_period [IsDomain k] [IsAbsolutelyIntegrallyClosed k]
           (mapTensor (p := p) T (MulSemiringAction.toRingHom G k g) y) = y ∧
         mapTensor (p := p) T (MulSemiringAction.toRingHom G k g) y =
           ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] (a ^ n)) * y) := by
+  have : PerfectRing k p := PerfectRing.ofSurjective k p fun x ↦ by
+    obtain ⟨y, hy⟩ := IsAbsolutelyIntegrallyClosed.exists_pow_nat_eq x (Fact.out : p.Prime).pos
+    exact ⟨y, hy⟩
   obtain ⟨y, hy, hy_eq⟩ := exists_isUnit_mul_frobeniusTensor_eq (p := p) (k := k) a h_nilp
   refine ⟨y, hy, hy_eq, fun n g ↦
     exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq hy hy_eq _ n, fun g n hweil ↦ ?_⟩
