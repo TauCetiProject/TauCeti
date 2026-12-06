@@ -13,6 +13,7 @@ import Mathlib.Order.Interval.Finset.Fin
 import Mathlib.RingTheory.Polynomial.DegreeLT
 import Mathlib.Topology.Order.Compact
 import TauCeti.FieldTheory.RealClosure.IVT
+import TauCeti.Topology.ContinuousMap.Compact
 
 /-!
 # Best uniform approximation by polynomials
@@ -206,13 +207,6 @@ private theorem eq_alt_or_eq_alt_succ_of_abs_eq {t r σ : ℝ} (hσ : σ = 1 ∨
   · exact Or.inr (by ring)
   · exact Or.inl (by ring)
 
-/-- A nonzero continuous function on `[a, b]` attains its supremum norm at some point. -/
-private theorem exists_abs_eq_norm {e : C(Icc a b, ℝ)} (he : 0 < ‖e‖) :
-    ∃ x : Icc a b, |e x| = ‖e‖ := by
-  by_contra h
-  exact ((e.norm_lt_iff he).mpr fun x ↦
-    (e.norm_coe_le_norm x).lt_of_ne fun hx ↦ h ⟨x, hx⟩).false
-
 /-- A greedy alternating extremal chain of `k + 1` points of `[a, b]` for `e`: at each `y i`,
 `e (y i) = σ * (-1) ^ i * ‖e‖`; before `y 0`, `|e x| < ‖e‖`; and on each `[y i, y (i + 1))`,
 `e` never attains the next alternating extremal value `σ * (-1) ^ (i + 1) * ‖e‖`. -/
@@ -226,13 +220,15 @@ private structure GreedyAltChain (e : C(Icc a b, ℝ)) (k : ℕ) where
   ne_next_of_mem : ∀ (i : Fin k) (x : Icc a b), y i.castSucc ≤ x → x < y i.succ →
     e x ≠ σ * (-1) ^ (i.succ : ℕ) * ‖e‖
 
-/-- If `‖e‖ > 0`, the earliest point where `|e|` attains `‖e‖` forms a greedy chain of
-length `1` (`k = 0`). -/
-private theorem nonempty_greedyAltChain_zero {e : C(Icc a b, ℝ)} (he : 0 < ‖e‖) :
+/-- On a nonempty interval `[a, b]`, the earliest point where `|e|` attains `‖e‖` forms a greedy
+chain of length `1` (`k = 0`). -/
+private theorem nonempty_greedyAltChain_zero [Nonempty (Icc a b)] {e : C(Icc a b, ℝ)} :
     Nonempty (GreedyAltChain e 0) := by
   let S : Set (Icc a b) := {x | |e x| = ‖e‖}
   have hS_closed : IsClosed S := isClosed_eq (continuous_abs.comp e.continuous) continuous_const
-  obtain ⟨y₀, hy₀_mem, hy₀_min⟩ := hS_closed.isCompact.exists_isLeast (exists_abs_eq_norm he)
+  obtain ⟨x, hx⟩ := e.exists_norm_coe_eq_norm
+  obtain ⟨y₀, hy₀_mem, hy₀_min⟩ :=
+    hS_closed.isCompact.exists_isLeast ⟨x, (Real.norm_eq_abs (e x)).symm.trans hx⟩
   obtain ⟨σ, hσ, hy₀_eq⟩ : ∃ σ : ℝ, (σ = 1 ∨ σ = -1) ∧ e y₀ = σ * ‖e‖ := by
     rcases eq_or_eq_neg_of_abs_eq hy₀_mem with h | h
     · exact ⟨1, Or.inl rfl, by simpa using h⟩
@@ -276,15 +272,15 @@ private theorem GreedyAltChain.nonempty_snoc {e : C(Icc a b, ℝ)} {m : ℕ}
 /-- If `0 < ‖e‖` and `e` has no greedy alternating chain of length `n + 2`, then there is a
 maximal greedy chain of length `m + 1` with `m ≤ n` that cannot be extended past
 `y (Fin.last m)`. -/
-private theorem exists_maximal_greedyAltChain {e : C(Icc a b, ℝ)} (he : 0 < ‖e‖)
-    (hno : ¬ Nonempty (GreedyAltChain e (n + 1))) :
+private theorem exists_maximal_greedyAltChain [Nonempty (Icc a b)] {e : C(Icc a b, ℝ)}
+    (he : 0 < ‖e‖) (hno : ¬ Nonempty (GreedyAltChain e (n + 1))) :
     ∃ m ≤ n, ∃ c : GreedyAltChain e m,
       ∀ x : Icc a b, c.y (Fin.last m) ≤ x → e x ≠ c.σ * (-1) ^ (m + 1) * ‖e‖ := by
   have hex : ∀ k, ¬ Nonempty (GreedyAltChain e (k + 1)) →
       ∃ m ≤ k, Nonempty (GreedyAltChain e m) ∧ ¬ Nonempty (GreedyAltChain e (m + 1)) := by
     intro k hk
     induction k with
-    | zero => exact ⟨0, le_rfl, nonempty_greedyAltChain_zero he, hk⟩
+    | zero => exact ⟨0, le_rfl, nonempty_greedyAltChain_zero, hk⟩
     | succ k ih =>
       by_cases h : Nonempty (GreedyAltChain e (k + 1))
       · exact ⟨k + 1, le_rfl, h, hk⟩
@@ -400,8 +396,8 @@ private theorem eval_eq_of_separating_points {e : C(Icc a b, ℝ)} {m : ℕ}
 
 /-- If `0 < ‖e‖` and `e` has no greedy alternating chain of length `n + 2`, then there exists a
 polynomial `q` of degree at most `n` such that `0 < e x * q.eval x` wherever `|e x| = ‖e‖`. -/
-private theorem exists_poly_pos_on_extremal {e : C(Icc a b, ℝ)} (he : 0 < ‖e‖)
-    (hno : ¬ Nonempty (GreedyAltChain e (n + 1))) :
+private theorem exists_poly_pos_on_extremal [Nonempty (Icc a b)] {e : C(Icc a b, ℝ)}
+    (he : 0 < ‖e‖) (hno : ¬ Nonempty (GreedyAltChain e (n + 1))) :
     ∃ q : ℝ[X], q.natDegree ≤ n ∧ ∀ x : Icc a b, |e x| = ‖e‖ → 0 < e x * q.eval (x : ℝ) := by
   obtain ⟨m, hm, c, hy_right⟩ := exists_maximal_greedyAltChain he hno
   obtain ⟨u, z, hz_mono, huz, hdisj, hxne⟩ := exists_separating_midpoints he c
@@ -450,13 +446,14 @@ private theorem exists_poly_pos_on_extremal {e : C(Icc a b, ℝ)} (he : 0 < ‖e
 
 /-- On `{x | e x * qC x ≤ c / 2}`, `|e x|` stays strictly below `‖e‖`, where `c > 0` is the
 minimum of `e * qC` on `{x | |e x| = ‖e‖}`. -/
-private theorem exists_pos_sublevel_bound {e qC : C(Icc a b, ℝ)} (he : 0 < ‖e‖)
-    (hpos : ∀ x : Icc a b, |e x| = ‖e‖ → 0 < e x * qC x) :
+private theorem exists_pos_sublevel_bound [Nonempty (Icc a b)] {e qC : C(Icc a b, ℝ)}
+    (he : 0 < ‖e‖) (hpos : ∀ x : Icc a b, |e x| = ‖e‖ → 0 < e x * qC x) :
     ∃ c > 0, ∃ M < ‖e‖, ∀ x : Icc a b, e x * qC x ≤ c / 2 → |e x| ≤ M := by
   let S : Set (Icc a b) := {x | |e x| = ‖e‖}
   have hS_closed : IsClosed S := isClosed_eq (continuous_abs.comp e.continuous) continuous_const
-  obtain ⟨x₀, hx₀_mem, hx₀_min⟩ := hS_closed.isCompact.exists_isMinOn (exists_abs_eq_norm he)
-    (e.continuous.mul qC.continuous).continuousOn
+  obtain ⟨x, hx⟩ := e.exists_norm_coe_eq_norm
+  obtain ⟨x₀, hx₀_mem, hx₀_min⟩ := hS_closed.isCompact.exists_isMinOn
+    ⟨x, (Real.norm_eq_abs (e x)).symm.trans hx⟩ (e.continuous.mul qC.continuous).continuousOn
   let c : ℝ := e x₀ * qC x₀
   have hc : 0 < c := hpos x₀ hx₀_mem
   let K : Set (Icc a b) := {x | e x * qC x ≤ c / 2}
@@ -476,8 +473,8 @@ private theorem exists_pos_sublevel_bound {e qC : C(Icc a b, ℝ)} (he : 0 < ‖
 
 /-- Perturbing `p` by a small positive multiple of `q` strictly lowers `‖f - p‖` whenever
 `0 < (f - p) * q` on all extremal points of `f - p`. -/
-private theorem bestApproxError_lt_of_pos_on_extremal {f : C(Icc a b, ℝ)} {p q : ℝ[X]}
-    (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n)
+private theorem bestApproxError_lt_of_pos_on_extremal [Nonempty (Icc a b)] {f : C(Icc a b, ℝ)}
+    {p q : ℝ[X]} (hp : p.natDegree ≤ n) (hq : q.natDegree ≤ n)
     (he : 0 < ‖f - p.toContinuousMapOn (Icc a b)‖)
     (hpos : ∀ x : Icc a b, |f x - p.eval (x : ℝ)| = ‖f - p.toContinuousMapOn (Icc a b)‖ →
       0 < (f x - p.eval (x : ℝ)) * q.eval (x : ℝ)) :
@@ -586,7 +583,8 @@ theorem norm_sub_eq_bestApproxError_iff (hab : a < b) (f : C(Icc a b, ℝ))
       nlinarith [div_lt_div_of_pos_right hij' hden]
     · have hzero := congrArg (fun g : C(Icc a b, ℝ) ↦ g ⟨_, hmem i⟩) he0
       simpa [e, ← h0] using hzero
-  · by_contra hno
+  · have : Nonempty (Icc a b) := ⟨⟨a, left_mem_Icc.mpr hab.le⟩⟩
+    by_contra hno
     have hno' : ¬ Nonempty (GreedyAltChain e (n + 1)) := fun ⟨c⟩ ↦
       hno ⟨c.y, c.strictMono, c.σ, c.sign, fun i ↦ by simpa [e] using c.eval_eq i⟩
     obtain ⟨q, hq, hpos⟩ := exists_poly_pos_on_extremal he hno'
