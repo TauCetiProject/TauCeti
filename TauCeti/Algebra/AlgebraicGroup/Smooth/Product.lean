@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.SemidirectProduct
+public import TauCeti.Algebra.AlgebraicGroup.FiniteType.IteratedTensorProduct
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Normal.Product.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Smooth.CommHopfAlgCat
 import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Image.Smooth
@@ -24,6 +25,8 @@ a finite-type ambient affine group.
   smooth.
 * `TauCeti.FiniteTypeCommHopfAlgCat.smooth_tensorProduct`: the same statement for finite-type
   coordinate Hopf algebras, phrased with `Algebra.Smooth`.
+* `TauCeti.FiniteTypeCommHopfAlgCat.smooth_iteratedTensorProduct` extends this to any finite family,
+  including the empty family.
 * `TauCeti.smoothCommHopfAlgProperty.semidirectProduct`: a semidirect product of smooth affine
   groups is smooth.
 * `TauCeti.smoothCommHopfAlgProperty.normalSemidirectProduct`: the conjugation semidirect-product
@@ -113,6 +116,28 @@ theorem smooth_tensorProduct {H K : FiniteTypeCommHopfAlgCat.{u, v} R}
   (smoothCommHopfAlgProperty_iff _).mp <|
     smoothCommHopfAlgProperty.tensorProduct H.obj K.obj
       ((smoothCommHopfAlgProperty_iff _).mpr hH) ((smoothCommHopfAlgProperty_iff _).mpr hK)
+
+private theorem smooth_finTensor (R : Type u) [CommRing R] {n : ℕ}
+    (H : Fin n → FiniteTypeCommHopfAlgCat.{u, u} R) (h : ∀ i, Algebra.Smooth R (H i)) :
+    Algebra.Smooth R (FinTensor.tensorProduct R H) := by
+  induction n with
+  | zero =>
+    rw [FinTensor.tensorProduct_zero]
+    -- The empty tensor product is the base ring as an algebra over itself.
+    change Algebra.Smooth R R
+    exact ⟨inferInstance, inferInstance⟩
+  | succ n ih =>
+    let T := fun i : Fin n => H i.succ
+    rw [FinTensor.tensorProduct_succ]
+    exact smooth_tensorProduct (h 0) (ih T (fun i => h i.succ))
+
+variable (R : Type u) [CommRing R] {ι : Type*} [Finite ι]
+
+/-- A product over any finite index type is smooth when all its factors are smooth. -/
+theorem smooth_iteratedTensorProduct (H : ι → FiniteTypeCommHopfAlgCat.{u, u} R)
+    (h : ∀ i, Algebra.Smooth R (H i)) : Algebra.Smooth R (iteratedTensorProduct R H) := by
+  rw [iteratedTensorProduct_def]
+  exact smooth_finTensor R _ (fun j => h ((Finite.equivFin ι).symm j))
 
 end FiniteTypeCommHopfAlgCat
 

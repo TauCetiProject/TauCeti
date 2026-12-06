@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.Algebra.Group.Prod
 public import Mathlib.Algebra.Group.Equiv.Basic
 public import TauCeti.Logic.Equiv.Pi
@@ -30,8 +31,11 @@ A product indexed by `Option α` splits off its factor at `none`:
 `MulEquiv.piOptionEquivProd : (∀ a, N a) ≃* N none × ∀ a, N (some a)` is
 `Equiv.piOptionEquivProd` as a multiplicative equivalence.
 
+The equivalences `Fin.consMulEquiv` and `Fin.consAddEquiv` prepend a coordinate to a finite tuple.
+
 ## Main declarations
 
+* `Fin.consMulEquiv`, `Fin.consAddEquiv`: a tuple with a distinguished first coordinate.
 * `TauCeti.MulEquiv.arrowProdEquivProdArrow`:
   `(∀ i, M i × N i) ≃* (∀ i, M i) × (∀ i, N i)`, with additive version
   `TauCeti.AddEquiv.arrowProdEquivProdArrow`.
@@ -66,6 +70,12 @@ def piCongrLeft (e : ι' ≃ ι) : (∀ i', M (e i')) ≃* ∀ i, M i :=
 @[to_additive (attr := simp)]
 theorem coe_piCongrLeft (e : ι' ≃ ι) : ⇑(piCongrLeft M e) = Equiv.piCongrLeft M e :=
   (rfl)
+
+/-- Relabelling a family along an equivalence preserves its entry at the transported index. -/
+@[to_additive (attr := simp) /-- Relabelling an additive family preserves the transported entry. -/]
+theorem piCongrLeft_apply_apply (e : ι' ≃ ι) (f : ∀ i', M (e i')) (i' : ι') :
+    piCongrLeft M e f (e i') = f i' := by
+  rw [coe_piCongrLeft, Equiv.piCongrLeft_apply_apply]
 
 /-- The inverse of relabelling along `e` reads the coordinate at `i'` from `e i'`. -/
 @[to_additive (attr := simp) /-- The inverse of relabelling along `e` reads the coordinate at `i'`
@@ -136,3 +146,23 @@ theorem arrowProdEquivProdArrow_symm_apply (f : (∀ i, M i) × (∀ i, N i)) :
     (arrowProdEquivProdArrow M N).symm f = fun i ↦ (f.1 i, f.2 i) := (rfl)
 
 end TauCeti.MulEquiv
+
+/-- Prepending a coordinate is a multiplicative equivalence for dependent tuples. -/
+@[to_additive /-- Prepending a coordinate is an additive equivalence for dependent tuples. -/]
+def Fin.consMulEquiv {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul (G i)] :
+    G 0 × (∀ i : Fin n, G i.succ) ≃* (∀ i, G i) where
+  toEquiv := Fin.consEquiv G
+  map_mul' _ _ := by
+    funext i
+    exact Fin.cases rfl (fun _ => rfl) i
+
+/-- Evaluation of the multiplicative tuple equivalence prepends the first entry to the tail. -/
+@[to_additive (attr := simp) /-- Evaluation of the additive tuple equivalence prepends its head. -/]
+theorem Fin.consMulEquiv_apply {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul (G i)]
+    (v : G 0 × (∀ i : Fin n, G i.succ)) : Fin.consMulEquiv G v = Fin.cons v.1 v.2 := by
+  rfl
+
+/-- The inverse tuple equivalence extracts the first entry and the remaining coordinates. -/
+@[to_additive (attr := simp) /-- The inverse extracts the head and tail of an additive tuple. -/]
+theorem Fin.consMulEquiv_symm_apply {n : ℕ} (G : Fin (n + 1) → Type*) [∀ i, Mul (G i)]
+    (f : ∀ i, G i) : (Fin.consMulEquiv G).symm f = (f 0, Fin.tail f) := (rfl)
