@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Bessel
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
-import Mathlib.Analysis.Complex.RemovableSingularity
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Bessel.Basic
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
@@ -114,14 +113,9 @@ theorem differentiable_besselY_left {z : ℂ} (hz : z ≠ 0) :
     refine ((hJ n).hasDerivAt.mul ?_).sub ?_
     · simpa using ((hasDerivAt_id (n : ℂ)).mul_const (π : ℂ)).ccos
     · exact (hJ _).hasDerivAt.comp (n : ℂ) (hasDerivAt_neg (n : ℂ))
-  have hsq : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
-    rw [← zpow_natCast, ← zpow_mul]
-    exact (even_two.mul_left n).neg_one_zpow
-  have h₀ : ((-1 : ℂ) ^ n) ≠ 0 := zpow_ne_zero _ (by norm_num)
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-  rw [hf'.deriv, besselY_intCast, sin_int_mul_pi, cos_int_mul_pi]
-  field_simp
-  linear_combination deriv (fun μ => besselJ μ z) (-n) * hsq
+  simp only [hf'.deriv, besselY_intCast, sin_int_mul_pi, cos_int_mul_pi,
+    neg_one_zpow_eq_ite]
+  split_ifs <;> ring
 
 /-- For `z ≠ 0`, the quotient DLMF 10.2.3 tends to `Y_n(z)` as the order tends to an integer
 `n`. -/

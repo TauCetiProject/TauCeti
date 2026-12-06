@@ -119,20 +119,6 @@ theorem besselK_neg (ν z : ℂ) : besselK (-ν) z = besselK ν z := by
   · rw [besselK, besselK, ite_eq_right (mt hiff.mp h), ite_eq_right h, neg_neg, neg_mul, sin_neg]
     ring
 
-/-- The order derivative of `μ ↦ I_μ(0)`, which is `1` at `μ = 0` and `0` elsewhere, vanishes
-everywhere: the function is locally constant off `0` and discontinuous at `0`. -/
-private theorem deriv_besselI_left_zero (μ : ℂ) : deriv (fun μ => besselI μ 0) μ = 0 := by
-  simp only [besselI_zero]
-  rcases eq_or_ne μ 0 with rfl | hμ
-  · refine deriv_zero_of_not_differentiableAt fun hd => ?_
-    have h := hd.continuousAt.tendsto.mono_left (nhdsWithin_le_nhds (s := {0}ᶜ))
-    have h0 : Tendsto (fun μ : ℂ => if μ = 0 then (1 : ℂ) else 0) (𝓝[≠] 0) (𝓝 0) :=
-      tendsto_const_nhds.congr' (eventually_nhdsWithin_of_forall fun μ hμ => (ite_eq_right hμ).symm)
-    simpa using tendsto_nhds_unique h h0
-  · refine (Filter.EventuallyEq.deriv_eq (f := fun _ => (0 : ℂ)) ?_).trans (deriv_const μ 0)
-    filter_upwards [isOpen_ne.mem_nhds hμ] with ν hν
-    exact ite_eq_right hν
-
 /-- At `z = 0`, `K_ν(0) = 0` for every order: a junk value, since `K_ν` has a singularity at
 `0` (DLMF 10.30.2–10.30.3). -/
 @[simp]
@@ -161,14 +147,9 @@ theorem differentiable_besselK_left (z : ℂ) : Differentiable ℂ fun ν => bes
   have hf' : HasDerivAt (fun μ => π / 2 * (besselI (-μ) z - besselI μ z))
       (π / 2 * (deriv (fun μ => besselI μ z) (-n) * (-1) - deriv (fun μ => besselI μ z) n)) n :=
     (((hI _).hasDerivAt.comp (n : ℂ) (hasDerivAt_neg (n : ℂ))).sub (hI n).hasDerivAt).const_mul _
-  have hsq : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
-    rw [← zpow_natCast, ← zpow_mul]
-    exact (even_two.mul_left n).neg_one_zpow
-  have h₀ : ((-1 : ℂ) ^ n) ≠ 0 := zpow_ne_zero _ (by norm_num)
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   rw [hf'.deriv, besselK_intCast]
   field_simp
-  linear_combination -(deriv (fun μ => besselI μ z) n + deriv (fun μ => besselI μ z) (-n)) * hsq
+  ring
 
 /-! ### Wronskians -/
 
