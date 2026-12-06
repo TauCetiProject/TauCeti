@@ -15,7 +15,9 @@ import TauCeti.Probability.Process.Filtration.Comp
 For a chain satisfying `IsMarkovChain ℱ X κ μ`, on any measurable state space, the conditional law
 of the entire future `processShift X n`, given `ℱ n`, is the chain started at `X n`.
 The future includes the current state as coordinate zero. We give the restricted
-pushforward law, an event identity, and conditional-expectation identities for
+pushforward law, its one-coordinate form (`TauCeti.Probability.IsMarkovChain.map_restrict_add`:
+on an event known at time `n`, the state `k` steps later has the restricted law of the current
+state pushed through `κ ^ k`), an event identity, and conditional-expectation identities for
 integrable path tests and indicators.
 
 Unlike a statement about the natural history alone, these results retain the
@@ -69,6 +71,18 @@ theorem map_processShift_restrict (h : IsMarkovChain ℱ X κ μ) (n : ℕ)
     ext ω k
     simp only [Y, processShift_apply]
   simpa only [hp, Y, Nat.add_zero] using hlaw.map_eq
+
+/-- On an event known at time `n`, the restricted law of the state `k` steps later is the
+restricted law of the current state pushed through `κ ^ k`. -/
+theorem map_restrict_add (h : IsMarkovChain ℱ X κ μ) (n k : ℕ)
+    {A : Set Ω} (hA : MeasurableSet[ℱ n] A) :
+    (μ.restrict A).map (X (n + k)) = (κ ^ k) ∘ₘ (μ.restrict A).map (X n) := by
+  have hshift := measurable_processShift (fun _ => h.adapted.measurable) (m := n)
+  have hX : X (n + k) = (fun w => w k) ∘ processShift X n := by
+    ext ω
+    simp only [Function.comp_apply, processShift_apply]
+  rw [hX, ← Measure.map_map (measurable_pi_apply k) hshift, h.map_processShift_restrict n hA,
+    Measure.markovChainLaw_map_eval]
 
 /-- The joint event identity for information available at time `n` and a measurable
 future-path event. The path-law kernel is evaluated at the current state. -/
