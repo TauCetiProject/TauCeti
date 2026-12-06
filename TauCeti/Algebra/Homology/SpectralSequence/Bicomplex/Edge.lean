@@ -291,7 +291,7 @@ def rowFiltrationToRowOne (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) (k : ℕ) (
   have := K.isIso_rowFiltrationSpectralSequencePageXToEInfty_rowOne r hr pq k hpq h
   ((K.total (down ℕ)).extendHomologyIso embeddingDownNat (by subst hpq; simp)).inv ≫
     (CochainComplex.filtrationAbutmentIso _ K.monotone_rowFiltration (pq.1 + pq.2)).inv ≫
-    K.rowFiltrationSpectralObject.abutmentToEInfty pq.2 (pq.1 + pq.2) ≫
+    K.rowFiltrationSpectralObject.abutmentToEInfty (pq.2 + 1) (pq.1 + pq.2) ≫
     -- the limit object of the row `(pq.1 - 1, pq.2 + 1).2` is by definition that of the row
     -- `pq.2 + 1`; the proof arguments are those of the instance found above
     inv (K.rowFiltrationSpectralObject.spectralSequencePageXToEInfty r _
@@ -310,7 +310,7 @@ lemma rowFiltrationToRowOne_eq (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) (k : �
     K.rowFiltrationToRowOne r hr pq k hpq h =
       ((K.total (down ℕ)).extendHomologyIso embeddingDownNat (by subst hpq; simp)).inv ≫
         (CochainComplex.filtrationAbutmentIso _ K.monotone_rowFiltration (pq.1 + pq.2)).inv ≫
-        K.rowFiltrationSpectralObject.abutmentToEInfty pq.2 (pq.1 + pq.2) ≫
+        K.rowFiltrationSpectralObject.abutmentToEInfty (pq.2 + 1) (pq.1 + pq.2) ≫
         inv (K.rowFiltrationSpectralObject.spectralSequencePageXToEInfty r (by omega)
           (pq.1 - 1, pq.2 + 1) (pq.1 + pq.2) (by dsimp; omega)
           (K.isZero_rowFiltrationSpectralObject_H_bot _ _ (by subst hpq; dsimp; omega))) :=
@@ -331,7 +331,7 @@ lemma rowFiltrationToRowOne_comp_spectralSequencePageXToEInfty (r : ℤ) (hr : 3
           (K.isZero_rowFiltrationSpectralObject_H_bot _ _ (by subst hpq; dsimp; omega)) =
       ((K.total (down ℕ)).extendHomologyIso embeddingDownNat (by subst hpq; simp)).inv ≫
         (CochainComplex.filtrationAbutmentIso _ K.monotone_rowFiltration (pq.1 + pq.2)).inv ≫
-        K.rowFiltrationSpectralObject.abutmentToEInfty pq.2 (pq.1 + pq.2) := by
+        K.rowFiltrationSpectralObject.abutmentToEInfty (pq.2 + 1) (pq.1 + pq.2) := by
   simp only [rowFiltrationToRowOne_eq, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
 /-- The edge map followed by the map onto the row `1` vanishes. -/
