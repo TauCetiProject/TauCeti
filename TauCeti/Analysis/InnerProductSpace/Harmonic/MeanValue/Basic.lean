@@ -189,13 +189,6 @@ private lemma exists_integral_smul_laplacian_eq_two_smul_integral_deriv_smul [No
     rw [MeasureTheory.integral_smul]
   · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hs (hψs (tsupport_deriv_subset h)).1]
 
-variable (μ) in
-/-- In a nontrivial space, the unit sphere has positive surface measure. -/
-theorem _root_.MeasureTheory.Measure.toSphere_real_univ_pos [Nontrivial E] :
-    0 < μ.toSphere.real univ := by
-  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
-  exact measureReal_univ_pos
-
 /-! ### The mean-value property -/
 
 section MeanValue
@@ -281,9 +274,8 @@ centre equal to its average over the sphere of radius `R` about `x₀`. -/
 theorem _root_.InnerProductSpace.HarmonicOnNhd.average_toSphere_eq [Nontrivial E] {x₀ : E}
     (hu : HarmonicOnNhd u (closedBall x₀ R)) (hR : 0 ≤ R) :
     ⨍ θ : sphere (0 : E) 1, u (x₀ + R • (θ : E)) ∂μ.toSphere = u x₀ := by
-  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
-  rw [average_eq, hu.integral_toSphere_eq hR, smul_smul, inv_mul_cancel₀ measureReal_univ_ne_zero,
-    one_smul]
+  rw [average_eq, hu.integral_toSphere_eq hR, smul_smul,
+    inv_mul_cancel₀ μ.toSphere_real_univ_pos.ne', one_smul]
 
 /-- The mean-value property on balls about the origin. -/
 private lemma setIntegral_ball_eq_of_harmonicOnNhd_zero [Nontrivial E]
@@ -443,8 +435,7 @@ theorem le_average_toSphere_of_laplacian_nonneg [Nontrivial E] {x₀ : E}
     (hf : ContDiffOn ℝ 2 f (ball x₀ R)) (hfc : ContinuousOn f (closedBall x₀ R))
     (hΔ : ∀ x ∈ ball x₀ R, 0 ≤ Δ f x) (hR : 0 ≤ R) :
     f x₀ ≤ ⨍ θ : sphere (0 : E) 1, f (x₀ + R • (θ : E)) ∂μ.toSphere := by
-  have : NeZero μ.toSphere := ⟨μ.toSphere_ne_zero⟩
-  rw [average_eq, smul_eq_mul, le_inv_mul_iff₀ measureReal_univ_pos]
+  rw [average_eq, smul_eq_mul, le_inv_mul_iff₀ μ.toSphere_real_univ_pos]
   exact mul_le_integral_toSphere_of_laplacian_nonneg hf hfc hΔ hR
 
 /-- The sub-mean-value inequality on balls about the origin. -/

@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Analysis.PDE.Perron.Regular
 import TauCeti.Analysis.PDE.PoissonIntegral.Ball
-import Mathlib.Topology.ExtendFrom
 import Mathlib.Topology.UrysohnsLemma
 import TauCeti.Analysis.InnerProductSpace.Harmonic.MeanValue.Basic
 import TauCeti.Analysis.PDE.Harnack.Basic
+import TauCeti.MeasureTheory.Constructions.HaarToSphere
+import TauCeti.MeasureTheory.Measure.Continuity
 
 /-!
 # Weak barriers and Bouligand's lemma
@@ -90,12 +91,18 @@ theorem IsWeakBarrier.notMem (hΩ : IsOpen Ω) (hs : IsWeakBarrier Ω ξ s) : ξ
   intro hξ
   obtain ⟨R, hR, hsub, hpos⟩ := hs.exists_ball
   have hV : Ω ∩ ball ξ R ∈ 𝓝 ξ := (hΩ.inter isOpen_ball).mem_nhds ⟨hξ, mem_ball_self hR⟩
-  have hc : ContinuousAt s ξ := by
-    simpa using (hsub.continuousOn.continuousAt hV).neg
+  have hc : ContinuousAt s ξ := hsub.continuousOn_of_neg.continuousAt hV
   have h := hs.tendsto
   rw [nhdsWithin_eq_nhds.2 (hΩ.mem_nhds hξ)] at h
   have h0 : s ξ = 0 := tendsto_nhds_unique hc.tendsto h
   exact (hpos ξ ⟨hξ, mem_ball_self hR⟩).ne' h0
+
+/-- A weak barrier relative to an open set at a point of its closure forces `E` to be nontrivial:
+the open set is nonempty and misses the point. -/
+theorem IsWeakBarrier.nontrivial (hΩ : IsOpen Ω) (hs : IsWeakBarrier Ω ξ s)
+    (hξ : ξ ∈ closure Ω) : Nontrivial E := by
+  obtain ⟨x, hx⟩ := (mem_closure_iff_nhdsWithin_neBot.1 hξ).nonempty_of_mem self_mem_nhdsWithin
+  exact ⟨⟨x, ξ, fun h ↦ hs.notMem hΩ (h ▸ hx)⟩⟩
 
 /-- A barrier at a point outside `Ω` is a weak barrier there. -/
 theorem IsBarrier.isWeakBarrier (hw : IsBarrier Ω ξ w) (hξ : ξ ∉ Ω) : IsWeakBarrier Ω ξ w := by
@@ -279,22 +286,13 @@ private lemma exists_toSphere_real_lt {V : Set E} (hV : IsOpen V)
       ((fun θ : sphere (0 : E) 1 ↦ c + r • (θ : E)) ⁻¹' (V ∩ s ⁻¹' Iio t)) < η := by
   set φ : sphere (0 : E) 1 → E := fun θ ↦ c + r • (θ : E)
   have hφ : Continuous φ := by fun_prop
-  set A : ℕ → Set (sphere (0 : E) 1) := fun k ↦ φ ⁻¹' (V ∩ s ⁻¹' Iio (1 / (k + 1)))
-  have hA : ∀ k, IsOpen (A k) := fun k ↦
-    (hsc.isOpen_inter_preimage hV isOpen_Iio).preimage hφ
-  have hanti : Antitone A := fun i j hij ↦ preimage_mono <| inter_subset_inter_right _ <|
-    preimage_mono <| Iio_subset_Iio <| one_div_le_one_div_of_le (by positivity) (by
-      exact_mod_cast Nat.add_le_add_right hij 1)
-  have hempty : ⋂ k, A k = ∅ := by
-    refine eq_empty_of_forall_notMem fun θ hθ ↦ ?_
-    have h0 := mem_iInter.1 hθ 0
-    obtain ⟨k, hk⟩ := exists_nat_one_div_lt (hpos _ h0.1)
-    exact lt_asymm hk (mem_iInter.1 hθ k).2
-  have htend := tendsto_measure_iInter_atTop (μ := (volume : Measure E).toSphere)
-    (fun k ↦ (hA k).measurableSet.nullMeasurableSet) hanti ⟨0, measure_ne_top _ _⟩
-  rw [hempty, measure_empty] at htend
-  obtain ⟨k, hk⟩ := (htend.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hη))).exists
-  exact ⟨1 / (k + 1), by positivity, ENNReal.toReal_lt_of_lt_ofReal hk⟩
+  have htend := (volume : Measure E).toSphere.tendsto_measure_inter_setOf_lt_nhdsGT
+    (s := φ ⁻¹' V) (f := s ∘ φ) (t := 0) (fun t _ ↦
+      ((hsc.isOpen_inter_preimage hV isOpen_Iio).preimage hφ).measurableSet.nullMeasurableSet)
+    (measure_ne_top _ _) fun θ hθ ↦ hpos _ hθ
+  obtain ⟨t, hlt, ht⟩ := ((htend.eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 hη))).and
+    self_mem_nhdsWithin).exists
+  exact ⟨t, ht, ENNReal.toReal_lt_of_lt_ofReal hlt⟩
 
 /-- **The bound on the Perron family in Bouligand's lemma.** Under the hypotheses of
 `le_add_mul_of_mem_perronFamily`, suppose that the part of `sphere ξ r` inside `Ω ∩ ball ξ R` on
@@ -354,9 +352,7 @@ theorem IsWeakBarrier.eventually_perronSolution_le (hΩ : IsOpen Ω) (hb : Borno
   swap
   · rw [notMem_closure_iff_nhdsWithin_eq_bot.1 hcl]
     exact eventually_bot
-  -- `Ω` is nonempty and misses `ξ`, so `E` is nontrivial.
-  obtain ⟨x₁, hx₁⟩ := (mem_closure_iff_nhdsWithin_neBot.1 hcl).nonempty_of_mem self_mem_nhdsWithin
-  have : Nontrivial E := ⟨⟨x₁, ξ, fun h ↦ hs.notMem hΩ (h ▸ hx₁)⟩⟩
+  have := hs.nontrivial hΩ hcl
   obtain ⟨R, hR, hsub, hpos⟩ := hs.exists_ball
   -- The constants: `M` bounds `|g|`, and `g < c = g ξ + ε / 2` on the boundary near `ξ`.
   obtain ⟨M₀, hM₀, hgM₀⟩ := hg.exists_pos_norm_le
@@ -405,9 +401,7 @@ theorem exists_isBarrier_of_forall_isWeakBarrier (hΩ : IsOpen Ω) (hb : Bornolo
     (h : ∀ y ∈ frontier Ω, ∃ s, IsWeakBarrier Ω y s) (hξ : ξ ∈ frontier Ω) :
     ∃ w, IsBarrier Ω ξ w := by
   obtain ⟨s, hs⟩ := h ξ hξ
-  obtain ⟨x₁, hx₁⟩ := (mem_closure_iff_nhdsWithin_neBot.1
-    (frontier_subset_closure hξ)).nonempty_of_mem self_mem_nhdsWithin
-  have : Nontrivial E := ⟨⟨x₁, ξ, fun h ↦ hs.notMem hΩ (h ▸ hx₁)⟩⟩
+  have := hs.nontrivial hΩ (frontier_subset_closure hξ)
   set g : E → ℝ := fun x ↦ dist x ξ
   have hgc : Continuous g := continuous_id.dist continuous_const
   have hgb : Bornology.IsBounded (g '' frontier Ω) :=
@@ -429,16 +423,9 @@ theorem exists_isBarrier_of_forall_isWeakBarrier (hΩ : IsOpen Ω) (hb : Bornolo
         (half_pos (sub_pos.2 ha))] with x hx
       linarith
   -- Extend `u` to `closure Ω` by its boundary values.
-  set ū := extendFrom Ω u
-  have hū : ContinuousOn ū (closure Ω) := continuousOn_extendFrom subset_rfl fun x hx ↦ by
-    by_cases hxΩ : x ∈ Ω
-    · exact ⟨u x, (hu x hxΩ).1.continuousAt.continuousWithinAt⟩
-    · exact ⟨g x, hlim x (hΩ.frontier_eq ▸ ⟨hx, hxΩ⟩)⟩
-  have hūΩ : EqOn ū u Ω := extendFrom_extends hu.continuousOn
-  have hūh : HarmonicOnNhd ū Ω := fun x hx ↦
-    (harmonicAt_congr_nhds (eventually_of_mem (hΩ.mem_nhds hx) hūΩ)).2 (hu x hx)
-  exact ⟨ū, hūh.isBarrier hΩ hb hū hξ fun y hy ↦
-    extendFrom_eq (frontier_subset_closure hy) (hlim y hy)⟩
+  obtain ⟨ū, hūh, hū, -, hūg⟩ :=
+    exists_harmonicOnNhd_continuousOn_closure_eqOn_of_tendsto hΩ hu hlim
+  exact ⟨ū, hūh.isBarrier hΩ hb hū hξ fun y hy ↦ hūg hy⟩
 
 /-- **The Dirichlet problem when every boundary point admits a weak barrier.** For a bounded open
 set `Ω` every boundary point of which admits a weak barrier, and boundary data `g` continuous on

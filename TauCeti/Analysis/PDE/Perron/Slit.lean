@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Perron.Regular
+public import TauCeti.Analysis.PDE.Perron.Barrier
 public import TauCeti.Analysis.SpecialFunctions.Complex.Log.Reciprocal
 import TauCeti.Analysis.InnerProductSpace.Harmonic.Isometry
 
