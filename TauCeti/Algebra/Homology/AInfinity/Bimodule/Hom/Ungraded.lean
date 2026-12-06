@@ -378,6 +378,29 @@ private theorem ungradedBimoduleComp_seqBlock
       seqBlock a k q := funext fun l => by simp
   rw [h₁, h₂, h₃, h₄, blockOp, blockOp]
 
+/-- **Regrouping three nested components.** The sum over the ways of applying `χ`, then `ψ` and
+then `φ` to blocks, written by first splitting the inputs of `χ` from those of `φ ∘ ψ`, equals the
+same sum written by first splitting the inputs of `ψ ∘ χ` from those of `φ`. This is the
+reindexing behind associativity and the relation of a composite. -/
+private theorem sum_blockOp_blockOp_blockOp_comm {Q : Type*} [AddCommGroup Q] [Module R Q]
+    (φ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (P →ₗ[R] Q)))
+    (ψ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (N →ₗ[R] P)))
+    (χ : (i j : ℕ) → MultilinearMap (RingHom.id R) (fun _ : Fin i => B)
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => A) (M →ₗ[R] N)))
+    (b : ℕ → B) (a : ℕ → A) (n t : ℕ) (m : M) :
+    ∑ s ∈ range (n + 1), ∑ q ∈ range (t + 1), ∑ k ∈ range (s + 1), ∑ r ∈ range (t - q + 1),
+        blockOp φ b 0 k a (q + r) (t - q - r)
+          (blockOp ψ b k (s - k) a q r (blockOp χ b s (n - s) a 0 q m)) =
+      ∑ k ∈ range (n + 1), ∑ v ∈ range (t + 1), ∑ j ∈ range (n - k + 1), ∑ q ∈ range (v + 1),
+        blockOp φ b 0 k a v (t - v)
+          (blockOp ψ b k j a q (v - q) (blockOp χ b (k + j) (n - k - j) a 0 q m)) := by
+  rw [sum_range_succ_sum_range_succ_sum_range_succ_sum_range_succ_comm]
+  refine sum_congr rfl fun k _ => sum_congr rfl fun v _ => sum_congr rfl fun j _ =>
+    sum_congr rfl fun q hq => ?_
+  simp only [Nat.sub_sub, Nat.add_sub_cancel' (mem_range_succ_iff.mp hq), Nat.add_sub_cancel_left]
+
 variable {M'' : Type*} [AddCommGroup M''] [Module R M''] {Mm : UngradedAInfinityBimodule dB dA M}
   {Mm' : UngradedAInfinityBimodule dB dA M'} {Mm'' : UngradedAInfinityBimodule dB dA M''}
 
@@ -441,10 +464,7 @@ private theorem sum_blockOp_compMap_act :
         (∑ p ∈ range (N - u + 1), ∑ q ∈ range (v + 1),
           blockOp f.map b u p a q (v - q) (blockOp Mm.act b (u + p) (N - u - p) a 0 q m)) := by
   simp only [blockOp_compMap, zero_add, map_sum]
-  rw [sum_range_succ_sum_range_succ_sum_range_succ_sum_range_succ_comm]
-  refine sum_congr rfl fun u _ => sum_congr rfl fun v _ => sum_congr rfl fun p _ =>
-    sum_congr rfl fun q hq => ?_
-  simp only [Nat.sub_sub, Nat.add_sub_cancel' (mem_range_succ_iff.mp hq), Nat.add_sub_cancel_left]
+  exact sum_blockOp_blockOp_blockOp_comm g.map f.map Mm.act b a N T m
 
 /-- The terms of the relation of a composite in which the composite is followed by an operation
 of `M''` are those of the relations of `g` following `f`. -/
@@ -454,11 +474,8 @@ private theorem sum_act_blockOp_compMap :
       ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), ∑ p ∈ range (u + 1), ∑ q ∈ range (T - v + 1),
         blockOp Mm''.act b 0 p a (v + q) (T - v - q)
           (blockOp g.map b p (u - p) a v q (blockOp f.map b u (N - u) a 0 v m)) := by
-  rw [sum_range_succ_sum_range_succ_sum_range_succ_sum_range_succ_comm]
   simp only [blockOp_compMap, zero_add, map_sum]
-  refine sum_congr rfl fun u _ => sum_congr rfl fun v _ => sum_congr rfl fun p _ =>
-    sum_congr rfl fun q hq => ?_
-  simp only [Nat.sub_sub, Nat.add_sub_cancel' (mem_range_succ_iff.mp hq), Nat.add_sub_cancel_left]
+  exact (sum_blockOp_blockOp_blockOp_comm Mm''.act g.map f.map b a N T m).symm
 
 /-- The terms with an operation of `M'` between `f` and `g`, which occur both in the relations of
 `f` followed by `g` and in those of `g` following `f`. -/
@@ -469,11 +486,8 @@ private theorem sum_blockOp_act_blockOp :
       ∑ u ∈ range (N + 1), ∑ v ∈ range (T + 1), ∑ p ∈ range (u + 1), ∑ q ∈ range (T - v + 1),
         blockOp g.map b 0 p a (v + q) (T - v - q)
           (blockOp Mm'.act b p (u - p) a v q (blockOp f.map b u (N - u) a 0 v m)) := by
-  rw [sum_range_succ_sum_range_succ_sum_range_succ_sum_range_succ_comm]
   simp only [map_sum]
-  refine sum_congr rfl fun u _ => sum_congr rfl fun v _ => sum_congr rfl fun p _ =>
-    sum_congr rfl fun q hq => ?_
-  simp only [Nat.sub_sub, Nat.add_sub_cancel' (mem_range_succ_iff.mp hq), Nat.add_sub_cancel_left]
+  exact (sum_blockOp_blockOp_blockOp_comm g.map Mm'.act f.map b a N T m).symm
 
 /-- The differential terms of a composite in the left inputs split into those of `f` and those of
 `g`. -/
@@ -719,10 +733,7 @@ theorem comp_assoc [CharP R 2] {Q : Type*} [AddCommGroup Q] [Module R Q]
   rw [comp_map_apply, comp_map_apply, ungradedBimoduleComp_seqBlock,
     ungradedBimoduleComp_seqBlock]
   simp only [blockOp_comp, zero_add, map_sum]
-  rw [sum_range_succ_sum_range_succ_sum_range_succ_sum_range_succ_comm]
-  refine sum_congr rfl fun u _ => sum_congr rfl fun v _ => sum_congr rfl fun p _ =>
-    sum_congr rfl fun q hq => ?_
-  simp only [Nat.sub_sub, Nat.add_sub_cancel' (mem_range_succ_iff.mp hq), Nat.add_sub_cancel_left]
+  exact sum_blockOp_blockOp_blockOp_comm h.map g.map f.map b a N T m
 
 /-- The morphism of right modules of a composite is the composite of the morphisms of right
 modules: the components with no left input of `g ∘ f` only involve those of `g` and `f`. -/
