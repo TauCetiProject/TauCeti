@@ -481,12 +481,8 @@ theorem grade_mk (g : unitaryAntiunitary H) :
 equivalences. -/
 theorem ker_grade : (grade H).ker =
     ((QuotientGroup.mk' (scalar H).range).comp (ofLinearIsometryEquiv H)).range := by
-  ext x
-  induction x using QuotientGroup.induction_on with | H g =>
-  rw [MonoidHom.mem_ker, grade_mk, ← MonoidHom.mem_ker, ← range_ofLinearIsometryEquiv]
-  refine ⟨fun ⟨U, hU⟩ ↦ ⟨U, by rw [← hU]; rfl⟩, fun ⟨U, hU⟩ ↦ ?_⟩
-  rw [range_ofLinearIsometryEquiv, MonoidHom.mem_ker, ← grade_mk, ← hU]
-  simp
+  -- Both sides are the image in the quotient of the even part of `UA(H)`.
+  rw [grade, QuotientGroup.ker_lift, MonoidHom.range_comp, range_ofLinearIsometryEquiv]
 
 end ProjectiveUnitaryAntiunitary
 

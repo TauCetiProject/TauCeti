@@ -135,21 +135,13 @@ end Topology
 
 section Grade
 
-/-- The elements `g` of `UA(H)` with `g (c • x) = σ c • g x` for all `c` and `x` form a closed
-set. -/
-private theorem isClosed_setOf_map_smul (σ : ℂ → ℂ) :
-    IsClosed {g : unitaryAntiunitary H |
-      ∀ (c : ℂ) (x : H), (g : H ≃ₗᵢ[ℝ] H) (c • x) = σ c • (g : H ≃ₗᵢ[ℝ] H) x} := by
-  simp only [Set.ofPred_forall]
-  exact isClosed_iInter fun c ↦ isClosed_iInter fun x ↦ isClosed_eq
-    (continuous_iff.1 continuous_id _) ((continuous_iff.1 continuous_id x).const_smul (σ c))
-
 /-- The even part of `UA(H)`, the group of complex-linear elements, is clopen. -/
 theorem isClopen_ker_grade : IsClopen ((grade H).ker : Set (unitaryAntiunitary H)) := by
   have hker : ((grade H).ker : Set (unitaryAntiunitary H)) = {g : unitaryAntiunitary H |
       ∀ (c : ℂ) (x : H), (g : H ≃ₗᵢ[ℝ] H) (c • x) = c • (g : H ≃ₗᵢ[ℝ] H) x} :=
     Set.ext grade_eq_one_iff
-  refine ⟨hker ▸ isClosed_setOf_map_smul id, isClosed_compl_iff.1 ?_⟩
+  refine ⟨hker ▸ (isClosed_setOfPred_map_smul H H id).preimage isEmbedding_coe.continuous,
+    isClosed_compl_iff.1 ?_⟩
   rcases subsingleton_or_nontrivial H with hH | hH
   · -- On the zero space every element is even.
     rw [hker, Set.eq_univ_of_forall (s := {g : unitaryAntiunitary H | _})
@@ -165,7 +157,7 @@ theorem isClopen_ker_grade : IsClopen ((grade H).ker : Set (unitaryAntiunitary H
       revert a
       rw [Multiplicative.forall]
       decide
-    exact hodd ▸ isClosed_setOf_map_smul conj
+    exact hodd ▸ (isClosed_setOfPred_map_smul H H conj).preimage isEmbedding_coe.continuous
 
 /-- The grade `UA(H) → ℤ/2` is continuous. -/
 @[fun_prop]
@@ -228,7 +220,7 @@ theorem exists_eq_mk_ofLinearIsometryEquiv_of_continuous {G : Type*} [MulOneClas
   have := grade_apply_eq_one_of_continuous φ hφ g
   rw [← MonoidHom.mem_ker, ker_grade] at this
   obtain ⟨U, hU⟩ := this
-  exact ⟨U, hU.symm⟩
+  exact ⟨U, by simpa using hU.symm⟩
 
 end ProjectiveUnitaryAntiunitary
 

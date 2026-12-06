@@ -69,21 +69,27 @@ theorem ofStrongUnitary_apply (u : StrongUnitary ℂ H) (x : H) :
 
 /-- The image of `U(H)_s` in `UA(H)` is the even part. -/
 theorem range_ofStrongUnitary : (ofStrongUnitary H).range = (grade H).ker := by
-  rw [← range_ofLinearIsometryEquiv, ofStrongUnitary, MonoidHom.range_comp,
-    MulEquiv.toMonoidHom_eq_coe, MonoidHom.range_eq_top.2 (MulEquiv.surjective _),
-    ← MonoidHom.range_eq_map]
+  rw [← range_ofLinearIsometryEquiv]
+  ext g
+  simp only [MonoidHom.mem_range, ofStrongUnitary, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom]
+  exact (StrongUnitary.linearIsometryEquiv.surjective.exists
+    (p := (ofLinearIsometryEquiv H · = g))).symm
 
+/-- The strong topology on `U(H)_s` is the subspace topology induced from `UA(H)`. -/
 theorem isEmbedding_ofStrongUnitary : IsEmbedding (ofStrongUnitary H) := by
   refine (isEmbedding_coe.of_comp_iff).1 ?_
   convert StrongUnitary.isEmbedding_coe (𝕜 := ℂ) (H := H) using 1
   ext u x
   exact ofStrongUnitary_apply u x
 
+/-- The inclusion `U(H)_s → UA(H)` is an open embedding onto the even part. -/
 theorem isOpenEmbedding_ofStrongUnitary : IsOpenEmbedding (ofStrongUnitary H) :=
   ⟨isEmbedding_ofStrongUnitary, by
     rw [← MonoidHom.coe_range, range_ofStrongUnitary]
     exact isClopen_ker_grade.isOpen⟩
 
+/-- The inclusion `U(H)_s → UA(H)` is a closed embedding onto the even part. -/
 theorem isClosedEmbedding_ofStrongUnitary : IsClosedEmbedding (ofStrongUnitary H) :=
   ⟨isEmbedding_ofStrongUnitary, by
     rw [← MonoidHom.coe_range, range_ofStrongUnitary]
@@ -109,10 +115,9 @@ instance [TopologicalSpace.SeparableSpace H] : PolishSpace (unitaryAntiunitary H
     · exact ⟨⟨StrongUnitary.linearIsometryEquiv u,
         mem_unitaryAntiunitary_iff.2 (by simpa using hu)⟩, by simp [ι]⟩
   rw [hrange, Set.ofPred_or]
-  refine .union ?_ ?_ <;>
-  · simp only [Set.ofPred_forall]
-    exact isClosed_iInter fun c ↦ isClosed_iInter fun x ↦ isClosed_eq
-      (continuous_eval_const _) ((continuous_eval_const x).const_smul _)
+  exact .union
+    ((isClosed_setOfPred_map_smul H H id).preimage StrongUnitary.isEmbedding_coe.continuous)
+    ((isClosed_setOfPred_map_smul H H conj).preimage StrongUnitary.isEmbedding_coe.continuous)
 
 end unitaryAntiunitary
 
