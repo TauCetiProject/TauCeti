@@ -80,22 +80,6 @@ noncomputable section
 
 open Function TopologicalSpace LocallyConstant TauCeti TauCeti.HaarMeasureWithValues
 
-namespace TauCeti.HaarMeasureWithValues
-
-variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module A V]
-  [ContinuousConstSMul G G] [T2Space G] (μ : HaarMeasureWithValues A G) (ρ : Representation A G V)
-  [ρ.IsSmooth]
-
-/-- If a test function `f` is invariant under left translation by a subgroup `U`, then
-`f · v = ∫ f(g) ρ(g) v dμ(g)` lies in the `U`-invariants `V^U`. -/
-theorem integratedAction_mem_invariants {U : Subgroup G} {f : compactlySupported A G A}
-    (hf : f ∈ Representation.invariants ((compactlySupportedRep A G G A).comp U.subtype)) (v : V) :
-    integratedAction μ ρ f v ∈ Representation.invariants (ρ.comp U.subtype) := fun u ↦
-  Representation.mem_stabilizer.1
-    (le_stabilizer_integratedAction μ ρ (fun u hu ↦ hf ⟨u, hu⟩) v u.property)
-
-end TauCeti.HaarMeasureWithValues
-
 namespace Representation
 
 variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module A V]

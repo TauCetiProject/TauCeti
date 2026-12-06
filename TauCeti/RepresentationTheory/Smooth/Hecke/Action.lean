@@ -58,6 +58,8 @@ by `μ(K)` on the vectors fixed by `K`; in particular that of a compact open sub
   function and right translating the Haar measure by `g` conjugates the operator `f · -` by `ρ(g)`.
 * `TauCeti.HaarMeasureWithValues.le_stabilizer_integratedAction`: if `f` is invariant under left
   translation by a subgroup `U`, then `U` fixes `f · v`.
+* `TauCeti.HaarMeasureWithValues.integratedAction_mem_invariants`: the same, stated as membership
+  of `f · v` in the `U`-invariants `V^U`.
 * `TauCeti.HaarMeasureWithValues.integratedAction_compactOpenIndicator`:
   `(1_K • a) · v = μ(K) • a • v` for `K` compact open and `v` fixed by `K`.
 
@@ -272,6 +274,23 @@ noncomputable def integratedActionHom : HeckeAlgebra μ →ₙₐ[A] Module.End 
 theorem integratedActionHom_apply (f : HeckeAlgebra μ) (v : V) :
     integratedActionHom μ ρ f v = integratedAction μ ρ f.toCompactlySupported v :=
   (rfl)
+
+end HaarMeasureWithValues
+
+/-! ### Invariant vectors -/
+
+namespace HaarMeasureWithValues
+
+variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G] [AddCommGroup V] [Module A V]
+  [ContinuousConstSMul G G] [T2Space G] (μ : HaarMeasureWithValues A G) (ρ : Representation A G V)
+  [ρ.IsSmooth]
+
+/-- If a test function `f` is invariant under left translation by a subgroup `U`, then
+`f · v = ∫ f(g) ρ(g) v dμ(g)` lies in the `U`-invariants `V^U`. -/
+theorem integratedAction_mem_invariants {U : Subgroup G} {f : compactlySupported A G A}
+    (hf : f ∈ invariants ((compactlySupportedRep A G G A).comp U.subtype)) (v : V) :
+    integratedAction μ ρ f v ∈ invariants (ρ.comp U.subtype) := fun u ↦
+  mem_stabilizer.1 (le_stabilizer_integratedAction μ ρ (fun u hu ↦ hf ⟨u, hu⟩) v u.property)
 
 end HaarMeasureWithValues
 
