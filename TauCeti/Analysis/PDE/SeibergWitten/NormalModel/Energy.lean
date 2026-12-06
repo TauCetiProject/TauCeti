@@ -60,25 +60,6 @@ Expanding the squares leaves three kinds of cross terms, each of which integrate
   forms evaluated on two derivatives of a compactly supported map, which integrate to zero
   (`TauCeti.integral_bilinForm_fderiv_apply_eq_zero_of_isAlt`).
 
-**A moving field.** Near a curve the vortex in the normal factor moves with the base point, so the
-operator is `L_{X (w, ·)}` for a family `X` of plane fields over the base. The first cross term then
-picks up the commutator of the base derivatives with `L_x`. Since `L_x y` is the first-order part
-of `y` plus `Z(x, y)`, with `Z` bilinear (`TauCeti.Vortex.gaugeFixedZerothOrder`), this commutator
-is multiplication by `Z(∂_v X, ·)`, and for families `X` whose base slices are differentiable with
-continuous derivative
-
-`∫ (|N|² + |P|²) = ∫ (|L_x Ξ|² + |L_x* Η|² + |∂_s Ξ|² + |∂_t Ξ|² + |∂_s Η|² + |∂_t Η|²)
-  - 2 ∫ (⟪Z(∂_s X, Ξ), Η⟫ + ⟪Z(∂_t X, J Ξ), Η⟫)`
-
-(`TauCeti.SeibergWitten.integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub`). The identity for a
-fixed field is its case `∂_s X = ∂_t X = 0`. When `‖D_w X‖ ≤ M` the correction is at most
-`‖Z‖ M ∫ (|Ξ|² + |Η|²)` (`abs_integral_inner_gaugeFixedZerothOrder_add_le`), so every coercivity
-statement below survives the motion of the field up to that cost
-(`mul_integral_norm_sq_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`). In
-Taubes's coordinates rescaled by `h = (2r)^(-1/2)`, the vortices with a divisor varying smoothly
-along the curve form such a family whose base derivative is of order `h` over a compact window of
-divisors.
-
 Consequently the energy of the families along the base is bounded by `∫ (|N|² + |P|²)`
 (`integral_norm_sq_fderiv_le_integral_norm_sq_add_norm_sq_familyNormalModel`), and a lower
 bound `c ∫ |η|² ≤ ∫ |L_x* η|²` on the normal plane gives
@@ -103,6 +84,27 @@ constant serves for all smooth framed vortices of degree `m`
 (`exists_pos_forall_mul_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel`). Thus the
 frozen normal model is coercive once the slicewise kernel component of the normal family is
 removed; that component is controlled only through its derivatives along the base.
+
+**A moving field.** Near a curve the vortex in the normal factor moves with the base point, so the
+operator is `L_{X (w, ·)}` for a family `X` of plane fields over the base. The first cross term then
+picks up the commutator of the base derivatives with `L_x`. Since `L_x y` is the first-order part
+of `y` plus `Z(x, y)`, with `Z` bilinear (`TauCeti.Vortex.gaugeFixedZerothOrder`), this commutator
+is multiplication by `Z(∂_v X, ·)`, and for families `X` whose base slices are differentiable with
+continuous derivative
+
+`∫ (|N|² + |P|²) = ∫ (|L_x Ξ|² + |L_x* Η|² + |∂_s Ξ|² + |∂_t Ξ|² + |∂_s Η|² + |∂_t Η|²)
+  - 2 ∫ (⟪Z(∂_s X, Ξ), Η⟫ + ⟪Z(∂_t X, J Ξ), Η⟫)`
+
+(`TauCeti.SeibergWitten.integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub`). The identity for a
+fixed field above is its case `∂_s X = ∂_t X = 0`. When `‖D_w X‖ ≤ M` on the support of `Η` the
+correction is at most `‖Z‖ M ∫ (|Ξ|² + |Η|²)`
+(`abs_integral_inner_gaugeFixedZerothOrder_add_le`), so the coercivity of the paired block and the
+bound on the energy along the base survive the motion of the field up to that cost
+(`mul_integral_norm_sq_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add`).
+Coercivity modulo the kernel also needs the commutator of the base derivatives with the moving
+projection onto the slicewise kernel, which is not treated here. In Taubes's coordinates rescaled
+by `h = (2r)^(-1/2)`, the vortices with a divisor varying smoothly along the curve are expected to
+supply such a family, with base derivative of order `h` on a compact window of divisors.
 
 ## Main results
 
@@ -298,7 +300,9 @@ private theorem hasLineDerivAt_gaugeFixedOperator_slice
     have hf := (Vortex.gaugeFixedFirstOrder ∘L sliceGradients).hasFDerivAt.comp_hasDerivAt 0 h₁
     have hz := (Vortex.gaugeFixedZerothOrder.hasFDerivAt.comp_hasDerivAt 0 hX).clm_apply h₂
     convert hf.add hz using 1
-    · rfl
+    · funext t
+      simp only [jetOperator_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
+        Pi.add_apply]
     · simp only [jetOperator_apply, ContinuousLinearMap.coe_comp, Function.comp_apply, zero_smul,
         add_zero]
       abel
@@ -595,8 +599,15 @@ theorem integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub (hX : Continuous X
     integral_add (integrable_energy_familyNormalModel hX hΞ₁ hΗ₁ hΞc hΗc)
       ((((i₁.fun_add i₂).sub' i₃).fun_add i₄).const_mul 2), integral_const_mul,
     integral_add ((i₁.fun_add i₂).sub' i₃) i₄, integral_sub (i₁.fun_add i₂) i₃, integral_add i₁ i₂,
-    h₁, h₂, h₃, h₄, integral_add j₁ j₂, sub_zero, add_zero, ← neg_add, mul_neg,
-    ← sub_eq_add_neg]
+    h₁, h₂, h₃, h₄, integral_add j₁ j₂]
+  ring
+
+/-- A field `x` on the normal plane is the family `X (w, z) = x z` of fields over the base that
+does not move: its base slices have derivative zero. -/
+private theorem hasFDerivAt_slice_of_fixed (x : ℂ → EuclideanSpace ℝ (Fin 4)) (p : ℂ × ℂ) :
+    HasFDerivAt (fun w ↦ (fun q : ℂ × ℂ ↦ x q.2) (w, p.2))
+      ((0 : ℂ × ℂ → ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4)) p) p.1 := by
+  simpa using hasFDerivAt_const (x p.2) p.1
 
 /-- **The energy identity of the normal model with base dependence.** Let `x` be a continuous
 plane field and `Ξ`, `Η : ℂ × ℂ → ℝ⁴` compactly supported `C²` families of plane fields over the
@@ -624,8 +635,8 @@ theorem integral_norm_sq_add_norm_sq_familyNormalModel (hx : Continuous x)
         ‖fderiv ℝ (fun w ↦ Η (w, p.2)) p.1 1‖ ^ 2 + ‖fderiv ℝ (fun w ↦ Η (w, p.2)) p.1 I‖ ^ 2)
         ∂μ.prod ν := by
   simpa using integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub (μ := μ) (ν := ν)
-    (X := fun q ↦ x q.2) (X' := 0) (by fun_prop)
-    (fun p ↦ by simpa using hasFDerivAt_const (x p.2) p.1) continuous_const hΞ hΗ hΞc hΗc
+    (X := fun q ↦ x q.2) (X' := 0) (by fun_prop) (hasFDerivAt_slice_of_fixed x)
+    continuous_const hΞ hΗ hΞc hΗc
 
 /-- The three parts of the right side of the energy identity, `|L_x Ξ|²`, `|L_x* Η|²` and the
 energy along the base, are integrable. -/
@@ -703,11 +714,12 @@ private theorem mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedAdjoint_slice
     hgap w _ (hΗ.comp (contDiff_const.prodMk contDiff_id)) (hΗc.comp_prodMk_right w)
 
 /-- **The size of the correction for a moving field.** If the base derivative of the family of
-fields is bounded, `‖X' p‖ ≤ M`, then the correction term of the energy identity along a moving
-family of fields
+fields is bounded on the support of `Η`, `‖X' p‖ ≤ M` there with `0 ≤ M`, then the correction term
+of the energy identity along a moving family of fields
 (`TauCeti.SeibergWitten.integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub`) is bounded by
 `‖Z‖ M ∫ (|Ξ|² + |Η|²)`, with `Z` the zeroth-order part of the gauge-fixed operator. -/
-theorem abs_integral_inner_gaugeFixedZerothOrder_add_le {M : ℝ} (hM : ∀ p, ‖X' p‖ ≤ M)
+theorem abs_integral_inner_gaugeFixedZerothOrder_add_le {M : ℝ} (hM₀ : 0 ≤ M)
+    (hM : ∀ p ∈ tsupport Η, ‖X' p‖ ≤ M)
     (hΞ : Continuous Ξ) (hΗ : Continuous Η) (hΞc : HasCompactSupport Ξ)
     (hΗc : HasCompactSupport Η) :
     |∫ p, (⟪Vortex.gaugeFixedZerothOrder (X' p 1) (Ξ p), Η p⟫ +
@@ -715,7 +727,6 @@ theorem abs_integral_inner_gaugeFixedZerothOrder_add_le {M : ℝ} (hM : ∀ p, �
         ∂μ.prod ν| ≤
       ‖Vortex.gaugeFixedZerothOrder‖ * M * ∫ p, (‖Ξ p‖ ^ 2 + ‖Η p‖ ^ 2) ∂μ.prod ν := by
   set K := ‖Vortex.gaugeFixedZerothOrder‖
-  have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hM 0)
   have hKM : 0 ≤ K * M := mul_nonneg (norm_nonneg Vortex.gaugeFixedZerothOrder) hM₀
   -- One pairing with the zeroth-order part at a base derivative of norm at most `M`.
   have hZ (u v w : EuclideanSpace ℝ (Fin 4)) (hu : ‖u‖ ≤ M) :
@@ -727,9 +738,14 @@ theorem abs_integral_inner_gaugeFixedZerothOrder_add_le {M : ℝ} (hM : ∀ p, �
       ‖⟪Vortex.gaugeFixedZerothOrder (X' p 1) (Ξ p), Η p⟫ +
         ⟪Vortex.gaugeFixedZerothOrder (X' p I) (Vortex.variationComplexStructure (Ξ p)), Η p⟫‖ ≤
         K * M * (‖Ξ p‖ ^ 2 + ‖Η p‖ ^ 2) := by
-    have h₁ := hZ (X' p 1) (Ξ p) (Η p) (((X' p).le_opNorm 1).trans (by simpa using hM p))
+    -- Off the support of `Η` both pairings vanish.
+    by_cases hp : p ∉ tsupport Η
+    · simp only [image_eq_zero_of_notMem_tsupport hp, inner_zero_right, add_zero, norm_zero]
+      positivity
+    rw [not_not] at hp
+    have h₁ := hZ (X' p 1) (Ξ p) (Η p) (((X' p).le_opNorm 1).trans (by simpa using hM p hp))
     have h₂ := hZ (X' p I) (Vortex.variationComplexStructure (Ξ p)) (Η p)
-      (((X' p).le_opNorm I).trans (by simpa using hM p))
+      (((X' p).le_opNorm I).trans (by simpa using hM p hp))
     rw [LinearIsometryEquiv.norm_map] at h₂
     rw [Real.norm_eq_abs]
     calc _ ≤ _ := abs_add_le _ _
@@ -747,10 +763,10 @@ theorem abs_integral_inner_gaugeFixedZerothOrder_add_le {M : ℝ} (hM : ∀ p, �
 
 /-- **Coercivity of the normal model along a moving family of fields.** Let `X` be a continuous
 family of plane fields over the base whose base slices are differentiable with continuous
-derivative `X'`, bounded by `‖X' p‖ ≤ M`, and suppose that `L_x*` at every field `X (w, ·)` is
-bounded below on the normal plane, `c ∫ |η|² ≤ ∫ |L_x* η|²` for every compactly supported `C²`
-field `η`. Then every pair of compactly supported `C²` families `Ξ`, `Η` with normal-model rows `N`
-and `P` satisfies, with `w = s + i t`,
+derivative `X'`, bounded by `‖X' p‖ ≤ M` on the support of `Η` with `0 ≤ M`, and suppose that
+`L_x*` at every field `X (w, ·)` is bounded below on the normal plane, `c ∫ |η|² ≤ ∫ |L_x* η|²` for
+every compactly supported `C²` field `η`. Then every pair of compactly supported `C²` families `Ξ`,
+`Η` with normal-model rows `N` and `P` satisfies, with `w = s + i t`,
 
 `c ∫ |Η|² + ∫ (|∂_s Ξ|² + |∂_t Ξ|² + |∂_s Η|² + |∂_t Η|²)
   ≤ ∫ (|N|² + |P|²) + 2 ‖Z‖ M ∫ (|Ξ|² + |Η|²)`,
@@ -760,7 +776,7 @@ multiple of its base derivative times the `L²` norms of the families. For `c = 
 holds trivially, and this bounds the energy along the base. -/
 theorem mul_integral_norm_sq_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add
     (hX : Continuous X) (hXd : ∀ p, HasFDerivAt (fun w ↦ X (w, p.2)) (X' p) p.1)
-    (hX' : Continuous X') {M : ℝ} (hM : ∀ p, ‖X' p‖ ≤ M) {c : ℝ}
+    (hX' : Continuous X') {M : ℝ} (hM₀ : 0 ≤ M) (hM : ∀ p ∈ tsupport Η, ‖X' p‖ ≤ M) {c : ℝ}
     (hgap : ∀ w, ∀ η : ℂ → EuclideanSpace ℝ (Fin 4), ContDiff ℝ 2 η → HasCompactSupport η →
       c * ∫ z, ‖η z‖ ^ 2 ∂ν ≤ ∫ z, ‖Vortex.gaugeFixedAdjoint (fun z ↦ X (w, z)) η z‖ ^ 2 ∂ν)
     (hΞ : ContDiff ℝ 2 Ξ) (hΗ : ContDiff ℝ 2 Η) (hΞc : HasCompactSupport Ξ)
@@ -780,8 +796,8 @@ theorem mul_integral_norm_sq_add_integral_le_integral_norm_sq_add_norm_sq_family
     (hΞ.of_le (by norm_num)) (hΗ.of_le (by norm_num)) hΞc hΗc
   have hid := integral_norm_sq_add_norm_sq_familyNormalModel_eq_sub (μ := μ) (ν := ν) hX hXd hX'
     hΞ hΗ hΞc hΗc
-  have hR := abs_integral_inner_gaugeFixedZerothOrder_add_le (μ := μ) (ν := ν) hM hΞ.continuous
-    hΗ.continuous hΞc hΗc
+  have hR := abs_integral_inner_gaugeFixedZerothOrder_add_le (μ := μ) (ν := ν) hM₀ hM
+    hΞ.continuous hΗ.continuous hΞc hΗc
   have hB := mul_integral_norm_sq_le_integral_norm_sq_gaugeFixedAdjoint_slice hΗ hΗc hgap hbi
   have hA : 0 ≤ ∫ p,
       ‖Vortex.gaugeFixedOperator (fun z ↦ X (p.1, z)) (fun z ↦ Ξ (p.1, z)) p.2‖ ^ 2 ∂μ.prod ν :=
@@ -805,8 +821,7 @@ theorem integral_norm_sq_fderiv_le_integral_norm_sq_add_norm_sq_familyNormalMode
   simpa using
     mul_integral_norm_sq_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add
       (μ := μ) (ν := ν) (X := fun q ↦ x q.2) (X' := 0) (c := 0) (by fun_prop)
-      (fun p ↦ by simpa using hasFDerivAt_const (x p.2) p.1) continuous_const
-      (fun _ ↦ (norm_zero (E := ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4))).le)
+      (hasFDerivAt_slice_of_fixed x) continuous_const le_rfl (fun _ _ ↦ norm_zero.le)
       (fun _ _ _ _ ↦ by rw [zero_mul]; exact integral_nonneg fun _ ↦ by positivity) hΞ hΗ hΞc
       hΗc
 
@@ -825,9 +840,8 @@ theorem mul_integral_norm_sq_le_integral_norm_sq_add_norm_sq_familyNormalModel
           pairedBaseCoupling (fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1)‖ ^ 2) ∂μ.prod ν := by
   have h := mul_integral_norm_sq_add_integral_le_integral_norm_sq_add_norm_sq_familyNormalModel_add
     (μ := μ) (ν := ν) (X := fun q ↦ x q.2) (X' := 0) (by fun_prop)
-    (fun p ↦ by simpa using hasFDerivAt_const (x p.2) p.1) continuous_const
-    (fun _ ↦ (norm_zero (E := ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4))).le) (fun _ ↦ hgap) hΞ hΗ hΞc
-    hΗc
+    (hasFDerivAt_slice_of_fixed x) continuous_const le_rfl (fun _ _ ↦ norm_zero.le)
+    (fun _ ↦ hgap) hΞ hΗ hΞc hΗc
   have hd : 0 ≤ ∫ p, (‖fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 1‖ ^ 2 +
       ‖fderiv ℝ (fun w ↦ Ξ (w, p.2)) p.1 I‖ ^ 2 + ‖fderiv ℝ (fun w ↦ Η (w, p.2)) p.1 1‖ ^ 2 +
       ‖fderiv ℝ (fun w ↦ Η (w, p.2)) p.1 I‖ ^ 2) ∂μ.prod ν :=
