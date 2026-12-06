@@ -8,16 +8,14 @@ module
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Valuation
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.Period
 public import TauCeti.RingTheory.Ideal.AdicLogarithm
-public import TauCeti.RingTheory.WittVector.PadicInt
-public import TauCeti.RingTheory.Huber.ValuedField
-public import TauCeti.NumberTheory.Padics.FractionField
 
 /-!
 # The logarithmic uniformizer in the native de Rham ring
 
-For a primitive compatible system of roots of unity `ε` in the tilt of a complete perfectoid
-field, this file constructs `t = log[ε]` in Mathlib's `BDeRhamPlus` by evaluating the formal
-logarithm at `[ε] - 1`. Over an algebraically closed field of characteristic zero,
+For a tilt element `ε` with `ε.untilt = 1`, this file constructs `t = log[ε]` in Mathlib's
+`BDeRhamPlus` whenever the Fontaine kernel is adically complete, by evaluating the formal
+logarithm at `[ε] - 1`. For a primitive compatible system of roots of unity over a complete
+algebraically closed perfectoid field of characteristic zero,
 it proves that `t` is associated to the image of the cyclotomic kernel generator `ξ`,
 that it generates the Fontaine kernel, and that it is nonzero and becomes a unit in
 `BDeRham`. These statements supply the de Rham logarithmic period with which crystalline
@@ -37,65 +35,50 @@ public noncomputable section
 open Ideal WittVector TauCeti.Perfectoid
 open scoped NormedField Valued
 
-namespace TauCeti
-
-section General
-
-variable (R : Type*) [CommRing R] (p : ℕ) [Fact p.Prime]
-  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
-
-/-- The native de Rham plus ring is a rational algebra: all nonzero `p`-adic integers
-become units after inverting `p`. -/
-instance bDeRhamPlusRatAlgebra : Algebra ℚ (BDeRhamPlus R p) := by
-  let f := (toBDeRhamPlus R p).comp (TauCeti.WittVector.padicIntHom p (PreTilt R p))
-  have hp : IsUnit (p : BDeRhamPlus R p) := by
-    have h := (IsLocalization.Away.algebraMap_isUnit
-      (S := Localization.Away (p : WittVector p (PreTilt R p)))
-        (p : WittVector p (PreTilt R p))).map
-          (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p))
-    simpa only [map_natCast] using h
-  let g : ℚ_[p] →+* BDeRhamPlus R p := IsLocalization.lift
-    (M := nonZeroDivisors ℤ_[p]) (g := f)
-      (fun y ↦ PadicInt.isUnit_map_of_ne_zero f hp (nonZeroDivisors.coe_ne_zero y))
-  exact (g.comp (algebraMap ℚ ℚ_[p])).toAlgebra
-
-/-- The native plus carrier is complete and separated for its extended Fontaine kernel
-when the localized Fontaine kernel is finitely generated. -/
-theorem bDeRhamPlus_isAdicComplete
-    (hfg : (RingHom.ker (fontaineThetaInvertP R p)).FG) :
-    IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p) := by
-  have h := AdicCompletion.isAdicComplete_self (RingHom.ker (fontaineThetaInvertP R p)) hfg
-  rw [← AdicCompletion.ker_evalOneₐ_eq_map _ hfg, ← ker_fontaineThetaBDeRhamPlus R p] at h
-  exact h
-
-end General
-
-section PerfectoidField
-
-variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C]
-  [IsUltrametricDist C] [CompleteSpace C] [IsPerfectoidTateRing p C]
-  [Fact ¬IsUnit (p : 𝒪[C])] [IsAdicComplete (span {(p : 𝒪[C])}) (𝒪[C])]
-
-local notation "B" => BDeRhamPlus (𝒪[C]) p
-local notation "J" => RingHom.ker (fontaineThetaBDeRhamPlus (𝒪[C]) p)
-
-/-- The native plus carrier over a complete perfectoid field is complete for its
-Fontaine kernel. -/
-instance bDeRhamPlusIsAdicComplete : IsAdicComplete J B := by
-  obtain ⟨a, -, -, ha⟩ :=
-    Huber.IsRingOfIntegralElements.exists_isDistinguished_mem_nonZeroDivisors_ker_fontaineTheta
-      (p := p) (Huber.isRingOfIntegralElements_integer C)
-  apply bDeRhamPlus_isAdicComplete
-  rw [ker_fontaineThetaInvertP_eq_span _ _ ha]
-  exact Submodule.fg_span_singleton _
-
-end PerfectoidField
-
-end TauCeti
-
 namespace PreTilt
 
 open TauCeti
+
+section General
+
+variable {R : Type*} [CommRing R] {p : ℕ} [Fact p.Prime]
+  [Fact ¬IsUnit (p : R)] [IsAdicComplete (span {(p : R)}) R]
+  [IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p)]
+  (ε : PreTilt R p) (hε : ε.untilt = 1)
+
+local notation "B" => BDeRhamPlus R p
+local notation "J" => RingHom.ker (fontaineThetaBDeRhamPlus R p)
+local notation "μ" => Perfectoid.mu p ε
+
+/-- The de Rham logarithmic period `t = log[ε]`, in the native `BDeRhamPlus` carrier. -/
+def bDeRhamLogarithm : B :=
+  (J).adicLogOneAdd ⟨toBDeRhamPlus R p μ, by
+    simp only [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
+      PreTilt.fontaineTheta_mu_eq_zero ε hε, map_zero]⟩
+
+/-- The de Rham logarithm is evaluation of the formal series `log(1 + X)` at `[ε] - 1`. -/
+theorem bDeRhamLogarithm_def (hμ : toBDeRhamPlus R p μ ∈ J) :
+    bDeRhamLogarithm ε hε =
+      PowerSeries.adicEval₂Hom (algebraMap ℚ B) J hμ (PowerSeries.log ℚ) := by
+  exact Ideal.adicLogOneAdd_def _ _
+
+/-- The de Rham logarithm differs from the image of `[ε] - 1` by a unit factor. -/
+theorem associated_bDeRhamLogarithm_mu :
+    Associated (bDeRhamLogarithm ε hε) (toBDeRhamPlus R p μ) :=
+  (J).associated_adicLogOneAdd _
+
+/-- The de Rham logarithm lies in Fontaine's kernel. -/
+@[simp]
+theorem fontaineThetaBDeRhamPlus_bDeRhamLogarithm_eq_zero :
+    fontaineThetaBDeRhamPlus R p (bDeRhamLogarithm ε hε) = 0 :=
+  (J).adicLogOneAdd_mem _
+
+/-- To first order in the Fontaine kernel, the logarithmic period is `[ε] - 1`. -/
+theorem bDeRhamLogarithm_sub_mu_mem_sq :
+    bDeRhamLogarithm ε hε - toBDeRhamPlus R p μ ∈ J ^ 2 :=
+  (J).adicLogOneAdd_sub_mem_sq _
+
+end General
 
 section PerfectoidField
 
@@ -111,35 +94,20 @@ local notation "J" => RingHom.ker (fontaineThetaBDeRhamPlus (𝒪[C]) p)
 local notation "μ" => Perfectoid.mu p ε
 local notation "ξ" => Perfectoid.xi p ε
 
-/-- The de Rham logarithmic period `t = log[ε]`, in the native `BDeRhamPlus` carrier. -/
-def bDeRhamLogarithm : B :=
-  (J).adicLogOneAdd ⟨toBDeRhamPlus (𝒪[C]) p μ, by
-    simp only [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
-      PreTilt.fontaineTheta_mu_eq_zero ε (PreTilt.untilt_eq_one_of_isPrimitiveRoot ε hε), map_zero]⟩
-
-/-- The de Rham logarithm is evaluation of the formal series `log(1 + X)` at `[ε] - 1`. -/
-theorem bDeRhamLogarithm_def (hμ : toBDeRhamPlus (𝒪[C]) p μ ∈ J) :
-    bDeRhamLogarithm ε hε =
-      PowerSeries.adicEval₂Hom (algebraMap ℚ B) J hμ (PowerSeries.log ℚ) := by
-  exact Ideal.adicLogOneAdd_def _ _
-
-/-- The de Rham logarithm differs from the image of `[ε] - 1` by a unit factor. -/
-theorem associated_bDeRhamLogarithm_mu :
-    Associated (bDeRhamLogarithm ε hε) (toBDeRhamPlus (𝒪[C]) p μ) :=
-  (J).associated_adicLogOneAdd _
-
-/-- The de Rham logarithm lies in Fontaine's kernel. -/
-@[simp]
-theorem fontaineThetaBDeRhamPlus_bDeRhamLogarithm :
-    fontaineThetaBDeRhamPlus (𝒪[C]) p (bDeRhamLogarithm ε hε) = 0 :=
-  (J).adicLogOneAdd_mem _
-
-/-- To first order in the Fontaine kernel, the logarithmic period is `[ε] - 1`. -/
-theorem bDeRhamLogarithm_sub_mu_mem_sq :
-    bDeRhamLogarithm ε hε - toBDeRhamPlus (𝒪[C]) p μ ∈ J ^ 2 :=
-  (J).adicLogOneAdd_sub_mem_sq _
-
 variable [CharZero C] [IsAlgClosed C]
+
+local instance : IsDomain B :=
+  (bDeRhamPlus_isDiscreteValuationRing p C
+    (NormedField.valuation (K := C)).valuationSubring).choose
+
+local instance : IsDiscreteValuationRing B :=
+  (bDeRhamPlus_isDiscreteValuationRing p C
+    (NormedField.valuation (K := C)).valuationSubring).choose_spec
+
+-- Typeclass search does not identify the valuation subring with the norm's integer ring.
+local instance : IsLocalRing
+    (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
+  inferInstanceAs (IsLocalRing B)
 
 omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
 include hε in
@@ -147,10 +115,6 @@ include hε in
 theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu :
     IsUnit (toBDeRhamPlus (𝒪[C]) p
       ((_root_.WittVector.frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm μ)) := by
-  obtain ⟨hD, hV⟩ :=
-    bDeRhamPlus_isDiscreteValuationRing p C (NormedField.valuation (K := C)).valuationSubring
-  have : IsDomain B := hD
-  have : IsDiscreteValuationRing B := hV
   have hm : IsLocalRing.maximalIdeal B = J :=
     maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
   rw [← IsLocalRing.notMem_maximalIdeal, hm,
@@ -164,41 +128,38 @@ theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu :
 
 /-- The logarithmic period is associated to the cyclotomic Fontaine-kernel generator. -/
 theorem associated_bDeRhamLogarithm_xi :
-    Associated (bDeRhamLogarithm ε hε) (toBDeRhamPlus (𝒪[C]) p ξ) := by
-  apply (associated_bDeRhamLogarithm_mu ε hε).trans
+    Associated (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε))
+      (toBDeRhamPlus (𝒪[C]) p ξ) := by
+  apply (associated_bDeRhamLogarithm_mu ε (untilt_eq_one_of_isPrimitiveRoot ε hε)).trans
   rw [mu_eq_xi_mul_frobeniusEquiv_symm, map_mul]
   exact (associated_mul_unit_right _ _
     (isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu ε hε)).symm
 
 /-- The logarithmic period generates Fontaine's kernel on the native plus ring. -/
-theorem ker_fontaineThetaBDeRhamPlus_eq_span_logarithm :
-    J = span {bDeRhamLogarithm ε hε} := by
-  obtain ⟨hD, -⟩ :=
-    bDeRhamPlus_isDiscreteValuationRing p C (NormedField.valuation (K := C)).valuationSubring
-  have : IsDomain B := hD
+theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm :
+    J = span {bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)} := by
   rw [ker_fontaineThetaBDeRhamPlus_eq_span _ _ (PreTilt.ker_fontaineTheta_eq_span_xi ε hε)]
   exact span_singleton_eq_span_singleton.mpr (associated_bDeRhamLogarithm_xi ε hε).symm
 
 /-- The logarithmic period is a uniformizer of the native de Rham plus ring. -/
-theorem irreducible_bDeRhamLogarithm : Irreducible (bDeRhamLogarithm ε hε) := by
-  obtain ⟨hD, hV⟩ :=
-    bDeRhamPlus_isDiscreteValuationRing p C (NormedField.valuation (K := C)).valuationSubring
-  have : IsDomain B := hD
-  have : IsDiscreteValuationRing B := hV
+theorem irreducible_bDeRhamLogarithm :
+    Irreducible (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)) := by
   have hm : IsLocalRing.maximalIdeal B = J :=
     maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
-  have heq : IsLocalRing.maximalIdeal B = span {bDeRhamLogarithm ε hε} := by
+  have heq : IsLocalRing.maximalIdeal B =
+      span {bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)} := by
     rw [hm,
-      ker_fontaineThetaBDeRhamPlus_eq_span_logarithm ε hε]
+      ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm ε hε]
   exact (IsDiscreteValuationRing.irreducible_iff_uniformizer _).mpr heq
 
 /-- The de Rham logarithmic period is nonzero. -/
-theorem bDeRhamLogarithm_ne_zero : bDeRhamLogarithm ε hε ≠ 0 :=
+theorem bDeRhamLogarithm_ne_zero : bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε) ≠ 0 :=
   (irreducible_bDeRhamLogarithm ε hε).ne_zero
 
 /-- The logarithmic period becomes invertible in the native de Rham localization. -/
 theorem isUnit_algebraMap_bDeRhamLogarithm :
-    IsUnit (algebraMap B (BDeRham (𝒪[C]) p) (bDeRhamLogarithm ε hε)) := by
+    IsUnit (algebraMap B (BDeRham (𝒪[C]) p)
+      (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε))) := by
   have h := (associated_bDeRhamLogarithm_xi ε hε).map (algebraMap B (BDeRham (𝒪[C]) p))
   exact h.isUnit_iff.mpr (isUnit_algebraMap_toBDeRhamPlus _ _
     (PreTilt.ker_fontaineTheta_eq_span_xi ε hε))
