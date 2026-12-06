@@ -7,7 +7,8 @@ module
 
 public import Mathlib.Probability.Martingale.Convergence
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
-import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
+import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
@@ -58,7 +59,7 @@ namespace TauCeti
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℕ m₀}
   {V β ζ : ℕ → Ω → ℝ}
 
-/-! ### Partial products and `L¹` norms -/
+/-! ### Partial products -/
 
 /-- For a nonnegative `a`, the partial products `∏_{i<n} (1 + a i)` are at least `1`. -/
 private lemma one_le_prod_range_one_add {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a n) (n : ℕ) :
@@ -81,11 +82,6 @@ private lemma le_exp_tsum_mul_inv_prod_range_one_add {a : ℕ → ℝ} (ha0 : �
       (Real.exp_le_exp.2 (ha.sum_le_tsum _ fun i _ ↦ ha0 i))
   exact ((inv_mul_le_iff₀ hq).1 le_rfl).trans
     (mul_le_mul_of_nonneg_right hle (mul_nonneg (inv_nonneg.2 hq.le) hx))
-
-/-- The `L¹` seminorm of an integrable real function is the integral of its norm. -/
-private lemma eLpNorm_one_eq_ofReal_integral_norm {f : Ω → ℝ} (hf : Integrable f P) :
-    eLpNorm f 1 P = ENNReal.ofReal (∫ ω, ‖f ω‖ ∂P) := by
-  rw [eLpNorm_one_eq_lintegral_eNorm hf.1, ← ofReal_integral_norm_eq_lintegral_eNorm hf]
 
 /-! ### The case `a = 0` -/
 
@@ -185,7 +181,7 @@ private lemma ae_summable_and_tendsto_robbinsSiegmund_zero [IsFiniteMeasure P]
   have hbdd : ⨆ n, eLpNorm ((-W) n) 1 P < ∞ := by
     refine lt_of_le_of_lt (iSup_le fun n ↦ ?_)
       (ENNReal.ofReal_lt_top (r := ∫ ω, V 0 ω ∂P + 2 * ∑' i, ∫ ω, β i ω ∂P))
-    rw [Pi.neg_apply, eLpNorm_neg, eLpNorm_one_eq_ofReal_integral_norm (hsup.integrable n)]
+    rw [Pi.neg_apply, eLpNorm_neg, (hsup.integrable n).eLpNorm_one_eq_ofReal_integral_norm]
     exact ENNReal.ofReal_le_ofReal (hL1 n)
   filter_upwards [hsup.neg.exists_ae_tendsto_of_bdd hbdd] with ω hω hβω
   obtain ⟨c, hc⟩ := hω
@@ -284,14 +280,7 @@ theorem robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : StronglyAdapted ℱ
   have hB := (robbinsSiegmund_rescaled hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 hβs hrec).1
   set B := ∫ ω, V 0 ω ∂P + ∑' i, ∫ ω, β i ω ∂P
   refine ⟨?_, ⟨Real.exp (∑' i, a i) * B, ?_⟩, ?_⟩
-  · have hβn : ∑' n, eLpNorm (β n) 1 P ≠ ∞ := by
-      have h : ∀ n, eLpNorm (β n) 1 P = ENNReal.ofReal (∫ ω, β n ω ∂P) := fun n ↦ by
-        rw [eLpNorm_one_eq_ofReal_integral_norm (hβi n)]
-        simp_rw [Real.norm_of_nonneg (hβ0 n _)]
-      simp_rw [h, ← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ integral_nonneg (hβ0 n)) hβs]
-      exact ENNReal.ofReal_ne_top
-    filter_upwards [summable_norm_of_tsum_eLpNorm_ne_top le_rfl hβn] with ω h
-    exact h.of_norm
+  · exact ae_summable_of_summable_integral (fun n ↦ .of_forall (hβ0 n)) hβi hβs
   · rintro _ ⟨n, rfl⟩
     have h : (∏ i ∈ range n, (1 + a i))⁻¹ * ∫ ω, V n ω ∂P ≤ B := by
       rw [← integral_const_mul]
@@ -316,7 +305,7 @@ theorem ae_tendsto_of_robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : Stron
     ∀ᵐ ω ∂P, ∃ l, Tendsto (V · ω) atTop (𝓝 l) := by
   obtain ⟨p, hp⟩ : ∃ p, Tendsto (fun n ↦ ∏ i ∈ range n, (1 + a i)) atTop (𝓝 p) :=
     ⟨_, (Real.multipliable_one_add_of_summable ha).tendsto_prod_tprod_nat⟩
-  filter_upwards [(robbinsSiegmund_integrable hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 ha hβs hrec).1,
+  filter_upwards [ae_summable_of_summable_integral (fun n ↦ .of_forall (hβ0 n)) hβi hβs,
     (robbinsSiegmund_rescaled hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 hβs hrec).2] with ω hβω h
   obtain ⟨l, hl⟩ := (h hβω).2
   refine ⟨p * l, (hp.mul hl).congr fun n ↦ ?_⟩
@@ -332,7 +321,7 @@ theorem ae_summable_of_robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : Stro
     (hβs : Summable fun n ↦ ∫ ω, β n ω ∂P)
     (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n ω - ζ n ω) :
     ∀ᵐ ω ∂P, Summable (ζ · ω) := by
-  filter_upwards [(robbinsSiegmund_integrable hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 ha hβs hrec).1,
+  filter_upwards [ae_summable_of_summable_integral (fun n ↦ .of_forall (hβ0 n)) hβi hβs,
     (robbinsSiegmund_rescaled hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 hβs hrec).2] with ω hβω h
   exact ((h hβω).1.mul_left (Real.exp (∑' i, a i))).of_nonneg_of_le (hζ0 · ω) fun n ↦
     le_exp_tsum_mul_inv_prod_range_one_add ha0 ha _ (hζ0 n ω)
