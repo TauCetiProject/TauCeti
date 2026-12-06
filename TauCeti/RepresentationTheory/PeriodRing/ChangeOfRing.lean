@@ -7,7 +7,6 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
-public import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.TensorProduct.Tower
 
 /-!
@@ -166,7 +165,7 @@ def periodInvariantsMapBaseChange (hφE : ∀ e : E, φ (algebraMap E B e) = alg
     E' ⊗[E] ρ.periodInvariants B E →ₗ[E'] ρ.periodInvariants B' E' :=
   LinearMap.liftBaseChange E'
     { toFun := periodInvariantsMap ρ φ hφ (algebraMap E E')
-        (φ.algebraMap_apply_eq_of_isScalarTower hφE)
+        (fun e ↦ (hφE e).trans (IsScalarTower.algebraMap_apply E E' B' e))
       map_add' := fun _ _ ↦ map_add _ _ _
       map_smul' := fun e x ↦ by
         simp only [RingHom.id_apply, map_smulₛₗ, algebraMap_smul] }
@@ -178,7 +177,7 @@ theorem periodInvariantsMapBaseChange_tmul (hφE : ∀ e : E, φ (algebraMap E B
     (e' : E') (x : ρ.periodInvariants B E) :
     periodInvariantsMapBaseChange ρ φ hφ E E' hφE (e' ⊗ₜ x) =
       e' • periodInvariantsMap ρ φ hφ (algebraMap E E')
-        (φ.algebraMap_apply_eq_of_isScalarTower hφE) x :=
+        (fun e ↦ (hφE e).trans (IsScalarTower.algebraMap_apply E E' B' e)) x :=
   LinearMap.liftBaseChange_tmul _ _ _ _
 end BaseChange
 section BaseChangeRegular

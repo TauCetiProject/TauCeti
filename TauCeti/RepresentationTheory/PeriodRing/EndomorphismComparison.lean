@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
+import TauCeti.Algebra.Algebra.Hom
 import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 /-!
@@ -17,8 +18,8 @@ Given two period rings `B₀, B` linked by `G`-equivariant `F`-algebra maps in b
 Frobenius):
 * Surjectivity of `periodComparison` transfers both ways with no finiteness, continuity, or
   injectivity of `φ`; for regular `B₀`, bijectivity for `B₀` equals surjectivity for `B`.
-* When `E₀` is a field, `ι` is `E₀`-linear, `ψ`/`φ` is injective and `σ`-semilinear over
-  `σ : E₀ ≃+* E₀`, and `ρ.periodInvariants B₀ E₀` is finite-dimensional over `E₀`,
+* When `E₀` is a field, `ι` is injective and `E₀`-linear, `ψ`/`φ` is injective and `σ`-semilinear
+  over `σ : E₀ ≃+* E₀`, and `ρ.periodInvariants B₀ E₀` is finite-dimensional over `E₀`,
   `periodInvariantsMap` is bijective and yields `periodInvariantsEquivOfRangeSubset`.
 
 ## Provenance

@@ -62,7 +62,8 @@ scalar `a ≠ 1` only when `n ≠ 0`.
   finite-dimensional simple algebra, such as a division algebra, to an algebra of the same finrank
   is bijective, hence an algebra equivalence. It is the algebra analogue of Mathlib's
   `LinearMap.linearEquivOfInjective`, with injectivity supplied by the simple source.
-* `AlgHom.range_comp_left_of_injective`, `AlgHom.range_comp_left_eq_of_adjoin_eq_top` and
+* `AlgHom.range_comp_left_of_injective`, `AlgHom.exists_comp_eq_of_range_subset`,
+  `AlgHom.range_comp_left_eq_of_adjoin_eq_top` and
   `AlgHom.range_comp_right_of_surjective`: ranges of composition maps on algebra homomorphisms,
   characterized by lifting values and by vanishing on a kernel.
 * `AlgHom.range_comp_left_eq_fixedPoints`: when the image of an injective coefficient map is the
@@ -257,15 +258,6 @@ theorem AlgHom.exists_comp_eq_of_range_subset {G : Type*} [SMul G A] [SMul G R] 
     (AlgHom.range_comp_left_of_injective ψ hψ_inj).ge fun a ↦ hrange ⟨a, rfl⟩
   have hψχ (a : A) : ψ (χ a) = φ a := DFunLike.congr_fun hχ a
   exact ⟨χ, hψχ, fun g a ↦ hψ_inj (by rw [← hψ, hψχ, hψχ, hφ])⟩
-
-/-- If `φ : R →ₐ[k] S` intertwines `algebraMap E R` and `algebraMap E S` and `IsScalarTower E E' S`,
-then `φ` sends `algebraMap E R e` to `algebraMap E' S (algebraMap E E' e)`. -/
-theorem AlgHom.algebraMap_apply_eq_of_isScalarTower {E E' : Type*} [CommSemiring E]
-    [CommSemiring E'] [Algebra E E'] [Algebra E R] [Algebra E' S] [Algebra E S]
-    [IsScalarTower E E' S] (φ : R →ₐ[k] S)
-    (hφE : ∀ e : E, φ (algebraMap E R e) = algebraMap E S e) (e : E) :
-    φ (algebraMap E R e) = algebraMap E' S (algebraMap E E' e) := by
-  rw [← IsScalarTower.algebraMap_apply E E' S, hφE]
 
 /-- Lifting through an injective coefficient map can be tested on any algebra generating family. -/
 theorem AlgHom.range_comp_left_eq_of_adjoin_eq_top (ψ : R →ₐ[k] S)

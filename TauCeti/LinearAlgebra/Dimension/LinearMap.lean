@@ -19,6 +19,9 @@ import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
   `f : M →ₗ[R] N` into a finite-rank module `N` (`Module.rank R N < Cardinal.aleph0`) whose range
   has full rank (`Module.rank R (LinearMap.range f) = Module.rank R N`) has torsion cokernel, i.e.,
   every `n : N` has a nonzero `R`-multiple in `LinearMap.range f`.
+* `LinearMap.bijective_of_injective_of_injectiveₛ`: over a division ring `K`, an injective linear
+  map `f : M →ₗ[K] N` from a finite-dimensional module `M` is bijective whenever there is an
+  injective `σ`-semilinear map `g : N →ₛₗ[σ.toRingHom] M` for a ring automorphism `σ : K ≃+* K`.
 -/
 
 public section
