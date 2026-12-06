@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Symbol.ChartCompression
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.SeeleyParametrix
-public import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
+public import TauCeti.Geometry.Manifold.DifferentialOperator.ChartCompression.Section.Complexification
 public import TauCeti.Geometry.Manifold.DifferentialOperator.Complexification.Section
 import TauCeti.Analysis.Pseudodifferential.HomogeneousSymbol.LowerBound
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -65,7 +65,8 @@ of the closed negative real axis, so the parametrix is defined and its remainder
 order `-N` uniformly in all `z = -t`, `t ≥ 0`, `t = 0` included: the path of Balakrishnan's
 integral for the negative powers.
 
-**On `M`** (`TauCeti.exists_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add`).
+**On `M`**, by
+`exists_complexifyLinearMap_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add`.
 The spectral parameter is complex, so `P - z` acts on the sections of the complexification
 `ℂ ⊗ V`, through the complexification of `P` (`ContMDiffSection.complexifyLinearMap`). A section
 `u` of `ℂ ⊗ V` is read in the chart and the frame as the Schwartz function
@@ -80,12 +81,12 @@ through `θ` of `ψ · Op(Bₙ(z)) (φ · t(u ∘ e⁻¹))`,
 
 `P g - z g = (φ ∘ e) u + (the pullback through θ of Op(T(z)) (ψ · t(u ∘ e⁻¹)))`,
 
-where `(φ ∘ e) u` is the pullback through `θ` of the reading of `u`
-(`OpenPartialHomeomorph.sectionComplexCutoffPullback_pushforwardSchwartz_apply`).
+where `(φ ∘ e) u` is the pullback through `θ` of the reading of `u`, by
+`OpenPartialHomeomorph.sectionComplexCutoffPullback_sectionComplexCutoffPushforwardSchwartz_apply`.
 
-**On a compact manifold**
-(`TauCeti.exists_sum_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add`). For
-finitely many charts `eᵢ`, frames `tᵢ` and cutoffs `φᵢ` whose readings `φᵢ ∘ eᵢ` add up to `1`,
+**On a compact manifold**, by
+`exists_complexifyLinearMap_sum_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq`.
+For finitely many charts `eᵢ`, frames `tᵢ` and cutoffs `φᵢ` whose readings `φᵢ ∘ eᵢ` add up to `1`,
 the readings of `u` pulled back and summed give back `u`
 (`TauCeti.sum_sectionComplexCutoffPullback_sectionComplexCutoffPushforwardSchwartz`), so the sum of
 the local parametrices `gᵢ` is a right parametrix of `P - z`:
@@ -96,22 +97,16 @@ with remainder symbols `Tᵢ(z)` of order `-N` bounded uniformly in `z` on a nei
 closed negative real axis. The extension of these operators to the Sobolev scale of the bundle is
 not treated here.
 
-## Main definitions
-
-* `OpenPartialHomeomorph.sectionComplexCutoffPushforwardSchwartz`: a section of `ℂ ⊗ V` read in a
-  chart and a frame, as a Schwartz function with values in `ℂ^ι`.
-* `OpenPartialHomeomorph.sectionComplexCutoffPullback`: a function with values in `ℂ^ι` on a chart
-  pulled back to a section of `ℂ ⊗ V`.
-
 ## Main results
 
 * `TauCeti.exists_sectionChartCompression_expansionRightParametrix_sub_smul_eq_add`:
   Seeley's resolvent parametrix of `P - z`, read in a chart and a frame, with remainder symbols
   bounded uniformly in `z` on a neighbourhood of the closed negative real axis, `z = 0` included.
-* `TauCeti.exists_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add`: the same
-  parametrix pulled back to the sections of `ℂ ⊗ V` on `M`.
-* `TauCeti.exists_sum_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add`:
-  Seeley's resolvent parametrix of `P - z` on the sections of `ℂ ⊗ V` over a compact manifold.
+* The same parametrix pulled back to the sections of `ℂ ⊗ V` on `M`, in the namespace `TauCeti`:
+  `exists_complexifyLinearMap_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add`
+* Seeley's resolvent parametrix of `P - z` on the sections of `ℂ ⊗ V` over a compact manifold, in
+  the namespace `TauCeti`:
+  `exists_complexifyLinearMap_sum_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq`
 
 ## References
 
@@ -320,187 +315,54 @@ theorem exists_sectionChartCompression_expansionRightParametrix_sub_smul_eq_add
   rw [ClassicalSymbol.quantizeSchwartzValue_ofDifferentialOperatorMatrix_eq_sum,
     hT z hz u f w hf hw x]
 
-/-! ### Real sections with given frame coefficients in a chart -/
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- At a point of the chart source, the real section with frame coefficients `θ g_j` along `b` reads
-in the frame as `θ(e x) • ∑ⱼ g_j(e x) • b j`. -/
-private theorem continuousLinearMapAt_sum_sectionCutoffPullback
-    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯)
-    {x : M} (hx : x ∈ e.source) :
-    t.continuousLinearMapAt ℝ x ((∑ j, e.sectionCutoffPullback he t ht θ (b j) (g j)) x) =
-      ∑ j, (θ (e x) * g j (e x)) • b j := by
-  simp only [ContMDiffSection.coe_sum, Finset.sum_apply, map_sum,
-    e.sectionCutoffPullback_apply_of_mem he t ht _ _ _ hx,
-    t.continuousLinearMapAt_symmL (ht hx)]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- At a point of the chart source, the coefficient along `b i` of the real section with frame
-coefficients `θ g_j` along `b` is `θ(e x) g_i(e x)`. -/
-private theorem repr_continuousLinearMapAt_sum_sectionCutoffPullback
-    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    (g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯)
-    {x : M} (hx : x ∈ e.source) (i : ι) :
-    b.repr (t.continuousLinearMapAt ℝ x ((∑ j, e.sectionCutoffPullback he t ht θ (b j) (g j)) x))
-      i =
-      θ (e x) * g i (e x) := by
-  rw [continuousLinearMapAt_sum_sectionCutoffPullback he t ht b θ g hx, b.repr_sum_self]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- Off the compact set `e⁻¹(supp ψ)`, the real section with frame coefficients `θ g_j` vanishes
-near every point, if every `g_j` vanishes off the support of `ψ`. -/
-private theorem eventually_sum_sectionCutoffPullback_eq_zero
-    {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯}
-    (hg : ∀ j, ∀ y ∉ tsupport ψ, g j y = 0) {x : M} (hx : x ∉ e.symm '' tsupport ψ) :
-    ∀ᶠ x' in 𝓝 x, (∑ j, e.sectionCutoffPullback he t ht θ (b j) (g j)) x' = 0 := by
-  have hK : IsClosed (e.symm '' tsupport ψ) :=
-    (ψ.hasCompactSupport.isCompact.image_of_continuousOn
-      (e.continuousOn_symm.mono ψ.tsupport_subset)).isClosed
-  filter_upwards [hK.isOpen_compl.mem_nhds hx] with x' hx'
-  by_cases hx's : x' ∈ e.source
-  · have hy : e x' ∉ tsupport ψ := fun hy ↦ hx' ⟨e x', hy, e.left_inv hx's⟩
-    simp [ContMDiffSection.coe_sum, e.sectionCutoffPullback_apply_of_mem he t ht _ _ _ hx's,
-      hg _ _ hy]
-  · simp [ContMDiffSection.coe_sum, e.sectionCutoffPullback_apply_of_notMem he t ht _ _ _ hx's]
+/-! ### The chart identity read in real sections of `V` -/
 
 /-- The smooth functions on `ℝⁿ` with values in `ℂ^ι`. -/
 local notation "𝒞ℂ" =>
   C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; 𝓘(ℝ, ι → ℂ), ι → ℂ⟯
 
-/-- The smooth real function `y ↦ ℓ (h y j)` for a real-linear functional `ℓ` on `ℂ`, such as the
-real or the imaginary part, as a real-linear map in the smooth function `h : ℝⁿ → ℂ^ι`. -/
-private def componentMap (ℓ : ℂ →L[ℝ] ℝ) (j : ι) :
-    𝒞ℂ →ₗ[ℝ] C^∞⟮𝓘(ℝ, CoordinateSpace n), CoordinateSpace n; ℝ⟯ where
-  toFun h := ⟨fun y ↦ ℓ (h y j), (ℓ.contDiff.comp
-    ((ContinuousLinearMap.proj (R := ℝ) (φ := fun _ : ι ↦ ℂ) j).contDiff.comp
-      (contMDiff_iff_contDiff.1 h.contMDiff))).contMDiff⟩
-  map_add' g h := by
-    ext y
-    -- The anonymous constructor elaborates to a bare subtype, so `ContMDiffMap.coe_add` cannot
-    -- rewrite it; `change` unfolds the coercions to pointwise values.
-    change ℓ ((g + h) y j) = ℓ (g y j) + ℓ (h y j)
-    simp
-  map_smul' c h := by
-    ext y
-    change ℓ ((c • h) y j) = c * ℓ (h y j)
-    simp only [ContMDiffMap.coe_smul, Pi.smul_apply, map_smul, smul_eq_mul]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [DecidableEq ι] in
-private theorem componentMap_apply (ℓ : ℂ →L[ℝ] ℝ) (j : ι) (h : 𝒞ℂ) (y : CoordinateSpace n) :
-    componentMap ℓ j h y = ℓ (h y j) :=
-  (rfl)
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-include he ht in
-/-- The real section of `V` with frame coefficients `θ(e x) ℓ(h(e x))` along `b` on the chart
-source, vanishing elsewhere, as a real-linear map in the smooth function `h : ℝⁿ → ℂ^ι`, for a
-real-linear functional `ℓ` on `ℂ` such as the real or the imaginary part. -/
-private def framePullback (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : ℂ →L[ℝ] ℝ) :
-    𝒞ℂ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯ :=
-  ∑ j, e.sectionCutoffPullback he t ht θ (b j) ∘ₗ componentMap ℓ j
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-private theorem framePullback_apply (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : ℂ →L[ℝ] ℝ)
-    (h : 𝒞ℂ) :
-    framePullback he t ht b θ ℓ h =
-      ∑ j, e.sectionCutoffPullback he t ht θ (b j) (componentMap ℓ j h) := by
-  simp [framePullback]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- At a point of the chart source, the coefficient along `b i` of `framePullback θ ℓ h` is
-`θ(e x) ℓ(h(e x)ᵢ)`. -/
-private theorem repr_framePullback (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : ℂ →L[ℝ] ℝ)
-    (h : 𝒞ℂ) {x : M} (hx : x ∈ e.source) (i : ι) :
-    b.repr (t.continuousLinearMapAt ℝ x (framePullback he t ht b θ ℓ h x)) i =
-      θ (e x) * ℓ (h (e x) i) := by
-  rw [framePullback_apply, repr_continuousLinearMapAt_sum_sectionCutoffPullback he t ht b θ _ hx,
-    componentMap_apply]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-private theorem framePullback_apply_of_notMem (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    (ℓ : ℂ →L[ℝ] ℝ) (h : 𝒞ℂ) {x : M} (hx : x ∉ e.source) : framePullback he t ht b θ ℓ h x = 0 := by
-  simp [framePullback_apply, ContMDiffSection.coe_sum,
-    e.sectionCutoffPullback_apply_of_notMem he t ht _ _ _ hx]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- Off the compact set `e⁻¹(supp ψ)`, `framePullback θ ℓ h` vanishes near every point, if `h`
-vanishes off the support of `ψ`. -/
-private theorem eventually_framePullback_eq_zero {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : ℂ →L[ℝ] ℝ) {h : 𝒞ℂ}
-    (hh : ∀ y ∉ tsupport ψ, h y = 0) {x : M} (hx : x ∉ e.symm '' tsupport ψ) :
-    ∀ᶠ x' in 𝓝 x, framePullback he t ht b θ ℓ h x' = 0 := by
-  rw [framePullback_apply]
-  exact eventually_sum_sectionCutoffPullback_eq_zero he t ht b θ
-    (fun j y hy ↦ by simp [componentMap_apply, hh y hy]) hx
-
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
 /-- The chart identity read through `P`: the image under `ℓ` of the `i`-th component of
 `Op(p) w` at `y`, for the matrix symbol `p` of the compressions of `P` by `θ`, is `θ(y)` times the
-coefficient along `b i` of `P (framePullback θ ℓ w)` at `e⁻¹ y`. -/
-private theorem map_quantizeSchwartzValue_eq_framePullback (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
-    (ℓ : ℂ →L[ℝ] ℝ) (w : 𝓢(CoordinateSpace n, ι → ℂ)) (y : CoordinateSpace n) (i : ι) :
+coefficient along `b i` of `P (sectionFrameCutoffPullback θ ℓ w)` at `e⁻¹ y`. -/
+private theorem map_quantizeSchwartzValue_eq_sectionFrameCutoffPullback
+    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : ℂ →L[ℝ] ℝ) (w : 𝓢(CoordinateSpace n, ι → ℂ))
+    (y : CoordinateSpace n) (i : ι) :
     ℓ (quantizeSchwartzValue (𝔭 θ).toSymbol.coefficient w y i) =
       θ y * b.coord i (t.continuousLinearMapAt ℝ (e.symm y) (P.val
-        (framePullback he t ht b θ ℓ (ContMDiffMap.ofContDiff w (w.smooth ⊤))) (e.symm y))) := by
-  have hsum : (∑ j, e.sectionCutoffPullback he t ht θ (b j)
-      ⟨fun y ↦ ℓ (w y j), (ℓ.contDiff.comp ((ContinuousLinearMap.proj (R := ℝ)
-        (φ := fun _ : ι ↦ ℂ) j).contDiff.comp (w.smooth ⊤))).contMDiff⟩) =
-      framePullback he t ht b θ ℓ (ContMDiffMap.ofContDiff w (w.smooth ⊤)) := by
-    rw [framePullback_apply]
-    refine Finset.sum_congr rfl fun j _ ↦ congrArg _ (ContMDiffMap.ext fun y ↦ ?_)
-    rw [componentMap_apply]
-    simp only [ContMDiffMap.coe_ofContDiff]
-    rfl
+        (e.sectionFrameCutoffPullback he t ht b θ ℓ (ContMDiffMap.ofContDiff w (w.smooth ⊤)))
+          (e.symm y))) := by
   have h :=
     ClassicalSymbol.map_quantizeSchwartzValue_ofDifferentialOperatorMatrix_sectionChartCompression
     he θ θ t ht t ht P (fun i ↦ LinearMap.toContinuousLinearMap (b.coord i)) b ℓ w y i
-  rw [hsum] at h
-  simpa only [LinearMap.coe_toContinuousLinearMap'] using h
+  simp only [LinearMap.coe_toContinuousLinearMap'] at h
+  refine h.trans (congrArg (fun s ↦ θ y * b.coord i (t.continuousLinearMapAt ℝ (e.symm y)
+    (P.val s (e.symm y)))) ?_)
+  -- The component functions `y ↦ ℓ (w y j)` of the chart identity are the post-compositions of
+  -- `w` with `ℓ ∘ proj j` in `sectionFrameCutoffPullback`.
+  rw [e.sectionFrameCutoffPullback_apply]
+  refine Finset.sum_congr rfl fun j _ ↦ congrArg _ (ContMDiffMap.ext fun y ↦ ?_)
+  rw [ContMDiffMap.compLeftLinearMap_apply, ContMDiffMap.coe_ofContDiff,
+    ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply]
+  -- The anonymous constructor of the chart identity elaborates to a bare subtype, whose coercion
+  -- `ContMDiffMap.coeFn_mk` evaluates up to unfolding the coercion instance.
+  exact congrFun (ContMDiffMap.coeFn_mk _ _) y
 
 omit [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- Off `e⁻¹(supp ψ)`, `framePullback θ ℓ w` and its image under `P` vanish, if `w` is supported
-in the support of `ψ`, since differential operators are local. -/
-private theorem apply_framePullback_eq_zero {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+/-- Off `e⁻¹(supp ψ)`, `sectionFrameCutoffPullback θ ℓ w` and its image under `P` vanish, if `w` is
+supported in the support of `ψ`, since differential operators are local. -/
+private theorem apply_sectionFrameCutoffPullback_eq_zero {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
     (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : ℂ →L[ℝ] ℝ) {w : 𝓢(CoordinateSpace n, ι → ℂ)}
     (hwψ : tsupport w ⊆ tsupport ψ) {x : M} (hx : x ∉ e.symm '' tsupport ψ) :
-    P.val (framePullback he t ht b θ ℓ (ContMDiffMap.ofContDiff w (w.smooth ⊤))) x = 0 ∧
-      framePullback he t ht b θ ℓ (ContMDiffMap.ofContDiff w (w.smooth ⊤)) x = 0 := by
-  have h := eventually_framePullback_eq_zero he t ht b θ ℓ (ψ := ψ)
+    P.val (e.sectionFrameCutoffPullback he t ht b θ ℓ (ContMDiffMap.ofContDiff w (w.smooth ⊤))) x =
+        0 ∧
+      e.sectionFrameCutoffPullback he t ht b θ ℓ (ContMDiffMap.ofContDiff w (w.smooth ⊤)) x =
+        0 := by
+  have h := e.eventually_sectionFrameCutoffPullback_apply_eq_zero he t ht b θ ℓ (ψ := ψ)
     (h := ContMDiffMap.ofContDiff w (w.smooth ⊤)) (fun y hy ↦ by
       simpa [ContMDiffMap.coe_ofContDiff] using
         image_eq_zero_of_notMem_tsupport fun h' ↦ hy (hwψ h')) hx
   exact ⟨differentialOperators_section_apply_eq_zero_of_eventuallyEq P.property h, h.self_of_nhds⟩
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- **Real sections determined by their coefficients on `e⁻¹(supp ψ)`.** If `θ = 1` on the support
-of `ψ` and `h` vanishes at the points of the chart source off `e⁻¹(supp ψ)`, then a real section of
-`V` vanishing off `e⁻¹(supp ψ)`, with coefficients `ℓ(h(y)ᵢ)` along `b i` at `e⁻¹ y` for
-`y ∈ supp ψ`, is `framePullback θ ℓ h`. -/
-private theorem eq_framePullback {ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
-    (hθψ : ∀ x ∈ tsupport ψ, θ x = 1) (ℓ : ℂ →L[ℝ] ℝ) {h : 𝒞ℂ}
-    {S : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); F, V⟯}
-    (hS : ∀ y ∈ tsupport ψ, ∀ i,
-      b.repr (t.continuousLinearMapAt ℝ (e.symm y) (S (e.symm y))) i = ℓ (h y i))
-    (hS0 : ∀ x ∉ e.symm '' tsupport ψ, S x = 0)
-    (hh : ∀ x ∈ e.source, x ∉ e.symm '' tsupport ψ → h (e x) = 0) :
-    S = framePullback he t ht b θ ℓ h := by
-  ext x
-  by_cases hxK : x ∈ e.symm '' tsupport ψ
-  · obtain ⟨y, hy, rfl⟩ := hxK
-    have hx : e.symm y ∈ e.source := e.map_target (ψ.tsupport_subset hy)
-    refine (t.symmL_continuousLinearMapAt (R := ℝ) (ht hx) _).symm.trans
-      ((congrArg _ (b.ext_elem fun i ↦ ?_)).trans (t.symmL_continuousLinearMapAt (ht hx) _))
-    rw [hS y hy i, repr_framePullback he t ht b θ ℓ h hx, e.right_inv (ψ.tsupport_subset hy),
-      hθψ y hy, one_mul]
-  · rw [hS0 x hxK]
-    by_cases hx : x ∈ e.source
-    · have h0 : t.continuousLinearMapAt ℝ x (framePullback he t ht b θ ℓ h x) = 0 :=
-        b.ext_elem fun i ↦ by rw [repr_framePullback he t ht b θ ℓ h hx, hh x hx hxK]; simp
-      rw [← t.symmL_continuousLinearMapAt (R := ℝ) (ht hx) (framePullback he t ht b θ ℓ h x), h0,
-        map_zero]
-    · exact (framePullback_apply_of_notMem he t ht b θ ℓ h hx).symm
 
 /-- Off `e⁻¹(supp ψ)`, a local identity `Op(p) w - z w = h` in the chart, with `w` supported in
 the support of `ψ`, forces `h = 0`: there `w = 0`, and `Op(p) w = 0` since `P` is local. -/
@@ -511,14 +373,15 @@ private theorem apply_eq_zero_of_quantizeSchwartzValue_sub_smul_eq
     (hx : x ∈ e.source) (hxK : x ∉ e.symm '' tsupport ψ) : h (e x) = 0 := by
   have hy : e x ∉ tsupport ψ := fun hy ↦ hxK ⟨e x, hy, e.left_inv hx⟩
   rw [← hloc, image_eq_zero_of_notMem_tsupport fun h' ↦ hy (hwψ h'), smul_zero, sub_zero]
-  funext i
-  refine Complex.ext ?_ ?_
-  · rw [← Complex.reCLM_apply, map_quantizeSchwartzValue_eq_framePullback, e.left_inv hx,
-      (apply_framePullback_eq_zero he t ht b (P := P) θ _ hwψ hxK).1]
+  -- Every real functional on `ℂ`, in particular the real and the imaginary part, kills the
+  -- components of `Op(p) w` at `e x`.
+  have hℓ (ℓ : ℂ →L[ℝ] ℝ) (i : ι) :
+      ℓ (quantizeSchwartzValue (𝔭 θ).toSymbol.coefficient w (e x) i) = 0 := by
+    rw [map_quantizeSchwartzValue_eq_sectionFrameCutoffPullback, e.left_inv hx,
+      (apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ ℓ hwψ hxK).1]
     simp
-  · rw [← Complex.imCLM_apply, map_quantizeSchwartzValue_eq_framePullback, e.left_inv hx,
-      (apply_framePullback_eq_zero he t ht b (P := P) θ _ hwψ hxK).1]
-    simp
+  exact funext fun i ↦ Complex.ext (by simpa using hℓ Complex.reCLM i)
+    (by simpa using hℓ Complex.imCLM i)
 
 /-! ### Pulling functions on a chart back to sections of `ℂ ⊗ V` -/
 
@@ -532,146 +395,27 @@ variable [∀ x, TopologicalSpace (ℂ ⊗[ℝ] V x)]
 /-- The smooth sections of the complexification `ℂ ⊗ V`. -/
 local notation "Γℂ" => Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-include he ht in
-/-- **Pulling a function on a chart back to a section of `ℂ ⊗ V`.** For a cutoff `θ` with compact
-support in the target of the chart `e`, a frame `t` of `V` over the chart source and a basis `b` of
-the model fibre, the smooth section of the complexification `ℂ ⊗ V` whose real and imaginary parts
-have the coefficients `θ(e x) Re h(e x)` and `θ(e x) Im h(e x)` in the frame along `b`, on the chart
-source, and which vanishes elsewhere, as a real-linear map in the smooth function `h : ℝⁿ → ℂ^ι`.
-It is the bundle form of `OpenPartialHomeomorph.complexCutoffPullback`. -/
-def _root_.OpenPartialHomeomorph.sectionComplexCutoffPullback
-    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) : 𝒞ℂ →ₗ[ℝ] Γℂ :=
-  ContMDiffSection.oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V ∘ₗ
-      framePullback he t ht b θ Complex.reCLM +
-    ContMDiffSection.ITmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V ∘ₗ
-      framePullback he t ht b θ Complex.imCLM
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-private theorem sectionComplexCutoffPullback_eq (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (h : 𝒞ℂ) :
-    e.sectionComplexCutoffPullback he t ht b θ h =
-      ContMDiffSection.oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V
-          (framePullback he t ht b θ Complex.reCLM h) +
-        ContMDiffSection.ITmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V
-          (framePullback he t ht b θ Complex.imCLM h) :=
-  (rfl)
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- The real part of the pullback of `h` is the real section with frame coefficients `θ Re h`. -/
-private theorem realPartLinearMap_sectionComplexCutoffPullback
-    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (h : 𝒞ℂ) :
-    ContMDiffSection.realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V
-        (e.sectionComplexCutoffPullback he t ht b θ h) =
-      framePullback he t ht b θ Complex.reCLM h := by
-  simp [sectionComplexCutoffPullback_eq]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- The imaginary part of the pullback of `h` is the real section with frame coefficients
-`θ Im h`. -/
-private theorem imaginaryPartLinearMap_sectionComplexCutoffPullback
-    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (h : 𝒞ℂ) :
-    ContMDiffSection.imaginaryPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V
-        (e.sectionComplexCutoffPullback he t ht b θ h) =
-      framePullback he t ht b θ Complex.imCLM h := by
-  simp [sectionComplexCutoffPullback_eq]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- On the chart source, the real part of the pullback of `h` through `θ` has the frame
-coefficients `θ(e x) Re h(e x)` along `b`. -/
-theorem _root_.OpenPartialHomeomorph.realPart_sectionComplexCutoffPullback_apply_of_mem
-    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (h : 𝒞ℂ) {x : M} (hx : x ∈ e.source) :
-    realPart (V x) (e.sectionComplexCutoffPullback he t ht b θ h x) =
-      t.symmL ℝ x (∑ j, (θ (e x) * (h (e x) j).re) • b j) := by
-  rw [← ContMDiffSection.realPartLinearMap_apply, realPartLinearMap_sectionComplexCutoffPullback,
-    framePullback_apply]
-  simp [ContMDiffSection.coe_sum, e.sectionCutoffPullback_apply_of_mem he t ht _ _ _ hx,
-    componentMap_apply]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- On the chart source, the imaginary part of the pullback of `h` through `θ` has the frame
-coefficients `θ(e x) Im h(e x)` along `b`. -/
-theorem _root_.OpenPartialHomeomorph.imaginaryPart_sectionComplexCutoffPullback_apply_of_mem
-    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (h : 𝒞ℂ) {x : M} (hx : x ∈ e.source) :
-    imaginaryPart (V x) (e.sectionComplexCutoffPullback he t ht b θ h x) =
-      t.symmL ℝ x (∑ j, (θ (e x) * (h (e x) j).im) • b j) := by
-  rw [← ContMDiffSection.imaginaryPartLinearMap_apply,
-    imaginaryPartLinearMap_sectionComplexCutoffPullback, framePullback_apply]
-  simp [ContMDiffSection.coe_sum, e.sectionCutoffPullback_apply_of_mem he t ht _ _ _ hx,
-    componentMap_apply]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
-/-- Off the chart source, the pullback of `h` through `θ` vanishes. -/
-theorem _root_.OpenPartialHomeomorph.sectionComplexCutoffPullback_apply_of_notMem
-    (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (h : 𝒞ℂ) {x : M} (hx : x ∉ e.source) :
-    e.sectionComplexCutoffPullback he t ht b θ h x = 0 := by
-  simp [sectionComplexCutoffPullback_eq, framePullback_apply_of_notMem he t ht b θ _ h hx]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] in
-include he ht in
-/-- **Reading a section of `ℂ ⊗ V` in a chart and a frame.** For a cutoff `φ` with compact support
-in the target of the chart `e`, a frame `t` of `V` over the chart source and a basis `b` of the
-model fibre, the Schwartz function on `ℝⁿ` with values in `ℂ^ι` whose `j`-th component at `y` is
-`φ(y) (b_j*(t(Re u(e⁻¹ y))) + i b_j*(t(Im u(e⁻¹ y))))`, as a real-linear map in the section `u` of
-`ℂ ⊗ V`. It is the bundle form of `OpenPartialHomeomorph.cutoffPushforwardSchwartz`. -/
-def _root_.OpenPartialHomeomorph.sectionComplexCutoffPushforwardSchwartz
-    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) : Γℂ →ₗ[ℝ] 𝓢(CoordinateSpace n, ι → ℂ) where
-  toFun u := HasCompactSupport.toSchwartzMap
-    (f := fun y j ↦
-      (e.sectionCutoffPushforward he t ht φ (LinearMap.toContinuousLinearMap (b.coord j))
-        (ContMDiffSection.realPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V u) y : ℂ) +
-      Complex.I *
-        (e.sectionCutoffPushforward he t ht φ (LinearMap.toContinuousLinearMap (b.coord j))
-          (ContMDiffSection.imaginaryPartLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V u) y : ℂ))
-    (φ.hasCompactSupport.mono' fun y hy ↦ subset_tsupport _ fun hφ ↦
-      hy (funext fun j ↦ by simp [hφ]))
-    (contDiff_pi.2 fun j ↦
-      (Complex.ofRealCLM.contDiff.comp (contMDiff_iff_contDiff.1 (ContMDiffMap.contMDiff _))).add
-        (contDiff_const.mul
-          (Complex.ofRealCLM.contDiff.comp (contMDiff_iff_contDiff.1 (ContMDiffMap.contMDiff _)))))
-  map_add' u v := by
-    ext y j
-    simp only [HasCompactSupport.toSchwartzMap_toFun, map_add, ContMDiffMap.coe_add, Pi.add_apply,
-      Complex.ofReal_add, add_apply]
-    ring
-  map_smul' c u := by
-    ext y j
-    simp only [HasCompactSupport.toSchwartzMap_toFun, map_smul, ContMDiffMap.coe_smul,
-      Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul, smul_apply, RingHom.id_apply,
-      Complex.real_smul]
-    ring
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [T2Space M] [DecidableEq ι] in
-@[simp]
-theorem _root_.OpenPartialHomeomorph.sectionComplexCutoffPushforwardSchwartz_apply
-    (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (u : Γℂ) (y : CoordinateSpace n) (j : ι) :
-    e.sectionComplexCutoffPushforwardSchwartz he t ht b φ u y j =
-      ((φ y * b.coord j (t.continuousLinearMapAt ℝ (e.symm y)
-          (realPart (V (e.symm y)) (u (e.symm y)))) : ℝ) : ℂ) +
-        Complex.I * ((φ y * b.coord j (t.continuousLinearMapAt ℝ (e.symm y)
-          (imaginaryPart (V (e.symm y)) (u (e.symm y)))) : ℝ) : ℂ) := by
-  simp [OpenPartialHomeomorph.sectionComplexCutoffPushforwardSchwartz]
-
 omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℝ F] [DecidableEq ι] in
 open ContMDiffSection in
-/-- `P - z` on the pullback of `h`, through the real sections `framePullback θ Re h` and
-`framePullback θ Im h` of its real and imaginary parts. -/
+/-- `P - z` on the pullback of `h`, through the real sections `sectionFrameCutoffPullback θ Re h`
+and `sectionFrameCutoffPullback θ Im h` of its real and imaginary parts. -/
 private theorem complexifyLinearMap_sub_smul_sectionComplexCutoffPullback
     (θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (z : ℂ) (h : 𝒞ℂ) :
     complexifyLinearMap P.val (e.sectionComplexCutoffPullback he t ht b θ h) -
         z • e.sectionComplexCutoffPullback he t ht b θ h =
       oneTmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V
-          (P.val (framePullback he t ht b θ Complex.reCLM h) -
-            (z.re • framePullback he t ht b θ Complex.reCLM h -
-              z.im • framePullback he t ht b θ Complex.imCLM h)) +
+          (P.val (e.sectionFrameCutoffPullback he t ht b θ Complex.reCLM h) -
+            (z.re • e.sectionFrameCutoffPullback he t ht b θ Complex.reCLM h -
+              z.im • e.sectionFrameCutoffPullback he t ht b θ Complex.imCLM h)) +
         ITmulLinearMap 𝓘(ℝ, CoordinateSpace n) F ∞ V
-          (P.val (framePullback he t ht b θ Complex.imCLM h) -
-            (z.re • framePullback he t ht b θ Complex.imCLM h +
-              z.im • framePullback he t ht b θ Complex.reCLM h)) := by
+          (P.val (e.sectionFrameCutoffPullback he t ht b θ Complex.imCLM h) -
+            (z.re • e.sectionFrameCutoffPullback he t ht b θ Complex.imCLM h +
+              z.im • e.sectionFrameCutoffPullback he t ht b θ Complex.reCLM h)) := by
   ext x
   refine complexification_ext ?_ ?_
-  · simp [sectionComplexCutoffPullback_eq, complexifyLinearMap_apply, sub_eq_add_neg]
+  · simp [e.sectionComplexCutoffPullback_apply, complexifyLinearMap_apply, sub_eq_add_neg]
   · rw [add_comm (z.re • _)]
-    simp [sectionComplexCutoffPullback_eq, complexifyLinearMap_apply]
+    simp [e.sectionComplexCutoffPullback_apply, complexifyLinearMap_apply]
 
 /-- **A local identity in a chart, pulled back to `ℂ ⊗ V`.** Let `w` be a Schwartz function with
 values in `ℂ^ι` supported in the support of `ψ`, with `θ = 1` on the support of `ψ`, and suppose
@@ -690,83 +434,44 @@ private theorem complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq
     (x := x) hx hxK
   -- On `e⁻¹(supp ψ)`, where `θ = 1`, the coefficients of both sides are those of `hloc`.
   have hcoef (y : CoordinateSpace n) (hy : y ∈ tsupport ψ) (i : ι) (ℓ : ℂ →L[ℝ] ℝ) :
-      b.repr (t.continuousLinearMapAt ℝ (e.symm y) (P.val (framePullback he t ht b θ ℓ
-          (ContMDiffMap.ofContDiff w (w.smooth ⊤))) (e.symm y))) i =
+      b.repr (t.continuousLinearMapAt ℝ (e.symm y) (P.val (e.sectionFrameCutoffPullback he t ht b
+          θ ℓ (ContMDiffMap.ofContDiff w (w.smooth ⊤))) (e.symm y))) i =
         ℓ (h y i) + ℓ (z * w y i) ∧
-      ∀ ℓ' : ℂ →L[ℝ] ℝ, b.repr (t.continuousLinearMapAt ℝ (e.symm y) (framePullback he t ht b θ ℓ'
-          (ContMDiffMap.ofContDiff w (w.smooth ⊤)) (e.symm y))) i = ℓ' (w y i) := by
+      ∀ ℓ' : ℂ →L[ℝ] ℝ, b.repr (t.continuousLinearMapAt ℝ (e.symm y)
+          (e.sectionFrameCutoffPullback he t ht b θ ℓ' (ContMDiffMap.ofContDiff w (w.smooth ⊤))
+            (e.symm y))) i = ℓ' (w y i) := by
     have hx : e.symm y ∈ e.source := e.map_target (ψ.tsupport_subset hy)
     refine ⟨?_, fun ℓ' ↦ ?_⟩
-    · have hA := map_quantizeSchwartzValue_eq_framePullback he t ht b (P := P) θ ℓ w y i
+    · have hA :=
+        map_quantizeSchwartzValue_eq_sectionFrameCutoffPullback he t ht b (P := P) θ ℓ w y i
       rw [hθψ y hy, one_mul, Module.Basis.coord_apply] at hA
       rw [← hA, ← hloc y, Pi.sub_apply, Pi.smul_apply, smul_eq_mul, map_sub]
       ring
-    · rw [repr_framePullback he t ht b θ ℓ' _ hx, e.right_inv (ψ.tsupport_subset hy), hθψ y hy,
-        one_mul, ContMDiffMap.coe_ofContDiff]
-  rw [complexifyLinearMap_sub_smul_sectionComplexCutoffPullback, sectionComplexCutoffPullback_eq]
+    · rw [e.repr_continuousLinearMapAt_sectionFrameCutoffPullback_apply he t ht b θ ℓ' _ hx,
+        e.right_inv (ψ.tsupport_subset hy), hθψ y hy, one_mul, ContMDiffMap.coe_ofContDiff]
+  rw [complexifyLinearMap_sub_smul_sectionComplexCutoffPullback,
+    e.sectionComplexCutoffPullback_apply]
   congr 2
-  · refine eq_framePullback he t ht b hθψ Complex.reCLM (fun y hy i ↦ ?_) (fun x hxK ↦ ?_) hh
+  · refine e.eq_sectionFrameCutoffPullback he t ht b hθψ Complex.reCLM (fun y hy i ↦ ?_)
+      (fun x hxK ↦ ?_) hh
     · simp only [ContMDiffSection.coe_sub, ContMDiffSection.coe_smul, Pi.sub_apply, Pi.smul_apply,
         map_sub, map_smul, Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul,
         (hcoef y hy i _).1, (hcoef y hy i Complex.reCLM).2, Complex.reCLM_apply,
         Complex.imCLM_apply, Complex.mul_re]
       ring
-    · simp [(apply_framePullback_eq_zero he t ht b (P := P) θ Complex.reCLM hwψ hxK).1,
-        (apply_framePullback_eq_zero he t ht b (P := P) θ Complex.reCLM hwψ hxK).2,
-        (apply_framePullback_eq_zero he t ht b (P := P) θ Complex.imCLM hwψ hxK).2]
-  · refine eq_framePullback he t ht b hθψ Complex.imCLM (fun y hy i ↦ ?_) (fun x hxK ↦ ?_) hh
+    · simp [(apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.reCLM hwψ hxK).1,
+        (apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.reCLM hwψ hxK).2,
+        (apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.imCLM hwψ hxK).2]
+  · refine e.eq_sectionFrameCutoffPullback he t ht b hθψ Complex.imCLM (fun y hy i ↦ ?_)
+      (fun x hxK ↦ ?_) hh
     · simp only [ContMDiffSection.coe_sub, ContMDiffSection.coe_add, ContMDiffSection.coe_smul,
         Pi.sub_apply, Pi.add_apply, Pi.smul_apply, map_sub, map_add, map_smul, Finsupp.sub_apply,
         Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, (hcoef y hy i _).1,
         (hcoef y hy i Complex.reCLM).2, Complex.reCLM_apply, Complex.imCLM_apply, Complex.mul_im]
       ring
-    · simp [(apply_framePullback_eq_zero he t ht b (P := P) θ Complex.imCLM hwψ hxK).1,
-        (apply_framePullback_eq_zero he t ht b (P := P) θ Complex.reCLM hwψ hxK).2,
-        (apply_framePullback_eq_zero he t ht b (P := P) θ Complex.imCLM hwψ hxK).2]
-
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [DecidableEq ι] in
-/-- **Pulling back the reading of a section.** If `θ = 1` on the support of `φ`, pulling back
-through `θ` the reading `φ · t(u ∘ e⁻¹)` of a section `u` of `ℂ ⊗ V` in the chart and the frame
-gives `(φ ∘ e) u`, where `φ ∘ e` is extended by `0` off the chart source. -/
-theorem _root_.OpenPartialHomeomorph.sectionComplexCutoffPullback_pushforwardSchwartz_apply
-    {φ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hθφ : ∀ x ∈ tsupport φ, θ x = 1) (u : Γℂ) (x : M) :
-    e.sectionComplexCutoffPullback he t ht b θ
-        (ContMDiffMap.ofContDiff (e.sectionComplexCutoffPushforwardSchwartz he t ht b φ u)
-          ((e.sectionComplexCutoffPushforwardSchwartz he t ht b φ u).smooth ⊤)) x =
-      e.cutoffPullback he φ 1 x • u x := by
-  by_cases hx : x ∈ e.source
-  · have hθ : θ (e x) * φ (e x) = φ (e x) := by
-      by_cases hφ : φ (e x) = 0
-      · simp [hφ]
-      · rw [hθφ _ (subset_tsupport _ hφ), one_mul]
-    refine complexification_ext ?_ ?_
-    · rw [← ContMDiffSection.realPartLinearMap_apply,
-        realPartLinearMap_sectionComplexCutoffPullback, map_smul]
-      refine (t.symmL_continuousLinearMapAt (R := ℝ) (ht hx) _).symm.trans
-        ((congrArg _ (b.ext_elem fun i ↦ ?_)).trans (t.symmL_continuousLinearMapAt (ht hx) _))
-      rw [repr_framePullback he t ht b θ _ _ hx]
-      simp only [ContMDiffMap.coe_ofContDiff,
-        OpenPartialHomeomorph.sectionComplexCutoffPushforwardSchwartz_apply]
-      rw [e.left_inv hx]
-      simp [e.cutoffPullback_apply_of_mem he _ _ hx, ← mul_assoc, hθ, Module.Basis.coord_apply]
-    · rw [← ContMDiffSection.imaginaryPartLinearMap_apply,
-        imaginaryPartLinearMap_sectionComplexCutoffPullback, map_smul]
-      refine (t.symmL_continuousLinearMapAt (R := ℝ) (ht hx) _).symm.trans
-        ((congrArg _ (b.ext_elem fun i ↦ ?_)).trans (t.symmL_continuousLinearMapAt (ht hx) _))
-      rw [repr_framePullback he t ht b θ _ _ hx]
-      simp only [ContMDiffMap.coe_ofContDiff,
-        OpenPartialHomeomorph.sectionComplexCutoffPushforwardSchwartz_apply]
-      rw [e.left_inv hx]
-      simp [e.cutoffPullback_apply_of_mem he _ _ hx, ← mul_assoc, hθ, Module.Basis.coord_apply]
-  · refine complexification_ext ?_ ?_
-    · rw [← ContMDiffSection.realPartLinearMap_apply,
-        realPartLinearMap_sectionComplexCutoffPullback,
-        framePullback_apply_of_notMem he t ht b θ _ _ hx]
-      simp [e.cutoffPullback_apply_of_notMem he _ _ hx]
-    · rw [← ContMDiffSection.imaginaryPartLinearMap_apply,
-        imaginaryPartLinearMap_sectionComplexCutoffPullback,
-        framePullback_apply_of_notMem he t ht b θ _ _ hx]
-      simp [e.cutoffPullback_apply_of_notMem he _ _ hx]
+    · simp [(apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.imCLM hwψ hxK).1,
+        (apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.reCLM hwψ hxK).2,
+        (apply_sectionFrameCutoffPullback_eq_zero he t ht b (P := P) θ Complex.imCLM hwψ hxK).2]
 
 open ParameterSymbol in
 /-- **Seeley's resolvent parametrix of `P - z` on a vector bundle, in a chart, on `M`.** Let `P` be
@@ -784,11 +489,12 @@ in the chart target with `ψ = 1` near the support of `φ` and `θ = 1` on the s
 `P g - z g = (φ ∘ e) u + (the pullback through θ of Op(T(z)) (ψ · t(u ∘ e⁻¹)))`,
 
 where `Bₙ(z)` is the sum of the first `N` terms of Seeley's parametrix of `P' - z` and `(φ ∘ e) u`
-is written as the pullback through `θ` of the reading `φ · t(u ∘ e⁻¹)`
-(`OpenPartialHomeomorph.sectionComplexCutoffPullback_pushforwardSchwartz_apply`).
+is written as the pullback through `θ` of the reading `φ · t(u ∘ e⁻¹)`, by
+`OpenPartialHomeomorph.sectionComplexCutoffPullback_sectionComplexCutoffPushforwardSchwartz_apply`.
 This is the bundle form of
 `TauCeti.exists_complexifyLinearMap_expansionRightParametrix_sub_smul_eq_add`. -/
-theorem exists_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add
+theorem
+    exists_complexifyLinearMap_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add
     {φ ψ θ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hφψ : ∀ᶠ x in 𝓝ˢ (tsupport φ), ψ x = 1)
     (hθψ : ∀ x ∈ tsupport ψ, θ x = 1)
     (hP : ∀ y ∈ e.source, ∀ ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ, ζ ≠ 0 →
@@ -870,27 +576,6 @@ theorem exists_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq
   exact complexifyLinearMap_sectionComplexCutoffPullback_sub_smul_eq he t ht b hθψ hwψ
     fun x ↦ by simp [hloc x, ContMDiffMap.coe_ofContDiff]
 
-omit [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [DecidableEq ι] in
-/-- **The readings of a section, pulled back and summed over a partition.** Let `φᵢ` be cutoffs in
-charts `eᵢ`, over whose sources `V` has frames `tᵢ`, such that the readings `φᵢ ∘ eᵢ` on `M` add up
-to `1`, and `θᵢ = 1` on the support of `φᵢ`. Then pulling back through `θᵢ` the readings
-`φᵢ · tᵢ(u ∘ eᵢ⁻¹)` of a section `u` of `ℂ ⊗ V` and summing over `i` gives back `u`. -/
-theorem sum_sectionComplexCutoffPullback_sectionComplexCutoffPushforwardSchwartz {κ : Type*}
-    [Fintype κ] {e : κ → OpenPartialHomeomorph M (CoordinateSpace n)}
-    (he : ∀ i, e i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
-    (t : κ → Trivialization F (π F V)) [∀ i, MemTrivializationAtlas (t i)]
-    (ht : ∀ i, (e i).source ⊆ (t i).baseSet) {φ θ : ∀ i, 𝓓(⟨(e i).target, (e i).open_target⟩, ℝ)}
-    (hφ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (φ i) 1 x = 1)
-    (hθφ : ∀ i, ∀ x ∈ tsupport (φ i), θ i x = 1) (u : Γℂ) :
-    ∑ i, (e i).sectionComplexCutoffPullback (he i) (t i) (ht i) b (θ i)
-        (ContMDiffMap.ofContDiff ((e i).sectionComplexCutoffPushforwardSchwartz (he i) (t i) (ht i)
-          b (φ i) u) (((e i).sectionComplexCutoffPushforwardSchwartz (he i) (t i) (ht i) b (φ i)
-            u).smooth ⊤)) = u := by
-  ext x
-  simp [ContMDiffSection.coe_sum,
-    OpenPartialHomeomorph.sectionComplexCutoffPullback_pushforwardSchwartz_apply
-      _ _ _ _ (hθφ _), ← Finset.sum_smul, hφ x]
-
 open ParameterSymbol in
 /-- **Seeley's resolvent parametrix of `P - z` on a vector bundle over a compact manifold.** Let
 `P` be a real differential operator of order at most `2` on the smooth sections of `V` whose
@@ -915,7 +600,8 @@ order `-N` vanishing outside the support of `ψᵢ`, whose seminorms are bounded
 For `r₀ > 0` the set `Λ` can be a neighbourhood of the closed negative real axis, `z = 0`
 included, the path of Balakrishnan's integral for the negative powers. This is the bundle form of
 `TauCeti.exists_complexifyLinearMap_sum_expansionRightParametrix_sub_smul_eq_add`. -/
-theorem exists_sum_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add
+theorem
+    exists_complexifyLinearMap_sum_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq
     (hP : ∀ (y : M) (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
       ∃ q : ℝ, q < 0 ∧ sectionPrincipalSymbol 𝓘(ℝ, CoordinateSpace n)
         BoundarylessManifold.isInteriorPoint P ζ = q • LinearMap.id)
@@ -967,7 +653,7 @@ theorem exists_sum_sectionComplexCutoffPullback_expansionRightParametrix_sub_smu
                 ((e i).sectionComplexCutoffPushforwardSchwartz (he i) (t i) (ht i) b (ψ i) u))
                 (Symbol.contDiff_quantizeSchwartzValue _ _)) := by
   choose μ hμ k' s' v' b' hb' hk' q hq hpq heq hR using fun i ↦
-    exists_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add
+    exists_complexifyLinearMap_sectionComplexCutoffPullback_expansionRightParametrix_sub_smul_eq_add
       (he i) (t i) (ht i) b (hφψ i) (hθψ i) (fun y _ ↦ hP y) hN
   -- A common lower bound `μ₀ = (1 + ∑ᵢ μᵢ⁻¹)⁻¹` of the constants of the charts.
   have hsum : 0 ≤ ∑ i, (μ i)⁻¹ := Finset.sum_nonneg fun i _ ↦ (inv_pos.2 (hμ i)).le
