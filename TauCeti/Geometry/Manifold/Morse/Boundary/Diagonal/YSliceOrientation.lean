@@ -81,7 +81,9 @@ The comparison map depends continuously on the point of the Y-slice
 locally constant along the Y-slice
 (`TauCeti.IsAdaptedPseudoGradient.eventually_morseYSliceOrientation_eq_iff`). This is what makes the
 pointwise orientations an orientation of the arcs of the one-dimensional Y-slices, whose oriented
-ends the integral Leibniz rule of the cup product needs; those ends are not treated here.
+ends the integral Leibniz rule of the cup product needs. Near those ends the orientation is
+computed in `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.RootBroken` and
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.LeafBroken`.
 
 ## Main definitions
 
@@ -102,6 +104,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
+* `finrank_ker_of_surjective_prod`: a surjection `Vp → Vq × Vr` has a kernel of dimension
+  `ind p - ind q - ind r`.
 * `finrank_ker_morseYComparison_add`, `finrank_ker_morseYComparison`: where it is onto, the kernel
   of the comparison map has dimension `ind p - ind q - ind r`.
 * `shortExact_morseYSliceOrientation`, `morseYSliceOrientation_eq_iff`: the orientation is the
@@ -253,6 +257,21 @@ end IsMorseSmaleTriple
 
 end Comparison
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **The dimension of the kernel of a surjection onto the leaf directions.** A surjective linear
+map `G : Vp → Vq × Vr`, such as the comparison map at a point of the Y-slice or its limit near a
+broken Y-flow line, has a kernel of dimension `k` when `ind p = k + (ind q + ind r)`. -/
+theorem finrank_ker_of_surjective_prod {k : ℕ}
+    {G : ({i // φp.weight i < 0} → ℝ) →L[ℝ]
+      ({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ)} (hG : Surjective G)
+    (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
+      k + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r)) :
+    Module.finrank ℝ (LinearMap.ker G.toLinearMap) = k := by
+  have h := LinearMap.finrank_range_add_finrank_ker G.toLinearMap
+  rw [LinearMap.range_eq_top.2 hG, finrank_top, φq.finrank_negativeWeight_fun_prod φr,
+    φp.finrank_negativeWeight_fun] at h
+  omega
+
 /-- **The dimension of the kernel of the comparison map.** Where the comparison map is onto, as at
 every point of the Y-slice for a Morse–Smale triple
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmaleTriple.surjective_morseYComparison`), its kernel, the
@@ -275,9 +294,8 @@ theorem finrank_ker_morseYComparison {y : M} {k : ℕ}
     (hC : Surjective (hX₀.morseYComparison hX₁ hX₂ φp φq φr y))
     (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
       k + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r)) :
-    Module.finrank ℝ (LinearMap.ker (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap) = k := by
-  have := finrank_ker_morseYComparison_add hC
-  omega
+    Module.finrank ℝ (LinearMap.ker (hX₀.morseYComparison hX₁ hX₂ φp φq φr y).toLinearMap) = k :=
+  finrank_ker_of_surjective_prod hC hk
 
 /-! ### Rigid Y-slices -/
 
