@@ -115,7 +115,7 @@ noncomputable def natSuccWeightEquiv (w : ℕ) :
 
 end TauCeti
 
-/-- A successor-weight-one exponent has precisely the first creation variable. -/
+/-- A finitely supported function of successor-weight one equals `Finsupp.single 0 1`. -/
 theorem Finsupp.eq_single_zero_of_weight_succ_eq_one {d : ℕ →₀ ℕ}
     (hd : Finsupp.weight Nat.succ d = 1) : d = Finsupp.single 0 1 := by
   classical
