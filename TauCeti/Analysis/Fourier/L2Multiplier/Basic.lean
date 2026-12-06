@@ -228,7 +228,8 @@ theorem exists_fourierMultiplierCLM_eq {m : Lp ℂ ∞ (volume : Measure E)} {ψ
     by_cases hξ : ξ ∈ U
     · have hψξ : ψ ξ ≠ 0 :=
         norm_pos_iff.1 (hκ.trans (by simpa only [U, Set.mem_ofPred_eq] using hξ))
-      rw [show m' ξ = (ψ ξ)⁻¹ from Set.indicator_of_mem hξ _, mul_inv_cancel₀ hψξ, one_smul]
+      simp only [m', Set.indicator_of_mem hξ]
+      rw [mul_inv_cancel₀ hψξ, one_smul]
     · rw [h₄ hξ, smul_zero]
   exact (fourierTransformₗᵢ E F).injective hF
 

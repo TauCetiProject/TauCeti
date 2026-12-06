@@ -201,7 +201,7 @@ private theorem mem_knappCap {e ζ : E} (he : ‖e‖ = 1) {ρ η δ : ℝ} (hδ
   have hmax : max 1 |δ| = 1 := max_eq_left (by rwa [abs_of_pos hδ])
   have hsub : ζ - ρ • e =
       (ℝ ∙ e)ᗮ.normalDilation δ ((ℝ ∙ e)ᗮ.normalDilation δ⁻¹ ζ - ρ • e) := by
-    rw [map_sub, map_smul, Submodule.normalDilation_orthogonal_span_singleton_apply_self he,
+    rw [map_sub, map_smul, Submodule.normalDilation_orthogonal_span_singleton_apply_self,
       Submodule.normalDilation_normalDilation_inv _ hδ.ne']
   rw [mem_ball_iff_norm, hsub]
   calc _ ≤ max 1 |δ| * ‖(ℝ ∙ e)ᗮ.normalDilation δ⁻¹ ζ - ρ • e‖ :=

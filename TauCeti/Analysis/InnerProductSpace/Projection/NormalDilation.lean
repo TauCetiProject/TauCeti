@@ -347,11 +347,12 @@ theorem norm_normalDilation_orthogonal_span_singleton_apply_sq (he : ‖e‖ = 1
     normalDilation_orthogonal_span_singleton_apply he, add_sub_cancel_left, norm_smul, mul_pow,
     Real.norm_eq_abs, sq_abs]
 
-/-- The normal dilation across a unit vector `e` fixes `e`. -/
-theorem normalDilation_orthogonal_span_singleton_apply_self (he : ‖e‖ = 1) (t : ℝ) :
+/-- The normal dilation across a vector `e` fixes `e`. -/
+theorem normalDilation_orthogonal_span_singleton_apply_self (t : ℝ) :
     (ℝ ∙ e)ᗮ.normalDilation t e = e := by
-  rw [normalDilation_orthogonal_span_singleton_apply he, real_inner_self_eq_norm_sq, he, one_pow,
-    one_smul, sub_self, smul_zero, add_zero]
+  have h := (ℝ ∙ e)ᗮ.normalDilation_add_of_mem_orthogonal
+    (le_orthogonal_orthogonal _ (mem_span_singleton_self e)) (zero_mem _) t
+  rwa [add_zero, smul_zero, add_zero] at h
 
 /-- The norm of a vector dilated across a unit vector `e` and then translated along `e`, by
 Pythagoras: `‖normalDilation (ℝ ∙ e)ᗮ t x + b e‖² = (⟪e, x⟫ + b)² + t² ‖x - ⟪e, x⟫ e‖²`. -/
@@ -361,10 +362,11 @@ theorem norm_normalDilation_orthogonal_span_singleton_apply_add_smul_sq (he : �
       (⟪e, x⟫ + b) ^ 2 + t ^ 2 * ‖x - ⟪e, x⟫ • e‖ ^ 2 := by
   -- The dilation fixes `e`, so `A x + b e = A (x + b e)`.
   have hadd : (ℝ ∙ e)ᗮ.normalDilation t x + b • e = (ℝ ∙ e)ᗮ.normalDilation t (x + b • e) := by
-    rw [map_add, map_smul, normalDilation_orthogonal_span_singleton_apply_self he]
+    rw [map_add, map_smul, normalDilation_orthogonal_span_singleton_apply_self]
+  -- Translating along `e` leaves the component orthogonal to `e` unchanged.
+  have hsub : x + b • e - (⟪e, x⟫ + b) • e = x - ⟪e, x⟫ • e := by module
   rw [hadd, norm_normalDilation_orthogonal_span_singleton_apply_sq he, inner_add_right,
-    real_inner_smul_right, real_inner_self_eq_norm_sq, he, one_pow, mul_one,
-    show x + b • e - (⟪e, x⟫ + b) • e = x - ⟪e, x⟫ • e by module]
+    real_inner_smul_right, real_inner_self_eq_norm_sq, he, one_pow, mul_one, hsub]
 
 /-- A point `x` whose image under the normal dilation by `t` across a unit vector `e` lies in the
 ball `B(-b e, c)` has `|⟪e, x⟫ + b| < c` and `|t| ‖x - ⟪e, x⟫ e‖ < c`. -/
