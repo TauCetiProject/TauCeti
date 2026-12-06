@@ -168,7 +168,7 @@ frequency `⟪v, ξ⟫` by at most `1 / 16`, so one of the two exponentials in `
 phase with the transport and the symbol is at least `1 / (8π ‖ξ‖)`. -/
 private theorem inv_le_norm_dualSymbol {v ξ : E} (hv : ‖v‖ = 1) (hτ : 4 ≤ ⟪v, ξ⟫)
     (hη : ‖ξ - ⟪v, ξ⟫ • v‖ ^ 2 ≤ ⟪v, ξ⟫ / 8) : (8 * π * ‖ξ‖)⁻¹ ≤ ‖dualSymbol v ξ‖ := by
-  have hnorm := inner_sq_add_norm_sub_sq_eq ξ hv
+  have hnorm := inner_sq_add_norm_sub_sq_eq_norm_sq ξ hv
   rw [real_inner_comm v ξ] at hnorm
   set τ := ⟪v, ξ⟫ with hτdef
   have hξτ : τ ≤ ‖ξ‖ := by simpa [hv] using real_inner_le_norm v ξ
@@ -286,7 +286,7 @@ private theorem le_enorm_dualSymbol_sq {v ξ : E} (hv : ‖v‖ = 1) {l : ℝ} (
     ENNReal.ofReal ((24 * π * l)⁻¹ ^ 2) ≤ ‖dualSymbol v ξ‖ₑ ^ 2 := by
   obtain ⟨h1, h2, h3⟩ := hξ
   have hA := inv_le_norm_dualSymbol hv (hl.trans h1) h3
-  have hnorm := inner_sq_add_norm_sub_sq_eq ξ hv
+  have hnorm := inner_sq_add_norm_sub_sq_eq_norm_sq ξ hv
   rw [real_inner_comm v ξ] at hnorm
   have hξl : ‖ξ‖ ≤ 3 * l := by nlinarith [norm_nonneg ξ]
   have hξ0 : 0 < ‖ξ‖ := by

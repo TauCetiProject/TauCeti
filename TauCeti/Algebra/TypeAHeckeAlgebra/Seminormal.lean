@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.Pi
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Content
 public import TauCeti.Algebra.TypeAHeckeAlgebra.JucysMurphy.Finite
 public import TauCeti.Combinatorics.Young.StandardTableau.Content
+public import TauCeti.GroupTheory.Perm.Parabolic
 import TauCeti.LinearAlgebra.ExtendByZero
 
 /-!
@@ -55,6 +56,9 @@ modules is not treated.
 * `TauCeti.TypeAHeckeAlgebra.seminormalRep_T_single_of_abs_ne_one` and
   `TauCeti.TypeAHeckeAlgebra.seminormalRep_T_single_of_abs_eq_one`: the action of a generator on
   a basis vector.
+* `TauCeti.TypeAHeckeAlgebra.seminormalRep_T_single_of_mem_levelParabolicSet_rowIndex` and
+  `TauCeti.TypeAHeckeAlgebra.seminormalRep_T_single_of_mem_levelParabolicSet_colIndex`: the
+  eigenvalues `q` and `-q⁻¹` when `i` and `i + 1` share a row or a column.
 * `TauCeti.TypeAHeckeAlgebra.seminormalRep_additiveJucysMurphy_single`: the basis vectors are
   eigenvectors of the additive Jucys–Murphy elements, with eigenvalues `[content]_Q`.
 * `TauCeti.TypeAHeckeAlgebra.seminormalRep_jucysMurphy_single`: the basis vectors are
@@ -671,6 +675,28 @@ theorem seminormalRep_T_single_of_abs_eq_one (i : Fin (μ.card - 1)) (U : Standa
       subst hVU
       rw [StandardYoungTableau.toTableau_swap, axialDistance_relabel_swap, abs_neg] at h
       exact h' h
+
+/-- If the labels `i` and `i + 1` lie in the same row of a standard tableau `U`, then `T_i` acts
+on the vector of `U` in the seminormal representation by the eigenvalue `q`. -/
+theorem seminormalRep_T_single_of_mem_levelParabolicSet_rowIndex (U : StandardYoungTableau μ)
+    {i : Fin (μ.card - 1)} (hi : i ∈ levelParabolicSet (rowIndex U.toTableau)) :
+    seminormalRep q μ hμ (T q i) (Pi.single U 1) = (q : K) • Pi.single U 1 := by
+  have h : axialDistance U.toTableau i (by omega) = 1 :=
+    (U.axialDistance_eq_one_iff i (by omega)).mpr (mem_levelParabolicSet_iff_mk.mp hi)
+  rw [seminormalRep_T_single_of_abs_eq_one _ _ (by rw [h, abs_one]), h, seminormalDiag_one,
+    Units.val_inv_eq_inv_val]
+  congr 1
+  field_simp
+
+/-- If the labels `i` and `i + 1` lie in the same column of a standard tableau `U`, then `T_i`
+acts on the vector of `U` in the seminormal representation by the eigenvalue `-q⁻¹`. -/
+theorem seminormalRep_T_single_of_mem_levelParabolicSet_colIndex (U : StandardYoungTableau μ)
+    {i : Fin (μ.card - 1)} (hi : i ∈ levelParabolicSet (colIndex U.toTableau)) :
+    seminormalRep q μ hμ (T q i) (Pi.single U 1) = (-(↑q⁻¹ : K)) • Pi.single U 1 := by
+  have h : axialDistance U.toTableau i (by omega) = -1 :=
+    (U.axialDistance_eq_neg_one_iff i (by omega)).mpr (mem_levelParabolicSet_iff_mk.mp hi)
+  rw [seminormalRep_T_single_of_abs_eq_one _ _ (by rw [h, abs_neg, abs_one]), h,
+    seminormalDiag_neg_one (pow_ne_zero 2 q.ne_zero), mul_neg_one]
 
 /-- The additive Jucys–Murphy elements act on extensions by zero of tableau functions by the
 content multiplications; the induction behind `seminormalRep_additiveJucysMurphy_apply`. -/

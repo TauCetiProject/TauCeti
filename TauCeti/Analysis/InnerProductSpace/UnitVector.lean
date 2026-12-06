@@ -23,7 +23,7 @@ coefficients.
 
 Over `ℝ`, splitting `d` into its component `⟪d, e⟫ e` along a vector `e` of norm at most `1` and
 the remainder `d - ⟪d, e⟫ e` does not increase length: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²`, with
-equality when `e` is a unit vector.
+equality, by Pythagoras, when `e` is a unit vector.
 
 ## Main results
 
@@ -32,8 +32,8 @@ equality when `e` is a unit vector.
   `⟪ξ, x⟫ ≥ 0`, the chord `‖x - ξ‖` is at most `√2` times the sine `‖x - ⟪ξ, x⟫ ξ‖`.
 * `TauCeti.real_inner_inv_norm_smul_self`: `⟪‖x‖⁻¹ • x, x⟫ = ‖x‖`.
 * `TauCeti.norm_eq_iSup_real_inner`: `‖x‖ = ⨆ ‖f‖ ≤ 1, ⟪f, x⟫`.
+* `TauCeti.inner_sq_add_norm_sub_sq_eq_norm_sq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.inner_sq_add_norm_sub_sq_le`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² ≤ ‖d‖²` for `‖e‖ ≤ 1`.
-* `TauCeti.inner_sq_add_norm_sub_sq_eq`: `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²` for `‖e‖ = 1`.
 * `TauCeti.norm_sub_inner_smul_le`: in particular `‖d - ⟪d, e⟫ e‖ ≤ ‖d‖` for `‖e‖ ≤ 1`.
 -/
 
@@ -93,6 +93,14 @@ theorem norm_eq_iSup_real_inner (x : F) : ‖x‖ = ⨆ f : {f : F // ‖f‖ �
 
 end Real
 
+/-- **Pythagoras along a unit vector.** For `‖e‖ = 1`, the component `⟪d, e⟫` of `d` along `e`
+and the remainder `d - ⟪d, e⟫ e` satisfy `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²`. -/
+theorem inner_sq_add_norm_sub_sq_eq_norm_sq {F : Type*} [SeminormedAddCommGroup F]
+    [InnerProductSpace ℝ F] (d : F) {e : F} (he : ‖e‖ = 1) :
+    ⟪d, e⟫_ℝ ^ 2 + ‖d - ⟪d, e⟫_ℝ • e‖ ^ 2 = ‖d‖ ^ 2 := by
+  rw [norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, he]
+  ring
+
 /-- For `‖e‖ ≤ 1`, the component `⟪d, e⟫` of `d` along `e` and the remainder `d - ⟪d, e⟫ e`
 together have length at most `‖d‖`. -/
 theorem inner_sq_add_norm_sub_sq_le {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
@@ -100,13 +108,6 @@ theorem inner_sq_add_norm_sub_sq_le {F : Type*} [NormedAddCommGroup F] [InnerPro
   rw [norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs]
   have : ‖e‖ ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg e) he
   nlinarith [mul_le_mul_of_nonneg_left this (sq_nonneg ⟪d, e⟫_ℝ)]
-
-/-- **Pythagoras along a unit vector.** For `‖e‖ = 1`, the component `⟪d, e⟫` of `d` along `e`
-and the remainder `d - ⟪d, e⟫ e` satisfy `⟪d, e⟫² + ‖d - ⟪d, e⟫ e‖² = ‖d‖²`. -/
-theorem inner_sq_add_norm_sub_sq_eq {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    (d : F) {e : F} (he : ‖e‖ = 1) : ⟪d, e⟫_ℝ ^ 2 + ‖d - ⟪d, e⟫_ℝ • e‖ ^ 2 = ‖d‖ ^ 2 := by
-  rw [norm_sub_sq_real, inner_smul_right, norm_smul, Real.norm_eq_abs, mul_pow, sq_abs, he]
-  ring
 
 /-- For `‖e‖ ≤ 1`, the remainder `d - ⟪d, e⟫ e` of `d` after removing its component along `e` has
 norm at most `‖d‖`. -/
