@@ -50,7 +50,7 @@ level `min m 0` (`TauCeti.min_le_of_laplacian_add_fderiv_le_mul_of_isMinOn`). A 
 that a vanishing potential cannot absorb, `Δ (q · γ) x ≤ c x · q x s + k` with `c x ≥ 0`, costs
 `k R² / (2 n)` on a set `K` inside a ball of radius `R` in a space `E` of dimension `n`: the weak
 form applies to `q + φ` for the barrier `φ = k (R² - ‖· - y₀‖²) / (2 n)`, which is nonnegative on
-`K` and has Laplacian `-k` (`TauCeti.laplacian_barrier_ball`), and gives
+`K` and has Laplacian `-k` (`TauCeti.laplacian_add_mul_sub_norm_sub_sq_div`), and gives
 `q ≥ min m 0 - k R² / (2 n)` (`TauCeti.min_sub_le_of_laplacian_le_mul_add_of_isMinOn`).
 
 The main application is to a field of bilinear forms `B : E → BilinForm ℝ V` on a proper real
@@ -274,7 +274,7 @@ theorem min_sub_le_of_laplacian_le_mul_add_of_isMinOn [Nontrivial E] {K : Set E}
     simp only [φ]
     gcongr
     exact sub_le_self _ (sq_nonneg _)
-  have hΔφ (y : E) : Δ φ y = -k := by simpa using laplacian_barrier_ball 0 k R y₀ y
+  have hΔφ (y : E) : Δ φ y = -k := by simpa using laplacian_add_mul_sub_norm_sub_sq_div 0 k R y₀ y
   -- Below `min m 0`, a minimizing parameter of `q + φ` is one of `q`, with `q` below `min m 0`.
   have hpre : ∀ ⦃y⦄, y ∈ interior K → ∀ ⦃t⦄, IsMinOn (fun t ↦ q y t + φ y) S t →
       q y t + φ y < min m 0 → IsMinOn (q y) S t ∧ q y t < min m 0 := by

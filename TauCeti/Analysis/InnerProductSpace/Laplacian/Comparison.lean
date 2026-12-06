@@ -36,8 +36,8 @@ frontier, so a harmonic function is bounded by the supremum of `|·|` over `fron
   maximum and its minimum on the frontier.
 * `TauCeti.abs_le_of_harmonicOnNhd_of_abs_le_frontier`: a harmonic function is bounded on `K` by any
   bound its absolute value respects on `frontier K`.
-* `TauCeti.laplacian_barrier_ball`: the barrier `ε + C (R² - ‖y - y₀‖²) / (2 dim E)` has
-  Laplacian `-C`.
+* `TauCeti.laplacian_add_mul_sub_norm_sub_sq_div`: the barrier
+  `ε + C (R² - ‖y - y₀‖²) / (2 dim E)` has Laplacian `-C`.
 * `TauCeti.abs_le_add_mul_sq_div_of_abs_laplacian_le`: a function with `|Δ u| ≤ C` on a ball of
   radius `R` and `|u| ≤ ε` outside it is bounded by `ε + C R² / (2 dim E)`.
 -/
@@ -175,7 +175,7 @@ variable [Nontrivial E] {u : E → ℝ} {C ε R : ℝ}
 
 /-- The barrier `ε + C (R² - ‖y - y₀‖²) / (2 dim E)` on the ball of radius `R` about `y₀` has
 Laplacian `-C`. -/
-theorem laplacian_barrier_ball (ε C R : ℝ) (y₀ y : E) :
+theorem laplacian_add_mul_sub_norm_sub_sq_div (ε C R : ℝ) (y₀ y : E) :
     Δ (fun y : E ↦ (ε + C * (R ^ 2 - ‖y - y₀‖ ^ 2) / (2 * Module.finrank ℝ E) : ℝ)) y = -C := by
   have hw : ContDiff ℝ 2 fun y : E ↦ ‖y - y₀‖ ^ 2 := (contDiff_id.sub contDiff_const).norm_sq ℝ
   have hfun : (fun y : E ↦ (ε + C * (R ^ 2 - ‖y - y₀‖ ^ 2) / (2 * Module.finrank ℝ E) : ℝ)) =
@@ -215,7 +215,7 @@ theorem abs_le_add_mul_sq_div_of_abs_laplacian_le (hR : 0 ≤ R)
   set g : E → ℝ := fun y ↦ ε + C * (R ^ 2 - ‖y‖ ^ 2) / (2 * Module.finrank ℝ E) with hg
   have hgd : ContDiff ℝ 2 g :=
     contDiff_const.add ((contDiff_const.mul (contDiff_const.sub (contDiff_norm_sq ℝ))).div_const _)
-  have hgΔ (y : E) : Δ g y = -C := by simpa using laplacian_barrier_ball ε C R 0 y
+  have hgΔ (y : E) : Δ g y = -C := by simpa using laplacian_add_mul_sub_norm_sub_sq_div ε C R 0 y
   have hK : IsCompact (Metric.closedBall (0 : E) R) := isCompact_closedBall 0 R
   have hfr {y : E} (hy : y ∈ frontier (Metric.closedBall (0 : E) R)) : ‖y‖ = R := by
     simpa using Metric.frontier_closedBall_subset_sphere hy
