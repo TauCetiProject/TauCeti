@@ -68,7 +68,7 @@ public section
 noncomputable section
 
 open MeasureTheory
-open scoped ENNReal Matrix Pointwise
+open scoped ENNReal Matrix NNReal Pointwise
 
 namespace ProbabilityTheory.Kernel
 
@@ -115,6 +115,24 @@ theorem dirichletForm_sub_const (c : ℝ) :
 @[simp]
 theorem dirichletForm_const (c : ℝ) : κ.dirichletForm π (fun _ => c) = 0 := by
   simp [dirichletForm_def]
+
+/-- The Dirichlet form of a finite nonnegative combination of finite kernels is the same
+combination of their Dirichlet forms. -/
+theorem dirichletForm_of_apply_eq_sum_smul {ι : Type*}
+    (s : Finset ι) (w : ι → ℝ≥0) (η : ι → Kernel S S) [∀ i, IsFiniteKernel (η i)]
+    (hκ : ∀ x, κ x = ∑ i ∈ s, (w i : ℝ≥0∞) • η i x) :
+    κ.dirichletForm π f = ∑ i ∈ s, (w i : ℝ) * (η i).dirichletForm π f := by
+  have hrow (x y : S) : (κ x).real {y} = ∑ i ∈ s, (w i : ℝ) * (η i x).real {y} := by
+    rw [measureReal_def, hκ]
+    simp only [FunLike.coe_sum, Finset.sum_apply]
+    rw [ENNReal.toReal_sum]
+    · simp [measureReal_def, ENNReal.toReal_mul]
+    · intro i _
+      exact ENNReal.mul_ne_top ENNReal.coe_ne_top (measure_ne_top _ _)
+  simp only [dirichletForm_def, hrow, Finset.mul_sum, Finset.sum_div, ← mul_div_assoc]
+  simp_rw [Finset.sum_comm (s := (Finset.univ : Finset S)) (t := s)]
+  refine Finset.sum_congr rfl fun i _ => Finset.sum_congr rfl fun x _ => ?_
+  exact Finset.sum_congr rfl fun y _ => by ring
 
 /-- Negating `f` does not change its Dirichlet form. -/
 @[simp]
