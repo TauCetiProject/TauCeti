@@ -54,11 +54,13 @@ twisted by `ψ` (`TauCeti.IsHermitianAction.mem_thetaSpace_add_ofAddChar`). For 
   `N_{F (a) v}` with `F (a) v ∈ L`
   (`TauCeti.IsHermitianAction.normalizedTranslate_sum_normalizedTranslate_eq`);
 * on theta functions, `∑_{k ∈ c⁻¹ L ⧸ L} N_{F c k} (N_w t)` is `∑_k exp (2πi E (w, F c k))` times
-  `N_w t` (`TauCeti.IsHermitianAction.sum_normalizedTranslate_eq_smul`); a nonzero such sum forces
-  `w ∈ L^⊥` (`TauCeti.IsHermitianAction.mem_dualSubmodule_of_sum_normalizedTranslate_ne_zero`), so
-  off-diagonal sums vanish (`TauCeti.IsHermitianAction.sum_normalizedTranslate_eq_zero`).
+  `N_w t` (`TauCeti.IsHermitianAction.sum_normalizedTranslate_eq_smul`); when `F c` is onto `L` and
+  `F (star c) w ∈ L`, a nonzero such sum forces `w ∈ L^⊥`
+  (`TauCeti.IsHermitianAction.mem_dualSubmodule_of_sum_normalizedTranslate_ne_zero`); hence, for `c`
+  coprime to `star c` with `F (star c)` trivial on `L^⊥ ⧸ L`, the sum with `w = F c z` vanishes for
+  `z ≠ 0` in `(star c)⁻¹ L ⧸ L` (`TauCeti.IsHermitianAction.sum_normalizedTranslate_eq_zero`).
 
-The last fact holds for any Appell–Humbert datum, any continuous complex linear `b` with the
+The `finsum` fact holds for any Appell–Humbert datum, any continuous complex linear `b` with the
 adjoint-half law and `E (b l, m)` integral on `L`, and any additive `A`, in place of `F (β)` and
 `F (a)`, with `ξ` a character of `A⁻¹ L ⧸ (A⁻¹ L ∩ L)`
 (`TauCeti.AppellHumbertData.normalizedTranslate_map_eq_of_sub_mem`,
@@ -93,7 +95,6 @@ convention `E_B (u, v) = Im (B (u, v) - B (v, u)) / 2π = -E (u, v)`, the canoni
 * `TauCeti.IsHermitianAction.normalizedTranslate_finsum_eq_smul`: the character-weighted `finsum`
   of translates transforms by `ξ` (an eigenvector when nonzero), a case of
   `TauCeti.AppellHumbertData.normalizedTranslate_finsum_eq_smul`.
-* `TauCeti.IsHermitianAction.sum_normalizedTranslate_eq_zero`: off-diagonal double sums vanish.
 
 ## References
 
@@ -410,6 +411,14 @@ theorem normalizedTranslate_sum_normalizedTranslate_eq {a : R}
   -- With `ξ = 1`, each `ξ (-z) • _` simplifies by `one_apply` and `one_smul`.
   simpa only [one_apply, one_smul, finsum_eq_sum_of_fintype] using hfs
 
+/-- On a theta function `t`, `N_u` with `u ∈ L` acts on `N_v t` by the phase
+`exp (2πi E (v, u))`. -/
+theorem normalizedTranslate_normalizedTranslate_of_mem_thetaSpace {t : V → ℂ}
+    (ht : t ∈ h.appellHumbertData.thetaSpace) {u : V} (hu : u ∈ L) (v : V) :
+    N u (N v t) = (Circle.exp (2 * π * h.appellHumbertData.riemannForm v u) : ℂ) • N v t := by
+  rw [h.appellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap,
+    (h.mem_thetaSpace_appellHumbertData_iff.mp ht).2 ⟨u, hu⟩]
+
 /-- On `t ∈ h.appellHumbertData.thetaSpace`, summing `N_{F c k.out}` over `k ∈ c⁻¹ L ⧸ L`
 applied to `N_w t` scales `N_w t` by the character sum `∑ k, exp (2πi E (w, F c k.out))`. -/
 theorem sum_normalizedTranslate_eq_smul (c : R) (w : V)
@@ -423,8 +432,8 @@ theorem sum_normalizedTranslate_eq_smul (c : R) (w : V)
         (Circle.exp (2 * π * h.appellHumbertData.riemannForm w (F c k.out)) : ℂ)) • N w t := by
   rw [Finset.sum_smul]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [h.appellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap,
-    (h.mem_thetaSpace_appellHumbertData_iff.mp ht).2 ⟨F c k.out, k.out.property⟩]
+  exact h.normalizedTranslate_normalizedTranslate_of_mem_thetaSpace ht (u := F c k.out)
+    k.out.property w
 
 /-- If every `l ∈ L` is `F c v` for some `v`, `F (star c) w ∈ L`, and the sum
 `∑ k : c⁻¹ L ⧸ L, N_{F c k.out} (N_w t) x` is nonzero for some `t ∈ h.appellHumbertData.thetaSpace`
@@ -452,8 +461,7 @@ theorem mem_dualSubmodule_of_sum_normalizedTranslate_ne_zero {c : R}
   obtain ⟨v, hv⟩ := hsurj l hl
   have hfs := h.normalizedTranslate_sum_normalizedTranslate_eq hfixed (hv ▸ hl)
   rw [hv, hsum_eq, map_smul,
-    h.appellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap,
-    (h.mem_thetaSpace_appellHumbertData_iff.mp ht).2 ⟨l, hl⟩] at hfs
+    h.normalizedTranslate_normalizedTranslate_of_mem_thetaSpace ht hl] at hfs
   have hval := congrFun hfs x
   rw [← Finset.sum_apply, hsum_eq, Pi.smul_apply, smul_eq_mul] at hne
   simp only [Pi.smul_apply, smul_eq_mul] at hval
@@ -514,18 +522,11 @@ theorem normalizedTranslate_map_star_comp_symm (h : IsHermitianAction L F B β) 
     AppellHumbertData.twistedTranslate_apply, form_appellHumbertData, Function.comp_apply,
     hadd, hBz, hB w w, hEβ]
 
-section TranslateSums
-
-variable (h : IsHermitianAction L F B β)
-include h
-
-local notation "N" => h.appellHumbertData.normalizedTranslate (F β)
-
 /-- **Vanishing of off-diagonal double sums**: when `c` and `star c` are coprime, every
 `l ∈ L` is `F c v` for some `v`, `F (star c)` acts trivially on `L^⊥ ⧸ L`, and `z ≠ 0` lies in
 `(star c)⁻¹ L ⧸ L`, the sum over `k ∈ c⁻¹ L ⧸ L` of `N_{F c k.out} (N_{F c z.out} t) x` vanishes
 for every `t ∈ h.appellHumbertData.thetaSpace` and `x : V`. -/
-theorem sum_normalizedTranslate_eq_zero {c : S}
+theorem sum_normalizedTranslate_eq_zero (h : IsHermitianAction L F B β) {c : S}
     (hsurj : ∀ l ∈ L, ∃ v, F c v = l)
     (hstar_dual : ∀ a ∈ h.appellHumbertData.riemannForm.dualSubmodule L, F (star c) a - a ∈ L)
     (hc : IsCoprime c (star c)) {t : V → ℂ} (ht : t ∈ h.appellHumbertData.thetaSpace)
@@ -536,12 +537,11 @@ theorem sum_normalizedTranslate_eq_zero {c : S}
     (hz : z ≠ 0) (x : V) :
     ∑ k : ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V) ⧸
         L.submoduleOf (ZLattice.comap ℂ L (F c : V →ₗ[ℂ] V)),
-      N (F c k.out) (N (F c z.out) t) x = 0 := by
+      h.appellHumbertData.normalizedTranslate (F β) (F c k.out)
+        (h.appellHumbertData.normalizedTranslate (F β) (F c z.out) t) x = 0 := by
   by_contra hne
   have hkilled : F (star c) (F c z.out) ∈ L := by
-    have hcomm : F (star c) (F c z.out) = F c (F (star c) z.out) := by
-      simpa only [mul_apply_eq_comp] using DFunLike.congr_fun ((Commute.all (star c) c).map F).eq _
-    rw [hcomm]; exact h.map_mem c z.out.property
+    rw [F.map_apply_map_comm (star c) c]; exact h.map_mem c z.out.property
   have hdual := h.mem_dualSubmodule_of_sum_normalizedTranslate_ne_zero hsurj hkilled ht hne
   have hcz : F c z.out ∈ L := (L.sub_mem_iff_right hkilled).mp (hstar_dual _ hdual)
   obtain ⟨a, b, hab⟩ := hc
@@ -553,8 +553,6 @@ theorem sum_normalizedTranslate_eq_zero {c : S}
   exact hz (by
     rw [← Submodule.Quotient.mk_out z]
     exact (Submodule.Quotient.mk_eq_zero _).mpr hz_mem)
-
-end TranslateSums
 
 end IsHermitianAction
 

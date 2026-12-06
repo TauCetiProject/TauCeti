@@ -19,10 +19,10 @@ continuous linear equivalence `e : V ≃L[ℂ] V` representing `F (star c)`, the
 (`averagedPullback_mem_thetaSpace`) and, when `F c` and `F (star c)` act trivially on `L^⊥ ⧸ L`,
 commutes with `N_a` for `a ∈ L^⊥` (`averagedPullback_normalizedTranslate_of_mem_dualSubmodule`),
 so Schur's lemma (`IsPositive.exists_eq_smul_one_of_commute`) forces it to act as a scalar on
-`D.thetaSpace` (`exists_averagedPullback_eq_smul`). Translates of an averaged pull-back are computed
-term by term (`normalizedTranslate_averagedPullback`), and a scalar averaged pull-back satisfies the
-difference identity `mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum`, whose
-off-diagonal terms vanish by `TauCeti.IsHermitianAction.sum_normalizedTranslate_eq_zero`.
+`D.thetaSpace` (`exists_averagedPullback_eq_smul`). Translates by `F (star c) w` of an averaged
+pull-back are computed term by term (`normalizedTranslate_averagedPullback`), and a scalar averaged
+pull-back satisfies the difference identity
+`mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum`.
 
 ## Provenance
 
@@ -202,14 +202,11 @@ theorem mul_normalizedTranslate_eq_mul_normalizedTranslate_sub_sum {c : R} {e : 
           ((Circle.exp (2 * π *
               h.appellHumbertData.riemannForm (F c z.out) (F c g)) : ℂ) - 1) *
             N (F c q) (N (F c z.out) f) 0 := by
-  have hterm (z : V) : N (F c g) (N (F c z) f) =
-      (Circle.exp (2 * π * h.appellHumbertData.riemannForm (F c z) (F c g)) : ℂ) • N (F c z) f := by
-    rw [h.appellHumbertData.normalizedTranslate_normalizedTranslate_eq_smul_swap,
-      (h.mem_thetaSpace_appellHumbertData_iff.mp hf).2 ⟨F c g, hg⟩]
   -- Translate `hid` by `F (star c) q`, and by `F (star c) q` after `F (star c) g`; evaluate at `0`.
   have hplain := congrFun (congrArg (N (F (star c) q)) hid) 0
   have hmoved := congrFun (congrArg (fun s ↦ N (F (star c) q) (N (F (star c) g) s)) hid) 0
-  simp only [h.normalizedTranslate_averagedPullback he, hterm, map_sum, map_smul,
+  simp only [h.normalizedTranslate_averagedPullback he,
+    h.normalizedTranslate_normalizedTranslate_of_mem_thetaSpace hf hg, map_sum, map_smul,
     h.normalizedTranslate_map_star_comp_symm he, Finset.sum_apply, comp_apply, map_zero,
     Pi.smul_apply, smul_eq_mul] at hplain hmoved
   simp only [sub_mul, one_mul, Finset.sum_sub_distrib]
