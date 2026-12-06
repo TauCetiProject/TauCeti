@@ -118,7 +118,7 @@ private theorem integral_zetaSPath_first_edge (T : ℝ) (f : ℂ → ℂ) :
     rw [uIoo_of_lt zero_lt_one]
     intro t ht
     have htlt := ht.2
-    simp only []
+    dsimp only
     rw [deriv_riemannZetaSPath_of_lt_one htlt, riemannZetaSPath_of_le_one htlt.le]
     push_cast
     simp only [smul_eq_mul, Complex.real_smul]
@@ -136,15 +136,16 @@ private theorem integral_zetaSPath_second_edge (T : ℝ) (f : ℂ → ℂ) :
     apply intervalIntegral.integral_congr_uIoo
     rw [uIoo_of_lt one_lt_two]
     intro t ht
-    simp only []
+    dsimp only
     rw [deriv_riemannZetaSPath_of_one_lt ht.1, riemannZetaSPath_of_one_le ht.1.le]
     simp only [smul_eq_mul, Complex.real_smul]
     push_cast
     ring_nf
   rw [he, intervalIntegral.integral_smul,
-    intervalIntegral.smul_integral_comp_mul_add (fun x : ℝ ↦ f (x + T * I)) (-3 / 2) (7 / 2)]
-  norm_num
-  exact intervalIntegral.integral_symm _ _
+    intervalIntegral.smul_integral_comp_mul_add (fun x : ℝ ↦ f (x + T * I)) (-3 / 2) (7 / 2),
+    show (-3 / 2 : ℝ) * 1 + 7 / 2 = 2 by norm_num,
+    show (-3 / 2 : ℝ) * 2 + 7 / 2 = 1 / 2 by norm_num,
+    intervalIntegral.integral_symm]
 
 /-- The integral along the path defining `S(T)` splits into its coordinate integrals. -/
 theorem integral_riemannZetaSPath_eq_vertical_sub_horizontal {f : ℂ → ℂ} {T : ℝ}

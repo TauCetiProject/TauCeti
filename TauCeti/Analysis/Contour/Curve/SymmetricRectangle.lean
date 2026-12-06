@@ -28,24 +28,6 @@ open scoped Interval
 
 namespace Complex
 
-private theorem mem_frontier_horizontal {a b T x : ℝ} (hx : x ∈ [[a, b]]) :
-    (x + T * I : ℂ) ∈ frontier (Rectangle (a : ℂ) (b + T * I)) := by
-  rw [frontier_rectangle]
-  left
-  simpa [mem_reProdIm] using hx
-
-private theorem mem_frontier_bottom {a b T x : ℝ} (hx : x ∈ [[a, b]]) :
-    (x : ℂ) ∈ frontier (Rectangle (a : ℂ) (b + T * I)) := by
-  rw [frontier_rectangle]
-  left
-  simpa [mem_reProdIm] using hx
-
-private theorem mem_frontier_right {a b T t : ℝ} (ht : t ∈ [[0, T]]) :
-    (b + t * I : ℂ) ∈ frontier (Rectangle (a : ℂ) (b + T * I)) := by
-  rw [frontier_rectangle]
-  right
-  simpa [mem_reProdIm] using ht
-
 private theorem integral_bottom_eq_zero {f : ℂ → ℂ} {a b : ℝ}
     (hreal : (∫ x in a..b, f (x : ℂ)).im = 0)
     (hreflect : ∀ x ∈ [[a, b]], f ((a + b - x : ℝ) : ℂ) = -conj (f (x : ℂ))) :
@@ -94,24 +76,33 @@ theorem integral_rectBoundary_eq_two_mul_I_im_of_reflect {f : ℂ → ℂ} {a b 
       f (rectBoundary (a : ℂ) (b + T * I) t)) =
       2 * I * ↑((I • (∫ y in (0 : ℝ)..T, f (b + y * I)) -
         ∫ x in ((a + b) / 2)..b, f (x + T * I)).im) := by
+  have htopEdge (x : ℝ) (hx : x ∈ [[a, b]]) :
+      (x + T * I : ℂ) ∈ frontier (Rectangle (a : ℂ) (b + T * I)) :=
+    mem_frontier_rectangle_of_im_eq (by simpa using hx) (Or.inr (by simp))
   have htop : ContinuousOn (fun x : ℝ ↦ f (x + T * I)) [[a, b]] :=
-    hf.comp (by fun_prop) fun _ hx ↦ mem_frontier_horizontal hx
+    hf.comp (by fun_prop) htopEdge
   have hm : (a + b) / 2 ∈ [[a, b]] := by
-    simpa [segment_eq_uIcc, midpoint_eq_smul_add, invOf_eq_inv, smul_eq_mul, div_eq_mul_inv,
-      mul_comm] using midpoint_mem_segment (𝕜 := ℝ) a b
+    have hmid : midpoint ℝ a b = (a + b) / 2 := by
+      rw [midpoint_eq_smul_add, invOf_eq_inv, smul_eq_mul]
+      ring
+    rw [← segment_eq_uIcc, ← hmid]
+    exact midpoint_mem_segment (𝕜 := ℝ) a b
   have hleft := (htop.mono (uIcc_subset_uIcc_left hm)).intervalIntegrable (μ := volume)
   have hright := (htop.mono (uIcc_subset_uIcc_right hm)).intervalIntegrable (μ := volume)
   have hsplit := intervalIntegral.integral_add_adjacent_intervals hleft hright
   have hbottom := integral_bottom_eq_zero hreal fun x hx ↦ by
-    rw [ofReal_sub, ← conj_ofReal x, hreflect _ (mem_frontier_bottom hx), conj_ofReal]
+    have hmem : (x : ℂ) ∈ frontier (Rectangle (a : ℂ) (b + T * I)) :=
+      mem_frontier_rectangle_of_im_eq (by simpa using hx) (Or.inl (by simp))
+    rw [ofReal_sub, ← conj_ofReal x, hreflect _ hmem, conj_ofReal]
   have hside := integral_left_eq_neg_conj_right (f := f) (a := a) (b := b) (T := T) fun y hy ↦ by
+    have hmem : (b + y * I : ℂ) ∈ frontier (Rectangle (a : ℂ) (b + T * I)) :=
+      mem_frontier_rectangle_of_re_eq (Or.inr (by simp)) (by simpa using hy)
     have he := reflect_ofReal_add_mul_I (a + b) b y
     rw [add_sub_cancel_right] at he
-    rw [← he, hreflect _ (mem_frontier_right hy)]
+    rw [← he, hreflect _ hmem]
   have htopFold := integral_top_left_eq_neg_conj_right (f := f) (a := a) (b := b) (T := T)
     fun x hx ↦ by
-      rw [← reflect_ofReal_add_mul_I, hreflect _ (mem_frontier_horizontal
-        (uIcc_subset_uIcc_right hm hx))]
+      rw [← reflect_ofReal_add_mul_I, hreflect _ (htopEdge x (uIcc_subset_uIcc_right hm hx))]
   have hcalc := integral_rectBoundary hf
   simp only [ofReal_re, ofReal_im, ofReal_zero, add_re, add_im, mul_re, mul_im, I_re, I_im, mul_one,
     mul_zero, sub_zero, zero_add, add_zero, zero_mul] at hcalc
