@@ -12,7 +12,7 @@ import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Group.Action.Pointwise.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import TauCeti.Combinatorics.SimpleGraph.Clique.Basic
-import TauCeti.GroupTheory.GroupAction.Burnside
+import TauCeti.GroupTheory.GroupAction.Transitive
 
 /-!
 # Bounds on the fractional chromatic number
