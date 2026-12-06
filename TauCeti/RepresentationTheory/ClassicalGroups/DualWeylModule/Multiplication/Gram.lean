@@ -8,6 +8,8 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication.Basic
 import Mathlib.Analysis.Complex.Basic
+import TauCeti.Data.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
 # Gram isometry and norm submultiplicativity for the multiplication matrix
@@ -21,7 +23,7 @@ bideterminant combination with coefficients `G_κ *ᵥ w`, and
 * `TauCeti.DualWeylModule.transpose_mulMatrix_mul_gramMatrix_kronecker_gramMatrix_mul_mulMatrix`:
   over every commutative ring `R`, the multiplication matrix `C = mulMatrix R N h` is an isometry
   for the Gram matrices: `Cᵀ * ((G_μ ⊗ₖ G_{μ'}) * C) = G_ν`.
-* `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_le_mul_of_mulVec_eq` and
+* `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_le_mul_of_vecMul_eq` and
   `TauCeti.DualWeylModule.re_star_dotProduct_gramMatrix_mulVec_le_mul_of_sum_bideterminant_eq`:
   over `ℂ`, if vectors `ξ, η, ζ` satisfy `(G_μ *ᵥ ξ ⊗ G_{μ'} *ᵥ η) ᵥ* C = G_ν *ᵥ ζ`
   (equivalently `P_ν(ζ) = P_μ(ξ) * P_{μ'}(η)`), then `‖ζ‖²_G ≤ ‖ξ‖²_G * ‖η‖²_G`.
@@ -56,27 +58,17 @@ theorem transpose_mulMatrix_mul_gramMatrix_kronecker_gramMatrix_mul_mulMatrix
     have hμ' := YoungDiagram.colLen_le_of_rowLen_eq_add_right h 0
     rw [weylKernel_eq_mul_of_rowLen_eq_add h le_rfl x y,
       weylKernel_eq_dotProduct_gramMatrix_mulVec hμ x y,
-      weylKernel_eq_dotProduct_gramMatrix_mulVec hμ' x y,
-      ← mulVec_mulVec, ← mulVec_mulVec, dotProduct_mulVec (evalVector ν le_rfl x),
-      vecMul_transpose, mulMatrix_mulVec_evalVector h le_rfl x,
-      mulMatrix_mulVec_evalVector h le_rfl y]
-    simp only [dotProduct, mulVec, kroneckerMap_apply, Fintype.sum_prod_type]
-    rw [Finset.sum_mul_sum]
-    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ ?_
-    simp only [Finset.mul_sum, Finset.sum_mul]
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
-  have hkron : (gramMatrix ℤ N μ ⊗ₖ gramMatrix ℤ N μ').map (Int.castRingHom R) =
-      gramMatrix R N μ ⊗ₖ gramMatrix R N μ' := by
-    ext ⟨i, j⟩ ⟨k, l⟩
-    simp [← gramMatrix_map (Int.castRingHom R)]
+      weylKernel_eq_dotProduct_gramMatrix_mulVec hμ' x y]
+    simp only [← mulVec_mulVec, dotProduct_mulVec (evalVector ν le_rfl x), vecMul_transpose,
+      mulMatrix_mulVec_evalVector h le_rfl, Matrix.kronecker_mulVec_mul, Matrix.mul_dotProduct_mul]
   have hmap := congrArg (Matrix.map · (Int.castRingHom R)) hInt
-  simpa only [Matrix.map_mul, transpose_map, hkron, mulMatrix_map, gramMatrix_map] using hmap
+  simpa only [Matrix.map_mul, transpose_map, Matrix.map_kronecker, mulMatrix_map,
+    gramMatrix_map] using hmap
 
 /-- **Submultiplicativity of the Weyl Gram norm (coordinate form).** Over `ℂ`, if the coordinate
 vectors `ξ, η, ζ` satisfy `(G_μ *ᵥ ξ ⊗ G_{μ'} *ᵥ η) ᵥ* C = G_ν *ᵥ ζ`, then
 `(star ζ ⬝ᵥ G_ν *ᵥ ζ).re ≤ (star ξ ⬝ᵥ G_μ *ᵥ ξ).re * (star η ⬝ᵥ G_{μ'} *ᵥ η).re`. -/
-theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_mulVec_eq
+theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_vecMul_eq
     (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
     (ξ : BoundedSSYT N μ → ℂ) (η : BoundedSSYT N μ' → ℂ) (ζ : BoundedSSYT N ν → ℂ)
     (hcoord : (fun p : BoundedSSYT N μ × BoundedSSYT N μ' ↦
@@ -94,10 +86,8 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_mulVec_eq
       star (E *ᵥ x) ⬝ᵥ (E *ᵥ y) = star x ⬝ᵥ (gramMatrix ℂ N μ ⊗ₖ gramMatrix ℂ N μ') *ᵥ y := by
     rw [star_mulVec, ← dotProduct_mulVec, mulVec_mulVec, ← hBE]
   have hBv : (gramMatrix ℂ N μ ⊗ₖ gramMatrix ℂ N μ') *ᵥ v =
-      fun p ↦ (gramMatrix ℂ N μ *ᵥ ξ) p.fst * (gramMatrix ℂ N μ' *ᵥ η) p.snd := by
-    ext ⟨i, j⟩
-    simp only [v, mulVec, dotProduct, kroneckerMap_apply, Fintype.sum_prod_type, Finset.sum_mul_sum]
-    exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
+      fun p ↦ (gramMatrix ℂ N μ *ᵥ ξ) p.fst * (gramMatrix ℂ N μ' *ᵥ η) p.snd :=
+    Matrix.kronecker_mulVec_mul (gramMatrix ℂ N μ) (gramMatrix ℂ N μ') ξ η
   let u := E *ᵥ (C *ᵥ ζ)
   let v' := E *ᵥ v
   have huu : star u ⬝ᵥ u = star ζ ⬝ᵥ gramMatrix ℂ N ν *ᵥ ζ := by
@@ -109,11 +99,10 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_mulVec_eq
       transpose_transpose, hcoord]
   have hvv : (star v' ⬝ᵥ v').re =
       (star ξ ⬝ᵥ gramMatrix ℂ N μ *ᵥ ξ).re * (star η ⬝ᵥ gramMatrix ℂ N μ' *ᵥ η).re := by
+    have hstar : star v = fun p ↦ star ξ p.fst * star η p.snd := funext fun _ ↦ star_mul' _ _
     have h1 : star v' ⬝ᵥ v' =
         (star ξ ⬝ᵥ gramMatrix ℂ N μ *ᵥ ξ) * (star η ⬝ᵥ gramMatrix ℂ N μ' *ᵥ η) := by
-      rw [hE, hBv]
-      simp only [v, dotProduct, Pi.star_apply, star_mul', Fintype.sum_prod_type, Finset.sum_mul_sum]
-      exact Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun j _ ↦ by ring
+      rw [hE, hBv, hstar, Matrix.mul_dotProduct_mul]
     rw [h1, star_dotProduct_gramMatrix_mulVec_eq_sum_normSq ξ,
       star_dotProduct_gramMatrix_mulVec_eq_sum_normSq η]
     simp [Complex.mul_re]
@@ -126,7 +115,8 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_mulVec_eq
     simp only [star_sub, sub_dotProduct, dotProduct_sub, Complex.sub_re, hvu, huv, huu]; ring
 
 /-- **Submultiplicativity of the Weyl Gram norm (polynomial form).** Over `ℂ`, if the bideterminant
-combinations with coefficients `G_ν *ᵥ ζ` and `(G_μ *ᵥ ξ) * (G_{μ'} *ᵥ η)` are equal, then
+combination with coefficients `G_ν *ᵥ ζ` equals the product of the combinations with coefficients
+`G_μ *ᵥ ξ` (shape `μ`) and `G_{μ'} *ᵥ η` (shape `μ'`), then
 `(star ζ ⬝ᵥ G_ν *ᵥ ζ).re ≤ (star ξ ⬝ᵥ G_μ *ᵥ ξ).re * (star η ⬝ᵥ G_{μ'} *ᵥ η).re`. -/
 theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_sum_bideterminant_eq
     (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i) (hν : ν.colLen 0 ≤ n)
@@ -140,7 +130,7 @@ theorem re_star_dotProduct_gramMatrix_mulVec_le_mul_of_sum_bideterminant_eq
             (ssytFilling q))) :
     (star ζ ⬝ᵥ gramMatrix ℂ N ν *ᵥ ζ).re ≤
       (star ξ ⬝ᵥ gramMatrix ℂ N μ *ᵥ ξ).re * (star η ⬝ᵥ gramMatrix ℂ N μ' *ᵥ η).re := by
-  refine re_star_dotProduct_gramMatrix_mulVec_le_mul_of_mulVec_eq h ξ η ζ ?_
+  refine re_star_dotProduct_gramMatrix_mulVec_le_mul_of_vecMul_eq h ξ η ζ ?_
   have hsum : ∑ U, ((fun p : BoundedSSYT N μ × BoundedSSYT N μ' ↦
         (gramMatrix ℂ N μ *ᵥ ξ) p.fst * (gramMatrix ℂ N μ' *ᵥ η) p.snd) ᵥ* mulMatrix ℂ N h) U •
         bideterminant ℂ ν hν (ssytFilling U) =
