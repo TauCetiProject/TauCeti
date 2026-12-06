@@ -11,14 +11,19 @@ public import TauCeti.MeasureTheory.Function.Lp.Linfty.Sigma
 import Mathlib.Analysis.Normed.Module.RCLike.Basic
 import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.LinearAlgebra.TensorProduct.Basic
+import Mathlib.LinearAlgebra.TensorProduct.RightExactness
 import Mathlib.MeasureTheory.Function.LpOrder
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Family
 import TauCeti.Analysis.Normed.Module.Dual.Norming
+import TauCeti.Analysis.Normed.Module.Quotient
 import TauCeti.Analysis.Normed.Operator.Extend
+import TauCeti.LinearAlgebra.TensorProduct.Basic
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.DenseSpan
 import TauCeti.MeasureTheory.Function.Lp.Indicator
 import TauCeti.MeasureTheory.Function.Lp.Norm
+public import TauCeti.MeasureTheory.Function.Lp.Submodule
 
 /-!
 # Tensor extensions of operators between scalar Lebesgue spaces
@@ -45,10 +50,25 @@ General properties of the extension:
 * `MeasureTheory.Lp.tensorToLp`: the map from the algebraic tensor product `Lᵖ(μ) ⊗ X` onto the
   span of the elementary tensors, dense for `p < ∞` (`MeasureTheory.Lp.denseRange_tensorToLp`).
   On it the extension acts termwise
-  (`ContinuousLinearMap.HasTensorExtension.tensorExtension_tensorToLp`). On a finite sum
+  (`ContinuousLinearMap.HasTensorExtension.tensorExtension_tensorToLp`), and bounded operators
+  `X → Y` act on the fibre factor (`ContinuousLinearMap.compLp_tensorToLp`). On a finite sum
   `∑ i, ψ i ⊗ e i` with an orthonormal family `e` in an inner product space, its norm is the norm
   of the square function `(∑ i, |ψ i|²)^{1/2}`
   (`MeasureTheory.Lp.eNorm_tensorToLp_sum_tmul_of_orthonormal`).
+* `ContinuousLinearMap.hasTensorExtension_of_norm_le`,
+  `ContinuousLinearMap.norm_tensorExtension_le_of_norm_le`: for `p < ∞`, a bound on the termwise
+  action on finite sums of elementary tensors gives the extension and bounds its norm.
+* `ContinuousLinearMap.HasTensorExtension.of_antilipschitz`: for `p < ∞`, an extension to `Y`
+  gives one to every Banach space `X` with an `L`-antilipschitz operator `J : X → Y`, of norm at
+  most `L ‖J‖ ‖T_Y‖`
+  (`ContinuousLinearMap.HasTensorExtension.norm_tensorExtension_le_of_antilipschitz`). This covers
+  closed subspaces of `Y` and Banach spaces isomorphic to them.
+* `ContinuousLinearMap.HasTensorExtension.tensorExtension_mem_lp`: for `p < ∞`, the extension to
+  `Y` preserves classes with values in a closed subspace of `Y`.
+* `ContinuousLinearMap.HasTensorExtension.quotient`: for `p < ∞`, an extension to `Y` gives one to
+  the quotient of `Y` by a closed subspace, when that quotient is complete (as it is for a Banach
+  space `Y`), of norm at most `‖T_Y‖`
+  (`ContinuousLinearMap.HasTensorExtension.norm_tensorExtension_quotient_le`).
 
 The main result concerns positive operators over `𝕜 = ℝ` or `ℂ`
 (`ContinuousLinearMap.IsPositiveOnLp`): operators sending almost everywhere nonnegative real
@@ -74,10 +94,17 @@ to a `𝕜`-linear functional `φ` with real part `ψ`, satisfies `φ ∘ g = T 
 norm bound needed to extend by continuity (`LinearMap.extendOfBound`), and the domination passes
 to all of `Lᵖ(μ; X)` because real `L^q` is order closed.
 
+For a quotient `Y ⧸ N` by a closed subspace, a simple function with values in `Y ⧸ N` lifts,
+value by value, to a simple `Y`-valued function whose norm is at most `1 + ε` times its own. Two
+lifts differ by an `N`-valued function, which `T_Y` sends to an `N`-valued function by naturality
+for the inclusion of `N`. This bounds `T_Y` modulo `N` by `‖T_Y‖`, first on simple functions and
+then by density on all of `Lᵖ(μ; Y)`.
+
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
-  Springer, 2016, Section 2.1 (extension of positive operators).
+  Springer, 2016, Section 2.1 (extension of positive operators, and passage to subspaces and
+  quotients).
 -/
 
 public section
@@ -85,7 +112,7 @@ public section
 noncomputable section
 
 open MeasureTheory TauCeti RCLike
-open scoped ENNReal TensorProduct ComplexOrder
+open scoped ENNReal NNReal TensorProduct ComplexOrder
 
 namespace MeasureTheory.Lp
 
@@ -321,6 +348,175 @@ theorem HasTensorExtension.norm_le_norm_tensorExtension [Nontrivial X]
     ← Lp.norm_toSpanSingleton_compLp]
   exact le_opNorm _ _
 
+omit [Fact (1 ≤ p)] in
+/-- A bounded operator `J : X → Y` acting pointwise sends the class of a finite sum of elementary
+tensors `∑ φᵢ ⊗ xᵢ` to the class of `∑ φᵢ ⊗ J xᵢ`. -/
+@[simp]
+theorem compLp_tensorToLp (J : X →L[𝕜] Y) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
+    J.compLp (Lp.tensorToLp 𝕜 X p μ t) =
+      Lp.tensorToLp 𝕜 Y p μ ((J : X →ₗ[𝕜] Y).lTensor (Lp 𝕜 p μ) t) := by
+  have : J.compLpₗ p μ ∘ₗ Lp.tensorToLp 𝕜 X p μ =
+      Lp.tensorToLp 𝕜 Y p μ ∘ₗ (J : X →ₗ[𝕜] Y).lTensor (Lp 𝕜 p μ) :=
+    TensorProduct.ext' fun φ x ↦ by simp [comp_toSpanSingleton]
+  exact LinearMap.congr_fun this t
+
+section Bound
+
+variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} {C : ℝ}
+
+/-- **Extension from finite tensors.** For `p < ∞` and a Banach space `X`, if the termwise action
+of `T` on finite sums of elementary tensors is bounded, then `T` has a tensor extension to `X`. -/
+theorem hasTensorExtension_of_norm_le [CompleteSpace X] (hp : p ≠ ∞)
+    (hC : ∀ t : Lp 𝕜 p μ ⊗[𝕜] X,
+      ‖Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)‖ ≤
+        C * ‖Lp.tensorToLp 𝕜 X p μ t‖) :
+    T.HasTensorExtension X := by
+  set f := Lp.tensorToLp 𝕜 X q ν ∘ₗ (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X
+  have hd := Lp.denseRange_tensorToLp (𝕜 := 𝕜) (X := X) (μ := μ) hp
+  refine .intro (f.extendOfBound (Lp.tensorToLp 𝕜 X p μ) C hC) fun φ x ↦ ?_
+  simpa only [f, LinearMap.comp_apply, LinearMap.rTensor_tmul, Lp.tensorToLp_tmul, coe_coe] using
+    LinearMap.extendOfBound_apply f _ _ hC hd (φ ⊗ₜ x)
+
+/-- For `p < ∞`, a bound `C ≥ 0` for the termwise action of `T` on finite sums of elementary
+tensors bounds the norm of the extension of `T`. -/
+theorem norm_tensorExtension_le_of_norm_le (hp : p ≠ ∞) (hC₀ : 0 ≤ C)
+    (hC : ∀ t : Lp 𝕜 p μ ⊗[𝕜] X,
+      ‖Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)‖ ≤
+        C * ‖Lp.tensorToLp 𝕜 X p μ t‖) :
+    ‖T.tensorExtension X‖ ≤ C := by
+  by_cases h : T.HasTensorExtension X
+  · refine opNorm_le_bound _ hC₀ fun f ↦ ?_
+    refine (Lp.denseRange_tensorToLp (𝕜 := 𝕜) hp).induction_on f
+      (isClosed_le (by fun_prop) (by fun_prop)) fun t ↦ ?_
+    rw [h.tensorExtension_tensorToLp]
+    exact hC t
+  · rw [tensorExtension_zero_of_not_hasTensorExtension h, norm_zero]
+    exact hC₀
+
+/-- On finite sums of elementary tensors, the termwise action of `T` on `X` is bounded by
+`L ‖J‖ ‖T_Y‖` when `J : X → Y` is `L`-antilipschitz. -/
+private theorem norm_tensorToLp_rTensor_le_of_antilipschitz (h : T.HasTensorExtension Y)
+    {J : X →L[𝕜] Y} {L : ℝ≥0} (hJ : AntilipschitzWith L J) (t : Lp 𝕜 p μ ⊗[𝕜] X) :
+    ‖Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)‖ ≤
+      L * ‖J‖ * ‖T.tensorExtension Y‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖ := by
+  set g := Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t)
+  have hg : ‖g‖ ≤ L * ‖J.compLp g‖ :=
+    Lp.norm_le_mul_norm_of_ae_le_mul (by
+      filter_upwards [J.coeFn_compLp g] with r hr
+      rw [hr]
+      exact J.bound_of_antilipschitz hJ _)
+  calc ‖g‖ ≤ L * ‖J.compLp g‖ := hg
+    _ = L * ‖T.tensorExtension Y (J.compLp (Lp.tensorToLp 𝕜 X p μ t))‖ := by
+        rw [compLp_tensorToLp, compLp_tensorToLp, h.tensorExtension_tensorToLp,
+          LinearMap.lTensor_rTensor_comm]
+    _ ≤ L * (‖T.tensorExtension Y‖ * (‖J‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖)) := by
+        gcongr
+        exact (le_opNorm _ _).trans (by gcongr; exact J.norm_compLp_le _)
+    _ = L * ‖J‖ * ‖T.tensorExtension Y‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖ := by ring
+
+/-- **Extension to closed subspaces and isomorphic copies.** For `p < ∞`, if `T` has a tensor
+extension to `Y` and `J : X → Y` is an antilipschitz bounded operator on a Banach space `X`
+(an isomorphism onto a closed subspace of `Y`), then `T` has a tensor extension to `X`. -/
+theorem HasTensorExtension.of_antilipschitz [CompleteSpace X] (hp : p ≠ ∞)
+    (h : T.HasTensorExtension Y) {J : X →L[𝕜] Y} {L : ℝ≥0} (hJ : AntilipschitzWith L J) :
+    T.HasTensorExtension X :=
+  hasTensorExtension_of_norm_le hp (norm_tensorToLp_rTensor_le_of_antilipschitz h hJ)
+
+/-- For `p < ∞`, if `T` has a tensor extension to `Y` and `J : X → Y` is `L`-antilipschitz, then
+the extension of `T` to `X` has norm at most `L ‖J‖ ‖T_Y‖`. -/
+theorem HasTensorExtension.norm_tensorExtension_le_of_antilipschitz (hp : p ≠ ∞)
+    (h : T.HasTensorExtension Y) {J : X →L[𝕜] Y} {L : ℝ≥0} (hJ : AntilipschitzWith L J) :
+    ‖T.tensorExtension X‖ ≤ L * ‖J‖ * ‖T.tensorExtension Y‖ :=
+  norm_tensorExtension_le_of_norm_le hp (by positivity)
+    (norm_tensorToLp_rTensor_le_of_antilipschitz h hJ)
+
+end Bound
+
+section Quotient
+
+variable {T : Lp 𝕜 p μ →L[𝕜] Lp 𝕜 q ν} (N : Submodule 𝕜 Y) [IsClosed (N : Set Y)]
+
+variable {N} in
+/-- For `p < ∞`, the extension of `T` to `Y` sends classes with values in a closed subspace `N`
+to classes with values in `N`. -/
+theorem HasTensorExtension.tensorExtension_mem_lp (hp : p ≠ ∞) (h : T.HasTensorExtension Y)
+    {D : Lp Y p μ} (hD : D ∈ N.lp p μ) : T.tensorExtension Y D ∈ N.lp q ν := by
+  -- Write `D` as an `N`-valued class `G` and check the claim on indicator classes of `Lᵖ(μ; N)`.
+  obtain ⟨G, rfl⟩ : ∃ G : Lp N p μ, N.subtypeₗᵢ.compLpₗᵢ p μ G = D :=
+    ⟨_, (N.coe_lpEquiv_apply _).symm.trans
+      (congrArg Subtype.val ((N.lpEquiv p μ).apply_symm_apply ⟨D, hD⟩))⟩
+  refine Lp.induction hp (fun G ↦ T.tensorExtension Y (N.subtypeₗᵢ.compLpₗᵢ p μ G) ∈ N.lp q ν)
+    (fun x A hA hμA ↦ ?_) (fun f g _ _ _ hf hg ↦ ?_)
+    ((N.isClosed_lp ‹_›).preimage
+      ((T.tensorExtension Y).continuous.comp (N.subtypeₗᵢ.compLpₗᵢ p μ).continuous)) G
+  · rw [Lp.simpleFunc.coe_indicatorConst, LinearIsometry.compLpₗᵢ_indicatorConstLp,
+      h.tensorExtension_indicatorConstLp, Submodule.mem_lp_iff]
+    filter_upwards [(toSpanSingleton 𝕜 (N.subtypeₗᵢ x)).coeFn_compLp _] with t ht
+    rw [ht, toSpanSingleton_apply]
+    exact N.smul_mem _ x.property
+  · rw [map_add, map_add]
+    exact add_mem hf hg
+
+/-- For `p < ∞`, the extension of `T` to `Y`, followed by the quotient map, is bounded by
+`‖T_Y‖` with respect to the norm modulo `N`. -/
+private theorem norm_mkQL_compLp_tensorExtension_le (hp : p ≠ ∞) (h : T.HasTensorExtension Y)
+    (F : Lp Y p μ) :
+    ‖N.mkQL.compLp (T.tensorExtension Y F)‖ ≤ ‖T.tensorExtension Y‖ * ‖N.mkQL.compLp F‖ := by
+  have hc₁ : Continuous fun F : Lp Y p μ ↦ N.mkQL.compLp (T.tensorExtension Y F) :=
+    (N.mkQL.compLpL q ν ∘L T.tensorExtension Y).continuous.congr fun _ ↦ compLpL_apply _ _
+  have hc₂ : Continuous fun F : Lp Y p μ ↦ N.mkQL.compLp F :=
+    (N.mkQL.compLpL p μ).continuous.congr fun _ ↦ compLpL_apply _ _
+  refine (Lp.simpleFunc.denseRange hp).induction_on F
+    (isClosed_le hc₁.norm (continuous_const.mul hc₂.norm)) fun f ↦ ?_
+  -- Compare with the almost isometric lifts of `f` modulo `N`, and let the error tend to zero.
+  refine le_of_forall_pos_mul_le (C := ‖T.tensorExtension Y‖ * ‖N.mkQL.compLp (f : Lp Y p μ)‖)
+    fun ε hε ↦ ?_
+  obtain ⟨H, hD, hH⟩ := N.exists_sub_mem_lp_norm_le f hε
+  have hfH : N.mkQL.compLp (T.tensorExtension Y f) = N.mkQL.compLp (T.tensorExtension Y H) := by
+    have hsplit : (f : Lp Y p μ) = H + ((f : Lp Y p μ) - H) := by abel
+    rw [hsplit, map_add, compLp_add,
+      (N.mkQL_compLp_eq_zero_iff _).2 (h.tensorExtension_mem_lp hp hD), add_zero]
+  calc ‖N.mkQL.compLp (T.tensorExtension Y f)‖ = ‖N.mkQL.compLp (T.tensorExtension Y H)‖ := by
+        rw [hfH]
+    _ ≤ ‖T.tensorExtension Y H‖ :=
+        (N.mkQL.norm_compLp_le _).trans (mul_le_of_le_one_left (norm_nonneg _) N.norm_mkQL_le)
+    _ ≤ ‖T.tensorExtension Y‖ * ((1 + ε) * ‖N.mkQL.compLp (f : Lp Y p μ)‖) :=
+        (le_opNorm _ _).trans (by gcongr)
+    _ = ‖T.tensorExtension Y‖ * ‖N.mkQL.compLp (f : Lp Y p μ)‖ +
+        ε * (‖T.tensorExtension Y‖ * ‖N.mkQL.compLp (f : Lp Y p μ)‖) := by ring
+
+/-- On finite sums of elementary tensors with values in `Y ⧸ N`, the termwise action of `T` is
+bounded by `‖T_Y‖`. -/
+private theorem norm_tensorToLp_rTensor_quotient_le (hp : p ≠ ∞) (h : T.HasTensorExtension Y)
+    (t : Lp 𝕜 p μ ⊗[𝕜] (Y ⧸ N)) :
+    ‖Lp.tensorToLp 𝕜 (Y ⧸ N) q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor _ t)‖ ≤
+      ‖T.tensorExtension Y‖ * ‖Lp.tensorToLp 𝕜 (Y ⧸ N) p μ t‖ := by
+  -- Lift `t` to a finite tensor `t'` with values in `Y`.
+  have hπ : Function.Surjective (N.mkQL : Y →ₗ[𝕜] Y ⧸ N) := fun v ↦ by
+    obtain ⟨y, rfl⟩ := N.mkQ_surjective v
+    exact ⟨y, by simp⟩
+  obtain ⟨t', rfl⟩ := LinearMap.lTensor_surjective (Lp 𝕜 p μ) hπ t
+  rw [← LinearMap.lTensor_rTensor_comm, ← compLp_tensorToLp, ← compLp_tensorToLp,
+    ← h.tensorExtension_tensorToLp]
+  exact norm_mkQL_compLp_tensorExtension_le N hp h _
+
+/-- **Extension to quotients.** For `p < ∞`, if `T` has a tensor extension to `Y`, then it has a
+tensor extension to the quotient of `Y` by every closed subspace `N` with complete quotient, for
+instance by every closed subspace of a Banach space `Y`. -/
+theorem HasTensorExtension.quotient [CompleteSpace (Y ⧸ N)] (hp : p ≠ ∞)
+    (h : T.HasTensorExtension Y) :
+    T.HasTensorExtension (Y ⧸ N) :=
+  hasTensorExtension_of_norm_le hp (norm_tensorToLp_rTensor_quotient_le N hp h)
+
+/-- For `p < ∞`, if `T` has a tensor extension to `Y`, then its extension to the quotient of `Y` by
+a closed subspace has norm at most `‖T_Y‖`. -/
+theorem HasTensorExtension.norm_tensorExtension_quotient_le (hp : p ≠ ∞)
+    (h : T.HasTensorExtension Y) : ‖T.tensorExtension (Y ⧸ N)‖ ≤ ‖T.tensorExtension Y‖ :=
+  norm_tensorExtension_le_of_norm_le hp (norm_nonneg _)
+    (norm_tensorToLp_rTensor_quotient_le N hp h)
+
+end Quotient
+
 end Field
 
 section RCLike
@@ -463,20 +659,9 @@ variable (X) in
 /-- **Positive operators extend to Bochner spaces.** For `p < ∞`, a positive operator
 `T : Lᵖ(μ) → L^q(ν)` has a tensor extension to every Banach space `X`. -/
 theorem IsPositiveOnLp.hasTensorExtension [CompleteSpace X] (hp : p ≠ ∞)
-    (hT : T.IsPositiveOnLp) : T.HasTensorExtension X := by
-  have hL (t : Lp 𝕜 p μ ⊗[𝕜] X) :
-      ‖(Lp.tensorToLp 𝕜 X q ν ∘ₗ (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X) t‖ ≤
-        ‖T‖ * ‖Lp.tensorToLp 𝕜 X p μ t‖ := by
-    rw [LinearMap.comp_apply]
-    exact norm_le_of_ae_norm_le_re (ae_norm_tensorToLp_rTensor_le hT t)
-  let U : Lp X p μ →L[𝕜] Lp X q ν :=
-    (Lp.tensorToLp 𝕜 X q ν ∘ₗ (T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X).extendOfBound
-      (Lp.tensorToLp 𝕜 X p μ) ‖T‖ hL
-  have hU (t : Lp 𝕜 p μ ⊗[𝕜] X) : U (Lp.tensorToLp 𝕜 X p μ t) =
-      Lp.tensorToLp 𝕜 X q ν ((T : Lp 𝕜 p μ →ₗ[𝕜] Lp 𝕜 q ν).rTensor X t) :=
-    LinearMap.extendOfBound_apply _ _ _ hL (Lp.denseRange_tensorToLp hp) t
-  refine .intro U fun φ x ↦ ?_
-  simpa only [LinearMap.rTensor_tmul, Lp.tensorToLp_tmul, coe_coe] using hU (φ ⊗ₜ x)
+    (hT : T.IsPositiveOnLp) : T.HasTensorExtension X :=
+  hasTensorExtension_of_norm_le hp fun t ↦
+    norm_le_of_ae_norm_le_re (ae_norm_tensorToLp_rTensor_le hT t)
 
 /-- The extension of a positive operator is dominated by `T ‖f‖`, with real parts. -/
 private theorem ae_norm_tensorExtension_le_re (hp : p ≠ ∞) (hT : T.IsPositiveOnLp)
