@@ -280,6 +280,20 @@ private theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiab
   rwa [Function.comp_apply, ← extChartAt_tangent_curveVelocityLift hc w₀ hsrc,
     (extChartAt I.tangent w₀).left_inv hsrc']
 
+omit [I.Boundaryless] in
+/-- Near `(0, t)`, the curves of a `C²` family through the source of an extended chart at `(0, t)`
+are differentiable and pass through that source. -/
+private theorem eventually_mdifferentiableAt_mem_extChartAt_source {X : ℝ → ℝ → M} {t : ℝ}
+    {x₀ : M} (hX : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ X z.1 z.2) (0, t))
+    (hsrc : X 0 t ∈ (extChartAt I x₀).source) :
+    ∀ᶠ z in 𝓝 ((0 : ℝ), t),
+      MDifferentiableAt 𝓘(ℝ, ℝ) I (X z.1) z.2 ∧ X z.1 z.2 ∈ (extChartAt I x₀).source := by
+  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 (hX.of_le one_le_two),
+    hX.continuousAt.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) x₀).mem_nhds hsrc)]
+    with z hz hz'
+  exact ⟨(hz.mdifferentiableAt one_ne_zero).comp (f := fun r : ℝ ↦ (z.1, r)) z.2
+    ((differentiableAt_const z.1).prodMk differentiableAt_id).mdifferentiableAt, hz'⟩
+
 /-- **Hamilton's principle in a chart: sufficiency.** For `2 ≤ n ≤ ∞`, let `γ` be `C^n` at every
 point of `[a, b]`, staying in the source of the extended chart `ψ` at `w₀.proj`, and let `L` be
 jointly `C²` at `(t, γ'(t))` for every `t ∈ [a, b]`. If the chart curve `q = ψ ∘ γ` solves the
@@ -318,16 +332,10 @@ theorem isActionStationary_of_eulerLagrange_extChartAt {n : WithTop ℕ∞} (hn 
   -- For `s` near `0`, every curve `F s` is differentiable on `[a, b]` and stays in the chart, so
   -- its action is the action of `Q s` for the local Lagrangian.
   have hP : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ uIcc a b,
-      F s t ∈ (extChartAt I w₀.proj).source ∧ MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t := by
-    refine isCompact_uIcc.eventually_forall_of_forall_eventually fun t ht ↦ ?_
-    have hc1 := (hF.contMDiffAt t ht).of_le h1n
-    filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 hc1,
-      hc1.continuousAt.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) w₀.proj).mem_nhds
-        (by simpa [hF0] using hsrc t ht))] with z hz hz'
-    have hslice : MDifferentiableAt 𝓘(ℝ, ℝ) 𝓘(ℝ, ℝ × ℝ) (fun t : ℝ ↦ (z.1, t)) z.2 :=
-      (contDiff_prodMk_right z.1).contMDiff.contMDiffAt.mdifferentiableAt one_ne_zero
-    exact ⟨hz', MDifferentiableAt.comp (g := fun z : ℝ × ℝ ↦ F z.1 z.2) z.2
-      (hz.mdifferentiableAt one_ne_zero) hslice⟩
+      F s t ∈ (extChartAt I w₀.proj).source ∧ MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t :=
+    isCompact_uIcc.eventually_forall_of_forall_eventually fun t ht ↦
+      (eventually_mdifferentiableAt_mem_extChartAt_source ((hF.contMDiffAt t ht).of_le hn)
+        (by simpa [hF0] using hsrc t ht)).mono fun z hz ↦ ⟨hz.2, hz.1⟩
   have hev : (fun s ↦ lagrangianAction I L (F s) a b) =ᶠ[𝓝 0]
       fun s ↦ _root_.TauCeti.lagrangianAction
         (fun t (y : E × E) ↦ L t ((extChartAt I.tangent w₀).symm y)) (Q s) a b :=
@@ -713,20 +721,6 @@ private theorem eventually_extChartAt_chartBlend {x₀ : M} {μ : ℝ → ℝ} (
     exact (extChartAt I x₀).map_source hsrc
   filter_upwards [harg.preimage_mem_nhds ((isOpen_extChartAt_target x₀).mem_nhds hmem)] with z hz
   exact (extChartAt I x₀).right_inv hz
-
-omit [I.Boundaryless] in
-/-- Near `(0, t)`, the curves of a `C²` family through the source of an extended chart at `(0, t)`
-are differentiable and pass through that source. -/
-private theorem eventually_mdifferentiableAt_mem_extChartAt_source {X : ℝ → ℝ → M} {t : ℝ}
-    {x₀ : M} (hX : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ X z.1 z.2) (0, t))
-    (hsrc : X 0 t ∈ (extChartAt I x₀).source) :
-    ∀ᶠ z in 𝓝 ((0 : ℝ), t),
-      MDifferentiableAt 𝓘(ℝ, ℝ) I (X z.1) z.2 ∧ X z.1 z.2 ∈ (extChartAt I x₀).source := by
-  filter_upwards [(contMDiffAt_iff_contMDiffAt_nhds (by simp)).1 (hX.of_le one_le_two),
-    hX.continuousAt.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) x₀).mem_nhds hsrc)]
-    with z hz hz'
-  exact ⟨(hz.mdifferentiableAt one_ne_zero).comp (f := fun r : ℝ ↦ (z.1, r)) z.2
-    ((differentiableAt_const z.1).prodMk differentiableAt_id).mdifferentiableAt, hz'⟩
 
 /-- **The derivative of the action density is additive in the chart.** Let `X₁`, `X₂`, `X₃` be
 `C²` families of curves with central curve `γ`, which pass through the source of the extended chart
