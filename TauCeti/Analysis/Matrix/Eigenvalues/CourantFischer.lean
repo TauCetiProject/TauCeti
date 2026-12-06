@@ -34,6 +34,8 @@ whose sorted eigenvalues are by definition those of `A`.
 * `Matrix.IsHermitian.eigenvalues₀_eq_iInf_iSup`: the min-max form.
 * `Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_of_forall_re_le`: domination of the quadratic
   forms gives domination of the sorted eigenvalues.
+* `Matrix.IsHermitian.of_le`: a matrix above a Hermitian matrix in the Loewner order is
+  Hermitian.
 * `Matrix.IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le`: Loewner monotonicity.
 
 ## References
@@ -47,7 +49,7 @@ whose sorted eigenvalues are by definition those of `A`.
 public section
 
 open Module (finrank)
-open scoped InnerProductSpace MatrixOrder
+open scoped InnerProductSpace MatrixOrder ComplexOrder
 
 namespace Matrix
 
@@ -88,13 +90,19 @@ theorem IsHermitian.eigenvalues₀_le_eigenvalues₀_of_forall_re_le (hA : A.IsH
   refine LinearMap.IsSymmetric.eigenvalue_mono _ _ _ (fun x ↦ ?_) k
   simpa only [re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec] using h x.ofLp
 
+omit [Fintype ι] [DecidableEq ι] in
+/-- A matrix above a Hermitian matrix in the Loewner order is Hermitian: `B = A + (B - A)` with
+`B - A` positive semidefinite. -/
+theorem IsHermitian.of_le (hA : A.IsHermitian) (h : A ≤ B) : B.IsHermitian := by
+  simpa only [add_sub_cancel] using hA.add (le_iff.1 h).isHermitian
+
 /-- **Loewner monotonicity of the sorted eigenvalues.** If `A ≤ B` in the Loewner order, that is
 `B - A` is positive semidefinite, then `λₖ(A) ≤ λₖ(B)` for every `k` (Horn–Johnson,
 Corollary 7.7.4). -/
-theorem IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le (hA : A.IsHermitian) (hB : B.IsHermitian)
-    (h : A ≤ B) (k : Fin (Fintype.card ι)) :
-    hA.eigenvalues₀ k ≤ hB.eigenvalues₀ k := by
-  refine hA.eigenvalues₀_le_eigenvalues₀_of_forall_re_le hB (fun x ↦ ?_) k
+theorem IsHermitian.eigenvalues₀_le_eigenvalues₀_of_le (hA : A.IsHermitian) (h : A ≤ B)
+    (k : Fin (Fintype.card ι)) :
+    hA.eigenvalues₀ k ≤ (hA.of_le h).eigenvalues₀ k := by
+  refine hA.eigenvalues₀_le_eigenvalues₀_of_forall_re_le (hA.of_le h) (fun x ↦ ?_) k
   have hx := (le_iff.1 h).re_dotProduct_nonneg x
   rw [sub_mulVec, dotProduct_sub, map_sub] at hx
   linarith
