@@ -352,6 +352,16 @@ private theorem higherOrderEstimate_zero [DecidableEq ι] (M : ℝ) :
       (by positivity)).trans hF0
   · exact Lp.toReal_eLpNorm_restrict_le_norm _ hΩ
 
+/-- Shrinking the scale: `(δ / 2) ^ j ≤ δ ^ j` for `δ ≥ 0`. -/
+private theorem half_pow_le_pow {δ : ℝ} (hδ : 0 ≤ δ) (j : ℕ) : (δ / 2) ^ j ≤ δ ^ j :=
+  pow_le_pow_left₀ (by positivity) (half_le_self hδ) j
+
+/-- Undoing the scale `δ / 2`: `δ ^ l s = 2 ^ l ((δ / 2) ^ l s)`. -/
+private theorem pow_mul_eq_two_pow_mul_half_pow_mul (δ s : ℝ) (l : ℕ) :
+    δ ^ l * s = 2 ^ l * ((δ / 2) ^ l * s) := by
+  rw [div_pow]
+  field_simp
+
 /-- Passing a forcing bound of the differentiated equation from the scale `δ` to `δ / 2`: if
 `δ ^ (l + 3) s ≤ X λ` and `s ≥ 0`, then `(δ / 2) ^ (l + 2) s ≤ (X / δ) λ`. -/
 private theorem half_pow_add_two_mul_le {δ s X lam : ℝ} (hδ : 0 < δ) (hs : 0 ≤ s) (l : ℕ)
@@ -367,9 +377,7 @@ private theorem pow_succ_mul_le_of_half_pow_mul_le {δ s C X Y Z : ℝ} (hδ : 0
     (l : ℕ) (h : (δ / 2) ^ l * s ≤ C * (X / δ + Y)) (hY : Y ≤ Z / δ) :
     δ ^ (l + 1) * s ≤ 2 ^ l * C * (X + Z) := by
   calc δ ^ (l + 1) * s = 2 ^ l * δ * ((δ / 2) ^ l * s) := by
-        rw [div_pow]
-        field_simp
-        ring
+        linear_combination δ * pow_mul_eq_two_pow_mul_half_pow_mul δ s l
     _ ≤ 2 ^ l * δ * (C * (X / δ + Z / δ)) := by
         refine mul_le_mul_of_nonneg_left (h.trans ?_) (by positivity)
         gcongr
@@ -426,7 +434,6 @@ private theorem exists_hasWeakLineDerivOn_and_seminorm_le_of_higherOrderEstimate
   have hlam := ha.pos
   have hM : 0 ≤ M := nonneg_of_mul_nonneg_left (ha.upper_nonneg.trans hMΛ) hlam
   have hδ2 : 0 < δ / 2 := half_pos hδ
-  have hδle : ∀ j : ℕ, (δ / 2) ^ j ≤ δ ^ j := fun j => pow_le_pow_left₀ hδ2.le (by linarith) j
   set c₂ := ∑ m ∈ Finset.range (k + 1), (Fintype.card ι : ℝ) ^ (m + 3) *
     ∑ j ∈ Finset.range (m + 2), ((m + 1).choose j : ℝ) * M
   -- The derivative `d = ∂ₑu` solves the principal equation with forcing `G'`.
@@ -452,7 +459,8 @@ private theorem exists_hasWeakLineDerivOn_and_seminorm_le_of_higherOrderEstimate
     ((mul_le_mul_of_nonneg_right (by linarith) K.coe_nonneg).trans hMK)
     (fun i j l hl hl1 => by
       rw [Wkp.seminorm_lowerOrder]
-      exact (mul_le_mul_of_nonneg_right (hδle l) (apply_nonneg _ _)).trans (hAb i j l _ hl1))
+      exact (mul_le_mul_of_nonneg_right (half_pow_le_pow hδ.le l) (apply_nonneg _ _)).trans
+        (hAb i j l _ hl1))
     (fun _ l hl => by rw [map_zero, mul_zero]; positivity)
     (fun l hl => by rw [map_zero, mul_zero]; positivity)
     (fun l hl => half_pow_add_two_mul_le hδ (apply_nonneg _ _) l (hG'b l hl))
@@ -550,14 +558,12 @@ private theorem exists_value_eq_and_seminorm_le_of_higherOrderEstimate [Decidabl
         (SetLike.coe_subset_coe.mp ((Metric.self_subset_thickening (half_pos hδ) _).trans hΩ)) u) ∧
       ∀ l (hl : l ≤ k + 2), δ ^ l * Wkp.seminorm (k + 2) l hl U ≤
         2 ^ (k + 2) * C * (D + ‖W1p.value u‖) := by
-  have hδle : ∀ j : ℕ, (δ / 2) ^ j ≤ δ ^ j := fun j =>
-    pow_le_pow_left₀ (half_pos hδ).le (by linarith) j
   -- Forgetting the top derivative of every datum preserves its seminorms of lower order.
   have hlow : ∀ {m : ℕ} {p : ℝ≥0∞} [Fact (1 ≤ p)] (X : Wkp mu Omega p (m + 1)) (j : ℕ) (hj : j ≤ m)
       (s : ℕ) (R : ℝ), δ ^ (j + s) * Wkp.seminorm (m + 1) j (Nat.le_succ_of_le hj) X ≤ R →
         (δ / 2) ^ (j + s) * Wkp.seminorm m j hj (Wkp.lowerOrder m X) ≤ R := fun X j hj s R hX => by
     rw [Wkp.seminorm_lowerOrder]
-    exact (mul_le_mul_of_nonneg_right (hδle _) (apply_nonneg _ _)).trans hX
+    exact (mul_le_mul_of_nonneg_right (half_pow_le_pow hδ.le _) (apply_nonneg _ _)).trans hX
   obtain ⟨U, hUu, hUb⟩ := h mu (D := D) (fun i j => Wkp.lowerOrder (k + 1) (A i j))
     (fun i => Wkp.lowerOrder k (B i)) (Wkp.lowerOrder k C') (F := Wkp.lowerOrder k F)
     (half_pos hδ) hΩ ha hK (fun i j => (Wkp.value_succ (k + 1) (A i j)) ▸ hA i j)
@@ -569,9 +575,8 @@ private theorem exists_value_eq_and_seminorm_le_of_higherOrderEstimate [Decidabl
   refine ⟨U, hUu, fun l hl => ?_⟩
   -- Undo the scale `δ / 2`.
   calc δ ^ l * Wkp.seminorm (k + 2) l hl U
-      = 2 ^ l * ((δ / 2) ^ l * Wkp.seminorm (k + 2) l hl U) := by
-        rw [div_pow]
-        field_simp
+      = 2 ^ l * ((δ / 2) ^ l * Wkp.seminorm (k + 2) l hl U) :=
+        pow_mul_eq_two_pow_mul_half_pow_mul _ _ _
     _ ≤ 2 ^ (k + 2) * (C * (D + ‖W1p.value u‖)) :=
         mul_le_mul (pow_le_pow_right₀ one_le_two hl) (hUb l hl)
           ((mul_nonneg (by positivity) (apply_nonneg _ _))) (by positivity)

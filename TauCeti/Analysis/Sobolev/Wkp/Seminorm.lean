@@ -47,6 +47,9 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
 
 ## Main results
 
+* `TauCeti.Wkp.seminorm_zero_apply_eq_norm_value_firstOrder`, `TauCeti.Wkp.seminorm_one_apply`:
+  the seminorms of orders `0` and `1` are the `Lᵖ` norms of the value and of the weak gradient of
+  the first-order part.
 * `TauCeti.Wkp.seminorm_toOrderL`, `TauCeti.Wkp.seminorm_lowerOrder`,
   `TauCeti.Wkp.seminorm_zero_eq_zero_iff`, `TauCeti.Wkp.continuous_seminorm`: compatibility with
   order truncation, vanishing of the order-zero seminorm, and continuity.
@@ -63,6 +66,7 @@ Consequently `S(u)` and `‖u‖` are equivalent up to a universal factor of `�
 * `TauCeti.Wkp.diam_rpow_mul_seminorm_ofExponentLEL_le`: on a bounded domain in dimension `n`, the
   diameter-weighted seminorms `(diam Ω) ^ (j - n/p) |u|_{j,p}` grow by at most the factor
   `μ(B(0, 1)) ^ (1/p - 1/q)` when the exponent is lowered from `q` to `p`.
+* `TauCeti.Wkp.norm_le_sum_seminorm`: at `p = 2`, the norm is at most the sum of the seminorms.
 * `TauCeti.Wkp.norm_eq_sqrt_sum_seminorm_sq`, `TauCeti.Wkp.norm_le_sqrt_two_mul`,
   `TauCeti.Wkp.sqrt_le_sqrt_two_mul_norm`, `TauCeti.Wkp.tendsto_iff_forall_seminorm_sub`: exact
   `p = 2` identity, sharp `√2` norm comparisons for every `k` and `p`, and characterization of
@@ -143,6 +147,19 @@ theorem seminorm_succ_apply (k j : ℕ) (h : j + 1 ≤ k) (u : Wkp mu Omega p k)
 theorem seminorm_succ_self_apply (k : ℕ) (h : k + 1 ≤ k + 1) (u : Wkp mu Omega p (k + 1)) :
     seminorm (k + 1) (k + 1) h u = ‖iteratedGradient k u‖ := by
   rw [seminorm_succ_apply, toOrderL_self, ContinuousLinearMap.id_apply]
+
+/-- On `W^{k+1,p}(Ω)`, the order-zero seminorm is the `Lᵖ` norm of the value of the first-order
+part. -/
+theorem seminorm_zero_apply_eq_norm_value_firstOrder (k : ℕ) (h : 0 ≤ k + 1)
+    (u : Wkp mu Omega p (k + 1)) : seminorm (k + 1) 0 h u = ‖W1p.value (firstOrder k u)‖ := by
+  rw [seminorm_zero_apply, value_firstOrder]
+
+/-- On `W^{k+1,p}(Ω)`, the order-one seminorm is the `Lᵖ` norm of the weak gradient of the
+first-order part. -/
+theorem seminorm_one_apply (k : ℕ) (h : 1 ≤ k + 1) (u : Wkp mu Omega p (k + 1)) :
+    seminorm (k + 1) 1 h u = ‖W1p.gradient (firstOrder k u)‖ := by
+  rw [seminorm_succ_apply, toOrderL_one_left_apply]
+  exact congrArg norm (iteratedGradient_zero _)
 
 /-- Pulling back the order-`i` seminorm along truncation `toOrderL h₂` gives the order-`i` seminorm
 on the higher-order space. -/
@@ -382,6 +399,13 @@ every order `k`. -/
 theorem norm_eq_sqrt_sum_seminorm_sq (k : ℕ) (u : Wkp mu Omega 2 k) :
     ‖u‖ = √(∑ j : Fin (k + 1), seminorm k j j.is_le u ^ 2) := by
   rw [← norm_sq_eq_sum_seminorm_sq k u, Real.sqrt_sq (norm_nonneg u)]
+
+/-- At exponent `p = 2`, the Sobolev norm is at most the sum of the seminorms at every order `k`. -/
+theorem norm_le_sum_seminorm (k : ℕ) (u : Wkp mu Omega 2 k) :
+    ‖u‖ ≤ ∑ j : Fin (k + 1), seminorm k j j.is_le u := by
+  rw [norm_eq_sqrt_sum_seminorm_sq]
+  exact Real.sqrt_le_iff.2 ⟨Finset.sum_nonneg fun j _ => apply_nonneg _ u,
+    Finset.sum_sq_le_sq_sum_of_nonneg fun j _ => apply_nonneg _ u⟩
 
 /-- For every order `k` and exponent `p`, the squared Sobolev norm is at most twice the sum of the
 squared seminorms. -/

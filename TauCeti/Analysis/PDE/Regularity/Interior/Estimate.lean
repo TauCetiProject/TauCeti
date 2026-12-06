@@ -573,10 +573,11 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_th
   -- The second derivatives `∂ᵢ ⟪∇u, eⱼ⟫` on `V` give `U ∈ W^{2,2}(V)`.
   set F := (eLpNorm f 2 (mu.restrict T)).toReal
   set W := (eLpNorm (W1p.value u) 2 (mu.restrict T)).toReal
-  obtain ⟨U, hU, hHess⟩ := exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le hVΩ u
+  obtain ⟨U, hU, hHess⟩ := W1p.exists_lowerOrder_eq_restrictL_and_norm_iteratedGradient_one_le hVΩ u
     (X := C₁ * (F / lam + W / δ ^ 2)) fun y w =>
       let ⟨G, hG, hGd⟩ := hsecond mu hδ hΩ ha hK hb hc hβ hγ hMΛ hMβ hMK hMγ hu y w
       ⟨G, hG.trans_eq (by ring), hGd⟩
+  rw [finrank_euclideanSpace] at hHess
   have hlam := ha.pos
   refine ⟨U, hU, fun l hl => ?_⟩
   -- The bounds on `V` in terms of `P = δ² ‖f‖ / λ + ‖u‖`.
@@ -586,15 +587,14 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_seminorm_le_of_th
   have hC : 1 ≤ 1 + C₂ + Fintype.card ι ^ 2 * C₁ := by linarith
   interval_cases l
   · -- The value: `|U|_{0,2} = ‖u‖_{L²(V)}`.
-    rw [pow_zero, one_mul, Wkp.seminorm_zero_apply, ← Wkp.value_lowerOrder_one, hU, Lp.norm_def,
-      eLpNorm_congr_ae (W1p.value_restrictL_ae hVΩ u)]
+    rw [pow_zero, one_mul, Wkp.seminorm_zero_apply_eq_norm_value_firstOrder, Wkp.firstOrder_one,
+      hU, Lp.norm_def, eLpNorm_congr_ae (W1p.value_restrictL_ae hVΩ u)]
     exact (Lp.toReal_eLpNorm_restrict_mono _ hVT hΩ).trans ((le_add_of_nonneg_left
       (by positivity)).trans (le_mul_of_one_le_left hP hC))
   · -- The gradient, by Caccioppoli's inequality on `V_δ`.
     have h1 : Wkp.seminorm 2 1 hl U = (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal := by
-      rw [Wkp.seminorm_succ_apply, Wkp.toOrderL_le_succ, Wkp.lowerOrderL_apply, hU]
-      refine (congrArg norm (Wkp.iteratedGradient_zero _)).trans ?_
-      rw [Lp.norm_def, eLpNorm_congr_ae (W1p.gradient_restrictL_ae hVΩ u)]
+      rw [Wkp.seminorm_one_apply, Wkp.firstOrder_one, hU, Lp.norm_def,
+        eLpNorm_congr_ae (W1p.gradient_restrictL_ae hVΩ u)]
     rw [h1, pow_one]
     calc δ * (eLpNorm (W1p.gradient u) 2 (mu.restrict V)).toReal
         ≤ δ * (C₂ * (δ * F / lam + W / δ)) := by gcongr
@@ -670,14 +670,9 @@ theorem UniformlyEllipticOn.exists_lowerOrder_eq_restrictL_and_norm_le_of_thicke
     rw [inv_pow]
     exact (le_inv_mul_iff₀ (by positivity)).2 (hUb 2 le_rfl)
   have hs : ‖U‖ ≤ s₀ + s₁ + s₂ := by
-    have : ‖U‖ = √(s₀ ^ 2 + (s₁ ^ 2 + s₂ ^ 2)) := by
-      rw [Wkp.norm_eq_sqrt_sum_seminorm_sq, Fin.sum_univ_three, add_assoc]
-      simp only [Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, s₀, s₁, s₂]
-    rw [this]
-    refine Real.sqrt_le_iff.2 ⟨by positivity, ?_⟩
-    nlinarith [mul_nonneg (apply_nonneg _ U : 0 ≤ s₀) (apply_nonneg _ U : 0 ≤ s₁),
-      mul_nonneg (apply_nonneg _ U : 0 ≤ s₀) (apply_nonneg _ U : 0 ≤ s₂),
-      mul_nonneg (apply_nonneg _ U : 0 ≤ s₁) (apply_nonneg _ U : 0 ≤ s₂)]
+    refine (Wkp.norm_le_sum_seminorm 2 U).trans_eq ?_
+    rw [Fin.sum_univ_three]
+    simp only [Fin.isValue, Fin.val_zero, Fin.val_one, Fin.val_two, s₀, s₁, s₂]
   calc ‖U‖ ≤ s₀ + 1 * (δ⁻¹ * (C * Q)) + 1 * (δ⁻¹ ^ 2 * (C * Q)) := by linarith
     _ ≤ (1 + 1 + 1) * (1 + δ⁻¹ ^ 2) * (C * Q) := add_mul_add_mul_le h₀ hQ zero_le_one zero_le_one
     _ = _ := by ring
