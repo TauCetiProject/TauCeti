@@ -296,6 +296,13 @@ theorem coe_apply_of_leftInverse_sublevelInclusion {X β : Type*} [TopologicalSp
     (r x : X) = x :=
   congrArg Subtype.val (hr ⟨x, hx⟩)
 
+/-- A map `r : {f ≤ b} → {f ≤ a}` which fixes the points of `{f ≤ b}` at which `f ≤ a` sends such
+a point `x` to the same point `y = x` of `{f ≤ a}`. -/
+theorem apply_eq_mk_of_coe_apply_eq {X β : Type*} [Preorder β] {f : X → β} {a b : β}
+    {r : {x | f x ≤ b} → {x | f x ≤ a}} (hr : ∀ x : {x | f x ≤ b}, f x ≤ a → (r x : X) = x)
+    (x : {x | f x ≤ b}) {y : X} (hy : f y ≤ a) (hxy : (x : X) = y) : r x = ⟨y, hy⟩ :=
+  Subtype.ext ((hr x (hxy ▸ hy)).trans hxy)
+
 /-- The inclusion `{f ≤ a} → {f ≤ b}` of sublevels is the inclusion of sets. -/
 theorem sublevelInclusion_eq_inclusion {X β : Type*} [TopologicalSpace X] [Preorder β]
     (f : X → β) {a b : β} (hab : a ≤ b) :

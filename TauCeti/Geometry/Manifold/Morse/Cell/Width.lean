@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Cell.Annulus
 public import TauCeti.Geometry.Manifold.Morse.Cell.Comparison
+import Mathlib.Topology.Homotopy.Affine
 import TauCeti.Topology.Homotopy.Homotopic.Rel
 
 /-!
@@ -259,28 +260,24 @@ private theorem profileMap_of_le_norm (m : ℕ) {d : ℝ} (hd₀ : 0 ≤ d) (hd�
   TopCat.discGlue_apply_of_le_norm _ _ _ _ _ hx
 
 omit [TopologicalSpace M] in
-/-- The straight-line homotopy from `TauCeti.profileMap` to the scaling `x ↦ d x` of the disc. -/
+/-- The straight-line homotopy (`ContinuousMap.Homotopy.affine`) from `TauCeti.profileMap` to the
+scaling `x ↦ d x` of the disc, which stays in the disc by convexity. -/
 private def profileHomotopy (m : ℕ) {d : ℝ} (hd₀ : 0 ≤ d) (hd₁ : d ≤ 1) :
     C(I × TopCat.disk.{u} m, TopCat.disk.{u} m) :=
-  ⟨fun q ↦ ULift.up ⟨(1 - (q.1 : ℝ)) • (profileMap m hd₀ hd₁ q.2).down.val +
-      ((q.1 : ℝ) * d) • q.2.down.val, by
-    have h₁ := mem_closedBall_zero_iff.1 (profileMap m hd₀ hd₁ q.2).down.property
-    have h₂ := mem_closedBall_zero_iff.1 q.2.down.property
-    have ht₀ := q.1.property.1
-    have ht₁ := q.1.property.2
-    rw [mem_closedBall_zero_iff]
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg (by linarith),
-      Real.norm_of_nonneg (mul_nonneg ht₀ hd₀)]
-    nlinarith [mul_le_mul_of_nonneg_left h₁ (by linarith : 0 ≤ 1 - (q.1 : ℝ)),
-      mul_le_mul_of_nonneg_left h₂ (mul_nonneg ht₀ hd₀)]⟩, by fun_prop⟩
+  ⟨fun q ↦ ULift.up ⟨ContinuousMap.Homotopy.affine
+      ⟨fun x : TopCat.disk.{u} m ↦ (profileMap m hd₀ hd₁ x).down.val, by fun_prop⟩
+      ⟨fun x : TopCat.disk.{u} m ↦ d • x.down.val, by fun_prop⟩ q,
+    (convex_closedBall 0 1).lineMap_mem (profileMap m hd₀ hd₁ q.2).down.property
+      ((convex_closedBall 0 1).smul_mem_of_zero_mem (mem_closedBall_self zero_le_one)
+        q.2.down.property ⟨hd₀, hd₁⟩) q.1.property⟩, by fun_prop⟩
 
 omit [TopologicalSpace M] in
 private theorem coe_profileHomotopy_down (m : ℕ) {d : ℝ} (hd₀ : 0 ≤ d) (hd₁ : d ≤ 1)
     (q : I × TopCat.disk.{u} m) :
     ((profileHomotopy m hd₀ hd₁ q).down : EuclideanSpace ℝ (Fin m)) =
-      (1 - (q.1 : ℝ)) • (profileMap m hd₀ hd₁ q.2).down.val + ((q.1 : ℝ) * d) • q.2.down.val :=
-  (rfl)
+      (1 - (q.1 : ℝ)) • (profileMap m hd₀ hd₁ q.2).down.val + ((q.1 : ℝ) * d) • q.2.down.val := by
+  rw [mul_smul]
+  exact AffineMap.lineMap_apply_module _ _ _
 
 variable (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
   (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
@@ -433,12 +430,6 @@ private theorem coe_morseAnnulusMap_eq (i : ι) (s : I) (θ : TopCat.diskBoundar
 variable (R : C({x | f x ≤ c + ε}, {x | f x ≤ c + ε * (d : ℝ) ^ 2}))
   (hR : ∀ x : {x | f x ≤ c + ε}, f x ≤ c + ε * (d : ℝ) ^ 2 → (R x : M) = x)
 
-include hR in
-/-- The retraction `R` fixes the points of `M_{c+εd²}`. -/
-private theorem retraction_apply_of_le (x : {x | f x ≤ c + ε}) (y : M)
-    (hy : f y ≤ c + ε * (d : ℝ) ^ 2) (hxy : (x : M) = y) : R x = ⟨y, hy⟩ :=
-  Subtype.ext ((hR x (hxy ▸ hy)).trans hxy)
-
 /-- The candidate homotopy inverse `g₀ = W ∘ g ∘ R : M_{c+ε} → M_{c-ε} ∪_α ⨆ᵢ D^{k i}` of the
 comparison map at width `ε`, from a retraction `R` of `M_{c+ε}` onto `M_{c+εd²}`, a left inverse
 `g` of the comparison map at width `εd²`, and the width-change map `W`. -/
@@ -461,7 +452,7 @@ private theorem widthChangeInverse_sublevelInclusion
   have hx₁ : f x ≤ c - ε * (d : ℝ) ^ 2 := x.property.trans (sub_le_sub_mul_sq hε d)
   have hx₂ : f x ≤ c + ε * (d : ℝ) ^ 2 := x.property.trans (sub_le_add_mul_sq hε d)
   rw [widthChangeInverse, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
-    retraction_apply_of_le d R hR _ x hx₂ (coe_sublevelInclusion_apply _ _ _),
+    apply_eq_mk_of_coe_apply_eq hR _ hx₂ (coe_sublevelInclusion_apply _ _ _),
     apply_eq_morseCellAttachmentIncl_of_leftInverse hg ⟨x, hx₂⟩ hx₁]
   refine (widthChangeMap_morseCellAttachmentIncl φ k hk hε hdisc hf d r hr _).trans ?_
   congr 1
@@ -490,7 +481,7 @@ private theorem widthChangeInverse_morseCellAttachmentCell_of_norm_le (hd : 0 < 
     exact ((φ i).apply_morseCellMap_le (hdisc i) (hf i) (hk i)
       (mem_closedBall_zero_iff.1 w.down.property)).trans (by nlinarith [mul_sq_nonneg hε d])
   rw [widthChangeInverse, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
-    retraction_apply_of_le d R hR _ _ hle
+    apply_eq_mk_of_coe_apply_eq hR _ hle
       (by rw [coe_morseCellComparison_morseCellAttachmentCell, hcoe]),
     apply_eq_morseCellAttachmentCell_of_leftInverse hg i y ⟨_, hle⟩ rfl]
   exact widthChangeMap_morseCellAttachmentCell φ k hk hε hdisc hf d r hr i y
@@ -521,7 +512,7 @@ private theorem widthChangeInverse_morseCellAttachmentCell_of_le_norm
   have hle : f ((φ i).morseCellMap (hk i) ε w.down) ≤ c + ε * (d : ℝ) ^ 2 :=
     hlo.trans (by nlinarith [mul_sq_nonneg hε d])
   rw [widthChangeInverse, ContinuousMap.comp_apply, ContinuousMap.comp_apply,
-    retraction_apply_of_le d R hR _ _ hle (coe_morseCellComparison_morseCellAttachmentCell ..),
+    apply_eq_mk_of_coe_apply_eq hR _ hle (coe_morseCellComparison_morseCellAttachmentCell ..),
     apply_eq_morseCellAttachmentIncl_of_leftInverse hg ⟨_, hle⟩ hlo]
   exact widthChangeMap_morseCellAttachmentIncl φ k hk hε hdisc hf d r hr _
 
@@ -1159,7 +1150,7 @@ private theorem homotopicRel_morseCellComparison_comp_widthChangeInverse
   -- Each point `x` of the lower sublevel is fixed by `R` and lies in `M_{c-εd²}`.
   have hRx (x : {x | f x ≤ c + ε}) (hx : f x ≤ c - ε) :
       R x = ⟨x, hx.trans (sub_le_add_mul_sq hε d)⟩ :=
-    retraction_apply_of_le d R hR x x _ rfl
+    apply_eq_mk_of_coe_apply_eq hR x _ rfl
   have h₁ := ContinuousMap.HomotopicRel.precomp
     (homotopicRel_morseCellComparison_comp_widthChangeMap φ k hk hε hdisc hf d r hr F hF₀ hF₁ hFS)
     (g.comp R)
