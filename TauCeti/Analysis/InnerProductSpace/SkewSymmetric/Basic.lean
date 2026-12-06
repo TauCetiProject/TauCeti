@@ -24,6 +24,7 @@ finite dimension a skew-symmetric linear map `f` has a nonzero kernel vector, si
 
 * `TauCeti.inner_apply_self_eq_zero_of_skew`, `TauCeti.mem_orthogonal_span_singleton_of_skew`:
   for a skew-symmetric map `f`, `⟪f x, x⟫ = 0` and `f x ∈ (ℝ ∙ x)ᗮ`.
+* `TauCeti.apply_smul_of_skew`: a skew-symmetric map is homogeneous, `f (c • y) = c • f y`.
 * `TauCeti.norm_sq_apply_of_skew`: for a skew-symmetric map `f`, `‖f x‖ ^ 2 = -⟪x, f (f x)⟫`.
 * `TauCeti.inner_apply_apply_of_skew_of_sq_neg_id`, `TauCeti.norm_apply_of_skew_of_sq_neg_id`:
   a skew-symmetric map satisfying `f (f x) = -x` preserves inner products and norms.
@@ -74,6 +75,12 @@ theorem inner_self_apply_eq_zero_of_skew {f : E → E}
     (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (x : E) :
     ⟪x, f x⟫_ℝ = 0 := by
   rw [real_inner_comm, inner_apply_self_eq_zero_of_skew hf]
+
+/-- A skew-symmetric map on a real inner product space is homogeneous: `f (c • y) = c • f y`. -/
+theorem apply_smul_of_skew {f : E → E}
+    (hf : ∀ x y, ⟪f x, y⟫_ℝ = -⟪x, f y⟫_ℝ) (c : ℝ) (y : E) :
+    f (c • y) = c • f y :=
+  ext_inner_right ℝ fun z ↦ by rw [hf, real_inner_smul_left, real_inner_smul_left, hf, mul_neg]
 
 /-- For a skew-symmetric map `f` on a real inner product space, `f x` lies in `(ℝ ∙ x)ᗮ`. -/
 theorem mem_orthogonal_span_singleton_of_skew {f : E → E}
