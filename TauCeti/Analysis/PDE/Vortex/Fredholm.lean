@@ -109,14 +109,14 @@ integrable, as a sum of `L²` inner products of coordinates. -/
 private theorem integral_inner_value_eq_sum {f : ℂ → EuclideanSpace ℝ (Fin 4)}
     (hf : ∀ j, MemLp (fun z ↦ f z j) 2 volume) (y : Fin 4 → W1p (volume : Measure ℂ) ⊤ 2) :
     ∫ z, ⟪(WithLp.toLp 2 fun j ↦ W1p.value (y j) z : EuclideanSpace ℝ (Fin 4)), f z⟫ =
-      ∑ j, ⟪W1p.valueL (y j),
+      ∑ j, ⟪W1p.value (y j),
         ((hf j).mono_measure (Measure.restrict_coe_opens_top _).le).toLp _⟫ := by
   have hint (j : Fin 4) : Integrable (fun z ↦ f z j * W1p.value (y j) z) :=
     (hf j).integrable_mul (W1p.memLp_value (y j))
   simp_rw [PiLp.inner_apply, RCLike.inner_apply, conj_trivial]
   rw [integral_finsetSum _ fun j _ ↦ hint j]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
-  simp only [L2.inner_toLp, Measure.restrict_coe_opens_top, W1p.valueL_apply,
+  simp only [L2.inner_toLp, Measure.restrict_coe_opens_top,
     RCLike.inner_apply, conj_trivial]
 
 /-! ### Weak and strong solutions -/
@@ -144,12 +144,12 @@ theorem integral_inner_sobolevGaugeFixedOperator (hx : Continuous x) (hax : a =�
   refine (DenseRange.piMap fun _ : Fin 4 ↦
     W1p.denseRange_ofTestFunctionₗ_top (mu := volume) (p := 2) (by norm_num)).induction_on
       (p := fun y ↦ ⟪sobolevGaugeFixedOperator a y, hη2.toLp η⟫ =
-        ∑ j, ⟪W1p.valueL (y j),
+        ∑ j, ⟪W1p.value (y j),
           ((hLj j).mono_measure (Measure.restrict_coe_opens_top _).le).toLp _⟫)
       y ?_ fun φ ↦ ?_
   · exact isClosed_eq ((sobolevGaugeFixedOperator a).continuous.inner continuous_const)
       (continuous_finsetSum _ fun j _ ↦
-        ((W1p.valueL.continuous.comp (continuous_apply j)).inner continuous_const))
+        ((W1p.value.continuous.comp (continuous_apply j)).inner continuous_const))
   · set Y := testField φ
     have hY : ContDiff ℝ 1 Y := (contDiff_testField φ).of_le (by simp)
     have hYc : HasCompactSupport Y := hasCompactSupport_testField φ

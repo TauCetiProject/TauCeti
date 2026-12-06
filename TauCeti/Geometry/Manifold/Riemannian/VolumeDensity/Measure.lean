@@ -11,7 +11,7 @@ public import Mathlib.Analysis.Normed.Lp.MeasurableSpace
 public import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 import Mathlib.MeasureTheory.Measure.OpenPos
-import TauCeti.Geometry.Manifold.Measure.Chart
+import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 import TauCeti.Geometry.Manifold.Riemannian.Basic
 
 /-!

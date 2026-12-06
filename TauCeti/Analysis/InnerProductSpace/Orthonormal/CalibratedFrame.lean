@@ -153,6 +153,17 @@ theorem isCalibratedFrame_neg_iff_update_neg (i : Fin k) :
       fun hv ↦ hv.orthonormal_of_forall_eq_or_eq_neg hsign⟩
   rw [isCalibratedFrame_iff, isCalibratedFrame_iff, horth, hval, neg_apply]
 
+/-- An orthonormal frame on which `φ` takes the value `±1` becomes calibrated by `φ` once one of
+its vectors is multiplied by that value: it is then positively oriented. -/
+theorem isCalibratedFrame_update_smul_of_abs_apply_eq_one (hv : Orthonormal ℝ v) (h : |φ v| = 1)
+    (i : Fin k) : φ.IsCalibratedFrame (Function.update v i (φ v • v i)) := by
+  have hsq : φ v * φ v = 1 := by rw [← abs_mul_abs_self, h, one_mul]
+  refine ⟨hv.orthonormal_of_forall_eq_or_eq_neg fun j ↦ ?_, ?_⟩
+  · rcases eq_or_ne j i with rfl | hj
+    · rcases (abs_eq zero_le_one).1 h with h1 | h1 <;> simp [h1]
+    · exact .inl (Function.update_of_ne hj ..)
+  · rw [φ.map_update_smul, Function.update_eq_self, smul_eq_mul, hsq]
+
 section FiniteDimensional
 
 variable [FiniteDimensional ℝ E]

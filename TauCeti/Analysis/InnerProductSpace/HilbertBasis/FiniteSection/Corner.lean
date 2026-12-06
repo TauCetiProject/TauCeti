@@ -41,6 +41,12 @@ theorem finiteSection_cornerEmbedding (b : HilbertBasis ℕ 𝕜 H) (n : ℕ)
     ((b.finiteInclusion n).cornerEmbedding A).finiteSection b n = A := by
   rw [finiteSection_def, LinearIsometry.compression_cornerEmbedding]
 
+/-- The finite identity extends by zero to the finite-coordinate projection. -/
+theorem cornerEmbedding_one_eq_finiteProjection (b : HilbertBasis ℕ 𝕜 H) (n : ℕ) :
+    (b.finiteInclusion n).cornerEmbedding 1 = b.finiteProjection n := by
+  rw [LinearIsometry.cornerEmbedding_one, adjoint_finiteInclusion,
+    finiteInclusion_comp_coordinateCutoff]
+
 /-- Every operator supported on the finite-coordinate corner has a unique finite matrix
 representative. -/
 theorem existsUnique_cornerEmbedding_eq_iff (b : HilbertBasis ℕ 𝕜 H) (n : ℕ)

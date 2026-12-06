@@ -388,11 +388,8 @@ theorem jetLp_eq_strip (ξ : testSection V) :
   exact MemLp.toLp_congr _ _ (by rw [Submodule.coe_inclusion])
 
 /-- `H1` of the cylinder lies in `H1` of the strip with no boundary conditions. -/
-theorem H1_le_strip : H1 V ≤ StripSobolev.H1 (⊤ : Submodule ℝ V) ⊤ := by
-  rw [H1, W1p, StripSobolev.H1, jetClosure_def 2, jetClosure_def 2]
-  refine Submodule.topologicalClosure_mono ?_
-  rintro _ ⟨ξ, rfl⟩
-  exact ⟨Submodule.inclusion testSection_le_strip ξ, (jetLp_eq_strip ξ).symm⟩
+theorem H1_le_strip : H1 V ≤ StripSobolev.H1 (⊤ : Submodule ℝ V) ⊤ :=
+  jetClosure_mono testSection_le_strip
 
 /-- The value of an element of `H1` is its value as an element of `H1` of the strip with no
 boundary conditions. -/
