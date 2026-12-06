@@ -437,11 +437,13 @@ end TauCeti
 
 namespace TauCeti.ProjectiveBundle
 
-variable (𝕜 : Type) [RCLike 𝕜] {B : Type} [TopologicalSpace B] (F : Type) [NormedAddCommGroup F]
-  [NormedSpace 𝕜 F] (E : B → Type) [∀ x, NormedAddCommGroup (E x)]
+universe u
+
+variable (𝕜 : Type*) [RCLike 𝕜] {B : Type u} [TopologicalSpace B] (F : Type*)
+  [NormedAddCommGroup F] [NormedSpace 𝕜 F] (E : B → Type u) [∀ x, NormedAddCommGroup (E x)]
   [∀ x, InnerProductSpace 𝕜 (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
   [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] [FiniteDimensional 𝕜 F]
-  (V : Type) [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
+  (V : Type u) [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
   [FiniteDimensional 𝕜 V] [Fact (finrank 𝕜 V = finrank 𝕜 F)]
 
 /-- The projection `P(E) → B` of the projectivization of a vector bundle, as a morphism of
