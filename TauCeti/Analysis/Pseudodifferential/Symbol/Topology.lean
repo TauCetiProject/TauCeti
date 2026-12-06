@@ -39,6 +39,8 @@ The main results are:
   has, in every order, seminorms bounded by those in its own order;
 * `TauCeti.Symbol.continuous_of_coefficient_eq_zero`: hence re-reading the values of a continuous
   linear map, all vanishing at large frequencies, in another order keeps it continuous;
+  `TauCeti.Symbol.continuous_of_continuous_inclusion_of_coefficient_eq_zero` is the same for a
+  continuous family of symbols vanishing at large frequencies, read in a lower order;
 * `TauCeti.Symbol.continuous_inclusion`, `TauCeti.Symbol.continuous_frequencyDeriv`,
   `TauCeti.Symbol.continuous_spatialDeriv`: order inclusions and derivatives are continuous, with
   the exact seminorm identities `TauCeti.Symbol.seminorm_frequencyDeriv` and
@@ -443,6 +445,30 @@ theorem continuous_of_coefficient_eq_zero {E : Type*} [AddCommGroup E] [Module �
       ((withSeminorms.continuous_seminorm (K, α, β)).comp L.continuous).const_smul _
   · have hC : (0 : ℝ) ≤ (1 + R ^ 2) ^ (max (m - m') 0 / 2) := by positivity
     simpa [NNReal.smul_def, hC] using seminorm_le_of_coefficient_eq_zero (hg e) (hL e) K α β
+
+open Filter Topology in
+/-- **Continuity in a lower order.** A family `t ↦ f t` of symbols of order `m` vanishing at all
+frequencies of norm at least `R` is continuous as soon as it is continuous in a higher order
+`m' ≥ m`: for such symbols the seminorms of the two orders are comparable. -/
+theorem continuous_of_continuous_inclusion_of_coefficient_eq_zero {X : Type*}
+    [TopologicalSpace X] {f : X → Symbol n V W m} (h : m ≤ m')
+    (hf : Continuous fun t ↦ inclusion h (f t)) {R : ℝ}
+    (hR : ∀ t x ξ, R ≤ ‖ξ‖ → (f t).coefficient (x, ξ) = 0) : Continuous f := by
+  refine continuous_iff_continuousAt.2 fun t₀ ↦ ?_
+  rw [ContinuousAt, withSeminorms.tendsto_nhds]
+  rintro ⟨K, α, β⟩ ε hε
+  have hf' : Tendsto (fun t ↦ Symbol.seminorm K α β (inclusion h (f t) - inclusion h (f t₀)))
+      (𝓝 t₀) (𝓝 0) := by
+    simpa only [Function.comp_def, seminormFamily_apply] using
+      ((withSeminorms.continuous_seminorm (K, α, β)).comp (show Continuous fun t ↦
+        inclusion h (f t) - inclusion h (f t₀) from hf.sub continuous_const)).tendsto' t₀ 0
+        (by simp)
+  have key : Tendsto (fun t ↦ Symbol.seminorm K α β (f t - f t₀)) (𝓝 t₀) (𝓝 0) :=
+    squeeze_zero (fun _ ↦ apply_nonneg _ _)
+      (fun t ↦ seminorm_le_of_coefficient_eq_zero (a := inclusion h (f t) - inclusion h (f t₀))
+        (by simp) (fun x ξ hξ ↦ by simp [hR t x ξ hξ, hR t₀ x ξ hξ]) K α β)
+      (by simpa using hf'.const_mul ((1 + R ^ 2) ^ (max (m' - m) 0 / 2)))
+  simpa only [seminormFamily_apply] using (tendsto_order.1 key).2 ε hε
 
 open Filter Topology in
 /-- A family `t ↦ F t` of symbols is continuous if every seminorm of `F t - F t₀` is at most a

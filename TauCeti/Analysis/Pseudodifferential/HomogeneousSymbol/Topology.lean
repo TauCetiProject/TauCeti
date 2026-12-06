@@ -45,6 +45,11 @@ lifts a homogeneous symbol to a symbol of order `m`, depends continuously on `a`
   jointly smooth homotopies of elliptic symbols used in index theory are continuous paths in every
   seminorm `p_{K,α,β}`, and by `TauCeti.HomogeneousSymbol.continuous_cutoffSymbol` their cut-off
   terms are continuous paths of symbols of order `m`.
+* `TauCeti.HomogeneousSymbol.seminorm_le_seminorm_of_coefficient_eq`: the seminorms of
+  a homogeneous symbol are bounded by those of any symbol of order `m` agreeing with it at
+  frequencies of norm greater than `2`, such as its cut-off term; so a family of homogeneous symbols
+  is continuous as soon as such a family of symbols is
+  (`TauCeti.HomogeneousSymbol.continuous_of_coefficient_eq`).
 * `TauCeti.HomogeneousSymbol.exists_seminorm_cutoffSymbol_le`: the seminorm `p_{K,α,β}` of the
   cut-off term `χ(ξ) a(x, ξ)` in the symbol class `S^m_{1,0}` is bounded by finitely many
   seminorms `p_{K,α,β'}(a)` with `|β'| ≤ |β|`, with a constant depending only on `χ`, `m` and `β`.
@@ -387,6 +392,57 @@ theorem continuous_of_contDiffOn {P : Type*} [NormedAddCommGroup P] [NormedSpace
     (isOpen_ne_fun (continuous_snd.comp continuous_snd) continuous_const).mem_nhds hp.2
   exact ((ha.contDiffAt hU).iteratedFDeriv_snd (f := fun t ↦ (a t).coefficient) (m := 0)
     (by simp)).continuousAt.continuousWithinAt
+
+/-- **A symbol agreeing with a homogeneous symbol at large frequencies controls it.** If a symbol
+`b` of order `m` agrees with a homogeneous symbol `a` of degree `m` at all frequencies of norm
+greater than `2`, then `p_{K,α,β}(a) ≤ C p_{K,α,β}(b)` with
+`C = 10 ^ ((m - |β|) / 2) / 3 ^ (m - |β|)`: on the unit sphere, `∂_x^α ∂_ξ^β a` is rescaled
+from frequencies of norm `3`, where it is `∂_x^α ∂_ξ^β b`. -/
+theorem seminorm_le_seminorm_of_coefficient_eq
+    {a : HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m} {b : Symbol n V W m}
+    (hab : ∀ x ξ, 2 < ‖ξ‖ → b.coefficient (x, ξ) = a.coefficient (x, ξ))
+    (K : Compacts (CoordinateSpace n)) (α β : List (Fin n)) :
+    HomogeneousSymbol.seminorm K α β a ≤
+      10 ^ ((m - β.length) / 2) / 3 ^ (m - β.length) * Symbol.seminorm K α β b := by
+  refine (seminorm_le_iff_norm_eq_one (by positivity)).2 fun x hx ξ hξ ↦ ?_
+  have h3 : ‖(3 : ℝ) • ξ‖ = 3 := by rw [norm_smul, hξ]; norm_num
+  -- At frequencies of norm `3` the two coefficients have the same germ.
+  have hgerm : b.coefficient =ᶠ[𝓝 (x, (3 : ℝ) • ξ)] a.coefficient := by
+    have hU : IsOpen {p : CoordinateSpace n × CoordinateSpace n | 2 < ‖p.2‖} :=
+      isOpen_lt continuous_const (continuous_norm.comp continuous_snd)
+    filter_upwards [hU.mem_nhds (show 2 < ‖(3 : ℝ) • ξ‖ by rw [h3]; norm_num)] with p hp
+    exact hab p.1 p.2 hp
+  have hscale := mixedDeriv_coefficient_smul_frequency a α β x
+    (norm_ne_zero_iff.1 (by rw [hξ]; norm_num)) (show (0 : ℝ) < 3 by norm_num)
+  rw [← hgerm.mixedDeriv_eq] at hscale
+  have hb := Symbol.le_seminorm K α β b hx ((3 : ℝ) • ξ)
+  rw [hscale, h3, norm_smul, Real.norm_of_nonneg (by positivity)] at hb
+  rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity), mul_comm]
+  norm_num at hb ⊢
+  linarith
+
+/-- **Continuity through symbols agreeing at large frequencies.** A family `t ↦ a t` of homogeneous
+symbols of degree `m` is continuous if some continuous family `t ↦ b t` of symbols of order `m`
+agrees with it at all frequencies of norm greater than `2`. -/
+theorem continuous_of_coefficient_eq {X : Type*} [TopologicalSpace X]
+    {a : X → HomogeneousSymbol (CoordinateSpace n) (CoordinateSpace n) V W m}
+    {b : X → Symbol n V W m} (hb : Continuous b)
+    (hab : ∀ t x ξ, 2 < ‖ξ‖ → (b t).coefficient (x, ξ) = (a t).coefficient (x, ξ)) :
+    Continuous a := by
+  refine continuous_iff_continuousAt.2 fun t₀ ↦ ?_
+  rw [ContinuousAt, withSeminorms.tendsto_nhds]
+  rintro ⟨K, α, β⟩ ε hε
+  have hb' : Tendsto (fun t ↦ Symbol.seminorm K α β (b t - b t₀)) (𝓝 t₀) (𝓝 0) := by
+    simpa only [Function.comp_def, Symbol.seminormFamily_apply] using
+      ((Symbol.withSeminorms.continuous_seminorm (K, α, β)).comp
+        (show Continuous fun t ↦ b t - b t₀ from hb.sub continuous_const)).tendsto' t₀ 0
+        (by simp)
+  have key : Tendsto (fun t ↦ HomogeneousSymbol.seminorm K α β (a t - a t₀)) (𝓝 t₀) (𝓝 0) :=
+    squeeze_zero (fun _ ↦ apply_nonneg _ _)
+      (fun t ↦ seminorm_le_seminorm_of_coefficient_eq (b := b t - b t₀)
+        (fun x ξ hξ ↦ by simp [hab t x ξ hξ, hab t₀ x ξ hξ]) K α β)
+      (by simpa using hb'.const_mul (10 ^ ((m - β.length) / 2) / 3 ^ (m - β.length)))
+  simpa only [seminormFamily_apply] using (tendsto_order.1 key).2 ε hε
 
 end Family
 
