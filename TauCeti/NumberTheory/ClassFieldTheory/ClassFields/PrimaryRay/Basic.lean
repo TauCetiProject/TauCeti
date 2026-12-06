@@ -140,4 +140,19 @@ theorem finrank_primaryRayClassField_one_primaryRayClassField (𝔪 : Modulus K)
   rw [ker_rayClassToClassGroup_eq_ker_classMap_one_dvd]
   exact finrank_primaryRayClassField_primaryRayClassField (Modulus.one_dvd 𝔪) p
 
+/-- The degree above the primary ray field is prime to `p`. -/
+theorem not_dvd_finrank_over_primaryRayClassField (𝔪 : Modulus K) {p : ℕ} (hp : p.Prime)
+    [Algebra (primaryRayClassField 𝔪 p) (rayClassField 𝔪)]
+    [IsScalarTower K (primaryRayClassField 𝔪 p) (rayClassField 𝔪)] :
+    ¬ p ∣ Module.finrank (primaryRayClassField 𝔪 p) (rayClassField 𝔪) := by
+  have : Module.Free (primaryRayClassField 𝔪 p) (rayClassField 𝔪) := .of_divisionRing ..
+  have hmul := Module.finrank_mul_finrank K (primaryRayClassField 𝔪 p) (rayClassField 𝔪)
+  rw [finrank_primaryRayClassField, finrank_rayClassField] at hmul
+  have hdeg : Module.finrank (primaryRayClassField 𝔪 p) (rayClassField 𝔪) =
+      ordCompl[p] (Nat.card (RayClassGroup 𝔪)) :=
+    Nat.eq_of_mul_eq_mul_left (Nat.ordProj_pos _ _) <|
+      hmul.trans (Nat.ordProj_mul_ordCompl_eq_self _ _).symm
+  rw [hdeg]
+  exact Nat.not_dvd_ordCompl hp Nat.card_pos.ne'
+
 end TauCeti.ClassFieldTheory
