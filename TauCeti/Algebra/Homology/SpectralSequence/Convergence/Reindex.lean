@@ -83,17 +83,18 @@ private noncomputable def reindexPageScIso (r : ℤ) (hr : r₀' ≤ r) (j : κ'
 private lemma reindexPageScIso_hom_τ₂ (r : ℤ) (hr : r₀' ≤ r) (j : κ') :
     (reindexPageScIso d f hf hd E r hr j).hom.τ₂ =
       (E.reindexPageXIso d f hf hd r (r + d) hr rfl j (f j) rfl).hom := by
-  rw [reindexPageXIso_hom_self, reindexPageScIso,
-    HomologicalComplex.restrictionScIsoOfSurjective_hom_τ₂, HomologicalComplex.restrictionXIso,
-    eqToIso.hom]
-  exact eqToHom_refl _ _
+  simp only [reindexPageScIso, HomologicalComplex.restrictionScIsoOfSurjective_hom_τ₂,
+    HomologicalComplex.restrictionXIso, eqToIso_refl, Iso.refl_hom, reindexPageXIso_hom_self]
+  -- The object at `j` on the page `r` of `E.reindex d f` is by definition the object at `f j` on
+  -- the page `r + d` of `E`, so the two identities agree.
+  rfl
 
 private lemma reindexPageScIso_inv_τ₂ (r : ℤ) (hr : r₀' ≤ r) (j : κ') :
     (reindexPageScIso d f hf hd E r hr j).inv.τ₂ =
       (E.reindexPageXIso d f hf hd r (r + d) hr rfl j (f j) rfl).inv := by
   rw [← cancel_epi (E.reindexPageXIso d f hf hd r (r + d) hr rfl j (f j) rfl).hom,
-    Iso.hom_inv_id, ← reindexPageScIso_hom_τ₂, ← ShortComplex.comp_τ₂, Iso.hom_inv_id]
-  exact ShortComplex.id_τ₂ _
+    Iso.hom_inv_id, ← reindexPageScIso_hom_τ₂]
+  simp [← ShortComplex.comp_τ₂]
 
 private lemma homologyMap_reindexPageScIso_hom (r : ℤ) (hr : r₀' ≤ r) (j : κ') :
     ShortComplex.homologyMap (reindexPageScIso d f hf hd E r hr j).hom =
@@ -157,9 +158,8 @@ private theorem pagePresentation_fromPage_mapsTo_reindex (j : κ') (r : ℤ) (hr
     have h := ShortComplex.homologyPresentation_mapsTo _ (reindexPageScIso d f hf hd E r hr j).inv
     rw [reindexPageScIso_inv_τ₂] at h
     refine ((ih (r + d) rfl).trans h).mapIso ?_
-    rw [Iso.eq_comp_inv, Category.assoc, reindex_iso_hom_reindexPageXIso_hom, ← Category.assoc,
-      ← ShortComplex.homologyMap_comp, Iso.inv_hom_id, ShortComplex.homologyMap_id,
-      Category.id_comp]
+    rw [Iso.eq_comp_inv, Category.assoc, reindex_iso_hom_reindexPageXIso_hom]
+    simp [← ShortComplex.homologyMap_comp_assoc]
 
 /-- **The cycle tower of a reindexed spectral sequence.** The cycles of the page `r` of
 `E.reindex d f` at `j` are the pullback of the cycles of the page `r + d` of `E.fromPage (r₀' + d)`
@@ -329,32 +329,26 @@ private lemma reindexLimitPagePresentation_Z (j : κ') [(E.reindex d f hf hd).Ha
   rw [limitPagePresentation_Z, SubquotientPresentation.trans_Z, limitPagePresentation_Z,
     reindexFirstPagePresentation_preimage, infiniteCycles_reindex]
 
-/-- **The limit page of a reindexed spectral sequence.** The limit page of `E.reindex d f` at `j`
-is the limit page of `E` at `f j`: once `E` is rebased to the page `r₀' + d`
-(`CategoryTheory.SpectralSequence.limitPageIsoFromPage`), both are the quotient of the same infinite
-cycles by the same infinite boundaries, under the identification of the objects at `j` and `f j`. -/
-noncomputable def reindexLimitPageIso (j : κ') [(E.reindex d f hf hd).HasLimitPageAt j]
-    [E.HasLimitPageAt (f j)] :
-    (E.reindex d f hf hd).limitPage j ≅ E.limitPage (f j) :=
-  haveI := (E.hasLimitPageAt_fromPage_iff (f j) (r₀' + d) hd).2 inferInstance
+/-- The limit page of `E.reindex d f` at `j` is the limit page of `E.fromPage (r₀' + d)` at `f j`:
+both are the quotient of the same infinite cycles by the same infinite boundaries, under the
+identification of the objects at `j` and `f j`. -/
+private noncomputable def reindexLimitPageIsoFromPage (j : κ')
+    [(E.reindex d f hf hd).HasLimitPageAt j] [(E.fromPage (r₀' + d) hd).HasLimitPageAt (f j)] :
+    (E.reindex d f hf hd).limitPage j ≅ (E.fromPage (r₀' + d) hd).limitPage (f j) :=
   ((E.reindex d f hf hd).limitPagePresentation j).isoOfEq
-      ((reindexFirstPagePresentation d f hf hd E j).trans
-        ((E.fromPage (r₀' + d) hd).limitPagePresentation (f j)))
-      (reindexLimitPagePresentation_B d f hf hd E j)
-      (reindexLimitPagePresentation_Z d f hf hd E j) ≪≫
-    (E.limitPageIsoFromPage (f j) (r₀' + d) hd).symm
+    ((reindexFirstPagePresentation d f hf hd E j).trans
+      ((E.fromPage (r₀' + d) hd).limitPagePresentation (f j)))
+    (reindexLimitPagePresentation_B d f hf hd E j)
+    (reindexLimitPagePresentation_Z d f hf hd E j)
 
-/-- The limit-page isomorphism `reindexLimitPageIso` is natural in the spectral sequence: it
-identifies the map on limit pages induced by `reindexMap d f φ` at `j` with the map induced by `φ`
-at `f j`. -/
-@[reassoc]
-theorem Hom.limitPageMap_comp_reindexLimitPageIso_hom {E E' : SpectralSequence C c r₀}
-    (φ : E ⟶ E') (j : κ') [(E.reindex d f hf hd).HasLimitPageAt j] [E.HasLimitPageAt (f j)]
-    [(E'.reindex d f hf hd).HasLimitPageAt j] [E'.HasLimitPageAt (f j)] :
-    (reindexMap d f hf hd φ).limitPageMap j ≫ (E'.reindexLimitPageIso d f hf hd j).hom =
-      (E.reindexLimitPageIso d f hf hd j).hom ≫ φ.limitPageMap (f j) := by
-  have := (E.hasLimitPageAt_fromPage_iff (f j) (r₀' + d) hd).2 inferInstance
-  have := (E'.hasLimitPageAt_fromPage_iff (f j) (r₀' + d) hd).2 inferInstance
+/-- `reindexLimitPageIsoFromPage` is natural in the spectral sequence. -/
+private lemma limitPageMap_comp_reindexLimitPageIsoFromPage_hom {E E' : SpectralSequence C c r₀}
+    (φ : E ⟶ E') (j : κ') [(E.reindex d f hf hd).HasLimitPageAt j]
+    [(E.fromPage (r₀' + d) hd).HasLimitPageAt (f j)] [(E'.reindex d f hf hd).HasLimitPageAt j]
+    [(E'.fromPage (r₀' + d) hd).HasLimitPageAt (f j)] :
+    (reindexMap d f hf hd φ).limitPageMap j ≫ (reindexLimitPageIsoFromPage d f hf hd E' j).hom =
+      (reindexLimitPageIsoFromPage d f hf hd E j).hom ≫
+        (φ.fromPage (r₀' + d) hd).limitPageMap (f j) := by
   -- On the rebased spectral sequences, `φ` maps the presentations of the limit pages through the
   -- identifications of the first pages to each other.
   have hmaps := ((SubquotientPresentation.mapsTo_refl
@@ -367,40 +361,52 @@ theorem Hom.limitPageMap_comp_reindexLimitPageIso_hom {E E' : SpectralSequence C
       (by simpa [Hom.fromPage_hom] using (φ.fromPage (r₀' + d) hd).exists_infiniteCycles_le (f j))
       (by simpa [Hom.fromPage_hom] using
         (φ.fromPage (r₀' + d) hd).exists_infiniteBoundaries_le (f j)))
-  have key : (reindexMap d f hf hd φ).limitPageMap j ≫
-      (((E'.reindex d f hf hd).limitPagePresentation j).isoOfEq
-        ((reindexFirstPagePresentation d f hf hd E' j).trans
-          ((E'.fromPage (r₀' + d) hd).limitPagePresentation (f j)))
-        (reindexLimitPagePresentation_B d f hf hd E' j)
-        (reindexLimitPagePresentation_Z d f hf hd E' j)).hom =
-      (((E.reindex d f hf hd).limitPagePresentation j).isoOfEq
-        ((reindexFirstPagePresentation d f hf hd E j).trans
-          ((E.fromPage (r₀' + d) hd).limitPagePresentation (f j)))
-        (reindexLimitPagePresentation_B d f hf hd E j)
-        (reindexLimitPagePresentation_Z d f hf hd E j)).hom ≫
-        (φ.fromPage (r₀' + d) hd).limitPageMap (f j) := by
-    -- The maps on limit pages are the maps induced on the presentations.
-    have hR : ((E.reindex d f hf hd).limitPagePresentation j).MapsTo
-        ((E'.reindex d f hf hd).limitPagePresentation j)
-        (((reindexMap d f hf hd φ).hom r₀' le_rfl).f j) ((reindexMap d f hf hd φ).limitPageMap j) :=
-      SubquotientPresentation.mapsTo_iff.2
-        ⟨_, SubquotientPresentation.liftZ_arrow .., (π_limitPageMap ..).symm⟩
-    have hF : ((E.fromPage (r₀' + d) hd).limitPagePresentation (f j)).MapsTo
-        ((E'.fromPage (r₀' + d) hd).limitPagePresentation (f j))
-        (((φ.fromPage (r₀' + d) hd).hom (r₀' + d) le_rfl).f (f j))
-        ((φ.fromPage (r₀' + d) hd).limitPageMap (f j)) :=
-      SubquotientPresentation.mapsTo_iff.2
-        ⟨_, SubquotientPresentation.liftZ_arrow .., (π_limitPageMap ..).symm⟩
-    rw [← hR.mapInduced_eq, SubquotientPresentation.mapInduced_comp_isoOfEq_hom
-        (hB := reindexLimitPagePresentation_B d f hf hd E j)
-        (hZ := reindexLimitPagePresentation_Z d f hf hd E j),
-      ← hF.mapInduced_eq]
-    simp only [Hom.fromPage_hom]
-    exact congrArg (_ ≫ ·) (hmaps.mapInduced_eq _ _)
+  -- The maps on limit pages are the maps induced on the presentations.
+  have hR : ((E.reindex d f hf hd).limitPagePresentation j).MapsTo
+      ((E'.reindex d f hf hd).limitPagePresentation j)
+      (((reindexMap d f hf hd φ).hom r₀' le_rfl).f j) ((reindexMap d f hf hd φ).limitPageMap j) :=
+    SubquotientPresentation.mapsTo_iff.2
+      ⟨_, SubquotientPresentation.liftZ_arrow .., (π_limitPageMap ..).symm⟩
+  have hF : ((E.fromPage (r₀' + d) hd).limitPagePresentation (f j)).MapsTo
+      ((E'.fromPage (r₀' + d) hd).limitPagePresentation (f j))
+      (((φ.fromPage (r₀' + d) hd).hom (r₀' + d) le_rfl).f (f j))
+      ((φ.fromPage (r₀' + d) hd).limitPageMap (f j)) :=
+    SubquotientPresentation.mapsTo_iff.2
+      ⟨_, SubquotientPresentation.liftZ_arrow .., (π_limitPageMap ..).symm⟩
+  rw [reindexLimitPageIsoFromPage, reindexLimitPageIsoFromPage, ← hR.mapInduced_eq,
+    SubquotientPresentation.mapInduced_comp_isoOfEq_hom
+      (hB := reindexLimitPagePresentation_B d f hf hd E j)
+      (hZ := reindexLimitPagePresentation_Z d f hf hd E j),
+    ← hF.mapInduced_eq]
+  simp only [Hom.fromPage_hom]
+  exact congrArg (_ ≫ ·) (hmaps.mapInduced_eq _ _)
+
+/-- **The limit page of a reindexed spectral sequence.** The limit page of `E.reindex d f` at `j`
+is the limit page of `E` at `f j`: once `E` is rebased to the page `r₀' + d`
+(`CategoryTheory.SpectralSequence.limitPageIsoFromPage`), both are the quotient of the same infinite
+cycles by the same infinite boundaries, under the identification of the objects at `j` and `f j`. -/
+noncomputable def reindexLimitPageIso (j : κ') [(E.reindex d f hf hd).HasLimitPageAt j]
+    [E.HasLimitPageAt (f j)] :
+    (E.reindex d f hf hd).limitPage j ≅ E.limitPage (f j) :=
+  haveI := (E.hasLimitPageAt_fromPage_iff (f j) (r₀' + d) hd).2 inferInstance
+  reindexLimitPageIsoFromPage d f hf hd E j ≪≫ (E.limitPageIsoFromPage (f j) (r₀' + d) hd).symm
+
+/-- The limit-page isomorphism `reindexLimitPageIso` is natural in the spectral sequence: it
+identifies the map on limit pages induced by `reindexMap d f φ` at `j` with the map induced by `φ`
+at `f j`. -/
+@[reassoc]
+theorem Hom.limitPageMap_comp_reindexLimitPageIso_hom {E E' : SpectralSequence C c r₀}
+    (φ : E ⟶ E') (j : κ') [(E.reindex d f hf hd).HasLimitPageAt j] [E.HasLimitPageAt (f j)]
+    [(E'.reindex d f hf hd).HasLimitPageAt j] [E'.HasLimitPageAt (f j)] :
+    (reindexMap d f hf hd φ).limitPageMap j ≫ (E'.reindexLimitPageIso d f hf hd j).hom =
+      (E.reindexLimitPageIso d f hf hd j).hom ≫ φ.limitPageMap (f j) := by
+  have := (E.hasLimitPageAt_fromPage_iff (f j) (r₀' + d) hd).2 inferInstance
+  have := (E'.hasLimitPageAt_fromPage_iff (f j) (r₀' + d) hd).2 inferInstance
   have h := φ.limitPageMap_comp_limitPageIsoFromPage_hom (f j) (r₀' + d) hd
   rw [← Iso.eq_comp_inv] at h
   rw [reindexLimitPageIso, reindexLimitPageIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    Iso.symm_hom, reassoc_of% key, h, Category.assoc, Category.assoc, Iso.inv_hom_id_assoc]
+    Iso.symm_hom, reassoc_of% limitPageMap_comp_reindexLimitPageIsoFromPage_hom, h,
+    Category.assoc, Category.assoc, Iso.inv_hom_id_assoc]
 
 end LimitPage
 
