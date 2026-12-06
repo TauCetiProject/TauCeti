@@ -17,7 +17,7 @@ import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
-# Eigenvectors of a matrix and of its transpose
+# Eigenvectors of matrices
 
 The nonzero eigenvectors of a square matrix `A`, for all eigenvalues together, form the set
 `Matrix.eigenvectors A`: the vectors that are eigenvectors of `A.mulVecLin`, in the sense of
@@ -28,6 +28,9 @@ eigenvalue, so summing over eigenvalues shows that a matrix and its transpose ha
 nonzero eigenvectors. Over an infinite field the nonzero eigenvectors of any matrix are infinite
 in number or absent, so `Nat.card` counts zero of them for both, and the equality holds over every
 field. An invertible matrix and its inverse have the same nonzero eigenvectors.
+
+A full family of eigenvectors, orthonormal for the weighted pairing `∑ z, π z * u z * v z`,
+gives the spectral expansion `(P ^ t) x z = ∑ j, lam j ^ t * ψ j x * (π z * ψ j z)`.
 
 ## Main definitions
 

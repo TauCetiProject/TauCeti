@@ -251,8 +251,7 @@ theorem exists_eigenbasis_transitionMatrix (hW : IsWeightedGraph W)
     rw [transitionMatrix_eq_diagonal_mul_one_sub_normalizedLaplacian_mul_diagonal hdeg,
       ← mulVec_mulVec, ← mulVec_mulVec, hψ_def]
     dsimp only
-    rw [mulVec_smul, hDu, mulVec_smul, sub_mulVec, one_mulVec, hu, mulVec_smul, mulVec_sub,
-      mulVec_smul]
+    simp only [mulVec_smul, sub_mulVec, mulVec_sub, one_mulVec, hDu, hu]
     module
   have hψ (j l : V) : ∑ z, stationary W z * ψ j z * ψ l z = if j = l then 1 else 0 := by
     rw [← orthonormal_iff_ite.1 u.orthonormal j l, PiLp.inner_apply]
@@ -264,9 +263,10 @@ theorem exists_eigenbasis_transitionMatrix (hW : IsWeightedGraph W)
     have hz : degree W z ≠ 0 := (hdeg z).ne'
     simp only [hψ_def, Pi.smul_apply, mulVec_diagonal, smul_eq_mul, stationary_def,
       RCLike.inner_apply, conj_trivial]
-    field_simp
-    rw [h1, h2]
-    field_simp
+    calc
+      _ = (√(∑ k, degree W k) ^ 2 / (∑ k, degree W k)) *
+          (degree W z / √(degree W z) ^ 2) * (⇑(u l) z * ⇑(u j) z) := by ring
+      _ = _ := by rw [h1, h2]; simp [hvol.ne', hz]
   refine ⟨fun j ↦ 1 - hN.eigenvalues j, ψ, hP, hψ, fun j ↦ ?_, fun x z ↦ ?_⟩
   · -- The eigenvalues of `𝓛` lie in `[0, 2]`.
     have hμ := mem_Icc_of_hasEigenvalue_normalizedLaplacian hW (μ := hN.eigenvalues j) (by
