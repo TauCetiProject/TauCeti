@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
-import Mathlib.NumberTheory.LSeries.Dirichlet
 import Mathlib.NumberTheory.LSeries.DirichletContinuation
 import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
