@@ -503,25 +503,17 @@ private theorem norm_compContinuousLinearEquivAux_le (u : W1p mu V p) :
   have h := Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage mu
     (u : Sobolev1JetLp mu V p) e p (s := V)
   rw [← hUV] at h
-  set M := max 1 ‖(e : E →L[ℝ] E)‖
   have hle : eLpNorm (compContinuousLinearEquivAux e hUV u : Sobolev1JetLp mu U p) p
-      (mu.restrict U) ≤ ENNReal.ofReal M * eLpNorm ((u : Sobolev1JetLp mu V p) ∘ e) p
-        (mu.restrict U) := by
+      (mu.restrict U) ≤ ENNReal.ofReal (max 1 ‖(e : E →L[ℝ] E)‖) *
+        eLpNorm ((u : Sobolev1JetLp mu V p) ∘ e) p (mu.restrict U) := by
     refine eLpNorm_le_mul_eLpNorm_of_ae_le_mul (Lp.aestronglyMeasurable _) ?_ p
-    filter_upwards [W1p.norm_apply_sq_ae (compContinuousLinearEquivAux e hUV u),
+    filter_upwards [W1p.coe_ae_eq_toLp_value_gradient (compContinuousLinearEquivAux e hUV u),
       value_compContinuousLinearEquivAux_ae e hUV u,
-      gradient_compContinuousLinearEquivAux_ae e hUV u, hqmp.ae (W1p.norm_apply_sq_ae u)]
-      with x h1 h2 h3 h4
-    have hadj : ‖(e : E →L[ℝ] E).adjoint (W1p.gradient u (e x))‖ ≤
-        ‖(e : E →L[ℝ] E)‖ * ‖W1p.gradient u (e x)‖ :=
-      ((e : E →L[ℝ] E).adjoint.le_opNorm _).trans_eq (by simp)
-    have h1M : 1 ≤ M := le_max_left _ _
-    have hMM : ‖(e : E →L[ℝ] E)‖ ≤ M := le_max_right _ _
-    rw [← pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero, h1, mul_pow,
-      Function.comp_apply, h4, h2, h3]
-    nlinarith [pow_le_pow_left₀ (norm_nonneg _) hadj 2, sq_nonneg ‖W1p.value u (e x)‖,
-      sq_nonneg ‖W1p.gradient u (e x)‖, mul_le_mul hMM hMM (norm_nonneg _) (by positivity),
-      mul_le_mul h1M h1M zero_le_one (by positivity)]
+      gradient_compContinuousLinearEquivAux_ae e hUV u,
+      hqmp.ae (W1p.coe_ae_eq_toLp_value_gradient u)] with x h1 h2 h3 h4
+    rw [Function.comp_apply, h1, h4, h2, h3]
+    exact Sobolev1Jet.norm_toLp_le_max_one_mul _
+      (((e : E →L[ℝ] E).adjoint.le_opNorm _).trans_eq (by simp))
   rw [h] at hle
   rw [← Submodule.norm_coe, ← Submodule.norm_coe u, Lp.norm_def, Lp.norm_def]
   refine (ENNReal.toReal_mono (by finiteness) hle).trans_eq ?_
@@ -591,13 +583,28 @@ theorem W1p.compContinuousLinearEquivL_eq_compL (hp : p ≠ ⊤) :
     W1p.value_compL_ae e hp _ _ _ _ _ _ u] with x h1 h2
   rw [h1, h2]
 
-/-- For `p < ∞`, precomposition with a linear automorphism maps `W^{1,p}_0(V)` into
-`W^{1,p}_0(U)`. -/
-theorem W1p.compContinuousLinearEquivL_mem_w1p0Submodule (hp : p ≠ ⊤) {u : W1p mu V p}
+open scoped Distributions in
+/-- Precomposition with a linear automorphism maps `W^{1,p}_0(V)` into `W^{1,p}_0(U)`, for every
+exponent `1 ≤ p ≤ ∞`: the composite `φ ∘ e` of a test function is again a test function. -/
+theorem W1p.compContinuousLinearEquivL_mem_w1p0Submodule {u : W1p mu V p}
     (hu : u ∈ w1p0Submodule mu V p) :
     W1p.compContinuousLinearEquivL e hUV u ∈ w1p0Submodule mu U p := by
-  rw [W1p.compContinuousLinearEquivL_eq_compL e hUV hp]
-  exact W1p.compL_mem_w1p0Submodule e hp _ _ _ _ _ _ e.toHomeomorph.isProperMap hUV hu
+  refine w1p0Submodule_subset_of_isClosed (p := p)
+    ((w1p0Submodule mu U p).isClosed.preimage
+      (W1p.compContinuousLinearEquivL (mu := mu) (p := p) e hUV).continuous)
+    (fun φ => ?_) hu
+  let ψ : 𝓓(U, ℝ) := φ.compOfIsProperMap e.contDiff.contDiffOn e.toHomeomorph.isProperMap hUV.ge
+  have heq : W1p.compContinuousLinearEquivL e hUV (W1p.ofTestFunctionₗ mu V p φ) =
+      W1p.ofTestFunctionₗ mu U p ψ := by
+    refine W1p.ext_value (Lp.ext ?_)
+    filter_upwards [W1p.value_compContinuousLinearEquivL_ae (p := p) e hUV _,
+      (e.quasiMeasurePreserving_restrict mu (hUV ▸ mapsTo_preimage e V)).ae
+        (testFunctionLp_apply_ae (mu := mu) p φ),
+      testFunctionLp_apply_ae (mu := mu) p ψ] with x h1 h2 h3
+    rw [h1, W1p.value_ofTestFunctionₗ, h2, W1p.value_ofTestFunctionₗ, h3]
+    exact (congrFun (TestFunction.compOfIsProperMap_apply _ _ _ _) x).symm
+  rw [Set.mem_preimage, heq]
+  exact W1p.ofTestFunctionₗ_mem_w1p0Submodule ψ
 
 /-- **Linear changes of variables scale the `Lᵖ` norm.** For a linear automorphism `e` of `E` and
 `U = e⁻¹(V)`, the value of `u ∘ e` has `Lᵖ(U)` norm `|det e| ^ (-1/p)` times the `Lᵖ(V)` norm of

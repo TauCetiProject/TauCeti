@@ -18,12 +18,12 @@ import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 # Linear changes of variables in `W^{2,p}`
 
 Let `e : E ≃L[ℝ] E` be a continuous linear automorphism of a finite-dimensional real inner product
-space `E`, and let `U = e⁻¹(W)` for open sets `U, W ⊆ E`. For `1 ≤ p < ∞`, precomposition with `e`
-maps `W^{2,p}(W)` to `W^{2,p}(U)` with weak Hessian `D²(u ∘ e)(x) = e† ∘ D²u(e x) ∘ e` almost
-everywhere on `U`, and preserves zero boundary values of the first-order part
-(`TauCeti.Wkp.exists_value_ae_eq_comp_continuousLinearEquiv`). When `e e† = A` and
-`‖e⁻¹ x‖ ≤ ‖x‖ / √λ`, this transfers an `Lᵖ` Hessian bound by the Laplacian to solutions of
-`tr (A D²u) = f` (`TauCeti.Wkp.norm_iteratedGradient_le_of_ae_eq_adjoint_comp_comp`).
+space `E`, and let `U = e⁻¹(W)` for open sets `U, W ⊆ E`. For every exponent `1 ≤ p ≤ ∞`,
+precomposition with `e` maps `W^{2,p}(W)` to `W^{2,p}(U)` with weak Hessian
+`D²(u ∘ e)(x) = e† ∘ D²u(e x) ∘ e` almost everywhere on `U`, and preserves zero boundary values of
+the first-order part (`TauCeti.Wkp.exists_value_ae_eq_comp_continuousLinearEquiv`). When
+`e e† = A` and `‖e⁻¹ x‖ ≤ ‖x‖ / √λ`, this transfers an `Lᵖ` Hessian bound by the Laplacian to
+solutions of `tr (A D²u) = f` (`TauCeti.Wkp.norm_iteratedGradient_le_of_ae_eq_adjoint_comp_comp`).
 
 General `Cᵏ` changes of variables in `W^{k,p}` are treated in
 `TauCeti.Analysis.Sobolev.Wkp.ChangeOfVariables`.
@@ -130,11 +130,11 @@ private theorem inner_gradient_compContinuousLinearEquivL_ae (e : E ≃L[ℝ] E)
     ContinuousLinearEquiv.coe_coe, h2]
 
 /-- **Linear changes of variables in `W^{2,p}`.** Let `e` be a continuous linear automorphism of
-`E` and `U = e⁻¹(W)`. For `1 ≤ p < ∞` and `u ∈ W^{2,p}(W)`, the composition `u ∘ e` lies in
-`W^{2,p}(U)`, with weak Hessian `e† ∘ D²u(e x) ∘ e`, where `e†` is the adjoint of `e` and `D²u`
-is the weak Hessian `TauCeti.Wkp.iteratedGradient 1 u`. If the first-order part of `u` lies in
-`W^{1,p}_0(W)`, then that of `u ∘ e` lies in `W^{1,p}_0(U)`. -/
-theorem Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (hp : p ≠ ⊤) (e : E ≃L[ℝ] E)
+`E` and `U = e⁻¹(W)`. For every exponent `1 ≤ p ≤ ∞` and `u ∈ W^{2,p}(W)`, the composition
+`u ∘ e` lies in `W^{2,p}(U)`, with weak Hessian `e† ∘ D²u(e x) ∘ e`, where `e†` is the adjoint of
+`e` and `D²u` is the weak Hessian `TauCeti.Wkp.iteratedGradient 1 u`. If the first-order part of
+`u` lies in `W^{1,p}_0(W)`, then that of `u ∘ e` lies in `W^{1,p}_0(U)`. -/
+theorem Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (e : E ≃L[ℝ] E)
     (hUW : (U : Set E) = e ⁻¹' W) (u : Wkp mu W p 2) :
     ∃ w : Wkp mu U p 2,
       Wkp.value 2 w =ᵐ[mu.restrict U] (fun x => Wkp.value 2 u (e x)) ∧
@@ -191,19 +191,19 @@ theorem Wkp.exists_value_ae_eq_comp_continuousLinearEquiv (hp : p ≠ ⊤) (e : 
     exact ContinuousLinearMap.coe_injective (b.toBasis.ext fun i =>
       InnerProductSpace.ext_inner_right_basis b.toBasis fun j => by simpa using hx i j)
   · rw [Wkp.firstOrder_one, hw]
-    exact W1p.compContinuousLinearEquivL_mem_w1p0Submodule e hUW hp hu
+    exact W1p.compContinuousLinearEquivL_mem_w1p0Submodule e hUW hu
 
 /-- **Transporting back along a linear automorphism.** Let `U = e⁻¹(W)`. If `v' ∈ W^{2,p}(U)` has
 the value of `g ∘ e`, then some `v ∈ W^{2,p}(W)` has the value of `g`. -/
-theorem Wkp.exists_value_ae_eq_of_value_ae_eq_comp_continuousLinearEquiv (hp : p ≠ ⊤)
-    (e : E ≃L[ℝ] E) (hUW : (U : Set E) = e ⁻¹' W) {g : E → ℝ} {v' : Wkp mu U p 2}
+theorem Wkp.exists_value_ae_eq_of_value_ae_eq_comp_continuousLinearEquiv (e : E ≃L[ℝ] E)
+    (hUW : (U : Set E) = e ⁻¹' W) {g : E → ℝ} {v' : Wkp mu U p 2}
     (hv' : Wkp.value 2 v' =ᵐ[mu.restrict U] fun y => g (e y)) :
     ∃ v : Wkp mu W p 2, Wkp.value 2 v =ᵐ[mu.restrict W] g := by
   have hWU : (W : Set E) = e.symm ⁻¹' U := by
     rw [hUW, ← preimage_comp]
     ext x
     simp
-  obtain ⟨v, hv, -, -⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv hp e.symm hWU v'
+  obtain ⟨v, hv, -, -⟩ := Wkp.exists_value_ae_eq_comp_continuousLinearEquiv e.symm hWU v'
   refine ⟨v, ?_⟩
   filter_upwards [hv,
     (e.symm.quasiMeasurePreserving_restrict mu (mapsTo_of_coe_eq_preimage e.symm hWU)).ae hv']

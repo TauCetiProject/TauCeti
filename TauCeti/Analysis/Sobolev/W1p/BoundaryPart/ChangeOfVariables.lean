@@ -446,23 +446,20 @@ private theorem exists_pos_dilate {r : ℝ} (hr : r ≠ 0)
   have hdet : LinearMap.det (e : E →ₗ[ℝ] E) ≠ 0 :=
     (LinearEquiv.isUnit_det' e.toLinearEquiv).ne_zero
   set v := W1p.compContinuousLinearEquivL e hVU u
-  have hvae : W1p.value v =ᵐ[mu.restrict V] fun x => W1p.value u (e x) :=
-    W1p.value_compContinuousLinearEquivL_ae e hVU u
   -- The adjoint of `e = r • id` is `r • id`.
   have hgae : W1p.gradient v =ᵐ[mu.restrict V] r • (W1p.gradient u ∘ e) := by
     filter_upwards [W1p.gradient_compContinuousLinearEquivL_ae e hVU u] with x hx
     rw [hx, he', map_smul, ContinuousLinearMap.adjoint_id]
     simp
   -- Both norms are those on `U` scaled by `d = |det e|^{-1/p}`, by the change of variables `e`.
-  refine ⟨(ENNReal.ofReal |(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal).toReal,
-    ENNReal.toReal_pos (ENNReal.rpow_pos (ENNReal.ofReal_pos.2 (abs_pos.2 (inv_ne_zero hdet)))
-      ENNReal.ofReal_ne_top).ne' (by finiteness), v, fun hu => ?_, ?_, ?_⟩
+  refine ⟨|(LinearMap.det (e : E →ₗ[ℝ] E))⁻¹| ^ (1 / p).toReal,
+    Real.rpow_pos_of_pos (abs_pos.2 (inv_ne_zero hdet)) _, v, fun hu => ?_,
+    W1p.norm_value_compContinuousLinearEquivL e hVU u, ?_⟩
   · simpa [hpre] using W1p.compContinuousLinearEquivL_mem_w1pVanishingOnSubmodule e hVU hu
-  · rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hvae, ← Function.comp_def, hVU,
-      Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage, ENNReal.toReal_mul]
   · rw [Lp.norm_def, Lp.norm_def, eLpNorm_congr_ae hgae, eLpNorm_const_smul, hVU,
       Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage, ENNReal.toReal_mul,
-      ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs]
+      ENNReal.toReal_mul, toReal_eNorm, Real.norm_eq_abs, ← ENNReal.toReal_rpow,
+      ENNReal.toReal_ofReal (abs_nonneg _)]
 
 /-- One direction of `TauCeti.W1p.forall_norm_value_le_mul_norm_gradient_iff_of_eq_smul`: a
 Poincaré–Friedrichs inequality with constant `C` on `W^{1,p}_Γ(V)` gives one with constant `|r| C`
