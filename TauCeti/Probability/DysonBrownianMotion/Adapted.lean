@@ -53,6 +53,7 @@ private theorem continuous_truncatedDysonPath_extend {ε : ℝ} (hε : 0 < ε) (
   calc
     _ ≤ (dist p.1 q.1 + dist p.2 q.2) * Real.exp (2 * ε⁻¹ ^ 2 * (t : ℝ)) := h
     _ ≤ (dist p q + dist p q) * Real.exp (2 * ε⁻¹ ^ 2 * (t : ℝ)) := by
+      rw [Prod.dist_eq]
       gcongr
       · exact le_max_left _ _
       · exact le_max_right _ _
