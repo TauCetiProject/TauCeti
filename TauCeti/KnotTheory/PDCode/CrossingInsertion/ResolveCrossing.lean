@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.KnotTheory.PDCode.CrossingInsertion.Basic
+public import TauCeti.KnotTheory.PDCode.ResolvedCircle.Transport
 public import TauCeti.KnotTheory.PDCode.VertexResolution
 
 /-!
@@ -27,6 +28,12 @@ equality is with the relabelling of the reconnected code along `D.halfEdge.symm`
 
 These identifications are the first step in comparing the Khovanov complexes across the second
 Reidemeister move: one resolution of a crossing of a clasp is an inserted crossing.
+
+## Main definitions
+
+* `TauCeti.PDCode.ResolutionEquiv.resolveCrossingInsertCrossingSelf`,
+  `TauCeti.PDCode.ResolutionEquiv.resolveCrossingInsertCrossingNot`: the corresponding
+  identifications of all smoothings.
 
 ## Main results
 
@@ -199,5 +206,69 @@ theorem resolveCrossing_insertCrossing_last_not :
   · simp [detachedCircleCount_insertCrossing_last D b hqp hqe]
   · funext i
     simp [Fin.succAbove_last]
+
+/-! ### Identifications of all smoothings -/
+
+namespace ResolutionEquiv
+
+/-- The identification of all smoothings of `D.reconnect p q` with those of the resolution of the
+inserted crossing by the smoothing `b`
+(`TauCeti.PDCode.resolveCrossing_insertCrossing_last_self`). It keeps the crossings and the
+labels of the crossing-free circles, and sends each half-edge to its position. -/
+def resolveCrossingInsertCrossingSelf :
+    (D.reconnect p q).ResolutionEquiv
+      ((D.insertCrossing p q b).resolveCrossing (Fin.last n) b) :=
+  (ResolutionEquiv.relabel (D.reconnect p q) D.halfEdge.symm (Equiv.refl _)).trans
+    (ofEq (resolveCrossing_insertCrossing_last_self D b hqp hqe).symm)
+
+/-- `resolveCrossingInsertCrossingSelf` keeps the crossings. -/
+@[simp]
+theorem resolveCrossingInsertCrossingSelf_crossingEquiv :
+    (resolveCrossingInsertCrossingSelf D b hqp hqe).crossingEquiv = Equiv.refl _ := by
+  simp [resolveCrossingInsertCrossingSelf]
+
+/-- `resolveCrossingInsertCrossingSelf` sends each half-edge to its position. -/
+@[simp]
+theorem resolveCrossingInsertCrossingSelf_halfEdgeEquiv :
+    (resolveCrossingInsertCrossingSelf D b hqp hqe).halfEdgeEquiv = D.halfEdge.symm := by
+  simp [resolveCrossingInsertCrossingSelf]
+
+/-- `resolveCrossingInsertCrossingSelf` keeps the labels of the crossing-free circles. -/
+@[simp]
+theorem resolveCrossingInsertCrossingSelf_crossinglessEquiv_val
+    (i : Fin (D.reconnect p q).crossinglessComponentCount) :
+    ((resolveCrossingInsertCrossingSelf D b hqp hqe).crossinglessEquiv i : ℕ) = i := by
+  simp [resolveCrossingInsertCrossingSelf]
+
+/-- The identification of all smoothings of `D.reconnect p (D.edgePair.val q)` with those of the
+resolution of the inserted crossing by the smoothing `!b`
+(`TauCeti.PDCode.resolveCrossing_insertCrossing_last_not`). It keeps the crossings and the
+labels of the crossing-free circles, and sends each half-edge to its position. -/
+def resolveCrossingInsertCrossingNot :
+    (D.reconnect p (D.edgePair.val q)).ResolutionEquiv
+      ((D.insertCrossing p q b).resolveCrossing (Fin.last n) (!b)) :=
+  (ResolutionEquiv.relabel (D.reconnect p (D.edgePair.val q)) D.halfEdge.symm (Equiv.refl _)).trans
+    (ofEq (resolveCrossing_insertCrossing_last_not D b hqp hqe).symm)
+
+/-- `resolveCrossingInsertCrossingNot` keeps the crossings. -/
+@[simp]
+theorem resolveCrossingInsertCrossingNot_crossingEquiv :
+    (resolveCrossingInsertCrossingNot D b hqp hqe).crossingEquiv = Equiv.refl _ := by
+  simp [resolveCrossingInsertCrossingNot]
+
+/-- `resolveCrossingInsertCrossingNot` sends each half-edge to its position. -/
+@[simp]
+theorem resolveCrossingInsertCrossingNot_halfEdgeEquiv :
+    (resolveCrossingInsertCrossingNot D b hqp hqe).halfEdgeEquiv = D.halfEdge.symm := by
+  simp [resolveCrossingInsertCrossingNot]
+
+/-- `resolveCrossingInsertCrossingNot` keeps the labels of the crossing-free circles. -/
+@[simp]
+theorem resolveCrossingInsertCrossingNot_crossinglessEquiv_val
+    (i : Fin (D.reconnect p (D.edgePair.val q)).crossinglessComponentCount) :
+    ((resolveCrossingInsertCrossingNot D b hqp hqe).crossinglessEquiv i : ℕ) = i := by
+  simp [resolveCrossingInsertCrossingNot]
+
+end ResolutionEquiv
 
 end TauCeti.PDCode
