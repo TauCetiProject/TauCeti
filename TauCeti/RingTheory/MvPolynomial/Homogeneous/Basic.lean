@@ -441,34 +441,22 @@ theorem homogenizeWith_of_isHomogeneous {p L : MvPolynomial σ R} {d : ℕ}
   · simp [homogeneousComponent_eq_self hp]
   · intro m _ hmd
     have hzero : homogeneousComponent m p = 0 := by
-      ext e
-      simp only [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
-        Pi.zero_apply, ite_eq_right_iff]
-      intro he
-      by_contra hne
-      exact hmd (he.symm.trans (by rw [Finsupp.degree_eq_weight_one]; exact hp hne))
+      simpa [hmd] using (homogeneousComponent_of_mem hp (m := m))
     rw [hzero, mul_zero]
   · intro hd
     exact (hd (Finset.mem_range.mpr (Nat.lt_succ_self d))).elim
 
 /-- When `L` is homogeneous of degree `1`, the degree-`k` homogeneous component of
 `p.homogenizeWith L d` is `p.homogenizeWith L d` if `k = d` and `0` otherwise. -/
+@[simp]
 theorem homogeneousComponent_homogenizeWith {p L : MvPolynomial σ R} {d k : ℕ}
     (hL : L.IsHomogeneous 1) :
-    homogeneousComponent k (p.homogenizeWith L d) = if k = d then p.homogenizeWith L d else 0 := by
-  have hhom : (p.homogenizeWith L d).IsHomogeneous d := isHomogeneous_homogenizeWith hL
-  split_ifs with hkd
-  · subst hkd
-    exact homogeneousComponent_eq_self hhom
-  · ext e
-    simp only [coeff_homogeneousComponent, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero,
-        Pi.zero_apply, ite_eq_right_iff]
-    intro he
-    by_contra hne
-    exact hkd (he.symm.trans (by rw [Finsupp.degree_eq_weight_one]; exact hhom hne))
+    homogeneousComponent k (p.homogenizeWith L d) = if k = d then p.homogenizeWith L d else 0 :=
+  homogeneousComponent_of_mem (isHomogeneous_homogenizeWith hL)
 
 /-- Any `R`-algebra map sending `L` to `1` agrees on `p.homogenizeWith L d` and `p` when
 `p.totalDegree ≤ d`. -/
+@[simp]
 theorem apply_homogenizeWith_eq_of_map_eq_one {S : Type*} [CommSemiring S] [Algebra R S]
     {p L : MvPolynomial σ R} {d : ℕ} (φ : MvPolynomial σ R →ₐ[R] S) (hL : φ L = 1)
     (hd : p.totalDegree ≤ d) :
