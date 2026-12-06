@@ -100,8 +100,7 @@ theorem pow_apply_eq_pow_mul_adjMatrix_pow_apply_of_le_dist {R : Type*} [CommSem
 
 /-- Let `M` be a matrix over a commutative semiring of characteristic zero without zero divisors,
 whose off-diagonal entries are `a ≠ 0` on the edges of `G` and `0` elsewhere, on a nonempty vertex
-type. Every monic polynomial that annihilates `M` has degree greater than the diameter of `G`: the
-matrices `1, M, …, M^d` are linearly independent, `d = diam G`. -/
+type. Every monic polynomial that annihilates `M` has degree greater than the diameter of `G`. -/
 theorem diam_lt_natDegree_of_aeval_eq_zero [Nonempty V] {R : Type*} [CommSemiring R]
     [NoZeroDivisors R] [CharZero R] {M : Matrix V V R} {a : R} (ha : a ≠ 0)
     (hoff : ∀ x y, x ≠ y → M x y = if G.Adj x y then a else 0) {p : R[X]} (hp : p.Monic)
