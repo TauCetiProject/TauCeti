@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.PDE.Schrodinger.Dispersive
 public import TauCeti.Analysis.PDE.Schrodinger.MixedNorm
+import TauCeti.MeasureTheory.Function.Lp.MixedNorm
 
 /-!
 # Other normalizations of the Schrödinger equation
@@ -32,11 +32,13 @@ along this time rescaling.
   `S(t) f` divided by `|c|^{1/q}` (`TauCeti.eLpNorm_eLpNorm_phasePropagator_smul`), so for every
   admissible pair `(q, r)` there is `C` with `‖exp(itcΔ) f‖_{L^q_t L^r_x} ≤ C ‖f‖₂`
   (`TauCeti.exists_eLpNorm_eLpNorm_phasePropagator_smul_laplacianSymbol_le`).
-* **Duhamel's formula.** For `c ≠ 0`, the solution
-  `u(t) = exp(itcΔ) f - i ∫_0^t exp(i(t - s)cΔ) G(s) ds` of `i ∂ₜu + c Δu = G`, `u(0) = f`, is
-  `v(ct)` for the solution `v = TauCeti.schrodingerDuhamel f G'` of `i ∂ₜv + Δv = G'`, `v(0) = f`,
-  with the forcing `G'(σ) = c⁻¹ G(c⁻¹ σ)`
-  (`TauCeti.phasePropagator_smul_laplacianSymbol_sub_integral_eq_schrodingerDuhamel`).
+* **Duhamel's formula.** For `c ≠ 0` and every forcing `G`, the Duhamel expression
+  `u(t) = exp(itcΔ) f - i ∫_0^t exp(i(t - s)cΔ) G(s) ds` equals `v(ct)` for the Duhamel expression
+  `v = TauCeti.schrodingerDuhamel f G'` with the rescaled forcing `G'(σ) = c⁻¹ G(c⁻¹ σ)`
+  (`TauCeti.phasePropagator_smul_laplacianSymbol_sub_integral_eq_schrodingerDuhamel`). This is an
+  identity of integral expressions and assumes no regularity of `G`. When `G` is locally
+  integrable, `u` and `v` are the mild solutions of `i ∂ₜu + c Δu = G`, `u(0) = f`, and of
+  `i ∂ₜv + Δv = G'`, `v(0) = f`.
 * **The inhomogeneous Strichartz estimate.** For `c > 0` and two admissible pairs `(q, r)` and
   `(q₁, r₁)` there is `C` such that on every interval of times `J ⊆ [0, ∞)` containing `0`,
   `‖u‖_{L^q(J; L^r)} ≤ C (‖f‖₂ + ‖G‖_{L^{p₁}(J; L^{r₁'})})`, with `C` independent of `J`
@@ -133,12 +135,15 @@ theorem exists_eLpNorm_eLpNorm_phasePropagator_smul_laplacianSymbol_le {c : ℝ}
   rw [ENNReal.coe_mul, mul_assoc]
   exact mul_le_mul_right (hC f) _
 
-/-- **Duhamel's formula for `i ∂ₜu + c Δu = G`.** For `c ≠ 0`, the solution
+/-- **Duhamel's formula for `i ∂ₜu + c Δu = G`.** For `c ≠ 0` and every forcing `G`, the Duhamel
+expression
 
 `u(t) = exp(itcΔ) f - i ∫_0^t exp(i(t - s)cΔ) G(s) ds`
 
-of `i ∂ₜu + c Δu = G`, `u(0) = f`, is `v(ct)` for the solution `v = TauCeti.schrodingerDuhamel f G'`
-of `i ∂ₜv + Δv = G'`, `v(0) = f`, with the rescaled forcing `G'(σ) = c⁻¹ G(c⁻¹ σ)`. -/
+equals `v(ct)` for the Duhamel expression `v = TauCeti.schrodingerDuhamel f G'` with the rescaled
+forcing `G'(σ) = c⁻¹ G(c⁻¹ σ)`. This is an identity of integral expressions and assumes no
+regularity of `G`. When `G` is locally integrable, `u` is the mild solution of
+`i ∂ₜu + c Δu = G`, `u(0) = f`, and `v` that of `i ∂ₜv + Δv = G'`, `v(0) = f`. -/
 theorem phasePropagator_smul_laplacianSymbol_sub_integral_eq_schrodingerDuhamel {c : ℝ}
     (hc : c ≠ 0) (f : Lp F 2 (volume : Measure E)) (G : ℝ → Lp F 2 (volume : Measure E))
     (t : ℝ) :
@@ -157,46 +162,12 @@ theorem phasePropagator_smul_laplacianSymbol_sub_integral_eq_schrodingerDuhamel 
   rw [hg, intervalIntegral.integral_smul, mul_zero] at h
   exact smul_right_injective _ (inv_ne_zero hc) h
 
-omit [CompleteSpace F] in
-/-- The forcing `G'(σ) = c⁻¹ G(c⁻¹ σ)` of the rescaled Duhamel problem is integrable on the
-rescaled set `(c⁻¹ * ·) ⁻¹' J = c J` when `G` is integrable on a measurable set `J`. -/
-private theorem integrableOn_smul_comp_inv_mul {c : ℝ} (hc : c ≠ 0)
-    {G : ℝ → Lp F 2 (volume : Measure E)} {J : Set ℝ} (hJ : MeasurableSet J)
-    (hG : IntegrableOn G J) :
-    IntegrableOn (fun σ ↦ c⁻¹ • G (c⁻¹ * σ)) ((c⁻¹ * ·) ⁻¹' J) := by
-  rw [← integrable_indicator_iff (hJ.preimage (measurable_const_mul _))]
-  refine ((((integrable_indicator_iff hJ).2 hG).comp_mul_left' (inv_ne_zero hc)).smul c⁻¹).congr
-    (Filter.Eventually.of_forall fun σ ↦ ?_)
-  by_cases hσ : c⁻¹ * σ ∈ J
-  · simp [indicator_of_mem hσ, indicator_of_mem (show σ ∈ (c⁻¹ * ·) ⁻¹' J from hσ)]
-  · simp [indicator_of_notMem hσ, indicator_of_notMem (show σ ∉ (c⁻¹ * ·) ⁻¹' J from hσ)]
-
-omit [CompleteSpace F] in
-/-- The mixed norm of the forcing `G'(σ) = c⁻¹ G(c⁻¹ σ)` of the rescaled Duhamel problem on the
-rescaled set `c J` is `c⁻¹ c^{1/p}` times that of `G` on `J`, for `c > 0` and `p ≠ 0`. -/
-private theorem eLpNorm_eLpNorm_smul_comp_inv_mul {c : ℝ} (hc : 0 < c) {p : ℝ≥0∞} (hp : p ≠ 0)
-    (s : ℝ≥0∞) (G : ℝ → Lp F 2 (volume : Measure E)) (J : Set ℝ) :
-    eLpNorm (fun σ ↦ eLpNorm (c⁻¹ • G (c⁻¹ * σ)) s volume) p (volume.restrict ((c⁻¹ * ·) ⁻¹' J)) =
-      ENNReal.ofReal (c⁻¹ * (c⁻¹ ^ (1 / p.toReal))⁻¹) *
-        eLpNorm (fun σ ↦ eLpNorm (G σ) s volume) p (volume.restrict J) := by
-  have hsmul (σ : ℝ) : eLpNorm (c⁻¹ • G (c⁻¹ * σ)) s volume =
-      ENNReal.ofReal c⁻¹ * eLpNorm (G (c⁻¹ * σ)) s volume := by
-    rw [eLpNorm_congr_ae (Lp.coeFn_smul _ _), eLpNorm_const_smul,
-      Real.eNorm_eq_ofReal (by positivity)]
-  -- Rescaling time by `c⁻¹` on the line costs `c ^ (1/p)`.
-  have hdil := Measure.eLpNorm_comp_smul_restrict_preimage (volume : Measure ℝ)
-    (fun σ ↦ eLpNorm (G σ) s volume) (inv_ne_zero hc.ne') p J
-  simp only [smul_eq_mul, Module.finrank_self, Nat.cast_one, abs_inv, abs_of_pos hc] at hdil
-  simp_rw [hsmul]
-  rw [eLpNorm_const_mul_ennreal_of_pos (pos_iff_ne_zero.2 hp), hdil, ← mul_assoc,
-    ← ENNReal.ofReal_mul (by positivity)]
-
 /-- **The Strichartz estimate for `i ∂ₜu + c Δu = G`** for any two admissible pairs, for `c > 0`,
 in every dimension `n ≥ 1`: `2 ≤ q, q₁ ≤ ∞` with `2 / q + n / r = n / 2` and
 `2 / q₁ + n / r₁ = n / 2`, and `n ≥ 3` when `q = 2` or `q₁ = 2`, where `p₁` and `r₁'` are the
 Hölder conjugates of `q₁` and `r₁`. There is `C` such that for every interval of times
 `J ⊆ [0, ∞)` containing `0`, such as `[0, T]` or `[0, ∞)`, every initial value `f ∈ L²(E)` and
-every forcing term `G : ℝ → L²(E)` integrable on `J`, the solution
+every forcing term `G : ℝ → L²(E)` integrable on `J`, the mild solution
 
 `u(t) = exp(itcΔ) f - i ∫_0^t exp(i(t - s)cΔ) G(s) ds`
 
@@ -233,8 +204,14 @@ theorem exists_eLpNorm_eLpNorm_phasePropagator_smul_laplacianSymbol_sub_integral
     ext t
     simp [K, inv_mul_cancel_left₀ hc.ne']
   have hv := hC f (fun σ ↦ c⁻¹ • G (c⁻¹ * σ)) K (by simpa [K] using hJ0) hK
-    (integrableOn_smul_comp_inv_mul hc.ne' hJc.measurableSet hG)
-  rw [eLpNorm_eLpNorm_smul_comp_inv_mul hc (ENNReal.HolderConjugate.ne_zero p₁ q₁)] at hv
+    ((hG.comp_smul_preimage (inv_ne_zero hc.ne')).smul c⁻¹)
+  -- The rescaled forcing costs `c⁻¹` from the scalar and `c ^ (1/p₁)` from rescaling time.
+  have hGdil := Measure.eLpNorm_comp_smul_restrict_preimage (volume : Measure ℝ)
+    (fun σ ↦ eLpNorm (G σ) r₁' volume) (inv_ne_zero hc.ne') p₁ J
+  simp only [smul_eq_mul, Module.finrank_self, Nat.cast_one, abs_inv, abs_of_pos hc] at hGdil
+  rw [eLpNorm_eLpNorm_const_smul c⁻¹ (fun σ ↦ G (c⁻¹ * σ))
+    (ENNReal.HolderConjugate.ne_zero p₁ q₁), hGdil, Real.eNorm_eq_ofReal (by positivity),
+    ← mul_assoc, ← ENNReal.ofReal_mul (by positivity)] at hv
   -- Rescaling time by `c` on the line costs `c ^ (-1/q)`.
   have hdil := Measure.eLpNorm_comp_smul_restrict_preimage (volume : Measure ℝ)
     (fun τ ↦ eLpNorm (schrodingerDuhamel f (fun σ ↦ c⁻¹ • G (c⁻¹ * σ)) τ) r volume) hc.ne' q K
