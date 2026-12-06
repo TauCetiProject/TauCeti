@@ -323,22 +323,20 @@ theorem enorm_sub_le
     let v := uh s - Ru s
     have hv : v ∈ S := S.sub_mem (huh.mem_trial s hs) (hR s hs).mem
     have henergy : ⟪x s, x' s⟫_ℝ = -⟪d s, x s⟫_ℝ - A v v := by
-      have hgal := huh.equation s hs v hv
-      have hstrong := heq s hs v hv
+      have hbalance := (huh.equation s hs v hv).trans (heq s hs v hv).symm
       have hritz := (hR s hs).apply_eq v hv
       rw [real_inner_comm (x' s) (x s)]
-      simp only [x, x', d, v, map_sub, inner_sub_left, inner_sub_right, sub_apply] at *
+      simp only [x, x', d, v, map_sub, inner_sub_left, inner_sub_right, sub_apply]
+        at hbalance hritz ⊢
       linarith
-    have hnonneg : 0 ≤ A v v := by
-      by_cases hv0 : v = 0
-      · simp [hv0]
-      · exact (hpos v hv hv0).le
+    have hnonneg : 0 ≤ A v v :=
+      (eq_or_ne v 0).elim (fun hv0 ↦ by simp [hv0]) (fun hv0 ↦ (hpos v hv hv0).le)
     rw [henergy]
     simpa only [inner_neg_left, norm_neg] using
       (sub_le_self ⟪-d s, x s⟫_ℝ hnonneg).trans (real_inner_le_norm (-d s) (x s))
   have hRu (s : ℝ) (hs : s ∈ Ici (0 : ℝ)) : HasDerivWithinAt Ru (Rdu s) (Ici 0) s :=
     (hRd s hs).hasDerivWithinAt (hu s hs).hasFDerivWithinAt.hasDerivWithinAt hs hR
-      (fun v hv h ↦ by_contra fun hn ↦ (hpos v hv hn).ne' (h v hv))
+      (fun _ hv ↦ eq_zero_of_forall_apply_eq_zero_of_pos hpos hv)
   -- Use the completion because `stronglyMeasurable_derivWithin_Ici` requires completeness.
   let C : H →L[ℝ] UniformSpace.Completion H := UniformSpace.Completion.toComplL
   let L := C.comp ι
@@ -348,22 +346,21 @@ theorem enorm_sub_le
   have hx (s : ℝ) (hs : s ∈ Ici (0 : ℝ)) : HasDerivWithinAt (C ∘ x) (C (x' s)) (Ici 0) s := by
     simpa only [Function.comp_def, ContinuousLinearMap.comp_apply, x, x', L, map_sub] using
       (hmap (huh.differentiableOn s hs)).fun_sub (L.comp_hasDerivWithinAt (hRu s hs))
-  have hnorm (y : H) : ‖C y‖ = ‖y‖ := UniformSpace.Completion.norm_coe y
   have hm : AEMeasurable (fun s ↦ ‖d s‖) (volume.restrict (Icc 0 t)) := by
-    have hm := (stronglyMeasurable_derivWithin_Ici (L ∘ Ru - L ∘ u)).norm.measurable
-    refine hm.aemeasurable.congr ?_
+    refine (stronglyMeasurable_derivWithin_Ici (L ∘ Ru - L ∘ u)).norm.aemeasurable.congr ?_
     filter_upwards [ae_restrict_mem measurableSet_Icc] with s hs
     have hd := (L.comp_hasDerivWithinAt (hRu s hs.1)).sub (hmap (hu s hs.1))
     rw [(hd.mono (Ici_subset_Ici.2 hs.1)).derivWithin (uniqueDiffWithinAt_Ici s), ← map_sub]
-    exact hnorm (d s)
+    exact UniformSpace.Completion.norm_coe (d s)
   have hb : ‖x t‖ₑ ≤ ‖x 0‖ₑ + ∫⁻ s in Icc 0 t, ‖d s‖ₑ := by
-    simpa only [Function.comp_apply, ← ofReal_norm, hnorm] using
+    simpa only [Function.comp_apply, ofReal_norm, C, UniformSpace.Completion.coe_toComplL,
+      UniformSpace.Completion.eNorm_coe] using
       enorm_le_add_lintegral_of_inner_le (x := C ∘ x) (x' := fun s ↦ C (x' s)) ht
         (fun s hs ↦ (hx s hs.1).continuousWithinAt.mono Icc_subset_Ici_self)
         (fun s hs ↦ (hx s hs.1.le).mono (Ioi_subset_Ici_iff.2 hs.1.le))
         (B := fun s ↦ ‖d s‖) hm (fun s hs ↦ by
-          rw [Function.comp_apply, hnorm]
-          exact (UniformSpace.Completion.inner_coe (x s) (x' s)).le.trans (hrad s hs.1.le))
+          simpa only [C, UniformSpace.Completion.coe_toComplL, UniformSpace.Completion.norm_coe,
+            Function.comp_apply, UniformSpace.Completion.inner_coe] using hrad s hs.1.le)
   calc
     ‖ι (uh t - u t)‖ₑ = ‖x t + ι (Ru t - u t)‖ₑ := by rw [← map_add, sub_add_sub_cancel]
     _ ≤ ‖x t‖ₑ + ‖ι (Ru t - u t)‖ₑ := eNorm_add_le _ _

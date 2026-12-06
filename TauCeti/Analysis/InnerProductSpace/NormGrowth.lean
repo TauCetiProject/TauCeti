@@ -38,18 +38,13 @@ theorem enorm_le_add_lintegral_of_inner_le {E : Type*}
     (h : ∀ s ∈ Ioo a b, ⟪x s, x' s⟫_ℝ ≤ B s * ‖x s‖) :
     ‖x b‖ₑ ≤ ‖x a‖ₑ + ∫⁻ s in Icc a b, ENNReal.ofReal (B s) := by
   wlog hn : ∀ s ∈ Icc a b, 0 ≤ B s generalizing B
-  · have hmax s : ENNReal.ofReal (max (B s) 0) = ENNReal.ofReal (B s) := by
-      by_cases hs : 0 ≤ B s
-      · rw [max_eq_left hs]
-      · rw [max_eq_right (le_of_not_ge hs), ENNReal.ofReal_eq_zero.mpr (le_of_not_ge hs),
-          ENNReal.ofReal_zero]
+  · have hmax s : ENNReal.ofReal (max (B s) 0) = ENNReal.ofReal (B s) := by simp
     simpa only [hmax] using this (hB.max aemeasurable_const)
       (fun s hs ↦ (h s hs).trans (mul_le_mul_of_nonneg_right (le_max_left _ _) (norm_nonneg _)))
       (fun s _ ↦ le_max_right (B s) 0)
   by_cases htop : (∫⁻ s in Icc a b, ENNReal.ofReal (B s)) = ∞
   · simp [htop]
-  have hae : 0 ≤ᵐ[volume.restrict (Icc a b)] B :=
-    (ae_restrict_mem measurableSet_Icc).mono hn
+  have hae : 0 ≤ᵐ[volume.restrict (Icc a b)] B := (ae_restrict_mem measurableSet_Icc).mono hn
   have hBi : IntegrableOn B (Icc a b) :=
     ⟨hB.aestronglyMeasurable, (hasFiniteIntegral_iff_ofReal hae).2 (lt_top_iff_ne_top.mpr htop)⟩
   have hε (ε : ℝ) (hε : 0 < ε) :
@@ -62,10 +57,8 @@ theorem enorm_le_add_lintegral_of_inner_le {E : Type*}
       (hd s hs).sqrt_norm_sq_add (by positivity)
     have hbound (s : ℝ) (hs : s ∈ Ioo a b) :
         ⟪x s, x' s⟫_ℝ / √(‖x s‖ ^ 2 + ε) ≤ B s := by
-      have hroot : ‖x s‖ ≤ √(‖x s‖ ^ 2 + ε) := by
-        calc
-          ‖x s‖ = √(‖x s‖ ^ 2) := (Real.sqrt_sq (norm_nonneg _)).symm
-          _ ≤ _ := Real.sqrt_le_sqrt (le_add_of_nonneg_right hε.le)
+      have hroot : ‖x s‖ ≤ √(‖x s‖ ^ 2 + ε) :=
+        Real.le_sqrt_of_sq_le (le_add_of_nonneg_right hε.le)
       exact (div_le_iff₀ (by positivity)).2
         ((h s hs).trans (mul_le_mul_of_nonneg_left hroot (hn s (Ioo_subset_Icc_self hs))))
     have hi := intervalIntegral.sub_le_integral_of_hasDeriv_right_of_le hab hc hder hBi hbound
