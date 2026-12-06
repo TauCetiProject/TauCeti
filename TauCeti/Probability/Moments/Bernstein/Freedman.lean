@@ -87,13 +87,8 @@ theorem condExp_exp_mul_le_exp_of_ae_le {m : MeasurableSpace Ω} {X : Ω → ℝ
     rw [← integral_condExp hm, integral_congr_ae hmean, integral_const, smul_eq_mul] at h
     simpa using h
   set k : ℝ := t ^ 2 / (2 * (1 - t * b / 3))
-  -- Pointwise, `exp (t X) ≤ 1 + t X + k X²` by `Real.exp_le_one_add_add_sq_div_of_le`.
-  have hpt : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2 := by
-    filter_upwards [hb] with ω hω
-    have := exp_le_one_add_add_sq_div_of_le (mul_le_mul_of_nonneg_left hω ht)
-      (mul_nonneg ht hb0) htb
-    convert this using 2
-    ring
+  have hpt : ∀ᵐ ω ∂μ, exp (t * X ω) ≤ 1 + t * X ω + k * X ω ^ 2 :=
+    hb.mono fun ω hω ↦ exp_mul_le_one_add_mul_add_mul_sq_of_le hω hb0 ht htb
   have hint₁ : Integrable (fun ω ↦ 1 + t * X ω) μ := (integrable_const 1).add (hXi.const_mul t)
   have hint : Integrable (fun ω ↦ 1 + t * X ω + k * X ω ^ 2) μ := hint₁.add (hX2.const_mul k)
   have h1 := condExp_mono (m := m) hexp hint hpt
