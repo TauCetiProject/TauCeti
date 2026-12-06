@@ -52,7 +52,9 @@ map `H^*(f₁, X₁; R) → H^*(f₀, X₀; R)` on Morse cohomology through
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `signedContinuationCochainMap_f_apply`: it composes a cochain with the graded continuation map.
+* `signedContinuationCochainMap_f`, `signedContinuationCochainMap_f_apply`: it composes a cochain
+  with the graded continuation map.
+* `signedContinuationCochainMap_congr`: it only depends on the integral continuation map.
 * `IsMorseSmale.signedContinuationCochainMap_eq_id_of_coe_eq_flow`: the constant-path identity.
 * `signedMorseCochainExtension_comp_signedContinuationMapAt`,
   `signedMorseCochainRestriction_comp_signedContinuationMapAt`: compatibility with cochains read as
@@ -120,6 +122,13 @@ noncomputable def signedContinuationCochainMap :
     rw [LinearMap.comp_assoc, LinearMap.comp_assoc,
       signedMorseBoundaryAt_comp_signedContinuationMapAt hf₁ hf₀ hcomm n]
 
+/-- The component of the integral continuation cochain map in degree `n` is the transpose of the
+graded integral continuation map. -/
+theorem signedContinuationCochainMap_f (n : ℕ) :
+    (signedContinuationCochainMap hsq₀ hsq₁ hcomm R).f n =
+      ModuleCat.ofHom (LinearMap.lcomp R R (hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ ℤ n)) :=
+  (rfl)
+
 /-- The integral continuation cochain map composes a cochain with the graded integral continuation
 map. -/
 @[simp]
@@ -128,6 +137,20 @@ theorem signedContinuationCochainMap_f_apply (n : ℕ)
     (signedContinuationCochainMap hsq₀ hsq₁ hcomm R).f n a =
       a ∘ₗ hX₀.signedContinuationMapAt hX₁ 𝔬₀ 𝔬₁ Φ hf₁ ℤ n :=
   (rfl)
+
+/-- **The continuation cochain map only depends on the continuation map**: along two
+diffeomorphisms `Φ` and `Ψ` with the same integral continuation map over `ℤ`, the integral
+continuation cochain maps agree. -/
+theorem signedContinuationCochainMap_congr {Ψ : M ≃ₘ^∞⟮𝓘(ℝ, E), 𝓘(ℝ, E)⟯ M}
+    (hcomm' : hX₁.signedMorseBoundary 𝔬₁ hf₁ ℤ ∘ₗ hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Ψ hf₁ ℤ =
+      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Ψ hf₁ ℤ ∘ₗ hX₀.signedMorseBoundary 𝔬₀ hf₀ ℤ)
+    (h : hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Φ hf₁ ℤ =
+      hX₀.signedContinuationMap hX₁ 𝔬₀ 𝔬₁ Ψ hf₁ ℤ) :
+    signedContinuationCochainMap hsq₀ hsq₁ hcomm R =
+      signedContinuationCochainMap hsq₀ hsq₁ hcomm' R := by
+  ext n : 1
+  rw [signedContinuationCochainMap_f, signedContinuationCochainMap_f,
+    signedContinuationMapAt_congr hf₁ h]
 
 end CochainMap
 
@@ -149,11 +172,8 @@ theorem signedContinuationCochainMap_eq_id_of_coe_eq_flow
       hX.signedContinuationMap hX 𝔬 𝔬 Ψ hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ) :
     signedContinuationCochainMap hsq hsq hcomm R = 𝟙 (hX.signedMorseCochainComplex 𝔬 hf R hsq) := by
   ext n : 1
-  refine ModuleCat.hom_ext (LinearMap.ext fun (a : ({p : criticalPoints 𝓘(ℝ, E) f //
-    manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) ↦ ?_)
-  -- The terms of the cochain complex are the modules of additive maps only by definition.
-  change a ∘ₗ hX.signedContinuationMapAt hX 𝔬 𝔬 Ψ hf ℤ n = a
-  rw [h.signedContinuationMapAt_eq_id_of_coe_eq_flow hf 𝔬 hΨ n, LinearMap.comp_id]
+  rw [signedContinuationCochainMap_f, h.signedContinuationMapAt_eq_id_of_coe_eq_flow hf 𝔬 hΨ n]
+  exact ModuleCat.hom_ext (LinearMap.ext LinearMap.comp_id)
 
 end IsMorseSmale
 
@@ -194,9 +214,8 @@ theorem signedMorseCochainExtension_comp_signedContinuationMapAt (n : ℕ)
   -- The image of `p` is supported on the critical points of the index of `p`, which is not `n`.
   convert map_zero (Finsupp.intLinearMapEquiv _ R R a)
   refine Finsupp.ext fun q ↦ ?_
-  rw [Finsupp.subtypeDomain_apply, signedContinuationMap_single_apply,
-    signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ (q.property.symm ▸ hp), Int.cast_zero,
-    mul_zero, Finsupp.coe_zero, Pi.zero_apply]
+  simp [signedContinuationMap_single_apply,
+    signedContinuationCoeff_eq_zero_of_morseIndex_ne 𝔬₀ 𝔬₁ (q.property.symm ▸ hp)]
 
 end Forms
 

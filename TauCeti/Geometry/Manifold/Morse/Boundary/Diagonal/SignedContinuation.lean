@@ -212,15 +212,14 @@ theorem homologyMap_signedMorseCohomologyCupProduct_of_exists
     (signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff b |>.2 <|
       (signedMorseCochainComplex_d_apply hsq₂' j b).symm.trans hb)
   -- On graded cocycles the naturality defect is the restriction of `φ ∘ ∂₀` to degree `n`, which
-  -- is a coboundary.
-  refine (congrArg (· ∈ LinearMap.range
-    ((hX₀.signedMorseCochainComplex 𝔬₀ hf₀ R hsq₀).d (n - 1) n).hom)
-      (sub_eq_iff_eq_add'.mpr ?_)).mpr
-    (signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range hsq₀ n φ)
-  exact ((signedContinuationCochainMap_f_signedMorseCochainCupProduct
-    (hsq₀ := hsq₀) (hsq₁ := hsq₁) (hsq₂ := hsq₂) (hsq₀' := hsq₀') (hsq₁' := hsq₁')
-    (hsq₂' := hsq₂') (hcomm₀ := hcomm₀) (hcomm₁ := hcomm₁) (hcomm₂ := hcomm₂) hn a b).trans
-      (congrArg (_ + signedMorseCochainRestriction f₀ R n ·) hφ))
+  -- is a coboundary. The defect formula applies the cochain maps through the coercion
+  -- `ConcreteCategory.hom` and types cochains as additive maps, while the goal uses
+  -- `ModuleCat.Hom.hom` on the terms of the cochain complexes. These agree only by definition, so
+  -- `rw` cannot match them and the formula is transported along `▸` instead.
+  have hsub := sub_eq_iff_eq_add'.mpr
+    ((signedContinuationCochainMap_f_signedMorseCochainCupProduct hsq₀ hsq₁ hsq₂ hsq₀' hsq₁' hsq₂'
+      hcomm₀ hcomm₁ hcomm₂ hn a b).trans (congrArg (_ + signedMorseCochainRestriction f₀ R n ·) hφ))
+  exact hsub ▸ signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range hsq₀ n φ
 
 /-- **The integral Morse cup product is natural under continuation when a continuation homotopy
 exists.** Under the hypotheses of `homologyMap_signedMorseCohomologyCupProduct_of_exists`, suppose
