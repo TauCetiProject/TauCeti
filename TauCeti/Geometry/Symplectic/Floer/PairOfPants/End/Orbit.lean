@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Asymptotic orbits at the ends of a finite-energy Floer pair of pants

@@ -62,6 +62,8 @@ This file records general-purpose facts about open subsets of schemes.
   open contained in its basic open.
 * `AlgebraicGeometry.Scheme.restrictionAlgebra`: for opens `V ≤ U`, `Γ(X, V)` as a
   `Γ(X, U)`-algebra through restriction of functions.
+* `AlgebraicGeometry.Scheme.algebraMap_section_basicOpen`: the algebra map from `Γ(X, U)` to the
+  sections over a basic open is restriction of functions.
 * `AlgebraicGeometry.Scheme.exists_finite_affineOpens_cover`: a quasi-compact open is covered by
   finitely many affine opens contained in it, in the form used by sheaf gluing.
 * `AlgebraicGeometry.IsAffineOpen.fromSpec_appLE_self` and
@@ -344,6 +346,14 @@ theorem _root_.AlgebraicGeometry.Scheme.algebraMap_restrictionAlgebra {V : X.Ope
     (hVU : V ≤ U) :
     letI := Scheme.restrictionAlgebra hVU
     algebraMap Γ(X, U) Γ(X, V) = (X.presheaf.map (homOfLE hVU).op).hom :=
+  RingHom.algebraMap_toAlgebra _
+
+/-- The algebra map of Mathlib's instance
+`AlgebraicGeometry.Scheme.algebra_section_section_basicOpen` is restriction of functions from `U`
+to the basic open of `r`. -/
+theorem _root_.AlgebraicGeometry.Scheme.algebraMap_section_basicOpen (r : Γ(X, U)) :
+    algebraMap Γ(X, U) Γ(X, X.basicOpen r) =
+      (X.presheaf.map (homOfLE (X.basicOpen_le r)).op).hom :=
   RingHom.algebraMap_toAlgebra _
 
 /-- **Global sections are determined by their restrictions to the affine opens.** -/

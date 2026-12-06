@@ -54,7 +54,7 @@ The proof reads `F(w_R)` in the positive end chart `φ'_q`, which covers `S` up 
   constant times `e^{-κ R}`.
 * **Changing variables.** The function `λ F(w_R) ∘ φ'_q` on the strip, supported in the neck of
   area `2`, has `L²` norm at most `2 (1 + M) C e^{-κ R}`, and reading it back on `S` divided by
-  `λ` preserves the `L²` norm (`TauCeti.Floer.eLpNorm_inv_smul_comp_endBandCoord`,
+  `λ` preserves the `L²` norm (`TauCeti.ConformalBandChart.eLpNorm_inv_smul_comp_bandCoord`,
   `TauCeti.Floer.memLp_and_eLpNorm_le_of_ae_eq_inv_smul_indicator`).
 
 ## References

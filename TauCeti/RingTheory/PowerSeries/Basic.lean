@@ -160,6 +160,12 @@ theorem constantCoeff_map (f : R →+* S) (φ : R⟦X⟧) :
     constantCoeff (map f φ) = f (constantCoeff φ) := by
   rw [← coeff_zero_eq_constantCoeff_apply, coeff_map, coeff_zero_eq_constantCoeff_apply]
 
+/-- Changing coefficients sends multiplication by a scalar to multiplication by its image. -/
+@[simp]
+theorem map_smul_eq_smul_map (f : R →+* S) (r : R) (φ : R⟦X⟧) :
+    map f (r • φ) = f r • map f φ := by
+  simp only [smul_eq_C_mul, map_mul, map_C]
+
 end Map
 
 section OneSubX

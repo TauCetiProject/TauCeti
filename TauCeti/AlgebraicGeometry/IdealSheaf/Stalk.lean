@@ -379,9 +379,7 @@ theorem one_le_stalkOrder_iff (I : X.IdealSheafData) (x : X) :
     1 ≤ I.stalkOrder x ↔ x ∈ I.support := by
   obtain ⟨U, hU, hxU, _⟩ := exists_isAffineOpen_mem_and_subset (X := X) (Opens.mem_top x)
   rw [I.stalkOrder_eq_orderAt ⟨U, hU⟩ x hxU, Ideal.one_le_orderAt_iff,
-    I.mem_support_iff_of_mem (U := ⟨U, hU⟩) hxU, Scheme.mem_zeroLocus_iff]
-  simp only [hU.mem_basicOpen_iff_notMem_primeIdealOf ⟨x, hxU⟩, not_not,
-    IsMemLE.le_iff_mem_imp_mem, SetLike.mem_coe]
+    I.mem_support_iff_ideal_le_primeIdealOf ⟨U, hU⟩ hxU]
 
 /-- A point lies in the support exactly when its stalk ideal is proper. -/
 theorem mem_support_iff_stalkIdeal_ne_top (I : X.IdealSheafData) (x : X) :
@@ -414,6 +412,15 @@ theorem stalkOrder_top (x : X) : (⊤ : X.IdealSheafData).stalkOrder x = 0 := by
 @[simp]
 theorem stalkOrder_sup (I J : X.IdealSheafData) (x : X) :
     (I ⊔ J).stalkOrder x = min (I.stalkOrder x) (J.stalkOrder x) := by
+  simp [stalkOrder]
+
+/-- The order of a supremum of ideal sheaves is the infimum of their stalk orders.
+
+Adapted from `QPainleve/AlgebraicGeometry/IdealSheaf/Stalk` in
+[QPainleve](https://github.com/q-painleve-lean/QPainleve) (Apache-2.0). -/
+@[simp]
+theorem stalkOrder_iSup {ι : Sort*} (I : ι → X.IdealSheafData) (x : X) :
+    (⨆ i, I i).stalkOrder x = ⨅ i, (I i).stalkOrder x := by
   simp [stalkOrder]
 
 /-- **Stalkwise principal ideal sheaves on affine schemes with semilocal coordinate rings are

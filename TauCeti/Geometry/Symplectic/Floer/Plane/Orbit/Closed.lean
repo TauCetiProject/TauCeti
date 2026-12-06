@@ -143,10 +143,7 @@ private theorem exists_forall_norm_fderiv_comp_realChart_positive_le (hω : ω.I
       funext fun x ↦ hJe z.1 z.2 x ((le_max_right a T₀).trans hz.1.out.le)
     have h := hvfl z (hsub hz)
     rwa [hJz] at h
-  have hX (α : M) : ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α fun z : ℝ × ℝ ↦ H z.2)
-      (univ ×ˢ (extChartAt I α).target) :=
-    hω.contDiffOn_hamiltonianVectorFieldInChartAt (n := 2) (fun _ _ _ ↦
-      (hHs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)).contMDiffAt) α
+  have hX := hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 2) hHs
   obtain ⟨C, hC⟩ := hω.exists_forall_norm_fderiv_comp_le_of_floer hHs1 hH hJend hX he he_inj hde
     hc hJc (hv.mono hsub) (fun s hs ↦ hper s (ha.trans_lt hs)) hvfl'
     (ne_top_of_le_ne_top hvE (lintegral_mono_set (prod_mono (Ioi_subset_Ioi ha) subset_rfl)))
