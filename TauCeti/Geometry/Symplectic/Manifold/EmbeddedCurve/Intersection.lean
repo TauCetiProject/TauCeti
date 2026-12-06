@@ -22,10 +22,11 @@ and cycles take this as a hypothesis on the relation of compatibility `r` (for i
 actual intersection form `TauCeti.HomologicalOrientation.intersectionForm` and disjointness, and
 removes the hypothesis from those statements.
 
-* **The class of an image is carried by it.** The class `u_*[Σ]` of an embedded
-  pseudoholomorphic curve `u : Σ → X` is the image of a class of `H₂(u(Σ); ℤ)`, since `u` factors
-  through its image (`TauCeti.EmbeddedPseudoholomorphicCurve.homologyClass_mem_range`). Hence
-  the class `TauCeti.embeddedCurveClass J S` of every subset `S` is carried by `S`
+* **The class of an image is carried by it.** By the basic API of embedded curves, the class
+  `u_*[Σ]` of an embedded pseudoholomorphic curve `u : Σ → X` is the image of a class of
+  `H₂(u(Σ); ℤ)`, since `u` factors through its image
+  (`TauCeti.EmbeddedPseudoholomorphicCurve.homologyClass_mem_range`). Hence the class
+  `TauCeti.embeddedCurveClass J S` of every subset `S` is carried by `S`
   (`TauCeti.embeddedCurveClass_mem_range`): for a subset which is not an embedded image the class
   is `0`.
 * **Disjoint images have intersection number zero.** An embedded image is compact, hence closed,
@@ -69,47 +70,6 @@ open Set CategoryTheory MonoidalCategory AlgebraicTopology
 open scoped Manifold ContDiff
 
 namespace TauCeti
-
-section Carried
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
-  {I : ModelWithCorners ℝ E H} {X : Type} [TopologicalSpace X] [ChartedSpace H X]
-  [IsManifold I ∞ X] {J : SmoothAlmostComplexStructure I X}
-
-/-! ### Classes carried by the images -/
-
-/-- **The class of an embedded pseudoholomorphic curve is carried by its image**: `u_*[Σ]` is the
-image of a class of `H₂(u(Σ); ℤ)` under the inclusion, since `u` factors through its image. -/
-theorem EmbeddedPseudoholomorphicCurve.homologyClass_mem_range
-    (C : EmbeddedPseudoholomorphicCurve J) :
-    C.homologyClass ∈ range
-      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
-        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ :
-          TopCat.of (range C.toFun) ⟶ TopCat.of X)).hom := by
-  let g : C(C.carrier, range C.toFun) := ⟨rangeFactorization C.toFun,
-    C.continuous.subtype_mk _⟩
-  have hg : (⟨Subtype.val, continuous_subtypeVal⟩ : C(range C.toFun, X)).comp g =
-      C.toContinuousMap :=
-    ContinuousMap.ext fun x ↦ (congrFun C.coe_toContinuousMap x).symm
-  refine ⟨(complexHomologicalOrientation C.carrier).mapFundamentalClass
-    Complex.finrank_real_complex g, ?_⟩
-  rw [← HomologicalOrientation.mapFundamentalClass_comp, hg, homologyClass_def]
-
-/-- **The class of a subset is carried by it**: `TauCeti.embeddedCurveClass J S` is the image of a
-class of `H₂(S; ℤ)` under the inclusion. For an embedded pseudoholomorphic image this is
-`TauCeti.EmbeddedPseudoholomorphicCurve.homologyClass_mem_range`; otherwise the class is `0`. -/
-theorem embeddedCurveClass_mem_range [T2Space X] (S : Set X) :
-    embeddedCurveClass J S ∈ range
-      (((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (ModuleCat.of ℤ (ULift.{0} ℤ))).map
-        (TopCat.ofHom ⟨Subtype.val, continuous_subtypeVal⟩ : TopCat.of S ⟶ TopCat.of X)).hom := by
-  by_cases hS : IsEmbeddedPseudoholomorphicImage J S
-  · obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hS
-    rw [embeddedCurveClass_range]
-    exact C.homologyClass_mem_range
-  · rw [embeddedCurveClass_of_not hS]
-    exact ⟨0, map_zero _⟩
-
-end Carried
 
 /-! ### The intersection form of a closed oriented four-manifold -/
 
