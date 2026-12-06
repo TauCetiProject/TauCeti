@@ -82,10 +82,10 @@ def gaussianLpEquiv (M : Submodule ℝ (Lp X p μ)) :
   map_smul' c f := by
     apply Complexification.ext <;> apply Subtype.ext <;> simp
 
-@[simp] theorem gaussianLpEquiv_re_coe (M : Submodule ℝ (Lp X p μ)) (f : M.gaussianLp) :
+@[simp] theorem coe_gaussianLpEquiv_re (M : Submodule ℝ (Lp X p μ)) (f : M.gaussianLp) :
     ((M.gaussianLpEquiv f).re : Lp X p μ) = (Lp.gaussianComplexificationEquiv f.val).re := (rfl)
 
-@[simp] theorem gaussianLpEquiv_im_coe (M : Submodule ℝ (Lp X p μ)) (f : M.gaussianLp) :
+@[simp] theorem coe_gaussianLpEquiv_im (M : Submodule ℝ (Lp X p μ)) (f : M.gaussianLp) :
     ((M.gaussianLpEquiv f).im : Lp X p μ) = (Lp.gaussianComplexificationEquiv f.val).im := (rfl)
 
 /-- The inverse realization is the pointwise assembly of the two coordinates. -/
@@ -155,8 +155,8 @@ private theorem norm_gaussianComplexifyLinear_le [SFinite μ] [SFinite ν]
     coe_coe] at hout
   have hin := Lp.eNorm_eq_eLpNorm_gaussianPairNorm f.val
   have h' : ‖gaussianComplexifyLinear T f‖ₑ ≤ ‖T‖ₑ * ‖f.val‖ₑ := by
-    simpa only [← hout, Submodule.gaussianLpEquiv_re_coe,
-      Submodule.gaussianLpEquiv_im_coe, ← hin] using h
+    simpa only [← hout, Submodule.coe_gaussianLpEquiv_re,
+      Submodule.coe_gaussianLpEquiv_im, ← hin] using h
   simpa only [← ofReal_norm, Submodule.norm_coe, ← ENNReal.ofReal_mul (norm_nonneg T),
     ENNReal.ofReal_le_ofReal_iff (by positivity : 0 ≤ ‖T‖ * ‖f‖)] using h'
 

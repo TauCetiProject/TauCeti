@@ -75,33 +75,27 @@ instance [CompleteSpace X] : CompleteSpace (GaussianComplexification p X) := by
 
 /-- The real coordinate as a contraction. -/
 def reCLM : GaussianComplexification p X →L[ℝ] X :=
-  LinearMap.mkContinuous
-    { toFun := fun z ↦ (equiv z).re
-      map_add' := fun z w ↦ congrArg _ (map_add (equiv (p := p)) z w)
-      map_smul' := fun c z ↦ by
-        rw [← Complex.coe_smul, map_smul]
-        simp }
+  (Complexification.reLm X ∘ₗ ((equiv (p := p)).restrictScalars ℝ).toLinearMap).mkContinuous
     1 (fun z ↦ by
-      simpa only [LinearMap.coe_mk, AddHom.coe_mk, one_mul, norm_def] using
-        Complexification.norm_re_le_gaussianPairNorm Fact.out Fact.out (equiv z))
+      simpa only [LinearMap.coe_comp, Function.comp_apply, Complexification.reLm_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, one_mul, norm_def] using
+        Complexification.norm_re_le_gaussianPairNorm (p := p) Fact.out Fact.out (equiv z))
 
 /-- The imaginary coordinate as a contraction. -/
 def imCLM : GaussianComplexification p X →L[ℝ] X :=
-  LinearMap.mkContinuous
-    { toFun := fun z ↦ (equiv z).im
-      map_add' := fun z w ↦ congrArg _ (map_add (equiv (p := p)) z w)
-      map_smul' := fun c z ↦ by
-        rw [← Complex.coe_smul, map_smul]
-        simp }
+  (Complexification.imLm X ∘ₗ ((equiv (p := p)).restrictScalars ℝ).toLinearMap).mkContinuous
     1 (fun z ↦ by
-      simpa only [LinearMap.coe_mk, AddHom.coe_mk, one_mul, norm_def] using
-        Complexification.norm_im_le_gaussianPairNorm Fact.out Fact.out (equiv z))
+      simpa only [LinearMap.coe_comp, Function.comp_apply, Complexification.imLm_apply,
+        LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply, one_mul, norm_def] using
+        Complexification.norm_im_le_gaussianPairNorm (p := p) Fact.out Fact.out (equiv z))
 
 @[simp] theorem reCLM_apply (z : GaussianComplexification p X) :
-    reCLM z = (equiv z).re := (rfl)
+    reCLM z = (equiv z).re :=
+  Complexification.reLm_apply (equiv z)
 
 @[simp] theorem imCLM_apply (z : GaussianComplexification p X) :
-    imCLM z = (equiv z).im := (rfl)
+    imCLM z = (equiv z).im :=
+  Complexification.imLm_apply (equiv z)
 
 /-- The real coordinate projection has operator norm at most one. -/
 theorem norm_reCLM_le : ‖(reCLM : GaussianComplexification p X →L[ℝ] X)‖ ≤ 1 :=
@@ -124,7 +118,9 @@ theorem imCLM_complex_smul (z : GaussianComplexification p X) (c : ℂ) :
 /-- Equality in the Gaussian complexification is equality of both coordinates. -/
 @[ext] theorem ext {z w : GaussianComplexification p X}
     (hr : reCLM z = reCLM w) (hi : imCLM z = imCLM w) : z = w :=
-  equiv.injective (Complexification.ext hr hi)
+  equiv.injective (Complexification.ext
+    ((reCLM_apply z).symm.trans (hr.trans (reCLM_apply w)))
+    ((imCLM_apply z).symm.trans (hi.trans (imCLM_apply w))))
 
 /-- The real copy of `X` in its Gaussian complexification is isometric. -/
 def ofRealLI : X →ₗᵢ[ℝ] GaussianComplexification p X where

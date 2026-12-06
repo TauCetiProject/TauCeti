@@ -70,15 +70,15 @@ private theorem gaussianReal_comp_add_I_smul_gaussianReal_comp :
 
 private theorem gaussianRe_comp_smul (c : ℂ) :
     gaussianRe ∘L (c • .id ℝ (GaussianComplexification p X)) =
-      c.re • gaussianRe + (-c.im) • gaussianIm := by
-  refine ContinuousLinearMap.ext fun z ↦ ?_
-  simp [sub_eq_add_neg]
+      c.re • gaussianRe + (-c.im) • gaussianIm :=
+  ContinuousLinearMap.ext fun z ↦
+    (GaussianComplexification.reCLM_complex_smul z c).trans (by simp [sub_eq_add_neg])
 
 private theorem gaussianIm_comp_smul (c : ℂ) :
     gaussianIm ∘L (c • .id ℝ (GaussianComplexification p X)) =
-      c.im • gaussianRe + c.re • gaussianIm := by
-  refine ContinuousLinearMap.ext fun z ↦ ?_
-  simp
+      c.im • gaussianRe + c.re • gaussianIm :=
+  ContinuousLinearMap.ext fun z ↦
+    (GaussianComplexification.imCLM_complex_smul z c).trans (by simp)
 
 /-- The bundled real inclusion of `Lᵖ` is postcomposition with the fibre inclusion. -/
 private theorem gaussianReal_compLpₗᵢ_eq (f : Lp X p μ) :
