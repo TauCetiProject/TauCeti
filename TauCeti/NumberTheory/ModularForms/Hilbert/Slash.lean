@@ -9,6 +9,7 @@ public import Mathlib.NumberTheory.ModularForms.SlashActions
 public import TauCeti.NumberTheory.ModularForms.Hilbert.Domain
 import Mathlib.Geometry.Manifold.Algebra.Monoid
 import Mathlib.Geometry.Manifold.MFDeriv.SpecificFunctions
+import TauCeti.Analysis.Complex.UpperHalfPlane.MoebiusAction
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
@@ -57,6 +58,11 @@ namespace Weight
 instance : FunLike (Weight F) (InfinitePlace F) ℤ where
   coe := toFun
   coe_injective k l h := by cases k; cases l; congr
+
+/-- A weight built from a function coerces back to that function. -/
+@[simp]
+theorem coe_mk (f : InfinitePlace F → ℤ) (h : ∀ v w, Even (f v - f w)) :
+    ⇑(⟨f, h⟩ : Weight F) = f := (rfl)
 
 /-- The structure projection is the coercion to a function. -/
 @[simp]
@@ -143,17 +149,7 @@ theorem isParallel_iff_forall_m_eq_zero {k : Weight F} : k.IsParallel ↔ ∀ w,
 
 end Weight
 
-variable [IsTotallyReal F]
-
-/-- The Möbius denominator at a place is a cocycle for the action on the Hilbert upper
-half-space. -/
-theorem denom_toGLReal_mul (g h : gl2Pos F) (z : UpperHalfSpace F) (w : InfinitePlace F) :
-    denom (w.toGLReal (g * h).val) (z w) =
-      denom (w.toGLReal g.val) ((h • z) w) * denom (w.toGLReal h.val) (z w) := by
-  rw [Subgroup.coe_mul, map_mul, denom_cocycle _ _ (z w).im_ne_zero, coe_smul_apply,
-    UpperHalfPlane.num, UpperHalfPlane.denom]
-
-variable [NumberField F]
+variable [IsTotallyReal F] [NumberField F]
 
 /-- The multiplier of the weight-`k` slash in the arithmetic normalization:
 `∏_w σ_w(det g)^(k_w + m_w - 1) j(σ_w g, z_w)^(-k_w)`. -/
@@ -168,10 +164,9 @@ theorem slashFactor_def (k : Weight F) (g : gl2Pos F) (z : UpperHalfSpace F) :
 
 /-- The slash multiplier never vanishes. -/
 theorem slashFactor_ne_zero (k : Weight F) (g : gl2Pos F) (z : UpperHalfSpace F) :
-    slashFactor k g z ≠ 0 := by
-  refine Finset.prod_ne_zero_iff.mpr fun w _ ↦ mul_ne_zero (zpow_ne_zero _ ?_)
-    (zpow_ne_zero _ (denom_ne_zero _ _))
-  exact Complex.ofReal_ne_zero.mpr ((map_ne_zero w.realEmbedding).mpr (det₀_ne_zero g))
+    slashFactor k g z ≠ 0 :=
+  Finset.prod_ne_zero_iff.mpr fun w _ ↦
+    mul_ne_zero (zpow_ne_zero _ (by simp [det₀_ne_zero])) (zpow_ne_zero _ (denom_ne_zero _ _))
 
 /-- The slash multiplier of the identity matrix is `1`. -/
 @[simp]
@@ -213,8 +208,7 @@ theorem smul_slash (k : Weight F) (g : gl2Pos F) (c : ℂ) (f : UpperHalfSpace F
   simp only [slash_apply, Pi.smul_apply, smul_eq_mul]
   ring
 
-/-- A scalar matrix `a` multiplies the slash multiplier by `N(a)^(k₀ - 2)`, with the signed
-norm. -/
+/-- The slash multiplier of the scalar matrix `a` is `N(a)^(k₀ - 2)`, with the signed norm. -/
 theorem slashFactor_scalar (k : Weight F) (a : Fˣ) (z : UpperHalfSpace F) :
     slashFactor k (scalar F a) z = (Algebra.norm ℚ (a : F) : ℂ) ^ (k.top - 2) := by
   have hnorm := congrArg (fun x : ℝ ↦ (x : ℂ) ^ (k.top - 2))
@@ -222,8 +216,7 @@ theorem slashFactor_scalar (k : Weight F) (a : Fˣ) (z : UpperHalfSpace F) :
   simp only [Complex.ofReal_prod, Complex.ofReal_ratCast, ← Finset.prod_zpow] at hnorm
   rw [← hnorm, slashFactor_def]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
-  have ha : ((w.realEmbedding (a : F) : ℝ) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr ((map_ne_zero w.realEmbedding).mpr a.ne_zero)
+  have ha : ((w.realEmbedding (a : F) : ℝ) : ℂ) ≠ 0 := by simp
   have hdenom : denom (w.toGLReal (scalar F a).val) (z w) = w.realEmbedding (a : F) := by
     simp [UpperHalfPlane.denom, GeneralLinearGroup.map_scalar]
   rw [hdenom, det₀_scalar, map_pow, Complex.ofReal_pow, ← zpow_natCast, ← _root_.zpow_mul,
@@ -250,11 +243,10 @@ theorem slash_prod_apply (k : Weight F) (g : gl2Pos F) (f : InfinitePlace F → 
   rw [slash_apply, slashFactor_def, ← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
   refine Finset.prod_congr rfl fun w _ ↦ ?_
   have hpos := det_toGLReal_pos g w
-  have hdet : ((w.realEmbedding (det₀ g) : ℝ) : ℂ) ≠ 0 :=
-    Complex.ofReal_ne_zero.mpr ((map_ne_zero w.realEmbedding).mpr (det₀_ne_zero g))
-  rw [ModularForm.slash_apply, σ, ite_eq_left hpos, ContinuousAlgEquiv.refl_apply,
-    abs_of_pos hpos, det_toGLReal, smul_apply, show k w + k.m w - 1 = k.m w + (k w - 1) by ring,
-    zpow_add₀ hdet]
+  have hdet : ((w.realEmbedding (det₀ g) : ℝ) : ℂ) ≠ 0 := by simp [det₀_ne_zero]
+  rw [ModularForm.slash_apply, σ_eq_refl_of_det_pos hpos, ContinuousAlgEquiv.refl_apply,
+    abs_of_pos hpos, det_toGLReal, smul_apply]
+  simp only [zpow_sub₀ hdet, zpow_add₀ hdet]
   ring
 
 /-- **Comparison with the one-variable slash in parallel weight.** On a product of functions of
