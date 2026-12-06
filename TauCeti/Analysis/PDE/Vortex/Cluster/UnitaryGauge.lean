@@ -14,6 +14,7 @@ import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.PDE.Regularity.PlanarGradientEstimate
 import TauCeti.Analysis.SpecialFunctions.Exp.Limits
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.Analysis.SpecialFunctions.Log.Deriv
 
 /-!
 # A split plane vortex in the unitary gauge of its clusters
@@ -660,7 +661,7 @@ private theorem norm_sq_gaugeTransform_sub_mulField_le_of_fderiv {D₁ D₂ : Mu
   have hconn := sq_norm_mul_sq_add_sq_gaugeTransform_sub_mulField_eq hx hy₁ hy₂ hxhol hy₁hol
     hy₂hol hD₁ hD₂ hh hh₀ hα hu w
   have hsec := sq_add_sq_gaugeTransform_sub_mulField_eq hα hu w
-  have hd := fderiv_norm_eq_half_norm_smul_fderiv_log_norm_sq
+  have hd := fderiv_eq_half_smul_fderiv_log_sq (g := fun w ↦ ‖h w‖)
     ((hh.norm ℝ hh₀).differentiable two_ne_zero w) (norm_ne_zero_iff.2 (hh₀ w))
   have hd₁ := congrArg (fun L ↦ L 1) hd
   have hdI := congrArg (fun L ↦ L I) hd
