@@ -49,7 +49,8 @@ themselves.
   (`TauCeti.ungradedBimoduleComp_self_zero_left`). In particular, forgetting the left action,
   the box tensor product of the underlying right module with a type `D` structure over `A` is
   available through `TauCeti.TypeDStructure.typeABoxDifferential`; the box tensor product of the
-  bimodule itself, with its residual left action, is not constructed here.
+  bimodule itself, with its residual left action, is in
+  `TauCeti.LowDimTopology.Bordered.TypeAA.BoxTypeD`.
 * **Differential bimodules.** A `(B, A)`-bimodule `M` with a square-zero map `dM` satisfying the
   Leibniz rules `dM (b • m) = b • dM m + dB b • m` and `dM (m • a) = dM m • a + m • dA a` is an
   `A∞` bimodule over a ring of characteristic two, with `m_{0,1,0} = dM`, `m_{1,1,0}` and
@@ -93,6 +94,12 @@ themselves.
   `A∞` bimodule.
 * `TauCeti.IsUngradedDGAlgebra.toUngradedAInfinityBimodule`: a differential algebra as an `A∞`
   bimodule over itself.
+
+## Main results
+
+* `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_act_zero` and
+  `TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_act`: the action of a unit
+  cycle on the output of an operation of a strictly unital bimodule.
 
 ## References
 

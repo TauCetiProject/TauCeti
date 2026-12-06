@@ -100,6 +100,10 @@ Two constructions are developed, together with strict units.
   `z`-component of the twisted differential is fixed by `m₂(·, ι s)` as soon as `ι s` is a right
   unit for the column `z` of `β` and fixes the `z`-component of the input; see
   `TauCeti.UngradedAInfinityRightModule.IsStrictlyUnital.act_one_matrix_twistedDifferential_apply`.
+* **Submodules.** A submodule preserved by every operation is again an `A∞` right module with the
+  restricted operations (`TauCeti.UngradedAInfinityRightModule.restrict`), strictly unital when the
+  module is. This is how the box tensor product over the idempotents arises from the box tensor
+  product on all row vectors.
 
 Twisting the matrix module by the coefficient matrix of a type `D` structure gives the box tensor
 product of bordered Heegaard Floer homology; see `TauCeti.LowDimTopology.Bordered.TypeA.Basic`.
@@ -836,6 +840,20 @@ theorem IsStrictlyUnital.act_one_twistedDifferential [CharP R 2] (hMm : Mm.IsStr
   · rw [finsum_of_infinite_support hfin, LinearMap.zero_apply, map_zero]
 
 end StrictUnit
+
+/-! ### Restriction of a strictly unital module to a submodule -/
+
+section Restrict
+
+variable (P : Submodule R M) (hP : ∀ n (a : Fin n → A), ∀ m ∈ P, Mm.act n a m ∈ P)
+variable {Mm} {S : Type*} {ι : S → A}
+
+/-- The restriction of a strictly unital module to a submodule is strictly unital. -/
+theorem IsStrictlyUnital.restrict (hMm : Mm.IsStrictlyUnital ι) :
+    (Mm.restrict P hP).IsStrictlyUnital ι := fun _ hn _ _ _ hi =>
+  LinearMap.ext fun _ => Subtype.ext (by simp [hMm.act_eq_zero hn hi])
+
+end Restrict
 
 /-! ### The module of row vectors over the matrix algebra -/
 
