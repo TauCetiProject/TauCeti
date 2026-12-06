@@ -12,16 +12,14 @@ public import TauCeti.Analysis.InnerProductSpace.LinearPMap.ProjValMeasure.Basic
 
 A pair of resolvents of self-adjoint partial operators commutes if and only if
 every pair of their spectral projections commutes. The resolvent points may be
-real. The proof uses the existing domain-aware resolvent intertwining criterion
-and the spectral commutant criterion, first for one operator, then for the other.
+real. Thus commutation of the two spectral measures reduces to one bounded identity.
 
 No separability or common invariant core is assumed.
 
 ## References
 
 G. Teschl, Mathematical Methods in Quantum Mechanics (2009), Lemma 4.5,
-p.116, equations (4.24)--(4.25), and Lemma 4.9, p.117. A single actual
-resolvent pair suffices, including real resolvent points.
+p.116, equations (4.24)--(4.25), and Lemma 4.9, p.117, for the all-resolvent version.
 -/
 
 public section
