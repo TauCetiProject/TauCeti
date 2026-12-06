@@ -21,6 +21,12 @@ its torsion has rational coefficients, so the two have to be compared after chan
 coefficients from `ℤ` to `ℚ`. This file does so for an arbitrary ring homomorphism
 `ρ : R →+* S`, applied to every coefficient by `P_ρ = mapRingHom ρ (AddMonoidHom.id _) _`.
 
+The parity torsion is natural in ring homomorphisms of the Novikov rings on `ker ψ` that carry one
+parity matrix entrywise to another
+(`TauCeti.NovikovSeries.map_parityComplexTorsion_of_parityMatrix_eq`): a compatible map of reduced
+Artinian algebras sends the one parity torsion to the other, since the two parity complexes have the
+same bases of generators.
+
 Changing the coefficients commutes with moving a series to degree `0` and restricting it to `ker ψ`
 (`TauCeti.NovikovSeries.shiftToKer_map`), hence with the parity matrix
 (`TauCeti.NovikovSeries.parityMatrix_map_mapRingHom`, both in
@@ -51,6 +57,8 @@ nonzero components.
 
 ## Main results
 
+* `TauCeti.NovikovSeries.map_parityComplexTorsion_of_parityMatrix_eq`: naturality of the parity
+  torsion in ring homomorphisms carrying one parity matrix to another.
 * `TauCeti.NovikovSeries.map_parityComplexTorsion_map_mapRingHom`,
   `TauCeti.NovikovSeries.map_parityComplexTorsionClass_map_mapRingHom`: a map of reduced Artinian
   algebras compatible with changing coefficients sends the parity torsion, and its class, to those
@@ -80,6 +88,42 @@ open Matrix HomologicalComplex
 
 variable {R S H : Type*} [AddCommGroup H] {N : H →+ ℝ} (ψ : H →+ ℤ)
 
+section Naturality
+
+universe v
+
+variable [CommRing R] [CommRing S] {N' : H →+ ℝ} {ι : Type v} [Fintype ι] {g : H}
+  {deg : ι → ℤ} {D : Matrix ι ι (NovikovSeries R H N)} (hg : ∀ h, ψ g ∣ ψ h)
+  (hψ : ∀ h, Even (ψ h)) (hD : ∀ i k, D i k ∈ gradeBy R N ψ (deg i + 1 - deg k))
+  (hDD : D * D = 0) {D' : Matrix ι ι (NovikovSeries S H N')}
+  {hD' : ∀ i k, D' i k ∈ gradeBy S N' ψ (deg i + 1 - deg k)} {hDD' : D' * D' = 0}
+  {Q Q' : Type*} [CommRing Q] [IsArtinianRing Q] [IsReduced Q]
+  [Algebra (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q] [CommRing Q'] [IsArtinianRing Q']
+  [IsReduced Q'] [Algebra (NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype)) Q']
+
+/-- **Naturality of the parity torsion.** Let `Θ : Nov(R, K, N|K) →+* Nov(S, K, N'|K)` be a ring
+homomorphism carrying the parity matrix of `D` entrywise to the parity matrix of `D'`, for the same
+generators and degrees. Then a ring homomorphism `φ : Q →+* Q'` between reduced Artinian algebras
+over the two rings, compatible with `Θ`, sends the parity torsion of `D` to the parity torsion of
+`D'`. -/
+theorem map_parityComplexTorsion_of_parityMatrix_eq
+    (Θ : NovikovSeries R ψ.ker (N.comp ψ.ker.subtype) →+*
+      NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype))
+    (hΘ : parityMatrix ψ g deg D' = (parityMatrix ψ g deg D).map Θ) (φ : Q →+* Q')
+    (hφ : φ.comp (algebraMap (NovikovSeries R ψ.ker (N.comp ψ.ker.subtype)) Q) =
+      (algebraMap (NovikovSeries S ψ.ker (N'.comp ψ.ker.subtype)) Q').comp Θ) :
+    φ (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) =
+      parityComplexTorsion ψ g deg D' hg hψ hD' hDD' Q' := by
+  rw [parityComplexTorsion_def, parityComplexTorsion_def, map_componentwiseParityTorsion, hφ]
+  -- In the same bases of generators, the differentials of the parity complex of `D'` are those of
+  -- the parity complex of `D` with `Θ` applied to their entries.
+  refine (componentwiseParityTorsion_eq_of_toMatrix_eq _ (fun a b ↦ ?_) _).symm
+  refine Matrix.ext fun r s ↦ ?_
+  rw [toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), map_apply,
+    toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), hΘ, map_apply]
+
+end Naturality
+
 section ParityComplex
 
 universe v
@@ -106,15 +150,9 @@ theorem map_parityComplexTorsion_map_mapRingHom (φ : Q →+* Q')
         (mapRingHom ρ (AddMonoidHom.id ψ.ker) exists_period_rescale_id)) :
     φ (parityComplexTorsion ψ g deg D hg hψ hD hDD Q) =
       parityComplexTorsion ψ g deg (D.map (mapRingHom ρ (AddMonoidHom.id H)
-        exists_period_rescale_id)) hg hψ hD' hDD' Q' := by
-  rw [parityComplexTorsion_def, parityComplexTorsion_def, map_componentwiseParityTorsion, hφ]
-  -- In the same bases of generators, the differentials of the parity complex of the matrix with
-  -- changed coefficients are those of the parity complex of `D` with `ρ` applied to their entries.
-  refine (componentwiseParityTorsion_eq_of_toMatrix_eq _ (fun a b ↦ ?_) _).symm
-  refine Matrix.ext fun r s ↦ ?_
-  rw [toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _), map_apply,
-    toMatrix_gradedMatrixComplex_d_reindex_apply (fun a ↦ Fintype.equivFin _),
-    parityMatrix_map_mapRingHom, map_apply]
+        exists_period_rescale_id)) hg hψ hD' hDD' Q' :=
+  map_parityComplexTorsion_of_parityMatrix_eq ψ hg hψ hD hDD _
+    (parityMatrix_map_mapRingHom ψ g deg D ρ) φ hφ
 
 /-- **The parity torsion class under a change of coefficients.** A ring homomorphism
 `φ : Q →+* Q'` between reduced Artinian algebras over `Nov(R, K, N|K)` and `Nov(S, K, N|K)`,
