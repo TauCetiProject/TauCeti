@@ -29,18 +29,18 @@ line.
 
 ## Main results
 
-* `TauCeti.isNilpotent_pow_sub_one`: a power of a unipotent element is unipotent.
-* `TauCeti.isUnit_geom_sum`: the geometric sum `∑ i < n, x ^ i` of a unipotent `x` is a unit when
-  `n` is a unit.
-* `TauCeti.pow_smul_eq_self_iff`: if `x` is unipotent and `n` is a unit, then `x ^ n` and `x` have
-  the same fixed vectors.
+* `IsNilpotent.isNilpotent_pow_sub_one`: a power of a unipotent element is unipotent.
+* `IsNilpotent.isUnit_geom_sum`: the geometric sum `∑ i < n, x ^ i` of a unipotent `x` is a unit
+  when `n` is a unit.
+* `IsNilpotent.pow_smul_eq_self_iff`: if `x` is unipotent and `n` is a unit, then `x ^ n` and `x`
+  have the same fixed vectors.
 -/
 
 public section
 
 open Finset
 
-namespace TauCeti
+namespace IsNilpotent
 
 variable {A : Type*} [Ring A] {x : A}
 
@@ -55,7 +55,7 @@ theorem isNilpotent_pow_sub_one (hx : IsNilpotent (x - 1)) (n : ℕ) :
 theorem isUnit_geom_sum (hx : IsNilpotent (x - 1)) {n : ℕ} (hn : IsUnit (n : A)) :
     IsUnit (∑ i ∈ range n, x ^ i) := by
   have hnil : IsNilpotent (∑ i ∈ range n, (x ^ i - 1)) :=
-    Commute.isNilpotent_sum (fun i _ ↦ isNilpotent_pow_sub_one hx i) fun i j _ _ ↦
+    Commute.isNilpotent_sum (fun i _ ↦ hx.isNilpotent_pow_sub_one i) fun i j _ _ ↦
       ((Commute.pow_pow_self x i j).sub_left (Commute.one_left _)).sub_right (Commute.one_right _)
   have heq : ∑ i ∈ range n, x ^ i = n + ∑ i ∈ range n, (x ^ i - 1) := by
     simp [sum_sub_distrib]
@@ -69,6 +69,6 @@ theorem pow_smul_eq_self_iff {M : Type*} [AddCommGroup M] [Module A M]
     x ^ n • m = m ↔ x • m = m := by
   have h (y : A) : y • m = m ↔ (y - 1) • m = 0 := by rw [sub_smul, one_smul, sub_eq_zero]
   rw [h, h, ← geom_sum_mul, mul_smul]
-  exact (isUnit_geom_sum hx hn).smul_eq_zero
+  exact (hx.isUnit_geom_sum hn).smul_eq_zero
 
-end TauCeti
+end IsNilpotent

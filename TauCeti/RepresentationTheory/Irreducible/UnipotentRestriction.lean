@@ -8,7 +8,8 @@ module
 public import Mathlib.RepresentationTheory.Irreducible
 public import Mathlib.LinearAlgebra.Eigenspace.Basic
 public import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
-import TauCeti.RepresentationTheory.Subrepresentation
+import TauCeti.LinearAlgebra.Eigenspace.Unipotent
+import TauCeti.RepresentationTheory.Induction.Clifford.Basic
 import TauCeti.RingTheory.Nilpotent.GeomSum
 
 /-!
@@ -17,7 +18,7 @@ import TauCeti.RingTheory.Nilpotent.GeomSum
 Let `ρ` be a representation of a group `G` over a field `k`, let `N` be a subgroup of `G`, and let
 `g ∈ G` act by a unipotent operator `ρ g`, with a power `g ^ n` in `N` for some `n` invertible in
 `k`. Then `ρ (g ^ n) = ρ g ^ n` is unipotent, so it fixes every line it preserves, and its fixed
-vectors are those of `ρ g` (`TauCeti.pow_smul_eq_self_iff`). Hence `ρ g` fixes every `N`-stable
+vectors are those of `ρ g` (`IsNilpotent.pow_smul_eq_self_iff`). Hence `ρ g` fixes every `N`-stable
 line.
 
 If `V` is two-dimensional and `ρ g ≠ 1`, the fixed space of `ρ g` is a line, so it is the only
@@ -68,23 +69,21 @@ theorem _root_.Subrepresentation.toSubmodule_le_ker_sub_one_of_finrank_eq_one
     W.toSubmodule ≤ LinearMap.ker (ρ g - 1) := by
   obtain ⟨⟨w, hwW⟩, hw0, hspan⟩ := finrank_eq_one_iff'.mp hW
   have hw0' : w ≠ 0 := fun h ↦ hw0 (Subtype.ext h)
-  -- The line is spanned by `w`, which is an eigenvector of the unipotent operator `ρ (g ^ n)`.
+  -- The line is spanned by `w`, an eigenvector of the unipotent operator `ρ (g ^ n)`, so the
+  -- eigenvalue is `1`.
   obtain ⟨c, hc⟩ := hspan ⟨_, W.apply_mem_toSubmodule ⟨g ^ n, hgn⟩ hwW⟩
-  have hc : (ρ (g ^ n) - 1) w = (c - 1) • w := by
-    simpa [sub_smul] using congrArg (· - w) (congrArg Subtype.val hc).symm
-  have hc1 : c = 1 := by
-    have heig : End.HasEigenvalue (ρ (g ^ n) - 1) (c - 1) :=
-      End.hasEigenvalue_of_hasEigenvector ⟨End.mem_eigenspace_iff.mpr hc, hw0'⟩
-    rw [map_pow] at heig
-    exact sub_eq_zero.mp (heig.isNilpotent_of_isNilpotent
-      (TauCeti.isNilpotent_pow_sub_one hg n)).eq_zero
+  have hc : ρ (g ^ n) w = c • w := (congrArg Subtype.val hc).symm
+  have hunip : LinearMap.GeneralLinearGroup.IsUnipotent (ρ.asGroupHom g) := by
+    simpa [LinearMap.GeneralLinearGroup.isUnipotent_def, asGroupHom_apply] using hg
+  have hc1 : c = 1 :=
+    (hunip.pow n).eigenvalue_eq_one hw0' (by simpa [asGroupHom_apply, ← map_pow] using hc)
   -- Fixed vectors of `ρ g ^ n` are fixed by `ρ g`, since `n` is invertible.
   have hn' : IsUnit (n : End k V) := by
     simpa using (Ne.isUnit hn).map (algebraMap k (End k V))
   have hfix : ρ g w = w := by
-    have := (TauCeti.pow_smul_eq_self_iff hg hn' w).mp
+    have := (hg.pow_smul_eq_self_iff hn' w).mp
     simp only [End.smul_def] at this
-    exact this (by simpa [hc1, sub_eq_zero, map_pow] using hc)
+    exact this (by simpa [hc1, map_pow] using hc)
   intro v hv
   obtain ⟨a, ha⟩ := hspan ⟨v, hv⟩
   have hv' : v = a • w := (congrArg Subtype.val ha).symm
@@ -120,27 +119,16 @@ theorem IsIrreducible.comp_subtype_of_isNilpotent_sub_one (h : ρ.IsIrreducible)
   have hlt : finrank k W.toSubmodule < 2 := hV ▸ Submodule.finrank_lt
     fun h ↦ hW.2 (Subrepresentation.toSubmodule_injective h)
   have h₁ : finrank k W.toSubmodule = 1 := by omega
-  have hWeq := W.toSubmodule_eq_ker_sub_one_of_finrank_eq_one hV h₁ hg hg1 hgn hn
-  -- Every translate `ρ x W` is again an `N`-stable line, hence equal to `W`.
-  have hstable (x : G) {v : V} (hv : v ∈ W.toSubmodule) : ρ x v ∈ W.toSubmodule := by
-    let e : V ≃ₗ[k] V := LinearEquiv.ofLinearMap (ρ x) (ρ x⁻¹)
-      (by ext; simp) (by ext; simp)
-    let Wx : Subrepresentation (ρ.comp N.subtype) :=
-      ⟨W.toSubmodule.map (ρ x), by
-        rintro ⟨y, hy⟩ _ ⟨u, hu, rfl⟩
-        refine ⟨ρ (x⁻¹ * y * x) u, W.apply_mem_toSubmodule ⟨_, ‹N.Normal›.conj_mem' y hy x⟩ hu,
-          ?_⟩
-        simp [← mul_apply_eq_comp, ← map_mul, mul_assoc]⟩
-    have hWx : finrank k Wx.toSubmodule = 1 := by
-      rw [← h₁]
-      exact LinearEquiv.finrank_map_eq e W.toSubmodule
-    rw [hWeq, ← Wx.toSubmodule_eq_ker_sub_one_of_finrank_eq_one hV hWx hg hg1 hgn hn]
-    exact Submodule.mem_map_of_mem hv
-  -- So `W` is a proper nonzero subrepresentation of `ρ`, contradicting irreducibility.
-  obtain hbot | htop := h.eq_bot_or_eq_top ⟨W.toSubmodule, fun x _ hv ↦ hstable x hv⟩
-  · have hbot : W.toSubmodule = ⊥ := congrArg Subrepresentation.toSubmodule hbot
-    exact hW.1 (Subrepresentation.toSubmodule_injective hbot)
-  · have htop : W.toSubmodule = ⊤ := congrArg Subrepresentation.toSubmodule htop
-    exact hW.2 (Subrepresentation.toSubmodule_injective htop)
+  -- Every translate `ρ x W` is again an `N`-stable line, hence the fixed line of `ρ g`, like `W`.
+  have hconj (x : G) : (conjSubrep ρ x W).toSubmodule = W.toSubmodule := by
+    have hx : finrank k (conjSubrep ρ x W).toSubmodule = 1 := by
+      rw [toSubmodule_conjSubrep, ← h₁]
+      exact (W.toSubmodule.equivMapOfInjective _ (ρ.apply_bijective x).injective).finrank_eq.symm
+    rw [(conjSubrep ρ x W).toSubmodule_eq_ker_sub_one_of_finrank_eq_one hV hx hg hg1 hgn hn,
+      W.toSubmodule_eq_ker_sub_one_of_finrank_eq_one hV h₁ hg hg1 hgn hn]
+  -- So the translates of `W` span only `W`, which irreducibility of `ρ` forces to be everything.
+  have htop := iSup_conjSubrep_eq_top (ρ := ρ) hW.1
+  simp only [hconj, ciSup_const] at htop
+  exact hW.2 (Subrepresentation.toSubmodule_injective htop)
 
 end Representation
