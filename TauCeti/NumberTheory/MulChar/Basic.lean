@@ -171,6 +171,14 @@ theorem ringHomComp_intCast_apply_of_apply_eq {R R' : Type*} [CommMonoid R] [Com
     χ.ringHomComp (Int.castRingHom R') a = b := by
   rw [ringHomComp_apply, h, eq_intCast]
 
+/-- Extending a homomorphism of unit groups by zero commutes with a change of coefficients. -/
+theorem ofUnitHom_comp_unitsMap {M R S : Type*} [CommMonoid M] [CommRing R] [CommRing S]
+    (χ : Mˣ →* Rˣ) (σ : R →+* S) :
+    ofUnitHom ((Units.map (σ : R →* S)).comp χ) = (ofUnitHom χ).ringHomComp σ := by
+  refine MulChar.ext fun u ↦ ?_
+  simp only [ofUnitHom_coe, ringHomComp_apply, MonoidHom.comp_apply, Units.coe_map,
+    MonoidHom.coe_ofClass]
+
 /-- Pushing a multiplicative character along an injective ring homomorphism of the coefficients
 preserves its order. -/
 @[simp]

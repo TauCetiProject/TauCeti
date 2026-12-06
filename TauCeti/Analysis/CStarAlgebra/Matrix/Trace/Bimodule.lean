@@ -57,14 +57,14 @@ variable (n : Type*) [Fintype n] [DecidableEq n]
 product representation `x ⊗ yᵒᵖ ↦ ([z] ↦ [x z y])` of the normalized trace on its GNS space. -/
 def normalizedTraceBimoduleEquiv :
     CStarMatrix n n ℂ ⊗[ℂ] (CStarMatrix n n ℂ)ᵐᵒᵖ ≃⋆ₐ[ℂ]
-      ((normalizedTraceMap n : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).GNS →L[ℂ]
-        (normalizedTraceMap n : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).GNS) :=
+      ((normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).GNS →L[ℂ]
+        (normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).GNS) :=
   StarAlgEquiv.ofBijective
-    ((normalizedTraceMap n : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).gnsProductStarAlgHom
-      normalizedTraceMap_mul_comm)
+    ((normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).gnsProductStarAlgHom
+      normalizedTrace_mul_comm)
     (by
       rw [coe_gnsProductStarAlgHom]
-      exact gnsProductNonUnitalStarAlgHom_bijective _ normalizedTraceMap_mul_comm
+      exact gnsProductNonUnitalStarAlgHom_bijective _ normalizedTrace_mul_comm
         (fun _ h ↦ normalizedTrace_star_mul_self_eq_zero_iff.1 (by simpa using h))
         (mulLeftRight_bijective ℂ n))
 
@@ -73,15 +73,15 @@ variable {n}
 @[simp]
 theorem normalizedTraceBimoduleEquiv_apply (t : CStarMatrix n n ℂ ⊗[ℂ] (CStarMatrix n n ℂ)ᵐᵒᵖ) :
     normalizedTraceBimoduleEquiv n t =
-      (normalizedTraceMap n : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).gnsProductNonUnitalStarAlgHom
-        normalizedTraceMap_mul_comm t := by
+      (normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).gnsProductNonUnitalStarAlgHom
+        normalizedTrace_mul_comm t := by
   simp [normalizedTraceBimoduleEquiv]
 
 /-- The bimodule identification sends `x ⊗ yᵒᵖ` to `[z] ↦ [x z y]`. -/
 theorem normalizedTraceBimoduleEquiv_tmul_apply_toGNS (x y z : CStarMatrix n n ℂ) :
     normalizedTraceBimoduleEquiv n (x ⊗ₜ op y)
-        ((normalizedTraceMap n : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).toGNS z) =
-      (normalizedTraceMap n : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).toGNS (x * z * y) := by
+        ((normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).toGNS z) =
+      (normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).toGNS (x * z * y) := by
   rw [normalizedTraceBimoduleEquiv_apply, gnsProductNonUnitalStarAlgHom_tmul_apply_toGNS]
 
 /-- The bimodule identification is isometric for the minimal C⋆-norm, the unique C⋆-norm on
@@ -98,9 +98,9 @@ theorem minTensorNorm_eq_norm_normalizedTraceBimoduleEquiv
 `x ⊗ yᵒᵖ ↦ tr_k(x y)`. -/
 theorem normalizedTrace_mul_eq_inner_normalizedTraceBimoduleEquiv (x y : CStarMatrix n n ℂ) :
     normalizedTrace (x * y) =
-      ⟪(normalizedTraceMap n : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).gnsVector,
+      ⟪(normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).gnsVector,
         normalizedTraceBimoduleEquiv n (x ⊗ₜ op y)
-          (normalizedTraceMap n : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).gnsVector⟫_ℂ := by
+          (normalizedTrace (n := n) : CStarMatrix n n ℂ →ₚ[ℂ] ℂ).gnsVector⟫_ℂ := by
   rw [normalizedTraceBimoduleEquiv_apply, ← gnsTensorFunctional_eq_inner,
     gnsTensorFunctional_tmul]
   simp

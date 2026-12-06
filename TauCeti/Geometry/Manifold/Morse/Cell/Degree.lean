@@ -57,8 +57,9 @@ namespace TauCeti
 variable {C : Type w} [Category.{v} C] [HasCoproducts.{u} C] [Abelian C] (R : C)
   {M : Type u} [TopologicalSpace M] {n m : ℕ} {f : M → ℝ} {c ε : ℝ}
   {ψ₀ ψ₁ : OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))} (hk : m + 1 ≤ n)
-  (hε : 0 ≤ ε) (hball₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, m + 1 ≤ j.val → y j = 0} ⊆ ψ₀.target)
-  (hball₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, m + 1 ≤ j.val → y j = 0} ⊆ ψ₁.target)
+  (hε : 0 ≤ ε)
+  (hdisc₀ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, m + 1 ≤ j.val → y j = 0} ⊆ ψ₀.target)
+  (hdisc₁ : closedBall 0 √ε ∩ {y | ∀ j : Fin n, m + 1 ≤ j.val → y j = 0} ⊆ ψ₁.target)
   (hf₀ : ∀ y ∈ ψ₀.source, f y = c + ∑ j, (if j.val < m + 1 then -1 else 1) * ψ₀ y j ^ 2)
   (hf₁ : ∀ y ∈ ψ₁.source, f y = c + ∑ j, (if j.val < m + 1 then -1 else 1) * ψ₁ y j ^ 2)
   {g : EuclideanSpace ℝ (Fin (m + 1)) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin (m + 1))}
@@ -69,15 +70,15 @@ Let `χ₀` and `χ₁` be the characteristic maps of the cells of two normal-fo
 for a linear isometry `g` of `ℝ^{m+1}`. Then the attaching maps `α₀, α₁ : ∂D^{m+1} → M_{c-ε}`
 satisfy `α₁_* = sign (det g) • α₀_*` on the reduced homology `H_redₘ`. -/
 theorem reducedSingularHomologyFunctor_map_morseAttachingMap_eq_sign_det_smul
-    (K : (ψ₁.morseCharacteristicMap hk hε hball₁ hf₁).hom.Homotopy
-      (g.diskMap ≫ ψ₀.morseCharacteristicMap hk hε hball₀ hf₀).hom)
+    (K : (ψ₁.morseCharacteristicMap hk hε hdisc₁ hf₁).hom.Homotopy
+      (g.diskMap ≫ ψ₀.morseCharacteristicMap hk hε hdisc₀ hf₀).hom)
     (hK : ∀ t (s : TopCat.diskBoundary.{u} (m + 1)),
       f (K (t, TopCat.diskBoundaryInclusion (m + 1) s)) ≤ c - ε) :
-    (reducedSingularHomologyFunctor R m).map (ψ₁.morseAttachingMap hk hε hball₁ hf₁) =
+    (reducedSingularHomologyFunctor R m).map (ψ₁.morseAttachingMap hk hε hdisc₁ hf₁) =
       (SignType.sign (LinearMap.det g.toLinearMap) : ℤ) •
-        (reducedSingularHomologyFunctor R m).map (ψ₀.morseAttachingMap hk hε hball₀ hf₀) := by
+        (reducedSingularHomologyFunctor R m).map (ψ₀.morseAttachingMap hk hε hdisc₀ hf₀) := by
   rw [reducedSingularHomologyFunctor_map_eq_of_homotopy R
-      (homotopic_morseAttachingMap_diskBoundaryMap_comp hk hε hball₀ hball₁ hf₀ hf₁ K hK).some m,
+      (homotopic_morseAttachingMap_diskBoundaryMap_comp hk hε hdisc₀ hdisc₁ hf₀ hf₁ K hK).some m,
     Functor.map_comp, reducedSingularHomologyFunctor_map_diskBoundaryMap, Preadditive.zsmul_comp,
     Category.id_comp]
 
@@ -89,13 +90,13 @@ isometry `g` of `ℝ^{m+1}` with `det g = -1`. Then the attaching maps
 the boundary map of `g` has degree `-1`. -/
 theorem reducedSingularHomologyFunctor_map_morseAttachingMap_of_det_eq_neg_one
     (hg : LinearMap.det g.toLinearMap = -1)
-    (K : (ψ₁.morseCharacteristicMap hk hε hball₁ hf₁).hom.Homotopy
-      (g.diskMap ≫ ψ₀.morseCharacteristicMap hk hε hball₀ hf₀).hom)
+    (K : (ψ₁.morseCharacteristicMap hk hε hdisc₁ hf₁).hom.Homotopy
+      (g.diskMap ≫ ψ₀.morseCharacteristicMap hk hε hdisc₀ hf₀).hom)
     (hK : ∀ t (s : TopCat.diskBoundary.{u} (m + 1)),
       f (K (t, TopCat.diskBoundaryInclusion (m + 1) s)) ≤ c - ε) :
-    (reducedSingularHomologyFunctor R m).map (ψ₁.morseAttachingMap hk hε hball₁ hf₁) =
-      -(reducedSingularHomologyFunctor R m).map (ψ₀.morseAttachingMap hk hε hball₀ hf₀) := by
-  rw [reducedSingularHomologyFunctor_map_morseAttachingMap_eq_sign_det_smul R hk hε hball₀ hball₁
+    (reducedSingularHomologyFunctor R m).map (ψ₁.morseAttachingMap hk hε hdisc₁ hf₁) =
+      -(reducedSingularHomologyFunctor R m).map (ψ₀.morseAttachingMap hk hε hdisc₀ hf₀) := by
+  rw [reducedSingularHomologyFunctor_map_morseAttachingMap_eq_sign_det_smul R hk hε hdisc₀ hdisc₁
     hf₀ hf₁ K hK, hg]
   simp
 
