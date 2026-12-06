@@ -307,13 +307,13 @@ theorem sigmaIntegrable_of_aefinStronglyMeasurable_trim (hm : m ≤ m0)
     exact integrableOn_zero.congr_fun_ae (ae_eq_of_ae_eq_trim hf0).symm
 
 /-- A strongly `m`-measurable function that is σ-integrable with respect to `m` is finitely
-strongly measurable for the trimmed measure `μ.trim hm`: on each set of a cover it is integrable
-for the trimmed measure, so it vanishes outside a countable union of sets with σ-finite trimmed
-measure. This is the converse of `TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`. -/
+strongly measurable for the trimmed measure `μ.trim hm`. This is the converse of
+`TauCeti.sigmaIntegrable_of_aefinStronglyMeasurable_trim`. -/
 theorem SigmaIntegrable.finStronglyMeasurable_trim (hm : m ≤ m0) (hf : SigmaIntegrable m f μ)
     (hfm : StronglyMeasurable[m] f) : FinStronglyMeasurable f (μ.trim hm) := by
   obtain ⟨A, hA, hAU, hfA⟩ := hf
-  -- On each piece the restriction of `f` is integrable, also for the trimmed measure.
+  -- On each piece the restriction of `f` is integrable, also for the trimmed measure, so `f`
+  -- vanishes outside a countable union of sets with σ-finite trimmed measure.
   have hfin (n : ℕ) : FinStronglyMeasurable ((A n).indicator f) (μ.trim hm) :=
     (memLp_one_iff_integrable.2 (((hfA n).integrable_indicator (hm _ (hA n))).trim hm
       (hfm.indicator (hA n)))).finStronglyMeasurable_of_stronglyMeasurable

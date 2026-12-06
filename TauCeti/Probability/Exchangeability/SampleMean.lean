@@ -14,7 +14,7 @@ import TauCeti.Probability.Exchangeability.IID
 # The sample mean of an exchangeable family
 
 Let `ξ i`, `i ∈ ι`, be a finite exchangeable family of strongly measurable random variables with
-values in a real Banach space `E`, and let `M = (card ι)⁻¹ ∑ i, ξ i` be its sample mean. Swapping
+values in a real normed space `E`, and let `M = (card ι)⁻¹ ∑ i, ξ i` be its sample mean. Swapping
 two coordinates `i` and `j` preserves the joint law of the family and fixes `M`, so `(ξ i, M)` and
 `(ξ j, M)` have the same law
 (`TauCeti.Probability.ExchangeableFamily.identDistrib_prod_sampleMean`). Consequently each
@@ -31,6 +31,12 @@ The space `E` need not be separable, and then addition need not be measurable fo
 ranges, which is separable, so the sample mean is a measurable function of the coordinates as
 elements of `S`; the joint law of the family in `ι → S` is determined by its law in `ι → E`, since
 the inclusion is a measurable embedding.
+
+## References
+
+* T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces*, Volume I,
+  Springer, 2016, §2.6, 2.6.36–2.6.39 (independence and the sample mean for σ-integrable
+  functions).
 -/
 
 public section
@@ -44,7 +50,7 @@ variable {Ω E ι : Type*} [mΩ : MeasurableSpace Ω] {μ : Measure Ω} [NormedA
 
 /-- **Every coordinate of an exchangeable family has the same joint law with the sample mean.**
 For a finite exchangeable family of strongly measurable random variables with values in a real
-Banach space, the pairs `(ξ i, M)` and `(ξ j, M)` are identically distributed, where
+normed space, the pairs `(ξ i, M)` and `(ξ j, M)` are identically distributed, where
 `M = (card ι)⁻¹ ∑ k, ξ k`. The space need not be separable. -/
 theorem ExchangeableFamily.identDistrib_prod_sampleMean [IsFiniteMeasure μ]
     (h : ExchangeableFamily μ ξ) (hξ : ∀ i, StronglyMeasurable (ξ i)) (i j : ι) :
@@ -88,15 +94,15 @@ theorem ExchangeableFamily.identDistrib_prod_sampleMean [IsFiniteMeasure μ]
   exact hid.comp hψ
 
 /-- **In an exchangeable family each coordinate conditions to the sample mean.** Let `ξ` be a
-finite exchangeable family of strongly measurable random variables with values in a real Banach
+finite exchangeable family of strongly measurable random variables with values in a real normed
 space, with sample mean `M = (card ι)⁻¹ ∑ k, ξ k`. If one coordinate `ξ i₀` is σ-integrable with
-respect to `σ(M)`, then `M` is a relative conditional expectation of every coordinate given
-`σ(M)`. -/
+respect to `σ(M)`, then every coordinate `ξ j` is σ-integrable with respect to `σ(M)` and `M` is a
+relative conditional expectation of `ξ j` given `σ(M)`. -/
 theorem ExchangeableFamily.isRelativeCondExp_sampleMean [IsFiniteMeasure μ] {M : Ω → E}
     {hm : mE.comap M ≤ mΩ} (h : ExchangeableFamily μ ξ) (hξ : ∀ i, StronglyMeasurable (ξ i))
     (hMξ : M = (Fintype.card ι : ℝ)⁻¹ • ∑ i, ξ i) {i₀ : ι}
     (hi₀ : SigmaIntegrable (mE.comap M) (ξ i₀) μ) (j : ι) :
-    IsRelativeCondExp hm μ (ξ j) M := by
+    SigmaIntegrable (mE.comap M) (ξ j) μ ∧ IsRelativeCondExp hm μ (ξ j) M := by
   have hM : M = fun ω ↦ (Fintype.card ι : ℝ)⁻¹ • ∑ k, ξ k ω := by
     rw [hMξ]
     ext ω
@@ -110,15 +116,15 @@ theorem ExchangeableFamily.isRelativeCondExp_sampleMean [IsFiniteMeasure μ] {M 
 
 /-- **In an i.i.d. family each coordinate conditions to the sample mean.** Let `ξ` be a finite
 family of independent, identically distributed, strongly measurable random variables with values
-in a real Banach space, with sample mean `M = (card ι)⁻¹ ∑ k, ξ k`. If one coordinate `ξ i₀` is
-σ-integrable with respect to `σ(M)`, then `M` is a relative conditional expectation of every
-coordinate given `σ(M)`. -/
+in a real normed space, with sample mean `M = (card ι)⁻¹ ∑ k, ξ k`. If one coordinate `ξ i₀` is
+σ-integrable with respect to `σ(M)`, then every coordinate `ξ j` is σ-integrable with respect to
+`σ(M)` and `M` is a relative conditional expectation of `ξ j` given `σ(M)`. -/
 theorem _root_.ProbabilityTheory.iIndepFun.isRelativeCondExp_sampleMean {M : Ω → E}
     {hm : mE.comap M ≤ mΩ} (hind : iIndepFun ξ μ) {i₀ : ι}
     (hident : ∀ i, IdentDistrib (ξ i) (ξ i₀) μ μ) (hξ : ∀ i, StronglyMeasurable (ξ i))
     (hMξ : M = (Fintype.card ι : ℝ)⁻¹ • ∑ i, ξ i)
     (hi₀ : SigmaIntegrable (mE.comap M) (ξ i₀) μ) (j : ι) :
-    IsRelativeCondExp hm μ (ξ j) M :=
+    SigmaIntegrable (mE.comap M) (ξ j) μ ∧ IsRelativeCondExp hm μ (ξ j) M :=
   have := hind.isProbabilityMeasure
   (MixedIID.of_iIndepFun_identDistrib_at i₀ hind hident).exchangeableFamily
     |>.isRelativeCondExp_sampleMean hξ hMξ hi₀ j

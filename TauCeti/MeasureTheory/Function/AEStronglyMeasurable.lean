@@ -352,13 +352,13 @@ theorem AEStronglyMeasurable.exists_stronglyMeasurable_ae_eq_norm_le {E : Type*}
       exact le_max_right _ _
 
 /-- An almost everywhere strongly measurable function is almost everywhere strongly measurable for
-the σ-algebra it generates. Almost all of its values lie in the closure `t` of a separable set, and
-it is a.e. equal to its restriction to the preimage of `t`, which is strongly measurable for that
-σ-algebra. -/
+the σ-algebra it generates. -/
 theorem AEStronglyMeasurable.comap_self {E : Type*} [TopologicalSpace E]
     [TopologicalSpace.PseudoMetrizableSpace E] [Zero E] [mE : MeasurableSpace E] [BorelSpace E]
     {f : α → E} (hf : AEStronglyMeasurable f μ) :
     AEStronglyMeasurable[mE.comap f] f μ := by
+  -- Almost all values of `f` lie in the closure of a separable set `t`, and `f` is a.e. equal to
+  -- its restriction to the preimage of that closure.
   obtain ⟨-, t, ht, hft⟩ := aestronglyMeasurable_iff_aemeasurable_separable.1 hf
   have hc : MeasurableSet[mE.comap f] (f ⁻¹' closure t) :=
     ⟨_, isClosed_closure.measurableSet, rfl⟩
