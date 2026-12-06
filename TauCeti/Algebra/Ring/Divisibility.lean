@@ -101,3 +101,18 @@ theorem exists_dvd_prod_Ico_pow_sub_one (q : R) {s : R}
   exact pow_one_sub_dvd_pow_mul_sub_one q (j + 1) (i + 1)
 
 end TauCeti
+
+namespace RingHom
+
+/-- If `h ξ` is regular and `h ξ ∣ h a → ξ ∣ a`, then `h ξ ^ n ∣ h a → ξ ^ n ∣ a` for all `n`. -/
+theorem pow_dvd_of_map_pow_dvd {A B : Type*} [CommRing A] [CommRing B] (h : A →+* B) {ξ : A}
+    (hreg : IsRegular (h ξ)) (h1 : ∀ a : A, h ξ ∣ h a → ξ ∣ a) :
+    ∀ {n : ℕ} {a : A}, h ξ ^ n ∣ h a → ξ ^ n ∣ a
+  | 0, _, _ => by simp
+  | n + 1, a, hdvd => by
+    obtain ⟨b, rfl⟩ := h1 a ((dvd_pow_self (h ξ) (Nat.succ_ne_zero n)).trans hdvd)
+    obtain ⟨w, hw⟩ := hdvd
+    rw [pow_succ', mul_assoc, map_mul] at hw
+    exact pow_succ' ξ n ▸ mul_dvd_mul_left ξ (h.pow_dvd_of_map_pow_dvd hreg h1 ⟨w, hreg.left hw⟩)
+
+end RingHom
