@@ -95,32 +95,17 @@ private noncomputable def neckClamp (q : Puncture) (L : ℝ) : ℝ × ℝ → �
 
 /-- The first clamp of the neck clamp moves every point `w ≠ c_q` into the punctured disc of
 radius `r(1)` about `c_q`, `r(1)` the radius of the circle `s_q = 1`. -/
-private theorem pos_and_le_norm_radialClamp_sub_endCenter {w : ℂ} (hw : w ≠ q.endCenter) :
-    0 < ‖radialClamp q.endCenter (q.endRadius 1) (q.endRadius 2) w - q.endCenter‖ ∧
-      ‖radialClamp q.endCenter (q.endRadius 1) (q.endRadius 2) w - q.endCenter‖ ≤
-        q.endRadius 1 := by
-  have h21 : q.endRadius 2 < q.endRadius 1 := (q.endRadius_lt_endRadius_iff).2 one_lt_two
-  have hd : 0 < ‖w - q.endCenter‖ := norm_pos_iff.2 (sub_ne_zero.2 hw)
-  -- The clamped distance lies between `‖w - c_q‖` and `r(1)`, and is `r(1)` beyond `r(1)`.
-  have hg : 0 < smoothLowerTruncation (q.endRadius 1) (q.endRadius 2) ‖w - q.endCenter‖ ∧
-      smoothLowerTruncation (q.endRadius 1) (q.endRadius 2) ‖w - q.endCenter‖ ≤
-        q.endRadius 1 := by
-    rcases le_or_gt ‖w - q.endCenter‖ (q.endRadius 1) with h | h
-    · have hm := uIcc_of_ge h ▸
-        smoothLowerTruncation_mem_uIcc (q.endRadius 1) (q.endRadius 2) ‖w - q.endCenter‖
-      exact ⟨hd.trans_le hm.1, hm.2⟩
-    · rw [smoothLowerTruncation_of_div_nonpos
-        (div_nonpos_of_nonneg_of_nonpos (by linarith) (by linarith))]
-      exact ⟨q.endRadius_pos 1, le_rfl⟩
-  rw [norm_radialClamp_sub_of_pos hw hg.1]
-  exact hg
+private theorem norm_radialClamp_sub_endCenter_mem_Ioc {w : ℂ} (hw : w ≠ q.endCenter) :
+    ‖radialClamp q.endCenter (q.endRadius 1) (q.endRadius 2) w - q.endCenter‖ ∈
+      Ioc 0 (q.endRadius 1) :=
+  norm_radialClamp_sub_mem_Ioc (q.endRadius_pos 1) ((q.endRadius_le_endRadius_iff).2 one_le_two) hw
 
 /-- The neck clamp sends every point other than `c_q` into the plumbed four-punctured sphere. -/
 private theorem neckClamp_mem_plumbedSphere (hq : q ≠ inf) {L : ℝ} (hL : 2 < L) {z : ℝ × ℝ}
     (hz : equivRealProdCLM.symm z ≠ q.endCenter) :
     (equivRealProdCLM.symm (neckClamp q L z) ≠ 0 ∧ equivRealProdCLM.symm (neckClamp q L z) ≠ 1) ∧
       equivRealProdCLM.symm (neckClamp q L z) ≠ q.plumbingMap L 1 := by
-  obtain ⟨h0, h1⟩ := pos_and_le_norm_radialClamp_sub_endCenter hz
+  obtain ⟨h0, h1⟩ := norm_radialClamp_sub_endCenter_mem_Ioc hz
   rw [neckClamp, TauCeti.Complex.equivRealProdCLM_symm_realChart, comp_apply]
   exact radialClamp_mem_plumbedSphere hq le_rfl ((q.endRadius_lt_endRadius_iff).2 (by linarith))
     (endRadius_lt_half hq (by linarith))
@@ -131,35 +116,41 @@ private theorem neckClamp_mem_plumbedSphere (hq : q ≠ inf) {L : ℝ} (hL : 2 <
 private theorem contDiffAt_neckClamp {L : ℝ} {n : ℕ∞} {z : ℝ × ℝ}
     (hz : equivRealProdCLM.symm z ≠ q.endCenter) : ContDiffAt ℝ n (neckClamp q L) z :=
   TauCeti.Complex.contDiffAt_realChart_of_real ((contDiffAt_radialClamp _ _ _
-    (sub_ne_zero.1 (norm_pos_iff.1 (pos_and_le_norm_radialClamp_sub_endCenter hz).1))).comp _
+    (sub_ne_zero.1 (norm_pos_iff.1 (norm_radialClamp_sub_endCenter_mem_Ioc hz).1))).comp _
       (contDiffAt_radialClamp _ _ _ hz))
 
+/-- The open neck `2 < s_q < L - 2` of the plumbed sphere, in real coordinates: the open annulus
+about `c_q` between the circles `s_q = L - 2` and `s_q = 2`. -/
+private def openNeck (q : Puncture) (L : ℝ) : Set (ℝ × ℝ) :=
+  {y | q.endRadius (L - 2) < ‖equivRealProdCLM.symm y - q.endCenter‖ ∧
+    ‖equivRealProdCLM.symm y - q.endCenter‖ < q.endRadius 2}
+
+/-- The open neck is open. -/
+private theorem isOpen_openNeck (q : Puncture) (L : ℝ) : IsOpen (openNeck q L) := by
+  have hc : Continuous fun y : ℝ × ℝ ↦ ‖equivRealProdCLM.symm y - q.endCenter‖ :=
+    (equivRealProdCLM.symm.continuous.sub continuous_const).norm
+  exact (isOpen_lt continuous_const hc).inter (isOpen_lt hc continuous_const)
+
+/-- On a finite end, the point `φ'_q(s, t)` of the band `2 < s < L - 2` lies in the open neck. -/
+private theorem positiveEndChart_mem_openNeck (hq : q ≠ inf) {L : ℝ} {ζ : ℝ × ℝ} (h₁ : 2 < ζ.1)
+    (h₂ : ζ.1 < L - 2) : positiveEndChart q ζ ∈ openNeck q L := by
+  rw [openNeck, mem_ofPred_eq,
+    norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf hq,
+    q.endRadius_lt_endRadius_iff, q.endRadius_lt_endRadius_iff]
+  exact ⟨h₂, h₁⟩
+
 /-- On the open neck `2 < s_q < L - 2` the neck clamp is the identity near every point. -/
-private theorem neckClamp_eventuallyEq {L : ℝ} {z : ℝ × ℝ}
-    (h₁ : q.endRadius (L - 2) < ‖equivRealProdCLM.symm z - q.endCenter‖)
-    (h₂ : ‖equivRealProdCLM.symm z - q.endCenter‖ < q.endRadius 2) :
+private theorem neckClamp_eventuallyEq {L : ℝ} {z : ℝ × ℝ} (hz : z ∈ openNeck q L) :
     neckClamp q L =ᶠ[𝓝 z] id := by
   have h21 : q.endRadius 2 < q.endRadius 1 := (q.endRadius_lt_endRadius_iff).2 one_lt_two
   have hL : q.endRadius (L - 1) < q.endRadius (L - 2) :=
     (q.endRadius_lt_endRadius_iff).2 (by linarith)
-  have hc : Continuous fun y : ℝ × ℝ ↦ ‖equivRealProdCLM.symm y - q.endCenter‖ :=
-    (equivRealProdCLM.symm.continuous.sub continuous_const).norm
-  filter_upwards [(isOpen_lt continuous_const hc).mem_nhds h₁,
-    (isOpen_lt hc continuous_const).mem_nhds h₂] with y
-    (hy₁ : q.endRadius (L - 2) < ‖equivRealProdCLM.symm y - q.endCenter‖)
-    (hy₂ : ‖equivRealProdCLM.symm y - q.endCenter‖ < q.endRadius 2)
+  filter_upwards [(isOpen_openNeck q L).mem_nhds hz] with y ⟨hy₁, hy₂⟩
   rw [neckClamp, TauCeti.Complex.realChart_apply, comp_apply,
     radialClamp_of_one_le (a := q.endRadius 1) (b := q.endRadius 2)
       ((one_le_div_of_neg (by linarith)).2 (by linarith)),
     radialClamp_of_one_le ((one_le_div (by linarith)).2 (by linarith)),
     ContinuousLinearEquiv.apply_symm_apply, id]
-
-/-- On a finite end, the point `φ'_q(s, t)` lies on the circle `s_q = s` about `c_q`. -/
-private theorem norm_symm_positiveEndChart_sub_endCenter (hq : q ≠ inf) (ζ : ℝ × ℝ) :
-    ‖equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ = q.endRadius ζ.1 := by
-  rw [positiveEndChart_apply, equivRealProdCLM_symm_endChart,
-    norm_cylindricalEndLift_sub_endCenter]
-  simp [endSign_eq_one hq, equivRealProdCLM_symm_apply]
 
 /-! ### The neck of one solution -/
 
@@ -212,13 +203,8 @@ private theorem isComplexLinearMap_perturbedMFDeriv_comp_neckClamp (hq : q ≠ i
         (fun z ↦ (u ∘ neckClamp q L) (positiveEndChart q (z + (ρ, 0)))) z).toLinearMap := by
   have hzρ : z + (ρ, 0) = (z.1 + ρ, z.2) := Prod.ext rfl (add_zero z.2)
   set p := positiveEndChart q (z + (ρ, 0))
-  -- The point `p` lies on the circle `s_q = z.1 + ρ` of the open neck.
-  have hn : ‖equivRealProdCLM.symm p - q.endCenter‖ = q.endRadius (z.1 + ρ) := by
-    rw [norm_symm_positiveEndChart_sub_endCenter hq, hzρ]
-  have hp₁ : q.endRadius (L - 2) < ‖equivRealProdCLM.symm p - q.endCenter‖ :=
-    hn ▸ (q.endRadius_lt_endRadius_iff).2 h₂
-  have hp₂ : ‖equivRealProdCLM.symm p - q.endCenter‖ < q.endRadius 2 :=
-    hn ▸ (q.endRadius_lt_endRadius_iff).2 h₁
+  -- The point `p` lies in the open neck.
+  obtain ⟨hp₁, hp₂⟩ : p ∈ openNeck q L := positiveEndChart_mem_openNeck hq h₁ h₂
   have hpc : equivRealProdCLM.symm p ≠ q.endCenter :=
     sub_ne_zero.1 (norm_pos_iff.1 ((q.endRadius_pos _).trans hp₁))
   -- At `p`, `u` solves the Floer equation of the receiving pair of pants for `J_t`.
@@ -242,7 +228,7 @@ private theorem isComplexLinearMap_perturbedMFDeriv_comp_neckClamp (hq : q ≠ i
   -- Near `p` the clamped map is `u`, so it solves the same equation there, and the end reading
   -- turns it into the cylindrical equation of `H_q(t) dt`.
   have h' := ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _
-    ((neckClamp_eventuallyEq hp₁ hp₂).fun_comp u) h
+    ((neckClamp_eventuallyEq ⟨hp₁, hp₂⟩).fun_comp u) h
   have := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add
     (fun v x hv ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hv x) hHper hHd ρ
     (by linarith) ((contMDiffAt_comp_neckClamp hq hL hu hpc).mdifferentiableAt (by simp)) h'
@@ -265,11 +251,6 @@ private theorem setLIntegral_floerEnergyDensity_comp_neckClamp_le (hq : q ≠ in
     ∫⁻ z in Ioo (2 - ρ) (L - 2 - ρ) ×ˢ Ioo 0 1, ENNReal.ofReal (ω.floerEnergyDensity
       (fun _ _ ↦ 0) (fun w ↦ Hb q w.2)
       (fun z ↦ (u ∘ neckClamp q L) (positiveEndChart q (z + (ρ, 0)))) z) ≤ ENNReal.ofReal E₀ := by
-  set U : Set (ℝ × ℝ) := {y | q.endRadius (L - 2) < ‖equivRealProdCLM.symm y - q.endCenter‖ ∧
-    ‖equivRealProdCLM.symm y - q.endCenter‖ < q.endRadius 2}
-  have hc : Continuous fun y : ℝ × ℝ ↦ ‖equivRealProdCLM.symm y - q.endCenter‖ :=
-    (equivRealProdCLM.symm.continuous.sub continuous_const).norm
-  have hU : IsOpen U := (isOpen_lt continuous_const hc).inter (isOpen_lt hc continuous_const)
   -- The energy of the reading is that of the clamped map over the image of the neck.
   have heq := setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq (ω := ω) q
     (fun v x hv ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hv x) hHper hHd
@@ -280,18 +261,16 @@ private theorem setLIntegral_floerEnergyDensity_comp_neckClamp_le (hq : q ≠ in
     (fun z hz ↦ ⟨mem_Ioi.2 (max_lt (by simp only [Prod.fst_add]; linarith [hz.1.1])
       (by simp only [Prod.fst_add]; linarith [hz.1.1])), by simpa using hz.2⟩)
   rw [positiveEndHamiltonian_of_endSign_eq_one Hb (endSign_eq_one hq)] at heq
-  -- The image lies in the open neck `U`, where the clamped map is `u` and the two perturbations
+  -- The image lies in the open neck, where the clamped map is `u` and the two perturbations
   -- agree.
   refine heq.trans_le ((lintegral_mono_set ?_).trans ((le_of_eq
-    (setLIntegral_congr_fun hU.measurableSet fun y hy ↦ ?_)).trans
+    (setLIntegral_congr_fun (isOpen_openNeck q L).measurableSet fun y hy ↦ ?_)).trans
       ((setLIntegral_le_lintegral _ _).trans hE)))
   · rintro _ ⟨z, hz, rfl⟩
-    have hn := norm_symm_positiveEndChart_sub_endCenter hq (z + (ρ, 0))
-    rw [Prod.fst_add] at hn
-    exact ⟨hn ▸ (q.endRadius_lt_endRadius_iff).2 (by linarith [hz.1.2]),
-      hn ▸ (q.endRadius_lt_endRadius_iff).2 (by linarith [hz.1.1])⟩
+    exact positiveEndChart_mem_openNeck hq (by simp only [Prod.fst_add]; linarith [hz.1.1])
+      (by simp only [Prod.fst_add]; linarith [hz.1.2])
   · rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _
-      ((neckClamp_eventuallyEq hy.1 hy.2).fun_comp u), comp_id,
+      ((neckClamp_eventuallyEq hy).fun_comp u), comp_id,
       ω.floerEnergyDensity_congr_perturbation u
         (Ks := fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
         (Kt := fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
@@ -389,10 +368,8 @@ private theorem floer_and_integrableOn_and_setIntegral_le_comp_neckClamp
   · rw [Prod.mk_add_mk, Prod.mk_add_mk, add_zero, add_zero, comp_apply, comp_apply,
       positiveEndChart_add_one]
   · -- On the open neck the clamp fixes the point.
-    have hn := norm_symm_positiveEndChart_sub_endCenter hq (z + (ρ, 0))
-    rw [Prod.fst_add] at hn
-    rw [comp_apply, (neckClamp_eventuallyEq (hn ▸ (q.endRadius_lt_endRadius_iff).2 h₂)
-      (hn ▸ (q.endRadius_lt_endRadius_iff).2 h₁)).eq_of_nhds, id]
+    rw [comp_apply, (neckClamp_eventuallyEq (positiveEndChart_mem_openNeck hq h₁ h₂)).eq_of_nhds,
+      id]
 
 /-! ### Breaking along the neck -/
 
