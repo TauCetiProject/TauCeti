@@ -87,7 +87,13 @@ minus, infinity and plus differentials over `𝔽₂` have degree `-1`
 `IsMaslovGrading.isHomogeneous_infinityDifferential`,
 `IsMaslovGrading.isHomogeneous_plusDifferential`): a counted domain from `x` to `y` with
 `n_z(D) = k` has Maslov index one, so it joins `U ^ j x`, of degree `gr(x) - 2 j`, to
-`U ^ (j + k) y`, of degree `gr(y) - 2 (j + k) = gr(x) - 2 j - 1`.
+`U ^ (j + k) y`, of degree `gr(y) - 2 (j + k) = gr(x) - 2 j - 1`. These degrees are proved for any
+coefficients and any matrix whose coefficients vanish except along such domains
+(`isHomogeneous_hat_of_apply_single_ne_zero`,
+`isHomogeneous_minus_of_coeff_apply_single_ne_zero`), and passed from `CF⁻` to `CF^∞` and `CF⁺`
+by the inclusion and the quotient map (`isHomogeneous_infinity_of_apply_mapRange_toLaurent`,
+`isHomogeneous_plus_of_apply_mk`). The differentials over `𝔽₂` are instances, and so are the
+signed differentials over `ℤ` (`TauCeti.LowDimTopology.Heegaard.Flavor.Signed.Grading`).
 
 The maps of the short exact sequences relating the flavors
 (`TauCeti.LowDimTopology.Heegaard.Flavor.ExactSequence`) are homogeneous: the inclusion of `CF⁻`
@@ -141,6 +147,11 @@ statements for Maslov gradings are the case `Λ = ⊥`, in which coarsening merg
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_infinityDifferential` and
   `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isHomogeneous_plusDifferential`: the differentials
   have degree `-1`.
+* `TauCeti.HeegaardRegionSystem.isHomogeneous_hat_of_apply_single_ne_zero`,
+  `TauCeti.HeegaardRegionSystem.isHomogeneous_minus_of_coeff_apply_single_ne_zero`,
+  `TauCeti.HeegaardRegionSystem.isHomogeneous_infinity_of_apply_mapRange_toLaurent` and
+  `TauCeti.HeegaardRegionSystem.isHomogeneous_plus_of_apply_mk`: the degree `-1` modulo `Λ` for any
+  coefficients and any matrix.
 * `TauCeti.HeegaardRegionSystem.exists_eq_add_two_mul_of_notMem_minusLattice`: the degree of a
   homogeneous chain of `CF^∞` outside `CF⁻` is `gr(x) + 2 (k + 1)` for one of its generators `x`.
 * `TauCeti.HeegaardRegionSystem.X_smul_mem_minusGradedPiece`,
@@ -902,64 +913,90 @@ theorem X_smul_mem_coarsenGrading_plusGrading_piece {κ : Type*} [AddMonoid κ] 
 
 section Differential
 
-variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
-  {χ : Region → ℤ} {Λ : AddSubgroup ℚ}
+variable {Λ : AddSubgroup ℚ}
 
-namespace IsMaslovGradingMod
+/-! ### Any coefficients and any matrix
 
-/-- **The hat differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
-theorem isHomogeneous_hatDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
-    LinearMap.IsHomogeneous (H.hatDifferential χ)
-      (coarsenGrading (H.hatGrading (ZMod 2) gr).piece (QuotientAddGroup.mk' Λ))
-      (coarsenGrading (H.hatGrading (ZMod 2) gr).piece (QuotientAddGroup.mk' Λ))
+The degree of a differential depends only on which of its matrix coefficients vanish, not on the
+coefficient ring: a coefficient from `x` to `y` involving `U ^ k` may be nonzero only when
+`gr(x) - gr(y) ≡ 1 - 2 k (mod Λ)`. The degree of the differential of `CF^∞` follows from that of
+`CF⁻`, and the degree of the differential of `CF⁺` from that of `CF^∞`, as soon as the inclusion of
+`CF⁻` into `CF^∞` and the quotient map onto `CF⁺` intertwine them. So the degrees are proved here
+for any linear maps, and the mod-two differentials below and the signed differentials over `ℤ`
+(`TauCeti.LowDimTopology.Heegaard.Flavor.Signed.Grading`) are instances. -/
+
+/-- **A differential of `CF̂` of degree `-1` modulo `Λ`.** An `R`-linear map of `CF̂` whose matrix
+coefficient from `x` to `y` vanishes unless `gr(x) - gr(y) ≡ 1 (mod Λ)` has degree `-1` modulo
+`Λ`. -/
+theorem isHomogeneous_hat_of_apply_single_ne_zero
+    {d : (H.Generator →₀ R) →ₗ[R] H.Generator →₀ R}
+    (hd : ∀ x y, d (Finsupp.single x 1) y ≠ 0 →
+      ((gr x - gr y : ℚ) : ℚ ⧸ Λ) = ((1 : ℚ) : ℚ ⧸ Λ)) :
+    LinearMap.IsHomogeneous d
+      (coarsenGrading (H.hatGrading R gr).piece (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.hatGrading R gr).piece (QuotientAddGroup.mk' Λ))
       (QuotientAddGroup.mk' Λ (-1)) := by
   refine LinearMap.isHomogeneous_def.2 fun p c hc => ?_
   rw [InternalGrading.mem_coarsenGrading_finsupp_piece_iff] at hc ⊢
   intro y hy
-  rw [hatDifferential_apply, Finsupp.sum] at hy
+  conv at hy => rw [← c.sum_single, map_finsuppSum, Finsupp.sum_apply, Finsupp.sum]
   obtain ⟨x, -, hx⟩ := Finset.exists_ne_zero_of_sum_ne_zero hy
+  rw [← mul_one (c x), ← smul_eq_mul, ← Finsupp.smul_single, map_smul, Finsupp.smul_apply,
+    smul_eq_mul] at hx
   rw [← hc x (left_ne_zero_of_mul hx)]
-  exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq
-    (h.coe_sub_eq_one_of_hatCoefficient_ne_zero (right_ne_zero_of_mul hx)) (by ring)
+  exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq (hd x y (right_ne_zero_of_mul hx))
+    (by ring)
 
-/-- **The minus differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
-theorem isHomogeneous_minusDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
-    LinearMap.IsHomogeneous (H.minusDifferential χ)
-      (coarsenGrading (H.minusGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
-      (coarsenGrading (H.minusGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
+/-- **A differential of `CF⁻` of degree `-1` modulo `Λ`.** An `R[X]`-linear map of `CF⁻` whose
+matrix coefficient from `x` to `y` involves `U ^ k` only when `gr(x) - gr(y) ≡ 1 - 2 k (mod Λ)` has
+degree `-1` modulo `Λ`. -/
+theorem isHomogeneous_minus_of_coeff_apply_single_ne_zero
+    {d : (H.Generator →₀ R[X]) →ₗ[R[X]] H.Generator →₀ R[X]}
+    (hd : ∀ x y (k : ℕ), (d (Finsupp.single x 1) y).coeff k ≠ 0 →
+      ((gr x - gr y : ℚ) : ℚ ⧸ Λ) = ((1 - 2 * k : ℚ) : ℚ ⧸ Λ)) :
+    LinearMap.IsHomogeneous d
+      (coarsenGrading (H.minusGradedPiece R gr) (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.minusGradedPiece R gr) (QuotientAddGroup.mk' Λ))
       (QuotientAddGroup.mk' Λ (-1)) := by
-  -- Check the degree on the basis `U ^ k x` of `CF⁻`, which spans its pieces.
-  nth_rw 1 [minusGradedPiece_eq_monomialGradedPiece, monomialGradedPiece_eq_span]
+  -- The coarsened pieces are the monomial pieces for the coarsened degree of `U ^ k x`.
+  have hpiece : coarsenGrading (H.minusGradedPiece R gr) (QuotientAddGroup.mk' Λ) =
+      monomialGradedPiece R fun x k => QuotientAddGroup.mk' Λ (gr x - 2 * k) :=
+    funext fun _ => Submodule.ext fun _ => by
+      rw [mem_coarsenGrading_minusGradedPiece_iff, mem_monomialGradedPiece_iff]
+  rw [hpiece]
+  refine isHomogeneous_monomialGradedPiece (fun x y => d (Finsupp.single x 1) y)
+    (fun x y a => ?_) fun x y k j hj => ?_
+  · rw [← smul_eq_mul, ← Finsupp.smul_apply, ← map_smul, Finsupp.smul_single, smul_eq_mul,
+      mul_one]
+  · exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq (hd x y j hj) (by push_cast; ring)
+
+/-- **A differential of `CF^∞` of degree `-1` modulo `Λ`.** If the inclusion of `CF⁻` into `CF^∞`
+intertwines a differential `dm` of `CF⁻` of degree `-1` modulo `Λ` with an `R[T;T⁻¹]`-linear map
+`di` of `CF^∞`, then `di` has degree `-1` modulo `Λ`. -/
+theorem isHomogeneous_infinity_of_apply_mapRange_toLaurent
+    {dm : (H.Generator →₀ R[X]) →ₗ[R[X]] H.Generator →₀ R[X]}
+    {di : (H.Generator →₀ R[T;T⁻¹]) →ₗ[R[T;T⁻¹]] H.Generator →₀ R[T;T⁻¹]}
+    (hdi : ∀ c, di (Finsupp.mapRange toLaurent (map_zero _) c) =
+      Finsupp.mapRange toLaurent (map_zero _) (dm c))
+    (hdm : LinearMap.IsHomogeneous dm
+      (coarsenGrading (H.minusGradedPiece R gr) (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.minusGradedPiece R gr) (QuotientAddGroup.mk' Λ))
+      (QuotientAddGroup.mk' Λ (-1))) :
+    LinearMap.IsHomogeneous di
+      (coarsenGrading (H.infinityGradedPiece R gr) (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.infinityGradedPiece R gr) (QuotientAddGroup.mk' Λ))
+      (QuotientAddGroup.mk' Λ (-1)) := by
+  -- On the basis, `U ^ k x = U ^ k • x`, and `di x` is `dm x` viewed in `CF^∞`.
   refine LinearMap.isHomogeneous_coarsenGrading_span_iff.2 ?_
   rintro ⟨x, k⟩
-  rw [mem_coarsenGrading_minusGradedPiece_iff]
-  intro y j hj
-  simp only [Finsupp.coe_basis, coe_basisMonomials, ← X_pow_eq_monomial,
-    minusDifferential_single_apply, coeff_X_pow_mul'] at hj
-  split_ifs at hj with hkj
-  · exact QuotientAddGroup.mk'_eq_mk'_add_of_coe_sub_eq
-      (h.coe_sub_eq_one_sub_two_mul_of_coeff_minusCoefficient_ne_zero hj)
-      (by push_cast [hkj]; ring)
-  · exact absurd rfl hj
-
-/-- **The infinity differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
-theorem isHomogeneous_infinityDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
-    LinearMap.IsHomogeneous (H.infinityDifferential χ)
-      (coarsenGrading (H.infinityGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
-      (coarsenGrading (H.infinityGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
-      (QuotientAddGroup.mk' Λ (-1)) := by
-  -- On the basis, `U ^ k x = U ^ k • x` and the infinity differential of `x` is the minus
-  -- differential of `x`.
-  refine LinearMap.isHomogeneous_coarsenGrading_span_iff.2 ?_
-  rintro ⟨x, k⟩
-  have hb : Finsupp.basis (fun _ : H.Generator => AddMonoidAlgebra.basis ℤ (ZMod 2)) ⟨x, k⟩ =
-      (T k : (ZMod 2)[T;T⁻¹]) •
-        Finsupp.mapRange toLaurent (map_zero _) (Finsupp.single x (1 : (ZMod 2)[X])) := by
+  have hb : Finsupp.basis (fun _ : H.Generator => AddMonoidAlgebra.basis ℤ R) ⟨x, k⟩ =
+      (T k : R[T;T⁻¹]) •
+        Finsupp.mapRange toLaurent (map_zero _) (Finsupp.single x (1 : R[X])) := by
     rw [Finsupp.mapRange_single, map_one, Finsupp.smul_single, smul_eq_mul, mul_one]
     simp only [Finsupp.coe_basis, AddMonoidAlgebra.basis_apply, single_eq_C_mul_T, map_one,
       one_mul]
-  rw [hb, map_smul, infinityDifferential_mapRange_toLaurent]
-  have hx := h.isHomogeneous_minusDifferential.map_mem
+  rw [hb, map_smul, hdi]
+  have hx := hdm.map_mem
     (mem_coarsenGrading_of_mem (QuotientAddGroup.mk' Λ) (single_X_pow_mem_minusGradedPiece x 0))
   rw [pow_zero] at hx
   -- The inclusion of `CF⁻` into `CF^∞` keeps the coarsened degree.
@@ -970,16 +1007,68 @@ theorem isHomogeneous_infinityDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
   push_cast
   ring
 
+/-- **A differential of `CF⁺` of degree `-1` modulo `Λ`.** If the quotient map from `CF^∞` onto
+`CF⁺` intertwines a differential `di` of `CF^∞` of degree `-1` modulo `Λ` with a map `dp` of
+`CF⁺`, then `dp` has degree `-1` modulo `Λ`. -/
+theorem isHomogeneous_plus_of_apply_mk
+    {di : (H.Generator →₀ R[T;T⁻¹]) →ₗ[R[T;T⁻¹]] H.Generator →₀ R[T;T⁻¹]}
+    {dp : ((H.Generator →₀ R[T;T⁻¹]) ⧸ H.minusLattice R) →ₗ[R[X]]
+      (H.Generator →₀ R[T;T⁻¹]) ⧸ H.minusLattice R}
+    (hdp : ∀ c, dp (Submodule.Quotient.mk c) = Submodule.Quotient.mk (di c))
+    (hdi : LinearMap.IsHomogeneous di
+      (coarsenGrading (H.infinityGradedPiece R gr) (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.infinityGradedPiece R gr) (QuotientAddGroup.mk' Λ))
+      (QuotientAddGroup.mk' Λ (-1))) :
+    LinearMap.IsHomogeneous dp
+      (coarsenGrading (H.plusGrading R gr).piece (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.plusGrading R gr).piece (QuotientAddGroup.mk' Λ))
+      (QuotientAddGroup.mk' Λ (-1)) := by
+  refine LinearMap.isHomogeneous_def.2 fun p y hy => ?_
+  obtain ⟨c, hc, rfl⟩ := mem_coarsenGrading_plusGrading_piece_iff.mp hy
+  rw [hdp]
+  exact mk_mem_coarsenGrading_plusGrading_piece (hdi.map_mem hc)
+
+variable [Fintype Point] [DecidableEq Region] [Fintype Region] [Fintype Basepoint]
+  {χ : Region → ℤ}
+
+namespace IsMaslovGradingMod
+
+/-- **The hat differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
+theorem isHomogeneous_hatDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
+    LinearMap.IsHomogeneous (H.hatDifferential χ)
+      (coarsenGrading (H.hatGrading (ZMod 2) gr).piece (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.hatGrading (ZMod 2) gr).piece (QuotientAddGroup.mk' Λ))
+      (QuotientAddGroup.mk' Λ (-1)) :=
+  isHomogeneous_hat_of_apply_single_ne_zero fun x y hxy =>
+    h.coe_sub_eq_one_of_hatCoefficient_ne_zero
+      (by rwa [hatDifferential_single_apply, one_mul] at hxy)
+
+/-- **The minus differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
+theorem isHomogeneous_minusDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
+    LinearMap.IsHomogeneous (H.minusDifferential χ)
+      (coarsenGrading (H.minusGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.minusGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
+      (QuotientAddGroup.mk' Λ (-1)) :=
+  isHomogeneous_minus_of_coeff_apply_single_ne_zero fun x y _ hk =>
+    h.coe_sub_eq_one_sub_two_mul_of_coeff_minusCoefficient_ne_zero
+      (by rwa [minusDifferential_single_apply, one_mul] at hk)
+
+/-- **The infinity differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
+theorem isHomogeneous_infinityDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
+    LinearMap.IsHomogeneous (H.infinityDifferential χ)
+      (coarsenGrading (H.infinityGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
+      (coarsenGrading (H.infinityGradedPiece (ZMod 2) gr) (QuotientAddGroup.mk' Λ))
+      (QuotientAddGroup.mk' Λ (-1)) :=
+  isHomogeneous_infinity_of_apply_mapRange_toLaurent infinityDifferential_mapRange_toLaurent
+    h.isHomogeneous_minusDifferential
+
 /-- **The plus differential has degree `-1` modulo `Λ`** for a Maslov grading modulo `Λ`. -/
 theorem isHomogeneous_plusDifferential (h : H.IsMaslovGradingMod Λ χ gr) :
     LinearMap.IsHomogeneous (H.plusDifferential χ)
       (coarsenGrading (H.plusGrading (ZMod 2) gr).piece (QuotientAddGroup.mk' Λ))
       (coarsenGrading (H.plusGrading (ZMod 2) gr).piece (QuotientAddGroup.mk' Λ))
-      (QuotientAddGroup.mk' Λ (-1)) := by
-  refine LinearMap.isHomogeneous_def.2 fun p y hy => ?_
-  obtain ⟨c, hc, rfl⟩ := mem_coarsenGrading_plusGrading_piece_iff.mp hy
-  rw [plusDifferential_mk]
-  exact mk_mem_coarsenGrading_plusGrading_piece (h.isHomogeneous_infinityDifferential.map_mem hc)
+      (QuotientAddGroup.mk' Λ (-1)) :=
+  isHomogeneous_plus_of_apply_mk plusDifferential_mk h.isHomogeneous_infinityDifferential
 
 end IsMaslovGradingMod
 
