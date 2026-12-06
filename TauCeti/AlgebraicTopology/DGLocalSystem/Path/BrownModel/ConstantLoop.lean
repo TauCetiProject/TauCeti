@@ -67,7 +67,6 @@ homology of `Q` with coefficients in its pullback `i_Q^* 𝓕`, and the direct m
   `H^{-n}(i_Q^* 𝓕 ⊗ K_m) ≅ H_n(Ω²Q)`.
 * `TauCeti.BrownModel.constContractibleLoopPullbackSingularHomologyIso`:
   `H^{-n}(i_Q^* 𝓕 ⊗ K_m) ≅ H_n(P_{⋆→Q} 𝓛₀Q; R)` in singular homology.
-* `TauCeti.BrownModel.moorePathFromSingularHomologyIso`: `H^{-n}(C_*(Ω_b B) ⊗ K_m) ≅ H_n(P_b B; R)`.
 * `TauCeti.BrownModel.kernelHomologyMapDirectMapConstContractibleLoopIso`: `ker i_{Q*} ≅ H~_n(Ω²Q)`.
 
 ## Main results
@@ -227,47 +226,6 @@ inclusion of path spaces `P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q`
 computed in `TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ConstantLoopKernel` and
 `TauCeti.AlgebraicTopology.Homotopy.LoopSpace.NonTorsionKernel`. -/
 
-section PathFrom
-
-variable {B : Type} [TopologicalSpace B] [PathConnectedSpace B] {b : B} {S : Type}
-  {indS : S → ℤ} (N : BrownModel B b H R S indS)
-
-/-- **The homology of a space with coefficients in its loop chains is that of its based paths.**
-For a Brown model `N` of a path-connected space `B` at `b`, the homology in degree `-n` of the
-twisted complex of `N` with coefficients in the DG local system `C_*(Ω_b B)` of the inclusion of
-`b` (`TauCeti.fibrationLocalSystem`) is isomorphic to the singular homology `H_n(P_b B; R)` of the
-contractible space of Moore paths from `b`. It is Brown's theorem
-(`TauCeti.BrownModel.fibrationHomologyIso`), which gives the homology of a point, followed by the
-cubical–simplicial comparison and the contraction of `P_b B`. -/
-def moorePathFromSingularHomologyIso (n : ℕ) :
-    (N.cocycle.coefficientCochainComplex
-        (fibrationLocalSystem R (ContinuousMap.const Unit b) b).isDGRightModule).homology (-n) ≅
-      ((singularChains R).obj (TopCat.of (MoorePathFrom B b))).homology n :=
-  N.fibrationHomologyIso (ContinuousMap.const Unit b) n ≪≫
-    (ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv R
-      (ContractibleSpace.hequiv_unit (MoorePathFrom B b)).some.symm).toHomologyIso n ≪≫
-    (singularCubicalHomologyIso R (TopCat.of (MoorePathFrom B b)) n).symm
-
-/-- Followed by the map to a point, `TauCeti.BrownModel.moorePathFromSingularHomologyIso` is
-Brown's theorem `TauCeti.BrownModel.fibrationHomologyIso` followed by the cubical–simplicial
-comparison of the point. -/
-theorem moorePathFromSingularHomologyIso_hom_comp_map (n : ℕ) (f : C(MoorePathFrom B b, Unit)) :
-    (N.moorePathFromSingularHomologyIso n).hom ≫
-        homologyMap ((singularChains R).map (TopCat.ofHom f)) n =
-      (N.fibrationHomologyIso (ContinuousMap.const Unit b) n).hom ≫
-        (singularCubicalHomologyIso R (TopCat.of Unit) n).inv := by
-  -- The contraction followed by `f` is a map from the point to itself.
-  have hf : TopCat.ofHom (ContractibleSpace.hequiv_unit (MoorePathFrom B b)).some.symm.toFun ≫
-      TopCat.ofHom f = 𝟙 (TopCat.of Unit) :=
-    TopCat.hom_ext (ContinuousMap.ext fun _ ↦ Subsingleton.elim _ _)
-  rw [moorePathFromSingularHomologyIso, Iso.trans_hom, Iso.trans_hom, Iso.symm_hom,
-    singularCubicalHomologyIso_inv, singularCubicalHomologyIso_inv, HomotopyEquiv.toHomologyIso_hom,
-    ContinuousMap.HomotopyEquiv.normalizedCubicalChainComplexHomotopyEquiv_hom]
-  simp only [Category.assoc, ← homologyMap_comp, ← NatTrans.naturality,
-    ← CategoryTheory.Functor.map_comp_assoc, hf, CategoryTheory.Functor.map_id, Category.id_comp]
-
-end PathFrom
-
 variable {S : Type} {indS : S → ℤ}
   (N : BrownModel (contractibleLoops Q) (constContractibleLoop x) H R S indS)
 
@@ -378,6 +336,24 @@ theorem homologyMap_directMap_constContractibleLoop_eq_zero_iff
     homologyMap_directMap_moorePathFromSingularHomologyIso_hom Q x M N ν hk_mem hk,
     ModuleCat.comp_apply]
 
+/-- **A class of the path space is killed by the inclusion exactly when its preimage is killed by
+`i_{Q*}`.** In the setting of
+`TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, the direct map
+`i_{Q*}` kills the class of `H(Q; i_Q^* 𝓕)` in degree `-n` corresponding to
+`w ∈ H_n(P_{⋆→Q} 𝓛₀Q; R)` under
+`TauCeti.BrownModel.constContractibleLoopPullbackSingularHomologyIso` exactly when the inclusion
+`P_{⋆→Q} 𝓛₀Q → P_{⋆→𝓛₀Q} 𝓛₀Q` kills `w`. -/
+theorem homologyMap_directMap_constContractibleLoop_inv_eq_zero_iff
+    {n : ℕ}
+    (w : ((singularChains R).obj (TopCat.of (BasedConstContractibleMoorePaths Q x))).homology n) :
+    (homologyMap (ν.directMap (fibrationLocalSystem R
+          (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) (-n)).hom
+        ((M.constContractibleLoopPullbackSingularHomologyIso Q x n).inv w) = 0 ↔
+      (homologyMap ((singularChains R).map
+          (TopCat.ofHom (basedConstContractibleMoorePathsInclusion Q x))) n).hom w = 0 := by
+  rw [homologyMap_directMap_constContractibleLoop_eq_zero_iff Q x M N ν hk_mem hk,
+    Iso.inv_hom_id_apply]
+
 /-- **`i_{Q*}` is injective exactly when the inclusion of path spaces is.** In the setting of
 `TauCeti.BrownModel.homologyMap_directMap_moorePathFromSingularHomologyIso_hom`, the direct map
 `i_{Q*}` is injective in degree `-n` exactly when the map induced on `H_n(-; R)` by the inclusion
@@ -391,9 +367,8 @@ theorem injective_homologyMap_directMap_constContractibleLoop_iff
   let e := (M.constContractibleLoopPullbackSingularHomologyIso Q x n).toLinearEquiv
   rw [injective_iff_map_eq_zero, injective_iff_map_eq_zero]
   refine ⟨fun h w hw ↦ ?_, fun h z hz ↦ ?_⟩
-  · have hz := h (e.symm w) <| by
-      rwa [homologyMap_directMap_constContractibleLoop_eq_zero_iff Q x M N ν hk_mem hk,
-        ← Iso.toLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+  · have hz := h (e.symm w)
+      ((homologyMap_directMap_constContractibleLoop_inv_eq_zero_iff Q x M N ν hk_mem hk w).2 hw)
     rw [← e.apply_symm_apply w, hz, map_zero]
   · rw [homologyMap_directMap_constContractibleLoop_eq_zero_iff Q x M N ν hk_mem hk] at hz
     exact e.map_eq_zero_iff.1 (h _ hz)
@@ -491,14 +466,13 @@ theorem exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop {d : ℤ
     hQ.exists_smul_ne_zero_singularHomology_basedConstContractibleMoorePaths
   refine ⟨n, (M.constContractibleLoopPullbackSingularHomologyIso Q x n).toLinearEquiv.symm w, ?_,
     fun h ↦ hdw ?_⟩
-  · rwa [homologyMap_directMap_constContractibleLoop_eq_zero_iff Q x M N ν hk_mem hk,
-      ← Iso.toLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+  · exact (homologyMap_directMap_constContractibleLoop_inv_eq_zero_iff Q x M N ν hk_mem hk w).2 hw
   · rwa [← map_zsmul, LinearEquiv.map_eq_zero_iff] at h
 
 /-- **Proposition 5.11 of Barraud–Damian–Humilière–Oancea for aspherical spaces, over `ℤ`.** In the
 setting of `TauCeti.BrownModel.exists_smul_ne_zero_homologyMap_directMap_constContractibleLoop`,
-`Q` is aspherical exactly when the direct map `i_{Q*}` is injective in every degree. So for a map
-of degree `±1` to `Q`, the kernel of `i_{Q*}` is nonzero exactly when `Q` is not aspherical. -/
+`Q` is aspherical exactly when the direct map `i_{Q*}` is injective in every degree: the kernel of
+`i_{Q*}` over `ℤ` is nonzero in some degree exactly when `Q` is not aspherical. -/
 theorem isAspherical_iff_forall_injective_homologyMap_directMap_constContractibleLoop
     (M : BrownModel Q x H ℤ P ind)
     (N : BrownModel (contractibleLoops Q) (constContractibleLoop x) H ℤ S indS)
@@ -565,8 +539,7 @@ theorem exists_ne_zero_homologyMap_directMap_constContractibleLoop_zmod_two
     exists_ne_zero_singularHomology_zmod_two_basedConstContractibleMoorePaths x hQ
   refine ⟨n, (M.constContractibleLoopPullbackSingularHomologyIso Q x n).toLinearEquiv.symm w, ?_,
     (LinearEquiv.map_ne_zero_iff _).2 hw0⟩
-  rwa [homologyMap_directMap_constContractibleLoop_eq_zero_iff Q x M N ν hk_mem hk,
-    ← Iso.toLinearEquiv_apply, LinearEquiv.apply_symm_apply]
+  exact (homologyMap_directMap_constContractibleLoop_inv_eq_zero_iff Q x M N ν hk_mem hk w).2 hw
 
 omit [PathConnectedSpace Q] in
 /-- **For an aspherical space the direct map of the constant loops is an isomorphism, for every DG
