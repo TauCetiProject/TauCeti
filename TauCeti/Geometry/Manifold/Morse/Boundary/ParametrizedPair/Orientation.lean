@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedDigonHomotopy
+public import TauCeti.Geometry.Manifold.Morse.Stable.ParametricFrame
 public import TauCeti.Geometry.Manifold.Morse.Stable.ParametrizedPair.Manifold
 public import TauCeti.LinearAlgebra.Orientation.ParameterKernel
 
@@ -47,7 +48,10 @@ kernel has dimension `ind p - ind q + 1`
 followed by `op`, together with `oq`, induces an orientation of `ker C`, subspace first
 (`Orientation.shortExactLeft`). This is the orientation of the parametrized intersection at `z`
 (`TauCeti.IsAdaptedPseudoGradient.parametrizedPairIntersectionOrientation`). It reverses when either
-of `op` and `oq` does, and it does not depend on the Morse charts.
+of `op` and `oq` does, and it does not depend on the Morse charts. When `(λ, y) ↦ Φ λ y` is of class
+`C¹`, the comparison maps vary continuously with the point
+(`TauCeti.IsAdaptedPseudoGradient.continuousWithinAt_parametrizedPairComparison`), which makes the
+orientation locally constant along the parametrized intersection.
 
 When `ind p = ind q`, the parametrized intersection is one-dimensional. At a point `z = (λ, y)`
 where the restriction `v ↦ C (0, v)` of the comparison map to `Vp` is already an isomorphism, as at
@@ -72,7 +76,15 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `mem_ker_parametrizedPairComparison_iff`: the kernel of the comparison map is the tangent space
   of the parametrized intersection.
 * `finrank_ker_parametrizedPairComparison_add`, `finrank_ker_parametrizedPairComparison`: where it
-  is onto, the kernel of the comparison map has dimension `ind p - ind q + 1`.
+  is onto, the kernel of the comparison map has dimension `ind p - ind q + 1`; likewise for any
+  surjective map `ℝ × Vp → Vq` (`finrank_ker_prod_add_of_surjective`,
+  `finrank_ker_prod_of_surjective`).
+* `parametrizedPairComparison_eq_comp_mvfderiv`: the comparison map is read through the flow of
+  `X₁` and a Morse chart at `q`, as the derivative of a function on `ℝ × M`.
+* `continuousWithinAt_parametrizedPairComparison`, `continuousOn_parametrizedPairComparison`: for
+  `(λ, y) ↦ Φ λ y` of class `C¹`, the comparison maps vary continuously along the set of pairs
+  `(λ, y)` with `y ∈ W^u_{X₀}(p)` and `Φ λ y ∈ W^s_{X₁}(q)`, so the orientations are locally
+  constant along it.
 * `shortExact_parametrizedPairIntersectionOrientation`,
   `parametrizedPairIntersectionOrientation_eq_iff`: the orientation is the unique one inducing the
   orientation `[ℝ][op]` with the subspace first.
@@ -99,7 +111,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 public section
 
-open Function Set
+open Filter Function Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
@@ -142,6 +154,31 @@ theorem mem_ker_parametrizedPairComparison_iff
   exact ⟨fun h ↦ ⟨hu, (stableNormal_eq_zero_iff hφq hzs _).1 h⟩,
     fun h ↦ (stableNormal_eq_zero_iff hφq hzs _).2 h.2⟩
 
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **The dimension of the kernel of a map out of `ℝ × Vp`.** A linear map from `ℝ × Vp`, for the
+unstable directions `Vp` of a Morse chart at `p`, onto the unstable directions `Vq` of a Morse
+chart at `q`, as are the comparison maps of a Morse–Smale family and their limits at broken
+configurations, has a kernel of dimension `ind p - ind q + 1`. -/
+theorem finrank_ker_prod_add_of_surjective
+    {G : ℝ × ({i // φp.weight i < 0} → ℝ) →L[ℝ] ({i // φq.weight i < 0} → ℝ)}
+    (hG : Surjective G) :
+    Module.finrank ℝ (LinearMap.ker G.toLinearMap) + manifoldMorseIndex 𝓘(ℝ, E) f₁ q =
+      1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p := by
+  have h := LinearMap.finrank_range_add_finrank_ker G.toLinearMap
+  rw [LinearMap.range_eq_top.2 hG, finrank_top, φq.finrank_negativeWeight_fun,
+    φp.finrank_prod_negativeWeight_fun] at h
+  omega
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- **The dimension of the kernel of a map out of `ℝ × Vp`**, when `1 + ind p = k + ind q`. -/
+theorem finrank_ker_prod_of_surjective {k : ℕ}
+    {G : ℝ × ({i // φp.weight i < 0} → ℝ) →L[ℝ] ({i // φq.weight i < 0} → ℝ)}
+    (hG : Surjective G)
+    (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = k + manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
+    Module.finrank ℝ (LinearMap.ker G.toLinearMap) = k := by
+  have := finrank_ker_prod_add_of_surjective hG
+  omega
+
 /-- **The dimension of the kernel of the comparison map.** Where the comparison map `ℝ × Vp → Vq`
 is onto, as at every point of a parametrized intersection of a Morse–Smale family
 (`TauCeti.IsAdaptedPseudoGradient.surjective_parametrizedPairComparison`), its kernel, the tangent
@@ -149,12 +186,8 @@ space of the parametrized intersection, has dimension `ind p - ind q + 1`. -/
 theorem finrank_ker_parametrizedPairComparison_add
     (hC : Surjective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z)) :
     Module.finrank ℝ (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap) +
-      manifoldMorseIndex 𝓘(ℝ, E) f₁ q = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p := by
-  have h := LinearMap.finrank_range_add_finrank_ker
-    (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap
-  rw [LinearMap.range_eq_top.2 hC, finrank_top, φq.finrank_negativeWeight_fun,
-    φp.finrank_prod_negativeWeight_fun] at h
-  omega
+      manifoldMorseIndex 𝓘(ℝ, E) f₁ q = 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p :=
+  finrank_ker_prod_add_of_surjective hC
 
 /-- **The dimension of the kernel of the comparison map**, when `1 + ind p = k + ind q`. This is
 the dimension at which `TauCeti.IsAdaptedPseudoGradient.parametrizedPairIntersectionOrientation`
@@ -163,9 +196,82 @@ theorem finrank_ker_parametrizedPairComparison {k : ℕ}
     (hC : Surjective (hX₀.parametrizedPairComparison hX₁ φp φq Φ z))
     (hk : 1 + manifoldMorseIndex 𝓘(ℝ, E) f₀ p = k + manifoldMorseIndex 𝓘(ℝ, E) f₁ q) :
     Module.finrank ℝ
-      (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap) = k := by
-  have := finrank_ker_parametrizedPairComparison_add hC
-  omega
+      (LinearMap.ker (hX₀.parametrizedPairComparison hX₁ φp φq Φ z).toLinearMap) = k :=
+  finrank_ker_prod_of_surjective hC hk
+
+/-! ### Continuity of the comparison maps -/
+
+/-- **The comparison map read through the flow.** At a point `z` where `(λ, y) ↦ Φ λ y` is `C¹`
+and whose image `Φ z` has a time `T` of linear forward flow in the Morse chart `φq`, the comparison
+map is `e^{-T}` times the coordinates of negative weight of the derivative of `(φq ∘ Ψ_T) ∘ Φ`,
+for the flow `Ψ` of `X₁`, on the parameter direction and the unstable frame. -/
+theorem parametrizedPairComparison_eq_comp_mvfderiv
+    (hφq : ∀ y ∈ φq.toChart.source,
+      φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X₁ y)) =
+        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
+    {z : ℝ × M} (hΦ : ContMDiffAt (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ) z) {T : ℝ}
+    (hT : T ∈ hX₁.linearForwardTimes φq (Φ z.1 z.2)) :
+    hX₀.parametrizedPairComparison hX₁ φp φq Φ z =
+      (Real.exp (-T) • LinearMap.toContinuousLinearMap φq.negativeCoord).comp
+        ((mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) ((φq.toChart ∘ hX₁.flow T) ∘ uncurry Φ) z).comp
+          ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z.2))) := by
+  refine ContinuousLinearMap.ext fun w ↦ ?_
+  rw [parametrizedPairComparison_apply, stableNormal_eq_comp_mvfderiv hφq hT]
+  simp only [ContinuousLinearMap.comp_apply]
+  exact congrArg (Real.exp (-T) • LinearMap.toContinuousLinearMap φq.negativeCoord)
+    (mvfderiv_comp_apply z
+      ((hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes hT).mdifferentiableAt
+        one_ne_zero) (hΦ.mdifferentiableAt one_ne_zero) _).symm
+
+/-- **The comparison maps vary continuously.** For `(λ, y) ↦ Φ λ y` of class `C¹`, the comparison
+map at `z` is continuous at every point `z₀` of the set of pairs `(λ, y)` with `y ∈ W^u_{X₀}(p)` and
+`Φ λ y ∈ W^s_{X₁}(q)`, within that set, as a function of `z` with values in the fixed space of
+linear maps from `ℝ × Vp` to `Vq`. No index or transversality condition is needed, and the
+parameter `λ` is unrestricted. -/
+theorem continuousWithinAt_parametrizedPairComparison
+    (hφp : ∀ y ∈ φp.toChart.source,
+      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X₀ y)) =
+        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
+    (hφq : ∀ y ∈ φq.toChart.source,
+      φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X₁ y)) =
+        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ))
+    {z₀ : ℝ × M}
+    (hz₀ : z₀ ∈ univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) :
+    ContinuousWithinAt (hX₀.parametrizedPairComparison hX₁ φp φq Φ)
+      (univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) z₀ := by
+  -- Near `Φ z₀` on `W^s_{X₁}(q)`, the comparison maps are read at one time `T` of linear forward
+  -- flow (`parametrizedPairComparison_eq_comp_mvfderiv`), and the derivative of
+  -- `(φq ∘ Φ¹_T) ∘ Φ` on the parameter direction and the unstable frame is continuous along
+  -- `ℝ × W^u_{X₀}(p)`.
+  obtain ⟨T, hT⟩ := hX₁.exists_eventually_mem_linearForwardTimes hφq hz₀.2
+  have hCh : ContinuousWithinAt
+      (fun z ↦ (Real.exp (-T) • LinearMap.toContinuousLinearMap φq.negativeCoord).comp
+        ((mvfderiv (𝓘(ℝ).prod 𝓘(ℝ, E)) ((φq.toChart ∘ hX₁.flow T) ∘ uncurry Φ) z).comp
+          ((ContinuousLinearMap.id ℝ ℝ).prodMap (hX₀.unstableFrame φp z.2))))
+      (univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) z₀ :=
+    continuousWithinAt_const.clm_comp
+      ((continuousWithinAt_mvfderiv_comp_prodMap_unstableFrame hφp hf₀
+        ((hX₁.contMDiffAt_one_toChart_comp_flow_of_mem_linearForwardTimes
+          (hT.self_of_nhds hz₀.2)).comp z₀ (hΦ z₀)) hz₀.1.2).mono fun _ hz ↦ hz.1.2)
+  refine hCh.congr_of_eventuallyEq_of_mem ?_ hz₀
+  filter_upwards [nhdsWithin_le_nhds (hΦ.continuous.continuousAt.eventually hT),
+    self_mem_nhdsWithin] with z hzT hz
+  exact parametrizedPairComparison_eq_comp_mvfderiv hφq (hΦ z) (hzT hz.2)
+
+/-- **The comparison maps vary continuously** on the whole set of pairs `(λ, y)` with
+`y ∈ W^u_{X₀}(p)` and `Φ λ y ∈ W^s_{X₁}(q)`, for `(λ, y) ↦ Φ λ y` of class `C¹`. -/
+theorem continuousOn_parametrizedPairComparison
+    (hφp : ∀ y ∈ φp.toChart.source,
+      φp.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φp.toChart y (X₀ y)) =
+        fun i ↦ -(φp.weight i * φp.coord (φp.toChart y) i))
+    (hφq : ∀ y ∈ φq.toChart.source,
+      φq.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φq.toChart y (X₁ y)) =
+        fun i ↦ -(φq.weight i * φq.coord (φq.toChart y) i))
+    (hf₀ : IsMorse 𝓘(ℝ, E) f₀) (hΦ : ContMDiff (𝓘(ℝ).prod 𝓘(ℝ, E)) 𝓘(ℝ, E) 1 (uncurry Φ)) :
+    ContinuousOn (hX₀.parametrizedPairComparison hX₁ φp φq Φ)
+      (univ ×ˢ hX₀.flow.unstableSet p ∩ uncurry Φ ⁻¹' hX₁.flow.stableSet q) :=
+  fun _ hz ↦ continuousWithinAt_parametrizedPairComparison hφp hφq hf₀ hΦ hz
 
 /-! ### The orientation of the parametrized intersection -/
 

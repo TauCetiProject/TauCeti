@@ -56,11 +56,19 @@ input alike.
 * `TauCeti.lintegral_ofReal_mul_lintegral_tsub_rpow`,
   `TauCeti.lintegral_ofReal_mul_lintegral_min_rpow`: the layer cake identities for strong-type
   input.
+* `TauCeti.ofReal_mul_setLIntegral_lintegral_tsub_rpow_comp_mul`,
+  `TauCeti.ofReal_mul_setLIntegral_lintegral_min_rpow_comp_mul`: the same identities with the
+  height rescaled to `c t` by `TauCeti.ofReal_mul_setLIntegral_comp_mul_rpow`, and
+  `TauCeti.measurable_lintegral_tsub_rpow_comp_mul`,
+  `TauCeti.measurable_lintegral_min_rpow_comp_mul`: the measurability of the moments in `t`.
 * `TauCeti.lintegral_enorm_sub_radialRetraction_rpow_le`,
   `TauCeti.lintegral_enorm_radialRetraction_rpow_le`,
   `TauCeti.lintegral_ofReal_mul_lintegral_enorm_sub_radialRetraction_rpow`,
   `TauCeti.lintegral_ofReal_mul_lintegral_enorm_radialRetraction_rpow`: the same statements for
   the radial retraction of a Banach-valued function, with the weak `Lᵖ` gauge.
+* `TauCeti.MemLorentz.memLp_sub_radialRetraction`, `TauCeti.MemLorentz.memLp_radialRetraction`:
+  a weak `Lᵖ` function is the sum of a function in `Lˢ` and a function in `Lʳ`, for every
+  `s < p < r`.
 
 ## References
 
@@ -322,6 +330,73 @@ theorem lintegral_ofReal_mul_lintegral_min_rpow (hp : 0 < p) (hpr : p < r)
   exact setLIntegral_congr_fun measurableSet_Ioi fun t _ =>
     (lintegral_const_mul' _ _ ENNReal.ofReal_ne_top).symm
 
+/-- The moment `∫ (g - c t) ^ s dμ` of the part above the height `c t` is antitone, hence
+measurable, in `t`. -/
+theorem measurable_lintegral_tsub_rpow_comp_mul (g : α → ℝ≥0∞) (hs : 0 ≤ s) {c : ℝ}
+    (hc : 0 ≤ c) : Measurable fun t => ∫⁻ x, (g x - ENNReal.ofReal (c * t)) ^ s ∂μ :=
+  (Antitone.comp_monotone (g := fun l => ∫⁻ x, (g x - ENNReal.ofReal l) ^ s ∂μ)
+    (fun _ _ h => lintegral_mono fun _ =>
+      ENNReal.rpow_le_rpow (tsub_le_tsub_left (ENNReal.ofReal_le_ofReal h) _) hs)
+    (monotone_id.const_mul hc)).measurable
+
+/-- The moment `∫ min(g, c t) ^ r dμ` of the part below the height `c t` is monotone, hence
+measurable, in `t`. -/
+theorem measurable_lintegral_min_rpow_comp_mul (g : α → ℝ≥0∞) (hr : 0 ≤ r) {c : ℝ}
+    (hc : 0 ≤ c) : Measurable fun t => ∫⁻ x, min (g x) (ENNReal.ofReal (c * t)) ^ r ∂μ :=
+  (Monotone.comp (g := fun l => ∫⁻ x, min (g x) (ENNReal.ofReal l) ^ r ∂μ)
+    (fun _ _ h => lintegral_mono fun _ =>
+      ENNReal.rpow_le_rpow (min_le_min_left _ (ENNReal.ofReal_le_ofReal h)) hr)
+    (monotone_id.const_mul hc)).measurable
+
+/-- **Rescaling the height in a layer cake identity.** If `∫₀^∞ p t ^ q F(t) dt = C · I`, then
+`p ∫₀^∞ F(c t) t ^ q dt = C c ^ (-(q + 1)) · I` for every scale `c > 0`. -/
+theorem ofReal_mul_setLIntegral_comp_mul_rpow {F : ℝ → ℝ≥0∞} {q C : ℝ} {I : ℝ≥0∞} (hp : 0 ≤ p)
+    (hC : 0 ≤ C) {c : ℝ} (hc : 0 < c)
+    (hF : ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (p * t ^ q) * F t = ENNReal.ofReal C * I) :
+    ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), F (c * t) * ENNReal.ofReal (t ^ q) =
+      ENNReal.ofReal (C * c ^ (-(q + 1))) * I := by
+  have h : ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), F t * ENNReal.ofReal (t ^ q) =
+      ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (p * t ^ q) * F t := by
+    rw [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    refine setLIntegral_congr_fun measurableSet_Ioi fun t _ => ?_
+    rw [ENNReal.ofReal_mul hp]
+    ring
+  calc _ = ENNReal.ofReal (c ^ (-(q + 1))) *
+        (ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ), F t * ENNReal.ofReal (t ^ q)) := by
+        rw [setLIntegral_comp_mul_left_mul_rpow (S := Ioi 0) F hc measurableSet_Ioi
+          (fun t => by simp only [mem_Ioi, mul_pos_iff_of_pos_left hc]) Ioi_subset_Ici_self q]
+        ring
+    _ = _ := by
+        rw [h, hF, ENNReal.ofReal_mul hC]
+        ring
+
+/-- The layer cake identity for the part above the height `c t`, after rescaling the height:
+`p ∫₀^∞ t ^ (p - s - 1) ∫ (g - c t)₊ ^ s dμ dt = a(s, p) c ^ (s - p) ∫ g ^ p dμ` with
+`a(s, p) = Γ(s + 1) Γ(p - s) / Γ(p)`. -/
+theorem ofReal_mul_setLIntegral_lintegral_tsub_rpow_comp_mul {g : α → ℝ≥0∞}
+    (hg : AEMeasurable g μ) (hs : 0 < s) (hsp : s < p) {c : ℝ} (hc : 0 < c) :
+    ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ),
+        (∫⁻ x, (g x - ENNReal.ofReal (c * t)) ^ s ∂μ) * ENNReal.ofReal (t ^ (p - s - 1)) =
+      ENNReal.ofReal (Real.Gamma (s + 1) * Real.Gamma (p - s) / Real.Gamma p * c ^ (s - p)) *
+        ∫⁻ x, g x ^ p ∂μ := by
+  rw [show c ^ (s - p) = c ^ (-(p - s - 1 + 1)) by congr 1; ring]
+  exact ofReal_mul_setLIntegral_comp_mul_rpow (F := fun l => ∫⁻ x, (g x - ENNReal.ofReal l) ^ s ∂μ)
+    (hs.trans hsp).le (gamma_add_one_mul_gamma_sub_div_gamma_pos hs hsp).le hc
+    (lintegral_ofReal_mul_lintegral_tsub_rpow hs hsp hg)
+
+/-- The layer cake identity for the part below the height `c t`, after rescaling the height:
+`p ∫₀^∞ t ^ (p - r - 1) ∫ min(g, c t) ^ r dμ dt = r / (r - p) c ^ (r - p) ∫ g ^ p dμ`. -/
+theorem ofReal_mul_setLIntegral_lintegral_min_rpow_comp_mul {g : α → ℝ≥0∞}
+    (hg : AEMeasurable g μ) (hp : 0 < p) (hpr : p < r) {c : ℝ} (hc : 0 < c) :
+    ENNReal.ofReal p * ∫⁻ t in Ioi (0 : ℝ),
+        (∫⁻ x, min (g x) (ENNReal.ofReal (c * t)) ^ r ∂μ) * ENNReal.ofReal (t ^ (p - r - 1)) =
+      ENNReal.ofReal (r / (r - p) * c ^ (r - p)) * ∫⁻ x, g x ^ p ∂μ := by
+  rw [show c ^ (r - p) = c ^ (-(p - r - 1 + 1)) by congr 1; ring]
+  exact ofReal_mul_setLIntegral_comp_mul_rpow
+    (F := fun l => ∫⁻ x, min (g x) (ENNReal.ofReal l) ^ r ∂μ) hp.le
+    (div_pos (hp.trans hpr) (sub_pos.2 hpr)).le hc
+    (lintegral_ofReal_mul_lintegral_min_rpow hp hpr hg)
+
 /-! ### Truncation of Banach-valued functions by the radial retraction -/
 
 section RadialRetraction
@@ -352,6 +427,36 @@ theorem lintegral_enorm_radialRetraction_rpow_le (hp : 0 < p) (hpr : p < r) (hl 
   simp_rw [enorm_radialRetraction hl]
   exact lintegral_min_rpow_le_of_measure_lt_le (hp.trans hpr) hpr hl fun t ht _ =>
     measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top hp ht
+
+/-- **The remainder of the radial retraction of a weak `Lᵖ` function lies in `Lˢ`.** For
+`0 < s < p` and a radius `l > 0`, the part `f - R_l f` of `f ∈ L^{p, ∞}` that the radial
+retraction removes lies in `Lˢ`. -/
+theorem MemLorentz.memLp_sub_radialRetraction {f : α → E}
+    (hf : MemLorentz f (ENNReal.ofReal p) ∞ μ) (hs : 0 < s) (hsp : s < p) (hl : 0 < l) :
+    MemLp (fun x => f x - radialRetraction l (f x)) (ENNReal.ofReal s) μ := by
+  have hmeas : AEStronglyMeasurable (fun x => f x - radialRetraction l (f x)) μ :=
+    hf.aestronglyMeasurable.sub ((lipschitzWith_radialRetraction hl.le).continuous
+      |>.comp_aestronglyMeasurable hf.aestronglyMeasurable)
+  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hs).ne'
+    ENNReal.ofReal_ne_top hmeas, ENNReal.toReal_ofReal hs.le]
+  exact (lintegral_enorm_sub_radialRetraction_rpow_le hs hsp hl f).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+      (ENNReal.rpow_lt_top_of_nonneg (hs.trans hsp).le hf.eLorentzNorm_ne_top))
+
+/-- **The radial retraction of a weak `Lᵖ` function lies in `Lʳ`.** For `0 < p < r` and a
+radius `l ≥ 0`, the radial retraction `R_l f` of `f ∈ L^{p, ∞}` lies in `Lʳ`. -/
+theorem MemLorentz.memLp_radialRetraction {f : α → E}
+    (hf : MemLorentz f (ENNReal.ofReal p) ∞ μ) (hp : 0 < p) (hpr : p < r) (hl : 0 ≤ l) :
+    MemLp (fun x => radialRetraction l (f x)) (ENNReal.ofReal r) μ := by
+  have hr : 0 < r := hp.trans hpr
+  have hmeas : AEStronglyMeasurable (fun x => radialRetraction l (f x)) μ :=
+    (lipschitzWith_radialRetraction hl).continuous.comp_aestronglyMeasurable
+      hf.aestronglyMeasurable
+  rw [memLp_iff, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top (ENNReal.ofReal_pos.2 hr).ne'
+    ENNReal.ofReal_ne_top hmeas, ENNReal.toReal_ofReal hr.le]
+  exact (lintegral_enorm_radialRetraction_rpow_le hp hpr hl f).trans_lt
+    (ENNReal.mul_lt_top ENNReal.ofReal_lt_top
+      (ENNReal.rpow_lt_top_of_nonneg hp.le hf.eLorentzNorm_ne_top))
 
 /-- **The layer cake identity for the remainder of the radial retraction.** For `0 < s < p` and
 an a.e. strongly measurable `f`,

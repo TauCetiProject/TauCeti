@@ -92,6 +92,21 @@ end LastExitOrders
 
 namespace ArrowWalk
 
+/-- A finite arrow family has only finitely many Eulerian circuits at each root,
+without any balance or degree assumption. -/
+instance [Finite V] [∀ u v, Finite (Q u v)] :
+    Finite {c : ArrowWalk Q s s // c.IsEulerianCircuit} := by
+  classical
+  let := Fintype.ofFinite V
+  let (u v : V) : Fintype (Q u v) := Fintype.ofFinite _
+  apply Finite.of_injective
+    (fun c : {c : ArrowWalk Q s s // c.IsEulerianCircuit} ↦ fun x ↦
+      (⟨c.val.outgoingArrows x, nodup_outgoingArrows c.property.nodup_arrows x⟩ :
+        {l : List (Σ u v, Q u v) // l.Nodup}))
+  intro c d h
+  exact Subtype.ext (eq_of_outgoingArrows_eq c.val d.val
+    (fun x ↦ congrArg Subtype.val (congrFun h x)))
+
 variable [DecidableEq V]
 
 /-- The outgoing orders and last-exit arborescence of an Eulerian circuit. Only the nonroot

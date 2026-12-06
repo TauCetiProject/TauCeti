@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Schauder.DivergenceForm
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Holder.C2HolderBoundary.Chart
 import TauCeti.Analysis.Holder.LipschitzDomain
 import TauCeti.Analysis.PDE.Quasilinear.CoefficientExtension
@@ -123,32 +124,6 @@ namespace PDE
 variable {n : ℕ} {α : ℝ≥0} {Ω : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
   {A : EuclideanSpace ℝ (Fin (n + 1)) → ℝ → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ}
 
-/-- **Boundary values in `C^{2,α}(Ω)`.** On a bounded Lipschitz domain `Ω`, for `0 < α ≤ 1`,
-an element `φ` of `C^{2,α}(Ω)` is Lipschitz on `Ω`, and the gradient of every `g ∈ H¹(Ω)`
-representing it agrees almost everywhere on `Ω` with a field that is `α`-Hölder on `closure Ω`. -/
-private theorem exists_lipschitzOnWith_and_holderOnWith_gradient
-    (hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))))
-    (hLip : (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))).IsLipschitzDomain
-      (EuclideanSpace ℝ (Fin n))) (hα : 0 < α) (hα1 : α ≤ 1)
-    (φ : CkHolderSpaceOn 2 α Ω ℝ) {g : W1p volume Ω 2}
-    (hg : W1p.value g =ᵐ[volume.restrict Ω] φ.extend) :
-    ∃ (K₁ KD : ℝ≥0) (D : EuclideanSpace ℝ (Fin (n + 1)) → EuclideanSpace ℝ (Fin (n + 1))),
-      LipschitzOnWith K₁ φ.extend Ω ∧ ⇑(W1p.gradient g) =ᵐ[volume.restrict Ω] D ∧
-        HolderOnWith KD α D (closure (Ω : Set (EuclideanSpace ℝ (Fin (n + 1))))) := by
-  have hd : ContDiffOn ℝ 2 φ.extend Ω := φ.contDiffOn_extend
-  -- On the Lipschitz domain `Ω`, the bounded derivatives make `φ` Lipschitz and `Dφ` `α`-Hölder.
-  obtain ⟨C₀, hC₀⟩ := CkHolderSpaceOn.exists_lipschitzOnWith_of_isLipschitzDomain hLip hb (α := α)
-  obtain ⟨C₁, hC₁⟩ := CkHolderSpaceOn.exists_holderOnWith_fderiv_of_isLipschitzDomain hLip hb hα1
-  have hφL := hC₀ φ φ.extend_apply
-  have hDφ := hC₁ φ φ.extend_apply
-  -- The gradient is the derivative read through the Riesz isometry.
-  obtain ⟨D, hD, hDK⟩ :=
-    ((toDual ℝ (EuclideanSpace ℝ (Fin (n + 1)))).symm.lipschitzWith.comp_holderOnWith
-      hDφ).exists_eqOn_holderOnWith_closure hα
-  exact ⟨_, _, D, hφL,
-    (W1p.gradient_ae_eq_of_contDiffOn g (hd.of_le (by norm_num)) hg).trans
-      (ae_restrict_of_forall_mem Ω.isOpen.measurableSet fun x hx => (hD hx).symm), hDK⟩
-
 /-- **`C^{1,α}` up to the boundary.** Under the hypotheses of
 `TauCeti.PDE.exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq`
 for `G = 0`, other than the differentiability of `A`, the weak solution `u` agrees almost
@@ -192,8 +167,11 @@ private theorem exists_value_ae_eq_and_lipschitzOnWith_and_hasFDerivAt
           ∇ (ψ : EuclideanSpace ℝ (Fin (n + 1)) → ℝ) x⟫_ℝ) + ∫ x in Ω, f x * ψ x := fun ψ => by
     simp [hu ψ]
   -- **The boundary values**: `φ` is Lipschitz on `Ω`, and `∇g` is `α`-Hölder.
-  obtain ⟨K₁, KD, D, hφL, hgD, hDK⟩ :=
-    exists_lipschitzOnWith_and_holderOnWith_gradient hb hLip hα hα1.le φ hg
+  obtain ⟨K₁, hK₁⟩ := CkHolderSpaceOn.exists_lipschitzOnWith_of_isLipschitzDomain hLip hb (α := α)
+  obtain ⟨C₁, hC₁⟩ := W1p.exists_forall_gradient_ae_eq_and_holderOnWith_closure_of_ae_eq_extend
+    (μ := volume) hb hLip hα hα1.le (p := 2)
+  obtain ⟨D, hgD, hDK, -⟩ := hC₁ φ hg
+  have hφL := hK₁ φ φ.extend_apply
   -- **De Giorgi up to the boundary**: `u` agrees with a function `v`, Hölder on `closure Ω`.
   obtain ⟨γ₀, Cv, v, hγ₀, huv, hv⟩ :=
     exists_value_ae_eq_and_holderOnWith_closure_of_forall_energyFormH1_quasilinear_eq hb hLip hα hA
@@ -376,7 +354,7 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinea
   obtain ⟨v, hv, huv⟩ :=
     exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_of_quasilinear_eq hb hbdry hα
       hα1 hA hAC hdA hf hG hg 0 (g := 0) (by simp)
-      (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
+      (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..) hu
   exact ⟨v, by simpa using hv, huv⟩
 
 /-- **The quasilinear Dirichlet problem has a solution in `C^{2,α}`.** Let `0 < α < 1`, let
@@ -492,7 +470,7 @@ theorem exists_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend
   obtain ⟨u, hu0, hu, v, hv, huv⟩ :=
     exists_sub_mem_w1p0Submodule_forall_energyFormH1_quasilinear_eq_and_value_ae_eq_extend hb
       hbdry hα hα1 hA hAx hAs hAC hdA hf hG hg 0 (g := 0)
-      (by rw [W1p.value_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..)
+      (by rw [map_zero, CkHolderSpaceOn.extend_zero]; exact Lp.coeFn_zero ..)
   exact ⟨⟨u, by simpa using hu0⟩, hu, v, by simpa using hv, huv⟩
 
 end PDE

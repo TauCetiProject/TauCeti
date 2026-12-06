@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.TestFunction
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.MFDeriv.Localized
+import TauCeti.Geometry.Manifold.VectorBundle.Section.LocalFrameCoeff
 
 /-!
 # Differential operators between vector bundles, compressed to a chart
@@ -137,6 +138,14 @@ theorem sectionCutoffPullback_apply_of_notMem (ψ : 𝓓(⟨e.target, e.open_tar
     e.sectionCutoffPullback he tV hV ψ v f x = 0 :=
   tV.chartTestSection_apply_of_notMem (n := ⊤) e _ hV _ hx
 
+/-- Near a point `x` of the chart source such that the cutoff `ψ` is `1` near `e x`, the section
+`tV⁻¹ ((ψ f) • v) ∘ e` is `tV⁻¹ (f • v) ∘ e`. -/
+theorem sectionCutoffPullback_eventuallyEq {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {x : M}
+    (hx : x ∈ e.source) (hψ : (ψ : E → ℝ) =ᶠ[𝓝 (e x)] 1) (v : F) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
+    ∀ᶠ x' in 𝓝 x, e.sectionCutoffPullback he tV hV ψ v f x' = tV.symmL ℝ x' (f (e x') • v) := by
+  filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hψ] with x' hx' hψx'
+  rw [sectionCutoffPullback_apply_of_mem he tV hV _ _ _ hx', hψx', Pi.one_apply, one_mul]
+
 omit [T2Space M] in
 include he hW in
 /-- The frame coefficients `ℓ (tW (h (e⁻¹ y)))` of a smooth section `h` of `W`, cut off by `φ`, are
@@ -144,16 +153,12 @@ smooth on `E`. -/
 private theorem contMDiff_cutoffPushforwardFun (φ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
     (ℓ : F' →L[ℝ] ℝ) (h : Cₛ^∞⟮𝓘(ℝ, E); F', W⟯) :
     ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, ℝ) ∞
-      fun y ↦ φ y * ℓ (tW.continuousLinearMapAt ℝ (e.symm y) (h (e.symm y))) := by
-  refine ContMDiffOn.contMDiff_smul_of_tsupport_subset (fun y hy ↦ ?_) e.open_target
-    φ.contDiff.contMDiff.contMDiffOn φ.tsupport_subset
-  have hys : e.symm y ∈ tW.baseSet := hW (e.map_target hy)
-  have hcy : ContMDiffAt 𝓘(ℝ, E) 𝓘(ℝ, E) ∞ e.symm y :=
-    (contMDiffOn_symm_of_mem_maximalAtlas he).contMDiffAt (e.open_target.mem_nhds hy)
-  have hsy := ((tW.contMDiffAt_section_iff hys).1 (h.contMDiff _)).comp y hcy
-  refine ((ℓ.contMDiff.contMDiffAt).comp y hsy).contMDiffWithinAt.congr (fun z hz ↦ ?_) ?_
-  · simp [tW.coe_linearMapAt_of_mem (hW (e.map_target hz))]
-  · simp [tW.coe_linearMapAt_of_mem hys]
+      fun y ↦ φ y * ℓ (tW.continuousLinearMapAt ℝ (e.symm y) (h (e.symm y))) :=
+  ContMDiffOn.contMDiff_smul_of_tsupport_subset (fun y hy ↦
+    (ℓ.contDiff.contDiffAt.comp y (e.contDiffAt_continuousLinearMapAt_symm_apply tW
+      (contMDiffOn_symm_of_mem_maximalAtlas he) h hy
+        (hW (e.map_target hy)))).contMDiffAt.contMDiffWithinAt)
+    e.open_target φ.contDiff.contMDiff.contMDiffOn φ.tsupport_subset
 
 include he hW in
 /-- **Pushing a section forward to a chart.** For a cutoff `φ` with compact support in the target
@@ -184,6 +189,16 @@ theorem sectionCutoffPushforward_apply (φ : 𝓓(⟨e.target, e.open_target⟩,
     e.sectionCutoffPushforward he tW hW φ ℓ h y =
       φ y * ℓ (tW.continuousLinearMapAt ℝ (e.symm y) (h (e.symm y))) :=
   (rfl)
+
+omit [T2Space M] in
+/-- Near a point `y` such that the cutoff `φ` is `1` near `y`, the pushforward
+`φ · ℓ (tW h ∘ e⁻¹)` is `ℓ (tW h ∘ e⁻¹)`. -/
+theorem sectionCutoffPushforward_eventuallyEq {φ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} {y : E}
+    (hφ : (φ : E → ℝ) =ᶠ[𝓝 y] 1) (ℓ : F' →L[ℝ] ℝ) (h : Cₛ^∞⟮𝓘(ℝ, E); F', W⟯) :
+    (e.sectionCutoffPushforward he tW hW φ ℓ h : E → ℝ) =ᶠ[𝓝 y]
+      fun y' ↦ ℓ (tW.continuousLinearMapAt ℝ (e.symm y') (h (e.symm y'))) := by
+  filter_upwards [hφ] with z hz
+  rw [sectionCutoffPushforward_apply, hz, Pi.one_apply, one_mul]
 
 /-! ### Chart compressions -/
 

@@ -48,6 +48,8 @@ bounds.
   its integral.
 * `MeasureTheory.Lp.integral_norm_rpow_eq_norm_rpow`: for `0 < p < ∞`, the integral of the `p`-th
   power of the pointwise norm of an `Lᵖ` function is the `p`-th power of its `Lᵖ` norm.
+* `MeasureTheory.Lp.norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall`: a two-point bound
+  `‖a + b‖ ^ p + δ ‖a - b‖ ^ p ≤ C (‖a‖ ^ p + ‖b‖ ^ p)` holds for all `f g : Lp E p μ`.
 * `MeasureTheory.Lp.integral_norm_sq_eq_norm_sq`: the integral of the squared pointwise
   norm of an `L²` function is its squared `L²` norm.
 * `MeasureTheory.Lp.norm_sq_eq_integral_of_ae_eq`: the same for any function almost everywhere
@@ -521,6 +523,31 @@ theorem Lp.integral_norm_rpow_eq_norm_rpow {alpha F : Type*} [MeasurableSpace al
   rw [Lp.norm_def, toReal_eLpNorm,
     lpNorm_eq_integral_norm_rpow_toReal hp0 hp (Lp.aestronglyMeasurable f),
     ← Real.rpow_mul h_nonneg, inv_mul_cancel₀ (ENNReal.toReal_pos hp0 hp).ne', Real.rpow_one]
+
+/-- **Integrating a two-point bound.** If
+`‖a + b‖ ^ p + δ * ‖a - b‖ ^ p ≤ C * (‖a‖ ^ p + ‖b‖ ^ p)` for all `a b : F`, then the same bound
+holds for all `f g : Lp F p m`. -/
+theorem Lp.norm_add_rpow_add_mul_norm_sub_rpow_le_mul_of_forall {alpha F : Type*}
+    [MeasurableSpace alpha] {m : Measure alpha} [NormedAddCommGroup F] {p : ℝ≥0∞} {δ C : ℝ}
+    (hC : ∀ a b : F, ‖a + b‖ ^ p.toReal + δ * ‖a - b‖ ^ p.toReal ≤
+      C * (‖a‖ ^ p.toReal + ‖b‖ ^ p.toReal))
+    (f g : Lp F p m) :
+    ‖f + g‖ ^ p.toReal + δ * ‖f - g‖ ^ p.toReal ≤ C * (‖f‖ ^ p.toReal + ‖g‖ ^ p.toReal) := by
+  -- For `p = 0` and `p = ∞` every power is `1`, and the bound is `hC 0 0`.
+  rcases eq_or_ne p.toReal 0 with h0 | h0
+  · simpa [h0] using hC 0 0
+  obtain ⟨hp0, hp_top⟩ := ENNReal.toReal_ne_zero.1 h0
+  have hint (h : Lp F p m) : Integrable (fun x ↦ ‖h x‖ ^ p.toReal) m :=
+    (Lp.memLp h).integrable_norm_rpow hp0 hp_top
+  have hnorm (h : Lp F p m) : ‖h‖ ^ p.toReal = ∫ x, ‖h x‖ ^ p.toReal ∂m :=
+    (Lp.integral_norm_rpow_eq_norm_rpow hp0 hp_top h).symm
+  rw [hnorm (f + g), hnorm (f - g), hnorm f, hnorm g, ← integral_const_mul,
+    ← integral_add (hint _) ((hint _).const_mul _), ← integral_add (hint _) (hint _),
+    ← integral_const_mul]
+  refine integral_mono_ae ((hint _).add ((hint _).const_mul _))
+    (((hint _).add (hint _)).const_mul _) ?_
+  filter_upwards [Lp.coeFn_add f g, Lp.coeFn_sub f g] with x hadd hsub
+  simpa only [hadd, hsub, Pi.add_apply, Pi.sub_apply] using hC (f x) (g x)
 
 /-- The integral of the squared pointwise norm of an `L²` function is its squared `L²` norm. -/
 theorem Lp.integral_norm_sq_eq_norm_sq {alpha F : Type*} [MeasurableSpace alpha]

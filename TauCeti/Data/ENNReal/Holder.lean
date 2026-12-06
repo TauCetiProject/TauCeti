@@ -70,6 +70,7 @@ and `2 / θ`.
 * `ENNReal.HolderConjugate.lt_two`: the conjugate of an exponent `p > 2` is less than `2`.
 * `ENNReal.HolderConjugate.le_two`: the conjugate of an exponent `p ≥ 2` is at most `2`.
 * `ENNReal.HolderConjugate.two_lt`: the conjugate of an exponent `p < 2` is greater than `2`.
+* `ENNReal.HolderConjugate.two_le`: the conjugate of an exponent `p ≤ 2` is at least `2`.
 * `ENNReal.HolderConjugate.le_inv_one_sub_inv`,
   `ENNReal.HolderConjugate.inv_toReal_sub_inv_toReal_inv_one_sub_inv`: for `1 ≤ p ≤ q`, the
   conjugate `q'` of `q` is at most the conjugate `p' = (1 - 1/p)⁻¹` of `p`, and
@@ -322,6 +323,10 @@ theorem two_lt {p q : ℝ≥0∞} [p.HolderConjugate q] (hp : p < 2) : 2 < q := 
     (ENNReal.inv_lt_inv.2 hp) (ENNReal.inv_le_inv.2 (not_lt.1 hq))
   rw [inv_add_inv_eq_one p q, ENNReal.inv_two_add_inv_two] at h
   exact lt_irrefl _ h
+
+/-- The exponent conjugate to `p ≤ 2` is at least `2`. -/
+theorem two_le {p q : ℝ≥0∞} [p.HolderConjugate q] (hp : p ≤ 2) : 2 ≤ q :=
+  not_lt.1 fun hq => (two_lt (p := q) (q := p) hq).not_ge hp
 
 /-- For `p ≤ q`, the exponent `q'` conjugate to `q` is at most the exponent `(1 - 1/p)⁻¹`
 conjugate to `p`. -/

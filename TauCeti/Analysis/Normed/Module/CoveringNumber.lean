@@ -62,6 +62,9 @@ of finite rank whose logarithmic height is a seminorm of its logarithms.
   `(1 + 2 R / r) ^ n` times as many elements as `A - A` has elements of norm at most `2 r`. In the
   plane this bounds the points of a progression in a disc of radius `l R₀` by `O(l²)` times its
   short differences, the last step of Tao and Vu's bound on weak elements (Lemma 9.1).
+* `Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall_of_subset_submodule`: the same
+  bound for a finite set in a finite-dimensional subspace `V` of a possibly infinite-dimensional
+  space, with the dimension of `V` in the exponent.
 * `TauCeti.pow_finrank_le_card_mul_pow_of_isCover_closedBall` and
   `TauCeti.div_pow_finrank_le_externalCoveringNumber_closedBall`: volumetric lower bounds
   `r ^ n ≤ N.card * ε ^ n` and `(r / ε) ^ n ≤ externalCoveringNumber ε (closedBall x r)` on covers
@@ -386,6 +389,32 @@ end Normed
 end TauCeti
 
 open scoped Finset Pointwise in
+/-- **Pigeonhole principle for differences in a finite-dimensional subspace.** A finite set `A` in
+a finite-dimensional subspace `V` of a real seminormed space, lying in a closed ball of radius `R`
+whose centre is in `V`, has at most `(1 + 2 R / r) ^ dim V` times as many elements as there are
+elements of `A - A` of norm at most `2 r`, for `r > 0`. The ambient space may have infinite
+dimension. -/
+theorem Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall_of_subset_submodule
+    {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] [DecidableEq E]
+    {V : Submodule ℝ E} [FiniteDimensional ℝ V] {A : Finset E} {x : E} {R r : ℝ≥0} (hr : r ≠ 0)
+    (hA : (A : Set E) ⊆ closedBall x R) (hAV : (A : Set E) ⊆ V) (hx : x ∈ V) :
+    (#A : ℝ) ≤ (1 + 2 * R / r) ^ finrank ℝ V * #{z ∈ A - A | ‖z‖ ≤ 2 * r} := by
+  -- An `r`-net in `V` of the points of `A` maps to an `r`-net of `A` in `E`.
+  obtain ⟨N, -, hN, hcard⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall
+    (A := ((↑) : V → E) ⁻¹' A) (x := ⟨x, hx⟩) hr fun a ha ↦ by
+      simpa only [mem_closedBall, Subtype.dist_eq] using hA ha
+  have hN' : IsCover r (A : Set E) (N.map (Function.Embedding.subtype _) : Set E) := by
+    rw [Finset.coe_map, Function.Embedding.coe_subtype, ← image_preimage_eq_of_subset
+      (f := ((↑) : V → E)) (s := (A : Set E)) (by rw [Subtype.range_coe_subtype]; exact hAV)]
+    exact (isometry_subtypeVal.isCover_image_iff _).2 hN
+  calc (#A : ℝ) ≤ #{z ∈ A - A | ‖z‖ ≤ 2 * r} * #(N.map (Function.Embedding.subtype _)) :=
+        mod_cast hN'.card_le_card_filter_norm_le_mul_card
+    _ ≤ #{z ∈ A - A | ‖z‖ ≤ 2 * r} * (1 + 2 * R / r) ^ finrank ℝ V := by
+        rw [Finset.card_map]
+        gcongr
+    _ = _ := mul_comm _ _
+
+open scoped Finset Pointwise in
 /-- **Pigeonhole principle for differences in finite dimension.** A finite set `A` in a closed ball
 of radius `R` of a finite-dimensional real seminormed space has at most `(1 + 2 R / r) ^ dim E`
 times as many elements as there are elements of `A - A` of norm at most `2 r`, for `r > 0`. -/
@@ -393,11 +422,9 @@ theorem Finset.card_le_mul_card_filter_norm_le_of_subset_closedBall {E : Type*}
     [SeminormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E] [DecidableEq E]
     {A : Finset E} {x : E} {R r : ℝ≥0} (hr : r ≠ 0) (hA : (A : Set E) ⊆ closedBall x R) :
     (#A : ℝ) ≤ (1 + 2 * R / r) ^ finrank ℝ E * #{z ∈ A - A | ‖z‖ ≤ 2 * r} := by
-  obtain ⟨N, -, hN, hcard⟩ := TauCeti.exists_finset_isCover_of_subset_closedBall hr hA
-  calc (#A : ℝ) ≤ #{z ∈ A - A | ‖z‖ ≤ 2 * r} * #N :=
-        mod_cast hN.card_le_card_filter_norm_le_mul_card
-    _ ≤ #{z ∈ A - A | ‖z‖ ≤ 2 * r} * (1 + 2 * R / r) ^ finrank ℝ E := by gcongr
-    _ = _ := mul_comm _ _
+  simpa only [finrank_top] using
+    card_le_mul_card_filter_norm_le_of_subset_closedBall_of_subset_submodule (V := ⊤) hr hA
+      (fun _ _ ↦ Submodule.mem_top) Submodule.mem_top
 
 namespace Seminorm
 
