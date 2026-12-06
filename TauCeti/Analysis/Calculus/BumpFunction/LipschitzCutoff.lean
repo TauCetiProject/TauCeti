@@ -6,12 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import Mathlib.Analysis.Calculus.BumpFunction.Normed
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Calculus.Deriv.Slope
 import Mathlib.Analysis.Calculus.LocalExtr.Basic
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.InnerProductSpace.Calculus
@@ -23,7 +25,8 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 When `E` is nontrivial and `0 ≤ r < R`, a function equal to one on `closedBall x₀ r` and vanishing
 off `ball x₀ R` has Lipschitz constant at least `1 / (R - r)`, and the piecewise affine radial
 profile attains this bound but is not smooth. This file shows that every larger constant is
-attained by a smooth cutoff (`TauCeti.exists_contDiff_cutoff_closedBall_lipschitzWith`), so for
+attained by a smooth cutoff, which can moreover be taken radially nonincreasing
+(`TauCeti.exists_contDiff_cutoff_closedBall_lipschitzWith`), so for
 nontrivial `E` and `0 ≤ r < R` the bound `1 / (R - r)` is the infimum of the Lipschitz constants of
 smooth cutoffs. For `r < 0` the closed ball is empty, the zero function is a cutoff, and no positive
 lower bound holds; the existence statement is still true there. For shells of width `h` this gives
@@ -62,15 +65,18 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
 /-- **Smooth radial cutoffs with almost optimal Lipschitz constant.** For radii `r < R` and
 every constant `K > 1 / (R - r)`, there is a smooth `ψ` with values in `[0, 1]`, equal to one on
-`closedBall x₀ r`, vanishing off `ball x₀ R`, and `K`-Lipschitz. When `0 ≤ r` and `E` is
-nontrivial, the bound `1 / (R - r)` is the optimal Lipschitz constant of such a function. For
-`r < 0` the closed ball is empty and the zero function is a cutoff. -/
+`closedBall x₀ r`, vanishing off `ball x₀ R`, `K`-Lipschitz, and radially nonincreasing: `ψ y ≤ ψ x`
+whenever `y` is at least as far from `x₀` as `x`. When `0 ≤ r` and `E` is nontrivial, the bound
+`1 / (R - r)` is the optimal Lipschitz constant of such a function. For `r < 0` the closed ball is
+empty and the zero function is a cutoff. -/
 theorem exists_contDiff_cutoff_closedBall_lipschitzWith (x₀ : E) {r R : ℝ}
     (hrR : r < R) {K : ℝ≥0} (hK : (R - r)⁻¹ < K) :
     ∃ ψ : E → ℝ, ContDiff ℝ ∞ ψ ∧ range ψ ⊆ Icc 0 1 ∧ EqOn ψ 1 (closedBall x₀ r) ∧
-      support ψ ⊆ ball x₀ R ∧ LipschitzWith K ψ := by
+      support ψ ⊆ ball x₀ R ∧ LipschitzWith K ψ ∧
+      ∀ x y, ‖x - x₀‖ ≤ ‖y - x₀‖ → ψ y ≤ ψ x := by
   rcases lt_or_ge r 0 with hr | hr
-  · refine ⟨0, contDiff_const, ?_, ?_, ?_, (LipschitzWith.const' 0).weaken zero_le⟩
+  · refine ⟨0, contDiff_const, ?_, ?_, ?_, (LipschitzWith.const' 0).weaken zero_le,
+      fun _ _ _ ↦ le_rfl⟩
     · rintro _ ⟨x, rfl⟩
       exact ⟨le_rfl, zero_le_one⟩
     · simp [closedBall_eq_empty.2 hr]
@@ -120,7 +126,8 @@ theorem exists_contDiff_cutoff_closedBall_lipschitzWith (x₀ : E) {r R : ℝ}
   have hGlip : LipschitzWith K G := lipschitzWith_of_nnNorm_deriv_le hGd fun s => by
     rw [hGderiv, ← NNReal.coe_le_coe, coe_nnNorm, Real.norm_of_nonneg (f.nonneg_normed s)]
     exact hρ_le s
-  refine ⟨fun x => 1 - G ‖x - x₀‖, ?_, ?_, ?_, ?_, ?_⟩
+  refine ⟨fun x => 1 - G ‖x - x₀‖, ?_, ?_, ?_, ?_, ?_,
+    fun x y hxy => sub_le_sub_left (hGmono hxy) 1⟩
   · refine contDiff_iff_contDiffAt.2 fun x => ?_
     by_cases hx : x = x₀
     · -- Near the centre the cutoff is constant.
@@ -158,9 +165,12 @@ theorem exists_contDiff_cutoff_closedBall_lipschitzWith_mul_inv (x₀ : E) {r h 
     (hh : 0 < h) {t : ℝ≥0} (ht : 1 < t) :
     ∃ ψ : E → ℝ, ContDiff ℝ ∞ ψ ∧ range ψ ⊆ Icc 0 1 ∧ EqOn ψ 1 (closedBall x₀ r) ∧
       support ψ ⊆ ball x₀ (r + h) ∧ LipschitzWith (t * h.toNNReal⁻¹) ψ := by
-  refine exists_contDiff_cutoff_closedBall_lipschitzWith x₀ (by linarith) ?_
-  rw [add_sub_cancel_left, NNReal.coe_mul, NNReal.coe_inv, Real.coe_toNNReal _ hh.le]
-  exact (lt_mul_iff_one_lt_left (inv_pos.2 hh)).2 (by exact_mod_cast ht)
+  obtain ⟨ψ, h₁, h₂, h₃, h₄, h₅, -⟩ :=
+    exists_contDiff_cutoff_closedBall_lipschitzWith x₀ (R := r + h) (by linarith)
+      (K := t * h.toNNReal⁻¹) (by
+        rw [add_sub_cancel_left, NNReal.coe_mul, NNReal.coe_inv, Real.coe_toNNReal _ hh.le]
+        exact (lt_mul_iff_one_lt_left (inv_pos.2 hh)).2 (by exact_mod_cast ht))
+  exact ⟨ψ, h₁, h₂, h₃, h₄, h₅⟩
 
 /-- **Cutoffs along a linear map with derivative `O(1 / r)`.** For a continuous linear map
 `e : F →L[ℝ] E` and `r > 0`, there is a smooth `χ : F → ℝ` with values in `[0, 1]`, equal to one
@@ -242,5 +252,41 @@ theorem enorm_fderiv_mul_indicator_le_indicator {F : Type*} [NormedAddCommGroup 
       ENNReal.ofReal_coe_nnreal
   simp [notMem_support.1 fun h => hyA (support_fderiv_subset_ball_sdiff_ball hψ01 hψ1 hψR h),
     eNorm_eq_nnNorm]
+
+/-- **Smooth even cutoffs on the line with sharp slope.** For `a < b` and every constant
+`K > 1 / (b - a)`, there is a smooth compactly supported `φ : ℝ → ℝ` with values in `[0, 1]`, equal
+to one where `|t| ≤ a`, vanishing where `b ≤ |t|`, nonincreasing on `[0, ∞)` and with
+`|φ'| ≤ K`, whose derivative vanishes unless `a < |t| < b`. This is
+`TauCeti.exists_contDiff_cutoff_closedBall_lipschitzWith` on `ℝ`, read through the derivative: it
+is the radial profile used to pass from integrals against `φ(‖x‖²)` to integrals over balls. -/
+theorem exists_contDiff_cutoff_abs_deriv_le {a b : ℝ} (hab : a < b) {K : ℝ≥0}
+    (hK : (b - a)⁻¹ < K) :
+    ∃ φ : ℝ → ℝ, ContDiff ℝ ∞ φ ∧ HasCompactSupport φ ∧ range φ ⊆ Icc 0 1 ∧
+      (∀ t, |t| ≤ a → φ t = 1) ∧ (∀ t, b ≤ |t| → φ t = 0) ∧ (∀ t, 0 ≤ t → deriv φ t ≤ 0) ∧
+      (∀ t, |deriv φ t| ≤ K) ∧ ∀ t, deriv φ t ≠ 0 → a < |t| ∧ |t| < b := by
+  obtain ⟨φ, hφs, hφ01, hφ1, hφsupp, hφK, hφmono⟩ :=
+    exists_contDiff_cutoff_closedBall_lipschitzWith (0 : ℝ) hab hK
+  have hφ0 (t : ℝ) : 0 ≤ φ t := (hφ01 ⟨t, rfl⟩).1
+  have hφle (t : ℝ) : φ t ≤ 1 := (hφ01 ⟨t, rfl⟩).2
+  have hone {t : ℝ} (ht : |t| ≤ a) : φ t = 1 := hφ1 (by simpa using ht)
+  have hzero {t : ℝ} (ht : b ≤ |t|) : φ t = 0 :=
+    notMem_support.1 fun h ↦ (not_lt.2 ht) (by simpa using hφsupp h)
+  have hφd : Differentiable ℝ φ := hφs.differentiable (by simp)
+  refine ⟨φ, hφs, HasCompactSupport.intro (isCompact_closedBall (0 : ℝ) b) fun t ht ↦ hzero ?_,
+    hφ01, fun t ↦ hone, fun t ↦ hzero, fun t ht ↦ ?_, fun t ↦ norm_deriv_le_of_lipschitz hφK,
+    fun t ht ↦ ⟨not_le.1 fun h ↦ ht ?_, not_le.1 fun h ↦ ht ?_⟩⟩
+  · simp only [mem_closedBall, dist_zero_right, Real.norm_eq_abs, not_le] at ht
+    exact ht.le
+  · -- On `[t, ∞)` the cutoff is nonincreasing, so its right derivative at `t` is nonpositive.
+    have hanti : AntitoneOn φ (Ici t) := fun u hu v hv huv ↦
+      hφmono u v (by simp [abs_of_nonneg (ht.trans hu), abs_of_nonneg (ht.trans hv), huv])
+    rw [← (hφd t).derivWithin (uniqueDiffWithinAt_Ici t)]
+    exact hanti.derivWithin_nonpos
+  · -- The slope vanishes where `φ` attains its maximum `1`.
+    exact IsLocalMax.deriv_eq_zero (Filter.Eventually.of_forall fun u ↦ by
+      rw [hone h]; exact hφle u)
+  · -- The slope vanishes where `φ` attains its minimum `0`.
+    exact IsLocalMin.deriv_eq_zero (Filter.Eventually.of_forall fun u ↦ by
+      rw [hzero h]; exact hφ0 u)
 
 end TauCeti
