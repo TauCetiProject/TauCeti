@@ -66,6 +66,8 @@ image of the adjoint of a map `Sⁿ → Sⁿ` of degree one. The comparison is m
   cycle, every cycle of the DG Morse complex of the sphere with coefficients in the chains on its
   Moore loops whose coefficient of the south pole has augmentation zero is a boundary (the
   vanishing half of the homology of a point).
+* `TauCeti.IsAdaptedPseudoGradient.loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight`: the
+  entries of the Barraud–Cornea cocycle ending at the south pole have augmentation zero.
 * `TauCeti.IsAdaptedPseudoGradient.isZero_dgMorseComplex_loopChain_homology_sphereHeight`,
   `TauCeti.IsAdaptedPseudoGradient.dgMorseComplexLoopChainHomologyZeroEquivSphereHeight`: under the
   same hypothesis, the DG Morse homology of the sphere with coefficients in the chains on its Moore
@@ -201,7 +203,7 @@ local notation "𝓛" => DGRightModuleCat.of (IsDGAlgebra.isDGRightModule
 /-- The augmentation kills every entry of the Barraud–Cornea cocycle of the height function ending
 at the south pole: the entry from the north pole is a chain of the loops of positive dimension,
 and the diagonal entry vanishes. -/
-private theorem loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight
+theorem loopChainAugmentation_barraudCorneaCocycle_m_sphereHeight
     (x : criticalPoints (𝓡 (m + 2)) (sphereHeight v)) :
     loopChainAugmentation _ (spherePolePoint h) k
       ((hX.barraudCorneaCocycle (isMorse_sphereHeight v) hdense hθ hc S).m x q) = 0 := by
