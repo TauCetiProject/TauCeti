@@ -344,7 +344,7 @@ theorem UniformlyEllipticOn.eLpNorm_gradient_two_le_of_forall_energyFormH1_trans
   -- The adjoint equation against test functions is `-div (-g)`.
   have hE := h.transpose.eLpNorm_gradient_two_le_of_mem_w1p0Submodule
     (continuous_id.matrix_transpose.comp_aestronglyMeasurable ha) v.property
-    (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_of_source_eq_zero hv) hg.neg
+    (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_eq_neg_integral hv) hg.neg
   rwa [eLpNorm_neg, div_eq_mul_inv, mul_comm] at hE
 
 /-- **Weakly harmonic Sobolev functions are harmonic.** If `w ∈ H¹(Ω)` solves `Δw = 0` weakly,

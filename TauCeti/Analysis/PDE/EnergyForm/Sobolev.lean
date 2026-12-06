@@ -622,7 +622,7 @@ open scoped Gradient in
 /-- The case `f = 0` of `TauCeti.PDE.energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0`: an equation
 `B(u, φ) = -∫_Ω ⟨F, ∇φ⟩` tested against `H¹₀(Ω)` holds for test functions in the form
 `B(u, φ) = ∫_Ω ⟨-F, ∇φ⟩`. -/
-theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_of_source_eq_zero
+theorem energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_eq_neg_integral
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {c : EuclideanSpace ℝ ι → ℝ} {F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     {u : W1p mu Omega 2}

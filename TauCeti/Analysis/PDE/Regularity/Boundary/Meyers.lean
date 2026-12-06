@@ -488,7 +488,7 @@ theorem exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose 
       obtain ⟨C, hC⟩ := hreg hq2
       refine ⟨C, fun v g _ hgq hv => ?_⟩
       simpa only [eLpNorm_neg] using hC v (-g) v.property
-        (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_of_source_eq_zero hv) hgq.neg
+        (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_eq_neg_integral hv) hgq.neg
   exact ⟨C, fun u F hu =>
     eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose h ha hfin hC hu⟩
 
