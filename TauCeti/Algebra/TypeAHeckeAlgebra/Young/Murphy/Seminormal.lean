@@ -27,10 +27,9 @@ two `H_n(q)`-modules of dimension `f^p` attached to `p`:
 This file proves that they are isomorphic, for every `p`
 (`TauCeti.TypeAHeckeAlgebra.exists_linearEquiv_cellModule_murphyCellularBasis_seminormal`). In
 matrix form, the cell representation of `S^p` in its tableau basis is conjugate to the seminormal
-matrices (`TauCeti.TypeAHeckeAlgebra.exists_isUnit_mul_cellRep_murphyCellularBasis_eq`). So
-the identification `H_n(q) ≅ ∏_p End_K(V^p)` of the seminormal form is realized on the Specht
-modules `S^p`, and everything known about `V^p`, such as its branching to `H_(n-1)(q)` and its
-Jucys–Murphy eigenvalues, holds for `S^p`.
+matrices (`TauCeti.TypeAHeckeAlgebra.exists_isUnit_mul_cellRep_murphyCellularBasis_eq`). This
+file does not itself state the Wedderburn decomposition, branching or Jucys–Murphy eigenvalues for
+`S^p`; the corresponding results for `V^p` can be transported to `S^p` along this isomorphism.
 
 The argument compares the two classifications of the simple modules. Both families consist of
 simple modules, and every simple module is isomorphic to exactly one `S^μ`, so `V^p ≅ S^(σ p)` for
