@@ -114,31 +114,3 @@ noncomputable def natSuccWeightEquiv (w : ℕ) :
 
 
 end TauCeti
-
-/-- A successor-weight-one exponent on a family of creation modes has one zero-mode factor. -/
-theorem Finsupp.exists_eq_single_of_weight_sigma_succ_eq_one {ι : Type*}
-    {d : (Σ _ : ℕ, ι) →₀ ℕ}
-    (hd : Finsupp.weight (fun i : Σ _ : ℕ, ι ↦ i.1 + 1) d = 1) :
-    ∃ i : ι, d = Finsupp.single ⟨0, i⟩ 1 := by
-  classical
-  let : Finsupp.NonTorsionWeight ℕ (fun i : Σ _ : ℕ, ι ↦ i.1 + 1) :=
-    Finsupp.nonTorsionWeight_of ℕ _ (by simp)
-  have hne : d ≠ 0 := by intro h; simp [h] at hd
-  obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp hne
-  have hw : i.1 + 1 ≤ 1 :=
-    (Finsupp.le_weight_of_ne_zero' (fun q : Σ _ : ℕ, ι ↦ q.1 + 1) hi).trans_eq hd
-  have h0 : i.1 = 0 := Nat.eq_zero_of_le_zero (Nat.le_of_succ_le_succ hw)
-  have hs := Finsupp.weight_sub_single_add (w := fun i : Σ _ : ℕ, ι ↦ i.1 + 1) hi
-  have hz : Finsupp.weight (fun i : Σ _ : ℕ, ι ↦ i.1 + 1)
-      (d - Finsupp.single i 1) = 0 := by
-    rw [hd, show i.1 + 1 = 1 by simp only [h0]] at hs
-    omega
-  have hsub := (Finsupp.weight_eq_zero_iff_eq_zero
-    (fun i : Σ _ : ℕ, ι ↦ i.1 + 1)).mp hz
-  rcases i with ⟨n, i⟩
-  dsimp at h0
-  subst n
-  refine ⟨i, ?_⟩
-  have he := Finsupp.sub_add_single_one_cancel hi
-  rw [hsub, zero_add] at he
-  exact he.symm

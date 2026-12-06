@@ -10,6 +10,7 @@ public import TauCeti.Data.Finsupp.Weight
 public import TauCeti.Data.Finsupp.Weight.NatSucc
 public import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
+import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous.Derivation
 
 /-!
 # Creation-weight pieces of the Heisenberg Fock space
@@ -17,8 +18,8 @@ import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 For a basis b of the Heisenberg module H, the creation generator at index n
 has weight n + 1. These weights differ from ordinary symmetric-algebra degree.
 The canonical polynomial coordinates give an internal graded algebra on the
-existing Fock carrier. Each weight piece is finite when the basis index type
-is finite; neither nondegeneracy nor a bilinear form is required.
+existing Fock carrier. Each weight piece is finitely generated as an R-module when
+the basis index type is finite; neither nondegeneracy nor a bilinear form is required.
 The public image formula and linear equivalence expose the transport to
 weighted homogeneous polynomials without unfolding the weight-piece definition.
 
@@ -111,7 +112,7 @@ instance (b : Module.Basis ι R H) : SetLike.GradedMonoid (weightPiece b) := by
     (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ => b)).symm
 
 /-- The generator of the basis vector at creation index n has weight n + 1. -/
-theorem ι_single_basis_mem_weightPiece (b : Module.Basis ι R H) (n : ℕ) (i : ι) :
+private theorem ι_single_basis_mem_weightPiece (b : Module.Basis ι R H) (n : ℕ) (i : ι) :
     SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single n (b i)) ∈ weightPiece b (n + 1) := by
   rw [mem_weightPiece]
   have he :
@@ -232,7 +233,8 @@ theorem weightPiece_zero_eq_span (b : Module.Basis ι R H) :
       (SetLike.one_mem_graded (weightPiece b)) hp
 
 /-- A creation generator associated to any state of H has its creation weight. -/
-theorem ι_single_mem_weightPiece (b : Module.Basis ι R H) (j : ℕ) (h : H) :
+theorem _root_.Module.Basis.heisenberg_ι_single_mem_weightPiece
+    (b : Module.Basis ι R H) (j : ℕ) (h : H) :
     SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single j h) ∈ weightPiece b (j + 1) := by
   have hr : LinearMap.range (SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle j) ≤
       weightPiece b (j + 1) := by
@@ -244,26 +246,15 @@ theorem ι_single_mem_weightPiece (b : Module.Basis ι R H) (j : ℕ) (h : H) :
   exact hr ⟨h, rfl⟩
 
 /-- Inverse polynomial coordinates send a variable to its Fock creation generator. -/
-@[simp] theorem coordinates_symm_X (b : Module.Basis ι R H) (i : Σ _ : ℕ, ι) :
+@[simp] theorem _root_.Module.Basis.heisenberg_coordinates_symm_X
+    (b : Module.Basis ι R H) (i : Σ _ : ℕ, ι) :
     (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).symm
       (MvPolynomial.X i) = SymmetricAlgebra.ι R (ℕ →₀ H) (Finsupp.single i.1 (b i.2)) := by
   simpa only [Finsupp.coe_basis] using
     SymmetricAlgebra.equivMvPolynomial_symm_X (Finsupp.basis fun _ : ℕ ↦ b) i
 
-/-- Every Fock state is the finite sum of its coordinate monomials. -/
-theorem eq_sum_coordinates_monomial (b : Module.Basis ι R H)
-    (p : HeisenbergFockSpace R H) :
-    p = ∑ d ∈ (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) p).support,
-      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).symm
-        (MvPolynomial.monomial d
-          ((SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) p).coeff d)) := by
-  let E := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)
-  calc
-    p = E.symm (E p) := (E.symm_apply_apply p).symm
-    _ = _ := by conv_lhs => rw [(E p).as_sum]; rw [map_sum]
-
 /-- The full weight-one space consists exactly of the states h(-1)|0⟩, for arbitrary h. -/
-theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
+theorem _root_.Module.Basis.heisenberg_weightPiece_one_eq_range (b : Module.Basis ι R H) :
     weightPiece b 1 = LinearMap.range (SymmetricAlgebra.ι R (ℕ →₀ H) ∘ₗ Finsupp.lsingle 0) := by
   classical
   let E := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)
@@ -272,22 +263,133 @@ theorem weightPiece_one_eq_range (b : Module.Basis ι R H) :
   apply le_antisymm
   · intro p hp
     have hp' := (mem_weightPiece b).mp hp
-    rw [eq_sum_coordinates_monomial b p]
-    apply Submodule.sum_mem
-    intro d hd
-    obtain ⟨i, hi⟩ := Finsupp.exists_eq_single_of_weight_sigma_succ_eq_one
-      (hp' (MvPolynomial.mem_support_iff.mp hd))
-    rw [hi, ← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one, map_mul]
-    rw [coordinates_symm_X b ⟨0, i⟩]
-    refine ⟨(E p).coeff d • b i, ?_⟩
-    simp only [← hi]
-    have hC : E.symm (MvPolynomial.C ((E p).coeff d)) =
-        ((E p).coeff d) • (1 : HeisenbergFockSpace R H) := by
-      rw [← mul_one (MvPolynomial.C ((E p).coeff d)),
-        ← MvPolynomial.smul_eq_C_mul, map_smul, map_one]
-    rw [hC, smul_mul_assoc, one_mul]
-    exact map_smul f ((E p).coeff d) (b i)
+    have hm : E.symm (E p) ∈ LinearMap.range f := by
+      induction hp' using MvPolynomial.IsWeightedHomogeneous.induction_on with
+      | zero => simp
+      | add x y _ _ hx hy =>
+        simpa only [map_add] using Submodule.add_mem (LinearMap.range f) hx hy
+      | monomial d c hd =>
+        obtain ⟨i, hwi, hi⟩ :=
+          (Finsupp.weight_eq_one_iff_of_pos (fun i : Σ _ : ℕ, ι ↦ i.1 + 1)
+            (fun i ↦ Nat.succ_pos i.1)).mp hd
+        have h0 : i.1 = 0 := by omega
+        rcases i with ⟨n, i⟩
+        dsimp at h0
+        subst n
+        rw [hi, ← MvPolynomial.C_mul_X_pow_eq_monomial, pow_one, map_mul,
+          Module.Basis.heisenberg_coordinates_symm_X b ⟨0, i⟩]
+        refine ⟨c • b i, ?_⟩
+        have hC : E.symm (MvPolynomial.C c) = algebraMap R (HeisenbergFockSpace R H) c :=
+          E.symm.commutes c
+        rw [hC, Algebra.algebraMap_eq_smul_one, smul_mul_assoc, one_mul]
+        exact map_smul f c (b i)
+    simpa only [E.symm_apply_apply] using hm
   · rintro _ ⟨h, rfl⟩
-    exact ι_single_mem_weightPiece b 0 h
+    exact Module.Basis.heisenberg_ι_single_mem_weightPiece b 0 h
+
+/-- A linear map on the current module preserves creation-weight pieces of Fock space. -/
+theorem _root_.Module.Basis.heisenberg_map_mem_weightPiece {H' κ : Type*}
+    [AddCommGroup H'] [Module R H'] (b : Module.Basis ι R H) (b' : Module.Basis κ R H')
+    (f : H →ₗ[R] H') {w : ℕ} {p : HeisenbergFockSpace R H} (hp : p ∈ weightPiece b w) :
+    SymmetricAlgebra.map R (Finsupp.mapRange.linearMap f) p ∈ weightPiece b' w := by
+  let E := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)
+  let Φ := (SymmetricAlgebra.map R (Finsupp.mapRange.linearMap f)).comp E.symm.toAlgHom
+  have hvars (i : Σ _ : ℕ, ι) : Φ (MvPolynomial.X i) ∈ weightPiece b' (i.1 + 1) := by
+    simpa only [Φ, E, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+      Module.Basis.heisenberg_coordinates_symm_X, SymmetricAlgebra.map_ι,
+      Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single] using
+      Module.Basis.heisenberg_ι_single_mem_weightPiece b' i.1 (f (b i.2))
+  have h := ((mem_weightPiece b).mp hp).aeval_mem (𝒜 := weightPiece b') hvars
+  rw [MvPolynomial.aeval_unique Φ] at h
+  simpa only [Φ, E, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom,
+    AlgEquiv.symm_apply_apply] using h
+
+/-- Creation-weight grading is independent of the chosen basis of the current module. -/
+theorem _root_.Module.Basis.heisenberg_weightPiece_eq {κ : Type*}
+    (b : Module.Basis ι R H) (b' : Module.Basis κ R H) (w : ℕ) :
+    weightPiece b w = weightPiece b' w := by
+  apply le_antisymm
+  · intro p hp
+    simpa using b.heisenberg_map_mem_weightPiece b' (LinearMap.id : H →ₗ[R] H) hp
+  · intro p hp
+    simpa using b'.heisenberg_map_mem_weightPiece b (LinearMap.id : H →ₗ[R] H) hp
+
+/-- The signed creation-weight piece on the canonical Fock space. -/
+def _root_.Module.Basis.heisenbergSignedWeightPiece (b : Module.Basis ι R H) (q : ℤ) :
+    Submodule R (HeisenbergFockSpace R H) :=
+  (MvPolynomial.weightedHomogeneousSubmodule R (fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) q).comap
+    (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).toLinearMap
+
+/-- Signed Fock weight is weighted homogeneity in polynomial coordinates. -/
+theorem _root_.Module.Basis.mem_heisenbergSignedWeightPiece
+    (b : Module.Basis ι R H) {p : HeisenbergFockSpace R H} {q : ℤ} :
+    p ∈ b.heisenbergSignedWeightPiece q ↔
+      (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b) p).IsWeightedHomogeneous
+        (fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) q := by
+  rw [Module.Basis.heisenbergSignedWeightPiece, Submodule.mem_comap,
+    MvPolynomial.mem_weightedHomogeneousSubmodule]
+  rfl
+
+/-- Nonnegative signed pieces coincide with the natural creation-weight pieces. -/
+theorem _root_.Module.Basis.heisenbergSignedWeightPiece_natCast
+    (b : Module.Basis ι R H) (q : ℕ) : b.heisenbergSignedWeightPiece q = weightPiece b q := by
+  have hw (d : (Σ _ : ℕ, ι) →₀ ℕ) :
+      Finsupp.weight (fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) d =
+        (Finsupp.weight (fun i : Σ _ : ℕ, ι ↦ i.1 + 1) d : ℤ) := by
+    simpa [Function.comp_def] using
+      Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) (fun i : Σ _ : ℕ, ι ↦ i.1 + 1) d
+  ext p
+  rw [Module.Basis.mem_heisenbergSignedWeightPiece, mem_weightPiece]
+  constructor
+  · intro hp d hd
+    have h := hp hd
+    rw [hw] at h
+    exact_mod_cast h
+  · intro hp d hd
+    rw [hw, hp hd]
+
+/-- Negative signed creation-weight pieces vanish. -/
+theorem _root_.Module.Basis.heisenbergSignedWeightPiece_neg
+    (b : Module.Basis ι R H) {q : ℤ} (hq : q < 0) : b.heisenbergSignedWeightPiece q = ⊥ := by
+  rw [Module.Basis.heisenbergSignedWeightPiece,
+    MvPolynomial.weightedHomogeneousSubmodule_eq_bot_of_neg
+    (fun i ↦ by omega) hq, Submodule.comap_bot]
+  exact LinearMap.ker_eq_bot_of_injective
+    (SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)).injective
+
+/-- The annihilation mode at index j lowers signed creation weight by j + 1. -/
+theorem _root_.Module.Basis.heisenberg_annihilation_mem_signedWeightPiece
+    (b : Module.Basis ι R H) (B : LinearMap.BilinForm R H)
+    (j : ℕ) (h : H) {p : HeisenbergFockSpace R H} {q : ℤ}
+    (hp : p ∈ b.heisenbergSignedWeightPiece q) :
+    annihilation B j h p ∈ b.heisenbergSignedWeightPiece (q - j - 1) := by
+  let E := SymmetricAlgebra.equivMvPolynomial (Finsupp.basis fun _ : ℕ ↦ b)
+  let D : Derivation R (MvPolynomial (Σ _ : ℕ, ι) R) (MvPolynomial (Σ _ : ℕ, ι) R) :=
+    { toLinearMap := E.toLinearMap ∘ₗ (annihilation B j h).toLinearMap ∘ₗ E.symm.toLinearMap
+      map_one_eq_zero' := by simp
+      leibniz' x y := by
+        simp [LinearMap.comp_apply, Derivation.leibniz, smul_eq_mul] }
+  have hDapply (x : MvPolynomial (Σ _ : ℕ, ι) R) :
+      D x = E (annihilation B j h (E.symm x)) := rfl
+  have hD (i : Σ _ : ℕ, ι) :
+      (D (MvPolynomial.X i)).IsWeightedHomogeneous
+        (fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) ((i.1 : ℤ) + 1 + (-(j : ℤ) - 1)) := by
+    have he : D (MvPolynomial.X i) =
+        MvPolynomial.C (((j : R) + 1) * B h ((Finsupp.single i.1 (b i.2)) j)) := by
+      rw [hDapply, Module.Basis.heisenberg_coordinates_symm_X b i]
+      rw [annihilation_ι, E.commutes, Algebra.algebraMap_eq_smul_one,
+        MvPolynomial.smul_eq_C_mul, mul_one]
+    rw [he]
+    by_cases hij : i.1 = j
+    · subst j
+      convert MvPolynomial.isWeightedHomogeneous_C
+        (w := fun i : Σ _ : ℕ, ι ↦ (i.1 : ℤ) + 1) _ using 1
+      ring
+    · simp only [Finsupp.single_apply, ite_eq_right hij, map_zero, mul_zero]
+      exact MvPolynomial.isWeightedHomogeneous_zero _ _ _
+  have hc := (b.mem_heisenbergSignedWeightPiece).mp hp
+  have hd := hc.derivation (-(j : ℤ) - 1) D hD
+  apply (b.mem_heisenbergSignedWeightPiece).mpr
+  simpa only [hDapply, E, AlgEquiv.symm_apply_apply, sub_eq_add_neg, add_assoc] using hd
 
 end TauCeti.HeisenbergFockSpace
