@@ -17,7 +17,9 @@ Let `F` be an object of an abelian category.
   precomposition with `α` is bijective on `Extⁿ(-, F)` for every `n`. Such morphisms compose and
   satisfy two out of three, and the first map of a short exact sequence is an equivalence for `F`
   exactly when `Ext*(-, F)` vanishes on the third term
-  (`CategoryTheory.isExtEquivFor_iff_of_shortExact`).
+  (`CategoryTheory.isExtEquivFor_iff_of_shortExact`), and dually the second map is an equivalence
+  for `F` exactly when `Ext*(-, F)` vanishes on the first term
+  (`CategoryTheory.isExtEquivFor_g_iff_of_shortExact`).
 * The objects on which `Ext*(-, F)` vanishes form a closed class
   (`CategoryTheory.isClosedClass_forall_subsingleton_ext`, for
   `CategoryTheory.ObjectProperty.IsClosedClass`).
@@ -110,16 +112,39 @@ lemma isExtEquivFor_iff_of_shortExact (hS : S.ShortExact) :
     IsExtEquivFor F S.f ↔ ∀ n, Subsingleton (Ext.{t} S.X₃ F n) :=
   ⟨subsingleton_ext_of_isExtEquivFor hS, isExtEquivFor_of_shortExact hS⟩
 
+/-- If `Ext*(S.X₁, F)` vanishes, the second map of the short exact sequence `S` is an equivalence
+for `F`, by the long exact sequence in the first variable. -/
+private lemma isExtEquivFor_g_of_shortExact (hS : S.ShortExact)
+    (h₁ : ∀ n, Subsingleton (Ext.{t} S.X₁ F n)) : IsExtEquivFor F S.g := fun n ↦
+  ⟨hS.precomp_mk₀_g_injective F fun m _ _ ↦ ⟨0, @Subsingleton.elim _ (h₁ m) _ _⟩,
+    fun x ↦ Ext.contravariant_sequence_exact₂ hS F x (@Subsingleton.elim _ (h₁ n) _ _)⟩
+
+/-- If the second map of the short exact sequence `S` is an equivalence for `F`, then
+`Ext*(S.X₁, F)` vanishes, by the long exact sequence in the first variable. -/
+private lemma subsingleton_ext_of_isExtEquivFor_g (hS : S.ShortExact) (h : IsExtEquivFor F S.g)
+    (n : ℕ) : Subsingleton (Ext.{t} S.X₁ F n) :=
+  subsingleton_of_forall_eq 0 fun x ↦ by
+    have hδ : (Ext.precomp hS.extClass F (add_comm 1 n)) x = 0 :=
+      (h (n + 1)).1 (by
+        rw [map_zero]
+        exact (TauCeti.exact_precomp₃ hS F n (n + 1) (add_comm 1 n) _).2 ⟨x, rfl⟩)
+    obtain ⟨y, rfl⟩ := Ext.contravariant_sequence_exact₁ hS F x (add_comm 1 n) hδ
+    obtain ⟨z, rfl⟩ := (h n).2 y
+    simp [Ext.mk₀_comp_mk₀_assoc, S.zero]
+
+/-- The second map of a short exact sequence `0 ⟶ X₁ ⟶ X₂ ⟶ X₃ ⟶ 0` is an equivalence for `F`
+exactly when `Extⁿ(X₁, F)` vanishes for every `n`. -/
+lemma isExtEquivFor_g_iff_of_shortExact (hS : S.ShortExact) :
+    IsExtEquivFor F S.g ↔ ∀ n, Subsingleton (Ext.{t} S.X₁ F n) :=
+  ⟨subsingleton_ext_of_isExtEquivFor_g hS, isExtEquivFor_g_of_shortExact hS⟩
+
 /-- The objects `X` with `Extⁿ(X, F) = 0` for every `n` form a closed class. -/
 instance isClosedClass_forall_subsingleton_ext :
     ObjectProperty.IsClosedClass fun X : 𝒜 ↦ ∀ n, Subsingleton (Ext.{t} X F n) where
   prop_of_isZero hX n := TauCeti.subsingleton_ext_of_isZero_left hX F n
-  prop_X₂_iff_prop_X₃ {S} hS h₁ := by
-    -- The long exact sequence makes `Extⁿ(S.X₃, F) ⟶ Extⁿ(S.X₂, F)` bijective.
-    have hb (n : ℕ) : Function.Bijective ((Ext.mk₀ S.g).precomp F (zero_add n)) :=
-      ⟨hS.precomp_mk₀_g_injective F fun m _ y ↦ ⟨0, @Subsingleton.elim _ (h₁ m) _ _⟩,
-        fun x ↦ Ext.contravariant_sequence_exact₂ hS F x (@Subsingleton.elim _ (h₁ n) _ _)⟩
-    exact forall_congr' fun n ↦ ⟨fun _ ↦ (hb n).1.subsingleton,
+  prop_X₂_iff_prop_X₃ hS h₁ :=
+    have hb := (isExtEquivFor_g_iff_of_shortExact (F := F) hS).2 h₁
+    forall_congr' fun n ↦ ⟨fun _ ↦ (hb n).1.subsingleton,
       fun _ ↦ (Equiv.ofBijective _ (hb n)).symm.subsingleton⟩
 
 end IsExtEquivFor

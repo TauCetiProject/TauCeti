@@ -62,6 +62,46 @@ theorem isoOfRangeEq_hom_ι (p : F' ⟶ F) [Mono p] {G : Subfunctor F} (h : rang
     (isoOfRangeEq p h).hom ≫ G.ι = p := by
   simp [isoOfRangeEq, homOfLe_ι, toRange_ι]
 
+/-- For `U' ≤ U`, the range of `Subfunctor.homOfLe h` is the preimage of `U'` under `U.ι`. -/
+lemma range_homOfLe {U' U : Subfunctor F} (h : U' ≤ U) :
+    range (homOfLe h) = U'.preimage U.ι := by
+  apply le_antisymm
+  · rw [← image_le_iff, ← range_comp, homOfLe_ι, range_ι]
+  · rintro c ⟨x, hx⟩ hx'
+    exact ⟨⟨x, hx'⟩, Subtype.ext rfl⟩
+
+/-- For a monomorphism `u : F' ⟶ F` and a subfunctor `U : Subfunctor F`, the restriction of
+`Subfunctor.toRange u : F' ≅ (range u).toFunctor` identifies `(U.preimage u).toFunctor` with
+`(range u ⊓ U).toFunctor`. -/
+noncomputable def preimageIsoRangeInf (u : F' ⟶ F) [Mono u] (U : Subfunctor F) :
+    (U.preimage u).toFunctor ≅ (range u ⊓ U).toFunctor :=
+  isoOfRangeEq ((U.preimage u).ι ≫ u) <| le_antisymm
+    (le_inf (range_comp_le _ _) (by rw [range_comp, range_ι, image_le_iff]))
+    fun _ _ ⟨⟨x, hx⟩, hU⟩ ↦ ⟨⟨x, by simpa [hx] using hU⟩, hx⟩
+
+@[reassoc (attr := simp)]
+lemma preimageIsoRangeInf_hom_ι (u : F' ⟶ F) [Mono u] (U : Subfunctor F) :
+    (preimageIsoRangeInf u U).hom ≫ (range u ⊓ U).ι = (U.preimage u).ι ≫ u :=
+  isoOfRangeEq_hom_ι _ _
+
+@[reassoc (attr := simp)]
+lemma preimageIsoRangeInf_hom_comp_left (u : F' ⟶ F) [Mono u] (U : Subfunctor F) :
+    (preimageIsoRangeInf u U).hom ≫ homOfLe (inf_le_left : range u ⊓ U ≤ range u) =
+      (U.preimage u).ι ≫ toRange u :=
+  (cancel_mono (range u).ι).mp <| by simp
+
+@[reassoc (attr := simp)]
+lemma preimageIsoRangeInf_hom_comp_right (u : F' ⟶ F) [Mono u] (U : Subfunctor F) :
+    (preimageIsoRangeInf u U).hom ≫ homOfLe (inf_le_right : range u ⊓ U ≤ U) =
+      U.fromPreimage u :=
+  (cancel_mono U.ι).mp <| by simp [fromPreimage_ι]
+
+/-- Preimage of subfunctors along `u : F' ⟶ F` is monotone. -/
+lemma preimage_mono {U₁ U₂ : Subfunctor F} (h : U₁ ≤ U₂) (u : F' ⟶ F) :
+    U₁.preimage u ≤ U₂.preimage u := fun c ↦ by
+  rw [preimage_obj, preimage_obj]
+  exact Set.preimage_mono (h c)
+
 end Range
 
 section Yoneda
