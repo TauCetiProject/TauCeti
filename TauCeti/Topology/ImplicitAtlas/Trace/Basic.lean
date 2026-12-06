@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.ImplicitAtlas.ObstructionComplex
-public import TauCeti.Topology.ImplicitAtlas.VirtualComplex
+public import TauCeti.Topology.ImplicitAtlas.VirtualComplex.Basic
 
 /-!
 # The global relative trace of an implicit atlas

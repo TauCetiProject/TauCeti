@@ -11,8 +11,11 @@ public import Mathlib.LinearAlgebra.Trace
 import Mathlib.Algebra.DirectSum.LinearMap
 import Mathlib.LinearAlgebra.Eigenspace.Minpoly
 import TauCeti.LinearAlgebra.Eigenspace.Decomposition
+import TauCeti.LinearAlgebra.Eigenspace.Involution
 import TauCeti.LinearAlgebra.Eigenspace.Separation
+import TauCeti.LinearAlgebra.FixedSubmodule
 import TauCeti.LinearAlgebra.Trace.Basic
+import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.LinearAlgebra.Vandermonde
 
 /-!
@@ -52,6 +55,8 @@ positive powers of `f`.
   `Module.End.trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_neg_one`
   is the same count on an invariant finite-dimensional subspace. This is the supertrace of the
   identity of a `ℤ/2`-graded space, its super dimension.
+* `Module.End.trace_eq_zero_of_involutive_of_finrank_eq_two`: an involution of a plane that is
+  not a scalar has trace `0`, in every characteristic.
 -/
 
 public section
@@ -217,5 +222,20 @@ theorem trace_restrict_eq_finrank_inf_eigenspace_one_sub_finrank_inf_eigenspace_
     rw [Submodule.inf_genEigenspace f p hfp]
     exact (Submodule.equivMapOfInjective _ p.injective_subtype _).finrank_eq
   rw [trace_eq_finrank_eigenspace_one_sub_finrank_eigenspace_neg_one h2 hinv, hdim, hdim]
+
+/-- **A two-dimensional involution that is not a scalar has trace `0`.** Its `1`-eigenspace is a
+line (`Module.End.finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two`), and
+`2 dim ker (1 - f) = dim V + tr f` for an involution `f`
+(`TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one`). This holds in every
+characteristic. -/
+theorem trace_eq_zero_of_involutive_of_finrank_eq_two {f : End K V} (hf : Function.Involutive f)
+    (hV : finrank K V = 2) (hc : ∀ c : K, f ≠ c • 1) : trace K V f = 0 := by
+  have := Module.finite_of_finrank_eq_succ hV
+  have htr := TauCeti.LinearMap.two_mul_finrank_ker_one_sub_of_sq_eq_one (σ := f) <|
+    LinearMap.ext fun v ↦ by rw [sq, mul_apply_eq_comp, hf, one_apply_eq_self]
+  rw [ker_one_sub_eq_eigenspace_one,
+    finrank_eigenspace_eq_one_of_involutive_of_finrank_eq_two hf hV hc (one_mul 1), hV] at htr
+  push_cast at htr
+  linear_combination -htr
 
 end Module.End

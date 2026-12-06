@@ -308,13 +308,9 @@ private theorem constLeftInverse_fiberwiseCellComparison [LocallyCompactSpace P]
           (continuousOn_symm_const φ hdisc))
         (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _) z) = z := by
   refine fiberwiseCellAttachment_induction _ (fun x ↦ ?_) (fun i x ↦ ?_) z
-  · rw [fiberwiseCellComparison_fiberwiseCellAttachmentIncl, constLeftInverse_apply]
-    have hx : (x.2 : {x : M | f x ≤ c + ε}) =
-        morseCellComparison φ k hk hε hdisc hf (morseCellAttachmentIncl φ k hk hε hdisc hf
-          ⟨x.2.val.val, x.2.property⟩) :=
-      Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl φ k hk hdisc hf hε
-        ⟨x.2.val.val, x.2.property⟩).symm
-    rw [hx, hg, morseCellAttachmentToConst_morseCellAttachmentIncl]
+  · rw [fiberwiseCellComparison_fiberwiseCellAttachmentIncl, constLeftInverse_apply,
+      apply_eq_morseCellAttachmentIncl_of_leftInverse hg x.2.val x.2.property,
+      morseCellAttachmentToConst_morseCellAttachmentIncl]
     exact congrArg _ (Prod.ext rfl (Subtype.ext (Subtype.ext
       (coe_coe_sublevelInclusionHomeomorph_apply f _ _))))
   · rw [fiberwiseCellComparison_fiberwiseCellAttachmentCell, constLeftInverse_apply]
@@ -458,11 +454,8 @@ theorem exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMa
     exists_morseCellAttachment_deformation hfs φ hφ k hk hε hballφ hfφ hcompact hcrit
   -- The band `f⁻¹[c - ε, c)` has no critical points, since those of `f⁻¹[c - ε, c + ε]` lie in the
   -- charts `φ i`, where they lie on the level `c`.
-  have hreg (x : M) (h₁ : c - ε ≤ f x) (h₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 := fun h0 ↦ by
-    obtain ⟨i, hi⟩ := mem_iUnion.1
-      (hcrit ⟨mem_criticalPoints_iff_mfderiv_eq_zero.2 h0, h₁, by linarith⟩)
-    exact (φ i).mfderiv_ne_zero_of_mem_source_of_ne_level (by simp) (hfφ i)
-      (hfs.mdifferentiableAt (by simp)) hi h₂.ne h0
+  have hreg (x : M) (h₁ : c - ε ≤ f x) (h₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 :=
+    mfderiv_ne_zero_of_apply_ne hfφ hcrit h₁ (by linarith) h₂.ne
   -- Milnor's comparison over `P` of the cells of the constant family `φ` with those of `ψ`: linear
   -- isometries `e i p` of the discs and homotopies `K i : χφ i ≃ χ i ∘ e i` of characteristic maps.
   obtain ⟨e, -, he, K, hK⟩ :=

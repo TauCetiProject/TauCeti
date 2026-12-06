@@ -10,7 +10,7 @@ public import Mathlib.Algebra.Ring.Aut
 public import Mathlib.Data.Nat.Prime.Defs
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.RingTheory.Ideal.Quotient.Operations
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.RepresentationTheory.Cyclic.Affine
 import Mathlib.Algebra.Field.ZMod
 import Mathlib.LinearAlgebra.LinearIndependent.Basic
