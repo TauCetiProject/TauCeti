@@ -313,9 +313,7 @@ theorem injective_iff_injective_schurComplement (hA : πf ∘L T ∘L inr R P E 
   rw [← ContinuousLinearEquiv.injective_coprod_prod_coprod_iff,
     coprod_prod_coprod_eq_prod_comp_comp_prodComm hA]
   simp only [coe_comp, ContinuousLinearEquiv.coe_coe]
-  refine ⟨fun h ↦ hΘ.comp (h.comp (ContinuousLinearEquiv.prodComm R E P).injective), fun h ↦ ?_⟩
-  simpa [Function.comp_def] using
-    (Function.Injective.of_comp h).comp (ContinuousLinearEquiv.prodComm R P E).injective
+  rw [hΘ.of_comp_iff, EquivLike.injective_comp]
 
 /-- A split operator `T : P × E →L[R] F` with invertible fast block `Π_f ∘ T ∘ inr = A`, split by
 a bijective `y ↦ (Π_f y, Π_s y)`, is surjective exactly when its Schur complement `D - C A⁻¹ B`
@@ -327,10 +325,7 @@ theorem surjective_iff_surjective_schurComplement (hA : πf ∘L T ∘L inr R P 
   rw [← ContinuousLinearEquiv.surjective_coprod_prod_coprod_iff,
     coprod_prod_coprod_eq_prod_comp_comp_prodComm hA]
   simp only [coe_comp, ContinuousLinearEquiv.coe_coe]
-  refine ⟨fun h ↦ hΘ.2.comp (h.comp (ContinuousLinearEquiv.prodComm R E P).surjective),
-    fun h y ↦ ?_⟩
-  obtain ⟨v, hv⟩ := h (πf.prod πs y)
-  exact ⟨_, hΘ.1 hv⟩
+  rw [Function.Surjective.of_comp_iff' hΘ, EquivLike.surjective_comp]
 
 end Split
 

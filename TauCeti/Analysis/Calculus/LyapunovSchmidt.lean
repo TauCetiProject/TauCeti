@@ -151,8 +151,7 @@ theorem HasFDerivAt.eq_neg_comp_of_eventually_apply_eq (hS : HasFDerivAt S S' (p
   have hAv : πf (S' (0, x' v)) = A (x' v) := by simpa using congr($hA (x' v))
   rw [hsplit, map_add, hAv] at hv
   have hx'v : x' v = -A.symm (πf (S' (v, 0))) := by
-    rw [← A.symm_apply_apply (x' v), eq_neg_iff_add_eq_zero, ← map_add, add_comm, hv,
-      map_zero]
+    simpa [eq_neg_iff_add_eq_zero, add_comm] using congr(A.symm $hv)
   rw [hx'v]
   simp
 
