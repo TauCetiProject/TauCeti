@@ -235,7 +235,8 @@ theorem embeddingCharacter_baseChange [NumberField K] [NumberField L]
   rw [coe_embeddingCharacter_apply, coe_embeddingCharacter_apply,
     ← Finset.prod_fiberwise Finset.univ fun τ : L →+* ℂ ↦ τ.comp (algebraMap K L)]
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
-  rw [Units.coe_map, Algebra.apply_norm_eq_prod_comp_algebraMap_eq σ, ← Finset.prod_zpow]
+  rw [Units.coe_map, Algebra.apply_norm_eq_finprod_comp_algebraMap_eq σ,
+    finprod_cond_eq_prod_of_cond_iff _ fun _ ↦ Finset.mem_filter_univ _ |>.symm, ← Finset.prod_zpow]
   refine Finset.prod_congr rfl fun τ hτ ↦ ?_
   rw [baseChange_apply, (Finset.mem_filter.mp hτ).2]
 

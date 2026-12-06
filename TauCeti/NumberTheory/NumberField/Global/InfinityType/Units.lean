@@ -11,6 +11,7 @@ public import TauCeti.NumberTheory.NumberField.Global.InfinityType.BaseChange
 
 import Mathlib.NumberTheory.NumberField.Units.DirichletTheorem
 import TauCeti.NumberTheory.NumberField.Embeddings
+import TauCeti.NumberTheory.NumberField.InfinitePlace.Trace
 
 /-!
 # Infinity types trivial on a finite-index group of units
@@ -56,9 +57,10 @@ The forward direction has three steps.
 * *Galois twisting.* Fix an algebraically closed field `Ω` of characteristic zero and an
   embedding `ι₀ : Ω →+* ℂ`, and transport `μ` to the embeddings `τ : K →+* Ω`. If the monomial
   is trivial on a finite-index group of units then every value `∏_τ τ(u) ^ μ(ι₀ ∘ τ)` is a root
-  of unity in `Ω`, and stays one after any other embedding `ι : Ω →+* ℂ`. The first step for
-  `ι` then gives `μ(ι₀ ∘ c ∘ τ) + μ(ι₀ ∘ τ) = w` for the complex conjugation `c` of `ι`, with the
-  same `w` for all `c` by summing over `τ`.
+  of unity in `Ω`. Its image under any other embedding `ι : Ω →+* ℂ` is still a root of unity, so
+  it has absolute value one. The first step for `ι` then gives
+  `μ(ι₀ ∘ c ∘ τ) + μ(ι₀ ∘ τ) = w` for the complex conjugation `c` of `ι`, with the same `w` for
+  all `c` by summing over `τ` (`TauCeti.NumberField.eq_of_forall_add_apply_comp_eq`).
 * *Artin–Weil factorization.* For `Ω` an algebraic closure of `ℚ`, this relation for every
   complex conjugation makes `μ` depend only on the restriction of `σ` to `E_K`, and makes it
   constant if `K` has no CM subfield
@@ -205,24 +207,6 @@ section Galois
 
 variable {Ω : Type*} [Field Ω] [CharZero Ω]
 
-/-- Two constant conjugate sums of a function on embeddings, for two automorphisms, agree: both
-are `2 / [K : ℚ]` times the total sum. -/
-private theorem eq_of_forall_add_apply_comp_eq [IsAlgClosed Ω] {m : (K →+* Ω) → ℤ}
-    {c c' : Gal(Ω/ℚ)} {a b : ℤ} (ha : ∀ τ, m ((c : Ω →+* Ω).comp τ) + m τ = a)
-    (hb : ∀ τ, m ((c' : Ω →+* Ω).comp τ) + m τ = b) : a = b := by
-  have hsum (g : Gal(Ω/ℚ)) : ∑ τ : K →+* Ω, m ((g : Ω →+* Ω).comp τ) = ∑ τ, m τ := by
-    refine Fintype.sum_bijective (fun τ ↦ (g : Ω →+* Ω).comp τ) ?_ _ m fun _ ↦ rfl
-    exact Finite.injective_iff_bijective.mp fun τ τ' h ↦ RingHom.ext fun x ↦
-      g.injective congr($h x)
-  have hcard : (Fintype.card (K →+* Ω) : ℤ) ≠ 0 := by
-    rw [Embeddings.card]
-    exact_mod_cast Module.finrank_pos.ne'
-  have h2 (g : Gal(Ω/ℚ)) (e : ℤ) (he : ∀ τ, m ((g : Ω →+* Ω).comp τ) + m τ = e) :
-      Fintype.card (K →+* Ω) * e = 2 * ∑ τ, m τ := by
-    rw [← nsmul_eq_mul, ← Finset.card_univ, ← Finset.sum_const, ← Finset.sum_congr rfl
-      fun τ _ ↦ he τ, Finset.sum_add_distrib, hsum, two_mul]
-  exact mul_left_cancel₀ hcard ((h2 c a ha).trans (h2 c' b hb).symm)
-
 /-- The embedding monomial of a type transported along `ι : Ω →+* ℂ` is the image under `ι` of
 the corresponding monomial in `Ω`. -/
 private theorem coe_embeddingCharacter_comp_symm [IsAlgClosed Ω] (ι : Ω →+* ℂ)
@@ -316,17 +300,14 @@ private theorem embeddingCharacter_mul_embeddingCharacter_map_eq (μ₀ : Algebr
     (μ₀.embeddingCharacter x : ℂ) * μ₀.embeddingCharacter (Units.map (s : F →* F) x) =
       ((Algebra.norm ℚ (x : F) : ℚ) : ℂ) ^ w := by
   have hx (σ : F →+* ℂ) : σ (x : F) ≠ 0 := by simp
-  have hnorm : ((Algebra.norm ℚ (x : F) : ℚ) : ℂ) = ∏ σ : F →+* ℂ, σ x := by
-    rw [← eq_ratCast (algebraMap ℚ ℂ), Algebra.norm_eq_prod_embeddings ℚ ℂ (x : F)]
-    exact (Fintype.prod_equiv (RingHom.equivRatAlgHom F ℂ) _ _ fun _ ↦ by
-      simp [RingHom.equivRatAlgHom_apply]).symm
   have hconj : ∏ σ : F →+* ℂ, σ (s x) ^ μ₀ σ =
       ∏ σ : F →+* ℂ, σ x ^ μ₀ (conjugate σ) := by
     refine Fintype.prod_equiv (involutive_conjugate F).toPerm _ _ fun σ ↦ ?_
     rw [Function.Involutive.coe_toPerm, involutive_conjugate F σ, ← hs σ, RingHom.comp_apply,
       RingEquiv.coe_toRingHom]
   rw [coe_embeddingCharacter_apply, coe_embeddingCharacter_apply, Units.coe_map,
-    MonoidHom.coe_ofClass, hconj, ← Finset.prod_mul_distrib, hnorm, ← Finset.prod_zpow]
+    MonoidHom.coe_ofClass, hconj, ← Finset.prod_mul_distrib, ← eq_ratCast (algebraMap ℚ ℂ),
+    algebraMap_norm_eq_prod_embeddings, ← Finset.prod_zpow]
   refine Finset.prod_congr rfl fun σ _ ↦ ?_
   rw [← zpow_add₀ (hx σ), hw]
 
@@ -359,8 +340,8 @@ private theorem embeddingCharacter_units_pow_eq_one (μ₀ : AlgebraicInfinityTy
       norm_num
     apply Units.ext
     rw [Units.val_pow_eq_pow_val, Units.val_mul, hsu,
-      embeddingCharacter_mul_embeddingCharacter_map_eq μ₀ hw s hs, ← zpow_natCast, ← zpow_mul,
-      mul_comm, zpow_mul, zpow_natCast]
+      embeddingCharacter_mul_embeddingCharacter_map_eq μ₀ hw s hs, ← zpow_natCast, ← zpow_mul',
+      zpow_mul, zpow_natCast]
     exact (congrArg (· ^ w) hN2).trans (one_zpow w)
   have htors' : (χ (ι u) * (χ (ι su))⁻¹) ^ torsionOrder F = 1 := by
     rw [← map_inv, ← map_mul, ← map_inv, ← map_mul, ← map_pow, ← map_pow,
@@ -368,9 +349,9 @@ private theorem embeddingCharacter_units_pow_eq_one (μ₀ : AlgebraicInfinityTy
   calc χ (ι u) ^ (4 * torsionOrder F)
       = ((χ (ι u) * χ (ι su)) ^ 2) ^ torsionOrder F *
           ((χ (ι u) * (χ (ι su))⁻¹) ^ torsionOrder F) ^ 2 := by
-        rw [← pow_mul, ← pow_mul, mul_comm (torsionOrder F) 2, ← mul_pow, mul_mul_mul_comm,
-          mul_inv_cancel, mul_one, ← sq, ← pow_mul, ← mul_assoc]
-        norm_num
+        simp only [mul_pow, inv_pow, ← pow_mul, mul_comm 2 (torsionOrder F), mul_mul_mul_comm,
+          mul_inv_cancel, mul_one, ← pow_add]
+        ring_nf
     _ = 1 := by rw [hnorm, htors', one_pow, one_pow, one_mul]
 
 /-- **Hecke types are trivial on a finite-index group of units.** Let `F` be a totally real or
