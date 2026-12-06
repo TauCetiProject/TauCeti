@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Sobolev.PathOfLoops
 import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.AsymptoticOperator
-import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ModelData
 import TauCeti.Geometry.Symplectic.Hamiltonian.Variation
 import TauCeti.Topology.Algebra.Module.ComplexSmulI
@@ -306,7 +305,7 @@ theorem index_floerSobolevOperator_eq_familyDomainTrajectoryOperator (ω : Sympl
     (contDiff_loopInterpolation
       (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHm.of_le (by norm_num)) hxm)
       (ω.contDiff_one_of_hasDerivAt_hamiltonianVectorField (hHp.of_le (by norm_num)) hxp))
-    (fun s t ↦ by simp only [loopInterpolation, hxmper t, hxpper t]) hXm hHm hHmper hxm
+    (periodic_loopInterpolation hxmper hxpper) hXm hHm hHmper hxm
     hxmper hndm (fun _ ↦ eventuallyEq_loopInterpolation_of_fst_neg xm xp) hXp hHp hHpper hxp
     hxpper hndp (fun _ ↦ eventuallyEq_loopInterpolation_of_one_lt_fst xm xp) hS hSm hSp hbot htop
     hAL

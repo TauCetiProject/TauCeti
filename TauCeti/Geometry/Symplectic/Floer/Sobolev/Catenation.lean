@@ -10,6 +10,7 @@ import TauCeti.Analysis.Sobolev.Strip.Glued.Index
 import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Floer.Continuation
+import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.ModelData
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -96,7 +97,7 @@ private theorem gluedLoopInterpolation_of_neg {xm y xp : ℝ → V} {R : ℝ} (h
 private theorem gluedLoopInterpolation_of_nonneg {xm y xp : ℝ → V} {R : ℝ} (hR : 1 ≤ R) {s : ℝ}
     (hs : 0 ≤ s) (t : ℝ) :
     gluedLoopInterpolation xm y xp R (s, t) = loopInterpolation y xp (s - R, t) := by
-  simp only [gluedLoopInterpolation, loopInterpolation,
+  simp only [gluedLoopInterpolation, loopInterpolation_apply,
     smoothSegmentPath_of_one_le _ _ (show 1 ≤ s + R by linarith), smoothSegmentPath_def]
 
 /-- The glued cylinder runs from `x₋` to `x₊`, for `R ≥ 0`. -/
@@ -115,14 +116,14 @@ private theorem tendstoUniformlyOn_gluedLoopInterpolation {Xm Xp : ℝ → V →
     (u := gluedLoopInterpolation xm y xp R) hxm
     ((eventually_lt_atBot (-R)).mono fun _ hs _ ↦ eventually_of_mem
       ((isOpen_lt continuous_fst continuous_const).mem_nhds hs) fun w (hw : w.1 < -R) ↦ by
-        simp [gluedLoopInterpolation, loopInterpolation,
+        simp [gluedLoopInterpolation, loopInterpolation_apply,
           smoothSegmentPath_of_nonpos _ _ (show w.1 + R ≤ 0 by linarith),
           smoothTransition.zero_of_nonpos (show w.1 - R ≤ 0 by linarith)])
   have htop := tendstoUniformly_and_sliceDefect_of_eventuallyEq
     (u := gluedLoopInterpolation xm y xp R) hxp
     ((eventually_gt_atTop (R + 1)).mono fun _ hs _ ↦ eventually_of_mem
       ((isOpen_lt continuous_const continuous_fst).mem_nhds hs) fun w (hw : R + 1 < w.1) ↦ by
-        simp only [gluedLoopInterpolation, loopInterpolation,
+        simp only [gluedLoopInterpolation, loopInterpolation_apply,
           smoothSegmentPath_of_one_le _ _ (show 1 ≤ w.1 + R by linarith),
           smoothTransition.one_of_one_le (show 1 ≤ w.1 - R by linarith), one_smul]
         abel)
@@ -252,7 +253,7 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atTop (
   (tendstoUniformlyOn_const _ atTop _).congr <| (eventually_ge_atTop 1).mono fun s hs t _ ↦
     floerJetCoeff_const_congr ω J₀ rfl
       (funext (Floer.continuationHomotopy_of_one_le (z := (s, t)) hs)).symm
-      (smoothSegmentPath_of_one_le _ _ hs).symm
+      ((loopInterpolation_apply x y s t).trans (smoothSegmentPath_of_one_le _ _ hs)).symm
 
 /-- The coefficient field of the comparison operator from `y` to `x'` converges at `-∞`, uniformly
 in time, to that of the stationary cylinder over `y` with the data `(J₀, 0, H₀)`. -/
@@ -265,7 +266,7 @@ private theorem tendstoUniformlyOn_curry_floerJetCoeff_loopInterpolation_atBot (
   (tendstoUniformlyOn_const _ atBot _).congr <| (eventually_le_atBot 0).mono fun s hs t _ ↦
     floerJetCoeff_const_congr ω J₀ rfl
       (funext (Floer.continuationHomotopy_of_nonpos (z := (s, t)) hs)).symm
-      (smoothSegmentPath_of_nonpos _ _ hs).symm
+      ((loopInterpolation_apply y x' s t).trans (smoothSegmentPath_of_nonpos _ _ hs)).symm
 
 /-- **The glued coefficient field.** For `R ≥ 1`, gluing the coefficient fields of the comparison
 operators from `x₋` to `y` and from `y` to `x₊` along a neck of length `2 R` gives the coefficient

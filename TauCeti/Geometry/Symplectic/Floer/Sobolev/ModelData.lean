@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
 public import TauCeti.Geometry.Symplectic.Floer.Continuation
 public import TauCeti.Geometry.Symplectic.Floer.Sobolev.Fredholm
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
+import TauCeti.Geometry.Symplectic.Floer.Continuation.SemiFredholm
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Parametrix
 
 /-!
@@ -23,18 +24,16 @@ only through its asymptotic orbits
 (`TauCeti.SymplecticForm.index_floerSobolevOperator_eq_of_cylindrical`). This file fixes one
 representative of each class.
 
-* `TauCeti.loopInterpolation x x'`: the interpolating cylinder `x(t) + β(s) (x'(t) - x(t))` from
-  the loop `x` to the loop `x'`, with `β` the smooth transition `Real.smoothTransition` from `0` on
-  `s ≤ 0` to `1` on `s ≥ 1`. It is `Cⁿ` when the loops are
-  (`TauCeti.contDiff_loopInterpolation`) and has asymptotic orbits `x` and `x'`
-  (`TauCeti.tendstoUniformlyOn_loopInterpolation`).
-* `TauCeti.Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule`: the model data
-  `(i, 0, H_{(s, t)})`, with the complex structure `i` and the continuation homotopy
-  `TauCeti.Floer.continuationHomotopy` from `H` to `H'`, are cylindrical near the ends.
+* `TauCeti.tendstoUniformlyOn_loopInterpolation`: the interpolating cylinder
+  `TauCeti.loopInterpolation x x'`, `x(t) + β(s) (x'(t) - x(t))` with `β` the smooth transition
+  `Real.smoothTransition` from `0` on `s ≤ 0` to `1` on `s ≥ 1`, has asymptotic orbits `x` and
+  `x'`.
 * `TauCeti.SymplecticForm.index_floerSobolevOperator_eq_loopInterpolation`: the operator of any
   Floer data cylindrical near the ends, with compatible almost complex structures, along a map
-  between nondegenerate orbits `x₋` and `x₊`, has the index of the operator of the model data along
-  the interpolating cylinder from `x₋` to `x₊`.
+  between nondegenerate orbits `x₋` and `x₊`, has the index of the operator of the model data
+  `(i, 0, H_{(s, t)})`, with the complex structure `i` and the continuation homotopy
+  `TauCeti.Floer.continuationHomotopy` from `H₋` to `H₊`, along the interpolating cylinder from
+  `x₋` to `x₊`.
 
 ## References
 
@@ -53,34 +52,6 @@ namespace TauCeti
 section Interpolation
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
-
-/-- The cylinder `x(t) + β(s) (x'(t) - x(t))` from the loop `x` to the loop `x'`, the smooth path
-`TauCeti.smoothSegmentPath` from `x(t)` to `x'(t)` in each loop. -/
-@[expose] noncomputable def loopInterpolation (x x' : ℝ → V) (z : ℝ × ℝ) : V :=
-  smoothSegmentPath (x z.2) (x' z.2) z.1
-
-/-- The interpolating cylinder between `Cⁿ` loops is `Cⁿ`. -/
-theorem contDiff_loopInterpolation {n : ℕ∞} {x x' : ℝ → V} (hx : ContDiff ℝ n x)
-    (hx' : ContDiff ℝ n x') : ContDiff ℝ n (loopInterpolation x x') := by
-  have h : loopInterpolation x x' = fun z ↦ x z.2 + smoothTransition z.1 • (x' z.2 - x z.2) :=
-    funext fun z ↦ smoothSegmentPath_def _ _ z.1
-  rw [h]
-  exact (hx.comp contDiff_snd).add ((smoothTransition.contDiff.comp contDiff_fst).smul
-    ((hx'.comp contDiff_snd).sub (hx.comp contDiff_snd)))
-
-/-- Near every point with `s < 0`, the interpolating cylinder from `x` to `x'` is the cylinder
-`(s, t) ↦ x(t)`. -/
-theorem eventuallyEq_loopInterpolation_of_fst_neg (x x' : ℝ → V) {z : ℝ × ℝ} (hz : z.1 < 0) :
-    loopInterpolation x x' =ᶠ[𝓝 z] fun w ↦ x w.2 :=
-  eventually_of_mem ((isOpen_lt continuous_fst continuous_const).mem_nhds hz) fun _ hw ↦
-    smoothSegmentPath_of_nonpos _ _ (le_of_lt hw)
-
-/-- Near every point with `s > 1`, the interpolating cylinder from `x` to `x'` is the cylinder
-`(s, t) ↦ x'(t)`. -/
-theorem eventuallyEq_loopInterpolation_of_one_lt_fst (x x' : ℝ → V) {z : ℝ × ℝ} (hz : 1 < z.1) :
-    loopInterpolation x x' =ᶠ[𝓝 z] fun w ↦ x' w.2 :=
-  eventually_of_mem ((isOpen_lt continuous_const continuous_fst).mem_nhds hz) fun _ hw ↦
-    smoothSegmentPath_of_one_le _ _ (le_of_lt hw)
 
 /-- The interpolating cylinder from `x` to `x'` has loops converging uniformly to `x` at `-∞` and
 to `x'` at `+∞`, with slice defects for the vector fields of `x` and `x'` tending uniformly to
@@ -105,24 +76,6 @@ theorem tendstoUniformlyOn_loopInterpolation {X X' : ℝ → V → V} {x x' : �
 end Interpolation
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDimensional ℂ F]
-
-/-- The data `(i, 0, H_{(s, t)})` of the continuation homotopy from `H` to `H'` are cylindrical
-near the ends with radius `1`, along every map. -/
-theorem Floer.isCylindricalNearEnds_continuationHomotopy_ofComplexModule {H H' : ℝ → F → ℝ}
-    (hH : ContDiff ℝ 2 (uncurry H)) (hH' : ContDiff ℝ 2 (uncurry H')) (u : ℝ × ℝ → F) :
-    Floer.IsCylindricalNearEnds (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun _ _ ↦ 0) (Floer.continuationHomotopy H H')
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
-      (fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) H H' 1 u where
-  almostComplex_eq_of_le_neg _ _ := rfl
-  almostComplex_eq_of_le _ _ := rfl
-  hamiltonianS_eq_zero _ _ := rfl
-  hamiltonianT_eq_of_le_neg _ hz :=
-    funext (Floer.continuationHomotopy_of_nonpos (hz.trans (by norm_num)))
-  hamiltonianT_eq_of_le _ hz := funext (Floer.continuationHomotopy_of_one_le hz)
-  contDiffAt_almostComplex _ := contDiffAt_const
-  contDiffAt_hamiltonianS _ := contDiffAt_const
-  contDiffAt_hamiltonianT _ := (Floer.contDiff_uncurry_continuationHomotopy hH hH').contDiffAt
 
 namespace SymplecticForm
 
