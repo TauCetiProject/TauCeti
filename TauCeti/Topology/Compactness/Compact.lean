@@ -26,7 +26,10 @@ tend to the cocompact filter, whose images therefore lie in no fixed compact set
 constants valid near each point of a compact set to one constant valid on all of it, also for
 eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`), and for
 positive multipliers `c` with `c * g ≤ h` near each point, one of which then works on a
-neighbourhood of the set (`IsCompact.exists_pos_eventually_nhdsSet_mul_le`). Maps converging
+neighbourhood of the set (`IsCompact.exists_pos_eventually_nhdsSet_mul_le`). A property of
+sets that holds for the empty set and passes to unions of two compact sets holds for a compact set
+`A` once each point of `A` has a compact neighbourhood within `A` with the property
+(`IsCompact.induction_on_isCompact`); this glues local data along a compact set. Maps converging
 continuously on a compact set eventually map it into any open set containing the image under the
 limit (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhds`), also when the convergence is only
 within the compact set (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhdsWithin`), and the
@@ -154,6 +157,27 @@ theorem _root_.IsCompact.exists_eventually_forall_le_of_forall {ι α : Type*} [
   refine ⟨N, ?_⟩
   filter_upwards [hM, hM'] with n hn hn' y hy
   exacts [hy.elim (fun hy ↦ (hn y hy).trans hMN) fun hy ↦ (hn' y hy).trans hM'N]
+
+/-- **Induction over a compact set along compact pieces.** Let `P` be a property of sets that
+holds for the empty set and passes from compact sets `S` and `T` to `S ∪ T`. If every point of a
+compact set `A` has a neighbourhood within `A` which is a compact subset of `A` with property `P`,
+then `A` has property `P`. Unlike `IsCompact.induction_on`, `P` need not pass to subsets, and it is
+only used along compact sets. -/
+theorem _root_.IsCompact.induction_on_isCompact {A : Set X} (hA : IsCompact A) {P : Set X → Prop}
+    (hempty : P ∅) (hunion : ∀ S T : Set X, IsCompact S → IsCompact T → P S → P T → P (S ∪ T))
+    (hloc : ∀ x ∈ A, ∃ K ∈ 𝓝[A] x, K ⊆ A ∧ IsCompact K ∧ P K) : P A := by
+  -- Induct over `A`: the part of `A` in `t` lies in a compact `K ⊆ A` with property `P`.
+  obtain ⟨K, -, hAK, hKA, hK⟩ : ∃ K, IsCompact K ∧ A ∩ A ⊆ K ∧ K ⊆ A ∧ P K := by
+    refine hA.induction_on (p := fun t ↦ ∃ K, IsCompact K ∧ t ∩ A ⊆ K ∧ K ⊆ A ∧ P K)
+      ⟨∅, isCompact_empty, by simp, empty_subset _, hempty⟩
+      (fun s t hst ⟨K, hKc, htK, hKA, hK⟩ ↦
+        ⟨K, hKc, (inter_subset_inter_left _ hst).trans htK, hKA, hK⟩)
+      (fun s t ⟨K, hKc, hsK, hKA, hK⟩ ⟨K', hK'c, htK', hK'A, hK'⟩ ↦
+        ⟨K ∪ K', hKc.union hK'c, union_inter_distrib_right s t A ▸ union_subset_union hsK htK',
+          union_subset hKA hK'A, hunion K K' hKc hK'c hK hK'⟩) fun x hx ↦ ?_
+    obtain ⟨K, hK, hKA, hKc, hPK⟩ := hloc x hx
+    exact ⟨K, hK, K, hKc, inter_subset_left, hKA, hPK⟩
+  rwa [subset_antisymm hKA (inter_self A ▸ hAK)] at hK
 
 /-- **A positive multiplier valid near each point of a compact set is uniform near the set.** If
 `g ≥ 0` near a compact set `K` and near each point of `K` some `c > 0` gives `c * g ≤ h`, then a
