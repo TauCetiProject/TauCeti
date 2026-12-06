@@ -30,23 +30,23 @@ namespace AugmentedSimplexCategory
 
 /-- Whiskering an included simplex map by the empty left ordinal leaves it unchanged. -/
 @[simp]
-theorem inclusion_map_tensorLeft_star {X Y : SimplexCategory} (f : X ⟶ Y) :
+theorem star_whiskerLeft_inclusion_map {X Y : SimplexCategory} (f : X ⟶ Y) :
     (.star : AugmentedSimplexCategory) ◁ inclusion.map f = inclusion.map f := rfl
 
 /-- Whiskering an included simplex map by the empty right ordinal leaves it unchanged. -/
 @[simp]
-theorem inclusion_map_tensorRight_star {X Y : SimplexCategory} (f : X ⟶ Y) :
+theorem inclusion_map_whiskerRight_star {X Y : SimplexCategory} (f : X ⟶ Y) :
     inclusion.map f ▷ (.star : AugmentedSimplexCategory) = inclusion.map f := rfl
 
 /-- Left whiskering an included simplex map is ordinal sum with an identity map. -/
 @[simp]
-theorem inclusion_map_tensorLeft_of (A : SimplexCategory) {X Y : SimplexCategory}
+theorem of_whiskerLeft_inclusion_map (A : SimplexCategory) {X Y : SimplexCategory}
     (f : X ⟶ Y) :
     WithInitial.of A ◁ inclusion.map f = inclusion.map (tensorHomOf (𝟙 A) f) := rfl
 
 /-- Right whiskering an included simplex map is ordinal sum with an identity map. -/
 @[simp]
-theorem inclusion_map_tensorRight_of (A : SimplexCategory) {X Y : SimplexCategory}
+theorem inclusion_map_whiskerRight_of (A : SimplexCategory) {X Y : SimplexCategory}
     (f : X ⟶ Y) :
     inclusion.map f ▷ WithInitial.of A = inclusion.map (tensorHomOf f (𝟙 A)) := rfl
 
