@@ -211,8 +211,8 @@ private theorem exists_cutoffPhaseForm_eventuallyEq_smul (hL : cov.IsHermitianLi
   have hθα : ∀ y ∈ U, ∀ v, θ.val y ![v] = cov.phaseForm J α y v / ‖α y‖ ^ 2 := by
     intro y hy v
     rw [hθ, phaseForm_smul cov J α (hL.inner_apply_left y) (hg.mdifferentiableAt (by simp))
-      (hα.mdifferentiableAt (by simp)), hgα y hy.le, smul_apply, smul_eq_mul, inv_pow,
-      inv_mul_eq_div]
+      (hα.mdifferentiableAt (by simp)), hgα y hy.le]
+    simp [div_eq_inv_mul]
   refine ⟨θ, hL.lineCurvatureForm_eq_mextDeriv hu hU hu₁ θ hθ hxU, hθα x hxU, fun χ ↦ ?_⟩
   filter_upwards [hU.mem_nhds hxU] with y hy
   ext v
@@ -271,16 +271,17 @@ theorem cutoffCurrent_apply_pair (hL : cov.IsHermitianLine J) {α : Π x : M, V 
         (hs.mdifferentiableAt (by simp))
     have hdc : ∀ u, mvfderiv I (fun y ↦ χ (‖α y‖ ^ 2)) x u =
         deriv χ (‖α x‖ ^ 2) * (2 * inner ℝ (cov α x u) (α x)) := fun u ↦ by
-      rw [show (fun y ↦ χ (‖α y‖ ^ 2)) = χ ∘ fun y ↦ ‖α y‖ ^ 2 from rfl,
-        mvfderiv_scalar_comp (hs.mdifferentiableAt (by simp)) hχ, smul_apply, smul_eq_mul,
+      -- The chain rule is stated for `χ ∘ g`; unfold it to the pointwise form used here.
+      have hcomp := mvfderiv_scalar_comp (I := I) (hs.mdifferentiableAt (by simp)) hχ
+      rw [Function.comp_def] at hcomp
+      rw [hcomp, smul_apply, smul_eq_mul,
         hL.isMetricCompatible.mvfderiv_norm_sq (hα.mdifferentiableAt (by simp))]
     rw [cutoffCurrent_apply, sub_apply, mextDeriv_congr_of_eventuallyEq (hτ χ),
-      mextDeriv_fun_smul_apply hc (θ.mdifferentiableAt x) v w, ← hf, hdc, hdc, hθx, hθx,
-      phaseForm_apply, phaseForm_apply, real_inner_comm (α x) (cov α x v),
-      real_inner_comm (α x) (cov α x w)]
+      mextDeriv_fun_smul_apply hc (θ.mdifferentiableAt x) v w, ← hf]
     -- In the frame `(α, J α)` of the fibre, `|α|² ⟪J a, b⟫ = ⟪α, a⟫ ⟪J α, b⟫ - ⟪α, b⟫ ⟪J α, a⟫`.
     have key := TauCeti.norm_sq_mul_inner_apply_of_skew (hL.finrank_fiber x)
       (hL.inner_apply_left x) (α x) (cov α x v) (cov α x w)
+    simp only [hdc, hθx, phaseForm_apply, real_inner_comm] at key ⊢
     field_simp
     linear_combination -2 * deriv χ (‖α x‖ ^ 2) * key
 
