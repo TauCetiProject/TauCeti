@@ -292,11 +292,7 @@ theorem divisorialPart_le_iff {I E : X.IdealSheafData} (hI : I ≠ ⊥) (hE : E.
 @[simp]
 theorem IsEffectiveCartier.divisorialPart_eq {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
     I.divisorialPart = I := by
-  have hI0 : I ≠ ⊥ := by
-    rintro rfl
-    obtain ⟨a, ha, h⟩ := hI.exists_stalkIdeal_eq_span_singleton (genericPoint X)
-    rw [stalkIdeal_bot, eq_comm, Ideal.span_singleton_eq_bot] at h
-    exact ha.isLeftRegular.ne_zero h
+  have hI0 : I ≠ ⊥ := mt stalkIdeal_eq_bot_iff.mpr (hI.stalkIdeal_ne_bot (genericPoint X))
   exact le_antisymm (divisorialPart_le hI0 hI le_rfl) I.le_divisorialPart
 
 /-- **The residual ideal is cosupported in codimension at least two.** The ideal `I : D` of a
@@ -306,18 +302,18 @@ theorem two_le_coheight_of_mem_support_colon_divisorialPart {I : X.IdealSheafDat
     {x : X} (hx : x ∈ (I.colon I.divisorialPart).support) : 2 ≤ coheight x := by
   rw [mem_support_iff_stalkIdeal_ne_top] at hx
   by_contra hlt
-  obtain ⟨n, hn⟩ := ENat.ne_top_iff_exists.mp (not_le.mp hlt).ne_top
-  have hn2 : n < 2 := by exact_mod_cast hn ▸ not_le.mp hlt
+  have hdim : coheight x ≤ 1 := ENat.lt_two_iff.mp (not_le.mp hlt)
   obtain ⟨d, hd, hDd⟩ := (isEffectiveCartier_divisorialPart I).exists_stalkIdeal_eq_span_singleton x
   -- In both cases `I_x = D_x`, and `I_x = D_x · J_x` with `D_x` principal on a nonzerodivisor.
   have hID : I.stalkIdeal x = I.divisorialPart.stalkIdeal x := by
-    rcases (by omega : n = 0 ∨ n = 1) with rfl | rfl
-    · have h0 : coheight x = 0 := hn.symm
-      rw [stalkIdeal_eq_top_of_coheight_eq_zero hI h0, eq_comm, ← top_le_iff,
-        ← stalkIdeal_eq_top_of_coheight_eq_zero hI h0]
-      exact stalkIdeal_mono I.le_divisorialPart x
+    rcases Order.le_one_iff.mp hdim with h0 | h1
+    · -- In coheight zero, the divisorial stalk contains the unit ideal `I_x`.
+      have hIx := stalkIdeal_eq_top_of_coheight_eq_zero hI h0
+      have hDx : I.divisorialPart.stalkIdeal x = ⊤ :=
+        top_le_iff.mp (hIx ▸ stalkIdeal_mono I.le_divisorialPart x)
+      exact hIx.trans hDx.symm
     · have := IsNormalScheme.of_uniqueFactorizationMonoid_stalk (X := X)
-      exact (stalkIdeal_divisorialPart_of_coheight_eq_one hI (by simpa using hn.symm)).symm
+      exact (stalkIdeal_divisorialPart_of_coheight_eq_one hI h1).symm
   have hmul := congrArg (stalkIdeal · x) (eq_colon_mul I I.divisorialPart
     (isEffectiveCartier_divisorialPart I).locallyPrincipal I.le_divisorialPart)
   simp only [stalkIdeal_mul, hID, hDd] at hmul
