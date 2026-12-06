@@ -10,6 +10,7 @@ public import Mathlib.Data.Set.Card.Arithmetic
 public import Mathlib.Topology.Algebra.InfiniteSum.Order
 public import Mathlib.Topology.Instances.ENat
 public import Mathlib.Topology.MetricSpace.Polish
+import TauCeti.Data.Set.Card
 
 /-!
 # Locally finite plane trees
@@ -91,7 +92,7 @@ def IsAddress (d : List ℕ → ℕ) : List ℕ → Prop
 
 /-- `j :: u` is an address of `d` when `1 ≤ j ≤ d []` and `u` is an address of the degree
 function of the subtree at `[j]`. -/
-theorem isAddress_cons (d : List ℕ → ℕ) (j : ℕ) (u : List ℕ) :
+@[simp] theorem isAddress_cons (d : List ℕ → ℕ) (j : ℕ) (u : List ℕ) :
     IsAddress d (j :: u) ↔ 1 ≤ j ∧ j ≤ d [] ∧ IsAddress (fun v ↦ d (j :: v)) u := by
   rw [IsAddress]
 
@@ -118,9 +119,9 @@ theorem IsAddress.of_append {d : List ℕ → ℕ} {u v : List ℕ} (h : IsAddre
 
 /-- `u ++ [j]` is an address of `d` exactly when `u` is one and `1 ≤ j ≤ d u`: the last letter is
 checked against the degree of the prefix before it. -/
-theorem isAddress_append_singleton (d : List ℕ → ℕ) (u : List ℕ) (j : ℕ) :
+@[simp] theorem isAddress_append_singleton (d : List ℕ → ℕ) (u : List ℕ) (j : ℕ) :
     IsAddress d (u ++ [j]) ↔ IsAddress d u ∧ 1 ≤ j ∧ j ≤ d u := by
-  simp [isAddress_append, isAddress_cons]
+  simp [isAddress_append]
 
 /-- A canonical degree function vanishes off its addresses. -/
 theorem IsCanonical.eq_zero_of_not_isAddress {d : List ℕ → ℕ} (hd : IsCanonical d) {u : List ℕ}
@@ -167,7 +168,8 @@ def prune (d : List ℕ → ℕ) : LocallyFiniteTree :=
     by_cases hu : IsAddress d u <;> simp [hu]
 
 /-- `prune` is the identity on canonical degree functions. -/
-theorem IsCanonical.val_prune {d : List ℕ → ℕ} (hd : IsCanonical d) : (prune d).val = d := by
+@[simp] theorem IsCanonical.val_prune {d : List ℕ → ℕ} (hd : IsCanonical d) :
+    (prune d).val = d := by
   funext u
   rw [val_prune_apply]
   split_ifs with hu
@@ -260,13 +262,13 @@ theorem IsVertex.of_append {u v : List ℕ} (h : T.IsVertex (u ++ v)) : T.IsVert
   IsAddress.of_append (isVertex_iff.1 h)
 
 /-- `u ++ [j]` is a vertex exactly when `u` is one and `1 ≤ j ≤ T.val u`. -/
-theorem isVertex_append_singleton {u : List ℕ} {j : ℕ} :
+@[simp] theorem isVertex_append_singleton {u : List ℕ} {j : ℕ} :
     T.IsVertex (u ++ [j]) ↔ T.IsVertex u ∧ 1 ≤ j ∧ j ≤ T.val u := by
   simp only [isVertex_iff, isAddress_append_singleton]
 
 /-- `j :: u` is a vertex exactly when `[j]` is a child of the root and `u` is a vertex of the
 subtree at `[j]`. -/
-theorem isVertex_cons {j : ℕ} {u : List ℕ} :
+@[simp] theorem isVertex_cons {j : ℕ} {u : List ℕ} :
     T.IsVertex (j :: u) ↔ 1 ≤ j ∧ j ≤ T.rootDegree ∧ (T.child j).IsVertex u := by
   have h : (T.child j).val = fun v ↦ T.val (j :: v) := funext (val_child_apply j)
   rw [isVertex_iff, isAddress_cons, rootDegree_eq, isVertex_iff, h]
@@ -281,7 +283,7 @@ theorem isVertex_of_val_ne_zero {u : List ℕ} (hu : T.val u ≠ 0) : T.IsVertex
 
 /-- The index `0` is never a child: `u ++ [0]` is not a vertex. -/
 theorem not_isVertex_append_zero (u : List ℕ) : ¬T.IsVertex (u ++ [0]) := by
-  simp [isVertex_append_singleton]
+  simp
 
 /-- When `[j]` is not a vertex, the subtree at `[j]` has the zero degree function: it is the
 one-vertex tree. -/
@@ -304,15 +306,9 @@ of the subtree of `d` at `[j]`. -/
 theorem child_prune {d : List ℕ → ℕ} {j : ℕ} (hj : 1 ≤ j ∧ j ≤ d []) :
     (prune d).child j = prune fun v ↦ d (j :: v) := by
   ext u
-  simp [isAddress_cons, hj]
+  simp [hj]
 
 /-! ### Generations -/
-
-/-- The cardinality of a union of pairwise disjoint sets indexed by a `Finset` is the sum of their
-cardinalities. -/
-private theorem encard_biUnion_finset {ι α : Type*} (s : Finset ι) {f : ι → Set α}
-    (hf : (s : Set ι).PairwiseDisjoint f) : (⋃ i ∈ s, f i).encard = ∑ i ∈ s, (f i).encard := by
-  rw [← Finset.set_biUnion_coe, s.finite_toSet.encard_biUnion hf, finsum_mem_coe_finset]
 
 /-- Generations of different depths are disjoint. -/
 private theorem pairwiseDisjoint_setOf_isVertex_length (T : LocallyFiniteTree) (s : Set ℕ) :
@@ -370,7 +366,7 @@ theorem generationSize_succ (n : ℕ) :
     T.generationSize (n + 1) =
       ∑ j ∈ Finset.Icc 1 T.rootDegree, (T.child j).generationSize n := by
   apply Nat.cast_injective (R := ℕ∞)
-  rw [natCast_generationSize, setOf_isVertex_length_succ, Nat.cast_sum, encard_biUnion_finset]
+  rw [natCast_generationSize, setOf_isVertex_length_succ, Nat.cast_sum, Finset.set_encard_biUnion]
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [natCast_generationSize, List.cons_injective.injOn.encard_image]
   · intro i _ j _ hij
@@ -428,7 +424,7 @@ theorem vertexCount_eq_tsum_generationSize :
     rw [tsum_eq_sum (s := Finset.range N) fun n hn ↦ by
         simp [generationSize_eq_zero_of_le (by simpa using hn) hN],
       vertexCount, setOf_isVertex_eq_biUnion hN,
-      encard_biUnion_finset _ (pairwiseDisjoint_setOf_isVertex_length T _)]
+      Finset.set_encard_biUnion _ (pairwiseDisjoint_setOf_isVertex_length T _)]
     simp_rw [natCast_generationSize]
   · have hpos : ∀ n, 1 ≤ T.generationSize n := fun n ↦
       Nat.one_le_iff_ne_zero.2 fun hn ↦ h (isFinite_iff_exists_generationSize_eq_zero.2 ⟨n, hn⟩)
@@ -453,12 +449,13 @@ theorem vertexCount_eq_one_add_sum :
 
 /-- The subtrees of the children of the root of the complete `b`-ary tree `prune fun _ ↦ b` are
 complete `b`-ary trees. -/
-theorem child_prune_const {b j : ℕ} (hj : 1 ≤ j ∧ j ≤ b) :
+@[simp] theorem child_prune_const {b j : ℕ} (hj : 1 ≤ j ∧ j ≤ b) :
     (prune fun _ ↦ b).child j = prune fun _ ↦ b :=
   child_prune hj
 
 /-- The complete `b`-ary tree has `b ^ n` vertices in generation `n`. -/
-theorem generationSize_prune_const (b n : ℕ) : (prune fun _ ↦ b).generationSize n = b ^ n := by
+@[simp] theorem generationSize_prune_const (b n : ℕ) :
+    (prune fun _ ↦ b).generationSize n = b ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
@@ -467,7 +464,7 @@ theorem generationSize_prune_const (b n : ℕ) : (prune fun _ ↦ b).generationS
     simp [pow_succ']
 
 /-- The complete `b`-ary tree is finite exactly when `b = 0`; for `b = 1` it is the ray. -/
-theorem isFinite_prune_const_iff {b : ℕ} : (prune fun _ ↦ b).IsFinite ↔ b = 0 := by
+@[simp] theorem isFinite_prune_const_iff {b : ℕ} : (prune fun _ ↦ b).IsFinite ↔ b = 0 := by
   rw [isFinite_iff_exists_generationSize_eq_zero]
   simp only [generationSize_prune_const]
   exact ⟨fun ⟨_, h⟩ ↦ pow_eq_zero_iff'.1 h |>.1, fun h ↦ ⟨1, by simp [h]⟩⟩
