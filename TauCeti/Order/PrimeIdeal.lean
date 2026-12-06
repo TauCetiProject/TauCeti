@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.PrimeIdeal
+public import TauCeti.Order.PFilter
 
 /-!
 # Prime filters
@@ -65,10 +66,9 @@ variable [BooleanAlgebra P] {F : PFilter P}
 /-- In a Boolean algebra, a prime filter contains the complement of an element exactly when it
 does not contain the element: it is an ultrafilter. -/
 theorem compl_mem_iff_notMem (hF : F.IsPrime) {x : P} : xᶜ ∈ F ↔ x ∉ F := by
-  refine ⟨fun hc hx ↦ hF.bot_notMem ?_, fun hx ↦ ?_⟩
-  · simpa using F.inf_mem hx hc
-  · have h : x ⊔ xᶜ ∈ F := by simp
-    exact (hF.sup_mem_iff.1 h).resolve_left hx
+  refine ⟨fun hc hx ↦ compl_notMem hF.bot_notMem hx hc, fun hx ↦ ?_⟩
+  have h : x ⊔ xᶜ ∈ F := by simp
+  exact (hF.sup_mem_iff.1 h).resolve_left hx
 
 /-- In a Boolean algebra, a prime filter contains `x ⇨ y` exactly when membership of `x` implies
 membership of `y`. -/
