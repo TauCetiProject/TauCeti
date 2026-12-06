@@ -73,6 +73,10 @@ through the periodic-resolution calculations `Rep.FiniteCyclicGroup.groupCohomol
   `Im(N)` and `Im(ρ(g) - 𝟙)` (`tateCohomologyπEven_eq_zero_iff`, `tateCohomologyπOdd_eq_zero_iff`),
   and are the all-degree counterparts of Mathlib's `Rep.FiniteCyclicGroup.groupCohomologyπEven`
   and `Rep.FiniteCyclicGroup.groupCohomologyπOdd`, which only reach positive degrees.
+* `Rep.FiniteCyclicGroup.tateCohomologyIsoGroupCohomologyOne` and
+  `tateCohomologyIsoGroupCohomologyTwo`: every odd Tate degree is ordinary cohomology in degree `1`
+  and every even Tate degree is ordinary cohomology in degree `2`, compatibly with the
+  representative maps.
 
 ## Main results
 
@@ -685,6 +689,7 @@ def tateCohomologyπOdd (n : ℤ) (hn : Odd n) :
 
 /-- Followed by the periodic model, the even-degree representative map is the projection of the
 cycles of `A --N--> A --(ρ(g) - 𝟙)--> A` onto their homology. -/
+@[reassoc (attr := simp)]
 theorem tateCohomologyπEven_comp_tateCohomologyIsoEven_hom (n : ℤ) (hn : Even n) :
     tateCohomologyπEven A g hg n hn ≫ (tateCohomologyIsoEven A g hg n hn).hom =
       (normHomCompSub A g).moduleCatCyclesIso.inv ≫ ShortComplex.homologyπ _ := by
@@ -692,10 +697,41 @@ theorem tateCohomologyπEven_comp_tateCohomologyIsoEven_hom (n : ℤ) (hn : Even
 
 /-- Followed by the periodic model, the odd-degree representative map is the projection of the
 cycles of `A --(ρ(g) - 𝟙)--> A --N--> A` onto their homology. -/
+@[reassoc (attr := simp)]
 theorem tateCohomologyπOdd_comp_tateCohomologyIsoOdd_hom (n : ℤ) (hn : Odd n) :
     tateCohomologyπOdd A g hg n hn ≫ (tateCohomologyIsoOdd A g hg n hn).hom =
       (subCompNormHom A g).moduleCatCyclesIso.inv ≫ ShortComplex.homologyπ _ := by
   simp [tateCohomologyπOdd]
+
+/-- Through the periodic models, Tate cohomology in an odd degree is ordinary cohomology in
+degree `1`. -/
+def tateCohomologyIsoGroupCohomologyOne (n : ℤ) (hn : Odd n) :
+    tateCohomology A n ≅ groupCohomology A 1 :=
+  tateCohomologyIsoOdd A g hg n hn ≪≫ (groupCohomologyIsoOdd A g hg 1 odd_one).symm
+
+/-- Through the periodic models, Tate cohomology in an even degree is ordinary cohomology in
+degree `2`. -/
+def tateCohomologyIsoGroupCohomologyTwo (n : ℤ) (hn : Even n) :
+    tateCohomology A n ≅ groupCohomology A 2 :=
+  tateCohomologyIsoEven A g hg n hn ≪≫ (groupCohomologyIsoEven A g hg 2 even_two).symm
+
+/-- The odd-degree representative map, followed by the identification with ordinary cohomology in
+degree `1`, is Mathlib's representative map `groupCohomologyπOdd` in degree `1`. -/
+@[reassoc (attr := simp)]
+theorem tateCohomologyπOdd_comp_tateCohomologyIsoGroupCohomologyOne_hom (n : ℤ) (hn : Odd n) :
+    tateCohomologyπOdd A g hg n hn ≫ (tateCohomologyIsoGroupCohomologyOne A g hg n hn).hom =
+      groupCohomologyπOdd A g hg 1 odd_one := by
+  rw [tateCohomologyIsoGroupCohomologyOne, Iso.trans_hom, Iso.symm_hom,
+    tateCohomologyπOdd_comp_tateCohomologyIsoOdd_hom_assoc]
+
+/-- The even-degree representative map, followed by the identification with ordinary cohomology in
+degree `2`, is Mathlib's representative map `groupCohomologyπEven` in degree `2`. -/
+@[reassoc (attr := simp)]
+theorem tateCohomologyπEven_comp_tateCohomologyIsoGroupCohomologyTwo_hom (n : ℤ) (hn : Even n) :
+    tateCohomologyπEven A g hg n hn ≫ (tateCohomologyIsoGroupCohomologyTwo A g hg n hn).hom =
+      groupCohomologyπEven A g hg 2 even_two := by
+  rw [tateCohomologyIsoGroupCohomologyTwo, Iso.trans_hom, Iso.symm_hom,
+    tateCohomologyπEven_comp_tateCohomologyIsoEven_hom_assoc]
 
 /-- In an even Tate degree, a `g`-fixed element represents zero exactly when it is a norm. -/
 theorem tateCohomologyπEven_eq_zero_iff (n : ℤ) (hn : Even n)
