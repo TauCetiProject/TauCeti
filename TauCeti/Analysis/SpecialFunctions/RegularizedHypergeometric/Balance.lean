@@ -18,18 +18,22 @@ import TauCeti.RingTheory.Polynomial.Pochhammer
 A generalized hypergeometric series `_{q+1}F_q` with upper parameters `[a₁, …, a_{q+1}]` and lower
 parameters `[b₁, …, b_q]` is *well-poised* if `a₁ + b₁ = ⋯ = a_q + b_q = a_{q+1} + 1`, *very
 well-poised* if moreover `a₁ = b₁ + 1`, and *`k`-balanced* if some `aⱼ` is a nonpositive integer
-(so that the series terminates) and `a₁ + ⋯ + a_{q+1} + k = b₁ + ⋯ + b_q` (DLMF 16.4.1–16.4.2;
+(so that the numerator vanishes past a finite cutoff) and
+`a₁ + ⋯ + a_{q+1} + k = b₁ + ⋯ + b_q` (DLMF 16.4.1–16.4.2;
 Andrews–Askey–Roy, Defs. 3.3.1–3.3.2). Well-poisedness depends on the order of the two lists: the
-last upper parameter is the unpaired one, and the others are paired with the lower parameters in
-order. Over a commutative parameter type, balance does not depend on the order
-(`List.Perm.isBalanced_iff`).
+last upper parameter is the unpaired one, as in DLMF 16.4.1, and the others are paired with the
+lower parameters in order. A list written with the unpaired upper parameter first must have that
+entry moved to the end before applying `List.IsWellPoised`. Over a commutative parameter type,
+balance does not depend on the order (`List.Perm.isBalanced_iff`). Balance alone does not ensure
+that the retained terms of the ordinary series are defined when lower parameters are singular.
 
 Lerch's sum (DLMF 16.4.2_5) is the telescoping evaluation
 
 `∑_{k ≤ n} (a)ₖ/(c)ₖ = (c − 1)/(c − a − 1) · (1 − (a)_{n+1}/(c − 1)_{n+1})`
 
 for `c − a − 1 ≠ 0` and `(c − 1)_{n+1} ≠ 0`, with the limiting form
-`∑_{k ≤ n} (a)ₖ/(a + 1)ₖ = a ∑_{k ≤ n} 1/(a + k)`, which over `ℂ` is `a (ψ(a + n + 1) − ψ(a))`.
+`∑_{k ≤ n} (a)ₖ/(a + 1)ₖ = a ∑_{k ≤ n} 1/(a + k)` for `(a)_{n+1} ≠ 0`. Over `ℂ`, the latter
+is `a (ψ(a + n + 1) − ψ(a))` when `a ∉ {0, −1, −2, …}`.
 
 ## Main definitions
 
@@ -43,7 +47,8 @@ for `c − a − 1 ≠ 0` and `(c − 1)_{n+1} ≠ 0`, with the limiting form
   pairs the entries of `a` other than the last one `u` with those of `b`, each pair summing to
   `u + 1`.
 * `List.IsWellPoised.sum_add_sum`: for a well-poised pair `a ++ [u]`, `b`, the sum of the paired
-  parameters is `|b| (u + 1)`; this sum does not see the order of the lists.
+  parameters is `|b| (u + 1)`; this sum is invariant under reordering while the unpaired entry `u`
+  is fixed.
 * `List.isVeryWellPoised_cons_cons_iff`: very well-poisedness adds `x = y + 1` for the first
   entries `x` of `a` and `y` of `b`.
 * `List.Perm.isBalanced_iff`: `k`-balancedness is invariant under permutations of both lists,
@@ -92,7 +97,9 @@ variable {K : Type*} [Add K] [One K]
 /-- The upper parameters `a = [a₁, …, a_{q+1}]` and the lower parameters `b = [b₁, …, b_q]` are
 *well-poised* (DLMF 16.4.1) if `a` is nonempty with last entry `u = a_{q+1}`, the remaining entries
 of `a` and those of `b` have the same number `q`, and `aᵢ + bᵢ = u + 1` for every `i ≤ q`. The
-last upper parameter is the unpaired one, so the property depends on the order of the lists. -/
+last upper parameter is the unpaired one, as in DLMF 16.4.1, so the property depends on the order
+of the lists. If the unpaired upper parameter is written first, move it to the end before
+applying this predicate. -/
 def IsWellPoised (a b : List K) : Prop :=
   ∃ u, a.getLast? = some u ∧ Forall₂ (fun x y => x + y = u + 1) a.dropLast b
 
@@ -131,7 +138,9 @@ theorem IsWellPoised.length_eq {a b : List K} (h : IsWellPoised a b) :
 
 /-- The upper parameters `a` and the lower parameters `b` are *very well-poised* if they are
 well-poised and the first upper parameter exceeds the first lower parameter by `1`,
-`a₁ = b₁ + 1`. This needs `b` nonempty. -/
+`a₁ = b₁ + 1`. This needs `b` nonempty. In first-unpaired notation `[u, v, …]`, move `u` to the
+end: the extra condition becomes `v = b₁ + 1`. Over `ℂ`, well-poisedness gives `v + b₁ = u + 1`,
+so this is equivalent to `v = u/2 + 1` (and `b₁ = u/2`). -/
 def IsVeryWellPoised (a b : List K) : Prop :=
   IsWellPoised a b ∧ a.head? = b.head?.map (· + 1)
 
@@ -172,8 +181,10 @@ section WellPoisedSum
 variable {K : Type*} [AddCommMonoidWithOne K]
 
 /-- The upper and lower parameters `a ++ [u]` and `b` of a well-poised pair satisfy
-`a₁ + ⋯ + a_q + b₁ + ⋯ + b_q = q (u + 1)`. The left side and `(a ++ [u]).sum` do not depend on
-the order of the lists, which gives a necessary condition for a reordering to be well-poised. -/
+`a₁ + ⋯ + a_q + b₁ + ⋯ + b_q = q (u + 1)`. The left side is invariant under reordering with the
+unpaired entry `u` fixed. The full upper sum `(a ++ [u]).sum` is invariant under any reordering;
+the paired upper sum omits the chosen `u`. This gives a necessary condition for a reordering to
+be well-poised. -/
 theorem IsWellPoised.sum_add_sum {a b : List K} {u : K}
     (h : IsWellPoised (a ++ [u]) b) : a.sum + b.sum = b.length • (u + 1) := by
   rw [isWellPoised_append_singleton_iff] at h
