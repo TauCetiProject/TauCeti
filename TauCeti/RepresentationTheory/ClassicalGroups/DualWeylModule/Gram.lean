@@ -142,6 +142,16 @@ theorem gramMatrix_map {S : Type*} [CommRing S] (φ : R →+* S) :
     (gramMatrix R N μ).map φ = gramMatrix S N μ := by
   rw [gramMatrix_def, gramMatrix_def, Matrix.map_mul, transpose_map, tensorEmbedding_map]
 
+/-- Since the tensor embedding has integer entries, the Gram matrix also equals the product of
+its conjugate transpose with itself for any star on the coefficient ring. -/
+theorem gramMatrix_eq_conjTranspose_mul [StarRing R] :
+    gramMatrix R N μ = (tensorEmbedding R N μ)ᴴ * tensorEmbedding R N μ := by
+  have hι : (tensorEmbedding R N μ)ᴴ = (tensorEmbedding R N μ)ᵀ := by
+    rw [← tensorEmbedding_map (Int.castRingHom R)]
+    ext S U
+    simp
+  rw [hι, gramMatrix_def]
+
 /-- **The Gram matrix expands the Weyl kernel**: `K(x, y) = ev_x ⬝ᵥ (G *ᵥ ev_y)`, with `ev_x` the
 values of the standard bideterminants at `x`. -/
 theorem weylKernel_eq_dotProduct_gramMatrix_mulVec (hμ : μ.colLen 0 ≤ n)
@@ -200,11 +210,7 @@ as `ℤ[X]` ordered by the sign of the leading coefficient. It is `ιᴴ * ι` f
 whose entries are integers (`Matrix.PosDef.conjTranspose_mul_self_of_star_mul_self_pos`). -/
 theorem posDef_gramMatrix [PartialOrder R] [StarRing R] [IsOrderedAddMonoid R]
     (h : ∀ x : R, x ≠ 0 → 0 < star x * x) : (gramMatrix R N μ).PosDef := by
-  have hι : (tensorEmbedding R N μ)ᴴ = (tensorEmbedding R N μ)ᵀ := by
-    rw [← tensorEmbedding_map (Int.castRingHom R)]
-    ext S U
-    simp
-  rw [gramMatrix_def, ← hι]
+  rw [gramMatrix_eq_conjTranspose_mul]
   exact PosDef.conjTranspose_mul_self_of_star_mul_self_pos h _ tensorEmbedding_mulVec_injective
 
 /-- **The Gram form makes a matrix and its transpose adjoint**: `G * S(g) = S(gᵀ)ᵀ * G` for every
