@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Distribution.SchwartzSpace.Translation
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.MeasureTheory.SpecificCodomains.Pi
 import TauCeti.Analysis.Distribution.SchwartzSpace.Convolution
+import TauCeti.Analysis.Distribution.SchwartzSpace.WeightedJet
 import TauCeti.Analysis.Distribution.TemperedDistribution.Seminorm
-import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
 import TauCeti.Analysis.Normed.Operator.Extend
 
 /-!
@@ -56,11 +56,11 @@ function `g ∗ u` acts on a test function `φ` by first convolving `φ` with th
 `SchwartzMap.convolution` on the right. This passes `u` under the integral
 `gᵣ ⋆ φ = ∫ φ x • gᵣ (· - x) dx` of Schwartz functions. As for distributions on open sets
 (`Distribution.apply_eq_integral_smul_translatePairing`), the seminorms bounding `u` are realized
-as the norm of a jet of weighted derivatives with values in a Banach space, where the jets of the
-translates of `gᵣ` have a Bochner integral, and Hahn–Banach factors each scalar functional of `u`
-through the jet. The jet of the integral is computed from
-`SchwartzMap.iteratedLineDerivOp_convolution`; the path of jets is continuous since translation
-is continuous on Schwartz space (`SchwartzMap.continuous_compSubConstCLM`).
+as the norm of a jet of weighted derivatives with values in a Banach space
+(`SchwartzMap.weightedJetCLM`), where the jets of the translates of `gᵣ` have a Bochner integral,
+and Hahn–Banach factors each scalar functional of `u` through the jet. The jet of the integral is
+computed from `SchwartzMap.iteratedLineDerivOp_convolution`; the path of jets is continuous since
+translation is continuous on Schwartz space (`SchwartzMap.continuous_compSubConstCLM`).
 
 ## Main declarations
 
@@ -333,113 +333,29 @@ end MeasureTheory.Lp
 namespace TemperedDistribution
 
 open MeasureTheory ContinuousLinearMap LineDeriv SchwartzMap
-open scoped BoundedContinuousFunction
 
 /-! ### Pairing a regularization with a test function
 
 To pass `u` under the integral `∫ φ x • u (g (x - ·)) dx`, the finitely many seminorms bounding
-`u` are realized as the norm of a jet: the derivatives of the orders in a finite set `S`, weighted
-by `‖y‖ ^ k` and evaluated on tuples of orthonormal basis vectors, form a bounded continuous
-function. The jets of the reflected translates of `g` are a continuous path of polynomial growth,
-integrable against `φ`, which integrates to the jet of the convolution of `φ` with the reflection
-of `g`. By Hahn–Banach each scalar functional of `u` factors through the jets, where it commutes
-with the Bochner integral. -/
+`u` are realized as the norm of a weighted jet (`SchwartzMap.weightedJetCLM`): the derivatives of
+the orders in a finite set `S`, weighted by `‖y‖ ^ k` and evaluated on tuples of orthonormal basis
+vectors, as bounded continuous functions. The jets of the reflected translates of `g` are a
+continuous path of polynomial growth, integrable against `φ`, which integrates to the jet of the
+convolution of `φ` with the reflection of `g`. By Hahn–Banach each scalar functional of `u`
+factors through the jets, where it commutes with the Bochner integral. -/
 
 variable {E X : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
   [NormedAddCommGroup X] [NormedSpace ℂ X]
 
-omit [FiniteDimensional ℝ E] in
-/-- The weighted value `‖y‖ ^ k f (y)` is bounded by the seminorm `p_{k,0}(f)`. -/
-private theorem norm_pow_smul_apply_le (k : ℕ) (f : 𝓢(E, ℂ)) (y : E) :
-    ‖‖y‖ ^ k • f y‖ ≤ SchwartzMap.seminorm ℂ k 0 f := by
-  rw [norm_smul, norm_pow, norm_norm]
-  exact norm_pow_mul_le_seminorm ℂ f k y
-
-/-- Multiplication by the weight `‖y‖ ^ k`, as a map from Schwartz functions to bounded continuous
-functions. -/
-private noncomputable def weightCLM (k : ℕ) : 𝓢(E, ℂ) →L[ℂ] E →ᵇ ℂ :=
-  mkCLMtoNormedSpace (𝕜 := ℂ) (σ := RingHom.id ℂ) (D := E) (E := ℂ) (G := E →ᵇ ℂ)
-    (fun f ↦ BoundedContinuousFunction.ofNormedAddCommGroup (fun y ↦ ‖y‖ ^ k • f y)
-      ((continuous_norm.pow k).smul f.continuous) (SchwartzMap.seminorm ℂ k 0 f)
-      (norm_pow_smul_apply_le k f))
-    (fun f g ↦ by
-      ext y : 1
-      simp [smul_add])
-    (fun c f ↦ by
-      ext y : 1
-      simp only [BoundedContinuousFunction.coe_ofNormedAddCommGroup, RingHom.id_apply,
-        smul_apply]
-      exact smul_comm _ _ _)
-    ⟨{(k, 0)}, 1, zero_le_one, fun f ↦ by
-      rw [Finset.sup_singleton, schwartzSeminormFamily_apply, one_mul]
-      exact BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (apply_nonneg _ _) _⟩
-
-omit [FiniteDimensional ℝ E] in
-private theorem weightCLM_apply (k : ℕ) (f : 𝓢(E, ℂ)) (y : E) :
-    weightCLM k f y = ‖y‖ ^ k • f y :=
-  -- Mathlib has no evaluation lemma for `SchwartzMap.mkCLMtoNormedSpace`; it evaluates by
-  -- definition, as in Mathlib's own evaluation lemmas for maps built with it.
-  (rfl)
-
-omit [FiniteDimensional ℝ E] in
-private theorem norm_weightCLM_le (k : ℕ) (f : 𝓢(E, ℂ)) :
-    ‖weightCLM k f‖ ≤ SchwartzMap.seminorm ℂ k 0 f :=
-  BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _ (apply_nonneg _ _)
-    (norm_pow_smul_apply_le k f)
-
-/-- Indices of the jet of the orders in `S`: an order `(k, n) ∈ S` and a tuple of `n` indices of
-orthonormal basis vectors. -/
-private abbrev JetIndex (E : Type*) [NormedAddCommGroup E] [NormedSpace ℝ E]
-    (S : Finset (ℕ × ℕ)) :=
-  Σ i : S, Fin (i : ℕ × ℕ).2 → Fin (Module.finrank ℝ E)
-
-/-- The jet of the orders in `S`: the weighted derivatives `‖y‖ ^ k D^n f (y)` on tuples of
-orthonormal basis vectors, for `(k, n) ∈ S`. -/
-private noncomputable def jetCLM (S : Finset (ℕ × ℕ)) :
-    𝓢(E, ℂ) →L[ℂ] (JetIndex E S → E →ᵇ ℂ) :=
-  ContinuousLinearMap.pi fun ι ↦ (weightCLM ι.1.val.1).comp
-    (iteratedLineDerivOpCLM ℂ 𝓢(E, ℂ) fun l ↦ stdOrthonormalBasis ℝ E (ι.2 l))
-
-private theorem jetCLM_apply (S : Finset (ℕ × ℕ)) (f : 𝓢(E, ℂ)) (ι : JetIndex E S) (y : E) :
-    jetCLM S f ι y =
-      ‖y‖ ^ ι.1.val.1 • iteratedFDeriv ℝ ι.1.val.2 f y fun l ↦ stdOrthonormalBasis ℝ E (ι.2 l) := by
-  simp [jetCLM, weightCLM_apply, iteratedLineDerivOp_eq_iteratedFDeriv]
-
-/-- Each component of the jet is bounded by the corresponding Schwartz seminorm. -/
-private theorem norm_jetCLM_apply_le (S : Finset (ℕ × ℕ)) (f : 𝓢(E, ℂ)) (ι : JetIndex E S) :
-    ‖jetCLM S f ι‖ ≤ SchwartzMap.seminorm ℂ ι.1.val.1 ι.1.val.2 f := by
-  refine (norm_weightCLM_le _ _).trans ?_
-  simpa using seminorm_iteratedLineDerivOp_le (fun l ↦ stdOrthonormalBasis ℝ E (ι.2 l)) f
-    ι.1.val.1 0
-
-/-- Conversely, the seminorms of the orders in `S` are bounded by the norm of the jet. -/
-private theorem seminorm_le_mul_norm_jetCLM {S : Finset (ℕ × ℕ)} {i : ℕ × ℕ} (hi : i ∈ S)
-    (f : 𝓢(E, ℂ)) :
-    SchwartzMap.seminorm ℂ i.1 i.2 f ≤
-      Fintype.card (Fin i.2 → Fin (Module.finrank ℝ E)) * ‖jetCLM S f‖ := by
-  refine seminorm_le_bound ℂ i.1 i.2 f (by positivity) fun y ↦ ?_
-  calc ‖y‖ ^ i.1 * ‖iteratedFDeriv ℝ i.2 f y‖ = ‖‖y‖ ^ i.1 • iteratedFDeriv ℝ i.2 f y‖ := by
-        rw [norm_smul, norm_pow, norm_norm]
-    _ ≤ ∑ r : Fin i.2 → Fin (Module.finrank ℝ E),
-          ‖(‖y‖ ^ i.1 • iteratedFDeriv ℝ i.2 f y) fun l ↦ stdOrthonormalBasis ℝ E (r l)‖ := by
-        -- The lemma sums over the tuples with a classical `Fintype` instance.
-        convert ContinuousMultilinearMap.opNorm_le_sum_norm_apply_orthonormalBasis
-          (‖y‖ ^ i.1 • iteratedFDeriv ℝ i.2 f y) fun _ : Fin i.2 ↦ stdOrthonormalBasis ℝ E
-    _ ≤ ∑ _r : Fin i.2 → Fin (Module.finrank ℝ E), ‖jetCLM S f‖ := by
-        gcongr with r
-        have h := (jetCLM S f ⟨⟨i, hi⟩, r⟩).norm_coe_le_norm y
-        rw [jetCLM_apply] at h
-        exact h.trans (norm_le_pi_norm (jetCLM S f) _)
-    _ = _ := by rw [Finset.sum_const, Finset.card_univ, nsmul_eq_mul]
-
 variable [MeasurableSpace E] [BorelSpace E]
 
 /-- The jets of the reflected translates of `g` are integrable against a Schwartz function. -/
-private theorem integrable_smul_jetCLM_reflectTranslateCLM (S : Finset (ℕ × ℕ)) (g φ : 𝓢(E, ℂ)) :
-    Integrable fun x ↦ φ x • jetCLM S (reflectTranslateCLM ℂ x g) := by
-  have hcont : Continuous fun x ↦ jetCLM S (reflectTranslateCLM ℂ x g) := by
+private theorem integrable_smul_weightedJetCLM_reflectTranslateCLM (S : Finset (ℕ × ℕ))
+    (g φ : 𝓢(E, ℂ)) :
+    Integrable fun x ↦ φ x • weightedJetCLM ℂ E ℂ S (reflectTranslateCLM ℂ x g) := by
+  have hcont : Continuous fun x ↦ weightedJetCLM ℂ E ℂ S (reflectTranslateCLM ℂ x g) := by
     simp only [reflectTranslateCLM_apply_eq_compSubConstCLM]
-    exact (jetCLM S).continuous.comp (continuous_compSubConstCLM _)
+    exact (weightedJetCLM ℂ E ℂ S).continuous.comp (continuous_compSubConstCLM _)
   refine Integrable.of_eval fun ι ↦ Integrable.mono' (g := fun x ↦ 2 ^ ι.1.val.1 *
       (SchwartzMap.seminorm ℂ ι.1.val.1 ι.1.val.2 g * ‖φ x‖ +
         SchwartzMap.seminorm ℂ 0 ι.1.val.2 g * (‖x‖ ^ ι.1.val.1 * ‖φ x‖))) ?_
@@ -448,25 +364,27 @@ private theorem integrable_smul_jetCLM_reflectTranslateCLM (S : Finset (ℕ × �
   · exact ((φ.integrable.norm.const_mul _).add
       ((φ.integrable_pow_mul volume _).const_mul _)).const_mul _
   · rw [Pi.smul_apply, norm_smul, mul_comm]
-    refine (mul_le_mul_of_nonneg_right ((norm_jetCLM_apply_le _ _ _).trans
+    refine (mul_le_mul_of_nonneg_right ((norm_weightedJetCLM_apply_le _ _ _).trans
       (seminorm_reflectTranslateCLM_le x g _ _)) (norm_nonneg _)).trans_eq ?_
     ring
 
 /-- The path of jets of the reflected translates of `g` integrates, against `φ`, to the jet of the
 convolution of the reflection of `g` with `φ`. -/
-private theorem integral_smul_jetCLM_reflectTranslateCLM (S : Finset (ℕ × ℕ)) (g φ : 𝓢(E, ℂ)) :
-    ∫ x, φ x • jetCLM S (reflectTranslateCLM ℂ x g) = jetCLM S (convolution (lsmul ℂ ℂ)
+private theorem integral_smul_weightedJetCLM_reflectTranslateCLM (S : Finset (ℕ × ℕ))
+    (g φ : 𝓢(E, ℂ)) :
+    ∫ x, φ x • weightedJetCLM ℂ E ℂ S (reflectTranslateCLM ℂ x g) =
+      weightedJetCLM ℂ E ℂ S (convolution (lsmul ℂ ℂ)
       (compCLMOfContinuousLinearEquiv ℂ (LinearIsometryEquiv.neg ℝ).toContinuousLinearEquiv g)
       φ) := by
   funext ι
   ext y : 1
-  have hint := (integrable_smul_jetCLM_reflectTranslateCLM S g φ).eval
+  have hint := (integrable_smul_weightedJetCLM_reflectTranslateCLM S g φ).eval
   have hL := (BoundedContinuousFunction.evalCLM ℂ y).integral_comp_comm (hint ι)
   simp only [BoundedContinuousFunction.evalCLM_apply] at hL
-  rw [eval_integral hint, ← hL, jetCLM_apply, ← integral_iteratedFDeriv_compSubConstCLM_apply,
-    ← integral_smul]
+  rw [eval_integral hint, ← hL, weightedJetCLM_apply_apply,
+    ← integral_iteratedFDeriv_compSubConstCLM_apply, ← integral_smul]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  simp only [Pi.smul_apply, FunLike.coe_smul, jetCLM_apply,
+  simp only [Pi.smul_apply, FunLike.coe_smul, weightedJetCLM_apply_apply,
     reflectTranslateCLM_apply_eq_compSubConstCLM, lsmul_apply, smul_eq_mul]
   rw [mul_comm, smul_mul_assoc]
 
@@ -486,24 +404,25 @@ theorem integral_smul_schwartzConvolution [CompleteSpace X] (u : 𝓢'(E, X)) (g
   obtain ⟨S, c, hc, hu⟩ := u.exists_norm_le_sum_seminorm
   set C := c * ∑ i ∈ S, (Fintype.card (Fin i.2 → Fin (Module.finrank ℝ E)) : ℝ)
   -- `u` is bounded by the norm of the jet of the orders in `S`.
-  have hJ (f : 𝓢(E, ℂ)) : ‖u f‖ ≤ C * ‖jetCLM S f‖ := by
+  have hJ (f : 𝓢(E, ℂ)) : ‖u f‖ ≤ C * ‖weightedJetCLM ℂ E ℂ S f‖ := by
     refine (hu f).trans ?_
     rw [mul_assoc, Finset.sum_mul]
     gcongr with i hi
-    exact seminorm_le_mul_norm_jetCLM hi f
+    exact seminorm_le_mul_norm_weightedJetCLM hi f
   have hint : Integrable fun x ↦ φ x • schwartzConvolution u g x :=
     (bilinLeftCLM (lsmul ℂ ℂ) (hasTemperateGrowth_schwartzConvolution u g) φ).integrable.congr
       (ae_of_all _ fun x ↦ by simp [bilinLeftCLM_apply])
   -- Scalarize, and factor each functional of `u` through the jet by Hahn–Banach.
   refine (SeparatingDual.eq_iff_forall_dual_eq (R := ℂ)).2 fun ℓ ↦ ?_
   obtain ⟨L, hL, -⟩ := LinearMap.exists_comp_eq_of_norm_le
-    ((ℓ : X →L[ℂ] ℂ).toLinearMap ∘ₗ (u : 𝓢(E, ℂ) →L[ℂ] X).toLinearMap) (jetCLM S).toLinearMap
+    ((ℓ : X →L[ℂ] ℂ).toLinearMap ∘ₗ (u : 𝓢(E, ℂ) →L[ℂ] X).toLinearMap)
+    (weightedJetCLM ℂ E ℂ S).toLinearMap
     (C := ‖ℓ‖ * C) (by positivity) fun f ↦ by
       simp only [LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
       exact (ℓ.le_opNorm _).trans (by rw [mul_assoc]; gcongr; exact hJ f)
-  have hLu (f : 𝓢(E, ℂ)) : L (jetCLM S f) = ℓ (u f) := LinearMap.congr_fun hL f
-  rw [← ℓ.integral_comp_comm hint, ← hLu, ← integral_smul_jetCLM_reflectTranslateCLM,
-    ← L.integral_comp_comm (integrable_smul_jetCLM_reflectTranslateCLM S g φ)]
+  have hLu (f : 𝓢(E, ℂ)) : L (weightedJetCLM ℂ E ℂ S f) = ℓ (u f) := LinearMap.congr_fun hL f
+  rw [← ℓ.integral_comp_comm hint, ← hLu, ← integral_smul_weightedJetCLM_reflectTranslateCLM,
+    ← L.integral_comp_comm (integrable_smul_weightedJetCLM_reflectTranslateCLM S g φ)]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp [schwartzConvolution_apply, hLu]
 

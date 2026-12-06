@@ -367,10 +367,9 @@ theorem integral_iteratedFDeriv_compSubConstCLM_apply [CompleteSpace F₁]
       iteratedFDeriv ℝ n (convolution B f g) y v := by
   have hD (x : E) : iteratedFDeriv ℝ n (f.compSubConstCLM ℂ x) y =
       iteratedFDeriv ℝ n f (y - x) := by
-    rw [show ⇑(f.compSubConstCLM ℂ x) = fun z ↦ f (z - x) from
-      funext (compSubConstCLM_apply f x), iteratedFDeriv_comp_sub]
+    rw [funext (compSubConstCLM_apply (𝕜 := ℂ) f x), iteratedFDeriv_comp_sub]
   rw [← iteratedLineDerivOp_eq_iteratedFDeriv, iteratedLineDerivOp_convolution,
-    convolution_apply, convolution_def, ← integral_sub_left_eq_self _ volume y]
+    convolution_apply, convolution_eq_swap]
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   simp [hD, iteratedLineDerivOp_eq_iteratedFDeriv]
 
