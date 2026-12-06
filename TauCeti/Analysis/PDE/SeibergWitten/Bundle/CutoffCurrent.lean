@@ -41,7 +41,7 @@ At every point, including the zeros of `α`, the cutoff current is
 (`CovariantDerivative.IsHermitianLine.cutoffCurrent_apply_pair`): away from the zeros,
 `d(χ(s) τ) = χ'(s) ds ∧ τ + χ(s) f`, and in the orthogonal frame `(α, J α)` of the fibre
 `(ds ∧ τ)(v, w) = 2 ⟪J ∇_v α, ∇_w α⟫`
-(`TauCeti.norm_sq_mul_inner_apply_of_skew_of_sq_neg_id`). This splits `Θ` into a multiple of the
+(`TauCeti.norm_sq_mul_inner_apply_of_skew`). This splits `Θ` into a multiple of the
 curvature and a two-form in `∇α` alone. For the trivial line over a vector space the same
 splitting (`TauCeti.SeibergWitten.cutoffCurrent_apply_pair`) is the form in which the distance of
 `Θ` to the cone of positive `(1,1)`-forms is estimated
@@ -279,8 +279,8 @@ theorem cutoffCurrent_apply_pair (hL : cov.IsHermitianLine J) {α : Π x : M, V 
       phaseForm_apply, phaseForm_apply, real_inner_comm (α x) (cov α x v),
       real_inner_comm (α x) (cov α x w)]
     -- In the frame `(α, J α)` of the fibre, `|α|² ⟪J a, b⟫ = ⟪α, a⟫ ⟪J α, b⟫ - ⟪α, b⟫ ⟪J α, a⟫`.
-    have key := TauCeti.norm_sq_mul_inner_apply_of_skew_of_sq_neg_id (hL.finrank_fiber x)
-      (hL.inner_apply_left x) (hL.apply_apply x) (α x) (cov α x v) (cov α x w)
+    have key := TauCeti.norm_sq_mul_inner_apply_of_skew (hL.finrank_fiber x)
+      (hL.inner_apply_left x) (α x) (cov α x v) (cov α x w)
     field_simp
     linear_combination -2 * deriv χ (‖α x‖ ^ 2) * key
 
