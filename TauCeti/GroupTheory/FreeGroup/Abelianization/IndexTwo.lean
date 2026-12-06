@@ -7,6 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Index
 public import TauCeti.GroupTheory.FreeGroup.Abelianization.Representation
+import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.GroupTheory.Index.DomRestrict
 
 /-!
@@ -64,7 +65,7 @@ theorem ker_lift_zmod_two_inj {u v : ι → ZMod 2} :
   have := AddMonoidHom.eq_of_ker_eq_zmod_two
     (χ := MonoidHom.toAdditiveLeft (lift fun i => Multiplicative.ofAdd (u i)))
     (ψ := MonoidHom.toAdditiveLeft (lift fun i => Multiplicative.ofAdd (v i)))
-    congr(Subgroup.toAddSubgroup $h)
+    (by rw [MonoidHom.ker_toAdditiveLeft, MonoidHom.ker_toAdditiveLeft, h])
   simpa using DFunLike.congr_fun this (Additive.ofMul (FreeGroup.of i))
 
 /-- For `v ≠ 0`, the kernel of `g_i ↦ v i` in `ℤ/2` has index two. -/
@@ -76,8 +77,7 @@ theorem index_ker_lift_zmod_two {v : ι → ZMod 2} (hv : v ≠ 0) :
     fun h => hi (by simpa using DFunLike.congr_fun h (Additive.ofMul (FreeGroup.of i)))
   have h := AddMonoidHom.index_ker_zmod (p := 2) hne
   -- Its kernel is the kernel of `g_i ↦ v i`, viewed as an additive subgroup.
-  change (Subgroup.toAddSubgroup (lift fun i => Multiplicative.ofAdd (v i)).ker).index = 2 at h
-  rwa [Subgroup.index_toAddSubgroup] at h
+  rwa [MonoidHom.ker_toAdditiveLeft, Subgroup.index_toAddSubgroup] at h
 
 /-- **Automorphisms preserving an index-two subgroup.** An automorphism `γ` of `F_ι` maps the
 kernel of `g_i ↦ v i` in `ℤ/2` onto itself iff `v ᵥ* B₂(γ) = v`, where `B₂(γ)` is the
