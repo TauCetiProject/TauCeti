@@ -8,12 +8,14 @@ module
 public import Mathlib.MeasureTheory.Function.L1Space.Integrable
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.MeasureTheory.Integral.IntegrableOn
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
+import TauCeti.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Integrability criteria
@@ -60,7 +62,9 @@ integrable (`MeasureTheory.not_integrable_of_measure_singleton_eq_top`). A multi
 a set containing the support of an integrable function keeps it integrable
 (`MeasureTheory.Integrable.smul_of_support_subset`), and so does an operator-valued function
 bounded on a set outside which the integrable function vanishes
-(`MeasureTheory.Integrable.apply_of_norm_le`). An `Lᵖ` function with `1 ≤ p` vanishing outside
+(`MeasureTheory.Integrable.apply_of_norm_le`). Along an integrable function, the distance to a set
+containing `0`, such as a pointed cone, is integrable
+(`MeasureTheory.Integrable.infDist_of_zero_mem`). An `Lᵖ` function with `1 ≤ p` vanishing outside
 a set of finite measure is integrable (`MeasureTheory.MemLp.integrable_of_ae_notMem_eq_zero`), and
 so is a function vanishing outside a measurable set and dominated on it by a function integrable
 there (`MeasureTheory.integrable_of_forall_notMem_eq_zero_of_norm_le`).
@@ -71,6 +75,8 @@ nonnegative weight, the positive part of a function inherits integrability from 
 weighted function (`MeasureTheory.Integrable.pos_part_mul`). A function integrable for the
 measure `μ` weighted by `‖h‖ₑ` has an integrable scalar product with `h`
 (`MeasureTheory.integrable_smul_of_integrable_withDensity_enorm`).
+An integrable product with a multiplier bounded away from zero has an integrable
+unweighted factor (`MeasureTheory.Integrable.of_mul_lower_bound`).
 
 The reciprocal of a density over a finite base measure is integrable under the weighted measure,
 even when that measure is infinite (`AEMeasurable.integrable_inv_toReal_withDensity`).
@@ -94,6 +100,20 @@ public section
 open scoped ENNReal
 
 namespace MeasureTheory
+
+/-- A multiplier bounded below by a positive constant can be removed from an integrable
+real-valued product. The measure can in particular be a restricted measure. -/
+theorem Integrable.of_mul_lower_bound {X : Type*} [MeasurableSpace X] {μ : Measure X}
+    {f w : X → ℝ} {c : ℝ} (hc : 0 < c) (hf : AEStronglyMeasurable f μ)
+    (hw : ∀ᵐ x ∂μ, c ≤ w x) (h : Integrable (fun x => f x * w x) μ) :
+    Integrable f μ := by
+  have hscaled : Integrable (fun x => c * f x) μ := by
+    refine h.norm.mono' (hf.const_mul c) ?_
+    filter_upwards [hw] with x hx
+    rw [norm_mul, norm_mul, Real.norm_eq_abs c, abs_of_pos hc,
+      Real.norm_eq_abs (w x), abs_of_pos (hc.trans_le hx)]
+    simpa only [mul_comm] using mul_le_mul_of_nonneg_right hx (norm_nonneg (f x))
+  simpa only [integrable_const_mul_iff (isUnit_iff_ne_zero.mpr hc.ne')] using hscaled
 
 /-- Scalar multiplication by a finite product of multiplicative indicators preserves
 integrability, when each factor is a constant on a null-measurable set and `1` off it.
@@ -298,6 +318,16 @@ theorem Integrable.apply_of_norm_le {α 𝕜 E F : Type*} [NontriviallyNormedFie
   by_cases hyt : y ∈ t
   · exact ((A y).le_opNorm _).trans (mul_le_mul_of_nonneg_right (hM y hyt) (norm_nonneg _))
   · simp [hy hyt]
+
+/-- **The distance to a set containing `0` is integrable** along an integrable field `ξ`, since it
+is at most `‖ξ‖`. -/
+theorem Integrable.infDist_of_zero_mem {F X : Type*} [NormedAddCommGroup F]
+    [MeasurableSpace X] {μ : Measure X} {ξ : X → F} {s : Set F} (hs : (0 : F) ∈ s)
+    (hξ : Integrable ξ μ) : Integrable (fun x ↦ Metric.infDist (ξ x) s) μ :=
+  hξ.mono ((Metric.continuous_infDist_pt _).comp_aestronglyMeasurable hξ.aestronglyMeasurable)
+    (ae_of_all _ fun x ↦ by
+      rw [Real.norm_of_nonneg Metric.infDist_nonneg]
+      exact Metric.infDist_le_norm_of_zero_mem hs (ξ x))
 
 /-- An `Lᵖ` function, `1 ≤ p`, vanishing almost everywhere outside a set of finite measure is
 integrable. -/

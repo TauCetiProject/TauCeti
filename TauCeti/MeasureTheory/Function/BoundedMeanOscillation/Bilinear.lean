@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 import TauCeti.Analysis.Normed.Group.UniformContinuity
 import TauCeti.Topology.Algebra.Order.Field
+import TauCeti.MeasureTheory.Integral.Average.Oscillation
 
 /-!
 # Mean oscillation of bilinear products

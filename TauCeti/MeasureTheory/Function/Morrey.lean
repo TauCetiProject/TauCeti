@@ -11,6 +11,7 @@ public import Mathlib.Analysis.Convolution
 import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Integral.MeanInequalities
 import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
@@ -203,12 +204,7 @@ Morrey norm of `f` on `Ω`. -/
 theorem setLIntegral_closedBall_indicator_le [OpensMeasurableSpace X] (hp : 0 < p) (hr : 0 < r) :
     ∫⁻ y in closedBall x r, ‖Ω.indicator f y‖ₑ ^ p ∂μ ≤
       ENNReal.ofReal ((2 * r) ^ lam) * morreyNormPow μ Ω p lam f := by
-  have hind : (fun y ↦ ‖Ω.indicator f y‖ₑ ^ p) = Ω.indicator fun y ↦ ‖f y‖ₑ ^ p := by
-    ext y
-    by_cases hy : y ∈ Ω
-    · simp [hy]
-    · simp [hy, ENNReal.zero_rpow_of_pos hp]
-  rw [hind]
+  rw [funext (TauCeti.eNorm_indicator_rpow Ω f hp)]
   refine ((lintegral_indicator_le _ _).trans_eq ?_).trans
     (setLIntegral_closedBall_le_morreyNormPow (x := x) hr)
   rw [Measure.restrict_restrict' measurableSet_closedBall,

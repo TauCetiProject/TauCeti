@@ -263,6 +263,12 @@ theorem deligneComplex_d_apply (p a : ℤ) (x : X.delignePiece p a) :
   -- `LinearMap.coe_restrict_apply` cannot be rewritten here and is applied up to that unfolding.
   exact LinearMap.coe_restrict_apply _ x
 
+/-- The zero of a term of the Deligne complex is the zero vector. -/
+@[simp]
+theorem deligneComplex_coe_zero (p a : ℤ) :
+    Subtype.val (p := (· ∈ X.delignePiece p a)) (0 : (X.deligneComplex p).X a) = 0 :=
+  (rfl)
+
 section Hom
 
 variable {B : Type u} [AddCommGroup B] [Module ℂ B] {ℬ : ℤ × ℤ → Submodule ℂ B}

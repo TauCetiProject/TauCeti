@@ -95,6 +95,29 @@ open NumberField
 
 variable {K F : Type*} [Field K] [NumberField K] [Field F] [Algebra K F]
 
+/-- An arithmetic Frobenius raises an `m`th root of unity to the absolute norm of the contraction
+of `Q` to the base, provided `m` avoids `Q`. -/
+theorem apply_eq_pow_absNorm_under_of_pow_eq_one {m : ℕ} {ζ : F} (hζ : ζ ^ m = 1)
+    (Q : Ideal (𝓞 F)) (hm : (m : 𝓞 F) ∉ Q)
+    {σ : F ≃ₐ[K] F} (hσ : _root_.IsArithFrobAt (𝓞 K) σ Q) :
+    σ ζ = ζ ^ Ideal.absNorm (Q.under (𝓞 K)) := by
+  have hm0 : 0 < m := Nat.pos_of_ne_zero fun h ↦ hm (by simp [h])
+  -- A root of unity is an algebraic integer: `ζ ^ m` is `1`, which is integral, and `m > 0`.
+  have hζmem : ζ ∈ integralClosure ℤ F :=
+    IsIntegral.of_pow hm0 (by rw [hζ]; exact isIntegral_one)
+  -- Name the algebraic integer carrying `ζ`, so the rewrites below see an opaque element.
+  obtain ⟨z, hval⟩ : ∃ z : 𝓞 F, algebraMap (𝓞 F) F z = ζ :=
+    ⟨⟨ζ, hζmem⟩, RingOfIntegers.map_mk ζ hζmem⟩
+  have hpow : z ^ m = 1 := RingOfIntegers.ext (by simp only [map_pow, hval, map_one]; exact hζ)
+  -- Compute in `𝓞 F` on that integer, then push the identity down to `F`.
+  have key := hσ.apply_of_pow_eq_one hpow hm
+  rw [← Submodule.cardQuot_apply, ← Ideal.absNorm_apply] at key
+  have hact : algebraMap (𝓞 F) F (MulSemiringAction.toAlgHom (𝓞 K) (𝓞 F) σ z) = σ ζ := by
+    rw [MulSemiringAction.toAlgHom_apply, algebraMap_smul_eq_apply, hval]
+  -- The two sides of `key` map to the two sides of the goal.
+  have hmap := congrArg (algebraMap (𝓞 F) F) key
+  rwa [map_pow, hval, hact] at hmap
+
 /-- **An arithmetic Frobenius raises a root of unity to the norm of the prime below it.** Let `ζ`
 be an `m`-th root of unity in an extension field `F` of a number field `K`, let `𝔭` be a
 height-one prime of `𝓞 K` not dividing `m`, and let `σ` be an arithmetic Frobenius at an ideal
@@ -107,29 +130,22 @@ theorem apply_eq_pow_absNorm_of_pow_eq_one {m : ℕ} {ζ : F} (hζ : ζ ^ m = 1)
     (Q : Ideal (𝓞 F)) [Q.LiesOver 𝔭.asIdeal]
     {σ : F ≃ₐ[K] F} (hσ : _root_.IsArithFrobAt (𝓞 K) σ Q) :
     σ ζ = ζ ^ Ideal.absNorm 𝔭.asIdeal := by
-  -- `m ≠ 0`: otherwise `(m : 𝓞 K)` is `0`, which lies in every ideal.
-  have hm0 : 0 < m := Nat.pos_of_ne_zero fun h ↦ hm (by simp [h])
-  -- A root of unity is an algebraic integer: `ζ ^ m` is `1`, which is integral, and `m > 0`.
-  have hζmem : ζ ∈ integralClosure ℤ F :=
-    IsIntegral.of_pow hm0 (by rw [hζ]; exact isIntegral_one)
-  -- `𝔭` is the contraction of `Q`, so `𝔭 ∤ m` says exactly that `m` avoids `Q`.
   have hmQ : (m : 𝓞 F) ∉ Q := fun hmem ↦
     hm ((Ideal.mem_of_liesOver Q 𝔭.asIdeal (m : 𝓞 K)).mpr (by rwa [map_natCast]))
-  -- The residue cardinality that `IsArithFrobAt` powers by is the absolute norm of `𝔭`.
-  have hcard : Nat.card (𝓞 K ⧸ Q.under (𝓞 K)) = Ideal.absNorm 𝔭.asIdeal := by
-    rw [← Q.over_def 𝔭.asIdeal, Ideal.absNorm_apply, Submodule.cardQuot_apply]
-  -- Name the algebraic integer carrying `ζ`, so the rewrites below see an opaque element.
-  obtain ⟨z, hval⟩ : ∃ z : 𝓞 F, algebraMap (𝓞 F) F z = ζ :=
-    ⟨⟨ζ, hζmem⟩, RingOfIntegers.map_mk ζ hζmem⟩
-  have hpow : z ^ m = 1 := RingOfIntegers.ext (by simp only [map_pow, hval, map_one]; exact hζ)
-  -- Compute in `𝓞 F` on that integer, then push the identity down to `F`.
-  have key := hσ.apply_of_pow_eq_one hpow hmQ
-  rw [hcard] at key
-  have hact : algebraMap (𝓞 F) F (MulSemiringAction.toAlgHom (𝓞 K) (𝓞 F) σ z) = σ ζ := by
-    rw [MulSemiringAction.toAlgHom_apply, algebraMap_smul_eq_apply, hval]
-  -- The two sides of `key` map to the two sides of the goal.
-  have hmap := congrArg (algebraMap (𝓞 F) F) key
-  rwa [map_pow, hval, hact] at hmap
+  simpa only [← Q.over_def 𝔭.asIdeal] using hσ.apply_eq_pow_absNorm_under_of_pow_eq_one hζ Q hmQ
+
+/-- Over `ℤ`, arithmetic Frobenius at an ideal lying over `(p)` sends an `m`th root of unity
+to its `p`th power when `p` does not divide `m`. -/
+theorem apply_eq_pow_of_pow_eq_one_of_liesOver_int {E : Type*} [Field E] [CharZero E]
+    {m p : ℕ} {ζ : E} (hζ : ζ ^ m = 1) (hm : ¬ p ∣ m)
+    (Q : Ideal (𝓞 E)) [Q.LiesOver (Ideal.span {(p : ℤ)})]
+    {σ : E ≃ₐ[ℚ] E} (hσ : _root_.IsArithFrobAt ℤ σ Q) : σ ζ = ζ ^ p := by
+  have hmQ : (m : 𝓞 E) ∉ Q := (Q.natCast_mem_iff_dvd_of_liesOver).not.mpr hm
+  have h := (Ideal.isArithFrobAt_ringOfIntegers_rat_iff σ Q).mpr hσ
+  rw [h.apply_eq_pow_absNorm_under_of_pow_eq_one hζ Q hmQ,
+    Ideal.absNorm_under_ringOfIntegers_rat, ← Q.over_def (Ideal.span {(p : ℤ)}),
+    Ideal.absNorm_span_singleton]
+  simp
 
 /-- **The cyclotomic character of an arithmetic Frobenius is the norm.** Let `ζ` be a primitive
 `m`-th root of unity in an extension field `F` of a number field `K`, let `𝔭` be a height-one
@@ -196,21 +212,13 @@ theorem autToPow_eq_unitOfCoprime {F : Type*} [Field F] [CharZero F] {p : ℕ}
     {σ : F ≃ₐ[ℚ] F} (hσ : IsArithFrobAt ℤ σ Q) (hQ : Q ≠ ⊤)
     {n : ℕ} [NeZero n] {ζ : F} (hζ : IsPrimitiveRoot ζ n) (hn : p.Coprime n) :
     hζ.autToPow ℚ σ = ZMod.unitOfCoprime p hn := by
-  have hm : (n : 𝓞 F) ∉ Q := by
-    intro hmem
-    have hdvd : p ∣ n := by
-      exact Int.natCast_dvd_natCast.mp
-        ((Q.algebraMap_mem_iff_dvd_of_liesOver (n : ℤ)).mp (by simpa using hmem))
+  have hm : ¬ p ∣ n := by
+    intro hdvd
     have hp1 := hn.eq_one_of_dvd hdvd
     have hover := Q.over_def (Ideal.span {(p : ℤ)})
     rw [hp1, Nat.cast_one, Ideal.span_singleton_one] at hover
     exact hQ (Ideal.comap_eq_top_iff.mp hover.symm)
-  have hi := hσ.apply_of_pow_eq_one hζ.toInteger_isPrimitiveRoot.pow_eq_one hm
-  rw [Q.natCard_quotient_under_of_liesOver (n := p)] at hi
-  have hpow : σ ζ = ζ ^ p := by
-    simpa only [MulSemiringAction.toAlgHom_apply, algebraMap_smul_eq_apply, map_pow,
-      ← RingOfIntegers.coe_eq_algebraMap, hζ.coe_toInteger] using
-        congrArg (algebraMap (𝓞 F) F) hi
+  have hpow := hσ.apply_eq_pow_of_pow_eq_one_of_liesOver_int hζ.pow_eq_one hm Q
   exact Units.ext ((hζ.coe_autToPow_eq_natCast_iff.2 hpow).trans (ZMod.coe_unitOfCoprime p hn).symm)
 
 end IsArithFrobAt

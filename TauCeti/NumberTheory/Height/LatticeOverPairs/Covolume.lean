@@ -61,10 +61,9 @@ corresponding squared norm of the vector in the twisted lattice. -/
 @[simp] theorem norm_diag_liftCoordMatrix {n : Type*} (y : n → V) (σ : ℂ ≃+* ℂ) (j : n) :
     ‖(((L.liftCoordMatrix y).map σ)ᴴ * L.gram.map (algebraMap ℚ ℂ) *
       (L.liftCoordMatrix y).map σ) j j‖ = L.normSqAt σ (y j) := by
-  let v := fun i ↦ σ (L.coord (L.lift 1 (y j)) i)
   simp only [Matrix.conjTranspose_mul_mul_apply, Matrix.col_apply', Matrix.map_apply,
-    liftCoordMatrix_apply, L.normSqAt_def]
-  exact (Complex.re_eq_norm.mpr (L.posDef_gram.posSemidef.dotProduct_mulVec_nonneg v)).symm
+    liftCoordMatrix_apply]
+  exact L.norm_dotProduct_liftCoord σ (y j)
 
 /-- A logarithmic squared covolume bound on the distinguished lifted family, uniform after
 applying any complex field automorphism to the coordinates. -/
@@ -85,6 +84,15 @@ theorem covolumeLE_sum_of_normSqAt_le {h : n → ℝ}
     L.CovolumeLE y (∑ i, h i) :=
   L.covolumeLE_iff.mpr <| Matrix.covolumeLE_sum_of_forall_norm_diag_le
     L.posDef_gram.posSemidef (by simpa only [norm_diag_liftCoordMatrix] using hy)
+
+/-- A uniform bound on the logarithmic squared norms gives a covolume bound with budget the
+cardinality of the family times the bound. This is the uniform-budget form of
+`covolumeLE_sum_of_normSqAt_le`, Hadamard's inequality with a constant budget. -/
+theorem covolumeLE_of_normSqAt_le {h : ℝ}
+    (hy : ∀ (σ : ℂ ≃+* ℂ) i, L.normSqAt σ (y i) ≤ Real.exp h) :
+    L.CovolumeLE y (Fintype.card n * h) := by
+  have hsum := covolumeLE_sum_of_normSqAt_le (h := fun _ ↦ h) hy
+  simpa [Finset.sum_const, Finset.card_univ, nsmul_eq_mul] using hsum
 
 /-- The union of two families has covolume budget at most the sum of their budgets.
 In particular, added vectors may be charged their individual logarithmic squared lengths. -/

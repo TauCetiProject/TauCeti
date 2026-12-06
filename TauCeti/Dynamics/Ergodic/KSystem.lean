@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.MeasureTheory.Measure.MeasureSpaceDef
+public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
 # K-systems
@@ -19,6 +19,8 @@ after pulling back along the backward iterates of `e`, and has a tail
 * `TauCeti.IsKSystem e μ`: some sub-σ-algebra satisfies them.
 * `TauCeti.not_isKSystem_refl`: the identity is not a K-system as soon as some measurable set
   and its complement both have positive measure.
+* `TauCeti.IsKSigmaAlgebra.measure_zero_or_one_of_measurableSet_iInf_comap`: the tail of a
+  K σ-algebra has measure `0` or `1` for a probability measure.
 
 Two-sided Bernoulli shifts are K-systems: see `TauCeti.Probability.Ergodic.Bernoulli.KSystem`.
 
@@ -76,5 +78,19 @@ theorem not_isKSystem_refl {μ : Measure X} {s : Set X} (hs : MeasurableSet s) (
   rcases hK.tail_trivial t (by rw [htail]; exact ht) with h | h
   · exact h₀ (by rw [measure_congr hst, h])
   · exact h₁ (by rw [measure_congr hst.compl, h])
+
+/-- **Zero–one law for the tail of a K σ-algebra.** Every set measurable for the tail
+`⨅ n, K.comap (e^[n])` has measure `0` or `1` for a probability measure (or `μ = 0`). -/
+theorem IsKSigmaAlgebra.measure_zero_or_one_of_measurableSet_iInf_comap {e : X ≃ X}
+    {μ : Measure X} [IsZeroOrProbabilityMeasure μ] {K : MeasurableSpace X}
+    (hK : IsKSigmaAlgebra e μ K) (s : Set X)
+    (hs : MeasurableSet[⨅ n : ℕ, K.comap (e^[n])] s) : μ s = 0 ∨ μ s = 1 := by
+  have hle : (⨅ n : ℕ, K.comap (e^[n])) ≤ mX :=
+    (iInf_le _ 0).trans (by simpa [MeasurableSpace.comap_id] using hK.le)
+  rcases eq_zero_or_isProbabilityMeasure μ with rfl | _
+  · exact Or.inl rfl
+  rcases hK.tail_trivial s hs with h | h
+  · exact Or.inl h
+  · exact Or.inr ((prob_compl_eq_zero_iff (hle s hs)).1 h)
 
 end TauCeti

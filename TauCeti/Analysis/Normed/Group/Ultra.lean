@@ -36,6 +36,10 @@ would have all of them containing the ball of radius `inf ‖cₙ‖ > 0` about 
 For `ℂ_p` this is the classical construction of a decreasing sequence of discs without a common
 point; see A. M. Robert, *A Course in p-adic Analysis*, Graduate Texts in Mathematics 198,
 Springer, 2000, Chapter 3.
+
+For continuous `h` between ultrametric seminormed additive groups and `r ≠ 0`, the set
+`{y | ‖y‖ ≤ r → ‖h y‖ < s}` is closed (`IsUltrametricDist.isClosed_setOf_norm_le_imp_norm_lt`),
+since nonzero closed balls are open and open balls are closed.
 -/
 
 public section
@@ -157,6 +161,20 @@ theorem exists_antitone_closedBall_iInter_eq_empty [TopologicalSpace.SeparableSp
       max_le (by rw [dist_comm]; exact hm.le.trans (hcρ _)) (mem_closedBall.mp (hb (m + 1)))
 
 end SphericalCompleteness
+
+/-- In ultrametric seminormed additive groups `C` and `D`, for any continuous `h : C → D`,
+`r ≠ 0`, and `s : ℝ`, the set `{y : C | ‖y‖ ≤ r → ‖h y‖ < s}` is closed. -/
+theorem isClosed_setOf_norm_le_imp_norm_lt {C D : Type*} [SeminormedAddGroup C]
+    [IsUltrametricDist C] [SeminormedAddGroup D] [IsUltrametricDist D] {h : C → D}
+    (hh : Continuous h) {r : ℝ} (hr : r ≠ 0) (s : ℝ) :
+    IsClosed {y : C | ‖y‖ ≤ r → ‖h y‖ < s} := by
+  have heq : {y : C | ‖y‖ ≤ r → ‖h y‖ < s} =
+      (Metric.closedBall (0 : C) r)ᶜ ∪ h ⁻¹' Metric.ball (0 : D) s := by
+    ext y
+    simp [Metric.mem_closedBall, Metric.mem_ball, imp_iff_not_or]
+  rw [heq]
+  exact (IsUltrametricDist.isOpen_closedBall (0 : C) hr).isClosed_compl.union
+    ((IsUltrametricDist.isClosed_ball (0 : D) s).preimage hh)
 
 end IsUltrametricDist
 

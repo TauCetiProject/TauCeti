@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.SmoothDivisor
+import TauCeti.Analysis.PDE.Vortex.Divisor.RealCoordinates
 
 /-!
 # The field projection onto the moduli space of framed plane vortices

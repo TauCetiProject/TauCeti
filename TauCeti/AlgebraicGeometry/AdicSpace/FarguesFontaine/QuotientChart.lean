@@ -328,15 +328,11 @@ theorem quotientMap_image_window_mem_affinoidOpens (hq : q ≠ 0) (hqq' : q ≤ 
       (isOpenQuotientMap_quotientMap hI).isOpenMap _
         (isOpen_val_preimage_setOf_isRadiusLowerBound_isRadiusUpperBound hI hq)⟩ :
           Opens (spaX hI)) ∈ (spaXPreAdicSpace P hI hY).affinoidOpens := by
-  have hϖ₀ : 0 < v (algebraMap O K ϖ) :=
-    pos_iff_ne_zero.mpr ((map_ne_zero _).mpr ((map_ne_zero_iff _ hv.hom_inj).mpr hϖ))
   have hq' : q' ≠ 0 := ((pos_iff_ne_zero.mpr hq).trans_le hqq').ne'
   -- the radius `v(ϖ) ^ (1 / r)` of the interval matching the radius bound `r`
   have hρ {r : ℚ≥0} (hr : r ≠ 0) : v (algebraMap O K ϖ) ^ ((r : ℝ)⁻¹) ∈ Set.Ioo 0 1 :=
-    ⟨NNReal.rpow_pos hϖ₀, NNReal.rpow_lt_one hϖ' (inv_pos.mpr (by positivity))⟩
-  have h₁₂ : v (algebraMap O K ϖ) ^ ((q : ℝ)⁻¹) ≤ v (algebraMap O K ϖ) ^ ((q' : ℝ)⁻¹) :=
-    NNReal.rpow_le_rpow_of_exponent_ge hϖ₀ hϖ'.le
-      (inv_anti₀ (by positivity) (by exact_mod_cast hqq'))
+    NNReal.rpow_inv_nnratCast_mem_Ioo ⟨hv.valuation_pos_iff_ne_zero.mpr hϖ, hϖ'⟩ hr
+  have h₁₂ := NNReal.rpow_inv_nnratCast_le_rpow_inv_nnratCast hϖ'.le hq hqq'
   have := isLocalization_away_windowDenominator (p := p) (ϖ := ϖ) (q' := q')
     (IntervalLocalization p hv hϖ hϖ' (hρ hq) (hρ hq')) hq
   have hden := hasDenominatorPower_windowNumerators (q := q) (q' := q')

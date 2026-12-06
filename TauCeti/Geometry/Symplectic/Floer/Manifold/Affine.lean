@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.RealChart
 public import TauCeti.Geometry.Symplectic.Floer.Manifold
-import TauCeti.Geometry.Symplectic.Floer.Pullback
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 /-!
@@ -62,42 +63,6 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 /-- The affine map `w ↦ c + a w` has complex derivative `a`. -/
 private theorem hasDerivAt_add_mul (c a w : ℂ) : HasDerivAt (fun w ↦ c + a * w) a w := by
   simpa using ((hasDerivAt_id w).const_mul a).const_add c
-
-omit [TopologicalSpace M] in
-/-- The components of the pullback of a datum `K` along the affine map `w ↦ c + a w`, read in real
-coordinates, are those of the datum `w ↦ K(c + a w) ∘ (a ·)`. -/
-private theorem perturbationPullback_realChart_add_mul (K : ℂ → M → ℂ →L[ℝ] ℝ) (c a : ℂ)
-    (v : ℝ × ℝ) :
-    perturbationPullback (realChart fun w ↦ c + a * w)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) v =
-      fun z x ↦ (K (c + a * equivRealProdCLM.symm z) x).comp (ContinuousLinearMap.mul ℝ ℂ a)
-        (equivRealProdCLM.symm v) := by
-  funext z x
-  rw [perturbationPullback_realChart K (hasDerivAt_add_mul c a _)]
-  simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.mul_apply']
-
-omit [TopologicalSpace M] in
-private theorem perturbationPullback_realChart_add_mul_stdComplexLineReal
-    (K : ℂ → M → ℂ →L[ℝ] ℝ) (c a : ℂ) :
-    perturbationPullback (realChart fun w ↦ c + a * w)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) stdComplexLineReal =
-      fun z x ↦ (K (c + a * equivRealProdCLM.symm z) x).comp (ContinuousLinearMap.mul ℝ ℂ a) 1 := by
-  rw [perturbationPullback_realChart_add_mul]
-  simp [stdComplexLineReal_eq, Complex.equivRealProdCLM_symm_apply]
-
-omit [TopologicalSpace M] in
-private theorem perturbationPullback_realChart_add_mul_stdComplexLineImag
-    (K : ℂ → M → ℂ →L[ℝ] ℝ) (c a : ℂ) :
-    perturbationPullback (realChart fun w ↦ c + a * w)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ K (equivRealProdCLM.symm z) x Complex.I) stdComplexLineImag =
-      fun z x ↦ (K (c + a * equivRealProdCLM.symm z) x).comp (ContinuousLinearMap.mul ℝ ℂ a)
-        Complex.I := by
-  rw [perturbationPullback_realChart_add_mul]
-  simp [stdComplexLineImag_eq, Complex.equivRealProdCLM_symm_apply]
-
 
 /-- **The Floer equation read through an affine map.** If `u` solves the Floer equation for `K` at
 `c + a w`, then `u ∘ (w ↦ c + a w)` solves it at `w` for the datum `w ↦ K(c + a w) ∘ (a ·)`. -/

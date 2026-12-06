@@ -14,6 +14,7 @@ import TauCeti.Algebra.Category.FGModuleCat.KrullSchmidt
 import TauCeti.Algebra.Category.FGModuleCat.Projective
 import TauCeti.Algebra.Category.ModuleCat.AuslanderReiten.Sequence
 import TauCeti.CategoryTheory.AlmostSplit.Equivalence
+import TauCeti.CategoryTheory.AlmostSplit.Uniqueness
 
 /-!
 # Almost-split sequences in `FGModuleCat` over an Artin algebra
@@ -53,6 +54,8 @@ and injectivity in `mod A` agree with those in all modules (`FGModuleCat.project
 * `FGModuleCat.exists_isAlmostSplit_arTranslate` and
   `FGModuleCat.exists_isAlmostSplit_arInverseTranslate`: almost-split sequences with the
   translates as their other ends.
+* `FGModuleCat.nonempty_iso_X₁_arTranslate`: the initial term of an almost-split sequence is the
+  translate of its final term.
 * `FGModuleCat.exists_isAlmostSplit` and `FGModuleCat.exists_isAlmostSplit_of_not_injective`: the
   existence of almost-split sequences, from `ModuleCat.exists_isAlmostSplit_of_not_projective` and
   `ModuleCat.exists_isAlmostSplit_of_not_injective`.
@@ -198,6 +201,15 @@ theorem exists_isAlmostSplit_arInverseTranslate (N : FGModuleCat.{max u v w} A)
   obtain ⟨i', p', h', hS', -⟩ := (𝟭 _).exists_isAlmostSplit_of_obj_iso hS (X₁ := N) (X₂ := Y)
     (X₃ := M) e.symm (Iso.refl _) (Iso.refl _)
   exact ⟨Y, i', p', h', hS'⟩
+
+/-- The initial term of an almost-split sequence in `FGModuleCat A` is the Auslander–Reiten
+translate of its final term, up to isomorphism. -/
+theorem nonempty_iso_X₁_arTranslate {S : ShortComplex (FGModuleCat.{max u v w} A)}
+    (hS : S.IsAlmostSplit) : Nonempty (S.X₁ ≅ arTranslate R E S.X₃) := by
+  have : IsArtinianRing A := IsArtinianRing.of_finite R A
+  obtain ⟨_, _, _, _, h⟩ := exists_isAlmostSplit_arTranslate R E hE S.X₃
+    hS.isRightAlmostSplit_g.indecomposable hS.not_projective_X₃
+  exact hS.nonempty_iso_X₁ h (Iso.refl _)
 
 end Translate
 

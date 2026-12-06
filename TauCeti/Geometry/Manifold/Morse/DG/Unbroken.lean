@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Unbroken
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Integral
 public import TauCeti.Geometry.Manifold.Morse.DG.TwistedComplex
+public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Slice
 
 /-!
 # Representing chain systems of Morse functions without broken trajectories
@@ -49,6 +51,16 @@ These three are in the namespace `TauCeti.IsAdaptedPseudoGradient`. The height f
 sphere, where every trajectory space has empty boundary, is treated in
 `TauCeti.Geometry.Manifold.Morse.DG.Sphere.Basic`.
 
+With integral coefficients the chains in index difference one should moreover be the fundamental
+chains of the oriented finite trajectory spaces: the sum of the trajectories, each with its sign
+for a choice of orientations of the unstable manifolds. Between consecutive indices nothing
+breaks, and the signed sum of the trajectories is a cycle. So when nothing breaks in index
+differences at least two, any twisting chain system can be modified in index difference one to
+give each trajectory its sign
+(`IsMorseSmale.exists_twistingChainSystem_zeroEquiv_eq_trajectorySign`); combined with
+`exists_isRepresenting_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty`, the signed system
+can represent any given classes in index differences at least two.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
@@ -59,6 +71,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   trajectories, representing chain systems of the same classes are homotopic.
 * `nonempty_dgMorseComplex_iso_of_forall_morseBrokenTrajectorySpaceBoundary_eq_empty`: and their
   DG Morse complexes are isomorphic.
+* `IsMorseSmale.exists_twistingChainSystem_zeroEquiv_eq_trajectorySign`: without broken
+  trajectories in index differences at least two, a twisting chain system can be given the signed
+  trajectories in index difference one.
 
 ## References
 
@@ -182,6 +197,92 @@ theorem nonempty_dgMorseComplex_iso_of_forall_morseBrokenTrajectorySpaceBoundary
     hS').map (hX.dgMorseComplexIsoOfHomotopy hf hdense hθ hc h · 𝓕)
 
 end Unbroken
+
+/-! ### Signed chain systems -/
+
+section Signed
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  {M : Type*} [TopologicalSpace M] [ChartedSpace E M] [IsManifold 𝓘(ℝ, E) ∞ M]
+  [CompactSpace M] [T2Space M]
+  {f : M → ℝ} {X : (x : M) → TangentSpace 𝓘(ℝ, E) x} {ι : Type*}
+  {hX : IsAdaptedPseudoGradient f X} {c : ι → ℝ} {R : Type*} [CommRing R]
+  [Fintype (criticalPoints 𝓘(ℝ, E) f)]
+
+/-- **The trajectories of index difference one can be given their signs.** Under the Morse–Smale
+condition, suppose that no trajectory breaks between critical points whose indices differ by at
+least two. Then for every twisting chain system `S₀` on the trajectory spaces, graded by the Morse
+index, and every choice `𝔬` of orientations of the unstable manifolds, there is a twisting chain
+system `S` which agrees with `S₀` in index differences at least two and whose `0`-chain in index
+difference one is the signed sum of the trajectories: it gives each trajectory its sign for `𝔬`,
+as the fundamental chain of the oriented finite trajectory space does. This is the hypothesis on a
+twisting chain system under which the Barraud–Cornea cocycle recovers the integral Morse boundary
+(`classicalAction_barraudCorneaCocycle_m_eq_twistedMorseBoundaryMap` in the namespace
+`TauCeti.IsAdaptedPseudoGradient`). -/
+theorem IsMorseSmale.exists_twistingChainSystem_zeroEquiv_eq_trajectorySign
+    (h : hX.IsMorseSmale) (hf : IsMorse 𝓘(ℝ, E) f)
+    (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+    (hc : ∀ i (x : criticalPoints 𝓘(ℝ, E) f), c i ≠ f x)
+    (hb : ∀ x y : criticalPoints 𝓘(ℝ, E) f,
+      (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
+        hX.morseBrokenTrajectorySpaceBoundary c x y = ∅)
+    (𝔬 : MorseOrientation f X)
+    (S₀ : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+      (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R) :
+    ∃ S : TwistingChainSystem (fun x : criticalPoints 𝓘(ℝ, E) f ↦
+        (manifoldMorseIndex 𝓘(ℝ, E) f x : ℤ)) (hX.morseBrokenTrajectorySpaceComp hc) R,
+      (∀ x y : criticalPoints 𝓘(ℝ, E) f,
+        (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) + 1 < manifoldMorseIndex 𝓘(ℝ, E) f x →
+          S.chain x y = S₀.chain x y) ∧
+      ∀ (x y : criticalPoints 𝓘(ℝ, E) f)
+        (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1)
+        (w : hX.morseBrokenTrajectorySpace c x y),
+        NormalizedCubicalChain.zeroEquiv _ R (S.chain x y 0) w =
+          hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
+            (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w) := by
+  classical
+  have hA := hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense
+  -- The signed `0`-chain of a trajectory space of index difference one, which is finite.
+  let σ (x y : criticalPoints 𝓘(ℝ, E) f)
+      (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1) :
+      hX.morseBrokenTrajectorySpace c x y →₀ R :=
+    have := h.finite_morseBrokenTrajectorySpace_of_eq_add_one hf (c := c) hxy
+    Finsupp.equivFunOnFinite.symm fun w ↦
+      (hX.trajectorySign (𝔬.chart x) (𝔬.chart y) (𝔬.orientation x) (𝔬.orientation y) hxy
+        (h.morseBrokenTrajectorySpaceEquivSlice hf (hdense x y) hxy w) : R)
+  let s (x y : criticalPoints 𝓘(ℝ, E) f) :
+      normalizedCubicalChainAlgebra (hX.morseBrokenTrajectorySpace c x y) R :=
+    if hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1 then
+      cubicalChainLof _ R 0 ((NormalizedCubicalChain.zeroEquiv _ R).symm (σ x y hxy))
+    else S₀.chain x y
+  have hs (x y : criticalPoints 𝓘(ℝ, E) f) :
+      s x y ∈ cubicalChainGrading _ R ((manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) -
+        manifoldMorseIndex 𝓘(ℝ, E) f x + 1) := by
+    by_cases hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1
+    · have h0 : (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) - manifoldMorseIndex 𝓘(ℝ, E) f x + 1 =
+          -((0 : ℕ) : ℤ) := by
+        push_cast [hxy]
+        ring
+      simp only [s, dite_eq_left_of_eq_true (eq_true hxy), h0]
+      exact cubicalChainLof_mem _ R _
+    · simp only [s, dite_eq_right_of_eq_false (eq_false hxy)]
+      exact S₀.mem_graded x y
+  have hd (x y : criticalPoints 𝓘(ℝ, E) f) : cubicalChainDifferential _ R (s x y) = 0 := by
+    by_cases hxy : manifoldMorseIndex 𝓘(ℝ, E) f x = manifoldMorseIndex 𝓘(ℝ, E) f y + 1
+    · simp only [s, dite_eq_left_of_eq_true (eq_true hxy), cubicalChainDifferential_lof_zero]
+    · simp only [s, dite_eq_right_of_eq_false (eq_false hxy)]
+      rcases lt_or_ge ((manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) + 1)
+          (manifoldMorseIndex 𝓘(ℝ, E) f x) with hlt | hle
+      · exact S₀.cubicalChainDifferential_chain_eq_zero_of_eq_empty hA (hb x y hlt)
+      · rw [S₀.chain_eq_zero_of_le (by omega), map_zero]
+  refine ⟨TwistingChainSystem.ofCycles hA hb s hs hd, fun x y hxy ↦ ?_, fun x y hxy w ↦ ?_⟩
+  · rw [TwistingChainSystem.chain_ofCycles]
+    exact dite_eq_right_of_eq_false (eq_false (by omega))
+  · rw [TwistingChainSystem.chain_ofCycles]
+    simp only [s, dite_eq_left_of_eq_true (eq_true hxy), cubicalChainLof, DirectSum.lof_apply,
+      LinearEquiv.apply_symm_apply, σ, Finsupp.equivFunOnFinite_symm_apply_apply]
+
+end Signed
 
 end IsAdaptedPseudoGradient
 

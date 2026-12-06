@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.DualNumber
 public import Mathlib.RingTheory.LocalRing.Pullback
 public import TauCeti.Algebra.DualNumber.Basic
 public import TauCeti.RingTheory.Artinian.RestrictScalars
+public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 
 import Mathlib.CategoryTheory.Limits.Shapes.Pullback.IsPullback.Basic
 
@@ -79,6 +80,8 @@ hypothesis is needed for the definitions and results here.
 
 * `TauCeti.Deformation.ArtinLocalAlg.ker_augmentation`: the kernel of the augmentation is the
   maximal ideal.
+* `TauCeti.Deformation.ArtinLocalAlg.mem_principalUnitGroup_maximalIdeal_iff`: the principal
+  units are the units reducing to one under the augmentation.
 * `TauCeti.Deformation.ArtinLocalAlg.isLocalHom`: morphisms of `C_Λ` are local homomorphisms.
 * `TauCeti.Deformation.ArtinLocalAlg.isTerminalResidue`: `k` is a terminal object of `C_Λ`.
 * `TauCeti.Deformation.ArtinLocalAlg.isSmallExtension_iff`: a morphism is a small extension
@@ -154,6 +157,14 @@ theorem ker_augmentation (A : ArtinLocalAlg Λ k) :
     RingHom.ker A.augmentation = maximalIdeal A.obj.left :=
   ker_eq_maximalIdeal _ A.augmentation_surjective
 
+/-- The principal units of an Artinian coefficient algebra are the units reducing to one. -/
+theorem mem_principalUnitGroup_maximalIdeal_iff {A : ArtinLocalAlg Λ k} {u : A.obj.leftˣ} :
+    u ∈ (maximalIdeal A.obj.left).principalUnitGroup ↔
+      Units.map (A.augmentation : A.obj.left →* k) u = 1 := by
+  rw [← A.ker_augmentation]
+  exact (SetLike.ext_iff.mp
+    (Ideal.principalUnitGroup_ker (A.augmentation : A.obj.left →+* k)) u).trans MonoidHom.mem_ker
+
 /-- An element of an object of `C_Λ` has augmentation zero exactly when it lies in the maximal
 ideal. -/
 @[simp]
@@ -171,6 +182,17 @@ theorem isUnit_iff_augmentation_ne_zero {A : ArtinLocalAlg Λ k} {a : A.obj.left
 theorem hom_ext {A B : ArtinLocalAlg Λ k} {f g : A ⟶ B}
     (h : f.hom.left.hom = g.hom.left.hom) : f = g :=
   ObjectProperty.hom_ext _ (Over.OverMorphism.ext (CommAlgCat.hom_ext h))
+
+/-- A morphism of Artinian coefficient algebras with a bijective underlying map is an
+isomorphism. -/
+theorem isIso_of_bijective {A B : ArtinLocalAlg Λ k} (f : A ⟶ B)
+    (hf : Function.Bijective f.hom.left.hom) : IsIso f := by
+  let U := ObjectProperty.ι (IsArtinLocalAug Λ k) ⋙ Over.forget (CommAlgCat.of Λ k)
+  have : IsIso (U.map f) := (CommAlgCat.isoMk (AlgEquiv.ofBijective f.hom.left.hom hf)).isIso_hom
+  have : U.ReflectsIsomorphisms := by
+    dsimp [U]
+    infer_instance
+  exact isIso_of_reflects_iso f U
 
 /-- Morphisms of `C_Λ` are compatible with the augmentations. -/
 @[simp]

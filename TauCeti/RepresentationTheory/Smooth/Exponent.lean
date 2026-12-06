@@ -31,6 +31,8 @@ the averaging projector `e_C` drops out and `ℓ (ρ t v) = ξ t • ℓ v`.
 
 * `Representation.isExponent_iff`, `Representation.IsExponent.apply`:
   characterization and elimination of the exponent identity `ℓ (ρ t (e_C v)) = ξ t • ℓ v`.
+* `Representation.IsExponent.map_eq_zero_of_map_apply_pow_smoothAverage_eq_zero`:
+  if `ξ s` acts regularly on `W` and `ℓ (ρ (s ^ n) (e_C v)) = 0` for some `n`, then `ℓ v = 0`.
 * `Representation.IsExponent.map_smoothAverage`, `Representation.IsExponent.comp_smoothAverage`:
   `ℓ (e_C v) = ℓ v` and `ℓ ∘ₗ e_C = ℓ`.
 * `Representation.IsExponent.map_smoothAverage_of_ker`: if `S : V →ₗ[A] W'` satisfies
@@ -90,6 +92,15 @@ theorem IsExponent.apply (hℓ : IsExponent ρ C hC T ξ ℓ) (t : T) (v : V) :
     ℓ (ρ t (smoothAverage (ρ.comp C.subtype) hC v)) = ξ t • ℓ v :=
   hℓ t v
 
+/-- If `ℓ` is an exponent for `(C, T, ξ)` and `ξ s` acts regularly on `W`, then `ℓ v = 0` whenever
+`ℓ (ρ (s ^ n) (e_C v)) = 0` for some `n : ℕ`. -/
+theorem IsExponent.map_eq_zero_of_map_apply_pow_smoothAverage_eq_zero
+    (hℓ : IsExponent ρ C hC T ξ ℓ) {s : T} (hs : IsSMulRegular W (ξ s)) {v : V} {n : ℕ}
+    (h : ℓ (ρ ((s : G) ^ n) (smoothAverage (ρ.comp C.subtype) hC v)) = 0) :
+    ℓ v = 0 := by
+  rw [← SubmonoidClass.coe_pow, hℓ.apply (s ^ n) v, map_pow] at h
+  exact hs.pow n (h.trans (smul_zero _).symm)
+
 /-- An exponent `ℓ` is invariant under the averaging projector `e_C`: `ℓ (e_C v) = ℓ v`. -/
 theorem IsExponent.map_smoothAverage (hℓ : IsExponent ρ C hC T ξ ℓ) (v : V) :
     ℓ (smoothAverage (ρ.comp C.subtype) hC v) = ℓ v := by
@@ -127,16 +138,8 @@ theorem IsExponent.map_apply_of_factor (hℓ : IsExponent ρ C hC T ξ ℓ) {t :
     (ht : ∀ c ∈ C, ∃ a b : G, c = a * b ∧ (t : G) * a * (t : G)⁻¹ ∈ C ∧ ρ b v = v) :
     ℓ (ρ t v) = ξ t • ℓ v := by
   rw [← hℓ.apply t v]
-  refine (map_smoothAverage_of_forall_apply_eq (ρ.comp C.subtype) hC (ℓ ∘ₗ ρ t) fun c ↦ ?_).symm
-  obtain ⟨a, b, hcab, ha, hb⟩ := ht c.val c.property
-  have hmul : (t : G) * c.val = ((t : G) * a * (t : G)⁻¹) * (t : G) * b := by
-    rw [hcab]
-    group
-  calc
-    (ℓ ∘ₗ ρ t) ((ρ.comp C.subtype) c v)
-        = ℓ (ρ ((t : G) * c.val) v) := by simp [map_mul]
-    _ = ℓ (ρ ((t : G) * a * (t : G)⁻¹) (ρ t v)) := by simp [hmul, map_mul, hb]
-    _ = (ℓ ∘ₗ ρ t) v := hℓ.map_apply_of_mem ha (ρ t v)
+  exact (map_apply_smoothAverage_of_factor ρ C hC ℓ
+    (fun c hc w ↦ hℓ.map_apply_of_mem hc w) ht).symm
 
 /-- If `t ∈ T` conjugates `C` into `C` (`t c t⁻¹ ∈ C` for all `c ∈ C`), then `ℓ (ρ t v) = ξ t • ℓ v`
 for every `v ∈ V`, without the averaging projector. -/

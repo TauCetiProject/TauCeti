@@ -54,6 +54,8 @@ It uses `TauCeti.Lie.hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero` for `
   are infinitesimally invariant exactly when they are Ad-invariant.
 * `TauCeti.Lie.lieInvariant_of_isInvariantForm_adjointRepresentation`: a bilinear form invariant
   under `TauCeti.Lie.adjointRepresentation` is invariant under the tangent Lie algebra.
+* `TauCeti.Lie.apply_lie_apply_of_adjoint_invariant`: an Ad-invariant bilinear form satisfies
+  `b([X, Y], Z) = b(X, [Y, Z])`.
 * `TauCeti.Lie.coadjointRepresentation_apply_bilinForm`: through an invariant form `B`, the
   coadjoint action is the adjoint action, `Ad*_g (B a) = B (Ad_g a)`.
 * `TauCeti.Lie.orbitMap_coadjointRepresentation_bilinForm_mk`: through an invariant form `B`, the
@@ -117,8 +119,8 @@ theorem lieInvariant_of_isInvariantForm
         (fun s : ℝ ↦ Ad (I := I) (lieExp (I := I) (s • -Z)) Y) := by
     funext s
     have h := hAd (lieExp (I := I) (s • Z)) X (Ad (I := I) (lieExp (I := I) (s • -Z)) Y)
-    rw [smul_neg, lieExp_neg, Ad_inv, LieEquiv.apply_symm_apply] at h
-    simpa [smul_neg, lieExp_neg, Ad_inv] using h
+    rw [smul_neg, lieExp_neg, map_inv, LieEquiv.coe_inv, LieEquiv.apply_symm_apply] at h
+    simpa [smul_neg, lieExp_neg] using h
   rw [hfun] at hleft
   have h := hleft.unique hright
   rw [neg_lie, map_neg] at h
@@ -325,7 +327,7 @@ theorem _root_.LeftInvariantDerivation.exists_Ad_lie_eq_zero [CompactSpace G]
   have hmax : IsLocalMax (fun s : ℝ ↦ φ (Ad (I := I) (lieExp (I := I) (s • Z)) X')) 0 := by
     refine Filter.Eventually.of_forall fun s ↦ ?_
     have := hg (Set.mem_univ (lieExp (I := I) (s • Z) * g))
-    simpa [hX', Ad_mul] using this
+    simpa [hX'] using this
   have hderiv := φ.hasFDerivAt.comp_hasDerivAt (0 : ℝ)
     (hasDerivAt_Ad_lieExp_smul_apply_zero (I := I) Z X')
   have hzero : B ⁅Z, X'⁆ Y = 0 := by
@@ -371,7 +373,7 @@ theorem _root_.ContinuousLinearMap.hasDerivAt_tangentAd_mulInvariantExp_smul_zer
   have hZ := hasDerivAt_tangentAd_mulInvariantExp_smul_apply_zero (I := I) X Z
   convert! ContinuousLinearMap.hasDerivAt_of_bilinear (B := b)
     (fun _ ↦ hY) (fun _ ↦ hZ) using 1
-  simp only [zero_smul, mulInvariantExp_zero, tangentAd_one, LieEquiv.refl_apply,
+  simp only [zero_smul, mulInvariantExp_zero, map_one, one_apply_eq_self,
     LieAlgebra.ad_apply]
   -- The derivative theorem uses `show E from` for each tangent vector. Here the tangent Lie
   -- algebra has exactly the model's norm instances, so the remaining model/tangent casts reduce.
@@ -393,6 +395,17 @@ theorem lieInvariant_of_adjoint_invariant
   rw [heq] at h
   simp only [ContinuousLinearMap.toBilinForm_apply]
   linarith [h.unique (hasDerivAt_const 0 (b Y Z))]
+
+/-- **An Ad-invariant bilinear form is associative**: `b([X, Y], Z) = b(X, [Y, Z])`. This is the
+infinitesimal invariance of `TauCeti.Lie.lieInvariant_of_adjoint_invariant`, with the first bracket
+reversed by skew-symmetry. -/
+theorem apply_lie_apply_of_adjoint_invariant
+    (hb : ∀ (g : G) (Y Z : GroupLieAlgebra I G),
+      b (adjointContinuousLinearMap g Y) (adjointContinuousLinearMap g Z) = b Y Z)
+    (X Y Z : GroupLieAlgebra I G) : b ⁅X, Y⁆ Z = b X ⁅Y, Z⁆ := by
+  have h := lieInvariant_of_adjoint_invariant hb Y X Z
+  rw [ContinuousLinearMap.toBilinForm_apply, ContinuousLinearMap.toBilinForm_apply] at h
+  rw [← lie_skew, map_neg, neg_apply, h, neg_neg]
 
 /-- **A form invariant under `adjointRepresentation` is invariant under the tangent Lie algebra.**
 This is `TauCeti.Lie.lieInvariant_of_adjoint_invariant` for a bilinear form, read as a continuous

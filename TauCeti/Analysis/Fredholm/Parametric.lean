@@ -808,6 +808,14 @@ theorem index_eq_finrank_ker_coprod_sub_of_surjective [FiniteDimensional 𝕜 D�
   rw [index_of_surjective _ h] at hi
   omega
 
+/-- **The kernel of a surjective stabilization.** If adjoining finitely many domain variables makes
+`D₁` surjective, the kernel of the extension has dimension the index of `D₁` plus the number of
+variables, provided the kernel of `D₁` is finite dimensional. -/
+theorem finrank_ker_coprod_eq_index_add_of_surjective [FiniteDimensional 𝕜 D₁.ker]
+    [FiniteDimensional 𝕜 Λ] (h : Function.Surjective (D₁.coprod D₂)) :
+    (finrank 𝕜 (D₁.coprod D₂).ker : ℤ) = D₁.index + finrank 𝕜 Λ := by
+  rw [index_eq_finrank_ker_coprod_sub_of_surjective D₁ D₂ h, sub_add_cancel]
+
 end Dimension
 
 section OpenMap
