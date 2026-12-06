@@ -73,7 +73,6 @@ def levelVacuumEquiv (h : Ψ = k • Φ) :
 
 /-- Level comparison sends the class of an enveloping-algebra element to the class of its
 image under the enveloping-algebra level comparison. -/
-@[simp]
 theorem levelVacuumEquiv_mk (h : Ψ = k • Φ) (u : UΨ) :
     levelVacuumEquiv hΦ hΦs hΨ hΨs h (Submodule.Quotient.mk u) =
       Submodule.Quotient.mk (levelEnvelopingEquiv hΦ hΦs hΨ hΨs h u) := by
