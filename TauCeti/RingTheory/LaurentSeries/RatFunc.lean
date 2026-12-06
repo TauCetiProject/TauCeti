@@ -9,6 +9,7 @@ public import Mathlib.FieldTheory.RatFunc.IntermediateField
 public import Mathlib.RingTheory.LaurentSeries
 public import TauCeti.FieldTheory.RatFunc.Mobius
 public import TauCeti.FieldTheory.RatFunc.PowerTower
+public import TauCeti.RingTheory.HahnSeries.LeadingCoeff
 public import TauCeti.RingTheory.LaurentSeries.Rescale
 import TauCeti.RingTheory.LaurentSeries.Basic
 
@@ -27,6 +28,12 @@ Laurent-series expansion `LaurentSeries.expand K N` via the embedding `K(X) → 
 ## Main results
 
 * `TauCeti.RatFunc.coe_C`: the Laurent expansion of `RatFunc.C c` is `HahnSeries.C c`.
+* `TauCeti.RatFunc.orderAtZero` and `TauCeti.RatFunc.leadingCoeffAtZero`: writing a nonzero
+  `f ∈ K(X)` as `f = X ^ a · u` with `u` regular and nonzero at `0`, the order `a` and the value
+  `u(0)`, read off the Laurent expansion. `TauCeti.RatFunc.orderAtZero_mul` and
+  `TauCeti.RatFunc.leadingCoeffAtZero` (a monoid-with-zero hom) make them multiplicative, and
+  `TauCeti.RatFunc.orderAtZero_C_mul_X_zpow` and `TauCeti.RatFunc.leadingCoeffAtZero_C_mul_X_zpow`
+  compute them on `c X ^ n`.
 * `TauCeti.RatFunc.isScalarTower_laurentSeries_algebra`,
   `TauCeti.RatFunc.isScalarTower_laurentSeries`: the scalar tower for the algebra-map and
   coefficientwise actions of `K` on `K⸨X⸩`.
@@ -79,6 +86,61 @@ theorem transcendental_coe {p : RatFunc K} (hp : ¬∃ c, p = C c) :
     Transcendental K (p : K⸨X⸩) :=
   (transcendental_algebraMap_iff (algebraMap (RatFunc K) K⸨X⸩).injective).mpr
     (p.transcendental_of_ne_C hp)
+
+/-- The **order at `0`** of a rational function `f`: the order of its Laurent expansion, that is,
+the exponent `a` in `f = X ^ a · u` with `u` regular and nonzero at `0`. The zero function has order
+`0` by convention. -/
+noncomputable def orderAtZero (f : RatFunc K) : ℤ :=
+  (algebraMap (RatFunc K) K⸨X⸩ f).order
+
+theorem orderAtZero_def (f : RatFunc K) :
+    orderAtZero f = (algebraMap (RatFunc K) K⸨X⸩ f).order :=
+  (rfl)
+
+/-- The **leading coefficient at `0`** of a rational function `f`: the leading coefficient of its
+Laurent expansion, that is, the value `u(0)` in `f = X ^ a · u` with `u` regular and nonzero
+at `0`. It is multiplicative. -/
+noncomputable def leadingCoeffAtZero : RatFunc K →*₀ K :=
+  HahnSeries.leadingCoeffHom.comp (algebraMap (RatFunc K) K⸨X⸩ : RatFunc K →*₀ K⸨X⸩)
+
+theorem leadingCoeffAtZero_apply (f : RatFunc K) :
+    leadingCoeffAtZero f = (algebraMap (RatFunc K) K⸨X⸩ f).leadingCoeff := by
+  simp [leadingCoeffAtZero]
+
+theorem orderAtZero_mul {f g : RatFunc K} (hf : f ≠ 0) (hg : g ≠ 0) :
+    orderAtZero (f * g) = orderAtZero f + orderAtZero g := by
+  simp only [orderAtZero_def, map_mul]
+  exact HahnSeries.order_mul ((map_ne_zero _).mpr hf) ((map_ne_zero _).mpr hg)
+
+@[simp]
+theorem orderAtZero_C (c : K) : orderAtZero (C c) = 0 := by
+  rw [orderAtZero_def, coe_C, HahnSeries.order_C]
+
+@[simp]
+theorem orderAtZero_X_zpow (n : ℤ) : orderAtZero ((X : RatFunc K) ^ n) = n := by
+  rw [orderAtZero_def, map_zpow₀, RatFunc.coe_X, ← RatFunc.single_zpow,
+    HahnSeries.order_single one_ne_zero]
+
+@[simp]
+theorem orderAtZero_X : orderAtZero (X : RatFunc K) = 1 := by
+  simpa using orderAtZero_X_zpow (K := K) 1
+
+theorem orderAtZero_C_mul_X_zpow {c : K} (hc : c ≠ 0) (n : ℤ) :
+    orderAtZero (C c * X ^ n) = n := by
+  rw [orderAtZero_mul (by simpa using hc) (zpow_ne_zero _ RatFunc.X_ne_zero), orderAtZero_C,
+    orderAtZero_X_zpow, zero_add]
+
+@[simp]
+theorem leadingCoeffAtZero_C (c : K) : leadingCoeffAtZero (C c) = c := by
+  rw [leadingCoeffAtZero_apply, coe_C, HahnSeries.C_apply, HahnSeries.leadingCoeff_of_single]
+
+@[simp]
+theorem leadingCoeffAtZero_X : leadingCoeffAtZero (X : RatFunc K) = 1 := by
+  rw [leadingCoeffAtZero_apply, RatFunc.coe_X, HahnSeries.leadingCoeff_of_single]
+
+theorem leadingCoeffAtZero_C_mul_X_zpow (c : K) (n : ℤ) :
+    leadingCoeffAtZero (C c * X ^ n) = c := by
+  simp
 
 end TauCeti.RatFunc
 
