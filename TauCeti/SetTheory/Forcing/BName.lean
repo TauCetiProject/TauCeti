@@ -303,6 +303,24 @@ theorem memVal_congr (x x' y y' : BName.{v, w} B) :
       _ ≤ eqVal y y' ⊓ memVal x' y := inf_le_inf_left _ (memVal_congr_left _ _ _)
       _ ≤ memVal x' y' := memVal_congr_right _ _ _
 
+/-- Boolean equality is unchanged when both names are replaced by names with Boolean equality `⊤`
+to them. -/
+theorem eqVal_eq_of_eqVal_eq_top {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤)
+    (hy : eqVal y y' = ⊤) : eqVal x y = eqVal x' y' := by
+  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
+      eqVal x y ≤ eqVal x' y' := by
+    simpa [hx, hy] using eqVal_congr x x' y y'
+  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
+
+/-- Boolean membership is unchanged when both names are replaced by names with Boolean equality
+`⊤` to them. -/
+theorem memVal_eq_of_eqVal_eq_top {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤)
+    (hy : eqVal y y' = ⊤) : memVal x y = memVal x' y' := by
+  have key {x x' y y' : BName.{v, w} B} (hx : eqVal x x' = ⊤) (hy : eqVal y y' = ⊤) :
+      memVal x y ≤ memVal x' y' := by
+    simpa [hx, hy] using memVal_congr x x' y y'
+  exact le_antisymm (key hx hy) (key ((eqVal_comm _ _).trans hx) ((eqVal_comm _ _).trans hy))
+
 /-- **Refinement.** Let `f` send each child of `y` to a child of `x` whose weight is at least its
 own, and to which it is Boolean-equal to at least `b`, in such a way that the weight of each child
 of `x` is covered by the weights of the children of `y` sent to it. Then `y` and `x` are
