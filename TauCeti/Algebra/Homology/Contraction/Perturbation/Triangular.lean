@@ -181,6 +181,40 @@ theorem isStrictlyTriangular_perturbationSeries :
       exact (hδ.mul_of_forall_commute hh).neg.mul he ih
   exact IsStrictlyTriangular.sum fun k _ ↦ hk k
 
+omit [Preorder I] [Fintype I] he hδ in
+/-- A fixed-point equation `Y = δ - a h b`, read off at the components through the intermediate
+summands `k ∈ s`: if the component `(a h b)_{ji}` is the sum over `k ∈ s` of `a_{jk} (h b)_{ki}`,
+then `Y_{ji} = δ_{ji} - ∑_{k ∈ s} a_{jk} h b_{ki}`. -/
+private theorem mul_mul_eq_sub_sum_of_eq_sub_mul {Y a b : Module.End R M} (s : Finset I) (i j : I)
+    (hY : Y = δ - a * (c.homotopy * b))
+    (hs : eM j * (a * (c.homotopy * b)) * eM i =
+      ∑ k ∈ s, eM j * a * eM k * (eM k * (c.homotopy * b) * eM i)) :
+    eM j * Y * eM i =
+      eM j * δ * eM i - ∑ k ∈ s, eM j * a * eM k * c.homotopy * (eM k * b * eM i) := by
+  rw [hY, mul_sub, sub_mul, hs]
+  congr 1
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [← mul_assoc (eM k), (hh k).eq]
+  simp only [mul_assoc]
+
+/-- The fixed-point equation `X = δ - δ h X` of the perturbation operator, in the ring of
+endomorphisms. -/
+private theorem perturbationSeries_eq_sub_mul_mul :
+    c.perturbationSeries δ = δ - δ * (c.homotopy * c.perturbationSeries δ) := by
+  have h := c.comp_homotopy_comp_perturbationSeries δ
+    (c.isUnit_one_add_mul_homotopy_of_isStrictlyTriangular δ he hh hδ)
+  rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp] at h
+  rw [h, sub_sub_cancel]
+
+/-- The fixed-point equation `X = δ - X h δ` of the perturbation operator, in the ring of
+endomorphisms. -/
+private theorem perturbationSeries_eq_sub_mul :
+    c.perturbationSeries δ = δ - c.perturbationSeries δ * (c.homotopy * δ) := by
+  have h := c.perturbationSeries_comp_homotopy_comp δ
+    (c.isUnit_one_add_mul_homotopy_of_isStrictlyTriangular δ he hh hδ)
+  rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp] at h
+  rw [h, sub_sub_cancel]
+
 /-- **The components of the perturbation operator along strictly increasing paths.** The
 component `X_{ji} = eM j * X * eM i` of the perturbation operator is determined by the components
 of `δ` and the components `X_{ki}` with `i < k < j`:
@@ -193,43 +227,19 @@ Unrolling this recursion, `X_{ji}` is the sum over the strictly increasing chain
 theorem mul_perturbationSeries_mul_eq_sub_sum [LocallyFiniteOrder I] (i j : I) :
     eM j * c.perturbationSeries δ * eM i =
       eM j * δ * eM i -
-        ∑ k ∈ Ioo i j, eM j * δ * eM k * c.homotopy * (eM k * c.perturbationSeries δ * eM i) := by
-  have hU := c.isUnit_one_add_mul_homotopy_of_isStrictlyTriangular δ he hh hδ
-  have hX := c.isStrictlyTriangular_perturbationSeries δ he hh hδ
-  -- The fixed-point equation `X = δ - δ h X`.
-  have hfix : c.perturbationSeries δ = δ - δ * (c.homotopy * c.perturbationSeries δ) := by
-    have h := c.comp_homotopy_comp_perturbationSeries δ hU
-    rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp] at h
-    rw [h, sub_sub_cancel]
-  conv_lhs => rw [hfix]
-  rw [mul_sub, sub_mul,
-    hδ.mul_mul_mul_eq_sum_Ioo he (hX.mul_of_forall_commute_left hh) i j]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← mul_assoc (eM k), (hh k).eq]
-  simp only [mul_assoc]
-
-/-- The fixed-point equation `X = δ - X h δ` of the perturbation operator, in the ring of
-endomorphisms. -/
-private theorem perturbationSeries_eq_sub_mul :
-    c.perturbationSeries δ = δ - c.perturbationSeries δ * (c.homotopy * δ) := by
-  have h := c.perturbationSeries_comp_homotopy_comp δ
-    (c.isUnit_one_add_mul_homotopy_of_isStrictlyTriangular δ he hh hδ)
-  rw [← Module.End.mul_eq_comp, ← Module.End.mul_eq_comp] at h
-  rw [h, sub_sub_cancel]
+        ∑ k ∈ Ioo i j, eM j * δ * eM k * c.homotopy * (eM k * c.perturbationSeries δ * eM i) :=
+  c.mul_mul_eq_sub_sum_of_eq_sub_mul δ hh _ i j (c.perturbationSeries_eq_sub_mul_mul δ he hh hδ)
+    (hδ.mul_mul_mul_eq_sum_Ioo he
+      ((c.isStrictlyTriangular_perturbationSeries δ he hh hδ).mul_of_forall_commute_left hh) i j)
 
 /-- The component `X_{ji}` of the perturbation operator through the intermediate summands `k`:
 `X_{ji} = δ_{ji} - ∑_k X_{jk} h δ_{ki}`. -/
 private theorem mul_perturbationSeries_mul_eq_sub_sum_univ (i j : I) :
     eM j * c.perturbationSeries δ * eM i =
       eM j * δ * eM i -
-        ∑ k, eM j * c.perturbationSeries δ * eM k * c.homotopy * (eM k * δ * eM i) := by
-  conv_lhs => rw [c.perturbationSeries_eq_sub_mul δ he hh hδ]
-  rw [mul_sub, sub_mul, he.mul_mul_mul_eq_sum]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← mul_assoc (eM k), (hh k).eq]
-  simp only [mul_assoc]
+        ∑ k, eM j * c.perturbationSeries δ * eM k * c.homotopy * (eM k * δ * eM i) :=
+  c.mul_mul_eq_sub_sum_of_eq_sub_mul δ hh _ i j (c.perturbationSeries_eq_sub_mul δ he hh hδ)
+    (he.mul_mul_mul_eq_sum _ _ i j)
 
 /-- **The components of the perturbation operator along strictly increasing paths, recursing
 from the source.** The component `X_{ji}` is determined by the components of `δ` and the
@@ -243,14 +253,10 @@ step of a path rather than the first. -/
 theorem mul_perturbationSeries_mul_eq_sub_sum_mul [LocallyFiniteOrder I] (i j : I) :
     eM j * c.perturbationSeries δ * eM i =
       eM j * δ * eM i -
-        ∑ k ∈ Ioo i j, eM j * c.perturbationSeries δ * eM k * c.homotopy * (eM k * δ * eM i) := by
-  have hX := c.isStrictlyTriangular_perturbationSeries δ he hh hδ
-  conv_lhs => rw [c.perturbationSeries_eq_sub_mul δ he hh hδ]
-  rw [mul_sub, sub_mul, hX.mul_mul_mul_eq_sum_Ioo he (hδ.mul_of_forall_commute_left hh) i j]
-  congr 1
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [← mul_assoc (eM k), (hh k).eq]
-  simp only [mul_assoc]
+        ∑ k ∈ Ioo i j, eM j * c.perturbationSeries δ * eM k * c.homotopy * (eM k * δ * eM i) :=
+  c.mul_mul_eq_sub_sum_of_eq_sub_mul δ hh _ i j (c.perturbationSeries_eq_sub_mul δ he hh hδ)
+    ((c.isStrictlyTriangular_perturbationSeries δ he hh hδ).mul_mul_mul_eq_sum_Ioo he
+      (hδ.mul_of_forall_commute_left hh) i j)
 
 /-- **The perturbation operator as a sum over strictly increasing chains.** The component
 `X_{ji} = eM j * X * eM i` of the perturbation operator is the sum, over the strictly increasing
@@ -276,7 +282,7 @@ theorem mul_perturbationSeries_mul_eq_sum_chainProduct [DecidableEq I] [Decidabl
     rw [RelSeries.head_toList] at hq
     rw [← hq, chainProduct_cons_cons, hq]
     congr 2
-    rw [← List.length_eq_zero_iff, List.length_tail, RelSeries.length_toList, Nat.add_sub_cancel]
+    simp [← List.length_eq_zero_iff]
   simp only [hcons, Finset.sum_sub_distrib]
   rw [c.mul_perturbationSeries_mul_eq_sub_sum_univ δ he hh hδ]
   congr 1
@@ -300,14 +306,10 @@ theorem mul_perturbationSeries_mul_eq_sum_chainProduct [DecidableEq I] [Decidabl
     refine Finset.sum_congr rfl fun k hk ↦ ?_
     rw [ih k (Finset.mem_filter.1 hk).2, Finset.sum_mul, Finset.sum_mul, Finset.filter_filter]
     refine Finset.sum_congr ?_ fun q hq ↦ ?_
-    · ext q
+    · have hik := (Finset.mem_filter.1 hk).2
+      ext q
       simp only [Finset.mem_filter, Finset.mem_univ, true_and]
-      have hik := (Finset.mem_filter.1 hk).2
-      constructor
-      · rintro ⟨hqk, hl⟩
-        exact ⟨⟨hqk ▸ hik, hl⟩, hqk⟩
-      · rintro ⟨⟨-, hl⟩, hqk⟩
-        exact ⟨hqk, hl⟩
+      aesop
     · rw [(Finset.mem_filter.1 hq).2.2]
 
 end PerturbationSeries

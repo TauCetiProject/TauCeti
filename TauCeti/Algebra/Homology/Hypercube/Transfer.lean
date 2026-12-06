@@ -483,6 +483,18 @@ theorem arrow_transfer_of_covBy {S T : Finset ι} (h : S ⋖ T) :
     (H.transfer c).arrow S T = (c T).proj ∘ₗ H.arrow S T ∘ₗ (c S).incl := by
   rw [H.arrow_transfer_of_ne c h.ne, H.transferSeries_of_covBy c h]
 
+/-- If `X_{S,T}` is `D_{S,T}` minus a sum over the vertices strictly between `S` and `T` of maps
+that vanish after `p_T` and before `i_S`, then the transferred arrow from `S` to `T` is
+`p_T D_{S,T} i_S`. -/
+private theorem arrow_transfer_eq_of_transferSeries_eq_sub_sum {S T : Finset ι} (h : S ≠ T)
+    (F : Finset ι → (C S →ₗ[R] C T))
+    (hX : H.transferSeries c S T = H.arrow S T - ∑ U ∈ Ioo S T, F U)
+    (hF : ∀ U ∈ Ioo S T, (c T).proj ∘ₗ F U ∘ₗ (c S).incl = 0) :
+    (H.transfer c).arrow S T = (c T).proj ∘ₗ H.arrow S T ∘ₗ (c S).incl := by
+  rw [H.arrow_transfer_of_ne c h, hX, LinearMap.sub_comp, LinearMap.comp_sub, sub_eq_self,
+    LinearMap.finsetSum_comp, LinearMap.comp_finsetSum]
+  exact sum_eq_zero hF
+
 /-- **Vanishing of the higher terms of a transferred arrow, at the target.** If `p_T D_{U,T} h_U`
 vanishes for every vertex `U` strictly between `S` and `T`, then every path of length at least two
 contributes nothing, and the transferred arrow from `S` to `T` is `p_T D_{S,T} i_S`, as along an
@@ -490,12 +502,10 @@ edge. -/
 theorem arrow_transfer_eq_of_proj_comp_arrow_comp_homotopy_eq_zero {S T : Finset ι} (h : S ≠ T)
     (hv : ∀ U ∈ Ioo S T, (c T).proj ∘ₗ H.arrow U T ∘ₗ (c U).homotopy = 0) :
     (H.transfer c).arrow S T = (c T).proj ∘ₗ H.arrow S T ∘ₗ (c S).incl := by
-  rw [H.arrow_transfer_of_ne c h, H.transferSeries_eq_sub_sum c h, LinearMap.sub_comp,
-    LinearMap.comp_sub, sub_eq_self]
-  ext x
-  simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum,
-    LinearMap.zero_apply]
-  exact sum_eq_zero fun U hU ↦ LinearMap.congr_fun (hv U hU) _
+  simp only [← LinearMap.comp_assoc] at hv
+  refine H.arrow_transfer_eq_of_transferSeries_eq_sub_sum c h _ (H.transferSeries_eq_sub_sum c h)
+    fun U hU ↦ ?_
+  simp only [← LinearMap.comp_assoc, hv U hU, LinearMap.zero_comp]
 
 /-- **Vanishing of the higher terms of a transferred arrow, at the source.** If `h_U D_{S,U} i_S`
 vanishes for every vertex `U` strictly between `S` and `T`, then every path of length at least two
@@ -503,16 +513,9 @@ contributes nothing, and the transferred arrow from `S` to `T` is `p_T D_{S,T} i
 edge. -/
 theorem arrow_transfer_eq_of_homotopy_comp_arrow_comp_incl_eq_zero {S T : Finset ι} (h : S ≠ T)
     (hv : ∀ U ∈ Ioo S T, (c U).homotopy ∘ₗ H.arrow S U ∘ₗ (c S).incl = 0) :
-    (H.transfer c).arrow S T = (c T).proj ∘ₗ H.arrow S T ∘ₗ (c S).incl := by
-  rw [H.arrow_transfer_of_ne c h, H.transferSeries_eq_sub_sum_comp c h, LinearMap.sub_comp,
-    LinearMap.comp_sub, sub_eq_self]
-  ext x
-  simp only [LinearMap.comp_apply, LinearMap.sum_apply, map_sum,
-    LinearMap.zero_apply]
-  refine sum_eq_zero fun U hU ↦ ?_
-  have hx := LinearMap.congr_fun (hv U hU) x
-  simp only [LinearMap.comp_apply, LinearMap.zero_apply] at hx
-  rw [hx, map_zero, map_zero]
+    (H.transfer c).arrow S T = (c T).proj ∘ₗ H.arrow S T ∘ₗ (c S).incl :=
+  H.arrow_transfer_eq_of_transferSeries_eq_sub_sum c h _ (H.transferSeries_eq_sub_sum_comp c h)
+    fun U hU ↦ by simp only [LinearMap.comp_assoc, hv U hU, LinearMap.comp_zero]
 
 /-! ### The contraction onto the transferred hypercube -/
 
