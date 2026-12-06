@@ -183,6 +183,13 @@ theorem mem_sInf_obj {S : Set (DeformationProblem Λ ρbar)} {ρ : Lift ρbar A}
     ρ ∈ (sInf S).obj A ↔ ∀ D ∈ S, ρ ∈ D.obj A :=
   Iff.rfl
 
+/-- A lift satisfies the intersection of a family of deformation problems exactly when it
+satisfies each of them. -/
+@[simp]
+theorem mem_iInf_obj {ι : Sort*} {D : ι → DeformationProblem Λ ρbar} {ρ : Lift ρbar A} :
+    ρ ∈ (⨅ i, D i).obj A ↔ ∀ i, ρ ∈ (D i).obj A :=
+  mem_sInf_obj.trans Set.forall_mem_range
+
 /-- The intersection of two deformation problems. -/
 instance : Min (DeformationProblem Λ ρbar) where
   min D D' :=
@@ -243,11 +250,7 @@ theorem map_mem_of_ker_le (f : A ⟶ B) (g : A ⟶ C)
   -- `f` factors through `A ⧸ ker f` by an injective morphism, along which `ρ` descends.
   have hq : Lift.map (A.toQuotient _ hI) ρ ∈ D.obj _ := by
     refine D.mem_of_map_mem (quotientLift hI f le_rfl) ?_ ?_
-    · rw [injective_iff_map_eq_zero]
-      intro a ha
-      obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective a
-      rw [quotientLift_hom_left_hom_apply] at ha
-      exact Ideal.Quotient.eq_zero_iff_mem.mpr ha
+    · exact quotientLift_injective hI le_rfl le_rfl
     · rwa [← Lift.map_comp, toQuotient_comp_quotientLift]
   rw [← toQuotient_comp_quotientLift hI g h, Lift.map_comp]
   exact D.map_mem _ hq
@@ -261,13 +264,13 @@ theorem map_mem_iff_map_toQuotient_mem (f : A ⟶ B) {ρ : Lift ρbar A} :
     D.map_mem_of_ker_le _ f (ker_toQuotient _ _ _).le⟩
 
 /-- If the pushforwards of `ρ` along `f₁` and `f₂` satisfy `D`, then so does its pushforward along
-every `g` whose kernel contains `ker f₁ ⊓ ker f₂`. The proof glues the quotients by the two kernels
-over the quotient by their sum. -/
+every `g` whose kernel contains `ker f₁ ⊓ ker f₂`. -/
 theorem map_mem_of_inf_ker_le {B₁ B₂ : ArtinLocalAlg Λ k} (f₁ : A ⟶ B₁) (f₂ : A ⟶ B₂)
     (g : A ⟶ C)
     (h : RingHom.ker f₁.hom.left.hom ⊓ RingHom.ker f₂.hom.left.hom ≤ RingHom.ker g.hom.left.hom)
     {ρ : Lift ρbar A} (h₁ : Lift.map f₁ ρ ∈ D.obj B₁) (h₂ : Lift.map f₂ ρ ∈ D.obj B₂) :
     Lift.map g ρ ∈ D.obj C := by
+  -- Glue the quotients by the two kernels over the quotient by their sum.
   set I := RingHom.ker f₁.hom.left.hom
   set J := RingHom.ker f₂.hom.left.hom
   have hI : I ≠ ⊤ := RingHom.ker_ne_top _
@@ -286,15 +289,9 @@ theorem map_mem_of_inf_ker_le {B₁ B₂ : ArtinLocalAlg Λ k} (f₁ : A ⟶ B�
     (by rw [toQuotient_comp_quotientLift, toQuotient_comp_quotientLift])
   have hφ₁ : φ ≫ pullbackFst q₁ q₂ hq₂ = A.toQuotient I hI := hsq.lift_fst _ _ _
   have hφ₂ : φ ≫ pullbackSnd q₁ q₂ hq₂ = A.toQuotient J hJ := hsq.lift_snd _ _ _
-  have hker : RingHom.ker φ.hom.left.hom ≤ I ⊓ J := fun a ha ↦ by
-    rw [RingHom.mem_ker] at ha
-    refine ⟨?_, ?_⟩
-    · have := congrArg (fun ψ ↦ ψ.hom.left.hom a) hφ₁
-      simp only [comp_hom_left_hom_apply, ha, map_zero, toQuotient_hom_left_hom] at this
-      exact Ideal.Quotient.eq_zero_iff_mem.mp this.symm
-    · have := congrArg (fun ψ ↦ ψ.hom.left.hom a) hφ₂
-      simp only [comp_hom_left_hom_apply, ha, map_zero, toQuotient_hom_left_hom] at this
-      exact Ideal.Quotient.eq_zero_iff_mem.mp this.symm
+  have hker : RingHom.ker φ.hom.left.hom ≤ I ⊓ J :=
+    le_inf ((ker_le_ker_comp φ _).trans_eq (by rw [hφ₁, ker_toQuotient]))
+      ((ker_le_ker_comp φ _).trans_eq (by rw [hφ₂, ker_toQuotient]))
   have hφ : Lift.map φ ρ ∈ D.obj _ := by
     refine D.mem_pullback' q₁ q₂ hq₂ ?_ ?_
     · rw [← Lift.map_comp, hφ₁]
@@ -325,12 +322,11 @@ theorem map_mem_of_biInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f 
       exact ih _ (ker_toQuotient _ _ _).ge fun j hj ↦ hρ j (Finset.mem_insert_of_mem hj)
 
 /-- If the pushforwards of `ρ` along a family of morphisms `f i` satisfy `D`, then so does its
-pushforward along every `g` whose kernel contains the intersection of their kernels. An
-intersection of ideals of the Artinian ring `A` is already a finite intersection, which reduces
-this to `TauCeti.Deformation.DeformationProblem.map_mem_of_biInf_ker_le`. -/
+pushforward along every `g` whose kernel contains the intersection of their kernels. -/
 theorem map_mem_of_iInf_ker_le {ι : Type*} {B : ι → ArtinLocalAlg Λ k} (f : ∀ i, A ⟶ B i)
     (g : A ⟶ C) (h : ⨅ i, RingHom.ker (f i).hom.left.hom ≤ RingHom.ker g.hom.left.hom)
     {ρ : Lift ρbar A} (hρ : ∀ i, Lift.map (f i) ρ ∈ D.obj (B i)) : Lift.map g ρ ∈ D.obj C := by
+  -- An intersection of ideals of the Artinian ring `A` is already a finite intersection.
   have hc : IsCompactElement (OrderDual.toDual (RingHom.ker g.hom.left.hom)) :=
     isSupFiniteCompact_iff_all_elements_compact.mp WellFoundedGT.isSupFiniteCompact _
   obtain ⟨s, hs⟩ := hc.exists_finset_of_le_iSup
@@ -417,13 +413,9 @@ def fixedDet (χ : G →* Λˣ)
     have e₂ := congrArg Units.val
       ((mem_fixedDetLiftFunctor_obj_iff.trans mem_fixedDetLifts_iff).mp h₂ σ)
     rw [Lift.map_apply, GeneralLinearGroup.map_det] at e₁ e₂
-    -- The scalars `χ σ` of the fibre product project to the scalars of both factors.
-    have c₁ := (pullbackFst f g hg).hom.left.hom.commutes (χ σ : Λ)
-    have c₂ := (pullbackSnd f g hg).hom.left.hom.commutes (χ σ : Λ)
-    simp only [pullbackFst_hom_left_hom_apply, pullbackSnd_hom_left_hom_apply] at c₁ c₂
-    refine Units.ext (Subtype.ext (Prod.ext ?_ ?_))
-    · simpa [c₁] using e₁
-    · simpa [c₂] using e₂
+    refine Units.ext (pullback_ext f g hg ?_ ?_)
+    · simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe, AlgHom.commutes] using e₁
+    · simpa only [Units.coe_map, MonoidHom.coe_ofClass, RingHom.coe_coe, AlgHom.commutes] using e₂
   smul_mem' a _ hρ := mem_fixedDetLiftFunctor_obj_iff.mpr
     ((fixedDetLifts ρbar χ _).smul_mem a (mem_fixedDetLiftFunctor_obj_iff.mp hρ))
 
