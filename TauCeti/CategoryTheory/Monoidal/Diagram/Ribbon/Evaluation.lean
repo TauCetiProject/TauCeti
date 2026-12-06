@@ -524,7 +524,7 @@ theorem ribbonEval_snakeForward (I : S.couponSignature.Interpretation C) (c : S.
   rw [DualitySignature.FreeRigid.lift_map_rightUnitor_hom
     (S := S.toDualitySignature) fo I.ribbonGeneratorMap X]
   rw [hcup, hcap]
-  dsimp only [fo, X, D, DualitySignature.FreeRigid.lift,
+  dsimp (config := { instances := true }) only [fo, X, D, DualitySignature.FreeRigid.lift,
     ← DualitySignature.FreeRigid.mk_unit, ← DualitySignature.FreeRigid.mk_tensor,
     ← DualitySignature.FreeRigid.mk_rightDual, RigidObject.eval]
   simp only [@ExactPairing.evaluation_coevaluation_assoc C _ _
@@ -571,7 +571,7 @@ theorem ribbonEval_snakeBackward (I : S.couponSignature.Interpretation C) (c : S
   rw [DualitySignature.FreeRigid.lift_map_rightUnitor_hom
     (S := S.toDualitySignature) fo I.ribbonGeneratorMap D]
   rw [hcup, hcap]
-  dsimp only [fo, X, D, DualitySignature.FreeRigid.lift,
+  dsimp (config := { instances := true }) only [fo, X, D, DualitySignature.FreeRigid.lift,
     ← DualitySignature.FreeRigid.mk_unit, ← DualitySignature.FreeRigid.mk_tensor,
     ← DualitySignature.FreeRigid.mk_rightDual, RigidObject.eval]
   simp only [@ExactPairing.evaluation_coevaluation_assoc C _ _
@@ -654,14 +654,13 @@ theorem ribbonEval_closeRight (I : S.couponSignature.Interpretation C) (c : S.Co
       (F.map t ≫ F.map v) := by
     rw [Functor.map_comp, Functor.map_comp]
   rw [hcup, hcap] at hm
-  dsimp only [F, X, D, DualitySignature.FreeRigid.lift,
+  dsimp (config := { instances := true }) only [F, X, D, DualitySignature.FreeRigid.lift,
     ← DualitySignature.FreeRigid.mk_unit, ← DualitySignature.FreeRigid.mk_tensor,
     ← DualitySignature.FreeRigid.mk_rightDual, RigidObject.eval] at htensor hm ⊢
   simp only [DualitySignature.FreeRigid.liftMap_id] at htensor
   rw [htensor] at hm
-  dsimp only [RigidObject.eval] at hm
-  simp only [Category.id_comp, Category.comp_id,
-    MonoidalCategory.tensorHom_def, MonoidalCategory.whiskerLeft_id] at hm
+  dsimp (config := { instances := true }) only [RigidObject.eval] at hm
+  simp only [Category.id_comp, Category.comp_id, MonoidalCategory.tensorHom_id] at hm
   exact hm.trans (rightTrace_def _).symm
 
 omit [PivotalCategory C] in
