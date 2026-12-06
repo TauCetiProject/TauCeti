@@ -410,7 +410,7 @@ theorem exists_slab_potentialVariations_isNowhereDense_forall_surjective_traject
     (hq'.comp (φ := WithLp.ofLp) (b := WithLp.toLp 2 (q, 1)) (hφ _) (hinv _)) hbot htop ?_
     ht₁ ht ht₂    (S := {z | z.2 ∈ Ioo 0 1}) (fun z hz ↦ ⟨ht₁.trans_lt hz.1, hz.2.trans_le ht₂⟩) hlt
   rw [hind hp', hind hq', morseIndex_continuationPotential_zero hC hf₀ hp.contDiffAt,
-    morseIndex_continuationPotential_one hC hf₁ hq.contDiffAt]
+    morseIndex_continuationPotential_one hC.le hf₁ hq.contDiffAt]
   exact hk
 
 end TauCeti

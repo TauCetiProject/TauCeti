@@ -9,6 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.NNReal
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.Analysis.MeanInequalities
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.MeasureTheory.Measure.WithDensity.Trim
 
 /-!
 # `Lʳ` seminorms of the pieces of a function
@@ -37,6 +38,11 @@ everywhere on a measurable set `s` of positive measure has `K μ(s)^{1/p} ≤ �
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
+
+If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
+`Lᵖ` seminorm off some `m`-measurable set of finite measure
+(`MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim`). This is the
+`m`-measurable form of Mathlib's `MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt`.
 -/
 
 public section
@@ -177,3 +183,24 @@ theorem eLpNorm_le_of_forall_eLpNorm_indicator_le {α E : Type*} [MeasurableSpac
     rw [Set.indicator_of_mem hk]
 
 end TauCeti
+
+/-- If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
+`Lᵖ` seminorm off some `m`-measurable set of finite measure.
+
+This is the `m`-measurable form of Mathlib's
+`MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt`, and its proof is adapted from that one. -/
+theorem MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim {α E : Type*}
+    {m m0 : MeasurableSpace α} [NormedAddCommGroup E] {μ : Measure α} (hm : m ≤ m0)
+    [SigmaFinite (μ.trim hm)] {p : ℝ≥0∞} (hp_top : p ≠ ∞) {f : α → E} (hf : MemLp f p μ)
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) :
+    ∃ s, MeasurableSet[m] s ∧ μ s < ∞ ∧ eLpNorm (sᶜ.indicator f) p μ < ε := by
+  rcases eq_or_ne p 0 with rfl | hp₀
+  · exact ⟨∅, @MeasurableSet.empty _ m, by simp,
+      by simpa [hf.aestronglyMeasurable] using pos_iff_ne_zero.2 hε⟩
+  obtain ⟨s, hsm, hs, hsε⟩ := exists_setLIntegral_compl_lt_of_sigmaFinite_trim hm
+    ((eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top hp₀ hp_top hf.aestronglyMeasurable).1 hf).ne
+    (ε := ε ^ p.toReal) (by simp [hε])
+  refine ⟨s, hsm, hs, ?_⟩
+  rwa [eLpNorm_indicator_eq_eLpNorm_restrict (hm _ hsm).compl.nullMeasurableSet,
+    eLpNorm_eq_lintegral_rpow_eNorm_toReal hp₀ hp_top hf.aestronglyMeasurable.restrict, one_div,
+    ENNReal.rpow_inv_lt_iff (ENNReal.toReal_pos hp₀ hp_top)]
