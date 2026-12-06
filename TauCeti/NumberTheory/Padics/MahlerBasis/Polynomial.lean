@@ -158,7 +158,7 @@ theorem mahlerTerm_mem_polynomialFunctions [Module ℚ_[p] E] (a : E) (n : ℕ) 
       ContinuousMap.const ℤ_[p] (((n.factorial : ℚ_[p]))⁻¹ • a) := by
     rw [← TauCeti.factorial_smul_mahler]
     ext x
-    simp only [mahlerTerm_apply, ContinuousMap.smul_apply', ContinuousMap.smul_apply,
+    simp only [mahlerTerm_apply, ContinuousMap.smul_apply', _root_.smul_apply,
       ContinuousMap.const_apply, smul_assoc]
     rw [smul_comm n.factorial, ha]
   rw [hterm]
