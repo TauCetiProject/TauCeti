@@ -193,29 +193,31 @@ theorem mem_wordDomain_append {S : I → E →ₗ.[R] E} {u v : List I} {x : E} 
     x ∈ wordDomain S (u ++ v) ↔
       ∃ y, applyWord S v x = some y ∧ y ∈ wordDomain S u := by
   rw [mem_wordDomain, applyWord_append]
-  cases hv : applyWord S v x with
-  | none => simp [hv]
-  | some y => simp [hv, mem_wordDomain]
+  cases applyWord S v x with
+  | none => simp
+  | some y => simp [mem_wordDomain]
 
 /-- The partial linear map with the actual word domain and the uniquely determined word value. -/
 @[expose]
 def wordPMap (S : I → E →ₗ.[R] E) (w : List I) : E →ₗ.[R] E where
   domain := wordDomain S w
   toFun :=
-    { toFun := fun x ↦ Classical.choose (mem_wordDomain.mp x.property)
+    { toFun := fun x : wordDomain S w ↦ Classical.choose (mem_wordDomain.mp x.property)
       map_add' := by
         intro x y
+        have h := applyWord_smul_add_smul
+          (Classical.choose_spec (mem_wordDomain.mp x.property))
+          (Classical.choose_spec (mem_wordDomain.mp y.property)) (1 : R) 1
         apply Option.some.inj
         exact (Classical.choose_spec (mem_wordDomain.mp (x + y).property)).symm.trans
-          (by simpa using applyWord_smul_add_smul
-            (Classical.choose_spec (mem_wordDomain.mp x.property))
-            (Classical.choose_spec (mem_wordDomain.mp y.property)) (1 : R) 1)
+          (by simpa using h)
       map_smul' := by
         intro c x
+        have h := applyWord_smul_add_smul
+          (Classical.choose_spec (mem_wordDomain.mp x.property)) (applyWord_zero S w) c 0
         apply Option.some.inj
         exact (Classical.choose_spec (mem_wordDomain.mp (c • x).property)).symm.trans
-          (by simpa using applyWord_smul_add_smul
-            (Classical.choose_spec (mem_wordDomain.mp x.property)) (applyWord_zero S w) c 0) }
+          (by simpa using h) }
 
 /-- The bundled word map has precisely the domain of successful word evaluations. -/
 @[simp]
@@ -243,7 +245,8 @@ theorem wordPMap_cons_apply_mem (S : I → E →ₗ.[R] E) (i : I) (w : List I)
   obtain ⟨y, hy, hyD⟩ := mem_wordDomain_cons.mp x.property.1
   have hv : applyWord S w x =
       some ((wordPMap S w).domRestrict (wordDomain S (i :: w)) x) := by
-    rw [domRestrict_apply (y := ⟨x, x.property.2⟩) rfl]
+    rw [domRestrict_apply (f := wordPMap S w) (S := wordDomain S (i :: w))
+      (x := x) (y := ⟨(x : E), x.property.2⟩) rfl]
     exact applyWord_eq_some_wordPMap S w ⟨x, x.property.2⟩
   rw [Option.some.inj (hv.symm.trans hy)]
   exact hyD
@@ -257,12 +260,17 @@ theorem wordPMap_cons (S : I → E →ₗ.[R] E) (i : I) (w : List I) :
     (show wordDomain S (i :: w) = wordDomain S (i :: w) ⊓ wordDomain S w from
       (inf_eq_left.mpr (wordDomain_cons_le S i w)).symm)
   intro x hx hy
+  change x ∈ wordDomain S (i :: w) ⊓ (wordPMap S w).domain at hy
+  change wordPMap S (i :: w) ⟨x, hx⟩ =
+    S i ⟨(wordPMap S w).domRestrict (wordDomain S (i :: w)) ⟨x, hy⟩,
+      wordPMap_cons_apply_mem S i w ⟨x, hy⟩⟩
   apply Option.some.inj
   refine (applyWord_eq_some_wordPMap S (i :: w) ⟨x, hx⟩).symm.trans ?_
   apply applyWord_cons_eq_some_iff.mpr
   refine ⟨(wordPMap S w).domRestrict (wordDomain S (i :: w)) ⟨x, hy⟩,
     ?_, wordPMap_cons_apply_mem S i w ⟨x, hy⟩, rfl⟩
-  rw [domRestrict_apply (y := ⟨x, hy.2⟩) rfl]
+  rw [domRestrict_apply (f := wordPMap S w) (S := wordDomain S (i :: w))
+    (x := ⟨x, hy⟩) (y := ⟨x, hy.2⟩) rfl]
   exact applyWord_eq_some_wordPMap S w ⟨x, hy.2⟩
 
 /-- A common invariant submodule contained in all generator domains admits every
@@ -314,6 +322,8 @@ theorem applyWord_eq_some_coe_restrict_wordPMap
     applyWord S w (x : D) =
       some (((wordPMap S w).restrict (isInvariant_wordPMap hD hinv w).apply_mem x : D) : E) := by
   rw [coe_restrict_apply]
-  exact applyWord_eq_some_wordPMap S w _
+  exact applyWord_eq_some_wordPMap S w
+    ⟨((x : D) : E), (mem_restrict_domain
+      (isInvariant_wordPMap hD hinv w).apply_mem).mp x.property⟩
 
 end LinearPMap
