@@ -77,18 +77,11 @@ private theorem one_lt_card_primitiveReps {n : ℕ} (hn : 1 < n) :
     simp [A, B] at he
     omega
 
-private theorem eval_X_swap (p : ℤ[X][Y]) : (Bivariate.swap p).eval X = p.eval X := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp only [map_add, eval_add, hp, hq]
-  | monomial n a =>
-      rw [Bivariate.swap_monomial]
-      simp only [eval_mul, eval_map, eval₂_C_X, eval_C, eval_monomial]
-
 private theorem modularPolynomial_not_anti {n : ℕ} [NeZero n] (hn : 1 < n) :
     Bivariate.swap (modularPolynomial n) ≠ -modularPolynomial n := by
   intro hanti
-  have hdiag := congrArg (eval X) hanti
-  rw [eval_X_swap, eval_neg] at hdiag
+  have hdiag := congrArg (aevalAeval (X : ℤ[X]) X) hanti
+  rw [Bivariate.aevalAeval_swap, map_neg, aevalAeval_eq_eval₂, aeval_X_left] at hdiag
   have hdiv : Y - C X ∣ modularPolynomial n :=
     dvd_iff_isRoot.mpr (CharZero.eq_neg_self_iff.mp hdiag)
   let f := mapRingHom (Int.castRingHom ℂ)
@@ -108,12 +101,6 @@ private theorem modularPolynomial_not_anti {n : ℕ} [NeZero n] (hn : 1 < n) :
     rw [(monic_modularPolynomial n).natDegree_map, natDegree_modularPolynomial] at hdeg
     exact (one_lt_card_primitiveReps hn).not_ge hdeg
 
-private theorem eq_one_or_neg_one_of_polynomial_unit {R : Type*} [CommRing R] [IsDomain R]
-    (hR : ∀ r : R, IsUnit r → r = 1 ∨ r = -1) {p : Polynomial R} (hp : IsUnit p) :
-    p = 1 ∨ p = -1 := by
-  obtain ⟨r, hr, rfl⟩ := Polynomial.isUnit_iff.1 hp
-  rcases hR r hr with rfl | rfl <;> simp
-
 private theorem modularPolynomial_associated_swap (n : ℕ) [NeZero n] :
     Associated (modularPolynomial n) (Bivariate.swap (modularPolynomial n)) := by
   have hdiv := modularPolynomial_dvd_swap n
@@ -128,14 +115,15 @@ greater than one. -/
 theorem swap_modularPolynomial {n : ℕ} [NeZero n] (hn : 1 < n) :
     Bivariate.swap (modularPolynomial n) = modularPolynomial n := by
   obtain ⟨u, hu⟩ := modularPolynomial_associated_swap n
-  rcases eq_one_or_neg_one_of_polynomial_unit
-    (fun _ ↦ eq_one_or_neg_one_of_polynomial_unit fun _ ↦ Int.isUnit_iff.mp) u.isUnit with h | h
-  · simpa [h] using hu.symm
+  obtain ⟨q, hq, hqu⟩ := Polynomial.isUnit_iff.mp u.isUnit
+  obtain ⟨z, hz, rfl⟩ := Polynomial.isUnit_iff.mp hq
+  rcases Int.isUnit_iff.mp hz with rfl | rfl
+  · simpa [← hqu] using hu.symm
   · exfalso
     apply modularPolynomial_not_anti hn
     calc
       Bivariate.swap (modularPolynomial n) = modularPolynomial n * ↑u := hu.symm
-      _ = modularPolynomial n * (-1) := congrArg (modularPolynomial n * ·) h
+      _ = modularPolynomial n * (-1) := congrArg (modularPolynomial n * ·) (by simp [← hqu])
       _ = -modularPolynomial n := mul_neg_one (modularPolynomial n)
 
 /-- Both coordinate degrees of the integral modular polynomial count primitive representatives. -/
