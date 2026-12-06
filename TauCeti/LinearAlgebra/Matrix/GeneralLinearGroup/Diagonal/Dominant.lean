@@ -29,6 +29,8 @@ This file packages these matrices as the submonoid `Valuation.dominantDiagSubmon
   when `R` is commutative.
 * `ValuationSubring.unitDiag`: the monoid homomorphism embedding integral unit diagonal matrices
   `d : m → Aˣ` into `A.valuation.dominantDiagSubmonoid m`.
+* `Valuation.IsEquiv.map_diagGL_mem_dominantDiagSubmonoid_iff`: invariance of
+  `dominantDiagSubmonoid` under equivalent valuations.
 -/
 
 public section
@@ -111,3 +113,22 @@ theorem unitDiag_coe (d : m → Aˣ) :
   rfl
 
 end ValuationSubring
+
+namespace Valuation.IsEquiv
+
+variable {R S Γ₀ Γ₀' m : Type*} [CommRing R] [CommRing S]
+  [LinearOrderedCommMonoidWithZero Γ₀] [LinearOrderedCommMonoidWithZero Γ₀']
+  [Fintype m] [DecidableEq m] [Preorder m]
+  {v : Valuation R Γ₀} {w : Valuation S Γ₀'} {ι : R →+* S}
+
+/-- Under `ι : R →+* S` with `(w.comap ι).IsEquiv v`, `GeneralLinearGroup.map ι (diagGL t)` lies
+in `w.dominantDiagSubmonoid m` iff `diagGL t ∈ v.dominantDiagSubmonoid m`. -/
+theorem map_diagGL_mem_dominantDiagSubmonoid_iff (hι : (w.comap ι).IsEquiv v) {t : m → Rˣ} :
+    Matrix.GeneralLinearGroup.map ι (TauCeti.diagGL t) ∈ w.dominantDiagSubmonoid m ↔
+      TauCeti.diagGL t ∈ v.dominantDiagSubmonoid m := by
+  rw [TauCeti.map_diagGL, Valuation.diagGL_mem_dominantDiagSubmonoid_iff,
+    Valuation.diagGL_mem_dominantDiagSubmonoid_iff]
+  simpa only [TauCeti.mem_dominantTorus_iff, RingHom.toMonoidHom_eq_coe] using
+    hι.map_mem_dominantTorus_iff (m := m) (t := t)
+
+end Valuation.IsEquiv
