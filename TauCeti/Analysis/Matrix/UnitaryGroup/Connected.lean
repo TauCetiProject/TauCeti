@@ -22,7 +22,7 @@ import TauCeti.Topology.Algebra.UnitaryGroup
 # Hermitian logarithms and connectedness of the complex unitary group
 
 Every complex unitary matrix `A` is `exp L` for a skew-Hermitian matrix `L` commuting with every
-matrix that commutes with `A` and `star A`
+matrix that commutes with `A`
 (`Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup`): take `L = cfc (fun z ↦ arg z * I) A`,
 using that the spectrum of `A` lies on the unit circle.
 Equivalently, `A = exp (I • H)` for the Hermitian matrix `H = -I • L`
@@ -83,8 +83,12 @@ theorem exists_skewHermitian_exp_eq_of_mem_unitaryGroup
       ← cfc_comp' (hf := (Matrix.finite_spectrum A).continuousOn _) Complex.exp,
       cfc_congr h_exp, cfc_id' ℂ A]
   refine ⟨L, h_skew, h_exp_log, fun B hAB ↦ hAB.cfc ?_ _⟩
-  -- `star A` is the inverse of `A`, so it commutes with everything `A` commutes with.
-  exact (hAB.units_inv_left (u := Unitary.toUnits ⟨A, hA⟩) :)
+  let u : (Matrix n n ℂ)ˣ := Unitary.toUnits (⟨A, hA⟩ : unitaryGroup n ℂ)
+  have hu : (u : Matrix n n ℂ) = A := Unitary.val_toUnits_apply _
+  have hu_inv : ((u⁻¹ : (Matrix n n ℂ)ˣ) : Matrix n n ℂ) = star A := by
+    rw [← map_inv, Unitary.val_toUnits_apply, ← Unitary.star_eq_inv, Unitary.coe_star]
+  rw [← hu_inv]
+  exact (hu.symm ▸ hAB).units_inv_left
 
 end Matrix
 
