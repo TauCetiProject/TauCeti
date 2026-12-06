@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Matrix.Block
+public import TauCeti.Data.Matrix.Block
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
-import Mathlib.Data.Rat.Init
 
 /-!
 # Leading-row fillings of a Young diagram and the Levi-summand lift
