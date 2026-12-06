@@ -264,8 +264,7 @@ private theorem conjDiscFraming_eq {X : Type*} (Φ : SolidTorus → X) :
 private theorem mem_conjDiscFraming_exterior_iff {X : Type*} (Φ : SolidTorus → X) (x : X) :
     x ∈ sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc)) ↔
       x ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube.toEquiv) := by
-  change x ∈ sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc)) ↔
-    x ∈ sphereExterior (solidTorusFramedSphere Φ ∘ conjDiscTube)
+  rw [Homeomorph.coe_toEquiv]
   exact Set.ext_iff.mp (congrArg sphereExterior (conjDiscFraming_eq Φ)) x
 
 private theorem mem_originalFraming_exterior_of_conjDisc {X : Type*} (Φ : SolidTorus → X)

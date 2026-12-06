@@ -161,8 +161,7 @@ def reparametrize (S : SphereSurgery hφ Y)
     rw [Function.comp_apply, he, S.exteriorEmbedding_sphereExteriorBoundaryInclusion,
       Function.comp_apply, hR]
   range_union_range := by
-    rw [range_comp, range_comp, Homeomorph.range_coe, Homeomorph.range_coe, image_univ,
-      image_univ, S.range_union_range]
+    simp [Set.range_comp, S.range_union_range]
   range_inter_range_subset := by
     rintro y ⟨⟨x, hx⟩, ⟨p, hp⟩⟩
     obtain ⟨q, hq⟩ := S.range_inter_range_subset
