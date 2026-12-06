@@ -228,8 +228,18 @@ theorem circleTimesSphereSignedHatHomologyEquivProd_mk
     Submodule.topEquiv_apply]
   exact Prod.ext rfl (Submodule.quotEquivOfEqBot_apply_mk _ _ _)
 
+/-- If the two bigons of the genus-one diagram of `S¹ × S²` carry the same sign, then
+`ε(B₁) + ε(B₂) = 2 ε(B₂)`. -/
+private theorem add_eq_two_mul_circleTimesSphere_of_eq
+    (h : ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 1 1) =
+      ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1)) :
+    (ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 1 1) : ℤ) +
+        ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1) =
+      2 * ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1) := by
+  rw [h, two_mul]
+
 /-- If the two bigons of the genus-one diagram of `S¹ × S²` carry the same sign, the multiples of
-`ε(B₁) + ε(B₂) = ±2` are the even integers. -/
+`ε(B₁) + ε(B₂) = 2 ε(B₂)` are the even integers, as `ε(B₂)` is a unit. -/
 private theorem range_toLinearMap_circleTimesSphere_of_eq
     (h : ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 1 1) =
       ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1)) :
@@ -238,16 +248,11 @@ private theorem range_toLinearMap_circleTimesSphere_of_eq
           (Pi.single 1 1) : ℤ) +
           ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1))) =
       Ideal.span {((2 : ℕ) : ℤ)} := by
+  rw [Nat.cast_ofNat, ← Ideal.span_singleton_mul_right_unit (Units.isUnit
+    (ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1))),
+    ← add_eq_two_mul_circleTimesSphere_of_eq ε h]
   ext a
-  rw [h, Ideal.mem_span_singleton', LinearMap.mem_range]
-  rcases Int.units_eq_one_or
-    (ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1)) with
-    hε | hε <;> simp only [hε, DistribSMul.toLinearMap_apply, smul_eq_mul, Units.val_one,
-      Units.val_neg, Nat.cast_ofNat] <;> constructor <;> rintro ⟨b, rfl⟩
-  · exact ⟨b, by ring⟩
-  · exact ⟨b, by ring⟩
-  · exact ⟨-b, by ring⟩
-  · exact ⟨-b, by ring⟩
+  simp [Ideal.mem_span_singleton', mul_comm]
 
 /-- **The integral hat homology of `S¹ × S²` for equal signs.** If the two bigons of the genus-one
 diagram of `S¹ × S²` carry the same sign, then `∂ p₀ = ±2 p₁`, and the integral hat homology is
@@ -260,11 +265,9 @@ noncomputable def circleTimesSphereSignedHatHomologyEquivZMod
         (signedHatDifferential_circleTimesSphere_zero_comp_self ε) ≃ₗ[ℤ] ZMod 2 :=
   circleTimesSphereSignedHatHomologyEquivCone ε ≪≫ₗ
     LinearEquiv.prodCongr
-      (LinearEquiv.ofEq _ ⊥ (LinearMap.ker_eq_bot.mpr fun m n hmn => by
-        rcases Int.units_eq_one_or
-          (ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1)
-            (Pi.single 2 1)) with hε | hε <;>
-          simpa [h, hε] using hmn))
+      (LinearEquiv.ofEq _ ⊥ (LinearMap.ker_eq_bot.mpr <| smul_right_injective ℤ <| by
+        rw [add_eq_two_mul_circleTimesSphere_of_eq ε h]
+        exact mul_ne_zero two_ne_zero (Units.ne_zero _)))
       (Submodule.quotEquivOfEq _ _ (range_toLinearMap_circleTimesSphere_of_eq ε h) ≪≫ₗ
         (Int.quotientSpanNatEquivZMod 2).toAddEquiv.toIntLinearEquiv) ≪≫ₗ
     LinearEquiv.uniqueProd
@@ -317,8 +320,15 @@ theorem mul_sign_circleTimesSphere_single_one_eq_mul_iff (s : (circleTimesSphere
           ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1)
             (Pi.single 2 1) := by
   simp only [Pi.mul_apply, CoherentSigns.sign_circleTimesSphere_single_one]
-  rw [← mul_assoc, ← mul_assoc, mul_left_inj, ← eq_inv_mul_iff_mul_eq, Int.units_inv_eq_self,
-    mul_left_comm, mul_assoc]
+  generalize CoherentSigns.character (circleTimesSphereGenerator 0 0) s
+      circleTimesSpherePeriodicDomain = c,
+    ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 1 1) = a,
+    ε (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1) = b,
+    s.sign (circleTimesSphereGenerator 0 0) (circleTimesSphereGenerator 0 1) (Pi.single 2 1) = t
+  calc a * (c * t) = u * (b * t) ↔ a * c = u * b := by rw [← mul_assoc, ← mul_assoc, mul_left_inj]
+    _ ↔ a * c = a * (u * a * b) := by
+      rw [mul_assoc u, mul_left_comm a u, ← mul_assoc a a, Int.units_mul_self, one_mul]
+    _ ↔ c = u * a * b := mul_right_inj a
 
 /-- **The signs of the bigons under a change of orientation system.** For a coherent sign system
 `s` on the genus-one diagram of `S¹ × S²`, the signed hat differential of `ε s` vanishes exactly
