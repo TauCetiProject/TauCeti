@@ -488,6 +488,14 @@ theorem signedHatCoefficient_of_hatDomains_eq_pair {D₁ D₂ : Region → ℤ}
   rw [signedHatCoefficient_def, finsum_set_coe_eq_finsum_mem (f := fun D => (ε x y D : ℤ)), h,
     finsum_mem_pair hne]
 
+/-- A nonzero signed hat coefficient from `x` to `y` comes from a counted domain from `x` to `y`. -/
+theorem nonempty_hatDomains_of_signedHatCoefficient_ne_zero
+    (h : H.signedHatCoefficient ε χ x y ≠ 0) : (H.hatDomains χ x y).Nonempty := by
+  by_contra he
+  have : IsEmpty (H.hatDomains χ x y) :=
+    Set.isEmpty_coe_sort.mpr (Set.not_nonempty_iff_eq_empty.mp he)
+  exact h (finsum_of_isEmpty _)
+
 /-- **The signed hat coefficient modulo two** is the hat coefficient: every sign reduces to `1`. -/
 @[simp]
 theorem intCast_signedHatCoefficient :
