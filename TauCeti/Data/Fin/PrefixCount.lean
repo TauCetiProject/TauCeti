@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Data.Fin.Basic
+public import Mathlib.Data.Fintype.Fin
+public import Mathlib.Order.Interval.Finset.Nat
 
 /-!
 # Counting the elements of a set of indices below a bound
@@ -20,6 +21,10 @@ tuple doing as well is monotone.
 
 ## Main results
 
+* `Finset.card_filter_castSucc_lt_succ`: counting the elements of `S` below `i.succ` rather than
+  `i.castSucc` adds `1` exactly when `i ∈ S`.
+* `Finset.card_filter_val_lt_le`: at most `j` elements of `S` have value below `j`.
+* `Finset.card_filter_val_lt_of_le`: below a bound `j ≥ n`, the count is the cardinality of `S`.
 * `Finset.card_filter_val_lt_add_one`: counting below `k + 1` rather than `k` adds `1` exactly when
   `k ∈ S`.
 * `Finset.card_filter_val_lt_mono`: the count grows with the bound.
@@ -35,6 +40,34 @@ public section
 open Finset
 
 namespace Finset
+
+/-- Counting the elements of `S` below `i.succ` adds `1` to those below `i.castSucc` when
+`i ∈ S`. -/
+theorem card_filter_castSucc_lt_succ {n : ℕ} (S : Finset (Fin n)) (i : Fin n) :
+    #{s ∈ S | s.castSucc < i.succ} =
+      #{s ∈ S | s.castSucc < i.castSucc} + if i ∈ S then 1 else 0 := by
+  have h : ({s ∈ S | s.castSucc < i.succ} : Finset (Fin n)) =
+      {s ∈ S | s.castSucc < i.castSucc} ∪ {s ∈ S | s = i} := by
+    ext s
+    simp only [mem_filter, mem_union, Fin.castSucc_lt_succ_iff, Fin.castSucc_lt_castSucc_iff,
+      le_iff_lt_or_eq]
+    tauto
+  rw [h, card_union_of_disjoint (disjoint_filter.mpr fun s _ h h' ↦ by simp [h'] at h)]
+  split_ifs with hi <;> simp [filter_eq', hi]
+
+/-- At most `j` elements of a set of indices have value below `j`. -/
+theorem card_filter_val_lt_le {n : ℕ} (S : Finset (Fin n)) (j : ℕ) : #{s ∈ S | s.val < j} ≤ j :=
+  calc #{s ∈ S | s.val < j} ≤ #{s : Fin n | s.val < j} :=
+        card_le_card (filter_subset_filter _ (subset_univ S))
+    _ = min n j := Fin.card_filter_val_lt
+    _ ≤ j := min_le_right n j
+
+/-- Below a bound `j ≥ n`, the number of elements of `S` with value below `j` is the cardinality of
+`S`. -/
+@[simp]
+theorem card_filter_val_lt_of_le {n : ℕ} (S : Finset (Fin n)) {j : ℕ} (hj : n ≤ j) :
+    #{s ∈ S | s.val < j} = #S :=
+  congrArg card (filter_true_of_mem fun s _ => s.isLt.trans_le hj)
 
 /-- Counting the elements of `S` with value below `k + 1` rather than `k` adds `1` exactly when
 `k ∈ S`. -/
@@ -95,9 +128,6 @@ theorem monotone_of_card_filter_val_lt_le {n : ℕ} {y z : Fin n → Bool} (hz :
       #{s ∈ ({k | z k = true} : Finset (Fin n)) | s.val < j})
     (hn : #({k | z k = true} : Finset (Fin n)) ≤ #({k | y k = true} : Finset (Fin n))) :
     Monotone y := by
-  have htot (x : Fin n → Bool) : #{s ∈ ({k | x k = true} : Finset (Fin n)) | s.val < n} =
-      #({k | x k = true} : Finset (Fin n)) :=
-    congrArg card (filter_true_of_mem fun s _ => s.isLt)
   have hstep (x : Fin n → Bool) (k : Fin n) :
       #{s ∈ ({l | x l = true} : Finset (Fin n)) | s.val < (k : ℕ) + 1} =
         #{s ∈ ({l | x l = true} : Finset (Fin n)) | s.val < (k : ℕ)} + (x k).toNat := by
@@ -128,7 +158,7 @@ theorem monotone_of_card_filter_val_lt_le {n : ℕ} {y z : Fin n → Bool} (hz :
     have hyn := card_filter_val_lt_le_add {k | y k = true} ((b : ℕ) + 1) n
     have hyb := hstep y b
     have := h (b : ℕ)
-    rw [htot] at hzn hyn
+    rw [card_filter_val_lt_of_le _ le_rfl] at hzn hyn
     simp only [hb, Bool.toNat_false] at hyb
     omega
 

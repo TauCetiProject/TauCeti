@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.ComparatorNetwork.Basic
 public import TauCeti.Data.Finset.Inversions
 import Mathlib.Order.SuccPred.Nat
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Fin.PrefixCount
 
 /-!
@@ -239,7 +240,7 @@ private theorem IsPrimitive.onesBelow_apply_le {c : ComparatorNetwork n} (hc : c
 /-- Below the wire `n`, the number of ones is the number of all ones. -/
 private theorem onesBelow_self (x : Fin n → Bool) :
     onesBelow x n = #({k | x k = true} : Finset (Fin n)) :=
-  congrArg card (filter_true_of_mem fun s _ => s.isLt)
+  card_filter_val_lt_of_le _ le_rfl
 
 /-- A network keeps the number of ones, since it permutes its input. -/
 private theorem onesBelow_apply (c : ComparatorNetwork n) (x : Fin n → Bool) :
