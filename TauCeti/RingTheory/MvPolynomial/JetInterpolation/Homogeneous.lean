@@ -12,12 +12,14 @@ import Mathlib.RingTheory.MvPolynomial.EulerIdentity
 /-!
 # Homogeneous first jets and affine first jets
 
-A double point at a point `[b]` of projective space imposes on forms `F` of degree `d` the
-conditions that all homogeneous partial derivatives `∂ᵥ F (b)` vanish. For a family of points
-`Q : ι → τ → R` in homogeneous coordinates, the homogeneous first-jet map
-`TauCeti.homogeneousJetMap Q d` sends a form of degree `d` to the family of these partial
-derivatives; its kernel is the space of forms singular at every point, and the rank of its range is
-the number of conditions the double points impose on forms of degree `d`.
+For a family of points `Q : ι → τ → R` in homogeneous coordinates, the homogeneous first-jet map
+`TauCeti.homogeneousJetMap Q d` sends a form `F` of degree `d` to the family of its homogeneous
+partial derivatives `∂ᵥ F (Q i)`; its kernel is the space of forms all of whose partial derivatives
+vanish at every point. When `d` is a unit, Euler's identity `d F = ∑ᵥ Xᵥ ∂ᵥ F` shows that such a
+form also vanishes at the points, so the kernel consists of the forms singular at every point, and
+the rank of the range is the number of conditions the double points impose on forms of degree `d`.
+Without this hypothesis the two notions differ: in characteristic `2` the form `X₀ ^ 2` has all
+partial derivatives zero but does not vanish at `[1 : 0]`.
 
 On the affine chart `X₀ ≠ 0` of the variables `Option σ` (the homogenizing variable `X₀` is
 `none`), this is the affine first-jet map `TauCeti.firstJetMap` in disguise. Homogenization
@@ -84,7 +86,8 @@ variable [CommSemiring R] (Q : ι → τ → R) (d : ℕ)
 
 /-- The homogeneous first-jet map of the points `Q i` in degree `d`: a homogeneous polynomial `F`
 of degree `d` is sent to the family whose `(i, v)` entry is the partial derivative `∂ᵥ F (Q i)`.
-Its kernel consists of the forms singular at every point `Q i`. It is
+Its kernel consists of the forms all of whose partial derivatives vanish at every point `Q i`;
+when `d` is a unit these are the forms singular at every point `Q i`. It is
 `MvPolynomial.ordinaryJetAeval` with first derivatives in every variable, restricted to the forms
 of degree `d` and curried in the row index. -/
 noncomputable def homogeneousJetMap : homogeneousSubmodule τ R d →ₗ[R] ι → τ → R :=
@@ -129,7 +132,8 @@ theorem homogeneousJetMap_smul_apply (c : ι → R) (F : homogeneousSubmodule τ
 
 variable {Q d}
 
-/-- Rescaling the points by units does not change the forms singular at all of them. -/
+/-- Rescaling the points by units does not change the forms all of whose partial derivatives
+vanish at every point. -/
 theorem ker_homogeneousJetMap_smul {c : ι → R} (hc : ∀ i, IsUnit (c i)) :
     LinearMap.ker (homogeneousJetMap (fun i ↦ c i • Q i) d) =
       LinearMap.ker (homogeneousJetMap Q d) := by
