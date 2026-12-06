@@ -86,7 +86,8 @@ theorem spectralIntegral_star_mul_self_domain_le (P : ProjValMeasure X H)
     ((continuous_star.measurable.comp hf).mul hf) x).1 hx
   have hg : MemLp (fun t ↦ ‖f t‖ ^ 2) 2 (P.diag x) :=
     (memLp_two_iff_integrable_sq (hf.norm.pow_const 2).aestronglyMeasurable).2 (by
-      simpa only [Pi.mul_apply, Pi.star_apply, Function.comp_apply, norm_mul, norm_star, pow_two] using hi)
+      simpa only [Pi.mul_apply, Pi.star_apply, Function.comp_apply, norm_mul, norm_star,
+        pow_two] using hi)
   exact memLp_one_iff_integrable.1 (hg.mono_exponent (by norm_num))
 
 /-- The adjoint product of a complex spectral integral equals the spectral integral
