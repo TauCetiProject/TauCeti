@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.Gradient.Basic
 public import Mathlib.Analysis.Normed.Operator.Bilinear
 import Mathlib.Analysis.Calculus.FDeriv.Comp
@@ -19,12 +20,15 @@ import TauCeti.Analysis.InnerProductSpace.Dual
 
 For a scalar function `f` on `D × E`, with `E` a Hilbert space, the gradient of the
 second-variable slice `y ↦ f (a, y)` is the Riesz representative of the derivative of `f`
-restricted to the second factor. Over `ℝ`, the field of these slice gradients is differentiable
-wherever the derivative of `f` is, with derivative read off the second derivative of `f`.
+restricted to the second factor. Over `ℝ`, the field of these slice gradients is continuous when
+`f` is `C¹`, and differentiable wherever the derivative of `f` is, with derivative read off the
+second derivative of `f`.
 
 ## Main statements
 
 * `TauCeti.gradient_slice_right`: `∇ (fun y ↦ f (a, y)) b = (toDual 𝕜 E).symm (df(a, b) ∘ inr)`.
+* `TauCeti.continuous_gradient_slice_right`: the gradients of the second-variable slices of a
+  `C¹` function of two variables are continuous in both variables.
 * `TauCeti.hasFDerivAt_gradient_slice_right`: the derivative of
   `q ↦ ∇ (fun y ↦ f (q.1, y)) q.2` at `p` is `X ↦ (toDual ℝ E).symm (f'' X ∘ inr)`, where `f''`
   is the derivative of `fderiv ℝ f` at `p`.
@@ -48,6 +52,14 @@ theorem gradient_slice_right {𝕜 D E : Type*} [RCLike 𝕜] [NormedAddCommGrou
     ∇ (fun y ↦ f (a, y)) b =
       (toDual 𝕜 E).symm ((fderiv 𝕜 f (a, b)).comp (ContinuousLinearMap.inr 𝕜 D E)) := by
   rw [gradient, fderiv_slice_right hf]
+
+/-- Over `ℝ`, the gradient `∇ (f a) y` of the second-variable slices of a `C¹` function of `(a, y)`
+is continuous in `(a, y)`, as is the derivative (`TauCeti.continuous_fderiv_slice_right`). -/
+theorem continuous_gradient_slice_right {D E : Type*} [NormedAddCommGroup D] [NormedSpace ℝ D]
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E] {f : D → E → ℝ}
+    (hf : ContDiff ℝ 1 fun p : D × E ↦ f p.1 p.2) :
+    Continuous fun p : D × E ↦ ∇ (f p.1) p.2 :=
+  (toDual ℝ E).symm.continuous.comp (continuous_fderiv_slice_right hf)
 
 /-- Over `ℝ`, if `f` is differentiable near `p` and `fderiv ℝ f` has derivative `f''` at `p`, the
 field `q ↦ ∇ (fun y ↦ f (q.1, y)) q.2` of second-variable slice gradients has derivative

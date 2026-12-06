@@ -61,9 +61,10 @@ namespace TauCeti.CompressibleEuler
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 
-/-- An acoustical function on `W ⊆ ℝ × E` for the sound-cone field `κ = (c, v)`: `u` is `C¹`
-on `W`, its spatial differential is nonzero, and `∂ₜ u + v · ∇u = c |∇u|`, so that `du` is future
-null for the acoustical metric of `(c, v)`. Derivatives are taken within `W`; the derivative of
+/-- An acoustical function on `W ⊆ ℝ × E` for the sound-cone field `(c, v)`, given as a map
+`κ : ℝ × E → ℝ × E` with `κ p = (c p, v p)`: `u` is `C¹` on `W`, its spatial differential is
+nonzero, and `∂ₜ u + v · ∇u = c |∇u|`, so that `du` is future null for the acoustical metric of
+`(c, v)`. Derivatives are taken within `W`; the derivative of
 `u` applied to `(1, v)` is `∂ₜ u + v · ∇u`, and the norm of its restriction to `E` is `|∇u|`. -/
 structure IsAcousticalFunction (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E)) (u : ℝ × E → ℝ) :
     Prop where
