@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Map
 public import TauCeti.Geometry.Symplectic.Floer.ChainRank
 public import TauCeti.RingTheory.NovikovModule.Laurent.KernelOfMatrix
 
+import TauCeti.RingTheory.NovikovModule.InjectiveGrading
+
 /-!
 # The chain-rank bound for Floer counts on a positively monotone target
 
@@ -116,34 +118,27 @@ recapping by `γ` lowers by `2 c₁(γ)`. If every class `A` counted by the `(i,
 `X` of class-indexed counts satisfies the index condition
 `d₀(r₀ k) + 2 c₁(q A) = d₁(r₁ i) + ε` relative to the reference caps, then the kernel of the Floer
 image of `X` is a Laurent kernel of degree `ε`: it is invariant under recapping, its rows are
-finite, since each entry of the Floer image is a monomial
-(`TauCeti.Floer.subsingleton_support_coefficientComparison_of_ker_le`), and it raises the cochain
-degree by `ε`. -/
+finite, since the degree `2 c₁` is injective on the period group
+(`TauCeti.NovikovModule.finite_support_kernel_of_eq_add`) and each entry of the Floer image is a
+monomial (`TauCeti.Floer.subsingleton_support_coefficientComparison_of_ker_le`), and it raises the
+cochain degree by `ε`. -/
 theorem isLaurentKernel_mapKernelOfMatrix_coefficientComparison [Finite ι₀]
     (hker : c.ker ≤ ω.ker) (hd₁ : ∀ i γ (D : P₁ i), d₁ ⟨i, γ +ᵥ D⟩ = d₁ ⟨i, D⟩ - degree ω c γ)
     (hd₀ : ∀ k γ (D : P₀ k), d₀ ⟨k, γ +ᵥ D⟩ = d₀ ⟨k, D⟩ - degree ω c γ) {ε : ℤ}
     {X : Matrix ι₁ ι₀ (NovikovSeries R G ωG)}
     (hX : ∀ i k, ∀ A ∈ (X i k).support, d₀ ⟨k, r₀ k⟩ + degree ω c (q A) = d₁ ⟨i, r₁ i⟩ + ε) :
-    IsLaurentKernel d₁ d₀ ε (mapKernelOfMatrix r₁ r₀ (X.map (coefficientComparison q hq))) where
-  apply_vadd_vadd := mapKernelOfMatrix_vadd r₁ r₀ _
-  finite_support := by
-    rintro ⟨i, D₁⟩
-    -- In each orbit `k`, at most one capped generator carries a nonzero coefficient.
-    have hk (k : ι₀) : (support fun D₀ : P₀ k ↦ mapKernelOfMatrix r₁ r₀
-        (X.map (coefficientComparison q hq)) ⟨i, D₁⟩ ⟨k, D₀⟩).Subsingleton :=
-      fun D₀ hD₀ D₀' hD₀' ↦ by
-        rw [Function.mem_support, mapKernelOfMatrix_apply, Matrix.map_apply] at hD₀ hD₀'
-        exact vsub_left_cancel <| sub_left_injective <|
-          subsingleton_support_coefficientComparison_of_ker_le q hq hker (hX i k)
-            (NovikovSeries.mem_support.2 hD₀) (NovikovSeries.mem_support.2 hD₀')
-    exact (Set.finite_univ.sigma fun k _ ↦ (hk k).finite).subset fun ⟨_, _⟩ h ↦
-      ⟨Set.mem_univ _, h⟩
-  degree_eq p₁ p₀ h := by
+    IsLaurentKernel d₁ d₀ ε (mapKernelOfMatrix r₁ r₀ (X.map (coefficientComparison q hq))) := by
+  have hdeg : ∀ p₁ p₀, mapKernelOfMatrix r₁ r₀ (X.map (coefficientComparison q hq)) p₁ p₀ ≠ 0 →
+      d₀ p₀ = d₁ p₁ + ε := fun p₁ p₀ h ↦ by
     have e := grading_eq_of_mapKernelOfMatrix_coefficientComparison_ne_zero r₁ r₀ q hq
       (μ₁ := fun p ↦ -d₁ p) (μ₀ := fun p ↦ -d₀ p) (ε := ε)
       (fun i γ D ↦ by simp only [hd₁]; ring) (fun k γ D ↦ by simp only [hd₀]; ring)
       (fun i k A hA ↦ by linarith [hX i k A hA]) p₁ p₀ h
     linarith
+  -- The degree `2 c₁` is injective, so a row has finitely many generators of the right degree.
+  exact ⟨mapKernelOfMatrix_vadd r₁ r₀ _, finite_support_kernel_of_eq_add (δ := -degree ω c)
+    (fun k γ D ↦ by rw [hd₀, AddMonoidHom.neg_apply, neg_add_eq_sub])
+    (neg_injective.comp (degree_injective_iff.2 (chern_injective_iff.2 hker))) hdeg, hdeg⟩
 
 end LaurentKernel
 
