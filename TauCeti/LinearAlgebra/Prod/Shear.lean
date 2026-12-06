@@ -75,6 +75,39 @@ theorem blockTriangular_eq_one_iff (a : Module.End R V) (b : Module.End R W) (x 
   · subst ha hb hx
     exact LinearMap.ext fun ⟨v, w⟩ ↦ by simp [blockTriangular_apply]
 
+/-- Composition of block upper triangular endomorphisms is block upper triangular. -/
+@[simp]
+theorem blockTriangular_mul (a a' : Module.End R V) (b b' : Module.End R W)
+    (x x' : W →ₗ[R] V) :
+    a.blockTriangular b x * a'.blockTriangular b' x' =
+      (a * a').blockTriangular (b * b') (a ∘ₗ x' + x ∘ₗ b') :=
+  LinearMap.ext fun ⟨v, w⟩ ↦ by simp [add_assoc]
+
+/-- A block upper triangular endomorphism with unit diagonal blocks is a unit of
+`Module.End R (V × W)`. -/
+def blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] (a : (Module.End R V)ˣ) (b : (Module.End R W)ˣ)
+    (x : W →ₗ[R] V) : (Module.End R (V × W))ˣ where
+  val := blockTriangular a.val b.val x
+  inv := blockTriangular a⁻¹.val b⁻¹.val (-(a⁻¹.val ∘ₗ x ∘ₗ b⁻¹.val))
+  val_inv := by
+    rw [blockTriangular_mul, blockTriangular_eq_one_iff]
+    exact ⟨a.mul_inv, b.mul_inv, LinearMap.ext fun w ↦ by
+      simp [show a.val (a⁻¹.val (x (b⁻¹.val w))) = x (b⁻¹.val w) from
+        LinearMap.congr_fun a.mul_inv _]⟩
+  inv_val := by
+    rw [blockTriangular_mul, blockTriangular_eq_one_iff]
+    exact ⟨a.inv_mul, b.inv_mul, LinearMap.ext fun w ↦ by
+      simp [show b⁻¹.val (b.val w) = w from LinearMap.congr_fun b.inv_mul w]⟩
+
+/-- The underlying endomorphism of `blockTriangularUnit a b x` is `blockTriangular a b x`. -/
+@[simp]
+theorem coe_blockTriangularUnit {R V W : Type*} [Semiring R] [AddCommGroup V] [Module R V]
+    [AddCommMonoid W] [Module R W] (a : (Module.End R V)ˣ) (b : (Module.End R W)ˣ)
+    (x : W →ₗ[R] V) :
+    (blockTriangularUnit a b x : Module.End R (V × W)) = blockTriangular a.val b.val x :=
+  (rfl)
+
 end BlockTriangular
 
 end Module.End
