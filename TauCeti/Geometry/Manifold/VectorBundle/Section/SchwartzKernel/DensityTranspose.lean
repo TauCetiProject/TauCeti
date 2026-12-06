@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.DoubleDual.Line
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Operator
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.SchwartzKernel.Transpose
-import TauCeti.Analysis.Normed.Module.TensorProduct.Map
 
 /-!
 # The Schwartz kernel of a density transpose
@@ -37,22 +36,15 @@ kernel from the other. Indeed, on a product test
 `K_B (ψ ⊠ φ) = ∫ ψ (B φ) = ∫ (B φ) (t) = ∫ φ (A t) = K_A (φ ⊠ t)`, and product tests determine
 kernels.
 
-The identification of kernel tests is the transport along the first factor of the external tensor
-product: fibrewise linear equivalences `φ y : A y ≃ W y` that read as a constant map in the
-preferred frames induce an isomorphism `φ ⊗ id` of the bundle tests of `A ⊠ X` and `W ⊠ X`
-(`TauCeti.BundleTest.externalTensorCongrLeftCLE`), and a continuous linear map on the tests of
-`A ⊠ X` is determined by its values on external tensor products
-(`TauCeti.BundleTest.apply_eq_apply_externalTensorCongrLeftCLE`). For the inverse of evaluation
-`TauCeti.bundleLineDoubleDualEquiv`, which reads as the inverse of
-`NormedSpace.inclusionInDoubleDual` in frames, this is
+The identification of kernel tests is the transport of bundle tests along the first factor of the
+external tensor product (`TauCeti.BundleTest.externalTensorRTensorCLE`) for the inverse of
+evaluation `TauCeti.bundleLineDoubleDualEquiv`, which reads as the inverse of
+`NormedSpace.inclusionInDoubleDual` in frames. This is
 `TauCeti.BundleTest.doubleDualExternalTensorEquiv`; on external tensor products it is
 `TauCeti.DualDensityTest.doubleDualEquiv` on the first factor.
 
 ## Main declarations
 
-* `TauCeti.ExternalTensor.congrLeft`: the fibrewise isomorphism `φ ⊗ id : A ⊠ X ≅ W ⊠ X`.
-* `TauCeti.BundleTest.externalTensorCongrLeftCLE`: its action on bundle tests, with
-  `TauCeti.BundleTest.externalTensorCongrLeftCLE_externalTensor` on external tensor products.
 * `TauCeti.BundleTest.doubleDualExternalTensorEquiv`: the tests of
   `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ X` and of `W ⊠ X` are isomorphic topological vector spaces.
 * `ContinuousLinearMap.sectionSchwartzKernel_apply_eq_transposeKernel`: the kernel of a density
@@ -74,247 +66,7 @@ open scoped Manifold ContDiff TensorProduct
 
 namespace TauCeti
 
-section Fibre
-
-variable {M N : Type*} [TopologicalSpace M] [TopologicalSpace N]
-  {A W : N → Type*} [∀ y, AddCommGroup (A y)] [∀ y, Module ℝ (A y)]
-  [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)]
-  {X : M → Type*} [∀ x, AddCommGroup (X x)] [∀ x, Module ℝ (X x)] (φ : ∀ y, A y ≃ₗ[ℝ] W y)
-
-variable (X) in
-/-- The fibre over `p` of the isomorphism `φ ⊗ id : A ⊠ X ≅ W ⊠ X` of external tensor products
-induced by fibrewise linear equivalences `φ y : A y ≃ W y`. -/
-def ExternalTensor.congrLeft (p : N × M) :
-    ExternalTensor ℝ A X p ≃ₗ[ℝ] ExternalTensor ℝ W X p :=
-  TensorProduct.congr (φ p.1) (LinearEquiv.refl ℝ (X p.2))
-
-/-- `φ ⊗ id` sends a pure tensor `a ⊗ v` to `φ a ⊗ v`. -/
-@[simp]
-theorem ExternalTensor.congrLeft_tmul {p : N × M} (a : A p.1) (v : X p.2) :
-    ExternalTensor.congrLeft X φ p (a ⊗ₜ[ℝ] v : ExternalTensor ℝ A X p) =
-      (φ p.1 a ⊗ₜ[ℝ] v : ExternalTensor ℝ W X p) :=
-  (rfl)
-
-/-- The inverse of `φ ⊗ id` sends a pure tensor `w ⊗ v` to `φ⁻¹ w ⊗ v`. -/
-@[simp]
-theorem ExternalTensor.congrLeft_symm_tmul {p : N × M} (w : W p.1) (v : X p.2) :
-    (ExternalTensor.congrLeft X φ p).symm (w ⊗ₜ[ℝ] v : ExternalTensor ℝ W X p) =
-      ((φ p.1).symm w ⊗ₜ[ℝ] v : ExternalTensor ℝ A X p) :=
-  (rfl)
-
-end Fibre
-
 namespace BundleTest
-
-section CongrLeft
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M]
-  {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
-  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [TopologicalSpace N] [ChartedSpace H' N]
-  [IsManifold J ∞ N]
-  {FA : Type*} [NormedAddCommGroup FA] [NormedSpace ℝ FA] [FiniteDimensional ℝ FA]
-  {A : N → Type*} [∀ y, AddCommGroup (A y)] [∀ y, Module ℝ (A y)] [∀ y, TopologicalSpace (A y)]
-  [TopologicalSpace (TotalSpace FA A)] [FiberBundle FA A] [VectorBundle ℝ FA A]
-  [ContMDiffVectorBundle ∞ FA A J]
-  {F' : Type*} [NormedAddCommGroup F'] [NormedSpace ℝ F'] [FiniteDimensional ℝ F']
-  {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
-  [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
-  [ContMDiffVectorBundle ∞ F' W J]
-  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G] [FiniteDimensional ℝ G]
-  {X : M → Type*} [∀ x, AddCommGroup (X x)] [∀ x, Module ℝ (X x)] [∀ x, TopologicalSpace (X x)]
-  [TopologicalSpace (TotalSpace G X)] [FiberBundle G X] [VectorBundle ℝ G X]
-  [ContMDiffVectorBundle ∞ G X I]
-  (φ : ∀ y, A y ≃ₗ[ℝ] W y) (C : FA ≃L[ℝ] F')
-  (hφ : ∀ a y, y ∈ (trivializationAt FA A a).baseSet ∩ (trivializationAt F' W a).baseSet →
-    ∀ u, (trivializationAt F' W a ⟨y, φ y u⟩).2 = C (trivializationAt FA A a ⟨y, u⟩).2)
-
-local notation "PA" => ProjectiveTensor ℝ FA G
-local notation "PW" => ProjectiveTensor ℝ F' G
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] in
-/-- The preferred frames at `p₀` of an external tensor product `B ⊠ X` read a pure tensor
-`b ⊗ v` as the pure tensor of the readings of `b` and `v`. -/
-private theorem trivializationAt_externalTensor_tmul {FB : Type*} [NormedAddCommGroup FB]
-    [NormedSpace ℝ FB] [FiniteDimensional ℝ FB] {B : N → Type*} [∀ y, AddCommGroup (B y)]
-    [∀ y, Module ℝ (B y)] [∀ y, TopologicalSpace (B y)] [TopologicalSpace (TotalSpace FB B)]
-    [FiberBundle FB B] [VectorBundle ℝ FB B] {p₀ p : N × M}
-    (hp : p ∈ (trivializationAt (ProjectiveTensor ℝ FB G) (ExternalTensor ℝ B X) p₀).baseSet)
-    (b : B p.1) (v : X p.2) :
-    (trivializationAt (ProjectiveTensor ℝ FB G) (ExternalTensor ℝ B X) p₀
-        ⟨p, (b ⊗ₜ[ℝ] v : ExternalTensor ℝ B X p)⟩).2 =
-      ProjectiveTensor.mk ((trivializationAt FB B p₀.1 ⟨p.1, b⟩).2 ⊗ₜ[ℝ]
-        (trivializationAt G X p₀.2 ⟨p.2, v⟩).2) := by
-  rw [ExternalTensor.trivializationAt_eq, Trivialization.baseSet_externalTensor] at hp
-  rw [ExternalTensor.trivializationAt_eq, Trivialization.externalTensor_apply_mk_tmul hp]
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [ContMDiffVectorBundle ∞ FA A J]
-  [ContMDiffVectorBundle ∞ F' W J] [ContMDiffVectorBundle ∞ G X I] in
-include hφ in
-/-- In the preferred frames at `p₀`, the fibre maps `φ ⊗ id` of `A ⊠ X → W ⊠ X` read as the
-constant map `C ⊗ id`. -/
-private theorem congrLeft_inFrame {p₀ p : N × M}
-    (hp : p ∈ (trivializationAt PA (ExternalTensor ℝ A X) p₀).baseSet ∩
-      (trivializationAt PW (ExternalTensor ℝ W X) p₀).baseSet)
-    (u : ExternalTensor ℝ A X p) :
-    (trivializationAt PW (ExternalTensor ℝ W X) p₀
-        ⟨p, ExternalTensor.congrLeft X φ p u⟩).2 =
-      ProjectiveTensor.mapL C.toContinuousLinearMap (ContinuousLinearMap.id ℝ G)
-        (trivializationAt PA (ExternalTensor ℝ A X) p₀ ⟨p, u⟩).2 := by
-  have h : (trivializationAt PW (ExternalTensor ℝ W X) p₀).linearMapAt ℝ p ∘ₗ
-        (ExternalTensor.congrLeft X φ p).toLinearMap =
-      (ProjectiveTensor.mapL C.toContinuousLinearMap (ContinuousLinearMap.id ℝ G)).toLinearMap ∘ₗ
-        (trivializationAt PA (ExternalTensor ℝ A X) p₀).linearMapAt ℝ p := by
-    refine TensorProduct.ext' fun (b : A p.1) (v : X p.2) ↦ ?_
-    have hA := hp.1
-    have hW := hp.2
-    rw [ExternalTensor.trivializationAt_eq, Trivialization.baseSet_externalTensor] at hA hW
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, ContinuousLinearMap.coe_coe,
-      Trivialization.coe_linearMapAt_of_mem _ hp.1, Trivialization.coe_linearMapAt_of_mem _ hp.2]
-    -- The fibres of `A ⊠ X` and `W ⊠ X` are tensor products of pullback fibres, which are
-    -- `A p.1`, `W p.1` and `X p.2` by definition.
-    rw [show ExternalTensor.congrLeft X φ p (b ⊗ₜ[ℝ] v) =
-        (φ p.1 b ⊗ₜ[ℝ] v : ExternalTensor ℝ W X p) from rfl,
-      trivializationAt_externalTensor_tmul hp.2, trivializationAt_externalTensor_tmul hp.1,
-      ProjectiveTensor.mapL_tmul, hφ p₀.1 p.1 ⟨hA.1, hW.1⟩]
-    -- `C` and `C.toContinuousLinearMap` agree as functions.
-    rfl
-  simpa [Trivialization.coe_linearMapAt_of_mem _ hp.1, Trivialization.coe_linearMapAt_of_mem _ hp.2]
-    using LinearMap.congr_fun h u
-
-omit [IsManifold I ∞ M] [IsManifold J ∞ N] [ContMDiffVectorBundle ∞ FA A J]
-  [ContMDiffVectorBundle ∞ F' W J] [ContMDiffVectorBundle ∞ G X I] in
-include hφ in
-/-- In the preferred frames at `p₀`, the inverse fibre maps `φ⁻¹ ⊗ id` of `W ⊠ X → A ⊠ X` read
-as the constant map `C⁻¹ ⊗ id`. -/
-private theorem congrLeft_symm_inFrame {p₀ p : N × M}
-    (hp : p ∈ (trivializationAt PW (ExternalTensor ℝ W X) p₀).baseSet ∩
-      (trivializationAt PA (ExternalTensor ℝ A X) p₀).baseSet)
-    (u : ExternalTensor ℝ W X p) :
-    (trivializationAt PA (ExternalTensor ℝ A X) p₀
-        ⟨p, (ExternalTensor.congrLeft X φ p).symm u⟩).2 =
-      ProjectiveTensor.mapL C.symm.toContinuousLinearMap (ContinuousLinearMap.id ℝ G)
-        (trivializationAt PW (ExternalTensor ℝ W X) p₀ ⟨p, u⟩).2 := by
-  have h := congrLeft_inFrame φ C hφ ⟨hp.2, hp.1⟩ ((ExternalTensor.congrLeft X φ p).symm u)
-  rw [LinearEquiv.apply_symm_apply] at h
-  rw [h, ← ContinuousLinearMap.comp_apply, ← ProjectiveTensor.mapL_comp]
-  simp
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold I ∞ M] [IsManifold J ∞ N]
-  [ContMDiffVectorBundle ∞ FA A J] [ContMDiffVectorBundle ∞ F' W J]
-  [ContMDiffVectorBundle ∞ G X I] in
-include hφ in
-/-- The fibre maps `φ ⊗ id` form a smooth map of total spaces `A ⊠ X → W ⊠ X`. -/
-private theorem contMDiff_congrLeft :
-    ContMDiff ((J.prod I).prod 𝓘(ℝ, PA)) ((J.prod I).prod 𝓘(ℝ, PW)) ∞
-      (fun q : TotalSpace PA (ExternalTensor ℝ A X) ↦
-        TotalSpace.mk' PW (E := ExternalTensor ℝ W X) q.proj
-          (ExternalTensor.congrLeft X φ q.proj q.snd)) :=
-  contMDiff_bundleMap_of_constant_coordinates (fun p ↦ ExternalTensor.congrLeft X φ p)
-    (ProjectiveTensor.mapL C.toContinuousLinearMap (ContinuousLinearMap.id ℝ G))
-    fun _ _ hp u ↦ congrLeft_inFrame φ C hφ hp u
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ E'] [IsManifold I ∞ M] [IsManifold J ∞ N]
-  [ContMDiffVectorBundle ∞ FA A J] [ContMDiffVectorBundle ∞ F' W J]
-  [ContMDiffVectorBundle ∞ G X I] in
-include hφ in
-/-- The inverse fibre maps `φ⁻¹ ⊗ id` form a smooth map of total spaces `W ⊠ X → A ⊠ X`. -/
-private theorem contMDiff_congrLeft_symm :
-    ContMDiff ((J.prod I).prod 𝓘(ℝ, PW)) ((J.prod I).prod 𝓘(ℝ, PA)) ∞
-      (fun q : TotalSpace PW (ExternalTensor ℝ W X) ↦
-        TotalSpace.mk' PA (E := ExternalTensor ℝ A X) q.proj
-          ((ExternalTensor.congrLeft X φ q.proj).symm q.snd)) :=
-  contMDiff_bundleMap_of_constant_coordinates (fun p ↦ (ExternalTensor.congrLeft X φ p).symm)
-    (ProjectiveTensor.mapL C.symm.toContinuousLinearMap (ContinuousLinearMap.id ℝ G))
-    fun _ _ hp u ↦ congrLeft_symm_inFrame φ C hφ hp u
-
-variable (X) in
-include hφ in
-/-- **Transport of kernel tests along the first factor.** Fibrewise linear equivalences
-`φ y : A y ≃ W y` which read as a constant map `C` in the preferred frames induce an isomorphism
-of topological vector spaces between the bundle tests of `A ⊠ X` and of `W ⊠ X` over `N × M`: a
-test `s` goes to `p ↦ (φ ⊗ id) (s p)` (`TauCeti.BundleTest.externalTensorCongrLeftCLE_apply`). -/
-def externalTensorCongrLeftCLE :
-    BundleTest (J.prod I) PA (ExternalTensor ℝ A X) ≃L[ℝ]
-      BundleTest (J.prod I) PW (ExternalTensor ℝ W X) :=
-  BundleTest.mapCLE (I := J.prod I)
-    (fun a ↦ trivializationAt PA (ExternalTensor ℝ A X) a)
-    (fun a ↦ trivializationAt PW (ExternalTensor ℝ W X) a)
-    (fun a ↦ ⟨(trivializationAt PA (ExternalTensor ℝ A X) a).baseSet ∩
-        (trivializationAt PW (ExternalTensor ℝ W X) a).baseSet,
-      (trivializationAt PA (ExternalTensor ℝ A X) a).open_baseSet.inter
-        (trivializationAt PW (ExternalTensor ℝ W X) a).open_baseSet⟩)
-    (fun _ ↦ Set.inter_subset_left) (fun _ ↦ Set.inter_subset_right)
-    (fun p ↦ ⟨p, mem_baseSet_trivializationAt _ _ p, mem_baseSet_trivializationAt _ _ p⟩)
-    (fun p ↦ ExternalTensor.congrLeft X φ p) (contMDiff_congrLeft φ C hφ)
-    (contMDiff_congrLeft_symm φ C hφ)
-    (fun _ ↦ ContMDiffMap.const
-      (ProjectiveTensor.mapL C.toContinuousLinearMap (ContinuousLinearMap.id ℝ G)))
-    (fun _ ↦ ContMDiffMap.const
-      (ProjectiveTensor.mapL C.symm.toContinuousLinearMap (ContinuousLinearMap.id ℝ G)))
-    (fun _ s x ↦ by
-      simp only [Trivialization.frameCoordinates_apply, ContMDiffSection.mapEquiv_apply]
-      exact congrLeft_inFrame φ C hφ x.property _)
-    (fun _ s x ↦ by
-      simp only [Trivialization.frameCoordinates_apply, ContMDiffSection.mapEquiv_symm,
-        ContMDiffSection.mapEquiv_apply]
-      exact congrLeft_symm_inFrame φ C hφ ⟨x.property.2, x.property.1⟩ _)
-
-/-- A kernel test goes to the test of the values `(φ ⊗ id) (s p)`. -/
-@[simp]
-theorem externalTensorCongrLeftCLE_apply (s : BundleTest (J.prod I) PA (ExternalTensor ℝ A X))
-    (p : N × M) :
-    externalTensorCongrLeftCLE X φ C hφ s p = ExternalTensor.congrLeft X φ p (s p) :=
-  BundleTest.mapCLE_apply ..
-
-/-- The inverse transport sends a test to the test of the values `(φ⁻¹ ⊗ id) (s p)`. -/
-@[simp]
-theorem externalTensorCongrLeftCLE_symm_apply
-    (s : BundleTest (J.prod I) PW (ExternalTensor ℝ W X)) (p : N × M) :
-    (externalTensorCongrLeftCLE X φ C hφ).symm s p = (ExternalTensor.congrLeft X φ p).symm (s p) :=
-  BundleTest.mapCLE_symm_apply ..
-
-/-- The transport of an external tensor product `s ⊠ t` is `φ s ⊠ t`, where `φ s` is the test
-`y ↦ φ y (s y)` of `W` (`TauCeti.BundleTest.mapCLM`). -/
-theorem externalTensorCongrLeftCLE_externalTensor [∀ y, IsTopologicalAddGroup (A y)]
-    [∀ y, ContinuousSMul ℝ (A y)] [∀ y, IsTopologicalAddGroup (W y)]
-    [∀ y, ContinuousSMul ℝ (W y)] [∀ x, IsTopologicalAddGroup (X x)]
-    [∀ x, ContinuousSMul ℝ (X x)] (s : BundleTest J FA A) (t : BundleTest I G X) :
-    externalTensorCongrLeftCLE X φ C hφ (s.externalTensor t) =
-      (mapCLM (fun y ↦ (φ y).toLinearMap)
-        (contMDiff_bundleMap_of_constant_coordinates (fun y ↦ φ y) C.toContinuousLinearMap hφ)
-          s).externalTensor t := by
-  ext p
-  rw [externalTensorCongrLeftCLE_apply, externalTensor_apply, externalTensor_apply, mapCLM_apply]
-  -- `ExternalTensor.congrLeft_tmul`, up to the pullback fibres `(fst *ᵖ A) p = A p.1`, which do
-  -- not unify syntactically with the fibres in that lemma.
-  rfl
-
-/-- **Kernels transported along the first factor.** A continuous linear map `K` on the tests of
-`A ⊠ X` is `K'` read through `φ ⊗ id` as soon as `K (s ⊠ t) = K' (φ s ⊠ t)` for all tests `s` of
-`A` and `t` of `X`: external tensor products determine kernels
-(`TauCeti.BundleTest.ext_externalTensor`). -/
-theorem apply_eq_apply_externalTensorCongrLeftCLE [J.Boundaryless] [T2Space N]
-    [SigmaCompactSpace N] [I.Boundaryless] [T2Space M] [SigmaCompactSpace M]
-    [∀ y, IsTopologicalAddGroup (A y)] [∀ y, ContinuousSMul ℝ (A y)]
-    [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)]
-    [∀ x, IsTopologicalAddGroup (X x)] [∀ x, ContinuousSMul ℝ (X x)]
-    {Y : Type*} [AddCommGroup Y] [Module ℝ Y] [TopologicalSpace Y] [T2Space Y]
-    {K : BundleTest (J.prod I) PA (ExternalTensor ℝ A X) →L[ℝ] Y}
-    {K' : BundleTest (J.prod I) PW (ExternalTensor ℝ W X) →L[ℝ] Y}
-    (h : ∀ s t, K (s.externalTensor t) = K' ((mapCLM (fun y ↦ (φ y).toLinearMap)
-      (contMDiff_bundleMap_of_constant_coordinates (fun y ↦ φ y) C.toContinuousLinearMap hφ)
-        s).externalTensor t))
-    (Φ : BundleTest (J.prod I) PA (ExternalTensor ℝ A X)) :
-    K Φ = K' (externalTensorCongrLeftCLE X φ C hφ Φ) := by
-  have hK : K = K' ∘L (externalTensorCongrLeftCLE X φ C hφ).toContinuousLinearMap :=
-    ext_externalTensor fun s t ↦ by
-      rw [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
-        externalTensorCongrLeftCLE_externalTensor, h]
-  rw [hK, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
-
-end CongrLeft
 
 section DensityTranspose
 
@@ -341,25 +93,44 @@ variable (I J F' W X) in
 /-- **Kernel tests of a dual-density operator.** The bundle tests of
 `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ X` and of `W ⊠ X` over `N × M` are isomorphic topological vector
 spaces, through the inverse of evaluation `W ≅ Hom(Hom(W, |Λ|_N), |Λ|_N)`
-(`TauCeti.bundleLineDoubleDualEquiv`) on the first factor. On external tensor products it is
+(`TauCeti.bundleLineDoubleDualEquiv`) on the first factor
+(`TauCeti.BundleTest.doubleDualExternalTensorEquiv_apply`). On external tensor products it is
 `TauCeti.DualDensityTest.doubleDualEquiv` on the first factor
 (`TauCeti.BundleTest.doubleDualExternalTensorEquiv_externalTensor`).
 
 Its type is left to elaboration: instance search does not find the bundle structure of the external
 tensor product `Hom(Hom(W, |Λ|_N), |Λ|_N) ⊠ X`, which the generic transport
-`TauCeti.BundleTest.externalTensorCongrLeftCLE` supplies. -/
+`TauCeti.BundleTest.externalTensorRTensorCLE` supplies. -/
 def doubleDualExternalTensorEquiv :=
-  externalTensorCongrLeftCLE (I := I) (J := J) (FA := (F' →L[ℝ] ℝ) →L[ℝ] ℝ) (F' := F')
-    (A := fun y ↦ (W y →L[ℝ] DensityBundle J N y) →L[ℝ] DensityBundle J N y) (W := W)
+  externalTensorRTensorCLE (I := J) (J := I) (F := (F' →L[ℝ] ℝ) →L[ℝ] ℝ) (F' := F')
+    (V := fun y ↦ (W y →L[ℝ] DensityBundle J N y) →L[ℝ] DensityBundle J N y) (V' := W)
     (G := G) X
     (fun y ↦ (bundleLineDoubleDualEquiv (F := F') W (DensityBundle J N) y).symm.toLinearEquiv)
-    (inclusionInDoubleDualEquiv ℝ F').symm fun a y hy u ↦ by
-      have hD := hy.1
-      rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet] at hD
-      have h := (trivializationAt F' W a).bundleLineDoubleDualEquiv_symm_inFrame
-        (trivializationAt ℝ (DensityBundle J N) a) ⟨hy.2, hD.2⟩ u
-      rw [← inclusionInDoubleDualEquiv_apply] at h
-      exact (ContinuousLinearEquiv.eq_symm_apply _).2 h
+    (fun a ↦ ⟨fun _ ↦ ((inclusionInDoubleDualEquiv ℝ F').symm : _ →L[ℝ] F'), contMDiffOn_const,
+      fun y hy u ↦ by
+        have hD := hy.1
+        rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet] at hD
+        have h := (trivializationAt F' W a).bundleLineDoubleDualEquiv_symm_inFrame
+          (trivializationAt ℝ (DensityBundle J N) a) ⟨hy.2, hD.2⟩ u
+        rw [← inclusionInDoubleDualEquiv_apply] at h
+        exact (ContinuousLinearEquiv.eq_symm_apply _).2 h⟩)
+    (fun a ↦ ⟨fun _ ↦ NormedSpace.inclusionInDoubleDual ℝ F', contMDiffOn_const,
+      fun y hy w ↦ by
+        have hD := hy.2
+        rw [hom_trivializationAt_baseSet, hom_trivializationAt_baseSet] at hD
+        exact (trivializationAt F' W a).bundleLineDoubleDualEquiv_inFrame
+          (trivializationAt ℝ (DensityBundle J N) a) ⟨hy.1, hD.2⟩ w⟩)
+
+omit [∀ y, IsTopologicalAddGroup (W y)] [∀ y, ContinuousSMul ℝ (W y)] in
+/-- The identification of kernel tests applies the inverse of evaluation
+`W ≅ Hom(Hom(W, |Λ|_N), |Λ|_N)` to the first factor of the values of a test. -/
+@[simp]
+theorem doubleDualExternalTensorEquiv_apply (p : N × M) :
+    ∀ Φ, doubleDualExternalTensorEquiv I J F' W X (G := G) Φ p =
+      ExternalTensor.rTensor X (fun y ↦
+        (bundleLineDoubleDualEquiv (F := F') W (DensityBundle J N) y).symm.toLinearEquiv) p
+          (Φ p) :=
+  fun _ ↦ externalTensorRTensorCLE_apply ..
 
 variable [∀ x, IsTopologicalAddGroup (X x)] [∀ x, ContinuousSMul ℝ (X x)]
 
@@ -371,14 +142,12 @@ theorem doubleDualExternalTensorEquiv_externalTensor
     (t : BundleTest I G X) :
     doubleDualExternalTensorEquiv I J F' W X (ψ.externalTensor t) =
       (DualDensityTest.doubleDualEquiv ψ).externalTensor t := by
-  unfold doubleDualExternalTensorEquiv
-  rw [externalTensorCongrLeftCLE_externalTensor]
-  congr 1
-  ext y
-  rw [mapCLM_apply, DualDensityTest.doubleDualEquiv_apply]
-  -- Both sides apply the inverse of `bundleLineDoubleDualEquiv`, as a linear and as a continuous
-  -- linear equivalence.
-  rfl
+  refine BundleTest.ext fun p ↦ ?_
+  rw [doubleDualExternalTensorEquiv_apply, externalTensor_apply (DualDensityTest.doubleDualEquiv ψ),
+    DualDensityTest.doubleDualEquiv_apply]
+  -- The values of `ψ ⊠ t` are `ψ p.1 ⊗ t p.2`, for the fibre instances of the double dual.
+  refine (congrArg (ExternalTensor.rTensor X _ p) (externalTensor_apply ψ t p)).trans ?_
+  rw [ExternalTensor.rTensor_tmul, ContinuousLinearEquiv.coe_toLinearEquiv]
 
 end
 
@@ -403,8 +172,7 @@ theorem _root_.ContinuousLinearMap.sectionSchwartzKernel_apply_eq_transposeKerne
     (hAB : ∀ φ t, integralDensity (fun x ↦ φ x (A t x)) = integralDensity fun y ↦ B φ y (t y)) :
     ∀ Φ, B.sectionSchwartzKernel Φ = transposeKernel A.sectionSchwartzKernel
       (doubleDualExternalTensorEquiv I J F' W (fun x ↦ V x →L[ℝ] DensityBundle I M x) Φ) := by
-  unfold doubleDualExternalTensorEquiv
-  refine apply_eq_apply_externalTensorCongrLeftCLE _ _ _ fun ψ φ ↦ ?_
+  refine apply_eq_apply_externalTensorRTensorCLE _ _ _ fun ψ φ ↦ ?_
   rw [transposeKernel_externalTensor,
     ContinuousLinearMap.sectionSchwartzKernel_externalTensor_eq_integralDensity,
     ContinuousLinearMap.sectionSchwartzKernel_externalTensor_eq_integralDensity, hAB]
