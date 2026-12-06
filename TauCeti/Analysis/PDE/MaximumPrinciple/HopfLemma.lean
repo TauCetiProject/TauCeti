@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.MaximumPrinciple.NonDivergence.Basic
 import Mathlib.Analysis.Normed.Affine.AddTorsor
+import TauCeti.Analysis.Normed.Module.Ball
 import TauCeti.Analysis.Normed.Module.Ball.Touching
 import TauCeti.Analysis.SpecialFunctions.Gaussian.Basic
 import TauCeti.Geometry.Euclidean.MidpointBall

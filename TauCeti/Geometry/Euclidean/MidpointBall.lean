@@ -14,10 +14,10 @@ import Mathlib.Geometry.Euclidean.Triangle
 
 The ball whose diameter is the segment from `x` to `y` touches the sphere of radius `dist x y`
 about `x` from inside at `y`. Its interior lies in the ball of radius `dist x y` about `x`, in
-every seminormed real vector space (`TauCeti.ball_midpoint_subset_ball`). In a Euclidean affine
-space the whole closed ball lies there, except for the point `y`
-(`TauCeti.closedBall_midpoint_subset_insert_ball`): by Apollonius's theorem,
-`dist z x ^ 2 + dist z y ^ 2 ≤ dist x y ^ 2` on it.
+every seminormed real affine space (`TauCeti.ball_midpoint_subset_ball`, in
+`TauCeti.Analysis.Normed.Module.Ball`). In a Euclidean affine space the whole closed ball lies
+there, except for the point `y` (`TauCeti.closedBall_midpoint_subset_insert_ball`): by
+Apollonius's theorem, `dist z x ^ 2 + dist z y ^ 2 ≤ dist x y ^ 2` on it.
 
 This is the interior ball used in the proof of Hopf's boundary-point lemma.
 -/
@@ -27,12 +27,6 @@ public section
 namespace TauCeti
 
 open Metric
-
-/-- The open ball of radius `dist x y / 2` about the midpoint of `x` and `y` lies in the ball of
-radius `dist x y` about `x`. -/
-theorem ball_midpoint_subset_ball {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
-    (x y : E) : ball (midpoint ℝ x y) (dist x y / 2) ⊆ ball x (dist x y) :=
-  ball_subset_ball' (by rw [dist_midpoint_left, Real.norm_ofNat]; linarith)
 
 /-- In a Euclidean affine space, the closed ball of radius `dist x y / 2` about the midpoint of `x`
 and `y` lies in the ball of radius `dist x y` about `x`, except for the point `y`: by Apollonius's
