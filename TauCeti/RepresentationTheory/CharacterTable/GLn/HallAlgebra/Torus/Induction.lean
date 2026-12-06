@@ -42,8 +42,6 @@ whose value at `1` is the index `[GL ι k : (unitsLeftMulMatrix b).range]`
 
 ## Main results
 
-* `TauCeti.HallAlgebra.ofEnd_toLin'_unitsLeftMulMatrix`: `unitsLeftMulMatrix b z` has the same
-  similarity class as left multiplication by `z` on `L`.
 * `TauCeti.HallAlgebra.characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius`: pairing
   `(C_η · μ)|_{GL ι k}` against any class function `h` reduces to the mean over `Lˣ`.
 * `TauCeti.HallAlgebra.toClassFunction_greenCuspidal_fun_mul_moebius_eq_indClassFun`: on `GL ι k`
@@ -69,20 +67,6 @@ open Matrix Module TauCeti.SimilarityClass
 open scoped ComplexConjugate
 
 namespace TauCeti.HallAlgebra
-
-/-- Expressing left multiplication by `z : Lˣ` in a finite `k`-basis `b : Module.Basis ι k L`
-via `TauCeti.unitsLeftMulMatrix b` preserves its similarity class. -/
-theorem ofEnd_toLin'_unitsLeftMulMatrix {k L ι : Type*} [Field k] [Ring L] [Algebra k L]
-    [Module.Finite k L] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι k L) (z : Lˣ) :
-    ofEnd (Matrix.toLin' (unitsLeftMulMatrix b z : Matrix ι ι k)) =
-      ofEnd (Algebra.lmul k L (z : L)) :=
-  ofEnd_eq_of_apply_eq b.equivFun.symm fun v ↦ b.equivFun.injective <| by
-    have hv : (b.repr (b.equivFun.symm v) : ι → k) = v :=
-      funext fun j ↦ by rw [← Module.Basis.equivFun_apply, LinearEquiv.apply_symm_apply]
-    rw [LinearEquiv.apply_symm_apply]; ext i
-    rw [Module.Basis.equivFun_apply, ← LinearMap.toMatrix_mulVec_repr b b, hv,
-      coe_unitsLeftMulMatrix, Algebra.leftMulMatrix_apply, Matrix.toLin'_apply',
-      Matrix.mulVecLin_apply]
 
 section Induction
 
@@ -147,7 +131,8 @@ theorem toClassFunction_greenCuspidal_fun_mul_moebius_eq_indClassFun {ι : Type*
     refine sub_eq_zero.mp (ClassFunction.characterPairing_nondegenerate.left _ fun Z ↦ ?_)
     rw [map_sub, LinearMap.sub_apply, sub_eq_zero, characterPairing_ind hG f Z,
       characterPairing_toClassFunction_greenCuspidal_fun_mul_moebius
-        (Module.finrank_eq_card_basis b) φ η (ofEnd_toLin'_unitsLeftMulMatrix b) Z]
+        (Module.finrank_eq_card_basis b) φ η (j := unitsLeftMulMatrix b)
+        (fun z ↦ by rw [coe_unitsLeftMulMatrix]; exact ofEnd_toLin'_leftMulMatrix b (z : L)) Z]
     simp only [ClassFunction.characterPairing_apply]
     rw [← Nat.card_congr e.toEquiv]
     congr 1
