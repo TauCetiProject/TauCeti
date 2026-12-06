@@ -170,11 +170,7 @@ resolvent and a nonnegative quadratic form, let `B` be a Hilbert basis of `L²(E
 the classes of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`, and let the Hermitian metric of `E` be
 smooth. Let `T : L²(E, μ) → L²(F, μ)` be a linear map sending each `uₖ` with `λₖ ≤ Λ` to the class
 of a smooth section `wₖ` of `F`. Then `T ∘ Π_Λ`, where `Π_Λ = B.projection {k | λₖ ≤ Λ}`, is given
-on smooth sections by an operator `Q` of order `-∞`: `[Q s] = T (Π_Λ [s])`. The statement only
-asserts that such a `Q` exists; the proof takes `Q s = ∑_{λₖ ≤ Λ} (∫ ⟪uₖ, s⟫ dμ) • wₖ`, the integral
-operator with the smooth kernel `∑_{λₖ ≤ Λ} wₖ(x) ⟪uₖ(y), ·⟫`, and applies
-`TauCeti.mem_sectionSmoothingPseudodifferentialOperators_of_forall_apply_eq_sum_integral_smul`.
-Uniqueness of `Q` is not formalised. -/
+on smooth sections by an operator `Q` of order `-∞`: `[Q s] = T (Π_Λ [s])`. -/
 theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
@@ -209,9 +205,7 @@ be a classical pseudodifferential operator of order `m ≥ 0` whose realization 
 compact resolvent and a nonnegative quadratic form, let `B` be a Hilbert basis of `L²(E, μ)`
 consisting of the classes of smooth eigensections `uₖ`, `P uₖ = λₖ uₖ`, and let the Hermitian
 metric of `E` be smooth. Then the truncation `Π_Λ = B.projection {k | λₖ ≤ Λ}` is given on smooth
-sections by an operator `Q` of order `-∞`, `[Q s] = Π_Λ [s]`. The statement only asserts that
-such a `Q` exists; the proof takes the integral operator with the smooth kernel
-`∑_{λₖ ≤ Λ} uₖ(x) ⟪uₖ(y), ·⟫`. -/
+sections by an operator `Q` of order `-∞`: `[Q s] = Π_Λ [s]`. -/
 theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_projection
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
