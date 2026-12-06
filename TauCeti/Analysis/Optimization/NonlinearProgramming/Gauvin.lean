@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Optimization.NonlinearProgramming.KKTMultiplier
 public import TauCeti.Analysis.Optimization.NonlinearProgramming.FritzJohn
+import TauCeti.Analysis.Normed.Module.Ball
 
 /-!
 # Gauvin's theorem and uniqueness of the multiplier under LICQ
@@ -152,17 +153,11 @@ theorem mfcq_of_kktMultipliers_nonempty_of_isBounded (hne : (kktMultipliers f g 
       simp only [Prod.fst_add, Prod.snd_add, Prod.smul_mk, Pi.add_apply, Pi.smul_apply,
         smul_eq_mul, add_smul, mul_smul, Finset.sum_add_distrib, ← Finset.smul_sum]
       linear_combination (norm := module) hst + t • hsum
-  -- In a bounded set, `‖t • (μ, ν)‖` stays bounded as `t → ∞`, so `(μ, ν) = 0`.
-  obtain ⟨r, hr⟩ := (Metric.isBounded_iff_subset_closedBall p).1 hb
-  have hle (t : ℝ) (ht : 0 ≤ t) : t * ‖(μ, ν)‖ ≤ r := by
-    have := hr (hmem t ht)
-    rwa [Metric.mem_closedBall, dist_eq_norm, add_sub_cancel_left, norm_smul,
-      Real.norm_of_nonneg ht] at this
+  -- A bounded set contains no ray `p + t • (μ, ν)`, `t ≥ 0`, unless `(μ, ν) = 0`.
   by_contra hne
-  have hpos : 0 < ‖(μ, ν)‖ := norm_pos_iff.2 fun h0 ↦ hne (Prod.mk_eq_zero.1 h0)
-  have := hle ((|r| + 1) / ‖(μ, ν)‖) (by positivity)
-  rw [div_mul_cancel₀ _ hpos.ne'] at this
-  linarith [le_abs_self r]
+  obtain ⟨t, ht, hnot⟩ := hb.exists_pos_add_smul_notMem p
+    (norm_ne_zero_iff.2 fun h0 ↦ hne (Prod.mk_eq_zero.1 h0))
+  exact hnot (hmem t ht.le)
 
 /-- **Uniqueness of the multiplier under LICQ.** Under the linear independence constraint
 qualification there is at most one Karush–Kuhn–Tucker multiplier. -/
@@ -180,12 +175,14 @@ theorem LICQ.kktMultipliers_subsingleton (hl : LICQ g h x) :
     have h₂ := hq.fderiv_add_sum_add_sum_eq_zero
     simp only [sub_smul, Finset.sum_sub_distrib]
     linear_combination (norm := module) h₁ - h₂
-  rw [← Fintype.sum_subtype_add_sum_subtype (fun i ↦ g i x = 0),
-    Fintype.sum_eq_zero (fun i : {i // ¬g i x = 0} ↦ (μ i - μ' i) • fderiv ℝ (g i) x)
-      fun i ↦ by rw [hz i i.property, zero_smul], add_zero] at hrel
+  -- Only the active constraints contribute to the first sum.
+  have hact : ∑ i : {i // g i x = 0}, (μ i - μ' i) • fderiv ℝ (g i) x =
+      ∑ i, (μ i - μ' i) • fderiv ℝ (g i) x := by
+    rw [← Finset.sum_subtype {i | g i x = 0} (by simp) fun i ↦ (μ i - μ' i) • fderiv ℝ (g i) x]
+    exact Finset.sum_filter_of_ne fun i _ hi ↦ by_contra fun hne ↦ hi (by simp [hz i hne])
   have hc := Fintype.linearIndependent_iff.1 (licq_iff.1 hl)
     (Sum.elim (fun i : {i // g i x = 0} ↦ μ i - μ' i) fun j ↦ ν j - ν' j)
-    (by simpa [Fintype.sum_sum_type] using hrel)
+    (by simpa [Fintype.sum_sum_type, hact] using hrel)
   refine Prod.ext (funext fun i ↦ ?_) (funext fun j ↦ ?_)
   · by_cases hi : g i x = 0
     · exact sub_eq_zero.1 (hc (Sum.inl ⟨i, hi⟩))
@@ -216,7 +213,7 @@ theorem _root_.IsLocalMinOn.kktMultipliers_nonempty_of_mfcq
   · simpa using mul_nonneg (inv_nonneg.2 hμ₀) (hμ i)
   · simp [mul_assoc, hμg i]
   · simp only [Pi.smul_apply, smul_eq_mul, mul_smul, ← Finset.smul_sum]
-    rw [← inv_smul_smul₀ hμ₀' (fderiv ℝ f x), ← smul_add, ← smul_add, hsum, smul_zero]
+    linear_combination (norm := module) μ₀⁻¹ • hsum - inv_mul_cancel₀ hμ₀' • fderiv ℝ f x
 
 /-- **Gauvin's theorem.** At a local minimizer of `f` on the feasible set, with every inactive
 inequality constraint continuous at `x` and every equality constraint strictly differentiable at

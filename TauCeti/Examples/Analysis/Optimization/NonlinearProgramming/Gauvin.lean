@@ -13,7 +13,8 @@ import TauCeti.Analysis.Optimization.NonlinearProgramming.Gauvin
 /-!
 # Examples of Gauvin's theorem and of uniqueness of the multiplier under LICQ
 
-* The disc `(x.1 - 1) ^ 2 + x.2 ^ 2 ≤ 1` together with the half-plane `-x.1 ≤ 0`, with the
+* The disc `(x.1 - 1) ^ 2 + x.2 ^ 2 ≤ 1` together with the half-plane `-x.1 ≤ 0`, of Andréasson,
+  Evgrafov and Patriksson (*An Introduction to Optimization*, Example 5.4, p. 120), with the
   objective `x.1`, minimized at `0`. The Mangasarian–Fromovitz condition holds, so the multiplier
   set is compact. It contains `(1, 0)` and `(0, 1 / 2)`, so it is not a single point, and LICQ
   fails.
