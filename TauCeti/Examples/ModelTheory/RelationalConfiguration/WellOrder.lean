@@ -45,6 +45,7 @@ example : @ofStructure Language.order ℕ (relStructure leSymb
   refine (wellFounded_iff_isEmpty_descending_chain.1 (mem_wellOrderClass.1 h).wf).false
     ⟨fun n => Equiv.intEquivNat (-(n : ℤ)), fun n => ?_⟩
   -- the code interprets the order symbol by the order of `ℤ`
+  rw [codeRel_ofStructure_relStructure]
   simp
 
 -- `(ℕ, ≤)`: not strict, and the constant sequence `0, 0, …` is a branch of its descending tree.
