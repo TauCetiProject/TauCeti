@@ -227,6 +227,20 @@ theorem lift_unique (f : QuiverHeckeAlgebra P n →ₐ[k] B)
 
 end UniversalProperty
 
+/-- Two ring homomorphisms out of a cyclotomic quotient agree when they agree on scalars and on
+the images of sequence idempotents, dots and crossings. -/
+theorem ringHom_ext {B : Type*} [Semiring B] {g g' : CyclotomicQuiverHeckeAlgebra P n Λ →+* B}
+    (hk : ∀ a, g (algebraMap k _ a) = g' (algebraMap k _ a))
+    (he : ∀ i, g (mkAlgHom (e i)) = g' (mkAlgHom (e i)))
+    (hy : ∀ r, g (mkAlgHom (y r)) = g' (mkAlgHom (y r)))
+    (hpsi : ∀ r, g (mkAlgHom (psi r)) = g' (mkAlgHom (psi r))) : g = g' := by
+  have h : g.comp (mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom =
+      g'.comp (mkAlgHom (Λ := Λ)).toRingHom :=
+    QuiverHeckeAlgebra.ringHom_ext (fun a => by simpa using hk a) he hy hpsi
+  ext z
+  obtain ⟨z, rfl⟩ := mkAlgHom_surjective z
+  exact RingHom.congr_fun h z
+
 /-- The images of sequence idempotents, dots and crossings generate the cyclotomic quotient. -/
 theorem adjoin_range_mkAlgHom_e_union_range_mkAlgHom_y_union_range_mkAlgHom_psi :
     Algebra.adjoin k (Set.range (mkAlgHom (Λ := Λ) ∘ e (P := P) (n := n)) ∪

@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Arnold
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Oscillator.ActionAngle
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 public import TauCeti.LinearAlgebra.Matrix.TransposeLattice
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The period lattice of uncoupled harmonic oscillators
