@@ -89,7 +89,8 @@ Barraud, Damian, Humilière and Oancea for the domains of their Theorem 5.10.
 * `TauCeti.CotangentBundle.bijective_subdomainShriek_shriekIntoRel_centeredCodiscMap`: the map
   `π_{U!}` of a codisc bundle centred at a one-form is bijective.
 * `TauCeti.CotangentBundle.zsmul_eq_zero_of_shriekIntoRel_sublevel_eq_zero`: the kernel of the map
-  `π_{U!}` of a domain bounded by a regular level is torsion.
+  `π_{U!}` of a domain bounded by a regular level is annihilated by the degree `k` of `π ∘ φ`, so it
+  is torsion when `k ≠ 0`.
 
 ## References
 
