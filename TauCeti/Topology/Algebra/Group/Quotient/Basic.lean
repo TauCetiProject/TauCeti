@@ -52,6 +52,8 @@ The preimage of a discrete subgroup of `G ⧸ N`, for a discrete normal subgroup
   quotient without requiring continuous inversion, with an additive counterpart.
 * `QuotientGroup.instRegularSpace`: the coset space `G ⧸ K` of a topological group by any
   subgroup, normal or not, is regular, so it is `T3` when `K` is closed.
+* `QuotientGroup.instContinuousConstSMulOpNormalizer`: right translation by an element of the
+  normalizer of `K` is continuous on `G ⧸ K`.
 * `Subgroup.continuous_smul_const`: translation of a fixed coset is continuous.
 * `Subgroup.continuous_inv_smul_const`: inverse translation of a fixed coset is
   continuous when the quotient is discrete.
@@ -130,6 +132,18 @@ instance instRegularSpace {G : Type*} [Group G] [TopologicalSpace G] [IsTopologi
   refine QuotientGroup.eq.2 ?_
   convert K.inv_mem (QuotientGroup.eq.1 he) using 1
   simp [mul_assoc]
+
+/-- Right translation `[g] ↦ [g n]` by an element `n` of the normalizer of `K` is continuous on the
+coset space `G ⧸ K`. With `Homeomorph.smul` it is a homeomorphism of `G ⧸ K`. -/
+@[to_additive /-- Right translation `[g] ↦ [g + n]` by an element `n` of the normalizer of `K` is
+continuous on the coset space `G ⧸ K`. With `Homeomorph.vadd` it is a homeomorphism of
+`G ⧸ K`. -/]
+instance instContinuousConstSMulOpNormalizer {G : Type*} [Group G] [TopologicalSpace G]
+    [ContinuousConstSMul Gᵐᵒᵖ G] (K : Subgroup G) :
+    ContinuousConstSMul (Subgroup.normalizer (K : Set G)).op (G ⧸ K) where
+  continuous_const_smul c :=
+    isQuotientMap_mk K |>.continuous_iff.mpr <|
+      continuous_mk.comp (continuous_const_smul (c : Gᵐᵒᵖ))
 
 end QuotientGroup
 

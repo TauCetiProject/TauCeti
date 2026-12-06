@@ -92,16 +92,17 @@ theorem seriesMap_injective (hp : (p : A) ≠ 0) : Function.Injective c.seriesMa
 `c.seriesMap`. -/
 noncomputable def seriesEquiv (hp : (p : A) ≠ 0) :
     (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧ ≃+* c.S :=
-  (RingEquiv.ofBijective c.seriesMap.rangeRestrict
-    ⟨fun _ _ h ↦ c.seriesMap_injective hp (congrArg Subtype.val h),
-      c.seriesMap.rangeRestrict_surjective⟩).trans (RingEquiv.subringCongr c.S_def.symm)
+  RingEquiv.ofBijective c.seriesMapS
+    ⟨fun _ _ h ↦ c.seriesMap_injective hp
+        (by simpa [Chart.coe_seriesMapS] using congrArg Subtype.val h),
+      c.seriesMapS_surjective⟩
 
 /-- Coercing `c.seriesEquiv hp F` to `W(A♭)` equals `c.seriesMap F`. -/
 @[simp]
 theorem coe_seriesEquiv_apply (hp : (p : A) ≠ 0)
     (F : (WittVector p (frobeniusFixedSubring (PreTilt A p) p f))⟦X⟧) :
     (c.seriesEquiv hp F : WittVector p (PreTilt A p)) = c.seriesMap F := by
-  rfl
+  exact c.coe_seriesMapS F
 
 /-- `c.seriesEquiv hp` sends `X` to `⟨c.z, c.z_mem_S⟩`. -/
 @[simp]

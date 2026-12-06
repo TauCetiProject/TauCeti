@@ -183,6 +183,13 @@ instance isTorsionFree_int : Module.IsTorsionFree ℤ (rationalPDPreEnvelope T J
     Module.IsTorsionFree.trans_faithfulSMul ℤ ℚ (T ⊗[ℤ] ℚ)
   exact Function.Injective.moduleIsTorsionFree Subtype.val Subtype.val_injective (fun _ _ => rfl)
 
+/-- The scalar tower of the pre-envelope acting on itself, registered directly: the
+generic subalgebra tower instance leads typeclass search through the ambient tensor
+product and times out. -/
+instance : IsScalarTower (rationalPDPreEnvelope T J) (rationalPDPreEnvelope T J)
+    (rationalPDPreEnvelope T J) :=
+  IsScalarTower.left _
+
 /-- Every `x ∈ J` maps into `TauCeti.factorialDvdPowIdeal (rationalPDPreEnvelope T J)`. -/
 theorem algebraMap_mem_factorialDvdPowIdeal {x : T} (hx : x ∈ J) :
     algebraMap T (rationalPDPreEnvelope T J) x ∈

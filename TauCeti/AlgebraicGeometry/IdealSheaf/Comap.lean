@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
 public import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 
 /-!
-# Inverse images of products of ideal sheaves
+# Inverse images of ideal sheaves
 
 For a morphism of schemes `f : X ⟶ Y`, the inverse image `I.comap f` of an ideal sheaf `I` on `Y`
 is the ideal sheaf `f⁻¹I·𝒪_X`. This file shows that it is multiplicative:
@@ -24,6 +24,8 @@ divisor sums with pullback.
 ## Main results
 
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_mul`: `(I * J).comap f = I.comap f * J.comap f`.
+* `AlgebraicGeometry.Scheme.IdealSheafData.comap_inf_of_isOpenImmersion`: inverse image along an
+  open immersion preserves meets.
 * `AlgebraicGeometry.Scheme.IdealSheafData.comap_pow`: `(I ^ n).comap f = I.comap f ^ n`.
 * `AlgebraicGeometry.Scheme.IdealSheafData.pow_le_map_pow`: if `J.comap f ≤ I`, then
   `J ^ n ≤ (I ^ n).map f`.
@@ -47,6 +49,13 @@ universe u
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X Y : Scheme.{u}}
+
+/-- Pullback along an open immersion preserves intersections of ideal sheaves. -/
+@[simp]
+theorem comap_inf_of_isOpenImmersion (I J : Y.IdealSheafData) (f : X ⟶ Y)
+    [IsOpenImmersion f] : (I ⊓ J).comap f = I.comap f ⊓ J.comap f := by
+  ext U : 2
+  simp only [ideal_comap_of_isOpenImmersion, ideal_inf, Pi.inf_apply, Ideal.comap_inf]
 
 /-- Along an open immersion, the inverse image of a product of ideal sheaves is the product of the
 inverse images: on each affine open, both are pulled back along the same ring isomorphism. -/

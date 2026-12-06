@@ -19,6 +19,8 @@ an arbitrary category.
   of compact sets form a commutative square.
 * `TopCat.KPresheaf.mono_coe_functor_op_comp_map`: the diagram of `coconeOfCompacts K` sends a
   morphism between compact neighbourhoods of `K` to the corresponding restriction map.
+* `TopCat.KPresheaf.map_opHomOfLE_comp_map_opHomOfLE` and `TopCat.KPresheaf.map_opHomOfLE_refl`:
+  restriction maps compose, and restriction to the same compact set is the identity.
 -/
 
 public section
@@ -36,6 +38,17 @@ theorem mono_coe_functor_op_comp_map {K : Compacts X} {L M : (K.compactNhds)ᵒ�
     ((Set.mono_coe K.compactNhds).functor.op ⋙ F).map f =
       F.map (opHomOfLE (show M.unop.val ≤ L.unop.val from leOfHom f.unop)) :=
   rfl
+
+/-- Restriction along `L ≤ K` followed by restriction along `M ≤ L` is restriction along `M ≤ K`. -/
+@[reassoc, elementwise]
+theorem map_opHomOfLE_comp_map_opHomOfLE {K L M : Compacts X} (h : L ≤ K) (h' : M ≤ L) :
+    F.map (opHomOfLE h) ≫ F.map (opHomOfLE h') = F.map (opHomOfLE (h'.trans h)) := by
+  rw [← F.map_comp, Subsingleton.elim (opHomOfLE h ≫ opHomOfLE h') _]
+
+/-- Restriction along `K ≤ K` is the identity. -/
+@[elementwise]
+theorem map_opHomOfLE_refl (K : Compacts X) : F.map (opHomOfLE (le_refl K)) = 𝟙 _ := by
+  rw [Subsingleton.elim (opHomOfLE (le_refl K)) (𝟙 (op K)), F.map_id]
 
 variable [T2Space X]
 

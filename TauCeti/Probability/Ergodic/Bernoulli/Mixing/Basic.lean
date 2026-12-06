@@ -12,6 +12,7 @@ public import TauCeti.Probability.Process.PathLaw.Basic
 import TauCeti.Algebra.Group.Action.End
 import TauCeti.Dynamics.SymbolicDynamics.Shift
 import TauCeti.MeasureTheory.Group.Arithmetic
+import TauCeti.Order.Filter.AtTopBot.Translate
 import TauCeti.Probability.Independence.InfinitePi
 import TauCeti.Probability.Process.PathLaw.Shift
 import TauCeti.Probability.Process.Tail.ProperAction
@@ -282,18 +283,6 @@ open TauCeti.Probability
 
 variable {α : Type*} [MeasurableSpace α]
 
-omit [MeasurableSpace α] in
-/-- Translation by `n` eventually moves every finite set of natural numbers off every finite
-set. -/
-private theorem eventually_forall_add_notMem_nat (I J : Finset ℕ) :
-    ∀ᶠ n : IterateMulAct (shift α) in Filter.map IterateMulAct.mk atTop,
-      ∀ j ∈ J, j + n.val ∉ I := by
-  rw [eventually_map]
-  filter_upwards [eventually_gt_atTop (I.sup id)] with n hn j _ hjI
-  have := Finset.le_sup (f := id) hjI
-  simp only [id] at this
-  omega
-
 /-- **The one-sided Bernoulli shift is mixing.** For a probability measure `μ` on `α`, the action
 of the iterates of the shift on `ℕ → α` is mixing along `atTop` for the Bernoulli measure
 `μ^{⊗ℕ}`. -/
@@ -302,7 +291,7 @@ theorem mixingAlong_iterateMulAct_shift_infinitePi_const (μ : Measure α) [IsPr
       (Filter.map IterateMulAct.mk atTop) :=
   mixingAlong_infinitePi_const_of_reindex (σ := fun n k => k + n.val)
     (fun _ => add_left_injective _) iterateMulAct_shift_smul_eq_comp
-    eventually_forall_add_notMem_nat
+    fun I J => eventually_map.2 (TauCeti.eventually_forall_add_notMem_nat I J)
 
 /-- **The one-sided Bernoulli shift is strongly mixing.** For a probability measure `μ` on `α` and
 measurable sets `A`, `B` of one-sided sequences, `μ^{⊗ℕ}(A ∩ shift^[n]⁻¹' B)` tends to
@@ -321,7 +310,7 @@ theorem weakMixingSMul_iterateMulAct_shift_infinitePi_const (μ : Measure α)
     WeakMixingSMul (IterateMulAct (shift α)) (ℕ → α) (Measure.infinitePi fun _ : ℕ => μ) :=
   weakMixingSMul_infinitePi_const_of_reindex (σ := fun n k => k + n.val)
     (fun _ => add_left_injective _) iterateMulAct_shift_smul_eq_comp
-    fun I J => (eventually_forall_add_notMem_nat I J).exists
+    fun I J => (eventually_map.2 (TauCeti.eventually_forall_add_notMem_nat I J)).exists
 
 end OneSided
 
@@ -330,18 +319,6 @@ section TwoSided
 open SymbolicDynamics.FullShift TauCeti.Probability
 
 variable {A : Type*} [MeasurableSpace A]
-
-omit [MeasurableSpace A] in
-/-- Translation by `n` eventually moves every finite set of integers off every finite set. -/
-private theorem eventually_forall_add_notMem_int (I J : Finset ℤ) :
-    ∀ᶠ n : IterateMulAct (shift (A := A) (1 : ℤ)) in Filter.map IterateMulAct.mk atTop,
-      ∀ j ∈ J, n.val • (1 : ℤ) + j ∉ I := by
-  rw [eventually_map, ← Nat.cofinite_eq_atTop, Filter.eventually_cofinite]
-  refine ((finite_setOf_exists_multiplicative_smul_mem J I).preimage
-    (Multiplicative.ofAdd.injective.comp Nat.cast_injective).injOn).subset fun n hn => ?_
-  -- `Multiplicative ℤ` acts on `ℤ` by translation: `ofAdd a • b = a + b`.
-  simpa only [mem_preimage, Function.comp_apply, mem_ofPred_eq, ofAdd_smul, vadd_eq_add,
-    nsmul_one, not_forall, not_not, exists_prop] using hn
 
 /-- **The two-sided Bernoulli shift is mixing.** For a probability measure `p` on `A`, the action
 of the iterates of the shift `x ↦ (n ↦ x (1 + n))` on `ℤ → A` is mixing along `atTop` for the
@@ -352,7 +329,8 @@ theorem mixingAlong_iterateMulAct_shift_one_infinitePi_const (p : Measure A)
       (Measure.infinitePi fun _ : ℤ => p) (Filter.map IterateMulAct.mk atTop) :=
   mixingAlong_infinitePi_const_of_reindex (σ := fun n k => n.val • (1 : ℤ) + k)
     (fun _ => add_right_injective _) SymbolicDynamics.FullShift.iterateMulAct_shift_smul_eq_comp
-    eventually_forall_add_notMem_int
+    fun I J => eventually_map.2 <| by
+      simpa only [nsmul_one] using TauCeti.eventually_forall_add_notMem_int I J
 
 /-- **The two-sided Bernoulli shift is strongly mixing.** For a probability measure `p` on `A` and
 measurable sets `B`, `C` of two-sided sequences, `p^{⊗ℤ}(B ∩ (shift 1)^[n]⁻¹' C)` tends to
@@ -374,7 +352,8 @@ theorem weakMixingSMul_iterateMulAct_shift_one_infinitePi_const (p : Measure A)
       (Measure.infinitePi fun _ : ℤ => p) :=
   weakMixingSMul_infinitePi_const_of_reindex (σ := fun n k => n.val • (1 : ℤ) + k)
     (fun _ => add_right_injective _) SymbolicDynamics.FullShift.iterateMulAct_shift_smul_eq_comp
-    fun I J => (eventually_forall_add_notMem_int I J).exists
+    fun I J => (eventually_map.2 <| by
+      simpa only [nsmul_one] using TauCeti.eventually_forall_add_notMem_int I J).exists
 
 end TwoSided
 

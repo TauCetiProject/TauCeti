@@ -50,6 +50,8 @@ strong connectivity of the directed graph of its positive off-diagonal entries, 
 * `Matrix.leadsTo_transpose_iff`, `Matrix.leadsTo_add_diagonal_iff`, `Matrix.leadsTo_smul_iff`,
   `Matrix.leadsTo_one_add_smul_iff`: `Matrix.LeadsTo` is unchanged by transposition (with the
   states swapped), by adding a diagonal matrix and by multiplication by a positive scalar.
+* `Matrix.leadsTo_iff_exists_pow_apply_pos`: for an entrywise nonnegative matrix, `i` leads to
+  `j` exactly when the entry `(i, j)` of some power of the matrix is positive.
 * `Matrix.LeadsTo.mem_of_mem`: a set of states that no positive off-diagonal entry leaves is closed
   under `Matrix.LeadsTo`.
 * `Matrix.isIrreducible_iff_isIrreducibleGenerator`: on two or more states, an entrywise
@@ -213,6 +215,36 @@ theorem leadsTo_one_add_smul_iff [DecidableEq n] (hc : 0 < c) :
   rw [← diagonal_one, add_comm, leadsTo_add_diagonal_iff, leadsTo_smul_iff hc]
 
 end Smul
+
+section Pow
+
+variable [Fintype n] [DecidableEq n] [Ring R] [LinearOrder R] [IsStrictOrderedRing R]
+  {A : Matrix n n R} {i j : n}
+
+/-- For an entrywise nonnegative matrix `A`, state `i` leads to state `j` exactly when the entry
+`(i, j)` of some power `A ^ k`, `k = 0` included, is positive. -/
+theorem leadsTo_iff_exists_pow_apply_pos (hA : ∀ i j, 0 ≤ A i j) :
+    A.LeadsTo i j ↔ ∃ k, 0 < (A ^ k) i j := by
+  rw [leadsTo_iff_reflTransGen_pos]
+  let := toQuiver A
+  -- A chain of positive entries is a path in the quiver `toQuiver A`, whose length `k` is the
+  -- exponent of a power with a positive entry `(i, j)`.
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · obtain ⟨p⟩ : Nonempty (Quiver.Path i j) := by
+      induction h with
+      | refl => exact ⟨.nil⟩
+      | tail _ hbc ih =>
+        obtain ⟨p⟩ := ih
+        exact ⟨p.cons ⟨hbc⟩⟩
+    exact ⟨p.length, (pow_apply_pos_iff_nonempty_path hA _ i j).mpr ⟨⟨p, rfl⟩⟩⟩
+  · obtain ⟨k, hk⟩ := h
+    obtain ⟨⟨p, -⟩⟩ := (pow_apply_pos_iff_nonempty_path hA k i j).mp hk
+    clear hk
+    induction p with
+    | nil => exact .refl
+    | cons _ e ih => exact ih.tail e.down
+
+end Pow
 
 section Nonneg
 

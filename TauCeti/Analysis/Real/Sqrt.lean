@@ -6,7 +6,10 @@ Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 module
 
 public import Mathlib.Analysis.Real.Sqrt
+public import Mathlib.Topology.MetricSpace.Holder
+public import Mathlib.Topology.MetricSpace.Lipschitz
 import Mathlib.Algebra.Order.Floor.Semifield
+import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.Order.Filter.AtTopBot.Archimedean
 import Mathlib.Tactic.LinearCombination
 
@@ -41,7 +44,8 @@ For nonnegative `a` and `b`, the geometric mean is at most the arithmetic mean,
 `√a - √b` expands to `a + b - 2√(ab)`. An eventually nonnegative function tends to `0` along a
 filter exactly when its square root does.
 
-The square root is subadditive and `1/2`-Hölder, `|√t - √s| ≤ √|t - s|`, and two displacement
+The square root is subadditive and `1/2`-Hölder, `|√t - √s| ≤ √|t - s|`, so `HolderWith 1 (1/2)`
+holds for `Real.sqrt`; it is `(2 √ε)⁻¹`-Lipschitz on `[ε, ∞)` for `ε > 0`, and two displacement
 estimates compare the square-root and inverse-square-root functions with the identity near `1`.
 These bounds control scalar spectral factors of positive operators close to the identity. They
 rest on the factorisation `|√x - √y| (√x + √y) = |x - y|` for nonnegative `x` and `y`.
@@ -95,6 +99,8 @@ dividing by a natural number `k`: `⌊√(x / k)⌋₊ = Nat.sqrt (⌊x⌋₊ / 
 * `Real.sqrt_add_le_add_sqrt`: for all reals `a` and `b`, `√(a + b) ≤ √a + √b`.
 * `Real.sqrt_le_sqrt_add_sqrt_abs_sub`: for all reals `t` and `s`, `√t ≤ √s + √|t - s|`.
 * `Real.abs_sqrt_sub_sqrt_le`: for all reals `t` and `s`, `|√t - √s| ≤ √|t - s|`.
+* `Real.holderWith_sqrt`: the square root is `1/2`-Hölder on `ℝ` with constant `1`.
+* `Real.lipschitzOnWith_sqrt_Ici`: for `ε > 0`, `√` is `(2 √ε)⁻¹`-Lipschitz on `[ε, ∞)`.
 * `Real.one_le_sqrt_one_add_sq`: for every real `t`, `1 ≤ √(1 + t²)`.
 * `Real.abs_div_sqrt_sq_add_le_one`: for `p ≥ 0` and every real `t`, `|t / √(t² + p)| ≤ 1`.
 * `Real.mul_inv_sqrt_one_add_sq_div_sqrt_one_sub_sq`: `y ↦ y / √(1 - y²)` inverts
@@ -434,6 +440,28 @@ theorem abs_sqrt_sub_sqrt_le (t s : ℝ) : |√t - √s| ≤ √|t - s| := by
   have h₂ := sqrt_le_sqrt_add_sqrt_abs_sub s t
   rw [abs_sub_comm s t] at h₂
   exact abs_sub_le_iff.2 ⟨by linarith, by linarith⟩
+
+open scoped NNReal in
+/-- The square root is `1/2`-Hölder on `ℝ` with constant `1`. -/
+theorem holderWith_sqrt : HolderWith 1 (1 / 2 : ℝ≥0) Real.sqrt := by
+  intro s t
+  rw [edist_dist, edist_dist, ENNReal.coe_one, one_mul,
+    ENNReal.ofReal_rpow_of_nonneg dist_nonneg (by positivity)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa [Real.dist_eq, Real.sqrt_eq_rpow] using abs_sqrt_sub_sqrt_le s t
+
+/-- **Away from `0` the square root is Lipschitz.** For `ε > 0` it is `(2 √ε)⁻¹`-Lipschitz on
+`[ε, ∞)`. -/
+theorem lipschitzOnWith_sqrt_Ici {ε : ℝ} (hε : 0 < ε) :
+    LipschitzOnWith (toNNReal (2 * √ε)⁻¹) sqrt (Set.Ici ε) := by
+  refine LipschitzOnWith.of_dist_le_mul fun x hx y hy ↦ ?_
+  have hx' : ε ≤ x := Set.mem_Ici.1 hx
+  have hy' : ε ≤ y := Set.mem_Ici.1 hy
+  have hpos : 0 < 2 * √ε := by positivity
+  have hsum : 2 * √ε ≤ √x + √y := by linarith [sqrt_le_sqrt hx', sqrt_le_sqrt hy']
+  rw [dist_eq, dist_eq, coe_toNNReal _ (by positivity), inv_mul_eq_div, le_div_iff₀ hpos,
+    ← abs_sqrt_sub_sqrt_mul_sqrt_add_sqrt x y (hε.le.trans hx') (hε.le.trans hy')]
+  exact mul_le_mul_of_nonneg_left hsum (abs_nonneg _)
 
 /-- For every real `t`, `1 ≤ √(1 + t²)`. -/
 theorem one_le_sqrt_one_add_sq (t : ℝ) : 1 ≤ √(1 + t ^ 2) :=
@@ -916,6 +944,34 @@ theorem floor_sqrt_div_natCast (x : ℝ) (k : ℕ) :
 end Nat
 
 namespace TauCeti
+
+open Real in
+/-- A square-root bound is equivalent to all its quadratic upper bounds, including when
+the nonnegative coefficient `v` vanishes. -/
+theorem le_sqrt_two_mul_iff_forall_mul_le {d v D : ℝ} (hD : 0 ≤ D) (hv : 0 ≤ v) :
+    d ≤ √(2 * v * D) ↔ ∀ t : ℝ, 0 ≤ t → t * d ≤ D + v * t ^ 2 / 2 := by
+  constructor
+  · intro hd t ht
+    have hs : √(2 * v * D) ^ 2 = 2 * v * D := sq_sqrt (by positivity)
+    refine (mul_le_mul_of_nonneg_left hd ht).trans ?_
+    rcases hv.eq_or_lt with hv0 | hv0
+    · simp [← hv0, hD]
+    · nlinarith [sq_nonneg (v * t - √(2 * v * D))]
+  · intro ht
+    by_cases hd : d ≤ 0
+    · exact hd.trans (sqrt_nonneg _)
+    have hq : ∀ t : ℝ, 0 ≤ v / 2 * (t * t) + (-d) * t + D := by
+      intro t
+      by_cases ht0 : 0 ≤ t
+      · nlinarith [ht t ht0]
+      · have : 0 ≤ -d * t :=
+          mul_nonneg_of_nonpos_of_nonpos (by linarith) (by linarith)
+        have hs : 0 ≤ v / 2 * (t * t) :=
+          mul_nonneg (by positivity) (mul_self_nonneg t)
+        linarith
+    have hdisc := discrim_le_zero hq
+    dsimp [discrim] at hdisc
+    exact le_sqrt_of_sq_le (by nlinarith)
 
 /-- The sum of the reciprocal square roots of the first `n` positive integers is at most `2√n`. -/
 theorem sum_range_inv_sqrt_add_one_le (n : ℕ) :

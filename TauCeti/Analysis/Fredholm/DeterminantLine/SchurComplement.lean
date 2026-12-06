@@ -1,0 +1,166 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Fredholm.DeterminantLine.Naturality
+public import TauCeti.Analysis.Fredholm.SchurComplement
+public import TauCeti.Analysis.Normed.Operator.SchurComplement
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement.DetLine
+import TauCeti.Analysis.Fredholm.DeterminantLine.DirectSum
+import TauCeti.LinearAlgebra.Determinant.DirectSum.Bijective
+import TauCeti.Analysis.Normed.Module.ContinuousInverse
+import TauCeti.Analysis.Normed.Operator.Prod
+
+/-!
+# Determinant lines of block operators and of their Schur complements
+
+Let `M = (A B; C D) : E₁ × E₂ → F₁ × F₂` be a block operator whose upper left block
+`A : E₁ ≃L F₁` is invertible, with Schur complement `S = D - C A⁻¹ B`. The identifications of the
+kernel and cokernel of `M` with those of `S` induce the isomorphism of determinant lines
+
+`det M = det (ker M) ⊗ (det (coker M))^* ≃ det (ker S) ⊗ (det (coker S))^* = det S`
+
+(`ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv`, in
+`TauCeti.Topology.Algebra.Module.ContinuousLinearMap.SchurComplement.DetLine`).
+
+This is how the orientations of an operator with an invertible *fast* block are compared with the
+orientations of its *slow* Schur complement, as in the reduction of the linearized
+Seiberg–Witten operator near a concentrating vortex to the normal Cauchy–Riemann operator of the
+limiting curve. For the comparison to be usable along families, it must carry continuous
+orientations to continuous orientations, although kernels and cokernels jump. This file proves
+that it does: for continuous families of blocks with invertible `A` and Fredholm `S`, the inverse
+isomorphism carries a family coherent for `S` to a family coherent for `M`
+(`TauCeti.IsDetLineCoherentOn.detLineCoprodProdCoprodEquiv_symm`). Consequently orientation
+transport along `M` is orientation transport along `S`, read through the isomorphism at the two
+ends (`TauCeti.detLineOrientationTransport_map_detLineCoprodProdCoprodEquiv_symm`).
+
+The proof uses the LDU factorization `M = L ∘ (A ⊕ S) ∘ U` with the unitriangular factors
+`L = ContinuousLinearEquiv.skewProd` of `C A⁻¹` and `U = ContinuousLinearMap.shearEquiv` of
+`A⁻¹ B`, which depend continuously on the blocks. Transport along the squares
+`M ∘ U⁻¹ = L ∘ (A ⊕ S)` (`ContinuousLinearEquiv.coprod_prod_coprod_comp_shearEquiv_symm`)
+preserves coherence (`TauCeti.IsDetLineCoherentOn.detLineCongr`), and so does the direct sum
+with the coherent family of `A` given by invertibility (`TauCeti.IsDetLineCoherentOn.prodMap`).
+Since `A` is bijective, that direct sum drops `A` without a sign
+(`LinearMap.detLineProdMapEquiv_symm_detLineEquivOfBijective_symm_one_tmul`), and the composite
+of the identifications of kernels and cokernels so obtained is the one defining the isomorphism.
+
+## Main results
+
+* `TauCeti.IsDetLineCoherentOn.detLineCoprodProdCoprodEquiv_symm`: the isomorphism carries
+  continuous orientations of the Schur complements to continuous orientations of the block
+  operators.
+* `TauCeti.detLineOrientationTransport_map_detLineCoprodProdCoprodEquiv_symm`: orientation
+  transport commutes with the isomorphism.
+
+## References
+
+* D. McDuff and D. Salamon, *J-holomorphic Curves and Symplectic Topology*, 2nd ed., AMS
+  Colloquium Publications **52**, 2012, Appendix A.2 (determinant line bundles).
+* F. Zhang (ed.), *The Schur Complement and Its Applications*, Numerical Methods and
+  Algorithms 4, Springer, 2005, Chapter 1.
+-/
+
+public section
+
+open Module TensorProduct ContinuousLinearMap
+
+namespace TauCeti
+
+open Filter Set Topology
+
+variable {E₁ E₂ F₁ F₂ : Type*} [NormedAddCommGroup E₁] [NormedSpace ℝ E₁]
+  [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [NormedAddCommGroup F₁] [NormedSpace ℝ F₁]
+  [NormedAddCommGroup F₂] [NormedSpace ℝ F₂]
+  [CompleteSpace E₁] [CompleteSpace E₂] [CompleteSpace F₁] [CompleteSpace F₂]
+
+section Coherent
+
+variable {X : Type*} [TopologicalSpace X] {A : X → E₁ ≃L[ℝ] F₁} {B : X → E₂ →L[ℝ] F₁}
+  {C : X → E₁ →L[ℝ] F₂} {D : X → E₂ →L[ℝ] F₂} {s : Set X}
+
+/-- **Coherence through the Schur complement.** Let `A`, `B`, `C` and `D` be families of blocks,
+continuous on `s`, with invertible upper left blocks `A x` and Fredholm Schur complements
+`S x = D x - C x (A x)⁻¹ B x`. If `v` is a continuous orientation of the determinant lines of the
+Schur complements over `s`, its image under the inverse of
+`ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv` is a continuous orientation of the
+determinant lines of the block operators `M x = (A x B x; C x D x)`, although kernels and
+cokernels jump. -/
+theorem IsDetLineCoherentOn.detLineCoprodProdCoprodEquiv_symm
+    {v : ∀ x, ((A x).schurComplement (B x) (C x) (D x) : E₂ →ₗ[ℝ] F₂).detLine}
+    (hv : IsDetLineCoherentOn (fun x ↦ (A x).schurComplement (B x) (C x) (D x)) v s)
+    (hA : ContinuousOn (fun x ↦ (A x : E₁ →L[ℝ] F₁)) s) (hB : ContinuousOn B s)
+    (hC : ContinuousOn C s) (hD : ContinuousOn D s)
+    (hF : ∀ x ∈ s, IsFredholm ((A x).schurComplement (B x) (C x) (D x))) :
+    IsDetLineCoherentOn (fun x ↦ ((A x : E₁ →L[ℝ] F₁).coprod (B x)).prod ((C x).coprod (D x)))
+      (fun x ↦ ((A x).detLineCoprodProdCoprodEquiv (B x) (C x) (D x)).symm (v x)) s := by
+  have hA' := hA.continuousLinearEquiv_symm
+  have hS := hA.continuousLinearEquiv_schurComplement hB hC hD
+  have hFA (x : X) : IsFredholm (A x : E₁ →L[ℝ] F₁) := IsInvertible.isFredholm ⟨A x, rfl⟩
+  have hAb (x : X) : Function.Bijective ((A x : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁) := (A x).bijective
+  -- The orientations of the upper left blocks given by invertibility are coherent.
+  have ha := isDetLineCoherentOn_of_isInvertible (s := s)
+    (v := fun x ↦ (LinearMap.detLineEquivOfBijective
+      (f := ((A x : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁)) (hAb x)).symm 1)
+    (fun x _ ↦ ⟨A x, rfl⟩) fun x _ ↦ by
+      convert one_pos (α := ℝ)
+      exact LinearEquiv.apply_symm_apply _ 1
+  -- Their direct sums with `v` are coherent for the block-diagonal operators `A ⊕ S`, and,
+  -- since `A` is bijective, they are `v` read through the kernels and cokernels of `S`.
+  have hw := IsDetLineCoherentOn.prodMap hA hS (fun x _ ↦ hFA x) hF ha hv
+    (w := fun x ↦ LinearMap.detLineCongrKerCoker
+      (LinearMap.kerProdMapEquivOfInjective (f := ((A x : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁))
+        (((A x).schurComplement (B x) (C x) (D x) : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂)
+        (hAb x).injective).symm
+      (LinearMap.cokerProdMapEquivOfSurjective (f := ((A x : E₁ →L[ℝ] F₁) : E₁ →ₗ[ℝ] F₁))
+        (((A x).schurComplement (B x) (C x) (D x) : E₂ →L[ℝ] F₂) : E₂ →ₗ[ℝ] F₂)
+        (hAb x).surjective).symm (v x)) fun x _ _ _ _ _ ↦ by
+    rw [LinearMap.detLineProdMapEquiv_symm_detLineEquivOfBijective_symm_one_tmul,
+      LinearMap.finrank_quotient_range_eq_zero_of_surjective (hAb x).surjective,
+      zero_mul, pow_zero, one_smul]
+  -- Transport along the squares `M ∘ U⁻¹ = L ∘ (A ⊕ S)` gives the inverse isomorphism.
+  have hU : ContinuousOn
+      (fun x ↦ ((((A x).symm : F₁ →L[ℝ] E₁) ∘L B x).shearEquiv.symm :
+        E₁ × E₂ →L[ℝ] E₁ × E₂)) s := by
+    simpa only [shearEquiv_symm, Pi.neg_apply] using (hA'.clm_comp hB).neg.clm_shearEquiv
+  have hL := (hC.clm_comp hA').continuousLinearEquiv_skewProd
+    (ContinuousLinearEquiv.refl ℝ F₁) (.refl ℝ F₂)
+  have key := hw.detLineCongr (hA.prod_mapL ℝ hS) (fun x hx ↦ (hFA x).prodMap (hF x hx)) hU hL
+    fun x ↦ (A x).coprod_prod_coprod_comp_shearEquiv_symm_toLinearMap (B x) (C x) (D x)
+  convert key using 1
+  exact funext fun x ↦
+    (A x).detLineCoprodProdCoprodEquiv_symm_eq_detLineCongr (B x) (C x) (D x) (v x)
+
+/-- **Orientation transport through the Schur complement.** Along paths of blocks continuous
+between `a` and `b`, with invertible upper left blocks and Fredholm Schur complements `S t`,
+transporting an orientation along the block operators `M t` from `a` to `b` is transporting it
+along the Schur complements, read through `ContinuousLinearEquiv.detLineCoprodProdCoprodEquiv` at
+the two ends. -/
+theorem detLineOrientationTransport_map_detLineCoprodProdCoprodEquiv_symm
+    {A : ℝ → E₁ ≃L[ℝ] F₁} {B : ℝ → E₂ →L[ℝ] F₁} {C : ℝ → E₁ →L[ℝ] F₂} {D : ℝ → E₂ →L[ℝ] F₂}
+    {a b : ℝ} (hA : ContinuousOn (fun t ↦ (A t : E₁ →L[ℝ] F₁)) (uIcc a b))
+    (hB : ContinuousOn B (uIcc a b)) (hC : ContinuousOn C (uIcc a b))
+    (hD : ContinuousOn D (uIcc a b))
+    (hF : ∀ t ∈ uIcc a b, IsFredholm ((A t).schurComplement (B t) (C t) (D t)))
+    (o : Module.Ray ℝ (((A a).schurComplement (B a) (C a) (D a) : E₂ →L[ℝ] F₂) :
+      E₂ →ₗ[ℝ] F₂).detLine) :
+    detLineOrientationTransport
+        (T := fun t ↦ ((A t : E₁ →L[ℝ] F₁).coprod (B t)).prod ((C t).coprod (D t))) a b
+        (hA.clm_coprod_prod_coprod hB hC hD)
+        (fun t ht ↦ ((A t).isFredholm_coprod_prod_coprod_iff (B t) (C t) (D t)).2 (hF t ht))
+        (Module.Ray.map ((A a).detLineCoprodProdCoprodEquiv (B a) (C a) (D a)).symm o) =
+      Module.Ray.map ((A b).detLineCoprodProdCoprodEquiv (B b) (C b) (D b)).symm
+        (detLineOrientationTransport (T := fun t ↦ (A t).schurComplement (B t) (C t) (D t)) a b
+          (hA.continuousLinearEquiv_schurComplement hB hC hD) hF o) := by
+  induction o using Module.Ray.ind with | h v₀ hv₀ => ?_
+  obtain ⟨v, rfl, hv⟩ := exists_isDetLineCoherentOn_Icc
+    (hA.continuousLinearEquiv_schurComplement hB hC hD) hF left_mem_uIcc hv₀
+  rw [Module.Ray.map_apply, detLineOrientationTransport_rayOfNeZero _ hF hv, Module.Ray.map_apply]
+  exact detLineOrientationTransport_rayOfNeZero _ _
+    (hv.detLineCoprodProdCoprodEquiv_symm hA hB hC hD hF)
+
+end Coherent
+
+end TauCeti

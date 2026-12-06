@@ -35,6 +35,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   `v ⬝ᵥ A *ᵥ w`.
 * `Matrix.dotProduct_mulVec_eq_trace_vecMulVec_mul`: the bilinear form `w ⬝ᵥ M *ᵥ v` is the
   trace of `vecMulVec v w * M`.
+* `Matrix.abs_dotProduct_mulVec_le_of_abs_le`: bounds a bilinear form using entrywise
+  domination of its matrix and the entrywise absolute values of its arguments.
 * `Matrix.dotProduct_indicator_one`: the dot product with the characteristic vector of a finset
   `s` is the sum over `s`.
 * `Matrix.intCast_dotProduct`: the dot product of the casts of integer vectors is the cast of their
@@ -43,6 +45,8 @@ The dot product of a vector with the characteristic vector of a finset is its su
   integer vectors, is the cast of the integer value of the form.
 * `Matrix.indicator_one_dotProduct_one`, `Matrix.indicator_one_dotProduct_self`: the
   characteristic vector of a finset `s` pairs with the all-ones vector, and with itself, to `#s`.
+* `Matrix.indicator_one_dotProduct_indicator_one`: the dot product of two characteristic vectors
+  is the cardinality of the intersection of their finsets.
 * `TauCeti.dotProduct_eq_zero_iff_of_pos`: a nonnegative vector is zero if and only if its pairing
   with strictly positive weights vanishes.
 * `TauCeti.sum_mul_sub_eq_dotProduct_sub`, `TauCeti.sum_mul_sub_eq_sub_dotProduct`: for weights `p`
@@ -93,6 +97,19 @@ theorem dotProduct_mulVec_eq_trace_vecMulVec_mul {R : Type*} [CommSemiring R] (v
     (w : m → R) (M : Matrix m n R) : w ⬝ᵥ M *ᵥ v = (vecMulVec v w * M).trace := by
   rw [vecMulVec_mul, trace_vecMulVec, dotProduct_mulVec, dotProduct_comm]
 
+/-- Entrywise domination of `|A i j|` by `B i j` bounds the absolute value of the bilinear form
+of `A` by the bilinear form of `B` on the entrywise absolute values of its arguments. -/
+theorem abs_dotProduct_mulVec_le_of_abs_le {R : Type*}
+    [Ring R] [LinearOrder R] [IsOrderedRing R] (A : Matrix m n R) {B : Matrix m n R}
+    (h : ∀ i j, |A i j| ≤ B i j) (x : m → R) (y : n → R) :
+    |x ⬝ᵥ (A *ᵥ y)| ≤ (fun i ↦ |x i|) ⬝ᵥ (B *ᵥ fun j ↦ |y j|) := by
+  simp only [dot_mulVec_eq_sum_sum]
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun j _ ↦ ?_)
+  refine (Finset.abs_sum_le_sum_abs _ _).trans (Finset.sum_le_sum fun i _ ↦ ?_)
+  simp only [abs_mul]
+  gcongr
+  exact h i j
+
 /-- The dot product of `x` with the characteristic vector of a finset `s` is the sum of `x`
 over `s`. -/
 @[simp]
@@ -120,6 +137,14 @@ theorem indicator_one_dotProduct_self {R : Type*} [NonAssocSemiring R] (s : Fins
     (s : Set m).indicator 1 ⬝ᵥ (s : Set m).indicator (1 : m → R) = #s := by
   classical
   simp [dotProduct, Set.indicator_apply]
+
+/-- The dot product of the characteristic vectors of `s` and `t` is the cardinality
+of `s ∩ t`. -/
+theorem indicator_one_dotProduct_indicator_one {R : Type*} [NonAssocSemiring R] [DecidableEq m]
+    (s t : Finset m) : (s : Set m).indicator 1 ⬝ᵥ (t : Set m).indicator (1 : m → R) =
+      #(s ∩ t) := by
+  rw [indicator_one_dotProduct]
+  simp [Set.indicator_apply]
 
 end Matrix
 

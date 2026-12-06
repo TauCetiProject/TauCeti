@@ -7,6 +7,8 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.LevelOne.PeriodPolynomial.Finrank
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Algebra.Group.Semiconj
+import TauCeti.LinearAlgebra.End.OrderTwoThree
 import TauCeti.LinearAlgebra.Trace.Exchange
 import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.LinearAlgebra.Trace.Submodule
@@ -103,22 +105,15 @@ private lemma swap_traces (hw : Even w) :
   simp only [← map_mul, ← map_pow, ← op_mul, ← op_pow]
   simp [trace_binaryFormRep_eq_dickson_eval, hw, Matrix.det_fin_two, Matrix.trace_fin_two, sq]
 
-private lemma swap_preserves_ker {c : Module.End K (homogeneousSubmodule (Fin 2) K w)}
-    (hc : Commute c (swapAction K w)) :
-    ∀ x ∈ LinearMap.ker c, swapAction K w x ∈ LinearMap.ker c := by
-  intro x hx
-  rw [LinearMap.mem_ker] at hx ⊢
-  rw [← mul_apply_eq_comp, hc.eq, mul_apply_eq_comp, hx, map_zero]
-
 private lemma swap_preserves_a (hw : Even w) :
     ∀ x ∈ LinearMap.ker (1 + sAction K w),
-      swapAction K w x ∈ LinearMap.ker (1 + sAction K w) :=
-  swap_preserves_ker ((Commute.one_left _).add_left (swap_commute_s hw))
+      swapAction K w x ∈ LinearMap.ker (1 + sAction K w) := fun _ ↦
+  SemiconjBy.apply_eq_zero ((Commute.one_left _).add_left (swap_commute_s hw)).symm
 
 private lemma swap_preserves_b (hw : Even w) :
     ∀ x ∈ LinearMap.ker (1 + uAction K w + uAction K w ^ 2),
-      swapAction K w x ∈ LinearMap.ker (1 + uAction K w + uAction K w ^ 2) :=
-  swap_preserves_ker (swap_commute_sum_u hw)
+      swapAction K w x ∈ LinearMap.ker (1 + uAction K w + uAction K w ^ 2) := fun _ ↦
+  SemiconjBy.apply_eq_zero (swap_commute_sum_u hw).symm
 
 variable [CharZero K]
 
@@ -253,16 +248,19 @@ theorem finrank_evenPeriodPolynomials_eq_finrank_oddPeriodPolynomials_add_one
     finrank K (evenPeriodPolynomials K w) = finrank K (oddPeriodPolynomials K w) + 1 := by
   -- instance search does not find this `Module.Free` instance through `periodPolynomials`
   have := Module.Free.of_divisionRing K (periodPolynomials K w)
-  have h := LinearMap.two_mul_finrank_ker_one_add_of_sq_eq_one
-    (R := K) (M := periodPolynomials K w) (swapOnPeriods_sq (K := K) hw)
-  rw [finrank_ker_one_add_swapOnPeriods, trace_swapOnPeriods hw hw₀] at h
-  have hdim : 2 * finrank K (evenPeriodPolynomials K w) =
-      finrank K (periodPolynomials K w) + 1 := by
-    apply Nat.cast_injective (R := K)
-    push_cast
-    linear_combination h
-  have hsum := finrank_even_add_finrank_odd (K := K) (w := w)
-  omega
+  -- the trace `-1` of the swap `J` is `dim ker (1 - J) - dim ker (1 + J)`, the two kernels split
+  -- `W_w`, and `ker (1 + J)` is the space of even period polynomials
+  have htr := LinearMap.trace_eq_finrank_ker_one_sub_sub_finrank_ker_one_add_of_sq_eq_one
+    (R := K) (M := periodPolynomials K w) (swapOnPeriods_sq (K := K) hw) two_ne_zero
+  have hsplit := congrArg (Nat.cast : ℕ → K)
+    (End.finrank_ker_one_sub_add_finrank_ker_one_add_of_sq_eq_one (R := K)
+      (M := periodPolynomials K w) (swapOnPeriods_sq (K := K) hw) two_ne_zero (rank_lt_aleph0 K _))
+  have hsum := congrArg (Nat.cast : ℕ → K) (finrank_even_add_finrank_odd (K := K) (w := w))
+  rw [trace_swapOnPeriods hw hw₀, finrank_ker_one_add_swapOnPeriods] at htr
+  push_cast at hsplit hsum
+  rw [finrank_ker_one_add_swapOnPeriods] at hsplit
+  exact_mod_cast (by linear_combination htr + hsplit - hsum :
+    (finrank K (evenPeriodPolynomials K w) : K) = finrank K (oddPeriodPolynomials K w) + 1)
 
 private lemma parity_dimensions_complex (w : ℕ) :
     finrank ℂ (evenPeriodPolynomials ℂ w) = finrank ℂ (ModularForm 𝒮ℒ (w + 2 : ℕ)) ∧
