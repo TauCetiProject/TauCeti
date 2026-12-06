@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.SetTheory.Descriptive.Tree
+public import TauCeti.SetTheory.Descriptive.WellFoundedTree
 import Mathlib.Data.List.ChainOfFn
 
 /-!
@@ -29,6 +29,8 @@ families of well-founded trees, this bounds the order types of analytic families
 
 ## Main results
 
+* `Descriptive.Tree.mem_body_descendingTree_iff`: the body of the descending tree is the set of
+  `r`-descending sequences.
 * `Descriptive.Tree.isWellFounded_descendingTree_iff`: the descending tree is well-founded exactly
   when `r` is.
 * `Descriptive.Tree.rank_subAt_descendingTree_singleton`: when `r` is well-founded, the rank below
@@ -80,6 +82,12 @@ theorem forall_ofFn_mem_descendingTree_iff (f : ℕ → α) :
     (∀ n, List.ofFn (fun i : Fin n => f i) ∈ descendingTree r) ↔ ∀ n, r (f (n + 1)) (f n) := by
   simp only [mem_descendingTree, List.isChain_ofFn]
   exact ⟨fun H n => H (n + 2) n (by omega), fun H _ i _ => H i⟩
+
+/-- The body of the descending tree is the set of `r`-descending sequences. -/
+theorem mem_body_descendingTree_iff {f : ℕ → α} :
+    f ∈ body (descendingTree r) ↔ ∀ n, r (f (n + 1)) (f n) := by
+  simp only [mem_body, initialSegment_def]
+  exact forall_ofFn_mem_descendingTree_iff f
 
 /-- **The descending tree is well-founded exactly when `r` is**: a branch is an infinite
 `r`-descending sequence. -/

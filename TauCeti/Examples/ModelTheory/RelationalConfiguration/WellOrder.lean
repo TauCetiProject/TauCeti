@@ -73,21 +73,20 @@ example :
 
 /-- The descending tree of the code of `(ℤ, <)` transported to `ℕ` has the branch
 `0, -1, -2, …`. -/
-theorem intLtCode_mem_body_descendingTree :
+theorem intEquivNat_neg_mem_body_descendingTree_intLtCode :
     (fun n : ℕ => Equiv.intEquivNat (-n)) ∈ body (descendingTree (codeRel leSymb intLtCode)) := by
-  rw [codeRel_ofRel, mem_body]
-  simp only [initialSegment_def]
-  exact (forall_ofFn_mem_descendingTree_iff fun n : ℕ => Equiv.intEquivNat (-n)).2 fun n => by simp
+  rw [codeRel_ofRel, mem_body_descendingTree_iff]
+  exact fun n => by simp
 
 -- So its body is nonempty.
 example : (body (descendingTree (codeRel leSymb intLtCode))).Nonempty :=
-  ⟨_, intLtCode_mem_body_descendingTree⟩
+  ⟨_, intEquivNat_neg_mem_body_descendingTree_intLtCode⟩
 
 -- The code of `(ℤ, <)` transported to `ℕ` is not a coded well-order.
 example : intLtCode ∉ wellOrderClass leSymb := fun h =>
   (isWellFounded_iff_body_eq_empty.1 (isWellFounded_descendingTree_iff.2
     (@IsWellOrder.wf _ _ (mem_wellOrderClass.1 h)))).subset
-    intLtCode_mem_body_descendingTree
+    intEquivNat_neg_mem_body_descendingTree_intLtCode
 
 -- The code of `(ℕ, ≤)` is not a coded well-order: a coded well-order is irreflexive.
 example : natLeCode ∉ wellOrderClass leSymb := by
@@ -97,8 +96,7 @@ example : natLeCode ∉ wellOrderClass leSymb := by
 
 -- The descending tree of the code of `(ℕ, ≤)` has the constant branch `0, 0, 0, …`.
 example : (fun _ : ℕ => 0) ∈ body (descendingTree (codeRel leSymb natLeCode)) := by
-  rw [codeRel_leSymb_ofStructure_orderStructure, mem_body]
-  simp only [initialSegment_def]
-  exact (forall_ofFn_mem_descendingTree_iff fun _ : ℕ => (0 : ℕ)).2 fun _ => le_rfl
+  rw [codeRel_leSymb_ofStructure_orderStructure, mem_body_descendingTree_iff]
+  exact fun _ => le_rfl
 
 end TauCeti.Examples.ModelTheory.WellOrder
