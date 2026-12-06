@@ -116,6 +116,8 @@ and the inner product together.
   `src/New/Appendix/DiscreteSeries/Localization.lean` of `lsernau/grh-lean`, commit `72fead1`,
   Apache 2.0, Copyright 2026 Anthropic, PBC, generalized from `ℂ` and `z - 1` to any `[RCLike 𝕜]`,
   rectangular `A`, `B`, `X`, and `(Aᴴ * A - Bᴴ * B).PosSemidef`.)
+* `TauCeti.reTraceForm_skewAdjointPart_of_conjTranspose_eq_neg`: for skew-Hermitian `Y`, the
+  pairing of `Y` with the skew-Hermitian part of any matrix `N` is `-Re tr(Y N)`.
 
 ## The skew-Hermitian trace metric
 
@@ -715,6 +717,18 @@ theorem posDef_reTraceForm : (reTraceForm 𝕜 m n).toQuadraticMap.PosDef := by
   exact Finset.sum_pos' (fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦ by positivity)
     ⟨i, Finset.mem_univ _, Finset.sum_pos' (fun _ _ ↦ by positivity)
       ⟨j, Finset.mem_univ _, pow_pos (norm_pos_iff.mpr hij) 2⟩⟩
+
+/-- For a skew-Hermitian matrix `Y` and any square matrix `N`, the pairing `Re tr(X Yᴴ)` of the
+skew-Hermitian part of `N` with `Y` is `-Re tr(Y N)`. -/
+theorem reTraceForm_skewAdjointPart_of_conjTranspose_eq_neg {Y : Matrix n n 𝕜} (hY : Yᴴ = -Y)
+    (N : Matrix n n 𝕜) :
+    reTraceForm 𝕜 n n (skewAdjointPart ℝ N : Matrix n n 𝕜) Y = -RCLike.re (Y * N).trace := by
+  -- `Re tr(Nᴴ Y) = Re tr((Nᴴ Y)ᴴ) = -Re tr(Y N)`.
+  have htr : RCLike.re (star N * Y).trace = -RCLike.re (Y * N).trace := by
+    rw [← RCLike.conj_re, starRingEnd_apply, ← trace_conjTranspose]
+    simp [hY, star_eq_conjTranspose]
+  simp [skewAdjointPart_apply_coe, hY, htr, trace_mul_comm N]
+  ring
 
 end TauCeti
 
