@@ -216,7 +216,7 @@ private theorem mextDerivₗ_cutoffForm_eq (hf1 : ∀ i y, ρ i y ≠ 0 → f i 
       rw [degreeOneEquiv_cutoffForm_sub hρ (hρ i (subset_tsupport _ hz.1.1))
         (hρ j (subset_tsupport _ hz.1.2)) (hf1 i z hz.1.1) (hf1 j z hz.1.2), hz.2]
   have hd : (mextDerivₗ J 1 (cutoffForm c hρ hf hfU j - cutoffForm c hρ hf hfU i)).val y = 0 := by
-    rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hαγ, ← mextDerivₗ_apply]
+    rw [mextDerivₗ_apply, mextDeriv_congr_of_eventuallyEq hαγ]
     exact mem_closedAtForms.1 hγ.self_of_nhds
   rwa [SmoothForm.mextDerivₗ_sub_apply, sub_eq_zero] at hd
 

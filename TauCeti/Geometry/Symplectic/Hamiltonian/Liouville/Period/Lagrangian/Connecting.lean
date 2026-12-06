@@ -82,7 +82,7 @@ Lagrangian class under the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` vanish
 is the class of the closed two-form `s₀^* σ`. -/
 theorem cechCohomologyδ_lagrangianClass_eq_zero_of_section {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b)
     (hs₀m : ContMDiff J I ∞ s₀) :
-    (formModSequence_shortExact J (closedAtForms J) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
+    (formModSequence_shortExact J (closedAtForms J 1) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
       (h.lagrangianClass hσc) = 0 :=
   (h.lagrangianClass_eq_primitiveCechClass hσc hs₀ hs₀m).symm ▸
     cechCohomologyδ_primitiveCechClass J _ (hσc.mpullback s₀ hs₀m)
@@ -95,10 +95,10 @@ connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` vanishes. By exactness of the lon
 smooth section pulling `σ` back to `η`. -/
 theorem exists_section_iff_cechCohomologyδ_lagrangianClass_eq_zero :
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔
-      (formModSequence_shortExact J (closedAtForms J) (h.periodLatticeFamily hσc)).cechCohomologyδ 1
-        (h.lagrangianClass hσc) = 0 := by
+      (formModSequence_shortExact J (closedAtForms J 1)
+        (h.periodLatticeFamily hσc)).cechCohomologyδ 1 (h.lagrangianClass hσc) = 0 := by
   have hex := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).1
-    ((formModSequence_shortExact J (closedAtForms J)
+    ((formModSequence_shortExact J (closedAtForms J 1)
       (h.periodLatticeFamily hσc)).cechCohomology_exact₃ 1)
     (h.lagrangianClass hσc)
   simp only [ShortComplex.kernelSequence_g, formModSheafMap_hom] at hex

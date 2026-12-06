@@ -28,9 +28,9 @@ vanishes there (`TauCeti.SmoothForm.mextDerivₗ_sub_apply_eq_zero`).
 The degree-two specialization in `TwoForm.Closed` supplies a constant-form convenience theorem.
 Since pullback commutes with the exterior derivative, smooth pullback sends closed forms to closed
 forms (`TauCeti.SmoothForm.IsClosed.mpullback`).
-The one-forms whose exterior derivative vanishes at a given point form an additive subgroup
-(`TauCeti.closedAtForms`); a one-form lies in it at every point near `b` exactly when it is
-closed near `b`.
+The forms whose exterior derivative vanishes at a given point form an additive subgroup
+(`TauCeti.closedAtForms`); a form lies in it at every point near `b` exactly when it is closed
+near `b`.
 The predicate and its generic API live here so they can be reused at every degree.
 -/
 
@@ -266,21 +266,28 @@ end SmoothForm
 
 section ClosedAt
 
-variable (I) [IsManifold I 2 M]
+variable (I) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [IsManifold I 1 M]
 
-/-- **The one-forms closed at `b`**: the smooth one-forms on `M` whose exterior derivative vanishes
-at `b`. A one-form lies in `closedAtForms I y` for every `y` near `b` exactly when it is closed
+/-- **The forms closed at `b`**: the smooth `k`-forms on `M` whose exterior derivative vanishes
+at `b`. A form lies in `closedAtForms I k y` for every `y` near `b` exactly when it is closed
 near `b`. -/
-def closedAtForms (b : M) : AddSubgroup (SmoothForm I M ℝ 1) where
-  carrier := {α | (mextDerivₗ I 1 α).val b = 0}
-  zero_mem' := by simp [-mextDerivₗ_apply]
-  add_mem' {α α'} hα hα' := by simp_all [-mextDerivₗ_apply]
-  neg_mem' {α} hα := by simp_all [-mextDerivₗ_apply]
+def closedAtForms (k : ℕ) (b : M) : AddSubgroup (SmoothForm I M F k) where
+  carrier := {α | mextDeriv α.val b = 0}
+  zero_mem' := by simp [mextDeriv_zero]
+  add_mem' {α α'} hα hα' := by
+    simp only [Set.mem_ofPred_eq, SmoothForm.add_toRoughForm] at hα hα' ⊢
+    rw [mextDeriv_add
+      ((α.isSmoothForm.contDiffWithinAt_inChartAt_self b).differentiableWithinAt (by simp))
+      ((α'.isSmoothForm.contDiffWithinAt_inChartAt_self b).differentiableWithinAt (by simp)),
+      hα, hα', add_zero]
+  neg_mem' {α} hα := by
+    simp only [Set.mem_ofPred_eq, SmoothForm.neg_toRoughForm] at hα ⊢
+    rw [mextDeriv_neg, Pi.neg_apply, hα, neg_zero]
 
 variable {I} in
 @[simp]
-theorem mem_closedAtForms {b : M} {α : SmoothForm I M ℝ 1} :
-    α ∈ closedAtForms I b ↔ (mextDerivₗ I 1 α).val b = 0 :=
+theorem mem_closedAtForms {k : ℕ} {b : M} {α : SmoothForm I M F k} :
+    α ∈ closedAtForms I k b ↔ mextDeriv α.val b = 0 :=
   Iff.rfl
 
 end ClosedAt

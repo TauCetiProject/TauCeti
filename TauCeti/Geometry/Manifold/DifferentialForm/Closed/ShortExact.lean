@@ -18,7 +18,7 @@ spaces, for instance the period lattices of a regular Lagrangian torus fibration
 
 `0 → Λ → Z¹ → Z¹/Λ → 0`
 
-is the sequence `TauCeti.formModSequence J (closedAtForms J) Λ` of local one-forms closed at each
+is the sequence `TauCeti.formModSequence J (closedAtForms J 1) Λ` of local one-forms closed at each
 point (`TauCeti.formModSequence_shortExact`). Its connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` relates
 Duistermaat's Lagrangian class of a regular Lagrangian torus fibration with classes with
 coefficients in its period lattice.
@@ -69,11 +69,11 @@ the connecting map `H¹(B; Z¹/Λ) → H²(B; Λ)` of `0 → Λ → Z¹ → Z¹/
 and the connecting map vanishes on the image of `H¹(B; Z¹)`. -/
 @[simp]
 theorem cechCohomologyδ_primitiveCechClass {η : SmoothForm J B ℝ 2} (hη : η.IsClosed) :
-    (formModSequence_shortExact J (closedAtForms J) Λ).cechCohomologyδ 1
+    (formModSequence_shortExact J (closedAtForms J 1) Λ).cechCohomologyδ 1
       (primitiveCechClass Λ η hη) = 0 := by
   rw [← cechCohomology_map_primitiveCechClass (fun _ ↦ ⊥) (fun b ↦ (bot_le : ⊥ ≤ Λ b)) hη]
   have h := ConcreteCategory.congr_hom
-    ((formModSequence_shortExact J (closedAtForms J) Λ).cechCohomology_comp_δ 1)
+    ((formModSequence_shortExact J (closedAtForms J 1) Λ).cechCohomology_comp_δ 1)
     (primitiveCechClass (fun _ ↦ ⊥) η hη)
   simp only [ShortComplex.kernelSequence_g, formModSheafMap_hom] at h
   exact (ConcreteCategory.comp_apply _ _ _).symm.trans (h.trans (LinearMap.zero_apply _))

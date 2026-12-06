@@ -440,7 +440,7 @@ theorem fiberVSub_mem_closedFormModSections {V : Opens (TopCat.of B)} {s s' : B 
   refine mem_formModSections_iff.2 fun b ↦ ?_
   obtain ⟨γ, hγ, hγs⟩ := h.exists_eventually_fiberVSub_eq_mk hσc (V := V) hsm hs hL hs'm hs' hL'
     b.property
-  exact ⟨γ, hγ.mono fun _ ↦ mem_closedAtForms.2,
+  exact ⟨γ, hγ.mono fun y hy ↦ mem_closedAtForms.2 <| mextDerivₗ_apply J 1 γ ▸ hy,
     ((continuous_subtypeVal.tendsto b).eventually hγs).mono fun y hy ↦ hy y.property⟩
 
 include hσc in
@@ -493,7 +493,7 @@ private theorem contMDiffAt_and_eval₂_mfderiv_eq_neg_of_fiberVSub
     rfl
   -- `dγ` vanishes at `b`, so `-d(γ + a) = -da` there.
   rw [key, key, hev.eq_of_nhds, hgL v w, map_add, SmoothBundleForm.eval₂_add,
-    SmoothBundleForm.eval₂_apply (mextDerivₗ J 1 γ),
+    SmoothBundleForm.eval₂_apply (mextDerivₗ J 1 γ), mextDerivₗ_apply,
     mem_closedAtForms.1 hγ.self_of_nhds]
   simp
 

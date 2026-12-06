@@ -270,7 +270,7 @@ theorem lagrangianClass_eq_cechCohomology_map_deRhamCohomologyTwoEquivCech [Sigm
     {s₀ : B → M} (hs₀ : ∀ b, π (s₀ b) = b) (hs₀m : ContMDiff J I ∞ s₀) :
     h.lagrangianClass hσc =
       (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-        (formModPresheafMap J (closedAtForms J) fun _ ↦ bot_le)
+        (formModPresheafMap J (closedAtForms J 1) fun _ ↦ bot_le)
         (deRhamCohomologyTwoEquivCech J B (deRhamCohomology.mk J 2
           ⟨SmoothForm.mpullback s₀ hs₀m σ, (hσc.mpullback s₀ hs₀m).mem_closedForms⟩)) := by
   rw [deRhamCohomologyTwoEquivCech_apply, cechCohomology_map_primitiveCechClassHom,
@@ -322,7 +322,7 @@ by `Z¹ → Z¹/Λ`. Every class of `H¹(B; Z¹)` is the class of a closed two-f
 theorem exists_section_iff_exists_cechCohomology_map_eq_lagrangianClass [SigmaCompactSpace B] :
     (∃ s₀ : B → M, ContMDiff J I ∞ s₀ ∧ ∀ b, π (s₀ b) = b) ↔
       ∃ c, (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-          (formModPresheafMap J (closedAtForms J)
+          (formModPresheafMap J (closedAtForms J 1)
             fun b ↦ (bot_le : ⊥ ≤ h.periodLatticeFamily hσc b)) c =
         h.lagrangianClass hσc := by
   refine ⟨fun ⟨s₀, hs₀m, hs₀⟩ ↦ ⟨_,

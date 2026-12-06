@@ -17,7 +17,7 @@ Let `B` be a manifold modelled on `F` and let `Λ b ≤ T*_b B` be a family of a
 its cotangent spaces, for instance the period lattices of a regular Lagrangian torus fibration
 over `B`. This file specializes the sheaf of local one-forms of a prescribed kind modulo `Λ`
 (`TauCeti.formModPresheaf`) to closed one-forms. The one-forms closed at a point `b`, those whose
-exterior derivative vanishes at `b`, form a subgroup (`TauCeti.closedAtForms J b`, from
+exterior derivative vanishes at `b`, form a subgroup (`TauCeti.closedAtForms J 1 b`, from
 `TauCeti.Geometry.Manifold.DifferentialForm.Closed.Basic`), and with this condition the sheaf is
 the sheaf `Z¹/Λ` of closed one-forms modulo `Λ`
 (`TauCeti.closedFormModPresheaf J Λ`, `TauCeti.closedFormModSheaf J Λ`). Over an open set `V`, its
@@ -119,17 +119,17 @@ variable (Λ : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ))
 point. -/
 abbrev closedFormModSections (V : Set B) :
     AddSubgroup ((b : V) → (TangentSpace J (b : B) →L[ℝ] ℝ) ⧸ Λ b) :=
-  formModSections J (closedAtForms J) Λ V
+  formModSections J (closedAtForms J 1) Λ V
 
 /-- **The presheaf `Z¹/Λ` of closed one-forms modulo `Λ`**: the presheaf
 `TauCeti.formModPresheaf` of local one-forms closed near every point, modulo `Λ`. -/
 abbrev closedFormModPresheaf : (Opens (TopCat.of B))ᵒᵖ ⥤ ModuleCat.{max u v} ℤ :=
-  formModPresheaf J (closedAtForms J) Λ
+  formModPresheaf J (closedAtForms J 1) Λ
 
 /-- **The sheaf `Z¹/Λ` of closed one-forms modulo `Λ`**, the presheaf
 `TauCeti.closedFormModPresheaf J Λ` bundled as a sheaf. -/
 abbrev closedFormModSheaf : TopCat.Sheaf (ModuleCat.{max u v} ℤ) (TopCat.of B) :=
-  formModSheaf J (closedAtForms J) Λ
+  formModSheaf J (closedAtForms J 1) Λ
 
 /-! ### The primitive cocycle of a closed two-form -/
 
@@ -143,9 +143,10 @@ family of opens: on `U i ∩ U j` the class modulo `Λ` of the closed one-form `
 def primitiveCochain (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y) (i j : ι) :
     (closedFormModPresheaf J Λ).obj (op (U i ⊓ U j)) :=
   formModPresheaf.mk _ <|
-    mk_mem_formModSections J (closedAtForms J) Λ (U i ⊓ U j).isOpen (α j - α i)
-      fun y hy ↦ mem_closedAtForms.2 <|
-        SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα j y hy.2).trans (hα i y hy.1).symm)
+    mk_mem_formModSections J (closedAtForms J 1) Λ (U i ⊓ U j).isOpen (α j - α i)
+      fun y hy ↦ mem_closedAtForms.2 <| by
+        rw [← mextDerivₗ_apply]
+        exact SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα j y hy.2).trans (hα i y hy.1).symm)
 
 variable {U α η} (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y)
 
@@ -202,9 +203,10 @@ theorem exists_d₀₁_eq_primitiveCochain_sub {α' : ι → SmoothForm J B ℝ 
         primitiveCochain Λ U α' η hα' - primitiveCochain Λ U α η hα := by
   -- The classes of the closed one-forms `α' i - α i` on the `U i`.
   let b : ∀ i, (closedFormModPresheaf J Λ).obj (op (U i)) := fun i ↦
-    formModPresheaf.mk _ <| mk_mem_formModSections J (closedAtForms J) Λ (U i).isOpen (α' i - α i)
-      fun y hy ↦ mem_closedAtForms.2 <|
-        SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα' i y hy).trans (hα i y hy).symm)
+    formModPresheaf.mk _ <| mk_mem_formModSections J (closedAtForms J 1) Λ (U i).isOpen (α' i - α i)
+      fun y hy ↦ mem_closedAtForms.2 <| by
+        rw [← mextDerivₗ_apply]
+        exact SmoothForm.mextDerivₗ_sub_apply_eq_zero ((hα' i y hy).trans (hα i y hy).symm)
   refine ⟨b, ?_⟩
   funext i j
   refine formModPresheaf.ext fun y ↦ ?_
@@ -227,7 +229,7 @@ theorem sub_mem_of_d₀₁_eq_primitiveCochain {c : ∀ i, (closedFormModPreshea
       (SmoothForm.degreeOneEquiv (α k) y - (formModPresheaf.val (c k) ⟨y, hk⟩).out) ∈
         Λ y := by
   -- The coboundary equation on `U k ∩ U i`, at `y`.
-  have hcy := (formModPresheaf_d₀₁_apply J (closedAtForms J) Λ U c k i ⟨y, hk, hi⟩).symm.trans
+  have hcy := (formModPresheaf_d₀₁_apply J (closedAtForms J 1) Λ U c k i ⟨y, hk, hi⟩).symm.trans
     (congrArg (formModPresheaf.val (V := op (U k ⊓ U i)) · ⟨y, hk, hi⟩)
       (congrFun (congrFun hc k) i))
   rw [primitiveCochain_apply, ← QuotientAddGroup.out_eq' (formModPresheaf.val (c i) _),
@@ -294,7 +296,7 @@ variable {ι : Type w} {U : ι → Opens (TopCat.of B)} {α : ι → SmoothForm 
 modulo `Λ` further modulo `Λ' ≥ Λ` gives its primitive cochain modulo `Λ'`. -/
 @[simp]
 theorem cochainsMap₁OfHom_primitiveCochain (hΛ : ∀ b, Λ b ≤ Λ' b) :
-    Topology.CechOne.cochainsMap₁OfHom U (formModPresheafMap J (closedAtForms J) hΛ)
+    Topology.CechOne.cochainsMap₁OfHom U (formModPresheafMap J (closedAtForms J 1) hΛ)
         (primitiveCochain Λ U α η hα) = primitiveCochain Λ' U α η hα := by
   funext i j
   exact formModPresheaf.ext fun y ↦ by
@@ -303,7 +305,7 @@ theorem cochainsMap₁OfHom_primitiveCochain (hΛ : ∀ b, Λ b ≤ Λ' b) :
 /-- The primitive cocycle is natural in the subgroups. -/
 @[simp]
 theorem cocyclesMap₁OfHom_primitiveCocycle (hΛ : ∀ b, Λ b ≤ Λ' b) :
-    Topology.CechOne.cocyclesMap₁OfHom U (formModPresheafMap J (closedAtForms J) hΛ)
+    Topology.CechOne.cocyclesMap₁OfHom U (formModPresheafMap J (closedAtForms J 1) hΛ)
         (primitiveCocycle Λ hα) = primitiveCocycle Λ' hα :=
   Subtype.ext <| by
     rw [Topology.CechOne.cocyclesMap₁OfHom_apply_coe, coe_primitiveCocycle, coe_primitiveCocycle,
@@ -323,7 +325,7 @@ modulo `Λ'` is the image of the class of `η` in `H¹(U; Z¹)` under the projec
 theorem homologyMap_toHomology_primitiveCocycle (hΛ : ∀ b, Λ b ≤ Λ' b)
     (hα : ∀ i, ∀ y ∈ U i, (mextDerivₗ J 1 (α i)).val y = η.val y) :
     HomologicalComplex.homologyMap
-        ((cechComplexFunctor U).map (formModPresheafMap J (closedAtForms J) hΛ)) 1
+        ((cechComplexFunctor U).map (formModPresheafMap J (closedAtForms J 1) hΛ)) 1
         (Topology.CechOne.toHomology (closedFormModPresheaf J Λ) U (primitiveCocycle Λ hα)) =
       Topology.CechOne.toHomology (closedFormModPresheaf J Λ') U (primitiveCocycle Λ' hα) := by
   rw [← Topology.CechOne.toHomology_cocyclesMap₁OfHom, cocyclesMap₁OfHom_primitiveCocycle]
@@ -425,8 +427,8 @@ theorem exists_mextDerivₗ_eq_of_d₀₁_eq_primitiveCochain (hU : ∀ b, ∃ i
     refine ⟨α (idx b) - γ, (hcγ.and ((U (idx b)).isOpen.mem_nhds (hidx b))).mono
       fun y hy ↦ ?_, ?_⟩
     · rw [hgi hy.2, hy.1, SmoothForm.degreeOneEquiv_sub_apply]
-    · rw [SmoothForm.mextDerivₗ_sub_apply, hα _ b (hidx b), mem_closedAtForms.1 hγ.self_of_nhds,
-        sub_zero]
+    · rw [SmoothForm.mextDerivₗ_sub_apply, hα _ b (hidx b), mextDerivₗ_apply,
+        mem_closedAtForms.1 hγ.self_of_nhds, sub_zero]
   choose φ hgφ hdφ using hloc
   -- `g` is smooth, being near every point the section of a smooth one-form.
   let s : ContMDiffSection J (F →L[ℝ] ℝ) ∞ (fun y : B ↦ TangentSpace J y →L[ℝ] ℝ) :=

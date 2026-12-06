@@ -265,7 +265,7 @@ theorem cechCohomology_map_primitiveCechClass
     {Λ' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)} (hΛ : ∀ b, Λ b ≤ Λ' b)
     (hη : η.IsClosed) :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-        (formModPresheafMap J (closedAtForms J) hΛ) (primitiveCechClass Λ η hη) =
+        (formModPresheafMap J (closedAtForms J 1) hΛ) (primitiveCechClass Λ η hη) =
       primitiveCechClass Λ' η hη := by
   obtain ⟨U, α, hU, hα⟩ := exists_isOpenCover_primitive hη
   rw [← toCechCohomology_toHomology_primitiveCocycle Λ hU hα hη,
@@ -331,7 +331,7 @@ theorem cechCohomology_map_primitiveCechClassHom
     {Λ' : (b : B) → AddSubgroup (TangentSpace J b →L[ℝ] ℝ)} (hΛ : ∀ b, Λ b ≤ Λ' b)
     (c : deRhamCohomology J B 2) :
     (Topology.cechCohomology (TopCat.of B) (ModuleCat.{max u v} ℤ) 1).map
-        (formModPresheafMap J (closedAtForms J) hΛ) (primitiveCechClassHom Λ c) =
+        (formModPresheafMap J (closedAtForms J 1) hΛ) (primitiveCechClassHom Λ c) =
       primitiveCechClassHom Λ' c := by
   obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective J 2 c
   rw [primitiveCechClassHom_mk, primitiveCechClassHom_mk,
