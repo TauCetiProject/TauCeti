@@ -602,7 +602,7 @@ theorem isIntegralCurve_triangleBasePotential_iff :
 
 /-- A trajectory of the triangle-base potential whose first coordinate goes from `0` to `1`
 has positive rate, regardless of the second coordinates of its endpoints. -/
-theorem _root_.IsIntegralCurve.pos_of_tendsto_triangleBasePotential
+theorem _root_.IsIntegralCurve.pos_of_tendsto_triangleBasePotential_fst
     (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z)) {a b : ℝ}
     (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (0, a))))
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, b)))) : 0 < C :=
@@ -652,7 +652,7 @@ theorem squareIntegrableSolutions_hessianOperator_triangleBasePotential_eq_span_
     (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, 0)))) :
     squareIntegrableSolutions (fun s ↦ hessianOperator (triangleBasePotential C) (γ s)) =
       ℝ ∙ WithLp.toLp 2 (1, 0) := by
-  have hC := hγ.pos_of_tendsto_triangleBasePotential hbot htop
+  have hC := hγ.pos_of_tendsto_triangleBasePotential_fst hbot htop
   obtain ⟨hu, hv⟩ := isIntegralCurve_triangleBasePotential_iff.1 hγ
   ext x
   -- The second coordinate runs from `0` to `0`, so no solution decays in it.
@@ -711,7 +711,7 @@ theorem surjective_trajectoryOperator_triangleBasePotential_toLp_zero_zero_toLp_
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ hessianOperator (triangleBasePotential C) (γ s)) :
     Function.Surjective (trajectoryOperator (p := 2) AL) := by
-  have hC := hγ.pos_of_tendsto_triangleBasePotential hbot htop
+  have hC := hγ.pos_of_tendsto_triangleBasePotential_fst hbot htop
   refine (hγ.surjective_trajectoryOperator_hessianOperator_iff_finrank_squareIntegrableSolutions
     (contDiff_triangleBasePotential C)
     (isNondegenerateCriticalPoint_triangleBasePotential_toLp_zero_zero hC.ne')
@@ -733,7 +733,7 @@ theorem surjective_trajectoryOperator_triangleBasePotential_toLp_zero_zero_toLp_
     (hAL : AL =ᵐ[volume.restrict ((⊤ : Opens ℝ) : Set ℝ)]
       fun s ↦ hessianOperator (triangleBasePotential C) (γ s)) :
     Function.Surjective (trajectoryOperator (p := 2) AL) := by
-  have hC := hγ.pos_of_tendsto_triangleBasePotential hbot htop
+  have hC := hγ.pos_of_tendsto_triangleBasePotential_fst hbot htop
   refine (hγ.surjective_trajectoryOperator_hessianOperator_iff_finrank_squareIntegrableSolutions
     (contDiff_triangleBasePotential C)
     (isNondegenerateCriticalPoint_triangleBasePotential_toLp_zero_zero hC.ne')
@@ -925,7 +925,7 @@ theorem fst_eq_snd_of_isIntegralCurve_triangleBasePotential
     (s : ℝ) : (γ s).fst = (γ s).snd := by
   obtain ⟨τ₁, τ₂, h⟩ :=
     exists_eq_intervalBaseOrbit_of_isIntegralCurve_triangleBasePotential hγ hbot htop
-  have hC := hγ.pos_of_tendsto_triangleBasePotential hbot htop
+  have hC := hγ.pos_of_tendsto_triangleBasePotential_fst hbot htop
   -- Equal at time `r`, the two translates of `q` have the same translation, since the time
   -- coordinate of `q (s)` is `C s`.
   have hτ : τ₁ = τ₂ := by

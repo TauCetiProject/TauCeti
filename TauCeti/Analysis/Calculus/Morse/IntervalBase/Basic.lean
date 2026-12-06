@@ -13,6 +13,7 @@ import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.Analysis.SpecialFunctions.Sqrt
 import Mathlib.Topology.Order.MonotoneContinuity
 import TauCeti.Analysis.Calculus.Morse.GradientFlow
+import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 
 /-!
 # The flow of the interval base of a Morse continuation
@@ -1130,11 +1131,8 @@ theorem _root_.IsIntegralCurve.pos_of_tendsto_intervalBasePotential {γ : ℝ �
     linarith
   refine hC.lt_of_ne ?_
   rintro rfl
-  simp only [intervalBasePotential_zero_left, Pi.zero_def, gradient_fun_const, neg_zero] at hγ
-  have heq : ∀ t, γ t = γ 0 := fun t ↦ is_const_of_deriv_eq_zero
-    (fun s ↦ (hγ s).differentiableAt) (fun s ↦ (hγ s).deriv) t 0
-  exact zero_ne_one ((tendsto_nhds_unique (hbot.congr heq) tendsto_const_nhds).trans
-    (tendsto_nhds_unique tendsto_const_nhds (htop.congr heq)))
+  obtain ⟨t, ht⟩ := hγ.exists_ne_zero hbot htop zero_ne_one
+  exact ht (by simp only [gradient_intervalBasePotential, zero_mul, neg_zero])
 
 /-- **The trajectories from `0` to `1` are the translates of `q`.** Every negative gradient
 trajectory of the base potential tending to `0` at `-∞` and to `1` at `+∞` is
