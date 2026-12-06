@@ -205,7 +205,7 @@ theorem map_mem_kerOn_compl {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass 
 /-- Product of two disjoint localized splittings: if `t₁ ∈ kerOn p S₁ᶜ` splits `s` on `S₁` and
 `t₂ ∈ kerOn p S₂ᶜ` splits `s` on `S₂` for disjoint `π`-backward-invariant sets `S₁`, `S₂`, then
 `t₁ * t₂` splits `s` on `S₁ ∪ S₂`. -/
-theorem mul_inv_mul_map_mem_kerOn_union {ι : Type*} {H : ι → Type*} [∀ i, Group (H i)]
+theorem mul_inv_mul_map_mem_kerOn_union {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
     {p : ∀ i : ι, G →* H i} {τ : G →* G} {π : ι → ι}
     (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S₁ S₂ : Set ι} (hdisj : Disjoint S₁ S₂)
     (hS₁ : π ⁻¹' S₁ ⊆ S₁) (hS₂ : π ⁻¹' S₂ ⊆ S₂) {s t₁ t₂ : G}
@@ -214,14 +214,16 @@ theorem mul_inv_mul_map_mem_kerOn_union {ι : Type*} {H : ι → Type*} [∀ i, 
     (t₁ * t₂)⁻¹ * s * τ (t₁ * t₂) ∈ kerOn p (S₁ ∪ S₂) := by
   have hτt₁ : τ t₁ ∈ kerOn p S₁ᶜ := map_mem_kerOn_compl hp hS₁ ht₁_off
   have hτt₂ : τ t₂ ∈ kerOn p S₂ᶜ := map_mem_kerOn_compl hp hS₂ ht₂_off
+  have ht₁_inv : t₁⁻¹ ∈ kerOn p S₁ᶜ := inv_mem ht₁_off
+  have ht₂_inv : t₂⁻¹ ∈ kerOn p S₂ᶜ := inv_mem ht₂_off
   refine mem_kerOn.mpr ?_
   rintro i (hi | hi)
   · have hi₂ : i ∉ S₂ := Set.disjoint_left.mp hdisj hi
-    simpa only [mul_inv_rev, map_mul, map_inv, mem_kerOn.mp ht₂_off i hi₂,
-      mem_kerOn.mp hτt₂ i hi₂, inv_one, one_mul, mul_one] using mem_kerOn.mp ht₁_on i hi
+    simpa only [mul_inv_rev, map_mul, mem_kerOn.mp ht₂_inv i hi₂,
+      mem_kerOn.mp hτt₂ i hi₂, one_mul, mul_one] using mem_kerOn.mp ht₁_on i hi
   · have hi₁ : i ∉ S₁ := Set.disjoint_right.mp hdisj hi
-    simpa only [mul_inv_rev, map_mul, map_inv, mem_kerOn.mp ht₁_off i hi₁,
-      mem_kerOn.mp hτt₁ i hi₁, inv_one, one_mul, mul_one] using mem_kerOn.mp ht₂_on i hi
+    simpa only [mul_inv_rev, map_mul, mem_kerOn.mp ht₁_inv i hi₁,
+      mem_kerOn.mp hτt₁ i hi₁, one_mul, mul_one] using mem_kerOn.mp ht₂_on i hi
 
 section rangeEquivRange
 

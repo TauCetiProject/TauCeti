@@ -89,8 +89,8 @@ theorem twistedCocycleSplitsOn_univ_iff {G ι : Type*} [Group G] {H : ι → Typ
   · exact fun h i ↦ by rw [h, mul_assoc, mul_inv_cancel_left, inv_mul_cancel, map_one]
 
 /-- Gluing localized splittings across two disjoint `π`-backward-invariant component sets. -/
-theorem TwistedCocycleSplitsOn.union {G ι : Type*} [Group G] {H : ι → Type*} [∀ i, Group (H i)]
-    {p : ∀ i : ι, G →* H i} {τ : G →* G} {q : ℕ} {π : ι → ι}
+theorem TwistedCocycleSplitsOn.union {G ι : Type*} [Group G] {H : ι → Type*}
+    [∀ i, MulOneClass (H i)] {p : ∀ i : ι, G →* H i} {τ : G →* G} {q : ℕ} {π : ι → ι}
     (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S₁ S₂ : Set ι} {K₁ K₂ : Subgroup G}
     (hdisj : Disjoint S₁ S₂) (hS₁ : π ⁻¹' S₁ ⊆ S₁) (hS₂ : π ⁻¹' S₂ ⊆ S₂)
     (hK₁ : kerOn p S₂ᶜ ≤ K₁) (hK₂ : kerOn p S₁ᶜ ≤ K₂)
@@ -107,7 +107,7 @@ theorem TwistedCocycleSplitsOn.union {G ι : Type*} [Group G] {H : ι → Type*}
 /-- Gluing localized splittings across a finite pairwise-disjoint family of `π`-backward-invariant
 component sets. -/
 theorem TwistedCocycleSplitsOn.biUnion {G ι α : Type*} [Group G] {H : ι → Type*}
-    [∀ i, Group (H i)] {p : ∀ i : ι, G →* H i} {τ : G →* G} {q : ℕ} {π : ι → ι}
+    [∀ i, MulOneClass (H i)] {p : ∀ i : ι, G →* H i} {τ : G →* G} {q : ℕ} {π : ι → ι}
     (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) (s : Finset α) {U : α → Set ι}
     {K : α → Subgroup G} (hdisj : Set.PairwiseDisjoint (s : Set α) U)
     (hU : ∀ a ∈ s, π ⁻¹' U a ⊆ U a) (hK : ∀ a ∈ s, ∀ b ∈ s, a ≠ b → kerOn p (U b)ᶜ ≤ K a)
@@ -161,7 +161,7 @@ satisfy `(p (π i)).ker ≤ (p i).ker.comap τ`, `S` is `π`-invariant, `kerOn p
 `kerOn p Sᶜ ≤ N`, and twisted `1`-cocycles split in `K` on `S` and in `N` on `Sᶜ`, then every
 `s ∈ K ⊓ N` with `τ.twistedNorm q s = 1` satisfies `τ t = s⁻¹ * t` for some `t ∈ K ⊓ N`. -/
 theorem TwistedCocycleSplitsOn.exists_mem_inf_eq_inv_mul {G ι : Type*} [Group G]
-    {H : ι → Type*} [∀ i, Group (H i)] {p : ∀ i : ι, G →* H i} {τ : G →* G} {q : ℕ}
+    {H : ι → Type*} [∀ i, MulOneClass (H i)] {p : ∀ i : ι, G →* H i} {τ : G →* G} {q : ℕ}
     {π : ι → ι} (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ)
     (h_inj : ∀ x : G, (∀ i, p i x = 1) → x = 1) {S : Set ι} {K N : Subgroup G} (hS : π ⁻¹' S = S)
     (hK : kerOn p S ≤ K) (hN : kerOn p Sᶜ ≤ N) (hK_split : TwistedCocycleSplitsOn p τ q S K)
