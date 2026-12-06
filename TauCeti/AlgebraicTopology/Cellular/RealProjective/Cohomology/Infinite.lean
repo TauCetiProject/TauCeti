@@ -138,14 +138,6 @@ theorem exists_ne_zero : ∃ a : ModTwoCohomology 1, a ≠ 0 := by
     ((finrank_modTwoCohomology 1).symm ▸ Nat.one_pos)
   exact exists_ne 0
 
-/-- Pulling back along the stage `RPᴺ → RP∞` carries the `d`-th power of a degree-one class to the
-`d`-th power of its restriction. -/
-private theorem singularCohomologyAlgHom_of_one_pow (N : ℕ) (a : ModTwoCohomology 1) (d : ℕ) :
-    TopCat.singularCohomologyAlgHom (TopCat.ofHom (toInfiniteGrassmannian N))
-        (DirectSum.of ModTwoCohomology 1 a ^ d) =
-      DirectSum.of (RealProjectiveSpace.ModTwoCohomology N) 1 (restrict N 1 a) ^ d := by
-  rw [map_pow, TopCat.singularCohomologyAlgHom_of]
-
 /-- **The powers of the generator of `H¹(RP∞; 𝔽₂)` are all nonzero.** For a class `a` spanning
 `H¹(RP∞; 𝔽₂)`, that is, the nonzero class, every power `aᵈ` in the mod `2` cohomology ring of
 `RP∞` is nonzero: it restricts to the nonzero power `aᵈ` of the restriction of `a` to `RPᵈ⁺¹`. -/
@@ -156,7 +148,7 @@ theorem of_one_pow_ne_zero {a : ModTwoCohomology 1} (ha : Submodule.span (ZMod 2
   have hpow := RealProjectiveSpace.of_one_pow_ne_zero
     ((RealProjectiveSpace.span_singleton_eq_top_iff (by omega)).2 ha') d.le_succ
   refine fun h ↦ hpow ?_
-  rw [← singularCohomologyAlgHom_of_one_pow, h, map_zero]
+  rw [← TopCat.singularCohomologyAlgHom_of, ← map_pow, h, map_zero]
 
 /-! ### The cohomology ring -/
 
