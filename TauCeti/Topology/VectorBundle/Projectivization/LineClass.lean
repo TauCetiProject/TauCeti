@@ -50,6 +50,9 @@ a line.
 
 * `TauCeti.ProjectiveBundle.modTwoLineClass_eq`: the line class is the Euler class of any mod `2`
   Thom class of the tautological line bundle.
+* `TauCeti.ProjectiveBundle.singularCohomologyMap_modTwoLineClass`,
+  `TauCeti.ProjectiveBundle.singularCohomologyMap_modTwoLineClass_eq_zero_iff`: so are its
+  pull-backs, and they vanish exactly when those of the Euler class do.
 * `TauCeti.ProjectiveBundle.span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top`: the line
   class restricts on every fibre to a generator of its first cohomology.
 * `TauCeti.ProjectiveBundle.lerayHirsch_singularCohomologyPow_modTwoLineClass_bijective`: over a
@@ -214,6 +217,52 @@ theorem modTwoLineClass_eq
   rw [modTwoLineClass, (existsUnique_isThomClass_of_subsingleton_units (ZMod 2)).unique
     (existsUnique_isThomClass_of_subsingleton_units (ZMod 2)).exists.choose_spec hu]
 
+/-- The pull-back of the line class along a map `f` is the pull-back of the Euler class of any mod
+`2` Thom class of the tautological line bundle, read in degree `1`. -/
+theorem singularCohomologyMap_modTwoLineClass {Y : TopCat.{0}}
+    (f : Y ⟶ TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V)))
+    {u : (thomPair (Fin 1 → ℝ) (TautologicalBundle ℝ F E V)).singularCohomology
+      (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
+      (finrank ℝ (Fin 1 → ℝ))}
+    (hu : IsThomClass (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) u) :
+    TopCat.singularCohomologyMap f 1 (modTwoLineClass F E V) =
+      (finrank_fin_fun ℝ : finrank ℝ (Fin 1 → ℝ) = 1) ▸ TopCat.singularCohomologyMap f _
+        (eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
+          (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) _ u) := by
+  rw [modTwoLineClass_eq hu]
+  -- Pulling back commutes with the reading along `finrank ℝ (Fin 1 → ℝ) = 1`: generalize the
+  -- degree, so that the equation becomes a variable to substitute.
+  generalize eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
+    (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) _ u = a
+  generalize (finrank_fin_fun ℝ : finrank ℝ (Fin 1 → ℝ) = 1) = h
+  revert a
+  generalize finrank ℝ (Fin 1 → ℝ) = d at h ⊢
+  subst h
+  exact fun _ ↦ rfl
+
+/-- The pull-back of the line class along a map `f` vanishes exactly when the pull-back of the
+Euler class of a mod `2` Thom class of the tautological line bundle does. -/
+theorem singularCohomologyMap_modTwoLineClass_eq_zero_iff {Y : TopCat.{0}}
+    (f : Y ⟶ TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V)))
+    {u : (thomPair (Fin 1 → ℝ) (TautologicalBundle ℝ F E V)).singularCohomology
+      (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
+      (finrank ℝ (Fin 1 → ℝ))}
+    (hu : IsThomClass (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) u) :
+    TopCat.singularCohomologyMap f 1 (modTwoLineClass F E V) = 0 ↔
+      TopCat.singularCohomologyMap f _
+        (eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
+          (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) _ u) = 0 := by
+  rw [singularCohomologyMap_modTwoLineClass f hu]
+  -- As above, generalize the degree to substitute the equation `finrank ℝ (Fin 1 → ℝ) = 1`.
+  generalize TopCat.singularCohomologyMap f _
+    (eulerClass (ModuleCat.of (ZMod 2) (ZMod 2)) (ZMod 2) (ModuleCat.of (ZMod 2) (ZMod 2))
+      (Fin 1 → ℝ) (TautologicalBundle ℝ F E V) _ u) = a
+  generalize (finrank_fin_fun ℝ : finrank ℝ (Fin 1 → ℝ) = 1) = h
+  revert a
+  generalize finrank ℝ (Fin 1 → ℝ) = d at h ⊢
+  subst h
+  exact fun _ ↦ Iff.rfl
+
 /-- For `E` of rank at least two, the Euler class of a mod `2` Thom class of the tautological line
 bundle restricts to a nonzero class on the fibre of `P(E)` over `x`. -/
 private theorem singularCohomologyMap_fiberι_eulerClass_ne_zero (hF : 1 < finrank ℝ F) (x : B)
@@ -269,21 +318,12 @@ theorem span_singularCohomologyMap_fiberι_modTwoLineClass_eq_top (x : B) :
     have := L.symm.injective.subsingleton
     exact Subsingleton.elim _ _
   -- For `N ≥ 1`, `H¹(RPᴺ; 𝔽₂)` is one-dimensional, so it suffices that the restriction is nonzero.
-  -- The line class is an Euler class read along `finrank ℝ (Fin 1 → ℝ) = 1`; restricting to the
-  -- fibre commutes with that reading, as `key` records for any degree `d = 1`.
-  have key {d : ℕ} (hd : d = 1)
-      (a : (TopCat.of (TotalSpace (ℙ ℝ V) (ProjectiveBundle ℝ F E V))).singularCohomology
-        (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2) (𝟙_ (ModuleCat.{0} (ZMod 2))) d)
-      (ha : TopCat.singularCohomologyMap ((projHom ℝ F E V).fiberι x) d a ≠ 0) :
-      TopCat.singularCohomologyMap ((projHom ℝ F E V).fiberι x) 1 (hd ▸ a) ≠ 0 := by
-    subst hd
-    exact ha
   have hu := (existsUnique_isThomClass_of_subsingleton_units (F := Fin 1 → ℝ)
     (E := TautologicalBundle ℝ F E V) (ZMod 2)).exists.choose_spec
   rw [← L.apply_symm_apply (TopCat.singularCohomologyMap _ 1 _),
     L.span_singleton_apply_eq_top_iff, RealProjectiveSpace.span_singleton_eq_top_iff hN1,
-    L.symm.map_ne_zero_iff, modTwoLineClass_eq hu]
-  exact key _ _ (singularCohomologyMap_fiberι_eulerClass_ne_zero (by lia) x hu)
+    L.symm.map_ne_zero_iff, ne_eq, singularCohomologyMap_modTwoLineClass_eq_zero_iff _ hu]
+  exact singularCohomologyMap_fiberι_eulerClass_ne_zero (by lia) x hu
 
 /-- **The Leray–Hirsch theorem for the line class.** Let `E` be a real vector bundle of rank
 `N + 1` with fibre inner products over a compact base `B`, and `a` the line class of its

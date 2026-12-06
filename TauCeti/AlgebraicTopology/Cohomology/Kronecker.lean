@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Cohomology.Basic
 public import TauCeti.AlgebraicTopology.Cohomology.Relative
 public import TauCeti.AlgebraicTopology.SimplicialSet.Homology.Zero
 public import Mathlib.AlgebraicTopology.SingularHomology.HomologyZero
+import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.CategoryTheory.Linear.Int
 
 /-!
@@ -245,9 +246,8 @@ theorem isIso_singularCohomologyMap_zero_of_pathConnectedSpace {X Y : TopCat.{w}
   have : IsIso (((singularHomologyFunctor C 0).obj R).map f) := IsIso.of_isIso_fac_right e
   isIso_singularCohomologyMap_zero_of_isIso_singularHomologyFunctor_map f k
 
-/-- **`H⁰` of a map out of a path-connected space is onto**, with every coefficient object and
-whatever the target: `H⁰` of a path-connected space is that of a point, and a point of the target
-splits the map from `H⁰` of a point. -/
+/-- **A map out of a path-connected space induces a surjection on `H⁰`**, for every coefficient
+object and every target. -/
 theorem surjective_singularCohomologyMap_zero_of_pathConnectedSpace {X Y : TopCat.{w}}
     [PathConnectedSpace X] (f : X ⟶ Y) (k : Type*) [Ring k] [Linear k C] :
     Function.Surjective (TopCat.singularCohomologyMap (R := R) (k := k) (M := M) f 0) := by
@@ -255,8 +255,7 @@ theorem surjective_singularCohomologyMap_zero_of_pathConnectedSpace {X Y : TopCa
   -- induces an isomorphism on `H⁰`.
   let i : TopCat.of PUnit.{w + 1} ⟶ X := TopCat.ofHom (.const _ (Classical.arbitrary X))
   let c : Y ⟶ TopCat.of PUnit.{w + 1} := TopCat.ofHom (.const _ PUnit.unit)
-  have : PathConnectedSpace (TopCat.of PUnit.{w + 1}) :=
-    ⟨⟨PUnit.unit⟩, fun x y ↦ Subsingleton.elim x y ▸ Joined.refl x⟩
+  have : PathConnectedSpace (TopCat.of PUnit.{w + 1}) := inferInstanceAs (PathConnectedSpace PUnit)
   have := isIso_singularCohomologyMap_zero_of_pathConnectedSpace (R := R) (M := M) i k
   have hic : i ≫ f ≫ c = 𝟙 _ := TopCat.ext fun _ ↦ rfl
   intro y
