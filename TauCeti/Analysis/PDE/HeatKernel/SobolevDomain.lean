@@ -206,12 +206,14 @@ theorem exists_mem_domain_heatSemigroup_not_exists_wkp_one (hE : 2 ≤ Module.fi
   set S := heatSemigroup (E := E) (F := ℝ) ENNReal.one_ne_top
   set A := S.generator
   have : CompleteSpace A.graphSpace := S.isClosed_generator.completeSpace_graphSpace
-  have hμ : ae ((volume : Measure E).restrict ((⊤ : Opens E) : Set E)) = ae volume := by
+  have hμ : (volume : Measure E).restrict ((⊤ : Opens E) : Set E) = volume := by
     rw [Opens.coe_top, Measure.restrict_univ]
+  have hae (f g : E → ℝ) :
+      f =ᵐ[(volume : Measure E).restrict ((⊤ : Opens E) : Set E)] g ↔ f =ᵐ[volume] g := by
+    rw [hμ]
   set R := LpToLpRestrictCLM E ℝ ℝ (volume : Measure E) 1 ((⊤ : Opens E) : Set E)
-  have hR (f : Lp ℝ 1 (volume : Measure E)) : (R f : E → ℝ) =ᵐ[volume] f := by
-    have h := LpToLpRestrictCLM_coeFn ℝ ((⊤ : Opens E) : Set E) f
-    rwa [hμ] at h
+  have hR (f : Lp ℝ 1 (volume : Measure E)) : (R f : E → ℝ) =ᵐ[volume] f :=
+    (hae _ _).1 (LpToLpRestrictCLM_coeFn ℝ ((⊤ : Opens E) : Set E) f)
   -- The closed graph theorem on the graph space of the generator.
   obtain ⟨C, hC⟩ := Wkp.exists_norm_le_of_forall_exists_value_ae_eq (k := 2) (R.comp A.graphFst)
     fun z ↦ by
@@ -219,9 +221,7 @@ theorem exists_mem_domain_heatSemigroup_not_exists_wkp_one (hE : 2 ≤ Module.fi
         rw [← S.generator_domain, A.graphFst_apply]
         exact A.fst_mem_domain_of_mem_graphSpace z.property
       obtain ⟨w, hw⟩ := h _ hz
-      refine ⟨w, ?_⟩
-      rw [Filter.EventuallyEq, hμ]
-      exact hw.trans (hR _).symm
+      exact ⟨w, (hae _ _).2 (hw.trans (hR _).symm)⟩
   refine not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_add_eLpNorm_laplacian_one hE
     ⟨C.toNNReal, fun u hu hc ↦ ?_⟩
   have hu₂ : ContDiff ℝ 2 u := hu.of_le (by simp)
@@ -236,8 +236,8 @@ theorem exists_mem_domain_heatSemigroup_not_exists_wkp_one (hE : 2 ≤ Module.fi
   rw [ContinuousLinearMap.comp_apply, A.graphFst_toGraphSpace] at hw
   -- The Hessian of `u` is the weak Hessian of `w`, bounded by the norm of `w`.
   have hD := Wkp.eLpNorm_iteratedFDeriv_le_of_contDiffOn 2 w hu₂.contDiffOn
-    (hw.trans (by rw [Filter.EventuallyEq, hμ]; exact (hR _).trans hmu.coeFn_toLp)) 2 le_rfl
-  simp only [Opens.coe_top, Measure.restrict_univ] at hD
+    (hw.trans ((hae _ _).2 ((hR _).trans hmu.coeFn_toLp))) 2 le_rfl
+  rw [hμ] at hD
   have hx : ‖A.toGraphSpace x‖ ≤ (eLpNorm u 1 volume).toReal + (eLpNorm (Δ u) 1 volume).toReal := by
     refine (A.norm_toGraphSpace_le_norm_add_norm x).trans_eq ?_
     rw [hAx, Lp.norm_toLp, Lp.norm_toLp]

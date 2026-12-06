@@ -527,22 +527,25 @@ private theorem eLpNorm_iteratedFDeriv_two_le_of_comp_inv_smul {C : ℝ≥0} {u 
     laplacian_comp_smul_right t⁻¹ u
   rw [Measure.eLpNorm_iteratedFDeriv_comp_inv_smul volume hu ht, hL, eLpNorm_const_smul,
     Measure.eLpNorm_comp_inv_smul volume _ ht, Measure.eLpNorm_comp_inv_smul volume _ ht] at h
+  simp only [ENNReal.toReal_one, div_one, Nat.cast_ofNat] at h
   -- Both `‖D²v‖₁` and `‖Δv‖₁` carry the factor `t⁻² |t|ⁿ`, and `‖v‖₁` the factor `|t|ⁿ`.
-  set X := ENNReal.ofReal (|t| ^ ((finrank ℝ V : ℝ) / (1 : ℝ≥0∞).toReal))
-  set a : ℝ≥0∞ := ‖t⁻¹ ^ 2‖ₑ
+  set n : ℝ := (finrank ℝ V : ℝ)
+  set X := ENNReal.ofReal (|t| ^ n)
+  set a := ENNReal.ofReal (t⁻¹ ^ 2)
+  have ha' : ‖t⁻¹ ^ 2‖ₑ = a := Real.eNorm_eq_ofReal (by positivity)
   have ha : a * ENNReal.ofReal (t ^ 2) = 1 := by
-    rw [show a = ENNReal.ofReal (t⁻¹ ^ 2) from Real.eNorm_eq_ofReal (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 ht),
+    rw [← ENNReal.ofReal_mul (by positivity), inv_pow, inv_mul_cancel₀ (pow_ne_zero 2 ht),
       ENNReal.ofReal_one]
-  have hX : ENNReal.ofReal (|t| ^ ((finrank ℝ V : ℝ) / (1 : ℝ≥0∞).toReal - 2)) = a * X := by
-    rw [show a = ENNReal.ofReal (t⁻¹ ^ 2) from Real.eNorm_eq_ofReal (by positivity),
-      ← ENNReal.ofReal_mul (by positivity), Real.rpow_sub (abs_pos.2 ht), Real.rpow_two, sq_abs,
+  have hX : ENNReal.ofReal (|t| ^ (n - 2)) = a * X := by
+    rw [← ENNReal.ofReal_mul (by positivity), Real.rpow_sub (abs_pos.2 ht), Real.rpow_two, sq_abs,
       div_eq_inv_mul, inv_pow]
-  have h0 : a * X ≠ 0 := mul_ne_zero (by simp [a, ht]) (by simp [X, ht])
-  have htop : a * X ≠ ⊤ := ENNReal.mul_ne_top (by simp [a]) ENNReal.ofReal_ne_top
+  rw [hX, ha'] at h
+  have h0 : a * X ≠ 0 := mul_ne_zero (ENNReal.ofReal_pos.2 (by positivity)).ne'
+    (ENNReal.ofReal_pos.2 (by positivity)).ne'
+  have htop : a * X ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.ofReal_ne_top
   refine (ENNReal.mul_le_mul_iff_right h0 htop).1 ?_
   calc a * X * eLpNorm (iteratedFDeriv ℝ 2 u) 1 volume
-      ≤ C * (X * eLpNorm u 1 volume + a * (X * eLpNorm (Δ u) 1 volume)) := hX ▸ h
+      ≤ C * (X * eLpNorm u 1 volume + a * (X * eLpNorm (Δ u) 1 volume)) := h
     _ = a * X * (C * (ENNReal.ofReal (t ^ 2) * eLpNorm u 1 volume +
           eLpNorm (Δ u) 1 volume)) := by
       rw [show X * eLpNorm u 1 volume = (a * ENNReal.ofReal (t ^ 2)) * X * eLpNorm u 1 volume by
@@ -552,8 +555,8 @@ private theorem eLpNorm_iteratedFDeriv_two_le_of_comp_inv_smul {C : ℝ≥0} {u 
 /-- **The graph-norm estimate `‖D²u‖₁ ≤ C (‖u‖₁ + ‖Δu‖₁)` fails.** Let `V` be a real inner product
 space of finite dimension at least two, with its volume measure. No constant `C` gives
 `‖D²u‖_{L¹} ≤ C (‖u‖_{L¹} + ‖Δu‖_{L¹})` for every smooth compactly supported real function `u` on
-`V`. The dilate `u (t⁻¹ • ·)` multiplies `‖D²u‖₁` and `‖Δu‖₁` by `t ^ (n - 2)` and `‖u‖₁` by
-`t ^ n`, so as `t → 0` such an estimate would give `‖D²u‖₁ ≤ C ‖Δu‖₁`, which
+`V`. The dilate `u (t⁻¹ • ·)` multiplies `‖D²u‖₁` and `‖Δu‖₁` by `|t| ^ (n - 2)` and `‖u‖₁` by
+`|t| ^ n`, so as `t → 0` such an estimate would give `‖D²u‖₁ ≤ C ‖Δu‖₁`, which
 `TauCeti.exists_contDiff_hasCompactSupport_mul_eLpNorm_laplacian_lt_eLpNorm_iteratedFDeriv_two`
 refutes. -/
 theorem not_exists_eLpNorm_iteratedFDeriv_two_le_eLpNorm_add_eLpNorm_laplacian_one
