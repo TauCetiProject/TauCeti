@@ -50,7 +50,7 @@ theorem isInternal_negativeModePiece : DirectSum.IsInternal (negativeModePiece �
       (by
         intro x y h
         have hc := congrArg (negativeModeCoeff Φ hΦ hΦs n) h
-        simpa only [negativeModeCoeff_negativeMode, ite_eq_left rfl] using hc))
+        simpa only [negativeModeCoeff_negativeMode, ite_true] using hc))
     (E := negativeModeEquiv Φ hΦ hΦs)
   intro n x
   rw [negativeModeEquiv_lof]
