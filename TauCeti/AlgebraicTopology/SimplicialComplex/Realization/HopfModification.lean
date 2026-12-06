@@ -63,14 +63,16 @@ fixed-point index of `ψ` is the sum of these interior indices,
 
 `i(ψ) = ∑_σ i_σ(ψ)`
 
-(`AbstractSimplicialComplex.globalFixedPointIndex_hopfModification`). The same holds on each
+(`AbstractSimplicialComplex.globalFixedPointIndex_hopfModification_eq_sum_hopfSimplexIndex`).
+The interior index of a set `σ` that is not a face of `K` is `0`
+(`AbstractSimplicialComplex.hopfSimplexIndex_eq_zero_of_notMem`). The same holds on each
 skeleton: `ψ` maps `|K⁽ⁿ⁾|` into itself, and the index of this restriction is the sum of the
 `i_σ(ψ)` over the faces of dimension at most `n`
-(`AbstractSimplicialComplex.globalFixedPointIndex_eq_sum_hopfSimplexIndex`), because `ψ` maps
-a neighbourhood of `|K⁽ⁿ⁾|` into `|K⁽ⁿ⁾|` and the index of a map into a subspace is that of its
-restriction (`ContinuousMap.retractFixedPointIndex_eq_of_mapsTo`). The computation of each
-`i_σ(ψ)` from the action of `g` on the oriented simplex `σ`, and the resulting Lefschetz–Hopf
-trace formula, are not treated here.
+(`AbstractSimplicialComplex.globalFixedPointIndex_eq_sum_hopfSimplexIndex_skeleton`), because
+`ψ` maps a neighbourhood of `|K⁽ⁿ⁾|` into `|K⁽ⁿ⁾|` and the index of a map into a subspace is
+that of its restriction (`ContinuousMap.retractFixedPointIndex_eq_of_mapsTo`). The computation
+of each `i_σ(ψ)` from the action of `g` on the oriented simplex `σ`, and the resulting
+Lefschetz–Hopf trace formula, are not treated here.
 
 ## Main definitions
 
@@ -96,10 +98,10 @@ trace formula, are not treated here.
   points in each open simplex form a compact set.
 * `AbstractSimplicialComplex.retractFixedPointIndex_eq_hopfSimplexIndex`: the interior index of
   `σ` is the index on any open set isolating the fixed points with support `σ`.
-* `AbstractSimplicialComplex.globalFixedPointIndex_hopfModification`: the fixed-point index of the
-  Hopf modification is the sum of its interior indices.
-* `AbstractSimplicialComplex.globalFixedPointIndex_eq_sum_hopfSimplexIndex`: the same on each
-  skeleton.
+* `AbstractSimplicialComplex.globalFixedPointIndex_hopfModification_eq_sum_hopfSimplexIndex`:
+  the fixed-point index of the Hopf modification is the sum of its interior indices.
+* `AbstractSimplicialComplex.globalFixedPointIndex_eq_sum_hopfSimplexIndex_skeleton`: the same
+  on each skeleton.
 
 ## References
 
@@ -412,14 +414,6 @@ section FixedPointIndex
 
 open ContinuousMap TopologicalSpace
 
-/-- The points of `|K|` whose coordinates at the vertices of `σ` are all positive form an open
-set. -/
-private theorem isOpen_setOf_forall_mem_pos (σ : Finset ι) :
-    IsOpen {x : Realization K | ∀ v ∈ σ, 0 < x.val v} := by
-  simp only [ofPred_forall]
-  exact isOpen_biInter_finset fun v _ ↦
-    isOpen_lt continuous_const ((continuous_apply v).comp (continuous_realization_coe K))
-
 variable (g)
 
 /-- The **neighbourhood of the open simplex of `σ`** for the Hopf modification `ψ` of `g`: the
@@ -429,9 +423,13 @@ preserves the skeleta, the fixed points of `ψ` in it are exactly its fixed poin
 simplex of `σ` (`AbstractSimplicialComplex.mem_hopfSimplexNeighborhood_iff_support_eq`). -/
 def hopfSimplexNeighborhood (σ : Finset ι) : Opens (Realization K) :=
   ⟨interior (hopfModification hε₀ hε g ⁻¹' {y | y.val.support.card ≤ σ.card}) ∩
-      {x | ∀ v ∈ σ, 0 < x.val v}, isOpen_interior.inter (isOpen_setOf_forall_mem_pos σ)⟩
+      {x | ∀ v ∈ σ, 0 < x.val v}, isOpen_interior.inter <| by
+    convert K.isOpen_biInter_openStarRealization σ using 1
+    ext
+    simp⟩
 
 /-- Membership in the neighbourhood of the open simplex of `σ`. -/
+@[simp]
 theorem mem_hopfSimplexNeighborhood {σ : Finset ι} {x : Realization K} :
     x ∈ hopfSimplexNeighborhood hε₀ hε g σ ↔
       x ∈ interior (hopfModification hε₀ hε g ⁻¹' {y | y.val.support.card ≤ σ.card}) ∧
@@ -444,13 +442,31 @@ preserves the skeleta, it is the index of `ψ` on any open set whose fixed point
 fixed points of `ψ` in the open simplex of `σ`
 (`AbstractSimplicialComplex.retractFixedPointIndex_eq_hopfSimplexIndex`), and these indices add up
 to the fixed-point index of `ψ`
-(`AbstractSimplicialComplex.globalFixedPointIndex_hopfModification`).
-It is `0` when `σ` is not a face of `K`, since then no point of `|K|` has support `σ`. -/
+(`AbstractSimplicialComplex.globalFixedPointIndex_hopfModification_eq_sum_hopfSimplexIndex`).
+It is `0` when `σ` is not a face of `K`
+(`AbstractSimplicialComplex.hopfSimplexIndex_eq_zero_of_notMem`). -/
 def hopfSimplexIndex (σ : Finset ι) : ℤ :=
   ((hopfModification hε₀ hε g).comp ⟨((↑) : hopfSimplexNeighborhood hε₀ hε g σ → Realization K),
     continuous_subtypeVal⟩).retractFixedPointIndex
 
 variable {g}
+
+/-- The fixed-point index of the Hopf modification on the open simplex of `σ` is `0` when `σ` is
+not a face of `K`: the neighbourhood of that open simplex is then empty, because the support of
+each of its points contains `σ`, and the support of the value of the Hopf modification at it has
+at most `#σ` elements. -/
+theorem hopfSimplexIndex_eq_zero_of_notMem {σ : Finset ι} (hσ : σ ∉ K) :
+    hopfSimplexIndex hε₀ hε g σ = 0 := by
+  refine retractFixedPointIndex_eq_zero_of_forall_ne _ fun x _ ↦ ?_
+  obtain ⟨hxi, hpos⟩ := (mem_hopfSimplexNeighborhood hε₀ hε g).mp x.property
+  have hsub : σ ⊆ (x : Realization K).val.support :=
+    fun v hv ↦ Finsupp.mem_support_iff.mpr (hpos v hv).ne'
+  rcases σ.eq_empty_or_nonempty with rfl | hne
+  · -- For `σ = ∅`, the value of the Hopf modification would have empty support.
+    have hcard : (hopfModification hε₀ hε g x).val.support.card ≤ 0 := interior_subset hxi
+    exact (Finset.card_pos.mpr
+      (K.isRelLowerSet_faces (support_mem K (hopfModification hε₀ hε g x))).1).not_ge hcard
+  · exact hσ ((K.isRelLowerSet_faces (support_mem K _)).2 hsub hne)
 
 /-- When `g` preserves the skeleta, a fixed point of its Hopf modification lies in the neighbourhood
 of the open simplex of `σ` exactly when its support is `σ`. -/
@@ -490,13 +506,14 @@ theorem retractFixedPointIndex_eq_hopfSimplexIndex
       ((hopfModification hε₀ hε g).comp ⟨((↑) : N → Realization K), continuous_subtypeVal⟩)
       fun x hx ↦ ⟨hU' x hx ((mem_hopfSimplexNeighborhood_iff_support_eq hε₀ hε hg hx σ).mp
         x.property), x.property⟩]
-  rfl
+  -- Both restrictions to `U ⊓ N` send a point `x` to `ψ x`.
+  exact congrArg _ (ContinuousMap.ext fun _ ↦ rfl)
 
 /-- **The fixed-point index of the Hopf modification is the sum of its interior indices.** For a
 complex on a finite vertex type and a skeleton-preserving self-map `g` of `|K|`, the fixed-point
 index of the Hopf modification `ψ` of `g` is the sum over the simplices `σ` of the indices of `ψ`
 on their open simplices. -/
-theorem globalFixedPointIndex_hopfModification [Fintype ι]
+theorem globalFixedPointIndex_hopfModification_eq_sum_hopfSimplexIndex [Fintype ι]
     (hg : ∀ x, (g x).val.support.card ≤ x.val.support.card) :
     (hopfModification hε₀ hε g).globalFixedPointIndex =
       ∑ σ : Finset ι, hopfSimplexIndex hε₀ hε g σ := by
@@ -517,7 +534,7 @@ vertex type and a skeleton-preserving self-map `g` of `|K|`, the Hopf modificati
 the `n`-skeleton, the points with at most `n + 1` nonzero coordinates, into itself. The fixed-point
 index of this restriction is the sum of the indices of `ψ` on the open simplices of dimension at
 most `n`. -/
-theorem globalFixedPointIndex_eq_sum_hopfSimplexIndex [Fintype ι]
+theorem globalFixedPointIndex_eq_sum_hopfSimplexIndex_skeleton [Fintype ι]
     (hg : ∀ x, (g x).val.support.card ≤ x.val.support.card) (n : ℕ)
     {ψ : C({x : Realization K | x.val.support.card ≤ n + 1},
       {x : Realization K | x.val.support.card ≤ n + 1})}
@@ -527,23 +544,19 @@ theorem globalFixedPointIndex_eq_sum_hopfSimplexIndex [Fintype ι]
   have := isEuclideanNeighborhoodRetract_setOf_card_support_le K n
   -- `ψ` is the restriction of the Hopf modification to the skeleton `S`, which it maps the open
   -- neighbourhood `V` of `S` into.
-  let V : Opens (Realization K) := ⟨interior (hopfModification hε₀ hε g ⁻¹'
-    {x : Realization K | x.val.support.card ≤ n + 1}), isOpen_interior⟩
-  have hSV : {x : Realization K | x.val.support.card ≤ n + 1} ⊆ V := fun x hx ↦
-    mem_interior_iff_mem_nhds.mpr <| by
-      filter_upwards [eventually_card_support_hopfModification_le hε₀ hε hg x] with y hy
-      exact hy.trans hx
+  obtain ⟨U, hUo, hSV, hVS⟩ := exists_isOpen_subset_mapsTo_hopfModification hε₀ hε hg n
+  let V : Opens (Realization K) := ⟨U, hUo⟩
   have hfixS (x : V) (hx : hopfModification hε₀ hε g x = x) :
       (x : Realization K).val.support.card ≤ n + 1 := by
-    have h := interior_subset x.property
-    rwa [mem_preimage, hx] at h
+    have h := hVS x.property
+    rwa [hx] at h
   have hmem {x : Realization K} (hx : hopfModification hε₀ hε g x = x) (σ : Finset ι) :=
     mem_hopfSimplexNeighborhood_iff_support_eq hε₀ hε hg hx σ
   rw [globalFixedPointIndex_def, retractFixedPointIndex_eq_of_mapsTo (U := V)
       (A := {x : Realization K | x.val.support.card ≤ n + 1})
       (f := (hopfModification hε₀ hε g).comp ⟨((↑) : V → Realization K), continuous_subtypeVal⟩)
-      (fun _ ↦ rfl) le_rfl (fun x _ ↦ x.property) (fun _ hx ↦ mem_preimage.mp (interior_subset hx))
-      (by ext a; simpa using hSV a.property) fun a ↦ hψ a,
+      (fun _ ↦ rfl) le_rfl (fun x _ ↦ x.property) hVS
+      (by ext a; simpa [V] using hSV a.property) fun a ↦ hψ a,
     retractFixedPointIndex_eq_sum {σ : Finset ι | σ.card ≤ n + 1}
       (W := fun σ ↦ hopfSimplexNeighborhood hε₀ hε g σ ⊓ V)
       (fun _ ↦ inf_le_right) _ ?_ (fun x hx ↦ ?_) fun x hx σ _ τ _ hσ hτ ↦
@@ -555,14 +568,15 @@ theorem globalFixedPointIndex_eq_sum_hopfSimplexIndex [Fintype ι]
       (fun x hx hfx ↦ (hmem hfx σ).mp hx.1) fun x hfx hxσ ↦ ⟨(hmem hfx σ).mpr hxσ, hSV ?_⟩
     rw [mem_ofPred_eq, hxσ]
     exact (Finset.mem_filter.mp hσ).2
-  · -- The fixed points in `V` lie in the skeleton, a closed subset of the compact space `|K|`.
-    rw [IsEmbedding.subtypeVal.isCompact_iff]
-    convert (isClosed_eq (map_continuous (hopfModification hε₀ hε g)) continuous_id).isCompact.inter
-      (isClosed_setOf_card_support_le K n).isCompact using 1
-    ext x
-    refine ⟨?_, fun ⟨hx, hxS⟩ ↦ ⟨⟨x, hSV hxS⟩, hx, rfl⟩⟩
-    rintro ⟨y, hy, rfl⟩
-    exact ⟨hy, hfixS y hy⟩
+  · -- The fixed points in `V` are those in the skeleton, a closed subset of the compact space
+    -- `|K|`.
+    have : CompactSpace (⊤ : Opens (Realization K)) :=
+      isCompact_iff_compactSpace.mp (by simpa using isCompact_univ)
+    exact isCompact_setOf_comp_inclusion_apply_eq (le_top : V ≤ ⊤)
+      ((hopfModification hε₀ hε g).comp ⟨_, continuous_subtypeVal⟩)
+      (isClosed_eq (map_continuous _) continuous_subtypeVal).isCompact
+      (isClosed_setOf_card_support_le K n) fun x hx ↦
+        ⟨fun hxV ↦ hfixS ⟨x, hxV⟩ hx, fun hxS ↦ hSV hxS⟩
   · exact ⟨_, Finset.mem_filter.mpr ⟨Finset.mem_univ _, hfixS x hx⟩, (hmem hx _).mpr rfl,
       x.property⟩
 

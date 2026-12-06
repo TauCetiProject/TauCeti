@@ -429,19 +429,19 @@ theorem retractFixedPointIndex_eq_add {V W : Opens X} (hVU : V ≤ U) (hWU : W �
       exact hVW x hx hzV
   · simp only [retractFixedPointIndex_of_not_isEuclideanNeighborhoodRetract hX, add_zero]
 
-/-- Among the fixed points of `f : U → X`, let those in an open set `V ⊆ U` be exactly those outside
-an open set `O`. If the fixed set of `f` is compact, so is the fixed set of its restriction to
+/-- Among the fixed points of `f : U → X`, let those in an open set `V ⊆ U` be exactly those in a
+closed set `C`. If the fixed set of `f` is compact, so is the fixed set of its restriction to
 `V`. -/
-private theorem isCompact_setOf_comp_inclusion_apply_eq {V : Opens X} (hVU : V ≤ U) (f : C(U, X))
-    (hc : IsCompact {x | f x = x}) {O : Set X} (hO : IsOpen O)
-    (hVO : ∀ x, f x = x → ((x : X) ∈ V ↔ (x : X) ∉ O)) :
+theorem isCompact_setOf_comp_inclusion_apply_eq {V : Opens X} (hVU : V ≤ U) (f : C(U, X))
+    (hc : IsCompact {x | f x = x}) {C : Set X} (hC : IsClosed C)
+    (hVC : ∀ x, f x = x → ((x : X) ∈ V ↔ (x : X) ∈ C)) :
     IsCompact {x | f.comp (inclusion hVU) x = x} := by
   rw [(IsEmbedding.inclusion hVU).isCompact_iff]
-  convert hc.inter_right (hO.preimage continuous_subtypeVal).isClosed_compl using 1
+  convert hc.inter_right (hC.preimage continuous_subtypeVal) using 1
   ext x
-  refine ⟨?_, fun ⟨hx, hxO⟩ ↦ ⟨⟨x, (hVO x hx).2 hxO⟩, hx, rfl⟩⟩
+  refine ⟨?_, fun ⟨hx, hxC⟩ ↦ ⟨⟨x, (hVC x hx).2 hxC⟩, hx, rfl⟩⟩
   rintro ⟨y, hy, rfl⟩
-  exact ⟨hy, (hVO _ hy).1 y.property⟩
+  exact ⟨hy, (hVC _ hy).1 y.property⟩
 
 /-- **Additivity of the fixed-point index over finitely many open sets**: if the fixed set of
 `f : U → X` is compact and covered by open subsets `W i ⊆ U`, `i ∈ s`, no fixed point lying in two
@@ -477,14 +477,16 @@ theorem retractFixedPointIndex_eq_sum {ι : Type*} (s : Finset ι) {W : ι → O
         (fun x hx ↦ (em ((x : X) ∈ W a)).imp id ((hVa x hx).2))
         (fun x hx hxa hxV ↦ (hVa x hx).1 hxV hxa),
       Finset.sum_insert ha, ih (W := fun i ↦ W i ⊓ V) hWV _
-        (isCompact_setOf_comp_inclusion_apply_eq hVU f hc (W a).isOpen fun x hx ↦ hVa x hx)
+        (isCompact_setOf_comp_inclusion_apply_eq hVU f hc (W a).isOpen.isClosed_compl
+          fun x hx ↦ hVa x hx)
         (fun x hx ↦ ?_) (fun x hx i hi j hj hxi hxj ↦ ?_)]
     · -- On `W i`, `i ∈ s`, every fixed point lies in `V`, so restricting to `W i ∩ V` does not
       -- change the index.
       refine congrArg _ (Finset.sum_congr rfl fun i hi ↦ ?_)
       rw [← (f.comp (inclusion (hWU i))).retractFixedPointIndex_comp_inclusion (hWVW i)
         fun x _ ↦ Opens.mem_inf.mpr ⟨x.property, (hmemV _).2 ⟨i, hi, x.property⟩⟩]
-      rfl
+      -- Both restrictions to `W i ⊓ V` send a point `x` to `f x`.
+      exact congrArg _ (ContinuousMap.ext fun _ ↦ rfl)
     · obtain ⟨i, hi, hxi⟩ := hfix _ hx
       rcases Finset.mem_insert.mp hi with rfl | hi
       · exact absurd hxi ((hVa _ hx).1 x.property)
