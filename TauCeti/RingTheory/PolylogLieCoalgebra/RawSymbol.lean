@@ -155,7 +155,7 @@ theorem lift_unique {f : Fˣ → M} {g : Fˣ → Fˣ → M} {φ : RawPolylogSymb
 
 /-- Every linear map out of the raw module is the lift of its values on the generators. -/
 @[simp]
-theorem lift_apply_single_double (φ : RawPolylogSymbols F →ₗ[ℚ] M) :
+theorem lift_self (φ : RawPolylogSymbols F →ₗ[ℚ] M) :
     lift (fun x ↦ φ (single x)) (fun x y ↦ φ (double x y)) = φ :=
   (lift_unique (fun _ ↦ rfl) fun _ _ ↦ rfl).symm
 

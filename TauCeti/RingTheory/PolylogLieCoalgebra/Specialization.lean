@@ -214,17 +214,12 @@ theorem specialization_def (w : Weight) :
       (Units.map leadingCoeffAtZero.toMonoidHom) :=
   (rfl)
 
-/-- The monomial `c tⁿ` has order `n` at `t = 0`. -/
-private theorem ord_C_mul_X_zpow {c : F} (hc : c ≠ 0) (n : ℤ) :
-    (Place.adicOfIrreducible (Polynomial.irreducible_X (R := F))).ord (C c * X ^ n) = n := by
-  simpa [algebraMap_eq_C] using
-    Place.ord_adicOfIrreducible_X_algebraMap_mul_X_zpow_mul_X_sub_one_zpow hc n 0
-
 /-- The `t`-adic specialization fixes the symbols of constant arguments: it is a retraction of the
 map induced by the inclusion of constants `F → F(t)`. -/
 theorem specialization_comp_map_C (w : Weight) :
     (specialization w).comp (map ((C : F →+* RatFunc F) : F →* RatFunc F)) = LinearMap.id :=
-  specializeAlong_comp_map (fun x ↦ by simpa using ord_C_mul_X_zpow x.ne_zero 0)
+  specializeAlong_comp_map
+    (fun x ↦ by simpa using Place.ord_adicOfIrreducible_X_C_mul_X_zpow x.ne_zero 0)
     fun x ↦ Units.ext (by simp)
 
 @[simp]
@@ -237,7 +232,8 @@ theorem specialization_map_C (w : Weight) (s : RawPolylogSymbols F) :
 theorem specialization_single_C_mul_X_zpow (w : Weight) {x : (RatFunc F)ˣ} {c : Fˣ} {n : ℤ}
     (hx : (x : RatFunc F) = C (c : F) * X ^ n) :
     specialization w (single x) = if n = 0 then single c else 0 := by
-  simp [specialization_def, specializeAlong_single, hx, ord_C_mul_X_zpow c.ne_zero,
+  simp [specialization_def, specializeAlong_single, hx,
+    Place.ord_adicOfIrreducible_X_C_mul_X_zpow c.ne_zero,
     units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow hx]
 
 /-- The specialization table on double symbols of monomial arguments `x = u tᵃ` and `y = v tᵇ`. -/
@@ -250,8 +246,10 @@ theorem specialization_double_C_mul_X_zpow (w : Weight) {x y : (RatFunc F)ˣ} {u
       else if a = 0 ∧ 0 < b then -single u
       else if a = b ∧ a < 0 then w.equalPoleCoeff • single (u / v)
       else 0 := by
-  simp only [specialization_def, specializeAlong_double, hx, hy, ord_C_mul_X_zpow u.ne_zero,
-    ord_C_mul_X_zpow v.ne_zero, units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow hx,
+  simp only [specialization_def, specializeAlong_double, hx, hy,
+    Place.ord_adicOfIrreducible_X_C_mul_X_zpow u.ne_zero,
+    Place.ord_adicOfIrreducible_X_C_mul_X_zpow v.ne_zero,
+    units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow hx,
     units_map_leadingCoeffAtZero_of_eq_C_mul_X_zpow hy]
 
 end RatFunc
