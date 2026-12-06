@@ -727,7 +727,10 @@ theorem contMDiff_inr :
     seamCollar_eq_inr_rightCollar c d e (p := (e.symm q.1, negDepthOfNormal q.2)) hq, rightCollar,
     Diffeomorph.apply_symm_apply, depthNeg_negDepthOfNormal]
 
-/-! ### The inclusions of `M` and `N` are smooth embeddings -/
+/-! ### The inclusion of `M` is a smooth embedding
+
+The inclusion of `N` is handled in `Gluing/Boundary/Diffeomorph.lean`, by transport along the
+swap diffeomorphism. -/
 
 /-- The charts of the collar domain `∂M × [0, 1)` in the half-space of `ℝⁿ⁺¹`: its product charts
 followed by `EuclideanHalfSpace.collarModelDiffeomorph`, which makes the depth the zeroth
