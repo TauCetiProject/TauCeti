@@ -136,21 +136,23 @@ theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_comp_add_negative
     ext ⟨s, t⟩
     simp only [hN, mem_preimage, Prod.mk_add_mk, add_zero, mem_prod, mem_Icc]
     constructor <;> rintro ⟨⟨h1, h2⟩, h3⟩ <;> exact ⟨⟨by linarith, by linarith⟩, h3⟩
-  have hρ := funext (ω.floerEnergyDensity_cylindrical_comp_add_right Hq g c)
+  have hρ : ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ Hq z.2) (fun z ↦ g (z + (c, 0))) =
+      fun z ↦ ω.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ Hq z.2) g (z + (c, 0)) :=
+    funext (ω.floerEnergyDensity_cylindrical_comp_add_right Hq g c)
   have hNm : MeasurableSet N := measurableSet_Icc.prod measurableSet_Ico
   have hNsub : N ⊆ Ici a ×ˢ Ico 0 1 := prod_mono Icc_subset_Ici_self subset_rfl
   refine ⟨fun z hz ↦ ?_, ?_, ?_⟩
   · -- At `z + (c, 0)` the plane equation of `g` is the cylindrical equation.
     have hy2 : (z + ((c, 0) : ℝ × ℝ)).1 ≤ -2 := by simp only [Prod.fst_add]; linarith [hz.2]
+    have ht : (z + ((c, 0) : ℝ × ℝ)).2 = z.2 := by simp only [Prod.snd_add, add_zero]
     have h := hfl (z + (c, 0)) (by simp only [Prod.fst_add]; linarith [hz.1])
     rw [(hdata _ hy2).2.2, ω.perturbedMFDeriv_congr_perturbation (Ks' := fun _ _ ↦ 0)
-      (Kt' := fun z ↦ Hq z.2) _ (hdata _ hy2).1 (hdata _ hy2).2.1,
-      show (z + ((c, 0) : ℝ × ℝ)).2 = z.2 by simp] at h
+      (Kt' := fun z ↦ Hq z.2) _ (hdata _ hy2).1 (hdata _ hy2).2.1, ht] at h
     exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_add_right ω rfl (by simp) h
-  · rw [show ω.floerEnergyDensity _ _ (fun z ↦ g (z + (c, 0))) = _ from hρ, ← hpre]
+  · rw [hρ, ← hpre]
     exact (hmp.integrableOn_comp_preimage (measurableEmbedding_addRight _)).2
       ((hint.mono_set hNsub).congr_fun (fun y hy ↦ (hden y hy.1.2).symm) hNm)
-  · rw [show ω.floerEnergyDensity _ _ (fun z ↦ g (z + (c, 0))) = _ from hρ, ← hpre]
+  · rw [hρ, ← hpre]
     refine (hmp.setIntegral_preimage_emb (measurableEmbedding_addRight _) _ _).trans_le ?_
     rw [setIntegral_congr_fun hNm fun y hy ↦ hden y hy.1.2]
     refine (setIntegral_mono_set hint (ae_restrict_of_forall_mem
@@ -213,8 +215,9 @@ theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_cappedComparison_
     simp only [add_assoc, Prod.mk_add_mk, add_zero, sub_add_cancel]
   have hw : (fun z ↦ u (positiveEndChart q (z + (ρ - (R + 3), 0) + (R + 3, 0)))) =
       fun z ↦ u (positiveEndChart q (z + (ρ, 0))) := funext fun z ↦ by rw [hz]
-  rw [show -1 - R - (ρ - (R + 3)) = 2 - ρ by ring, show -2 - (ρ - (R + 3)) = R + 1 - ρ by ring,
-    hw] at h
+  have hlo : -1 - R - (ρ - (R + 3)) = 2 - ρ := by ring
+  have hhi : -2 - (ρ - (R + 3)) = R + 1 - ρ := by ring
+  rw [hlo, hhi, hw] at h
   refine ⟨fun z hz' ↦ ?_, h.2⟩
   -- The structure is evaluated at the translated point, so rewrite it pointwise.
   have h1 := h.1 z hz'
