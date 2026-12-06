@@ -17,9 +17,10 @@ import TauCeti.Topology.Connected.Oscillation
 Let `Ω` be an open subset of a finite-dimensional real inner product space, and suppose that
 nearby points of `Ω` are joined in `Ω` by short paths: any two points `x, y ∈ Ω` with
 `‖x - y‖ < δ` are joined by three segments in `Ω` of total length at most `C ‖x - y‖`. A bounded
-Lipschitz domain has this property (`Set.IsLipschitzDomain.exists_segment_chain`), with
-`C = 2 K + 3` for `K` a bound on the Lipschitz constants of finitely many boundary charts and `δ`
-a Lebesgue number of the cover of `closure Ω` by those charts. If moreover `Ω` is preconnected
+Lipschitz domain has this property for some constants `C` and `δ > 0`
+(`Set.IsLipschitzDomain.exists_segment_chain`); inside a single boundary chart whose graph is
+`K`-Lipschitz the paths have length at most `(2 K + 3) ‖x - y‖`
+(`Set.IsLipschitzChart.exists_segment_chain`). If moreover `Ω` is preconnected
 and covered by `N` balls of radius `δ / 2`, then for every `u ∈ W^{1,p}(Ω)` whose weak gradient
 is essentially bounded by `M` on `Ω`, the precise representative `ū` of `u` satisfies
 
@@ -37,10 +38,9 @@ constant: for every `S ⊆ Ω` of positive measure,
 `‖u - ⨍_S u‖_{L^∞(Ω)} ≤ N C δ ‖∇u‖_{L^∞(Ω)}`
 
 (`TauCeti.W1p.eLpNorm_value_sub_setAverage_le_of_segment_chain`). The constant depends on `Ω`
-only through the chain data `C`, `δ` and the number `N` of balls, and so on the boundary charts of a
-Lipschitz domain through their Lipschitz constants and the Lebesgue number of their cover. On a
-bounded preconnected Lipschitz domain the oscillation bound holds with a constant depending only on
-`Ω` (`TauCeti.W1p.exists_dist_preciseRepresentative_le_of_isLipschitzDomain`). The inequality
+only through the chain data `C`, `δ` and the number `N` of balls. On a bounded preconnected
+Lipschitz domain the oscillation bound holds with some constant depending only on `Ω`
+(`TauCeti.W1p.exists_dist_preciseRepresentative_le_of_isLipschitzDomain`). The inequality
 itself, with a constant that is not explicit, also follows from Rellich compactness
 (`TauCeti.W1p.exists_eLpNorm_value_sub_setAverage_le_of_isCompactOperator`).
 

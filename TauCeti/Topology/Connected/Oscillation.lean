@@ -25,8 +25,8 @@ In a pseudometric space, a map that varies by at most `ε` between points of `s`
 than `δ` therefore varies by at most `n ε` on `s` whenever `s` is covered by `n` balls of radius
 `δ / 2` (`IsPreconnected.dist_le_card_mul_of_dist_lt`). This turns a local modulus of continuity
 into a global bound with an explicit constant: the number of balls in the cover times the local
-bound. On a bounded connected Lipschitz domain it gives the Poincaré–Wirtinger inequality at
-`p = ∞` with a constant read off from the boundary charts.
+bound. Applied to Sobolev functions, it gives the Poincaré–Wirtinger inequality at `p = ∞` with
+an explicit constant in terms of segment-chain data and a finite ball cover.
 -/
 
 public section
