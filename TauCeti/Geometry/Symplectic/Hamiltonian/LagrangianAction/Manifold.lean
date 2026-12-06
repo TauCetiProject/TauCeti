@@ -266,19 +266,18 @@ private theorem hasDerivAt_lagrangianAction_of_eulerLagrange_extChartAt {n : Wit
   have hF1 : ∀ t ∈ uIcc c d, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t) :=
     fun t ht ↦ (hF t ht).of_le h1n
   have hmd : ∀ t ∈ uIcc c d, MDifferentiableAt 𝓘(ℝ, ℝ) I (F 0) t := fun t ht ↦
-    ((contMDiffAt_prod_modelWithCornersSelf_iff.2 (hF1 t ht)).curry_right
-      (f := F)).mdifferentiableAt one_ne_zero
+    (hF1 t ht).mdifferentiableAt_slice_right one_ne_zero
   -- The family read in the chart is a `C²` variation of the chart curve.
   have hQ : ∀ t ∈ uIcc c d, ContDiffAt ℝ 2 (uncurry Q) (0, t) := fun t ht ↦
-    (contMDiffAt_iff_contDiffAt.mp ((contMDiffAt_extChartAt'
-      (by simpa only [ψ, extChartAt_source] using hsrc t ht)).comp (0, t) (hF t ht))).of_le hn
+    ((hF t ht).contDiffAt_extChartAt_comp (hsrc t ht)).of_le hn
   have hℓ : ∀ t ∈ uIcc c d, ContDiffAt ℝ 2 (uncurry ℓ) (t, (Q 0 t, deriv (Q 0) t)) :=
     fun t ht ↦ contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
       (hmd t ht) (hsrc t ht) (hL t ht)
   -- For `s` near `0`, the action of `F s` is the action of the chart curve `Q s`.
   have hev : (fun s ↦ lagrangianAction I L (F s) c d) =ᶠ[𝓝 0]
       fun s ↦ _root_.TauCeti.lagrangianAction ℓ (Q s) c d :=
-    (eventually_forall_mem_extChartAt_source_and_mdifferentiableAt hF1 hsrc).mono fun s hs ↦
+    (eventually_forall_mem_extChartAt_source_and_mdifferentiableAt isCompact_uIcc hF1
+      hsrc).mono fun s hs ↦
       lagrangianAction_eq_lagrangianAction_extChartAt (fun t ht ↦ (hs t ht).2) w₀
         fun t ht ↦ (hs t ht).1
   -- The Euler–Lagrange expression vanishes on the open interval, so only the endpoint terms of
@@ -584,9 +583,7 @@ private theorem eventually_continuousOn_lagrangian_curveVelocityLift {F : ℝ �
   set Q : ℝ × ℝ → E := fun z ↦ ψ (F z.1 z.2)
   set ι : ℝ × ℝ → ℝ × (E × E) := fun z ↦ (z.2, (Q z, fderiv ℝ Q z (0, 1)))
   have hsrc₀ : F 0 t₀ ∈ ψ.source := mem_extChartAt_source (I := I) _
-  have hQ₀ : ContDiffAt ℝ 2 Q (0, t₀) := contMDiffAt_iff_contDiffAt.mp
-    ((contMDiffAt_extChartAt' (by simpa only [ψ, extChartAt_source] using hsrc₀)).comp (0, t₀)
-      (hF t₀ ht₀))
+  have hQ₀ : ContDiffAt ℝ 2 Q (0, t₀) := (hF t₀ ht₀).contDiffAt_extChartAt_comp hsrc₀
   -- At a point where `F` is `C²` and lies in the chart, the density is `ℓ ∘ ι`.
   have hdens : ∀ z : ℝ × ℝ, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) z →
       F z.1 z.2 ∈ ψ.source → L z.2 (curveVelocityLift I (F z.1) z.2) = uncurry ℓ (ι z) :=
@@ -605,8 +602,7 @@ private theorem eventually_continuousOn_lagrangian_curveVelocityLift {F : ℝ �
       Prod.ext rfl (Prod.ext rfl hder.symm)
     rw [hpt]
     exact contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt w₀
-      (((contMDiffAt_prod_modelWithCornersSelf_iff.2 (hF t₀ ht₀)).curry_right
-        (f := F)).mdifferentiableAt two_ne_zero) hsrc₀ (hL t₀ ht₀)
+      ((hF t₀ ht₀).mdifferentiableAt_slice_right two_ne_zero) hsrc₀ (hL t₀ ht₀)
   have hev : ∀ᶠ z in 𝓝 ((0 : ℝ), t₀),
       ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 2 (fun z : ℝ × ℝ ↦ F z.1 z.2) z ∧ F z.1 z.2 ∈ ψ.source ∧
         ContDiffAt ℝ 2 Q z ∧ ContDiffAt ℝ 2 (uncurry ℓ) (ι z) :=
@@ -674,11 +670,7 @@ theorem isActionStationary_of_forall_eulerLagrange_extChartAt {n : WithTop ℕ�
         exact ordConnected_Ioo
       have hsub : uIcc x y ⊆ uIcc a b ∩ ball x ε :=
         subset_inter (uIcc_subset_uIcc hx hy.1) (hord.uIcc_subset (mem_ball_self hε) hy.2)
-      have hoo : uIoo x y ⊆ uIoo a b := fun t ht ↦ by
-        have hx' := hx
-        have hy' := hy.1
-        simp only [uIoo, uIcc, mem_Ioo, mem_Icc] at ht hx' hy' ⊢
-        exact ⟨(le_inf hx'.1 hy'.1).trans_lt ht.1, ht.2.trans_le (sup_le hx'.2 hy'.2)⟩
+      have hoo : uIoo x y ⊆ uIoo a b := uIoo_subset_Ioo hx hy.1
       exact ⟨hloc x y hsub hoo, hloc y x (uIcc_comm y x ▸ hsub) (uIoo_comm y x ▸ hoo)⟩
     · intro x y z hx hy hz hxy hyz
       have hev : (fun s ↦ lagrangianAction I L (F s) x z) =ᶠ[𝓝 0]

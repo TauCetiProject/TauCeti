@@ -102,11 +102,9 @@ theorem fderiv_comp_extChartAt_tangent_symm_eq_deriv_variationField [IsManifold 
     fderiv ℝ (fun u ↦ f ((extChartAt I.tangent w₀).symm (extChartAt I w₀.proj (F 0 t), u)))
         (deriv (extChartAt I w₀.proj ∘ F 0) t) (deriv (fun s ↦ extChartAt I w₀.proj (F s t)) 0) =
       deriv (fun r : ℝ ↦ f ⟨F 0 t, curveVelocity I (F 0) t + r • variationField I F t⟩) 0 := by
-  have hF' := contMDiffAt_prod_modelWithCornersSelf_iff.2 hF
-  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) I (F 0) t :=
-    (hF'.curry_right (f := F)).mdifferentiableAt one_ne_zero
+  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) I (F 0) t := hF.mdifferentiableAt_slice_right one_ne_zero
   have hmdV : MDifferentiableAt 𝓘(ℝ, ℝ) I (fun s ↦ F s t) 0 :=
-    (hF'.curry_left (f := F)).mdifferentiableAt one_ne_zero
+    hF.mdifferentiableAt_slice_left one_ne_zero
   -- The chart velocity and the chart variation are the chart images of the two tangent vectors.
   have hv : deriv (extChartAt I w₀.proj ∘ F 0) t =
       (extChartAt I.tangent w₀ ⟨F 0 t, curveVelocity I (F 0) t⟩).2 := by

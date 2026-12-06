@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Manifold.MFDeriv.Variation
 public import Mathlib.Analysis.Complex.Trigonometric
 public import Mathlib.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.ContMDiff.Prod
 import Mathlib.Analysis.Calculus.Deriv.Add
 import Mathlib.Analysis.Calculus.Deriv.Mul
@@ -48,7 +49,8 @@ displacement `φ t • e` small enough along `J`, then the variation is `C^n` on
   `TauCeti.Manifold.eventually_forall_add_smul_mem_extChartAt_target`: a curve stays in a chart
   near an interior parameter, and small displacements of it stay in the chart target.
 * `TauCeti.Manifold.eventually_forall_mem_extChartAt_source_and_mdifferentiableAt`: the nearby
-  curves of a `C¹` family starting in a chart along `[a, b]` stay in it and are differentiable.
+  curves of a `C¹` family starting in a chart along a compact set stay in it and are
+  differentiable.
 * `TauCeti.Manifold.curveVelocityLift_eq_extChartAt_tangent_symm`: the velocity of a curve of a
   `C¹` family, read in a tangent-bundle chart, from the partial derivative of the chart family.
 * `TauCeti.Manifold.curveVelocityLift_chartVariation_of_notMem_tsupport` and
@@ -101,19 +103,20 @@ theorem exists_closedBall_subset_uIoo_inter_preimage_extChartAt_source
     (hγ.preimage_mem_nhds ((isOpen_extChartAt_source (I := I) x₀).mem_nhds hsrc)))
   exact ⟨δ / 2, half_pos hδ, (closedBall_subset_ball (half_lt_self hδ)).trans hsub⟩
 
-/-- Near `s = 0`, the curves of a `C¹` family `F` which starts in the source of the extended chart
-at `x₀` along `[a, b]` stay in that source along `[a, b]`, and are differentiable there. -/
+/-- Near `s₀`, the curves of a `C¹` family `F` whose curve `F s₀` lies in the source of the
+extended chart at `x₀` along a compact set `K` stay in that source along `K`, and are
+differentiable there. -/
 theorem eventually_forall_mem_extChartAt_source_and_mdifferentiableAt [IsManifold I 1 M]
-    {F : ℝ → ℝ → M} {a b : ℝ}
-    (hF : ∀ t ∈ uIcc a b, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t))
-    (hsrc : ∀ t ∈ uIcc a b, F 0 t ∈ (extChartAt I x₀).source) :
-    ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ uIcc a b,
+    {F : ℝ → ℝ → M} {s₀ : ℝ} {K : Set ℝ} (hK : IsCompact K)
+    (hF : ∀ t ∈ K, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I 1 (fun z : ℝ × ℝ ↦ F z.1 z.2) (s₀, t))
+    (hsrc : ∀ t ∈ K, F s₀ t ∈ (extChartAt I x₀).source) :
+    ∀ᶠ s in 𝓝 s₀, ∀ t ∈ K,
       F s t ∈ (extChartAt I x₀).source ∧ MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t := by
-  have hmem : ∀ᶠ s in 𝓝 (0 : ℝ), ∀ t ∈ uIcc a b, F s t ∈ (extChartAt I x₀).source :=
-    isCompact_uIcc.eventually_forall_of_forall_eventually fun t ht ↦
+  have hmem : ∀ᶠ s in 𝓝 s₀, ∀ t ∈ K, F s t ∈ (extChartAt I x₀).source :=
+    hK.eventually_forall_of_forall_eventually fun t ht ↦
       (hF t ht).continuousAt.preimage_mem_nhds
         ((isOpen_extChartAt_source (I := I) x₀).mem_nhds (hsrc t ht))
-  filter_upwards [hmem, eventually_mdifferentiableAt_slice isCompact_uIcc hF] with s hs hs' t ht
+  filter_upwards [hmem, eventually_mdifferentiableAt_slice hK hF] with s hs hs' t ht
   exact ⟨hs t ht, hs' t ht⟩
 
 /-- **The velocity of a curve of a family, read in a chart.** At a point `(s, t)` where a family
@@ -127,11 +130,8 @@ theorem curveVelocityLift_eq_extChartAt_tangent_symm [IsManifold I 1 M] {F : ℝ
       (extChartAt I.tangent w₀).symm (extChartAt I w₀.proj (F s t),
         fderiv ℝ (fun z : ℝ × ℝ ↦ extChartAt I w₀.proj (F z.1 z.2)) (s, t) (0, 1)) := by
   have hQ : DifferentiableAt ℝ (fun z : ℝ × ℝ ↦ extChartAt I w₀.proj (F z.1 z.2)) (s, t) :=
-    (contMDiffAt_iff_contDiffAt.mp ((contMDiffAt_extChartAt'
-      (by simpa only [extChartAt_source] using hsrc)).comp (s, t) hF)).differentiableAt one_ne_zero
-  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t :=
-    ((contMDiffAt_prod_modelWithCornersSelf_iff.2 hF).curry_right (f := F)).mdifferentiableAt
-      one_ne_zero
+    (hF.contDiffAt_extChartAt_comp hsrc).differentiableAt one_ne_zero
+  have hmd : MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t := hF.mdifferentiableAt_slice_right one_ne_zero
   have hderiv : deriv (extChartAt I w₀.proj ∘ F s) t =
       fderiv ℝ (fun z : ℝ × ℝ ↦ extChartAt I w₀.proj (F z.1 z.2)) (s, t) (0, 1) :=
     (hasDerivAt_slice_right (a := s) (t := t) hQ).deriv
