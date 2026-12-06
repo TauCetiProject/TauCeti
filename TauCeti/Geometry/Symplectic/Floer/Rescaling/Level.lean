@@ -209,9 +209,9 @@ theorem exists_pos_forall_exists_rescale_of_tendsto_setIntegral_ball
   have hφt := hφ.tendsto_atTop
   -- The limit extends across its bubbling points.
   obtain ⟨w, hwv, hwC, hwhol, hintw, hwR, hwz⟩ :=
-    hω.exists_eventuallyEq_and_contMDiffOn_ball_of_finite_energy J₀
-      (fun x ↦ hJ₀ x ▸ hJt z₀ hz₀ x) he he_inj hc (fun x ↦ hJ₀ x ▸ hJc z₀ hz₀ x) hZ hvC1
-      (fun y hy ↦ hJ₀ (v y) ▸ hveq y hy) hintv
+    hω.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite J₀
+      (fun x ↦ hJ₀ x ▸ hJt z₀ hz₀ x) he he_inj hc (fun x ↦ hJ₀ x ▸ hJc z₀ hz₀ x) isOpen_ball hZ
+      hvC1 (fun y hy ↦ hJ₀ (v y) ▸ hveq y hy) hintv
   -- Every bubbling point of the rescaled maps carries at most `a`.
   have hma (z : ℝ × ℝ) (hz : z ∈ Z) : m' z ≤ a :=
     le_of_tendsto_setIntegral_ball_add_smul_of_setIntegral_ball_inter_le (μ := volume)

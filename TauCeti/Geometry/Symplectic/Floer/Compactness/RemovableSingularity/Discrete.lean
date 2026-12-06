@@ -22,9 +22,9 @@ points in `U` (`Zᶜ ∈ Filter.codiscreteWithin U`), for instance a finite set.
 of `u` is integrable on `U`, then `u` extends across the points of `Z` in `U` to a smooth map on
 `U` which is `J₀`-holomorphic on all of `U`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy`). For a
-finite set `Z` in a disc `B_R(0)`, the extension also has the area of `u` over `B_R(0)`, and over
-small discs about the points of `Z` it has the area of `u` over the punctured discs
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_ball_of_finite_energy`).
+finite set `Z ⊆ U`, the extension also has the area of `u` over `U`, and over small discs about the
+points of `Z` it has the area of `u` over the punctured discs
+(`SmoothTwoForm.IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite`).
 
 This is the form in which the removal of singularities is applied to the limits of Gromov–Floer
 compactness, which converge off the finitely many bubbling points: the limit of rescaled Floer
@@ -132,67 +132,67 @@ theorem IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy
       fun y' hy' hne ↦ hholv y' ⟨hRU y hyUZ hy', hRZ y hyUZ y' hy' hne⟩
   · exact hholv y ⟨hy, hyZ⟩
 
-/-- **Smooth removal of finitely many finite-energy punctures in a disc, with areas.** This is the
-form of `IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy` for a finite set of
-punctures in a disc, keeping track of the areas. Let `v` be `C¹` and holomorphic for a smooth
-structure `J₀`, tamed by `ω`, with integrable area density on `B_R(0) \ Z` for a finite set `Z`.
-Then `v` has the germ, off `Z`, of a map `w` which is smooth and `J₀`-holomorphic on `B_R(0)`.
-The area density of `w` is integrable on `B_R(0)`, its area there is that of `v` on `B_R(0) \ Z`,
-and for small `r > 0` its area over `B_r(z)`, `z ∈ Z`, is nonnegative and is that of `v` over the
+/-- **Smooth removal of finitely many finite-energy punctures, with areas.** This is the form of
+`IsNondegenerate.exists_eqOn_and_contMDiffOn_of_finite_energy` for a finite set of punctures,
+keeping track of the areas. Let `v` be `C¹` and holomorphic for a smooth structure `J₀`, tamed by
+`ω`, with integrable area density on `U \ Z` for an open set `U` of `ℝ × ℝ` and a finite set
+`Z ⊆ U`. Then `v` has the germ, off `Z`, of a map `w` which is smooth and `J₀`-holomorphic on `U`.
+The area density of `w` is integrable on `U`, its area there is that of `v` on `U \ Z`, and for
+small `r > 0` its area over `B_r(z)`, `z ∈ Z`, is nonnegative and is that of `v` over the
 punctured disc `B_r(z) \ {z}`. -/
-theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_ball_of_finite_energy
+theorem IsNondegenerate.exists_eventuallyEq_and_contMDiffOn_of_finite_energy_of_finite
     (hω : ω.IsNondegenerate) (J₀ : SmoothAlmostComplexStructure I M)
     (hJ₀ : ∀ x, (hω.symplecticFormAt x).Tames (J₀.almostComplexStructureAt x)) {e : M → F}
     (he : ∀ x, MDifferentiableAt I 𝓘(ℝ, F) e x) (he_inj : Injective e) {c : ℝ} (hc : 0 < c)
     (hJc : ∀ x v, c * ‖mvfderiv I e x v‖ ^ 2 ≤
       hω.symplecticFormAt x v (J₀.almostComplexStructureAt x v))
-    {R : ℝ} {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ ball (0 : ℝ × ℝ) R) {v : ℝ × ℝ → M}
-    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (ball 0 R \ ↑Z))
-    (hhol : ∀ y ∈ ball (0 : ℝ × ℝ) R \ ↑Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    {U : Set (ℝ × ℝ)} (hU : IsOpen U) {Z : Finset (ℝ × ℝ)} (hZ : ↑Z ⊆ U) {v : ℝ × ℝ → M}
+    (hv : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (U \ ↑Z))
+    (hhol : ∀ y ∈ U \ ↑Z, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (J₀.almostComplexStructureAt (v y))
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y).toLinearMap)
-    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v) (ball 0 R \ ↑Z)) :
-    ∃ w : ℝ × ℝ → M, (∀ y ∈ ball (0 : ℝ × ℝ) R \ ↑Z, w =ᶠ[𝓝 y] v) ∧
-      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w (ball 0 R) ∧
-      (∀ y ∈ ball (0 : ℝ × ℝ) R, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+    (hint : IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v) (U \ ↑Z)) :
+    ∃ w : ℝ × ℝ → M, (∀ y ∈ U \ ↑Z, w =ᶠ[𝓝 y] v) ∧
+      ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w U ∧
+      (∀ y ∈ U, IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (J₀.almostComplexStructureAt (w y))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y).toLinearMap) ∧
-      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w) (ball 0 R) ∧
-      ∫ y in ball 0 R, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y =
-        ∫ y in ball 0 R \ ↑Z, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y ∧
+      IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w) (U) ∧
+      ∫ y in U, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y =
+        ∫ y in U \ ↑Z, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y ∧
       ∀ z ∈ Z, ∀ᶠ r in 𝓝[>] (0 : ℝ),
         ∫ y in ball z r \ {z}, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y =
           ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y ∧
         0 ≤ ∫ y in ball z r, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y := by
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  have hZc : (↑Z : Set (ℝ × ℝ))ᶜ ∈ codiscreteWithin (ball (0 : ℝ × ℝ) R) :=
+  have hZc : (↑Z : Set (ℝ × ℝ))ᶜ ∈ codiscreteWithin U :=
     compl_finite_mem_codiscreteWithin Z.finite_toSet
   have hZnull : volume (↑Z : Set (ℝ × ℝ)) = 0 := Z.finite_toSet.measure_zero _
   obtain ⟨w, hwv, hwC, hwhol⟩ := hω.exists_eqOn_and_contMDiffOn_of_finite_energy J₀ hJ₀ he
-    he_inj hc hJc isOpen_ball hZc hv hhol (hint.congr_set_ae (sdiff_null_ae_eq_self hZnull).symm)
-  have hS : IsOpen (ball (0 : ℝ × ℝ) R \ ↑Z) := isOpen_ball.sdiff Z.finite_toSet.isClosed
-  have hwv' (y : ℝ × ℝ) (hy : y ∈ ball 0 R \ ↑Z) : w =ᶠ[𝓝 y] v :=
+    he_inj hc hJc hU hZc hv hhol (hint.congr_set_ae (sdiff_null_ae_eq_self hZnull).symm)
+  have hS : IsOpen (U \ ↑Z) := hU.sdiff Z.finite_toSet.isClosed
+  have hwv' (y : ℝ × ℝ) (hy : y ∈ U \ ↑Z) : w =ᶠ[𝓝 y] v :=
     (hS.eventually_mem hy).mono fun _ h ↦ hwv h
   -- Off `Z`, the area density only depends on the germ of the map.
   have hdens : EqOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w)
-      (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v) (ball 0 R \ ↑Z) := fun y hy ↦
+      (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v) (U \ ↑Z) := fun y hy ↦
     ω.floerEnergyDensity_congr_of_eventuallyEq _ _ (hwv' y hy)
-  -- Removing a null set `N` from `T ⊆ B_R(0)` with `T \ N` off `Z` changes no area.
+  -- Removing a null set `N` from `T` with `T \ N` off `Z` changes no area.
   have harea {T N : Set (ℝ × ℝ)} (hT : MeasurableSet T) (hNm : MeasurableSet N)
-      (hN : volume N = 0) (hTN : T \ N ⊆ ball 0 R \ ↑Z) :
+      (hN : volume N = 0) (hTN : T \ N ⊆ U \ ↑Z) :
       ∫ y in T, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) w y =
         ∫ y in T \ N, ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ _ ↦ 0) v y := by
     rw [← setIntegral_congr_set (sdiff_null_ae_eq_self hN)]
     exact setIntegral_congr_fun (hT.diff hNm) (hdens.mono hTN)
   refine ⟨w, hwv', hwC, hwhol, (hint.congr_fun hdens.symm hS.measurableSet).congr_set_ae
     (sdiff_null_ae_eq_self hZnull).symm,
-    harea measurableSet_ball Z.finite_toSet.measurableSet hZnull subset_rfl, fun z hz ↦ ?_⟩
-  -- A small disc about `z` lies in `B_R(0)` and meets `Z` only at `z`.
+    harea hU.measurableSet Z.finite_toSet.measurableSet hZnull subset_rfl, fun z hz ↦ ?_⟩
+  -- A small disc about `z` lies in `U` and meets `Z` only at `z`.
   obtain ⟨r₀, hr₀, hr₀s⟩ := Metric.isOpen_iff.1
-    (isOpen_ball.inter (Z.finite_toSet.sdiff (t := {z})).isClosed.isOpen_compl) z
+    (hU.inter (Z.finite_toSet.sdiff (t := {z})).isClosed.isOpen_compl) z
     ⟨hZ hz, fun h ↦ h.2 rfl⟩
   filter_upwards [Ioc_mem_nhdsGT hr₀] with r hr
-  have hsub : ball z r ⊆ ball 0 R ∩ (↑Z \ {z})ᶜ := (ball_subset_ball hr.2).trans hr₀s
+  have hsub : ball z r ⊆ U ∩ (↑Z \ {z})ᶜ := (ball_subset_ball hr.2).trans hr₀s
   refine ⟨(harea measurableSet_ball (measurableSet_singleton z) (measure_singleton z)
     fun y hy ↦ ⟨(hsub hy.1).1, fun hyZ ↦ (hsub hy.1).2 ⟨hyZ, hy.2⟩⟩).symm,
     setIntegral_nonneg measurableSet_ball fun y hy ↦ ?_⟩
