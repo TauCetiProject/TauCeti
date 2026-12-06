@@ -42,9 +42,9 @@ the first tableau modulo `H^(>p)`, with coefficients independent of the second.
   standard Murphy elements of the shapes larger than `p`.
 * `TauCeti.TypeAHeckeAlgebra.exists_mul_murphyFamily_sub_sum_mem`: left multiplication of the
   standard Murphy elements modulo `H^(>p)`, with coefficients independent of the second tableau.
-* `TauCeti.TypeAHeckeAlgebra.cast_murphyElement_mem_span_murphyFamily_sup`: modulo `H^(>p)`, the
-  Murphy element of two row-standard tableaux is a combination of the standard Murphy elements of
-  tableaux dominating them.
+* `TauCeti.TypeAHeckeAlgebra.cast_murphyElement_mem_span_dominating_murphyFamily_sup`: modulo
+  `H^(>p)`, the Murphy element of two row-standard tableaux is a combination of the standard Murphy
+  elements of tableaux dominating them.
 * `TauCeti.TypeAHeckeAlgebra.span_range_murphyFamily`: the standard Murphy elements span.
 * `TauCeti.TypeAHeckeAlgebra.linearIndependent_murphyFamily`: they are linearly independent.
 
@@ -243,8 +243,8 @@ theorem exists_mul_murphyFamily_sub_sum_mem {n : ℕ} (a : TypeAHeckeAlgebra R q
 row-standard `p`-tableaux, transported to `n` strands, is an `R`-linear combination of the standard
 Murphy elements `m_UV` of shape `p` with `U` dominating `s` and `V` dominating `t`, modulo the span
 of the standard Murphy elements of the shapes lexicographically larger than `p`. -/
-theorem cast_murphyElement_mem_span_murphyFamily_sup {n : ℕ} (p : n.Partition)
-    (s t : RowStandardTableau (ofPartition p)) :
+theorem cast_murphyElement_mem_span_dominating_murphyFamily_sup {n : ℕ}
+    (p : n.Partition) (s t : RowStandardTableau (ofPartition p)) :
     AlgEquiv.cast (R := R) (A := TypeAHeckeAlgebra R q) (card_ofPartition p)
         (murphyElement q s t) ∈
       Submodule.span R ((fun u : StandardYoungTableau (ofPartition p) ×
@@ -252,7 +252,7 @@ theorem cast_murphyElement_mem_span_murphyFamily_sup {n : ℕ} (p : n.Partition)
           {u | s ≤ u.1.toRowStandard ∧ t ≤ u.2.toRowStandard}) ⊔
         Submodule.span R (murphyFamily (R := R) q n '' {x | p < x.1}) := by
   obtain ⟨y, hy, z, hz, hyz⟩ :=
-    Submodule.mem_sup.mp (murphyElement_mem_span_standard_le_sup q s t)
+    Submodule.mem_sup.mp (murphyElement_mem_span_dominating_standard_sup q s t)
   rw [← hyz, map_add]
   refine Submodule.add_mem_sup ?_ ?_
   · -- The transport sends the standard Murphy elements of `ofPartition p` to those of shape `p`.
