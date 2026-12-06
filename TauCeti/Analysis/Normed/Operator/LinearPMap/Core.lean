@@ -61,21 +61,27 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   classical
   let S := ((A.domRestrict D).graph : Set (E × F))
   let L := 𝓝[S] ((x : E), A x)
-  haveI : NeBot L := mem_closure_iff_nhdsWithin_neBot.mp (hD (A.mem_graph x))
+  have : NeBot L := mem_closure_iff_nhdsWithin_neBot.mp (hD (A.mem_graph x))
   let M := Filter.comap (Subtype.val : S → E × F) L
-  haveI : NeBot M := comap_coe_neBot_of_le_principal nhdsWithin_le_principal
+  have : NeBot M := comap_coe_neBot_of_le_principal (show L ≤ 𝓟 S from inf_le_right)
   have hlim : Tendsto (Subtype.val : S → E × F) M (𝓝 ((x : E), A x)) :=
     tendsto_comap.mono_right nhdsWithin_le_nhds
   choose u hu₁ hu₂ using fun s : S ↦ (A.domRestrict D).mem_graph_iff.mp s.property
   let z (s : S) : A.domain := ⟨u s, (u s).property.2⟩
   let w (s : S) : B.domain := ⟨u s, hBD (u s).property.1⟩
-  have hfst : Tendsto (fun s ↦ (z s : E)) M (𝓝 (x : E)) := by
-    simpa only [hu₁] using hlim.fst_nhds
+  have hfst : Tendsto (fun s ↦ (z s : E)) M (𝓝 (x : E)) :=
+    hlim.fst_nhds.congr fun s ↦ (hu₁ s).symm
   have hsnd : Tendsto (fun s ↦ A (z s)) M (𝓝 (A x)) :=
     hlim.snd_nhds.congr fun s ↦ (hu₂ s).symm.trans (domRestrict_apply rfl)
   have hdist (s t : S) : dist (B (w s)) (B (w t)) = dist (A (z s)) (A (z t)) := by
     have h := hnorm ⟨(u s : E) - u t, D.sub_mem (u s).property.1 (u t).property.1⟩
-    simpa only [dist_eq_norm, ← B.map_sub, ← A.map_sub] using h
+    have hBsub : w s - w t =
+        ⟨(u s : E) - u t, hBD (D.sub_mem (u s).property.1 (u t).property.1)⟩ :=
+      Subtype.ext rfl
+    have hAsub : z s - z t =
+        ⟨(u s : E) - u t, hDA (D.sub_mem (u s).property.1 (u t).property.1)⟩ :=
+      Subtype.ext rfl
+    simpa only [dist_eq_norm, ← B.map_sub, ← A.map_sub, hBsub, hAsub] using h
   have hC : Cauchy (Filter.map (fun s ↦ B (w s)) M) := by
     apply cauchy_map_iff'.mpr
     apply tendsto_uniformity_iff_dist_tendsto_zero.mpr
@@ -85,7 +91,7 @@ theorem exists_mem_domain_norm_eq_of_graph_subset_closure
   have hgraph := hB.mem_of_tendsto (hfst.prodMk_nhds hy)
     (Filter.Eventually.of_forall fun s ↦ B.mem_graph (w s))
   obtain ⟨v, hv₁, hv₂⟩ := B.mem_graph_iff.mp hgraph
-  have hx : (x : E) ∈ B.domain := hv₁ ▸ v.property
+  have hx : (x : E) ∈ B.domain := mem_domain_of_mem_graph hgraph
   have hvalue : B ⟨x, hx⟩ = y := by
     have hv : v = ⟨x, hx⟩ := Subtype.ext hv₁
     exact hv ▸ hv₂
