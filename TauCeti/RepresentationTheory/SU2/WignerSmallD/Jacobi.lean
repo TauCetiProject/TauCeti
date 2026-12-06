@@ -91,34 +91,33 @@ private theorem wignerSmallD_eq_jacobiForm_of_le {d i k : ℕ} (hi : i ≤ d) (h
   push_cast
   ring
 
-/-- The Jacobi form for `i, k ≤ d` and `d ≤ i + k`: the case `k ≤ i` above, and the case
-`i ≤ k` from it by the symmetry `d_{m'm} = (-1)^{m'-m} d_{mm'}`. -/
-private theorem wignerSmallD_eq_jacobiForm_of_le_add {d i k : ℕ} (hi : i ≤ d) (hk : k ≤ d)
-    (hd : d ≤ i + k) (β : ℝ) :
-    wignerSmallD d i k β = (-1) ^ (k - i) * jacobiForm d (Int.natAbs ((i : ℤ) - k))
-      (Int.natAbs ((d : ℤ) - i - k)) (min (min i k) (min (d - i) (d - k))) β := by
-  have hb : Int.natAbs ((d : ℤ) - i - k) = i + k - d := by omega
-  rw [hb]
-  rcases le_total k i with h | h
-  · have ha : Int.natAbs ((i : ℤ) - k) = i - k := by omega
-    have hr : min (min i k) (min (d - i) (d - k)) = d - i := by omega
-    rw [wignerSmallD_eq_jacobiForm_of_le hi h hd, Nat.sub_eq_zero_of_le h, pow_zero, one_mul,
-      ha, hr]
-  · have ha : Int.natAbs ((i : ℤ) - k) = k - i := by omega
-    have hr : min (min i k) (min (d - i) (d - k)) = d - k := by omega
-    have hsign : (i + k) % 2 = (k - i) % 2 := by omega
-    rw [wignerSmallD_swap, wignerSmallD_eq_jacobiForm_of_le hk h (by omega),
-      ha, hr, add_comm k i,
-      neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (k - i), hsign]
-
 /-- The Jacobi form with the sign separated: for `i, k ≤ d`, `d^j_{m'm}(β)` is `(-1)^{max(k-i, 0)}`
-times `jacobiForm` at `a = |i - k|`, `b = |d - i - k|`, `r = min(i, k, d - i, d - k)`. The case
-`i + k ≤ d` follows from the case `d ≤ i + k` by `d_{m'm} = (-1)^{m'-m} d_{-m',-m}`. -/
+times `jacobiForm` at `a = |i - k|`, `b = |d - i - k|`, `r = min(i, k, d - i, d - k)`. For
+`d ≤ i + k` this is the case `k ≤ i` above or, when `i ≤ k`, follows from it by the symmetry
+`d_{m'm} = (-1)^{m'-m} d_{mm'}`; the case `i + k ≤ d` follows by `d_{m'm} = (-1)^{m'-m} d_{-m',-m}`.
+-/
 private theorem wignerSmallD_eq_jacobiForm {d i k : ℕ} (hi : i ≤ d) (hk : k ≤ d) (β : ℝ) :
     wignerSmallD d i k β = (-1) ^ (k - i) * jacobiForm d (Int.natAbs ((i : ℤ) - k))
       (Int.natAbs ((d : ℤ) - i - k)) (min (min i k) (min (d - i) (d - k))) β := by
+  -- The case `d ≤ i + k`, for all admissible `i` and `k`.
+  have hcase (i k : ℕ) (hi : i ≤ d) (hk : k ≤ d) (hd : d ≤ i + k) :
+      wignerSmallD d i k β = (-1) ^ (k - i) * jacobiForm d (Int.natAbs ((i : ℤ) - k))
+        (Int.natAbs ((d : ℤ) - i - k)) (min (min i k) (min (d - i) (d - k))) β := by
+    have hb : Int.natAbs ((d : ℤ) - i - k) = i + k - d := by omega
+    rw [hb]
+    rcases le_total k i with h | h
+    · have ha : Int.natAbs ((i : ℤ) - k) = i - k := by omega
+      have hr : min (min i k) (min (d - i) (d - k)) = d - i := by omega
+      rw [wignerSmallD_eq_jacobiForm_of_le hi h hd, ha, hr]
+      simp only [Nat.sub_eq_zero_of_le h, pow_zero, one_mul]
+    · have ha : Int.natAbs ((i : ℤ) - k) = k - i := by omega
+      have hr : min (min i k) (min (d - i) (d - k)) = d - k := by omega
+      have hsign : (i + k) % 2 = (k - i) % 2 := by omega
+      rw [wignerSmallD_swap, wignerSmallD_eq_jacobiForm_of_le hk h (by omega),
+        ha, hr, add_comm k i,
+        neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (k - i), hsign]
   rcases le_total d (i + k) with hd | hd
-  · exact wignerSmallD_eq_jacobiForm_of_le_add hi hk hd β
+  · exact hcase i k hi hk hd
   -- Reflection preserves the absolute parameters and degree, and changes only the sign.
   have ha : Int.natAbs (((d - i : ℕ) : ℤ) - (d - k : ℕ)) =
       Int.natAbs ((i : ℤ) - k) := by omega
@@ -127,7 +126,7 @@ private theorem wignerSmallD_eq_jacobiForm {d i k : ℕ} (hi : i ≤ d) (hk : k 
   have hr : min (min (d - i) (d - k)) (min (d - (d - i)) (d - (d - k))) =
       min (min i k) (min (d - i) (d - k)) := by omega
   have hsign : (i + k + (d - k - (d - i))) % 2 = (k - i) % 2 := by omega
-  rw [wignerSmallD_reflect d i k hi hk, wignerSmallD_eq_jacobiForm_of_le_add (Nat.sub_le d i)
+  rw [wignerSmallD_reflect d i k hi hk, hcase (d - i) (d - k) (Nat.sub_le d i)
       (Nat.sub_le d k) (by omega), ← mul_assoc, ← pow_add,
     ha, hb, hr,
     neg_one_pow_eq_pow_mod_two, neg_one_pow_eq_pow_mod_two (k - i),
@@ -161,8 +160,9 @@ theorem wignerSmallD_two_mul_self (l : ℕ) (β : ℝ) :
   have hb : Int.natAbs (((2 * l : ℕ) : ℤ) - l - l) = 0 := by omega
   have hr : min (min l l) (min (2 * l - l) (2 * l - l)) = l := by omega
   have hl : 2 * l - l = l := by omega
-  rw [wignerSmallD_eq_jacobiForm (by omega) (by omega), jacobiForm, Nat.sub_self, pow_zero,
-    one_mul, ha, hb, hr, hl, add_zero, div_self (by positivity), Real.sqrt_one]
+  rw [wignerSmallD_eq_jacobiForm (by omega) (by omega), jacobiForm, ha, hb, hr, hl]
+  simp only [Nat.sub_self, pow_zero, one_mul, add_zero]
+  rw [div_self (by positivity), Real.sqrt_one]
   simp
 
 /-- **Signed derivative form** of Wigner's small `d`-function: for integral spin `l`, every `n` and
@@ -186,9 +186,10 @@ theorem wignerSmallD_eq_ferrers (l n : ℕ) (β : ℝ) :
   have hr : min (min (l + n) l) (min (2 * l - (l + n)) (2 * l - l)) = l - n := by omega
   have hdegree : 2 * l - (l - n) = l + n := by omega
   have hsum : l - n + n = l := by omega
+  have hsign : l - (l + n) = 0 := by omega
   rw [wignerSmallD_eq_jacobiForm (by omega) (by omega), jacobiForm,
-    iterate_derivative_jacobi_zero_zero hn, eval_mul, eval_C, Nat.sub_eq_zero_of_le (by omega),
-    pow_zero, one_mul, ha, hb, hr, hdegree, hsum, hsin]
+    iterate_derivative_jacobi_zero_zero hn, ha, hb, hr, hdegree, hsum, hsin]
+  simp only [eval_mul, eval_C, hsign, pow_zero, one_mul]
   -- `√((l-n)!(l+n)!/(l!)²) = √((l-n)!/(l+n)!) (l+n)!/l!`.
   have hl : (l ! : ℝ) ≠ 0 := by positivity
   have hln : ((l + n)! : ℝ) ≠ 0 := by positivity

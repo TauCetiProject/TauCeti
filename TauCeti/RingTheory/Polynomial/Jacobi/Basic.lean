@@ -94,19 +94,22 @@ theorem jacobiCoeff_def (α β : R) (i k : ℕ) :
 /-- At natural parameters the coefficients of the Jacobi polynomial are products of binomial
 coefficients: `(b + k + 1)_i (a + i + 1)_k / (i! k!) = C(b + k + i, i) C(a + i + k, k)`. -/
 theorem jacobiCoeff_natCast (a b i k : ℕ) :
-    jacobiCoeff (a : ℝ) (b : ℝ) i k = ((b + k + i).choose i * (a + i + k).choose k : ℕ) := by
-  -- Identify the real arguments as natural casts before evaluating the rising factorials.
-  have hb : (b : ℝ) + k + 1 = ((b + k + 1 : ℕ) : ℝ) := by push_cast; ring
-  have ha : (a : ℝ) + i + 1 = ((a + i + 1 : ℕ) : ℝ) := by push_cast; ring
-  rw [jacobiCoeff_def, ← eval_eq_smeval, ← eval_eq_smeval,
-    hb, ha,
+    jacobiCoeff (a : R) (b : R) i k = ((b + k + i).choose i * (a + i + k).choose k : ℕ) := by
+  -- Identify the arguments as natural casts before evaluating the rising factorials.
+  have hb : (b : R) + k + 1 = ((b + k + 1 : ℕ) : R) := by push_cast; ring
+  have ha : (a : R) + i + 1 = ((a + i + 1 : ℕ) : R) := by push_cast; ring
+  rw [jacobiCoeff_def, ← eval_eq_smeval, ← eval_eq_smeval, hb, ha,
     ascPochhammer_nat_eq_natCast_ascFactorial, ascPochhammer_nat_eq_natCast_ascFactorial,
-    Nat.ascFactorial_eq_factorial_mul_choose, Nat.ascFactorial_eq_factorial_mul_choose,
-    Rat.smul_def]
-  have hi : (i ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 i.factorial_ne_zero
-  have hk : (k ! : ℝ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
-  push_cast
-  field_simp
+    Nat.ascFactorial_eq_factorial_mul_choose, Nat.ascFactorial_eq_factorial_mul_choose]
+  -- The factorials cancel in `ℚ`, which acts on `R` through `algebraMap`.
+  have hq : (1 : ℚ) / (i ! * k !) * ((i ! * (b + k + i).choose i : ℕ) *
+      (k ! * (a + i + k).choose k : ℕ)) = ((b + k + i).choose i * (a + i + k).choose k : ℕ) := by
+    have hi : (i ! : ℚ) ≠ 0 := Nat.cast_ne_zero.2 i.factorial_ne_zero
+    have hk : (k ! : ℚ) ≠ 0 := Nat.cast_ne_zero.2 k.factorial_ne_zero
+    push_cast
+    field_simp
+  rw [Algebra.smul_def, ← map_natCast (algebraMap ℚ R), ← map_natCast (algebraMap ℚ R),
+    ← map_natCast (algebraMap ℚ R), ← map_mul, ← map_mul, hq]
 
 /-- Exchanging the two parameters of `Polynomial.jacobiCoeff` exchanges its two indices. This is
 the coefficient form of the reflection `Polynomial.jacobi_comp_neg_X`, which exchanges `X - 1` and

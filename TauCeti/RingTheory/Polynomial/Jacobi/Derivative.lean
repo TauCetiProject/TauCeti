@@ -62,6 +62,8 @@ coefficient identity for each half.
   `(n + α + β + 1)_n ≠ 0`, every polynomial solution of degree at most `n` of the Jacobi equation
   of index `n` is a multiple of `Pₙ^{(α,β)}`; `Polynomial.eq_C_mul_jacobi_of_ode_real` is the case
   of real parameters with `-2 < α + β`.
+* `Polynomial.iterate_derivative_jacobi_zero_zero`: over a field of characteristic zero, the
+  `n`-th derivative of the Legendre polynomial `P_l` is `((l + n)! / (2ⁿ l!)) P_{l-n}^{(n,n)}`.
 
 ## References
 
@@ -117,30 +119,6 @@ theorem derivative_jacobi (α β : R) (n : ℕ) :
   have hexp : m + k + 1 - k = m + 1 := by omega
   simp only [hexp, Nat.add_sub_add_right, Nat.add_sub_cancel, smul_smul]
   rw [← derivative_jacobi_coeff]
-
-/-- The iterated derivative of the Legendre polynomial: for `n ≤ l`,
-`P_l^{(n)} = ((l + n)! / (2ⁿ l!)) P_{l-n}^{(n,n)}`. -/
-theorem iterate_derivative_jacobi_zero_zero {l n : ℕ} (hn : n ≤ l) :
-    derivative^[n] (jacobi (0 : ℝ) 0 l) =
-      C (((l + n)! : ℝ) / (2 ^ n * l !)) * jacobi (n : ℝ) n (l - n) := by
-  induction n with
-  | zero => simp [div_self (by positivity : (l ! : ℝ) ≠ 0)]
-  | succ n ih =>
-    obtain ⟨m, rfl⟩ : ∃ m, l = n + 1 + m := ⟨l - (n + 1), by omega⟩
-    -- Reindex the polynomial before and after the derivative step.
-    have hdegree : n + 1 + m - n = m + 1 := by omega
-    have hdegree' : n + 1 + m - (n + 1) = m := by omega
-    have hfactorial : n + 1 + m + (n + 1) = (n + 1 + m + n) + 1 := by omega
-    rw [Function.iterate_succ_apply', ih (by omega), derivative_C_mul,
-      hdegree, derivative_jacobi, hdegree',
-      ← Rat.cast_smul_eq_qsmul ℝ, smul_eq_C_mul, ← mul_assoc, ← mul_assoc, ← C_mul, ← C_mul]
-    congr 2
-    · rw [hfactorial, Nat.factorial_succ]
-      push_cast
-      field_simp
-      ring
-    · push_cast; ring
-    · push_cast; ring
 
 /-! ### The raising relation -/
 
@@ -330,5 +308,32 @@ theorem eq_C_mul_jacobi_of_ode_real {α β : ℝ} (hαβ : -2 < α + β) {n : �
         (C (β - α) - C (α + β + 2) * X) * derivative p + C (n * (n + α + β + 1)) * p = 0) :
     p = C (p.coeff n / (jacobi α β n).coeff n) * jacobi α β n :=
   eq_C_mul_jacobi_of_ode (ascPochhammer_smeval_ne_zero_of_neg_two_lt_add hαβ n) hp hode
+
+/-! ### Iterated derivatives of the Legendre polynomials -/
+
+/-- The iterated derivative of the Legendre polynomial: for `n ≤ l`,
+`P_l^{(n)} = ((l + n)! / (2ⁿ l!)) P_{l-n}^{(n,n)}`. -/
+theorem iterate_derivative_jacobi_zero_zero {l n : ℕ} (hn : n ≤ l) :
+    derivative^[n] (jacobi (0 : K) 0 l) =
+      C (((l + n)! : K) / (2 ^ n * l !)) * jacobi (n : K) n (l - n) := by
+  induction n with
+  | zero => simp [div_self (Nat.cast_ne_zero.2 l.factorial_ne_zero : (l ! : K) ≠ 0)]
+  | succ n ih =>
+    obtain ⟨m, rfl⟩ : ∃ m, l = n + 1 + m := ⟨l - (n + 1), by omega⟩
+    -- Reindex the polynomial before and after the derivative step.
+    have hdegree : n + 1 + m - n = m + 1 := by omega
+    have hdegree' : n + 1 + m - (n + 1) = m := by omega
+    have hfactorial : n + 1 + m + (n + 1) = (n + 1 + m + n) + 1 := by omega
+    -- The derivative step multiplies the constant by `(m + 2 n + 2) / 2`.
+    have hconst : ((n + 1 + m + n)! : K) / (2 ^ n * (n + 1 + m)!) * ((1 / 2 : ℚ) : K) *
+        (m + n + n + 2) = ((n + 1 + m + (n + 1))! : K) / (2 ^ (n + 1) * (n + 1 + m)!) := by
+      rw [hfactorial, Nat.factorial_succ]
+      push_cast
+      field_simp
+      ring
+    rw [Function.iterate_succ_apply', ih (by omega), derivative_C_mul, hdegree,
+      derivative_jacobi, hdegree', ← Rat.cast_smul_eq_qsmul K, smul_eq_C_mul, ← hconst,
+      Nat.cast_succ]
+    simp only [map_mul, mul_assoc]
 
 end Polynomial
