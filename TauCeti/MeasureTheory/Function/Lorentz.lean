@@ -562,7 +562,7 @@ lies in `L^{p, ∞}(μ)`. -/
 theorem _root_.MeasureTheory.MemLp.memLorentz_top {ε' : Type*} [TopologicalSpace ε']
     [ContinuousENorm ε'] {f : α → ε'} (hf : MemLp f p μ) (hp0 : p ≠ 0) (hptop : p ≠ ∞) :
     MemLorentz f p ∞ μ :=
-  (memLorentz_self.2 hf).mono_exponent hp0 hptop hp0 le_top
+  ((memLorentz_self hp0).2 hf).mono_exponent hp0 hptop hp0 le_top
 
 end Defs
 
