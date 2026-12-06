@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.Bounded
+public import Mathlib.RingTheory.Finiteness.Basic
 
 /-!
 # Von Neumann boundedness helpers
@@ -21,7 +22,10 @@ centred at `0`, to an arbitrary centre.
 
 Moreover, the norms of a continuous semilinear map into a seminormed space are bounded above on
 any von Neumann bounded set (`Bornology.IsVonNBounded.bddAbove_range_norm_apply`), and so is every
-continuous seminorm (`Bornology.IsVonNBounded.bddAbove_image_seminorm`).
+continuous seminorm (`Bornology.IsVonNBounded.bddAbove_image_seminorm`). Finally, an `R`-linear
+map from a finitely generated `R`-module into a seminormed `K`-vector space has von Neumann bounded
+range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for all `r : R`
+(`LinearMap.isVonNBounded_range_of_finite`).
 -/
 
 public section
@@ -83,3 +87,20 @@ protected theorem IsVonNBounded.bddAbove_image_seminorm {𝕜 E : Type*} [Nontri
   exact hx'.le
 
 end Bornology
+
+/-- An `R`-linear map from a finitely generated `R`-module into a seminormed `K`-vector space has
+von Neumann bounded range over `K` whenever `‖algebraMap R K r‖ ≤ 1` for every `r : R`. -/
+theorem LinearMap.isVonNBounded_range_of_finite {R K M E : Type*} [CommSemiring R]
+    [NontriviallyNormedField K] [Algebra R K] [AddCommMonoid M] [Module R M] [Module.Finite R M]
+    [SeminormedAddCommGroup E] [NormedSpace K E] [Module R E] [IsScalarTower R K E]
+    (hR : ∀ r : R, ‖algebraMap R K r‖ ≤ 1) (L : M →ₗ[R] E) :
+    Bornology.IsVonNBounded K (Set.range L) := by
+  rw [NormedSpace.isVonNBounded_iff, isBounded_iff_forall_norm_le]
+  obtain ⟨s, hs⟩ := Module.Finite.fg_top (R := R) (M := M)
+  refine ⟨∑ m ∈ s, ‖L m‖, ?_⟩
+  rintro _ ⟨x, rfl⟩
+  obtain ⟨c, -, hc⟩ := Submodule.mem_span_finset.mp (hs.symm ▸ Submodule.mem_top : x ∈ _)
+  rw [← hc, map_sum]
+  refine (norm_sum_le s fun m ↦ L (c m • m)).trans (Finset.sum_le_sum fun m _ ↦ ?_)
+  rw [map_smul, ← algebraMap_smul K (c m), norm_smul]
+  exact mul_le_of_le_one_left (norm_nonneg _) (hR (c m))
