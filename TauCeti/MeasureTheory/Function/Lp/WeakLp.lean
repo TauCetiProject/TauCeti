@@ -12,7 +12,9 @@ public import TauCeti.Analysis.Normed.Interpolation.Lorentz
 
 For `1 < p < ∞`, the real interpolation space `(L¹, L^∞)_{1 - 1/p, ∞}` realizes weak `Lᵖ`.
 Its elements are represented by a.e. equivalence classes of functions. Its norm dominates the
-weak Lorentz gauge and is bounded above by `p/(p - 1)` times that gauge.
+weak Lorentz gauge and is bounded above by `p/(p - 1)` times that gauge. The identification uses
+`CompatibleCouple.exists_mem_kMethod_lebesgue_one_top_iff_memLorentz`. The norm formula uses
+the interpolation formula derived from `CompatibleCouple.ofReal_kFunctional_l1Linfty`.
 
 ## Main declarations
 
@@ -23,8 +25,11 @@ weak Lorentz gauge and is bounded above by `p/(p - 1)` times that gauge.
 
 ## References
 
+* J. Bergh and J. Löfström, *Interpolation Spaces. An Introduction*, Grundlehren 223,
+  Springer, 1976, Theorems 5.2.1 and 5.3.1.
+  <https://doi.org/10.1007/978-3-642-66451-9>
 * P. van den Bosch, *The Grothendieck property of Weak Lp spaces and Marcinkiewicz spaces*,
-  TU Delft master's thesis, 2019, Definitions 3.6 and 3.28 and Lemma 3.31.
+  TU Delft master's thesis, 2019, Definitions 3.6 and 3.19 and Lemma 3.20.
   <https://resolver.tudelft.nl/uuid:fbb37593-56dd-46ce-af07-92689af74d77>
 -/
 
@@ -52,9 +57,30 @@ def toAEEqFun : WeakLp E p μ →ₗ[ℝ] α →ₘ[μ] E :=
   (L1AddLinfty.toAEEqFun ℝ).comp
     ((lebesgue ℝ E μ 1 ∞).sumSpaceEmbed.toLinearMap.comp KMethodSpace.toSumₗ)
 
+/-- The representative of a weak `Lᵖ` element comes from its image in the sum space. -/
+theorem toAEEqFun_apply (u : WeakLp E p μ) :
+    toAEEqFun u = L1AddLinfty.toAEEqFun ℝ
+      ((lebesgue ℝ E μ 1 ∞).sumSpaceEmbed (KMethodSpace.toSumₗ u)) := by
+  simp only [toAEEqFun, LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
+
+@[simp]
+theorem toAEEqFun_mk (v : (lebesgue ℝ E μ 1 ∞).SumSpace)
+    (hv : v ∈ (lebesgue ℝ E μ 1 ∞).kMethod (1 - p⁻¹) ∞) :
+    toAEEqFun (KMethodSpace.mk v hv) =
+      L1AddLinfty.toAEEqFun ℝ ((lebesgue ℝ E μ 1 ∞).sumSpaceEmbed v) := by
+  rw [toAEEqFun_apply, KMethodSpace.toSumₗ_mk]
+
 theorem toAEEqFun_injective : Function.Injective (toAEEqFun : WeakLp E p μ → α →ₘ[μ] E) :=
   L1AddLinfty.toAEEqFun_injective.comp
     ((lebesgue ℝ E μ 1 ∞).sumSpaceEmbed_injective.comp KMethodSpace.toSumₗ_injective)
+
+@[ext]
+theorem ext {u v : WeakLp E p μ} (h : toAEEqFun u = toAEEqFun v) : u = v :=
+  toAEEqFun_injective h
+
+@[simp]
+theorem toAEEqFun_inj {u v : WeakLp E p μ} : toAEEqFun u = toAEEqFun v ↔ u = v :=
+  toAEEqFun_injective.eq_iff
 
 private theorem interpolationParameter_mem_Ioo (hp : 1 < p) : 1 - p⁻¹ ∈ Ioo (0 : ℝ) 1 :=
   ⟨sub_pos.2 (inv_lt_one_of_one_lt₀ hp), sub_lt_self _ (inv_pos.2 (zero_lt_one.trans hp))⟩
@@ -69,48 +95,36 @@ theorem exists_ae_eq_iff_memLorentz (hp : 1 < p) {f : α → E} :
     (∃ u : WeakLp E p μ, ⇑(toAEEqFun u) =ᵐ[μ] f) ↔ MemLorentz f (ENNReal.ofReal p) ∞ μ := by
   rw [← exists_mem_kMethod_lebesgue_one_top_iff_memLorentz (𝕜 := ℝ)
     (interpolationParameter_mem_Ioo hp) (inverse_exponent_eq (zero_lt_one.trans hp)) le_top]
-  exact ⟨fun ⟨u, hu⟩ ↦ ⟨KMethodSpace.toSumₗ u, KMethodSpace.toSumₗ_mem u, hu⟩,
-    fun ⟨v, hv, hf⟩ ↦ ⟨KMethodSpace.mk v hv, by
-      simpa only [toAEEqFun, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
-        KMethodSpace.toSumₗ_mk] using hf⟩⟩
+  exact ⟨fun ⟨u, hu⟩ ↦
+      ⟨KMethodSpace.toSumₗ u, KMethodSpace.toSumₗ_mem u, by
+        simpa only [toAEEqFun_apply] using hu⟩,
+    fun ⟨v, hv, hf⟩ ↦ ⟨KMethodSpace.mk v hv, by simpa only [toAEEqFun_mk] using hf⟩⟩
+
+/-- The bundled norm is the extended interpolation norm of the underlying sum space element. -/
+theorem eNorm_eq_kMethodENorm (u : WeakLp E p μ) :
+    ‖u‖ₑ = (lebesgue ℝ E μ 1 ∞).kMethodENorm (1 - p⁻¹) ∞ (KMethodSpace.toSumₗ u) := by
+  rw [← ofReal_norm, KMethodSpace.norm_def,
+    ENNReal.ofReal_toReal (mem_kMethod_iff.1 (KMethodSpace.toSumₗ_mem u)).ne]
 
 /-- The interpolation norm is the Marcinkiewicz norm for the power gauge `t ^ (1 - 1/p)`. -/
 theorem eNorm_eq_iSup_lintegral (u : WeakLp E p μ) :
     ‖u‖ₑ = ⨆ t > 0, ENNReal.ofReal (t ^ (p⁻¹ - 1)) *
       ∫⁻ s in Ioc 0 t, μ.decreasingRearrangement (‖(toAEEqFun u) ·‖ₑ) s := by
-  rw [← ofReal_norm, KMethodSpace.norm_def,
-    ENNReal.ofReal_toReal (mem_kMethod_iff.1 (KMethodSpace.toSumₗ_mem u)).ne, kMethodENorm_def,
-    eLpNorm_exponent_top (aestronglyMeasurable_rpow_neg_mul_kFunctional _ _),
-    eLpNormEssSup_eq_essSup_eNorm]
-  have hcont : ContinuousOn (fun t : ℝ ↦
-      t ^ (-(1 - p⁻¹)) * (lebesgue ℝ E μ 1 ∞).kFunctional t (KMethodSpace.toSumₗ u)) (Ioi 0) :=
-    (continuousOn_id.rpow_const fun _ ht ↦ Or.inl (ne_of_gt ht)).mul
-      (continuousOn_kFunctional _)
-  rw [essSup_multHaar_eq_iSup_Ioi fun t ht ↦
-    (hcont.eNorm t ht).mono (Ici_subset_Ioi.2 ht)]
-  refine iSup_congr fun t ↦ iSup_congr fun ht ↦ ?_
-  rw [Real.eNorm_of_nonneg (mul_nonneg (Real.rpow_nonneg ht.le _) (kFunctional_nonneg ht.le)),
-    ENNReal.ofReal_mul (Real.rpow_nonneg ht.le _), neg_sub,
-    ← kFunctional_l1Linfty_sumSpaceEmbed ht.le]
-  change _ * ENNReal.ofReal ((l1Linfty ℝ E μ).kFunctional t
-    ((lebesgue ℝ E μ 1 ∞).sumSpaceEmbed (KMethodSpace.toSumₗ u))) = _
-  congr 1
-  exact
-    ofReal_kFunctional_l1Linfty (f := toAEEqFun u) Filter.EventuallyEq.rfl ht.le
+  rw [eNorm_eq_kMethodENorm, toAEEqFun_apply u]
+  simpa only [neg_sub] using kMethodENorm_lebesgue_one_top_top_eq_iSup (1 - p⁻¹)
+    (v := KMethodSpace.toSumₗ u) Filter.EventuallyEq.rfl
 
 /-- The weak Lorentz gauge is bounded above by the bundled norm. -/
 theorem eLorentzNorm_le_eNorm (hp : 1 < p) (u : WeakLp E p μ) :
     eLorentzNorm (toAEEqFun u) (ENNReal.ofReal p) ∞ μ ≤ ‖u‖ₑ := by
-  rw [← ofReal_norm, KMethodSpace.norm_def,
-    ENNReal.ofReal_toReal (mem_kMethod_iff.1 (KMethodSpace.toSumₗ_mem u)).ne]
+  rw [eNorm_eq_kMethodENorm, toAEEqFun_apply u]
   exact eLorentzNorm_le_kMethodENorm_lebesgue_one_top (interpolationParameter_mem_Ioo hp)
     (inverse_exponent_eq (zero_lt_one.trans hp)) Filter.EventuallyEq.rfl
 
 /-- The bundled norm is bounded by `p / (p - 1)` times the weak Lorentz gauge. -/
 theorem eNorm_le_mul_eLorentzNorm (hp : 1 < p) (u : WeakLp E p μ) :
     ‖u‖ₑ ≤ ENNReal.ofReal (p / (p - 1)) * eLorentzNorm (toAEEqFun u) (ENNReal.ofReal p) ∞ μ := by
-  rw [← ofReal_norm, KMethodSpace.norm_def,
-    ENNReal.ofReal_toReal (mem_kMethod_iff.1 (KMethodSpace.toSumₗ_mem u)).ne]
+  rw [eNorm_eq_kMethodENorm, toAEEqFun_apply u]
   have heq : (1 - p⁻¹)⁻¹ = p / (p - 1) := by
     field_simp [show p ≠ 0 from (zero_lt_one.trans hp).ne', (sub_pos.2 hp).ne']
   rw [← heq]
