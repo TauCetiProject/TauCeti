@@ -7,6 +7,7 @@ module
 
 public import TauCeti.InformationTheory.Coding.Binary.Golay.Basic
 public import TauCeti.InformationTheory.Coding.MinimumDistance.Operations
+public import TauCeti.InformationTheory.Coding.MinimumDistance.SpherePacking
 public import TauCeti.InformationTheory.Coding.ParityExtension
 
 /-!
@@ -15,7 +16,9 @@ public import TauCeti.InformationTheory.Coding.ParityExtension
 Deleting one coordinate from the extended binary Golay code leaves the binary Golay code with
 parameters `[23, 12, 7]`. The dimension is unchanged because the extended code has minimum
 distance eight, and the minimum distance drops by exactly one because every coordinate is met
-by an octad, whose restriction is then a codeword of weight seven.
+by an octad, whose restriction is then a codeword of weight seven. The sphere-packing equality
+`4096 · V_2(23, 3) = 2^23` makes every punctured binary Golay code perfect of radius three
+(`TauCeti.BinaryGolay.isPerfect_punctureAt_code`), unlike the extended length-24 code.
 
 All weights of the extended code are even, so restoring the parity coordinate recovers it: the
 parity extension of a punctured Golay code is the extended Golay code with its coordinates
@@ -76,5 +79,25 @@ theorem isPermutationEquivalent_parityExtension_punctureAt_code :
     IsPermutationEquivalent (parityExtension (punctureAt code i)) code :=
   parityExtension_punctureAt_code i ▸ isPermutationEquivalent_reindex code
     (Equiv.optionSubtypeNe i)
+
+/-- Every punctured binary Golay code of length twenty-three is perfect of radius three. -/
+@[simp]
+theorem isPerfect_punctureAt_code :
+    Set.IsPerfect (punctureAt code i : Set (({i}ᶜ : Set (Fin 24)) → ZMod 2)) 3 := by
+  rw [← natCard_mul_hammingBallVolume_eq_iff_of_lt_hammingMinDist (by simp)]
+  simp only [SetLike.coe_sort_coe, natCard_punctureAt_code, Fintype.card_compl_set,
+    Fintype.card_fin, Fintype.card_unique, Nat.card_zmod, Nat.hammingBallVolume_def]
+  decide
+
+/-! ### Checks -/
+
+/-- The extended binary Golay code of length `24` is not perfect of radius `3`:
+`4096 · V_2(24, 3) = 4096 · 2325 < 2^24`. -/
+example : ¬ Set.IsPerfect (code : Set (Fin 24 → ZMod 2)) 3 := by
+  intro h
+  have heq := h.natCard_mul_hammingBallVolume_eq
+  rw [SetLike.coe_sort_coe, natCard_code, Fintype.card_fin, Nat.card_zmod] at heq
+  simp only [Nat.hammingBallVolume_def] at heq
+  exact absurd heq (by decide)
 
 end TauCeti.BinaryGolay
