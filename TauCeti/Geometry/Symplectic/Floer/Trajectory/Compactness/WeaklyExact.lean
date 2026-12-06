@@ -20,35 +20,30 @@ tamed by `ω`, both of period one in time. A Floer cylinder is a map `u : ℝ ×
 in `t` solving `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0`.
 
 In general a sequence of Floer cylinders of bounded energy converges, along a subsequence, off a
-finite set of bubbling points at which energy concentrates, and every bubbling point carries a
-nonconstant pseudoholomorphic plane of finite area, the bubble (in the namespace
+finite set of bubbling points, and every bubbling point carries a pseudoholomorphic plane, the
+bubble, holomorphic for the structure frozen there, of area at least a positive quantum and at most
+the finite mass lost there. This holds more generally for Floer data `K = K_s ds + K_t dt` and
+structures `J(s, t)` of period one in `t` that depend on `s` but are independent of it for `s ≤ a`
+and for `s ≥ b`, as for the continuation cylinders between two Hamiltonians (in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`exists_pos_forall_exists_rescale_subseq_off_finset_translates_cylindrical`). In a weakly exact
-manifold such planes are constant
-(`TauCeti.SmoothTwoForm.IsNondegenerate.exists_forall_eq_of_isWeaklyExact`), so no sphere bubbles
-off. This file draws the two consequences, in the namespace
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_translates_of_ends`). In a
+weakly exact manifold such a plane has area zero, below the quantum
+(`TauCeti.SmoothTwoForm.IsNondegenerate.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact`), so
+no sphere bubbles off. This file draws three consequences, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 * **No energy concentration**
   (`not_forall_eventually_le_setIntegral_ball_of_isWeaklyExact`). Along Floer cylinders of energy
   at most `E₀`, energy `δ > 0` does not concentrate at any point: it is not the case that every
   disc about the point eventually carries energy at least `δ`.
-* **Compactness without bubbling**
-  (`exists_tendstoLocallyUniformly_comp_subseq_cylindrical_of_isWeaklyExact`). A sequence of Floer
-  cylinders of energy at most `E₀` has a subsequence whose energy densities are bounded on compact
-  sets and which converges in `C¹` on compact sets, on the whole cylinder, to a `C¹` Floer cylinder
-  `v` of energy at most `E₀`.
-
-The second statement holds more generally for Floer data `K = K_s ds + K_t dt` and structures
-`J(s, t)` of period one in `t` that depend on `s` but are independent of it for `s ≤ a` and for
-`s ≥ b` (`exists_tendstoLocallyUniformly_comp_subseq_of_ends_of_isWeaklyExact`), as for the
-continuation cylinders between two Hamiltonians: every bubbling point of such a sequence carries a
-plane, holomorphic for the structure frozen there, of area at least a positive quantum and at most
-the finite mass lost there (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`exists_pos_forall_exists_rescale_lintegral_eval₂_le_subseq_off_finset_translates_of_ends`), and in
-a weakly exact manifold such a plane has area zero
-(`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact`). The statement
-for Floer cylinders is its case `a = b = 0`.
+* **Compactness without bubbling for Floer data independent of `s` near the ends**
+  (`exists_tendstoLocallyUniformly_comp_subseq_of_ends_of_isWeaklyExact`). A sequence of solutions
+  of energy at most `E₀` has a subsequence whose energy densities are bounded on compact sets and
+  which converges in `C¹` on compact sets, on the whole cylinder, to a `C¹` solution `v` of energy
+  at most `E₀`.
+* **Compactness of Floer cylinders**
+  (`exists_tendstoLocallyUniformly_comp_subseq_cylindrical_of_isWeaklyExact`). The same holds for
+  Floer cylinders, the case `a = b = 0` of the previous statement.
 
 The energy may still escape along the ends `s → ±∞`, where the sequence breaks at periodic
 orbits; the breaking of Floer cylinders on a manifold is not treated here.
@@ -139,10 +134,8 @@ theorem exists_tendstoLocallyUniformly_comp_subseq_of_ends_of_isWeaklyExact
   -- the mass lost at `z`, but a bubble of finite area has area zero in a weakly exact manifold.
   have hZ : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
     obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
-    rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hW (hJt z) (hJs z) (hw.of_le (by simp))
-      hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne, nonpos_iff_eq_zero,
-      ENNReal.ofReal_eq_zero] at hκw
-    exact (hκ z).not_ge hκw
+    exact (hκ z).not_ge (hω.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact hW (hJt z)
+      (hJs z) (hw.of_le (by simp)) hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne hκw)
   subst hZ
   have hG : {y : ℝ × ℝ | (y.1, Int.fract y.2) ∉ (∅ : Finset (ℝ × ℝ))} = univ := by simp
   rw [hG] at hbd hv hconv hpt hvfl
@@ -233,9 +226,8 @@ theorem not_forall_eventually_le_setIntegral_ball_of_isWeaklyExact (hω : ω.IsN
     setLIntegral_ball_floerEnergyDensity_le hω hHper hJt (hper _) (hfl _) (hint _) (hE _)
       z₀))).trans_lt ENNReal.ofReal_lt_top
   -- In a weakly exact manifold the bubble has area zero, below the quantum `κ z₀`.
-  rw [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hW (hJt z₀.2) (hJ₀ z₀.2) (hw.of_le (by simp))
-    hwhol hAfin.ne, nonpos_iff_eq_zero, ENNReal.ofReal_eq_zero] at hκw
-  exact (hκ z₀).not_ge hκw
+  exact (hκ z₀).not_ge (hω.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact hW (hJt z₀.2)
+    (hJ₀ z₀.2) (hw.of_le (by simp)) hwhol hAfin.ne hκw)
 
 /-- **Compactness of Floer cylinders in a closed weakly exact manifold.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M` that is weakly exact, its integral over every

@@ -28,9 +28,11 @@ Such planes are the bubbles of Gromov–Floer compactness: where the derivatives
 Floer solutions blow up, rescaling produces a nonconstant plane of this kind, holomorphic for the
 structure frozen at the bubbling point, whose area is finite and at least a positive quantum. In the
 form in which the compactness theorems produce them, such a plane has area zero
-(`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact`). So in a closed
-weakly exact manifold no bubbling occurs, which is the input of compactness up to breaking there,
-for Floer cylinders, pairs of pants and PSS planes.
+(`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact`), so it cannot
+have area at least a positive quantum
+(`TauCeti.SmoothTwoForm.IsNondegenerate.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact`). So
+in a closed weakly exact manifold no bubbling occurs, which is the input of compactness up to
+breaking there, for Floer cylinders, pairs of pants and PSS planes.
 
 The plane extends across the point at infinity
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`),
@@ -209,5 +211,29 @@ theorem IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact (hω : ω.IsN
     rw [mfderiv_const]
     exact zero_apply v
   simp only [hd, SmoothBundleForm.eval₂_self, ENNReal.ofReal_zero, lintegral_zero]
+
+/-- **No bubble in a closed weakly exact manifold carries a positive quantum.** Let `ω` be a
+nondegenerate two-form on a closed manifold `M` that is weakly exact, and let `J` be structures on
+the tangent spaces of `M`, tamed by `ω`, which are those of a smooth almost complex structure. If a
+`C¹` map `u : ℝ × ℝ → M` solving the Cauchy–Riemann equation `∂ₜu = J(u) ∂ₛu` has finite area
+`∫⁻ ω(∂ₛu, ∂ₜu)` at least `κ`, then `κ ≤ 0`. This is the form in which the compactness theorems
+rule out bubbling points, whose bubbles have area at least a positive quantum. -/
+theorem IsNondegenerate.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact
+    (hω : ω.IsNondegenerate) (hW : IsWeaklyExact ω.val)
+    {J : (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJt : ∀ x, (hω.symplecticFormAt x).Tames (J x))
+    (hJ₀ : ∃ J₀ : SmoothAlmostComplexStructure I M, ∀ x v, J x v = J₀ x v)
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (hCR : ∀ y, mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag =
+      J (u y) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineReal))
+    (hfin : ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (u y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag)) ≠ ⊤) {κ : ℝ}
+    (hκ : ENNReal.ofReal κ ≤ ∫⁻ y, ENNReal.ofReal (SmoothBundleForm.eval₂ ω (u y)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u y stdComplexLineImag))) :
+    κ ≤ 0 := by
+  rwa [hω.lintegral_eval₂_eq_zero_of_isWeaklyExact hW hJt hJ₀ hu hCR hfin, nonpos_iff_eq_zero,
+    ENNReal.ofReal_eq_zero] at hκ
 
 end TauCeti.SmoothTwoForm
