@@ -370,6 +370,7 @@ theorem IsRimHook.exists_isCorner_of_card_succ (h : IsRimHook μ ν) (hcard : ν
       (by rw [hab]; simp only [Finset.mem_Icc, not_and, not_le]; omega)
 
 /-- A rim hook with one cell meets one row, so its height is `0`. -/
+@[simp]
 theorem IsCorner.rimHookHeight_erase (hc : IsCorner μ c) : μ.rimHookHeight (erase μ c) = 0 := by
   have hlt := hc.isRimHook_erase.card_add_rimHookHeight_lt
   have hcard := hc.card_erase
