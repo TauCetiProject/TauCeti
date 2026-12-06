@@ -19,9 +19,7 @@ import Mathlib.Data.Nat.Factorization.Basic
 The exact number of multiples of `d` in `(a, b]` is `b / d - a / d`, which lies between
 `(b - a) / d` and `(b - a) / d + 1` (`Nat.sub_div_le_div_sub_div`,
 `Nat.div_sub_div_le_sub_div_add_one`), and the same bounds hold for multiples of `d` in `[a, b)`
-(`Nat.sub_div_le_Ico_filter_dvd_card`, `Nat.Ico_filter_dvd_card_le_sub_div_add_one`). When
-`n < (n / L) ^ 2`, `L < n / L` (`Nat.lt_div_of_lt_div_sq`) and `n < (L + 1) * (n / L)`
-(`Nat.lt_add_one_mul_div_of_lt_div`).
+(`Nat.sub_div_le_Ico_filter_dvd_card`, `Nat.Ico_filter_dvd_card_le_sub_div_add_one`).
 This supplies the exact local counts for interval sieves. Complementing Mathlib's
 `Nat.Ioc_filter_dvd_card_eq_div`, the non-multiples of `d` in `(0, n]` combine with `n / d` to
 give `n`, and those in `[1, n)` combine with `(n - 1) / d` to give `n - 1`. A sum over the
@@ -127,20 +125,6 @@ theorem Ico_filter_dvd_card_le_sub_div_add_one (a b d : ℕ) :
       exact Nat.add_le_add_right (Nat.div_le_div_right (Nat.le_succ b)) 1
   · rw [Ico_succ_filter_dvd_card]
     simpa only [Nat.sub_sub, Nat.add_comm 1 a] using div_sub_div_le_sub_div_add_one (b - 1) a d
-
-/-- If `n < (n / L) ^ 2`, then `L < n / L`. -/
-theorem lt_div_of_lt_div_sq {n L : ℕ} (h : n < (n / L) ^ 2) : L < n / L := by
-  have hq : 0 < n / L := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at h
-  exact (Nat.mul_lt_mul_right hq).1 ((Nat.mul_div_le n L).trans_lt (by simpa [pow_two] using h))
-
-/-- If `L < n / L`, then `n < (L + 1) * (n / L)`. -/
-theorem lt_add_one_mul_div_of_lt_div {n L : ℕ} (h : L < n / L) : n < (L + 1) * (n / L) := by
-  have hL : 0 < L := Nat.pos_of_ne_zero fun h0 ↦ by simp [h0] at h
-  calc
-    n = L * (n / L) + n % L := (Nat.div_add_mod n L).symm
-    _ < L * (n / L) + L := Nat.add_lt_add_left (Nat.mod_lt n hL) _
-    _ < L * (n / L) + n / L := Nat.add_lt_add_left h _
-    _ = (L + 1) * (n / L) := by rw [Nat.succ_mul]
 
 /-- Among the naturals in `(0, n]`, those not divisible by `d` together with the `n / d`
 multiples of `d` account for all `n` elements. -/

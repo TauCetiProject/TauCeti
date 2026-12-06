@@ -30,8 +30,7 @@ injective on finitely supported exponent tuples. Multiplying `m ≠ 0` by a prim
 does not divide `m` (`Nat.Prime.factorization_pow_mul_of_not_dvd`), and `a * p` has `p`-exponent
 one more than `a` (`Nat.Prime.factorization_mul_self_apply`). A product `∏ p ∈ s, p ^ e p` over a
 finite set of primes has exponent `e q` at `q ∈ s` and `0` elsewhere
-(`Nat.factorization_prod_pow_apply`), and the product of a multiset of primes has `p`-exponent
-equal to the multiplicity of `p` (`Nat.factorization_multiset_prod_apply_of_forall_prime`).
+(`Nat.factorization_prod_pow_apply`).
 Summing `m.factorization p` over a finite set of positive naturals below `p ^ k` (in particular, an
 interval `[a, b)` with `0 < a` and `b ≤ p ^ k`) counts the multiples of `p ^ i` for `1 ≤ i < k`
 (`Nat.sum_factorization_eq_sum_card_filter_pow_dvd`,
@@ -179,16 +178,6 @@ theorem factorization_prod_pow_apply {s : Finset ℕ} (hs : ∀ p ∈ s, p.Prime
   rw [factorization_prod fun p hp ↦ pow_ne_zero _ (hs p hp).ne_zero, Finset.sum_apply',
     Finset.sum_congr rfl fun p hp ↦ by rw [(hs p hp).factorization_pow, Finsupp.single_apply],
     Finset.sum_ite_eq']
-
-/-- A product of a multiset of primes has `p`-exponent equal to the multiplicity of `p` in the
-multiset. -/
-theorem factorization_multiset_prod_apply_of_forall_prime {S : Multiset ℕ} (hS : ∀ q ∈ S, q.Prime)
-    (p : ℕ) : S.prod.factorization p = S.count p := by
-  rw [Finset.prod_multiset_count, factorization_prod_pow_apply
-    fun q hq ↦ hS q (Multiset.mem_toFinset.1 hq)]
-  split_ifs with hp
-  · rfl
-  · exact (Multiset.count_eq_zero.2 (mt Multiset.mem_toFinset.2 hp)).symm
 
 /-- For a finite set `s` of positive naturals below `p ^ k` with `p` prime, the sum of
 `m.factorization p` over `s` equals the sum over `1 ≤ i < k` of the number of multiples of `p ^ i`
