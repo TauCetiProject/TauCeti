@@ -180,39 +180,6 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_heckeStar_integralGL_padic
   exact hf.heckeOp_adjoint GeneralLinearGroup.inverseTranspose
     (HeckeRing.GLn.exists_inverseTranspose_inv_mem_doubleCoset_padic p) B hv hv' hB
 
-/-- **Adjointness of convolution operators at a compact open level.** Let `U` be a
-compact open subgroup of a Hausdorff topological group `G`, `π` a smooth
-representation of `G` over `ℂ`, `B` a `π`-invariant sesquilinear form on its
-space, conjugate-linear in the first variable, and `f` a Hecke function at the
-level of the subgroup underlying `U`. Suppose an automorphism `τ` of `G` sends
-every `g⁻¹` into the double coset of `g` at that level. For a `ℂ`-valued Haar
-measure `μ` with `μ(U) = 1` and `U`-fixed vectors `v, v'`, the integrated action
-of the test function of the dual function `g ↦ conj (f g⁻¹)` is the adjoint of
-the integrated action of the test function of `f`:
-`B (π(f) v) v' = B v (π(f*) v')`. -/
-theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_integratedAction_of_doubleCoset
-    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [T2Space G]
-    [ContinuousConstSMul G G] (U : OpenSubgroup G) (hU : IsCompact (U : Set G))
-    (μ : TauCeti.HaarMeasureWithValues ℂ G) (hμ : μ (U.toCompactOpens hU) = 1)
-    (τ : G ≃* G)
-    (hτg : ∀ g : G, ∃ a ∈ (U : Subgroup G), ∃ b ∈ (U : Subgroup G), τ g⁻¹ = a * g * b)
-    {V : Type*} [AddCommMonoid V] [Module ℂ V]
-    {f : G → ℂ} (hf : ((U : Subgroup G)).IsHeckeFunction f)
-    {π : Representation ℂ G V} [π.IsSmooth]
-    (B : V →ₛₗ[starRingEnd ℂ] V →ₗ[ℂ] ℂ) {v v' : V}
-    (hv : ∀ u ∈ U, π u v = v) (hv' : ∀ u ∈ U, π u v' = v')
-    (hB : ∀ (g : G) (x y : V), B (π g x) (π g y) = B x y) :
-    B (μ.integratedAction π
-        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported U hU ⟨f, hf⟩) v) v' =
-      B v (μ.integratedAction π
-        (Subgroup.HeckeFunctionAlgebra.toCompactlySupported U hU
-          ⟨fun g ↦ (starRingEnd ℂ) (f g⁻¹), hf.dual (starRingEnd ℂ) τ hτg⟩) v') := by
-  rw [Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
-      U hU μ hμ π ⟨f, hf⟩ hv,
-    Subgroup.HeckeFunctionAlgebra.integratedAction_toCompactlySupported_of_volume_one
-      U hU μ hμ π ⟨fun g ↦ (starRingEnd ℂ) (f g⁻¹), hf.dual (starRingEnd ℂ) τ hτg⟩ hv']
-  exact hf.heckeOp_adjoint τ hτg B hv hv' hB
-
 /-- **Adjointness of convolution operators over `ℚ_[p]`.** Let `π` be a smooth
 representation of `GL n ℚ_[p]` over `ℂ`, `B` a `π`-invariant sesquilinear form on
 its space, conjugate-linear in the first variable, `f` a Hecke function for
@@ -222,7 +189,7 @@ integrated action of the test function of the adjoint function
 `f* g = conj (f g⁻¹)` is the adjoint of the integrated action of the test function
 of `f`:
 `B (π(f) v) v' = B v (π(f*) v')`. -/
-theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_integratedAction_padic
+theorem Subgroup.IsHeckeFunction.integratedAction_adjoint_padic
     {n : Type u} [Fintype n] [DecidableEq n] (p : ℕ) [Fact p.Prime]
     {W : Type*} [AddCommMonoid W] [Module ℂ W]
     {f : GL n ℚ_[p] → ℂ} (hf : (integralGL ℤ_[p] ℚ_[p] n).IsHeckeFunction f)
@@ -281,16 +248,16 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_integratedAction_padic
     simp only [Subgroup.HeckeFunctionAlgebra.coe_mk,
       HeckeRing.GLn.heckeStar_apply, starRingEnd_apply]
   rw [hfId, hstar]
-  exact hfU.heckeOp_adjoint_integratedAction_of_doubleCoset
+  exact hfU.integratedAction_adjoint_of_doubleCoset
     (padicOpenSubgroup (n := n) p) (isCompact_padicOpenSubgroup p) μ hμ
     GeneralLinearGroup.inverseTranspose hτg B hvU hvU' hB
 
 /-- **Adjointness of convolution operators over `ℚ_[p]`, normalised measure.** The
 adjoint formula of
-`Subgroup.IsHeckeFunction.heckeOp_adjoint_integratedAction_padic` for the
+`Subgroup.IsHeckeFunction.integratedAction_adjoint_padic` for the
 `ℂ`-valued Haar measure normalised to give `GL n ℤ_[p]` volume `1`, so that no
 volume hypothesis is needed. -/
-theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_integratedAction_padic_normalized
+theorem Subgroup.IsHeckeFunction.integratedAction_adjoint_padic_normalized
     {n : Type u} [Fintype n] [DecidableEq n] (p : ℕ) [Fact p.Prime]
     {W : Type*} [AddCommMonoid W] [Module ℂ W]
     {f : GL n ℚ_[p] → ℂ} (hf : (integralGL ℤ_[p] ℚ_[p] n).IsHeckeFunction f)
@@ -310,7 +277,7 @@ theorem Subgroup.IsHeckeFunction.heckeOp_adjoint_integratedAction_padic_normaliz
         (Subgroup.HeckeFunctionAlgebra.toCompactlySupported (padicOpenSubgroup (n := n) p)
           (isCompact_padicOpenSubgroup p)
           (padicHeckeFunction p (hf.heckeStar_integralGL_padic p))) v') :=
-  hf.heckeOp_adjoint_integratedAction_padic p _
+  hf.integratedAction_adjoint_padic p _
     (TauCeti.HaarMeasureWithValues.normalized_apply_self _ _) B hv hv' hB
 
 end
