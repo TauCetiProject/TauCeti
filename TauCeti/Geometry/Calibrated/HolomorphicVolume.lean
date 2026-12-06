@@ -223,6 +223,35 @@ theorem norm_apply_eq_one (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω) (x : 
     (huJ : ∀ i j, g.inner x (J x (u i)) (u j) = 0) : ‖Ω x u‖ = 1 :=
   hΩ.2.2.2 x u hu huJ
 
+/-- With `g` installed as the bundle metric, the pointwise structure `J_x` preserves the inner
+product of `T_x M` when `J` preserves `g`. -/
+private theorem inner_almostComplexStructureAt_almostComplexStructureAt
+    (hJ : ∀ x (u w : TangentSpace I x), g.inner x (J x u) (J x w) = g.inner x u w) (x : M)
+    (u w : TangentSpace I x) :
+    letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+    inner ℝ (J.almostComplexStructureAt x u) (J.almostComplexStructureAt x w) = inner ℝ u w := by
+  simpa only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
+    ContMDiffRiemannianMetric.inner_riemannianBundle g] using hJ x u w
+
+/-- With `g` installed as the bundle metric, a frame is `J_x`-isotropic for the bundle inner
+product exactly when `g_x(J vᵢ, vⱼ) = 0` for all `i` and `j`. -/
+private theorem forall_inner_almostComplexStructureAt_eq_zero_iff (x : M)
+    (v : Fin n → TangentSpace I x) :
+    letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
+    (∀ i j, inner ℝ (J.almostComplexStructureAt x (v i)) (v j) = 0) ↔
+      ∀ i j, g.inner x (J x (v i)) (v j) = 0 := by
+  simp only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
+    ContMDiffRiemannianMetric.inner_riemannianBundle g]
+
+/-- A normalized holomorphic volume form is complex-linear in each argument for the pointwise
+structure `J_x`. -/
+private theorem apply_update_almostComplexStructureAt
+    (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω) (x : M) (v : Fin n → TangentSpace I x)
+    (i : Fin n) :
+    Ω x (Function.update v i (J.almostComplexStructureAt x (v i))) = Complex.I • Ω x v := by
+  simpa only [SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using
+    hΩ.apply_update_eq_I_smul x v i
+
 /-- **A normalized holomorphic volume form has comass at most one.** With `g` installed as the
 Riemannian bundle metric and `J` preserving it, `‖Ω_x‖ ≤ 1` at every point: by complex
 linearity the comass is tested on unitary frames, where `Ω` has modulus one. -/
@@ -231,48 +260,32 @@ theorem opNorm_le_one (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω)
     letI : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
     ‖Ω x‖ ≤ 1 := by
   let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
-  let Jx := J.almostComplexStructureAt x
-  have hJx (u w : TangentSpace I x) : inner ℝ (Jx u) (Jx w) = inner ℝ u w := by
-    simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
-      ContMDiffRiemannianMetric.inner_riemannianBundle g] using hJ x u w
-  have hΩx (v : Fin n → TangentSpace I x) (i : Fin n) :
-      Ω x (Function.update v i (Jx (v i))) = Complex.I • Ω x v := by
-    simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using
-      hΩ.apply_update_eq_I_smul x v i
-  refine (ContinuousAlternatingMap.opNorm_le_iff_le_unitary (J := Jx) hJx hΩx
-    zero_le_one).2 fun u hu huJ ↦ ?_
-  refine (hΩ.norm_apply_eq_one x u (fun i j ↦ ?_) fun i j ↦ ?_).le
-  · rw [← ContMDiffRiemannianMetric.inner_riemannianBundle g]
-    exact orthonormal_iff_ite.1 hu i j
-  · simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
-      ContMDiffRiemannianMetric.inner_riemannianBundle g] using huJ i j
+  refine (ContinuousAlternatingMap.opNorm_le_iff_le_unitary
+    (inner_almostComplexStructureAt_almostComplexStructureAt hJ x)
+    (hΩ.apply_update_almostComplexStructureAt x) zero_le_one).2 fun u hu huJ ↦ ?_
+  refine (hΩ.norm_apply_eq_one x u (fun i j ↦ ?_)
+    ((forall_inner_almostComplexStructureAt_eq_zero_iff x u).1 huJ)).le
+  rw [← ContMDiffRiemannianMetric.inner_riemannianBundle g]
+  exact orthonormal_iff_ite.1 hu i j
 
 /-- On a `g_x`-orthonormal frame `v`, a normalized holomorphic volume form has modulus one exactly
-when `v` is unitary, `g_x(J vᵢ, vⱼ) = 0` for all `i` and `j`; on the other orthonormal frames its
-modulus is less than one. -/
+when `v` is unitary, `g_x(J vᵢ, vⱼ) = 0` for all `i` and `j`. Together with `opNorm_le_one`, its
+modulus is therefore less than one on the other orthonormal frames. -/
 theorem norm_apply_eq_one_iff (hΩ : IsNormalizedHolomorphicVolumeForm g J Ω)
     (hJ : ∀ x (u w : TangentSpace I x), g.inner x (J x u) (J x w) = g.inner x u w) (x : M)
     {v : Fin n → TangentSpace I x} (hv : ∀ i j, g.inner x (v i) (v j) = if i = j then 1 else 0) :
     ‖Ω x v‖ = 1 ↔ ∀ i j, g.inner x (J x (v i)) (v j) = 0 := by
   let : RiemannianBundle (fun y : M ↦ TangentSpace I y) := ⟨g.toRiemannianMetric⟩
-  let Jx := J.almostComplexStructureAt x
-  have hJx (u w : TangentSpace I x) : inner ℝ (Jx u) (Jx w) = inner ℝ u w := by
-    simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
-      ContMDiffRiemannianMetric.inner_riemannianBundle g] using hJ x u w
-  have hΩx (u : Fin n → TangentSpace I x) (i : Fin n) :
-      Ω x (Function.update u i (Jx (u i))) = Complex.I • Ω x u := by
-    simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply] using
-      hΩ.apply_update_eq_I_smul x u i
   have horth (u : Fin n → TangentSpace I x) :
       Orthonormal ℝ u ↔ ∀ i j, g.inner x (u i) (u j) = if i = j then 1 else 0 := by
     simp only [orthonormal_iff_ite, ContMDiffRiemannianMetric.inner_riemannianBundle g]
-  simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
-    ContMDiffRiemannianMetric.inner_riemannianBundle g] using
-    ContinuousAlternatingMap.norm_apply_eq_iff_forall_inner_eq_zero (J := Jx) hJx hΩx one_pos
-      (fun u hu huJ ↦ hΩ.norm_apply_eq_one x u ((horth u).1 hu) fun i j ↦ by
-        simpa only [Jx, SmoothAlmostComplexStructure.almostComplexStructureAt_apply,
-          ContMDiffRiemannianMetric.inner_riemannianBundle g] using huJ i j)
-      ((horth v).2 hv)
+  rw [← forall_inner_almostComplexStructureAt_eq_zero_iff x v]
+  exact ContinuousAlternatingMap.norm_apply_eq_iff_forall_inner_eq_zero
+    (inner_almostComplexStructureAt_almostComplexStructureAt hJ x)
+    (hΩ.apply_update_almostComplexStructureAt x) one_pos
+    (fun u hu huJ ↦ hΩ.norm_apply_eq_one x u ((horth u).1 hu)
+      ((forall_inner_almostComplexStructureAt_eq_zero_iff x u).1 huJ))
+    ((horth v).2 hv)
 
 /-- **Special Lagrangian frames.** A `g_x`-orthonormal frame `v` of `T_x M` is calibrated by the
 special Lagrangian form `Re (e^(-iθ) Ω)` exactly when it spans a Lagrangian plane,
@@ -358,10 +371,10 @@ theorem isCalibratedImmersion_specialLagrangianForm_iff [NeZero n]
       mpullback I' I f (specialLagrangianForm Ω (θ + Real.pi / 2)) = 0 ∧
       ∀ x (c : Module.Basis (Fin n) ℝ (TangentSpace I' x)), c.orientation = o.orientationAt x →
         0 < specialLagrangianForm Ω θ (f x) (mfderiv I' I f x ∘ c) := by
-  rw [isCalibratedImmersion_iff_exists_orthonormal_basis]
   constructor
   · intro h
-    choose b hb horth hval using h
+    choose b hb horth hval using
+      (isCalibratedImmersion_iff_exists_orthonormal_basis g _ f hf hinj o).1 h
     have hframe (x : N) :=
       (hΩ.specialLagrangianForm_apply_eq_one_iff hJ θ (f x) (horth x)).1 (hval x)
     -- A top-degree form on `T_x N` is its value on the basis `b x` times a determinant.
@@ -382,13 +395,10 @@ theorem isCalibratedImmersion_specialLagrangianForm_iff [NeZero n]
       rw [Function.comp_def] at hval' ⊢
       rw [hdet x c, hval', mul_one]
       exact (Module.Basis.orientation_eq_iff_det_pos _ _).1 ((hb x).trans hc.symm)
-  · rintro ⟨hlag, him, hpos⟩ x
-    let : RiemannianBundle (fun x : N ↦ TangentSpace I' x) :=
-      ⟨(g.pullback f hf hinj).toRiemannianMetric⟩
-    obtain ⟨b, hb, hb_orth⟩ := o.exists_basis_orientationAt_eq_and_orthonormal x
-    have horth := (g.orthonormal_pullback_iff f hf hinj x b).1 hb_orth
-    refine ⟨b, hb, horth, (hΩ.specialLagrangianForm_apply_eq_one_iff hJ θ (f x) horth).2
-      ⟨fun i j ↦ hlag x (b i) (b j), ?_, hpos x b hb⟩⟩
+  · rintro ⟨hlag, him, hpos⟩
+    refine (isCalibratedImmersion_iff_forall_orthonormal_basis g _ f hf hinj o).2
+      fun x b hb horth ↦ (hΩ.specialLagrangianForm_apply_eq_one_iff hJ θ (f x) horth).2
+        ⟨fun i j ↦ hlag x (b i) (b j), ?_, hpos x b hb⟩
     have h := congrArg (fun φ : RoughForm I' N ℝ n ↦ φ x b) him
     rwa [mpullback_apply, Pi.zero_apply, FunLike.coe_zero, Pi.zero_apply] at h
 
