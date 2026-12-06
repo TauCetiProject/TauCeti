@@ -22,10 +22,12 @@ A space is a *Euclidean neighbourhood retract* (`TauCeti.IsEuclideanNeighborhood
 has a neighbourhood retraction into some `ℝⁿ`, or equivalently into some finite-dimensional real
 vector space (`TauCeti.NeighborhoodRetraction.isEuclideanNeighborhoodRetract`). Finite-dimensional
 real vector spaces are Euclidean neighbourhood retracts, and so are open subsets of Euclidean
-neighbourhood retracts and spaces homeomorphic to them
-(`TauCeti.IsEuclideanNeighborhoodRetract.of_homeomorph`). These follow from the constructions
+neighbourhood retracts, spaces homeomorphic to them
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_homeomorph`) and their retracts
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_retract`). These follow from the constructions
 `TauCeti.NeighborhoodRetraction.refl`, `TauCeti.NeighborhoodRetraction.restrict`,
-`TauCeti.NeighborhoodRetraction.transHomeomorph` and `Homeomorph.transNeighborhoodRetraction`.
+`TauCeti.NeighborhoodRetraction.transHomeomorph`, `TauCeti.NeighborhoodRetraction.ofRetract` and
+`Homeomorph.transNeighborhoodRetraction`.
 Empty spaces are Euclidean neighbourhood retracts
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_isEmpty`), and every Euclidean neighbourhood retract
 is Hausdorff (`TauCeti.IsEuclideanNeighborhoodRetract.t2Space`), since it embeds in `ℝⁿ`.
@@ -208,6 +210,38 @@ theorem restrict_retract_apply (ρ : NeighborhoodRetraction X E) (V : Opens X)
     (w : (ρ.restrict V).nhd) : (ρ.restrict V).retract w = ρ.retractRestrict V w :=
   (rfl)
 
+section OfRetract
+
+variable {Y : Type*} [TopologicalSpace Y]
+
+/-- A neighbourhood retraction of a retract: for continuous maps `i : X → Y` and `r : Y → X` with
+`r ∘ i = id`, a neighbourhood retraction of `Y` gives one of `X`, with the same neighbourhood, the
+inclusion through `i` and the retraction followed by `r`. -/
+@[expose] def ofRetract (ρ : NeighborhoodRetraction Y E) (i : C(X, Y)) (r : C(Y, X))
+    (hri : ∀ x, r (i x) = x) : NeighborhoodRetraction X E where
+  nhd := ρ.nhd
+  incl := ρ.incl.comp i
+  retract := r.comp ρ.retract
+  retract_incl x := by simp [hri]
+
+@[simp]
+theorem ofRetract_nhd (ρ : NeighborhoodRetraction Y E) (i : C(X, Y)) (r : C(Y, X))
+    (hri : ∀ x, r (i x) = x) : (ρ.ofRetract i r hri).nhd = ρ.nhd :=
+  (rfl)
+
+@[simp]
+theorem ofRetract_incl_apply (ρ : NeighborhoodRetraction Y E) (i : C(X, Y)) (r : C(Y, X))
+    (hri : ∀ x, r (i x) = x) (x : X) : (ρ.ofRetract i r hri).incl x = ρ.incl (i x) :=
+  (rfl)
+
+@[simp]
+theorem ofRetract_retract_apply (ρ : NeighborhoodRetraction Y E) (i : C(X, Y)) (r : C(Y, X))
+    (hri : ∀ x, r (i x) = x) (w : (ρ.ofRetract i r hri).nhd) :
+    (ρ.ofRetract i r hri).retract w = r (ρ.retract w) :=
+  (rfl)
+
+end OfRetract
+
 end NeighborhoodRetraction
 
 end TauCeti
@@ -286,6 +320,14 @@ theorem of_homeomorph [h : IsEuclideanNeighborhoodRetract X] (e : X ≃ₜ Y) :
     IsEuclideanNeighborhoodRetract Y :=
   have ⟨_, ⟨ρ⟩⟩ := h.exists_neighborhoodRetraction
   (e.symm.transNeighborhoodRetraction ρ).isEuclideanNeighborhoodRetract
+
+/-- A retract of a Euclidean neighbourhood retract is a Euclidean neighbourhood retract: if
+`i : X → Y` and `r : Y → X` are continuous with `r ∘ i = id`, and `Y` is a Euclidean neighbourhood
+retract, then so is `X`. -/
+theorem of_retract [h : IsEuclideanNeighborhoodRetract Y] (i : C(X, Y)) (r : C(Y, X))
+    (hri : ∀ x, r (i x) = x) : IsEuclideanNeighborhoodRetract X :=
+  have ⟨_, ⟨ρ⟩⟩ := h.exists_neighborhoodRetraction
+  (ρ.ofRetract i r hri).isEuclideanNeighborhoodRetract
 
 /-- An empty space is a Euclidean neighbourhood retract: it is homeomorphic to the empty open
 subset of `ℝ`. -/
