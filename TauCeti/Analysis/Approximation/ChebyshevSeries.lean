@@ -1,0 +1,227 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
+public import Mathlib.LinearAlgebra.Lagrange
+public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+
+/-!
+# Chebyshev coefficients, projections, interpolants and aliasing
+
+For a function `f : ℝ → E` with values in a real normed space, the Chebyshev coefficients are the
+cosine coefficients of `f ∘ cos`,
+
+`a_k = (c_k/π) ∫₀^π cos(kθ) f(cos θ) dθ`, with `c₀ = 1` and `c_k = 2` for `k ≥ 1`,
+
+so that formally `f = ∑ a_k T_k` on `[-1, 1]`. For real `f` this is `(c_k/π) ∫ f T_k` against
+Mathlib's Chebyshev measure `dx/√(1 - x²)` (`chebyshevCoeff_eq_integral_measureT`). The Chebyshev
+projection of degree `n` is the truncation `f_n = ∑_{k ≤ n} a_k T_k`, and the Chebyshev
+interpolant `p_n` of degree `n` interpolates `f` in the `n + 1` Chebyshev points
+`cos(jπ/n)`, `j ≤ n` (Mathlib's `Polynomial.Chebyshev.node`), written with the Lagrange basis so
+that `f` may be vector valued.
+
+On the Chebyshev points of degree `n ≥ 1`, every Chebyshev polynomial `T_k` agrees with `T_m`
+for the aliased index `m = |(k + n − 1) mod 2n − (n − 1)|`, which lies in `[0, n]`.
+
+## Main definitions
+
+* `TauCeti.chebyshevCoeff f k`: the Chebyshev coefficient `a_k` of `f`.
+* `TauCeti.chebyshevProj f n`: the Chebyshev projection `∑_{k ≤ n} a_k T_k`.
+* `TauCeti.chebyshevInterp f n`: the interpolant of `f` in the Chebyshev points of degree `n`.
+* `TauCeti.chebyshevAlias n k`: the aliased index `|(k + n − 1) mod 2n − (n − 1)|`.
+
+## Main results
+
+* `TauCeti.chebyshevCoeff_eq_integral_measureT`: the weighted form of the coefficients.
+* `TauCeti.chebyshevAlias_le`, `TauCeti.chebyshevAlias_of_le`: the aliased index is at most `n`
+  for `n ≠ 0`, and it is `k` for `k ≤ n`.
+* `TauCeti.eval_T_node_chebyshevAlias`: `T_k` and `T_m` agree at the Chebyshev points.
+* `TauCeti.eval_T_node_eq_chebyshevAlias`: both facts together, for `n ≥ 1`.
+* `TauCeti.node_chebyshevAlias`, `TauCeti.chebyshevInterp_node`: every point `cos(jπ/n)` is a
+  Chebyshev point of index at most `n`, and the interpolant agrees with `f` there.
+
+## References
+
+* L. N. Trefethen, *Approximation Theory and Approximation Practice*, SIAM, 2013, (3.12) and
+  Theorem 4.1 with (4.4).
+-/
+
+public section
+
+noncomputable section
+
+open Polynomial Real MeasureTheory
+
+namespace TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+
+/-- The Chebyshev coefficient `a_k = (c_k/π) ∫₀^π cos(kθ) f(cos θ) dθ` of `f`, with `c₀ = 1` and
+`c_k = 2` for `k ≥ 1`. When `θ ↦ f (cos θ)` is not integrable on `[0, π]` the integral, and so
+the coefficient, has the junk value `0`. -/
+def chebyshevCoeff (f : ℝ → E) (k : ℕ) : E :=
+  ((if k = 0 then 1 else 2) / π) • ∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ)
+
+/-- The defining formula of `TauCeti.chebyshevCoeff`. -/
+theorem chebyshevCoeff_def (f : ℝ → E) (k : ℕ) :
+    chebyshevCoeff f k =
+      ((if k = 0 then 1 else 2) / π) • ∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ) :=
+  (rfl)
+
+/-- The coefficient `a₀ = π⁻¹ ∫₀^π f(cos θ) dθ` is the mean of `f ∘ cos` over `[0, π]`. -/
+@[simp]
+theorem chebyshevCoeff_zero (f : ℝ → E) :
+    chebyshevCoeff f 0 = π⁻¹ • ∫ θ in (0 : ℝ)..π, f (Real.cos θ) := by
+  simp [chebyshevCoeff_def]
+
+/-- For `k ≠ 0`, the coefficient is `a_k = (2/π) ∫₀^π cos(kθ) f(cos θ) dθ`. -/
+theorem chebyshevCoeff_of_ne_zero (f : ℝ → E) {k : ℕ} (hk : k ≠ 0) :
+    chebyshevCoeff f k = (2 / π) • ∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ) := by
+  simp [chebyshevCoeff_def, hk]
+
+/-- **The weighted form of the coefficients.** For real `f`, the Chebyshev coefficient is the
+integral of `f T_k` against Mathlib's Chebyshev measure `dx/√(1 - x²)` on `(-1, 1]`, times
+`c_k/π`. -/
+theorem chebyshevCoeff_eq_integral_measureT (f : ℝ → ℝ) (k : ℕ) :
+    chebyshevCoeff f k =
+      (if k = 0 then 1 else 2) / π * ∫ x, f x * (Chebyshev.T ℝ k).eval x ∂Chebyshev.measureT := by
+  rw [chebyshevCoeff_def, Chebyshev.integral_measureT_eq_integral_cos, smul_eq_mul]
+  congr 1
+  refine intervalIntegral.integral_congr fun θ _ => ?_
+  rw [smul_eq_mul, Chebyshev.T_real_cos, Int.cast_natCast, mul_comm]
+
+/-- The Chebyshev projection of degree `n`, the truncated Chebyshev series
+`f_n = ∑_{k ≤ n} a_k T_k`. -/
+def chebyshevProj (f : ℝ → E) (n : ℕ) (x : ℝ) : E :=
+  ∑ k ∈ Finset.range (n + 1), (Chebyshev.T ℝ k).eval x • chebyshevCoeff f k
+
+/-- The defining formula of `TauCeti.chebyshevProj`. -/
+theorem chebyshevProj_def (f : ℝ → E) (n : ℕ) (x : ℝ) :
+    chebyshevProj f n x =
+      ∑ k ∈ Finset.range (n + 1), (Chebyshev.T ℝ k).eval x • chebyshevCoeff f k :=
+  (rfl)
+
+/-- The Chebyshev projection of degree `0` is the constant `a₀`. -/
+@[simp]
+theorem chebyshevProj_zero (f : ℝ → E) (x : ℝ) : chebyshevProj f 0 x = chebyshevCoeff f 0 := by
+  simp [chebyshevProj_def]
+
+/-- The Chebyshev projection of degree `n + 1` adds the term `a_{n+1} T_{n+1}`. -/
+theorem chebyshevProj_succ (f : ℝ → E) (n : ℕ) (x : ℝ) :
+    chebyshevProj f (n + 1) x =
+      chebyshevProj f n x + (Chebyshev.T ℝ (n + 1 : ℕ)).eval x • chebyshevCoeff f (n + 1) := by
+  rw [chebyshevProj_def, chebyshevProj_def, Finset.sum_range_succ]
+
+/-- The Chebyshev interpolant of degree `n`: the interpolant of `f` in the Chebyshev points
+`cos(jπ/n)`, `j ≤ n`, written with the Lagrange basis so that `f` may take values in any real
+module. For `n = 0` the only point is `cos 0 = 1` and the interpolant is the constant `f 1`. -/
+def chebyshevInterp {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : ℝ → M) (n : ℕ) (x : ℝ) :
+    M :=
+  ∑ j ∈ Finset.range (n + 1),
+    (Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) j).eval x • f (Chebyshev.node n j)
+
+/-- The defining formula of `TauCeti.chebyshevInterp`. -/
+theorem chebyshevInterp_def {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : ℝ → M) (n : ℕ)
+    (x : ℝ) :
+    chebyshevInterp f n x = ∑ j ∈ Finset.range (n + 1),
+      (Lagrange.basis (Finset.range (n + 1)) (Chebyshev.node n) j).eval x •
+        f (Chebyshev.node n j) :=
+  (rfl)
+
+/-- The aliased index `m = |(k + n − 1) mod 2n − (n − 1)|` (Trefethen (4.4)): on the `n + 1`
+Chebyshev points, `T_k` agrees with `T_m`. For `n = 0` it is `k`. -/
+def chebyshevAlias (n k : ℕ) : ℕ :=
+  Int.natAbs (((k : ℤ) + n - 1) % (2 * n) - (n - 1))
+
+/-- The defining formula of `TauCeti.chebyshevAlias`. -/
+theorem chebyshevAlias_def (n k : ℕ) :
+    chebyshevAlias n k = Int.natAbs (((k : ℤ) + n - 1) % (2 * n) - (n - 1)) :=
+  (rfl)
+
+/-- For `n ≠ 0` the aliased index lies in `[0, n]`. -/
+theorem chebyshevAlias_le {n : ℕ} (hn : n ≠ 0) (k : ℕ) : chebyshevAlias n k ≤ n := by
+  have h2n : (0 : ℤ) < 2 * n := by omega
+  have h0 := Int.emod_nonneg ((k : ℤ) + n - 1) h2n.ne'
+  have h1 := Int.emod_lt_of_pos ((k : ℤ) + n - 1) h2n
+  rw [chebyshevAlias_def]
+  omega
+
+/-- **Aliasing of Chebyshev polynomials** (Trefethen, Theorem 4.1): at the Chebyshev points
+`cos(jπ/n)`, the polynomial `T_k` takes the same values as `T_m`, `m = chebyshevAlias n k`. For
+`n = 0` the only point is `1` and `m = k`. -/
+theorem eval_T_node_chebyshevAlias (n k j : ℕ) :
+    (Chebyshev.T ℝ k).eval (Chebyshev.node n j) =
+      (Chebyshev.T ℝ (chebyshevAlias n k)).eval (Chebyshev.node n j) := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · simp [chebyshevAlias_def]
+  set r : ℤ := ((k : ℤ) + n - 1) % (2 * n) - (n - 1) with hr
+  -- `k = 2n q + r`, with `q = (k + n − 1) / 2n`
+  obtain ⟨q, hk⟩ : ∃ q : ℤ, (k : ℤ) = 2 * n * q + r := by
+    have := Int.mul_ediv_add_emod ((k : ℤ) + n - 1) (2 * n)
+    exact ⟨((k : ℤ) + n - 1) / (2 * n), by omega⟩
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  rw [Chebyshev.node, Chebyshev.T_real_cos, Chebyshev.T_real_cos, chebyshevAlias_def,
+    ← hr, Int.cast_natCast, Int.cast_natCast, Nat.cast_natAbs, Int.cast_abs]
+  -- `cos (|r| t) = cos (r t)`, and `cos (k t) = cos (r t)` since `k t = r t + qj 2π`
+  have habs : Real.cos (|(r : ℝ)| * (j * π / n)) = Real.cos (r * (j * π / n)) := by
+    rcases abs_choice (r : ℝ) with h | h <;> rw [h]
+    rw [neg_mul, Real.cos_neg]
+  have hkt : ((k : ℤ) : ℝ) * (j * π / n) =
+      r * (j * π / n) + ((q * j : ℤ) : ℝ) * (2 * π) := by
+    rw [hk]
+    push_cast
+    field_simp
+    ring
+  rw [habs, ← Int.cast_natCast k, hkt, Real.cos_add_int_mul_two_pi]
+
+/-- **Aliasing** (Trefethen, Theorem 4.1 and (4.4)): for `n ≥ 1`, the aliased index of `k` is at
+most `n`, and `T_k` agrees with `T_m`, `m = chebyshevAlias n k`, on the `n + 1` Chebyshev
+points. -/
+theorem eval_T_node_eq_chebyshevAlias {n : ℕ} (hn : 1 ≤ n) (k : ℕ) :
+    chebyshevAlias n k ≤ n ∧ ∀ j ≤ n,
+      (Chebyshev.T ℝ k).eval (Chebyshev.node n j) =
+        (Chebyshev.T ℝ (chebyshevAlias n k)).eval (Chebyshev.node n j) :=
+  ⟨chebyshevAlias_le (by omega) k, fun j _ => eval_T_node_chebyshevAlias n k j⟩
+
+/-- The aliased index of `k ≤ n` is `k` itself. -/
+theorem chebyshevAlias_of_le {n k : ℕ} (h : k ≤ n) : chebyshevAlias n k = k := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · rw [Nat.le_zero.1 h]
+    rfl
+  · rw [chebyshevAlias_def, Int.emod_eq_of_lt (by omega) (by omega)]
+    omega
+
+/-- Every point `cos(jπ/n)`, `j : ℕ`, is the Chebyshev point of index `chebyshevAlias n j`, which
+is at most `n` for `n ≠ 0`. -/
+theorem node_chebyshevAlias (n j : ℕ) :
+    Chebyshev.node n (chebyshevAlias n j) = Chebyshev.node n j := by
+  -- `cos (iπ/n) = T_i (cos (π/n))`, and `T_j`, `T_m` agree at the Chebyshev point of index `1`
+  have h (i : ℕ) : Chebyshev.node n i = (Chebyshev.T ℝ i).eval (Chebyshev.node n 1) := by
+    rw [Chebyshev.node, Chebyshev.node, Chebyshev.T_real_cos, Int.cast_natCast, Nat.cast_one,
+      one_mul, mul_div_assoc]
+  rw [h, h j]
+  exact (eval_T_node_chebyshevAlias n j 1).symm
+
+/-- The Chebyshev interpolant agrees with `f` at the Chebyshev points `cos(jπ/n)`; every `j : ℕ`
+is allowed, since `cos(jπ/n)` is the Chebyshev point of index `chebyshevAlias n j`. -/
+theorem chebyshevInterp_node {M : Type*} [AddCommMonoid M] [Module ℝ M] (f : ℝ → M) (n j : ℕ) :
+    chebyshevInterp f n (Chebyshev.node n j) = f (Chebyshev.node n j) := by
+  -- reduce to an index `i ≤ n`
+  obtain ⟨i, hi, hij⟩ : ∃ i ≤ n, Chebyshev.node n i = Chebyshev.node n j := by
+    rcases eq_or_ne n 0 with rfl | hn
+    · exact ⟨0, le_rfl, by simp [Chebyshev.node]⟩
+    · exact ⟨chebyshevAlias n j, chebyshevAlias_le hn j, node_chebyshevAlias n j⟩
+  have hi' : i ∈ Finset.range (n + 1) := Finset.mem_range.2 (Nat.lt_succ_of_le hi)
+  have hinj : Set.InjOn (Chebyshev.node n) (Finset.range (n + 1)) :=
+    (Chebyshev.strictAntiOn_node n).injOn
+  rw [← hij, chebyshevInterp_def, Finset.sum_eq_single_of_mem i hi',
+    Lagrange.eval_basis_self hinj hi', one_smul]
+  intro l _ hli
+  rw [Lagrange.eval_basis_of_ne hli hi', zero_smul]
+
+end TauCeti
