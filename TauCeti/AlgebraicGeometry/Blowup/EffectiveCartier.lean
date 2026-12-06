@@ -7,6 +7,9 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.Exceptional
 public import TauCeti.AlgebraicGeometry.Blowup.IdealSheaf
+public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
+
+import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
 # Effective Cartier divisors on the blowup along an ideal sheaf
@@ -35,6 +38,8 @@ blowup.
 * `AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.of_comap_blowupToBase_eq_pow_mul`:
   if the total transform of an effective Cartier divisor splits as `m E + S`, then the residual
   part `S` is an effective Cartier divisor.
+* `Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf_eq_pow_mul`: the
+  Picard-class formula for the same splitting.
 
 ## References
 
@@ -114,5 +119,21 @@ theorem IsEffectiveCartier.of_comap_blowupToBase_eq_pow_mul {I D : X.IdealSheafD
     {S : I.blowup.IdealSheafData} {m : ℕ} (hD : D.IsEffectiveCartier)
     (h : D.comap I.blowupToBase = I.comap I.blowupToBase ^ m * S) : S.IsEffectiveCartier :=
   (h ▸ hD.comap_blowupToBase I).of_mul_right
+
+/-- **Picard classes of a total transform.** If an effective Cartier divisor `B` has total
+transform `m E + S` under a blowup `σ`, then `σ^* 𝒪(-B) ≅ 𝒪(-E)^{⊗ m} ⊗ 𝒪(-S)`. -/
+theorem IsEffectiveCartier.pullback_mk_toInvertibleSheaf_eq_pow_mul {I B : X.IdealSheafData}
+    {S : I.blowup.IdealSheafData} {m : ℕ} (hB : B.IsEffectiveCartier)
+    (h : B.comap I.blowupToBase = I.comap I.blowupToBase ^ m * S) :
+    LineBundleClass.pullback I.blowupToBase (LineBundleClass.mk hB.toInvertibleSheaf) =
+      LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf ^ m *
+        LineBundleClass.mk (hB.of_comap_blowupToBase_eq_pow_mul h).toInvertibleSheaf := by
+  have hE := I.isEffectiveCartier_comap_blowupToBase
+  have hS := hB.of_comap_blowupToBase_eq_pow_mul h
+  rw [hB.pullback_mk_toInvertibleSheaf (hB.comap_blowupToBase I),
+    LineBundleClass.mk_toInvertibleSheaf_congr _ (TauCeti.isEffectiveCartier_mul
+      (TauCeti.isEffectiveCartier_pow hE m) hS) h,
+    LineBundleClass.mk_toInvertibleSheaf_mul (TauCeti.isEffectiveCartier_pow hE m) hS,
+    LineBundleClass.mk_toInvertibleSheaf_pow hE]
 
 end AlgebraicGeometry.Scheme.IdealSheafData

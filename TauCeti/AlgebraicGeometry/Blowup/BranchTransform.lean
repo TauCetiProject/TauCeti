@@ -7,17 +7,17 @@ module
 
 public import TauCeti.AlgebraicGeometry.Blowup.EffectiveCartier
 public import TauCeti.AlgebraicGeometry.Blowup.StrictTransform.Multiplicity
-public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 
 /-!
 # Branch divisors of double covers under blowups
 
-A double cover of a scheme `X` is described by a line bundle `𝒪(A)` and a branch divisor `B`
-with `𝒪(B) ≅ 𝒪(A)^{⊗ 2}`: locally the cover is `w² = f` for a local equation `f` of `B`. Let
-`σ : Bl_I X ⟶ X` be a blowup with exceptional divisor `E = σ⁻¹ V(I)`, and suppose that the total
-transform of `B` splits as `σ⁻¹ B = m E + S`. For the blowup of a regular closed point, `m` is
-the multiplicity of `B` at the point and `S` is the strict transform of `B`, by
+When `2` is invertible on a scheme `X`, the trace splitting of a finite flat double cover gives
+local equations `w² = f`. If its discriminant cuts out an effective Cartier divisor `B`, then
+`f` is a local equation of `B`, and the line bundle `𝒪(A)` dual to the trace-zero summand satisfies
+`𝒪(B) ≅ 𝒪(A)^{⊗ 2}`. Let `σ : Bl_I X ⟶ X` be a blowup with exceptional divisor `E = σ⁻¹ V(I)`,
+and suppose the total transform of `B` splits as `σ⁻¹ B = m E + S`. For the blowup of a regular
+closed point, `m` is the multiplicity of `B` at the point and `S` is the strict transform of `B`, by
 `Scheme.IdealSheafData.IsEffectiveCartier.comap_blowupToBase_eq_pow_mul_ker_blowupMap_of_isClosed`.
 
 Pulling the cover back along `σ` gives `w² = e^m g` near `E`, with `e` a local equation of `E` and
@@ -27,11 +27,10 @@ with *transformed branch divisor* and *transformed line bundle*
 
 `B' = S + (m mod 2) E`,  `A' = σ^* A - ⌊m/2⌋ E`.
 
-Only the Picard identity is formalized here: the main result of this file is `2 A' = B'` in the
-Picard group of the blowup
-(`Scheme.IdealSheafData.IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform`); the double
-cover itself and its normalization are not constructed. The local
-substitution `w = e^k w'` itself is Mathlib's `QuadraticAlgebra.changeGenerator`, which is
+The main result is the identity `2 A' = B'` in the Picard group of the blowup for an arbitrary
+base scheme `X`
+(`Scheme.IdealSheafData.IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform`).
+The local substitution `w = e^k w'` is Mathlib's `QuadraticAlgebra.changeGenerator`, which is
 injective when `e` is a nonzerodivisor and an isomorphism where `e` is a unit, that is, off `E`.
 
 For a branch point of multiplicity `m = 1` the new branch divisor is `S + E` and `A' = σ^* A`; for
@@ -51,8 +50,6 @@ divisor `D` is the class of `𝒪(-D)`.
   `B` is the transformed branch divisor plus the even multiple `2 ⌊m/2⌋ E`.
 * `Scheme.IdealSheafData.IsEffectiveCartier.mk_toInvertibleSheaf_branchTransform`: the Picard
   class of `𝒪(-B')` is `𝒪(-S) ⊗ 𝒪(-E)^{⊗ (m mod 2)}`.
-* `Scheme.IdealSheafData.IsEffectiveCartier.pullback_mk_toInvertibleSheaf_eq_pow_mul`: the Picard
-  class form of `σ⁻¹ B = m E + S`.
 * `Scheme.IdealSheafData.IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform`: the identity
   `𝒪(B') ≅ 𝒪(A')^{⊗ 2}` in the Picard group of the blowup.
 * `Scheme.IdealSheafData.IsEffectiveCartier.inv_mk_toInvertibleSheaf_branchTransform_of_isClosed`:
@@ -119,12 +116,14 @@ theorem lineTransform_def (a : LineBundleClass X) (m : ℕ) :
   (rfl)
 
 /-- At a point of even multiplicity `2 k`, the transformed line bundle is `σ^* A - k E`. -/
+@[simp]
 theorem lineTransform_two_mul (a : LineBundleClass X) (k : ℕ) :
     I.lineTransform a (2 * k) = LineBundleClass.pullback I.blowupToBase a *
       LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf ^ k := by
   rw [lineTransform_def, Nat.mul_div_cancel_left k two_pos]
 
 /-- At a point of odd multiplicity `2 k + 1`, the transformed line bundle is `σ^* A - k E`. -/
+@[simp]
 theorem lineTransform_two_mul_add_one (a : LineBundleClass X) (k : ℕ) :
     I.lineTransform a (2 * k + 1) = LineBundleClass.pullback I.blowupToBase a *
       LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf ^ k := by
@@ -158,21 +157,6 @@ theorem IsEffectiveCartier.mk_toInvertibleSheaf_branchTransform (hS : S.IsEffect
   rw [LineBundleClass.mk_toInvertibleSheaf_congr _ (TauCeti.isEffectiveCartier_mul hS
       (TauCeti.isEffectiveCartier_pow hE _)) (branchTransform_def S m),
     LineBundleClass.mk_toInvertibleSheaf_mul hS (TauCeti.isEffectiveCartier_pow hE _),
-    LineBundleClass.mk_toInvertibleSheaf_pow hE]
-
-/-- **Picard classes of a total transform.** If an effective Cartier divisor `B` has total
-transform `m E + S` under a blowup `σ`, then `σ^* 𝒪(-B) ≅ 𝒪(-E)^{⊗ m} ⊗ 𝒪(-S)`. -/
-theorem IsEffectiveCartier.pullback_mk_toInvertibleSheaf_eq_pow_mul (hB : B.IsEffectiveCartier)
-    (h : B.comap I.blowupToBase = I.comap I.blowupToBase ^ m * S) :
-    LineBundleClass.pullback I.blowupToBase (LineBundleClass.mk hB.toInvertibleSheaf) =
-      LineBundleClass.mk I.isEffectiveCartier_comap_blowupToBase.toInvertibleSheaf ^ m *
-        LineBundleClass.mk (hB.of_comap_blowupToBase_eq_pow_mul h).toInvertibleSheaf := by
-  have hE := I.isEffectiveCartier_comap_blowupToBase
-  have hS := hB.of_comap_blowupToBase_eq_pow_mul h
-  rw [hB.pullback_mk_toInvertibleSheaf (hB.comap_blowupToBase I),
-    LineBundleClass.mk_toInvertibleSheaf_congr _ (TauCeti.isEffectiveCartier_mul
-      (TauCeti.isEffectiveCartier_pow hE m) hS) h,
-    LineBundleClass.mk_toInvertibleSheaf_mul (TauCeti.isEffectiveCartier_pow hE m) hS,
     LineBundleClass.mk_toInvertibleSheaf_pow hE]
 
 /-- **The branch transform of a double cover under a blowup.** Let `B` be an effective Cartier
