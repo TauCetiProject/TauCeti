@@ -140,6 +140,8 @@ noncomputable def quotientToCoinvariantsIndHomEquiv (N : Subgroup B) [N.Normal]
     ((Rep.res B.subtype X.obj).quotientToCoinvariants N ⟶ Z.obj) ≃
       (X ⟶ (indFunctor A B).obj
         ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z)) :=
+  -- `((resFunctor A _).obj Z).obj` is definitionally `Rep.res (QuotientGroup.mk' N) Z.obj`
+  -- (`resFunctor_obj_obj`).
   (Rep.quotientToCoinvariantsHomEquiv N (Rep.res B.subtype X.obj) Z.obj).trans
     (resIndHomEquiv X ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z))
 
@@ -150,13 +152,9 @@ theorem quotientToCoinvariantsIndHomEquiv_apply_hom_hom_apply_val_val (N : Subgr
     {X : SmoothRep.{max v w} A G} {Z : SmoothRep.{max v w} A (B ⧸ N)}
     (f : (Rep.res B.subtype X.obj).quotientToCoinvariants N ⟶ Z.obj) (x : X.obj) (g : G) :
     ((quotientToCoinvariantsIndHomEquiv N f).hom.hom x).val.val g =
-      f.hom (Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) (X.obj.ρ g x)) := by
-  unfold quotientToCoinvariantsIndHomEquiv
-  exact (resIndHomEquiv_apply_hom_hom_apply_val_val
-    (Y := (resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z)
-    (Rep.quotientToCoinvariantsHomEquiv N (Rep.res B.subtype X.obj) Z.obj f) x g).trans
-    (Rep.quotientToCoinvariantsHomEquiv_apply_hom_apply N (Rep.res B.subtype X.obj) Z.obj f
-      (X.obj.ρ g x))
+      f.hom (Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) (X.obj.ρ g x)) :=
+  (resIndHomEquiv_apply_hom_hom_apply_val_val _ x g).trans
+    (Rep.quotientToCoinvariantsHomEquiv_apply_hom_apply N _ Z.obj f _)
 
 /-- Inverse direction of `quotientToCoinvariantsIndHomEquiv`: `F : X ⟶ Ind_B^G (Inf Z)` maps to
 `pr_N x ↦ F x 1`. -/
@@ -168,7 +166,7 @@ theorem quotientToCoinvariantsIndHomEquiv_symm_apply_hom_mk (N : Subgroup B) [N.
     ((quotientToCoinvariantsIndHomEquiv N).symm F).hom
         (Coinvariants.mk ((Rep.res B.subtype X.obj).ρ.comp N.subtype) x) =
       (F.hom.hom x).val.val 1 :=
-  (Rep.quotientToCoinvariantsHomEquiv_symm_apply_hom_mk N (Rep.res B.subtype X.obj) Z.obj
+  (Rep.quotientToCoinvariantsHomEquiv_symm_apply_hom_mk N _ Z.obj
     ((resIndHomEquiv X _).symm F) x).trans (resIndHomEquiv_symm_apply_hom_apply F x)
 
 /-- Naturality of `quotientToCoinvariantsIndHomEquiv` in the target representation `Z` of
@@ -179,16 +177,9 @@ theorem quotientToCoinvariantsIndHomEquiv_comp (N : Subgroup B) [N.Normal]
     quotientToCoinvariantsIndHomEquiv N (f ≫ g.hom) =
       quotientToCoinvariantsIndHomEquiv N f ≫
         (indFunctor A B).map
-          ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).map g) := by
-  unfold quotientToCoinvariantsIndHomEquiv
-  exact (congrArg
-    (resIndHomEquiv X ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z'))
-    (Rep.quotientToCoinvariantsHomEquiv_comp N (Rep.res B.subtype X.obj) f g.hom)).trans
-    (resIndHomEquiv_comp
-      (Y := (resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z)
-      (Y' := (resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z')
-      (Rep.quotientToCoinvariantsHomEquiv N (Rep.res B.subtype X.obj) Z.obj f)
-      ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).map g))
+          ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).map g) :=
+  (congrArg (resIndHomEquiv X _) (Rep.quotientToCoinvariantsHomEquiv_comp N _ f g.hom)).trans
+    (resIndHomEquiv_comp _ ((resFunctor A _).map g))
 
 /-- Naturality of `(quotientToCoinvariantsIndHomEquiv).symm` in the source representation `X`
 of `G`. -/
@@ -199,14 +190,9 @@ theorem quotientToCoinvariantsIndHomEquiv_symm_comp (N : Subgroup B) [N.Normal]
       ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z)) :
     (quotientToCoinvariantsIndHomEquiv N).symm (f ≫ F) =
       (Rep.quotientToCoinvariantsFunctor A N).map (Rep.resMap B.subtype f.hom) ≫
-        (quotientToCoinvariantsIndHomEquiv N).symm F := by
-  unfold quotientToCoinvariantsIndHomEquiv
-  exact (congrArg
-    (Rep.quotientToCoinvariantsHomEquiv N (Rep.res B.subtype X'.obj) Z.obj).symm
+        (quotientToCoinvariantsIndHomEquiv N).symm F :=
+  (congrArg (Rep.quotientToCoinvariantsHomEquiv N _ Z.obj).symm
     (resIndHomEquiv_symm_comp f F)).trans
-    (Rep.quotientToCoinvariantsHomEquiv_symm_comp N Z.obj
-      (Rep.resMap B.subtype f.hom)
-      ((resIndHomEquiv X
-        ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).obj Z)).symm F))
+    (Rep.quotientToCoinvariantsHomEquiv_symm_comp N Z.obj _ _)
 
 end TauCeti.SmoothRep
