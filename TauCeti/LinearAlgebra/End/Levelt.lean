@@ -425,12 +425,7 @@ theorem exists_conj_eq_companion_of_isCoprime_of_rank_sub_one_le_one (h₀ hInf 
           (Matrix.reindex (finCongr hpd) (finCongr hpd) p.companion)⁻¹ := by
   -- Apply the triple form to `(h∞, h∞⁻¹ h₀⁻¹, h₀)`, whose middle element is conjugate to `h₁`.
   have hrank' : ((hInf⁻¹ * h₀⁻¹).val - 1).rank ≤ 1 := by
-    have : (hInf⁻¹ * h₀⁻¹).val - 1 = ConjAct.toConjAct h₀ • ((h₀⁻¹ * hInf⁻¹).val - 1) := by
-      rw [ConjAct.units_smul_def, ConjAct.ofConjAct_toConjAct, mul_sub, sub_mul, ← coe_mul,
-        ← coe_mul, mul_one, ← coe_mul, mul_inv_cancel, coe_one]
-      congr 2
-      group
-    rwa [this, rank_conjAct_smul]
+    rwa [coe_mul, Matrix.rank_mul_sub_one_comm, ← coe_mul]
   obtain ⟨c, hInf', h₀', -⟩ := levelt_rigidity_field hInf (hInf⁻¹ * h₀⁻¹) h₀ p q (by group) hp hq
     hcop hrank' hpd hqd
   refine ⟨c, hInf', ?_, ?_⟩

@@ -83,6 +83,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 * `Matrix.rank_mul_inv_sub_one` and `Matrix.finrank_range_mulVecLin_sub_mulVecLin`: for an
   invertible `h`, the displacement `A h⁻¹ - 1` has the rank of the difference `A - h`, as a matrix
   and as a linear map.
+* `Matrix.rank_mul_sub_one_comm`: for an invertible `X`, the displacements `X Y - 1` and `Y X - 1`
+  have the same rank.
 * `Matrix.rank_add_le`: over a field, the rank of a sum is at most the sum of the ranks.
 * `Matrix.rank_vecMulVec_eq_one_of_isUnit`: a rank-one product `vecMulVec w v` with a unit entry
   has rank exactly one.
@@ -624,6 +626,14 @@ theorem rank_mul_inv_sub_one {n R : Type*} [Fintype n] [DecidableEq n] [CommRing
   rw [← rank_mul_eq_left_of_isUnit_det (h : Matrix n n R) _ (isUnits_det_units h), Matrix.sub_mul,
     Matrix.one_mul, Matrix.mul_assoc, ← Units.val_mul, inv_mul_cancel, Units.val_one,
     Matrix.mul_one]
+
+/-- For an invertible `X`, the displacements `X Y - 1` and `Y X - 1` have the same rank: they are
+conjugate by `X`. -/
+theorem rank_mul_sub_one_comm {n R : Type*} [Fintype n] [DecidableEq n] [CommRing R]
+    (X : GL n R) (Y : Matrix n n R) : ((X : Matrix n n R) * Y - 1).rank = (Y * X - 1).rank := by
+  rw [← rank_conjAct_smul (ConjAct.toConjAct X⁻¹), ConjAct.units_smul_def,
+    ConjAct.ofConjAct_toConjAct]
+  simp [Matrix.mul_sub, Matrix.sub_mul, ← Matrix.mul_assoc]
 
 /-- For an invertible `h`, the range of the linear map `A - h` has dimension the rank of the
 displacement `A h⁻¹ - 1`. -/
