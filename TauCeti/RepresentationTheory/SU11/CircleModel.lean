@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.Multiplier.Basic
 public import TauCeti.RepresentationTheory.SU11.Basic
 import Mathlib.Analysis.Complex.Poisson
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.Analysis.RCLike.Basic
 import TauCeti.MeasureTheory.Integral.Circle.Haar
 import TauCeti.MeasureTheory.Measure.ProbabilityMeasure.Fourier
 
@@ -28,8 +29,9 @@ multiplier cocycle for the associated left action `g • θ = circleAct g⁻¹ �
 
 ## Main definitions
 
-* `TauCeti.SU11.circleDenominator`, `TauCeti.SU11.circleMobius`: the denominator
-  `b z + conj a` and the fractional linear map of `g` on complex numbers.
+* `TauCeti.SU11.circleDenominator`, `TauCeti.SU11.diskAct`: the denominator
+  `b z + conj a` and the fractional linear map `z ↦ (a z + conj b) / (b z + conj a)` of `g` on
+  complex numbers, which maps the closed unit disc and the unit circle to themselves.
 * `TauCeti.SU11.circleAct`: the right action on angles, and `TauCeti.SU11.circleMulAction` the
   scoped left action `g • θ = circleAct g⁻¹ θ`.
 * `TauCeti.SU11.principalMultiplier`, `TauCeti.SU11.principalAction`: the principal-series
@@ -84,6 +86,11 @@ theorem circleDenominator_def (g : SU11) (z : ℂ) :
     circleDenominator g z = entryB g * z + conj (entryA g) :=
   (rfl)
 
+/-- The denominator of the identity is `1`. -/
+@[simp]
+theorem circleDenominator_one (z : ℂ) : circleDenominator 1 z = 1 := by
+  simp [circleDenominator_def]
+
 /-- The denominator `b z + conj a` does not vanish on the closed unit disc. -/
 theorem circleDenominator_ne_zero (g : SU11) {z : ℂ} (hz : ‖z‖ ≤ 1) :
     circleDenominator g z ≠ 0 := by
@@ -95,79 +102,83 @@ theorem circleDenominator_ne_zero (g : SU11) {z : ℂ} (hz : ‖z‖ ≤ 1) :
   exact hle.not_gt g.norm_entryB_lt_norm_entryA
 
 /-- The fractional linear map `z ↦ (a z + conj b) / (b z + conj a)` of `g`. -/
-def circleMobius (g : SU11) (z : ℂ) : ℂ :=
+def diskAct (g : SU11) (z : ℂ) : ℂ :=
   (entryA g * z + conj (entryB g)) / circleDenominator g z
 
 /-- The fractional linear map of `g` as a quotient. -/
-theorem circleMobius_def (g : SU11) (z : ℂ) :
-    circleMobius g z = (entryA g * z + conj (entryB g)) / circleDenominator g z :=
+theorem diskAct_def (g : SU11) (z : ℂ) :
+    diskAct g z = (entryA g * z + conj (entryB g)) / circleDenominator g z :=
   (rfl)
 
 /-- The fractional linear map of the identity is the identity. -/
 @[simp]
-theorem circleMobius_one (z : ℂ) : circleMobius 1 z = z := by
-  simp [circleMobius_def, circleDenominator_def]
+theorem diskAct_one (z : ℂ) : diskAct 1 z = z := by
+  simp [diskAct_def]
 
 /-- The fractional linear map of `g` maps the unit circle to itself. -/
-theorem norm_circleMobius (g : SU11) {z : ℂ} (hz : ‖z‖ = 1) : ‖circleMobius g z‖ = 1 := by
-  have hzz : z * conj z = 1 := by
-    rw [mul_conj, normSq_eq_norm_sq, hz]
-    norm_num
+theorem norm_diskAct (g : SU11) {z : ℂ} (hz : ‖z‖ = 1) : ‖diskAct g z‖ = 1 := by
+  have hzz : z * conj z = 1 := TauCeti.RCLike.mul_conj_eq_one_iff.2 hz
   -- On the unit circle the numerator is `z` times the conjugate of the denominator.
   have hnum : entryA g * z + conj (entryB g) = z * conj (circleDenominator g z) := by
     simp only [circleDenominator_def, map_add, map_mul, conj_conj]
     linear_combination (-conj (entryB g)) * hzz
-  rw [circleMobius_def, hnum, norm_div, norm_mul, hz, one_mul, Complex.norm_conj,
+  rw [diskAct_def, hnum, norm_div, norm_mul, hz, one_mul, Complex.norm_conj,
     div_self (norm_ne_zero_iff.2 (circleDenominator_ne_zero g hz.le))]
 
 /-- The denominator of a product factors along the fractional linear map of the first factor,
 at every point where the denominator of the first factor does not vanish. -/
 theorem circleDenominator_mul (g h : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
     circleDenominator (g * h) z =
-      circleDenominator g z * circleDenominator h (circleMobius g z) := by
-  simp only [circleMobius_def, circleDenominator_def, entryA_mul, entryB_mul, map_add, map_mul,
+      circleDenominator g z * circleDenominator h (diskAct g z) := by
+  simp only [diskAct_def, circleDenominator_def, entryA_mul, entryB_mul, map_add, map_mul,
     starRingEnd_apply, star_star] at hz ⊢
   field_simp
   ring
 
 /-- The fractional linear maps compose as a right action, at every point where the denominator
 of the first factor does not vanish. -/
-theorem circleMobius_mul (g h : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
-    circleMobius (g * h) z = circleMobius h (circleMobius g z) := by
+theorem diskAct_mul (g h : SU11) {z : ℂ} (hz : circleDenominator g z ≠ 0) :
+    diskAct (g * h) z = diskAct h (diskAct g z) := by
   have hnum : entryA (g * h) * z + conj (entryB (g * h)) =
-      circleDenominator g z * (entryA h * circleMobius g z + conj (entryB h)) := by
-    simp only [circleMobius_def, circleDenominator_def, entryA_mul, entryB_mul, map_add,
+      circleDenominator g z * (entryA h * diskAct g z + conj (entryB h)) := by
+    simp only [diskAct_def, circleDenominator_def, entryA_mul, entryB_mul, map_add,
       map_mul, starRingEnd_apply, star_star] at hz ⊢
     field_simp
     ring
-  rw [circleMobius_def, hnum, circleDenominator_mul g h hz, mul_div_mul_left _ _ hz,
-    ← circleMobius_def]
+  rw [diskAct_def, hnum, circleDenominator_mul g h hz, mul_div_mul_left _ _ hz,
+    ← diskAct_def]
 
 /-! ### The right action on the circle -/
 
 /-- The right action `e^{iθ} ↦ (a e^{iθ} + conj b) / (b e^{iθ} + conj a)` of `SU(1,1)` on the
 circle, written on angles. -/
 def circleAct (g : SU11) (θ : 𝕋) : 𝕋 :=
-  ((Complex.arg ((entryA g * AddCircle.fourier 1 θ + conj (entryB g)) /
-    circleDenominator g (AddCircle.fourier 1 θ)) : ℝ) : 𝕋)
+  ((Complex.arg (diskAct g (AddCircle.fourier 1 θ)) : ℝ) : 𝕋)
 
 /-- The angle `circleAct g θ` is the argument of the fractional linear image of `e^{iθ}`. -/
 theorem circleAct_def (g : SU11) (θ : 𝕋) :
-    circleAct g θ = ((Complex.arg (circleMobius g (AddCircle.fourier 1 θ)) : ℝ) : 𝕋) :=
+    circleAct g θ = ((Complex.arg (diskAct g (AddCircle.fourier 1 θ)) : ℝ) : 𝕋) :=
   (rfl)
 
 /-- On the unit circle, `circleAct g` is the fractional linear map of `g`. -/
 theorem fourier_circleAct (g : SU11) (θ : 𝕋) :
-    AddCircle.fourier 1 (circleAct g θ) = circleMobius g (AddCircle.fourier 1 θ) := by
+    AddCircle.fourier 1 (circleAct g θ) = diskAct g (AddCircle.fourier 1 θ) := by
   rw [circleAct_def, AddCircle.fourier_one]
   exact toCircle_arg_of_mem_sphere
-    (mem_sphere_zero_iff_norm.2 (norm_circleMobius g (norm_fourier_apply 1 θ)))
+    (mem_sphere_zero_iff_norm.2 (norm_diskAct g (norm_fourier_apply 1 θ)))
+
+/-- On the unit circle, `circleAct g` is the fractional linear map of `g`, in the simp normal
+form `AddCircle.toCircle` of the point `AddCircle.fourier 1 θ`. -/
+@[simp]
+theorem coe_toCircle_circleAct (g : SU11) (θ : 𝕋) :
+    ((circleAct g θ).toCircle : ℂ) = diskAct g θ.toCircle := by
+  rw [← AddCircle.fourier_one, ← AddCircle.fourier_one, fourier_circleAct]
 
 /-- **The identity acts trivially on the circle.** -/
 @[simp]
 theorem circleAct_one (θ : 𝕋) : circleAct 1 θ = θ :=
   injective_toCircle Real.two_pi_pos.ne' <| Subtype.ext <| by
-    rw [← AddCircle.fourier_one, ← AddCircle.fourier_one, fourier_circleAct, circleMobius_one]
+    rw [coe_toCircle_circleAct, diskAct_one]
 
 /-- **The circle as an `SU(1,1)`-space**: `circleAct` is a right action, so the second factor
 acts last. -/
@@ -176,7 +187,7 @@ theorem circleAct_mul (g h : SU11) (θ : 𝕋) :
   injective_toCircle Real.two_pi_pos.ne' <| Subtype.ext <| by
     rw [← AddCircle.fourier_one, ← AddCircle.fourier_one, fourier_circleAct, fourier_circleAct,
       fourier_circleAct,
-      circleMobius_mul g h (circleDenominator_ne_zero g (norm_fourier_apply 1 θ).le)]
+      diskAct_mul g h (circleDenominator_ne_zero g (norm_fourier_apply 1 θ).le)]
 
 /-- The left action `g • θ = circleAct g⁻¹ θ` of `SU(1,1)` on the circle associated with the
 right action `circleAct`. -/
@@ -197,30 +208,28 @@ theorem circleMulAction_smul (g : SU11) (θ : 𝕋) : g • θ = circleAct g⁻�
 
 /-- Each map `circleAct g` of the circle is continuous. -/
 theorem continuous_circleAct (g : SU11) : Continuous (circleAct g) := by
-  have hM : Continuous fun θ : 𝕋 ↦ circleMobius g (AddCircle.fourier 1 θ) := by
-    simp only [circleMobius_def, circleDenominator_def]
+  have hM : Continuous fun θ : 𝕋 ↦ diskAct g (AddCircle.fourier 1 θ) := by
+    simp only [diskAct_def, circleDenominator_def]
     have hf := (AddCircle.fourier (T := 2 * π) 1).continuous
     exact (hf.const_mul _ |>.add continuous_const).div (hf.const_mul _ |>.add continuous_const)
       fun θ ↦ circleDenominator_ne_zero g (norm_fourier_apply 1 θ).le
   rw [funext (circleAct_def g), continuous_iff_continuousAt]
   intro θ
   refine (continuousAt_arg_coe_angle ?_).comp hM.continuousAt
-  exact norm_ne_zero_iff.1 (by rw [norm_circleMobius g (norm_fourier_apply 1 θ)]; exact one_ne_zero)
+  exact norm_ne_zero_iff.1 (by rw [norm_diskAct g (norm_fourier_apply 1 θ)]; exact one_ne_zero)
 
 /-! ### The Poisson density -/
 
 /-- The Poisson kernel at the image of the centre is the density `|a - b z|⁻²` on the unit
 circle. -/
-private theorem poissonKernel_circleMobius_zero (g : SU11) {z : ℂ} (hz : ‖z‖ = 1) :
-    poissonKernel 0 (circleMobius g 0) z = (‖entryA g - entryB g * z‖ ^ 2)⁻¹ := by
+private theorem poissonKernel_diskAct_zero (g : SU11) {z : ℂ} (hz : ‖z‖ = 1) :
+    poissonKernel 0 (diskAct g 0) z = (‖entryA g - entryB g * z‖ ^ 2)⁻¹ := by
   set a := entryA g
   set b := entryB g
   have ha : a ≠ 0 :=
     norm_ne_zero_iff.1 ((norm_nonneg b).trans_lt g.norm_entryB_lt_norm_entryA).ne'
   have ha' : conj a ≠ 0 := (map_ne_zero _).2 ha
-  have hunit : z * conj z = 1 := by
-    rw [mul_conj, normSq_eq_norm_sq, hz]
-    norm_num
+  have hunit : z * conj z = 1 := TauCeti.RCLike.mul_conj_eq_one_iff.2 hz
   have hnorm : ‖z * conj a - conj b‖ = ‖a - b * z‖ := by
     calc
       _ = ‖z * conj (a - b * z)‖ := by
@@ -229,14 +238,15 @@ private theorem poissonKernel_circleMobius_zero (g : SU11) {z : ℂ} (hz : ‖z�
         linear_combination (conj b) * hunit
       _ = _ := by rw [norm_mul, hz, one_mul, Complex.norm_conj]
   have hdet : ‖a‖ ^ 2 - ‖b‖ ^ 2 = 1 := g.norm_entryA_sq_sub_norm_entryB_sq
-  have hcenter : circleMobius g 0 = conj b / conj a := by
-    simp [circleMobius_def, circleDenominator_def, a, b]
+  have hcenter : diskAct g 0 = conj b / conj a := by
+    simp [diskAct_def, circleDenominator_def, a, b]
   have hdiff : z - conj b / conj a = (z * conj a - conj b) / conj a := by
     field_simp
-  have haNorm : ‖a‖ ^ 2 ≠ 0 := pow_ne_zero 2 (norm_ne_zero_iff.2 ha)
-  rw [poissonKernel_def, sub_zero, sub_zero, hcenter, hz, hdiff, norm_div, norm_div,
-    Complex.norm_conj, Complex.norm_conj, hnorm, div_pow, div_pow, one_pow, ← div_self haNorm,
-    ← sub_div, hdet, div_div_div_cancel_right₀ haNorm, one_div]
+  have haNorm : ‖a‖ ≠ 0 := norm_ne_zero_iff.2 ha
+  rw [poissonKernel_def, sub_zero, sub_zero, hcenter, hz, hdiff]
+  simp only [norm_div, Complex.norm_conj, hnorm]
+  field_simp
+  linear_combination ‖a - b * z‖⁻¹ ^ 2 * hdet
 
 /-- The nonnegative Fourier moments of the pushforward of Haar probability under `circleAct g`
 are those of the Poisson density, by the mean-value property and the Poisson integral formula
@@ -245,17 +255,17 @@ private theorem integral_fourier_natCast_circleAct (g : SU11) (n : ℕ) :
     ∫ θ, AddCircle.fourier (n : ℤ) (circleAct g θ) ∂(haarAddCircle (T := 2 * π)) =
       ∫ θ, (‖entryA g - entryB g * AddCircle.fourier 1 θ‖ ^ 2)⁻¹ • AddCircle.fourier (n : ℤ) θ
         ∂(haarAddCircle (T := 2 * π)) := by
-  have hdiff : DiffContOnCl ℂ (fun z ↦ circleMobius g z) (Metric.ball 0 1) := by
+  have hdiff : DiffContOnCl ℂ (fun z ↦ diskAct g z) (Metric.ball 0 1) := by
     refine DifferentiableOn.diffContOnCl ?_
     rw [closure_ball (0 : ℂ) one_ne_zero]
-    simp only [circleMobius_def, circleDenominator_def]
+    simp only [diskAct_def, circleDenominator_def]
     refine DifferentiableOn.div (by fun_prop) (by fun_prop) fun z hz ↦ ?_
     exact circleDenominator_ne_zero g (by simpa using hz)
-  have hpow : DiffContOnCl ℂ (fun z ↦ circleMobius g z ^ n) (Metric.ball 0 |(1 : ℝ)|) := by
+  have hpow : DiffContOnCl ℂ (fun z ↦ diskAct g z ^ n) (Metric.ball 0 |(1 : ℝ)|) := by
     rw [abs_one]
     exact ⟨hdiff.differentiableOn.pow n, hdiff.continuousOn.pow n⟩
-  have hw : circleMobius g 0 ∈ Metric.ball (0 : ℂ) 1 := by
-    simp only [Metric.mem_ball, dist_zero_right, circleMobius_def, circleDenominator_def,
+  have hw : diskAct g 0 ∈ Metric.ball (0 : ℂ) 1 := by
+    simp only [Metric.mem_ball, dist_zero_right, diskAct_def, circleDenominator_def,
       mul_zero, zero_add, norm_div, Complex.norm_conj]
     exact (div_lt_one ((norm_nonneg _).trans_lt g.norm_entryB_lt_norm_entryA)).2
       g.norm_entryB_lt_norm_entryA
@@ -267,9 +277,9 @@ private theorem integral_fourier_natCast_circleAct (g : SU11) (n : ℕ) :
       (integral_haarAddCircle_comp_toCircle (T := 2 * π) f 0 1).symm
   rw [hcirc] at hpoisson
   simp only [← fourier_one_pow_apply, fourier_circleAct]
-  rw [← hcirc (f := fun z ↦ circleMobius g z ^ n), hpow.circleAverage, ← hpoisson]
+  rw [← hcirc (f := fun z ↦ diskAct g z ^ n), hpow.circleAverage, ← hpoisson]
   refine integral_congr_ae (Filter.Eventually.of_forall fun θ ↦ ?_)
-  simp only [Pi.smul_apply', poissonKernel_circleMobius_zero g (norm_fourier_apply 1 θ)]
+  simp only [Pi.smul_apply', poissonKernel_diskAct_zero g (norm_fourier_apply 1 θ)]
 
 /-- **Poisson density.** The image of the Haar probability measure of the circle under
 `circleAct g` has density `|a - b e^{iθ}|⁻²`, where `(a, b)` is the top row of `g`. -/
@@ -338,9 +348,9 @@ theorem principalMultiplier_mul (τ : ℂ) (e : Fin 2) (g h : SU11) (θ : 𝕋) 
   have hu := circleDenominator_ne_zero g (norm_fourier_apply 1 θ).le
   simp only [principalMultiplier_def, fourier_circleAct, circleDenominator_mul g h hu]
   set u := circleDenominator g (AddCircle.fourier 1 θ)
-  set v := circleDenominator h (circleMobius g (AddCircle.fourier 1 θ))
+  set v := circleDenominator h (diskAct g (AddCircle.fourier 1 θ))
   have hv : v ≠ 0 :=
-    circleDenominator_ne_zero h (norm_circleMobius g (norm_fourier_apply 1 θ)).le
+    circleDenominator_ne_zero h (norm_diskAct g (norm_fourier_apply 1 θ)).le
   have hnu : (‖u‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hu)
   have hnv : (‖v‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hv)
   have hphase : u * v / ((‖u‖ : ℂ) * ‖v‖) = (u / ‖u‖) * (v / ‖v‖) := by
