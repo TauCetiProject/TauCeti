@@ -30,6 +30,9 @@ assumption on cosets.
 
 * `Representation.heckeOperator_comp_apply`: `heckeOperator (ρ.comp φ) (K.comap φ) (f ∘ φ) v =
   ρ.heckeOperator K f v` on `K`-invariant vectors `v`, unconditionally.
+* `Representation.heckeOperator_comp_apply_of_apply_eq`: identifies `heckeOperator ρ (K'.comap φ)
+  (f ∘ φ) v` with `heckeOperator ρ' K' f v` for `v` fixed by `K'` and `f` right `K'`-invariant when
+  `ρ h v = ρ' (φ h) v` for all `h` and `φ` meets every left coset of `K'`.
 * `Representation.heckeOperator_comp_apply_inv_mul`:
   `heckeOperator (ρ.comp φ) (K.comap φ) (fun g ↦ f (c⁻¹ * φ g)) v = ρ c (ρ.heckeOperator K f v)`,
   unconditionally.
@@ -73,6 +76,25 @@ theorem heckeOperator_comp_apply {f : G → A} {v : W} (φ : G' →* G)
     simpa using mem_weightSpace.mp hv ⟨_, hmem q⟩
   conv_rhs => rw [LinearMap.id_apply, ← hvK, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
   rfl
+
+/-- For `v` fixed by `K'` under `ρ'` and `f` right `K'`-invariant, if `ρ h v = ρ' (φ h) v` for
+every `h : H` and `φ : H →* H'` meets every left coset of `K'`, then the Hecke operator of
+`f ∘ φ` at `K'.comap φ` under `ρ` agrees on `v` with the Hecke operator of `f` at `K'` under
+`ρ'`. -/
+theorem heckeOperator_comp_apply_of_apply_eq {H H' : Type*} [Group H] [Group H']
+    (ρ : Representation A H W) (ρ' : Representation A H' W) (φ : H →* H')
+    {K' : Subgroup H'} {f : H' → A} {v : W}
+    (hφ : Surjective fun h : H ↦ (φ h : H' ⧸ K'))
+    (hf : ∀ g, ∀ k ∈ K', f (g * k) = f g)
+    (hvK : v ∈ weightSpace (ρ'.comp K'.subtype) 1)
+    (hact : ∀ h : H, ρ h v = ρ' (φ h) v) :
+    heckeOperator ρ (K'.comap φ) (f ∘ φ) v = heckeOperator ρ' K' f v := by
+  have heq : heckeOperator ρ (K'.comap φ) (f ∘ φ) v =
+      heckeOperator (ρ'.comp φ) (K'.comap φ) (f ∘ φ) v := by
+    apply heckeOperator_apply_eq_map_of_equiv (_root_.Equiv.refl (H ⧸ K'.comap φ)) LinearMap.id
+    · intro _; rfl
+    · intro q; exact hact q.out
+  exact heq.trans (heckeOperator_comp_apply φ hφ hf hvK)
 
 /-- Pulling back a left-translated right `K`-invariant function `g ↦ f (c⁻¹ * φ g)` along
 `φ : G' →* G` meeting every left coset of `K` gives `ρ c` applied to the Hecke operator of `f`,

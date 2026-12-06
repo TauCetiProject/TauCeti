@@ -17,6 +17,8 @@ surjections, records their values on representatives, and proves their identity 
 laws.  It also transports a double-coset space along a group isomorphism, identifies the
 quotients by conjugate right subgroups by right translation, and carries a single double coset
 along a multiplicative map: `DoubleCoset.image_doubleCoset` computes the image,
+`DoubleCoset.map_mem_doubleCoset` transports membership when the left and right factors map into
+target sets,
 `DoubleCoset.mem_doubleCoset_image_iff` transports membership along an injective multiplicative
 map, and `DoubleCoset.image_doubleCoset_subgroupOf` and `DoubleCoset.mem_doubleCoset_subgroupOf_iff`
 specialize these to double cosets of restricted subgroups `H.subgroupOf E` and `K.subgroupOf E`.
@@ -174,6 +176,16 @@ variable {α β F : Type*} [Mul α] [Mul β] [FunLike F α β] [MulHomClass F α
 theorem image_doubleCoset (f : F) (a : α) (s t : Set α) :
     f '' doubleCoset a s t = doubleCoset (f a) (f '' s) (f '' t) := by
   simp only [doubleCoset, Set.image_mul, Set.image_singleton]
+
+/-- A multiplicative map sending `s` into `s'` and `t` into `t'` maps the double coset `s a t`
+into `s' (f a) t'`. -/
+theorem map_mem_doubleCoset (f : F) {s t : Set α} {s' t' : Set β} {a b : α}
+    (hs : ∀ x ∈ s, f x ∈ s') (ht : ∀ y ∈ t, f y ∈ t') (hb : b ∈ doubleCoset a s t) :
+    f b ∈ doubleCoset (f a) s' t' := by
+  have hmem : f b ∈ doubleCoset (f a) (f '' s) (f '' t) :=
+    image_doubleCoset f a s t ▸ Set.mem_image_of_mem f hb
+  exact Set.mul_subset_mul (Set.mul_subset_mul (Set.image_subset_iff.mpr hs) le_rfl)
+    (Set.image_subset_iff.mpr ht) hmem
 
 /-- An injective multiplicative map transports membership in a double coset. -/
 theorem mem_doubleCoset_image_iff {f : F} (hf : Function.Injective f) (a : α) (s t : Set α)

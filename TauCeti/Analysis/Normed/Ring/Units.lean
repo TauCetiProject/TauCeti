@@ -36,7 +36,9 @@ that perturb a unit infinitely often, such as Cohen–Hewitt factorization.
 
 If a perturbed unit `u + D` is a unit and `θ = ‖u⁻¹ * D‖ < 1`, then the relative inverse
 satisfies `‖(u + D)⁻¹ * u - 1‖ ≤ θ / (1 - θ)`. This follows from the same bound on the
-displacement of a left inverse of `1 + E` with `‖E‖ = θ`. Summability of geometric series
+displacement of a left inverse of `1 + E` with `‖E‖ = θ` (which also specializes directly to
+`NormedRing.norm_units_inv_sub_one_le` and `NormedRing.norm_units_inv_sub_one_lt_one` for a unit
+near `1`). Summability of geometric series
 ensures that `u + D` is a unit under this relative smallness condition.
 
 The perturbation factorization is adapted from [Axiom Math's `AreaLaw2D`](https://github.com/AxiomMath/AreaLaw2D/blob/7768136b2e90d736e5de25a6d857b2ea4fdea7b2/AreaLawForMathlib/Analysis/Normed/Ring/NeumannInverse.lean#L45-L86), credited there to the TNLean contributors and LionSR/QICLean.
@@ -128,6 +130,20 @@ theorem norm_inverse_add_mul_sub_one_le (u : Rˣ) {D : R}
     simp [mul_add, ← mul_assoc]
   rw [mul_assoc, hfactor]
   exact Ring.inverse_mul_cancel _ huD
+
+/-- If a unit `u` in a seminormed ring satisfies `‖(u : R) - 1‖ < 1`, then
+`‖(↑u⁻¹ : R) - 1‖ ≤ ‖(u : R) - 1‖ / (1 - ‖(u : R) - 1‖)`. -/
+theorem norm_units_inv_sub_one_le (u : Rˣ) (hu : ‖(u : R) - 1‖ < 1) :
+    ‖(↑u⁻¹ : R) - 1‖ ≤ ‖(u : R) - 1‖ / (1 - ‖(u : R) - 1‖) :=
+  norm_sub_one_le_div_of_mul_one_add_eq_one (by rw [add_sub_cancel, Units.inv_mul]) hu
+
+/-- If a unit `u` in a seminormed ring satisfies `‖(u : R) - 1‖ < 2⁻¹`, then
+`‖(↑u⁻¹ : R) - 1‖ < 1`. -/
+theorem norm_units_inv_sub_one_lt_one (u : Rˣ) (hu : ‖(u : R) - 1‖ < 2⁻¹) :
+    ‖(↑u⁻¹ : R) - 1‖ < 1 := by
+  refine (norm_units_inv_sub_one_le u (hu.trans (by norm_num))).trans_lt ?_
+  rw [div_lt_one (by linarith)]
+  linarith
 
 end
 
