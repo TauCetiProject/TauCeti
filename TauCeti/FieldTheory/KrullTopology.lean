@@ -44,10 +44,12 @@ the discrete topology imposed by `TauCeti.ForcedDiscrete`, is a discrete `Gal(L/
   subgroup fixing `e⁻¹(E)` onto the subgroup fixing `E`.
 * `AlgEquiv.continuous_autCongr`: an isomorphism of field extensions `L ≃ₐ[K] L'` induces a
   continuous isomorphism `Gal(L/K) ≃* Gal(L'/K)` by conjugation.
-* `AlgEquiv.continuous_restrictScalarsHom`: restriction of scalars `Gal(E/L) →* Gal(E/K)` is
-  continuous for the Krull topologies on any tower of fields `E/L/K`.
 * `AlgEquiv.autCongrContinuousMulEquiv`: that conjugation, as an isomorphism of topological
   groups `Gal(L/K) ≃ₜ* Gal(L'/K)`.
+* `AlgEquiv.eq_of_eq_on_basis`: a `K`-algebra automorphism of `E` fixing `algebraMap F E (b i)`
+  for every vector of a `K`-basis `b` of `F` fixes `algebraMap F E` pointwise.
+* `AlgEquiv.continuous_restrictScalarsHom`: restriction of scalars `Gal(E/L) →* Gal(E/K)` is
+  continuous for the Krull topologies on any tower of fields `E/L/K`.
 * `IntermediateField.isOpen_ker_comp_restrictNormalHom`: an additive homomorphism from
   `Gal(E/K)` for a finite normal intermediate field `E`, read on `Gal(L/K)` through restriction,
   has open kernel.
@@ -169,6 +171,21 @@ theorem AlgEquiv.continuous_autCongr {L' : Type*} [Field L'] [Algebra K L'] (e :
     ⟨E.map e.symm.toAlgHom, inferInstance,
       fun σ hσ ↦ hEs ((e.autCongr_mem_fixingSubgroup_iff E).2 hσ)⟩
 
+/-- A `K`-algebra automorphism `g : E ≃ₐ[K] E` that fixes `algebraMap F E (b i)` for every vector
+of a `K`-basis `b` of `F` fixes `algebraMap F E y` for all `y : F`. -/
+theorem AlgEquiv.eq_of_eq_on_basis {K F E ι : Type*} [Field K] [Field F] [Field E]
+    [Algebra K F] [Algebra F E] [Algebra K E] [IsScalarTower K F E]
+    (b : Module.Basis ι K F) (g : E ≃ₐ[K] E)
+    (hg : ∀ i, g (algebraMap F E (b i)) = algebraMap F E (b i)) (y : F) :
+    g (algebraMap F E y) = algebraMap F E y := by
+  have hy : y ∈ Submodule.span K (Set.range b) := by rw [b.span_eq]; exact Submodule.mem_top
+  refine Submodule.span_induction ?_ (by simp) (fun y₁ y₂ _ _ hy₁ hy₂ ↦ by simp [hy₁, hy₂])
+    (fun r y₁ _ hy₁ ↦ by
+      rw [Algebra.smul_def, map_mul, map_mul, ← IsScalarTower.algebraMap_apply K F E,
+        g.commutes r, hy₁]) hy
+  rintro _ ⟨i, rfl⟩
+  exact hg i
+
 /-- **Restriction of scalars is continuous for the Krull topologies.** For any tower of fields
 `E / L / K` (possibly transcendental), `AlgEquiv.restrictScalarsHom K : Gal(E/L) →* Gal(E/K)`
 is continuous for the Krull topologies. -/
@@ -191,17 +208,8 @@ theorem AlgEquiv.continuous_restrictScalarsHom (K L E : Type*) [Field K] [Field 
   rw [Filter.mem_map]
   refine Filter.mem_of_superset (F'.fixingSubgroup_isOpen.mem_nhds (one_mem _)) fun g hg ↦ hFs ?_
   rintro ⟨x, hx⟩
-  have hfix : ∀ y : F, (AlgEquiv.restrictScalarsHom K g) • (y : E) = (y : E) := fun y ↦ by
-    have hy : y ∈ Submodule.span K (Set.range b) := by rw [b.span_eq]; exact Submodule.mem_top
-    refine Submodule.span_induction ?_ (by simp) (fun y₁ y₂ _ _ hy₁ hy₂ ↦ ?_)
-      (fun r y₁ _ hy₁ ↦ ?_) hy
-    · rintro _ ⟨i, rfl⟩
-      exact hg ⟨(b i : E), IntermediateField.subset_adjoin L S ⟨i, rfl⟩⟩
-    · simp only [IntermediateField.coe_add, AlgEquiv.smul_def, map_add] at hy₁ hy₂ ⊢
-      rw [hy₁, hy₂]
-    · simp only [IntermediateField.coe_smul, AlgEquiv.smul_def, map_smul] at hy₁ ⊢
-      rw [hy₁]
-  exact hfix ⟨x, hx⟩
+  exact AlgEquiv.eq_of_eq_on_basis b (AlgEquiv.restrictScalarsHom K g)
+    (fun i ↦ hg ⟨(b i : E), IntermediateField.subset_adjoin L S ⟨i, rfl⟩⟩) ⟨x, hx⟩
 
 /-- **Galois groups of isomorphic extensions are isomorphic topological groups.** An isomorphism
 `e : L ≃ₐ[K] L'` of field extensions of `K` conjugates `Gal(L/K)` onto `Gal(L'/K)`,

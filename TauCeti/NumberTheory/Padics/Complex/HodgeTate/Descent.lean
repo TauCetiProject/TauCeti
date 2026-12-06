@@ -62,6 +62,8 @@ jump identity for `ρ` itself (`PadicComplex.hodgeTateMaps.descentEquivOfFinite`
   from `PadicAlgCl p` to `L`) of global weight-`u` Hodge–Tate maps for `Gal(PadicAlgCl p / L)`.
 * `PadicComplex.hodgeTateInvariants.toHodgeTateMaps`: the additive inclusion from
   `hodgeTateInvariants L ρ γ u` into `hodgeTateMaps j_L ρ γ u`.
+* `PadicComplex.hodgeTateMaps.twistedMap`: the twisted contragredient translate
+  `x ↦ χ(j_L g) ^ (-u) · (j_L g) (f (ρ g⁻¹ x))` of a `γ`-semilinear map `f`.
 * `PadicComplex.hodgeTateMaps.twistedAction`: the twisted contragredient `g`-semilinear action of
   `g : Gal(PadicAlgCl p / L)` on `hodgeTateMaps j_L ρ γ u`.
 * `PadicComplex.hodgeTateMaps.descentMap`: the canonical `PadicAlgCl p`-linear map
@@ -75,17 +77,20 @@ jump identity for `ρ` itself (`PadicComplex.hodgeTateMaps.descentEquivOfFinite`
 ## Main results
 
 * `PadicComplex.mem_hodgeTateInvariants`, `PadicComplex.hodgeTateInvariants.mem_hodgeTateMaps`,
-  `PadicComplex.hodgeTateInvariants.toHodgeTateMaps_val`: membership in `hodgeTateInvariants` and
+  `PadicComplex.hodgeTateInvariants.toHodgeTateMaps_val`,
+  `PadicComplex.hodgeTateInvariants.toHodgeTateMaps_smul`: membership in `hodgeTateInvariants` and
   inclusion into `hodgeTateMaps`.
-* `PadicComplex.hodgeTateMaps.twistedAction_mem_hodgeTateMaps`,
+* `PadicComplex.hodgeTateMaps.twistedMap_apply`,
+  `PadicComplex.hodgeTateMaps.twistedMap_mem_hodgeTateMaps`,
   `PadicComplex.hodgeTateMaps.twistedAction_apply`,
   `PadicComplex.hodgeTateMaps.twistedAction_one`, `PadicComplex.hodgeTateMaps.twistedAction_mul`,
   `PadicComplex.hodgeTateMaps.eventually_twistedAction_eq`,
   `PadicComplex.hodgeTateMaps.forall_twistedAction_eq_iff`: well-definedness, group-action,
   Krull-smoothness, and invariants properties of `twistedAction`.
 * `PadicComplex.hodgeTateMaps.descentMap_tmul`, `PadicComplex.hodgeTateMaps.descentMap_bijective`,
-  `PadicComplex.hodgeTateMaps.descentEquiv_tmul`: action and bijectivity of Galois descent on
-  Hodge–Tate maps.
+  `PadicComplex.hodgeTateMaps.descentEquiv_tmul`,
+  `PadicComplex.hodgeTateMaps.descentEquivOfFinite_tmul`: action and bijectivity of Galois descent
+  on Hodge–Tate maps.
 * `PadicComplex.hodgeTateJump_eq_finrank_hodgeTateInvariants`: equality
   `hodgeTateJump j_L ρ γ u = Module.finrank L (hodgeTateInvariants L ρ γ u)`.
 * `PadicComplex.hodgeTateMaps_comp_restrictScalarsHom`,
@@ -135,15 +140,13 @@ noncomputable def hodgeTateInvariants
       rw [← coe_eq, AlgEquiv.restrictScalarsHom_apply, UniformSpace.Completion.algEquiv_smul_coe]
       congr 1
       exact g.commutes c
-    -- `RestrictScalars.addEquiv` identifies `c • f` with `algebraMap L (PadicAlgCl p) c • f`.
-    have hsm : RestrictScalars.addEquiv L (PadicAlgCl p) (T →ₛₗ[γ] ℂ_[p]) (c • f) =
-        algebraMap L (PadicAlgCl p) c •
-          RestrictScalars.addEquiv L (PadicAlgCl p) (T →ₛₗ[γ] ℂ_[p]) f := rfl
-    simp only [hsm, LinearMap.smul_apply, Algebra.smul_def, hf g x, algEquiv_smul_mul, hc]
+    simp only [RestrictScalars.addEquiv_map_smul, LinearMap.smul_apply, Algebra.smul_def, hf g x,
+      algEquiv_smul_mul, hc]
     ring
 
 variable {L} in
 /-- Characterization of membership in `hodgeTateInvariants`. -/
+@[simp]
 theorem mem_hodgeTateInvariants
     {ρ : Representation R (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) T} {γ : R →+* ℂ_[p]} {u : ℤ}
     {f : RestrictScalars L (PadicAlgCl p) (T →ₛₗ[γ] ℂ_[p])} :
@@ -186,23 +189,55 @@ theorem hodgeTateInvariants.toHodgeTateMaps_val
       RestrictScalars.addEquiv L (PadicAlgCl p) (T →ₛₗ[γ] ℂ_[p]) f.val := by
   rfl
 
+/-- `hodgeTateInvariants.toHodgeTateMaps` is `L`-linear with respect to scalar multiplication via
+`algebraMap L (PadicAlgCl p)`. -/
+@[simp]
+theorem hodgeTateInvariants.toHodgeTateMaps_smul
+    (ρ : Representation R (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) T) (γ : R →+* ℂ_[p]) (u : ℤ)
+    (c : L) (f : hodgeTateInvariants L ρ γ u) :
+    hodgeTateInvariants.toHodgeTateMaps L ρ γ u (c • f) =
+      algebraMap L (PadicAlgCl p) c • hodgeTateInvariants.toHodgeTateMaps L ρ γ u f := by
+  apply Subtype.ext
+  rw [hodgeTateInvariants.toHodgeTateMaps_val, SetLike.val_smul, SetLike.val_smul,
+    hodgeTateInvariants.toHodgeTateMaps_val, RestrictScalars.addEquiv_map_smul]
+
 namespace hodgeTateMaps
 
-/-- The twisted contragredient translate of a weight-`u` Hodge–Tate map again lies in
-`hodgeTateMaps`. -/
-theorem twistedAction_mem_hodgeTateMaps
+/-- The twisted contragredient translate `x ↦ χ(j_L g) ^ (-u) · (j_L g) (f (ρ g⁻¹ x))` of a
+`γ`-semilinear map `f : T →ₛₗ[γ] ℂ_p`. -/
+noncomputable def twistedMap
     (ρ : Representation R (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) T) (γ : R →+* ℂ_[p])
     (hγ : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (r : R),
       (AlgEquiv.restrictScalarsHom ℚ_[p] g) • γ r = γ r)
-    (u : ℤ) (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p)
-    (f : hodgeTateMaps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ u) :
-    ({ toFun := fun x ↦ twist (-u) (AlgEquiv.restrictScalarsHom ℚ_[p] g).toRingEquiv *
-          (AlgEquiv.restrictScalarsHom ℚ_[p] g) • f.val (ρ g⁻¹ x)
-       map_add' := fun x y ↦ by simp only [map_add, algEquiv_smul_add, mul_add]
-       map_smul' := fun r x ↦ by
-         simp only [map_smul, map_smulₛₗ, smul_eq_mul, algEquiv_smul_mul, hγ g r]
-         ring } : T →ₛₗ[γ] ℂ_[p]) ∈
-      hodgeTateMaps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ u := by
+    (u : ℤ) (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (f : T →ₛₗ[γ] ℂ_[p]) : T →ₛₗ[γ] ℂ_[p] where
+  toFun x := twist (-u) (AlgEquiv.restrictScalarsHom ℚ_[p] g).toRingEquiv *
+    (AlgEquiv.restrictScalarsHom ℚ_[p] g) • f (ρ g⁻¹ x)
+  map_add' x y := by simp only [map_add, algEquiv_smul_add, mul_add]
+  map_smul' r x := by
+    simp only [map_smul, map_smulₛₗ, smul_eq_mul, algEquiv_smul_mul, hγ g r]
+    ring
+
+/-- Evaluation formula for `twistedMap`. -/
+@[simp]
+theorem twistedMap_apply
+    (ρ : Representation R (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) T) (γ : R →+* ℂ_[p])
+    (hγ : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (r : R),
+      (AlgEquiv.restrictScalarsHom ℚ_[p] g) • γ r = γ r)
+    (u : ℤ) (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (f : T →ₛₗ[γ] ℂ_[p]) (x : T) :
+    twistedMap L ρ γ hγ u g f x =
+      twist (-u) (AlgEquiv.restrictScalarsHom ℚ_[p] g).toRingEquiv *
+        (AlgEquiv.restrictScalarsHom ℚ_[p] g) • f (ρ g⁻¹ x) := by
+  rfl
+
+/-- The twisted contragredient translate of a weight-`u` Hodge–Tate map again lies in
+`hodgeTateMaps`. -/
+theorem twistedMap_mem_hodgeTateMaps
+    (ρ : Representation R (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) T) (γ : R →+* ℂ_[p])
+    (hγ : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (r : R),
+      (AlgEquiv.restrictScalarsHom ℚ_[p] g) • γ r = γ r)
+    (u : ℤ) (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) {f : T →ₛₗ[γ] ℂ_[p]}
+    (hf : f ∈ hodgeTateMaps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ u) :
+    twistedMap L ρ γ hγ u g f ∈ hodgeTateMaps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ u := by
   let jL : (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) :=
     AlgEquiv.restrictScalarsHom ℚ_[p]
   refine PadicComplex.mem_hodgeTateMaps.mpr fun x ↦ ?_
@@ -215,17 +250,15 @@ theorem twistedAction_mem_hodgeTateMaps
     have h1 : (jL g)⁻¹ * (1 : PadicAlgCl p ≃ₐ[ℚ_[p]] PadicAlgCl p) * jL g = 1 := by simp
     exact ((h1 ▸ hc.continuousAt.tendsto).comp tendsto_comap).congr fun h ↦ by
       simp [map_mul, map_inv]
-  filter_upwards [hconj.eventually ((PadicComplex.mem_hodgeTateMaps.mp f.property)
-    (ρ g⁻¹ x))] with h hh
+  filter_upwards [hconj.eventually ((PadicComplex.mem_hodgeTateMaps.mp hf) (ρ g⁻¹ x))] with h hh
   have hmul : ρ g⁻¹ (ρ h x) = ρ (g⁻¹ * h * g) (ρ g⁻¹ x) := by
     rw [← mul_apply_eq_comp, ← mul_apply_eq_comp, ← map_mul, ← map_mul]
     simp [mul_assoc]
-  rw [LinearMap.coe_mk, AddHom.coe_mk, hmul, hh]
+  rw [twistedMap_apply, twistedMap_apply, hmul, hh]
   have htw : twist (-u) (jL (g⁻¹ * h * g)).toRingEquiv = twist (-u) (jL h).toRingEquiv := by
     simp only [map_mul, map_inv, twist_algEquiv_mul, twist_algEquiv_inv, neg_neg, mul_assoc]
     rw [mul_left_comm (twist u _), twist_mul_twist_neg, mul_one]
-  have hsm : jL g • (jL (g⁻¹ * h * g) • f.val (ρ g⁻¹ x)) =
-      jL h • (jL g • f.val (ρ g⁻¹ x)) := by
+  have hsm : jL g • (jL (g⁻¹ * h * g) • f (ρ g⁻¹ x)) = jL h • (jL g • f (ρ g⁻¹ x)) := by
     rw [← algEquiv_mul_smul, ← algEquiv_mul_smul, ← map_mul, ← map_mul]
     simp [mul_assoc]
   simp only [algEquiv_smul_mul, smul_twist]
@@ -243,24 +276,16 @@ noncomputable def twistedAction
     (u : ℤ) (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) :
     hodgeTateMaps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ u →ₛₗ[g.toRingHom]
       hodgeTateMaps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ u where
-  toFun f :=
-    ⟨{ toFun := fun x ↦ twist (-u) (AlgEquiv.restrictScalarsHom ℚ_[p] g).toRingEquiv *
-          (AlgEquiv.restrictScalarsHom ℚ_[p] g) • f.val (ρ g⁻¹ x)
-       map_add' := fun x y ↦ by simp only [map_add, algEquiv_smul_add, mul_add]
-       map_smul' := fun r x ↦ by
-         simp only [map_smul, map_smulₛₗ, smul_eq_mul, algEquiv_smul_mul, hγ g r]
-         ring },
-     twistedAction_mem_hodgeTateMaps L ρ γ hγ u g f⟩
+  toFun f := ⟨twistedMap L ρ γ hγ u g f.val, twistedMap_mem_hodgeTateMaps L ρ γ hγ u g f.property⟩
   map_add' f₁ f₂ := by
     ext x
-    simp only [Submodule.coe_add, LinearMap.add_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      algEquiv_smul_add, mul_add]
+    simp only [twistedMap_apply, Submodule.coe_add, LinearMap.add_apply, algEquiv_smul_add, mul_add]
   map_smul' a f := by
     ext x
     -- `g.toRingHom` is `g.toRingEquiv.toRingHom`, which agrees with `g` on elements.
     have hga : g.toRingEquiv.toRingHom a = g a := rfl
-    simp only [SetLike.val_smul, LinearMap.smul_apply, LinearMap.coe_mk, AddHom.coe_mk,
-      Algebra.smul_def, algEquiv_smul_mul, ← coe_eq, AlgEquiv.restrictScalarsHom_apply,
+    simp only [twistedMap_apply, SetLike.val_smul, LinearMap.smul_apply, Algebra.smul_def,
+      algEquiv_smul_mul, ← coe_eq, AlgEquiv.restrictScalarsHom_apply,
       UniformSpace.Completion.algEquiv_smul_coe, AlgEquiv.coe_restrictScalars, hga]
     ring
 
@@ -378,7 +403,7 @@ noncomputable def descentMap
   let incl : hodgeTateInvariants L ρ γ u →ₗ[L] V :=
     { toFun := hodgeTateInvariants.toHodgeTateMaps L ρ γ u
       map_add' := map_add (hodgeTateInvariants.toHodgeTateMaps L ρ γ u)
-      map_smul' := fun _ _ ↦ Subtype.ext (LinearMap.ext fun _ ↦ rfl) }
+      map_smul' := hodgeTateInvariants.toHodgeTateMaps_smul L ρ γ u }
   incl.liftBaseChange (PadicAlgCl p)
 
 /-- Action of `descentMap` on a pure tensor `a ⊗ₜ f`. -/
@@ -388,10 +413,7 @@ theorem descentMap_tmul
     (a : PadicAlgCl p) (f : hodgeTateInvariants L ρ γ u) :
     descentMap L ρ γ u (a ⊗ₜ[L] f) =
       a • hodgeTateInvariants.toHodgeTateMaps L ρ γ u f := by
-  ext x
-  -- `LinearMap.liftBaseChange_tmul` evaluates on the underlying `toHodgeTateMaps`.
-  simp only [descentMap, LinearMap.liftBaseChange_tmul, SetLike.val_smul, LinearMap.smul_apply]
-  rfl
+  simp only [descentMap, LinearMap.liftBaseChange_tmul, LinearMap.coe_mk, AddHom.coe_mk]
 
 /-- **Smooth semilinear Galois descent for Hodge–Tate maps.** When `T` is finitely generated over
 `R` and `Gal(PadicAlgCl p / L)` fixes `γ(R)` pointwise, `descentMap L ρ γ u` is bijective. -/
@@ -412,7 +434,7 @@ theorem descentMap_bijective [Module.Finite R T]
     (fun f₁ f₂ h ↦ Subtype.ext <| (RestrictScalars.addEquiv L (PadicAlgCl p) _).injective <| by
       simpa only [hodgeTateInvariants.toHodgeTateMaps_val] using
         congrArg (fun k : hodgeTateMaps (AlgEquiv.restrictScalarsHom ℚ_[p]) ρ γ u ↦ k.val) h)
-    (fun _ _ ↦ Subtype.ext (LinearMap.ext fun _ ↦ rfl))
+    (hodgeTateInvariants.toHodgeTateMaps_smul L ρ γ u)
     (fun f ↦ (forall_twistedAction_eq_iff L ρ γ hγ u f).trans
       ⟨fun hf ↦ ⟨⟨_, hf⟩, Subtype.ext (by
           rw [hodgeTateInvariants.toHodgeTateMaps_val, AddEquiv.apply_symm_apply])⟩,
@@ -472,8 +494,9 @@ variable (K : Type*) [Field K] [Algebra ℚ_[p] K] [Algebra K (PadicAlgCl p)]
   [IsScalarTower ℚ_[p] K (PadicAlgCl p)] [Algebra K L] [IsScalarTower K L (PadicAlgCl p)]
 
 /-- **Restricting a `Gal(PadicAlgCl p / K)`-representation to a finite extension `L / K` preserves
-`hodgeTateMaps`.** Because `L / K` is finite, `Gal(PadicAlgCl p / L)` contains the intersection of
-`Gal(PadicAlgCl p / K)` with an open neighbourhood of `1` in `Gal(PadicAlgCl p / ℚ_p)`. -/
+`hodgeTateMaps`.** For a finite extension `L / K` inside `PadicAlgCl p`, the space `hodgeTateMaps`
+of `ρ.comp (AlgEquiv.restrictScalarsHom K)` over `Gal(PadicAlgCl p / L)` equals `hodgeTateMaps` of
+`ρ` over `Gal(PadicAlgCl p / K)`, with no finiteness or invariance hypothesis on `T` or `γ`. -/
 theorem hodgeTateMaps_comp_restrictScalarsHom [FiniteDimensional K L]
     (ρ : Representation R (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) T) (γ : R →+* ℂ_[p]) (u : ℤ) :
     hodgeTateMaps (AlgEquiv.restrictScalarsHom ℚ_[p])
@@ -498,19 +521,12 @@ theorem hodgeTateMaps_comp_restrictScalarsHom [FiniteDimensional K L]
   refine forall_congr' fun x ↦ ⟨fun hf ↦ ?_, fun hf ↦ ?_⟩
   · rw [eventually_comap] at hf ⊢
     filter_upwards [hf, F.fixingSubgroup_isOpen.mem_nhds (one_mem _)] with σ hσ hF g hg
-    have hfixL : ∀ c : L, g (algebraMap L (PadicAlgCl p) c) = algebraMap L (PadicAlgCl p) c := by
-      intro c
-      have hc : c ∈ Submodule.span K (Set.range b) := by rw [b.span_eq]; exact Submodule.mem_top
-      refine Submodule.span_induction ?_ (by simp) (fun y z _ _ hy hz ↦ by simp [hy, hz])
-        (fun a y _ hy ↦ by
-          rw [Algebra.smul_def, map_mul, map_mul, ← IsScalarTower.algebraMap_apply K L,
-            g.commutes a, hy]) hc
-      rintro _ ⟨i, rfl⟩
-      have hmem : algebraMap L (PadicAlgCl p) (b i) ∈ F :=
-        IntermediateField.subset_adjoin ℚ_[p] S ⟨i, rfl⟩
-      have hfix := hF ⟨algebraMap L (PadicAlgCl p) (b i), hmem⟩
-      rw [← hg] at hfix
-      exact hfix
+    have hfixL : ∀ c : L, g (algebraMap L (PadicAlgCl p) c) = algebraMap L (PadicAlgCl p) c :=
+      AlgEquiv.eq_of_eq_on_basis b g fun i ↦ by
+        have hfix := hF ⟨algebraMap L (PadicAlgCl p) (b i),
+          IntermediateField.subset_adjoin ℚ_[p] S ⟨i, rfl⟩⟩
+        rw [← hg] at hfix
+        exact hfix
     let gL : PadicAlgCl p ≃ₐ[L] PadicAlgCl p :=
       { g.toRingEquiv with
         map_smul' := fun c y ↦ by simp [Algebra.smul_def, hfixL c] }
@@ -550,6 +566,21 @@ noncomputable def hodgeTateMaps.descentEquivOfFinite [FiniteDimensional K L] [Mo
       (ρ.comp (AlgEquiv.restrictScalarsHom K :
         (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[K] PadicAlgCl p))) γ hγ u).trans
     (LinearEquiv.ofEq _ _ (hodgeTateMaps_comp_restrictScalarsHom L K ρ γ u))
+
+/-- Action of `descentEquivOfFinite` on a pure tensor `a ⊗ₜ f`. -/
+@[simp]
+theorem hodgeTateMaps.descentEquivOfFinite_tmul [FiniteDimensional K L] [Module.Finite R T]
+    (ρ : Representation R (PadicAlgCl p ≃ₐ[K] PadicAlgCl p) T) (γ : R →+* ℂ_[p])
+    (hγ : ∀ (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (r : R),
+      (AlgEquiv.restrictScalarsHom ℚ_[p] g) • γ r = γ r)
+    (u : ℤ) (a : PadicAlgCl p)
+    (f : hodgeTateInvariants L
+      (ρ.comp (AlgEquiv.restrictScalarsHom K :
+        (PadicAlgCl p ≃ₐ[L] PadicAlgCl p) →* (PadicAlgCl p ≃ₐ[K] PadicAlgCl p))) γ u) :
+    (hodgeTateMaps.descentEquivOfFinite L K ρ γ hγ u (a ⊗ₜ[L] f)).val =
+      a • (hodgeTateInvariants.toHodgeTateMaps L _ γ u f).val := by
+  simp only [hodgeTateMaps.descentEquivOfFinite, LinearEquiv.trans_apply,
+    hodgeTateMaps.descentEquiv_tmul, LinearEquiv.coe_ofEq_apply, SetLike.val_smul]
 
 /-- **Hodge–Tate jumps of a `Gal(PadicAlgCl p / K)`-representation equal invariant `finrank` over
 a finite extension `L / K`.** Both sides follow Mathlib's `Module.finrank` convention of returning
