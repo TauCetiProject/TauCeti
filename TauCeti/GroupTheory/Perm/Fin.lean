@@ -491,6 +491,28 @@ theorem sign_finRotatePowEquiv (n : ℕ) (p : Fin (n + 1) × Perm (Fin n)) :
     Equiv.Perm.decomposeFin.symm_sign]
   simp
 
+/-- **Pigeonhole principle for permutations on `Fin m`**: for any `σ : Perm (Fin m)` and
+`r : Fin m`, some `j ≤ r` is mapped to `σ j ≥ r`. -/
+theorem exists_le_and_le_apply {m : ℕ} (σ : Perm (Fin m)) (r : Fin m) :
+    ∃ j : Fin m, j ≤ r ∧ r ≤ σ j := by
+  by_contra hno
+  push Not at hno
+  let s : Finset (Fin m) := Finset.univ.filter fun j ↦ j ≤ r
+  let t : Finset (Fin m) := Finset.univ.filter fun k ↦ k < r
+  have hle : s.card ≤ t.card := Finset.card_le_card_of_injOn σ
+    (fun j hj ↦ by
+      simp only [s, t, Finset.mem_coe, Finset.mem_filter, Finset.mem_univ, true_and] at hj ⊢
+      exact hno j hj)
+    (fun _ _ _ _ h ↦ σ.injective h)
+  have hlt : t.card < s.card := Finset.card_lt_card
+    (Finset.ssubset_iff_subset_ne.mpr ⟨fun k hk ↦ by
+      simp only [s, t, Finset.mem_filter, Finset.mem_univ, true_and] at hk ⊢; exact hk.le,
+      fun heq ↦ by
+        have hr : r ∈ s := by simp [s]
+        rw [← heq] at hr
+        simp [t] at hr⟩)
+  exact not_lt_of_ge hle hlt
+
 end Equiv.Perm
 
 end
