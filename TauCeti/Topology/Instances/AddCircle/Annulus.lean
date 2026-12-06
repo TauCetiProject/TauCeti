@@ -50,13 +50,13 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
   commuting with the deck translation and does not change the induced homeomorphism.
 * `TauCeti.eventually_forall_snd_apply_mem_of_apply_add`: for `ℓ > 0` and a continuous such map,
   a tube lemma uniform in `x`.
+* `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
+  deck translation, continuous along a horizontal line and mapping it into itself, maps it onto
+  itself.
 * `TauCeti.surjective_fst_apply_of_apply_add`, `TauCeti.strictMono_fst_of_mapsTo_line`,
   `TauCeti.snd_symm_apply_of_mapsTo_line`: for `ℓ ≠ 0`, a homeomorphism of the strip commuting
   with the deck translation and mapping a horizontal line into itself restricts to an increasing
   homeomorphism of that line.
-* `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
-  deck translation, continuous along a horizontal line and mapping it into itself, maps it onto
-  itself.
 * `Homeomorph.image_annulusHomeomorphOfLift_of_mapsTo_line`: the induced homeomorphism of the
   strip quotient then maps the image `{z | z.2 = y}` of that line onto itself.
 -/
