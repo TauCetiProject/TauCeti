@@ -264,28 +264,21 @@ variable (K) in
 `CochainComplex.bidualHom` times `(-1)ⁿ`, for a complex of reflexive modules. On an element of
 degree `-n`, such as a basis vector of a line of homological degree `n`, it is the unsigned
 evaluation `ξ ↦ ξ(e)` (`CochainComplex.linearDualXEquiv_positiveBidualIso_hom_f_apply`). -/
-def positiveBidualIso (n : ℤ) : K ≅ linearDual R (linearDual R K) where
-  hom := n.negOnePow • bidualHom K
-  inv := n.negOnePow • inv (bidualHom K)
-  hom_inv_id := by
-    rw [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul,
-      IsIso.hom_inv_id]
-  inv_hom_id := by
-    rw [Linear.units_smul_comp, Linear.comp_units_smul, smul_smul, Int.units_mul_self, one_smul,
-      IsIso.inv_hom_id]
+def positiveBidualIso (n : ℤ) : K ≅ linearDual R (linearDual R K) :=
+  n.negOnePow • asIso (bidualHom K)
 
 variable (K) in
 /-- The positive bidual map is `(-1)ⁿ` times the chain-compatible bidual map. -/
 theorem positiveBidualIso_hom (n : ℤ) :
     (positiveBidualIso K n).hom = n.negOnePow • bidualHom K :=
-  (rfl)
+  Preadditive.smul_iso_hom _ _
 
 variable (K) in
 /-- The inverse of the positive bidual map is `(-1)ⁿ` times the inverse of the chain-compatible
 bidual map. -/
 theorem positiveBidualIso_inv (n : ℤ) :
-    (positiveBidualIso K n).inv = n.negOnePow • inv (bidualHom K) :=
-  (rfl)
+    (positiveBidualIso K n).inv = n.negOnePow • inv (bidualHom K) := by
+  rw [positiveBidualIso, Preadditive.smul_iso_inv, Int.units_inv_eq_self, asIso_inv]
 
 /-- The positive bidual map sends `x` of degree `p` to the form `ξ ↦ (-1)^(n + p) ξ(x)`, which is
 `ξ ↦ ξ(x)` when `p = -n`. -/

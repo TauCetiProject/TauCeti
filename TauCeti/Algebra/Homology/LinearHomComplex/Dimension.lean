@@ -167,8 +167,8 @@ theorem linearHomComplexRightEvaluation_comp_linearHomComplexCoevaluation_of_eve
         φ' a • e.inv.hom 1 := by
     have h := singleObjXSelf_hom_linearHomComplexRightEvaluation_f_apply V a φ
     rw [Int.negOnePow_even _ hd', one_smul] at h
-    rw [← h, ← map_smul, smul_eq_mul, mul_one]
-    exact (Iso.hom_inv_id_apply e _).symm
+    rw [← h]
+    exact HomologicalComplex.eq_smul_singleObjXSelf_inv_one _
   -- Expand `a` and `φ` in the basis vector `b i₁ i₀` of `Vᵈ` and its dual.
   have ha : a = (b i₁).repr a i₀ • b i₁ i₀ := by
     conv_lhs => rw [← (b i₁).sum_repr a]

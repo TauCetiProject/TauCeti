@@ -162,9 +162,13 @@ theorem linearHomComplexEvaluation_negativePlaneLineReadout_hom_f_apply {c w p :
     (negativePlaneLineReadout_hom_whiskerRight_comp_linearHomComplexEvaluation P hV)
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
     HomologicalComplex.whiskerRight_f_ιTensorObj_tmul] at h₁
-  rw [h₁, braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul,
+  rw [h₁]
+  -- Interchanging `e'` and `ψ` contributes the Koszul sign `(-1)^(c w)`.
+  rw [braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul,
     ComplexShape.σ_up_ℤ, Units.smul_def, ← TensorProduct.smul_tmul', map_zsmul, map_zsmul,
-    map_zsmul, HomologicalComplex.associator_hom_f_ιTensorObj_tmul (linearDual R V) L' L w c p
+    map_zsmul]
+  -- Regroup `(ψ ⊗ e') ⊗ x` as `ψ ⊗ (e' ⊗ x)` and apply `P` to `e' ⊗ x`.
+  rw [HomologicalComplex.associator_hom_f_ιTensorObj_tmul (linearDual R V) L' L w c p
       (c + w) (c + p) 0 (by omega) rfl h (by omega),
     HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul, map_zsmul, Units.smul_def]
 
@@ -229,15 +233,20 @@ theorem negativePlaneReadout_hom_f_apply {a c m w j : ℤ} (h : a + (c + m + w) 
   rw [negativePlaneReadout_hom, HomologicalComplex.comp_f, ModuleCat.hom_comp,
     LinearMap.comp_apply, HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul]
   simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply]
+  -- Regroup `(e' ⊗ φ) ⊗ ψ` as `e' ⊗ (φ ⊗ ψ)`.
   rw [HomologicalComplex.associator_hom_f_ιTensorObj_tmul L' (linearDual R O) (linearDual R V) c m
       w (c + m) (m + w) (c + m + w) rfl rfl rfl (by omega),
-    HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul, braiding_eq_tensorBraiding,
-    HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul, ComplexShape.σ_up_ℤ, Units.smul_def,
-    TensorProduct.tmul_smul, map_zsmul, map_zsmul,
-    HomologicalComplex.associator_inv_f_ιTensorObj_tmul L' (linearDual R V) (linearDual R O) c w m
+    HomologicalComplex.whiskerLeft_f_ιTensorObj_tmul]
+  -- Interchanging `φ` and `ψ` contributes the Koszul sign `(-1)^(m w)`.
+  rw [braiding_eq_tensorBraiding, HomologicalComplex.tensorBraiding_hom_f_ιTensorObj_tmul,
+    ComplexShape.σ_up_ℤ, Units.smul_def, TensorProduct.tmul_smul, map_zsmul, map_zsmul]
+  -- Regroup `e' ⊗ (ψ ⊗ φ)` as `(e' ⊗ ψ) ⊗ φ` and apply the line readout to `e' ⊗ ψ`.
+  rw [HomologicalComplex.associator_inv_f_ιTensorObj_tmul L' (linearDual R V) (linearDual R O) c w m
       (c + w) (m + w) (c + m + w) rfl (by omega) (by omega) (by omega),
     map_zsmul, HomologicalComplex.whiskerRight_f_ιTensorObj_tmul, TensorProduct.tmul_smul,
-    map_zsmul, map_zsmul, HomologicalComplex.associator_inv_f_ιTensorObj_tmul U (linearDual R L)
+    map_zsmul, map_zsmul]
+  -- Regroup `u ⊗ (ξ ⊗ φ)` as `(u ⊗ ξ) ⊗ φ`.
+  rw [HomologicalComplex.associator_inv_f_ιTensorObj_tmul U (linearDual R L)
       (linearDual R O) a (c + w) m (a + (c + w)) (c + m + w) j rfl (by omega) (by omega) h,
     Units.smul_def]
 

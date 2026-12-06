@@ -43,6 +43,8 @@ are determined by their values on such pure tensors.
   `HomologicalComplex.leftUnitor_inv_f_apply`: its inverse sends `x` to `1 ⊗ x`.
 * `HomologicalComplex.rightUnitor_hom_f_ιTensorObj_tmul` and
   `HomologicalComplex.rightUnitor_inv_f_apply`: the same for the right unitor `K ⊗ 𝟙_ _ ≅ K`.
+* `HomologicalComplex.eq_smul_singleObjXSelf_inv_one`: an element of the degree-`0` term of the
+  unit complex is a multiple of the element corresponding to `1`.
 * `HomologicalComplex.tensorUnit_hom_ext`: morphisms out of the tensor unit agree once they agree
   on `1` in degree zero.
 * `HomologicalComplex.whiskerRight_f_ιTensorObj_tmul` and
@@ -140,6 +142,14 @@ variable [∀ (X₁ X₂ : GradedObject I (ModuleCat.{v} R)), GradedObject.HasTe
 
 open scoped TensorProduct
 
+/-- Every element `u` of the degree-`0` term of the unit complex is `u` times the element
+corresponding to `1`, after identifying that term with `R`. -/
+lemma eq_smul_singleObjXSelf_inv_one (u : (𝟙_ (HomologicalComplex (ModuleCat.{v} R) c)).X 0) :
+    u = (singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))).hom.hom u •
+      (singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))).inv.hom 1 := by
+  rw [← map_smul, smul_eq_mul, mul_one]
+  exact (Iso.hom_inv_id_apply (singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))) u).symm
+
 /-- The inverse of the left unitor of homological complexes of modules sends `x` in `K.X j` to
 `1 ⊗ x` in the summand `R ⊗ K.X j` of `𝟙_ _ ⊗ K`, after identifying the degree-`0` term of the unit
 complex with `R`. -/
@@ -161,11 +171,8 @@ lemma leftUnitor_hom_f_ιTensorObj_tmul (K : HomologicalComplex (ModuleCat.{v} R
         ((ιTensorObj (𝟙_ (HomologicalComplex (ModuleCat.{v} R) c)) K 0 j j (zero_add j)).hom
           (u ⊗ₜ x)) =
       (singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))).hom.hom u • x := by
-  set e := singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))
-  have hu : u = e.hom.hom u • e.inv.hom 1 := by
-    rw [← map_smul, smul_eq_mul, mul_one]
-    exact (congrArg (fun φ => φ.hom u) e.hom_inv_id).symm
-  conv_lhs => rw [hu, ← TensorProduct.smul_tmul', map_smul, map_smul, ← leftUnitor_inv_f_apply]
+  conv_lhs => rw [eq_smul_singleObjXSelf_inv_one u, ← TensorProduct.smul_tmul', map_smul,
+    map_smul, ← leftUnitor_inv_f_apply]
   exact congrArg _ <| Iso.inv_hom_id_apply (Hom.isoApp (λ_ K) j) x
 
 /-- The inverse of the right unitor of homological complexes of modules sends `x` in `K.X j` to
@@ -189,11 +196,8 @@ lemma rightUnitor_hom_f_ιTensorObj_tmul (K : HomologicalComplex (ModuleCat.{v} 
         ((ιTensorObj K (𝟙_ (HomologicalComplex (ModuleCat.{v} R) c)) j 0 j (add_zero j)).hom
           (x ⊗ₜ u)) =
       (singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))).hom.hom u • x := by
-  set e := singleObjXSelf c 0 (𝟙_ (ModuleCat.{v} R))
-  have hu : u = e.hom.hom u • e.inv.hom 1 := by
-    rw [← map_smul, smul_eq_mul, mul_one]
-    exact (congrArg (fun φ => φ.hom u) e.hom_inv_id).symm
-  conv_lhs => rw [hu, TensorProduct.tmul_smul, map_smul, map_smul, ← rightUnitor_inv_f_apply]
+  conv_lhs => rw [eq_smul_singleObjXSelf_inv_one u, TensorProduct.tmul_smul, map_smul,
+    map_smul, ← rightUnitor_inv_f_apply]
   exact congrArg _ <| Iso.inv_hom_id_apply (Hom.isoApp (ρ_ K) j) x
 
 /-- Two morphisms out of the tensor unit `R[0]` of homological complexes of modules agree once they
