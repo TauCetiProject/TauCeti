@@ -58,8 +58,8 @@ namespace TauCeti
 
 section Z1Inclusion
 
-variable {G : Type*} [Mul G] [TopologicalSpace G] (O : Type*) [CommSemiring O]
-  {A : Type*} [Semiring A] [Algebra O A] (V : Type*) [AddCommGroup V] [Module A V] [Module O V]
+variable {G : Type*} [Mul G] [TopologicalSpace G] {O : Type*} [CommSemiring O]
+  {A : Type*} [Semiring A] [Algebra O A] {V : Type*} [AddCommGroup V] [Module A V] [Module O V]
   [IsScalarTower O A V] [TopologicalSpace V] [IsTopologicalAddGroup V] [DistribSMul G V]
 
 /-- Every member of a cocycle Selmer module is a continuous `1`-cocycle when `ρ` realises the
@@ -73,7 +73,8 @@ theorem mem_Z1_of_mem_cocycleSelmerModule {ρ : G → A} {X : Set G} {L : Set (G
 
 /-- Conversely, when `V` is discrete, a continuous `1`-cocycle vanishing on `X` and satisfying
 every relation in `L` lies in `cocycleSelmerModule O V ρ X L`. -/
-theorem mem_cocycleSelmerModule_of_mem_Z1 [DiscreteTopology V]
+theorem mem_cocycleSelmerModule_of_mem_Z1 (O : Type*) [CommSemiring O] [Algebra O A] [Module O V]
+    [IsScalarTower O A V] [DiscreteTopology V]
     {ρ : G → A} {X : Set G} {L : Set (G →₀ A)}
     (hρ : ∀ (g : G) (v : V), ρ g • v = g • v) {c : G → V} (hc : c ∈ Z1 G V)
     (hX : ∀ g ∈ X, c g = 0) (hL : ∀ R ∈ L, Finsupp.linearCombination A c R = 0) :
@@ -95,18 +96,20 @@ variable {G : Type*} [Monoid G] [TopologicalSpace G] (O : Type*) [CommSemiring O
 /-- The `O`-linear map sending a Selmer cocycle to its cohomology class in `H¹(G, V)`. -/
 noncomputable def cocycleSelmerModuleToH1 (ρ : G → A) (X : Set G) (L : Set (G →₀ A))
     (hρ : ∀ (g : G) (v : V), ρ g • v = g • v) : cocycleSelmerModule O V ρ X L →ₗ[O] H1 G V where
-  toFun c := (⟨c.val, mem_Z1_of_mem_cocycleSelmerModule O V hρ c.property⟩ : Z1 G V)
+  toFun c := (⟨c.val, mem_Z1_of_mem_cocycleSelmerModule hρ c.property⟩ : Z1 G V)
   map_add' c₁ c₂ := QuotientAddGroup.mk_add _
-    (⟨c₁.val, mem_Z1_of_mem_cocycleSelmerModule O V hρ c₁.property⟩ : Z1 G V)
-    (⟨c₂.val, mem_Z1_of_mem_cocycleSelmerModule O V hρ c₂.property⟩ : Z1 G V)
-  map_smul' r c := (H1.smul_mk r ⟨c.val, mem_Z1_of_mem_cocycleSelmerModule O V hρ c.property⟩).symm
+    (⟨c₁.val, mem_Z1_of_mem_cocycleSelmerModule hρ c₁.property⟩ : Z1 G V)
+    (⟨c₂.val, mem_Z1_of_mem_cocycleSelmerModule hρ c₂.property⟩ : Z1 G V)
+  map_smul' r c := (H1.smul_mk r ⟨c.val, mem_Z1_of_mem_cocycleSelmerModule hρ c.property⟩).symm
+
+variable {O V}
 
 /-- Evaluation of `cocycleSelmerModuleToH1` on a Selmer cocycle. -/
 @[simp]
 theorem cocycleSelmerModuleToH1_apply {ρ : G → A} {X : Set G} {L : Set (G →₀ A)}
     (hρ : ∀ (g : G) (v : V), ρ g • v = g • v) (c : cocycleSelmerModule O V ρ X L) :
     cocycleSelmerModuleToH1 O V ρ X L hρ c =
-      (⟨c.val, mem_Z1_of_mem_cocycleSelmerModule O V hρ c.property⟩ : Z1 G V) := by
+      (⟨c.val, mem_Z1_of_mem_cocycleSelmerModule hρ c.property⟩ : Z1 G V) := by
   rfl
 
 /-- A Selmer cocycle lies in the kernel of `cocycleSelmerModuleToH1` iff it is a coboundary. -/
@@ -120,7 +123,7 @@ end ClassMap
 section Coboundary
 
 variable {G : Type*} [Monoid G] [TopologicalSpace G] (O : Type*) [CommSemiring O]
-  {A : Type*} [Semiring A] [Algebra O A] (V : Type*) [AddCommGroup V] [Module A V] [Module O V]
+  {A : Type*} [Semiring A] [Algebra O A] {V : Type*} [AddCommGroup V] [Module A V] [Module O V]
   [IsScalarTower O A V] [TopologicalSpace V] [DiscreteTopology V] [DistribMulAction G V]
   [ContinuousSMul G V]
 
@@ -130,17 +133,20 @@ theorem d0_mem_cocycleSelmerModule {ρ : G → A} {X : Set G} {L : Set (G →₀
     (hρ : ∀ (g : G) (v : V), ρ g • v = g • v) {v : V} (hX : ∀ g ∈ X, g • v = v)
     (hL : ∀ R ∈ L, Finsupp.linearCombination A (d0 G V v) R = 0) :
     d0 G V v ∈ cocycleSelmerModule O V ρ X L :=
-  mem_cocycleSelmerModule_of_mem_Z1 O V hρ (B1_le_Z1 G V (d0_mem_B1 v))
+  mem_cocycleSelmerModule_of_mem_Z1 O hρ (B1_le_Z1 G V (d0_mem_B1 v))
     (fun g hg ↦ by simp [d0_apply, hX g hg]) hL
 
 variable [SMulCommClass G O V]
 
 /-- The `O`-linear coboundary map `v ↦ d0 G V v` into `cocycleSelmerModule O V ρ X L`. -/
-def coboundaryToCocycleSelmerModule (ρ : G → A) (X : Set G) (L : Set (G →₀ A))
+def coboundaryToCocycleSelmerModule (V : Type*) [AddCommGroup V] [Module A V] [Module O V]
+    [IsScalarTower O A V] [TopologicalSpace V] [DiscreteTopology V] [DistribMulAction G V]
+    [ContinuousSMul G V] [SMulCommClass G O V]
+    (ρ : G → A) (X : Set G) (L : Set (G →₀ A))
     (hρ : ∀ (g : G) (v : V), ρ g • v = g • v) (hX : ∀ g ∈ X, ∀ v : V, g • v = v)
     (hL : ∀ R ∈ L, ∀ v : V, Finsupp.linearCombination A (d0 G V v) R = 0) :
     V →ₗ[O] cocycleSelmerModule O V ρ X L where
-  toFun v := ⟨d0 G V v, d0_mem_cocycleSelmerModule O V hρ (fun g hg ↦ hX g hg v)
+  toFun v := ⟨d0 G V v, d0_mem_cocycleSelmerModule O hρ (fun g hg ↦ hX g hg v)
     (fun R hR ↦ hL R hR v)⟩
   map_add' v w := Subtype.ext (map_add (d0 G V) v w)
   map_smul' r v := Subtype.ext <| funext fun g ↦ by
@@ -175,7 +181,7 @@ theorem range_coboundaryToCocycleSelmerModule {ρ : G → A} {X : Set G} {L : Se
   ext c
   rw [LinearMap.mem_range, mem_ker_cocycleSelmerModuleToH1_iff, mem_B1_iff]
   refine ⟨fun ⟨v, hv⟩ ↦ ⟨v, fun g ↦ ?_⟩, fun ⟨v, hv⟩ ↦ ⟨v, Subtype.ext <| funext fun g ↦ ?_⟩⟩
-  · rw [← d0_apply, ← coe_coboundaryToCocycleSelmerModule O V hρ hX hL v, hv]
+  · rw [← d0_apply, ← coe_coboundaryToCocycleSelmerModule O hρ hX hL v, hv]
   · rw [coe_coboundaryToCocycleSelmerModule, d0_apply, hv g]
 
 end Coboundary
@@ -183,7 +189,7 @@ end Coboundary
 section Length
 
 variable {G : Type*} [Monoid G] [TopologicalSpace G] (O : Type*) [CommRing O]
-  {A : Type*} [Semiring A] [Algebra O A] (V : Type*) [AddCommGroup V] [Module A V] [Module O V]
+  {A : Type*} [Semiring A] [Algebra O A] {V : Type*} [AddCommGroup V] [Module A V] [Module O V]
   [IsScalarTower O A V] [TopologicalSpace V] [DiscreteTopology V] [DistribMulAction G V]
   [ContinuousSMul G V] [SMulCommClass G O V] [ContinuousConstSMul O V]
 
@@ -205,7 +211,7 @@ theorem length_cocycleSelmerModule_eq_length_range_add {ρ : G → A} {X : Set G
     Module.length_eq_add_of_exact (LinearMap.ker f).subtype (LinearMap.ker f).mkQ
       (Submodule.injective_subtype _) (Submodule.mkQ_surjective _) (LinearMap.exact_subtype_mkQ _)
   have hker : Module.length O (LinearMap.ker f) = Module.length O (V ⧸ LinearMap.ker δ) := by
-    rw [← range_coboundaryToCocycleSelmerModule O V hρ hX hL]
+    rw [← range_coboundaryToCocycleSelmerModule O hρ hX hL]
     exact δ.quotKerEquivRange.symm.length_eq
   rw [h1, hker, f.quotKerEquivRange.length_eq, add_comm]
 
@@ -220,7 +226,7 @@ theorem length_add_le_length_cocycleSelmerModule {ρ : G → A} {X : Set G} {L :
     Module.length O H +
         Module.length O (V ⧸ LinearMap.ker (coboundaryToCocycleSelmerModule O V ρ X L hρ hX hL)) ≤
       Module.length O (cocycleSelmerModule O V ρ X L) := by
-  rw [length_cocycleSelmerModule_eq_length_range_add O V hρ hX hL]
+  rw [length_cocycleSelmerModule_eq_length_range_add O hρ hX hL]
   exact add_le_add
     (Module.length_le_of_injective (Submodule.inclusion hH) (Submodule.inclusion_injective hH))
     le_rfl
@@ -230,7 +236,7 @@ end Length
 section UnramifiedImage
 
 variable {G : Type*} [Group G] [TopologicalSpace G] (O : Type*) [CommSemiring O]
-  {A : Type*} [Semiring A] [Algebra O A] (V : Type*) [AddCommGroup V] [Module A V] [Module O V]
+  {A : Type*} [Semiring A] [Algebra O A] {V : Type*} [AddCommGroup V] [Module A V] [Module O V]
   [IsScalarTower O A V] [TopologicalSpace V] [DiscreteTopology V] [DistribMulAction G V]
   [ContinuousSMul G V] [SMulCommClass G O V] [ContinuousConstSMul O V]
 
@@ -247,19 +253,21 @@ theorem H1pi_mem_range_cocycleSelmerModuleToH1_iff {ι : Type*} (I : ι → Subg
   constructor
   · rintro ⟨c, hc⟩
     obtain ⟨v, hv⟩ := mem_B1_iff.mp (H1pi_eq_iff.mp hc)
-    have hz_eq : (z : G → V) = (c : G → V) - d0 G V v := funext fun g ↦ by
-      rw [Pi.sub_apply, d0_apply, hv g, Pi.sub_apply, sub_sub_cancel]
-    refine ⟨fun i ↦ ((I i).explicitRes1_mk_eq_zero_iff_of_smul_eq_self (hI i) z).mpr fun g ↦ ?_,
-      fun R hR ↦ ?_⟩
-    · rw [congrFun hz_eq g, Pi.sub_apply, apply_eq_zero_of_mem_cocycleSelmerModule c.property
-        (Set.mem_iUnion.mpr ⟨i, g.property⟩), d0_apply, hI i g v, sub_self, sub_zero]
-    · have hsub := congrArg (· R) (map_sub (Finsupp.bilinearCombination A ℕ) (c : G → V) (d0 G V v))
-      simp only [Finsupp.bilinearCombination_apply, LinearMap.sub_apply] at hsub
-      rw [hz_eq, hsub, linearCombination_eq_zero_of_mem_cocycleSelmerModule c.property hR,
-        hL R hR v, sub_self]
+    have hz_eq : (z : G → V) = (c : G → V) + d0 G V (-v) := funext fun g ↦ by
+      rw [Pi.add_apply, map_neg, Pi.neg_apply, d0_apply, hv g, Pi.sub_apply, ← sub_eq_add_neg,
+        sub_sub_cancel]
+    have hd : d0 G V (-v) ∈ cocycleSelmerModule O V ρ (⋃ i, (I i : Set G)) L :=
+      d0_mem_cocycleSelmerModule O hρ
+        (fun g hg ↦ by obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hg; exact hI i ⟨g, hi⟩ (-v))
+        (fun R hR ↦ hL R hR (-v))
+    have hz : (z : G → V) ∈ cocycleSelmerModule O V ρ (⋃ i, (I i : Set G)) L :=
+      hz_eq ▸ add_mem c.property hd
+    exact ⟨fun i ↦ ((I i).explicitRes1_mk_eq_zero_iff_of_smul_eq_self (hI i) z).mpr fun g ↦
+        apply_eq_zero_of_mem_cocycleSelmerModule hz (Set.mem_iUnion.mpr ⟨i, g.property⟩),
+      fun R hR ↦ linearCombination_eq_zero_of_mem_cocycleSelmerModule hz hR⟩
   · rintro ⟨hunram, hrel⟩
-    refine ⟨⟨z.val, mem_cocycleSelmerModule_of_mem_Z1 O V hρ z.property (fun g hg ↦ ?_) hrel⟩,
-      cocycleSelmerModuleToH1_apply O V hρ _⟩
+    refine ⟨⟨z.val, mem_cocycleSelmerModule_of_mem_Z1 O hρ z.property (fun g hg ↦ ?_) hrel⟩,
+      cocycleSelmerModuleToH1_apply hρ _⟩
     obtain ⟨i, hi⟩ := Set.mem_iUnion.mp hg
     exact ((I i).explicitRes1_mk_eq_zero_iff_of_smul_eq_self (hI i) z).mp (hunram i) ⟨g, hi⟩
 
