@@ -71,6 +71,8 @@ Membership in the subring of an additive valuation is equivalent to nonnegativit
   valuation subrings whose restrictions contain the base valuation subring.
 * `ValuationSubring.algebraMap_integralClosure_mem`: a valuation subring whose restriction
   contains the base valuation subring contains its integral closure.
+* `ValuationSubring.mem_of_isAlgebraic`: a valuation subring containing a subfield contains every
+  element algebraic over it.
 * `ValuationSubring.valuation_algebraMap_integralClosure_le_one`: the valuation of a
   valuation subring is at most `1` on the image of the integral closure of a ring integral
   over `ℤ`.
@@ -365,6 +367,13 @@ theorem algebraMap_integralClosure_mem [Algebra K L] {O : ValuationSubring K}
 contains `ℤ` and is integrally closed. -/
 theorem mem_of_isIntegral_int (A : ValuationSubring L) {x : L} (hx : IsIntegral ℤ x) : x ∈ A :=
   Subring.isIntegrallyClosed_iff.mp inferInstance (hx.tower_top (A := A))
+
+/-- A valuation subring containing the image of a field `k` contains every element algebraic
+over `k`, since a valuation subring is integrally closed. -/
+theorem mem_of_isAlgebraic {k : Type*} [Field k] [Algebra k L] (A : ValuationSubring L)
+    (hk : ∀ c : k, algebraMap k L c ∈ A) {x : L} (hx : IsAlgebraic k x) : x ∈ A := by
+  have : A.valuation.IsTrivialOn k := .of_le_one _ fun c ↦ (A.valuation_le_one_iff _).2 (hk c)
+  exact Subring.isIntegrallyClosed_iff.mp inferInstance (hx.isIntegral.tower_top (A := A))
 
 /-- The valuation of a valuation subring of `L` is at most `1` on the image of the integral
 closure in `L` of a ring `R` integral over `ℤ` (such as `ℤ` itself or the ring of integers of a
