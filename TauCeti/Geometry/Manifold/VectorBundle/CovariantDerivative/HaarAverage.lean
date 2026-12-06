@@ -287,6 +287,9 @@ private theorem averageOneForm_apply [IsFiniteMeasure μ] (y : B) (u : E y)
       ∫ g, (Φ.mapCovariantDerivative (Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)) g
         cov).difference cov y u v ∂μ := by
   have := VectorBundle.finiteDimensional ℝ F E y
+  -- Instance search for the normed group of maps into maps, `E y →L[ℝ] EB →L[ℝ] E y`, exceeds its
+  -- budget once the fibre-metric API (imported for metric connections) is in scope; supply it.
+  let : NormedAddCommGroup (E y →L[ℝ] EB →L[ℝ] E y) := ContinuousLinearMap.toNormedAddCommGroup
   have hc : Continuous fun g : G ↦ Φ.differenceEB hΦ cov g y :=
     continuous_clm_apply.2 fun u ↦ continuous_clm_apply.2 fun v ↦
       (Φ.continuous_mapCovariantDerivative_difference_apply hΦ cov y u v).congr fun g ↦

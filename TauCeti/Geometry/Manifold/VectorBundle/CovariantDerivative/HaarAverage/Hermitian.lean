@@ -21,16 +21,17 @@ isomorphisms `Φ g y : E (g⁻¹ • y) ≃L E y` (`TauCeti.LinearBundleAction`)
 to `g • ∇` (`TauCeti.LinearBundleAction.mapCovariantDerivative`). For a compact Lie group the Haar
 average `∇^G` of `∇` is a smooth invariant connection
 (`TauCeti.LinearBundleAction.averageCovariantDerivative`). This file shows that averaging keeps the
-two compatibilities that make a connection Hermitian.
+two compatibilities that make a connection Hermitian. That moving by a single `g` keeps them
+(`TauCeti.LinearBundleAction.isMetricCompatible_mapCovariantDerivative`,
+`TauCeti.LinearBundleAction.mapCovariantDerivative_apply_comm`) is in
+`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LinearBundleAction`.
 
 * **Metric compatibility.** If `E` carries a fibre metric preserved by the action and `∇` is
-  metric, then every moved connection `g • ∇` is metric
-  (`TauCeti.LinearBundleAction.isMetricCompatible_mapCovariantDerivative`), and so is the average
-  `∇^G` (`TauCeti.LinearBundleAction.isMetricCompatible_averageCovariantDerivative`).
+  metric, then the average `∇^G` is metric
+  (`TauCeti.LinearBundleAction.isMetricCompatible_averageCovariantDerivative`).
 * **Compatibility with an endomorphism field.** If `J` is a field of endomorphisms of the fibres
   commuting with the action, and `∇ (J σ) = J ∇ σ` on differentiable sections, then the same holds
-  for every `g • ∇` (`TauCeti.LinearBundleAction.mapCovariantDerivative_apply_comm`) and, when `J`
-  is differentiable, for `∇^G`
+  for `∇^G` at every point where `J` is differentiable
   (`TauCeti.LinearBundleAction.averageCovariantDerivative_apply_comm`). For a complex structure
   `J`, multiplication by `i` on a complex vector bundle, this says that the average of a
   complex-linear connection over a complex-linear action is complex linear.
@@ -45,12 +46,7 @@ preserving a smooth fibre metric and an orthogonal complex structure `J`, preser
 connection which is metric and for which `J` is parallel. Such connections are the input for an
 invariant connection Laplacian `1 + ∇*∇` on a Hermitian bundle with a compact group action.
 
-## The arguments
-
-For the moved connection, `(g • ∇) σ y = Φ g y ∘ ∇ σ' (g⁻¹ • y) ∘ d(g⁻¹ •)_y`, where `σ'` is `σ`
-moved back by `g`. Since `Φ g y` is an isometry, the metric defect of `g • ∇` on `σ`, `τ` at `y` is
-that of `∇` on `σ'`, `τ'` at `g⁻¹ • y`, once `⟪σ', τ'⟫` is recognized as `⟪σ, τ⟫` composed with the
-action of `g` on `B`, by the chain rule. Similarly, moving back commutes with `J`.
+## The argument
 
 For the average, `∇^G = ∇ + ∫ (g • ∇ - ∇) dμ(g)`. Relative to the metric connection `∇`, a
 connection is metric exactly when its difference from `∇` is skew-adjoint
@@ -60,11 +56,9 @@ each `g • ∇ - ∇` commutes with `J`, since `g • ∇` and `∇` do, and so
 
 ## Main results
 
-* `TauCeti.LinearBundleAction.isMetricCompatible_mapCovariantDerivative`,
-  `TauCeti.LinearBundleAction.isMetricCompatible_averageCovariantDerivative`: moving and averaging
-  a metric connection by an isometric action give metric connections.
-* `TauCeti.LinearBundleAction.mapCovariantDerivative_apply_comm`,
-  `TauCeti.LinearBundleAction.averageCovariantDerivative_apply_comm`: moving and averaging preserve
+* `TauCeti.LinearBundleAction.isMetricCompatible_averageCovariantDerivative`: averaging a metric
+  connection over an isometric action gives a metric connection.
+* `TauCeti.LinearBundleAction.averageCovariantDerivative_apply_comm`: averaging preserves
   commutation with an endomorphism field commuting with the action.
 * `exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_and_smul_section`
   (in `TauCeti.LinearBundleAction`): smooth invariant Hermitian connections exist.
@@ -88,104 +82,6 @@ noncomputable section
 namespace TauCeti
 
 namespace LinearBundleAction
-
-/-! ### Moved connections -/
-
-section Moved
-
-variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace 𝕜 EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners 𝕜 EB HB}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E]
-  {G : Type*} [Group G] [TopologicalSpace G] [MulAction G B] (Φ : LinearBundleAction 𝕜 F E G)
-  (hΦ : ∀ g : G, MDifferentiable (IB.prod 𝓘(𝕜, F)) (IB.prod 𝓘(𝕜, F))
-    fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd))
-  {J : ∀ x, E x →L[𝕜] E x}
-
-include hΦ
-
-/-- **Moving a connection keeps it compatible with an endomorphism field commuting with the
-action.** Let `J` be a field of endomorphisms of the fibres commuting with the action,
-`Φ g y ∘ J = J ∘ Φ g y`. If `∇ (J σ) = J ∇ σ` on sections differentiable at the point, then the same
-holds for the moved connection `g • ∇`. -/
-theorem mapCovariantDerivative_apply_comm
-    (hΦJ : ∀ (g : G) (y : B) (u : E (g⁻¹ • y)), Φ g y (J (g⁻¹ • y) u) = J y (Φ g y u))
-    {cov : CovariantDerivative IB F E}
-    (hcov : ∀ {σ : ∀ x, E x} {x : B}, MDiffAt (T% σ) x → ∀ v : TangentSpace IB x,
-      cov (fun z ↦ J z (σ z)) x v = J x (cov σ x v))
-    (g : G) {σ : ∀ x, E x} {y : B} (hσ : MDiffAt (T% σ) y) (v : TangentSpace IB y) :
-    Φ.mapCovariantDerivative hΦ g cov (fun z ↦ J z (σ z)) y v =
-      J y (Φ.mapCovariantDerivative hΦ g cov σ y v) := by
-  -- Moving `J σ` back by `g` is applying `J` to `σ` moved back by `g`.
-  have hsec : (fun z ↦ Φ g⁻¹ z ((fun w ↦ J w (σ w)) (g⁻¹⁻¹ • z))) =
-      fun z ↦ J z (Φ g⁻¹ z (σ (g⁻¹⁻¹ • z))) :=
-    funext fun z ↦ hΦJ g⁻¹ z _
-  rw [mapCovariantDerivative_apply, mapCovariantDerivative_apply, hsec,
-    hcov (Φ.mdifferentiableAt_inv_smul_section hΦ g hσ), hΦJ]
-
-end Moved
-
-section MovedMetric
-
-variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB 1 B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
-  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace ℝ (E x)] [FiberBundle F E] [VectorBundle ℝ F E]
-  [ContMDiffVectorBundle 1 F E IB] [IsContMDiffRiemannianBundle IB 1 F E]
-  {G : Type*} [Group G] [TopologicalSpace G] [MulAction G B] (Φ : LinearBundleAction ℝ F E G)
-  (hΦ : ∀ g : G, MDifferentiable (IB.prod 𝓘(ℝ, F)) (IB.prod 𝓘(ℝ, F))
-    fun v : TotalSpace F E ↦ TotalSpace.mk' F (g⁻¹ • v.proj) ((Φ g v.proj).symm v.snd))
-
-include hΦ
-
-/-- **Moving a metric connection by an isometric action gives a metric connection.** If the action
-preserves the fibre metric, `⟪Φ g y u, Φ g y w⟫ = ⟪u, w⟫`, and `∇` is metric, then so is the moved
-connection `g • ∇`. -/
-theorem isMetricCompatible_mapCovariantDerivative
-    (hiso : ∀ (g : G) (y : B) (u w : E (g⁻¹ • y)),
-      inner ℝ (Φ g y u) (Φ g y w) = inner ℝ u w)
-    {cov : CovariantDerivative IB F E} (hcov : cov.IsMetricCompatible) (g : G) :
-    (Φ.mapCovariantDerivative hΦ g cov).IsMetricCompatible := by
-  rw [CovariantDerivative.isMetricCompatible_iff]
-  intro y X σ τ _ hσ hτ
-  -- The sections moved back by `g`, and the tangent vector moved back.
-  set σ' : ∀ x, E x := fun z ↦ Φ g⁻¹ z (σ (g⁻¹⁻¹ • z))
-  set τ' : ∀ x, E x := fun z ↦ Φ g⁻¹ z (τ (g⁻¹⁻¹ • z))
-  set w : TangentSpace IB (g⁻¹ • y) := mfderiv IB IB (fun z : B ↦ g⁻¹ • z) y (X y)
-  have hσ' : MDiffAt (T% σ') (g⁻¹ • y) := Φ.mdifferentiableAt_inv_smul_section hΦ g hσ
-  have hτ' : MDiffAt (T% τ') (g⁻¹ • y) := Φ.mdifferentiableAt_inv_smul_section hΦ g hτ
-  -- `∇` is metric at `g⁻¹ • y`, in the direction `w`.
-  have key := hcov.mvfderiv_inner_eq (fun _ ↦ w) hσ' hτ'
-  -- The inner product of the moved-back sections is that of `σ` and `τ` moved back.
-  have hinner : (fun z ↦ inner ℝ (σ' z) (τ' z)) =
-      (fun z ↦ inner ℝ (σ z) (τ z)) ∘ fun z : B ↦ g⁻¹⁻¹ • z :=
-    funext fun z ↦ hiso g⁻¹ z _ _
-  have hbase : MDifferentiable IB IB fun z : B ↦ g⁻¹ • z := Φ.mdifferentiable_inv_smul (hΦ g)
-  have hbase' : MDifferentiable IB IB fun z : B ↦ g⁻¹⁻¹ • z := by
-    simpa only [inv_inv] using Φ.mdifferentiable_inv_smul (hΦ g⁻¹)
-  have hf : MDiffAt (fun z ↦ inner ℝ (σ z) (τ z)) (g⁻¹⁻¹ • g⁻¹ • y) := by
-    rw [inv_inv, smul_inv_smul]
-    exact hσ.inner_bundle hτ
-  -- The chain rule: moving back and then forward is the identity.
-  have hchain : mvfderiv IB (fun z ↦ inner ℝ (σ' z) (τ' z)) (g⁻¹ • y) w =
-      mvfderiv IB (fun z ↦ inner ℝ (σ z) (τ z)) y (X y) := by
-    have hcomp : ((fun z ↦ inner ℝ (σ z) (τ z)) ∘ fun z : B ↦ g⁻¹⁻¹ • z) ∘
-        (fun z : B ↦ g⁻¹ • z) = fun z ↦ inner ℝ (σ z) (τ z) :=
-      funext fun z ↦ by rw [Function.comp_apply, Function.comp_apply, inv_inv, smul_inv_smul]
-    rw [hinner, ← mvfderiv_comp_apply y (hf.comp _ (hbase' _)) (hbase y), hcomp]
-  -- `τ` is `τ'` moved forward by `g`, and `Φ g y` is an isometry.
-  have hτy : τ y = Φ g y (τ' (g⁻¹ • y)) := (Φ.map_map_inv g τ y).symm
-  have hσy : σ y = Φ g y (σ' (g⁻¹ • y)) := (Φ.map_map_inv g σ y).symm
-  beta_reduce at key ⊢
-  rw [← hchain, key, mapCovariantDerivative_apply, mapCovariantDerivative_apply, hτy, hσy, hiso,
-    hiso]
-
-end MovedMetric
 
 /-! ### The Haar average -/
 
@@ -237,23 +133,24 @@ theorem isMetricCompatible_averageCovariantDerivative [IsContMDiffRiemannianBund
   exact h
 
 /-- **The Haar average keeps compatibility with an endomorphism field commuting with the
-action.** Let a compact Lie group act smoothly on `E`, and let `J` be a differentiable field of
-endomorphisms of the fibres commuting with the action, `Φ g y ∘ J = J ∘ Φ g y`. If a smooth
-connection `∇` satisfies `∇ (J σ) = J ∇ σ` on sections differentiable at the point, then so does
-its Haar average `∇^G` for a finite measure `μ`. For a complex structure `J` this says that
-the average of a complex-linear connection over a complex-linear action is complex linear. -/
+action.** Let a compact Lie group act smoothly on `E`, and let `J` be a field of endomorphisms of
+the fibres commuting with the action, `Φ g y ∘ J = J ∘ Φ g y`. If a smooth connection `∇` satisfies
+`∇ (J σ) = J ∇ σ` on sections differentiable at the point, then so does its Haar average `∇^G` for
+a finite measure `μ`, at every point `y` where `J` is differentiable. For a complex structure `J`
+this says that the average of a complex-linear connection over a complex-linear action is complex
+linear. -/
 theorem averageCovariantDerivative_apply_comm [IsFiniteMeasure μ] {J : ∀ x, E x →L[ℝ] E x}
-    (hJ : ∀ x, MDiffAt (fun y ↦ TotalSpace.mk' (F →L[ℝ] F)
-      (E := fun z ↦ E z →L[ℝ] E z) y (J y)) x)
+    {y : B} (hJ : MDiffAt (fun x ↦ TotalSpace.mk' (F →L[ℝ] F)
+      (E := fun z ↦ E z →L[ℝ] E z) x (J x)) y)
     (hΦJ : ∀ (g : G) (y : B) (u : E (g⁻¹ • y)), Φ g y (J (g⁻¹ • y) u) = J y (Φ g y u))
     (hcov : ∀ {σ : ∀ x, E x} {x : B}, MDiffAt (T% σ) x → ∀ v : TangentSpace IB x,
       cov (fun z ↦ J z (σ z)) x v = J x (cov σ x v))
-    {σ : ∀ x, E x} {y : B} (hσ : MDiffAt (T% σ) y) (v : TangentSpace IB y) :
+    {σ : ∀ x, E x} (hσ : MDiffAt (T% σ) y) (v : TangentSpace IB y) :
     Φ.averageCovariantDerivative hΦ cov μ (fun z ↦ J z (σ z)) y v =
       J y (Φ.averageCovariantDerivative hΦ cov μ σ y v) := by
   have hΦ' := Φ.mdifferentiable_symm_of_contMDiff hΦ (by simp)
   have := VectorBundle.finiteDimensional ℝ F E y
-  have hJσ : MDiffAt (T% fun z ↦ J z (σ z)) y := (hJ y).clm_bundle_apply hσ
+  have hJσ : MDiffAt (T% fun z ↦ J z (σ z)) y := hJ.clm_bundle_apply hσ
   -- Each difference `g • ∇ - ∇` commutes with `J`, since both connections do.
   have hdiff (g : G) :
       (Φ.mapCovariantDerivative hΦ' g cov).difference cov y (J y (σ y)) v =
@@ -331,7 +228,7 @@ theorem exists_contMDiffCovariantDerivative_isMetricCompatible_and_apply_comm_an
   exact ⟨Φ.averageCovariantDerivative hΦ cov μ,
     Φ.contMDiffCovariantDerivative_averageCovariantDerivative hΦ cov μ,
     Φ.isMetricCompatible_averageCovariantDerivative hΦ cov μ hiso hmet,
-    fun hσ v ↦ Φ.averageCovariantDerivative_apply_comm hΦ cov μ hJd hΦJ hcomm hσ v,
+    fun hσ v ↦ Φ.averageCovariantDerivative_apply_comm hΦ cov μ (hJd _) hΦJ hcomm hσ v,
     fun g _ _ hσ ↦ Φ.averageCovariantDerivative_smul_section hΦ cov μ g hσ⟩
 
 end LinearBundleAction
