@@ -66,6 +66,8 @@ from it.
 * `MeasureTheory.Measure.decreasingRearrangement_mono_ae`,
   `MeasureTheory.Measure.decreasingRearrangement_congr_ae`: monotonicity in `f` and independence
   of the representative.
+* `MeasureTheory.Measure.decreasingRearrangement_iSup`: preservation of countable directed
+  pointwise suprema.
 * `MeasureTheory.Measure.decreasingRearrangement_indicator`,
   `MeasureTheory.Measure.decreasingRearrangement_const_mul`,
   `MeasureTheory.Measure.decreasingRearrangement_sub_const`,
@@ -241,6 +243,27 @@ theorem decreasingRearrangement_mono (h : f ≤ g) :
 theorem decreasingRearrangement_congr_ae (h : f =ᵐ[μ] g) :
     μ.decreasingRearrangement f = μ.decreasingRearrangement g :=
   (μ.decreasingRearrangement_mono_ae h.le).antisymm (μ.decreasingRearrangement_mono_ae h.symm.le)
+
+/-- The decreasing rearrangement preserves the pointwise supremum of a countable directed
+family. In particular, it commutes with the limit of an increasing sequence. -/
+theorem decreasingRearrangement_iSup {ι : Type*} [Countable ι] {F : ι → α → ℝ≥0∞}
+    (hF : Directed (· ≤ ·) F) (s : ℝ) :
+    μ.decreasingRearrangement (fun x ↦ ⨆ i, F i x) s = ⨆ i, μ.decreasingRearrangement (F i) s := by
+  apply le_antisymm
+  · rw [μ.decreasingRearrangement_le_iff]
+    let c := ⨆ i, μ.decreasingRearrangement (F i) s
+    change μ {x | c < ⨆ i, F i x} ≤ ENNReal.ofReal s
+    have hUnion : {x | c < ⨆ i, F i x} = ⋃ i, {x | c < F i x} := by
+      ext x
+      simp [lt_iSup_iff]
+    have hDirected : Directed (· ⊆ ·) (fun i ↦ {x | c < F i x}) := by
+      intro i j
+      obtain ⟨k, hik, hjk⟩ := hF i j
+      exact ⟨k, fun x hx ↦ hx.trans_le (hik x), fun x hx ↦ hx.trans_le (hjk x)⟩
+    rw [hUnion, hDirected.measure_iUnion]
+    exact iSup_le fun i ↦
+      μ.decreasingRearrangement_le_iff.1 (le_iSup (fun j ↦ μ.decreasingRearrangement (F j) s) i)
+  · exact iSup_le fun i ↦ μ.decreasingRearrangement_mono (fun x ↦ le_iSup (F · x) i) s
 
 /-- The decreasing rearrangement of `c 1_A` is `c` on `(0, μ A)` and `0` beyond. -/
 theorem decreasingRearrangement_indicator (A : Set α) (c : ℝ≥0∞) (s : ℝ) :
