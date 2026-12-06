@@ -58,6 +58,8 @@ open scoped LinearAlgebra.Projectivization unitInterval
 
 namespace Projectivization
 
+section Family
+
 variable {K V W T : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [TopologicalSpace V]
   [ContinuousConstSMul Kˣ V] [AddCommGroup W] [Module K W] [TopologicalSpace W]
   [TopologicalSpace T]
@@ -74,30 +76,7 @@ theorem continuous_map_family {f : T → V →ₗ[K] W} (hf : ∀ t, Injective (
     continuous_snd))) fun x ↦ (map_ne_zero_iff _ (hf x.1)).2 x.2.property).congr fun x ↦ ?_
   simp [mk'_eq_mk, map_mk]
 
-end Projectivization
-
-namespace ContinuousLinearEquiv
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
-
-/-- **Projective transformations of a complex projective space are homotopic to the identity.**
-The homeomorphism of `ℙ ℂ V` induced by an automorphism `g` of a finite-dimensional complex
-normed space `V` is homotopic to the identity. -/
-theorem homotopic_id_mapProjectivization (g : V ≃L[ℂ] V) :
-    (ContinuousMap.id (ℙ ℂ V)).Homotopic g.mapProjectivization.toContinuousMap := by
-  -- Follow a path `P` of automorphisms from the identity to `g`.
-  obtain ⟨P, hP, hP₀, hP₁⟩ := exists_continuous_path_refl g
-  refine ⟨{ toFun := fun p : I × ℙ ℂ V ↦ Projectivization.map
-              ((P p.1 : V →L[ℂ] V) : V →ₗ[ℂ] V) (P p.1).injective p.2
-            continuous_toFun := Projectivization.continuous_map_family (fun t ↦ (P t).injective)
-              ((hP.comp continuous_fst).clm_apply continuous_snd)
-            map_zero_left := fun p ↦ ?_
-            map_one_left := fun p ↦ ?_ }⟩ <;>
-  induction p using Projectivization.ind with | h v hv => simp [hP₀, hP₁, Projectivization.map_mk]
-
-end ContinuousLinearEquiv
-
-namespace Projectivization
+end Family
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
@@ -124,3 +103,19 @@ theorem homotopic_map {f f' : V →ₗ[ℂ] W} (hf : Injective f) (hf' : Injecti
   induction p using ind with | h v hv => simp [hP₀, hP₁, map_mk, ← hg]
 
 end Projectivization
+
+namespace ContinuousLinearEquiv
+
+variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
+
+/-- **Projective transformations of a complex projective space are homotopic to the identity.**
+The homeomorphism of `ℙ ℂ V` induced by an automorphism `g` of a finite-dimensional complex
+normed space `V` is homotopic to the identity. -/
+theorem homotopic_id_mapProjectivization (g : V ≃L[ℂ] V) :
+    (ContinuousMap.id (ℙ ℂ V)).Homotopic g.mapProjectivization.toContinuousMap := by
+  -- The special case `f = id`, `f' = g` of `Projectivization.homotopic_map`.
+  convert Projectivization.homotopic_map (f := LinearMap.id)
+    (f' := ((g : V →L[ℂ] V) : V →ₗ[ℂ] V)) injective_id g.injective using 1 <;>
+  ext p <;> simp [coe_mapProjectivization]
+
+end ContinuousLinearEquiv
