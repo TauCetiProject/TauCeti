@@ -61,7 +61,7 @@ them.
 ## Main definitions
 
 * `Matrix.blockDiagonal'AlgHom`: `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism.
-* `Matrix.blockDiagOne`: the `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)` (adapted from
+* `Matrix.fromBlocksOne`: the `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)` (adapted from
   `New.blockArray` in `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
   https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC,
   revision `72fead1`).
@@ -671,35 +671,35 @@ section BlockDiagOne
 variable {R : Type*} [Zero R] [One R] {q M n : ℕ}
 
 /-- The `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)`. -/
-public def blockDiagOne (q : ℕ) (y : Matrix (Fin M) (Fin n) R) :
+public def fromBlocksOne (q : ℕ) (y : Matrix (Fin M) (Fin n) R) :
     Matrix (Fin (q + M)) (Fin (q + n)) R :=
   (Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y).submatrix
     finSumFinEquiv.symm finSumFinEquiv.symm
 
 @[simp]
-public theorem blockDiagOne_castAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a b : Fin q) :
-    blockDiagOne q y (Fin.castAdd M a) (Fin.castAdd n b) = (1 : Matrix (Fin q) (Fin q) R) a b := by
-  simp [blockDiagOne, ← finSumFinEquiv_apply_left]
+public theorem fromBlocksOne_castAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a b : Fin q) :
+    fromBlocksOne q y (Fin.castAdd M a) (Fin.castAdd n b) = (1 : Matrix (Fin q) (Fin q) R) a b := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_left]
 
 @[simp]
-public theorem blockDiagOne_castAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin q) (b : Fin n) :
-    blockDiagOne q y (Fin.castAdd M a) (Fin.natAdd q b) = 0 := by
-  simp [blockDiagOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
+public theorem fromBlocksOne_castAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin q) (b : Fin n) :
+    fromBlocksOne q y (Fin.castAdd M a) (Fin.natAdd q b) = 0 := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
 
 @[simp]
-public theorem blockDiagOne_natAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin q) :
-    blockDiagOne q y (Fin.natAdd q a) (Fin.castAdd n b) = 0 := by
-  simp [blockDiagOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
+public theorem fromBlocksOne_natAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin q) :
+    fromBlocksOne q y (Fin.natAdd q a) (Fin.castAdd n b) = 0 := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
 
 @[simp]
-public theorem blockDiagOne_natAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin n) :
-    blockDiagOne q y (Fin.natAdd q a) (Fin.natAdd q b) = y a b := by
-  simp [blockDiagOne, ← finSumFinEquiv_apply_right]
+public theorem fromBlocksOne_natAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin n) :
+    fromBlocksOne q y (Fin.natAdd q a) (Fin.natAdd q b) = y a b := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_right]
 
-/-- In the first `q` columns, `blockDiagOne q y` equals the identity block padded with zeros. -/
-public theorem blockDiagOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
+/-- In the first `q` columns, `fromBlocksOne q y` equals the identity block padded with zeros. -/
+public theorem fromBlocksOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
     (i : Fin (q + M)) (b : Fin q) :
-    blockDiagOne q y i (Fin.castAdd n b) = if i = Fin.castAdd M b then 1 else 0 := by
+    fromBlocksOne q y i (Fin.castAdd n b) = if i = Fin.castAdd M b then 1 else 0 := by
   refine Fin.addCases (fun a ↦ ?_) (fun a ↦ ?_) i
   · simp [Matrix.one_apply, Fin.castAdd_inj]
   · have hne : Fin.natAdd q a ≠ Fin.castAdd M b := fun h ↦ by
