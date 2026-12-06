@@ -103,7 +103,7 @@ theorem hasNewtonSlopes_restrict_standardBlock (hσπ : σ π = π)
       Nat.le_zero.1 ((Submodule.finrank_le W).trans_eq (finrank_standardBlock σ hπ s 0))
     exact LinearMap.hasNewtonSlopes_iff.2 ⟨finBasis L W, 1, fun _ => 0, one_pos,
       fun k => (Fin.cast h0 k).elim0, fun k => (Fin.cast h0 k).elim0⟩
-  have hσπ' : σ.toRingEquiv π = π := hσπ
+  have hσπ' : σ.toRingEquiv π = π := by rw [AlgEquiv.coe_toRingEquiv]; exact hσπ
   -- In coordinates, `Φ ^ r x = π ^ s • σ ^ r x`.
   have hiter (x : D) : D.frobenius^[r] x = π ^ s • fun i => σ^[r] ((x : Fin r → L) i) := by
     funext i
@@ -223,7 +223,7 @@ theorem not_simple_standardBlock (hσπ : σ π = π) (hsr : ¬s.natAbs.Coprime 
     exact not_nontrivial (Fin 0 → L) ((simple_iff D).1 hsimple).1
   have : NeZero r := ⟨hr.ne'⟩
   have hd0 : 0 < d := Nat.gcd_pos_of_pos_right _ hr
-  have hd1 : d ≠ 1 := hsr
+  have hd1 : d ≠ 1 := mt Nat.coprime_iff_gcd_eq_one.mpr hsr
   obtain ⟨r', hr'⟩ := Nat.gcd_dvd_right s.natAbs r
   obtain ⟨s', hs'⟩ := Int.natCast_dvd.2 (Nat.gcd_dvd_left s.natAbs r)
   have hr'0 : 0 < r' := Nat.pos_of_mul_pos_left (hr'.symm ▸ hr)
@@ -286,8 +286,8 @@ theorem simple_standardBlock_iff_of_coefficientFrobenius
     (hσ : σ.toRingEquiv = LaurentSeries.coefficientFrobenius p f)
     {hX : (HahnSeries.single 1 1 : k⸨X⸩) ≠ 0} {s : ℤ} {r : ℕ} [NeZero r] :
     Simple (standardBlock σ hX s r) ↔ s.natAbs.Coprime r := by
-  have hσx (x : k⸨X⸩) : σ x = LaurentSeries.coefficientFrobenius p f x :=
-    congrArg (fun e : k⸨X⸩ ≃+* k⸨X⸩ => e x) hσ
+  have hσx (x : k⸨X⸩) : σ x = LaurentSeries.coefficientFrobenius p f x := by
+    rw [← hσ, AlgEquiv.coe_toRingEquiv]
   refine simple_standardBlock_iff (v := Valued.v) (fun x => ?_)
     LaurentSeries.isUniformizer_single_one ?_
   · rw [hσx, LaurentSeries.valuation_coefficientFrobenius]
