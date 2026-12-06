@@ -58,7 +58,10 @@ The induced subspace topologies on the total spaces of `Λ⁺` and `Λ⁻` are r
 `TauCeti.instTopologicalSpaceTotalSpaceAntiSelfDualSubspace`. Because the orientation `o` and rank
 `r` are explicit parameters rather than typeclasses, callers install the bundle structures locally
 from a frame witness `hsd : HasLocalContMDiffSubbundleFrames ...` via `letI := hsd.fiberBundle`,
-`letI := hsd.vectorBundle`, and `letI := hsd.contMDiffVectorBundle`.
+`letI := hsd.vectorBundle`, and `letI := hsd.contMDiffVectorBundle`. On a four-manifold the smooth
+structures are named, so that a file can install them with
+`attribute [local instance] selfDualFiberBundleTwo selfDualVectorBundleTwo
+selfDualContMDiffVectorBundleTwo`.
 
 ## Main definitions
 
@@ -69,6 +72,10 @@ from a frame witness `hsd : HasLocalContMDiffSubbundleFrames ...` via `letI := h
   `Λ⁺ ⊕ Λ⁻ ≃ₘ^n Λᵏ T*M` and its rank-three four-manifold specialization.
 * `TauCeti.selfDualRiemannianMetric`, `TauCeti.antiSelfDualRiemannianMetric`: the induced `C^n`
   Riemannian bundle metrics on `Λ⁺` and `Λ⁻`.
+* `TauCeti.selfDualFiberBundleTwo`, `TauCeti.antiSelfDualFiberBundleTwo`: the smooth bundle
+  structures of `Λ⁺` and `Λ⁻` on a four-manifold, named for use as local instances, with
+  `TauCeti.selfDualVectorBundleTwo`, `TauCeti.selfDualContMDiffVectorBundleTwo` and their
+  anti-self-dual analogues.
 * `TauCeti.selfDualContMDiffSectionEquiv`, `TauCeti.antiSelfDualContMDiffSectionEquiv`,
   `TauCeti.selfDualContMDiffSectionEquivTwo`, `TauCeti.antiSelfDualContMDiffSectionEquivTwo`:
   the `ℝ`-linear equivalences between smooth subbundle sections of `Λ±` and smooth (anti-)self-dual
@@ -922,6 +929,57 @@ theorem antiSelfDualContMDiffSectionEquivTwo_symm_apply_coe
       TangentSpace I x [⋀^Fin 2]→L[ℝ] ℝ) =
       ((α : SmoothForm I M ℝ 2) : RoughForm I M ℝ 2) x :=
   (rfl)
+
+/-- **The fibre bundle structure of `Λ⁺` on a four-manifold**: the bundle of self-dual two-forms
+of an oriented smooth Riemannian four-manifold, with model fibre `Fin 3 → ℝ`, from its smooth local
+frames. It is the structure of the domain of `TauCeti.selfDualContMDiffSectionEquivTwo`; use it as
+a local instance, together with `TauCeti.selfDualVectorBundleTwo` and
+`TauCeti.selfDualContMDiffVectorBundleTwo`. -/
+abbrev selfDualFiberBundleTwo (o : Manifold.Orientation I M (Fin (2 + 2))) :
+    FiberBundle (Fin 3 → ℝ) (fun x ↦ selfDualSubspace o x) :=
+  haveI : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  (hasLocalContMDiffSubbundleFrames_selfDualSubspace_two (n := ∞) o).fiberBundle
+
+/-- `Λ⁺` is a vector bundle on a four-manifold, for `TauCeti.selfDualFiberBundleTwo`. -/
+theorem selfDualVectorBundleTwo (o : Manifold.Orientation I M (Fin (2 + 2))) :
+    letI := selfDualFiberBundleTwo o
+    VectorBundle ℝ (Fin 3 → ℝ) (fun x ↦ selfDualSubspace o x) :=
+  haveI : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  (hasLocalContMDiffSubbundleFrames_selfDualSubspace_two (n := ∞) o).vectorBundle
+
+/-- `Λ⁺` is a smooth vector bundle on a four-manifold, for `TauCeti.selfDualFiberBundleTwo`. -/
+theorem selfDualContMDiffVectorBundleTwo (o : Manifold.Orientation I M (Fin (2 + 2))) :
+    letI := selfDualFiberBundleTwo o
+    letI := selfDualVectorBundleTwo o
+    ContMDiffVectorBundle ∞ (Fin 3 → ℝ) (fun x ↦ selfDualSubspace o x) I :=
+  haveI : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  (hasLocalContMDiffSubbundleFrames_selfDualSubspace_two (n := ∞) o).contMDiffVectorBundle
+
+/-- **The fibre bundle structure of `Λ⁻` on a four-manifold**: the bundle of anti-self-dual
+two-forms of an oriented smooth Riemannian four-manifold, with model fibre `Fin 3 → ℝ`, from its
+smooth local frames. It is the structure of the domain of
+`TauCeti.antiSelfDualContMDiffSectionEquivTwo`; use it as a local instance, together with
+`TauCeti.antiSelfDualVectorBundleTwo` and `TauCeti.antiSelfDualContMDiffVectorBundleTwo`. -/
+abbrev antiSelfDualFiberBundleTwo (o : Manifold.Orientation I M (Fin (2 + 2))) :
+    FiberBundle (Fin 3 → ℝ) (fun x ↦ antiSelfDualSubspace o x) :=
+  haveI : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  (hasLocalContMDiffSubbundleFrames_antiSelfDualSubspace_two (n := ∞) o).fiberBundle
+
+/-- `Λ⁻` is a vector bundle on a four-manifold, for `TauCeti.antiSelfDualFiberBundleTwo`. -/
+theorem antiSelfDualVectorBundleTwo (o : Manifold.Orientation I M (Fin (2 + 2))) :
+    letI := antiSelfDualFiberBundleTwo o
+    VectorBundle ℝ (Fin 3 → ℝ) (fun x ↦ antiSelfDualSubspace o x) :=
+  haveI : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  (hasLocalContMDiffSubbundleFrames_antiSelfDualSubspace_two (n := ∞) o).vectorBundle
+
+/-- `Λ⁻` is a smooth vector bundle on a four-manifold, for
+`TauCeti.antiSelfDualFiberBundleTwo`. -/
+theorem antiSelfDualContMDiffVectorBundleTwo (o : Manifold.Orientation I M (Fin (2 + 2))) :
+    letI := antiSelfDualFiberBundleTwo o
+    letI := antiSelfDualVectorBundleTwo o
+    ContMDiffVectorBundle ∞ (Fin 3 → ℝ) (fun x ↦ antiSelfDualSubspace o x) I :=
+  haveI : IsManifold I (∞ + 1) M := IsManifold.of_le (n := ∞) (by simp)
+  (hasLocalContMDiffSubbundleFrames_antiSelfDualSubspace_two (n := ∞) o).contMDiffVectorBundle
 
 end SmoothInfty
 
