@@ -15,6 +15,7 @@ import TauCeti.Analysis.Normed.Module.Dual.Norming
 import TauCeti.MeasureTheory.Function.LpSeminorm.AddMeasure
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.FiniteSupport
 import TauCeti.MeasureTheory.Integral.IntegrableOn
+import TauCeti.Order.ConditionallyCompleteLattice.Indexed
 import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
@@ -874,34 +875,31 @@ theorem ae_ofReal_le_liminf [SigmaFinite (μ.trim hm)] {f g : ℕ → α → ℝ
     ∀ᵐ x ∂μ, ENNReal.ofReal (G x) ≤ liminf (fun n ↦ ENNReal.ofReal (g n x)) atTop := by
   -- The tail infima `h n` of `f`, capped by the positive part `F'` of `F`, increase to `F'`.
   set F' : α → ℝ := fun x ↦ max (F x) 0
-  set h : ℕ → α → ℝ := fun n x ↦ min (F' x) (⨅ k, f (k + n) x)
+  set h : ℕ → α → ℝ := fun n x ↦ min (F' x) (⨅ k, f (n + k) x)
   have hf0' : ∀ᵐ x ∂μ, ∀ n, 0 ≤ f n x := ae_all_iff.2 hf0
-  have hbdd {x : α} (hx : ∀ n, 0 ≤ f n x) (n : ℕ) : BddBelow (range fun k ↦ f (k + n) x) :=
-    ⟨0, forall_mem_range.2 fun k ↦ hx (k + n)⟩
+  have hbdd {x : α} (hx : ∀ n, 0 ≤ f n x) : BddBelow (range fun n ↦ f n x) :=
+    ⟨0, forall_mem_range.2 hx⟩
   have hF'σ : SigmaIntegrable m F' μ := hF.norm.mono'
     (hF.aestronglyMeasurable.aemeasurable.max aemeasurable_const).aestronglyMeasurable
     (ae_of_all _ fun x ↦ (Real.norm_of_nonneg (le_max_right _ _)).trans_le
       (max_le (Real.le_norm_self _) (norm_nonneg _)))
   have hh0 : ∀ᵐ x ∂μ, ∀ n, 0 ≤ h n x := hf0'.mono fun x hx n ↦
-    le_min (le_max_right _ _) (Real.iInf_nonneg fun k ↦ hx (k + n))
+    le_min (le_max_right _ _) (Real.iInf_nonneg fun k ↦ hx (n + k))
   have hhσ (n : ℕ) : SigmaIntegrable m (h n) μ := hF'σ.mono'
     (hF'σ.aestronglyMeasurable.aemeasurable.min (AEMeasurable.iInf fun k ↦
-      (hf (k + n)).aestronglyMeasurable.aemeasurable)).aestronglyMeasurable
+      (hf (n + k)).aestronglyMeasurable.aemeasurable)).aestronglyMeasurable
     (hh0.mono fun x hx ↦ (Real.norm_of_nonneg (hx n)).trans_le (min_le_left _ _))
-  have hhf : ∀ᵐ x ∂μ, ∀ n k, h n x ≤ f (k + n) x :=
-    hf0'.mono fun x hx n k ↦ (min_le_right _ _).trans (ciInf_le (hbdd hx n) k)
-  have hmono : ∀ᵐ x ∂μ, Monotone fun n ↦ h n x := hf0'.mono fun x hx ↦
-    monotone_nat_of_le_succ fun n ↦ min_le_min le_rfl <| le_ciInf fun k ↦
-      (ciInf_le (hbdd hx n) (k + 1)).trans_eq (by rw [add_right_comm, add_assoc])
+  have hhf : ∀ᵐ x ∂μ, ∀ n k, h n x ≤ f (n + k) x := hf0'.mono fun x hx n k ↦
+    (min_le_right _ _).trans (ciInf_le ((hbdd hx).mono (range_comp_subset_range _ _)) k)
+  have hmono : ∀ᵐ x ∂μ, Monotone fun n ↦ h n x := hf0'.mono fun x hx _ _ hmn ↦
+    min_le_min le_rfl ((hbdd hx).monotone_ciInf_add hmn)
   have hlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ h n x) atTop (𝓝 (F' x)) := by
     filter_upwards [hFf, hh0] with x hxF hx0
     -- In `ℝ≥0∞`, the tail infima increase to `liminf f n ≥ F'`.
-    have hmono' : Monotone fun n ↦ ⨅ k, ENNReal.ofReal (f (k + n) x) :=
-      monotone_nat_of_le_succ fun n ↦ le_iInf fun k ↦
-        (iInf_le _ (k + 1)).trans_eq (by rw [add_right_comm, add_assoc])
-    have hF'le : ENNReal.ofReal (F' x) ≤ ⨆ n, ⨅ k, ENNReal.ofReal (f (k + n) x) := by
+    have hmono' := (OrderBot.bddBelow (range fun n ↦ ENNReal.ofReal (f n x))).monotone_ciInf_add
+    have hF'le : ENNReal.ofReal (F' x) ≤ ⨆ n, ⨅ k, ENNReal.ofReal (f (n + k) x) := by
       rw [liminf_eq_iSup_iInf_of_nat' (u := fun n ↦ ENNReal.ofReal (f n x))] at hxF
-      simpa [F', ENNReal.ofReal_max] using hxF
+      simpa [F', ENNReal.ofReal_max, add_comm] using hxF
     have hten : Tendsto (fun n ↦ ENNReal.ofReal (h n x)) atTop (𝓝 (ENNReal.ofReal (F' x))) := by
       have := (tendsto_const_nhds (x := ENNReal.ofReal (F' x))).min (tendsto_atTop_iSup hmono')
       rw [min_eq_left hF'le] at this
@@ -915,14 +913,15 @@ theorem ae_ofReal_le_liminf [SigmaFinite (μ.trim hm)] {f g : ℕ → α → ℝ
   choose H hH using fun n ↦ (hhσ n).exists_isRelativeCondExp hm
   have hHG' := ae_monotone_and_tendsto_of_monotone hG' hH (fun n ↦ (hhσ n).aestronglyMeasurable)
     (hhσ 0) hF'σ hmono hlim
-  have hHg : ∀ᵐ x ∂μ, ∀ n k, H n x ≤ g (k + n) x := ae_all_iff.2 fun n ↦ ae_all_iff.2 fun k ↦
-    (hH n).ae_le (hg (k + n)) (hhσ n) (hf (k + n)) (hhf.mono fun x hx ↦ hx n k)
+  have hHg : ∀ᵐ x ∂μ, ∀ n k, H n x ≤ g (n + k) x := ae_all_iff.2 fun n ↦ ae_all_iff.2 fun k ↦
+    (hH n).ae_le (hg (n + k)) (hhσ n) (hf (n + k)) (hhf.mono fun x hx ↦ hx n k)
   have hGG' : G ≤ᵐ[μ] G' := hG.ae_le hG' hF hF'σ (ae_of_all _ fun x ↦ le_max_left _ _)
   filter_upwards [hHG', hHg, hGG'] with x hx hxg hxG
   rw [liminf_eq_iSup_iInf_of_nat' (u := fun n ↦ ENNReal.ofReal (g n x))]
   exact (ENNReal.ofReal_le_ofReal hxG).trans <| le_of_tendsto'
     ((ENNReal.continuous_ofReal.tendsto _).comp hx.2) fun n ↦
-      le_iSup_of_le n (le_iInf fun k ↦ ENNReal.ofReal_le_ofReal (hxg n k))
+      le_iSup_of_le n <| le_iInf fun k ↦
+        ENNReal.ofReal_le_ofReal ((hxg n k).trans_eq (by rw [add_comm]))
 
 /-- **Conditional dominated convergence.** Let `μ.trim hm` be σ-finite and let `f n` be almost
 everywhere strongly measurable functions converging almost everywhere to `F`, with
@@ -946,16 +945,15 @@ theorem ae_tendsto_of_dominated_convergence [SigmaFinite (μ.trim hm)] {f g : �
   -- The tail suprema `D N` of `‖f n - F‖` decrease to `0` and are dominated by `2 * bound`.
   set D : ℕ → α → ℝ := fun N x ↦ ⨆ j, ‖f (N + j) x - F x‖
   have hD0 (N : ℕ) (x : α) : 0 ≤ D N x := Real.iSup_nonneg fun _ ↦ norm_nonneg _
-  have hbdd {x : α} (hx : P x) (N : ℕ) : BddAbove (range fun j ↦ ‖f (N + j) x - F x‖) :=
-    ⟨2 * bound x, forall_mem_range.2 fun j ↦ hfF hx (N + j)⟩
+  have hbdd {x : α} (hx : P x) : BddAbove (range fun n ↦ ‖f n x - F x‖) :=
+    ⟨2 * bound x, forall_mem_range.2 (hfF hx)⟩
   have hDσ (N : ℕ) : SigmaIntegrable m (-D N) μ := h2b.mono'
     (AEMeasurable.iSup fun j ↦ ((hfm (N + j)).sub hFm).norm.aemeasurable).aestronglyMeasurable.neg
     (hP.mono fun x hx ↦ by
       rw [Pi.neg_apply, norm_neg, Real.norm_of_nonneg (hD0 N x)]
       exact ciSup_le fun j ↦ hfF hx (N + j))
-  have hmono : ∀ᵐ x ∂μ, Monotone fun N ↦ (-D N) x := hP.mono fun x hx ↦
-    monotone_nat_of_le_succ fun N ↦ neg_le_neg <| ciSup_le fun j ↦
-      (le_ciSup (hbdd hx N) (j + 1)).trans_eq' (by rw [add_right_comm, add_assoc])
+  have hmono : ∀ᵐ x ∂μ, Monotone fun N ↦ (-D N) x := hP.mono fun x hx _ _ hmn ↦
+    neg_le_neg ((hbdd hx).antitone_ciSup_add hmn)
   have hDlim : ∀ᵐ x ∂μ, Tendsto (fun N ↦ (-D N) x) atTop (𝓝 ((0 : α → ℝ) x)) :=
     hP.mono fun x hx ↦ by simpa using hx.2.tendsto_iSup_norm_add_sub.neg
   -- By conditional monotone convergence, the expectations `-K N` of `D N` decrease to `0`.
@@ -971,7 +969,8 @@ theorem ae_tendsto_of_dominated_convergence [SigmaFinite (μ.trim hm)] {f g : �
     have hfσ (n : ℕ) : SigmaIntegrable m (f n) μ := hbound.mono' (hfm n) (hfb n)
     have hFσ : SigmaIntegrable m F μ := hbound.mono' hFm (hP.mono fun x hx ↦ hFb hx)
     have hfD : (fun x ↦ ‖(f N - F) x‖) ≤ᵐ[μ] -(-D N) := hP.mono fun x hx ↦ by
-      simpa [D] using le_ciSup (hbdd hx N) 0
+      simpa [D] using le_ciSup (f := fun j ↦ ‖f (N + j) x - F x‖)
+        ((hbdd hx).mono (range_comp_subset_range (N + ·) fun n ↦ ‖f n x - F x‖)) 0
     filter_upwards [((hg N).sub hG (hfσ N) hFσ).ae_norm_le hL hσ,
       hL.ae_le (hK N).neg hσ.norm (hDσ N).neg hfD] with x h₁ h₂
     exact h₁.trans h₂
