@@ -420,8 +420,7 @@ theorem isCycloAdjConnected_divisors_iff {n : ℕ} (hn : n ≠ 0) :
       have ha0 : a ≠ 0 := by rintro rfl; simp at hd
       have han : a ∣ n := (dvd_mul_left a p).trans hpan
       refine (ih (by simp [han, hn])).tail ⟨by simp [han, hn], hd, ?_⟩
-      rw [show p * a = a * p ^ 1 by rw [pow_one, mul_comm],
-        cycloAdjacent_self_mul_prime_pow_iff ha0 hp one_ne_zero]
-      exact h p (Nat.mem_primeFactors.2 ⟨hp, (dvd_mul_right p a).trans hpan, hn⟩)
+      simpa only [pow_one, mul_comm] using (cycloAdjacent_self_mul_prime_pow_iff ha0 hp
+        one_ne_zero).2 (h p (Nat.mem_primeFactors.2 ⟨hp, (dvd_mul_right p a).trans hpan, hn⟩))
 
 end TauCeti
