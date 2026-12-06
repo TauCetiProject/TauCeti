@@ -17,9 +17,9 @@ import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Fourier.LpSpace
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
-import TauCeti.MeasureTheory.Function.Lp.DominatedSeries
 import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # Fourier multipliers on `L²`

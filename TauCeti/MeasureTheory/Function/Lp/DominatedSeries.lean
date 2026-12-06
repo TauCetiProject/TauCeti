@@ -25,7 +25,9 @@ every weaker sense:
 * for finite `p` the partial sums converge to `F` in `Lᵖ`, by dominated convergence;
 * for every measurable field `φ` of continuous linear maps with `‖φ‖ G` integrable, the series of
   integrals `∑ᵢ ∫ φ(x) (fᵢ(x)) dμ` has sum `∫ φ(x) (F(x)) dμ`. For `p = ∞` this applies to
-  every `φ ∈ L¹(μ; E*)`, which is convergence of the partial sums in the weak-star sense.
+  every `φ ∈ L¹(μ; E*)`, which is convergence of the partial sums in the weak-star sense. This
+  needs no `Lᵖ` theory, and is `MeasureTheory.hasSum_integral_apply_of_ae_hasSum` in
+  `TauCeti.MeasureTheory.Integral.DominatedConvergence`.
 
 The main application is to series `∑ᵢ gᵢ ⊗ vᵢ` with scalar coefficients `gᵢ` satisfying
 `∑ᵢ ‖gᵢ‖ ≤ G` and bounded vectors `‖vᵢ‖ ≤ C`. Such series arise when a positive operator on
@@ -38,7 +40,6 @@ scalar `L∞` is applied termwise to a countably valued vector function.
 * `MeasureTheory.eLpNorm_le_of_ae_hasSum`: the bound `‖F‖ₚ ≤ ‖G‖ₚ`.
 * `MeasureTheory.memLp_of_ae_hasSum`: the sum lies in `Lᵖ`.
 * `MeasureTheory.tendsto_eLpNorm_sum_sub_of_ae_hasSum`: convergence in `Lᵖ` for `p ≠ ∞`.
-* `MeasureTheory.hasSum_integral_apply_of_ae_hasSum`: convergence of the paired integrals.
 * `MeasureTheory.Lp.exists_ae_hasSum_of_forall_sum_norm_le`: existence of the sum in `Lᵖ`.
 * `MeasureTheory.Lp.exists_ae_hasSum_smul_of_forall_sum_norm_le`: the series `∑ᵢ gᵢ ⊗ vᵢ`, with
   `‖F‖ₚ ≤ C ‖G‖ₚ`.
@@ -69,14 +70,6 @@ theorem ae_hasSum_tsum_of_forall_sum_norm_le [CompleteSpace E]
     ∀ᵐ x ∂μ, HasSum (fun i => f i x) (∑' i, f i x) := by
   filter_upwards [hfG] with x hx
   exact ((summable_of_sum_le (fun i => norm_nonneg _) hx).of_norm).hasSum
-
-/-- The almost everywhere sum of a countable family of almost everywhere strongly measurable
-functions is almost everywhere strongly measurable. -/
-theorem aestronglyMeasurable_of_ae_hasSum [Countable ι]
-    (hf : ∀ i, AEStronglyMeasurable (f i) μ) (hF : ∀ᵐ x ∂μ, HasSum (fun i => f i x) (F x)) :
-    AEStronglyMeasurable F μ :=
-  aestronglyMeasurable_of_tendsto_ae atTop
-    (fun s => Finset.aestronglyMeasurable_fun_sum s fun i _ => hf i) hF
 
 /-- The almost everywhere sum of a countable family of almost everywhere strongly measurable
 functions whose partial sums of norms are bounded by `G` has `Lᵖ` seminorm at most that of `G`. -/
@@ -111,27 +104,6 @@ theorem tendsto_eLpNorm_sum_sub_of_ae_hasSum [Countable ι] (hp : p ≠ ∞)
   calc ‖∑ i ∈ s, f i x - F x‖ₑ ≤ ‖∑ i ∈ s, f i x‖ₑ + ‖F x‖ₑ := eNorm_sub_le
     _ ≤ ‖G x‖ₑ + ‖G x‖ₑ := add_le_add hsum hlim
     _ = (2 : ℝ≥0) * ‖G x‖ₑ := by rw [ENNReal.coe_ofNat, two_mul]
-
-/-- **Paired integrals of a dominated series.** Let the partial sums of norms of a countable
-family `fᵢ` be bounded by `G`, with almost everywhere sum `F`. For every almost everywhere strongly
-measurable field `φ` of continuous linear maps such that `‖φ‖ G` is integrable, the integrals
-`∫ φ(x) (fᵢ(x)) dμ` have sum `∫ φ(x) (F(x)) dμ`. -/
-theorem hasSum_integral_apply_of_ae_hasSum {𝕜 Z : Type*} [NontriviallyNormedField 𝕜]
-    [NormedSpace 𝕜 E] [NormedAddCommGroup Z] [NormedSpace 𝕜 Z] [NormedSpace ℝ Z] [Countable ι]
-    (hf : ∀ i, AEStronglyMeasurable (f i) μ)
-    (hfG : ∀ᵐ x ∂μ, ∀ s : Finset ι, ∑ i ∈ s, ‖f i x‖ ≤ G x)
-    (hF : ∀ᵐ x ∂μ, HasSum (fun i => f i x) (F x)) {φ : α → E →L[𝕜] Z}
-    (hφ : AEStronglyMeasurable φ μ) (hφG : Integrable (fun x => ‖φ x‖ * G x) μ) :
-    HasSum (fun i => ∫ x, φ x (f i x) ∂μ) (∫ x, φ x (F x) ∂μ) := by
-  refine TauCeti.hasSum_integral_of_dominated_partialSums
-    (fun i => (ContinuousLinearMap.id 𝕜 (E →L[𝕜] Z)).aestronglyMeasurable_comp₂ hφ (hf i)) hφG
-    (fun s => ?_) (hF.mono fun x hx => (φ x).hasSum hx)
-  filter_upwards [hfG] with x hx
-  calc ‖∑ i ∈ s, φ x (f i x)‖ ≤ ∑ i ∈ s, ‖φ x (f i x)‖ := norm_sum_le _ _
-    _ ≤ ∑ i ∈ s, ‖φ x‖ * ‖f i x‖ := Finset.sum_le_sum fun i _ => (φ x).le_opNorm _
-    _ ≤ ‖φ x‖ * G x := by
-        rw [← Finset.mul_sum]
-        exact mul_le_mul_of_nonneg_left (hx s) (norm_nonneg _)
 
 namespace Lp
 

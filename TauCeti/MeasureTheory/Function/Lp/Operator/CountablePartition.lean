@@ -21,8 +21,8 @@ a countable family of pairwise disjoint measurable sets. A bounded countably val
 `f = ∑ᵢ 𝟙_{Aᵢ} xᵢ` with values in a Banach space `X` has the natural candidate image
 `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ`. This file proves that this series makes sense.
 
-* Positivity alone bounds the partial sums: almost everywhere,
-  `∑_{i ∈ s} |T 𝟙_{Aᵢ}| ≤ |T 𝟙_U|` for every finite `s` and every measurable `U ⊇ ⋃ᵢ Aᵢ`
+* Positivity alone bounds the partial sums: for every measurable `U ⊇ ⋃ᵢ Aᵢ`, almost
+  everywhere, `∑_{i ∈ s} |T 𝟙_{Aᵢ}| ≤ |T 𝟙_U|` for every finite `s`
   (`ContinuousLinearMap.IsPositiveOnLp.ae_sum_norm_apply_linftyIndicator_le`). Hence, for
   `‖xᵢ‖ ≤ C`, the series `∑ᵢ (T 𝟙_{Aᵢ}) xᵢ` converges absolutely almost everywhere to an element
   of `L^q(ν; X)` of norm at most `C ‖T‖`
