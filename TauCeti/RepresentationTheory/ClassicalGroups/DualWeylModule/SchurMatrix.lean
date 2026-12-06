@@ -72,10 +72,14 @@ than `N` has no tableau in `N` letters, and then `b_T(z * y) = 0`.
   basis.
 * `TauCeti.DualWeylModule.schurMatrix_eq_iff`: the Schur matrix is the unique matrix of
   coefficients of the expansion.
-* `TauCeti.DualWeylModule.schurMatrix_map`, `TauCeti.DualWeylModule.conjTranspose_schurMatrix`,
-  `TauCeti.DualWeylModule.schurRep_map`, and
-  `TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`: base change; the entries are polynomials
-  with integer coefficients in the entries of `z`, the same over every ring.
+* `TauCeti.DualWeylModule.schurMatrix_map` and
+  `TauCeti.DualWeylModule.map_schurMatrix_mvPolynomialX`: base change for `schurMatrix`; its
+  entries are polynomials with integer coefficients in the entries of `z`, the same over every
+  ring.
+* `TauCeti.DualWeylModule.schurRep_map`: base change for the determinant-twisted representation
+  `schurRep`.
+* `TauCeti.DualWeylModule.conjTranspose_schurMatrix`: `S(z)ᴴ = S(z.map star)ᵀ` over a
+  commutative star ring.
 * `TauCeti.DualWeylModule.continuous_schurMatrix`: continuity over a topological ring.
 * `TauCeti.DualWeylModule.schurMatrix_one`, `TauCeti.DualWeylModule.schurMatrix_mul` and
   `TauCeti.DualWeylModule.schurMatrix_smul`: `S(1) = 1`, `S(g * z) = S(g) * S(z)` for rectangular
