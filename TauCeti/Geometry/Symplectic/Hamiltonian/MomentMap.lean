@@ -292,6 +292,26 @@ theorem mfderiv_sub_eq_zero (h : σ.IsMomentMap a μ) (h' : σ.IsMomentMap a μ'
   ext v
   rw [← h.eval₂_apply, ← h'.eval₂_apply]
 
+/-- **Moment maps along a symplectic map relating the actions.** Let `φ : M → N` be differentiable
+at `x`, pull `τ` back to `σ` at `x`, and send `Z_M(x)` to `Z_N(φ x)` for every `Z`. Then for
+moment maps `μ` of `(M, σ)` and `μ'` of `(N, τ)`, the components of `μ' ∘ φ` and `μ` have the same
+differential at `x`. -/
+theorem mfderiv_comp_sub_eq_zero {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N]
+    [ChartedSpace H' N] [IsManifold I' ∞ N] {τ : SmoothTwoForm I' N}
+    {b : InfinitesimalAction 𝔤 I' N} {μ' : N → Module.Dual ℝ 𝔤} (h : σ.IsMomentMap a μ)
+    (h' : τ.IsMomentMap b μ') {φ : M → N} {x : M} (hφ : MDifferentiableAt I I' φ x)
+    (hφa : ∀ Z, mfderiv I I' φ x (a Z x) = b Z (φ x))
+    (hφσ : ∀ v w : TangentSpace I x,
+      τ.eval₂ (φ x) (mfderiv I I' φ x v) (mfderiv I I' φ x w) = σ.eval₂ x v w)
+    (Z : 𝔤) : mfderiv I 𝓘(ℝ) (fun y ↦ μ' (φ y) Z - μ y Z) x = 0 := by
+  have hcomp : MDifferentiableAt I 𝓘(ℝ) (fun y ↦ μ' (φ y) Z) x :=
+    (h'.mdifferentiableAt Z (φ x)).comp x hφ
+  rw [← mvfderiv_eq_zero_iff, mvfderiv_fun_sub hcomp (h.mdifferentiableAt Z x), sub_eq_zero]
+  ext v
+  rw [← h.eval₂_apply, ← hφσ, hφa, h'.eval₂_apply]
+  exact mvfderiv_comp_apply (g := fun z ↦ μ' z Z) x (h'.mdifferentiableAt Z (φ x)) hφ v
+
 /-- **Comparing a moment map with a model Hamiltonian.** Let `f : M → V` be differentiable at `x`
 and pull a symplectic form `ω₀` on `V` back to `σ` at `x`, let `f` send `Z_M(x)` to `X`, and let
 `Q : V → ℝ` be differentiable at `f x` with differential `ω₀(X, ·)`. Then the component `μ_Z` of a

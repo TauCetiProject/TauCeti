@@ -63,6 +63,9 @@ argument.
 
 ## Main results
 
+* `TauCeti.SmoothTwoForm.exists_partialDiffeomorph_of_eval₂_eq`: two smooth equivariant maps from a
+  common model, partial diffeomorphisms near an orbit, whose pulled back forms agree at one point
+  of it, give equivariantly symplectomorphic neighbourhoods of the two image orbits.
 * `TauCeti.SmoothTwoForm.exists_equivariant_partialDiffeomorph_mfderiv_eq`: orbits with the same
   stabilizer and linear symplectic data have equivariantly symplectomorphic neighbourhoods, by a
   map with the prescribed differential.
@@ -240,7 +243,7 @@ include I in
 the orbit of `y₀`, and whose pullbacks of the invariant forms agree at `y₀`. Then the two images
 of the orbit have equivariantly symplectomorphic neighbourhoods, by a map sending `Φ₁ y₀` to
 `Φ₂ y₀` with differential `dΦ₂ ∘ dΦ₁⁻¹` there. -/
-private theorem exists_partialDiffeomorph_of_eval₂_eq [SecondCountableTopology Y]
+theorem exists_partialDiffeomorph_of_eval₂_eq [SecondCountableTopology Y]
     {σ₁ : SmoothTwoForm I₁ M₁} {σ₂ : SmoothTwoForm I₂ M₂} (hσ₁ : σ₁.IsClosed)
     (hσ₂ : σ₂.IsClosed)
     (hG₁ : ∀ g : G, SmoothForm.mpullback (fun x : M₁ ↦ g • x)
