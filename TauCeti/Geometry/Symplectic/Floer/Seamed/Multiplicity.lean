@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Flow.Translation
+public import TauCeti.AlgebraicTopology.Singular.MappingTorus.SeamedMultiplicity
 public import TauCeti.Geometry.Symplectic.Floer.Seamed.Energy
 
 /-!
