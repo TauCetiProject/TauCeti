@@ -178,6 +178,8 @@ theorem quotientToCoinvariantsIndHomEquiv_comp (N : Subgroup B) [N.Normal]
       quotientToCoinvariantsIndHomEquiv N f ≫
         (indFunctor A B).map
           ((resFunctor A ⟨QuotientGroup.mk' N, continuous_quot_mk⟩).map g) :=
+  -- `((resFunctor A _).map g).hom` is definitionally `Rep.resMap (QuotientGroup.mk' N) g.hom`
+  -- (`resFunctor_map_hom`).
   (congrArg (resIndHomEquiv X _) (Rep.quotientToCoinvariantsHomEquiv_comp N _ f g.hom)).trans
     (resIndHomEquiv_comp _ ((resFunctor A _).map g))
 
