@@ -520,4 +520,22 @@ theorem relIndex_leAddSubgroup_eq_card_residueField {K : Type*} [Field K] (A : V
     (QuotientAddGroup.quotientKerEquivOfSurjective (IsLocalRing.residue A).toAddMonoidHom
       IsLocalRing.residue_surjective).toEquiv
 
+/-- The inclusion between two valuation subrings `R ≤ S` commutes with coercion to the ambient
+field `K`. -/
+@[simp]
+theorem coe_inclusion {K : Type*} [Field K] {R S : ValuationSubring K} (h : R ≤ S) (a : R) :
+    ((R.inclusion S h a : S) : K) = (a : K) := by
+  rw [ValuationSubring.inclusion]
+  exact Subring.coe_inclusion h a
+
+/-- Restricting a field homomorphism `l : K →+* L` to a smaller valuation subring `O ≤ U.comap l`
+factors through `O.inclusion (U.comap l) h_le`. -/
+theorem restrict_eq_comp_inclusion {K L : Type*} [Field K] [Field L]
+    (l : K →+* L) (U : ValuationSubring L) (O : ValuationSubring K) (h_le : O ≤ U.comap l) :
+    l.restrict O U h_le =
+      (l.restrict (U.comap l) U (fun _ h ↦ h)).comp (O.inclusion (U.comap l) h_le) := by
+  ext a
+  rw [RingHom.comp_apply, RingHom.coe_restrict_apply l O U h_le,
+    RingHom.coe_restrict_apply l (U.comap l) U (fun _ h ↦ h), coe_inclusion]
+
 end ValuationSubring

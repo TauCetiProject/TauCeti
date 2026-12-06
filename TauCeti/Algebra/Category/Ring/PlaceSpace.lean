@@ -97,6 +97,13 @@ def toFieldProd (α : D →+* P) :
   CommRingCat.ofHom (algebraMap (∀ j : ResiduePlace α, j.valuationSubring)
     (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField))
 
+/-- The underlying ring homomorphism of `toFieldProd α` is the product `algebraMap`. -/
+theorem hom_toFieldProd (α : D →+* P) :
+    (toFieldProd α).hom =
+      algebraMap (∀ j : ResiduePlace α, j.valuationSubring)
+        (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField) :=
+  CommRingCat.hom_ofHom _
+
 @[simp]
 theorem toFieldProd_apply (α : D →+* P) (r : prodValuationRing α) (j : ResiduePlace α) :
     (toFieldProd α).hom r j = (r j : j.prime.asIdeal.ResidueField) := by

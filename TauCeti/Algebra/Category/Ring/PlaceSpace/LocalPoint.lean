@@ -58,18 +58,6 @@ universe u v
 
 namespace TauCeti.ResiduePlace
 
-private lemma coe_inclusion {K : Type u} [Field K] {R S : ValuationSubring K} (h : R ≤ S) (a : R) :
-    ((R.inclusion S h a : S) : K) = (a : K) :=
-  Subring.coe_inclusion h a
-
-private lemma restrict_eq_comp_inclusion {K L : Type u} [Field K] [Field L]
-    (l : K →+* L) (U : ValuationSubring L) (O : ValuationSubring K) (h_le : O ≤ U.comap l) :
-    l.restrict O U h_le =
-      (l.restrict (U.comap l) U (fun _ h ↦ h)).comp (O.inclusion (U.comap l) h_le) := by
-  ext a
-  rw [RingHom.comp_apply, RingHom.coe_restrict_apply l O U h_le,
-    RingHom.coe_restrict_apply l (U.comap l) U (fun _ h ↦ h), coe_inclusion]
-
 variable {D P : Type u} [CommRing D] [CommRing P]
 
 private lemma piAlgebraMap_apply {α : D →+* P} (t : P) :
@@ -214,13 +202,7 @@ private theorem exists_valuationSubring_factor {α : D →+* P}
       have : IsLocalHom e.symm.toRingHom := isLocalHom_toRingHom e.symm
       exact RingHom.isLocalHom_comp ψB e.symm.toRingHom, by
       ext r
-      have h_alg : (toFieldProd α).hom r =
-          algebraMap (∀ j : ResiduePlace α, j.valuationSubring)
-            (∀ j : ResiduePlace α, j.prime.asIdeal.ResidueField) r := by
-        ext j
-        rw [toFieldProd_apply]
-        exact (ValuationSubring.algebraMap_apply j.valuationSubring (r j)).symm
-      simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, h_alg,
+      simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply, hom_toFieldProd,
         IsLocalization.lift_eq]⟩
 
 /-- A point of `placeSpace Z α z` with values in a local ring `R` factors through a single residue
@@ -249,12 +231,13 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
     obtain ⟨L, _, _, U, f₀, ψ, G, hψ_comp, hψ_local, hG⟩ := exists_valuationSubring_factor f
     let φP : P →+* L :=
       G.hom.comp (RingHom.pi fun j : ResiduePlace α ↦ algebraMap P j.prime.asIdeal.ResidueField)
-    let q : PrimeSpectrum P := ⟨RingHom.ker φP, RingHom.ker_isPrime φP⟩
-    let _ : q.asIdeal.IsPrime := q.isPrime
+    have hq_mem : ∃ q : PrimeSpectrum P, q.asIdeal = RingHom.ker φP :=
+      ⟨⟨RingHom.ker φP, RingHom.ker_isPrime φP⟩, rfl⟩
+    obtain ⟨q, hq⟩ := hq_mem
     have hq_unit : q.asIdeal.primeCompl ≤ Submonoid.comap φP (IsUnit.submonoid L) := fun t ht ↦
-      isUnit_iff_ne_zero.mpr (RingHom.mem_ker.not.mp (Ideal.mem_primeCompl_iff.mp ht))
+      isUnit_iff_ne_zero.mpr (RingHom.mem_ker.not.mp (hq ▸ Ideal.mem_primeCompl_iff.mp ht))
     let l : CommRingCat.of q.asIdeal.ResidueField ⟶ CommRingCat.of L :=
-      CommRingCat.ofHom (Ideal.ResidueField.lift q.asIdeal φP (fun _ h ↦ h) hq_unit)
+      CommRingCat.ofHom (Ideal.ResidueField.lift q.asIdeal φP (fun _ h ↦ hq ▸ h) hq_unit)
     have hl : CommRingCat.ofHom (algebraMap P q.asIdeal.ResidueField) ≫ l =
         CommRingCat.ofHom (RingHom.pi fun j : ResiduePlace α ↦
           algebraMap P j.prime.asIdeal.ResidueField) ≫ G := by
@@ -283,7 +266,7 @@ theorem exists_isLocalHom_eq_projHom_comp {Z : CommRingCat.{u} ⥤ Type v} {α :
     have hcomp : CommRingCat.ofHom (l.hom.restrict O U h_le) ≫ ψ =
         CommRingCat.ofHom ((ψ.hom.comp (l.hom.restrict (U.comap l.hom) U (fun _ h ↦ h))).comp
           (O.inclusion (U.comap l.hom) h_le)) := by
-      rw [restrict_eq_comp_inclusion l.hom U O h_le]; ext a
+      rw [ValuationSubring.restrict_eq_comp_inclusion l.hom U O h_le]; ext a
       simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom, RingHom.comp_apply]
     simpa [hψ_comp, Category.assoc, hcomp] using hpush
 
