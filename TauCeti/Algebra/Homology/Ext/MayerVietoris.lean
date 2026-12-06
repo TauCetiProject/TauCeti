@@ -29,17 +29,18 @@ classes `x i : Ext^d(Q(W i), F)` glue uniquely to a class on `s.sup W`, and ther
 
 ## Main results
 
-* `CategoryTheory.Abelian.Ext.eq_zero_of_mayerVietoris_shortExact`,
-  `CategoryTheory.Abelian.Ext.eq_of_mayerVietoris_shortExact`, and
-  `CategoryTheory.Abelian.Ext.exists_gluing_of_mayerVietoris_shortExact`: single Mayer–Vietoris
-  uniqueness (in degrees `≤ d`) and gluing (in degree `d`) for a short exact `CommSq.shortComplex`.
-* `CategoryTheory.Abelian.Ext.mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp` and
-  `CategoryTheory.Abelian.Ext.eq_of_mk₀_map_homOfLE_comp_eq`: composition and equality reflection
+* `CategoryTheory.ShortComplex.ShortExact.eq_zero_of_mayerVietoris_shortExact`,
+  `CategoryTheory.ShortComplex.ShortExact.eq_of_mayerVietoris_shortExact`, and
+  `CategoryTheory.ShortComplex.ShortExact.exists_gluing_of_mayerVietoris_shortExact`: single
+  Mayer–Vietoris uniqueness (in degrees `≤ d`) and gluing (in degree `d`) for a short exact
+  `CommSq.shortComplex`.
+* `CategoryTheory.Functor.mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp` and
+  `CategoryTheory.Functor.eq_of_mk₀_map_homOfLE_comp_eq`: composition and equality reflection
   for `Ext` restrictions along `Q.map (homOfLE _)` on any preorder.
-* `CategoryTheory.Abelian.Ext.eq_and_exists_gluing_finset_sup`: simultaneous uniqueness in
+* `CategoryTheory.Functor.eq_and_exists_gluing_finset_sup`: simultaneous uniqueness in
   degrees `n ≤ d` and gluing in degree `d` over `s.sup W`.
-* `CategoryTheory.Abelian.Ext.existsUnique_gluing_finset_sup` and
-  `CategoryTheory.Abelian.Ext.existsUnique_gluing_of_isExtEquivFor`: unique gluing over `s.sup W`
+* `CategoryTheory.Functor.existsUnique_gluing_finset_sup` and
+  `CategoryTheory.Functor.existsUnique_gluing_of_isExtEquivFor`: unique gluing over `s.sup W`
   and across an `Ext`-equivalence `α : Q(s.sup W) ⟶ Z`.
 
 ## Provenance
@@ -57,7 +58,7 @@ open CategoryTheory Limits Abelian
 
 universe t u v uP
 
-namespace CategoryTheory.Abelian.Ext
+namespace CategoryTheory.ShortComplex.ShortExact
 
 section Step
 
@@ -110,6 +111,10 @@ theorem exists_gluing_of_mayerVietoris_shortExact {D A B E F : 𝒜} {i₁ : D �
   exact ⟨z, h1, h2⟩
 
 end Step
+
+end CategoryTheory.ShortComplex.ShortExact
+
+namespace CategoryTheory.Functor
 
 section Preorder
 
@@ -182,10 +187,10 @@ theorem eq_and_exists_gluing_finset_sup (hbot : IsZero (Q.obj ⊥))
           (Finset.le_sup hi), hyA i hi,
         hx a (Finset.mem_insert_self a s) i (Finset.mem_insert_of_mem hi)]
     obtain ⟨z₀, hz₀, hzA⟩ :=
-      exists_gluing_of_mayerVietoris_shortExact (hmv (W a) (s.sup W)) (x a) yA hcompat
+      (hmv (W a) (s.sup W)).exists_gluing_of_mayerVietoris_shortExact (x a) yA hcompat
     have hsup : (insert a s).sup W = W a ⊔ s.sup W := Finset.sup_insert
     refine ⟨fun n hn z z' hz ↦ eq_of_mk₀_map_homOfLE_comp_eq Q hsup <|
-        eq_of_mayerVietoris_shortExact (hmv (W a) (s.sup W)) hD_vanish hn
+        (hmv (W a) (s.sup W)).eq_of_mayerVietoris_shortExact hD_vanish hn
           (by simp only [mk₀_map_homOfLE_comp_mk₀_map_homOfLE_comp]
               exact hz a (Finset.mem_insert_self a s))
           (inj_A n hn fun i hi ↦ by
@@ -233,4 +238,4 @@ theorem existsUnique_gluing_of_isExtEquivFor (hbot : IsZero (Q.obj ⊥))
 
 end Lattice
 
-end CategoryTheory.Abelian.Ext
+end CategoryTheory.Functor
