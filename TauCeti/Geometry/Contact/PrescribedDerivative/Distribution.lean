@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Contact.Interpolation.Distribution
 public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Contact structures: neighbourhood germs with prescribed first-order data
@@ -50,7 +51,8 @@ map of contact lines it induces, then there is a partial diffeomorphism `φ` fro
 first realized as the differential of a partial diffeomorphism `Ψ` with `Ψ ∘ i = g`
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_mfderiv_eq`), which is then corrected as above.
 These conditions are also necessary, with `A q = dφ_{i q}`, since the differential of a
-contactomorphism preserves Levi forms (`TauCeti.distributionLeviForm_restrict_mfderiv`); so they
+contactomorphism preserves Levi forms (`PartialDiffeomorph.distributionLeviForm_restrict_mfderiv`,
+from the naturality `TauCeti.distributionLeviForm_restrict_mfderiv`); so they
 characterize the maps `g` that extend to such a `φ`
 (`TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_iff`). The map `φ` is
 not claimed to have differential `A` along `i(Q)`.
@@ -60,6 +62,9 @@ not claimed to have differential `A` along `i(Q)`.
 * `PartialDiffeomorph.exists_eqOn_map_mfderiv_eq`: a partial diffeomorphism whose differential
   carries the first-order data of `ξ` to those of `ξ'` along `S` agrees on `S` with a partial
   diffeomorphism from a neighbourhood of `S` carrying `ξ` onto `ξ'`.
+* `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv` and
+  `PartialDiffeomorph.injective_of_mkQ_mfderiv_eq`: a partial diffeomorphism carrying `ξ` onto `ξ'`
+  preserves Levi forms and induces injective maps of contact lines.
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq`: an identification of
   the first-order data of two hyperplane fields along an embedded submanifold, over a map `g`,
   extends `g` to a partial diffeomorphism from a neighbourhood of the submanifold carrying one onto
@@ -268,6 +273,58 @@ theorem exists_eqOn_map_mfderiv_eq (Ψ : PartialDiffeomorph I K M N ∞)
   -- Both sides say that `dΨ w ∈ ξ' (Ψ (Θ y))`, the tangent spaces of `U` and `M` being `E`.
   exact Iff.rfl
 
+omit [FiniteDimensional ℝ E] [CompleteSpace F] [I.Boundaryless] [IsManifold I ∞ M]
+  [T2Space M] [SecondCountableTopology M] [IsManifold K ∞ N] in
+/-- Since `dφ` is invertible on the source of `φ`, it carries `ξ` onto `ξ'` there exactly when `ξ`
+is the preimage of `ξ'`. -/
+private theorem eq_comap_mfderiv (φ : PartialDiffeomorph I K M N ∞)
+    (hφ : ∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) {x : M}
+    (hx : x ∈ φ.source) : ξ x = (ξ' (φ x)).comap (mfderiv I K φ x).toLinearMap := by
+  rw [← hφ x hx,
+    Submodule.comap_map_eq_of_injective (φ.isInvertible_mfderiv (by simp) hx).injective]
+
+omit [I.Boundaryless] [T2Space M] [SecondCountableTopology M] in
+/-- **A contactomorphism of hyperplane fields preserves Levi forms.** The differential of a partial
+diffeomorphism `φ` carrying `ξ` onto `ξ'` carries the Levi form of `ξ` at a point `x` of its source
+to that of `ξ'` at `φ x`, through the map of contact lines it induces. The target point is read as
+any `y` equal to `φ x`, to avoid transporting tangent spaces along the equality. -/
+theorem distributionLeviForm_restrict_mfderiv (φ : PartialDiffeomorph I K M N ∞)
+    (hξ : IsContMDiffDistribution I ∞ (finrank ℝ E - 1) ξ)
+    (hξ' : IsContMDiffDistribution K ∞ (finrank ℝ F - 1) ξ')
+    (hφ : ∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) {x : M}
+    (hx : x ∈ φ.source) {y : N} (hy : φ x = y)
+    (hle : ξ x ≤ (ξ' y).comap (mfderiv I K φ x).toLinearMap) (u v : ξ x) :
+    distributionLeviForm ξ' y ((mfderiv I K φ x).toLinearMap.restrict hle u)
+        ((mfderiv I K φ x).toLinearMap.restrict hle v) =
+      (ξ x).mapQ (ξ' y) (mfderiv I K φ x).toLinearMap hle (distributionLeviForm ξ x u v) := by
+  subst hy
+  have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
+  refine TauCeti.distributionLeviForm_restrict_mfderiv (hξ.of_le (by simp)) (hξ'.of_le (by simp))
+    ((φ.contMDiffOn _ hx).contMDiffAt (φ.open_source.mem_nhds hx)) (by simp)
+    (φ.isInvertible_mfderiv hn hx) _ ?_ u v
+  filter_upwards [φ.open_source.mem_nhds hx] with z hz w hw
+  rw [φ.eq_comap_mfderiv hφ hz, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
+    (φ.isInvertible_mfderiv hn hz).self_apply_inverse]
+  exact hw
+
+omit [FiniteDimensional ℝ E] [CompleteSpace F] [I.Boundaryless] [IsManifold I ∞ M]
+  [T2Space M] [SecondCountableTopology M] [IsManifold K ∞ N] in
+/-- **A contactomorphism of hyperplane fields induces injective maps of contact lines.** If a
+partial diffeomorphism `φ` carrying `ξ` onto `ξ'` induces a linear map `c` of contact lines at a
+point `x` of its source, `[v] ↦ [dφ_x v]`, then `c` is injective. The target point is read as any
+`y` equal to `φ x`, to avoid transporting tangent spaces along the equality. -/
+theorem injective_of_mkQ_mfderiv_eq (φ : PartialDiffeomorph I K M N ∞)
+    (hφ : ∀ x ∈ φ.source, (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) {x : M}
+    (hx : x ∈ φ.source) {y : N} (hy : φ x = y)
+    {c : (TangentSpace I x ⧸ ξ x) →ₗ[ℝ] TangentSpace K y ⧸ ξ' y}
+    (hc : ∀ v, (ξ' y).mkQ (mfderiv I K φ x v) = c ((ξ x).mkQ v)) : Injective c := by
+  subst hy
+  -- `c` is the quotient map of `dφ_x`, and `ξ x` is the full preimage of `ξ' (φ x)`.
+  have hcomap := φ.eq_comap_mfderiv hφ hx
+  obtain rfl : (ξ x).mapQ (ξ' (φ x)) (mfderiv I K φ x).toLinearMap hcomap.le = c :=
+    Submodule.linearMap_qext _ (LinearMap.ext hc)
+  exact (Submodule.mapQ_injective_iff _ _ _ hcomap.le).2 hcomap.ge
+
 end PartialDiffeomorph
 
 namespace TauCeti.SmoothEmbedding
@@ -343,25 +400,12 @@ theorem exists_partialDiffeomorph_comp_eq_map_mfderiv_eq_iff (i : SmoothEmbeddin
   refine ⟨fun ⟨φ, hsrc, hφi, hφ⟩ ↦ ?_, fun ⟨hg, hgi, A, hA, hAinv, hAi, hAξ, hAL⟩ ↦
     i.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hξ hξ' hξi hg hgi hA hAinv hAi hAξ hAL⟩
   subst hφi
-  have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
   have hiS (q : Q) : i q ∈ φ.source := hsrc (mem_range_self q)
   obtain ⟨hg, hgi, hA, hAinv, hAi⟩ := (i.exists_partialDiffeomorph_mfderiv_eq_iff
     (g := φ ∘ i) (A := fun q ↦ mfderiv I K φ (i q))).1 ⟨φ, hsrc, fun _ ↦ rfl, fun _ ↦ rfl⟩
-  -- Since `dφ` is invertible on the source, it carries `ξ` onto `ξ'` exactly when `ξ` is the
-  -- preimage of `ξ'`.
-  have hcomap {x : M} (hx : x ∈ φ.source) :
-      ξ x = (ξ' (φ x)).comap (mfderiv I K φ x).toLinearMap := by
-    rw [← hφ x hx, Submodule.comap_map_eq_of_injective
-      (φ.isInvertible_mfderiv hn hx).injective]
-  refine ⟨hg, hgi, fun q ↦ mfderiv I K φ (i q), hA, hAinv, hAi, fun q ↦ hcomap (hiS q),
-    fun q u v ↦ ?_⟩
   -- The differential of `φ` preserves Levi forms, as `φ` is a contactomorphism near `i q`.
-  refine distributionLeviForm_restrict_mfderiv (hξ.of_le (by simp)) (hξ'.of_le (by simp))
-    ((φ.contMDiffOn _ (hiS q)).contMDiffAt (φ.open_source.mem_nhds (hiS q))) (by simp)
-    (φ.isInvertible_mfderiv hn (hiS q)) _ ?_ u v
-  filter_upwards [φ.open_source.mem_nhds (hiS q)] with y hy w hw
-  rw [hcomap hy, Submodule.mem_comap, ContinuousLinearMap.coe_coe,
-    (φ.isInvertible_mfderiv hn hy).self_apply_inverse]
-  exact hw
+  exact ⟨hg, hgi, fun q ↦ mfderiv I K φ (i q), hA, hAinv, hAi,
+    fun q ↦ φ.eq_comap_mfderiv hφ (hiS q),
+    fun q u v ↦ φ.distributionLeviForm_restrict_mfderiv hξ hξ' hφ (hiS q) rfl _ u v⟩
 
 end TauCeti.SmoothEmbedding
