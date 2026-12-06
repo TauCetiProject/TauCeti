@@ -928,8 +928,7 @@ For every open neighbourhood `U₀` of `y₀` and every open cone `Γ` containin
 of `η₀`, there are a classical pseudodifferential operator `Q : Γ(F) → Γ(F)` of order `0`,
 characteristic neither at `ξ` nor at `-ξ`, and a `W'`-valued distribution `S` with
 `WF(S) ⊆ (U₀ × Γ) ∩ WF(U)` and `WF_s(S) ⊆ WF_s(U)` for every `s`, which reads `T ∘ Q`: whenever the
-real parts of the components of `S` satisfy `P` at every nonzero covector, `T ∘ Q` satisfies `P`
-at every nonzero covector over its support. -/
+real parts of the components of `S` satisfy `P` at every nonzero covector, so does `T ∘ Q`. -/
 private theorem exists_testOperator [SigmaCompactSpace M]
     (T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ) {x : M}
     {ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ} (hξ : ξ ≠ 0) :
@@ -958,9 +957,8 @@ private theorem exists_testOperator [SigmaCompactSpace M]
               (∀ v (y η : CoordinateSpace n), η ≠ 0 → P ⊤ (Distribution.mapCLM
                 (ofRealCLM ∘L reCLM) (Distribution.mapCLM ((innerSL ℂ v).restrictScalars ℝ) S))
                   y η) →
-              ∀ y ∈ dsupport (sectionPseudodifferentialDualCLM Q hQ T),
-                ∀ ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ, ζ ≠ 0 →
-                  IsMicrolocallyAt P (sectionPseudodifferentialDualCLM Q hQ T) y ζ := by
+              ∀ y (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) y →L[ℝ] ℝ), ζ ≠ 0 →
+                IsMicrolocallyAt P (sectionPseudodifferentialDualCLM Q hQ T) y ζ := by
   -- Step 1. A chart `c` at `x` over which `F` is trivial, a cutoff `ρ` with compact support in the
   -- chart source, equal to `1` on an open neighbourhood `O` of `x`, and `ρ T` read in the chart as
   -- a `W'`-valued distribution `U` through a cutoff `Θ` equal to `1` over the support of `ρ`.
@@ -1099,7 +1097,7 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     exact Symbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM ha' (lt_add_one R) hcE
       (half_lt_self hr) φ₁.contDiff ψ₁.contDiff htest U
   refine ⟨Q, hQ, hξη ▸ hQη η₀ (Submodule.mem_span_singleton_self η₀), hQξ',
-    Symbol.quantizeDistribution hb U, fun p hp ↦ ?_, fun s p hp ↦ ?_, fun P hP hSP y hy ζ hζ ↦ ?_⟩
+    Symbol.quantizeDistribution hb U, fun p hp ↦ ?_, fun s p hp ↦ ?_, fun P hP hSP y ζ hζ ↦ ?_⟩
   · rw [hS] at hp
     have hp' := (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _ hp).1
     exact ⟨hcET _ hp', (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _
@@ -1110,12 +1108,22 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     exact (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ _
       (Symbol.vectorSobolevWaveFrontSet_quantizeDistribution_subset hcE s _ hp')).1
   -- Step 8. `T ∘ Q = (ρ T) ∘ Q` lives over `c⁻¹(supp ψ₁)`, where it is read through `S`.
-  rw [sectionPseudodifferentialDualCLM_sectionChartQuantization_smulLeftDualCLM hc hφ₁F hψ₁F hQ
-    (fun y hy ↦ hρO _ (hδO (hφ₁δ hy)).2) T] at hy ⊢
-  exact isMicrolocallyAt_sectionPseudodifferentialDualCLM_sectionChartQuantization eW hc hcF hφ₁F
-    hψ₁F hQ ha hΘs hρs hΘ1 T hBt hB1 (fun y hy ↦ ⟨hψB₀ hy, ψ₁.tsupport_subset hy⟩) hΦ ha' hb hUg hP
-    hSP (not_not.1 fun h ↦ notMem_dsupport_sectionPseudodifferentialDualCLM_sectionChartQuantization
-      hc hφ₁F hψ₁F hQ _ h hy) hζ
+  by_cases hy : y ∈ dsupport (sectionPseudodifferentialDualCLM Q hQ T)
+  · rw [sectionPseudodifferentialDualCLM_sectionChartQuantization_smulLeftDualCLM hc hφ₁F hψ₁F hQ
+      (fun y hy ↦ hρO _ (hδO (hφ₁δ hy)).2) T] at hy ⊢
+    exact isMicrolocallyAt_sectionPseudodifferentialDualCLM_sectionChartQuantization eW hc hcF
+      hφ₁F hψ₁F hQ ha hΘs hρs hΘ1 T hBt hB1 (fun y hy ↦ ⟨hψB₀ hy, ψ₁.tsupport_subset hy⟩) hΦ ha' hb
+      hUg hP hSP (not_not.1 fun h ↦
+        notMem_dsupport_sectionPseudodifferentialDualCLM_sectionChartQuantization hc hφ₁F hψ₁F hQ
+          _ h hy) hζ
+  -- Step 9. Off its support, `T ∘ Q` satisfies `P`, as it vanishes near `y` in a chart.
+  obtain ⟨c', hc', hcs', hct', hyc'⟩ :=
+    exists_chart_source_subset_baseSet W 𝓘(ℝ, CoordinateSpace n) F (n := ∞) y
+  refine (isMicrolocallyAt_iff hP _ hc' hcs' hct' hyc' ζ).2 fun v ↦
+    hP.of_notMem_dsupport (c'.map_source hyc') (fun h ↦ hy ?_) _
+  simpa [c'.left_inv hyc'] using
+    (trivializationAt W F y).dsupport_chartComponent_inter_target_subset c' hc' hct' _ v
+      ⟨h, c'.map_source hyc'⟩
 
 end TestOperator
 
@@ -1145,37 +1153,27 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_waveFrontSet
     (E := CoordinateSpace n)
   obtain ⟨y₀, η₀, U, hη₀, hUP, hQ⟩ := exists_testOperator T hξ
   -- `T` is smooth at `±ξ`, so `U` is smooth at `(y₀, ±η₀)`, and on a region `U₀ × Γ`.
-  have hU (η : CoordinateSpace n) (hη : ∀ w, (Distribution.mapCLM (ofRealCLM ∘L reCLM)
-      (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U)).IsMicrolocallySmoothAt y₀ η) :
-      (y₀, η) ∉ U.vectorWaveFrontSet := fun hp ↦ by
-    obtain ⟨ℓ, hℓ⟩ := Distribution.mem_vectorWaveFrontSet_iff.1 hp
-    exact (Distribution.mem_waveFrontSet_iff.1 hℓ).2.2
-      (Distribution.mapCLM_eq_re_inner_add_I_smul_re_inner ℓ U ▸ (hη _).add ((hη _).smul I))
   have hsm (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
       (hζ : TotalSpace.mk x ζ ∉ waveFrontSet 𝓘(ℝ, CoordinateSpace n) T) (hζ0 : ζ ≠ 0) :
       IsMicrolocallySmoothAt T x ζ :=
     not_not.1 fun h ↦ hζ (mem_waveFrontSet_iff.2 ⟨hζ0, h⟩)
   obtain ⟨U₀, Γ, hU₀, hy₀, -, hΓ, hΓc, hηΓ, hU₀Γ⟩ :=
     Distribution.exists_isOpen_cone_forall_notMem_vectorWaveFrontSet_span trivial hη₀
-      (hU η₀ fun w ↦ (hUP _ hP w).1 (isMicrolocallySmoothAt_def.1 (hsm ξ hT hξ)))
-      (hU (-η₀) fun w ↦ (hUP _ hP w).2 (isMicrolocallySmoothAt_def.1
-        (hsm (-ξ) (mk_neg_mem_waveFrontSet_iff.not.2 hT) (neg_ne_zero.2 hξ))))
+      (Distribution.notMem_vectorWaveFrontSet_of_forall_re_inner fun w ↦
+        (hUP _ hP w).1 (isMicrolocallySmoothAt_def.1 (hsm ξ hT hξ)))
+      (Distribution.notMem_vectorWaveFrontSet_of_forall_re_inner fun w ↦
+        (hUP _ hP w).2 (isMicrolocallySmoothAt_def.1
+          (hsm (-ξ) (mk_neg_mem_waveFrontSet_iff.not.2 hT) (neg_ne_zero.2 hξ))))
   -- The test operator `Q`, read through `S`, which is smooth as its singularities would lie in
   -- `U₀ × Γ` among those of `U`.
   obtain ⟨Q, hQ, hQξ, hQξ', S, hSWF, -, hSP⟩ := hQ U₀ Γ hU₀ hy₀ hΓ hΓc hηΓ
   have hS : S.vectorWaveFrontSet = ∅ := eq_empty_iff_forall_notMem.2 fun p hp ↦
     hU₀Γ p.1 (hSWF hp).1.1 p.2 (hSWF hp).1.2 (hSWF hp).2
   refine ⟨Q, hQ, hQξ, hQξ', eq_empty_iff_forall_notMem.2 fun ⟨y, ζ⟩ hp ↦
-    (mem_waveFrontSet_iff.1 hp).2 ?_⟩
-  by_cases hy : y ∈ dsupport (sectionPseudodifferentialDualCLM Q hQ T)
-  · refine isMicrolocallySmoothAt_def.2 (hSP _ hP (fun v z η hη ↦ ?_) y hy ζ
-      (mem_waveFrontSet_iff.1 hp).1)
-    have hsm' (η : CoordinateSpace n) (hη : η ≠ 0) : (Distribution.mapCLM
-        ((innerSL ℂ v).restrictScalars ℝ) S).IsMicrolocallySmoothAt z η :=
-      Distribution.isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hη fun h ↦
-        notMem_empty _ (hS ▸ Distribution.waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ _ h)
-    exact (hsm' η hη).re (hsm' (-η) (neg_ne_zero.2 hη))
-  · exact isMicrolocallySmoothAt_of_notMem_dsupport hy ζ
+    (mem_waveFrontSet_iff.1 hp).2 (isMicrolocallySmoothAt_def.2 (hSP _ hP (fun v z η hη ↦ ?_) y ζ
+      (mem_waveFrontSet_iff.1 hp).1))⟩
+  exact Distribution.isMicrolocallySmoothAt_re_inner_of_notMem_vectorWaveFrontSet trivial hη
+    (hS ▸ notMem_empty _) (hS ▸ notMem_empty _) v
 
 /-- **The wave front set of a functional on bundle tests by elliptic test operators.** A covector
 `ξ` at `x` lies outside the wave front set of a real functional `T` on the bundle tests of
@@ -1228,21 +1226,17 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet
   obtain ⟨y₀, η₀, U, hη₀, hUP, hQ⟩ := exists_testOperator T hξ
   -- `T` is microlocally `H^s` at `±ξ`, so `U` is microlocally `H^s` at `(y₀, ±η₀)`, and on a region
   -- `U₀ × Γ`.
-  have hU (η : CoordinateSpace n) (hη : ∀ w, (Distribution.mapCLM (ofRealCLM ∘L reCLM)
-      (Distribution.mapCLM ((innerSL ℂ w).restrictScalars ℝ) U)).IsMicrolocallySobolevAt s y₀ η) :
-      (y₀, η) ∉ U.vectorSobolevWaveFrontSet s := fun hp ↦ by
-    obtain ⟨ℓ, hℓ⟩ := Distribution.mem_vectorSobolevWaveFrontSet_iff.1 hp
-    exact (Distribution.mem_sobolevWaveFrontSet_iff.1 hℓ).2.2
-      (Distribution.mapCLM_eq_re_inner_add_I_smul_re_inner ℓ U ▸ (hη _).add ((hη _).smul I))
   have hsob (ζ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ)
       (hζ : TotalSpace.mk x ζ ∉ sobolevWaveFrontSet 𝓘(ℝ, CoordinateSpace n) s T) (hζ0 : ζ ≠ 0) :
       IsMicrolocallySobolevAt s T x ζ :=
     not_not.1 fun h ↦ hζ (mem_sobolevWaveFrontSet_iff.2 ⟨hζ0, h⟩)
   obtain ⟨U₀, Γ, hU₀, hy₀, -, hΓ, hΓc, hηΓ, hU₀Γ⟩ :=
     Distribution.exists_isOpen_cone_forall_notMem_vectorSobolevWaveFrontSet_span trivial hη₀
-      (hU η₀ fun w ↦ (hUP _ hP w).1 (isMicrolocallySobolevAt_def.1 (hsob ξ hT hξ)))
-      (hU (-η₀) fun w ↦ (hUP _ hP w).2 (isMicrolocallySobolevAt_def.1
-        (hsob (-ξ) (mk_neg_mem_sobolevWaveFrontSet_iff.not.2 hT) (neg_ne_zero.2 hξ))))
+      (Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_re_inner fun w ↦
+        (hUP _ hP w).1 (isMicrolocallySobolevAt_def.1 (hsob ξ hT hξ)))
+      (Distribution.notMem_vectorSobolevWaveFrontSet_of_forall_re_inner fun w ↦
+        (hUP _ hP w).2 (isMicrolocallySobolevAt_def.1
+          (hsob (-ξ) (mk_neg_mem_sobolevWaveFrontSet_iff.not.2 hT) (neg_ne_zero.2 hξ))))
   -- The test operator `Q`, read through `S`, which is microlocally `H^s` everywhere: its `H^s`
   -- singularities would be singularities in `U₀ × Γ` and `H^s` singularities of `U`.
   obtain ⟨Q, hQ, hQξ, hQξ', S, hSWF, hSWFs, hSP⟩ := hQ U₀ Γ hU₀ hy₀ hΓ hΓc hηΓ
@@ -1250,17 +1244,10 @@ theorem exists_sectionPseudodifferentialDualCLM_of_notMem_sobolevWaveFrontSet
     have hp' := (hSWF (Distribution.vectorSobolevWaveFrontSet_subset_vectorWaveFrontSet s S hp)).1
     exact hU₀Γ p.1 hp'.1 p.2 hp'.2 (hSWFs s hp)
   refine ⟨Q, hQ, hQξ, hQξ', eq_empty_iff_forall_notMem.2 fun ⟨y, ζ⟩ hp ↦
-    (mem_sobolevWaveFrontSet_iff.1 hp).2 ?_⟩
-  by_cases hy : y ∈ dsupport (sectionPseudodifferentialDualCLM Q hQ T)
-  · refine isMicrolocallySobolevAt_def.2 (hSP _ hP (fun v z η hη ↦ ?_) y hy ζ
-      (mem_sobolevWaveFrontSet_iff.1 hp).1)
-    have hsob' (η : CoordinateSpace n) (hη : η ≠ 0) : (Distribution.mapCLM
-        ((innerSL ℂ v).restrictScalars ℝ) S).IsMicrolocallySobolevAt s z η :=
-      Distribution.isMicrolocallySobolevAt_of_notMem_sobolevWaveFrontSet trivial hη fun h ↦
-        notMem_empty _
-          (hS ▸ Distribution.sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ _ _ h)
-    exact (hsob' η hη).re (hsob' (-η) (neg_ne_zero.2 hη))
-  · exact (isMicrolocallySmoothAt_of_notMem_dsupport hy ζ).isMicrolocallySobolevAt s
+    (mem_sobolevWaveFrontSet_iff.1 hp).2 (isMicrolocallySobolevAt_def.2 (hSP _ hP
+      (fun v z η hη ↦ ?_) y ζ (mem_sobolevWaveFrontSet_iff.1 hp).1))⟩
+  exact Distribution.isMicrolocallySobolevAt_re_inner_of_notMem_vectorSobolevWaveFrontSet trivial
+    hη (hS ▸ notMem_empty _) (hS ▸ notMem_empty _) v
 
 /-- **The `H^s` wave front set of a functional on bundle tests by elliptic test operators.** A
 covector `ξ` at `x` lies outside the `H^s` wave front set of a real functional `T` on the

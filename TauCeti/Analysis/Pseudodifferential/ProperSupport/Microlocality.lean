@@ -1132,14 +1132,6 @@ theorem isMicrolocallySmoothAt_re_inner_of_quantizeDistribution (ha : a.HasNearD
   have hneg (w : W) : (mapCLM (ofRealCLM ∘L reCLM)
       (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySmoothAt x (-ξ) :=
     (isMicrolocallySmoothAt_neg_iff_of_mapCLM_conj_eq (by ext; simp)).2 (h w)
-  -- Every component `⟪w, Y⟫ = Re ⟪w, Y⟫ + i Re ⟪i w, Y⟫` of `Y` is microlocally smooth wherever
-  -- the real parts of all components are.
-  have hY (ζ : CoordinateSpace n) (hζ : ∀ w : W, (mapCLM (ofRealCLM ∘L reCLM)
-      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySmoothAt x ζ) :
-      (x, ζ) ∉ Y.vectorWaveFrontSet := fun hp ↦ by
-    obtain ⟨ℓ, hℓ⟩ := mem_vectorWaveFrontSet_iff.1 hp
-    exact (mem_waveFrontSet_iff.1 hℓ).2.2 (mapCLM_eq_re_inner_add_I_smul_re_inner ℓ Y ▸
-      (hζ _).add ((hζ _).smul I))
   -- By microlocal elliptic regularity, the components of `T` are microlocally smooth at `(x, ±ξ)`.
   have hT (ζ : CoordinateSpace n) (hζ0 : ζ ≠ 0) (hζc : (x, ζ) ∉ a.characteristicSet)
       (hζY : (x, ζ) ∉ Y.vectorWaveFrontSet) :
@@ -1147,7 +1139,8 @@ theorem isMicrolocallySmoothAt_re_inner_of_quantizeDistribution (ha : a.HasNearD
     isMicrolocallySmoothAt_of_notMem_waveFrontSet trivial hζ0 fun hp ↦
       (vectorWaveFrontSet_subset_quantizeDistribution_union_characteristicSet ha T
         (waveFrontSet_mapCLM_subset_vectorWaveFrontSet _ T hp)).elim hζY hζc
-  exact (hT ξ hξ hc (hY ξ h)).re (hT (-ξ) (neg_ne_zero.2 hξ) hc' (hY (-ξ) hneg))
+  exact (hT ξ hξ hc (notMem_vectorWaveFrontSet_of_forall_re_inner h)).re
+    (hT (-ξ) (neg_ne_zero.2 hξ) hc' (notMem_vectorWaveFrontSet_of_forall_re_inner hneg))
 
 /-! ### Systems on the Sobolev scale
 
@@ -1212,14 +1205,6 @@ theorem isMicrolocallySobolevAt_re_inner_of_quantizeDistribution (ha : a.HasNear
   have hneg (w : W) : (mapCLM (ofRealCLM ∘L reCLM)
       (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySobolevAt s x (-ξ) :=
     (isMicrolocallySobolevAt_neg_iff_of_mapCLM_conj_eq (by ext; simp)).2 (h w)
-  -- Every component `⟪w, Y⟫ = Re ⟪w, Y⟫ + i Re ⟪i w, Y⟫` of `Y` is microlocally `H^s` wherever
-  -- the real parts of all components are.
-  have hY (ζ : CoordinateSpace n) (hζ : ∀ w : W, (mapCLM (ofRealCLM ∘L reCLM)
-      (mapCLM ((innerSL ℂ w).restrictScalars ℝ) Y)).IsMicrolocallySobolevAt s x ζ) :
-      (x, ζ) ∉ Y.vectorSobolevWaveFrontSet s := fun hp ↦ by
-    obtain ⟨ℓ, hℓ⟩ := mem_vectorSobolevWaveFrontSet_iff.1 hp
-    exact (mem_sobolevWaveFrontSet_iff.1 hℓ).2.2 (mapCLM_eq_re_inner_add_I_smul_re_inner ℓ Y ▸
-      (hζ _).add ((hζ _).smul I))
   -- By microlocal elliptic regularity, the components of `T` are microlocally `H^{s + m}` at
   -- `(x, ±ξ)`.
   have hT (ζ : CoordinateSpace n) (hζ0 : ζ ≠ 0) (hζc : (x, ζ) ∉ a.characteristicSet)
@@ -1229,7 +1214,8 @@ theorem isMicrolocallySobolevAt_re_inner_of_quantizeDistribution (ha : a.HasNear
       (vectorSobolevWaveFrontSet_subset_quantizeDistribution_union_characteristicSet ha s T
         (sobolevWaveFrontSet_mapCLM_subset_vectorSobolevWaveFrontSet _ _ T
           (mem_sobolevWaveFrontSet_iff.2 ⟨trivial, hζ0, hn⟩))).elim hζY hζc
-  exact (hT ξ hξ hc (hY ξ h)).re (hT (-ξ) (neg_ne_zero.2 hξ) hc' (hY (-ξ) hneg))
+  exact (hT ξ hξ hc (notMem_vectorSobolevWaveFrontSet_of_forall_re_inner h)).re
+    (hT (-ξ) (neg_ne_zero.2 hξ) hc' (notMem_vectorSobolevWaveFrontSet_of_forall_re_inner hneg))
 
 /-- **Elliptic test operators for systems, microlocalized uniformly.** Let `K` be a compact set
 inside an open set `U` of positions, and `F` a closed cone inside an open cone `Γ` of frequencies,
