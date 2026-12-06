@@ -37,7 +37,10 @@ on the end, up to constants, with the `W^{1,2}` norm of the cylinder.
 * **The weight on the end.** The Jacobian of the end lift is `4π² |φ|²`
   (`TauCeti.Floer.PSSPlane.det_fderiv_realChart_cylindricalEndLift`), and the weight times the
   Jacobian is at most `4π²`
-  (`TauCeti.Floer.PSSPlane.cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le`).
+  (`TauCeti.Floer.PSSPlane.cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift_le`),
+  and at least `2π²` on the part `ε s ≥ 0` of the end
+  (`two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift`, in the
+  namespace `TauCeti.Floer.PSSPlane`).
   Pointwise, `ρ(w)^(-1/2) ≤ 1 + |w|`
   (`TauCeti.Floer.PSSPlane.inv_sqrt_cylindricalWeight_le`), hence `ρ(w)^(-1/2) ≤ 2 |w|` on the part
   `ε s ≥ 2` of the end
@@ -172,6 +175,23 @@ theorem inv_sqrt_cylindricalWeight_cylindricalEndLift_le_two_mul_norm (p : PSSPl
     rw [norm_symm_realChart_cylindricalEndLift]
     exact Real.one_le_exp (by nlinarith [Real.two_pi_pos])
   linarith [inv_sqrt_cylindricalWeight_le (realChart p.cylindricalEndLift ζ)]
+
+/-- **The cylindrical weight on the end, from below.** On the part `ε s ≥ 0` of the end, the
+cylindrical weight times the Jacobian of the end lift is at least `2π²`: there `|w| ≥ 1`, and the
+area factor `4π² |w|² / (1 + |w|²)` of the conformal metric `ρ |dw|²` in the coordinates of the end
+increases to `4π²`. -/
+theorem two_mul_pi_sq_le_cylindricalWeight_mul_det_fderiv_realChart_cylindricalEndLift
+    (p : PSSPlane) {ζ : ℝ × ℝ} (hζ : 0 ≤ p.endSign * ζ.1) :
+    2 * π ^ 2 ≤ cylindricalWeight (realChart p.cylindricalEndLift ζ) *
+        (fderiv ℝ (realChart p.cylindricalEndLift) ζ).det := by
+  have hn : 1 ≤ ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖ := by
+    rw [norm_symm_realChart_cylindricalEndLift]
+    exact Real.one_le_exp (by positivity)
+  rw [det_fderiv_realChart_cylindricalEndLift, cylindricalWeight_apply, inv_mul_eq_div,
+    le_div_iff₀ (by positivity)]
+  set n := ‖Complex.equivRealProdCLM.symm (realChart p.cylindricalEndLift ζ)‖
+  have h1 : 1 ≤ n ^ 2 := by nlinarith
+  nlinarith [mul_nonneg (sq_nonneg π) (sub_nonneg.2 h1)]
 
 /-! ### Comparing the weighted energy with the energies on a disc and on the end -/
 
