@@ -17,11 +17,11 @@ import TauCeti.Analysis.Polynomial.Ultra
 /-!
 # Ultrametric coefficient bounds for monic polynomial factors
 
-Over an ultrametric normed ring `R` with multiplicative norm, Gauss's lemma
-(`Polynomial.gaussNorm_mul`) shows that multiplying a polynomial `p` by a monic polynomial `q`
-cannot decrease its coefficient sup norm, so any coefficient bound `≤ η` or `< η` on `p * q`
-transfers back to `p` (`Polynomial.Monic.norm_coeff_le_of_mul`,
-`Polynomial.Monic.norm_coeff_lt_of_mul`).
+Over an ultrametric normed ring `R` with multiplicative norm, monic-factor monotonicity of
+`Polynomial.supNorm` (`Polynomial.supNorm_le_supNorm_mul_of_monic`) shows that multiplying a
+polynomial `p` by a monic polynomial `q` cannot decrease its coefficient sup norm, so any
+coefficient bound `≤ η` or `< η` on `p * q` transfers back to `p`
+(`Polynomial.Monic.norm_coeff_le_of_mul`, `Polynomial.Monic.norm_coeff_lt_of_mul`).
 
 Over an ultrametric normed field `K`, combining this with the strict ultrametric evaluation bound
 on the closed unit ball (`Polynomial.norm_eval_lt_of_forall_norm_coeff_lt`) yields an

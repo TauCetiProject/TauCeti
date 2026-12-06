@@ -46,7 +46,7 @@ multiplicative norm. -/
 @[simp]
 theorem supNorm_mul (p q : K[X]) : (p * q).supNorm = p.supNorm * q.supNorm := by
   let v : AbsoluteValue K ℝ := NormMulClass.isAbsoluteValue_norm.toAbsoluteValue
-  simp only [supNorm_eq_gaussNorm v fun _ ↦ rfl]
+  simp only [supNorm_eq_gaussNorm v fun _ ↦ by simp [v]]
   exact Polynomial.gaussNorm_mul (v := v) IsUltrametricDist.isNonarchimedean_norm one_pos p q
 
 /-- Multiplying by a polynomial of sup norm at least `1` does not decrease `Polynomial.supNorm`

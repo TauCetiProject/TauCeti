@@ -28,7 +28,11 @@ this gives a factor of at most `2 ^ d`, where `d` is the degree of the product.
 These estimates control growth of coefficients under polynomial multiplication.
 They include zero factors and empty products, and use Mathlib's `Polynomial.supNorm`.
 Over `ℤ`, every nonzero polynomial has coefficient sup norm at least `1`
-(`Polynomial.one_le_supNorm_of_ne_zero_int`).
+(`Polynomial.one_le_supNorm_of_ne_zero_int`). The file also records the coefficientwise
+characterisation (`Polynomial.supNorm_le_iff`), the lower bound `1 ≤ q.supNorm` for monic
+polynomials (`Polynomial.one_le_supNorm_of_monic`), and the identification
+`p.supNorm = p.gaussNorm v 1` for any function `v` agreeing with the norm
+(`Polynomial.supNorm_eq_gaussNorm`).
 
 ## References
 
