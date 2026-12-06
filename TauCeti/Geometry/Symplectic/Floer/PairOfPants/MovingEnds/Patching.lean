@@ -267,8 +267,9 @@ private theorem movingCoreCutoff_eq_one_and_fderiv_eq_zero {R₀ : ℝ} (hR₀ :
   obtain ⟨h₁, -⟩ := mem_Icc_of_fderiv_movingEndCutoff_ne_zero (by linarith) hU h
   -- On the collar the cutoff has derivative `ψ'(2 (s - R₀) - 1) = ψ'(-1) = 0` at `s = R₀`.
   have hs : movingEndCoord c a e z = R₀ := le_antisymm (hle e) h₁
-  have h₀ :=
-    equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord ((by linarith : (0 : ℝ) < R₀).trans_le h₁)
+  have h₀ : e = none → Complex.equivRealProdCLM.symm z ≠ 0 := by
+    rintro rfl
+    exact equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none (c := c) (a := a) (by linarith)
   exact h (by rw [(hasFDerivAt_movingEndCutoff R₀ hU h₀).fderiv, hs,
     Real.smoothTransition.deriv_of_nonpos (by linarith), zero_smul])
 
@@ -303,8 +304,9 @@ private theorem tsupport_movingCoreCutoff_smul_subset {R₀ : ℝ} (hR₀ : 1 �
   refine (mem_preimage_puncturedSphereTruncation_iff ha (by linarith)).2
     ⟨hzU, fun e ↦ le_of_not_gt fun h ↦ notMem_tsupport_iff_eventuallyEq.2 ?_ hz⟩
   -- Beyond `R₀ + 1 > 0` on the output end, the point is not `0`.
-  have h₀ :=
-    equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord ((by linarith : (0 : ℝ) < R₀ + 1).trans h)
+  have h₀ : e = none → Complex.equivRealProdCLM.symm z ≠ 0 := by
+    rintro rfl
+    exact equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none (c := c) (a := a) (by linarith)
   filter_upwards [(contDiffAt_movingEndCoord (n := 0) (fun i _ _ ↦ hzU i)
       h₀).continuousAt.eventually (Ioi_mem_nhds h)] with w hw
   simp [movingCoreCutoff_eq_zero hsep hout hR₀ (le_of_lt hw)]
@@ -404,7 +406,7 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
     | some i =>
       rw [movingEndChart_some]
       exact integrableOn_sobolevDensity_comp_realChart_of_movingEnds hθ i
-        (Complex.equivRealProdCLM_notMem_of_subset hθU i) 2
+        (equivRealProdCLM_notMem_of_subset hθU i) 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
 
@@ -542,7 +544,7 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
       rw [movingEndChart_some]
       exact integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
         (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ i
-        (Complex.equivRealProdCLM_notMem_of_subset hθU i) 2
+        (equivRealProdCLM_notMem_of_subset hθU i) 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
 

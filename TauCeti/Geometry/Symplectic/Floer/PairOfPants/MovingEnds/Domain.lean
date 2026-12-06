@@ -114,17 +114,11 @@ theorem movingEndCoord_none_le {r : ℝ} (hr : 0 ≤ r) {z : ℝ × ℝ}
   exact neg_re_endCoord_inf_le hr hz
 
 /-- A point beyond the height `0` of the output end is not `0`. -/
-private theorem equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none {z : ℝ × ℝ}
-    (h : 0 < movingEndCoord c a none z) : Complex.equivRealProdCLM.symm z ≠ 0 := fun h0 ↦ by
-  have := movingEndCoord_none_le (c := c) (a := a) (r := 0) le_rfl (z := z)
-    (by rw [h0, norm_zero]; positivity)
-  linarith
-
-/-- A point beyond the height `0` of an end is not `0` if the end is the output end. -/
-theorem equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord {e : Option ι} {z : ℝ × ℝ}
-    (h : 0 < movingEndCoord c a e z) : e = none → Complex.equivRealProdCLM.symm z ≠ 0 := by
-  rintro rfl
-  exact equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none h
+theorem equivRealProdCLM_symm_ne_zero_of_pos_movingEndCoord_none {z : ℝ × ℝ}
+    (h : 0 < movingEndCoord c a none z) : Complex.equivRealProdCLM.symm z ≠ 0 := by
+  rw [movingEndCoord_none] at h
+  exact (mem_thricePuncturedSphereReal_iff.mp
+    (mem_thricePuncturedSphereReal_of_pos_fst_positiveEndCoord h)).1
 
 /-- Away from the center `c i`, the point read in the input end `i` is not the center of the end
 at `0` of the pair of pants. -/

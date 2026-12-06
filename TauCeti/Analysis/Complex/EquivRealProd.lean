@@ -87,7 +87,7 @@ theorem isConnected_setOf_equivRealProdCLM_symm_ne (w : ℂ) :
 
 /-- If the complex coordinates of points in `s` avoid every `c i`, then the real coordinates of
 each `c i` lie outside `s`. -/
-theorem Complex.equivRealProdCLM_notMem_of_subset {ι : Type*} {c : ι → ℂ} {s : Set (ℝ × ℝ)}
+theorem equivRealProdCLM_notMem_of_subset {ι : Type*} {c : ι → ℂ} {s : Set (ℝ × ℝ)}
     (hs : s ⊆ {z | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}) (i : ι) :
     Complex.equivRealProdCLM (c i) ∉ s :=
   fun hi ↦ mem_ofPred.mp (hs hi) i (Complex.equivRealProdCLM.symm_apply_apply _)
