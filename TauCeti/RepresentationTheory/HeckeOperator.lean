@@ -12,6 +12,7 @@ public import TauCeti.RepresentationTheory.WeightSpace
 import TauCeti.GroupTheory.Coset.Basic
 import TauCeti.GroupTheory.DoubleCoset.Basic
 import TauCeti.NumberTheory.HeckeRing.CosetSystem.Basic
+import TauCeti.RepresentationTheory.Basic
 import TauCeti.Topology.Algebra.Group.DoubleCoset
 
 /-!
@@ -166,12 +167,6 @@ theorem heckeOperator_apply_comp_inv_mul (hf : ∀ g, ∀ k ∈ K, f (g * k) = f
   conv_rhs =>
     rw [← hvK, ← mul_apply_eq_comp, ← map_mul, ← mul_apply_eq_comp, ← map_mul, ← mul_assoc,
       mul_inv_cancel, one_mul]
-
-/-- Scalar vanishing `a • ρ g = 0` for a group representation is independent of `g : G`. -/
-theorem smul_eq_zero_iff (a : A) (g₁ g₂ : G) : a • ρ g₁ = 0 ↔ a • ρ g₂ = 0 :=
-  have imp (x y : G) (h : a • ρ x = 0) : a • ρ y = 0 := by
-    simpa [mul_smul_comm, ← map_mul] using congrArg (ρ (y * x⁻¹) * ·) h
-  ⟨imp g₁ g₂, imp g₂ g₁⟩
 
 /-- **Reindexing a Hecke operator along a coset equivalence.** If `e` permutes `G ⧸ K` so that
 `f₂ (e q).out = f₁ q.out` and `(e q).out = c * θ q.out * k` with `k ∈ K`, then on any `K`-invariant
