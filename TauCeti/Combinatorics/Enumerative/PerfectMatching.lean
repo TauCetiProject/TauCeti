@@ -119,6 +119,12 @@ theorem IsPerfectMatching.apply_ne {f : Equiv.Perm α} (hf : IsPerfectMatching f
     f a ≠ a :=
   hf.2 a
 
+/-- If `b` is not the partner of `a` in a perfect matching, then the partner of `b` is not
+`a`. -/
+theorem IsPerfectMatching.apply_ne_of_ne_apply {f : Equiv.Perm α} (hf : IsPerfectMatching f)
+    {a b : α} (h : b ≠ f a) : f b ≠ a :=
+  fun hb => h (by rw [← hb, hf.apply_apply])
+
 instance instDecidableIsPerfectMatching [DecidableEq α] [Fintype α] (f : Equiv.Perm α) :
     Decidable (IsPerfectMatching f) :=
   inferInstanceAs (Decidable ((∀ a, f (f a) = a) ∧ ∀ a, f a ≠ a))
@@ -171,6 +177,11 @@ theorem apply_apply (D : PerfectMatching α) (x : α) : D.val (D.val x) = x := D
 /-- A perfect matching moves every point. -/
 @[simp]
 theorem apply_ne (D : PerfectMatching α) (x : α) : D.val x ≠ x := D.prop.2 x
+
+/-- If `b` is not the other end of the arc at `a`, then the other end of the arc at `b` is not
+`a`. -/
+theorem apply_ne_of_ne_apply (D : PerfectMatching α) (h : b ≠ D.val a) : D.val b ≠ a :=
+  D.prop.apply_ne_of_ne_apply h
 
 /-- The two ends of an arc determine each other. -/
 theorem apply_eq_of_apply_eq (D : PerfectMatching α) {x y : α} (h : D.val x = y) :

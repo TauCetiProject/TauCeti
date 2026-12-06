@@ -153,7 +153,7 @@ private theorem resolveCrossing_insertCrossing_not_edgePair {i j : Fin n} {k l :
     (hij : (D.edgePair.reconnect p (D.edgePair.val q)).val (D.crossing i k) = D.crossing j l) :
     ((D.insertCrossing p q b).resolveCrossing (Fin.last n) (!b)).edgePair.val
       (crossingSlotEquiv n (i, k)) = crossingSlotEquiv n (j, l) := by
-  have hpe := D.edgePair_val_ne_of_ne_edgePair_val hqe
+  have hpe := D.edgePair.apply_ne_of_ne_apply hqe
   have key := D.resolveCrossing_insertCrossing_edgePair_of_slot (p := p) (q := q) b (!b) false
     (by cases b <;> rfl) (i := i) (j := j) (k := k) (l := l)
   by_cases h₁ : D.crossing i k = p

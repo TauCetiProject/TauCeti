@@ -505,11 +505,6 @@ section
 
 variable {p q}
 
-/-- If `q` is not the other end of the arc at `p`, then the other end of the arc at `q` is not
-`p`. -/
-theorem edgePair_val_ne_of_ne_edgePair_val (h : q ≠ D.edgePair.val p) : D.edgePair.val q ≠ p :=
-  fun hq => h (by rw [← hq, D.edgePair.apply_apply])
-
 /-- In the code reconnected at the distinct half-edges `p` and `q`, the half-edge `p` is joined to
 `q`. -/
 theorem reconnect_edgePair_val_self (h : q ≠ p) : (D.reconnect p q).edgePair.val p = q := by
@@ -532,12 +527,18 @@ theorem reconnect_edgePair_val_edgePair_val_right (h : q ≠ p) :
     (D.reconnect p q).edgePair.val (D.edgePair.val q) = D.edgePair.val p := by
   rw [reconnect_edgePair, PerfectMatching.reconnect_val_val_right h]
 
+/-- In the reconnected code, a half-edge off the two reconnected arcs keeps its old partner. -/
+theorem reconnect_edgePair_val_of_ne {x : Fin (4 * n)} (hxp : x ≠ p) (hxq : x ≠ q)
+    (hxp' : x ≠ D.edgePair.val p) (hxq' : x ≠ D.edgePair.val q) :
+    (D.reconnect p q).edgePair.val x = D.edgePair.val x := by
+  rw [reconnect_edgePair, PerfectMatching.reconnect_val_of_ne hxp hxq hxp' hxq']
+
 /-- Reconnecting `p` with the other end of the arc at `q` joins `q` to the other end of the arc
 at `p`. -/
 theorem reconnect_edgePair_val_edgePair_val (h : q ≠ D.edgePair.val p) :
     (D.reconnect p (D.edgePair.val q)).edgePair.val q = D.edgePair.val p := by
   simpa only [D.edgePair.apply_apply] using
-    D.reconnect_edgePair_val_edgePair_val_right (D.edgePair_val_ne_of_ne_edgePair_val h)
+    D.reconnect_edgePair_val_edgePair_val_right (D.edgePair.apply_ne_of_ne_apply h)
 
 end
 
