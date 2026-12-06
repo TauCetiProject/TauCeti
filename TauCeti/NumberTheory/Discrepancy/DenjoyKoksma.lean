@@ -8,6 +8,8 @@ module
 public import Mathlib.Analysis.BoundedVariation
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 public import TauCeti.NumberTheory.DiophantineApproximation.ContinuedFractions.Convergents
+import TauCeti.Algebra.BigOperators.ModEq
+import TauCeti.MeasureTheory.Function.BoundedVariation
 
 /-!
 # The Denjoy–Koksma inequality
@@ -23,17 +25,23 @@ over a period:
 * `TauCeti.denjoyKoksma_convDen` is the case of the convergents `p / q = ξ.convergent k` of an
   arbitrary real number.
 
-The proof is Herman's: the points `x + j p / q`, `j < q`, are one from
-each class of `x + ℤ / q` modulo `1`, and `x + j α` is displaced from `x + j p / q` by
-`j (α - p / q)`, which has constant sign and absolute value at most `1 / q`. So the arcs of
-length `1 / q` between consecutive points of `x + ℤ / q`, shifted back by `1 / q` when
-`α < p / q`, contain one orbit point each, and on each arc `f` differs from its mean by at most
-its variation there.
+The inequality is due to Herman [Her]; the proof follows [CP, Lemma 2.1 and (6)].
+The points `x + j p / q`, `j < q`, are one from each class of `x + ℤ / q` modulo `1`, and
+`x + j α` is displaced from `x + j p / q` by `j (α - p / q)`, which has constant sign and
+absolute value at most `1 / q`. So the arcs of length `1 / q` between consecutive points of
+`x + ℤ / q`, shifted back by `1 / q` when `α < p / q`, contain one orbit point each, and on each
+arc `f` differs from its mean by at most its variation there. The convergent-denominator form
+follows [dF, Proposition 1], and the closed hypothesis `|α - p / q| ≤ 1 / q ^ 2` follows
+[Huv, (4)].
 
 ## References
 
-* M. Herman, *Sur la conjugaison différentiable des difféomorphismes du cercle à des
+* [Her] M. Herman, *Sur la conjugaison différentiable des difféomorphismes du cercle à des
   rotations*, Publ. Math. IHÉS 49 (1979), VI.3.
+* [CP] J.-P. Conze and A. Piękniewska, *On multiple ergodicity of affine cocycles over
+  irrational rotations*, arXiv:1209.3798.
+* [dF] A. de Faveri, arXiv:2002.01076.
+* [Huv] F. Huveneers, arXiv:0712.2731.
 -/
 
 public section
@@ -44,49 +52,13 @@ open Set (Icc InjOn Ioc_subset_Icc_self Icc_subset_Icc image_add_const_Icc mem_u
 
 namespace TauCeti
 
-/-- On an interval `[a, b]`, a function of bounded variation differs from its mean by at most
-its variation. -/
-private theorem abs_sub_inv_mul_integral_le {f : ℝ → ℝ} {a b y : ℝ} (hab : a < b)
-    (hf : BoundedVariationOn f (Icc a b)) (hy : y ∈ Icc a b) :
-    |f y - (b - a)⁻¹ * ∫ t in a..b, f t| ≤ (eVariationOn f (Icc a b)).toReal := by
-  have hba := sub_pos.2 hab
-  have heq : f y - (b - a)⁻¹ * ∫ t in a..b, f t = (b - a)⁻¹ * ∫ t in a..b, (f y - f t) := by
-    rw [integral_sub intervalIntegrable_const
-      (hf.intervalIntegrable (by rw [uIcc_of_le hab.le])), integral_const, smul_eq_mul]
-    field_simp
-  rw [heq, abs_mul, abs_inv, abs_of_pos hba, inv_mul_le_iff₀ hba, mul_comm]
-  have hb := norm_integral_le_of_norm_le_const (a := a) (b := b) (C :=
-    (eVariationOn f (Icc a b)).toReal) (f := fun t ↦ f y - f t) fun t ht ↦ by
-      rw [uIoc_of_le hab.le] at ht
-      rw [Real.norm_eq_abs, ← Real.dist_eq, dist_edist]
-      exact ENNReal.toReal_mono hf (eVariationOn.edist_le f hy (Ioc_subset_Icc_self ht))
-  rwa [abs_of_pos hba] at hb
-
-/-- For `p` coprime to `q > 0`, the residues `j p mod q`, `j < q`, run through `range q` once
-each. -/
-private theorem sum_toNat_emod_mul {p : ℤ} {q : ℕ} (hpq : IsCoprime p q) (hq : 0 < q)
-    (g : ℕ → ℝ) : ∑ j ∈ range q, g ((j * p) % q).toNat = ∑ k ∈ range q, g k := by
-  set r : ℕ → ℕ := fun j ↦ ((j * p) % q).toNat
-  have hr_cast : ∀ j : ℕ, ((r j : ℤ) : ℤ) = (j * p) % q := fun j ↦
-    Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hq.ne'))
-  have hr_lt : ∀ j, r j < q := fun j ↦ by
-    have := Int.emod_lt_of_pos ((j : ℤ) * p) (by exact_mod_cast hq : (0 : ℤ) < q)
-    have := hr_cast j
-    omega
-  have hr_inj : ∀ i ∈ range q, ∀ j ∈ range q, r i = r j → i = j := by
-    intro i hi j hj hij
-    simp only [mem_range] at hi hj
-    have hmod : (i * p) % (q : ℤ) = (j * p) % q := by rw [← hr_cast, ← hr_cast, hij]
-    have hdvd : (q : ℤ) ∣ (i - j) * p := by
-      rw [sub_mul]; exact Int.ModEq.dvd hmod.symm
-    have := Int.eq_zero_of_abs_lt_dvd (hpq.symm.dvd_of_dvd_mul_right hdvd) (by
-      rw [abs_lt]; constructor <;> omega)
-    omega
-  have hr_image : (range q).image r = range q :=
-    eq_of_subset_of_card_le (fun _ h ↦ by
-      obtain ⟨j, -, rfl⟩ := mem_image.1 h; exact mem_range.2 (hr_lt j))
-      (by rw [card_image_of_injOn hr_inj])
-  rw [← sum_image (f := g) hr_inj, hr_image]
+/-- For `0 < q`, the natural residue `(p mod q) j mod q` is the integer residue `j p mod q`. -/
+private theorem natCast_toNat_emod_mul_mod {p : ℤ} {q : ℕ} (hq : 0 < q) (j : ℕ) :
+    (((p % q).toNat * j % q : ℕ) : ℤ) = j * p % q := by
+  have h0 := Int.emod_nonneg p (by exact_mod_cast hq.ne' : (q : ℤ) ≠ 0)
+  push_cast [Int.toNat_of_nonneg h0]
+  rw [mul_comm (j : ℤ)]
+  exact (Int.mod_modEq p q).mul_right (j : ℤ)
 
 /-- The core of the Denjoy–Koksma inequality: if `r` permutes `range q` and each `y j` lies in
 the arc `[x₀ + r j / q, x₀ + (r j + 1) / q]`, then `∑_{j < q} f (y j)` is within the variation of
@@ -106,7 +78,7 @@ private theorem abs_sum_sub_integral_le_of_mem_arcs {q : ℕ} (hq : 0 < q) {f : 
   have haq : a q = x₀ + 1 := by simp [a, hq'.ne']
   have hBV : ∀ k < q, BoundedVariationOn f (Icc (a k) (a (k + 1))) := fun k hk ↦
     ne_top_of_le_ne_top (by rw [ha0, haq]; exact hf)
-      (eVariationOn.mono f (Icc_subset_Icc (ha (Nat.zero_le k)) (ha (show k + 1 ≤ q by omega))))
+      (eVariationOn.mono f (Icc_subset_Icc (ha (Nat.zero_le k)) (ha (by omega : k + 1 ≤ q))))
   have harc : ∀ j < q, |f (y j) - q * ∫ t in a (r j)..a (r j + 1), f t| ≤
       (eVariationOn f (Icc (a (r j)) (a (r j + 1)))).toReal := by
     intro j hj
@@ -115,7 +87,7 @@ private theorem abs_sum_sub_integral_le_of_mem_arcs {q : ℕ} (hq : 0 < q) {f : 
     have hlt : a (r j) < a (r j + 1) := by
       have : (0 : ℝ) < 1 / q := by positivity
       linarith
-    have := abs_sub_inv_mul_integral_le hlt (hBV _ (hr_lt j)) (hy j hj)
+    have := (hBV _ (hr_lt j)).abs_sub_inv_mul_integral_le hlt (hy j hj)
     rwa [hlen, one_div, inv_inv] at this
   have hint_sum : ∑ k ∈ range q, (q : ℝ) * ∫ t in a k..a (k + 1), f t =
       q * ∫ t in x₀..x₀ + 1, f t := by
@@ -143,24 +115,7 @@ private theorem abs_sum_sub_le_of_mem_arcs {q : ℕ} (hq : 0 < q) {f : ℝ → �
     (hy : ∀ j < q, y j ∈ Icc (x₀ + r j / q) (x₀ + (r j + 1 : ℕ) / q)) :
     |∑ j ∈ range q, f (y j) - q * ∫ t in (0 : ℝ)..1, f t| ≤
       (eVariationOn f (Icc 0 1)).toReal := by
-  have hvar : eVariationOn f (Icc x₀ (x₀ + 1)) = eVariationOn f (Icc 0 1) := by
-    have shift : ∀ (n : ℤ) (a b : ℝ),
-        eVariationOn f (Icc (a + n) (b + n)) = eVariationOn f (Icc a b) := by
-      intro n a b
-      have hfun : f ∘ (· + (n : ℝ)) = f := funext fun t ↦ by
-        simpa using (hper.int_mul n) t
-      rw [← image_add_const_Icc, ← eVariationOn.comp_eq_of_monotoneOn f _
-        (fun _ _ _ _ h ↦ by simpa using h), hfun]
-    set n := ⌊x₀⌋
-    have hsplit := eVariationOn.Icc_add_Icc f (s := univ) (a := x₀) (b := n + 1) (c := x₀ + 1)
-      (by linarith [Int.lt_floor_add_one x₀]) (by linarith [Int.floor_le x₀]) (mem_univ _)
-    have hsplit' := eVariationOn.Icc_add_Icc f (s := univ) (sub_nonneg.2 (Int.floor_le x₀))
-      (by linarith [Int.lt_floor_add_one x₀] : x₀ - n ≤ 1) (mem_univ _)
-    simp only [univ_inter] at hsplit hsplit'
-    rw [← hsplit, ← hsplit', add_comm]
-    congr 1
-    · convert shift (n + 1) 0 (x₀ - n) using 3 <;> push_cast <;> ring
-    · convert shift n (x₀ - n) 1 using 3 <;> ring
+  have hvar := hper.eVariationOn_Icc_add one_pos x₀
   have key := abs_sum_sub_integral_le_of_mem_arcs hq (by rw [BoundedVariationOn, hvar]; exact hf)
     hr_lt hreindex hy
   rwa [hvar, hper.intervalIntegral_add_eq x₀ 0, zero_add] at key
@@ -194,9 +149,14 @@ theorem denjoyKoksma {α : ℝ} {p : ℤ} {q : ℕ} (hpq : IsCoprime p q)
     · exact ⟨mul_nonneg j.cast_nonneg h, hjδ.2⟩
     · exact ⟨by linarith, by nlinarith [not_le.1 h, j.cast_nonneg (α := ℝ)]⟩
   -- Write `j p = q k_j + r_j`; then `x + j α ≡ x₀ + r_j / q + e_j` modulo `1`.
-  set r : ℕ → ℕ := fun j ↦ ((j * p) % q).toNat
-  have hr_cast : ∀ j : ℕ, ((r j : ℤ) : ℤ) = (j * p) % q := fun j ↦
-    Int.toNat_of_nonneg (Int.emod_nonneg _ (by exact_mod_cast hq.ne'))
+  -- Write `a = p mod q`; multiplication by `a` permutes the residues modulo `q`.
+  have h0 := Int.emod_nonneg p (by exact_mod_cast hq.ne' : (q : ℤ) ≠ 0)
+  have hc : Nat.Coprime (p % q).toNat q := by
+    rw [← Nat.isCoprime_iff_coprime, Int.toNat_of_nonneg h0, Int.emod_def, sub_eq_add_neg,
+      ← mul_neg]
+    exact hpq.add_mul_left_left _
+  set r : ℕ → ℕ := fun j ↦ (p % q).toNat * j % q
+  have hr_cast : ∀ j : ℕ, (r j : ℤ) = j * p % q := natCast_toNat_emod_mul_mod hq
   have hfr : ∀ j : ℕ, f (x + j * α) = f (x₀ + r j / q + e j) := by
     intro j
     have h := Int.emod_add_mul_ediv ((j : ℤ) * p) q
@@ -209,14 +169,12 @@ theorem denjoyKoksma {α : ℝ} {p : ℤ} {q : ℕ} (hpq : IsCoprime p q)
       split_ifs <;> field_simp <;> linear_combination -h'
     rw [this, hper.int_mul _ _]
   rw [sum_congr rfl fun j _ ↦ hfr j]
-  refine abs_sum_sub_le_of_mem_arcs hq hper hf x₀ (r := r) (fun j ↦ ?_)
-    (sum_toNat_emod_mul hpq hq) fun j hj ↦ ⟨by linarith [(he j hj).1], ?_⟩
-  · have := Int.emod_lt_of_pos ((j : ℤ) * p) (by exact_mod_cast hq : (0 : ℤ) < q)
-    have := hr_cast j
-    omega
-  · have := (he j hj).2
-    push_cast
-    linarith [show ((r j : ℝ) + 1) / q = r j / q + 1 / q by ring]
+  refine abs_sum_sub_le_of_mem_arcs hq hper hf x₀ (r := r) (fun j ↦ Nat.mod_lt _ hq)
+    hc.sum_range_mul_mod fun j hj ↦ ⟨by linarith [(he j hj).1], ?_⟩
+  have := (he j hj).2
+  have hsplit : ((r j : ℝ) + 1) / q = r j / q + 1 / q := by ring
+  push_cast
+  linarith
 
 /-- **The Denjoy–Koksma inequality at the convergent denominators.** For every real `ξ` and
 every `k`, with `q = ξ.convDen k`, the sum of a `1`-periodic function `f` of bounded variation
