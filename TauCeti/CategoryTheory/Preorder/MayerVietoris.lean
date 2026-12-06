@@ -31,8 +31,6 @@ exactness of the canonical short complex `(F.map_commSq …).shortComplex'`
 
 * `CategoryTheory.Functor.shortExact_map_commSq_shortComplex'_iff`:
   `(F.map_commSq …).shortComplex'.ShortExact` is equivalent to `IsMayerVietorisExact`.
-* `CategoryTheory.Functor.commSq_map_homOfLE_inf_sup`: the commutative square
-  `Q(A ⊓ B) → Q(A), Q(B) → Q(A ⊔ B)` induced by a functor `Q : P ⥤ 𝒜` from a lattice.
 
 ## Provenance
 
@@ -152,15 +150,5 @@ theorem shortExact_map_commSq_shortComplex'_iff {P : Type v} [Preorder P]
     rw [hf_eq, hf₁, hf₂]
     symm
     simp [← ConcreteCategory.comp_apply]
-
-/-- The commutative square `Q(A ⊓ B) → Q(A), Q(B) → Q(A ⊔ B)` induced by a functor `Q : P ⥤ 𝒜`
-from a lattice `P`. -/
-theorem commSq_map_homOfLE_inf_sup {P : Type*} [Lattice P] {𝒜 : Type*} [Category* 𝒜]
-    (Q : P ⥤ 𝒜) (A B : P) :
-    CommSq (Q.map (homOfLE (inf_le_left : A ⊓ B ≤ A)))
-      (Q.map (homOfLE (inf_le_right : A ⊓ B ≤ B)))
-      (Q.map (homOfLE (le_sup_left : A ≤ A ⊔ B)))
-      (Q.map (homOfLE (le_sup_right : B ≤ A ⊔ B))) :=
-  ⟨by rw [← Q.map_comp, ← Q.map_comp, homOfLE_comp, homOfLE_comp]⟩
 
 end CategoryTheory.Functor
