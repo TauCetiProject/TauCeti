@@ -24,7 +24,7 @@ eigenfunctions for `1` (`MeasureTheory.Lp.hasEigenvector_compMeasurePreserving�
 `RCLike` scalars the conjugate of an eigenfunction for `c` is an eigenfunction for `conj c`
 (`MeasureTheory.Lp.hasEigenvector_compMeasurePreservingₗᵢ_star`).
 
-For an ergodic map the eigenfunctions, with values in an `RCLike` field, are rigid.
+For an ergodic map the eigenfunctions, with values in a normed field, are rigid.
 
 * An eigenfunction has constant nonzero modulus
   (`Ergodic.exists_ae_eq_const_norm_of_hasEigenvector`): its modulus is invariant under `T`, hence
@@ -108,7 +108,7 @@ end MeasureTheory.Lp
 
 namespace Ergodic
 
-variable {𝕜 : Type*} [RCLike 𝕜] (h : Ergodic T μ)
+variable {𝕜 : Type*} [NormedField 𝕜] (h : Ergodic T μ)
 include h
 
 /-- **Eigenfunctions of an ergodic map have constant modulus.** An eigenfunction `f ∘ T = c f` in
