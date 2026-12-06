@@ -31,6 +31,10 @@ For a Markov kernel with an invariant finite measure `π`, the Dirichlet form is
 comparison theorem bounds the spectral gap of one chain by that of another whose Dirichlet form
 dominates it.
 
+Let `π` be a stationary probability and `Π` the matrix all of whose rows are `π`. When
+`1 - P + Π` is invertible, as for an irreducible chain, the functions of Dirichlet form `0` have
+`π`-variance `0`, so the spectral gap is positive unless every function has variance `0`.
+
 The Dirichlet form and the spectral gap enter the variational description of the eigenvalues of a
 reversible chain and Cheeger's inequality.
 
@@ -55,6 +59,10 @@ reversible chain and Cheeger's inequality.
 * `ProbabilityTheory.Kernel.Invariant.spectralGap_le_two`: `γ ≤ 2` for an invariant `π`.
 * `ProbabilityTheory.Kernel.spectralGap_lazyKernel`: the lazy chain has spectral gap `γ / 2`.
 * `ProbabilityTheory.Kernel.spectralGap_le_of_dirichletForm_le`: the comparison theorem.
+* `ProbabilityTheory.Kernel.variance_eq_zero_of_dirichletForm_eq_zero` and
+  `ProbabilityTheory.Kernel.spectralGap_pos`: for a stationary probability `π` with `1 - P + Π`
+  invertible, a function of Dirichlet form `0` has variance `0`, and the spectral gap is positive
+  as soon as some function has nonzero variance.
 
 ## References
 
@@ -452,5 +460,63 @@ theorem spectralGap_le_of_dirichletForm_le [MeasurableSingletonClass S] [IsMarko
     exact le_antisymm (by simpa [h₀] using hE f) (dirichletForm_nonneg κ' π' f)
 
 end SpectralGap
+
+section Positivity
+
+variable [MeasurableSingletonClass S] [DecidableEq S] {κ : Kernel S S} {π : Measure S}
+  [IsProbabilityMeasure π]
+
+/-- Let `π` be a stationary probability of a kernel such that `1 - P + Π` is invertible (for
+instance an irreducible Markov kernel). Then a function of Dirichlet form `0` has `π`-variance
+`0`. -/
+theorem variance_eq_zero_of_dirichletForm_eq_zero (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix)) {g : S → ℝ}
+    (hg : κ.dirichletForm π g = 0) : Var[g; π] = 0 := by
+  -- The row vector `μ = π (g - E_π g)` is killed by `1 - P + Π` from the left, so it vanishes.
+  set c := ∫ y, g y ∂π
+  set μ : S → ℝ := fun x => π.real {x} * (g x - c)
+  have hterm (x y : S) : (g x - g y) ^ 2 * π.real {x} * (κ x).real {y} = 0 := by
+    rw [dirichletForm_def, div_eq_zero_iff, or_iff_left two_ne_zero,
+      Finset.sum_eq_zero_iff_of_nonneg fun x _ => Finset.sum_nonneg fun y _ => by positivity] at hg
+    exact (Finset.sum_eq_zero_iff_of_nonneg fun y _ => by positivity).1 (hg x (Finset.mem_univ _))
+      y (Finset.mem_univ _)
+  have hμP : μ ᵥ* κ.transitionMatrix = μ := by
+    funext y
+    have hy := congrFun hπ.vecMul_transitionMatrix y
+    simp only [Matrix.vecMul, dotProduct, transitionMatrix_apply] at hy ⊢
+    -- Along every transition `x → y` charged by `π`, `g x = g y`.
+    have hxy (x : S) : π.real {x} * (g x - c) * (κ x).real {y} =
+        π.real {x} * (κ x).real {y} * (g y - c) := by
+      rcases mul_eq_zero.1 (hterm x y) with h | h
+      · rcases mul_eq_zero.1 h with h | h
+        · rw [sub_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 h)]
+          ring
+        · simp [h]
+      · simp [h]
+    simp only [μ, hxy, ← Finset.sum_mul, hy]
+  have hμ : μ ᵥ* (1 - κ.transitionMatrix + π.stationaryMatrix) = 0 ᵥ*
+      (1 - κ.transitionMatrix + π.stationaryMatrix) := by
+    rw [Matrix.vecMul_add, Matrix.vecMul_sub, Matrix.vecMul_one, hμP, sub_self, zero_add,
+      Measure.vecMul_stationaryMatrix, TauCeti.sum_measureReal_mul_sub_integral, zero_smul,
+      Matrix.zero_vecMul]
+  have hμ0 := Matrix.vecMul_injective_iff_isUnit.2 hA hμ
+  rw [TauCeti.variance_fintype]
+  refine Finset.sum_eq_zero fun x _ => ?_
+  have := congrFun hμ0 x
+  simp only [μ, Pi.zero_apply] at this
+  rw [sq, ← mul_assoc, this, zero_mul]
+
+/-- Let `π` be a stationary probability of a kernel such that `1 - P + Π` is invertible (for
+instance an irreducible Markov kernel). If some function has nonzero `π`-variance, the spectral
+gap is positive. -/
+theorem spectralGap_pos (hπ : κ.Invariant π)
+    (hA : IsUnit (1 - κ.transitionMatrix + π.stationaryMatrix))
+    (h : ∃ f : S → ℝ, Var[f; π] ≠ 0) : 0 < κ.spectralGap π := by
+  obtain ⟨g, hg, hγ⟩ := exists_dirichletForm_div_variance_eq_spectralGap (κ := κ) h
+  refine spectralGap_nonneg.lt_of_ne fun h0 => hg ?_
+  rw [← h0, div_eq_zero_iff, or_iff_left hg] at hγ
+  exact variance_eq_zero_of_dirichletForm_eq_zero hπ hA hγ
+
+end Positivity
 
 end ProbabilityTheory.Kernel
