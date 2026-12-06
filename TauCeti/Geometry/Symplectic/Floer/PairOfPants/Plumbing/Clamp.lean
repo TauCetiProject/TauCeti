@@ -47,7 +47,8 @@ truncations, apply instead to `u` composed with a radial clamp about the center 
   (`TauCeti.Floer.contDiffAt_plumbedNeckClamp`), so a map `Cⁿ` on `Σ_L`, composed with it, is `Cⁿ`
   off `c_q` (`TauCeti.Floer.contMDiffAt_comp_plumbedNeckClamp`). It is the identity near every
   point of the open neck `2 < s_q < L - 2` (`TauCeti.Floer.plumbedOpenNeck`,
-  `TauCeti.Floer.plumbedNeckClamp_eventuallyEq`).
+  `TauCeti.Floer.plumbedNeckClamp_eventuallyEq`), which on the end `q` is the band `2 < s < L - 2`
+  of the positive end chart (`TauCeti.Floer.positiveEndChart_mem_plumbedOpenNeck_iff`).
 -/
 
 public section
@@ -201,9 +202,24 @@ theorem contDiffAt_plumbedNeckClamp {n : ℕ∞} {z : ℝ × ℝ}
 
 /-- The open neck `2 < s_q < L - 2` of the plumbed sphere, in real coordinates: the open annulus
 about `c_q` between the circles `s_q = L - 2` and `s_q = 2`. -/
-@[expose] def plumbedOpenNeck (q : Puncture) (L : ℝ) : Set (ℝ × ℝ) :=
+def plumbedOpenNeck (q : Puncture) (L : ℝ) : Set (ℝ × ℝ) :=
   {y | q.endRadius (L - 2) < ‖Complex.equivRealProdCLM.symm y - q.endCenter‖ ∧
     ‖Complex.equivRealProdCLM.symm y - q.endCenter‖ < q.endRadius 2}
+
+/-- A point lies in the open neck when its distance to `c_q` lies strictly between the radii of
+the circles `s_q = L - 2` and `s_q = 2`. -/
+@[simp] theorem mem_plumbedOpenNeck {y : ℝ × ℝ} :
+    y ∈ plumbedOpenNeck q L ↔
+      q.endRadius (L - 2) < ‖Complex.equivRealProdCLM.symm y - q.endCenter‖ ∧
+        ‖Complex.equivRealProdCLM.symm y - q.endCenter‖ < q.endRadius 2 :=
+  Iff.rfl
+
+/-- On a finite end, the point `φ'_q(s, t)` lies in the open neck exactly on the band
+`2 < s < L - 2`. -/
+theorem positiveEndChart_mem_plumbedOpenNeck_iff (hq : q ≠ inf) {ζ : ℝ × ℝ} :
+    positiveEndChart q ζ ∈ plumbedOpenNeck q L ↔ 2 < ζ.1 ∧ ζ.1 < L - 2 := by
+  rw [mem_plumbedOpenNeck, norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf hq,
+    q.endRadius_lt_endRadius_iff, q.endRadius_lt_endRadius_iff, and_comm]
 
 /-- The open neck is open. -/
 theorem isOpen_plumbedOpenNeck (q : Puncture) (L : ℝ) : IsOpen (plumbedOpenNeck q L) := by
@@ -217,7 +233,8 @@ theorem plumbedNeckClamp_eventuallyEq {z : ℝ × ℝ} (hz : z ∈ plumbedOpenNe
   have h21 : q.endRadius 2 < q.endRadius 1 := (q.endRadius_lt_endRadius_iff).2 one_lt_two
   have hL : q.endRadius (L - 1) < q.endRadius (L - 2) :=
     (q.endRadius_lt_endRadius_iff).2 (by linarith)
-  filter_upwards [(isOpen_plumbedOpenNeck q L).mem_nhds hz] with y ⟨hy₁, hy₂⟩
+  filter_upwards [(isOpen_plumbedOpenNeck q L).mem_nhds hz] with y hy
+  obtain ⟨hy₁, hy₂⟩ := mem_plumbedOpenNeck.1 hy
   rw [plumbedNeckClamp, TauCeti.Complex.realChart_apply, comp_apply,
     radialClamp_of_one_le (a := q.endRadius 1) (b := q.endRadius 2)
       ((one_le_div_of_neg (by linarith)).2 (by linarith)),

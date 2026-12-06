@@ -85,16 +85,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {q : Puncture} {Ha Hb : Puncture → ℝ → M → ℝ}
   {e : M → F}
 
-/-! ### The open neck -/
-
-/-- On a finite end, the point `φ'_q(s, t)` of the band `2 < s < L - 2` lies in the open neck. -/
-private theorem positiveEndChart_mem_plumbedOpenNeck (hq : q ≠ inf) {L : ℝ} {ζ : ℝ × ℝ}
-    (h₁ : 2 < ζ.1) (h₂ : ζ.1 < L - 2) : positiveEndChart q ζ ∈ plumbedOpenNeck q L := by
-  rw [plumbedOpenNeck, mem_ofPred_eq,
-    norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf hq,
-    q.endRadius_lt_endRadius_iff, q.endRadius_lt_endRadius_iff]
-  exact ⟨h₂, h₁⟩
-
 /-! ### The neck of one solution -/
 
 omit [TopologicalSpace M] [CompactSpace M] in
@@ -136,7 +126,8 @@ private theorem isComplexLinearMap_perturbedMFDeriv_comp_neckClamp (hq : q ≠ i
   have hzρ : z + (ρ, 0) = (z.1 + ρ, z.2) := Prod.ext rfl (add_zero z.2)
   set p := positiveEndChart q (z + (ρ, 0))
   -- The point `p` lies in the open neck.
-  obtain ⟨hp₁, hp₂⟩ : p ∈ plumbedOpenNeck q L := positiveEndChart_mem_plumbedOpenNeck hq h₁ h₂
+  have hp : p ∈ plumbedOpenNeck q L := (positiveEndChart_mem_plumbedOpenNeck_iff hq).2 ⟨h₁, h₂⟩
+  obtain ⟨hp₁, hp₂⟩ := mem_plumbedOpenNeck.1 hp
   have hpc : equivRealProdCLM.symm p ≠ q.endCenter :=
     sub_ne_zero.1 (norm_pos_iff.1 ((q.endRadius_pos _).trans hp₁))
   -- At `p`, `u` solves the Floer equation of the receiving pair of pants for `J_t`.
@@ -160,7 +151,7 @@ private theorem isComplexLinearMap_perturbedMFDeriv_comp_neckClamp (hq : q ≠ i
   -- Near `p` the clamped map is `u`, so it solves the same equation there, and the end reading
   -- turns it into the cylindrical equation of `H_q(t) dt`.
   have h' := ω.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _
-    ((plumbedNeckClamp_eventuallyEq ⟨hp₁, hp₂⟩).fun_comp u) h
+    ((plumbedNeckClamp_eventuallyEq hp).fun_comp u) h
   have := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add
     (fun v x hv ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hv x) hHper hHd ρ
     (by linarith) ((contMDiffAt_comp_plumbedNeckClamp hq hL hu hpc).mdifferentiableAt (by simp)) h'
@@ -200,18 +191,20 @@ private theorem setLIntegral_floerEnergyDensity_comp_neckClamp_le (hq : q ≠ in
     (setLIntegral_congr_fun (isOpen_plumbedOpenNeck q L).measurableSet fun y hy ↦ ?_)).trans
       ((setLIntegral_le_lintegral _ _).trans hE)))
   · rintro _ ⟨z, hz, rfl⟩
-    exact positiveEndChart_mem_plumbedOpenNeck hq (by simp only [Prod.fst_add]; linarith [hz.1.1])
-      (by simp only [Prod.fst_add]; linarith [hz.1.2])
-  · rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _
+    exact (positiveEndChart_mem_plumbedOpenNeck_iff hq).2
+      ⟨by simp only [Prod.fst_add]; linarith [hz.1.1],
+        by simp only [Prod.fst_add]; linarith [hz.1.2]⟩
+  · have hy₁ := (mem_plumbedOpenNeck.1 hy).1
+    rw [ω.floerEnergyDensity_congr_of_eventuallyEq _ _
       ((plumbedNeckClamp_eventuallyEq hy).fun_comp u), comp_id,
       ω.floerEnergyDensity_congr_perturbation u
         (Ks := fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x 1)
         (Kt := fun z x ↦ pairOfPantsPerturbation Hb (equivRealProdCLM.symm z) x Complex.I)
         (Ks' := fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x 1)
         (Kt' := fun z x ↦ plumbedPerturbation Ha Hb q L (equivRealProdCLM.symm z) x Complex.I)
-        (funext fun x ↦ congrArg (· 1) (plumbedPerturbation_eq_of_endRadius_lt hq hab hy.1 x).symm)
+        (funext fun x ↦ congrArg (· 1) (plumbedPerturbation_eq_of_endRadius_lt hq hab hy₁ x).symm)
         (funext fun x ↦
-          congrArg (· Complex.I) (plumbedPerturbation_eq_of_endRadius_lt hq hab hy.1 x).symm)]
+          congrArg (· Complex.I) (plumbedPerturbation_eq_of_endRadius_lt hq hab hy₁ x).symm)]
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The clamped neck of a solution on the plumbed sphere is a Floer band.** Let `u` be a smooth
@@ -303,7 +296,8 @@ private theorem floer_and_integrableOn_and_setIntegral_le_comp_neckClamp
       positiveEndChart_add_one]
   · -- On the open neck the clamp fixes the point.
     rw [comp_apply,
-      (plumbedNeckClamp_eventuallyEq (positiveEndChart_mem_plumbedOpenNeck hq h₁ h₂)).eq_of_nhds,
+      (plumbedNeckClamp_eventuallyEq
+        ((positiveEndChart_mem_plumbedOpenNeck_iff hq).2 ⟨h₁, h₂⟩)).eq_of_nhds,
       id]
 
 /-! ### Breaking along the neck -/
