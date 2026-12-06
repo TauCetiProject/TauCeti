@@ -110,21 +110,31 @@ theorem topologicalKrullDim_eq_iSup_preimage_of_isOpenEmbedding {X ι : Type*}
   simpa only [Set.range_restrictPreimage, Set.mem_preimage] using hcover x x.property
 
 attribute [local instance] specializationOrder in
-/-- On a T₀ topological space all of whose points have codimension at most one for the
-specialization order, a point of codimension one is closed. -/
-theorem isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one {α : Type*}
-    [TopologicalSpace α] [T0Space α]
-    (hdim : ∀ y : α, coheight y ≤ 1) {x : α} (hx : coheight x = 1) :
+/-- On a T₀ topological space all of whose points have codimension at most `n` for the
+specialization order, a point of codimension `n` is closed. -/
+theorem isClosed_singleton_of_forall_coheight_le_of_coheight_eq {α : Type*}
+    [TopologicalSpace α] [T0Space α] {n : ℕ}
+    (hdim : ∀ y : α, coheight y ≤ n) {x : α} (hx : coheight x = n) :
     IsClosed ({x} : Set α) := by
   rw [← closure_eq_iff_isClosed]
   refine Set.Subset.antisymm (fun y hy ↦ ?_) subset_closure
   -- `y ∈ closure {x}` says `x ⤳ y`, which is exactly `y ≤ x` in the specialization order; a
-  -- strict such `y` would be a proper specialization of `x`, hence of codimension at least two.
+  -- strict such `y` would be a proper specialization of `x`, hence of codimension above `n`.
   have hyx : y ≤ x := specializes_iff_mem_closure.mpr hy
   rcases eq_or_ne y x with rfl | hne
   · exact Set.mem_singleton _
   refine absurd (hdim y) (not_le.mpr ?_)
   simpa [hx] using Order.coheight_strictAnti (lt_of_le_of_ne hyx hne) (by simp [hx])
+
+attribute [local instance] specializationOrder in
+/-- On a T₀ topological space all of whose points have codimension at most one for the
+specialization order, a point of codimension one is closed. -/
+theorem isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one {α : Type*}
+    [TopologicalSpace α] [T0Space α]
+    (hdim : ∀ y : α, coheight y ≤ 1) {x : α} (hx : coheight x = 1) :
+    IsClosed ({x} : Set α) :=
+  isClosed_singleton_of_forall_coheight_le_of_coheight_eq (n := 1) (by simpa using hdim)
+    (by simpa using hx)
 
 attribute [local instance] specializationOrder in
 /-- On a T₀ space, a point that is not closed has a proper specialization, so its height for the

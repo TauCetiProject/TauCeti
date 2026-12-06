@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.Finite.Places
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.Fourier.SchwartzBruhat.Pi
 import TauCeti.NumberTheory.NumberField.Discriminant.Basic
 
 /-!
@@ -28,12 +29,21 @@ transform acts place by place, with no constant. For the normalized transform `a
 The right side is again a function of the same shape: `𝓕_v f_v = 1_{𝒪_v}` for all but finitely
 many `v` (`eventually_adicCompletionSelfDualFourier_eq_indicator`).
 
+The same holds on `𝔸_K^ι` for a finite type `ι`: for a Schwartz function `φ` on `K_∞^ι` and
+`f_v : K_v^ι → ℂ` with `f_v = 1_{𝒪_v^ι}` for all but finitely many `v`, the self-dual transform
+`adelePiFourier` on `𝔸_K^ι` takes `φ ⊗ ∏ᶠ v, f_v` to `mixedPiFourier K ι φ ⊗ ∏ᶠ v, 𝓕_v f_v`
+(`adelePiFourier_adelePiTensor_finprod`), where `𝓕_v = adicCompletionPiSelfDualFourier K ι v` is
+the transform on `K_v^ι` for `ψ_v` and the dot product. The finite factor is
+`fourierIntegral_pi_finiteAdeleSelfDualHaar_finprod`.
+
 ## Main results
 
 * `TauCeti.GlobalNumberFields.adeleSelfDualFourier_adeleTensor_finprod`:
   `𝓕_sd (φ ⊗ ∏ᶠ v, f_v) = 𝓕_∞ φ ⊗ ∏ᶠ v, 𝓕_v f_v`.
 * `TauCeti.GlobalNumberFields.adeleFourier_adeleTensor_finprod`: the same for the normalized
   transform, with the factor `|d_K|^(1/2)`.
+* `TauCeti.GlobalNumberFields.adelePiFourier_adelePiTensor_finprod`: the self-dual transform on
+  `𝔸_K^ι` of `φ ⊗ ∏ᶠ v, f_v` is `mixedPiFourier K ι φ ⊗ ∏ᶠ v, 𝓕_v f_v`.
 
 ## References
 
@@ -86,5 +96,31 @@ theorem adeleSelfDualFourier_adeleTensor_finprod (φ : 𝓢(mixedSpace K, ℂ))
   rw [Pi.smul_apply, adeleTensor_apply, adeleTensor_apply, Complex.real_smul,
     Complex.ofReal_inv]
   field_simp
+
+/-! ## Products over the places on `𝔸_K^ι` -/
+
+section Pi
+
+open Set
+
+variable {ι : Type*} [Fintype ι]
+
+open scoped Classical in
+/-- **The transform on `𝔸_K^ι` of a product over all places is the product of the local
+transforms.** Let `φ` be a Schwartz function on `K_∞^ι` and let `f_v : K_v^ι → ℂ` with
+`f_v = 1_{𝒪_v^ι}` for all but finitely many finite places `v`. The self-dual transform on `𝔸_K^ι`
+of `φ ⊗ ∏ᶠ v, f_v` is `mixedPiFourier K ι φ ⊗ ∏ᶠ v, 𝓕_v f_v`, where `𝓕_v` is the self-dual transform
+on `K_v^ι`. -/
+theorem adelePiFourier_adelePiTensor_finprod (φ : 𝓢(ι → mixedSpace K, ℂ))
+    {f : ∀ v : HeightOneSpectrum (𝓞 K), (ι → v.adicCompletion K) → ℂ}
+    (hf : ∀ᶠ v in cofinite,
+      f v = (univ.pi fun _ ↦ (v.adicCompletionIntegers K : Set (v.adicCompletion K))).indicator 1) :
+    adelePiFourier K ι (adelePiTensor K φ fun x ↦ ∏ᶠ v, f v fun i ↦ x i v) =
+      adelePiTensor K (mixedPiFourier K ι φ) fun y ↦
+        ∏ᶠ v, adicCompletionPiSelfDualFourier K ι v (f v) fun i ↦ y i v := by
+  rw [adelePiFourier_adelePiTensor]
+  exact congrArg _ (funext (fourierIntegral_pi_finiteAdeleSelfDualHaar_finprod hf))
+
+end Pi
 
 end TauCeti.GlobalNumberFields
