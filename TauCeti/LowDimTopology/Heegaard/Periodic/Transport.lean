@@ -66,8 +66,8 @@ strongly admissible at every transported generator at once
 every component of `Σ - β` contains a basepoint, the `α`-multiplicities detect the periodic domains,
 and the criteria hold with them as the coordinates (in the namespace
 `TauCeti.HeegaardRegionSystem`,
-`PeriodicTransport.exists_forall_weaklyAdmissible_of_winding_alphaMultiplicity` and
-`PeriodicTransport.exists_forall_stronglyAdmissible_of_winding_alphaMultiplicity`).
+`PeriodicTransport.exists_forall_weaklyAdmissible_of_winding_periodicAlphaMultiplicity` and
+`PeriodicTransport.exists_forall_stronglyAdmissible_of_winding_periodicAlphaMultiplicity`).
 
 The choice of the finger paths along a curve dual to an `α`-curve, which places the winding regions
 in an actual diagram, is not made here.
@@ -186,13 +186,14 @@ domains and Maslov indices. -/
 def reverseBeta : PeriodicTransport H χ H'.reverseBeta χ' where
   equiv := T.equiv.trans (AddEquiv.addSubgroupCongr H'.periodicDomains_reverseBeta.symm)
   generator := H'.reverseBetaGeneratorEquiv ∘ T.generator
-  maslovIndex_equiv x P :=
-    (DFunLike.congr_fun (H'.maslovIndex_reverseBeta χ' _ _) _).trans (T.maslovIndex_equiv x P)
+  maslovIndex_equiv x P := by
+    rw [AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply]
+    exact (DFunLike.congr_fun (H'.maslovIndex_reverseBeta χ' _ _) _).trans (T.maslovIndex_equiv x P)
 
 @[simp]
 theorem coe_reverseBeta_equiv_apply (P : H.periodicDomains) :
-    (T.reverseBeta.equiv P : Region' → ℤ) = T.equiv P :=
-  (rfl)
+    (T.reverseBeta.equiv P : Region' → ℤ) = T.equiv P := by
+  rw [reverseBeta, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply]
 
 @[simp]
 theorem reverseBeta_generator :
@@ -204,13 +205,14 @@ Maslov indices. -/
 def swap : PeriodicTransport H χ H'.swap χ' where
   equiv := T.equiv.trans (AddEquiv.addSubgroupCongr H'.periodicDomains_swap.symm)
   generator := H'.swapGeneratorEquiv ∘ T.generator
-  maslovIndex_equiv x P :=
-    (DFunLike.congr_fun (H'.maslovIndex_swap χ' _ _) _).trans (T.maslovIndex_equiv x P)
+  maslovIndex_equiv x P := by
+    rw [AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply]
+    exact (DFunLike.congr_fun (H'.maslovIndex_swap χ' _ _) _).trans (T.maslovIndex_equiv x P)
 
 @[simp]
 theorem coe_swap_equiv_apply (P : H.periodicDomains) :
-    (T.swap.equiv P : Region' → ℤ) = T.equiv P :=
-  (rfl)
+    (T.swap.equiv P : Region' → ℤ) = T.equiv P := by
+  rw [swap, AddEquiv.trans_apply, AddEquiv.addSubgroupCongr_apply]
 
 @[simp]
 theorem swap_generator : T.swap.generator = H'.swapGeneratorEquiv ∘ T.generator :=
@@ -428,7 +430,7 @@ every `N ≥ N₀`, a diagram `H'` reached from `H` by a periodic transport is w
 as, for each `i`, there are regions of `H'` on which the transported periodic domains `P` have
 multiplicities `p_i(P) + N aᵢ(P)` and `q_i(P) - N aᵢ(P)`, where `aᵢ(P)` is the multiplicity of `αᵢ`
 in the boundary of `P`. -/
-theorem exists_forall_weaklyAdmissible_of_winding_alphaMultiplicity
+theorem exists_forall_weaklyAdmissible_of_winding_periodicAlphaMultiplicity
     (hcover : ∀ r, ∃ z, H.SameBetaComponent r (H.basepoint z)) (hs : ∀ i, H.alpha (s i) = i)
     (p q : Fin n → H.periodicDomains →+ ℤ) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → ∀ {Point' : Type u'} {Region' : Type v'} {Basepoint' : Type w'}
@@ -449,7 +451,7 @@ every `N ≥ N₀`, a diagram `H'` reached from `H` by a periodic transport `T` 
 at `T.generator x` for every generator `x` of `H`, as soon as, for each `i`, there are regions of
 `H'` on which the transported periodic domains `P` have multiplicities `p_i(P) + N aᵢ(P)` and
 `q_i(P) - N aᵢ(P)`, where `aᵢ(P)` is the multiplicity of `αᵢ` in the boundary of `P`. -/
-theorem exists_forall_stronglyAdmissible_of_winding_alphaMultiplicity
+theorem exists_forall_stronglyAdmissible_of_winding_periodicAlphaMultiplicity
     (hcover : ∀ r, ∃ z, H.SameBetaComponent r (H.basepoint z)) (hs : ∀ i, H.alpha (s i) = i)
     (p q : Fin n → H.periodicDomains →+ ℤ) :
     ∃ N₀ : ℕ, ∀ N : ℕ, N₀ ≤ N → ∀ {Point' : Type u'} {Region' : Type v'} {Basepoint' : Type w'}
