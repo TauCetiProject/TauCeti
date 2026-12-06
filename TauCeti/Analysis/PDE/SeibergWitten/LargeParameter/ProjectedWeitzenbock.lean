@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SeibergWitten.PointwiseBounds
+public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Pairing
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Hom
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.MaximumPrinciple
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Multilinear
@@ -33,24 +34,25 @@ This file derives from the vector equation Taubes's two scalar differential ineq
 (`TauCeti.SeibergWitten.neg_laplaceBeltrami_norm_sq_div_two_add_le_canonical`,
 `TauCeti.SeibergWitten.neg_laplaceBeltrami_norm_sq_div_two_add_le_complement`):
 
-`-Δ|φ|² / 2 + |∇φ|² + (r / 4) (|φ|² + |β|² - 1) |φ|² ≤ c |φ| (|∇β| + |φ| + |β|)`,
-`-Δ|β|² / 2 + |∇β|² + (r / 4) (|φ|² + |β|² + 1) |β|² ≤ c |β| (|∇φ| + |φ| + |β|)`,
+`-Δ|φ|² / 2 + |∇φ|²_HS + (r / 4) (|φ|² + |β|² - 1) |φ|² ≤ c |φ| (|∇β| + |φ| + |β|)`,
+`-Δ|β|² / 2 + |∇β|²_HS + (r / 4) (|φ|² + |β|² + 1) |β|² ≤ c |β| (|∇φ| + |φ| + |β|)`,
 
-with `Δ = div ∘ grad` (`TauCeti.Manifold.laplaceBeltrami`), operator norms of the covariant
-derivatives, and `c = 2 n c₁ + c₂ + K` for `n = dim M`, where `c₁ ≥ sup |∇P|` and
-`c₂ ≥ sup |∇*∇P|` are uniform bounds, so that `c` is a constant independent of `r`. These
-are exactly the hypotheses of the maximum-principle bounds of
-`TauCeti.Analysis.PDE.SeibergWitten.PointwiseBounds`; for instance Taubes's bound
-`|β|² ≤ (4 c² / r) (1 - |φ|²) + O(r⁻²)` on a closed manifold follows
+with `Δ = div ∘ grad` (`TauCeti.Manifold.laplaceBeltrami`), the squared Hilbert–Schmidt norm
+`|∇σ|²_HS = ⟪∇σ, ∇σ⟫` (`CovariantDerivative.innerCovariantDerivative`) on the left, operator norms
+of the covariant derivatives on the right, and `c = 2 n c₁ + c₂ + K` for `n = dim M`, where
+`c₁ ≥ sup |∇P|` and `c₂ ≥ sup |∇*∇P|` are uniform bounds, so that `c` is a constant independent
+of `r`. These are exactly the hypotheses of the maximum-principle bounds of
+`TauCeti.Analysis.PDE.SeibergWitten.PointwiseBounds`, since the operator norm is at most the
+Hilbert–Schmidt norm (`CovariantDerivative.norm_sq_le_innerCovariantDerivative`); for instance
+Taubes's bound `|β|² ≤ (4 c² / r) (1 - |φ|²) + O(r⁻²)` on a closed manifold follows
 (`TauCeti.SeibergWitten.norm_sq_le_div_mul_one_sub_add_div_sq_of_roughLaplacian_add_eq_zero`).
 
 The derivation pairs the equation with `φ` and `β` and uses
 `-Δ|σ|² / 2 + ∑ᵢ |∇_{eᵢ}σ|² = ⟪∇*∇σ, σ⟫` for an orthonormal basis `eᵢ`
-(`CovariantDerivative.IsMetricCompatible.laplaceBeltrami_norm_sq`), together with
-`|∇σ|² ≤ ∑ᵢ |∇_{eᵢ}σ|²` for the operator norm
-(`ContinuousLinearMap.opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis`). Since `⟪φ, β⟫ = 0`, the
-term `(r / 2) β` drops out of the pairing with `φ`. The cross terms `⟪∇*∇β, φ⟫` and `⟪∇*∇φ, β⟫`
-are of lower order: as `P β = 0`, the Leibniz rule
+(`CovariantDerivative.IsMetricCompatible.laplaceBeltrami_norm_sq`), where
+`∑ᵢ |∇_{eᵢ}σ|² = |∇σ|²_HS` (`CovariantDerivative.innerCovariantDerivative_eq_sum`). Since
+`⟪φ, β⟫ = 0`, the term `(r / 2) β` drops out of the pairing with `φ`. The cross terms
+`⟪∇*∇β, φ⟫` and `⟪∇*∇φ, β⟫` are of lower order: as `P β = 0`, the Leibniz rule
 `∇*∇(P β) = (∇*∇P) β - 2 ∑ᵢ (∇_{eᵢ} P)(∇_{eᵢ} β) + P (∇*∇β)`
 (`CovariantDerivative.roughLaplacian_clm_apply`) shows that `P (∇*∇β)`, the only part of `∇*∇β`
 seen by `φ = P φ`, is first order in `β` with coefficients the derivatives of `P`. Symmetrically
@@ -65,6 +67,10 @@ All in the namespace `TauCeti.SeibergWitten`:
 * `norm_sq_le_div_mul_one_sub_add_div_sq_of_roughLaplacian_add_eq_zero`: Taubes's bound
   `|β|² ≤ (4 c² / r) (1 - |φ|²) + O(r⁻²)` for solutions of the vector equation on a closed
   manifold.
+
+Integrated over a closed manifold, where the Laplacian drops out, the two inequalities give
+Taubes's `L²` bounds on the derivatives of the two components of solutions
+(`TauCeti.Analysis.PDE.SeibergWitten.LargeParameter.EnergyBound`).
 
 ## References
 
@@ -165,20 +171,21 @@ private theorem inner_roughLaplacian_add (x : M) (w : V x) :
 `∇*∇χ + (r / 4) (|χ|² - 1) χ + (r / 2) β + ρ = 0` with `|ρ| ≤ K |χ|`, where `P φ = φ` and
 `P β = 0` for a smooth field `P` of self-adjoint endomorphisms with `|∇P| ≤ c₁` and
 `|∇*∇P| ≤ c₂`, then
-`-Δ|φ|² / 2 + |∇φ|² + (r / 4) (|φ|² + |β|² - 1) |φ|² ≤ c |φ| (|∇β| + |φ| + |β|)`
-with `c = 2 n c₁ + c₂ + K`, `n = dim M`. -/
+`-Δ|φ|² / 2 + |∇φ|²_HS + (r / 4) (|φ|² + |β|² - 1) |φ|² ≤ c |φ| (|∇β| + |φ| + |β|)`
+with `c = 2 n c₁ + c₂ + K`, `n = dim M`, where `|∇φ|²_HS = ⟪∇φ, ∇φ⟫` is the squared
+Hilbert–Schmidt norm and `|∇β|` the operator norm. -/
 theorem neg_laplaceBeltrami_norm_sq_div_two_add_le_canonical (x : M) :
-    -laplaceBeltrami I (fun y ↦ ‖φ y‖ ^ 2) x / 2 + ‖cov φ x‖ ^ 2 +
+    -laplaceBeltrami I (fun y ↦ ‖φ y‖ ^ 2) x / 2 + cov.innerCovariantDerivative φ φ x +
         r / 4 * (‖φ x‖ ^ 2 + ‖β x‖ ^ 2 - 1) * ‖φ x‖ ^ 2 ≤
       (2 * finrank ℝ E * c₁ + c₂ + K) * ‖φ x‖ * (‖cov β x‖ + ‖φ x‖ + ‖β x‖) := by
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   -- The two components are orthogonal, since `P` is self-adjoint.
   have horth : ⟪β x, φ x⟫ = 0 := by rw [← hPφ x, ← hPadj, hPβ x, inner_zero_left]
   have horth' : ⟪φ x, β x⟫ = 0 := by rw [real_inner_comm, horth]
-  -- `-Δ|φ|² / 2 + |∇φ|² ≤ ⟪∇*∇φ, φ⟫`, as the operator norm is at most the
-  -- Hilbert–Schmidt norm.
+  -- `-Δ|φ|² / 2 + |∇φ|²_HS = ⟪∇*∇φ, φ⟫`, with `|∇φ|²_HS = ∑ᵢ |∇_{eᵢ}φ|²`.
   have hΔ := hcov.laplaceBeltrami_norm_sq hφ x b
-  have hop := (cov φ x).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b
+  have hHS : cov.innerCovariantDerivative φ φ x = ∑ i, ‖cov φ x (b i)‖ ^ 2 := by
+    simp only [cov.innerCovariantDerivative_eq_sum φ φ x b, real_inner_self_eq_norm_sq]
   -- The equation paired with `φ`; the term `(r / 2) β` drops out.
   have hpair := inner_roughLaplacian_add hφ hβ heq x (φ x)
   rw [real_inner_self_eq_norm_sq, horth, norm_add_sq_real, horth'] at hpair
@@ -199,16 +206,18 @@ theorem neg_laplaceBeltrami_norm_sq_div_two_add_le_canonical (x : M) :
 
 /-- **The projected Weitzenböck inequality for the complementary component.** Under the hypotheses
 of `TauCeti.SeibergWitten.neg_laplaceBeltrami_norm_sq_div_two_add_le_canonical`,
-`-Δ|β|² / 2 + |∇β|² + (r / 4) (|φ|² + |β|² + 1) |β|² ≤ c |β| (|∇φ| + |φ| + |β|)`
-with `c = 2 n c₁ + c₂ + K`, `n = dim M`. -/
+`-Δ|β|² / 2 + |∇β|²_HS + (r / 4) (|φ|² + |β|² + 1) |β|² ≤ c |β| (|∇φ| + |φ| + |β|)`
+with `c = 2 n c₁ + c₂ + K`, `n = dim M`, where `|∇β|²_HS = ⟪∇β, ∇β⟫` is the squared
+Hilbert–Schmidt norm and `|∇φ|` the operator norm. -/
 theorem neg_laplaceBeltrami_norm_sq_div_two_add_le_complement (x : M) :
-    -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) x / 2 + ‖cov β x‖ ^ 2 +
+    -laplaceBeltrami I (fun y ↦ ‖β y‖ ^ 2) x / 2 + cov.innerCovariantDerivative β β x +
         r / 4 * (‖φ x‖ ^ 2 + ‖β x‖ ^ 2 + 1) * ‖β x‖ ^ 2 ≤
       (2 * finrank ℝ E * c₁ + c₂ + K) * ‖β x‖ * (‖cov φ x‖ + ‖φ x‖ + ‖β x‖) := by
   set b := stdOrthonormalBasis ℝ (TangentSpace I x)
   have horth : ⟪φ x, β x⟫ = 0 := by rw [← hPφ x, hPadj, hPβ x, inner_zero_right]
   have hΔ := hcov.laplaceBeltrami_norm_sq hβ x b
-  have hop := (cov β x).opNorm_sq_le_sum_norm_apply_sq_orthonormalBasis b
+  have hHS : cov.innerCovariantDerivative β β x = ∑ i, ‖cov β x (b i)‖ ^ 2 := by
+    simp only [cov.innerCovariantDerivative_eq_sum β β x b, real_inner_self_eq_norm_sq]
   -- The equation paired with `β`.
   have hpair := inner_roughLaplacian_add hφ hβ heq x (β x)
   rw [real_inner_self_eq_norm_sq, horth, norm_add_sq_real, horth] at hpair
@@ -244,11 +253,15 @@ theorem norm_sq_le_div_mul_one_sub_add_div_sq_of_roughLaplacian_add_eq_zero [Com
     exact (hσ.inner_bundle hσ).of_le (by simp)
   refine norm_sq_le_div_mul_one_sub_add_div_sq (Dα := cov φ) (Dβ := cov β) hc0 hr1 hr32 hrK
     (hsq hφ) (hsq hβ) (fun y ↦ ?_) (fun y ↦ ?_) x
-  · refine (neg_laplaceBeltrami_norm_sq_div_two_add_le_canonical hcov hP hPadj hP₁ hP₂ hφ hβ hPφ
-      hPβ hK hρ heq y).trans ?_
-    gcongr
-  · refine (neg_laplaceBeltrami_norm_sq_div_two_add_le_complement hcov hP hPadj hP₁ hP₂ hφ hβ
-      hPφ hPβ hK hρ heq y).trans ?_
-    gcongr
+  · refine le_trans ?_ ((neg_laplaceBeltrami_norm_sq_div_two_add_le_canonical hcov hP hPadj hP₁ hP₂
+      hφ hβ hPφ hPβ hK hρ heq y).trans ?_)
+    · gcongr
+      exact cov.norm_sq_le_innerCovariantDerivative φ y
+    · gcongr
+  · refine le_trans ?_ ((neg_laplaceBeltrami_norm_sq_div_two_add_le_complement hcov hP hPadj hP₁
+      hP₂ hφ hβ hPφ hPβ hK hρ heq y).trans ?_)
+    · gcongr
+      exact cov.norm_sq_le_innerCovariantDerivative β y
+    · gcongr
 
 end TauCeti.SeibergWitten
