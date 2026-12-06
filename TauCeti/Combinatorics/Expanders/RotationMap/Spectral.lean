@@ -12,6 +12,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.InnerProductSpace.Rayleigh
 import Mathlib.Analysis.Matrix.Hermitian
 import TauCeti.Analysis.Convex.DoublyStochasticMatrix
+import TauCeti.Analysis.InnerProductSpace.PiL2
 
 /-!
 # Spectral parameter of a rotation map
@@ -30,8 +31,8 @@ symmetric and preserves the zero-sum vectors, so it restricts to a symmetric ope
 zero-sum subspace. Since the operator norm of a symmetric operator is the supremum of its absolute
 Rayleigh quotient, this gives the operator bound `‖M x‖ ≤ λ ‖x‖` on zero-sum vectors
 (`TauCeti.norm_toLp_normAdj_mulVec_le`, and `TauCeti.normAdj_mulVec_dotProduct_normAdj_mulVec_le`
-with dot products). Since `M` is then doubly
-stochastic, `λ ≤ 1` (`TauCeti.secondEigenvalue_le_one`). With at least two vertices, `λ` is the
+with dot products). Since `M` is then doubly stochastic when there is a port, and zero
+otherwise, `λ ≤ 1` (`TauCeti.secondEigenvalue_le_one`). With at least two vertices, `λ` is the
 largest absolute value of an eigenvalue of `M` with an eigenvector of coordinate sum zero
 (`TauCeti.isGreatest_secondEigenvalue`): restricted to the zero-sum subspace, `M` is a symmetric
 operator, and the supremum and infimum of its Rayleigh quotient there are eigenvalues. Finally
@@ -171,13 +172,6 @@ private noncomputable def zeroSumSubspace (V : Type*) [Fintype V] :
     Submodule ℝ (EuclideanSpace ℝ V) :=
   (ℝ ∙ WithLp.toLp 2 (1 : V → ℝ))ᗮ
 
-omit [DecidableEq V] in
-/-- A vector lies in the zero-sum subspace exactly when its coordinates sum to zero. -/
-private theorem mem_zeroSumSubspace_iff (x : EuclideanSpace ℝ V) :
-    x ∈ zeroSumSubspace V ↔ ∑ v, x.ofLp v = 0 := by
-  simp [zeroSumSubspace, Submodule.mem_orthogonal_singleton_iff_inner_right,
-    EuclideanSpace.inner_eq_star_dotProduct, dotProduct]
-
 /-- For an involution, `normAdj R` restricts to a symmetric operator on the zero-sum subspace,
 whose Rayleigh quotient is bounded in absolute value by `secondEigenvalue R`. -/
 private theorem exists_isSymmetric_restrict_normAdj {R : V × P → V × P}
@@ -187,7 +181,7 @@ private theorem exists_isSymmetric_restrict_normAdj {R : V × P → V × P}
       ∀ y, |RCLike.re (inner ℝ (T y) y) / ‖y‖ ^ 2| ≤ secondEigenvalue R := by
   have hinv (x : EuclideanSpace ℝ V) (hx : x ∈ zeroSumSubspace V) :
       Matrix.toEuclideanLin (normAdj R) x ∈ zeroSumSubspace V := by
-    rw [mem_zeroSumSubspace_iff] at hx ⊢
+    rw [zeroSumSubspace, EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff] at hx ⊢
     simpa using sum_normAdj_mulVec_eq_zero hR hx
   set T := (Matrix.toEuclideanLin (normAdj R)).restrict hinv
   have hT : T.IsSymmetric := (Matrix.isSymmetric_toEuclideanLin_iff.mpr
@@ -203,7 +197,7 @@ private theorem exists_isSymmetric_restrict_normAdj {R : V × P → V × P}
   rw [hq, abs_div, abs_of_nonneg hs]
   exact div_le_of_le_mul₀ hs (secondEigenvalue_nonneg R)
     (abs_dotProduct_normAdj_mulVec_le_secondEigenvalue_mul R
-      ((mem_zeroSumSubspace_iff _).1 y.prop))
+      (EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff.1 y.prop))
 
 /-- On vectors with coordinate sum zero, the normalized adjacency matrix of an involution
 has Euclidean operator norm at most `secondEigenvalue R`. -/
@@ -214,7 +208,8 @@ theorem norm_toLp_normAdj_mulVec_le {R : V × P → V × P} (hR : Function.Invol
   -- The operator norm of a symmetric operator is the supremum of its absolute Rayleigh quotient.
   have hnorm : ‖LinearMap.toContinuousLinearMap T‖ ≤ secondEigenvalue R :=
     (ContinuousLinearMap.norm_eq_iSup_rayleighQuotient _ hT).trans_le (ciSup_le hbd)
-  set y : zeroSumSubspace V := ⟨WithLp.toLp 2 x, (mem_zeroSumSubspace_iff _).2 hx⟩
+  set y : zeroSumSubspace V :=
+    ⟨WithLp.toLp 2 x, EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff.2 hx⟩
   have hTy : (T y : EuclideanSpace ℝ V) = WithLp.toLp 2 (normAdj R *ᵥ x) := by
     rw [← WithLp.toLp_ofLp (p := 2) (T y : EuclideanSpace ℝ V), hTapp]
   calc ‖WithLp.toLp 2 (normAdj R *ᵥ x)‖ = ‖LinearMap.toContinuousLinearMap T y‖ := by
@@ -235,10 +230,12 @@ theorem normAdj_mulVec_dotProduct_normAdj_mulVec_le {R : V × P → V × P}
   rw [← hnorm, ← hnorm, ← mul_pow]
   exact pow_le_pow_left₀ (norm_nonneg _) (norm_toLp_normAdj_mulVec_le hR hx) 2
 
-/-- With at least two vertices, the quadratic form of the normalized adjacency matrix of an
-involution lies, on vectors of coordinate sum zero, between two eigenvalues with eigenvectors of
-coordinate sum zero: the infimum and supremum of its Rayleigh quotient on the zero-sum subspace,
-by Mathlib's Rayleigh-quotient theory for symmetric operators. -/
+/-- With at least two vertices, the Rayleigh quotient `x ⬝ᵥ (M *ᵥ x) / (x ⬝ᵥ x)` of the normalized
+adjacency matrix `M` of an involution lies, on nonzero vectors `x` of coordinate sum zero, between
+two eigenvalues `μ₁` and `μ₂` with eigenvectors of coordinate sum zero: the infimum and supremum
+of the Rayleigh quotient on the zero-sum subspace, by Mathlib's Rayleigh-quotient theory for
+symmetric operators. The bounds are stated multiplied by `x ⬝ᵥ x`, so they hold for every zero-sum
+`x`. -/
 private theorem exists_eigenvalues_le_dotProduct_normAdj_mulVec_le [Nontrivial V]
     {R : V × P → V × P} (hR : Function.Involutive R) :
     ∃ μ₁ μ₂ : ℝ, (∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧ normAdj R *ᵥ x = μ₁ • x) ∧
@@ -249,20 +246,22 @@ private theorem exists_eigenvalues_le_dotProduct_normAdj_mulVec_le [Nontrivial V
   obtain ⟨a, b, hab⟩ := exists_pair_ne V
   have : Nontrivial (zeroSumSubspace V) := by
     refine nontrivial_of_ne ⟨WithLp.toLp 2 (Pi.single a 1 - Pi.single b 1),
-      (mem_zeroSumSubspace_iff _).2 (by simp [Finset.sum_sub_distrib])⟩ 0 fun h ↦ ?_
+      EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff.2 (by simp [Finset.sum_sub_distrib])⟩
+      0 fun h ↦ ?_
     simpa [hab] using congrArg (fun y : zeroSumSubspace V ↦ (y : EuclideanSpace ℝ V).ofLp a) h
   have heig {μ : ℝ} (h : Module.End.HasEigenvalue T μ) :
       ∃ x : V → ℝ, x ≠ 0 ∧ ∑ v, x v = 0 ∧ normAdj R *ᵥ x = μ • x := by
     obtain ⟨y, hy, hy0⟩ := h.exists_hasEigenvector
     rw [Module.End.mem_eigenspace_iff] at hy
     refine ⟨(y : EuclideanSpace ℝ V).ofLp, by simpa using hy0,
-      (mem_zeroSumSubspace_iff _).1 y.prop, ?_⟩
+      EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff.1 y.prop, ?_⟩
     simpa [hTapp] using congrArg (fun z : zeroSumSubspace V ↦ (z : EuclideanSpace ℝ V).ofLp) hy
   refine ⟨_, _, heig hT.hasEigenvalue_iInf_of_finiteDimensional,
     heig hT.hasEigenvalue_iSup_of_finiteDimensional, fun x hx ↦ ?_⟩
   rcases eq_or_ne x 0 with rfl | hx0
   · simp
-  set y : zeroSumSubspace V := ⟨WithLp.toLp 2 x, (mem_zeroSumSubspace_iff _).2 hx⟩
+  set y : zeroSumSubspace V :=
+    ⟨WithLp.toLp 2 x, EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff.2 hx⟩
   have hy0 : y ≠ 0 := fun h ↦ hx0 <| by
     simpa [y] using congrArg (fun z : zeroSumSubspace V ↦ (z : EuclideanSpace ℝ V).ofLp) h
   -- The Rayleigh quotient of `T` at `y` is that of `normAdj R` at `x`.

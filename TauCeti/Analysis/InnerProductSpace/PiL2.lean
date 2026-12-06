@@ -372,6 +372,12 @@ theorem norm_single_one_sub_single_one [RCLike 𝕜] [DecidableEq ι] {i j : ι}
     ‖single j (1 : 𝕜) - single i 1‖ = √2 :=
   orthonormal_single.norm_sub_eq_sqrt_two hij.symm
 
+/-- A Euclidean vector is orthogonal to the constant vector `1` exactly when its coordinates sum
+to zero. -/
+theorem mem_orthogonal_singleton_toLp_one_iff [RCLike 𝕜] {x : EuclideanSpace 𝕜 ι} :
+    x ∈ (𝕜 ∙ WithLp.toLp 2 (1 : ι → 𝕜))ᗮ ↔ ∑ i, x i = 0 := by
+  simp [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_eq_star_dotProduct, dotProduct]
+
 section take
 
 variable {m n : ℕ}
