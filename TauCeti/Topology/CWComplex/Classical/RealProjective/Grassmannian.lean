@@ -7,8 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.UniversalCover.RealProjective.Projectivization
 public import TauCeti.Topology.CWComplex.Classical.RealProjective.Inclusion
-public import TauCeti.Topology.Grassmannian.Infinite.Basic
-public import TauCeti.Topology.Grassmannian.Projectivization
+public import TauCeti.Topology.Grassmannian.Infinite.Projectivization
 
 /-!
 # Real projective spaces as the finite stages of `RP∞`
@@ -24,24 +23,23 @@ the line `ℝ ∙ x`. Under these homeomorphisms the inclusion `RPⁿ → RPⁿ�
 
 The infinite real projective space `RP∞` is the rank-one infinite Grassmannian
 `TauCeti.infiniteGrassmannian ℝ 1`, the union of the finite stages `Gr₁(ℝᵐ)` with the final
-topology. Composing with the stage inclusions gives the closed embeddings
+topology. Composing `TauCeti.RealProjectiveSpace.homeomorphProjectivization` with the generic
+stages `TauCeti.infiniteGrassmannian.projectivizationStage ℝ n : ℙ(ℝⁿ⁺¹) → RP∞` gives the stages
 `TauCeti.RealProjectiveSpace.toInfiniteGrassmannian n : RPⁿ → RP∞`, sending the class of `x` to
 the line spanned by `x` in `ℕ →₀ ℝ` (`TauCeti.RealProjectiveSpace.coe_toInfiniteGrassmannian_mk`).
 They are compatible with the inclusions `RPⁿ → RPⁿ⁺¹`
-(`TauCeti.RealProjectiveSpace.toInfiniteGrassmannian_inclusion`), their images exhaust `RP∞`
-(`TauCeti.RealProjectiveSpace.iUnion_range_toInfiniteGrassmannian`), and `RP⁰` goes to the
-basepoint (`TauCeti.RealProjectiveSpace.toInfiniteGrassmannian_zero`).
+(`TauCeti.RealProjectiveSpace.toInfiniteGrassmannian_inclusion`). That they are closed embeddings
+exhausting `RP∞`, with `RP⁰` at the basepoint, is stated once for the generic stages, in
+`TauCeti.Topology.Grassmannian.Infinite.Projectivization`.
 
 These are the finite-stage carriers through which the cohomology of `RPⁿ` computes that of `RP∞`.
 
 ## Main declarations
 
 * `TauCeti.RealProjectiveSpace.homeomorphFiniteGrassmannian`: `RPⁿ ≃ₜ Gr₁(ℝⁿ⁺¹)`.
-* `TauCeti.RealProjectiveSpace.toInfiniteGrassmannian`: the stage `RPⁿ → RP∞`, a closed embedding
-  (`TauCeti.RealProjectiveSpace.isClosedEmbedding_toInfiniteGrassmannian`).
+* `TauCeti.RealProjectiveSpace.toInfiniteGrassmannian`: the stage `RPⁿ → RP∞`.
 * `TauCeti.RealProjectiveSpace.toInfiniteGrassmannian_inclusion`: the stages are compatible with
   the inclusions `RPⁿ → RPⁿ⁺¹`.
-* `TauCeti.RealProjectiveSpace.iUnion_range_toInfiniteGrassmannian`: the stages cover `RP∞`.
 
 ## References
 
@@ -54,7 +52,7 @@ public section
 
 noncomputable section
 
-open Set Metric
+open Metric
 
 namespace TauCeti.RealProjectiveSpace
 
@@ -100,21 +98,16 @@ theorem homeomorphFiniteGrassmannian_inclusion (p : RealProjectiveSpace n) :
   simp
 
 /-- **The stage `RPⁿ → RP∞`**: the line of `ℝⁿ⁺¹` represented by a point of `RPⁿ`, viewed in
-`ℕ →₀ ℝ` through the coordinate inclusion. -/
+`ℕ →₀ ℝ` through the coordinate inclusion. It is the generic stage
+`TauCeti.infiniteGrassmannian.projectivizationStage` after `RPⁿ ≃ₜ ℙ(ℝⁿ⁺¹)`. -/
 def toInfiniteGrassmannian : C(RealProjectiveSpace n, infiniteGrassmannian ℝ 1) :=
-  finiteGrassmannian.toInfiniteContinuousMap.comp
-    (homeomorphFiniteGrassmannian n).toContinuousMap
+  (infiniteGrassmannian.projectivizationStage ℝ n).comp
+    (homeomorphProjectivization n).toContinuousMap
 
 /-- The stage `RPⁿ → RP∞` is the comparison with `Gr₁(ℝⁿ⁺¹)` followed by the stage inclusion. -/
 theorem toInfiniteGrassmannian_apply (p : RealProjectiveSpace n) :
     toInfiniteGrassmannian n p = (homeomorphFiniteGrassmannian n p).toInfinite :=
-  (rfl)
-
-/-- The stage `RPⁿ → RP∞` as a function: `toInfinite ∘ homeomorphFiniteGrassmannian n`. -/
-theorem coe_toInfiniteGrassmannian :
-    ⇑(toInfiniteGrassmannian n) =
-      finiteGrassmannian.toInfinite ∘ homeomorphFiniteGrassmannian n :=
-  funext (toInfiniteGrassmannian_apply n)
+  infiniteGrassmannian.projectivizationStage_apply _
 
 /-- The stage `RPⁿ → RP∞` sends the class of a unit vector `x` to the line spanned by `x` in
 `ℕ →₀ ℝ`. -/
@@ -132,35 +125,5 @@ theorem toInfiniteGrassmannian_inclusion (p : RealProjectiveSpace n) :
     toInfiniteGrassmannian (n + 1) (inclusion n p) = toInfiniteGrassmannian n p := by
   rw [toInfiniteGrassmannian_apply, homeomorphFiniteGrassmannian_inclusion,
     finiteGrassmannian.toInfinite_ambientStabilization, toInfiniteGrassmannian_apply]
-
-/-- The stage `RPⁿ → RP∞` is a closed embedding. -/
-theorem isClosedEmbedding_toInfiniteGrassmannian :
-    Topology.IsClosedEmbedding (toInfiniteGrassmannian n) :=
-  coe_toInfiniteGrassmannian n ▸ finiteGrassmannian.isClosedEmbedding_toInfinite.comp
-    (homeomorphFiniteGrassmannian n).isClosedEmbedding
-
-/-- The range of the stage `RPⁿ → RP∞` is the range of the finite Grassmannian `Gr₁(ℝⁿ⁺¹)`: the
-lines of functions vanishing from coordinate `n + 1` on
-(`TauCeti.finiteGrassmannian.mem_range_toInfinite_iff`). -/
-theorem range_toInfiniteGrassmannian :
-    range (toInfiniteGrassmannian n) =
-      range (finiteGrassmannian.toInfinite : finiteGrassmannian ℝ 1 (n + 1) → _) :=
-  coe_toInfiniteGrassmannian n ▸ (homeomorphFiniteGrassmannian n).surjective.range_comp _
-
-/-- **The stages `RPⁿ` exhaust `RP∞`.** -/
-theorem iUnion_range_toInfiniteGrassmannian :
-    ⋃ n, range (toInfiniteGrassmannian n) = univ := by
-  refine eq_univ_of_forall fun W ↦ mem_iUnion.2 ?_
-  obtain ⟨m, V, rfl⟩ := infiniteGrassmannian.exists_toInfinite_eq W
-  rw [← finiteGrassmannian.toInfinite_ambientStabilization V]
-  exact ⟨m, by rw [range_toInfiniteGrassmannian]; exact mem_range_self _⟩
-
-/-- `RP⁰` is the basepoint of `RP∞`, the line of the first coordinate vector. -/
-theorem toInfiniteGrassmannian_zero (p : RealProjectiveSpace 0) :
-    toInfiniteGrassmannian 0 p = infiniteGrassmannian.basepoint ℝ 1 := by
-  refine Subtype.ext ?_
-  rw [toInfiniteGrassmannian_apply, finiteGrassmannian.coe_toInfinite,
-    finiteGrassmannian.coe_eq_top, infiniteGrassmannian.coe_basepoint, Submodule.map_top,
-    Finsupp.range_coordinateInclusion]
 
 end TauCeti.RealProjectiveSpace
