@@ -217,9 +217,8 @@ many critical values. A property of bands holds for `f⁻¹[a, b]` if it holds a
 without critical points, across critical bands (`TauCeti.IsCriticalBand`), and along triples of
 levels.
 
-The proof cuts the band halfway between its two lowest critical values and inducts on the number
-of critical values in it. The critical set may be infinite, as for a Morse–Bott function; for a
-Morse function this is `TauCeti.IsMorse.band_induction`. -/
+The critical set may be infinite, as for a Morse–Bott function; `TauCeti.IsMorse.band_induction`
+is derived from it. -/
 theorem band_induction_of_finite_image_criticalPoints (hf : Continuous f)
     {P : ∀ s t : ℝ, s ≤ t → Prop} {a b : ℝ} (hab : a ≤ b) (hcompact : IsCompact (f ⁻¹' Icc a b))
     (ha : IsRegularValue I 𝓘(ℝ) f a) (hb : IsRegularValue I 𝓘(ℝ) f b)
@@ -232,7 +231,7 @@ theorem band_induction_of_finite_image_criticalPoints (hf : Continuous f)
   rw [isRegularValue_iff_notMem_image_criticalPoints] at ha hb
   have hcompact' {s t : ℝ} (hs : a ≤ s) (ht : t ≤ b) : IsCompact (f ⁻¹' Icc s t) :=
     hcompact.of_isClosed_subset (isClosed_Icc.preimage hf) (preimage_mono (Icc_subset_Icc hs ht))
-  -- Induct on the lower end `a' ≥ a` of the band, which rises past a critical value at each cut.
+  -- Induct on the number of critical values in `f⁻¹[a', b]`, cutting between the lowest two.
   suffices ∀ N : ℕ, ∀ a', a ≤ a' → ∀ hab : a' ≤ b,
       (f '' (criticalPoints I f ∩ f ⁻¹' Icc a' b)).ncard = N → a' ∉ f '' criticalPoints I f →
         P a' b hab
