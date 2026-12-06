@@ -143,9 +143,10 @@ theorem adicLogOneAdd_zpow (u : Rˣ) (hu : (u : R) - 1 ∈ I) (n : ℤ) :
     I.adicLogOneAdd ⟨((u ^ n : Rˣ) : R) - 1,
       mem_principalUnitGroup.mp (I.principalUnitGroup.zpow_mem
         (mem_principalUnitGroup.mpr hu) n)⟩ =
-      n • I.adicLogOneAdd ⟨(u : R) - 1, hu⟩ :=
-  congrArg Multiplicative.toAdd
-    ((I.adicLogHom).map_zpow (⟨u, mem_principalUnitGroup.mpr hu⟩ : I.principalUnitGroup) n)
+      n • I.adicLogOneAdd ⟨(u : R) - 1, hu⟩ := by
+  simpa only [adicLogHom_apply, toAdd_ofAdd, toAdd_zpow, Subgroup.coe_zpow] using
+    congrArg Multiplicative.toAdd
+      ((I.adicLogHom).map_zpow (⟨u, mem_principalUnitGroup.mpr hu⟩ : I.principalUnitGroup) n)
 
 /-- Ring homomorphisms between adically complete rational algebras preserve the logarithm
 whenever the image of its argument belongs to the target ideal. -/

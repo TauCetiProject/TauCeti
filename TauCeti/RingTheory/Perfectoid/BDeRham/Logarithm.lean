@@ -52,27 +52,35 @@ local notation "μ" => Perfectoid.mu p ε
 
 omit [IsAdicComplete J B] in
 include hε in
-/-- The image of `[ε] - 1` belongs to Fontaine's kernel when `ε` untilts to one. -/
-theorem toBDeRhamPlus_mu_mem_ker : toBDeRhamPlus R p μ ∈ J := by
-  simp only [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
-    PreTilt.fontaineTheta_mu_eq_zero ε hε, map_zero]
+/-- The image of `[ε]` minus one belongs to Fontaine's kernel when `ε` untilts to one. -/
+theorem toBDeRhamPlus_teichmuller_sub_one_mem_ker :
+    toBDeRhamPlus R p (teichmuller p ε) - 1 ∈ J := by
+  simp only [RingHom.mem_ker, map_sub, map_one, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
+    fontaineTheta_teichmuller, hε, sub_self]
 
 /-- The de Rham logarithmic period `t = log[ε]`, in the native `BDeRhamPlus` carrier. -/
 def bDeRhamLogarithm : B :=
-  (J).adicLogOneAdd ⟨toBDeRhamPlus R p μ, toBDeRhamPlus_mu_mem_ker ε hε⟩
+  (J).adicLogOneAdd ⟨toBDeRhamPlus R p (teichmuller p ε) - 1,
+    toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε⟩
+
+/-- The de Rham logarithm is the adic logarithm of the principal unit `[ε]`. -/
+theorem bDeRhamLogarithm_eq_adicLogOneAdd :
+    bDeRhamLogarithm ε hε =
+      (J).adicLogOneAdd ⟨toBDeRhamPlus R p (teichmuller p ε) - 1,
+        toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε⟩ := (rfl)
 
 /-- The de Rham logarithm is evaluation of the formal series `log(1 + X)` at `[ε] - 1`. -/
 theorem bDeRhamLogarithm_def :
     bDeRhamLogarithm ε hε =
-      PowerSeries.adicEval₂Hom (algebraMap ℚ B) J (a := toBDeRhamPlus R p μ)
-        (toBDeRhamPlus_mu_mem_ker ε hε) (PowerSeries.log ℚ) :=
+      PowerSeries.adicEval₂Hom (algebraMap ℚ B) J
+        (toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε) (PowerSeries.log ℚ) :=
   Ideal.adicLogOneAdd_def _ _
 
 omit ε hε in
 /-- The de Rham logarithm of the identity tilt element is zero. -/
 @[simp]
 theorem bDeRhamLogarithm_one : bDeRhamLogarithm (1 : PreTilt R p) (by simp) = 0 := by
-  simp [bDeRhamLogarithm, Perfectoid.mu_eq]
+  simp [bDeRhamLogarithm]
 
 /-- The de Rham logarithm takes products of tilt elements untilting to one to sums. -/
 theorem bDeRhamLogarithm_mul (ε' : PreTilt R p) (hε' : ε'.untilt = 1) :
@@ -82,19 +90,15 @@ theorem bDeRhamLogarithm_mul (ε' : PreTilt R p) (hε' : ε'.untilt = 1) :
   convert (J).adicLogOneAdd_add_add_mul _ _ using 1
   congr 1
   ext
-  simp only [Submodule.coe_add, MulMemClass.coe_mul, Perfectoid.mu_eq, map_sub,
-    map_one, map_mul]
+  simp only [Submodule.coe_add, MulMemClass.coe_mul, map_mul]
   ring
 
 /-- The de Rham logarithm takes natural powers to natural multiples. -/
 theorem bDeRhamLogarithm_pow (n : ℕ) :
     bDeRhamLogarithm (ε ^ n) (by simp [map_pow, hε]) =
       n • bDeRhamLogarithm ε hε := by
-  unfold bDeRhamLogarithm
-  simpa only [Perfectoid.mu_eq, map_sub, map_one, map_pow] using
-    (J).adicLogOneAdd_pow (u := toBDeRhamPlus R p (teichmuller p ε))
-      (by simpa only [Perfectoid.mu_eq, map_sub, map_one] using
-        toBDeRhamPlus_mu_mem_ker ε hε) n
+  simp only [bDeRhamLogarithm_eq_adicLogOneAdd, map_pow]
+  exact (J).adicLogOneAdd_pow (toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε) n
 
 omit ε hε in
 /-- The de Rham logarithm takes integer powers of tilt units to integer multiples. -/
@@ -106,20 +110,19 @@ theorem bDeRhamLogarithm_zpow (ε : (PreTilt R p)ˣ) (hε : (ε : PreTilt R p).u
       change ((Units.map untilt (ε ^ n) : Rˣ) : R) = 1
       rw [map_zpow, h, one_zpow, Units.val_one]) =
         n • bDeRhamLogarithm (ε : PreTilt R p) hε := by
-  let u : Bˣ := Units.map ((toBDeRhamPlus R p).toMonoidHom.comp (teichmuller p)) ε
+  let u : Bˣ := Units.map (toBDeRhamPlus R p) (Units.map (teichmuller p) ε)
   have hu : (u : B) - 1 ∈ J := by
-    simpa only [u, RingHom.toMonoidHom_eq_coe, Units.map_comp, MonoidHom.coe_comp,
-      Function.comp_apply, Units.coe_map, MonoidHom.coe_ofClass, Perfectoid.mu_eq,
-      map_sub, map_one] using toBDeRhamPlus_mu_mem_ker (ε : PreTilt R p) hε
-  unfold bDeRhamLogarithm
-  simpa only [u, Perfectoid.mu_eq, map_sub, map_one, RingHom.toMonoidHom_eq_coe,
-    Units.map_comp, MonoidHom.coe_comp, Function.comp_apply, ← map_zpow,
-    Units.coe_map, MonoidHom.coe_ofClass] using (J).adicLogOneAdd_zpow u hu n
+    simpa only [u, Units.coe_map, MonoidHom.coe_ofClass] using
+      toBDeRhamPlus_teichmuller_sub_one_mem_ker (ε : PreTilt R p) hε
+  rw [bDeRhamLogarithm_eq_adicLogOneAdd, bDeRhamLogarithm_eq_adicLogOneAdd]
+  simpa only [u, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass] using
+    (J).adicLogOneAdd_zpow u hu n
 
 /-- The de Rham logarithm differs from the image of `[ε] - 1` by a unit factor. -/
 theorem associated_bDeRhamLogarithm_mu :
-    Associated (bDeRhamLogarithm ε hε) (toBDeRhamPlus R p μ) :=
-  (J).associated_adicLogOneAdd _
+    Associated (bDeRhamLogarithm ε hε) (toBDeRhamPlus R p μ) := by
+  simpa only [bDeRhamLogarithm_eq_adicLogOneAdd, Perfectoid.mu_eq, map_sub, map_one]
+    using (J).associated_adicLogOneAdd ⟨_, toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε⟩
 
 /-- The de Rham logarithm lies in Fontaine's kernel. -/
 @[simp]
@@ -129,8 +132,9 @@ theorem fontaineThetaBDeRhamPlus_bDeRhamLogarithm_eq_zero :
 
 /-- To first order in the Fontaine kernel, the logarithmic period is `[ε] - 1`. -/
 theorem bDeRhamLogarithm_sub_mu_mem_sq :
-    bDeRhamLogarithm ε hε - toBDeRhamPlus R p μ ∈ J ^ 2 :=
-  (J).adicLogOneAdd_sub_mem_sq _
+    bDeRhamLogarithm ε hε - toBDeRhamPlus R p μ ∈ J ^ 2 := by
+  simpa only [bDeRhamLogarithm_eq_adicLogOneAdd, Perfectoid.mu_eq, map_sub, map_one]
+    using (J).adicLogOneAdd_sub_mem_sq ⟨_, toBDeRhamPlus_teichmuller_sub_one_mem_ker ε hε⟩
 
 end General
 
