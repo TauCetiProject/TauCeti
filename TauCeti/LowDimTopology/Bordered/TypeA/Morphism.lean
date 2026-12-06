@@ -186,7 +186,7 @@ private theorem matrix_act_coeff_eq_zero
   have h := hK n hn
   simp only [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def]
     at h ⊢
-  exact (ungradedMatrixAct_fromBlocks_eq_zero _ h).1
+  exact (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ h).1
 
 /-- The operations of the matrix module of `X'` along `δ'` vanish from arity `K` on when those of
 the matrix module of `X ⊕ X'` along `fromBlocks δ G 0 δ'` do: they are its components on `X'`, on
@@ -198,7 +198,7 @@ private theorem matrix_act_coeff_eq_zero'
   have h := hK n hn
   simp only [UngradedAInfinityRightModule.matrix_act, UngradedAInfinityRightModule.matrixAct_def]
     at h ⊢
-  exact (ungradedMatrixAct_fromBlocks_eq_zero _ h).2
+  exact (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ h).2
 
 /-- The `X`-components of the box tensor differential of `fromBlocks δ G 0 δ'` are the box tensor
 differential of `N` on the `X`-components, when the operations of the matrix module of `X ⊕ X'`

@@ -265,6 +265,7 @@ variable (β) in
 /-- **Forgetting the left action.** With no left input, the twisted operation `m^β_1` is the
 twisted differential of the underlying right module, `∑ₙ m_{0,1,n}(m, β, …, β)`. No finiteness is
 needed: the two sides are the same sum, finite or not. -/
+@[simp]
 theorem twistedLeftAct_zero (b : Fin 0 → B) :
     Mm.twistedLeftAct β 0 b = Mm.toRightModule.twistedDifferential β := by
   set e := MultilinearMap.constLinearEquivOfIsEmpty R (RingHom.id R) (fun _ : Fin 0 => B)

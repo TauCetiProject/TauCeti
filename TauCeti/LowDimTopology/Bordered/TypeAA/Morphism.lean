@@ -35,7 +35,7 @@ block upper-triangular coefficient matrix `fromBlocks δ F 0 δ'`. A path of `C`
 
 (`TauCeti.TypeDStructure.typeAABoxAct_cone_sumElim`). Since `M ⊠ C` is an `A∞` module, its
 off-diagonal components form a morphism of `A∞` modules
-(`TauCeti.UngradedAInfinityRightModuleHom.ofCone`). With no left input, `f₁` is the chain map
+(`TauCeti.UngradedAInfinityRightModuleHom.ofCone`). With no left input, `f₁` is the map
 `TauCeti.TypeDStructure.typeABoxMap` induced by `F` on the box tensor products of the underlying
 right module of `M` (`TauCeti.TypeDStructure.typeAABoxMapAct_zero`).
 
@@ -153,8 +153,9 @@ private theorem matrix_act_coeff_eq_zero {K i : ℕ}
       ∀ n, K ≤ n → ∀ b : Fin i → B, ((Mm.matrix X').act i n b fun _ => N'.coeff) = 0 := by
   simp only [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply_eq]
     at hK ⊢
-  exact ⟨fun n hn b => (ungradedMatrixAct_fromBlocks_eq_zero _ (hK n hn b)).1,
-    fun n hn b => (ungradedMatrixAct_fromBlocks_eq_zero _ (hK n hn b)).2⟩
+  exact ⟨fun n hn b =>
+    (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ (hK n hn b)).1,
+    fun n hn b => (ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero _ (hK n hn b)).2⟩
 
 /-- **The box tensor product with a mapping cone is block triangular.** Under either boundedness
 hypothesis on the mapping cone `C` of a homomorphism `F` from `N` to `N'`, the operation
@@ -226,7 +227,9 @@ noncomputable def typeAABoxHom :
         ext <;> simp
       rw [typeAABoxModule_act, typeAABoxModule_act, typeAABoxModule_act,
         typeAABoxAct_cone_sumElim hC, he, he]
-      simp [add_comm])
+      simp only [MultilinearMap.domDomCongr_apply, MultilinearMap.compLinearMap_apply,
+        Fin.revPerm_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv_symm]
+      exact Prod.ext rfl (add_comm _ _))
 
 /-- The component `f_{n+1}(·, c₁, …, cₙ)` of `id_M ⊠ F` over `Bᵐᵒᵖ` is the component
 `f_{n+1}(unop cₙ, …, unop c₁, ·)` with left inputs in `B`. -/
@@ -239,7 +242,8 @@ theorem typeAABoxHom_map (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :
     Fin.revPerm_apply, LinearEquiv.coe_toLinearMap, coe_opLinearEquiv_symm]
 
 /-- The component `f₁` of `id_M ⊠ F` is the map induced by `F` on the type `A` box tensor products
-of the underlying right module of `M`; it is a chain map for the box tensor differentials
+of the underlying right module of `M`. Over a ring of characteristic two, it is therefore a chain
+map for the box tensor differentials
 (`TauCeti.UngradedAInfinityRightModuleHom.map_zero_comp_act_zero`). -/
 theorem typeAABoxHom_map_zero (c : Fin 0 → Bᵐᵒᵖ) :
     (typeAABoxHom N N' Mm F hF hF' h h' hC).map 0 c = typeABoxMap N N' Mm.toRightModule F := by
@@ -258,26 +262,22 @@ theorem isStrictlyUnital_typeAABoxHom {T : Type*} {ιB : T → B} (hMm : Mm.IsSt
   refine LinearMap.ext fun φ => funext fun z => ?_
   rw [typeAABoxHom_map, typeAABoxMapAct_apply, LinearMap.zero_apply, Pi.zero_apply]
   rcases le_or_gt 2 n with hn | -
-  · rw [(hMm.matrix (X ⊕ X')).twistedLeftAct_eq_zero _ hn (l := Fin.rev l) hb]
-    rfl
+  · rw [(hMm.matrix (X ⊕ X')).twistedLeftAct_eq_zero _ hn (l := Fin.rev l) hb,
+      LinearMap.zero_apply, Pi.zero_apply]
   -- With one left input, every operation `m_{1,1,k}` with `k ≥ 1` vanishes on the unit, and
   -- `m_{1,1,0}` sees only the component of `Sum.elim φ 0` at `inr z`, which is `0`.
-  rw [UngradedAInfinityBimodule.twistedLeftAct_def]
-  by_cases hfin : (Function.support fun k => ungradedBimoduleLeftFamily (Mm.matrix (X ⊕ X')).act k
-      (fun _ => Matrix.fromBlocks N.coeff F 0 N'.coeff) n).Finite
-  · rw [finsum_eq_sum _ hfin, _root_.sum_apply, LinearMap.sum_apply, Finset.sum_apply]
-    refine sum_eq_zero fun k _ => ?_
-    rw [ungradedBimoduleLeftFamily_apply, UngradedAInfinityBimodule.matrix_act,
-      UngradedAInfinityBimodule.matrixAct_apply]
-    refine sum_eq_zero fun x _ => ?_
-    split_ifs with hx
-    · rcases Nat.eq_zero_or_pos k with rfl | hk
-      · rw [Fin.last_zero] at hx
-        rw [hx, Sum.elim_inr, Pi.zero_apply, map_zero]
-      · have := l.isLt
-        rw [hMm.act_eq_zero_of_left (by omega) _ hb, LinearMap.zero_apply]
-    · rfl
-  · rw [finsum_of_infinite_support hfin, _root_.zero_apply, LinearMap.zero_apply, Pi.zero_apply]
+  obtain ⟨K, hK⟩ := exists_matrix_act_fromBlocks_eq_zero hC n
+  rw [UngradedAInfinityBimodule.twistedLeftAct_apply_eq_sum _ _ hK, Finset.sum_apply]
+  refine sum_eq_zero fun k _ => ?_
+  rw [UngradedAInfinityBimodule.matrix_act, UngradedAInfinityBimodule.matrixAct_apply]
+  refine sum_eq_zero fun x _ => ?_
+  split_ifs with hx
+  · rcases Nat.eq_zero_or_pos k with rfl | hk
+    · rw [Fin.last_zero] at hx
+      rw [hx, Sum.elim_inr, Pi.zero_apply, map_zero]
+    · have := l.isLt
+      rw [hMm.act_eq_zero_of_left (by omega) _ hb, LinearMap.zero_apply]
+  · rfl
 
 end TypeDStructure
 

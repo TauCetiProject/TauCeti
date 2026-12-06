@@ -83,8 +83,9 @@ Two constructions are developed, together with strict units.
   `TauCeti.UngradedAInfinityRightModule.matrixAct_sumElim_zero_apply_inr`). These restrictions hold
   for the path sums `TauCeti.ungradedMatrixAct` of any multilinear family
   (`TauCeti.ungradedMatrixAct_apply_of_injective`, `TauCeti.ungradedMatrixAct_apply_inl`,
-  `TauCeti.ungradedMatrixAct_fromBlocks_eq_zero`), such as the operations of an `A∞` bimodule with
-  fixed left inputs. A path from `X` to `Y` crosses the off-diagonal block exactly once
+  `TauCeti.ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero`), such as the operations
+  of an `A∞` bimodule with fixed left inputs. A path from `X` to `Y` crosses the off-diagonal
+  block exactly once
   (`TauCeti.UngradedAInfinityRightModule.sum_matrixAct_update_fromBlocks_apply_inr`). On a product
   `Y × X`, a path is a path in `X` together with one in `Y`, so the matrix module of `Y × X` is
   the matrix module over `X` of the matrix module of `Y`
@@ -628,7 +629,7 @@ theorem ungradedMatrixAct_sumElim_zero_apply_inr {n : ℕ}
 upper-triangular matrix `fromBlocks δ G 0 δ'` on `X ⊕ Y` vanishes, so do its path sums along `δ`
 over `X` and along `δ'` over `Y`: they are its components at `X` on row vectors supported on `X`,
 and at `Y` on row vectors supported on `Y`. -/
-theorem ungradedMatrixAct_fromBlocks_eq_zero {n : ℕ}
+theorem ungradedMatrixAct_eq_zero_and_eq_zero_of_fromBlocks_eq_zero {n : ℕ}
     (f : MultilinearMap (RingHom.id R) (fun _ : Fin n => A) (M →ₗ[R] M)) {δ : Matrix X X A}
     {δ' : Matrix Y Y A} {G : Matrix X Y A}
     (h : ungradedMatrixAct (X ⊕ Y) n f (fun _ => Matrix.fromBlocks δ G 0 δ') = 0) :
