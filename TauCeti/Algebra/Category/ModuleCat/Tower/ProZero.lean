@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler
+public import TauCeti.Algebra.Category.ModuleCat.Tower.MittagLeffler.Basic
 public import TauCeti.CategoryTheory.Functor.ProZero
 import Mathlib.RingTheory.Multiplicity
 

@@ -15,6 +15,8 @@ import TauCeti.Geometry.Manifold.ExtChartAt.SelfModel
 import Mathlib.MeasureTheory.Function.Jacobian
 import TauCeti.MeasureTheory.Integral.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Equiv
+import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.MeasureTheory.Integral.ComapSubtype
 
 /-!
 # Measures with a smooth positive density on a manifold
@@ -33,6 +35,14 @@ The measure `volume` on `E` itself is one when it is an additive Haar measure, s
 measure (`TauCeti.hasSmoothPositiveDensity_volume`): in a chart `e` of the maximal atlas of `E`,
 its density is the absolute Jacobian determinant `|det D(e⁻¹)(y)|`, by the change of variables
 formula.
+
+The restriction `μ.comap Subtype.val` of such a measure to an open subset `U ⊆ M` again has a
+smooth positive density (`TauCeti.HasSmoothPositiveDensity.comap_subtypeVal`): a chart of the
+maximal atlas of `U` extends to one of `M` with the same target, and a continuous compactly
+supported function on `U` extends by zero to one on `M`, so `μ.comap Subtype.val` has, in each
+chart of `U`, the density of `μ` in the extended chart. Formal adjoints and transposes taken with
+respect to `μ` therefore restrict to open subsets, such as chart domains, within the same class of
+measures.
 
 Conversely, a measure that has a smooth positive density and is finite on compact sets reads in
 every chart of the maximal atlas as the measure `ρ(y) dy` on the chart target:
@@ -68,6 +78,8 @@ instance with the Riemannian volume of an auxiliary metric.
 * `TauCeti.hasSmoothPositiveDensity_volume`: the measure `volume` on a finite-dimensional real
   normed space, when it is an additive Haar measure, has a smooth positive density for the maximal
   atlas.
+* `TauCeti.HasSmoothPositiveDensity.comap_subtypeVal`: the restriction of a measure with a smooth
+  positive density to an open subset has a smooth positive density.
 * `TauCeti.map_restrict_source_eq_withDensity_of_forall_integral_eq`: a measure finite on compact
   sets whose integrals of continuous functions with compact support in a chart source are
   `∫_{e.target} ρ(y) f(e⁻¹ y) dy` reads in the chart as `ρ(y) dy`.
@@ -161,6 +173,35 @@ theorem hasSmoothPositiveDensity_volume [FiniteDimensional ℝ E] [BorelSpace E]
       fun x hx ↦ image_eq_zero_of_notMem_tsupport fun h ↦ hx (hfs h),
     ← e.symm_target, integral_target_eq_integral_abs_det_fderiv_smul volume hd]
   simp [Complex.real_smul]
+
+/-- **Smooth positive densities restrict to open subsets.** If `μ` has a smooth positive density
+on `M`, then so has its restriction `μ.comap Subtype.val` to an open subset `U`, for the charts of
+the maximal atlas of `U`: in a chart `e` of `U`, it has the density of `μ` in the chart of `M`
+extending `e`. -/
+theorem HasSmoothPositiveDensity.comap_subtypeVal [IsManifold 𝓘(ℝ, E) ∞ M] [T2Space M]
+    [OpensMeasurableSpace M] {μ : Measure M} (hμ : HasSmoothPositiveDensity E μ)
+    (U : TopologicalSpace.Opens M) :
+    HasSmoothPositiveDensity E (μ.comap (Subtype.val : U → M)) := by
+  intro e he
+  obtain ⟨ρ, hρ, hρpos, hint⟩ := hμ _ (e.lift_openEmbedding_mem_maximalAtlas he)
+  refine ⟨ρ, hρ, hρpos, fun f hf hfc hfs ↦ ?_⟩
+  -- Extend `f` by zero to `M`; its support lies in the source of the extended chart.
+  set g : M → ℂ := Subtype.val.extend f 0
+  have hgs : tsupport g ⊆ (e.lift_openEmbedding U.isOpenEmbedding').source := by
+    rw [hfc.tsupport_extend_zero continuous_subtypeVal Subtype.val_injective]
+    exact image_mono hfs
+  have hg0 : ∀ x ∉ (U : Set M), g x = 0 := fun x hx ↦
+    Function.extend_apply' _ _ _ fun ⟨y, hy⟩ ↦ hx (hy ▸ y.property)
+  calc ∫ x, f x ∂μ.comap Subtype.val = ∫ x : U, g x ∂μ.comap Subtype.val := by
+        simp only [g, Subtype.val_injective.extend_apply]
+    _ = ∫ x, g x ∂μ := (integral_eq_subtype_comap_of_ae_eq_zero U.isOpen.measurableSet
+        (ae_restrict_of_forall_mem U.isOpen.measurableSet.compl hg0)).symm
+    _ = ∫ y in e.target, (ρ y : ℂ) * g ((e.lift_openEmbedding U.isOpenEmbedding').symm y) :=
+        hint g (hfc.continuous_extend_zero U.isOpen hf) (hfc.extend_zero continuous_subtypeVal)
+          hgs
+    _ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y) := by
+        simp only [g, OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_apply,
+          Subtype.val_injective.extend_apply]
 
 /-! ### Densities read in a chart -/
 

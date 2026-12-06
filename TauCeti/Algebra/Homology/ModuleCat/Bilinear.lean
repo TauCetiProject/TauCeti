@@ -25,7 +25,21 @@ computed on classes of cocycles by the product of representatives
 (`TauCeti.CochainComplex.moduleCatHomologyMap₂_homologyπ`). Associativity, units and graded
 commutativity of products of cochains pass to the products on cohomology, and cochain maps which
 intertwine two such products intertwine the products on cohomology
-(`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`).
+(`TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`). Associativity up to coboundaries
+on cocycles, as provided by an associativity homotopy, is enough for associativity on cohomology
+(`TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`).
+
+Connecting maps of short exact sequences are derivations of compatible products
+(`TauCeti.CochainComplex.δ_moduleCatHomologyMap₂`). If a product of the middle terms of three
+short exact sequences `0 ⟶ S.X₁ ⟶ S.X₂ ⟶ S.X₃ ⟶ 0` induces a product of the quotients, and its
+products with elements of the kernels lie in the kernel, then
+
+`δ (x y) = (δ x) y + (-1)ᵖ x (δ y)`  for `x` of degree `p`.
+
+Two cases of this are the Leibniz rule for the Bockstein homomorphism of a sequence of
+coefficients, and the Leibniz rule for the differential `d₁` of the spectral sequence of a
+multiplicatively filtered complex `K`, which is the connecting map of the sequence
+`0 ⟶ F^(s+1) K / F^(s+2) K ⟶ F^s K / F^(s+2) K ⟶ F^s K / F^(s+1) K ⟶ 0`.
 
 ## Main definitions
 
@@ -45,10 +59,22 @@ intertwine two such products intertwine the products on cohomology
   unit for the product of cochains is a unit for the product on cohomology.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc`: associativity of products of cochains gives
   associativity of the products on cohomology.
+* `TauCeti.CochainComplex.moduleCatHomologyMap₂_assoc_of_sub_mem_range`: so does associativity up
+  to coboundaries on cocycles.
 * `TauCeti.CochainComplex.moduleCatHomologyMap₂_comm`: two products of cochains related by
   `μ' b a = c • μ a b` induce products on cohomology related in the same way.
 * `TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂`: naturality under cochain maps
   intertwining the products.
+* `TauCeti.CochainComplex.δ_moduleCatHomologyMap₂`: the connecting map of a short exact sequence
+  is a derivation of compatible products.
+
+## References
+
+* A. Hatcher, [*Algebraic Topology*](https://pi.math.cornell.edu/~hatcher/AT/AT.pdf),
+  Section 3.2, Lemma 3.6 (the coboundary of a cup product).
+* A. Hatcher, *Spectral Sequences in Algebraic Topology*, Chapter 1, the multiplicative structure
+  of the cohomological Serre spectral sequence after Theorem 1.14, whose differentials are
+  derivations.
 -/
 
 public section
@@ -292,6 +318,33 @@ variable {K₃ K₁₂ K₂₃ : CochainComplex (ModuleCat.{v} R) ℕ}
         (-1 : ℤ) ^ p • μ₁₂₃' p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
           ((K₂₃.d q (q + 1)).hom b))
 
+/-- **Associativity on cohomology, up to coboundaries.** Products of cochains
+`μ₁₂ : K₁ × K₂ → K₁₂`, `μ₂₃ : K₂ × K₃ → K₂₃`, `μ₁₂₃ : K₁₂ × K₃ → K₀` and
+`μ₁₂₃' : K₁ × K₂₃ → K₀` such that, for all cocycles `a`, `b` and `c`, the difference
+`μ₁₂₃ (μ₁₂ a b) c - μ₁₂₃' a (μ₂₃ b c)` is a coboundary `d x`, induce products on cohomology with
+`μ₁₂₃ (μ₁₂ α β) γ = μ₁₂₃' α (μ₂₃ β γ)`. This is the case when the two bracketings are related by
+a cochain homotopy `H` of degree `-1`, with
+`μ₁₂₃ (μ₁₂ a b) c - μ₁₂₃' a (μ₂₃ b c) = d H(a, b, c) ± H(d a, b, c) ± H(a, d b, c) ± H(a, b, d c)`.
+The coboundary may be taken from any degree `k`; the differential `d k n` vanishes unless
+`k + 1 = n`. -/
+theorem moduleCatHomologyMap₂_assoc_of_sub_mem_range {p q r m l n : ℕ} (k : ℕ) (h₁ : p + q = m)
+    (h₂ : m + r = n) (h₃ : q + r = l) (h₄ : p + l = n)
+    (hassoc : ∀ (a : K₁.X p) (b : K₂.X q) (c : K₃.X r), (K₁.d p (p + 1)).hom a = 0 →
+      (K₂.d q (q + 1)).hom b = 0 → (K₃.d r (r + 1)).hom c = 0 →
+      μ₁₂₃ m r n h₂ (μ₁₂ p q m h₁ a b) c - μ₁₂₃' p l n h₄ a (μ₂₃ q r l h₃ b c) ∈
+        LinearMap.range (K₀.d k n).hom)
+    (α : K₁.homology p) (β : K₂.homology q) (γ : K₃.homology r) :
+    moduleCatHomologyMap₂ μ₁₂₃ hμ₁₂₃ m r n h₂ (moduleCatHomologyMap₂ μ₁₂ hμ₁₂ p q m h₁ α β) γ =
+      moduleCatHomologyMap₂ μ₁₂₃' hμ₁₂₃' p l n h₄ α
+        (moduleCatHomologyMap₂ μ₂₃ hμ₂₃ q r l h₃ β γ) := by
+  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
+  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
+  obtain ⟨c, rfl⟩ := K₃.moduleCat_homologyπ_surjective r γ
+  obtain ⟨x, hx⟩ := hassoc ((K₁.iCycles p).hom a) ((K₂.iCycles q).hom b) ((K₃.iCycles r).hom c)
+    (by simp) (by simp) (by simp)
+  simp only [moduleCatHomologyMap₂_homologyπ]
+  exact K₀.moduleCat_homologyπ_eq_of_iCycles_sub_eq_d x (by simp [hx])
+
 /-- **Associativity on cohomology.** Products of cochains `μ₁₂ : K₁ × K₂ → K₁₂`,
 `μ₂₃ : K₂ × K₃ → K₂₃`, `μ₁₂₃ : K₁₂ × K₃ → K₀` and `μ₁₂₃' : K₁ × K₂₃ → K₀` with
 `μ₁₂₃ (μ₁₂ a b) c = μ₁₂₃' a (μ₂₃ b c)` induce products on cohomology satisfying the same
@@ -303,14 +356,9 @@ theorem moduleCatHomologyMap₂_assoc {p q r m l n : ℕ} (h₁ : p + q = m) (h�
     (α : K₁.homology p) (β : K₂.homology q) (γ : K₃.homology r) :
     moduleCatHomologyMap₂ μ₁₂₃ hμ₁₂₃ m r n h₂ (moduleCatHomologyMap₂ μ₁₂ hμ₁₂ p q m h₁ α β) γ =
       moduleCatHomologyMap₂ μ₁₂₃' hμ₁₂₃' p l n h₄ α
-        (moduleCatHomologyMap₂ μ₂₃ hμ₂₃ q r l h₃ β γ) := by
-  obtain ⟨a, rfl⟩ := K₁.moduleCat_homologyπ_surjective p α
-  obtain ⟨b, rfl⟩ := K₂.moduleCat_homologyπ_surjective q β
-  obtain ⟨c, rfl⟩ := K₃.moduleCat_homologyπ_surjective r γ
-  simp only [moduleCatHomologyMap₂_homologyπ]
-  congr 1
-  apply K₀.moduleCat_iCycles_injective
-  simp [hassoc]
+        (moduleCatHomologyMap₂ μ₂₃ hμ₂₃ q r l h₃ β γ) :=
+  moduleCatHomologyMap₂_assoc_of_sub_mem_range μ₁₂ hμ₁₂ μ₂₃ hμ₂₃ μ₁₂₃ hμ₁₂₃ μ₁₂₃' hμ₁₂₃' n h₁ h₂
+    h₃ h₄ (fun a b c _ _ _ ↦ by simp [hassoc]) α β γ
 
 end Assoc
 
@@ -372,5 +420,80 @@ theorem homologyMap_moduleCatHomologyMap₂
   simp [hf]
 
 end Naturality
+
+section Connecting
+
+variable {S₁ S₂ S₀ : ShortComplex (CochainComplex (ModuleCat.{v} R) ℕ)}
+  (hS₁ : S₁.ShortExact) (hS₂ : S₂.ShortExact) (hS₀ : S₀.ShortExact)
+  (μ₂₂ : ∀ p q n : ℕ, p + q = n → S₁.X₂.X p →ₗ[R] S₂.X₂.X q →ₗ[R] S₀.X₂.X n)
+  (hμ₂₂ : ∀ (p q n : ℕ) (h : p + q = n) (a : S₁.X₂.X p) (b : S₂.X₂.X q),
+    (S₀.X₂.d n (n + 1)).hom (μ₂₂ p q n h a b) =
+      μ₂₂ (p + 1) q (n + 1) ((Nat.succ_add p q).trans (congrArg Nat.succ h))
+          ((S₁.X₂.d p (p + 1)).hom a) b +
+        (-1 : ℤ) ^ p • μ₂₂ p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
+          ((S₂.X₂.d q (q + 1)).hom b))
+  (μ₃₃ : ∀ p q n : ℕ, p + q = n → S₁.X₃.X p →ₗ[R] S₂.X₃.X q →ₗ[R] S₀.X₃.X n)
+  (hμ₃₃ : ∀ (p q n : ℕ) (h : p + q = n) (a : S₁.X₃.X p) (b : S₂.X₃.X q),
+    (S₀.X₃.d n (n + 1)).hom (μ₃₃ p q n h a b) =
+      μ₃₃ (p + 1) q (n + 1) ((Nat.succ_add p q).trans (congrArg Nat.succ h))
+          ((S₁.X₃.d p (p + 1)).hom a) b +
+        (-1 : ℤ) ^ p • μ₃₃ p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
+          ((S₂.X₃.d q (q + 1)).hom b))
+  (μ₁₃ : ∀ p q n : ℕ, p + q = n → S₁.X₁.X p →ₗ[R] S₂.X₃.X q →ₗ[R] S₀.X₁.X n)
+  (hμ₁₃ : ∀ (p q n : ℕ) (h : p + q = n) (a : S₁.X₁.X p) (b : S₂.X₃.X q),
+    (S₀.X₁.d n (n + 1)).hom (μ₁₃ p q n h a b) =
+      μ₁₃ (p + 1) q (n + 1) ((Nat.succ_add p q).trans (congrArg Nat.succ h))
+          ((S₁.X₁.d p (p + 1)).hom a) b +
+        (-1 : ℤ) ^ p • μ₁₃ p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
+          ((S₂.X₃.d q (q + 1)).hom b))
+  (μ₃₁ : ∀ p q n : ℕ, p + q = n → S₁.X₃.X p →ₗ[R] S₂.X₁.X q →ₗ[R] S₀.X₁.X n)
+  (hμ₃₁ : ∀ (p q n : ℕ) (h : p + q = n) (a : S₁.X₃.X p) (b : S₂.X₁.X q),
+    (S₀.X₁.d n (n + 1)).hom (μ₃₁ p q n h a b) =
+      μ₃₁ (p + 1) q (n + 1) ((Nat.succ_add p q).trans (congrArg Nat.succ h))
+          ((S₁.X₃.d p (p + 1)).hom a) b +
+        (-1 : ℤ) ^ p • μ₃₁ p (q + 1) (n + 1) ((Nat.add_succ p q).trans (congrArg Nat.succ h)) a
+          ((S₂.X₁.d q (q + 1)).hom b))
+
+include hμ₂₂ in
+/-- **The connecting map is a derivation.** Let `0 ⟶ S₁.X₁ ⟶ S₁.X₂ ⟶ S₁.X₃ ⟶ 0`,
+`0 ⟶ S₂.X₁ ⟶ S₂.X₂ ⟶ S₂.X₃ ⟶ 0` and `0 ⟶ S₀.X₁ ⟶ S₀.X₂ ⟶ S₀.X₃ ⟶ 0` be short exact sequences of
+cochain complexes of modules, with connecting maps `δ`. Let `μ₂₂ : S₁.X₂ × S₂.X₂ → S₀.X₂` be a
+product of cochains obeying the Leibniz rule which is compatible with three further such
+products: it induces `μ₃₃ : S₁.X₃ × S₂.X₃ → S₀.X₃` on the quotients, and its products with an
+element of a kernel lie in the kernel `S₀.X₁`, through `μ₁₃ : S₁.X₁ × S₂.X₃ → S₀.X₁` on the left and
+`μ₃₁ : S₁.X₃ × S₂.X₁ → S₀.X₁` on the right. Then for `x ∈ Hᵖ(S₁.X₃)` and `y ∈ H^q(S₂.X₃)`,
+
+`δ (x y) = (δ x) y + (-1)ᵖ x (δ y)`   in `H^(p + q + 1)(S₀.X₁)`,
+
+the three products on cohomology being induced by `μ₃₃`, `μ₁₃` and `μ₃₁`. -/
+theorem δ_moduleCatHomologyMap₂
+    (hg : ∀ (p q n : ℕ) (h : p + q = n) (a : S₁.X₂.X p) (b : S₂.X₂.X q),
+      (S₀.g.f n).hom (μ₂₂ p q n h a b) = μ₃₃ p q n h ((S₁.g.f p).hom a) ((S₂.g.f q).hom b))
+    (hf₁ : ∀ (p q n : ℕ) (h : p + q = n) (a : S₁.X₁.X p) (b : S₂.X₂.X q),
+      μ₂₂ p q n h ((S₁.f.f p).hom a) b = (S₀.f.f n).hom (μ₁₃ p q n h a ((S₂.g.f q).hom b)))
+    (hf₂ : ∀ (p q n : ℕ) (h : p + q = n) (a : S₁.X₂.X p) (b : S₂.X₁.X q),
+      μ₂₂ p q n h a ((S₂.f.f q).hom b) = (S₀.f.f n).hom (μ₃₁ p q n h ((S₁.g.f p).hom a) b))
+    (p q n : ℕ) (h : p + q = n) (x : S₁.X₃.homology p) (y : S₂.X₃.homology q) :
+    (hS₀.δ n (n + 1) rfl).hom (moduleCatHomologyMap₂ μ₃₃ hμ₃₃ p q n h x y) =
+      moduleCatHomologyMap₂ μ₁₃ hμ₁₃ (p + 1) q (n + 1) (by omega)
+          ((hS₁.δ p (p + 1) rfl).hom x) y +
+        (-1 : ℤ) ^ p • moduleCatHomologyMap₂ μ₃₁ hμ₃₁ p (q + 1) (n + 1) (by omega) x
+          ((hS₂.δ q (q + 1) rfl).hom y) := by
+  -- Represent `δ x` by a cocycle `α` and lift `x` to a cochain `b₁` whose coboundary is `α` on the
+  -- nose; likewise `δ y`, `β` and `b₂`.
+  obtain ⟨α, hα⟩ := S₁.X₁.moduleCat_homologyπ_surjective (p + 1) ((hS₁.δ p (p + 1) rfl).hom x)
+  obtain ⟨b₁, z₁, hdb₁, hgb₁, rfl⟩ := hS₁.moduleCat_exists_d_eq_of_δ_eq p (p + 1) rfl x α hα.symm
+  obtain ⟨β, hβ⟩ := S₂.X₁.moduleCat_homologyπ_surjective (q + 1) ((hS₂.δ q (q + 1) rfl).hom y)
+  obtain ⟨b₂, z₂, hdb₂, hgb₂, rfl⟩ := hS₂.moduleCat_exists_d_eq_of_δ_eq q (q + 1) rfl y β hβ.symm
+  rw [← hα, ← hβ, moduleCatHomologyMap₂_homologyπ, moduleCatHomologyMap₂_homologyπ,
+    moduleCatHomologyMap₂_homologyπ, ← map_zsmul, ← map_add]
+  -- The product `b₁ b₂` lifts `z₁ z₂`, and by the Leibniz rule its coboundary is the image of
+  -- `α z₂ + (-1)ᵖ z₁ β`.
+  refine hS₀.moduleCat_δ_homologyπ n (n + 1) rfl _ (μ₂₂ p q n h b₁ b₂) ?_ _ ?_
+  · rw [hg, hgb₁, hgb₂, iCycles_moduleCatCyclesMap₂]
+  · rw [map_add, map_zsmul, iCycles_moduleCatCyclesMap₂, iCycles_moduleCatCyclesMap₂, map_add,
+      map_zsmul, hμ₂₂, hdb₁, hdb₂, hf₁, hf₂, hgb₁, hgb₂]
+
+end Connecting
 
 end TauCeti.CochainComplex

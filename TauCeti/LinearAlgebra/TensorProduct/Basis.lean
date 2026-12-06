@@ -24,6 +24,8 @@ consists of pure tensors.
 
 * `TensorProduct.tensor_eq_of_forall_tensorComponent_eq`: contractions against a projective right
   factor detect equality.
+* `TensorProduct.tensor_eq_of_forall_dualDistrib_eq`: pure duals of two projective factors
+  detect equality of tensors with values in any module.
 * `Submodule.tensor_mem_range_iff_forall_tensorComponent_mem`: contractions against a projective
   right factor detect membership in the tensor product with a submodule of the left factor.
 * `Module.Basis.tensorComponent_coord_sum_tmul`: contracting against a coordinate functional of a
@@ -56,6 +58,11 @@ consists of pure tensors.
   scalar maps when the represented endomorphisms are intertwined by tensor-product base change.
 * `Module.Basis.toMatrix_baseChange_baseChange`: matrices of scalar-extended linear maps
   are obtained by mapping entries.
+* `Module.Basis.baseChange_equivFun_sum_smul`: coordinates in `e.baseChange S` of
+  `∑ i, c i • (1 ⊗ₜ e i)` are `c`.
+* `Module.Basis.baseChange_equivFun_map`: coordinates in `c.baseChange T` of
+  `TensorProduct.map σ f` for `σ : S →ₗ[R] T` and `f : M →ₗ[R] N` are obtained by multiplying the
+  `σ`-twisted `e.baseChange S`-coordinates by `(LinearMap.toMatrix e c f).map (algebraMap R T)`.
 * `TauCeti.piTensorEquiv`: coordinates of `(Fin m → R) ⊗[R] (Fin n → R)` in the reindexed tensor
   product of standard bases, storing the `(i, j)` coefficient at `finProdFinEquiv (i, j)`.
 -/
@@ -63,7 +70,7 @@ consists of pure tensors.
 public section
 
 open TensorProduct
-open scoped TensorProduct
+open scoped TensorProduct Matrix
 
 namespace TensorProduct
 
@@ -97,6 +104,27 @@ theorem tensor_eq_of_forall_tensorComponent_eq [Module.Projective R N] {x y : M 
   have := congrArg (map LinearMap.id (Finsupp.linearCombination R id)) hmap
   simpa only [map_map, LinearMap.id_comp, hs, map_id,
     LinearMap.id_apply] using this
+
+/-- Pure duals of two projective modules jointly detect equality of tensors with values
+in any module. No projectivity is required of the value module. -/
+theorem tensor_eq_of_forall_dualDistrib_eq {P : Type*} [AddCommMonoid P] [Module R P]
+    [Module.Projective R M] [Module.Projective R N]
+    {x y : (M ⊗[R] N) ⊗[R] P}
+    (h : ∀ (α : Module.Dual R M) (β : Module.Dual R N),
+      TensorProduct.lid R P (map (dualDistrib R M N (α ⊗ₜ[R] β)) LinearMap.id x) =
+        TensorProduct.lid R P (map (dualDistrib R M N (α ⊗ₜ[R] β)) LinearMap.id y)) :
+    x = y := by
+  apply (TensorProduct.comm R (M ⊗[R] N) P).injective
+  apply (TensorProduct.assoc R P M N).symm.injective
+  apply tensor_eq_of_forall_tensorComponent_eq
+  intro β
+  apply tensor_eq_of_forall_tensorComponent_eq
+  intro α
+  have hc := fun z ↦ DFunLike.congr_fun
+    (LinearMap.tensorComponent_comp_tensorComponent_assoc_symm_comm (P := P) α β) z
+  simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap] at hc
+  rw [hc, hc]
+  exact h α β
 
 end TensorProduct
 
@@ -305,6 +333,13 @@ theorem eq_baseChange_repr_tmul_of_subsingleton [Subsingleton ι] (b : Basis ι 
   rw [Fintype.sum_subsingleton _ i, baseChange_apply, TensorProduct.smul_tmul', smul_eq_mul,
     mul_one]
 
+/-- In `e.baseChange S`, the coordinate vector of `∑ i, c i • (1 ⊗ₜ e i)` is `c`. -/
+theorem baseChange_equivFun_sum_smul [Fintype ι] (e : Basis ι R M) (c : ι → S) :
+    (e.baseChange S).equivFun (∑ i, c i • ((1 : S) ⊗ₜ[R] e i)) = c := by
+  simp_rw [← Basis.baseChange_apply]
+  ext k
+  rw [Basis.equivFun_apply, Basis.repr_sum_self]
+
 end Repr
 
 section Matrix
@@ -357,6 +392,29 @@ theorem map_toMatrixAlgEquiv_baseChange (b : Basis ι R M) (φ : S →ₐ[R] T)
   rw [h]
   simp only [baseChange_apply, TensorProduct.map_tmul, AlgHom.toLinearMap_apply,
     LinearMap.id_apply, map_one]
+
+/-- In `c.baseChange T`, the tensor map `σ ⊗ f` of an `R`-linear map `σ : S →ₗ[R] T` and an
+`R`-linear map `f : M →ₗ[R] N` multiplies the `σ`-twisted `e.baseChange S`-coordinate vector on the
+left by `(LinearMap.toMatrix e c f).map (algebraMap R T)`. -/
+theorem baseChange_equivFun_map {κ N : Type*} [Finite κ] [AddCommMonoid N] [Module R N]
+    (e : Basis ι R M) (c : Basis κ R N) (σ : S →ₗ[R] T) (f : M →ₗ[R] N) (x : S ⊗[R] M) :
+    (c.baseChange T).equivFun (TensorProduct.map σ f x) =
+      (LinearMap.toMatrix e c f).map (algebraMap R T) *ᵥ
+        fun i ↦ σ ((e.baseChange S).equivFun x i) := by
+  have hcomp : TensorProduct.map σ f x =
+      f.baseChange T (TensorProduct.map σ LinearMap.id x) := by
+    rw [LinearMap.baseChange_eq_lTensor, ← LinearMap.comp_apply, LinearMap.lTensor,
+      ← TensorProduct.map_comp, LinearMap.id_comp, LinearMap.comp_id]
+  have hrepr : ⇑((e.baseChange T).repr (TensorProduct.map σ LinearMap.id x)) =
+      fun i ↦ σ ((e.baseChange S).equivFun x i) := by
+    ext i
+    rw [← map_baseChange_repr e σ, Basis.equivFun_apply]
+  have hmat := LinearMap.toMatrix_mulVec_repr (e.baseChange T) (c.baseChange T)
+    (f.baseChange T) (TensorProduct.map σ LinearMap.id x)
+  rw [toMatrix_baseChange_baseChange, hrepr] at hmat
+  rw [hcomp]
+  ext j
+  rw [Basis.equivFun_apply, ← hmat]
 
 end Matrix
 

@@ -44,6 +44,7 @@ apply to complex manifolds. Two properties tie it to the complex structure:
 * `TauCeti.SmoothAlmostComplexStructure.ofComplexManifold`: the almost complex structure of a
   complex manifold.
 * `TauCeti.SmoothAlmostComplexStructure.ofComplexManifold_apply`,
+  `TauCeti.SmoothAlmostComplexStructure.ofComplexManifold_apply_tangentSpace`,
   `TauCeti.SmoothAlmostComplexStructure.toEndomorphism_ofComplexManifold`: it acts on each tangent
   space as multiplication by `i`.
 * `SmoothAlmostComplexStructure.orientation_eq_orientationAt_of_apply_one_eq_ofComplexManifold`:
@@ -72,6 +73,8 @@ apply to complex manifolds. Two properties tie it to the complex structure:
   complex line `ℝ × ℝ` is pseudoholomorphic.
 * `TauCeti.mfderiv_symm_apply_I_of_mem_maximalAtlas`: for a holomorphic chart of a complex curve,
   the coordinate vector `∂ₜ` is `j ∂ₛ`.
+* `TauCeti.mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas`: the inverse of a
+  holomorphic chart of a complex curve, read on `ℝ × ℝ`, solves `∂ₜu = j ∂ₛu`.
 * `MDifferentiableAt.mfderiv_ofComplexManifold_apply`: the real differential of a holomorphic map
   commutes with the almost complex structures.
 * `TauCeti.mdifferentiableAt_iff_mvfderiv_ofComplexManifold_apply`: a real differentiable complex
@@ -123,6 +126,13 @@ space. -/
 @[simp]
 theorem ofComplexManifold_apply (x : M) (v : E) : ofComplexManifold E M x v = Complex.I • v :=
   ofTangentCoordChangeISMul_apply tangentCoordChange_I_smul x v
+
+/-- `ofComplexManifold_apply` for a vector typed as a tangent vector: the tangent space
+`TangentSpace 𝓘(ℝ, E) x` is `E` only by definition, so `ofComplexManifold_apply` does not rewrite
+there. -/
+theorem ofComplexManifold_apply_tangentSpace (x : M) (v : TangentSpace 𝓘(ℝ, E) x) :
+    ofComplexManifold E M x v = Complex.I • (show E from v) :=
+  ofComplexManifold_apply (E := E) x v
 
 open Module in
 /-- **A Riemann surface is oriented by its complex frames.** For the canonical orientation of a
@@ -418,6 +428,36 @@ theorem mfderiv_symm_apply_I_of_mem_maximalAtlas {X : Type*} [TopologicalSpace X
   have h := (mdifferentiableAt_symm_of_mem_maximalAtlas hφ hz).mfderiv_ofComplexManifold_apply
     (1 : ℂ)
   rwa [ofComplexManifold_apply (M := ℂ), smul_eq_mul, mul_one] at h
+
+/-- **Chart inverses solve the Cauchy–Riemann equation.** For a holomorphic chart `φ` of a complex
+curve `X`, the chart inverse read on the plane `ℝ × ℝ ≅ ℂ`, `u(s, t) = φ⁻¹(s + it)`, satisfies
+`∂ₜu = j ∂ₛu` at every point of the target, where `j` is the almost complex structure of `X`. -/
+theorem mfderiv_symm_comp_apply_stdComplexLineImag_of_mem_maximalAtlas {X : Type*}
+    [TopologicalSpace X] [ChartedSpace ℂ X] [IsManifold 𝓘(ℂ) ∞ X] {φ : OpenPartialHomeomorph X ℂ}
+    (hφ : φ ∈ IsManifold.maximalAtlas 𝓘(ℂ) 1 X) {z : ℝ × ℝ}
+    (hz : Complex.equivRealProdCLM.symm z ∈ φ.target) :
+    mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ φ.symm (Complex.equivRealProdCLM.symm y)) z
+        stdComplexLineImag =
+      ofComplexManifold ℂ X (φ.symm (Complex.equivRealProdCLM.symm z))
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ) (fun y ↦ φ.symm (Complex.equivRealProdCLM.symm y)) z
+          stdComplexLineReal) := by
+  have hd : MDifferentiableAt 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (Complex.equivRealProdCLM.symm z) :=
+    by simpa using (mdifferentiableAt_symm_of_mem_maximalAtlas hφ hz).restrictScalars ℝ
+  have h := (hd.hasMFDerivAt.comp z
+    (Complex.equivRealProdCLM.symm : (ℝ × ℝ) →L[ℝ] ℂ).hasMFDerivAt).mfderiv
+  rw [Function.comp_def] at h
+  -- The derivative of the composite applies the derivative of the chart inverse to the complex
+  -- number `v.1 + i v.2`, which is `1` on `∂ₛ` and `i` on `∂ₜ`.
+  have h₁ (v : ℝ × ℝ) : mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℂ)
+      (fun y ↦ φ.symm (Complex.equivRealProdCLM.symm y)) z v =
+      mfderiv 𝓘(ℝ, ℂ) 𝓘(ℝ, ℂ) φ.symm (Complex.equivRealProdCLM.symm z)
+        (Complex.equivRealProdCLM.symm v) := by
+    -- `ContinuousLinearMap.comp_apply` does not rewrite here, because the composite is typed
+    -- between tangent spaces; the application of a composite unfolds by definition.
+    rw [h]
+    rfl
+  rw [h₁, h₁, equivRealProdCLM_symm_stdComplexLineImag, equivRealProdCLM_symm_stdComplexLineReal]
+  exact mfderiv_symm_apply_I_of_mem_maximalAtlas hφ hz
 
 /-- A real differentiable complex valued function on a complex manifold is holomorphic at a point
 exactly when its real differential there is complex linear: it takes `j v` to `i` times its value

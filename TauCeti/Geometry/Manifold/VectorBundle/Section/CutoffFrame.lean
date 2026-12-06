@@ -104,6 +104,13 @@ coefficients and fibre norms are comparable. Over the compact support of `ρ`, t
 (`Bundle.Trivialization.exists_eLpNorm_cutoffFrameCoeff_le`). Conversely, on a compact manifold
 the `Lᵖ(μ)` norm of the fibre norm of a section is bounded by those of finitely many of its cut-off
 frame coefficients (`TauCeti.exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff`).
+
+Constructions made with one cut-off frame near each point are glued along frame cutoffs. A frame
+cutoff (`TauCeti.FrameCutoff`) packages a point with a smooth cutoff supported in the base set of
+the preferred trivialization of `V` there, and the sets where these cutoffs equal `1` cover `M`
+(`TauCeti.FrameCutoff.exists_mem_interior`). Each frame cutoff has its cut-off frame
+(`TauCeti.FrameCutoff.frame`) and dual frame (`TauCeti.FrameCutoff.dualFrame`), which reproduce
+vectors up to the square of the cutoff (`TauCeti.FrameCutoff.sum_dualFrame_smul_frame`).
 -/
 
 public section
@@ -291,8 +298,7 @@ theorem ofReal_mul_cutoffFrameCoeff_of_eq_one (Ψ : C^n⟮I, M; ℝ⟯) (hΨ : t
 theorem cutoffFrameSection_apply_eq_symmL (g : C^n⟮I, M; ℝ⟯) (hg : tsupport g ⊆ t.baseSet) (v : W)
     {x : M} (hx : x ∈ t.baseSet) :
     t.cutoffFrameSection g hg v x = t.symmL ℂ x ((g x : ℂ) • v) := by
-  rw [cutoffFrameSection_apply, ← t.symmL_apply (R := ℝ) hx, ← map_smul, ← Complex.coe_smul,
-    t.symmL_apply (R := ℝ) hx, t.symmL_apply (R := ℂ) hx]
+  rw [cutoffFrameSection_apply, Complex.coe_smul, t.symmL_apply_smul hx, t.symmL_apply (R := ℂ) hx]
 
 /-- A complex-linear functional `φ` on a fibre takes the value `g(x) φ(tₓ⁻¹ v)` on the real cut-off
 frame section `g t⁻¹ v`, also off the base set of `t`, where both sides vanish. -/
@@ -930,5 +936,92 @@ theorem exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff [T2Space M]
           Real.eNorm_of_nonneg (B i l).coe_nonneg, ENNReal.ofReal_coe_nnreal]
 
 end FiberNorm
+
+section FrameCutoff
+
+variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] {HM : Type*} [TopologicalSpace HM]
+  {I : ModelWithCorners ℝ EM HM} {M : Type*} [TopologicalSpace M] [ChartedSpace HM M]
+  {F : Type*} [NormedAddCommGroup F]
+  {V : M → Type*} [TopologicalSpace (TotalSpace F V)] [∀ x, TopologicalSpace (V x)]
+  [FiberBundle F V]
+
+variable (F V I) in
+/-- A **frame cutoff** of a vector bundle `V`: a smooth cutoff `ψ` supported in the base set of the
+preferred trivialization `t` of `V` at a point. For a basis `(bᵢ)` of the model fibre it gives the
+cut-off frame sections `ψ t⁻¹ bᵢ` (`Bundle.Trivialization.cutoffFrameSection`) and the cut-off
+dual frame `ψ bᵢ* ∘ t` (`Bundle.Trivialization.cutoffDualFrame`) on all of `M`, which reproduce
+the vectors of `V` up to the factor `ψ²`
+(`Bundle.Trivialization.sum_cutoffDualFrame_smul_cutoffFrameSection`). The sets where these
+cutoffs are `1` cover `M` (`TauCeti.FrameCutoff.exists_mem_interior`), so constructions made with
+one frame near each point can be glued. -/
+structure FrameCutoff where
+  /-- The point at whose preferred trivialization the frame is taken. -/
+  base : M
+  /-- The cutoff. -/
+  cutoff : C^∞⟮I, M; ℝ⟯
+  /-- The cutoff is supported in the base set of the trivialization. -/
+  tsupport_subset : tsupport cutoff ⊆ (trivializationAt F V base).baseSet
+
+variable (F V) in
+/-- Every point lies in the interior of the set where the cutoff of some frame cutoff is `1`. -/
+theorem FrameCutoff.exists_mem_interior [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M]
+    (x : M) : ∃ d : FrameCutoff I F V, x ∈ interior {y | d.cutoff y = 1} := by
+  have ht : (trivializationAt F V x).baseSet ∈ 𝓝 x :=
+    (trivializationAt F V x).open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt F V x)
+  obtain ⟨ρ, -, hρ⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := I) x).mem_iff.1 ht
+  let ψ : C^∞⟮I, M; ℝ⟯ := ⟨ρ, ρ.contMDiff⟩
+  have hψ : ⇑ψ = ρ := ContMDiffMap.coeFn_mk _ _
+  refine ⟨⟨x, ψ, hψ ▸ hρ⟩, mem_interior_iff_mem_nhds.2 (ρ.eventuallyEq_one.mono fun y hy ↦ ?_)⟩
+  simpa [hψ] using hy
+
+namespace FrameCutoff
+
+variable [NormedSpace ℝ F] [FiniteDimensional ℝ F] [∀ x, AddCommGroup (V x)]
+  [∀ x, Module ℝ (V x)] [VectorBundle ℝ F V] [ContMDiffVectorBundle ∞ F V I]
+
+/-- The cut-off frame `eᵢ = ψ t⁻¹ bᵢ` of a frame cutoff, for the basis `(bᵢ)` of the model fibre
+given by `Module.finBasis`. -/
+def frame (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) : Cₛ^∞⟮I; F, V⟯ :=
+  (trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
+    (Module.finBasis ℝ F i)
+
+/-- The cut-off frame of a frame cutoff is the cut-off frame section of its trivialization. -/
+theorem frame_def (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) :
+    d.frame i = (trivializationAt F V d.base).cutoffFrameSection d.cutoff d.tsupport_subset
+      (Module.finBasis ℝ F i) :=
+  (rfl)
+
+/-- The cut-off dual frame `εⁱ = ψ bᵢ* ∘ t` of a frame cutoff, for the basis `(bᵢ)` of the model
+fibre given by `Module.finBasis`. -/
+def dualFrame (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) (x : M) :
+    V x →L[ℝ] Trivial M ℝ x :=
+  (trivializationAt F V d.base).cutoffDualFrame d.cutoff
+    (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord i)) x
+
+omit [ContMDiffVectorBundle ∞ F V I] in
+/-- The cut-off dual frame of a frame cutoff is the cut-off dual frame of its trivialization. -/
+theorem dualFrame_def (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) :
+    d.dualFrame i = (trivializationAt F V d.base).cutoffDualFrame d.cutoff
+      (LinearMap.toContinuousLinearMap ((Module.finBasis ℝ F).coord i)) :=
+  (rfl)
+
+/-- The cut-off dual frame of a frame cutoff is a smooth section of the dual bundle. -/
+theorem contMDiff_dualFrame [FiniteDimensional ℝ EM] [IsManifold I ∞ M] [T2Space M]
+    (d : FrameCutoff I F V) (i : Fin (Module.finrank ℝ F)) :
+    ContMDiff I (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun x ↦ TotalSpace.mk' (F →L[ℝ] ℝ) (E := fun x ↦ V x →L[ℝ] Trivial M ℝ x) x
+        (d.dualFrame i x)) :=
+  (trivializationAt F V d.base).contMDiff_cutoffDualFrame d.tsupport_subset _
+
+/-- The cut-off frame and dual frame of a frame cutoff `ψ` reproduce a vector up to the factor
+`ψ²`: `∑ᵢ εⁱ(v) eᵢ = ψ² v`. -/
+theorem sum_dualFrame_smul_frame (d : FrameCutoff I F V) (x : M) (v : V x) :
+    ∑ i, d.dualFrame i x v • d.frame i x = d.cutoff x ^ 2 • v :=
+  (trivializationAt F V d.base).sum_cutoffDualFrame_smul_cutoffFrameSection
+    (Module.finBasis ℝ F) d.tsupport_subset x v
+
+end FrameCutoff
+
+end FrameCutoff
 
 end TauCeti

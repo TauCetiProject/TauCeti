@@ -85,13 +85,8 @@ variable {σ τ : Type*}
 /-- With no variables, `K°⟨⟩† = K°` is noetherian when `K°` is. -/
 private theorem isNoetherianRing_of_isEmpty [IsEmpty σ]
     [IsNoetherianRing (Subring.unitClosedBall K)] :
-    IsNoetherianRing (intWashnitzerAlgebra σ K) := by
-  refine isNoetherianRing_of_surjective _ _
-    (algebraMap (Subring.unitClosedBall K) (intWashnitzerAlgebra σ K)) fun f ↦
-      ⟨⟨constantCoeff (f : MvPowerSeries σ K),
-        Subring.mem_unitClosedBall.2 (norm_constantCoeff_le_one f)⟩, Subtype.ext ?_⟩
-  ext t
-  rw [Subsingleton.elim t 0, coe_algebraMap, coeff_zero_C, coeff_zero_eq_constantCoeff_apply]
+    IsNoetherianRing (intWashnitzerAlgebra σ K) :=
+  isNoetherianRing_of_ringEquiv _ (isEmptyAlgEquiv σ K).symm.toRingEquiv
 
 /-- Renaming the variables along an equivalence preserves noetherianity of `K°⟨X⟩†`. -/
 private theorem isNoetherianRing_of_equiv (e : σ ≃ τ)

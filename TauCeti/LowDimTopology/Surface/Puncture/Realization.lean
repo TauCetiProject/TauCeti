@@ -24,6 +24,8 @@ factorial of the number of punctures.
   permutation of the orientation-preserving mapping classes is onto.
 * `TauCeti.PuncturedSurface.index_pureOrientationPreservingMappingClasses`: the pure
   orientation-preserving mapping classes have index `n!` for `n` punctures.
+* `TauCeti.PuncturedSurface.pureOrientationPreservingMappingClasses_eq_top_iff`: every
+  orientation-preserving class is pure exactly when there is at most one puncture.
 -/
 
 public section
@@ -68,6 +70,14 @@ theorem index_pureOrientationPreservingMappingClasses :
   rw [pureOrientationPreservingMappingClasses_eq_ker, Subgroup.index_ker,
     MonoidHom.range_eq_top_of_surjective _ S.orientationPreservingPuncturePerm_surjective]
   simp [numPunctures_def, Nat.card_perm]
+
+/-- **Every orientation-preserving mapping class is pure exactly when there is at most one
+puncture.** That is, every orientation-preserving mapping class of `S` fixes each puncture if and
+only if `S` has at most one puncture. -/
+theorem pureOrientationPreservingMappingClasses_eq_top_iff :
+    S.pureOrientationPreservingMappingClasses = ⊤ ↔ S.numPunctures ≤ 1 := by
+  rw [← Subgroup.index_eq_one, index_pureOrientationPreservingMappingClasses,
+    Nat.factorial_eq_one]
 
 end PuncturedSurface
 

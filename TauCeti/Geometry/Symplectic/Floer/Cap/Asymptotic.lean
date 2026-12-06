@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.Cap.PantsGlue
-public import TauCeti.Geometry.Symplectic.Floer.Plane.EndLoops
+public import TauCeti.Geometry.Symplectic.Floer.Plane.End.Loops
 
 /-!
 # Cap classes of planes and cylinders with convergent ends
@@ -29,7 +29,7 @@ orbits.
 * **PSS planes.** Let `v` be a continuous map of the plane `ℝ × ℝ ≅ ℂ`, read on the cylindrical
   end of a PSS plane `p` through the end lift `TauCeti.Floer.PSSPlane.cylindricalEndLift`: its loop
   at height `s` is `t ↦ v(φ(εs + it))`, `t ∈ [0, 1]`, with `ε` the sign of the end
-  (`TauCeti.Floer.PSSPlane.endLoops`, in `TauCeti.Geometry.Symplectic.Floer.Plane.EndLoops`). As
+  (`TauCeti.Floer.PSSPlane.endLoops`, in `TauCeti.Geometry.Symplectic.Floer.Plane.End.Loops`). As
   `s → -∞` these loops shrink to the constant loop at the pole `v 0`
   (`TauCeti.Floer.PSSPlane.tendsto_endLoops_atBot`). If they converge to a loop `γ` as
   `s → ∞`, as the loops of a finite-energy PSS plane converge to its asymptotic orbit, they sweep

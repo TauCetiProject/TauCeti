@@ -19,6 +19,7 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Stabilizer
 import TauCeti.Geometry.Lie.Adjoint.Exponential.Formula
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Invariance
+import TauCeti.Geometry.Lie.Subgroup.Differential
 import TauCeti.RepresentationTheory.Stabilizer
 import TauCeti.RepresentationTheory.Subrepresentation
 
@@ -69,6 +70,8 @@ of `T`.
 
 * `TauCeti.Lie.mem_stabilizer_coadjointRepresentation_iff`: `g ∈ G_ν` exactly when
   `ν (Ad_g ξ) = ν ξ` for every `ξ`.
+* `TauCeti.Lie.toContinuousLinearMap_apply_adjointContinuousLinearMap`: a covector `ν` fixed by
+  `g`, read on the model space, is invariant under `Ad(g)`, `ν ∘ Ad(g) = ν`.
 * `TauCeti.Lie.exists_stabilizer_coadjointRepresentation_eq`: for compact `G`, every coadjoint
   stabilizer is an adjoint stabilizer.
 * `TauCeti.Lie.isClosed_stabilizer_coadjointRepresentation`: `G_ν` is closed.
@@ -80,8 +83,12 @@ of `T`.
   `G_ν` is `𝔤_ν`**, transported to left-invariant derivations by evaluation at the identity.
 * `TauCeti.Lie.finrank_lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation`: in particular
   the Lie algebra of `G_ν` has the dimension of `𝔤_ν`.
+* `TauCeti.Lie.range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation`: the
+  differential at `1` of the inclusion `G_ν → G` maps the Lie algebra of `G_ν` onto `𝔤_ν`.
 * `Module.Dual.lieAnnihilator_eq_top_of_mem_invariants`: a label fixed by the coadjoint action has
   `𝔤_ν = 𝔤`.
+* `TauCeti.Lie.apply_lie_eq_zero_of_apply_adjointContinuousLinearMap_eq`: a linear map `L` with
+  `L ∘ Ad(g) = L` for every `g` vanishes on brackets.
 * `TauCeti.Lie.stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation`: for an
   invariant form `B` with trivial left radical, `G_(B μ)` is the adjoint stabilizer of `μ`.
 * `TauCeti.Lie.stabilizer_coadjointRepresentation_eq_centralizer_closedOneParameterSubgroup`:
@@ -127,6 +134,19 @@ theorem mem_stabilizer_coadjointRepresentation_iff {g : G} :
   rw [← Subgroup.inv_mem_iff, Representation.mem_stabilizer, LinearMap.ext_iff]
   simp only [coadjointRepresentation_apply, inv_inv]
 
+/-- A covector `ν` fixed by the coadjoint action of `g`, read as a continuous functional on the
+model space, is invariant under the adjoint action of `g`: `ν ∘ Ad(g) = ν`. -/
+theorem toContinuousLinearMap_apply_adjointContinuousLinearMap [CompleteSpace 𝕜]
+    [FiniteDimensional 𝕜 E] {g : G} (hν : coadjointRepresentation 𝕜 I G g ν = ν) (X : E) :
+    (LinearMap.toContinuousLinearMap ν : E →L[𝕜] 𝕜) (adjointContinuousLinearMap (I := I) g X) =
+      (LinearMap.toContinuousLinearMap ν : E →L[𝕜] 𝕜) X := by
+  -- Read the wrapper as `ν` itself. The domain of `ν` is the synonym `GroupLieAlgebra I G` of the
+  -- model space, so the rewrite is stated with the model-space type the goal uses.
+  rw [show ⇑(LinearMap.toContinuousLinearMap ν : E →L[𝕜] 𝕜) = ν from
+    LinearMap.coe_toContinuousLinearMap' _]
+  -- `g` stabilizes `ν`, and the stabilizer condition reads `ν ∘ Ad(g) = ν`.
+  exact mem_stabilizer_coadjointRepresentation_iff.1 (Representation.mem_stabilizer.2 hν) X
+
 variable {B : LinearMap.BilinForm 𝕜 (GroupLieAlgebra I G)}
 
 /-- **The coadjoint stabilizer of an invariant-form covector is an adjoint stabilizer.** If `B`
@@ -161,21 +181,13 @@ theorem exists_stabilizer_coadjointRepresentation_eq [CompactSpace G]
     ∃ X : GroupLieAlgebra I G, (coadjointRepresentation ℝ I G).stabilizer ν =
       (adjointRepresentation ℝ I G).stabilizer X := by
   let _ : T2Space G := I.t2Space_of_lieGroup ∞
-  obtain ⟨b, hsymm, hpos, hinv⟩ :=
-    exists_isSymm_posDef_continuousBilinearMap_adjoint_invariant (I := I) (G := G)
-  have hb (a : GroupLieAlgebra I G) (ha : ∀ c, b a c = 0) : a = 0 := by
-    by_contra h
-    exact (hpos a h).ne' (ha a)
+  obtain ⟨B, hBinv, hBs, -, hsep⟩ :=
+    exists_bilinForm_isInvariantForm_adjointRepresentation (I := I) (G := G)
   -- The invariant inner product identifies the Lie algebra with its dual.
-  let B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G) := b.toLinearMap₁₂
-  have hB : B.Nondegenerate := ⟨hb, fun a ha ↦ hb a fun c ↦ (hsymm a c).trans (ha c)⟩
+  have hB : B.Nondegenerate := ⟨hsep, fun a ha ↦ hsep a fun c ↦ (hBs.eq a c).trans (ha c)⟩
   refine ⟨(B.toDual hB).symm ν, ?_⟩
   have hν : B ((B.toDual hB).symm ν) = ν := (B.toDual hB).apply_symm_apply ν
-  have hBinv : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B :=
-    Representation.isInvariantForm_iff.2 fun g x y ↦ by
-      rw [adjointRepresentation_apply, adjointRepresentation_apply]
-      exact hinv g x y
-  rw [← stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hBinv hB.1, hν]
+  rw [← stabilizer_coadjointRepresentation_eq_stabilizer_adjointRepresentation hBinv hsep, hν]
 
 variable (I) in
 /-- **The coadjoint stabilizer is closed.** For a smooth real Lie group with finite-dimensional
@@ -267,6 +279,24 @@ theorem finrank_lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation
   let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G) h₁
   exact (e.toLinearEquiv.ofSubmodules _ _
     (Submodule.map_comap_eq_of_surjective e.surjective _)).finrank_eq
+
+/-- **The Lie algebra of the coadjoint stabilizer maps onto the infinitesimal stabilizer.** For
+any embedded Lie subgroup structure on `G_ν`, the differential at `1` of the inclusion `G_ν → G`
+maps the Lie algebra of `G_ν` onto `𝔤_ν = {ξ | ⁅ξ, ν⁆ = 0}`. -/
+theorem range_groupLieAlgebraMap_subtype_stabilizer_coadjointRepresentation {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F]
+    (d : EmbeddedLieSubgroupData I ((coadjointRepresentation ℝ I G).stabilizer ν) F) :
+    let _ := d.chartedSpace
+    (((coadjointRepresentation ℝ I G).stabilizer ν).subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).range =
+      (lieAnnihilator ℝ (GroupLieAlgebra I G) ν).toSubmodule := by
+  have := d.finiteDimensional
+  let e := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
+    BoundarylessManifold.isInteriorPoint
+  have hrange := d.range_groupLieAlgebraMap_subtype
+  dsimp only at hrange ⊢
+  rw [hrange, lieSubalgebraOfSubgroup_stabilizer_coadjointRepresentation
+      BoundarylessManifold.isInteriorPoint]
+  exact Submodule.map_comap_eq_of_surjective e.surjective _
 
 /-! ### Covectors of an invariant form -/
 
@@ -399,3 +429,33 @@ theorem lieAnnihilator_eq_top_of_mem_invariants
     fun _ ↦ Representation.stabilizer_eq_top_iff_mem_invariants.2 hν ▸ Subgroup.mem_top _
 
 end Module.Dual
+
+/-! ### Adjoint-invariant linear maps -/
+
+namespace TauCeti.Lie
+
+open scoped Manifold ContDiff
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField
+
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
+  {G : Type*} [TopologicalSpace G] [ChartedSpace H G] [Group G] [LieGroup I ∞ G]
+
+/-- **An `Ad`-invariant linear map kills brackets.** If a continuous linear map `L` on the Lie
+algebra satisfies `L (Ad_g X) = L X` for every `g ∈ G`, then `L ⁅a, b⁆ = 0`: every covector
+`φ ∘ L` is fixed by the coadjoint action, hence vanishes on brackets. -/
+theorem apply_lie_eq_zero_of_apply_adjointContinuousLinearMap_eq {F : Type*} [AddCommGroup F]
+    [Module ℝ F] [TopologicalSpace F] {L : E →L[ℝ] F}
+    (hL : ∀ (g : G) (X : E), L (adjointContinuousLinearMap (I := I) g X) = L X)
+    (a b : GroupLieAlgebra I G) : L (⁅a, b⁆ : GroupLieAlgebra I G) = 0 := by
+  refine (Module.forall_dual_apply_eq_zero_iff ℝ _).1 fun φ ↦ ?_
+  -- The covector `φ ∘ L` of `𝔤` is fixed by the coadjoint action.
+  have hφL : (φ ∘ₗ (L : E →ₗ[ℝ] F) : Module.Dual ℝ (GroupLieAlgebra I G)) ∈
+      (coadjointRepresentation ℝ I G).invariants := fun g ↦
+    Representation.mem_stabilizer.1
+      (mem_stabilizer_coadjointRepresentation_iff.2 fun X ↦ congrArg φ (hL g X))
+  exact apply_lie_eq_zero_of_lieAnnihilator_eq_top
+    (Module.Dual.lieAnnihilator_eq_top_of_mem_invariants hφL) a b
+
+end TauCeti.Lie

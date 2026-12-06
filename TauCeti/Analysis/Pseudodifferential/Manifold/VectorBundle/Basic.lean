@@ -12,6 +12,7 @@ import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Manifold.Composition
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Square
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
+import TauCeti.Topology.LocallyFinite.Basic
 
 /-!
 # Classical pseudodifferential operators between vector bundles
@@ -85,6 +86,9 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 
 * `TauCeti.IsSectionProperlySupported.exists_isCompact_forall_eqOn`: near a compact set, a properly
   supported operator only sees its input on a compact set.
+* `IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero`:
+  the nonzero pieces `gᵢ Q gⱼ` of a properly supported operator along a locally finite family are
+  locally finite.
 * `TauCeti.cutoffFrameCoeff_map_smul_eq_sum_sectionEntry`: a cut-off frame coefficient of
   `P (Ψ u)` is a sum of matrix entries of `P` applied to cut-off frame coefficients of `u`.
 * `TauCeti.sectionClassicalPseudodifferentialOperators_le`: an operator of order `m - k`, `k ∈ ℕ`,
@@ -102,6 +106,8 @@ near a compact set, `s` is a finite sum of cut-off frame sections with smooth co
 * `TauCeti.smul_mem_sectionClassicalPseudodifferentialOperators` and
   `TauCeti.comp_smul_mem_sectionClassicalPseudodifferentialOperators`: multiplying an operator of
   order `m` by a smooth function on either side gives an operator of order `m`.
+* `TauCeti.mem_sectionClassicalPseudodifferentialOperators_of_forall_smul_mem`: membership is
+  local, decided by the operators `s ↦ g · P s` for smooth `g` equal to `1` on compact sets.
 * `toSpanSingleton_comp_comp_cutoffFrameCoeff_mem_sectionClassicalPseudodifferentialOperators`:
   a scalar classical pseudodifferential operator tensored with a cut-off frame coefficient of `E`
   and a smooth section of `F` is a classical pseudodifferential operator between bundles.
@@ -279,6 +285,76 @@ theorem IsSectionProperlySupported.of_compactSpace [CompactSpace M]
   have hs0 : s = 0 := ContMDiffSection.ext fun y ↦ hs.self_of_nhdsSet y (mem_univ y)
   simp [hs0]
 
+/-! #### Pieces of a properly supported operator along a locally finite family -/
+
+/-- The piece `s ↦ f Q (g s)` of an operator `Q` between bundles, evaluated at a point. -/
+theorem smul_comp_comp_smul_apply (f g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯)
+    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (s : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M) :
+    (f • (Q ∘ₗ (g • LinearMap.id))) s x = f x • Q (g • s) x := by
+  simp only [LinearMap.smul_apply, LinearMap.comp_apply, LinearMap.id_apply,
+    ContMDiffSection.smul_apply_of_normedAlgebra]
+
+variable {ι : Type*} {g : ι → C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯}
+
+/-- **Only finitely many pieces `gᵢ Q gⱼ` with `j` fixed are nonzero.** If `Q` is properly
+supported and the supports of the functions `gᵢ` form a locally finite family, then for every `j`
+with `gⱼ` compactly supported, `gᵢ Q gⱼ ≠ 0` for only finitely many `i`: the outputs of `Q` on
+sections supported in `supp gⱼ` lie in a compact set, which meets only finitely many `supp gᵢ`.
+This is `TauCeti.IsProperlySupported.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_right` for
+operators between bundles. -/
+theorem IsSectionProperlySupported.finite_setOf_smul_comp_comp_smul_ne_zero_right
+    (hQ : IsSectionProperlySupported Q) (hg : LocallyFinite fun i ↦ tsupport (g i)) {j : ι}
+    (hgj : HasCompactSupport (g j)) :
+    {i | g i • (Q ∘ₗ (g j • LinearMap.id)) ≠ 0}.Finite := by
+  obtain ⟨K', hK', hsupp, -⟩ := isSectionProperlySupported_iff.1 hQ _ hgj
+  refine (hg.finite_nonempty_inter_compact hK').subset fun i hi ↦ ?_
+  by_contra hiK
+  refine hi (LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_)
+  -- At a point of `supp gᵢ`, which misses `K'`, the output `Q (gⱼ s)` vanishes.
+  rw [smul_comp_comp_smul_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
+  by_cases hx : x ∈ tsupport (g i)
+  · rw [(Q (g j • s)).eq_zero_of_notMem_tsupport fun h ↦ hiK ⟨x, hx, hsupp _
+      ((ContMDiffSection.tsupport_smul_function_subset_of_normedAlgebra _ _).trans
+        inter_subset_left) h⟩, smul_zero]
+  · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
+
+/-- **Only finitely many pieces `gᵢ Q gⱼ` with `i` fixed are nonzero.** If `Q` is properly
+supported and the supports of the functions `gⱼ` form a locally finite family, then for every `i`
+with `gᵢ` compactly supported, `gᵢ Q gⱼ ≠ 0` for only finitely many `j`: the values of `Q` on
+`supp gᵢ` only depend on its input near a compact set, which meets only finitely many `supp gⱼ`.
+This is `TauCeti.IsProperlySupported.finite_setOf_mulLeft_comp_comp_mulLeft_ne_zero_left` for
+operators between bundles. -/
+theorem IsSectionProperlySupported.finite_setOf_smul_comp_comp_smul_ne_zero_left
+    (hQ : IsSectionProperlySupported Q) (hg : LocallyFinite fun j ↦ tsupport (g j)) {i : ι}
+    (hgi : HasCompactSupport (g i)) :
+    {j | g i • (Q ∘ₗ (g j • LinearMap.id)) ≠ 0}.Finite := by
+  obtain ⟨L, hL, hloc⟩ := hQ.exists_isCompact_forall_eqOn hgi.isCompact
+  refine (hg.finite_nonempty_inter_compact hL).subset fun j hj ↦ ?_
+  by_contra hjL
+  refine hj (LinearMap.ext fun s ↦ ContMDiffSection.ext fun x ↦ ?_)
+  rw [smul_comp_comp_smul_apply, LinearMap.zero_apply, ContMDiffSection.coe_zero, Pi.zero_apply]
+  by_cases hx : x ∈ tsupport (g i)
+  · -- `gⱼ s` vanishes on `L`, which misses `supp gⱼ`.
+    rw [hloc (g j • s) 0 (fun y hy ↦ by
+        simp [image_eq_zero_of_notMem_tsupport fun h ↦ hjL ⟨y, h, hy⟩]) x hx,
+      map_zero, ContMDiffSection.coe_zero, Pi.zero_apply, smul_zero]
+  · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
+
+/-- **The nonzero pieces `gᵢ Q gⱼ` are locally finite.** If `Q` is properly supported and the
+compactly supported functions `gᵢ` have supports in sets `Bᵢ` forming a locally finite family, then
+the sets `Bᵢ ∪ Bⱼ`, over the pairs `(i, j)` with `gᵢ Q gⱼ ≠ 0`, form a locally finite family. This
+is `TauCeti.IsProperlySupported.locallyFinite_setOf_mem_union_and_mulLeft_comp_comp_mulLeft_ne_zero`
+for operators between bundles. -/
+theorem IsSectionProperlySupported.locallyFinite_setOf_mem_union_and_smul_comp_comp_smul_ne_zero
+    (hQ : IsSectionProperlySupported Q) {B : ι → Set M} (hB : LocallyFinite B)
+    (hgB : ∀ i, tsupport (g i) ⊆ B i) (hgc : ∀ i, HasCompactSupport (g i)) :
+    LocallyFinite fun p : ι × ι ↦
+      {x | x ∈ B p.1 ∪ B p.2 ∧ g p.1 • (Q ∘ₗ (g p.2 • LinearMap.id)) ≠ 0} :=
+  hB.setOf_mem_union_and
+    (fun i ↦ hQ.finite_setOf_smul_comp_comp_smul_ne_zero_left (hB.subset hgB) (hgc i))
+    fun j ↦ hQ.finite_setOf_smul_comp_comp_smul_ne_zero_right (hB.subset hgB) (hgc j)
+
 end ProperSupport
 
 /-! ### Matrix entries -/
@@ -338,6 +414,25 @@ theorem sectionEntry_toSpanSingleton_comp_comp_cutoffFrameCoeff
         LinearMap.mulLeft ℂ (e.cutoffFrameCoeff ρ hρ ℓ₀ (t.cutoffFrameSection ψ hψ v)) := by
   ext f x
   simp [mul_comm, mul_assoc]
+
+/-- The matrix entries of `s ↦ g · P s` are the matrix entries of `P` multiplied by `g`. -/
+theorem sectionEntry_smul
+    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    sectionEntry t ψ hψ v t' χ hχ ℓ (g • P) =
+      LinearMap.mulLeft ℂ g ∘ₗ sectionEntry t ψ hψ v t' χ hχ ℓ P := by
+  ext f x
+  simp [mul_left_comm]
+
+/-- The matrix entries of `s ↦ P (g · s)` are the matrix entries of `P` composed with the
+multiplication by `g`. -/
+theorem sectionEntry_comp_smul
+    (P : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯)
+    (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    sectionEntry t ψ hψ v t' χ hχ ℓ (P ∘ₗ (g • LinearMap.id)) =
+      sectionEntry t ψ hψ v t' χ hχ ℓ P ∘ₗ LinearMap.mulLeft ℂ g := by
+  ext f x
+  simp [mul_smul]
 
 /-- The matrix entry of `P` is `P` read along the cut-off frame section `ψ t⁻¹ v` and through the
 cut-off frame coefficient `χ ℓ(t' ·)`. -/
@@ -547,11 +642,7 @@ theorem smul_mem_sectionClassicalPseudodifferentialOperators
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     g • P ∈ sectionClassicalPseudodifferentialOperators m := by
   refine ⟨hP.1.smul_left g, fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩
-  have hentry : sectionEntry t ψ hψ v t' χ hχ ℓ (g • P) =
-      LinearMap.mulLeft ℂ g ∘ₗ sectionEntry t ψ hψ v t' χ hχ ℓ P := by
-    ext f x
-    simp [mul_left_comm]
-  rw [hentry]
+  rw [sectionEntry_smul]
   exact mulLeft_comp_mem_classicalPseudodifferentialOperators (hP.2 t ψ hψ v t' χ hχ ℓ) g
 
 /-- **Multiplication on the right.** If `P` is a classical pseudodifferential operator of order `m`
@@ -562,12 +653,27 @@ theorem comp_smul_mem_sectionClassicalPseudodifferentialOperators
     (g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
     P ∘ₗ (g • LinearMap.id) ∈ sectionClassicalPseudodifferentialOperators m := by
   refine ⟨hP.1.comp (isSectionProperlySupported_id.smul_left g), fun t _ ψ hψ v t' _ χ hχ ℓ ↦ ?_⟩
-  have hentry : sectionEntry t ψ hψ v t' χ hχ ℓ (P ∘ₗ (g • LinearMap.id)) =
-      sectionEntry t ψ hψ v t' χ hχ ℓ P ∘ₗ LinearMap.mulLeft ℂ g := by
-    ext f x
-    simp [mul_smul]
-  rw [hentry]
+  rw [sectionEntry_comp_smul]
   exact comp_mulLeft_mem_classicalPseudodifferentialOperators (hP.2 t ψ hψ v t' χ hχ ℓ) g
+
+/-- **Membership is local.** A properly supported operator `P` between bundles is a classical
+pseudodifferential operator of order `m` if for every compact set `K` there is a smooth function
+`g` equal to `1` on `K` such that `s ↦ g · P s` is a classical pseudodifferential operator of order
+`m`. Indeed each entry of `s ↦ g · P s` is the corresponding entry of `P` multiplied by `g`, so the
+scalar criterion `TauCeti.mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem`
+applies entrywise. -/
+theorem mem_sectionClassicalPseudodifferentialOperators_of_forall_smul_mem
+    (hP : IsSectionProperlySupported P)
+    (h : ∀ K : Set M, IsCompact K → ∃ g : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯,
+      EqOn (⇑g) 1 K ∧ g • P ∈ sectionClassicalPseudodifferentialOperators m) :
+    P ∈ sectionClassicalPseudodifferentialOperators m := by
+  refine mem_sectionClassicalPseudodifferentialOperators_iff.2 ⟨hP, fun t _ ψ hψ v t' _ χ hχ ℓ ↦
+    mem_classicalPseudodifferentialOperators_of_forall_mulLeft_comp_mem
+      (hP.sectionEntry t ψ hψ v t' χ hχ ℓ) fun K hK ↦ ?_⟩
+  obtain ⟨g, hg, hgP⟩ := h K hK
+  refine ⟨g, hg, ?_⟩
+  rw [← sectionEntry_smul]
+  exact (mem_sectionClassicalPseudodifferentialOperators_iff.1 hgP).2 t ψ hψ v t' χ hχ ℓ
 
 /-- **Scalar operators tensored with cut-off frames.** Let `A` be a classical pseudodifferential
 operator of order `m` on the complex-valued smooth functions on `M`, let `ρ ℓ(t s)` be a cut-off

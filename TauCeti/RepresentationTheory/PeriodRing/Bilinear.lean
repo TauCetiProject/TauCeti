@@ -26,7 +26,6 @@ admissibility is closed under tensor products and quotients.
   the induced `E`-bilinear map on `D_B` and its coercion to `B ⊗[F] V₃`.
 * `Representation.periodComparison_surjective_of_bilinear`: closure under surjective bilinear maps.
 * `Representation.periodComparison_surjective_tprod`: closure under tensor products.
-* `Representation.periodComparison_surjective_of_surjective`: closure under equivariant quotients.
 
 ## References
 
@@ -133,16 +132,11 @@ theorem periodComparison_surjective_of_bilinear {ρ₁ : Representation F G V₁
     obtain ⟨x₂, hx₂⟩ := h₂ ((1 : B) ⊗ₜ v₂)
     simpa only [hx₁, hx₂, ΦB, LinearMap.liftBaseChange_tmul, LinearMap.comp_apply,
       LinearMap.baseChangeHom_apply, one_smul, LinearMap.baseChange_tmul] using hrange x₁ x₂
-  have hone (v₃ : V₃) : (1 : B) ⊗ₜ[F] v₃ ∈ LinearMap.range (ρ₃.periodComparison B E) := by
-    obtain ⟨t, rfl⟩ := hsurj v₃
-    induction t using TensorProduct.inductionOn with
-    | add _ _ ha hb => simpa only [map_add, tmul_add] using add_mem ha hb
-    | tmul v₁ v₂ => simpa only [TensorProduct.lift.tmul] using hpure v₁ v₂
-  exact fun z ↦ TensorProduct.inductionOn (motive := fun z ↦
-      z ∈ LinearMap.range (ρ₃.periodComparison B E)) z
-    (fun b v₃ ↦ by
-      simpa only [smul_tmul', smul_eq_mul, mul_one] using Submodule.smul_mem _ b (hone v₃))
-    (fun _ _ ha hb ↦ add_mem ha hb)
+  refine ρ₃.periodComparison_surjective_of_one_tmul_mem_range fun v₃ ↦ ?_
+  obtain ⟨t, rfl⟩ := hsurj v₃
+  induction t using TensorProduct.inductionOn with
+  | add _ _ ha hb => simpa only [map_add, tmul_add] using add_mem ha hb
+  | tmul v₁ v₂ => simpa only [TensorProduct.lift.tmul] using hpure v₁ v₂
 
 /-- Tensor products preserve surjectivity of `periodComparison B E`. -/
 theorem periodComparison_surjective_tprod {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
@@ -151,15 +145,5 @@ theorem periodComparison_surjective_tprod {ρ₁ : Representation F G V₁} {ρ�
     Function.Surjective ((ρ₁.tprod ρ₂).periodComparison B E) :=
   periodComparison_surjective_of_bilinear B E (TensorProduct.mk F V₁ V₂) (fun _ _ _ ↦ rfl)
     (fun x ↦ ⟨x, by simp only [TensorProduct.lift_mk, LinearMap.id_coe, id_eq]⟩) h₁ h₂
-
-/-- Equivariant quotients preserve surjectivity of `periodComparison B E`. -/
-theorem periodComparison_surjective_of_surjective {ρ₁ : Representation F G V₁}
-    {ρ₃ : Representation F G V₃} (f : V₁ →ₗ[F] V₃) (hf : ∀ g v, f (ρ₁ g v) = ρ₃ g (f v))
-    (hsurj : Function.Surjective f) (h₁ : Function.Surjective (ρ₁.periodComparison B E)) :
-    Function.Surjective (ρ₃.periodComparison B E) :=
-  periodComparison_surjective_of_bilinear B E (ρ₁ := Representation.trivial F G F)
-    (ρ₂ := ρ₁) ((LinearMap.lsmul F V₃).compl₂ f) (fun g c v ↦ by simp [hf])
-    (fun v₃ ↦ let ⟨v₁, hv₁⟩ := hsurj v₃; ⟨(1 : F) ⊗ₜ v₁, by simp [hv₁]⟩)
-    (periodComparison_surjective_trivial B E) h₁
 
 end Representation

@@ -12,9 +12,11 @@ public import Mathlib.Order.Interval.Set.OrdConnected
 public import Mathlib.RingTheory.Nilpotent.Defs
 public import TauCeti.LinearAlgebra.Matrix.Minor
 import Mathlib.LinearAlgebra.Matrix.Reindex
+import Mathlib.Order.Extension.Linear
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.Order.GroupWithZero.Basic
 import TauCeti.Data.Matrix.Mul
+import TauCeti.LinearAlgebra.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.Nonsingular.Inverse
 import TauCeti.Logic.Equiv.Basic
 import TauCeti.Order.Preorder.Finite
@@ -44,8 +46,18 @@ Lie-algebra theory.
 
 * `Matrix.BlockTriangular.det_eq_prod_diag` — a matrix that is block triangular for an injective
   ranking of its indices has the product of its diagonal entries as determinant.
+* `Matrix.det_eq_prod_diag_of_apply_eq_zero_of_not_le` — a matrix that is triangular for a partial
+  order on its indices has the product of its diagonal entries as determinant.
 * `Matrix.BlockTriangular.principalMinor_eq_prod_diag` — a principal minor of a matrix triangular
   for an injective ranking is the product of the chosen diagonal entries.
+* `Matrix.BlockTriangular.mul_apply_self` — the diagonal of a product of block triangular
+  matrices for an injective ranking is the pointwise product of the diagonals.
+* `Matrix.mul_apply_eq_zero_of_not_le` and `Matrix.mul_apply_self_of_triangular` — products of
+  matrices triangular for a partial order are triangular, with the pointwise product of the
+  diagonals as diagonal.
+* `Matrix.mulVec_apply_eq_zero_of_isUpperSet` and `Matrix.mulVec_apply_of_minimal` — a matrix
+  triangular for a partial order preserves vectors supported on an upper set, and acts on the
+  coordinate of a minimal element of the support by its diagonal entry.
 * `Matrix.BlockTriangular.det_toSquareBlockProp_le_eq_mul_lt` — for an injective ranking `o`,
   `(D.toBlock (o · ≤ o k) (o · ≤ o k)).det = D k k * (D.toBlock (o · < o k) (o · < o k)).det`.
 * `Matrix.mul_apply_diag_of_isUpperTriangular` — the diagonal of a product of upper-triangular
@@ -139,6 +151,16 @@ theorem BlockTriangular.det_eq_prod_diag {ι α S : Type*} [Fintype ι] [Decidab
   let _ : Unique {j // b j = b i} := ⟨⟨⟨i, rfl⟩⟩, fun j ↦ Subtype.ext (hb j.property)⟩
   exact det_unique _
 
+/-- A square matrix whose entry `(i, j)` vanishes unless `j ≤ i`, for a partial order on its
+indices, has the product of its diagonal entries as determinant. -/
+theorem det_eq_prod_diag_of_apply_eq_zero_of_not_le {m S : Type*} [Fintype m] [DecidableEq m]
+    [PartialOrder m] [CommRing S] {N : Matrix m m S} (hN : ∀ i j, ¬ j ≤ i → N i j = 0) :
+    N.det = ∏ i, N i i := by
+  refine BlockTriangular.det_eq_prod_diag
+    (b := fun i ↦ OrderDual.toDual (toLinearExtension i)) (fun i j hij ↦ hN i j fun hji ↦ ?_)
+    fun _ _ h ↦ h
+  exact (toLinearExtension.monotone hji).not_gt (OrderDual.toDual_lt_toDual.mp hij)
+
 /-- A principal minor of a matrix that is block triangular for an injective ranking of its
 indices is the product of the chosen diagonal entries. -/
 theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [DecidableEq ι] [CommRing S]
@@ -148,6 +170,75 @@ theorem BlockTriangular.principalMinor_eq_prod_diag {ι S α : Type*} [Decidable
     (hb.submatrix (f := Subtype.val)).det_eq_prod_diag (ho.comp Subtype.val_injective),
     ← Finset.prod_coe_sort s]
   simp only [submatrix_apply]
+
+/-- The diagonal of a product of block triangular matrices for an injective ranking is
+the pointwise product of the diagonals. This is the common generalization of
+`Matrix.mul_apply_diag_of_isUpperTriangular` and
+`Matrix.mul_apply_diag_of_isLowerTriangular`. -/
+theorem BlockTriangular.mul_apply_self {ι α R : Type*} [Fintype ι] [LinearOrder α]
+    [NonUnitalNonAssocSemiring R] {b c : Matrix ι ι R} {o : ι → α} (hb : b.BlockTriangular o)
+    (hc : c.BlockTriangular o) (ho : Function.Injective o) (i : ι) :
+    (b * c) i i = b i i * c i i := by
+  -- the diagonal block of the product at `o i` is the product of the diagonal blocks
+  -- (`Matrix.BlockTriangular.toSquareBlock_mul`), and injectivity of `o` makes that
+  -- block a singleton, so its only entry is the claimed product
+  have hU : Unique {x // o x = o i} := ⟨⟨i, rfl⟩, fun ⟨j, hj⟩ ↦ Subtype.ext (ho hj)⟩
+  have h2 := congrFun (congrFun (hb.toSquareBlock_mul hc (o i)) ⟨i, rfl⟩) ⟨i, rfl⟩
+  -- the entries of the square block at `⟨i, rfl⟩` are the entries of the original
+  -- matrix: `Matrix.toSquareBlock` is an abbrev for the submatrix on the fibre, so
+  -- this entry equation is definitional (`rfl`), and rewriting with it makes the
+  -- last step explicit rather than definitional
+  have hentry : ∀ M : Matrix ι ι R, M.toSquareBlock o (o i) ⟨i, rfl⟩ ⟨i, rfl⟩ = M i i :=
+    fun M ↦ rfl
+  rw [Matrix.mul_apply, Fintype.sum_unique, (hU.uniq ⟨i, rfl⟩).symm] at h2
+  simp only [hentry] at h2
+  exact h2
+
+/-- Lower triangularity for a partial order on the indices is preserved by products. -/
+theorem mul_apply_eq_zero_of_not_le {T R : Type*} [Fintype T] [Preorder T]
+    [NonUnitalNonAssocSemiring R] {Y Z : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
+    (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) {s r : T} (hrs : ¬ r ≤ s) : (Y * Z) s r = 0 := by
+  rw [Matrix.mul_apply]
+  refine Finset.sum_eq_zero fun k _ ↦ ?_
+  by_cases hks : k ≤ s
+  · rw [hZ k r fun hrk ↦ hrs (hrk.trans hks), mul_zero]
+  · rw [hY s k hks, zero_mul]
+
+/-- The diagonal of a product of matrices that are lower triangular for a partial order on the
+indices is the product of the diagonals. -/
+theorem mul_apply_self_of_triangular {T R : Type*} [Fintype T] [PartialOrder T]
+    [NonUnitalNonAssocSemiring R] {Y Z : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
+    (hZ : ∀ s r, ¬ r ≤ s → Z s r = 0) (t : T) : (Y * Z) t t = Y t t * Z t t := by
+  -- both matrices are block triangular for the injective ranking by a linear extension
+  have hlin : ∀ {s r : T}, OrderDual.toDual (toLinearExtension r) <
+      OrderDual.toDual (toLinearExtension s) → ¬ r ≤ s := fun h hrs ↦
+    (toLinearExtension.monotone hrs).not_gt (OrderDual.toDual_lt_toDual.mp h)
+  exact BlockTriangular.mul_apply_self (o := fun i ↦ OrderDual.toDual (toLinearExtension i))
+    (fun s r h ↦ hY s r (hlin h)) (fun s r h ↦ hZ s r (hlin h)) (fun _ _ h ↦ h) t
+
+/-- A matrix that is lower triangular for a partial order on the indices maps a vector supported
+on an upper set to a vector supported on that upper set. -/
+theorem mulVec_apply_eq_zero_of_isUpperSet {T R : Type*} [Fintype T] [LE T]
+    [NonUnitalNonAssocSemiring R] {Y : Matrix T T R} (hY : ∀ s r, ¬ r ≤ s → Y s r = 0)
+    {U : Set T} (hU : IsUpperSet U) {v : T → R}
+    (hv : ∀ s, s ∉ U → v s = 0) {s : T} (hs : s ∉ U) : (Y *ᵥ v) s = 0 := by
+  simp only [mulVec, dotProduct]
+  refine Finset.sum_eq_zero fun r _ ↦ ?_
+  by_cases hr : r ∈ U
+  · rw [hY s r fun hrs ↦ hs (hU hrs hr), zero_mul]
+  · rw [hv r hr, mul_zero]
+
+/-- A matrix that is lower triangular for a partial order on the indices acts on the coordinate
+of a minimal element of the support of a vector by its diagonal entry. -/
+theorem mulVec_apply_of_minimal {T R : Type*} [Fintype T] [LE T]
+    [NonUnitalNonAssocSemiring R] {Y : Matrix T T R}
+    (hY : ∀ s r, ¬ r ≤ s → Y s r = 0) {U : Set T} {v : T → R} (hv : ∀ s, s ∉ U → v s = 0)
+    {m : T} (hm : ∀ r ∈ U, r ≤ m → r = m) : (Y *ᵥ v) m = Y m m * v m := by
+  simp only [mulVec, dotProduct]
+  refine Finset.sum_eq_single m (fun r _ hrm ↦ ?_) (by simp)
+  by_cases hr : r ∈ U
+  · rw [hY m r fun hrm' ↦ hrm (hm r hr hrm'), zero_mul]
+  · rw [hv r hr, mul_zero]
 
 /-- For a block-triangular matrix `D` with an injective ranking `o`, the closed initial-segment
 minor at `k` equals `D k k` times the strict initial-segment minor at `k`. -/
@@ -441,25 +532,14 @@ variable [NonUnitalNonAssocSemiring R] {n : Type*} [Fintype n] [LinearOrder n]
 /-- The diagonal of a product of upper-triangular matrices is the pointwise product of the
 diagonals. -/
 theorem mul_apply_diag_of_isUpperTriangular (hA : A.IsUpperTriangular)
-    (hB : B.IsUpperTriangular) (i : n) : (A * B) i i = A i i * B i i := by
-  -- the only surviving term of `∑ k, A i k * B k i` is the one with `k = i`
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · intro k _ hk
-    rcases lt_or_gt_of_ne hk with h | h
-    · rw [hA h, zero_mul]
-    · rw [hB h, mul_zero]
-  · exact fun h ↦ absurd (Finset.mem_univ i) h
+    (hB : B.IsUpperTriangular) (i : n) : (A * B) i i = A i i * B i i :=
+  Matrix.BlockTriangular.mul_apply_self hA hB Function.injective_id i
 
 /-- The diagonal of a product of lower-triangular matrices is the pointwise product of the
 diagonals. -/
 theorem mul_apply_diag_of_isLowerTriangular (hA : A.IsLowerTriangular)
-    (hB : B.IsLowerTriangular) (i : n) : (A * B) i i = A i i * B i i := by
-  rw [Matrix.mul_apply, Finset.sum_eq_single i]
-  · intro k _ hki
-    rcases lt_or_gt_of_ne hki with hki | hik
-    · rw [hB hki, mul_zero]
-    · rw [hA hik, zero_mul]
-  · exact fun h ↦ absurd (Finset.mem_univ i) h
+    (hB : B.IsLowerTriangular) (i : n) : (A * B) i i = A i i * B i i :=
+  Matrix.BlockTriangular.mul_apply_self hA hB OrderDual.toDual.injective i
 
 /-- An upper-triangular matrix keeps a column vector zero from an index on: if `w` vanishes at
 every index `≥ j`, then so does `A *ᵥ w` at `j`. -/

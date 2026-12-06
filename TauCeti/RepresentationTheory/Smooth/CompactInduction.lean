@@ -16,8 +16,13 @@ public import TauCeti.Topology.LocallyConstant.CompactSupport
 consisting of smooth vectors with compact support modulo the inducing subgroup. We use the
 coset space `G ⧸ H` via `g ↦ g⁻¹H`. Functions satisfy left covariance and `G` acts by translation.
 `Representation.compactInduction_eq_smoothVectors` gives equality with smooth coinduction when
-the coset space is compact. `TauCeti.SmoothRep.cIndFunctor` acts by postcomposition on morphisms
-and is linear over commutative coefficient rings.
+the coset space is compact. `Representation.IntertwiningMap.compactInductionLift` uses
+`Representation.IntertwiningMap.coindSummand` to extend intertwiners from an open subgroup.
+The extension is characterized by its values on `Representation.compactInductionOfSmooth`
+via `Representation.IntertwiningMap.compactInductionLift_unique`.
+The decomposition `Representation.compactInduction_eq_sum_translate_compactInductionOfSmooth`
+writes every compactly induced vector as a sum of translates of these identity-coset vectors.
+`TauCeti.SmoothRep.cIndFunctor` acts by postcomposition and is linear over commutative rings.
 
 ## References
 
@@ -95,6 +100,12 @@ def compactInduction : Subrepresentation (σ.coind H.subtype) where
       f ∈ (σ.coind H.subtype).smoothVectors ∧ IsCompact (coindSupport f) :=
   (Iff.rfl)
 
+/-- For an open inducing subgroup, compact support modulo the subgroup is finite. -/
+theorem finite_coindSupport_of_isOpen (hH : IsOpen (H : Set G))
+    (v : τ.compactInduction.toSubmodule) : (coindSupport v.val).Finite := by
+  let _ := QuotientGroup.discreteTopology hH
+  exact (mem_compactInduction_iff.mp v.property).2.finite_of_discrete
+
 -- The existing simplifier lemmas expand the coinduced action before this rule can fire.
 /-- The action of `g` in compact induction is right translation by `g`. -/
 theorem compactInduction_apply_apply (f : σ.compactInduction.toSubmodule) (g x : G) :
@@ -132,6 +143,258 @@ theorem compactInductionMap_apply_apply (φ : σ.IntertwiningMap τ)
     (compactInductionMap φ f).val.val g = φ (f.val.val g) := by
   rw [compactInductionMap, IntertwiningMap.codRestrict_apply_coe, IntertwiningMap.comp_apply,
     Subrepresentation.coe_subtype, coe_coindMap_apply_apply]
+variable {ρ : Representation A G V}
+
+/-- For an intertwiner into the restriction of `ρ`, transport the value of a coinduced
+function to a value on the coset space. -/
+def IntertwiningMap.coindSummand (f : IntertwiningMap τ (ρ.comp H.subtype))
+    (v : τ.coindV H.subtype) : G ⧸ H → V :=
+  fun q ↦ Quotient.liftOn' q (fun a : G ↦ ρ a (f (v.val a⁻¹))) fun a b hab ↦ by
+    have hh : a⁻¹ * b ∈ H :=
+      QuotientGroup.eq.mp (Quotient.sound hab : (a : G ⧸ H) = b)
+    have hc := v.property ⟨a⁻¹ * b, hh⟩ b⁻¹
+    simp only [Subgroup.subtype_apply, mul_inv_cancel_right] at hc
+    have he : f (τ ⟨a⁻¹ * b, hh⟩ (v.val b⁻¹)) = ρ (a⁻¹ * b) (f (v.val b⁻¹)) :=
+      f.isIntertwining _ _ _ _
+    rw [hc, he, ← mul_apply_eq_comp, ← map_mul, mul_inv_cancel_left]
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
+/-- On the coset of `a`, the summand is the translate by `a` of the value at `a⁻¹`. -/
+@[simp]
+theorem IntertwiningMap.coindSummand_apply (f : IntertwiningMap τ (ρ.comp H.subtype))
+    (v : τ.coindV H.subtype) (a : G) : f.coindSummand v (a : G ⧸ H) = ρ a (f (v.val a⁻¹)) := by
+  rw [IntertwiningMap.coindSummand, QuotientGroup.quotient_liftOn_mk]
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
+/-- The support of a transported summand is contained in the support modulo `H`. -/
+theorem IntertwiningMap.support_coindSummand_subset (f : IntertwiningMap τ (ρ.comp H.subtype))
+    (v : τ.coindV H.subtype) : Function.support (f.coindSummand v) ⊆ coindSupport v := by
+  intro q
+  refine QuotientGroup.induction_on q fun a ha ↦ ?_
+  have hne : v.val a⁻¹ ≠ 0 := by
+    intro hz
+    exact ha (by simp only [coindSummand_apply, hz, map_zero])
+  simpa only [inv_inv] using (coindSupport_mk_inv_mem_iff.2 hne)
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
+/-- Transporting a sum of coinduced vectors adds the transported values. -/
+@[simp]
+theorem IntertwiningMap.coindSummand_add (f : IntertwiningMap τ (ρ.comp H.subtype))
+    (v w : τ.coindV H.subtype) : f.coindSummand (v + w) = f.coindSummand v + f.coindSummand w := by
+  funext q
+  exact QuotientGroup.induction_on q fun a ↦ by
+    simp only [coindSummand_apply, Submodule.coe_add, Pi.add_apply, map_add]
+
+omit [TopologicalSpace G] [SeparatelyContinuousMul G] in
+/-- Transporting a scalar multiple of a coinduced vector scales the transported values. -/
+@[simp]
+theorem IntertwiningMap.coindSummand_smul (f : IntertwiningMap τ (ρ.comp H.subtype))
+    (c : A) (v : τ.coindV H.subtype) : f.coindSummand (c • v) = c • f.coindSummand v := by
+  funext q
+  exact QuotientGroup.induction_on q fun a ↦ by
+    simp only [coindSummand_apply, Submodule.coe_smul, Pi.smul_apply, map_smul]
+
+/-- An intertwiner into the restriction of `ρ` extends to compact induction by summing
+the translates of its values over the coset space. -/
+noncomputable def IntertwiningMap.compactInductionLift (f : IntertwiningMap τ (ρ.comp H.subtype))
+    (hH : IsOpen (H : Set G)) : IntertwiningMap τ.compactInduction.toRepresentation ρ :=
+  let F (v : τ.compactInduction.toSubmodule) := f.coindSummand v.val
+  have hfin (v : τ.compactInduction.toSubmodule) : HasFiniteSupport (F v) :=
+    (finite_coindSupport_of_isOpen hH v).subset (f.support_coindSummand_subset v.val)
+  LinearMap.intertwiningMap_of_isIntertwiningMap _ _
+    { toFun := fun v ↦ ∑ᶠ q, F v q
+      map_add' := fun v w ↦ by
+        simpa only [F, Submodule.coe_add, coindSummand_add, Pi.add_apply] using
+          (finsum_add_distrib (hfin v) (hfin w))
+      map_smul' := fun c v ↦ by
+        simpa only [F, Submodule.coe_smul, coindSummand_smul, Pi.smul_apply,
+          RingHom.id_apply] using (smul_finsum' c (hfin v)).symm } fun g v ↦ by
+    -- Expose the lift on both sides to move the action of `g` inside the sum.
+    change (∑ᶠ q, F (τ.compactInduction.toRepresentation g v) q) = ρ g (∑ᶠ q, F v q)
+    have hsum : ρ g (∑ᶠ q, F v q) = ∑ᶠ q, ρ g (F v q) :=
+      (ρ g).toAddMonoidHom.map_finsum (hfin v)
+    rw [hsum]
+    -- Reindex the sum by the inverse of the translating element `g`.
+    let e : Equiv.Perm (G ⧸ H) := MulAction.toPerm g⁻¹
+    refine finsum_eq_of_bijective e e.bijective fun q ↦ ?_
+    exact QuotientGroup.induction_on q fun a ↦ by
+      simp only [e, MulAction.toPerm_apply, MulAction.Quotient.smul_mk, smul_eq_mul,
+        F, coindSummand_apply]
+      -- Combine the two target actions and simplify the translated source argument.
+      rw [compactInduction_apply_apply, ← mul_apply_eq_comp, ← map_mul,
+        mul_inv_cancel_left, mul_inv_rev, inv_inv]
+
+/-- The compact induction lift evaluates by summing the coset-indexed transported values. -/
+theorem IntertwiningMap.compactInductionLift_eq_finsum (f : IntertwiningMap τ (ρ.comp H.subtype))
+    (hH : IsOpen (H : Set G)) (v : τ.compactInduction.toSubmodule) :
+    f.compactInductionLift hH v = ∑ᶠ q, f.coindSummand v.val q := by
+  rfl
+
+/-- The identity-coset vector attached to a smooth coefficient vector `w`. -/
+noncomputable def compactInductionOfSmooth (hH : IsOpen (H : Set G)) {w : W}
+    (hw : IsOpen (τ.stabilizer w : Set H)) : τ.compactInduction.toSubmodule :=
+  let _ := Classical.propDecidable
+  let v : τ.coindV H.subtype :=
+    ⟨fun x ↦ if hx : x ∈ H then τ ⟨x, hx⟩ w else 0, by
+      rw [mem_coindV]
+      intro h x
+      by_cases hx : x ∈ H
+      · rw [Subgroup.subtype_apply, dite_eq_left hx, dite_eq_left (H.mul_mem h.property hx)]
+        exact DFunLike.congr_fun (map_mul τ h ⟨x, hx⟩) w
+      · rw [Subgroup.subtype_apply, dite_eq_right hx,
+          dite_eq_right (mt (H.mul_mem_cancel_left h.property).1 hx), map_zero]⟩
+  ⟨v, by
+    refine mem_compactInduction_iff.2 ⟨?_, ?_⟩
+    · have ho := hH.isOpenMap_subtypeVal _ hw
+      refine mem_smoothVectors_iff.2 (Subgroup.isOpen_mono (H₁ := (τ.stabilizer w).map H.subtype)
+        ?_ ho)
+      rintro _ ⟨g, hg, rfl⟩
+      refine mem_stabilizer.2 (Subtype.ext (funext fun x ↦ ?_))
+      rw [coind_apply_coe_apply, Subgroup.subtype_apply]
+      by_cases hx : x ∈ H
+      · simp only [v, dite_eq_left hx, dite_eq_left (H.mul_mem hx g.property)]
+        have hmul : (⟨x * g, H.mul_mem hx g.property⟩ : H) = ⟨x, hx⟩ * g :=
+          Subtype.ext (Subgroup.coe_mul H ⟨x, hx⟩ g).symm
+        rw [hmul, map_mul, mul_apply_eq_comp]
+        exact congrArg (τ ⟨x, hx⟩) (mem_stabilizer.1 hg)
+      · simp only [v, dite_eq_right hx, dite_eq_right (mt (H.mul_mem_cancel_right g.property).1 hx)]
+    · apply (finite_singleton (((1 : G) : G ⧸ H)) |>.subset ?_).isCompact
+      rw [coindSupport_def]
+      rintro q ⟨x, hx, rfl⟩
+      have hm : x ∈ H := by
+        by_contra hn
+        exact hx (dite_eq_right hn)
+      exact QuotientGroup.eq.mpr (by simpa only [inv_inv, mul_one] using hm)⟩
+
+/-- On `H` the identity-coset vector evaluates by the coefficient action and vanishes elsewhere. -/
+@[simp]
+theorem compactInductionOfSmooth_apply (hH : IsOpen (H : Set G)) {w : W}
+    (hw : IsOpen (τ.stabilizer w : Set H)) (x : G) [Decidable (x ∈ H)] :
+    (compactInductionOfSmooth hH hw).val.val x = if hx : x ∈ H then τ ⟨x, hx⟩ w else 0 := by
+  classical
+  unfold compactInductionOfSmooth
+  by_cases hx : x ∈ H
+  · simp only [dite_eq_left hx]
+  · simp only [dite_eq_right hx]
+
+/-- The compact induction lift restricts to the original map on identity-coset vectors. -/
+@[simp]
+theorem IntertwiningMap.compactInductionLift_apply_compactInductionOfSmooth
+    (f : IntertwiningMap τ (ρ.comp H.subtype)) (hH : IsOpen (H : Set G)) {w : W}
+    (hw : IsOpen (τ.stabilizer w : Set H)) :
+    f.compactInductionLift hH (compactInductionOfSmooth hH hw) = f w := by
+  classical
+  rw [compactInductionLift_eq_finsum, finsum_eq_single _ ((1 : G) : G ⧸ H)]
+  · simp only [coindSummand_apply, compactInductionOfSmooth_apply, inv_one, Subgroup.one_mem,
+      dite_eq_left]
+    have hone : (⟨1, H.one_mem⟩ : H) = 1 := (Subgroup.mk_eq_one (H := H)).2 rfl
+    simp only [hone, map_one, one_apply_eq_self]
+  · intro q
+    refine QuotientGroup.induction_on q fun a ha ↦ ?_
+    have hn : a⁻¹ ∉ H := fun hm ↦ ha (QuotientGroup.eq.mpr (by simpa only [mul_one] using hm))
+    simp only [coindSummand_apply, compactInductionOfSmooth_apply, dite_eq_right hn, map_zero]
+
+/-- The image of each smooth coefficient vector belongs to the range of the lift. -/
+theorem IntertwiningMap.mem_range_compactInductionLift
+    (f : IntertwiningMap τ (ρ.comp H.subtype)) (hH : IsOpen (H : Set G)) {w : W}
+    (hw : IsOpen (τ.stabilizer w : Set H)) : f w ∈ Set.range (f.compactInductionLift hH) :=
+  ⟨compactInductionOfSmooth hH hw, f.compactInductionLift_apply_compactInductionOfSmooth hH hw⟩
+
+/-- Lifting commutes with precomposition by an inducing intertwiner. -/
+theorem IntertwiningMap.compactInductionLift_comp_compactInductionMap
+    (f : IntertwiningMap τ (ρ.comp H.subtype)) (φ : IntertwiningMap σ τ)
+    (hH : IsOpen (H : Set G)) :
+    (f.comp φ).compactInductionLift hH =
+      (f.compactInductionLift hH).comp (compactInductionMap φ) := by
+  refine DFunLike.ext _ _ fun v ↦ ?_
+  simp only [compactInductionLift_eq_finsum, IntertwiningMap.comp_apply]
+  congr 1
+  funext q
+  exact QuotientGroup.induction_on q fun a ↦ by
+    simp only [coindSummand_apply, compactInductionMap_apply_apply, IntertwiningMap.comp_apply]
+
+/-- Every value of a compactly induced vector has open stabilizer in the inducing subgroup. -/
+theorem isOpen_stabilizer_compactInduction_apply (v : τ.compactInduction.toSubmodule) (x : G) :
+    IsOpen (τ.stabilizer (v.val.val x) : Set H) := by
+  let _ : SeparatelyContinuousMul H := H.toSubmonoid.separatelyContinuousMul
+  let u := τ.compactInduction.toRepresentation x v
+  refine Subgroup.isOpen_mono (H₁ := (τ.compactInduction.toRepresentation.stabilizer u).comap
+    H.subtype) (fun g hg ↦ mem_stabilizer.2 ?_)
+    ((IsSmooth.isOpen_stabilizer u).preimage continuous_subtypeVal)
+  have he := congrArg (fun z : τ.compactInduction.toSubmodule ↦ z.val.val 1)
+    (mem_stabilizer.1 hg)
+  rw [compactInduction_apply_apply, one_mul] at he
+  have hfixed : τ g (u.val.val 1) = u.val.val 1 := by
+    rw [← u.val.property g 1, mul_one, he]
+  simpa only [u, compactInduction_apply_apply, one_mul] using hfixed
+
+-- Keep this rule explicit: the simp lemmas for the action and identity-coset evaluation
+-- already simplify the left-hand side.
+open Classical in
+/-- The translate of the identity-coset vector attached to the value at `q.out⁻¹` agrees with
+the original vector on the coset indexed by `q` and vanishes off it. -/
+theorem translate_compactInductionOfSmooth_apply (hH : IsOpen (H : Set G))
+    (v : τ.compactInduction.toSubmodule) (q : G ⧸ H) (x : G) :
+    (τ.compactInduction.toRepresentation q.out
+      (compactInductionOfSmooth hH
+        (isOpen_stabilizer_compactInduction_apply v q.out⁻¹))).val.val x =
+      if q = ((x⁻¹ : G) : G ⧸ H) then v.val.val x else 0 := by
+  simp only [compactInduction_apply_apply, compactInductionOfSmooth_apply]
+  have hq : q = ((x⁻¹ : G) : G ⧸ H) ↔ x * q.out ∈ H := by
+    calc
+      q = ((x⁻¹ : G) : G ⧸ H) ↔ (↑(x⁻¹) : G ⧸ H) = ↑q.out := by
+        have hout : (q.out : G ⧸ H) = q := Quotient.out_eq q
+        rw [hout]
+        exact eq_comm
+      _ ↔ x * q.out ∈ H := by rw [QuotientGroup.eq, inv_inv]
+  by_cases hm : x * q.out ∈ H
+  · rw [dite_eq_left hm, ite_eq_left (hq.mpr hm)]
+    have hc := v.val.property (⟨x * q.out, hm⟩ : H) q.out⁻¹
+    simpa only [Subgroup.subtype_apply, mul_inv_cancel_right] using hc.symm
+  · rw [dite_eq_right hm, ite_eq_right (mt hq.mp hm)]
+
+/-- A compactly induced vector is the sum over its coset support of the translates of its
+identity-coset vectors. -/
+theorem compactInduction_eq_sum_translate_compactInductionOfSmooth (hH : IsOpen (H : Set G))
+    (v : τ.compactInduction.toSubmodule) :
+    v = ∑ q ∈ (finite_coindSupport_of_isOpen hH v).toFinset,
+      τ.compactInduction.toRepresentation q.out
+        (compactInductionOfSmooth hH (isOpen_stabilizer_compactInduction_apply v q.out⁻¹)) := by
+  classical
+  refine Subtype.ext (Subtype.ext (funext fun x ↦ ?_))
+  let ev : τ.compactInduction.toSubmodule →ₗ[A] W :=
+    (LinearMap.proj x).comp ((τ.coindV H.subtype).subtype.comp
+      τ.compactInduction.toSubmodule.subtype)
+  -- Use linear evaluation to move the sum outside the evaluation at `x`.
+  change v.val.val x = ev _
+  rw [map_sum]
+  simp only [ev, LinearMap.comp_apply, LinearMap.proj_apply, Submodule.subtype_apply,
+    translate_compactInductionOfSmooth_apply, Finset.sum_ite_eq', Set.Finite.mem_toFinset]
+  by_cases hx : ((x⁻¹ : G) : G ⧸ H) ∈ coindSupport v.val
+  · rw [ite_eq_left hx]
+  · rw [ite_eq_right hx]
+    exact not_ne_iff.mp (mt coindSupport_mk_inv_mem_iff.2 hx)
+
+/-- Intertwiners from compact induction along an open subgroup agree if they agree on the
+identity-coset vectors of all smooth coefficients. -/
+theorem IntertwiningMap.compactInduction_ext (hH : IsOpen (H : Set G))
+    {F F' : IntertwiningMap τ.compactInduction.toRepresentation ρ}
+    (h : ∀ (w : W) (hw : IsOpen (τ.stabilizer w : Set H)),
+      F (compactInductionOfSmooth hH hw) = F' (compactInductionOfSmooth hH hw)) : F = F' := by
+  refine DFunLike.ext _ _ fun v ↦ ?_
+  rw [compactInduction_eq_sum_translate_compactInductionOfSmooth hH v, map_sum, map_sum]
+  exact Finset.sum_congr rfl fun q _ ↦ by
+    simp only [F.isIntertwining, F'.isIntertwining, h]
+
+/-- The compact induction lift is the unique extension on smooth identity-coset vectors. -/
+theorem IntertwiningMap.compactInductionLift_unique
+    (f : IntertwiningMap τ (ρ.comp H.subtype)) (hH : IsOpen (H : Set G))
+    {F : IntertwiningMap τ.compactInduction.toRepresentation ρ}
+    (h : ∀ (w : W) (hw : IsOpen (τ.stabilizer w : Set H)),
+      F (compactInductionOfSmooth hH hw) = f w) : F = f.compactInductionLift hH :=
+  compactInduction_ext hH fun w hw ↦ (h w hw).trans
+    (f.compactInductionLift_apply_compactInductionOfSmooth hH hw).symm
+
 end Representation
 
 namespace TauCeti.SmoothRep
