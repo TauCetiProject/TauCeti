@@ -41,11 +41,10 @@ with diagonal entries `Nat.multinomial Finset.univ (rowEntryCount μ (ssytFillin
 
 ## Main results
 
+* `TauCeti.DualWeylModule.rowEntryCount_def`: defining formula for `rowEntryCount`.
 * `TauCeti.DualWeylModule.sum_rowEntryCount`: `∑ a, rowEntryCount μ T a = μ.rowLen 0`.
 * `TauCeti.DualWeylModule.rowEntryCount_ssytFilling`: `rowEntryCount` agrees with
   `SemistandardYoungTableau.content` on one-row tableaux.
-* `TauCeti.DualWeylModule.colLen_eq_one_of_colLen_le_one`: every column of a one-row diagram has
-  height `1`.
 * `TauCeti.DualWeylModule.bideterminant_of_colLen_le_one`: one-row bideterminant as a monomial.
 * `TauCeti.DualWeylModule.rowEntryCount_ssytFilling_injective`: injectivity of `rowEntryCount` on
   one-row `BoundedSSYT`.
@@ -87,10 +86,17 @@ def rowEntryCount (μ : YoungDiagram) (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin 
   (Finset.univ.filter fun j : Fin (μ.rowLen 0) ↦
     T 0 j (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt) = a).card
 
+/-- Defining formula for `rowEntryCount`. -/
+theorem rowEntryCount_def (μ : YoungDiagram) (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) (a : Fin N) :
+    rowEntryCount μ T a = (Finset.univ.filter fun j : Fin (μ.rowLen 0) ↦
+      T 0 j (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt) = a).card :=
+  (rfl)
+
 /-- The first-row entry multiplicities of any filling `T` sum to `μ.rowLen 0`. -/
+@[simp]
 theorem sum_rowEntryCount (μ : YoungDiagram) (T : ∀ i j : ℕ, (i, j) ∈ μ → Fin N) :
     ∑ a : Fin N, rowEntryCount μ T a = μ.rowLen 0 := by
-  simpa [rowEntryCount] using (Finset.card_eq_sum_card_fiberwise (s := Finset.univ)
+  simpa [rowEntryCount_def] using (Finset.card_eq_sum_card_fiberwise (s := Finset.univ)
     (t := Finset.univ) (f := fun j : Fin (μ.rowLen 0) ↦
       T 0 j (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt)) (fun _ _ ↦ Finset.mem_univ _)).symm
 
@@ -101,13 +107,7 @@ theorem rowEntryCount_ssytFilling {μ : YoungDiagram} (hrow : μ.colLen 0 ≤ 1)
     rowEntryCount μ (ssytFilling U) a = SemistandardYoungTableau.content U.val a := by
   rw [← BoundedSSYT.weight_apply, BoundedSSYT.weight_apply_eq_count hrow,
     BoundedSSYT.rowMultiset_def, Multiset.count_map]
-  simp [rowEntryCount, Finset.card, Finset.filter_val, Fin.ext_iff, eq_comm]
-
-/-- Every column `j < μ.rowLen 0` of a Young diagram with `μ.colLen 0 ≤ 1` has height `1`. -/
-theorem colLen_eq_one_of_colLen_le_one {μ : YoungDiagram} (hrow : μ.colLen 0 ≤ 1)
-    (j : Fin (μ.rowLen 0)) : μ.colLen j = 1 :=
-  le_antisymm ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hrow)
-    (YoungDiagram.mem_iff_lt_colLen.mp (YoungDiagram.mem_iff_lt_rowLen.mpr j.isLt))
+  simp [rowEntryCount_def, Finset.card, Finset.filter_val, Fin.ext_iff, eq_comm]
 
 variable (R) in
 /-- For a Young diagram with at most one row (`μ.colLen 0 ≤ 1`), `bideterminant R μ hμ T` is the
@@ -126,11 +126,11 @@ theorem bideterminant_of_colLen_le_one [CommRing R] {μ : YoungDiagram} (hrow : 
         if (p.snd : ℕ) = 0 then rowEntryCount μ T p.fst else 0 := by
     refine Finsupp.ext fun ⟨a, b⟩ ↦ ?_
     by_cases hp : (b : ℕ) = 0
-    · simp [Finsupp.single_apply, Fin.ext_iff, hp, rowEntryCount]
+    · simp [Finsupp.single_apply, Fin.ext_iff, hp, rowEntryCount_def]
     · simp [Fin.ext_iff, hp]
   rw [← hexp, bideterminant_eq_prod_univ, MvPolynomial.monomial_sum_one]
   refine Finset.prod_congr rfl fun j _ ↦ ?_
-  have hcol : μ.colLen j = 1 := colLen_eq_one_of_colLen_le_one hrow j
+  have hcol : μ.colLen j = 1 := YoungDiagram.colLen_eq_one_of_colLen_le_one hrow j.isLt
   have : Unique (Fin (μ.colLen j)) := hcol ▸ inferInstance
   have hdef : ((default : Fin (μ.colLen j)) : ℕ) = 0 := by
     have := (default : Fin (μ.colLen j)).isLt; omega
@@ -170,7 +170,7 @@ theorem jetPairing_bideterminant_of_colLen_le_one [CommRing R] {μ : YoungDiagra
     · rw [Finset.prod_eq_single ⟨0, hn⟩ (fun b _ hb ↦ by simp [Fin.ext_iff.not.mp hb]) (by simp)]
       simp
     · obtain rfl : n = 0 := by omega
-      simp [rowEntryCount, YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)]
+      simp [rowEntryCount_def, YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)]
   · have hne : (Finsupp.equivFunOnFinite.symm fun p : Fin N × Fin n ↦
         if (p.snd : ℕ) = 0 then rowEntryCount μ T' p.fst else 0) ≠
       Finsupp.equivFunOnFinite.symm fun p : Fin N × Fin n ↦
@@ -178,7 +178,7 @@ theorem jetPairing_bideterminant_of_colLen_le_one [CommRing R] {μ : YoungDiagra
       by_cases hn : 0 < n
       · simpa using (DFunLike.congr_fun h (a, ⟨0, hn⟩)).symm
       · have h0 : μ.rowLen 0 = 0 := YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)
-        simp [rowEntryCount, h0]
+        simp [rowEntryCount_def, h0]
     simp [hne, hc]
 
 variable (R) in
@@ -197,8 +197,8 @@ theorem jetPairing_bideterminant_highest_of_colLen_le_one [CommRing R] {μ : You
   by_cases h0 : 0 < N
   · rw [Finset.prod_eq_single ⟨0, h0⟩ (fun a _ ha ↦ by
       have ha' : (0 : ℕ) ≠ a.val := fun h ↦ ha (Fin.ext h.symm)
-      simp [rowEntryCount, Fin.ext_iff, ha']) (by simp)]
-    simp [rowEntryCount]
+      simp [rowEntryCount_def, Fin.ext_iff, ha']) (by simp)]
+    simp [rowEntryCount_def]
   · obtain rfl : N = 0 := by omega
     simp [YoungDiagram.rowLen_eq_zero_iff.mpr (by omega)]
 
@@ -211,7 +211,7 @@ theorem weylKernel_of_colLen_le_one [CommRing R] {μ : YoungDiagram} (hrow : μ.
   rw [weylKernel_def, Finset.prod_eq_pow_card (b := ∑ a : Fin N, y a 0 * x a 0)]
   · simp
   · intro j _
-    have hcol : μ.colLen j = 1 := colLen_eq_one_of_colLen_le_one hrow j
+    have hcol : μ.colLen j = 1 := YoungDiagram.colLen_eq_one_of_colLen_le_one hrow j.isLt
     have : Unique (Fin (μ.colLen j)) := hcol ▸ inferInstance
     rw [Matrix.det_unique]
     simp [Matrix.mul_apply, Fin.eq_zero]

@@ -425,6 +425,12 @@ theorem card_eq_rowLen_of_colLen_le_one {μ : YoungDiagram} (h : μ.colLen 0 ≤
     μ.card = μ.rowLen 0 := by
   simp [YoungDiagram.card, cells_eq_of_colLen_le_one h]
 
+/-- Every column `j < μ.rowLen 0` of a Young diagram with at most one row has height `1`. -/
+theorem colLen_eq_one_of_colLen_le_one {μ : YoungDiagram} (h : μ.colLen 0 ≤ 1) {j : ℕ}
+    (hj : j < μ.rowLen 0) : μ.colLen j = 1 :=
+  le_antisymm ((μ.colLen_anti 0 j (Nat.zero_le _)).trans h)
+    (mem_iff_lt_colLen.mp (mem_iff_lt_rowLen.mpr hj))
+
 /-- The **content** of the cell `(i, j)`: its column index minus its row index, `j - i`. -/
 def cellContent (c : ℕ × ℕ) : ℤ := c.2 - c.1
 
