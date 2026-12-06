@@ -364,8 +364,9 @@ weighted coefficient of `f(g)` at `n` is at most `s`. -/
 theorem norm_coeff_subst_mul_prod_le (hc : 0 ≤ c) {g : MvPowerSeries σ R} (hg : HasSubst g)
     {n : σ →₀ ℕ} {ρ s : ℝ} (hgn : ∀ m ≤ n, ‖MvPowerSeries.coeff m g‖ * m.prod (c · ^ ·) ≤ ρ)
     {f : R⟦X⟧} (hf : ∀ j, ‖coeff j f‖ * ρ ^ j ≤ s) :
-    ‖MvPowerSeries.coeff n (f.subst g)‖ * n.prod (c · ^ ·) ≤ s :=
-  MvPowerSeries.norm_coeff_subst_mul_prod_le hc hg.const (fun _ ↦ hgn) fun d ↦ by
+    ‖MvPowerSeries.coeff n (f.subst g)‖ * n.prod (c · ^ ·) ≤ s := by
+  rw [subst_def]
+  exact MvPowerSeries.norm_coeff_subst_mul_prod_le hc hg.const (fun _ ↦ hgn) fun d ↦ by
     simpa [Finsupp.prod_unique, coeff_def rfl] using hf (d ())
 
 /-- If `g` is substitutable and has a Gauss norm at radii `c`, of size at most `ρ`, and `f` has a
