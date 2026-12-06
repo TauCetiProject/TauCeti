@@ -64,16 +64,8 @@ theorem prod_of_bijective {A B₁ B₂ S₁ S₂ : Type*} [CommSemiring A] [Comm
     refine ⟨(a, ⟨m₁ * m₂, M.mul_mem hm₁ hm₂⟩), ?_⟩
     rw [hmap, hmap]
     refine Prod.ext ?_ ?_
-    · calc z₁ * algebraMap B₁ S₁ (f₁ (m₁ * m₂))
-          = z₁ * algebraMap B₁ S₁ (f₁ m₁) * algebraMap B₁ S₁ (f₁ m₂) := by
-            rw [map_mul, map_mul, mul_assoc]
-        _ = algebraMap B₁ S₁ (b₁ * f₁ m₂) := by rw [h₁, map_mul]
-        _ = algebraMap B₁ S₁ (f₁ a) := by rw [ha₁]
-    · calc z₂ * algebraMap B₂ S₂ (f₂ (m₁ * m₂))
-          = z₂ * algebraMap B₂ S₂ (f₂ m₂) * algebraMap B₂ S₂ (f₂ m₁) := by
-            rw [map_mul, map_mul, mul_comm (algebraMap B₂ S₂ (f₂ m₁)), mul_assoc]
-        _ = algebraMap B₂ S₂ (b₂ * f₂ m₁) := by rw [h₂, map_mul]
-        _ = algebraMap B₂ S₂ (f₂ a) := by rw [ha₂]
+    · simp only [Prod.fst_mul, ha₁, map_mul, ← h₁]; ring
+    · simp only [Prod.snd_mul, ha₂, map_mul, ← h₂]; ring
   · intro a b hab
     rw [hmap, hmap] at hab
     obtain ⟨⟨_, ⟨m₁, hm₁, rfl⟩⟩, hm₁_eq⟩ :=
@@ -82,12 +74,8 @@ theorem prod_of_bijective {A B₁ B₂ S₁ S₂ : Type*} [CommSemiring A] [Comm
       IsLocalization.exists_of_eq (M := M.map f₂.toMonoidHom) (congrArg Prod.snd hab)
     simp only [RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass] at hm₁_eq hm₂_eq
     refine ⟨⟨m₁ * m₂, M.mul_mem hm₁ hm₂⟩, hf.injective (Prod.ext ?_ ?_)⟩
-    · calc f₁ (m₁ * m₂ * a) = f₁ m₂ * (f₁ m₁ * f₁ a) := by simp only [map_mul]; ac_rfl
-        _ = f₁ m₂ * (f₁ m₁ * f₁ b) := by rw [hm₁_eq]
-        _ = f₁ (m₁ * m₂ * b) := by simp only [map_mul]; ac_rfl
-    · calc f₂ (m₁ * m₂ * a) = f₂ m₁ * (f₂ m₂ * f₂ a) := by simp only [map_mul, mul_assoc]
-        _ = f₂ m₁ * (f₂ m₂ * f₂ b) := by rw [hm₂_eq]
-        _ = f₂ (m₁ * m₂ * b) := by simp only [map_mul, mul_assoc]
+    · simpa only [map_mul, mul_assoc, mul_left_comm] using congrArg (f₁ m₂ * ·) hm₁_eq
+    · simpa only [map_mul, mul_assoc] using congrArg (f₂ m₁ * ·) hm₂_eq
 
 /-- If `f₁ : A →+* B₁` and `f₂ : A →+* B₂` identify `A` with `B₁ × B₂`, then the induced map from
 a localization `S` of `A` at `M` to `S₁ × S₂` (localizations of `B₁` at `M.map f₁` and `B₂` at
