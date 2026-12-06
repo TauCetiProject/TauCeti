@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Abelian.GrothendieckAxioms.Basic
 public import Mathlib.CategoryTheory.Abelian.GrothendieckCategory.HomologyFunctorAccessible
+public import TauCeti.Topology.Separation.Regular
 public import TauCeti.Topology.Sheaves.Cech.Cofinal
 public import TauCeti.Topology.Sheaves.KSheaf.Cech
 public import TauCeti.Topology.Sheaves.KSheaf.OfPresheaf
@@ -21,9 +22,9 @@ compact-cover Čech cohomology of `P.toKPresheaf` (`TauCeti.Topology.compactCove
 a colimit over finite compact covers) is canonically isomorphic to the Čech cohomology of `P`
 (`TauCeti.Topology.cechCohomology`, a colimit over open covers)
 (`TopCat.Presheaf.compactCoverCechCohomologyIso`). This is Pardon's Lemma A.4.11, which Pardon
-states for sheaves; no sheaf condition on `P` is needed. It lets the Čech cohomology of
-K-presheaves computed by finite compact covers, for instance from complexes of homotopy K-sheaves,
-be read in the open-cover Čech cohomology of sheaves.
+states for sheaves; no sheaf condition on `P` is needed. In each degree, it identifies the
+compact-cover Čech cohomology of the K-presheaf of germs `P.toKPresheaf` with the open-cover Čech
+cohomology of the presheaf `P`.
 
 The proof compares Čech complexes cover by cover.
 
@@ -36,7 +37,8 @@ The proof compares Čech complexes cover by cover.
   commutes with filtered colimits in `A`, of the colimits defining the values of
   `P.toKPresheaf`: by compactness in a Hausdorff space, every neighbourhood of
   `K (a 0) ∩ ⋯ ∩ K (a n)` contains some `U (a 0) ∩ ⋯ ∩ U (a n)`
-  (`TauCeti.Topology.OpenNhdsFamily.exists_piObj_le`). Since filtered colimits are exact, the
+  (`TauCeti.Topology.OpenNhdsFamily.exists_piObj_le`, from the normal-space lemma
+  `TauCeti.Topology.exists_isOpen_subset_iInter_subset`). Since filtered colimits are exact, the
   same holds for Čech cohomology (`TopCat.Presheaf.isColimitHomologyCechNhdsCocone`).
 * Every open neighbourhood of a compact cover is an open cover, so the maps from the Čech
   cohomologies of the `U` to the Čech cohomology of `P` induce a map from the compact-cover Čech
@@ -125,17 +127,6 @@ theorem refinement_comp {U V W : OpenNhdsFamily K} (h : U ≤ V) (h' : V ≤ W) 
 
 end OpenNhdsFamily
 
-/-- In a normal space, an open set containing the intersection of finitely many closed sets contains
-the intersection of some open neighbourhoods of them. -/
-theorem exists_isOpen_subset_iInter_subset [NormalSpace X] {J : Type*} [Finite J]
-    {L : J → Set X} (hL : ∀ j, IsClosed (L j)) {W : Set X} (hW : IsOpen W)
-    (h : ⋂ j, L j ⊆ W) :
-    ∃ O : J → Set X, (∀ j, IsOpen (O j)) ∧ (∀ j, L j ⊆ O j) ∧ ⋂ j, O j ⊆ W := by
-  have hmem : W ∈ ⨅ j, 𝓝ˢ (L j) := nhdsSet_iInter_eq hL ▸ hW.mem_nhdsSet.2 h
-  obtain ⟨t, ht, rfl⟩ := (Filter.mem_iInf_of_finite _).1 hmem
-  choose O hO hLO hOt using fun j ↦ mem_nhdsSet_iff_exists.1 (ht j)
-  exact ⟨O, hO, hLO, Set.iInter_mono hOt⟩
-
 /-- A finite product of compact sets lies in the product of open sets containing them: both are
 the intersections of their factors. -/
 theorem coe_piObj_subset_piObj [CompactSpace X] [T2Space X] {J : Type*} [Finite J]
@@ -172,16 +163,6 @@ theorem OpenNhdsFamily.isOpenCover {ι : Type*} {K : ι → Compacts X}
   IsOpenCover.mk <| top_unique fun x _ ↦ by
     obtain ⟨i, hi⟩ := Set.mem_iUnion.1 (hK ▸ Set.mem_univ x)
     exact Opens.mem_iSup.2 ⟨i, U.subset_opens i hi⟩
-
-/-- **Shrinking a finite open cover to a compact cover.** On a compact Hausdorff space, every finite
-open cover `W` has compact members `K i ⊆ W i` that still cover the space. -/
-theorem FiniteOpenCover.exists_compacts_subset [CompactSpace X] [T2Space X]
-    (W : FiniteOpenCover X) : ∃ K : ULift.{u} (Fin W.n) → Compacts X,
-      (∀ i, (K i : Set X) ⊆ W.opens i) ∧ ⋃ i, (K i : Set X) = Set.univ := by
-  obtain ⟨v, hv, -, hvW⟩ := exists_iUnion_eq_closure_subset (u := fun i ↦ (W.opens i : Set X))
-    (fun i ↦ (W.opens i).isOpen) (fun _ ↦ Set.toFinite _) W.isOpenCover.iSup_set_eq_univ
-  exact ⟨fun i ↦ ⟨closure (v i), isClosed_closure.isCompact⟩, hvW,
-    Set.univ_subset_iff.1 (hv ▸ Set.iUnion_mono fun i ↦ subset_closure)⟩
 
 end TauCeti.Topology
 
@@ -237,18 +218,6 @@ theorem cechKGerm_f_comp_cechXIso_hom_π (U : ι → Opens X) (h : ∀ i, (K i :
       (cechXIso U P n).hom ≫ Pi.π _ a ≫ P.kGerm _ _ (coe_piObj_subset_piObj fun j ↦ h (a j)) :=
   cechKGermX_π P K U h n a
 
-omit [CompactSpace X] [T2Space X] [HasColimitsOfSize.{u, u} A] in
-/-- `TauCeti.CategoryTheory.cechComplexMap_f_π` in the product coordinates `cechXIso`. -/
-@[reassoc]
-private lemma cechComplexMap_f_comp_cechXIso_hom_π {C : Type*} [Category C] [HasFiniteProducts C]
-    {Q : Cᵒᵖ ⥤ A} {ι' κ : Type u} {V : ι' → C} {W : κ → C}
-    (φ : FormalCoproduct.mk _ V ⟶ FormalCoproduct.mk _ W) (n : ℕ) (a : Fin (n + 1) → ι') :
-    (cechComplexMap Q φ).f n ≫ (cechXIso V Q n).hom ≫ Pi.π _ a =
-      (cechXIso W Q n).hom ≫ Pi.π _ (φ.f ∘ a) ≫ Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op :=
-  ((cechComplexMap Q φ).f n ≫= cechXIso_hom_π V Q n a).trans <|
-    (cechComplexMap_f_π Q φ n a).trans <|
-      ((cechXIso_hom_π W Q n (φ.f ∘ a)).symm =≫ _).trans (Category.assoc _ _ _)
-
 /-- `cechKGerm` commutes with the maps induced by refinements: for a refinement `φ` of the compact
 family `K` by `K'` and a refinement `ψ` of the open family `U` by `U'` with the same function on
 indices, restricting and then taking germs is taking germs and then restricting. -/
@@ -270,7 +239,7 @@ theorem cechKGerm_comp_cechComplexMap {U : ι → Opens X} (h : ∀ i, (K i : Se
     cechKGerm_f_comp_cechXIso_hom_π, cechComplexMap_f_comp_cechXIso_hom_π_assoc]
   simp
 
-/-- The Čech complexes of `P` for the open neighbourhoods of a finite compact family `K`, as a
+/-- The Čech complexes of `P` for the open neighbourhoods of a family `K` of compact sets, as a
 diagram indexed by these neighbourhoods; its transition maps restrict to smaller neighbourhoods.
 The body is exposed so that the values of the diagram unfold to Čech complexes. -/
 @[expose]
@@ -349,7 +318,7 @@ private lemma factor_naturality (n : ℕ) (a : Fin (n + 1) → ι) {U V : OpenNh
         (cechXIso V.opens P n).hom ≫ Pi.π _ a =
       ((cechXIso U.opens P n).hom ≫ Pi.π _ a) ≫
         (nhdsPiObj K n a ⋙ P.openNhdsDiagram (∏ᶜ fun j ↦ K (a j))).map f := by
-  refine (cechComplexMap_f_comp_cechXIso_hom_π _ n a).trans ((Category.assoc _ _ _).symm.trans ?_)
+  refine (cechComplexMap_f_comp_cechXIso_hom_π P _ n a).trans ((Category.assoc _ _ _).symm.trans ?_)
   exact congrArg (_ ≫ ·) (congrArg P.map (Quiver.Hom.unop_inj (Subsingleton.elim _ _)))
 
 omit [Finite ι] in
@@ -486,16 +455,6 @@ private abbrev ιc (K : FiniteCompactCover X) :=
   (TauCeti.CategoryTheory.cechCohomologyι FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h) n
     K).app P.toKPresheaf
 
-omit [AB5OfSize.{u, u} A] in
-/-- The structure maps of the compact-cover Čech cohomology are compatible with refinements. -/
-private lemma homologyMap_cechComplexMap_comp_ιc {K K' : FiniteCompactCover X} (h : K ≤ K')
-    (φ : K'.toFormalCoproduct ⟶ K.toFormalCoproduct) :
-    HomologicalComplex.homologyMap (cechComplexMap P.toKPresheaf φ) n ≫ P.ιc n K' = P.ιc n K := by
-  rw [← cechComplexHomologyMap_app]
-  -- the source of `ιc` is the homology of the Čech complex only after unfolding the diagram
-  exact (NatTrans.comp_app _ _ _).symm.trans <| NatTrans.congr_app
-    (cechComplexHomologyMap_comp_cechCohomologyι A _ _ n h φ) _
-
 /-- The maps `toCech` are compatible with refinements of finite compact covers. -/
 private lemma homologyMap_cechComplexMap_comp_toCech ⦃K K' : FiniteCompactCover X⦄ (_ : K ≤ K')
     (φ : K'.toFormalCoproduct ⟶ K.toFormalCoproduct) :
@@ -531,14 +490,10 @@ private theorem homologyMap_cechKGerm_comp_compactCoverCechCohomologyToCechCohom
         (TauCeti.CategoryTheory.cechCohomologyι FiniteCompactCover.toFormalCoproduct
           (fun _ _ h ↦ h) n K).app P.toKPresheaf ≫
           P.compactCoverCechCohomologyToCechCohomology n =
-      (toCechCohomology A n U.opens (U.isOpenCover K.iUnion_eq_univ)).app P := by
-  have h := cechCohomologyι_app_cechCohomologyDesc FiniteCompactCover.toFormalCoproduct
-    (fun _ _ h ↦ h) n (fun K ↦ P.toCech n K) (P.homologyMap_cechComplexMap_comp_toCech n) K
-  unfold compactCoverCechCohomologyToCechCohomology
-  -- the source of the structure map is the homology of the Čech complex only after unfolding the
-  -- diagram, so `rw` does not match the composite
-  erw [h]
-  exact P.homologyMap_cechKGerm_comp_toCech n K U
+      (toCechCohomology A n U.opens (U.isOpenCover K.iUnion_eq_univ)).app P :=
+  (_ ≫= cechCohomologyι_app_cechCohomologyDesc FiniteCompactCover.toFormalCoproduct
+    (fun _ _ h ↦ h) n (fun K ↦ P.toCech n K) (P.homologyMap_cechComplexMap_comp_toCech n) K).trans
+      (P.homologyMap_cechKGerm_comp_toCech n K U)
 
 /-- Germs along a finite compact cover `K` of sections over an open neighbourhood `U`, followed by
 the structure map of the compact-cover Čech cohomology. -/
@@ -557,7 +512,8 @@ private lemma germι_eq_of_le (K : FiniteCompactCover X) (L : ULift.{u} (Fin K.n
     ⟨id, fun i ↦ homOfLE (hKL i)⟩
   have e := P.cechKGerm_comp_cechComplexMap L hLU U.subset_opens φ (𝟙 _) rfl
   rw [cechComplexMap_id, Category.id_comp] at e
-  refine Eq.trans ?_ (_ ≫= P.homologyMap_cechComplexMap_comp_ιc n ⟨φ⟩ φ)
+  refine Eq.trans ?_ (_ ≫= homologyMap_cechComplexMap_comp_cechCohomologyι_app
+    FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h) n ⟨φ⟩ φ P.toKPresheaf)
   refine Eq.trans ?_ (Category.assoc _ _ _)
   refine Eq.trans ?_ (HomologicalComplex.homologyMap_comp _ _ n =≫ _)
   exact congrArg (fun g ↦ HomologicalComplex.homologyMap g n ≫ _) e.symm
@@ -610,7 +566,8 @@ private lemma homologyMap_cechComplexMap_comp_germι_shrink ⦃W W' : FiniteOpen
     ⟨φ.f, fun j ↦ homOfLE (le_sup_of_le_right (Finset.le_sup (f := (shrink W').compacts)
       (Finset.mem_filter.2 ⟨Finset.mem_univ _, rfl⟩)))⟩
   have e := P.cechKGerm_comp_cechComplexMap L hLW (shrinkNhds W').subset_opens ψ φ rfl
-  refine Eq.trans ?_ (_ ≫= P.homologyMap_cechComplexMap_comp_ιc n ⟨ψ⟩ ψ)
+  refine Eq.trans ?_ (_ ≫= homologyMap_cechComplexMap_comp_cechCohomologyι_app
+    FiniteCompactCover.toFormalCoproduct (fun _ _ h ↦ h) n ⟨ψ⟩ ψ P.toKPresheaf)
   refine Eq.trans ?_ (Category.assoc _ _ _)
   refine Eq.trans ?_ (HomologicalComplex.homologyMap_comp _ _ n =≫ _)
   refine Eq.trans ?_ (congrArg (fun g ↦ HomologicalComplex.homologyMap g n ≫ _) e.symm)
@@ -634,21 +591,6 @@ private lemma ιf_comp_fromCechFinite (W : FiniteOpenCover X) :
     (fun W ↦ P.germι n (shrink W) (shrinkNhds W))
     (P.homologyMap_cechComplexMap_comp_germι_shrink n) W
 
-omit [T2Space X] [AB5OfSize.{u, u} A] in
-/-- The inverse of `finiteCechCohomologyIso` on the image of the Čech cohomology of an open
-neighbourhood of a finite compact cover, which is a finite open cover. -/
-private lemma toCechCohomology_comp_finiteCechCohomologyIso_inv_app (K : FiniteCompactCover X)
-    (U : OpenNhdsFamily K.compacts) :
-    (toCechCohomology A n U.opens (U.isOpenCover K.iUnion_eq_univ)).app P ≫
-        (finiteCechCohomologyIso X A n).inv.app P =
-      (TauCeti.CategoryTheory.cechCohomologyι FiniteOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n
-        ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩).app P := by
-  have h := NatTrans.congr_app (cechCohomologyι_comp_finiteCechCohomologyIso_hom X A n
-    ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩) P
-  rw [NatTrans.comp_app] at h
-  exact (h =≫ _).symm.trans ((Category.assoc _ _ _).trans
-    ((_ ≫= Iso.hom_inv_id_app _ _).trans (Category.comp_id _)))
-
 /-- **The compact-cover Čech cohomology of the K-presheaf of germs is the Čech cohomology**
 (Pardon, Lemma A.4.11). On a compact Hausdorff space `X`, for a presheaf `P` with values in an
 abelian category with exact filtered colimits, the Čech cohomology of the K-presheaf
@@ -663,15 +605,22 @@ noncomputable def compactCoverCechCohomologyIso :
   hom_inv_id := by
     refine cechCohomology_obj_hom_ext fun K ↦
       (P.isColimitHomologyCechNhdsCocone K.compacts n).hom_ext fun U ↦ ?_
-    have h₁ := P.homologyMap_cechKGerm_comp_compactCoverCechCohomologyToCechCohomology n K U
-    have h₂ := P.toCechCohomology_comp_finiteCechCohomologyIso_inv_app n K U
-    have h₃ := P.ιf_comp_fromCechFinite n ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩
-    have h₄ := P.germι_shrink n K U
+    let W : FiniteOpenCover X := ⟨K.n, U.opens, U.isOpenCover K.iUnion_eq_univ⟩
+    -- the inverse of `finiteCechCohomologyIso` at the finite open cover `W`, by the identity
+    -- refinement
+    have h : (toCechCohomology A n W.opens W.isOpenCover).app P ≫
+        (finiteCechCohomologyIso X A n).inv.app P =
+          (cechCohomologyι FiniteOpenCover.toFormalCoproduct (fun _ _ h ↦ h) n W).app P :=
+      (NatTrans.congr_app (toCechCohomology_comp_finiteCechCohomologyIso_inv X A n W.opens
+        W.isOpenCover W (𝟙 _)) P).trans <|
+          NatTrans.congr_app ((cechComplexHomologyMap_id A n =≫ _).trans (Category.id_comp _)) P
     -- the structure maps compose with the homology of the germ maps only after unfolding the
-    -- diagrams, so the composites are reassociated as terms
+    -- diagrams, so `rw` does not apply and the composites are reassociated as terms
     exact ((Category.assoc _ _ _).trans (_ ≫= Category.assoc _ _ _)).symm.trans <|
-      (h₁ =≫ _).trans <| (Category.assoc _ _ _).symm.trans <| (h₂ =≫ _).trans <| h₃.trans <|
-        h₄.trans (_ ≫= Category.comp_id _).symm
+      (P.homologyMap_cechKGerm_comp_compactCoverCechCohomologyToCechCohomology n K U =≫ _).trans <|
+        (Category.assoc _ _ _).symm.trans <| (h =≫ _).trans <|
+          (P.ιf_comp_fromCechFinite n W).trans <|
+            (P.germι_shrink n K U).trans (_ ≫= Category.comp_id _).symm
   inv_hom_id := by
     suffices h : P.fromCechFinite n ≫ P.compactCoverCechCohomologyToCechCohomology n =
         (finiteCechCohomologyIso X A n).hom.app P by
@@ -705,10 +654,9 @@ theorem toCechCohomology_comp_compactCoverCechCohomologyIso_inv (K : FiniteCompa
       HomologicalComplex.homologyMap (P.cechKGerm K.compacts U.opens U.subset_opens) n ≫
         (TauCeti.CategoryTheory.cechCohomologyι FiniteCompactCover.toFormalCoproduct
           (fun _ _ h ↦ h) n K).app P.toKPresheaf :=
-  ((P.homologyMap_cechKGerm_comp_compactCoverCechCohomologyIso_hom n K U).symm =≫ _).trans <|
-    ((Category.assoc _ _ _).trans (_ ≫= Category.assoc _ _ _)).trans <|
-      (_ ≫= _ ≫= (P.compactCoverCechCohomologyIso n).hom_inv_id).trans
-        (_ ≫= Category.comp_id _)
+  (Iso.comp_inv_eq _).2 <|
+    (P.homologyMap_cechKGerm_comp_compactCoverCechCohomologyIso_hom n K U).symm.trans
+      (Category.assoc _ _ _).symm
 
 end Comparison
 
