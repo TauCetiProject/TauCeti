@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import TauCeti.Analysis.InnerProductSpace.Euclidean.Sparsity
-import Mathlib.Analysis.MeanInequalities
+public import TauCeti.Analysis.SpecialFunctions.Pow.FiniteSum
 
 /-!
 # Restricted `ℓᵖ` quantities and Stechkin's bound
@@ -15,8 +14,8 @@ import Mathlib.Analysis.MeanInequalities
 For `x : EuclideanSpace ℝ ι`, a real `p` and a finite set `S` of coordinates, this file defines
 the restricted `ℓᵖ` quantity `(∑_{j ∈ S} |xⱼ|ᵖ)^{1/p}` and its value `lpNorm` on all coordinates.
 For `1 ≤ p` these are the `ℓᵖ` norm of `x` restricted to `S` and the `ℓᵖ` norm of `x`, the norm
-of `x` in `PiLp p` (`EuclideanSpace.lpNorm_eq_norm_toLp`); at `p = 1` they are main's restricted
-`ℓ¹` norm and at `p = 2` the Euclidean norm.
+of `x` in `PiLp p` (`EuclideanSpace.lpNorm_eq_norm_toLp`); at `p = 1` they are the restricted
+`ℓ¹` norm `EuclideanSpace.restrictedL1Norm` and at `p = 2` the Euclidean norm.
 
 Stechkin's bound estimates the tail of `x` off a set `S` of `s ≥ 1` largest coordinates of `|x|`:
 `‖x_{Sᶜ}‖_q ≤ s^{1/q - 1} ‖x‖₁` for `1 ≤ q`. Every coordinate off `S` is at most the average
@@ -35,10 +34,8 @@ weighted arithmetic-geometric mean inequality bounds
 * `EuclideanSpace.restrictedLpNorm_one`, `EuclideanSpace.lpNorm_two`,
   `EuclideanSpace.lpNorm_eq_norm_toLp`: the `ℓ¹` case is `restrictedL1Norm`, the `ℓ²` case is
   the Euclidean norm, and for `0 < p` the value on all coordinates is the norm in `PiLp p`.
-* `EuclideanSpace.card_mul_abs_le_restrictedL1Norm`: a coordinate dominated by every coordinate
-  of `S` is at most the average of `|x|` on `S`.
-* `EuclideanSpace.sum_rpow_compl_le`: `∑_{j ∉ S} |xⱼ|^q ≤ (‖x_S‖₁ / #S)^{q - 1} ‖x_{Sᶜ}‖₁` for
-  a set `S` of largest coordinates.
+* `EuclideanSpace.sum_abs_rpow_compl_le`: `∑_{j ∉ S} |xⱼ|^q ≤ (‖x_S‖₁ / #S)^{q - 1} ‖x_{Sᶜ}‖₁` for
+  `1 ≤ q` and a nonempty set `S` of largest coordinates.
 * `EuclideanSpace.restrictedLpNorm_compl_le`: Stechkin's bound
   `‖x_{Sᶜ}‖_q ≤ s^{1/q - 1} ‖x‖₁` (Foucart–Rauhut, Proposition 2.3 with `p = 1`).
 
@@ -74,6 +71,7 @@ theorem restrictedLpNorm_nonneg (x : EuclideanSpace ℝ ι) (p : ℝ) (S : Finse
   Real.rpow_nonneg (sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) _
 
 /-- On the empty set the restricted `ℓᵖ` quantity vanishes, for `p ≠ 0`. -/
+@[simp]
 theorem restrictedLpNorm_empty (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : p ≠ 0) :
     x.restrictedLpNorm p ∅ = 0 := by
   rw [restrictedLpNorm_def, sum_empty, Real.zero_rpow (inv_ne_zero hp)]
@@ -89,19 +87,70 @@ theorem restrictedLpNorm_one (x : EuclideanSpace ℝ ι) (S : Finset ι) :
     x.restrictedLpNorm 1 S = x.restrictedL1Norm S := by
   simp [restrictedLpNorm_def, restrictedL1Norm_def]
 
-/-- For `0 < p`, the restricted `ℓᵖ` quantity is monotone in the set of coordinates. -/
-theorem restrictedLpNorm_mono (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 < p) {S T : Finset ι}
+/-- For `0 ≤ p`, the restricted `ℓᵖ` quantity is monotone in the set of coordinates. -/
+theorem restrictedLpNorm_mono (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 ≤ p) {S T : Finset ι}
     (h : S ⊆ T) : x.restrictedLpNorm p S ≤ x.restrictedLpNorm p T :=
   Real.rpow_le_rpow (sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
     (sum_le_sum_of_subset_of_nonneg h fun _ _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
-    (inv_nonneg.mpr hp.le)
+    (inv_nonneg.mpr hp)
 
-/-- A coordinate `xⱼ` with `|xⱼ| ≤ |xᵢ|` for every `i ∈ S` satisfies
-`#S |xⱼ| ≤ ‖x_S‖₁`: it is at most the average of `|x|` on `S`. -/
-theorem card_mul_abs_le_restrictedL1Norm (x : EuclideanSpace ℝ ι) {S : Finset ι} {j : ι}
-    (h : ∀ i ∈ S, |x j| ≤ |x i|) : (#S : ℝ) * |x j| ≤ x.restrictedL1Norm S := by
-  rw [restrictedL1Norm_def, ← nsmul_eq_mul, ← sum_const]
-  exact sum_le_sum h
+/-- For `p ≠ 0`, the restricted `ℓᵖ` quantity on a singleton is the absolute coordinate. -/
+@[simp]
+theorem restrictedLpNorm_singleton (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : p ≠ 0) (j : ι) :
+    x.restrictedLpNorm p {j} = |x j| := by
+  simp [restrictedLpNorm_def, Real.rpow_rpow_inv (abs_nonneg _) hp]
+
+/-- For `p ≠ 0`, the restricted `ℓᵖ` quantity vanishes exactly when all its coordinates do. -/
+theorem restrictedLpNorm_eq_zero_iff {x : EuclideanSpace ℝ ι} {p : ℝ} (hp : p ≠ 0)
+    {S : Finset ι} : x.restrictedLpNorm p S = 0 ↔ ∀ j ∈ S, x j = 0 := by
+  simp only [restrictedLpNorm_def, Real.rpow_eq_zero (sum_nonneg fun _ _ ↦
+    Real.rpow_nonneg (abs_nonneg _) _) (inv_ne_zero hp),
+    sum_eq_zero_iff_of_nonneg (fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _),
+    Real.rpow_eq_zero (abs_nonneg _) hp, abs_eq_zero]
+
+/-- The restricted `ℓᵖ` quantity of the zero vector vanishes for `p ≠ 0`. -/
+@[simp]
+theorem restrictedLpNorm_zero {p : ℝ} (hp : p ≠ 0) (S : Finset ι) :
+    (0 : EuclideanSpace ℝ ι).restrictedLpNorm p S = 0 :=
+  (restrictedLpNorm_eq_zero_iff hp).2 (by simp)
+
+/-- For `0 < p`, the restricted `ℓᵖ` quantity is the `PiLp` norm on the subtype of coordinates. -/
+theorem restrictedLpNorm_eq_norm_toLp (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 < p)
+    (S : Finset ι) :
+    x.restrictedLpNorm p S = ‖WithLp.toLp (ENNReal.ofReal p) (fun j : S ↦ x j)‖ := by
+  have hp' : 0 < (ENNReal.ofReal p).toReal := by rwa [ENNReal.toReal_ofReal hp.le]
+  simp only [PiLp.norm_eq_sum hp', ENNReal.toReal_ofReal hp.le, restrictedLpNorm_def,
+    Real.norm_eq_abs, one_div]
+  rw [Finset.sum_coe_sort S (fun j ↦ |x j| ^ p)]
+
+/-- The restricted `ℓᵖ` norm satisfies the triangle inequality for `1 ≤ p`. -/
+theorem restrictedLpNorm_add_le (x y : EuclideanSpace ℝ ι) {p : ℝ} (hp : 1 ≤ p)
+    (S : Finset ι) :
+    (x + y).restrictedLpNorm p S ≤ x.restrictedLpNorm p S + y.restrictedLpNorm p S := by
+  have hp0 : 0 < p := zero_lt_one.trans_le hp
+  have : Fact (1 ≤ ENNReal.ofReal p) :=
+    ⟨by simpa only [ENNReal.ofReal_one] using ENNReal.ofReal_le_ofReal hp⟩
+  simpa only [restrictedLpNorm_eq_norm_toLp _ hp0, PiLp.add_apply, ← WithLp.toLp_add,
+    Pi.add_def] using norm_add_le (WithLp.toLp (ENNReal.ofReal p) (fun j : S ↦ x j))
+      (WithLp.toLp (ENNReal.ofReal p) (fun j : S ↦ y j))
+
+/-- For `p ≠ 0`, scalar multiplication scales the restricted `ℓᵖ` quantity by `|c|`. -/
+theorem restrictedLpNorm_smul (c : ℝ) (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : p ≠ 0)
+    (S : Finset ι) : (c • x).restrictedLpNorm p S = |c| * x.restrictedLpNorm p S := by
+  simp only [restrictedLpNorm_def, PiLp.smul_apply, smul_eq_mul, abs_mul,
+    Real.mul_rpow (abs_nonneg c) (abs_nonneg _), ← mul_sum]
+  rw [Real.mul_rpow (Real.rpow_nonneg (abs_nonneg c) _) (sum_nonneg fun _ _ ↦
+    Real.rpow_nonneg (abs_nonneg _) _), Real.rpow_rpow_inv (abs_nonneg c) hp]
+
+/-- Truncating to `S` restricts the `ℓᵖ` quantity on `T` to `T ∩ S`, for `p ≠ 0`. -/
+@[simp]
+theorem restrictedLpNorm_toLp_indicator [DecidableEq ι] (x : EuclideanSpace ℝ ι)
+    {p : ℝ} (hp : p ≠ 0) (S T : Finset ι) :
+    restrictedLpNorm (WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp x))) p T =
+      x.restrictedLpNorm p (T ∩ S) := by
+  simp only [restrictedLpNorm_def, Set.indicator_apply, mem_coe, apply_ite,
+    abs_zero]
+  simp only [apply_ite (fun t : ℝ ↦ t ^ p), Real.zero_rpow hp, sum_ite_mem]
 
 variable [Fintype ι]
 
@@ -122,34 +171,36 @@ theorem lpNorm_one (x : EuclideanSpace ℝ ι) : x.lpNorm 1 = x.restrictedL1Norm
 /-- For `0 < p`, the `ℓᵖ` quantity is the norm of `x` in `PiLp p`. -/
 theorem lpNorm_eq_norm_toLp (x : EuclideanSpace ℝ ι) {p : ℝ} (hp : 0 < p) :
     x.lpNorm p = ‖WithLp.toLp (ENNReal.ofReal p) (WithLp.ofLp x)‖ := by
-  rw [PiLp.norm_eq_sum (by rwa [ENNReal.toReal_ofReal hp.le]), ENNReal.toReal_ofReal hp.le,
-    lpNorm_def, restrictedLpNorm_def, one_div]
-  simp
+  have hp' : 0 < (ENNReal.ofReal p).toReal := by rwa [ENNReal.toReal_ofReal hp.le]
+  simp [PiLp.norm_eq_sum hp', ENNReal.toReal_ofReal hp.le, lpNorm_def,
+    restrictedLpNorm_def, one_div]
 
 /-- The `ℓ²` quantity is the Euclidean norm. -/
+@[simp]
 theorem lpNorm_two (x : EuclideanSpace ℝ ι) : x.lpNorm 2 = ‖x‖ := by
-  rw [EuclideanSpace.norm_eq, Real.sqrt_eq_rpow, lpNorm_def, restrictedLpNorm_def, one_div]
-  norm_num [Real.norm_eq_abs]
+  rw [lpNorm_eq_norm_toLp x (by norm_num : (0 : ℝ) < 2)]
+  rw [ENNReal.ofReal_ofNat, WithLp.toLp_ofLp]
+
+/-- The `ℓᵖ` quantity of the truncation to `S` is the restricted quantity on `S`. -/
+@[simp]
+theorem lpNorm_toLp_indicator (x : EuclideanSpace ℝ ι) {p : ℝ}
+    (hp : p ≠ 0) (S : Finset ι) :
+    lpNorm (WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp x))) p =
+      x.restrictedLpNorm p S := by
+  classical
+  simp [lpNorm_def, restrictedLpNorm_toLp_indicator x hp]
 
 variable [DecidableEq ι]
 
 /-- If every coordinate of `|x|` on a nonempty set `S` dominates every coordinate off `S`, then
 for `1 ≤ q`, `∑_{j ∉ S} |xⱼ|^q ≤ (‖x_S‖₁ / #S)^{q - 1} ‖x_{Sᶜ}‖₁`: each coordinate off `S` is
 at most the average of `|x|` on `S`. -/
-theorem sum_rpow_compl_le (x : EuclideanSpace ℝ ι) {q : ℝ} (hq : 1 ≤ q) {S : Finset ι}
+theorem sum_abs_rpow_compl_le (x : EuclideanSpace ℝ ι) {q : ℝ} (hq : 1 ≤ q) {S : Finset ι}
     (hS : S.Nonempty) (hmax : ∀ i ∈ S, ∀ j ∉ S, |x j| ≤ |x i|) :
     ∑ j ∈ Sᶜ, |x j| ^ q ≤ (x.restrictedL1Norm S / #S) ^ (q - 1) * x.restrictedL1Norm Sᶜ := by
-  have hc (j : ι) (hj : j ∈ Sᶜ) : |x j| ≤ x.restrictedL1Norm S / #S :=
-    (le_div_iff₀' (Nat.cast_pos.mpr hS.card_pos)).mpr
-      (card_mul_abs_le_restrictedL1Norm x fun i hi ↦ hmax i hi j (mem_compl.mp hj))
-  calc ∑ j ∈ Sᶜ, |x j| ^ q = ∑ j ∈ Sᶜ, |x j| ^ (q - 1) * |x j| :=
-        sum_congr rfl fun j _ ↦ by
-          rw [← Real.rpow_add_one' (abs_nonneg _) (by linarith), sub_add_cancel]
-    _ ≤ ∑ j ∈ Sᶜ, (x.restrictedL1Norm S / #S) ^ (q - 1) * |x j| :=
-        sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_right
-          (Real.rpow_le_rpow (abs_nonneg _) (hc j hj) (by linarith)) (abs_nonneg _)
-    _ = (x.restrictedL1Norm S / #S) ^ (q - 1) * x.restrictedL1Norm Sᶜ := by
-        rw [← mul_sum, restrictedL1Norm_def x Sᶜ]
+  simpa only [restrictedL1Norm_def] using
+    S.sum_rpow_le_rpow_mean_mul_sum Sᶜ (fun j ↦ |x j|) hq hS
+      (fun j _ ↦ abs_nonneg (x j)) (fun i hi j hj ↦ hmax i hi j (mem_compl.mp hj))
 
 /-- **Stechkin's bound** (Foucart–Rauhut, Proposition 2.3 with `p = 1`). If `S` is a set of
 `s ≥ 1` largest coordinates of `|x|`, then for `1 ≤ q` the tail of `x` off `S` satisfies
@@ -163,18 +214,29 @@ theorem restrictedLpNorm_compl_le {q : ℝ} (hq : 1 ≤ q) {s : ℕ} (hs : 1 ≤
   have hB := x.restrictedL1Norm_nonneg Sᶜ
   have ht0 : 0 < q⁻¹ := inv_pos.mpr (by linarith)
   have ht1 : q⁻¹ ≤ 1 := inv_le_one_of_one_le₀ hq
+  have hSne : S.Nonempty := card_pos.mp (by omega)
+  have hsum := sum_abs_rpow_compl_le x hq hSne hmax
+  rw [hS] at hsum
   have h1 : x.restrictedLpNorm q Sᶜ ≤
-      ((x.restrictedL1Norm S / s) ^ (q - 1) * x.restrictedL1Norm Sᶜ) ^ q⁻¹ :=
-    Real.rpow_le_rpow (sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _)
-      (hS ▸ sum_rpow_compl_le x hq (card_pos.mp (hS ▸ hs)) hmax) ht0.le
+      ((x.restrictedL1Norm S / s) ^ (q - 1) * x.restrictedL1Norm Sᶜ) ^ q⁻¹ := by
+    simpa only [restrictedLpNorm_def] using
+      Real.rpow_le_rpow (sum_nonneg fun _ _ ↦ Real.rpow_nonneg (abs_nonneg _) _) hsum ht0.le
   have h2 : ((x.restrictedL1Norm S / s) ^ (q - 1) * x.restrictedL1Norm Sᶜ) ^ q⁻¹ =
       (s : ℝ) ^ (q⁻¹ - 1) *
         (x.restrictedL1Norm S ^ (1 - q⁻¹) * x.restrictedL1Norm Sᶜ ^ q⁻¹) := by
     have hexp : (q - 1) * q⁻¹ = 1 - q⁻¹ := by field_simp
-    rw [Real.mul_rpow (Real.rpow_nonneg (div_nonneg hA hs'.le) _) hB,
-      ← Real.rpow_mul (div_nonneg hA hs'.le), hexp, Real.div_rpow hA hs'.le,
-      show q⁻¹ - 1 = -(1 - q⁻¹) by ring, Real.rpow_neg hs'.le]
-    ring
+    have hneg : q⁻¹ - 1 = -(1 - q⁻¹) := by ring
+    calc
+      _ = ((x.restrictedL1Norm S / s) ^ ((q - 1) * q⁻¹)) *
+          x.restrictedL1Norm Sᶜ ^ q⁻¹ := by
+        rw [Real.mul_rpow (Real.rpow_nonneg (div_nonneg hA hs'.le) _) hB,
+          Real.rpow_mul (div_nonneg hA hs'.le)]
+      _ = (x.restrictedL1Norm S ^ (1 - q⁻¹) / (s : ℝ) ^ (1 - q⁻¹)) *
+          x.restrictedL1Norm Sᶜ ^ q⁻¹ := by
+        rw [hexp, Real.div_rpow hA hs'.le]
+      _ = _ := by
+        rw [hneg, Real.rpow_neg hs'.le]
+        ring
   have h3 : x.restrictedL1Norm S ^ (1 - q⁻¹) * x.restrictedL1Norm Sᶜ ^ q⁻¹ ≤
       x.restrictedL1Norm S + x.restrictedL1Norm Sᶜ := by
     refine (Real.geom_mean_le_arith_mean2_weighted (sub_nonneg.mpr ht1) ht0.le hA hB

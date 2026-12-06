@@ -8,6 +8,7 @@ module
 public import TauCeti.Statistics.HighDimensional.SparseRecovery.Robust.At
 public import TauCeti.Analysis.Matrix.RestrictedIsometry
 import TauCeti.Analysis.InnerProductSpace.Euclidean.DecreasingBlocks
+import TauCeti.Analysis.InnerProductSpace.Euclidean.LpSparsity
 
 /-!
 # The robust nullspace property and stable sparse recovery
@@ -232,22 +233,24 @@ theorem norm_le (hA : A.HasRobustNullspace s ρ τ) (hs : 0 < s) (hρ : 0 ≤ ρ
   -- A set `S` of `min s N` largest coordinates of `|v|`.
   obtain ⟨S, hS, hmax⟩ := v.exists_card_eq_and_forall_abs_le (min_le_right s (Fintype.card ι))
   have hSs : #S ≤ s := hS ▸ min_le_left _ _
-  -- Outside `S`, `s |vⱼ| ≤ ‖v‖₁`.
-  have hpt (j : ι) (hj : j ∉ S) : |v j| ≤ L / s := by
-    have hSs' : #S = s := by
-      have := card_lt_univ_of_notMem hj
-      omega
-    rw [le_div_iff₀' hs', ← hSs', ← nsmul_eq_mul]
-    exact (card_nsmul_le_sum S _ _ fun i hi ↦ hmax i hi j hj).trans
-      ((v.restrictedL1Norm_def S).symm.trans_le (v.restrictedL1Norm_mono (subset_univ S)))
   have htail : ∑ j ∈ Sᶜ, v j ^ 2 ≤ (L / √(s : ℝ)) ^ 2 := by
+    by_cases hfull : S = univ
+    · simp [hfull, sq_nonneg]
+    have hSs' : #S = s := by
+      have := card_lt_card (Finset.ssubset_iff_subset_ne.mpr ⟨subset_univ S, hfull⟩)
+      rw [card_univ] at this
+      omega
+    have hSne : S.Nonempty := card_pos.mp (by omega)
+    have hsum := v.sum_abs_rpow_compl_le (by norm_num : (1 : ℝ) ≤ 2) hSne hmax
+    norm_num [Real.rpow_two, abs_sq] at hsum
+    rw [hSs'] at hsum
     rw [div_pow, Real.sq_sqrt hs'.le]
-    calc ∑ j ∈ Sᶜ, v j ^ 2 ≤ ∑ j ∈ Sᶜ, L / s * |v j| := sum_le_sum fun j hj ↦ by
-          rw [← sq_abs, sq]
-          exact mul_le_mul_of_nonneg_right (hpt j (mem_compl.1 hj)) (abs_nonneg _)
-      _ = L / s * v.restrictedL1Norm Sᶜ := by rw [← mul_sum, restrictedL1Norm_def]
-      _ ≤ L / s * L := mul_le_mul_of_nonneg_left (v.restrictedL1Norm_mono (subset_univ _))
-          (div_nonneg (v.restrictedL1Norm_nonneg _) hs'.le)
+    calc ∑ j ∈ Sᶜ, v j ^ 2 ≤ v.restrictedL1Norm S / s * v.restrictedL1Norm Sᶜ := by
+          simpa using hsum
+      _ ≤ L / s * L := mul_le_mul
+          (div_le_div_of_nonneg_right (v.restrictedL1Norm_mono (subset_univ S)) hs'.le)
+          (v.restrictedL1Norm_mono (subset_univ Sᶜ)) (v.restrictedL1Norm_nonneg Sᶜ)
+          (div_nonneg (v.restrictedL1Norm_nonneg univ) hs'.le)
       _ = L ^ 2 / s := by ring
   have hhead : √(∑ j ∈ S, v j ^ 2) ≤ ρ / √(s : ℝ) * L + τ * ‖toEuclideanLin A v‖ := by
     refine (hA v S hSs).trans ?_
