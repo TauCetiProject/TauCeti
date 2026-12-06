@@ -260,12 +260,10 @@ finitely many integral covectors `k` have `c ≤ k²`. -/
 theorem IsNegativeDefinite.finite_setOfPred_le_covectorSquare (h : P.IsNegativeDefinite) (c : ℚ) :
     {k : V → ℤ | c ≤ P.covectorSquare k}.Finite := by
   have hQ := h.det_intersectionMatrix_ne_zero
-  -- `k ↦ adj Q k` is injective, since `Q (adj Q k) = det Q • k`, and it carries the covectors
-  -- with `c ≤ k²` to lattice points with self-pairing at least `(det Q)² c`.
-  have hinj : Function.Injective (P.intersectionMatrix.adjugate *ᵥ ·) := fun k l hkl => by
-    have hQkl := congrArg (P.intersectionMatrix *ᵥ ·) hkl
-    simp only [← cramer_eq_adjugate_mulVec, mulVec_cramer] at hQkl
-    exact smul_right_injective (V → ℤ) hQ hQkl
+  -- `k ↦ adj Q k` is injective, since `det (adj Q) = (det Q) ^ (|V| - 1) ≠ 0`, and it carries
+  -- the covectors with `c ≤ k²` to lattice points with self-pairing at least `(det Q)² c`.
+  have hinj : Function.Injective (P.intersectionMatrix.adjugate *ᵥ ·) :=
+    mulVec_injective_of_det_ne_zero (by rw [det_adjugate]; exact pow_ne_zero _ hQ)
   refine ((h.finite_setOfPred_le_intersectionForm_self
     (Int.ceil ((P.intersectionMatrix.det : ℚ) ^ 2 * c))).preimage hinj.injOn).subset fun k hk => ?_
   simp only [Set.mem_preimage, Set.mem_ofPred_eq] at hk ⊢

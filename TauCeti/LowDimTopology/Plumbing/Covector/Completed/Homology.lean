@@ -54,8 +54,6 @@ assumed.
 
 ## Main results
 
-* `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_covectorChainGrading_piece`: the graded pieces
-  of the finitely supported complex are finite-dimensional over `𝔽₂`.
 * `exists_mem_covectorChainGrading_piece_covectorChainToCompleted_eq`, in the namespace
   `TauCeti.PlumbingGraph.IsNegativeDefinite`: homogeneous completed chains are images of
   homogeneous finitely supported chains.
@@ -80,21 +78,6 @@ namespace TauCeti
 namespace PlumbingGraph
 
 variable {V : Type*} [DecidableEq V] [Fintype V] {P : PlumbingGraph V}
-
-/-! ### Finite graded pieces -/
-
-/-- On a negative-definite plumbing only finitely many monomials `U ^ j [K, E]` have a given
-absolute grading. -/
-private theorem IsNegativeDefinite.finite_setOfPred_covectorGrading_eq (h : P.IsNegativeDefinite)
-    (p : ℚ) : {Cj : P.CovectorCube × ℕ | P.covectorGrading Cj.1 Cj.2 = p}.Finite :=
-  (h.finite_setOfPred_le_covectorGrading p).subset fun _ hCj => hCj.symm.le
-
-/-- **The graded pieces are finite-dimensional.** On a negative-definite plumbing, the homogeneous
-finitely supported chains of each absolute grading form a finite-dimensional `𝔽₂`-vector space. -/
-theorem IsNegativeDefinite.finite_covectorChainGrading_piece (h : P.IsNegativeDefinite) (p : ℚ) :
-    Module.Finite (ZMod 2) (P.covectorChainGrading.piece p) := by
-  rw [covectorChainGrading_def, monomialGrading_piece]
-  exact finite_monomialGradedPiece (h.finite_setOfPred_covectorGrading_eq p)
 
 /-! ### Homogeneous completed chains are finitely supported -/
 

@@ -53,7 +53,7 @@ cube weight is at least the weight `0` of the origin and `|E| ≤ |V|`, so a low
 grading bounds `K²` from below and `j` from above. Since only finitely many integral covectors have
 square above a given bound, only finitely many monomials `U ^ j [K, E]` have grading at least `p`
 (`IsNegativeDefinite.finite_setOfPred_le_covectorGrading`). This is what makes each graded piece of
-the complex finite-dimensional over `𝔽₂`.
+the complex finite-dimensional over `𝔽₂` (`IsNegativeDefinite.finite_covectorChainGrading_piece`).
 
 **The top of the tower.** On a negative-definite plumbing, the augmentation
 `TauCeti.PlumbingGraph.latticeAugmentation` of Némethi's complex of `k` vanishes on boundaries, so
@@ -85,6 +85,8 @@ augmentation is not addressed here.
   lowers the absolute grading by one.
 * `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_setOfPred_le_covectorGrading`: on a
   negative-definite plumbing, finitely many monomials have grading at least `p`.
+* `TauCeti.PlumbingGraph.IsNegativeDefinite.finite_covectorChainGrading_piece`: on a
+  negative-definite plumbing, the graded pieces are finite-dimensional over `𝔽₂`.
 * `TauCeti.PlumbingGraph.covectorGrading_le_latticeCorrectionTerm_add_card`:
   `gr(U ^ j [K, E]) ≤ d + |E|` for the lattice correction term `d` of `K`.
 * `IsNegativeDefinite.isGreatest_latticeCorrectionTerm_setOf_latticeAugmentation_ne_zero`, in the
@@ -305,6 +307,19 @@ theorem IsNegativeDefinite.finite_setOfPred_le_covectorGrading (h : P.IsNegative
     Set.mem_Iio, g]
   exact ⟨by linarith [(Nat.cast_nonneg j : (0 : ℚ) ≤ j)],
     by exact_mod_cast (by linarith : (j : ℚ) < N)⟩
+
+/-- On a negative-definite plumbing only finitely many monomials `U ^ j [K, E]` have a given
+absolute grading. -/
+theorem IsNegativeDefinite.finite_setOfPred_covectorGrading_eq (h : P.IsNegativeDefinite)
+    (p : ℚ) : {Cj : P.CovectorCube × ℕ | P.covectorGrading Cj.1 Cj.2 = p}.Finite :=
+  (h.finite_setOfPred_le_covectorGrading p).subset fun _ hCj => hCj.symm.le
+
+/-- **The graded pieces are finite-dimensional.** On a negative-definite plumbing, the homogeneous
+finitely supported chains of each absolute grading form a finite-dimensional `𝔽₂`-vector space. -/
+theorem IsNegativeDefinite.finite_covectorChainGrading_piece (h : P.IsNegativeDefinite) (p : ℚ) :
+    Module.Finite (ZMod 2) (P.covectorChainGrading.piece p) := by
+  rw [covectorChainGrading_def, monomialGrading_piece]
+  exact finite_monomialGradedPiece (h.finite_setOfPred_covectorGrading_eq p)
 
 /-! ### The top of the tower -/
 
