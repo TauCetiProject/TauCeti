@@ -50,8 +50,9 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel, and is the
   only matrix that does over an infinite integral domain.
-* `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral. It is symmetric by
-  `Matrix.isSymm_transpose_mul_self`.
+* `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral.
+* `TauCeti.DualWeylModule.isSymm_gramMatrix` and `TauCeti.DualWeylModule.transpose_gramMatrix`:
+  the Gram matrix is symmetric.
 * `TauCeti.DualWeylModule.posDef_gramMatrix`: the Gram matrix is positive definite over every
   commutative star ring with a translation-invariant partial order in which `0 < star x * x` for
   every nonzero `x`, for instance `ℤ`, `ℚ`, `ℝ` and `ℂ`.
@@ -237,6 +238,16 @@ theorem gramMatrix_mul_schurMatrix (g : Matrix (Fin N') (Fin N) R) :
         rw [hgT]
     _ = (schurMatrix μ gᵀ)ᵀ * gramMatrix R N μ := by
         rw [gramMatrix_def, Matrix.mul_assoc]
+
+/-- The Gram matrix `gramMatrix R N μ` is symmetric. -/
+theorem isSymm_gramMatrix : (gramMatrix R N μ).IsSymm := by
+  rw [gramMatrix_def]
+  exact Matrix.isSymm_transpose_mul_self _
+
+/-- The transpose of `gramMatrix R N μ` is `gramMatrix R N μ`. -/
+@[simp]
+theorem transpose_gramMatrix : (gramMatrix R N μ)ᵀ = gramMatrix R N μ :=
+  isSymm_gramMatrix.eq
 
 /-- **Full columns of the Weyl kernel.** If `ν` is `μ` with `d` columns of full height `N`
 prepended, then `weylKernel ν hν x y = (yᵀ * x).det ^ d * weylKernel μ hμ x y` for square
