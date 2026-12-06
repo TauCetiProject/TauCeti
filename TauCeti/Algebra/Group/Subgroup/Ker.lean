@@ -43,7 +43,7 @@ it is surjective).
 * `MonoidHom.ker_inf_ker_le_ker_mul`: the kernel of `f * g` contains the kernels' intersection.
 * `MonoidHom.ker_pi`: the kernel of `MonoidHom.pi f` is the intersection of the kernels of the
   `f i`.
-* `MonoidHom.kerOn`, `MonoidHom.mem_kerOn`, `MonoidHom.kerOn_anti`, `MonoidHom.kerOn_empty`,
+* `MonoidHom.kerOn`, `MonoidHom.mem_kerOn`, `MonoidHom.kerOn_antitone`, `MonoidHom.kerOn_empty`,
   `MonoidHom.kerOn_union`, `MonoidHom.kerOn_iUnion`: componentwise kernel subgroup
   `⨅ i ∈ S, (p i).ker` and its lattice laws.
 * `MonoidHom.map_mem_kerOn_compl`: an endomorphism `τ` compatible with `p` along `π` preserves
@@ -188,7 +188,7 @@ theorem mem_kerOn {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
   simp [kerOn, Subgroup.mem_iInf, mem_ker]
 
 /-- `kerOn` is antitone in the set of components. -/
-theorem kerOn_anti {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+theorem kerOn_antitone {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
     (p : ∀ i : ι, G →* H i) : Antitone (kerOn p) :=
   fun _ _ hST ↦ iInf_le_iInf_of_subset hST
 

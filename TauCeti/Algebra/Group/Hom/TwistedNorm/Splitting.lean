@@ -125,8 +125,8 @@ theorem TwistedCocycleSplitsOn.union {G ι : Type*} [Group G] {H : ι → Type*}
   obtain ⟨t₁, ht₁K, ht₁_off, ht₁_on⟩ := h₁ s hs₁ hs_norm
   obtain ⟨t₂, ht₂K, ht₂_off, ht₂_on⟩ := h₂ s hs₂ hs_norm
   exact ⟨t₁ * t₂, mul_mem ⟨ht₁K, hK₂ ht₁_off⟩ ⟨hK₁ ht₂_off, ht₂K⟩,
-    mul_mem (kerOn_anti p (Set.compl_subset_compl.mpr Set.subset_union_left) ht₁_off)
-      (kerOn_anti p (Set.compl_subset_compl.mpr Set.subset_union_right) ht₂_off),
+    mul_mem (kerOn_antitone p (Set.compl_subset_compl.mpr Set.subset_union_left) ht₁_off)
+      (kerOn_antitone p (Set.compl_subset_compl.mpr Set.subset_union_right) ht₂_off),
     mul_inv_mul_map_mem_kerOn_union hp hdisj hS₁ hS₂ ht₁_off ht₂_off ht₁_on ht₂_on⟩
 
 /-- Gluing localized splittings across a finite pairwise-disjoint family of `π`-backward-invariant
@@ -145,7 +145,7 @@ theorem TwistedCocycleSplitsOn.biUnion {G ι α : Type*} [Group G] {H : ι → T
     intro x hx hnorm
     obtain ⟨t, htK, htsup, hton⟩ := this x hx hnorm
     exact ⟨t, htK, (iSup₂_le fun a ha ↦
-      kerOn_anti p (Set.compl_subset_compl.mpr (Set.subset_biUnion_of_mem ha))) htsup, hton⟩
+      kerOn_antitone p (Set.compl_subset_compl.mpr (Set.subset_biUnion_of_mem ha))) htsup, hton⟩
   induction s using Finset.induction_on with
   | empty => exact fun _ _ _ ↦ ⟨1, one_mem _, one_mem _, by simp⟩
   | insert a s ha ih =>
@@ -167,7 +167,7 @@ theorem TwistedCocycleSplitsOn.biUnion {G ι α : Type*} [Group G] {H : ι → T
       (iSup₂_le fun b hb ↦ hK a ha_mem b (hsub b hb) (fun h ↦ ha (h ▸ hb))) ht₂_sup
     have ht₂_off : t₂ ∈ kerOn p (⋃ b ∈ s, U b)ᶜ :=
       (iSup₂_le fun b hb ↦
-        kerOn_anti p (Set.compl_subset_compl.mpr (Set.subset_biUnion_of_mem hb))) ht₂_sup
+        kerOn_antitone p (Set.compl_subset_compl.mpr (Set.subset_biUnion_of_mem hb))) ht₂_sup
     have hU_rest : π ⁻¹' (⋃ b ∈ s, U b) ⊆ ⋃ b ∈ s, U b :=
       Set.preimage_iUnion₂.le.trans (Set.iUnion₂_mono fun b hb ↦ hU b (hsub b hb))
     have hdisj_ins : Disjoint (U a) (⋃ b ∈ s, U b) :=

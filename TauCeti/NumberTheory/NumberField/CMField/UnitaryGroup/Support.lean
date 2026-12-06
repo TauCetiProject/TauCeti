@@ -131,7 +131,7 @@ theorem mem_supportedOn_iff {S : Set (HeightOneSpectrum (𝓞 E))}
 
 /-- Being supported on a set of places is inherited by larger sets. -/
 theorem supportedOn_mono : Monotone (supportedOn E ι) := fun _ _ hST ↦
-  MonoidHom.kerOn_anti (proj E ι) (Set.compl_subset_compl.2 hST)
+  MonoidHom.kerOn_antitone (proj E ι) (Set.compl_subset_compl.2 hST)
 
 /-- Every element is supported on the set of all finite places. -/
 @[simp]
