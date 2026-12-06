@@ -43,6 +43,8 @@ element of `E`, so it is maximal at every prime. Conversely, if `Λ ⊆ Γ` are 
 
 ## Main results
 
+* `TauCeti.IntegralOrder.isMaximalAt_congr`: maximality at `π` is invariant under isomorphisms of
+  `D`-algebras.
 * `TauCeti.IntegralOrder.isMaximalAt_of_integralClosure_eq_bot` and
   `TauCeti.IntegralOrder.isMaximalAt_iff_integralClosure_eq_bot`: `O` is maximal at `π` if its
   integral closure in `O[1/π]` is `⊥`, and conversely when `O` is finite over `D`.
@@ -88,6 +90,38 @@ variable {π : D} {O : Type*} [CommRing O] [Algebra D O]
 theorem isMaximalAt_iff : IsMaximalAt π O ↔
     ∀ B : Subalgebra O (Localization.Away (algebraMap D O π)), Module.Finite D B → B = ⊥ :=
   Iff.rfl
+
+/-- **Maximality is invariant under isomorphism.** If `O ≃ₐ[D] O'` and `O` is maximal at `π`, then
+so is `O'`: the induced isomorphism `O[1/π] ≃ₐ[D] O'[1/π]` matches their `D`-finite overrings. -/
+theorem IsMaximalAt.of_algEquiv {O' : Type*} [CommRing O'] [Algebra D O'] (e : O ≃ₐ[D] O')
+    (h : IsMaximalAt π O) : IsMaximalAt π O' := by
+  intro B' hB'
+  -- the isomorphism `O[1/π] ≃ₐ[D] O'[1/π]` induced by `e`
+  let φ := IsLocalization.algEquivOfAlgEquiv (M := .powers (algebraMap D O π))
+    (T := .powers (algebraMap D O' π)) (Localization.Away (algebraMap D O π))
+    (Localization.Away (algebraMap D O' π)) e (by rw [Submonoid.map_powers, AlgEquiv.commutes])
+  have hφ (a : O) : φ (algebraMap O _ a) = algebraMap O' _ (e a) :=
+    IsLocalization.algEquivOfAlgEquiv_eq _ a
+  -- the image of `B'` in `O[1/π]`, a subalgebra over `O`
+  let B : Subalgebra O (Localization.Away (algebraMap D O π)) :=
+    { (B'.restrictScalars D).map (φ.symm : _ →ₐ[D] _) with
+      algebraMap_mem' := fun a ↦
+        ⟨algebraMap O' _ (e a), B'.algebraMap_mem _, by simp [← hφ]⟩ }
+  -- `B'.restrictScalars D` is `B'` as a `D`-module, and `B` has the elements of its image
+  have : Module.Finite D (B'.restrictScalars D) := hB'
+  have : Module.Finite D B :=
+    .equiv (N := B) (φ.symm.subalgebraMap (B'.restrictScalars D)).toLinearEquiv
+  refine eq_bot_iff.2 fun y hy ↦ ?_
+  have hy' : φ.symm y ∈ B := ⟨y, hy, rfl⟩
+  rw [h B this] at hy'
+  obtain ⟨a, ha⟩ := Algebra.mem_bot.1 hy'
+  refine Algebra.mem_bot.2 ⟨e a, ?_⟩
+  rw [← hφ, ha, AlgEquiv.apply_symm_apply]
+
+/-- Maximality at `π` is invariant under isomorphisms of `D`-algebras. -/
+theorem isMaximalAt_congr {O' : Type*} [CommRing O'] [Algebra D O'] (e : O ≃ₐ[D] O') :
+    IsMaximalAt π O ↔ IsMaximalAt π O' :=
+  ⟨.of_algEquiv e, .of_algEquiv e.symm⟩
 
 /-- If the integral closure of `O` in `O[1/π]` is `⊥`, then `O` is maximal at `π`. -/
 theorem isMaximalAt_of_integralClosure_eq_bot
@@ -138,7 +172,9 @@ private noncomputable def awayLift {p : ℕ} (hp : p ≠ 0) :
 
 private theorem awayLift_injective {p : ℕ} (hp : p ≠ 0) :
     Function.Injective (awayLift (Λ := Λ) hp) :=
-  IsLocalization.lift_injective_of_injective _ fun _ _ ↦ Subtype.ext
+  IsLocalization.lift_injective_of_injective _ fun a b hab ↦ by
+    simp only [AlgHom.toRingHom_eq_coe, Algebra.toRingHom_ofId, Subalgebra.algebraMap_apply] at hab
+    exact Subtype.val_injective hab
 
 /-- An element `x` of `E` comes from `Λ[1/p]` exactly when `pᵏ x ∈ Λ` for some `k`. -/
 private theorem mem_range_awayLift_iff {p : ℕ} (hp : p ≠ 0) {x : E} :

@@ -129,8 +129,9 @@ theorem IsMaximalOrder.mem_of_isIntegral {Λ : Subalgebra R E} (h : IsMaximalOrd
   have : Module.Finite Λ (Algebra.adjoin Λ {x}) := .of_fg hx.tower_top.fg_adjoin_singleton
   have : Module.Finite R ((Algebra.adjoin Λ {x}).restrictScalars R) :=
     Module.Finite.trans (R := R) Λ (Algebra.adjoin Λ {x})
-  have hle : Λ ≤ (Algebra.adjoin Λ {x}).restrictScalars R := fun y hy ↦
-    Subalgebra.algebraMap_mem (Algebra.adjoin Λ {x}) (⟨y, hy⟩ : Λ)
+  have hle : Λ ≤ (Algebra.adjoin Λ {x}).restrictScalars R := fun y hy ↦ by
+    have := Subalgebra.algebraMap_mem (Algebra.adjoin Λ {x}) (⟨y, hy⟩ : Λ)
+    rwa [Subalgebra.algebraMap_apply, ← Subalgebra.mem_restrictScalars R] at this
   exact h.2 (h.isOrder.of_le hle) hle (Algebra.self_mem_adjoin_singleton Λ x)
 
 end Commutative
