@@ -782,4 +782,11 @@ theorem RingTheory.Sequence.IsWeaklyRegular.isSMulRegular_adjoinRoot_C_mul_X_sub
 
 end IsWeaklyRegular
 
+/-- A Bézout relation `a * Q + w * (1 + m • X) = 1` makes `AdjoinRoot.mk Q w` a left inverse of
+`1 + AdjoinRoot.of Q m * AdjoinRoot.root Q` in `AdjoinRoot Q`. -/
+theorem AdjoinRoot.mk_mul_one_add_algebraMap_mul_root_eq_one_of_add_mul_eq_one {O : Type*}
+    [CommRing O] {m : O} {Q a w : O[X]} (hw : a * Q + w * (1 + m • X) = 1) :
+    AdjoinRoot.mk Q w * (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 := by
+  simpa [smul_eq_C_mul] using congrArg (AdjoinRoot.mk Q) hw
+
 end

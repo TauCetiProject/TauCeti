@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Star.RootQuotient
 public import TauCeti.RingTheory.Hilbert90.Profinite
 
 import TauCeti.Algebra.Polynomial.Star
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.AdjoinRoot.Basic
 
 /-!
@@ -27,8 +28,6 @@ root `B` of `Q` satisfying `star B * (1 + m • B) = -B`.
 
 ## Main results
 
-* `TauCeti.TameHilbert90.adjoinRoot_mk_mul_one_add_of_mul_root`: `a * Q + w * (1 + m • X) = 1`
-  implies `mk Q w * (1 + of Q m * root Q) = 1` in `AdjoinRoot Q`.
 * `TauCeti.TameHilbert90.adjoinRootLiftStarNegMul`, `adjoinRootLiftStarNegMul_of`,
   `adjoinRootLiftStarNegMul_root`, `adjoinRootLiftStarNegMul_comp_of`,
   `adjoinRootLiftStarNegMul_mk`, `adjoinRootLiftStarNegMul_comp_self`: the skew-Cayley lift on
@@ -36,7 +35,7 @@ root `B` of `Q` satisfying `star B * (1 + m • B) = -B`.
 * `TauCeti.TameHilbert90.exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq`: constructs
   `z, z' : O[X]` whose congruence factors are inverse in `AdjoinRoot Q` and whose twisted norm
   splits `1 + of Q m * root Q` along `adjoinRootLiftStarNegMul hQ_dvd`.
-* `TauCeti.TameHilbert90.exists_isRootQuotient_twistedNorm_of_aeval_eq_zero`: evaluates the
+* `TauCeti.TameHilbert90.exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm`: evaluates the
   resulting polynomials at any root `B` of `Q` in an `O`-algebra `A` with compatible `star`,
   yielding `IsRootQuotient`.
 
@@ -55,13 +54,6 @@ public section
 open Finset Polynomial
 
 namespace TauCeti.TameHilbert90
-
-/-- A Bézout relation `a * Q + w * (1 + m • X) = 1` makes `AdjoinRoot.mk Q w` a left inverse of
-`1 + AdjoinRoot.of Q m * AdjoinRoot.root Q` in `AdjoinRoot Q`. -/
-theorem adjoinRoot_mk_mul_one_add_of_mul_root {O : Type*} [CommRing O] {m : O} {Q a w : O[X]}
-    (hw : a * Q + w * (1 + m • X) = 1) :
-    AdjoinRoot.mk Q w * (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 := by
-  simpa [smul_eq_C_mul] using congrArg (AdjoinRoot.mk Q) hw
 
 /-- The ring endomorphism of `AdjoinRoot Q` sending `of Q x ↦ of Q (star x)` and
 `root Q ↦ -(root Q * mk Q w)`, defined whenever `Q ∣ (Q.map (starRingEnd O)).comp (-(X * w))`. -/
@@ -101,11 +93,12 @@ theorem adjoinRootLiftStarNegMul_mk {O : Type*} [CommRing O] [StarRing O] {Q w :
     (hQ_dvd : Q ∣ (Q.map (starRingEnd O)).comp (-(X * w))) (q : O[X]) :
     adjoinRootLiftStarNegMul hQ_dvd (AdjoinRoot.mk Q q) =
       AdjoinRoot.mk Q ((q.map (starRingEnd O)).comp (-(X * w))) := by
-  rw [← AdjoinRoot.aeval_eq, Polynomial.aeval_def, Polynomial.hom_eval₂]
-  simp only [AdjoinRoot.algebraMap_eq, adjoinRootLiftStarNegMul_root]
-  rw [adjoinRootLiftStarNegMul_comp_of, ← Polynomial.eval₂_map, ← AdjoinRoot.mk_X, ← map_mul,
-    ← map_neg]
-  exact AdjoinRoot.aeval_mk Q (q.map (starRingEnd O)) (-(X * w))
+  have h : (adjoinRootLiftStarNegMul hQ_dvd).comp (AdjoinRoot.mk Q) =
+      (AdjoinRoot.mk Q).comp ((Polynomial.eval₂RingHom Polynomial.C (-(X * w))).comp
+        (Polynomial.mapRingHom (starRingEnd O))) :=
+    Polynomial.ringHom_ext (fun x ↦ by simp [AdjoinRoot.mk_C, starRingEnd_apply])
+      (by simp [AdjoinRoot.mk_X])
+  exact RingHom.congr_fun h q
 
 /-- `adjoinRootLiftStarNegMul` is an involution whenever `a * Q + w * (1 + m • X) = 1` and
 `star m = m`. -/
@@ -115,7 +108,7 @@ theorem adjoinRootLiftStarNegMul_comp_self {O : Type*} [CommRing O] [StarRing O]
     (adjoinRootLiftStarNegMul hQ_dvd).comp (adjoinRootLiftStarNegMul hQ_dvd) =
       RingHom.id (AdjoinRoot Q) := by
   set ρ := adjoinRootLiftStarNegMul hQ_dvd
-  have hw_mk := adjoinRoot_mk_mul_one_add_of_mul_root hw
+  have hw_mk := AdjoinRoot.mk_mul_one_add_algebraMap_mul_root_eq_one_of_add_mul_eq_one hw
   have hρw : ρ (AdjoinRoot.mk Q w) * AdjoinRoot.mk Q w = 1 := by
     have h1 := congrArg ρ hw_mk
     simp only [map_mul, map_add, map_one, ρ, adjoinRootLiftStarNegMul_of,
@@ -147,12 +140,12 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
   have hθ_of : θ.comp (AdjoinRoot.of Q) = (AdjoinRoot.of Q).comp τ :=
     RingHom.ext fun _ ↦ by simp [θ]
   have hθ_pow_of (k : ℕ) (x : O) : (θ ^ k) (AdjoinRoot.of Q x) = AdjoinRoot.of Q ((τ ^ k) x) :=
-    RingHom.congr_fun (pow_comp_of_comp_eq hθ_of k) x
+    RingHom.congr_fun (RingHom.pow_comp_eq_comp_pow hθ_of k) x
   have hθ_pow : θ ^ p = 1 := AdjoinRoot.ringHom_ext
     (RingHom.ext fun x ↦ by simp only [RingHom.comp_apply, hθ_pow_of, h_tame.pow_eq_one,
       RingHom.coe_one, id_eq])
     (by rw [RingHom.coe_pow, Function.iterate_fixed (by simp [θ]), RingHom.coe_one, id_eq])
-  have hw_mk := adjoinRoot_mk_mul_one_add_of_mul_root hw
+  have hw_mk := AdjoinRoot.mk_mul_one_add_algebraMap_mul_root_eq_one_of_add_mul_eq_one hw
   have hθw : θ (AdjoinRoot.mk Q w) = AdjoinRoot.mk Q w := left_inv_eq_right_inv
     (by simpa [θ, h_tame.map_level] using congrArg θ hw_mk) ((mul_comm _ _).trans hw_mk)
   let ξ : (AdjoinRoot Q)ˣ := Units.mkOfMulEqOne (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q)
@@ -188,7 +181,7 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
 `A` with compatible `star`, `(1 + m • z') * (1 + m • z)` evaluates to `1`, and whenever
 `star B * (1 + m • B) = -B`, the twisted norm of `1 + m • z` satisfies the root quotient identity
 `(1 + m • B) * star T = T`. -/
-theorem exists_isRootQuotient_twistedNorm_of_aeval_eq_zero {O : Type*} [CommRing O] [StarRing O]
+theorem exists_aeval_mul_eq_one_and_isRootQuotient_twistedNorm {O : Type*} [CommRing O] [StarRing O]
     [IsProfiniteRing O] {τ : O →+* O} {p : ℕ} {m : O} (h_tame : IsTameAtLevel τ p m) {e : O}
     (he : ∑ i ∈ range p, (τ ^ i) e = 1) (hτ_star : ∀ x : O, τ (star x) = star (τ x)) {c : O}
     (hc : τ c = c) (hc_unit : IsUnit (c - star c)) (hm_star : star m = m) {Q a w : O[X]}
@@ -217,10 +210,12 @@ theorem exists_isRootQuotient_twistedNorm_of_aeval_eq_zero {O : Type*} [CommRing
   have hev_ρ (q : O[X]) : ev (adjoinRootLiftStarNegMul hQ_dvd (AdjoinRoot.mk Q q)) =
       star (aeval B q) := by
     rw [adjoinRootLiftStarNegMul_mk, hev, aeval_comp, ← hstarB, ← star_aeval]
+  have h1m : ev (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 + m • B := by
+    have hmk : 1 + AdjoinRoot.of Q m * AdjoinRoot.root Q = AdjoinRoot.mk Q (1 + m • X) := by
+      simp [smul_eq_C_mul]
+    rw [hmk, hev, map_add, map_one, map_smul, aeval_X]
   have hval := congrArg ev hz_rel
-  rw [map_mul, hev_ρ, hev] at hval
-  rw [isRootQuotient_iff]
-  simpa [ev, AdjoinRoot.algHomEquiv_symm_apply_root, Algebra.smul_def, ← AdjoinRoot.algebraMap_eq,
-    AlgHom.commutes] using hval
+  rw [map_mul, h1m, hev_ρ, hev] at hval
+  exact isRootQuotient_iff.mpr hval
 
 end TauCeti.TameHilbert90

@@ -63,6 +63,7 @@ along field and completion isomorphisms.
   `b = x² - a y²`.
 * `RingHom.toMonoidHom_comp`: converting a composite ring homomorphism to a monoid homomorphism
   gives the composite of the converted monoid homomorphisms.
+* `RingHom.pow_comp_eq_comp_pow`: if `θ.comp f = f.comp σ`, then `(θ ^ k).comp f = f.comp (σ ^ k)`.
 * `RingHom.isDomain_of_forall_map_pow_mul_map_pow_eq_one`: a nontrivial ring admitting two
   homomorphisms into a nontrivial commutative semiring satisfying `g x ^ d * g' x ^ n = 1`
   (`d ≠ 0 ∨ n ≠ 0`) on nonzero elements is a domain.
@@ -288,6 +289,15 @@ theorem toMonoidHom_comp {R S T : Type*} [NonAssocSemiring R] [NonAssocSemiring 
     [NonAssocSemiring T] (g : S →+* T) (f : R →+* S) :
     (g.comp f).toMonoidHom = g.toMonoidHom.comp f.toMonoidHom :=
   MonoidHom.ext fun _ ↦ by simp [RingHom.toMonoidHom_eq_coe]
+
+/-- If `θ.comp f = f.comp σ`, then `(θ ^ k).comp f = f.comp (σ ^ k)` for every `k : ℕ`. -/
+theorem pow_comp_eq_comp_pow {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* R} {θ : S →+* S}
+    {f : R →+* S} (h : θ.comp f = f.comp σ) (k : ℕ) :
+    (θ ^ k).comp f = f.comp (σ ^ k) :=
+  RingHom.ext fun x ↦ by
+    have hsemi : Function.Semiconj f σ θ := fun y ↦ (RingHom.congr_fun h y).symm
+    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_pow, RingHom.coe_pow]
+    exact (hsemi.iterate_right k x).symm
 
 /-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
 `g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,

@@ -20,6 +20,7 @@ import Mathlib.LinearAlgebra.Matrix.Unique
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.Ring.Hom
 -- `Matrix.GeneralLinearGroup.iterate_mul_map_eq_twistedNorm_mul_map`: iterates of `v ↦ c * σ(v)`.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.TwistedNorm
 import TauCeti.LinearAlgebra.Matrix.Determinant.IdealDivisibility
@@ -139,29 +140,30 @@ theorem IsTameAtLevel.of_sq_eq_one_of_isUnit_sub {σ : R →+* R} {m x : R}
     have h_mem : x - σ x ∈ P := sub_mem_comm_iff.mp (by simpa using h_triv x)
     exact P.mem_of_dvd hx.dvd h_mem
 
-/-- Tameness at level `m` passes to the quotient by a `σ`-stable ideal `I`, with the endomorphism
-induced by `σ` and the level reduced modulo `I`. -/
-theorem IsTameAtLevel.quotientMap {σ : R →+* R} {p : ℕ} {m : R} (h_tame : IsTameAtLevel σ p m)
-    (I : Ideal R) (hI : I ≤ I.comap σ) :
-    IsTameAtLevel (Ideal.quotientMap I σ hI) p (Ideal.Quotient.mk I m) := by
-  obtain ⟨e, he⟩ := h_tame.exists_dvd_sum_range_pow_sub_one
-  refine ⟨by rw [Ideal.quotientMap_mk, h_tame.map_level], ⟨Ideal.Quotient.mk I e, ?_⟩, ?_,
-    h_tame.pos, fun i hi P _ h_triv ↦ ?_⟩
-  · simpa using map_dvd (Ideal.Quotient.mk I) he
-  · refine Ideal.Quotient.ringHom_ext (RingHom.ext fun y ↦ ?_)
-    simpa using congrArg (Ideal.Quotient.mk I) (RingHom.congr_fun h_tame.pow_eq_one y)
-  · have h_mem := h_tame.mem_of_forall_sub_mem hi (P.comap (Ideal.Quotient.mk I))
-      fun y ↦ by simpa [Ideal.mem_comap] using h_triv (Ideal.Quotient.mk I y)
-    exact Ideal.mem_comap.mp h_mem
+/-- Restriction of a ring endomorphism `ρ` to the fixed subring `θ.eqLocus (RingHom.id R)` of a
+commuting endomorphism `θ`. -/
+def restrictEqLocus {θ ρ : R →+* R} (h_comm : θ.comp ρ = ρ.comp θ) :
+    θ.eqLocus (RingHom.id R) →+* θ.eqLocus (RingHom.id R) :=
+  ρ.restrict (θ.eqLocus (RingHom.id R)) (θ.eqLocus (RingHom.id R)) fun x (hx : θ x = x) ↦
+    (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
 
-/-- If `θ.comp f = f.comp σ`, then `(θ ^ k).comp f = f.comp (σ ^ k)` for every `k : ℕ`. -/
-theorem pow_comp_of_comp_eq {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* R} {θ : S →+* S}
-    {f : R →+* S} (h : θ.comp f = f.comp σ) (k : ℕ) :
-    (θ ^ k).comp f = f.comp (σ ^ k) :=
-  RingHom.ext fun x ↦ by
-    have hsemi : Function.Semiconj f σ θ := fun y ↦ (RingHom.congr_fun h y).symm
-    rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_pow, RingHom.coe_pow]
-    exact (hsemi.iterate_right k x).symm
+/-- Coercion of `restrictEqLocus h_comm x` to `R` is `ρ x`. -/
+@[simp]
+theorem coe_restrictEqLocus {θ ρ : R →+* R} (h_comm : θ.comp ρ = ρ.comp θ)
+    (x : θ.eqLocus (RingHom.id R)) : (restrictEqLocus h_comm x : R) = ρ x :=
+  RingHom.coe_restrict_apply _ _ _ _ x
+
+/-- If `θ` and `ρ` are commuting endomorphisms of `R`, `ρ` is an involution, and `γ` is `θ`-fixed
+with `γ - ρ γ` a unit, then `restrictEqLocus h_comm` is tame of exponent `2` at any `ρ`-fixed
+level `mF`. -/
+theorem isTameAtLevel_restrictEqLocus {θ ρ : R →+* R} (hρρ : ρ.comp ρ = RingHom.id R)
+    (h_comm : θ.comp ρ = ρ.comp θ) {γ : R} (hγ : θ γ = γ) (hγ_unit : IsUnit (γ - ρ γ))
+    {mF : θ.eqLocus (RingHom.id R)} (hρm : ρ mF = mF) :
+    IsTameAtLevel (restrictEqLocus h_comm) 2 mF := by
+  have hr_sq : restrictEqLocus h_comm ^ 2 = 1 :=
+    RingHom.ext fun x ↦ Subtype.ext (by simpa [sq] using RingHom.congr_fun hρρ x)
+  exact .of_sq_eq_one_of_isUnit_sub (x := ⟨γ, hγ⟩) hr_sq
+    (.of_map (θ.eqLocus (RingHom.id R)).subtype _ hγ_unit) (Subtype.ext (by simp [hρm]))
 
 /-- Tameness at level `m` transfers along any ring homomorphism `f : R →+* S` intertwining `σ` with
 an endomorphism `θ : S →+* S` satisfying `θ ^ p = 1`. -/
@@ -173,15 +175,24 @@ theorem IsTameAtLevel.of_semiconj {S : Type*} [CommRing S] {σ : R →+* R}
     obtain ⟨e, he⟩ := h_tame.exists_dvd_sum_range_pow_sub_one
     refine ⟨f e, ?_⟩
     have hpow (k : ℕ) : (θ ^ k) (f e) = f ((σ ^ k) e) :=
-      RingHom.congr_fun (pow_comp_of_comp_eq h_semi k) e
+      RingHom.congr_fun (RingHom.pow_comp_eq_comp_pow h_semi k) e
     simpa only [hpow, ← map_sum, ← map_one f, ← map_sub] using map_dvd f he
   pow_eq_one := hθ
   pos := h_tame.pos
   mem_of_forall_sub_mem i hi P _ hP := by
     have hpow (k : ℕ) (x : R) : (θ ^ k) (f x) = f ((σ ^ k) x) :=
-      RingHom.congr_fun (pow_comp_of_comp_eq h_semi k) x
+      RingHom.congr_fun (RingHom.pow_comp_eq_comp_pow h_semi k) x
     exact h_tame.mem_of_forall_sub_mem hi (P.comap f) fun x ↦ by
       simpa only [Ideal.mem_comap, map_sub, ← hpow] using hP (f x)
+
+/-- Tameness at level `m` passes to the quotient by a `σ`-stable ideal `I`, with the endomorphism
+induced by `σ` and the level reduced modulo `I`. -/
+theorem IsTameAtLevel.quotientMap {σ : R →+* R} {p : ℕ} {m : R} (h_tame : IsTameAtLevel σ p m)
+    (I : Ideal R) (hI : I ≤ I.comap σ) :
+    IsTameAtLevel (Ideal.quotientMap I σ hI) p (Ideal.Quotient.mk I m) :=
+  h_tame.of_semiconj (Ideal.Quotient.mk I) (Ideal.quotientMap_comp_mk hI)
+    (Ideal.Quotient.ringHom_ext (RingHom.ext fun y ↦ by
+      simpa using congrArg (Ideal.Quotient.mk I) (RingHom.congr_fun h_tame.pow_eq_one y)))
 
 /-- **Galois descent at a prime away from the level.** If `σ` is tame at level `m`, `τ` is a
 `σ`-semilinear map on an `R`-module `V` of period `p`, and `P` is a prime ideal with `m ∉ P`, then
