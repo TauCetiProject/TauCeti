@@ -23,15 +23,15 @@ transverse one
 the clean one (`TauCeti.IsCleanComposite.isLagrangianEmbedding`). In the coordinates `(q, p)`
 of `T*ℝ` given by `TauCeti.CotangentBundle.lineDiffeomorph`, the curves are the zero section
 `{p = 0}` (`zeroSectionLine`, the bundle zero section by `zeroSectionLine_eq_zeroSection`) and the
-cotangent fibre `{q = 0}` (`fibreLine`). Unqualified names
+cotangent fibre `{q = 0}` (`fiberLine`). Unqualified names
 below are in `TauCeti.Examples.CotangentExcess`.
 
 * **Both curves are Lagrangian correspondences.** Every embedded curve in the two-dimensional
   symplectic manifold `pt × T*ℝ`, or `T*ℝ × pt`, is Lagrangian, so `{p = 0}` read from the point
-  (`zeroSectionIn`), and `{p = 0}` and `{q = 0}` read to the point (`zeroSectionOut`, `fibreOut`)
+  (`zeroSectionIn`), and `{p = 0}` and `{q = 0}` read to the point (`zeroSectionOut`, `fiberOut`)
   are Lagrangian embeddings for the twisted product forms
   (`isLagrangianEmbedding_zeroSectionIn`, `isLagrangianEmbedding_zeroSectionOut`,
-  `isLagrangianEmbedding_fibreOut`).
+  `isLagrangianEmbedding_fiberOut`).
 * **Excess.** The composite of `{p = 0}` with itself has the fibre product
   `{(x, y) | (x, 0) = (y, 0)}`, the diagonal of `ℝ × ℝ`
   (`setOf_zeroSectionIn_zeroSectionOut_eq_range`), which is one-dimensional instead of the
@@ -45,13 +45,16 @@ below are in `TauCeti.Examples.CotangentExcess`.
   theorem makes the reduced composite a Lagrangian embedding of the point into `pt × pt`
   (`isLagrangianEmbedding_const_punit`).
 * **Transversality.** The composite of `{p = 0}` with `{q = 0}` has the fibre product
-  `{(0, 0)}` (`setOf_zeroSectionIn_fibreOut_eq_singleton`), and the tangent lines of the two curves
-  span the tangent plane of `T*ℝ` (`range_mfderiv_zeroSectionLine_sup_range_mfderiv_fibreLine`), so
-  the transverse composition theorem applies: on the zero-dimensional transverse fibre product the
-  composite is a Lagrangian immersion (`isLagrangianImmersion_relComp_zeroSectionIn_fibreOut`).
+  `{(0, 0)}` (`setOf_zeroSectionIn_fiberOut_eq_singleton`), and the tangent lines of the two curves
+  span the tangent plane of `T*ℝ`
+  (`range_mfderiv_zeroSectionLine_sup_range_mfderiv_fiberLine_eq_top`), so the transverse
+  composition theorem applies: on the zero-dimensional transverse fibre product the composite is a
+  Lagrangian immersion (`isLagrangianImmersion_relComp_zeroSectionIn_fiberOut`).
 
 The point carries the zero two-form, which is nondegenerate because its tangent spaces are zero
-(`isNondegenerate_zero_punit`).
+(`TauCeti.SmoothTwoForm.isNondegenerate_of_subsingleton`). Each curve is a smooth embedding, so it
+is a Lagrangian embedding by
+`TauCeti.SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one`.
 
 ## References
 
@@ -72,11 +75,11 @@ namespace TauCeti.Examples.CotangentExcess
 
 /-! ### The point and the cotangent line -/
 
-/-- The zero two-form on the point is nondegenerate, since its tangent spaces are zero. -/
+/-- The zero two-form on the point is nondegenerate, since its tangent spaces are zero. This is the
+form on both copies of the point in the correspondences below. -/
 theorem isNondegenerate_zero_punit :
     (0 : SmoothTwoForm 𝓘(ℝ, PUnit.{1}) PUnit.{1}).IsNondegenerate :=
-  SmoothTwoForm.isNondegenerate_iff_separatingLeft.2 fun _ v _ ↦
-    Subsingleton.elim (α := PUnit.{1}) v 0
+  SmoothTwoForm.isNondegenerate_of_subsingleton 0
 
 /-- The canonical symplectic form of `T*ℝ` is nondegenerate. -/
 theorem isNondegenerate_symplecticForm_line : (symplecticForm 𝓘(ℝ) ℝ).IsNondegenerate :=
@@ -87,7 +90,7 @@ def zeroSectionLine (q : ℝ) : CotangentBundle 𝓘(ℝ) ℝ :=
   (lineDiffeomorph ℝ).symm (q, 0)
 
 /-- The cotangent fibre `{q = 0}` of `T*ℝ` over `0`, parametrized by `p ↦ (0, p)`. -/
-def fibreLine (p : ℝ) : CotangentBundle 𝓘(ℝ) ℝ :=
+def fiberLine (p : ℝ) : CotangentBundle 𝓘(ℝ) ℝ :=
   (lineDiffeomorph ℝ).symm (0, p)
 
 /-- The zero section has coordinates `(q, 0)`. -/
@@ -96,7 +99,7 @@ theorem lineDiffeomorph_zeroSectionLine (q : ℝ) :
   (lineDiffeomorph ℝ).apply_symm_apply _
 
 /-- The cotangent fibre has coordinates `(0, p)`. -/
-theorem lineDiffeomorph_fibreLine (p : ℝ) : lineDiffeomorph ℝ (fibreLine p) = (0, p) :=
+theorem lineDiffeomorph_fiberLine (p : ℝ) : lineDiffeomorph ℝ (fiberLine p) = (0, p) :=
   (lineDiffeomorph ℝ).apply_symm_apply _
 
 /-- The curve `zeroSectionLine` is the zero section of the cotangent bundle of `ℝ`, written in the
@@ -114,7 +117,7 @@ theorem contMDiff_zeroSectionLine :
   (lineDiffeomorph ℝ).symm.contMDiff.comp
     (ContinuousLinearMap.inl ℝ ℝ ℝ).contDiff.contMDiff
 
-theorem contMDiff_fibreLine : ContMDiff 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ fibreLine :=
+theorem contMDiff_fiberLine : ContMDiff 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ fiberLine :=
   (lineDiffeomorph ℝ).symm.contMDiff.comp
     (ContinuousLinearMap.inr ℝ ℝ ℝ).contDiff.contMDiff
 
@@ -129,6 +132,7 @@ private theorem mfderiv_lineDiffeomorph_comp {γ : ℝ → CotangentBundle 𝓘(
     (hγ.mdifferentiable (by simp) t) u).symm
 
 /-- In the coordinates `T_z(T*ℝ) = ℝ × ℝ*`, the zero section has velocity `(u, 0)`. -/
+@[simp]
 theorem mfderiv_zeroSectionLine_apply (q u : ℝ) :
     mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) zeroSectionLine q u =
       ((u, 0) : ℝ × (ℝ →L[ℝ] ℝ)) := by
@@ -142,34 +146,63 @@ theorem mfderiv_zeroSectionLine_apply (q u : ℝ) :
     Prod.mk.inj (h.trans (by simp : ContinuousLinearMap.inl ℝ ℝ ℝ u = (u, 0)))
   exact Prod.ext h₁ (ContinuousLinearMap.ext_ring (by simpa using h₂))
 
-/-- In the coordinates `(q, p)` of `T*ℝ`, the cotangent fibre has velocity `(0, u)`: the base
-component of its velocity vanishes and the fibre component takes the value `u` on `1`. -/
-theorem mfderiv_fibreLine_apply (p u : ℝ) :
-    (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fibreLine p u).1 = 0 ∧
-      (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fibreLine p u).2 1 = u := by
-  have h := (mfderiv_lineDiffeomorph_apply ℝ (fibreLine p)
-    (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fibreLine p u)).symm.trans
-      (mfderiv_lineDiffeomorph_comp contMDiff_fibreLine p u)
-  have hc : (lineDiffeomorph ℝ ∘ fibreLine) = ContinuousLinearMap.inr ℝ ℝ ℝ :=
-    funext lineDiffeomorph_fibreLine
+/-- In the coordinates `T_z(T*ℝ) = ℝ × ℝ*`, the cotangent fibre has velocity `(0, u)`, where the
+covector `u` is multiplication by `u`. -/
+@[simp]
+theorem mfderiv_fiberLine_apply (p u : ℝ) :
+    mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fiberLine p u =
+      ((0, ContinuousLinearMap.toSpanSingleton ℝ u) : ℝ × (ℝ →L[ℝ] ℝ)) := by
+  have h := (mfderiv_lineDiffeomorph_apply ℝ (fiberLine p)
+    (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fiberLine p u)).symm.trans
+      (mfderiv_lineDiffeomorph_comp contMDiff_fiberLine p u)
+  have hc : (lineDiffeomorph ℝ ∘ fiberLine) = ContinuousLinearMap.inr ℝ ℝ ℝ :=
+    funext lineDiffeomorph_fiberLine
   rw [hc, ContinuousLinearMap.mfderiv_eq] at h
-  exact Prod.mk.inj (h.trans (by simp : ContinuousLinearMap.inr ℝ ℝ ℝ u = (0, u)))
+  obtain ⟨h₁, h₂⟩ :=
+    Prod.mk.inj (h.trans (by simp : ContinuousLinearMap.inr ℝ ℝ ℝ u = (0, u)))
+  exact Prod.ext h₁ (ContinuousLinearMap.ext_ring (by simpa using h₂))
 
 /-- The zero section is parametrized injectively. -/
 theorem injective_zeroSectionLine : Injective zeroSectionLine := fun _ _ h ↦
   (Prod.mk.inj ((lineDiffeomorph ℝ).symm.injective h)).1
 
 /-- The cotangent fibre is parametrized injectively. -/
-theorem injective_fibreLine : Injective fibreLine := fun _ _ h ↦
+theorem injective_fiberLine : Injective fiberLine := fun _ _ h ↦
   (Prod.mk.inj ((lineDiffeomorph ℝ).symm.injective h)).2
 
 theorem isEmbedding_zeroSectionLine : Topology.IsEmbedding zeroSectionLine :=
   (lineDiffeomorph ℝ).symm.toHomeomorph.isEmbedding.comp
     (isEmbedding_prodMkLeft (0 : ℝ))
 
-theorem isEmbedding_fibreLine : Topology.IsEmbedding fibreLine :=
+theorem isEmbedding_fiberLine : Topology.IsEmbedding fiberLine :=
   (lineDiffeomorph ℝ).symm.toHomeomorph.isEmbedding.comp
     (isEmbedding_prodMkRight (0 : ℝ))
+
+/-- The zero section has injective differential. -/
+theorem injective_mfderiv_zeroSectionLine (q : ℝ) :
+    Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) zeroSectionLine q) := fun u v h ↦
+  congrArg Prod.fst ((mfderiv_zeroSectionLine_apply q u).symm.trans
+    (h.trans (mfderiv_zeroSectionLine_apply q v)))
+
+/-- The cotangent fibre has injective differential. -/
+theorem injective_mfderiv_fiberLine (p : ℝ) :
+    Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fiberLine p) := fun u v h ↦
+  (ContinuousLinearMap.toSpanSingleton_apply_one ℝ u).symm.trans
+    ((congrArg (fun φ : ℝ × (ℝ →L[ℝ] ℝ) ↦ φ.2 1) ((mfderiv_fiberLine_apply p u).symm.trans
+      (h.trans (mfderiv_fiberLine_apply p v)))).trans
+        (ContinuousLinearMap.toSpanSingleton_apply_one ℝ v))
+
+/-- The zero section is a smooth embedding of `ℝ` into `T*ℝ`. -/
+theorem isSmoothEmbedding_zeroSectionLine :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ zeroSectionLine :=
+  ⟨contMDiff_zeroSectionLine.isImmersion_of_injective_mfderiv (by simp)
+    injective_mfderiv_zeroSectionLine, isEmbedding_zeroSectionLine⟩
+
+/-- The cotangent fibre is a smooth embedding of `ℝ` into `T*ℝ`. -/
+theorem isSmoothEmbedding_fiberLine :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ fiberLine :=
+  ⟨contMDiff_fiberLine.isImmersion_of_injective_mfderiv (by simp) injective_mfderiv_fiberLine,
+    isEmbedding_fiberLine⟩
 
 /-! ### The correspondences -/
 
@@ -182,8 +215,8 @@ def zeroSectionOut (q : ℝ) : CotangentBundle 𝓘(ℝ) ℝ × PUnit.{1} :=
   (zeroSectionLine q, PUnit.unit)
 
 /-- The cotangent fibre `{q = 0}` as a correspondence from `T*ℝ` to the point. -/
-def fibreOut (p : ℝ) : CotangentBundle 𝓘(ℝ) ℝ × PUnit.{1} :=
-  (fibreLine p, PUnit.unit)
+def fiberOut (p : ℝ) : CotangentBundle 𝓘(ℝ) ℝ × PUnit.{1} :=
+  (fiberLine p, PUnit.unit)
 
 theorem contMDiff_zeroSectionIn :
     ContMDiff 𝓘(ℝ) (𝓘(ℝ, PUnit.{1}).prod (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ))) ∞ zeroSectionIn :=
@@ -193,104 +226,60 @@ theorem contMDiff_zeroSectionOut :
     ContMDiff 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1})) ∞ zeroSectionOut :=
   contMDiff_zeroSectionLine.prodMk contMDiff_const
 
-theorem contMDiff_fibreOut :
-    ContMDiff 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1})) ∞ fibreOut :=
-  contMDiff_fibreLine.prodMk contMDiff_const
+theorem contMDiff_fiberOut :
+    ContMDiff 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1})) ∞ fiberOut :=
+  contMDiff_fiberLine.prodMk contMDiff_const
 
-/-- The model space of `pt × T*ℝ` is two-dimensional. -/
-private theorem finrank_punit_prod : finrank ℝ (PUnit.{1} × (ℝ × (ℝ →L[ℝ] ℝ))) = 2 := by
-  rw [finrank_prod, finrank_prod,
-    ← (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).toLinearEquiv.finrank_eq]
-  simp [finrank_zero_of_subsingleton (M := PUnit.{1})]
+/-- The zero section `{p = 0}`, read to the point, is a smooth embedding into `T*ℝ × pt`. -/
+theorem isSmoothEmbedding_zeroSectionOut :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1})) ∞
+      zeroSectionOut :=
+  ⟨isSmoothEmbedding_zeroSectionLine.isImmersion.prodMk contMDiff_const (by simp),
+    (isEmbedding_prodMkLeft _).comp isEmbedding_zeroSectionLine⟩
 
-/-- The model space of `T*ℝ × pt` is two-dimensional. -/
-private theorem finrank_prod_punit : finrank ℝ ((ℝ × (ℝ →L[ℝ] ℝ)) × PUnit.{1}) = 2 := by
-  rw [finrank_prod, finrank_prod,
-    ← (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).toLinearEquiv.finrank_eq]
-  simp [finrank_zero_of_subsingleton (M := PUnit.{1})]
+/-- The cotangent fibre `{q = 0}`, read to the point, is a smooth embedding into `T*ℝ × pt`. -/
+theorem isSmoothEmbedding_fiberOut :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1})) ∞
+      fiberOut :=
+  ⟨isSmoothEmbedding_fiberLine.isImmersion.prodMk contMDiff_const (by simp),
+    (isEmbedding_prodMkLeft _).comp isEmbedding_fiberLine⟩
 
-/-- An embedded curve in `pt × T*ℝ` with injective velocity is a Lagrangian embedding for the
-twisted product form. -/
-private theorem isLagrangianEmbedding_in {γ : ℝ → CotangentBundle 𝓘(ℝ) ℝ}
-    (hγ : ContMDiff 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ γ)
-    (hinj : ∀ t, Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) γ t))
-    (hemb : Topology.IsEmbedding γ) :
-    (isNondegenerate_zero_punit.twistedProd
-      isNondegenerate_symplecticForm_line).IsLagrangianEmbedding
-        𝓘(ℝ) (fun t ↦ ((PUnit.unit : PUnit.{1}), γ t)) := by
-  have hf : ContMDiff 𝓘(ℝ) (𝓘(ℝ, PUnit.{1}).prod (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ))) ∞
-      (fun t ↦ ((PUnit.unit : PUnit.{1}), γ t)) :=
-    contMDiff_const.prodMk hγ
-  have hdf : ∀ t, Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ, PUnit.{1}).prod (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)))
-      (fun t ↦ ((PUnit.unit : PUnit.{1}), γ t)) t) := fun t u v huv ↦ by
-    apply hinj t
-    exact ((hf.mdifferentiable (by simp) t).mfderiv_snd_apply u).trans
-      ((congrArg Prod.snd huv).trans ((hf.mdifferentiable (by simp) t).mfderiv_snd_apply v).symm)
-  refine ⟨hf.isImmersion_of_injective_mfderiv (by simp) hdf,
-    (Topology.IsEmbedding.of_comp (continuous_const.prodMk hemb.continuous) continuous_snd
-      hemb), ?_⟩
-  -- Every curve is isotropic, and a curve is half-dimensional in the plane `pt × T*ℝ`.
-  refine (SmoothTwoForm.IsNondegenerate.isIsotropicMap_of_finrank_le_one
-    (by simp)).isLagrangianMap_of_finrank hdf ?_
-  rw [finrank_punit_prod]
+/-- The zero section `{p = 0}`, read from the point, is a smooth embedding into `pt × T*ℝ`. -/
+theorem isSmoothEmbedding_zeroSectionIn :
+    Manifold.IsSmoothEmbedding 𝓘(ℝ) (𝓘(ℝ, PUnit.{1}).prod (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ))) ∞
+      zeroSectionIn :=
+  ⟨(Diffeomorph.prodComm _ _ _ _ ∞).isImmersion_comp (by simp)
+      isSmoothEmbedding_zeroSectionOut.isImmersion,
+    (isEmbedding_prodMkRight _).comp isEmbedding_zeroSectionLine⟩
+
+/-- The covectors `ℝ* = ℝ →L[ℝ] ℝ` on the line form a line. -/
+private theorem finrank_dual_line : finrank ℝ (ℝ →L[ℝ] ℝ) = 1 := by
+  rw [← (ContinuousLinearMap.toSpanSingletonLIE ℝ ℝ).toLinearEquiv.finrank_eq]
   simp
-
-/-- An embedded curve in `T*ℝ × pt` with injective velocity is a Lagrangian embedding for the
-twisted product form. -/
-private theorem isLagrangianEmbedding_out {γ : ℝ → CotangentBundle 𝓘(ℝ) ℝ}
-    (hγ : ContMDiff 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) ∞ γ)
-    (hinj : ∀ t, Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) γ t))
-    (hemb : Topology.IsEmbedding γ) :
-    (isNondegenerate_symplecticForm_line.twistedProd
-      isNondegenerate_zero_punit).IsLagrangianEmbedding
-        𝓘(ℝ) (fun t ↦ (γ t, (PUnit.unit : PUnit.{1}))) := by
-  have hf : ContMDiff 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1})) ∞
-      (fun t ↦ (γ t, (PUnit.unit : PUnit.{1}))) :=
-    hγ.prodMk contMDiff_const
-  have hdf : ∀ t, Injective (mfderiv 𝓘(ℝ) ((𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)).prod 𝓘(ℝ, PUnit.{1}))
-      (fun t ↦ (γ t, (PUnit.unit : PUnit.{1}))) t) := fun t u v huv ↦ by
-    apply hinj t
-    exact ((hf.mdifferentiable (by simp) t).mfderiv_fst_apply u).trans
-      ((congrArg Prod.fst huv).trans ((hf.mdifferentiable (by simp) t).mfderiv_fst_apply v).symm)
-  refine ⟨hf.isImmersion_of_injective_mfderiv (by simp) hdf,
-    (Topology.IsEmbedding.of_comp (hemb.continuous.prodMk continuous_const) continuous_fst
-      hemb), ?_⟩
-  -- Every curve is isotropic, and a curve is half-dimensional in the plane `T*ℝ × pt`.
-  refine (SmoothTwoForm.IsNondegenerate.isIsotropicMap_of_finrank_le_one
-    (by simp)).isLagrangianMap_of_finrank hdf ?_
-  rw [finrank_prod_punit]
-  simp
-
-/-- The zero section has injective differential. -/
-theorem injective_mfderiv_zeroSectionLine (q : ℝ) :
-    Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) zeroSectionLine q) := fun u v h ↦
-  congrArg Prod.fst ((mfderiv_zeroSectionLine_apply q u).symm.trans
-    (h.trans (mfderiv_zeroSectionLine_apply q v)))
-
-/-- The cotangent fibre has injective differential. -/
-theorem injective_mfderiv_fibreLine (p : ℝ) :
-    Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fibreLine p) := fun u v h ↦ by
-  rw [← (mfderiv_fibreLine_apply p u).2, ← (mfderiv_fibreLine_apply p v).2, h]
 
 /-- **The zero section is a correspondence from the point to `T*ℝ`.** -/
 theorem isLagrangianEmbedding_zeroSectionIn :
     (isNondegenerate_zero_punit.twistedProd
       isNondegenerate_symplecticForm_line).IsLagrangianEmbedding 𝓘(ℝ) zeroSectionIn :=
-  isLagrangianEmbedding_in contMDiff_zeroSectionLine injective_mfderiv_zeroSectionLine
-    isEmbedding_zeroSectionLine
+  SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one
+    isSmoothEmbedding_zeroSectionIn (by simp)
+    (by simp [finrank_dual_line, finrank_zero_of_subsingleton (M := PUnit.{1})])
 
 /-- **The zero section is a correspondence from `T*ℝ` to the point.** -/
 theorem isLagrangianEmbedding_zeroSectionOut :
     (isNondegenerate_symplecticForm_line.twistedProd
       isNondegenerate_zero_punit).IsLagrangianEmbedding 𝓘(ℝ) zeroSectionOut :=
-  isLagrangianEmbedding_out contMDiff_zeroSectionLine injective_mfderiv_zeroSectionLine
-    isEmbedding_zeroSectionLine
+  SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one
+    isSmoothEmbedding_zeroSectionOut (by simp)
+    (by simp [finrank_dual_line, finrank_zero_of_subsingleton (M := PUnit.{1})])
 
 /-- **The cotangent fibre is a correspondence from `T*ℝ` to the point.** -/
-theorem isLagrangianEmbedding_fibreOut :
+theorem isLagrangianEmbedding_fiberOut :
     (isNondegenerate_symplecticForm_line.twistedProd
-      isNondegenerate_zero_punit).IsLagrangianEmbedding 𝓘(ℝ) fibreOut :=
-  isLagrangianEmbedding_out contMDiff_fibreLine injective_mfderiv_fibreLine isEmbedding_fibreLine
+      isNondegenerate_zero_punit).IsLagrangianEmbedding 𝓘(ℝ) fiberOut :=
+  SmoothTwoForm.IsNondegenerate.isLagrangianEmbedding_of_finrank_eq_one
+    isSmoothEmbedding_fiberOut (by simp)
+    (by simp [finrank_dual_line, finrank_zero_of_subsingleton (M := PUnit.{1})])
 
 /-! ### Excess: the zero section composed with itself -/
 
@@ -357,10 +346,10 @@ theorem isLagrangianEmbedding_const_punit :
 
 /-- The fibre product of `{p = 0}` with `{q = 0}` is the single point `(0, 0)`, of the expected
 dimension `1 + 1 - 2 = 0`. -/
-theorem setOf_zeroSectionIn_fibreOut_eq_singleton :
-    {p : ℝ × ℝ | (zeroSectionIn p.1).2 = (fibreOut p.2).1} = {(0, 0)} := by
+theorem setOf_zeroSectionIn_fiberOut_eq_singleton :
+    {p : ℝ × ℝ | (zeroSectionIn p.1).2 = (fiberOut p.2).1} = {(0, 0)} := by
   ext ⟨x, y⟩
-  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Prod.mk.injEq, zeroSectionIn, fibreOut]
+  simp only [Set.mem_ofPred_eq, Set.mem_singleton_iff, Prod.mk.injEq, zeroSectionIn, fiberOut]
   constructor
   · intro h
     have h' := Prod.mk.inj ((lineDiffeomorph ℝ).symm.injective h)
@@ -370,48 +359,45 @@ theorem setOf_zeroSectionIn_fibreOut_eq_singleton :
 
 /-- **The zero section and the cotangent fibre are transverse.** Their tangent lines span the
 tangent plane of `T*ℝ` at every point. -/
-theorem range_mfderiv_zeroSectionLine_sup_range_mfderiv_fibreLine (q p : ℝ) :
+theorem range_mfderiv_zeroSectionLine_sup_range_mfderiv_fiberLine_eq_top (q p : ℝ) :
     (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) zeroSectionLine q).range ⊔
-      (((tangentSpaceCast (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (fibreLine p)
+      (((tangentSpaceCast (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (fiberLine p)
         (zeroSectionLine q)).toContinuousLinearMap).comp
-          (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fibreLine p)).range = ⊤ := by
+          (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fiberLine p)).range = ⊤ := by
   -- `tangentSpaceCast` is the identity of the model space `ℝ × ℝ*` of the tangent spaces of
   -- `T*ℝ`, by definition, so the velocity of the fibre lies in the second range as it stands.
   refine eq_top_iff.2 fun v _ ↦ Submodule.mem_sup.2
-    ⟨_, ⟨v.1, rfl⟩, (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fibreLine p (v.2 1) :
+    ⟨_, ⟨v.1, rfl⟩, (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fiberLine p (v.2 1) :
       TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (zeroSectionLine q)), ⟨v.2 1, rfl⟩, ?_⟩
-  have h₁ := mfderiv_zeroSectionLine_apply q v.1
-  have h₂ := mfderiv_fibreLine_apply p (v.2 1)
   -- The sum of tangent vectors is computed componentwise in the model space.
-  refine Prod.ext ?_ (ContinuousLinearMap.ext_ring ?_)
-  · exact (congrArg₂ (· + ·) (congrArg Prod.fst h₁) h₂.1).trans (add_zero _)
-  · exact (congrArg₂ (· + ·) (congrArg (fun φ : ℝ × (ℝ →L[ℝ] ℝ) ↦ φ.2 1) h₁) h₂.2).trans
-      (by simp)
+  refine (congrArg₂ (fun a b : ℝ × (ℝ →L[ℝ] ℝ) ↦ a + b) (mfderiv_zeroSectionLine_apply q v.1)
+    (mfderiv_fiberLine_apply p (v.2 1))).trans
+      (Prod.ext (add_zero _) (ContinuousLinearMap.ext_ring (by simp)))
 
 /-- The transversality of `{p = 0}` and `{q = 0}`, in the form of the transverse composition
 theorem. -/
-theorem transverse_zeroSectionIn_fibreOut (p : ℝ × ℝ) :
+theorem transverse_zeroSectionIn_fiberOut (p : ℝ × ℝ) :
     (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (fun x ↦ (zeroSectionIn x).2) p.1).range ⊔
-      (((tangentSpaceCast (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (fibreOut p.2).1
+      (((tangentSpaceCast (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (fiberOut p.2).1
         (zeroSectionIn p.1).2).toContinuousLinearMap).comp
-          (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (fun y ↦ (fibreOut y).1) p.2)).range = ⊤ :=
-  range_mfderiv_zeroSectionLine_sup_range_mfderiv_fibreLine p.1 p.2
+          (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) (fun y ↦ (fiberOut y).1) p.2)).range = ⊤ :=
+  range_mfderiv_zeroSectionLine_sup_range_mfderiv_fiberLine_eq_top p.1 p.2
 
 /-- **The transverse composite is a Lagrangian immersion.** On the transverse fibre product of
 `{p = 0}` and `{q = 0}`, a zero-dimensional manifold, the composite map to `pt × pt` is a
 Lagrangian immersion, by the transverse composition theorem. -/
-theorem isLagrangianImmersion_relComp_zeroSectionIn_fibreOut :
+theorem isLagrangianImmersion_relComp_zeroSectionIn_fiberOut :
     letI := transverseFiberProductChartedSpace (by simp)
-      contMDiff_zeroSectionIn.snd contMDiff_fibreOut.fst fun p _ ↦
-        transverse_zeroSectionIn_fibreOut p
+      contMDiff_zeroSectionIn.snd contMDiff_fiberOut.fst fun p _ ↦
+        transverse_zeroSectionIn_fiberOut p
     (isNondegenerate_zero_punit.twistedProd isNondegenerate_zero_punit).IsLagrangianImmersion
       𝓘(ℝ, Fin (finrank ℝ ℝ + finrank ℝ ℝ - finrank ℝ (ℝ × (ℝ →L[ℝ] ℝ))) → ℝ)
-      (fun p : {p : ℝ × ℝ // (zeroSectionIn p.1).2 = (fibreOut p.2).1} ↦
-        ((zeroSectionIn p.val.1).1, (fibreOut p.val.2).2)) :=
+      (fun p : {p : ℝ × ℝ // (zeroSectionIn p.1).2 = (fiberOut p.2).1} ↦
+        ((zeroSectionIn p.val.1).1, (fiberOut p.val.2).2)) :=
   SmoothTwoForm.IsNondegenerate.IsLagrangianImmersion.relComp_transverseFiberProduct
     (hσ₁ := isNondegenerate_zero_punit) (hσ₂ := isNondegenerate_symplecticForm_line)
-    (hσ₃ := isNondegenerate_zero_punit) (fun p _ ↦ transverse_zeroSectionIn_fibreOut p)
+    (hσ₃ := isNondegenerate_zero_punit) (fun p _ ↦ transverse_zeroSectionIn_fiberOut p)
     isLagrangianEmbedding_zeroSectionIn.isLagrangianImmersion
-    isLagrangianEmbedding_fibreOut.isLagrangianImmersion
+    isLagrangianEmbedding_fiberOut.isLagrangianImmersion
 
 end TauCeti.Examples.CotangentExcess
