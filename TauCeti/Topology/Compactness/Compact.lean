@@ -26,7 +26,10 @@ tend to the cocompact filter, whose images therefore lie in no fixed compact set
 constants valid near each point of a compact set to one constant valid on all of it, also for
 eventual bounds along a filter (`IsCompact.exists_eventually_forall_le_of_forall`), and for
 positive multipliers `c` with `c * g ≤ h` near each point, one of which then works on a
-neighbourhood of the set (`IsCompact.exists_pos_eventually_nhdsSet_mul_le`). Maps converging
+neighbourhood of the set (`IsCompact.exists_pos_eventually_nhdsSet_mul_le`). A property of
+sets that holds for the empty set and passes to unions of two compact sets holds for a compact set
+`A` once each point of `A` has a compact neighbourhood within `A` with the property
+(`IsCompact.induction_on_isCompact`); this glues local data along a compact set. Maps converging
 continuously on a compact set eventually map it into any open set containing the image under the
 limit (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhds`), also when the convergence is only
 within the compact set (`IsCompact.eventually_forall_mem_of_tendsto_prod_nhdsWithin`), and the
@@ -60,6 +63,11 @@ The part of a compact set lying in one member of a cover by open sets meeting it
 disjoint sets is compact (`IsCompact.inter_of_subset_iUnion`); so is the preimage of the compact
 set under each member of a family of open embeddings whose ranges form such a cover
 (`IsCompact.preimage_of_subset_iUnion_range`).
+
+If a map `G` has an inverse `Φ` continuous on a compact set `A`, with values in `W`, the part of `W`
+that `G` sends into `A` is the compact image `Φ '' A`, even when `G` is not continuous
+(`IsCompact.inter_preimage_of_continuousOn_inverse`). This reads compact subsets of a coordinate
+ball back on a manifold through the inverse chart.
 
 A continuous map from a compact space to a T1 space preserves nonempty downward directed
 intersections of closed sets (`Continuous.image_iInter_of_isClosed`).
@@ -149,6 +157,27 @@ theorem _root_.IsCompact.exists_eventually_forall_le_of_forall {ι α : Type*} [
   refine ⟨N, ?_⟩
   filter_upwards [hM, hM'] with n hn hn' y hy
   exacts [hy.elim (fun hy ↦ (hn y hy).trans hMN) fun hy ↦ (hn' y hy).trans hM'N]
+
+/-- **Induction over a compact set along compact pieces.** Let `P` be a property of sets that
+holds for the empty set and passes from compact sets `S` and `T` to `S ∪ T`. If every point of a
+compact set `A` has a neighbourhood within `A` which is a compact subset of `A` with property `P`,
+then `A` has property `P`. Unlike `IsCompact.induction_on`, `P` need not pass to subsets, and it is
+only used along compact sets. -/
+theorem _root_.IsCompact.induction_on_isCompact {A : Set X} (hA : IsCompact A) {P : Set X → Prop}
+    (hempty : P ∅) (hunion : ∀ S T : Set X, IsCompact S → IsCompact T → P S → P T → P (S ∪ T))
+    (hloc : ∀ x ∈ A, ∃ K ∈ 𝓝[A] x, K ⊆ A ∧ IsCompact K ∧ P K) : P A := by
+  -- Induct over `A`: the part of `A` in `t` lies in a compact `K ⊆ A` with property `P`.
+  obtain ⟨K, -, hAK, hKA, hK⟩ : ∃ K, IsCompact K ∧ A ∩ A ⊆ K ∧ K ⊆ A ∧ P K := by
+    refine hA.induction_on (p := fun t ↦ ∃ K, IsCompact K ∧ t ∩ A ⊆ K ∧ K ⊆ A ∧ P K)
+      ⟨∅, isCompact_empty, by simp, empty_subset _, hempty⟩
+      (fun s t hst ⟨K, hKc, htK, hKA, hK⟩ ↦
+        ⟨K, hKc, (inter_subset_inter_left _ hst).trans htK, hKA, hK⟩)
+      (fun s t ⟨K, hKc, hsK, hKA, hK⟩ ⟨K', hK'c, htK', hK'A, hK'⟩ ↦
+        ⟨K ∪ K', hKc.union hK'c, union_inter_distrib_right s t A ▸ union_subset_union hsK htK',
+          union_subset hKA hK'A, hunion K K' hKc hK'c hK hK'⟩) fun x hx ↦ ?_
+    obtain ⟨K, hK, hKA, hKc, hPK⟩ := hloc x hx
+    exact ⟨K, hK, K, hKc, inter_subset_left, hKA, hPK⟩
+  rwa [subset_antisymm hKA (inter_self A ▸ hAK)] at hK
 
 /-- **A positive multiplier valid near each point of a compact set is uniform near the set.** If
 `g ≥ 0` near a compact set `K` and near each point of `K` some `c > 0` gives `c * g ≤ h`, then a
@@ -375,6 +404,21 @@ theorem _root_.IsCompact.inter_preimage {Y : Type*} [TopologicalSpace Y] {C : Se
   have : CompactSpace C := isCompact_iff_compactSpace.1 hC
   rw [← Subtype.image_preimage_coe]
   exact (hK.preimage hΦ.domRestrict).isCompact.image continuous_subtypeVal
+
+/-- Let `A` be compact and `Φ` continuous on `A` with values in `W`, and let `G` and `Φ` be inverse
+to each other, `G ∘ Φ = id` on `A` and `Φ ∘ G = id` on `W ∩ G ⁻¹' A`. Then the part of `W` that
+`G` maps into `A` is compact, since it is the image `Φ '' A`. `G` itself need not be continuous. -/
+theorem _root_.IsCompact.inter_preimage_of_continuousOn_inverse {Y : Type*} [TopologicalSpace Y]
+    {G : X → Y} {W : Set X} {Φ : Y → X} {A : Set Y} (hA : IsCompact A)
+    (hΦ : ContinuousOn Φ A) (hΦW : MapsTo Φ A W) (hGΦ : ∀ v ∈ A, G (Φ v) = v)
+    (hΦG : ∀ x ∈ W, G x ∈ A → Φ (G x) = x) : IsCompact (W ∩ G ⁻¹' A) := by
+  have heq : W ∩ G ⁻¹' A = Φ '' A := by
+    ext x
+    refine ⟨fun hx ↦ ⟨G x, hx.2, hΦG x hx.1 hx.2⟩, ?_⟩
+    rintro ⟨v, hv, rfl⟩
+    exact ⟨hΦW hv, by simpa only [mem_preimage, hGΦ v hv] using hv⟩
+  rw [heq]
+  exact hA.image_of_continuousOn hΦ
 
 /-- If the preimage of `K` under a continuous map is compact, so is the preimage of every closed
 `K' ⊆ K`. -/

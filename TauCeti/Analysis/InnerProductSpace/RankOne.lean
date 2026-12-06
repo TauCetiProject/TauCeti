@@ -40,6 +40,10 @@ families `(eᵢ)` and `(fᵢ)` the finite partial isometries `Σ_{i ∈ s} eᵢ 
 (`Orthonormal.norm_sum_rankOne_le_one`), and an operator `T = Σᵢ cᵢ fᵢ ⊗ eᵢ*` sends `eₖ` to `cₖ fₖ`
 (`Orthonormal.apply_eq_of_hasSum_smul_rankOne`).
 
+For orthogonal `x` and `y`, the symmetrized operator `ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm
+`‖x‖ ‖y‖` (`InnerProductSpace.norm_rankOne_add_rankOne_of_inner_eq_zero`); this is the norm of the
+derivative of the projection onto a moving line.
+
 Over the reals, the symmetric operator `u ↦ ⟪a, u⟫ b + ⟪b, u⟫ a` sends a nonzero `a` to a vector
 pairing positively with a nonzero `b` (`TauCeti.inner_rankOne_add_rankOne_apply_pos`). This
 is the symmetric operator used to build metric variations pairing positively with a given vector.
@@ -233,6 +237,59 @@ theorem apply_eq_of_hasSum_smul_rankOne {𝕜 E F ι : Type*} [RCLike 𝕜]
   split_ifs with h <;> simp [h]
 
 end Orthonormal
+
+namespace InnerProductSpace
+
+open scoped InnerProductSpace in
+/-- For orthogonal vectors `x` and `y`, the symmetrized rank-one operator
+`ξ ↦ ⟪y, ξ⟫ x + ⟪x, ξ⟫ y` has operator norm `‖x‖ ‖y‖`, the norm of each of its two terms. -/
+theorem norm_rankOne_add_rankOne_of_inner_eq_zero {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {x y : E} (h : ⟪x, y⟫_𝕜 = 0) :
+    ‖rankOne 𝕜 x y + rankOne 𝕜 y x‖ = ‖x‖ * ‖y‖ := by
+  apply le_antisymm
+  · -- Normalize to the orthonormal pair `e = (x / ‖x‖, y / ‖y‖)`: the operator is `‖x‖ ‖y‖`
+    -- times the partial isometry `e₀ ⊗ e₁* + e₁ ⊗ e₀*`, which is a contraction.
+    rcases eq_or_ne x 0 with rfl | hx
+    · simp
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    set e := ![((‖x‖ : 𝕜))⁻¹ • x, ((‖y‖ : 𝕜))⁻¹ • y]
+    have hon : Orthonormal 𝕜 e := by
+      refine ⟨fun i ↦ ?_, fun i j hij ↦ ?_⟩
+      · fin_cases i <;> simp [e, norm_smul_inv_norm hx, norm_smul_inv_norm hy]
+      · have h' : ⟪y, x⟫_𝕜 = 0 := by rw [← inner_conj_symm, h, map_zero]
+        fin_cases i <;> fin_cases j <;> simp_all [e, inner_smul_left, inner_smul_right]
+    have hle := hon.norm_sum_rankOne_le_one
+      (hon.comp _ (Equiv.swap (0 : Fin 2) 1).injective) Finset.univ
+    have heq : rankOne 𝕜 x y + rankOne 𝕜 y x =
+        ((‖x‖ * ‖y‖ : ℝ) : 𝕜) • ∑ i, rankOne 𝕜 (e i) (e (Equiv.swap 0 1 i)) := by
+      have hx' : (‖x‖ : 𝕜) ≠ 0 := by simpa using hx
+      have hy' : (‖y‖ : 𝕜) ≠ 0 := by simpa using hy
+      simp [e, Fin.sum_univ_two, smul_add, smul_smul, RCLike.algebraMap_eq_ofReal, hx', hy',
+        mul_mul_mul_comm _ _ (‖x‖ : 𝕜)⁻¹, mul_comm (‖y‖ : 𝕜)⁻¹]
+    rw [heq, norm_smul, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
+    exact mul_le_of_le_one_right (by positivity) hle
+  · -- The operator sends `y` to `‖y‖² x`.
+    rcases eq_or_ne y 0 with rfl | hy
+    · simp
+    have hle : ‖y‖ ^ 2 * ‖x‖ ≤ ‖rankOne 𝕜 x y + rankOne 𝕜 y x‖ * ‖y‖ := by
+      simpa [h, inner_self_eq_norm_sq_to_K, norm_smul] using
+        (rankOne 𝕜 x y + rankOne 𝕜 y x).le_opNorm y
+    exact le_of_mul_le_mul_right (by linear_combination hle) (norm_pos_iff.2 hy)
+
+open scoped InnerProductSpace in
+/-- For `a ⊥ v`, the symmetrized rank-one operator divided by `‖v‖²`,
+`ξ ↦ ‖v‖⁻² (⟪v, ξ⟫ a + ⟪a, ξ⟫ v)`, has operator norm `‖a‖ / ‖v‖`. -/
+theorem norm_inv_norm_sq_smul_rankOne_add_rankOne {𝕜 E : Type*} [RCLike 𝕜]
+    [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {a v : E} (h : ⟪a, v⟫_𝕜 = 0) :
+    ‖((‖v‖ : 𝕜) ^ 2)⁻¹ • (rankOne 𝕜 a v + rankOne 𝕜 v a)‖ = ‖a‖ / ‖v‖ := by
+  rw [norm_smul, norm_rankOne_add_rankOne_of_inner_eq_zero h, norm_inv, norm_pow,
+    RCLike.norm_ofReal, abs_norm]
+  rcases eq_or_ne v 0 with rfl | hv
+  · simp
+  field_simp
+
+end InnerProductSpace
 
 namespace TauCeti
 

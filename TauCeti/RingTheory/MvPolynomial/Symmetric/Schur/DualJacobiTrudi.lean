@@ -126,12 +126,7 @@ private theorem complementary_minor_boxShufflePerm (μ : YoungDiagram) {m n : �
     congr 1
     have := hcol j
     omega
-  have hcard : ∑ j : Fin n, μ.colLen j = μ.card := by
-    rw [Fin.sum_univ_eq_sum_range (fun j ↦ μ.colLen j), ← μ.card_transpose,
-      YoungDiagram.card_eq_sum_range_rowLen μ.transpose (N := n)
-        (by rw [YoungDiagram.colLen_transpose]; exact hn)]
-    simp only [YoungDiagram.rowLen_transpose]
-  rw [← hcard, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
+  rw [← YoungDiagram.sum_colLen_eq_card μ hn, ← prod_pow_eq_pow_sum, ← prod_mul_distrib]
   refine prod_congr rfl fun j _ ↦ ?_
   rw [hrow, hcolIdx, ← pow_add,
     show m + j - μ.colLen j + (m + j) = μ.colLen j + 2 * (m + j - μ.colLen j) by

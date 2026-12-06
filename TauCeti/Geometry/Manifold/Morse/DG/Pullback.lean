@@ -48,7 +48,7 @@ for a Hurewicz fibration `p' : E' → Y'`, the DG Morse complex for `θ` with co
 chains on the fibre of the Moore-path replacement of the base change `Y ×_{Y'} E' → Y` is
 quasi-isomorphic to the DG Morse complex for `g ∘ θ` with coefficients in the chains on the fibre
 of the Moore-path replacement of `p'`
-(`quasiIso_map_fibrationLocalSystemSquareMap_pullbackSnd_comp_dgMorseComplexPullbackIso_hom`).
+(`quasiIso_map_fibrationLocalSystemPullbackSndMap_comp_dgMorseComplexPullbackIso_hom`).
 
 ## Main definitions
 
@@ -65,6 +65,7 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   the evaluation.
 * `twistedCochainComplexXEquiv_dgMorseComplexPullbackIso_hom_f`: `dgMorseComplexPullbackIso` is
   the identity of the underlying functions on the critical points.
+* `dgMorseComplexPullbackIso_hom_naturality`: the isomorphisms are natural in the coefficients.
 * `dgMorseComplexPullbackIso_hom_comp_dgMorseComplexIsoOfHomotopy_hom`: the isomorphisms commute
   with the continuation isomorphisms of homotopies of chain systems.
 * `quasiIso_map_fibrationLocalSystemSquareMap_comp_dgMorseComplexPullbackIso_hom`: a map of
@@ -291,6 +292,22 @@ theorem dgMorseComplexFunctorPullbackIso_app (𝓖 : DGLocalSystem.{uM} Y' y₁ 
   rw [dgMorseComplexFunctorPullbackIso]
   rfl
 
+/-- **The pulled-back DG Morse complexes are natural in the coefficients**, componentwise: for a
+morphism `ψ : 𝓖 ⟶ 𝓗` of DG local systems on `(Y', y₁)`, the isomorphisms
+`dgMorseComplexPullbackIso` commute with the morphisms of DG Morse complexes induced by the
+pullback `g^* ψ` for `θ` and by `ψ` for `g ∘ θ`. -/
+@[reassoc]
+theorem dgMorseComplexPullbackIso_hom_naturality {𝓖 𝓗 : DGLocalSystem.{uM} Y' y₁ R}
+    (ψ : 𝓖 ⟶ 𝓗) :
+    (hX.dgMorseComplexFunctor hf hdense hθ hc S).map ((DGLocalSystem.pullback R g hg).map ψ) ≫
+      (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S 𝓗).hom =
+    (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S 𝓖).hom ≫
+      (hX.dgMorseComplexFunctor hf hdense (θ := g.comp θ)
+        (comp_apply_criticalPoints_eq hθ g hg) hc S).map ψ := by
+  have h := (hX.dgMorseComplexFunctorPullbackIso hf hdense hθ g hg hc S).hom.naturality ψ
+  rwa [Functor.comp_map, ← Iso.app_hom, ← Iso.app_hom, dgMorseComplexFunctorPullbackIso_app,
+    dgMorseComplexFunctorPullbackIso_app] at h
+
 /-- **The pulled-back DG Morse complexes commute with the independence of the chain system**:
 under the Morse–Smale condition, the continuation isomorphisms of a homotopy `T` of chain systems
 for `θ`, with pulled-back coefficients, and for `g ∘ θ` correspond under
@@ -372,20 +389,16 @@ theorem quasiIso_map_fibrationLocalSystemSquareMap_comp_dgMorseComplexPullbackIs
 a based map `g : (Y, y₀) → (Y', y₁)`, the DG Morse complex for `θ` with coefficients in the chains
 on the fibre of the Moore-path replacement of the base change `Y ×_{Y'} E' → Y` is
 quasi-isomorphic to the DG Morse complex for `g ∘ θ` with coefficients in `C_*(F'_{p'})`. -/
-theorem quasiIso_map_fibrationLocalSystemSquareMap_pullbackSnd_comp_dgMorseComplexPullbackIso_hom
+theorem quasiIso_map_fibrationLocalSystemPullbackSndMap_comp_dgMorseComplexPullbackIso_hom
     {E' : Type u} [TopologicalSpace E'] {p' : C(E', Y')} (hp' : IsHurewiczFibration.{u} p') :
     QuasiIso ((hX.dgMorseComplexFunctor hf hdense hθ hc S).map
-        (fibrationLocalSystemSquareMap R
-          (p := (TopCat.pullbackFst (TopCat.ofHom g) (TopCat.ofHom p')).hom) (p' := p')
-          (TopCat.pullbackSnd (TopCat.ofHom g) (TopCat.ofHom p')).hom g
-          (TopCat.comp_pullbackSnd_eq_comp_pullbackFst (TopCat.ofHom g) (TopCat.ofHom p'))
-          hg) ≫
+        (fibrationLocalSystemPullbackSndMap R p' g hg) ≫
       (hX.dgMorseComplexPullbackIso hf hdense hθ g hg hc S
         (fibrationLocalSystem R p' y₁)).hom) := by
   subst hg
   exact quasiIso_comp _ _
     (hφ := hX.quasiIso_dgMorseComplexFunctor_map hf hdense hθ hc S
-      (isQuasiIso_fibrationLocalSystemSquareMap_pullbackSnd hp' g rfl))
+      (isQuasiIso_fibrationLocalSystemPullbackSndMap hp' g rfl))
     -- Elaborated without the expected type, as in
     -- `quasiIso_map_fibrationLocalSystemSquareMap_comp_dgMorseComplexPullbackIso_hom`.
     (hφ' := (quasiIso_of_isIso
