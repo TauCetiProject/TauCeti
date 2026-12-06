@@ -378,8 +378,7 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSectionSubtype
   have h₃ : finrank ℝ t = finrank ℝ (lieSubalgebraOfSubgroup (I := I) T) := by
     subst ht
     exact LinearEquiv.finrank_map_eq _ _
-  -- `GroupLieAlgebra I G` is by definition the tangent space at `1`, which is the model space `E`.
-  have h₄ : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := rfl
+  have h₄ : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := finrank_tangentSpace (1 : G)
   rw [Module.finrank_fin_fun]
   omega
 
