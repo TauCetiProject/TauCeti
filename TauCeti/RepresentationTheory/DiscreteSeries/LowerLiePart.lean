@@ -5,9 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import TauCeti.Algebra.Lie.Unitary.Form
 public import TauCeti.Topology.Algebra.Module.Matrix
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 
 /-!
 # The lower Lie part for `U(ε)`
@@ -33,20 +36,24 @@ diagonal contribute to the derivative of that coefficient.
   `lowerMask ε' o X` plus `c` times the diagonal of `X`; its values lie in the unitary
   Lie algebra `Matrix.unitaryLieAlgebraOf J`
   (`TauCeti.DiscreteSeries.lowerLiePart_mem_unitaryLieAlgebraOf`).
+* `TauCeti.DiscreteSeries.exists_eventually_eq_mul_blockTriangularGroup`: local
+  inverse-function-theorem factorization `y = E (L (ψ y)) * b` near `1`
+  adapted to `TauCeti.blockTriangularGroup ℂ o` and `TauCeti.Fock.blockDiagonalSubalgebra ε`.
 
 ## Provenance
 
-Adapted from `New.lowerMask`, `New.lowerLiePart`, `New.lowerLiePart_mem_unitaryLie`
-(`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`) of `grh-lean`
-(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC),
-with one formulation change: the source's Lie algebra `New.unitaryLie (signMatrix ε)`
-is the landed `Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)`, whose membership
-is stated as `Xᴴ * J = -(J * X)`.
+Adapted from `New.lowerMask`, `New.lowerLiePart`, `New.lowerLiePart_mem_unitaryLie`, and
+`New.exists_borel_chart` (`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`) of
+`grh-lean` (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026
+Anthropic, PBC), with one formulation change: the source's Lie algebra
+`New.unitaryLie (signMatrix ε)` is the landed
+`Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)`, whose membership is stated as
+`Xᴴ * J = -(J * X)`.
 -/
 
 public section
 
-open Matrix ContinuousLinearMap
+open Matrix ContinuousLinearMap Topology Filter
 open scoped Matrix.Norms.L2Operator
 
 namespace TauCeti.DiscreteSeries
@@ -92,5 +99,87 @@ theorem lowerLiePart_mem_unitaryLieAlgebraOf (ε ε' : n → ℤˣ) (o : n → �
     lowerLiePart ε ε' o c Z ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε) :=
   lowerLiePart_apply ε ε' o c Z ▸ sub_mul_conjTranspose_mul_mem_unitaryLieAlgebraOf
     TauCeti.Fock.conjTranspose_signMatrix TauCeti.Fock.signMatrix_mul_signMatrix _
+
+/-! ### Local block-triangular factorization at the identity -/
+
+/-- If `y = E (L x) * (1 + (1 - L) x)` is invertible and lies in `blockDiagonalSubalgebra ε`,
+with `E (L x) ∈ blockDiagonalSubalgebra ε` and `lowerMask ε o (L x) = lowerMask ε o x`, then the
+right factor `1 + (1 - L) x` is a unit in `blockTriangularGroup ℂ o` and in
+`blockDiagonalSubalgebra ε`. -/
+private theorem mem_blockTriangularGroup_of_mul_eq (ε : n → ℤˣ) (o : n → ℤ)
+    (L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ)
+    {E : Matrix n n ℂ → Matrix n n ℂ} {x y : Matrix n n ℂ}
+    (hmul : E (L x) * (1 + (1 - L) x) = y) (h_unit : IsUnit y)
+    (h_mem : y ∈ TauCeti.Fock.blockDiagonalSubalgebra ε)
+    (hLx_mem : E (L x) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε)
+    (hLx_lower : lowerMask ε o (L x) = lowerMask ε o x) :
+    ∃ b : GL n ℂ,
+      (b : Matrix n n ℂ) = 1 + (1 - L) x ∧
+      b ∈ TauCeti.blockTriangularGroup ℂ o ∧
+      E (L x) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε ∧
+      (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε ∧
+      y = E (L x) * (b : Matrix n n ℂ) := by
+  have hunit_mul : IsUnit (E (L x)) ∧ IsUnit (1 + (1 - L) x) := by
+    rw [← hmul] at h_unit
+    exact ⟨isUnit_of_mul_isUnit_left h_unit, isUnit_of_mul_isUnit_right h_unit⟩
+  obtain ⟨u, hu⟩ := hunit_mul.1
+  obtain ⟨b, hb⟩ := hunit_mul.2
+  have hu_inv : (↑u⁻¹ : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε :=
+    TauCeti.Fock.mem_blockDiagonalSubalgebra.2
+      (TauCeti.Fock.mem_blockDiagonalSubalgebra.1 (hu.symm ▸ hLx_mem)).units_inv_left
+  have hb_mem : (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε := by
+    have hbeq : (b : Matrix n n ℂ) = (↑u⁻¹ : Matrix n n ℂ) * y := by
+      rw [← hmul, ← hu, ← hb, ← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
+    rw [hbeq]
+    exact mul_mem hu_inv h_mem
+  refine ⟨b, hb, TauCeti.mem_blockTriangularGroup_iff.2 fun i j hij ↦ ?_, hLx_mem, hb_mem,
+    by rw [hb, hmul]⟩
+  by_cases h_sign : ε i = ε j
+  · have h_ne : i ≠ j := fun h_eq ↦ hij.ne (congrArg o h_eq.symm)
+    have hEntry := congrFun₂ hLx_lower.symm i j
+    simp only [lowerMask_apply, hij, h_sign, and_self, ↓reduceIte] at hEntry
+    simp [hb, h_ne, hEntry]
+  · exact TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 hb_mem i j h_sign
+
+/-- A local factorization at `1` adapted to `TauCeti.blockTriangularGroup ℂ o` and
+`TauCeti.Fock.blockDiagonalSubalgebra ε`. Given `E` with `E 0 = 1` and strict derivative `id` at
+`0`, and a real-linear map `L` such that `E (L Z) ∈ blockDiagonalSubalgebra ε` and `L Z` agrees
+with `Z` strictly below the diagonal inside the blocks of `ε`, there is a local map `ψ` with
+`ψ 1 = 0` and strict derivative `id` at `1` such that every `y ∈ blockDiagonalSubalgebra ε` near
+`1` factors as `y = E (L (ψ y)) * b` with `b ∈ blockTriangularGroup ℂ o` and both factors in
+`blockDiagonalSubalgebra ε`. -/
+theorem exists_eventually_eq_mul_blockTriangularGroup (ε : n → ℤˣ) (o : n → ℤ)
+    (L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ)
+    {E : Matrix n n ℂ → Matrix n n ℂ}
+    (E_deriv : HasStrictFDerivAt E (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 0)
+    (E_zero : E 0 = 1)
+    (hL_mem : ∀ Z : Matrix n n ℂ, E (L Z) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε)
+    (hL_lower : ∀ Z : Matrix n n ℂ, lowerMask ε o (L Z) = lowerMask ε o Z) :
+    ∃ ψ : Matrix n n ℂ → Matrix n n ℂ,
+      (HasStrictFDerivAt ψ (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 1 ∧ ψ 1 = 0) ∧
+      ∀ᶠ y : Matrix n n ℂ in 𝓝 1, y ∈ TauCeti.Fock.blockDiagonalSubalgebra ε →
+        ∃ b : GL n ℂ,
+          (b : Matrix n n ℂ) = 1 + (1 - L) (ψ y) ∧
+          b ∈ TauCeti.blockTriangularGroup ℂ o ∧
+          E (L (ψ y)) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε ∧
+          (b : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε ∧
+          y = E (L (ψ y)) * (b : Matrix n n ℂ) := by
+  let f (x : Matrix n n ℂ) : Matrix n n ℂ := E (L x) * (1 + (1 - L) x)
+  have f_zero : f 0 = 1 := by simp [f, E_zero]
+  have f_deriv : HasStrictFDerivAt f
+      (ContinuousLinearEquiv.refl ℝ (Matrix n n ℂ)).toContinuousLinearMap 0 := by
+    have first : HasStrictFDerivAt (fun x ↦ E (L x)) (.comp (.id ℝ (Matrix n n ℂ)) L) 0 :=
+      .comp 0 (by simpa using E_deriv) L.hasStrictFDerivAt
+    exact (first.mul' (.const_add 1 (1 - L).hasStrictFDerivAt)).congr_fderiv
+      (ContinuousLinearMap.ext fun Z ↦ by simp [E_zero])
+  let ψ : Matrix n n ℂ → Matrix n n ℂ := f_deriv.localInverse f _ 0
+  have ψ_one : ψ 1 = 0 := by simpa [f_zero] using f_deriv.localInverse_apply_image
+  have ψ_deriv : HasStrictFDerivAt ψ (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 1 := by
+    simpa [f_zero] using f_deriv.to_localInverse
+  have right_inverse : ∀ᶠ y : Matrix n n ℂ in 𝓝 1, f (ψ y) = y := by
+    simpa [f_zero] using f_deriv.eventually_right_inverse
+  refine ⟨ψ, ⟨ψ_deriv, ψ_one⟩, ?_⟩
+  filter_upwards [right_inverse, Units.nhds 1] with y hy h_unit h_mem
+  exact mem_blockTriangularGroup_of_mul_eq ε o L hy h_unit h_mem (hL_mem (ψ y)) (hL_lower (ψ y))
 
 end TauCeti.DiscreteSeries
