@@ -9,7 +9,6 @@ public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Map
 public import TauCeti.Algebra.Algebra.PeriodicSequences
 
-import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Data.Nat.Periodic
 
 /-!
@@ -35,11 +34,12 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
 
 ## Main definitions
 
-* `TauCeti.periodicSequences.evalZero`: `R`-linear evaluation at `0` on `periodicSequences R S`.
-* `TauCeti.periodicSequences.periodicIndicator`: for `N > 0` and `j : Fin N`, the `R`-linear
+* `TauCeti.periodicSequences.evalAt`, `TauCeti.periodicSequences.evalZero`: `R`-linear evaluation
+  at `k : ℕ` and at `0` on `periodicSequences R S`.
+* `TauCeti.periodicSequences.periodicIndicator`: for `j : Fin N`, the `R`-linear
   embedding `s ↦ (k ↦ if k % N = j then s else 0)` of `S` into `periodicSequences R S`.
-* `TauCeti.periodicSequences.periodProj`: for `N > 0`, the `R`-linear projection onto
-  `N`-periodic sequences `f ↦ ∑ j : Fin N, periodicIndicator R S N hN j (f.val j)`.
+* `TauCeti.periodicSequences.periodProj`: the `R`-linear projection onto
+  `N`-periodic sequences `f ↦ ∑ j : Fin N, periodicIndicator R S N j (f.val j)`.
 * `TauCeti.periodicSequences.partialSums`: for `IsAddTorsion S`, the `R`-linear partial-sum
   operator `f ↦ (k ↦ ∑ i ∈ Finset.range k, f i)` on `periodicSequences R S`.
 
@@ -49,9 +49,10 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
   evaluation at `0` and `evalZero ∘ const = id`.
 * `TauCeti.periodicSequences.periodicIndicator_apply_val`,
   `TauCeti.periodicSequences.sum_periodicIndicator`,
+  `TauCeti.periodicSequences.periodProj_apply_val`,
   `TauCeti.periodicSequences.periodProj_eq_self`: evaluation of `periodicIndicator`,
-  `∑ j : Fin N, periodicIndicator R S N hN j = const R S`, and `periodProj` fixing `N`-periodic
-  sequences.
+  `∑ j : Fin N, periodicIndicator R S N j = const R S`, evaluation of `periodProj`, and
+  `periodProj` fixing `N`-periodic sequences.
 * `TauCeti.periodicSequences.rTensor_const_injective`,
   `TauCeti.periodicSequences.rTensor_shift_eq_self_iff`:
   over any commutative semiring `R` and `R`-algebra `S`, `const ⊗ M` is injective and the fixed
@@ -116,54 +117,54 @@ theorem rTensor_const_injective (M : Type*) [AddCommMonoid M] [Module R M] :
   rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, evalZero_comp_const, LinearMap.rTensor_id,
     LinearMap.id_apply]
 
-/-- For `N > 0` and `j : Fin N`, the `R`-linear embedding of `S` into `periodicSequences R S`
-supported on the residue class `k % N = j`. -/
-def periodicIndicator (N : ℕ) (hN : 0 < N) (j : Fin N) : S →ₗ[R] periodicSequences R S where
-  toFun s := ⟨fun k ↦ if k % N = j.val then s else 0,
-    mem_periodicSequences_iff.mpr ⟨N, hN, fun k ↦ by simp [Nat.add_mod_right]⟩⟩
-  map_add' _ _ := Subtype.ext <| funext fun k ↦ by
-    simp only [Subalgebra.coe_add, Pi.add_apply]; split_ifs <;> simp
-  map_smul' _ _ := Subtype.ext <| funext fun k ↦ by
-    simp only [RingHom.id_apply, Subalgebra.coe_smul, Pi.smul_apply]; split_ifs <;> simp
+/-- For `j : Fin N`, the `R`-linear embedding of `S` into `periodicSequences R S` supported on
+the residue class `k % N = j`. -/
+def periodicIndicator (N : ℕ) (j : Fin N) : S →ₗ[R] periodicSequences R S :=
+  (ofFin R S N j.pos).toLinearMap.comp (LinearMap.single R (fun _ : Fin N ↦ S) j)
 
 @[simp]
-theorem periodicIndicator_apply_val (N : ℕ) (hN : 0 < N) (j : Fin N) (s : S) (k : ℕ) :
-    (periodicIndicator R S N hN j s).val k = if k % N = j.val then s else 0 := by rfl
-
-/-- Evaluating a sum of `periodicIndicator` terms at `k` picks out the `(k % N)`-th coefficient. -/
-theorem sum_periodicIndicator_apply_val (N : ℕ) (hN : 0 < N) (a : Fin N → S) (k : ℕ) :
-    (∑ j : Fin N, periodicIndicator R S N hN j (a j)).val k = a ⟨k % N, Nat.mod_lt k hN⟩ := by
-  have hval : (∑ j : Fin N, periodicIndicator R S N hN j (a j)).val k =
-      ∑ j : Fin N, if k % N = j.val then a j else 0 := by
-    simp [Finset.sum_apply]
-  rw [hval, Fintype.sum_eq_single ⟨k % N, Nat.mod_lt k hN⟩
-    (fun j hj ↦ ite_eq_right_iff.mpr fun h ↦ absurd (Fin.ext h.symm) hj)]
-  simp
+theorem periodicIndicator_apply_val (N : ℕ) (j : Fin N) (s : S) (k : ℕ) :
+    (periodicIndicator R S N j s).val k = if k % N = j.val then s else 0 := by
+  simp [periodicIndicator, Pi.single_apply, Fin.ext_iff]
 
 /-- Summing the residue-class embeddings modulo `N > 0` recovers the constant-sequence map. -/
 theorem sum_periodicIndicator (N : ℕ) (hN : 0 < N) :
-    ∑ j : Fin N, periodicIndicator R S N hN j = (const R S).toLinearMap := by
-  ext s k
-  simpa only [LinearMap.sum_apply, AlgHom.toLinearMap_apply, const_apply_val,
-    Function.const_apply] using sum_periodicIndicator_apply_val R S N hN (fun _ ↦ s) k
+    ∑ j : Fin N, periodicIndicator R S N j = (const R S).toLinearMap := by
+  refine LinearMap.ext fun s ↦ ?_
+  calc (∑ j : Fin N, periodicIndicator R S N j) s
+      = ofFin R S N hN (∑ j : Fin N, Pi.single j s) := by
+        simp [periodicIndicator, map_sum]
+    _ = ofFin R S N hN (Function.const (Fin N) s) :=
+        congrArg (ofFin R S N hN) (Finset.univ_sum_single (Function.const (Fin N) s))
+    _ = const R S s := ofFin_const N hN s
 
-/-- For `N > 0`, the `R`-linear projection onto `N`-periodic sequences resolving `f` into its
-first `N` coordinates via `periodicIndicator`. -/
-def periodProj (N : ℕ) (hN : 0 < N) : periodicSequences R S →ₗ[R] periodicSequences R S :=
-  ∑ j : Fin N, (periodicIndicator R S N hN j).comp (evalAt R S j.val)
+/-- The `R`-linear projection onto `N`-periodic sequences resolving `f` into its first `N`
+coordinates via `periodicIndicator`. -/
+def periodProj (N : ℕ) : periodicSequences R S →ₗ[R] periodicSequences R S :=
+  ∑ j : Fin N, (periodicIndicator R S N j).comp (evalAt R S j.val)
+
+@[simp]
+theorem periodProj_apply_val (N : ℕ) (hN : 0 < N) (f : periodicSequences R S) (k : ℕ) :
+    (periodProj R S N f).val k = f.val (k % N) := by
+  have h : periodProj R S N f = ofFin R S N hN (fun j ↦ f.val j.val) := by
+    calc periodProj R S N f
+        = ofFin R S N hN (∑ j : Fin N, Pi.single j (f.val j.val)) := by
+          simp [periodProj, periodicIndicator, map_sum]
+      _ = ofFin R S N hN (fun j ↦ f.val j.val) := by
+          rw [Finset.univ_sum_single (fun j : Fin N ↦ f.val j.val)]
+  rw [h, ofFin_apply_val]
 
 /-- The period-`N` projection fixes every `N`-periodic sequence. -/
 theorem periodProj_eq_self {N : ℕ} (hN : 0 < N) {f : periodicSequences R S}
-    (hf : Function.Periodic f.val N) : periodProj R S N hN f = f := by
+    (hf : Function.Periodic f.val N) : periodProj R S N f = f := by
   ext k
-  simpa only [periodProj, LinearMap.sum_apply, LinearMap.comp_apply, evalAt_apply,
-    hf.map_mod_nat] using sum_periodicIndicator_apply_val R S N hN (fun j ↦ f.val j.val) k
+  rw [periodProj_apply_val R S N hN, hf.map_mod_nat]
 
 /-- Every tensor `z : periodicSequences R S ⊗[R] M` is fixed by `periodProj N' ⊗ M` for all
 positive multiples `N'` of some period `N > 0`. -/
 theorem exists_rTensor_periodProj_eq_self (M : Type*) [AddCommMonoid M] [Module R M]
     (z : TensorProduct R (periodicSequences R S) M) :
-    ∃ N > 0, ∀ (N' : ℕ) (hN' : 0 < N'), N ∣ N' → (periodProj R S N' hN').rTensor M z = z := by
+    ∃ N > 0, ∀ (N' : ℕ), 0 < N' → N ∣ N' → (periodProj R S N').rTensor M z = z := by
   induction z using TensorProduct.inductionOn with
   | tmul f m =>
     obtain ⟨N, hN, hf⟩ := mem_periodicSequences_iff.mp f.property
@@ -199,17 +200,17 @@ theorem rTensor_shift_eq_self_iff (M : Type*) [AddCommMonoid M] [Module R M]
     obtain ⟨N, hN, hfix⟩ := exists_rTensor_periodProj_eq_self R S M x
     refine ⟨(evalZero R S).rTensor M x, ?_⟩
     have hsum_rTensor := map_sum (LinearMap.rTensorHom M)
-      (fun j : Fin N ↦ periodicIndicator R S N hN j) univ
+      (fun j : Fin N ↦ periodicIndicator R S N j) univ
     have hP_rTensor := map_sum (LinearMap.rTensorHom M)
-      (fun j : Fin N ↦ (periodicIndicator R S N hN j).comp (evalAt R S j.val)) univ
+      (fun j : Fin N ↦ (periodicIndicator R S N j).comp (evalAt R S j.val)) univ
     calc
       ((const R S).toLinearMap.rTensor M) ((evalZero R S).rTensor M x)
-          = (∑ j : Fin N, (periodicIndicator R S N hN j).rTensor M)
+          = (∑ j : Fin N, (periodicIndicator R S N j).rTensor M)
               ((evalZero R S).rTensor M x) := by
             rw [← sum_periodicIndicator R S N hN]; exact LinearMap.congr_fun hsum_rTensor _
-      _ = ∑ j : Fin N, ((periodicIndicator R S N hN j).comp (evalAt R S j.val)).rTensor M x := by
+      _ = ∑ j : Fin N, ((periodicIndicator R S N j).comp (evalAt R S j.val)).rTensor M x := by
             simp [LinearMap.rTensor_comp, rTensor_evalAt_eq_of_rTensor_shift_eq_self R S M hx]
-      _ = (periodProj R S N hN).rTensor M x := by
+      _ = (periodProj R S N).rTensor M x := by
             rw [← LinearMap.sum_apply]; exact (LinearMap.congr_fun hP_rTensor x).symm
       _ = x := hfix N hN dvd_rfl
   · rintro ⟨y, rfl⟩

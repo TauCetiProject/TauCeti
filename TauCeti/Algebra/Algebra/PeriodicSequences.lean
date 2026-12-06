@@ -47,8 +47,9 @@ follows from the additive-group statement.
   `TauCeti.periodicSequencesAddSubgroup.shift M`: the additive subgroup of periodic sequences
   `ℕ → M`, its inclusion of constant sequences, and its additive shift endomorphism.
 * `TauCeti.periodicSequences R S`, `TauCeti.periodicSequences.const R S`,
-  `TauCeti.periodicSequences.shift R S`: the `R`-subalgebra of periodic sequences `ℕ → S`, its
-  `R`-algebra inclusion of constant sequences, and its `R`-algebra shift endomorphism.
+  `TauCeti.periodicSequences.ofFin R S`, `TauCeti.periodicSequences.shift R S`: the
+  `R`-subalgebra of periodic sequences `ℕ → S`, its `R`-algebra inclusion of constant sequences,
+  the periodic-extension homomorphism from `Fin N → S`, and its `R`-algebra shift endomorphism.
 
 ## Main results
 
@@ -325,6 +326,27 @@ theorem const_apply_val (c : S) : (const R S c).val = Function.const ℕ c := (r
 /-- The inclusion of constant sequences into `periodicSequences R S` is injective. -/
 theorem const_injective : Function.Injective (const R S) :=
   fun _ _ h ↦ congr_fun (congr_arg Subtype.val h) 0
+
+variable (R S) in
+/-- For `N > 0`, the `R`-algebra homomorphism sending a finite tuple `g : Fin N → S` to the
+`N`-periodic sequence `k ↦ g (k % N)`. -/
+def ofFin (N : ℕ) (hN : 0 < N) : (Fin N → S) →ₐ[R] periodicSequences R S where
+  toFun g := ⟨fun k ↦ g ⟨k % N, Nat.mod_lt k hN⟩,
+    mem_periodicSequences_iff.mpr ⟨N, hN, fun k ↦ by simp [Nat.add_mod_right]⟩⟩
+  map_one' := rfl
+  map_mul' _ _ := rfl
+  map_zero' := rfl
+  map_add' _ _ := rfl
+  commutes' _ := rfl
+
+@[simp]
+theorem ofFin_apply_val (N : ℕ) (hN : 0 < N) (g : Fin N → S) (k : ℕ) :
+    (ofFin R S N hN g).val k = g ⟨k % N, Nat.mod_lt k hN⟩ := (rfl)
+
+@[simp]
+theorem ofFin_const (N : ℕ) (hN : 0 < N) (c : S) :
+    ofFin R S N hN (Function.const (Fin N) c) = const R S c :=
+  Subtype.ext (funext fun _ ↦ rfl)
 
 variable (R S) in
 /-- The shift `f ↦ (k ↦ f (k + 1))` of periodic sequences, as an `R`-algebra endomorphism. -/
