@@ -8,8 +8,6 @@ module
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Complex.Basic
 
-import Mathlib.Algebra.Order.Field.Power
-
 /-!
 # Root strings from Tadić's classification of the unramified unitary dual
 
@@ -24,10 +22,10 @@ irreducible unramified unitary representation decompose into *strings*
 
 This file proves the two root-chain consequences of such a string decomposition:
 
-* Every root `c` whose upward translate `q * c` is not a root is the top of its string and
-  satisfies the strict lower bound `q ^ (N - 2) < ‖c‖ ^ 2`.
-* Every root `c` satisfying `‖c‖ ^ 2 * q ^ k = q ^ N` must lie in a unitary string and generates
-  the upward root chain `c, c * q, …, c * q ^ (k - 1)`.
+* If `1 < q`, every root `c` of `P` whose upward translate `q * c` is not a root satisfies the
+  strict lower bound `q ^ (N - 2) < ‖c‖ ^ 2`.
+* If `0 < q`, every root `c` of `P` satisfying `‖c‖ ^ 2 * q ^ k = q ^ N` generates the upward
+  root chain `P.IsRoot (c * q ^ j)` for every `j < k`.
 
 ## Main declarations
 
@@ -38,6 +36,10 @@ This file proves the two root-chain consequences of such a string decomposition:
 * `TauCeti.IsComplementaryRootString` and `TauCeti.isComplementaryRootString_iff`: the
   complementary-series norm condition `q ^ (N + m - 3) < ‖c‖ ^ 2 < q ^ (N + m - 1)` with
   `‖c‖ ^ 2 ≠ q ^ (N + m - 2)` and its characterization.
+* `TauCeti.norm_sq_mul_zpow_neg`: squared norm of a string element
+  `‖c₀ * (q : ℂ) ^ (-i)‖ ^ 2 = ‖c₀‖ ^ 2 * q ^ (-(2 * i))`.
+* `TauCeti.not_isComplementaryRootString_of_norm_sq_eq_zpow`: a complementary-series string
+  cannot have `‖c₀‖ ^ 2` equal to an integer power of `q`.
 * `TauCeti.eq_top_of_mem_rootString_of_mul_notMem`: an element of a string whose `q`-multiple
   leaves the string is its top.
 * `TauCeti.zpow_lt_norm_sq_of_mem_rootString_of_mul_notMem`: strict lower bound
@@ -100,6 +102,52 @@ theorem isComplementaryRootString_iff {q : ℝ} {N : ℤ} {c : ℂ} {m : ℕ} :
         ‖c‖ ^ 2 ≠ q ^ (N + (m : ℤ) - 2) :=
   Iff.rfl
 
+/-- Squared norm of a string element `c₀ * q ^ (-i)` for a real scale `q`. -/
+theorem norm_sq_mul_zpow_neg (q : ℝ) (c₀ : ℂ) (i : ℕ) :
+    ‖c₀ * (q : ℂ) ^ (-(i : ℤ))‖ ^ 2 = ‖c₀‖ ^ 2 * q ^ (-(2 * (i : ℤ))) := by
+  have h : (|q| ^ i) ^ 2 = q ^ (2 * (i : ℤ)) := by
+    rw [← pow_mul, mul_comm i 2, pow_mul, sq_abs, ← pow_mul]
+    norm_cast
+  simp [mul_pow, h]
+
+/-- A complementary-series string cannot have `‖c₀‖ ^ 2` equal to an integer power of `q`. -/
+theorem not_isComplementaryRootString_of_norm_sq_eq_zpow {q : ℝ} {N e : ℤ} {c₀ : ℂ}
+    {m : ℕ} (hnorm : ‖c₀‖ ^ 2 = q ^ e) :
+    ¬ IsComplementaryRootString q N c₀ m := by
+  rintro ⟨hlo, hhi, hne⟩
+  have hsq : 0 ≤ q ^ e := hnorm ▸ sq_nonneg ‖c₀‖
+  rw [hnorm] at hlo hhi hne
+  rcases eq_or_ne q 0 with rfl | hq0
+  · rcases eq_or_ne e 0 with rfl | he <;> rcases eq_or_ne (N + (m : ℤ) - 1) 0 with h1 | h1
+    · simp [h1] at hhi
+    · simp [zero_zpow _ h1] at hhi
+      norm_num at hhi
+    · have h3 : N + (m : ℤ) - 3 ≠ 0 := by omega
+      simp [zero_zpow _ he, zero_zpow _ h3] at hlo
+    · simp [zero_zpow _ he, zero_zpow _ h1] at hhi
+  · have habs_pos : 0 < |q| := abs_pos.mpr hq0
+    have hhi_pos : 0 < q ^ (N + (m : ℤ) - 1) := lt_of_le_of_lt hsq hhi
+    have habs_eq (z : ℤ) (hz : 0 < q ^ z) : q ^ z = |q| ^ z := by
+      rw [← abs_of_pos hz, ← Real.norm_eq_abs, norm_zpow, Real.norm_eq_abs]
+    have h3_eq : q ^ (N + (m : ℤ) - 3) = |q| ^ (N + (m : ℤ) - 3) := by
+      have hsub : q ^ (N + (m : ℤ) - 3) = q ^ (N + (m : ℤ) - 1) / q ^ (2 : ℤ) := by
+        rw [← zpow_sub₀ hq0]; congr 1; omega
+      have hsub' : |q| ^ (N + (m : ℤ) - 3) = |q| ^ (N + (m : ℤ) - 1) / |q| ^ (2 : ℤ) := by
+        rw [← zpow_sub₀ habs_pos.ne']; congr 1; omega
+      rw [hsub, hsub', habs_eq _ hhi_pos, zpow_ofNat, zpow_ofNat, sq_abs]
+    have he_pos : 0 < q ^ e := lt_trans (h3_eq ▸ zpow_pos habs_pos _) hlo
+    have hlo' : |q| ^ (N + (m : ℤ) - 3) < |q| ^ e := by
+      rwa [← habs_eq _ he_pos, ← h3_eq]
+    have hhi' : |q| ^ e < |q| ^ (N + (m : ℤ) - 1) := by
+      rwa [← habs_eq _ he_pos, ← habs_eq _ hhi_pos]
+    rcases lt_trichotomy |q| 1 with hlt | heq1 | hgt
+    · have := (zpow_lt_zpow_iff_right_of_lt_one₀ habs_pos hlt).mp (lt_trans hlo' hhi')
+      omega
+    · simp [heq1] at hlo'
+    · have h1 := (zpow_lt_zpow_iff_right₀ hgt).mp hlo'
+      have h2 := (zpow_lt_zpow_iff_right₀ hgt).mp hhi'
+      exact hne (by congr 1; omega)
+
 /-- An element of `rootString q c₀ m` whose upward `q`-translate leaves the string must be the
 top `c₀`. -/
 theorem eq_top_of_mem_rootString_of_mul_notMem {q : ℝ} {c c₀ : ℂ} {m : ℕ}
@@ -111,8 +159,8 @@ theorem eq_top_of_mem_rootString_of_mul_notMem {q : ℝ} {c c₀ : ℂ} {m : ℕ
   · exfalso
     apply hqc
     rcases eq_or_ne q 0 with rfl | hq
-    · exact mem_rootString_iff.mpr
-        ⟨i + 1, hi, by rw [Complex.ofReal_zero, zero_mul, zero_zpow _ (by omega), mul_zero]⟩
+    · have h0 : (0 : ℂ) ^ (-1 + -(i : ℤ)) = 0 := zero_zpow _ (by omega)
+      exact mem_rootString_iff.mpr ⟨i + 1, hi, by simp [h0]⟩
     · refine mem_rootString_iff.mpr ⟨i, by omega, ?_⟩
       rw [mul_left_comm, ← zpow_one_add₀ (Complex.ofReal_ne_zero.mpr hq)]
       congr 2
@@ -144,39 +192,19 @@ theorem mul_pow_mem_rootString_of_norm_sq_mul_pow_eq {q : ℝ} (hq : 0 < q) {N :
   rcases eq_or_ne q 1 with rfl | hq1
   · simpa using hc
   obtain ⟨i, hi, rfl⟩ := mem_rootString_iff.mp hc
-  -- Express `‖c₀‖ ^ 2` as an integer power of `q`.
   have hq0 : q ≠ 0 := hq.ne'
+  -- Express `‖c₀‖ ^ 2` as an integer power of `q`.
   have hnorm_c₀ : ‖c₀‖ ^ 2 = q ^ (N - (k : ℤ) + 2 * (i : ℤ)) := by
-    have h1 : ‖c₀ * (q : ℂ) ^ (-(i : ℤ))‖ ^ 2 = ‖c₀‖ ^ 2 * q ^ (-(2 * (i : ℤ))) := by
-      rw [norm_mul, mul_pow, norm_zpow, Complex.norm_real, Real.norm_of_nonneg hq.le,
-        ← zpow_natCast (q ^ (-(i : ℤ))) 2, ← zpow_mul]
-      congr 2
-      omega
-    have h2 : ‖c₀‖ ^ 2 * q ^ (-(2 * (i : ℤ)) + (k : ℤ)) = q ^ N := by
-      rw [zpow_add₀ hq0, ← mul_assoc, ← h1, zpow_natCast]
-      exact hnorm
-    calc ‖c₀‖ ^ 2
-        = ‖c₀‖ ^ 2 * q ^ (-(2 * (i : ℤ)) + (k : ℤ)) * q ^ (-(k : ℤ) + 2 * (i : ℤ)) := by
-          rw [mul_assoc, ← zpow_add₀ hq0]
-          have : -(2 * (i : ℤ)) + (k : ℤ) + (-(k : ℤ) + 2 * (i : ℤ)) = 0 := by omega
-          rw [this, zpow_zero, mul_one]
-      _ = q ^ N * q ^ (-(k : ℤ) + 2 * (i : ℤ)) := by rw [h2]
-      _ = q ^ (N - (k : ℤ) + 2 * (i : ℤ)) := by rw [← zpow_add₀ hq0]; congr 1; omega
+    rw [norm_sq_mul_zpow_neg, mul_assoc, ← zpow_natCast q k, ← zpow_add₀ hq0] at hnorm
+    rw [eq_div_of_mul_eq (zpow_ne_zero _ hq0) hnorm, ← zpow_sub₀ hq0]
+    congr 1
+    omega
   -- A complementary-series string cannot have `‖c₀‖ ^ 2` equal to an integer power of `q`.
-  have hU : IsUnitaryRootString q N c₀ m := by
-    refine hs.resolve_right fun ⟨hlo, hhi, hne⟩ => ?_
-    rcases lt_or_gt_of_ne hq1 with hlt | hgt
-    · have := lt_trans hlo hhi
-      rw [zpow_lt_zpow_iff_right_of_lt_one₀ hq hlt] at this
-      omega
-    · rw [hnorm_c₀] at hlo hhi hne
-      have hlo' := (zpow_lt_zpow_iff_right₀ hgt).mp hlo
-      have hhi' := (zpow_lt_zpow_iff_right₀ hgt).mp hhi
-      exact hne (by congr 1; omega)
+  have hU : IsUnitaryRootString q N c₀ m :=
+    hs.resolve_right (not_isComplementaryRootString_of_norm_sq_eq_zpow hnorm_c₀)
   -- Compare exponents of `q` to get `k ≤ i + 1`, so `i - j < m`.
-  have hexp : N - (k : ℤ) + 2 * (i : ℤ) = N + (m : ℤ) - 2 := by
-    have heq : q ^ (N - (k : ℤ) + 2 * (i : ℤ)) = q ^ (N + (m : ℤ) - 2) := hnorm_c₀.symm.trans hU
-    exact zpow_right_injective₀ hq hq1 heq
+  have hexp : N - (k : ℤ) + 2 * (i : ℤ) = N + (m : ℤ) - 2 :=
+    zpow_right_injective₀ hq hq1 (hnorm_c₀.symm.trans hU)
   refine mem_rootString_iff.mpr ⟨i - j, by omega, ?_⟩
   rw [mul_assoc, ← zpow_natCast (q : ℂ) j, ← zpow_add₀ (Complex.ofReal_ne_zero.mpr hq0)]
   congr 2
