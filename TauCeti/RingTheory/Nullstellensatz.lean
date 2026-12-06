@@ -25,11 +25,23 @@ condition checked at the points of `K^σ` gives an identity in `k[X_σ]`.
   unit ideal exactly when they have no common zero in `K^σ`.
 * `Ideal.exists_mem_zeroLocus_of_isMaximal`: over an algebraically closed field,
   reduction to an integral residue field is evaluation at a point of the zero locus.
+* `MvPolynomial.vanishingIdeal_singleton_injective`: a point of `K^σ` is determined by the ideal
+  of polynomials in `K[X_σ]` vanishing at it.
 -/
 
 public section
 
 namespace MvPolynomial
+
+/-- A point of `K^σ` is determined by the ideal of polynomials in `K[X_σ]` vanishing at it:
+`X i - C (a i)` vanishes at `b` only when `b i = a i`. -/
+theorem vanishingIdeal_singleton_injective {σ K : Type*} [Field K] :
+    Function.Injective fun a : σ → K ↦ (vanishingIdeal K {a} : Ideal (MvPolynomial σ K)) := by
+  intro a b (h : vanishingIdeal K {a} = vanishingIdeal K {b})
+  funext i
+  have hi : X i - C (a i) ∈ (vanishingIdeal K {a} : Ideal (MvPolynomial σ K)) := by simp
+  rw [h, mem_vanishingIdeal_singleton_iff] at hi
+  simpa [sub_eq_zero, eq_comm] using hi
 
 /-- If the residue field at a maximal ideal `M` of the polynomial quotient by `I` is integral
 over an algebraically closed field `K`, reduction modulo `M` is evaluation at a point of
