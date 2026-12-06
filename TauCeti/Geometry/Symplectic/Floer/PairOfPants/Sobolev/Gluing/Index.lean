@@ -34,8 +34,8 @@ beyond it.
   vanishing beyond the height `T` of the end `q` and `ι₂ σ₂` for `s < -T`, whose stabilized
   operators `(ξ, σ) ↦ D ξ + ι₁ σ` and `(ξ, σ) ↦ D_N ξ + ι₂ σ` are onto with finite-dimensional
   kernels `E₁` and `E₂`, the kernel `E'` of the stabilized glued operator
-  `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` (`TauCeti.Floer.endGluedStabilizer`) has dimension
-  `dim E₁ + dim E₂` for long necks
+  `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` (`TauCeti.ConformalBandChart.endGluedStabilizer`) has
+  dimension `dim E₁ + dim E₂` for long necks
   (`TauCeti.Floer.exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq`). This combines
   the lower bound from pregluing
   (`TauCeti.Floer.exists_forall_ge_finrank_add_finrank_le_finrank_ker_endGluing`) with the upper
@@ -110,8 +110,9 @@ Then for every bound `B` there are `δ > 0` and `R₀` such that for every `R �
 first-order operator `D'` on `S` whose coefficient field `M'` is bounded by `B`, is within `δ` of
 `M` where the height on the end `q` is below `R`, and, read along `φ'_q`, is within `δ` of the
 translate `N(s - 2R, t)` where `s ≥ R`, almost everywhere, the kernel `E'` of the stabilized
-operator `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)` (`TauCeti.Floer.endGluedStabilizer`) is
-finite-dimensional, with `dim E' = dim E₁ + dim E₂`. -/
+operator `(ξ, σ₁, σ₂) ↦ D' ξ + j_R (σ₁, σ₂)`
+(`TauCeti.ConformalBandChart.endGluedStabilizer`) is finite-dimensional, with
+`dim E' = dim E₁ + dim E₂`. -/
 theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (q : Puncture)
     {M : ℝ × ℝ → V × V × V →L[ℝ] W}
     (hM : MemLp M ∞ (volume.restrict thricePuncturedSphereReal))
@@ -150,10 +151,10 @@ theorem exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq (q : Pun
           N (ζ.1 - 2 * R, ζ.2)‖ ≤ δ) →
       FiniteDimensional ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          (endGluedStabilizer q ι₁ ι₂ R)).ker ∧
+          ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).ker ∧
       finrank ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M').comp
         (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-          (endGluedStabilizer q ι₁ ι₂ R)).ker =
+          ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R)).ker =
         finrank ℝ (((jetOperator 2 (volume.restrict thricePuncturedSphereReal) M).comp
           (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
             ι₁).ker +
@@ -221,7 +222,7 @@ theorem exists_forall_ge_forall_endGluingKerMap_bijective (q : Puncture)
         (hQ : Function.RightInverse Q (((jetOperator 2
           (volume.restrict thricePuncturedSphereReal) M').comp
             (ConformalSobolev.H1 V thricePuncturedSphereReal cylindricalWeight).subtypeL).coprod
-              (endGluedStabilizer q ι₁ ι₂ R))),
+              ((positiveEndBandChart q).endGluedStabilizer ι₁ ι₂ R))),
         ‖Q‖ ≤ C → Function.Bijective (endGluingKerMap M N hQ) := by
   obtain ⟨δ₁, hδ₁, R₁, hR₁⟩ := exists_forall_ge_finiteDimensional_and_finrank_ker_endGluing_eq q
     hM hN hMG hNG hι₁ hι₂ hQ₁ hQ₂ B
