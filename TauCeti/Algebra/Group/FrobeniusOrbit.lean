@@ -26,6 +26,11 @@ functoriality lemmas.
 * `TauCeti.pow_mem_frobeniusOrbit`: stability under `· ^ q` when `a ^ (q ^ d) = a`.
 * `MonoidHom.image_frobeniusOrbit`, `TauCeti.image_val_frobeniusOrbit`: compatibility with monoid
   homomorphisms `f : M →* N` and unit coercion `Units.val : Mˣ → M`.
+
+## References
+
+* Adapted from `src/Lib/LocalGL/Green/TauFunctions.lean` in grh-lean
+  (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC).
 -/
 
 public section
