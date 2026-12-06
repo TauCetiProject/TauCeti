@@ -11,7 +11,6 @@ public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Ideal.MinimalPrime.Basic
 
 import Mathlib.RingTheory.Ideal.MinimalPrime.Noetherian
-import Mathlib.RingTheory.Noetherian.Basic
 import TauCeti.RingTheory.FiniteType.PointSeparation
 import TauCeti.RingTheory.Finiteness.Nakayama.Tangent
 import TauCeti.RingTheory.Ideal.IsAugmentation
@@ -51,6 +50,33 @@ public section
 namespace TauCeti
 
 universe u v w
+
+section GeneralField
+
+variable {k : Type u} {A : Type v}
+  [Field k] [CommRing A] [Algebra k A] [Algebra.FiniteType k A]
+
+/-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
+only finitely many `k`-points of `A` annihilate `I`. -/
+theorem finite_algHom_of_tangent_eq_zero {I : Ideal A}
+    (h_tan : ∀ w : A →ₐ[k] DualNumber k, I ≤ RingHom.ker w → ∀ a : A, (w a).snd = 0) :
+    {o : A →ₐ[k] k | I ≤ RingHom.ker o}.Finite := by
+  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+  refine ((Ideal.finite_minimalPrimes_of_isNoetherianRing A I).subset ?_).of_finite_image
+    (fun o₁ _ o₂ _ h ↦ o₁.eq_of_ker_le_ker h.le)
+  rintro _ ⟨o, ho, rfl⟩
+  have : (RingHom.ker o).IsPrime := RingHom.ker_isPrime o
+  obtain ⟨p, hp, hpo⟩ := Ideal.exists_minimalPrimes_le ho
+  obtain ⟨b, hb_colon, hb_ne⟩ := exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType
+    (x := o) (o := o) (by simp [Algebra.ofId_self]) (RingHom.ker_isPrime o) ho
+    fun w _ hw a ↦ h_tan w hw a
+  have heq : RingHom.ker o = p := le_antisymm (fun r hr ↦ by
+    have hbr : b * r ∈ p := hp.le (Submodule.mem_colon.mp hb_colon r hr)
+    exact (hp.isPrime.mem_or_mem hbr).resolve_left fun hb_p ↦
+      hb_ne (RingHom.mem_ker.mp (hpo hb_p))) hpo
+  exact heq ▸ hp
+
+end GeneralField
 
 section IsolatedIdeal
 
@@ -95,34 +121,18 @@ theorem exists_algHom_ker_eq_of_isPrime {I : Ideal A}
     (mem_minimalPrimes_of_isPrime_of_tangent_eq_zero h_tan hIq)
 
 /-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
-only finitely many `k`-points of `A` annihilate `I`. -/
-theorem finite_algHom_of_tangent_eq_zero {I : Ideal A}
-    (h_tan : ∀ w : A →ₐ[k] DualNumber k, I ≤ RingHom.ker w → ∀ a : A, (w a).snd = 0) :
-    {o : A →ₐ[k] k | I ≤ RingHom.ker o}.Finite := by
-  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
-  refine ((Ideal.finite_minimalPrimes_of_isNoetherianRing A I).subset ?_).of_finite_image
-    (fun o₁ _ o₂ _ h ↦ o₁.eq_of_ker_le_ker h.le)
-  rintro _ ⟨o, ho, rfl⟩
-  have : (RingHom.ker o).IsPrime := RingHom.ker_isPrime o
-  exact mem_minimalPrimes_of_isPrime_of_tangent_eq_zero h_tan ho
-
-/-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
 every `k`-algebra map `φ : A →ₐ[k] D` into an integral domain `D` killing `I` factors uniquely
 through a `k`-point `o : A →ₐ[k] k` killing `I`. -/
 theorem existsUnique_algHom_eq_ofId_comp_of_tangent_eq_zero {I : Ideal A}
     (h_tan : ∀ w : A →ₐ[k] DualNumber k, I ≤ RingHom.ker w → ∀ a : A, (w a).snd = 0)
-    {D : Type w} [CommRing D] [IsDomain D] [Algebra k D]
+    {D : Type w} [Ring D] [IsDomain D] [Algebra k D]
     (φ : A →ₐ[k] D) (hIφ : I ≤ RingHom.ker φ) :
     ∃! o : A →ₐ[k] k, I ≤ RingHom.ker o ∧ φ = (Algebra.ofId k D).comp o := by
   have : (RingHom.ker φ).IsPrime := RingHom.ker_isPrime φ
   obtain ⟨o, ho⟩ := exists_algHom_ker_eq_of_isPrime h_tan hIφ
   refine ⟨o, ⟨ho.symm ▸ hIφ, o.eq_ofId_comp_of_ker_le ho.le⟩, fun o' ⟨_, ho'⟩ ↦ ?_⟩
-  refine o'.eq_of_ker_le_ker fun r hr ↦ ?_
-  have h_map : algebraMap k D (o' r) = algebraMap k D (o r) := by
-    calc algebraMap k D (o' r) = φ r := (AlgHom.congr_fun ho' r).symm
-      _ = algebraMap k D (o r) := AlgHom.congr_fun (o.eq_ofId_comp_of_ker_le ho.le) r
-  exact RingHom.mem_ker.mpr ((algebraMap k D).injective
-    (h_map.symm.trans (by rw [RingHom.mem_ker.mp hr, map_zero])))
+  exact (AlgHom.cancel_left (Algebra.ofId k D).injective).mp
+    (ho'.symm.trans (o.eq_ofId_comp_of_ker_le ho.le))
 
 /-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
 `I` is radical (equivalently, `A ⧸ I` is reduced). -/
