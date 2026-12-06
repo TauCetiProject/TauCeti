@@ -91,8 +91,7 @@ noncomputable def inductionIso (X : C) :
   hom_inv_id := by
     ext <;> simp [← Functor.map_comp_assoc, ← Functor.map_comp, -doubleRightDualFunctor_map]
   inv_hom_id := by
-    rw [biprod.lift_desc, Category.assoc, Iso.inv_hom_id_app_assoc, ← Functor.map_comp,
-      ← Functor.map_comp, ← Functor.map_add, add_comm, biprod.total, CategoryTheory.Functor.map_id]
+    simp [← Functor.map_comp, ← Functor.map_add, add_comm, -doubleRightDualFunctor_map]
 
 /-- The isomorphisms exchanging the summands are natural: `f ⊞ fᘁᘁ` intertwines them. -/
 @[reassoc]
@@ -124,9 +123,8 @@ component of `e`. -/
 theorem lift_comp_inductionIso_hom (Y : Pivotalization e) :
     biprod.lift (𝟙 Y.obj) Y.iso.hom ≫ (inductionIso e Y.obj).hom =
       Y.iso.hom ≫ (doubleRightDualFunctor C).map (biprod.lift (𝟙 Y.obj) Y.iso.hom) := by
-  rw [biprod.lift_eq, Category.id_comp, Preadditive.add_comp, Functor.map_add,
-    Preadditive.comp_add, Category.assoc, inductionIso_hom, biprod.inl_desc, biprod.inr_desc,
-    Functor.map_comp, Y.iso_hom_comp_map_iso_hom_assoc, add_comm]
+  simp [biprod.lift_eq, Functor.map_add, Y.iso_hom_comp_map_iso_hom_assoc, add_comm,
+    -doubleRightDualFunctor_map]
 
 section Retraction
 
@@ -138,18 +136,7 @@ private theorem smul_add_comp_iso_hom (Y : Pivotalization e) :
     ((⅟2 : R) • (biprod.fst + biprod.snd ≫ Y.iso.inv)) ≫ Y.iso.hom =
       (inductionIso e Y.obj).hom ≫
         (doubleRightDualFunctor C).map ((⅟2 : R) • (biprod.fst + biprod.snd ≫ Y.iso.inv)) := by
-  ext
-  · simp only [inductionIso_hom, biprod.inl_desc_assoc, Category.assoc, ← Functor.map_comp,
-      Linear.comp_smul, Linear.smul_comp, Preadditive.comp_add, Preadditive.add_comp,
-      biprod.inl_fst_assoc, biprod.inl_snd_assoc, biprod.inr_fst, biprod.inr_snd_assoc,
-      Limits.zero_comp, zero_add, add_zero, Functor.map_smul]
-    rw [← Y.iso_hom_comp_map_iso_hom_assoc, ← Functor.map_comp, Iso.hom_inv_id,
-      CategoryTheory.Functor.map_id, Category.comp_id]
-  · simp only [inductionIso_hom, biprod.inr_desc_assoc, Category.assoc, ← Functor.map_comp,
-      Linear.comp_smul, Linear.smul_comp, Preadditive.comp_add, Preadditive.add_comp,
-      biprod.inl_fst, biprod.inl_snd_assoc, biprod.inr_fst_assoc, biprod.inr_snd_assoc,
-      Limits.zero_comp, zero_add, add_zero, Iso.inv_hom_id, Functor.map_smul,
-      CategoryTheory.Functor.map_id]
+  ext <;> simp [← Functor.map_comp, ← Y.iso_hom_comp_map_iso_hom_assoc, -doubleRightDualFunctor_map]
 
 omit [MonoidalPreadditive C] [MonoidalLinear R C] in
 /-- `½ (π₁ + π₂ ≫ a⁻¹)` is a retraction of `(𝟙, a) : Y ⟶ Y ⊞ Yᘁᘁ`. -/
