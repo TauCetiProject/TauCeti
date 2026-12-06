@@ -55,6 +55,10 @@ apply to all three ends.
   at `ζ` is a rotation followed by multiplication by the conformal scale `2π |φ'_q(ζ) - c_q|`,
   whose square is the Jacobian; in particular it vanishes nowhere
   (`TauCeti.Floer.fderiv_positiveEndChart_ne_zero`).
+* `TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter`,
+  `TauCeti.Floer.norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf`: the distance
+  `|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)` to the center of the end, which on a finite end is the
+  radius `r_q(s)` of the circle `s_q = s`.
 * `TauCeti.Floer.fderiv_positiveEndChart_add_fst`, `TauCeti.Floer.positiveEndChartScale_add_fst`,
   `TauCeti.Floer.positiveEndChartScale_inv_smul_fderiv_positiveEndChart_eq_of_snd_eq`: translating
   `ζ` by `L` along the end multiplies both `dφ'_q(ζ)` and the conformal scale by `e^{-2π (±L)}`, so
@@ -237,6 +241,22 @@ theorem det_fderiv_positiveEndChart_pos (q : Puncture) (z : ℝ × ℝ) :
 theorem equivRealProdCLM_symm_positiveEndChart_ne_endCenter (q : Puncture) (ζ : ℝ × ℝ) :
     Complex.equivRealProdCLM.symm (positiveEndChart q ζ) ≠ q.endCenter :=
   positiveEndChart_apply q ζ ▸ equivRealProdCLM_symm_endChart_ne_endCenter q _
+
+/-- The distance from a point of the positive end chart of `q` to the center of the end:
+`|φ'_q(s, t) - c_q| = |b_q| exp (∓2πs)`, with the sign of the end. -/
+theorem norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter (q : Puncture) (ζ : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ =
+      ‖q.endScale‖ * exp (-(2 * π * (q.endSign * ζ.1))) := by
+  rw [positiveEndChart_apply, equivRealProdCLM_symm_endChart, norm_cylindricalEndLift_sub_endCenter]
+  simp [endRadius_def]
+
+/-- On a finite end, the point `φ'_q(s, t)` lies on the circle `s_q = s` about the center `c_q`:
+`|φ'_q(s, t) - c_q| = r_q(s)`. -/
+theorem norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter_of_ne_inf {q : Puncture}
+    (hq : q ≠ inf) (ζ : ℝ × ℝ) :
+    ‖Complex.equivRealProdCLM.symm (positiveEndChart q ζ) - q.endCenter‖ = q.endRadius ζ.1 := by
+  rw [norm_equivRealProdCLM_symm_positiveEndChart_sub_endCenter, endSign_eq_one hq, one_mul,
+    endRadius_def]
 
 /-- The **conformal scale** `2π |φ'_q(ζ) - c_q|` of the positive end chart `φ'_q` at `ζ`, where
 `c_q` is the center of the end: the derivative of `φ'_q` at `ζ` is a rotation followed by
