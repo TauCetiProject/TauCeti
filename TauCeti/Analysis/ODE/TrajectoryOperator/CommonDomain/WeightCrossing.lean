@@ -140,12 +140,21 @@ private theorem eventually_forall_mem_uIcc_isInvertible_sub_smul {l : Filter ℝ
   exact abs_sub_left_of_mem_uIcc (uIcc_comm (lam s) c ▸ hc')
 
 omit [CompleteSpace D] in
+/-- If `X - Y` is bounded through `ι` with constant `C`, then so is the difference of shifts
+`(X - a • ι) - (Y - b • ι)`, with constant `C + |b - a|`. -/
+private theorem norm_sub_smul_sub_sub_smul_apply_le {X Y : D →L[ℝ] H} {C : ℝ}
+    (h : ∀ x, ‖(X - Y) x‖ ≤ C * ‖ι x‖) (a b : ℝ) (x : D) :
+    ‖((X - a • ι) - (Y - b • ι)) x‖ ≤ (C + |b - a|) * ‖ι x‖ := by
+  rw [show ((X - a • ι) - (Y - b • ι)) x = (X - Y) x + (b - a) • ι x by
+      simp only [sub_apply, smul_apply]; module, add_mul]
+  refine (norm_add_le _ _).trans (add_le_add (h x) (le_of_eq ?_))
+  rw [norm_smul, Real.norm_eq_abs]
+
+omit [CompleteSpace D] in
 /-- The difference of two shifts `B - c • ι` and `B - c' • ι` is bounded through `ι`. -/
 private theorem exists_norm_sub_smul_sub_sub_smul_apply_le (c c' : ℝ) :
     ∃ C, ∀ x, ‖((B - c • ι) - (B - c' • ι)) x‖ ≤ C * ‖ι x‖ :=
-  ⟨|c' - c|, fun x ↦ le_of_eq <| by
-    rw [show ((B - c • ι) - (B - c' • ι)) x = (c' - c) • ι x by simp [sub_smul],
-      norm_smul, Real.norm_eq_abs]⟩
+  ⟨_, norm_sub_smul_sub_sub_smul_apply_le (C := 0) (fun _ ↦ by simp) c c'⟩
 
 omit [CompleteSpace D] in
 /-- If `A(s)` differs from `B₊` on every bounded interval by an operator bounded through `ι`, then
@@ -163,10 +172,7 @@ private theorem exists_forall_ae_norm_sub_smul_sub_sub_smul_apply_le {A : ℝ �
   have hlamK : |c - lam s| ≤ K + |c| := by
     have := Real.norm_eq_abs _ ▸ hK s (Ioo_subset_Icc_self hsT)
     linarith [abs_sub c (lam s)]
-  rw [show ((A s - lam s • ι) - (Btop - c • ι)) x = (A s - Btop) x + (c - lam s) • ι x by
-      simp only [sub_apply, smul_apply]; module, add_mul]
-  refine (norm_add_le _ _).trans (add_le_add (hs hsT x) ?_)
-  rw [norm_smul, Real.norm_eq_abs]
+  refine (norm_sub_smul_sub_sub_smul_apply_le (hs hsT) (lam s) c x).trans ?_
   gcongr
 
 omit [CompleteSpace D] in
@@ -431,13 +437,9 @@ theorem index_familyDomainTrajectoryOperator_sub_smul_eq_add_finsum_sub_finsum_a
   have hmutop : Tendsto mu atTop (𝓝 cbot) := by
     simpa [mu] using (hltop'.sub hltop).add_const cbot
   obtain ⟨PL, hPL⟩ := exists_ae_eq_const_sub_smul (ι := ι) Bbot hmu hmubot hmutop
-  have h₁₂ : ∃ C, ∀ x, ‖((Bbot - cbot • ι) - (Btop - ctop • ι)) x‖ ≤ C * ‖ι x‖ := by
-    obtain ⟨C, hC⟩ := hB
-    refine ⟨C + |ctop - cbot|, fun x ↦ ?_⟩
-    rw [show ((Bbot - cbot • ι) - (Btop - ctop • ι)) x = (Bbot - Btop) x + (ctop - cbot) • ι x by
-        simp only [sub_apply, smul_apply]; module, add_mul]
-    refine (norm_add_le _ _).trans (add_le_add (hC x) (le_of_eq ?_))
-    rw [norm_smul, Real.norm_eq_abs]
+  obtain ⟨C, hC⟩ := hB
+  have h₁₂ : ∃ C, ∀ x, ‖((Bbot - cbot • ι) - (Btop - ctop • ι)) x‖ ≤ C * ‖ι x‖ :=
+    ⟨_, norm_sub_smul_sub_sub_smul_apply_le hC cbot ctop⟩
   rw [index_familyDomainTrajectoryOperator_eq_add hι (inner_sub_smul_apply_comm hSymmbot cbot')
       hBbot' (inner_sub_smul_apply_comm hSymmbot cbot) hBbot
       (inner_sub_smul_apply_comm hSymmtop ctop) hBtop h₁₂ hPL
