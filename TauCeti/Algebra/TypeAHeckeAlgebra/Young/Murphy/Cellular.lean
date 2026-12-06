@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cellular.Semisimple
+public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.Murphy.Basis
 
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Criterion
@@ -157,29 +158,34 @@ theorem lowerSpan_murphyCellularBasis (n : ℕ) (p : (n.Partition)ᵒᵈ) :
 
 variable (n : ℕ)
 
+/-- The basis vector of Murphy's cellular basis at the row-reading tableau with itself is the Young
+`q`-symmetrizer `x_p`. -/
+theorem murphyCellularBasis_basis_rowSuperstandard (p : (n.Partition)ᵒᵈ) :
+    (murphyCellularBasis (R := R) q n).basis
+        ⟨p, StandardYoungTableau.rowSuperstandard _, StandardYoungTableau.rowSuperstandard _⟩ =
+      youngRowSymmetrizer q (ofDual p) := by
+  rw [murphyCellularBasis_basis, murphyFamily_rowSuperstandard]
+
 /-- **The Gram entry at the row-reading tableau.** The diagonal entry of the Gram matrix of the
 Specht module `S^p` at the row-reading tableau is `∏_i [p_i]_Q!`, the product over the parts of
 `p` of their quantum factorials at `Q = q²`. -/
 theorem gramMatrix_murphyCellularBasis_rowSuperstandard (p : (n.Partition)ᵒᵈ) :
     (murphyCellularBasis (R := R) q n).gramMatrix p
         (StandardYoungTableau.rowSuperstandard _) (StandardYoungTableau.rowSuperstandard _) =
-      ((ofDual p).parts.map fun k ↦
-        ∏ d ∈ Finset.Icc 1 k, ∑ j ∈ Finset.range d, (q : R) ^ (2 * j)).prod := by
+      ((ofDual p).parts.map (qFactorial ((q : R) ^ 2))).prod := by
   set c := murphyCellularBasis (R := R) q n
   set t := StandardYoungTableau.rowSuperstandard (ofPartition (ofDual p))
-  have hx : c.basis ⟨p, t, t⟩ = youngRowSymmetrizer q (ofDual p) := by
-    rw [murphyCellularBasis_basis, murphyFamily_rowSuperstandard]
   -- `x_p² = (∏_i [p_i]_Q!) x_p` exactly, and `x_p² ≡ φ(t, t) x_p` modulo the lower cells.
+  have hx : c.basis ⟨p, t, t⟩ = _ := murphyCellularBasis_basis_rowSuperstandard q n p
   have h := c.basis_mul_basis_sub_mem p t t t t
   rw [hx, youngRowSymmetrizer_mul_self, ← hx] at h
-  simpa using (c.repr_eq_of_sub_mem_lowerSpan h t t).symm
+  simpa [qFactorial_eq_prod_Icc, ← pow_mul] using (c.repr_eq_of_sub_mem_lowerSpan h t t).symm
 
 /-- **Nonvanishing heads.** The bilinear form of the Specht module `S^p`, and hence its head
 `D^p = S^p / rad S^p`, is nonzero whenever the product `∏_i [p_i]_Q!` of the quantum factorials of
 the parts of `p` is nonzero. This holds at every parameter, including roots of unity. -/
 theorem cellForm_murphyCellularBasis_ne_zero (p : (n.Partition)ᵒᵈ)
-    (h : ((ofDual p).parts.map fun k ↦
-      ∏ d ∈ Finset.Icc 1 k, ∑ j ∈ Finset.range d, (q : R) ^ (2 * j)).prod ≠ 0) :
+    (h : ((ofDual p).parts.map (qFactorial ((q : R) ^ 2))).prod ≠ 0) :
     (murphyCellularBasis (R := R) q n).cellForm p ≠ 0 := by
   rw [Ne, CellularBasis.cellForm_eq_zero_iff]
   intro h0
@@ -209,12 +215,10 @@ theorem cellRep_murphyCellularBasis_indiscrete_T (i : Fin (n - 1)) :
   set t := StandardYoungTableau.rowSuperstandard
     (ofPartition (ofDual (toDual (Nat.Partition.indiscrete n))))
   -- The single basis vector is `x_(n)`, on which `T_i` acts by `q`.
-  have hx : c.basis ⟨toDual (Nat.Partition.indiscrete n), t, t⟩ =
-      youngRowSymmetrizer q (Nat.Partition.indiscrete n) := by
-    rw [murphyCellularBasis_basis, murphyFamily_rowSuperstandard, OrderDual.ofDual_toDual]
   have hT : T q i * c.basis ⟨toDual (Nat.Partition.indiscrete n), t, t⟩ =
       (q : R) • c.basis ⟨toDual (Nat.Partition.indiscrete n), t, t⟩ := by
-    rw [hx, T_mul_youngRowSymmetrizer q _ (by simp)]
+    rw [murphyCellularBasis_basis_rowSuperstandard, OrderDual.ofDual_toDual,
+      T_mul_youngRowSymmetrizer q _ (by simp)]
   ext u s
   rw [Subsingleton.elim u t, Subsingleton.elim s t, CellularBasis.cellRep_apply, hT,
     Matrix.smul_apply, Matrix.one_apply_eq]
@@ -226,7 +230,7 @@ the one-row partition is nonzero, so its head `D^(n)` is nonzero, exactly when
 `D^(n) = 0`. -/
 theorem cellForm_murphyCellularBasis_indiscrete_ne_zero_iff :
     (murphyCellularBasis (R := R) q n).cellForm (toDual (Nat.Partition.indiscrete n)) ≠ 0 ↔
-      (∏ r ∈ Finset.range n, ∑ j ∈ Finset.range (r + 1), ((q : R) ^ 2) ^ j) ≠ 0 := by
+      qFactorial ((q : R) ^ 2) n ≠ 0 := by
   have := subsingleton_standardYoungTableau_indiscrete n
   set c := murphyCellularBasis (R := R) q n
   set t := StandardYoungTableau.rowSuperstandard
@@ -241,9 +245,7 @@ theorem cellForm_murphyCellularBasis_indiscrete_ne_zero_iff :
   rw [Ne, hgram, gramMatrix_murphyCellularBasis_rowSuperstandard, OrderDual.ofDual_toDual]
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
-  rw [Nat.Partition.indiscrete_parts hn.ne', Multiset.map_singleton, Multiset.prod_singleton,
-    ← Finset.Ico_add_one_right_eq_Icc, Finset.prod_Ico_eq_prod_range]
-  simp only [Nat.add_sub_cancel, pow_mul, Nat.add_comm 1]
+  rw [Nat.Partition.indiscrete_parts hn.ne', Multiset.map_singleton, Multiset.prod_singleton]
 
 /-- The Specht module `S^p` is free of rank `f^p`, the number of standard `p`-tableaux. -/
 theorem finrank_cellModule_murphyCellularBasis [Nontrivial R] (p : (n.Partition)ᵒᵈ) :
@@ -261,17 +263,17 @@ determinants of all the Specht modules `S^p`, `p ⊢ n`, are nonzero exactly whe
 `[1]_Q [2]_Q ⋯ [n]_Q ≠ 0` with `Q = q²`. -/
 theorem forall_det_gramMatrix_murphyCellularBasis_ne_zero_iff :
     (∀ p, ((murphyCellularBasis q n).gramMatrix p).det ≠ 0) ↔
-      (∏ r ∈ Finset.range n, ∑ j ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ j) ≠ 0 := by
+      qFactorial ((q : K) ^ 2) n ≠ 0 := by
   rw [← CellularBasis.isSemisimpleRing_iff_forall_det_gramMatrix_ne_zero,
-    isSemisimpleRing_typeAHeckeAlgebra_iff]
+    isSemisimpleRing_typeAHeckeAlgebra_iff, qFactorial_def]
 
 /-- **Simplicity of the Specht modules.** Over a field, when `[1]_Q [2]_Q ⋯ [n]_Q ≠ 0` with
 `Q = q²`, every Specht module `S^p` is a simple `H_n(q)`-module. -/
 theorem isSimpleModule_cellModule_murphyCellularBasis
-    (h : (∏ r ∈ Finset.range n, ∑ j ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ j) ≠ 0)
+    (h : qFactorial ((q : K) ^ 2) n ≠ 0)
     (p : (n.Partition)ᵒᵈ) :
     IsSimpleModule (TypeAHeckeAlgebra K q n) ((murphyCellularBasis q n).CellModule p) := by
-  have := (isSemisimpleRing_typeAHeckeAlgebra_iff q n).mpr h
+  have := (isSemisimpleRing_typeAHeckeAlgebra_iff q n).mpr (by rwa [qFactorial_def] at h)
   have : Nonempty (StandardYoungTableau (ofPartition (ofDual p))) :=
     ⟨StandardYoungTableau.rowSuperstandard _⟩
   exact (murphyCellularBasis q n).isSimpleModule_cellModule_of_isSemisimpleRing p
@@ -281,9 +283,9 @@ actions of `H_n(q)` on the Specht modules, `H_n(q) → ∏_p M_(f^p)(K)`, is an 
 when `[1]_Q [2]_Q ⋯ [n]_Q ≠ 0` with `Q = q²`. -/
 theorem cellRepPiAlgHom_murphyCellularBasis_bijective_iff :
     Function.Bijective (murphyCellularBasis q n).cellRepPiAlgHom ↔
-      (∏ r ∈ Finset.range n, ∑ j ∈ Finset.range (r + 1), ((q : K) ^ 2) ^ j) ≠ 0 := by
+      qFactorial ((q : K) ^ 2) n ≠ 0 := by
   rw [CellularBasis.cellRepPiAlgHom_bijective_iff_isSemisimpleRing,
-    isSemisimpleRing_typeAHeckeAlgebra_iff]
+    isSemisimpleRing_typeAHeckeAlgebra_iff, qFactorial_def]
 
 end Field
 
