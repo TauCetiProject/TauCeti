@@ -339,13 +339,13 @@ private theorem IsStrictlyUnital.ungradedStasheffMul_left_eq_zero
 
 /-- **A right unit commutes with the operations without right inputs.** For a strictly unital
 bimodule over a ring of characteristic two, with `dA (ιA t) = 0`,
-`m_{0,1,1}(m_{i,1,0}(b₁, …, bᵢ, m), ιA t) = m_{i,1,0}(b₁, …, bᵢ, m_{0,1,1}(m, ιA t))`. This is the
-relation with left inputs `b₁, …, bᵢ` and the single right input `ιA t`: every other term has
-`ιA t` among the inputs of an operation with at least two algebra inputs. -/
+`m_{0,1,1}(m_{i,1,0}(b₁, …, bᵢ, m), ιA t) = m_{i,1,0}(b₁, …, bᵢ, m_{0,1,1}(m, ιA t))`. -/
 theorem IsStrictlyUnital.act_zero_one_act_zero [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB ιA)
     {t : T} (ht : dA (ιA t) = 0) {i : ℕ} (b : Fin i → B) (a : Fin 0 → A) (m : M) :
     Mm.act 0 1 Fin.elim0 (fun _ => ιA t) (Mm.act i 0 b a m) =
       Mm.act i 0 b a (Mm.act 0 1 Fin.elim0 (fun _ => ιA t) m) := by
+  -- This is the relation with left inputs `b₁, …, bᵢ` and the single right input `ιA t`: every
+  -- other term has `ιA t` among the inputs of an operation with at least two algebra inputs.
   have h := Mm.stasheff i 1 b (fun _ => ιA t) m
   rw [ungradedBimoduleComp_def] at h
   simp only [Fin.sum_univ_succ (n := 1), Fin.sum_univ_one, sum_add_distrib] at h
@@ -429,13 +429,13 @@ private theorem IsStrictlyUnital.ungradedStasheffMul_snoc (hMm : Mm.IsStrictlyUn
 
 /-- **A right unit acting on the output of an operation.** For a strictly unital bimodule over a
 ring of characteristic two, with `dA (ιA t) = 0`,
-`m_{0,1,1}(m_{i,1,n+1}(b, m, a₁, …, aₙ₊₁), ιA t) = m_{i,1,n+1}(b, m, a₁, …, aₙ₊₁ ιA t)`. This is
-the relation with left inputs `b` and right inputs `a₁, …, aₙ₊₁, ιA t`: every other term has
-`ιA t` among the inputs of an operation with at least two algebra inputs. -/
+`m_{0,1,1}(m_{i,1,n+1}(b, m, a₁, …, aₙ₊₁), ιA t) = m_{i,1,n+1}(b, m, a₁, …, aₙ₊₁ ιA t)`. -/
 theorem IsStrictlyUnital.act_zero_one_act [CharP R 2] (hMm : Mm.IsStrictlyUnital ιB ιA)
     {t : T} (ht : dA (ιA t) = 0) {i n : ℕ} (b : Fin i → B) (a : Fin (n + 1) → A) (m : M) :
     Mm.act 0 1 Fin.elim0 (fun _ => ιA t) (Mm.act i (n + 1) b a m) =
       Mm.act i (n + 1) b (Function.update a (Fin.last n) (a (Fin.last n) * ιA t)) m := by
+  -- This is the relation with left inputs `b` and right inputs `a₁, …, aₙ₊₁, ιA t`: every other
+  -- term has `ιA t` among the inputs of an operation with at least two algebra inputs.
   have hcl : (Fin.snoc a (ιA t) : Fin (n + 2) → A) (Fin.last (n + 1)) = ιA t := by simp
   -- The differential terms in the right inputs vanish: `dA (ιA t) = 0`, and the unit remains in
   -- the other terms.

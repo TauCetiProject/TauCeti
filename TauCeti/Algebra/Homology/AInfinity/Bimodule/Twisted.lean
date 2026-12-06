@@ -269,10 +269,11 @@ variable {S T : Type*} {ιB : S → B} {ιA : T → A} {Mm}
 
 /-- **Twisted operations of a strictly unital bimodule vanish on a left unit.** If `M` is strictly
 unital, the twisted operation `m^β_{i+1}` with `i ≥ 2` vanishes as soon as one of its left inputs
-is some `ιB s`: so does every operation `m_{i,1,n}`. -/
+is some `ιB s`. -/
 theorem IsStrictlyUnital.twistedLeftAct_eq_zero (hMm : Mm.IsStrictlyUnital ιB ιA) (β : A) {i : ℕ}
     (hi : 2 ≤ i) {b : Fin i → B} {l : Fin i} {s : S} (hl : b l = ιB s) :
     Mm.twistedLeftAct β i b = 0 := by
+  -- Every operation `m_{i,1,n}` with `i ≥ 2` vanishes on the left unit.
   rw [twistedLeftAct_def]
   by_cases hfin : (Function.support fun n =>
       ungradedBimoduleLeftFamily Mm.act n (fun _ => β) i).Finite
@@ -287,16 +288,15 @@ variable (X : Type*) [Fintype X] [DecidableEq X]
 unital bimodule over a ring of characteristic two, let the unit `ιA t` be a cycle and a right unit
 for the column `z` of the matrix `β`, `β y z * ιA t = β y z`. If `m_{0,1,1}(φ z, ιA t) = φ z`, then
 also the `z`-component of every twisted operation `m^β_{i+1}(b, φ)` of the matrix bimodule is fixed
-by `m_{0,1,1}(·, ιA t)`: the terms without right inputs commute with it by
-`TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_act_zero`, and along every path
-ending at `z` the others are fixed by
-`TauCeti.UngradedAInfinityBimodule.IsStrictlyUnital.act_zero_one_act`. -/
+by `m_{0,1,1}(·, ιA t)`. -/
 theorem IsStrictlyUnital.act_zero_one_matrix_twistedLeftAct_apply [CharP R 2]
     (hMm : Mm.IsStrictlyUnital ιB ιA) {t : T} (ht : dA (ιA t) = 0) {β : Matrix X X A} {z : X}
     (hβ : ∀ y, β y z * ιA t = β y z) {i : ℕ} (b : Fin i → B) {φ : X → M}
     (hφ : Mm.act 0 1 Fin.elim0 (fun _ => ιA t) (φ z) = φ z) :
     Mm.act 0 1 Fin.elim0 (fun _ => ιA t) ((Mm.matrix X).twistedLeftAct β i b φ z) =
       (Mm.matrix X).twistedLeftAct β i b φ z := by
+  -- The terms without right inputs commute with `m_{0,1,1}(·, ιA t)` by `act_zero_one_act_zero`,
+  -- and along every path ending at `z` the others are fixed by it by `act_zero_one_act`.
   rw [twistedLeftAct_def]
   by_cases hfin : (Function.support fun n =>
       ungradedBimoduleLeftFamily (Mm.matrix X).act n (fun _ => β) i).Finite

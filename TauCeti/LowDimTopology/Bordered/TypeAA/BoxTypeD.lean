@@ -296,12 +296,13 @@ theorem typeAABoxTensorModule_act_zero [CharP R 2] (N : TypeDStructure dA ι X)
       coe_typeABoxTensorDifferential_apply]
 
 /-- **`M ⊗_I N` is strictly unital** for the units `op (ιB s)` of `Bᵐᵒᵖ`: its operations with at
-least two algebra inputs vanish on a unit, since those of `M` with at least two left inputs do. -/
+least two algebra inputs vanish whenever an input is some `op (ιB s)`. -/
 theorem isStrictlyUnital_typeAABoxTensorModule [CharP R 2] (N : TypeDStructure dA ι X)
     (Mm : UngradedAInfinityBimodule dB dA M)
     (h : N.IsBounded ∨ ∀ i, ∃ K, ∀ n, K ≤ n → Mm.act i n = 0) (hMm : Mm.IsStrictlyUnital ιB ι)
     (hι : ∀ s, dA (ι s) = 0) :
     (N.typeAABoxTensorModule Mm h hMm hι).IsStrictlyUnital fun s => op (ιB s) := by
+  -- The operations of `M` with at least two left inputs vanish on a unit.
   refine (UngradedAInfinityRightModule.isStrictlyUnital_iff _).2 fun n hn c l s hl =>
     LinearMap.ext fun φ => Subtype.ext ?_
   rw [coe_typeAABoxTensorModule_act_apply, typeAABoxAct_def,
