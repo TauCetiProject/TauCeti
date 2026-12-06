@@ -94,6 +94,20 @@ def freeSumIso (ι κ : Type) [Finite ι] [Finite κ] : free R ι ⊞ free R κ 
     rcases i with i | i <;> simp
 
 @[reassoc (attr := simp)]
+theorem inl_freeSumIso_hom (ι κ : Type) [Finite ι] [Finite κ] :
+    biprod.inl ≫ (freeSumIso R ι κ).hom =
+      ObjectProperty.homMk (ModuleCat.ofHom ((LinearEquiv.sumArrowLequivProdArrow ι κ Rᵐᵒᵖ R).symm
+        ∘ₗ LinearMap.inl Rᵐᵒᵖ (ι → R) (κ → R))) :=
+  biprod.inl_desc _ _
+
+@[reassoc (attr := simp)]
+theorem inr_freeSumIso_hom (ι κ : Type) [Finite ι] [Finite κ] :
+    biprod.inr ≫ (freeSumIso R ι κ).hom =
+      ObjectProperty.homMk (ModuleCat.ofHom ((LinearEquiv.sumArrowLequivProdArrow ι κ Rᵐᵒᵖ R).symm
+        ∘ₗ LinearMap.inr Rᵐᵒᵖ (ι → R) (κ → R))) :=
+  biprod.inr_desc _ _
+
+@[reassoc (attr := simp)]
 theorem freeSumIso_inv_fst (ι κ : Type) [Finite ι] [Finite κ] :
     (freeSumIso R ι κ).inv ≫ biprod.fst =
       ObjectProperty.homMk (ModuleCat.ofHom (LinearMap.funLeft Rᵐᵒᵖ R Sum.inl)) :=
@@ -135,54 +149,32 @@ variable {ι κ : Type} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq 
 variable (R ι) in
 /-- Invertible matrices are the automorphisms of the free module `R^ι` of columns: `u` acts by
 `v ↦ u v`. -/
-def autFreeEquiv : GL ι R ≃* Aut (free R ι) where
-  toFun u := .of <| ObjectProperty.isoMk _ <| LinearEquiv.toModuleIso <|
-    { mulVecBilin R Rᵐᵒᵖ (u : Matrix ι ι R) with
-      invFun v := ((u⁻¹ : GL ι R) : Matrix ι ι R) *ᵥ v
-      left_inv := fun v ↦ by simp [mulVec_mulVec]
-      right_inv := fun v ↦ by simp [mulVec_mulVec] }
-  invFun a :=
-    let e : (ι → R) ≃ₗ[Rᵐᵒᵖ] (ι → R) :=
-      .ofLinearMap a.asIso.hom.hom.hom a.asIso.inv.hom.hom
-        (by rw [← ModuleCat.hom_comp, ObjectProperty.isoInv_hom_id_hom, ModuleCat.hom_id])
-        (by rw [← ModuleCat.hom_comp, ObjectProperty.isoHom_inv_id_hom, ModuleCat.hom_id])
-    { val := Matrix.of fun i j ↦ e.toLinearMap (Pi.single j 1) i
-      inv := Matrix.of fun i j ↦ e.symm.toLinearMap (Pi.single j 1) i
-      val_inv := ext_of_mulVec_single fun j ↦ by
-        rw [← mulVec_mulVec, LinearMap.of_apply_single_mulVec, LinearMap.of_apply_single_mulVec,
-          one_mulVec]
-        simp
-      inv_val := ext_of_mulVec_single fun j ↦ by
-        rw [← mulVec_mulVec, LinearMap.of_apply_single_mulVec, LinearMap.of_apply_single_mulVec,
-          one_mulVec]
-        simp }
-  left_inv u := by
-    ext i j
-    simp
-  right_inv a := by
-    refine Aut.ext (Iso.ext (ObjectProperty.hom_ext _ (ModuleCat.hom_ext
-      (LinearMap.ext fun v ↦ ?_))))
-    -- The matrix of the entries `a (eⱼ) i` acts on columns as `a`.
-    exact LinearMap.of_apply_single_mulVec a.asIso.hom.hom.hom v
-  map_mul' u v := by
-    ext w
-    simp
+def autFreeEquiv : GL ι R ≃* Aut (free R ι) :=
+  -- Invertible matrices are the right-linear automorphisms of `ι → R`, which are the units of the
+  -- endomorphism ring of `R^ι` in `ModuleCat Rᵐᵒᵖ`, that is its automorphisms there, hence in the
+  -- full subcategory `FiniteProjectiveRight R`.
+  matrixLinearEquivOp.trans <|
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv Rᵐᵒᵖ (ι → R)).symm.trans <|
+      (Units.mapEquiv (ModuleCat.endRingEquiv (free R ι).obj).symm.toMulEquiv).trans <|
+        (Aut.unitsEndEquivAut (free R ι).obj).trans
+          ((finiteProjectiveModules Rᵐᵒᵖ).fullyFaithfulι.autMulEquivOfFullyFaithful (free R ι)).symm
 
 @[simp]
 theorem autFreeEquiv_asIso_hom_hom_hom (u : GL ι R) :
     (autFreeEquiv R ι u).asIso.hom.hom.hom = mulVecBilin R Rᵐᵒᵖ (u : Matrix ι ι R) :=
-  (rfl)
+  LinearMap.ext (matrixLinearEquivOp_apply u)
 
 @[simp]
 theorem autFreeEquiv_asIso_inv_hom_hom (u : GL ι R) :
-    (autFreeEquiv R ι u).asIso.inv.hom.hom = mulVecBilin R Rᵐᵒᵖ ((u⁻¹ : GL ι R) : Matrix ι ι R) :=
-  (rfl)
+    (autFreeEquiv R ι u).asIso.inv.hom.hom =
+      mulVecBilin R Rᵐᵒᵖ ((u⁻¹ : GL ι R) : Matrix ι ι R) :=
+  LinearMap.ext (symm_matrixLinearEquivOp_apply u)
 
 /-- The `j`-th column of the matrix of an automorphism `a` of `R^ι` is `a eⱼ`. -/
 @[simp]
 theorem coe_autFreeEquiv_symm_apply (a : Aut (free R ι)) (i j : ι) :
     ((autFreeEquiv R ι).symm a : Matrix ι ι R) i j = a.asIso.hom.hom.hom (Pi.single j 1) i :=
-  (rfl)
+  coe_matrixLinearEquivOp_symm_apply _ i j
 
 /-- A block diagonal matrix acts on `R^(ι ⊕ κ) ≅ R^ι ⊕ R^κ` as the biproduct of its blocks. -/
 theorem autFreeEquiv_fromBlocksGL (u : GL ι R) (v : GL κ R) :
