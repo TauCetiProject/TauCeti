@@ -5,23 +5,33 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Convex.Basic
 public import Mathlib.Analysis.SpecificLimits.Basic
 public import Mathlib.Dynamics.BirkhoffSum.Average
 import Mathlib.Algebra.BigOperators.Pi
+import Mathlib.Analysis.Convex.Combination
+import TauCeti.Analysis.Convex.AffineOn
 
 /-!
 # Function-level identities and a limit for Birkhoff averages
 
-Complements `Mathlib.Dynamics.BirkhoffSum.Average` with function-level expressions for
-`birkhoffAverage` and a reindexed form of its pointwise limit, requiring no normed structure or
-measure theory.
+Complements `Mathlib.Dynamics.BirkhoffSum.Average` with function-level and pointwise expressions
+for `birkhoffAverage`, a reindexed form of its pointwise limit, the fact that Birkhoff averages of
+points of a convex set stay in that set, and the action of an affine self-map of a convex set on
+Birkhoff averages, requiring no normed structure or measure theory.
 
 ## Main results
 
 * `TauCeti.birkhoffAverage_eq_smul_sum_comp_iterate` — expresses `birkhoffAverage R T f n` as
   `(n : R)⁻¹ • ∑ k ∈ Finset.range n, f ∘ T^[k]`.
+* `TauCeti.birkhoffAverage_apply_eq_sum_smul` — expresses `birkhoffAverage R T f n x` as
+  `∑ k ∈ Finset.range n, (n : R)⁻¹ • f (T^[k] x)`.
 * `TauCeti.tendsto_inv_add_smul_birkhoffSum` — if the Birkhoff averages at `x` converge, so do
   the Birkhoff sums `birkhoffSum T f M x` divided by `M + N` instead of `M`.
+* `Convex.birkhoffAverage_mem` — if `g (f^[k] x)` lies in a convex set `C` for every `k < n` and
+  `n ≠ 0`, then `birkhoffAverage 𝕜 f g n x ∈ C`.
+* `TauCeti.apply_birkhoffAverage_of_affine` — an affine self-map `T` of a convex set sends the
+  Birkhoff average of the orbit of `x` to the Birkhoff average of the orbit of `T x`.
 -/
 
 public section
@@ -36,6 +46,13 @@ theorem birkhoffAverage_eq_smul_sum_comp_iterate {R Ω M : Type*} [DivisionSemir
     birkhoffAverage R T f n = (n : R)⁻¹ • ∑ k ∈ Finset.range n, f ∘ T^[k] := by
   ext x
   simp [birkhoffAverage, birkhoffSum, Finset.sum_apply]
+
+/-- Pointwise formula for a Birkhoff average as a sum of the orbit values with the equal weights
+`(n : R)⁻¹`. -/
+theorem birkhoffAverage_apply_eq_sum_smul {R Ω M : Type*} [DivisionSemiring R]
+    [AddCommMonoid M] [Module R M] (T : Ω → Ω) (f : Ω → M) (n : ℕ) (x : Ω) :
+    birkhoffAverage R T f n x = ∑ k ∈ Finset.range n, (n : R)⁻¹ • f (T^[k] x) := by
+  rw [birkhoffAverage, birkhoffSum, Finset.smul_sum]
 
 /-- If the Birkhoff averages of `f` at `x` converge to `c`, so do the Birkhoff sums
 `birkhoffSum T f M x` divided by `M + N` for a fixed `N`. -/
@@ -52,5 +69,35 @@ theorem tendsto_inv_add_smul_birkhoffSum {Ω M : Type*} [AddCommMonoid M] [Modul
   rw [birkhoffAverage, smul_smul, Nat.cast_add]
   congr 1
   field_simp
+
+end TauCeti
+
+/-- A Birkhoff average of points of a convex set lies in that set: if `g (f^[k] x) ∈ C` for every
+`k < n` and `n ≠ 0`, then `birkhoffAverage 𝕜 f g n x ∈ C`. -/
+theorem Convex.birkhoffAverage_mem {𝕜 E α : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] {C : Set E} (hC : Convex 𝕜 C)
+    {f : α → α} {g : α → E} {n : ℕ} (hn : n ≠ 0) {x : α} (h : ∀ k < n, g (f^[k] x) ∈ C) :
+    birkhoffAverage 𝕜 f g n x ∈ C := by
+  rw [TauCeti.birkhoffAverage_apply_eq_sum_smul]
+  exact hC.sum_mem (fun _ _ ↦ by positivity) (by simp [Nat.cast_ne_zero.2 hn])
+    fun k hk ↦ h k (Finset.mem_range.1 hk)
+
+namespace TauCeti
+
+variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing 𝕜] [AddCommGroup E]
+  [Module 𝕜 E] {K : Set E} {hKc : Convex 𝕜 K}
+
+/-- An affine self-map `T` of a convex set `K` sends the Birkhoff average of the orbit of `x`
+to the Birkhoff average of the orbit of `T x`: if `y = birkhoffAverage 𝕜 T (↑) n x` with
+`n ≠ 0`, then `T y = birkhoffAverage 𝕜 T (↑) n (T x)`. -/
+theorem apply_birkhoffAverage_of_affine {T : K → K}
+    (haff : ∀ (x y : K) (a b : 𝕜) (ha : 0 ≤ a) (hb : 0 ≤ b) (hab : a + b = 1),
+      (T ⟨a • (x : E) + b • (y : E), hKc x.property y.property ha hb hab⟩ : E) =
+        a • (T x : E) + b • (T y : E))
+    {n : ℕ} (hn : n ≠ 0) {x y : K} (hy : (y : E) = birkhoffAverage 𝕜 T Subtype.val n x) :
+    (T y : E) = birkhoffAverage 𝕜 T Subtype.val n (T x) := by
+  rw [← birkhoffAverage_comp_apply, birkhoffAverage_apply_eq_sum_smul]
+  exact apply_eq_sum_smul_of_affine haff _ (fun _ _ ↦ by positivity)
+    (by simp [Nat.cast_ne_zero.2 hn]) (hy.trans (birkhoffAverage_apply_eq_sum_smul ..))
 
 end TauCeti
