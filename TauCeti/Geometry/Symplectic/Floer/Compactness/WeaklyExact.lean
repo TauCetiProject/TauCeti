@@ -28,11 +28,12 @@ Such planes are the bubbles of Gromov–Floer compactness: where the derivatives
 Floer solutions blow up, rescaling produces a nonconstant plane of this kind, holomorphic for the
 structure frozen at the bubbling point, whose area is finite and at least a positive quantum. In the
 form in which the compactness theorems produce them, such a plane has area zero
-(`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact`), so it cannot
-have area at least a positive quantum
+(`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact`), so its area is
+not bounded below by a positive quantum
 (`TauCeti.SmoothTwoForm.IsNondegenerate.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact`). So
 in a closed weakly exact manifold no bubbling occurs, which is the input of compactness up to
-breaking there, for Floer cylinders, pairs of pants and PSS planes.
+breaking there, for Floer cylinders, pairs of pants, PSS planes and the families of Floer data
+behind the identities of the pair-of-pants product.
 
 The plane extends across the point at infinity
 (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_tendsto_cocompact_and_contMDiffOn_update_comp_inv`),
@@ -212,12 +213,13 @@ theorem IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact (hω : ω.IsN
     exact zero_apply v
   simp only [hd, SmoothBundleForm.eval₂_self, ENNReal.ofReal_zero, lintegral_zero]
 
-/-- **No bubble in a closed weakly exact manifold carries a positive quantum.** Let `ω` be a
-nondegenerate two-form on a closed manifold `M` that is weakly exact, and let `J` be structures on
-the tangent spaces of `M`, tamed by `ω`, which are those of a smooth almost complex structure. If a
-`C¹` map `u : ℝ × ℝ → M` solving the Cauchy–Riemann equation `∂ₜu = J(u) ∂ₛu` has finite area
-`∫⁻ ω(∂ₛu, ∂ₜu)` at least `κ`, then `κ ≤ 0`. This is the form in which the compactness theorems
-rule out bubbling points, whose bubbles have area at least a positive quantum. -/
+/-- **No bubble of positive quantum in a closed weakly exact manifold.** Let `ω` be a nondegenerate
+two-form on a closed manifold `M` that is weakly exact, and let `J` be structures on the tangent
+spaces of `M`, tamed by `ω`, which are those of a smooth almost complex structure. If a `C¹` map
+`u : ℝ × ℝ → M` solving the Cauchy–Riemann equation `∂ₜu = J(u) ∂ₛu` has finite area
+`∫⁻ ω(∂ₛu, ∂ₜu)` at least `κ`, then `κ ≤ 0`. This is the form in which Gromov–Floer compactness
+rules out bubbling points: there every bubble has area at least a positive quantum, and at most the
+finite mass lost at the bubbling point. -/
 theorem IsNondegenerate.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact
     (hω : ω.IsNondegenerate) (hW : IsWeaklyExact ω.val)
     {J : (x : M) → AlmostComplexStructure (TangentSpace I x)}

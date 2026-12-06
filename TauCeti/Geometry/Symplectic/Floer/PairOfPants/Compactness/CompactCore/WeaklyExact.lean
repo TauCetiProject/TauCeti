@@ -11,45 +11,53 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.CompactC
 /-!
 # Compactness of pairs of pants with core perturbations in a closed weakly exact manifold
 
-The pair-of-pants product counts solutions of `(du - X_{K + δ_p})^{0,1} = 0` on
-`S = ℂ ∖ {0, 1}`, where `K = TauCeti.Floer.pairOfPantsPerturbation H` is the canonical datum and
-`δ_p = δ_{s,p} ds + δ_{t,p} dt` are Hamiltonian one-forms, depending on a parameter `p` of a
-finite-dimensional space `P` and supported in a compact set of the interior of the core, which
-transversality uses to cut the moduli spaces out regularly, with structures `J_p`.
+Let `ω` be a nondegenerate two-form on a closed manifold `M` that is weakly exact, its integral over
+every sphere vanishing (`TauCeti.IsWeaklyExact`), as for the symplectic form of a closed
+symplectically aspherical manifold. Transversality for the pair-of-pants product perturbs the
+canonical datum `K = TauCeti.Floer.pairOfPantsPerturbation H` on `S = ℂ ∖ {0, 1}` by Hamiltonian
+one-forms `δ_p = δ_{s,p} ds + δ_{t,p} dt`, depending on a parameter `p` of a finite-dimensional
+space `P`, supported in a compact set of the interior of the core, with structures `J_p`. The counts
+of the product are counts of solutions of `(du - X_{K + δ_p})^{0,1} = 0` for a regular parameter
+`p`.
 
-In a closed manifold, a sequence of smooth solutions for parameters in a compact window, of bounded
-topological energy, has a subsequence converging in `C¹` off a finite set `Z` of bubbling points,
-and every point of `Z` carries a bubble: a plane holomorphic for the structure frozen at the limit
-parameter and the bubbling point, whose area lies between a positive quantum and the mass lost
-there (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
-`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pairOfPantsPerturbation_add`).
-When the two-form is weakly exact (`TauCeti.IsWeaklyExact`), as the symplectic form of a closed
-symplectically aspherical manifold is, such a plane of finite area has area zero
+In general, smooth solutions `uₖ` for parameters in a compact window `A`, of bounded topological
+energy, have a subsequence converging in `C¹` off a finite set `Z` of bubbling points, and every
+point of `Z` carries a bubble: a plane holomorphic for the structure frozen at the limit parameter
+and the bubbling point, whose area lies between a positive quantum and the mass lost there (in the
+namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pairOfPantsPerturbation_add`). In
+a weakly exact manifold such a plane of finite area has area zero
 (`TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_eval₂_eq_zero_of_isWeaklyExact`), so `Z` is
-empty and no sphere bubbles off. This file draws the consequence, in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`.
+empty and no sphere bubbles off, not even in the support of the core perturbations. This file draws
+the consequence, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`.
 
 * **Compactness without bubbling**
   (`exists_tendstoLocallyUniformlyOn_comp_subseq_pairOfPantsPerturbation_add_of_isWeaklyExact`).
-  Along a subsequence the parameters converge to some `p₀`, and the solutions converge in `C¹` on
-  compact subsets of the whole pair of pants to a `C¹` solution `v` for the limit datum
-  `K + δ_{p₀}`, `J_{p₀}`, whose energy is bounded by the topological energy bound plus the bounds
-  of the Hamiltonians and a constant `c ≥ 0` controlling the curvature of the core perturbations.
+  There is a constant `c ≥ 0`, depending only on the data, such that along a subsequence the
+  parameters converge to some `p₀ ∈ A`, and the solutions converge in `C¹` on compact subsets of
+  the whole pair of pants to a `C¹` solution `v` for the limit parameter, whose energy is at most
+  the topological energy bound plus `B₀ + B₁ + B_∞ + c`.
+
+The same conclusion for an abstract family cylindrical on the ends,
+`exists_tendstoLocallyUniformlyOn_comp_subseq_of_cylindrical_of_isWeaklyExact`, takes a bound on
+the Floer energy, its integrability and bounds on the Hamiltonian vector fields as hypotheses. Here
+these come from the family, and only the topological energy, read off the asymptotic loops, is
+bounded.
 
 The energy may still escape along the three ends, where Floer cylinders break off; that breaking
 is not treated here.
 
 ## References
 
-* A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. **120** (1989),
-  575–611 (Floer homology of symplectically aspherical manifolds, where no sphere bubbles occur).
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
   ETH Zürich (1995), on the compactness of the moduli spaces of the pair-of-pants product.
+* A. Floer, *Symplectic fixed points and holomorphic spheres*, Comm. Math. Phys. **120** (1989),
+  575–611 (Floer homology of symplectically aspherical manifolds, where no sphere bubbles occur).
 -/
 
 public section
 
-open Complex Filter Function MeasureTheory Set Topology TauCeti.ThricePuncturedSphere
+open Complex Filter Function MeasureTheory Metric Set Topology TauCeti.ThricePuncturedSphere
 open scoped Manifold
 
 namespace TauCeti.SmoothTwoForm.IsNondegenerate
@@ -62,31 +70,30 @@ variable {E G M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P] {ω : SmoothTwoForm I M}
   {H : Puncture → ℝ → M → ℝ} {B : Puncture → ℝ} {e : M → F}
 
-/-- **Compactness of pairs of pants with core perturbations in a closed weakly exact manifold.**
-Let `ω` be a nondegenerate weakly exact two-form on a closed manifold `M`, let `K` be the
+/-- **Compactness of pairs of pants with core perturbations in a closed weakly exact manifold.** Let
+`ω` be a nondegenerate two-form on a closed manifold `M` that is weakly exact, let `K` be the
 pair-of-pants perturbation of period-one `C³` Hamiltonians `H_q` with `|H_q| ≤ B_q`, and let
-`δ_p = δ_{s,p} ds + δ_{t,p} dt` and the structures `J_p(z, x)` satisfy the hypotheses of the
-compactness theorem with bubbles
-`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pairOfPantsPerturbation_add`: the
-`δ_p` are jointly `C³` and, for `p` in a compact window `A ⊆ P`, supported in a common compact set
-`D` of the core; the `J_p` are `C²` in the charts of `M` on an open set `W ⊇ A × S`, where
-`S = ℂ ∖ {0, 1}` in real coordinates, tamed by `ω` and uniformly tame over compact subsets of `W`
-over `S`, equal beyond `T₀` on each end `q` to structures `J_q(t, x)` independent of `p`, with every
-frozen structure `J_p(z, ·)`, `p ∈ A`, `z ∈ S`, a smooth almost complex structure; and `e : M → F`
-is an injective `C¹` map into a normed space, such as the Whitney embedding. There is a constant
-`c ≥ 0` with the following property. Let `uₖ` be smooth maps from `S` to `M` solving
-`(du - X_{K + δ_{pₖ}})^{0,1} = 0` for `J_{pₖ}(z, u)`, with `pₖ ∈ A`, whose end loops converge
-pointwise to loops `xₖ q`, with integrable area density over `S` and topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` at most `E`. Then no bubbling occurs: there are a
-subsequence `φ`, a limit `p₀ ∈ A` of the `p_{φ n}` and a map `v` such that, along `φ`,
+`δ_p = δ_{s,p} ds + δ_{t,p} dt` be a jointly `C³` family of perturbations, supported for `p` in a
+compact window `A` in a common compact set `D` of the core, with structures `J_p(z, x)` under the
+hypotheses of the bubble theorem
+`exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_pairOfPantsPerturbation_add`: `C²`
+in the charts of `M` on an open set `W ⊇ A × S`, tamed by `ω` and uniformly tame over compact
+subsets of `W` lying over `S`, cylindrical on the three ends, with every frozen structure
+`J_p(z, ·)`, `p ∈ A`, `z ∈ S`, a smooth almost complex structure; and `e : M → F` is an injective
+`C¹` map into a normed space, such as the Whitney embedding. There is a constant `c ≥ 0` with the
+following property. Let `uₖ` be smooth solutions of `(du - X_{K + δ_{pₖ}})^{0,1} = 0` on `S` for
+`J_{pₖ}(z, u)` and parameters `pₖ ∈ A`, whose end loops converge pointwise to loops `xₖ q`, whose
+symplectic area densities are integrable over `S`, and whose topological energy
+`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `E`. Then no bubbling occurs: there are a
+subsequence `φ`, a limit `p₀ ∈ A` of the parameters `p_{φ n}` and a map `v` such that, along `φ`,
 
 * `v` is `C¹` on `S`, and the solutions converge to `v` on `S`, locally uniformly after applying
   `e`, and pointwise in `M`;
 * the convergence holds in `C¹`: for every `α ∈ M`, the derivatives of the coordinate expressions
   `extChartAt I α ∘ u_{φ n}` converge to the derivative of `extChartAt I α ∘ v` locally uniformly
   on the open set of points of `S` at which `v` lies in the source of the chart at `α`;
-* `v` solves the Floer equation for `K + δ_{p₀}`, `J_{p₀}` on `S`, with integrable energy density
-  and energy at most `E + B₀ + B₁ + B_∞ + c`. -/
+* `v` solves the Floer equation `(dv - X_{K + δ_{p₀}})^{0,1} = 0` on `S` for `J_{p₀}(z, v)`, with
+  integrable energy density and energy at most `E + B₀ + B₁ + B_∞ + c`. -/
 theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pairOfPantsPerturbation_add_of_isWeaklyExact
     (hω : ω.IsNondegenerate) (hωW : IsWeaklyExact ω.val) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
@@ -165,9 +172,9 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pairOfPantsPerturbation_add
   -- manifold.
   have hZ : Z = ∅ := Finset.eq_empty_of_forall_notMem fun z hz ↦ by
     obtain ⟨-, -, -, w, -, -, -, -, -, hw, hwhol, hκw, hwm⟩ := hbub z hz
-    exact (hκ p₀ hp₀ z (hZS hz)).not_ge (hω.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact
-      hωW (hJt (p₀, z) (hAW ⟨hp₀, hZS hz⟩) (hZS hz)) (hJ₀ p₀ hp₀ z (hZS hz)) (hw.of_le (by simp))
-      hwhol (hwm.trans_lt ENNReal.ofReal_lt_top).ne hκw)
+    exact (hκ p₀ hp₀ z (hZS hz)).not_ge (hω.nonpos_of_ofReal_le_lintegral_eval₂_of_isWeaklyExact hωW
+      (hJt (p₀, z) (hAW ⟨hp₀, hZS hz⟩) (hZS hz)) (hJ₀ p₀ hp₀ z (hZS hz)) (hw.of_le (by simp)) hwhol
+      (hwm.trans_lt ENNReal.ofReal_lt_top).ne hκw)
   subst hZ
   simp only [Finset.coe_empty, sdiff_empty] at hv hconv hpt hdconv hvfl hint_v
   simp only [Finset.coe_empty, sdiff_empty, Finset.sum_empty, add_zero] at hvE
