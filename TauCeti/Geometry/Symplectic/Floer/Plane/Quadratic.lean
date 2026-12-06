@@ -120,6 +120,25 @@ theorem floerLinearizationCoeff_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ 
   simp only [endAngularForm_apply, endSign_positive, mul_one, mul_inv_rev, Complex.ext_iff]
   constructor <;> simp <;> ring
 
+/-! ### The data of the model operator -/
+
+/-- The constant complex structure `i` of the model operator. -/
+private abbrev modelComplexStructure : ℝ × ℝ → F → F →L[ℝ] F :=
+  fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
+
+omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
+/-- The Hamiltonian perturbation of the positive PSS plane of `(c / 2) ‖y‖²`, evaluated on the
+tangent vector `v` of the plane, in the real coordinates of `ℂ`. -/
+private abbrev modelPerturbation (c : ℝ) (v : ℂ) : ℝ × ℝ → F → ℝ :=
+  fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v
+
+variable (F) in
+/-- The realization `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the quadratic
+model plane along the constant map `0`. -/
+private abbrev modelOperator (c : ℝ) :=
+  (imInnerSymplecticForm F).floerConformalSobolevOperator univ PSSPlane.cylindricalWeight
+    modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)
+
 /-! ### The weight conjugating the model operator to the Cauchy–Riemann operator -/
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
@@ -189,12 +208,8 @@ private theorem hasFDerivAt_modelWeight (c : ℝ) (z : ℝ × ℝ) :
 `C v = -(∂s g + ∂t g i) v`. -/
 private theorem floerLinearizationCoeff_positive_div_two_mul_norm_sq_eq_modelSlope (c : ℝ)
     (z : ℝ × ℝ) (v : F) :
-    (imInnerSymplecticForm F).floerLinearizationCoeff
-        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
-          (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
-          (equivRealProdCLM.symm z) x I) (fun _ ↦ 0) z v =
+    (imInnerSymplecticForm F).floerLinearizationCoeff modelComplexStructure
+        (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0) z v =
       -(modelSlope c z (1, 0) • v + modelSlope c z (0, 1) • (I • v)) := by
   rw [floerLinearizationCoeff_positive_div_two_mul_norm_sq, re_endCoord_positive_symm]
   rw [← Complex.coe_smul, ← Complex.coe_smul, smul_smul, ← add_smul]
@@ -219,12 +234,8 @@ a covector field `η` at `z`, the derivative of `θ = e^g η` at `z` satisfies t
 equation `∂s θ + (∂t θ) ∘ i = 0`. -/
 private theorem cauchyRiemann_exp_smul_of_floerLinearizationAdjoint_eq_zero (c : ℝ)
     {η : ℝ × ℝ → F →L[ℝ] ℝ} {z : ℝ × ℝ} (hη : DifferentiableAt ℝ η z)
-    (hD : (imInnerSymplecticForm F).floerLinearizationAdjoint
-        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
-          (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
-          (equivRealProdCLM.symm z) x I) (fun _ ↦ 0) η z = 0) (u : F) :
+    (hD : (imInnerSymplecticForm F).floerLinearizationAdjoint modelComplexStructure
+        (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0) η z = 0) (u : F) :
     (Real.exp (modelWeight c z) • fderiv ℝ η z + (Real.exp (modelWeight c z) •
         modelSlope c z).smulRight (η z)) (1, 0) u +
       (Real.exp (modelWeight c z) • fderiv ℝ η z + (Real.exp (modelWeight c z) •
@@ -239,9 +250,7 @@ private theorem cauchyRiemann_exp_smul_of_floerLinearizationAdjoint_eq_zero (c :
     ContinuousLinearMap.comp_neg] at h
   simp only [add_apply, FunLike.coe_smul, Pi.smul_apply, ContinuousLinearMap.smulRight_apply,
     smul_eq_mul]
-  have hre : stdComplexLineReal = ((1, 0) : ℝ × ℝ) := rfl
-  have him : stdComplexLineImag = ((0, 1) : ℝ × ℝ) := rfl
-  rw [hre, him, smul_eq_mul, smul_eq_mul] at h
+  rw [stdComplexLineReal_eq, stdComplexLineImag_eq, smul_eq_mul, smul_eq_mul] at h
   linear_combination Real.exp (modelWeight c z) * h
 
 omit [FiniteDimensional ℂ F] in
@@ -313,12 +322,8 @@ on the plane annihilated by the formal adjoint of the quadratic model operator w
 zero. -/
 private theorem eq_zero_of_floerLinearizationAdjoint_positive_div_two_mul_norm_sq_eq_zero
     {c : ℝ} (hc : c < 2 * π) {η : ℝ × ℝ → F →L[ℝ] ℝ} (hη : Differentiable ℝ η)
-    (hD : ∀ z, (imInnerSymplecticForm F).floerLinearizationAdjoint
-        (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
-          (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
-          (equivRealProdCLM.symm z) x I) (fun _ ↦ 0) η z = 0)
+    (hD : ∀ z, (imInnerSymplecticForm F).floerLinearizationAdjoint modelComplexStructure
+        (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0) η z = 0)
     (hi : Integrable fun z ↦ ‖η z‖ ^ 2) : η = 0 := by
   -- The field `θ = e^g η` satisfies the Cauchy–Riemann equation.
   set θ : ℝ × ℝ → F →L[ℝ] ℝ := fun z ↦ Real.exp (modelWeight c z) • η z
@@ -374,11 +379,8 @@ private theorem contDiff_div_two_mul_norm_sq (c : ℝ) {n : ℕ∞} :
 /-- The constant map `0` solves the Floer equation of the quadratic model plane: its perturbed
 derivative vanishes. -/
 private theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ × ℝ) :
-    (imInnerSymplecticForm F).perturbedFDeriv
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
-          (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
-          (equivRealProdCLM.symm z) x I) (fun _ ↦ 0) z = 0 := by
+    (imInnerSymplecticForm F).perturbedFDeriv (modelPerturbation c 1) (modelPerturbation c I)
+      (fun _ ↦ 0) z = 0 := by
   have h (v : ℂ) : (imInnerSymplecticForm F).hamiltonianVectorField
       (fun y ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) y v)
       0 = 0 := by
@@ -391,10 +393,8 @@ private theorem perturbedFDeriv_positive_div_two_mul_norm_sq (c : ℝ) (z : ℝ 
 bounded. -/
 private theorem memLp_floerConformalJetCoeff_positive_div_two_mul_norm_sq (c : ℝ) :
     MemLp ((imInnerSymplecticForm F).floerConformalJetCoeff PSSPlane.cylindricalWeight
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
-      (fun _ ↦ 0)) ∞ (volume.restrict univ) :=
+      modelComplexStructure (modelPerturbation c 1) (modelPerturbation c I) (fun _ ↦ 0)) ∞
+      (volume.restrict univ) :=
   memLp_floerConformalJetCoeff_pssPlane (p := positive) (imInnerSymplecticForm F) (fun _ ↦ rfl)
     (contDiff_div_two_mul_norm_sq c) (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiffAt_const) contDiff_const
@@ -420,11 +420,8 @@ theorem denseRange_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
-  set D := (imInnerSymplecticForm F).floerConformalSobolevOperator univ PSSPlane.cylindricalWeight
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
-      (fun _ ↦ 0)
+  change DenseRange (modelOperator F c)
+  set D := modelOperator F c
   -- The orthogonal complement is taken for the inner product of `L²` built from the real inner
   -- product `Re ⟪·, ·⟫` of `F`, the one in which cokernel elements are regular.
   let _ : InnerProductSpace ℝ (Lp F 2 (volume.restrict (univ : Set (ℝ × ℝ)))) :=
@@ -468,11 +465,8 @@ theorem surjective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c
       (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
       (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
-  set D := (imInnerSymplecticForm F).floerConformalSobolevOperator univ PSSPlane.cylindricalWeight
-      (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
-      (fun _ ↦ 0)
+  change Surjective (modelOperator F c)
+  set D := modelOperator F c
   -- The constant map `0` is a finite-energy plane asymptotic to the nondegenerate origin.
   have hF : D.IsFredholm :=
     isFredholm_floerConformalSobolevOperator_of_finite_energy_positive (imInnerSymplecticForm F)

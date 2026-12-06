@@ -36,6 +36,11 @@ differ by a holomorphic function (`TauCeti.differentiableOn_sub_of_conjWirtinger
 they are also continuous on the closure, so is their difference
 (`TauCeti.diffContOnCl_sub_of_conjWirtingerDeriv_eq`).
 
+A field `θ : ℂ → StrongDual ℝ W` of real covectors satisfying the Cauchy–Riemann equation
+`∂θ/∂x + (∂θ/∂y) ∘ i = 0` has holomorphic complex-linear extensions: for every vector `v`, the map
+`w ↦ θ(w) v - i θ(w) (i v)` given by `StrongDual.extendRCLike` is holomorphic
+(`TauCeti.differentiableAt_extendRCLike_apply`).
+
 ## References
 
 * L. Hörmander, *An Introduction to Complex Analysis in Several Variables*, Chapter II.
@@ -129,11 +134,11 @@ theorem diffContOnCl_sub_of_conjWirtingerDeriv_eq {U : Set ℂ} {u₁ u₂ : ℂ
     DiffContOnCl ℂ (u₁ - u₂) U :=
   ⟨differentiableOn_sub_of_conjWirtingerDeriv_eq hU hd₁ hd₂ heq, hc₁.sub hc₂⟩
 
-/-- **Complex-linear extensions of a Cauchy–Riemann covector field are holomorphic.** Let `θ` be a
-field of real covectors on a complex normed space `F`, real differentiable at `w`, satisfying
-`∂θ/∂x + (∂θ/∂y) ∘ i = 0` at `w`. Then for every vector `v`, the value at `v` of the
-complex-linear extension of `θ` (`StrongDual.extendRCLike`), `θ(w) v - i θ(w) (i v)`, is complex
-differentiable at `w`. -/
+/-- **Complex-linear extensions of a Cauchy–Riemann covector field are holomorphic.** Let
+`θ : ℂ → StrongDual ℝ W` be a field of real covectors on a complex normed space `W`, real
+differentiable at `w`, satisfying `∂θ/∂x + (∂θ/∂y) ∘ i = 0` at `w`. Then for every vector `v`, the
+value at `v` of the complex-linear extension of `θ` (`StrongDual.extendRCLike`),
+`θ(w) v - i θ(w) (i v)`, is complex differentiable at `w`. -/
 theorem differentiableAt_extendRCLike_apply {θ : ℂ → StrongDual ℝ W} {w : ℂ}
     (hθ : DifferentiableAt ℝ θ w)
     (hcr : ∀ u, fderiv ℝ θ w 1 u + fderiv ℝ θ w I (I • u) = 0) (v : W) :

@@ -22,7 +22,9 @@ conjugate an operator `d/ds + λ ψ(s)` to `d/ds`.
 ## Main declarations
 
 * `TauCeti.smoothTransitionIntegral`: the primitive `G(t) = ∫₀ᵗ ψ`.
-* `TauCeti.hasDerivAt_smoothTransitionIntegral`: `G' = ψ`.
+* `TauCeti.hasDerivAt_smoothTransitionIntegral` and `TauCeti.deriv_smoothTransitionIntegral`:
+  `G' = ψ`.
+* `TauCeti.contDiff_smoothTransitionIntegral`: `G` is smooth.
 * `TauCeti.smoothTransitionIntegral_of_nonpos`: `G = 0` on `(-∞, 0]`.
 * `TauCeti.smoothTransitionIntegral_nonneg`, `TauCeti.sub_one_le_smoothTransitionIntegral` and
   `TauCeti.smoothTransitionIntegral_le_max`: `max (t - 1) 0 ≤ G(t) ≤ max t 0`.
@@ -53,6 +55,16 @@ theorem differentiable_smoothTransitionIntegral : Differentiable ℝ smoothTrans
 
 theorem continuous_smoothTransitionIntegral : Continuous smoothTransitionIntegral :=
   differentiable_smoothTransitionIntegral.continuous
+
+@[simp]
+theorem deriv_smoothTransitionIntegral : deriv smoothTransitionIntegral = Real.smoothTransition :=
+  funext fun t ↦ (hasDerivAt_smoothTransitionIntegral t).deriv
+
+/-- The primitive is smooth, since its derivative `ψ` is. -/
+theorem contDiff_smoothTransitionIntegral {n : ℕ∞} : ContDiff ℝ n smoothTransitionIntegral :=
+  (contDiff_infty_iff_deriv.2 ⟨differentiable_smoothTransitionIntegral, by
+    rw [deriv_smoothTransitionIntegral]
+    exact Real.smoothTransition.contDiff⟩).of_le (mod_cast le_top)
 
 /-- The primitive vanishes on `(-∞, 0]`, where the smooth transition does. -/
 theorem smoothTransitionIntegral_of_nonpos {t : ℝ} (ht : t ≤ 0) :

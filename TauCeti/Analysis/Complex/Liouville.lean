@@ -12,6 +12,8 @@ public import Mathlib.Analysis.Polynomial.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Complex.LeviForm.MeanValue
+import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
+import TauCeti.MeasureTheory.Measure.OpenPos
 
 /-!
 # Liouville's theorem and affine rigidity
@@ -35,6 +37,12 @@ show that an entire function bounded by `C R ^ s` on the circles `‖z‖ = R` f
 `R` is a polynomial of degree at most `⌊s⌋₊`
 (`Differentiable.exists_eq_polynomial_eval_of_frequently_norm_le_rpow`); no bound between those
 circles is needed.
+
+An entire map `f : E → V` between complex inner product spaces, with `E` finite-dimensional and
+nonzero, vanishes when `‖f w‖² (1 + ‖w‖)^(-a)` is integrable for some `a < dim_ℝ E`
+(`Differentiable.eq_zero_of_integrable_norm_sq_mul_rpow`). This is Liouville's theorem in weighted
+`L²`: by the sub-mean inequality on balls, `‖f x‖²` is bounded by a multiple of `R^(a - dim_ℝ E)`
+for every large radius `R`.
 
 ## References
 
@@ -155,10 +163,6 @@ private theorem pow_mul_measureReal_ball_mul_norm_sq_le {E V : Type*}
     R ^ (finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1) * ‖f x‖ ^ 2 ≤
       (1 + ‖x‖ + R) ^ b * ∫ w, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ := by
   have : ProperSpace E := FiniteDimensional.proper ℂ E
-  have hball : μ.real (ball x R) = R ^ (finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1) := by
-    rw [measureReal_def, Measure.addHaar_ball_of_pos μ x hR, ENNReal.toReal_mul,
-      ENNReal.toReal_ofReal (by positivity), ← Real.rpow_natCast]
-    rfl
   have hpt (w : E) (hw : w ∈ ball x R) :
       ‖f w‖ ^ 2 ≤ (1 + ‖x‖ + R) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) := by
     have hw' : ‖w‖ ≤ ‖x‖ + R := (norm_lt_of_mem_ball hw).le
@@ -169,7 +173,8 @@ private theorem pow_mul_measureReal_ball_mul_norm_sq_le {E V : Type*}
           mul_le_mul_of_nonneg_right (Real.rpow_le_rpow h1.le (by linarith) hb0)
             (by positivity)
   calc R ^ (finrank ℝ E : ℝ) * μ.real (ball (0 : E) 1) * ‖f x‖ ^ 2
-      = μ.real (ball x R) * ‖f x‖ ^ 2 := by rw [hball]
+      = μ.real (ball x R) * ‖f x‖ ^ 2 := by
+        rw [μ.addHaar_real_ball_of_pos x hR, Real.rpow_natCast]
     _ ≤ ∫ w in ball x R, ‖f w‖ ^ 2 ∂μ :=
       TauCeti.mul_norm_sq_le_setIntegral_ball hf.differentiableOn hf.continuous.continuousOn
     _ ≤ ∫ w in ball x R, (1 + ‖x‖ + R) ^ b * (‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b)) ∂μ :=
@@ -213,8 +218,7 @@ theorem Differentiable.eq_zero_of_integrable_norm_sq_mul_rpow {E V : Type*}
   set I := ∫ w, ‖f w‖ ^ 2 * (1 + ‖w‖) ^ (-b) ∂μ
   have hI : 0 ≤ I := integral_nonneg fun w ↦ by positivity
   set c₀ := μ.real (ball (0 : E) 1)
-  have hc₀ : 0 < c₀ := ENNReal.toReal_pos (measure_ball_pos μ 0 one_pos).ne'
-    measure_ball_lt_top.ne
+  have hc₀ : 0 < c₀ := Metric.measureReal_ball_pos μ 0 one_pos
   have key (R : ℝ) (hR : 0 < R) : R ^ d * c₀ * ‖f x‖ ^ 2 ≤ (1 + ‖x‖ + R) ^ b * I :=
     pow_mul_measureReal_ball_mul_norm_sq_le hf hb0 hbi x hR
   -- For `R ≥ 1 + ‖x‖` this gives `‖f x‖² ≤ 2^b I / c₀ · R^(b - d)`, which tends to `0`.
