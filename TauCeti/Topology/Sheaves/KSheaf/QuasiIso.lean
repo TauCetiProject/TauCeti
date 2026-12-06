@@ -45,8 +45,6 @@ compared.
 
 ## Main results
 
-* `TopCat.KPresheaf.LocallyBoundedBelow.mappingConeFunctor`: the mapping cone of a morphism of
-  K-presheaves with locally bounded below cohomology has locally bounded below cohomology.
 * `TopCat.KPresheaf.quasiIso_app_of_forall_quasiIso_app_singleton`: a morphism of homotopy
   K-sheaves with locally bounded below cohomology which is a quasi-isomorphism on all stalks is a
   quasi-isomorphism on all compact sets.
@@ -69,20 +67,6 @@ open CategoryTheory Opposite TopologicalSpace HomologicalComplex CochainComplex 
 universe w
 
 namespace TopCat.KPresheaf
-
-/-- The mapping cone `K ↦ cone (τ_K)` of a morphism `τ : F ⟶ G` of K-presheaves of cochain
-complexes whose cohomology is locally bounded below has locally bounded below cohomology: near a
-point, it vanishes below the lower bounds of `F` and `G`, the one of `F` lowered by one. -/
-theorem LocallyBoundedBelow.mappingConeFunctor {X : TopCat.{w}} {C : Type*}
-    [Category* C] [Abelian C] {F G : KPresheaf (CochainComplex C ℤ) X} (τ : F ⟶ G)
-    (hF : F.LocallyBoundedBelow) (hG : G.LocallyBoundedBelow) :
-    LocallyBoundedBelow (NatTrans.mappingConeFunctor τ) := by
-  refine locallyBoundedBelow_iff.2 fun x ↦ ?_
-  obtain ⟨U, hU, N, hN⟩ := hF.exists_mem_nhds x
-  obtain ⟨V, hV, M, hM⟩ := hG.exists_mem_nhds x
-  refine ⟨U ∩ V, Filter.inter_mem hU hV, min (N - 1) M, fun L hL i hi ↦ ?_⟩
-  exact exactAt_mappingCone _ rfl (hM L (hL.trans Set.inter_subset_right) i (by omega))
-    (hN L (hL.trans Set.inter_subset_left) (i + 1) (by omega))
 
 variable {X : TopCat.{w}} [T2Space X] [WeaklyLocallyCompactSpace X] {R : Type w} [Ring R]
   {F G : KPresheaf (CochainComplex (ModuleCat.{w} R) ℤ) X}
