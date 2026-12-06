@@ -57,6 +57,8 @@ differential vanishes and the hat chain complex is `𝔽₂²` with zero differe
 * `TauCeti.HeegaardRegionSystem.circleTimesSphere`: the diagram, with its basepoint in a given
   region.
 * `TauCeti.HeegaardRegionSystem.circleTimesSphereGenerator`: its two generators.
+* `TauCeti.HeegaardRegionSystem.circleTimesSphereChainEquiv`: the chains on its two generators,
+  split into their coefficients at `p₀` and at `p₁`.
 
 ## Main results
 
@@ -491,6 +493,21 @@ theorem circleTimesSphereGenerator_bijective (r : Fin 3) :
 theorem circleTimesSphereGenerator_zero_ne_one (r : Fin 3) :
     circleTimesSphereGenerator r 0 ≠ circleTimesSphereGenerator r 1 :=
   (circleTimesSphereGenerator_bijective r).1.ne (by decide)
+
+/-- The chains of `circleTimesSphere r` with coefficients in `X`, split into their coefficients at
+`p₀` and at `p₁`. -/
+noncomputable def circleTimesSphereChainEquiv (r : Fin 3) (S X : Type*) [Semiring S]
+    [AddCommMonoid X] [Module S X] : ((circleTimesSphere r).Generator →₀ X) ≃ₗ[S] X × X :=
+  Finsupp.linearEquivFunOnFinite S X _ ≪≫ₗ
+    LinearEquiv.funCongrLeft S X (Equiv.ofBijective _ (circleTimesSphereGenerator_bijective r)) ≪≫ₗ
+    LinearEquiv.finTwoArrow S X
+
+@[simp]
+theorem circleTimesSphereChainEquiv_apply (r : Fin 3) (S X : Type*) [Semiring S]
+    [AddCommMonoid X] [Module S X] (c : (circleTimesSphere r).Generator →₀ X) :
+    circleTimesSphereChainEquiv r S X c =
+      (c (circleTimesSphereGenerator r 0), c (circleTimesSphereGenerator r 1)) :=
+  (rfl)
 
 /-- With the basepoint in the bigon `B₁`, the generators carry a Maslov grading modulo two, the
 relative `ℤ / 2` grading of this diagram: every generator is joined to `p₀` by a domain, and the

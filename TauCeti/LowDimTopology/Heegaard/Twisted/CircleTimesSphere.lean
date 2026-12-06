@@ -373,20 +373,6 @@ section Coefficients
 variable (X : Type*) [AddCommGroup X]
   [Module (MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains)) X]
 
-/-- The chains of the genus-one diagram of `S¹ × S²` with coefficients in `X`, split into their
-coefficients at `p₀` and at `p₁`. -/
-private noncomputable def circleTimesSphereChainEquiv :
-    ((circleTimesSphere 0).Generator →₀ X) ≃ₗ[
-      MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains)] X × X :=
-  Finsupp.linearEquivFunOnFinite _ X _ ≪≫ₗ
-    LinearEquiv.funCongrLeft _ X (Equiv.ofBijective _ (circleTimesSphereGenerator_bijective 0)) ≪≫ₗ
-    LinearEquiv.finTwoArrow _ X
-
-private theorem circleTimesSphereChainEquiv_apply (c : (circleTimesSphere 0).Generator →₀ X) :
-    circleTimesSphereChainEquiv X c =
-      (c (circleTimesSphereGenerator 0 0), c (circleTimesSphereGenerator 0 1)) :=
-  (rfl)
-
 open scoped TensorProduct
 
 /-- The chains of the genus-one diagram of `S¹ × S²` with coefficients in `X`, written as
@@ -396,7 +382,7 @@ private noncomputable def circleTimesSphereTensorChainEquiv :
         ((circleTimesSphere 0).Generator →₀
           MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains)) ≃ₗ[
       MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains)] X × X :=
-  TensorProduct.finsuppScalarRight _ _ X _ ≪≫ₗ circleTimesSphereChainEquiv X
+  TensorProduct.finsuppScalarRight _ _ X _ ≪≫ₗ circleTimesSphereChainEquiv 0 _ X
 
 private theorem circleTimesSphereTensorChainEquiv_tmul (x : X)
     (c : (circleTimesSphere 0).Generator →₀
@@ -422,12 +408,12 @@ private theorem circleTimesSphereTensorChainEquiv_comp_lTensor :
 /-- The twisted hat complex of the genus-one diagram of `S¹ × S²` is the cone of multiplication by
 `1 + t` on `R`. -/
 private theorem circleTimesSphereChainEquiv_comp_twistedHatDifferential :
-    (circleTimesSphereChainEquiv _).toLinearMap ∘ₗ
+    (circleTimesSphereChainEquiv 0 _ _).toLinearMap ∘ₗ
         (circleTimesSphere 0).twistedHatDifferential circleTimesSphereReferenceDomains
           ![0, 1, 1] =
       LinearMap.mappingCone 0 0 (DistribSMul.toLinearMap _ _
           (1 + single (Multiplicative.ofAdd circleTimesSpherePeriodicDomain) (1 : ZMod 2))) ∘ₗ
-        (circleTimesSphereChainEquiv _).toLinearMap := by
+        (circleTimesSphereChainEquiv 0 _ _).toLinearMap := by
   have h := (circleTimesSphereGenerator_zero_ne_one 0).symm
   refine LinearMap.ext fun c => ?_
   simp [circleTimesSphereChainEquiv_apply, twistedHatDifferential_circleTimesSphere_zero, h,
@@ -457,7 +443,8 @@ noncomputable def circleTimesSphereTwistedHomologyEquiv :
       MonoidAlgebra (ZMod 2) (Multiplicative (circleTimesSphere 0).periodicDomains) ⧸
         Ideal.span
           {1 + single (Multiplicative.ofAdd circleTimesSpherePeriodicDomain) (1 : ZMod 2)} :=
-  (circleTimesSphereChainEquiv _).homologyEquiv _ (LinearMap.mappingCone_zero_zero_comp_self _)
+  (circleTimesSphereChainEquiv 0 _ _).homologyEquiv _
+      (LinearMap.mappingCone_zero_zero_comp_self _)
       circleTimesSphereChainEquiv_comp_twistedHatDifferential ≪≫ₗ
     LinearMap.mappingConeZeroZeroHomologyEquiv _ ≪≫ₗ
     LinearEquiv.prodCongr
