@@ -40,7 +40,7 @@ elimination is model complete (Marker, *Model Theory: An Introduction*, Proposit
 
 public section
 
-universe u v w
+universe u v w w'
 
 namespace FirstOrder.Language.Theory.HasQuantifierElimination
 
@@ -59,7 +59,7 @@ theorem realize_comp_iff_realize_comp (h : HasQuantifierElimination.{w} T) (f : 
     (g : A ↪[L] N) {α : Type*} (φ : L.Formula α) (v : α → A) :
     φ.Realize (f ∘ v) ↔ φ.Realize (g ∘ v) := by
   obtain ⟨ψ, hψ, hφψ⟩ :=
-    ((hasQuantifierElimination_univ_iff.1 h).isQFEquivalent φ).exists_representative
+    ((hasQuantifierElimination_iff_universe.1 h).isQFEquivalent φ).exists_representative
   rw [hφψ.realize_iff, hφψ.realize_iff, Formula.Realize, Formula.Realize,
     Subsingleton.elim (default : Fin 0 → M) (f ∘ default),
     Subsingleton.elim (default : Fin 0 → N) (g ∘ default), hψ.realize_embedding,
@@ -102,7 +102,7 @@ given as a structure `A` embedding into both. -/
 theorem isComplete (h : HasQuantifierElimination.{w} T) (hsat : T.IsSatisfiable)
     (hcommon : ∀ (M N : Type (max u v)) [L.Structure M] [L.Structure N] [M ⊨ T] [N ⊨ T]
       [Nonempty M] [Nonempty N],
-      ∃ (A : Type (max u v)) (_ : L.Structure A), Nonempty (A ↪[L] M) ∧ Nonempty (A ↪[L] N)) :
+      ∃ (A : Type w') (_ : L.Structure A), Nonempty (A ↪[L] M) ∧ Nonempty (A ↪[L] N)) :
     T.IsComplete := by
   refine IsComplete.isComplete_iff_models_elementarily_equivalent.2 ⟨hsat, fun M N => ?_⟩
   obtain ⟨A, _, ⟨f⟩, ⟨g⟩⟩ := hcommon M N
@@ -114,11 +114,8 @@ models. -/
 theorem isComplete_of_embedding (h : HasQuantifierElimination.{w} T) (hsat : T.IsSatisfiable)
     (A : Type*) [L.Structure A]
     (hA : ∀ (M : Type (max u v)) [L.Structure M] [M ⊨ T] [Nonempty M], Nonempty (A ↪[L] M)) :
-    T.IsComplete := by
-  refine IsComplete.isComplete_iff_models_elementarily_equivalent.2 ⟨hsat, fun M N => ?_⟩
-  obtain ⟨f⟩ := hA M
-  obtain ⟨g⟩ := hA N
-  exact h.elementarilyEquivalent f g
+    T.IsComplete :=
+  h.isComplete hsat fun M N _ _ _ _ _ _ => ⟨A, inferInstance, hA M, hA N⟩
 
 /-- In a model of a theory with quantifier elimination, every formula with parameters, named by
 the constants of `L[[γ]]`, is equivalent to a quantifier-free formula with the same
@@ -128,7 +125,7 @@ theorem exists_isQF_realize_iff (h : HasQuantifierElimination.{w} T) [M ⊨ T] [
     (φ : L[[γ]].Formula α) :
     ∃ ψ : L[[γ]].Formula α, ψ.IsQF ∧ ∀ v : α → M, φ.Realize v ↔ ψ.Realize v := by
   obtain ⟨ψ, hψ, hφψ⟩ :=
-    ((hasQuantifierElimination_univ_iff.1 (h.onTheory_lhomWithConstants γ)).isQFEquivalent
+    ((hasQuantifierElimination_iff_universe.1 (h.onTheory_lhomWithConstants γ)).isQFEquivalent
       φ).exists_representative
   have : M ⊨ (L.lhomWithConstants γ).onTheory T := (LHom.onTheory_model _ _).2 inferInstance
   exact ⟨ψ, hψ, fun v => hφψ.realize_iff⟩

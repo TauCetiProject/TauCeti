@@ -35,7 +35,7 @@ Quantifier elimination passes to larger theories (`Theory.HasQuantifierEliminati
 `IsQFEquivalent` is invariant under renaming free variables along an equivalence
 (`Theory.isQFEquivalent_relabel_equiv_iff`). Since the finite types of free variables suffice,
 quantifier elimination does not depend on the universe of the free-variable types
-(`Theory.hasQuantifierElimination_univ_iff`); this lets it be applied to sentences and to
+(`Theory.hasQuantifierElimination_iff_universe`); this lets it be applied to sentences and to
 formulas in `Fin n`, whatever universe it was stated in. Quantifier elimination also persists after
 naming constants (`Theory.HasQuantifierElimination.onTheory_lhomWithConstants`).
 -/
@@ -251,7 +251,7 @@ theorem isQFEquivalent_relabel_equiv_iff {α : Type*} {β : Type*} {φ : L.Formu
   rw [Formula.realize_relabel, Formula.realize_relabel]
   simp [Function.comp_def]
 
-private theorem hasQuantifierElimination_of_univ (h : HasQuantifierElimination.{w} T) :
+private theorem hasQuantifierElimination_of_universe (h : HasQuantifierElimination.{w} T) :
     HasQuantifierElimination.{w'} T := by
   refine (hasQuantifierElimination_iff_finite_isQFEquivalent T).2 fun {α} _ φ => ?_
   obtain ⟨k, ⟨e⟩⟩ := Finite.exists_equiv_fin α
@@ -259,9 +259,9 @@ private theorem hasQuantifierElimination_of_univ (h : HasQuantifierElimination.{
     (h.isQFEquivalent _)
 
 /-- Quantifier elimination does not depend on the universe of the free-variable types. -/
-theorem hasQuantifierElimination_univ_iff :
+theorem hasQuantifierElimination_iff_universe :
     HasQuantifierElimination.{w} T ↔ HasQuantifierElimination.{w'} T :=
-  ⟨hasQuantifierElimination_of_univ, hasQuantifierElimination_of_univ⟩
+  ⟨hasQuantifierElimination_of_universe, hasQuantifierElimination_of_universe⟩
 
 /-- Quantifier elimination persists after naming constants: if `T` eliminates quantifiers, so does
 its image in the language `L[[γ]]`. -/
@@ -270,7 +270,7 @@ theorem HasQuantifierElimination.onTheory_lhomWithConstants (h : HasQuantifierEl
     HasQuantifierElimination.{w} ((L.lhomWithConstants γ).onTheory T) := by
   refine (hasQuantifierElimination_iff _).2 fun {α} φ => ?_
   obtain ⟨ψ, hψ, hφψ⟩ := (HasQuantifierElimination.isQFEquivalent
-    (hasQuantifierElimination_univ_iff.1 h)
+    (hasQuantifierElimination_iff_universe.1 h)
     (BoundedFormula.constantsVarsEquiv φ)).exists_representative
   refine .of_isQF (BoundedFormula.isQF_constantsVarsEquiv_symm_iff.2 hψ) fun M v xs => ?_
   -- `M` is an `L[[γ]]`-structure; its reduct to `L` is a model of `T`, and the constants of `γ`
