@@ -105,9 +105,7 @@ omit [CharP K p] [F.IsComm] in
 theorem nsmulSeries_eq_zero_of_height_eq_top (hF : F.height p = ⊤) {m : ℕ} (hm : p ∣ m) :
     F.nsmulSeries m = 0 := by
   obtain ⟨j, rfl⟩ := hm
-  rw [nsmulSeries_mul, F.height_eq_top_iff.mp hF,
-    ← PowerSeries.coe_substAlgHom (.of_constantCoeff_zero (F.constantCoeff_nsmulSeries j)),
-    map_zero]
+  rw [nsmulSeries_mul, F.height_eq_top_iff.mp hF, PowerSeries.subst_zero]
 
 end Field
 
