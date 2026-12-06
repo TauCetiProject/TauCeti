@@ -32,7 +32,7 @@ All norms are Frobenius norms (`open scoped Matrix.Norms.Frobenius`).
 * J. W. Demmel, *Applied Numerical Linear Algebra*, SIAM, 1997, Theorem 3.5, p. 124, and the
   remark on backward stability, p. 198.
 * L. N. Trefethen and D. Bau, *Numerical Linear Algebra*, SIAM, 1997, Theorem 29.1, p. 223.
-* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 2nd ed., SIAM, 2002,
+* N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, 1st ed., SIAM, 1996,
   Lemma 18.3, p. 367.
 * Related prior formalizations in [lean-NASC](https://github.com/bjbraams/lean-NASC)
   (Apache 2.0), not ported: the one-sided step
