@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Algebra.IsOpenUnits
 public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
+import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Topology.Algebra.IsOpenUnits
 
@@ -34,12 +35,19 @@ is a countable union of images under open embeddings of chart domains. If it is 
 out of its codomain is therefore measurable exactly when its composite with it is, and it has
 a measurable section, given over the target of each of countably many charts by the inverse chart.
 
+A map into a pseudo-metrizable Borel space that is continuous at almost every point is almost
+everywhere measurable, with no measurability hypothesis: its continuity set is a measurable
+`G_δ` set of full measure, by Mathlib's `IsGδ.setOfPred_continuousAt`. This is what lets the
+mapping theorem of weak convergence push laws forward along maps that are only continuous at
+almost every point of the limit law.
+
 In a monoid with zero whose units form an open subspace with continuous inversion (`IsOpenUnits`),
 `Ring.inverse` is Borel measurable, being continuous on the open set of units and zero outside.
 
 ## Main results
 
 * `ContinuousOn.measurableSet_preimage_inter`
+* `TauCeti.aemeasurable_of_ae_continuousAt`
 * `Topology.IsInducing.comap_borel`
 * `Topology.IsInducing.measurable_comp_iff`
 * `Units.borelSpace₀`
@@ -65,6 +73,20 @@ theorem ContinuousOn.measurableSet_preimage_inter {X Y : Type*} [TopologicalSpac
   apply (MeasurableEmbedding.subtypeVal hs).measurableSet_image.mpr
   rw [← Set.preimage_comp, ← Set.domRestrict_eq]
   exact hc.domRestrict.measurable hA
+
+namespace TauCeti
+
+/-- A map into a pseudo-metrizable Borel space that is continuous at almost every point is almost
+everywhere measurable. -/
+theorem aemeasurable_of_ae_continuousAt {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [OpensMeasurableSpace X] [TopologicalSpace Y] [TopologicalSpace.PseudoMetrizableSpace Y]
+    [MeasurableSpace Y] [BorelSpace Y] {μ : Measure X} {f : X → Y}
+    (hf : ∀ᵐ x ∂μ, ContinuousAt f x) : AEMeasurable f μ := by
+  rw [← Measure.restrict_eq_self_of_ae_mem (s := {x | ContinuousAt f x}) hf]
+  exact (continuousOn_of_forall_continuousAt fun _ hx ↦ hx).aemeasurable
+    (IsGδ.setOfPred_continuousAt f).measurableSet
+
+end TauCeti
 
 /-- The Borel σ-algebra of the domain of an inducing map is the pullback of the Borel σ-algebra
 of its codomain. -/
