@@ -82,6 +82,8 @@ Borel measurable structure on the scalar field.
   for `i ≠ j` (`EuclideanSpace.abs_sub_eq_sqrt_two_mul_norm_single_sub_single`).
 * `EuclideanSpace.norm_single_one_sub_single_one`: the difference `e_j - e_i` of two distinct
   standard basis vectors has norm `√2`.
+* `EuclideanSpace.mem_orthogonal_singleton_toLp_one_iff`: a vector is orthogonal to the constant
+  vector `1` exactly when its coordinates sum to zero.
 * `EuclideanSpace.consEquivL`: splitting off the first coordinate identifies `𝕜ⁿ⁺¹` with
   `𝕜 × 𝕜ⁿ`.
 * `EuclideanSpace.inner_consEquivL_zero`: the inner product with a vector `(0, ν)` of
@@ -371,6 +373,12 @@ theorem abs_sub_eq_sqrt_two_mul_norm_single_sub_single [DecidableEq ι] (i j : �
 theorem norm_single_one_sub_single_one [RCLike 𝕜] [DecidableEq ι] {i j : ι} (hij : i ≠ j) :
     ‖single j (1 : 𝕜) - single i 1‖ = √2 :=
   orthonormal_single.norm_sub_eq_sqrt_two hij.symm
+
+/-- A Euclidean vector is orthogonal to the constant vector `1` exactly when its coordinates sum
+to zero. -/
+theorem mem_orthogonal_singleton_toLp_one_iff [RCLike 𝕜] {x : EuclideanSpace 𝕜 ι} :
+    x ∈ (𝕜 ∙ WithLp.toLp 2 (1 : ι → 𝕜))ᗮ ↔ ∑ i, x i = 0 := by
+  simp [Submodule.mem_orthogonal_singleton_iff_inner_right, inner_eq_star_dotProduct, dotProduct]
 
 section take
 
