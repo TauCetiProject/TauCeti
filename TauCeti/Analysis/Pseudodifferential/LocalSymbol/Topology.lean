@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.LocalSymbol.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.CoordinateDeriv.Locality
 
 /-!
 # The topology of the symbol classes on an open set of positions
@@ -179,7 +180,8 @@ theorem seminorm_restrict (h : U' ≤ U) (hK : (K : Set (CoordinateSpace n)) ⊆
     (α β : List (Fin n)) (a : LocalSymbol U V W m) :
     LocalSymbol.seminorm K hK α β (restrict h a) = LocalSymbol.seminorm K (hK.trans h) α β a :=
   seminorm_congr _ _ fun x hx ξ => by
-    rw [coefficient_restrict, mixedDeriv_indicator_prod_univ_of_mem U'.isOpen (hK hx)]
+    rw [coefficient_restrict, mixedDeriv_indicator_of_mem_nhds
+      (prod_mem_nhds (U'.isOpen.mem_nhds (hK hx)) Filter.univ_mem)]
 
 /-- The local symbol on `⊤` corresponding to a symbol on `ℝⁿ` has the same seminorms. -/
 @[simp]
