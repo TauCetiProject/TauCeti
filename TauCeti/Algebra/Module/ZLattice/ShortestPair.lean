@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.StrictConvexSpace
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
 import Mathlib.Algebra.Order.Round
 import Mathlib.Analysis.Convex.Gauge
@@ -71,7 +72,7 @@ translation independent of it, and the pair does not depend on how the cusp is n
 public section
 
 open Module Submodule Metric
-open scoped Pointwise
+open scoped Pointwise RealInnerProductSpace
 
 namespace ZLattice
 
@@ -155,6 +156,22 @@ theorem neg_right (h : IsShortestPair L v w) : IsShortestPair L v (-w) where
   right_mem := neg_mem h.right_mem
   right_notMem := by simpa using h.right_notMem
   norm_right_le x hx hxv := by simpa using h.norm_right_le x hx hxv
+
+/-- The absolute length of the projection of the second vector onto the line of the first
+is at most half the length of the first vector, in inner-product form. -/
+theorem abs_real_inner_le_half_norm_left_sq {F : Type*} [NormedAddCommGroup F]
+    [InnerProductSpace ℝ F] {M : Submodule ℤ F} {x y : F} (h : IsShortestPair M x y) :
+    |⟪y, x⟫| ≤ ‖x‖ ^ 2 / 2 := by
+  have hline : x ∈ ℝ ∙ x := mem_span_singleton_self x
+  have hadd := h.norm_right_le (y + x) (M.add_mem h.right_mem h.left_mem) fun hyx ↦
+    h.right_notMem (by simpa only [add_sub_cancel_right] using sub_mem hyx hline)
+  have hsub := h.norm_right_le (y - x) (M.sub_mem h.right_mem h.left_mem) fun hyx ↦
+    h.right_notMem (by simpa only [sub_add_cancel] using add_mem hyx hline)
+  have hadd₂ := pow_le_pow_left₀ (norm_nonneg y) hadd 2
+  have hsub₂ := pow_le_pow_left₀ (norm_nonneg y) hsub 2
+  rw [norm_add_sq_real] at hadd₂
+  rw [norm_sub_sq_real] at hsub₂
+  exact abs_le.mpr ⟨by linarith, by linarith⟩
 
 /-! ### Shortest pairs generate the lattice -/
 
