@@ -8,14 +8,13 @@ module
 public import TauCeti.Analysis.Normed.Algebra.MatrixExponential
 public import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import Mathlib.Analysis.Calculus.TangentCone.Real
-import Mathlib.LinearAlgebra.Matrix.RowCol
 
 /-!
-# Stationarity and detailed balance for matrix exponentials
+# Detailed balance for matrix exponentials
 
-For continuous-time Markov chains, stationarity and detailed balance for a generator are
-equivalent to the corresponding transition laws. Exponential intertwining proves preservation,
-and differentiating the exponential line at zero recovers the generator identities.
+For continuous-time Markov chains, detailed balance for a generator is equivalent to
+detailed balance for its transition operators. Exponential intertwining proves preservation,
+and differentiating the exponential line at zero recovers the generator identity.
 
 The [symmetry of the semigroup][symmetry] in Axiom Math's CycleCutoff is the uniform-weight
 case of the detailed-balance identity.
@@ -29,57 +28,6 @@ open Filter NormedSpace
 open scoped Matrix Matrix.Norms.Operator Topology
 
 namespace Matrix
-
-section Stationarity
-
-variable {n 𝕜 R : Type*} [Fintype n] [DecidableEq n]
-
-section
-
-variable [NontriviallyNormedField 𝕜] [CharZero 𝕜] [NormedRing R] [NormedAlgebra 𝕜 R]
-  [CompleteSpace R]
-
-/-- Stationarity for the generator is equivalent to being fixed by the transition
-operators along any germ with unique derivative at zero when the exponential series has
-positive radius. -/
-theorem vecMul_eq_zero_iff_eventuallyEq_vecMul_exp_smul
-    {Q : Matrix n n R} {π : n → R} {s : Set 𝕜}
-    (hr : 0 < (expSeries 𝕜 (Matrix n n R)).radius) (hs : UniqueDiffWithinAt 𝕜 s 0) :
-    π ᵥ* Q = 0 ↔ (fun t : 𝕜 ↦ π ᵥ* exp (t • Q)) =ᶠ[𝓝[s] 0] fun _ ↦ π := by
-  -- Replicate over the same index to use `hr` for both matrices.
-  -- Row replication is injective when the index is nonempty.
-  obtain _ | _ := isEmpty_or_nonempty n
-  · exact ⟨fun _ ↦ Eventually.of_forall fun _ ↦ Subsingleton.elim _ _,
-      fun _ ↦ Subsingleton.elim _ _⟩
-  have he := mul_eq_mul_iff_eventuallyEq_exp_smul_mul
-    (A := (0 : Matrix n n R)) (B := Q) (X := replicateRow n π) hr hr hs
-  rw [Matrix.zero_mul, ← replicateRow_vecMul] at he
-  constructor
-  · intro h
-    have hzero : (0 : Matrix n n R) = replicateRow n (π ᵥ* Q) := by
-      rw [h, replicateRow_zero]
-    filter_upwards [he.mp hzero] with t ht
-    rw [smul_zero, exp_zero, Matrix.one_mul, ← replicateRow_vecMul, replicateRow_inj] at ht
-    exact ht.symm
-  · intro h
-    have hzero := he.mpr (by
-      filter_upwards [h] with t ht
-      rw [smul_zero, exp_zero, Matrix.one_mul, ← replicateRow_vecMul, ht])
-    exact (replicateRow_eq_zero _).mp hzero.symm
-
-end
-
-/-- A real row vector is stationary for the generator exactly when it is fixed by all
-nonnegative-time transition operators. -/
-theorem vecMul_eq_zero_iff_forall_vecMul_exp_smul (Q : Matrix n n ℝ) (π : n → ℝ) :
-    π ᵥ* Q = 0 ↔ ∀ t : ℝ, 0 ≤ t → π ᵥ* exp (t • Q) = π := by
-  refine ⟨fun h t _ ↦ vecMul_exp_smul_eq_self_of_vecMul_eq_zero h t, fun h ↦ ?_⟩
-  have hr : 0 < (expSeries ℝ (Matrix n n ℝ)).radius := expSeries_radius_pos ℝ _
-  exact (vecMul_eq_zero_iff_eventuallyEq_vecMul_exp_smul (Q := Q) (π := π)
-    hr (uniqueDiffWithinAt_Ioi (0 : ℝ))).mpr
-    (eventually_mem_nhdsWithin.mono fun t (ht : 0 < t) ↦ h t ht.le)
-
-end Stationarity
 
 section DetailedBalance
 
