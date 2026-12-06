@@ -63,6 +63,13 @@ theorem readingIndex_def (μ : YoungDiagram) (c : ℕ × ℕ) :
     readingIndex μ c = (∑ i ∈ Finset.range c.1, μ.rowLen i) + c.2 := by
   rw [readingIndex]
 
+/-- The reading index of `(r, j)` is the sum of the lengths of the first `r` rows of `μ`, read off
+the list of row lengths, plus `j`. -/
+theorem readingIndex_eq_sum_take_rowLens_add (μ : YoungDiagram) (r j : ℕ) :
+    readingIndex μ (r, j) = (μ.rowLens.take r).sum + j := by
+  rw [readingIndex_def, sum_range_rowLen_eq_card_filter_fst,
+    sum_take_rowLens_eq_card_filter_fst]
+
 /-- In row `0` the reading index is the column index; for a cell of the first row of `μ` this says
 that it is numbered by its column index. -/
 @[simp]

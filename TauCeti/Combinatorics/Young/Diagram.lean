@@ -21,7 +21,8 @@ Mathlib's `YoungDiagram.rowLens` records the lengths of the rows of a Young diag
 counts the cells of a diagram row by row: the first `k` row lengths sum to the number of cells
 lying in the first `k` rows, whether those lengths are summed as
 `∑ i ∈ Finset.range k, μ.rowLen i` or as `(μ.rowLens.take k).sum`, and each further row adds
-its length to the partial sum (`YoungDiagram.sum_take_succ_rowLens`).  Read as a multiset, the row
+its length to the partial sum (`YoungDiagram.sum_take_succ_rowLens`); the list of row lengths
+splits at each row (`YoungDiagram.rowLens_eq_take_append_cons`).  Read as a multiset, the row
 lengths are the lengths of the rows `i < μ.colLen 0` (`YoungDiagram.coe_rowLens`), so sums and
 counts over them are sums and counts over rows (`YoungDiagram.sum_map_coe_rowLens`,
 `YoungDiagram.card_filter_coe_rowLens`).  Since
@@ -221,6 +222,16 @@ theorem sum_take_succ_rowLens (μ : YoungDiagram) (r : ℕ) :
   rw [sum_take_rowLens_eq_card_filter_fst, sum_take_rowLens_eq_card_filter_fst,
     ← sum_range_rowLen_eq_card_filter_fst, ← sum_range_rowLen_eq_card_filter_fst,
     Finset.sum_range_succ]
+
+/-- The row lengths split at a row `r` of `μ` into the lengths of the rows above it, the length of
+row `r`, and the lengths of the rows below it. -/
+theorem rowLens_eq_take_append_cons {μ : YoungDiagram} {r : ℕ} (hr : (r, 0) ∈ μ) :
+    μ.rowLens = μ.rowLens.take r ++ μ.rowLen r :: μ.rowLens.drop (r + 1) := by
+  have hrlen : r < μ.rowLens.length := by
+    rw [length_rowLens]
+    exact mem_iff_lt_colLen.mp hr
+  conv_lhs => rw [← List.take_append_drop r μ.rowLens, List.drop_eq_getElem_cons hrlen]
+  rw [get_rowLens]
 
 /-- The cells of a Young diagram lying in a fixed column and in one of the first `k` rows are the
 top `min k (colLen j)` cells of that column. -/
