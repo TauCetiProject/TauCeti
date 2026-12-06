@@ -16,9 +16,11 @@ invariance of the range of a group homomorphism under precomposition with a surj
 commutativity of the range as pairwise commutation of values, the compatibility of ranges and
 kernels with a commutative square, the range and kernel of the pointwise inverse of a homomorphism
 into a commutative group, the kernel of a pointwise product of homomorphisms, the kernel of a
-homomorphism into a product, and the homomorphism between the ranges of two homomorphisms out of the
-same group when the first kernel lies in the second, an isomorphism when the kernels are equal (from
-the codomain of the first when it is surjective).
+homomorphism into a product, componentwise kernel subgroups `MonoidHom.kerOn` (with their lattice
+laws and invariance under compatible endomorphisms `MonoidHom.map_mem_kerOn_compl`), and the
+homomorphism between the ranges of two homomorphisms out of the same group when the first kernel
+lies in the second, an isomorphism when the kernels are equal (from the codomain of the first when
+it is surjective).
 
 ## Main results
 
@@ -44,6 +46,8 @@ the codomain of the first when it is surjective).
 * `MonoidHom.kerOn`, `MonoidHom.mem_kerOn`, `MonoidHom.kerOn_anti`, `MonoidHom.kerOn_empty`,
   `MonoidHom.kerOn_union`, `MonoidHom.kerOn_iUnion`: componentwise kernel subgroup
   `⨅ i ∈ S, (p i).ker` and its lattice laws.
+* `MonoidHom.map_mem_kerOn_compl`: an endomorphism `τ` compatible with `p` along `π` preserves
+  `kerOn p Sᶜ` for any `π`-backward-invariant set `S`.
 * `MonoidHom.rangeHom`: for `f : C →* N` and `g : C →* N'` with `f.ker ≤ g.ker`, the
   homomorphism `f.range →* g.range` sending `f c` to `g c`.
 * `MonoidHom.rangeEquivRange`: for `f.ker = g.ker`, the isomorphism `f.range ≃* g.range` sending
@@ -167,6 +171,16 @@ def kerOn {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
     (p : ∀ i : ι, G →* H i) (S : Set ι) : Subgroup G :=
   ⨅ i ∈ S, (p i).ker
 
+/-- `kerOn p S` is the infimum of `(p i).ker` over `i ∈ S`. -/
+theorem kerOn_eq_iInf {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (S : Set ι) : kerOn p S = ⨅ i ∈ S, (p i).ker :=
+  (rfl)
+
+/-- Every `kerOn p S` is a normal subgroup of `G`. -/
+instance kerOn_normal {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
+    (p : ∀ i : ι, G →* H i) (S : Set ι) : (kerOn p S).Normal :=
+  Subgroup.normal_iInf_normal fun _ ↦ Subgroup.normal_iInf_normal fun _ ↦ inferInstance
+
 /-- An element lies in `kerOn p S` iff its `i`-th component is `1` for all `i ∈ S`. -/
 @[simp]
 theorem mem_kerOn {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
@@ -201,29 +215,6 @@ theorem map_mem_kerOn_compl {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass 
     (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S : Set ι} (hS : π ⁻¹' S ⊆ S) {t : G}
     (ht : t ∈ kerOn p Sᶜ) : τ t ∈ kerOn p Sᶜ :=
   mem_kerOn.mpr fun i hi ↦ hp i (mem_kerOn.mp ht (π i) (fun h ↦ hi (hS h)))
-
-/-- Product of two disjoint localized splittings: if `t₁ ∈ kerOn p S₁ᶜ` splits `s` on `S₁` and
-`t₂ ∈ kerOn p S₂ᶜ` splits `s` on `S₂` for disjoint `π`-backward-invariant sets `S₁`, `S₂`, then
-`t₁ * t₂` splits `s` on `S₁ ∪ S₂`. -/
-theorem mul_inv_mul_map_mem_kerOn_union {ι : Type*} {H : ι → Type*} [∀ i, MulOneClass (H i)]
-    {p : ∀ i : ι, G →* H i} {τ : G →* G} {π : ι → ι}
-    (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S₁ S₂ : Set ι} (hdisj : Disjoint S₁ S₂)
-    (hS₁ : π ⁻¹' S₁ ⊆ S₁) (hS₂ : π ⁻¹' S₂ ⊆ S₂) {s t₁ t₂ : G}
-    (ht₁_off : t₁ ∈ kerOn p S₁ᶜ) (ht₂_off : t₂ ∈ kerOn p S₂ᶜ)
-    (ht₁_on : t₁⁻¹ * s * τ t₁ ∈ kerOn p S₁) (ht₂_on : t₂⁻¹ * s * τ t₂ ∈ kerOn p S₂) :
-    (t₁ * t₂)⁻¹ * s * τ (t₁ * t₂) ∈ kerOn p (S₁ ∪ S₂) := by
-  have hτt₁ : τ t₁ ∈ kerOn p S₁ᶜ := map_mem_kerOn_compl hp hS₁ ht₁_off
-  have hτt₂ : τ t₂ ∈ kerOn p S₂ᶜ := map_mem_kerOn_compl hp hS₂ ht₂_off
-  have ht₁_inv : t₁⁻¹ ∈ kerOn p S₁ᶜ := inv_mem ht₁_off
-  have ht₂_inv : t₂⁻¹ ∈ kerOn p S₂ᶜ := inv_mem ht₂_off
-  refine mem_kerOn.mpr ?_
-  rintro i (hi | hi)
-  · have hi₂ : i ∉ S₂ := Set.disjoint_left.mp hdisj hi
-    simpa only [mul_inv_rev, map_mul, mem_kerOn.mp ht₂_inv i hi₂,
-      mem_kerOn.mp hτt₂ i hi₂, one_mul, mul_one] using mem_kerOn.mp ht₁_on i hi
-  · have hi₁ : i ∉ S₁ := Set.disjoint_right.mp hdisj hi
-    simpa only [mul_inv_rev, map_mul, mem_kerOn.mp ht₁_inv i hi₁,
-      mem_kerOn.mp hτt₁ i hi₁, one_mul, mul_one] using mem_kerOn.mp ht₂_on i hi
 
 section rangeEquivRange
 

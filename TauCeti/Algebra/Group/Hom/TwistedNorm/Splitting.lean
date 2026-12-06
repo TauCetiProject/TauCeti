@@ -34,6 +34,8 @@ complementary `π`-invariant sets `S`, `Sᶜ` to yield a global coboundary `τ t
 * `MonoidHom.TwistedCocycleSplitsOn`, `MonoidHom.twistedCocycleSplitsOn_iff`,
   `MonoidHom.twistedCocycleSplitsOn_empty`, `MonoidHom.twistedCocycleSplitsOn_univ_iff`:
   localized splitting predicate and its empty/universal characterizations.
+* `MonoidHom.mul_inv_mul_map_mem_kerOn_union`: products of disjoint localized splittings split on
+  the union.
 * `MonoidHom.TwistedCocycleSplitsOn.union`, `MonoidHom.TwistedCocycleSplitsOn.biUnion`,
   `MonoidHom.TwistedCocycleSplitsOn.exists_mem_inf_eq_inv_mul`: binary, finite-union, and
   complementary gluing of localized cocycle splittings.
@@ -87,6 +89,29 @@ theorem twistedCocycleSplitsOn_univ_iff {G ι : Type*} [Group G] {H : ι → Typ
     calc τ t = s⁻¹ * (t * (t⁻¹ * s * τ t)) := by simp [mul_assoc]
       _ = s⁻¹ * t := by rw [h', mul_one]
   · exact fun h i ↦ by rw [h, mul_assoc, mul_inv_cancel_left, inv_mul_cancel, map_one]
+
+/-- Product of two disjoint localized splittings: if `t₁ ∈ kerOn p S₁ᶜ` splits `s` on `S₁` and
+`t₂ ∈ kerOn p S₂ᶜ` splits `s` on `S₂` for disjoint `π`-backward-invariant sets `S₁`, `S₂`, then
+`t₁ * t₂` splits `s` on `S₁ ∪ S₂`. -/
+theorem mul_inv_mul_map_mem_kerOn_union {G ι : Type*} [Group G] {H : ι → Type*}
+    [∀ i, MulOneClass (H i)] {p : ∀ i : ι, G →* H i} {τ : G →* G} {π : ι → ι}
+    (hp : ∀ i, (p (π i)).ker ≤ (p i).ker.comap τ) {S₁ S₂ : Set ι} (hdisj : Disjoint S₁ S₂)
+    (hS₁ : π ⁻¹' S₁ ⊆ S₁) (hS₂ : π ⁻¹' S₂ ⊆ S₂) {s t₁ t₂ : G}
+    (ht₁_off : t₁ ∈ kerOn p S₁ᶜ) (ht₂_off : t₂ ∈ kerOn p S₂ᶜ)
+    (ht₁_on : t₁⁻¹ * s * τ t₁ ∈ kerOn p S₁) (ht₂_on : t₂⁻¹ * s * τ t₂ ∈ kerOn p S₂) :
+    (t₁ * t₂)⁻¹ * s * τ (t₁ * t₂) ∈ kerOn p (S₁ ∪ S₂) := by
+  have hτt₁ : τ t₁ ∈ kerOn p S₁ᶜ := map_mem_kerOn_compl hp hS₁ ht₁_off
+  have hτt₂ : τ t₂ ∈ kerOn p S₂ᶜ := map_mem_kerOn_compl hp hS₂ ht₂_off
+  have ht₁_inv : t₁⁻¹ ∈ kerOn p S₁ᶜ := inv_mem ht₁_off
+  have ht₂_inv : t₂⁻¹ ∈ kerOn p S₂ᶜ := inv_mem ht₂_off
+  refine mem_kerOn.mpr ?_
+  rintro i (hi | hi)
+  · have hi₂ : i ∉ S₂ := Set.disjoint_left.mp hdisj hi
+    simpa only [mul_inv_rev, map_mul, mem_kerOn.mp ht₂_inv i hi₂,
+      mem_kerOn.mp hτt₂ i hi₂, one_mul, mul_one] using mem_kerOn.mp ht₁_on i hi
+  · have hi₁ : i ∉ S₁ := Set.disjoint_right.mp hdisj hi
+    simpa only [mul_inv_rev, map_mul, mem_kerOn.mp ht₁_inv i hi₁,
+      mem_kerOn.mp hτt₁ i hi₁, one_mul, mul_one] using mem_kerOn.mp ht₂_on i hi
 
 /-- Gluing localized splittings across two disjoint `π`-backward-invariant component sets. -/
 theorem TwistedCocycleSplitsOn.union {G ι : Type*} [Group G] {H : ι → Type*}
