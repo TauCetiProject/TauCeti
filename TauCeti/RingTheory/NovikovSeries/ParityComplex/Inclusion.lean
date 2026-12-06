@@ -104,8 +104,9 @@ theorem shiftToKer_inclusion (g : H) (d : ℤ) (a : NovikovSeries R H N) :
   ext k
   rw [coeff_shiftToKer, coeff_inclusion, coeff_inclusion, coeff_shiftToKer]
 
-/-- **The inclusion commutes with the parity matrix.** The parity matrix of `D` viewed over the
-completion for `N'` is the parity matrix of `D` viewed over the completion for `N'` on `ker ψ`. -/
+/-- **The inclusion commutes with the parity matrix.** The parity matrix of `D` mapped into the
+completion for `N'` is the parity matrix of `D` with the inclusion
+`Nov(R, K, N|K) →+* Nov(R, K, N'|K)` applied to every entry. -/
 @[simp]
 theorem parityMatrix_map_inclusion {ι : Type*} (g : H) (deg : ι → ℤ)
     (D : Matrix ι ι (NovikovSeries R H N)) :

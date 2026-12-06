@@ -51,6 +51,9 @@ classes modulo signed deck monomials.
 * `TauCeti.NovikovSeries.inclusion_mem_gradeBy_iff`: it preserves every grading by the exponents.
 * `TauCeti.NovikovSeries.inclusion_bijective`: it is bijective when the two period maps have the
   same exponents of positive period.
+* `TauCeti.NovikovSeries.mapRingHom_inclusion`, `TauCeti.NovikovSeries.inclusion_eq_mapRingHom`:
+  it commutes with changing the coefficients, and it is the pushforward along the identity when
+  `N'` is a positive multiple of `N`.
 * `TauCeti.NovikovSeries.inclusion_addMonoidAlgebraRingEquiv`: from the zero period map it is the
   inclusion of the group ring.
 * `TauCeti.NovikovSeries.nonZeroDivisors_le_comap_inclusion`,
@@ -170,6 +173,22 @@ a positive multiple of `N`, the inclusion is bijective. -/
 theorem inclusion_bijective (hN' : ∀ h, 0 < N' h → 0 < N h) :
     Bijective (inclusion hN : NovikovSeries R H N → _) :=
   ⟨inclusion_injective hN, fun b => ⟨inclusion hN' b, coeff_injective rfl⟩⟩
+
+/-- The inclusion commutes with changing the coefficients along a ring homomorphism. -/
+theorem mapRingHom_inclusion {S : Type*} [Semiring S] (ρ : R →+* S) (a : NovikovSeries R H N) :
+    mapRingHom ρ (AddMonoidHom.id H) exists_period_rescale_id (inclusion hN a) =
+      inclusion hN (mapRingHom ρ (AddMonoidHom.id H) exists_period_rescale_id a) := by
+  ext h
+  rw [mapRingHom_apply, coeff_map_id_right, coeff_inclusion, coeff_inclusion, mapRingHom_apply,
+    coeff_map_id_right]
+
+/-- When `N'` rescales the periods of `N` by a positive constant, the inclusion is the pushforward
+along the identity maps of coefficients and exponents. -/
+theorem inclusion_eq_mapRingHom (hφ : ∃ c > 0, ∀ h, N' (AddMonoidHom.id H h) = c * N h) :
+    inclusion hN = mapRingHom (RingHom.id R) (AddMonoidHom.id H) hφ := by
+  ext a h
+  rw [coeff_inclusion, mapRingHom_apply]
+  exact (coeff_map_of_injective (RingHom.id R : R →+ R) _ hφ injective_id a h).symm
 
 end Inclusion
 
