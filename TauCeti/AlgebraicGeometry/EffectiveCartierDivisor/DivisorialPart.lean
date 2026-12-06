@@ -7,8 +7,8 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Factorial
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Colon
+public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
-import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 import TauCeti.RingTheory.DiscreteValuationRing.Length
@@ -84,7 +84,7 @@ universe u
 
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
-open TauCeti.AlgebraicGeometry (CodimensionOnePoint)
+open TauCeti.AlgebraicGeometry (CodimensionOnePoint IsNormalScheme)
 
 variable {X : Scheme.{u}}
 
@@ -165,6 +165,27 @@ theorem finite_setOf_codimensionOnePoint_mem_support {I : X.IdealSheafData} (hI 
       (mt stalkIdeal_eq_bot_iff.mp hI)
   have : Nonempty I.support.compl := ⟨⟨genericPoint X, hgen⟩⟩
   exact (CodimensionOnePoint.finite_setOfPred_notMem I.support.compl).subset fun η hη h ↦ h hη
+
+/-- **At a codimension-one point, the divisorial part has the same stalk as the ideal.** -/
+@[simp]
+theorem stalkIdeal_divisorialPart_of_coheight_eq_one [IsNormalScheme X]
+    {I : X.IdealSheafData} (hI : I ≠ ⊥) {x : X} (hx : coheight x = 1) :
+    I.divisorialPart.stalkIdeal x = I.stalkIdeal x := by
+  classical
+  let ξ : CodimensionOnePoint X := ⟨x, hx⟩
+  have := IsNormalScheme.isDiscreteValuationRing_stalk x hx
+  have hfin := finite_setOf_codimensionOnePoint_mem_support hI
+  set s := insert ξ hfin.toFinset
+  rw [I.divisorialPart_eq_prod (s := s) fun η hη ↦
+      Finset.mem_insert_of_mem (hfin.mem_toFinset.mpr hη),
+    stalkIdeal_prod, Finset.prod_eq_single_of_mem ξ (Finset.mem_insert_self _ _), stalkIdeal_pow,
+    stalkIdeal_vanishingIdeal_closure_singleton_self]
+  · exact (Ideal.eq_maximalIdeal_pow_length_quotient _ (mt stalkIdeal_eq_bot_iff.mp hI)).symm
+  -- The prime divisors of the other codimension-one points do not pass through `x`.
+  intro η _ hne
+  rw [stalkIdeal_pow, stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes
+    fun h ↦ hne (CodimensionOnePoint.eq_of_specializes (x := ξ) h), Ideal.top_pow,
+    Ideal.one_eq_top]
 
 /-- The order of a germ at a codimension-one generization is the length of the quotient by its
 image. -/
@@ -262,11 +283,13 @@ theorem divisorialPart_le {I E : X.IdealSheafData} (hI : I ≠ ⊥) (hE : E.IsEf
 
 /-- An effective Cartier ideal contains the divisorial part of a nonzero ideal if and only if it
 contains the ideal. -/
+@[simp]
 theorem divisorialPart_le_iff {I E : X.IdealSheafData} (hI : I ≠ ⊥) (hE : E.IsEffectiveCartier) :
     I.divisorialPart ≤ E ↔ I ≤ E :=
   ⟨fun h ↦ I.le_divisorialPart.trans h, divisorialPart_le hI hE⟩
 
 /-- A nonzero effective Cartier divisor is its own divisorial part. -/
+@[simp]
 theorem IsEffectiveCartier.divisorialPart_eq {I : X.IdealSheafData} (hI : I.IsEffectiveCartier) :
     I.divisorialPart = I := by
   have hI0 : I ≠ ⊥ := by
@@ -275,25 +298,6 @@ theorem IsEffectiveCartier.divisorialPart_eq {I : X.IdealSheafData} (hI : I.IsEf
     rw [stalkIdeal_bot, eq_comm, Ideal.span_singleton_eq_bot] at h
     exact ha.isLeftRegular.ne_zero h
   exact le_antisymm (divisorialPart_le hI0 hI le_rfl) I.le_divisorialPart
-
-/-- **At a codimension-one point, the divisorial part has the same stalk as the ideal.** -/
-theorem stalkIdeal_divisorialPart_of_coheight_eq_one {I : X.IdealSheafData} (hI : I ≠ ⊥)
-    {x : X} (hx : coheight x = 1) : I.divisorialPart.stalkIdeal x = I.stalkIdeal x := by
-  classical
-  let ξ : CodimensionOnePoint X := ⟨x, hx⟩
-  have := ξ.isDiscreteValuationRing_stalk_of_uniqueFactorizationMonoid
-  have hfin := finite_setOf_codimensionOnePoint_mem_support hI
-  set s := insert ξ hfin.toFinset
-  rw [I.divisorialPart_eq_prod (s := s) fun η hη ↦
-      Finset.mem_insert_of_mem (hfin.mem_toFinset.mpr hη),
-    stalkIdeal_prod, Finset.prod_eq_single_of_mem ξ (Finset.mem_insert_self _ _), stalkIdeal_pow,
-    stalkIdeal_vanishingIdeal_closure_singleton_self]
-  · exact (Ideal.eq_maximalIdeal_pow_length_quotient _ (mt stalkIdeal_eq_bot_iff.mp hI)).symm
-  -- The prime divisors of the other codimension-one points do not pass through `x`.
-  intro η _ hne
-  rw [stalkIdeal_pow, stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes
-    fun h ↦ hne (CodimensionOnePoint.eq_of_specializes (x := ξ) h), Ideal.top_pow,
-    Ideal.one_eq_top]
 
 /-- **The residual ideal is cosupported in codimension at least two.** The ideal `I : D` of a
 nonzero ideal sheaf `I` by its divisorial part `D` is the unit ideal at every point of codimension
@@ -312,7 +316,8 @@ theorem two_le_coheight_of_mem_support_colon_divisorialPart {I : X.IdealSheafDat
       rw [stalkIdeal_eq_top_of_coheight_eq_zero hI h0, eq_comm, ← top_le_iff,
         ← stalkIdeal_eq_top_of_coheight_eq_zero hI h0]
       exact stalkIdeal_mono I.le_divisorialPart x
-    · exact (stalkIdeal_divisorialPart_of_coheight_eq_one hI (by simpa using hn.symm)).symm
+    · have := IsNormalScheme.of_uniqueFactorizationMonoid_stalk (X := X)
+      exact (stalkIdeal_divisorialPart_of_coheight_eq_one hI (by simpa using hn.symm)).symm
   have hmul := congrArg (stalkIdeal · x) (eq_colon_mul I I.divisorialPart
     (isEffectiveCartier_divisorialPart I).locallyPrincipal I.le_divisorialPart)
   simp only [stalkIdeal_mul, hID, hDd] at hmul
