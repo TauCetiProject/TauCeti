@@ -39,10 +39,6 @@ pairing is bijective on it in all complementary degrees:
 
 ## Main results
 
-* `TauCeti.poincarePairing_map_map`: an orientation-preserving diffeomorphism intertwines the
-  Poincaré pairings.
-* `TauCeti.bijective_poincarePairing_iff_of_diffeomorph`: duality holds on `M` exactly when it
-  holds on an orientation-preservingly diffeomorphic manifold.
 * `TauCeti.bijective_poincarePairing`: **Poincaré duality**, `H^k_dR(M) ≃ (H^l_c(M))^*`.
 
 ## References
@@ -66,49 +62,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   [TopologicalSpace H] {I : ModelWithCorners ℝ E H} {M : Type*} [TopologicalSpace M]
   [ChartedSpace H M] [IsManifold I ∞ M] [BoundarylessManifold I M]
   [T2Space M] [SigmaCompactSpace M] {k l : ℕ}
-  {H' N : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ E H'} [TopologicalSpace N]
-  [ChartedSpace H' N] [IsManifold J ∞ N] [BoundarylessManifold J N] [T2Space N]
-  [SigmaCompactSpace N]
-
-/-- **Naturality of the Poincaré pairing.** An orientation-preserving diffeomorphism `Φ : M ≃ N`
-intertwines the Poincaré pairings: `⟨Φ^* x, Φ^* y⟩_M = ⟨x, y⟩_N`. -/
-theorem poincarePairing_map_map (o : Manifold.Orientation I M (Fin (k + l)))
-    (o' : Manifold.Orientation J N (Fin (k + l))) (Φ : M ≃ₘ⟮I, J⟯ N)
-    (hΦ : ∀ x, o.IsOrientationPreservingAt o' Φ x) (x : deRhamCohomology J N k)
-    (y : compactlySupportedDeRhamCohomology J N l) :
-    poincarePairing I M o (deRhamCohomology.map Φ Φ.contMDiff k x)
-        (compactlySupportedDeRhamCohomology.map Φ Φ.contMDiff
-          (by simpa only [Diffeomorph.coe_toHomeomorph] using Φ.toHomeomorph.isProperMap) l y) =
-      poincarePairing J N o' x y := by
-  obtain ⟨φ, rfl⟩ := deRhamCohomology.mk_surjective J k x
-  obtain ⟨ψ, rfl⟩ := compactlySupportedDeRhamCohomology.mk_surjective J l y
-  rw [deRhamCohomology.map_mk, compactlySupportedDeRhamCohomology.map_mk, poincarePairing_mk,
-    poincarePairing_mk, closedForms.coe_mpullback,
-    compactlySupportedClosedForms.coe_mpullback, ← SmoothForm.coe_wedge,
-    ← SmoothForm.mpullback_wedge, SmoothForm.coe_mpullback, SmoothForm.coe_wedge]
-  simpa only [Diffeomorph.coe_toHomeomorph] using
-    Φ.toHomeomorph.isOpenEmbedding.integralTopForm_mpullback_of_isOrientationPreservingAt
-      hΦ (fun y _ ↦ ⟨Φ.symm y, Φ.apply_symm_apply y⟩)
-
-/-- **Poincaré duality is invariant under orientation-preserving diffeomorphisms.** If
-`Φ : M ≃ N` preserves the orientations `o` of `M` and `o'` of `N`, the Poincaré pairing of `M` is
-bijective exactly when that of `N` is. -/
-theorem bijective_poincarePairing_iff_of_diffeomorph
-    (o : Manifold.Orientation I M (Fin (k + l))) (o' : Manifold.Orientation J N (Fin (k + l)))
-    (Φ : M ≃ₘ⟮I, J⟯ N) (hΦ : ∀ x, o.IsOrientationPreservingAt o' Φ x) :
-    Bijective (poincarePairing I M o) ↔ Bijective (poincarePairing J N o') := by
-  set eA := deRhamCohomology.equivOfDiffeomorph Φ k with heA
-  set eC := compactlySupportedDeRhamCohomology.equivOfDiffeomorph Φ l with heC
-  have key : ⇑(poincarePairing I M o) =
-      ⇑eC.symm.dualMap ∘ ⇑(poincarePairing J N o') ∘ ⇑eA.symm := by
-    funext x
-    refine LinearMap.ext fun y ↦ ?_
-    rw [comp_apply, comp_apply, LinearEquiv.dualMap_apply, ← eA.apply_symm_apply x,
-      ← eC.apply_symm_apply y, LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply, heA,
-      heC, deRhamCohomology.equivOfDiffeomorph_apply,
-      compactlySupportedDeRhamCohomology.equivOfDiffeomorph_apply]
-    exact poincarePairing_map_map o o' Φ hΦ _ _
-  rw [key, EquivLike.comp_bijective, EquivLike.bijective_comp]
 
 omit [SigmaCompactSpace M] in
 /-- **Poincaré duality on a convex chart domain.** On an oriented boundaryless manifold, the
