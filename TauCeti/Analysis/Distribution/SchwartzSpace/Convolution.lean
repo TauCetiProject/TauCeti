@@ -335,6 +335,7 @@ open LineDeriv in
 /-- A directional derivative of a convolution of Schwartz functions falls on the first factor:
 `∂_v (f ⋆[B] g) = (∂_v f) ⋆[B] g`. Both sides have inverse Fourier transform
 `-2πi ⟪ξ, v⟫ B (𝓕⁻ f ξ) (𝓕⁻ g ξ)`. -/
+@[simp]
 theorem lineDerivOp_convolution (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁)) (g : 𝓢(E, F₂))
     (v : E) : ∂_{v} (convolution B f g) = convolution B (∂_{v} f) g := by
   by_cases hF₃ : CompleteSpace F₃
@@ -348,6 +349,7 @@ theorem lineDerivOp_convolution (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : �
 open LineDeriv in
 /-- Iterated directional derivatives of a convolution of Schwartz functions fall on the first
 factor: `∂^{v} (f ⋆[B] g) = (∂^{v} f) ⋆[B] g`. -/
+@[simp]
 theorem iteratedLineDerivOp_convolution (B : F₁ →L[ℂ] F₂ →L[ℂ] F₃) (f : 𝓢(E, F₁))
     (g : 𝓢(E, F₂)) {n : ℕ} (v : Fin n → E) :
     ∂^{v} (convolution B f g) = convolution B (∂^{v} f) g := by
