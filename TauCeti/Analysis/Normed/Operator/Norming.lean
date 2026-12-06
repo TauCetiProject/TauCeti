@@ -170,13 +170,13 @@ end Countable
 
 section Ball
 
-variable {𝕜 E F : Type*} [DenselyNormedField 𝕜]
+variable {𝕜 𝕜₂ E F : Type*} [DenselyNormedField 𝕜] [NontriviallyNormedField 𝕜₂]
   [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
-  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜₂ F] {σ₁₂ : 𝕜 →+* 𝕜₂} [RingHomIsometric σ₁₂]
 
 /-- Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖` over the closed ball
 `‖h‖ ≤ ρ` of radius `ρ > 0`: every `a < ‖f‖` has some `h` with `‖h‖ ≤ ρ` and `a ρ < ‖f h‖`. -/
-theorem ContinuousLinearMap.exists_norm_le_mul_lt_norm_apply (f : E →L[𝕜] F) {ρ a : ℝ}
+theorem ContinuousLinearMap.exists_norm_le_mul_lt_norm_apply (f : E →SL[σ₁₂] F) {ρ a : ℝ}
     (hρ : 0 < ρ) (ha : a < ‖f‖) : ∃ h : E, ‖h‖ ≤ ρ ∧ a * ρ < ‖f h‖ := by
   rcases lt_or_ge a 0 with ha0 | ha0
   · exact ⟨0, by simpa using hρ.le, by simpa using mul_neg_of_neg_of_pos ha0 hρ⟩
@@ -191,7 +191,8 @@ theorem ContinuousLinearMap.exists_norm_le_mul_lt_norm_apply (f : E →L[𝕜] F
     ((div_lt_div_iff₀ hfy hy0).2 (by nlinarith) : a * ρ / ‖f y‖ < ρ / ‖y‖)
   rw [div_lt_iff₀ hfy] at hc1
   rw [lt_div_iff₀ hy0] at hc2
-  exact ⟨c • y, by rw [norm_smul]; exact hc2.le, by rwa [map_smul, norm_smul]⟩
+  exact ⟨c • y, by rw [norm_smul]; exact hc2.le, by
+    rwa [map_smulₛₗ, norm_smul, RingHomIsometric.norm_map]⟩
 
 end Ball
 
