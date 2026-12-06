@@ -27,8 +27,6 @@ concentration inequalities.
 
 * `TauCeti.entropy_exp_le_sum_lintegral`: the modified logarithmic Sobolev inequality, with the
   right side a sum of lower integrals of nonnegative functions.
-* `TauCeti.integrable_exp_mul_of_integrable_mul_exp`: under a finite measure, integrability of
-  `X exp (t X)` implies that of `exp (t X)`.
 
 ## References
 
@@ -44,26 +42,6 @@ open scoped ENNReal
 
 namespace TauCeti
 
-/-- Under a finite measure, integrability of `X exp (t X)` implies integrability of `exp (t X)`:
-where `|X| ≥ 1` the second is dominated by the first, and where `|X| < 1` it is at most
-`exp |t|`. -/
-theorem integrable_exp_mul_of_integrable_mul_exp {Ω : Type*} {mΩ : MeasurableSpace Ω}
-    {μ : Measure Ω} [IsFiniteMeasure μ] {X : Ω → ℝ} {t : ℝ} (hX : AEMeasurable X μ)
-    (h : Integrable (fun ω ↦ X ω * exp (t * X ω)) μ) :
-    Integrable (fun ω ↦ exp (t * X ω)) μ := by
-  refine Integrable.mono' (h.norm.add (integrable_const (exp |t|)))
-    ((hX.const_mul t).exp.aestronglyMeasurable) (.of_forall fun ω ↦ ?_)
-  rw [Real.norm_of_nonneg (exp_pos _).le, Pi.add_apply, norm_mul,
-    Real.norm_of_nonneg (exp_pos _).le]
-  have he := exp_pos (t * X ω)
-  rcases le_or_gt 1 ‖X ω‖ with h1 | h1
-  · nlinarith [exp_pos |t|]
-  · have hle : t * X ω ≤ |t| := by
-      calc t * X ω ≤ |t * X ω| := le_abs_self _
-        _ = |t| * ‖X ω‖ := by rw [abs_mul, Real.norm_eq_abs]
-        _ ≤ |t| := mul_le_of_le_one_right (abs_nonneg t) h1.le
-    nlinarith [exp_le_exp.2 hle, norm_nonneg (X ω)]
-
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {α : ι → Type*} [∀ i, MeasurableSpace (α i)]
   {P : ∀ i, Measure (α i)} [∀ i, IsProbabilityMeasure (P i)]
 
@@ -78,11 +56,12 @@ theorem entropy_exp_le_sum_lintegral {f : (∀ i, α i) → ℝ} (hf : Measurabl
     ENNReal.ofReal (entropy (Measure.pi P) (fun x ↦ exp (t * f x))) ≤
       ∑ i, ∫⁻ x, ENNReal.ofReal (exp (t * f x) *
         (exp (-(t * (f x - g i x))) + t * (f x - g i x) - 1)) ∂(Measure.pi P) := by
-  have hexp := integrable_exp_mul_of_integrable_mul_exp hf.aemeasurable hfexp
   have hlog : Integrable (fun x ↦ exp (t * f x) * log (exp (t * f x))) (Measure.pi P) :=
     (hfexp.const_mul t).congr (.of_forall fun x ↦ by simp only [log_exp]; ring)
-  refine (entropy_pi_le P (.of_forall fun x ↦ (exp_pos _).le)
-    (by fun_prop : Measurable fun x ↦ exp (t * f x)).aestronglyMeasurable hlog).trans
+  have hm : AEStronglyMeasurable (fun x ↦ exp (t * f x)) (Measure.pi P) :=
+    (by fun_prop : Measurable fun x ↦ exp (t * f x)).aestronglyMeasurable
+  have hexp := hm.integrable_of_integrable_mul_log hlog
+  refine (entropy_pi_le P (.of_forall fun x ↦ (exp_pos _).le) hm hlog).trans
     (Finset.sum_le_sum fun i _ ↦ ?_)
   -- the integrand on the right, as a function of the point
   set h : (∀ i, α i) → ℝ := fun x ↦
