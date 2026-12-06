@@ -459,35 +459,6 @@ private theorem succIso_contractNth_last_succ_aux {W L₁ L₂ S S₀ T : D} (s 
 
 end Coherence
 
-/-- Contracting at position `i.succ.castSucc` whiskers the contraction at position `i.castSucc` of
-the remaining entries. This is `tensorPowContractNthIso_succ_hom_app` for the position written
-with `Fin.castSucc` outermost. -/
-theorem tensorPowContractNthIso_succ_castSucc_hom_app {n : ℕ} (i : Fin n)
-    (X : Fin (n + 3) → C) :
-    (F.tensorPowContractNthIso i.succ.castSucc).hom.app X =
-      F.obj (X 0) ◁ (F.tensorPowContractNthIso i.castSucc).hom.app fun j ↦ X j.succ :=
-  (rfl)
-
-theorem tensorPowContractNthIso_succ_castSucc_inv_app {n : ℕ} (i : Fin n)
-    (X : Fin (n + 3) → C) :
-    (F.tensorPowContractNthIso i.succ.castSucc).inv.app X =
-      F.obj (X 0) ◁ (F.tensorPowContractNthIso i.castSucc).inv.app fun j ↦ X j.succ :=
-  (rfl)
-
-/-- Contracting at the last position whiskers the contraction at the last position of the remaining
-entries. -/
-@[simp]
-theorem tensorPowContractNthIso_last_succ_hom_app {n : ℕ} (X : Fin (n + 3) → C) :
-    (F.tensorPowContractNthIso (Fin.last (n + 1))).hom.app X =
-      F.obj (X 0) ◁ (F.tensorPowContractNthIso (Fin.last n)).hom.app fun j ↦ X j.succ :=
-  (rfl)
-
-@[simp]
-theorem tensorPowContractNthIso_last_succ_inv_app {n : ℕ} (X : Fin (n + 3) → C) :
-    (F.tensorPowContractNthIso (Fin.last (n + 1))).inv.app X =
-      F.obj (X 0) ◁ (F.tensorPowContractNthIso (Fin.last n)).inv.app fun j ↦ X j.succ :=
-  (rfl)
-
 /-- Contracting at `b + 1` and then at `a`, or at `a` and then at `b`, for `a ≤ b`, gives the same
 identification of the tensor functor of the doubly contracted tuple with that of the original
 tuple, up to the comparison `TauCeti.piContractNthContractNthHom` of the two contracted tuples.
@@ -544,8 +515,7 @@ theorem tensorPowContractNthIso_hom_app_comp_hom_app_succ : {n : ℕ} → (a b :
         have := congrArg (F.obj (X 0) ◁ ·)
           (tensorPowContractNthIso_hom_app_comp_hom_app_succ a b h' fun j ↦ X j.succ)
         simp only [MonoidalCategory.whiskerLeft_comp] at this
-        simp only [tensorPowContractNthIso_succ_hom_app,
-          tensorPowContractNthIso_succ_castSucc_hom_app]
+        simp only [Fin.castSucc_succ, tensorPowContractNthIso_succ_hom_app]
         exact this
 
 /-- Contracting at a position `a` other than the last commutes with splitting off the last factor
@@ -585,7 +555,8 @@ theorem tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_a
       have ih := congrArg (F.obj (X 0) ◁ ·)
         (tensorPowContractNthIso_hom_app_whiskerRight_comp_tensorPowSuccIso_hom_app a
           fun j ↦ X j.succ)
-      simp only [tensorPowSuccIso_succ_hom_app, tensorPowContractNthIso_succ_castSucc_hom_app]
+      simp only [Fin.castSucc_succ, tensorPowSuccIso_succ_hom_app,
+        tensorPowContractNthIso_succ_hom_app]
       exact succIso_contractNth_succ_aux _ _ _ _ _ _ ih
 
 /-- Splitting off the last factor of a tuple contracted at the last position and then removing the
@@ -628,7 +599,8 @@ theorem tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app : (n 
     rw [ht]
     have ih := congrArg (F.obj (X 0) ◁ ·)
       (tensorPowSuccIso_hom_app_comp_tensorPowContractNthIso_last_hom_app m fun j ↦ X j.succ)
-    simp only [tensorPowSuccIso_succ_hom_app, tensorPowContractNthIso_last_succ_hom_app]
+    simp only [← Fin.succ_last, tensorPowSuccIso_succ_hom_app,
+      tensorPowContractNthIso_succ_hom_app]
     exact succIso_contractNth_last_succ_aux _ _ _ _ _ _ _ ih
 
 end Monoidal
