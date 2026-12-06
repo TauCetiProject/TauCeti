@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
+import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.ODE.Wronskian
 
 /-!
@@ -338,30 +339,26 @@ private theorem generalizedAiry_wronskian_zero (n : ℕ) :
     exact ofReal_ne_zero.2 hsin.ne'
   have hrefl : Gamma (p : ℂ) * Gamma (1 - p) * sin (p * π) = π := by
     rw [Gamma_mul_Gamma_one_sub, mul_comm (π : ℂ), div_mul_cancel₀ _ hs]
-  have e1 : (p : ℂ) ^ (1 - (p : ℂ)) * (p : ℂ) ^ ((p : ℂ) - 2⁻¹) = (p : ℂ) ^ (2⁻¹ : ℂ) := by
+  have e1 : (p : ℂ) ^ (1 - (p : ℂ)) * (p : ℂ) ^ ((p : ℂ) - 2⁻¹) = (p : ℂ) ^ (1 / 2 : ℂ) := by
     rw [← cpow_add _ _ hp]
     ring_nf
-  have e2 : (p : ℂ) ^ (p : ℂ) * (p : ℂ) ^ (2⁻¹ - (p : ℂ)) = (p : ℂ) ^ (2⁻¹ : ℂ) := by
+  have e2 : (p : ℂ) ^ (p : ℂ) * (p : ℂ) ^ (2⁻¹ - (p : ℂ)) = (p : ℂ) ^ (1 / 2 : ℂ) := by
     rw [← cpow_add _ _ hp]
     ring_nf
-  have hsqrt : ((√p : ℝ) : ℂ) = (p : ℂ) ^ (2⁻¹ : ℂ) := by
-    rw [Real.sqrt_eq_rpow, ofReal_cpow hp0.le]
-    norm_num
   have hΓ : Gamma (p : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by simpa using hp0)
   have hΓ' : Gamma (1 - (p : ℂ)) ≠ 0 := by
     intro hz
     rw [hz, mul_zero, zero_mul] at hrefl
     exact ofReal_ne_zero.2 Real.pi_ne_zero hrefl.symm
   push_cast
-  rw [hsqrt]
+  rw [ofReal_sqrt_eq_cpow hp0.le]
   calc _ = ((p : ℂ) ^ (1 - (p : ℂ)) * (p : ℂ) ^ ((p : ℂ) - 2⁻¹) +
         (p : ℂ) ^ (p : ℂ) * (p : ℂ) ^ (2⁻¹ - (p : ℂ))) / (Gamma (p : ℂ) * Gamma (1 - p)) := by
         ring
     _ = _ := by
         rw [e1, e2]
-        nth_rw 1 [← hrefl]
         field_simp
-        ring
+        linear_combination (-2 * (p : ℂ) ^ (1 / 2 : ℂ)) * hrefl
 
 /-- **The Wronskian** `𝒲{A_n, B_n} = (2/π) p^{1/2} sin(pπ)` (DLMF 9.13.8). -/
 theorem generalizedAiry_wronskian (n : ℕ) (z : ℂ) :
@@ -375,28 +372,46 @@ theorem generalizedAiry_wronskian (n : ℕ) (z : ℂ) :
     (fun t _ => hasDerivAt_deriv_generalizedAiryA n t) (Set.mem_univ z) (Set.mem_univ 0)
   linear_combination h + generalizedAiry_wronskian_zero n
 
+/-- The powers of the order `p = 1/3` of `A₁` and `B₁` are powers of `3`: `(1/3)^a = 3^(−a)`. -/
+private theorem ofReal_inv_three_cpow (a : ℂ) :
+    ((3⁻¹ : ℝ) : ℂ) ^ a = (3 : ℂ) ^ (-a) := by
+  have h3 : arg 3 ≠ π := by simpa using Real.pi_ne_zero.symm
+  rw [ofReal_inv, ofReal_ofNat, inv_cpow _ _ h3, ← cpow_neg]
+
+/-- The parameters and the argument of the series in `A₁` and `B₁` are those of `Ai` and `Bi`. -/
+private theorem generalizedAiry_one_args (z : ℂ) :
+    1 - ((3⁻¹ : ℝ) : ℂ) = 2 / 3 ∧ 1 + ((3⁻¹ : ℝ) : ℂ) = 4 / 3 ∧
+      ((3⁻¹ : ℝ) : ℂ) ^ 2 * z ^ (1 + 2) = z ^ 3 / 9 := by
+  refine ⟨?_, ?_, ?_⟩ <;> push_cast <;> ring
+
 /-- At `n = 1`, `A₁ = Ai`. -/
 @[simp]
 theorem generalizedAiryA_one : generalizedAiryA 1 = airyAi := by
-  have h3 : arg 3 ≠ π := by simpa using Real.pi_ne_zero.symm
   funext z
-  rw [generalizedAiryA_def, airyAi_def, generalizedAiryOrder_one]
-  push_cast
-  simp only [inv_cpow _ _ h3, ← cpow_neg]
-  norm_num
-  rw [one_div_mul_eq_div]
+  obtain ⟨hb, hc, hx⟩ := generalizedAiry_one_args z
+  rw [generalizedAiryA_def, airyAi_def, generalizedAiryOrder_one, hb, hc, hx,
+    ofReal_inv_three_cpow, ofReal_inv_three_cpow, neg_div, neg_div]
 
 /-- At `n = 1`, `B₁ = Bi`. -/
 @[simp]
 theorem generalizedAiryB_one : generalizedAiryB 1 = airyBi := by
-  have h3 : arg 3 ≠ π := by simpa using Real.pi_ne_zero.symm
   funext z
-  rw [generalizedAiryB_def, airyBi_def, generalizedAiryOrder_one]
-  push_cast
-  simp only [inv_cpow _ _ h3, ← cpow_neg]
-  rw [mul_add, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← cpow_add _ _ (by norm_num),
-    ← cpow_add _ _ (by norm_num)]
-  norm_num
-  rw [one_div_mul_eq_div]
+  obtain ⟨hb, hc, hx⟩ := generalizedAiry_one_args z
+  have hp : ((3⁻¹ : ℝ) : ℂ) ≠ 0 := by norm_num
+  have e1 : ((3⁻¹ : ℝ) : ℂ) ^ (1 / 2 : ℂ) * ((3⁻¹ : ℝ) : ℂ) ^ (-((3⁻¹ : ℝ) : ℂ)) =
+      (3 : ℂ) ^ (-1 / 6 : ℂ) := by
+    rw [← cpow_add _ _ hp, ofReal_inv_three_cpow]
+    congr 1
+    push_cast
+    ring
+  have e2 : ((3⁻¹ : ℝ) : ℂ) ^ (1 / 2 : ℂ) * ((3⁻¹ : ℝ) : ℂ) ^ ((3⁻¹ : ℝ) : ℂ) =
+      (3 : ℂ) ^ (-5 / 6 : ℂ) := by
+    rw [← cpow_add _ _ hp, ofReal_inv_three_cpow]
+    congr 1
+    push_cast
+    ring
+  rw [generalizedAiryB_def, airyBi_def, generalizedAiryOrder_one, hb, hc, hx]
+  linear_combination regularizedHGFun 0 {(2 / 3 : ℂ)} (z ^ 3 / 9) * e1 +
+    z * regularizedHGFun 0 {(4 / 3 : ℂ)} (z ^ 3 / 9) * e2
 
 end TauCeti
