@@ -6,11 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Model
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Monodromy
 import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Period.Compact
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.ActionAngle.Hamiltonian
+public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMap
 import Mathlib.Algebra.Group.Subgroup.Finsupp
 import TauCeti.Analysis.Calculus.FDeriv.Matrix
-import TauCeti.Geometry.Symplectic.Cotangent.Bundle.LatticeQuotient.DevelopingMap
 import TauCeti.Geometry.Manifold.Flow.Related
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
@@ -126,6 +127,10 @@ All in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate.IsLagrangianTorusFib
 * `isOpen_range_and_exists_contMDiffOn_apply_eq_of_actionAngle`: the actions identify the base
   with the open set `a(B)`, with smooth inverse `c ↦ π(Φ⁻¹(κ(0, c)))`.
 * `exists_lagrangian_section_of_actionAngle`: the zero angles give a smooth Lagrangian section.
+* `periodLattice_eq_closure_developingForm`: exact period forms `p • da_j` spanning the period
+  lattice are the developing forms of `a`.
+* `latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv`: exact period forms
+  `p • da_j` spanning the period lattice force trivial linear monodromy.
 * `exists_actionAngle_iff`, `exists_injective_actionAngle_iff`: Duistermaat's criterion for
   action–angle coordinates on `B × Tⁿ` and for global action–angle coordinates.
 * `exists_mfderiv_eq_mulVec_of_actionAngle`: the differentials of the actions of two charts differ
@@ -547,6 +552,39 @@ theorem exists_lagrangian_section_of_actionAngle (hΦi : ∀ b, InjOn Φ (π ⁻
 
 /-! ### Duistermaat's criterion -/
 
+omit [DecidableEq ι] [Fact (0 < p)] in
+include h in
+/-- **The exact period forms as developing forms.** If the period lattice at `b` is spanned by the
+exact one-forms `p • da_j` of a smooth map `a : B → ℝ^ι`, then it is spanned by the values at `b` of
+the closed one-forms `TauCeti.CotangentBundle.developingForm p a j`, which are these forms. -/
+theorem periodLattice_eq_closure_developingForm (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ a) {b : B}
+    (hΛ : h.periodLattice hσc b = AddSubgroup.closure (range fun j ↦
+      p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
+        (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ))) :
+    h.periodLattice hσc b = AddSubgroup.closure (range fun j ↦
+      (SmoothForm.degreeOneEquiv (developingForm p ⟨a, ha⟩ j) b : F →L[ℝ] ℝ)) := by
+  rw [hΛ]
+  congr 2
+  funext j
+  ext v
+  -- Both covectors take the value `p * (da_b v)_j`.
+  exact (degreeOneEquiv_developingForm_apply p ⟨a, ha⟩ j b v).symm
+
+omit [DecidableEq ι] [Fact (0 < p)] in
+/-- **Exact period forms force trivial monodromy.** If the period lattice is spanned at every point
+by the exact one-forms `p • da_j` of a smooth map `a : B → ℝ^ι`, then its linear monodromy is
+trivial: the developing forms of `a` are a global continuous frame of the period lattice
+(`periodLattice_eq_closure_developingForm`). -/
+theorem latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv
+    [BoundarylessManifold J B] (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ a)
+    (hΛ : ∀ b, h.periodLattice hσc b = AddSubgroup.closure (range fun j ↦
+      p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
+        (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ))) (x : B) :
+    latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 :=
+  latticeMonodromyHom_eq_one _
+    (fun j ↦ (SmoothForm.degreeOneEquiv (developingForm p ⟨a, ha⟩ j)).contMDiff.continuous)
+    (fun b ↦ h.periodLattice_eq_closure_developingForm p hσc ha (hΛ b)) x
+
 include h in
 /-- The sufficiency half of Duistermaat's criterion, with `exists_actionAngle_of_lagrangian_section`
 stated for the exact frame of a local diffeomorphism `a`. -/
@@ -571,16 +609,9 @@ private theorem exists_actionAngle_of_periodLattice_eq [BoundarylessManifold J B
   have hα := isLocalFrameOn_developingForm (Fact.out : 0 < p).ne' (a := a') fun b ↦
     ⟨(ha.isInvertible_mfderiv (by simp) b).injective,
       (ha.isInvertible_mfderiv (by simp) b).surjective⟩
-  have hΛ' (b : B) : h.periodLattice hσc b = AddSubgroup.closure
-      (range fun j ↦ (SmoothForm.degreeOneEquiv (developingForm p a' j) b : F →L[ℝ] ℝ)) := by
-    rw [hΛ b]
-    congr 2
-    funext j
-    ext v
-    -- Both covectors take the value `p * (da_b v)_j`.
-    exact (degreeOneEquiv_developingForm_apply p a' j b v).symm
   obtain ⟨Φ, hΦ, hΦi, hΦa', hΦσ, hΦa, -⟩ := h.exists_actionAngle_of_lagrangian_section hσc hs hα
-    hΛ' p hsm hsσ ha.contMDiff (degreeOneEquiv_developingForm_apply p a')
+    (fun b ↦ h.periodLattice_eq_closure_developingForm p hσc ha.contMDiff (hΛ b)) p hsm hsσ
+    ha.contMDiff (degreeOneEquiv_developingForm_apply p a')
   exact ⟨Φ, hΦ, hΦi, hΦa', hΦσ, hΦa⟩
 
 include h in
@@ -657,26 +688,15 @@ theorem exists_injective_actionAngle_iff [BoundarylessManifold J B]
     have hα (j : ι) (b : B) (v : TangentSpace J b) :
         SmoothForm.degreeOneEquiv (α j) b v = p * mfderiv J 𝓘(ℝ, ι → ℝ) a b v j :=
       CotangentBundle.degreeOneEquiv_developingForm_apply p ⟨a, ha⟩ j b v
-    have hαΛ (b : B) : (fun j ↦ (SmoothForm.degreeOneEquiv (α j) b : F →L[ℝ] ℝ)) =
-        fun j ↦ p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
-          (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ) :=
-      funext fun j ↦ ContinuousLinearMap.ext fun v ↦ by
-        rw [hα]
-        -- Both sides are `p * da_b(v)_j`, read through the definitional identification
-        -- `TangentSpace J b = F`, which `simp` does not see through.
-        rfl
-    have hli (b : B) : LinearIndependent ℝ fun j ↦ SmoothForm.degreeOneEquiv (α j) b := by
-      rw [hαΛ]
-      exact h.linearIndependent_of_periodLattice_le_closure hσc hι.le (hΛ b).le
+    have hαΛ (b : B) := h.periodLattice_eq_closure_developingForm p hσc ha (hΛ b)
+    have hli (b : B) : LinearIndependent ℝ fun j ↦ SmoothForm.degreeOneEquiv (α j) b :=
+      h.linearIndependent_of_periodLattice_le_closure hσc hι.le (hαΛ b).le
     have hframe : IsLocalFrameOn J (F →L[ℝ] ℝ) ∞
         (fun j b ↦ SmoothForm.degreeOneEquiv (α j) b) univ :=
       .of_linearIndependent_of_card_eq_finrank (by simp [hι, ContinuousLinearMap.dual_finrank_eq])
         (fun j ↦ (SmoothForm.degreeOneEquiv (α j)).contMDiff.contMDiffOn) fun b _ ↦ hli b
     obtain ⟨Φ, hΦ, -, hΦi, hΦσ, hΦa, -⟩ :=
-      h.exists_actionAngle_of_lagrangian_section hσc hs hframe
-        -- The two spanning families agree up to the definitional identification
-        -- `TangentSpace J b = F`.
-        (fun b ↦ (hΛ b).trans (by rw [hαΛ]; rfl)) p hsm hsσ ha hα
+      h.exists_actionAngle_of_lagrangian_section hσc hs hframe hαΛ p hsm hsσ ha hα
     exact ⟨Φ, hΦ, hΦi.2 hinj, hΦσ, hΦa⟩
 
 /-! ### Uniqueness of global action–angle coordinates -/

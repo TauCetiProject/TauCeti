@@ -39,8 +39,8 @@ Over a connected base, trivial monodromy is equivalent to a global frame `α_1, 
 one-forms spanning the period lattice
 (`latticeMonodromyHom_eq_one_iff_exists_periodLattice_eq_closure`); the second condition asks that
 such a frame can be chosen exact, `α_j = p • da_j`, which by itself forces trivial monodromy
-(`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv`). The proofs combine the forms
-of the criterion with a fixed developing map, `exists_actionAngle_iff` and
+(`latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv`). The proofs combine the
+forms of the criterion with a fixed developing map, `exists_actionAngle_iff` and
 `exists_injective_actionAngle_iff`, in which the last condition is the existence of a smooth
 Lagrangian section, with the vanishing of the Lagrangian class exactly when such a section exists
 (`exists_lagrangian_section_iff_lagrangianClass_eq_zero`).
@@ -92,28 +92,6 @@ variable {E H M F H' B : Type*}
   (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed)
   {ι : Type*} [Fintype ι] [DecidableEq ι] (p : ℝ) [Fact (0 < p)]
 
-omit [DecidableEq ι] [Fact (0 < p)] in
-include h in
-/-- Exact period forms `p • da_j` spanning the period lattice force trivial linear monodromy. -/
-private theorem latticeMonodromyHom_eq_one_of_periodLattice_eq {a : B → ι → ℝ}
-    (ha : ContMDiff J 𝓘(ℝ, ι → ℝ) ∞ a)
-    (hΛ : ∀ b, h.periodLattice hσc b = AddSubgroup.closure (range fun j ↦
-      p • ((ContinuousLinearMap.proj j : (ι → ℝ) →L[ℝ] ℝ).comp
-        (mfderiv J 𝓘(ℝ, ι → ℝ) a b) : F →L[ℝ] ℝ))) (x : B) :
-    latticeMonodromyHom (h.isCoveringMap_latticeProj_periodLattice hσc) x = 1 :=
-  h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_mvfderiv hσc _
-    (g := fun j ↦ p • fun b ↦ a b j)
-    (fun j ↦ ((contMDiff_pi_module_iff.1 ha j).const_smul p).of_le (by simp))
-    (fun b ↦ (hΛ b).trans (by
-      congr 2
-      funext j
-      ext v
-      -- Both covectors take the value `p * (da_b v)_j`.
-      have hj := (congrFun (mvfderiv_apply_eq_mfderiv_apply a b v) j).symm.trans
-        (mvfderiv_apply_apply ((ha b).mdifferentiableAt (by simp)) v j)
-      rw [mvfderiv_const_smul_field]
-      exact congrArg (p • ·) hj)) x
-
 include h in
 /-- **Duistermaat's criterion for action–angle coordinates on `B × Tⁿ`.** Let `σ` be closed.
 There are a local diffeomorphism `a : B → ℝ^ι` and a symplectic local diffeomorphism
@@ -145,7 +123,7 @@ theorem exists_actionAngle_iff_monodromy_eq_one_and_exactPeriods_and_lagrangianC
   constructor
   · rintro ⟨a, ha, hAA⟩
     obtain ⟨hΛ, hs⟩ := (h.exists_actionAngle_iff p hσc ha).1 hAA
-    exact ⟨h.latticeMonodromyHom_eq_one_of_periodLattice_eq hσc p
+    exact ⟨h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv p hσc
       ha.contMDiff hΛ, ⟨a, ha, hΛ⟩, hs⟩
   · rintro ⟨-, ⟨a, ha, hΛ⟩, hs⟩
     exact ⟨a, ha, (h.exists_actionAngle_iff p hσc ha).2 ⟨hΛ, hs⟩⟩
@@ -181,7 +159,7 @@ theorem
   constructor
   · rintro ⟨a, hAA⟩
     obtain ⟨ha, hinj, hΛ, hs⟩ := (h.exists_injective_actionAngle_iff p hσc hι).1 hAA
-    exact ⟨h.latticeMonodromyHom_eq_one_of_periodLattice_eq hσc p ha hΛ,
+    exact ⟨h.latticeMonodromyHom_eq_one_of_periodLattice_eq_closure_smul_mfderiv p hσc ha hΛ,
       ⟨a, ha, hinj, hΛ⟩, hs⟩
   · rintro ⟨-, ⟨a, ha, hinj, hΛ⟩, hs⟩
     exact ⟨a, (h.exists_injective_actionAngle_iff p hσc hι).2 ⟨ha, hinj, hΛ, hs⟩⟩
