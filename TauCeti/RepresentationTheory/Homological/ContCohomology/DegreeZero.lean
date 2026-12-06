@@ -324,12 +324,7 @@ theorem d_orbitCochain_apply (X : TopRep R G) (v : X.V) (hv : Continuous fun g =
     (g₀ g₁ : G) :
     (((homogeneousCochains X).d 0 1).hom (orbitCochain X v hv)).val g₀ g₁ =
       X.ρ g₁ v - X.ρ g₀ v := by
-  rw [homogeneousCochains.d_apply]
-  simp only [hom_d_succ, d_zero, hom_ofHom, sub_apply, ContRepresentation.coind₁ι_toFun,
-    ContRepresentation.coind₁Map_toFun, ContinuousMap.sub_apply, ContinuousMap.const_apply,
-    ContinuousMap.comp_apply, ContinuousLinearMap.coe_toContinuousMap,
-    ContIntertwiningMap.toContinuousLinearMap_apply]
-  rw [orbitCochain_apply, orbitCochain_apply]
+  rw [homogeneousCochains.d_zero_apply, orbitCochain_apply, orbitCochain_apply]
 
 /-- A coefficient map sends the homogeneous `0`-cochain of `v` to that of its image. -/
 theorem cochainsMap_orbitCochain {X Y : TopRep R G} (f : X ⟶ Y) {v : X.V}

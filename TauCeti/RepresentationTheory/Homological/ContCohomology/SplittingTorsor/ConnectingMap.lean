@@ -56,6 +56,8 @@ where `dσ` is the image of the splitting cochain. This identifies `δ [c]` with
 
 * `TauCeti.ContCohomology.DiscreteShortExact.splittingClass_eq`: the class is that of the
   splitting cochain of any additive section.
+* `TauCeti.ContCohomology.DiscreteShortExact.splittingClass_eq_zero_iff`: the class vanishes
+  exactly when there is an equivariant additive section.
 * `TauCeti.ContCohomology.DiscreteShortExact.delta_eq_cup_splittingClass`:
   `δ x = [γ] ⌣ x` in every degree.
 
@@ -119,19 +121,13 @@ theorem splittingCochain_one_apply (s : S.AddSection) (g : G) :
 
 /-- The homogeneous splitting cochain is a cocycle. -/
 theorem d_splittingCochain (s : S.AddSection) :
-    ((TopRep.homogeneousCochains (PointwiseHom.topRep G C A)).d 1 2).hom
+    ((TopRep.homogeneousCochains (PointwiseHom.topRep G C A)).d 1 (1 + 1)).hom
       (S.splittingCochain s) = 0 := by
   have : Nonempty S.AddSection := ⟨s⟩
   apply Subtype.ext
-  rw [TopRep.homogeneousCochains.d_apply]
   ext g h k : 3
-  simp only [TopRep.hom_d_succ, TopRep.d_zero, TopRep.hom_ofHom, sub_apply,
-    ContRepresentation.coind₁ι_toFun, ContRepresentation.coind₁Map_toFun,
-    ContinuousMap.sub_apply, ContinuousMap.const_apply, ContinuousMap.comp_apply,
-    ContinuousLinearMap.coe_toContinuousMap, ContIntertwiningMap.toContinuousLinearMap_sub,
-    ContIntertwiningMap.toContinuousLinearMap_apply, ZeroMemClass.coe_zero,
-    ContinuousMap.zero_apply]
-  rw [splittingCochain_apply, splittingCochain_apply, splittingCochain_apply]
+  rw [TopRep.homogeneousCochains.d_one_apply, splittingCochain_apply, splittingCochain_apply,
+    splittingCochain_apply]
   -- the subtraction above is that of the carrier of the coefficients, which is `Hom_pt(C, A)`
   exact (congrArg _ (vsub_sub_vsub_cancel_right _ _ _)).trans (sub_self _)
 
@@ -186,6 +182,42 @@ theorem splittingClass_eq [Nonempty S.AddSection] (s : S.AddSection) :
   have h := S.splittingCochain_vadd_sub (Classical.arbitrary S.AddSection -ᵥ s) s
   rw [vsub_vadd] at h
   exact TopRep.cochainClass_eq_of_sub_eq_d rfl _ _ _ h
+
+/-- **The splitting class vanishes exactly when the sequence has an equivariant additive
+section.** -/
+theorem splittingClass_eq_zero_iff [Nonempty S.AddSection] :
+    S.splittingClass = 0 ↔ ∃ s : S.AddSection, ∀ (g : G) (c : C), s (g • c) = g • s c := by
+  simp_rw [← AddSection.smul_eq_self_iff]
+  constructor
+  · intro h
+    set s := Classical.arbitrary S.AddSection
+    rw [S.splittingClass_eq s, ← TopRep.cochainClass_zero,
+      TopRep.cochainClass_eq_cochainClass_iff (j := 0) rfl] at h
+    obtain ⟨b, hb⟩ : ∃ b, S.splittingCochain s - 0 =
+        ((TopRep.homogeneousCochains (PointwiseHom.topRep G C A)).d 0 1).hom b := h
+    -- a homogeneous `0`-cochain is `g ↦ g • u` for its value `u` at `1`
+    have hbg (g : G) : b.val g = (PointwiseHom.topRep G C A).ρ g (b.val 1) := by
+      have h := congrArg (fun F : C(G, (PointwiseHom.topRep G C A).V) => F g) (b.property g)
+      simpa only [ContRepresentation.coind₁_apply_apply, inv_mul_cancel] using h.symm
+    obtain ⟨u, hu⟩ : ∃ u : PointwiseHom G C A, u = b.val 1 := ⟨_, rfl⟩
+    refine ⟨(-u) +ᵥ s, fun g => ?_⟩
+    have hg : (g • s -ᵥ s : PointwiseHom G C A) = g • u - u := by
+      have h1 := congrArg (fun z : (TopRep.homogeneousCochains (PointwiseHom.topRep G C A)).X 1 =>
+        (z.val : C(G, C(G, (PointwiseHom.topRep G C A).V))) 1 g) hb
+      beta_reduce at h1
+      rw [sub_zero, TopRep.homogeneousCochains.d_zero_apply, hbg, ← hu,
+        PointwiseHom.topRep_ρ_apply] at h1
+      refine Eq.trans ?_ h1
+      rw [splittingCochain_apply, one_smul]
+    rw [← vsub_eq_zero_iff_eq, AddSection.smul_vadd, vadd_vsub_vadd_comm, hg, smul_neg]
+    abel
+  · rintro ⟨s, hs⟩
+    rw [S.splittingClass_eq s, ← TopRep.cochainClass_zero]
+    refine TopRep.cochainClass_eq_of_sub_eq_d rfl _ _ 0 (Subtype.ext ?_)
+    ext g₀ g₁ : 2
+    rw [_root_.map_zero, sub_zero, splittingCochain_apply, hs, hs, vsub_self]
+    -- the right side is the zero cochain, evaluated
+    rfl
 
 /-- The section `s` as the homogeneous `0`-cochain `g ↦ g • s` with values in `Hom_pt(C, B)`. -/
 private noncomputable def sectionCochain (s : S.AddSection) :
