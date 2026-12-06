@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.Restriction
 import Mathlib.FieldTheory.Galois.Infinite
 import TauCeti.Algebra.Group.Subgroup.Ker
 import TauCeti.FieldTheory.Galois.FixedField
+import TauCeti.FieldTheory.IntermediateField.Inclusion
 import TauCeti.GroupTheory.NormalSubgroup.SimpleQuotient
 
 /-!
@@ -96,11 +97,8 @@ theorem restrictNormalHomISupPi_restrictNormalHom_inclusion (s : Set ι)
     restrictNormalHomISupPi (fun i : s ↦ K i)
         ((inclusion (iSup_comp_le K ((↑) : s → ι))).restrictNormalHom σ) i =
       restrictNormalHomISupPi K σ i := by
-  have hcomp : (inclusion (iSup_comp_le K ((↑) : s → ι))).comp
-      (inclusion (le_iSup (fun i : s ↦ K i) i)) = inclusion (le_iSup K i) :=
-    AlgHom.ext fun x ↦ by rw [AlgHom.comp_apply, inclusion_inclusion]
   rw [restrictNormalHomISupPi_apply, restrictNormalHomISupPi_apply,
-    AlgHom.restrictNormalHom_restrictNormalHom, hcomp]
+    AlgHom.restrictNormalHom_restrictNormalHom, inclusion_comp_inclusion]
 
 /-- Restricting an automorphism of `Ω` to the compositum `⨆ i, K i` and then to a member agrees
 with restricting it to that member directly. -/
