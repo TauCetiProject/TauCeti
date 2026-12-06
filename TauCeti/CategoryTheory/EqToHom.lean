@@ -61,6 +61,8 @@ and avoid exposing the definitional equality of the objects being transported.
   comparisons that transport along an equality of functors.
 * `TauCeti.op_heq`, `TauCeti.unop_heq`: taking opposites or removing them preserves
   heterogeneous equality of morphisms between equal endpoints.
+* `TauCeti.prod_heq`: products of morphisms preserve heterogeneous equality across equal
+  endpoints.
 -/
 
 public section
