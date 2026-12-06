@@ -151,7 +151,7 @@ plane, jointly `C⁴` in `(t, p)`, with `C³` inverses for `t ∈ [0, 1]`, commu
 translation, which for `t ∈ [0, 1]` map the strip onto itself and each of its boundary lines into
 itself, with positive Jacobian determinant on the strip, with `h_0` the identity and `h_1 = F` on
 the strip. Then `F` has two fixed points in `[0, 1) × (0, 1)`, distinct points of the annulus. The
-maps `h_t`, `t < 1`, need not preserve area. -/
+maps `h_t`, `0 < t < 1`, need not preserve area. -/
 theorem IsPoincareBirkhoffLift.exists_ne_fixedPoints_of_isotopy
     {F : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ)} (hF : IsPoincareBirkhoffLift (fun _ ↦ 1) F)
     (hh : ContDiff ℝ 4 (uncurry fun t ↦ ⇑(h t)))
