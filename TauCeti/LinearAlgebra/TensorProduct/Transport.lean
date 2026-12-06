@@ -61,9 +61,8 @@ theorem congrLeft_baseChange_comp_baseChange {V₁' V₂' H' : Type*}
     have hsymm : e₂.symm (fW y) = fV (e₁.symm y) :=
       e₂.symm_apply_eq.mpr (by rw [he, e₁.apply_symm_apply])
     have hJ' := LinearMap.congr_fun hJ (a ⊗ₜ[k] e₁.symm y)
-    simp only [LinearMap.comp_apply, LinearMap.baseChange_tmul, congrLeft_baseChange_apply,
-      LinearEquiv.baseChange_tmul, hsymm]
-    exact hJ'
+    simpa only [LinearMap.comp_apply, LinearMap.baseChange_tmul, congrLeft_baseChange_apply,
+      LinearEquiv.baseChange_tmul, hsymm] using hJ'
 
 /-- Equivariance of a transported map `(e.baseChange k K V₁ V₂).congrLeft H K J` under a
 pure-tensor action `(a, y) ↦ σ a ⊗ gW y` and a target map `β : H → H`. -/
