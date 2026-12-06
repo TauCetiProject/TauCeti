@@ -52,7 +52,7 @@ omit [MeasurableSpace α] in
 @[simp]
 theorem kernelIntegral_apply (ν : Measure β) (K : α × β → 𝕜)
     (f : Lp 𝕜 2 ν) (x : α) : kernelIntegral ν K f x = ∫ y, K (x, y) * f y ∂ν :=
-  rfl
+  (rfl)
 
 omit [MeasurableSpace α] in
 /-- The row integral of the zero L² class is zero at every row. -/
@@ -136,7 +136,8 @@ private def maximalIntegralOperatorL2Graph (μ : Measure α) (ν : Measure β) (
   zero_mem' := by
     constructor
     · exact ae_integrable_kernel_mul_zero μ ν K
-    · simpa only [kernelIntegral_zero] using Lp.coeFn_zero 𝕜 2 μ
+    · dsimp only
+      simpa only [kernelIntegral_zero] using Lp.coeFn_zero 𝕜 2 μ
   add_mem' {u v} hu hv := by
     constructor
     · exact ae_integrable_kernel_mul_add K u.1 v.1 hu.1 hv.1
@@ -145,7 +146,8 @@ private def maximalIntegralOperatorL2Graph (μ : Measure α) (ν : Measure β) (
   smul_mem' c {u} hu := by
     constructor
     · exact ae_integrable_kernel_mul_smul K c u.1 hu.1
-    · rw [kernelIntegral_smul]
+    · dsimp only
+      rw [kernelIntegral_smul]
       exact (Lp.coeFn_smul c u.2).trans (hu.2.fun_comp fun z ↦ c • z)
 
 /-- The maximal partial kernel operator, requiring integrable rows and an L² output. -/
@@ -242,7 +244,8 @@ theorem isFormalAdjoint_maximalIntegralOperatorL2 {μ : Measure α} {ν : Measur
         (f : Lp 𝕜 2 ν) y⟫_𝕜 ∂ν := by
       apply integral_congr_ae
       filter_upwards [coeFn_maximalIntegralOperatorL2 g] with y hy
-      rw [hy, RCLike.inner_apply, kernelIntegral_apply, ← integral_conj, ← integral_const_mul]
+      rw [hy, RCLike.inner_apply, kernelIntegral_apply, ← integral_conj,
+        ← integral_const_mul]
       apply integral_congr_ae
       exact Eventually.of_forall fun x ↦ by
         simp only [Prod.swap_prod_mk, map_mul, RCLike.conj_conj]
