@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.EckartYoung
 public import TauCeti.Analysis.Matrix.EuclideanLin.Projection
 import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 import TauCeti.Analysis.Real.Sqrt
+import TauCeti.Analysis.Matrix.L2OpNorm
 
 /-!
 # The deterministic range-finder bound
@@ -20,7 +21,7 @@ for any `R` with `A_k Ω R = A_k`, and singular values indexed from zero,
 
 * `‖A - P A‖² ≤ ‖A - A_k‖² + ‖(A - A_k) Ω R‖²` in the spectral norm
   (`Matrix.rangeFinder_error_le`), and so `‖A - P A‖ ≤ σ_k + ‖(A - A_k) Ω R‖`
-  (`Matrix.rangeFinder_error_le_add`);
+  in the spectral norm (`Matrix.rangeFinder_error_le_add`);
 * `‖A - P A‖_F² ≤ ∑_{i ≥ k} σᵢ² + ‖(A - A_k) Ω R‖_F²` in the Frobenius norm
   (`Matrix.rangeFinder_error_le_frobenius`).
 
@@ -57,38 +58,43 @@ namespace Matrix
 variable {𝕜 : Type*} [RCLike 𝕜] {m n l : Type*} [Fintype m] [Fintype n] [Fintype l]
   [DecidableEq m] [DecidableEq n] [DecidableEq l]
 
-/-- Under `A_k Ω R = A_k`, the range-finder residual applied to any vector `x` is no longer than
-`(A - A_k)(x - Q x) - (A - A_k) Ω R Q x`, for `Q` the orthogonal projection onto the span of the
-first `k` right singular vectors. -/
-private theorem norm_toEuclideanLin_sub_rangeProj_mul_apply_le_of_truncSVD (A : Matrix m n 𝕜)
-    (k : ℕ) (Ω : Matrix n l 𝕜) (R : Matrix l n 𝕜) (hR : truncSVD A k * Ω * R = truncSVD A k)
-    (x : EuclideanSpace 𝕜 n) :
-    ‖toEuclideanLin (A - rangeProj (A * Ω) * A) x‖ ≤
-      ‖toEuclideanLin (A - truncSVD A k)
-          (x - ((toEuclideanLin A).rightSingularBasis.spanIndices
-            {i | (i : ℕ) < k}).starProjection x) -
-        toEuclideanLin ((A - truncSVD A k) * Ω * R)
-          (((toEuclideanLin A).rightSingularBasis.spanIndices
-            {i | (i : ℕ) < k}).starProjection x)‖ := by
-  set Q := ((toEuclideanLin A).rightSingularBasis.spanIndices {i | (i : ℕ) < k}).starProjection
-  have hbest : ‖toEuclideanLin (A - rangeProj (A * Ω) * A) x‖ ≤
-      ‖toEuclideanLin A x - toEuclideanLin (A * Ω) (toEuclideanLin R (Q x))‖ := by
-    simp only [map_sub, toLpLin_mul_same, toEuclideanLin_rangeProj, LinearMap.sub_apply,
-      LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
-    rw [← dist_eq_norm, Submodule.dist_starProjection_eq_infDist, ← dist_eq_norm]
-    exact Metric.infDist_le_dist_of_mem (LinearMap.mem_range_self _ _)
-  refine hbest.trans (le_of_eq (congrArg norm ?_))
-  have hQ : Q (Q x) = Q x :=
-    Submodule.starProjection_eq_self_iff.2 (Submodule.starProjection_apply_mem _ _)
-  have hk (y : EuclideanSpace 𝕜 n) : toEuclideanLin (truncSVD A k) y = toEuclideanLin A (Q y) := by
-    simp only [toEuclideanLin_truncSVD, LinearMap.comp_apply, ContinuousLinearMap.coe_coe, Q]
+/-- The range-finder residual is the complementary sample projection applied to the
+truncated-SVD residual minus its recovered leading coordinates. -/
+private theorem toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD (A : Matrix m n 𝕜)
+    (k : ℕ) (Ω : Matrix n l 𝕜) (R : Matrix l n 𝕜)
+    (hR : truncSVD A k * Ω * R = truncSVD A k) :
+    toEuclideanLin (A - rangeProj (A * Ω) * A) =
+      ((LinearMap.range (toEuclideanLin (A * Ω)))ᗮ.starProjection : _ →ₗ[𝕜] _) ∘ₗ
+        (toEuclideanLin (A - truncSVD A k) -
+          toEuclideanLin ((A - truncSVD A k) * Ω * R) ∘ₗ
+            (((toEuclideanLin A).rightSingularBasis.spanIndices
+              {i | (i : ℕ) < k}).starProjection : _ →ₗ[𝕜] _)) := by
+  set K := (toEuclideanLin A).rightSingularBasis.spanIndices {i | (i : ℕ) < k}
+  set W := LinearMap.range (toEuclideanLin (A * Ω))
+  have hQ : K.starProjection.toLinearMap ∘ₗ K.starProjection.toLinearMap =
+      K.starProjection.toLinearMap := K.starProjection_toLinearMap_comp_self
   have hsplit : A * Ω * R = truncSVD A k * Ω * R + (A - truncSVD A k) * Ω * R := by
     rw [← Matrix.add_mul, ← Matrix.add_mul, add_sub_cancel]
-  have hmul : toEuclideanLin (A * Ω) (toEuclideanLin R (Q x)) =
-      toEuclideanLin (A * Ω * R) (Q x) := by
-    simp only [toLpLin_mul_same, LinearMap.comp_apply]
-  rw [hmul, hsplit, hR]
-  simp [hk, hQ, sub_sub]
+  have hid : toEuclideanLin (A - truncSVD A k) -
+      toEuclideanLin ((A - truncSVD A k) * Ω * R) ∘ₗ K.starProjection.toLinearMap =
+      toEuclideanLin A - toEuclideanLin (A * Ω * R) ∘ₗ K.starProjection.toLinearMap := by
+    rw [hsplit, hR]
+    simp only [map_sub, map_add, toEuclideanLin_truncSVD, LinearMap.add_comp,
+      LinearMap.comp_assoc, hQ, K]
+    abel
+  rw [hid]
+  apply LinearMap.ext
+  intro x
+  simp only [LinearMap.comp_apply, LinearMap.sub_apply, ContinuousLinearMap.coe_coe,
+    Submodule.starProjection_orthogonal_val, map_sub, toLpLin_mul_same,
+    toEuclideanLin_rangeProj]
+  have hfix := W.starProjection_eq_self_iff.2
+    (LinearMap.mem_range_self (toEuclideanLin (A * Ω))
+      (toEuclideanLin R (K.starProjection x)))
+  dsimp only [W] at hfix
+  simp only [toLpLin_mul_same, LinearMap.comp_apply] at hfix
+  rw [hfix]
+  abel
 
 section L2
 
@@ -107,24 +113,33 @@ theorem rangeFinder_error_le (A : Matrix m n 𝕜) (k : ℕ) (Ω : Matrix n l �
   have hc : 0 ≤ ‖E‖ ^ 2 + ‖F‖ ^ 2 := by positivity
   suffices h : ‖A - rangeProj (A * Ω) * A‖ ≤ √(‖E‖ ^ 2 + ‖F‖ ^ 2) by
     simpa [Real.sq_sqrt hc] using pow_le_pow_left₀ (norm_nonneg _) h 2
-  rw [l2_opNorm_def, LinearEquiv.trans_apply]
+  rw [← opNorm_toEuclideanLin, toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD A k Ω R hR]
+  refine ((TauCeti.UnitarilyInvariantSeminorm.opNorm 𝕜 _ _).map_starProjection_comp_le _ _).trans ?_
+  rw [TauCeti.UnitarilyInvariantSeminorm.opNorm_apply]
   refine ContinuousLinearMap.opNorm_le_bound _ (Real.sqrt_nonneg _) fun x ↦ ?_
   have hx : ‖x‖ ^ 2 = ‖x - K.starProjection x‖ ^ 2 + ‖K.starProjection x‖ ^ 2 := by
     simpa only [Submodule.starProjection_orthogonal_val, add_comm] using
       K.norm_sq_eq_add_norm_sq_starProjection x
-  simp only [LinearMap.coe_toContinuousLinearMap']
+  have hE : toEuclideanLin E x = toEuclideanLin E (x - K.starProjection x) := by
+    simp only [E, map_sub, toEuclideanLin_truncSVD, LinearMap.sub_apply,
+      LinearMap.comp_apply, ContinuousLinearMap.coe_coe, map_sub,
+      Submodule.starProjection_apply_mem, Submodule.starProjection_eq_self_iff.mpr,
+      K]
+    abel
+  simp only [LinearMap.coe_toContinuousLinearMap', LinearMap.sub_apply,
+    LinearMap.comp_apply, ContinuousLinearMap.coe_coe]
+  rw [hE]
   have h₁ := l2_opNorm_mulVec E (x - K.starProjection x)
   have h₂ := l2_opNorm_mulVec F (K.starProjection x)
   have h₃ := norm_sub_le (toEuclideanLin E (x - K.starProjection x))
     (toEuclideanLin F (K.starProjection x))
-  have h₄ := norm_toEuclideanLin_sub_rangeProj_mul_apply_le_of_truncSVD A k Ω R hR x
   have hCS := Real.sum_mul_le_sqrt_mul_sqrt Finset.univ
     ![‖E‖, ‖F‖] ![‖x - K.starProjection x‖, ‖K.starProjection x‖]
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one] at hCS
   rw [← hx, Real.sqrt_sq (norm_nonneg _)] at hCS
-  exact h₄.trans (h₃.trans ((add_le_add h₁ h₂).trans hCS))
+  exact h₃.trans ((add_le_add h₁ h₂).trans hCS)
 
-/-- The unsquared deterministic range-finder bound: if `A_k Ω R = A_k`, then
+/-- The unsquared deterministic range-finder bound in the spectral norm: if `A_k Ω R = A_k`, then
 `‖A - P A‖ ≤ σ_k + ‖(A - A_k) Ω R‖`, where `A_k = truncSVD A k`,
 `P = rangeProj (A * Ω)`, and `σ_k` is the singular value indexed from zero. -/
 theorem rangeFinder_error_le_add (A : Matrix m n 𝕜) (k : ℕ) (Ω : Matrix n l 𝕜)
@@ -148,19 +163,35 @@ orthogonal projector onto the range of `A Ω` and the singular values are indexe
 theorem rangeFinder_error_le_frobenius (A : Matrix m n 𝕜) (k : ℕ) (Ω : Matrix n l 𝕜)
     (R : Matrix l n 𝕜) (hR : truncSVD A k * Ω * R = truncSVD A k) :
     ‖A - rangeProj (A * Ω) * A‖ ^ 2 ≤ tailSq A k + ‖(A - truncSVD A k) * Ω * R‖ ^ 2 := by
-  set v := (toEuclideanLin A).rightSingularBasis
-  have hF (M : Matrix m n 𝕜) : ‖M‖ ^ 2 = ∑ j, ‖toEuclideanLin M (v j)‖ ^ 2 := by
-    rw [← frobenius_toEuclideanLin, TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_apply v]
-  rw [← frobenius_norm_sub_truncSVD_sq, hF, hF, hF, ← Finset.sum_add_distrib]
-  refine Finset.sum_le_sum fun j _ ↦ ?_
-  have h := norm_toEuclideanLin_sub_rangeProj_mul_apply_le_of_truncSVD A k Ω R hR (v j)
-  rw [v.starProjection_spanIndices_apply_self] at h
-  refine (pow_le_pow_left₀ (norm_nonneg _) h 2).trans ?_
-  by_cases hj : (j : ℕ) < k
-  · simp only [Set.mem_ofPred_eq, hj, ite_true, sub_self, map_zero, zero_sub, norm_neg]
-    exact le_add_of_nonneg_left (sq_nonneg _)
-  · simp only [Set.mem_ofPred_eq, hj, ite_false, sub_zero, map_zero]
-    exact le_add_of_nonneg_right (sq_nonneg _)
+  let N := TauCeti.UnitarilyInvariantSeminorm.frobenius 𝕜
+    (EuclideanSpace 𝕜 n) (EuclideanSpace 𝕜 m)
+  set K := (toEuclideanLin A).rightSingularBasis.spanIndices {i | (i : ℕ) < k}
+  set E := toEuclideanLin (A - truncSVD A k)
+  set F := toEuclideanLin ((A - truncSVD A k) * Ω * R)
+  have hEQ : E ∘ₗ K.starProjection.toLinearMap = 0 := by
+    simp only [E, map_sub, toEuclideanLin_truncSVD, LinearMap.sub_comp,
+      LinearMap.comp_assoc, K.starProjection_toLinearMap_comp_self, sub_self, K]
+  have hQE : K.starProjection.toLinearMap ∘ₗ E.adjoint = 0 := by
+    simpa only [LinearMap.adjoint_comp, K.starProjection_isSymmetric.adjoint_eq,
+      map_zero] using congrArg LinearMap.adjoint hEQ
+  have horth : RCLike.re (LinearMap.trace 𝕜 _
+      (E.adjoint ∘ₗ (-(F ∘ₗ K.starProjection.toLinearMap)))) = 0 := by
+    rw [LinearMap.comp_neg, map_neg, map_neg, ← LinearMap.comp_assoc,
+      LinearMap.trace_comp_comm', ← LinearMap.comp_assoc, hQE, LinearMap.zero_comp,
+      map_zero, map_zero, neg_zero]
+  have hpyth := TauCeti.UnitarilyInvariantSeminorm.sq_frobenius_add_of_re_trace_adjoint_comp_eq_zero
+    horth
+  rw [← frobenius_norm_sub_truncSVD_sq, ← frobenius_toEuclideanLin,
+    ← frobenius_toEuclideanLin, ← frobenius_toEuclideanLin,
+    toEuclideanLin_sub_rangeProj_mul_eq_of_truncSVD A k Ω R hR]
+  calc
+    _ ≤ N (E - F ∘ₗ K.starProjection.toLinearMap) ^ 2 :=
+      pow_le_pow_left₀ (apply_nonneg N _) (N.map_starProjection_comp_le _ _) 2
+    _ = N E ^ 2 + N (F ∘ₗ K.starProjection.toLinearMap) ^ 2 := by
+      simpa only [sub_eq_add_neg, map_neg_eq_map] using hpyth
+    _ ≤ N E ^ 2 + N F ^ 2 :=
+      add_le_add le_rfl (pow_le_pow_left₀ (apply_nonneg N _)
+        (N.map_comp_starProjection_le K F) 2)
 
 end Frobenius
 

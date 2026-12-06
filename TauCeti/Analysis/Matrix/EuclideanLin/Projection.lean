@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Matrix.MeasurableSpace
 public import TauCeti.Analysis.Matrix.EuclideanLin
-public import TauCeti.MeasureTheory.Function.SpecialFunctions.Projection
+import TauCeti.Algebra.Module.Projective.Schanuel
 
 /-!
 # The orthogonal projector onto the column space of a matrix
@@ -21,10 +20,7 @@ idempotent) with `P * B = B`, and it factors through `B` as `P = B * M`.
 * `Matrix.rangeProj`: the orthogonal projector onto a matrix’s column space, with
   `Matrix.toEuclideanLin_rangeProj` giving its operator and
   `IsStarProjection.eq_rangeProj_iff` characterizing it by its range.
-* `Matrix.measurable_rangeProj`: measurability even when the rank varies, for residuals
-  of randomized matrix approximations.
-* `Matrix.exists_isStarProjection_mul_eq_self_and_eq_mul`: the column-space projector of `B`, a
-  star projection `P` with `P * B = B` and `P = B * M` for some `M`.
+* `Matrix.exists_rangeProj_eq_mul`: the column-space projector factors through the matrix.
 -/
 
 public section
@@ -48,6 +44,7 @@ theorem toEuclideanLin_rangeProj (Y : Matrix n m 𝕜) :
   simp only [rangeProj, ← coe_toEuclideanCLM_eq_toEuclideanLin, StarAlgEquiv.apply_symm_apply]
 
 /-- The column-space projector is self-adjoint and idempotent. -/
+@[simp]
 theorem isStarProjection_rangeProj (Y : Matrix n m 𝕜) : IsStarProjection (rangeProj Y) := by
   exact isStarProjection_starProjection.map (toEuclideanCLM (n := n) (𝕜 := 𝕜)).symm
 
@@ -73,34 +70,13 @@ theorem _root_.IsStarProjection.eq_rangeProj_iff {P : Matrix n n 𝕜} (hP : IsS
     simp only [rangeProj, StarAlgEquiv.apply_symm_apply, StarAlgEquiv.coe_toAlgEquiv]
     simpa only [coe_toEuclideanCLM_eq_toEuclideanLin, h] using hp
 
-/-- The range projector is measurable, including across changes in rank. -/
-@[fun_prop]
-theorem measurable_rangeProj [MeasurableSpace 𝕜] [BorelSpace 𝕜] :
-    Measurable (rangeProj : Matrix n m 𝕜 → Matrix n n 𝕜) := by
-  borelize (EuclideanSpace 𝕜 n)
-  have h : Measurable fun Y : Matrix n m 𝕜 ↦ (toEuclideanLin Y).toContinuousLinearMap :=
-    ((toEuclideanLin (𝕜 := 𝕜) (m := n) (n := m)).trans
-      LinearMap.toContinuousLinearMap).toContinuousLinearEquiv.continuous.measurable
-  exact continuous_toEuclideanCLM_symm.measurable.comp h.starProjection_range
-
-omit [DecidableEq n] [DecidableEq m] in
-/-- **The orthogonal projector onto the column space of `B`**: a star projection `P` with
-`P * B = B` and `P = B * M` for some `M`. It is the matrix of the orthogonal projection of
-Euclidean space onto the range `K` of `B`, and `M` is the matrix of a linear section of `B` over
-`K` composed with the orthogonal projection onto `K`. -/
-theorem exists_isStarProjection_mul_eq_self_and_eq_mul (B : Matrix n m 𝕜) :
-    ∃ P : Matrix n n 𝕜, ∃ M : Matrix m n 𝕜, IsStarProjection P ∧ P * B = B ∧ P = B * M := by
-  classical
-  set f := toEuclideanLin B
-  set K : Submodule 𝕜 (EuclideanSpace 𝕜 n) := LinearMap.range f
-  have hP : toEuclideanLin (rangeProj B) = K.starProjection := toEuclideanLin_rangeProj B
-  -- A linear section `s` of `f` over its range `K`.
-  obtain ⟨s, hs⟩ := f.rangeRestrict.exists_rightInverse_of_surjective f.range_rangeRestrict
-  refine ⟨rangeProj B, toEuclideanLin.symm (s ∘ₗ K.orthogonalProjectionOnto.toLinearMap),
-    isStarProjection_rangeProj B, rangeProj_mul_self B, toEuclideanLin.injective ?_⟩
-  refine LinearMap.ext fun v => ?_
-  have h := congrArg Subtype.val (LinearMap.congr_fun hs (K.orthogonalProjectionOnto v))
-  rw [toLpLin_mul_same, hP, LinearEquiv.apply_symm_apply]
-  simpa using h.symm
+/-- The column-space projector factors through the original matrix. -/
+theorem exists_rangeProj_eq_mul (B : Matrix n m 𝕜) :
+    ∃ M : Matrix m n 𝕜, rangeProj B = B * M := by
+  obtain ⟨f, hf⟩ := TauCeti.exists_comp_eq_of_range_le
+    (a := toEuclideanLin (rangeProj B)) (b := toEuclideanLin B)
+    (by simp only [toEuclideanLin_rangeProj, Submodule.range_starProjection]; exact le_rfl)
+  refine ⟨toEuclideanLin.symm f, toEuclideanLin.injective ?_⟩
+  simpa only [toLpLin_mul_same, LinearEquiv.apply_symm_apply] using hf.symm
 
 end Matrix
