@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Squarefree.Basic
 import Mathlib.Algebra.Order.BigOperators.GroupWithZero.Multiset
 import Mathlib.RingTheory.Polynomial.UniqueFactorization
 import Mathlib.RingTheory.Prime
+import TauCeti.Data.Fintype.Fiber
 
 /-!
 # Splitting from the degrees of irreducible factors, and evaluating split polynomials
@@ -128,13 +129,11 @@ theorem Splits.exists_eq_prod_X_sub_C {R : Type*} [CommRing R] {f : R[X]}
   obtain ⟨s, hs⟩ := splits_iff_exists_multiset.mp hf_splits
   have hf_prod : f = (s.map fun r ↦ X - C r).prod := by
     simpa [hf_monic.leadingCoeff] using hs
-  have hlen : s.toList.length = f.natDegree := by
-    rw [hf_prod, natDegree_multiset_prod_X_sub_C_eq_card, Multiset.length_toList]
-  let r : Fin f.natDegree → R := fun i ↦ s.toList.get (i.cast hlen.symm)
-  refine ⟨r, ?_⟩
-  conv_lhs => rw [hf_prod]
-  rw [← Multiset.coe_toList s, Multiset.map_coe, Multiset.prod_coe, ← List.prod_ofFn]
-  exact congrArg List.prod (List.ext_getElem (by simp [hlen]) fun n hn _ ↦ by simp [r])
+  have hcard : s.card = Fintype.card (Fin f.natDegree) := by
+    rw [hf_prod, natDegree_multiset_prod_X_sub_C_eq_card, Fintype.card_fin]
+  obtain ⟨r, hr⟩ := s.exists_map_univ_eq hcard
+  exact ⟨r, hf_prod.trans (by
+    simp only [← hr, Multiset.map_map, Function.comp_def, Finset.prod_map_val])⟩
 
 /-- **A split monic polynomial with unit constant term** over a commutative ring factors as a
 product of `f.natDegree` linear factors `X - C (a i : R)` indexed by units

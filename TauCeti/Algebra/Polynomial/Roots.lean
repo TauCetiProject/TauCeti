@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Order.Filter.Basic
 import TauCeti.Algebra.Ring.Hom
 import TauCeti.Data.Fintype.Fiber
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Multiplicities of labelled roots
@@ -368,12 +369,7 @@ theorem exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C
     (h : ∏ i : ι, (X - C (y i)) = ∏ i : ι, (X - C (y' i))) :
     ∃ σ : Equiv.Perm ι, ∀ i : ι, y' i = y (σ i) := by
   have hroots : Finset.univ.val.map y' = Finset.univ.val.map y := by
-    have hprod (f : ι → R) :
-        ∏ i : ι, (X - C (f i)) = ((Finset.univ.val.map f).map fun t ↦ X - C t).prod := by
-      simp only [Multiset.map_map, Function.comp_def, Finset.prod_map_val]
-    rw [← roots_multiset_prod_X_sub_C (Finset.univ.val.map y'),
-      ← roots_multiset_prod_X_sub_C (Finset.univ.val.map y),
-      ← hprod y', ← hprod y, h]
+    simpa [roots_prod_X_sub_C_map] using congrArg roots h.symm
   obtain ⟨σ, hσ⟩ := Function.exists_perm_of_map_univ_eq hroots
   exact ⟨σ, fun i ↦ (congrFun hσ i).symm⟩
 
