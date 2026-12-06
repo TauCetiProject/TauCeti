@@ -59,7 +59,7 @@ theorem denseRange_toGraphSpace_adjointComp (T : E →ₗ.[𝕜] F) (hT : T.IsCl
   rw [hx] at hinner
   have hu : u = 0 := Subtype.ext (inner_self_eq_zero.mp hinner)
   rw [hgu, hu]
-  exact map_zero T.toGraphSpace
+  exact _root_.map_zero T.toGraphSpace
 
 /-- The natural domain of `T†T` is a graph core of a closed densely defined operator `T`. -/
 theorem IsClosed.hasCore_adjointComp {T : E →ₗ.[𝕜] F} (hT : T.IsClosed)
