@@ -29,7 +29,6 @@ Functions*, Theorem 2.8.1) used to prove summation identities such as Dougall's 
 
 ## Main results
 
-* `Function.Periodic.le_of_le_on_strip`: bounds transferred from a strip by periodicity.
 * `Function.Periodic.exists_norm_le_of_norm_le`: a `1`-periodic entire function of growth less
   than `e^{2π Im z}` at `i∞` is bounded near `i∞`.
 * `Function.Periodic.eq_zero_of_norm_le`: the periodic Carlson theorem for entire functions.
@@ -49,13 +48,6 @@ open scoped Real
 namespace Function.Periodic
 
 open Complex
-
-/-- A `1`-periodic real function on `ℂ` that is bounded by `M` on the strip `0 ≤ Re z ≤ 1` is
-bounded by `M` everywhere. -/
-theorem le_of_le_on_strip {q : ℂ → ℝ} (hq : Function.Periodic q 1) {M : ℝ}
-    (hM : ∀ z : ℂ, z.re ∈ Icc 0 1 → q z ≤ M) (z : ℂ) : q z ≤ M := by
-  rw [← hq.sub_int_mul_eq ⌊z.re⌋, mul_one]
-  exact hM _ (Ico_subset_Icc_self (re_sub_floor_re_mem_Ico z))
 
 /-- **Boundedness at `i∞`.** A `1`-periodic entire function satisfying
 `‖f z‖ ≤ C (1 + Im z) ^ K e^{σ Im z}` with `σ < 2π` on the strip `0 ≤ Re z ≤ 1` for `Im z ≥ T`

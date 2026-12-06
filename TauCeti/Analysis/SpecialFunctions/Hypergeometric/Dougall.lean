@@ -188,15 +188,6 @@ private theorem summable_norm_mul_invGammaWeight_natCast {x₁ : ℝ}
   simp only [norm_mul, hnorm, norm_inv, Real.norm_eq_abs, abs_div, abs_norm]
   ring
 
-private theorem eventually_Gamma_add_neg_natCast_eq_zero {N : ℕ} {z : ℂ}
-    (hz : ∃ j : ℤ, z = j) :
-    ∀ᶠ k : ℕ in atTop, Gamma (z + (-((k + N : ℕ) : ℤ) : ℤ)) = 0 := by
-  obtain ⟨j, rfl⟩ := hz
-  filter_upwards [eventually_ge_atTop j.toNat] with k hk
-  obtain ⟨m, hm⟩ : ∃ m : ℕ, j + -((k + N : ℕ) : ℤ) = -(m : ℤ) :=
-    ⟨(k + N - j).toNat, by omega⟩
-  exact (Gamma_eq_zero_iff _).2 ⟨m, by exact_mod_cast hm⟩
-
 /-- The left tail of the `n`-independent part of the majorant is summable: by the reflection
 formula, and trivially when `a` or `b` is an integer, since the tail then vanishes. -/
 private theorem summable_norm_mul_invGammaWeight_neg_natCast {x₁ : ℝ}

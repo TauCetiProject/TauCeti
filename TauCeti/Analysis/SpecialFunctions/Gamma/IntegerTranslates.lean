@@ -23,7 +23,9 @@ Growth of `Γ(k + p)` and `1 / Γ(k + p)` along the integers `k`, for complex `p
   `Γ(k + p) Γ(k + q) / (Γ(k + r) Γ(k + s)) = O(k^{Re(p + q - r - s)})`, which is summable when
   `Re(p + q - r - s) < -1`;
 * `Complex.norm_inv_Gamma_add_intCast_le`: comparison of the reciprocal Gamma function along
-  integer translates, using `Complex.norm_inv_Gamma_add_natCast_mul_Gamma_le`.
+  integer translates, using `Complex.norm_inv_Gamma_add_natCast_mul_Gamma_le`;
+* `Complex.eventually_Gamma_add_neg_natCast_eq_zero`: sufficiently far negative translates of an
+  integer have vanishing Gamma value.
 
 The asymptotic argument is adapted from the lean-DLMF project
 (<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Hypergeometric/Identities/CarlsonTools.lean`
@@ -133,5 +135,15 @@ theorem norm_inv_Gamma_add_intCast_le {s : ℂ} {x : ℝ} {N n : ℤ} (hx : 0 < 
   have hpos := Real.Gamma_pos_of_pos hxn
   rw [← le_div_iff₀ hpos] at hG
   rwa [mul_div_assoc] at hG
+
+/-- If `z` is an integer, then `Γ(z - (k + N))` vanishes for all sufficiently large `k`. -/
+theorem eventually_Gamma_add_neg_natCast_eq_zero {N : ℕ} {z : ℂ}
+    (hz : ∃ j : ℤ, z = j) :
+    ∀ᶠ k : ℕ in atTop, Gamma (z + (-((k + N : ℕ) : ℤ) : ℤ)) = 0 := by
+  obtain ⟨j, rfl⟩ := hz
+  filter_upwards [eventually_ge_atTop j.toNat] with k hk
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, j + -((k + N : ℕ) : ℤ) = -(m : ℤ) :=
+    ⟨(k + N - j).toNat, by omega⟩
+  exact (Gamma_eq_zero_iff _).2 ⟨m, by exact_mod_cast hm⟩
 
 end Complex
