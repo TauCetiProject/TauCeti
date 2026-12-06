@@ -56,6 +56,8 @@ composites are classical pseudodifferential operators.
 
 In the namespace `TauCeti.IsSectionClassicalElliptic`:
 
+* `range_and_equivariantIndex_comp_equiv_eq`: composing an intertwining map with the range and the
+  equivariant index of `P` with an equivalence of representations keeps both.
 * `exists_equivariantIndex_comp_negPow_eq`: for `σ d = m`, the bounded operator `P A^{-σ}` on
   `L²(E, μ)` is Fredholm with the range and the equivariant index of `P`.
 * `exists_equivariantIndex_comp_negPow_graphFst_eq`: for `(σ + τ) d = m`, the bounded operator
@@ -122,6 +124,35 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
     (∀ y, v y = Φ g y (u (g⁻¹ • y))) → ∀ y, P v y = Ψ g y (P u (g⁻¹ • y)))
   (hcE : ∀ f, Continuous fun g ↦ Φ.lpSectionRepresentation hμG 2 g f)
   (hcF : ∀ f, Continuous fun g ↦ Ψ.lpSectionRepresentation hμG 2 g f)
+
+/-! ### Composition with an equivalence of representations -/
+
+/-- **Composing with an equivalence keeps the range and the equivariant index.** Let
+`P : Γ(E) → Γ(F)` be an equivariant elliptic classical pseudodifferential operator of order
+`m ≥ 0` on a compact manifold, and `T : L²(E, μ) → L²(F, μ)` an intertwining map with the range of
+`P` that is Fredholm with the equivariant index of `P`. For every equivalence `e` from a strongly
+continuous representation onto `L²(E, μ)`, the composite `T e` again has the range of `P` and is
+Fredholm with the equivariant index of `P`. -/
+theorem IsSectionClassicalElliptic.range_and_equivariantIndex_comp_equiv_eq {X : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℂ X] {η : ContRepresentation ℂ G X}
+    (hη : ∀ v, Continuous fun g ↦ η g v) (e : η.Equiv (Φ.lpSectionRepresentation hμG 2))
+    {T : Φ.lpSectionRepresentation hμG 2 →ⁱL Ψ.lpSectionRepresentation hμG 2}
+    (hrange : T.toContinuousLinearMap.range = LinearMap.range
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm).toFun)
+    (hF : T.toContinuousLinearMap.IsFredholm)
+    (hindex : T.equivariantIndex hF hcE hcF =
+      sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ Ψ
+        hμG hP hPe hΦ hPG hcE hcF) :
+    (T.comp e.toContIntertwiningMap).toContinuousLinearMap.range = LinearMap.range
+        (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P
+          hm).toFun ∧
+      ∃ hT : (T.comp e.toContIntertwiningMap).toContinuousLinearMap.IsFredholm,
+        (T.comp e.toContIntertwiningMap).equivariantIndex hT hη hcF =
+          sectionChartSobolevEquivariantIndex hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ hm Φ
+            Ψ hμG hP hPe hΦ hPG hcE hcF :=
+  ⟨(LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 e.surjective)).trans hrange,
+    hF.comp_equiv e.toContinuousLinearEquiv,
+    (T.equivariantIndex_comp_equiv e hF hη hcE hcF).trans hindex⟩
 
 /-! ### Composition with the powers of an invariant strictly positive operator -/
 
@@ -236,8 +267,8 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_graphFst_
       (hχ := hχ) (b' := b') (hφ := hφ) (hχφ := hχφ) (hm := hm) hP hΦ hPG hcE hcF hQ hQe hQG hA h
       hpos hker hστ
   set eq := posPowGraphSndEquiv hAπ hpos hker τ
-  refine ⟨T.comp eq.toContIntertwiningMap, fun z ↦ ?_, ?_, hF.comp_equiv eq.toContinuousLinearEquiv,
-    ?_⟩
+  refine ⟨T.comp eq.toContIntertwiningMap, fun z ↦ ?_,
+    hPe.range_and_equivariantIndex_comp_equiv_eq hP hΦ hPG hcE hcF _ eq hrange hF hindex⟩
   · -- `A^{-(σ + τ)} (A^τ u) = A^{-σ} u` for `z = (u, A^τ u)`.
     have hneg : A.negPow hA h (σ + τ) (eq z) = A.negPow hA h σ ((A.posPow hA h τ).graphFst z) := by
       rw [negPow_add hpos, mul_apply_eq_comp, posPowGraphSndEquiv_apply,
@@ -246,10 +277,6 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_graphFst_
     refine ⟨hneg ▸ hz, ?_⟩
     rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap, hTz]
     exact congrArg _ (Subtype.ext hneg)
-  · exact (LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 eq.surjective)).trans
-      hrange
-  · rw [← hindex]
-    exact T.equivariantIndex_comp_equiv eq hF _ hcE hcF
 
 end Power
 
@@ -312,8 +339,7 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_co
     (id_add_comp_mem_sectionClassicalPseudodifferentialOperators_of_forall_integral_inner_eq hμ hE
       hF hP hPP' (hk.trans (Nat.cast_succ k).symm))
     (hPe.id_add_comp_of_forall_integral_inner_eq hμ hE hF hP hPP' hk) hQG _ _
-    (fun u ↦ (sq_nonneg _).trans (norm_sq_le_re_inner_sectionChartSobolevRealization_id_add_comp
-      (add_nonneg hm hm) hP hP' hPP' u))
+    (re_inner_nonneg_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hP hP' hPP')
     (ker_sectionChartSobolevRealization_id_add_comp (add_nonneg hm hm) hP hP' hPP')
     (by push_cast; ring)
 
@@ -394,18 +420,14 @@ theorem IsSectionClassicalElliptic.exists_equivariantIndex_comp_negPow_id_add_co
   have hAπ := hQe.isEquivariant_sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ
     b hψ hρψ hd Φ Φ hμG hQ hΦ hQG
   set eq := posPowGraphSndEquiv hAπ hpos hker τ
-  refine ⟨T.comp eq.toContIntertwiningMap, fun z ↦ ?_, ?_, hF.comp_equiv eq.toContinuousLinearEquiv,
-    ?_⟩
+  refine ⟨T.comp eq.toContIntertwiningMap, fun z ↦ ?_,
+    hPe.range_and_equivariantIndex_comp_equiv_eq hP hΦ hPG hcE hcF _ eq hrange hF hindex⟩
   · obtain ⟨hz, hTz⟩ := hT (eq z)
     have hez : eq z = ((sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ
         Q hd).posPow hA h τ).graphSnd z := posPowGraphSndEquiv_apply hAπ hpos hker τ z
     refine ⟨hez ▸ hz, ?_⟩
     rw [ContIntertwiningMap.comp_apply, ContRepresentation.Equiv.coe_toContIntertwiningMap, hTz]
     exact congrArg _ (Subtype.ext (by simp only [hez]))
-  · exact (LinearMap.range_comp_of_range_eq_top _ (LinearMap.range_eq_top.2 eq.surjective)).trans
-      hrange
-  · rw [← hindex]
-    exact T.equivariantIndex_comp_equiv eq hF _ hcE hcF
 
 end SecondNormalization
 
