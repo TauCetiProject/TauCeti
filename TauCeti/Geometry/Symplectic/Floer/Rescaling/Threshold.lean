@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Closed
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 import TauCeti.Geometry.Manifold.ContMDiff.AddSmul
+import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.ShrinkingAffineImage
 
 /-!
@@ -67,20 +68,6 @@ variable {E H M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
   {ω : SmoothTwoForm I M} {Ks Kt : P → ℝ × ℝ → M → ℝ}
   {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
 
-/-! ### The rescaled family -/
-
-omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ E] in
-/-- A bound on the pushforward of a Hamiltonian vector field persists for the Hamiltonian
-multiplied by a constant of absolute value at most one. -/
-private theorem norm_mvfderiv_hamiltonianVectorField_const_mul_le {e : M → F} {f : M → ℝ}
-    {t B : ℝ} (ht : |t| ≤ 1) {x : M}
-    (h : ‖mvfderiv I e x (ω.hamiltonianVectorField f x)‖ ≤ B) :
-    ‖mvfderiv I e x (ω.hamiltonianVectorField (fun y ↦ t * f y) x)‖ ≤ B := by
-  have hX : ω.hamiltonianVectorField (fun y ↦ t * f y) x = t • ω.hamiltonianVectorField f x :=
-    ω.hamiltonianVectorField_const_smul (f := f) t x
-  rw [hX, map_smul, norm_smul, Real.norm_eq_abs]
-  exact (mul_le_of_le_one_left (norm_nonneg _) ht).trans h
-
 /-! ### The uniform threshold -/
 
 /-- **Energy concentration for the rescaled data on the unit disc.** The rescaled data
@@ -128,7 +115,7 @@ private theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_resc
   obtain ⟨η, hη, hηCD⟩ := nhds_basis_closedBall.eventually_iff.1 <|
     ((isCompact_closedBall (0 : ℝ × ℝ) 1).eventually_forall_prodMk_add_smul_mem
       (prod_mem_nhds hC hD)).and <| (continuous_snd.abs.tendsto ((p₀, z₀), (0 : ℝ))).eventually
-        (ge_mem_nhds (show |(0 : ℝ)| < 1 by norm_num))
+        (ge_mem_nhds (abs_zero.trans_lt one_pos))
   obtain ⟨δ, hδ, hconc⟩ := hω.exists_pos_forall_eventually_le_setIntegral_floerEnergyDensity_ball
     (J := fun (q : (P × (ℝ × ℝ)) × ℝ) v ↦ J q.1.1 (q.1.2 + q.2 • v))
     (Ks := fun q v x ↦ q.2 * Ks q.1.1 (q.1.2 + q.2 • v) x)
@@ -290,10 +277,8 @@ theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyD
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   have htrans : ∫ v in ball 0 (min r 1), ε i ^ 2 * ρ i (z i + ε i • w₀ + ε i • v) =
       ∫ v in ball w₀ (min r 1), ε i ^ 2 * ρ i (z i + ε i • v) := by
-    have := (measurePreserving_add_left (volume : Measure (ℝ × ℝ)) w₀).setIntegral_preimage_emb
-      (measurableEmbedding_addLeft w₀) (fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v)) (ball w₀ (min r 1))
-    rw [show (w₀ + ·) ⁻¹' ball w₀ (min r 1) = ball 0 (min r 1) by ext v; simp] at this
-    simpa [smul_add, add_assoc] using this
+    simpa [smul_add, add_assoc, add_comm (ε i • w₀)] using setIntegral_ball_comp_add_right
+      (μ := volume) (fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v)) 0 w₀ (min r 1)
   -- The rescaled densities are continuous and nonnegative on `closedBall w₀ r`.
   have hcont : ContinuousOn (fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v)) (closedBall w₀ r) :=
     continuousOn_const.mul ((continuousOn_floerEnergyDensity_of_parametric hXs hXt
@@ -392,7 +377,7 @@ theorem IsNondegenerate.exists_pos_forall_exists_eventually_floerEnergyDensity_r
     calc _ = ∫ y in (fun y ↦ z (φ k) + ε (φ k) • y) '' ball w₀ (‖w₀‖ - 1), ρ (φ k) y := by
           simpa only [ω.floerEnergyDensity_rescale] using
             ω.setIntegral_floerEnergyDensity_rescale (Ks := Ks (p (φ k))) (Kt := Kt (p (φ k)))
-              (u := u (φ k)) (mem_Ioi.1 hεk).ne' measurableSet_ball
+              (u := u (φ k)) (c := z (φ k)) (ε := ε (φ k)) (ball w₀ (‖w₀‖ - 1))
       _ ≤ _ := setIntegral_mono_set ((hint (φ k)).mono_set sdiff_subset)
           ((ae_restrict_iff' (hΩ.measurableSet.diff measurableSet_ball)).2 <| .of_forall
             fun y hy ↦ floerEnergyDensity_nonneg hω (hJt _ hpk _ (hΩD hy.1) _) (hfl _ y hy.1))
