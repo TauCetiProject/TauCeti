@@ -42,11 +42,11 @@ the plane `p + ℝ^{s₀}` spanned by the directions `s₀ = {i | aᵢ < 0}`, of
   (`TauCeti.euclideanWittenIntegral_euclideanWittenExtDeriv`). This is
   the local case of the cochain identity `I_t ∘ d_t = δ ∘ I_t`: the plane has no boundary, as the
   Morse coboundary of a single critical point vanishes.
-* **The ground state.** For `t > 0` the integration map sends the ground state
+* **The ground state.** For `t ≥ 0` the integration map sends the ground state
   `Ψ = π^{-n/4} e^{-t ∑ᵢ |aᵢ| (xᵢ - pᵢ)² / 2} dx^{s₀}` of the harmonic-oscillator model
   (`TauCeti.diagonalQuadraticWittenEigenform_zero_apply`) to the Gaussian integral
   `e^{tb} π^{-n/4} ∏_{i ∈ s₀} √(π / (t |aᵢ|))`
-  (`TauCeti.euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero`), which is positive.
+  (`TauCeti.euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero`), positive for `t > 0`.
   On the plane the weight `e^{tf}` and the ground state together give `e^{-t ∑_{i ∈ s₀} |aᵢ| yᵢ²}`:
   the weight exactly doubles the decay of the ground state along the descending directions. When
   every `|aᵢ|`, `i ∈ s₀`, equals `κ` the value is `e^{tb} π^{-n/4} (π / (t κ))^{λ / 2}`, with `λ`
@@ -251,12 +251,12 @@ private theorem integral_const_mul_exp_neg_sum_abs_mul_sq (C : ℝ) :
     integral_exp_neg_sum_mul_sq fun i : (Finset.univ.filter fun i ↦ a i < 0) ↦ t * |a i|,
     Finset.prod_coe_sort _ fun i ↦ √(π / (t * |a i|))]
 
-/-- **The integral of the ground state over its descending plane.** For `t > 0`, the integration
+/-- **The integral of the ground state over its descending plane.** For `t ≥ 0`, the integration
 map of the model `b + ∑ᵢ aᵢ (yᵢ - pᵢ)² / 2` over the plane `p + ℝ^{s₀}`, `s₀ = {i | aᵢ < 0}`, sends
 the translated ground state `Ψ_{0,s₀}(· - p) = π^{-n/4} e^{-t ∑ᵢ |aᵢ| (xᵢ - pᵢ)² / 2} dx^{s₀}` to
 `e^{tb} π^{-n/4} ∏_{i ∈ s₀} √(π / (t |aᵢ|))`, with `n` the dimension. -/
 theorem euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero (a p : ι → ℝ) (b : ℝ)
-    (ht : 0 < t) :
+    (ht : 0 ≤ t) :
     euclideanWittenIntegral (fun y ↦ b + diagonalQuadratic a (y - p)) t p
         (Finset.univ.filter fun i ↦ a i < 0)
         (fun x ↦ diagonalQuadraticWittenEigenform a t 0 (Finset.univ.filter fun i ↦ a i < 0)
@@ -264,7 +264,7 @@ theorem euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero (a p : ι 
       Real.exp (t * b) / √(√π) ^ Fintype.card ι *
         ∏ i ∈ Finset.univ.filter (fun i ↦ a i < 0), √(π / (t * |a i|)) := by
   simp_rw [euclideanWittenIntegral_def,
-    exp_mul_diagonalQuadraticWittenEigenform_zero_add_extendByZero ht.le]
+    exp_mul_diagonalQuadraticWittenEigenform_zero_add_extendByZero ht]
   exact integral_const_mul_exp_neg_sum_abs_mul_sq _
 
 /-- **The factor of two.** If the descending eigenvalues all have the same modulus, `|aᵢ| = κ` for
@@ -273,7 +273,7 @@ theorem euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero (a p : ι 
 `f(p) - |x⁻|² + |x⁺|²` has Hessian eigenvalues `±2`, so `κ = 2`, while the half-quadratic model
 `f(p) - |x⁻|² / 2 + |x⁺|² / 2` has `κ = 1`: the two conventions differ by the factor `2^{-λ/2}`. -/
 theorem euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero_of_abs_eq (a p : ι → ℝ)
-    (b : ℝ) {κ : ℝ} (hκ : ∀ i, a i < 0 → |a i| = κ) (ht : 0 < t) :
+    (b : ℝ) {κ : ℝ} (hκ : ∀ i, a i < 0 → |a i| = κ) (ht : 0 ≤ t) :
     euclideanWittenIntegral (fun y ↦ b + diagonalQuadratic a (y - p)) t p
         (Finset.univ.filter fun i ↦ a i < 0)
         (fun x ↦ diagonalQuadraticWittenEigenform a t 0 (Finset.univ.filter fun i ↦ a i < 0)
@@ -299,7 +299,7 @@ theorem euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero_pos (a p :
         (Finset.univ.filter fun i ↦ a i < 0)
         (fun x ↦ diagonalQuadraticWittenEigenform a t 0 (Finset.univ.filter fun i ↦ a i < 0)
           (x - p)) := by
-  rw [euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero a p b ht]
+  rw [euclideanWittenIntegral_diagonalQuadraticWittenEigenform_zero a p b ht.le]
   exact groundStateIntegral_pos a b ht
 
 omit [LinearOrder ι] in
