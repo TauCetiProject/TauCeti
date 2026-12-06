@@ -105,11 +105,10 @@ theorem scalarOn_mul (F : End K V) (s t : K → K) :
 
 /-- `scalarOn F s` commutes with every endomorphism commuting with `F`. -/
 theorem commute_scalarOn {F T : End K V} (hT : Commute F T) (s : K → K) :
-    Commute (scalarOn F s) T :=
-  (commute_iff_eq _ _).mpr <|
-    LinearMap.ext_of_iSup_eq_top (iSup_maxGenEigenspace_eq_top F) fun μ v hv ↦ by
-      rw [mul_apply_eq_comp, mul_apply_eq_comp, scalarOn_apply F s hv,
-        scalarOn_apply F s (mapsTo_maxGenEigenspace_of_comm hT μ hv), map_smul]
+    Commute (scalarOn F s) T := by
+  classical
+  exact ((isInternal_maxGenEigenspace F).forall_commute_diagonalAlgHom_iff T).mpr
+    (Submodule.mem_familyInvariant.mpr fun μ v hv ↦ mapsTo_maxGenEigenspace_of_comm hT μ hv) s
 
 omit [IsAlgClosed K] in
 /-- A nonzero vector in a generalized eigenspace of a semisimple endomorphism is an eigenvector,
