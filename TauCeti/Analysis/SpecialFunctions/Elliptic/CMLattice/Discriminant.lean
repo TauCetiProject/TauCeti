@@ -118,42 +118,10 @@ variable {L M : PeriodPair} {d : ℕ} {t t' a₁ b : ℂ}
 
 /-! ### The two multipliers `ω` and `conj(ω)` -/
 
-/-- If `b` is `ω` or `conj(ω)`, so is `1 - b`. -/
-private theorem one_sub_eq_cmOmega_or_eq_conj
-    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
-    1 - b = cmOmega d ∨ 1 - b = (starRingEnd ℂ) (cmOmega d) := by
-  have h := cmOmega_add_conj (d := d)
-  rcases hb with rfl | rfl
-  · exact .inr (by linear_combination -h)
-  · exact .inl (by linear_combination -h)
-
-/-- For `d ≡ 7 mod 8` and `b = ω` or `conj(ω)`, `b (1 - b) = (d + 1) / 4` is even, so it kills every
-half-period. -/
-private theorem mul_one_sub_mul_mem (hd : d % 8 = 7)
-    (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) {z : ℂ} (hz : 2 * z ∈ L.lattice) :
-    b * (1 - b) * z ∈ L.lattice := by
-  convert L.cmOmega_mul_conj_mul_mem hd hz using 1
-  have h := cmOmega_add_conj (d := d)
-  rcases hb with rfl | rfl
-  · linear_combination (-cmOmega d * z) * h
-  · linear_combination (-(starRingEnd ℂ) (cmOmega d) * z) * h
-
 namespace IsCMPoint
 
 variable (h : L.IsCMPoint d t)
 include h
-
-/-- A lattice with a CM point is stable under `b = ω` and `b = conj(ω)`. -/
-private theorem mul_mem (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) {l : ℂ}
-    (hl : l ∈ L.lattice) : b * l ∈ L.lattice := by
-  rcases hb with rfl | rfl
-  exacts [h.cmOmega_mul_mem hl, h.conj_cmOmega_mul_mem hl]
-
-/-- `b t ∉ Λ` for `b = ω` and `b = conj(ω)`. -/
-private theorem mul_notMem (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :
-    b * t ∉ L.lattice := by
-  rcases hb with rfl | rfl
-  exacts [h.cmOmega_mul_notMem, h.conj_cmOmega_mul_notMem]
 
 /-- `b t` is a half-period. -/
 private theorem two_mul_mul_mem (hb : b = cmOmega d ∨ b = (starRingEnd ℂ) (cmOmega d)) :

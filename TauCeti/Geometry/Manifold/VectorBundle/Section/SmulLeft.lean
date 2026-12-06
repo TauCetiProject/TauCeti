@@ -40,6 +40,8 @@ how regularity properties of `f T` are read off from those of `T` chart by chart
   many functions whose sum is one on its support, and
   `TauCeti.BundleTest.smulLeftCLM_eq_self_of_forall_ne_zero`: a function equal to one wherever a
   test does not vanish fixes it, and
+  `TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_eq_zero`: an operator cut off by functions
+  supported where it vanishes is zero, and
   `TauCeti.BundleTest.smulLeftCLM_comp_comp_smulLeftCLM_eq_zero_of_disjoint`: a local operator cut
   off by functions with disjoint supports is zero.
 * `TauCeti.BundleTest.smulLeftDualCLM`: the product `f T` of a functional on bundle tests with a
@@ -147,6 +149,33 @@ theorem sum_smulLeftCLM_eq_self {κ : Type*} (t : Finset κ) {χ : κ → C^∞�
 
 section Local
 
+variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E']
+  [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'}
+  [TopologicalSpace N] [ChartedSpace H' N] [IsManifold J ∞ N]
+  {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
+  {U : N → Type*} [∀ y, AddCommGroup (U y)] [∀ y, Module ℝ (U y)]
+  [∀ y, TopologicalSpace (U y)] [TopologicalSpace (TotalSpace G U)]
+  [FiberBundle G U] [VectorBundle ℝ G U] [ContMDiffVectorBundle ∞ G U J]
+
+/-- **An operator cut off to where it vanishes is zero.** If `A s` vanishes on `O₁` for every test
+`s` supported in `O₂`, and `f` and `g` are supported in `O₁` and `O₂`, then `f A g = 0`. -/
+theorem smulLeftCLM_comp_comp_smulLeftCLM_eq_zero
+    {A : BundleTest J G U →L[ℝ] BundleTest I F V} {O₁ : Set M} {O₂ : Set N}
+    (hA : ∀ s : BundleTest J G U, closure {y | s y ≠ 0} ⊆ O₂ → ∀ x ∈ O₁, A s x = 0)
+    {f : C^∞⟮I, M; ℝ⟯} {g : C^∞⟮J, N; ℝ⟯} (hf : tsupport f ⊆ O₁) (hg : tsupport g ⊆ O₂) :
+    smulLeftCLM f ∘L A ∘L smulLeftCLM g = 0 := by
+  refine ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ ?_
+  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, smulLeftCLM_apply,
+    _root_.zero_apply, BundleTest.zero_apply]
+  by_cases hx : x ∈ tsupport f
+  · rw [hA _ (((tsupport_smulLeftCLM_subset g s).trans inter_subset_left).trans hg) x (hf hx),
+      smul_zero]
+  · rw [image_eq_zero_of_notMem_tsupport hx, zero_smul]
+
+end Local
+
+section Disjoint
+
 variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {U : M → Type*} [∀ x, AddCommGroup (U x)] [∀ x, Module ℝ (U x)]
   [∀ x, TopologicalSpace (U x)] [TopologicalSpace (TotalSpace G U)]
@@ -160,18 +189,13 @@ theorem smulLeftCLM_comp_comp_smulLeftCLM_eq_zero_of_disjoint
     {A : BundleTest I G U →L[ℝ] BundleTest I F V}
     (hloc : ∀ (s : BundleTest I G U) (x : M), (∀ᶠ y in 𝓝 x, s y = 0) → A s x = 0)
     {f g : C^∞⟮I, M; ℝ⟯} (hfg : Disjoint (tsupport f) (tsupport g)) :
-    smulLeftCLM f ∘L A ∘L smulLeftCLM g = 0 := by
-  refine ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ ?_
-  rw [ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, smulLeftCLM_apply,
-    _root_.zero_apply, BundleTest.zero_apply]
-  by_cases hx : x ∈ tsupport f
-  · refine (congrArg _ (hloc _ x ?_)).trans (smul_zero _)
-    filter_upwards [(_root_.isClosed_tsupport _).isOpen_compl.mem_nhds
-      (hfg.notMem_of_mem_left hx)] with y hy
-    simp [image_eq_zero_of_notMem_tsupport hy]
-  · simp [image_eq_zero_of_notMem_tsupport hx]
+    smulLeftCLM f ∘L A ∘L smulLeftCLM g = 0 :=
+  smulLeftCLM_comp_comp_smulLeftCLM_eq_zero (fun s hs x hx ↦ hloc s x <| by
+    -- A test supported in `tsupport g` vanishes near each point off `tsupport g`.
+    filter_upwards [(_root_.isClosed_tsupport _).isOpen_compl.mem_nhds hx] with y hy
+    exact not_not.1 fun h ↦ hy (hs (subset_closure h))) hfg.subset_compl_right subset_rfl
 
-end Local
+end Disjoint
 
 /-! ### Multiplication of functionals -/
 

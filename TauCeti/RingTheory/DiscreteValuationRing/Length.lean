@@ -23,8 +23,9 @@ The length of `R/I` for a nonzero ideal of a discrete valuation ring is the expo
 maximal ideal in `I`, and `I` is the maximal ideal raised to that length. This is the local length
 calculation used for different ideals and for relative ideal norms.
 
-An ideal containing `x` has colength at most `v(x)`
-(`IsDiscreteValuationRing.length_quotient_le_addVal`).
+The quotient by `(x)` has length `v(x)`
+(`IsDiscreteValuationRing.length_quotient_span_singleton_eq_addVal`), and an ideal containing `x`
+has colength at most `v(x)` (`IsDiscreteValuationRing.length_quotient_le_addVal`).
 
 An element is squarefree exactly when the length of the quotient by its principal
 ideal (`Ring.ord`) is at most one. This detects reducedness of principal divisors at
@@ -223,6 +224,19 @@ theorem exists_matrix_span_range_row_eq {ι : Type*} [Finite ι] (R : Submodule 
   -- The rows are the basis vectors `b i`, which span `R`.
   rw [hrow, Set.range_comp, Submodule.span_image, b.span_eq]
   simp
+
+/-- The quotient by the principal ideal `(x)` has length the valuation of `x`, infinite for
+`x = 0`. This is `Ring.ord_eq_addVal` with `Ring.ord` unfolded. -/
+theorem length_quotient_span_singleton_eq_addVal (x : O) :
+    Module.length O (O ⧸ Ideal.span {x}) = addVal O x :=
+  Ring.ord_eq_addVal x
+
+/-- The quotient by `(x ^ n)` has `n` times the length of the quotient by `(x)`; over a discrete
+valuation ring no hypothesis on `x` is needed. -/
+theorem length_quotient_span_pow_eq (x : O) (n : ℕ) :
+    Module.length O (O ⧸ Ideal.span {x ^ n}) = n * Module.length O (O ⧸ Ideal.span {x}) := by
+  rw [length_quotient_span_singleton_eq_addVal, length_quotient_span_singleton_eq_addVal,
+    AddValuation.map_pow, nsmul_eq_mul]
 
 /-- An ideal containing `x` has colength at most the valuation of `x`. -/
 theorem length_quotient_le_addVal {J : Ideal O} {x : O} (hx : x ∈ J) :

@@ -259,6 +259,19 @@ theorem det_def (A : FiniteRankBundleCore 𝕜 B) : A.det = (exteriorPower 𝕜 
 @[simp] theorem rank_det (A : FiniteRankBundleCore 𝕜 B) : A.det.rank = 1 := by
   rw [det_def, rank_exteriorPower_obj, Nat.choose_self]
 
+/-- The single coordinate of the model fibre `Fin A.det.rank → 𝕜` of the determinant line, which
+has rank one. -/
+noncomputable def detCoord (A : FiniteRankBundleCore 𝕜 B) : (Fin A.det.rank → 𝕜) ≃L[𝕜] 𝕜 :=
+  (rankCongr 𝕜 A.rank_det).trans (ContinuousLinearEquiv.funUnique (Fin 1) 𝕜 𝕜)
+
+@[simp] theorem detCoord_apply (A : FiniteRankBundleCore 𝕜 B) (v : Fin A.det.rank → 𝕜) :
+    A.detCoord v = v (Fin.cast A.rank_det.symm 0) := by
+  simp [detCoord]
+
+@[simp] theorem detCoord_symm_apply (A : FiniteRankBundleCore 𝕜 B) (c : 𝕜) :
+    A.detCoord.symm c = fun _ ↦ c :=
+  A.detCoord.symm_apply_eq.2 (by simp)
+
 @[simp] theorem localTriv_baseSet_det (A : FiniteRankBundleCore 𝕜 B) (i : B) :
     (A.det.core.localTriv i).baseSet = A.core.baseSet i := (rfl)
 

@@ -165,8 +165,7 @@ theorem coordChangeL_scalarDensity_apply {α β x : M}
         (extChartAt I α x)).det| • w := by
   have hb (γ : M) (hγ : x ∈ (extChartAt I γ).source) : x ∈ (trivializationAt (ℝ →L[ℝ] ℝ)
       (fun x ↦ Trivial M ℝ x →L[ℝ] DensityBundle I M x) γ).baseSet := by
-    rw [hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-      Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet]
+    rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt]
     exact ⟨by simp, by rwa [← extChartAt_source (I := I)]⟩
   ext
   rw [Trivialization.coordChangeL_apply _ _ ⟨hb β hβ, hb α hα⟩,
@@ -462,8 +461,7 @@ theorem source_subset_of_subset_baseSet :
     c.source ⊆ (chartAt H α).source ∩ (trivializationAt G W α).baseSet := by
   intro x hx
   have h := hct hx
-  rw [hom_trivializationAt_baseSet, TauCeti.Density.trivializationAt_eq,
-    Trivialization.density_baseSet, TangentBundle.trivializationAt_baseSet] at h
+  rw [hom_trivializationAt_baseSet, DensityBundle.baseSet_trivializationAt] at h
   exact ⟨h.2, h.1⟩
 
 omit [ContMDiffVectorBundle ∞ G W I] [MeasurableSpace E] [BorelSpace E] [T2Space M] in

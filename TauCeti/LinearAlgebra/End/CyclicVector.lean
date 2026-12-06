@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Span.Basic
+import TauCeti.Algebra.Group.Semiconj
 
 /-!
 # Endomorphisms commuting with a family that has a cyclic vector
@@ -38,8 +39,7 @@ theorem eq_of_commute_of_span_eq_top (hv : Submodule.span R (Set.range fun i ↦
     {β γ : Module.End R M} (hβ : ∀ i, Commute (f i) β) (hγ : ∀ i, Commute (f i) γ)
     (h : β v = γ v) : β = γ :=
   LinearMap.ext_on_range hv fun i ↦ by
-    rw [← mul_apply_eq_comp, ← (hβ i).eq, mul_apply_eq_comp, h, ← mul_apply_eq_comp, (hγ i).eq,
-      mul_apply_eq_comp]
+    rw [← (hβ i).apply_apply, h, (hγ i).apply_apply]
 
 /-- **The commutant of a family with a cyclic vector.** Let `f : ι → Module.End R M` be a finite
 family of pairwise commuting endomorphisms such that the vectors `f i v` span `M`. Then every

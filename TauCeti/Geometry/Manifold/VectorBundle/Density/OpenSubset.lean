@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Density
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback
 public import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.Pullback.Hom
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Map.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.TotalSpace.Basic
 
 /-!
@@ -23,7 +24,8 @@ densities `openHomBundle` with `pullbackAmbientHomBundle`, for arbitrary normed 
 (`TauCeti.DensityBundle.openHomEquiv`, `TauCeti.DensityBundle.openHomDiffeomorph`), obtained by
 post-composing with the density comparison and applying `Bundle.Pullback.homEquiv`. These
 identifications let density-valued test data, and hence native bundle distributions, be
-restricted to open subsets intrinsically.
+restricted to open subsets intrinsically. On smooth sections the comparison is the linear
+equivalence `TauCeti.DensityBundle.openHomSectionEquiv`.
 -/
 
 public noncomputable section
@@ -271,5 +273,55 @@ theorem openHomDiffeomorph_symm_apply
     Bundle.Pullback.homEquiv_symm_apply]
   -- The inverse of `openHomEquiv` is post-composition with the inverse of `openEquiv`.
   rfl
+
+/-- The open dual-density comparison is smooth on total spaces. -/
+theorem contMDiff_openHomEquiv :
+    ContMDiff (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun p : TotalSpace (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U)) ↦
+        (⟨p.proj, openHomEquiv p.proj p.snd⟩ :
+          TotalSpace (F →L[ℝ] ℝ) (pullbackAmbientHomBundle (I := I) (V := V) (U := U)))) :=
+  (openHomDiffeomorph (I := I) (F := F) (V := V)).contMDiff.congr
+    fun p ↦ (openHomDiffeomorph_apply p).symm
+
+/-- The inverse open dual-density comparison is smooth on total spaces. -/
+theorem contMDiff_openHomEquiv_symm :
+    ContMDiff (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) (I.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ∞
+      (fun p : TotalSpace (F →L[ℝ] ℝ) (pullbackAmbientHomBundle (I := I) (V := V) (U := U)) ↦
+        (⟨p.proj, (openHomEquiv p.proj).symm p.snd⟩ :
+          TotalSpace (F →L[ℝ] ℝ) (openHomBundle (I := I) (V := V) (U := U)))) :=
+  (openHomDiffeomorph (I := I) (F := F) (V := V)).symm.contMDiff.congr
+    fun p ↦ (openHomDiffeomorph_symm_apply p).symm
+
+/-- Smooth sections of the intrinsic bundle-dual densities `Hom(V|_U, |Λ|_U)` of an open subset `U`
+are the smooth sections over `U` of the pulled-back ambient bundle-dual densities `Hom(V, |Λ|_M)`,
+through the fibrewise comparison `TauCeti.DensityBundle.openHomEquiv`. -/
+@[expose] def openHomSectionEquiv :
+    Cₛ^∞⟮I; F →L[ℝ] ℝ, openHomBundle (I := I) (V := V) (U := U)⟯ ≃ₗ[ℝ]
+      Cₛ^∞⟮I; F →L[ℝ] ℝ, pullbackAmbientHomBundle (I := I) (V := V) (U := U)⟯ :=
+  ContMDiffSection.mapEquiv (fun x ↦ (openHomEquiv x).toLinearEquiv) contMDiff_openHomEquiv
+    contMDiff_openHomEquiv_symm
+
+/-- The section comparison keeps the underlying fibrewise functionals: at `x ∈ U` the dual
+densities of `U` and of `M` are the same functionals on `V x`. -/
+@[simp]
+theorem openHomSectionEquiv_apply
+    (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, openHomBundle (I := I) (V := V) (U := U)⟯) (x : U) :
+    openHomSectionEquiv σ x = σ x :=
+  (ContMDiffSection.mapEquiv_apply _ _ _ σ x).trans (openHomEquiv_apply x _)
+
+/-- The inverse section comparison keeps the underlying fibrewise functionals. -/
+@[simp]
+theorem openHomSectionEquiv_symm_apply
+    (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, pullbackAmbientHomBundle (I := I) (V := V) (U := U)⟯) (x : U) :
+    openHomSectionEquiv.symm σ x = σ x := by
+  obtain ⟨τ, rfl⟩ := openHomSectionEquiv.surjective σ
+  rw [LinearEquiv.symm_apply_apply, openHomSectionEquiv_apply]
+
+/-- The section comparison preserves closed supports. -/
+@[simp]
+theorem tsupport_openHomSectionEquiv
+    (σ : Cₛ^∞⟮I; F →L[ℝ] ℝ, openHomBundle (I := I) (V := V) (U := U)⟯) :
+    (openHomSectionEquiv σ).tsupport = σ.tsupport :=
+  ContMDiffSection.tsupport_mapEquiv _ _ _ σ
 
 end TauCeti.DensityBundle

@@ -8,7 +8,7 @@ module
 public import Mathlib.GroupTheory.FreeGroup.IsFreeGroup
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.Algebra.FreeAbelianGroup.Basic
-import Mathlib.GroupTheory.FreeGroup.GeneratorEquiv
+import TauCeti.GroupTheory.FreeGroup.GeneratorEquiv
 
 /-!
 # The abelianization of a free group
@@ -74,9 +74,7 @@ noncomputable def abelianizationBasis (b : FreeGroupBasis ι H) :
 @[simp]
 theorem abelianizationBasis_apply (b : FreeGroupBasis ι H) (i : ι) :
     b.abelianizationBasis i = .ofMul (.of (b i)) := by
-  have h : FreeAddCommGroup.basis ι i = FreeAddCommGroup.of i :=
-    (FreeAddCommGroup.basis ι).repr.injective <| by simp [FreeAddCommGroup.basis]
-  rw [abelianizationBasis, Module.Basis.map_apply, h]
+  rw [abelianizationBasis, Module.Basis.map_apply, FreeAddCommGroup.basis_apply]
   -- `FreeAddCommGroup.of i` is by definition the additive class of `FreeGroup.of i`, which the
   -- abelianized isomorphism sends to the class of `b.repr.symm (FreeGroup.of i) = b i`.
   rfl

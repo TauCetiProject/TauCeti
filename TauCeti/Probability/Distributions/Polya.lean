@@ -1,0 +1,141 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+public import TauCeti.NumberTheory.LSeries.HigherPole.SquaredSinc
+import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
+
+/-!
+# The Pólya law
+
+For `L > 0` the Pólya density is
+
+`h_L(x) = (1 - cos (L x)) / (π L x²)`,
+
+a probability density on `ℝ` whose characteristic function is the triangle `(1 - |t| / L)⁺`,
+supported in `[-L, L]`. Its mass outside `[-a, a]` is at most `4 / (π L a)`. These two facts make
+`h_L` the smoothing kernel of Esseen's smoothing inequality: the characteristic function of a law
+convolved with `h_L` is its own times the triangle, so it vanishes outside `[-L, L]`, while the
+convolution moves little mass when `L` is large.
+
+The density is the squared-sinc kernel `TauCeti.HigherPoleTauberian.squaredSinc (L / 2)`, which
+is `(L / (2π)) sinc (L x / 2)²`. That form is continuous, with the value `L / (2π)` at the
+origin, and agrees with `(1 - cos (L x)) / (π L x²)` away from it; the Pólya law
+`TauCeti.Probability.polyaMeasure` is defined with it. Its characteristic function comes from
+`TauCeti.HigherPoleTauberian.integral_exp_mul_I_mul_squaredSinc`, the Fourier inversion of the
+triangle formula for the kernel.
+
+The Pólya law here is unrelated to the Pólya urn and to the Pólya–Eggenberger laws.
+
+## Main declarations
+
+* `TauCeti.Probability.polyaMeasure`: the Pólya law of parameter `L`.
+* `TauCeti.Probability.measureReal_polyaMeasure`: the mass of a set is the integral of the density.
+* `TauCeti.Probability.isProbabilityMeasure_polyaMeasure`: it is a probability measure for `L > 0`.
+* `TauCeti.Probability.charFun_polyaMeasure`: its characteristic function is `(1 - |t| / L)⁺`.
+* `TauCeti.Probability.measureReal_polyaMeasure_tail_le`: its mass on `{x | a ≤ |x|}` is at most
+  `4 / (π L a)`.
+* `TauCeti.Probability.polya_density_charFun_tail`: the three facts for the density
+  `(1 - cos (L x)) / (π L x²)` itself.
+
+## References
+
+* R. Durrett, *Probability: Theory and Examples*, 5th ed., Cambridge University Press (2019),
+  Example 3.3.15, p. 113, for `L = 1`, and the proof of Lemma 3.4.18, p. 137, for the tail bound.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Real Set
+open TauCeti.HigherPoleTauberian
+
+namespace TauCeti.Probability
+
+variable {L : ℝ}
+
+/-- The **Pólya law** of parameter `L`: the measure on `ℝ` with density
+`squaredSinc (L / 2) x = (L / (2π)) sinc (L x / 2)²`, which is `(1 - cos (L x)) / (π L x²)` for
+`x ≠ 0`. For `L > 0` it is a probability measure with characteristic function `(1 - |t| / L)⁺`. -/
+def polyaMeasure (L : ℝ) : Measure ℝ :=
+  volume.withDensity fun x ↦ ENNReal.ofReal (squaredSinc (L / 2) x)
+
+theorem polyaMeasure_def (L : ℝ) :
+    polyaMeasure L = volume.withDensity fun x ↦ ENNReal.ofReal (squaredSinc (L / 2) x) := (rfl)
+
+/-- Integration against the Pólya law of a parameter `L ≥ 0` is integration against its density. -/
+theorem integral_polyaMeasure_eq {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    (hL : 0 ≤ L) (g : ℝ → E) :
+    ∫ x, g x ∂polyaMeasure L = ∫ x, squaredSinc (L / 2) x • g x :=
+  TauCeti.MeasureTheory.integral_withDensity_ofReal (continuous_squaredSinc _).aemeasurable
+    (ae_of_all _ (squaredSinc_nonneg (by positivity))) g
+
+/-- The mass of a set under the Pólya law of a parameter `L ≥ 0` is the integral of its density
+over the set. -/
+theorem measureReal_polyaMeasure (hL : 0 ≤ L) {s : Set ℝ} (hs : NullMeasurableSet s) :
+    (polyaMeasure L).real s = ∫ x in s, squaredSinc (L / 2) x :=
+  TauCeti.MeasureTheory.measureReal_withDensity_ofReal
+    (ae_of_all _ (squaredSinc_nonneg (by positivity))) hs (continuous_squaredSinc _).aemeasurable
+
+/-- The Pólya law of a parameter `L > 0` is a probability measure. -/
+theorem isProbabilityMeasure_polyaMeasure (hL : 0 < L) : IsProbabilityMeasure (polyaMeasure L) :=
+  TauCeti.MeasureTheory.isProbabilityMeasure_withDensity_ofReal
+    (ae_of_all _ (squaredSinc_nonneg (by positivity))) (squaredSinc_mass (by positivity))
+
+/-- **The characteristic function of the Pólya law** of a parameter `L > 0` is the triangle
+`(1 - |t| / L)⁺`. -/
+theorem charFun_polyaMeasure (hL : 0 < L) (t : ℝ) :
+    charFun (polyaMeasure L) t = ((max 0 (1 - |t| / L) : ℝ) : ℂ) := by
+  have h := integral_exp_mul_I_mul_squaredSinc (ell := L / 2) (by positivity) t
+  rw [show 2 * (L / 2) = L by ring] at h
+  rw [charFun_apply_real, integral_polyaMeasure_eq hL.le, ← h]
+  refine integral_congr_ae (.of_forall fun x ↦ ?_)
+  simp only [Complex.real_smul]
+  ring
+
+/-- **Tail bound for the Pólya law.** For `L ≥ 0` and `a > 0`, the Pólya law gives the set
+`{x | a ≤ |x|}` mass at most `4 / (π L a)`. -/
+theorem measureReal_polyaMeasure_tail_le (hL : 0 ≤ L) {a : ℝ} (ha : 0 < a) :
+    (polyaMeasure L).real {x | a ≤ |x|} ≤ 4 / (π * L * a) := by
+  rw [measureReal_polyaMeasure hL
+    (measurableSet_le measurable_const continuous_abs.measurable).nullMeasurableSet]
+  calc ∫ x in {x | a ≤ |x|}, squaredSinc (L / 2) x
+      ≤ 2 / (π * (L / 2) * a) := integral_squaredSinc_tail_le (by positivity) ha
+    _ = 4 / (π * L * a) := by ring
+
+/-- **The Pólya density.** For `L > 0`, `h(x) = (1 - cos (L x)) / (π L x²)` is a probability
+density on `ℝ` with characteristic function `(1 - |t| / L)⁺`, and its mass outside `[-a, a]` is at
+most `4 / (π L a)` for every `a > 0`. Lean's `x / 0 = 0` sets `h(0) = 0`, which changes the density
+only on a null set. -/
+theorem polya_density_charFun_tail (L : ℝ) (hL : 0 < L) :
+    let h : ℝ → ℝ := fun x ↦ (1 - Real.cos (L * x)) / (Real.pi * L * x ^ 2)
+    IsProbabilityMeasure (volume.withDensity fun x ↦ ENNReal.ofReal (h x)) ∧
+      (∀ t : ℝ, charFun (volume.withDensity fun x ↦ ENNReal.ofReal (h x)) t =
+        ((max 0 (1 - |t| / L) : ℝ) : ℂ)) ∧
+      ∀ a > 0, ∫ x in {x : ℝ | a < |x|}, h x ≤ 4 / (Real.pi * L * a) := by
+  intro h
+  -- The density `squaredSinc (L / 2)` agrees with `h` away from the origin.
+  have hae : (fun x ↦ squaredSinc (L / 2) x) =ᵐ[volume] h := by
+    filter_upwards [Measure.ae_ne volume 0] with x hx
+    rw [squaredSinc_eq_one_sub_cos_div _ hx, show 2 * (L / 2) = L by ring,
+      show 2 * π * (L / 2) = π * L by ring]
+  have hμ : volume.withDensity (fun x ↦ ENNReal.ofReal (h x)) = polyaMeasure L :=
+    withDensity_congr_ae (hae.fun_comp ENNReal.ofReal).symm
+  refine ⟨hμ ▸ isProbabilityMeasure_polyaMeasure hL, fun t ↦ hμ ▸ charFun_polyaMeasure hL t,
+    fun a ha ↦ ?_⟩
+  have hs : NullMeasurableSet {x : ℝ | a < |x|} :=
+    (measurableSet_lt measurable_const continuous_abs.measurable).nullMeasurableSet
+  have := isProbabilityMeasure_polyaMeasure hL
+  calc ∫ x in {x : ℝ | a < |x|}, h x
+      = ∫ x in {x : ℝ | a < |x|}, squaredSinc (L / 2) x :=
+        setIntegral_congr_ae₀ hs (hae.mono fun x hx _ ↦ hx.symm)
+    _ = (polyaMeasure L).real {x | a < |x|} := (measureReal_polyaMeasure hL.le hs).symm
+    _ ≤ (polyaMeasure L).real {x | a ≤ |x|} := measureReal_mono fun x (hx : a < |x|) ↦ hx.le
+    _ ≤ 4 / (π * L * a) := measureReal_polyaMeasure_tail_le hL.le ha
+
+end TauCeti.Probability

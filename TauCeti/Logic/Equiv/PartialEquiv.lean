@@ -9,7 +9,7 @@ public import Mathlib.Data.Set.Lattice.Indexed
 public import Mathlib.Logic.Equiv.PartialEquiv
 
 /-!
-# Image transport and intertwining for partial equivalences
+# Image transport, intertwining and plaques for partial equivalences
 
 This file supplements `PartialEquiv.image_source_inter_eq'` and `PartialEquiv.image_trans_source` in
 `Mathlib.Logic.Equiv.PartialEquiv` with equational formulas for source-restricted images under
@@ -17,7 +17,9 @@ compositions `e.trans e'`, source restrictions `e.restr u`, and coordinate trans
 `e.symm.trans e'` (with or without restriction to a subset `u` of the intermediate space). It also
 shows that if `e` intertwines a self-map of its source with a map `A`, then `e.symm` intertwines
 them in the other direction, and that two partial equivalences which agree on a subset of both
-sources differ there by their comparison `e₂⁻¹ ∘ e₁`, which fixes that subset pointwise.
+sources differ there by their comparison `e₂⁻¹ ∘ e₁`, which fixes that subset pointwise. Finally,
+it defines the plaques of a partial equivalence into a product: the slices of its source on which
+the second coordinate is constant.
 
 ## Main declarations
 
@@ -43,6 +45,11 @@ sources differ there by their comparison `e₂⁻¹ ∘ e₁`, which fixes that 
   `PartialEquiv.apply_trans_symm_apply`: if `e₁` and `e₂` agree on a subset `S` of both sources,
   the comparison `θ = e₂⁻¹ ∘ e₁` is defined on `S`, fixes its points, and satisfies `e₂ ∘ θ = e₁`
   on its whole source.
+* `PartialEquiv.plaque`: the plaque of `φ : PartialEquiv α (β × γ)` at `v`, the points of the
+  source of `φ` whose second coordinate is `v`, with `PartialEquiv.mem_plaque`,
+  `PartialEquiv.pairwise_disjoint_plaque`, `PartialEquiv.iUnion_plaque` (plaques partition the
+  source), `PartialEquiv.plaque_eq_of_target_eq_prod` (slices of a product target) and
+  `PartialEquiv.image_plaque`.
 -/
 
 public section
@@ -168,5 +175,56 @@ theorem apply_trans_symm_apply (hx : x ∈ (e₁.trans e₂.symm).source) :
   e₂.right_inv hx.2
 
 end Comparison
+
+/-! ### Plaques of a partial equivalence into a product -/
+
+section Plaque
+
+open Set
+
+/-- The plaque of `φ : α → β × γ` at the transverse coordinate `v`: the points of the source of
+`φ` whose second coordinate is `v`. When the target of `φ` is a product `A ×ˢ B`, these are the
+slices `φ⁻¹(A × {v})`, see `plaque_eq_of_target_eq_prod`. -/
+def plaque (φ : PartialEquiv α (β × γ)) (v : γ) : Set α :=
+  {y | y ∈ φ.source ∧ (φ y).2 = v}
+
+/-- A point lies in the plaque of `φ` at `v` when it lies in the source of `φ` and its second
+coordinate is `v`. -/
+@[simp]
+theorem mem_plaque {φ : PartialEquiv α (β × γ)} {v : γ} {y : α} :
+    y ∈ φ.plaque v ↔ y ∈ φ.source ∧ (φ y).2 = v :=
+  Iff.rfl
+
+variable {φ : PartialEquiv α (β × γ)}
+
+/-- Plaques lie in the source of the chart. -/
+theorem plaque_subset_source (v : γ) : φ.plaque v ⊆ φ.source := fun _ hy ↦ hy.1
+
+/-- A point of the source of `φ` lies in the plaque at its own second coordinate. -/
+theorem mem_plaque_snd {y : α} (hy : y ∈ φ.source) : y ∈ φ.plaque (φ y).2 := ⟨hy, rfl⟩
+
+open Function in
+/-- Plaques at different transverse coordinates are disjoint. -/
+theorem pairwise_disjoint_plaque : Pairwise (Disjoint on φ.plaque) := fun _ _ hvw ↦
+  disjoint_left.2 fun _ hy hy' ↦ hvw (hy.2.symm.trans hy'.2)
+
+/-- The plaques of `φ` cover its source. -/
+theorem iUnion_plaque : ⋃ v, φ.plaque v = φ.source :=
+  Subset.antisymm (iUnion_subset plaque_subset_source) fun _ hy ↦
+    mem_iUnion.2 ⟨_, mem_plaque_snd hy⟩
+
+/-- When the target of `φ` is a product `A ×ˢ B`, the plaque at `v` is the slice `φ⁻¹(A × {v})`. -/
+theorem plaque_eq_of_target_eq_prod {A : Set β} {B : Set γ} (h : φ.target = A ×ˢ B) (v : γ) :
+    φ.plaque v = φ.source ∩ φ ⁻¹' (A ×ˢ {v}) := by
+  ext y
+  refine ⟨fun hy ↦ ⟨hy.1, (h ▸ φ.map_source hy.1 : φ y ∈ A ×ˢ B).1, hy.2⟩, fun hy ↦ ⟨hy.1, hy.2.2⟩⟩
+
+/-- The image of the plaque of `φ` at `v` is the part of the target with second coordinate `v`. -/
+theorem image_plaque (v : γ) : φ '' φ.plaque v = φ.target ∩ Prod.snd ⁻¹' {v} := by
+  rw [← φ.image_source_eq_target]
+  -- `φ.plaque v` is `φ.source ∩ φ ⁻¹' (Prod.snd ⁻¹' {v})` by definition.
+  exact image_inter_preimage φ φ.source (Prod.snd ⁻¹' {v})
+
+end Plaque
 
 end PartialEquiv

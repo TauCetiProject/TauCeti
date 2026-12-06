@@ -21,6 +21,11 @@ Likewise, a normal subgroup `N` acts trivially on the coset permutation module `
 a surjective group homomorphism `φ : G →* H` acts trivially, transporting `ofQuotient` across the
 first isomorphism theorem factors the representation through `φ` (`Representation.ofSurjective`).
 
+Factoring through a quotient also extends representations across a normal subgroup: a
+representation of `H₁ ≤ G₁ ≤ G` trivial on the elements of `H₁` in a normal subgroup `N` of `G` with
+`N ∩ G₁ ≤ H₁` extends to `H = N H₁`, trivially on `N`
+(`Representation.exists_extension_of_forall_mem_trivial`).
+
 The kernel of the trivial representation is the whole group (`Representation.ker_trivial`), and
 the kernel of a product is the intersection of the kernels (`Representation.ker_prod`).
 
@@ -38,6 +43,8 @@ the kernel of a product is the intersection of the kernels (`Representation.ker_
 * `Representation.ofSurjective`: factor a representation through a surjective group homomorphism
   whose kernel acts trivially, with characteristic lemmas `Representation.ofSurjective_apply` and
   `Representation.ofSurjective_comp`.
+* `Representation.exists_extension_of_forall_mem_trivial`: a representation of `H₁ ≤ G₁` trivial
+  on `H₁ ∩ N`, for `N` normal with `N ∩ G₁ ≤ H₁`, extends to `N H₁`, trivially on `N`.
 -/
 
 public section
@@ -115,5 +122,42 @@ theorem ofSurjective_comp {H : Type*} [Group H] (φ : G →* H) (hφ : Function.
     [IsTrivial (ρ.comp φ.ker.subtype)] :
     (ρ.ofSurjective φ hφ).comp φ = ρ :=
   MonoidHom.ext (ρ.ofSurjective_apply φ hφ)
+
+/-- **Extending a representation across a normal subgroup.** Let `N` be a normal subgroup of `G`
+and `H₁` a subgroup of a subgroup `G₁` with `N ∩ G₁ ≤ H₁`. A representation `σ` of `H₁` trivial on
+the elements of `H₁` lying in `N` extends to `H = N H₁`: there is a subgroup `H ≥ N` with
+`H ∩ G₁ = H₁` and a representation of `H` trivial on `N` and restricting to `σ`. Here `H` is the
+preimage of the image of `H₁` in `G ⧸ N`, and it acts through that image
+(`Representation.ofSurjective`). -/
+theorem exists_extension_of_forall_mem_trivial {G₁ : Subgroup G} {H₁ : Subgroup G₁}
+    {N : Subgroup G} [N.Normal] (hN : ∀ g₁ : G₁, (g₁ : G) ∈ N → g₁ ∈ H₁)
+    (σ : Representation R H₁ M) (hσ : ∀ h : H₁, ((h : G₁) : G) ∈ N → σ h = 1) :
+    ∃ (H : Subgroup G) (hH₁ : ∀ g₁ : G₁, g₁ ∈ H₁ ↔ (g₁ : G) ∈ H) (hNH : N ≤ H)
+      (τ : Representation R H M), (∀ h : H₁, σ h = τ ⟨h, (hH₁ h).mp h.property⟩) ∧
+        ∀ n (hn : n ∈ N), τ ⟨n, hNH hn⟩ = 1 := by
+  let π := QuotientGroup.mk' N
+  let f : H₁ →* G ⧸ N := π.comp (G₁.subtype.comp H₁.subtype)
+  -- `σ` factors through the image `f.range` of `H₁` in `G ⧸ N`.
+  have : IsTrivial (σ.comp f.rangeRestrict.ker.subtype) := ⟨fun h ↦ hσ h <| by
+    simpa [f, π, MonoidHom.ker_rangeRestrict, QuotientGroup.eq_one_iff] using h.property⟩
+  let σ' := σ.ofSurjective f.rangeRestrict f.rangeRestrict_surjective
+  let H := f.range.comap π
+  have hmem (g : G) : g ∈ H ↔ ∃ h : H₁, π ((h : G₁) : G) = π g := by
+    simp [H, f, MonoidHom.mem_range]
+  have hH₁ (g₁ : G₁) : g₁ ∈ H₁ ↔ (g₁ : G) ∈ H := by
+    refine ⟨fun hg ↦ (hmem _).mpr ⟨⟨g₁, hg⟩, rfl⟩, fun hg ↦ ?_⟩
+    obtain ⟨h, hh⟩ := (hmem _).mp hg
+    have hn : ((h⁻¹ * g₁ : G₁) : G) ∈ N := by
+      simpa [π, QuotientGroup.eq] using hh
+    simpa using H₁.mul_mem h.property (hN _ hn)
+  have hNH : N ≤ H := fun n hn ↦ (hmem n).mpr
+    ⟨1, by simp [π, (QuotientGroup.eq_one_iff n).mpr hn]⟩
+  let π' : H →* f.range := (π.comp H.subtype).codRestrict f.range fun h ↦ h.property
+  have hπ' (x : H) : (π' x : G ⧸ N) = π x := congrArg Subtype.val (MonoidHom.codRestrict_apply ..)
+  refine ⟨H, hH₁, hNH, σ'.comp π', fun h ↦ ?_, fun n hn ↦ ?_⟩
+  · have : π' ⟨h, (hH₁ h).mp h.property⟩ = f.rangeRestrict h := Subtype.ext (by simp [hπ', f])
+    rw [MonoidHom.comp_apply, this, ofSurjective_apply]
+  · have : π' ⟨n, hNH hn⟩ = 1 := Subtype.ext (by simpa [hπ', π] using hn)
+    rw [MonoidHom.comp_apply, this, map_one]
 
 end Representation

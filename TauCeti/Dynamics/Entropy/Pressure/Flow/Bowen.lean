@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Dynamics.Entropy.Pressure.Flow
 public import TauCeti.Dynamics.TopologicalEntropy.Flow
-import Mathlib.Analysis.SpecificLimits.Basic
+import TauCeti.Analysis.Asymptotics.ExpGrowth
 import TauCeti.Topology.MetricSpace.Pseudo.Defs
 import TauCeti.Topology.Order.Monotone.OneSidedLimit
 
@@ -132,64 +132,14 @@ theorem flowPressureNetSum_le_mul_of_le [CompactSpace X] (ϕ : Flow ℝ X) (F : 
   rw [Real.norm_eq_abs, abs_of_nonneg (sub_nonneg.2 hab)] at htail
   linarith [(neg_le_of_abs_le htail)]
 
-private theorem flowPressureNetSum_le_mul_natCeil [CompactSpace X] (ϕ : Flow ℝ X)
-    (F : C(X, ℝ)) (U : SetRel X X) {t : ℝ} (ht : 0 ≤ t) :
-    flowPressureNetSum ϕ F U t ≤
-      ENNReal.ofReal (Real.exp ‖F‖) * flowPressureNetSum ϕ F U ⌈t⌉₊ := by
-  refine (flowPressureNetSum_le_mul_of_le ϕ F U (Nat.le_ceil t)).trans ?_
-  gcongr
-  simpa only [mul_one] using mul_le_mul_of_nonneg_left
-    (sub_le_iff_le_add'.2 (Nat.ceil_lt_add_one ht).le) (norm_nonneg F)
-
--- A strict margin between the discrete growth bound and the real growth bound absorbs
--- the potential's bounded tail and the rounding of the comparison horizon.
-private theorem log_flowPressureNetSum_div_le_eventually [CompactSpace X]
-    (ϕ : Flow ℝ X) (F : C(X, ℝ)) (U : SetRel X X) {b c : ℝ} (hbc : b < c)
-    (hb : expGrowthSup (fun n : ℕ ↦ flowPressureNetSum ϕ F U n) < (b : EReal)) :
-    ∀ᶠ t : ℝ in atTop, ENNReal.log (flowPressureNetSum ϕ F U t) / (t : EReal) ≤ (c : EReal) := by
-  have hsmall : ∀ᶠ n : ℕ in atTop,
-      flowPressureNetSum ϕ F U n ≤ ENNReal.ofReal (Real.exp (b * n)) := by
-    filter_upwards [eventually_le_exp hb] with n hn
-    simpa only [← EReal.coe_coe_eq_natCast, ← EReal.coe_mul, EReal.exp_coe] using hn
-  have hgap : ∀ᶠ t : ℝ in atTop, ‖F‖ + |b| ≤ (c - b) * t := by
-    filter_upwards [eventually_ge_atTop ((‖F‖ + |b|) / (c - b))] with t ht
-    exact (div_le_iff₀ (sub_pos.2 hbc)).1 ht |>.trans_eq (mul_comm _ _)
-  filter_upwards [tendsto_nat_ceil_atTop.eventually hsmall, eventually_gt_atTop (0 : ℝ), hgap] with
-    t hnet ht hgap
-  have hδ₀ := sub_nonneg.2 (Nat.le_ceil t)
-  have hδ₁ : (⌈t⌉₊ : ℝ) - t ≤ 1 := sub_le_iff_le_add'.2 (Nat.ceil_lt_add_one ht.le).le
-  have hcoef : b * ((⌈t⌉₊ : ℝ) - t) ≤ |b| :=
-    (mul_le_mul_of_nonneg_right (le_abs_self _) hδ₀).trans
-      ((mul_le_mul_of_nonneg_left hδ₁ (abs_nonneg _)).trans_eq (mul_one _))
-  have hexp : flowPressureNetSum ϕ F U t ≤ ENNReal.ofReal (Real.exp (t * c)) := by
-    refine (flowPressureNetSum_le_mul_natCeil ϕ F U ht.le).trans
-      ((mul_le_mul_right hnet _).trans ?_)
-    rw [← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
-    exact ENNReal.ofReal_le_ofReal (Real.exp_le_exp.2 (by linarith [hgap, hcoef]))
-  apply (EReal.div_le_iff_le_mul (EReal.coe_pos.2 ht) (EReal.coe_ne_top t)).2
-  simpa only [ENNReal.log_ofReal_of_pos (Real.exp_pos _), Real.log_exp, EReal.coe_mul] using
-    ENNReal.log_monotone hexp
-
 /-- At each entourage, the upper growth rate at real time horizons agrees with the upper growth
 rate at natural horizons. -/
 theorem limsup_log_flowPressureNetSum_div_eq_expGrowthSup [CompactSpace X]
     (ϕ : Flow ℝ X) (F : C(X, ℝ)) (U : SetRel X X) :
     limsup (fun t : ℝ ↦ ENNReal.log (flowPressureNetSum ϕ F U t) / (t : EReal)) atTop =
-      expGrowthSup (fun n : ℕ ↦ flowPressureNetSum ϕ F U n) := by
-  refine le_antisymm ?_ ?_
-  · by_contra! h
-    obtain ⟨c, hc, hc'⟩ := EReal.exists_between_coe_real h
-    obtain ⟨b, hb, hbc⟩ := EReal.exists_between_coe_real hc
-    exact hc'.not_ge (limsup_le_of_le (h := log_flowPressureNetSum_div_le_eventually ϕ F U
-      (EReal.coe_lt_coe_iff.1 hbc) hb))
-  · rw [expGrowthSup_le_iff]
-    intro b hb
-    have hev := eventually_lt_of_limsup_lt hb
-    filter_upwards [tendsto_natCast_atTop_atTop.eventually hev, eventually_gt_atTop (0 : ℕ)] with
-      n hn hpos
-    rw [← ENNReal.log_le_log_iff, EReal.log_exp, mul_comm]
-    apply (EReal.div_le_iff_le_mul (by exact_mod_cast hpos) (EReal.natCast_ne_top n)).1
-    simpa only [EReal.coe_coe_eq_natCast] using hn.le
+      expGrowthSup (fun n : ℕ ↦ flowPressureNetSum ϕ F U n) :=
+  limsup_log_div_eq_expGrowthSup_of_le_exp_mul fun _ _ _ hab ↦
+    flowPressureNetSum_le_mul_of_le ϕ F U hab
 
 end FiniteHorizon
 

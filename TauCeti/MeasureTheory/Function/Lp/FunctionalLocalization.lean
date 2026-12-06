@@ -19,6 +19,12 @@ Every bounded linear functional `Φ` on `Lᵖ(μ; X)` is carried by a measurable
 `μ` is σ-finite: `Φ f = Φ (1_s f)` for every `f`
 (`TauCeti.exists_sigmaFinite_comp_indicatorMultiplication_eq`).
 
+The set `s` is the union of σ-finite supports of a sequence `fₙ` in the unit ball with
+`‖Φ fₙ‖ → ‖Φ‖`. For `h ∈ Lᵖ(μ; X)` and `τ > 0`, the functions `fₙ` and `τ 1_{sᶜ} h` have
+disjoint supports, so the `p`-th power of the norm is additive on them, and testing `Φ` on
+suitably rotated versions of their sum gives `‖Φ fₙ‖ + τ ‖Φ (1_{sᶜ} h)‖ ≤ ‖Φ‖ (1 + τᵖ ‖h‖ᵖ)`.
+Letting `n → ∞` and then `τ → 0` shows `Φ (1_{sᶜ} h) = 0`, because `p > 1`.
+
 This reduces duality of Bochner spaces on an arbitrary measure space to σ-finite restrictions of
 the measure: if the integral pairing `L^q(μ|_s; X⋆) → (Lᵖ(μ|_s; X))⋆` is onto for every
 measurable `s` with `μ|_s` σ-finite, then so is `L^q(μ; X⋆) → (Lᵖ(μ; X))⋆`
@@ -45,101 +51,46 @@ namespace TauCeti
 variable {𝕜 S X : Type*} [RCLike 𝕜] [MeasurableSpace S] {μ : Measure S}
   [NormedAddCommGroup X] [NormedSpace 𝕜 X] {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Lower bound on a disjoint union.** Let `s` and `t` be disjoint measurable sets and let
-`σ, τ ≥ 0` with `σᵖ + τᵖ ≤ 1`. For `x` and `y` in the unit ball of `Lᵖ`, the norm of the
-restriction of `Φ` to `s ∪ t` is at least `σ ‖Φ (1_s x)‖ + τ ‖Φ (1_t y)‖`. -/
-private theorem add_le_norm_comp_indicatorMultiplication_union (hp : p ≠ ∞)
-    (Φ : StrongDual 𝕜 (Lp X p μ)) {s t : Set S} (hs : MeasurableSet s) (ht : MeasurableSet t)
-    (hst : Disjoint s t) {σ τ : ℝ} (hσ : 0 ≤ σ) (hτ : 0 ≤ τ)
-    (hστ : σ ^ p.toReal + τ ^ p.toReal ≤ 1) {x y : Lp X p μ} (hx : ‖x‖ ≤ 1) (hy : ‖y‖ ≤ 1) :
-    σ * ‖Φ (Lp.indicatorMultiplication 𝕜 p hs x)‖ + τ * ‖Φ (Lp.indicatorMultiplication 𝕜 p ht y)‖ ≤
-      ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p (hs.union ht)‖ := by
+/-- The key estimate: if `f` lies in the closed unit ball of `Lᵖ(μ; X)`, `h ∈ Lᵖ(μ; X)` and
+`τ ≥ 0`, then `‖Φ (1_s f)‖ + τ ‖Φ (1_{sᶜ} h)‖ ≤ ‖Φ‖ (1 + τᴾ ‖h‖ᴾ)`, where `P = p.toReal`. -/
+private theorem norm_apply_add_mul_norm_apply_le (hp : p ≠ ∞) (Φ : StrongDual 𝕜 (Lp X p μ))
+    {s : Set S} (hs : MeasurableSet s) {f : Lp X p μ} (hf : ‖f‖ ≤ 1) (h : Lp X p μ) {τ : ℝ}
+    (hτ : 0 ≤ τ) :
+    ‖Φ (Lp.indicatorMultiplication 𝕜 p hs f)‖ +
+        τ * ‖Φ (Lp.indicatorMultiplication 𝕜 p hs.compl h)‖ ≤
+      ‖Φ‖ * (1 + τ ^ p.toReal * ‖h‖ ^ p.toReal) := by
   set Ms := (Lp.indicatorMultiplication 𝕜 p hs : Lp X p μ →L[𝕜] Lp X p μ)
-  set Mt := (Lp.indicatorMultiplication 𝕜 p ht : Lp X p μ →L[𝕜] Lp X p μ)
-  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans_le Fact.out).ne' hp
-  -- Rotate `x` and `y` so that both values of `Φ` become nonnegative reals.
-  obtain ⟨c₁, hc₁, hc₁x⟩ := RCLike.exists_norm_eq_mul_self (Φ (Ms x))
-  obtain ⟨c₂, hc₂, hc₂y⟩ := RCLike.exists_norm_eq_mul_self (Φ (Mt y))
-  set u := Ms (((σ : 𝕜) * c₁) • x) + Mt (((τ : 𝕜) * c₂) • y)
-  have hu : ‖u‖ ≤ 1 := by
-    have hpow : ‖u‖ ^ p.toReal ≤ 1 := by
-      rw [Lp.norm_indicatorMultiplication_add_rpow_of_aedisjoint hp hs ht hst.aedisjoint]
-      have h₁ : ‖Ms (((σ : 𝕜) * c₁) • x)‖ ≤ σ := by
-        refine (Lp.norm_indicatorMultiplication_apply_le hs _).trans ?_
-        rw [norm_smul, norm_mul, hc₁, mul_one, RCLike.norm_ofReal, abs_of_nonneg hσ]
-        exact mul_le_of_le_one_right hσ hx
-      have h₂ : ‖Mt (((τ : 𝕜) * c₂) • y)‖ ≤ τ := by
-        refine (Lp.norm_indicatorMultiplication_apply_le ht _).trans ?_
-        rw [norm_smul, norm_mul, hc₂, mul_one, RCLike.norm_ofReal, abs_of_nonneg hτ]
-        exact mul_le_of_le_one_right hτ hy
-      calc _ ≤ σ ^ p.toReal + τ ^ p.toReal := by gcongr
-        _ ≤ 1 := hστ
-    by_contra h
-    exact (Real.one_lt_rpow (not_le.1 h) hp0).not_ge hpow
-  have hMu : Lp.indicatorMultiplication 𝕜 p (hs.union ht) u = u := by
-    simp only [u, Ms, Mt, map_add, ← comp_apply (Lp.indicatorMultiplication 𝕜 p (hs.union ht)),
-      Lp.indicatorMultiplication_comp_indicatorMultiplication, union_inter_cancel_left,
-      union_inter_cancel_right]
-  have hΦu : Φ u = ((σ * ‖Φ (Ms x)‖ + τ * ‖Φ (Mt y)‖ : ℝ) : 𝕜) := by
-    simp only [u, map_add, map_smul, smul_eq_mul, mul_assoc, ← hc₁x, ← hc₂y]
+  set Mc := (Lp.indicatorMultiplication 𝕜 p hs.compl : Lp X p μ →L[𝕜] Lp X p μ)
+  have hP : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp (Fact.out : 1 ≤ p)
+  -- Test `Φ` on `u = 1_s (w f) + 1_{sᶜ} (τ v h)`, with unimodular scalars `w, v` rotating both
+  -- values of `Φ` to nonnegative reals.
+  obtain ⟨w, hw1, hw⟩ := RCLike.exists_norm_eq_mul_self (Φ (Ms f))
+  obtain ⟨v, hv1, hv⟩ := RCLike.exists_norm_eq_mul_self (Φ (Mc h))
+  set u := Ms (w • f) + Mc (((τ : 𝕜) * v) • h)
+  have hΦu : Φ u = ((‖Φ (Ms f)‖ + τ * ‖Φ (Mc h)‖ : ℝ) : 𝕜) := by
+    simp only [u, map_add, map_smul, smul_eq_mul, mul_assoc, ← hw, ← hv]
     push_cast
     ring
-  calc σ * ‖Φ (Ms x)‖ + τ * ‖Φ (Mt y)‖ = ‖Φ u‖ := by
+  set c := 1 + τ ^ p.toReal * ‖h‖ ^ p.toReal
+  -- The supports of the two summands are disjoint, so `‖u‖ᴾ ≤ 1 + τᴾ ‖h‖ᴾ`, hence `‖u‖ ≤ c`.
+  have hu : ‖u‖ ≤ c := by
+    have hpow : ‖u‖ ^ p.toReal ≤ c := by
+      rw [Lp.norm_indicatorMultiplication_add_rpow_of_aedisjoint hp hs hs.compl
+        disjoint_compl_right.aedisjoint]
+      have h₁ : ‖Ms (w • f)‖ ≤ 1 :=
+        (Lp.norm_indicatorMultiplication_apply_le hs _).trans (by rwa [norm_smul, hw1, one_mul])
+      have h₂ : ‖Mc (((τ : 𝕜) * v) • h)‖ ≤ τ * ‖h‖ :=
+        (Lp.norm_indicatorMultiplication_apply_le hs.compl _).trans_eq (by
+          rw [norm_smul, norm_mul, hv1, mul_one, RCLike.norm_ofReal, abs_of_nonneg hτ])
+      calc _ ≤ 1 ^ p.toReal + (τ * ‖h‖) ^ p.toReal := by gcongr
+        _ = c := by rw [Real.one_rpow, Real.mul_rpow hτ (norm_nonneg _)]
+    by_contra hlt
+    have h1 : 1 ≤ ‖u‖ := (le_add_of_nonneg_right (by positivity)).trans (not_le.1 hlt).le
+    exact hlt ((Real.self_le_rpow_of_one_le h1 hP).trans hpow)
+  calc ‖Φ (Ms f)‖ + τ * ‖Φ (Mc h)‖ = ‖Φ u‖ := by
         rw [hΦu, RCLike.norm_ofReal, abs_of_nonneg (by positivity)]
-    _ = ‖(Φ ∘L Lp.indicatorMultiplication 𝕜 p (hs.union ht)) u‖ := by rw [comp_apply, hMu]
-    _ ≤ ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p (hs.union ht)‖ :=
-        ((Φ ∘L _).le_opNorm u).trans (mul_le_of_le_one_right (norm_nonneg _) hu)
-
-/-- **Strict increase.** Let `1 < p < ∞` and let `s` and `t` be disjoint measurable sets. If `Φ`
-does not vanish on some function supported in `t`, then the restriction of `Φ` to `s ∪ t` has
-strictly larger norm than its restriction to `s`. -/
-private theorem norm_comp_indicatorMultiplication_lt_union (hp1 : 1 < p) (hp : p ≠ ∞)
-    (Φ : StrongDual 𝕜 (Lp X p μ)) {s t : Set S} (hs : MeasurableSet s) (ht : MeasurableSet t)
-    (hst : Disjoint s t) {g : Lp X p μ} (hg : Φ (Lp.indicatorMultiplication 𝕜 p ht g) ≠ 0) :
-    ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs‖ <
-      ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p (hs.union ht)‖ := by
-  set a := ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs‖ with ha
-  -- The normalization `y` of `g`, with `b = ‖Φ (1_t y)‖ > 0`.
-  have hg0 : g ≠ 0 := by rintro rfl; simp at hg
-  set y := (‖g‖⁻¹ : 𝕜) • g
-  have hy : ‖y‖ ≤ 1 := by
-    rw [norm_smul, norm_inv, RCLike.norm_ofReal, abs_norm, inv_mul_cancel₀ (norm_ne_zero_iff.2 hg0)]
-  set b := ‖Φ (Lp.indicatorMultiplication 𝕜 p ht y)‖
-  have hb : 0 < b := by
-    simp only [b, y, map_smul, norm_smul, norm_inv, RCLike.norm_ofReal, abs_norm]
-    exact mul_pos (inv_pos.2 (norm_pos_iff.2 hg0)) (norm_pos_iff.2 hg)
-  -- Weights `σ = 1 - τᵖ` and `τ` with `σᵖ + τᵖ ≤ 1`, the loss `a τᵖ` being less than `τ b / 2`.
-  have hp0 : 0 < p.toReal := ENNReal.toReal_pos (zero_lt_one.trans hp1).ne' hp
-  have hp' : 0 < p.toReal - 1 := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hp).2 hp1
-  have hlim : Tendsto (fun τ : ℝ ↦ a * τ ^ (p.toReal - 1)) (𝓝[>] 0) (𝓝 0) := by
-    have := ((Real.continuousAt_rpow_const 0 _ (Or.inr hp'.le)).tendsto).const_mul a
-    rw [Real.zero_rpow hp'.ne', mul_zero] at this
-    exact this.mono_left nhdsWithin_le_nhds
-  obtain ⟨τ, hτ, hτ0, hτ1⟩ :=
-    ((hlim.eventually (gt_mem_nhds (half_pos hb))).and (Ioo_mem_nhdsGT zero_lt_one)).exists
-  set σ := 1 - τ ^ p.toReal
-  have hσ0 : 0 < σ := sub_pos.2 (Real.rpow_lt_one hτ0.le hτ1 hp0)
-  have hσ1 : σ ≤ 1 := sub_le_self _ (Real.rpow_nonneg hτ0.le _)
-  have hσp : σ ^ p.toReal ≤ σ := by
-    have h1p : 1 ≤ p.toReal := by simpa using ENNReal.toReal_mono hp hp1.le
-    exact (Real.rpow_le_rpow_of_exponent_ge hσ0 hσ1 h1p).trans_eq (Real.rpow_one σ)
-  have hloss : a * τ ^ p.toReal < τ * (b / 2) := by
-    have hτp : τ ^ p.toReal = τ * τ ^ (p.toReal - 1) := by
-      rw [← Real.rpow_one_add' hτ0.le (by linarith), add_sub_cancel]
-    rw [hτp, mul_left_comm]
-    exact mul_lt_mul_of_pos_left hτ hτ0
-  -- An almost norming vector `x` for the restriction of `Φ` to `s`.
-  have hthr : a - τ * b / 4 < ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs‖ := by
-    rw [← ha]
-    nlinarith
-  obtain ⟨x, hx1, hx⟩ := (Φ ∘L Lp.indicatorMultiplication 𝕜 p hs).exists_lt_apply_of_lt_opNorm hthr
-  rw [comp_apply] at hx
-  have key := add_le_norm_comp_indicatorMultiplication_union hp Φ hs ht hst hσ0.le hτ0.le
-    (by linarith) hx1.le hy
-  have hgain : σ * (a - τ * b / 4) ≤ σ * ‖Φ (Lp.indicatorMultiplication 𝕜 p hs x)‖ := by gcongr
-  have hσb : σ * (τ * b / 4) ≤ τ * b / 4 := mul_le_of_le_one_left (by positivity) hσ1
-  nlinarith
+    _ ≤ ‖Φ‖ * ‖u‖ := Φ.le_opNorm u
+    _ ≤ ‖Φ‖ * c := by gcongr
 
 /-- **Functionals on `Lᵖ` live on σ-finite sets.** For `1 < p < ∞` and an arbitrary measure `μ`,
 every bounded linear functional `Φ` on `Lᵖ(μ; X)` is carried by a measurable set `s` on which `μ`
@@ -148,42 +99,40 @@ theorem exists_sigmaFinite_comp_indicatorMultiplication_eq (hp1 : 1 < p) (hp : p
     (Φ : StrongDual 𝕜 (Lp X p μ)) :
     ∃ (s : Set S) (hs : MeasurableSet s), SigmaFinite (μ.restrict s) ∧
       Φ ∘L Lp.indicatorMultiplication 𝕜 p hs = Φ := by
-  -- The norms of the restrictions of `Φ` to measurable sets with σ-finite restrictions of `μ`.
-  set V : Set ℝ := {r | ∃ (s : Set S) (hs : MeasurableSet s), SigmaFinite (μ.restrict s) ∧
-    ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs‖ = r}
-  have hVne : V.Nonempty :=
-    ⟨_, ∅, .empty, by rw [Measure.restrict_empty]; infer_instance, rfl⟩
-  have hVbdd : BddAbove V := ⟨‖Φ‖, by
-    rintro _ ⟨s, hs, -, rfl⟩
-    exact (opNorm_comp_le _ _).trans
-      (mul_le_of_le_one_right (norm_nonneg _) (Lp.norm_indicatorMultiplication_le hs))⟩
-  -- A countable union of almost maximizing sets attains the supremum.
-  obtain ⟨r, -, hr, hrV⟩ := exists_seq_tendsto_sSup hVne hVbdd
-  choose s hs hσ hsr using hrV
-  have hs₀ : MeasurableSet (⋃ n, s n) := .iUnion hs
-  have hσ₀ : SigmaFinite (μ.restrict (⋃ n, s n)) := inferInstance
-  have hmax : ‖Φ ∘L Lp.indicatorMultiplication 𝕜 p hs₀‖ = sSup V :=
-    le_antisymm (le_csSup hVbdd ⟨_, hs₀, hσ₀, rfl⟩) <| le_of_tendsto' hr fun n ↦
-      hsr n ▸ Lp.norm_comp_indicatorMultiplication_mono_ae (hs n) hs₀
-        (ae_of_all _ (subset_iUnion s n)) Φ
-  refine ⟨_, hs₀, hσ₀, ContinuousLinearMap.ext fun f ↦ ?_⟩
-  -- `f` vanishes off a σ-finite set `t`, and `Φ` vanishes on the part of `f` in `t \ ⋃ n, s n`.
-  obtain ⟨t, ht, hft, hσt⟩ :=
-    (Lp.finStronglyMeasurable f (zero_lt_one.trans hp1).ne' hp).exists_set_sigmaFinite
-  have htd : MeasurableSet (t \ ⋃ n, s n) := ht.diff hs₀
-  have hzero : Φ (Lp.indicatorMultiplication 𝕜 p htd f) = 0 := by
-    by_contra h
-    have : SigmaFinite (μ.restrict (t \ ⋃ n, s n)) :=
-      Measure.sigmaFinite_of_le (μ.restrict t) (Measure.restrict_mono sdiff_subset le_rfl)
-    have hlt := norm_comp_indicatorMultiplication_lt_union hp1 hp Φ hs₀ htd disjoint_sdiff_right h
-    exact hlt.not_ge (hmax ▸ le_csSup hVbdd ⟨_, hs₀.union htd, inferInstance, rfl⟩)
-  have hf : Lp.indicatorMultiplication 𝕜 p (hs₀.union ht) f = f :=
-    Lp.indicatorMultiplication_eq_iff.2 <| ae_of_all _ fun x ↦ by
-      by_cases hxt : x ∈ t
-      · simp [hxt]
-      · simp [hxt, hft x hxt]
+  -- Elements `f n` of the unit ball with `‖Φ (f n)‖ → ‖Φ‖`, and σ-finite sets `t n` carrying them.
+  obtain ⟨r, -, hr, hrlim⟩ := exists_seq_strictMono_tendsto ‖Φ‖
+  choose f hf1 hfr using fun n ↦ Φ.exists_lt_apply_of_lt_opNorm (hr n)
+  choose t ht htf htσ using fun n ↦
+    (Lp.finStronglyMeasurable (f n) (zero_lt_one.trans hp1).ne' hp).exists_set_sigmaFinite
+  have hs : MeasurableSet (⋃ n, t n) := .iUnion ht
+  have hfs (n : ℕ) : Lp.indicatorMultiplication 𝕜 p hs (f n) = f n :=
+    Lp.indicatorMultiplication_eq_self_of_ae_notMem hs <| ae_of_all _ fun x hx ↦
+      htf n x fun hxt ↦ hx (mem_iUnion_of_mem n hxt)
+  refine ⟨_, hs, Measure.sigmaFinite_restrict_iUnion_of_sigmaFinite,
+    ContinuousLinearMap.ext fun g ↦ ?_⟩
+  set P := p.toReal with hP_def
+  have hP : 1 < P := by
+    rw [hP_def, ← ENNReal.toReal_one]
+    exact ENNReal.toReal_strict_mono hp hp1
+  set a := ‖Φ (Lp.indicatorMultiplication 𝕜 p hs.compl g)‖
+  -- Letting `n → ∞` in the key estimate and dividing by `τ > 0`.
+  have key (τ : ℝ) (hτ : 0 < τ) : a ≤ ‖Φ‖ * ‖g‖ ^ P * τ ^ (P - 1) := by
+    have hlim : ‖Φ‖ + τ * a ≤ ‖Φ‖ * (1 + τ ^ P * ‖g‖ ^ P) :=
+      le_of_tendsto' (hrlim.add_const _) fun n ↦ by
+        grw [(hfr n).le]
+        simpa only [hfs n] using norm_apply_add_mul_norm_apply_le hp Φ hs (hf1 n).le g hτ.le
+    rw [Real.rpow_sub_one hτ.ne', mul_div_assoc', le_div_iff₀ hτ]
+    linarith
+  -- Letting `τ → 0`: since `P > 1`, the right side of `key` tends to `0`, so `Φ (1_{sᶜ} g) = 0`.
+  have htend : Tendsto (fun τ : ℝ ↦ ‖Φ‖ * ‖g‖ ^ P * τ ^ (P - 1)) (𝓝[>] 0) (𝓝 0) := by
+    have hc : Tendsto (fun τ : ℝ ↦ τ ^ (P - 1)) (𝓝 0) (𝓝 0) := by
+      have := Real.continuousAt_rpow_const 0 (P - 1) (Or.inr (by linarith))
+      rwa [ContinuousAt, Real.zero_rpow (by linarith)] at this
+    simpa using (hc.mono_left nhdsWithin_le_nhds).const_mul (‖Φ‖ * ‖g‖ ^ P)
+  have hzero : Φ (Lp.indicatorMultiplication 𝕜 p hs.compl g) = 0 :=
+    norm_le_zero_iff.1 (ge_of_tendsto htend (eventually_nhdsWithin_of_forall key))
   rw [comp_apply]
-  conv_rhs => rw [← hf, ← Lp.indicatorMultiplication_add_indicatorMultiplication_diff hs₀ ht]
+  conv_rhs => rw [← Lp.indicatorMultiplication_add_compl (𝕜 := 𝕜) hs g]
   rw [map_add, hzero, add_zero]
 
 /-- **Duality of Bochner spaces reduces to σ-finite measures.** Let `1 < p < ∞` and let `q` be

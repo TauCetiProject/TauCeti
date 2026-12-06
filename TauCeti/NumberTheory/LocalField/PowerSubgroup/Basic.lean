@@ -384,7 +384,7 @@ then `Kˣ ⧸ (Kˣ)²` has `4` elements: `μ_2(K) = {±1}` has order `2`. -/
 theorem card_squareClasses_of_isUnit (h2 : IsUnit (2 : 𝒪[K])) :
     Nat.card (Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range) = 4 := by
   rw [card_powerClasses_of_isUnit (by exact_mod_cast h2),
-    card_rootsOfUnity_two (two_ne_zero_of_isUnit_two h2)]
+    card_rootsOfUnity_two_eq_two_iff.2 (two_ne_zero_of_isUnit_two h2)]
 
 /-- **The number of square classes of a nonarchimedean local field.** If `2` is nonzero in `K`,
 then `Kˣ ⧸ (Kˣ)²` has `4 · #𝓀[K] ^ v_K(2)` elements. -/
@@ -392,6 +392,6 @@ then `Kˣ ⧸ (Kˣ)²` has `4 · #𝓀[K] ^ v_K(2)` elements. -/
 theorem card_squareClasses (h2 : (2 : K) ≠ 0) :
     Nat.card (Kˣ ⧸ (powMonoidHom 2 : Kˣ →* Kˣ).range) =
       4 * Nat.card 𝓀[K] ^ natCastValuation K 2 h2 := by
-  rw [card_powerClasses h2, card_rootsOfUnity_two h2]
+  rw [card_powerClasses h2, card_rootsOfUnity_two_eq_two_iff.2 h2]
 
 end TauCeti

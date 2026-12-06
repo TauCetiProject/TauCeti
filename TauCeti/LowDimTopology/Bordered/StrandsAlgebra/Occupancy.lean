@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.LinearAlgebra.PiTensorProduct.Basic
-public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched
 public import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.StrandCount
 import Mathlib.LinearAlgebra.PiTensorProduct.Dual
+import TauCeti.LowDimTopology.Bordered.StrandsAlgebra.Matched.Generators
 
 /-!
 # The occupancy summands of the strands algebra and of the matched subalgebra

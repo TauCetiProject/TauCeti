@@ -14,10 +14,12 @@ public import Mathlib.LinearAlgebra.Matrix.Trace
 import Mathlib.Order.Interval.Set.OrdConnected
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Algebra.Exponential
+import TauCeti.Analysis.Normed.Algebra.NilpotentExponential
 import TauCeti.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Calculus.FDeriv.Det.Basic
 public import TauCeti.Analysis.Matrix.Normed
 public import TauCeti.LinearAlgebra.Matrix.Triangular
+import TauCeti.LinearAlgebra.Matrix.Exponential.UpperTriangular
 
 /-!
 # The matrix exponential
@@ -66,6 +68,9 @@ matrix is fixed by its exponential.
 * `Matrix.IsUpperTriangular.exp_apply_diag`: diagonal entries of a triangular exponential.
 * `Matrix.IsUpperTriangular.exp_apply_diag_pos`: real diagonal entries exponentiate to positive
   real diagonal entries.
+* `Matrix.StrictBlockTriangular.normedSpace_exp_apply_of_le` and
+  `Matrix.StrictBlockTriangular.det_normedSpace_exp_eq_one`: the exponential of a strictly
+  block-triangular matrix agrees with the identity wherever `b j ≤ b i` and has determinant one.
 * `Matrix.det_exp`: `det (exp A) = exp (trace A)`.
 * `Matrix.hasDerivAt_exp_smul_apply`: the derivative of an entry of the exponential line
   `u ↦ exp (u • X)` at `t` is that entry of `exp (t • X) * X`; at `t = 0` it is the entry of `X`.
@@ -91,6 +96,14 @@ matrix is fixed by its exponential.
 * B. C. Hall, *Lie Groups, Lie Algebras, and Representations*, 2nd ed., Springer GTM 222 (2015),
   Chapter 2, where the identity is proved by triangularizing `A`; the differential argument used
   here avoids any normal form.
+* The shorter formal proof of the Riemann hypothesis for Dirichlet `L`-functions,
+  <https://github.com/lsernau/grh-lean/tree/72fead102f663d5c7a407964a13dc0cf9d977207/grh>
+  (Apache 2.0, Copyright 2026 Anthropic, PBC):
+  `Matrix.StrictBlockTriangular.normedSpace_exp_apply_of_le` and
+  `Matrix.StrictBlockTriangular.det_normedSpace_exp_eq_one` are adapted from
+  `New.DiscreteSeries.exp_apply_eq_one_apply_of_le` and
+  `New.DiscreteSeries.isBorelMatrix_exp_neg_lowerMask` in
+  `src/New/Appendix/DiscreteSeries/OneMinor.lean`.
 -/
 
 public section
@@ -180,6 +193,30 @@ theorem exp_reindex {p q : Type*} [Fintype p] [Fintype q] [DecidableEq p] [Decid
   (NormedSpace.map_exp (Matrix.reindexRingEquiv R e) (continuous_id.matrix_reindex e e) M).symm
 
 end EntrySeries
+
+section StrictBlockTriangular
+
+variable {n R α : Type*} [Fintype n] [DecidableEq n] [LinearOrder α] {b : n → α}
+
+/-- If `M` is strictly block triangular for a ranking `b : n → α` (not necessarily injective),
+then `exp M` agrees with the identity matrix wherever `b j ≤ b i`, for any ring topology on the
+matrices. In particular, `exp M` is block triangular for `b` with identity diagonal blocks. -/
+theorem StrictBlockTriangular.normedSpace_exp_apply_of_le [Ring R] [Algebra ℚ R]
+    [TopologicalSpace (Matrix n n R)] [IsTopologicalRing (Matrix n n R)] {M : Matrix n n R}
+    (hM : M.StrictBlockTriangular b) {i j : n} (hij : b j ≤ b i) :
+    NormedSpace.exp M i j = (1 : Matrix n n R) i j := by
+  rw [(isNilpotent_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h).normedSpace_exp_eq_exp,
+    hM.exp_apply_of_le hij]
+
+/-- The exponential of a strictly block-triangular matrix over a commutative `ℚ`-algebra has
+determinant one, for any ring topology on the matrices. -/
+theorem StrictBlockTriangular.det_normedSpace_exp_eq_one [CommRing R] [Algebra ℚ R]
+    [TopologicalSpace (Matrix n n R)] [IsTopologicalRing (Matrix n n R)] {M : Matrix n n R}
+    (hM : M.StrictBlockTriangular b) : (NormedSpace.exp M).det = 1 := by
+  rw [(isNilpotent_of_apply_eq_zero_of_le (M := M) fun _ _ h ↦ hM h).normedSpace_exp_eq_exp,
+    hM.det_exp_eq_one]
+
+end StrictBlockTriangular
 
 section PositiveDiagonal
 

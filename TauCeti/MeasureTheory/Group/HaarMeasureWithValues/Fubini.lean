@@ -91,7 +91,8 @@ private theorem exists_eq_integral_sliceRight (ν : HaarMeasureWithValues A H)
       ν.integral (compactlySupported.sliceRight A M g f) = ∑ m ∈ s, ν ((K m).slice g) • m := by
     rw [hfs, map_sum, map_sum]
     exact Finset.sum_congr rfl fun m _ ↦ by
-      rw [compactlySupported.sliceRight_compactOpenIndicator, integral_compactOpenIndicator]
+      rw [compactlySupported.sliceRight_compactOpenIndicator,
+        CompactOpensAddContent.integral_compactOpenIndicator]
   let F : LocallyConstant G M := ∑ m ∈ s,
     ⟨fun g ↦ ν ((K m).slice g) • m, (K m).isLocallyConstant_slice.comp fun T ↦ ν T • m⟩
   have hFg (g : G) : F g = ∑ m ∈ s, ν ((K m).slice g) • m := by
@@ -105,7 +106,7 @@ private theorem exists_eq_integral_sliceRight (ν : HaarMeasureWithValues A H)
   rw [hFg]
   refine Finset.sum_eq_zero fun m hm ↦ ?_
   simp only [mem_iUnion, not_exists] at hg
-  rw [CompactOpens.slice_eq_bot_of_notMem (hg m hm), apply_bot, zero_smul]
+  rw [CompactOpens.slice_eq_bot_of_notMem (hg m hm), CompactOpensAddContent.apply_bot, zero_smul]
 
 /-- The partial integral `g ↦ ∫ f (g, h) dν(h)` of `f ∈ C_c^∞(G × H, M)` is locally constant. -/
 theorem isLocallyConstant_integral_sliceRight (ν : HaarMeasureWithValues A H)
@@ -145,7 +146,7 @@ theorem integralRight_compactOpenIndicator (ν : HaarMeasureWithValues A H)
     (integralRight M ν ⟨compactOpenIndicator K m, compactOpenIndicator_mem_compactlySupported K m⟩ :
       LocallyConstant G M) g = ν (K.slice g) • m := by
   rw [integralRight_apply, compactlySupported.sliceRight_compactOpenIndicator,
-    integral_compactOpenIndicator]
+    CompactOpensAddContent.integral_compactOpenIndicator]
 
 end Right
 
@@ -174,7 +175,7 @@ theorem integralLeft_compactOpenIndicator (μ : HaarMeasureWithValues A G)
     (integralLeft M μ ⟨compactOpenIndicator K m, compactOpenIndicator_mem_compactlySupported K m⟩ :
       LocallyConstant H M) h = μ (K.swap.slice h) • m := by
   rw [integralLeft_apply, compactlySupported.sliceLeft_compactOpenIndicator,
-    integral_compactOpenIndicator]
+    CompactOpensAddContent.integral_compactOpenIndicator]
 
 end Left
 
@@ -189,16 +190,16 @@ theorem integral_integralRight (μ : HaarMeasureWithValues A G) (ν : HaarMeasur
     μ.integral (integralRight M ν f) = (μ.prod ν).integral f := by
   classical
   -- Both sides are linear in `f`; compare them on indicators `1_K • m`.
-  refine LinearMap.congr_fun (eq_integral_of_apply_compactOpenIndicator (μ.prod ν)
+  refine LinearMap.congr_fun ((μ.prod ν).eq_integral_of_apply_compactOpenIndicator
     (μ.integral ∘ₗ integralRight M ν) fun K m ↦ ?_) f
   rw [LinearMap.comp_apply, prod_apply_eq_sum_slices, Finset.sum_smul]
   -- `g ↦ ν(K_g) • m` takes the value `ν(T) • m` on the fibre `{g | K_g = T}`.
-  refine (integral_eq_sum μ _ (s := K.slices) (K := K.sliceFiber) (v := fun T ↦ ν T • m)
+  refine (μ.integral_eq_sum _ (s := K.slices) (K := K.sliceFiber) (v := fun T ↦ ν T • m)
     K.pairwiseDisjoint_sliceFiber (fun T _ g hg ↦ ?_) fun g hg ↦ ?_).trans
       (Finset.sum_congr rfl fun T _ ↦ (mul_smul _ _ _).symm)
   · rw [integralRight_compactOpenIndicator, (CompactOpens.mem_sliceFiber.1 hg).1]
   · rw [integralRight_compactOpenIndicator] at hg
-    have hK : K.slice g ≠ ⊥ := fun h ↦ hg (by rw [h, apply_bot, zero_smul])
+    have hK : K.slice g ≠ ⊥ := fun h ↦ hg (by rw [h, CompactOpensAddContent.apply_bot, zero_smul])
     obtain ⟨h, hh⟩ := CompactOpens.coe_nonempty.2 hK
     exact ⟨K.slice g,
       CompactOpens.mem_slices.2 ⟨g, ⟨(g, h), CompactOpens.mem_slice.1 hh, rfl⟩, rfl⟩,
@@ -209,10 +210,10 @@ theorem integral_integralRight (μ : HaarMeasureWithValues A G) (ν : HaarMeasur
 theorem integral_prod_swap (μ : HaarMeasureWithValues A G) (ν : HaarMeasureWithValues A H)
     (f : compactlySupported A (G × H) M) :
     (ν.prod μ).integral (compactlySupported.swap A M f) = (μ.prod ν).integral f := by
-  refine LinearMap.congr_fun (eq_integral_of_apply_compactOpenIndicator (μ.prod ν)
+  refine LinearMap.congr_fun ((μ.prod ν).eq_integral_of_apply_compactOpenIndicator
     ((ν.prod μ).integral ∘ₗ compactlySupported.swap A M) fun K m ↦ ?_) f
   rw [LinearMap.comp_apply, compactlySupported.swap_compactOpenIndicator,
-    integral_compactOpenIndicator, prod_apply_swap]
+    CompactOpensAddContent.integral_compactOpenIndicator, prod_apply_swap]
 
 /-- **Fubini's theorem**, integrating first in the first variable:
 `∫ (∫ f (g, h) dμ(g)) dν(h) = ∫ f d(μ.prod ν)`. -/

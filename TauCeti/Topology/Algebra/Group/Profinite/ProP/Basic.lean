@@ -49,6 +49,8 @@ separate topological fact is supplied by `QuotientGroup.instTotallyDisconnectedS
   pro-`p`.
 * `IsProP.isPGroup_range`: a homomorphism from a pro-`p` group with open kernel has a
   `p`-group as its range.
+* `IsProP.ker_eq_top_of_coprime_card`: a continuous homomorphism to a discrete group of
+  order coprime to `p` is trivial.
 * `IsProP.isPGroup_map_mk'`: the image of a pro-`p` subgroup in the quotient by an open normal
   subgroup is a `p`-group.
 * `IsProP.exists_openNormalSubgroup_le_pow_dvd_relIndex`: in an infinite pro-`p` group every open
@@ -194,6 +196,21 @@ In particular, this applies to continuous homomorphisms to discrete groups. -/
 theorem isPGroup_range (hG : IsProP p G) (f : G →* H)
     (hf : IsOpen (f.ker : Set G)) : IsPGroup p f.range :=
   (hG ⟨⟨f.ker, hf⟩, inferInstance⟩).of_equiv (QuotientGroup.quotientKerEquivRange f)
+
+/-- A continuous homomorphism from a pro-`p` group to a discrete group of order coprime
+to `p` has full kernel. -/
+theorem ker_eq_top_of_coprime_card (hG : IsProP p G) [DiscreteTopology H]
+    {f : G →* H} (hf : Continuous f) (hH : (Nat.card H).Coprime p) :
+    f.ker = ⊤ := by
+  have hopen : IsOpen (f.ker : Set G) := by
+    rw [MonoidHom.coe_ker]
+    exact (isOpen_discrete {1}).preimage hf
+  have hrange := hG.isPGroup_range f hopen
+  refine MonoidHom.ker_eq_top_iff.mpr (MonoidHom.ext fun x ↦ ?_)
+  obtain ⟨n, hn⟩ := hrange.exists_pow_pow_eq_one_map f.range.subtype
+    ⟨f x, ⟨x, rfl⟩⟩
+  exact orderOf_eq_one_iff.mp (Nat.eq_one_of_dvd_coprimes (hH.pow_right n)
+    (orderOf_dvd_natCard (f x)) (orderOf_dvd_of_pow_eq_one hn))
 
 /-- The image of a pro-`p` subgroup in the quotient by an open normal subgroup is a
 `p`-group. -/

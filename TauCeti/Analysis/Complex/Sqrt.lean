@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Sqrt
+public import Mathlib.Basic.Real.Sign
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
@@ -14,7 +15,9 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Real
 The principal square root has nonnegative real part, and its real part is strictly positive
 exactly on the slit plane. These facts control the branches in algebraic transformations
 involving sums of principal roots. The file also records the values `√i = e^{π i / 4}` and
-`√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the splitting `√(r z) = √r √z`
+`√(-i τ) = (√i)⁻¹ √τ` for `τ` in the open upper half-plane, the half-power
+`(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}` of a real multiple of `i`
+(`Complex.ofReal_mul_I_cpow_one_half`), the splitting `√(r z) = √r √z`
 for real `r ≥ 0` and the identification of the real square root of `x ≥ 0` with the complex
 half-power `x ^ (1 / 2)` (also for numerals, `Complex.ofNat_cpow_one_half`), records that the
 real square root of a nonnegative real, cast to `ℂ`, squares back to it, proves the negation
@@ -75,6 +78,25 @@ theorem sqrt_I_eq_exp : sqrt I = exp (π * I / 4) := by
   rw [sqrt_eq_exp I_ne_zero, log_I]
   congr 1
   ring
+
+/-- The principal half-power of a real multiple of `i`:
+`(c i) ^ (1 / 2) = √|c| e^{π i sgn(c) / 4}`. -/
+theorem ofReal_mul_I_cpow_one_half (c : ℝ) :
+    ((c : ℂ) * I) ^ (1 / 2 : ℂ) = √|c| * exp (π * Real.sign c / 4 * I) := by
+  rcases eq_or_ne c 0 with rfl | hc
+  · simp
+  -- Split `c i = |c| (sgn(c) i)`; the unit factor `sgn(c) i = ±i` has half-power `e^{±π i / 4}`.
+  have hsplit : (c : ℂ) * I = (|c| : ℝ) * ((Real.sign c : ℂ) * I) := by
+    rcases hc.lt_or_gt with hc | hc
+    · simp [abs_of_neg hc, Real.sign_of_neg hc]
+    · simp [abs_of_pos hc, Real.sign_of_pos hc]
+  have hunit : ((Real.sign c : ℂ) * I) ^ (1 / 2 : ℂ) = exp (π * Real.sign c / 4 * I) := by
+    rcases hc.lt_or_gt with hc | hc
+    · simp [Real.sign_of_neg hc, cpow_def_of_ne_zero, log_neg_I]
+      ring_nf
+    · simp [Real.sign_of_pos hc, cpow_def_of_ne_zero, log_I]
+      ring_nf
+  rw [hsplit, ofReal_mul_cpow (abs_nonneg c), ← ofReal_sqrt_eq_cpow (abs_nonneg c), hunit]
 
 /-- In the open upper half-plane, the principal root of `-i τ` is `(√i)⁻¹ √τ`: both have
 argument `(arg τ - π / 2) / 2`. -/

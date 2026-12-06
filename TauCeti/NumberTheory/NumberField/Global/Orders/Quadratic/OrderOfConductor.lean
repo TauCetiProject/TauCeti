@@ -92,6 +92,12 @@ theorem eq_intAddMulOrder_index (hK : Module.finrank ℚ K = 2) (O : NumberField
   refine toRingOfIntegers_injective (Subalgebra.ext fun x ↦ ?_)
   rw [O.mem_toRingOfIntegers_iff_exists_int_add_index_mul hK, mem_toRingOfIntegers_intAddMulOrder]
 
+/-- Every rational automorphism of a quadratic number field preserves each of its orders. -/
+theorem apply_mem_iff_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) (O : NumberFieldOrder K)
+    (σ : Gal(K/ℚ)) (x : K) : σ x ∈ O.toSubalgebra ↔ x ∈ O.toSubalgebra := by
+  rw [eq_intAddMulOrder_index hK O]
+  exact map_mem_intAddMulOrder_iff σ.toRingEquiv
+
 /-- **The order of conductor `f` is unique.** An order of a quadratic field is `ℤ + f 𝓞 K`
 exactly when its index is `f`. -/
 theorem eq_intAddMulOrder_iff (hK : Module.finrank ℚ K = 2) {O : NumberFieldOrder K} {f : ℕ}
@@ -224,16 +230,9 @@ theorem card_pic_intAddMulOrder_eq {F : Type*} [Field F] [CharZero F]
         ∏ p ∈ f.primeFactors,
           (1 - (fundamentalDiscriminantChar (NumberField.discr K) (isFundamentalDiscr_discr hK) p :
             F) / p) := by
-  have hf : f ≠ 0 := NeZero.ne f
-  -- The unit index is nonzero, since `h_K` and the number of residue units are.
   have hI : ((Units.map ((intAddMulOrder K f).toRingOfIntegers.val :
-      (intAddMulOrder K f).toRingOfIntegers →* 𝓞 K)).range.index : F) ≠ 0 := by
-    have : Finite (𝓞 K ⧸ Ideal.span {(f : 𝓞 K)}) :=
-      Ideal.finiteQuotientOfFreeOfNeBot _ (by simpa using hf)
-    have h := card_pic_intAddMulOrder_mul_index_mul_totient hK f
-    refine Nat.cast_ne_zero.mpr fun h0 ↦ ?_
-    rw [h0, mul_zero, zero_mul] at h
-    exact (Nat.mul_pos Nat.card_pos Nat.card_pos).ne' h.symm
+      (intAddMulOrder K f).toRingOfIntegers →* 𝓞 K)).range.index : F) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (intAddMulOrder K f).index_range_unitsMap_ne_zero
   have hX : ∏ p ∈ f.primeFactors, (p : F) ≠ 0 := Finset.prod_ne_zero_iff.mpr fun p hp ↦
     Nat.cast_ne_zero.mpr (Nat.prime_of_mem_primeFactors hp).ne_zero
   have key := congrArg (Int.cast : ℤ → F) (card_pic_intAddMulOrder_mul_index_mul_prod hK f)

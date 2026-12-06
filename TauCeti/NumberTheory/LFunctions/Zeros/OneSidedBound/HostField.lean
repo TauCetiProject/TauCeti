@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.FundamentalDiscriminant
+import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.IntegralNormOne
 import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Field
 import TauCeti.NumberTheory.NumberField.Cyclotomic.Finrank
 import TauCeti.NumberTheory.NumberField.Cyclotomic.InfinitePlace.PrimitiveRoot
@@ -155,6 +156,13 @@ instance instIsQuadraticExtensionBaseField : Algebra.IsQuadraticExtension ℚ P.
 /-- The imaginary quadratic base is a CM field. -/
 instance instIsCMFieldBaseField : IsCMField P.baseField := IsCMField.ofCMExtension ℚ _
 
+/-- Complex conjugation negates the quadratic generator. -/
+@[simp] theorem complexConj_baseRoot :
+    IsCMField.complexConj P.baseField P.baseRoot = -P.baseRoot := by
+  apply P.baseField.val.injective
+  rw [IsCMField.complexEmbedding_complexConj _ P.baseField.val.toRingHom, map_neg]
+  exact P.conj_baseRoot
+
 /-- The imaginary quadratic base has a unique infinite place. -/
 instance instSubsingletonInfinitePlaceBaseField : Subsingleton (InfinitePlace P.baseField) := by
   have heq := TauCeti.NumberField.infinitePlace_eq_mk_of_finrank_eq_two P.finrank_baseField
@@ -225,6 +233,33 @@ instance instIsAbelianGaloisHostField (s : ℕ) : IsAbelianGalois P.baseField (P
 instance instIsCMFieldHostField (s : ℕ) : IsCMField (P.hostField s) :=
   IsCMField.of_isAbelianGalois (P.hostField s)
 
+/-- Integral points of the host of norm one to its maximal real subfield are powers of
+its chosen cyclotomic generator. -/
+theorem exists_hostRoot_pow_eq_of_isIntegral_of_mul_complexConj_eq_one (s : ℕ)
+    {u : P.hostField s} (hu : IsIntegral ℤ u)
+    (hc : u * IsCMField.complexConj (P.hostField s) u = 1) :
+    ∃ k < P.q₁ s, P.hostRoot s ^ k = u := by
+  let E := P.hostField s
+  let z : E := algebraMap P.baseField E P.baseRoot
+  have hx : z ^ 2 = (Multiquadratic.oddPrimeDiscriminant P.d : E) := by
+    rw [Multiquadratic.oddPrimeDiscriminant_of_mod_four_eq_three (by have := P.d_mod_eight; omega)]
+    simp [z, ← map_pow]
+  have hgen : ℚ⟮P.hostRoot s⟯ ⊔ ℚ⟮z⟯ = ⊤ := by
+    let f := E.val.restrictScalars ℚ
+    -- The restricted inclusion is definitionally the inclusion of the restricted field.
+    have hf : f.fieldRange = E.restrictScalars ℚ :=
+      IntermediateField.fieldRange_val (E.restrictScalars ℚ)
+    apply IntermediateField.map_injective f
+    rw [IntermediateField.map_sup, adjoin_map, adjoin_map, Set.image_singleton,
+      Set.image_singleton, IntermediateField.map_top, hf]
+    -- The inclusion sends the two generators to their chosen complex realizations.
+    change ℚ⟮(P.hostRoot s : ℂ)⟯ ⊔ ℚ⟮(P.baseRoot : ℂ)⟯ = E.restrictScalars ℚ
+    rw [sup_comm, P.coe_hostRoot, P.coe_baseRoot, ← P.baseField_eq_adjoin,
+      P.hostField_restrictScalars]
+  have heven : Even (P.q₁ s) := even_iff_two_dvd.mpr (P.two_dvd_q₀.trans (P.q₀_dvd_q₁ s))
+  exact ((P.isPrimitiveRoot_hostRoot s).exists_pow_eq_iff_isIntegral_and_mul_complexConj_eq_one
+    heven P.prime_d (by have := P.sixty_four_lt_d; omega) hx hgen).mpr ⟨hu, hc⟩
+
 /-- Every number field containing a primitive root of the host order has an even number
 of infinite places, independently of the choice of the base quadratic field. -/
 theorem even_card_infinitePlace (P : Parameters) {s : ℕ} {E : Type*} [Field E] [NumberField E]
@@ -237,6 +272,5 @@ theorem even_card_infinitePlace (P : Parameters) {s : ℕ} {E : Type*} [Field E]
     simpa using Nat.totient_prime_pow_succ Nat.prime_two 2
   rw [hφ]
   exact even_two_mul _
-
 
 end TauCeti.OneSidedBound.Parameters

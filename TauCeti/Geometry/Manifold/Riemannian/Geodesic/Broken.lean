@@ -67,6 +67,8 @@ compatible with the embedding `ιⁿ : 𝓛ⁿM → 𝓛ⁿ⁺¹M` repeating the
 ## Main results
 
 * `TauCeti.Manifold.dist_geodesicSegment_apply`: the geodesic segment travels at unit speed.
+* `TauCeti.Manifold.dist_geodesicSegmentUnitPath`: distance on the unit-time parametrization
+  scales by the distance between the endpoints.
 * `TauCeti.Manifold.lipschitzWith_geodesicSegment`, `TauCeti.Manifold.lipschitzWith_brokenGeodesic`,
   `TauCeti.Manifold.lipschitzWith_brokenGeodesicLoop`: broken geodesics are `1`-Lipschitz.
 * `TauCeti.Manifold.geodesicSegment_self`: the segment from a point to itself is the constant
@@ -274,6 +276,33 @@ theorem dist_geodesicSegment_apply (p : {p : M × M // dist p.1 p.2 < r}) {s t :
     dist_riemannianExp_smul_riemannianExp_smul hmin ⟨by positivity, hs'⟩ ⟨by positivity, ht'⟩,
     ← hnorm, ← sub_div, abs_div, abs_of_pos hpos]
   field_simp
+
+/-- The distance along a unit-time short segment is its end-to-end distance times
+the distance between parameters. -/
+theorem dist_geodesicSegmentUnitPath (x y : M) (hxy : dist x y < r) (s t : unitInterval) :
+    dist (geodesicSegmentUnitPath hr ⟨(x, y), hxy⟩ s)
+      (geodesicSegmentUnitPath hr ⟨(x, y), hxy⟩ t) = dist x y * dist s t := by
+  rw [← geodesicSegment_apply_nnDist_mul hr _ s, ← geodesicSegment_apply_nnDist_mul hr _ t,
+    dist_geodesicSegment_apply hr _]
+  · simp only [NNReal.coe_mul, coe_nnDist, unitInterval.coe_toNNReal, Subtype.dist_eq,
+      Real.dist_eq, ← mul_sub, abs_mul, abs_of_nonneg dist_nonneg]
+  all_goals
+    rw [length_geodesicSegment]
+    exact mul_le_of_le_one_right zero_le (unitInterval.toNNReal_le_one _)
+
+/-- Every point of a unit-time short segment lies within the end-to-end distance of its start. -/
+theorem dist_geodesicSegmentUnitPath_le_dist
+    (p : {p : M × M // dist p.1 p.2 < r}) (s : unitInterval) :
+    dist (geodesicSegmentUnitPath hr p s) p.val.1 ≤ dist p.val.1 p.val.2 := by
+  obtain ⟨⟨x, y⟩, hxy⟩ := p
+  calc
+    _ = dist (geodesicSegmentUnitPath hr ⟨(x, y), hxy⟩ s)
+        (geodesicSegmentUnitPath hr ⟨(x, y), hxy⟩ 0) := by
+      rw [geodesicSegmentUnitPath_zero]
+    _ = dist x y * dist s 0 := dist_geodesicSegmentUnitPath hr x y hxy s 0
+    _ ≤ _ := mul_le_of_le_one_right dist_nonneg (by
+      rw [Subtype.dist_eq, Icc.coe_zero, Real.dist_eq, sub_zero, abs_of_nonneg s.property.1]
+      exact s.property.2)
 
 /-- The geodesic segment is `1`-Lipschitz in its time: it travels at unit speed up to its length,
 and stops there. -/
@@ -673,19 +702,9 @@ theorem geodesicInterpolation_brokenGeodesicLoop_apply (n : ℕ) (q : Fin (n + 1
   rw [unitInterval.toNNReal_zero, mul_zero, add_zero, geodesicSegmentUnitPath_zero] at h0
   rw [h0, key a, key (u * a)]
   -- The point `y` at the parameter `a` is closer to `q i` than `r`.
-  have hlen : nnDist (q i) (q (i + 1)) * unitInterval.toNNReal a ≤
-      (geodesicSegment hr p).length := by
-    rw [length_geodesicSegment]
-    exact mul_le_of_le_one_right zero_le (unitInterval.toNNReal_le_one a)
   have hy : dist (q i) (geodesicSegmentUnitPath hr p a) < r := by
-    rw [← geodesicSegment_apply_nnDist_mul hr p a]
-    conv_lhs => rw [show q i = geodesicSegment hr p 0 by
-      rw [← MoorePath.source_def, source_geodesicSegment]]
-    rw [dist_geodesicSegment_apply hr p zero_le hlen]
-    refine lt_of_le_of_lt ?_ hd
-    rw [NNReal.coe_zero, zero_sub, abs_neg, NNReal.abs_eq, NNReal.coe_mul, coe_nnDist,
-      unitInterval.coe_toNNReal]
-    exact mul_le_of_le_one_right dist_nonneg a.property.2
+    rw [dist_comm]
+    exact (dist_geodesicSegmentUnitPath_le_dist hr p a).trans_lt hd
   -- The logarithm of `y` at `q i` is `a • log_{q i} (q (i + 1))`.
   have hv : (a : ℝ) • riemannianLog I M (q i) (ball 0 r) (q (i + 1)) ∈
       ball (0 : TangentSpace I (q i)) r := by

@@ -101,8 +101,7 @@ lemma exists_eq_ofPoint_of_weightedDegree_eq_one {w : X → ℤ} {D : WeilDiviso
     simp at hdeg
   obtain ⟨x, hx⟩ := exists_pos_coeff_of_ne_zero hD hD0
   have hxmem : x ∈ D.support := mem_support_iff.mpr (by omega)
-  have hle : ofPoint x ≤ D :=
-    zero_add (ofPoint x) ▸ add_ofPoint_le_of_coeff_lt hD (by rwa [coeff_zero])
+  have hle : ofPoint x ≤ D := sub_nonneg.mp (sub_ofPoint_nonneg hD hx)
   -- the support of the difference `D - [x]` is contained in the support of `D`
   have hwsub : ∀ y ∈ (D - ofPoint x).support, 0 < w y := by
     intro y hy
@@ -170,14 +169,14 @@ lemma strictMono_degree : StrictMono (degree : WeilDivisor X → ℤ) := by
 `deg (D ⊓ E) + deg (D ⊔ E) = deg D + deg E`. -/
 lemma degree_inf_add_degree_sup (D E : WeilDivisor X) :
     degree (D ⊓ E) + degree (D ⊔ E) = degree D + degree E := by
-  rw [← degree_add, inf_add_sup, degree_add]
+  rw [← map_add, inf_add_sup, map_add]
 
 /-- The lattice-ordered-group inclusion–exclusion identity for the weighted degree:
 `w-deg (D ⊓ E) + w-deg (D ⊔ E) = w-deg D + w-deg E`. -/
 lemma weightedDegree_inf_add_weightedDegree_sup (w : X → ℤ) (D E : WeilDivisor X) :
     weightedDegree w (D ⊓ E) + weightedDegree w (D ⊔ E) =
       weightedDegree w D + weightedDegree w E := by
-  rw [← weightedDegree_add, inf_add_sup, weightedDegree_add]
+  rw [← map_add, inf_add_sup, map_add]
 
 namespace EffectiveDivisorOfDegree
 

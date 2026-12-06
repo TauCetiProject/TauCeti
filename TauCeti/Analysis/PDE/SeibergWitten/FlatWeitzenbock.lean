@@ -16,6 +16,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.InnerProductSpace.HodgeStar.Isometry
 import TauCeti.Analysis.InnerProductSpace.Laplacian.LocalExtr
 import TauCeti.Analysis.InnerProductSpace.SquaredDistance
@@ -99,6 +100,14 @@ compact manifold, which this file does not provide. For the flat limiting equati
 `r = 1 / 2` and `η = 0`, so `|χ| ≤ 1` at every local maximum of `|χ|`. On a manifold the same
 computation acquires the scalar curvature, the curvature of the canonical connection `A₀` and
 the derivatives of `u₀`; here the chart is flat and these terms are absent.
+
+The derivatives of the quadratic two-form of a field `Ψ` of positive spinors are gauge covariant:
+since `q'(ψ, i ψ) = 0` and `q'(i ψ, φ) = -q'(ψ, i φ)`, the connection terms cancel, and
+
+`D_v q(Ψ) = q'(Ψ, ∇_v Ψ)`,  `D² q(Ψ)(u, w) = q'(∇_u Ψ, ∇_w Ψ) + q'(Ψ, ∇_u ∇_w Ψ)`
+
+for every connection form `b` (`fderiv_quadraticTwoForm_comp_apply`,
+`fderiv_fderiv_quadraticTwoForm_comp_apply`).
 
 ## References
 
@@ -487,6 +496,75 @@ theorem flatDirac_flatDirac (hQ : ∀ v, Q v = -‖v‖ ^ 2) (hψ : ContDiffAt �
   rw [covariantDeriv_sub_swap hψ hb, inner_alternatingFormEquiv_symm_ιMulti]
 
 end Dirac
+
+/-! ### Covariant derivatives of the quadratic two-form -/
+
+section QuadraticTwoForm
+
+variable [Fact (finrank ℝ V = 4)] [FiniteDimensional ℂ W] (o : Orientation ℝ V (Fin 4)) {ρ}
+  (hkl : 2 + 2 = finrank ℝ V) {Ψ : V → positiveHalfSpinors o ρ}
+
+-- The dimension `Fact` makes the oriented four-space finite-dimensional.
+attribute [local instance] finiteDimensional_of_finrank_four
+
+/-- **The derivative of `q(Ψ)` is gauge covariant**: for a field `Ψ` of positive spinors
+differentiable at `x` and every connection form `b`, `D_v q(Ψ) = q'(Ψ, ∇_v Ψ)` at `x`, since
+`q'(Ψ, i Ψ) = 0`. -/
+theorem fderiv_quadraticTwoForm_comp_apply (hΨ : DifferentiableAt ℝ Ψ x) (v : V) :
+    fderiv ℝ (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x v =
+      quadraticTwoFormPolarL o ρ hkl (Ψ x) (covariantDeriv b Ψ x v) := by
+  have h : HasFDerivAt (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V))
+      ((Submodule.subtypeL _).comp ((quadraticTwoFormPolar o ρ hkl (Ψ x)).comp
+        (fderiv ℝ Ψ x))) x :=
+    (Submodule.subtypeL _).hasFDerivAt.comp x
+      ((hasFDerivAt_quadraticTwoForm o ρ hkl (Ψ x)).comp x hΨ.hasFDerivAt)
+  simp [h.fderiv, covariantDeriv_apply]
+
+/-- **The second derivative of `q(Ψ)` is gauge covariant**: for a field `Ψ` of positive spinors of
+class `C²` at `x` and a connection form `b` differentiable at `x`,
+`D_v q'(Ψ, ∇_w Ψ) = q'(∇_v Ψ, ∇_w Ψ) + q'(Ψ, ∇_v ∇_w Ψ)` at `x`. The connection terms cancel
+because `q'(i ψ, φ) = -q'(ψ, i φ)`. -/
+theorem fderiv_quadraticTwoFormPolarL_covariantDeriv_apply (hΨ : ContDiffAt ℝ 2 Ψ x)
+    (hb : DifferentiableAt ℝ b x) (v w : V) :
+    fderiv ℝ (fun y ↦ quadraticTwoFormPolarL o ρ hkl (Ψ y) (covariantDeriv b Ψ y w)) x v =
+      quadraticTwoFormPolarL o ρ hkl (covariantDeriv b Ψ x v) (covariantDeriv b Ψ x w) +
+        quadraticTwoFormPolarL o ρ hkl (Ψ x)
+          (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y w) x v) := by
+  have hΨ₁ : DifferentiableAt ℝ Ψ x := hΨ.differentiableAt (by norm_num)
+  have hΨ₂ : DifferentiableAt ℝ (fderiv ℝ Ψ) x :=
+    (hΨ.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)
+  have hD (φ : V → positiveHalfSpinors o ρ) (u : V) :
+      fderiv ℝ φ x u = covariantDeriv b φ x u - b x (fun _ ↦ u) • Complex.I • φ x := by
+    rw [covariantDeriv_apply, add_sub_cancel_right]
+  rw [(quadraticTwoFormPolarL o ρ hkl).fderiv_of_bilinear hΨ₁
+    (differentiableAt_covariantDeriv_apply hΨ₁ hΨ₂ hb w)]
+  simp only [_root_.add_apply, ContinuousLinearMap.precompR_apply,
+    ContinuousLinearMap.precompL_apply, ContinuousLinearMap.compL_apply,
+    ContinuousLinearMap.comp_apply, hD, map_sub, map_smul, _root_.sub_apply, _root_.smul_apply,
+    quadraticTwoFormPolarL_apply, quadraticTwoFormPolar_I_smul_left, Submodule.coe_neg]
+  module
+
+/-- **The second derivative of `q(Ψ)` in covariant form**: for a field `Ψ` of positive spinors of
+class `C²` at `x` and a connection form `b` differentiable at `x`,
+`D²q(Ψ)(u, w) = q'(∇_u Ψ, ∇_w Ψ) + q'(Ψ, ∇_u ∇_w Ψ)` at `x`. -/
+theorem fderiv_fderiv_quadraticTwoForm_comp_apply (hΨ : ContDiffAt ℝ 2 Ψ x)
+    (hb : DifferentiableAt ℝ b x) (u w : V) :
+    fderiv ℝ (fderiv ℝ fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x u w =
+      quadraticTwoFormPolarL o ρ hkl (covariantDeriv b Ψ x u) (covariantDeriv b Ψ x w) +
+        quadraticTwoFormPolarL o ρ hkl (Ψ x)
+          (covariantDeriv b (fun y ↦ covariantDeriv b Ψ y w) x u) := by
+  have hq : ContDiffAt ℝ 2 (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) x :=
+    contDiffAt_quadraticTwoForm_comp hkl hΨ
+  -- Near `x`, `D_w q(Ψ) = q'(Ψ, ∇_w Ψ)`.
+  have hev : (fun y ↦ fderiv ℝ (fun y ↦ (quadraticTwoForm o ρ hkl (Ψ y) : ⋀[ℝ]^2 V)) y w) =ᶠ[𝓝 x]
+      fun y ↦ quadraticTwoFormPolarL o ρ hkl (Ψ y) (covariantDeriv b Ψ y w) :=
+    (hΨ.eventually (by simp)).mono fun y hy ↦
+      fderiv_quadraticTwoForm_comp_apply o hkl (hy.differentiableAt (by norm_num)) w
+  rw [← fderiv_clm_apply_const_apply
+    ((hq.fderiv_right (m := 1) (by norm_num)).differentiableAt (by norm_num)) w u,
+    hev.fderiv_eq, fderiv_quadraticTwoFormPolarL_covariantDeriv_apply o hkl hΨ hb]
+
+end QuadraticTwoForm
 
 /-! ### Solutions of the Dirac equation in dimension four -/
 

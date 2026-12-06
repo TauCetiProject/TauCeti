@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Endomorphism
 public import Mathlib.CategoryTheory.Products.Basic
+public import Mathlib.CategoryTheory.Limits.Shapes.ZeroMorphisms
 public import Mathlib.CategoryTheory.Limits.Shapes.ZeroObjects
 
 /-!
@@ -26,7 +27,10 @@ when the functor is so on `X ⟶ X`
 (`CategoryTheory.Functor.mapEnd_injective_iff`, `CategoryTheory.Functor.mapEnd_surjective_iff`,
 `CategoryTheory.Functor.mapEnd_bijective_iff`).
 
-An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_nontrivial_end`).
+An object with more than one endomorphism is nonzero (`TauCeti.not_isZero_of_nontrivial_end`), and
+conversely a nonzero object in a category with zero morphisms has more than one endomorphism
+(`TauCeti.nontrivial_end_of_not_isZero`). A zero object has a single endomorphism
+(`CategoryTheory.Limits.IsZero.subsingleton_end`).
 -/
 
 public section
@@ -128,6 +132,11 @@ theorem FullyFaithful.autMulEquivOfFullyFaithful_apply {G : C ⥤ D} (hG : G.Ful
 
 end CategoryTheory.Functor
 
+/-- A zero object has only one endomorphism. -/
+theorem CategoryTheory.Limits.IsZero.subsingleton_end {C : Type*} [Category* C] {X : C}
+    (hX : IsZero X) : Subsingleton (End X) :=
+  ⟨fun f g ↦ End.ext (hX.eq_of_src f.asHom g.asHom)⟩
+
 namespace TauCeti
 
 open CategoryTheory CategoryTheory.Limits
@@ -135,6 +144,12 @@ open CategoryTheory CategoryTheory.Limits
 /-- An object with more than one endomorphism is nonzero. -/
 theorem not_isZero_of_nontrivial_end {C : Type*} [Category* C] {X : C} [Nontrivial (End X)] :
     ¬ IsZero X :=
-  fun hX ↦ not_subsingleton (End X) ⟨fun f g ↦ End.ext (hX.eq_of_src f.asHom g.asHom)⟩
+  fun hX ↦ not_subsingleton (End X) hX.subsingleton_end
+
+/-- In a category with zero morphisms, a nonzero object has more than one endomorphism. -/
+theorem nontrivial_end_of_not_isZero {C : Type*} [Category* C] [HasZeroMorphisms C] {X : C}
+    (hX : ¬ IsZero X) : Nontrivial (End X) :=
+  have : Nontrivial (X ⟶ X) := nontrivial_of_ne (𝟙 X) 0 (mt (IsZero.iff_id_eq_zero X).mpr hX)
+  End.homEquiv.nontrivial
 
 end TauCeti

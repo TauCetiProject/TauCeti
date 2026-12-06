@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Parametrix
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.LowerExponent
-public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Lp.Basic
 import TauCeti.Analysis.Normed.Operator.Banach
 
 /-!
@@ -45,14 +45,19 @@ bundle test, depends continuously on an element of either Bessel-potential space
 and the Besov scale `B^s_{p,q}` this is
 `TauCeti.SquareChartPartition.besovSectionPseudodifferentialDualCLM`.
 
-If `P` is elliptic, the order shift is exact. On a compact manifold `P` has a parametrix `Q` of
-order `-m` with `P ∘ Q - 1` of every order `-N`
+If `P` is elliptic, the order shift is exact. On a σ-compact manifold, for instance a compact one,
+`P` has a parametrix `Q` of order `-m` with `P ∘ Q - 1` of every order `-N`
 (`IsSectionClassicalElliptic.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators`),
-so `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`. Since every functional has some finite local `H^{r,p}`
-order on a compact manifold, the second term is as regular as needed, and:
+so `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`. Since every functional has some finite `H^{r,p}` order near
+each point (`TauCeti.BundleTest.exists_forall_isLocallyMemSobolevAt`), the second term is as
+regular as needed there, and:
 
 * `TauCeti.IsSectionClassicalElliptic.isLocallyMemSobolevAt_of_sectionPseudodifferentialDualCLM`:
-  if `T ∘ P` is `H^{s - m,p}` near a point, then `T` is `H^{s,p}` near that point;
+  if `T ∘ P` is `H^{s - m,p}` near a point, then `T` is `H^{s,p}` near that point.
+
+On a compact manifold, where square chart partitions exist (a finite family of compactly supported
+cutoffs whose squares sum to `1` forces the manifold to be compact), this gives:
+
 * `TauCeti.SquareChartPartition.memBesselPotential_sectionPseudodifferentialDualCLM_iff`: `T` is
   `H^{s,p}` with respect to `A` exactly when `T ∘ P` is `H^{s - m,p}` with respect to `B`.
 
@@ -96,9 +101,9 @@ open BundleTest
 
 namespace IsSectionClassicalElliptic
 
-variable [CompactSpace M] {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
+variable [SigmaCompactSpace M] {s : ℝ} {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
-/-- **Local `H^{s,p}` elliptic regularity between bundles.** On a compact manifold, let
+/-- **Local `H^{s,p}` elliptic regularity between bundles.** On a σ-compact manifold, let
 `P : Γ(E) → Γ(F)` be an elliptic classical pseudodifferential operator of order `m`, and let
 `1 < p < ∞`. If the transpose `T ∘ P` of a functional `T` on the bundle tests of `F` is
 `H^{s - m,p}` near a point `x`, then `T` is `H^{s,p}` near `x`. -/
@@ -109,8 +114,8 @@ theorem isLocallyMemSobolevAt_of_sectionPseudodifferentialDualCLM
     (h : IsLocallyMemSobolevAt (s - m) p (sectionPseudodifferentialDualCLM P hP T) x) :
     IsLocallyMemSobolevAt s p T x := by
   obtain ⟨Q, hQ, hQN⟩ := hPe.exists_comp_sub_id_mem_sectionClassicalPseudodifferentialOperators hP
-  -- `T` has a finite `H^{r,p}` order `r` on the compact manifold.
-  obtain ⟨r, hr⟩ := exists_forall_isLocallyMemSobolevAt hp hp_top T isCompact_univ
+  -- `T` has a finite `H^{r,p}` order `r` near `x`.
+  obtain ⟨r, hr⟩ := exists_forall_isLocallyMemSobolevAt hp hp_top T (isCompact_singleton (x := x))
   have hR := (hQN ⌈s - r⌉₊).1
   -- `T = (T ∘ P) ∘ Q - T ∘ (P ∘ Q - 1)`.
   rw [eq_sectionPseudodifferentialDualCLM_comp_sub hP hQ hR T]
@@ -118,14 +123,14 @@ theorem isLocallyMemSobolevAt_of_sectionPseudodifferentialDualCLM
   · -- `Q` has order `-m`, so `(T ∘ P) ∘ Q` gains back the `m` orders.
     simpa using h.sectionPseudodifferentialDualCLM hQ hp hp_top
   · -- `P ∘ Q - 1` has order `-⌈s - r⌉₊`, so `T ∘ (P ∘ Q - 1)` is `H^{s,p}` near `x`.
-    refine ((hr x (mem_univ x)).sectionPseudodifferentialDualCLM hR hp hp_top).of_le ?_
+    refine ((hr x (mem_singleton x)).sectionPseudodifferentialDualCLM hR hp hp_top).of_le ?_
     have := Nat.le_ceil (s - r)
     linarith
 
-/-- **Elliptic operators between bundles shift local `H^{s,p}` regularity exactly.** On a compact
-manifold, for an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m` and
-`1 < p < ∞`, the transpose `T ∘ P` of a functional `T` on the bundle tests of `F` is `H^{s - m,p}`
-near a point exactly when `T` is `H^{s,p}` there. -/
+/-- **Elliptic operators between bundles shift local `H^{s,p}` regularity exactly.** On a
+σ-compact manifold, for an elliptic classical pseudodifferential operator `P : Γ(E) → Γ(F)` of
+order `m` and `1 < p < ∞`, the transpose `T ∘ P` of a functional `T` on the bundle tests of `F` is
+`H^{s - m,p}` near a point exactly when `T` is `H^{s,p}` there. -/
 theorem isLocallyMemSobolevAt_sectionPseudodifferentialDualCLM_iff
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
@@ -314,8 +319,13 @@ end Mapping
 square chart partitions of `F` and `E`, let `P : Γ(E) → Γ(F)` be an elliptic classical
 pseudodifferential operator of order `m`, and let `1 < p < ∞`. A functional `T` on the bundle tests
 of `F` is `H^{s,p}` with respect to `A` exactly when its transpose `T ∘ P` is `H^{s - m,p}` with
-respect to `B`. -/
-theorem memBesselPotential_sectionPseudodifferentialDualCLM_iff [CompactSpace M]
+respect to `B`.
+
+Only σ-compactness of `M` is assumed, as for the local statement
+(`IsSectionClassicalElliptic.isLocallyMemSobolevAt_sectionPseudodifferentialDualCLM_iff`), but a
+square chart partition has finitely many compactly supported cutoffs whose squares sum to `1`, so it
+exists only when `M` is compact. -/
+theorem memBesselPotential_sectionPseudodifferentialDualCLM_iff [SigmaCompactSpace M]
     (hP : P ∈ sectionClassicalPseudodifferentialOperators m) (hPe : IsSectionClassicalElliptic m P)
     (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞))
     {T : BundleTest 𝓘(ℝ, CoordinateSpace n) W F →L_c[ℝ] ℝ} :

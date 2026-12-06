@@ -20,7 +20,9 @@ subspace topology from the product of total-arrow spaces. There is no topology o
 hom types and no separation assumption on the arrow space.
 
 Inversion is a homeomorphism, units embed the object space, and openness of source and target
-are equivalent, as is their being local homeomorphisms. These facts let smooth groupoids use the
+are equivalent, as is their being local homeomorphisms. Composites of converging families of
+composable arrows converge to the composite of the limits
+(`Filter.Tendsto.totalComp`). These facts let smooth groupoids use the
 same topology when their smooth structure is forgotten.
 
 When the source is an open map, composition is open: every arrow near a composite `a ≫ b` is a
@@ -120,6 +122,18 @@ theorem isOpenMap_target_of_local_source_sections
   (isOpenMap_source_iff_target C).mp (.of_local_sections h)
 
 end IsTopologicalGroupoid
+
+/-- In a topological groupoid, composites of composable arrows converging to `a` and `b` converge
+to `a ≫ b`. -/
+theorem _root_.Filter.Tendsto.totalComp {C : Type*} [Category C] [IsGroupoid C]
+    [TopologicalSpace C] [TopologicalSpace (Quiver.Total C)] [IsTopologicalGroupoid C]
+    {α : Type*} {l : Filter α} {u v : α → Quiver.Total C} {a b : Quiver.Total C}
+    (hu : Filter.Tendsto u l (𝓝 a)) (hv : Filter.Tendsto v l (𝓝 b))
+    (h : ∀ x, (u x).right = (v x).left) (h₀ : a.right = b.left) :
+    Filter.Tendsto (fun x ↦ (u x).comp (v x) (h x)) l (𝓝 (a.comp b h₀)) :=
+  (IsTopologicalGroupoid.continuous_comp.tendsto
+    (⟨(a, b), h₀⟩ : {p : Quiver.Total C × Quiver.Total C // p.1.right = p.2.left})).comp
+      ((tendsto_subtype_rng (f := fun x ↦ ⟨(u x, v x), h x⟩)).2 (hu.prodMk_nhds hv))
 
 section OpenSource
 
