@@ -36,22 +36,22 @@ Riemannian density `ρ` of a smooth metric on `M`, the pairing of `t ↦ g(t, ·
 integrates to `∫ g(t, s) dV` against the Riemannian volume
 (`TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection`).
 
-When the fibres of `V` are themselves inner product spaces, forming a smooth Riemannian bundle,
-`IsContMDiffRiemannianBundle.contMDiffRiemannianMetric` packages their inner products as a smooth
-fibre metric, to which these identifications apply.
+On bundle tests it gives an isomorphism of topological vector spaces between the tests of `V` and
+the dual-density tests (`TauCeti.BundleTest.dualDensityCLE g hμ`).
 
 ## Main definitions
 
 * `TauCeti.dualDensityEquiv g hμ x`: the fibre isomorphism `v ↦ (w ↦ g(v, w) μ_x)`.
 * `TauCeti.dualDensitySectionEquiv g hμ`: the induced isomorphism of smooth sections.
-* `IsContMDiffRiemannianBundle.contMDiffRiemannianMetric`: the fibre inner products of a smooth
-  Riemannian bundle with inner product space fibres, as a smooth fibre metric.
+* `TauCeti.BundleTest.dualDensityCLE g hμ`: the induced isomorphism of bundle tests with
+  dual-density tests.
 
 ## Main results
 
 * `TauCeti.inner_dualDensityEquiv_symm_apply_smul`,
   `TauCeti.inner_dualDensitySectionEquiv_symm_apply_smul`: the inverses send `φ` to the `v` with
-  `g(v, ·) μ = φ`.
+  `g(v, ·) μ = φ`; `TauCeti.BundleTest.inner_dualDensityCLE_symm_apply_smul` is the same for
+  tests.
 * `TauCeti.contMDiff_dualDensityEquiv`: the fibre isomorphisms are smooth on total spaces.
 * `TauCeti.dualDensitySectionEquiv_mem_differentialOperators`,
   `TauCeti.dualDensitySectionEquiv_symm_mem_differentialOperators`: the isomorphism of sections
@@ -231,6 +231,41 @@ theorem tsupport_dualDensitySectionEquiv_symm (g : ContMDiffRiemannianMetric I �
     ((dualDensitySectionEquiv g hμ).symm σ).tsupport = σ.tsupport := by
   rw [← tsupport_dualDensitySectionEquiv g hμ, LinearEquiv.apply_symm_apply]
 
+/-! ### Bundle tests -/
+
+section BundleTest
+
+variable [ContMDiffVectorBundle ∞ F V I]
+
+/-- A fibre metric `g` and a density `μ` without zeros identify the tests of `V` with its
+dual-density tests, as topological vector spaces: a test `s` goes to `x ↦ (v ↦ g(s x, v) μ x)`. -/
+def BundleTest.dualDensityCLE (g : ContMDiffRiemannianMetric I ∞ F V) (hμ : ∀ x, μ x ≠ 0) :
+    BundleTest I F V ≃L[ℝ] DualDensityTest I M F V :=
+  ContinuousLinearEquiv.ofContinuousLinearMap
+    (BundleTest.mapCLM (fun x ↦ (dualDensityEquiv g hμ x).toLinearMap)
+      (contMDiff_dualDensityEquiv g hμ))
+    (BundleTest.mapCLM (fun x ↦ (dualDensityEquiv g hμ x).symm.toLinearMap)
+      (contMDiff_bundle_symm _ (contMDiff_dualDensityEquiv g hμ)))
+    (ContinuousLinearMap.ext fun φ ↦ BundleTest.ext fun x ↦ by simp)
+    (ContinuousLinearMap.ext fun s ↦ BundleTest.ext fun x ↦ by simp)
+
+/-- The identification sends a test `s` to the dual-density test `v ↦ g(s x, v) μ x` at `x`. -/
+@[simp]
+theorem BundleTest.dualDensityCLE_apply_apply (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (s : BundleTest I F V) (x : M) (v : V x) :
+    BundleTest.dualDensityCLE g hμ s x v = g.inner x (s x) v • μ x := by
+  simp [BundleTest.dualDensityCLE, dualDensityEquiv_apply_apply]
+
+/-- The inverse identification sends a dual-density test `φ` to the test `s` with
+`g(s x, v) μ x = φ x v` for every `x` and `v`. -/
+@[simp]
+theorem BundleTest.inner_dualDensityCLE_symm_apply_smul (g : ContMDiffRiemannianMetric I ∞ F V)
+    (hμ : ∀ x, μ x ≠ 0) (φ : DualDensityTest I M F V) (x : M) (v : V x) :
+    g.inner x ((BundleTest.dualDensityCLE g hμ).symm φ x) v • μ x = φ x v := by
+  rw [← BundleTest.dualDensityCLE_apply_apply g hμ, ContinuousLinearEquiv.apply_symm_apply]
+
+end BundleTest
+
 section Riemannian
 
 open MeasureTheory Module
@@ -267,83 +302,16 @@ theorem integralDensity_dualDensitySectionEquiv_riemannianDensitySection
   funext x
   simp [e]
 
-end Riemannian
-
-end TauCeti
-
-/-! ### Bundles with inner product space fibres -/
-
-namespace IsContMDiffRiemannianBundle
-
-variable {EB HB B : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB] [TopologicalSpace HB]
-  {IB : ModelWithCorners ℝ EB HB} {n : ℕ∞ω} [TopologicalSpace B] [ChartedSpace HB B]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : B → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ b, NormedAddCommGroup (V b)] [∀ b, InnerProductSpace ℝ (V b)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
-
-/-- The fibre inner products of a `C^n` Riemannian bundle whose fibres are inner product spaces,
-packaged as a `C^n` Riemannian metric, so that the identification `TauCeti.dualDensityEquiv` of a
-bundle with its dual-density bundle applies to them. It is the analogue of
-`Bundle.ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle` for fibres carrying their own
-inner product space instances rather than a `RiemannianBundle` instance. -/
-noncomputable def contMDiffRiemannianMetric [IsContMDiffRiemannianBundle IB n F V] :
-    ContMDiffRiemannianMetric IB n F V where
-  inner _ := innerSL ℝ
-  symm _ v w := real_inner_comm w v
-  pos _ _ hv := real_inner_self_pos.2 hv
-  isVonNBounded b := (NormedSpace.isVonNBounded_ball ℝ (V b) 1).subset fun v hv ↦ by
-    have hv : ‖v‖ ^ 2 < 1 := by
-      rw [← real_inner_self_eq_norm_sq]
-      exact hv
-    rw [mem_ball_zero_iff]
-    nlinarith [norm_nonneg v]
-  contMDiff := by
-    obtain ⟨g, hg, hinner⟩ :=
-      IsContMDiffRiemannianBundle.exists_contMDiff (IB := IB) (n := n) (F := F) (E := V)
-    convert hg using 1
-    funext x
-    congr 1
-    ext v w
-    exact hinner x v w
-
-/-- The metric packaged from a `C^n` Riemannian bundle with inner product space fibres is the
-fibre inner product. -/
-@[simp]
-theorem contMDiffRiemannianMetric_inner [IsContMDiffRiemannianBundle IB n F V] (x : B)
-    (v w : V x) :
-    (contMDiffRiemannianMetric (IB := IB) (n := n) (F := F) (V := V)).inner x v w = inner ℝ v w :=
-  (rfl)
-
-end IsContMDiffRiemannianBundle
-
-namespace TauCeti
-
-open MeasureTheory Module
-open scoped RealInnerProductSpace
-
-variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M]
-  [IsManifold I ∞ M] [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
-  [MeasurableSpace M] [BorelSpace M] [LindelofSpace M]
-  {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V] [IsContinuousRiemannianBundle F V]
-
-local instance instIsContinuousRiemannianBundleTangentSpaceInner :
-    IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle
-    (IB := I) (n := ∞) (F := E) (V := fun x : M ↦ TangentSpace I x)
-
 /-- For a bundle whose fibres are inner product spaces, forming a continuous Riemannian bundle,
 the pairing of smooth sections `s` and `t` integrates the same against the Riemannian density `ρ`
 as against the Riemannian volume, `∫ ⟪s, t⟫ ρ = ∫ ⟪s, t⟫ dV`, provided `s` or `t` has compact
 support. This is the form of
 `TauCeti.integralDensity_dualDensitySectionEquiv_riemannianDensitySection` for fibres carrying
 their own inner products. -/
-theorem integralDensity_inner_smul_riemannianDensitySection {s t : Cₛ^∞⟮I; F, V⟯}
+theorem integralDensity_inner_smul_riemannianDensitySection {F' : Type*} [NormedAddCommGroup F']
+    [NormedSpace ℝ F'] {V' : M → Type*} [TopologicalSpace (TotalSpace F' V')]
+    [∀ x, NormedAddCommGroup (V' x)] [∀ x, InnerProductSpace ℝ (V' x)] [FiberBundle F' V']
+    [VectorBundle ℝ F' V'] [IsContinuousRiemannianBundle F' V'] {s t : Cₛ^∞⟮I; F', V'⟯}
     (h : IsCompact s.tsupport ∨ IsCompact t.tsupport) :
     integralDensity (fun x ↦ ⟪s x, t x⟫ • riemannianDensitySection I M x) =
       ∫ x, ⟪s x, t x⟫ ∂riemannianVolume I M := by
@@ -353,5 +321,6 @@ theorem integralDensity_inner_smul_riemannianDensitySection {s t : Cₛ^∞⟮I;
     (ContMDiffSection.continuous_inner s t) (ContMDiffSection.hasCompactSupport_inner h)]
   simp
 
-end TauCeti
+end Riemannian
 
+end TauCeti
