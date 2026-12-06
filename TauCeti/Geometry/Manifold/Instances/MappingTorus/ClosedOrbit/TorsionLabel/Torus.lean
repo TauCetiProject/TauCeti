@@ -206,7 +206,12 @@ def cokernelCoinvariantsEquiv (hφ : ⇑φ = fun y ↦ A • y) :
         (LinearMap.id - ContinuousMap.singularHomologyMap ℤ 1 ⟨φ, φ.continuous⟩) :=
   QuotientAddGroup.congr _ _
     (torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ (Fact.out : 0 < p).ne').symm.toAddEquiv
-    (by rw [← map_range_torusFirstHomologyEquiv_symm hφ, Submodule.map_toAddSubgroup]; rfl)
+    (by
+      rw [← map_range_torusFirstHomologyEquiv_symm hφ, Submodule.map_toAddSubgroup]
+      -- the `AddEquiv` and `LinearMap` coercions of the inverse to `→+` agree pointwise
+      exact congrArg (AddSubgroup.map · _) <| AddMonoidHom.ext fun v ↦ by
+        simp only [AddMonoidHom.coe_ofClass, LinearEquiv.coe_toLinearMap,
+          LinearEquiv.coe_toAddEquiv, LinearEquiv.coe_addEquiv_apply])
 
 @[simp]
 theorem cokernelCoinvariantsEquiv_mk (hφ : ⇑φ = fun y ↦ A • y) (v : ι → ℤ) :
