@@ -47,11 +47,6 @@ private abbrev Fock := TauCeti.HeisenbergFockSpace R R
 private abbrev b : Module.Basis ℕ R (ℕ →₀ R) := Finsupp.basisSingleOne
 private abbrev E := equivMvPolynomial (b (R := R))
 omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
-private theorem E_ι_single (j : ℕ) :
-    (E (R := R)) (ι R (ℕ →₀ R) (Finsupp.single j 1)) = MvPolynomial.X j := by
-  simpa only [b, Finsupp.coe_basisSingleOne] using equivMvPolynomial_ι_apply b j
-
-omit [HasUniqueDiv (TauCeti.HeisenbergFockSpace R R)] in
 private theorem E_symm_X (j : ℕ) :
     (E (R := R)).symm (MvPolynomial.X j) = ι R (ℕ →₀ R) (Finsupp.single j 1) := by
   simpa only [b, Finsupp.coe_basisSingleOne] using equivMvPolynomial_symm_X b j
@@ -148,7 +143,7 @@ private theorem hasWeight_bosonField (k : R) :
       TauCeti.HeisenbergFockSpace.modeOperator_neg_natCast_sub_one_apply]
     apply mem_G.mpr
     rw [map_mul]
-    rw [E_ι_single]
+    rw [equivMvPolynomial_basisSingleOne_ι_single]
     convert (MvPolynomial.isWeightedHomogeneous_X (R := R)
       (fun i : ℕ ↦ (i : ℤ) + 1) j).mul hp' using 1
     omega
@@ -197,6 +192,9 @@ private theorem hasWeight_field_of_mem (k : R) {w : ℕ} {p : (Fock (R := R))}
     HasWeight (G (R := R)) w ((A k).field p) := by
   classical
   have hp' := (TauCeti.HeisenbergFockSpace.mem_weightPiece_singleton (R := R)).mp hp
+  have hpZ : ((E (R := R)) p).IsWeightedHomogeneous (fun i : ℕ ↦ (i : ℤ) + 1) (w : ℤ) := by
+    simpa [Function.comp_def, Nat.succ_eq_add_one] using
+      hp'.comp_weight (Nat.castAddMonoidHom ℤ)
   have hdecomp : p =
       ∑ d ∈ ((E (R := R)) p).support,
         (E (R := R)).symm (MvPolynomial.monomial d (((E (R := R)) p).coeff d)) := by
@@ -210,11 +208,7 @@ private theorem hasWeight_field_of_mem (k : R) {w : ℕ} {p : (Fock (R := R))}
   · exact hasWeight_zero (G (R := R)) w
   · intro d hd
     have h := hasWeight_field_monomial k (((E (R := R)) p).coeff d) d
-    have hw : Finsupp.weight (fun i : ℕ ↦ (i : ℤ) + 1) d =
-        (Finsupp.weight Nat.succ d : ℤ) := by
-      simpa [Function.comp_def, Nat.succ_eq_add_one] using
-        Finsupp.weight_comp (Nat.castAddMonoidHom ℤ) Nat.succ d
-    rw [hw, hp' (MvPolynomial.mem_support_iff.mp hd)] at h
+    rw [hpZ (MvPolynomial.mem_support_iff.mp hd)] at h
     exact h
 
 /-- The rank-one Heisenberg vertex algebra with its total creation-weight grading: variable n
