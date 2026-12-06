@@ -199,12 +199,19 @@ variable {V₁ V₂ V₃ : Type*} [AddCommMonoid V₁] [Module F V₁] [AddCommM
   [AddCommMonoid V₃] [Module F V₃] {ρ₁ : Representation F G V₁} {ρ₂ : Representation F G V₂}
   {ρ₃ : Representation F G V₃}
 
+variable {B E} in
+/-- Base change along an intertwining map `f : ρ₁ → ρ₂` sends `D_B(V₁)` into `D_B(V₂)`. -/
+theorem periodInvariants.baseChange_mem (f : ρ₁.IntertwiningMap ρ₂)
+    (x : ρ₁.periodInvariants B E) :
+    f.toLinearMap.baseChange B x ∈ ρ₂.periodInvariants B E :=
+  (mem_periodInvariants_iff ρ₂).mpr fun g ↦ by
+    rw [periodAction_baseChange f, (mem_periodInvariants_iff ρ₁).mp x.prop g]
+
 /-- An intertwining map `f : ρ₁ → ρ₂` induces an `E`-linear map on period invariants
 `D_B(V₁) →ₗ[E] D_B(V₂)` by restricting `f.toLinearMap.baseChange B`. -/
 def periodInvariants.map (f : ρ₁.IntertwiningMap ρ₂) :
     ρ₁.periodInvariants B E →ₗ[E] ρ₂.periodInvariants B E where
-  toFun x := ⟨f.toLinearMap.baseChange B x, (mem_periodInvariants_iff ρ₂).mpr fun g ↦ by
-    rw [periodAction_baseChange f, (mem_periodInvariants_iff ρ₁).mp x.prop g]⟩
+  toFun x := ⟨f.toLinearMap.baseChange B x, periodInvariants.baseChange_mem f x⟩
   map_add' _ _ := Subtype.ext (map_add _ _ _)
   map_smul' e _ := Subtype.ext (by
     simp only [Submodule.coe_smul_of_tower, RingHom.id_apply, ← algebraMap_smul B e, map_smul])
@@ -286,6 +293,15 @@ theorem ext_of_periodComparison_surjective {W : Type*} [AddCommMonoid W] [Module
   induction z using TensorProduct.inductionOn with
   | tmul b x => simp [heq x]
   | add _ _ hz₁ hz₂ => simp [hz₁, hz₂]
+
+variable {B E} in
+/-- If `ρ` is globally `B`-admissible, then any `B`-linear endomorphism of `B ⊗[F] V` agreeing with
+`ρ.periodAction B s` on `D_B(V)` is the identity. -/
+theorem eq_one_of_periodComparison_surjective (s : G)
+    (hsurj : Function.Surjective (ρ.periodComparison B E)) {β : Module.End B (B ⊗[F] V)}
+    (hβ : ∀ x ∈ ρ.periodInvariants B E, β x = ρ.periodAction B s x) : β = 1 :=
+  ρ.ext_of_periodComparison_surjective hsurj fun x ↦ by
+    rw [hβ x x.property, (mem_periodInvariants_iff ρ).mp x.property s, one_apply_eq_self]
 
 end Invariants
 

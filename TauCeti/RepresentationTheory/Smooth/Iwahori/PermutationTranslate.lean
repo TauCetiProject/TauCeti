@@ -45,7 +45,8 @@ compatibility on permutation translates `ρ (permutationGL σ⁻¹) x` and diago
   `src/Lib/LocalGL/Iwahori/SortedExponents.lean` (`New.transvectionGL_apply_diagGL_compactMean`,
   `New.IsExponent.apply_mulSingle_eq_or_apply_permGL_inv_eq_zero`,
   `New.transvectionGL_apply_permGL_swap_inv_eq`), generalized to arbitrary commutative coefficient
-  rings `R`, finite linear orders `m`, and valuation subrings / compact subgroups.
+  rings `R`, finite linear orders `m`, arbitrary valuation subrings `A`, and arbitrary subgroups
+  `C ≤ GL m K` over any ring `K` (with `C`-invariant vectors in place of compact averages).
 -/
 
 public section

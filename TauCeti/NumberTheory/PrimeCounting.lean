@@ -63,6 +63,7 @@ of a function of `max(a₁, a₂)` is a sum over the primes `a ≤ n`, each coun
   first primes in increasing order.
 * `Nat.prod_primesLE_eq_prod_range_nth`: a product over the primes `p ≤ n` is the product over
   the first `π n` primes.
+* `Nat.nth_prime_mod_two_eq_one`: the primes at positive indices are odd.
 * `Nat.card_filter_Icc_prime`: the number of primes in `[l, u]` is `π(u) - π'(l)`.
 * `Nat.card_primesLE_subtype`: the primes `p ≤ n`, as elements of `Nat.Primes`, number `π n`.
 * `Nat.cast_primeCounting_eq_sum_Ioc_ite`: `π n` is the sum of the prime indicator over
@@ -260,6 +261,11 @@ is `k + 1`. -/
 theorem primeCounting_nth_prime (k : ℕ) : primeCounting (nth Nat.Prime k) = k + 1 := by
   rw [primeCounting_eq_primeCounting'_succ, primeCounting',
     count_nth_succ_of_infinite infinite_setOfPred_prime]
+
+/-- All primes at positive indices are odd, since only index zero gives `2`. -/
+theorem nth_prime_mod_two_eq_one {n : ℕ} (hn : 0 < n) : nth Prime n % 2 = 1 := by
+  have hbound := add_two_le_nth_prime n
+  exact (prime_nth_prime n).eq_two_or_odd.resolve_left (by omega)
 
 variable {M : Type*} [CommMonoid M] {f : ℕ → M} {l : Filter M}
 

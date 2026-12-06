@@ -8,8 +8,9 @@ module
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
 
 import TauCeti.Data.Finset.Inversions
-import TauCeti.RepresentationTheory.Smooth.Iwahori.PermutationTranslate
+import TauCeti.RepresentationTheory.Iwahori.Basic
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
+import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
 # Injectivity of a strictly dominant `U_t` operator at pro-`p` Iwahori level
@@ -95,7 +96,7 @@ theorem smoothAverage_apply_permutationGL_swap_eq_zero {m : Type*} [Fintype m] [
   have hφ : ∀ g ∈ I₁, ∀ v : V, φ (ρ g v) = φ v := fun g hg v ↦
     σ₀.smoothAverage_apply_apply hI ⟨g, hg⟩ v
   have hx_fix (r : 𝒪) : ρ (TauCeti.transvectionUnit hij.ne' (r : K)) z = z :=
-    apply_transvectionUnit_permutationGL_inv_eq hy hij.ne' hτ r
+    transvectionUnit_apply_permutationGL_inv_eq ρ hy hij.ne' (.inr ⟨𝒪.valuation_le_one r, hτ⟩)
   have hc_zero (u : Kˣ) (hu : Valued.v (u : K) = 1) :
       φ (ρ (TauCeti.diagGL (Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u)) z) = 0 := by
     let t : m → Kˣ := Pi.mulSingle i (-u⁻¹) * Pi.mulSingle j u
@@ -104,10 +105,7 @@ theorem smoothAverage_apply_permutationGL_swap_eq_zero {m : Type*} [Fintype m] [
       (Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))).eq_one_iff_eq_one.mp hu
     have hd_norm : d ∈ Subgroup.normalizer (I₁ : Set (GL m K)) := by
       rw [TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff]
-      have hval (p : m) : 𝒪.valuation (t p : K) = 1 := by
-        by_cases hpi : p = i
-        · subst hpi; simp [t, hij.ne, Units.val_inv_eq_inv_val, hu']
-        · by_cases hpj : p = j <;> simp [t, hpi, hpj, hij.ne', hu']
+      have hval := 𝒪.valuation_mulSingle_neg_inv_mul_mulSingle_eq_one i j hu'
       intro p q; rw [hval p, hval q]
     have hmean : φ (ρ d (φ z)) = φ (ρ d z) := by
       simpa only [φ, σ₀, uOperator_apply] using

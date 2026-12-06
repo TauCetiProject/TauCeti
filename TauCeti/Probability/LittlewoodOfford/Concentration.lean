@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Complex
 public import Mathlib.Probability.ConditionalProbability
+public import Mathlib.Probability.HasLaw
 import Mathlib.Probability.Independence.CharacteristicFunction
 import TauCeti.Analysis.Bochner.CharFun.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.RadialMoments
@@ -63,6 +64,9 @@ steps of finite second moment at a large level costs little. For steps almost su
 
 * `TauCeti.Probability.concentrationProb_eq_integral`: the Fourier representation of `P_μ(v)`.
 * `TauCeti.Probability.smallBallProb_le_ofReal_exp_mul`: `p_{r,x}(v) ≤ exp(π r²) P_1(v)`.
+* `ProbabilityTheory.HasLaw.measure_norm_add_dotProduct_le_le_smallBallProb`: if the random
+  vector `Y` has independent coordinates of law `ν`, then `P(‖c + Y ⬝ u‖ ≤ s) ≤ p_{s,x}(u)` for
+  every constant `c`.
 * `TauCeti.Probability.smallBallProb_smul`: `p_{‖c‖ r,x}(c v) = p_{r,x}(v)` for `c ≠ 0`, from the
   scaling of the walk law `TauCeti.Probability.weightedSumLaw_smul`.
 * `TauCeti.Probability.smallBallProb_le_smallBallProb_cond_add`: conditioning the steps on `S`
@@ -278,6 +282,23 @@ theorem smallBallProb_of_isEmpty [IsEmpty ι] (ν : Measure ℂ) (v : ι → ℂ
 theorem weightedSumLaw_apply (ν : Measure ℂ) (v : ι → ℂ) {s : Set ℂ} (hs : MeasurableSet s) :
     weightedSumLaw ν v s = Measure.pi (fun _ : ι ↦ ν) ((fun y ↦ ∑ i, v i * y i) ⁻¹' s) :=
   Measure.map_apply (by fun_prop) hs
+
+/-- If the random vector `Y` has independent coordinates of law `ν`, then its scalar product
+with `u`, shifted by any constant `c`, lies in the closed disc of radius `s` about `0` with
+probability at most the small ball probability `p_{s,x}(u)`. -/
+theorem _root_.ProbabilityTheory.HasLaw.measure_norm_add_dotProduct_le_le_smallBallProb
+    {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {ν : Measure ℂ} {Y : Ω → ι → ℂ}
+    (hY : HasLaw Y (Measure.pi fun _ : ι ↦ ν) P) (c : ℂ) (u : ι → ℂ) (s : ℝ) :
+    P {ω | ‖c + Y ω ⬝ᵥ u‖ ≤ s} ≤ smallBallProb ν u s := by
+  have hmeas : Measurable fun y : ι → ℂ ↦ ∑ i, u i * y i := by fun_prop
+  have hpre : {ω | ‖c + Y ω ⬝ᵥ u‖ ≤ s} =
+      Y ⁻¹' ((fun y ↦ ∑ i, u i * y i) ⁻¹' closedBall (-c) s) := by
+    ext ω
+    simp [dotProduct, mul_comm, dist_eq_norm, add_comm]
+  rw [hpre, ← Measure.map_apply_of_aemeasurable hY.aemeasurable
+    (hmeas measurableSet_closedBall), hY.map_eq,
+    ← weightedSumLaw_apply _ _ measurableSet_closedBall]
+  exact measure_closedBall_le_smallBallProb _ _ _ _
 
 /-- Scaling the weights by `c` scales the random walk by `c`. -/
 theorem weightedSumLaw_smul (ν : Measure ℂ) (c : ℂ) (v : ι → ℂ) :
