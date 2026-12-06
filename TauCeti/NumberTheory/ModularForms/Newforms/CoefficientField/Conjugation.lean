@@ -107,12 +107,6 @@ theorem conj_mem_coefficientField {x : ℂ} (hx : x ∈ CoefficientField f) :
 noncomputable abbrev coefficientFieldConj : CoefficientField f ≃ₐ[ℚ] CoefficientField f :=
   (CoefficientField f).restrictConj f.map_conj_coefficientField
 
-/-- The canonical involution conjugates the value of the distinguished complex embedding. -/
-@[simp]
-theorem coe_coefficientFieldConj_apply (x : CoefficientField f) :
-    (f.coefficientFieldConj x : ℂ) = conj (x : ℂ) :=
-  (CoefficientField f).coe_restrictConj_apply f.map_conj_coefficientField x
-
 /-- Conjugating twice fixes each element of the coefficient field. -/
 @[simp]
 theorem coefficientFieldConj_apply_apply (x : CoefficientField f) :
@@ -133,7 +127,7 @@ theorem coefficientFieldConj_eq_one_iff : f.coefficientFieldConj = 1 ↔ f.IsSel
     | zero => simp
     | succ n =>
       let m : ℕ+ := ⟨n + 1, n.succ_pos⟩
-      have hn := f.coe_coefficientFieldConj_apply
+      have hn := (CoefficientField f).coe_restrictConj_apply f.map_conj_coefficientField
         ⟨(qExpansion 1 f.toCuspForm).coeff m, coeff_mem_CoefficientField f m⟩
       simpa only [h, AlgEquiv.one_apply, m, PNat.mk_coe] using hn.symm
   · intro h
@@ -143,7 +137,7 @@ theorem coefficientFieldConj_eq_one_iff : f.coefficientFieldConj = 1 ↔ f.IsSel
         rintro _ ⟨n, rfl⟩
         exact h n
     apply AlgEquiv.ext fun x ↦ Subtype.ext ?_
-    rw [coe_coefficientFieldConj_apply, AlgEquiv.one_apply]
+    rw [IntermediateField.coe_restrictConj_apply, AlgEquiv.one_apply]
     exact DFunLike.congr_fun hc x
 
 end HeckeRing.GL2.Newform
