@@ -296,16 +296,28 @@ theorem IsHomogeneous.coeff_mem (hH : H.IsHomogeneous Ag Bg gr gr' l c) {n : ℕ
       (l⁻¹ * c * l ^ (-(n : ℤ))) :=
   IsHomogeneousFamily.coeff_mem hH ha
 
+/-- The component `h¹₁` of a homogeneous homotopy between homomorphisms of degree `c` is a morphism
+of type `D` structures of degree `l⁻¹ c`. -/
+theorem IsHomogeneous.coeff_zero_mem (hH : H.IsHomogeneous Ag Bg gr gr' l c) (a : Fin 0 → A) :
+    H.coeff 0 a ∈ homogeneousMatrices Bg gr gr' (l⁻¹ * c) :=
+  IsHomogeneousFamily.coeff_zero_mem hH a
+
 /-- The zero homotopy from a homomorphism to itself is homogeneous of every degree. -/
 theorem isHomogeneous_refl [CharP R 2] (f : TypeDAHom P P') (l c : GB) :
     (refl f).IsHomogeneous Ag Bg gr gr' l c := by
   rw [isHomogeneous_iff, show (refl f).coeff = fun _ ↦ 0 from funext (refl_coeff f)]
   exact isHomogeneousFamily_zero
 
+/-- Reversing a homotopy does not change whether it is homogeneous. -/
+@[simp]
+theorem isHomogeneous_symm :
+    H.symm.IsHomogeneous Ag Bg gr gr' l c ↔ H.IsHomogeneous Ag Bg gr gr' l c := by
+  rw [isHomogeneous_iff, isHomogeneous_iff, symm_coeff]
+
 /-- The reverse of a homogeneous homotopy is homogeneous. -/
 theorem IsHomogeneous.symm (hH : H.IsHomogeneous Ag Bg gr gr' l c) :
-    H.symm.IsHomogeneous Ag Bg gr gr' l c := by
-  rwa [isHomogeneous_iff, symm_coeff]
+    H.symm.IsHomogeneous Ag Bg gr gr' l c :=
+  isHomogeneous_symm.2 hH
 
 /-- Moving a homotopy along equalities of its endpoints does not change whether it is
 homogeneous. -/
