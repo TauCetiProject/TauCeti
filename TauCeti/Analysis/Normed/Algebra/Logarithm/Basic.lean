@@ -40,7 +40,7 @@ origin.
 * `NormedSpace.analyticAt_log_one`: `NormedSpace.log` is analytic at one.
 * `NormedSpace.norm_log_le_neg_log_one_sub`: `‖NormedSpace.log y‖ ≤ -Real.log (1 - ‖y - 1‖)`
   for `‖y - 1‖ < 1`.
-* `NormedSpace.semiconjBy_log`: `SemiconjBy a x y` passes to logarithms on `‖x - 1‖ < 1` and
+* `SemiconjBy.log_right`: `SemiconjBy a x y` passes to logarithms on `‖x - 1‖ < 1` and
   `‖y - 1‖ < 1`.
 * `NormedSpace.isBigO_log_one_add_sub_quadratic`: `log (1 + u) - (u - 2⁻¹ • u ^ 2)` is
   `O(‖u‖ ^ 3)` at the origin.
@@ -161,12 +161,13 @@ theorem norm_log_le_neg_log_one_sub {A : Type*} [NormedRing A] [NormedAlgebra �
   rcases k with _ | k
   · simp
   · refine (norm_smul_le _ _).trans ?_
-    rw [norm_div, norm_pow, norm_neg, norm_one, one_pow, one_div, ← Rat.norm_cast_real,
-      Rat.cast_natCast, Real.norm_natCast, inv_mul_eq_div]
+    simp only [norm_div, norm_pow, norm_neg, norm_one, one_pow, ← Rat.norm_cast_real,
+      Rat.cast_natCast, Real.norm_natCast, one_div_mul_eq_div]
     exact div_le_div_of_nonneg_right (norm_pow_le' (y - 1) k.succ_pos) (Nat.cast_nonneg _)
 
 /-- On the open unit ball about one, `SemiconjBy a x y` passes to logarithms. -/
-theorem semiconjBy_log {A : Type*} [NormedRing A] [NormedAlgebra ℚ A] [CompleteSpace A]
+theorem _root_.SemiconjBy.log_right {A : Type*} [NormedRing A] [NormedAlgebra ℚ A]
+    [CompleteSpace A]
     {a x y : A} (h : SemiconjBy a x y) (hx : ‖x - 1‖ < 1) (hy : ‖y - 1‖ < 1) :
     SemiconjBy a (log x) (log y) := by
   have hsub : SemiconjBy a (x - 1) (y - 1) := by

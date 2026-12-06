@@ -20,7 +20,9 @@ import TauCeti.Analysis.Normed.Algebra.Exponential
 
 This file proves that `NormedSpace.log` and the exponential are inverse near zero and one, in
 a complete normed `ℚ`-algebra (the setting of Mathlib's scalar-free exponential results such as
-`NormedSpace.exp_add_of_commute`).
+`NormedSpace.exp_add_of_commute`). In a complete real normed algebra it extends these identities
+to the explicit balls `‖x - 1‖ < 1` and `‖x‖ < Real.log 2`, and deduces that the logarithm sends
+the inverse of a unit near one to the negative of its logarithm.
 
 ## Main results
 
@@ -33,13 +35,18 @@ a complete normed `ℚ`-algebra (the setting of Mathlib's scalar-free exponentia
 * `NormedSpace.log_exp_of_norm_lt_log_two`: `log (exp x) = x` on `‖x‖ < Real.log 2` in a complete
   real normed algebra.
 * `NormedSpace.log_units_inv_of_norm_sub_one_lt_half`: `log ↑u⁻¹ = -log ↑u` for a unit `u` with
-  `‖(u : A) - 1‖ < 2⁻¹` in a complete real normed algebra.
+  `‖(u : B) - 1‖ < 2⁻¹` in a complete real normed algebra.
 
 ## Implementation notes
 
 The power series of `NormedSpace.log` and of the exponential have rational coefficients, and so do
 their formal compositions. These rational coefficients are identified over `ℝ`, where `Real.log`
 and `Real.exp` are inverse, and the identities then hold in every complete normed `ℚ`-algebra.
+
+The explicit-radius identities over `ℝ` extend these local identities by analytic continuation:
+`NormedSpace.log` is analytic on the unit ball about one (`NormedSpace.analyticOnNhd_log_ball_one`)
+and the exponential is entire, so the relevant compositions agree with the identity on the whole
+connected ball once they agree near its centre.
 -/
 
 public section

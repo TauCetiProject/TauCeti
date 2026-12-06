@@ -135,21 +135,21 @@ theorem log_mem_unitaryLieAlgebraOf (g : Matrix.unitaryGroupOf J)
     NormedSpace.log (g.val.val : Matrix n n ℂ) ∈ Matrix.unitaryLieAlgebraOf J := by
   set M : Matrix n n ℂ := g.val.val
   have h1 : ‖M - 1‖ < 1 := hg.trans (by norm_num)
-  have hinv_lt : ‖(↑g.val⁻¹ : Matrix n n ℂ)ᴴ - 1‖ < 1 := by
-    rw [← conjTranspose_one, ← conjTranspose_sub, ← star_eq_conjTranspose, norm_star]
+  have hinv_lt : ‖star (↑g.val⁻¹ : Matrix n n ℂ) - 1‖ < 1 := by
+    rw [← star_one, ← star_sub, norm_star]
     exact NormedRing.norm_units_inv_sub_one_lt_one g.val hg
-  have hform : Mᴴ * J * M = J := by
-    simpa only [Matrix.mem_unitaryGroupOf_iff, star_eq_conjTranspose] using g.property
-  have hsemi : SemiconjBy J M (↑g.val⁻¹ : Matrix n n ℂ)ᴴ := by
+  have hform : star M * J * M = J := by
+    simpa only [Matrix.mem_unitaryGroupOf_iff] using g.property
+  have hsemi : SemiconjBy J M (star (↑g.val⁻¹ : Matrix n n ℂ)) := by
     rw [SemiconjBy]
-    have hinv : (↑g.val⁻¹ : Matrix n n ℂ)ᴴ * Mᴴ = 1 := by
-      rw [← conjTranspose_mul, Units.mul_inv, conjTranspose_one]
-    calc J * M = (↑g.val⁻¹ : Matrix n n ℂ)ᴴ * (Mᴴ * J * M) := by
+    have hinv : star (↑g.val⁻¹ : Matrix n n ℂ) * star M = 1 := by
+      rw [← star_mul, Units.mul_inv, star_one]
+    calc J * M = star (↑g.val⁻¹ : Matrix n n ℂ) * (star M * J * M) := by
             simp only [← Matrix.mul_assoc, hinv, Matrix.one_mul]
-      _ = (↑g.val⁻¹ : Matrix n n ℂ)ᴴ * J := by rw [hform]
-  have hlog := NormedSpace.semiconjBy_log hsemi h1 hinv_lt
-  rw [← star_eq_conjTranspose, ← NormedSpace.star_log, star_eq_conjTranspose,
-    NormedSpace.log_units_inv_of_norm_sub_one_lt_half g.val hg, conjTranspose_neg] at hlog
+      _ = star (↑g.val⁻¹ : Matrix n n ℂ) * J := by rw [hform]
+  have hlog := hsemi.log_right h1 hinv_lt
+  rw [← NormedSpace.star_log, NormedSpace.log_units_inv_of_norm_sub_one_lt_half g.val hg,
+    star_neg, star_eq_conjTranspose] at hlog
   rw [Matrix.mem_unitaryLieAlgebraOf_iff]
   have hlog' : J * NormedSpace.log M = -(NormedSpace.log M)ᴴ * J := hlog.eq
   rw [neg_mul] at hlog'
@@ -181,8 +181,11 @@ theorem logU_one (h1 : ‖((1 : Matrix.unitaryGroupOf J).val.val : Matrix n n �
 theorem expU_logU (g : Matrix.unitaryGroupOf J)
     (hg : ‖(g.val.val : Matrix n n ℂ) - 1‖ < 2⁻¹) :
     expU (logU g hg) = g := by
-  refine Subtype.ext (Units.ext ?_)
-  erw [coe_expU, coe_logU]
+  -- `coe_expU` is stated with the operator-norm topology on `Matrix n n ℂ`; it is used through
+  -- `Eq.trans` so that its exponential unifies with the Frobenius one, which carries the same
+  -- product topology.
+  refine Subtype.ext (Units.ext ((coe_expU _).trans ?_))
+  rw [coe_logU]
   exact NormedSpace.exp_log_of_norm_sub_one_lt_one (hg.trans (by norm_num))
 
 /-- For `X ∈ 𝔲(J)` with Frobenius norm `‖X‖ < log 2` and `‖exp X - 1‖ < 1 / 2`, `logU` inverts
@@ -192,8 +195,9 @@ theorem logU_expU (X : Matrix.unitaryLieAlgebraOf J) (hX : ‖(X : Matrix n n �
     logU (expU X) hX' = X := by
   refine Subtype.ext ?_
   rw [coe_logU]
-  erw [coe_expU]
-  exact NormedSpace.log_exp_of_norm_lt_log_two hX
+  -- As in `expU_logU`, `coe_expU` is combined by unification rather than rewriting, because it
+  -- is stated with the operator-norm topology on `Matrix n n ℂ`.
+  exact (congrArg NormedSpace.log (coe_expU X)).trans (NormedSpace.log_exp_of_norm_lt_log_two hX)
 
 /-- Sharp logarithmic bound on the Frobenius norm of `logU g`. -/
 theorem norm_logU_le_neg_log_one_sub (g : Matrix.unitaryGroupOf J)
