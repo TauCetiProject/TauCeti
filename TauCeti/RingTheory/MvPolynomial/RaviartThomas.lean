@@ -26,9 +26,9 @@ hold for `d ≥ 1`).
 * `TauCeti.finrank_raviartThomas`: over a field and for `d ≥ 1`,
   `dim RT_k = d C(k + d, d) + C(k + d - 1, d - 1)` (Ern and Guermond, Lemma 14.6, p. 163, which
   writes it as `(k + d + 1) C(k + d - 1, k)`).
-* `TauCeti.map_polyDiv_raviartThomas`: over a field of characteristic zero and for `d ≥ 1`, the
-  divergence `TauCeti.polyDivergence` maps `RT_k` onto `P_k`, and a divergence-free field of
-  `RT_k` lies in `P_k^d` (Ern and Guermond, Lemma 14.9, p. 164).
+* `TauCeti.map_polyDivergence_raviartThomas`: over a field of characteristic zero and for
+  `d ≥ 1`, the divergence `TauCeti.polyDivergence` maps `RT_k` onto `P_k`, and a divergence-free
+  field of `RT_k` lies in `P_k^d` (Ern and Guermond, Lemma 14.9, p. 164).
 
 Along the way: `TauCeti.mem_raviartThomas`, `P_k^d ≤ RT_k ≤ P_{k+1}^d` and the directness of the
 sum (`TauCeti.disjoint_polyFieldsTotalDegreeLE_map_xMul`).
@@ -168,8 +168,8 @@ theorem restrictTotalDegree_le_map_polyDivergence_raviartThomas {K : Type*} [Fie
 /-- **The divergence on the Raviart–Thomas space.** Over a field of characteristic zero with
 `d ≥ 1` variables, the divergence maps `RT_k` onto `P_k`, and a divergence-free field of `RT_k`
 lies in `P_k^d`: for `v = p + x q`, the degree-`k` component of `div v` is `(k + d) q`. -/
-theorem map_polyDiv_raviartThomas {K : Type*} [Field K] [CharZero K] [Fintype σ] [Nonempty σ]
-    (k : ℕ) :
+theorem map_polyDivergence_raviartThomas {K : Type*} [Field K] [CharZero K] [Fintype σ]
+    [Nonempty σ] (k : ℕ) :
     (raviartThomas σ K k).map polyDivergence = restrictTotalDegree σ K k ∧
       ∀ v ∈ raviartThomas σ K k, polyDivergence v = 0 → v ∈ polyFieldsTotalDegreeLE σ K k := by
   refine ⟨le_antisymm (map_polyDivergence_raviartThomas_le k)
