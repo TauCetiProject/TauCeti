@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Polynomial.Splits
 public import TauCeti.NumberTheory.HeckeRing.GLn.HeckePolynomial.Basic
-import TauCeti.Algebra.Polynomial.Roots
 import TauCeti.Algebra.Polynomial.Splits
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Satake parameter extraction and exponent identification for the `GL_n` Hecke polynomial
@@ -23,7 +23,7 @@ Hecke eigenvector.
 * `TauCeti.exists_glnHeckePolynomial_eq_prod_X_sub_C`: over any commutative ring `A`, if `T 0 = 1`
   and `glnHeckePolynomial n q T` splits, there exists `y : Fin n → A` with
   `glnHeckePolynomial n q T = ∏ j, (X - C (y j))`.
-* `TauCeti.exists_perm_of_glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul_apply`: if a
+* `LinearMap.exists_perm_of_glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul_apply`: if a
   linear functional `ℓ : V →ₗ[A] A` is nonzero at a simultaneous Hecke eigenvector `x`
   (`T i x = t i • x`) and satisfies `q ^ i.choose 2 * ℓ (T i x) = e_i(θ) * ℓ x`, then the roots of
   `glnHeckePolynomial n q t` are a permutation of `θ`.
@@ -64,6 +64,10 @@ theorem exists_glnHeckePolynomial_eq_prod_X_sub_C {A : Type*} [CommRing A] {n : 
   obtain ⟨a, ha⟩ := hsplits.exists_eq_prod_X_sub_C (monic_glnHeckePolynomial hT0)
   exact ⟨a ∘ finCongr hdeg.symm, ha.trans (Equiv.prod_comp (finCongr hdeg.symm) _).symm⟩
 
+end TauCeti
+
+namespace LinearMap
+
 /-- **Identification of Hecke polynomial roots with exponent parameters.** Let `x` be a simultaneous
 eigenvector of operators `T i` (`T i x = t i • x`) with Hecke polynomial
 `glnHeckePolynomial n q t = ∏ j, (X - C (y j))`. If a linear functional `ℓ : V →ₗ[A] A` satisfies
@@ -75,15 +79,15 @@ theorem exists_perm_of_glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul_
     {q : A} {t : Fin (n + 1) → A} {y θ : Fin n → A}
     {T : Fin (n + 1) → V → V} {x : V} (ℓ : V →ₗ[A] A)
     (hℓx : ℓ x ≠ 0) (hT : ∀ i : Fin (n + 1), T i x = t i • x)
-    (hP : glnHeckePolynomial n q t = ∏ j : Fin n, (X - C (y j)))
+    (hP : TauCeti.glnHeckePolynomial n q t = ∏ j : Fin n, (X - C (y j)))
     (hℓ : ∀ i : Fin (n + 1),
       q ^ (i : ℕ).choose 2 * ℓ (T i x) = (Finset.univ.val.map θ).esymm i * ℓ x) :
     ∃ σ : Equiv.Perm (Fin n), ∀ j : Fin n, y j = θ (σ j) := by
-  have hθ : glnHeckePolynomial n q t = ∏ j : Fin n, (X - C (θ j)) := by
-    refine glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul fun i ↦ ?_
+  have hθ : TauCeti.glnHeckePolynomial n q t = ∏ j : Fin n, (X - C (θ j)) := by
+    refine TauCeti.glnHeckePolynomial_eq_prod_X_sub_C_of_pow_choose_two_mul fun i ↦ ?_
     have hi := hℓ i
     rw [hT i, map_smul, smul_eq_mul, ← mul_assoc] at hi
     exact mul_right_cancel₀ hℓx hi
   exact Polynomial.exists_perm_of_prod_X_sub_C_eq_prod_X_sub_C (hθ.symm.trans hP)
 
-end TauCeti
+end LinearMap

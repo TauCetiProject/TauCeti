@@ -236,6 +236,14 @@ theorem glnHeckePolynomial_two (q : A) (T : Fin 3 → A) :
     glnHeckePolynomial 2 q T = C (T 0) * X ^ 2 - C (T 1) * X + C (q * T 2) := by
   simp [glnHeckePolynomial_def, Fin.sum_univ_three, sub_eq_add_neg]
 
+/-- Equal `GL_n` Hecke polynomials have equal weighted coefficients `q ^ i.choose 2 * T i`. -/
+theorem pow_choose_two_mul_eq_of_glnHeckePolynomial_eq {q q' : A} {T T' : Fin (n + 1) → A}
+    (h : glnHeckePolynomial n q T = glnHeckePolynomial n q' T') (i : Fin (n + 1)) :
+    q ^ (i : ℕ).choose 2 * T i = q' ^ (i : ℕ).choose 2 * T' i := by
+  have hc := congrArg (fun p : A[X] ↦ p.coeff (n - i)) h
+  simp only [coeff_glnHeckePolynomial, mul_assoc] at hc
+  exact (isUnit_one.neg.pow (i : ℕ)).mul_left_cancel hc
+
 end Ring
 
 section CommRing
@@ -276,14 +284,6 @@ theorem glnHeckePolynomial_pow_mul_esymm (s : A) (z : Fin n → A) :
       (Finset.univ.val.map z).map (s ^ (n - 1) • ·) by
         simp only [Multiset.map_map, Function.comp_def, smul_eq_mul],
     ← Multiset.pow_smul_esymm, smul_eq_mul, hpow, mul_assoc]
-
-/-- Equal `GL_n` Hecke polynomials have equal weighted coefficients `q ^ i.choose 2 * T i`. -/
-theorem pow_choose_two_mul_eq_of_glnHeckePolynomial_eq {q q' : A} {T T' : Fin (n + 1) → A}
-    (h : glnHeckePolynomial n q T = glnHeckePolynomial n q' T') (i : Fin (n + 1)) :
-    q ^ (i : ℕ).choose 2 * T i = q' ^ (i : ℕ).choose 2 * T' i := by
-  have hc := congrArg (fun p : A[X] ↦ p.coeff (n - i)) h
-  simp only [coeff_glnHeckePolynomial, mul_assoc] at hc
-  exact (isUnit_one.neg.pow (i : ℕ)).mul_left_cancel hc
 
 /-- **Bidirectional unnormalized Satake factorization.** Over any commutative ring `A`,
 `glnHeckePolynomial n q T = ∏ j, (X - C (y j))` holds if and only if
