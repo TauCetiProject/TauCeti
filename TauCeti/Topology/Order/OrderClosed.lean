@@ -31,6 +31,8 @@ The upper closure of a compact set is closed when the order relation is closed.
 
 ## Main results
 
+* `IsCompact.isClosed_upperClosure`: the upper closure of a compact set is closed when the
+  order relation is closed.
 * `Filter.Tendsto.le_of_eventually_le_add`: if `v ≤ K + e i` eventually along `l` and `e` tends to
   `0` along `l`, then `v ≤ K`.
 * `ContinuousWithinAt.le_of_forall_gt_le`: a lower bound `X ≤ g ζ` holding for every `ζ > a`

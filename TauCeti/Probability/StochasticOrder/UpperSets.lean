@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Probability.StochasticOrder.Integral
 public import Mathlib.Order.UpperLower.Basic
-public import TauCeti.Topology.Order.OrderClosed
+import TauCeti.Topology.Order.OrderClosed
 import Mathlib.MeasureTheory.Measure.Regular
 
 /-!
@@ -17,6 +17,10 @@ import Mathlib.MeasureTheory.Measure.Regular
 and transitive on any preordered measurable space, and is preserved by measurable monotone maps.
 An almost surely ordered coupling implies this comparison, without topological assumptions, and
 so do almost surely ordered random variables on one space.
+
+With a closed source order and an inner-regular left measure, `StochasticLE.map_of_forall_le`
+compares pushforwards by two measurable maps that compare on ordered pairs; neither map needs
+to be monotone.
 
 For real probability laws, this order agrees with reversed pointwise comparison of their cdfs.
 On general preordered measurable spaces, it is equivalent to comparison of the expectations of
