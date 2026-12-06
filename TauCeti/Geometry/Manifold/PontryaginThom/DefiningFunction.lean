@@ -175,6 +175,10 @@ theorem exists_isFramedTube_hasFDerivAt (hg : ∀ x, ContMDiffAt J 𝓘(ℝ, P) 
     (hasMFDerivAt_const (I := 𝓘(ℝ, P)) (I' := I) x (0 : P)).prodMk (hasMFDerivAt_id 0)
   refine (hgx.hasMFDerivAt.comp (0 : P) (hτx.hasMFDerivAt.comp (0 : P) hc)).hasFDerivAt.congr_fderiv
     (ContinuousLinearMap.ext fun (w : P) ↦ ?_)
+  -- Unfold the composite applied to `w`: `((0).prod id) w` is `(0, w)` by definition. The rewrites
+  -- `ContinuousLinearMap.comp_apply` etc. fail here, because the composite of the `mfderiv`s is
+  -- formed between tangent spaces, which are the model spaces only up to definitional unfolding.
+  change mfderiv J 𝓘(ℝ, P) g (τ (x, 0)) (mfderiv (I.prod 𝓘(ℝ, P)) J τ (x, 0) (0, w)) = w
   -- The fibre direction `w` is sent to a tangent vector whose normal class is `L⁻¹ w`, on which
   -- the differential of `g` is `L`.
   have hN : f.isImmersion.normalClass x hn (mfderiv (I.prod 𝓘(ℝ, P)) J τ (x, 0) (0, w)) =
@@ -195,20 +199,22 @@ theorem exists_isFramedTube_hasFDerivAt (hg : ∀ x, ContMDiffAt J 𝓘(ℝ, P) 
 smooth embedding of a compact boundaryless manifold into a Hausdorff second countable boundaryless
 manifold, and let `g : N → P` be smooth on an open neighbourhood `U` of the image of `f`, vanish on
 it and be regular there, with `dim M + dim P = dim N`. Then inside any open neighbourhood `O` of the
-image there is a framed tube `τ : M × P → N` around `f`, a smooth local diffeomorphism, with
-`‖g (τ (x, v)) - v‖ < ‖v‖` for `v ≠ 0` near the zero section. -/
+image there is a framed tube `τ : M × P → N` around `f`, a smooth local diffeomorphism, along
+whose fibres `g` has derivative the identity at the core, with `‖g (τ (x, v)) - v‖ < ‖v‖` for
+`v ≠ 0` near the zero section. -/
 theorem exists_isFramedTube_eventually_norm_sub_lt {U : Set N} (hU : IsOpen U)
     (hfU : range f ⊆ U) (hg : ContMDiffOn J 𝓘(ℝ, P) ∞ g U) (hgf : ∀ x, g (f x) = 0)
     (hreg : ∀ x, IsRegularPoint J 𝓘(ℝ, P) g (f x))
     (hdim : Module.finrank ℝ E + Module.finrank ℝ P = Module.finrank ℝ V)
     {O : Set N} (hO : IsOpen O) (hfO : range f ⊆ O) :
     ∃ τ : M × P → N, IsFramedTube f τ ∧ IsLocalDiffeomorph (I.prod 𝓘(ℝ, P)) J ∞ τ ∧
-      range τ ⊆ O ∧ ∀ᶠ q in 𝓝ˢ {q : M × P | q.2 = 0}, q.2 ≠ 0 → ‖g (τ q) - q.2‖ < ‖q.2‖ := by
+      range τ ⊆ O ∧ (∀ x, HasFDerivAt (fun v ↦ g (τ (x, v))) (ContinuousLinearMap.id ℝ P) 0) ∧
+      ∀ᶠ q in 𝓝ˢ {q : M × P | q.2 = 0}, q.2 ≠ 0 → ‖g (τ q) - q.2‖ < ‖q.2‖ := by
   obtain ⟨τ, hτ, hτd, hτO, hτg⟩ := f.exists_isFramedTube_hasFDerivAt
     (fun x ↦ (hg (f x) (hfU (mem_range_self x))).contMDiffAt
       (hU.mem_nhds (hfU (mem_range_self x))))
     (fun x ↦ .of_forall fun y ↦ by rw [hgf, hgf]) hreg hdim (hO.inter hU) (subset_inter hfO hfU)
-  refine ⟨τ, hτ, hτd, fun _ hq ↦ (hτO hq).1, ?_⟩
+  refine ⟨τ, hτ, hτd, fun _ hq ↦ (hτO hq).1, hτg, ?_⟩
   have hgτ : ContMDiff (I.prod 𝓘(ℝ, P)) 𝓘(ℝ, P) ∞ (fun q ↦ g (τ q)) :=
     hg.comp_contMDiff hτd.contMDiff fun q ↦ (hτO (mem_range_self q)).2
   have hfib (x : M) : ContDiff ℝ ∞ (fun v ↦ g (τ (x, v))) :=
@@ -253,8 +259,9 @@ complex one, in which the fibre coordinate of `s` is `u i * g i ^ m i`, for `u i
 and `g i : N → ℂ` smooth on `W i`, vanishing on `W i` exactly on the image of `f i`, and regular
 there. Let `θ` be a class of `(ℂ⁺, ℂ⁺ ∖ 0)` restricting to the generator of `H²(ℂ, ℂ ∖ {0}; ℤ)`
 selected by the complex orientation. Then there are framed tubes `τ i : M i × ℂ → W i` around the
-`f i`, smooth local diffeomorphisms framed by the differentials of the `g i`, whose
-Pontryagin–Thom collapses `c i : N → ℂ⁺` give `e(E) = ∑ i, m i • c i^* θ`. -/
+`f i`, smooth local diffeomorphisms framed by the differentials of the `g i`
+(`v ↦ g i (τ i (x, v))` has derivative the identity at `v = 0`), whose Pontryagin–Thom collapses
+`c i : N → ℂ⁺` give `e(E) = ∑ i, m i • c i^* θ`. -/
 theorem exists_isFramedTube_eulerClass_eq_sum_nsmul_pontryaginThomCollapse
     (hZd : Pairwise (Disjoint on fun i ↦ range (f i)))
     (hZ : ∀ b ∉ ⋃ i, range (f i), s b ≠ 0) {W : ι → Set N} (hW : ∀ i, IsOpen (W i))
@@ -274,15 +281,16 @@ theorem exists_isFramedTube_eulerClass_eq_sum_nsmul_pontryaginThomCollapse
       Complex.orientation.localCohomologyClass Complex.finrank_real_complex) :
     ∃ τ : ∀ i, M i × ℂ → N, ∃ h : ∀ i, IsFramedTube (f i) (τ i),
       (∀ i, IsLocalDiffeomorph (I.prod 𝓘(ℝ, ℂ)) J ∞ (τ i)) ∧ (∀ i, range (τ i) ⊆ W i) ∧
+      (∀ i x, HasFDerivAt (fun v ↦ g i (τ i (x, v))) (ContinuousLinearMap.id ℝ ℂ) 0) ∧
       o.eulerClass Complex.finrank_real_complex =
         ∑ i, m i • TopCat.singularCohomologyMap
           (TopCat.ofHom (pontryaginThomCollapseMap (h i).isOpenEmbedding)) 2
           ((onePointThomPair ℂ).singularCohomologyπ _ ℤ _ 2 θ) := by
   have hdim' : Module.finrank ℝ F + Module.finrank ℝ ℂ = Module.finrank ℝ F' := by
     rwa [Complex.finrank_real_complex]
-  choose τ hτ hτd hτW hτg using fun i ↦ (f i).exists_isFramedTube_eventually_norm_sub_lt (hW i)
+  choose τ hτ hτd hτW hτD hτg using fun i ↦ (f i).exists_isFramedTube_eventually_norm_sub_lt (hW i)
     (hZW i) (hg i) (hgf i) (hreg i) hdim' (hW i) (hZW i)
-  refine ⟨τ, hτ, hτd, hτW, o.eulerClass_eq_sum_nsmul_pontryaginThomCollapse hs hτ hZd hZ hW hZW
+  refine ⟨τ, hτ, hτd, hτW, hτD, o.eulerClass_eq_sum_nsmul_pontryaginThomCollapse hs hτ hZd hZ hW hZW
     hWZ e hWe ho u (fun i ↦ ⟨(W i).domRestrict (g i), (hg i).continuousOn.domRestrict⟩) hu
     (fun i x hx ↦ hg₀ i x x.property hx) m hsug (fun i ↦ (hτg i).mono fun q hq _ hq₀ ↦ hq hq₀) θ hθ⟩
 
