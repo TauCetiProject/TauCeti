@@ -158,6 +158,15 @@ theorem ker_fontaineThetaBDeRhamPlus :
         (RingHom.ker (fontaineThetaInvertP R p))).toRingHom := by
   exact RingHom.ker_comp_of_injective _ (RingHom.kerLift_injective _)
 
+/-- If `evalOneₐ (ker (fontaineThetaInvertP R p)) z` is represented by `x`, then
+`fontaineThetaBDeRhamPlus R p z = fontaineThetaInvertP R p x`. -/
+theorem fontaineThetaBDeRhamPlus_eq_of_evalOneₐ (z : BDeRhamPlus R p)
+    (x : Localization.Away (p : WittVector p (PreTilt R p)))
+    (hx : AdicCompletion.evalOneₐ (RingHom.ker (fontaineThetaInvertP R p)) z =
+      Ideal.Quotient.mk (RingHom.ker (fontaineThetaInvertP R p)) x) :
+    fontaineThetaBDeRhamPlus R p z = fontaineThetaInvertP R p x :=
+  (congrArg (fontaineThetaInvertP R p).kerLift hx).trans (RingHom.kerLift_mk _ x)
+
 /-- The canonical ring homomorphism `W(R♭) →+* BDeRhamPlus R p`. -/
 noncomputable def toBDeRhamPlus : WittVector p (PreTilt R p) →+* BDeRhamPlus R p :=
   (algebraMap (Localization.Away (p : WittVector p (PreTilt R p))) (BDeRhamPlus R p)).comp
