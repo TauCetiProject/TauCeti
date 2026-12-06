@@ -29,8 +29,9 @@ which matches the product of the three crossing scales of a braid. The direction
 formula is a homomorphism from the algebra of the rescaled parameters `P'` to the algebra of `P`.
 
 The construction works over every commutative ring and for all parameters, homogeneous or not.
-In particular (`μ = 1`), multiplying each `Q i j = Q j i` by a unit `κ i j * κ j i` does not
-change the quiver Hecke algebra up to isomorphism. Rescalings compose
+In particular (`μ = 1`), multiplying each `Q i j` by a unit `κ i j * κ j i` (which scales its
+variable swap `Q j i` by the same unit) does not change the quiver Hecke algebra up to
+isomorphism. Rescalings compose
 (`TauCeti.KLR.QuiverHeckeAlgebra.rescaleAlgHom_comp`), and the inverse of a rescaling is the
 rescaling by the inverse units.
 
