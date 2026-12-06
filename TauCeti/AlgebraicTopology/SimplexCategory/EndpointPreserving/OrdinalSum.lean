@@ -206,6 +206,39 @@ lemma ordinalSum_map_hom {X Y : TopPreserving} {A B : AugmentedSimplexCategory}
     (p : (A, X) ⟶ (B, Y)) :
     (ordinalSum.map p).hom = ordinalSumLeft.map (p.1 ×ₘ p.2.hom) := (rfl)
 
+/-- The dimension of a left ordinal sum adds the cardinality of the augmented factor. -/
+lemma len_ordinalSum_obj (A : AugmentedSimplexCategory) (X : TopPreserving) :
+    (ordinalSum.obj (A, X)).obj.len = A.card + X.obj.len :=
+  len_ordinalSumLeftObj X.obj A
+
+/-- A vertex index in a top-preserving left ordinal sum is strictly less than
+`A.card + X.obj.len + 1`. -/
+lemma val_lt_of_ordinalSum_obj {A : AugmentedSimplexCategory} {X : TopPreserving}
+    (i : Fin ((ordinalSum.obj (A, X)).obj.len + 1)) :
+    i.val < A.card + X.obj.len + 1 :=
+  val_lt_of_ordinalSumLeftObj i
+
+/-- On vertices strictly before the top-preserving block, `TopPreserving.ordinalSum.map`
+evaluates the augmented-ordinal map. -/
+lemma ordinalSum_map_toOrderHom_val_of_lt {A B : AugmentedSimplexCategory}
+    {X Y : TopPreserving} (f : A ⟶ B) (g : X ⟶ Y)
+    (i : Fin ((ordinalSum.obj (A, X)).obj.len + 1)) (hi : i.val < A.card) :
+    ((ordinalSum.map (X := (A, X)) (Y := (B, Y)) (f ×ₘ g)).hom.toOrderHom i).val =
+      (_root_.AugmentedSimplexCategory.toOrderHom f ⟨i.val, hi⟩).val := by
+  rw [ordinalSum_map_hom]
+  exact ordinalSumLeft_map_toOrderHom_val_of_lt f g.hom i hi
+
+/-- On vertices in the top-preserving block, `TopPreserving.ordinalSum.map` evaluates the
+shifted second factor for any morphism of augmented ordinals. -/
+lemma ordinalSum_map_toOrderHom_val_of_ge {A B : AugmentedSimplexCategory}
+    {X Y : TopPreserving} (f : A ⟶ B) (g : X ⟶ Y)
+    (i : Fin ((ordinalSum.obj (A, X)).obj.len + 1)) (hi : A.card ≤ i.val) :
+    ((ordinalSum.map (X := (A, X)) (Y := (B, Y)) (f ×ₘ g)).hom.toOrderHom i).val =
+      B.card + (g.hom.toOrderHom
+        ⟨i.val - A.card, by have := val_lt_of_ordinalSum_obj i; omega⟩).val := by
+  rw [ordinalSum_map_hom]
+  exact ordinalSumLeft_map_toOrderHom_val_of_ge f g.hom i hi
+
 /-- Including top-preserving ordinal sum into `AugmentedSimplexCategory` gives the
 augmented tensor product of maps, up to the object boundary identifications. -/
 lemma inclusion_map_ordinalSum_heq {A B : AugmentedSimplexCategory} {X Y : TopPreserving}
