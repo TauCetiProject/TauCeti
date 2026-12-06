@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 public import Mathlib.RingTheory.Localization.Away.Basic
 import TauCeti.Algebra.Algebra.Subalgebra.Basic
 import TauCeti.NumberTheory.Padics.FractionField
+import TauCeti.RingTheory.DividedPowers.Basic
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.DividedPowers.Induced
 import TauCeti.RingTheory.Localization.Away.Basic
@@ -82,6 +83,8 @@ ideals and divided powers follows from the functorial maps in
   `TauCeti.periodPDEnvelope.isDPMorphism_algebraMap_spanNatCast`: the structure map `ℤ_[p] → D`
   preserves divided powers from the canonical divided powers of `(p)` to those of `J` and of
   `p D`.
+* `TauCeti.periodPDEnvelope.factorial_mul_dp_of_le`: `N ! · ξ ^ n / n! = (N ! / n !) · ξ ^ n`
+  for `n ≤ N`.
 * `TauCeti.periodPDEnvelope.isSMulRegular_natCast`: the envelope has no `p`-torsion.
 * `TauCeti.periodPDEnvelope.algebraMap_injective`: if `p` is regular in `A`, then `A` embeds in
   its envelope.
@@ -311,6 +314,14 @@ theorem factorial_mul_dp (n : ℕ) : (n ! : periodPDEnvelope p A ξ) * dp p A ξ
     simp [← mul_assoc,
       Ring.mul_inverse_cancel _ (PadicInt.isUnit_factorial_localizationAway p A n)]
 
+/-- For `n ≤ N`, multiplying `ξ ^ n / n!` by `N !` clears its denominator: the result is
+`N ! / n !` times `ξ ^ n`. -/
+theorem factorial_mul_dp_of_le {N n : ℕ} (hn : n ≤ N) :
+    (N ! : periodPDEnvelope p A ξ) * dp p A ξ n =
+      ((N ! / n ! : ℕ) : periodPDEnvelope p A ξ) * algebraMap A (periodPDEnvelope p A ξ) ξ ^ n := by
+  rw [← factorial_mul_dp, ← mul_assoc, ← Nat.cast_mul,
+    Nat.div_mul_cancel (Nat.factorial_dvd_factorial hn)]
+
 /-- Every factorial is a regular element of the principal envelope, which lies in `A[1/p]`,
 where the factorials are units. -/
 theorem isSMulRegular_factorial (n : ℕ) :
@@ -394,7 +405,8 @@ theorem dp_mul_dp (m n : ℕ) :
 /-- The product of `ξ` and `ξ ^ n / n!` is `n + 1` times `ξ ^ (n + 1) / (n + 1)!`. -/
 theorem algebraMap_mul_dp (n : ℕ) :
     algebraMap A (periodPDEnvelope p A ξ) ξ * dp p A ξ n = (n + 1) * dp p A ξ (n + 1) := by
-  rw [← dp_one, dp_mul_dp, add_comm 1 n, Nat.choose_one_right, Nat.cast_succ]
+  simpa only [dividedPowers_dpow_algebraMap] using (dividedPowers p A ξ).mul_dpow_eq_succ_mul
+    (xiIdeal_le_pdIdeal p A ξ (algebraMap_mem_xiIdeal p A ξ)) n
 
 /-- For `n ≠ 0`, the `m`-th divided power of `ξ ^ n / n!` is `uniformBell m n` times
 `ξ ^ (m * n) / (m * n)!`. -/

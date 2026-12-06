@@ -10,6 +10,7 @@ public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Map
 
 import Mathlib.Algebra.MvPolynomial.Eval
 import Mathlib.Tactic.LinearCombination
+import TauCeti.RingTheory.DividedPowers.Basic
 import TauCeti.RingTheory.Regular.PadicInt
 
 /-!
@@ -71,6 +72,13 @@ variable {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A] [Algebra ℤ_[p] A] {
 
 section Relations
 
+/-- For `n ≤ N`, the quotient `(N + 1)! / n!` is still divisible by `N + 1`. -/
+private theorem succ_dvd_factorial_div_factorial {N n : ℕ} (hn : n ≤ N) :
+    N + 1 ∣ (N + 1)! / n ! := by
+  refine Nat.dvd_div_of_mul_dvd ?_
+  rw [Nat.factorial_succ, mul_comm]
+  exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial hn)
+
 /-- If `a_{M + 1} = (M + 1) c`, the relation `ξ z_M = (M + 1) z_{M + 1}` trades the top term of
 `∑_{n ≤ M + 1} aₙ zₙ` for a correction `c ξ` of the coefficient of `z_M`. -/
 private theorem sum_range_add_one_add_one_eq {R : Type*} [CommRing R] (g : A →+* R) (z : ℕ → R)
@@ -107,22 +115,15 @@ theorem sum_map_mul_eq_zero (h : IsWeaklyRegular A [(p : A), ξ]) {E : Type*} [C
             a n * (((M + 1)! / n ! : ℕ) : A) * ξ ^ n) = 0 := by
           rw [← mul_zero ((M + 1)! : periodPDEnvelope p A ξ), ← ha, mul_sum, map_sum]
           refine sum_congr rfl fun n hn ↦ ?_
-          -- Split `(M + 1)!` as `((M + 1)! / n!) * n!`, so that `n! * dp n = ξ ^ n` applies.
-          have hfac : ((M + 1)! : periodPDEnvelope p A ξ) =
-              (((M + 1)! / n ! : ℕ) : _) * (n ! : _) := by
-            rw [← Nat.cast_mul, Nat.div_mul_cancel
-              (Nat.factorial_dvd_factorial (Nat.lt_succ_iff.1 (mem_range.1 hn)))]
-          rw [hfac]
-          simp only [map_mul, map_pow, map_natCast, ← factorial_mul_dp]
+          rw [mul_left_comm, factorial_mul_dp_of_le p A ξ (Nat.lt_succ_iff.1 (mem_range.1 hn))]
+          simp only [map_mul, map_pow, map_natCast]
           ring
         rw [← map_zero (algebraMap A _), sum_range_succ, Nat.div_self (Nat.factorial_pos _),
           Nat.cast_one, mul_one] at hsum
         refine (dvd_add_right (dvd_sum fun n hn ↦ ?_)).1 (algebraMap_injective p A ξ hp hsum ▸
           dvd_zero _)
-        refine Dvd.dvd.mul_right (Dvd.dvd.mul_left (Nat.cast_dvd_cast ?_) _) _
-        refine Nat.dvd_div_of_mul_dvd ?_
-        rw [Nat.factorial_succ, mul_comm]
-        exact mul_dvd_mul_left _ (Nat.factorial_dvd_factorial (Nat.lt_succ_iff.1 (mem_range.1 hn)))
+        exact Dvd.dvd.mul_right (Dvd.dvd.mul_left (Nat.cast_dvd_cast
+          (succ_dvd_factorial_div_factorial (Nat.lt_succ_iff.1 (mem_range.1 hn)))) _) _
       rw [sum_range_add_one_add_one_eq f y (hy M) a hc]
       refine ih ?_
       rw [← sum_range_add_one_add_one_eq _ _ (algebraMap_mul_dp p A ξ M) a hc]
@@ -180,10 +181,7 @@ private theorem ker_aeval_le_ker_eval₂Hom :
     mem_range.2 (Nat.lt_succ_of_le (le_sup (f := id) hn))
   rw [coe_eval₂Hom, hc₂, Finsupp.sum_of_support_subset c hN _ (by simp)]
   -- The divided powers of `f ξ` satisfy `f ξ · δₙ (f ξ) = (n + 1) · δ_{n + 1} (f ξ)`.
-  refine sum_map_mul_eq_zero h f _ (fun n ↦ ?_) ?_
-  · calc f ξ * δ.dpow n (f ξ) = δ.dpow 1 (f ξ) * δ.dpow n (f ξ) := by rw [δ.dpow_one hf]
-      _ = (n + 1) * δ.dpow (n + 1) (f ξ) := by
-        rw [δ.mul_dpow hf, add_comm 1 n, Nat.choose_one_right, Nat.cast_succ]
+  refine sum_map_mul_eq_zero h f _ (δ.mul_dpow_eq_succ_mul hf) ?_
   rw [← Finsupp.sum_of_support_subset c hN (fun n a ↦ algebraMap A _ a * dp p A ξ n) (by simp),
     ← hc₁]
   exact hP
