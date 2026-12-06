@@ -134,6 +134,13 @@ def periodActionRestrictHom (ρ : Representation F W V) (D : Submodule E (B ⊗[
   map_one' := LinearMap.ext fun _ ↦ Subtype.ext <| ρ.periodAction_one_apply _
   map_mul' w₁ w₂ := LinearMap.ext fun _ ↦ Subtype.ext <| ρ.periodAction_mul_apply w₁ w₂ _
 
+/-- Evaluation of `periodActionRestrictHom` on an element of `D`. -/
+@[simp]
+theorem periodActionRestrictHom_apply_coe (ρ : Representation F W V) (D : Submodule E (B ⊗[F] V))
+    (hW : ∀ (w : W), ∀ x ∈ D, ρ.periodAction B w x ∈ D) (w : W) (x : D) :
+    (ρ.periodActionRestrictHom B D hW w x : B ⊗[F] V) = ρ.periodAction B w x := by
+  simp [periodActionRestrictHom]
+
 /-- When `φ : B →ₐ[F] B` commutes with `W` and `φ ⊗ 1` restricts to `φD : (Module.End ℕ D)ˣ`,
 each unit `(ρ.periodActionRestrictHom B D hW).toHomUnits w` commutes with `φD`. -/
 theorem commute_toHomUnits_periodActionRestrictHom {W : Type*} [Group W] [MulSemiringAction W B]
@@ -144,9 +151,30 @@ theorem commute_toHomUnits_periodActionRestrictHom {W : Type*} [Group W] [MulSem
     (hW : ∀ (w : W), ∀ x ∈ D, ρ.periodAction B w x ∈ D) (w : W) :
     Commute ((ρ.periodActionRestrictHom B D hW).toHomUnits w) φD :=
   Units.ext <| LinearMap.ext fun x ↦ Subtype.ext <| by
-    simp only [Units.val_mul, mul_apply_eq_comp, MonoidHom.coe_toHomUnits, periodActionRestrictHom,
-      MonoidHom.coe_mk, OneHom.coe_mk, LinearMap.coe_mk, AddHom.coe_mk, hφD]
+    simp only [Units.val_mul, mul_apply_eq_comp, MonoidHom.coe_toHomUnits,
+      periodActionRestrictHom_apply_coe, hφD]
     exact (ρ.tensorMap_comp_periodAction_eq B φ w (hφ w) x).symm
+
+/-- When `φ ⊗ 1` restricts to `φD : (Module.End ℕ D)ˣ`, every natural power `φD ^ k` acts on `D`
+as `(φ ^ k) ⊗ 1`. -/
+theorem pow_apply_coe_eq_tensorMap_pow (D : Submodule E (B ⊗[F] V)) (φ : B →ₐ[F] B)
+    (φD : (Module.End ℕ D)ˣ)
+    (hφD : ∀ x : D,
+      ((φD : Module.End ℕ D) x : B ⊗[F] V) = TensorProduct.map φ.toLinearMap LinearMap.id x)
+    (k : ℕ) (x : D) :
+    (((φD ^ k : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
+      TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
+  have hiter : ∀ (n : ℕ) (y : D),
+      (((φD ^ n : (Module.End ℕ D)ˣ) : Module.End ℕ D) y : B ⊗[F] V) =
+        (TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ n) y := by
+    intro n
+    induction n with
+    | zero => intro y; simp
+    | succ n ih =>
+      intro y
+      rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih, pow_succ', mul_apply_eq_comp]
+  rw [hiter k x, TensorProduct.map_pow, ← Module.End.one_eq_id, one_pow, Module.End.one_eq_id,
+    ← AlgHom.toEnd_apply, ← map_pow AlgHom.toEnd, AlgHom.toEnd_apply]
 
 /-- When `φ : B →ₐ[F] B` is a Frobenius endomorphism commuting with a group `W` whose action
 `φ ⊗ 1` restricts to a unit `φD : (Module.End ℕ D)ˣ` (without requiring `φ` to be invertible on
@@ -166,28 +194,27 @@ def weilDeligneRep {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass 
     Representation E W D where
   toFun w :=
     { toFun := fun x ↦
-        ⟨ρ.periodAction B w
-            (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x),
-          hW w _ (Subtype.prop _)⟩
-      map_add' := fun x y ↦ Subtype.ext <| by simp
-      map_smul' := fun e x ↦ Subtype.ext <| hE w e x }
+        ρ.periodActionRestrictHom B D hW w
+          (((φD ^ (-(deg w).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x)
+      map_add' := fun _ _ ↦ by simp
+      map_smul' := fun e x ↦ Subtype.ext <| by
+        simpa only [periodActionRestrictHom_apply_coe, RingHom.id_apply,
+          SetLike.val_smul_of_tower] using hE w e x }
   map_one' := by
     ext x
     simp only [LinearMap.coe_mk, AddHom.coe_mk, map_one, toAdd_one, neg_zero, zpow_zero,
-      Units.val_one, one_apply_eq_self, periodAction_one_apply]
+      Units.val_one, one_apply_eq_self]
   map_mul' w₁ w₂ := by
-    have hact : ∀ x : D,
-        ρ.periodAction B w₂
-            (((φD ^ (-(deg w₁).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
-          (((φD ^ (-(deg w₁).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D)
-            ⟨ρ.periodAction B w₂ x, hW w₂ _ x.property⟩ : B ⊗[F] V) := fun x ↦
-      congrArg Subtype.val <| LinearMap.congr_fun
-        (congrArg Units.val
-          ((ρ.commute_toHomUnits_periodActionRestrictHom B D φ φD hφ hφD hW w₂).zpow_right _)) x
+    have hcomm :=
+      (ρ.commute_toHomUnits_periodActionRestrictHom B D φ φD hφ hφD hW w₂).zpow_right
+        (-(deg w₁).toAdd)
     ext x
+    have hcommx := LinearMap.congr_fun (congrArg Units.val hcomm)
+      (((φD ^ (-(deg w₂).toAdd) : (Module.End ℕ D)ˣ) : Module.End ℕ D) x)
+    simp only [Units.val_mul, mul_apply_eq_comp, MonoidHom.coe_toHomUnits] at hcommx
     simp only [mul_apply_eq_comp, LinearMap.coe_mk, AddHom.coe_mk, map_mul, toAdd_mul, neg_add,
-      zpow_add, Units.val_mul, ← hact]
-    exact ρ.periodAction_mul_apply w₁ w₂ _
+      zpow_add, Units.val_mul]
+    exact congrArg (fun y ↦ (ρ.periodActionRestrictHom B D hW w₁ y : B ⊗[F] V)) hcommx
 
 /-- Evaluation of `weilDeligneRep` on an element of `D`. -/
 @[simp]
@@ -224,24 +251,9 @@ theorem weilDeligneRep_eq_weilDeligneOp {W : Type*} [Group W] [MulSemiringAction
     (hEs : ∀ e : E, s • (φ ^ m) (algebraMap E B e) = algebraMap E B e)
     (hDs : ∀ x ∈ D, ρ.periodAction B s (TensorProduct.map (φ ^ m).toLinearMap LinearMap.id x) ∈ D) :
     ρ.weilDeligneRep B D φ φD deg hφ hφD hW hE s = ρ.weilDeligneOp B D (φ ^ m) s hEs hDs := by
-  have hpow : ∀ (k : ℕ) (x : D),
-      (((φD ^ k : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
-        TensorProduct.map (φ ^ k).toLinearMap LinearMap.id x := by
-    have hiter : ∀ (k : ℕ) (x : D),
-        (((φD ^ k : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
-          (TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k) x := by
-      intro k
-      induction k with
-      | zero => intro x; simp
-      | succ k ih =>
-        intro x
-        rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih, pow_succ', mul_apply_eq_comp]
-    intro k x
-    rw [hiter k x, TensorProduct.map_pow, ← Module.End.one_eq_id, one_pow, Module.End.one_eq_id]
-    exact congrArg (fun f ↦ TensorProduct.map f LinearMap.id (x : B ⊗[F] V))
-      (map_pow AlgHom.toEnd φ k).symm
   ext x
-  simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast, hpow]
+  simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast,
+    pow_apply_coe_eq_tensorMap_pow B D φ φD hφD]
 
 end WeilDeligneOp
 
