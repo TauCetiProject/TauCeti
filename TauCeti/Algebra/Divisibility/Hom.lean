@@ -15,6 +15,10 @@ If `h : A → B` is a monoid homomorphism between commutative monoids, `h ξ` is
 divisibility by `ξ` descends along `h` (`h ξ ∣ h a → ξ ∣ a`), then divisibility by every power
 `ξ ^ n` descends along `h` (`h ξ ^ n ∣ h a → ξ ^ n ∣ a`).
 
+## Main results
+
+* `TauCeti.pow_dvd_of_map_pow_dvd`: power-divisibility descent along a `MonoidHomClass`.
+
 ## References
 
 * Adapted from `grh-lean` (https://github.com/lsernau/grh-lean at commit
@@ -24,6 +28,8 @@ divisibility by `ξ` descends along `h` (`h ξ ∣ h a → ξ ∣ a`), then divi
 -/
 
 public section
+
+namespace TauCeti
 
 /-- If `h ξ` is regular and `h ξ ∣ h a → ξ ∣ a`, then `h ξ ^ n ∣ h a → ξ ^ n ∣ a` for all `n`. -/
 theorem pow_dvd_of_map_pow_dvd {F A B : Type*} [CommMonoid A] [CommMonoid B] [FunLike F A B]
@@ -35,3 +41,5 @@ theorem pow_dvd_of_map_pow_dvd {F A B : Type*} [CommMonoid A] [CommMonoid B] [Fu
     obtain ⟨w, hw⟩ := hdvd
     rw [pow_succ', mul_assoc, map_mul] at hw
     exact pow_succ' ξ n ▸ mul_dvd_mul_left ξ (pow_dvd_of_map_pow_dvd h hreg h1 ⟨w, hreg.left hw⟩)
+
+end TauCeti
