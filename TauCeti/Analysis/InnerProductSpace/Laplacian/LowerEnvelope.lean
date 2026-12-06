@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple
+import TauCeti.Analysis.InnerProductSpace.Laplacian.Basic
 import TauCeti.Topology.Algebra.Module.BilinearForm
 import TauCeti.Topology.Order.LocalExtr
 
@@ -45,7 +46,12 @@ then `q ≥ m` on `K × S`. The proof applies the strict form to `q - ε w` for 
 `w = exp ((β + 1) ⟪u, ·⟫)` of `TauCeti.Analysis.InnerProductSpace.Laplacian.DriftMaximumPrinciple`,
 which does not depend on the parameter, and lets `ε → 0`. This is the form that applies where the
 coefficient `c x` of the quantitative form may vanish, as long as `c x ≥ 0` and `k = 0`, with the
-level `min m 0` (`TauCeti.min_le_of_laplacian_add_fderiv_le_mul_of_isMinOn`).
+level `min m 0` (`TauCeti.min_le_of_laplacian_add_fderiv_le_mul_of_isMinOn`). A source `k ≥ 0`
+that a vanishing potential cannot absorb, `Δ (q · γ) x ≤ c x · q x s + k` with `c x ≥ 0`, costs
+`k R² / (2 n)` on a set `K` of dimension `n` inside a ball of radius `R`: the weak form applies to
+`q + φ` for the barrier `φ = k (R² - ‖· - y₀‖²) / (2 n)`, which is nonnegative on `K` and has
+Laplacian `-k`, and gives `q ≥ min m 0 - k R² / (2 n)`
+(`TauCeti.min_sub_le_of_laplacian_le_mul_add_of_isMinOn`).
 
 The main application is to a field of bilinear forms `B : E → BilinForm ℝ V` on a proper real
 normed space `V`. The quadratic form `(x, v) ↦ B x v v` restricted to the unit sphere of `V` is a
@@ -57,7 +63,8 @@ eigenvalue from below. Testing with a minimizing eigenvector avoids any regulari
 eigenvalue across eigenvalue crossings. This is the elliptic form of Hamilton's maximum principle
 for tensors, the mechanism by which Taubes bounds the Hermitian part of the curvature of
 large-parameter Seiberg–Witten solutions from below. The weak form for a nonnegative potential is
-`TauCeti.min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_of_isMinOn`.
+`TauCeti.min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_of_isMinOn`, and with a source
+`TauCeti.min_sub_mul_norm_sq_le_of_laplacian_le_mul_add_of_isMinOn`.
 
 ## Main results
 
@@ -75,6 +82,10 @@ large-parameter Seiberg–Witten solutions from below. The weak form for a nonne
 * `TauCeti.min_le_of_laplacian_add_fderiv_le_mul_of_isMinOn`: the weak minimum principle for lower
   envelopes with a nonnegative potential.
 * `TauCeti.min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_of_isMinOn`: its form for the quadratic
+  form of a field of bilinear forms.
+* `TauCeti.min_sub_le_of_laplacian_le_mul_add_of_isMinOn`: the weak minimum principle for lower
+  envelopes with a nonnegative potential and a source, on a set inside a ball.
+* `TauCeti.min_sub_mul_norm_sq_le_of_laplacian_le_mul_add_of_isMinOn`: its form for the quadratic
   form of a field of bilinear forms.
 
 ## References
@@ -226,6 +237,77 @@ theorem min_le_of_laplacian_add_fderiv_le_mul_of_isMinOn [Nontrivial E] {K : Set
   exact ⟨γ, hγx, hγ, hcd, b, hb, hle.trans (mul_nonpos_of_nonneg_of_nonpos (hc hx hs hmin hlt)
     (hlt.le.trans (min_le_right _ _)))⟩
 
+/-- **The weak minimum principle for lower envelopes with a nonnegative potential and a source.**
+Let `K` and `S` be compact, with `K` in the closed ball of radius `R` about `y₀` in a nontrivial
+space `E` of dimension `n`, and let `q` be jointly continuous on `K × S`. Suppose that `q ≥ m` on
+`frontier K × S`, and that at each interior point `x` and each parameter `s` minimizing `q x` over
+`S` with `q x s < min m 0`, we have `c x ≥ 0` and there is a local section `γ` of `S` through `s`,
+with `y ↦ q y (γ y)` `C²` at `x`, such that `Δ (q · γ) x ≤ c x · q x s + k`, where `k ≥ 0`. Then
+`q ≥ min m 0 - k R² / (2 n)` on `K × S`.
+
+The potential `c` may vanish, so it need not absorb the source `k`: the source costs at most
+`k R² / (2 n)` below the frontier bound. -/
+theorem min_sub_le_of_laplacian_le_mul_add_of_isMinOn [Nontrivial E] {K : Set E}
+    (hK : IsCompact K) {y₀ : E} {R : ℝ} (hKR : K ⊆ closedBall y₀ R) {S : Set ι}
+    (hS : IsCompact S) {q : E → ι → ℝ} {c : E → ℝ} {m k : ℝ} (hk : 0 ≤ k)
+    (hcont : ContinuousOn (fun p : E × ι ↦ q p.1 p.2) (K ×ˢ S))
+    (hc : ∀ ⦃x⦄, x ∈ interior K → ∀ ⦃s⦄, s ∈ S → IsMinOn (q x) S s → q x s < min m 0 →
+      0 ≤ c x)
+    (hsuper : ∀ ⦃x⦄, x ∈ interior K → ∀ ⦃s⦄, s ∈ S → IsMinOn (q x) S s → q x s < min m 0 →
+      ∃ γ : E → ι, γ x = s ∧ (∀ᶠ y in 𝓝 x, γ y ∈ S) ∧ ContDiffAt ℝ 2 (fun y ↦ q y (γ y)) x ∧
+        Δ (fun y ↦ q y (γ y)) x ≤ c x * q x s + k)
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier K → ∀ ⦃s⦄, s ∈ S → m ≤ q x s) :
+    ∀ ⦃x⦄, x ∈ K → ∀ ⦃s⦄, s ∈ S →
+      min m 0 - k * R ^ 2 / (2 * Module.finrank ℝ E) ≤ q x s := by
+  set n : ℝ := (Module.finrank ℝ E : ℝ)
+  have hn : 0 < n := Nat.cast_pos.2 Module.finrank_pos
+  -- The barrier `φ = k R² / (2 n) - (k / (2 n)) ‖· - y₀‖²`.
+  set w : E → ℝ := fun y ↦ ‖y - y₀‖ ^ 2
+  set φ : E → ℝ := (fun _ ↦ k * R ^ 2 / (2 * n)) + (-(k / (2 * n))) • w
+  have hw : ContDiff ℝ 2 w := (contDiff_id.sub contDiff_const).norm_sq ℝ
+  -- As below, `ContDiff.const_smul` gives `fun y ↦ ε • w y`, which is `ε • w` by definition.
+  have hφ : ContDiff ℝ 2 φ := contDiff_const.add (by exact hw.const_smul (-(k / (2 * n))))
+  have hφK : ∀ ⦃y⦄, y ∈ K → 0 ≤ φ y ∧ φ y ≤ k * R ^ 2 / (2 * n) := by
+    intro y hy
+    have hd : ‖y - y₀‖ ≤ R := by simpa [dist_eq_norm] using hKR hy
+    have h2 : w y ≤ R ^ 2 := pow_le_pow_left₀ (norm_nonneg _) hd 2
+    have hkn : 0 ≤ k / (2 * n) := by positivity
+    have hR : k * R ^ 2 / (2 * n) = k / (2 * n) * R ^ 2 := by ring
+    have hw0 : 0 ≤ w y := by positivity
+    simp only [φ, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    constructor <;> nlinarith [mul_le_mul_of_nonneg_left h2 hkn, mul_nonneg hkn hw0]
+  have hΔφ (y : E) : Δ φ y = -k := by
+    -- `ContDiffAt.const_smul` is stated for `fun y ↦ ε • w y`, which is `ε • w` by definition.
+    have hεw : ContDiffAt ℝ 2 ((-(k / (2 * n))) • w) y := by
+      exact hw.contDiffAt.const_smul (-(k / (2 * n)))
+    rw [ContDiffAt.laplacian_add contDiffAt_const hεw, laplacian_const,
+      laplacian_smul _ hw.contDiffAt, laplacian_norm_sub_sq]
+    have hn' : (Module.finrank ℝ E : ℝ) ≠ 0 := hn.ne'
+    simp only [Pi.zero_apply, smul_eq_mul, zero_add, n]
+    field_simp
+  -- Below `min m 0`, a minimizing parameter of `q + φ` is one of `q`, with `q` below `min m 0`.
+  have hpre : ∀ ⦃y⦄, y ∈ interior K → ∀ ⦃t⦄, IsMinOn (fun t ↦ q y t + φ y) S t →
+      q y t + φ y < min m 0 → IsMinOn (q y) S t ∧ q y t < min m 0 := by
+    intro y hy t hmin hlt
+    refine ⟨isMinOn_iff.2 fun t' ht' ↦ ?_, by linarith [(hφK (interior_subset hy)).1]⟩
+    linarith [isMinOn_iff.1 hmin t' ht']
+  intro x hx s hs
+  -- The weak principle for `q + φ`, whose potential term absorbs the source.
+  have key := min_le_of_laplacian_add_fderiv_le_mul_of_isMinOn (β := 0)
+    (q := fun y t ↦ q y t + φ y) (c := c) (m := m) hK hS
+    (hcont.add (hφ.continuous.comp continuous_fst).continuousOn)
+    (fun y hy t ht hmin hlt ↦ hc hy ht (hpre hy hmin hlt).1 (hpre hy hmin hlt).2)
+    (fun y hy t ht hmin hlt ↦ ?_) (fun y hy t ht ↦ ?_) hx hs
+  · linarith [(hφK hx).2]
+  · obtain ⟨hmin', hlt'⟩ := hpre hy hmin hlt
+    obtain ⟨γ, hγx, hγ, hcd, hle⟩ := hsuper hy ht hmin' hlt'
+    refine ⟨γ, hγx, hγ, hcd.add hφ.contDiffAt, 0, norm_zero.le, ?_⟩
+    -- `ContDiffAt.laplacian_add` is stated for the pointwise sum `(fun y ↦ q y (γ y)) + φ`.
+    rw [map_zero, add_zero, show (fun y ↦ q y (γ y) + φ y) = (fun y ↦ q y (γ y)) + φ from rfl,
+      hcd.laplacian_add hφ.contDiffAt, hΔφ]
+    nlinarith [mul_nonneg (hc hy ht hmin' hlt') (hφK (interior_subset hy)).1]
+  · linarith [hbdry hy ht, (hφK (hK.isClosed.frontier_subset hy)).1]
+
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [ProperSpace V]
 
 /-- **The minimum principle for the quadratic form of a field of bilinear forms.** Let `B` be a
@@ -309,6 +391,37 @@ theorem min_mul_norm_sq_le_of_laplacian_add_fderiv_le_mul_of_isMinOn [Nontrivial
   intro x hx v
   have hunit := min_le_of_laplacian_add_fderiv_le_mul_of_isMinOn (q := fun y u ↦ B y u u) hK
     (isCompact_sphere 0 1) hcont hc hsuper hbdry hx
+  have : FiniteDimensional ℝ V := .of_locallyCompactSpace ℝ
+  exact (B x).mul_norm_sq_le_of_forall_mem_sphere (fun u hu ↦ hunit hu) v
+
+/-- **The weak minimum principle for the quadratic form of a field of bilinear forms, with a
+nonnegative potential and a source.** Let `B` be a field of bilinear forms on `V` over a compact
+set `K` lying in the closed ball of radius `R` about `y₀` in a nontrivial space `E` of dimension
+`n`, with `(x, v) ↦ B x v v` continuous on `K × sphere 0 1`. Suppose that `B x v v ≥ m` for
+`x ∈ frontier K` and unit `v`, and that at each interior point `x` and each unit `v` minimizing
+`B x u u` over the unit sphere with `B x v v < min m 0`, we have `c x ≥ 0` and there is a local
+section `w` of the unit sphere through `v`, with `y ↦ B y (w y) (w y)` `C²` at `x`, such that
+`Δ (B · (w ·) (w ·)) x ≤ c x · B x v v + k`, where `k ≥ 0`. Then
+`B x v v ≥ (min m 0 - k R² / (2 n)) ‖v‖²` on `K` for every `v`. When `V` is an inner product space
+and each `B x` is symmetric, this bounds the least eigenvalue of `B x` from below, also where the
+potential `c` vanishes and cannot absorb the source. -/
+theorem min_sub_mul_norm_sq_le_of_laplacian_le_mul_add_of_isMinOn [Nontrivial E] {K : Set E}
+    (hK : IsCompact K) {y₀ : E} {R : ℝ} (hKR : K ⊆ closedBall y₀ R)
+    {B : E → LinearMap.BilinForm ℝ V} {c : E → ℝ} {m k : ℝ} (hk : 0 ≤ k)
+    (hcont : ContinuousOn (fun p : E × V ↦ B p.1 p.2 p.2) (K ×ˢ sphere 0 1))
+    (hc : ∀ ⦃x⦄, x ∈ interior K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      IsMinOn (fun u ↦ B x u u) (sphere 0 1) v → B x v v < min m 0 → 0 ≤ c x)
+    (hsuper : ∀ ⦃x⦄, x ∈ interior K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 →
+      IsMinOn (fun u ↦ B x u u) (sphere 0 1) v → B x v v < min m 0 →
+      ∃ w : E → V, w x = v ∧ (∀ᶠ y in 𝓝 x, w y ∈ sphere (0 : V) 1) ∧
+        ContDiffAt ℝ 2 (fun y ↦ B y (w y) (w y)) x ∧
+        Δ (fun y ↦ B y (w y) (w y)) x ≤ c x * B x v v + k)
+    (hbdry : ∀ ⦃x⦄, x ∈ frontier K → ∀ ⦃v⦄, v ∈ sphere (0 : V) 1 → m ≤ B x v v) :
+    ∀ ⦃x⦄, x ∈ K → ∀ v,
+      (min m 0 - k * R ^ 2 / (2 * Module.finrank ℝ E)) * ‖v‖ ^ 2 ≤ B x v v := by
+  intro x hx v
+  have hunit := min_sub_le_of_laplacian_le_mul_add_of_isMinOn (q := fun y u ↦ B y u u) hK hKR
+    (isCompact_sphere 0 1) hk hcont hc hsuper hbdry hx
   have : FiniteDimensional ℝ V := .of_locallyCompactSpace ℝ
   exact (B x).mul_norm_sq_le_of_forall_mem_sphere (fun u hu ↦ hunit hu) v
 
