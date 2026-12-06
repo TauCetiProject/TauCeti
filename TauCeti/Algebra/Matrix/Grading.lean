@@ -39,6 +39,9 @@ span `A` independently is never needed.
   degree.
 * `TauCeti.map_mem_homogeneousMatrices`: a linear map shifting degrees by `l` shifts the degree of
   a homogeneous matrix by `l` entrywise.
+* `TauCeti.submatrix_mem_homogeneousMatrices` and `TauCeti.mem_homogeneousMatrices_comp`:
+  restricting the rows and columns, or pushing the gradings forward along an equivariant map,
+  keeps the degree.
 * `TauCeti.mem_homogeneousMatrices_smul_smul_iff` and
   `TauCeti.mem_homogeneousMatrices_smul_right_iff`: translating both gradings by a central
   element `k` keeps the degree, and translating the column grading alone multiplies it by `k`.
@@ -115,6 +118,25 @@ theorem map_mem_homogeneousMatrices {d : A →ₗ[R] A} {l : G}
     (by rw [map_zero]; exact zero_mem _) fun a a' ha ha' ↦ by rw [map_add]; exact add_mem ha ha'
   rintro ⟨g, hg⟩ a ha
   exact Submodule.mem_iSup_of_mem ⟨l * g, by rw [mul_smul, hg, smul_smul]⟩ (hd ha)
+
+/-- **Restricting a homogeneous matrix** to the rows `e` and the columns `e'` keeps its degree for
+the restricted gradings. -/
+theorem submatrix_mem_homogeneousMatrices {Z Z' : Type*} {gr : X → T} {gr' : X' → T} {c : G}
+    {F : Matrix X X' A} (hF : F ∈ homogeneousMatrices Ag gr gr' c) (e : Z → X) (e' : Z' → X') :
+    F.submatrix e e' ∈ homogeneousMatrices Ag (gr ∘ e) (gr' ∘ e') c :=
+  fun z z' ↦ hF (e z) (e' z')
+
+/-- **Pushing the gradings forward** along a `G`-equivariant map `φ : T → T'` keeps the degree of a
+homogeneous matrix. -/
+theorem mem_homogeneousMatrices_comp {T' : Type*} [MulAction G T'] {φ : T → T'}
+    (hφ : ∀ (g : G) t, φ (g • t) = g • φ t) {gr : X → T} {gr' : X' → T} {c : G}
+    {F : Matrix X X' A} (hF : F ∈ homogeneousMatrices Ag gr gr' c) :
+    F ∈ homogeneousMatrices Ag (φ ∘ gr) (φ ∘ gr') c := by
+  intro x x'
+  have hle : (⨆ g : {g : G // g • gr' x' = c • gr x}, Ag g) ≤
+      ⨆ g : {g : G // g • φ (gr' x') = c • φ (gr x)}, Ag g :=
+    iSup_mono' fun g ↦ ⟨⟨g.val, by rw [← hφ, ← hφ, g.property]⟩, le_rfl⟩
+  exact hle (hF x x')
 
 /-- **Translating both gradings by a central element** does not change the degree of a
 homogeneous matrix. -/

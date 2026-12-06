@@ -8,10 +8,10 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Demazure.Staircase
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.ArtinBasis
 public import TauCeti.LinearAlgebra.PerfectPairing.Basis
-import Mathlib.LinearAlgebra.Matrix.Block
 import Mathlib.Order.PiLex
 import Mathlib.Order.Prod.Lex.Basic
 import TauCeti.Algebra.Order.BigOperators.Sum.RangeCard
+import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # The perfect pairing of the longest divided difference
@@ -37,6 +37,8 @@ Hence the Gram matrix is unitriangular and has determinant one; no division is n
 
 * `TauCeti.longestDemazure`: `∂_{w₀}` as a `Λ`-linear functional with values in `Λ`.
 * `TauCeti.isPerfPair_longestDemazure`: the pairing `(f, g) ↦ ∂_{w₀}(f g)` is perfect.
+* `TauCeti.demazurePerm_revPerm_demazurePerm_mul`: for this pairing, the divided difference
+  `∂_w` is adjoint to `∂_{w⁻¹}`.
 
 ## References
 
@@ -171,19 +173,14 @@ private theorem coe_gramMatrix_apply (a b : ArtinExponent n) :
     complementBasis_apply, ← Finset.prod_mul_distrib, ← pow_add, gramExponent]
 
 private theorem det_gramMatrix : (gramMatrix (R := R) (n := n)).det = 1 := by
-  -- Reindex along `gramKey`, where the Gram matrix is lower triangular with unit diagonal.
-  let e := Equiv.ofInjective _ (gramKey_injective (n := n))
-  rw [← Matrix.det_reindex_self e, Matrix.det_of_isLowerTriangular]
-  · refine Finset.prod_eq_one fun k _ ↦ Subtype.ext ?_
-    rw [Matrix.reindex_apply, Matrix.submatrix_apply, coe_gramMatrix_apply]
-    simp only [gramExponent_self, demazurePerm_revPerm_staircase, OneMemClass.coe_one]
-  · intro k l hkl
-    refine Subtype.ext ?_
-    rw [Matrix.reindex_apply, Matrix.submatrix_apply, coe_gramMatrix_apply,
-      ZeroMemClass.coe_zero]
-    refine demazurePerm_revPerm_prod_X_pow_eq_zero (not_injective_gramExponent ?_)
-    rw [OrderDual.toDual_lt_toDual] at hkl
-    simpa only [e, Equiv.apply_ofInjective_symm] using Subtype.coe_lt_coe.2 hkl
+  -- Along `gramKey`, the Gram matrix is lower triangular with unit diagonal.
+  refine Matrix.det_eq_one_of_apply_eq_ite_of_le gramKey fun a b hab ↦ Subtype.ext ?_
+  rw [coe_gramMatrix_apply]
+  rcases hab.lt_or_eq with hlt | heq
+  · rw [ite_eq_right (fun h ↦ hlt.ne (congrArg gramKey h)), ZeroMemClass.coe_zero]
+    exact demazurePerm_revPerm_prod_X_pow_eq_zero (not_injective_gramExponent hlt)
+  · obtain rfl := gramKey_injective heq
+    simp only [gramExponent_self, demazurePerm_revPerm_staircase, ite_true, OneMemClass.coe_one]
 
 /-- **The longest divided difference gives a perfect pairing.** Over every commutative ring, the
 pairing `(f, g) ↦ ∂_{w₀}(f g)` on polynomials, with values in the symmetric polynomials, is a
@@ -194,5 +191,40 @@ instance isPerfPair_longestDemazure :
   Basis.isPerfPair_of_isUnit_det _ _ _ (by
     rw [← gramMatrix, det_gramMatrix]
     exact isUnit_one)
+
+/-! ### Divided differences are adjoint for the pairing -/
+
+/-- An adjacent divided difference is self-adjoint for the pairing `(f, g) ↦ ∂_{w₀}(f g)`. -/
+theorem demazurePerm_revPerm_demazure_mul (r : Fin (n - 1)) (f g : MvPolynomial (Fin n) R) :
+    demazurePerm R Fin.revPerm (demazure R (strand_ne_strandSucc r) f * g) =
+      demazurePerm R Fin.revPerm (f * demazure R (strand_ne_strandSucc r) g) := by
+  -- Both products have divided difference `∂_r f * ∂_r g`, and `∂_{w₀}` factors through `∂_r`.
+  simp only [demazurePerm_revPerm_eq_mul r, mul_apply_eq_comp, demazureSymmetric_apply,
+    demazure_mul, demazure_demazure, rename_swap_demazure, zero_mul, mul_zero, zero_add,
+    add_zero]
+
+private theorem demazurePerm_revPerm_prod_mul (ω : List (Fin (n - 1)))
+    (f g : MvPolynomial (Fin n) R) :
+    demazurePerm R Fin.revPerm
+        ((ω.map fun t ↦ demazureSymmetric R (strand_ne_strandSucc t)).prod f * g) =
+      demazurePerm R Fin.revPerm
+        (f * (ω.reverse.map fun t ↦ demazureSymmetric R (strand_ne_strandSucc t)).prod g) := by
+  induction ω generalizing f g with
+  | nil => simp
+  | cons r ω ih =>
+    simp only [List.map_cons, List.prod_cons, List.reverse_cons, List.map_append,
+      List.map_nil, List.prod_append, List.prod_nil, mul_one, mul_apply_eq_comp,
+      demazureSymmetric_apply, demazurePerm_revPerm_demazure_mul, ih]
+
+/-- **Adjointness of divided differences.** For the pairing `(f, g) ↦ ∂_{w₀}(f g)`, the adjoint
+of the divided difference `∂_w` is `∂_{w⁻¹}`. -/
+theorem demazurePerm_revPerm_demazurePerm_mul (w : Equiv.Perm (Fin n))
+    (f g : MvPolynomial (Fin n) R) :
+    demazurePerm R Fin.revPerm (demazurePerm R w f * g) =
+      demazurePerm R Fin.revPerm (f * demazurePerm R w⁻¹ g) := by
+  obtain ⟨ω, hω, rfl⟩ := (permCoxeterSystem n).exists_isReduced w
+  rw [← CoxeterSystem.wordProd_reverse, demazurePerm_wordProd R hω,
+    demazurePerm_wordProd R (((permCoxeterSystem n).isReduced_reverse_iff ω).2 hω)]
+  exact demazurePerm_revPerm_prod_mul ω f g
 
 end TauCeti

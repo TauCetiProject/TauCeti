@@ -55,6 +55,14 @@ theorem edgeDegree_eq_zero_iff (A : SymmetrizableDatum I) {i j : I} (h : i ≠ j
   have := natCast_edgeDegree A h
   omega
 
+/-- For a simply laced datum, the leading exponent of two connected colours is one. -/
+theorem edgeDegree_eq_one (A : SymmetrizableDatum I) (hA : A.cartan.IsSimplyLaced) {i j : I}
+    (h : i ≠ j) (hz : A.cartan i j ≠ 0) : edgeDegree A i j = 1 := by
+  have := natCast_edgeDegree A h
+  rcases hA h with hz' | hz'
+  · exact absurd hz' hz
+  · omega
+
 /-- The two leading monomials have equal symmetrizer weight. -/
 theorem symmetrizer_mul_edgeDegree (A : SymmetrizableDatum I) (i j : I) :
     A.symmetrizer i * edgeDegree A i j = A.symmetrizer j * edgeDegree A j i := by
