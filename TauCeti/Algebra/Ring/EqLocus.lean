@@ -99,15 +99,17 @@ namespace RingHom
 
 /-- Restriction of a ring endomorphism `ρ` to the fixed subring `θ.eqLocus (RingHom.id R)` of a
 commuting endomorphism `θ`. -/
-def restrictEqLocus {R : Type*} [Ring R] {θ ρ : R →+* R} (h_comm : θ.comp ρ = ρ.comp θ) :
+def restrictEqLocus {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* R}
+    (h_comm : θ.comp ρ = ρ.comp θ) :
     θ.eqLocus (RingHom.id R) →+* θ.eqLocus (RingHom.id R) :=
   ρ.restrict (θ.eqLocus (RingHom.id R)) (θ.eqLocus (RingHom.id R)) fun x (hx : θ x = x) ↦
     (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
 
-/-- Coercion of `RingHom.restrictEqLocus h_comm x` to `R` is `ρ x`. -/
+/-- Coercion of `ρ.restrictEqLocus h_comm x` to `R` is `ρ x`. -/
 @[simp]
-theorem coe_restrictEqLocus {R : Type*} [Ring R] {θ ρ : R →+* R} (h_comm : θ.comp ρ = ρ.comp θ)
-    (x : θ.eqLocus (RingHom.id R)) : (restrictEqLocus h_comm x : R) = ρ x :=
+theorem coe_restrictEqLocus {R : Type*} [Ring R] (ρ : R →+* R) {θ : R →+* R}
+    (h_comm : θ.comp ρ = ρ.comp θ) (x : θ.eqLocus (RingHom.id R)) :
+    (ρ.restrictEqLocus h_comm x : R) = ρ x :=
   RingHom.coe_restrict_apply _ _ _ _ x
 
 end RingHom

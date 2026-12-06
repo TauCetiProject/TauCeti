@@ -78,7 +78,7 @@ private theorem exists_polynomial_mul_mul_conjTranspose_eq_one [IsProfiniteRing 
       simp [starRingEnd_apply]
     rw [hQ_def, ← charpoly_map, ← charpoly_transpose, ← transpose_map, h_conj]
   -- `O[X] ⧸ (Q)` is profinite, as a finite free `O`-module
-  have : IsProfiniteRing (AdjoinRoot Q) := IsProfiniteRing.adjoinRoot_of_monic (charpoly_monic h)
+  have : IsProfiniteRing (AdjoinRoot Q) := (charpoly_monic h).isProfiniteRing_adjoinRoot
   let ρ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map (starRingEnd O) Q Q (by rw [hQ_star])
   obtain ⟨g, y₀, hθg, rfl, hg⟩ :=
     exists_fixed_mul_mul_map_eq_one (ρ := ρ) (AdjoinRoot.map_pow_eq_one hτ hQτ)

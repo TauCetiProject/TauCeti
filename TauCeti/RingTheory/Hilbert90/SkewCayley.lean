@@ -64,7 +64,7 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
       (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) * AdjoinRoot.liftMap hQ_dvd
           (AdjoinRoot.mk Q (MonoidHom.twistedNorm (Polynomial.mapRingHom τ) p (1 + m • z))) =
         AdjoinRoot.mk Q (MonoidHom.twistedNorm (Polynomial.mapRingHom τ) p (1 + m • z)) := by
-  have : IsProfiniteRing (AdjoinRoot Q) := IsProfiniteRing.adjoinRoot_of_monic hQ_monic
+  have : IsProfiniteRing (AdjoinRoot Q) := hQ_monic.isProfiniteRing_adjoinRoot
   let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm)
   have hθ_of : θ.comp (AdjoinRoot.of Q) = (AdjoinRoot.of Q).comp τ :=
     RingHom.ext fun _ ↦ by simp [θ]

@@ -63,7 +63,7 @@ The main results are:
   passes to additive retracts. Hence finite products of profinite rings are profinite
   (`TauCeti.IsProfiniteRing.pi`), and so is every commutative ring that is a finite free module
   over a profinite ring (`TauCeti.IsProfiniteRing.of_free_of_finite`), such as
-  `R[X] ⧸ (f)` for a monic `f`.
+  `R[X] ⧸ (f)` for a monic `f` (`Polynomial.Monic.isProfiniteRing_adjoinRoot`).
 * `TauCeti.isProfiniteRing_eqLocus`: the subring fixed by an endomorphism `σ` of finite order is
   profinite when some element has trace `1` under the powers of `σ`.
 
@@ -421,15 +421,15 @@ theorem of_free_of_finite [IsProfiniteRing R] [Module R S] [Module.Free R S] [Mo
     IsProfiniteRing S :=
   of_addEquiv (Module.Free.chooseBasis R S).equivFun.toAddEquiv
 
+end IsProfiniteRing
+
 /-- For a monic polynomial `Q` over a profinite commutative ring `R`, `AdjoinRoot Q` is
 profinite. -/
-theorem adjoinRoot_of_monic [IsProfiniteRing R] {Q : Polynomial R} (hQ : Q.Monic) :
-    IsProfiniteRing (AdjoinRoot Q) :=
+theorem _root_.Polynomial.Monic.isProfiniteRing_adjoinRoot [IsProfiniteRing R] {Q : Polynomial R}
+    (hQ : Q.Monic) : IsProfiniteRing (AdjoinRoot Q) :=
   have := hQ.free_adjoinRoot
   have := hQ.finite_adjoinRoot
-  of_free_of_finite R
-
-end IsProfiniteRing
+  IsProfiniteRing.of_free_of_finite R
 
 /-- The subring of a profinite ring fixed by a ring endomorphism `σ` with `σ ^ p = 1` is profinite,
 provided some element `e` has trace `∑ i < p, σ ^ i e = 1`. Then `eqLocusRetraction hσ e` is an

@@ -29,6 +29,9 @@ Such a lift `g` is uniquely determined by `σ` and `g (AdjoinRoot.root q)`, its 
   `AdjoinRoot.orderOf_ringHom_eq_of_semiconj_of_degree_ne_zero`,
   `AdjoinRoot.orderOf_ringHom_eq_prime_of_semiconj`: iterates, power-triviality, and order equality
   for semiconjugate ring endomorphisms.
+* `AdjoinRoot.map_pow_eq_one`, `AdjoinRoot.sum_map_pow_of`: for `q.map σ = q`,
+  `AdjoinRoot.map σ q q _` has period dividing that of `σ`, and trace sums of its iterates on
+  `of q a` come from those of `σ`.
 * `AdjoinRoot.algEquiv_pow_apply_of`, `AdjoinRoot.algEquiv_pow_eq_one_of_pow_eq_one`,
   `AdjoinRoot.algEquiv_pow_eq_one_iff`, `AdjoinRoot.orderOf_algEquiv_eq_of_semiconj`,
   `AdjoinRoot.orderOf_algEquiv_eq_of_semiconj_of_degree_ne_zero`,

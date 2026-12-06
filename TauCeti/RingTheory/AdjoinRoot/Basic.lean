@@ -30,7 +30,9 @@ of `AdjoinRoot g`, in particular of the truncated polynomial algebra `k[X]/(X ^ 
 root extension of a characteristic-zero field has characteristic zero (`AdjoinRoot.instCharZero`),
 and adjoining a root of a nonzero polynomial preserves integrality over a base ring
 (`Algebra.IsIntegral.adjoinRoot`, with instances `AdjoinRoot.instIsIntegral` and
-`AdjoinRoot.instIsIntegralRat`).
+`AdjoinRoot.instIsIntegralRat`). It also provides general lifted endomorphisms
+`AdjoinRoot.liftMap` sending `root f` to `mk f r` (including the skew-Cayley involution
+`AdjoinRoot.liftMap_starRingEnd_neg_mul_comp_self`) and Bézout inverses in `AdjoinRoot f`.
 
 ## Main results
 
@@ -50,8 +52,14 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
 * `AdjoinRoot.algHom_mk`: an algebra map out of `AdjoinRoot g` sends the class of `p` to the
   evaluation of `p` at the image of the root.
 * `AdjoinRoot.algHomEquiv`: over any commutative ring, the algebra maps out of `AdjoinRoot f`
-  into any algebra, commutative or not, are the roots of `f`. Mathlib's `AdjoinRoot.equiv` is the
-  version over a field with values in a domain.
+  into any algebra, commutative or not, are the roots of `f` (with evaluation on `mk f q` given by
+  `AdjoinRoot.algHomEquiv_symm_apply_mk`). Mathlib's `AdjoinRoot.equiv` is the version over a field
+  with values in a domain.
+* `AdjoinRoot.mk_mul_mk_eq_one_of_add_mul_eq_one`: a Bézout relation `a * f + w * v = 1` makes
+  `mk f w` and `mk f v` inverses in `AdjoinRoot f`.
+* `AdjoinRoot.liftMap`: the endomorphism of `AdjoinRoot f` acting by `σ` on scalars and sending
+  `root f` to `mk f r` when `f ∣ (f.map σ).comp r`;
+  `AdjoinRoot.liftMap_starRingEnd_neg_mul_comp_self`: the skew-Cayley instance is an involution.
 * `Irreducible.orderOf_eq_orderOf_root`: over a field, every root of an irreducible polynomial `p`
   in a nontrivial commutative algebra has the multiplicative order of `AdjoinRoot.root p`.
 * `AdjoinRoot.root_X_pow_sub_one_pow`: the class of `X` in `R[X]/(X ^ n - 1)` is an `n`th root of
