@@ -13,7 +13,7 @@ import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
 import TauCeti.Geometry.Symplectic.Floer.InteriorEstimate
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Adjoint
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 import TauCeti.Topology.Compactness.Normed
@@ -49,7 +49,7 @@ height) follows the proof for the pair of pants of
 `exists_forall_sum_setIntegral_add_setIntegral_le_mul_integral_floerLinearization_add_of_ends`, and
 its counterpart for the formal adjoint, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.SemiFredholm`, adapted to moving ends. The end
-geometry is in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Domain`, the
+geometry is in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart`, the
 domain-independent patching steps are shared through
 `TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching`, and the application to the moving-ends
 datum `TauCeti.Floer.puncturedSpherePerturbation` is in
@@ -405,7 +405,7 @@ private theorem setIntegral_sobolevDensity_comp_movingEndChart_le_of_end [Finite
       exact integrableOn_sobolevDensity_comp_positiveEndChart_inf hθ hθc 2
     | some i =>
       rw [movingEndChart_some]
-      exact integrableOn_sobolevDensity_comp_realChart_of_movingEnds hθ i
+      exact integrableOn_sobolevDensity_comp_realChart_add_mul_cylindricalEndLift hθ (a i)
         (equivRealProdCLM_notMem_of_subset hθU i) 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
@@ -542,8 +542,8 @@ private theorem setIntegral_sobolevDensity_covectorPullback_movingEndChart_le_of
         (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ hθc 2
     | some i =>
       rw [movingEndChart_some]
-      exact integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds
-        (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ i
+      exact integrableOn_sobolevDensity_covectorPullback_realChart_add_mul_cylindricalEndLift
+        (fun z hz ↦ hJ z (hθU hz)) (fun z hz ↦ hu z (hθU hz)) hθ (a i)
         (equivRealProdCLM_notMem_of_subset hθU i) 2
   exact (mul_le_mul_of_nonneg_right (le_max_left _ _) hD₀).trans
     (mul_le_mul_of_nonneg_left hD (le_max_right _ _))
