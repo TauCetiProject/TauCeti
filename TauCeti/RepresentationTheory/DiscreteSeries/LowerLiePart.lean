@@ -145,8 +145,8 @@ private theorem mem_blockTriangularGroup_of_mul_eq (ε : n → ℤˣ) (o : n →
 `TauCeti.Fock.blockDiagonalSubalgebra ε`. Given `E` with `E 0 = 1` and strict derivative `id` at
 `0`, and a real-linear map `L` such that `E (L Z) ∈ blockDiagonalSubalgebra ε` and `L Z` agrees
 with `Z` strictly below the diagonal inside the blocks of `ε`, there is a local map `ψ` with
-`ψ 1 = 0` and derivative `id` at `1` such that every `y ∈ blockDiagonalSubalgebra ε` near `1`
-factors as `y = E (L (ψ y)) * b` with `b ∈ blockTriangularGroup ℂ o` and both factors in
+`ψ 1 = 0` and strict derivative `id` at `1` such that every `y ∈ blockDiagonalSubalgebra ε` near
+`1` factors as `y = E (L (ψ y)) * b` with `b ∈ blockTriangularGroup ℂ o` and both factors in
 `blockDiagonalSubalgebra ε`. -/
 theorem exists_eventually_eq_mul_blockTriangularGroup (ε : n → ℤˣ) (o : n → ℤ)
     (L : Matrix n n ℂ →L[ℝ] Matrix n n ℂ)
@@ -156,7 +156,7 @@ theorem exists_eventually_eq_mul_blockTriangularGroup (ε : n → ℤˣ) (o : n 
     (hL_mem : ∀ Z : Matrix n n ℂ, E (L Z) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε)
     (hL_lower : ∀ Z : Matrix n n ℂ, lowerMask ε o (L Z) = lowerMask ε o Z) :
     ∃ ψ : Matrix n n ℂ → Matrix n n ℂ,
-      (HasFDerivAt ψ (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 1 ∧ ψ 1 = 0) ∧
+      (HasStrictFDerivAt ψ (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 1 ∧ ψ 1 = 0) ∧
       ∀ᶠ y : Matrix n n ℂ in 𝓝 1, y ∈ TauCeti.Fock.blockDiagonalSubalgebra ε →
         ∃ b : GL n ℂ,
           (b : Matrix n n ℂ) = 1 + (1 - L) (ψ y) ∧
@@ -174,8 +174,8 @@ theorem exists_eventually_eq_mul_blockTriangularGroup (ε : n → ℤˣ) (o : n 
       (ContinuousLinearMap.ext fun Z ↦ by simp [E_zero])
   let ψ : Matrix n n ℂ → Matrix n n ℂ := f_deriv.localInverse f _ 0
   have ψ_one : ψ 1 = 0 := by simpa [f_zero] using f_deriv.localInverse_apply_image
-  have ψ_deriv : HasFDerivAt ψ (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 1 := by
-    simpa [f_zero] using f_deriv.to_localInverse.hasFDerivAt
+  have ψ_deriv : HasStrictFDerivAt ψ (ContinuousLinearMap.id ℝ (Matrix n n ℂ)) 1 := by
+    simpa [f_zero] using f_deriv.to_localInverse
   have right_inverse : ∀ᶠ y : Matrix n n ℂ in 𝓝 1, f (ψ y) = y := by
     simpa [f_zero] using f_deriv.eventually_right_inverse
   refine ⟨ψ, ⟨ψ_deriv, ψ_one⟩, ?_⟩
