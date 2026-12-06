@@ -263,7 +263,8 @@ theorem apply_eq_of_isPseudoholomorphicAt_smoothNormalModelStructure_of_proj_eq
   set v : C → ℂ × ℂ := fun c'' ↦ (z₀, fiberCoord z₀ (u c''))
   have hqv (c'' : C) : Quotient.mk _ (v c'') = u c'' := mk_fiberCoord (hb c'')
   have hv : ContMDiff I' 𝓘(ℝ, ℂ × ℂ) ∞ v := fun c'' ↦
-    contMDiffAt_const.prodMk_space (contMDiffAt_fiberCoord (hu c'') (.of_forall hb))
+    contMDiffAt_const.prodMk_space
+      (contMDiffAt_fiberCoord (z := fun _ ↦ z₀) (hu c'') continuousAt_const (.of_forall hb))
   -- The lift is a `J_N`-curve, since the orbit projection is a pseudoholomorphic immersion.
   have hvhol (c'' : C) : IsPseudoholomorphicAt j (TauCeti.smoothNormalModelStructure hν hμ) v c'' :=
     IsPseudoholomorphicAt.of_comp (v := Quotient.mk _)
