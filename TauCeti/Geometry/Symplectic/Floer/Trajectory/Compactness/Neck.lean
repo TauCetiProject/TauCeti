@@ -22,14 +22,15 @@ that lie between the pieces of the surface.
 This file shows that such solutions break off a Floer cylinder. Let `ω` be a nondegenerate two-form
 on a compact boundaryless manifold `M`, such as a closed symplectic manifold, and let `uₖ` be smooth
 maps of period one in `t` solving the Floer equation `∂ₛu + J_t(u) (∂ₜu - X_{H_t}(u)) = 0` on the
-bands `σₖ ≤ s ≤ τₖ`, with Floer energy at most `E` over the rectangles `[σₖ, τₖ] × [0, 1)`. Then a
-subsequence converges in `C¹` off the translates `Z + (0, n)` of a finite set `Z` of bubbling points
-with `#Z * δ ≤ E`, for a threshold `δ > 0` depending only on the data, to a `C¹` Floer cylinder `v`
-of the data `H_t dt` and `J_t` on the whole cylinder off those translates, of energy at most `E`.
+bands `σₖ ≤ s ≤ τₖ`, with Floer energy at most `E` over the rectangles `[σₖ, τₖ] × [0, 1)`. Fix an
+injective immersion `e : M → F` into a finite-dimensional normed space, such as a Whitney embedding.
+Then a subsequence converges, locally uniformly after applying `e`, off the translates `Z + (0, n)`
+of a finite set `Z` of bubbling points with `#Z * δ ≤ E`, for a threshold `δ > 0` depending only on
+the data, to a `C¹` Floer cylinder `v` of the data `H_t dt` and `J_t` on the whole cylinder off
+those translates, of energy at most `E`.
 When the `1`-periodic orbits of `H` are nondegenerate, `v` runs from an orbit `x₋` at `s → -∞` to
 an orbit `x₊` at `s → ∞`: the loops `t ↦ v(s, t)` converge to them, pointwise in `M` and uniformly
-after an injective immersion `e : M → F` into a finite-dimensional normed space, such as a Whitney
-embedding. This is, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+after applying `e`. This is, in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_Icc_cylindrical`.
 
 No member of the sequence need be a solution on the whole cylinder. The compactness and the energy
