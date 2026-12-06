@@ -54,6 +54,9 @@ a homeomorphism mapping a horizontal line into itself maps it onto itself, incre
   `TauCeti.snd_symm_apply_of_mapsTo_line`: for `ℓ ≠ 0`, a homeomorphism of the strip commuting
   with the deck translation and mapping a horizontal line into itself restricts to an increasing
   homeomorphism of that line.
+* `TauCeti.image_setOf_snd_eq_of_apply_add`: for `ℓ ≠ 0`, a map of the strip commuting with the
+  deck translation, continuous along a horizontal line and mapping it into itself, maps it onto
+  itself.
 * `Homeomorph.image_annulusHomeomorphOfLift_of_mapsTo_line`: the induced homeomorphism of the
   strip quotient then maps the image `{z | z.2 = y}` of that line onto itself.
 -/
@@ -130,6 +133,19 @@ theorem surjective_fst_apply_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : �
       rw [hk', hkk]
       constructor <;> linarith [neg_abs_le (z - (F (0, y)).1), le_abs_self (z - (F (0, y)).1)])
   exact ⟨x, hx⟩
+
+/-- For a nonzero period, a map of the strip commuting with the deck translation, continuous along
+the horizontal line at height `y` and mapping that line into itself, maps it onto itself. -/
+theorem image_setOf_snd_eq_of_apply_add {F : ℝ × Y → ℝ × Y} (hℓ : ℓ ≠ 0)
+    (hF : ∀ p : ℝ × Y, F (p.1 + ℓ, p.2) = ((F p).1 + ℓ, (F p).2)) {y : Y}
+    (hc : Continuous fun x : ℝ => (F (x, y)).1) (hy : ∀ x : ℝ, (F (x, y)).2 = y) :
+    F '' {p | p.2 = y} = {p | p.2 = y} := by
+  refine Subset.antisymm (image_subset_iff.2 fun p hp ↦ ?_) fun q hq ↦ ?_
+  · obtain ⟨x, y'⟩ := p
+    simp only [mem_ofPred_eq, mem_preimage] at hp ⊢
+    exact hp ▸ hy x
+  · obtain ⟨x, hx⟩ := surjective_fst_apply_of_apply_add hℓ hF hc q.1
+    exact ⟨(x, y), rfl, Prod.ext hx ((hy x).trans hq.symm)⟩
 
 /-- For a map `F` of the strip commuting with the deck translation and a fixed height `y`, the
 function of `x : ℝ` sending `x` to `F (x, y)` with its first coordinate reduced modulo `ℓ` is
