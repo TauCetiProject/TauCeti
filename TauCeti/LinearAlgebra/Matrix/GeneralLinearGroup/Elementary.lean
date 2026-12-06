@@ -83,6 +83,8 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
   embedding of index types sends elementary matrices to elementary matrices.
 * `Function.Embedding.extendGL_inl`, `Function.Embedding.extendGL_inr`: extension by the identity
   along the inclusions into `m ⊕ k` is the upper left and the lower right corner embedding.
+* `TauCeti.coe_extendGL_succEmb_mulVec`: the lower inclusion `g ↦ diag(1, g)` acts on column
+  vectors through their last coordinates.
 * `TauCeti.map_elementarySubgroup_le_elementarySubgroup`,
   `TauCeti.map_elementarySubgroup_le_elementarySubgroup_inr`: the upper left and lower right
   corner embeddings into `GL (m ⊕ k) A` preserve elementary matrices.
@@ -441,6 +443,23 @@ theorem coe_extendGL_apply_of_notMem_right (u : GL n A) (i : m) {j : m} (hj : j 
   · simp [extendGL, Equiv.Set.sumCompl_symm_apply_of_notMem hj,
       Equiv.Set.sumCompl_symm_apply_of_mem hi, ne_of_mem_of_not_mem hi hj]
   · exact coe_extendGL_apply_of_notMem_left u hi j
+
+/-- The lower inclusion `g ↦ diag(1, g)` acts on `Aⁿ⁺¹` through the last `n` coordinates and
+fixes the first one. -/
+theorem _root_.TauCeti.coe_extendGL_succEmb_mulVec {n : ℕ} (g : GL (Fin n) A)
+    (w : Fin (n + 1) → A) :
+    ((Fin.succEmb n).extendGL A g : Matrix (Fin (n + 1)) (Fin (n + 1)) A) *ᵥ w =
+      Fin.cons (w 0) ((g : Matrix (Fin n) (Fin n) A) *ᵥ Fin.tail w) := by
+  have h₀ : (0 : Fin (n + 1)) ∉ Set.range (Fin.succEmb n) := by simp
+  funext i
+  cases i using Fin.cases with
+  | zero =>
+    simp [Matrix.mulVec, dotProduct, coe_extendGL_apply_of_notMem_left g h₀, Matrix.one_apply]
+  | succ i =>
+    have := coe_extendGL_apply_apply (e := Fin.succEmb n) g i
+    simp only [Fin.coe_succEmb] at this
+    simp [Matrix.mulVec, dotProduct, Fin.sum_univ_succ, this, Fin.tail,
+      coe_extendGL_apply_of_notMem_right g _ h₀]
 
 /-- Characterization of `e.extendGL A u` by its entries: an invertible matrix `v` is the extension
 of `u` exactly when its entries at `(e i, e j)` are those of `u` and its entries in every other

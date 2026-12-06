@@ -204,6 +204,11 @@ private def standardShiftTail : (standard R).shift ⟶ standard R where
       standard_map_apply, standard_map_apply]
     exact (Function.ExtendByZero.tail_linearMap_castSucc ℤ w).symm
 
+/-- The components of the retraction `standardShiftTail` are `standardShiftTailApp`. -/
+@[simp]
+private theorem standardShiftTail_app (n : ℕ) :
+    (standardShiftTail R).app n = standardShiftTailApp R n := rfl
+
 /-- The map `τ` of the standard system is a split monomorphism, with retraction forgetting the
 first coordinate. -/
 theorem isSplitMono_toShift_standard :
@@ -211,12 +216,10 @@ theorem isSplitMono_toShift_standard :
   IsSplitMono.mk' ⟨standardShiftTail R, hom_ext fun n ↦ Rep.hom_ext <|
     Representation.IntertwiningMap.ext <| LinearMap.ext fun v ↦ by
       -- The composite sends `v` to the tail of `τ_n v = (0; v)`.
-      rw [Representation.IntertwiningMap.coe_toLinearMap,
-        Representation.IntertwiningMap.coe_toLinearMap, comp_app, toShift_app, id_app,
-        Rep.comp_apply, Rep.id_apply]
-      -- The components of `standardShiftTail` are `standardShiftTailApp`.
-      change (standardShiftTailApp R n).hom _ = v
-      rw [standardShiftTailApp_hom_apply, standard_toShiftApp_hom_apply, Fin.tail_cons]⟩
+      simp only [Representation.IntertwiningMap.coe_toLinearMap, comp_app, toShift_app, id_app,
+        standardShiftTail_app]
+      rw [Rep.comp_apply, Rep.id_apply, standardShiftTailApp_hom_apply,
+        standard_toShiftApp_hom_apply, Fin.tail_cons]⟩
 
 /-- A vector of `(Σρ)_n = Rⁿ⁺¹` vanishes in the cokernel of `τ` for the standard system exactly
 when its first coordinate vanishes, that is, when it has the form `τ_n v = (0; v)`. -/
