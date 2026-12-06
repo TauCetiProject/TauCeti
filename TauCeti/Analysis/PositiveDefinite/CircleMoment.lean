@@ -89,8 +89,8 @@ theorem star_dotProduct_toeplitzSection_circleMoment_mulVec (μ : Measure Circle
       ∑ j : Fin n, ∑ k : Fin n, star (x j) * ((z : ℂ) ^ ((j : ℤ) - (k : ℤ)) * x k) := by
     rw [Complex.ofReal_pow, ← Complex.mul_conj', _root_.map_sum, Finset.sum_mul_sum]
     refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [← Circle.coe_zpow, zpow_sub, Circle.coe_mul, Circle.coe_inv_eq_conj, zpow_natCast,
-      zpow_natCast, Circle.coe_pow, Circle.coe_pow, map_mul, Complex.star_def, Complex.conj_conj]
+    -- On the circle `z⁻¹ = conj z`, so `z ^ (j - k) = z ^ j * conj z ^ k`.
+    simp [← Circle.coe_zpow, zpow_sub, ← Circle.coe_inv_eq_conj]
     ring
   have hint (j k : Fin n) :
       Integrable (fun z : Circle ↦ star (x j) * ((z : ℂ) ^ ((j : ℤ) - (k : ℤ)) * x k)) μ :=
@@ -159,7 +159,7 @@ theorem posDef_toeplitzSection_circleMoment_iff (μ : Measure Circle) [IsFiniteM
     have hev : (ofFn n (toFn n P)).eval (z : ℂ) = 0 := by
       rw [hP, eval_prod]
       exact Finset.prod_eq_zero hzs (by simp)
-    simpa only [← eval₂_id, eval₂_ofFn, RingHom.id_apply, Pi.star_apply, star_star] using hev
+    simpa only [eval_ofFn, Pi.star_apply, star_star] using hev
   · -- A null vector gives a nonzero polynomial of degree less than `n` vanishing `μ`-almost
     -- everywhere, whose roots on the circle form a set of fewer than `n` points carrying `μ`.
     intro h
@@ -178,7 +178,7 @@ theorem posDef_toeplitzSection_circleMoment_iff (μ : Measure Circle) [IsFiniteM
       have hae := (star_dotProduct_toeplitzSection_circleMoment_mulVec_eq_zero_iff μ x).mp h0.symm
       refine measure_mono_null (fun z hz ↦ Set.mem_ofPred.mpr fun hzero ↦ ?_) (ae_iff.mp hae)
       refine hz ((hmem z).mpr ?_)
-      simpa only [P, ← eval₂_id, eval₂_ofFn, RingHom.id_apply, Pi.star_apply] using hzero
+      simpa only [P, eval_ofFn, Pi.star_apply] using hzero
     have hcard : s.card < n :=
       calc s.card ≤ P.roots.toFinset.card :=
             Finset.card_le_card_of_injOn (fun z : Circle ↦ (z : ℂ))
