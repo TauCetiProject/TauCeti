@@ -331,10 +331,8 @@ noncomputable def cornersEquivPartition {n : ℕ} (h : μ.card = n + 1) :
       fun ν ↦ by
         obtain ⟨c, hc, hce⟩ := exists_isCorner_erase_eq_of_le ν.property
           (by rw [card_ofPartition, h])
-        refine ⟨⟨c, mem_corners.mpr hc⟩, Subtype.ext <| equivPartition.symm.injective <|
-          Subtype.ext ?_⟩
-        exact (ofPartition_toPartition
-          (hc.card_erase_eq h)).trans hce⟩
+        refine ⟨⟨c, mem_corners.mpr hc⟩, Subtype.ext ?_⟩
+        simp only [hce, toPartition_ofPartition]⟩
 
 /-- The partition attached to a corner by `YoungDiagram.cornersEquivPartition` is the shape left
 by erasing that corner. -/
