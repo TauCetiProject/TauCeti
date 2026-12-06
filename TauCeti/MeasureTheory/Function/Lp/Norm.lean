@@ -221,6 +221,21 @@ theorem normLp_neg [NormedAddCommGroup E] (f : Lp E p μ) : normLp (-f) = normLp
   rw [h₁, h₂, h₃]
   simp
 
+/-- `Lp.normLp` is subadditive: `‖(f + g)(x)‖ ≤ ‖f x‖ + ‖g x‖` almost everywhere. -/
+theorem normLp_add_le [NormedAddCommGroup E] (f g : Lp E p μ) :
+    normLp (f + g) ≤ normLp f + normLp g := by
+  rw [← Lp.coeFn_le]
+  filter_upwards [coeFn_normLp (f + g), coeFn_normLp f, coeFn_normLp g, Lp.coeFn_add f g,
+    Lp.coeFn_add (normLp f) (normLp g)] with x h₁ h₂ h₃ h₄ h₅
+  rw [h₁, h₅, Pi.add_apply, h₂, h₃, h₄, Pi.add_apply]
+  exact norm_add_le _ _
+
+/-- `Lp.normLp` of a finite sum is at most the sum of the `Lp.normLp`. -/
+theorem normLp_sum_le [NormedAddCommGroup E] {ι : Type*} (s : Finset ι) (f : ι → Lp E p μ) :
+    normLp (∑ i ∈ s, f i) ≤ ∑ i ∈ s, normLp (f i) :=
+  Finset.le_sum_of_subadditive (M := Lp E p μ) (N := Lp ℝ p μ) normLp normLp_zero.le
+    normLp_add_le s f
+
 /-- `Lp.normLp` is invariant under the pointwise `star` involution. -/
 @[simp]
 theorem normLp_star [NormedAddCommGroup E] [StarAddMonoid E] [NormedStarGroup E]
