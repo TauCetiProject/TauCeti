@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Grassmannian.Graph
-public import Mathlib.Analysis.Convex.Contractible
+public import TauCeti.Analysis.Normed.Module.NegativeSubspace
+public import Mathlib.Analysis.InnerProductSpace.PiL2
+public import Mathlib.Analysis.Normed.Module.Connected
 public import TauCeti.LinearAlgebra.QuadraticForm.Signature
 
 /-!
@@ -26,15 +28,19 @@ the points of the set `TauCeti.finiteGrassmannian.negativePlanes r q` of the Gra
 In the graph coordinates of the Grassmannian (`TauCeti.finiteGrassmannian.graph`), the negative
 definite `r`-planes are exactly the graphs of `x ↦ x ᵥ* A` for the matrices `A` which strictly
 shorten every nonzero vector for the Euclidean norm, `Σ_j (x ᵥ* A)_j² < Σ_i x_i²` for `x ≠ 0`
-(`TauCeti.finiteGrassmannian.negativePlanes_eq_image_graph`). This set of matrices is star-convex
-about `0`, since the contraction `A ↦ t • A` preserves it for `0 ≤ t ≤ 1`, and graph coordinates
-are a topological embedding. Hence the space of maximal negative definite subspaces is
-contractible (`TauCeti.finiteGrassmannian.contractibleSpace_negativePlanes`), and in particular
-path connected. This is the connectedness through which the orientations that two Morse charts
-induce on their negative subspaces are compared: along a path of negative frames, the orientation
+(`TauCeti.finiteGrassmannian.negativePlanes_eq_image_graph`). Both facts come from the normed
+graph-coordinate API: in the Euclidean block coordinates `ℝ^{r+q} ≃ ℝ^r × ℝ^q` the negative
+definite planes are the full-dimensional `Submodule.IsSplitNegative` subspaces, which are the
+graphs of the operators of norm less than one
+(`Submodule.IsSplitNegative.exists_eq_graph_of_finrank_eq`,
+`ContinuousLinearMap.opNorm_lt_one_iff_isSplitNegative_graph`). Since graph coordinates are a
+topological embedding, the space of maximal negative definite subspaces is homeomorphic to the
+open unit ball of `ℝ^r →L[ℝ] ℝ^q`, hence contractible
+(`TauCeti.finiteGrassmannian.contractibleSpace_negativePlanes`), and in particular path
+connected. This is the connectedness through which the orientations that two Morse charts induce
+on their negative subspaces are compared: along a path of negative frames, the orientation
 relative to the negative coordinate block is constant
-(`ContinuousLinearMap.det_fst_comp_pos_iff_of_norm_snd_lt`, stated for the normed form
-`Submodule.IsSplitNegative` of the same negativity condition).
+(`ContinuousLinearMap.det_fst_comp_pos_iff_of_norm_snd_lt`).
 
 ## Main results
 
@@ -85,15 +91,60 @@ theorem mem_negativePlanes {V : finiteGrassmannian ℝ r (r + q)} :
   exact ⟨fun h v hv hv0 ↦ h ⟨v, hv⟩ (by simpa using hv0),
     fun h v hv0 ↦ h v v.property (by simpa using hv0)⟩
 
-/-- A negative vector of the Morse form has nonzero first block. -/
-private theorem ne_zero_of_sum_sq_lt {v : Fin (r + q) → ℝ}
-    (h : ∑ j, v (Fin.natAdd r j) ^ 2 < ∑ i, v (Fin.castAdd q i) ^ 2) :
-    (fun i ↦ v (Fin.castAdd q i)) ≠ 0 := by
-  intro h0
-  simp only [funext_iff, Pi.zero_apply] at h0
-  simp only [h0, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    Finset.sum_const_zero] at h
-  exact (Finset.sum_nonneg fun j _ ↦ sq_nonneg _).not_gt h
+/-- Euclidean block coordinates `ℝ^{r+q} ≃ ℝ^r × ℝ^q`, in which the Morse form becomes the split
+form `-‖u‖² + ‖v‖²` of `Submodule.IsSplitNegative`. -/
+private noncomputable def blockEquiv :
+    (Fin (r + q) → ℝ) ≃ₗ[ℝ] EuclideanSpace ℝ (Fin r) × EuclideanSpace ℝ (Fin q) :=
+  (LinearEquiv.piFinAppend ℝ ℝ r q).trans
+    ((EuclideanSpace.equiv (Fin r) ℝ).symm.toLinearEquiv.prodCongr
+      (EuclideanSpace.equiv (Fin q) ℝ).symm.toLinearEquiv)
+
+/-- A matrix `A` as the operator `x ↦ x ᵥ* A` between Euclidean spaces. -/
+private noncomputable def toEuclideanCLM :
+    Matrix (Fin r) (Fin q) ℝ ≃L[ℝ] (EuclideanSpace ℝ (Fin r) →L[ℝ] EuclideanSpace ℝ (Fin q)) :=
+  ((transposeLinearEquiv (Fin r) (Fin q) ℝ ℝ).trans
+    (Matrix.toEuclideanLin.trans LinearMap.toContinuousLinearMap)).toContinuousLinearEquiv
+
+/-- `toEuclideanCLM A` multiplies a row vector by `A`. -/
+private theorem toEuclideanCLM_apply (A : Matrix (Fin r) (Fin q) ℝ)
+    (x : EuclideanSpace ℝ (Fin r)) : toEuclideanCLM A x = WithLp.toLp 2 (x.ofLp ᵥ* A) := by
+  simp [toEuclideanCLM, Matrix.toLpLin_apply, mulVec_transpose]
+
+/-- Euclidean norms compare as their sums of squares. -/
+private theorem norm_lt_norm_iff {m n : Type*} [Fintype m] [Fintype n]
+    (x : EuclideanSpace ℝ m) (y : EuclideanSpace ℝ n) :
+    ‖x‖ < ‖y‖ ↔ ∑ i, x i ^ 2 < ∑ j, y j ^ 2 := by
+  rw [← EuclideanSpace.real_norm_sq_eq, ← EuclideanSpace.real_norm_sq_eq,
+    sq_lt_sq₀ (norm_nonneg _) (norm_nonneg _)]
+
+/-- In Euclidean block coordinates, the negative definite `r`-planes are the split-negative
+ones. -/
+private theorem mem_negativePlanes_iff_isSplitNegative {V : finiteGrassmannian ℝ r (r + q)} :
+    V ∈ negativePlanes r q ↔
+      (V.val.map (blockEquiv (r := r) (q := q)).toLinearMap).IsSplitNegative := by
+  rw [mem_negativePlanes, Submodule.isSplitNegative_iff]
+  constructor
+  · rintro h _ ⟨v, hv, rfl⟩ hv0
+    simpa [blockEquiv, norm_lt_norm_iff] using h v hv (by rintro rfl; simp at hv0)
+  · intro h v hv hv0
+    simpa [blockEquiv, norm_lt_norm_iff] using h _ ⟨v, hv, rfl⟩ (by simpa using hv0)
+
+/-- Graph coordinates in Euclidean block coordinates. -/
+private theorem map_graph (A : Matrix (Fin r) (Fin q) ℝ) :
+    (graph A).val.map (blockEquiv (r := r) (q := q)).toLinearMap =
+      (toEuclideanCLM A).toLinearMap.graph := by
+  ext ⟨x, y⟩
+  rw [Submodule.mem_map_equiv, mem_graph_iff, LinearMap.mem_graph_iff]
+  simp [blockEquiv, toEuclideanCLM_apply, WithLp.ext_iff, funext_iff]
+
+/-- A matrix strictly shortens every nonzero vector exactly when its Euclidean operator lies in
+the open unit ball. -/
+private theorem forall_sum_sq_lt_iff (A : Matrix (Fin r) (Fin q) ℝ) :
+    (∀ x : Fin r → ℝ, x ≠ 0 → ∑ j, (x ᵥ* A) j ^ 2 < ∑ i, x i ^ 2) ↔ ‖toEuclideanCLM A‖ < 1 := by
+  rw [ContinuousLinearMap.opNorm_lt_one_iff_isSplitNegative_graph,
+    Submodule.isSplitNegative_graph_iff]
+  refine (WithLp.equiv 2 (Fin r → ℝ)).symm.forall_congr fun x ↦ ?_
+  simp [toEuclideanCLM_apply, norm_lt_norm_iff]
 
 /-- **Graph coordinates of the negative planes.** An `r`-plane of `ℝ^{r+q}` is negative definite
 for `-Σ_{i<r} v_i² + Σ_{j<q} v_{r+j}²` exactly when it is the graph of `x ↦ x ᵥ* A` for a
@@ -102,63 +153,29 @@ theorem negativePlanes_eq_image_graph :
     negativePlanes r q = graph '' {A : Matrix (Fin r) (Fin q) ℝ |
       ∀ x : Fin r → ℝ, x ≠ 0 → ∑ j, (x ᵥ* A) j ^ 2 < ∑ i, x i ^ 2} := by
   ext V
+  simp only [mem_image, mem_ofPred_eq, forall_sum_sq_lt_iff]
   constructor
   · intro hV
-    rw [mem_negativePlanes] at hV
-    -- The plane maps bijectively to the negative block, so it is the graph of a linear map `g`.
-    have hinj : Function.Injective ((LinearMap.fst ℝ (Fin r → ℝ) (Fin q → ℝ)).comp
-        (V.val.map (LinearEquiv.piFinAppend ℝ ℝ r q).toLinearMap).subtype) := by
-      rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
-      rintro ⟨w, hw⟩ hw0
-      obtain ⟨v, hv, rfl⟩ := Submodule.mem_map.1 hw
-      by_cases hv0 : v = 0
-      · simp [hv0, Pi.zero_def]
-      · exact absurd (by simpa using hw0) (ne_zero_of_sum_sq_lt (hV v hv hv0))
-    have hsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
-      (by rw [LinearEquiv.finrank_map_eq, V.property, Module.finrank_fin_fun])).1 hinj
-    obtain ⟨g, hg⟩ := Submodule.exists_eq_graph ⟨hinj, hsurj⟩
-    refine ⟨(LinearMap.toMatrix' g)ᵀ, fun x hx ↦ ?_, Subtype.ext ?_⟩
-    · obtain ⟨v, hv, hve⟩ := Submodule.mem_map.1 (hg ▸ (LinearMap.mem_graph_iff g (x, g x)).2 rfl :
-        (x, g x) ∈ V.val.map (LinearEquiv.piFinAppend ℝ ℝ r q).toLinearMap)
-      simp only [LinearEquiv.coe_toLinearMap, LinearEquiv.piFinAppend_apply, Prod.mk.injEq] at hve
-      obtain ⟨rfl, h₂⟩ := hve
-      rw [vecMul_transpose, ← Matrix.mulVecLin_apply, LinearMap.mulVecLin_toMatrix', ← h₂]
-      exact hV v hv fun h ↦ hx (by simp [h, Pi.zero_def])
-    · apply Submodule.map_injective_of_injective
-        (f := (LinearEquiv.piFinAppend ℝ ℝ r q).toLinearMap)
-        (LinearEquiv.piFinAppend ℝ ℝ r q).injective
-      rw [map_piFinAppend_graph, transpose_transpose, Matrix.toLin'_apply',
-        LinearMap.mulVecLin_toMatrix', ← hg]
+    obtain ⟨T, hT, hVT⟩ :=
+      (mem_negativePlanes_iff_isSplitNegative.1 hV).exists_eq_graph_of_finrank_eq <| by
+        rw [LinearEquiv.finrank_map_eq, V.property, finrank_euclideanSpace_fin]
+    refine ⟨toEuclideanCLM.symm T, by simpa using hT, Subtype.ext ?_⟩
+    apply Submodule.map_injective_of_injective (f := (blockEquiv (r := r) (q := q)).toLinearMap)
+      blockEquiv.injective
+    rw [map_graph, ContinuousLinearEquiv.apply_symm_apply, hVT]
   · rintro ⟨A, hA, rfl⟩
-    refine mem_negativePlanes.2 fun v hv hv0 ↦ ?_
-    rw [mem_graph_iff] at hv
-    have hx : (fun i ↦ v (Fin.castAdd q i)) ≠ 0 := by
-      intro h0
-      refine hv0 (funext fun k ↦ Fin.addCases (fun i ↦ congrFun h0 i) (fun j ↦ ?_) k)
-      simpa [h0] using congrFun hv j
-    simpa [← hv] using hA _ hx
+    rw [mem_negativePlanes_iff_isSplitNegative, map_graph]
+    exact (toEuclideanCLM A).opNorm_lt_one_iff_isSplitNegative_graph.1 hA
 
 /-- **The space of maximal negative subspaces is contractible.** In graph coordinates it is the
-set of strict contractions, which the straight-line contraction `A ↦ t • A` retracts onto `0`. -/
+open unit ball of `ℝ^r →L[ℝ] ℝ^q` (`Metric.contractibleSpace_ball`). -/
 instance contractibleSpace_negativePlanes : ContractibleSpace (negativePlanes r q) := by
-  let S := {A : Matrix (Fin r) (Fin q) ℝ |
-    ∀ x : Fin r → ℝ, x ≠ 0 → ∑ j, (x ᵥ* A) j ^ 2 < ∑ i, x i ^ 2}
-  have hS : StarConvex ℝ 0 S := by
-    intro A hA a b _ hb hab x hx
-    have hb1 : b ^ 2 ≤ 1 := pow_le_one₀ hb (by linarith)
-    simp only [smul_zero, zero_add, vecMul_smul, Pi.smul_apply, smul_eq_mul, mul_pow,
-      ← Finset.mul_sum]
-    exact (mul_le_of_le_one_left (Finset.sum_nonneg fun j _ ↦ sq_nonneg _) hb1).trans_lt
-      (hA x hx)
-  have h0 : (0 : Matrix (Fin r) (Fin q) ℝ) ∈ S := by
-    intro x hx
-    obtain ⟨i, hi⟩ := Function.ne_iff.1 hx
-    simp only [vecMul_zero, Pi.zero_apply, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true,
-      zero_pow, Finset.sum_const_zero]
-    exact Finset.sum_pos' (fun i _ ↦ sq_nonneg _) ⟨i, Finset.mem_univ i, sq_pos_of_ne_zero hi⟩
-  have := hS.contractibleSpace ⟨0, h0⟩
+  have := Metric.contractibleSpace_ball
+    (x := (0 : EuclideanSpace ℝ (Fin r) →L[ℝ] EuclideanSpace ℝ (Fin q))) zero_lt_one
   exact ((Homeomorph.setCongr negativePlanes_eq_image_graph).trans
-    (isOpenEmbedding_graph.isEmbedding.homeomorphImage S).symm).contractibleSpace
+    ((isOpenEmbedding_graph.isEmbedding.homeomorphImage _).symm.trans
+      (toEuclideanCLM.toHomeomorph.subtype fun A ↦
+        (forall_sum_sq_lt_iff A).trans mem_ball_zero_iff.symm))).contractibleSpace
 
 end finiteGrassmannian
 end TauCeti
