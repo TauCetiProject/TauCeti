@@ -331,9 +331,9 @@ private theorem innerLpCLM_flux_comp_gradientL_apply {p q : ℝ≥0∞} [Fact (1
     [q.HolderConjugate p] {Omega : Opens (EuclideanSpace ℝ ι)}
     {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {ξ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
     (hG : MemLp (flux a ξ) q (mu.restrict Omega)) (w : W1p mu Omega p) :
-    ((hG.innerLpCLM ℝ).comp W1p.gradientL) w =
+    ((hG.innerLpCLM ℝ).comp W1p.gradient) w =
       ∫ x in Omega, matrixBilinearForm (a x) (ξ x) (W1p.gradient w x) ∂mu := by
-  simp only [ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply, W1p.gradientL_apply,
+  simp only [ContinuousLinearMap.comp_apply, MemLp.innerLpCLM_apply,
     inner_flux]
 
 /-- **Testing with a `W^{1,p}_0` function.** Let `v ∈ H¹₀(Ω)` solve the adjoint problem
@@ -354,12 +354,12 @@ private theorem setIntegral_matrixBilinearForm_eq_of_forall_energyFormH1_eq
         (W1p.gradient (u : W1p mu Omega p) x) ∂mu =
       -∫ x in Omega, ⟪g x, W1p.gradient (u : W1p mu Omega p) x⟫_ℝ ∂mu := by
   have hG := memLp_flux h ha hvq
-  let Φ := (hG.innerLpCLM ℝ (q' := p)).comp W1p.gradientL
-  let Ψ := -((hg.innerLpCLM ℝ (q' := p)).comp W1p.gradientL)
+  let Φ := (hG.innerLpCLM ℝ (q' := p)).comp W1p.gradient
+  let Ψ := -((hg.innerLpCLM ℝ (q' := p)).comp W1p.gradient)
   have hΨ (w : W1p mu Omega p) :
       Ψ w = -∫ x in Omega, ⟪g x, W1p.gradient w x⟫_ℝ ∂mu := by
     simp only [Ψ, neg_apply, ContinuousLinearMap.comp_apply,
-      MemLp.innerLpCLM_apply, W1p.gradientL_apply]
+      MemLp.innerLpCLM_apply]
   have hsub := w1p0Submodule_subset_of_isClosed (s := {w | Φ w = Ψ w})
     (isClosed_eq Φ.continuous Ψ.continuous) fun φ => by
       -- On a test function, this is the equation of `v` tested with `φ ∈ H¹₀(Ω)`.
@@ -592,7 +592,7 @@ private theorem forall_setIntegral_matrixBilinearForm_sub {p q : ℝ≥0∞} [Fa
     IsWeakSolution a (F₁ - F₂) q (u₁ - u₂) := by
   intro v hvq
   have hG := memLp_flux h ha hvq
-  have hlin := ((hG.innerLpCLM ℝ (q' := p)).comp W1p.gradientL).map_sub (u₁ : W1p mu Omega p) u₂
+  have hlin := ((hG.innerLpCLM ℝ (q' := p)).comp W1p.gradient).map_sub (u₁ : W1p mu Omega p) u₂
   rw [← Submodule.coe_sub] at hlin
   simp only [innerLpCLM_flux_comp_gradientL_apply] at hlin
   simp only [Pi.sub_apply, inner_sub_left]
@@ -641,9 +641,9 @@ private theorem eq_of_forall_setIntegral_matrixBilinearForm_eq {p q : ℝ≥0∞
   have hd := hstab (F - F) (u₁ - u₂) (forall_setIntegral_matrixBilinearForm_sub h ha hF hF hu₁ hu₂)
   rw [sub_self, eLpNorm_zero, mul_zero] at hd
   have h0 : ((u₁ - u₂ : W1p0 mu Omega p) : W1p mu Omega p) = 0 := W1p.ext
-    (by rw [W1p.value_zero]; exact eNorm_eq_zero.1 (nonpos_iff_eq_zero.1
+    (by rw [map_zero]; exact eNorm_eq_zero.1 (nonpos_iff_eq_zero.1
       ((W1p.enorm_value_le _).trans hd)))
-    (by rw [W1p.gradient_zero]; exact eNorm_eq_zero.1 (nonpos_iff_eq_zero.1
+    (by rw [map_zero]; exact eNorm_eq_zero.1 (nonpos_iff_eq_zero.1
       ((W1p.enorm_gradient_le _).trans hd)))
   rwa [Submodule.coe_eq_zero, sub_eq_zero] at h0
 
@@ -664,7 +664,7 @@ private theorem forall_setIntegral_matrixBilinearForm_eq_of_tendsto {p q : ℝ�
   intro v hvq
   -- The left side is continuous in the solution.
   have hG := memLp_flux h ha hvq
-  let Φ := ((hG.innerLpCLM ℝ (q' := p)).comp W1p.gradientL).comp
+  let Φ := ((hG.innerLpCLM ℝ (q' := p)).comp W1p.gradient).comp
     (w1p0Submodule mu Omega p).toSubmodule.subtypeL
   have hΦ (w : W1p0 mu Omega p) : Φ w = ∫ x in Omega, matrixBilinearForm (a x)
       (W1p.gradient (v : W1p mu Omega 2) x) (W1p.gradient (w : W1p mu Omega p) x) ∂mu := by

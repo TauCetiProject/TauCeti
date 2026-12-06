@@ -42,6 +42,8 @@ times that of the Euclidean ball of radius `r`, since that ball contains the cub
   volumes of `ℝ` and `ℝⁿ`.
 * `TauCeti.euclideanSpaceEquivProd_symm_eq_add_smul_single`: along its first argument, the inverse
   chart is the coordinate line in the direction of the `i`-th basis vector.
+* `TauCeti.integrable_comp_euclideanSpaceEquivProd_symm`: integrable functions stay integrable in
+  these coordinates.
 * `TauCeti.lintegral_eq_lintegral_euclideanSpaceEquivProd_symm`,
   `TauCeti.integral_eq_integral_euclideanSpaceEquivProd_symm`: Fubini's theorem in these
   coordinates, integrating first along the `i`-th coordinate line.
@@ -248,6 +250,23 @@ theorem euclideanSpaceEquivProd_symm_eq_add_smul_single {n : ℕ} (i : Fin (n + 
     EuclideanSpace.toLp_insertNth_eq_add_sub_smul_single i 0 t y]
   simp
 
+/-- Moving along the `i`-th basis vector by `s` from the point with `i`-th coordinate `t` and
+remaining coordinates `y` gives the point with `i`-th coordinate `t + s` and the same `y`. -/
+theorem euclideanSpaceEquivProd_symm_add_smul_single {n : ℕ} (i : Fin (n + 1))
+    (y : Fin n → ℝ) (t s : ℝ) :
+    (euclideanSpaceEquivProd i).symm (t, y) + s • EuclideanSpace.single i 1 =
+      (euclideanSpaceEquivProd i).symm (t + s, y) := by
+  rw [euclideanSpaceEquivProd_symm_eq_add_smul_single,
+    euclideanSpaceEquivProd_symm_eq_add_smul_single, add_assoc, add_smul]
+
+/-- After swapping the factors, the inverse of the chart `euclideanSpaceEquivProd i` sends
+`(y, t)` to the point with `i`-th coordinate `t` and remaining coordinates `y`. -/
+theorem euclideanSpaceEquivProd_trans_prodComm_symm_apply {n : ℕ} (i : Fin (n + 1))
+    (q : (Fin n → ℝ) × ℝ) :
+    ((euclideanSpaceEquivProd i).trans MeasurableEquiv.prodComm).symm q =
+      (euclideanSpaceEquivProd i).symm (q.2, q.1) := by
+  simp [MeasurableEquiv.prodComm]
+
 /-- Fubini's theorem in the coordinates supplied by `euclideanSpaceEquivProd i`: the integral of a
 measurable function over `ℝⁿ⁺¹` is the iterated integral, first along the `i`-th coordinate and
 then over the remaining coordinates. -/
@@ -259,6 +278,17 @@ theorem lintegral_eq_lintegral_euclideanSpaceEquivProd_symm {n : ℕ} (i : Fin (
   exact lintegral_prod_symm (fun z => w ((euclideanSpaceEquivProd i).symm z))
     (hw.comp he.measurable).aemeasurable
 
+/-- An integrable function on `ℝⁿ⁺¹` is integrable in the coordinates supplied by
+`euclideanSpaceEquivProd i`. -/
+theorem integrable_comp_euclideanSpaceEquivProd_symm {n : ℕ} (i : Fin (n + 1))
+    {E : Type*} [NormedAddCommGroup E] {g : EuclideanSpace ℝ (Fin (n + 1)) → E}
+    (hg : Integrable g) :
+    Integrable (fun p : ℝ × (Fin n → ℝ) ↦ g ((euclideanSpaceEquivProd i).symm p))
+      (volume.prod volume) := by
+  rw [← Measure.volume_eq_prod]
+  exact ((measurePreserving_euclideanSpaceEquivProd i).symm.integrable_comp_emb
+    (euclideanSpaceEquivProd i).symm.measurableEmbedding).2 hg
+
 /-- Fubini's theorem in the coordinates supplied by `euclideanSpaceEquivProd i`: the integral of an
 integrable function over `ℝⁿ⁺¹` is the iterated integral, first along the `i`-th coordinate and
 then over the remaining coordinates. -/
@@ -266,10 +296,8 @@ theorem integral_eq_integral_euclideanSpaceEquivProd_symm {n : ℕ} (i : Fin (n 
     {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {g : EuclideanSpace ℝ (Fin (n + 1)) → E}
     (hg : Integrable g) :
     ∫ x, g x = ∫ y, ∫ t, g ((euclideanSpaceEquivProd i).symm (t, y)) := by
-  have he := (measurePreserving_euclideanSpaceEquivProd i).symm
-  rw [← he.integral_comp' g]
-  refine integral_prod_symm (fun z => g ((euclideanSpaceEquivProd i).symm z)) ?_
-  rw [← Measure.volume_eq_prod]
-  exact (he.integrable_comp_emb (euclideanSpaceEquivProd i).symm.measurableEmbedding).2 hg
+  rw [← (measurePreserving_euclideanSpaceEquivProd i).symm.integral_comp' g]
+  exact integral_prod_symm (fun z => g ((euclideanSpaceEquivProd i).symm z))
+    (integrable_comp_euclideanSpaceEquivProd_symm i hg)
 
 end TauCeti

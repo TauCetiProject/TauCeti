@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Calculus.FDeriv.Comp
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.MeasureTheory.Integral.Bochner.Affine
+import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 
 /-!
 # Dilation scaling of the lower Lebesgue integral
@@ -46,7 +47,8 @@ at Lebesgue points in `TauCeti.Analysis.Convolution.LebesguePoint`.
 
 On the plane `ℝ × ℝ`, the Bochner case `MeasureTheory.Measure.setIntegral_comp_smul` of a set
 integral is restated with its Jacobian computed: substituting `z = c • z'` contributes the factor
-`c * c`.
+`c * c`. On the complex plane, the Bochner case `MeasureTheory.Measure.integral_comp_smul` is
+restated likewise: pulling back by the real dilation `z ↦ t • z` divides the integral by `t²`.
 
 ## Main declarations
 
@@ -81,6 +83,8 @@ integral is restated with its Jacobian computed: substituting `z = c • z'` con
   averages of `g` against `k_ε` converge to `(∫ k) • v` as `ε → 0⁺`.
 * `MeasureTheory.Measure.setIntegral_prod_eq_mul_smul_setIntegral_comp_smul`:
   `∫ z in s, f z = (c * c) • ∫ z in c⁻¹ • s, f (c • z)` on the plane `ℝ × ℝ`.
+* `MeasureTheory.Measure.integral_comp_real_smul_complex`:
+  `∫ z, g (t • z) = (t ^ 2)⁻¹ • ∫ z, g z` on `ℂ`, for every real `t`.
 -/
 
 public section
@@ -167,6 +171,16 @@ theorem setIntegral_prod_eq_mul_smul_setIntegral_comp_smul {F : Type*} [NormedAd
   rw [setIntegral_comp_smul (μ.prod ν) f _ hc, smul_inv_smul₀ hc, smul_smul]
   -- `finrank ℝ (ℝ × ℝ) = 2`, so the factor is `(c * c) * |(c ^ 2)⁻¹| = 1`.
   simp [finrank_prod, hc, ← sq]
+
+/-- **The change of area of a real dilation of the complex plane.** For an additive Haar measure
+on `ℂ`, pulling a function back by `z ↦ t • z` divides its integral by `t²`. This is
+`MeasureTheory.Measure.integral_comp_smul` with `finrank ℝ ℂ = 2`; it holds for every `t`: at
+`t = 0` both sides vanish, with the convention `0⁻¹ = 0`. -/
+theorem integral_comp_real_smul_complex (μ : Measure ℂ) [μ.IsAddHaarMeasure] {F : Type*}
+    [NormedAddCommGroup F] [NormedSpace ℝ F] (g : ℂ → F) (t : ℝ) :
+    ∫ z, g (t • z) ∂μ = (t ^ 2)⁻¹ • ∫ z, g z ∂μ := by
+  rw [integral_comp_smul, Complex.finrank_real_complex,
+    abs_of_nonneg (inv_nonneg.2 (sq_nonneg t))]
 
 end MeasureTheory.Measure
 

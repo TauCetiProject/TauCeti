@@ -24,7 +24,7 @@ namespace ContinuousLinearMap
 
 /-- The absolute value of the real part of the quadratic form of a continuous linear map at `x`
 is at most its operator norm times `‖x‖ ^ 2`. -/
-theorem abs_re_inner_map_self_le_opNorm {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E]
+theorem abs_re_inner_map_self_le_opNorm {𝕜 E : Type*} [RCLike 𝕜] [SeminormedAddCommGroup E]
     [InnerProductSpace 𝕜 E] (T : E →L[𝕜] E) (x : E) :
     |RCLike.re (Inner.inner 𝕜 (T x) x)| ≤ ‖T‖ * ‖x‖ ^ 2 :=
   calc |RCLike.re (Inner.inner 𝕜 (T x) x)| ≤ ‖Inner.inner 𝕜 (T x) x‖ := abs_re_le_norm _

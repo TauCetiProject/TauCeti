@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Manifold.FiberBundle.Principal.Curvature
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.LocalPotential
 public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
 public import TauCeti.Topology.FiberBundle.Principal.Equiv
+public import TauCeti.Geometry.Lie.Exponential.Basic
+import TauCeti.Geometry.Lie.Adjoint.Exponential.Basic
+import TauCeti.Geometry.Lie.Exponential.Smoothness
 import TauCeti.Geometry.Lie.Subgroup.Center
 
 /-!
@@ -37,7 +40,9 @@ bundles `p ↦ p · u(p)` (`TauCeti.PrincipalBundle.gaugeEquiv`), and `u ↦ Φ_
 composites and inverses into inverse equivalences; through this equivalence the gauge group acts on
 every associated bundle. A smooth map from the base to the centre of `G`, composed
 with the projection, is a gauge function (`TauCeti.PrincipalBundle.comp_proj_mem_gaugeGroup`); for
-the circle these are the gauge transformations `u : B → U(1)` of a Hermitian line bundle.
+the circle these are the gauge transformations `u : B → U(1)` of a Hermitian line bundle. The
+exponential `x ↦ exp(ξ(x))` of a tensorial zero-form `ξ`, a section of the adjoint bundle, is a
+gauge function (`TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`).
 
 **Action on connections.** Since `Φ_u` is equivariant, the pullback `Φ_u^* A` of a connection form
 is a connection form (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`). The
@@ -75,6 +80,9 @@ takes its values in the centralizer `C_G(G⁰)` of the identity component
 (`TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant`), on
 which the adjoint action is trivial, so it fixes every connection form
 (`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_of_isLocallyConstant`).
+Conversely, if `Ad(u(x))` is the identity at every point, then `Φ_u^* A = A + u^* θ`, so
+`Φ_u^* A = A` exactly when `u` is locally constant
+(`TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_isLocallyConstant`).
 Over a preconnected base, a locally constant gauge function is determined by its value at one point
 (`TauCeti.PrincipalBundle.eq_of_isLocallyConstant_of_apply_eq`). For a commutative group,
 `Φ_u^* A = A + u^* θ`, and `u^* θ` vanishes exactly when `u` is locally constant
@@ -105,6 +113,8 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
 ## Main results
 
 * `TauCeti.PrincipalBundle.gaugeMap_comp_gaugeMap`: `Φ_u ∘ Φ_v = Φ_{u v}`.
+* `TauCeti.PrincipalBundle.mulInvariantExp_mem_gaugeGroup`: exponentials of tensorial zero-forms
+  are gauge functions.
 * `TauCeti.PrincipalBundle.gaugeMap_gaugeOfEquivariant`, `gaugeMap_injective`: gauge functions
   correspond to the equivariant automorphisms covering the identity.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap`: the gauge group acts on
@@ -125,6 +135,9 @@ this is the stabilizer of the connection of a reducible Seiberg–Witten configu
 * `TauCeti.PrincipalBundle.apply_mem_centralizer_connectedComponent_one_of_isLocallyConstant` and
   `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_of_isLocallyConstant`:
   locally constant gauge functions take values in `C_G(G⁰)` and fix every connection form.
+* `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_isLocallyConstant`:
+  a gauge function acting trivially on the Lie algebra fixes a connection form exactly when it is
+  locally constant.
 * `TauCeti.PrincipalBundle.eq_of_isLocallyConstant_of_apply_eq`: over a preconnected base, a
   locally constant gauge function is determined by its value at one point.
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_eq_self_iff_exists_eq_const`: for
@@ -297,6 +310,30 @@ theorem comp_proj_mem_gaugeGroup {f : B → G} (hf : ContMDiff IB IG ∞ f)
   refine ⟨hf.comp (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG), fun g x ↦ ?_⟩
   simp only [comp_apply, ManifoldTotalSpace.proj_smul]
   rw [mul_assoc, ← (Subgroup.mem_center_iff.mp (hc _) g), inv_mul_cancel_left]
+
+attribute [local instance] LieGroup.minSmoothness_of_isRCLikeNormedField in
+variable [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] [FiniteDimensional ℝ EG]
+  [IG.Boundaryless] [T2Space G] in
+/-- **Exponentials of sections of the adjoint bundle are gauge functions**: for a tensorial
+zero-form `ξ`, an equivariant map `ξ : P → 𝔤`, `ξ(x · g) = Ad(g⁻¹) ξ(x)`, the map
+`x ↦ exp(ξ(x))` is a gauge function, since `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`. Applied to the
+tensorial forms `t • ξ` (`TauCeti.PrincipalBundle.IsAdTensorialForm.smul`), the maps
+`x ↦ exp(t ξ(x))` are gauge functions. -/
+theorem mulInvariantExp_mem_gaugeGroup
+    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0} (hξ : IsAdTensorialForm ξ) :
+    (fun x ↦ mulInvariantExp (I := IG) (G := G) (ξ.val x 0 : GroupLieAlgebra IG G)) ∈
+      gaugeGroup G P IB IG := by
+  refine mem_gaugeGroup_iff.2 ⟨ξ.contMDiff_apply_zero.mulInvariantExp, fun g x ↦ ?_⟩
+  have h := hξ.apply_mfderiv_op_smul g x 0
+  rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x
+      ((0 : Fin 0 → _) i)) = 0 from Subsingleton.elim _ _] at h
+  -- `exp(Ad(g⁻¹) X) = g⁻¹ exp(X) g`, stated in the Lie algebra rather than in the fibres of the
+  -- trivial bundle where the values of `ξ` live.
+  have key : ∀ X Y : GroupLieAlgebra IG G, Y = Lie.adjointContinuousLinearMap (I := IG) g⁻¹ X →
+      mulInvariantExp (I := IG) (G := G) Y = g⁻¹ * mulInvariantExp X * g := by
+    rintro X _ rfl
+    rw [← Lie.tangentAd_apply, ← Lie.conj_mulInvariantExp, inv_inv]
+  exact key _ _ h
 
 end GaugeGroup
 
@@ -784,6 +821,29 @@ theorem mpullback_gaugeMap_eq_self_of_adjointContinuousLinearMap_eq_id (hA : IsC
   -- `EG` only by definition, so `id_apply` is stated there.
   simpa only [ZeroMemClass.coe_zero, Pi.zero_apply, zero_apply, sub_zero] using
     h.trans (ContinuousLinearMap.id_apply (A.val x ![v] : GroupLieAlgebra IG G))
+
+/-- **The gauge functions acting trivially on the Lie algebra that fix a connection**: if
+`Ad(u(x))` is the identity at every point `x`, then `Φ_u^* A = Ad(u⁻¹) A + u^* θ` is
+`A + u^* θ`, so `Φ_u^* A = A` exactly when `u` is locally constant. -/
+theorem mpullback_gaugeMap_eq_self_iff_isLocallyConstant
+    (hA : IsConnectionForm A) {u : ManifoldTotalSpace G P → G}
+    (hu : ContMDiff (IB.prod IG) IG ∞ u)
+    (hAd : ∀ x, Lie.adjointContinuousLinearMap (I := IG) (u x) =
+      ContinuousLinearMap.id ℝ (GroupLieAlgebra IG G)) :
+    SmoothForm.mpullback (gaugeMap u) (contMDiff_gaugeMap hu) A = A ↔ IsLocallyConstant u := by
+  -- `Ad(u(x)⁻¹) = Ad(u(x)⁻¹) ∘ Ad(u(x)) = Ad(1)` is the identity.
+  have hinv (x : ManifoldTotalSpace G P) : Lie.adjointContinuousLinearMap (I := IG) (u x)⁻¹ =
+      ContinuousLinearMap.id ℝ (GroupLieAlgebra IG G) := by
+    rw [← Lie.adjointContinuousLinearMap_one (I := IG) (G := G), ← inv_mul_cancel (u x),
+      Lie.adjointContinuousLinearMap_mul, hAd x, ContinuousLinearMap.comp_id]
+  refine ⟨fun hA' ↦ ?_, fun hlc ↦ hA.mpullback_gaugeMap_eq_self_of_adjointContinuousLinearMap_eq_id
+    hu hlc hinv⟩
+  rw [← mpullback_leftMaurerCartanForm_eq_zero_iff hu]
+  refine SmoothBundleForm.ext_eval₁ fun x v ↦ ?_
+  have h := hA.mpullback_gaugeMap_apply_sub_mpullback_apply hu x v
+  rw [hA', hinv x] at h
+  -- The identity of `GroupLieAlgebra IG G`, applied to a value in the model space `EG`.
+  exact sub_eq_self.1 (h.trans (ContinuousLinearMap.id_apply (A.val x ![v] : GroupLieAlgebra IG G)))
 
 /-- **Constant central gauge transformations fix every connection form**: for `c` in the centre
 of `G`, `Φ_c^* A = Ad(c⁻¹) A + c^* θ = A`, since `Ad(c⁻¹)` is the identity and the constant map has

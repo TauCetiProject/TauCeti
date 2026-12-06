@@ -194,23 +194,6 @@ instance finiteDimensional_cohomology_trivial_of_isCurveOver [X.IsCurveOver k] (
   exact finiteDimensional_cohomology_trivial_of_isModification k
     (IsCurveOver.topologicalKrullDim_eq_one (X := X) k).le ν n
 
-/-- A proper integral scheme over a field `k` of Krull dimension at most one is either a curve
-over `k` or, being a point, finite over `k`. -/
-private lemma isCurveOver_or_isFinite_of_topologicalKrullDim_le_one [IsIntegral X]
-    [IsProper (X ↘ Spec (.of k))] (hX : topologicalKrullDim X ≤ 1) :
-    X.IsCurveOver k ∨ IsFinite (X ↘ Spec (.of k)) := by
-  have h0 : (0 : WithBot ℕ∞) ≤ topologicalKrullDim X :=
-    (WithBot.coe_le_coe.mpr (zero_le : (0 : ℕ∞) ≤ _)).trans
-      (coheight_le_topologicalKrullDim (Classical.arbitrary X))
-  rcases hX.eq_or_lt with hdim1 | hlt
-  · exact .inl (isCurveOver_iff.mpr ⟨inferInstance, inferInstance, hdim1⟩)
-  · have hdim0 : topologicalKrullDim X = 0 :=
-      le_antisymm (ENat.WithBot.lt_add_one_iff (m := 0).mp (by simpa using hlt)) h0
-    have hsub : Subsingleton X := topologicalKrullDim_eq_zero_iff_subsingleton.mp hdim0
-    have : LocallyQuasiFinite (X ↘ Spec (.of k)) :=
-      LocallyQuasiFinite.of_finite_preimage_singleton (X ↘ Spec (.of k)) fun _ ↦ Set.toFinite _
-    exact .inr (.of_locallyQuasiFinite _)
-
 /-- On any proper integral scheme `X` over a field `k` of Krull dimension at most one (covering
 both reduced points of finite residue degree and possibly-singular curves), `Hⁿ(X, 𝒪_X)` is
 finite-dimensional over `k` in every degree `n`. -/
