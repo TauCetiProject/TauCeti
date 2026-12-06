@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Complex.ContinuousLinearMapEquivFinTwo
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Diffeomorph
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Complex
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.Operator
@@ -45,7 +46,8 @@ Sobolev `(0,1)`-forms (`TauCeti.torusZeroOneCompL`), where it is complex linear
 (`TauCeti.torusZeroOneCompL_almostComplexStructure`).
 
 **The operator.** If `D' (σ ∘ f) = (D σ) ∘ f` for normal operators `D` on `ℂ ⧸ Λ` and `D'` on
-`ℂ ⧸ Λ'`, then for `1 ≤ p < ∞` their realizations satisfy `D' ∘ f^* = f^* ∘ D`
+`ℂ ⧸ Λ'`, then for `1 ≤ p < ∞` their realizations intertwine the pullback of Sobolev sections
+along `f` with the precomposition of Sobolev `(0,1)`-forms with `f`
 (`TauCeti.torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL`), by density of `C¹` sections.
 
 ## Main definitions
@@ -62,7 +64,8 @@ Sobolev `(0,1)`-forms (`TauCeti.torusZeroOneCompL`), where it is complex linear
 * `TauCeti.torusZeroOneCompL_almostComplexStructure`: precomposition of `(0,1)`-forms is complex
   linear.
 * `TauCeti.torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL`: the realizations of two normal
-  operators intertwined by `f` intertwine the pullbacks of sections and of `(0,1)`-forms.
+  operators intertwined by `f` intertwine the pullback of sections with the precomposition of
+  `(0,1)`-forms.
 
 ## References
 
@@ -89,42 +92,13 @@ section OneForm
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [FiniteDimensional ℂ F]
 
-variable (F) in
-/-- The model fibre `ℂ →L[ℝ] F` of `F`-valued one-forms on `ℂ ⧸ Λ`, identified with `Fin 2 → F` by
-the values at the basis `1`, `i` of `ℂ` (`Complex.basisOneI`). It is the fibre map through which
-`TauCeti.torusOneFormSobolevEquiv` reads one-forms as sections of a trivial bundle. -/
-def oneFormModelEquiv : (ℂ →L[ℝ] F) ≃L[ℝ] (Fin 2 → F) :=
-  (Complex.basisOneI.equivFunL.arrowCongr (ContinuousLinearEquiv.refl ℝ F)).trans
-    (ContinuousLinearEquiv.piRing (Fin 2))
-
-omit [FiniteDimensional ℂ F] in
-/-- `oneFormModelEquiv F` reads a real linear map `ℂ → F` through its values at `1` and `i`. -/
-@[simp]
-theorem oneFormModelEquiv_apply (η : ℂ →L[ℝ] F) :
-    oneFormModelEquiv F η = ![η 1, η Complex.I] := by
-  ext i
-  fin_cases i <;> simp [oneFormModelEquiv, ContinuousLinearEquiv.piRing]
-
-omit [FiniteDimensional ℂ F] in
-/-- The inverse of `oneFormModelEquiv F` is the real linear map `ℂ → F` with values `t 0` at `1`
-and `t 1` at `i`. -/
-@[simp]
-theorem oneFormModelEquiv_symm_apply (t : Fin 2 → F) (z : ℂ) :
-    (oneFormModelEquiv F).symm t z = z.re • t 0 + z.im • t 1 := by
-  have h := oneFormModelEquiv_apply ((oneFormModelEquiv F).symm t)
-  rw [ContinuousLinearEquiv.apply_symm_apply] at h
-  have hz : z = z.re • (1 : ℂ) + z.im • Complex.I := by simp [Complex.real_smul]
-  conv_lhs => rw [hz]
-  rw [map_add, map_smul, map_smul]
-  exact congrArg₂ (· + ·) (congrArg _ (congrFun h 0).symm) (congrArg _ (congrFun h 1).symm)
-
 variable (Λ F) in
 /-- The fibre at `x` of `F`-valued one-forms on `ℂ ⧸ Λ`, identified with the fibre `Fin 2 → F` of
 a trivial bundle. The tangent space at `x` is `ℂ` and the fibres of the trivial bundles are `F` and
-`Fin 2 → F` by definition, so this is `oneFormModelEquiv F` at every point. -/
+`Fin 2 → F` by definition, so this is `Complex.continuousLinearMapEquivFinTwo F` at every point. -/
 private def torusOneFormEquiv (x : ℂ ⧸ Λ) :
     (TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] Trivial (ℂ ⧸ Λ) F x) ≃L[ℝ] Trivial (ℂ ⧸ Λ) (Fin 2 → F) x :=
-  oneFormModelEquiv F
+  Complex.continuousLinearMapEquivFinTwo F
 
 /-- `torusOneFormEquiv` is a smooth bundle isomorphism: a one-form on `ℂ ⧸ Λ` is smooth exactly when
 it is smooth as a function to `ℂ →L[ℝ] F` (`AddSubgroup.contMDiffAt_oneForm_quotient_iff`). -/
@@ -137,16 +111,16 @@ private theorem contMDiff_torusOneFormEquiv :
   refine (Manifold.contMDiff_hom_iff _).2 fun s hs ↦ Trivial.contMDiff_mk_iff.2 ⟨contMDiff_id, ?_⟩
   intro x
   have hL := (ContinuousLinearMap.contDiff (n := ∞)
-    (oneFormModelEquiv F : (ℂ →L[ℝ] F) →L[ℝ] (Fin 2 → F))).contMDiff
+    (Complex.continuousLinearMapEquivFinTwo F : (ℂ →L[ℝ] F) →L[ℝ] (Fin 2 → F))).contMDiff
   -- The fibres are the model fibres by definition, so `torusOneFormEquiv Λ F x` is
-  -- `oneFormModelEquiv F` read on them.
+  -- `Complex.continuousLinearMapEquivFinTwo F` read on them.
   exact hL.contMDiffAt.comp x (AddSubgroup.contMDiffAt_oneForm_quotient_iff.1 (hs x))
 
 variable (A : FiniteBundleAtlas ℂ (ℂ ⧸ Λ) F (Trivial (ℂ ⧸ Λ) F)) (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ)
 
 /-- **Sobolev one-forms on `ℂ ⧸ Λ` as Sobolev sections of a trivial bundle.** The isomorphism
 `W^{k,p}(ℂ ⧸ Λ, T^*C ⊗ F) ≃ W^{k,p}(ℂ ⧸ Λ, Fin 2 → F)` reading a one-form `θ` through its values
-`oneFormModelEquiv F (θ x)` at the basis `1`, `i` of every tangent space
+`Complex.continuousLinearMapEquivFinTwo F (θ x)` at the basis `1`, `i` of every tangent space
 (`TauCeti.SobolevSection.Represents.torusOneFormSobolevEquiv`), built by
 `TauCeti.SobolevSection.bundleEquivL`. Precomposition with a local diffeomorphism of tori acts on
 one-forms through it (`TauCeti.torusOneFormCompL`); this is the pullback of one-forms only for maps
@@ -160,28 +134,30 @@ def torusOneFormSobolevEquiv : SobolevSection A.tangentHom volume p k ≃L[ℝ]
 
 variable {A p k}
 
-/-- If the one-form `θ` represents `w`, then `x ↦ oneFormModelEquiv F (θ x)` represents the
-reading of `w` as a section of a trivial bundle. -/
+/-- If the one-form `θ` represents `w`, then `x ↦ Complex.continuousLinearMapEquivFinTwo F (θ x)`
+represents the reading of `w` as a section of a trivial bundle. -/
 theorem SobolevSection.Represents.torusOneFormSobolevEquiv
     {w : SobolevSection A.tangentHom volume p k} {θ : ℂ ⧸ Λ → ℂ →L[ℝ] F} (hθ : w.Represents θ) :
-    (torusOneFormSobolevEquiv A p k w).Represents fun x ↦ oneFormModelEquiv F (θ x) := fun i ↦ by
+    (torusOneFormSobolevEquiv A p k w).Represents fun x ↦
+      Complex.continuousLinearMapEquivFinTwo F (θ x) := fun i ↦ by
   have h := chartValueL_bundleMapL_ae_coord
     (h := A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F))
     (hΦ := contMDiff_torusOneFormEquiv) hθ i
-  -- `torusOneFormEquiv Λ F x` is `oneFormModelEquiv F` at every point by definition, so the
-  -- representative `h` provides is the stated one.
+  -- `torusOneFormEquiv Λ F x` is `Complex.continuousLinearMapEquivFinTwo F` at every point by
+  -- definition, so the representative `h` provides is the stated one.
   rwa [← bundleEquivL_apply] at h
 
 /-- If `t` represents a section `v` of the trivial bundle with fibre `Fin 2 → F`, then the
-one-form `x ↦ (oneFormModelEquiv F).symm (t x)` represents the one-form read as `v`. -/
+one-form `x ↦ (Complex.continuousLinearMapEquivFinTwo F).symm (t x)` represents the one-form read
+as `v`. -/
 theorem SobolevSection.Represents.torusOneFormSobolevEquiv_symm
     {v : SobolevSection (A.tangentHom.ofBaseSet
       (A.tangentHom.closure_dom_subset_baseSet_trivial (Fin 2 → F))) volume p k}
     {t : ℂ ⧸ Λ → Fin 2 → F} (ht : v.Represents t) :
     ((TauCeti.torusOneFormSobolevEquiv A p k).symm v).Represents fun x ↦
-      (oneFormModelEquiv F).symm (t x) :=
-  -- The inverse of `torusOneFormEquiv Λ F x` is `(oneFormModelEquiv F).symm` at every point by
-  -- definition, so the representative this provides is the stated one.
+      (Complex.continuousLinearMapEquivFinTwo F).symm (t x) :=
+  -- The inverse of `torusOneFormEquiv Λ F x` is `(Complex.continuousLinearMapEquivFinTwo F).symm`
+  -- at every point by definition, so the representative this provides is the stated one.
   chartValueL_bundleEquivL_symm_ae_coord (Φ := torusOneFormEquiv Λ F)
     (hΦ := contMDiff_torusOneFormEquiv) ht
 
@@ -366,13 +342,19 @@ private def compSection (σ : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ)
     (Trivial.contMDiff_mk_iff.1 σ.contMDiff).2.comp
       (hf.contMDiff.of_le (by exact_mod_cast le_top))⟩⟩
 
+/-- The section `compSection hf σ` is the function `x ↦ σ (f x)`. -/
+private theorem coe_compSection (σ : Cₛ^((1 : ℕ) : WithTop ℕ∞)⟮𝓘(ℝ, ℂ); ℂ, Trivial (ℂ ⧸ Λ) ℂ⟯) :
+    ⇑(compSection hf σ) = fun x ↦ σ (f x) :=
+  rfl
+
 include hν hμ in
 /-- **A local diffeomorphism intertwining two normal operators intertwines their realizations.**
 If `D' (σ ∘ f) = (D σ) ∘ f` for every function `σ` on `ℂ ⧸ Λ`, where `D = ∂bar + ν + μ conj` on
 `ℂ ⧸ Λ` and `D' = ∂bar + ν' + μ' conj` on `ℂ ⧸ Λ'`, then for `1 ≤ p < ∞` the realizations
-`W^{1,p} → Lᵖ` (`TauCeti.torusCauchyRiemannSobolevL`) of `D'` and `D` intertwine the pullbacks
-along `f` of sections (`TauCeti.SobolevSection.compLocalDiffeomorphL`) and of `(0,1)`-forms
-(`TauCeti.torusZeroOneCompL`). -/
+`W^{1,p} → Lᵖ` (`TauCeti.torusCauchyRiemannSobolevL`) of `D'` and `D` intertwine the pullback
+along `f` of sections (`TauCeti.SobolevSection.compLocalDiffeomorphL`) with the precomposition
+with `f` of `(0,1)`-forms (`TauCeti.torusZeroOneCompL`). The latter is the pullback of
+`(0,1)`-forms when the derivative of `f` is the identity of `ℂ`, as for translations and covers. -/
 theorem torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL
     (hD : ∀ (σ : ℂ ⧸ Λ → ℂ) (x : ℂ ⧸ Λ'),
       torusCauchyRiemannOperator Λ' ν' μ' (fun y ↦ σ (f y)) x =
@@ -386,18 +368,17 @@ theorem torusCauchyRiemannSobolevL_comp_compLocalDiffeomorphL
     (ContinuousLinearMap.continuous _) (ContinuousLinearMap.continuous _) ?_) w
   rintro _ ⟨σ, rfl⟩
   -- The pullback of the Sobolev section of `σ` is the Sobolev section of its pullback.
+  have hσ' := SobolevSection.chartValueL_ofContMDiffSection_ae A' volume p 1 (compSection hf σ)
+  rw [coe_compSection] at hσ'
   have hC : SobolevSection.compLocalDiffeomorphL A' A f hf hfs volume p 1
       (SobolevSection.ofContMDiffSection A volume p 1 σ) =
         SobolevSection.ofContMDiffSection A' volume p 1 (compSection hf σ) :=
     (SobolevSection.compLocalDiffeomorphL_apply_eq_iff
-      (SobolevSection.chartValueL_ofContMDiffSection_ae A volume p 1 σ)).2
-      (SobolevSection.chartValueL_ofContMDiffSection_ae A' volume p 1 (compSection hf σ))
+      (SobolevSection.chartValueL_ofContMDiffSection_ae A volume p 1 σ)).2 hσ'
+  -- The operator `D'` applied to the pullback of `σ` is `D σ` precomposed with `f` (`hD`).
   have hDσ' := represents_torusCauchyRiemannSobolevL_ofContMDiffSection A' hν' hμ' p
     (compSection hf σ)
-  have hf' : torusCauchyRiemannOperator Λ' ν' μ' (compSection hf σ) =
-      fun x ↦ torusCauchyRiemannOperator Λ ν μ σ (f x) :=
-    funext (hD σ)
-  rw [hf'] at hDσ'
+  rw [coe_compSection, funext (hD σ)] at hDσ'
   simp only [Function.comp_apply, ContinuousLinearMap.coe_comp]
   rw [hC]
   refine Subtype.ext ?_
