@@ -19,8 +19,10 @@ play, for noncommutative algebras, the role that rings of integers play for numb
 
 In a commutative algebra every order consists of integral elements, so it lies in the integral
 closure of `R`. Whenever that integral closure is itself an order, it is therefore the unique
-maximal order. This applies to the integral closure of an integrally closed noetherian `R` in a
-finite separable field extension of `F`, and in particular to `R` itself inside `F`.
+maximal order. This applies to `R` itself inside `F` when `R` is integrally closed, and to the
+integral closure of a noetherian N-1 domain `R` in an étale `F`-algebra, for instance a finite
+separable field extension of `F`
+(`TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralClosure_of_etale`).
 
 In general an algebra has many maximal orders, and an order need not be maximal even when the
 algebra is commutative. For a finite group `G` whose order is invertible in `F` but not in `R`,
@@ -45,9 +47,6 @@ order of `F[G]`; in characteristic zero it holds for every semisimple algebra.
 
 * `TauCeti.IntegralOrder.isMaximalOrder_iff_eq_integralClosure`: in a commutative algebra in which
   the integral closure of `R` is an order, the integral closure is the unique maximal order.
-* `TauCeti.IntegralOrder.integralClosure_isMaximalOrder`: the integral closure of an integrally
-  closed noetherian domain in a finite separable extension of its fraction field is a maximal
-  order.
 * `TauCeti.IntegralOrder.isMaximalOrder_bot`: an integrally closed domain is a maximal order in its
   fraction field.
 * `TauCeti.IntegralOrder.IsOrder.exists_le_isMaximalOrder`: over an integrally closed noetherian
@@ -124,14 +123,6 @@ end Commutative
 section Field
 
 variable {R F : Type*} [CommRing R] [Field F] [Algebra R F] [IsFractionRing R F]
-
-/-- **Integral closures are maximal orders.** The integral closure of an integrally closed
-noetherian domain `R` in a finite separable extension `L` of its fraction field `F` is a maximal
-`R`-order in `L`, and by `isMaximalOrder_iff_eq_integralClosure` it is the only one. -/
-theorem integralClosure_isMaximalOrder [IsIntegrallyClosed R] [IsNoetherianRing R]
-    (L : Type*) [Field L] [Algebra F L] [Algebra R L] [IsScalarTower R F L] [FiniteDimensional F L]
-    [Algebra.IsSeparable F L] : IsMaximalOrder F (integralClosure R L) :=
-  isMaximalOrder_integralClosure_of_isOrder (integralClosure_isOrder L)
 
 /-- An integrally closed domain `R` is a maximal `R`-order in its fraction field. -/
 theorem isMaximalOrder_bot [IsIntegrallyClosed R] : IsMaximalOrder F (⊥ : Subalgebra R F) := by

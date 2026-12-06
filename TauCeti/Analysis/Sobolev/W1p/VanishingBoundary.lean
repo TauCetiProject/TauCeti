@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.W1p.BoundaryPart
 public import TauCeti.Analysis.Sobolev.W1p.Truncation
+import TauCeti.Analysis.Sobolev.W1p.ContDiff
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 
 /-!
@@ -103,7 +104,7 @@ theorem W1p.posPart_sub_posPart_neg (hp : p ≠ ∞) (u : W1p mu Omega p) :
   refine W1p.ext_value (Lp.ext ?_)
   have hsubv : ⇑(W1p.value (W1p.posPart hp u - W1p.posPart hp (-u))) =ᵐ[mu.restrict Omega]
       ⇑(W1p.value (W1p.posPart hp u)) - ⇑(W1p.value (W1p.posPart hp (-u))) := by
-    simpa only [← W1p.valueL_apply, map_sub] using
+    simpa only [map_sub] using
       Lp.coeFn_sub (W1p.value (W1p.posPart hp u)) (W1p.value (W1p.posPart hp (-u)))
   filter_upwards [hsubv, Lp.coeFn_posPart (W1p.value u), Lp.coeFn_posPart (W1p.value (-u)),
     W1p.value_neg_ae u] with x h1 h2 h3 h4
@@ -126,7 +127,7 @@ theorem W1p.posPart_mem_of_forall_posPartAbove_mem (hp : p ≠ ∞) (hΩ : mu Om
     refine W1p.ext_value (Lp.ext ?_)
     rw [W1p.value_posPart]
     have hsub : W1p.value (u - k • one) = W1p.value u - k • Lp.const p (mu.restrict Omega) 1 := by
-      rw [← W1p.valueL_apply, map_sub, map_smul, W1p.valueL_apply, W1p.valueL_apply,
+      rw [map_sub, map_smul,
         W1p.value_const]
     filter_upwards [Lp.coeFn_posPart (W1p.value (u - k • one)), W1p.value_posPartAbove_ae hp hk u,
       Lp.coeFn_sub (W1p.value u) (k • Lp.const p (mu.restrict Omega) (1 : ℝ)),

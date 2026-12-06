@@ -519,4 +519,22 @@ theorem _root_.Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient [DivisionR
 
 end Totient
 
+/-- The Möbius sum over common divisors is the indicator of coprimality. -/
+theorem sum_moebius_divisors_ite_dvd {K : Type*} [Ring K] {N : ℕ} (hN : N ≠ 0) (d : ℤ) :
+    (∑ r ∈ N.divisors, if (r : ℤ) ∣ d then (μ r : K) else 0) =
+      if IsCoprime (N : ℤ) d then 1 else 0 := by
+  have hfilt : (N.divisors.filter fun r : ℕ ↦ (r : ℤ) ∣ d) = (Nat.gcd N d.natAbs).divisors := by
+    ext r
+    simp only [Finset.mem_filter, Nat.mem_divisors, Nat.dvd_gcd_iff, Int.natCast_dvd]
+    have hgcd : Nat.gcd N d.natAbs ≠ 0 := fun h ↦ hN (Nat.gcd_eq_zero_iff.mp h).1
+    tauto
+  rw [← Finset.sum_filter, hfilt]
+  have hmz := congrArg (fun f : ArithmeticFunction K ↦ f (Nat.gcd N d.natAbs))
+    (coe_moebius_mul_coe_zeta (R := K))
+  simp only [ArithmeticFunction.coe_mul_zeta_apply, ArithmeticFunction.intCoe_apply,
+    ArithmeticFunction.one_apply] at hmz
+  rw [hmz]
+  simp only [show Nat.gcd N d.natAbs = 1 ↔ IsCoprime (N : ℤ) d by
+    rw [Int.isCoprime_iff_gcd_eq_one, Int.gcd, Int.natAbs_natCast]]
+
 end ArithmeticFunction

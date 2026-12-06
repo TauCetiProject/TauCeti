@@ -887,7 +887,7 @@ private theorem exists_eventually_abs_laplacian_sub_le_and_tendsto_integral_sq {
   have hB : ∀ᶠ i in l, ‖W1p.value (reducedMinimizer (P i))‖ ≤ B := by
     filter_upwards [(tendsto_order.1 hconv).2 1 one_pos] with i hi
     have h := W1p.norm_value_le (reducedMinimizer (P i) - reducedMinimizer Q)
-    rw [W1p.value_sub] at h
+    rw [map_sub] at h
     have h' := norm_le_norm_add_norm_sub' (W1p.value (reducedMinimizer (P i)))
       (W1p.value (reducedMinimizer Q))
     linarith
