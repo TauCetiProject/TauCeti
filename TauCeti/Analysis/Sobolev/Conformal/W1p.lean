@@ -303,15 +303,11 @@ theorem memLp_areaMeasure_of_continuousOn (hρ : IsWeight U ρ) {E : Type*}
     [NormedAddCommGroup E] {g : ℝ × ℝ → E} (hg : ContinuousOn g U) {K : Set (ℝ × ℝ)}
     (hK : IsCompact K) (hKU : K ⊆ U) (hgK : ∀ z ∉ K, g z = 0) (q : ℝ≥0∞) :
     MemLp g q (areaMeasure U ρ) := by
-  have hgm : AEStronglyMeasurable g (areaMeasure U ρ) :=
-    (hg.aestronglyMeasurable hρ.isOpen.measurableSet).mono_ac areaMeasure_absolutelyContinuous
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hg.mono hKU)
-  have : IsFiniteMeasure ((areaMeasure U ρ).restrict K) :=
-    isFiniteMeasure_restrict.2 (hρ.areaMeasure_lt_top hK hKU).ne
   have hsupp : Function.support g ⊆ K := fun z hz ↦ by_contra fun h ↦ hz (hgK z h)
-  rw [memLp_iff, ← eLpNorm_restrict_eq_of_support_subset hgm hsupp]
-  exact MemLp.of_bound hgm.restrict M ((ae_restrict_iff' hK.measurableSet).2
-    (Eventually.of_forall hM))
+  rw [← Set.indicator_eq_self.2 hsupp]
+  exact memLp_indicator_of_continuousOn_of_norm_le hK.measurableSet
+    (hρ.areaMeasure_lt_top hK hKU).ne (hg.mono hKU) hM
 
 /-! ### Weights of bounded geometry and Morrey's estimate -/
 

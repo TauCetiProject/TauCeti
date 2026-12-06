@@ -33,7 +33,7 @@ regularity. This is the conformal counterpart of
   (`TauCeti.ConformalSobolev.integral_smul_add_integral_smul_eq_zero_of_mem_W1p`). Hence `ξ` lies
   in the first-order local Sobolev class `W^{1,p}_loc` of `U`, with its weak derivative locally in
   `Lᵖ` (`TauCeti.ConformalSobolev.memW1pLoc_of_mem_W1p`,
-  `TauCeti.ConformalSobolev.memLpLoc_weakDeriv_of_mem_W1p`).
+  `TauCeti.ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p`).
 * **The continuous representative.** For `2 < p < ∞` and a weight of bounded geometry the value
   has the continuous representative `TauCeti.ConformalSobolev.continuousValue p hρ x`, with the
   same weak derivative on `U`
@@ -228,7 +228,8 @@ theorem hasWeakFDerivOn_of_mem_W1p (hρ : IsWeight U ρ) (x : W1p V U ρ p) :
 omit [CompleteSpace V] in
 /-- The weak derivative `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` of an element of `W^{1,p}` of
 a conformal metric is locally `Lᵖ` on `U` for Lebesgue measure. -/
-theorem memLpLoc_weakDeriv_of_mem_W1p (hρ : IsWeight U ρ) (x : W1p V U ρ p) :
+theorem memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p (hρ : IsWeight U ρ)
+    (x : W1p V U ρ p) :
     MemLpLoc p U (fun z ↦
       (ContinuousLinearMap.fst ℝ ℝ ℝ).smulRight
           (√(ρ z) • ((x : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1) +
@@ -255,7 +256,8 @@ theorem memW1pLoc_of_mem_W1p (hρ : IsWeight U ρ) (x : W1p V U ρ p) :
   memW1pLoc_iff.2 ⟨memLpLoc_of_memLp_areaMeasure hρ
       ((ContinuousLinearMap.fst ℝ V (V × V)).comp_memLp'
         (Lp.memLp (x : Lp (V × V × V) p (areaMeasure U ρ)))),
-    _, hasWeakFDerivOn_of_mem_W1p hρ x, memLpLoc_weakDeriv_of_mem_W1p hρ x⟩
+    _, hasWeakFDerivOn_of_mem_W1p hρ x,
+    memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ x⟩
 
 /-! ### The continuous representative -/
 
@@ -283,6 +285,6 @@ theorem memW1pLoc_continuousValue (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (
     MemW1pLoc p ⟨U, hρ.isWeight.isOpen⟩ (continuousValue p hρ x) :=
   memW1pLoc_iff.2 ⟨(continuousValue p hρ x).continuous.memLpLoc, _,
     hasWeakFDerivOn_continuousValue hρ hp hpt x,
-    memLpLoc_weakDeriv_of_mem_W1p hρ.isWeight x⟩
+    memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ.isWeight x⟩
 
 end TauCeti.ConformalSobolev

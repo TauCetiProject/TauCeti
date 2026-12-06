@@ -40,9 +40,10 @@ classical solutions, as regular as the data, as
   so the equation holds almost everywhere on `U`, and the Floer operator of a `C¹` map is
   continuous.
 
-So the pairs of pants and PSS planes produced near a solution by the implicit function theorem
-(`TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero`) and by
-gluing are smooth Floer solutions, not merely weak ones.
+So the zeros of `floerConformalSection`, such as those in the charts of
+`TauCeti.SymplecticForm.exists_openPartialHomeomorph_setOf_floerConformalSection_eq_zero`, are
+`C^ℓ` classical Floer solutions under the hypotheses above, and smooth when the data are smooth,
+not merely weak ones.
 
 ## References
 
@@ -128,7 +129,7 @@ theorem contDiffOn_add_continuousValue_of_floerConformalSection_eq_zero
   have hDu := (hw1.hasWeakFDerivOn_fderiv (μ := volume) (Ω := ⟨U, hUo⟩)).add
     (ConformalSobolev.hasWeakFDerivOn_continuousValue hρ hp hpt x)
   have hDuloc := (hw1.continuousOn_fderiv_of_isOpen hUo le_rfl).memLpLoc.add
-    (ConformalSobolev.memLpLoc_weakDeriv_of_mem_W1p hρ.isWeight x)
+    (ConformalSobolev.memLpLoc_fst_smulRight_add_snd_smulRight_of_mem_W1p hρ.isWeight x)
   -- The bootstrap takes the coefficient `J` in the unfolded form `fun y ↦ J y.1 y.2`.
   have hJ' : ContDiffOn ℝ ℓ (fun y : (ℝ × ℝ) × V ↦ J y.1 y.2) (U ×ˢ Set.univ) := by
     rwa [uncurry_def] at hJ
