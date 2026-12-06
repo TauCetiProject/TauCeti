@@ -374,7 +374,7 @@ private theorem integral_inner_gaugeFixedOperator_slice_fderiv_apply (hX : Conti
     (fun q _ ↦ ((hΗ.differentiable one_ne_zero) q).hasFDerivAt.hasLineDerivAt (v, 0))
 
 /-- **Integration by parts along the normal slices.** For a `C¹` family `Ψ`, a compactly
-supported `C¹` family `Η` and any family of fields `X`, `∫ ⟪L_x Ψ, Η⟫ = ∫ ⟪Ψ, L_x* Η⟫` over
+supported `C¹` family `Η` and a continuous family of fields `X`, `∫ ⟪L_x Ψ, Η⟫ = ∫ ⟪Ψ, L_x* Η⟫` over
 `ℂ × ℂ`, by Fubini and the integration by parts `TauCeti.Vortex.integral_inner_gaugeFixedOperator`
 on each normal slice. -/
 private theorem integral_inner_gaugeFixedOperator_slice (hX : Continuous X)
