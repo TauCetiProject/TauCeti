@@ -17,9 +17,10 @@ For discrete `G`-modules `M` and `N`, `TauCeti.PointwiseHom G M N` is the group 
 `(g • f)(m) = g • f(g⁻¹ • m)`. Without finite generation of `M` this topology need not be
 discrete, so `Hom_pt(M, N)` cannot in general enter continuous cohomology through
 `TauCeti.ofDiscreteModule`. This file makes it an object `TauCeti.PointwiseHom.topRep G M N` of
-`TopRep ℤ G`, functorial in `N` along equivariant additive maps, and packages evaluation
-`Hom_pt(M, N) × M → N` as a coefficient pairing `TauCeti.PointwiseHom.evalTopPairing`, jointly
-continuous because `M` is discrete. Cup products formed with it are those of `Hom_pt`-valued
+`TopRep ℤ G`, functorial in `N` along equivariant additive maps
+(`TauCeti.PointwiseHom.topRepMap_id`, `TauCeti.PointwiseHom.topRepMap_comp`), and packages
+evaluation `Hom_pt(M, N) × M → N` as a coefficient pairing `TauCeti.PointwiseHom.evalTopPairing`,
+jointly continuous because `M` is discrete. Cup products formed with it are those of `Hom_pt`-valued
 cochains with `M`-valued cochains; the class of the splitting torsor of a short exact sequence lives
 in `H¹(G, Hom_pt(C, A))`, and the connecting map of the sequence is the cup product with it.
 
@@ -117,6 +118,21 @@ def topRepMap (f : N →+ N') (hf : ∀ (g : G) (n : N), f (g • n) = g • f n
 theorem topRepMap_hom_apply (f : N →+ N') (hf : ∀ (g : G) (n : N), f (g • n) = g • f n)
     (φ : PointwiseHom G M N) : (topRepMap (M := M) f hf).hom φ = postcompCLM f φ := (rfl)
 
+/-- Postcomposition with the identity is the identity morphism. -/
+theorem topRepMap_id :
+    topRepMap (G := G) (M := M) (AddMonoidHom.id N) (fun _ _ => rfl) = 𝟙 _ :=
+  -- the underlying continuous linear map of `topRepMap f hf` is `postcompCLM f`
+  TopRep.hom_ext (ContIntertwiningMap.ext postcompCLM_id)
+
+/-- Postcomposition with a composite is the composite of the postcompositions. -/
+theorem topRepMap_comp {N'' : Type w} [AddCommGroup N''] [TopologicalSpace N'']
+    [DiscreteTopology N''] [DistribMulAction G N''] (f : N →+ N')
+    (hf : ∀ (g : G) (n : N), f (g • n) = g • f n) (f' : N' →+ N'')
+    (hf' : ∀ (g : G) (n : N'), f' (g • n) = g • f' n) :
+    topRepMap (M := M) (f'.comp f) (fun g n => (congrArg f' (hf g n)).trans (hf' g (f n))) =
+      topRepMap f hf ≫ topRepMap f' hf' :=
+  TopRep.hom_ext (ContIntertwiningMap.ext (postcompCLM_comp f' f))
+
 end TopRep
 
 section Pairing
@@ -156,13 +172,9 @@ theorem ofDiscreteModulePair_evalTopPairing_bil (f : N →+ N')
     (ofDiscreteModulePair (MonoidHom.id G) f.toIntLinearMap hf).hom
         ((evalTopPairing G M N).bil φ m) =
       (evalTopPairing G M N').bil ((topRepMap f hf).hom φ) m := by
-  -- the left side is `f (φ m)`
-  refine (ofDiscreteModulePair_hom_apply _ _ _ _).trans ?_
-  refine (congrArg f (evalTopPairing_bil_apply G M N φ m)).trans ?_
-  -- the right side is `(f ∘ φ) m`
-  refine (postcompCLM_apply f φ m).symm.trans ?_
-  refine (evalTopPairing_bil_apply G M N' _ m).symm.trans ?_
-  exact congrArg (fun ψ => (evalTopPairing G M N').bil ψ m) (topRepMap_hom_apply f hf φ).symm
+  -- both sides are `f (φ m)`; the `simp` lemma `ofDiscreteModulePair_hom_apply` is passed
+  -- explicitly because `φ m` reaches it typed in `N`, not in the carrier of `ofDiscreteModule`
+  simpa using ofDiscreteModulePair_hom_apply (MonoidHom.id G) f.toIntLinearMap hf (φ m)
 
 /-- The form of `TauCeti.PointwiseHom.ofDiscreteModulePair_evalTopPairing_bil` for the flipped
 pairing `M × Hom_pt(M, N) → N`, which is the one that cup products with `Hom_pt`-valued cochains

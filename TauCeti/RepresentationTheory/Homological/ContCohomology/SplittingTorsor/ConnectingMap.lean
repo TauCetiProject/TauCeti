@@ -262,13 +262,7 @@ private theorem cochainsMap_incl_splittingCochain (s : S.AddSection) :
     (d_orbitCochain_apply (PointwiseHom.topRep G C B) _ _ g₀ g₁).symm
   rw [PointwiseHom.topRep_ρ_apply, PointwiseHom.topRep_ρ_apply]
   -- in degree `1` the cochain map of `topRepMap S.incl _` applies it pointwise
-  refine (congrArg (fun F : C(G, C(G, (PointwiseHom.topRep G C B).V)) => F g₀ g₁)
-    (coe_cochainsMap_f_apply _ _ 1 (S.splittingCochain s))).trans ?_
-  refine (congrArg (fun F : C(G, (PointwiseHom.topRep G C B).V) => F g₁)
-    (resolutionMap_succ_apply _ _ 1 _ g₀)).trans ?_
-  refine (resolutionMap_succ_apply _ _ 0 _ g₁).trans ?_
-  refine (congrArg (fun φ : _ ⟶ PointwiseHom.topRep G C B => φ.hom _)
-    (resolutionMap_zero _ _)).trans ?_
+  refine (cochainsMap_f_one_apply _ _ (S.splittingCochain s) g₀ g₁).trans ?_
   refine (PointwiseHom.topRepMap_hom_apply S.incl S.incl_equivariant _).trans ?_
   refine PointwiseHom.ext fun c' => ?_
   have key : S.incl ((g₁ • s -ᵥ g₀ • s : PointwiseHom G C A) c') =

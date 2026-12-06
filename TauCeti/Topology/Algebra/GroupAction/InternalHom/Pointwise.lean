@@ -22,7 +22,8 @@ comparison with `TauCeti.InternalHom` is then a homeomorphism as well as an equi
 additive equivalence. For general discrete `M`, comparison with Mathlib's compact-open
 `ContinuousAddMonoidHom` identifies the pointwise topology with the compact-open topology.
 Postcomposition with an additive map out of a discrete target is a continuous `ℤ`-linear map
-(`TauCeti.PointwiseHom.postcompCLM`).
+(`TauCeti.PointwiseHom.postcompCLM`), functorial in the map (`TauCeti.PointwiseHom.postcompCLM_id`,
+`TauCeti.PointwiseHom.postcompCLM_comp`).
 This supplies the coefficient topology for cocycles measuring the failure of an additive
 section to be equivariant.
 
@@ -325,6 +326,19 @@ def postcompCLM (f : N →+ N') : PointwiseHom G M N →L[ℤ] PointwiseHom G M 
 theorem postcompCLM_apply (f : N →+ N') (φ : PointwiseHom G M N) (m : M) :
     postcompCLM f φ m = f (φ m) := by
   simp [postcompCLM, evalPairing_apply]
+
+/-- Postcomposition with the identity is the identity. -/
+theorem postcompCLM_id :
+    postcompCLM (G := G) (M := M) (AddMonoidHom.id N) = ContinuousLinearMap.id ℤ _ := by
+  ext φ m
+  simp
+
+/-- Postcomposition with a composite is the composite of the postcompositions. -/
+theorem postcompCLM_comp {N'' : Type*} [AddCommGroup N''] [TopologicalSpace N'']
+    [DiscreteTopology N'] (g : N' →+ N'') (f : N →+ N') :
+    postcompCLM (G := G) (M := M) (g.comp f) = (postcompCLM g).comp (postcompCLM f) := by
+  ext φ m
+  simp
 
 end Postcomp
 

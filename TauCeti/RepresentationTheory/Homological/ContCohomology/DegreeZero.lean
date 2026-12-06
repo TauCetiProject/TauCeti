@@ -342,12 +342,8 @@ theorem cochainsMap_orbitCochain {X Y : TopRep R G} (f : X ⟶ Y) {v : X.V}
   refine Subtype.ext (ContinuousMap.ext fun g => ?_)
   -- in degree `0` the cochain map of `f` is postcomposition with `f`, so this is
   -- `f (g • v) = g • f v`
-  refine (congrArg (fun F : C(G, Y.V) => F g)
-    (coe_cochainsMap_f_apply (ContinuousMonoidHom.id G) f 0 (orbitCochain X v hv))).trans ?_
-  refine (resolutionMap_succ_apply (ContinuousMonoidHom.id G) f 0 _ g).trans ?_
-  refine (congrArg (fun φ : _ ⟶ Y => φ.hom _)
-    (resolutionMap_zero (ContinuousMonoidHom.id G) f)).trans ?_
-  exact f.hom.isIntertwining g v
+  exact (cochainsMap_f_zero_apply (ContinuousMonoidHom.id G) f _ g).trans
+    (f.hom.isIntertwining g v)
 
 /-- The homogeneous `0`-cochain of an invariant vector is its constant `0`-cocycle. -/
 theorem orbitCochain_eq_iCycles_degreeZeroCocycle (X : TopRep R G) (v : X.V)
