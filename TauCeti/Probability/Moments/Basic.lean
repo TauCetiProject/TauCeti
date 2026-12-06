@@ -76,6 +76,9 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `ProbabilityTheory.abs_mul_add_min_log_le_cgf`, `ProbabilityTheory.exists_forall_cgf_le`: mass
   on both sides of the origin makes the cumulant generating function of a law on `ℝ` coercive, so
   it has a minimiser when all exponential moments are finite.
+* `ProbabilityTheory.cgf_restrict_mono_set`, `ProbabilityTheory.cgf_restrict_zero_le`: the
+  cumulant generating function of a restricted measure increases with the set, and at the
+  origin it is at most the logarithm of the total mass.
 * `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum`: Lebesgue-integral exponential
   remainder series bound for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
@@ -335,7 +338,7 @@ theorem mgf_sub_const {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} 
 theorem continuous_cgf {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X : Ω → ℝ}
     (h : ∀ t, Integrable (fun ω ↦ Real.exp (t * X ω)) μ) : Continuous (cgf X μ) := by
   have hI : interior (integrableExpSet X μ) = Set.univ := by
-    rw [show integrableExpSet X μ = Set.univ from Set.eq_univ_of_forall h, interior_univ]
+    simp only [integrableExpSet, h, Set.ofPred_true, interior_univ]
   exact continuousOn_univ.1 (hI ▸ analyticOnNhd_cgf.continuousOn)
 
 /-- Mass on `[a, b]` and on `[-b, -a]` bounds the cumulant generating function of a measure on
@@ -355,6 +358,7 @@ theorem abs_mul_add_min_log_le_cgf {ν : Measure ℝ} {a b t : ℝ}
               (fun y hy ↦ Real.exp_le_exp.mpr (hc y hy)) hint.integrableOn
         _ ≤ ∫ y, Real.exp (t * y) ∂ν :=
             setIntegral_le_integral hint (Filter.Eventually.of_forall fun _ ↦ (Real.exp_pos _).le)
+        -- `mgf id ν t` is by definition the integral of `y ↦ exp (t * id y)`.
         _ = mgf id ν t := rfl
     calc c + Real.log (ν.real S) = Real.log (Real.exp c * ν.real S) := by
           rw [Real.log_mul (Real.exp_pos _).ne' hS0.ne', Real.log_exp]
@@ -365,7 +369,7 @@ theorem abs_mul_add_min_log_le_cgf {ν : Measure ℝ} {a b t : ℝ}
     linarith [min_le_left (Real.log (ν.real (Set.Icc a b)))
       (Real.log (ν.real (Set.Icc (-b) (-a))))]
   · have h := key measurableSet_Icc hneg (c := -t * a)
-      fun y hy ↦ show -t * a ≤ t * y by nlinarith [hy.2]
+      fun y hy ↦ by nlinarith [hy.2]
     rw [abs_of_nonpos ht]
     linarith [min_le_right (Real.log (ν.real (Set.Icc a b)))
       (Real.log (ν.real (Set.Icc (-b) (-a))))]
@@ -384,6 +388,27 @@ theorem exists_forall_cgf_le {ν : Measure ℝ}
     Filter.tendsto_atTop_mono (fun t ↦ by
       simpa [Real.norm_eq_abs, c] using abs_mul_add_min_log_le_cgf (hint t) hpos hneg) hnorm
   exact (continuous_cgf hint).exists_forall_le htend
+
+/-- The cumulant generating function of a restricted measure increases with the set: if `s` is
+almost contained in `s'`, `μ` charges `s`, and `exp (t * X)` is integrable on `s'`, then
+`cgf X (μ.restrict s) t ≤ cgf X (μ.restrict s') t`. -/
+theorem cgf_restrict_mono_set {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    {X : Ω → ℝ} {s s' : Set Ω} {t : ℝ} (hs : s ≤ᵐ[μ] s') (h0 : μ s ≠ 0)
+    (hint : IntegrableOn (fun ω ↦ Real.exp (t * X ω)) s' μ) :
+    cgf X (μ.restrict s) t ≤ cgf X (μ.restrict s') t := by
+  unfold cgf mgf
+  exact Real.log_le_log (mgf_pos' (by rwa [Ne, Measure.restrict_eq_zero]) (hint.mono_set_ae hs))
+    (setIntegral_mono_set hint (Filter.Eventually.of_forall fun _ ↦ (Real.exp_pos _).le) hs)
+
+/-- At the origin, the cumulant generating function of the restriction of a finite measure to a
+charged set is at most the logarithm of the total mass. -/
+theorem cgf_restrict_zero_le {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
+    [IsFiniteMeasure μ] {X : Ω → ℝ} {s : Set Ω} (h0 : μ s ≠ 0) :
+    cgf X (μ.restrict s) 0 ≤ Real.log (μ.real Set.univ) := by
+  rw [cgf_zero', measureReal_restrict_apply_univ]
+  refine Real.log_le_log ?_ (measureReal_mono (Set.subset_univ _))
+  rw [measureReal_def]
+  exact ENNReal.toReal_pos h0 (measure_ne_top _ _)
 
 end ProbabilityTheory
 

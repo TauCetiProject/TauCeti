@@ -13,6 +13,7 @@ import Mathlib.Probability.Moments.Variance
 import Mathlib.Topology.Instances.EReal.Lemmas
 import TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic
 import TauCeti.Data.EReal.Operations
+import TauCeti.MeasureTheory.Measure.Interval
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.Probability.Moments.Basic
 
@@ -53,9 +54,12 @@ lets `M` tend to infinity. When one half-line is null, the atom at zero gives th
   bound of the large deviation principle for sample means, for open sets.
 
 The general facts used on the way are in the files of their notions:
-`MeasureTheory.Measure.logMGF_map_sub_const` and its companions in
-`TauCeti.Probability.LargeDeviations.LegendreRate`, `ProbabilityTheory.exists_forall_cgf_le` in
-`TauCeti.Probability.Moments.Basic`, and `TauCeti.ENNReal.coe_le_liminf_inv_succ_mul_log` in
+`MeasureTheory.Measure.logMGF_map_sub_const`, `MeasureTheory.Measure.tendsto_cgf_restrict_Icc`
+and their companions in `TauCeti.Probability.LargeDeviations.LegendreRate`,
+`ProbabilityTheory.exists_forall_cgf_le` and `ProbabilityTheory.cgf_restrict_mono_set` in
+`TauCeti.Probability.Moments.Basic`,
+`MeasureTheory.Measure.exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero` in
+`TauCeti.MeasureTheory.Measure.Interval`, and `TauCeti.ENNReal.coe_le_liminf_inv_succ_mul_log` in
 `TauCeti.Analysis.SpecialFunctions.Log.ENNRealLog.Basic`.
 
 ## References
@@ -133,16 +137,11 @@ private lemma half_le_piLaw_meanFin_lt (ν : Measure ℝ) [IsProbabilityMeasure 
     fun i ↦ hmem.comp_measurePreserving (measurePreserving_eval _ i)
   have hmemS : MemLp S 2 (piLaw ν n) := memLp_finsetSum' _ fun i _ ↦ hcoord i
   have hint : (piLaw ν n)[S] = 0 := by
-    rw [show S = fun y ↦ ∑ i, id (y i) from funext fun y ↦ by simp [S, Finset.sum_apply],
-      integral_finsetSum _ fun i _ ↦ (hcoord i).integrable one_le_two]
+    simp only [funext hSapp]
+    rw [integral_finsetSum (f := fun i (y : Fin (n + 1) → ℝ) ↦ y i) _
+      fun i _ ↦ (hcoord i).integrable one_le_two]
     refine Finset.sum_eq_zero fun i _ ↦ ?_
-    have hmap := (measurePreserving_eval (fun _ : Fin (n + 1) ↦ ν) i).map_eq
-    calc ∫ a, id (a i) ∂piLaw ν n = ∫ y, id y ∂((piLaw ν n).map (Function.eval i)) :=
-          (integral_map (μ := piLaw ν n) (φ := Function.eval i) (f := id)
-            (measurable_pi_apply i).aemeasurable aestronglyMeasurable_id).symm
-      _ = 0 := by
-          rw [piLaw, hmap]
-          exact hmean
+    simpa only [piLaw, integral_eval] using hmean
   have hvar : Var[S; piLaw ν n] = (n + 1 : ℝ) * V := by
     rw [piLaw, variance_sum_pi (fun _ ↦ hmem)]
     simp [V]
@@ -167,7 +166,7 @@ private lemma half_le_piLaw_meanFin_lt (ν : Measure ℝ) [IsProbabilityMeasure 
     ENNReal.toReal_le_of_le_ofReal (by norm_num) hcompl
   rw [probReal_compl_eq_one_sub (measurableSet_meanFin_lt n δ)] at hreal
   rw [ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)]
-  change 1 / 2 ≤ (piLaw ν n).real B
+  rw [← measureReal_def]
   linarith
 
 /-- On the ball, the product density of the tilted truncated law is at most
@@ -212,6 +211,8 @@ private lemma piLaw_tilted_le (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ :
   have hg : Measurable g := by fun_prop
   have hν'eq : ν.tilted (fun y ↦ η * y) = ρ.withDensity ((Icc (-M) M).indicator g) := by
     rw [withDensity_indicator measurableSet_Icc]
+    -- `Measure.tilted` is by definition `withDensity` of the normalized exponential density,
+    -- whose normalizer `∫ y, exp (η * y) ∂ν` is `mgf id ν η` by definition.
     rfl
   have : IsProbabilityMeasure (ρ.withDensity ((Icc (-M) M).indicator g)) :=
     hν'eq ▸ isProbabilityMeasure_tilted hint
@@ -242,18 +243,12 @@ private lemma tilt_lower_bound (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M η δ 
   set L := cgf id ν η
   set ν' := ν.tilted (fun y ↦ η * y)
   have hν'prob : IsProbabilityMeasure ν' := isProbabilityMeasure_tilted (hint η)
+  have hset : η ∈ interior (integrableExpSet id ν) := by
+    simp only [integrableExpSet, id_eq, hint, ofPred_true, interior_univ, mem_univ]
   have hmean : ∫ y, y ∂ν' = 0 := by
-    have hset : η ∈ interior (integrableExpSet id ν) := by
-      rw [show integrableExpSet id ν = univ from eq_univ_of_forall hint, interior_univ]
-      exact mem_univ η
-    have h := integral_tilted_mul_self hset
-    rw [hη] at h
-    exact h
-  have hsupp : ∀ᵐ y ∂ν', y ∈ Icc (-M) M :=
-    (tilted_absolutelyContinuous ν _).ae_le (ae_restrict_mem measurableSet_Icc)
-  have hmem : MemLp id 2 ν' :=
-    MemLp.of_bound aestronglyMeasurable_id M
-      (hsupp.mono fun y hy ↦ by simpa [Real.norm_eq_abs] using abs_le.mpr hy)
+    simpa only [hη, id_eq] using integral_tilted_mul_self hset
+  have hmem : MemLp id 2 ν' := by
+    simpa only [id_eq, ENNReal.coe_ofNat] using memLp_tilted_mul hset 2
   have hfin : ∀ᶠ n : ℕ in atTop,
       ENNReal.ofReal (1 / 2 * Real.exp ((n + 1 : ℝ) * (L - |η| * δ))) ≤
         piLaw ρ n {y | |meanFin n y| < δ} := by
@@ -295,145 +290,48 @@ private lemma cgf_le_liminf_ballRate (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M 
 
 /-! ### Both half-lines carry mass -/
 
-/-- Mass on the open positive half-line is seen by an interval `[1 / (k + 1), k + 1]`. -/
-private lemma exists_measure_Icc_ne_zero (ρ : Measure ℝ) (h : ρ (Ioi 0) ≠ 0) :
-    ∃ k : ℕ, ρ (Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1)) ≠ 0 := by
-  by_contra! hcon
-  apply h
-  have hsub : Ioi (0 : ℝ) ⊆ ⋃ k : ℕ, Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1) := by
-    intro y hy
-    obtain ⟨k, hk⟩ := exists_nat_gt (max y (1 / y))
-    refine mem_iUnion.mpr ⟨k, ?_, ?_⟩
-    · have h1 : 1 / y < k + 1 := (le_max_right _ _).trans_lt (hk.trans (lt_add_one _))
-      have h2 : 1 < (k + 1) * y := (div_lt_iff₀ (mem_Ioi.mp hy)).mp h1
-      rw [div_le_iff₀ (by positivity)]
-      linarith
-    · linarith [le_max_left y (1 / y)]
-  exact measure_mono_null hsub (measure_iUnion_null hcon)
-
-/-- Mass on both open half-lines is seen by `[a, b]` and `[-b, -a]` for some `0 < a ≤ b`, also
-after truncation to `[-M, M]` for every `M ≥ b`. -/
-private lemma exists_Icc_pos (ρ : Measure ℝ) [IsFiniteMeasure ρ] (hpos : ρ (Ioi 0) ≠ 0)
-    (hneg : ρ (Iio 0) ≠ 0) :
-    ∃ a b : ℝ, 0 < a ∧ ∀ M, b ≤ M → 0 < (ρ.restrict (Icc (-M) M)).real (Icc a b) ∧
-      0 < (ρ.restrict (Icc (-M) M)).real (Icc (-b) (-a)) := by
-  obtain ⟨k₁, hk₁⟩ := exists_measure_Icc_ne_zero ρ hpos
-  have hneg' : ρ.map Neg.neg (Ioi 0) ≠ 0 := by
-    rw [Measure.map_apply measurable_neg measurableSet_Ioi]
-    convert hneg using 2
-    ext y
-    simp
-  obtain ⟨k₂, hk₂⟩ := exists_measure_Icc_ne_zero _ hneg'
-  rw [Measure.map_apply measurable_neg measurableSet_Icc] at hk₂
-  set k := max k₁ k₂
-  have hsub (j : ℕ) (hj : j ≤ k) :
-      Icc (1 / ((j : ℝ) + 1)) ((j : ℝ) + 1) ⊆ Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1) := by
-    have hjk : (j : ℝ) ≤ k := by exact_mod_cast hj
-    exact Icc_subset_Icc (one_div_le_one_div_of_le (by positivity) (by linarith))
-      (by linarith)
-  have hP : 0 < ρ.real (Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1)) := by
-    rw [measureReal_def]
-    exact ENNReal.toReal_pos (fun h0 ↦ hk₁ (measure_mono_null (hsub k₁ (le_max_left _ _)) h0))
-      (measure_ne_top _ _)
-  have hN : 0 < ρ.real (Icc (-((k : ℝ) + 1)) (-(1 / ((k : ℝ) + 1)))) := by
-    rw [measureReal_def]
-    refine ENNReal.toReal_pos (fun h0 ↦ hk₂ (measure_mono_null ?_ h0)) (measure_ne_top _ _)
-    intro y hy
-    have hy' : -y ∈ Icc (1 / ((k : ℝ) + 1)) ((k : ℝ) + 1) := hsub k₂ (le_max_right _ _) hy
-    exact ⟨by linarith [hy'.2], by linarith [hy'.1]⟩
-  have ha : (0 : ℝ) < 1 / ((k : ℝ) + 1) := by positivity
-  have : (0 : ℝ) < (k : ℝ) + 1 := by positivity
-  refine ⟨1 / ((k : ℝ) + 1), (k : ℝ) + 1, ha, fun M hM ↦ ?_⟩
-  rw [measureReal_restrict_apply measurableSet_Icc, inter_eq_left.mpr
-    (Icc_subset_Icc (by linarith) hM), measureReal_restrict_apply measurableSet_Icc,
-    inter_eq_left.mpr (Icc_subset_Icc (neg_le_neg hM) (by linarith))]
-  exact ⟨hP, hN⟩
-
-/-- Truncated cumulant generating functions increase with the truncation level. -/
-private lemma cgf_restrict_mono (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M M' : ℝ}
-    (hM : ρ (Icc (-M) M) ≠ 0) (h : M ≤ M') (t : ℝ) :
-    cgf id (ρ.restrict (Icc (-M) M)) t ≤ cgf id (ρ.restrict (Icc (-M') M')) t := by
-  have hν : ρ.restrict (Icc (-M) M) ≠ 0 := by rwa [Ne, Measure.restrict_eq_zero]
-  refine Real.log_le_log (mgf_pos' hν
-    (by fun_prop : Continuous fun y : ℝ ↦ Real.exp (t * y)).integrableOn_Icc) ?_
-  exact setIntegral_mono_set
-    (by fun_prop : Continuous fun y : ℝ ↦ Real.exp (t * y)).integrableOn_Icc
-    (Eventually.of_forall fun _ ↦ (Real.exp_pos _).le)
-    (ae_of_all ρ (Icc_subset_Icc (neg_le_neg h) h))
-
-/-- At the origin, a truncated cumulant generating function is at most the logarithm of the
-total mass. -/
-private lemma cgf_restrict_zero_le (ρ : Measure ℝ) [IsFiniteMeasure ρ] {M : ℝ}
-    (hM : ρ (Icc (-M) M) ≠ 0) :
-    cgf id (ρ.restrict (Icc (-M) M)) 0 ≤ Real.log (ρ.real univ) := by
-  rw [cgf_zero', measureReal_restrict_apply_univ]
-  exact Real.log_le_log (ENNReal.toReal_pos hM (measure_ne_top _ _))
-    (measureReal_mono (subset_univ _))
-
-/-- Truncated cumulant generating functions converge to the logarithmic moment generating
-function. -/
-private lemma tendsto_cgf_restrict (ρ : Measure ℝ) [IsFiniteMeasure ρ] {B : ℝ}
-    (hM : ∀ m : ℕ, ρ (Icc (-((m : ℝ) + B)) ((m : ℝ) + B)) ≠ 0) (t : ℝ) :
-    Tendsto (fun m : ℕ ↦ ((cgf id (ρ.restrict (Icc (-((m : ℝ) + B)) ((m : ℝ) + B))) t : ℝ) :
-      EReal)) atTop (𝓝 (ρ.logMGF t)) := by
-  set f : ℝ → ℝ≥0∞ := fun y ↦ ENNReal.ofReal (Real.exp (t * y))
-  have hmono : Monotone fun m : ℕ ↦ Icc (-((m : ℝ) + B)) ((m : ℝ) + B) := by
-    intro m m' h
-    have h' : (m : ℝ) ≤ m' := by exact_mod_cast h
-    exact Icc_subset_Icc (by linarith) (by linarith)
-  have hunion : (⋃ m : ℕ, Icc (-((m : ℝ) + B)) ((m : ℝ) + B)) = univ := by
-    refine eq_univ_of_forall fun y ↦ mem_iUnion.mpr ?_
-    obtain ⟨m, hm⟩ := exists_nat_ge (|y| - B)
-    exact ⟨m, by linarith [neg_abs_le y], by linarith [le_abs_self y]⟩
-  have h := tendsto_measure_iUnion_atTop (μ := ρ.withDensity f) hmono
-  rw [hunion, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at h
-  rw [logMGF_eq_log_lintegral_exp_mul]
-  refine ((ENNReal.continuous_log.tendsto _).comp h).congr fun m ↦ ?_
-  have : NeZero (ρ.restrict (Icc (-((m : ℝ) + B)) ((m : ℝ) + B))) :=
-    ⟨by rw [Ne, Measure.restrict_eq_zero]; exact hM m⟩
-  rw [← logMGF_eq_cgf_id (by fun_prop : Continuous fun y : ℝ ↦ Real.exp (t * y)).integrableOn_Icc,
-    logMGF_eq_log_lintegral_exp_mul]
-  simp only [Function.comp_apply]
-  rw [withDensity_apply _ measurableSet_Icc]
-
-/-- **Compactness.** Let `ρ` charge `[a, b]` and `[-b, -a]` after every truncation to `[-M, M]`
-with `M ≥ b`, and let `ℓ` bound each truncated cumulant generating function at each of its
-critical points. Then `ℓ` bounds the infimum of the logarithmic moment generating function. -/
+/-- **Compactness.** Let `ρ` charge `[a, b]` and `[-b, -a]`, with `a > 0`, and let `ℓ` bound
+each truncated cumulant generating function, for the charged truncations to `[-M, M]` with
+`M ≥ b`, at each of its critical points. Then `ℓ` bounds the infimum of the logarithmic moment
+generating function. -/
 private lemma iInf_logMGF_le_of_cgf_restrict_le (ρ : Measure ℝ) [IsFiniteMeasure ρ] {a b : ℝ}
-    (ha : 0 < a) (hab : ∀ M, b ≤ M → 0 < (ρ.restrict (Icc (-M) M)).real (Icc a b) ∧
-      0 < (ρ.restrict (Icc (-M) M)).real (Icc (-b) (-a))) {ℓ : EReal}
-    (hℓ : ∀ M, b ≤ M → ∀ η, deriv (cgf id (ρ.restrict (Icc (-M) M))) η = 0 →
+    (ha : 0 < a) (hP : ρ (Icc a b) ≠ 0) (hN : ρ (Icc (-b) (-a)) ≠ 0) {ℓ : EReal}
+    (hℓ : ∀ M, b ≤ M → ρ (Icc (-M) M) ≠ 0 → ∀ η, deriv (cgf id (ρ.restrict (Icc (-M) M))) η = 0 →
       ((cgf id (ρ.restrict (Icc (-M) M)) η : ℝ) : EReal) ≤ ℓ) :
     ⨅ t, ρ.logMGF t ≤ ℓ := by
   set N : ℕ → ℝ := fun m ↦ (m : ℝ) + b
   set L : ℕ → ℝ → ℝ := fun m ↦ cgf id (ρ.restrict (Icc (-N m) (N m)))
   have hbN (m : ℕ) : b ≤ N m := by simp only [N]; linarith [(Nat.cast_nonneg m : (0 : ℝ) ≤ m)]
-  have hPm (m : ℕ) := (hab (N m) (hbN m)).1
-  have hNm (m : ℕ) := (hab (N m) (hbN m)).2
-  have hM (m : ℕ) : ρ (Icc (-N m) (N m)) ≠ 0 := fun h0 ↦ by
-    have := hPm m
-    rw [Measure.restrict_eq_zero.2 h0] at this
-    simp at this
+  have hsubP (m : ℕ) : Icc a b ⊆ Icc (-N m) (N m) := fun y hy ↦
+    ⟨by linarith [hy.1, hy.2, hbN m], hy.2.trans (hbN m)⟩
+  have hsubN (m : ℕ) : Icc (-b) (-a) ⊆ Icc (-N m) (N m) := fun y hy ↦
+    ⟨(neg_le_neg (hbN m)).trans hy.1, by linarith [hy.1, hy.2, hbN m]⟩
+  have hpos {s : Set ℝ} (hs : ρ s ≠ 0) {m : ℕ} (hsub : s ⊆ Icc (-N m) (N m)) :
+      0 < (ρ.restrict (Icc (-N m) (N m))).real s := by
+    rw [measureReal_def, Measure.restrict_eq_self _ hsub]
+    exact ENNReal.toReal_pos hs (measure_ne_top _ _)
+  have hM (m : ℕ) : ρ (Icc (-N m) (N m)) ≠ 0 := fun h0 ↦ hP (measure_mono_null (hsubP m) h0)
   have hint (m : ℕ) (t : ℝ) :
       Integrable (fun y ↦ Real.exp (t * y)) (ρ.restrict (Icc (-N m) (N m))) :=
     (by fun_prop : Continuous fun y : ℝ ↦ Real.exp (t * y)).integrableOn_Icc
-  choose η hη using fun m ↦ exists_forall_cgf_le (hint m) ha (hPm m) (hNm m)
+  choose η hη using fun m ↦ exists_forall_cgf_le (hint m) ha (hpos hP (hsubP m)) (hpos hN (hsubN m))
   have hηℓ (m : ℕ) : ((L m (η m) : ℝ) : EReal) ≤ ℓ :=
-    hℓ (N m) (hbN m) _ (IsLocalMin.deriv_eq_zero (Eventually.of_forall (hη m)))
-  have hmono {m m' : ℕ} (h : m ≤ m') (t : ℝ) : L m t ≤ L m' t :=
-    cgf_restrict_mono ρ (hM m) (by
-      have h' : (m : ℝ) ≤ m' := by exact_mod_cast h
-      simp only [N]
-      linarith) t
+    hℓ (N m) (hbN m) (hM m) _ (IsLocalMin.deriv_eq_zero (Eventually.of_forall (hη m)))
+  have hmono {m m' : ℕ} (h : m ≤ m') (t : ℝ) : L m t ≤ L m' t := by
+    have h' : (m : ℝ) ≤ m' := by exact_mod_cast h
+    have hNm : N m ≤ N m' := by simp only [N]; linarith
+    exact cgf_restrict_mono_set (ae_of_all ρ (Icc_subset_Icc (neg_le_neg hNm) hNm)) (hM m)
+      (hint m' t)
   set c := min (Real.log ((ρ.restrict (Icc (-N 0) (N 0))).real (Icc a b)))
     (Real.log ((ρ.restrict (Icc (-N 0) (N 0))).real (Icc (-b) (-a))))
   have hbound (m : ℕ) : η m ∈ Icc (-((Real.log (ρ.real univ) - c) / a))
       ((Real.log (ρ.real univ) - c) / a) := by
-    have h1 := abs_mul_add_min_log_le_cgf (hint 0 (η m)) (hPm 0) (hNm 0)
-    have h4 : L m 0 ≤ Real.log (ρ.real univ) := cgf_restrict_zero_le ρ (hM m)
+    -- `c` and `L 0` are the local names of the terms in the conclusion of the lemma.
+    have h1 : |η m| * a + c ≤ L 0 (η m) :=
+      abs_mul_add_min_log_le_cgf (hint 0 (η m)) (hpos hP (hsubP 0)) (hpos hN (hsubN 0))
+    have h4 : L m 0 ≤ Real.log (ρ.real univ) := cgf_restrict_zero_le (hM m)
     have habs : |η m| ≤ (Real.log (ρ.real univ) - c) / a := by
       rw [le_div_iff₀ ha]
-      change |η m| * a + c ≤ L 0 (η m) at h1
       linarith [hmono (Nat.zero_le m) (η m), hη m 0]
     exact abs_le.mp habs
   obtain ⟨η₀, -, φ, hφ, hlim⟩ := isCompact_Icc.tendsto_subseq hbound
@@ -443,7 +341,10 @@ private lemma iInf_logMGF_le_of_cgf_restrict_le (ρ : Measure ℝ) [IsFiniteMeas
     refine le_of_tendsto hT (eventually_atTop.2 ⟨m, fun k hk ↦ ?_⟩)
     exact (EReal.coe_le_coe_iff.mpr (hmono (hk.trans (hφ.id_le k)) (η (φ k)))).trans
       (hηℓ (φ k))
-  exact (iInf_le _ η₀).trans (le_of_tendsto' (tendsto_cgf_restrict ρ hM η₀) hη₀)
+  have : NeZero ρ := ⟨fun h0 ↦ hP (by simp [h0])⟩
+  have hNtop : Tendsto N atTop atTop :=
+    tendsto_atTop_add_const_right _ b tendsto_natCast_atTop_atTop
+  exact (iInf_le _ η₀).trans (le_of_tendsto' ((tendsto_cgf_restrict_Icc ρ η₀).comp hNtop) hη₀)
 
 /-- **The Cramér lower bound at the origin.** If one half-line is null, the atom at zero gives the
 bound. Otherwise the minima of the truncated cumulant generating functions bound the ball rate,
@@ -475,12 +376,9 @@ private lemma iInf_logMGF_le_liminf_ballRate (ρ : Measure ℝ) [IsFiniteMeasure
     exact le_liminf_of_le (h := Eventually.of_forall fun n ↦
       (iInf_logMGF_le_log_measure_singleton_zero ρ h).trans (hball n))
   obtain ⟨hneg, hpos⟩ := not_or.mp h
-  obtain ⟨a, b, ha, hab⟩ := exists_Icc_pos ρ hpos hneg
-  refine iInf_logMGF_le_of_cgf_restrict_le ρ ha hab fun M hM η hη ↦
-    cgf_le_liminf_ballRate ρ hδ (fun h0 ↦ ?_) hη
-  have := (hab M hM).1
-  rw [Measure.restrict_eq_zero.2 h0] at this
-  simp at this
+  obtain ⟨a, b, ha, hP, hN⟩ := exists_measure_Icc_ne_zero_and_measure_Icc_neg_ne_zero ρ hpos hneg
+  exact iInf_logMGF_le_of_cgf_restrict_le ρ ha hP hN fun M _ hM η hη ↦
+    cgf_le_liminf_ballRate ρ hδ hM hη
 
 /-! ### Centring -/
 

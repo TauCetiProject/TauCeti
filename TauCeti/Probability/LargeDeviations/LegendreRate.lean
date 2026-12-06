@@ -70,6 +70,8 @@ vanishes at the mean, by Jensen's inequality.
 * `MeasureTheory.Measure.iInf_logMGF_le_log_measure_singleton_zero`: for a finite law on
   `[0, ∞)` or on `(-∞, 0]`, the infimum of `ν.logMGF` is at most the logarithm of the atom at
   `0`.
+* `MeasureTheory.Measure.tendsto_cgf_restrict_Icc`: the cumulant generating functions of the
+  truncations of a law on `ℝ` to `[-M, M]` converge to its logarithmic moment generating function.
 * `MeasureTheory.Measure.logMGF_sampleMeanLaw_smul`: the logarithmic moment generating
   function of a sample mean at a scaled argument.
 
@@ -450,7 +452,7 @@ theorem iInf_logMGF_le_log_measure_singleton_zero (ρ : Measure ℝ) [IsFiniteMe
     · filter_upwards [hnn] with y hy
       rcases hy.eq_or_lt with rfl | hpos
       · simp [F]
-      · simp only [F, indicator_of_notMem (show y ∉ ({0} : Set ℝ) from hpos.ne')]
+      · simp only [F, indicator_of_notMem (notMem_singleton_iff.mpr hpos.ne')]
         have hlin : Tendsto (fun k : ℕ ↦ -(k : ℝ) * y) atTop atBot := by
           have hk : Tendsto (fun k : ℕ ↦ (k : ℝ) * y) atTop atTop :=
             tendsto_natCast_atTop_atTop.atTop_mul_const hpos
@@ -461,6 +463,30 @@ theorem iInf_logMGF_le_log_measure_singleton_zero (ρ : Measure ℝ) [IsFiniteMe
     simp only [logMGF_eq_log_lintegral_exp_mul]
     exact (ENNReal.continuous_log.tendsto _).comp hlim
   exact ge_of_tendsto' hlog fun k ↦ iInf_le _ _
+
+open Filter Topology in
+/-- The cumulant generating functions of the truncations to `[-M, M]` of a nonzero locally
+finite measure on `ℝ` converge, as `M → ∞`, to its logarithmic moment generating function. -/
+theorem tendsto_cgf_restrict_Icc (ρ : Measure ℝ) [IsLocallyFiniteMeasure ρ] [NeZero ρ]
+    (t : ℝ) :
+    Tendsto (fun M : ℝ ↦ ((ProbabilityTheory.cgf id (ρ.restrict (Icc (-M) M)) t : ℝ) : EReal))
+      atTop (𝓝 (ρ.logMGF t)) := by
+  set f : ℝ → ℝ≥0∞ := fun y ↦ ENNReal.ofReal (Real.exp (t * y))
+  have hmono : Monotone fun M : ℝ ↦ Icc (-M) M := fun _ _ h ↦ Icc_subset_Icc (neg_le_neg h) h
+  have hunion : (⋃ M : ℝ, Icc (-M) M) = univ :=
+    eq_univ_of_forall fun y ↦ mem_iUnion.mpr ⟨|y|, neg_abs_le y, le_abs_self y⟩
+  have hρ := tendsto_measure_iUnion_atTop (μ := ρ) hmono
+  rw [hunion] at hρ
+  have h := tendsto_measure_iUnion_atTop (μ := ρ.withDensity f) hmono
+  rw [hunion, withDensity_apply _ MeasurableSet.univ, Measure.restrict_univ] at h
+  rw [logMGF_eq_log_lintegral_exp_mul]
+  refine ((ENNReal.continuous_log.tendsto _).comp h).congr' ?_
+  filter_upwards [hρ.eventually_ne (measure_univ_ne_zero.mpr (NeZero.ne ρ))] with M hM
+  have : NeZero (ρ.restrict (Icc (-M) M)) := ⟨by rwa [Ne, Measure.restrict_eq_zero]⟩
+  rw [← logMGF_eq_cgf_id (by fun_prop : Continuous fun y : ℝ ↦ Real.exp (t * y)).integrableOn_Icc,
+    logMGF_eq_log_lintegral_exp_mul]
+  simp only [Function.comp_apply]
+  rw [withDensity_apply _ measurableSet_Icc]
 
 end Real
 
