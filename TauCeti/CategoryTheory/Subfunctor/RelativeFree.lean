@@ -58,6 +58,12 @@ namespace CategoryTheory
 
 variable {C : Type u} [Category.{v} C]
 
+/-- Inclusion of subfunctors `U' ≤ U` gives `U' ≤ U.preimage (𝟙 V)`. -/
+lemma Subfunctor.le_preimage_id_of_le {V : C ⥤ Type w} {U' U : Subfunctor V} (h : U' ≤ U) :
+    U' ≤ U.preimage (𝟙 V) := by
+  rw [Subfunctor.preimage_id]
+  exact h
+
 /-- For a morphism `u : V' ⟶ V` carrying `U' : Subfunctor V'` into `U : Subfunctor V`, the
 induced morphism `ℤ[V'] / ℤ[U'] ⟶ ℤ[V] / ℤ[U]` on relative free abelian functors. -/
 noncomputable def Subfunctor.relativeFreeMap {V' V : C ⥤ Type w}
@@ -163,8 +169,8 @@ private lemma whiskerRight_lift_ι {V' V : C ⥤ Type w} (u : V' ⟶ V) (U : Sub
 lemma Subfunctor.relativeFreeMap_comp_relativeFreeMap_eq_zero {V' V : C ⥤ Type w}
     (u : V' ⟶ V) (U : Subfunctor V)
     (h₁ : U.preimage u ≤ U.preimage u := le_rfl)
-    (h₂ : U ≤ (Subfunctor.range u ⊔ U).preimage (𝟙 V) := by
-      rw [Subfunctor.preimage_id]; exact le_sup_right) :
+    (h₂ : U ≤ (Subfunctor.range u ⊔ U).preimage (𝟙 V) :=
+      Subfunctor.le_preimage_id_of_le le_sup_right) :
     Subfunctor.relativeFreeMap u h₁ ≫
       Subfunctor.relativeFreeMap (U' := U) (U := Subfunctor.range u ⊔ U) (𝟙 V) h₂ = 0 := by
   apply coequalizer.hom_ext
@@ -180,7 +186,7 @@ theorem Subfunctor.shortExact_mk_relativeFreeMap {V' V : C ⥤ Type w}
     (ShortComplex.mk
       (Subfunctor.relativeFreeMap u (le_rfl : U.preimage u ≤ U.preimage u))
       (Subfunctor.relativeFreeMap (U' := U) (U := Subfunctor.range u ⊔ U) (𝟙 V)
-        (by rw [Subfunctor.preimage_id]; exact le_sup_right))
+        (Subfunctor.le_preimage_id_of_le le_sup_right))
       (Subfunctor.relativeFreeMap_comp_relativeFreeMap_eq_zero u U)).ShortExact := by
   let W : Subfunctor V := Subfunctor.range u
   let a := Functor.whiskerRight (Subfunctor.homOfLe (le_sup_right : U ≤ W ⊔ U)) AddCommGrpCat.free
@@ -194,7 +200,7 @@ theorem Subfunctor.shortExact_mk_relativeFreeMap {V' V : C ⥤ Type w}
   let e : ShortComplex.mk
       (Subfunctor.relativeFreeMap u (le_rfl : U.preimage u ≤ U.preimage u))
       (Subfunctor.relativeFreeMap (U' := U) (U := W ⊔ U) (𝟙 V)
-        (by rw [Subfunctor.preimage_id]; exact le_sup_right))
+        (Subfunctor.le_preimage_id_of_le le_sup_right))
       (Subfunctor.relativeFreeMap_comp_relativeFreeMap_eq_zero u U) ≅
       TauCeti.cokernelCompSequence a b :=
     ShortComplex.isoMk (Subfunctor.relativeFreeExcisionIso u U) e₂ (Iso.refl _)
