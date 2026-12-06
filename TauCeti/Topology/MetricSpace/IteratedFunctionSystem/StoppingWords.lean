@@ -8,6 +8,7 @@ module
 public import TauCeti.Topology.MetricSpace.IteratedFunctionSystem.Similarity.Dimension
 
 import Mathlib.Data.Set.Finite.List
+import TauCeti.Data.List.OfFn
 import TauCeti.Analysis.SpecialFunctions.Pow.MoranEquation
 
 /-!
@@ -119,15 +120,6 @@ theorem finite_stoppingWords [Finite ι] (ρ : ℝ≥0) : (F.stoppingWords ρ).F
   exact hN.not_gt (hw.2.trans_le ((F.wordRatio_le_maxRatio_pow _).trans
     (pow_le_pow_of_le_one zero_le F.maxRatio_le_one hdrop)))
 
-/-- A word `w` equals `[ω 0, …, ω (w.length - 1)]` exactly when it is a prefix of
-`[ω 0, …, ω (n - 1)]`, for any `n ≥ w.length`. -/
-private theorem ofFn_eq_iff_prefix_ofFn (ω : ℕ → ι) {n : ℕ} (hn : w.length ≤ n) :
-    List.ofFn (fun k : Fin w.length ↦ ω k) = w ↔ w <+: List.ofFn fun k : Fin n ↦ ω k := by
-  refine ⟨fun hw ↦ List.prefix_iff_eq_take.2 ?_, fun h ↦ ?_⟩
-  · conv_lhs => rw [← hw]
-    exact List.ext_getElem (by simp [hn]) fun i _ _ ↦ by simp
-  · exact List.ext_getElem (by simp) fun i _ hi ↦ by simp [h.getElem hi]
-
 /-- For `0 < ρ < 1` and finitely many maps, every sequence of indices `ω` has exactly one stopping
 word at scale `ρ` as a prefix. -/
 theorem existsUnique_ofFn_mem_stoppingWords [Finite ι] (hρ₀ : 0 < ρ) (hρ₁ : ρ < 1)
@@ -137,12 +129,12 @@ theorem existsUnique_ofFn_mem_stoppingWords [Finite ι] (hρ₀ : 0 < ρ) (hρ�
   have hv : F.wordRatio (List.ofFn fun k : Fin N ↦ ω k) ≤ ρ :=
     ((F.wordRatio_le_maxRatio_pow _).trans_eq (by simp)).trans hN.le
   obtain ⟨w, hw, hwv⟩ := exists_mem_stoppingWords_prefix hρ₁ hv
-  have hwω := (ofFn_eq_iff_prefix_ofFn ω hwv.length_le).2 (by simpa using hwv)
+  have hwω := (List.ofFn_eq_iff_prefix_ofFn ω hwv.length_le).2 (by simpa using hwv)
   refine ⟨w, ⟨hw, hwω⟩, ?_⟩
   -- Two stopping words that are both prefixes of `ω` are comparable, hence equal.
   rintro w' ⟨hw', hw'ω⟩
-  have h₁ := (ofFn_eq_iff_prefix_ofFn ω (le_max_left w.length w'.length)).1 hwω
-  have h₂ := (ofFn_eq_iff_prefix_ofFn ω (le_max_right w.length w'.length)).1 hw'ω
+  have h₁ := (List.ofFn_eq_iff_prefix_ofFn ω (le_max_left w.length w'.length)).1 hwω
+  have h₂ := (List.ofFn_eq_iff_prefix_ofFn ω (le_max_right w.length w'.length)).1 hw'ω
   rcases le_total w.length w'.length with h | h
   · exact (eq_of_prefix_of_mem_stoppingWords hw hw' (List.prefix_of_prefix_length_le h₁ h₂ h)).symm
   · exact eq_of_prefix_of_mem_stoppingWords hw' hw (List.prefix_of_prefix_length_le h₂ h₁ h)
