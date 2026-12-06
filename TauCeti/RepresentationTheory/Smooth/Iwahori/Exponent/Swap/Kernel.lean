@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.DominantTorus.Step
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TorusCharacter
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.MonomialTranslate
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
@@ -20,8 +21,6 @@ import TauCeti.RepresentationTheory.Smooth.Iwahori.Exponent.Action
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
 import TauCeti.RepresentationTheory.Smooth.Iwahori.SwapAverage
 import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
-import TauCeti.RingTheory.Valuation.Basic
-import TauCeti.RingTheory.Valuation.Discrete.Basic
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -44,7 +43,7 @@ agrees on `T⁺` with `ξ' : (m → Kˣ) →* R`, this file establishes:
   `ℓ (ρ s (U_t z)) = ξ' (t ∘ swap a b) • ℓ (ρ s z)`.
 * `Representation.IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_step`:
   when `Γ₀ = ℤᵐ⁰` and `Valued.v (ϖ : K) = exp (-1)`, the quadratic relation at the step cocharacter
-  `w i = if i < b then ϖ else 1`.
+  `TauCeti.stepTorus ϖ b`.
 * `Representation.IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero` and
   `Representation.IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero`: on
   `V^{I₁} ∩ ker ℓ`, `ℓ ∘ ρ s` is an eigenfunctional of `U_w` and hence of `U_t` for every
@@ -181,7 +180,7 @@ variable {R K V W m : Type*} [CommRing R] [Field K]
   {ℓ : V →ₗ[R] W}
 
 /-- The Iwahori–Hecke quadratic relation for an exponent `ℓ` at the step cocharacter
-`w i := if i < b then ϖ else 1` attached to `a ⋖ b`, on `z ∈ V^{I₁}`. -/
+`TauCeti.stepTorus ϖ b` attached to `a ⋖ b`, on `z ∈ V^{I₁}`. -/
 theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_step
     {ξ' : (m → Kˣ) →* R}
     (hξ : ∀ (t : m → Kˣ)
@@ -196,34 +195,39 @@ theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_st
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) (c : W)
     (hc : ∀ u : Kˣ, Valued.v (u : K) = 1 →
       ℓ (ρ (TauCeti.diagGL (Pi.mulSingle a (-u⁻¹) * Pi.mulSingle b u))
-        (ρ (TauCeti.diagGL fun i ↦ if i < b then ϖ else 1) z)) = c) :
-    let w : m → Kˣ := fun i ↦ if i < b then ϖ else 1
+        (ρ (TauCeti.diagGL (TauCeti.stepTorus ϖ b)) z)) = c) :
     Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) •
-        ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ.uOperator _ hI (TauCeti.diagGL w) z)) =
-      ξ' (w ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) +
+        ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b))
+          (ρ.uOperator _ hI (TauCeti.diagGL (TauCeti.stepTorus ϖ b)) z)) =
+      ξ' (TauCeti.stepTorus ϖ b ∘ Equiv.swap a b) •
+          ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) +
         (Nat.card (IsLocalRing.ResidueField (Valued.v (R := K)).valuationSubring) - 1) • c := by
-  intro w
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
   have hϖ_lt : Valued.v (ϖ : K) < 1 := TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le
   have hfix (r : 𝒪) :
-      ρ (TauCeti.transvectionUnit hab.ne' (r : K)) (ρ (TauCeti.diagGL w) z) =
-        ρ (TauCeti.diagGL w) z :=
+      ρ (TauCeti.transvectionUnit hab.ne' (r : K)) (ρ (TauCeti.diagGL (TauCeti.stepTorus ϖ b)) z) =
+        ρ (TauCeti.diagGL (TauCeti.stepTorus ϖ b)) z :=
     apply_transvectionUnit_diagGL_of_mem_invariants hab.ne' hz <|
       TauCeti.transvectionUnit_mem_map_iwahoriOne hab.ne' (.inl (heq.lt_one_iff_lt_one.mp (by
-        simp only [w, map_mul, lt_irrefl, hab.lt, ↓reduceIte, inv_one, Units.val_one, one_mul]
+        simp only [TauCeti.stepTorus_of_lt _ hab.lt, TauCeti.stepTorus_of_not_lt _ (lt_irrefl b),
+          map_mul, inv_one, Units.val_one, one_mul]
         exact (mul_le_of_le_one_left' r.prop).trans_lt hϖ_lt)))
   have hquad := card_residueField_nsmul_apply_permutationGL_swap_smoothAverage ρ hI hab ℓ c
     (fun g hg v ↦ hℓ.map_apply_of_mem hg v) hfix hc
-  have hmon : ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ (TauCeti.diagGL w) z)) =
-      ξ' (w ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
+  have hmon : ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b))
+        (ρ (TauCeti.diagGL (TauCeti.stepTorus ϖ b)) z)) =
+      ξ' (TauCeti.stepTorus ϖ b ∘ Equiv.swap a b) •
+        ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
     refine hℓ.map_apply_permutationGL_swap_diagGL hξ hab
-      ((Valued.v (R := K)).monotone_ite_lt_one_units hϖ_lt.le b) (fun x hx ↦ ?_) hz
-    simp only [lt_irrefl, ↓reduceIte, hab.lt, Units.val_one, map_one, mul_one, hϖ]
+      ((TauCeti.mem_dominantTorus_iff m (Valued.v (R := K))).mp
+        ((Valued.v (R := K)).stepTorus_mem_dominantTorus hϖ_lt.le b)) (fun x hx ↦ ?_) hz
+    simp only [TauCeti.stepTorus_of_lt _ hab.lt, TauCeti.stepTorus_of_not_lt _ (lt_irrefl b),
+      Units.val_one, map_one, mul_one, hϖ]
     exact TauCeti.lt_one_iff_le_exp_neg_one.mp hx
   rw [uOperator_apply, hquad, hmon]
 
-/-- Single step-cocharacter eigenvalue on `V^{I₁} ∩ ker ℓ`: for `w i := if i < b then ϖ else 1`,
+/-- Single step-cocharacter eigenvalue on `V^{I₁} ∩ ker ℓ`: for `w = TauCeti.stepTorus ϖ b`,
 `ℓ (ρ s (U_w z)) = ξ_swap w • ℓ (ρ s z)`. -/
 theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
     {ξ' ξ_swap : (m → Kˣ) →* R} {δ : Kˣ →* R}
@@ -240,20 +244,21 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
     {z : V} (hz_inv : z ∈ invariants (ρ.comp ((TauCeti.iwahoriOne m
       (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) (hz : ℓ z = 0) :
-    let w : m → Kˣ := fun i ↦ if i < b then ϖ else 1
-    ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ.uOperator _ hI (TauCeti.diagGL w) z)) =
-      ξ_swap w • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
-  intro w
+    ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b))
+        (ρ.uOperator _ hI (TauCeti.diagGL (TauCeti.stepTorus ϖ b)) z)) =
+      ξ_swap (TauCeti.stepTorus ϖ b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) :=
-    (Valued.v (R := K)).monotone_ite_lt_one_units (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b
-  have hl_Uw : ℓ (ρ (TauCeti.diagGL w) z) = 0 := by
-    have hw_mem : TauCeti.diagGL w ∈ 𝒪.valuation.dominantDiagSubmonoid m :=
+  have hw_dom : Monotone fun i ↦ Valued.v ((TauCeti.stepTorus ϖ b i : Kˣ) : K) :=
+    (TauCeti.mem_dominantTorus_iff m (Valued.v (R := K))).mp
+      ((Valued.v (R := K)).stepTorus_mem_dominantTorus
+        (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b)
+  have hl_Uw : ℓ (ρ (TauCeti.diagGL (TauCeti.stepTorus ϖ b)) z) = 0 := by
+    have hw_mem : TauCeti.diagGL (TauCeti.stepTorus ϖ b) ∈ 𝒪.valuation.dominantDiagSubmonoid m :=
       (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
-        ((Valuation.monotone_iff_valuationSubring (Valued.v (R := K)) (fun i ↦ (w i : K))).mp
-          hw_dom)
-    have h := hℓ.apply ⟨TauCeti.diagGL w, hw_mem⟩ z
+        ((Valuation.monotone_iff_valuationSubring (Valued.v (R := K))
+          (fun i ↦ ((TauCeti.stepTorus ϖ b i : Kˣ) : K))).mp hw_dom)
+    have h := hℓ.apply ⟨TauCeti.diagGL (TauCeti.stepTorus ϖ b), hw_mem⟩ z
     rwa [smoothAverage_apply_of_mem_invariants _ hI hz_inv, hz, smul_zero] at h
   have hquad := hℓ.card_residueField_nsmul_apply_permutationGL_swap_uOperator_step
     hξ hϖ hab hz_inv 0 fun u hu ↦ by
@@ -268,9 +273,11 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
     rw [← Nat.cast_smul_eq_nsmul R, smul_smul, mul_comm, hδ_unif, one_smul]
   have hmul := congrArg (δ ϖ • ·) (by simpa only [smul_zero, add_zero] using hquad)
   rw [hcancel] at hmul
-  have hsw : ξ_swap w = ξ' (w ∘ Equiv.swap a b) * δ ϖ := by
-    simpa only [w, hab.lt, lt_irrefl, ↓reduceIte, div_one] using hswap w
-  rw [hsw, mul_comm, mul_smul]
+  have hdiv : TauCeti.stepTorus ϖ b a / TauCeti.stepTorus ϖ b b = ϖ := by
+    have h := TauCeti.stepTorus_div_of_covBy ϖ b hab
+    simp only [↓reduceIte] at h
+    rw [← inv_div, h, inv_inv]
+  rw [hswap (TauCeti.stepTorus ϖ b), hdiv, mul_comm, mul_smul]
   exact hmul
 
 /-- On `V^{I₁} ∩ ker ℓ`, `ℓ ∘ ρ (permutationGL (Equiv.swap a b))` is an eigenfunctional of `U_t`
@@ -294,31 +301,37 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
       (GeneralLinearGroup.map (algebraMap _ K))).subtype)) (hz : ℓ z = 0) :
     ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ.uOperator _ hI (TauCeti.diagGL t) z)) =
       ξ_swap t • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
-  let w : m → Kˣ := fun i ↦ if i < b then ϖ else 1
-  have hhw : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (w i : K) :=
-    (Valuation.monotone_iff_valuationSubring (Valued.v (R := K)) (fun i ↦ (w i : K))).mp
-      ((Valued.v (R := K)).monotone_ite_lt_one_units
-        (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b)
-  induction hgap : (Valued.v ((t b / t a : Kˣ) : K)).log.toNat generalizing t z with
+  have hw_dom : TauCeti.stepTorus ϖ b ∈ TauCeti.dominantTorus m (Valued.v (R := K)) :=
+    (Valued.v (R := K)).stepTorus_mem_dominantTorus
+      (TauCeti.lt_one_iff_le_exp_neg_one.mpr hϖ.le).le b
+  have hhw : Monotone fun i ↦
+      (Valued.v (R := K)).valuationSubring.valuation ((TauCeti.stepTorus ϖ b i : Kˣ) : K) :=
+    (Valuation.monotone_iff_valuationSubring (Valued.v (R := K))
+      (fun i ↦ ((TauCeti.stepTorus ϖ b i : Kˣ) : K))).mp
+        ((TauCeti.mem_dominantTorus_iff m (Valued.v (R := K))).mp hw_dom)
+  obtain ⟨t', k, ht', rfl, hval_eq⟩ :=
+    (Valued.v (R := K)).exists_eq_mul_stepTorus_pow_of_covBy hab hϖ
+      ((TauCeti.mem_dominantTorus_iff m (Valued.v (R := K))).mpr ht)
+  clear ht
+  induction k generalizing z with
   | zero =>
-    have hval_eq := (Valued.v (R := K)).eq_of_le_of_log_div_toNat_eq_zero (ht hab.le) hgap
-    simpa only [hswap t, hδ_one (t a / t b) (by simp [hval_eq]), mul_one] using
-      hℓ.map_apply_permutationGL_swap_uOperator_of_valuation_eq hξ hab ht hval_eq hz_inv
-  | succ n ih =>
-    have htw_dom := (Valued.v (R := K)).monotone_div_step_of_log_div_toNat_eq_succ hϖ hab ht hgap
-    have hgap' : (Valued.v (((t / w) b / (t / w) a : Kˣ) : K)).log.toNat = n := by
-      have hr : ((t / w) b / (t / w) a : Kˣ) = (t b / t a) * ϖ := by
-        simp [w, hab.lt, div_eq_mul_inv, mul_left_comm, mul_comm]
-      rw [hr, Units.val_mul, map_mul, hϖ, log_mul (by simp) (by simp), log_exp]; omega
-    have hl_Uw : ℓ (ρ.uOperator _ hI (TauCeti.diagGL w) z) = 0 := by
-      rw [hℓ.map_uOperator_apply ⟨TauCeti.diagGL w,
+    rw [pow_zero, mul_one]
+    simpa only [hswap t', hδ_one (t' a / t' b) (by simp [hval_eq]), mul_one] using
+      hℓ.map_apply_permutationGL_swap_uOperator_of_valuation_eq hξ hab
+        ((TauCeti.mem_dominantTorus_iff m (Valued.v (R := K))).mp ht') hval_eq hz_inv
+  | succ k ih =>
+    have htk_dom : t' * TauCeti.stepTorus ϖ b ^ k ∈ TauCeti.dominantTorus m (Valued.v (R := K)) :=
+      Submonoid.mul_mem _ ht' (Submonoid.pow_mem _ hw_dom k)
+    have hl_Uw : ℓ (ρ.uOperator _ hI (TauCeti.diagGL (TauCeti.stepTorus ϖ b)) z) = 0 := by
+      rw [hℓ.map_uOperator_apply ⟨TauCeti.diagGL (TauCeti.stepTorus ϖ b),
         (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr hhw⟩ hz_inv, hz, smul_zero]
-    rw [← div_mul_cancel t w, ← uOperator_diagGL_uOperator_diagGL_apply ρ hI
+    rw [pow_succ, ← mul_assoc, ← uOperator_diagGL_uOperator_diagGL_apply ρ hI
       ((Valuation.monotone_iff_valuationSubring (Valued.v (R := K))
-        (fun i ↦ ((t / w) i : K))).mp htw_dom) hhw hz_inv,
-      ih htw_dom (uOperator_apply_mem_invariants ρ _ hI _ _) hl_Uw hgap',
+        (fun i ↦ ((t' * TauCeti.stepTorus ϖ b ^ k) i : K))).mp
+          ((TauCeti.mem_dominantTorus_iff m (Valued.v (R := K))).mp htk_dom)) hhw hz_inv,
+      ih (uOperator_apply_mem_invariants ρ _ hI _ _) hl_Uw,
       hℓ.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero hξ hϖ hab hswap hδ_unif
-        hz_inv hz, smul_smul, ← map_mul, div_mul_cancel]
+        hz_inv hz, smul_smul, ← map_mul]
 
 /-- Composing `ℓ ∘ ρ (permutationGL (Equiv.swap a b)) ∘ e_{I₁}` with the operator
 `ρ (diagGL w₀) ∘ e_{I₁} - ξ' w₀ • id` (for any dominant `w₀ : m → Kˣ`), which `e_{I₁}` sends into
