@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.MetricSpace.Contracting
 
 import Mathlib.Algebra.BigOperators.Fin
+import Mathlib.Data.Fintype.Order
 
 /-!
 # Iterated function systems and their attractors
@@ -130,9 +131,8 @@ theorem maxRatio_lt_one [Finite ι] : F.maxRatio < 1 := by
     exact F.ratio_lt_one i
 
 /-- For finitely many maps, the least ratio is positive. -/
-theorem iInf_ratio_pos [Finite ι] [Nonempty ι] : 0 < ⨅ i, F.ratio i := by
-  obtain ⟨i, hi⟩ := exists_eq_ciInf_of_finite (f := F.ratio)
-  exact hi ▸ F.ratio_pos i
+theorem iInf_ratio_pos [Finite ι] [Nonempty ι] : 0 < ⨅ i, F.ratio i :=
+  Finite.lt_ciInf_iff.2 F.ratio_pos
 
 /-! ### Words -/
 

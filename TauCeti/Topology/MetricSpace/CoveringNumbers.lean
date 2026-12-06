@@ -122,15 +122,15 @@ theorem coveringNumber_union_le {X : Type*} [PseudoEMetricSpace X] (ε : ℝ≥0
       rw [encard_minimalCover hA, encard_minimalCover hB]
 
 /-- If `A` is covered by the sets `t i`, `i ∈ I`, each of extended diameter at most `ε`, then the
-covering number of `A` at radius `ε` is at most the cardinality of `I`: a point of `A` in each set
-`t i` that meets `A` gives an `ε`-cover of `A` by points of `A`. -/
+covering number of `A` at radius `ε` is at most the cardinality of `I`. -/
 theorem coveringNumber_le_encard_of_subset_biUnion {X ι : Type*} [PseudoEMetricSpace X]
     {ε : ℝ≥0} {A : Set X} {I : Set ι} {t : ι → Set X} (hA : A ⊆ ⋃ i ∈ I, t i)
     (ht : ∀ i ∈ I, ediam (t i) ≤ ε) : coveringNumber ε A ≤ I.encard := by
   classical
   obtain rfl | ⟨x₀, -⟩ := A.eq_empty_or_nonempty
   · simp
-  -- A chosen point of `A ∩ t i`, when this set is nonempty.
+  -- A point of `A` in each set `t i` that meets `A` gives an `ε`-cover of `A` by points of `A`;
+  -- `c i` is a chosen point of `A ∩ t i`, when this set is nonempty.
   let c : ι → X := fun i ↦ if h : (A ∩ t i).Nonempty then h.some else x₀
   have hc : ∀ i, (A ∩ t i).Nonempty → c i ∈ A ∩ t i := fun i h ↦ by
     simpa [c, h] using h.some_mem

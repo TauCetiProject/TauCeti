@@ -60,15 +60,15 @@ theorem mem_stoppingWords :
     w ∈ F.stoppingWords ρ ↔ F.wordRatio w ≤ ρ ∧ ρ < F.wordRatio w.dropLast :=
   Iff.rfl
 
-/-- Outside the interval `(0, 1)` there are no stopping words: no word has ratio at most `0`, and
-no word has ratio greater than `1`. -/
+/-- Outside the interval `(0, 1)` there are no stopping words. -/
 theorem stoppingWords_eq_empty_of_notMem_Ioo (hρ : ρ ∉ Ioo 0 1) : F.stoppingWords ρ = ∅ :=
+  -- No word has ratio at most `0`, and no word has ratio greater than `1`.
   eq_empty_of_forall_notMem fun w hw ↦ hρ
     ⟨(F.wordRatio_pos w).trans_le hw.1, hw.2.trans_le (F.wordRatio_le_one _)⟩
 
-/-- The empty word is not a stopping word, its ratio `1` being equal to that of its longest proper
-prefix, itself. -/
+/-- The empty word is not a stopping word. -/
 theorem ne_nil_of_mem_stoppingWords (hw : w ∈ F.stoppingWords ρ) : w ≠ [] := by
+  -- The ratio `1` of the empty word equals that of its longest proper prefix, itself.
   rintro rfl
   simp only [mem_stoppingWords, List.dropLast_nil, wordRatio_nil] at hw
   exact hw.1.not_gt hw.2
@@ -148,14 +148,15 @@ theorem sum_wordRatio_rpow_stoppingWords [Fintype ι] (hρ₀ : 0 < ρ) (hρ₁ 
     simpa using existsUnique_ofFn_mem_stoppingWords hρ₀ hρ₁ ω
 
 /-- Let `s` satisfy `∑ i, F.ratio i ^ s = 1`. There are at most `(ρ · min rᵢ)^(-s)` stopping words
-at scale `ρ`: for `0 < ρ < 1` each of them has ratio greater than `ρ · min rᵢ` and the `s`-th powers
-of their ratios sum to `1`, and otherwise there are none. -/
+at scale `ρ`. -/
 theorem encard_stoppingWords_le [Fintype ι] {s : ℝ} (hs : ∑ i, F.ratio i ^ s = 1) :
     ((F.stoppingWords ρ).encard : ℝ≥0∞) ≤ (((ρ * ⨅ i, F.ratio i)⁻¹ ^ s : ℝ≥0) : ℝ≥0∞) := by
   by_cases hρ : ρ ∈ Ioo 0 1
   swap
   · rw [stoppingWords_eq_empty_of_notMem_Ioo hρ, encard_empty, ENat.toENNReal_zero]
     exact zero_le
+  -- For `0 < ρ < 1` each stopping word has ratio greater than `ρ · min rᵢ`, and the `s`-th powers
+  -- of their ratios sum to `1`.
   obtain ⟨hρ₀, hρ₁⟩ := hρ
   have hs₀ : 0 ≤ s := NNReal.nonneg_of_sum_rpow_eq_one F.ratio_lt_one hs
   have : Nonempty ι := by
@@ -166,10 +167,9 @@ theorem encard_stoppingWords_le [Fintype ι] {s : ℝ} (hs : ∑ i, F.ratio i ^ 
     rw [← sum_wordRatio_rpow_stoppingWords hρ₀ hρ₁ hs, ← nsmul_eq_mul, ← Finset.sum_const]
     exact Finset.sum_le_sum fun w hw ↦ NNReal.rpow_le_rpow
       (mul_iInf_ratio_lt_wordRatio ((F.finite_stoppingWords ρ).mem_toFinset.1 hw)).le hs₀
-  rw [(F.finite_stoppingWords ρ).encard_eq_coe_toFinset_card, ENat.toENNReal_coe,
-    ← ENNReal.coe_natCast, ENNReal.coe_le_coe, NNReal.inv_rpow,
-    NNReal.le_inv_iff_mul_le (NNReal.rpow_pos (mul_pos hρ₀ hc)).ne']
-  exact hP
+  rw [← NNReal.le_inv_iff_mul_le (NNReal.rpow_pos (mul_pos hρ₀ hc)).ne', ← NNReal.inv_rpow] at hP
+  rw [(F.finite_stoppingWords ρ).encard_eq_coe_toFinset_card]
+  simpa using ENNReal.coe_le_coe.2 hP
 
 end TauCeti.IFS
 

@@ -30,8 +30,9 @@ For the box-counting dimension, the images of `K` under the stopping words at sc
 images of `K` under the words of length `n` cover `K` by sets of diameter at most
 `(max rᵢ)ⁿ · diam K` with `∑ (diam)^s ≤ (diam K)^s`.
 
-For a similarity system under the open set condition these bounds are attained (the theorem of
-Moran and Hutchinson): `s` is then the Hausdorff dimension and both box-counting dimensions of `K`.
+For a similarity system under the open set condition the dimension bounds are attained (the
+theorem of Moran and Hutchinson): `s` is then the Hausdorff dimension and both box-counting
+dimensions of `K`, and `0 < μH[s] K`.
 
 ## References
 
@@ -88,10 +89,13 @@ theorem upperBoxDim_le [Fintype ι] (hK : F.IsAttractor K) {s : ℝ}
         ENat.toENNReal_le.2 (hK.coveringNumber_le_encard_stoppingWords hρ₀ hρ₁ hρε)
     _ ≤ (((ε / D * c)⁻¹ ^ s : ℝ≥0) : ℝ≥0∞) := encard_stoppingWords_le hs
     _ = ((D / c : ℝ≥0) : ℝ≥0∞) ^ s * (ε : ℝ≥0∞)⁻¹ ^ (s.toNNReal : ℝ) := by
-        rw [Real.coe_toNNReal _ hs₀, ← ENNReal.coe_inv hε₀.ne', ← ENNReal.coe_rpow_of_nonneg _ hs₀,
-          ← ENNReal.coe_rpow_of_nonneg _ hs₀, ← ENNReal.coe_mul, ← NNReal.mul_rpow]
-        congr 2
-        field_simp
+        -- The identity in `ℝ≥0`, then moved to `ℝ≥0∞` using `0 ≤ s` and `ε ≠ 0`.
+        have h : (ε / D * c)⁻¹ ^ s = (D / c) ^ s * ε⁻¹ ^ s := by
+          rw [← NNReal.mul_rpow]
+          congr 1
+          field_simp
+        rw [Real.coe_toNNReal _ hs₀, h]
+        simp [ENNReal.coe_rpow_of_nonneg _ hs₀, ENNReal.coe_inv hε₀.ne']
 
 /-- **Upper bound for the Hausdorff measure of an attractor.** If `K` is an attractor of a system
 with finitely many maps and `∑ i, F.ratio i ^ s = 1`, then `μH[s] K ≤ (diam K) ^ s`
