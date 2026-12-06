@@ -34,7 +34,8 @@ with `f ∈ (S i).genEigenspace (ev i) (k i)`.
 
 ## Provenance
 
-Adapted and generalized from `New.HasNonzeroTraceAround` in
+Adapted and generalized from `New.HasNonzeroTraceAround` and
+`New.trace_restrict_heckeFamily_ne_zero_of_hasNonzeroTraceAround` in
 `src/Lib/GaloisRep/BaseChange/PrimeDegreeTransfer.lean` of `grh-lean`
 (https://github.com/lsernau/grh-lean at commit `647eeedb4f0aad9f7b0068b7d46818b5e505f4fe`,
 Apache 2.0, Copyright 2026 Anthropic, PBC).
