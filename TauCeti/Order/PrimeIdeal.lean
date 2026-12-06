@@ -40,6 +40,12 @@ namespace PFilter
 
 variable {P : Type*}
 
+/-- In a Boolean algebra, a filter not containing `⊥` does not contain the complement of one of
+its members. -/
+theorem compl_notMem [BooleanAlgebra P] {F : PFilter P} (hF : ⊥ ∉ F) {x : P} (hx : x ∈ F) :
+    xᶜ ∉ F :=
+  fun hc ↦ hF (inf_compl_self x ▸ F.inf_mem hx hc)
+
 namespace IsPrime
 
 /-- A prime filter is proper: it does not contain the bottom element. -/
@@ -61,10 +67,9 @@ variable [BooleanAlgebra P] {F : PFilter P}
 /-- In a Boolean algebra, a prime filter contains the complement of an element exactly when it
 does not contain the element: it is an ultrafilter. -/
 theorem compl_mem_iff_notMem (hF : F.IsPrime) {x : P} : xᶜ ∈ F ↔ x ∉ F := by
-  refine ⟨fun hc hx ↦ hF.bot_notMem ?_, fun hx ↦ ?_⟩
-  · simpa using F.inf_mem hx hc
-  · have h : x ⊔ xᶜ ∈ F := by simp
-    exact (hF.sup_mem_iff.1 h).resolve_left hx
+  refine ⟨fun hc hx ↦ compl_notMem hF.bot_notMem hx hc, fun hx ↦ ?_⟩
+  have h : x ⊔ xᶜ ∈ F := by simp
+  exact (hF.sup_mem_iff.1 h).resolve_left hx
 
 /-- In a Boolean algebra, a prime filter contains `x ⇨ y` exactly when membership of `x` implies
 membership of `y`. -/

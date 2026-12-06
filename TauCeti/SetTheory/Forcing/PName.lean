@@ -391,4 +391,14 @@ theorem relabel_toPName [Top P] [Top B] {f : P → B} (hf : f ⊤ = ⊤) (x : PS
     rw [PSet.toPName_mk, relabel_mk, PSet.toBName_mk]
     simp only [ih, hf]
 
+/-- The relabellings of the members of a subname-closed family of poset names are closed under
+children: the children of `τ.relabel f` are the relabellings of the children of `τ`. -/
+theorem SubnameClosed.child_mem_image_relabel {N : Set (PName.{u, w} P)} (hN : SubnameClosed N)
+    (f : P → B) {x : BName.{v, w} B} (hx : x ∈ relabel f '' N) (i : x.Index) :
+    x.child i ∈ relabel f '' N := by
+  obtain ⟨⟨ι, c, p⟩, hτ, rfl⟩ := hx
+  -- The child of `(mk ι c p).relabel f` at `i` is `(c i).relabel f` (`relabel_mk`), and
+  -- `c i = (mk ι c p).child i` lies in `N`; both identities hold by unfolding the accessors.
+  exact ⟨c i, hN.child_mem hτ i, rfl⟩
+
 end TauCeti.Forcing.PName
