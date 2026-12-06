@@ -42,8 +42,6 @@ conjugates are close to them, hence by elements of `L`.
 
 ## Main results
 
-* `PadicComplex.algEquiv_smul_coe_intermediateField`: every `g ∈ G_L` fixes the image of `L` in
-  `ℂ_p`.
 * `PadicComplex.fixedPoints_algEquiv_eq_closure`: the fixed points of `G_L` in `ℂ_p` are the
   closure of `L`.
 * `PadicComplex.fixedPoints_eq_closure_fixedField`: the fixed points of a subgroup `H` of
@@ -82,15 +80,6 @@ open UniformSpace.Completion Topology
 namespace PadicComplex
 
 variable {p : ℕ} [hp : Fact p.Prime]
-
-/-- Every `g : Gal(PadicAlgCl p / L)` fixes the image of `a : L` inside `ℂ_p`. -/
--- Not `@[simp]` because `UniformSpace.Completion.algEquiv_smul_coe` already simplifies the LHS.
-theorem algEquiv_smul_coe_intermediateField {L : IntermediateField ℚ_[p] (PadicAlgCl p)}
-    (g : PadicAlgCl p ≃ₐ[L] PadicAlgCl p) (a : L) :
-    g • ((a : PadicAlgCl p) : ℂ_[p]) = ((a : PadicAlgCl p) : ℂ_[p]) := by
-  rw [algEquiv_smul_coe]
-  simpa [IntermediateField.algebraMap_apply] using
-    congrArg ((↑) : PadicAlgCl p → ℂ_[p]) (g.commutes a)
 
 /-- **The Ax–Sen–Tate theorem.** For every field `L` between `ℚ_p` and `PadicAlgCl p`, the
 elements of `ℂ_p` fixed by `Gal(PadicAlgCl p / L)` are the closure of `L` in `ℂ_p`. -/

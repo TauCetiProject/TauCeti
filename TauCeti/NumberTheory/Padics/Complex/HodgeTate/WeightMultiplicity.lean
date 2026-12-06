@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.Algebra.RestrictScalars
 public import Mathlib.LinearAlgebra.BilinearMap
-public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.NumberTheory.Padics.Complex.HodgeTate.Jump
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Dual.Basis
@@ -38,7 +37,8 @@ When `W` models the base change `ℂ_p ⊗_{R, γ} T` of an `R`-linear represent
 `Gal(PadicAlgCl p / L)` via an equivariant `γ`-semilinear map `ιT : T →ₛₗ[γ] W` whose dual
 pullback `LinearMap.lcompₛₗ ℂ_p ℂ_p (RingHom.id ℂ_p) ιT` is bijective (for the canonical base
 change `ℂ_p ⊗[R] T` with `γ = algebraMap R ℂ_p`, this bijectivity is proved in
-`PadicComplex.bijective_lcompₛₗ_tensorMkSemilinear`), pulling back `e.dualBasis` produces a
+`TensorProduct.bijective_lcompₛₗ_mkSemilinear` in
+`TauCeti.LinearAlgebra.TensorProduct.ScalarExtension`), pulling back `e.dualBasis` produces a
 `ℂ_p`-basis of `T →ₛₗ[γ] ℂ_p` consisting of Hodge–Tate maps of weights `k i`. Consequently the
 multiset of Hodge–Tate jumps is `Finset.univ.val.map k`
 (`PadicComplex.hasHodgeTateJumps_of_hodgeTateBasis`), and
@@ -54,8 +54,6 @@ multiset of Hodge–Tate jumps is `Finset.univ.val.map k`
 * `PadicComplex.hodgeTateTwistInvariantsEquivPi`: for a finite `ℂ_p`-basis `e` of twisted
   eigenvectors of weights `-k i`, the `L`-linear equivalence
   `hodgeTateTwistInvariants L act hsmul u ≃ₗ[L] ({i // k i = u} → L)`.
-* `PadicComplex.tensorMkSemilinear`: the canonical `algebraMap R ℂ_p`-semilinear map
-  `x ↦ (1 : ℂ_p) ⊗ₜ[R] x` from `T` to `ℂ_p ⊗[R] T`.
 
 ## Main results
 
@@ -87,9 +85,6 @@ multiset of Hodge–Tate jumps is `Finset.univ.val.map k`
   `PadicComplex.dualBasis_map_lcompₛₗ_mem_hodgeTateMaps`: pulling back `e.coord i` (or
   `e.dualBasis i`) along an equivariant `γ`-semilinear map `ιT : T →ₛₗ[γ] W` produces a
   weight-`k i` Hodge–Tate map.
-* `PadicComplex.tensorMkSemilinear_apply`, `PadicComplex.bijective_lcompₛₗ_tensorMkSemilinear`:
-  precomposition with `x ↦ 1 ⊗ₜ x` identifies `(ℂ_p ⊗[R] T) →ₗ[ℂ_p] ℂ_p` with
-  `T →ₛₗ[algebraMap R ℂ_p] ℂ_p`.
 * `PadicComplex.hasHodgeTateJumps_of_hodgeTateBasis`: the multiset of Hodge–Tate jumps is
   `Finset.univ.val.map k`.
 * `PadicComplex.hodgeTateJump_eq_finrank_hodgeTateTwistInvariants`: equality
@@ -104,7 +99,7 @@ multiset of Hodge–Tate jumps is `Finset.univ.val.map k`
 
 public section
 
-open Topology Filter Module TensorProduct
+open Topology Filter Module
 
 namespace PadicComplex
 
@@ -492,61 +487,5 @@ theorem hodgeTateJump_eq_finrank_hodgeTateTwistInvariants [FiniteDimensional ℚ
 end RepresentationComparison
 
 end SemilinearBasis
-
-section TensorBaseChange
-
-variable {R T : Type*} [CommSemiring R] [Algebra R ℂ_[p]] [AddCommMonoid T] [Module R T]
-
-/-- The canonical `algebraMap R ℂ_p`-semilinear map `x ↦ (1 : ℂ_p) ⊗ₜ[R] x` into the base change
-`ℂ_p ⊗[R] T`. -/
-noncomputable def tensorMkSemilinear :
-    T →ₛₗ[algebraMap R ℂ_[p]] (ℂ_[p] ⊗[R] T) where
-  toFun x := (1 : ℂ_[p]) ⊗ₜ[R] x
-  map_add' x y := TensorProduct.tmul_add 1 x y
-  map_smul' r x := by
-    rw [TensorProduct.tmul_smul, TensorProduct.smul_tmul', TensorProduct.smul_tmul',
-      Algebra.smul_def, smul_eq_mul, mul_one]
-
-/-- Evaluation formula for `tensorMkSemilinear`. -/
-@[simp]
-theorem tensorMkSemilinear_apply (x : T) :
-    tensorMkSemilinear (p := p) (R := R) x = (1 : ℂ_[p]) ⊗ₜ[R] x := by
-  rfl
-
-/-- Precomposition with `tensorMkSemilinear : T →ₛₗ[algebraMap R ℂ_p] (ℂ_p ⊗[R] T)` is bijective,
-allowing `hasHodgeTateJumps_of_hodgeTateBasis` and
-`hodgeTateJump_eq_finrank_hodgeTateTwistInvariants` to apply directly to the canonical base change
-`ℂ_p ⊗[R] T`. -/
-theorem bijective_lcompₛₗ_tensorMkSemilinear :
-    Function.Bijective
-      (LinearMap.lcompₛₗ ℂ_[p] ℂ_[p] (RingHom.id ℂ_[p])
-        (tensorMkSemilinear (p := p) (R := R) (T := T))) := by
-  let inv : (T →ₛₗ[algebraMap R ℂ_[p]] ℂ_[p]) → ((ℂ_[p] ⊗[R] T) →ₗ[ℂ_[p]] ℂ_[p]) := fun ψ ↦
-    let g := TensorProduct.lift
-      (LinearMap.mk₂ R (fun (c : ℂ_[p]) (x : T) ↦ c * ψ x)
-        (fun _ _ _ ↦ add_mul _ _ _)
-        (fun r c x ↦ by simp [Algebra.smul_def, mul_assoc])
-        (fun _ _ _ ↦ by simp [mul_add])
-        (fun r c x ↦ by simp [Algebra.smul_def, mul_left_comm]))
-    { toFun := g
-      map_add' := g.map_add
-      map_smul' := fun a z ↦ by
-        induction z using TensorProduct.inductionOn with
-        | tmul c x => simp [g, TensorProduct.smul_tmul', mul_assoc]
-        | add z₁ z₂ h₁ h₂ => simp only [g, smul_add, map_add, h₁, h₂, RingHom.id_apply] }
-  refine Function.bijective_iff_has_inverse.mpr ⟨inv, fun φ ↦ ?_, fun ψ ↦ ?_⟩
-  · apply LinearMap.ext
-    intro z
-    induction z using TensorProduct.inductionOn with
-    | tmul c x =>
-      simp only [inv, LinearMap.coe_mk, AddHom.coe_mk, TensorProduct.lift.tmul,
-        LinearMap.mk₂_apply, LinearMap.lcompₛₗ_apply, tensorMkSemilinear_apply]
-      rw [← smul_eq_mul, ← φ.map_smul, TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-    | add z₁ z₂ h₁ h₂ => simp [map_add, h₁, h₂]
-  · apply LinearMap.ext
-    intro x
-    simp [inv, LinearMap.lcompₛₗ_apply]
-
-end TensorBaseChange
 
 end PadicComplex

@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.BilinearMap
 public import Mathlib.RingTheory.Flat.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
 
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import Mathlib.LinearAlgebra.TensorProduct.Lift
 import Mathlib.RingTheory.Flat.Equalizer
 
 /-!
@@ -60,6 +62,9 @@ this compares base change to the fibre ring `B ⊗[R] κ(p)` with base change to
   built from any two `ℤ`-module structures on a commutative ring `A`.
 * `LinearEquiv.baseChangeₛₗ`: a `σ`-semilinear equivalence `M ≃ M'` and a ring isomorphism
   `τ : A → B` restricting to `σ` give the `τ`-semilinear equivalence `A ⊗[R] M ≃ B ⊗[S] M'`.
+* `TensorProduct.mkSemilinear`, `TensorProduct.bijective_lcompₛₗ_mkSemilinear`: the canonical
+  `algebraMap R A`-semilinear map `x ↦ 1 ⊗ₜ x` from `T` to `A ⊗[R] T`, and bijectivity of
+  precomposition with it from `(A ⊗[R] T) →ₗ[A] A` to `T →ₛₗ[algebraMap R A] A`.
 -/
 
 public section
@@ -404,6 +409,42 @@ theorem congrIntModule_symm (A M : Type*) [CommRing A] [AddCommGroup M] [Module 
   rfl
 
 end IntModule
+
+section SemilinearPullback
+
+variable (R A : Type*) [CommSemiring R] [CommSemiring A] [Algebra R A]
+  {T : Type*} [AddCommMonoid T] [Module R T]
+
+/-- The canonical `algebraMap R A`-semilinear map `x ↦ (1 : A) ⊗ₜ[R] x` into the scalar extension
+`A ⊗[R] T`. -/
+def mkSemilinear : T →ₛₗ[algebraMap R A] (A ⊗[R] T) where
+  toFun x := (1 : A) ⊗ₜ[R] x
+  map_add' x y := TensorProduct.tmul_add 1 x y
+  map_smul' r x := by
+    rw [TensorProduct.tmul_smul, algebraMap_smul]
+
+/-- Evaluation formula for `TensorProduct.mkSemilinear`. -/
+@[simp]
+theorem mkSemilinear_apply (x : T) : mkSemilinear R A x = (1 : A) ⊗ₜ[R] x := by
+  rfl
+
+/-- Precomposition with `TensorProduct.mkSemilinear R A` is bijective from `(A ⊗[R] T) →ₗ[A] A`
+to `T →ₛₗ[algebraMap R A] A`. -/
+theorem bijective_lcompₛₗ_mkSemilinear :
+    Function.Bijective
+      (LinearMap.lcompₛₗ A A (RingHom.id A) (mkSemilinear R A (T := T))) := by
+  let toR : (T →ₛₗ[algebraMap R A] A) → (T →ₗ[R] A) := fun ψ ↦
+    { toFun := ψ
+      map_add' := ψ.map_add
+      map_smul' := fun r x ↦ by simp [_root_.Algebra.smul_def] }
+  let inv : (T →ₛₗ[algebraMap R A] A) → ((A ⊗[R] T) →ₗ[A] A) := fun ψ ↦
+    LinearMap.liftBaseChangeEquiv A (toR ψ)
+  refine Function.bijective_iff_has_inverse.mpr ⟨inv, fun φ ↦ ?_, fun ψ ↦ ?_⟩
+  · exact (LinearMap.liftBaseChangeEquiv A).apply_symm_apply φ
+  · ext x
+    simp [inv, toR, LinearMap.lcompₛₗ_apply]
+
+end SemilinearPullback
 
 end TensorProduct
 
