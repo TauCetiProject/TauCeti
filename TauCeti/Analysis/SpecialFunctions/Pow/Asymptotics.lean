@@ -39,7 +39,8 @@ On a seminormed group, as `‖s‖ → ∞`:
   and `‖ψ s‖ ^ a` is `O(‖s‖ ^ a)` whenever `a ≤ 0`
   (`TauCeti.isBigO_norm_comp_rpow_norm_rpow_cobounded`).
 
-These are the comparisons behind the order of growth of an entire function.
+The first three are the comparisons behind the order of growth of an entire function; the last
+controls the decay of a weight under a change of coordinates near infinity.
 
 ## Absorbing a small power loss
 
