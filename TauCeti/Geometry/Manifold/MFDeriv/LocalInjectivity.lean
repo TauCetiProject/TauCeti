@@ -106,7 +106,7 @@ theorem eventually_ne_of_mfderiv_injective (hinj : Injective (mfderiv I J f x)) 
   -- `extChartAt I x x`, as it is injective on its source.
   have hsrc : ∀ᶠ z in 𝓝[≠] x, z ∈ (extChartAt I x).source :=
     nhdsWithin_le_nhds (extChartAt_source_mem_nhds x)
-  filter_upwards [(tendsto_extChartAt_nhdsWithin_range_diff_singleton x).eventually h, hsrc]
+  filter_upwards [(tendsto_extChartAt_nhdsWithin_range_sdiff_singleton x).eventually h, hsrc]
     with z hz hzs hfz
   refine hz ?_
   simp only [writtenInExtChartAt, comp_apply, (extChartAt I x).left_inv hzs,

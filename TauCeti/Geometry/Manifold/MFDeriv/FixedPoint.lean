@@ -325,7 +325,7 @@ theorem eventually_not_isFixedPt (h : IsNondegenerateFixedPt I f x) :
   have hsource : (extChartAt I x).source ∈ 𝓝[≠] x :=
     mem_nhdsWithin_of_mem_nhds (extChartAt_source_mem_nhds x)
   have htends : Tendsto φ (𝓝[≠] x) (𝓝[range I \ {φ x}] (φ x)) :=
-    tendsto_extChartAt_nhdsWithin_range_diff_singleton x
+    tendsto_extChartAt_nhdsWithin_range_sdiff_singleton x
   have hfsource : f ⁻¹' (extChartAt I x).source ∈ 𝓝[≠] x :=
     mem_nhdsWithin_of_mem_nhds (hf.continuousAt.preimage_mem_nhds
       (by rw [hfx]; exact extChartAt_source_mem_nhds x))

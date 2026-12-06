@@ -12,7 +12,7 @@ import Mathlib.Topology.DiscreteSubset
 import TauCeti.Geometry.Manifold.ExtChartAt.PuncturedNhds
 
 /-!
-# Transverse coincidences of two maps are isolated
+# Coincidences of two maps with disjoint tangent ranges are isolated
 
 Let `f : N₀ → M` and `g : N₁ → M` be maps of manifolds, where `N₀` and `N₁` are modelled on
 finite-dimensional spaces over a complete field. A **coincidence** of `f` and `g` is a pair
@@ -22,9 +22,11 @@ two Lagrangian submanifolds, which generate their Floer complex.
 
 If both differentials `df_a` and `dg_b` are injective and their ranges meet only in `0`, then the
 coincidence `(a, b)` is isolated: no other pair `(a', b')` close to `(a, b)` is a coincidence
-(`TauCeti.eventually_apply_ne_apply_of_disjoint_range_mfderiv`). When the dimensions of `N₀` and
-`N₁` add up to that of `M`, as for two Lagrangians, these conditions say that the ranges of `df_a`
-and `dg_b` are complementary, that is, that `f` and `g` meet transversally at `(a, b)`.
+(`TauCeti.eventually_apply_ne_apply_of_disjoint_range_mfderiv`). For maps with injective
+differentials whose dimensions add up to that of a finite-dimensional `M`, as for two Lagrangian
+immersions, these conditions say that the ranges of `df_a` and `dg_b` are complementary, which is
+then the same as `f` and `g` meeting transversally at `(a, b)`. In general, transversality only
+asks the two ranges to span the tangent space of `M`, and does not imply that they are disjoint.
 
 The proof reads `f` and `g` in extended charts at `a`, `b` and at the common value `f a = g b`.
 The difference `(x, y) ↦ φ (f (φ₀⁻¹ x)) - φ (g (φ₁⁻¹ y))` of the coordinate expressions has the
@@ -75,11 +77,11 @@ namespace TauCeti
 
 variable [CompleteSpace 𝕜] [FiniteDimensional 𝕜 E₀] [FiniteDimensional 𝕜 E₁]
 
-/-- **Transverse coincidences are isolated.** Let `f : N₀ → M` and `g : N₁ → M` be maps of
-manifolds modelled on finite-dimensional spaces over a complete field, with `f a = g b`. If the
-differentials `df_a` and `dg_b` are injective and their ranges meet only in `0`, then no pair
-`(a', b') ≠ (a, b)` close to `(a, b)` satisfies `f a' = g b'`. The manifolds `N₀` and `N₁` may have
-boundary or corners. -/
+/-- **Coincidences with disjoint tangent ranges are isolated.** Let `f : N₀ → M` and
+`g : N₁ → M` be maps of manifolds modelled on finite-dimensional spaces over a complete field,
+with `f a = g b`. If the differentials `df_a` and `dg_b` are injective and their ranges meet only
+in `0`, then no pair `(a', b') ≠ (a, b)` close to `(a, b)` satisfies `f a' = g b'`. The manifolds
+`N₀` and `N₁` may have boundary or corners. -/
 theorem eventually_apply_ne_apply_of_disjoint_range_mfderiv {a : N₀} {b : N₁} (hab : f a = g b)
     (hf : Injective (mfderiv I₀ I f a)) (hg : Injective (mfderiv I₁ I g b))
     (hfg : Disjoint (LinearMap.range (mfderiv I₀ I f a).toLinearMap)
@@ -126,16 +128,17 @@ theorem eventually_apply_ne_apply_of_disjoint_range_mfderiv {a : N₀} {b : N₁
       (prod_mem_nhds (extChartAt_source_mem_nhds a) (extChartAt_source_mem_nhds b))
   have htends : Tendsto (fun p : N₀ × N₁ ↦ (φ₀ p.1, φ₁ p.2)) (𝓝[≠] (a, b))
       (𝓝[range I₀ ×ˢ range I₁ \ {(φ₀ a, φ₁ b)}] (φ₀ a, φ₁ b)) := by
-    have h := tendsto_extChartAt_nhdsWithin_range_diff_singleton (I := I₀.prod I₁) (a, b)
+    have h := tendsto_extChartAt_nhdsWithin_range_sdiff_singleton (I := I₀.prod I₁) (a, b)
     rwa [extChartAt_prod, ModelWithCorners.range_prod] at h
   filter_upwards [htends.eventually hne, hsource] with p hp hps hfg
   apply hp
   simp only [φ₀.left_inv hps.1, φ₁.left_inv hps.2, hfg, sub_self]
 
-/-- **Finiteness of compact sets of transverse coincidences.** Let `f : N₀ → M` and `g : N₁ → M`
-be maps of manifolds modelled on finite-dimensional spaces over a complete field. A compact set
-of coincidences `(a, b)`, `f a = g b`, at each of which `df_a` and `dg_b` are injective with ranges
-meeting only in `0`, is finite, since each of its points is isolated among the coincidences. -/
+/-- **Finiteness of compact sets of coincidences with disjoint tangent ranges.** Let
+`f : N₀ → M` and `g : N₁ → M` be maps of manifolds modelled on finite-dimensional spaces over a
+complete field. A compact set of coincidences `(a, b)`, `f a = g b`, at each of which `df_a` and
+`dg_b` are injective with ranges meeting only in `0`, is finite, since each of its points is
+isolated among the coincidences. -/
 theorem _root_.IsCompact.finite_of_disjoint_range_mfderiv {s : Set (N₀ × N₁)} (hs : IsCompact s)
     (hsfg : ∀ p ∈ s, f p.1 = g p.2)
     (hf : ∀ p ∈ s, Injective (mfderiv I₀ I f p.1)) (hg : ∀ p ∈ s, Injective (mfderiv I₁ I g p.2))
@@ -146,10 +149,11 @@ theorem _root_.IsCompact.finite_of_disjoint_range_mfderiv {s : Set (N₀ × N₁
     (eventually_apply_ne_apply_of_disjoint_range_mfderiv (hsfg p hp) (hf p hp) (hg p hp)
       (hfg p hp)).mono fun q hq hqs ↦ hq (hsfg q hqs)
 
-/-- **Finiteness of transverse coincidences.** Let `f : N₀ → M` and `g : N₁ → M` be continuous
-maps from compact manifolds, modelled on finite-dimensional spaces over a complete field, to a
-Hausdorff manifold. If at every coincidence `f a = g b` the differentials `df_a` and `dg_b` are
-injective with ranges meeting only in `0`, then there are only finitely many coincidences. -/
+/-- **Finiteness of coincidences with disjoint tangent ranges.** Let `f : N₀ → M` and
+`g : N₁ → M` be continuous maps from compact manifolds, modelled on finite-dimensional spaces over
+a complete field, to a Hausdorff manifold. If at every coincidence `f a = g b` the differentials
+`df_a` and `dg_b` are injective with ranges meeting only in `0`, then there are only finitely many
+coincidences. -/
 theorem finite_setOf_apply_eq_apply_of_disjoint_range_mfderiv [CompactSpace N₀] [CompactSpace N₁]
     [T2Space M] (hfc : Continuous f) (hgc : Continuous g)
     (hf : ∀ a b, f a = g b → Injective (mfderiv I₀ I f a))

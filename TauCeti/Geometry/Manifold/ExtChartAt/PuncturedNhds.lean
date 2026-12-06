@@ -12,7 +12,7 @@ public import Mathlib.Geometry.Manifold.IsManifold.ExtChartAt
 
 The extended chart at `x` maps the punctured neighbourhoods of `x` into the punctured
 neighbourhoods of `extChartAt I x x` within the range of the model with corners
-(`TauCeti.tendsto_extChartAt_nhdsWithin_range_diff_singleton`), since it takes values in that range
+(`TauCeti.tendsto_extChartAt_nhdsWithin_range_sdiff_singleton`), since it takes values in that range
 and is injective on its source. This is the chart step of isolation arguments: a property holding
 at the points of `range I` other than `extChartAt I x x` near it, such as the non-vanishing of a
 coordinate expression with injective derivative within `range I`, then holds at the points other
@@ -34,7 +34,7 @@ variable {𝕜 E H M : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup
 
 /-- The extended chart at `x` maps the punctured neighbourhoods of `x` into the punctured
 neighbourhoods of `extChartAt I x x` within the range of the model with corners. -/
-theorem tendsto_extChartAt_nhdsWithin_range_diff_singleton (x : M) :
+theorem tendsto_extChartAt_nhdsWithin_range_sdiff_singleton (x : M) :
     Tendsto (extChartAt I x) (𝓝[≠] x) (𝓝[range I \ {extChartAt I x x}] extChartAt I x x) := by
   refine tendsto_nhdsWithin_iff.2
     ⟨(continuousAt_extChartAt x).tendsto.mono_left nhdsWithin_le_nhds, ?_⟩

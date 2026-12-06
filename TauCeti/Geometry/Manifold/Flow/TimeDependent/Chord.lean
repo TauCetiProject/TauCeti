@@ -30,10 +30,12 @@ chords from `A₀` to `A₁` correspond to the points `x ∈ A₀` with `φ_{0,1
 Let `A₀` and `A₁` be the images of maps `i₀ : N₀ → M` and `i₁ : N₁ → M`, such as Lagrangian
 immersions. A pair `(y₀, y₁)` with `φ_{0,1}(i₀ y₀) = i₁ y₁`, which gives the chord through `i₀ y₀`,
 is **nondegenerate** (`TauCeti.IsNondegenerateChord`) when the differential of `φ_{0,1}` carries
-the tangent space of `i₀` at `y₀` to a complement of the tangent space of `i₁` at `y₁`. This is the
-transversality of `φ_{0,1} ∘ i₀` and `i₁` at `(y₀, y₁)`
-(`TauCeti.isNondegenerateChord_iff_isCompl_range_mfderiv_comp`): the chords are nondegenerate
-exactly when the image of `L₀` under the time-one map meets `L₁` transversally. Along a chord `γ`
+the tangent space of `i₀` at `y₀` to a complement of the tangent space of `i₁` at `y₁`, that is,
+when the ranges of the differentials of `φ_{0,1} ∘ i₀` at `y₀` and of `i₁` at `y₁` are
+complementary (`TauCeti.isNondegenerateChord_iff_isCompl_range_mfderiv_comp`). For immersions of
+complementary dimensions, such as two Lagrangian immersions, this is the transversality of
+`φ_{0,1} ∘ i₀` and `i₁` at `(y₀, y₁)`: the chords between two Lagrangians are nondegenerate exactly
+when the image of `L₀` under the time-one map meets `L₁` transversally. Along a chord `γ`
 the differential of `φ_{0,1}` is the linearized flow `TauCeti.linearizedFlowAlong` at time `1`
 (`TauCeti.isNondegenerateChord_iff_linearizedFlowAlong`). As motivation only: in a
 trivialization along `γ`, this linearized flow plays the role of the propagator in
@@ -43,7 +45,8 @@ is proved here.
 
 For immersions modelled on finite-dimensional spaces, nondegenerate chords are isolated
 (`TauCeti.IsNondegenerateChord.eventually_timeDependentFlowOf_apply_ne_apply`), by the isolation of
-transverse coincidences (`TauCeti.eventually_apply_ne_apply_of_disjoint_range_mfderiv`). So if the
+coincidences with disjoint tangent ranges
+(`TauCeti.eventually_apply_ne_apply_of_disjoint_range_mfderiv`). So if the
 suspension of `X` is complete, `N₀` and `N₁` are compact and all chords are nondegenerate, there are
 only finitely many chords (`TauCeti.finite_chords_range_of_isNondegenerateChord`): two compact
 Lagrangians whose chords are nondegenerate have finitely many Floer generators.
@@ -58,8 +61,8 @@ Lagrangians whose chords are nondegenerate have finitely many Floer generators.
 
 * `TauCeti.chordsEquiv`: for a complete suspension, chords are determined by their starting points,
   the points of `A₀` carried into `A₁` by the time-one map.
-* `TauCeti.isNondegenerateChord_iff_isCompl_range_mfderiv_comp`: nondegeneracy is transversality
-  of `φ_{0,1} ∘ i₀` and `i₁`.
+* `TauCeti.isNondegenerateChord_iff_isCompl_range_mfderiv_comp`: nondegeneracy is
+  complementarity of the tangent ranges of `φ_{0,1} ∘ i₀` and `i₁`.
 * `TauCeti.isNondegenerateChord_iff_linearizedFlowAlong`: nondegeneracy in terms of the linearized
   flow along the chord.
 * `TauCeti.IsNondegenerateChord.eventually_timeDependentFlowOf_apply_ne_apply`: nondegenerate
@@ -203,22 +206,11 @@ variable [CompleteSpace E] [T2Space M] [IsManifold I 1 M] [BoundarylessManifold 
     (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
 include hX
 
-/-- The tangent space of a map moved by the time-dependent flow is the image of the tangent space
-of the map: if the flow of `X` from time `s` to time `t` is defined at `i₀ y₀` and `i₀` is
-differentiable at `y₀`, the range of the differential of `φ_{s,t} ∘ i₀` at `y₀` is the image under
-the differential of `φ_{s,t}` of the range of the differential of `i₀`. -/
-theorem range_mfderiv_timeDependentFlowOf_comp {s t : ℝ}
-    (hdom : ((s, t), i₀ y₀) ∈ timeDependentFlowDomain X) (hi₀ : MDifferentiableAt I₀ I i₀ y₀) :
-    LinearMap.range (mfderiv I₀ I (timeDependentFlowOf X s t ∘ i₀) y₀).toLinearMap =
-      (LinearMap.range (mfderiv I₀ I i₀ y₀).toLinearMap).map
-        (mfderiv I I (timeDependentFlowOf X s t) (i₀ y₀)).toLinearMap := by
-  rw [mfderiv_comp y₀ (mdifferentiableAt_timeDependentFlowOf hX hdom) hi₀]
-  exact LinearMap.range_comp _ _
-
-/-- **Nondegenerate chords are transverse coincidences.** If the flow of `X` from time `0` to
-time `1` is defined at `i₀ y₀` and carries it to `i₁ y₁`, and `i₀` is differentiable at `y₀`, then
-`(y₀, y₁)` gives a nondegenerate chord from `i₀` to `i₁` exactly when the ranges of the
-differentials of `φ_{0,1} ∘ i₀` at `y₀` and of `i₁` at `y₁` are complementary, that is, when
+/-- **Nondegenerate chords are coincidences with complementary tangent ranges.** If the flow of
+`X` from time `0` to time `1` is defined at `i₀ y₀` and carries it to `i₁ y₁`, and `i₀` is
+differentiable at `y₀`, then `(y₀, y₁)` gives a nondegenerate chord from `i₀` to `i₁` exactly when
+the ranges of the differentials of `φ_{0,1} ∘ i₀` at `y₀` and of `i₁` at `y₁` are complementary.
+For immersions of complementary dimensions, such as Lagrangian immersions, this says that
 `φ_{0,1} ∘ i₀` and `i₁` meet transversally at `(y₀, y₁)`. -/
 theorem isNondegenerateChord_iff_isCompl_range_mfderiv_comp
     (hdom : ((0, 1), i₀ y₀) ∈ timeDependentFlowDomain X)
@@ -226,7 +218,7 @@ theorem isNondegenerateChord_iff_isCompl_range_mfderiv_comp
     IsNondegenerateChord I₀ I₁ X i₀ i₁ y₀ y₁ ↔
       IsCompl (LinearMap.range (mfderiv I₀ I (timeDependentFlowOf X 0 1 ∘ i₀) y₀).toLinearMap)
         (LinearMap.range (mfderiv I₁ I i₁ y₁).toLinearMap) := by
-  rw [range_mfderiv_timeDependentFlowOf_comp hX hdom hi₀]
+  rw [range_mfderiv_comp (mdifferentiableAt_timeDependentFlowOf hX hdom) hi₀]
   exact ⟨IsNondegenerateChord.isCompl, fun h ↦ ⟨hdom, hy, h⟩⟩
 
 /-- **Nondegeneracy along the linearized flow.** Let `γ` be a solution of `γ' = X(γ)` defined for
@@ -268,12 +260,9 @@ include h
 /-- At a nondegenerate chord, if `i₀` has an injective differential at `y₀`, so has the moved map
 `φ_{0,1} ∘ i₀`, since the differential of the time-one map is invertible. -/
 theorem injective_mfderiv_comp (hi₀ : Injective (mfderiv I₀ I i₀ y₀)) :
-    Injective (mfderiv I₀ I (timeDependentFlowOf X 0 1 ∘ i₀) y₀) := by
-  have hφ := isLocalDiffeomorphAt_timeDependentFlowOf le_rfl hX h.mem_timeDependentFlowDomain
-  rw [mfderiv_comp y₀ (mdifferentiableAt_timeDependentFlowOf hX h.mem_timeDependentFlowDomain)
-    (mdifferentiableAt_of_mfderiv_injective hi₀), ContinuousLinearMap.coe_comp]
-  rw [← hφ.mfderivToContinuousLinearEquiv_coe (by simp), ContinuousLinearEquiv.coe_coe]
-  exact (hφ.mfderivToContinuousLinearEquiv _).injective.comp hi₀
+    Injective (mfderiv I₀ I (timeDependentFlowOf X 0 1 ∘ i₀) y₀) :=
+  TauCeti.injective_mfderiv_comp (injective_mfderiv_timeDependentFlowOf hX
+    h.mem_timeDependentFlowDomain) hi₀
 
 /-- At a nondegenerate chord, the ranges of the differentials of `φ_{0,1} ∘ i₀` at `y₀` and of `i₁`
 at `y₁` meet only in `0`. -/
@@ -301,40 +290,40 @@ end IsNondegenerateChord
 variable [FiniteDimensional ℝ E₀] [FiniteDimensional ℝ E₁]
 
 /-- **Finiteness of nondegenerate chords.** Let `X` be a jointly `C¹` time-dependent field with
-complete suspension, and let `i₀ : N₀ → M` and `i₁ : N₁ → M` be continuous maps from compact
-manifolds, modelled on finite-dimensional spaces, with injective differentials everywhere, such as
-two compact Lagrangian immersions. If every pair `(y₀, y₁)` with `φ_{0,1}(i₀ y₀) = i₁ y₁` gives a
-nondegenerate chord, there are only finitely many such pairs. -/
+complete suspension, and let `i₀ : N₀ → M` and `i₁ : N₁ → M` be maps from compact manifolds,
+modelled on finite-dimensional spaces, with injective differentials everywhere, such as two compact
+Lagrangian immersions. If every pair `(y₀, y₁)` with `φ_{0,1}(i₀ y₀) = i₁ y₁` gives a nondegenerate
+chord, there are only finitely many such pairs. -/
 theorem finite_setOf_timeDependentFlowOf_apply_eq_apply [CompactSpace N₀] [CompactSpace N₁]
     (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
-    (hi₀ : Continuous i₀) (hi₁ : Continuous i₁) (hi₀' : ∀ y, Injective (mfderiv I₀ I i₀ y))
-    (hi₁' : ∀ y, Injective (mfderiv I₁ I i₁ y))
+    (hi₀ : ∀ y, Injective (mfderiv I₀ I i₀ y)) (hi₁ : ∀ y, Injective (mfderiv I₁ I i₁ y))
     (h : ∀ y₀ y₁, timeDependentFlowOf X 0 1 (i₀ y₀) = i₁ y₁ →
       IsNondegenerateChord I₀ I₁ X i₀ i₁ y₀ y₁) :
     {p : N₀ × N₁ | timeDependentFlowOf X 0 1 (i₀ p.1) = i₁ p.2}.Finite :=
   finite_setOf_apply_eq_apply_of_disjoint_range_mfderiv (f := timeDependentFlowOf X 0 1 ∘ i₀)
-    ((continuous_timeDependentFlowOf hcomplete le_rfl hX 0 1).comp hi₀) hi₁
-    (fun y₀ y₁ hy ↦ (h y₀ y₁ hy).injective_mfderiv_comp hX (hi₀' y₀))
-    (fun _ y₁ _ ↦ hi₁' y₁)
+    ((continuous_timeDependentFlowOf hcomplete le_rfl hX 0 1).comp
+      (MDifferentiable.continuous fun y ↦ mdifferentiableAt_of_mfderiv_injective (hi₀ y)))
+    (MDifferentiable.continuous fun y ↦ mdifferentiableAt_of_mfderiv_injective (hi₁ y))
+    (fun y₀ y₁ hy ↦ (h y₀ y₁ hy).injective_mfderiv_comp hX (hi₀ y₀))
+    (fun _ y₁ _ ↦ hi₁ y₁)
     (fun y₀ y₁ hy ↦ (h y₀ y₁ hy).disjoint_range_mfderiv_comp hX
-      (mdifferentiableAt_of_mfderiv_injective (hi₀' y₀)))
+      (mdifferentiableAt_of_mfderiv_injective (hi₀ y₀)))
 
 /-- **Finiteness of chords.** Let `X` be a jointly `C¹` time-dependent field with complete
-suspension, and let `i₀ : N₀ → M` and `i₁ : N₁ → M` be continuous maps from compact manifolds,
-modelled on finite-dimensional spaces, with injective differentials everywhere, such as two compact
-Lagrangian immersions. If all chords from `i₀` to `i₁` are nondegenerate, then `X` has only finitely
+suspension, and let `i₀ : N₀ → M` and `i₁ : N₁ → M` be maps from compact manifolds, modelled on
+finite-dimensional spaces, with injective differentials everywhere, such as two compact Lagrangian
+immersions. If all chords from `i₀` to `i₁` are nondegenerate, then `X` has only finitely
 many chords from the image of `i₀` to the image of `i₁`. -/
 theorem finite_chords_range_of_isNondegenerateChord [CompactSpace N₀] [CompactSpace N₁]
     (hcomplete : IsCompleteVectorField (timeDependentSuspensionField X))
-    (hi₀ : Continuous i₀) (hi₁ : Continuous i₁) (hi₀' : ∀ y, Injective (mfderiv I₀ I i₀ y))
-    (hi₁' : ∀ y, Injective (mfderiv I₁ I i₁ y))
+    (hi₀ : ∀ y, Injective (mfderiv I₀ I i₀ y)) (hi₁ : ∀ y, Injective (mfderiv I₁ I i₁ y))
     (h : ∀ y₀ y₁, timeDependentFlowOf X 0 1 (i₀ y₀) = i₁ y₁ →
       IsNondegenerateChord I₀ I₁ X i₀ i₁ y₀ y₁) :
     (chords X (range i₀) (range i₁)).Finite := by
   -- The starting points of the chords are the images under `i₀` of the first components of the
   -- finitely many pairs, and a chord is determined by its starting point.
   have hS : {x | x ∈ range i₀ ∧ timeDependentFlowOf X 0 1 x ∈ range i₁}.Finite :=
-    ((finite_setOf_timeDependentFlowOf_apply_eq_apply hX hcomplete hi₀ hi₁ hi₀' hi₁' h).image
+    ((finite_setOf_timeDependentFlowOf_apply_eq_apply hX hcomplete hi₀ hi₁ h).image
       fun p ↦ i₀ p.1).subset <| by
         rintro _ ⟨⟨y₀, rfl⟩, y₁, hy₁⟩
         exact ⟨(y₀, y₁), hy₁.symm, rfl⟩
