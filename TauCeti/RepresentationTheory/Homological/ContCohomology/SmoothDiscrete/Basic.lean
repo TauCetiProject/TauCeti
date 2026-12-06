@@ -73,6 +73,8 @@ provide the basic examples of smooth discrete objects used by coefficient constr
 
 * `TauCeti.isSmoothDiscrete_iff_continuousSMul`: for a topological group, smoothness of a discrete
   object is continuity of the action map `G × X.V → X.V`.
+* `TauCeti.continuous_ofDiscreteModule_ρ`: the action map of `ofDiscreteModule R G M` is jointly
+  continuous when the action of `G` on `M` is.
 * `TauCeti.IsSmoothDiscrete.continuous_conj`: between smooth discrete objects, the conjugates
   `(v, x) ↦ x • φ (x⁻¹ • v)` of every linear map are jointly continuous.
 * `TauCeti.isSmoothDiscrete_iff_discreteTopology_and_isContinuous`: the predicate is Mathlib's
@@ -257,6 +259,14 @@ variable {R G M}
 /-- In `ofDiscreteModule R G M`, the operator of `g` is the given action `m ↦ g • m`. -/
 @[simp] lemma ofDiscreteModule_ρ_apply_apply (g : G) (m : M) :
     (ofDiscreteModule R G M).ρ g m = g • m := (rfl)
+
+variable (G M) in
+/-- The action map `G × M → M` of a discrete module with continuous action is jointly continuous:
+by `TauCeti.ofDiscreteModule_ρ_apply_apply` it is the scalar action `(g, m) ↦ g • m`. This is the
+continuity hypothesis that `TopRep.continuousInhomogeneousCochains` asks of its coefficients. -/
+theorem continuous_ofDiscreteModule_ρ [TopologicalSpace G] [ContinuousSMul G M] :
+    Continuous fun p : G × (ofDiscreteModule R G M).V ↦ (ofDiscreteModule R G M).ρ p.1 p.2 :=
+  (continuous_smul (M := G) (X := M)).congr fun p ↦ (ofDiscreteModule_ρ_apply_apply p.1 p.2).symm
 
 end OfDiscreteModule
 

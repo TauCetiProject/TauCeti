@@ -52,22 +52,12 @@ universe u
 
 namespace TauCeti
 
-/-- The action map `G × M → M` of a discrete module with continuous action is jointly continuous,
-so the discrete module has a complex of continuous inhomogeneous cochains
-(`TopRep.continuousInhomogeneousCochains`). -/
-theorem continuous_ofDiscreteModule_ρ {R : Type*} [Ring R] [TopologicalSpace R]
-    (G M : Type*) [Monoid G] [TopologicalSpace G]
-    [AddCommGroup M] [Module R M] [TopologicalSpace M] [DiscreteTopology M]
-    [DistribMulAction G M] [SMulCommClass G R M] [ContinuousSMul R M] [ContinuousSMul G M] :
-    Continuous fun p : G × (ofDiscreteModule R G M).V ↦ (ofDiscreteModule R G M).ρ p.1 p.2 :=
-  continuous_smul (M := G) (X := M)
-
 namespace ContCohomology
 
 section Coordinates
 
-variable (G M : Type u) [TopologicalSpace G]
-  [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
+variable (G : Type*) [TopologicalSpace G]
+  (M : Type*) [AddCommGroup M] [TopologicalSpace M] [IsTopologicalAddGroup M]
 
 /-- Degree-zero cochains: an element `m` is the constant function on the one-point space `G⁰`. -/
 def finCochainEquiv0 : M ≃+ C(Fin 0 → G, M) where
@@ -180,12 +170,9 @@ theorem continuousInhomogeneousCochains_d_two_finCochainEquiv2_apply (c : C2 G M
   -- semireducibly `M`, so `finCochainEquiv2_apply` is restated for that carrier.
   have key (a b : G) : DFunLike.coe (F := C(Fin 2 → G, (ofDiscreteModule R G M).V))
       (finCochainEquiv2 G M c) ![a, b] = c.val (a, b) := (rfl)
-  have e (x y z w : M) : x + ((-1 : ℤ) • y + (1 : ℤ) • z + (-1 : ℤ) • w) = x - y + z - w := by
-    rw [one_smul, neg_one_zsmul, neg_one_zsmul]
-    abel
-  simp only [h₀, h₁, h₂, h₃, key, ofDiscreteModule_ρ_apply_apply]
-  norm_num
-  exact e _ _ _ _
+  simp only [h₀, h₁, h₂, h₃, key, ofDiscreteModule_ρ_apply_apply, Fin.val_zero, Fin.val_one,
+    Fin.val_two, zero_add, pow_one]
+  abel
 
 /-- A degree-zero cochain is a cocycle exactly when it is `G`-invariant. -/
 theorem continuousInhomogeneousCochains_d_zero_finCochainEquiv0_eq_zero_iff (m : M) :
@@ -253,6 +240,11 @@ end Differentials
 
 section Comparison
 
+/-- The first partial product of a tuple is its first entry. -/
+private theorem partialProd_one {H : Type*} [Monoid H] {n : ℕ} (g : Fin (n + 1) → H) :
+    Fin.partialProd g 1 = g 0 := by
+  simpa using Fin.partialProd_succ g 0
+
 variable (G M : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G]
   [AddCommGroup M] [TopologicalSpace M] [DiscreteTopology M]
@@ -275,9 +267,8 @@ theorem homogeneousCochainsLinearEquiv_cochainEquiv1 (c : C1 G M) :
   refine (homogeneousCochainsLinearEquiv_apply _ _ _ g).trans ?_
   rw [resolutionEval_succ_apply, resolutionEval_succ_apply, resolutionEval_zero_apply]
   refine (cochainEquiv1_apply G M c _ _).trans ?_
-  have h₁ : Fin.partialProd g 1 = g 0 := by simpa using Fin.partialProd_succ g 0
-  simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, h₁, homogeneous1_apply, inv_one,
-    one_mul, one_smul]
+  simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, partialProd_one,
+    homogeneous1_apply, inv_one, one_mul, one_smul]
   exact (finCochainEquiv1_apply G M c g).symm
 
 /-- Dehomogenization sends the homogeneous form of a continuous `2`-cochain `c` back to `c`. -/
@@ -289,10 +280,10 @@ theorem homogeneousCochainsLinearEquiv_cochainEquiv2 (c : C2 G M) :
   rw [resolutionEval_succ_apply, resolutionEval_succ_apply, resolutionEval_succ_apply,
     resolutionEval_zero_apply]
   refine (cochainEquiv2_apply G M c _ _ _).trans ?_
-  have h₁ : Fin.partialProd g 1 = g 0 := by simpa using Fin.partialProd_succ g 0
-  have h₂ : Fin.partialProd g 2 = g 0 * g 1 := by simpa [h₁] using Fin.partialProd_succ g 1
-  simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, Fin.succ_one_eq_two, h₁, h₂,
-    homogeneous2_apply, inv_one, one_mul, one_smul, inv_mul_cancel_left]
+  have h₂ : Fin.partialProd g 2 = g 0 * g 1 := by
+    simpa [partialProd_one] using Fin.partialProd_succ g 1
+  simp only [Fin.tail, Fin.partialProd_zero, Fin.succ_zero_eq_one, Fin.succ_one_eq_two,
+    partialProd_one, h₂, homogeneous2_apply, inv_one, one_mul, one_smul, inv_mul_cancel_left]
   exact (finCochainEquiv2_apply G M c g).symm
 
 /-- **Degree-one classes.** A cocycle of the inhomogeneous complex with underlying cochain the
