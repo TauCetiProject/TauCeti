@@ -44,6 +44,9 @@ equivalent, it does not depend on the choice of the norm of `V`.
   covectors, `r ‖θ‖ ≤ (1 + ‖J‖) ‖θ ∘ (a + b J)‖`.
 * `TauCeti.AlmostComplexStructure.isInvertible_smul_id_add_smul`: `a + b J` is invertible
   whenever `a² + b² ≠ 0`, with inverse `(a² + b²)⁻¹ (a - b J)`.
+* `TauCeti.AlmostComplexStructure.continuous_toContinuousLinearMap_of_apply_eq`: a family of
+  structures carried by an invertible linear map `L` from a continuous family, `L ∘ J'(x) =
+  J(L x) ∘ L`, is continuous.
 * `TauCeti.SymplecticForm.Tames.eventually_of_continuousAt`: tameness is an open condition along
   families that are continuous in the operator norm.
 * `TauCeti.SymplecticForm.tames_of_mul_norm_sq_le`: a uniform lower bound `c ‖v‖² ≤ ω(v, J v)`
@@ -216,6 +219,25 @@ theorem isInvertible_smul_id_add_smul (J : AlmostComplexStructure V) {a b : ℝ}
     simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.id_apply, smul_apply, add_apply,
       sub_apply, LinearMap.coe_toContinuousLinearMap', map_add, map_sub, map_smul, J.apply_apply]
     module
+
+/-- If an invertible linear map `L` carries a continuous family `J'` of almost complex structures
+to the family `J`, in the sense that `L ∘ J'(x) = J(L x) ∘ L`, then `J` is continuous: it is
+`J(y) = L ∘ J'(L⁻¹ y) ∘ L⁻¹`. -/
+theorem continuous_toContinuousLinearMap_of_apply_eq {J J' : V → AlmostComplexStructure V}
+    {L : V →L[ℝ] V} (hL : LinearMap.det (L : V →ₗ[ℝ] V) ≠ 0)
+    (hLJ : ∀ x v, L (J' x v) = J (L x) (L v))
+    (hJ' : Continuous fun x ↦ LinearMap.toContinuousLinearMap (J' x).toLinearMap) :
+    Continuous fun y ↦ LinearMap.toContinuousLinearMap (J y).toLinearMap := by
+  set L' := L.toContinuousLinearEquivOfDetNeZero hL
+  have hLL' (y : V) : L (L'.symm y) = y := L'.apply_symm_apply y
+  -- `J(y) = L ∘ J'(L⁻¹ y) ∘ L⁻¹`.
+  have h (y : V) : LinearMap.toContinuousLinearMap (J y).toLinearMap =
+      L ∘L LinearMap.toContinuousLinearMap (J' (L'.symm y)).toLinearMap ∘L
+        (L'.symm : V →L[ℝ] V) := by
+    ext v
+    simpa [hLL'] using (hLJ (L'.symm y) (L'.symm v)).symm
+  simp_rw [h]
+  exact continuous_const.clm_comp ((hJ'.comp L'.symm.continuous).clm_comp continuous_const)
 
 end AlmostComplexStructure
 
