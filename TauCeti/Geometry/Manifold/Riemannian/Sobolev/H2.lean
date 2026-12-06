@@ -9,7 +9,9 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.L2
 public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
 public import TauCeti.Geometry.Manifold.Riemannian.Sobolev.Laplacian
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeDensity.SmoothDensity
+public import TauCeti.Topology.Algebra.Module.LinearPMap.Resolvent.Compact
 import TauCeti.Analysis.InnerProductSpace.LinearPMap.SelfAdjoint
+import TauCeti.Analysis.Pseudodifferential.Manifold.Spectrum
 import TauCeti.MeasureTheory.Function.Lp.Basic
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.CompLp
 import TauCeti.MeasureTheory.Function.Lp.RCLike
@@ -87,7 +89,12 @@ formally self-adjoint for `dV`
 (`TauCeti.integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami`), so that its `H²`
 realization is symmetric
 (`TauCeti.isFormalAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`), and in fact
-self-adjoint (`TauCeti.isSelfAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`).
+self-adjoint (`TauCeti.isSelfAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami`). The same
+holds for the complexification of `1 - Δ`
+(`TauCeti.integral_inner_complexifyLinearMap_id_sub_smoothLaplaceBeltrami`,
+`TauCeti.isSelfAdjoint_chartSobolevRealization_id_sub_smoothLaplaceBeltrami`), whose `H²`
+realization moreover has compact resolvent
+(`TauCeti.hasCompactResolvent_chartSobolevRealization_id_sub_smoothLaplaceBeltrami`).
 
 ## References
 
@@ -239,6 +246,21 @@ theorem integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
   simp only [inner_add_left, inner_add_right, inner_smul_left, inner_smul_right,
     Lp.inner_ofRealCLM_compLp, inner_toLp_ofSmooth_neg_smoothLaplaceBeltrami]
 
+/-- **The complexification of `1 - Δ` is formally self-adjoint** for the Riemannian volume. -/
+theorem integral_inner_complexifyLinearMap_id_sub_smoothLaplaceBeltrami
+    (u v : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
+    ∫ x, ⟪ContMDiffMap.complexifyLinearMap
+        (LinearMap.id - smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) u x, v x⟫_ℂ
+        ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M =
+      ∫ x, ⟪u x, ContMDiffMap.complexifyLinearMap
+        (LinearMap.id - smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M) v x⟫_ℂ
+        ∂riemannianVolume 𝓘(ℝ, CoordinateSpace n) M := by
+  have h := integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami (M := M) u v
+  rw [← ContMDiffMap.inner_toL2, ← ContMDiffMap.inner_toL2] at h ⊢
+  rw [sub_eq_add_neg, map_add, ContMDiffMap.complexifyLinearMap_id, LinearMap.add_apply,
+    LinearMap.add_apply, LinearMap.id_apply, LinearMap.id_apply, map_add, map_add, inner_add_left,
+    inner_add_right, h]
+
 variable [NeZero n] {ι : Type*} [Fintype ι] {c : ι → OpenPartialHomeomorph M (CoordinateSpace n)}
   (hc : ∀ i, c i ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M)
   (ψ : ∀ i, 𝓓(⟨(c i).target, (c i).open_target⟩, ℝ))
@@ -266,6 +288,25 @@ theorem isSelfAdjoint_chartSobolevRealization_neg_smoothLaplaceBeltrami :
   IsClassicalElliptic.isSelfAdjoint_chartSobolevRealization _ hc ψ hψ _
     isClassicalElliptic_complexifyLinearMap_neg_smoothLaplaceBeltrami
     integral_inner_complexifyLinearMap_neg_smoothLaplaceBeltrami
+
+/-- **The `H²` realization of the complexification of `1 - Δ` is self-adjoint.** -/
+theorem isSelfAdjoint_chartSobolevRealization_id_sub_smoothLaplaceBeltrami :
+    IsSelfAdjoint (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
+      (ContMDiffMap.complexifyLinearMap
+        (LinearMap.id - smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M)) zero_le_two) :=
+  IsClassicalElliptic.isSelfAdjoint_chartSobolevRealization _ hc ψ hψ _
+    isClassicalElliptic_complexifyLinearMap_id_sub_smoothLaplaceBeltrami
+    integral_inner_complexifyLinearMap_id_sub_smoothLaplaceBeltrami
+
+/-- **The `H²` realization of the complexification of `1 - Δ` has compact resolvent.** -/
+theorem hasCompactResolvent_chartSobolevRealization_id_sub_smoothLaplaceBeltrami :
+    (chartSobolevRealization hasSmoothPositiveDensity_riemannianVolume hc ψ hψ
+      (ContMDiffMap.complexifyLinearMap
+        (LinearMap.id - smoothLaplaceBeltrami 𝓘(ℝ, CoordinateSpace n) M))
+      zero_le_two).HasCompactResolvent :=
+  IsClassicalElliptic.hasCompactResolvent_chartSobolevRealization _ hc ψ hψ
+    isClassicalElliptic_complexifyLinearMap_id_sub_smoothLaplaceBeltrami two_pos
+    integral_inner_complexifyLinearMap_id_sub_smoothLaplaceBeltrami
 
 /-! ### The two realizations of the Laplacian -/
 
