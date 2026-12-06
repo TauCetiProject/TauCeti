@@ -15,6 +15,7 @@ public import Mathlib.RingTheory.MvPolynomial.WeightedHomogeneous
 public import TauCeti.Combinatorics.Young.ColumnStrictFilling
 public import TauCeti.Combinatorics.Young.Sum
 public import TauCeti.LinearAlgebra.Matrix.MvPolynomial.MulLeft
+import Mathlib.RingTheory.Localization.FractionRing
 import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.RingTheory.MvPolynomial.DeterminantalIdeal
 import TauCeti.RingTheory.MvPolynomial.WeightedHomogeneous
@@ -275,17 +276,21 @@ theorem map_mem_dualWeylModule_iff {φ : R →+* S} (hφ : Function.Injective φ
   rw [columnOperation_map, ← Polynomial.map_C] at h
   exact Polynomial.map_injective _ (map_injective φ hφ) h
 
-/-- The dual Weyl module over `ℤ` is saturated in `MvPolynomial (Fin N × Fin n) ℤ`, so its
-quotient is torsion-free over `ℤ`. -/
-theorem isTorsionFree_quotient_dualWeylModule (N : ℕ) {n : ℕ} (d : Fin n → ℕ) :
-    Module.IsTorsionFree ℤ (MvPolynomial (Fin N × Fin n) ℤ ⧸ dualWeylModule ℤ N d) :=
+/-- Over an integral domain `R`, the dual Weyl module is saturated in
+`MvPolynomial (Fin N × Fin n) R`, so its quotient is torsion-free over `R`. -/
+theorem isTorsionFree_quotient_dualWeylModule (R : Type*) [CommRing R] [IsDomain R]
+    (N : ℕ) {n : ℕ} (d : Fin n → ℕ) :
+    Module.IsTorsionFree R (MvPolynomial (Fin N × Fin n) R ⧸ dualWeylModule R N d) :=
   Submodule.isTorsionFree_quotient_iff.mpr fun k f hk hkf ↦ by
-    have hq : MvPolynomial.map (Int.castRingHom ℚ) f ∈ dualWeylModule ℚ N d := by
-      have h := map_mem_dualWeylModule (Int.castRingHom ℚ) hkf
-      rw [map_zsmul, ← Int.cast_smul_eq_zsmul ℚ] at h
-      simpa [inv_smul_smul₀ (Int.cast_ne_zero.mpr hk.ne_zero : (k : ℚ) ≠ 0)] using
-        (dualWeylModule ℚ N d).smul_mem (k : ℚ)⁻¹ h
-    exact (map_mem_dualWeylModule_iff (Int.cast_injective (α := ℚ))).mp hq
+    let φ := algebraMap R (FractionRing R)
+    have hφ : Function.Injective φ := IsFractionRing.injective R (FractionRing R)
+    have hq : MvPolynomial.map φ f ∈ dualWeylModule (FractionRing R) N d := by
+      have h := map_mem_dualWeylModule φ hkf
+      rw [MvPolynomial.smul_eq_C_mul, map_mul, MvPolynomial.map_C,
+        ← MvPolynomial.smul_eq_C_mul] at h
+      have hφk : φ k ≠ 0 := (map_ne_zero_iff φ hφ).mpr hk.ne_zero
+      simpa [inv_smul_smul₀ hφk] using (dualWeylModule (FractionRing R) N d).smul_mem (φ k)⁻¹ h
+    exact (map_mem_dualWeylModule_iff hφ).mp hq
 
 end Map
 

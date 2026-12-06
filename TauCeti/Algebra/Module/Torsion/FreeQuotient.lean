@@ -10,7 +10,6 @@ public import Mathlib.LinearAlgebra.Dimension.Free
 public import Mathlib.LinearAlgebra.FreeModule.PID
 public import TauCeti.Algebra.Module.Torsion.Basic
 public import TauCeti.Algebra.Module.Torsion.Finite
-import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # The free quotient of a module
@@ -43,8 +42,6 @@ with Mathlib's `dualTensorHom_bijective` for finite free modules, the first give
   multiplication by some nonzero divisor factors through `M ⧸ torsion R M`.
 * `TauCeti.dualTensorHom_bijective_of_isTorsionFree`: for finitely generated `M` over a principal
   ideal domain and torsion-free `N`, `dualTensorHom : Dual R M ⊗ N → (M →ₗ[R] N)` is bijective.
-* `Submodule.isTorsionFree_quotient_comap`: pulling back a submodule with torsion-free quotient
-  along a linear map preserves torsion-freeness of the quotient.
 -/
 
 public section
@@ -111,14 +108,6 @@ theorem exists_comp_mkQ_torsion_eq_smul [IsNoetherianRing R] [Module.Finite R M]
     (M := torsion R M) (S := R⁰) torsion_isTorsion
   exact ⟨a, ha, (torsion R M).liftQ (a • LinearMap.id) fun x hx ↦ by simpa using @hT ⟨x, hx⟩,
     by ext; simp⟩
-
-/-- Pulling back a submodule with torsion-free quotient along a linear map preserves
-torsion-freeness of the quotient. -/
-theorem _root_.Submodule.isTorsionFree_quotient_comap (D : Submodule R N) (f : M →ₗ[R] N)
-    [Module.IsTorsionFree R (N ⧸ D)] :
-    Module.IsTorsionFree R (M ⧸ D.comap f) :=
-  Submodule.isTorsionFree_quotient_iff.mpr fun c z hc h ↦
-    Submodule.isTorsionFree_quotient_iff.mp ‹_› c (f z) hc (by simpa using h)
 
 variable [IsDomain R] [IsPrincipalIdealRing R] [Module.Finite R M] [Module.IsTorsionFree R N]
 

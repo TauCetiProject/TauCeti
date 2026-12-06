@@ -8,8 +8,8 @@ module
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Basis
 
 import Mathlib.RingTheory.Int.Basic
-import TauCeti.Algebra.Module.Torsion.FreeQuotient
 import TauCeti.LinearAlgebra.Projection
+import TauCeti.LinearAlgebra.Quotient.Basic
 import TauCeti.LinearAlgebra.Submodule.Primitive
 
 /-!
@@ -70,7 +70,7 @@ theorem exists_int_dual_coeffs_bideterminant (N : ℕ) {n : ℕ} (μ : YoungDiag
   let P : Submodule ℤ (S → ℤ) := D.comap ι
   -- 2. Pull back torsion-freeness from `ℤ[x] ⧸ D` to `(S → ℤ) ⧸ P` and obtain a complement.
   have : Module.IsTorsionFree ℤ (MvPolynomial (Fin N × Fin n) ℤ ⧸ D) :=
-    isTorsionFree_quotient_dualWeylModule N _
+    isTorsionFree_quotient_dualWeylModule ℤ N _
   have : Module.IsTorsionFree ℤ ((S → ℤ) ⧸ P) := D.isTorsionFree_quotient_comap ι
   obtain ⟨Q, hQ⟩ := P.exists_isCompl_iff_isTorsionFree_quotient.mpr inferInstance
   let p := P.projectionOnto Q hQ
