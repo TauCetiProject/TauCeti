@@ -44,9 +44,11 @@ target point, and a Lipschitz constant `N` of the derivative `G'` of the zeroth-
   every zero in that ball is a regular zero.
 * **Weak solutions.** With `c` representing `ρ^(-1/2) F(w)`, the zeros of `c + S` are the weak
   solutions `w + ξ` of the Floer equation, read in the orthonormal frame
-  (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`):
+  (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff_ae_floerConformal`):
   `ρ^(-1/2) ∂s w + ξ_s + J(w + ξ) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(w + ξ) = 0` almost everywhere,
-  with `ξ_s`, `ξ_t` the orthonormal jet components of `ξ`. If `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`,
+  with `ξ_s`, `ξ_t` the orthonormal jet components of `ξ`. Without any integrability of the defect,
+  these weak solutions are the `ξ` at which the section is `-ρ^(-1/2) F(w)`
+  (`TauCeti.SymplecticForm.floerConformalSection_ae_eq_neg_iff`). If `2 ‖Q‖² Λ ‖ρ^(-1/2) F(w)‖ < 1`,
   some `ξ` in the range of `Q` of norm at most `2 ‖Q‖ ‖ρ^(-1/2) F(w)‖` makes `w + ξ` a weak
   solution (`TauCeti.SymplecticForm.exists_mem_range_norm_le_ae_floerConformal_add`).
 * **All weak solutions near `w`.** Two weak solutions `w + ξ`, `w + η` with `‖ξ‖, ‖η‖ ≤ r`
@@ -96,7 +98,8 @@ of the realization `D_w` of the linearized Floer operator on `W^{1,p}_0(U, V)`, 
 satisfy `2 ‖Q‖² Λ ‖c‖ < 1`, where `Λ = ‖e‖ (2 K + M B + N)` with `e` the Sobolev embedding. Then
 `c + S` has a zero `x` in the range of `Q` with `‖x‖ ≤ 2 ‖Q‖ ‖c‖`, for the conformal Floer section
 `S` around `w`. For `c` representing `ρ^(-1/2) F(w)`, such a zero is a weak solution of the Floer
-equation near `w` (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`). -/
+equation near `w`
+(`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff_ae_floerConformal`). -/
 theorem exists_mem_range_norm_le_add_floerConformalSection_eq_zero (hρ : HasBoundedGeometry U ρ)
     (hp : 2 < p) (hpt : p ≠ ∞) (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
     (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
@@ -200,32 +203,6 @@ theorem exists_rightInverse_fderiv_floerConformalSection_of_mul_norm_le
 
 /-! ### Weak solutions near an approximate solution -/
 
-/-- The conformal Floer section around `w` at a weak solution `w + ξ` of the Floer equation in the
-orthonormal frame is `-ρ^(-1/2) F(w)`. -/
-private theorem floerConformalSection_ae_eq_neg_of_ae_floerConformal
-    (hρ : HasBoundedGeometry U ρ) (hp : 2 < p) (hpt : p ≠ ∞)
-    (hJc : ContinuousOn (uncurry J) (U ×ˢ univ))
-    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ univ))
-    (hw : AEStronglyMeasurable w (areaMeasure U ρ)) {B C : ℝ} {K L : ℝ≥0}
-    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
-    (hJL : ∀ z, LipschitzWith K (J z))
-    (hGL : ∀ z, LipschitzWith L (ω.floerConformalZerothOrder ρ J Ks Kt z)) {ξ : W1p V U ρ p}
-    (hξ : ∀ᵐ z ∂(areaMeasure U ρ),
-      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.1 +
-          J z (w z + continuousValue p hρ ξ z)
-            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) +
-              ((ξ : Lp (V × V × V) p (areaMeasure U ρ)) z).2.2) +
-        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + continuousValue p hρ ξ z) = 0) :
-    ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w ξ =ᵐ[areaMeasure U ρ]
-      fun z ↦ -((√(ρ z))⁻¹ • ω.floerOperator J Ks Kt w z) := by
-  filter_upwards [floerConformalSection_apply_ae (fst_ae_eq_continuousValue hρ hp hpt)
-    (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hρ.isWeight.aemeasurable hw hwB
-    hJC hJL hGL ξ, hξ] with z h₁ h₂
-  rw [h₁, floerOperator_eq_add_floerZerothOrder, ← sub_eq_zero, ← h₂, floerConformalZerothOrder_def,
-    floerConformalZerothOrder_def]
-  simp only [smul_add, map_smul]
-  abel
-
 /-- **Floer solutions near an approximate solution for a conformal metric.** Let `2 < p < ∞`, let
 `ρ` have bounded geometry on `U`, let `ρ^(-1/2) ∂t w` be bounded by `B`, let `J` be bounded, and
 let `J` and the zeroth-order term `ρ^(-1/2) G` in the orthonormal frame be differentiable in `y`,
@@ -273,13 +250,10 @@ theorem exists_mem_range_norm_le_ae_floerConformal_add (hρ : HasBoundedGeometry
     hJc hGc hJ'c hG'c hw hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hKs hKt hQ (c := hF.toLp)
     (by rwa [Lp.norm_toLp])
   -- The zero of `ρ^(-1/2) F(w) + S ξ` is the weak Floer equation for `w + ξ`.
-  refine ⟨ξ, hξQ, by rwa [Lp.norm_toLp] at hξn, ((add_floerConformalSection_eq_zero_iff
-    (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)
-    hJc hGc hρ.isWeight.aemeasurable hw hwB hJC hJL hGL hF.coeFn_toLp ξ).1 hξc).mono
-      fun z hz ↦ ?_⟩
-  rw [← hz, floerConformalZerothOrder_def, floerZerothOrder_def]
-  simp only [map_sub, map_smul, smul_sub, smul_neg]
-  abel
+  exact ⟨ξ, hξQ, by rwa [Lp.norm_toLp] at hξn,
+    (add_floerConformalSection_eq_zero_iff_ae_floerConformal (fst_ae_eq_continuousValue hρ hp hpt)
+      (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hρ.isWeight.aemeasurable hw hwB
+      hJC hJL hGL hF.coeFn_toLp ξ).1 hξc⟩
 
 /-- **Floer solutions near an approximate solution for a conformal metric are determined by their
 kernel components.** Under the hypotheses of
@@ -327,9 +301,11 @@ theorem one_sub_mul_norm_sub_le_norm_sub_sub_of_ae_floerConformal_add (hρ : Has
   -- Both sections equal `-ρ^(-1/2) F(w)`, so `ξ` and `η` are zeros of `-S ξ + S`.
   have hS : ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w ξ =
       ω.floerConformalSection ρ (continuousValue p hρ) J Ks Kt w η :=
-    Lp.ext ((floerConformalSection_ae_eq_neg_of_ae_floerConformal hρ hp hpt hJc hGc hw hwB hJC
-      hJL hGL hξF).trans (floerConformalSection_ae_eq_neg_of_ae_floerConformal hρ hp hpt hJc hGc
-        hw hwB hJC hJL hGL hηF).symm)
+    Lp.ext (((floerConformalSection_ae_eq_neg_iff (fst_ae_eq_continuousValue hρ hp hpt)
+      (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hρ.isWeight.aemeasurable hw hwB
+      hJC hJL hGL ξ).2 hξF).trans ((floerConformalSection_ae_eq_neg_iff
+        (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)
+        hJc hGc hρ.isWeight.aemeasurable hw hwB hJC hJL hGL η).2 hηF).symm)
   have h := one_sub_mul_norm_sub_le_norm_sub_sub_of_add_quasilinearSection_eq_zero
     (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)
     hJc hGc hJ'c hG'c hw (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w _)
@@ -388,11 +364,9 @@ theorem exists_norm_sub_le_ae_floerConformal_add_and_sub_apply_eq (hρ : HasBoun
     (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet)
     hJc hGc hJ'c hG'c hw (aestronglyMeasurable_inv_sqrt_smul_fderiv hρ.isWeight.aemeasurable w _)
     hwB hJC hJ hJ'K hJ'L hG hG'K hG'L hQ (c := hF.toLp) hk hkκ hκr (by rwa [Lp.norm_toLp])
-  refine ⟨ξ, hξk, ((add_floerConformalSection_eq_zero_iff (fst_ae_eq_continuousValue hρ hp hpt)
-    (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc hGc hρ.isWeight.aemeasurable hw hwB
-    hJC hJL hGL hF.coeFn_toLp ξ).1 (by rwa [floerConformalSection_def])).mono fun z hz ↦ ?_, hξ⟩
-  rw [← hz, floerConformalZerothOrder_def, floerZerothOrder_def]
-  simp only [map_sub, map_smul, smul_sub, smul_neg]
-  abel
+  exact ⟨ξ, hξk, (add_floerConformalSection_eq_zero_iff_ae_floerConformal
+    (fst_ae_eq_continuousValue hρ hp hpt) (ae_areaMeasure_mem hρ.isWeight.isOpen.measurableSet) hJc
+    hGc hρ.isWeight.aemeasurable hw hwB hJC hJL hGL hF.coeFn_toLp ξ).1
+      (by rwa [floerConformalSection_def]), hξ⟩
 
 end TauCeti.SymplecticForm

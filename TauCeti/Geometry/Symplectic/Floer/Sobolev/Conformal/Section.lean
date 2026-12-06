@@ -44,7 +44,11 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   differentiable section `ξ` it is `ρ^(-1/2) (F(w + ξ) - F(w))`
   (`TauCeti.SymplecticForm.floerConformalSection_ae_eq_of_ae_eq_orthonormalJet`). The zeros of the
   section plus a class `c` of `ρ^(-1/2) F(w)` are the weak solutions of the Floer equation
-  (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`).
+  (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`), also written with the
+  zeroth-order term `ρ^(-1/2) G` in the orthonormal frame
+  (`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff_ae_floerConformal`); without any
+  integrability of the defect, they are the points where the section is `-ρ^(-1/2) F(w)`
+  (`TauCeti.SymplecticForm.floerConformalSection_ae_eq_neg_iff`).
 * **Regularity.** For coefficients with bounded, uniformly continuous derivatives in the value, the
   section is strictly differentiable, with derivative the linearization
   `TauCeti.quasilinearLinearization` of its coefficients
@@ -288,6 +292,62 @@ theorem add_floerConformalSection_eq_zero_iff
   rw [Lp.eq_zero_iff_ae_eq_zero]
   exact ⟨fun h₀ ↦ by filter_upwards [h, h₀] with z h₁ h₂; rwa [← h₁],
     fun h₀ ↦ by filter_upwards [h, h₀] with z h₁ h₂; rwa [h₁]⟩
+
+/-- **The conformal Floer section is `-ρ^(-1/2) F(w)` exactly at the weak solutions.** Under the
+hypotheses of `TauCeti.SymplecticForm.floerConformalSection_apply_ae`, the conformal Floer section
+around `w` at `x = (ξ, ξ_s, ξ_t)` is almost everywhere `-ρ^(-1/2) F(w)` exactly when `u = w + ξ`,
+with `ξ` read through `e x`, solves the Floer equation almost everywhere in the orthonormal frame,
+`ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u) = 0`. No integrability of the
+defect `ρ^(-1/2) F(w)` is assumed. -/
+theorem floerConformalSection_ae_eq_neg_iff
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ))
+    (hρ : AEMeasurable ρ μ) (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z))
+    (hGL : ∀ z, LipschitzWith L (ω.floerConformalZerothOrder ρ J Ks Kt z)) (x : X) :
+    ω.floerConformalSection ρ e J Ks Kt w x =ᵐ[μ]
+        (fun z ↦ -((√(ρ z))⁻¹ • ω.floerOperator J Ks Kt w z)) ↔ ∀ᵐ z ∂μ,
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p μ) z).2.1 +
+          J z (w z + e x z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + e x z) = 0 := by
+  refine Filter.eventually_congr ?_
+  filter_upwards [floerConformalSection_apply_ae he hU hJc hGc hρ hw hwB hJC hJL hGL x] with z hz
+  rw [hz, eq_neg_iff_add_eq_zero]
+  refine Eq.congr_left ?_
+  rw [floerOperator_eq_add_floerZerothOrder, floerConformalZerothOrder_def,
+    floerConformalZerothOrder_def]
+  simp only [smul_add, map_smul]
+  abel
+
+/-- **The zeros of the conformal Floer section plus the defect are the weak solutions, with the
+zeroth-order term in the orthonormal frame.** Under the hypotheses of
+`TauCeti.SymplecticForm.add_floerConformalSection_eq_zero_iff`, with `c ∈ Lᵖ` a class of
+`ρ^(-1/2) F(w)`, `c + S x = 0` exactly when `u = w + ξ` solves
+`ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u) = 0` almost everywhere. -/
+theorem add_floerConformalSection_eq_zero_iff_ae_floerConformal
+    (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
+    (hU : ∀ᵐ z ∂μ, z ∈ U)
+    (hJc : ContinuousOn (uncurry J) (U ×ˢ Set.univ))
+    (hGc : ContinuousOn (uncurry (ω.floerConformalZerothOrder ρ J Ks Kt)) (U ×ˢ Set.univ))
+    (hρ : AEMeasurable ρ μ) (hw : AEStronglyMeasurable w μ) {B C : ℝ} {K L : ℝ≥0}
+    (hwB : ∀ z, ‖(√(ρ z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ B) (hJC : ∀ z y, ‖J z y‖ ≤ C)
+    (hJL : ∀ z, LipschitzWith K (J z))
+    (hGL : ∀ z, LipschitzWith L (ω.floerConformalZerothOrder ρ J Ks Kt z)) {c : Lp V p μ}
+    (hc : c =ᵐ[μ] fun z ↦ (√(ρ z))⁻¹ • ω.floerOperator J Ks Kt w z) (x : X) :
+    c + ω.floerConformalSection ρ e J Ks Kt w x = 0 ↔ ∀ᵐ z ∂μ,
+      (√(ρ z))⁻¹ • fderiv ℝ w z (1, 0) + ((x : Lp (V × V × V) p μ) z).2.1 +
+          J z (w z + e x z)
+            ((√(ρ z))⁻¹ • fderiv ℝ w z (0, 1) + ((x : Lp (V × V × V) p μ) z).2.2) +
+        ω.floerConformalZerothOrder ρ J Ks Kt z (w z + e x z) = 0 := by
+  rw [← floerConformalSection_ae_eq_neg_iff he hU hJc hGc hρ hw hwB hJC hJL hGL x,
+    add_eq_zero_iff_neg_eq, Lp.ext_iff, Filter.eventuallyEq_comm]
+  refine Filter.EventuallyEq.congr_right ?_
+  filter_upwards [Lp.coeFn_neg c, hc] with z h₁ h₂
+  rw [h₁, Pi.neg_apply, h₂]
 
 /-- **The conformal Floer section is strictly differentiable.** Let `e` give continuous
 representatives of the values of the elements of `X`, let `U` carry almost all of `μ`, let `ρ` be
