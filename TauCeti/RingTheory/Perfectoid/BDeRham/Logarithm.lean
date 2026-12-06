@@ -57,10 +57,51 @@ def bDeRhamLogarithm : B :=
       PreTilt.fontaineTheta_mu_eq_zero ε hε, map_zero]⟩
 
 /-- The de Rham logarithm is evaluation of the formal series `log(1 + X)` at `[ε] - 1`. -/
-theorem bDeRhamLogarithm_def (hμ : toBDeRhamPlus R p μ ∈ J) :
+theorem bDeRhamLogarithm_def :
     bDeRhamLogarithm ε hε =
-      PowerSeries.adicEval₂Hom (algebraMap ℚ B) J hμ (PowerSeries.log ℚ) := by
-  exact Ideal.adicLogOneAdd_def _ _
+      PowerSeries.adicEval₂Hom (algebraMap ℚ B) J (a := toBDeRhamPlus R p μ) (by
+        simp only [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
+          PreTilt.fontaineTheta_mu_eq_zero ε hε, map_zero]) (PowerSeries.log ℚ) :=
+  Ideal.adicLogOneAdd_def _ _
+
+/-- The de Rham logarithm takes products of tilt elements untilting to one to sums. -/
+theorem bDeRhamLogarithm_mul (ε' : PreTilt R p) (hε' : ε'.untilt = 1) :
+    bDeRhamLogarithm (ε * ε') (by simp [map_mul, hε, hε']) =
+      bDeRhamLogarithm ε hε + bDeRhamLogarithm ε' hε' := by
+  unfold bDeRhamLogarithm
+  convert (J).adicLogOneAdd_add_add_mul _ _ using 1
+  congr 1
+  ext
+  simp only [Submodule.coe_add, MulMemClass.coe_mul, Perfectoid.mu_eq, map_sub,
+    map_one, map_mul]
+  ring
+
+/-- The de Rham logarithm takes natural powers to natural multiples. -/
+theorem bDeRhamLogarithm_pow (n : ℕ) :
+    bDeRhamLogarithm (ε ^ n) (by simp [map_pow, hε]) =
+      n • bDeRhamLogarithm ε hε := by
+  unfold bDeRhamLogarithm
+  simpa only [Perfectoid.mu_eq, map_sub, map_one, map_pow] using
+    (J).adicLogOneAdd_pow (u := toBDeRhamPlus R p (teichmuller p ε))
+      (by simp [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
+        fontaineTheta_teichmuller, hε]) n
+
+omit ε hε in
+/-- The de Rham logarithm takes integer powers of tilt units to integer multiples. -/
+theorem bDeRhamLogarithm_zpow (ε : (PreTilt R p)ˣ) (hε : (ε : PreTilt R p).untilt = 1)
+    (n : ℤ) :
+    bDeRhamLogarithm ((ε ^ n : (PreTilt R p)ˣ) : PreTilt R p) (by
+      have h : Units.map untilt ε = 1 := Units.ext hε
+      -- Present untilt as a map on units so map_zpow applies before coercing to R.
+      change ((Units.map untilt (ε ^ n) : Rˣ) : R) = 1
+      rw [map_zpow, h, one_zpow, Units.val_one]) =
+        n • bDeRhamLogarithm (ε : PreTilt R p) hε := by
+  let u : Bˣ := Units.map ((toBDeRhamPlus R p).toMonoidHom.comp (teichmuller p)) ε
+  have hu : (u : B) - 1 ∈ J := by
+    simp [u, RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
+      fontaineTheta_teichmuller, hε]
+  unfold bDeRhamLogarithm
+  simpa [u, Perfectoid.mu_eq, ← map_zpow] using (J).adicLogOneAdd_zpow u hu n
 
 /-- The de Rham logarithm differs from the image of `[ε] - 1` by a unit factor. -/
 theorem associated_bDeRhamLogarithm_mu :
@@ -96,19 +137,6 @@ local notation "ξ" => Perfectoid.xi p ε
 
 variable [CharZero C] [IsAlgClosed C]
 
-local instance : IsDomain B :=
-  (bDeRhamPlus_isDiscreteValuationRing p C
-    (NormedField.valuation (K := C)).valuationSubring).choose
-
-local instance : IsDiscreteValuationRing B :=
-  (bDeRhamPlus_isDiscreteValuationRing p C
-    (NormedField.valuation (K := C)).valuationSubring).choose_spec
-
--- Typeclass search does not identify the valuation subring with the norm's integer ring.
-local instance : IsLocalRing
-    (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
-  inferInstanceAs (IsLocalRing B)
-
 omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
 include hε in
 /-- The image of `φ⁻¹([ε] - 1)` is a unit of the native de Rham plus ring. -/
@@ -116,7 +144,7 @@ theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu :
     IsUnit (toBDeRhamPlus (𝒪[C]) p
       ((_root_.WittVector.frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm μ)) := by
   have hm : IsLocalRing.maximalIdeal B = J :=
-    maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
+    maximalIdeal_bDeRhamPlus_integer
   rw [← IsLocalRing.notMem_maximalIdeal, hm,
     RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus]
   have hp0 : (p : 𝒪[C]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
@@ -145,7 +173,7 @@ theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm :
 theorem irreducible_bDeRhamLogarithm :
     Irreducible (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)) := by
   have hm : IsLocalRing.maximalIdeal B = J :=
-    maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
+    maximalIdeal_bDeRhamPlus_integer
   have heq : IsLocalRing.maximalIdeal B =
       span {bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)} := by
     rw [hm,

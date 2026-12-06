@@ -242,7 +242,7 @@ noncomputable instance bDeRhamPlusRatAlgebra : Algebra ℚ (BDeRhamPlus R p) := 
 
 /-- The native plus carrier is complete and separated for its extended Fontaine kernel
 when the localized Fontaine kernel is finitely generated. -/
-theorem bDeRhamPlus_isAdicComplete
+theorem bDeRhamPlus_isAdicComplete_of_fg
     (hfg : (RingHom.ker (fontaineThetaInvertP R p)).FG) :
     IsAdicComplete (RingHom.ker (fontaineThetaBDeRhamPlus R p)) (BDeRhamPlus R p) := by
   have h := AdicCompletion.isAdicComplete_self (RingHom.ker (fontaineThetaInvertP R p)) hfg
@@ -412,13 +412,42 @@ variable {p : ℕ} [Fact p.Prime] {C : Type*} [NontriviallyNormedField C]
 local notation "B" => BDeRhamPlus (𝒪[C]) p
 local notation "J" => RingHom.ker (fontaineThetaBDeRhamPlus (𝒪[C]) p)
 
+omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
+/-- The native de Rham plus ring over an algebraically closed characteristic-zero field
+is a domain. -/
+noncomputable instance bDeRhamPlusIsDomain [CharZero C] [IsAlgClosed C] : IsDomain B :=
+  (bDeRhamPlus_isDiscreteValuationRing p C
+    (NormedField.valuation (K := C)).valuationSubring).choose
+
+omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
+/-- The native de Rham plus ring over an algebraically closed characteristic-zero field
+is a discrete valuation ring. -/
+noncomputable instance bDeRhamPlusIsDiscreteValuationRing [CharZero C] [IsAlgClosed C] :
+    IsDiscreteValuationRing B :=
+  (bDeRhamPlus_isDiscreteValuationRing p C
+    (NormedField.valuation (K := C)).valuationSubring).choose_spec
+
+omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
+/-- The native plus ring over the norm valuation subring is local, including when that
+subring is presented as the norm's integer ring. -/
+noncomputable instance bDeRhamPlusIsLocalRing [CharZero C] [IsAlgClosed C] :
+    IsLocalRing (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
+  inferInstanceAs (IsLocalRing B)
+
+omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
+/-- The maximal ideal of the native plus ring over the norm's integer ring is Fontaine's
+kernel. -/
+theorem maximalIdeal_bDeRhamPlus_integer [CharZero C] [IsAlgClosed C] :
+    IsLocalRing.maximalIdeal B = J :=
+  maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
+
 /-- The native plus carrier over a complete perfectoid field is complete for its
 Fontaine kernel. -/
 noncomputable instance bDeRhamPlusIsAdicComplete : IsAdicComplete J B := by
   obtain ⟨a, -, -, ha⟩ :=
     Huber.IsRingOfIntegralElements.exists_isDistinguished_mem_nonZeroDivisors_ker_fontaineTheta
       (p := p) (Huber.isRingOfIntegralElements_integer C)
-  apply bDeRhamPlus_isAdicComplete
+  apply bDeRhamPlus_isAdicComplete_of_fg
   rw [ker_fontaineThetaInvertP_eq_span _ _ ha]
   exact Submodule.fg_span_singleton _
 

@@ -45,36 +45,25 @@ theorem adicLogOneAdd_def (x : I) :
     I.adicLogOneAdd x = adicEval₂Hom (algebraMap ℚ R) I x.property (log ℚ) := (rfl)
 
 /-- The adic logarithm turns multiplication of `1 + x` and `1 + y` into addition. -/
-theorem adicLogOneAdd_add (x y : I) :
+theorem adicLogOneAdd_add_add_mul (x y : I) :
     I.adicLogOneAdd (x + y + x * y) = I.adicLogOneAdd x + I.adicLogOneAdd y := by
   let : WithIdeal R := ⟨I⟩
+  -- Discrete coefficients make the algebra map continuous for the adic target topology.
   let : UniformSpace ℚ := ⊥
   have : CompleteSpace R := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).1
   have : T2Space R := ((IsAdic.isAdicComplete_iff (I := I) rfl).mp ‹_›).2
   let f := (FormalGroup.𝔾ₘ (R := ℚ)).logHom.toTopNilpotentPointHom R
   let point (z : I) : (FormalGroup.𝔾ₘ (R := ℚ)).TopNilpotentPoint R :=
     ⟨z, WithIdeal.isTopologicallyNilpotent_of_mem z.property⟩
-  have he (z : I) : PowerSeries.eval₂ (algebraMap ℚ R) (z : R) (log ℚ) =
-      I.adicLogOneAdd z := by
-    have h := eq_adicEval₂Hom (algebraMap ℚ R) I z.property
-      (ψ := eval₂Hom (φ := algebraMap ℚ R) continuous_of_discreteTopology (point z).hasEval)
-      (by ext; simp [coe_eval₂Hom]) (by simp [coe_eval₂Hom, point])
-    simpa only [coe_eval₂Hom, adicLogOneAdd_def] using RingHom.congr_fun h (log ℚ)
   have hf (z : I) : (f (point z)).val = I.adicLogOneAdd z := by
     rw [TauCeti.FormalGroupHom.val_toTopNilpotentPointHom,
       FormalGroup.logHom_toPowerSeries, FormalGroup.log_𝔾ₘ]
-    exact he z
+    exact eval₂_eq_adicEval₂Hom _ I z.property continuous_of_discreteTopology
+      (point z).hasEval (log ℚ)
   have hpoint : point (x + y + x * y) = point x + point y := by
     ext
-    simp only [FormalGroup.TopNilpotentPoint.val_add_𝔾ₘ]
-    rfl
-  rw [← hf, hpoint, map_add]
-  rw [FormalGroup.TopNilpotentPoint.val_add_eq_eval₂, FormalGroup.𝔾ₐ_toPowerSeries]
-  have hxy := MvPowerSeries.hasEval_finTwo (f (point x)).hasEval (f (point y)).hasEval
-  rw [← MvPowerSeries.coe_eval₂Hom continuous_of_discreteTopology hxy, map_add]
-  simpa only [MvPowerSeries.coe_eval₂Hom, MvPowerSeries.eval₂_X,
-    Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one] using
-      congrArg₂ (· + ·) (hf x) (hf y)
+    simp [FormalGroup.TopNilpotentPoint.val_add_𝔾ₘ, point]
+  rw [← hf, hpoint, map_add, FormalGroup.TopNilpotentPoint.val_add_𝔾ₐ, hf, hf]
 
 /-- The logarithm of `1 + x` is associated to `x` in an adically complete rational algebra. -/
 theorem associated_adicLogOneAdd (x : I) : Associated (I.adicLogOneAdd x) (x : R) := by
@@ -129,7 +118,7 @@ theorem adicLogOneAdd_pow {u : R} (hu : u - 1 ∈ I) (n : ℕ) :
       simp only [Submodule.coe_add, MulMemClass.coe_mul]
       rw [pow_succ]
       ring
-    rw [heq, I.adicLogOneAdd_add, ih, succ_nsmul]
+    rw [heq, I.adicLogOneAdd_add_add_mul, ih, succ_nsmul]
 
 /-- The adic logarithm takes integer powers of a principal unit to integer multiples. -/
 theorem adicLogOneAdd_zpow (u : Rˣ) (hu : (u : R) - 1 ∈ I) (n : ℤ) :
@@ -142,7 +131,7 @@ theorem adicLogOneAdd_zpow (u : Rˣ) (hu : (u : R) - 1 ∈ I) (n : ℤ) :
         mem_principalUnitGroup.mp (a * b).property⟩ =
         I.adicLogOneAdd ⟨(a : Rˣ) - 1, mem_principalUnitGroup.mp a.property⟩ +
           I.adicLogOneAdd ⟨(b : Rˣ) - 1, mem_principalUnitGroup.mp b.property⟩ := by
-    convert I.adicLogOneAdd_add ⟨(a : Rˣ) - 1, mem_principalUnitGroup.mp a.property⟩
+    convert I.adicLogOneAdd_add_add_mul ⟨(a : Rˣ) - 1, mem_principalUnitGroup.mp a.property⟩
       ⟨(b : Rˣ) - 1, mem_principalUnitGroup.mp b.property⟩ using 1
     congr 1
     ext
