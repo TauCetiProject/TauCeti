@@ -50,9 +50,13 @@ When `R` is a commutative ring and `S` is a ring, `const ⊗ M` and `(σ - 1) �
 * `TauCeti.periodicSequences.periodicIndicator_apply_val`,
   `TauCeti.periodicSequences.sum_periodicIndicator`,
   `TauCeti.periodicSequences.periodProj_apply_val`,
-  `TauCeti.periodicSequences.periodProj_eq_self`: evaluation of `periodicIndicator`,
-  `∑ j : Fin N, periodicIndicator R S N j = const R S`, evaluation of `periodProj`, and
-  `periodProj` fixing `N`-periodic sequences.
+  `TauCeti.periodicSequences.periodProj_eq_self`,
+  `TauCeti.periodicSequences.periodProj_periodic`,
+  `TauCeti.periodicSequences.periodProj_eq_self_iff`,
+  `TauCeti.periodicSequences.periodProj_periodProj`,
+  `TauCeti.periodicSequences.periodProj_comp_periodProj`: evaluation of `periodicIndicator`,
+  `∑ j : Fin N, periodicIndicator R S N j = const R S`, evaluation of `periodProj`,
+  `N`-periodicity, fixed-point characterization, and idempotence of `periodProj`.
 * `TauCeti.periodicSequences.rTensor_const_injective`,
   `TauCeti.periodicSequences.rTensor_shift_eq_self_iff`:
   over any commutative semiring `R` and `R`-algebra `S`, `const ⊗ M` is injective and the fixed
@@ -159,6 +163,30 @@ theorem periodProj_eq_self {N : ℕ} (hN : 0 < N) {f : periodicSequences R S}
     (hf : Function.Periodic f.val N) : periodProj R S N f = f := by
   ext k
   rw [periodProj_apply_val R S N hN, hf.map_mod_nat]
+
+/-- For `N > 0`, the sequence `periodProj R S N f` is `N`-periodic. -/
+theorem periodProj_periodic {N : ℕ} (hN : 0 < N) (f : periodicSequences R S) :
+    Function.Periodic (periodProj R S N f).val N := fun k ↦ by
+  simp [periodProj_apply_val R S N hN, Nat.add_mod_right]
+
+/-- For `N > 0`, `periodProj R S N` fixes `f` if and only if `f` is `N`-periodic. -/
+theorem periodProj_eq_self_iff {N : ℕ} (hN : 0 < N) {f : periodicSequences R S} :
+    periodProj R S N f = f ↔ Function.Periodic f.val N :=
+  ⟨fun h ↦ h ▸ periodProj_periodic R S hN f, periodProj_eq_self R S hN⟩
+
+/-- `periodProj R S N` is idempotent for every `N : ℕ`. -/
+@[simp]
+theorem periodProj_periodProj (N : ℕ) (f : periodicSequences R S) :
+    periodProj R S N (periodProj R S N f) = periodProj R S N f := by
+  rcases Nat.eq_zero_or_pos N with rfl | hN
+  · simp [periodProj]
+  · exact periodProj_eq_self R S hN (periodProj_periodic R S hN f)
+
+/-- `periodProj R S N` is idempotent as an `R`-linear endomorphism. -/
+@[simp]
+theorem periodProj_comp_periodProj (N : ℕ) :
+    (periodProj R S N).comp (periodProj R S N) = periodProj R S N :=
+  LinearMap.ext (periodProj_periodProj R S N)
 
 /-- Every tensor `z : periodicSequences R S ⊗[R] M` is fixed by `periodProj N' ⊗ M` for all
 positive multiples `N'` of some period `N > 0`. -/
