@@ -83,6 +83,14 @@ noncomputable def restrictH1Hom (x : H1 Gal(Ω/F) V) : Gal(Ω/K) →* Multiplica
   (Additive.toMul (H1EquivOfSmulEqSelf hV (explicitRes1 Gal(Ω/F) V K.fixingSubgroup x))
     ).toMonoidHom.comp K.fixingSubgroupEquiv.symm.toMonoidHom
 
+/-- On `Gal(Ω/K)` viewed as the fixing subgroup of `K`, the restriction homomorphism is the
+continuous homomorphism attached to the restricted class. -/
+@[simp]
+theorem restrictH1Hom_fixingSubgroupEquiv (x : H1 Gal(Ω/F) V) (σ : K.fixingSubgroup) :
+    K.restrictH1Hom hV x (K.fixingSubgroupEquiv σ) =
+      Additive.toMul (H1EquivOfSmulEqSelf hV (explicitRes1 Gal(Ω/F) V K.fixingSubgroup x)) σ := by
+  simp [restrictH1Hom]
+
 /-- On the class of a cocycle `z`, the restriction homomorphism evaluates `z`. -/
 @[simp]
 theorem restrictH1Hom_mk (z : Z1 Gal(Ω/F) V) (τ : Gal(Ω/K)) :
@@ -94,11 +102,13 @@ theorem restrictH1Hom_mk (z : Z1 Gal(Ω/F) V) (τ : Gal(Ω/K)) :
 `Gal(Ω/K)`. -/
 theorem restrictH1Hom_eq_one_iff (x : H1 Gal(Ω/F) V) :
     K.restrictH1Hom hV x = 1 ↔ explicitRes1 Gal(Ω/F) V K.fixingSubgroup x = 0 := by
-  rw [← (H1EquivOfSmulEqSelf hV).map_eq_zero_iff, restrictH1Hom]
-  refine ⟨fun h ↦ ?_, fun h ↦ by ext; simp [h]⟩
-  apply Additive.toMul.injective
-  ext σ
-  simpa using DFunLike.congr_fun h (K.fixingSubgroupEquiv σ)
+  rw [← (H1EquivOfSmulEqSelf hV).map_eq_zero_iff]
+  refine ⟨fun h ↦ ?_, fun h ↦ MonoidHom.ext fun τ ↦ ?_⟩
+  · apply Additive.toMul.injective
+    ext σ
+    simpa using DFunLike.congr_fun h (K.fixingSubgroupEquiv σ)
+  · obtain ⟨σ, rfl⟩ := K.fixingSubgroupEquiv.surjective τ
+    simp [h]
 
 /-- The zero class restricts to the trivial homomorphism. -/
 @[simp]
@@ -158,6 +168,9 @@ theorem fixingSubgroup_cocycleField [Normal F Ω] [T1Space V] (x : H1 Gal(Ω/F) 
     (K.cocycleField hV x).fixingSubgroup = (K.restrictH1Hom hV x).ker := by
   set χ : K.fixingSubgroup →ₜ* Multiplicative V :=
     Additive.toMul (H1EquivOfSmulEqSelf hV (explicitRes1 Gal(Ω/F) V K.fixingSubgroup x))
+  have hχ (σ : K.fixingSubgroup) : (χ : K.fixingSubgroup →* Multiplicative V) σ =
+      K.restrictH1Hom hV x (K.fixingSubgroupEquiv σ) :=
+    (K.restrictH1Hom_fixingSubgroupEquiv hV x σ).symm
   -- The kernel, viewed as a subgroup of `Gal(Ω/F)`, is closed.
   set H : Subgroup Gal(Ω/F) := (χ : K.fixingSubgroup →* Multiplicative V).ker.map
     K.fixingSubgroup.subtype
@@ -165,6 +178,8 @@ theorem fixingSubgroup_cocycleField [Normal F Ω] [T1Space V] (x : H1 Gal(Ω/F) 
     have : Algebra.IsAlgebraic F K := Algebra.IsAlgebraic.tower_bot F K Ω
     fixingSubgroup_isClosed_of_isAlgebraic K
   have hH : IsClosed (H : Set Gal(Ω/F)) := by
+    -- Mathlib has no `T1Space (Multiplicative _)` instance; `Multiplicative V` is
+    -- definitionally `V` as a topological space.
     have : T1Space (Multiplicative V) := ‹T1Space V›
     simp only [H, Subgroup.coe_map, Subgroup.coe_subtype, MonoidHom.coe_ker]
     exact hK.isClosedMap_subtypeVal _ (isClosed_singleton.preimage χ.continuous)
@@ -175,16 +190,16 @@ theorem fixingSubgroup_cocycleField [Normal F Ω] [T1Space V] (x : H1 Gal(Ω/F) 
       Subgroup.coe_subtype, forall_exists_index, and_imp]
     refine ⟨fun h σ n hn hσ ↦ ?_, fun h τ hτ ↦ by simpa using h _ _ hτ rfl⟩
     rw [← hσ, ← coe_fixingSubgroupEquiv_apply]
-    exact h _ (by simpa [restrictH1Hom] using hn)
+    exact h _ (by rwa [← hχ])
   ext τ
   rw [mem_fixingSubgroup_iff, MonoidHom.mem_ker]
   have hτ : τ.restrictScalars F ∈ H ↔ K.restrictH1Hom hV x τ = 1 := by
     simp only [H, Subgroup.mem_map, MonoidHom.mem_ker]
     refine ⟨fun ⟨n, hn, h⟩ ↦ ?_, fun h ↦ ⟨K.fixingSubgroupEquiv.symm τ, by
-      simpa [restrictH1Hom] using h, K.coe_fixingSubgroupEquiv_symm τ⟩⟩
+      rwa [hχ, MulEquiv.apply_symm_apply], K.coe_fixingSubgroupEquiv_symm τ⟩⟩
     obtain rfl : n = K.fixingSubgroupEquiv.symm τ :=
       Subtype.ext (h.trans (K.coe_fixingSubgroupEquiv_symm τ).symm)
-    simpa [restrictH1Hom] using hn
+    rwa [hχ, MulEquiv.apply_symm_apply] at hn
   rw [← hτ, ← TauCeti.fixingSubgroup_fixedField hH, mem_fixingSubgroup_iff]
   exact ⟨fun h y hy ↦ h y ((hfix y).2 hy), fun h y hy ↦ h y ((hfix y).1 hy)⟩
 
