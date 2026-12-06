@@ -31,6 +31,8 @@ The identification is natural in the group: on homology, for every `φ : G →* 
 Mathlib's change-of-group map `groupHomology.map φ`
 (`MonoidHom.classifyingSpaceSingularHomologyIsoGroupHomology_hom_naturality`). No hypothesis on `φ`
 is needed.
+The file `TauCeti.AlgebraicTopology.ClassifyingSpace.HomologyFunctor` assembles the
+isomorphisms into a natural isomorphism of functors on `GrpCat`.
 
 ## Main definitions
 
