@@ -42,12 +42,13 @@ bijective vertex map is an isomorphism of component graphs
   finite for a Noetherian space.
 * `TauCeti.componentGraph_eq_bot_iff`: it has no edges exactly when the irreducible components
   are pairwise disjoint.
-* `TauCeti.componentGraph_connected_iff`: with finitely many components, the component graph is
+* `TauCeti.connected_componentGraph_iff`: with finitely many components, the component graph is
   connected exactly when the space is.
-* `TauCeti.irreducibleComponentsMap`: the vertex map induced by a map sending components onto
-  components by closure of image.
 * `Set.MapsTo.irreducibleComponentsMap_eq_or_componentGraph_adj`: adjacent components go to
-  adjacent or equal components.
+  adjacent or equal components under the vertex map `TauCeti.irreducibleComponentsMap` from
+  `TauCeti.Topology.Irreducible`.
+* `Set.MapsTo.componentGraph_adj_irreducibleComponentsMap_of_injective`: an injective vertex map
+  preserves adjacency.
 * `GeneralizingMap.componentGraphIsoOfBijOn`: for a surjective generalizing map into a
   quasi-sober space, a bijection on components by closure of image is an isomorphism of
   component graphs.
@@ -102,7 +103,7 @@ theorem _root_.SimpleGraph.Connected.connectedSpace_of_componentGraph
 
 /-- With finitely many irreducible components, a connected space has a connected component
 graph. -/
-theorem componentGraph_connected [Finite (irreducibleComponents X)] [ConnectedSpace X] :
+theorem connected_componentGraph [Finite (irreducibleComponents X)] [ConnectedSpace X] :
     (componentGraph X).Connected := by
   have : Nonempty (irreducibleComponents X) := nonempty_irreducibleComponents_iff.mpr inferInstance
   refine ⟨fun Z W ↦ (SimpleGraph.reachable_iff_reflTransGen Z W).mpr ?_⟩
@@ -118,9 +119,9 @@ theorem componentGraph_connected [Finite (irreducibleComponents X)] [ConnectedSp
 
 /-- With finitely many irreducible components, for instance in a Noetherian space, the
 component graph is connected exactly when the space is connected. -/
-theorem componentGraph_connected_iff [Finite (irreducibleComponents X)] :
+theorem connected_componentGraph_iff [Finite (irreducibleComponents X)] :
     (componentGraph X).Connected ↔ ConnectedSpace X :=
-  ⟨fun h ↦ h.connectedSpace_of_componentGraph, fun _ ↦ componentGraph_connected⟩
+  ⟨fun h ↦ h.connectedSpace_of_componentGraph, fun _ ↦ connected_componentGraph⟩
 
 section Maps
 
