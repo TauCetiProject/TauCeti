@@ -5,9 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.NumberTheory.MulChar.ThetaChar.Basic
 
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import Mathlib.FieldTheory.Finite.Trace
 import Mathlib.NumberTheory.MulChar.Duality
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
@@ -155,6 +157,37 @@ theorem thetaChar_thetaCharMulEquiv (hT : ∀ x : kˣ, T (algebraMap k K x) = 1 
   exact DFunLike.congr_fun
     (by simpa only [coe_thetaCharMulEquiv_symm] using (T.thetaCharMulEquiv hT).symm_apply_apply χ)
     y
+
+/-- Base change of `MulChar.thetaCharHom` along an extension `k ⊆ k'` of finite fields: for
+`a ∈ kˣ` and `y ∈ k'`, `θ_a` over `k'` evaluates at `y` to `θ_a` over `k` at `N_{k'/k}(y)`. -/
+theorem thetaCharHom_algebraMap_eq_norm {k' : Type*} [Field k'] [Finite k']
+    [Algebra k k'] [Algebra k' K] [IsScalarTower k k' K] (a : kˣ) (y : k') :
+    T.thetaCharHom (k := k') (Units.map (algebraMap k k').toMonoidHom a) y =
+      T.thetaCharHom (k := k) a (Algebra.norm k y) := by
+  classical
+  let _ := Fintype.ofFinite k; let _ := Fintype.ofFinite k'
+  have : Module.Finite k k' := Module.Finite.of_finite
+  rw [thetaCharHom_apply, thetaCharHom_apply]
+  by_cases hy : y = 0
+  · subst hy; simp [Algebra.norm_zero]
+  · have hq : 2 ≤ Nat.card k := Finite.one_lt_card
+    have hr : Module.finrank k k' ≠ 0 := Module.finrank_pos.ne'
+    have hcard : Nat.card k' = Nat.card k ^ Module.finrank k k' := by
+      simpa only [Nat.card_eq_fintype_card] using Module.card_eq_pow_finrank (K := k) (V := k')
+    have ha : (algebraMap k K (a : k)) ^ (Nat.card k - 1) = 1 :=
+      ((algebraMap k K : k →* K).comp (Units.coeHom k)).apply_pow_eq_one_of_card_eq
+        (Nat.card_units k) a
+    have hy_pow : (algebraMap k' K y) ^ (Nat.card k ^ Module.finrank k k' - 1) = 1 := by
+      rw [← hcard]
+      simpa using
+        ((algebraMap k' K : k' →* K).comp (Units.coeHom k')).apply_pow_eq_one_of_card_eq
+          (Nat.card_units k') (Units.mk0 y hy)
+    have hstep := T.thetaChar_eq_apply_norm_pow hq hr 1 ha hy_pow
+    rw [pow_one, pow_one] at hstep
+    simp only [Units.coe_map, RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass,
+      ← IsScalarTower.algebraMap_apply k k' K]
+    rw [hcard, hstep, ← map_pow, ← FiniteField.algebraMap_norm_eq_pow_sum k k' y,
+      ← IsScalarTower.algebraMap_apply k k' K]
 
 end Nontrivial
 
