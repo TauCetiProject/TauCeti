@@ -21,7 +21,8 @@ weight n + 1. The reconstructed fields preserve this grading with the vertex mod
 all levels k, including zero. Weight zero is the vacuum line, and the weight-one Lie bracket
 vanishes on every pair of weight-one states.
 
-The argument follows Fedor Popov and Leonardo Rastelli's Heisenberg grading formalization:
+The argument follows Fedor Popov's Heisenberg grading formalization, with informal mathematical
+contributions by Leonardo Rastelli:
 [Lean_VOA](https://github.com/Fedor-Popov/Lean_VOA), revision
 faedf8eb9e3fe275d3ac09e645aac694e496e965, `VOA/Examples/HeisenbergGrading.lean`.
 In particular, generator degree and creation-word induction correspond to osc_mem_gradingZ,
