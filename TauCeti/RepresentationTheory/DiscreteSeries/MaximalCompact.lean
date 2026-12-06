@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Analysis.Complex.Circle
+public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 public import TauCeti.Analysis.Matrix.UnitaryGroup.Torus
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Topology.Algebra.Group.FirstCountable
@@ -17,7 +18,17 @@ public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalMinorProd
 public import TauCeti.RepresentationTheory.Compact.Haar
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
+import Mathlib.Analysis.CStarAlgebra.Matrix
+import Mathlib.Analysis.CStarAlgebra.Spectrum
+import Mathlib.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Analysis.Matrix.L2OpNorm
+import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor
+import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
 /-!
@@ -30,7 +41,8 @@ functions on `K` built from the product of principal minors
 `m_w = Matrix.principalMinorProd · w` that the character theory of `K` is stated with:
 
 * `TauCeti.Fock.maxCompact ε`: the maximal compact subgroup `K_ε` of `U(ε)`, a compact
-  group (`TauCeti.Fock.isCompact_maxCompact`).
+  group (`TauCeti.Fock.isCompact_maxCompact`), with surjective exponential map from its Lie
+  algebra (`TauCeti.Fock.exists_expU_eq_maxCompact`).
 * `TauCeti.Fock.diagTorusK ε`: the diagonal torus of `K_ε`, `diag(t)` for `t : ι → Circle`,
   as a homomorphism `(ι → Circle) →* K_ε`.
 * `TauCeti.haarProb (TauCeti.Fock.maxCompact ε)`: the Haar probability measure on `K_ε`.
@@ -64,7 +76,7 @@ repository.
 public section
 
 open MeasureTheory Matrix
-open scoped ComplexConjugate
+open scoped ComplexConjugate Matrix.Norms.L2Operator
 
 namespace TauCeti.Fock
 
@@ -98,6 +110,41 @@ instance : CompactSpace (maxCompact ε) :=
 noncomputable instance : MeasurableSpace (maxCompact ε) := borel _
 
 instance : BorelSpace (maxCompact ε) := ⟨rfl⟩
+
+/-- Every `k ∈ TauCeti.Fock.maxCompact ε` is `TauCeti.expU X` for some
+`X ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)` preserving every block-diagonal
+centralizer `TauCeti.Fock.blockDiagonalSubalgebra ε'` that contains `k`. -/
+theorem exists_expU_eq_maxCompact {ε : ι → ℤˣ} (k : maxCompact ε) :
+    ∃ X : Matrix.unitaryLieAlgebraOf (signMatrix ε),
+      TauCeti.expU X = ⟨k.1, ((mem_maxCompact_iff ε).1 k.2).1⟩ ∧
+        ∀ ε' : ι → ℤˣ, (k.1 : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε' →
+          (X : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε' := by
+  let J : Matrix ι ι ℂ := signMatrix ε
+  let A : Matrix ι ι ℂ := (k.1 : Matrix ι ι ℂ)
+  let L : Matrix ι ι ℂ := cfc (fun z : ℂ ↦ (z.arg : ℂ) * Complex.I) A
+  have hk := (mem_maxCompact_iff ε).1 k.2
+  have h_unitary : A ∈ Matrix.unitaryGroup ι ℂ :=
+    TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk.2
+  have h_comm : Commute A J :=
+    (commute_unitary_iff_star_left_conjugate h_unitary).2 (Matrix.mem_unitaryGroupOf_iff.1 hk.1)
+  have h_cfc_comm (ε' : ι → ℤˣ) (h : Commute A (signMatrix ε')) : Commute L (signMatrix ε') := by
+    have h_star : Commute (star A) (signMatrix ε') := by
+      simpa [Matrix.star_eq_conjTranspose, conjTranspose_signMatrix] using h.star_star
+    exact h.cfc h_star _
+  have h_skew : Lᴴ = -L := by
+    simp [L, ← Matrix.star_eq_conjTranspose, ← cfc_star, cfc_neg]
+  have h_lie : L ∈ Matrix.unitaryLieAlgebraOf J := by
+    rw [Matrix.mem_unitaryLieAlgebraOf_iff, h_skew, Matrix.neg_mul, (h_cfc_comm ε h_comm).eq]
+  have h_exp : ∀ z ∈ spectrum ℂ A, Complex.exp ((z.arg : ℂ) * Complex.I) = z := fun z hz ↦ by
+    have h_norm : ‖z‖ = 1 := by simpa using spectrum.subset_circle_of_unitary h_unitary hz
+    simpa [h_norm] using Complex.norm_mul_exp_arg_mul_I z
+  have h_exp_log : NormedSpace.exp L = A := by
+    rw [← CFC.complex_exp_eq_normedSpace_exp,
+      ← cfc_comp' (hf := (Matrix.finite_spectrum A).continuousOn _) Complex.exp,
+      cfc_congr h_exp, cfc_id' ℂ A]
+  exact ⟨⟨L, h_lie⟩, Subtype.ext (Units.ext (by simpa [TauCeti.coe_expU] using h_exp_log)),
+    fun ε' hε' ↦ mem_blockDiagonalSubalgebra.2
+      (h_cfc_comm ε' (mem_blockDiagonalSubalgebra.1 hε'))⟩
 
 /-! ### The diagonal torus of `K_ε` -/
 
