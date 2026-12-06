@@ -10,6 +10,7 @@ public import Mathlib.Dynamics.PeriodicPts.Defs
 
 import Mathlib.Basic.Finite.Prod
 import Mathlib.Data.Int.Interval
+import Mathlib.Data.Int.Lemmas
 import Mathlib.Dynamics.PeriodicPts.Lemmas
 import Mathlib.Order.OrderIsoNat
 import Mathlib.RingTheory.SimpleRing.Basic
@@ -17,6 +18,7 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
+import TauCeti.Algebra.CharZero.RatCast
 import TauCeti.Algebra.QuadraticDiscriminant
 
 /-!
@@ -168,7 +170,8 @@ theorem map_hjStep (v v₁ : F →+* ℝ) (w : F) :
     v (hjStep v₁ w) = ((⌈v₁ w⌉ : ℝ) - v w)⁻¹ := by
   simp [hjStep_def]
 
-/-- A rational element has rational successor, so irrationality propagates along the stream. -/
+/-- If the successor of `w` is rational then so is `w = ⌈v₁ w⌉ - (hjStep v₁ w)⁻¹`; hence
+irrationality propagates along the stream. -/
 theorem hjStep_notMem_range_ratCast (hw : w ∉ range ((↑) : ℚ → F)) :
     hjStep v₁ w ∉ range ((↑) : ℚ → F) := by
   have := v₁.charZero
@@ -185,23 +188,6 @@ theorem hjStream_notMem_range_ratCast (hw : w ∉ range ((↑) : ℚ → F)) (j 
   | zero => exact hw
   | succ j ih => rw [hjStream_succ]; exact hjStep_notMem_range_ratCast ih
 
-/-- Real embeddings agree on rational elements, so `v₁ w ≠ v₂ w` makes `w` irrational. -/
-theorem notMem_range_ratCast_of_map_ne (h : v₁ w ≠ v₂ w) : w ∉ range ((↑) : ℚ → F) := by
-  have := v₁.charZero
-  rintro ⟨q, rfl⟩
-  simp at h
-
-/-- An irrational element is not an integer. -/
-theorem notMem_range_intCast_of_notMem_range_ratCast (hw : w ∉ range ((↑) : ℚ → F)) :
-    w ∉ range ((↑) : ℤ → F) :=
-  fun ⟨n, hn⟩ => hw ⟨n, by simp [hn]⟩
-
-/-- A nonintegral element takes no integer value under a real embedding. -/
-theorem map_ne_intCast (v : F →+* ℝ) (hw : w ∉ range ((↑) : ℤ → F)) (n : ℤ) : v w ≠ n := by
-  intro h
-  refine hw ⟨n, v.injective ?_⟩
-  simp [h]
-
 /-- Each nonterminal step of the stream, at a nonintegral element, inverts `⌈v₁ w⌉ - w`. -/
 theorem sub_mul_hjStep (hw : w ∉ range ((↑) : ℤ → F)) :
     ((⌈v₁ w⌉ : F) - w) * hjStep v₁ w = 1 := by
@@ -209,7 +195,11 @@ theorem sub_mul_hjStep (hw : w ∉ range ((↑) : ℤ → F)) :
   simp [h]
 
 theorem map_lt_ceil (v₁ : F →+* ℝ) (hw : w ∉ range ((↑) : ℤ → F)) : v₁ w < ⌈v₁ w⌉ :=
-  (Int.le_ceil _).lt_of_ne (map_ne_intCast v₁ hw _)
+  (Int.le_ceil _).lt_of_ne (v₁.map_ne_intCast hw _)
+
+private theorem two_le_ceil_of_one_lt {x : ℝ} (h : 1 < x) : 2 ≤ ⌈x⌉ := by
+  have : (1 : ℤ) < ⌈x⌉ := Int.lt_ceil.2 (by exact_mod_cast h)
+  omega
 
 theorem one_lt_map_hjStep (hw : w ∉ range ((↑) : ℤ → F)) : 1 < v₁ (hjStep v₁ w) := by
   rw [map_hjStep, one_lt_inv₀ (sub_pos.2 (map_lt_ceil v₁ hw))]
@@ -219,11 +209,8 @@ theorem one_lt_map_hjStep (hw : w ∉ range ((↑) : ℤ → F)) : 1 < v₁ (hjS
 theorem two_le_hjDigit_succ (hw : w ∉ range ((↑) : ℚ → F)) (j : ℕ) :
     2 ≤ hjDigit v₁ w (j + 1) := by
   rw [hjDigit_def, hjStream_succ]
-  have h : ((1 : ℤ) : ℝ) < v₁ (hjStep v₁ (hjStream v₁ w j)) := by
-    simpa using one_lt_map_hjStep
-      (notMem_range_intCast_of_notMem_range_ratCast (hjStream_notMem_range_ratCast hw j))
-  have := Int.lt_ceil.2 h
-  omega
+  exact two_le_ceil_of_one_lt (one_lt_map_hjStep
+    (notMem_range_intCast_of_notMem_range_ratCast (hjStream_notMem_range_ratCast hw j)))
 
 theorem IsReduced.map_ne (h : IsReduced v₁ v₂ w) : v₁ w ≠ v₂ w :=
   ne_of_gt (by linarith [h.1, h.2.2])
@@ -248,10 +235,8 @@ theorem isReduced_hjStep_iff : IsReduced v₁ v₂ (hjStep v₁ w) ↔ v₂ w < 
   · rintro ⟨h0, h | h⟩ <;> linarith
   · exact fun h => ⟨by linarith, Or.inr (by linarith)⟩
 
-theorem IsReduced.two_le_ceil (h : IsReduced v₁ v₂ w) : 2 ≤ ⌈v₁ w⌉ := by
-  have h₁ : ((1 : ℤ) : ℝ) < v₁ w := by exact_mod_cast h.1
-  have := Int.lt_ceil.2 h₁
-  omega
+theorem IsReduced.two_le_ceil (h : IsReduced v₁ v₂ w) : 2 ≤ ⌈v₁ w⌉ :=
+  two_le_ceil_of_one_lt h.1
 
 /-- The successor of a reduced element is reduced. -/
 theorem isReduced_hjStep (h : IsReduced v₁ v₂ w) : IsReduced v₁ v₂ (hjStep v₁ w) := by
@@ -426,15 +411,14 @@ private theorem ceil_sub_one_lt_map_and_map_lt_ceil (hw : w ∉ range ((↑) : �
     (h₁ : ¬IsReduced v₁ v₂ (hjStep v₁ w)) (h₂ : ¬IsReduced v₁ v₂ (hjStep v₁ (hjStep v₁ w))) :
     (⌈v₁ w⌉ : ℝ) - 1 < v₂ w ∧ v₂ w < ⌈v₁ w⌉ := by
   rw [isReduced_hjStep_iff, not_lt] at h₁
-  refine ⟨h₁.lt_of_ne fun h => map_ne_intCast v₂ hw (⌈v₁ w⌉ - 1) (by push_cast; exact h.symm),
+  refine ⟨h₁.lt_of_ne fun h => v₂.map_ne_intCast hw (⌈v₁ w⌉ - 1) (by push_cast; exact h.symm),
     lt_of_not_ge fun hge => h₂ ?_⟩
   have hgt : (⌈v₁ w⌉ : ℝ) < v₂ w :=
-    hge.lt_of_ne' fun h => map_ne_intCast v₂ hw ⌈v₁ w⌉ h
+    hge.lt_of_ne' fun h => v₂.map_ne_intCast hw ⌈v₁ w⌉ h
   have hneg : v₂ (hjStep v₁ w) < 0 := by
     rw [map_hjStep]; exact inv_lt_zero.2 (by linarith)
-  have h1 : ((1 : ℤ) : ℝ) < v₁ (hjStep v₁ w) := by exact_mod_cast one_lt_map_hjStep hw
-  have h2' : (1 : ℤ) < ⌈v₁ (hjStep v₁ w)⌉ := Int.lt_ceil.2 h1
-  have h2 : (1 : ℝ) < ⌈v₁ (hjStep v₁ w)⌉ := by exact_mod_cast h2'
+  have h2 : (2 : ℝ) ≤ ⌈v₁ (hjStep v₁ w)⌉ := by
+    exact_mod_cast two_le_ceil_of_one_lt (one_lt_map_hjStep hw)
   rw [isReduced_hjStep_iff]
   linarith
 
@@ -491,9 +475,7 @@ theorem exists_isReduced_hjStream {A B C : ℤ} (hv : v₁ w ≠ v₂ w) (hA : A
       by_contra! hle
       have : (0 : ℝ) < (a j : ℝ) ^ 2 := by have := ha₀ j; positivity
       nlinarith
-    have : (a (j + 1)) ^ 2 < (a j) ^ 2 := by exact_mod_cast hsq'
-    rw [← Int.natAbs_sq, ← Int.natAbs_sq (a j)] at this
-    exact_mod_cast lt_of_pow_lt_pow_left₀ 2 (by positivity) this
+    exact Int.natAbs_lt_iff_sq_lt.2 (by exact_mod_cast hsq')
   exact not_strictAnti_of_wellFoundedLT (fun j => (a j).natAbs) (strictAnti_nat_of_succ_lt hdec)
 
 /-- The Hirzebruch–Jung stream of a quadratic irrational `w` with `v₁ w ≠ v₂ w` is eventually
