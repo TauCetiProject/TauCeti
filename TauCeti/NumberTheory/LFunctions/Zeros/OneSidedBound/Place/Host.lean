@@ -23,7 +23,7 @@ and whether it equals `P.hostEmbedding s u` or its complex conjugate.
 
 The normalization follows `New.Parameters.placeMulEquiv` in
 `New/Reduction/Data/FieldsAndPlaces.lean` of [lsernau/grh-lean](https://github.com/lsernau/grh-lean)
-at `72fead1`. We use
+at `72fead1`, including the composition convention for the representative embeddings. We use
 `NumberField.InfinitePlace.equivUnitsZMod` to label the places relative to the inclusion.
 -/
 
@@ -46,6 +46,25 @@ quadratic base. -/
 def hostEmbedding (u : (ZMod (P.q₁ s))ˣ) : P.hostField s →ₐ[P.baseField] ℂ :=
   (P.hostField s).val.comp
     ((autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s)).symm u).toAlgHom
+
+/-- The left Galois action on host places multiplies the label by the inverse cyclotomic unit. -/
+theorem hostPlaceEquiv_smul (σ : Gal(P.hostField s/P.baseField))
+    (w : InfinitePlace (P.hostField s)) :
+    P.hostPlaceEquiv s (σ • w) = P.hostPlaceEquiv s w *
+      (autEquivPow (P.hostField s) (P.irreducible_cyclotomic_baseField s) σ)⁻¹ := by
+  rw [hostPlaceEquiv, InfinitePlace.equivUnitsZMod_smul]
+
+/-- The representative embedding of a Galois translate is the original representative
+precomposed with the inverse automorphism. -/
+theorem hostEmbedding_hostPlaceEquiv_smul (σ : Gal(P.hostField s/P.baseField))
+    (w : InfinitePlace (P.hostField s)) :
+    P.hostEmbedding s (P.hostPlaceEquiv s (σ • w)) =
+      (P.hostEmbedding s (P.hostPlaceEquiv s w)).comp σ.symm.toAlgHom := by
+  rw [hostPlaceEquiv_smul]
+  apply AlgHom.ext
+  intro x
+  simp only [hostEmbedding, map_mul, map_inv, MulEquiv.symm_apply_apply, AlgHom.comp_apply,
+    AlgEquiv.coe_toAlgHom, AlgEquiv.mul_apply, AlgEquiv.aut_inv]
 
 /-- The labels parametrize all complex embeddings over the fixed quadratic base. -/
 theorem hostEmbedding_bijective : Function.Bijective (P.hostEmbedding s) :=
