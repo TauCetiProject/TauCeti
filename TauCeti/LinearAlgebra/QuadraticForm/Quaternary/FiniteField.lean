@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.Hyperbolic
+public import TauCeti.LinearAlgebra.QuadraticForm.Quaternary.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.FiniteField
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.TotallyIsotropic
 import TauCeti.LinearAlgebra.QuadraticForm.Isometry
@@ -18,9 +19,9 @@ A quadric surface in `ℙ³` over a field `K` is the zero locus of a nonzero qua
 four-dimensional space `V`, and `Q` is determined by the surface up to a nonzero scalar. The group
 `PGL(V)` therefore acts on quadric surfaces through *similarity* of their equations: `Q₁` and `Q₂`
 cut out surfaces in the same orbit exactly when `c • Q₁` is isometric to `Q₂` for some unit `c`.
-When two is invertible in `K`, the quadric surface is geometrically irreducible exactly when `Q`
-has rank at least three, that is, when the radical of `Q` has dimension at most one; this
-comparison is standard and is not formalized here.
+When two is invertible in `K`, the quadric surface is geometrically reduced and geometrically
+irreducible exactly when `Q` has rank at least three, that is, when the radical of `Q` has dimension
+at most one; this comparison is standard and is not formalized here.
 
 Over a finite field `K` in which two is invertible, this file shows that these forms fall into
 exactly three similarity classes, according to two invariants: the dimension of the radical, and
@@ -71,37 +72,9 @@ namespace QuadraticForm
 
 universe u
 
-variable {K : Type u} [Field K] [Invertible (2 : K)]
+variable {K : Type u} [Field K] [Invertible (2 : K)] [Finite K]
   {V W : Type*} [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
-
-omit [Invertible (2 : K)] in
-/-- Similar quadratic forms have totally isotropic subspaces of the same dimensions. -/
-private theorem exists_isTotallyIsotropic_finrank_eq_iff_of_equivalent_smul
-    {Q₁ : QuadraticForm K V} {Q₂ : QuadraticForm K W} {c : Kˣ}
-    (h : ((c : K) • Q₁).Equivalent Q₂) (k : ℕ) :
-    (∃ U : Submodule K V, Q₁.IsTotallyIsotropic U ∧ finrank K U = k) ↔
-      ∃ U : Submodule K W, Q₂.IsTotallyIsotropic U ∧ finrank K U = k := by
-  simpa only [isTotallyIsotropic_smul_iff c.isUnit] using
-    h.exists_isTotallyIsotropic_finrank_eq_iff k
-
-variable [FiniteDimensional K V] [FiniteDimensional K W]
-
-/-- A regular quaternary form has a totally isotropic plane exactly when its Witt index is two. -/
-private theorem exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two
-    {Q : QuadraticForm K V} (hQ : Q.Nondegenerate) (hV : finrank K V = 4) :
-    (∃ U : Submodule K V, Q.IsTotallyIsotropic U ∧ finrank K U = 2) ↔
-      (formClass Q hQ).wittIndex = 2 := by
-  have hle := (formClass Q hQ).two_mul_wittIndex_le_rank
-  rw [rank_formClass, hV] at hle
-  constructor
-  · rintro ⟨U, hU, hU2⟩
-    have := hU.finrank_le_wittIndex hQ
-    omega
-  · intro h
-    obtain ⟨U, -, hU, hUrank⟩ := isTotallyIsotropic_bot.exists_le_finrank_eq_wittIndex hQ
-    exact ⟨U, hU, hUrank.trans h⟩
-
-variable [Finite K]
+  [FiniteDimensional K V] [FiniteDimensional K W]
 
 /-- Over a finite field a regular quaternary form has Witt index one or two, and in the first case
 its anisotropic part has rank two. -/
@@ -121,7 +94,7 @@ theorem exists_isTotallyIsotropic_finrank_eq_two_iff_discr_eq_zero {Q : Quadrati
     (hQ : Q.Nondegenerate) (hV : finrank K V = 4) :
     (∃ U : Submodule K V, Q.IsTotallyIsotropic U ∧ finrank K U = 2) ↔
       RegularFormClass.discr (formClass Q hQ) = 0 := by
-  rw [exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two hQ hV]
+  rw [hQ.exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two hV]
   have hdec := (formClass Q hQ).wittDecomposition
   have h2 : (2 : ℕ) • squareClass (-1 : Kˣ) = 0 :=
     ZModModule.char_nsmul_eq_zero 2 (squareClass (-1 : Kˣ) : SquareClassGroup K)
@@ -155,8 +128,8 @@ theorem equivalent_iff_exists_isTotallyIsotropic_finrank_eq_two_iff {Q₁ : Quad
   rw [← formClass_eq_iff Q₁ h₁ Q₂ h₂, RegularFormClass.eq_iff_rank_eq_and_wittIndex_eq_of_finite
       (by rw [rank_formClass, hV]; decide),
     rank_formClass, rank_formClass, hV, hW,
-    exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two h₁ hV,
-    exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two h₂ hW]
+    h₁.exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two hV,
+    h₂.exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two hW]
   have := wittIndex_formClass_eq_two_or_of_finrank_eq_four h₁ hV
   have := wittIndex_formClass_eq_two_or_of_finrank_eq_four h₂ hW
   omega
@@ -175,7 +148,7 @@ theorem exists_units_smul_equivalent_iff_of_finrank_eq_four {Q₁ : QuadraticFor
           ∃ U : Submodule K W, Q₂.IsTotallyIsotropic U ∧ finrank K U = 2) := by
   constructor
   · rintro ⟨c, h⟩
-    refine ⟨?_, exists_isTotallyIsotropic_finrank_eq_iff_of_equivalent_smul h 2⟩
+    refine ⟨?_, h.exists_isTotallyIsotropic_finrank_eq_iff_of_smul 2⟩
     rw [← radical_smul c.isUnit Q₁]
     exact h.rank_radical_eq
   rintro ⟨hrad, hiso⟩
@@ -224,13 +197,13 @@ theorem exists_units_smul_equivalent_hyperbolicPlane_prod_self_iff {Q : Quadrati
   have hdim : finrank K ((Fin 2 → K) × (Fin 2 → K)) = 4 := by simp
   have hiso : ∃ U : Submodule K ((Fin 2 → K) × (Fin 2 → K)),
       ((hyperbolicPlane K).prod (hyperbolicPlane K)).IsTotallyIsotropic U ∧ finrank K U = 2 := by
-    rw [exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two hHH hdim,
+    rw [hHH.exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two hdim,
       formClass_prod _ hH _ hH, formClass_hyperbolicPlane, ← two_nsmul,
       ← add_zero (2 • hyperbolicClass K), RegularFormClass.wittIndex_nsmul_hyperbolicClass_add,
       RegularFormClass.wittIndex_zero]
   constructor
   · rintro ⟨c, h⟩
-    refine ⟨?_, (exists_isTotallyIsotropic_finrank_eq_iff_of_equivalent_smul h 2).mpr hiso⟩
+    refine ⟨?_, (h.exists_isTotallyIsotropic_finrank_eq_iff_of_smul 2).mpr hiso⟩
     obtain ⟨e⟩ := h
     rw [← nondegenerate_smul_iff c.isUnit Q]
     exact e.symm.nondegenerate_iff.mp hHH
@@ -253,14 +226,14 @@ theorem exists_units_smul_equivalent_hyperbolicPlane_prod_iff {U : Type*} [AddCo
   have hdim : finrank K ((Fin 2 → K) × U) = 4 := by simp [hU]
   have hiso : ¬∃ U' : Submodule K ((Fin 2 → K) × U),
       ((hyperbolicPlane K).prod A).IsTotallyIsotropic U' ∧ finrank K U' = 2 := by
-    rw [exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two hHA hdim,
+    rw [hHA.exists_isTotallyIsotropic_finrank_eq_two_iff_wittIndex_eq_two hdim,
       formClass_prod _ hH _ hA.nondegenerate, formClass_hyperbolicPlane,
       ← one_nsmul (hyperbolicClass K), RegularFormClass.wittIndex_nsmul_hyperbolicClass_add,
       RegularFormClass.wittIndex_eq_zero_iff.mpr ((anisotropic_formClass A _).mpr hA)]
     decide
   constructor
   · rintro ⟨c, h⟩
-    refine ⟨?_, fun hQ ↦ hiso ((exists_isTotallyIsotropic_finrank_eq_iff_of_equivalent_smul h 2).mp
+    refine ⟨?_, fun hQ ↦ hiso ((h.exists_isTotallyIsotropic_finrank_eq_iff_of_smul 2).mp
       hQ)⟩
     obtain ⟨e⟩ := h
     rw [← nondegenerate_smul_iff c.isUnit Q]

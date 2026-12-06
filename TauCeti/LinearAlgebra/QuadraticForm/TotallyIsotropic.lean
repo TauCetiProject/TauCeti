@@ -26,9 +26,11 @@ vector of `W`, that is, when the restriction of `Q` to `W` is zero.
 * `QuadraticMap.isTotallyIsotropic_comp_iff`, `QuadraticMap.Isometry.isTotallyIsotropic_map_iff`,
   and `QuadraticMap.IsTotallyIsotropic.map_isometryEquiv`: total isotropy under linear maps and
   quadratic isometries.
-* `QuadraticMap.isTotallyIsotropic_smul_iff` and
-  `QuadraticMap.Equivalent.exists_isTotallyIsotropic_finrank_eq_iff`: total isotropy is preserved
-  by scaling with a unit, and the ranks of totally isotropic submodules by isometry.
+* `QuadraticMap.isTotallyIsotropic_smul_iff`,
+  `QuadraticMap.Equivalent.exists_isTotallyIsotropic_finrank_eq_iff` and
+  `QuadraticMap.Equivalent.exists_isTotallyIsotropic_finrank_eq_iff_of_smul`: total isotropy is
+  preserved by scaling with a unit, and the ranks of totally isotropic submodules by isometry and
+  by similarity.
 * `QuadraticMap.maximal_isTotallyIsotropic_bot_iff`: the zero submodule is maximal totally
   isotropic exactly when the form is anisotropic.
 * `QuadraticMap.isTotallyIsotropic_span_iff`: a span is totally isotropic exactly when the form
@@ -156,6 +158,30 @@ theorem maximal_isTotallyIsotropic_bot_iff :
   · rw [Submodule.mem_bot]
     exact h v (hU v hv)
 
+/-- Isometric quadratic maps have totally isotropic submodules of the same ranks. -/
+theorem Equivalent.exists_isTotallyIsotropic_finrank_eq_iff {Q' : QuadraticMap R M' N}
+    (h : Q.Equivalent Q') (k : ℕ) :
+    (∃ W : Submodule R M, Q.IsTotallyIsotropic W ∧ Module.finrank R W = k) ↔
+      ∃ W : Submodule R M', Q'.IsTotallyIsotropic W ∧ Module.finrank R W = k := by
+  obtain ⟨e⟩ := h
+  constructor
+  · rintro ⟨W, hW, rfl⟩
+    exact ⟨W.map e.toLinearEquiv.toLinearMap, hW.map_isometryEquiv e,
+      e.toLinearEquiv.finrank_map_eq W⟩
+  · rintro ⟨W, hW, rfl⟩
+    exact ⟨W.map e.symm.toLinearEquiv.toLinearMap, hW.map_isometryEquiv e.symm,
+      e.symm.toLinearEquiv.finrank_map_eq W⟩
+
+/-- Similar quadratic maps have totally isotropic submodules of the same ranks: if `c • Q` is
+isometric to `Q'` for a unit `c`, then `Q` and `Q'` have totally isotropic submodules of the same
+ranks. -/
+theorem Equivalent.exists_isTotallyIsotropic_finrank_eq_iff_of_smul {Q' : QuadraticMap R M' N}
+    {c : Rˣ} (h : ((c : R) • Q).Equivalent Q') (k : ℕ) :
+    (∃ W : Submodule R M, Q.IsTotallyIsotropic W ∧ Module.finrank R W = k) ↔
+      ∃ W : Submodule R M', Q'.IsTotallyIsotropic W ∧ Module.finrank R W = k := by
+  simpa only [isTotallyIsotropic_smul_iff c.isUnit] using
+    h.exists_isTotallyIsotropic_finrank_eq_iff k
+
 end Semiring
 
 section Group
@@ -221,20 +247,6 @@ theorem IsTotallyIsotropic.le_orthogonal_polarBilin {Q : QuadraticForm R M}
     (hW : Q.IsTotallyIsotropic W) :
     W ≤ LinearMap.BilinForm.orthogonal Q.polarBilin W :=
   fun _ hx _ hy ↦ hW.polar_eq_zero hy hx
-
-/-- Isometric quadratic maps have totally isotropic submodules of the same ranks. -/
-theorem Equivalent.exists_isTotallyIsotropic_finrank_eq_iff {M' : Type*} [AddCommGroup M']
-    [Module R M'] {Q' : QuadraticMap R M' N} (h : Q.Equivalent Q') (k : ℕ) :
-    (∃ W : Submodule R M, Q.IsTotallyIsotropic W ∧ Module.finrank R W = k) ↔
-      ∃ W : Submodule R M', Q'.IsTotallyIsotropic W ∧ Module.finrank R W = k := by
-  obtain ⟨e⟩ := h
-  constructor
-  · rintro ⟨W, hW, rfl⟩
-    exact ⟨W.map e.toLinearEquiv.toLinearMap, hW.map_isometryEquiv e,
-      e.toLinearEquiv.finrank_map_eq W⟩
-  · rintro ⟨W, hW, rfl⟩
-    exact ⟨W.map e.symm.toLinearEquiv.toLinearMap, hW.map_isometryEquiv e.symm,
-      e.symm.toLinearEquiv.finrank_map_eq W⟩
 
 end Ring
 

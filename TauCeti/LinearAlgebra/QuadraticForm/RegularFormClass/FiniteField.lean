@@ -131,7 +131,8 @@ theorem eq_iff_rank_eq_and_wittIndex_eq_of_finite {x y : RegularFormClass K} (hx
     obtain ⟨k, hk⟩ := hx
     rw [x.rank_eq_two_mul_wittIndex_add] at hk
     by_cases h0 : x.anisotropicPart.rank = 0
-    · rw [rank_eq_zero_iff.mp h0, rank_eq_zero_iff.mp (show y.anisotropicPart.rank = 0 by omega)]
+    · have hy0 : y.anisotropicPart.rank = 0 := by omega
+      rw [rank_eq_zero_iff.mp h0, rank_eq_zero_iff.mp hy0]
     · exact eq_of_anisotropic_of_rank_eq_two_of_finite x.anisotropic_anisotropicPart
         y.anisotropic_anisotropicPart (by omega) (by omega)
   rw [x.wittDecomposition, y.wittDecomposition, hw, ha]
@@ -197,9 +198,10 @@ theorem exists_units_smul_equivalent_of_finrank_radical_eq (Q : QuadraticForm K 
   obtain ⟨C₂, hC₂, hRC, hRe⟩ := exists_equivalent_zero_radical_prod R
   have h₁ := Submodule.finrank_add_eq_of_isCompl hC₁
   have h₂ := Submodule.finrank_add_eq_of_isCompl hC₂
+  have hrankC₁ : Module.finrank K C₁ = Module.finrank K V - Module.finrank K Q.radical := by
+    omega
   obtain ⟨c, hc⟩ := exists_units_smul_equivalent_of_odd_finrank (Q.restrict C₁) hQC hRC
-    (by omega) (by rwa [show Module.finrank K C₁ = Module.finrank K V -
-      Module.finrank K Q.radical by omega])
+    (by omega) (by rwa [hrankC₁])
   have hz : (0 : QuadraticForm K Q.radical).Equivalent (0 : QuadraticForm K R.radical) :=
     ⟨{ toLinearEquiv := LinearEquiv.ofFinrankEq _ _ hrad, map_app' := fun _ ↦ rfl }⟩
   refine ⟨c, (hQe.smul (c : K)).trans ?_⟩
