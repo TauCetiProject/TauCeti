@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Cellular.Simple
-import TauCeti.RingTheory.Jacobson.Semiprimary
+import TauCeti.RingTheory.Ideal.Primitive
 import TauCeti.RingTheory.Semisimple.Burnside
 import TauCeti.RingTheory.Semisimple.DoubleCentralizer
 
@@ -118,17 +118,17 @@ theorem cellModuleQuotientPiAlgHom_eq_zero_iff {a : B} :
 theorem ker_cellModuleQuotientPiAlgHom [WellFoundedLT Λ] :
     RingHom.ker d.cellModuleQuotientPiAlgHom = Ring.jacobson B := by
   ext a
-  rw [RingHom.mem_ker, cellModuleQuotientPiAlgHom_eq_zero_iff,
-    TauCeti.Ring.mem_jacobson_iff_forall_smul_eq_zero]
-  refine ⟨fun h S _ _ _ s ↦ ?_, fun h μ hμ x ↦ ?_⟩
-  · obtain ⟨μ, hμ, ⟨e⟩⟩ := d.exists_cellForm_ne_zero_and_nonempty_linearEquiv S
+  rw [RingHom.mem_ker, cellModuleQuotientPiAlgHom_eq_zero_iff]
+  refine ⟨fun h ↦ (TauCeti.Ring.mem_jacobson_iff_forall_mem_isPrimitive B).mpr fun I hI ↦ ?_,
+    fun ha μ hμ x ↦ ?_⟩
+  · -- A primitive ideal is the annihilator of a simple module, which is one of the heads.
+    obtain ⟨S, _, _, _, rfl⟩ := hI.exists_annihilator
+    obtain ⟨μ, hμ, ⟨e⟩⟩ := d.exists_cellForm_ne_zero_and_nonempty_linearEquiv S
+    refine Module.mem_annihilator.mpr fun s ↦ ?_
     rw [← e.apply_symm_apply s, ← map_smul, h μ hμ, map_zero]
   · have : IsSimpleModule B (d.CellModule μ ⧸ d.cellRadical μ) :=
       (d.isSimpleModule_cellModule_quotient_iff μ).mpr hμ
-    -- Transport the simple head to a module in the universe of `B`, a quotient of `B`.
-    obtain ⟨I, -, ⟨e⟩⟩ := isSimpleModule_iff_quot_maximal.mp this
-    have : IsSimpleModule B (B ⧸ I) := IsSimpleModule.congr e.symm
-    rw [← e.symm_apply_apply x, ← map_smul, h _ (e x), map_zero]
+    exact Module.mem_annihilator.mp (IsSemisimpleModule.jacobson_le_annihilator B _ ha) x
 
 /-- **The simple heads of a cellular algebra are absolutely simple and pairwise non-isomorphic, so
 the action on them is surjective.** For a cellular `K`-algebra with finitely many cells, every
@@ -164,6 +164,19 @@ noncomputable def quotientJacobsonAlgEquiv [Finite Λ] :
 theorem quotientJacobsonAlgEquiv_mk [Finite Λ] (a : B) :
     d.quotientJacobsonAlgEquiv (Ideal.Quotient.mk _ a) = d.cellModuleQuotientPiAlgHom a := by
   simp [quotientJacobsonAlgEquiv]
+
+/-- `quotientJacobsonAlgEquiv` composed with the quotient map is `cellModuleQuotientPiAlgHom`. -/
+theorem quotientJacobsonAlgEquiv_comp_mkₐ [Finite Λ] :
+    (d.quotientJacobsonAlgEquiv : (B ⧸ Ring.jacobson B) →ₐ[K] _).comp
+      (Ideal.Quotient.mkₐ K (Ring.jacobson B)) = d.cellModuleQuotientPiAlgHom :=
+  AlgHom.ext d.quotientJacobsonAlgEquiv_mk
+
+/-- `quotientJacobsonAlgEquiv.symm` sends the action of `a` on the simple heads to the class of
+`a`. -/
+@[simp]
+theorem quotientJacobsonAlgEquiv_symm_cellModuleQuotientPiAlgHom [Finite Λ] (a : B) :
+    d.quotientJacobsonAlgEquiv.symm (d.cellModuleQuotientPiAlgHom a) = Ideal.Quotient.mk _ a := by
+  rw [AlgEquiv.symm_apply_eq, quotientJacobsonAlgEquiv_mk]
 
 /-- **The dimension of the semisimple quotient.** For a cellular `K`-algebra with finitely many
 cells, `dim_K (B ⧸ J(B))` is the sum of the squares of the dimensions of the simple heads

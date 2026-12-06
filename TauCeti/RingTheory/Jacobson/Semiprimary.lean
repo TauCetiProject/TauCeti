@@ -35,8 +35,6 @@ of a module be read off from the finite sets of maps into simple modules.
   a semiprimary ring is a semisimple module.
 * `TauCeti.IsSimpleModule.finite_of_finite_quotient_jacobson`: a simple module over a ring with
   finite radical quotient is finite.
-* `TauCeti.Ring.mem_jacobson_iff_forall_smul_eq_zero`: the Jacobson radical is the set of elements
-  acting by zero on every simple module.
 -/
 
 public section
@@ -77,20 +75,5 @@ theorem IsSimpleModule.finite_of_finite_quotient_jacobson [Finite (R ⧸ Ring.ja
   refine Finite.of_surjective ((Ring.jacobson R).liftQ _ hle) fun y ↦ ?_
   obtain ⟨x, rfl⟩ := IsSimpleModule.toSpanSingleton_surjective R hs y
   exact ⟨Submodule.Quotient.mk x, Submodule.liftQ_apply _ _ _⟩
-
-/-- **The Jacobson radical is the common annihilator of the simple modules.** An element of `R`
-lies in the Jacobson radical if and only if it acts by zero on every simple `R`-module. It suffices
-to test the simple modules in the universe of `R`, the quotients of `R` by its maximal left
-ideals. -/
-theorem Ring.mem_jacobson_iff_forall_smul_eq_zero {x : R} :
-    x ∈ Ring.jacobson R ↔ ∀ (S : Type u) [AddCommGroup S] [Module R S] [IsSimpleModule R S]
-      (s : S), x • s = 0 := by
-  refine ⟨fun hx S _ _ _ s ↦
-    Module.mem_annihilator.mp (IsSemisimpleModule.jacobson_le_annihilator R S hx) s, fun h ↦ ?_⟩
-  rw [Ring.jacobson, Module.jacobson, Submodule.mem_sInf]
-  intro I hI
-  have : IsSimpleModule R (R ⧸ I) := (isSimpleModule_iff_isCoatom).mpr hI
-  simpa [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] using
-    h (R ⧸ I) (Submodule.Quotient.mk 1)
 
 end TauCeti
