@@ -81,10 +81,12 @@ theorem idChart_apply_symm_apply (y : ℝ) : idChart (idChart.symm y) = y :=
   (rfl)
 
 /-- The dilation chart is twice the identity chart. -/
+@[simp]
 theorem dilationChart_apply (x : TwoChartLine) : dilationChart x = 2 * idChart x :=
   (rfl)
 
 /-- The inverse of the dilation chart halves before reading the point in the identity chart. -/
+@[simp]
 theorem dilationChart_symm_apply (y : ℝ) : dilationChart.symm y = idChart.symm (2⁻¹ * y) :=
   (rfl)
 

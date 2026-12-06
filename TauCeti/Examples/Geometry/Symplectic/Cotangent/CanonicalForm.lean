@@ -64,6 +64,7 @@ def momentum (z : CotangentBundle 𝓘(ℝ) ℝ) : ℝ :=
   z.snd (1 : ℝ)
 
 /-- The momentum of `z` is the value of `z` on the unit vector. -/
+@[simp]
 theorem momentum_apply (z : CotangentBundle 𝓘(ℝ) ℝ) : momentum z = z.snd (1 : ℝ) :=
   (rfl)
 
@@ -77,6 +78,26 @@ preferred chart at `z`. -/
 def partialP (z : CotangentBundle 𝓘(ℝ) ℝ) : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) z :=
   ((0 : ℝ), (1 : ℝ →L[ℝ] ℝ))
 
+/-- The position component of `∂_q` is `1`. -/
+@[simp]
+theorem partialQ_fst (z : CotangentBundle 𝓘(ℝ) ℝ) : (partialQ z).1 = 1 :=
+  (rfl)
+
+/-- The momentum component of `∂_q` is `0`. -/
+@[simp]
+theorem partialQ_snd (z : CotangentBundle 𝓘(ℝ) ℝ) : (partialQ z).2 = 0 :=
+  (rfl)
+
+/-- The position component of `∂_p` is `0`. -/
+@[simp]
+theorem partialP_fst (z : CotangentBundle 𝓘(ℝ) ℝ) : (partialP z).1 = 0 :=
+  (rfl)
+
+/-- The momentum component of `∂_p` is the identity covector `1`. -/
+@[simp]
+theorem partialP_snd (z : CotangentBundle 𝓘(ℝ) ℝ) : (partialP z).2 = 1 :=
+  (rfl)
+
 /-- **`λ = p dq`.** The Liouville form of `T*ℝ` evaluates a tangent vector `(δq, δp)` at a
 covector of momentum `p` to `p δq`. -/
 theorem liouvilleForm_apply_line (z : CotangentBundle 𝓘(ℝ) ℝ)
@@ -84,9 +105,7 @@ theorem liouvilleForm_apply_line (z : CotangentBundle 𝓘(ℝ) ℝ)
     (liouvilleForm 𝓘(ℝ) ℝ).val z v = momentum z * (v 0).1 := by
   rw [liouvilleForm_apply, mfderiv_proj_apply, momentum_apply]
   -- A covector `p` on the line is multiplication by `p 1`.
-  have h (p : ℝ →L[ℝ] ℝ) (a : ℝ) : p a = p 1 * a := by
-    rw [mul_comm, ← smul_eq_mul, ← map_smul, smul_eq_mul, mul_one]
-  exact h _ _
+  exact (Dual.apply_one_mul_eq z.snd.toLinearMap ((v 0).1)).symm
 
 /-- **`ω(∂_q, ∂_p) = 1`.** The canonical symplectic form of `T*ℝ` is `dq ∧ dp`. -/
 theorem eval₂_symplecticForm_partialQ_partialP (z : CotangentBundle 𝓘(ℝ) ℝ) :
