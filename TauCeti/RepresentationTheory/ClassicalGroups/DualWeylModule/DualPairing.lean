@@ -20,12 +20,10 @@ motivated by the complementary-minor duality of `GL_N`:
   of `v' ⬝ᵥ (G_{μ'} * J) *ᵥ v` from the intertwining relation
   `schurMatrix μ' g'ᵀ * J = J * ((a * b) • schurMatrix μ g)` with `g' * g = 1` (without assuming
   invertibility of `J` or Gram isometry).
-* `TauCeti.DualWeylModule.dotProduct_gramMatrix_mul_mulVec_eq`,
-  `TauCeti.DualWeylModule.dotProduct_gramMatrix_mulVec_star_mulVec`, and
-  `TauCeti.DualWeylModule.exists_star_dotProduct_gramMatrix_mulVec_eq_and_dotProduct_map_eq`:
-  symmetry of the pairing `u ⬝ᵥ (G_{μ'} * J) *ᵥ v = (J *ᵥ v) ⬝ᵥ G_{μ'} *ᵥ u`, preservation of the
-  star-Gram pairing when `J.map star = J` and `Jᵀ * G_{μ'} * J = G_μ`, and the base-changed
-  existential form along a star-invariant ring homomorphism `φ : R →+* S`.
+* `TauCeti.DualWeylModule.exists_star_dotProduct_gramMatrix_mulVec_eq_and_dotProduct_map_eq`:
+  given a Gram isometry `Jᵀ * G_{μ'} * J = G_μ` and a star-invariant ring homomorphism
+  `φ : R →+* S`, represents `u ↦ u ⬝ᵥ (G_{μ'} * J).map φ *ᵥ v` as `star v' ⬝ᵥ G_{μ'} *ᵥ u` for
+  a vector `v'` with the same star-Gram norm as `v`.
 
 ## Attribution
 
@@ -91,23 +89,6 @@ theorem dotProduct_gramMatrix_mul_mulVec_det_zpow_smul_schurMatrix
   dotProduct_gramMatrix_mul_mulVec_schurMatrix
     (Units.inv_mul g) (by simpa [_root_.zpow_add, Units.val_mul] using hJ) v' v
 
-/-- Symmetry of the bilinear pairing `u ⬝ᵥ (gramMatrix R N μ' * J) *ᵥ v`: it equals
-`(J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ u`. -/
-theorem dotProduct_gramMatrix_mul_mulVec_eq
-    (J : Matrix (BoundedSSYT N μ') (BoundedSSYT N μ) R)
-    (v : BoundedSSYT N μ → R) (u : BoundedSSYT N μ' → R) :
-    u ⬝ᵥ (gramMatrix R N μ' * J) *ᵥ v = (J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ u := by
-  rw [← Matrix.mulVec_mulVec]
-  exact (isSymm_gramMatrix (R := R) (N := N) (μ := μ')).dotProduct_mulVec_comm ..
-
-/-- If `J.map star = J` and `Jᵀ * gramMatrix R N μ' * J = gramMatrix R N μ`, then
-`(J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ star (J *ᵥ v) = star v ⬝ᵥ gramMatrix R N μ *ᵥ v`. -/
-theorem dotProduct_gramMatrix_mulVec_star_mulVec [StarRing R]
-    {J : Matrix (BoundedSSYT N μ') (BoundedSSYT N μ) R} (hJstar : J.map star = J)
-    (hG : Jᵀ * gramMatrix R N μ' * J = gramMatrix R N μ) (v : BoundedSSYT N μ → R) :
-    (J *ᵥ v) ⬝ᵥ gramMatrix R N μ' *ᵥ star (J *ᵥ v) = star v ⬝ᵥ gramMatrix R N μ *ᵥ v :=
-  Matrix.dotProduct_mulVec_star_mulVec hJstar hG isSymm_gramMatrix v
-
 /-- For a Gram isometry `Jᵀ * gramMatrix R N μ' * J = gramMatrix R N μ` and a ring homomorphism
 `φ : R →+* S` into a commutative star ring with `star (φ x) = φ x`, every `v` admits `v'` with
 `star v' ⬝ᵥ gramMatrix S N μ' *ᵥ v' = star v ⬝ᵥ gramMatrix S N μ *ᵥ v` and
@@ -127,8 +108,8 @@ theorem exists_star_dotProduct_gramMatrix_mulVec_eq_and_dotProduct_map_eq
     exact h
   refine ⟨star (J.map φ *ᵥ v), ?_, fun u ↦ ?_⟩
   · rw [star_star]
-    exact dotProduct_gramMatrix_mulVec_star_mulVec hJstar hGS v
-  · rw [star_star, Matrix.map_mul, gramMatrix_map]
-    exact dotProduct_gramMatrix_mul_mulVec_eq (J.map φ) v u
+    exact Matrix.dotProduct_mulVec_star_mulVec hJstar hGS isSymm_gramMatrix v
+  · rw [star_star, Matrix.map_mul, gramMatrix_map, ← Matrix.mulVec_mulVec]
+    exact (isSymm_gramMatrix (R := S) (N := N) (μ := μ')).dotProduct_mulVec_comm ..
 
 end TauCeti.DualWeylModule
