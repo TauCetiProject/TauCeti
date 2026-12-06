@@ -53,10 +53,10 @@ theorem exists_smul_mem_range_of_rank_eq {R M N : Type*} [CommRing R] [IsDomain 
   rw [← map_smul, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at hmem
   exact ⟨t, ht, hmem⟩
 
-/-- Over a field `K`, an injective linear map `f : M →ₗ[K] N` from a finite-dimensional space `M`
-is bijective if there is an injective `σ`-semilinear map `g : N →ₛₗ[σ.toRingHom] M` for a ring
-automorphism `σ : K ≃+* K`. -/
-theorem bijective_of_injective_of_injectiveₛ {K M N : Type*} [Field K]
+/-- Over a division ring `K`, an injective linear map `f : M →ₗ[K] N` from a finite-dimensional
+module `M` is bijective if there is an injective `σ`-semilinear map `g : N →ₛₗ[σ.toRingHom] M`
+for a ring automorphism `σ : K ≃+* K`. -/
+theorem bijective_of_injective_of_injectiveₛ {K M N : Type*} [DivisionRing K]
     [AddCommGroup M] [Module K M] [Module.Finite K M] [AddCommGroup N] [Module K N]
     (σ : K ≃+* K) (f : M →ₗ[K] N) (hf : Function.Injective f)
     (g : N →ₛₗ[σ.toRingHom] M) (hg : Function.Injective g) :

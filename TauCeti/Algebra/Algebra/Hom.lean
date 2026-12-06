@@ -245,6 +245,19 @@ theorem AlgHom.range_comp_left_of_injective (ψ : R →ₐ[k] S) (hψ : Function
     AlgHom.ext fun a ↦ ?_⟩
   exact congrArg Subtype.val ((AlgEquiv.ofInjective ψ hψ).apply_symm_apply ⟨x a, hx a⟩)
 
+/-- An equivariant algebra homomorphism `φ : A →ₐ[k] S` whose range lies in the range of an
+injective equivariant `ψ : R →ₐ[k] S` factors as `ψ ∘ χ` for an equivariant `χ : A →ₐ[k] R`. -/
+theorem AlgHom.exists_comp_eq_of_range_subset {G : Type*} [SMul G A] [SMul G R] [SMul G S]
+    (ψ : R →ₐ[k] S) (hψ_inj : Function.Injective ψ)
+    (hψ : ∀ (g : G) (r : R), g • ψ r = ψ (g • r))
+    (φ : A →ₐ[k] S) (hφ : ∀ (g : G) (a : A), g • φ a = φ (g • a))
+    (hrange : Set.range φ ⊆ Set.range ψ) :
+    ∃ χ : A →ₐ[k] R, (∀ a : A, ψ (χ a) = φ a) ∧ (∀ (g : G) (a : A), g • χ a = χ (g • a)) := by
+  obtain ⟨χ, hχ⟩ : φ ∈ Set.range (fun x : A →ₐ[k] R ↦ ψ.comp x) :=
+    (AlgHom.range_comp_left_of_injective ψ hψ_inj).ge fun a ↦ hrange ⟨a, rfl⟩
+  have hψχ (a : A) : ψ (χ a) = φ a := DFunLike.congr_fun hχ a
+  exact ⟨χ, hψχ, fun g a ↦ hψ_inj (by rw [← hψ, hψχ, hψχ, hφ])⟩
+
 /-- Lifting through an injective coefficient map can be tested on any algebra generating family. -/
 theorem AlgHom.range_comp_left_eq_of_adjoin_eq_top (ψ : R →ₐ[k] S)
     (hψ : Function.Injective ψ) {ι : Type*} {a : ι → A}

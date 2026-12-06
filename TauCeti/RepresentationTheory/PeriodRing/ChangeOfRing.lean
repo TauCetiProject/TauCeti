@@ -89,6 +89,15 @@ theorem invariant_iff_rTensor_invariant {R G A B T : Type*} [CommSemiring R] [Mo
   exact ⟨fun hx g ↦ by rw [rTensor_map_toAlgHom_comm ρ f hf, hx g],
     fun hx g ↦ hmap (by rw [← rTensor_map_toAlgHom_comm ρ f hf, hx g])⟩
 
+/-- Compatibility of `φ` with `algebraMap E E'` derived from `hφE` and `IsScalarTower E E' B'`. -/
+theorem algebraMap_compat_of_isScalarTower {F B B' E E' : Type*} [CommSemiring F]
+    [Semiring B] [Algebra F B] [Semiring B'] [Algebra F B']
+    [CommSemiring E] [CommSemiring E'] [Algebra E E'] [Algebra E B] [Algebra E' B'] [Algebra E B']
+    [IsScalarTower E E' B'] (φ : B →ₐ[F] B')
+    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B' e) (e : E) :
+    φ (algebraMap E B e) = algebraMap E' B' (algebraMap E E' e) := by
+  rw [← IsScalarTower.algebraMap_apply E E' B', hφE]
+
 variable {F G B B' V : Type*} [Field F] [CommRing B] [Algebra F B] [CommRing B'] [Algebra F B']
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [MulSemiringAction G B'] [SMulCommClass G F B']
@@ -164,7 +173,7 @@ def periodInvariantsMapBaseChange (hφE : ∀ e : E, φ (algebraMap E B e) = alg
     E' ⊗[E] ρ.periodInvariants B E →ₗ[E'] ρ.periodInvariants B' E' :=
   LinearMap.liftBaseChange E'
     { toFun := periodInvariantsMap ρ φ hφ E E' (algebraMap E E')
-        (fun e ↦ by rw [← IsScalarTower.algebraMap_apply E E' B', hφE])
+        (algebraMap_compat_of_isScalarTower φ hφE)
       map_add' := fun _ _ ↦ map_add _ _ _
       map_smul' := fun e x ↦ by
         simp only [RingHom.id_apply, map_smulₛₗ, algebraMap_smul] }
@@ -176,7 +185,7 @@ theorem periodInvariantsMapBaseChange_tmul (hφE : ∀ e : E, φ (algebraMap E B
     (e' : E') (x : ρ.periodInvariants B E) :
     periodInvariantsMapBaseChange ρ φ hφ E E' hφE (e' ⊗ₜ x) =
       e' • periodInvariantsMap ρ φ hφ E E' (algebraMap E E')
-        (fun e ↦ by rw [← IsScalarTower.algebraMap_apply E E' B', hφE]) x :=
+        (algebraMap_compat_of_isScalarTower φ hφE) x :=
   LinearMap.liftBaseChange_tmul _ _ _ _
 end BaseChange
 section BaseChangeRegular

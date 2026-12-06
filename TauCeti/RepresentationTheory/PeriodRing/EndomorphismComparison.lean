@@ -14,8 +14,6 @@ import TauCeti.LinearAlgebra.Dimension.LinearMap
 
 Given an injective `G`-equivariant `F`-algebra map `ι : B₀ →ₐ[F] B` and a `G`-equivariant
 `φ : B →ₐ[F] B` with `Set.range φ ⊆ Set.range ι` (such as `B_cris ↪ B_max` and Frobenius):
-* `exists_algHom_comp_eq_of_range_subset` factors `φ` through `ι` as a `G`-equivariant
-  `ψ : B →ₐ[F] B₀` via `AlgHom.range_comp_left_of_injective`.
 * Surjectivity of `periodComparison` transfers both ways with no finiteness, continuity, or
   injectivity of `φ`; for regular `B₀`, bijectivity for `B₀` equals surjectivity for `B`.
 * When `E₀` is a field, `ι` is `E₀`-linear, `φ` is injective and `σ`-semilinear over
@@ -37,20 +35,6 @@ open Module TensorProduct
 open scoped TensorProduct
 namespace Representation
 
-/-- An equivariant endomorphism `φ : B →ₐ[F] B` whose range lies in the range of an injective
-equivariant `ι : B₀ →ₐ[F] B` factors as `ι ∘ ψ` for a `G`-equivariant `ψ : B →ₐ[F] B₀`. -/
-theorem exists_algHom_comp_eq_of_range_subset {F G B₀ B : Type*} [CommSemiring F]
-    [Semiring B₀] [Algebra F B₀] [SMul G B₀] [Semiring B] [Algebra F B] [SMul G B]
-    (ι : B₀ →ₐ[F] B) (hι_inj : Function.Injective ι)
-    (hι : ∀ (g : G) (b₀ : B₀), g • ι b₀ = ι (g • b₀))
-    (φ : B →ₐ[F] B) (hφ : ∀ (g : G) (b : B), g • φ b = φ (g • b))
-    (hrange : Set.range φ ⊆ Set.range ι) :
-    ∃ ψ : B →ₐ[F] B₀, (∀ b : B, ι (ψ b) = φ b) ∧ (∀ (g : G) (b : B), g • ψ b = ψ (g • b)) := by
-  obtain ⟨ψ, hψ⟩ : φ ∈ Set.range (fun x : B →ₐ[F] B₀ ↦ ι.comp x) :=
-    (AlgHom.range_comp_left_of_injective ι hι_inj).ge fun b ↦ hrange ⟨b, rfl⟩
-  have hιψ (b : B) : ι (ψ b) = φ b := DFunLike.congr_fun hψ b
-  exact ⟨ψ, hιψ, fun g b ↦ hι_inj (by rw [← hι, hιψ, hιψ, hφ])⟩
-
 variable {F G B₀ B V : Type*} [Field F] [Monoid G]
   [CommRing B₀] [Algebra F B₀] [MulSemiringAction G B₀] [SMulCommClass G F B₀]
   [CommRing B] [Algebra F B] [MulSemiringAction G B] [SMulCommClass G F B]
@@ -71,7 +55,7 @@ theorem periodComparison_surjective_iff_of_range_subset (E₀ E : Type*) [CommSe
     [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B] :
     Function.Surjective (ρ.periodComparison B₀ E₀) ↔
       Function.Surjective (ρ.periodComparison B E) := by
-  obtain ⟨ψ, -, hψ⟩ := exists_algHom_comp_eq_of_range_subset ι hι_inj hι φ hφ hrange
+  obtain ⟨ψ, -, hψ⟩ := AlgHom.exists_comp_eq_of_range_subset ι hι_inj hι φ hφ hrange
   exact ⟨periodComparison_surjective_of_algHom ρ ι hι E₀ E,
     periodComparison_surjective_of_algHom ρ ψ hψ E E₀⟩
 
@@ -130,7 +114,7 @@ theorem periodInvariantsMap_bijective_of_range_subset (φ : B →ₐ[F] B)
     (hφσ : ∀ e : E₀, φ (algebraMap E₀ B e) = algebraMap E₀ B (σ e))
     (hrange : Set.range φ ⊆ Set.range ι) :
     Function.Bijective (periodInvariantsMap ρ ι hι E₀ E₀ (RingHom.id E₀) hιE) := by
-  obtain ⟨ψ, hιψ, hψ⟩ := exists_algHom_comp_eq_of_range_subset ι hι_inj hι φ hφ hrange
+  obtain ⟨ψ, hιψ, hψ⟩ := AlgHom.exists_comp_eq_of_range_subset ι hι_inj hι φ hφ hrange
   exact periodInvariantsMap_bijective_of_algHom_semilinear E₀ ρ ι hι_inj hι hιE σ ψ
     (fun _ _ h ↦ hφ_inj (by rw [← hιψ, ← hιψ, h])) hψ
     (fun e ↦ hι_inj (by rw [hιψ, hφσ, hιE]))
