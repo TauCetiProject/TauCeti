@@ -11,19 +11,15 @@ import TauCeti.MeasureTheory.Integral.Hardy
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.AbsolutelyContinuousFun
 
 /-!
-# Hardy's integral inequalities with power weights
+# Hardy's integral inequalities for derivatives
 
-For `p ≥ 1`, a real `ε` and every almost everywhere measurable `f : ℝ → ℝ≥0∞` on `(0, ∞)`:
+Hardy's inequalities with power weights (`TauCeti.hardy_rpow_weight_le` and
+`TauCeti.hardy_tail_rpow_weight_le`, for `p ≥ 1` and a real `ε`)
 
-* if `ε < 1 - 1/p`,
-  `∫₀^∞ (∫₀ˣ f)^p x^(p(ε - 1)) dx ≤ (1 - 1/p - ε)^(-p) ∫₀^∞ f^p x^(εp) dx`;
-* if `ε > 1 - 1/p`,
-  `∫₀^∞ (∫ₓ^∞ f)^p x^(p(ε - 1)) dx ≤ (ε - 1 + 1/p)^(-p) ∫₀^∞ f^p x^(εp) dx`.
+* `∫₀^∞ (∫₀ˣ f)^p x^(p(ε - 1)) dx ≤ (1 - 1/p - ε)^(-p) ∫₀^∞ f^p x^(εp) dx` if `ε < 1 - 1/p`,
+* `∫₀^∞ (∫ₓ^∞ f)^p x^(p(ε - 1)) dx ≤ (ε - 1 + 1/p)^(-p) ∫₀^∞ f^p x^(εp) dx` if `ε > 1 - 1/p`,
 
-The case `ε = 0` of the first is Hardy's integral inequality
-`∫₀^∞ (F/x)^p ≤ (p/(p - 1))^p ∫₀^∞ f^p` for `F(x) = ∫₀ˣ f`, and the case `ε = 1` of the second is
-`∫₀^∞ (∫ₓ^∞ f)^p ≤ p^p ∫₀^∞ (x f)^p`. The values are in `ℝ≥0∞`, so no integrability hypothesis is
-needed. Applied to the derivative of a function, they give the inequalities
+give, at `ε = 0` and `ε = 1` and applied to the derivative of a function, the inequalities
 
 * `∫₀^∞ (‖F(x)‖/x)^p dx ≤ (p/(p - 1))^p ∫₀^∞ ‖F'‖^p` for `p > 1` and `F` absolutely continuous on
   every compact subinterval of `(0, ∞)` with `F(x) → 0` as `x → 0⁺`;
@@ -34,20 +30,13 @@ for functions valued in a finite-dimensional real normed space.
 
 ## Main results
 
-* `TauCeti.hardy_rpow_weight_le`: Hardy's inequality with a power weight.
-* `TauCeti.hardy_tail_rpow_weight_le`: its tail form.
 * `TauCeti.hardy_deriv_le`: Hardy's inequality for a function vanishing at `0⁺` and its derivative.
 * `TauCeti.hardy_deriv_tail_le`: the companion inequality for a function vanishing at `∞`.
 
 ## Method
 
-Both weighted inequalities are the case `q = p` of the weighted Hardy inequalities in
-`L^q(dt / t)` (`TauCeti.eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le` with `θ = 1 - 1/p - ε` and
-`TauCeti.eLpNorm_rpow_mul_setLIntegral_Ici_le` with `θ = ε - 1 + 1/p`), raised to the power `p`,
-with `dt / t` rewritten as `t⁻¹ dt` on `(0, ∞)`
-(`TauCeti.setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le`).
-For the inequalities with derivatives, the fundamental theorem of calculus for absolutely
-continuous functions gives `‖F(x)‖ ≤ ∫₀ˣ ‖F'‖` and `‖G(x)‖ ≤ ∫ₓ^∞ ‖G'‖` in the limit
+The fundamental theorem of calculus for absolutely continuous functions gives
+`‖F(x)‖ ≤ ∫₀ˣ ‖F'‖` and `‖G(x)‖ ≤ ∫ₓ^∞ ‖G'‖` in the limit
 (`TauCeti.eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT` and
 `TauCeti.eNorm_le_lintegral_Ici_deriv_of_tendsto_atTop`), and the weighted inequalities with
 `ε = 0` and `ε = 1` conclude.
@@ -66,46 +55,6 @@ open MeasureTheory Set Filter Topology
 open scoped ENNReal
 
 namespace TauCeti
-
-/-- **Hardy's inequality with a power weight** (Hardy–Littlewood–Pólya, Theorem 330;
-Balinsky–Evans–Lewis, Theorem 1.2.1, (1.2.1)): for `p ≥ 1` and `ε < 1 - 1/p`,
-`∫₀^∞ (∫₀ˣ f)^p x^(p(ε - 1)) dx ≤ (1 - 1/p - ε)^(-p) ∫₀^∞ f^p x^(εp) dx`. -/
-theorem hardy_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : ε < 1 - p⁻¹) {f : ℝ → ℝ≥0∞}
-    (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
-    ∫⁻ x in Ioi 0, (∫⁻ t in Ioc 0 x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) ≤
-      ENNReal.ofReal ((1 - p⁻¹ - ε) ^ (-p)) *
-        ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
-  have hc : 0 < 1 - p⁻¹ - ε := by linarith
-  have hmono : Monotone fun t ↦ ∫⁻ s in Ioc 0 t, f s :=
-    fun _ _ hst ↦ lintegral_mono_set (Ioc_subset_Ioc_right hst)
-  have hα : -(1 - p⁻¹ - ε) * p - 1 = p * (ε - 1) := by field_simp; ring
-  have hβ : (1 - (1 - p⁻¹ - ε)) * p - 1 = ε * p := by field_simp; ring
-  have h := setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le hp0 hmono.measurable.aemeasurable
-    (hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi)
-    (eLpNorm_rpow_neg_mul_setLIntegral_Ioc_le hc (ENNReal.one_le_ofReal.2 hp) hf)
-  rwa [hα, hβ, ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp0.le,
-    ← Real.rpow_neg_eq_inv_rpow] at h
-
-/-- **The tail form of Hardy's inequality with a power weight** (Balinsky–Evans–Lewis,
-Theorem 1.2.1, (1.2.2); Hardy–Littlewood–Pólya, Theorem 330): for `p ≥ 1` and `ε > 1 - 1/p`,
-`∫₀^∞ (∫ₓ^∞ f)^p x^(p(ε - 1)) dx ≤ (ε - 1 + 1/p)^(-p) ∫₀^∞ f^p x^(εp) dx`. -/
-theorem hardy_tail_rpow_weight_le {p ε : ℝ} (hp : 1 ≤ p) (hε : 1 - p⁻¹ < ε) {f : ℝ → ℝ≥0∞}
-    (hf : AEMeasurable f (volume.restrict (Ioi 0))) :
-    ∫⁻ x in Ioi 0, (∫⁻ t in Ici x, f t) ^ p * ENNReal.ofReal (x ^ (p * (ε - 1))) ≤
-      ENNReal.ofReal ((ε - 1 + p⁻¹) ^ (-p)) *
-        ∫⁻ x in Ioi 0, f x ^ p * ENNReal.ofReal (x ^ (ε * p)) := by
-  have hp0 : 0 < p := zero_lt_one.trans_le hp
-  have hc : 0 < ε - 1 + p⁻¹ := by linarith
-  have hanti : Antitone fun t ↦ ∫⁻ s in Ici t, f s :=
-    fun _ _ hst ↦ lintegral_mono_set (Ici_subset_Ici.2 hst)
-  have hα : (ε - 1 + p⁻¹) * p - 1 = p * (ε - 1) := by field_simp; ring
-  have hβ : (1 + (ε - 1 + p⁻¹)) * p - 1 = ε * p := by field_simp; ring
-  have h := setLIntegral_rpow_weight_le_of_eLpNorm_multHaar_le hp0 hanti.measurable.aemeasurable
-    (hf.mono_ac multHaar_absolutelyContinuous_volume_Ioi)
-    (eLpNorm_rpow_mul_setLIntegral_Ici_le hc (ENNReal.one_le_ofReal.2 hp) hf)
-  rwa [hα, hβ, ENNReal.ofReal_rpow_of_nonneg (inv_nonneg.2 hc.le) hp0.le,
-    ← Real.rpow_neg_eq_inv_rpow] at h
 
 section Deriv
 
@@ -128,8 +77,8 @@ theorem hardy_deriv_le {p : ℝ} (hp : 1 < p) {F : ℝ → E}
       inv_inv, Real.conjExponent]
   simp only [hc, zero_mul, Real.rpow_zero, ENNReal.ofReal_one, mul_one, zero_sub, mul_neg] at h
   refine le_trans (setLIntegral_mono' measurableSet_Ioi fun x (hx : 0 < x) ↦ ?_) h
-  rw [ENNReal.div_rpow_of_nonneg _ _ hp0.le, div_eq_mul_inv, ENNReal.ofReal_rpow_of_pos hx,
-    ← ENNReal.ofReal_inv_of_pos (by positivity), ← Real.rpow_neg hx.le]
+  rw [← ENNReal.ofReal_rpow_of_pos hx, ENNReal.rpow_neg, ENNReal.div_rpow_of_nonneg _ _ hp0.le,
+    div_eq_mul_inv]
   gcongr
   exact eNorm_le_lintegral_Ioc_deriv_of_tendsto_nhdsGT hx (fun a ha ↦ hF a x ha.1 ha.2.le) hF0
 

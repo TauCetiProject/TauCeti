@@ -596,7 +596,7 @@ theorem eLpNorm_rpow_mul_multHaar_rpow_eq_setLIntegral {p : ℝ} (hp : 0 < p) (a
   rw [eLpNorm_multHaar_rpow_eq_setLIntegral hp hu]
   refine setLIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
   have key : (t ^ a) ^ p * t⁻¹ = t ^ (a * p - 1) := by
-    rw [← Real.rpow_mul ht.le, ← Real.rpow_neg_one, ← Real.rpow_add ht, sub_eq_add_neg]
+    simp [Real.rpow_sub ht, Real.rpow_mul ht.le, div_eq_mul_inv]
   rw [← key, ENNReal.ofReal_mul (by positivity),
     ← ENNReal.ofReal_rpow_of_nonneg (by positivity) hp.le, eNorm_eq_self,
     ENNReal.mul_rpow_of_nonneg _ _ hp.le]
