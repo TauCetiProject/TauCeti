@@ -21,7 +21,7 @@ formal vertex algebra.
 The field proofs follow Leonardo Rastelli's {lit}`VOA/Core/TensorFieldLift.lean` in
 Fedor Popov's {lit}`Lean_VOA`, revision {lit}`faedf8eb9e3fe275d3ac09e645aac694e496e965`.
 The source complex specialization is retained. Field lifts use any commutative ring;
-reconstruction requires only unique division on the tensor space, as in the native theorem.
+reconstruction uses the native additive torsion-freeness assumption on the tensor space.
 Natural high-mode cutoffs replace
 the source's lower raw-coefficient bounds. The reconstruction consumer is the ordinary
 ungraded theory; no super signs, signed grading, conformal vector or tensor-category claim
