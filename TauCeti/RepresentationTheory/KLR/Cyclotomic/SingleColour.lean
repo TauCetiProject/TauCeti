@@ -71,16 +71,20 @@ theorem isMulCentral_mkAlgHom_e_const :
     IsMulCentral (mkAlgHom (Λ := Λ) (e (P := P) fun _ : Fin n => c)) :=
   (isMulCentral_e_const P n c).map mkAlgHom_surjective
 
+/-- Compressing the cyclotomic quotient onto the corner of `e(cⁿ)` sends `e(cⁿ)` to `1`. -/
+private theorem compressAlgHom_comp_mkAlgHom_e_const :
+    (((isIdempotentElem_mkAlgHom_e P n Λ (fun _ => c)).compressAlgHom k
+      (isMulCentral_mkAlgHom_e_const P n Λ c)).comp mkAlgHom) (e fun _ => c) = 1 := by
+  rw [AlgHom.comp_apply, IsIdempotentElem.compressAlgHom_self]
+
 /-- The corner of `e(cⁿ)` satisfies the cyclotomic nilHecke relation of level `Λ c`. -/
 private theorem compress_mkAlgHom_y_pow (r : Fin n) :
     (isIdempotentElem_mkAlgHom_e P n Λ (fun _ => c)).compressAlgHom k
         (isMulCentral_mkAlgHom_e_const P n Λ c) (mkAlgHom (y r)) ^ Λ c = 0 := by
-  have hg : (((isIdempotentElem_mkAlgHom_e P n Λ (fun _ => c)).compressAlgHom k
-      (isMulCentral_mkAlgHom_e_const P n Λ c)).comp mkAlgHom) (e fun _ => c) = 1 := by
-    rw [AlgHom.comp_apply, IsIdempotentElem.compressAlgHom_self]
+  have hg := compressAlgHom_comp_mkAlgHom_e_const P n Λ c
   have h₀ : mkAlgHom (Λ := Λ) (e (P := P) fun _ => c) * mkAlgHom (y ⟨0, r.pos⟩) ^ Λ c = 0 := by
-    simpa [← map_pow, ← map_mul, ((commute_y_e (P := P) ⟨0, r.pos⟩ fun _ => c).pow_left _).eq]
-      using mkAlgHom_y_pow_mul_mkAlgHom_e (P := P) (Λ := Λ) ⟨0, r.pos⟩ rfl fun _ => c
+    rw [← (((commute_y_e (P := P) ⟨0, r.pos⟩ fun _ => c).map mkAlgHom).pow_left (Λ c)).eq]
+    exact mkAlgHom_y_pow_mul_mkAlgHom_e (P := P) (Λ := Λ) ⟨0, r.pos⟩ rfl fun _ => c
   have h₁ : (isIdempotentElem_mkAlgHom_e P n Λ (fun _ => c)).compressAlgHom k
       (isMulCentral_mkAlgHom_e_const P n Λ c) (mkAlgHom (y ⟨0, r.pos⟩)) ^ Λ c = 0 := by
     rw [← map_pow]
@@ -101,7 +105,7 @@ def cornerNilHeckeEquiv :
     (CyclotomicNilHeckeAlgebra.lift
       (nilHeckeLift P n c (((isIdempotentElem_mkAlgHom_e P n Λ (fun _ => c)).compressAlgHom k
         (isMulCentral_mkAlgHom_e_const P n Λ c)).comp mkAlgHom)
-        (by rw [AlgHom.comp_apply, IsIdempotentElem.compressAlgHom_self]))
+        (compressAlgHom_comp_mkAlgHom_e_const P n Λ c))
       (fun r => by simpa using compress_mkAlgHom_y_pow P n Λ c r))
     (by ext <;> simp)
     (AlgHom.ext fun x => by
@@ -178,11 +182,7 @@ theorem nilHeckeEquiv_apply (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
 theorem nilHeckeEquiv_mkAlgHom (a : QuiverHeckeAlgebra P n) :
     nilHeckeEquiv P n Λ (mkAlgHom a) =
       CyclotomicNilHeckeAlgebra.mkAlgHom (QuiverHeckeAlgebra.nilHeckeEquiv P n a) := by
-  have h : QuiverHeckeAlgebra.toNilHecke P n default =
-      (QuiverHeckeAlgebra.nilHeckeEquiv P n).toAlgHom :=
-    QuiverHeckeAlgebra.hom_ext (fun i => by simp) (fun r => by simp) (fun r => by simp)
-  rw [nilHeckeEquiv_apply]
-  simp [h]
+  simp [nilHeckeEquiv_apply, QuiverHeckeAlgebra.nilHeckeEquiv_apply]
 
 @[simp]
 theorem nilHeckeEquiv_symm_mkAlgHom (a : NilHeckeAlgebra k n) :

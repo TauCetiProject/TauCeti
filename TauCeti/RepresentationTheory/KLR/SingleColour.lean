@@ -283,6 +283,11 @@ def nilHeckeEquiv : QuiverHeckeAlgebra P n ≃ₐ[k] NilHeckeAlgebra k n :=
     (NilHeckeAlgebra.hom_ext (fun r => by simp) (fun r => by simp))
     (AlgHom.ext fun a => nilHeckeLift_toNilHecke _ a)
 
+/-- The isomorphism `nilHeckeEquiv` is `toNilHecke` at the unique colour. -/
+theorem nilHeckeEquiv_apply (a : QuiverHeckeAlgebra P n) :
+    nilHeckeEquiv P n a = toNilHecke P n default a :=
+  AlgEquiv.ofAlgHom_apply _ _ _ _ a
+
 @[simp]
 theorem nilHeckeEquiv_y (r : Fin n) :
     nilHeckeEquiv P n (y r) = NilHeckeAlgebra.x r := by
