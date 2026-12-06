@@ -214,12 +214,13 @@ theorem range_ofSplitPlace_eq_supportedOn :
   rw [MonoidHom.mem_range, ← Set.mem_range, range_ofSplitPlace hw, mem_supportedOn_iff]
   simp only [Set.mem_ofPred_eq, Set.mem_insert_iff, Set.mem_singleton_iff, not_or, and_imp]
 
-/-- When `u` is the unique place of `E'` lying over a split place `w`, the subgroup range of
-`ofSplitPlace E' ι u` is `supportedOn` the places of `E'` lying over `w` or `w.conjPlace`. -/
+/-- When `u` is the unique place of `E'` lying over `w` and `u` is split, the subgroup range of
+`ofSplitPlace E' ι u hu` is `supportedOn` the places of `E'` lying over `w` or `w.conjPlace`. -/
 theorem range_ofSplitPlace_eq_supportedOn_setOf_liesOver {E' : Type*} [Field E'] [NumberField E']
-    [IsCMField E'] [Algebra E E'] {u : HeightOneSpectrum (𝓞 E')} [u.asIdeal.LiesOver w.asIdeal]
+    [IsCMField E'] [Algebra E E'] {w : HeightOneSpectrum (𝓞 E)} {u : HeightOneSpectrum (𝓞 E')}
+    (hu : u.conjPlace ≠ u)
     (h_unique : ∀ v : HeightOneSpectrum (𝓞 E'), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
-    (ofSplitPlace E' ι u (conjPlace_ne_of_liesOver (K := E) hw)).range =
+    (ofSplitPlace E' ι u hu).range =
       supportedOn E' ι {v : HeightOneSpectrum (𝓞 E') |
         v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal} := by
   rw [setOf_liesOver_pair_eq_pair h_unique, range_ofSplitPlace_eq_supportedOn]
