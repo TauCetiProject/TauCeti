@@ -122,7 +122,6 @@ def wordDomain (S : I → E →ₗ.[R] E) (w : List I) : Submodule R E where
     exact ⟨c • u, by simpa using applyWord_smul_add_smul hu (applyWord_zero S w) c 0⟩
 
 /-- A vector belongs to the word domain exactly when evaluation returns a value. -/
-@[simp]
 theorem mem_wordDomain {S : I → E →ₗ.[R] E} {w : List I} {x : E} :
     x ∈ wordDomain S w ↔ ∃ y, applyWord S w x = some y := by
   rfl
