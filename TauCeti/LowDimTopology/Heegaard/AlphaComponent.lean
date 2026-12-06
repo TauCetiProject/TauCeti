@@ -307,6 +307,15 @@ theorem isDomainBetween_alphaComponentDomain (x : H.Generator) (r₀ : Region) :
     H.IsDomainBetween x x (H.alphaComponentDomain r₀) :=
   isDomainBetween_self_iff_arcBoundary_eq_zero.mpr ⟨by simp, by simp⟩
 
+/-- The domain of a component of `Σ - α` is a periodic domain of the diagram with its basepoints
+forgotten. -/
+theorem alphaComponentDomain_mem_periodicDomains_unpointed (r₀ : Region) :
+    H.alphaComponentDomain r₀ ∈ H.unpointed.periodicDomains :=
+  -- `unpointed` changes only the basepoints, so the components of `Σ - α` agree definitionally.
+  mem_periodicDomains_iff.mpr ⟨isEmptyElim,
+    H.unpointed.alphaArcBoundary_alphaBoundary_alphaComponentDomain r₀,
+    (congrArg _ (H.unpointed.betaBoundary_alphaComponentDomain r₀)).trans (map_zero _)⟩
+
 /-- The domain of a component of `Σ - α` takes the same value on one side of any two arcs of a
 common `α`-curve, for a choice `side` of a region along each `α`-arc whose values on consecutive
 arcs lie in a common component, such as the region to the left or to the right of the arc. -/
@@ -505,19 +514,10 @@ theorem alphaComponentDomain_basepoint_apply_basepoint [DecidableEq Basepoint]
   · rw [h, alphaComponentDomain_self]
   · exact alphaComponentDomain_of_not_sameAlphaComponent fun h' => h (hz _ _ h')
 
-/-- When distinct basepoints lie in distinct components of `Σ - α`, removing from a domain `D` the
-domains `n_z(D) A(z)` of the components of the basepoints leaves a domain with multiplicity zero
-at every basepoint. -/
-theorem sub_sum_smul_alphaComponentDomain_apply_basepoint
-    (hz : ∀ z z', H.SameAlphaComponent (H.basepoint z) (H.basepoint z') → z = z')
-    (D : Region → ℤ) (z : Basepoint) :
-    (D - ∑ z', D (H.basepoint z') • H.alphaComponentDomain (H.basepoint z')) (H.basepoint z) =
-      0 := by
-  simp only [Pi.sub_apply, sum_smul_alphaComponentDomain_basepoint_apply_basepoint hz, sub_self]
-
 /-- A combination of the domains of the components of `Σ - α` containing the basepoints connects
 every generator to itself. -/
-theorem isDomainBetween_sum_smul_alphaComponentDomain (x : H.Generator) (c : Basepoint → ℤ) :
+theorem isDomainBetween_sum_smul_alphaComponentDomain_basepoint (x : H.Generator)
+    (c : Basepoint → ℤ) :
     H.IsDomainBetween x x (∑ z, c z • H.alphaComponentDomain (H.basepoint z)) :=
   isDomainBetween_self_iff_arcBoundary_eq_zero.mpr
     ⟨by simp only [map_sum, map_zsmul, alphaArcBoundary_alphaBoundary_alphaComponentDomain,
@@ -528,11 +528,11 @@ theorem isDomainBetween_sum_smul_alphaComponentDomain (x : H.Generator) (c : Bas
 /-- Removing from a domain from `x` to `y` a combination of the domains of the components of
 `Σ - α` containing the basepoints gives a domain from `x` to `y`. With a single basepoint whose
 component is everything this is `TauCeti.HeegaardRegionSystem.IsDomainBetween.sub_smul_one`. -/
-theorem IsDomainBetween.sub_sum_smul_alphaComponentDomain {x y : H.Generator} {D : Region → ℤ}
-    (hD : H.IsDomainBetween x y D) (c : Basepoint → ℤ) :
+theorem IsDomainBetween.sub_sum_smul_alphaComponentDomain_basepoint {x y : H.Generator}
+    {D : Region → ℤ} (hD : H.IsDomainBetween x y D) (c : Basepoint → ℤ) :
     H.IsDomainBetween x y (D - ∑ z, c z • H.alphaComponentDomain (H.basepoint z)) := by
   rw [sub_eq_add_neg]
-  exact hD.add (isDomainBetween_sum_smul_alphaComponentDomain y c).neg
+  exact hD.add (isDomainBetween_sum_smul_alphaComponentDomain_basepoint y c).neg
 
 /-- **Domains from a generator to itself in a multipointed diagram.** When distinct basepoints lie
 in distinct components of `Σ - α`, a domain `E` connects a generator to itself exactly when

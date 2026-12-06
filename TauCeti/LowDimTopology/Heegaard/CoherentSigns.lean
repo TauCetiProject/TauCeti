@@ -320,16 +320,15 @@ theorem sign_sum_zsmul (s : H.CoherentSigns) (x : H.Generator) {ι : Type*} (t :
     (c : ι → ℤ) {P : ι → Region → ℤ} (hP : ∀ i, P i ∈ H.periodicDomains) :
     s.sign x x (∑ i ∈ t, c i • P i) = ∏ i ∈ t, s.sign x x (P i) ^ c i := by
   classical
-  have h : ∑ i ∈ t, c i • P i = ((∑ i ∈ t, c i • (⟨P i, hP i⟩ : H.periodicDomains) :
-      H.periodicDomains) : Region → ℤ) := by
-    simp
-  rw [h]
-  clear h
-  induction t using Finset.induction_on with
-  | empty => simp
-  | insert i t hi ih =>
-    rw [Finset.prod_insert hi, ← ih, Finset.sum_insert hi, ← character_apply, ← character_apply,
-      AddChar.map_add_eq_mul, AddChar.map_zsmul_eq_zpow, character_apply]
+  -- The same statement for the character at `x`, an additive character of the periodic domains.
+  have h : character x s (∑ i ∈ t, c i • ⟨P i, hP i⟩) =
+      ∏ i ∈ t, character x s ⟨P i, hP i⟩ ^ c i := by
+    induction t using Finset.induction_on with
+    | empty => simp
+    | insert i t hi ih =>
+      simp only [Finset.sum_insert hi, Finset.prod_insert hi, AddChar.map_add_eq_mul,
+        AddChar.map_zsmul_eq_zpow, ih]
+  simpa using h
 
 /-- A coherent sign system with trivial characters at every generator is a gauge transformation:
 for reference domains `D_x` from the reference generator `x₀` of each class to `x`, it is the
