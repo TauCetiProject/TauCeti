@@ -470,6 +470,7 @@ theorem eLpNorm_comp_sub_right {E ε : Type*} [AddGroup E] [MeasurableSpace E] [
 
 /-- Translation of an `Lᵖ` class preserves its `Lᵠ` seminorm for every exponent `q`:
 `‖f (· + h)‖_q = ‖f‖_q`. -/
+@[simp]
 theorem Measure.eLpNorm_translateLp {E F : Type*} [AddGroup E] [MeasurableSpace E]
     [MeasurableAdd E] [NormedAddCommGroup F] [NormedSpace ℝ F] {mu : Measure E}
     [mu.IsAddRightInvariant] {p : ℝ≥0∞} [Fact (1 ≤ p)] (h : E) (f : Lp F p mu) (q : ℝ≥0∞) :
