@@ -18,14 +18,7 @@ public import TauCeti.Topology.Instances.Matrix
 public import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.Basic
 public import TauCeti.Topology.Algebra.Matrix.GeneralLinearGroup.PrincipalMinorProd
 public import TauCeti.RepresentationTheory.Compact.Haar
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Instances
-import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
-import Mathlib.Analysis.CStarAlgebra.Matrix
-import Mathlib.Analysis.CStarAlgebra.Spectrum
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-import Mathlib.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.ExpLog.Basic
+import TauCeti.Analysis.Matrix.UnitaryGroup.Connected
 import TauCeti.Analysis.Matrix.UnitaryGroup.PrincipalMinor
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 
@@ -109,43 +102,24 @@ noncomputable instance : MeasurableSpace (maxCompact ε) := borel _
 
 instance : BorelSpace (maxCompact ε) := ⟨rfl⟩
 
-/-- Every unitary matrix `A ∈ Matrix.unitaryGroup ι ℂ` is `NormedSpace.exp L` for a
-skew-Hermitian matrix `L` (`Lᴴ = -L`) that commutes with every matrix `B` commuting with `A`
-and `star A`. -/
-theorem _root_.Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup
-    {A : Matrix ι ι ℂ} (hA : A ∈ Matrix.unitaryGroup ι ℂ) :
-    ∃ L : Matrix ι ι ℂ, Lᴴ = -L ∧ NormedSpace.exp L = A ∧
-      ∀ B : Matrix ι ι ℂ, Commute A B → Commute (star A) B → Commute L B := by
-  let L : Matrix ι ι ℂ := cfc (fun z : ℂ ↦ (z.arg : ℂ) * Complex.I) A
-  have h_skew : Lᴴ = -L := by
-    simp [L, ← Matrix.star_eq_conjTranspose, ← cfc_star, cfc_neg]
-  have h_exp : ∀ z ∈ spectrum ℂ A, Complex.exp ((z.arg : ℂ) * Complex.I) = z := fun z hz ↦ by
-    have h_norm : ‖z‖ = 1 := by simpa using spectrum.subset_circle_of_unitary hA hz
-    simpa [h_norm] using Complex.norm_mul_exp_arg_mul_I z
-  have h_exp_log : NormedSpace.exp L = A := by
-    rw [← CFC.complex_exp_eq_normedSpace_exp,
-      ← cfc_comp' (hf := (Matrix.finite_spectrum A).continuousOn _) Complex.exp,
-      cfc_congr h_exp, cfc_id' ℂ A]
-  exact ⟨L, h_skew, h_exp_log, fun B hAB hAstarB ↦ hAB.cfc hAstarB _⟩
-
 /-- Every `k ∈ TauCeti.Fock.maxCompact ε` is `TauCeti.expU X` for some
 `X ∈ Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε)` preserving every block-diagonal
 centralizer `TauCeti.Fock.blockDiagonalSubalgebra ε'` that contains `k`. -/
 theorem exists_expU_eq_maxCompact {ε : ι → ℤˣ} (k : maxCompact ε) :
     ∃ X : Matrix.unitaryLieAlgebraOf (signMatrix ε),
-      TauCeti.expU X = ⟨k.1, ((mem_maxCompact_iff ε).1 k.2).1⟩ ∧
-        ∀ ε' : ι → ℤˣ, (k.1 : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε' →
+      TauCeti.expU X = ⟨k.val, ((mem_maxCompact_iff ε).1 k.property).1⟩ ∧
+        ∀ ε' : ι → ℤˣ, (k.val : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε' →
           (X : Matrix ι ι ℂ) ∈ blockDiagonalSubalgebra ε' := by
-  have hk := (mem_maxCompact_iff ε).1 k.2
-  have h_unitary : (k.1 : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ :=
+  have hk := (mem_maxCompact_iff ε).1 k.property
+  have h_unitary : (k.val : Matrix ι ι ℂ) ∈ Matrix.unitaryGroup ι ℂ :=
     TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.1 hk.2
   obtain ⟨L, h_skew, h_exp_log, h_comm_all⟩ :=
     Matrix.exists_skewHermitian_exp_eq_of_mem_unitaryGroup h_unitary
-  have h_comm_sign (ε' : ι → ℤˣ) (h : Commute (k.1 : Matrix ι ι ℂ) (signMatrix ε')) :
+  have h_comm_sign (ε' : ι → ℤˣ) (h : Commute (k.val : Matrix ι ι ℂ) (signMatrix ε')) :
       Commute L (signMatrix ε') :=
     h_comm_all _ h (by simpa [Matrix.star_eq_conjTranspose, conjTranspose_signMatrix] using
       h.star_star)
-  have h_comm_ε : Commute (k.1 : Matrix ι ι ℂ) (signMatrix ε) :=
+  have h_comm_ε : Commute (k.val : Matrix ι ι ℂ) (signMatrix ε) :=
     (commute_unitary_iff_star_left_conjugate h_unitary).2 (Matrix.mem_unitaryGroupOf_iff.1 hk.1)
   have h_lie : L ∈ Matrix.unitaryLieAlgebraOf (signMatrix ε) := by
     rw [Matrix.mem_unitaryLieAlgebraOf_iff, h_skew, Matrix.neg_mul, (h_comm_sign ε h_comm_ε).eq]

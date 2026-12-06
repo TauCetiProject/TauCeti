@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Commute
 import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Polar
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
@@ -16,13 +17,15 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Unitary
 # Exponential factorization and real-analytic paths in `U(ε)`
 
 Let `n` be a finite index type and `ε, ε' : n → ℤˣ` sign vectors. Combining the polar
-decomposition `Matrix.unitaryGroupOf.existsUnique_unitary_mul_exp` with exponential surjectivity
+decomposition `Matrix.unitaryGroupOf.cartanHomeomorph` with exponential surjectivity
 onto the maximal compact subgroup (`TauCeti.Fock.exists_expU_eq_maxCompact`), every element of
 `TauCeti.Fock.unitaryGroup ε` factors as a product `TauCeti.expU X * TauCeti.expU Y` of two
 exponentials (`TauCeti.DiscreteSeries.exists_eq_expU_mul_expU`).
 
-Furthermore, by uniqueness of the polar decomposition and conjugation invariance under
-`TauCeti.Fock.signMatrix ε'`, both factors preserve any block-diagonal centralizer
+Furthermore, the two Cartan factors of `g` are its polar unitary factor and `log √(g⋆ g)`, so
+both commute with whatever self-adjoint matrix `g` commutes with
+(`Units.polarUnitary_mul_eq_mul_polarUnitary`, `IsSelfAdjoint.commute_cfc`). Hence both factors
+preserve any block-diagonal centralizer
 `TauCeti.Fock.blockDiagonalSubalgebra ε'`, yielding a real-analytic path from `1` to `g` inside
 `TauCeti.Fock.unitaryGroup ε` staying in `TauCeti.Fock.blockDiagonalSubalgebra ε'`
 (`TauCeti.DiscreteSeries.exists_analytic_path`).
@@ -41,14 +44,14 @@ Furthermore, by uniqueness of the polar decomposition and conjugation invariance
 Adapted from `New.exists_eq_expU_mul_expU` and `New.exists_analytic_path`
 (`src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`) of `grh-lean`
 (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0,
-Copyright 2026 Anthropic, PBC), generalized to arbitrary sign partitions `ε'` via uniqueness of
-`Matrix.unitaryGroupOf.existsUnique_unitary_mul_exp`.
+Copyright 2026 Anthropic, PBC), generalized to arbitrary sign partitions `ε'` via the explicit
+Cartan factors of `Matrix.unitaryGroupOf.cartanHomeomorph`.
 -/
 
 public section
 
 open Matrix
-open scoped Matrix.Norms.L2Operator
+open scoped MatrixOrder Matrix.Norms.L2Operator
 
 namespace TauCeti.DiscreteSeries
 
@@ -56,85 +59,47 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRat
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-private theorem signMatrix_conj_polar {ε ε' : n → ℤˣ} (g : TauCeti.Fock.unitaryGroup ε)
-    (hg : ((g : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε')
-    {u : Matrix.unitaryGroup n ℂ} {hu : Unitary.toUnits u ∈ Matrix.unitaryGroupOf
-      (TauCeti.Fock.signMatrix ε)}
-    {Y : selfAdjoint (Matrix n n ℂ)}
-    {hY : TauCeti.Fock.signMatrix ε * (Y : Matrix n n ℂ) +
-      (Y : Matrix n n ℂ) * TauCeti.Fock.signMatrix ε = 0}
-    (hmul : ((g : GL n ℂ) : Matrix n n ℂ) =
-      (u : Matrix n n ℂ) * NormedSpace.exp (Y : Matrix n n ℂ))
-    (huniq : ∀ p : {u : Matrix.unitaryGroup n ℂ // Unitary.toUnits u ∈
-        Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε)} ×
-        {X : selfAdjoint (Matrix n n ℂ) // TauCeti.Fock.signMatrix ε * (X : Matrix n n ℂ) +
-          (X : Matrix n n ℂ) * TauCeti.Fock.signMatrix ε = 0},
-      ((g : GL n ℂ) : Matrix n n ℂ) =
-        (p.1.1 : Matrix n n ℂ) * NormedSpace.exp (p.2.1 : Matrix n n ℂ) →
-      p = (⟨u, hu⟩, ⟨Y, hY⟩)) :
-    (u : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
-      (Y : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
-  let J : Matrix n n ℂ := TauCeti.Fock.signMatrix ε
-  let J' : Matrix n n ℂ := TauCeti.Fock.signMatrix ε'
-  have hJ'_sq : J' * J' = 1 := TauCeti.Fock.signMatrix_mul_signMatrix
-  have hJ'_star : star J' = J' := by
-    rw [Matrix.star_eq_conjTranspose]; exact TauCeti.Fock.conjTranspose_signMatrix
-  have hJJ' : Commute J J' := by
-    simp only [J, J', TauCeti.Fock.signMatrix_eq_diagonal]
-    exact Matrix.commute_diagonal _ _
-  let J'u : Matrix.unitaryGroup n ℂ := ⟨J', TauCeti.Fock.signMatrix_mem_unitary⟩
-  have hJ'_mem : Unitary.toUnits J'u ∈ Matrix.unitaryGroupOf J := by
-    rw [Matrix.mem_unitaryGroupOf_iff, Unitary.val_toUnits_apply]
-    change star J' * J * J' = J
-    rw [hJ'_star, hJJ'.symm.eq, Matrix.mul_assoc, hJ'_sq, Matrix.mul_one]
-  let u' : Matrix.unitaryGroup n ℂ := J'u * u * J'u
-  have hu' : Unitary.toUnits u' ∈ Matrix.unitaryGroupOf J := by
-    simp only [u', map_mul]
-    exact (Matrix.unitaryGroupOf J).mul_mem
-      ((Matrix.unitaryGroupOf J).mul_mem hJ'_mem hu) hJ'_mem
-  let Y' : selfAdjoint (Matrix n n ℂ) := ⟨J' * (Y : Matrix n n ℂ) * J', by
-    rw [selfAdjoint.mem_iff, star_mul, star_mul, hJ'_star, Y.property.star_eq, Matrix.mul_assoc]⟩
-  have hY' : J * (Y' : Matrix n n ℂ) + (Y' : Matrix n n ℂ) * J = 0 := by
-    calc J * (J' * (Y : Matrix n n ℂ) * J') + (J' * (Y : Matrix n n ℂ) * J') * J
-        = J' * (J * (Y : Matrix n n ℂ)) * J' + J' * ((Y : Matrix n n ℂ) * J) * J' := by
-          simp only [← Matrix.mul_assoc, hJJ'.eq]
-          rw [Matrix.mul_assoc (J' * (Y : Matrix n n ℂ)) J' J, hJJ'.symm.eq, ← Matrix.mul_assoc]
-      _ = J' * (J * (Y : Matrix n n ℂ) + (Y : Matrix n n ℂ) * J) * J' := by
-          rw [← Matrix.add_mul, ← Matrix.mul_add]
-      _ = 0 := by rw [hY, Matrix.mul_zero, Matrix.zero_mul]
-  let J'unit : (Matrix n n ℂ)ˣ := ⟨J', J', hJ'_sq, hJ'_sq⟩
-  have hexp : NormedSpace.exp (Y' : Matrix n n ℂ) =
-      J' * NormedSpace.exp (Y : Matrix n n ℂ) * J' :=
-    NormedSpace.exp_units_conj J'unit (Y : Matrix n n ℂ)
-  have hconj := huniq (⟨u', hu'⟩, ⟨Y', hY'⟩) (by
-    have hAg : J' * ((g : GL n ℂ) : Matrix n n ℂ) * J' = ((g : GL n ℂ) : Matrix n n ℂ) := by
-      rw [← (TauCeti.Fock.mem_blockDiagonalSubalgebra.1 hg).eq, Matrix.mul_assoc, hJ'_sq,
-        Matrix.mul_one]
-    calc ((g : GL n ℂ) : Matrix n n ℂ)
-        = J' * ((u : Matrix n n ℂ) * NormedSpace.exp (Y : Matrix n n ℂ)) * J' := by
-          rw [← hmul, hAg]
-      _ = (J' * (u : Matrix n n ℂ) * J') * (J' * NormedSpace.exp (Y : Matrix n n ℂ) * J') := by
-          simp only [← Matrix.mul_assoc]
-          rw [Matrix.mul_assoc (J' * (u : Matrix n n ℂ)) J' J', hJ'_sq, Matrix.mul_one]
-      _ = (u' : Matrix n n ℂ) * NormedSpace.exp (Y' : Matrix n n ℂ) := by rw [hexp]; rfl)
-  have hcomm_of (A : Matrix n n ℂ) (hA : J' * A * J' = A) :
-      A ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
-    rw [TauCeti.Fock.mem_blockDiagonalSubalgebra]
-    calc A * J' = (J' * A * J') * J' := by rw [hA]
-      _ = J' * A := by rw [Matrix.mul_assoc, hJ'_sq, Matrix.mul_one]
-  exact ⟨hcomm_of _ (congrArg (fun p ↦ (p.1.1 : Matrix n n ℂ)) hconj),
-    hcomm_of _ (congrArg (fun p ↦ (p.2.1 : Matrix n n ℂ)) hconj)⟩
-
 private theorem exists_eq_expU_mul_expU_of_mem {ε ε' : n → ℤˣ} (g : TauCeti.Fock.unitaryGroup ε)
     (hg : ((g : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε') :
     ∃ X Y : Matrix.unitaryLieAlgebraOf (TauCeti.Fock.signMatrix ε),
       g = TauCeti.expU X * TauCeti.expU Y ∧
       (X : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
       (Y : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
-  obtain ⟨⟨⟨u, hu⟩, ⟨Y, hY⟩⟩, hmul, huniq⟩ :=
-    Matrix.unitaryGroupOf.existsUnique_unitary_mul_exp
-      (J := TauCeti.Fock.signMatrix ε) TauCeti.Fock.signMatrix_mul_signMatrix g
-  obtain ⟨hu_comm, hY_comm⟩ := signMatrix_conj_polar g hg hmul huniq
+  let J' : Matrix n n ℂ := TauCeti.Fock.signMatrix ε'
+  have hJ'_sa : IsSelfAdjoint J' := by
+    rw [IsSelfAdjoint, Matrix.star_eq_conjTranspose]
+    exact TauCeti.Fock.conjTranspose_signMatrix
+  have hg_comm : Commute ((g : GL n ℂ) : Matrix n n ℂ) J' :=
+    TauCeti.Fock.mem_blockDiagonalSubalgebra.1 hg
+  -- The Cartan factors of `g` are its polar unitary factor and `log √(g⋆ g)`, and both commute
+  -- with `J'` because `g` does.
+  have hJ : TauCeti.Fock.signMatrix ε * TauCeti.Fock.signMatrix ε = 1 :=
+    TauCeti.Fock.signMatrix_mul_signMatrix
+  let p := (Matrix.unitaryGroupOf.cartanHomeomorph hJ).symm g
+  let u : Matrix.unitaryGroup n ℂ := p.fst.val
+  let Y : selfAdjoint (Matrix n n ℂ) := p.snd.val
+  have hu : Unitary.toUnits u ∈ Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε) := p.fst.property
+  have hY : TauCeti.Fock.signMatrix ε * (Y : Matrix n n ℂ) +
+      (Y : Matrix n n ℂ) * TauCeti.Fock.signMatrix ε = 0 := p.snd.property
+  have hmul : ((g : GL n ℂ) : Matrix n n ℂ) =
+      (u : Matrix n n ℂ) * NormedSpace.exp (Y : Matrix n n ℂ) := by
+    have h := Matrix.unitaryGroupOf.val_cartanHomeomorph_apply hJ p
+    rw [Homeomorph.apply_symm_apply] at h
+    exact h
+  have hu_comm : (u : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
+    have hu_eq : (u : Matrix n n ℂ) = ((g : GL n ℂ).polarUnitary : Matrix n n ℂ) :=
+      congrArg Subtype.val (Matrix.unitaryGroupOf.coe_cartanHomeomorph_symm_apply_fst hJ g)
+    rw [TauCeti.Fock.mem_blockDiagonalSubalgebra, hu_eq]
+    exact Units.polarUnitary_mul_eq_mul_polarUnitary _ hJ'_sa hJ'_sa hg_comm.eq
+  have hY_comm : (Y : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
+    have hss : Commute (star ((g : GL n ℂ) : Matrix n n ℂ) * (g : GL n ℂ)) J' :=
+      (by simpa [hJ'_sa.star_eq] using hg_comm.star_star : Commute _ J').mul_left hg_comm
+    have hsqrt : Commute (CFC.sqrt (star ((g : GL n ℂ) : Matrix n n ℂ) * (g : GL n ℂ))) J' := by
+      rw [CFC.sqrt_eq_cfc, cfc_nnreal_eq_real _ _ (star_mul_self_nonneg _)]
+      exact IsSelfAdjoint.commute_cfc (IsSelfAdjoint.star_mul_self _) hss _
+    rw [TauCeti.Fock.mem_blockDiagonalSubalgebra,
+      Matrix.unitaryGroupOf.coe_cartanHomeomorph_symm_apply_snd hJ g, CFC.log]
+    exact IsSelfAdjoint.commute_cfc (CFC.sqrt_nonneg _).isSelfAdjoint hsqrt _
   let k : TauCeti.Fock.maxCompact ε :=
     ⟨Unitary.toUnits u, (TauCeti.Fock.mem_maxCompact_iff ε).2
       ⟨hu, TauCeti.mem_unitarySubgroup_GL_iff_mem_unitaryGroup.2 (by simp)⟩⟩
