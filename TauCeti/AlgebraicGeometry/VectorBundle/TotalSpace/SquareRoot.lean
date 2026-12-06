@@ -25,13 +25,14 @@ square `s ⊗ s` is the pullback of `b` (`squareRootScheme.homEquiv`).
 When `E = A` is a line bundle this is the double cover of `X` defined by `A` and `b`, the
 cyclic cover of degree two of Barth–Hulek–Peters–Van de Ven: classically, over an open of `X` on
 which `A` is trivialised by a generator, `b` becomes a function `f` and `Y_b` is the spectrum of
-`𝒪[t] ⧸ (t² - f)`, a cover of degree two branched along the zero locus of `b`, whose structure
-sheaf is `𝒪 ⊕ A⁻¹` with multiplication given by `b`. Double covers of this kind model the
-degree-two maps of surfaces to the plane, such as the double-plane models of Enriques surfaces.
+`𝒪[t] ⧸ (t² - f)`, a cover of degree two with structure algebra `𝒪 ⊕ A⁻¹` over `X` and
+multiplication given by `b`. When `2` is invertible on `X`, the cover is branched along the zero
+locus of `b`. Double covers of this kind model the degree-two maps of surfaces to the plane, such
+as the double-plane models of Enriques surfaces.
 
-Negation `t ↦ -t` of the vector bundle preserves `Y_b`, since `(-t) ⊗ (-t) = t ⊗ t`; it is the
-deck involution `squareRootScheme.neg` of the double cover, acting on points by `s ↦ -s`
-(`squareRootScheme.homEquiv_comp_neg`).
+Negation `t ↦ -t` of the vector bundle preserves `Y_b`, since `(-t) ⊗ (-t) = t ⊗ t`. The induced
+involution `squareRootScheme.neg` acts on points by `s ↦ -s` (`squareRootScheme.homEquiv_comp_neg`).
+For a line bundle and with `2` invertible on `X`, this is the deck involution of the double cover.
 
 Since `𝕍(E ⊗ E)` is affine, hence separated, over `X`, the inclusion `Y_b ⟶ 𝕍(E)` is a closed
 immersion (`squareRootScheme.isClosedImmersion_ι_left`), and `Y_b` is affine over `X`
@@ -44,11 +45,11 @@ immersion (`squareRootScheme.isClosedImmersion_ι_left`), and `Y_b` is affine ov
   `squareRootScheme.ι_comp_totalSpaceSquare` saying that its points square to `b`;
 * `TauCeti.AlgebraicGeometry.squareRootScheme.homEquiv`: points of `Y_b` are square roots of `b`
   in the sections of `q^* E`;
-* `TauCeti.AlgebraicGeometry.squareRootScheme.negIso`: the deck involution `t ↦ -t`;
+* `TauCeti.AlgebraicGeometry.squareRootScheme.negIso`: the involution `t ↦ -t`;
 * `TauCeti.AlgebraicGeometry.squareRootScheme.map` and
   `TauCeti.AlgebraicGeometry.squareRootScheme.mapIso`: functoriality in the vector bundle, carrying
-  square roots of `b` to square roots of its image under `a ⊗ a`, compatibly with the deck
-  involutions (`squareRootScheme.map_comp_neg`).
+  square roots of `b` to square roots of its image under `a ⊗ a`, compatibly with negation
+  (`squareRootScheme.map_comp_neg`).
 
 ## References
 
@@ -87,7 +88,7 @@ def ι : squareRootScheme E b ⟶
   equalizer.ι _ _
 
 /-- The points of the scheme of square roots of `b` square to `b`. -/
-@[reassoc]
+@[reassoc (attr := simp)]
 theorem ι_comp_totalSpaceSquare : ι E b ≫ totalSpaceSquare E = toUnit _ ≫ b :=
   (equalizer.condition (totalSpaceSquare E) (toUnit _ ≫ b)).trans
     (by rw [← Category.assoc, comp_toUnit]; exact congrArg (· ≫ b) (toUnit_unique _ _))
@@ -143,24 +144,24 @@ theorem homEquiv_symm_apply_ι {T : Over X}
     (homEquiv E b T).symm s ≫ ι E b = (totalSpaceHomEquiv E T).symm s := by
   simp only [homEquiv, Equiv.coe_fn_symm_mk, lift_ι]
 
-/-! ### The deck involution -/
+/-! ### Negation -/
 
-/-- **The deck involution** `t ↦ -t` of the scheme of square roots of `b`, the restriction of the
-negation of the vector bundle `𝕍(E)`, which preserves square roots since `(-t) ⊗ (-t) = t ⊗ t`. -/
+/-- Negation `t ↦ -t` on the scheme of square roots of `b`, obtained by restricting negation of the
+vector bundle `𝕍(E)`, which preserves square roots since `(-t) ⊗ (-t) = t ⊗ t`. -/
 def neg : squareRootScheme E b ⟶ squareRootScheme E b :=
-  lift E b (-ι E b) (by rw [neg_comp_totalSpaceSquare, ι_comp_totalSpaceSquare])
+  lift E b (-ι E b) (by simp)
 
 @[reassoc (attr := simp)]
 theorem neg_ι : neg E b ≫ ι E b = -ι E b :=
   lift_ι _ _ _ _
 
-/-- The deck involution is an involution. -/
+/-- Negating a square root twice returns the original square root. -/
 @[reassoc (attr := simp)]
 theorem neg_comp_neg : neg E b ≫ neg E b = 𝟙 _ :=
   hom_ext E b (by rw [Category.assoc, neg_ι, AddGrpObj.comp_neg, neg_ι, _root_.neg_neg,
     Category.id_comp])
 
-/-- The deck involution `t ↦ -t` as an automorphism of the scheme of square roots of `b`. -/
+/-- Negation `t ↦ -t` as an involutive automorphism of the scheme of square roots of `b`. -/
 def negIso : squareRootScheme E b ≅ squareRootScheme E b where
   hom := neg E b
   inv := neg E b
@@ -175,8 +176,7 @@ theorem negIso_hom : (negIso E b).hom = neg E b :=
 theorem negIso_inv : (negIso E b).inv = neg E b :=
   (rfl)
 
-/-- **The deck involution acts on points by negation**: the square root of the point `y ≫ neg` is
-the negative of the square root of `y`. -/
+/-- The square root of the point `y ≫ neg` is the negative of the square root of `y`. -/
 theorem homEquiv_comp_neg {T : Over X} (y : T ⟶ squareRootScheme E b) :
     (homEquiv E b T (y ≫ neg E b) :
         𝟙_ T.left.Modules ⟶ (Scheme.Modules.pullback T.hom).obj E.obj) =
@@ -209,21 +209,19 @@ theorem map_ι (a : E ⟶ F)
   lift_ι _ _ _ _
 
 @[simp]
-theorem map_id
-    (hb : b ≫ (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map (𝟙 E ⊗ₘ 𝟙 E)) =
-      b) :
-    map (𝟙 E) hb = 𝟙 _ :=
+theorem map_id :
+    map (𝟙 E) (by simp only [id_tensorHom_id, CategoryTheory.Functor.map_id, Category.comp_id]) =
+      𝟙 (squareRootScheme E b) :=
   hom_ext E b (by
-    rw [map_ι, Category.id_comp, CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id,
-      Category.comp_id])
+    simp only [map_ι, CategoryTheory.Functor.map_id, Category.comp_id, Category.id_comp])
 
 theorem map_comp (a : E ⟶ F) (a' : F ⟶ G)
     (hb : b ≫ (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map (a ⊗ₘ a)) = b')
     (hb' : b' ≫ (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map (a' ⊗ₘ a')) =
-      b'')
-    (hb'' : b ≫ (MorphismProperty.Over.forget _ _ X).map
-      ((totalSpaceScheme X).map ((a ≫ a') ⊗ₘ (a ≫ a'))) = b'') :
-    map a hb ≫ map a' hb' = map (a ≫ a') hb'' :=
+      b'') :
+    map a hb ≫ map a' hb' = map (a ≫ a') (by
+      rw [← tensorHom_comp_tensorHom, Functor.map_comp, Functor.map_comp, ← Category.assoc, hb,
+        hb']) :=
   hom_ext G b'' (by
     rw [Category.assoc, map_ι, map_ι_assoc, map_ι, Functor.map_comp, Functor.map_comp])
 
@@ -234,11 +232,9 @@ theorem comp_map_inv_tensorHom_inv (a : E ≅ F)
       b') :
     b' ≫ (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map (a.inv ⊗ₘ a.inv)) =
       b := by
-  rw [← hb, Category.assoc]
-  exact (congrArg (b ≫ ·)
-    (Iso.hom_inv_id_map (F := totalSpaceScheme X ⋙ MorphismProperty.Over.forget _ _ X)
-      (tensorIso a a))).trans
-    (Category.comp_id b)
+  rw [← hb, Category.assoc, ← Functor.map_comp, ← Functor.map_comp]
+  simp only [← tensorIso_hom, ← tensorIso_inv, Iso.hom_inv_id, CategoryTheory.Functor.map_id,
+    Category.comp_id]
 
 /-- An isomorphism `a : E ≅ F` of vector bundles identifies the square roots of `b` with those of
 its image `(a ⊗ a)(b)`, given here as `b'`. -/
@@ -248,14 +244,8 @@ def mapIso (a : E ≅ F)
     squareRootScheme E b ≅ squareRootScheme F b' where
   hom := map a.hom hb
   inv := map a.inv (comp_map_inv_tensorHom_inv a hb)
-  hom_inv_id := hom_ext E b (by
-    rw [Category.assoc, map_ι, map_ι_assoc, ← Functor.map_comp, ← Functor.map_comp, a.hom_inv_id,
-      CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.comp_id,
-      Category.id_comp])
-  inv_hom_id := hom_ext F b' (by
-    rw [Category.assoc, map_ι, map_ι_assoc, ← Functor.map_comp, ← Functor.map_comp, a.inv_hom_id,
-      CategoryTheory.Functor.map_id, CategoryTheory.Functor.map_id, Category.comp_id,
-      Category.id_comp])
+  hom_inv_id := by simp only [map_comp, a.hom_inv_id, map_id]
+  inv_hom_id := by simp only [map_comp, a.inv_hom_id, map_id]
 
 @[simp]
 theorem mapIso_hom (a : E ≅ F)
@@ -271,7 +261,7 @@ theorem mapIso_inv (a : E ≅ F)
     (mapIso a hb).inv = map a.inv (comp_map_inv_tensorHom_inv a hb) :=
   (rfl)
 
-/-- **The maps induced by morphisms of vector bundles commute with the deck involutions**, since
+/-- **The maps induced by morphisms of vector bundles commute with negation**, since
 the maps of total spaces are additive. -/
 @[reassoc]
 theorem map_comp_neg (a : E ⟶ F)

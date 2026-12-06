@@ -31,8 +31,9 @@ sections (`pullbackSectionsPresheaf_map_tensorHom`), because module pullback is 
 and its composition and congruence isomorphisms are monoidal. Hence tensoring sections is a
 morphism of schemes: the *fibrewise tensor product* `𝕍(E) ×_X 𝕍(F) ⟶ 𝕍(E ⊗ F)`
 (`totalSpaceTensor`) sends a pair of points with sections `s` and `s'` to the point with section
-`s ⊗ s'` (`totalSpaceTensorHomEquiv_lift_comp_totalSpaceTensor`). Restricted to the diagonal it is
-the *squaring map* `𝕍(E) ⟶ 𝕍(E ⊗ E)`, `s ↦ s ⊗ s` (`totalSpaceSquare`,
+`s ⊗ s'` (`totalSpaceTensorHomEquiv_lift_comp_totalSpaceTensor`) and is natural in both bundles
+(`totalSpaceScheme_map_tensorHom_comp_totalSpaceTensor`). Restricted to the diagonal it is the
+*squaring map* `𝕍(E) ⟶ 𝕍(E ⊗ E)`, `s ↦ s ⊗ s` (`totalSpaceSquare`,
 `totalSpaceTensorHomEquiv_comp_totalSpaceSquare`), which is natural in `E`
 (`totalSpaceScheme_map_comp_totalSpaceSquare`) and even, `(-s) ⊗ (-s) = s ⊗ s`
 (`neg_comp_totalSpaceSquare`). For a line bundle `E` the squaring map is the map whose fibres over a
@@ -180,6 +181,23 @@ theorem totalSpaceTensorHomEquiv_lift_comp_totalSpaceTensor {T : Over X}
   simpa only [pullbackSectionsPresheaf_obj_map_apply, Quiver.Hom.unop_op, Category.assoc] using
     pullbackSectionsPresheaf_map_tensorHom E F (lift e e') _ _
 
+variable {E F} in
+/-- The fibrewise tensor product of total spaces is natural in both vector bundles. -/
+@[reassoc]
+theorem totalSpaceScheme_map_tensorHom_comp_totalSpaceTensor
+    {E' F' : FiniteLocallyFreeSheaf X} (a : E ⟶ E') (a' : F ⟶ F') :
+    ((MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map a) ⊗ₘ
+        (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map a')) ≫
+        totalSpaceTensor E' F' =
+      totalSpaceTensor E F ≫ (MorphismProperty.Over.forget _ _ X).map
+        ((totalSpaceScheme X).map (a ⊗ₘ a')) := by
+  apply (totalSpaceTensorHomEquiv E' F' _).injective
+  have hTensor := totalSpaceTensorHomEquiv_lift_comp_totalSpaceTensor E F (fst _ _) (snd _ _)
+  rw [lift_fst_snd, Category.id_comp] at hTensor
+  rw [← lift_fst_comp_snd_comp, totalSpaceTensorHomEquiv_lift_comp_totalSpaceTensor,
+    totalSpaceTensorHomEquiv_comp_map, hTensor, totalSpaceHomEquiv_comp_map,
+    totalSpaceHomEquiv_comp_map, Category.assoc, tensorHom_comp_tensorHom]
+
 /-- **The squaring map of a vector bundle.** The morphism `𝕍(E) ⟶ 𝕍(E ⊗ E)` over `X` sending a
 point with section `s` to the point with section `s ⊗ s`
 (`totalSpaceTensorHomEquiv_comp_totalSpaceSquare`). -/
@@ -200,6 +218,7 @@ theorem totalSpaceTensorHomEquiv_comp_totalSpaceSquare {T : Over X}
 
 /-- **Squaring is even**: a point and its negative have the same square, since
 `(-s) ⊗ (-s) = s ⊗ s`. -/
+@[reassoc (attr := simp)]
 theorem neg_comp_totalSpaceSquare {T : Over X}
     (e : T ⟶ (MorphismProperty.Over.forget _ _ X).obj ((totalSpaceScheme X).obj E)) :
     (-e) ≫ totalSpaceSquare E = e ≫ totalSpaceSquare E := by
@@ -218,13 +237,9 @@ theorem totalSpaceScheme_map_comp_totalSpaceSquare {F : FiniteLocallyFreeSheaf X
     (MorphismProperty.Over.forget _ _ X).map ((totalSpaceScheme X).map a) ≫ totalSpaceSquare F =
       totalSpaceSquare E ≫ (MorphismProperty.Over.forget _ _ X).map
         ((totalSpaceScheme X).map (a ⊗ₘ a)) := by
-  -- Compare the sections of both sides at the universal point of `𝕍(E)`.
-  apply (totalSpaceTensorHomEquiv F F _).injective
-  have h := totalSpaceHomEquiv_comp_map a _ (𝟙 _)
-  rw [Category.id_comp] at h
-  rw [totalSpaceTensorHomEquiv_comp_totalSpaceSquare, totalSpaceTensorHomEquiv_comp_map,
-    ← Category.id_comp (totalSpaceSquare E), totalSpaceTensorHomEquiv_comp_totalSpaceSquare, h,
-    Category.assoc, tensorHom_comp_tensorHom]
+  simp only [totalSpaceSquare, Category.assoc,
+    ← totalSpaceScheme_map_tensorHom_comp_totalSpaceTensor, lift_map_assoc, Category.id_comp,
+    comp_lift_assoc, Category.comp_id]
 
 end TensorMap
 
