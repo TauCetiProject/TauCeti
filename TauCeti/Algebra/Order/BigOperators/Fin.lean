@@ -159,7 +159,7 @@ open Finset in
 `∑ₖ r k ≤ 2^(M−1−i)`. -/
 theorem sum_le_two_pow_of_le {α : Type*} [Semiring α] [PartialOrder α] [IsOrderedAddMonoid α]
     {M : ℕ} {r : Fin M → α} (i : Fin M)
-    (hr : ∀ n : Fin M, r n ≤ (if n = i then 1 else 0) + ∑ k ∈ univ.filter (· < n), r k) :
+    (hr : ∀ n : Fin M, r n ≤ (if n = i then 1 else 0) + ∑ k ∈ Iio n, r k) :
     ∑ k, r k ≤ 2 ^ (M - 1 - (i : ℕ)) := by
   let T (m : ℕ) : α := ∑ k ∈ univ.filter (fun k : Fin M ↦ (k : ℕ) < m), r k
   have hT : ∀ m ≤ M, T m ≤ if m ≤ (i : ℕ) then 0 else 2 ^ (m - 1 - (i : ℕ)) := by
@@ -177,8 +177,11 @@ theorem sum_le_two_pow_of_le {α : Type*} [Semiring α] [PartialOrder α] [IsOrd
           omega
         simp only [T]
         rw [hs, sum_insert (by simp [n]), add_comm]
-      -- `k < n` unfolds to `(k : ℕ) < m` for `n = ⟨m, hm⟩`, so `hr n` bounds `r n` by `T m`.
-      have hn : r n ≤ (if n = i then 1 else 0) + T m := hr n
+      have hIio : Iio n = univ.filter (fun k : Fin M ↦ (k : ℕ) < m) := by
+        ext k
+        simp [Fin.lt_def, n]
+      have hn : r n ≤ (if n = i then 1 else 0) + T m := by
+        simpa only [hIio] using hr n
       have ih' := ih (by omega)
       rw [hsplit]
       rcases lt_trichotomy m i with hmi | hmi | hmi
@@ -189,8 +192,8 @@ theorem sum_le_two_pow_of_le {α : Type*} [Semiring α] [PartialOrder α] [IsOrd
         simpa using add_le_add ih'' hn'
       · have hni : n = i := Fin.ext hmi
         have ih'' : T m ≤ 0 := by simpa [hmi.le] using ih'
-        have hn' : r n ≤ 1 := by
-          simpa using (by simpa [hni] using hn : r n ≤ 1 + T m).trans (add_le_add le_rfl ih'')
+        have hnT : r n ≤ 1 + T m := by simpa [hni] using hn
+        have hn' : r n ≤ 1 := by simpa using hnT.trans (add_le_add le_rfl ih'')
         simp only [show ¬m + 1 ≤ (i : ℕ) by omega, ↓reduceIte,
           show m + 1 - 1 - (i : ℕ) = 0 by omega, pow_zero]
         simpa using add_le_add ih'' hn'

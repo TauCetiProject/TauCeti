@@ -1026,7 +1026,7 @@ theorem abs_inv_apply_le_add_sum_of_isLowerTriangular {α : Type*} [CommRing α]
     [IsOrderedRing α] {M : ℕ} {B : Matrix (Fin M) (Fin M) α} (hlow : B.IsLowerTriangular)
     (hdiag : ∀ i, B i i = 1) (hle : ∀ i j, j < i → |B i j| ≤ 1) (n i : Fin M) :
     |B⁻¹ n i| ≤ (if n = i then 1 else 0) +
-      ∑ k ∈ univ.filter (· < n), |B⁻¹ k i| := by
+      ∑ k ∈ Iio n, |B⁻¹ k i| := by
   have hB : IsUnit B.det := by
     rw [hlow.det_eq_one hdiag]
     exact isUnit_one
@@ -1041,10 +1041,11 @@ theorem abs_inv_apply_le_add_sum_of_isLowerTriangular {α : Type*} [CommRing α]
         rw [eq_sub_of_add_eq' h]
         exact abs_sub _ _
     _ ≤ _ := by
+        rw [filter_gt_eq_Iio]
         refine add_le_add (by split_ifs <;> simp) ((abs_sum_le_sum_abs _ _).trans
           (sum_le_sum fun k hk ↦ ?_))
         rw [abs_mul]
-        exact mul_le_of_le_one_left (abs_nonneg _) (hle n k (mem_filter.1 hk).2)
+        exact mul_le_of_le_one_left (abs_nonneg _) (hle n k (mem_Iio.1 hk))
 
 open Finset in
 /-- **Columns of the inverse of a unit lower triangular matrix.** If `B` is lower triangular

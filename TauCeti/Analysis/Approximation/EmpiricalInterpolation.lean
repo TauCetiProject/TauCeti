@@ -10,7 +10,7 @@ public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
-import Mathlib.Algebra.Field.GeomSum
+import Mathlib.Algebra.Ring.GeomSum
 import TauCeti.LinearAlgebra.Matrix.Triangular
 import TauCeti.Topology.MetricSpace.HausdorffDistance
 
@@ -156,6 +156,13 @@ theorem eimInterp_sub (g h : C(X, ℝ)) :
     eimInterp ρ t M (g - h) = eimInterp ρ t M g - eimInterp ρ t M h := by
   simp [eimInterp_def, sub_smul, sum_sub_distrib]
 
+/-- A function lies in `X_M` exactly when it is a linear combination of the first `M`
+functions `ρⱼ`. -/
+theorem mem_eimSpace_iff {g : C(X, ℝ)} :
+    g ∈ eimSpace ρ M ↔ ∃ c : Fin M → ℝ, ∑ j, c j • ρ j = g := by
+  rw [eimSpace_def, ← Fin.range_val, ← Set.range_comp',
+    Submodule.mem_span_range_iff_exists_fun]
+
 /-- The functions `ρⱼ`, `j < M`, lie in `X_M`. -/
 theorem apply_mem_eimSpace {j : ℕ} (hj : j < M) : ρ j ∈ eimSpace ρ M :=
   Submodule.subset_span ⟨j, Set.mem_Iio.2 hj, rfl⟩
@@ -264,36 +271,41 @@ theorem norm_eimInterp_le (g : C(X, ℝ)) :
     _ ≤ ‖g‖ * lebesgueConst ρ t M := by gcongr
     _ = lebesgueConst ρ t M * ‖g‖ := mul_comm _ _
 
+/-- Each cardinal function of empirical interpolation data is bounded pointwise by the
+corresponding column bound for the inverse interpolation matrix. -/
+theorem IsEIMData.abs_eimCardinal_apply_le (h : IsEIMData ρ t M) (i : Fin M) (x : X) :
+    |eimCardinal ρ t M i x| ≤ 2 ^ (M - 1 - (i : ℕ)) := by
+  obtain ⟨hlow, hdiag, hle, -⟩ := eimMatrix_spec h
+  have hcol := Matrix.sum_abs_inv_apply_le_two_pow_of_isLowerTriangular
+    (Matrix.isLowerTriangular_iff.2 hlow) hdiag fun i j _ ↦ hle i j
+  calc |eimCardinal ρ t M i x|
+      = |∑ j : Fin M, (eimMatrix ρ t M)⁻¹ j i * ρ j x| := by simp [eimCardinal_def]
+    _ ≤ ∑ j : Fin M, |(eimMatrix ρ t M)⁻¹ j i| * |ρ j x| := by
+        simpa only [abs_mul] using
+          abs_sum_le_sum_abs (fun j : Fin M ↦ (eimMatrix ρ t M)⁻¹ j i * ρ j x) univ
+    _ ≤ ∑ j : Fin M, |(eimMatrix ρ t M)⁻¹ j i| := by
+        gcongr with j
+        exact mul_le_of_le_one_right (abs_nonneg _) (h.abs_apply_le_one j.isLt x)
+    _ ≤ _ := hcol i
+
 /-- **The Lebesgue constant.** For empirical interpolation data, `Λ_M ≤ 2^M − 1`, and
 `‖I_M g‖ ≤ Λ_M ‖g‖`. -/
 theorem lebesgueConst_le (h : IsEIMData ρ t M) :
     lebesgueConst ρ t M ≤ 2 ^ M - 1 ∧
       ∀ g : C(X, ℝ), ‖eimInterp ρ t M g‖ ≤ lebesgueConst ρ t M * ‖g‖ := by
   refine ⟨?_, norm_eimInterp_le⟩
-  obtain ⟨hlow, hdiag, hle, -⟩ := eimMatrix_spec h
-  have hcol := Matrix.sum_abs_inv_apply_le_two_pow_of_isLowerTriangular
-    (Matrix.isLowerTriangular_iff.2 hlow) hdiag fun i j _ ↦ hle i j
-  have hgeom : ∑ i : Fin M, (2 : ℝ) ^ (M - 1 - (i : ℕ)) = 2 ^ M - 1 := by
-    rw [Fin.sum_univ_eq_sum_range (fun i ↦ (2 : ℝ) ^ (M - 1 - i)) M,
-      sum_range_reflect (fun i ↦ (2 : ℝ) ^ i) M, geom_sum_eq (by norm_num : (2 : ℝ) ≠ 1)]
-    norm_num
   have h0 : (0 : ℝ) ≤ 2 ^ M - 1 := sub_nonneg.2 (one_le_pow₀ (by norm_num))
   refine (ContinuousMap.norm_le _ h0).2 fun x ↦ ?_
-  have hi (i : Fin M) : |eimCardinal ρ t M i x| ≤ 2 ^ (M - 1 - (i : ℕ)) := by
-    calc |eimCardinal ρ t M i x|
-        = |∑ j : Fin M, (eimMatrix ρ t M)⁻¹ j i * ρ j x| := by simp [eimCardinal_def]
-      _ ≤ ∑ j : Fin M, |(eimMatrix ρ t M)⁻¹ j i| * |ρ j x| := by
-          simpa only [abs_mul] using
-            abs_sum_le_sum_abs (fun j : Fin M ↦ (eimMatrix ρ t M)⁻¹ j i * ρ j x) univ
-      _ ≤ ∑ j : Fin M, |(eimMatrix ρ t M)⁻¹ j i| := by
-          gcongr with j
-          exact mul_le_of_le_one_right (abs_nonneg _) (h.abs_apply_le_one j.isLt x)
-      _ ≤ _ := hcol i
   calc ‖(∑ i : Fin M, |eimCardinal ρ t M i|) x‖ = ∑ i : Fin M, |eimCardinal ρ t M i x| := by
         simp only [ContinuousMap.coe_sum, Finset.sum_apply, ContinuousMap.abs_apply]
         exact abs_of_nonneg (sum_nonneg fun i _ ↦ abs_nonneg _)
-    _ ≤ ∑ i : Fin M, (2 : ℝ) ^ (M - 1 - (i : ℕ)) := sum_le_sum fun i _ ↦ hi i
-    _ = 2 ^ M - 1 := hgeom
+    _ ≤ ∑ i : Fin M, (2 : ℝ) ^ (M - 1 - (i : ℕ)) :=
+        sum_le_sum fun i _ ↦ h.abs_eimCardinal_apply_le i x
+    _ = ∑ i ∈ range M, (2 : ℝ) ^ i := by
+        rw [Fin.sum_univ_eq_sum_range (fun i ↦ (2 : ℝ) ^ (M - 1 - i)), sum_range_reflect]
+    _ = 2 ^ M - 1 := by
+        convert geom_sum_mul (2 : ℝ) M using 1
+        ring
 
 /-- **The Lebesgue inequality** `‖g − I_M g‖ ≤ (1 + Λ_M) dist(g, X_M)`, for an invertible
 interpolation matrix. -/
