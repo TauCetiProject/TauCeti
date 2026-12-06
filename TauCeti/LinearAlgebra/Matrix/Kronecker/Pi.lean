@@ -28,6 +28,8 @@ Kronecker product `⊗ₖ`.
 * `Matrix.kroneckerPi_mulVec_prod`: `kroneckerPi` acts factorwise on pure coordinate tensors.
 * `Matrix.prod_dotProduct_kroneckerPi_mulVec_prod`: the corresponding pairing factors.
 * `Matrix.kroneckerPi_one`: `kroneckerPi` of identity matrices is the identity matrix.
+* `Matrix.kroneckerPi_smul`: scalar multiples pull out of `kroneckerPi` as the product of the
+  scalars.
 * `Matrix.map_kroneckerPi`: entrywise monoid homomorphisms push inside `kroneckerPi`.
 * `Matrix.transpose_kroneckerPi`: transpose pushes inside `kroneckerPi`.
 * `Matrix.conjTranspose_kroneckerPi`: conjugate transpose pushes inside `kroneckerPi`.

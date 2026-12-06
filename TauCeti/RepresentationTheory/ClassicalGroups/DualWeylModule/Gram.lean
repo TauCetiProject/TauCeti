@@ -49,8 +49,9 @@ and that of its transpose `gᵀ` are adjoint, `⟨v, S(g) *ᵥ w⟩ = ⟨S(gᵀ)
 * `TauCeti.DualWeylModule.weylKernel_eq_dotProduct_gramMatrix_mulVec` and
   `TauCeti.DualWeylModule.gramMatrix_eq_iff`: the Gram matrix expands the Weyl kernel, and is the
   only matrix that does over an infinite integral domain.
-* `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral. It is symmetric by
-  `Matrix.isSymm_transpose_mul_self`.
+* `TauCeti.DualWeylModule.gramMatrix_map`: the Gram matrix is integral.
+* `TauCeti.DualWeylModule.isSymm_gramMatrix` and `TauCeti.DualWeylModule.transpose_gramMatrix`:
+  the Gram matrix is symmetric.
 * `TauCeti.DualWeylModule.posDef_gramMatrix`: the Gram matrix is positive definite over every
   commutative star ring with a translation-invariant partial order in which `0 < star x * x` for
   every nonzero `x`, for instance `ℤ`, `ℚ`, `ℝ` and `ℂ`.
