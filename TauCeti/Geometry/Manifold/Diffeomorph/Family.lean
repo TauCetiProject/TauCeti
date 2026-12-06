@@ -210,7 +210,9 @@ theorem eventually_exists_diffeomorph_coe_eq {φ : P × M → N} {s : Set (P × 
         simpa [hf₀] using hL.localInverse_mem_source
       filter_upwards [hL.localInverse_open_source.mem_nhds hys] with q hq
       have h := hL.localInverse_right_inv hq
-      exact ⟨(hL.localInverse q).2, by rw [← congrArg Prod.snd h, ← congrArg Prod.fst h]⟩
+      have h₁ : (hL.localInverse q).1 = q.1 := congrArg Prod.fst h
+      have h₂ : φ (hL.localInverse q) = q.2 := congrArg Prod.snd h
+      exact ⟨(hL.localInverse q).2, by rw [← h₁]; exact h₂⟩
   have hsub : ∀ᶠ p in 𝓝 p₀, ∀ x ∈ (univ : Set M), (p, x) ∈ s :=
     isCompact_univ.eventually_forall_of_forall_eventually fun x _ ↦ hs.mem_nhds (hs₀ x)
   have hinj : ∀ᶠ p in 𝓝 p₀, ∀ x, Injective (mfderiv I J (curry φ p) x) :=

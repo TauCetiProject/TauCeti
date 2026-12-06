@@ -75,13 +75,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   (φ : U ≃ₘ⟮I.prod I, I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ V)
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
+/-- The graph of a one-form `α` lying in an open set `V` of `T*M` is a smooth map into `V`. -/
+private theorem contMDiff_section_mem {α : SmoothForm I M ℝ 1}
+    (hα : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V) :
+    ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun x ↦ (⟨_, hα x⟩ : V) :=
+  (ContMDiff.subtypeVal_comp_iff V _).1 (SmoothForm.degreeOneEquiv α).contMDiff
+
+omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- The image under the inverse of a chart `φ : U ≃ V` of the graph of a one-form `α` lying in
 `V` is a smooth map `M → M × M`. -/
 theorem contMDiff_symm_section {α : SmoothForm I M ℝ 1}
     (hα : ∀ x, TotalSpace.mk' (E →L[ℝ] ℝ) x (SmoothForm.degreeOneEquiv α x) ∈ V) :
     ContMDiff I (I.prod I) ∞ fun x ↦ (φ.symm ⟨_, hα x⟩ : M × M) :=
-  contMDiff_subtypeVal.comp (φ.symm.contMDiff.comp
-    ((ContMDiff.subtypeVal_comp_iff V _).1 (SmoothForm.degreeOneEquiv α).contMDiff))
+  contMDiff_subtypeVal.comp (φ.symm.contMDiff.comp (contMDiff_section_mem hα))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] in
 /-- **The Weinstein chart reads graphs of one-forms as pairs of maps.** Let `φ : U ≃ V` pull the
@@ -100,10 +106,8 @@ theorem mpullback_snd_sub_mpullback_fst_symm_section
       SmoothForm.mpullback (fun x ↦ (φ.symm ⟨_, hα x⟩ : M × M).1)
         (contMDiff_fst.comp (φ.contMDiff_symm_section hα)) σ =
       -mextDerivₗ I 1 α := by
-  have hc : ContMDiff I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ fun x ↦ (⟨_, hα x⟩ : V) :=
-    (ContMDiff.subtypeVal_comp_iff V _).1 (SmoothForm.degreeOneEquiv α).contMDiff
   -- Pull the chart equation back along the graph of `α`, read in `V`.
-  have h := congrArg (SmoothForm.mpullback _ hc)
+  have h := congrArg (SmoothForm.mpullback _ (contMDiff_section_mem hα))
     (SmoothForm.mpullback_symm_eq_of_mpullback_eq hφσ)
   rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_mpullback] at h
@@ -213,8 +217,7 @@ theorem eventually_exists_symm_section_eq_graph [CompactSpace M] [T2Space M]
       SmoothForm.mpullback_congr _ (contMDiff_fst.comp (φ.contMDiff_symm_section hV)) hf']
     exact φ.mpullback_snd_sub_mpullback_fst_symm_section hφσ hV
   refine ⟨hV, f, h, fun x ↦ ?_, hpull, ?_⟩
-  · rw [Prod.ext_iff, ← Function.comp_apply (f := h), hhf, hg', hf']
-    exact ⟨rfl, rfl⟩
+  · exact Prod.ext (hf x).symm ((congrFun hhf x).trans (hg x)).symm
   · -- Pullback along the diffeomorphism `f` is injective.
     rw [SmoothForm.isClosed_iff_mextDerivₗ_eq_zero, ← neg_eq_zero, ← hpull, ← sub_eq_zero]
     refine ⟨fun h0 ↦ by rw [h0, map_zero], fun h0 ↦ ?_⟩
