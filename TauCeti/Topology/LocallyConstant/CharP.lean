@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.ZMod.Basic
+public import Mathlib.FieldTheory.Finite.Basic
 public import Mathlib.FieldTheory.Perfect
 public import Mathlib.Topology.LocallyConstant.Algebra
-
-import Mathlib.FieldTheory.Finite.Basic
 
 /-!
 # Characteristic `p` and perfection for locally constant functions
@@ -19,8 +18,9 @@ Locally constant functions on a nonempty topological space with values in a char
 additive monoid with `1` have characteristic `p` (`LocallyConstant.instCharP`). Locally constant
 functions with values in a `p`-perfect commutative monoid form a `p`-perfect monoid
 (`LocallyConstant.instPerfectRing`), and for a prime `p`, every `ZMod p`-valued locally constant
-function satisfies `f ^ p = f` (`LocallyConstant.pow_prime_eq_self`) and `f ^ p ^ n = f`
-(`LocallyConstant.pow_prime_pow_eq_self`).
+function satisfies `f ^ p = f` (`LocallyConstant.pow_prime_eq_self`), `f ^ p ^ n = f`
+(`LocallyConstant.pow_prime_pow_eq_self`), and is fixed by the inverse iterated Frobenius
+(`LocallyConstant.iterateFrobeniusEquiv_symm_eq_self`).
 -/
 
 public section
@@ -62,5 +62,14 @@ instance instPerfectRing {X : Type*} [TopologicalSpace X] {R : Type*} [CommMonoi
     · refine ⟨f.map (powMulEquiv R p).symm, ?_⟩
       ext x
       exact powMulEquiv_symm_pow_p R p (f x)
+
+/-- Every `ZMod p`-valued locally constant function is fixed by the inverse iterated `p`-th power
+Frobenius when `p` is prime. -/
+@[simp]
+theorem iterateFrobeniusEquiv_symm_eq_self {X : Type*} [TopologicalSpace X] [Nonempty X]
+    {p : ℕ} [Fact p.Prime] (f : LocallyConstant X (ZMod p)) (n : ℕ) :
+    (iterateFrobeniusEquiv (LocallyConstant X (ZMod p)) p n).symm f = f :=
+  (iterateFrobeniusEquiv _ p n).symm_apply_eq.mpr <| by
+    rw [iterateFrobeniusEquiv_apply, iterateFrobenius_def, pow_prime_pow_eq_self]
 
 end LocallyConstant

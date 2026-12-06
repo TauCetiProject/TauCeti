@@ -145,14 +145,7 @@ variable {A p}
 theorem coeff_ofLocallyConstantModP (f : LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p))
     (n : ℕ) :
     coeff n (ofLocallyConstantModP A p f) = ModP.ofLocallyConstant A p f := by
-  have hfix :
-      (iterateFrobeniusEquiv (LocallyConstant (PrimeSpectrum (ModP A p)) (ZMod p)) p n).symm f =
-        f :=
-    (iterateFrobeniusEquiv _ p n).symm_apply_eq.mpr <| by
-      rw [iterateFrobeniusEquiv_apply, iterateFrobenius_def, LocallyConstant.pow_prime_pow_eq_self]
-  rw [ofLocallyConstantModP, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, coeff_equivPerfection_symm, Perfection.coeff_lift_apply]
-  exact congrArg (ModP.ofLocallyConstant A p) hfix
+  simp [ofLocallyConstantModP, coeff_equivPerfection_symm, Perfection.coeff_lift_apply]
 
 /-- Every element in the image of `PreTilt.ofLocallyConstantModP A p` is fixed by Frobenius. -/
 @[simp]

@@ -42,6 +42,9 @@ namely `f ↦ ∑ r, ι r * c (f⁻¹{r})`. Specialising to `ι = Int.castRingHo
 
 * `LocallyConstant.sum_zsmul_charFn_fiberClopens`: a locally constant integer function is the sum
   of its values times the characteristic functions of its fibres.
+* `LocallyConstant.sum_const_mul_charFn_fiberClopens`,
+  `LocallyConstant.sum_zsmul_charFn_fiberClopens`: decomposition of a locally constant function
+  into a finite sum of values times characteristic functions of fibres.
 * `LocallyConstant.addMonoidHom_ext_charFn`, `LocallyConstant.ringHom_ext_charFn`,
   `LocallyConstant.ringHom_ext_const_charFn`: on a compact space, homomorphisms out of
   `LocallyConstant X ℤ` (respectively `LocallyConstant X R`) agreeing on characteristic functions
@@ -61,16 +64,27 @@ namespace LocallyConstant
 
 variable {X : Type*} [TopologicalSpace X]
 
+/-- A locally constant function valued in a semiring `R` is the sum, over any finite set
+containing its values, of each value times the characteristic function of its fibre. -/
+theorem sum_const_mul_charFn_fiberClopens {R : Type*} [Semiring R] (f : LocallyConstant X R)
+    {s : Finset R} (hs : Set.range f ⊆ s) :
+    ∑ r ∈ s, const X r * charFn R (f.fiberClopens r).isClopen = f := by
+  have hsum := (f.eq_sum_charFn_of_partition s f.fiberClopens id
+    (f.pairwise_disjoint_fiberClopens.set_pairwise _)
+    (f.finset_sup_fiberClopens_of_forall_mem fun x ↦ hs ⟨x, rfl⟩)
+    fun _ _ _ hx ↦ mem_fiberClopens.mp hx).symm
+  refine (Finset.sum_congr rfl fun r _ ↦ ?_).trans hsum
+  ext x
+  simp
+
 /-- A locally constant integer function is the sum, over any finite set of integers containing its
 values, of each value times the characteristic function of its fibre. -/
 theorem sum_zsmul_charFn_fiberClopens (f : LocallyConstant X ℤ) {s : Finset ℤ}
     (hs : Set.range f ⊆ s) :
     ∑ n ∈ s, n • charFn ℤ (f.fiberClopens n).isClopen = f := by
-  simpa [zsmul_eq_mul] using
-    (f.eq_sum_charFn_of_partition s f.fiberClopens id
-      (f.pairwise_disjoint_fiberClopens.set_pairwise _)
-      (f.finset_sup_fiberClopens_of_forall_mem fun x ↦ hs ⟨x, rfl⟩)
-      fun _ _ _ hx ↦ mem_fiberClopens.1 hx).symm
+  have hc (n : ℤ) : (n : LocallyConstant X ℤ) = const X n :=
+    (map_intCast (constRingHom (X := X) (Y := ℤ)) n).symm
+  simpa only [zsmul_eq_mul, hc] using f.sum_const_mul_charFn_fiberClopens hs
 
 /-- On a compact space, additive homomorphisms out of the locally constant integer functions are
 determined by their values on the characteristic functions of clopen sets. -/
@@ -98,16 +112,8 @@ theorem ringHom_ext_const_charFn [CompactSpace X] {R A : Type*} [Semiring R] [No
     (hchar : ∀ U : Clopens X, φ (charFn R U.isClopen) = ψ (charFn R U.isClopen)) : φ = ψ := by
   classical
   ext f
-  have hf : ∑ r ∈ f.range_finite.toFinset,
-      const X r * charFn R (f.fiberClopens r).isClopen = f := by
-    have hsum := (f.eq_sum_charFn_of_partition f.range_finite.toFinset f.fiberClopens id
-      (f.pairwise_disjoint_fiberClopens.set_pairwise _)
-      (f.finset_sup_fiberClopens_of_forall_mem fun x ↦ by simp)
-      fun _ _ _ hx ↦ mem_fiberClopens.mp hx).symm
-    refine (Finset.sum_congr rfl fun r _ ↦ ?_).trans hsum
-    ext x
-    simp
-  rw [← hf, map_sum, map_sum]
+  rw [← f.sum_const_mul_charFn_fiberClopens (s := f.range_finite.toFinset) (by simp), map_sum,
+    map_sum]
   refine Finset.sum_congr rfl fun r _ ↦ ?_
   rw [map_mul, map_mul, hconst, hchar]
 
@@ -201,6 +207,7 @@ private theorem ringHomOfClopensFun_eq_sum_sum {R : Type*} [Semiring R] (ι : R 
     rw [hfg]
     exact Finset.mem_image_of_mem _ (Finset.mk_mem_product (hs ⟨x, rfl⟩) (ht ⟨x, rfl⟩))
   rw [ringHomOfClopensFun_eq htop hcompl ι h hu]
+  -- The fibre `h⁻¹{k}` meets `f⁻¹{a} ∩ g⁻¹{b}` in `f⁻¹{a} ∩ g⁻¹{b}` if `op a b = k`, else `⊥`.
   have hfib : ∀ k a b, h.fiberClopens k ⊓ (f.fiberClopens a ⊓ g.fiberClopens b) =
       if op a b = k then f.fiberClopens a ⊓ g.fiberClopens b else ⊥ := by
     intro k a b
@@ -254,6 +261,7 @@ noncomputable def ringHomOfClopensMap {R : Type*} [Semiring R] (ι : R →+* A)
     rw [ringHomOfClopensFun_eq_sum_sum htop hinf hcompl ι (· + ·) f g (f + g) (fun _ ↦ rfl) hs ht,
       ringHomOfClopensFun_eq htop hcompl ι f hs, ringHomOfClopensFun_eq htop hcompl ι g ht,
       fiberSum, fiberSum]
+    -- Split `ι (a + b) * (c (f⁻¹{a}) * c (g⁻¹{b}))` and sum out the fibres of the other function.
     simp_rw [map_add, add_mul, Finset.sum_add_distrib]
     congr 1
     · refine Finset.sum_congr rfl fun a _ ↦ ?_
