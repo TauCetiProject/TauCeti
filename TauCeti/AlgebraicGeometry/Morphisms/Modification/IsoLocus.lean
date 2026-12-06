@@ -13,12 +13,12 @@ public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 import Mathlib.AlgebraicGeometry.ZariskisMainTheorem
 import TauCeti.AlgebraicGeometry.Birational.Irreducible
+import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
 import TauCeti.AlgebraicGeometry.Morphisms.Modification.Centre
 import TauCeti.AlgebraicGeometry.Morphisms.Separated
 import TauCeti.AlgebraicGeometry.Normalization.Basic
 import TauCeti.AlgebraicGeometry.Normalization.Normal
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-import TauCeti.AlgebraicGeometry.ValuativeCriterion
 import TauCeti.Topology.KrullDimension.Basic
 import TauCeti.Topology.NoetherianSpace.ClosedPoints
 
@@ -110,8 +110,15 @@ ring is a valuation ring. -/
 theorem mem_isoLocus_of_valuationRing [IsReduced X] [IsIntegral Y] [IsModification f]
     (y : Y) [ValuationRing (Y.presheaf.stalk y)] : y ∈ f.isoLocus := by
   obtain ⟨s, hs, hdom⟩ := f.exists_isDominant_section_genericPoint
-  obtain ⟨V, hy, g, hg, hdom'⟩ := f.exists_isDominant_section_of_valuationRing y s hs
-  exact f.le_isoLocus_of_isDominant_of_comp_eq_ι g hg hy
+  obtain ⟨g, hy, hover, hff⟩ :=
+    Scheme.exists_partialMap_of_valuationRing (𝟙 Y) f s (by simpa using hs) y
+  have : IsDominant g.hom := by
+    have hη : genericPoint Y ∈ g.domain := Scheme.PartialMap.genericPoint_mem_domain g
+    have : IsDominant (g.domain.fromSpecStalkOfMem (genericPoint Y) hη ≫ g.hom) := by
+      rw [← Scheme.PartialMap.fromSpecStalkOfMem, ← Scheme.PartialMap.fromFunctionField, hff]
+      exact hdom
+    exact IsDominant.of_comp (g.domain.fromSpecStalkOfMem (genericPoint Y) hη) g.hom
+  exact f.le_isoLocus_of_isDominant_of_comp_eq_ι g.hom (by simpa using hover.over) hy
 
 section Normal
 
