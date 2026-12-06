@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Tricomi.Basic
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
 import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Parameters
 
@@ -61,10 +60,12 @@ theorem kummerUBracket_add_two_pi_mul_I (a b w : ℂ) (m : ℤ) :
         (1 - exp (-(2 * π * I * b * m))) *
           (regularizedHGFun {a} {b} (exp w) / Gamma (a - b + 1)) := by
   have h₁ : exp (w + 2 * π * I * m) = exp w := by
+    -- put the shift in the form `m * (2πi)` of `exp_int_mul_two_pi_mul_I`
     rw [show w + 2 * π * I * m = w + m * (2 * π * I) by ring, exp_add, exp_int_mul_two_pi_mul_I,
       mul_one]
   have h₂ : exp ((1 - b) * (w + 2 * π * I * m)) =
       exp (-(2 * π * I * b * m)) * exp ((1 - b) * w) := by
+    -- split off the period `m * (2πi)` so that `exp_add` and `exp_int_mul_two_pi_mul_I` apply
     rw [show (1 - b) * (w + 2 * π * I * m) =
         -(2 * π * I * b * m) + (1 - b) * w + m * (2 * π * I) by ring,
       exp_add, exp_int_mul_two_pi_mul_I, mul_one, exp_add]
@@ -88,9 +89,11 @@ theorem kummerULog_add_two_pi_mul_I (a : ℂ) {b : ℂ} (hb : ∀ n : ℤ, b ≠
     rw [← exp_add]
     ring_nf
   have he : 1 - exp (-(2 * π * I * b * m)) = 2 * I * exp (-(π * I * b * m)) * sin (π * b * m) := by
+    -- `Complex.sin` is stated with `exp (x * I)`: move `I` to the right of the exponent
     rw [hsq, sin, show -(π * I * b * m) = -(π * b * m) * I by ring]
     linear_combination -hinv - (exp (-(π * b * m) * I) * (exp (-(π * b * m) * I) -
       exp (π * b * m * I))) * I_sq
+  -- `kummerUBracket` writes `Γ(a - b + 1)`; the statement writes `Γ(1 + a - b)`
   rw [kummerULog_eq_div_sin _ hb, kummerULog_eq_div_sin _ hb, kummerUBracket_add_two_pi_mul_I,
     he, show a - b + 1 = 1 + a - b by ring]
   field_simp
@@ -108,9 +111,11 @@ theorem kummerULog_intCast_add_two_pi_mul_I (a : ℂ) (n : ℤ) (w : ℂ) (m : �
     simp only [id, mul_one] at h
     convert h using 2 with b
     · ring_nf
-    · rw [show -(2 * π * I * m) * n = (-(n * m) : ℤ) * (2 * π * I) by push_cast; ring,
+    · -- the value at `b = n` is `exp` of the integer multiple `-(nm)` of `2πi`
+      rw [show -(2 * π * I * m) * n = (-(n * m) : ℤ) * (2 * π * I) by push_cast; ring,
         exp_int_mul_two_pi_mul_I, one_mul]
   have hEn : exp (-(2 * π * I * n * m)) = 1 := by
+    -- the exponent is the integer multiple `-(nm)` of `2πi`
     rw [show -(2 * π * I * n * m) = (-(n * m) : ℤ) * (2 * π * I) by push_cast; ring,
       exp_int_mul_two_pi_mul_I]
   have hF : DifferentiableAt ℂ (fun b => kummerUBracket a b w) n := by fun_prop
@@ -124,6 +129,7 @@ theorem kummerULog_intCast_add_two_pi_mul_I (a : ℂ) (n : ℤ) (w : ℂ) (m : �
       (1 - exp (-(2 * π * I * b * m))) *
         (regularizedHGFun {a} {b} (exp w) / Gamma (a - b + 1))) _ n :=
     (hE.mul hF.hasDerivAt).add ((hE.const_sub 1).mul hG.hasDerivAt)
+  -- `kummerUBracket` writes `Γ(a - n + 1)`; the statement writes `Γ(1 + a - n)`
   rw [kummerULog_intCast, kummerULog_intCast,
     funext fun b => kummerUBracket_add_two_pi_mul_I a b w m, hsum.deriv, hEn,
     kummerUBracket_intCast, show a - n + 1 = 1 + a - n by ring]

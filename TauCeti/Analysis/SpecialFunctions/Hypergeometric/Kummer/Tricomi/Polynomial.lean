@@ -30,10 +30,12 @@ function `M(a, b, z) = Γ(b) 𝐌(a, b, z)`. In particular `U(-1, b, z) = z - b`
 and for `1 - a - n` outside the nonpositive integers this is
 `(-1)ⁿ (1 - a - n)ₙ z^{-a-n} M(-n, 1 - a - n, z)`.
 
-Off the integers both follow from the bracket formula of `Complex.kummerULog`, where one of the
-two terms of the bracket drops out through `1 / Γ(-n) = 0`. The polynomial sides are continuous
-in the parameter, and so is `Complex.kummerULog`; since the noninteger parameters are dense, the
-identities extend to every parameter, which covers the derivative prescription at integer `b`.
+Off the integers, 13.2.7 follows from the bracket formula of `Complex.kummerULog`, where one of
+the two terms of the bracket drops out through `1 / Γ(-m) = 0`, and Kummer's second
+transformation `U(a, b, z) = z^{1 - b} U(a - b + 1, 2 - b, z)` follows from the symmetry of the
+bracket. Both sides are continuous in the parameter, and so is `Complex.kummerULog`; since the
+noninteger parameters are dense, the identities extend to every parameter, which covers the
+derivative prescription at integer `b`. 13.2.8 is the second transformation applied to 13.2.7.
 All statements are proved on the logarithmic plane, for every `w`, and then on the principal
 branch for `z ≠ 0`.
 
@@ -41,6 +43,9 @@ branch for `z ≠ 0`.
 
 * `Complex.kummerULog_neg_natCast`, `Complex.kummerU_neg_nat` — DLMF 13.2.7.
 * `Complex.kummerULog_neg_one`, `Complex.kummerU_neg_one` — `U(-1, b, z) = z - b`.
+* `Complex.kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub` — Kummer's second
+  transformation `U(a, b, z) = z^{1 - b} U(a - b + 1, 2 - b, z)` on the logarithmic plane
+  (DLMF 13.2.40).
 * `Complex.kummerULog_add_natCast_add_one_eq_exp_mul_kummerULog` —
   `U(a, a + n + 1, z) = z^{-a-n} U(-n, 1 - a - n, z)`, the case `a - b + 1 = -n` of Kummer's
   second transformation, on the logarithmic plane.
@@ -87,9 +92,11 @@ theorem kummerULog_neg_natCast (m : ℕ) (b w : ℂ) :
     linear_combination -hk)
   -- `Γ(1 - c - m)⁻¹ = (1 - c - m)ₘ Γ(1 - c)⁻¹` and `(1 - c - m)ₘ = (-1)ᵐ (c)ₘ`
   have hinv := inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (-c - m + 1) m
+  -- simplify the shifted argument `-c - m + 1 + m` of `Γ` to `1 - c`
   rw [TauCeti.ascPochhammer_eval_neg_sub_add_one, show -c - m + 1 + m = 1 - c by ring] at hinv
   have hM : kummerULog (-m) c w = (-1) ^ m * ((ascPochhammer ℂ m).eval c *
       (Gamma c * regularizedHGFun {-(m : ℂ)} {c} (exp w))) := by
+    -- reorder the argument `-m - c + 1` of `Γ` to the form `-c - m + 1` of `hinv`
     rw [kummerULog_eq_div_sin _ hc', kummerUBracket_def, Gamma_neg_nat_eq_zero, div_zero,
       sub_zero, ← Gamma_mul_Gamma_one_sub, show -(m : ℂ) - c + 1 = -c - m + 1 by ring,
       div_eq_mul_inv, hinv]
@@ -126,37 +133,43 @@ theorem kummerULog_neg_one (b w : ℂ) : kummerULog (-1) b w = exp w - b := by
   ring
 
 /-- `U(-1, b, z) = z - b` for every complex `b` and `z ≠ 0` (DLMF 13.2.7 at `m = 1`). -/
+@[simp]
 theorem kummerU_neg_one (b : ℂ) {z : ℂ} (hz : z ≠ 0) : kummerU (-1) b z = z - b := by
   rw [kummerU_def, kummerULog_neg_one, exp_log hz]
+
+/-- **Kummer's second transformation** (DLMF 13.2.40) on the logarithmic plane:
+`U(a, b, e^w) = e^{(1 - b) w} U(a - b + 1, 2 - b, e^w)` for all complex `a`, `b` and `w`. -/
+theorem kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub (a b w : ℂ) :
+    kummerULog a b w = exp ((1 - b) * w) * kummerULog (a - b + 1) (2 - b) w := by
+  have hU : Continuous fun c => kummerULog a c w := by fun_prop
+  have hV : Continuous fun c => exp ((1 - c) * w) * kummerULog (a - c + 1) (2 - c) w := by
+    fun_prop
+  -- both sides are continuous in `b`, and they agree on the dense set of noninteger `b`
+  refine congrFun (hU.ext_on ((countable_range ((↑) : ℤ → ℂ)).dense_compl ℝ) hV ?_) b
+  intro c hc
+  beta_reduce
+  have hc' : ∀ k : ℤ, c ≠ k := fun k hk => hc ⟨k, hk.symm⟩
+  have hc₂ : ∀ k : ℤ, 2 - c ≠ k := fun k hk => hc' (2 - k) (by
+    push_cast
+    linear_combination -hk)
+  -- off the integers, this is the symmetry of the bracket
+  have hs : sin (π * (2 - c)) = -sin (π * c) := by
+    rw [← sin_two_pi_sub]
+    ring_nf
+  have he : exp ((1 - c) * w) * exp ((c - 1) * w) = 1 := by
+    rw [← exp_add, ← exp_zero]
+    ring_nf
+  rw [kummerULog_eq_div_sin _ hc', kummerULog_eq_div_sin _ hc₂,
+    kummerUBracket_sub_add_one_two_sub, hs, div_neg]
+  linear_combination (-(π / sin (π * c) * kummerUBracket a c w)) * he
 
 /-- The case `a - b + 1 = -n` of Kummer's second transformation (DLMF 13.2.40) on the
 logarithmic plane: `U(a, a + n + 1, e^w) = e^{-(a + n) w} U(-n, 1 - a - n, e^w)` for every
 natural `n` and all complex `a` and `w`. -/
 theorem kummerULog_add_natCast_add_one_eq_exp_mul_kummerULog (n : ℕ) (a w : ℂ) :
     kummerULog a (a + n + 1) w = exp (-(a + n) * w) * kummerULog (-n) (1 - a - n) w := by
-  have hU : Continuous fun c => kummerULog c (c + n + 1) w := by fun_prop
-  have hV : Continuous fun c => exp (-(c + n) * w) * kummerULog (-n) (1 - c - n) w := by
-    fun_prop
-  -- both sides are continuous in `a`, and they agree on the dense set of noninteger `a`
-  refine congrFun (hU.ext_on ((countable_range ((↑) : ℤ → ℂ)).dense_compl ℝ) hV ?_) a
-  intro c hc
-  beta_reduce
-  have hc' : ∀ k : ℤ, c ≠ k := fun k hk => hc ⟨k, hk.symm⟩
-  -- off the integers, this is the symmetry of the bracket
-  have hb : ∀ k : ℤ, 1 - c - n ≠ k := fun k hk => hc' (1 - n - k) (by
-    push_cast
-    linear_combination -hk)
-  have hb' : ∀ k : ℤ, c + n + 1 ≠ k := fun k hk => hc' (k - n - 1) (by
-    push_cast
-    linear_combination hk)
-  have h := kummerUBracket_sub_add_one_two_sub (-n) (1 - c - n) w
-  rw [show -(n : ℂ) - (1 - c - n) + 1 = c by ring, show (2 : ℂ) - (1 - c - n) = c + n + 1 by ring,
-    show (1 - c - n - 1 : ℂ) = -(c + n) by ring] at h
-  have hs : sin (π * (c + n + 1)) = -sin (π * (1 - c - n)) := by
-    rw [← sin_two_pi_sub]
-    ring_nf
-  rw [kummerULog_eq_div_sin _ hb', kummerULog_eq_div_sin _ hb, h, hs]
-  ring
+  rw [kummerULog_eq_exp_mul_kummerULog_sub_add_one_two_sub]
+  congr 2 <;> ring
 
 /-- **DLMF 13.2.8** on the logarithmic plane: for every natural `n` and all complex `a` and `w`,
 `U(a, a + n + 1, e^w) = e^{-a w} ∑_{s ≤ n} C(n, s) (a)ₛ e^{-s w}`. -/
@@ -167,7 +180,8 @@ theorem kummerULog_add_natCast_add_one (n : ℕ) (a w : ℂ) :
     ← sum_range_reflect, mul_sum, mul_sum, mul_sum]
   refine sum_congr rfl fun s hs => ?_
   have hsn : s ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hs)
-  -- the term of index `n - s` is the term of index `s` of the reversed sum
+  -- the term of index `n - s` is the term of index `s` of the reversed sum; the `show` steps
+  -- put the reflected index and the shifted Pochhammer argument in the form of the lemmas
   rw [show n + 1 - 1 - s = n - s by omega, Nat.choose_symm hsn, Nat.sub_sub_self hsn,
     show 1 - a - n + ((n - s : ℕ) : ℂ) = -a - s + 1 by push_cast [Nat.cast_sub hsn]; ring,
     TauCeti.ascPochhammer_eval_neg_sub_add_one]
@@ -198,6 +212,7 @@ theorem kummerU_add_natCast_add_one (n : ℕ) (a : ℂ) {z : ℂ} (hz : z ≠ 0)
       mul_comm (log z)]
   · rw [kummerU_def, kummerULog_add_natCast_add_one_eq_exp_mul_kummerULog, ← kummerU_def,
       ((kummerU_neg_nat n _ hz).2 hb), cpow_def_of_ne_zero hz,
+      -- match the exponent `log z * (-a - n)` of `cpow_def_of_ne_zero` with `-(a + n) * log z`
       show log z * (-a - n) = -(a + n) * log z by ring]
     ring
 
