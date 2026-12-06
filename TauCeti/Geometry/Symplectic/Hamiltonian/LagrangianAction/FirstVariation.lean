@@ -149,28 +149,6 @@ section Boundaryless
 variable [I.Boundaryless] [IsManifold I ∞ M] {L : ℝ → TangentBundle I M → ℝ} {F : ℝ → ℝ → M}
 
 omit [I.Boundaryless] in
-/-- Near a point `z₀` at which the uncurried family `(s, t) ↦ F s t` is `C^n`, `n ≠ 0`, with
-`F z₀.1 z₀.2` in the source of the extended chart at `x₀`: for `s` near `z₀.1` and then `t` near
-`z₀.2`, the curve `F s` is differentiable at `t` and `F s t` lies in that source. -/
-private theorem eventually_eventually_mdifferentiableAt_mem_extChartAt_source
-    {n : WithTop ℕ∞} {z₀ : ℝ × ℝ} {x₀ : M}
-    (hF : ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I n (fun z : ℝ × ℝ ↦ F z.1 z.2) z₀) (hn : n ≠ 0)
-    (hsrc : F z₀.1 z₀.2 ∈ (extChartAt I x₀).source) :
-    ∀ᶠ s in 𝓝 z₀.1, ∀ᶠ t in 𝓝 z₀.2,
-      MDifferentiableAt 𝓘(ℝ, ℝ) I (F s) t ∧ F s t ∈ (extChartAt I x₀).source := by
-  have h := eventually_mdifferentiableAt_mem_extChartAt_source hF hn hsrc
-  rw [nhds_prod_eq] at h
-  exact h.curry
-
-omit [I.Boundaryless] in
-/-- The velocity lift of a curve `c` at `r`, with `c r` in the source of the extended chart at
-`w₀.proj`, lies in the source of the chart of `TM` at `w₀`. -/
-private theorem curveVelocityLift_mem_extChartAt_tangent_source {c : ℝ → M} {r : ℝ}
-    (w₀ : TangentBundle I M) (hc : c r ∈ (extChartAt I w₀.proj).source) :
-    curveVelocityLift I c r ∈ (extChartAt I.tangent w₀).source := by
-  simpa [extChartAt_source, curveVelocityLift_proj] using hc
-
-omit [I.Boundaryless] in
 /-- Along a `C¹` family `F` of curves, the pairing `FL_t((F 0)'(t))(V(t))` of the Legendre
 transform of the velocity with the variation field, read in the charts of `M` and `TM` at
 `F 0 t₀`, is `p(t)(η(t))` near `t₀`, for the momentum `p(t) = ∂_u ℓ(t, q, q')` of the chart

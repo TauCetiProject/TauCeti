@@ -178,15 +178,6 @@ end Curve
 
 variable {L : ℝ → E × E → ℝ} {Q : ℝ → ℝ → E} {a b : ℝ}
 
-/-- Near `s = 0`, the velocity `(Q s)'(t)` of a family `C²` at `(0, t)` is the partial derivative
-of the family in the curve parameter. -/
-private theorem eventually_deriv_eq_fderiv_slice {t : ℝ} (hQ : ContDiffAt ℝ 2 (uncurry Q) (0, t)) :
-    (fun s ↦ deriv (Q s) t) =ᶠ[𝓝 0] fun s ↦ fderiv ℝ (uncurry Q) (s, t) (0, 1) := by
-  have hdiff : ∀ᶠ s in 𝓝 (0 : ℝ), DifferentiableAt ℝ (uncurry Q) (s, t) :=
-    ((continuous_id.prodMk continuous_const).continuousAt (x := (0 : ℝ))).preimage_mem_nhds
-      ((hQ.eventually (by simp)).mono fun z hz ↦ hz.differentiableAt two_ne_zero)
-  exact hdiff.mono fun s hs ↦ (hasDerivAt_slice_right hs).deriv
-
 /-- **The variation of the action density at one time.** Let the uncurried family
 `(s, t) ↦ Q s t` be `C²` at `(0, t)` and let `L t` be differentiable at `(Q 0 t, (Q 0)'(t))`. Then
 the action density `L(t, Q s t, (Q s)'(t))` at time `t` has derivative at `s = 0` the derivative of
@@ -206,7 +197,7 @@ theorem hasDerivAt_lagrangian_variation {t : ℝ} (hQ : ContDiffAt ℝ 2 (uncurr
   rw [hη.deriv, hη']
   exact hL.hasFDerivAt.comp_hasDerivAt 0
     (hη.prodMk ((hasDerivAt_fderiv_apply_fst hD (0, 1)).congr_of_eventuallyEq
-      (eventually_deriv_eq_fderiv_slice hQ)))
+      (eventually_deriv_eq_fderiv_slice (hQ.of_le one_le_two))))
 
 /-- **The pointwise derivative of the action integrand.** If `ι` is the first prolongation of the
 family `Q` (position, curve parameter and velocity written through the partial derivative of the
@@ -227,7 +218,7 @@ private theorem fderiv_uncurry_comp_apply_one_zero {ι : ℝ × ℝ → ℝ × (
   -- Near `s = 0` the integrand is the action density `L(t, Q s t, (Q s)'(t))`.
   have hev : (fun s ↦ (uncurry L ∘ ι) (s, t)) =ᶠ[𝓝 0]
       fun s ↦ L t (Q s t, deriv (Q s) t) := by
-    filter_upwards [eventually_deriv_eq_fderiv_slice hQt] with s hs
+    filter_upwards [eventually_deriv_eq_fderiv_slice (hQt.of_le one_le_two)] with s hs
     simp only [hι, Function.comp_apply, hs, uncurry_apply_pair]
   have hLd : DifferentiableAt ℝ (L t) (Q 0 t, deriv (Q 0) t) :=
     (hLt.differentiableAt one_ne_zero).comp (Q 0 t, deriv (Q 0) t)
