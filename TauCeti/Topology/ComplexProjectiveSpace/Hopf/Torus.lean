@@ -69,7 +69,8 @@ equivariant cohomology, are approached.
 ## Main definitions
 
 * `TauCeti.ComplexProjectiveSpace.torusModelRightAction`: the right action `x · t = t • x` of the
-  torus on `(S²ⁿ⁺¹)^ι`, a scoped instance.
+  torus on `(S²ⁿ⁺¹)^ι`, a scoped instance, continuous by
+  `TauCeti.ComplexProjectiveSpace.instContinuousSMulTorusModel`.
 * `TauCeti.ComplexProjectiveSpace.torusModelProj ι n`: the projection `ETₙ → (CPⁿ)^ι`.
 * `TauCeti.ComplexProjectiveSpace.torusModelSection k`: the local section of unit vectors with real
   positive coordinates `k i`, the Hopf section `hopfSection (k i)` in every factor.
@@ -135,6 +136,13 @@ theorem torusModelRightAction_op_smul_apply {ι : Type*} {n : ℕ} (t : ι → s
     (x : ET ι n) (i : ι) : (op t • x) i = t i • x i :=
   (rfl)
 
+/-- The right action of the torus on `(S²ⁿ⁺¹)^ι` is continuous. -/
+scoped instance instContinuousSMulTorusModel {ι : Type*} {n : ℕ} :
+    ContinuousSMul (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ (ET ι n) where
+  continuous_smul :=
+    (show Continuous fun p : (ι → sphere (0 : ℂ) 1)ᵐᵒᵖ × ET ι n ↦ p.1.unop • p.2 by fun_prop).congr
+      fun p ↦ by rw [← torusModelRightAction_op_smul, op_unop]
+
 variable (ι : Type*) (n : ℕ)
 
 /-- The **projection of the finite torus model** `(S²ⁿ⁺¹)^ι → (CPⁿ)^ι`: the product of Hopf
@@ -169,7 +177,7 @@ theorem torusModelProj_eq_torusModelProj_iff (x y : ET ι n) :
   · have hi (i : ι) : ∃ c : sphere (0 : ℂ) 1, c • x i = y i :=
       (mk_eq_mk_iff n _ _).1 (congrFun h i).symm
     choose c hc using hi
-    exact ⟨c, funext hc⟩
+    exact ⟨c, funext fun i ↦ (torusModelRightAction_op_smul_apply c x i).trans (hc i)⟩
   · rintro ⟨t, rfl⟩
     exact (torusModelProj_op_smul t x).symm
 
@@ -177,7 +185,8 @@ theorem torusModelProj_eq_torusModelProj_iff (x y : ET ι n) :
 theorem eq_one_of_op_smul_eq_self_torusModel {t : ι → sphere (0 : ℂ) 1} {x : ET ι n}
     (h : op t • x = x) : t = 1 := by
   ext1 i
-  exact IsCancelSMul.eq_one_of_smul (congrFun h i)
+  exact IsCancelSMul.eq_one_of_smul ((torusModelRightAction_op_smul_apply t x i).symm.trans
+    (congrFun h i))
 
 /-- **The total space of the finite torus model is `2n`-connected**: the homotopy groups of
 `(S²ⁿ⁺¹)^ι` vanish in degrees at most `2n`, as do those of each sphere `S²ⁿ⁺¹`, whose real
