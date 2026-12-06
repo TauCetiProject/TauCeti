@@ -56,6 +56,26 @@ theorem mem_range_amalgamateRow_iff (j : J) :
     j ∈ Set.range (amalgamateRow row e hd) ↔ ∃ a k, e a (row a k) = j := by
   simp only [Set.mem_range, Sigma.exists, amalgamateRow_apply]
 
+/-- A zero-extended full matrix satisfies weighted skew-symmetry for weights that agree on its
+image. -/
+theorem weight_mul_extendByZero {I₀ K₀ : Type*} {row₀ : K₀ ↪ I₀}
+    (q₀ : WeightedIceQuiver row₀) (e₀ : I₀ ↪ J) (s : J → ℤ)
+    (hw : ∀ i, s (e₀ i) = q₀.weight i) (i j : J) :
+    (s i : ℚ) * q₀.fullMatrix.extendByZero e₀ e₀ i j =
+      -((s j : ℚ) * q₀.fullMatrix.extendByZero e₀ e₀ j i) := by
+  by_cases hi : i ∈ Set.range e₀
+  · obtain ⟨i, rfl⟩ := hi
+    by_cases hj : j ∈ Set.range e₀
+    · obtain ⟨j, rfl⟩ := hj
+      rw [Matrix.extendByZero_apply, Matrix.extendByZero_apply, hw, hw]
+      exact q₀.weight_mul_fullMatrix i j
+    · rw [q₀.fullMatrix.extendByZero_apply_of_notMem_range_right _ _ _ hj,
+        q₀.fullMatrix.extendByZero_apply_of_notMem_range_left _ _ hj]
+      simp
+  · rw [q₀.fullMatrix.extendByZero_apply_of_notMem_range_left _ _ hi,
+      q₀.fullMatrix.extendByZero_apply_of_notMem_range_right _ _ _ hi]
+    simp
+
 variable (q : ∀ a, WeightedIceQuiver (row a))
 
 section Finite
@@ -101,18 +121,7 @@ private theorem isFullMatrix_sum_extendByZero :
     simp only [Matrix.sum_apply, Finset.mul_sum, ← Finset.sum_neg_distrib]
     apply Finset.sum_congr rfl
     intro a _
-    by_cases hi : i ∈ Set.range (e a)
-    · obtain ⟨i, rfl⟩ := hi
-      by_cases hj : j ∈ Set.range (e a)
-      · obtain ⟨j, rfl⟩ := hj
-        rw [Matrix.extendByZero_apply, Matrix.extendByZero_apply, hw, hw]
-        exact (q a).weight_mul_fullMatrix i j
-      · rw [(q a).fullMatrix.extendByZero_apply_of_notMem_range_right _ _ _ hj,
-          (q a).fullMatrix.extendByZero_apply_of_notMem_range_left _ _ hj]
-        simp
-    · rw [(q a).fullMatrix.extendByZero_apply_of_notMem_range_left _ _ hi,
-        (q a).fullMatrix.extendByZero_apply_of_notMem_range_right _ _ _ hi]
-      simp
+    exact weight_mul_extendByZero (q a) (e a) s (hw a) i j
   · rintro ⟨a, k⟩ j
     rw [amalgamateRow_apply, sum_extendByZero_apply_row row e hd q]
     by_cases hj : j ∈ Set.range (e a)

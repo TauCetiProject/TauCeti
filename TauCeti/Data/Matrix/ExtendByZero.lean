@@ -73,6 +73,27 @@ theorem extendByZero_apply_col (i : m') (j : n) :
   · rw [extendByZero_apply_of_notMem_range_left _ _ _ hi,
       Function.extend_apply' _ _ _ hi, Pi.zero_apply]
 
+/-- Entries of a zero-extended matrix are obtained by extension along the product embedding. -/
+theorem extendByZero_apply_eq_extend (i : m') (j : n') :
+    M.extendByZero er ec i j =
+      Function.extend (er.prodMap ec) (fun p ↦ M p.1 p.2) 0 (i, j) := by
+  by_cases hi : i ∈ Set.range er
+  · obtain ⟨i, rfl⟩ := hi
+    by_cases hj : j ∈ Set.range ec
+    · obtain ⟨j, rfl⟩ := hj
+      rw [extendByZero_apply]
+      exact ((er.prodMap ec).injective.extend_apply (fun p ↦ M p.1 p.2) 0 (i, j)).symm
+    · have hp : (er i, j) ∉ Set.range (er.prodMap ec) := by
+        rintro ⟨⟨a, b⟩, h⟩
+        exact hj ⟨b, congrArg Prod.snd h⟩
+      rw [extendByZero_apply_of_notMem_range_right _ _ _ _ hj,
+        Function.extend_apply' _ _ _ hp, Pi.zero_apply]
+  · have hp : (i, j) ∉ Set.range (er.prodMap ec) := by
+      rintro ⟨⟨a, b⟩, h⟩
+      exact hi ⟨a, congrArg Prod.fst h⟩
+    rw [extendByZero_apply_of_notMem_range_left _ _ _ hi,
+      Function.extend_apply' _ _ _ hp, Pi.zero_apply]
+
 /-- Restricting a zero extension to its original rectangle recovers the matrix. -/
 @[simp]
 theorem submatrix_extendByZero : (M.extendByZero er ec).submatrix er ec = M := by
@@ -92,30 +113,12 @@ theorem extendByZero_refl :
 theorem extendByZero_extendByZero {m'' n'' : Type*} (er' : m' ↪ m'') (ec' : n' ↪ n'') :
     (M.extendByZero er ec).extendByZero er' ec' =
       M.extendByZero (er.trans er') (ec.trans ec') := by
-  have hz : Function.extend ec' (0 : n' → R) 0 = 0 := by
-    simpa only [Pi.zero_def] using Function.extend_const ec' (0 : R)
-  have hzComp : (fun v : n' → R ↦ Function.extend ec' v 0) ∘
-      (0 : m' → n' → R) = (0 : m' → n'' → R) := by
-    funext _
-    exact hz
-  have hr (x : m') :
-      Function.extend ec' (Function.extend er (fun a ↦ Function.extend ec (M a) 0) 0 x) 0 =
-        Function.extend er
-          (fun a ↦ Function.extend ec' (Function.extend ec (M a) 0) 0) 0 x := by
-    have h := Function.apply_extend (g := fun a ↦ Function.extend ec (M a) 0)
-      (fun v : n' → R ↦ Function.extend ec' v 0) er 0 x
-    rw [hzComp] at h
-    exact h
-  have hrow (x : m') : (M.extendByZero er ec) x =
-      Function.extend er (fun a ↦ Function.extend ec (M a) 0) 0 x := by
-    funext y
-    rw [extendByZero, of_apply]
   ext i j
-  rw [extendByZero, of_apply]
-  simp_rw [hrow, hr]
-  simp only [extendByZero, of_apply, Function.Embedding.coe_trans,
-    er.injective.extend_comp er'.injective, ec.injective.extend_comp ec'.injective,
-    Pi.zero_comp]
+  simp_rw [extendByZero_apply_eq_extend]
+  simpa only [Function.Embedding.coe_prodMap, Function.Embedding.coe_trans,
+    Prod.map_comp_map, Pi.zero_comp] using
+    congrFun ((er.prodMap ec).injective.extend_comp (er'.prodMap ec').injective
+      (fun p ↦ M p.1 p.2) (0 : m'' × n'' → R)).symm (i, j)
 
 /-- Extension by zero preserves addition without requiring associativity or commutativity. -/
 @[simp]
