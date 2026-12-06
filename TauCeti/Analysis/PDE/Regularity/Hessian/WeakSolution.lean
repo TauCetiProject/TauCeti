@@ -160,12 +160,13 @@ theorem exists_harmonicOnNhd_and_ae_iteratedFDeriv_preciseRepresentative_eq
 `0 < α < 1`. There is a constant `C ≥ 0`, depending only on the dimension and on `α`, with the
 following property. Let `u ∈ H¹(Ω)` be a weak solution of `-Δu = f` in `Ω`, with `f ∈ L²(Ω)`. If
 `B(x₀, 2r) ⊆ Ω`, the precise representative `U` of `u` is bounded by `M` on `B(x₀, 2r)` and `f`
-is `α`-Hölder there with constant `K`, then `U` is `C²` there and
+is `α`-Hölder there with constant `K`, then
 
 `[D²U]_{α; B[x₀, r]} ≤ C (r^{-2-α} M + K)`.
 
 The constant does not depend on `Ω`, `f`, `u`, `x₀` or `r`, and nothing is assumed of `f` outside
-the ball beyond `f ∈ L²(Ω)`. -/
+the ball beyond `f ∈ L²(Ω)`. That `U` is `C²` on the ball, so that `D²U` is its classical
+Hessian, is `TauCeti.PDE.contDiffOn_preciseRepresentative_and_neg_laplacian_eq`. -/
 theorem exists_holderOnWith_iteratedFDeriv_two_preciseRepresentative_closedBall {α : ℝ≥0}
     (hα : 0 < α) (hα1 : α < 1) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ {Omega : Opens (EuclideanSpace ℝ (Fin (n + 1)))}
