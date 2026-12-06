@@ -642,6 +642,9 @@ instance (Z : Rep k (G ⧸ S)) :
 and fullness/faithfulness of `Rep.resFunctor (QuotientGroup.mk' S)`. -/
 noncomputable def quotientToCoinvariantsHomEquiv (X : Rep k G) (Z : Rep k (G ⧸ S)) :
     (X.quotientToCoinvariants S ⟶ Z) ≃ (X ⟶ Rep.res (QuotientGroup.mk' S) Z) :=
+  -- `Rep.res (QuotientGroup.mk' S) (X.quotientToCoinvariants S)` is definitionally equal to
+  -- `X.toCoinvariants S` (Mathlib's `Rep.resOfQuotientIso` is `Iso.refl _`), so
+  -- `FullyFaithful.homEquiv` composes directly with `toCoinvariantsHomEquiv`.
   letI := Rep.full_res (k := k) (QuotientGroup.mk' S) (QuotientGroup.mk'_surjective S)
   (Functor.FullyFaithful.ofFullyFaithful
     (Rep.resFunctor (k := k) (QuotientGroup.mk' S))).homEquiv.trans
@@ -727,10 +730,9 @@ theorem quotientToCoinvariantsAdjunction_unit_app (X : Rep k G) :
     rw [← quotientToCoinvariantsAdjunction_homEquiv]
     exact ((quotientToCoinvariantsAdjunction k S).homEquiv_id X).symm
   rw [hu]
-  apply Rep.hom_ext
-  ext x
-  exact (quotientToCoinvariantsHomEquiv_apply_hom_apply S X (X.quotientToCoinvariants S)
-    (𝟙 _) x).trans (by simp; rfl)
+  -- `Rep.res (QuotientGroup.mk' S) (X.quotientToCoinvariants S)` is defeq to `X.toCoinvariants S`,
+  -- and `Rep.resMap (QuotientGroup.mk' S) (𝟙 _)` is `𝟙 _`.
+  exact (toCoinvariantsHomEquiv_apply S (𝟙 (X.toCoinvariants S))).trans (Category.comp_id _)
 
 /-- The unit of `Rep.quotientToCoinvariantsAdjunction` sends `x` to `Coinvariants.mk _ x`. -/
 theorem quotientToCoinvariantsAdjunction_unit_app_hom_apply (X : Rep k G) (x : X) :
