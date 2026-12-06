@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.Line.Incidence
 public import TauCeti.Geometry.Manifold.Projectivization.MarkedLine.Evaluation
 
-import TauCeti.LinearAlgebra.Projectivization.Action
 import TauCeti.LinearAlgebra.Projectivization.OnePoint
 
 /-!
@@ -148,11 +147,12 @@ theorem existsUnique_mem_markedLineSpace_of_normalizationClass_eq {m : Marking d
   have hmap : Projectivization.map (markedLineCoords ℂ (n + 1) x.rep)
       ((mem_markedLineSpace_iff x).1 hx) = Projectivization.map A hA := by
     obtain ⟨a, ha⟩ := Projectivization.exists_smul_eq_mk_rep ℂ _ hv₀
-    funext P
-    induction P using Projectivization.ind with | h t ht =>
-    rw [Projectivization.map_mk, Projectivization.map_mk, Projectivization.mk_eq_mk_iff']
-    refine ⟨a, ?_⟩
-    rw [← ha, Units.smul_def, map_smul, LinearEquiv.apply_symm_apply, LinearMap.smul_apply]
+    have hrep : markedLineCoords ℂ (n + 1) x.rep = (a : ℂ) • A := by
+      rw [← ha, Units.smul_def, map_smul, LinearEquiv.apply_symm_apply]
+    generalize (mem_markedLineSpace_iff x).1 hx = hf
+    revert hf
+    rw [hrep]
+    exact Projectivization.map_smul_eq_map hA
   have hlineₓ (z : OnePoint ℂ) : homeomorphProjectivization (n + 1) (u ⟨i₀, e i₀ (g • z)⟩) =
       Projectivization.map (markedLineCoords ℂ (n + 1) x.rep) ((mem_markedLineSpace_iff x).1 hx)
         (OnePoint.equivProjectivization ℂ z) := by
