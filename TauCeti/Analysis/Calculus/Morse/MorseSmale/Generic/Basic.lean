@@ -64,8 +64,8 @@ pseudo-gradient field. Let `v` be a critical value and `c < v` a level with no c
   (`TauCeti.span_tangentConeAt_unstableSet_sup_span_tangentConeAt_stableSet_perturb`). A
   perturbation supported above the value of `p` changes neither the unstable set of `p` nor the
   stable sets near it, so the pairs with lower source stay transverse; for almost every joint
-  parameter its block of lower parameters is good, since the projection to that block carries
-  Haar-null sets to Haar-null sets.
+  parameter its block of lower parameters is good, since under the projection to that block
+  preimages of Haar-null sets are Haar-null.
 
 The induction runs upward over the critical values, adding the slab family of each to the family
 (`TauCeti.perturb_perturb_sumElim`) and keeping a band around every critical value free of
@@ -501,11 +501,13 @@ private theorem exists_pos_ae_transverseAtLevel (ν : Measure (EuclideanSpace �
       (fun s _ K' hf' ↦ inter_eq_inter_mono_right
         (unstableSet_perturb_inter_preimage_Ici hf hf' hH₂ p) (preimage_mono Ioi_subset_Ici_self))
       fun s hs x hx ↦ hspan s (hs.trans_le (min_le_left _ _)) x hx n n.cast_nonneg
+  have hqO : q ∈ O := by
+    simp only [O, mem_preimage, mem_Ioo]
+    constructor <;> linarith
   refine ⟨δ, hδ, ?_⟩
   filter_upwards [ae_all_iff.2 hall] with s hs hsδ K₁ hG
   exact transverseAtLevel_of_forall_nat hf (contDiff_perturb hfs2 (fun i ↦ (hHa i).contDiff) s)
-    hG (hfc.isOpen_preimage _ isOpen_Ioo) (show f q ∈ Ioo (f q - ρ) (f q + ρ / 2) from
-      ⟨by linarith, by linarith⟩) fun n x hxu hx3 ↦ hs n hsδ hG x ⟨hxu, hx3⟩
+    hG (hfc.isOpen_preimage _ isOpen_Ioo) hqO fun n x hxu hx3 ↦ hs n hsδ hG x ⟨hxu, hx3⟩
 
 /-- **All pairs with source on the level `v`, for almost every joint parameter.** The conclusion
 of `exists_pos_ae_transverseAtLevel` for all pairs of critical points with source of value `v`,
@@ -655,7 +657,7 @@ private theorem AeBelow.step {r : ℕ∞} (hr : ((finrank ℝ E + 2 : ℕ) : ℕ
   obtain ⟨δ₁, hδ₁, hae⟩ := exists_pos_ae_forall_transverseAtLevel hr hfs hf hM hcompact hfin hha
     hhr hka hkr hc1 h12 h23 hh hk hv hρ (disjoint_tsupport_sumElim_band hband₀ hk hv) hslab
   refine ⟨min (min ε₀ δ₀) (min δ₁ δ₂), lt_min (lt_min hε₀ hδ₀) (lt_min hδ₁ hδ₂), ?_⟩
-  -- The projection to the lower block carries Haar-null sets to Haar-null sets.
+  -- Under the projection to the lower block, preimages of Haar-null sets are Haar-null.
   have hL : Function.Surjective ((LinearMap.fst ℝ _ _).comp
       ((WithLp.linearEquiv 2 ℝ _).toLinearMap.comp
         (PiLp.sumPiLpEquivProdLpPiLp (𝕜 := ℝ) 2 fun _ : ι ⊕ Fin n ↦ ℝ).toLinearEquiv.toLinearMap) :

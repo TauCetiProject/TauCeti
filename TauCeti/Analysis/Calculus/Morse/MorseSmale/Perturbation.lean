@@ -1251,9 +1251,9 @@ theorem fst_fderiv_perturbedFlow_add_apply (hfs : ContDiff ℝ 2 f) (hf : Lipsch
       (hg.intervalIntegrable T (T + t)), intervalIntegral.integral_congr hzero,
       intervalIntegral.integral_zero, add_zero]
   have hcomp : fderiv ℝ (φ (T + t)) x = (fderiv ℝ (φ t) (φ T x)).comp (fderiv ℝ (φ T) x) := by
-    have hφ : φ (T + t) = φ t ∘ φ T := funext fun y ↦ by rw [add_comm, Flow.map_add]; rfl
-    rw [hφ, fderiv_comp x (differentiable_negativeGradientFlow_apply _ hf' hgs t _)
-      (differentiable_negativeGradientFlow_apply _ hf' hgs T x)]
+    simpa only [add_comm T t] using Flow.fderiv_add
+      (differentiable_negativeGradientFlow_apply _ hf' hgs t _)
+      (differentiable_negativeGradientFlow_apply _ hf' hgs T x)
   rw [hsplit, hcomp, ContinuousLinearMap.comp_apply, map_neg]
 
 /-- **Spanning persists once the orbit has left the supports.** For a parameter `s₀` of norm less
