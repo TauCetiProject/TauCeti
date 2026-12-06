@@ -12,6 +12,7 @@ public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.Data.Finset.Powerset
 public import Mathlib.Data.List.GetD
 public import Mathlib.Data.Multiset.Sort
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Order.Interval.Finset.Nat
 
 /-!
@@ -169,6 +170,13 @@ theorem card_eq_sum_range_rowLen (μ : YoungDiagram) {N : ℕ} (hN : μ.colLen 0
   rw [sum_range_rowLen_eq_card_filter_fst]
   refine (congrArg Finset.card (Finset.filter_true_of_mem fun c hc => ?_)).symm
   exact (lt_colLen_zero_of_mem hc).trans_le hN
+
+/-- The sum of the column lengths of a Young diagram over any `k ≥ μ.rowLen 0` equals `μ.card`. -/
+theorem sum_colLen_eq_card (μ : YoungDiagram) {k : ℕ} (hk : μ.rowLen 0 ≤ k) :
+    ∑ j : Fin k, μ.colLen j = μ.card := by
+  rw [Fin.sum_univ_eq_sum_range, ← μ.card_transpose,
+    card_eq_sum_range_rowLen μ.transpose (by simpa using hk)]
+  simp only [rowLen_transpose]
 
 /-- **The cells of a Young diagram carrying a given property, counted row by row.**  The range of
 summation is any range of rows containing all of them, as in
