@@ -133,6 +133,19 @@ theorem eval_bit (h : ExactlyRepresents p f) (x : ι → Bool) :
     eval (bit x) p = if f x then 1 else 0 :=
   exactlyRepresents_iff.1 h x
 
+/-- A polynomial that agrees on the cube with a representing polynomial of `f` also represents
+`f`. -/
+theorem of_eval_bit_eq (h : ExactlyRepresents q f) (hpq : ∀ x, eval (bit x) p = eval (bit x) q) :
+    ExactlyRepresents p f :=
+  exactlyRepresents_iff.2 fun x ↦ (hpq x).trans (h.eval_bit x)
+
+/-- Every Boolean function represented by `q` is also represented by a multilinear polynomial of
+total degree at most that of `q`. -/
+theorem exists_mem_restrictDegree_totalDegree_le (h : ExactlyRepresents q f) :
+    ∃ p ∈ restrictDegree ι ℝ 1, p.totalDegree ≤ q.totalDegree ∧ ExactlyRepresents p f := by
+  obtain ⟨p, hp, hpq, he⟩ := q.exists_mem_restrictDegree_totalDegree_le_eval_bit_eq
+  exact ⟨p, hp, hpq, h.of_eval_bit_eq he⟩
+
 /-- If `p` represents `f`, then `1 - p` represents the negation of `f`. -/
 theorem one_sub (h : ExactlyRepresents p f) : ExactlyRepresents (1 - p) fun x ↦ !f x :=
   exactlyRepresents_iff.2 fun x ↦ by
@@ -177,8 +190,7 @@ theorem existsUnique_exactlyRepresents [Finite ι] (f : (ι → Bool) → Bool) 
     ∃! p : MvPolynomial ι ℝ, p ∈ restrictDegree ι ℝ 1 ∧ ExactlyRepresents p f := by
   cases nonempty_fintype ι
   obtain ⟨q, -, hqf⟩ := exists_exactlyRepresents_totalDegree_le_card f
-  obtain ⟨p, hp, -, hpq⟩ := q.exists_mem_restrictDegree_totalDegree_le_eval_bit_eq
-  have hpf : ExactlyRepresents p f := exactlyRepresents_iff.2 fun x ↦ (hpq x).trans (hqf.eval_bit x)
+  obtain ⟨p, hp, -, hpf⟩ := hqf.exists_mem_restrictDegree_totalDegree_le
   exact ⟨p, ⟨hp, hpf⟩, fun r ⟨hr, hrf⟩ ↦ hrf.unique hpf hr hp⟩
 
 /-! ### The degree -/
@@ -221,8 +233,7 @@ theorem totalDegree_eq_exactDegree [Finite ι] {p : MvPolynomial ι ℝ} {f : (�
     p.totalDegree = exactDegree f := by
   refine le_antisymm ?_ (exactDegree_le_totalDegree hpf)
   obtain ⟨q, hq, hqf⟩ := exists_totalDegree_eq_exactDegree f
-  obtain ⟨r, hr, hrq, hre⟩ := q.exists_mem_restrictDegree_totalDegree_le_eval_bit_eq
-  have hrf : ExactlyRepresents r f := exactlyRepresents_iff.2 fun x ↦ (hre x).trans (hqf.eval_bit x)
+  obtain ⟨r, hr, hrq, hrf⟩ := hqf.exists_mem_restrictDegree_totalDegree_le
   rw [hpf.unique hrf hp hr, ← hq]
   exact hrq
 
@@ -236,6 +247,12 @@ theorem exists_mem_restrictDegree_totalDegree_eq_exactDegree [Finite ι] (f : (�
 theorem exactDegree_le_card [Fintype ι] (f : (ι → Bool) → Bool) : exactDegree f ≤ Fintype.card ι :=
   exactDegree_le_iff.2 (exists_exactlyRepresents_totalDegree_le_card f)
 
+/-- A constant Boolean function has degree `0`. -/
+@[simp]
+theorem exactDegree_const (b : Bool) : exactDegree (fun _ : ι → Bool ↦ b) = 0 :=
+  Nat.eq_zero_of_le_zero
+    ((exactDegree_le_totalDegree (exactlyRepresents_C_ite b)).trans_eq (totalDegree_C _))
+
 /-- On a finite cube the degree of `f` is `0` exactly when `f` is constant. -/
 theorem exactDegree_eq_zero_iff [Finite ι] {f : (ι → Bool) → Bool} :
     exactDegree f = 0 ↔ ∃ b, f = fun _ ↦ b := by
@@ -248,14 +265,7 @@ theorem exactDegree_eq_zero_iff [Finite ι] {f : (ι → Bool) → Bool} :
     rw [eval_C] at hx
     cases hfx : f x <;> simp [hfx] at hx <;> simp [hx]
   · rintro ⟨b, rfl⟩
-    exact Nat.eq_zero_of_le_zero
-      ((exactDegree_le_totalDegree (exactlyRepresents_C_ite b)).trans_eq (totalDegree_C _))
-
-/-- A constant Boolean function has degree `0`. -/
-@[simp]
-theorem exactDegree_const (b : Bool) : exactDegree (fun _ : ι → Bool ↦ b) = 0 :=
-  Nat.eq_zero_of_le_zero
-    ((exactDegree_le_totalDegree (exactlyRepresents_C_ite b)).trans_eq (totalDegree_C _))
+    exact exactDegree_const b
 
 /-- Negating a Boolean function does not change its degree. -/
 @[simp]
