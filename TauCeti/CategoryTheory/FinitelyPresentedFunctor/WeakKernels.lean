@@ -40,6 +40,8 @@ representable `(-, X)`, and the corresponding morphism `X ⟶ Y` is a weak kerne
   morphism of finitely presented functors is finitely presented.
 * `TauCeti.hasWeakKernels_of_isClosedUnderKernels`: the converse.
 * `TauCeti.hasWeakKernels_iff_isClosedUnderKernels`: the Freyd-Auslander criterion.
+* `TauCeti.hasWeakKernels_of_hasKernels`: if `mod C` has kernels, however computed, then `C` has
+  weak kernels.
 
 ## References
 
@@ -155,6 +157,32 @@ theorem hasWeakKernels_of_isClosedUnderKernels [HasFiniteBiproducts C]
       (kernel.lift _ (preadditiveYoneda.map s.ι) (by simp [← Functor.map_comp]))
     refine ⟨hl.choose, preadditiveYoneda.map_injective ?_⟩
     simp [hw, reassoc_of% hl.choose_spec]
+
+/-- If `C` has finite biproducts and `mod C` has kernels, then `C` has weak kernels: a weak kernel
+of `g : Y ⟶ Z` is given by a representable functor mapping onto the kernel of `(-, g)` in
+`mod C`. Unlike `hasWeakKernels_of_isClosedUnderKernels`, the kernels of `mod C` need not be
+computed in the functor category. -/
+theorem hasWeakKernels_of_hasKernels [HasFiniteBiproducts C]
+    [HasKernels (isFinitelyPresentedFunctor C).FullSubcategory] : HasWeakKernels C where
+  hasWeakLimit {Y Z} g := by
+    let K := kernel (modYoneda.map g)
+    obtain ⟨X, q, hq⟩ :=
+      (isFinitelyGeneratedFunctor_iff_exists_single _).1 K.property.isFinitelyGeneratedFunctor
+    obtain ⟨w, hw⟩ := modYoneda.map_surjective (ObjectProperty.homMk q ≫ kernel.ι _)
+    have hwg : w ≫ g = 0 := modYoneda.map_injective (by
+      rw [Functor.map_comp, hw, Category.assoc, kernel.condition, comp_zero, Functor.map_zero])
+    refine HasWeakLimit.mk ⟨KernelFork.ofι w hwg, Fork.IsWeakLimit.mk' _ fun s ↦ ?_⟩
+    -- `(-, s.ι)` factors through the kernel of `(-, g)` in `mod C`, and lifts along the
+    -- epimorphism `q` of functors.
+    have hs : modYoneda.map s.ι ≫ modYoneda.map g = 0 := by
+      rw [← Functor.map_comp, KernelFork.condition, Functor.map_zero]
+    have hu := exists_preadditiveYoneda_map_comp_eq q (kernel.lift _ _ hs).hom
+    refine ⟨hu.choose, modYoneda.map_injective ?_⟩
+    rw [Functor.map_comp, Fork.ι_ofι, hw, ← Category.assoc]
+    refine Eq.trans ?_ (kernel.lift_ι _ _ hs)
+    congr 1
+    ext1
+    exact hu.choose_spec
 
 /-- **The Freyd-Auslander criterion.** A preadditive category `C` with finite biproducts has weak
 kernels exactly when the finitely presented functors `Cᵒᵖ ⥤ AddCommGrpCat` are closed under
