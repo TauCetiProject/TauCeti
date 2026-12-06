@@ -5,13 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Quotient.Defs
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Finiteness.Defs
-import TauCeti.Algebra.Exact.Basic
-import TauCeti.Algebra.Exact.Pi
 import TauCeti.LinearAlgebra.Dimension.Pi
 import TauCeti.LinearAlgebra.Pi.Map
 
@@ -37,8 +34,11 @@ Relative to such decompositions of `M₁`, `M₂`, `M₃`, a map assembled from 
 `LinearMap.piMap f` (`LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition`). For two such
 block-diagonal maps `F` with blocks `f k` and `G` with blocks `g k`:
 
-* `F`, `G` is exact exactly when every `f k`, `g k` is
-  (`LinearEquiv.exact_symm_comp_piMap_comp_iff`);
+* `G ∘ F` is the block-diagonal map with blocks `g k ∘ f k`
+  (`LinearEquiv.symm_comp_piMap_comp_comp_symm_comp_piMap_comp`);
+* `F`, `G` is exact exactly when every `f k`, `g k` is, by combining the invariance of exactness
+  under conjugation (`LinearEquiv.symm_comp_comp_exact_iff_exact`) with the exactness of
+  componentwise maps (`LinearMap.exact_piMap_iff`);
 * over a division ring, the homology `ker G ⧸ range F` has the dimension
   `∑ k, dim (ker (g k) ⧸ range (f k))`, when it is finite dimensional
   (`LinearEquiv.finrank_ker_symm_comp_piMap_comp_quotient_range`).
@@ -90,21 +90,24 @@ end LinearMap
 
 namespace LinearEquiv
 
-variable [DecidableEq ι] {J : ∀ k, A k →ₗ[R] M} {p : ∀ k, M →ₗ[R] A k}
+variable {J : ∀ k, A k →ₗ[R] M} {p : ∀ k, M →ₗ[R] A k}
 
 /-- **The identification of a decomposed module with a finite product.** A decomposition
 `LinearMap.IsPiDecomposition J p` identifies `M` with `Π k, A k`, by `u ↦ (p k u)ₖ`, with inverse
 `x ↦ ∑ k, J k (x k)`. -/
 def ofPiDecomposition (h : IsPiDecomposition J p) : M ≃ₗ[R] ∀ k, A k :=
-  LinearEquiv.ofLinearMap (LinearMap.pi p) (LinearMap.lsum R A ℕ J)
-    (LinearMap.pi_ext fun l y ↦ funext fun k ↦ by
+  LinearEquiv.ofLinearMap (LinearMap.pi p) (∑ k, J k ∘ₗ LinearMap.proj k)
+    (by
+      classical
+      refine LinearMap.pi_ext fun l y ↦ funext fun k ↦ ?_
       -- Only the term of index `l` of `∑ j, J j (Pi.single l y j)` is nonzero.
       have hsum : ∑ j, J j (Pi.single l y j) = J l y :=
         (Finset.sum_eq_single l (fun j _ hj ↦ by simp [Pi.single_eq_of_ne hj]) (by simp)).trans
           (by simp)
       rcases eq_or_ne k l with rfl | hkl
-      · simpa [hsum] using LinearMap.congr_fun (h.comp_self k) y
-      · simpa [hsum, Pi.single_eq_of_ne hkl] using LinearMap.congr_fun (h.comp_of_ne k l hkl) y)
+      · simpa [LinearMap.sum_apply, hsum] using LinearMap.congr_fun (h.comp_self k) y
+      · simpa [LinearMap.sum_apply, hsum, Pi.single_eq_of_ne hkl] using
+          LinearMap.congr_fun (h.comp_of_ne k l hkl) y)
     (LinearMap.ext fun u ↦ by simpa [LinearMap.sum_apply] using LinearMap.congr_fun h.sum_comp u)
 
 variable {h : IsPiDecomposition J p}
@@ -116,7 +119,7 @@ theorem ofPiDecomposition_apply (u : M) (k : ι) : ofPiDecomposition h u k = p k
 @[simp]
 theorem ofPiDecomposition_symm_apply (x : ∀ k, A k) :
     (ofPiDecomposition h).symm x = ∑ k, J k (x k) := by
-  simp [ofPiDecomposition, LinearMap.lsum_apply]
+  simp [ofPiDecomposition, LinearMap.sum_apply]
 
 variable {M' : Type*} [AddCommMonoid M'] [Module R M'] {B : ι → Type*}
   [∀ k, AddCommMonoid (B k)] [∀ k, Module R (B k)] {J' : ∀ k, B k →ₗ[R] M'}
@@ -138,20 +141,21 @@ end Decomposition
 
 namespace LinearEquiv
 
-/-- **Exactness of block-diagonal maps.** For identifications `eᵢ : Mᵢ ≃ Π k, Aᵢ k`, the
-conjugates `e₂⁻¹ ∘ piMap f ∘ e₁` and `e₃⁻¹ ∘ piMap g ∘ e₂` of two componentwise maps form an
-exact pair exactly when every `f k`, `g k` does. -/
-theorem exact_symm_comp_piMap_comp_iff {R ι : Type*} [Semiring R] {M₁ M₂ M₃ : Type*}
-    [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [Module R M₁] [Module R M₂]
-    [Module R M₃] {A₁ A₂ A₃ : ι → Type*} [∀ k, AddCommMonoid (A₁ k)]
+/-- **Composition of block-diagonal maps.** For identifications `eᵢ : Mᵢ ≃ Π k, Aᵢ k`, the
+composition of the conjugates `e₂⁻¹ ∘ piMap f ∘ e₁` and `e₃⁻¹ ∘ piMap g ∘ e₂` of two componentwise
+maps is the conjugate `e₃⁻¹ ∘ piMap (g ∘ f) ∘ e₁` of the componentwise composition. -/
+theorem symm_comp_piMap_comp_comp_symm_comp_piMap_comp {R ι : Type*} [Semiring R]
+    {M₁ M₂ M₃ : Type*} [AddCommMonoid M₁] [AddCommMonoid M₂] [AddCommMonoid M₃] [Module R M₁]
+    [Module R M₂] [Module R M₃] {A₁ A₂ A₃ : ι → Type*} [∀ k, AddCommMonoid (A₁ k)]
     [∀ k, AddCommMonoid (A₂ k)] [∀ k, AddCommMonoid (A₃ k)] [∀ k, Module R (A₁ k)]
     [∀ k, Module R (A₂ k)] [∀ k, Module R (A₃ k)]
     (e₁ : M₁ ≃ₗ[R] ∀ k, A₁ k) (e₂ : M₂ ≃ₗ[R] ∀ k, A₂ k) (e₃ : M₃ ≃ₗ[R] ∀ k, A₃ k)
     (f : ∀ k, A₁ k →ₗ[R] A₂ k) (g : ∀ k, A₂ k →ₗ[R] A₃ k) :
-    Exact (e₂.symm.toLinearMap ∘ₗ LinearMap.piMap f ∘ₗ e₁.toLinearMap)
-        (e₃.symm.toLinearMap ∘ₗ LinearMap.piMap g ∘ₗ e₂.toLinearMap) ↔
-      ∀ k, Exact (f k) (g k) :=
-  (symm_comp_comp_exact_iff_exact e₁ e₂ e₃ _ _).trans LinearMap.exact_piMap_iff
+    (e₃.symm.toLinearMap ∘ₗ LinearMap.piMap g ∘ₗ e₂.toLinearMap) ∘ₗ
+        (e₂.symm.toLinearMap ∘ₗ LinearMap.piMap f ∘ₗ e₁.toLinearMap) =
+      e₃.symm.toLinearMap ∘ₗ LinearMap.piMap (fun k ↦ g k ∘ₗ f k) ∘ₗ e₁.toLinearMap := by
+  ext u : 1
+  simp [funext_iff]
 
 section Homology
 
