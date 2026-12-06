@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Preadditive.FunctorCategory
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Bimod.Basic
 
 /-!
@@ -22,8 +23,12 @@ A morphism `a ⊗ b` of the tensor category of `D` and `Eᵒᵖ` acts through
 `T(M(a, -), N(-, b))`. The construction is functorial in both bimodules and additive in each,
 and a natural transformation `T ⟶ T'` induces one between the lifted bifunctors.
 
+The same construction with a left `C`-module `F` as the second argument gives the left
+`D`-module `TauCeti.ModCat.Bimod.liftLeft T M` with values `T(M(d, -), F)`.
+
 The bimodule tensor product (`TauCeti.ModCat.Bimod.tensor`) and bimodule `Tor`
-(`TauCeti.ModCat.Bimod.tor`) are both of this form.
+(`TauCeti.ModCat.Bimod.tor`) are both of this form, and so are their one-sided versions
+`TauCeti.ModCat.Bimod.tensorLeft` and `TauCeti.ModCat.Bimod.torLeft`.
 
 ## Main definitions
 
@@ -33,6 +38,8 @@ The bimodule tensor product (`TauCeti.ModCat.Bimod.tensor`) and bimodule `Tor`
 * `TauCeti.ModCat.Bimod.liftObjCompEvaluationIso` and
   `TauCeti.ModCat.Bimod.liftFlipObjCompEvaluationIso`: evaluation at `(d, e)` of the lifted
   functors in either variable.
+* `TauCeti.ModCat.Bimod.liftLeft T M : ModCat C ⥤ ModCat D` and
+  `TauCeti.ModCat.Bimod.liftLeftCompEvaluationIso`.
 
 ## References
 
@@ -299,6 +306,77 @@ instance [∀ F, PreservesColimitsOfSize.{w, w} (T.flip.obj F)] (N : Bimod.{w} C
 
 end Lift
 
+section LiftLeft
+
+variable (T : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ AddCommGrpCat.{w}) [T.Additive]
+
+/-- Apply a bifunctor of one-sided modules to the right slices of a `(D, C)`-bimodule `M` and a
+left `C`-module `F`, giving the left `D`-module `d ↦ T(M(d, -), F)`. -/
+-- Expose the construction so that each value is `T` applied to a right slice.
+@[expose]
+def liftLeft (M : Bimod.{w} D C) : ModCat.{w} C ⥤ ModCat.{w} D :=
+  ObjectProperty.lift _ (T.flip ⋙ (whiskeringLeft _ _ _).obj (rightSlices M))
+    (fun F ↦ (additiveFunctor_iff _).2
+      (inferInstanceAs (rightSlices M ⋙ T.flip.obj F).Additive))
+
+@[simp]
+theorem liftLeft_obj_obj_obj (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : Dᵒᵖ) :
+    ((liftLeft T M).obj F).obj.obj d = (T.obj (M.sliceRight d.unop)).obj F := (rfl)
+
+@[simp]
+theorem liftLeft_obj_obj_map (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d' : Dᵒᵖ}
+    (f : d ⟶ d') :
+    ((liftLeft T M).obj F).obj.map f = (T.map ((rightSlices M).map f)).app F :=
+  (rfl)
+
+@[simp]
+theorem liftLeft_map_hom_app (M : Bimod.{w} D C) {F F' : ModCat.{w} C} (f : F ⟶ F')
+    (d : Dᵒᵖ) :
+    ((liftLeft T M).map f).hom.app d = (T.obj (M.sliceRight d.unop)).map f :=
+  (rfl)
+
+instance [∀ G, (T.obj G).Additive] (M : Bimod.{w} D C) : (liftLeft T M).Additive where
+  map_add {_ _ f g} := by
+    apply ObjectProperty.hom_ext
+    apply NatTrans.ext
+    funext d
+    exact (T.obj (M.sliceRight d.unop)).map_add
+
+/-- Evaluating `liftLeft T M` at `d` is `T` applied to the right slice of `M` at `d`. -/
+def liftLeftCompEvaluationIso (M : Bimod.{w} D C) (d : D) :
+    liftLeft T M ⋙ (additiveFunctor _ _).ι ⋙ (evaluation _ _).obj (op d) ≅
+      T.obj (M.sliceRight d) :=
+  Iso.refl _
+
+@[simp]
+theorem liftLeftCompEvaluationIso_hom_app (M : Bimod.{w} D C) (d : D) (F : ModCat.{w} C) :
+    (liftLeftCompEvaluationIso T M d).hom.app F = eqToHom (liftLeft_obj_obj_obj T M F (op d)) :=
+  (rfl)
+
+@[simp]
+theorem liftLeftCompEvaluationIso_inv_app (M : Bimod.{w} D C) (d : D) (F : ModCat.{w} C) :
+    (liftLeftCompEvaluationIso T M d).inv.app F =
+      eqToHom (liftLeft_obj_obj_obj T M F (op d)).symm :=
+  (rfl)
+
+/-- Under `liftLeftCompEvaluationIso`, a morphism `a` of `Dᵒᵖ` acts on `liftLeft T M` through `T`
+applied to the map of right slices induced by `a`. -/
+theorem liftLeftCompEvaluationIso_hom_naturality (M : Bimod.{w} D C) {d d' : Dᵒᵖ} (a : d ⟶ d') :
+    whiskerLeft (liftLeft T M) (whiskerLeft (additiveFunctor _ _).ι ((evaluation _ _).map a)) ≫
+        (liftLeftCompEvaluationIso T M d'.unop).hom =
+      (liftLeftCompEvaluationIso T M d.unop).hom ≫ T.map ((rightSlices M).map a) :=
+  -- Both sides are the action of `a` on `liftLeft T M`, which is `T` applied to the right slice
+  -- map by definition; the evaluation isomorphisms are identities.
+  NatTrans.ext (funext fun _ ↦ (rfl))
+
+/-- If `T` preserves colimits in its second variable, so does `liftLeft T M`. -/
+instance [∀ G, PreservesColimitsOfSize.{w, w} (T.obj G)] (M : Bimod.{w} D C) :
+    PreservesColimitsOfSize.{w, w} (liftLeft T M) :=
+  ModCat.preservesColimitsOfSize_of_evaluation _ fun d ↦
+    preservesColimits_of_natIso (liftLeftCompEvaluationIso T M d).symm
+
+end LiftLeft
+
 section LiftMap
 
 variable {T T' T'' : ModCat.{w} Cᵒᵖ ⥤ ModCat.{w} C ⥤ AddCommGrpCat.{w}}
@@ -360,23 +438,13 @@ theorem liftMap_app_app_hom_app (α : T ⟶ T') (M : Bimod.{w} D C) (N : Bimod.{
   -- The curried component whiskers `α` with both slice functors; the casts are identities.
   rfl
 
-/-- Two morphisms into a lifted bimodule agree if their components at every `(d, e)` agree. -/
-private theorem lift_hom_ext {M : Bimod.{w} D C} {N : Bimod.{w} C E} {P : Bimod.{w} D E}
-    {f g : ((lift T).obj M).obj N ⟶ P}
-    (h : ∀ (d : D) (e : E), f.hom.app (op ⟨d, op e⟩) = g.hom.app (op ⟨d, op e⟩)) : f = g := by
-  apply ObjectProperty.hom_ext
-  apply NatTrans.ext
-  funext q
-  rcases q with ⟨⟨d, ⟨e⟩⟩⟩
-  exact h d e
-
 @[simp]
 theorem liftMap_id : liftMap (𝟙 T) = 𝟙 (lift T : Bimod.{w} D C ⥤ Bimod.{w} C E ⥤ _) := by
   apply NatTrans.ext
   funext M
   apply NatTrans.ext
   funext N
-  exact lift_hom_ext fun d e ↦ by simp
+  exact hom_ext fun d e ↦ by simp
 
 @[simp, reassoc]
 theorem liftMap_comp (α : T ⟶ T') (β : T' ⟶ T'') :
@@ -386,7 +454,7 @@ theorem liftMap_comp (α : T ⟶ T') (β : T' ⟶ T'') :
   funext M
   apply NatTrans.ext
   funext N
-  exact lift_hom_ext fun d e ↦ by simp
+  exact hom_ext fun d e ↦ by simp
 
 /-- A natural isomorphism `T ≅ T'` induces an isomorphism between the lifted bifunctors. -/
 def liftIso (α : T ≅ T') : (lift T : Bimod.{w} D C ⥤ Bimod.{w} C E ⥤ _) ≅ lift T' where

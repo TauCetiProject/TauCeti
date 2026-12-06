@@ -113,7 +113,7 @@ instance (n : ℕ) : (tor n (D := D) (C := C) (E := E)).Additive :=
 
 /-- In degree zero, bimodule `Tor` is the bimodule tensor product. -/
 def torZeroIso : (tor 0 : Bimod.{w} D C ⥤ Bimod.{w} C E ⥤ Bimod.{w} D E) ≅ tensor :=
-  liftIso (asIso ModCat.fromTorZero)
+  liftIso (asIso ModCat.fromTorZero) ≪≫ tensorIsoLift.symm
 
 /-- At `(d, e)`, the comparison `torZeroIso` is the scalar comparison `ModCat.fromTorZero` of
 the two slices. -/
@@ -124,20 +124,23 @@ theorem torZeroIso_hom_app_app_hom_app (M : Bimod.{w} D C) (N : Bimod.{w} C E) (
       eqToHom (tor_eval 0 M N d e) ≫
         (ModCat.fromTorZero.app (M.sliceRight d)).app (N.sliceLeft e) ≫
         eqToHom (tensor_eval M N d e).symm := by
-  simp only [torZeroIso, liftIso_hom]
-  exact liftMap_app_app_hom_app _ M N d e
-
-/-- A bimodule over `D` and `E` is zero if all of its values are zero. -/
-private theorem isZero_of_forall_isZero_eval (P : Bimod.{w} D E)
-    (h : ∀ d e, IsZero (P.eval d e)) : IsZero P :=
-  IsZero.of_full_of_faithful_of_isZero (additiveFunctor _ _).ι P
-    (Functor.isZero _ fun ⟨⟨d, ⟨e⟩⟩⟩ ↦ h d e)
+  -- The comparison is the lift of `fromTorZero` followed by the identification of `tensor`.
+  have h := congrArg (fun φ ↦ ((φ.app M).app N).hom.app (op ⟨d, op e⟩))
+    (Iso.trans_hom (liftIso (asIso ModCat.fromTorZero)) (tensorIsoLift (D := D) (E := E)).symm)
+  simp only [NatTrans.comp_app, Iso.symm_hom, liftIso_hom, asIso_hom] at h
+  refine h.trans ?_
+  rw [ObjectProperty.FullSubcategory.comp_hom, NatTrans.comp_app, liftMap_app_app_hom_app,
+    tensorIsoLift_inv_app_app_hom_app]
+  simp only [Category.assoc, eqToHom_trans]
+  -- Only the leading casts differ: `tor 0` is `lift (ModCat.tor 0)` by definition in this file,
+  -- and `tor_eval` is `lift_eval`, so both casts start at the same object.
+  rfl
 
 /-- Bimodule `Tor` vanishes in positive degrees when every left slice of the second bimodule is
 projective. -/
 theorem isZero_tor_succ_of_projective (M : Bimod.{w} D C) (N : Bimod.{w} C E)
     (hN : ∀ e, Projective (N.sliceLeft e)) (n : ℕ) : IsZero (((tor (n + 1)).obj M).obj N) :=
-  isZero_of_forall_isZero_eval _ fun d e ↦ by
+  isZero_of_isZero_eval _ fun d e ↦ by
     have := hN e
     rw [tor_eval]
     exact ModCat.isZero_tor_succ_of_projective _ _ n
@@ -146,7 +149,7 @@ theorem isZero_tor_succ_of_projective (M : Bimod.{w} D C) (N : Bimod.{w} C E)
 projective. -/
 theorem isZero_tor_succ_of_projective_right (M : Bimod.{w} D C) (N : Bimod.{w} C E)
     (hM : ∀ d, Projective (M.sliceRight d)) (n : ℕ) : IsZero (((tor (n + 1)).obj M).obj N) :=
-  isZero_of_forall_isZero_eval _ fun d e ↦ by
+  isZero_of_isZero_eval _ fun d e ↦ by
     have := hM d
     rw [tor_eval]
     exact ModCat.isZero_tor_succ_of_projective_right _ _ n
@@ -157,36 +160,31 @@ section TorLeft
 
 /-- `Tor^C_n` of a `(D, C)`-bimodule `M` and a left `C`-module `F`, as the left `D`-module
 `d ↦ Tor^C_n(M(d, -), F)`. -/
--- Expose the construction so that each value is the scalar `Tor` of a right slice.
+-- Expose the construction: the components of `leftDerivedTensorLeftIso` are stated as those of
+-- `Functor.leftDerivedCompIso`, whose target is a value of `torLeft` only after unfolding it.
 @[expose]
 def torLeft (n : ℕ) (M : Bimod.{w} D C) : ModCat.{w} C ⥤ ModCat.{w} D :=
-  ObjectProperty.lift _ ((ModCat.tor n).flip ⋙ (whiskeringLeft _ _ _).obj (rightSlices M))
-    (fun F ↦ (additiveFunctor_iff _).2
-      (inferInstanceAs (rightSlices M ⋙ (ModCat.tor n).flip.obj F).Additive))
+  liftLeft (ModCat.tor n) M
 
 @[simp]
 theorem torLeft_obj_obj_obj (n : ℕ) (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : Dᵒᵖ) :
     ((torLeft n M).obj F).obj.obj d = ((ModCat.tor n).obj (M.sliceRight d.unop)).obj F :=
-  (rfl)
+  liftLeft_obj_obj_obj (ModCat.tor n) M F d
 
 @[simp]
 theorem torLeft_obj_obj_map (n : ℕ) (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d' : Dᵒᵖ}
     (a : d ⟶ d') :
     ((torLeft n M).obj F).obj.map a = ((ModCat.tor n).map ((rightSlices M).map a)).app F :=
-  (rfl)
+  liftLeft_obj_obj_map (ModCat.tor n) M F a
 
 @[simp]
 theorem torLeft_map_hom_app (n : ℕ) (M : Bimod.{w} D C) {F F' : ModCat.{w} C} (f : F ⟶ F')
     (d : Dᵒᵖ) :
     ((torLeft n M).map f).hom.app d = ((ModCat.tor n).obj (M.sliceRight d.unop)).map f :=
-  (rfl)
+  liftLeft_map_hom_app (ModCat.tor n) M f d
 
-instance (n : ℕ) (M : Bimod.{w} D C) : (torLeft n M).Additive where
-  map_add {_ _ f g} := by
-    apply ObjectProperty.hom_ext
-    apply NatTrans.ext
-    funext d
-    exact ((ModCat.tor n).obj (M.sliceRight d.unop)).map_add
+instance (n : ℕ) (M : Bimod.{w} D C) : (torLeft n M).Additive :=
+  inferInstanceAs (liftLeft (ModCat.tor n) M).Additive
 
 /-- Evaluation at an object of `D`, as a functor from left `D`-modules to abelian groups. -/
 private abbrev evalAt (d : Dᵒᵖ) : ModCat.{w} D ⥤ AddCommGrpCat.{w} :=
@@ -210,16 +208,8 @@ private theorem leftDerivedTensorLeftCompEvalAtIso_naturality (n : ℕ) (M : Bim
         whiskerLeft (torLeft n M)
           (whiskerLeft (additiveFunctor _ _).ι ((evaluation _ _).map a)) := by
   -- The underived square: `a` acts on `M ⊗_C F` through `ModCat.tensor`.
-  have h : whiskerLeft (tensorLeft M) (whiskerLeft (additiveFunctor _ _).ι
-        ((evaluation _ _).map a)) ≫ (tensorLeftCompEvaluationIso M d'.unop).hom =
-      (tensorLeftCompEvaluationIso M d.unop).hom ≫ ModCat.tensor.map ((rightSlices M).map a) := by
-    apply NatTrans.ext
-    funext F
-    simp only [NatTrans.comp_app, tensorLeftCompEvaluationIso_hom_app]
-    -- The casts are between definitionally equal objects, and both sides are the action of `a`
-    -- on the coend tensor by definition of `tensorLeft`.
-    rfl
-  have h' := (tensorLeft M).leftDerivedCompIso_naturality_right _ _ _ _ h n
+  have h' := (tensorLeft M).leftDerivedCompIso_naturality_right _ _ _ _
+    (tensorLeftCompEvaluationIso_hom_naturality M a) n
   apply NatTrans.ext
   funext F
   have := NatTrans.congr_app h' F

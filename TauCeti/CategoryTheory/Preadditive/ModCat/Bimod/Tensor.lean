@@ -16,7 +16,8 @@ For a `(D, C)`-bimodule `M` and a `(C, E)`-bimodule `N`, the tensor product at
 `C`-module `N(-, e)`. The two outer actions come from functoriality of the
 coend tensor. The same construction with a left `C`-module as the second
 factor gives a functor to left `D`-modules. The bimodule tensor product is the
-slice-wise lift `TauCeti.ModCat.Bimod.lift` of `ModCat.tensor`.
+slice-wise lift `TauCeti.ModCat.Bimod.lift` of `ModCat.tensor`, and its one-sided version is
+`TauCeti.ModCat.Bimod.liftLeft` of `ModCat.tensor`.
 
 Tensoring preserves small colimits separately in each factor. Tensoring
 a bimodule with a left representable recovers the corresponding left slice.
@@ -48,13 +49,12 @@ over its left category. -/
 -- Expose the construction so that each value is the coend tensor of a right slice.
 @[expose]
 def tensorLeft (M : Bimod.{w} D C) : ModCat.{w} C ⥤ ModCat.{w} D :=
-  ObjectProperty.lift _ (ModCat.tensor.flip ⋙ (whiskeringLeft _ _ _).obj (rightSlices M))
-    (fun F ↦ (additiveFunctor_iff _).2
-      (inferInstanceAs (rightSlices M ⋙ ModCat.tensor.flip.obj F).Additive))
+  liftLeft ModCat.tensor M
 
 @[simp]
 theorem tensorLeft_obj_obj_obj (M : Bimod.{w} D C) (F : ModCat.{w} C) (d : Dᵒᵖ) :
-    ((tensorLeft M).obj F).obj.obj d = tensorObj (M.sliceRight d.unop) F := (rfl)
+    ((tensorLeft M).obj F).obj.obj d = tensorObj (M.sliceRight d.unop) F :=
+  liftLeft_obj_obj_obj ModCat.tensor M F d
 
 @[simp]
 theorem tensorLeft_obj_obj_map (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d' : Dᵒᵖ}
@@ -63,7 +63,7 @@ theorem tensorLeft_obj_obj_map (M : Bimod.{w} D C) (F : ModCat.{w} C) {d d' : D�
       eqToHom (tensorLeft_obj_obj_obj M F d) ≫
         (ModCat.tensor.map ((rightSlices M).map f)).app F ≫
         eqToHom (tensorLeft_obj_obj_obj M F d').symm :=
-  (rfl)
+  liftLeft_obj_obj_map ModCat.tensor M F f
 
 @[simp]
 theorem tensorLeft_map_hom_app (M : Bimod.{w} D C) {F F' : ModCat.{w} C} (f : F ⟶ F')
@@ -71,7 +71,7 @@ theorem tensorLeft_map_hom_app (M : Bimod.{w} D C) {F F' : ModCat.{w} C} (f : F 
     ((tensorLeft M).map f).hom.app d =
       eqToHom (tensorLeft_obj_obj_obj M F d) ≫ (ModCat.tensor.obj (M.sliceRight d.unop)).map f ≫
         eqToHom (tensorLeft_obj_obj_obj M F' d).symm :=
-  (rfl)
+  liftLeft_map_hom_app ModCat.tensor M f d
 
 /-- A morphism of `D` acts on a pure tensor through the left slice of `M`. -/
 -- Not a simp lemma: the simp lemma `tensorLeft_obj_obj_map` already unfolds the left-hand side.
@@ -94,37 +94,43 @@ to tensoring with the corresponding right slice of `M`. -/
 def tensorLeftCompEvaluationIso (M : Bimod.{w} D C) (d : D) :
     tensorLeft M ⋙ (additiveFunctor _ _).ι ⋙ (evaluation _ _).obj (op d) ≅
       ModCat.tensor.obj (M.sliceRight d) :=
-  Iso.refl _
+  liftLeftCompEvaluationIso ModCat.tensor M d
 
 @[simp]
 theorem tensorLeftCompEvaluationIso_hom_app (M : Bimod.{w} D C) (d : D) (F : ModCat.{w} C) :
     (tensorLeftCompEvaluationIso M d).hom.app F = eqToHom (tensorLeft_obj_obj_obj M F (op d)) :=
-  (rfl)
+  liftLeftCompEvaluationIso_hom_app ModCat.tensor M d F
 
 @[simp]
 theorem tensorLeftCompEvaluationIso_inv_app (M : Bimod.{w} D C) (d : D) (F : ModCat.{w} C) :
     (tensorLeftCompEvaluationIso M d).inv.app F =
       eqToHom (tensorLeft_obj_obj_obj M F (op d)).symm :=
-  (rfl)
+  liftLeftCompEvaluationIso_inv_app ModCat.tensor M d F
 
-instance (M : Bimod.{w} D C) : (tensorLeft M).Additive := by
-  constructor
-  intro F F' f g
-  apply ObjectProperty.hom_ext
-  apply NatTrans.ext
-  funext d
-  exact (ModCat.tensor.obj (M.sliceRight d.unop)).map_add
+/-- Under `tensorLeftCompEvaluationIso`, a morphism `a` of `Dᵒᵖ` acts on `M ⊗_C F` through the
+coend tensor applied to the map of right slices induced by `a`. -/
+theorem tensorLeftCompEvaluationIso_hom_naturality (M : Bimod.{w} D C) {d d' : Dᵒᵖ}
+    (a : d ⟶ d') :
+    whiskerLeft (tensorLeft M) (whiskerLeft (additiveFunctor _ _).ι ((evaluation _ _).map a)) ≫
+        (tensorLeftCompEvaluationIso M d'.unop).hom =
+      (tensorLeftCompEvaluationIso M d.unop).hom ≫ ModCat.tensor.map ((rightSlices M).map a) :=
+  liftLeftCompEvaluationIso_hom_naturality ModCat.tensor M a
+
+instance (M : Bimod.{w} D C) : (tensorLeft M).Additive :=
+  inferInstanceAs (liftLeft ModCat.tensor M).Additive
 
 instance (M : Bimod.{w} D C) : PreservesColimitsOfSize.{w, w} (tensorLeft M) :=
-  ModCat.preservesColimitsOfSize_of_evaluation _ fun d ↦
-    preservesColimits_of_natIso (tensorLeftCompEvaluationIso M d).symm
+  inferInstanceAs (PreservesColimitsOfSize.{w, w} (liftLeft ModCat.tensor M))
 
 /-- Tensor a `(D, C)`-bimodule with a `(C, E)`-bimodule over `C`. At `(d, e)` this uses the
 right `C`-module at `d` and the left `C`-module at `e`. -/
--- Expose the construction so that the API of `lift` applies to the bimodule tensor product.
-@[expose]
 def tensor : Bimod.{w} D C ⥤ Bimod.{w} C E ⥤ Bimod.{w} D E :=
   lift ModCat.tensor
+
+/-- The bimodule tensor product is the slice-wise lift of the coend tensor product. -/
+def tensorIsoLift : (tensor : Bimod.{w} D C ⥤ Bimod.{w} C E ⥤ Bimod.{w} D E) ≅
+    lift ModCat.tensor :=
+  Iso.refl _
 
 /-- Evaluation of the bimodule tensor is the coend tensor of the two slices. -/
 @[simp]
@@ -132,6 +138,20 @@ theorem tensor_eval (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D) (e : E) :
     ((tensor.obj M).obj N : Bimod.{w} D E).eval d e =
       tensorObj (M.sliceRight d) (N.sliceLeft e) :=
   lift_eval ModCat.tensor M N d e
+
+@[simp]
+theorem tensorIsoLift_hom_app_app_hom_app (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D)
+    (e : E) :
+    ((tensorIsoLift.hom.app M).app N).hom.app (op ⟨d, op e⟩) =
+      eqToHom ((tensor_eval M N d e).trans (lift_eval ModCat.tensor M N d e).symm) :=
+  (rfl)
+
+@[simp]
+theorem tensorIsoLift_inv_app_app_hom_app (M : Bimod.{w} D C) (N : Bimod.{w} C E) (d : D)
+    (e : E) :
+    ((tensorIsoLift.inv.app M).app N).hom.app (op ⟨d, op e⟩) =
+      eqToHom ((lift_eval ModCat.tensor M N d e).trans (tensor_eval M N d e).symm) :=
+  (rfl)
 
 /-- A morphism in the second bimodule variable acts on the left slice in the coend. -/
 @[reassoc]
@@ -332,12 +352,8 @@ theorem tensor_hom_ext {M : Bimod.{w} D C} {N : Bimod.{w} C E} {P : Bimod.{w} D 
     {f g : (tensor.obj M).obj N ⟶ P}
     (h : ∀ (d : D) (c : C) (e : E) (x : M.eval d c) (y : N.eval c e),
       f.hom.app (op ⟨d, op e⟩) (tmul M N d c e x y) =
-        g.hom.app (op ⟨d, op e⟩) (tmul M N d c e x y)) : f = g := by
-  apply ObjectProperty.hom_ext
-  apply NatTrans.ext
-  funext q
-  rcases q with ⟨⟨d, ⟨e⟩⟩⟩
-  exact tensorEval_hom_ext (h d · e)
+        g.hom.app (op ⟨d, op e⟩) (tmul M N d c e x y)) : f = g :=
+  hom_ext fun d e ↦ tensorEval_hom_ext (h d · e)
 
 instance (M : Bimod.{w} D C) : (tensor.obj M : Bimod.{w} C E ⥤ Bimod.{w} D E).Additive :=
   inferInstanceAs ((lift ModCat.tensor).obj M).Additive
