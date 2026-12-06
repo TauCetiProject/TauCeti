@@ -27,6 +27,8 @@ Combining the affine Nullstellensatz (`TauCeti.exists_algHom_apply_ne_zero_of_no
 with tangent-space Nakayama (`TauCeti.exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType`),
 this file shows that `V(I)` consists of finitely many isolated reduced `k`-rational points:
 
+* `TauCeti.ker_mem_minimalPrimes_of_tangent_eq_zero`: over any field `k`, the kernel of every
+  `k`-point `o : A →ₐ[k] k` killing `I` is a minimal prime of `I`.
 * `TauCeti.exists_algHom_ker_eq_of_mem_minimalPrimes`, `TauCeti.exists_algHom_ker_eq_of_isPrime`,
   and `TauCeti.mem_minimalPrimes_of_isPrime_of_tangent_eq_zero`: every prime ideal containing `I`
   is the kernel of a `k`-point `o : A →ₐ[k] k` and is a minimal prime of `I`.
@@ -57,14 +59,11 @@ variable {k : Type u} {A : Type v}
   [Field k] [CommRing A] [Algebra k A] [Algebra.FiniteType k A]
 
 /-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
-only finitely many `k`-points of `A` annihilate `I`. -/
-theorem finite_algHom_of_tangent_eq_zero {I : Ideal A}
-    (h_tan : ∀ w : A →ₐ[k] DualNumber k, I ≤ RingHom.ker w → ∀ a : A, (w a).snd = 0) :
-    {o : A →ₐ[k] k | I ≤ RingHom.ker o}.Finite := by
-  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
-  refine ((Ideal.finite_minimalPrimes_of_isNoetherianRing A I).subset ?_).of_finite_image
-    (fun o₁ _ o₂ _ h ↦ o₁.eq_of_ker_le_ker h.le)
-  rintro _ ⟨o, ho, rfl⟩
+the kernel of any `k`-point `o : A →ₐ[k] k` killing `I` is a minimal prime of `I`. -/
+theorem ker_mem_minimalPrimes_of_tangent_eq_zero {I : Ideal A}
+    (h_tan : ∀ w : A →ₐ[k] DualNumber k, I ≤ RingHom.ker w → ∀ a : A, (w a).snd = 0)
+    {o : A →ₐ[k] k} (ho : I ≤ RingHom.ker o) :
+    RingHom.ker o ∈ I.minimalPrimes := by
   have : (RingHom.ker o).IsPrime := RingHom.ker_isPrime o
   obtain ⟨p, hp, hpo⟩ := Ideal.exists_minimalPrimes_le ho
   obtain ⟨b, hb_colon, hb_ne⟩ := exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType
@@ -75,6 +74,17 @@ theorem finite_algHom_of_tangent_eq_zero {I : Ideal A}
     exact (hp.isPrime.mem_or_mem hbr).resolve_left fun hb_p ↦
       hb_ne (RingHom.mem_ker.mp (hpo hb_p))) hpo
   exact heq ▸ hp
+
+/-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
+only finitely many `k`-points of `A` annihilate `I`. -/
+theorem finite_algHom_of_tangent_eq_zero {I : Ideal A}
+    (h_tan : ∀ w : A →ₐ[k] DualNumber k, I ≤ RingHom.ker w → ∀ a : A, (w a).snd = 0) :
+    {o : A →ₐ[k] k | I ≤ RingHom.ker o}.Finite := by
+  have : IsNoetherianRing A := Algebra.FiniteType.isNoetherianRing k A
+  refine ((Ideal.finite_minimalPrimes_of_isNoetherianRing A I).subset ?_).of_finite_image
+    (fun o₁ _ o₂ _ h ↦ o₁.eq_of_ker_le_ker h.le)
+  rintro _ ⟨o, ho, rfl⟩
+  exact ker_mem_minimalPrimes_of_tangent_eq_zero h_tan ho
 
 end GeneralField
 
@@ -92,12 +102,8 @@ theorem exists_algHom_ker_eq_of_mem_minimalPrimes {I : Ideal A}
   have h1 : (1 : A) ∉ p.radical :=
     hp.isPrime.radical.symm ▸ hp.isPrime.ne_top ∘ (Ideal.eq_top_iff_one p).mpr
   obtain ⟨o, hpo, -⟩ := exists_algHom_apply_ne_zero_of_notMem_radical (k := k) (K := k) p h1
-  obtain ⟨b, hb_colon, hb_ne⟩ := exists_mem_colon_and_apply_ne_zero_of_tangent_of_finiteType
-    (x := o) (o := o) (by simp [Algebra.ofId_self]) (RingHom.ker_isPrime o) (hp.le.trans hpo)
-    fun w _ hw a ↦ h_tan w hw a
-  refine ⟨o, le_antisymm (fun r hr ↦ ?_) hpo⟩
-  have hbr : b * r ∈ p := hp.le (Submodule.mem_colon.mp hb_colon r hr)
-  exact (hp.isPrime.mem_or_mem hbr).resolve_left fun hb_p ↦ hb_ne (RingHom.mem_ker.mp (hpo hb_p))
+  have hmin := ker_mem_minimalPrimes_of_tangent_eq_zero h_tan (hp.le.trans hpo)
+  exact ⟨o, le_antisymm (hmin.2 ⟨hp.isPrime, hp.le⟩ hpo) hpo⟩
 
 /-- If every dual-number point `A →ₐ[k] DualNumber k` killing `I` has zero infinitesimal part, then
 every prime ideal `q ≥ I` is a minimal prime of `I`. -/

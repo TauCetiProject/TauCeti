@@ -13,6 +13,7 @@ public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Basic
 import Mathlib.LinearAlgebra.Basis.VectorSpace
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.RingTheory.IntegralClosure.IsIntegralClosure.Basic
+import TauCeti.RingTheory.Ideal.IsAugmentation
 
 /-!
 # Points of a finite algebra over a rational point
@@ -78,11 +79,8 @@ contains the fiber ideal `(ker y) B`. -/
 theorem comp_eq_ofId_comp_iff_map_ker_le {f : A →ₐ[k] B} {y : A →ₐ[k] k} {x : B →ₐ[k] Ω} :
     x.comp f = (Algebra.ofId k Ω).comp y ↔ (RingHom.ker y).map f ≤ RingHom.ker x := by
   rw [Ideal.map_le_iff_le_comap]
-  refine ⟨fun h a ha ↦ ?_, fun h ↦ AlgHom.ext fun a ↦ ?_⟩
-  · simpa [RingHom.mem_ker.mp ha] using DFunLike.congr_fun h a
-  · have hmem : a - algebraMap k A (y a) ∈ RingHom.ker y := by
-      simp [RingHom.mem_ker]
-    simpa [sub_eq_zero] using RingHom.mem_ker.mp (h hmem)
+  refine ⟨fun h a ha ↦ ?_, fun h ↦ y.eq_ofId_comp_of_ker_le (φ := x.comp f) h⟩
+  simpa [RingHom.mem_ker.mp ha] using DFunLike.congr_fun h a
 
 /-- The points of `B` lying over the `k`-point `y` of `A` along `f` are the points of the fiber
 algebra `B ⧸ (ker y) B`, the coordinate ring of the scheme-theoretic fiber of `Spec B → Spec A`
