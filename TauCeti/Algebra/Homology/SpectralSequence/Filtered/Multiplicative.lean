@@ -39,19 +39,17 @@ spectral sequence comes from such a product. Then:
 
   since `d₁` is a connecting map and connecting maps are derivations of compatible products
   (`TauCeti.CochainComplex.δ_moduleCatHomologyMap₂`);
-* so the product of two `d₁`-cycles is a `d₁`-cycle, and the product of a `d₁`-cycle with a
-  `d₁`-boundary, in either order, is a `d₁`-boundary. The product descends to the second page,
-  `E₂^{s,p} × E₂^{t,q} → E₂^{s+t,p+q}`
+* so the product descends to the second page, `E₂^{s,p} × E₂^{t,q} → E₂^{s+t,p+q}`
   (`CochainComplex.SubmoduleFiltration.secondPageProduct`), computed on classes by the
-  product on the first page
-  (`CochainComplex.SubmoduleFiltration.secondPageProduct_mk`).
+  product on the first page. This is an instance of the product on the cohomology of a
+  differential obeying the Leibniz rule (`TauCeti.BigradedDifferential.homologyProduct`).
 
 On every page the product is computed on representatives. The product of almost cycles
 `x ∈ Z_r^{s,p}` and `y ∈ Z_r^{t,q}` is an almost cycle of `Z_r^{s+t,p+q}`, by the Leibniz rule
 (`CochainComplex.SubmoduleFiltration.almostCyclesProduct`). The product of an almost cycle
-vanishing on page `r` with any almost cycle again vanishes on page `r`: for a boundary `x = dz`,
-`(dz) y = d (z y) - (-1)ᵐ z (dy)`, and similarly on the right. So the product descends to page `r`
-(`CochainComplex.SubmoduleFiltration.pageProduct`):
+vanishing on page `r` with any almost cycle again vanishes on page `r`: for a boundary `x = dz`
+with `z` of degree `m`, `(dz) y = d (z y) - (-1)ᵐ z (dy)`, and similarly on the right. So the
+product descends to page `r` (`CochainComplex.SubmoduleFiltration.pageProduct`):
 
 `E_r^{s,p} × E_r^{t,q} → E_r^{s+t,p+q}`.
 
@@ -62,7 +60,8 @@ vanishing on page `r` with any almost cycle again vanishes on page `r`: for a bo
 
   which is the Leibniz rule of `μ` on representatives;
 * so it induces a product on the cohomology of page `r`
-  (`CochainComplex.SubmoduleFiltration.pageHomologyProduct`), and under the isomorphism of page
+  (`CochainComplex.SubmoduleFiltration.pageHomologyProduct`), again an instance of
+  `TauCeti.BigradedDifferential.homologyProduct`, and under the isomorphism of page
   `r + 1` with that cohomology (`CochainComplex.SubmoduleFiltration.pageSuccEquiv`) the product on
   page `r + 1` is the induced one
   (`CochainComplex.SubmoduleFiltration.pageSuccEquiv_pageProduct`);
@@ -88,7 +87,6 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 ## Main results
 
 * `firstPageD_firstPageProduct`: `d₁` is a derivation of the product on the first page.
-* `secondPageProduct_mk`: the product on the second page on classes of `d₁`-cycles.
 * `pageD_pageProduct`: `d_r` is a derivation of the product on page `r`.
 * `pageSuccEquiv_pageProduct`: the product on page `r + 1` is induced by the product on page `r`.
 * `pageOneEquiv_pageProduct`: the product on page `1` is the product on the first page.
@@ -284,97 +282,15 @@ theorem firstPageD_firstPageProduct {s s' t t' u u' : ℤ} (hs : s + 1 = s') (ht
     rw [quotientMap_f_quotientProduct, quotientProduct_quotientMap_f_left,
       quotientProduct_quotientMap_f_right]
 
-include hμ in
-/-- The product of two `d₁`-cycles is a `d₁`-cycle. -/
-theorem firstPageProduct_mem_firstPageCycles {s t u : ℤ} (hu : s + t = u) {p q n : ℕ}
-    (h : p + q = n) {x : 𝓕₁.firstPage s p} {y : 𝓕₂.firstPage t q}
-    (hx : x ∈ 𝓕₁.firstPageCycles s p) (hy : y ∈ 𝓕₂.firstPageCycles t q) :
-    firstPageProduct μ hμ hμF s t u hu p q n h x y ∈ 𝓕₀.firstPageCycles u n := by
-  rw [mem_firstPageCycles_iff] at hx hy ⊢
-  rw [firstPageD_firstPageProduct μ hμ hμF rfl rfl hu rfl rfl rfl h rfl, hx, hy]
-  simp
-
-include hμ in
-/-- The product of a `d₁`-boundary with a `d₁`-cycle is a `d₁`-boundary. -/
-theorem firstPageProduct_mem_firstPageBoundaries_left {s t u : ℤ} (hu : s + t = u) {p q n : ℕ}
-    (h : p + q = n) {x : 𝓕₁.firstPage s p} {y : 𝓕₂.firstPage t q}
-    (hx : x ∈ 𝓕₁.firstPageBoundaries s p) (hy : y ∈ 𝓕₂.firstPageCycles t q) :
-    firstPageProduct μ hμ hμF s t u hu p q n h x y ∈ 𝓕₀.firstPageBoundaries u n := by
-  cases p with
-  | zero =>
-    simp only [firstPageBoundaries_zero, Submodule.mem_bot] at hx
-    simp [hx]
-  | succ p =>
-    obtain rfl : n = (p + q) + 1 := by omega
-    obtain ⟨w, rfl⟩ := (𝓕₁.mem_firstPageBoundaries_succ_iff x).1 hx
-    rw [mem_firstPageBoundaries_succ_iff]
-    refine ⟨firstPageProduct μ hμ hμF (s - 1) t (u - 1) (by omega) p q (p + q) rfl w y, ?_⟩
-    rw [firstPageD_firstPageProduct μ hμ hμF (s := s - 1) (s' := s) (t' := t + 1) (u := u - 1)
-      (u' := u) (by omega) rfl (by omega) (by omega) rfl rfl rfl rfl,
-      (𝓕₂.mem_firstPageCycles_iff y).1 hy]
-    simp
-
-include hμ in
-/-- The product of a `d₁`-cycle with a `d₁`-boundary is a `d₁`-boundary. -/
-theorem firstPageProduct_mem_firstPageBoundaries_right {s t u : ℤ} (hu : s + t = u) {p q n : ℕ}
-    (h : p + q = n) {x : 𝓕₁.firstPage s p} {y : 𝓕₂.firstPage t q}
-    (hx : x ∈ 𝓕₁.firstPageCycles s p) (hy : y ∈ 𝓕₂.firstPageBoundaries t q) :
-    firstPageProduct μ hμ hμF s t u hu p q n h x y ∈ 𝓕₀.firstPageBoundaries u n := by
-  cases q with
-  | zero =>
-    simp only [firstPageBoundaries_zero, Submodule.mem_bot] at hy
-    simp [hy]
-  | succ q =>
-    obtain rfl : n = (p + q) + 1 := by omega
-    obtain ⟨w, rfl⟩ := (𝓕₂.mem_firstPageBoundaries_succ_iff y).1 hy
-    -- `d₁ (x w) = (d₁ x) w + (-1)ᵖ x (d₁ w) = (-1)ᵖ x (d₁ w)`.
-    rw [mem_firstPageBoundaries_succ_iff]
-    refine ⟨(-1 : ℤ) ^ p •
-      firstPageProduct μ hμ hμF s (t - 1) (u - 1) (by omega) p q (p + q) rfl x w, ?_⟩
-    rw [map_zsmul, firstPageD_firstPageProduct μ hμ hμF (s' := s + 1) (t := t - 1) (t' := t)
-      (u := u - 1) (u' := u) rfl (by omega) (by omega) (by omega) rfl rfl rfl rfl,
-      (𝓕₁.mem_firstPageCycles_iff x).1 hx, map_zero, LinearMap.zero_apply, zero_add,
-      smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
-
-/-- The product of `d₁`-cycles `ker d₁ × ker d₁ → ker d₁`. -/
-def firstPageCyclesProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
-    𝓕₁.firstPageCycles s p →ₗ[R] 𝓕₂.firstPageCycles t q →ₗ[R] 𝓕₀.firstPageCycles u n :=
-  LinearMap.mk₂ R
-    (fun x y ↦ ⟨firstPageProduct μ hμ hμF s t u hu p q n h x y,
-      firstPageProduct_mem_firstPageCycles μ hμ hμF hu h x.property y.property⟩)
-    (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
-    (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
-
-@[simp]
-theorem coe_firstPageCyclesProduct_apply (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n)
-    (x : 𝓕₁.firstPageCycles s p) (y : 𝓕₂.firstPageCycles t q) :
-    (firstPageCyclesProduct μ hμ hμF s t u hu p q n h x y : 𝓕₀.firstPage u n) =
-      firstPageProduct μ hμ hμF s t u hu p q n h x y :=
-  (rfl)
-
 /-- **The product on the second page** `E₂^{s,p} × E₂^{t,q} → E₂^{u,n}`, for `u = s + t` and
-`n = p + q`, induced by the product on the first page. -/
-def secondPageProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
+`n = p + q`, induced by the product on the first page, for which `d₁` is a derivation. On classes
+of `d₁`-cycles it is the product on the first page
+(`TauCeti.BigradedDifferential.homologyProduct_mk`). -/
+abbrev secondPageProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
     𝓕₁.secondPage s p →ₗ[R] 𝓕₂.secondPage t q →ₗ[R] 𝓕₀.secondPage u n :=
-  LinearMap.liftQ₂ _ _
-    ((firstPageCyclesProduct μ hμ hμF s t u hu p q n h).compr₂ (Submodule.mkQ _))
-    (fun _ hx ↦ LinearMap.ext fun y ↦ (Submodule.Quotient.mk_eq_zero _).2
-      (firstPageProduct_mem_firstPageBoundaries_left μ hμ hμF hu h hx y.property))
-    (fun _ hy ↦ LinearMap.ext fun x ↦ (Submodule.Quotient.mk_eq_zero _).2
-      (firstPageProduct_mem_firstPageBoundaries_right μ hμ hμF hu h x.property hy))
-
-/-- The product on the second page on classes: the class of the product on the first page of
-representing `d₁`-cycles. -/
-@[simp]
-theorem secondPageProduct_mk (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n)
-    (x : 𝓕₁.firstPageCycles s p) (y : 𝓕₂.firstPageCycles t q) :
-    secondPageProduct μ hμ hμF s t u hu p q n h
-        (Submodule.Quotient.mk x : 𝓕₁.secondPage s p)
-        (Submodule.Quotient.mk y : 𝓕₂.secondPage t q) =
-      (Submodule.Quotient.mk ⟨firstPageProduct μ hμ hμF s t u hu p q n h x y,
-        firstPageProduct_mem_firstPageCycles μ hμ hμF hu h x.property y.property⟩ :
-        𝓕₀.secondPage u n) :=
-  (rfl)
+  TauCeti.BigradedDifferential.homologyProduct (firstPageProduct μ hμ hμF)
+    (fun hs ht hu hu' _ _ _ _ _ h _ _ x y ↦
+      firstPageD_firstPageProduct μ hμ hμF hs ht hu hu' rfl rfl h rfl x y) s t u hu p q n h
 
 /-! ### Products on every page -/
 
@@ -412,8 +328,8 @@ theorem coe_almostCyclesProduct_apply (r s t u : ℤ) (hu : s + t = u) (p q n : 
   (rfl)
 
 include hμ hμF in
-/-- The product of an almost cycle vanishing on page `r` with an almost cycle vanishing on page `r`
-on the left. -/
+/-- The product of an almost cycle vanishing on page `r` with an almost cycle vanishes on page
+`r`. -/
 theorem product_mem_sup_left {r s t u : ℤ} (hu : s + t = u) {p q n : ℕ} (h : p + q = n)
     {x : K₁.X p} {y : K₂.X q}
     (hx : x ∈ 𝓕₁.almostCycles (r - 1) (s + 1) p ⊔ 𝓕₁.almostBoundaries (r - 1) s p)
@@ -461,7 +377,8 @@ theorem product_mem_sup_right {r s t u : ℤ} (hu : s + t = u) {p q n : ℕ} (h 
     have hxz : μ p (m + 1) (p + m + 1) h x ((K₂.d m (m + 1)).hom z) =
         (-1 : ℤ) ^ p • ((K₀.d (p + m) (p + m + 1)).hom (μ p m (p + m) rfl x z) -
           μ (p + 1) m (p + m + 1) (by omega) ((K₁.d p (p + 1)).hom x) z) := by
-      rw [hμ, add_sub_cancel_left, smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
+      rw [hμ, add_sub_cancel_left]
+      simp [smul_smul, ← mul_pow]
     rw [hxz]
     refine zsmul_mem (sub_mem
       (Submodule.mem_sup_right ((𝓕₀.mem_almostBoundaries_succ_iff).2 ⟨_, ?_, rfl⟩))
@@ -509,93 +426,14 @@ theorem pageD_pageProduct {r s s' t t' u u' : ℤ} (hs : s + r = s') (ht : t + r
   ext
   simp [hμ]
 
-include hμ in
-/-- The product of two `d_r`-cycles is a `d_r`-cycle. -/
-theorem pageProduct_mem_pageCycles {r s t u : ℤ} (hu : s + t = u) {p q n : ℕ} (h : p + q = n)
-    {x : 𝓕₁.page r s p} {y : 𝓕₂.page r t q} (hx : x ∈ 𝓕₁.pageCycles r s p)
-    (hy : y ∈ 𝓕₂.pageCycles r t q) :
-    pageProduct μ hμ hμF r s t u hu p q n h x y ∈ 𝓕₀.pageCycles r u n := by
-  rw [mem_pageCycles_iff] at hx hy ⊢
-  rw [pageD_pageProduct μ hμ hμF rfl rfl hu rfl h, hx, hy]
-  simp
-
-include hμ in
-/-- The product of a `d_r`-boundary with a `d_r`-cycle is a `d_r`-boundary. -/
-theorem pageProduct_mem_pageBoundaries_left {r s t u : ℤ} (hu : s + t = u) {p q n : ℕ}
-    (h : p + q = n) {x : 𝓕₁.page r s p} {y : 𝓕₂.page r t q} (hx : x ∈ 𝓕₁.pageBoundaries r s p)
-    (hy : y ∈ 𝓕₂.pageCycles r t q) :
-    pageProduct μ hμ hμF r s t u hu p q n h x y ∈ 𝓕₀.pageBoundaries r u n := by
-  cases p with
-  | zero =>
-    simp only [pageBoundaries_zero, Submodule.mem_bot] at hx
-    simp [hx]
-  | succ p =>
-    obtain rfl : n = (p + q) + 1 := by omega
-    obtain ⟨w, rfl⟩ := (𝓕₁.mem_pageBoundaries_succ_iff x).1 hx
-    rw [mem_pageBoundaries_succ_iff]
-    refine ⟨pageProduct μ hμ hμF r (s - r) t (u - r) (by omega) p q (p + q) rfl w y, ?_⟩
-    rw [pageD_pageProduct μ hμ hμF (s := s - r) (s' := s) (t' := t + r) (u := u - r) (u' := u)
-      (by omega) rfl (by omega) (by omega) rfl, (𝓕₂.mem_pageCycles_iff y).1 hy]
-    simp
-
-include hμ in
-/-- The product of a `d_r`-cycle with a `d_r`-boundary is a `d_r`-boundary. -/
-theorem pageProduct_mem_pageBoundaries_right {r s t u : ℤ} (hu : s + t = u) {p q n : ℕ}
-    (h : p + q = n) {x : 𝓕₁.page r s p} {y : 𝓕₂.page r t q} (hx : x ∈ 𝓕₁.pageCycles r s p)
-    (hy : y ∈ 𝓕₂.pageBoundaries r t q) :
-    pageProduct μ hμ hμF r s t u hu p q n h x y ∈ 𝓕₀.pageBoundaries r u n := by
-  cases q with
-  | zero =>
-    simp only [pageBoundaries_zero, Submodule.mem_bot] at hy
-    simp [hy]
-  | succ q =>
-    obtain rfl : n = (p + q) + 1 := by omega
-    obtain ⟨w, rfl⟩ := (𝓕₂.mem_pageBoundaries_succ_iff y).1 hy
-    -- `d_r (x w) = (d_r x) w + (-1)ᵖ x (d_r w) = (-1)ᵖ x (d_r w)`.
-    rw [mem_pageBoundaries_succ_iff]
-    refine ⟨(-1 : ℤ) ^ p •
-      pageProduct μ hμ hμF r s (t - r) (u - r) (by omega) p q (p + q) rfl x w, ?_⟩
-    rw [map_zsmul, pageD_pageProduct μ hμ hμF (s' := s + r) (t := t - r) (t' := t)
-      (u := u - r) (u' := u) rfl (by omega) (by omega) (by omega) rfl,
-      (𝓕₁.mem_pageCycles_iff x).1 hx, map_zero, LinearMap.zero_apply, zero_add,
-      smul_smul, ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
-
-/-- The product of `d_r`-cycles `ker d_r × ker d_r → ker d_r`. -/
-def pageCyclesProduct (r s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
-    𝓕₁.pageCycles r s p →ₗ[R] 𝓕₂.pageCycles r t q →ₗ[R] 𝓕₀.pageCycles r u n :=
-  LinearMap.mk₂ R
-    (fun x y ↦ ⟨pageProduct μ hμ hμF r s t u hu p q n h x y,
-      pageProduct_mem_pageCycles μ hμ hμF hu h x.property y.property⟩)
-    (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
-    (fun _ _ _ ↦ Subtype.ext (by simp)) (fun _ _ _ ↦ Subtype.ext (by simp))
-
-@[simp]
-theorem coe_pageCyclesProduct_apply (r s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n)
-    (x : 𝓕₁.pageCycles r s p) (y : 𝓕₂.pageCycles r t q) :
-    (pageCyclesProduct μ hμ hμF r s t u hu p q n h x y : 𝓕₀.page r u n) =
-      pageProduct μ hμ hμF r s t u hu p q n h x y :=
-  (rfl)
-
 /-- The product on the cohomology `ker d_r / im d_r` of page `r`, induced by the product on
-page `r`. -/
-def pageHomologyProduct (r s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
+page `r`, for which `d_r` is a derivation. On classes of `d_r`-cycles it is the product on page `r`
+(`TauCeti.BigradedDifferential.homologyProduct_mk`). -/
+abbrev pageHomologyProduct (r s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n) :
     𝓕₁.pageHomology r s p →ₗ[R] 𝓕₂.pageHomology r t q →ₗ[R] 𝓕₀.pageHomology r u n :=
-  LinearMap.liftQ₂ _ _
-    ((pageCyclesProduct μ hμ hμF r s t u hu p q n h).compr₂ (Submodule.mkQ _))
-    (fun _ hx ↦ LinearMap.ext fun y ↦ (Submodule.Quotient.mk_eq_zero _).2
-      (pageProduct_mem_pageBoundaries_left μ hμ hμF hu h hx y.property))
-    (fun _ hy ↦ LinearMap.ext fun x ↦ (Submodule.Quotient.mk_eq_zero _).2
-      (pageProduct_mem_pageBoundaries_right μ hμ hμF hu h x.property hy))
-
-/-- The product on the cohomology of page `r` on classes: the class of the product on page `r` of
-representing `d_r`-cycles. -/
-@[simp]
-theorem pageHomologyProduct_mk (r s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h : p + q = n)
-    (x : 𝓕₁.pageCycles r s p) (y : 𝓕₂.pageCycles r t q) :
-    pageHomologyProduct μ hμ hμF r s t u hu p q n h (Submodule.Quotient.mk x)
-        (Submodule.Quotient.mk y) =
-      Submodule.Quotient.mk (pageCyclesProduct μ hμ hμF r s t u hu p q n h x y) :=
-  (rfl)
+  TauCeti.BigradedDifferential.homologyProduct (pageProduct μ hμ hμF r)
+    (fun hs ht hu hu' _ _ _ _ _ h _ _ x y ↦ pageD_pageProduct μ hμ hμF hs ht hu hu' h x y)
+    s t u hu p q n h
 
 /-- **The product on page `r + 1` is induced by the product on page `r`**: under the
 isomorphism of page `r + 1` with the cohomology of page `r`
@@ -608,11 +446,15 @@ theorem pageSuccEquiv_pageProduct (r s t u : ℤ) (hu : s + t = u) (p q n : ℕ)
         (𝓕₂.pageSuccEquiv r t q y) := by
   obtain ⟨x, rfl⟩ := Submodule.mkQ_surjective _ x
   obtain ⟨y, rfl⟩ := Submodule.mkQ_surjective _ y
-  simp only [Submodule.mkQ_apply, pageProduct_mk, pageSuccEquiv_mk, pageHomologyProduct_mk]
+  simp only [Submodule.mkQ_apply, pageProduct_mk, pageSuccEquiv_mk,
+    TauCeti.BigradedDifferential.homologyProduct_mk]
   congr 1
   ext
-  simp only [coe_toPageCycles_apply, coe_pageCyclesProduct_apply, pageProduct_mk]
-  rfl
+  simp only [coe_toPageCycles_apply, TauCeti.BigradedDifferential.coe_cyclesProduct_apply,
+    pageProduct_mk]
+  -- Both sides are represented by the product of the underlying elements.
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  simp only [Submodule.coe_inclusion, coe_almostCyclesProduct_apply]
 
 /-- **The product on page `1` is the product on the first page**: under the isomorphism of page
 `1` with `E₁ = H(F^s/F^{s+1})` (`CochainComplex.SubmoduleFiltration.pageOneEquiv`), the product
@@ -630,7 +472,9 @@ theorem pageOneEquiv_pageProduct (s t u : ℤ) (hu : s + t = u) (p q n : ℕ) (h
   apply (𝓕₀.gr u).moduleCat_iCycles_injective n
   rw [iCycles_moduleCatCyclesMk, iCycles_moduleCatCyclesMap₂, iCycles_moduleCatCyclesMk,
     iCycles_moduleCatCyclesMk, toGr_apply, toGr_apply, toGr_apply, quotientProduct_mk]
-  rfl
+  -- Both sides are represented by the product of the underlying elements.
+  refine congrArg Submodule.Quotient.mk (Subtype.ext ?_)
+  simp only [coe_almostCyclesProduct_apply, coe_filteredProduct_apply]
 
 end Product
 

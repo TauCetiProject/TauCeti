@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.HomologySequenceLemmas
 public import TauCeti.Algebra.Homology.ModuleCat.Basic
+public import TauCeti.Algebra.Homology.SpectralSequence.BigradedDifferential
 
 /-!
 # Filtrations of complexes of modules by submodules, and their first two pages
@@ -27,7 +28,8 @@ first page; the same description of the first differential of the spectral seque
 filtration by subobjects is `CochainComplex.spectralSequence_first_page_d_eq`, which is not compared
 with the construction here. The differentials compose to zero
 (`CochainComplex.SubmoduleFiltration.firstPageD_comp_firstPageD`), and the second page is
-`E₂^{s,n} = ker d₁ / im d₁` (`CochainComplex.SubmoduleFiltration.secondPage`).
+`E₂^{s,n} = ker d₁ / im d₁` (`CochainComplex.SubmoduleFiltration.secondPage`), the cohomology
+`TauCeti.BigradedDifferential.homology` of `d₁`.
 
 The filtration is given degreewise by submodules rather than by subobjects of `K` in the category of
 complexes, as in `CochainComplex.filtrationFunctor`, so that conditions on elements can be stated
@@ -41,7 +43,7 @@ In the namespace `CochainComplex.SubmoduleFiltration`:
 * `quotient`: the quotient complex `F^s K / F^{s'} K`, and `quotientMap`: the maps between these
   quotients induced by inclusions.
 * `firstPage`, `firstPageD`: the first page and its differential.
-* `firstPageCycles`, `firstPageBoundaries`, `secondPage`: the second page `ker d₁ / im d₁`.
+* `secondPage`: the second page `ker d₁ / im d₁`.
 
 ## Main results
 
@@ -279,41 +281,10 @@ theorem firstPageD_comp_firstPageD (s s' s'' : ℤ) (hs : s + 1 = s') (hs' : s' 
     (𝓕.shortExact_gr s' s'' hs').comp_δ n' n'' hn'
   rw [firstPageD_eq, ← hφ, Category.assoc, hg, comp_zero]
 
-/-- The `d₁`-cycles of `E₁^{s,n}`: the kernel of `d₁ : E₁^{s,n} → E₁^{s+1,n+1}`. -/
-def firstPageCycles (s : ℤ) (n : ℕ) : Submodule R (𝓕.firstPage s n) :=
-  LinearMap.ker (𝓕.firstPageD s (s + 1) rfl n (n + 1) rfl).hom
-
-/-- The `d₁`-boundaries of `E₁^{s,n}`: the image of `d₁ : E₁^{s-1,n-1} → E₁^{s,n}`, and `0` in
-total degree `0`. -/
-def firstPageBoundaries (s : ℤ) : ∀ n : ℕ, Submodule R (𝓕.firstPage s n)
-  | 0 => ⊥
-  | n + 1 => LinearMap.range (𝓕.firstPageD (s - 1) s (by omega) n (n + 1) rfl).hom
-
-theorem mem_firstPageCycles_iff {s : ℤ} {n : ℕ} (x : 𝓕.firstPage s n) :
-    x ∈ 𝓕.firstPageCycles s n ↔ (𝓕.firstPageD s (s + 1) rfl n (n + 1) rfl).hom x = 0 :=
-  Iff.rfl
-
-theorem mem_firstPageBoundaries_succ_iff {s : ℤ} {n : ℕ} (x : 𝓕.firstPage s (n + 1)) :
-    x ∈ 𝓕.firstPageBoundaries s (n + 1) ↔
-      ∃ w, (𝓕.firstPageD (s - 1) s (by omega) n (n + 1) rfl).hom w = x :=
-  Iff.rfl
-
-@[simp]
-theorem firstPageBoundaries_zero (s : ℤ) : 𝓕.firstPageBoundaries s 0 = ⊥ :=
-  (rfl)
-
-theorem firstPageBoundaries_le_firstPageCycles (s : ℤ) (n : ℕ) :
-    𝓕.firstPageBoundaries s n ≤ 𝓕.firstPageCycles s n := by
-  cases n with
-  | zero => exact bot_le
-  | succ n =>
-    rintro _ ⟨w, rfl⟩
-    rw [mem_firstPageCycles_iff, ← ModuleCat.comp_apply, firstPageD_comp_firstPageD]
-    simp
-
 /-- **The second page** `E₂^{s,n} = ker d₁ / im d₁` of the spectral sequence of the filtration. -/
 abbrev secondPage (s : ℤ) (n : ℕ) : Type v :=
-  𝓕.firstPageCycles s n ⧸ (𝓕.firstPageBoundaries s n).comap (𝓕.firstPageCycles s n).subtype
+  TauCeti.BigradedDifferential.homology
+    (fun s s' hs n ↦ (𝓕.firstPageD s s' hs n (n + 1) rfl).hom) s n
 
 end Pages
 
