@@ -129,7 +129,7 @@ theorem morseIndex_intervalBasePotential_zero (hC : 0 < C) :
 theorem morseIndex_intervalBasePotential_one (hC : 0 ≤ C) :
     morseIndex (intervalBasePotential C) 1 = 0 := by
   rcases hC.eq_or_lt with rfl | hC
-  · rw [intervalBasePotential_zero_left]
+  · rw [intervalBasePotential_zero_left, Pi.zero_def]
     exact morseIndex_const 0
   · apply morseIndex_real_of_pos
     rw [iteratedDeriv_two_intervalBasePotential]

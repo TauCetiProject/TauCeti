@@ -600,6 +600,16 @@ theorem isIntegralCurve_triangleBasePotential_iff :
     (fun _ ↦ (contDiff_intervalBasePotential C (n := 1)).differentiable one_ne_zero _)
     (fun _ ↦ (contDiff_intervalBasePotential C (n := 1)).differentiable one_ne_zero _)
 
+/-- A trajectory of the triangle-base potential whose first coordinate goes from `0` to `1`
+has positive rate, regardless of the second coordinates of its endpoints. -/
+theorem _root_.IsIntegralCurve.pos_of_tendsto_triangleBasePotential
+    (hγ : IsIntegralCurve γ (fun _ z ↦ -∇ (triangleBasePotential C) z)) {a b : ℝ}
+    (hbot : Tendsto γ atBot (𝓝 (WithLp.toLp 2 (0, a))))
+    (htop : Tendsto γ atTop (𝓝 (WithLp.toLp 2 (1, b)))) : 0 < C :=
+  (isIntegralCurve_triangleBasePotential_iff.1 hγ).1.pos_of_tendsto_intervalBasePotential
+    (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 0 rfl).comp hbot)
+    (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 1 rfl).comp htop)
+
 /-- **Along a source-to-sink orbit every linearized solution decays.** Along a trajectory of the
 triangle base from the source `(0, 0)` to the sink `(1, 1)`, including the diagonal, every solution
 of the linearized equation `ξ' + Hess(γ) ξ = 0` is square integrable. So the kernel of the
@@ -899,9 +909,7 @@ theorem fst_eq_snd_of_isIntegralCurve_triangleBasePotential
     (s : ℝ) : (γ s).fst = (γ s).snd := by
   obtain ⟨τ₁, τ₂, h⟩ :=
     exists_eq_intervalBaseOrbit_of_isIntegralCurve_triangleBasePotential hγ hbot htop
-  have hC := (isIntegralCurve_triangleBasePotential_iff.1 hγ).1.pos_of_tendsto_intervalBasePotential
-    (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 0 rfl).comp hbot)
-    (((WithLp.continuous_fst 2 ℝ ℝ).tendsto' _ 1 rfl).comp htop)
+  have hC := hγ.pos_of_tendsto_triangleBasePotential hbot htop
   -- Equal at time `r`, the two translates of `q` have the same translation, since the time
   -- coordinate of `q (s)` is `C s`.
   have hτ : τ₁ = τ₂ := by
