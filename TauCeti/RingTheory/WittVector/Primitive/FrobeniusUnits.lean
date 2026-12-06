@@ -76,20 +76,25 @@ theorem IsDistinguished.associated_natCast_map_frobenius {R : Type*} [CommRing R
       congrArg f (verschiebung_pow_succ y (p - 1))
   suffices ∃ (r v : R), IsUnit v ∧ f (frobenius ξ) = (p : R) * ((p : R) * r + v) by
     obtain ⟨r, v, hv, heq⟩ := this
-    exact ⟨(add_comm v _ ▸ (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson
-      (Ideal.mul_mem_right r _ hpJ)).mpr hv).unit, by rw [IsUnit.unit_spec, heq]⟩
+    have huv : IsUnit ((p : R) * r + v) := by
+      rw [add_comm]
+      exact (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson (Ideal.mul_mem_right r _ hpJ)).mpr hv
+    exact ⟨huv.unit, by rw [IsUnit.unit_spec, heq]⟩
   by_cases hp2 : p = 2
-  · refine ⟨c, f (verschiebung (y ^ 2) + y), (isUnit_iff_isUnit_coeff_zero.mpr (by
-      simpa [add_coeff_zero, verschiebung_coeff_zero, y, shift_coeff] using
-        isDistinguished_iff.mp hξ)).map f, ?_⟩
-    rw [hφ, sub_eq_iff_eq_add.mp hc, Even.neg_pow (hp2 ▸ even_two), hVp,
-      (by omega : p - 1 = 1), pow_one, congrArg (y ^ ·) hp2, map_add]; ring
-  · obtain ⟨d, hd⟩ : (p : R) ^ 2 ∣ (-f (verschiebung y)) ^ p :=
-      neg_pow (f (verschiebung y)) p ▸ hVp ▸ dvd_mul_of_dvd_right
+  · subst hp2
+    have hvy : IsUnit (verschiebung (y ^ 2) + y) := by
+      rw [isUnit_iff_isUnit_coeff_zero, add_coeff_zero, verschiebung_coeff_zero, zero_add]
+      exact isUnit_iff_isUnit_coeff_zero.mp hξ.isUnit_shift_one
+    refine ⟨c, f (verschiebung (y ^ 2) + y), hvy.map f, ?_⟩
+    rw [hφ, sub_eq_iff_eq_add.mp hc, neg_sq, hVp, map_add]
+    ring
+  · obtain ⟨d, hd⟩ : (p : R) ^ 2 ∣ (-f (verschiebung y)) ^ p := by
+      rw [neg_pow, hVp]
+      exact Dvd.dvd.mul_left
         (dvd_mul_of_dvd_left (pow_dvd_pow (p : R) (by have := hp.two_le; omega)) _) _
-    refine ⟨c + d, f y, (isUnit_iff_isUnit_coeff_zero.mpr (by
-      simpa [y, shift_coeff] using isDistinguished_iff.mp hξ)).map f, ?_⟩
-    rw [hφ, sub_eq_iff_eq_add.mp hc, hd]; ring
+    refine ⟨c + d, f y, hξ.isUnit_shift_one.map f, ?_⟩
+    rw [hφ, sub_eq_iff_eq_add.mp hc, hd]
+    ring
 
 /-- If `ξ ∈ W(S)` is distinguished, `f : W(S) →+* R` maps into a ring with
 `(p : R) ∈ Ring.jacobson R` and `(p : R) ∣ f ξ`, and `g : R →+* B` sends `p` to a unit, then

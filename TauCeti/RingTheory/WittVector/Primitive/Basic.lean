@@ -194,6 +194,12 @@ section CharP
 
 variable [CharP S p]
 
+/-- In characteristic `p`, the shift `ξ.shift 1` of a distinguished Witt vector is a unit. -/
+theorem IsDistinguished.isUnit_shift_one {ξ : 𝕎 S} (h : ξ.IsDistinguished) :
+    IsUnit (ξ.shift 1) := by
+  rw [isUnit_iff_isUnit_coeff_zero, shift_coeff, add_zero]
+  exact h
+
 /-- In characteristic `p`, `[a] + p u` is distinguished exactly when `u₀` is a unit. -/
 @[simp]
 theorem isDistinguished_teichmuller_add_p_mul_iff (a : S) (u : 𝕎 S) :
