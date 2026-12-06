@@ -36,6 +36,9 @@ of two one-vertex graphs, and they are not isomorphic.
 
 * `SimpleGraph.IsHypomorphic.refl`, `SimpleGraph.IsHypomorphic.symm`,
   `SimpleGraph.IsHypomorphic.trans`: hypomorphism is an equivalence relation.
+* `SimpleGraph.nonempty_iso_of_iso_induce_compl_singleton`: an isomorphism between the graphs
+  obtained by deleting a vertex `v` extends to the whole graphs, fixing `v`, when it matches the
+  neighbours of `v`.
 * `SimpleGraph.isHypomorphic_top_bot_fin_two` and
   `SimpleGraph.not_isReconstructible_top_fin_two`: `K₂` is hypomorphic to the edgeless graph on
   two vertices, so it is not reconstructible.
@@ -113,6 +116,31 @@ theorem IsReconstructible.nonempty_iso {G H : SimpleGraph V}
 theorem IsReconstructible.of_forall {G : SimpleGraph V}
     (h : ∀ H : SimpleGraph V, G.IsHypomorphic H → Nonempty (G ≃g H)) : G.IsReconstructible :=
   isReconstructible_iff.mpr h
+
+/-- An isomorphism `ψ` between the vertex-deleted subgraphs of `G` and `H` at the same vertex `v`
+extends to an isomorphism `G ≃g H` fixing `v` when it matches the neighbours of `v`: each vertex
+`x ≠ v` is adjacent to `v` in `G` exactly when `ψ x` is adjacent to `v` in `H`. -/
+theorem nonempty_iso_of_iso_induce_compl_singleton {G H : SimpleGraph V} {v : V}
+    (ψ : G.induce ({v}ᶜ : Set V) ≃g H.induce ({v}ᶜ : Set V))
+    (h : ∀ x : ({v}ᶜ : Set V), G.Adj v x ↔ H.Adj v (ψ x)) : Nonempty (G ≃g H) := by
+  classical
+  -- Extend `ψ` by the identity on `{v}`, the complement of the vertex set it permutes.
+  let σ : Equiv.Perm V := Equiv.Perm.ofSubtype ψ.toEquiv
+  have hσv : σ v = v := Equiv.Perm.ofSubtype_apply_of_not_mem _ (by simp)
+  have hσ (x : ({v}ᶜ : Set V)) : σ x = ψ x := Equiv.Perm.ofSubtype_apply_coe _ x
+  refine ⟨⟨σ, fun {a b} => ?_⟩⟩
+  by_cases ha : a = v <;> by_cases hb : b = v
+  · subst ha hb
+    simp
+  · subst ha
+    rw [hσv, hσ ⟨b, hb⟩]
+    exact (h ⟨b, hb⟩).symm
+  · subst hb
+    rw [hσv, hσ ⟨a, ha⟩, G.adj_comm, H.adj_comm]
+    exact (h ⟨a, ha⟩).symm
+  · rw [hσ ⟨a, ha⟩, hσ ⟨b, hb⟩]
+    simpa only [comap_adj, Function.Embedding.subtype_apply] using
+      ψ.map_adj_iff (v := ⟨a, ha⟩) (w := ⟨b, hb⟩)
 
 /-- Deleting either vertex of `K₂`, or of the edgeless graph on two vertices, leaves a single
 vertex, so the two graphs are hypomorphic. -/

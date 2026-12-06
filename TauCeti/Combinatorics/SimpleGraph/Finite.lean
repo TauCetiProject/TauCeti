@@ -196,6 +196,17 @@ theorem sum_ncard_edgeSet_induce_compl_singleton [Fintype V] (G : SimpleGraph V)
 
 variable [Fintype V] [DecidableEq V]
 
+/-- Deleting a vertex `v` lowers the degree of each other vertex `x` by one when `x` is adjacent
+to `v`, and leaves it unchanged otherwise. -/
+theorem degree_induce_compl_singleton (G : SimpleGraph V) [DecidableRel G.Adj] {v : V}
+    (x : ({v}ᶜ : Set V)) :
+    (G.induce ({v}ᶜ : Set V)).degree x = G.degree x - if G.Adj x v then 1 else 0 := by
+  rw [← card_neighborFinset_eq_degree, ← card_map (.subtype _), map_neighborFinset_induce,
+    ← card_neighborFinset_eq_degree, Set.toFinset_compl, Set.toFinset_singleton,
+    ← sdiff_eq_inter_compl, sdiff_singleton_eq_erase, card_erase_eq_ite]
+  simp only [mem_neighborFinset]
+  split_ifs <;> simp
+
 /-- On a finite vertex type, the edges of the complete graph with both ends in a finset `s` of
 vertices are the `(#s).choose 2` pairs of distinct elements of `s`. -/
 theorem card_edgeFinset_top_inter_sym2 (s : Finset V) :
