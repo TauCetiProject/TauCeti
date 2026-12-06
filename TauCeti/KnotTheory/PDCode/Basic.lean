@@ -168,6 +168,38 @@ def slotSmoothing (b : Bool) : Equiv.Perm (Fin 4) :=
 @[simp] theorem slotSmoothing_false :
     slotSmoothing false = Equiv.swap 0 3 * Equiv.swap 1 2 := (rfl)
 
+/-- The `true` smoothing joins slot `0` to slot `1`. -/
+theorem slotSmoothing_true_zero : slotSmoothing true 0 = 1 := by
+  rw [slotSmoothing_true]; decide
+
+/-- The `true` smoothing joins slot `1` to slot `0`. -/
+theorem slotSmoothing_true_one : slotSmoothing true 1 = 0 := by
+  rw [slotSmoothing_true]; decide
+
+/-- The `true` smoothing joins slot `2` to slot `3`. -/
+theorem slotSmoothing_true_two : slotSmoothing true 2 = 3 := by
+  rw [slotSmoothing_true]; decide
+
+/-- The `true` smoothing joins slot `3` to slot `2`. -/
+theorem slotSmoothing_true_three : slotSmoothing true 3 = 2 := by
+  rw [slotSmoothing_true]; decide
+
+/-- The `false` smoothing joins slot `0` to slot `3`. -/
+theorem slotSmoothing_false_zero : slotSmoothing false 0 = 3 := by
+  rw [slotSmoothing_false]; decide
+
+/-- The `false` smoothing joins slot `1` to slot `2`. -/
+theorem slotSmoothing_false_one : slotSmoothing false 1 = 2 := by
+  rw [slotSmoothing_false]; decide
+
+/-- The `false` smoothing joins slot `2` to slot `1`. -/
+theorem slotSmoothing_false_two : slotSmoothing false 2 = 1 := by
+  rw [slotSmoothing_false]; decide
+
+/-- The `false` smoothing joins slot `3` to slot `0`. -/
+theorem slotSmoothing_false_three : slotSmoothing false 3 = 0 := by
+  rw [slotSmoothing_false]; decide
+
 -- Simp uses `IsPerfectMatching.apply_apply` and the matching fact below.
 /-- A local smoothing is an involution of the four slots. -/
 theorem slotSmoothing_apply_apply (b : Bool) (slot : Fin 4) :

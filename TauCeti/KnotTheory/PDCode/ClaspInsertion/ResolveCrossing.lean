@@ -119,30 +119,6 @@ private theorem resolveCrossing_insertClasp_edgePair_of_slot (t s : Bool) (hs : 
     (by rw [hz, h₁, insertClasp_crossing_last']) ?_
   rw [insertClasp_smoothing_last, hs, hm, insertClasp_crossing_last', h₂, hw]
 
-private theorem slotSmoothing_true_zero : slotSmoothing true 0 = 1 := by
-  simp [swap_apply_of_ne_of_ne]
-
-private theorem slotSmoothing_true_one : slotSmoothing true 1 = 0 := by
-  simp [swap_apply_of_ne_of_ne]
-
-private theorem slotSmoothing_true_two : slotSmoothing true 2 = 3 := by
-  simp [swap_apply_of_ne_of_ne]
-
-private theorem slotSmoothing_true_three : slotSmoothing true 3 = 2 := by
-  simp [swap_apply_of_ne_of_ne]
-
-private theorem slotSmoothing_false_zero : slotSmoothing false 0 = 3 := by
-  simp [swap_apply_of_ne_of_ne]
-
-private theorem slotSmoothing_false_one : slotSmoothing false 1 = 2 := by
-  simp [swap_apply_of_ne_of_ne]
-
-private theorem slotSmoothing_false_two : slotSmoothing false 2 = 1 := by
-  simp [swap_apply_of_ne_of_ne]
-
-private theorem slotSmoothing_false_three : slotSmoothing false 3 = 0 := by
-  simp [swap_apply_of_ne_of_ne]
-
 /-- The kink on the reconnected code: the resolution of the last crossing of the clasp by `!b`. -/
 private abbrev claspKink : PDCode (n + 1) := (D.reconnect p q).reidemeisterOne p b
 
