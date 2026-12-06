@@ -5,8 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.SubringCongruence
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.IntegralGL
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.MulIndicator
+
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
 /-!
 # Local principal congruence levels cut out by a finite adele
@@ -16,7 +19,8 @@ For a Dedekind domain `R` with fraction field `K`, a finite index type `ι`, a f
 `localCongruenceLevel K ι k v` consists of the matrices `g ∈ GL_n(𝒪_v)` such that
 `k v * (g - 1)` has entries in `𝒪_v`. When `k` is the inverse of an integral adele `m`, this is
 the local principal congruence subgroup of level `m` at `v`; wherever `k v ∈ 𝒪_v` (for instance
-on `A` when `k = mulIndicator Aᶜ x`), it equals the full maximal compact subgroup `GL_n(𝒪_v)`.
+on `A` when `k = mulIndicator Aᶜ x`), it equals the full integral subgroup `GL_n(𝒪_v)` (which is
+maximal compact when the residue field is finite).
 
 Cutting `GL_n(𝔸ᶠ)` across a set `S` of finite places yields `congruenceLevelOn K ι S k`. On
 integral adelic matrices this is characterized globally by integrality of
@@ -33,6 +37,7 @@ integral adelic matrices this is characterized globally by integrality of
   `IsDedekindDomain.FiniteAdeleRing.localCongruenceLevel_mulIndicator_compl_eq_of_mem`:
   membership, inclusion in `GL_n(𝒪_v)`, and maximality where `k` is integral.
 * `IsDedekindDomain.FiniteAdeleRing.congruenceLevelOn`,
+  `IsDedekindDomain.FiniteAdeleRing.congruenceLevelOn_def`,
   `IsDedekindDomain.FiniteAdeleRing.mem_congruenceLevelOn_iff`,
   `IsDedekindDomain.FiniteAdeleRing.congruenceLevelOn_univ_le_range_integralGL`,
   `IsDedekindDomain.FiniteAdeleRing.mem_congruenceLevelOn_iff_indicatorOne_mul`,
@@ -62,38 +67,8 @@ variable (ι : Type*) [Fintype ι] [DecidableEq ι]
 /-- The local congruence subgroup of `GL ι (v.adicCompletion K)` consisting of matrices
 `g ∈ GL_n(𝒪_v)` with `k v * (g - 1)` integral entrywise. -/
 def localCongruenceLevel (k : 𝔸ᶠ[R, K]) (v : HeightOneSpectrum R) :
-    Subgroup (GL ι (v.adicCompletion K)) where
-  carrier := {g | g ∈ (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range ∧
-    ∀ i j : ι, k v * ((g : Matrix ι ι (v.adicCompletion K)) - 1) i j ∈
-      v.adicCompletionIntegers K}
-  one_mem' := ⟨one_mem _, fun i j ↦ by simp⟩
-  mul_mem' {g h} hg hh := by
-    refine ⟨mul_mem hg.left hh.left, fun i j ↦ ?_⟩
-    obtain ⟨h₀, hh₀⟩ := hh.left
-    have hh_int (a b : ι) : (h : Matrix ι ι (v.adicCompletion K)) a b ∈
-        v.adicCompletionIntegers K := by
-      rw [← hh₀]; simp [GeneralLinearGroup.map_apply]
-    have hmat : ((g * h : GL ι (v.adicCompletion K)) : Matrix ι ι (v.adicCompletion K)) - 1 =
-        ((g : Matrix ι ι (v.adicCompletion K)) - 1) * (h : Matrix ι ι (v.adicCompletion K)) +
-          ((h : Matrix ι ι (v.adicCompletion K)) - 1) := by
-      simp [sub_mul, Units.val_mul]
-    rw [hmat, Matrix.add_apply, mul_add, Matrix.mul_apply, Finset.mul_sum]
-    simp_rw [← mul_assoc]
-    exact add_mem (sum_mem fun l _ ↦ mul_mem (hg.right i l) (hh_int l j)) (hh.right i j)
-  inv_mem' {g} hg := by
-    refine ⟨inv_mem hg.left, fun i j ↦ ?_⟩
-    obtain ⟨g₀, hg₀⟩ := hg.left
-    have hginv (a b : ι) : (↑g⁻¹ : Matrix ι ι (v.adicCompletion K)) a b ∈
-        v.adicCompletionIntegers K := by
-      rw [← hg₀, ← map_inv]
-      exact ((↑g₀⁻¹ : Matrix ι ι (v.adicCompletionIntegers K)) a b).property
-    have hmat : (↑g⁻¹ : Matrix ι ι (v.adicCompletion K)) - 1 =
-        -(((g : Matrix ι ι (v.adicCompletion K)) - 1) *
-          (↑g⁻¹ : Matrix ι ι (v.adicCompletion K))) := by
-      simp [sub_mul]
-    rw [hmat, Matrix.neg_apply, mul_neg, Matrix.mul_apply, Finset.mul_sum]
-    simp_rw [← mul_assoc]
-    exact neg_mem (sum_mem fun l _ ↦ mul_mem (hg.right i l) (hginv l j))
+    Subgroup (GL ι (v.adicCompletion K)) :=
+  TauCeti.subringCongruenceSubgroup ι (v.adicCompletionIntegers K).toSubring (k v)
 
 variable {K ι}
 
@@ -103,21 +78,26 @@ theorem mem_localCongruenceLevel_iff {k : 𝔸ᶠ[R, K]} {v : HeightOneSpectrum 
     g ∈ localCongruenceLevel K ι k v ↔
       g ∈ (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range ∧
         ∀ i j : ι, k v * ((g : Matrix ι ι (v.adicCompletion K)) - 1) i j ∈
-          v.adicCompletionIntegers K :=
-  Iff.rfl
+          v.adicCompletionIntegers K := by
+  rw [localCongruenceLevel, TauCeti.mem_subringCongruenceSubgroup,
+    GeneralLinearGroup.mem_range_map_iff_of_injective (ValuationSubring.subtype_injective _),
+    Subring.mem_matrix, Subring.mem_matrix, Subring.mem_matrix, ← and_assoc]
+  simp [RingHom.mem_range]
 
 /-- Every local congruence level is contained in `GL_n(𝒪_v)`. -/
 theorem localCongruenceLevel_le_range_map (k : 𝔸ᶠ[R, K]) (v : HeightOneSpectrum R) :
     localCongruenceLevel K ι k v ≤
       (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range :=
-  fun _ hg ↦ hg.left
+  fun _ hg ↦ (mem_localCongruenceLevel_iff.mp hg).left
 
 /-- When `k v` is locally integral, `localCongruenceLevel K ι k v` is all of `GL_n(𝒪_v)`. -/
+@[simp]
 theorem localCongruenceLevel_eq_range_map_of_mem {k : 𝔸ᶠ[R, K]} {v : HeightOneSpectrum R}
     (hk : k v ∈ v.adicCompletionIntegers K) :
     localCongruenceLevel K ι k v =
       (GeneralLinearGroup.map (v.adicCompletionIntegers K).subtype).range := by
-  refine le_antisymm (localCongruenceLevel_le_range_map k v) fun g hg ↦ ⟨hg, fun i j ↦ ?_⟩
+  refine le_antisymm (localCongruenceLevel_le_range_map k v) fun g hg ↦
+    mem_localCongruenceLevel_iff.mpr ⟨hg, fun i j ↦ ?_⟩
   obtain ⟨g₀, rfl⟩ := hg
   refine mul_mem hk (sub_mem ?_ ?_)
   · simp [GeneralLinearGroup.map_apply]
@@ -138,6 +118,13 @@ variable (K ι) in
 place `v ∈ S`. -/
 def congruenceLevelOn (S : Set (HeightOneSpectrum R)) (k : 𝔸ᶠ[R, K]) : Subgroup (GL ι 𝔸ᶠ[R, K]) :=
   ⨅ v ∈ S, (localCongruenceLevel K ι k v).comap (GeneralLinearGroup.map (proj K v))
+
+/-- Definitional lattice characterization of `congruenceLevelOn K ι S k` as an indexed infimum of
+comaps of local congruence levels. -/
+theorem congruenceLevelOn_def (S : Set (HeightOneSpectrum R)) (k : 𝔸ᶠ[R, K]) :
+    congruenceLevelOn K ι S k =
+      ⨅ v ∈ S, (localCongruenceLevel K ι k v).comap (GeneralLinearGroup.map (proj K v)) :=
+  (rfl)
 
 /-- Membership in `congruenceLevelOn K ι S k` is checked place by place on `S`. -/
 theorem mem_congruenceLevelOn_iff {S : Set (HeightOneSpectrum R)} {k : 𝔸ᶠ[R, K]}
@@ -165,10 +152,11 @@ theorem mem_congruenceLevelOn_iff_indicatorOne_mul {S : Set (HeightOneSpectrum R
   · intro h i j
     refine mem_integralAdeles.mpr fun v ↦ ?_
     by_cases hv : v ∈ S
-    · by_cases hij : i = j <;> simpa [hv, hij, Matrix.one_apply] using (h v hv).right i j
+    · by_cases hij : i = j <;>
+        simpa [hv, hij, Matrix.one_apply] using (mem_localCongruenceLevel_iff.mp (h v hv)).right i j
     · simp [hv]
   · intro h v hv
-    refine ⟨hplace v, fun i j ↦ ?_⟩
+    refine mem_localCongruenceLevel_iff.mpr ⟨hplace v, fun i j ↦ ?_⟩
     by_cases hij : i = j <;> simpa [hv, hij, Matrix.one_apply] using mem_integralAdeles.mp (h i j) v
 
 /-- If `m * k = 1`, every `g ∈ congruenceLevelOn K ι Set.univ k` lies in `GL_n(Ô)` and satisfies
