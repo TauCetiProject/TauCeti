@@ -213,3 +213,12 @@ theorem isCovering_id : (Hom.id : G →g G).IsCovering :=
   ⟨Function.surjective_id, fun _ ↦ Set.bijOn_id _⟩
 
 end SimpleGraph.Hom
+
+/-- A graph isomorphism is a covering. -/
+theorem SimpleGraph.Iso.isCovering {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
+    (e : G ≃g H) : e.toHom.IsCovering := by
+  refine ⟨e.surjective, fun x ↦ ⟨fun y hy ↦ e.map_adj_iff.mpr hy, e.injective.injOn, ?_⟩⟩
+  intro y hy
+  refine ⟨e.symm y, ?_, e.apply_symm_apply y⟩
+  simpa only [mem_neighborSet, ← e.map_adj_iff, e.apply_symm_apply,
+    Embedding.coe_toHom, RelIso.coe_toRelEmbedding] using hy
