@@ -52,8 +52,7 @@ variable {E H F K EX HX : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 action groupoid `G ⋉ Y` on `x ↦ f x`, the arrow labelled `g` acting by `g • ·`, is smooth. -/
 theorem isLieGroupoidAction (f : X →[G] Y) (hf : ContMDiff IX I ∞ f) :
     IsLieGroupoidAction I (J.prod I) IX (fun x ↦ ActionCategory.objEquiv G Y (f x)) :=
-  isLieGroupoidAction_of_eq I (J.prod I)
-    ((contMDiff_objects_iff I ∞).2 hf)
+  isLieGroupoidAction_of_eq I (J.prod I) (contMDiff_objEquiv_comp (G := G) hf)
     (Φ := fun q : Quiver.Total (ActionCategory G Y) × X ↦ q.1.hom.hom • q.2)
     (((contMDiff_productLabel J I ∞ G Y).comp contMDiff_fst).smul contMDiff_snd)
     fun _ ↦ rfl
@@ -64,13 +63,11 @@ variable {J I} in
 smooth for the fibre-product manifold structure of the action domain. -/
 theorem contMDiff_actionDomainEquiv {f : X →[G] Y} (hf : ContMDiff IX I ∞ f) :
     letI := IsLieGroupoid.actionDomainChartedSpace I (J.prod I)
-      ((contMDiff_objects_iff I ∞
-        (f := fun x ↦ ActionCategory.objEquiv G Y (f x))).2 hf)
+      (contMDiff_objEquiv_comp (G := G) hf)
     ContMDiff (J.prod IX) 𝓘(ℝ, Fin (Module.finrank ℝ (F × E) + Module.finrank ℝ EX -
       Module.finrank ℝ E) → ℝ) ∞ (GroupoidAction.actionDomainEquiv f) := by
   refine (IsLieGroupoid.contMDiff_actionDomain_iff I (J.prod I)
-    ((contMDiff_objects_iff I ∞
-        (f := fun x ↦ ActionCategory.objEquiv G Y (f x))).2 hf) le_rfl).2 ⟨?_, ?_⟩
+    (contMDiff_objEquiv_comp (G := G) hf) le_rfl).2 ⟨?_, ?_⟩
   · -- The arrow of `(g, x)` is the arrow with product coordinates `(g, f x)`.
     refine ((arrowDiffeomorph J I ∞ G Y).symm.contMDiff.comp
       (contMDiff_fst.prodMk (hf.comp contMDiff_snd))).congr fun q ↦ ?_
@@ -83,15 +80,12 @@ variable {J I} in
 is smooth for the fibre-product manifold structure of the action domain. -/
 theorem contMDiff_actionDomainEquiv_symm {f : X →[G] Y} (hf : ContMDiff IX I ∞ f) :
     letI := IsLieGroupoid.actionDomainChartedSpace I (J.prod I)
-      ((contMDiff_objects_iff I ∞
-        (f := fun x ↦ ActionCategory.objEquiv G Y (f x))).2 hf)
+      (contMDiff_objEquiv_comp (G := G) hf)
     ContMDiff 𝓘(ℝ, Fin (Module.finrank ℝ (F × E) + Module.finrank ℝ EX -
       Module.finrank ℝ E) → ℝ) (J.prod IX) ∞ (GroupoidAction.actionDomainEquiv f).symm := by
-  let := IsLieGroupoid.actionDomainChartedSpace I (J.prod I)
-    ((contMDiff_objects_iff I ∞ (f := fun x ↦ ActionCategory.objEquiv G Y (f x))).2 hf)
+  let := IsLieGroupoid.actionDomainChartedSpace I (J.prod I) (contMDiff_objEquiv_comp (G := G) hf)
   have hemb := (IsLieGroupoid.isSmoothEmbedding_coe_actionDomain I (J.prod I)
-    ((contMDiff_objects_iff I ∞
-        (f := fun x ↦ ActionCategory.objEquiv G Y (f x))).2 hf)).contMDiff
+    (contMDiff_objEquiv_comp (G := G) hf)).contMDiff
   exact (((contMDiff_productLabel J I ∞ G Y).comp hemb.fst).prodMk hemb.snd).congr fun q ↦ by
     simp
 

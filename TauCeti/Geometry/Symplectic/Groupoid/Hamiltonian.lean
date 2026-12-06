@@ -117,6 +117,9 @@ def momentHom (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation
     -- Both sides are `μ x (Ad_{g⁻¹} X)`.
     rw [id_eq, CoadjointModule.of_symm_smul_apply, ContinuousLinearEquiv.symm_apply_apply,
       ContinuousLinearEquiv.symm_apply_apply]
+    -- `LinearMap.toContinuousLinearMap (μ x)` typechecks only after unfolding
+    -- `Module.Dual ℝ 𝔤` to `E →ₗ[ℝ] ℝ`, which `rw` and `simp` do not do, so the steps through
+    -- `toContinuousLinearMap_dual_apply` are chained as terms, unified at default transparency.
     exact (toContinuousLinearMap_dual_apply (μ (g • x)) X).trans
       ((congrArg (· X) (hμ g x)).trans ((coadjointRepresentation_apply g (μ x) X).trans
         (toContinuousLinearMap_dual_apply (μ x) _).symm))
@@ -129,12 +132,19 @@ theorem momentHom_apply
 
 end CotangentGroupoid
 
-namespace SmoothTwoForm.IsEquivariantMomentMap
-
 variable {EP HP : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP] [CompleteSpace EP]
   [TopologicalSpace HP] {IP : ModelWithCorners ℝ EP HP}
   [TopologicalSpace P] [ChartedSpace HP P] [IsManifold IP ∞ P] [ContMDiffSMul I IP ∞ G P]
   {σ : SmoothTwoForm IP P}
+
+/-- A coadjoint-equivariant moment map, read as an equivariant map to `𝔤*`, is smooth. -/
+theorem CotangentGroupoid.contMDiff_momentHom
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G IP P) μ)
+    (hμ : ∀ (g : G) (x : P), μ (g • x) = coadjointRepresentation ℝ I G g (μ x)) :
+    ContMDiff IP 𝓘(ℝ, CoadjointModule I G) ∞ (CotangentGroupoid.momentHom μ hμ) :=
+  CoadjointModule.of.contDiff.contMDiff.comp h.contMDiff_toContinuousLinearMap
+
+namespace SmoothTwoForm.IsEquivariantMomentMap
 
 /-! ### The action map -/
 
@@ -174,6 +184,8 @@ theorem mpullback_smul_eq_mpullback_prodMap_add (h : σ.IsEquivariantMomentMap �
   have hdμ (u : TangentSpace IP x) (Z : GroupLieAlgebra I G) :
       mvfderiv IP (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : E →L[ℝ] ℝ)) x u Z =
         mvfderiv IP (fun y ↦ μ y Z) x u :=
+    -- As in `CotangentGroupoid.momentHom`, `rw` cannot pass `toContinuousLinearMap_dual_apply`
+    -- through the `Module.Dual ℝ 𝔤` versus `E →ₗ[ℝ] ℝ` mismatch, so the steps are chained as terms.
     (congrArg (fun φ : E →L[ℝ] ℝ ↦ φ Z)
       (h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply x u)).trans
       ((toContinuousLinearMap_dual_apply (h.toIsMomentMap.differential x u) Z).trans
@@ -192,6 +204,9 @@ theorem mpullback_smul_eq_mpullback_prodMap_add (h : σ.IsEquivariantMomentMap �
   set YP := fundamentalVectorField (I := I) (G := G) IP Y x
   have hk : Module.Dual.kirillovForm (L := GroupLieAlgebra I G)
       ((LinearMap.toContinuousLinearMap (μ x) : E →L[ℝ] ℝ) : E →ₗ[ℝ] ℝ) X Y = μ x ⁅X, Y⁆ :=
+    -- The middle step is `ContinuousLinearMap.coe_coe`, which holds by `rfl`: the linear map
+    -- underlying a continuous linear map has the same values. It is left to unification, since
+    -- `rw [Module.Dual.kirillovForm_apply]` fails on this form for the same reason as above.
     (Module.Dual.kirillovForm_apply _ X Y).trans (toContinuousLinearMap_dual_apply (μ x) _)
   linear_combination hinv XP YP + hinv XP w.2 + hinv v.2 YP + hinv v.2 w.2 + hXY + hXw +
     SmoothBundleForm.eval₂_swap σ x v.2 YP - hYv - hdμ w.2 X + hdμ v.2 Y - hk
@@ -209,7 +224,7 @@ theorem isLieGroupoidAction (h : σ.IsEquivariantMomentMap μ) :
         (CotangentGroupoid.momentHom μ h.apply_smul x)) :=
   ActionGroupoid.isLieGroupoidAction I 𝓘(ℝ, CoadjointModule I G)
     (CotangentGroupoid.momentHom μ h.apply_smul)
-    (CoadjointModule.of.contDiff.contMDiff.comp h.toIsMomentMap.contMDiff_toContinuousLinearMap)
+    (CotangentGroupoid.contMDiff_momentHom h.toIsMomentMap h.apply_smul)
 
 /-- **A Hamiltonian `G`-space is multiplicative for the cotangent groupoid.** For an equivariant
 moment map `μ` of an action preserving `σ`, the form `σ` is multiplicative for the action of the
@@ -225,10 +240,8 @@ theorem isMultiplicativeAction (h : σ.IsEquivariantMomentMap μ)
       (fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G)
         (CotangentGroupoid.momentHom μ h.apply_smul x)) := by
   set f := CotangentGroupoid.momentHom μ h.apply_smul
-  have hf : ContMDiff IP 𝓘(ℝ, CoadjointModule I G) ∞ f :=
-    CoadjointModule.of.contDiff.contMDiff.comp h.toIsMomentMap.contMDiff_toContinuousLinearMap
-  have hμ := (ActionGroupoid.contMDiff_objects_iff 𝓘(ℝ, CoadjointModule I G) ∞
-    (f := fun x ↦ ActionCategory.objEquiv G (CoadjointModule I G) (f x))).2 hf
+  have hf := CotangentGroupoid.contMDiff_momentHom h.toIsMomentMap h.apply_smul
+  have hμ := ActionGroupoid.contMDiff_objEquiv_comp (G := G) hf
   let := IsLieGroupoid.actionDomainChartedSpace 𝓘(ℝ, CoadjointModule I G)
     (I.prod 𝓘(ℝ, CoadjointModule I G)) hμ
   have := IsLieGroupoid.isManifold_actionDomain 𝓘(ℝ, CoadjointModule I G)
