@@ -148,15 +148,14 @@ upper right block `M`, its indices reordered by `splitEquiv`. -/
 private noncomputable def assembleGL
     (t : GL {i // ¬b i = m} k × GL {i // b i = m} k × Matrix {i // ¬b i = m} {i // b i = m} k) :
     GL n k :=
-  Units.map (reindexAlgEquiv k k (splitEquiv b m)).toMonoidHom
-    ((isUnit_fromBlocks_zero₂₁ (B := t.2.2)).2 ⟨t.1.isUnit, t.2.1.isUnit⟩).unit
+  Units.map (reindexAlgEquiv k k (splitEquiv b m)).toMonoidHom (blockUpperGL t.1 t.2.2 t.2.1)
 
 private theorem coe_assembleGL
     (t : GL {i // ¬b i = m} k × GL {i // b i = m} k × Matrix {i // ¬b i = m} {i // b i = m} k) :
     ((assembleGL b m t : GL n k) : Matrix n n k) =
       (fromBlocks (t.1 : Matrix _ _ k) t.2.2 0 (t.2.1 : Matrix _ _ k)).submatrix
         (splitEquiv b m).symm (splitEquiv b m).symm := by
-  simp [assembleGL]
+  simp [assembleGL, coe_blockUpperGL]
 
 variable {b m}
 

@@ -263,6 +263,9 @@ noncomputable instance : IntCast (GLClassFunctionSeq k) :=
 @[simp] theorem toFun_sub (f g : GLClassFunctionSeq k) (n : ℕ) :
     (f - g).toFun n = f.toFun n - g.toFun n := (rfl)
 
+-- Not `@[simp]`: in a `CommRing`, `simp` rewrites `m • f` via `nsmul_eq_mul` / `zsmul_eq_mul`
+-- and `toFun_mul`, so tagging `toFun_nsmul` / `toFun_zsmul` with `@[simp]` fails `simpNF`.
+
 /-- Componentwise value of `m • f` for `m : ℕ` in `GLClassFunctionSeq k`. -/
 theorem toFun_nsmul (m : ℕ) (f : GLClassFunctionSeq k) (n : ℕ) :
     (m • f).toFun n = m • f.toFun n := (rfl)
@@ -288,56 +291,52 @@ theorem toFun_zsmul (m : ℤ) (f : GLClassFunctionSeq k) (n : ℕ) :
 @[simp] theorem toFun_intCast (m : ℤ) (n : ℕ) :
     (m : GLClassFunctionSeq k).toFun n = (m : HallAlgebra k).toClassFunction (Fin n) := (rfl)
 
-/-- The restriction map from `HallAlgebra k` to `GLClassFunctionSeq k`. -/
-@[expose]
-noncomputable def ofHallAlgebra (F : HallAlgebra k) : GLClassFunctionSeq k :=
-  ⟨fun n ↦ F.toClassFunction (Fin n)⟩
-
-/-- Componentwise value of `ofHallAlgebra F`. -/
-@[simp] theorem toFun_ofHallAlgebra (F : HallAlgebra k) (n : ℕ) :
-    (ofHallAlgebra F).toFun n = F.toClassFunction (Fin n) := (rfl)
-
-/-- `ofHallAlgebra` maps `0` to `0`. -/
-theorem ofHallAlgebra_zero : ofHallAlgebra (0 : HallAlgebra k) = 0 :=
+private theorem mk_toClassFunction_zero :
+    (⟨fun n ↦ (0 : HallAlgebra k).toClassFunction (Fin n)⟩ : GLClassFunctionSeq k) = 0 :=
   GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_zero (Fin n))
 
-/-- `ofHallAlgebra` preserves addition. -/
-theorem ofHallAlgebra_add (F H : HallAlgebra k) :
-    ofHallAlgebra (F + H) = ofHallAlgebra F + ofHallAlgebra H :=
+private theorem mk_toClassFunction_add (F H : HallAlgebra k) :
+    (⟨fun n ↦ (F + H).toClassFunction (Fin n)⟩ : GLClassFunctionSeq k) =
+      ⟨fun n ↦ F.toClassFunction (Fin n)⟩ + ⟨fun n ↦ H.toClassFunction (Fin n)⟩ :=
   GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_add F H (Fin n))
 
-/-- `ofHallAlgebra` preserves multiplication (Hall product maps to Harish-Chandra convolution). -/
-theorem ofHallAlgebra_mul (F H : HallAlgebra k) :
-    ofHallAlgebra (F * H) = ofHallAlgebra F * ofHallAlgebra H :=
+private theorem mk_toClassFunction_mul (F H : HallAlgebra k) :
+    (⟨fun n ↦ (F * H).toClassFunction (Fin n)⟩ : GLClassFunctionSeq k) =
+      ⟨fun n ↦ F.toClassFunction (Fin n)⟩ * ⟨fun n ↦ H.toClassFunction (Fin n)⟩ :=
   GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_mul_eq_sum_harishChandraIndFin F H n)
 
-/-- `ofHallAlgebra` is surjective. -/
-theorem ofHallAlgebra_surjective : Function.Surjective (ofHallAlgebra (k := k)) := fun f ↦
+private theorem mk_toClassFunction_surjective :
+    Function.Surjective (fun F : HallAlgebra k ↦
+      (⟨fun n ↦ F.toClassFunction (Fin n)⟩ : GLClassFunctionSeq k)) := fun f ↦
   ⟨ofClassFunction f.toFun, GLClassFunctionSeq.ext (funext fun n ↦
     toClassFunction_ofClassFunction f.toFun n)⟩
 
 noncomputable instance : CommRing (GLClassFunctionSeq k) :=
+  let φ : HallAlgebra k → GLClassFunctionSeq k := fun F ↦ ⟨fun n ↦ F.toClassFunction (Fin n)⟩
   let fAdd (n : ℕ) : HallAlgebra k →+ ClassFunction ℂ (GL (Fin n) k) :=
     { toFun := fun F ↦ F.toClassFunction (Fin n)
       map_zero' := toClassFunction_zero (Fin n)
       map_add' := fun F H ↦ toClassFunction_add F H (Fin n) }
-  have hneg (F : HallAlgebra k) : ofHallAlgebra (-F) = -ofHallAlgebra F :=
+  have hneg (F : HallAlgebra k) : φ (-F) = -φ F :=
     GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_neg F)
-  have hsub (F H : HallAlgebra k) : ofHallAlgebra (F - H) = ofHallAlgebra F - ofHallAlgebra H :=
+  have hsub (F H : HallAlgebra k) : φ (F - H) = φ F - φ H :=
     GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_sub F H)
-  have hnsmul (m : ℕ) (F : HallAlgebra k) : ofHallAlgebra (m • F) = m • ofHallAlgebra F :=
+  have hnsmul (m : ℕ) (F : HallAlgebra k) : φ (m • F) = m • φ F :=
     GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_nsmul m F)
-  have hzsmul (m : ℤ) (F : HallAlgebra k) : ofHallAlgebra (m • F) = m • ofHallAlgebra F :=
+  have hzsmul (m : ℤ) (F : HallAlgebra k) : φ (m • F) = m • φ F :=
     GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_zsmul m F)
-  have hpow (F : HallAlgebra k) (m : ℕ) : ofHallAlgebra (F ^ m) = (ofHallAlgebra F) ^ m := by
+  have hmul (F H : HallAlgebra k) : φ (F * H) = φ F * φ H := by exact mk_toClassFunction_mul F H
+  have hpow (F : HallAlgebra k) (m : ℕ) : φ (F ^ m) = (φ F) ^ m := by
     induction m with
     | zero => rfl
     | succ m ih =>
       -- `Pow (GLClassFunctionSeq k) ℕ` is defined via `npowRec`, so `x ^ (m + 1) = x ^ m * x`.
-      rw [pow_succ, ofHallAlgebra_mul, ih]
+      rw [pow_succ, hmul, ih]
       rfl
-  ofHallAlgebra_surjective.commRing ofHallAlgebra ofHallAlgebra_zero rfl
-    ofHallAlgebra_add ofHallAlgebra_mul hneg hsub hnsmul hzsmul hpow (fun _ ↦ rfl) (fun _ ↦ rfl)
+  (by exact mk_toClassFunction_surjective : Function.Surjective φ).commRing φ
+    (by exact mk_toClassFunction_zero) rfl
+    (by exact mk_toClassFunction_add) hmul
+    hneg hsub hnsmul hzsmul hpow (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 /-- Componentwise value of `f ^ 0` in `GLClassFunctionSeq k`. -/
 theorem toFun_pow_zero (f : GLClassFunctionSeq k) (n : ℕ) :
@@ -355,11 +354,11 @@ end GLClassFunctionSeq
 /-- Restriction from `HallAlgebra k` to the ring `GLClassFunctionSeq k` of class functions on all
 `GL (Fin n) k` with Harish-Chandra convolution. -/
 noncomputable def toClassFunctionRingHom : HallAlgebra k →+* GLClassFunctionSeq k where
-  toFun := GLClassFunctionSeq.ofHallAlgebra
+  toFun F := ⟨fun n ↦ F.toClassFunction (Fin n)⟩
   map_one' := rfl
-  map_mul' F H := GLClassFunctionSeq.ofHallAlgebra_mul F H
-  map_zero' := GLClassFunctionSeq.ofHallAlgebra_zero
-  map_add' F H := GLClassFunctionSeq.ofHallAlgebra_add F H
+  map_mul' F H := GLClassFunctionSeq.mk_toClassFunction_mul F H
+  map_zero' := GLClassFunctionSeq.mk_toClassFunction_zero
+  map_add' F H := GLClassFunctionSeq.mk_toClassFunction_add F H
 
 /-- The `n`-th component of `toClassFunctionRingHom F` is `F.toClassFunction (Fin n)`. -/
 @[simp]
@@ -370,7 +369,7 @@ theorem toClassFunctionRingHom_apply (F : HallAlgebra k) (n : ℕ) :
 /-- `toClassFunctionRingHom` is surjective. -/
 theorem toClassFunctionRingHom_surjective :
     Function.Surjective (toClassFunctionRingHom (k := k)) :=
-  GLClassFunctionSeq.ofHallAlgebra_surjective
+  GLClassFunctionSeq.mk_toClassFunction_surjective
 
 /-- The kernel of `toClassFunctionRingHom` consists of the functions vanishing on every invertible
 similarity class. -/

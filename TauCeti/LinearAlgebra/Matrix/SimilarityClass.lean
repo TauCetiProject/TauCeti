@@ -17,6 +17,7 @@ import Mathlib.Algebra.Polynomial.Module.FiniteDimensional
 import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.Algebra.Group.Semiconj
 import TauCeti.LinearAlgebra.BilinearForm.PolynomialQuotient
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Algebra.Module.Equiv.Basic
 
@@ -739,15 +740,9 @@ theorem dim_ofEnd_toLin' {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (M 
     (ofEnd (Matrix.toLin' M)).dim = Fintype.card n := by
   rw [dim_ofEnd, Module.finrank_fintype_fun_eq_card]
 
-/-- The linear endomorphism `Matrix.toLin'` of an element `g : GL n k` agrees with
-`Matrix.GeneralLinearGroup.toLin g`. -/
-theorem toLin'_coe_eq_toLin {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (g : GL n k) :
-    Matrix.toLin' (g : Matrix n n k) =
-      ((Matrix.GeneralLinearGroup.toLin g : (Module.End k (n → k))ˣ) : Module.End k (n → k)) := by
-  rw [Matrix.toLin'_apply', Matrix.GeneralLinearGroup.coe_toLin]
-
 /-- An endomorphism `f` is invertible if and only if the representative of its similarity class
 `ofEnd f` is invertible. -/
+@[simp]
 theorem isUnit_rep_ofEnd_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k V]
     [Module.Finite k V] (f : Module.End k V) :
     IsUnit (ofEnd f).rep ↔ IsUnit f := by
@@ -760,7 +755,7 @@ theorem isUnit_rep_ofEnd_iff {k V : Type*} [Field k] [AddCommGroup V] [Module k 
 /-- The similarity class of an invertible matrix `g : GL n k` has an invertible representative. -/
 theorem isUnit_rep_ofEnd_toLin' {k n : Type*} [Field k] [Fintype n] [DecidableEq n] (g : GL n k) :
     IsUnit (ofEnd (Matrix.toLin' (g : Matrix n n k))).rep := by
-  rw [isUnit_rep_ofEnd_iff, toLin'_coe_eq_toLin]
+  rw [isUnit_rep_ofEnd_iff, Matrix.GeneralLinearGroup.toLin'_coe_eq_coe_toLin]
   exact (Matrix.GeneralLinearGroup.toLin g).isUnit
 
 /-- A similarity class `c` has an invertible representative if and only if it is the class of some
@@ -770,7 +765,8 @@ theorem isUnit_rep_iff {k : Type*} [Field k] (c : SimilarityClass k) :
       ∃ g : GL (Fin c.dim) k, ofEnd (Matrix.toLin' (g : Matrix (Fin c.dim) (Fin c.dim) k)) = c := by
   refine ⟨fun hc ↦ ?_, ?_⟩
   · refine ⟨(Matrix.GeneralLinearGroup.toLin (R := k) (n := Fin c.dim)).symm hc.unit, ?_⟩
-    rw [toLin'_coe_eq_toLin, MulEquiv.apply_symm_apply, IsUnit.unit_spec, ofEnd_rep]
+    rw [Matrix.GeneralLinearGroup.toLin'_coe_eq_coe_toLin, MulEquiv.apply_symm_apply,
+      IsUnit.unit_spec, ofEnd_rep]
   · rintro ⟨g, hg⟩
     rw [← hg]
     exact isUnit_rep_ofEnd_toLin' g
