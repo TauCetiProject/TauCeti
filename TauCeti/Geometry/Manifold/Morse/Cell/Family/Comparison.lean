@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Cell.CharacteristicHomotopy
 public import TauCeti.Geometry.Manifold.Morse.Cell.Comparison
+public import TauCeti.Geometry.Manifold.Morse.Cell.Width
 public import TauCeti.Topology.CWComplex.Abstract.FiberwiseCell.Reattachment.Inv
 
 /-!
@@ -50,10 +51,13 @@ The comparison map `Φ : (P × M_{c-ε}) ∪_α ⨆ᵢ (P × D^{k i}) → P × M
 a fibre homotopy equivalence over `P`, relative to `P × M_{c-ε}`, when `P` is moreover locally
 compact and `ψ` is continuously differentiable over `P` in the coordinates of a fixed family `φ` of
 normal-form charts around the critical points of the compact band `f⁻¹[c - ε, c + ε]`
-(`TauCeti.exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMap`). No
-deformation of `M_{c+ε}` depending on `p` is constructed: Milnor's deformation retraction of
-`M_{c+ε}` onto the cells of `φ` (`TauCeti.exists_morseCellAttachment_deformation`) is applied over
-every `p`, and the comparison over `P` above carries the cells of `φ` to those of `ψ`.
+(`TauCeti.exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMap`). The charts
+`φ i` only need to contain the closed negative-coordinate disc of radius `√ε`, the admissible width
+of the single-parameter comparison. No deformation of `M_{c+ε}` depending on `p` is constructed:
+the homotopy inverse of the comparison map of `φ` relative to `M_{c-ε}`
+(`TauCeti.exists_morseCellAttachment_homotopyEquiv`) is applied over every `p`
+(`TauCeti.exists_homotopyEquiv_fiberwiseCellComparison_const`), and the comparison over `P` above
+carries the cells of `φ` to those of `ψ`.
 
 Consequently, for three families `ψ₀`, `ψ₁`, `ψ₂`, any fiberwise reattachment maps `E₀₁`, `E₁₂`,
 `E₀₂` between their cell attachments satisfy `E₀₁ ∘ E₁₂ ≃ E₀₂` relative to `P × M_{c-ε}` over `P`
@@ -63,8 +67,8 @@ single parameter (`TauCeti.homotopicRel_morseCellReattachment_comp_morseCellReat
 The same conclusions hold when the transitions are differentiated in the other direction, that is,
 when `φ i ∘ (ψ p i)⁻¹` rather than `ψ p i ∘ (φ i)⁻¹` has derivatives near the origin jointly
 continuous in `p`: the fibre homotopy equivalence comparing the cells of `φ` with those of `ψ`
-then runs from the cells of `ψ`, and carries the left inverse over `P` of the comparison map of the
-constant family `φ` to a left inverse of `Φ` up to homotopy relative to `P × M_{c-ε}` over `P`
+then runs from the cells of `ψ`, and carries the left homotopy inverse over `P` of the comparison
+map of the constant family `φ` to a left homotopy inverse of `Φ` relative to `P × M_{c-ε}` over `P`
 (`TauCeti.exists_homotopyRel_comp_fiberwiseCellComparison_morseFamily`). Hence fiberwise
 reattachment maps compose up to homotopy over `P` under these hypotheses too
 (`TauCeti.exists_homotopyRel_fiberwiseCellReattachment_comp_morseFamily`).
@@ -73,6 +77,8 @@ reattachment maps compose up to homotopy over `P` under these hypotheses too
 
 * `TauCeti.exists_fiberHomotopyEquiv_fiberwiseCellAttachment_morseFamilyAttachingMap`: **Milnor's
   Lemma 3.6 over a compact parameter space.**
+* `TauCeti.exists_homotopyEquiv_fiberwiseCellComparison_const`: the comparison map of a fixed
+  admissible chart family, attached over a parameter space, is a homotopy equivalence over it.
 * `TauCeti.exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMap`: **Milnor's
   cell attachment theorem over a compact parameter space**, in homotopy form.
 * `TauCeti.exists_homotopyRel_fiberwiseCellReattachment_comp_morseFamilyAttachingMap`: Milnor's
@@ -182,12 +188,14 @@ section Reference
 
 omit [T2Space M]
 
+open unitInterval
+
 /-! ### Cells of a fixed chart family, attached over `P`
 
 The cells of a single chart family `φ` attached over every `p` give the fiberwise adjunction space
 of the constant family `fun _ ↦ φ`. A point `z` of the cell attachment of `φ` gives the map
-`p ↦ (p, z)` into that space, and so a left inverse of the comparison map of `φ` gives a left
-inverse over `P` of the comparison map of the constant family. -/
+`p ↦ (p, z)` into that space, and so a homotopy inverse relative to `M_{c-ε}` of the comparison
+map of `φ` gives one over `P` of the comparison map of the constant family. -/
 
 variable (φ : ι → OpenPartialHomeomorph M (EuclideanSpace ℝ (Fin n))) (k : ι → ℕ)
   (hk : ∀ i, k i ≤ n) (hε : 0 ≤ ε)
@@ -255,6 +263,15 @@ private theorem morseCellAttachmentToConst_morseCellAttachmentCell (i : ι)
     (morseAttachingMap_comp_constInclFamily φ k hk hε hdisc hf) i) w
   exact ContinuousMap.congr_fun h p
 
+/-- The characteristic maps of the constant family `fun _ ↦ φ` are, over every `p`, the comparison
+map of `φ` on its cells. -/
+private theorem morseFamilyCharacteristicMap_const (i : ι) (x : P × TopCat.disk.{u} (k i)) :
+    morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
+        (continuousOn_symm_const φ hdisc) i x =
+      morseCellComparison φ k hk hε hdisc hf (morseCellAttachmentCell φ k hk hε hdisc hf i x.2) :=
+  (morseFamilyCharacteristicMap_apply ..).trans (ConcreteCategory.congr_hom
+    (morseCellAttachmentCell_comp_morseCellComparison φ k hk hdisc hf hε i) x.2).symm
+
 /-- Over `p`, the comparison map of the constant family reads `p ↦ (p, z)` as `(p, Φ z)`, for the
 comparison map `Φ` of `φ`. -/
 private theorem fiberwiseCellComparison_morseCellAttachmentToConst
@@ -274,10 +291,16 @@ private theorem fiberwiseCellComparison_morseCellAttachmentToConst
   · obtain ⟨i, w, rfl⟩ := mem_iUnion.1 hz
     rw [morseCellAttachmentToConst_morseCellAttachmentCell,
       fiberwiseCellComparison_fiberwiseCellAttachmentCell]
-    refine Prod.ext rfl ?_
-    rw [morseFamilyCharacteristicMap_apply]
-    exact (ConcreteCategory.congr_hom
-      (morseCellAttachmentCell_comp_morseCellComparison φ k hk hdisc hf hε i) w).symm
+    exact Prod.ext rfl (morseFamilyCharacteristicMap_const φ k hk hε hdisc hf i (p, w))
+
+/-- The point `p ↦ (p, z)` of the fiberwise cell attachment of the constant family lies over `p`. -/
+private theorem fiberwiseCellAttachmentProj_morseCellAttachmentToConst
+    (z : morseCellAttachment φ k hk hε hdisc hf) (p : P) :
+    fiberwiseCellAttachmentProj _ (morseCellAttachmentToConst φ k hk hε hdisc hf z p) = p := by
+  rw [← fst_fiberwiseCellComparison _ (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε
+    (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ hdisc))
+    (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _),
+    fiberwiseCellComparison_morseCellAttachmentToConst]
 
 /-- The map `(p, y) ↦ (p, g y)` from `P × M_{c+ε}` to the fiberwise cell attachment of the
 constant family `fun _ ↦ φ`, for a map `g` from `M_{c+ε}` to the cell attachment of `φ`. -/
@@ -296,60 +319,137 @@ private theorem constLeftInverse_apply [LocallyCompactSpace P]
       y.1 :=
   rfl
 
-/-- A left inverse of the comparison map of `φ` gives a left inverse of the comparison map of the
-constant family `fun _ ↦ φ`. -/
-private theorem constLeftInverse_fiberwiseCellComparison [LocallyCompactSpace P]
-    {g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hdisc hf)}
-    (hg : LeftInverse g (morseCellComparison φ k hk hε hdisc hf))
-    (z : fiberwiseCellAttachment (morseFamilyAttachingMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc)
-      (fun _ ↦ hf) (continuousOn_symm_const φ hdisc))) :
-    constLeftInverse φ k hk hε hdisc hf g (fiberwiseCellComparison _
-        (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
-          (continuousOn_symm_const φ hdisc))
-        (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _) z) = z := by
-  refine fiberwiseCellAttachment_induction _ (fun x ↦ ?_) (fun i x ↦ ?_) z
-  · rw [fiberwiseCellComparison_fiberwiseCellAttachmentIncl, constLeftInverse_apply,
-      apply_eq_morseCellAttachmentIncl_of_leftInverse hg x.2.val x.2.property,
-      morseCellAttachmentToConst_morseCellAttachmentIncl]
-    exact congrArg _ (Prod.ext rfl (Subtype.ext (Subtype.ext
-      (coe_coe_sublevelInclusionHomeomorph_apply f _ _))))
-  · rw [fiberwiseCellComparison_fiberwiseCellAttachmentCell, constLeftInverse_apply]
-    have hx : morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
-        (continuousOn_symm_const φ hdisc) i x =
-          morseCellComparison φ k hk hε hdisc hf
-            (morseCellAttachmentCell φ k hk hε hdisc hf i x.2) :=
-      (morseFamilyCharacteristicMap_apply ..).trans (ConcreteCategory.congr_hom
-        (morseCellAttachmentCell_comp_morseCellComparison φ k hk hdisc hf hε i) x.2).symm
-    rw [hx, hg, morseCellAttachmentToConst_morseCellAttachmentCell]
-
 /-- The map `(p, y) ↦ (p, g y)` lies over `P`. -/
 private theorem fiberwiseCellAttachmentProj_constLeftInverse [LocallyCompactSpace P]
     (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hdisc hf))
     (y : P × {x : M | f x ≤ c + ε}) :
-    fiberwiseCellAttachmentProj _ (constLeftInverse φ k hk hε hdisc hf g y) = y.1 := by
-  rw [← fst_fiberwiseCellComparison _ (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε
-    (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ hdisc))
-    (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _), constLeftInverse_apply,
-    fiberwiseCellComparison_morseCellAttachmentToConst]
+    fiberwiseCellAttachmentProj _ (constLeftInverse φ k hk hε hdisc hf g y) = y.1 :=
+  fiberwiseCellAttachmentProj_morseCellAttachmentToConst φ k hk hε hdisc hf _ _
 
-/-- On `P × M_{c-ε}`, the map `(p, y) ↦ (p, g y)` is the inclusion, when `g` is a left inverse of
-the comparison map of `φ`. -/
+/-- On `P × M_{c-ε}`, the map `(p, y) ↦ (p, g y)` is the inclusion, when `g` is the identity on
+`M_{c-ε}`. -/
 private theorem constLeftInverse_of_le [LocallyCompactSpace P]
     {g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hdisc hf)}
-    (hg : LeftInverse g (morseCellComparison φ k hk hε hdisc hf)) (p : P)
+    (hg : ∀ x : {x : M | f x ≤ c - ε}, g (sublevelInclusion f (c - ε) (c + ε) (by linarith) x) =
+      morseCellAttachmentIncl φ k hk hε hdisc hf x) (p : P)
     (y : {y : {x : M | f x ≤ c + ε} | f y ≤ c - ε}) :
     constLeftInverse φ k hk hε hdisc hf g (p, y) = fiberwiseCellAttachmentIncl _ (p, y) := by
-  have h := constLeftInverse_fiberwiseCellComparison φ k hk hε hdisc hf hg
-    (fiberwiseCellAttachmentIncl _ (p, y))
-  rwa [fiberwiseCellComparison_fiberwiseCellAttachmentIncl] at h
+  have hy : (y : {x : M | f x ≤ c + ε}) =
+      sublevelInclusion f (c - ε) (c + ε) (by linarith) ⟨y.val.val, y.property⟩ :=
+    Subtype.ext (coe_sublevelInclusion_apply f (by linarith) ⟨y.val.val, y.property⟩).symm
+  rw [constLeftInverse_apply, hy, hg, morseCellAttachmentToConst_morseCellAttachmentIncl]
+  exact congrArg _ (Prod.ext rfl (Subtype.ext (Subtype.ext
+    (coe_coe_sublevelInclusionHomeomorph_apply f _ _))))
 
-/-- If `Φ ∘ g` is homotopic to the identity relative to the image of the comparison map `Φ` of `φ`,
-then `(p, y) ↦ Φφ (p, g y)` is homotopic to the identity relative to the points over `M_{c-ε}`, by
-a homotopy over `P`, for the comparison map `Φφ` of the constant family `fun _ ↦ φ`. -/
+/-- The map `(t, (p, w)) ↦ (p, H (t, w))` on the cylinder over the `i`-th family of discs of the
+constant family, for a homotopy `H` of the cell attachment of `φ`. -/
+private def constCellHomotopy [LocallyCompactSpace P]
+    (H : C(I × morseCellAttachment φ k hk hε hdisc hf, morseCellAttachment φ k hk hε hdisc hf))
+    (i : ι) :
+    C(I × (P × TopCat.disk.{u} (k i)),
+      fiberwiseCellAttachment (constAttachingMap (P := P) φ k hk hε hdisc hf)) :=
+  ((morseCellAttachmentToConst φ k hk hε hdisc hf).hom.comp (H.comp
+    ((ContinuousMap.id I).prodMap (morseCellAttachmentCell φ k hk hε hdisc hf i).hom))).uncurry.comp
+    ⟨fun q ↦ ((q.1, q.2.2), q.2.1), by fun_prop⟩
+
+private theorem constCellHomotopy_apply [LocallyCompactSpace P]
+    (H : C(I × morseCellAttachment φ k hk hε hdisc hf, morseCellAttachment φ k hk hε hdisc hf))
+    (i : ι) (t : I) (x : P × TopCat.disk.{u} (k i)) :
+    constCellHomotopy φ k hk hε hdisc hf H i (t, x) = morseCellAttachmentToConst φ k hk hε hdisc hf
+      (H (t, morseCellAttachmentCell φ k hk hε hdisc hf i x.2)) x.1 :=
+  rfl
+
+/-- The homotopy `(t, (p, z)) ↦ (p, H (t, z))` of the fiberwise cell attachment of the constant
+family, for a homotopy `H` of the cell attachment of `φ` fixing the lower sublevel. -/
+private def constHomotopy [LocallyCompactSpace P]
+    (H : C(I × morseCellAttachment φ k hk hε hdisc hf, morseCellAttachment φ k hk hε hdisc hf))
+    (hH : ∀ t x, H (t, morseCellAttachmentIncl φ k hk hε hdisc hf x) =
+      morseCellAttachmentIncl φ k hk hε hdisc hf x) :
+    C(I × fiberwiseCellAttachment (constAttachingMap (P := P) φ k hk hε hdisc hf),
+      fiberwiseCellAttachment (constAttachingMap (P := P) φ k hk hε hdisc hf)) :=
+  fiberwiseCellAttachmentCylinderDesc _ ((fiberwiseCellAttachmentIncl _).hom.comp ContinuousMap.snd)
+    (constCellHomotopy φ k hk hε hdisc hf H) fun i t p s ↦ by
+      rw [constCellHomotopy_apply, ← morseCellAttachmentIncl_morseAttachingMap, hH,
+        morseCellAttachmentToConst_morseCellAttachmentIncl, ContinuousMap.comp_apply,
+        ContinuousMap.snd_apply, morseFamilyAttachingMap_const_apply]
+
+private theorem constHomotopy_fiberwiseCellAttachmentIncl [LocallyCompactSpace P]
+    (H : C(I × morseCellAttachment φ k hk hε hdisc hf, morseCellAttachment φ k hk hε hdisc hf))
+    (hH : ∀ t x, H (t, morseCellAttachmentIncl φ k hk hε hdisc hf x) =
+      morseCellAttachmentIncl φ k hk hε hdisc hf x) (t : I) (x : P × _) :
+    constHomotopy φ k hk hε hdisc hf H hH (t, fiberwiseCellAttachmentIncl _ x) =
+      fiberwiseCellAttachmentIncl _ x :=
+  fiberwiseCellAttachmentCylinderDesc_fiberwiseCellAttachmentIncl _ _ _ _ t x
+
+private theorem constHomotopy_fiberwiseCellAttachmentCell [LocallyCompactSpace P]
+    (H : C(I × morseCellAttachment φ k hk hε hdisc hf, morseCellAttachment φ k hk hε hdisc hf))
+    (hH : ∀ t x, H (t, morseCellAttachmentIncl φ k hk hε hdisc hf x) =
+      morseCellAttachmentIncl φ k hk hε hdisc hf x) (t : I) (i : ι)
+    (x : P × TopCat.disk.{u} (k i)) :
+    constHomotopy φ k hk hε hdisc hf H hH (t, fiberwiseCellAttachmentCell _ i x) =
+      morseCellAttachmentToConst φ k hk hε hdisc hf
+        (H (t, morseCellAttachmentCell φ k hk hε hdisc hf i x.2)) x.1 :=
+  fiberwiseCellAttachmentCylinderDesc_fiberwiseCellAttachmentCell _ _ _ _ t i x
+
+/-- The homotopy `(t, (p, z)) ↦ (p, H (t, z))` lies over `P`. -/
+private theorem fiberwiseCellAttachmentProj_constHomotopy [LocallyCompactSpace P]
+    (H : C(I × morseCellAttachment φ k hk hε hdisc hf, morseCellAttachment φ k hk hε hdisc hf))
+    (hH : ∀ t x, H (t, morseCellAttachmentIncl φ k hk hε hdisc hf x) =
+      morseCellAttachmentIncl φ k hk hε hdisc hf x) (t : I) (z) :
+    fiberwiseCellAttachmentProj _ (constHomotopy (P := P) φ k hk hε hdisc hf H hH (t, z)) =
+      fiberwiseCellAttachmentProj _ z := by
+  refine fiberwiseCellAttachment_induction _ (fun x ↦ ?_) (fun i x ↦ ?_) z
+  · rw [constHomotopy_fiberwiseCellAttachmentIncl]
+  · rw [constHomotopy_fiberwiseCellAttachmentCell,
+      fiberwiseCellAttachmentProj_morseCellAttachmentToConst,
+      fiberwiseCellAttachmentProj_fiberwiseCellAttachmentCell]
+
+/-- If `g` is the identity on `M_{c-ε}` and `g ∘ Φ` is homotopic to the identity relative to
+`M_{c-ε}`, for the comparison map `Φ` of `φ`, then `(p, y) ↦ (p, g y)` composed with the
+comparison map `Φφ` of the constant family `fun _ ↦ φ` is homotopic to the identity relative to
+`P × M_{c-ε}`, by the homotopy `(t, (p, z)) ↦ (p, H (t, z))`. -/
+private def constLeftInverseHomotopyRel [LocallyCompactSpace P]
+    {g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hdisc hf)}
+    (hg : ∀ x : {x : M | f x ≤ c - ε}, g (sublevelInclusion f (c - ε) (c + ε) (by linarith) x) =
+      morseCellAttachmentIncl φ k hk hε hdisc hf x)
+    (H : (g.comp (morseCellComparison φ k hk hε hdisc hf).hom).HomotopyRel (ContinuousMap.id _)
+      (range (morseCellAttachmentIncl φ k hk hε hdisc hf))) :
+    ((constLeftInverse (P := P) φ k hk hε hdisc hf g).comp (fiberwiseCellComparison _
+      (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε (fun _ ↦ hdisc) (fun _ ↦ hf)
+        (continuousOn_symm_const φ hdisc))
+      (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _)).hom).HomotopyRel
+      (ContinuousMap.id _) (range (fiberwiseCellAttachmentIncl _)) where
+  toContinuousMap := constHomotopy φ k hk hε hdisc hf H.toContinuousMap fun t _ ↦
+    H.eq_snd t (mem_range_self _)
+  map_zero_left z := by
+    refine fiberwiseCellAttachment_induction _ (fun x ↦ ?_) (fun i x ↦ ?_) z
+    · refine (constHomotopy_fiberwiseCellAttachmentIncl φ k hk hε hdisc hf _ _ 0 x).trans ?_
+      rw [ContinuousMap.comp_apply, fiberwiseCellComparison_fiberwiseCellAttachmentIncl]
+      exact (constLeftInverse_of_le φ k hk hε hdisc hf hg x.1 x.2).symm
+    · refine (constHomotopy_fiberwiseCellAttachmentCell φ k hk hε hdisc hf _ _ 0 i x).trans ?_
+      rw [ContinuousMap.comp_apply, fiberwiseCellComparison_fiberwiseCellAttachmentCell,
+        constLeftInverse_apply, morseFamilyCharacteristicMap_const]
+      exact congrArg (morseCellAttachmentToConst φ k hk hε hdisc hf · x.1) (H.apply_zero _)
+  map_one_left z := by
+    refine fiberwiseCellAttachment_induction _ (fun x ↦ ?_) (fun i x ↦ ?_) z
+    · exact constHomotopy_fiberwiseCellAttachmentIncl φ k hk hε hdisc hf _ _ 1 x
+    · refine (constHomotopy_fiberwiseCellAttachmentCell φ k hk hε hdisc hf _ _ 1 i x).trans ?_
+      exact (congrArg (morseCellAttachmentToConst φ k hk hε hdisc hf · x.1) (H.apply_one _)).trans
+        (morseCellAttachmentToConst_morseCellAttachmentCell φ k hk hε hdisc hf i x.2 x.1)
+  prop' := by
+    rintro t _ ⟨x, rfl⟩
+    refine (constHomotopy_fiberwiseCellAttachmentIncl φ k hk hε hdisc hf _ _ t x).trans ?_
+    rw [ContinuousMap.comp_apply, fiberwiseCellComparison_fiberwiseCellAttachmentIncl]
+    exact (constLeftInverse_of_le φ k hk hε hdisc hf hg x.1 x.2).symm
+
+/-- If `Φ ∘ g` is homotopic to the identity relative to `M_{c-ε}`, for the comparison map `Φ` of
+`φ`, then `(p, y) ↦ Φφ (p, g y)` is homotopic to the identity relative to the points over
+`M_{c-ε}`, by a homotopy over `P`, for the comparison map `Φφ` of the constant family
+`fun _ ↦ φ`. -/
 private theorem exists_homotopyRel_fiberwiseCellComparison_comp_constLeftInverse
     [LocallyCompactSpace P] (g : C({x : M | f x ≤ c + ε}, morseCellAttachment φ k hk hε hdisc hf))
-    (H : (ContinuousMap.id _).HomotopyRel ((morseCellComparison φ k hk hε hdisc hf).hom.comp g)
-      (range (morseCellComparison φ k hk hε hdisc hf))) :
+    (H : ((morseCellComparison φ k hk hε hdisc hf).hom.comp g).HomotopyRel (ContinuousMap.id _)
+      {x | f x ≤ c - ε}) :
     ∃ G : ((fiberwiseCellComparison _ (morseFamilyCharacteristicMap (fun _ : P ↦ φ) k hk hε
           (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const φ hdisc))
           (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _)).hom.comp
@@ -358,18 +458,15 @@ private theorem exists_homotopyRel_fiberwiseCellComparison_comp_constLeftInverse
       ∀ t y, (G (t, y)).1 = y.1 := by
   have hΦL (y : P × {x : M | f x ≤ c + ε}) :=
     fiberwiseCellComparison_morseCellAttachmentToConst (P := P) φ k hk hε hdisc hf (g y.2) y.1
-  -- The homotopy `(t, (p, y)) ↦ (p, H (1 - t, y))`.
+  -- The homotopy `(t, (p, y)) ↦ (p, H (t, y))`.
   refine ⟨{ toHomotopy :=
               ((ContinuousMap.Homotopy.refl ContinuousMap.fst).prodMk
-                (H.symm.toHomotopy.compContinuousMap ContinuousMap.snd)).cast
+                (H.toHomotopy.compContinuousMap ContinuousMap.snd)).cast
                   (ContinuousMap.ext fun y ↦ (hΦL y).symm) (ContinuousMap.ext fun _ ↦ rfl)
             prop' := fun t y hy ↦ ?_ }, fun _ _ ↦ rfl⟩
   -- On the points over `M_{c-ε}`, `H` is constant, equal to `Φ ∘ g`.
-  have hy' : y.2 ∈ range (morseCellComparison φ k hk hε hdisc hf) :=
-    ⟨morseCellAttachmentIncl φ k hk hε hdisc hf ⟨y.2, hy⟩,
-      Subtype.ext (coe_morseCellComparison_morseCellAttachmentIncl φ k hk hdisc hf hε _)⟩
-  have h : (y.1, H.symm (t, y.2)) = (y.1, morseCellComparison φ k hk hε hdisc hf (g y.2)) := by
-    rw [H.symm.eq_fst t hy', ContinuousMap.comp_apply]
+  have h : (y.1, H (t, y.2)) = (y.1, morseCellComparison φ k hk hε hdisc hf (g y.2)) := by
+    rw [H.eq_fst t hy, ContinuousMap.comp_apply]
   exact h.trans (hΦL y).symm
 
 end Reference
@@ -379,27 +476,77 @@ section FiberHomotopyEquiv
 open unitInterval
 
 /-- Positive radii `r i` shrink to positive radii `r' i` whose open balls about `x` lie in the
-balls of radius `r i` and in sets `t i` containing the closed ball of radius `ρ > 0` about `x`,
-namely `r' i = min (r i) ρ`. With `ρ = √(2ε)` this fits the reference charts of Milnor's comparison
-over `P`, whose targets contain the closed ball of radius `√(2ε)`, to the common balls of radius
-`r i` of `TauCeti.exists_homotopy_morseFamilyCharacteristicMap_polarFactor`. -/
-theorem exists_pos_ball_subset_ball_and_subset {X : Type*} [PseudoMetricSpace X] {x : X} {ρ : ℝ}
-    (hρ : 0 < ρ) {r : ι → ℝ} (hr : ∀ i, 0 < r i) {t : ι → Set X}
-    (ht : ∀ i, closedBall x ρ ⊆ t i) :
+balls of radius `r i` and in neighbourhoods `t i` of `x`. With `t i` the target of a reference chart
+of Milnor's comparison over `P`, this fits it to the common balls of radius `r i` of
+`TauCeti.exists_homotopy_morseFamilyCharacteristicMap_polarFactor`. -/
+theorem exists_pos_ball_subset_ball_and_subset {X : Type*} [PseudoMetricSpace X] {x : X}
+    {r : ι → ℝ} (hr : ∀ i, 0 < r i) {t : ι → Set X} (ht : ∀ i, t i ∈ 𝓝 x) :
     ∃ r' : ι → ℝ, (∀ i, 0 < r' i) ∧ (∀ i, ball x (r' i) ⊆ ball x (r i)) ∧
-      ∀ i, ball x (r' i) ⊆ t i :=
-  ⟨fun i ↦ min (r i) ρ, fun i ↦ lt_min (hr i) hρ, fun _ ↦ ball_subset_ball (min_le_left _ _),
-    fun i ↦
-      (ball_subset_closedBall.trans (closedBall_subset_closedBall (min_le_right _ _))).trans (ht i)⟩
+      ∀ i, ball x (r' i) ⊆ t i := by
+  choose r' hr' hsub using fun i ↦
+    Metric.mem_nhds_iff.1 (Filter.inter_mem (ball_mem_nhds x (hr i)) (ht i))
+  exact ⟨r', hr', fun i ↦ (hsub i).trans inter_subset_left,
+    fun i ↦ (hsub i).trans inter_subset_right⟩
+
+/-- **Milnor's cell attachment theorem for a fixed chart family, over a parameter space.** Let `f`
+be smooth, and let `φ i` be finitely many normal-form charts with disjoint sources around the
+critical points of a compact band `f⁻¹[c - ε, c + ε]`, in which
+`f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²` and whose targets contain the closed negative-coordinate
+disc of radius `√ε`. Attach their cells over every point of a locally compact space `P`, and let
+`Φ : (P × M_{c-ε}) ∪_α ⨆ᵢ (P × D^{k i}) → P × M_{c+ε}` be the comparison map of this constant
+family.
+
+Then `Φ` has a homotopy inverse `g` over `P` which is the identity on `P × M_{c-ε}`: `g ∘ Φ` is
+homotopic to the identity relative to `P × M_{c-ε}`, and `Φ ∘ g` relative to the points over
+`M_{c-ε}`, by homotopies over `P`. It is `(p, y) ↦ (p, g₀ y)` for the homotopy inverse `g₀` at a
+single parameter (`TauCeti.exists_morseCellAttachment_homotopyEquiv`). -/
+theorem exists_homotopyEquiv_fiberwiseCellComparison_const [LocallyCompactSpace P] [Finite ι]
+    (hfs : ContMDiff Iₘ 𝓘(ℝ) ∞ f)
+    (φ : ι → PartialDiffeomorph Iₘ 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞)
+    (hφ : Pairwise (Disjoint on fun i ↦ (φ i).source)) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
+    (hε : 0 < ε)
+    (hdisc : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
+    (hf : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
+    (hcompact : IsCompact (f ⁻¹' Icc (c - ε) (c + ε)))
+    (hcrit : criticalPoints Iₘ f ∩ f ⁻¹' Icc (c - ε) (c + ε) ⊆ ⋃ i, (φ i).source) :
+    ∃ g : C(P × {x | f x ≤ c + ε}, fiberwiseCellAttachment (morseFamilyAttachingMap
+        (fun (_ : P) i ↦ (φ i).toOpenPartialHomeomorph) k hk hε.le (fun _ ↦ hdisc) (fun _ ↦ hf)
+        (continuousOn_symm_const _ hdisc))),
+      (∀ y, fiberwiseCellAttachmentProj _ (g y) = y.1) ∧
+      (∀ p (y : {y : {x | f x ≤ c + ε} | f y ≤ c - ε}),
+        g (p, y) = fiberwiseCellAttachmentIncl _ (p, y)) ∧
+      (∃ G : (g.comp (fiberwiseCellComparison _
+            (morseFamilyCharacteristicMap (fun (_ : P) i ↦ (φ i).toOpenPartialHomeomorph) k hk
+              hε.le (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const _ hdisc))
+            (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _)).hom).HomotopyRel
+          (ContinuousMap.id _) (range (fiberwiseCellAttachmentIncl _)),
+        ∀ t y, fiberwiseCellAttachmentProj _ (G (t, y)) = fiberwiseCellAttachmentProj _ y) ∧
+      ∃ G : ((fiberwiseCellComparison _
+            (morseFamilyCharacteristicMap (fun (_ : P) i ↦ (φ i).toOpenPartialHomeomorph) k hk
+              hε.le (fun _ ↦ hdisc) (fun _ ↦ hf) (continuousOn_symm_const _ hdisc))
+            (morseFamilyCharacteristicMap_diskBoundaryInclusion _ _ _ _ _ _ _)).hom.comp
+          g).HomotopyRel (ContinuousMap.id _) {y | f y.2 ≤ c - ε},
+        ∀ t y, (G (t, y)).1 = y.1 := by
+  set φ' := fun i ↦ (φ i).toOpenPartialHomeomorph
+  obtain ⟨g, hg, ⟨H₁⟩, ⟨H₂⟩⟩ :=
+    exists_morseCellAttachment_homotopyEquiv hfs φ hφ k hk hε hdisc hf hcompact hcrit
+  exact ⟨constLeftInverse φ' k hk hε.le hdisc hf g,
+    fiberwiseCellAttachmentProj_constLeftInverse φ' k hk hε.le hdisc hf g,
+    constLeftInverse_of_le φ' k hk hε.le hdisc hf hg,
+    ⟨constLeftInverseHomotopyRel φ' k hk hε.le hdisc hf hg H₁,
+      fiberwiseCellAttachmentProj_constHomotopy φ' k hk hε.le hdisc hf H₁.toContinuousMap
+        fun t _ ↦ H₁.eq_snd t (mem_range_self _)⟩,
+    exists_homotopyRel_fiberwiseCellComparison_comp_constLeftInverse φ' k hk hε.le hdisc hf g H₂⟩
 
 /-- **Milnor's cell attachment theorem over a compact parameter space.** Let `f` be smooth, and let
 `φ i` be normal-form charts with disjoint sources around the critical points of a compact band
 `f⁻¹[c - ε, c + ε]`, in which `f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²` and whose targets contain
-the closed ball of radius `√(2ε)`. Let `ψ p i`, for `p` in a compact, locally compact space `P`, be
-normal-form charts with the same centres, whose targets contain the closed negative-coordinate disc
-of radius `√ε` and a ball of radius `r i` about the origin, whose inverses are jointly continuous in
-`p` and the point of that disc and of that ball, and which are `C¹` in the coordinates of `φ i` on
-the ball, with derivatives `D i p y` of `ψ p i ∘ (φ i)⁻¹` jointly continuous in `p` and `y`.
+the closed negative-coordinate disc of radius `√ε`. Let `ψ p i`, for `p` in a compact, locally
+compact space `P`, be normal-form charts with the same centres, whose targets contain the closed
+negative-coordinate disc of radius `√ε` and a ball of radius `r i` about the origin, whose inverses
+are jointly continuous in `p` and the point of that disc and of that ball, and which are `C¹` in
+the coordinates of `φ i` on the ball, with derivatives `D i p y` of `ψ p i ∘ (φ i)⁻¹` jointly
+continuous in `p` and `y`.
 
 Then the comparison map `Φ : (P × M_{c-ε}) ∪_α ⨆ᵢ (P × D^{k i}) → P × M_{c+ε}` of the cells of the
 family `ψ` is a fibre homotopy equivalence over `P`. Its homotopy inverse `θ` composed with `Φ` is
@@ -410,7 +557,7 @@ theorem exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMa
     (φ : ι → PartialDiffeomorph Iₘ 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞)
     (hφ : Pairwise (Disjoint on fun i ↦ (φ i).source)) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
     (hε : 0 < ε)
-    (hballφ : ∀ i, closedBall 0 √(2 * ε) ⊆ (φ i).target)
+    (hdiscφ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hfφ : ∀ i, ∀ y ∈ (φ i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
     (hcompact : IsCompact (f ⁻¹' Icc (c - ε) (c + ε)))
@@ -443,15 +590,13 @@ theorem exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMa
       ∃ G : (Θ.toFun.comp Θ.invFun).HomotopyRel (ContinuousMap.id _) {y | f y.2 ≤ c - ε},
         ∀ t y, (G (t, y)).1 = y.1 := by
   set φ' := fun i ↦ (φ i).toOpenPartialHomeomorph
-  have hdiscφ' (i : ι) :
-      closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ' i).target :=
-    closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hballφ i)
-  -- Compare on balls of radius at most `√(2ε)`, which lie in the targets of the charts `φ i`.
-  obtain ⟨r', hr', hsub, hsubφ⟩ :=
-    exists_pos_ball_subset_ball_and_subset (Real.sqrt_pos.2 (by positivity)) hr hballφ
-  -- Milnor's left inverse `g` of the comparison map of `φ`.
-  obtain ⟨g, hg, ⟨H⟩⟩ :=
-    exists_morseCellAttachment_deformation hfs φ hφ k hk hε hballφ hfφ hcompact hcrit
+  -- Compare on balls which lie in the targets of the charts `φ i`.
+  obtain ⟨r', hr', hsub, hsubφ⟩ := exists_pos_ball_subset_ball_and_subset hr fun i ↦
+    (φ i).open_target.mem_nhds (hdiscφ i ⟨mem_closedBall_self (Real.sqrt_nonneg _), fun _ _ ↦ rfl⟩)
+  -- The homotopy inverse `g` over `P` of the comparison map of the constant family `φ`.
+  obtain ⟨g, hgP, hgle, ⟨G₁, hG₁⟩, ⟨G₂, hG₂⟩⟩ :=
+    exists_homotopyEquiv_fiberwiseCellComparison_const (P := P) hfs φ hφ k hk hε hdiscφ hfφ
+      hcompact hcrit
   -- The band `f⁻¹[c - ε, c)` has no critical points, since those of `f⁻¹[c - ε, c + ε]` lie in the
   -- charts `φ i`, where they lie on the level `c`.
   have hreg (x : M) (h₁ : c - ε ≤ f x) (h₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 :=
@@ -460,31 +605,18 @@ theorem exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMa
   -- isometries `e i p` of the discs and homotopies `K i : χφ i ≃ χ i ∘ e i` of characteristic maps.
   obtain ⟨e, -, he, K, hK⟩ :=
     exists_homotopy_morseFamilyCharacteristicMap_polarFactor hfs ψ (fun _ ↦ φ') k hk hε hdisc
-      (fun _ ↦ hdiscφ') hf (fun _ ↦ hfφ) hs (continuousOn_symm_const φ' hdiscφ') hp hr'
+      (fun _ ↦ hdiscφ) hf (fun _ ↦ hfφ) hs (continuousOn_symm_const φ' hdiscφ) hp hr'
       (fun p i ↦ (hsub i).trans (hrt p i)) (fun _ ↦ hsubφ)
       (fun i ↦ (hrs i).mono (prod_mono subset_rfl (hsub i))) (fun p i ↦ (hsub i).trans (htr p i))
       (fun p i y hy ↦ hT p i y (hsub i hy)) (fun i ↦ (hD i).mono (prod_mono subset_rfl (hsub i)))
       (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
         (preimage_mono (Icc_subset_Icc_right (by linarith)))) hreg
-  -- `L (p, y) = (p, g y)` is a left inverse over `P` of the comparison map of the constant family
-  -- `φ`, and a right inverse up to homotopy relative to the points over `M_{c-ε}`.
-  obtain ⟨B, hB⟩ :=
-    exists_homotopyRel_fiberwiseCellComparison_comp_constLeftInverse (P := P) φ' k hk hε.le hdiscφ'
-      hfφ g H
   exact exists_fiberHomotopyEquiv_fiberwiseCellComparison_of_homotopy
     (hχ₀ := morseFamilyCharacteristicMap_diskBoundaryInclusion ψ k hk hε.le hdisc hf hs)
     (hχ₁ := morseFamilyCharacteristicMap_diskBoundaryInclusion (fun _ : P ↦ φ') k hk hε.le
-      (fun _ ↦ hdiscφ') (fun _ ↦ hfφ) (continuousOn_symm_const φ' hdiscφ'))
-    (g := e) (hg := he) (K := K) (hK := hK)
-    (g₁ := constLeftInverse φ' k hk hε.le hdiscφ' hfφ g)
-    (hg₁P := fiberwiseCellAttachmentProj_constLeftInverse φ' k hk hε.le hdiscφ' hfφ g)
-    (G₁ := (ContinuousMap.HomotopyRel.refl _ _).cast rfl (ContinuousMap.ext fun z ↦
-      constLeftInverse_fiberwiseCellComparison φ' k hk hε.le hdiscφ' hfφ hg z))
-    (hG₁ := fun _ z ↦ congrArg _
-      (constLeftInverse_fiberwiseCellComparison φ' k hk hε.le hdiscφ' hfφ hg z))
-    (hT := fun y hy ↦ ⟨(y.1, ⟨y.2, hy⟩),
-      (constLeftInverse_of_le φ' k hk hε.le hdiscφ' hfφ hg y.1 ⟨y.2, hy⟩).symm⟩)
-    (G₂ := B) (hG₂ := hB)
+      (fun _ ↦ hdiscφ) (fun _ ↦ hfφ) (continuousOn_symm_const φ' hdiscφ))
+    (g := e) (hg := he) (K := K) (hK := hK) (g₁ := g) (hg₁P := hgP) (G₁ := G₁) (hG₁ := hG₁)
+    (hT := fun y hy ↦ ⟨(y.1, ⟨y.2, hy⟩), (hgle y.1 ⟨y.2, hy⟩).symm⟩) (G₂ := G₂) (hG₂ := hG₂)
 
 /-- **Milnor's reattachment maps compose over a compact parameter space.** Let `ψ₀`, `ψ₁`, `ψ₂` be
 three families over a compact, locally compact `P` of normal-form charts around the critical points
@@ -505,7 +637,7 @@ theorem exists_homotopyRel_fiberwiseCellReattachment_comp_morseFamilyAttachingMa
     (φ : ι → PartialDiffeomorph Iₘ 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) M (EuclideanSpace ℝ (Fin n)) ∞)
     (hφ : Pairwise (Disjoint on fun i ↦ (φ i).source)) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
     (hε : 0 < ε)
-    (hballφ : ∀ i, closedBall 0 √(2 * ε) ⊆ (φ i).target)
+    (hdiscφ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hfφ : ∀ i, ∀ y ∈ (φ i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
     (hcompact : IsCompact (f ⁻¹' Icc (c - ε) (c + ε)))
@@ -578,7 +710,7 @@ theorem exists_homotopyRel_fiberwiseCellReattachment_comp_morseFamilyAttachingMa
       ∀ t y, fiberwiseCellAttachmentProj _ (G (t, y)) = fiberwiseCellAttachmentProj _ y := by
   obtain ⟨Θ, hΘ, ⟨G, hG⟩, -⟩ :=
     exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMap hfs φ hφ k hk hε
-      hballφ hfφ hcompact hcrit ψ₀ hdisc₀ hf₀ hs₀ hp hr hrt₀ hrs₀ htr hT hD
+      hdiscφ hfφ hcompact hcrit ψ₀ hdisc₀ hf₀ hs₀ hp hr hrt₀ hrs₀ htr hT hD
   exact exists_homotopyRel_fiberwiseCellReattachment_comp_fiberwiseCellReattachment
     (hχ₁ := morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₁ k hk hε.le hdisc₁ hf₁ hs₁)
     (hχ₂ := morseFamilyCharacteristicMap_diskBoundaryInclusion ψ₂ k hk hε.le hdisc₂ hf₂ hs₂)
@@ -593,7 +725,8 @@ in which `f = c - Σ_{j < k i} yⱼ² + Σ_{j ≥ k i} yⱼ²`, whose targets co
 negative-coordinate disc of radius `√ε`, with inverses jointly continuous in `p` and the point of
 that disc. Suppose that the family is comparable with one family `φ i` of charts which does not
 depend on `p`: the `φ i` are smooth normal-form charts with the same centres and pairwise disjoint
-sources, whose targets contain the closed ball of radius `√(2ε)`, the band `f⁻¹[c - ε, c + ε]` is
+sources, whose targets contain the closed negative-coordinate disc of radius `√ε`, the band
+`f⁻¹[c - ε, c + ε]` is
 compact with its critical points in the sources of the `φ i`, and on a ball of radius `r i`
 contained in the targets of the `ψ p i` the transitions `φ i ∘ (ψ p i)⁻¹` are defined and
 differentiable, with derivatives jointly continuous in `p` and the point.
@@ -609,8 +742,8 @@ reattachment maps require. It is the variant of
 `TauCeti.exists_fiberHomotopyEquiv_fiberwiseCellComparison_morseFamilyAttachingMap` whose
 hypotheses differentiate the transitions `φ i ∘ (ψ p i)⁻¹` rather than `ψ p i ∘ (φ i)⁻¹`.
 
-The map `g` is the product of `P` with Milnor's left inverse
-(`TauCeti.exists_morseCellAttachment_deformation`) for the charts `φ`, followed by the inverse of
+The map `g` is the product of `P` with the homotopy inverse relative to `M_{c-ε}`
+(`TauCeti.exists_morseCellAttachment_homotopyEquiv`) for the charts `φ`, followed by the inverse of
 the fibre homotopy equivalence comparing the cells of `φ` and `ψ` over `P`
 (`TauCeti.exists_fiberHomotopyEquiv_fiberwiseCellAttachment_morseFamilyAttachingMap`). -/
 theorem exists_homotopyRel_comp_fiberwiseCellComparison_morseFamily [CompactSpace P]
@@ -620,7 +753,7 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_morseFamily [CompactSpac
     (hφ : Pairwise (Disjoint on fun i ↦ (φ i).source)) (k : ι → ℕ) (hk : ∀ i, k i ≤ n)
     (hε : 0 < ε)
     (hdisc : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ p i).target)
-    (hballφ : ∀ i, closedBall 0 √(2 * ε) ⊆ (φ i).target)
+    (hdiscφ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf : ∀ p i, ∀ y ∈ (ψ p i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ p i y j ^ 2)
     (hfφ : ∀ i, ∀ y ∈ (φ i).source, f y = c + ∑ j, (if j.val < k i then -1 else 1) * φ i y j ^ 2)
@@ -644,53 +777,33 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_morseFamily [CompactSpac
             hs)).hom).HomotopyRel (ContinuousMap.id _) (range (fiberwiseCellAttachmentIncl _))),
       (∀ y, fiberwiseCellAttachmentProj _ (g y) = y.1) ∧
       ∀ t y, fiberwiseCellAttachmentProj _ (G (t, y)) = fiberwiseCellAttachmentProj _ y := by
-  have hdisc' (i : ι) :
-      closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target :=
-    closedBall_sqrt_inter_subset_of_closedBall_sqrt_two_mul (hballφ i)
-  -- Compare on balls of radius at most `√(2ε)`, which lie in the targets of the charts `φ i`.
-  obtain ⟨r', hr', hsub, hsubφ⟩ :=
-    exists_pos_ball_subset_ball_and_subset (Real.sqrt_pos.2 (by positivity)) hr hballφ
+  -- Compare on balls which lie in the targets of the charts `φ i`.
+  obtain ⟨r', hr', hsub, hsubφ⟩ := exists_pos_ball_subset_ball_and_subset hr fun i ↦
+    (φ i).open_target.mem_nhds (hdiscφ i ⟨mem_closedBall_self (Real.sqrt_nonneg _), fun _ _ ↦ rfl⟩)
   -- The critical points in the band are centres of the charts `φ i`, at the level `c`.
-  have hreg (x : M) (hx₁ : c - ε ≤ f x) (hx₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 := fun h0 ↦ by
-    have hx := mem_criticalPoints_iff_mfderiv_eq_zero.2 h0
-    obtain ⟨i, hi⟩ := mem_iUnion.1 (hcrit ⟨hx, hx₁, by linarith⟩)
-    exact hx₂.ne (eq_of_mem_criticalPoints_of_mem_source (hfφ i) hi hx)
-  -- The left inverse `g₀ = (p, y) ↦ (p, g y)` over `P` for the constant family `φ`, from Milnor's
-  -- left inverse `g` of the comparison map of `φ`.
-  obtain ⟨g, hg, -⟩ :=
-    exists_morseCellAttachment_deformation hfs φ hφ k hk hε hballφ hfφ hcompact hcrit
-  set g₀ := constLeftInverse (P := P) (fun i ↦ (φ i).toOpenPartialHomeomorph) k hk hε.le hdisc'
-    hfφ g
-  have hg₀P := fiberwiseCellAttachmentProj_constLeftInverse (P := P)
-    (fun i ↦ (φ i).toOpenPartialHomeomorph) k hk hε.le hdisc' hfφ g
+  have hreg (x : M) (hx₁ : c - ε ≤ f x) (hx₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 :=
+    mfderiv_ne_zero_of_apply_ne hfφ hcrit hx₁ (by linarith) hx₂.ne
+  -- The left homotopy inverse `g₀` over `P` of the comparison map of the constant family `φ`.
+  obtain ⟨g₀, hg₀P, -, ⟨G₀, hG₀⟩, -⟩ :=
+    exists_homotopyEquiv_fiberwiseCellComparison_const (P := P) hfs φ hφ k hk hε hdiscφ hfφ
+      hcompact hcrit
   -- The fibre homotopy equivalence `Ψ` from the cells of `ψ` to those of `φ`.
-  obtain ⟨Ψ, -, -, ⟨G₁, hG₁⟩, ⟨G₂, hG₂⟩, -⟩ :=
+  obtain ⟨Ψ, hΨ, -, ⟨K, hK⟩, ⟨K', hK'⟩, -⟩ :=
     exists_fiberHomotopyEquiv_fiberwiseCellAttachment_morseFamilyAttachingMap hfs
-      (fun _ i ↦ (φ i).toOpenPartialHomeomorph) ψ k hk hε (fun _ ↦ hdisc') hdisc (fun _ ↦ hfφ) hf
-      (continuousOn_symm_const _ hdisc') hs hp hr' (fun _ ↦ hsubφ)
+      (fun _ i ↦ (φ i).toOpenPartialHomeomorph) ψ k hk hε (fun _ ↦ hdiscφ) hdisc (fun _ ↦ hfφ) hf
+      (continuousOn_symm_const _ hdiscφ) hs hp hr' (fun _ ↦ hsubφ)
       (fun p i ↦ (hsub i).trans (hrt p i))
       (continuousOn_symm_const (fun i ↦ (φ i).toOpenPartialHomeomorph) hsubφ)
       (fun p i ↦ (hsub i).trans (htr p i)) (fun p i y hy ↦ hT p i y (hsub i hy))
       (fun i ↦ (hD i).mono (prod_mono subset_rfl (hsub i)))
       (hcompact.of_isClosed_subset (isClosed_Icc.preimage hfs.continuous)
         (preimage_mono (Icc_subset_Icc_right (by linarith)))) hreg
-  have hgP (y : P × {x | f x ≤ c + ε}) :
-      fiberwiseCellAttachmentProj _ (Ψ.invFun (g₀ y)) = y.1 :=
-    (DFunLike.congr_fun Ψ.comp_invFun (g₀ y)).trans (hg₀P y)
-  -- `g ∘ Φ ≃ Ψ⁻¹ ∘ g₀ ∘ Φ_φ ∘ Ψ = Ψ⁻¹ ∘ Ψ ≃ id`.
-  have heq : (Ψ.invFun.comp g₀).comp ((fiberwiseCellComparison _ _
-      (morseFamilyCharacteristicMap_diskBoundaryInclusion (fun _ i ↦ (φ i).toOpenPartialHomeomorph)
-        k hk hε.le (fun _ ↦ hdisc') (fun _ ↦ hfφ) (continuousOn_symm_const _ hdisc'))).hom.comp
-          Ψ.toFun) = Ψ.invFun.comp Ψ.toFun :=
-    ContinuousMap.ext fun y ↦ congrArg Ψ.invFun
-      (constLeftInverse_fiberwiseCellComparison _ k hk hε.le hdisc' hfφ hg _)
-  refine ⟨Ψ.invFun.comp g₀, ((G₁.symm.compContinuousMap (Ψ.invFun.comp g₀)).cast rfl heq).trans G₂,
-    hgP, fun t y ↦ ?_⟩
-  rw [ContinuousMap.HomotopyRel.trans_apply]
-  split_ifs
-  · rw [ContinuousMap.HomotopyRel.cast_apply, ContinuousMap.HomotopyRel.compContinuousMap_apply,
-      ContinuousMap.comp_apply, hgP, ContinuousMap.HomotopyRel.symm_apply, hG₁]
-  · exact hG₂ _ y
+  -- `Ψ⁻¹ ∘ g₀` is a left homotopy inverse of the comparison map of `ψ`.
+  obtain ⟨G, hG⟩ := exists_homotopyRel_comp_fiberwiseCellComparison_id _ _ _ _ _ _ Ψ.toFun
+    Ψ.invFun hΨ (fun y ↦ DFunLike.congr_fun Ψ.comp_toFun y)
+    (fun y ↦ DFunLike.congr_fun Ψ.comp_invFun y) K hK K' hK' g₀ hg₀P G₀ hG₀
+  exact ⟨Ψ.invFun.comp g₀, G, fun y ↦ (DFunLike.congr_fun Ψ.comp_invFun (g₀ y)).trans (hg₀P y),
+    hG⟩
 
 /-- **Milnor's comparisons of Morse cells compose over a compact parameter space.** Let
 `ψ₀ p i`, `ψ₁ p i` and `ψ₂ p i`, for `p` in a compact, locally compact `P`, be three families of
@@ -712,7 +825,7 @@ theorem exists_homotopyRel_fiberwiseCellReattachment_comp_morseFamily [CompactSp
     (hdisc₀ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₀ p i).target)
     (hdisc₁ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₁ p i).target)
     (hdisc₂ : ∀ p i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (ψ₂ p i).target)
-    (hballφ : ∀ i, closedBall 0 √(2 * ε) ⊆ (φ i).target)
+    (hdiscφ : ∀ i, closedBall 0 √ε ∩ {y | ∀ j : Fin n, k i ≤ j.val → y j = 0} ⊆ (φ i).target)
     (hf₀ : ∀ p i, ∀ y ∈ (ψ₀ p i).source,
       f y = c + ∑ j, (if j.val < k i then -1 else 1) * ψ₀ p i y j ^ 2)
     (hf₁ : ∀ p i, ∀ y ∈ (ψ₁ p i).source,
@@ -785,7 +898,7 @@ theorem exists_homotopyRel_fiberwiseCellReattachment_comp_morseFamily [CompactSp
         (range (fiberwiseCellAttachmentIncl _)),
       ∀ t y, fiberwiseCellAttachmentProj _ (G (t, y)) = fiberwiseCellAttachmentProj _ y := by
   obtain ⟨g, G, hgP, hG⟩ := exists_homotopyRel_comp_fiberwiseCellComparison_morseFamily hfs ψ₀ φ
-    hφ k hk hε hdisc₀ hballφ hf₀ hfφ hs₀ hp hr hrt₀ htr hT hD hcompact hcrit
+    hφ k hk hε hdisc₀ hdiscφ hf₀ hfφ hs₀ hp hr hrt₀ htr hT hD hcompact hcrit
   exact exists_homotopyRel_fiberwiseCellReattachment_comp_fiberwiseCellReattachment (K₀₁ := K₀₁)
     (hK₀₁ := hK₀₁) (K₁₂ := K₁₂) (hK₁₂ := hK₁₂) (K₀₂ := K₀₂) (hK₀₂ := hK₀₂) (g₀ := g) (G₀ := G)
     (hG₀ := hG) (hg₀P := hgP) ..
