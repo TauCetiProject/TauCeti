@@ -9,7 +9,6 @@ public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Geometry.Manifold.Lorentzian.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.Lorentzian.TimeCone
 public import TauCeti.Topology.VectorBundle.Section
-import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # Time orientations of a Lorentzian metric
@@ -372,31 +371,22 @@ theorem IsFutureCausal.apply_nonpos (hv : τ.IsFutureCausal v) (hw : τ.IsFuture
 /-- **The sum of two future-directed causal vectors is future-directed causal.** -/
 theorem IsFutureCausal.add (hv : τ.IsFutureCausal v) (hw : τ.IsFutureCausal w) :
     τ.IsFutureCausal (v + w) := by
-  have hvw := hv.apply_nonpos hw
   induction τ using TimeOrientation.ind with | h T => ?_
-  rw [isFutureCausal_mk_iff, LinearMap.BilinForm.isCausal_iff] at hv hw ⊢
-  rw [ContinuousLinearMap.toBilinForm_apply] at hv hw ⊢
-  have hsum : g x (v + w) (T x) < 0 := by
-    rw [map_add, add_apply]
-    exact add_neg hv.2 hw.2
-  refine ⟨⟨?_, fun h ↦ by simp [h] at hsum⟩, hsum⟩
-  have hpol := (g.isLorentzian x).isSymm.apply_add_self v w
-  simp only [ContinuousLinearMap.toBilinForm_apply] at hpol
-  linarith [hv.1.1, hw.1.1]
+  rw [isFutureCausal_mk_iff, LinearMap.BilinForm.isCausal_iff] at hv hw
+  rw [isFutureCausal_mk_iff, map_add, add_apply]
+  exact ⟨(g.isLorentzian x).isCausal_add_of_apply_neg_of_apply_neg (T.isTimelike x) hv.1.1 hw.1.1
+    ((g.toBilinForm_apply_comm x _ _).trans_lt hv.2)
+    ((g.toBilinForm_apply_comm x _ _).trans_lt hw.2), add_neg hv.2 hw.2⟩
 
 /-- The sum of a future-directed timelike vector and a future-directed causal vector is
 future-directed timelike. -/
 theorem IsFutureTimelike.add (hv : τ.IsFutureTimelike v) (hw : τ.IsFutureCausal w) :
     τ.IsFutureTimelike (v + w) := by
-  refine isFutureTimelike_iff.mpr ⟨?_, hv.isFutureCausal.add hw⟩
-  have hvw := hv.isFutureCausal.apply_nonpos hw
-  have hv' := hv.isTimelike
-  have hw' := (LinearMap.BilinForm.isCausal_iff.mp hw.isCausal).1
-  rw [LinearMap.BilinForm.isTimelike_iff, ContinuousLinearMap.toBilinForm_apply] at hv' ⊢
-  rw [ContinuousLinearMap.toBilinForm_apply] at hw'
-  have hpol := (g.isLorentzian x).isSymm.apply_add_self v w
-  simp only [ContinuousLinearMap.toBilinForm_apply] at hpol
-  linarith
+  induction τ using TimeOrientation.ind with | h T => ?_
+  rw [isFutureTimelike_mk_iff_mem_timeCone] at hv ⊢
+  rw [isFutureCausal_mk_iff, LinearMap.BilinForm.isCausal_iff] at hw
+  exact (g.isLorentzian x).add_mem_timeCone_of_apply_neg (T.isTimelike x) hv hw.1.1
+    ((g.toBilinForm_apply_comm x _ _).trans_lt hw.2)
 
 /-- Positive multiples of future-directed causal vectors are future-directed causal. -/
 theorem IsFutureCausal.smul {c : ℝ} (hc : 0 < c) (hv : τ.IsFutureCausal v) :
