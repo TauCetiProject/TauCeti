@@ -217,7 +217,8 @@ noncomputable def ballNoncompactnessRadius (T : E →L[𝕜] E) : ℝ≥0∞ :=
   ⨅ (n : ℕ) (_ : n ≠ 0), (T ^ n).ballMeasureNoncompactness ^ (n⁻¹ : ℝ)
 
 /-- The noncompactness radius is at most every root `χ(T ^ n) ^ (1 / n)`, `n ≥ 1`. -/
-theorem ballNoncompactnessRadius_le_pow (T : E →L[𝕜] E) {n : ℕ} (hn : n ≠ 0) :
+theorem ballNoncompactnessRadius_le_ballMeasureNoncompactness_pow_rpow_inv (T : E →L[𝕜] E) {n : ℕ}
+    (hn : n ≠ 0) :
     T.ballNoncompactnessRadius ≤ (T ^ n).ballMeasureNoncompactness ^ (n⁻¹ : ℝ) :=
   iInf₂_le n hn
 
@@ -229,18 +230,19 @@ theorem le_ballNoncompactnessRadius_iff (T : E →L[𝕜] E) {a : ℝ≥0∞} :
   le_iInf₂_iff
 
 /-- The noncompactness radius is at most the measure of noncompactness. -/
-theorem ballNoncompactnessRadius_le (T : E →L[𝕜] E) :
+theorem ballNoncompactnessRadius_le_ballMeasureNoncompactness (T : E →L[𝕜] E) :
     T.ballNoncompactnessRadius ≤ T.ballMeasureNoncompactness := by
-  simpa using T.ballNoncompactnessRadius_le_pow one_ne_zero
+  simpa using T.ballNoncompactnessRadius_le_ballMeasureNoncompactness_pow_rpow_inv one_ne_zero
 
 /-- The noncompactness radius is finite. -/
 theorem ballNoncompactnessRadius_lt_top (T : E →L[𝕜] E) : T.ballNoncompactnessRadius < ⊤ :=
-  T.ballNoncompactnessRadius_le.trans_lt T.ballMeasureNoncompactness_lt_top
+  T.ballNoncompactnessRadius_le_ballMeasureNoncompactness.trans_lt
+    T.ballMeasureNoncompactness_lt_top
 
 /-- An operator of zero measure of noncompactness has zero noncompactness radius. -/
 theorem ballNoncompactnessRadius_eq_zero_of_eq_zero {T : E →L[𝕜] E}
     (hT : T.ballMeasureNoncompactness = 0) : T.ballNoncompactnessRadius = 0 :=
-  le_antisymm (T.ballNoncompactnessRadius_le.trans_eq hT) bot_le
+  le_antisymm (T.ballNoncompactnessRadius_le_ballMeasureNoncompactness.trans_eq hT) bot_le
 
 /-- The zero operator has zero noncompactness radius. -/
 @[simp] theorem ballNoncompactnessRadius_zero :
@@ -261,8 +263,9 @@ theorem _root_.IsCompactOperator.ballNoncompactnessRadius_eq_zero {T : E →L[�
       ENNReal.mul_rpow_of_nonneg _ _ (by positivity), ENNReal.pow_rpow_inv_natCast hn]
   rcases eq_or_ne c 0 with rfl | hc
   · rw [nnNorm_zero, ENNReal.coe_zero, zero_mul]
-    refine le_antisymm (((0 : 𝕜) • T).ballNoncompactnessRadius_le_pow one_ne_zero |>.trans_eq
-      ((h 1 one_ne_zero).trans (by simp))) bot_le
+    refine le_antisymm ?_ bot_le
+    exact (((0 : 𝕜) • T).ballNoncompactnessRadius_le_ballMeasureNoncompactness_pow_rpow_inv
+      one_ne_zero).trans_eq ((h 1 one_ne_zero).trans (by simp))
   · have hc' : (‖c‖₊ : ℝ≥0∞) ≠ 0 := ENNReal.coe_ne_zero.mpr (nnNorm_ne_zero_iff.mpr hc)
     simp only [ballNoncompactnessRadius, ENNReal.mul_iInf_of_ne hc' ENNReal.coe_ne_top]
     exact iInf_congr fun n ↦ iInf_congr (h n)
@@ -376,7 +379,8 @@ theorem ballMeasureNoncompactness_pow_rpow_inv_tendsto_nhds_ballNoncompactnessRa
   simp only [hroot] at h
   convert h using 2
   refine le_antisymm (ge_of_tendsto h ((eventually_ne_atTop 0).mono fun n hn ↦
-    T.ballNoncompactnessRadius_le_pow hn)) (le_iInf₂ fun n hn ↦ ?_)
+    T.ballNoncompactnessRadius_le_ballMeasureNoncompactness_pow_rpow_inv hn))
+    (le_iInf₂ fun n hn ↦ ?_)
   rw [← hroot]
   exact ENNReal.ofReal_le_ofReal (hu.lim_le_rpow hu₀ hn)
 
