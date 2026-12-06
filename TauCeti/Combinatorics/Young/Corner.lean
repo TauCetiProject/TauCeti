@@ -32,6 +32,8 @@ corner, and only at a cell of `μ` that is a corner, nothing but `c` itself is r
 * `YoungDiagram.IsCorner`: the predicate cutting out the corners of a diagram.
 * `YoungDiagram.corners`: the corners of a diagram, as a `Finset`.
 * `YoungDiagram.erase`: the diagram with the principal upper set of a cell removed.
+* `YoungDiagram.cornersEquivPartition`: for a diagram with `n + 1` cells, erasing a corner is
+  a bijection from its corners to the partitions of `n` whose diagrams it contains.
 
 ## Main results
 
@@ -39,6 +41,8 @@ corner, and only at a cell of `μ` that is a corner, nothing but `c` itself is r
   `YoungDiagram.IsCorner.card_erase`: it drops the number of cells by one.
 * `YoungDiagram.exists_isCorner`: a nonempty Young diagram has a corner, so the corner
   recursions are not vacuous.
+* `YoungDiagram.exists_isCorner_erase_eq_of_le`: a subdiagram with one cell fewer is the
+  erasure of a corner.
 * `YoungDiagram.IsCorner.eq_of_fst_eq`: the corners of a diagram sit in distinct rows, and
   `YoungDiagram.IsCorner.fst_lt_colLen_zero`: those rows are rows of the diagram.
 * `YoungDiagram.corners_transpose` and `YoungDiagram.erase_transpose`: corners and
@@ -193,6 +197,11 @@ theorem card_erase (h : IsCorner μ c) : (erase μ c).card + 1 = μ.card := by
   rw [YoungDiagram.card, h.cells_erase, Finset.card_erase_of_mem h.mem]
   exact Nat.succ_pred_eq_of_pos (Finset.card_pos.mpr ⟨c, h.mem⟩)
 
+/-- Erasing a corner of a diagram with `n + 1` cells leaves `n` cells. -/
+theorem card_erase_eq {n : ℕ} (h : IsCorner μ c) (hμ : μ.card = n + 1) :
+    (erase μ c).card = n :=
+  Nat.add_right_cancel (h.card_erase.trans hμ)
+
 theorem card_pos (h : IsCorner μ c) : 0 < μ.card :=
   Finset.card_pos.mpr ⟨c, h.mem⟩
 
@@ -310,14 +319,14 @@ noncomputable def cornersEquivPartition {n : ℕ} (h : μ.card = n + 1) :
     {c : ℕ × ℕ // c ∈ μ.corners} ≃ {ν : n.Partition // ofPartition ν ≤ μ} :=
   Equiv.ofBijective
     (fun c ↦ ⟨(μ.erase c.val).toPartition
-      (Nat.add_right_cancel ((mem_corners.mp c.property).card_erase.trans h)), by
+      ((mem_corners.mp c.property).card_erase_eq h), by
         rw [ofPartition_toPartition]
         exact erase_le μ c.val⟩)
     ⟨fun c d hcd ↦ Subtype.ext <| (erase_inj (mem_corners.mp c.property).mem).mp <| by
         rw [← ofPartition_toPartition
-            (Nat.add_right_cancel ((mem_corners.mp c.property).card_erase.trans h)),
+            ((mem_corners.mp c.property).card_erase_eq h),
           ← ofPartition_toPartition
-            (Nat.add_right_cancel ((mem_corners.mp d.property).card_erase.trans h))]
+            ((mem_corners.mp d.property).card_erase_eq h)]
         exact congrArg (fun ν ↦ ofPartition ν.val) hcd,
       fun ν ↦ by
         obtain ⟨c, hc, hce⟩ := exists_isCorner_erase_eq_of_le ν.property
@@ -325,7 +334,7 @@ noncomputable def cornersEquivPartition {n : ℕ} (h : μ.card = n + 1) :
         refine ⟨⟨c, mem_corners.mpr hc⟩, Subtype.ext <| equivPartition.symm.injective <|
           Subtype.ext ?_⟩
         exact (ofPartition_toPartition
-          (Nat.add_right_cancel (hc.card_erase.trans h))).trans hce⟩
+          (hc.card_erase_eq h)).trans hce⟩
 
 /-- The partition attached to a corner by `YoungDiagram.cornersEquivPartition` is the shape left
 by erasing that corner. -/
@@ -333,7 +342,7 @@ by erasing that corner. -/
 theorem ofPartition_cornersEquivPartition_apply {n : ℕ} (h : μ.card = n + 1)
     (c : {c : ℕ × ℕ // c ∈ μ.corners}) :
     ofPartition (cornersEquivPartition h c).val = μ.erase c.val :=
-  ofPartition_toPartition (Nat.add_right_cancel ((mem_corners.mp c.property).card_erase.trans h))
+  ofPartition_toPartition ((mem_corners.mp c.property).card_erase_eq h)
 
 /-- Erasing the corner attached to a partition by the inverse of
 `YoungDiagram.cornersEquivPartition` leaves the diagram of that partition. -/

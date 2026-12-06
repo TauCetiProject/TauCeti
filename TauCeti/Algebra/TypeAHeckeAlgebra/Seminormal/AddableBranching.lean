@@ -102,4 +102,14 @@ theorem coe_successorShapeEquiv_apply
     (successorShapeEquiv hn t u : (n + 1).Partition) = u.val.1 :=
   (rfl)
 
+/-- The successor path attached to a partition by the inverse of `successorShapeEquiv` ends at
+that partition. -/
+@[simp]
+theorem fst_successorShapeEquiv_symm_apply
+    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0)
+    (t : Σ p : n.Partition, StandardYoungTableau (YoungDiagram.ofPartition p))
+    (ν : {ν : (n + 1).Partition // YoungDiagram.ofPartition t.1 ≤ YoungDiagram.ofPartition ν}) :
+    ((successorShapeEquiv hn t).symm ν).val.1 = ν.val := by
+  rw [← coe_successorShapeEquiv_apply hn t, Equiv.apply_symm_apply]
+
 end TauCeti.TypeAHeckeAlgebra
