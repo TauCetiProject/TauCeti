@@ -261,6 +261,13 @@ theorem isTimelike_acousticalForm_mk_one_iff (Y : V) :
     (h.acousticalForm c v).IsTimelike (1, Y) ↔ h (Y - v) (Y - v) < c ^ 2 := by
   rw [isTimelike_iff, acousticalForm_apply_mk_one_self, neg_add_lt_iff_lt_add, add_zero]
 
+/-- **The closed sound cone.** The vector `(1, Y)`, that is `∂ₜ + Y`, is causal for the acoustical
+form exactly when `h (Y - v) (Y - v) ≤ c²`, that is `|Y - v|_h ≤ |c|`. -/
+theorem isCausal_acousticalForm_mk_one_iff [Nontrivial R] (Y : V) :
+    (h.acousticalForm c v).IsCausal (1, Y) ↔ h (Y - v) (Y - v) ≤ c ^ 2 := by
+  rw [isCausal_iff_or, isTimelike_acousticalForm_mk_one_iff, isNull_acousticalForm_mk_one_iff,
+    ← le_iff_lt_or_eq]
+
 /-- **Subsonic flow.** The coordinate direction `∂ₜ = (1, 0)` is timelike for the acoustical form
 exactly when the flow is subsonic, `h v v < c²`. In a supersonic flow `B = (1, v)` is timelike
 while `∂ₜ` is not. -/
@@ -274,13 +281,6 @@ section LinearOrder
 
 variable {R V : Type*} [CommRing R] [LinearOrder R] [AddCommGroup V] [Module R V]
   {h : LinearMap.BilinForm R V} {c : R} {v : V}
-
-/-- **The closed sound cone.** The vector `(1, Y)`, that is `∂ₜ + Y`, is causal for the acoustical
-form exactly when `h (Y - v) (Y - v) ≤ c²`, that is `|Y - v|_h ≤ |c|`. -/
-theorem isCausal_acousticalForm_mk_one_iff [IsOrderedAddMonoid R] [Nontrivial R] (Y : V) :
-    (h.acousticalForm c v).IsCausal (1, Y) ↔ h (Y - v) (Y - v) ≤ c ^ 2 := by
-  rw [isCausal_iff, acousticalForm_apply_mk_one_self, neg_add_nonpos_iff]
-  simp
 
 /-- **`B` orients time.** The material direction `B = (1, v)` is timelike for the acoustical form
 exactly when `c ≠ 0`. -/
