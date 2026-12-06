@@ -267,7 +267,7 @@ theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm (w₀ : TangentBundle I 
 /-- Along a curve differentiable at `t` and passing through the source of the extended chart at
 `w₀.proj` at time `t`, a Lagrangian jointly `C²` at the velocity, read in the tangent-bundle chart
 at `w₀`, is `C²` at the coordinates of the velocity. -/
-private theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt
+theorem contDiffAt_uncurry_comp_extChartAt_tangent_symm_of_mdifferentiableAt
     (w₀ : TangentBundle I M) {c : ℝ → M} {t : ℝ} (hc : MDifferentiableAt 𝓘(ℝ, ℝ) I c t)
     (hsrc : c t ∈ (extChartAt I w₀.proj).source)
     (hL : ContMDiffAt (𝓘(ℝ, ℝ).prod I.tangent) 𝓘(ℝ, ℝ) 2 (uncurry L) (t, curveVelocityLift I c t)) :
