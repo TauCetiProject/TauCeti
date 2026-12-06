@@ -17,8 +17,9 @@ import TauCeti.Data.Nat.Choose.Bounds
 For all complex parameters, the regularized Appell series `∑_{m,n} c_{m,n} xᵐ yⁿ`
 (DLMF 16.13.1–16.13.4) converge absolutely on their domains: the series of `𝐅₁` and `𝐅₃` on the
 bidisc `max(‖x‖, ‖y‖) < 1`, that of `𝐅₂` on the simplex `‖x‖ + ‖y‖ < 1`, and that of `𝐅₄` on
-`√‖x‖ + √‖y‖ < 1`. At the poles of the bottom parameters the reciprocal Gamma factors of the
-coefficients vanish, so no hypothesis on the parameters is needed.
+`√‖x‖ + √‖y‖ < 1`. Each reciprocal Gamma factor is defined for every bottom parameter and
+vanishes when its shifted argument is a nonpositive integer, so no hypothesis on the parameters
+is needed.
 
 The proof bounds the coefficients. For every `σ > 1`, `‖(a)ₖ‖ ≤ C σᵏ k!`
 (`Complex.exists_norm_ascPochhammer_eval_le`) and `‖1 / Γ(c + k)‖ k! ≤ C σᵏ`
