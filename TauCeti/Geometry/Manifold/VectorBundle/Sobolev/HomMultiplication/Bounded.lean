@@ -11,7 +11,6 @@ public import TauCeti.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Algebra.BigOperators.Option
 import TauCeti.Analysis.Sobolev.Wkp.Algebra.Bounded
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Interior
-import TauCeti.LinearAlgebra.Multilinear.Basis
 
 /-!
 # The Moser product estimate for bounded Sobolev sections
@@ -62,7 +61,9 @@ turns this interior bound into a bound on the norm in `W^{k,p}(V₂)`
 For multilinear coefficients the coordinates of the reading of `x ↦ α x (fun l ↦ ξ l x)` are
 finite sums of products of one coordinate of the reading of `α` with one coordinate of the reading
 of each `ξ l`, read in the charts of the atlas
-`TauCeti.FiniteBundleAtlas.continuousMultilinearMap`, and the interior Moser estimate for finite
+`TauCeti.FiniteBundleAtlas.continuousMultilinearMap`
+(`TauCeti.SobolevSection.exists_forall_value_ae_eq_repr_coord_multilinear_apply_and_norm_le`),
+and the interior Moser estimate for finite
 products (`TauCeti.Wkp.exists_value_ae_eq_prod_and_norm_le_of_isCompact_closure_of_ae_bound`)
 bounds them.
 
@@ -198,6 +199,19 @@ private theorem represents_zero_of_forall_image_eq_empty (hempty : ∀ i, (A.ima
     (measure_mono_null (image_ofBaseSet_subset A h i) (by simp [hempty i])))).le
       Filter.eventually_bot
 
+omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [BorelSpace E] [NormedSpace ℝ F₁]
+  [FiniteDimensional ℝ F₁] [∀ x, AddCommGroup (V₁ x)] [∀ x, Module ℝ (V₁ x)]
+  [VectorBundle ℝ F₁ V₁] in
+/-- If nonnegative functions `g i` are bounded almost everywhere on the chart images of `A` by a
+negative constant, the chart images are empty. -/
+private theorem image_eq_empty_of_ae_le_of_neg {g : Fin A.n → E → ℝ} {T : ℝ} (hT : T < 0)
+    (hg : ∀ i z, 0 ≤ g i z) (hgT : ∀ i, ∀ᵐ z ∂μ.restrict (A.image i), g i z ≤ T) (i : Fin A.n) :
+    (A.image i : Set E) = ∅ := by
+  have : ∀ᵐ _ ∂μ.restrict (A.image i), False :=
+    (hgT i).mono fun z hz ↦ ((hg i z).trans hz).not_gt hT
+  rwa [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero,
+    (A.image i).isOpen.measure_eq_zero_iff μ] at this
+
 /-- If the chart images of `A` are empty, every Sobolev section vanishes, so the zero section of
 `V₂` satisfies the conclusion of the Moser estimate for every constant and every bound. -/
 private theorem exists_represents_apply_and_norm_le_of_image_eq_empty
@@ -242,19 +256,12 @@ theorem exists_represents_apply_and_norm_le_of_ae_bound [T2Space M] (hp : 1 < p)
   refine ⟨C₀ * (K * (N * ∑ i, C i)), mul_nonneg hC₀0 (mul_nonneg hK0 (mul_nonneg
     (Nat.cast_nonneg N) (Finset.sum_nonneg fun i _ ↦ hC0 i))), fun α ξ φ s R S hφ hs hφR hsS ↦ ?_⟩
   -- A negative bound forces every chart image to be empty, and every section to vanish.
-  have hempty {g : Fin A.n → E → ℝ} {T : ℝ} (hT : T < 0) (hg : ∀ i z, 0 ≤ g i z)
-      (hgT : ∀ i, ∀ᵐ z ∂μ.restrict (A.image i), g i z ≤ T) (i : Fin A.n) :
-      (A.image i : Set E) = ∅ := by
-    have : ∀ᵐ _ ∂μ.restrict (A.image i), False :=
-      (hgT i).mono fun z hz ↦ ((hg i z).trans hz).not_gt hT
-    rwa [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero,
-      (A.image i).isOpen.measure_eq_zero_iff μ] at this
   rcases lt_or_ge R 0 with hR | hR
   · exact exists_represents_apply_and_norm_le_of_image_eq_empty A h
-      (hempty hR (fun _ _ ↦ norm_nonneg _) hφR) α ξ φ s _ R S
+      (image_eq_empty_of_ae_le_of_neg A hR (fun _ _ ↦ norm_nonneg _) hφR) α ξ φ s _ R S
   rcases lt_or_ge S 0 with hS | hS
   · exact exists_represents_apply_and_norm_le_of_image_eq_empty A h
-      (hempty hS (fun _ _ ↦ norm_nonneg _) hsS) α ξ φ s _ R S
+      (image_eq_empty_of_ae_le_of_neg A hS (fun _ _ ↦ norm_nonneg _) hsS) α ξ φ s _ R S
   -- In every chart, the coordinates of the product reading on `Q i` obey the Moser bound.
   set X := R * ‖ξ‖ + ‖α‖ * S
   have hX : 0 ≤ X := by positivity
@@ -275,73 +282,6 @@ theorem exists_represents_apply_and_norm_le_of_ae_bound [T2Space M] (hp : 1 < p)
 section Multilinear
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
-
-omit [IsManifold 𝓘(ℝ, E) ∞ M] [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, E)] in
-variable (μ) in
-open Module TopologicalSpace in
-/-- **Coordinates of the multilinear product reading, with a norm bound.** There is a constant
-`K`, depending only on the model fibres, with the following property. In chart `j`, on an open set
-`U` inside the chart image, suppose that the products of a coordinate of the reading of `φ` with
-one coordinate of the reading of each `s l` are almost everywhere on `U` the values of
-`w al ∈ W^{k,p}(U)`. Then every coordinate of the reading of `x ↦ φ x (fun l ↦ s l x)` is the
-value of an element of `W^{k,p}(U)` of norm at most `K ∑ al, ‖w al‖`: these coordinates are
-combinations of those products with constant coefficients. -/
-private theorem exists_forall_value_ae_eq_repr_coord_multilinear_apply_and_norm_le
-    (p : ℝ≥0∞) [Fact (1 ≤ p)] (k : ℕ) :
-    ∃ K : ℝ, 0 ≤ K ∧ ∀ {φ : ∀ x, ContinuousMultilinearMap ℝ (fun _ : ι ↦ V₁ x) (V₂ x)}
-      {s : ι → ∀ x, V₁ x} {j : Fin A.n} {U : Opens E}, (U : Set E) ⊆ A.image j →
-      ∀ w : Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)) ×
-          (ι → Fin (finrank ℝ F₁)) → Wkp μ U p k,
-      (∀ al, (Wkp.value k (w al) : E → ℝ) =ᵐ[μ.restrict (U : Set E)] fun y ↦
-        (finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)).repr
-            ((A.continuousMultilinearMap ℝ ι h).coord j φ y) al.1 *
-          ∏ l, (finBasis ℝ F₁).repr (A.coord j (s l) y) (al.2 l)) →
-      ∀ m : Fin (finrank ℝ F₂), ∃ v : Wkp μ U p k,
-        (Wkp.value k v : E → ℝ) =ᵐ[μ.restrict (U : Set E)]
-          (fun y ↦ (finBasis ℝ F₂).repr ((A.ofBaseSet h).coord j (fun x ↦ φ x fun l ↦ s l x) y) m) ∧
-        ‖v‖ ≤ K * ∑ al, ‖w al‖ := by
-  set b₀ := finBasis ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)
-  -- The coefficients of the coordinates of `f v` in the products of the coordinates of `f` and
-  -- of the `v l`; `K` is the sum of their absolute values.
-  let c (m : Fin (finrank ℝ F₂))
-      (al : Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)) ×
-        (ι → Fin (finrank ℝ F₁))) : ℝ :=
-    (finBasis ℝ F₂).repr (b₀ al.1 fun l ↦ finBasis ℝ F₁ (al.2 l)) m
-  -- The coordinates of `f v` in these coefficients: expand `f` in the basis `b₀` and each basis
-  -- element in the coordinates of the `v l`.
-  have hrepr (f : ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂) (v : ι → F₁)
-      (m : Fin (finrank ℝ F₂)) :
-      (finBasis ℝ F₂).repr (f v) m =
-        ∑ al, c m al * (b₀.repr f al.1 * ∏ l, (finBasis ℝ F₁).repr (v l) (al.2 l)) := by
-    have hf : f v = ∑ a, b₀.repr f a • ∑ σ : ι → Fin (finrank ℝ F₁),
-        (∏ l, (finBasis ℝ F₁).repr (v l) (σ l)) • b₀ a (fun l ↦ finBasis ℝ F₁ (σ l)) := by
-      conv_lhs => rw [← b₀.sum_repr f]
-      simp only [_root_.sum_apply, _root_.smul_apply]
-      exact Finset.sum_congr rfl fun a _ ↦ congrArg (b₀.repr f a • ·)
-        ((b₀ a).toMultilinearMap.apply_eq_sum_prod_repr_smul (fun _ ↦ finBasis ℝ F₁) v)
-    rw [hf, Fintype.sum_prod_type]
-    simp only [map_sum, map_smul, Finsupp.finsetSum_apply, Finsupp.smul_apply, smul_eq_mul,
-      Finset.mul_sum]
-    exact Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun σ _ ↦ by ring
-  refine ⟨∑ m, ∑ al, ‖c m al‖, by positivity, fun {φ s j U} hU w hw m ↦
-    ⟨∑ al, c m al • w al, ?_, ?_⟩⟩
-  · rw [← Wkp.valueL_apply, map_sum]
-    simp only [map_smul, Wkp.valueL_apply]
-    filter_upwards [Lp.coeFn_finsetSum Finset.univ fun al ↦ c m al • Wkp.value k (w al),
-      ae_all_iff.2 fun al ↦ Lp.coeFn_smul (c m al) (Wkp.value k (w al)), ae_all_iff.2 hw,
-      ae_restrict_mem U.isOpen.measurableSet] with y hsum hsmul hwy hy
-    rw [hsum, ← A.coord_continuousMultilinearMap_apply h j φ s (hU hy), hrepr]
-    simp [hsmul, hwy]
-  · -- Each coefficient is at most the sum over all coordinates `m` and products `al`.
-    have hc (al) : ‖c m al‖ ≤ ∑ m, ∑ al, ‖c m al‖ :=
-      (Finset.single_le_sum (fun al _ ↦ norm_nonneg (c m al)) (Finset.mem_univ al)).trans
-        (Finset.single_le_sum (f := fun m ↦ ∑ al, ‖c m al‖) (fun _ _ ↦ by positivity)
-          (Finset.mem_univ m))
-    calc ‖∑ al, c m al • w al‖ ≤ ∑ al, ‖c m al‖ * ‖w al‖ :=
-          (norm_sum_le _ _).trans (Finset.sum_le_sum fun al _ ↦ (norm_smul _ _).le)
-      _ ≤ ∑ al, (∑ m, ∑ al, ‖c m al‖) * ‖w al‖ :=
-          Finset.sum_le_sum fun al _ ↦ by gcongr; exact hc al
-      _ = (∑ m, ∑ al, ‖c m al‖) * ∑ al, ‖w al‖ := (Finset.mul_sum _ _ _).symm
 
 /-- The bound of the multilinear Moser estimate in one chart, after rescaling every bound by a
 factor `c ≥ 1` coming from the coordinates: if `x ≤ y` and `z l ≤ w l`, then
@@ -487,19 +427,12 @@ theorem exists_represents_multilinear_apply_and_norm_le_of_ae_bound [T2Space M] 
   choose C hC0 hC using fun i ↦ exists_value_ae_eq_mul_prod_repr_coord_and_norm_le A h (ι := ι)
     (μ := μ) (k := k) hp hp' i (hQc i) (hQi i)
   obtain ⟨K, hK0, hK⟩ :=
-    exists_forall_value_ae_eq_repr_coord_multilinear_apply_and_norm_le μ A h (ι := ι) p k
+    exists_forall_value_ae_eq_repr_coord_multilinear_apply_and_norm_le A h μ (ι := ι) p k
   let N : ℕ := Fintype.card (Fin (finrank ℝ (ContinuousMultilinearMap ℝ (fun _ : ι ↦ F₁) F₂)) ×
     (ι → Fin (finrank ℝ F₁)))
   refine ⟨C₀ * (K * (N * ∑ i, C i)), mul_nonneg hC₀0 (mul_nonneg hK0 (mul_nonneg
     (Nat.cast_nonneg N) (Finset.sum_nonneg fun i _ ↦ hC0 i))), fun α ξ φ s R S hφ hs hφR hsS ↦ ?_⟩
   -- A negative bound forces every chart image to be empty, and every section to vanish.
-  have hempty {g : Fin A.n → E → ℝ} {T : ℝ} (hT : T < 0) (hg : ∀ i z, 0 ≤ g i z)
-      (hgT : ∀ i, ∀ᵐ z ∂μ.restrict (A.image i), g i z ≤ T) (i : Fin A.n) :
-      (A.image i : Set E) = ∅ := by
-    have : ∀ᵐ _ ∂μ.restrict (A.image i), False :=
-      (hgT i).mono fun z hz ↦ ((hg i z).trans hz).not_gt hT
-    rwa [Filter.eventually_false_iff_eq_bot, ae_eq_bot, Measure.restrict_eq_zero,
-      (A.image i).isOpen.measure_eq_zero_iff μ] at this
   have hzero (hA : ∀ i, (A.image i : Set E) = ∅) :
       ∃ w : SobolevSection (A.ofBaseSet h) μ p k, w.Represents (fun x ↦ φ x fun l ↦ s l x) ∧
         ‖w‖ ≤ C₀ * (K * (N * ∑ i, C i)) *
@@ -509,10 +442,10 @@ theorem exists_represents_multilinear_apply_and_norm_le_of_ae_bound [T2Space M] 
       (fun i ↦ (congrArg SetLike.coe (image_continuousMultilinearMap (h := h) i)).trans (hA i)) α]
     simp [norm_eq_zero_of_forall_image_eq_empty hA]
   rcases lt_or_ge R 0 with hR | hR
-  · exact hzero (hempty hR (fun _ _ ↦ norm_nonneg _) hφR)
+  · exact hzero (image_eq_empty_of_ae_le_of_neg A hR (fun _ _ ↦ norm_nonneg _) hφR)
   by_cases hS : ∃ l, S l < 0
   · obtain ⟨l, hl⟩ := hS
-    exact hzero (hempty hl (fun _ _ ↦ norm_nonneg _) (hsS l))
+    exact hzero (image_eq_empty_of_ae_le_of_neg A hl (fun _ _ ↦ norm_nonneg _) (hsS l))
   have hS0 (l : ι) : 0 ≤ S l := le_of_not_gt fun hl ↦ hS ⟨l, hl⟩
   -- In every chart, the coordinates of the product reading on `Q i` obey the Moser bound.
   set X := R * ∑ l, ‖ξ l‖ * ∏ l' ∈ Finset.univ.erase l, S l' + ‖α‖ * ∏ l, S l
