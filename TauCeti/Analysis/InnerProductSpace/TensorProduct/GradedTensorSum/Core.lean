@@ -67,7 +67,7 @@ variable {ι κ 𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerPro
   (b : HilbertBasis ι 𝕜 E) (c : HilbertBasis κ 𝕜 F) (lam : ι → ℝ) (mu : κ → ℝ) (Γ : E →L[𝕜] E)
 
 /-- **The expansion of the graded tensor sum in the product basis.** For `u` in the domain of
-`D = S ⊗ 1 + Γ ⊗ T`, `D u = ∑ ⟪b i ⊗ c j, u⟫ D (b i ⊗ c j)`, with
+`D = b.diagonalPMap λ ⊗ 1 + Γ ⊗ c.diagonalPMap μ`, `D u = ∑ ⟪b i ⊗ c j, u⟫ D (b i ⊗ c j)`, with
 `D (b i ⊗ c j) = λ i (b i ⊗ c j) + μ j (Γ ⊗ 1) (b i ⊗ c j)`. -/
 theorem hasSum_gradedTensorSum_apply (u : (b.gradedTensorSum c lam mu Γ).domain) :
     HasSum (fun p : ι × κ ↦ ⟪b.tensorProduct c p, (u : Completion (E ⊗[𝕜] F))⟫_𝕜 •
@@ -80,8 +80,8 @@ theorem hasSum_gradedTensorSum_apply (u : (b.gradedTensorSum c lam mu Γ).domain
     |>.congr_fun fun p ↦ ?_
   simp only [_root_.map_smul, smul_add, smul_smul, mul_comm]
 
-/-- A closed operator containing the vectors `b i ⊗ c j` of the product basis with their images
-under `D = S ⊗ 1 + Γ ⊗ T` contains `D`. -/
+/-- A closed operator `T` containing the vectors `b i ⊗ c j` of the product basis with their images
+under `D = b.diagonalPMap λ ⊗ 1 + Γ ⊗ c.diagonalPMap μ` contains `D`. -/
 theorem gradedTensorSum_le_of_isClosed
     {T : Completion (E ⊗[𝕜] F) →ₗ.[𝕜] Completion (E ⊗[𝕜] F)} (hT : T.IsClosed)
     (h : ∀ p : ι × κ, (b.tensorProduct c p, (lam p.1 : 𝕜) • b.tensorProduct c p +
