@@ -20,8 +20,8 @@ On the Euclidean product `WithLp 2 (E × F)` of two inner product spaces, a func
 
 ## Main statements
 
-* `TauCeti.hasGradientAt_comp_fst`, `TauCeti.gradient_comp_fst`: the gradient of `y ↦ f y.fst`.
-* `TauCeti.hasGradientAt_comp_snd`, `TauCeti.gradient_comp_snd`: the gradient of `y ↦ g y.snd`.
+* `HasGradientAt.comp_fst`, `TauCeti.gradient_comp_fst`: the gradient of `y ↦ f y.fst`.
+* `HasGradientAt.comp_snd`, `TauCeti.gradient_comp_snd`: the gradient of `y ↦ g y.snd`.
 -/
 
 public section
@@ -36,7 +36,7 @@ variable {𝕜 E F : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSp
 
 /-- A function of the first factor of `WithLp 2 (E × F)` with gradient `f'` at `y.fst` has
 gradient `(f', 0)` at `y`. -/
-theorem hasGradientAt_comp_fst {f : E → 𝕜} {f' : E} {y : WithLp 2 (E × F)}
+theorem _root_.HasGradientAt.comp_fst {f : E → 𝕜} {f' : E} {y : WithLp 2 (E × F)}
     (hf : HasGradientAt f f' y.fst) :
     HasGradientAt (fun y : WithLp 2 (E × F) ↦ f y.fst) (WithLp.toLp 2 (f', 0)) y := by
   rw [hasGradientAt_iff_hasFDerivAt] at hf ⊢
@@ -46,7 +46,7 @@ theorem hasGradientAt_comp_fst {f : E → 𝕜} {f' : E} {y : WithLp 2 (E × F)}
 
 /-- A function of the second factor of `WithLp 2 (E × F)` with gradient `g'` at `y.snd` has
 gradient `(0, g')` at `y`. -/
-theorem hasGradientAt_comp_snd {g : F → 𝕜} {g' : F} {y : WithLp 2 (E × F)}
+theorem _root_.HasGradientAt.comp_snd {g : F → 𝕜} {g' : F} {y : WithLp 2 (E × F)}
     (hg : HasGradientAt g g' y.snd) :
     HasGradientAt (fun y : WithLp 2 (E × F) ↦ g y.snd) (WithLp.toLp 2 (0, g')) y := by
   rw [hasGradientAt_iff_hasFDerivAt] at hg ⊢
@@ -59,7 +59,7 @@ theorem hasGradientAt_comp_snd {g : F → 𝕜} {g' : F} {y : WithLp 2 (E × F)}
 theorem gradient_comp_fst (f : E → 𝕜) (y : WithLp 2 (E × F)) :
     ∇ (fun y : WithLp 2 (E × F) ↦ f y.fst) y = WithLp.toLp 2 (∇ f y.fst, 0) := by
   by_cases hf : DifferentiableAt 𝕜 f y.fst
-  · exact (hasGradientAt_comp_fst hf.hasGradientAt).gradient
+  · exact hf.hasGradientAt.comp_fst.gradient
   · -- `f` is the composite of `y ↦ f y.fst` with `x ↦ (x, y.snd)`.
     have hfy : ¬DifferentiableAt 𝕜 (fun y : WithLp 2 (E × F) ↦ f y.fst) y := fun h ↦ hf <| by
       have hin : DifferentiableAt 𝕜 (fun x : E ↦ WithLp.toLp 2 (x, y.snd)) y.fst := by
@@ -67,15 +67,15 @@ theorem gradient_comp_fst (f : E → 𝕜) (y : WithLp 2 (E × F)) :
           (WithLp.prodContinuousLinearEquiv 2 𝕜 E F).symm.differentiableAt.comp
             y.fst (differentiableAt_id.prodMk (differentiableAt_const y.snd))
       exact DifferentiableAt.comp (g := fun y : WithLp 2 (E × F) ↦ f y.fst) _ h hin
-    rw [gradient_eq_zero_of_not_differentiableAt hfy, gradient_eq_zero_of_not_differentiableAt hf]
-    rfl
+    rw [gradient_eq_zero_of_not_differentiableAt hfy, gradient_eq_zero_of_not_differentiableAt hf,
+      Prod.mk_zero_zero, WithLp.toLp_zero]
 
 /-- The gradient of a function of the second factor of `WithLp 2 (E × F)` is
 `(0, ∇g(y.snd))`. -/
 theorem gradient_comp_snd (g : F → 𝕜) (y : WithLp 2 (E × F)) :
     ∇ (fun y : WithLp 2 (E × F) ↦ g y.snd) y = WithLp.toLp 2 (0, ∇ g y.snd) := by
   by_cases hg : DifferentiableAt 𝕜 g y.snd
-  · exact (hasGradientAt_comp_snd hg.hasGradientAt).gradient
+  · exact hg.hasGradientAt.comp_snd.gradient
   · -- `g` is the composite of `y ↦ g y.snd` with `x ↦ (y.fst, x)`.
     have hgy : ¬DifferentiableAt 𝕜 (fun y : WithLp 2 (E × F) ↦ g y.snd) y := fun h ↦ hg <| by
       have hin : DifferentiableAt 𝕜 (fun x : F ↦ WithLp.toLp 2 (y.fst, x)) y.snd := by
@@ -83,7 +83,7 @@ theorem gradient_comp_snd (g : F → 𝕜) (y : WithLp 2 (E × F)) :
           (WithLp.prodContinuousLinearEquiv 2 𝕜 E F).symm.differentiableAt.comp
             y.snd ((differentiableAt_const y.fst).prodMk differentiableAt_id)
       exact DifferentiableAt.comp (g := fun y : WithLp 2 (E × F) ↦ g y.snd) _ h hin
-    rw [gradient_eq_zero_of_not_differentiableAt hgy, gradient_eq_zero_of_not_differentiableAt hg]
-    rfl
+    rw [gradient_eq_zero_of_not_differentiableAt hgy, gradient_eq_zero_of_not_differentiableAt hg,
+      Prod.mk_zero_zero, WithLp.toLp_zero]
 
 end TauCeti
