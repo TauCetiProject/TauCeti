@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Analytic.Basic
 public import Mathlib.Analysis.Analytic.Constructions
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
 # Integrating an analytic function over a family of contractions
@@ -112,9 +113,7 @@ theorem AnalyticAt.intervalIntegral_comp {f : E → F} {c : E} (hf : AnalyticAt 
     (hL1 : ∀ᵐ t, t ∈ Ι a b → ‖L t‖ ≤ 1) :
     AnalyticAt 𝕜 (fun z ↦ ∫ t in a..b, f (c + L t (z - c))) c := by
   by_cases hF : CompleteSpace F
-  · -- `s • _` is continuous and additive, hence real-linear, so the two scalar actions commute
-    have : SMulCommClass 𝕜 ℝ F :=
-      ⟨fun s r x ↦ map_real_smul (DistribSMul.toAddMonoidHom F s) (continuous_const_smul s) r x⟩
+  · have := SMulCommClass.symm ℝ 𝕜 F
     obtain ⟨p, r, hp⟩ := hf
     exact (hp.intervalIntegral_comp hL hL1).analyticAt
   · simpa [intervalIntegral, integral_of_not_completeSpace hF] using analyticAt_const
