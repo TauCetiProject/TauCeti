@@ -13,6 +13,7 @@ import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Analysis.Convex.InfimalConvolution
 public import TauCeti.Analysis.Convex.Subdifferential.Basic
+import TauCeti.Analysis.Convex.EffectiveDomain
 import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
@@ -38,7 +39,11 @@ real-valued one near its points of non-differentiability.
   function on a compact set and keeping its subgradients there;
 * `TauCeti.le_infConv_mul_norm`, `TauCeti.infConv_mul_norm_eq_of_mem_subdifferential` and
   `TauCeti.mem_subdifferential_infConv_mul_norm` — the `k`-Lipschitz regularization keeps the
-  affine minorants, values and subgradients of slope at most `k`.
+  affine minorants, values and subgradients of slope at most `k`;
+* `TauCeti.infConv_mul_norm_ne_top`, `TauCeti.infConv_mul_norm_ne_bot`,
+  `TauCeti.convexOn_toReal_infConv_mul_norm` and `TauCeti.toReal_infConv_mul_norm_add_inner_le` —
+  the `k`-Lipschitz regularization is finite, its real representative is convex on `E`, and it
+  keeps the subgradients of slope at most `k`.
 -/
 
 public section
@@ -173,6 +178,49 @@ theorem mem_subdifferential_infConv_mul_norm (hp : p ∈ subdifferential (inner�
   rw [mem_subdifferential_iff, infConv_mul_norm_eq_of_mem_subdifferential hp hpk]
   exact ⟨hbot, htop, fun y => by
     simpa only [innerₗ_apply_apply] using le_infConv_mul_norm hp hpk y⟩
+
+omit [InnerProductSpace ℝ E] in
+/-- The `k`-Lipschitz regularization `infConv f (fun z => k * ‖z‖)` never takes the value `⊤` once
+`f` is finite at some point. -/
+theorem infConv_mul_norm_ne_top (hx : f x ≠ ⊤) (y : E) :
+    infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y ≠ ⊤ :=
+  ne_top_of_le_ne_top (EReal.add_ne_top hx (EReal.coe_ne_top _)) (infConv_le_add_sub f _ y x)
+
+/-- The `k`-Lipschitz regularization `infConv f (fun z => k * ‖z‖)` never takes the value `⊥` once
+`f` has a subgradient of norm at most `k` somewhere: it lies above the affine minorant of that
+subgradient. -/
+theorem infConv_mul_norm_ne_bot (hp : p ∈ subdifferential (innerₗ E) f x) (hpk : ‖p‖ ≤ k)
+    (y : E) : infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y ≠ ⊥ := by
+  obtain ⟨hbot, -, -⟩ := (mem_subdifferential_iff _).1 hp
+  exact ne_bot_of_le_ne_bot (EReal.add_ne_bot_iff.2 ⟨hbot, EReal.coe_ne_bot _⟩)
+    (le_infConv_mul_norm hp hpk y)
+
+/-- **The `k`-Lipschitz regularization is a real convex function.** If `f : E → EReal` has convex
+real epigraph and a subgradient of norm at most `k` at some point, then the real representative of
+`infConv f (fun z => k * ‖z‖)` is convex on `E`. -/
+theorem convexOn_toReal_infConv_mul_norm (hf : Convex ℝ {r : E × ℝ | f r.1 ≤ r.2})
+    (hp : p ∈ subdifferential (innerₗ E) f x) (hpk : ‖p‖ ≤ k) :
+    ConvexOn ℝ univ fun y => (infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y).toReal := by
+  have hnorm : Convex ℝ {r : E × ℝ | ((k * ‖r.1‖ : ℝ) : EReal) ≤ r.2} := by
+    simpa only [mem_univ, true_and, smul_eq_mul, EReal.coe_le_coe_iff] using
+      ((convexOn_norm convex_univ).smul ((norm_nonneg p).trans hpk)).convex_epigraph
+  exact convexOn_univ_toReal (convex_epigraph_infConv hf hnorm fun _ => EReal.coe_ne_bot _)
+    (infConv_mul_norm_ne_bot hp hpk)
+    (infConv_mul_norm_ne_top ((mem_subdifferential_iff _).1 hp).2.1)
+
+/-- A subgradient `p` of `f : E → EReal` at `x` with `‖p‖ ≤ k` is a subgradient at `x` of the real
+representative of the `k`-Lipschitz regularization `infConv f (fun z => k * ‖z‖)`. -/
+theorem toReal_infConv_mul_norm_add_inner_le (hp : p ∈ subdifferential (innerₗ E) f x)
+    (hpk : ‖p‖ ≤ k) (y : E) :
+    (infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) x).toReal + inner ℝ (y - x) p ≤
+      (infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y).toReal := by
+  have htop := infConv_mul_norm_ne_top (k := k) ((mem_subdifferential_iff _).1 hp).2.1
+  have hreal : (infConv f fun z => ((k * ‖z‖ : ℝ) : EReal)) =
+      fun y => (((infConv f fun z => ((k * ‖z‖ : ℝ) : EReal)) y).toReal : EReal) :=
+    funext fun y => (EReal.coe_toReal (htop y) (infConv_mul_norm_ne_bot hp hpk y)).symm
+  have hgp := mem_subdifferential_infConv_mul_norm hp hpk
+  rw [hreal, mem_subdifferential_coe_iff] at hgp
+  simpa only [innerₗ_apply_apply] using hgp y
 
 end LipschitzRegularization
 

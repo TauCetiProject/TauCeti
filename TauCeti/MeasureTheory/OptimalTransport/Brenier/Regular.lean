@@ -27,7 +27,8 @@ This file proves both directions. Regularity is sufficient by Zajíček's coveri
 non-differentiability points of a convex function by countably many `c - c` hypersurfaces
 (`TauCeti.exists_countable_isCMinusCHypersurface_cover_not_subsingleton_subdifferential`), which
 also covers the frontier of a convex set. So under a regular `μ` every extended-real convex
-function is finite near, and differentiable at, almost every point of its effective domain
+function never taking the value `⊥` is finite near, and differentiable at, almost every point of
+its effective domain
 (`TauCeti.IsTransportRegular.ae_eventually_ne_top_and_differentiableAt_toReal`), and Brenier's
 theorem applies: the optimal plan from `μ` is unique and is the graph plan of the gradient of a
 convex function (`TauCeti.exists_isKantorovichOptimalTransportMap_gradient_of_isTransportRegular`).
@@ -56,7 +57,8 @@ hyperplanes, and measures absolutely continuous with respect to an additive Haar
 
 * `TauCeti.IsTransportRegular.ae_differentiableAt` and
   `TauCeti.IsTransportRegular.ae_eventually_ne_top_and_differentiableAt_toReal`: under a regular
-  measure, convex functions are differentiable almost everywhere on their effective domain;
+  measure, convex functions never taking the value `⊥` are differentiable almost everywhere on
+  their effective domain;
 * `TauCeti.exists_isKantorovichOptimalTransportMap_gradient_of_isTransportRegular`: Brenier's
   theorem for a regular source;
 * `TauCeti.isTransportRegular_iff_forall_exists_isOptimalCoupling_iff_eq_graphPlan`: a probability
@@ -116,6 +118,19 @@ theorem IsTransportRegular.of_absolutelyContinuous (hμ : IsTransportRegular μ)
     IsTransportRegular ν :=
   fun S hS => hνμ (hμ S hS)
 
+/-- **Regular measures see no multivalued subdifferential.** On a separable real inner product
+space, under a regular measure, a convex `f : E → EReal` has at most one subgradient at almost every
+point. -/
+theorem IsTransportRegular.ae_subsingleton_subdifferential [TopologicalSpace.SeparableSpace E]
+    (hμ : IsTransportRegular μ) {f : E → EReal} (hf : Convex ℝ {r : E × ℝ | f r.1 ≤ r.2}) :
+    ∀ᵐ x ∂μ, (subdifferential (innerₗ E) f x).Subsingleton := by
+  obtain ⟨𝒮, h𝒮, hS, hcover⟩ :=
+    exists_countable_isCMinusCHypersurface_cover_not_subsingleton_subdifferential hf
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1
+    ((measure_sUnion_null_iff h𝒮).2 fun S hS' => hμ S (hS S hS'))] with x hx
+  by_contra hnot
+  exact hx (hcover hnot)
+
 variable [FiniteDimensional ℝ E]
 
 /-- **Measures vanishing on Lipschitz hypersurfaces are regular.** A measure giving mass `0` to
@@ -135,18 +150,6 @@ theorem isTransportRegular_of_absolutelyContinuous_addHaar [BorelSpace E] {ρ : 
       (fun _ _ hdim => ρ.addHaar_eq_zero_of_dimH_add_one_le_finrank hdim) hv hg)
 
 section Sufficiency
-
-/-- **Regular measures see no multivalued subdifferential.** Under a regular measure, a convex
-`f : E → EReal` has at most one subgradient at almost every point. -/
-theorem IsTransportRegular.ae_subsingleton_subdifferential (hμ : IsTransportRegular μ)
-    {f : E → EReal} (hf : Convex ℝ {r : E × ℝ | f r.1 ≤ r.2}) :
-    ∀ᵐ x ∂μ, (subdifferential (innerₗ E) f x).Subsingleton := by
-  obtain ⟨𝒮, h𝒮, hS, hcover⟩ :=
-    exists_countable_isCMinusCHypersurface_cover_not_subsingleton_subdifferential hf
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1
-    ((measure_sUnion_null_iff h𝒮).2 fun S hS' => hμ S (hS S hS'))] with x hx
-  by_contra hnot
-  exact hx (hcover hnot)
 
 /-- A regular measure gives mass `0` to the frontier of every convex set. -/
 theorem IsTransportRegular.measure_frontier_eq_zero (hμ : IsTransportRegular μ) {C : Set E}

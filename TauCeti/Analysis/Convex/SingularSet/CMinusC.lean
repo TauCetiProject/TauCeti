@@ -233,21 +233,15 @@ private theorem convexOn_lineInf_and_lineInf_add_smul {h : E → ℝ} (hh : Conv
   have htop (y : E) : ⨅ t : ℝ, ((h (y + t • e) - c * t : ℝ) : EReal) ≠ ⊤ :=
     ne_top_of_le_ne_top (EReal.coe_ne_top _) (iInf_le _ 0)
   refine ⟨?_, fun τ => ?_⟩
-  · have hU : {y | ⨅ t : ℝ, ((h (y + t • e) - c * t : ℝ) : EReal) ≠ ⊤} = univ :=
-      eq_univ_of_forall htop
-    have := convexOn_toReal hconv hbot
-    rw [hU] at this
-    unfold lineInf
-    exact this
+  · exact convexOn_univ_toReal hconv hbot htop
   · -- On the line of `x` the infimum is attained at `x` itself, that is at `t = -τ`.
     have hval : ⨅ t : ℝ, ((h (x + τ • e + t • e) - c * t : ℝ) : EReal) = ((h x + c * τ : ℝ) :
         EReal) := by
       refine le_antisymm ((iInf_le _ (-τ)).trans_eq ?_) (le_iInf fun t => ?_)
-      · rw [neg_smul, add_neg_cancel_right, mul_neg, sub_neg_eq_add]
+      · simp
       · rw [EReal.coe_le_coe_iff]
         have := add_min_add_mul_le hp hq hpc hcq x (τ + t)
-        rw [sub_self, inner_zero_left, inner_zero_left, min_self, add_zero, add_smul,
-          ← add_assoc] at this
+        simp only [sub_self, inner_zero_left, min_self, add_zero, add_smul, ← add_assoc] at this
         linarith
     unfold lineInf
     rw [hval, EReal.toReal_coe]
@@ -287,39 +281,6 @@ private theorem isCMinusCHypersurface_lineInfGraph {h : E → ℝ} (hh : ConvexO
 
 end LineInfimum
 
-/-- The real representative of the `k`-Lipschitz regularization of a convex `f : E → EReal` with a
-subgradient `p` of norm at most `k` at `x` is a real convex function on `E`, and every subgradient
-of `f` at `x` of norm at most `k` is a subgradient of it at `x`. -/
-private theorem convexOn_toReal_infConv_mul_norm {f : E → EReal}
-    (hf : Convex ℝ {r : E × ℝ | f r.1 ≤ r.2}) {k : ℝ} {x p : E}
-    (hp : p ∈ subdifferential (innerₗ E) f x) (hpk : ‖p‖ ≤ k) :
-    ConvexOn ℝ univ (fun y => (infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y).toReal) ∧
-      ∀ q ∈ subdifferential (innerₗ E) f x, ‖q‖ ≤ k → ∀ y,
-        (infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) x).toReal + ⟪y - x, q⟫ ≤
-          (infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y).toReal := by
-  have hnorm : Convex ℝ {r : E × ℝ | ((k * ‖r.1‖ : ℝ) : EReal) ≤ r.2} := by
-    simpa only [mem_univ, true_and, smul_eq_mul, EReal.coe_le_coe_iff] using
-      ((convexOn_norm convex_univ).smul ((norm_nonneg p).trans hpk)).convex_epigraph
-  have hconv := convex_epigraph_infConv (g := fun z => ((k * ‖z‖ : ℝ) : EReal)) hf hnorm
-    fun _ => EReal.coe_ne_bot _
-  obtain ⟨hxbot, hxtop, -⟩ := (mem_subdifferential_iff _).1 hp
-  -- The regularization is finite: below `f x + k * ‖y - x‖`, above the affine minorant of `p`.
-  have htop (y : E) : infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y ≠ ⊤ :=
-    ne_top_of_le_ne_top (EReal.add_ne_top hxtop (EReal.coe_ne_top _))
-      (infConv_le_add_sub f _ y x)
-  have hbot (y : E) : infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y ≠ ⊥ :=
-    ne_bot_of_le_ne_bot (EReal.add_ne_bot_iff.2 ⟨hxbot, EReal.coe_ne_bot _⟩)
-      (le_infConv_mul_norm hp hpk y)
-  have hU : {y | infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y ≠ ⊤} = univ :=
-    eq_univ_of_forall htop
-  refine ⟨hU ▸ convexOn_toReal hconv hbot, fun q hq hqk y => ?_⟩
-  have hreal : (infConv f fun z => ((k * ‖z‖ : ℝ) : EReal)) =
-      fun y => (((infConv f fun z => ((k * ‖z‖ : ℝ) : EReal)) y).toReal : EReal) :=
-    funext fun y => (EReal.coe_toReal (htop y) (hbot y)).symm
-  have hgq := mem_subdifferential_infConv_mul_norm hq hqk
-  rw [hreal, mem_subdifferential_coe_iff] at hgq
-  simpa only [innerₗ_apply_apply] using hgq y
-
 /-- **Zajíček's covering of the multivalued locus of the subdifferential.** On a separable real
 inner product space, the points where a convex `f : E → EReal` has two different subgradients are
 covered by countably many `c - c` hypersurfaces. -/
@@ -349,11 +310,12 @@ theorem exists_countable_isCMinusCHypersurface_cover_not_subsingleton_subdiffere
     exact mul_lt_mul_of_pos_left hn (inv_pos.2 (norm_pos_iff.2 hv))
   have hpk : ‖p‖ ≤ ⌈max ‖p‖ ‖q‖⌉₊ := (le_max_left _ _).trans (Nat.le_ceil _)
   have hqk : ‖q‖ ≤ ⌈max ‖p‖ ‖q‖⌉₊ := (le_max_right _ _).trans (Nat.le_ceil _)
-  obtain ⟨hG, hGsub⟩ := convexOn_toReal_infConv_mul_norm hf hp hpk
   obtain ⟨a, hpa, haq⟩ := exists_rat_btwn hpe
   obtain ⟨c, hac, hcq⟩ := exists_rat_btwn haq
-  obtain ⟨hS, hxS⟩ := isCMinusCHypersurface_lineInfGraph hG (norm_smul_inv_norm hv) hac
-    (hGsub p hp hpk) (hGsub q hq hqk) hpa.le hcq.le
+  obtain ⟨hS, hxS⟩ := isCMinusCHypersurface_lineInfGraph
+    (convexOn_toReal_infConv_mul_norm hf hp hpk) (norm_smul_inv_norm hv) hac
+    (toReal_infConv_mul_norm_add_inner_le hp hpk) (toReal_infConv_mul_norm_add_inner_le hq hqk)
+    hpa.le hcq.le
   exact mem_sUnion.2 ⟨_, ⟨hS, (⌈max ‖p‖ ‖q‖⌉₊, n, a, c), rfl⟩, hxS⟩
 
 variable [FiniteDimensional ℝ E]
