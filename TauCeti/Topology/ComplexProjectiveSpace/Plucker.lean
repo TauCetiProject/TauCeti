@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Topology.ComplexProjectiveSpace.Conjugation
 public import TauCeti.Topology.ComplexProjectiveSpace.HermitianProjector
+public import TauCeti.Topology.Grassmannian.Plucker
+
+import TauCeti.Order.Hom.PowersetCard
 
 /-!
 # The Plücker map of the planes of `ℂ³`
@@ -17,8 +20,11 @@ are the coordinates of the cross product `u ×₃ v`, and a change of basis of `
 its determinant. So the class of `u ×₃ v` in the projective plane `ℙ ℂ (Fin 3 → ℂ)` depends only on
 `P`: it is the **Plücker point** of `P`
 (`Euclidean.grassmannian.pluckerPoint`), defined here on the Grassmannian `G(ℂ³, 2)` of planes in
-projection form (`Euclidean.grassmannian`), and it can be computed from any two linearly
-independent vectors of `P` (`Euclidean.grassmannian.pluckerPoint_eq_mk_crossProduct`).
+projection form (`Euclidean.grassmannian`). It is the general Plücker map
+`TauCeti.finiteGrassmannian.pluckerMap` of the plane, with its coordinates relabelled in that
+basis, and it can be computed from any two linearly independent vectors of `P`
+(`Euclidean.grassmannian.pluckerPoint_eq_mk_crossProduct`). Its injectivity and continuity are
+those of the general map.
 
 The Plücker map is read through the Hermitian structure. The orthogonal complement of `P` is a
 line spanned by a unit vector `x`, and `u ×₃ v` is a multiple of `conj x`: both are orthogonal to
@@ -65,63 +71,56 @@ open scoped InnerProductSpace LinearAlgebra.Projectivization
 
 namespace Euclidean.grassmannian
 
-/-- A basis of the plane of a point of `G(ℂ³, 2)`. -/
-private def planeBasis (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2) :
-    Basis (Fin 2) ℂ (P : EuclideanSpace ℂ (Fin 3) →L[ℂ] EuclideanSpace ℂ (Fin 3)).range :=
-  finBasisOfFinrankEq ℂ _ (finrank_range P.property)
+/-- The two-element subset `{i, j}` of `Fin 3`, for `i < j`. -/
+private def pair (i j : Fin 3) (h : i < j) : Set.powersetCard (Fin 3) 2 :=
+  Set.powersetCard.ofLtPair ⟨(i, j), h⟩
 
-/-- The coordinates of the `i`-th vector of `planeBasis P`. -/
-private def planeVector (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2) (i : Fin 2) :
-    Fin 3 → ℂ :=
-  WithLp.ofLp (planeBasis P i : EuclideanSpace ℂ (Fin 3))
+/-- The relabelling of the Plücker coordinates `(p₀₁, p₀₂, p₁₂)` of `⋀² ℂ³`, indexed by the
+two-element subsets of `Fin 3`, as the coordinates `(p₁₂, -p₀₂, p₀₁)` in the basis
+`(e₁ ∧ e₂, e₂ ∧ e₀, e₀ ∧ e₁)`. It sends the Plücker coordinates of `(u, v)` to `u ×₃ v`
+(`plucker_crossCoord`). -/
+private def crossCoord : (Set.powersetCard (Fin 3) 2 → ℂ) →ₗ[ℂ] Fin 3 → ℂ :=
+  LinearMap.pi ![LinearMap.proj (pair 1 2 (by decide)), -LinearMap.proj (pair 0 2 (by decide)),
+    LinearMap.proj (pair 0 1 (by decide))]
 
-private theorem toLp_planeVector_mem (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2)
-    (i : Fin 2) :
-    WithLp.toLp 2 (planeVector P i) ∈
-      (P : EuclideanSpace ℂ (Fin 3) →L[ℂ] EuclideanSpace ℂ (Fin 3)).range :=
-  (planeBasis P i).property
-
-private theorem crossProduct_planeVector_ne_zero
-    (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2) :
-    planeVector P 0 ⨯₃ planeVector P 1 ≠ 0 := by
-  rw [crossProduct_ne_zero_iff_linearIndependent]
-  have h := (planeBasis P).linearIndependent.map'
-    ((WithLp.linearEquiv 2 ℂ (Fin 3 → ℂ)).toLinearMap.comp
-      (P : EuclideanSpace ℂ (Fin 3) →L[ℂ] EuclideanSpace ℂ (Fin 3)).range.subtype)
-    (by simp [LinearMap.ker_comp, Submodule.ker_subtype])
-  convert h using 1
+private theorem plucker_crossCoord (u v : Fin 3 → ℂ) : crossCoord (plucker ![u, v]) = u ⨯₃ v := by
   ext i
-  fin_cases i <;> rfl
+  fin_cases i <;>
+    simp [crossCoord, pair, plucker_apply, Matrix.det_fin_two, cross_apply]
+
+private theorem crossCoord_injective : Function.Injective crossCoord := by
+  intro c d h
+  funext s
+  obtain ⟨⟨⟨i, j⟩, hij⟩, rfl⟩ := Set.powersetCard.ofLtPair.surjective s
+  have h₀ := congrFun h 0
+  have h₁ := congrFun h 1
+  have h₂ := congrFun h 2
+  simp only [crossCoord, LinearMap.pi_apply, Matrix.cons_val, LinearMap.neg_apply,
+    LinearMap.proj_apply, neg_inj] at h₀ h₁ h₂
+  revert hij
+  fin_cases i <;> fin_cases j <;> intro hij <;> first | exact absurd hij (by decide) | assumption
+
+/-- The point of Tau Ceti's finite Grassmannian of planes of `Fin 3 → ℂ` with the same plane as
+the projector `P`. -/
+private def toFinite (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2) :
+    finiteGrassmannian ℂ 2 3 :=
+  (finiteGrassmannianHomeomorph 2 (LinearIsometryEquiv.refl ℂ (EuclideanSpace ℂ (Fin 3)))).symm P
+
+private theorem toLp_mem_range_iff (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2)
+    (u : Fin 3 → ℂ) :
+    WithLp.toLp 2 u ∈ (P : EuclideanSpace ℂ (Fin 3) →L[ℂ] EuclideanSpace ℂ (Fin 3)).range ↔
+      u ∈ (toFinite P).val := by
+  rw [← finiteGrassmannian.mem_toEuclidean, toFinite, toEuclidean_finiteGrassmannianHomeomorph_symm]
+  simp
 
 /-- The **Plücker point** of a plane `P` of `ℂ³`: the class in the projective plane
-`ℙ ℂ (Fin 3 → ℂ)` of the cross product `u ×₃ v` of a basis `u, v` of `P`, whose coordinates are
-the Plücker coordinates of `P`, the `2 × 2` minors of `(u, v)`, in the basis
-`(e₁ ∧ e₂, e₂ ∧ e₀, e₀ ∧ e₁)` of `⋀² ℂ³`. It does not depend on the basis
-(`Euclidean.grassmannian.pluckerPoint_eq_mk_crossProduct`). -/
+`ℙ ℂ (Fin 3 → ℂ)` of the Plücker coordinates of `P`, the `2 × 2` minors of a basis `(u, v)` of
+`P`, written in the basis `(e₁ ∧ e₂, e₂ ∧ e₀, e₀ ∧ e₁)` of `⋀² ℂ³`. It is the general Plücker map
+`TauCeti.finiteGrassmannian.pluckerMap` of the plane, with the coordinates so relabelled that they
+are those of the cross product `u ×₃ v` (`Euclidean.grassmannian.pluckerPoint_eq_mk_crossProduct`).
+-/
 def pluckerPoint (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2) : ℙ ℂ (Fin 3 → ℂ) :=
-  Projectivization.mk ℂ (planeVector P 0 ⨯₃ planeVector P 1)
-    (crossProduct_planeVector_ne_zero P)
-
-/-- **The Plücker point is the conjugate of a unit normal**: if the unit vector `x` is orthogonal
-to the plane `P` of `ℂ³`, the Plücker point of `P` is `[conj x]`. -/
-theorem pluckerPoint_eq_of_mem_orthogonal (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2)
-    (x : sphere (0 : EuclideanSpace ℂ (Fin 3)) 1)
-    (hx : (x : EuclideanSpace ℂ (Fin 3)) ∈
-      (P : EuclideanSpace ℂ (Fin 3) →L[ℂ] EuclideanSpace ℂ (Fin 3)).rangeᗮ) :
-    pluckerPoint P = homeomorphProjectivization 2 (conjugation 2 (mk 2 x)) :=
-  mk_crossProduct_eq_homeomorphProjectivization_conjugation_mk x _
-    (Submodule.inner_left_of_mem_orthogonal (toLp_planeVector_mem P 0) hx)
-    (Submodule.inner_left_of_mem_orthogonal (toLp_planeVector_mem P 1) hx)
-
-/-- Every plane of `ℂ³` has a unit normal vector. -/
-private theorem exists_mem_orthogonal (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2) :
-    ∃ x : sphere (0 : EuclideanSpace ℂ (Fin 3)) 1, (x : EuclideanSpace ℂ (Fin 3)) ∈
-      (P : EuclideanSpace ℂ (Fin 3) →L[ℂ] EuclideanSpace ℂ (Fin 3)).rangeᗮ := by
-  have h : 2 + 1 = finrank ℂ (EuclideanSpace ℂ (Fin 3)) := by simp
-  obtain ⟨w, hw₀, hw, hQ⟩ := exists_norm_eq_one_eq_spanLine (grassmannianOrthogonalHomeomorph h P)
-  refine ⟨⟨w, mem_sphere_zero_iff_norm.2 hw⟩, ?_⟩
-  rw [← range_coe_grassmannianOrthogonalHomeomorph h, hQ, range_coe_spanLine]
-  exact Submodule.mem_span_singleton_self w
+  Projectivization.map crossCoord crossCoord_injective (finiteGrassmannian.pluckerMap (toFinite P))
 
 /-- **The Plücker point is computed by any basis**: for linearly independent vectors `u` and `v`
 of the plane `P` of `ℂ³`, that is with `u ×₃ v ≠ 0`, the Plücker point of `P` is the class of the
@@ -132,10 +131,39 @@ theorem pluckerPoint_eq_mk_crossProduct (P : grassmannian ℂ (EuclideanSpace �
     (hv : WithLp.toLp 2 v ∈ (P : EuclideanSpace ℂ (Fin 3) →L[ℂ] EuclideanSpace ℂ (Fin 3)).range)
     (huv : u ⨯₃ v ≠ 0) :
     pluckerPoint P = Projectivization.mk ℂ (u ⨯₃ v) huv := by
-  obtain ⟨x, hx⟩ := exists_mem_orthogonal P
-  rw [pluckerPoint_eq_of_mem_orthogonal P x hx,
-    mk_crossProduct_eq_homeomorphProjectivization_conjugation_mk x huv
-      (Submodule.inner_left_of_mem_orthogonal hu hx) (Submodule.inner_left_of_mem_orthogonal hv hx)]
+  have hli : LinearIndependent ℂ ![u, v] := crossProduct_ne_zero_iff_linearIndependent.1 huv
+  have hspan :
+      finiteGrassmannian.frameSpan (⟨![u, v], hli⟩ : finiteFullRankFrame ℂ 2 3) = toFinite P := by
+    refine Subtype.ext (Submodule.eq_of_le_of_finrank_eq ?_ ?_)
+    · rw [finiteGrassmannian.coe_frameSpan, Submodule.span_le, Set.range_subset_iff]
+      exact Fin.forall_fin_two.2 ⟨(toLp_mem_range_iff P u).1 hu, (toLp_mem_range_iff P v).1 hv⟩
+    · rw [(finiteGrassmannian.frameSpan _).property, (toFinite P).property]
+  simp only [pluckerPoint, ← hspan, finiteGrassmannian.pluckerMap_frameSpan,
+    Projectivization.map_mk, plucker_crossCoord]
+
+/-- **The Plücker point is the conjugate of a unit normal**: if the unit vector `x` is orthogonal
+to the plane `P` of `ℂ³`, the Plücker point of `P` is `[conj x]`. -/
+theorem pluckerPoint_eq_of_mem_orthogonal (P : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 2)
+    (x : sphere (0 : EuclideanSpace ℂ (Fin 3)) 1)
+    (hx : (x : EuclideanSpace ℂ (Fin 3)) ∈
+      (P : EuclideanSpace ℂ (Fin 3) →L[ℂ] EuclideanSpace ℂ (Fin 3)).rangeᗮ) :
+    pluckerPoint P = homeomorphProjectivization 2 (conjugation 2 (mk 2 x)) := by
+  obtain ⟨f, hf⟩ := finiteGrassmannian.frameSpan_surjective (toFinite P)
+  have hmem (i : Fin 2) :
+      WithLp.toLp 2 (f.val i) ∈
+        (P : EuclideanSpace ℂ (Fin 3) →L[ℂ] EuclideanSpace ℂ (Fin 3)).range :=
+    (toLp_mem_range_iff P _).2 <| by
+      rw [← hf, finiteGrassmannian.coe_frameSpan]
+      exact Submodule.subset_span ⟨i, rfl⟩
+  have huv : f.val 0 ⨯₃ f.val 1 ≠ 0 :=
+    crossProduct_ne_zero_iff_linearIndependent.2 <| by
+      convert f.property
+      ext i : 1
+      fin_cases i <;> simp
+  rw [pluckerPoint_eq_mk_crossProduct P (hmem 0) (hmem 1) huv]
+  exact mk_crossProduct_eq_homeomorphProjectivization_conjugation_mk x huv
+    (Submodule.inner_left_of_mem_orthogonal (hmem 0) hx)
+    (Submodule.inner_left_of_mem_orthogonal (hmem 1) hx)
 
 /-- **The Plücker point of the plane `L^⊥` is the conjugate line `conj L`**: for a point `L` of
 `CP²`, the plane `L^⊥` of `ℂ³` orthogonal to it, the image of the projector `Π_L` under
@@ -178,17 +206,15 @@ theorem coe_pluckerHomeomorph : ⇑pluckerHomeomorph = pluckerPoint := by
   have h : 1 + 2 = finrank ℂ (EuclideanSpace ℂ (Fin 3)) := by simp
   obtain ⟨L, rfl⟩ : ∃ L, grassmannianOrthogonalHomeomorph h (homeomorphGrassmannian 2 L) = P :=
     ((homeomorphGrassmannian 2).trans (grassmannianOrthogonalHomeomorph h)).surjective P
-  -- Passing twice to orthogonal complements is the identity, `1 - (1 - Q) = Q`.
-  have hinv (h' : 2 + 1 = finrank ℂ (EuclideanSpace ℂ (Fin 3)))
-      (Q : grassmannian ℂ (EuclideanSpace ℂ (Fin 3)) 1) :
-      grassmannianOrthogonalHomeomorph h' (grassmannianOrthogonalHomeomorph h Q) = Q :=
-    Subtype.ext <| by simp only [coe_grassmannianOrthogonalHomeomorph, sub_sub_cancel]
-  simp [pluckerHomeomorph, hinv,
-    pluckerPoint_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian]
+  rw [pluckerPoint_grassmannianOrthogonalHomeomorph_homeomorphGrassmannian]
+  simp only [pluckerHomeomorph, Homeomorph.trans_apply]
+  rw [← grassmannianOrthogonalHomeomorph_symm h, Homeomorph.symm_apply_apply,
+    Homeomorph.symm_apply_apply, coe_conjugationHomeomorph]
 
 /-- The Plücker point determines the plane. -/
 theorem pluckerPoint_injective : Function.Injective pluckerPoint :=
-  coe_pluckerHomeomorph ▸ pluckerHomeomorph.injective
+  (Projectivization.map_injective crossCoord crossCoord_injective).comp
+    (finiteGrassmannian.pluckerMap_injective.comp (Homeomorph.injective _))
 
 /-- Every point of the projective plane is the Plücker point of a plane of `ℂ³`. -/
 theorem pluckerPoint_surjective : Function.Surjective pluckerPoint :=
@@ -196,6 +222,8 @@ theorem pluckerPoint_surjective : Function.Surjective pluckerPoint :=
 
 /-- The Plücker map is continuous. -/
 theorem continuous_pluckerPoint : Continuous pluckerPoint :=
-  coe_pluckerHomeomorph ▸ pluckerHomeomorph.continuous
+  (Projectivization.continuous_map crossCoord_injective
+    crossCoord.continuous_of_finiteDimensional).comp
+    (finiteGrassmannian.continuous_pluckerMap.comp (Homeomorph.continuous _))
 
 end Euclidean.grassmannian
