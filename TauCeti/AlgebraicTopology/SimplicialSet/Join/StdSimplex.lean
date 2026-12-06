@@ -193,7 +193,7 @@ private lemma monotone_vertex : Monotone (vertex e) := by
 
 private lemma vertex_precomp {d' : ℕ} (g : Δ[d'] ⟶ Δ[d]) (j : Fin (d' + 1)) :
     vertex (e.precomp g) j = vertex e (yonedaEquiv g j) := by
-  have hp := e.yonedaEquiv_precomp_p_apply g j
+  have hp : yonedaEquiv (e.precomp g).p j = _ := stdSimplex.yonedaEquiv_comp_apply g e.p j
   have hv := stdSimplex.hom_app_obj₀Equiv_symm g j
   apply Fin.ext
   by_cases hj : yonedaEquiv e.p (yonedaEquiv g j) = 0
@@ -333,8 +333,8 @@ when `j ≤ n`. -/
 lemma yonedaEquiv_stdSimplexIso_inv_comp_π (j : Fin (n + m + 2)) :
     yonedaEquiv ((stdSimplexIso n m).inv ≫ π Δ[n] Δ[m]) j = if (j : ℕ) ≤ n then 0 else 1 := by
   rw [yonedaEquiv_comp, π_app, stdSimplex.yonedaEquiv_eq_app_id (stdSimplexIso n m).inv,
-    objEquiv_stdSimplexIso_inv_app, JoinData.yonedaEquiv_precomp_p_apply, Equiv.apply_symm_apply,
-    yonedaEquiv_splitData_p, stdSimplex.yonedaEquiv_id_apply]
+    objEquiv_stdSimplexIso_inv_app, JoinData.precomp_p, stdSimplex.yonedaEquiv_comp_apply,
+    Equiv.apply_symm_apply, yonedaEquiv_splitData_p, stdSimplex.yonedaEquiv_id_apply]
 
 /-- Under `Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, `Δ[n]` is the face on the first `n + 1` vertices. -/
 @[simp]
@@ -709,7 +709,8 @@ variable (x : Δ[n + m + 1] _⦋d⦌)
 private lemma yonedaEquiv_splitData_precomp_p (t : Fin (d + 1)) :
     yonedaEquiv ((splitData n m).precomp (yonedaEquiv.symm x)).p t =
       if (x t : ℕ) ≤ n then 0 else 1 := by
-  rw [JoinData.yonedaEquiv_precomp_p_apply, Equiv.apply_symm_apply, yonedaEquiv_splitData_p]
+  rw [JoinData.precomp_p, stdSimplex.yonedaEquiv_comp_apply, Equiv.apply_symm_apply,
+    yonedaEquiv_splitData_p]
 
 private lemma le_of_mem_joinFiber_zero {a : ℕ} {y : Δ[d] _⦋a⦌}
     (hy : y ∈ (joinFiber ((splitData n m).precomp (yonedaEquiv.symm x)).p 0).obj _)
