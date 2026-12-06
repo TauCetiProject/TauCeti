@@ -175,14 +175,17 @@ private theorem coe_signedCoordChange (x₁ : ℝ × ℝ) : ⇑(signedCoordChang
 private theorem mem_signedCoordChange_source {x₁ x : ℝ × ℝ} :
     x ∈ (signedCoordChange x₁).source ↔ |(x.1 - x₁.1) / 2| < arcsin 5⁻¹ := by
   have hπ : arcsin 5⁻¹ ≤ π / 2 := arcsin_le_pi_div_two _
-  simp only [signedCoordChange, Homeomorph.transOpenPartialHomeomorph_source,
-    OpenPartialHomeomorph.transHomeomorph_source, OpenPartialHomeomorph.prod_source,
-    OpenPartialHomeomorph.restrOpen_source, OpenPartialHomeomorph.refl_source, sinPartialHomeomorph,
-    mem_preimage, Homeomorph.trans_apply, Homeomorph.subRight_apply, Homeomorph.coe_prodCongr,
-    Homeomorph.coe_mulLeft₀, Homeomorph.refl_apply, mem_prod, Prod.map_fst, Prod.fst_sub,
-    mem_inter_iff, mem_Ioo, Prod.map_snd, Prod.snd_sub, id_eq, mem_univ, and_true, abs_lt]
-  exact ⟨fun h ↦ ⟨by linarith [h.2.1], by linarith [h.2.2]⟩,
-    fun h ↦ ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩⟩
+  -- The angle bound `π / 2` of the sine source is implied by the bound `arcsin (1/5)`.
+  have h : x ∈ (signedCoordChange x₁).source ↔
+      2⁻¹ * (x.1 - x₁.1) ∈ Ioo (-(π / 2)) (π / 2) ∩ Ioo (-arcsin 5⁻¹) (arcsin 5⁻¹) := by
+    simp [signedCoordChange, sinPartialHomeomorph]
+  rw [h, inter_eq_right.2 (Ioo_subset_Ioo (neg_le_neg hπ) hπ), mem_Ioo, abs_lt, div_eq_inv_mul]
+
+/-- The target of the signed Morse coordinates, read through the coordinate `u₁ / 2` of the sine. -/
+private theorem mem_signedCoordChange_target {x₁ u : ℝ × ℝ} :
+    u ∈ (signedCoordChange x₁).target ↔
+      2⁻¹ * u.1 ∈ Ioo (-1) 1 ∧ arcsin (2⁻¹ * u.1) ∈ Ioo (-arcsin 5⁻¹) (arcsin 5⁻¹) := by
+  simp [signedCoordChange, sinPartialHomeomorph]
 
 private theorem signedCoordChange_symm_apply (x₁ u : ℝ × ℝ) :
     (signedCoordChange x₁).symm u = (x₁.1 + 2 * arcsin (u.1 / 2), u.2 + x₁.2) := by
@@ -204,8 +207,7 @@ private theorem hasFDerivAt_signedCoord (x₁ x : ℝ × ℝ) :
 private theorem contDiffAt_signedCoordChange_symm {x₁ u : ℝ × ℝ}
     (hu : u ∈ (signedCoordChange x₁).target) :
     ContDiffAt ℝ ∞ (signedCoordChange x₁).symm u := by
-  -- The target lies in the target `(-1, 1)` of the sine, read in the coordinate `u₁ / 2`.
-  have hu' : 2⁻¹ * u.1 ∈ Ioo (-1) 1 := hu.1.1
+  have hu' := (mem_signedCoordChange_target.1 hu).1
   rw [mem_Ioo] at hu'
   rw [funext (signedCoordChange_symm_apply x₁)]
   exact (contDiffAt_const.add (contDiffAt_const.mul ((contDiffAt_arcsin (by linarith)
