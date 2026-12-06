@@ -89,6 +89,8 @@ it is `A^{-s}` times a bounded operator, since the resolvents and the powers com
   (`LinearPMap.posPow_apply_of_apply_eq_smul`). Its domains decrease in `s`
   (`LinearPMap.posPow_domain_antitone`), and `A^s A^t = A^{s + t}` on the domain of `A^{s + t}`
   (`LinearPMap.posPow_posPow`).
+* `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`: the domain of `A` lies in that of `A^{1/2}`,
+  and `re ⟪A u, u⟫ = ‖A^{1/2} u‖²` there.
 * `LinearPMap.norm_sq_le_of_smul_negPow_le`: if `(1 - ε) A^{-θ} ≤ N ≤ (1 + ε) A^{-θ}` and
   `A^{-θ/2} z = (N - A^{-θ}) f`, then `‖z‖² ≤ ε ‖A^{-θ/2} f‖²`.
 * `LinearPMap.re_inner_apply_eq_norm_posPow_half_sq`: the domain of `A` lies in that of `A^{1/2}`,
