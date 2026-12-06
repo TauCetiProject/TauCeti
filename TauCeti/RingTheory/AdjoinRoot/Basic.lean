@@ -53,8 +53,9 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   into any algebra, commutative or not, are the roots of `f` (with evaluation on `mk f q` given by
   `AdjoinRoot.algHomEquiv_symm_apply_mk`). Mathlib's `AdjoinRoot.equiv` is the version over a field
   with values in a domain.
-* `AdjoinRoot.mk_mul_mk_eq_one_of_add_mul_eq_one`: a Bézout relation `a * f + w * v = 1` makes
-  `mk f w` and `mk f v` inverses in `AdjoinRoot f`.
+* `AdjoinRoot.mk_mul_mk_eq_one_of_add_mul_eq_one`, `AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one`:
+  a Bézout relation `a * f + w * v = 1` makes `mk f w` and `mk f v` inverses in `AdjoinRoot f`
+  (in particular `mk f w` inverts `1 + of f m * root f` when `v = 1 + m • X`).
 * `AdjoinRoot.liftMap`: the endomorphism of `AdjoinRoot f` acting by `σ` on scalars and sending
   `root f` to `mk f r` when `f ∣ (f.map σ).comp r`.
 * `Irreducible.orderOf_eq_orderOf_root`: over a field, every root of an irreducible polynomial `p`
@@ -290,6 +291,13 @@ end AlgHomEquiv
 theorem mk_mul_mk_eq_one_of_add_mul_eq_one {f a w v : R[X]} (hw : a * f + w * v = 1) :
     mk f w * mk f v = 1 := by
   simpa using congrArg (mk f) hw
+
+/-- From a Bézout relation `a * f + w * (1 + m • X) = 1`, `mk f w` inverts
+`1 + of f m * root f` in `AdjoinRoot f`. -/
+theorem mk_mul_one_add_of_mul_root_eq_one {m : R} {f a w : R[X]}
+    (hw : a * f + w * (1 + m • X) = 1) :
+    mk f w * (1 + of f m * root f) = 1 := by
+  simpa [smul_eq_C_mul] using mk_mul_mk_eq_one_of_add_mul_eq_one hw
 
 /-- Lift a ring endomorphism `σ : R →+* R` and a polynomial `r : R[X]` with
 `f ∣ (f.map σ).comp r` to the ring endomorphism of `AdjoinRoot f` acting by `σ` on `R` and sending

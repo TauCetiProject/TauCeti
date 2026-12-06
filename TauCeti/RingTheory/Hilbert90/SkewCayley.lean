@@ -28,10 +28,9 @@ satisfying `star B * (1 + m • B) = -B`.
 
 ## Main results
 
-* `AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one`, `AdjoinRoot.liftMap_one_add_of_mul_root`,
-  `AdjoinRoot.liftMap_starRingEnd_neg_mul_comp_self`: Bézout inverse of `1 + of f m * root f`,
-  its image under the skew-Cayley lift `AdjoinRoot.liftMap hf`, and the involution identity
-  `(liftMap hf).comp (liftMap hf) = RingHom.id`.
+* `AdjoinRoot.liftMap_one_add_of_mul_root`, `AdjoinRoot.liftMap_starRingEnd_neg_mul_comp_self`:
+  the image of `1 + of f m * root f` under the skew-Cayley lift `AdjoinRoot.liftMap hf` and the
+  involution identity `(liftMap hf).comp (liftMap hf) = RingHom.id`.
 * `TauCeti.TameHilbert90.exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq`: constructs
   `z, z' : O[X]` whose congruence factors are inverse in `AdjoinRoot Q` and whose twisted norm
   splits `1 + of Q m * root Q` along `AdjoinRoot.liftMap hQ_dvd`.
@@ -54,13 +53,6 @@ public section
 open Finset Polynomial
 
 namespace AdjoinRoot
-
-/-- From a Bézout relation `a * f + w * (1 + m • X) = 1`, `mk f w` inverts
-`1 + of f m * root f` in `AdjoinRoot f`. -/
-theorem mk_mul_one_add_of_mul_root_eq_one {R : Type*} [CommRing R] {m : R} {f a w : R[X]}
-    (hw : a * f + w * (1 + m • X) = 1) :
-    mk f w * (1 + of f m * root f) = 1 := by
-  simpa [smul_eq_C_mul] using mk_mul_mk_eq_one_of_add_mul_eq_one hw
 
 /-- Under the skew-Cayley lift `AdjoinRoot.liftMap hf` for `star m = m` and
 `a * f + w * (1 + m • X) = 1`, `1 + of f m * root f` maps to `mk f w`. -/
