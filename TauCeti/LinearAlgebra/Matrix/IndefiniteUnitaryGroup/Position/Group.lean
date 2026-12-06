@@ -365,6 +365,11 @@ private theorem formAdjoint_formAdjoint_conj_mul_self (hP : IsUnitaryPosition J 
   rw [hadj, ← hP.formAdjoint_conj_mul hJ hJu hJ'u g⁻¹ g]
   simp [hP.formAdjoint_mul_self hJ'u]
 
+private theorem star_mul_mul_eq_of_formAdjoint_mul_self {p : Type*} [Fintype p] [DecidableEq p]
+    {G : Matrix p p K} (hGu : IsUnit G.det) {T : Matrix p p K} (hT : formAdjoint G G T * T = 1) :
+    star T * G * T = G := by
+  rw [star_eq_conjTranspose, ← mul_formAdjoint hGu, Matrix.mul_assoc, hT, Matrix.mul_one]
+
 /-- The induced group homomorphism `g ↦ i₀† * g * i₀` from `positionGroup J v` to
 `Matrix.unitaryGroupOf J'`. -/
 noncomputable def inducedHom (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian)
@@ -372,11 +377,8 @@ noncomputable def inducedHom (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHe
     positionGroup J v →* unitaryGroupOf J' :=
   MonoidHom.mk'
     (fun g ↦ unitaryGroupOf.ofMatrix ((isUnit_iff_isUnit_det J').2 hJ'u) _
-      (by
-        have h := hP.formAdjoint_formAdjoint_conj_mul_self hJ hJu hJ' hJ'u g
-        simpa [star_eq_conjTranspose] using
-          (show _ᴴ * J' * _ = J' by rw [← mul_formAdjoint hJ'u, Matrix.mul_assoc, h,
-            Matrix.mul_one])))
+      (star_mul_mul_eq_of_formAdjoint_mul_self hJ'u
+        (hP.formAdjoint_formAdjoint_conj_mul_self hJ hJu hJ' hJ'u g)))
     fun g₁ g₂ ↦ Subtype.ext (Units.ext (by
       simpa [unitaryGroupOf.val_ofMatrix] using hP.formAdjoint_conj_mul hJ hJu hJ'u g₁ g₂))
 
@@ -436,9 +438,7 @@ theorem exists_inducedHom_eq (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHe
     simp [A, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, hP.formAdjoint_mul_self hJ'u,
       hcancel]
   exact ⟨⟨unitaryGroupOf.ofMatrix ((isUnit_iff_isUnit_det J).2 hJu) (A y)
-      (by simpa [star_eq_conjTranspose] using
-        (show (A y)ᴴ * J * A y = J by rw [← mul_formAdjoint hJu, Matrix.mul_assoc, hmul,
-          Matrix.mul_one])),
+      (star_mul_mul_eq_of_formAdjoint_mul_self hJu hmul),
       mem_positionGroup_iff.mpr ⟨0, by simpa [unitaryGroupOf.val_ofMatrix] using hlowers⟩⟩,
     Subtype.ext (Units.ext (by simpa [unitaryGroupOf.val_ofMatrix] using hind)),
     by simpa [unitaryGroupOf.val_ofMatrix] using hsub⟩
