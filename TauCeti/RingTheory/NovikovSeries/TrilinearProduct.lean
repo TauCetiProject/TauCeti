@@ -253,9 +253,9 @@ theorem map_trilinearProduct [AddZeroClass H] {N : H →+ ℝ}
         (map (AddMonoidHom.id W) φ hφ b) := by
   rw [trilinearProduct_apply, trilinearProduct_apply,
     map_convolutionₗ φ hφ (β' := LinearMap.id) (ρ := AddMonoidHom.id _) (σ := AddMonoidHom.id _)
-      (fun _ _ => rfl),
+      (fun _ _ => by simp),
     map_convolutionₗ φ hφ (β' := LinearMap.id) (ρ := AddMonoidHom.id _) (σ := AddMonoidHom.id _)
-      (fun _ _ => rfl),
+      (fun _ _ => by simp),
     map_mapLinearEquiv]
 
 /-- **The product of series supported on a subgroup of classes.** If the exponents of nonzero

@@ -494,8 +494,9 @@ theorem algebraMap_comap_subtype_of_support_subset (a : NovikovSeries R H N)
     (ha : a.support ⊆ (K : Set H)) :
     algebraMap (NovikovSeries R K (N.comp K.subtype)) (NovikovSeries R H N)
       (comap K.subtype (exists_period_rescale_subtype K)
-        (by simp [K.subtype.ker_eq_bot K.subtype_injective]) a) = a :=
-  map_comap_of_support_subset K.subtype _ _ K.subtype_injective (by simpa using ha)
+        (by simp [K.subtype.ker_eq_bot K.subtype_injective]) a) = a := by
+  rw [algebraMap_addSubgroup_eq_mapRingHom, mapRingHom_apply, RingHom.toAddMonoidHom_id]
+  exact map_comap_of_support_subset K.subtype _ _ K.subtype_injective (by simpa using ha)
 
 /-- A series comes from the subgroup Novikov ring exactly when its support lies in the subgroup. -/
 -- Rewrite before the generic simp rule that expands membership in a range to an existential.
