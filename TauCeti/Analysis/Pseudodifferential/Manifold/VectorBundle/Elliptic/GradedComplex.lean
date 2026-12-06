@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Elliptic
 public import TauCeti.LinearAlgebra.Pi.Decomposition
 import TauCeti.Algebra.Exact.Basic
 import TauCeti.Algebra.Exact.Pi
+import TauCeti.LinearAlgebra.Pi.Map
 
 /-!
 # The Euler characteristic of an elliptic complex of any length
@@ -139,32 +140,6 @@ variable [ContinuousFiberNorm V E] [ContinuousFiberNorm W F] {τ : Equiv.Perm ι
 variable [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M] [BorelSpace M]
   {μ : Measure M} [IsFiniteMeasure μ]
 
-omit [T2Space M] [IsManifold 𝓘(ℝ, CoordinateSpace n) ∞ M] [FiniteDimensional ℂ V]
-  [ContMDiffVectorBundle ∞ V E 𝓘(ℝ, CoordinateSpace n)] [FiniteDimensional ℂ W]
-  [ContMDiffVectorBundle ∞ W F 𝓘(ℝ, CoordinateSpace n)] [∀ k, FiniteDimensional ℂ (VX k)]
-  [∀ k, ContMDiffVectorBundle ∞ (VX k) (X k) 𝓘(ℝ, CoordinateSpace n)]
-  [∀ k, FiniteDimensional ℂ (VY k)]
-  [∀ k, ContMDiffVectorBundle ∞ (VY k) (Y k) 𝓘(ℝ, CoordinateSpace n)] [ContinuousFiberNorm V E]
-  [ContinuousFiberNorm W F] [CompactSpace M] [SecondCountableTopology M] [MeasurableSpace M]
-  [BorelSpace M] in
-/-- Through the decompositions of `Γ(E)` and `Γ(F)`, and their reindexings by `τ`, the folded
-differentials `P = ∑ₖ J'ₖ aₖ pₖ` and `Q = ∑ₖ J_{τ k} bₖ p'ₖ` are the componentwise maps of the
-`aₖ`, of the `a_{τ k}` and of the `bₖ`. -/
-private theorem folded_eq_symm_comp_piMap_comp
-    (hd : LinearMap.IsPiDecomposition J p) (hd' : LinearMap.IsPiDecomposition J' p') :
-    (LinearEquiv.ofPiDecomposition hd').symm.toLinearMap ∘ₗ LinearMap.piMap a ∘ₗ
-        (LinearEquiv.ofPiDecomposition hd).toLinearMap = ∑ k, J' k ∘ₗ a k ∘ₗ p k ∧
-      (LinearEquiv.ofPiDecomposition (hd'.comp_equiv τ)).symm.toLinearMap ∘ₗ
-          (LinearMap.piMap fun k ↦ a (τ k)) ∘ₗ
-          (LinearEquiv.ofPiDecomposition (hd.comp_equiv τ)).toLinearMap =
-        ∑ k, J' k ∘ₗ a k ∘ₗ p k ∧
-      (LinearEquiv.ofPiDecomposition (hd.comp_equiv τ)).symm.toLinearMap ∘ₗ LinearMap.piMap b ∘ₗ
-          (LinearEquiv.ofPiDecomposition hd').toLinearMap = ∑ k, J (τ k) ∘ₗ b k ∘ₗ p' k := by
-  refine ⟨LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition a, ?_,
-    LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition b⟩
-  rw [LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition]
-  exact Equiv.sum_comp τ fun k ↦ J' k ∘ₗ a k ∘ₗ p k
-
 omit [FiniteDimensional ℂ V] [FiniteDimensional ℂ W] in
 /-- The folded complex: `P = ∑ₖ J'ₖ aₖ pₖ` and `Q = ∑ₖ J_{τ k} bₖ p'ₖ` are operators of order `m`
 with formal adjoints `∑ₖ Jₖ aₖ' p'ₖ` and `∑ₖ J'ₖ bₖ' p_{τ k}`, and they form a two-periodic
@@ -192,7 +167,11 @@ private theorem folded_complex
       (∑ k, J (τ k) ∘ₗ b k ∘ₗ p' k) ∘ₗ (∑ k, J' k ∘ₗ a k ∘ₗ p k) = 0 ∧
       (∑ k, J' k ∘ₗ a k ∘ₗ p k) ∘ₗ (∑ k, J (τ k) ∘ₗ b k ∘ₗ p' k) = 0 := by
   -- Through the decompositions, `P` and `Q` are the componentwise maps of the `aₖ` and the `bₖ`.
-  obtain ⟨hPe, hPτ, hQe⟩ := folded_eq_symm_comp_piMap_comp (a := a) (b := b) hd hd'
+  have hPe := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition (h := hd) (h' := hd') a
+  have hPτ := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition_comp_equiv (h := hd) (h' := hd')
+    τ a
+  have hQe := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition (h := hd')
+    (h' := hd.comp_equiv τ) b
   refine ⟨sum_comp_comp_mem_sectionClassicalPseudodifferentialOperators hJ' ha hp,
     sum_comp_comp_mem_sectionClassicalPseudodifferentialOperators (fun k ↦ hJ (τ k)) hb hp',
     ContMDiffSection.integral_inner_sum_comp_comp hJp' haa' fun k ↦
@@ -256,11 +235,8 @@ theorem isSectionClassicalElliptic_sum_comp_comp_add_sum_comp_comp_iff
   -- Through the decompositions of the fibres, the symbols are componentwise.
   have hσP := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition (h := hσd) (h' := hσd')
     fun k ↦ sectionClassicalPrincipalSymbol m (a k) x ξ
-  have hσPτ := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition (h := hσd.comp_equiv τ)
-    (h' := hσd'.comp_equiv τ) fun k ↦ sectionClassicalPrincipalSymbol m (a (τ k)) x ξ
-  rw [Equiv.sum_comp τ fun k ↦ sectionClassicalPrincipalSymbol 0 (J' k) x ξ ∘ₗ
-    sectionClassicalPrincipalSymbol m (a k) x ξ ∘ₗ sectionClassicalPrincipalSymbol 0 (p k) x ξ]
-    at hσPτ
+  have hσPτ := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition_comp_equiv (h := hσd)
+    (h' := hσd') τ fun k ↦ sectionClassicalPrincipalSymbol m (a k) x ξ
   have hσQ := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition (h := hσd')
     (h' := hσd.comp_equiv τ) fun k ↦ sectionClassicalPrincipalSymbol m (b k) x ξ
   refine and_congr ?_ ?_
@@ -343,7 +319,11 @@ theorem index_sectionChartSobolevExtension_sum_comp_comp_add_sum_comp_comp
     hP hQ hPP' hQQ' hQP hPQ hm hψ hρψ hφ hχφ s]
   -- Through the decompositions, the folded differentials are componentwise, so the cohomology
   -- of the folded complex is the sum of that of the original complex.
-  obtain ⟨hPe, hPτ, hQe⟩ := folded_eq_symm_comp_piMap_comp (a := a) (b := b) hd hd'
+  have hPe := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition (h := hd) (h' := hd') a
+  have hPτ := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition_comp_equiv (h := hd) (h' := hd')
+    τ a
+  have hQe := LinearEquiv.symm_comp_piMap_comp_ofPiDecomposition (h := hd')
+    (h' := hd.comp_equiv τ) b
   rw [← hPτ, ← hQe] at hfinE
   rw [← hPe, ← hQe] at hfinF
   have hE₀ := LinearEquiv.finrank_ker_symm_comp_piMap_comp_quotient_range
