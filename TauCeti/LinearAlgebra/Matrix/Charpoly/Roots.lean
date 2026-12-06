@@ -66,6 +66,8 @@ over `E` into linear factors.
 * `Matrix.trace_aeval_eq_sum_roots_charpoly_of_splits`: `tr (p(A)) = ∑ p(λ)`; for `p = X ^ k` the
   trace of `A ^ k` is the `k`-th power sum of the characteristic roots.
 * `Matrix.charpolyRev_eq_prod_roots_charpoly_of_splits`: `det (1 - X A) = ∏ (1 - λ X)`.
+* `Matrix.charpoly_smul_eq_prod_X_sub_C`: if `χ_A = ∏ (X - αᵢ)`, then
+  `χ_{c • A} = ∏ (X - c αᵢ)`.
 * `Matrix.charpoly_inv_eq_prod_X_sub_C`: if `χ_A = ∏ (X - αᵢ)` for invertible `A`, then
   `χ_{A⁻¹} = ∏ (X - αᵢ⁻¹)`.
 * `Matrix.exists_isRootEnumeration_charpoly`: the characteristic roots of `A` in an algebraically
@@ -199,6 +201,16 @@ theorem coeff_charpolyRev_eq_esymm_roots_charpoly_of_splits (hA : A.charpoly.Spl
     rw [charpolyRev_eq_reflect, coeff_reflect, revAt_le hr, hvieta]
     simp [charpoly_natDegree_eq_dim, Nat.sub_sub_self hr, A.charpoly_monic.leadingCoeff]
   · rw [coeff_charpolyRev_eq_zero A hr, Multiset.esymm_of_card_lt (hcard ▸ hr), mul_zero]
+
+/-- **Characteristic roots of a scalar multiple.** If the characteristic polynomial of `A` is
+`∏ (X - αᵢ)`, then that of `c • A` is `∏ (X - c αᵢ)`. -/
+theorem charpoly_smul_eq_prod_X_sub_C {α : n → K} (h : A.charpoly = ∏ i, (X - C (α i)))
+    (c : K) : (c • A).charpoly = ∏ i, (X - C (c * α i)) := by
+  have hs : A.charpoly.Splits := h ▸ Splits.prod fun i _ ↦ Splits.X_sub_C (α i)
+  -- `c • A` is `p(A)` for `p = c X`, so spectral mapping multiplies the roots by `c`.
+  have hp : c • A = aeval A (C c * X) := by simp [Algebra.smul_def]
+  rw [hp, charpoly_aeval_eq_prod_roots_charpoly_of_splits hs, h, roots_prod_X_sub_C_map]
+  simp [Multiset.map_map]
 
 end Splits
 

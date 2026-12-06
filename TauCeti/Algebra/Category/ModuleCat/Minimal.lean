@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.ModuleCat.Basic
 public import Mathlib.CategoryTheory.Retract
 public import Mathlib.RingTheory.FiniteLength
+public import TauCeti.CategoryTheory.Minimal
 import Mathlib.Algebra.Category.ModuleCat.EpiMono
 import Mathlib.LinearAlgebra.Projection
 import Mathlib.RingTheory.Length
@@ -37,7 +38,7 @@ public section
 
 namespace ModuleCat
 
-open CategoryTheory
+open CategoryTheory TauCeti
 
 universe u v
 
@@ -74,8 +75,7 @@ the target or on the ring is required. -/
 theorem exists_retract_right_minimal {M N : ModuleCat.{v} R} (f : M ⟶ N)
     (hM : IsFiniteLength R M) :
     ∃ (P : ModuleCat.{v} R) (r : Retract P M),
-      r.r ≫ r.i ≫ f = f ∧
-        ∀ b : P ⟶ P, b ≫ r.i ≫ f = r.i ≫ f → IsIso b := by
+      r.r ≫ r.i ≫ f = f ∧ IsRightMinimal (r.i ≫ f) := by
   let D (P : ModuleCat.{v} R) := ∃ r : Retract P M, r.r ≫ r.i ≫ f = f
   -- Choose a factorizing summand of least length.
   obtain ⟨P, hP⟩ := exists_minimalFor_of_wellFoundedLT D (fun P ↦ Module.length R P)
@@ -84,7 +84,7 @@ theorem exists_retract_right_minimal {M N : ModuleCat.{v} R} (f : M ⟶ N)
   have hlen : IsFiniteLength R P :=
     hM.of_injective ((mono_iff_injective r.i).mp inferInstance)
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hlen
-  refine ⟨P, r, hr, fun b hb ↦ ?_⟩
+  refine ⟨P, r, hr, IsRightMinimal.mk fun b hb ↦ ?_⟩
   obtain ⟨n, s, hs⟩ := exists_retract_range_pow (r.i ≫ f) b hlen hb
   have hD : D (ModuleCat.of R (LinearMap.range (b.hom ^ (n + 1)))) :=
     ⟨s.trans r, by simpa [Retract.trans, hs] using hr⟩
@@ -102,8 +102,7 @@ finiteness condition on the source or on the ring is required. -/
 theorem exists_retract_left_minimal {M N : ModuleCat.{v} R} (f : M ⟶ N)
     (hN : IsFiniteLength R N) :
     ∃ (P : ModuleCat.{v} R) (r : Retract P N),
-      f ≫ r.r ≫ r.i = f ∧
-        ∀ b : P ⟶ P, (f ≫ r.r) ≫ b = f ≫ r.r → IsIso b := by
+      f ≫ r.r ≫ r.i = f ∧ IsLeftMinimal (f ≫ r.r) := by
   let D (P : ModuleCat.{v} R) := ∃ r : Retract P N, f ≫ r.r ≫ r.i = f
   -- Choose a factorizing summand of least length.
   obtain ⟨P, hP⟩ := exists_minimalFor_of_wellFoundedLT D (fun P ↦ Module.length R P)
@@ -112,7 +111,7 @@ theorem exists_retract_left_minimal {M N : ModuleCat.{v} R} (f : M ⟶ N)
   have hlen : IsFiniteLength R P :=
     hN.of_injective ((mono_iff_injective r.i).mp inferInstance)
   obtain ⟨_, _⟩ := isFiniteLength_iff_isNoetherian_isArtinian.mp hlen
-  refine ⟨P, r, hr, fun b hb ↦ ?_⟩
+  refine ⟨P, r, hr, IsLeftMinimal.mk fun b hb ↦ ?_⟩
   obtain ⟨n, hn⟩ := Filter.eventually_atTop.mp
     (LinearMap.eventually_isCompl_ker_pow_range_pow b.hom)
   let K := LinearMap.ker (b.hom ^ (n + 1))

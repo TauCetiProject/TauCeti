@@ -467,12 +467,8 @@ theorem nonempty_linearEquiv_tensor_cohomology_zero_trivial [Module.Flat R R'] [
   have : IsScalarTower R R' Γ(Y, ⊤) := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
   have h := isBaseChange_sectionsBaseChange H (W := ⊤) isCompact_univ isQuasiSeparated_univ
     (W' := ⊤) (Scheme.Hom.preimage_top g).symm
-  let eX := (trivialCohomologyBaseLinearEquiv R X 0).trans
-    ((cohomologyZeroBaseLinearEquiv R X (structureModule X)).trans
-      (structureSheafSectionsBaseLinearEquiv R X))
-  let eY := (trivialCohomologyBaseLinearEquiv R' Y 0).trans
-    ((cohomologyZeroBaseLinearEquiv R' Y (structureModule Y)).trans
-      (structureSheafSectionsBaseLinearEquiv R' Y))
+  let eX := trivialCohomologyZeroBaseLinearEquiv R X
+  let eY := trivialCohomologyZeroBaseLinearEquiv R' Y
   exact ⟨(eX.baseChange R R' _ _).trans (h.equiv.trans eY.symm)⟩
 
 end FlatBaseChange

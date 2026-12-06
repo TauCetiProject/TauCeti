@@ -42,6 +42,7 @@ generates.
 
 * `Module.End.eigenspace_one_eq_fixedSubmodule`: the `1`-eigenspace of an endomorphism is its
   fixed submodule.
+* `Module.End.ker_one_sub_eq_eigenspace_one`: the kernel of `1 - f` is the `1`-eigenspace of `f`.
 -/
 
 public section
@@ -165,7 +166,7 @@ theorem map_fixedSubmodule (e : U ≃ₗ[R] W)
     f.fixedSubmodule.map e.toLinearMap = g.fixedSubmodule := by
   rw [Submodule.map_equiv_eq_comap_symm]
   ext y
-  simp only [Submodule.mem_comap, LinearEquiv.coe_coe, LinearMap.mem_fixedSubmodule_iff]
+  simp only [Submodule.mem_comap, LinearEquiv.coe_toLinearMap, LinearMap.mem_fixedSubmodule_iff]
   have he (x : U) : e (f x) = g (e x) := LinearMap.congr_fun h x
   rw [← e.injective.eq_iff, he, LinearEquiv.apply_symm_apply]
 
@@ -199,7 +200,7 @@ theorem invariants_ofDistribMulAction_zpowers {R V : Type*} [CommRing R] [AddCom
   rw [Representation.mem_invariants_iff_of_forall_mem_zpowers _ ⟨f, Subgroup.mem_zpowers f⟩
     (fun ⟨_, ⟨k, hk⟩⟩ ↦ ⟨k, Subtype.ext (by simpa using hk)⟩), LinearMap.mem_fixedSubmodule_iff,
     Representation.ofDistribMulAction_apply_apply, Subgroup.mk_smul, LinearEquiv.smul_def,
-    LinearEquiv.coe_coe]
+    LinearEquiv.coe_toLinearMap]
 
 end LinearEquiv
 
@@ -210,5 +211,12 @@ theorem eigenspace_one_eq_fixedSubmodule {R V : Type*} [CommRing R] [AddCommGrou
     (f : End R V) : f.eigenspace 1 = f.fixedSubmodule := by
   ext v
   simp [LinearMap.mem_fixedSubmodule_iff]
+
+/-- The kernel of `1 - f` is the eigenspace of the endomorphism `f` for the eigenvalue `1`. -/
+theorem ker_one_sub_eq_eigenspace_one {R V : Type*} [CommRing R] [AddCommGroup V] [Module R V]
+    (f : End R V) : LinearMap.ker (1 - f) = f.eigenspace 1 := by
+  ext v
+  rw [LinearMap.mem_ker, mem_eigenspace_iff, LinearMap.sub_apply, one_apply_eq_self, one_smul]
+  exact sub_eq_zero.trans eq_comm
 
 end Module.End

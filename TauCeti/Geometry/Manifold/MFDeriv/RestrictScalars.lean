@@ -82,6 +82,8 @@ vector-valued derivatives over the two fields.
   models over `𝕜'` is injective, so is the derivative for their scalar restrictions, and at a point
   where the map is differentiable for the models over `𝕜'`, injectivity of the derivatives over `𝕜`
   and over `𝕜'` are equivalent.
+* `MDifferentiableAt.mfderiv_restrictScalars_eq_zero_iff`: at a point where the map is
+  differentiable for the models over `𝕜'`, its derivatives over `𝕜` and over `𝕜'` vanish together.
 * `ModelWithCorners.mfderivWithin_extChartAt_symm_smul`: for a boundaryless model `I` over `𝕜'`,
   the scalar compatibility condition `LinearMap.CompatibleSMul E E 𝕜 𝕜'` and a manifold with
   `IsManifold I 1 M`, the derivative for `I.restrictScalars 𝕜` of the inverse of a chart at points
@@ -262,6 +264,14 @@ theorem MDifferentiableAt.injective_mfderiv_restrictScalars_iff (h : MDifferenti
     Function.Injective (mfderiv (I.restrictScalars 𝕜) (I'.restrictScalars 𝕜) f x) ↔
       Function.Injective (mfderiv I I' f x) := by
   rw [h.mfderiv_restrictScalars 𝕜, ContinuousLinearMap.injective_restrictScalarsTangent_iff]
+
+/-- At a point where `f` is differentiable for boundaryless models over `𝕜'`, its derivative for
+their scalar restrictions to `𝕜` vanishes if and only if its derivative for the models over `𝕜'`
+vanishes. For instance, the real derivative of a holomorphic map vanishes exactly where its complex
+derivative does. -/
+theorem MDifferentiableAt.mfderiv_restrictScalars_eq_zero_iff (h : MDifferentiableAt I I' f x) :
+    mfderiv (I.restrictScalars 𝕜) (I'.restrictScalars 𝕜) f x = 0 ↔ mfderiv I I' f x = 0 := by
+  rw [h.mfderiv_restrictScalars 𝕜, ContinuousLinearMap.restrictScalarsTangent_eq_zero_iff]
 
 /-- If the derivative of `f` at `x` for boundaryless models over `𝕜'` is injective, then so is its
 derivative for their scalar restrictions to `𝕜`. For instance, if the complex derivative of a map

@@ -12,9 +12,8 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Group.LIntegral
 import Mathlib.MeasureTheory.Group.Prod
-import Mathlib.MeasureTheory.Integral.MeanInequalities
-import Mathlib.MeasureTheory.Measure.WithDensity
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
+import TauCeti.MeasureTheory.Integral.MeanInequalities
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 import TauCeti.MeasureTheory.Integral.SchurTest
 
@@ -104,6 +103,8 @@ defining `f ⋆[L] g` therefore converges almost everywhere
 * `MeasureTheory.MemLp.memLp_convolution`: `Lᵖ ⋆ Lʳ ⊆ Lᵠ` along a continuous bilinear map.
 * `MeasureTheory.MemLp.ae_convolutionExistsAt`: for `f ∈ Lᵖ` and `g ∈ Lʳ`, the integrand of the
   convolution is integrable at almost every point.
+* `ENNReal.inv_one_add_inv_sub_inv_ne_top`: for `1 ≤ p` and `q < ∞`, the exponent of the next item
+  is finite.
 * `ENNReal.inv_one_add_inv_sub_inv_spec`: for `1 ≤ p ≤ q ≤ ∞`, the exponent
   `r = (1 + 1/q - 1/p)⁻¹` satisfies `1 ≤ r` and `1/r + 1/p = 1 + 1/q`, so Young's inequality maps
   `Lᵖ` to `Lᵠ`.
@@ -131,23 +132,9 @@ variable {G : Type*} {mG : MeasurableSpace G} [AddGroup G] [MeasurableAdd₂ G] 
 `f` gives `(f ⋆ₗ[μ] g) x ^ 2 ≤ (∫⁻ f) * ∫⁻ y, f y * g (-y + x) ^ 2`. -/
 theorem lconvolution_sq_le (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (x : G) :
     (f ⋆ₗ[μ] g) x ^ 2 ≤ (∫⁻ y, f y ∂μ) * ∫⁻ y, f y * g (-y + x) ^ 2 ∂μ := by
-  have hgx : AEMeasurable (fun y => g (-y + x)) μ := by fun_prop
-  have hcs := ENNReal.lintegral_mul_le_Lp_mul_Lq (μ.withDensity f) Real.HolderConjugate.two_two
-    (f := fun _ => 1) aemeasurable_const (hgx.mono_ac (withDensity_absolutelyContinuous _ _))
-  simp only [Pi.mul_apply, one_mul, ENNReal.one_rpow] at hcs
-  rw [lintegral_withDensity_eq_lintegral_mul₀ hf hgx, lintegral_one, withDensity_apply _
-    MeasurableSet.univ, Measure.restrict_univ, lintegral_withDensity_eq_lintegral_mul₀ hf
-    (hgx.pow_const 2)] at hcs
-  calc (f ⋆ₗ[μ] g) x ^ 2
-      ≤ ((∫⁻ y, f y ∂μ) ^ (1 / 2 : ℝ) * (∫⁻ y, f y * g (-y + x) ^ (2 : ℝ) ∂μ) ^ (1 / 2 : ℝ))
-          ^ 2 := by
-        rw [lconvolution_def]
-        gcongr
-        exact hcs
-    _ = (∫⁻ y, f y ∂μ) * ∫⁻ y, f y * g (-y + x) ^ 2 ∂μ := by
-      rw [mul_pow, ← ENNReal.rpow_natCast, ← ENNReal.rpow_natCast, ← ENNReal.rpow_mul,
-        ← ENNReal.rpow_mul]
-      norm_num
+  rw [lconvolution_def]
+  refine sq_lintegral_le hf (by fun_prop) (Filter.Eventually.of_forall fun y ↦ ?_)
+  exact le_of_eq (by ring)
 
 /-- **Young's inequality `L¹ ⋆ L² ⊆ L²`.** For extended nonnegative functions on a group with a
 left-invariant measure, `∫⁻ (f ⋆ₗ[μ] g) ^ 2 ≤ (∫⁻ f) ^ 2 * ∫⁻ g ^ 2`. -/
@@ -490,5 +477,12 @@ theorem inv_one_add_inv_sub_inv_spec {p q : ℝ≥0∞} (hp : 1 ≤ p) (hpq : p 
   · rw [one_div, ← toReal_inv, inv_inv, toReal_sub_of_le hp1 (add_ne_top.2 ⟨one_ne_top, hq1⟩),
       toReal_add one_ne_top hq1, toReal_inv, toReal_inv, toReal_one]
     ring
+
+/-- For `1 ≤ p` and `q < ∞`, the exponent `r` of `ENNReal.inv_one_add_inv_sub_inv_spec`, given by
+`1/r = 1 + 1/q - 1/p`, is finite. -/
+theorem inv_one_add_inv_sub_inv_ne_top {p q : ℝ≥0∞} (hp : 1 ≤ p) (hq : q ≠ ∞) :
+    (1 + q⁻¹ - p⁻¹)⁻¹ ≠ ∞ := by
+  rw [inv_ne_top, ne_eq, tsub_eq_zero_iff_le, not_le]
+  exact (ENNReal.inv_le_one.2 hp).trans_lt (lt_add_right one_ne_top (ENNReal.inv_ne_zero.2 hq))
 
 end ENNReal

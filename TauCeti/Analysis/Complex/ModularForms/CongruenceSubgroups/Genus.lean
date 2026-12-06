@@ -16,6 +16,7 @@ import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Cusp.Gamma1
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Basic
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.One
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Elliptic.Gamma.Zero
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # The genus formula for modular curves

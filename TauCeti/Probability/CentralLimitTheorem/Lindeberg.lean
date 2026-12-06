@@ -337,7 +337,7 @@ theorem HasLaw.tendstoInDistribution_sum_of_lindeberg {ι : ℕ → Type*} [∀ 
       rw [(hindep n).charFun_map_fun_sum_eq_prod (hm n), Finset.prod_apply]
     have hG : charFun (gaussianReal 0 v) t = ((Real.exp (-(t ^ 2 * (v : ℝ) / 2)) : ℝ) : ℂ) := by
       rw [charFun_gaussianReal]; push_cast; ring_nf
-    simp only [ProbabilityMeasure.coe_mk, key, hG]
+    simp only [Measure.coe_toProbabilityMeasure, key, hG]
     have hG_lim : Tendsto (fun n ↦ ((Real.exp (-(t ^ 2 * V n / 2)) : ℝ) : ℂ)) atTop
         (𝓝 ((Real.exp (-(t ^ 2 * (v : ℝ) / 2)) : ℝ) : ℂ)) :=
       ((Complex.continuous_ofReal.comp (Real.continuous_exp.comp

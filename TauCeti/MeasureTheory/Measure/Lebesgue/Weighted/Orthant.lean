@@ -114,7 +114,7 @@ theorem map_volume_restrict_pi_Ici_mul {a : ι → ℝ} (ha : ∀ i, 0 < a i) :
     funext x i
     simp [D, Matrix.mulVec_diagonal]
   have hdet : LinearMap.det D = ∏ i, a i := by
-    simp [D, LinearMap.det_toLin', Matrix.det_diagonal]
+    simp [D, Matrix.det_mulVecLin, Matrix.det_diagonal]
   have hpos : 0 < ∏ i, a i := Finset.prod_pos fun i _ ↦ ha i
   have hS : MeasurableSet (univ.pi fun _ : ι ↦ Ici (0 : ℝ)) :=
     MeasurableSet.univ_pi fun _ ↦ measurableSet_Ici
@@ -151,6 +151,22 @@ theorem map_volume_restrict_pi_Ici_sum_mul [Nonempty ι] {a : ι → ℝ} (ha : 
     field_simp
   · fun_prop
 
+/-- The weighted simplex `{x ∈ [0, ∞)^ι | ∑ i, a i * x i ≤ c}` is the part of the closed positive
+orthant where the weighted sum is at most `c`. -/
+theorem setOf_forall_nonneg_and_sum_mul_le_eq_preimage_inter_pi {a : ι → ℝ} {c : ℝ} :
+    {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} =
+      (fun x ↦ ∑ i, a i * x i) ⁻¹' Iic c ∩ univ.pi fun _ : ι ↦ Ici (0 : ℝ) := by
+  ext x
+  simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_Iic, mem_univ_pi, mem_Ici]
+  exact and_comm
+
+/-- The weighted simplex `{x ∈ [0, ∞)^ι | ∑ i, a i * x i ≤ c}` is measurable. -/
+theorem measurableSet_setOf_forall_nonneg_and_sum_mul_le {a : ι → ℝ} {c : ℝ} :
+    MeasurableSet {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} := by
+  rw [setOf_forall_nonneg_and_sum_mul_le_eq_preimage_inter_pi]
+  exact (measurableSet_Iic.preimage (by fun_prop)).inter
+    (MeasurableSet.univ_pi fun _ ↦ measurableSet_Ici)
+
 /-- **The volume of a weighted simplex.** For positive weights `a` and `c ≥ 0`, the region
 `{x ∈ [0, ∞)^ι | ∑ i, a i * x i ≤ c}` has volume `c^n / (n! ∏ i, a i)`, where `n` is the number of
 elements of `ι`. -/
@@ -164,11 +180,6 @@ theorem volume_setOf_forall_nonneg_and_sum_mul_le {a : ι → ℝ} (ha : ∀ i, 
     Nat.exists_eq_add_one_of_ne_zero Fintype.card_ne_zero
   have hpos : 0 < ∏ i, a i := Finset.prod_pos fun i _ ↦ ha i
   have hsum : Measurable fun x : ι → ℝ ↦ ∑ i, a i * x i := by fun_prop
-  have hset : {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} =
-      (fun x ↦ ∑ i, a i * x i) ⁻¹' Iic c ∩ univ.pi fun _ : ι ↦ Ici (0 : ℝ) := by
-    ext x
-    simp only [mem_ofPred_eq, mem_inter_iff, mem_preimage, mem_Iic, mem_univ_pi, mem_Ici]
-    exact and_comm
   set f : ℝ → ℝ := fun s ↦ s ^ (Fintype.card ι - 1) / ((Fintype.card ι - 1).factorial * ∏ i, a i)
   have hf : Continuous f := by fun_prop
   have hf_nonneg : ∀ s ∈ Icc 0 c, 0 ≤ f s := fun s hs ↦
@@ -177,7 +188,8 @@ theorem volume_setOf_forall_nonneg_and_sum_mul_le {a : ι → ℝ} (ha : ∀ i, 
   -- of the pushforward density over `[0, c]`.
   have hpush : volume {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ≤ c} =
       ∫⁻ s in Icc 0 c, ENNReal.ofReal (f s) := by
-    rw [hset, ← Measure.restrict_apply (hsum measurableSet_Iic), ← Measure.map_apply hsum
+    rw [setOf_forall_nonneg_and_sum_mul_le_eq_preimage_inter_pi,
+      ← Measure.restrict_apply (hsum measurableSet_Iic), ← Measure.map_apply hsum
       measurableSet_Iic, map_volume_restrict_pi_Ici_sum_mul ha, withDensity_apply _
       measurableSet_Iic, Measure.restrict_restrict measurableSet_Iic, Iic_inter_Ici]
   -- The density is a multiple of a power, integrated as an interval integral.
@@ -226,6 +238,57 @@ theorem volume_setOf_forall_nonneg_and_sum_mul_lt {a : ι → ℝ} (ha : ∀ i, 
   calc _ ≤ _ := measure_mono hsub
     _ ≤ _ := measure_union_le _ _
     _ = _ := by rw [hnull, add_zero]
+
+/-- In positive dimension, the volume cut out of the nonnegative orthant by requiring the
+positively weighted sum of coordinates to lie in `[c, d]` is the nonnegative part of the
+upper minus the lower weighted simplex volume, with negative endpoints clipped at zero. -/
+theorem volume_setOf_forall_nonneg_and_sum_mul_mem_Icc [Nonempty ι] {a : ι → ℝ}
+    (ha : ∀ i, 0 < a i) (c d : ℝ) :
+    volume {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ ∑ i, a i * x i ∈ Icc c d} =
+      ENNReal.ofReal (((max 0 d) ^ Fintype.card ι - (max 0 c) ^ Fintype.card ι) /
+        ((Fintype.card ι).factorial * ∏ i, a i)) := by
+  let f (x : ι → ℝ) := ∑ i, a i * x i
+  have hs (x : ι → ℝ) (hx : ∀ i, 0 ≤ x i) : 0 ≤ f x :=
+    Finset.sum_nonneg fun i _ ↦ mul_nonneg (ha i).le (hx i)
+  have hprod : 0 < ∏ i, a i := Finset.prod_pos fun i _ ↦ ha i
+  by_cases hcd : c ≤ d
+  swap
+  · have hEmpty : {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ f x ∈ Icc c d} = ∅ := by
+      rw [Icc_eq_empty hcd]
+      simp
+    rw [hEmpty, measure_empty, ENNReal.ofReal_eq_zero.mpr]
+    refine div_nonpos_of_nonpos_of_nonneg (sub_nonpos.mpr ?_) (by positivity)
+    exact pow_le_pow_left₀ (le_max_left _ _) (max_le_max le_rfl (le_of_not_ge hcd)) _
+  by_cases hd : 0 ≤ d
+  swap
+  · have hEmpty : {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ f x ∈ Icc c d} = ∅ :=
+      eq_empty_iff_forall_notMem.2 fun x hx ↦ hd ((hs x hx.1).trans hx.2.2)
+    rw [hEmpty, measure_empty, max_eq_left (le_of_not_ge hd),
+      max_eq_left (hcd.trans (le_of_not_ge hd)), sub_self, zero_div, ENNReal.ofReal_zero]
+  by_cases hc : 0 < c
+  · have hset : {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ f x ∈ Icc c d} =
+        {x | (∀ i, 0 ≤ x i) ∧ f x ≤ d} \ {x | (∀ i, 0 ≤ x i) ∧ f x < c} := by
+      ext x
+      simp only [mem_ofPred_eq, mem_sdiff, mem_Icc, not_and, not_lt]
+      tauto
+    have hsub : {x | (∀ i, 0 ≤ x i) ∧ f x < c} ⊆ {x | (∀ i, 0 ≤ x i) ∧ f x ≤ d} :=
+      fun _ hx ↦ ⟨hx.1, hx.2.le.trans hcd⟩
+    have hf : Measurable f := by dsimp [f]; fun_prop
+    have hmeas : MeasurableSet {x | (∀ i, 0 ≤ x i) ∧ f x < c} := by
+      simp only [ofPred_and, ofPred_forall]
+      exact (MeasurableSet.iInter fun i ↦ measurableSet_le measurable_const
+        (measurable_pi_apply i)).inter (measurableSet_lt hf measurable_const)
+    have hlt := volume_setOf_forall_nonneg_and_sum_mul_lt ha hc
+    rw [hset, measure_sdiff hsub hmeas.nullMeasurableSet (hlt.trans_ne ENNReal.ofReal_ne_top),
+      volume_setOf_forall_nonneg_and_sum_mul_le ha hd, hlt, max_eq_right hd,
+      max_eq_right hc.le, ← ENNReal.ofReal_sub _ (by positivity), sub_div]
+  · have hset : {x : ι → ℝ | (∀ i, 0 ≤ x i) ∧ f x ∈ Icc c d} =
+        {x | (∀ i, 0 ≤ x i) ∧ f x ≤ d} := by
+      ext x
+      exact ⟨fun hx ↦ ⟨hx.1, hx.2.2⟩,
+        fun hx ↦ ⟨hx.1, (le_of_not_gt hc).trans (hs x hx.1), hx.2⟩⟩
+    rw [hset, volume_setOf_forall_nonneg_and_sum_mul_le ha hd, max_eq_right hd,
+      max_eq_left (le_of_not_gt hc), zero_pow Fintype.card_ne_zero, sub_zero]
 
 /-- **The Duistermaat–Heckman measure of a circle acting with positive weights.** Let the circle
 act on `ℂ^ι` by `z_i ↦ exp(-i a_i θ) z_i` with weights `a_i > 0`, with moment map

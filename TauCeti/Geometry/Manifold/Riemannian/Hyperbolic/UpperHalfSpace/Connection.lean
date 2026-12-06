@@ -63,11 +63,7 @@ private theorem mpullback_const (v : P) :
   -- Name the dependent field to keep the pullback well typed during rewriting.
   change mpullback J J coe A = constantField v
   funext x
-  have hcoe : mfderiv J J (coe : UpperHalfSpace E → P) x =
-      ((tangentSpaceCastModel J x).trans
-        (NormedSpace.fromTangentSpace (coe x)).symm).toContinuousLinearMap :=
-    TauCeti.Manifold.mfderiv_subtype_val (I := J) (show upperHalfSpaceOpens E from x)
-  rw [mpullback_apply, hcoe, ContinuousLinearMap.inverse_equiv]
+  rw [mpullback_apply, mfderiv_coe, ContinuousLinearMap.inverse_equiv]
   rfl
 
 /-- Constant coordinate fields are smooth as sections of the tangent bundle. -/
@@ -78,11 +74,7 @@ theorem contMDiff_constantField [CompleteSpace E] (v : P) : ContMDiff J ((J).pro
     (contDiff_const (c := v))).mpullback_vectorField
       (contMDiff_coe.of_le (show (∞ : ℕ∞ω) ≤ ω from le_top))
       (fun x => by
-        have hcoe : mfderiv J J (coe : UpperHalfSpace E → P) x =
-            ((tangentSpaceCastModel J x).trans
-              (NormedSpace.fromTangentSpace (coe x)).symm).toContinuousLinearMap :=
-          TauCeti.Manifold.mfderiv_subtype_val (I := J) (show upperHalfSpaceOpens E from x)
-        rw [hcoe]
+        rw [mfderiv_coe]
         exact ContinuousLinearMap.isInvertible_equiv) (by simp)
 
 private theorem mdifferentiableAt_constantField [CompleteSpace E] (v : P)
@@ -118,17 +110,7 @@ private theorem mvfderiv_inner_constantField (u v w : P) (x : UpperHalfSpace E) 
     ((hasDerivAt_id (height x)).pow 2) (pow_ne_zero 2 (height_pos x).ne')
   have h := hs.comp_hasFDerivAt (coe x) hd
   simp only [Function.comp_def, Pi.pow_apply, id_eq] at h
-  rw [mvfderiv_comp_apply x h.differentiableAt.mdifferentiableAt
-    (contMDiff_coe.mdifferentiable (by simp) x)]
-  have hcoe : mfderiv J J (coe : UpperHalfSpace E → P) x =
-      ((tangentSpaceCastModel J x).trans
-        (NormedSpace.fromTangentSpace (coe x)).symm).toContinuousLinearMap :=
-    TauCeti.Manifold.mfderiv_subtype_val (I := J) (show upperHalfSpaceOpens E from x)
-  rw [hcoe]
-  -- Read the manifold derivative in the model and cancel the tangent-space casts.
-  rw [mvfderiv_eq_fderiv]
-  change fderiv ℝ (fun p : P => inner ℝ u v / p.snd ^ 2) (coe x) w = _
-  rw [h.fderiv]
+  rw [constantField_apply, mvfderiv_comp_coe_apply, h.fderiv]
   simp
   field_simp [(height_pos x).ne']
 
@@ -152,8 +134,7 @@ The tangent-space identifications read the result in the Euclidean model. -/
   rw [inner_def] at h
   simp only [constantField, ContinuousLinearEquiv.apply_symm_apply] at h
   simp only [real_inner_smul_left, inner_sub_left]
-  have hz : inner ℝ (WithLp.toLp 2 (0, (1 : ℝ)) : P) w = w.snd := by simp
-  rw [hz]
+  rw [WithLp.inner_toLp_zero_one_left]
   rw [real_inner_comm u w] at h
   simp only [constantField]
   field_simp [(height_pos x).ne'] at h ⊢

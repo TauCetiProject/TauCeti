@@ -77,7 +77,8 @@ theorem exists_norm_lt_and_forall_apply_eq (φ : StrongDual 𝕜 (StrongDual �
     have hU : IsOpen {ψ : WeakDual 𝕜 (StrongDual 𝕜 E) | ∀ i, ‖ψ (f i) - c i‖ < δ} := by
       simp only [Set.ofPred_forall]
       exact isOpen_iInter_of_finite fun i ↦ isOpen_lt
-        (((WeakDual.eval_continuous (f i)).sub continuous_const).norm) continuous_const
+        (((WeakDual.continuous_eval continuous_id (f i)).sub continuous_const).norm)
+        continuous_const
     obtain ⟨_, hψ, _, ⟨x, hx, rfl⟩, rfl⟩ :=
       mem_closure_iff.1 hφ _ hU fun i ↦ by simpa [c] using hδ
     refine ⟨x, hx, (pi_norm_lt_iff hδ).2 fun i ↦ ?_⟩

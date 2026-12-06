@@ -29,12 +29,12 @@ variable (n : ℕ)
 
 /-- The normalized trace `tr / n` of `Mₙ(ℂ)` as a positive tracial functional. -/
 noncomputable def normalizedTrace : PositiveTracialFunctional (CStarMatrix (Fin n) (Fin n) ℂ) :=
-  .ofMapMulComm (CStarMatrix.normalizedTraceMap (Fin n)) CStarMatrix.normalizedTraceMap_mul_comm
+  .ofMapMulComm (CStarMatrix.normalizedTrace (n := Fin n)) CStarMatrix.normalizedTrace_mul_comm
 
 @[simp]
 theorem normalizedTrace_apply (x : CStarMatrix (Fin n) (Fin n) ℂ) :
     normalizedTrace n x = CStarMatrix.normalizedTrace x := by
-  simp [normalizedTrace, CStarMatrix.normalizedTraceMap_apply]
+  simp [normalizedTrace]
 
 variable [NeZero n]
 

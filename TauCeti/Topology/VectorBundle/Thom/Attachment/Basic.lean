@@ -45,6 +45,16 @@ Thom pair `(Eᵢ, (Eᵢ)₀)`:
   `Hⁿ(Y, X; R, M) ≅ ⨁ᵢ Hⁿ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ); R, M)`
   (`TauCeti.isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles`,
   `TauCeti.isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDiscBundles`).
+  The same holds when the disc bundles are given by maps `gᵢ` into an ambient space whose
+  restrictions to the disc bundles are closed embeddings
+  (`TauCeti.exists_isIso_of_homotopyRel_attach_gaugeDiscBundles`).
+* **A single attached disc bundle**
+  (`TauCeti.exists_isIso_of_homotopyRel_attach_discBundle`,
+  `TauCeti.exists_isIso_singularHomologyMap_of_homotopyRel_attach_discBundle`,
+  `TauCeti.exists_isIso_singularCohomologyMap_of_homotopyRel_attach_discBundle`): if a space `T`
+  strong deformation retracts onto a closed subset `A` with a disc bundle attached along `S_ρ(E)`
+  by a closed embedding of `D_ρ(E)` into `T`, then the relative homology and cohomology of `(T, A)`
+  are those of `(D_ρ(E), S_ρ(E))`. This is the case of a family indexed by `Unit`.
 
 For a family indexed by `Option α`, let `X'` be the union of `X` with the images of `f (some j)`.
 Because each `f (some j)` is a closed embedding and `α` is finite, `X'` is closed in `Z`, and the
@@ -459,6 +469,41 @@ private lemma pairwise_disjoint_comp_ofSubsetPreimageValIso_inv :
     ⟨by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hz₁, hzX⟩
     ⟨by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hz₂, hzX⟩
 
+omit [Finite ι] [∀ i, TopologicalSpace (B i)] [∀ i, NormedAddCommGroup (F i)]
+  [∀ i, NormedSpace ℝ (F i)] [∀ i b, AddCommGroup (E i b)] [∀ i b, Module ℝ (E i b)]
+  [∀ i b, TopologicalSpace (E i b)] [∀ i, FiberBundle (F i) (E i)]
+  [∀ i, VectorBundle ℝ (F i) (E i)] in
+include hf in
+private lemma isClosedEmbedding_fst_comp_ofSubsetPreimageValIso_inv (i : ι) :
+    IsClosedEmbedding
+      (TopPair.Hom.fst (f i ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv)) :=
+  (fst_comp_ofSubsetPreimageValIso_inv hXZ (f := f) i).symm ▸ hf i
+
+omit [Finite ι] [∀ i, TopologicalSpace (B i)] [∀ i, NormedAddCommGroup (F i)]
+  [∀ i, NormedSpace ℝ (F i)] [∀ i b, AddCommGroup (E i b)] [∀ i b, Module ℝ (E i b)]
+  [∀ i b, TopologicalSpace (E i b)] [∀ i, FiberBundle (F i) (E i)]
+  [∀ i, VectorBundle ℝ (F i) (E i)] in
+include hfX in
+private lemma mem_gaugeSphereBundle_of_fst_comp_ofSubsetPreimageValIso_inv_mem (i : ι)
+    (v : gaugeDiscBundle (ρ i))
+    (hv : TopPair.Hom.fst (f i ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv) v ∈
+      (Subtype.val ⁻¹' X : Set Z)) :
+    (v : TotalSpace (F i) (E i)) ∈ gaugeSphereBundle (ρ i) :=
+  hfX i v (by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hv)
+
+omit [Finite ι] [∀ i, TopologicalSpace (B i)] [∀ i, NormedAddCommGroup (F i)]
+  [∀ i, NormedSpace ℝ (F i)] [∀ i b, AddCommGroup (E i b)] [∀ i b, Module ℝ (E i b)]
+  [∀ i b, TopologicalSpace (E i b)] [∀ i, FiberBundle (F i) (E i)]
+  [∀ i, VectorBundle ℝ (F i) (E i)] in
+include hfcover in
+private lemma union_iUnion_range_comp_ofSubsetPreimageValIso_inv :
+    (Subtype.val ⁻¹' X : Set Z) ∪ ⋃ i, range
+      (TopPair.Hom.fst (f i ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv)) =
+      univ :=
+  eq_univ_of_forall fun z ↦ (eq_univ_iff_forall.1 hfcover z).imp_right fun hz ↦ by
+    obtain ⟨i, hzi⟩ := mem_iUnion.1 hz
+    exact mem_iUnion.2 ⟨i, by rwa [fst_comp_ofSubsetPreimageValIso_inv]⟩
+
 variable {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] [HasFiniteBiproducts C]
 
 /-- **Thom-pair homology across an ambient strong deformation retract onto an attached disc-bundle
@@ -473,12 +518,10 @@ def singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles (R : 
       (TopPair.ofInclusion (X := TopCat.of M) (hXZ.trans hZY)).singularHomology R n :=
   singularHomologyIsoThomPairsOfAttachGaugeDiscBundles (Z := Z) (X := Subtype.val ⁻¹' X)
       (f := fun i ↦ f i ≫ (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ).inv) hρ
-      (fun i ↦ (fst_comp_ofSubsetPreimageValIso_inv hXZ (f := f) i).symm ▸ hf i) hX
-      (fun i v hv ↦ hfX i v (by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hv))
+      (isClosedEmbedding_fst_comp_ofSubsetPreimageValIso_inv hXZ hf) hX
+      (mem_gaugeSphereBundle_of_fst_comp_ofSubsetPreimageValIso_inv_mem hXZ hfX)
       (pairwise_disjoint_comp_ofSubsetPreimageValIso_inv hXZ hdisj)
-      (eq_univ_of_forall fun z ↦ (eq_univ_iff_forall.1 hfcover z).imp_right fun hz ↦ by
-        obtain ⟨i, hzi⟩ := mem_iUnion.1 hz
-        exact mem_iUnion.2 ⟨i, by rwa [fst_comp_ofSubsetPreimageValIso_inv]⟩) R n ≪≫
+      (union_iUnion_range_comp_ofSubsetPreimageValIso_inv hXZ hfcover) R n ≪≫
     TopPair.singularHomologyMapIso R (TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ) n ≪≫
     @asIso _ _ _ _ _
       (TopPair.isIso_singularHomologyMap_ofInclusionMap_inclusion_of_homotopyRel
@@ -514,21 +557,19 @@ theorem isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscB
     IsIso (biproduct.desc fun i ↦ TopPair.singularHomologyMap
       (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
         fun _ hx ↦ by simpa using hx) R n) := by
-  -- Through the disc-sphere pair maps into the Thom pairs, the map is the decomposition
-  -- `singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles`.
-  have hdesc : (biproduct.desc fun i ↦ TopPair.singularHomologyMap
+  have (i : ι) := isIso_singularHomologyMap_gaugeDiscSpherePairMap (hρ i) R n
+  -- The map factors through the Thom pairs, by the isomorphism of disc-sphere pairs with Thom pairs
+  -- on each summand.
+  have h : (biproduct.desc fun i ↦ TopPair.singularHomologyMap
       (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
         fun _ hx ↦ by simpa using hx) R n) =
-      biproduct.map (fun i ↦ TopPair.singularHomologyMap (gaugeDiscSpherePairMap (hρ i)) R n) ≫
+      (biproduct.mapIso fun i ↦
+          asIso (TopPair.singularHomologyMap (gaugeDiscSpherePairMap (hρ i)) R n)).hom ≫
         (singularHomologyIsoThomPairsOfDeformationRetractAttachGaugeDiscBundles
           hρ hXZ hZY hf hX hfX hdisj hfcover ret G R n).hom := by
     ext i
     simp
-  have hmap : IsIso (biproduct.map fun i ↦
-      TopPair.singularHomologyMap (gaugeDiscSpherePairMap (hρ i)) R n) :=
-    (biproduct.mapIso fun i ↦ @asIso _ _ _ _ _
-      (isIso_singularHomologyMap_gaugeDiscSpherePairMap (hρ i) R n)).isIso_hom
-  rw [hdesc]
+  rw [h]
   infer_instance
 
 omit [HasFiniteBiproducts C] in
@@ -543,43 +584,223 @@ theorem isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDis
     IsIso (biproduct.lift fun i ↦ TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
       (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
         fun _ hx ↦ by simpa using hx) n) := by
-  let e := TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ
-  set incl := TopPair.ofInclusionMap (X := TopCat.of M) (Y := TopCat.of M) hXZ (hXZ.trans hZY)
-    (ContinuousMap.inclusion hZY) fun _ hx ↦ by simpa using hx
-  -- Read through `e`, the maps `fᵢ` attach the disc bundles to `X` inside the space `Z`.
-  have hattach := isIso_biproductLift_singularCohomologyMap_of_attach_gaugeDiscBundles
-    (f := fun i ↦ f i ≫ e.inv) hρ
-    (fun i ↦ (fst_comp_ofSubsetPreimageValIso_inv hXZ (f := f) i).symm ▸ hf i) hX
-    (fun i v hv ↦ hfX i v (by rwa [fst_comp_ofSubsetPreimageValIso_inv] at hv))
+  set e := TopPair.ofSubsetPreimageValIso (X := TopCat.of M) hXZ
+  have := isIso_biproductLift_singularCohomologyMap_of_attach_gaugeDiscBundles
+    (f := fun i ↦ f i ≫ e.inv) hρ (isClosedEmbedding_fst_comp_ofSubsetPreimageValIso_inv hXZ hf) hX
+    (mem_gaugeSphereBundle_of_fst_comp_ofSubsetPreimageValIso_inv_mem hXZ hfX)
     (pairwise_disjoint_comp_ofSubsetPreimageValIso_inv hXZ hdisj)
-    (eq_univ_of_forall fun z ↦ (eq_univ_iff_forall.1 hfcover z).imp_right fun hz ↦ by
-      obtain ⟨i, hzi⟩ := mem_iUnion.1 hz
-      exact mem_iUnion.2 ⟨i, by rwa [fst_comp_ofSubsetPreimageValIso_inv]⟩) R k N n
-  -- The inclusion `(Z, X) ⟶ (Y, X)` is an isomorphism on cohomology, since `Y` deformation
-  -- retracts onto `Z`.
-  have hincl : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) incl n) :=
-    TopPair.isIso_singularCohomologyMap_ofInclusionMap_inclusion_of_homotopyRel
-      (X := TopCat.of M) hXZ hZY ret G R k N n
-  have he : IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := N) e.hom n) :=
-    TopPair.singularCohomologyMapIso_hom (R := R) (k := k) (M := N) e n ▸
-      (TopPair.singularCohomologyMapIso R k N e n).isIso_hom
-  -- The map in question factors as `incl^* ≫ e.hom^* ≫ ∏ᵢ (fᵢ ≫ e.inv)^*`.
-  have hlift : TopPair.singularCohomologyMap (R := R) (k := k) (M := N) incl n ≫
-      TopPair.singularCohomologyMap (R := R) (k := k) (M := N) e.hom n ≫
-        (biproduct.lift fun i ↦
-          TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (f i ≫ e.inv) n) =
-      biproduct.lift fun i ↦ TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
-        (f i ≫ incl) n :=
-    biproduct.hom_ext _ _ fun i ↦ by
-      simp only [Category.assoc, biproduct.lift_π]
-      rw [← TopPair.singularCohomologyMap_comp, Category.assoc, Iso.inv_hom_id, Category.comp_id,
-        ← TopPair.singularCohomologyMap_comp]
-  rw [← hlift]
+    (union_iUnion_range_comp_ofSubsetPreimageValIso_inv hXZ hfcover) R k N n
+  have := TopPair.isIso_singularCohomologyMap_ofInclusionMap_inclusion_of_homotopyRel
+    (X := TopCat.of M) hXZ hZY ret G R k N n
+  -- Read `(Z, X)` as the pair of `Z` and the preimage of `X`, and then include it into `(Y, X)`.
+  have h : (biproduct.lift fun i ↦ TopPair.singularCohomologyMap (R := R) (k := k) (M := N)
+      (f i ≫ TopPair.ofInclusionMap hXZ (hXZ.trans hZY) (ContinuousMap.inclusion hZY)
+        fun _ hx ↦ by simpa using hx) n) =
+      TopPair.singularCohomologyMap (TopPair.ofInclusionMap hXZ (hXZ.trans hZY)
+          (ContinuousMap.inclusion hZY) fun _ hx ↦ by simpa using hx) n ≫
+        (TopPair.singularCohomologyMapIso R k N e n).hom ≫
+          biproduct.lift fun i ↦ TopPair.singularCohomologyMap (f i ≫ e.inv) n := by
+    ext i
+    simp only [biproduct.lift_π, Category.assoc, TopPair.singularCohomologyMapIso_hom]
+    rw [← TopPair.singularCohomologyMap_comp, ← TopPair.singularCohomologyMap_comp]
+    simp only [Category.assoc, Iso.inv_hom_id_assoc]
+  rw [h]
   infer_instance
 
 end DeformationRetract
 
+section AttachedImages
+
+variable {Y : Type w} [TopologicalSpace Y] {A T : Set Y} {D : ι → Set Y}
+  {g : ∀ i, TotalSpace (F i) (E i) → Y}
+
+omit [Finite ι] [∀ i, TopologicalSpace (B i)] [∀ i, NormedAddCommGroup (F i)]
+  [∀ i, NormedSpace ℝ (F i)] [∀ i b, AddCommGroup (E i b)] [∀ i b, Module ℝ (E i b)]
+  [∀ i b, TopologicalSpace (E i b)] [∀ i, FiberBundle (F i) (E i)]
+  [∀ i, VectorBundle ℝ (F i) (E i)] in
+/-- Attaching finitely many disc bundles, for subsets of an ambient space: if each `gᵢ` restricts
+to a closed embedding of `D_{ρᵢ}(Eᵢ)` with image `Dᵢ`, sending a point of `D_{ρᵢ}(Eᵢ)` into `A`
+exactly when it lies in `S_{ρᵢ}(Eᵢ)`, the images being pairwise disjoint outside `A`, then for
+`A ⊆ Z ⊆ A ∪ ⋃ᵢ Dᵢ` with every `Dᵢ ⊆ Z` the `gᵢ` induce maps of pairs
+`(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ)) ⟶ (Z, A)` which attach the disc bundles to `A` inside `Z`. -/
+private lemma exists_attach_gaugeDiscBundles_subset {Z : Set Y} (hAZ : A ⊆ Z)
+    (hDZ : ∀ i, D i ⊆ Z) (hZ : Z ⊆ A ∪ ⋃ i, D i)
+    (hg : ∀ i, IsClosedEmbedding ((gaugeDiscBundle (ρ i)).domRestrict (g i)))
+    (hgD : ∀ i, g i '' gaugeDiscBundle (ρ i) = D i)
+    (hgA : ∀ i, ∀ v ∈ gaugeDiscBundle (ρ i), g i v ∈ A ↔ v ∈ gaugeSphereBundle (ρ i))
+    (hdisj : Pairwise fun i j ↦ Disjoint (D i \ A) (D j \ A)) :
+    ∃ f : ∀ i, gaugeDiscSpherePair (ρ i) ⟶ TopPair.ofInclusion (X := TopCat.of Y) hAZ,
+      (∀ i (v : gaugeDiscBundle (ρ i)), Subtype.val (TopPair.Hom.fst (f i) v) = g i v) ∧
+      (∀ i, IsClosedEmbedding (TopPair.Hom.fst (f i))) ∧
+      (∀ i (v : gaugeDiscBundle (ρ i)), TopPair.Hom.fst (f i) v ∈ (Subtype.val ⁻¹' A : Set Z) →
+        (v : TotalSpace (F i) (E i)) ∈ gaugeSphereBundle (ρ i)) ∧
+      (Pairwise fun i j ↦ Disjoint (range (TopPair.Hom.fst (f i)) \ Subtype.val ⁻¹' A)
+        (range (TopPair.Hom.fst (f j)) \ Subtype.val ⁻¹' A)) ∧
+      (Subtype.val ⁻¹' A : Set Z) ∪ ⋃ i, range (TopPair.Hom.fst (f i)) = univ := by
+  have hgD' (i : ι) (v : gaugeDiscBundle (ρ i)) : g i v ∈ D i :=
+    hgD i ▸ mem_image_of_mem (g i) v.property
+  -- The corestriction `φ i` of `gᵢ` to `Z`.
+  let φ (i : ι) : C(gaugeDiscBundle (ρ i), Z) :=
+    ⟨fun v ↦ ⟨g i v, hDZ i (hgD' i v)⟩, (hg i).continuous.subtype_mk _⟩
+  let f (i : ι) : gaugeDiscSpherePair (ρ i) ⟶ TopPair.ofInclusion (X := TopCat.of Y) hAZ :=
+    TopPair.ofInclusionMap (X := TopCat.of (TotalSpace (F i) (E i))) (Y := TopCat.of Y)
+      (gaugeSphereBundle_subset_gaugeDiscBundle (ρ i)) hAZ (φ i)
+      fun v hv ↦ (hgA i v v.property).2 hv
+  have hfst (i : ι) : ⇑(TopPair.Hom.fst (f i)) = φ i :=
+    funext fun v ↦ TopPair.ofInclusionMap_fst_apply _ _ v
+  have hrange (i : ι) : range (TopPair.Hom.fst (f i)) = Subtype.val ⁻¹' D i := by
+    rw [hfst]
+    refine Subset.antisymm (range_subset_iff.2 fun v ↦ hgD' i v) fun z hz ↦ ?_
+    obtain ⟨v, hv, hvz⟩ := (hgD i).symm ▸ hz
+    exact ⟨⟨v, hv⟩, Subtype.ext hvz⟩
+  refine ⟨f, fun i v ↦ congrArg Subtype.val (congrFun (hfst i) v), fun i ↦ ?_, fun i v hv ↦ ?_,
+    fun i j hij ↦ ?_, ?_⟩
+  · rw [hfst]
+    exact IsClosedEmbedding.of_comp IsEmbedding.subtypeVal (hg i)
+  · rw [hfst] at hv
+    exact (hgA i v v.property).1 hv
+  · refine disjoint_left.2 fun z hzi hzj ↦ ?_
+    rw [mem_sdiff, hrange] at hzi hzj
+    exact disjoint_left.1 (hdisj hij) ⟨hzi.1, hzi.2⟩ ⟨hzj.1, hzi.2⟩
+  · refine eq_univ_of_forall fun z ↦ (hZ z.property).imp id fun hz ↦ ?_
+    obtain ⟨i, hi⟩ := mem_iUnion.1 hz
+    obtain ⟨v, hv, hvz⟩ := (hgD i).symm ▸ hi
+    exact mem_iUnion.2 ⟨i, ⟨v, hv⟩, (congrFun (hfst i) ⟨v, hv⟩).trans (Subtype.ext hvz)⟩
+
+include hρ in
+/-- **A strong deformation retract onto finitely many attached disc bundles.** Let `ρᵢ` be fibre
+gauges on real vector bundles `Eᵢ → Bᵢ` (`i : ι`, `[Finite ι]`), let `A ⊆ T` be subsets of a space
+`Y` with `A` closed, and let each `gᵢ` restrict to a closed embedding of the disc bundle
+`D_{ρᵢ}(Eᵢ)` into `Y` with image a subset `Dᵢ` of `T`, sending a point of `D_{ρᵢ}(Eᵢ)` into `A`
+exactly when it lies in the sphere bundle `S_{ρᵢ}(Eᵢ)`, the images being pairwise disjoint outside
+`A`. If `T` strong deformation retracts onto `A ∪ ⋃ᵢ Dᵢ`, through a retraction `r` and a homotopy
+`G` from it to the identity fixing `A ∪ ⋃ᵢ Dᵢ`, then the `gᵢ` induce maps of pairs
+`ψᵢ : (D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ)) ⟶ (T, A)` which together induce isomorphisms
+`⨁ᵢ Hₙ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ)) ≅ Hₙ(T, A)` on relative singular homology and
+`Hⁿ(T, A) ≅ ⨁ᵢ Hⁿ(D_{ρᵢ}(Eᵢ), S_{ρᵢ}(Eᵢ))` on relative singular cohomology, with arbitrary
+coefficients, in every degree.
+
+For a single disc bundle this is `TauCeti.exists_isIso_of_homotopyRel_attach_discBundle`. -/
+theorem exists_isIso_of_homotopyRel_attach_gaugeDiscBundles (hAT : A ⊆ T) (hA : IsClosed A)
+    (hg : ∀ i, IsClosedEmbedding ((gaugeDiscBundle (ρ i)).domRestrict (g i)))
+    (hgD : ∀ i, g i '' gaugeDiscBundle (ρ i) = D i) (hDT : ∀ i, D i ⊆ T)
+    (hgA : ∀ i, ∀ v ∈ gaugeDiscBundle (ρ i), g i v ∈ A ↔ v ∈ gaugeSphereBundle (ρ i))
+    (hdisj : Pairwise fun i j ↦ Disjoint (D i \ A) (D j \ A))
+    (r : C(T, ↥(T ∩ (A ∪ ⋃ i, D i))))
+    (G : ((ContinuousMap.inclusion inter_subset_left).comp r).HomotopyRel (ContinuousMap.id T)
+      {x | (x : Y) ∈ A ∪ ⋃ i, D i}) :
+    ∃ ψ : ∀ i, gaugeDiscSpherePair (ρ i) ⟶ TopPair.ofInclusion (X := TopCat.of Y) hAT,
+      (∀ i (v : gaugeDiscBundle (ρ i)), Subtype.val (TopPair.Hom.fst (ψ i) v) = g i v) ∧
+      (∀ {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] [HasFiniteBiproducts C]
+        (R : C) (n : ℕ), IsIso (biproduct.desc fun i ↦ TopPair.singularHomologyMap (ψ i) R n)) ∧
+      ∀ {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+        (k : Type*) [Ring k] [Linear k C] (N : C) (n : ℕ),
+        IsIso (biproduct.lift fun i ↦
+          TopPair.singularCohomologyMap (R := R) (k := k) (M := N) (ψ i) n) := by
+  have hAZ : A ⊆ T ∩ (A ∪ ⋃ i, D i) := fun x hx ↦ ⟨hAT hx, Or.inl hx⟩
+  have hZT : T ∩ (A ∪ ⋃ i, D i) ⊆ T := inter_subset_left
+  -- Corestricted to `T ∩ (A ∪ ⋃ᵢ Dᵢ)`, the `gᵢ` attach the disc bundles to `A` there.
+  obtain ⟨f, hfv, hf, hfX, hdisj', hfcover⟩ := exists_attach_gaugeDiscBundles_subset hAZ
+    (fun i x hx ↦ ⟨hDT i hx, Or.inr (mem_iUnion.2 ⟨i, hx⟩)⟩) inter_subset_right hg hgD hgA hdisj
+  -- `T` deformation retracts onto `T ∩ (A ∪ ⋃ᵢ Dᵢ)`.
+  have hset : {x : T | (x : Y) ∈ T ∩ (A ∪ ⋃ i, D i)} = {x : T | (x : Y) ∈ A ∪ ⋃ i, D i} := by
+    ext x
+    exact ⟨And.right, fun h ↦ ⟨x.property, h⟩⟩
+  refine ⟨fun i ↦ f i ≫ TopPair.ofInclusionMap hAZ (hAZ.trans hZT) (ContinuousMap.inclusion hZT)
+      fun _ hx ↦ by simpa using hx, fun i v ↦ ?_, fun R n ↦ ?_, fun R k _ _ N n ↦ ?_⟩
+  · have h₁ := TopPair.ofInclusionMap_fst_apply (X := TopCat.of Y) (Y := TopCat.of Y)
+      (hst := hAZ) (hst' := hAZ.trans hZT) (ContinuousMap.inclusion hZT)
+      (fun _ hx ↦ by simpa using hx) (TopPair.Hom.fst (f i) v)
+    exact (congrArg Subtype.val h₁).trans (hfv i v)
+  · exact isIso_biproductDesc_singularHomologyMap_of_homotopyRel_attach_gaugeDiscBundles
+      hρ hAZ hZT hf (hA.preimage continuous_subtypeVal) hfX hdisj' hfcover r (hset ▸ G) R n
+  · exact isIso_biproductLift_singularCohomologyMap_of_homotopyRel_attach_gaugeDiscBundles
+      hρ hAZ hZT hf (hA.preimage continuous_subtypeVal) hfX hdisj' hfcover r (hset ▸ G) R k N n
+
+end AttachedImages
+
 end FamilyDecompositions
+
+/-! ### Deformation retracts with an attached disc bundle -/
+
+section DiscBundle
+
+variable {B : Type w} {F : Type*} {E : B → Type w} {ρ : TotalSpace F E → ℝ}
+variable [TopologicalSpace B] [NormedAddCommGroup F] [NormedSpace ℝ F] [∀ b, AddCommGroup (E b)]
+  [∀ b, Module ℝ (E b)] [∀ b, TopologicalSpace (E b)] [TopologicalSpace (TotalSpace F E)]
+  [FiberBundle F E] [VectorBundle ℝ F E] {Y : Type w} [TopologicalSpace Y] {A T D : Set Y}
+  {g : TotalSpace F E → Y}
+  (hρ : IsFiberGauge ρ) (hAT : A ⊆ T) (hA : IsClosed A)
+  (hg : IsClosedEmbedding ((gaugeDiscBundle ρ).domRestrict g)) (hgD : g '' gaugeDiscBundle ρ = D)
+  (hDT : D ⊆ T) (hgA : ∀ v ∈ gaugeDiscBundle ρ, g v ∈ A ↔ v ∈ gaugeSphereBundle ρ)
+  (r : C(T, ↥(T ∩ (A ∪ D))))
+  (G : ((ContinuousMap.inclusion inter_subset_left).comp r).HomotopyRel (ContinuousMap.id T)
+    {x | (x : Y) ∈ A ∪ D})
+
+include hρ hA hg hgD hDT hgA G in
+/-- **A deformation retract onto a disc bundle attachment, in homology and cohomology.** Under the
+hypotheses of `TauCeti.exists_isIso_singularHomologyMap_of_homotopyRel_attach_discBundle`, `g`
+induces a single map of pairs `(D_ρ(E), S_ρ(E)) ⟶ (T, A)` which is an isomorphism on relative
+singular homology and on relative singular cohomology, with arbitrary coefficients, in every
+degree. -/
+theorem exists_isIso_of_homotopyRel_attach_discBundle :
+    ∃ ψ : gaugeDiscSpherePair ρ ⟶ TopPair.ofInclusion (X := TopCat.of Y) hAT,
+      (∀ v : gaugeDiscBundle ρ, Subtype.val (TopPair.Hom.fst ψ v) = g v) ∧
+      (∀ {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C) (n : ℕ),
+        IsIso (TopPair.singularHomologyMap ψ R n)) ∧
+      ∀ {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+        (k : Type*) [Ring k] [Linear k C] (M : C) (n : ℕ),
+        IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) ψ n) := by
+  -- This is the case of a family indexed by `Unit`.
+  revert r G
+  rw [← iUnion_const (ι := Unit) D]
+  intro r G
+  obtain ⟨ψ, hψ, hhom, hcohom⟩ := exists_isIso_of_homotopyRel_attach_gaugeDiscBundles (ι := Unit)
+    (D := fun _ ↦ D) (fun _ ↦ hρ) hAT hA (fun _ ↦ hg) (fun _ ↦ hgD) (fun _ ↦ hDT) (fun _ ↦ hgA)
+    Subsingleton.pairwise r G
+  refine ⟨ψ (), hψ (), fun {C} _ _ _ R n ↦ ?_, fun R k _ _ M n ↦ ?_⟩
+  · have := Abelian.hasFiniteBiproducts (C := C)
+    have h₁ := hhom R n
+    rwa [isIso_biproductDesc_iff_of_unique] at h₁
+  · have h₁ := hcohom R k M n
+    rwa [isIso_biproductLift_iff_of_unique] at h₁
+
+include hρ hA hg hgD hDT hgA G in
+/-- **A deformation retract onto a disc bundle attachment.** Let `ρ` be a fibre gauge on a real
+vector bundle `E → B`, for instance a fibre norm which is continuous on the total space, let
+`A ⊆ T` be subsets of a space `Y` with `A` closed, and let `g` restrict to a closed embedding of the
+disc bundle `D_ρ(E)` into `Y` with image a subset `D` of `T`, sending a point of `D_ρ(E)` into `A`
+exactly when it lies in the sphere bundle `S_ρ(E)`. If `T` strong deformation retracts onto
+`A ∪ D`, through a retraction `r` and a homotopy `G` from it to the identity fixing `A ∪ D`, then
+`g` induces a map of pairs `(D_ρ(E), S_ρ(E)) ⟶ (T, A)` which is an isomorphism
+`Hₙ(D_ρ(E), S_ρ(E)) ≅ Hₙ(T, A)` on relative singular homology, with coefficients in any abelian
+category with coproducts, in every degree. -/
+theorem exists_isIso_singularHomologyMap_of_homotopyRel_attach_discBundle :
+    ∃ ψ : gaugeDiscSpherePair ρ ⟶ TopPair.ofInclusion (X := TopCat.of Y) hAT,
+      (∀ v : gaugeDiscBundle ρ, Subtype.val (TopPair.Hom.fst ψ v) = g v) ∧
+      ∀ {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C) (n : ℕ),
+        IsIso (TopPair.singularHomologyMap ψ R n) := by
+  -- The universe of the unused cohomology coefficient ring is irrelevant; take it to be `0`.
+  obtain ⟨ψ, hψ, hhom, -⟩ := exists_isIso_of_homotopyRel_attach_discBundle.{_, _, _, _, 0} hρ
+    hAT hA hg hgD hDT hgA r G
+  exact ⟨ψ, hψ, hhom⟩
+
+include hρ hA hg hgD hDT hgA G in
+/-- **A deformation retract onto a disc bundle attachment, in cohomology.** Under the hypotheses of
+`TauCeti.exists_isIso_singularHomologyMap_of_homotopyRel_attach_discBundle`, `g` induces a map of
+pairs `(D_ρ(E), S_ρ(E)) ⟶ (T, A)` which is an isomorphism `Hⁿ(T, A) ≅ Hⁿ(D_ρ(E), S_ρ(E))` on
+relative singular cohomology, with arbitrary coefficients, in every degree. -/
+theorem exists_isIso_singularCohomologyMap_of_homotopyRel_attach_discBundle :
+    ∃ ψ : gaugeDiscSpherePair ρ ⟶ TopPair.ofInclusion (X := TopCat.of Y) hAT,
+      (∀ v : gaugeDiscBundle ρ, Subtype.val (TopPair.Hom.fst ψ v) = g v) ∧
+      ∀ {C : Type u} [Category.{v} C] [HasCoproducts.{w} C] [Abelian C] (R : C)
+        (k : Type*) [Ring k] [Linear k C] (M : C) (n : ℕ),
+        IsIso (TopPair.singularCohomologyMap (R := R) (k := k) (M := M) ψ n) := by
+  obtain ⟨ψ, hψ, -, hcohom⟩ := exists_isIso_of_homotopyRel_attach_discBundle hρ hAT hA hg hgD
+    hDT hgA r G
+  exact ⟨ψ, hψ, hcohom⟩
+
+end DiscBundle
 
 end
 

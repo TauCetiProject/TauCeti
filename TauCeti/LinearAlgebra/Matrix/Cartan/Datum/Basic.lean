@@ -236,6 +236,16 @@ lemma pairing_root_simpleTorus_self (i : ι) :
     D.pairing (D.root i) (D.simpleTorus i) = 2 * D.symmetrizer i := by
   rw [pairing_root_simpleTorus, cartan_apply_self, mul_comm]
 
+/-- The toral direction `dᵢ hᵢ` has infinite order: `n ↦ n • dᵢ hᵢ` is injective, since
+`⟨αᵢ, n dᵢ hᵢ⟩ = 2 dᵢ n`. -/
+lemma zsmul_simpleTorus_injective (i : ι) :
+    Function.Injective fun n : ℤ => n • D.simpleTorus i := by
+  intro m n h
+  have h' := congrArg (D.pairing (D.root i)) h
+  simp only [map_zsmul, pairing_root_simpleTorus_self, smul_eq_mul] at h'
+  have : (2 * D.symmetrizer i : ℤ) ≠ 0 := by have := D.symmetrizer_pos i; positivity
+  exact mul_right_cancel₀ this h'
+
 /-- `sᵢ (dⱼ hⱼ) = dⱼ hⱼ − aᵢⱼ (dᵢ hᵢ)`: by symmetrizability the reflections permute the toral
 directions up to multiples of one another. -/
 lemma coreflection_simpleTorus (i j : ι) :
@@ -267,6 +277,16 @@ lemma serreLength_ne_zero {i j : ι} (hij : i ≠ j) : D.serreLength i j ≠ 0 :
 lemma natCast_serreLength {i j : ι} (hij : i ≠ j) :
     (D.serreLength i j : ℤ) = 1 - D.cartan i j := by
   have := D.cartan_nonpos hij; rw [serreLength_def]; omega
+
+/-- For `i ≠ j`, `n = (-aᵢⱼ).toNat` satisfies `(n : ℤ) = -aᵢⱼ`. -/
+lemma natCast_toNat_neg_cartan {i j : ι} (hij : i ≠ j) :
+    ((-D.cartan i j).toNat : ℤ) = -D.cartan i j :=
+  Int.toNat_of_nonneg (neg_nonneg.mpr (D.cartan_nonpos hij))
+
+/-- For `i ≠ j`, the Serre length is `-aᵢⱼ + 1`. -/
+lemma serreLength_eq_toNat_add_one {i j : ι} (hij : i ≠ j) :
+    D.serreLength i j = (-D.cartan i j).toNat + 1 := by
+  have := D.natCast_serreLength hij; have := D.natCast_toNat_neg_cartan hij; omega
 
 lemma serreLength_of_cartan_eq_zero {i j : ι} (h : D.cartan i j = 0) : D.serreLength i j = 1 := by
   simp [serreLength_def, h]

@@ -354,7 +354,7 @@ theorem range_cotangentToContactElementAnnihilator :
       rw [h₀, ZeroMemClass.coe_zero]
       exact zero_apply _
     exact (cotangentToContactElementAnnihilator_snd_apply z (u, 0)).symm.trans
-      (hu.trans (zero_apply _).symm)
+      (hu.trans rfl)
   · intro hw
     -- The covector `w` at `x`, read on `ℝ² × ℝ`, is the pullback of `P = w(·, 0)` on `ℝ²`.
     let W : (ℝ × ℝ) × ℝ →L[ℝ] ℝ :=
@@ -399,7 +399,7 @@ private theorem injective_mfderiv_cotangentToContactElementAnnihilator :
     SmoothForm.coe_mpullback, mpullback_subtype_val_apply] at h₁
   -- The right side is `-ω(v, w)`.
   have hω := symplecticForm_apply (I := 𝓘(ℝ, ℝ × ℝ)) (M := ℝ × ℝ) z.val ![v, w]
-  rw [symplecticForm_eq_neg_mextDeriv, Pi.neg_apply, ContinuousAlternatingMap.neg_apply,
+  rw [symplecticForm_eq_neg_mextDeriv, Pi.neg_apply, _root_.neg_apply,
     ← mextDerivₗ_apply] at hω
   -- `v` and `w` are tangent vectors at `z` of `T*ℝ² ∖ 0`, hence at `z` of `T*ℝ²`.
   have h₂ := (congrArg Neg.neg h₁).symm.trans hω

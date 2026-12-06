@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Normed.MulAction
 public import Mathlib.Data.Finsupp.Basic
 public import Mathlib.Data.Finsupp.SMulWithZero
 public import Mathlib.Order.ConditionallyCompleteLattice.Indexed
+import TauCeti.Data.Finsupp.MapDomain
 
 /-!
 # The `ℓ¹`-sum of norms of a finitely supported function
@@ -74,19 +75,8 @@ theorem sum_norm_zsmul_le (d : ℤ) (f : α →₀ E) :
 
 /-- **Pushing a finitely supported function forward does not increase its `ℓ¹`-sum of norms.** -/
 theorem sum_norm_mapDomain_le (φ : α → β) (f : α →₀ E) :
-    ((mapDomain φ f).sum fun _ a ↦ ‖a‖) ≤ f.sum fun _ a ↦ ‖a‖ := by
-  classical
-  induction f using Finsupp.induction with
-  | zero => simp
-  | single_add a b f ha hb ih =>
-    have hdisj : Disjoint (single a b).support f.support := by
-      rw [support_single a hb, Finset.disjoint_singleton_left]
-      exact ha
-    rw [mapDomain_add, mapDomain_single, sum_add_index_of_disjoint hdisj,
-      sum_single_index (h := fun _ x ↦ ‖x‖) norm_zero]
-    refine (sum_norm_add_le _ _).trans ?_
-    rw [sum_single_index (h := fun _ x ↦ ‖x‖) norm_zero]
-    exact add_le_add_right ih _
+    ((mapDomain φ f).sum fun _ a ↦ ‖a‖) ≤ f.sum fun _ a ↦ ‖a‖ :=
+  sum_mapDomain_index_le (fun _ ↦ norm_nonneg _) (fun _ ↦ norm_add_le) f
 
 /-- **Changing the values along a map multiplying norms by at most `C`** multiplies the `ℓ¹`-sum
 of norms by at most `C`. -/

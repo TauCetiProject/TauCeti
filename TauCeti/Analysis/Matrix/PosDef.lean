@@ -12,7 +12,9 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.LinearAlgebra.SesquilinearForm.Star
 public import Mathlib.Analysis.Matrix.Order
 import Mathlib.Analysis.Matrix.PosDef
+import Mathlib.Analysis.Matrix.Spectrum
 import Mathlib.Algebra.Order.Star.Real
+import TauCeti.Analysis.Matrix.DotProduct
 import TauCeti.Topology.Instances.Matrix
 
 /-!
@@ -60,6 +62,10 @@ bound. These inverse-segment arguments are adapted from the
   (`TauCeti.isCompact_setOf_le_dotProduct_inter_closedBall`);
 * `Matrix.isOpen_setOfPred_posDef_selfAdjoint` — the positive-definite cone is open in the
   Hermitian subspace over `ℝ` or `ℂ`;
+* `Matrix.PosDef.mem_strictlyAccretiveEntries` — the entries of a positive-definite real matrix
+  form a strictly accretive array;
+* `Matrix.PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff` — the quadratic form of a
+  positive-definite matrix tends to zero along a family of vectors exactly when the vectors do;
 * `TauCeti.continuousAt_inv_segment` and `TauCeti.continuous_inv_segment_pairs` — continuity
   of inverse segments with positive-definite endpoints;
 * `TauCeti.exists_uniform_inv_segment_apply_bound` — a common entry bound on compact fields;
@@ -214,6 +220,56 @@ theorem isOpen_setOfPred_posDef_selfAdjoint {n 𝕜 : Type*} [Finite n]
     have hAH := isHermitian_iff_isSelfAdjoint.mpr A.prop
     exact PosDef.of_dotProduct_mulVec_pos hAH fun x hx ↦
       RCLike.pos_iff.mpr ⟨hA x hx, hAH.im_star_dotProduct_mulVec_self x⟩
+
+/-- The entries of a positive definite real matrix form a strictly accretive array. -/
+theorem PosDef.mem_strictlyAccretiveEntries {n : Type*} [Fintype n] {M : Matrix n n ℝ}
+    (hM : M.PosDef) : of.symm M ∈ TauCeti.strictlyAccretiveEntries n :=
+  TauCeti.mem_strictlyAccretiveEntries.2 fun ξ hξ ↦ by
+    simpa only [Equiv.apply_symm_apply, star_trivial] using hM.dotProduct_mulVec_pos hξ
+
+section Tendsto
+
+open Filter Finset
+
+/-- The form of a positive definite matrix `P` detects convergence to zero: a family of vectors
+`y a` tends to `0` if and only if `re (star (y a) ⬝ᵥ P *ᵥ y a)` tends to `0`. -/
+theorem PosDef.tendsto_re_dotProduct_mulVec_nhds_zero_iff {ι 𝕜 α : Type*} [Fintype ι] [RCLike 𝕜]
+    {l : Filter α} {P : Matrix ι ι 𝕜} (hP : P.PosDef) {y : α → ι → 𝕜} :
+    Tendsto (fun a ↦ RCLike.re (star (y a) ⬝ᵥ P *ᵥ y a)) l (𝓝 0) ↔ Tendsto y l (𝓝 0) := by
+  classical
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · -- In the eigenbasis of `P` the form is `∑ j, λ j * ‖(Uᴴ *ᵥ y a) j‖ ^ 2` with all `λ j > 0`.
+    set U : Matrix ι ι 𝕜 := (hP.isHermitian.eigenvectorUnitary : Matrix ι ι 𝕜)
+    have hform (x : ι → 𝕜) : RCLike.re (star x ⬝ᵥ P *ᵥ x) =
+        ∑ j, hP.isHermitian.eigenvalues j * ‖(Uᴴ *ᵥ x) j‖ ^ 2 := by
+      conv_lhs => rw [hP.isHermitian.spectral_theorem]
+      rw [Unitary.conjStarAlgAut_apply, star_eq_conjTranspose,
+        star_dotProduct_mul_diagonal_mul_conjTranspose_mulVec]
+      simp [U]
+    have hcoord (j : ι) : Tendsto (fun a ↦ (Uᴴ *ᵥ y a) j) l (𝓝 0) := by
+      have hle (a : α) : ‖(Uᴴ *ᵥ y a) j‖ ^ 2 ≤
+          (hP.isHermitian.eigenvalues j)⁻¹ * RCLike.re (star (y a) ⬝ᵥ P *ᵥ y a) := by
+        rw [hform, le_inv_mul_iff₀ (hP.eigenvalues_pos j)]
+        exact single_le_sum (f := fun i ↦ hP.isHermitian.eigenvalues i * ‖(Uᴴ *ᵥ y a) i‖ ^ 2)
+          (fun i _ ↦ mul_nonneg (hP.eigenvalues_pos i).le (sq_nonneg _)) (mem_univ j)
+      have hsq : Tendsto (fun a ↦ ‖(Uᴴ *ᵥ y a) j‖ ^ 2) l (𝓝 0) :=
+        squeeze_zero (fun _ ↦ sq_nonneg _) hle (by simpa using h.const_mul _)
+      rw [tendsto_zero_iff_norm_tendsto_zero]
+      simpa [Real.sqrt_sq (norm_nonneg _)] using hsq.sqrt
+    have hy (a : α) : y a = U *ᵥ (Uᴴ *ᵥ y a) := by
+      rw [mulVec_mulVec, ← star_eq_conjTranspose, Unitary.mul_star_self_of_mem (by simp [U]),
+        one_mulVec]
+    have hlim := ((Continuous.matrix_mulVec (continuous_const (y := U)) continuous_id).tendsto
+      0).comp (tendsto_pi_nhds.2 hcoord)
+    simp only [id, mulVec_zero] at hlim
+    exact hlim.congr fun a ↦ (hy a).symm
+  · have hc : Continuous fun x : ι → 𝕜 ↦ RCLike.re (star x ⬝ᵥ P *ᵥ x) :=
+      RCLike.continuous_re.comp
+        (continuous_star.dotProduct (continuous_const.matrix_mulVec continuous_id))
+    have hlim := (hc.tendsto 0).comp h
+    rwa [star_zero, zero_dotProduct, map_zero] at hlim
+
+end Tendsto
 
 end Matrix
 

@@ -29,7 +29,8 @@ complex fibre is the line spanned by `1 ⊗ s`
 (`NumberField.ComplexEmbedding.Codomain.exists_eq_smul_one_tmul`). The complex fibres
 of `E × F` and of `E ⊗[𝓞 K] F` are the product and the complex tensor product of those of `E` and
 `F` (`Codomain.prodEquiv`, `Codomain.tensorProductEquiv`), and the complex fibre of `⋀ⁿ E` is the
-complex exterior power of that of `E` (`Codomain.exteriorPowerEquiv`).
+complex exterior power of that of `E` (`Codomain.exteriorPowerEquiv`). The complex fibre of `E`
+has complex dimension the rank of `E` (`Codomain.finrank_baseChange`).
 
 Complex conjugation is `𝓞 K`-linear from `Codomain σ` to `Codomain (conjugate σ)`
 (`NumberField.ComplexEmbedding.Codomain.conj`), and `Codomain σ` is flat over `𝓞 K` when `K` is a
@@ -197,11 +198,19 @@ theorem bijective_algebraMap : Function.Bijective (algebraMap ℂ (Codomain σ))
   ⟨(algebraMap ℂ (Codomain σ)).injective, fun c ↦ ⟨equiv σ c, algebraMap_equiv σ c⟩⟩
 
 variable (E) in
+/-- The complex fibre of an `𝓞 K`-module has complex dimension its rank. -/
+theorem finrank_baseChange :
+    Module.finrank ℂ (Codomain σ ⊗[𝓞 K] E) = Module.finrank (𝓞 K) E := by
+  rw [← (TensorProduct.isBaseChange (𝓞 K) E (Codomain σ)).finrank_eq,
+    ← Module.finrank_mul_finrank ℂ (Codomain σ) (Codomain σ ⊗[𝓞 K] E),
+    (equiv σ).toLinearEquiv.finrank_eq, Module.finrank_self, one_mul]
+
+variable (E) in
 /-- The complex fibre of `⋀ⁿ E` at `σ` is the `n`-th complex exterior power of the complex fibre
 of `E`, by `c ⊗ (x₁ ∧ ⋯ ∧ xₙ) ↦ c • ((1 ⊗ x₁) ∧ ⋯ ∧ (1 ⊗ xₙ))`. -/
 def exteriorPowerEquiv (n : ℕ) :
     Codomain σ ⊗[𝓞 K] ⋀[𝓞 K]^n E ≃ₗ[ℂ] ⋀[ℂ]^n (Codomain σ ⊗[𝓞 K] E) :=
-  ((TauCeti.exteriorPower.equivBaseChange (Codomain σ) n).symm.restrictScalars ℂ).trans
+  ((exteriorPower.baseChangeEquiv (𝓞 K) E (Codomain σ) n).restrictScalars ℂ).trans
     (exteriorPower.restrictScalarsEquiv (bijective_algebraMap σ) n).symm
 
 @[simp]
@@ -210,7 +219,7 @@ theorem exteriorPowerEquiv_tmul_ιMulti {n : ℕ} (c : Codomain σ) (x : Fin n �
       equiv σ c • exteriorPower.ιMulti ℂ n (fun i ↦ (1 : Codomain σ) ⊗ₜ[𝓞 K] x i) := by
   -- Write the scalar `c` as a complex number, which the comparison over `ℂ` commutes with.
   obtain ⟨c, rfl⟩ := (bijective_algebraMap σ).2 c
-  simp [exteriorPowerEquiv, TauCeti.exteriorPower.equivBaseChange_symm_tmul_ιMulti,
+  simp [exteriorPowerEquiv, exteriorPower.baseChangeEquiv_tmul_ιMulti,
     algebraMap_smul]
 
 end Codomain

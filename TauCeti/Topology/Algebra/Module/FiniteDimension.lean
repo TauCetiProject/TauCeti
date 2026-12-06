@@ -39,6 +39,9 @@ continuous version.
 Since every linear functional on a finite-dimensional Hausdorff topological vector space is
 continuous, the continuous dual `E →L[𝕜] 𝕜` has the same dimension as `E`:
 `ContinuousLinearMap.dual_finrank_eq`.
+For a basis `b` of the continuous dual, `Module.Basis.predualVector` represents coordinate `i`
+as evaluation at a primal vector (`Module.Basis.apply_predualVector`), through the inverse
+double-dual evaluation map.
 
 A continuous linear map into a finite-dimensional Hausdorff topological vector space, from a space
 of the same `finrank`, is invertible as soon as it is injective
@@ -206,6 +209,30 @@ theorem det_toMatrixCLM {ι : Type*} [Fintype ι] [DecidableEq ι] (b : Module.B
   LinearMap.det_toMatrix b _
 
 end ContinuousLinearMap
+
+namespace Module.Basis
+
+variable {𝕜 F ι : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+  [AddCommGroup F] [TopologicalSpace F] [IsTopologicalAddGroup F]
+  [Module 𝕜 F] [ContinuousSMul 𝕜 F] [T2Space F] [FiniteDimensional 𝕜 F]
+
+/-- The primal vector representing coordinate `i` of a basis of continuous linear functionals.
+It is obtained by applying the inverse double-dual evaluation map to that coordinate. -/
+noncomputable def predualVector (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (i : ι) : F :=
+  (Module.evalEquiv 𝕜 F).symm
+    ((b.coord i).comp LinearMap.toContinuousLinearMap.toLinearMap)
+
+/-- Evaluating a continuous functional at the primal coordinate vector gives its basis
+coordinate. -/
+@[simp]
+theorem apply_predualVector (b : Basis ι 𝕜 (F →L[𝕜] 𝕜)) (i : ι) (ℓ : F →L[𝕜] 𝕜) :
+    ℓ (b.predualVector i) = b.repr ℓ i := by
+  simpa only [predualVector, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.toContinuousLinearMap_coe, Basis.coord_apply, ContinuousLinearMap.coe_coe] using
+    Module.apply_evalEquiv_symm_apply 𝕜 F ℓ.toLinearMap
+      ((b.coord i).comp LinearMap.toContinuousLinearMap.toLinearMap)
+
+end Module.Basis
 
 namespace ContinuousLinearMap
 
@@ -755,6 +782,18 @@ theorem TauCeti.isClosedEmbedding_add_smul_left {𝕜 E : Type*} [NontriviallyNo
     [ContinuousSMul 𝕜 E] [T2Space E] (y : E) {e : E} (he : e ≠ 0) :
     Topology.IsClosedEmbedding fun t : 𝕜 => y + t • e :=
   (Homeomorph.addLeft y).isClosedEmbedding.comp (isClosedEmbedding_smul_left he)
+
+/-- A function continuous along an affine line parametrization is continuous on its range. -/
+theorem Continuous.continuousOn_range_affineLine {𝕜 E Y : Type*}
+    [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜] [AddCommGroup E] [TopologicalSpace E]
+    [IsTopologicalAddGroup E] [Module 𝕜 E] [ContinuousSMul 𝕜 E] [T2Space E] [TopologicalSpace Y]
+    {f : E → Y} {a v : E} (h : Continuous fun t : 𝕜 ↦ f (a + t • v)) :
+    ContinuousOn f (Set.range fun t : 𝕜 ↦ a + t • v) := by
+  by_cases hv : v = 0
+  · simp [hv]
+  · have he := TauCeti.isClosedEmbedding_add_smul_left (𝕜 := 𝕜) a hv
+    rw [← Set.image_univ]
+    exact he.isInducing.continuousOn_image_iff.mpr h.continuousOn
 
 /-- **Finite quotients along a dense algebra map.** Let `f : A → B` be a `K`-algebra map with dense
 range into a topological `K`-algebra, and `J` an ideal of `B` with `B ⧸ J` Hausdorff. If

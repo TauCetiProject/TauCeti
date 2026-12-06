@@ -23,6 +23,10 @@ an increasing homeomorphism between the original parameter interval and the leng
 This includes injective arcs and simple closed curves.
 On its length interval, the factor is Mathlib's `naturalParameterization`.
 
+Without injectivity, the variation clock `t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)` is
+still strictly increasing and maps `[a, b]` onto `[0, L + (b - a)]`, where `L` is the length of
+the curve; its inverse and the curve read through that inverse are 1-Lipschitz.
+
 We use Mathlib's `variationOnFromTo`, its continuity criterion, and the exact variation formula
 for composition with a monotone map. Length is always `eVariationOn`; its conversion to a real
 parameter is justified by the bounded-variation hypothesis.
@@ -293,3 +297,83 @@ theorem countable_setOf_eq_comp {X : Type*} {γ g : ℝ → X} {s : ℝ → ℝ}
   exact ⟨q, (hfac hqI).symm.trans ((congrArg g hsq).trans (hfac ht))⟩
 
 end MonotoneOn
+
+/-! ### The variation clock
+
+The strictly increasing clock `t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)`
+(`LocallyBoundedVariationOn.strictMonoOn_variationOnFromTo_add_sub`) can be inverted on `[a, b]`
+even when `γ` is not injective, and both its inverse and the curve read in the new parameter are
+1-Lipschitz. -/
+
+namespace BoundedVariationOn
+
+variable {X : Type*} [PseudoEMetricSpace X] {γ : ℝ → X} {a b : ℝ}
+
+/-- The variation clock of a continuous rectifiable curve maps `[a, b]` onto `[0, L + (b - a)]`,
+where `L` is the length of the curve. Both sides are empty when `b < a`. -/
+theorem image_variationOnFromTo_add_sub_Icc (hγ : BoundedVariationOn γ (Icc a b))
+    (hcont : ContinuousOn γ (Icc a b)) :
+    (fun t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)) '' Icc a b =
+      Icc 0 ((eVariationOn γ (Icc a b)).toReal + (b - a)) := by
+  rcases lt_or_ge b a with hba | hab
+  · rw [Icc_eq_empty_of_lt hba, image_empty, eVariationOn.subsingleton γ subsingleton_empty,
+      ENNReal.toReal_zero, zero_add, Icc_eq_empty (by linarith)]
+  have ha : a ∈ Icc a b := left_mem_Icc.mpr hab
+  have hV : ContinuousOn (variationOnFromTo γ (Icc a b) a) (Icc a b) := fun t ht ↦
+    (hγ.locallyBoundedVariationOn.continuousWithinAt_variationOnFromTo_iff ha ht).mpr (hcont t ht)
+  have hτ : ContinuousOn (fun t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)) (Icc a b) :=
+    hV.add (continuousOn_id.sub continuousOn_const)
+  rw [hτ.image_Icc_of_monotoneOn hab
+      (hγ.locallyBoundedVariationOn.strictMonoOn_variationOnFromTo_add_sub ha).monotoneOn,
+    variationOnFromTo.self, variationOnFromTo.eq_toReal_eVariationOn_Icc, sub_self, add_zero]
+
+/-- **Lipschitz reparameterization by the variation clock.** Let `γ` be a continuous curve of
+bounded variation on `[a, b]` with length `L`, and let `τ t = variationOnFromTo γ (Icc a b) a t +
+(t - a)`. Then `τ` has an inverse `σ : [0, L + (b - a)] → [a, b]`, and both `σ` and the
+reparameterized curve `γ ∘ σ` are 1-Lipschitz. -/
+theorem exists_lipschitzOnWith_one_comp_inverse_variationOnFromTo_add_sub
+    (hγ : BoundedVariationOn γ (Icc a b)) (hcont : ContinuousOn γ (Icc a b)) :
+    ∃ σ : ℝ → ℝ,
+      MapsTo σ (Icc 0 ((eVariationOn γ (Icc a b)).toReal + (b - a))) (Icc a b) ∧
+      LeftInvOn σ (fun t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)) (Icc a b) ∧
+      RightInvOn σ (fun t ↦ variationOnFromTo γ (Icc a b) a t + (t - a))
+        (Icc 0 ((eVariationOn γ (Icc a b)).toReal + (b - a))) ∧
+      LipschitzOnWith 1 σ (Icc 0 ((eVariationOn γ (Icc a b)).toReal + (b - a))) ∧
+      LipschitzOnWith 1 (γ ∘ σ) (Icc 0 ((eVariationOn γ (Icc a b)).toReal + (b - a))) := by
+  set τ := fun t ↦ variationOnFromTo γ (Icc a b) a t + (t - a)
+  set J := Icc 0 ((eVariationOn γ (Icc a b)).toReal + (b - a))
+  have hγ' := hγ.locallyBoundedVariationOn
+  -- Every point of `[a, b]` certifies `a ∈ [a, b]`, the base point of cumulative variation.
+  have ha {x : ℝ} (hx : x ∈ Icc a b) : a ∈ Icc a b := left_mem_Icc.mpr (hx.1.trans hx.2)
+  have hsurj : SurjOn τ (Icc a b) J := by
+    rw [SurjOn, hγ.image_variationOnFromTo_add_sub_Icc hcont]
+  have hσ : MapsTo (τ.invFunOn (Icc a b)) J (Icc a b) := hsurj.mapsTo_invFunOn
+  have hτσ : RightInvOn (τ.invFunOn (Icc a b)) τ J := hsurj.rightInvOn_invFunOn
+  have hinj : InjOn τ (Icc a b) := fun x hx y hy ↦
+    (hγ'.strictMonoOn_variationOnFromTo_add_sub (ha hx)).injOn hx hy
+  -- Read through `σ`, a parameter increment is a variation increment plus a time increment.
+  have hτ {u v : ℝ} (hu : u ∈ J) (hv : v ∈ J) : |u - v| =
+      |variationOnFromTo γ (Icc a b) a (τ.invFunOn (Icc a b) u) -
+        variationOnFromTo γ (Icc a b) a (τ.invFunOn (Icc a b) v)| +
+      |τ.invFunOn (Icc a b) u - τ.invFunOn (Icc a b) v| := by
+    -- `τ` is a local abbreviation, so the helper's statement is a statement about `τ`.
+    have h : |τ (τ.invFunOn (Icc a b) u) - τ (τ.invFunOn (Icc a b) v)| = _ :=
+      hγ'.abs_sub_variationOnFromTo_add_sub (ha (hσ hu)) (hσ hu) (hσ hv)
+    rwa [hτσ hu, hτσ hv] at h
+  refine ⟨τ.invFunOn (Icc a b), hσ, hinj.leftInvOn_invFunOn, hτσ,
+    LipschitzOnWith.mk_one fun u hu v hv ↦ ?_, fun u hu v hv ↦ ?_⟩
+  · rw [Real.dist_eq, Real.dist_eq u v, hτ hu hv]
+    exact le_add_of_nonneg_left (abs_nonneg _)
+  · -- Bound the extended distance by the increment of cumulative variation, in either order.
+    rw [ENNReal.coe_one, one_mul, edist_dist, Real.dist_eq, hτ hu hv]
+    refine (?_ : _ ≤ ENNReal.ofReal |variationOnFromTo γ (Icc a b) a (τ.invFunOn (Icc a b) u) -
+      variationOnFromTo γ (Icc a b) a (τ.invFunOn (Icc a b) v)|).trans
+      (ENNReal.ofReal_le_ofReal (le_add_of_nonneg_right (abs_nonneg _)))
+    rcases le_total (τ.invFunOn (Icc a b) u) (τ.invFunOn (Icc a b) v) with huv | hvu
+    · exact (hγ'.edist_le_ofReal_variationOnFromTo_sub (ha (hσ hu)) (hσ hu) (hσ hv) huv).trans
+        (ENNReal.ofReal_le_ofReal ((le_abs_self _).trans (abs_sub_comm _ _).le))
+    · rw [Function.comp_apply, Function.comp_apply, edist_comm]
+      exact (hγ'.edist_le_ofReal_variationOnFromTo_sub (ha (hσ hu)) (hσ hv) (hσ hu) hvu).trans
+        (ENNReal.ofReal_le_ofReal (le_abs_self _))
+
+end BoundedVariationOn

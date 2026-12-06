@@ -39,6 +39,10 @@ set with unique derivatives), Leibniz's rule
 * `ContDiffAt.iteratedDeriv_pow_sub_smul_eq_zero` and
   `TauCeti.iteratedDeriv_prod_pow_sub_smul_eq_zero`: derivatives of order `< m a` at `a` vanish
   when a `C^k` function is multiplied by `(z - a) ^ n` or `∏ b ∈ S, (z - b) ^ m b`.
+* `TauCeti.iteratedDeriv_two_fun_mul`: the second-order case of Leibniz's rule,
+  `(f g)'' = f'' g + 2 f' g' + f g''` for `f`, `g` that are `C²` at `x`.
+* `TauCeti.iteratedDeriv_succ_id_smul`: Leibniz's rule for `z ↦ z • h z`,
+  `(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾`.
 * `ContinuousLinearMap.iteratedDerivWithin_of_bilinear`: Leibniz's rule within a set for a
   continuous bilinear map.
 * `ContinuousLinearMap.iteratedDeriv_of_bilinear`: the same rule for the plain iterated
@@ -145,6 +149,35 @@ theorem iteratedDeriv_prod_pow_sub_smul_eq_zero (S : Finset 𝕜) (m : 𝕜 → 
   have hr' : ContDiffAt 𝕜 k (fun z ↦ (∏ b ∈ S.erase a, (z - b) ^ m b) • r z) a :=
     (by fun_prop : ContDiffAt 𝕜 k (fun z : 𝕜 ↦ ∏ b ∈ S.erase a, (z - b) ^ m b) a).smul hra
   exact hr'.iteratedDeriv_pow_sub_smul_eq_zero hk
+
+/-- **The second-order product rule**: for `f`, `g` that are `C²` at `x`,
+`(f g)'' = f'' g + 2 f' g' + f g''` at `x`. -/
+theorem iteratedDeriv_two_fun_mul {A : Type*} [NormedRing A] [NormedAlgebra 𝕜 A] {f g : 𝕜 → A}
+    {x : 𝕜} (hf : ContDiffAt 𝕜 2 f x) (hg : ContDiffAt 𝕜 2 g x) :
+    iteratedDeriv 2 (fun t => f t * g t) x =
+      iteratedDeriv 2 f x * g x + 2 * (deriv f x * deriv g x) + f x * iteratedDeriv 2 g x := by
+  rw [iteratedDeriv_fun_mul hf hg]
+  simp only [Finset.sum_range_succ, Finset.sum_range_zero, Nat.choose_zero_right,
+    Nat.choose_one_right, Nat.choose_self, Nat.cast_one, Nat.cast_ofNat, iteratedDeriv_zero,
+    iteratedDeriv_one, Nat.sub_zero, Nat.reduceSub, Nat.sub_self, zero_add, one_mul, mul_assoc]
+  abel
+
+/-- **Leibniz's rule for multiplication by the variable**: for `h` that is `Cⁿ⁺¹` at `x`,
+`(z • h z)⁽ⁿ⁺¹⁾ = x • h⁽ⁿ⁺¹⁾ + (n + 1) • h⁽ⁿ⁾` at `x`. -/
+theorem iteratedDeriv_succ_id_smul (n : ℕ) {h : 𝕜 → E} {x : 𝕜}
+    (hh : ContDiffAt 𝕜 (n + 1) h x) :
+    iteratedDeriv (n + 1) (fun z ↦ z • h z) x =
+      x • iteratedDeriv (n + 1) h x + (n + 1) • iteratedDeriv n h x := by
+  have hL := iteratedDerivWithin_smul (Set.mem_univ x) uniqueDiffOn_univ (n := n + 1)
+    (f := fun z : 𝕜 ↦ z) (by fun_prop) (by exact_mod_cast hh.contDiffWithinAt)
+  simp only [iteratedDerivWithin_univ] at hL
+  have hfun : (fun z ↦ z • h z) = (fun z : 𝕜 ↦ z) • h := by
+    ext z
+    simp only [Pi.smul_apply']
+  -- only the terms differentiating `z` zero times and once survive
+  rw [hfun, hL, Finset.sum_range_succ', Finset.sum_range_succ',
+    Finset.sum_eq_zero fun i _ ↦ by simp [iteratedDeriv_fun_id]]
+  simp [iteratedDeriv_fun_id, add_comm]
 
 end TauCeti
 

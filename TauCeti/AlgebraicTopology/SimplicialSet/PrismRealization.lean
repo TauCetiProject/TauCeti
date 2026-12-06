@@ -5,18 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Topology.Homotopy.TopCat.ToSSet
 public import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.One
-public import TauCeti.AlgebraicTopology.SimplicialSet.TopAdj
+public import TauCeti.AlgebraicTopology.SimplicialSet.Realization.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
-public import TauCeti.AlgebraicTopology.SimplicialSet.WeakEquivalence
+public import TauCeti.Topology.Homotopy.TopCat.ToSSet
 
 import TauCeti.Algebra.BigOperators.Fin
-import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import TauCeti.AlgebraicTopology.SimplicialSet.ProdStdSimplex.Basic
-import TauCeti.AlgebraicTopology.TopologicalSimplex
 import TauCeti.Data.Set.Function
-import TauCeti.Geometry.Convex.ConvexSpace.Defs
 
 /-!
 # Geometric realization of simplicial homotopies
@@ -57,6 +53,8 @@ coupling of `s` with the distribution `(1 - t, t)` on `Fin 2`, which is natural 
 * `SSet.toTopCylinder_toTopObjMk_verticalEdge`: over a vertex `v`, the triangulation traces the
   vertical edge `{v} × Δ[1]`, so a realized homotopy moves `v` along the image of that edge.
 * `SSet.Homotopy.toTop`: the realization of a simplicial homotopy.
+* `SSet.Homotopy.ofTop`: the simplicial homotopy between maps into a singular simplicial set
+  determined by a homotopy between their adjoints.
 * `SSet.toTopHomotopyEquiv`: the realization of a simplicial homotopy equivalence.
 * `SSet.nonempty_homotopy_iff_homotopic_homEquiv_symm`: maps into a singular simplicial set are
   homotopic exactly when their adjoints are.
@@ -72,7 +70,7 @@ coupling of `s` with the distribution `(1 - t, t)` on `Fin 2`, which is natural 
 public section
 
 open CategoryTheory MonoidalCategory Opposite Convexity Simplicial MorphismProperty
-  HomotopicalAlgebra
+  HomotopicalAlgebra CartesianMonoidalCategory
 
 open TauCeti (prefixSum)
 
@@ -192,17 +190,18 @@ private lemma continuous_prismWeights (x : Fin (p + 1) × Fin 2) :
   unfold prismWeights clamp
   split_ifs <;> fun_prop
 
-private lemma sum_prismWeights (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
-    ∑ x, prismWeights s t x = 1 := by
-  have h := TauCeti.sum_sub_prefixSum id (p + 1) s.weights
-  simp only [id] at h
-  rw [Finset.filter_true_of_mem (fun j _ ↦ j.isLt), TauCeti.prefixSum_of_le le_rfl,
-    StdSimplex.total_of_fintype, sub_zero] at h
-  rw [Fintype.sum_prod_type, ← h]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
+/-- The first marginal of `prismWeights s t` is `s`. -/
+private lemma sum_prismWeights_right (s : StdSimplex ℝ (Fin (p + 1))) (t : I) (i : Fin (p + 1)) :
+    ∑ j, prismWeights s t (i, j) = s.weights i := by
+  have h := TauCeti.prefixSum_succ i.isLt (x := s.weights)
+  simp only [Fin.eta] at h
   simp only [Fin.sum_univ_two, prismWeights, clamp_zero, clamp_one]
   linarith [min_add_max (prefixSum (i.val + 1) s.weights) (1 - t),
     min_add_max (prefixSum i.val s.weights) (1 - t)]
+
+private lemma sum_prismWeights (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
+    ∑ x, prismWeights s t x = 1 := by
+  simp only [Fintype.sum_prod_type, sum_prismWeights_right, StdSimplex.total_of_fintype]
 
 /-- The barycentric coordinates `prismWeights s t` on the vertices of the prism. -/
 private noncomputable def prismMeasure (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
@@ -215,6 +214,14 @@ private noncomputable def prismMeasure (s : StdSimplex ℝ (Fin (p + 1))) (t : I
 
 private lemma prismMeasure_weights (s : StdSimplex ℝ (Fin (p + 1))) (t : I)
     (x : Fin (p + 1) × Fin 2) : (prismMeasure s t).weights x = prismWeights s t x := rfl
+
+private lemma map_fst_prismMeasure (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
+    (prismMeasure s t).map Prod.fst = s := by
+  classical
+  ext i
+  rw [StdSimplex.weights_map_apply, Finset.sum_filter, Fintype.sum_prod_type_right]
+  simp only [prismMeasure_weights, Finset.sum_ite_eq', Finset.mem_univ, ite_true,
+    sum_prismWeights_right]
 
 /-- The `k`th closed piece of the prism `Δᵖ × I`, the realization of the `k`th nondegenerate
 `(p + 1)`-simplex of `Δ[p] ⊗ Δ[1]`. -/
@@ -337,6 +344,19 @@ private lemma prism_eq {s : StdSimplex ℝ (Fin (p + 1))} {t : I} {n : ℕ}
     (h : StdSimplex.map (prodStdSimplex.objEquiv x) w = prismMeasure s t) :
     prism p (s, t) = toTopObjMk x w :=
   prismFun_eq x w h
+
+/-- Projecting a triangulated prism onto its simplex recovers the simplex coordinate. -/
+@[simp]
+lemma toTop_fst_prism (s : StdSimplex ℝ (Fin (p + 1))) (t : I) :
+    toTop.map (fst Δ[p] Δ[1]) (prism.{u} p (s, t)) =
+      (SimplexCategory.toTopHomeo ⦋p⦌).symm s := by
+  obtain ⟨k, hk⟩ := exists_mem_piece (s, t)
+  rw [prism_eq _ _ (map_pieceWeights.{u} k (s, t) hk), toTop_map_toTopObjMk]
+  apply (SimplexCategory.toTopHomeo ⦋p⦌).injective
+  rw [stdSimplex.toTopHomeo_toTopObjMk, Homeomorph.apply_symm_apply]
+  have h := congrArg (StdSimplex.map (R := ℝ) Prod.fst) (map_pieceWeights.{u} k (s, t) hk)
+  rw [StdSimplex.map_map, map_fst_prismMeasure] at h
+  exact h
 
 /-- The vertex coordinates of the prism are natural in the simplex. -/
 private lemma map_prismMeasure {m n : ℕ} (f : Fin (m + 1) →o Fin (n + 1))
@@ -519,6 +539,28 @@ lemma toTopCylinder_toTopObjMk {n : ℕ} (x : X _⦋n⦌) (w : StdSimplex ℝ (F
   rw [Equiv.apply_symm_apply] at h
   exact DFunLike.congr_fun h t
 
+/-- The triangulation of realized cylinders commutes with simplicial maps. -/
+lemma toTopCylinder_naturality (f : X ⟶ Y) (z : |X|) (t : I) :
+    toTop.map (f ▷ Δ[1]) (toTopCylinder X (z, t)) =
+      toTopCylinder Y (toTop.map f z, t) := by
+  obtain ⟨n, x, w, rfl⟩ := exists_toTopObjMk z
+  have h : yonedaEquiv.symm x ▷ Δ[1] ≫ f ▷ Δ[1] = yonedaEquiv.symm (f.app _ x) ▷ Δ[1] := by
+    rw [← comp_whiskerRight, yonedaEquiv_symm_comp]
+  simpa only [toTop_map_toTopObjMk, toTopCylinder_toTopObjMk, Functor.map_comp,
+    ConcreteCategory.comp_apply] using
+    ConcreteCategory.congr_hom (congrArg (fun k ↦ toTop.map k) h) (prodStdSimplex₁.prism n (w, t))
+
+/-- The realization of the cylinder projection forgets the time coordinate. -/
+@[simp]
+lemma toTop_fst_toTopCylinder (z : |X|) (t : I) :
+    toTop.map (fst X Δ[1]) (toTopCylinder X (z, t)) = z := by
+  obtain ⟨n, x, w, rfl⟩ := exists_toTopObjMk z
+  have h : yonedaEquiv.symm x ▷ Δ[1] ≫ fst X Δ[1] = fst Δ[n] Δ[1] ≫ yonedaEquiv.symm x :=
+    whiskerRight_fst _ _
+  simpa only [toTopCylinder_toTopObjMk, Functor.map_comp, ConcreteCategory.comp_apply,
+    prodStdSimplex₁.toTop_fst_prism, toTop_map_yonedaEquiv_symm_toTopHomeo_symm] using
+    ConcreteCategory.congr_hom (congrArg (fun k ↦ toTop.map k) h) (prodStdSimplex₁.prism n (w, t))
+
 /-- Over a vertex `v` of `X`, the triangulation of the realized cylinder traces the vertical edge
 `{v} × Δ[1]`: at time `t` it is the point of `SSet.verticalEdge v` with barycentric coordinates
 `(1 - t, t)`. -/
@@ -577,6 +619,32 @@ lemma Homotopy.toTop_apply {f g : X ⟶ Y} (H : Homotopy f g) (t : I) (z : |X|) 
     H.toTop (t, z) = SSet.toTop.map H.h (toTopCylinder X (z, t)) :=
   (rfl)
 
+/-- The simplicial homotopy between maps into the singular simplicial set of `T` determined by a
+continuous homotopy `H` between their adjoints: the singular homotopy of `H`, precomposed with the
+unit of the realization–singular adjunction. -/
+noncomputable def Homotopy.ofTop {T : TopCat.{u}} {φ ψ : X ⟶ TopCat.toSSet.obj T}
+    (H : TopCat.Homotopy ((sSetTopAdj.homEquiv X T).symm φ) ((sSetTopAdj.homEquiv X T).symm ψ)) :
+    Homotopy φ ψ :=
+  have e (χ : X ⟶ TopCat.toSSet.obj T) :
+      sSetTopAdj.unit.app X ≫ TopCat.toSSet.map ((sSetTopAdj.homEquiv X T).symm χ) = χ :=
+    (sSetTopAdj.homEquiv_unit _ _ _).symm.trans (Equiv.apply_symm_apply _ _)
+  let H' := H.toSSet.precomp (sSetTopAdj.unit.app X)
+  Homotopy.mk' H'.h (H'.h₀.trans (e φ)) (H'.h₁.trans (e ψ))
+
+/-- On a simplex `a` of `X` and a simplex `b` of `Δ[1]`, the simplicial homotopy
+`SSet.Homotopy.ofTop H` is the singular simplex evaluating `H` at the point of `|X|` and the time
+which `a` and `b` determine at the same barycentric coordinates. -/
+@[simp]
+lemma Homotopy.ofTop_h_app_apply {T : TopCat.{u}} {φ ψ : X ⟶ TopCat.toSSet.obj T}
+    (H : TopCat.Homotopy ((sSetTopAdj.homEquiv X T).symm φ) ((sSetTopAdj.homEquiv X T).symm ψ))
+    {n : ℕ} (a : X _⦋n⦌) (b : (Δ[1] : SSet.{u}) _⦋n⦌) (w : StdSimplex ℝ (Fin (n + 1))) :
+    dsimp% T.toSSetObjEquiv _ ((Homotopy.ofTop H).h.app _ (a, b)) w =
+      H (StdSimplex.homeomorphI (w.map (stdSimplex.objEquiv b)), toTopObjMk a w) := by
+  have h : (Homotopy.ofTop H).h = sSetTopAdj.unit.app X ▷ Δ[1] ≫ H.toSSet.h := by
+    rw [Homotopy.ofTop, Homotopy.mk'_h, Homotopy.precomp_h]
+  rw [h, toTopObjMk_def]
+  exact TopCat.Homotopy.toSSet_h_app_apply H ((sSetTopAdj.unit.app X).app _ a) b w
+
 /-- Two maps from `X` to the singular simplicial set of a space `T` are simplicially homotopic
 exactly when their adjoint maps `|X| ⟶ T` are homotopic. -/
 theorem nonempty_homotopy_iff_homotopic_homEquiv_symm {T : TopCat.{u}}
@@ -586,13 +654,7 @@ theorem nonempty_homotopy_iff_homotopic_homEquiv_symm {T : TopCat.{u}}
   refine ⟨fun ⟨H⟩ ↦ ?_, fun ⟨H⟩ ↦ ?_⟩
   · rw [Adjunction.homEquiv_counit, Adjunction.homEquiv_counit]
     exact ⟨(TopCat.Homotopy.refl (sSetTopAdj.counit.app T)).comp H.toTop⟩
-  · have e (χ : X ⟶ TopCat.toSSet.obj T) :
-        sSetTopAdj.unit.app X ≫ TopCat.toSSet.map ((sSetTopAdj.homEquiv X T).symm χ) = χ :=
-      (sSetTopAdj.homEquiv_unit _ _ _).symm.trans (Equiv.apply_symm_apply _ _)
-    have H' := (TopCat.Homotopy.toSSet (f := (sSetTopAdj.homEquiv X T).symm φ)
-      (g := (sSetTopAdj.homEquiv X T).symm ψ) H).precomp (sSetTopAdj.unit.app X)
-    rw [e, e] at H'
-    exact ⟨H'⟩
+  · exact ⟨Homotopy.ofTop H⟩
 
 /-- The realization of a simplicial homotopy equivalence is a homotopy equivalence. -/
 noncomputable def toTopHomotopyEquiv (f : X ⟶ Y) (g : Y ⟶ X) (H₁ : Homotopy (f ≫ g) (𝟙 X))

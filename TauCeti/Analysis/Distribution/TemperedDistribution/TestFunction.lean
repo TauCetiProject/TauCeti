@@ -13,6 +13,7 @@ public import TauCeti.Analysis.Distribution.TestFunction.Schwartz
 import Mathlib.Analysis.Distribution.SchwartzSpace.CompactSupport
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 
 /-!
 # Tempered distributions and test functions
@@ -191,8 +192,8 @@ theorem dsupport_toDistribution_subset {Ω : Opens E} (u : 𝓢'(E, F)) :
   refine (Distribution.notMem_dsupport_iff x).2 ⟨s, fun φ hφ ↦ ?_, hso, hxs⟩
   rw [toDistribution_apply]
   refine hs _ (Set.Subset.trans ?_ hφ)
-  rw [TestFunction.coe_toSchwartzMapCLM, TestFunction.postcompCLM_apply]
-  exact tsupport_comp_subset (map_zero Complex.ofRealCLM) (φ : E → ℝ)
+  rw [TestFunction.coe_toSchwartzMapCLM]
+  exact TestFunction.tsupport_postcompCLM_subset Complex.ofRealCLM φ
 
 end ToDistribution
 

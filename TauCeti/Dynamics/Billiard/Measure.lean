@@ -13,9 +13,12 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.MeasureTheory.Function.Jacobian
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Inner
+import TauCeti.Dynamics.Billiard.Smooth
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Periodic
 import TauCeti.MeasureTheory.Measure.Subtype
+import TauCeti.Topology.Algebra.Module.Determinant
+import TauCeti.Topology.Order.OrderClosed
 
 /-!
 # The billiard map preserves area, and Poincaré recurrence for billiards
@@ -62,6 +65,9 @@ returns infinitely often to each of its neighbourhoods
   map preserves Lebesgue measure on the strip.
 * `TauCeti.StrictConvexBilliardTable.measurePreserving_billiardMap`: the billiard map preserves
   the finite product measure on `AddCircle L × (-1, 1)`.
+* `TauCeti.StrictConvexBilliardTable.det_fderiv_nextCollision`: the next-collision map has
+  Jacobian determinant `1` at every state `(s, v)` of the strip at which `χ` is `C²` at `s` and
+  at `t`.
 * `TauCeti.StrictConvexBilliardTable.exists_mem_iterate_billiardMap_mem`,
   `TauCeti.StrictConvexBilliardTable.ae_frequently_iterate_billiardMap_mem`: Poincaré recurrence.
 
@@ -132,8 +138,7 @@ private theorem measurable_chordEnd : Measurable χ.chordEnd := by
   exact measurable_snd.prodMk (Measurable.inner ((measurable_deriv χ).comp measurable_snd) hu)
 
 private theorem isOpen_window : IsOpen χ.window :=
-  (isOpen_lt continuous_fst continuous_snd).inter
-    (isOpen_lt continuous_snd (continuous_fst.add continuous_const))
+  isOpen_setOf_mem_Ioo_add χ.period
 
 private theorem chordStart_mem_strip (p : ℝ × ℝ) : χ.chordStart p ∈ univ ×ˢ Ioo (-1 : ℝ) 1 :=
   ⟨mem_univ _, χ.inner_deriv_chordDir_mem_Ioo p.1 p.2⟩
@@ -157,13 +162,13 @@ private def twist (p : ℝ × ℝ) : ℝ :=
     o.areaForm (deriv χ p.2) (χ.chordDir p.1 p.2))
 
 /-- The initial state map is differentiable on the window, with Jacobian determinant the twist. -/
-private theorem exists_hasFDerivAt_chordStart (hχ : Differentiable ℝ (deriv χ)) {p : ℝ × ℝ}
-    (hp : p ∈ χ.window) :
+private theorem exists_hasFDerivAt_chordStart {p : ℝ × ℝ}
+    (hχ : DifferentiableAt ℝ (deriv χ) p.1) (hp : p ∈ χ.window) :
     ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt χ.chordStart L p ∧ L.det = χ.twist p := by
   have h := χ.apply_ne_of_mem_Ioo hp
   set g : ℝ × ℝ → ℝ := fun q ↦ ⟪deriv χ q.1, χ.chordDir q.1 q.2⟫
   have hg : HasFDerivAt g (fderiv ℝ g p) p :=
-    (((hχ p.1).comp p differentiableAt_fst).inner ℝ (χ.differentiableAt_chordDir h)).hasFDerivAt
+    ((hχ.comp p differentiableAt_fst).inner ℝ (χ.differentiableAt_chordDir h)).hasFDerivAt
   refine ⟨(ContinuousLinearMap.fst ℝ ℝ ℝ).prod (fderiv ℝ g p), hasFDerivAt_fst.prodMk hg, ?_⟩
   -- The derivative along `(0, 1)` is the partial derivative `∂_t ∂_s S`.
   have ht : HasDerivAt (fun t ↦ g (p.1, t)) (fderiv ℝ g p (0, 1)) p.2 :=
@@ -176,13 +181,13 @@ private theorem exists_hasFDerivAt_chordStart (hχ : Differentiable ℝ (deriv �
   simp [ht.unique ht']
 
 /-- The final state map is differentiable on the window, with Jacobian determinant the twist. -/
-private theorem exists_hasFDerivAt_chordEnd (hχ : Differentiable ℝ (deriv χ)) {p : ℝ × ℝ}
-    (hp : p ∈ χ.window) :
+private theorem exists_hasFDerivAt_chordEnd {p : ℝ × ℝ}
+    (hχ : DifferentiableAt ℝ (deriv χ) p.2) (hp : p ∈ χ.window) :
     ∃ L : ℝ × ℝ →L[ℝ] ℝ × ℝ, HasFDerivAt χ.chordEnd L p ∧ L.det = χ.twist p := by
   have h := χ.apply_ne_of_mem_Ioo hp
   set g : ℝ × ℝ → ℝ := fun q ↦ ⟪deriv χ q.2, χ.chordDir q.1 q.2⟫
   have hg : HasFDerivAt g (fderiv ℝ g p) p :=
-    (((hχ p.2).comp p differentiableAt_snd).inner ℝ (χ.differentiableAt_chordDir h)).hasFDerivAt
+    ((hχ.comp p differentiableAt_snd).inner ℝ (χ.differentiableAt_chordDir h)).hasFDerivAt
   refine ⟨(ContinuousLinearMap.snd ℝ ℝ ℝ).prod (fderiv ℝ g p), hasFDerivAt_snd.prodMk hg, ?_⟩
   -- The derivative along `(1, 0)` is minus the partial derivative `∂_s ∂_t S`.
   have hs : HasDerivAt (fun s ↦ g (s, p.2)) (fderiv ℝ g p (1, 0)) p.1 :=
@@ -202,13 +207,45 @@ private theorem volume_image_chordStart (hχ : Differentiable ℝ (deriv χ)) {K
   have : (volume : Measure (ℝ × ℝ)).IsAddHaarMeasure := by
     rw [Measure.volume_eq_prod]
     infer_instance
-  choose! L₁ hL₁ hdet₁ using fun p (hp : p ∈ χ.window) ↦ χ.exists_hasFDerivAt_chordStart hχ hp
-  choose! L₂ hL₂ hdet₂ using fun p (hp : p ∈ χ.window) ↦ χ.exists_hasFDerivAt_chordEnd hχ hp
+  choose! L₁ hL₁ hdet₁ using fun p (hp : p ∈ χ.window) ↦ χ.exists_hasFDerivAt_chordStart (hχ p.1) hp
+  choose! L₂ hL₂ hdet₂ using fun p (hp : p ∈ χ.window) ↦ χ.exists_hasFDerivAt_chordEnd (hχ p.2) hp
   rw [← lintegral_abs_det_fderiv_eq_addHaar_image volume hK
       (fun p hp ↦ (hL₁ p (hKw hp)).hasFDerivWithinAt) (χ.injOn_chordStart.mono hKw),
     ← lintegral_abs_det_fderiv_eq_addHaar_image volume hK
       (fun p hp ↦ (hL₂ p (hKw hp)).hasFDerivWithinAt) (χ.injOn_chordEnd.mono hKw)]
   exact setLIntegral_congr_fun hK fun p hp ↦ by rw [hdet₁ p (hKw hp), hdet₂ p (hKw hp)]
+
+/-- **The billiard map is area preserving.** If `χ` is `C²` at `s` and at the next collision
+parameter `t(s, v)`, the derivative of the next-collision map `B(s, v) = (t, w)` has determinant
+`1` at the state `x = (s, v)` of the open strip. -/
+theorem det_fderiv_nextCollision {x : ℝ × ℝ} (hs : ContDiffAt ℝ 2 χ x.1)
+    (ht : ContDiffAt ℝ 2 χ (χ.nextParam x.1 x.2)) (hx : x.2 ∈ Ioo (-1) 1) :
+    (fderiv ℝ χ.nextCollision x).det = 1 := by
+  set p : ℝ × ℝ := (x.1, χ.nextParam x.1 x.2)
+  have hp : p ∈ χ.window := χ.nextParam_mem_Ioo hx
+  have hpx : χ.chordStart p = x := χ.chordStart_nextParam hx
+  have hB := χ.differentiableAt_nextCollision hs ht hx
+  obtain ⟨L₁, hL₁, hdet₁⟩ := χ.exists_hasFDerivAt_chordStart (p := p)
+    ((hs.derivWithin (m := 1) le_rfl).differentiableAt one_ne_zero) hp
+  obtain ⟨L₂, hL₂, hdet₂⟩ := χ.exists_hasFDerivAt_chordEnd (p := p)
+    ((ht.derivWithin (m := 1) le_rfl).differentiableAt one_ne_zero) hp
+  -- Near `p`, `B ∘ chordStart = chordEnd`, so `DB ∘ D chordStart = D chordEnd`; both state maps
+  -- have Jacobian determinant the twist `∂_t ∂_s S`, which is negative.
+  have hcomp : HasFDerivAt χ.chordEnd ((fderiv ℝ χ.nextCollision x).comp L₁) p := by
+    have hB' : HasFDerivAt χ.nextCollision (fderiv ℝ χ.nextCollision x) (χ.chordStart p) := by
+      rw [hpx]
+      exact hB.hasFDerivAt
+    refine (hB'.comp p hL₁).congr_of_eventuallyEq ?_
+    filter_upwards [χ.isOpen_window.mem_nhds hp] with q hq
+    exact (χ.nextCollision_chordStart hq).symm
+  have hdet : (fderiv ℝ χ.nextCollision x).det * L₁.det = L₂.det := by
+    rw [← hcomp.unique hL₂, ContinuousLinearMap.det_comp]
+  have htwist : χ.twist p < 0 := by
+    have h := χ.deriv_deriv_generatingFunction_left_neg (χ.apply_ne_of_mem_Ioo hp)
+    rw [(χ.hasDerivAt_deriv_generatingFunction_left (χ.apply_ne_of_mem_Ioo hp)).deriv] at h
+    rwa [twist]
+  rw [hdet₁, hdet₂] at hdet
+  exact (mul_eq_right₀ htwist.ne).1 hdet
 
 /-! ### The next-collision map preserves area -/
 
@@ -294,7 +331,7 @@ strip `ℝ × (-1, 1)`. -/
 theorem measurePreserving_nextCollisionEquiv (hχ : Differentiable ℝ (deriv χ)) :
     MeasurePreserving χ.nextCollisionEquiv (volume.prod (volume.comap Subtype.val))
       (volume.prod (volume.comap Subtype.val)) := by
-  choose! L hL _ using fun p (hp : p ∈ χ.window) ↦ χ.exists_hasFDerivAt_chordStart hχ hp
+  choose! L hL _ using fun p (hp : p ∈ χ.window) ↦ χ.exists_hasFDerivAt_chordStart (hχ p.1) hp
   have hmeas : Measurable χ.nextCollisionEquiv := fun A hA ↦ by
     rw [← measurableEmbedding_stripIncl.measurableSet_image, image_preimage_nextCollisionEquiv]
     exact measurable_image_of_fderivWithin (χ.measurableSet_window_inter A hA)

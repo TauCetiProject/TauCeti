@@ -9,6 +9,7 @@ public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Geometry.Manifold.Algebra.Monoid
 public import Mathlib.Topology.UnitInterval
 public import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+public import TauCeti.Topology.UnitInterval.SmoothTransition
 
 import Mathlib.Geometry.Manifold.Algebra.LieGroup
 import Mathlib.Geometry.Manifold.Algebra.Structures
@@ -19,16 +20,18 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 
 The reflection `t ↦ 1 - t` and the multiplication `(s, t) ↦ s t` are smooth for the
 manifold-with-boundary structure of the unit interval. The smooth transition function also gives
-smooth interval-valued maps: `unitInterval.smoothTransition` is the smooth transition function
-itself as a map into the unit interval, and the collared transition
+smooth interval-valued maps: `unitInterval.smoothTransition`, the smooth transition function
+itself as a map into the unit interval, is smooth (`ContMDiff.smoothTransition`), and so is the
+collared transition
 `TauCeti.collaredSmoothTransitionUnit`, which is `0` up to time `1 / 4` and `1` from time `3 / 4`
 on. Run at double speed on each half of the interval it gives the time maps
 `TauCeti.collaredFirstHalf` and `TauCeti.collaredSecondHalf` of a stationary-time concatenation,
 which glue two `C^n` maps on `M × [0, 1]` agreeing at the seam into a `C^n` map
 (`ContMDiff.glue_collaredHalves`). Convex combinations of smooth interval-valued maps are smooth
-(`ContMDiff.convexComb`), and the inclusion `[a, b] → ℝ` is the bundled `C^n` map
-`ContMDiffMap.subtypeValIcc`. These support reversal, rescaling, straight-line homotopies and
-stationary-time concatenation of smooth isotopies.
+(`ContMDiff.convexComb`). The inclusion `[a, b] → ℝ` is the bundled `C^n` map
+`ContMDiffMap.subtypeValIcc`, and the map `(x, t) ↦ (t, x)` from `M × [a, b]` to `ℝ × M` is
+`C^n` (`TauCeti.contMDiff_subtypeVal_snd_prodMk_fst`). These support reversal, rescaling,
+straight-line homotopies and stationary-time concatenation of smooth isotopies.
 
 The constructions reuse Mathlib’s interval immersion and `Real.smoothTransition`.
 The preferred interval charts also expose their actual affine coordinate formulas and the
@@ -70,33 +73,6 @@ instance : ContMDiffMul (𝓡∂ 1) ω I where
       ((contMDiff_subtypeVal_Icc (x := 0) (y := 1) (n := ω)).comp contMDiff_fst).mul
         ((contMDiff_subtypeVal_Icc (x := 0) (y := 1) (n := ω)).comp contMDiff_snd)
 
-/-- `Real.smoothTransition` as a map into the unit interval. -/
-noncomputable def smoothTransition (s : ℝ) : I :=
-  ⟨Real.smoothTransition s, Real.smoothTransition.nonneg s, Real.smoothTransition.le_one s⟩
-
-@[simp]
-theorem coe_smoothTransition (s : ℝ) : (smoothTransition s : ℝ) = Real.smoothTransition s :=
-  (rfl)
-
-theorem continuous_smoothTransition : Continuous smoothTransition :=
-  Real.smoothTransition.continuous.subtype_mk _
-
-@[simp]
-theorem smoothTransition_zero : smoothTransition 0 = 0 :=
-  Subtype.ext Real.smoothTransition.zero
-
-@[simp]
-theorem smoothTransition_one : smoothTransition 1 = 1 :=
-  Subtype.ext Real.smoothTransition.one
-
-/-- The smooth transition rests at `0` for `s ≤ 0`. -/
-theorem smoothTransition_of_nonpos {s : ℝ} (h : s ≤ 0) : smoothTransition s = 0 :=
-  Subtype.ext (Real.smoothTransition.zero_of_nonpos h)
-
-/-- The smooth transition rests at `1` for `1 ≤ s`. -/
-theorem smoothTransition_of_one_le {s : ℝ} (h : 1 ≤ s) : smoothTransition s = 1 :=
-  Subtype.ext (Real.smoothTransition.one_of_one_le h)
-
 end unitInterval
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -106,11 +82,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 /-- Applying the smooth transition function gives a smooth map into the unit interval.
 This applies to finite regularity and `C^∞`, without asserting analyticity. -/
 theorem ContMDiff.smoothTransition (hf : ContMDiff I 𝓘(ℝ) n f) (hn : n ≤ ∞) :
-    ContMDiff I (𝓡∂ 1) n (fun x => (⟨Real.smoothTransition (f x),
-      Real.smoothTransition.nonneg _, Real.smoothTransition.le_one _⟩ : unitInterval)) := by
+    ContMDiff I (𝓡∂ 1) n fun x ↦ unitInterval.smoothTransition (f x) := by
   apply contMDiff_iff_comp_subtypeVal_Icc.mpr
-  refine ⟨(Real.smoothTransition.continuous.comp hf.continuous).subtype_mk _, ?_⟩
-  exact ((Real.smoothTransition.contDiff (n := ⊤)).contMDiff.of_le hn).comp hf
+  refine ⟨unitInterval.continuous_smoothTransition.comp hf.continuous, ?_⟩
+  simpa only [Function.comp_def, unitInterval.coe_smoothTransition] using
+    ((Real.smoothTransition.contDiff (n := ⊤)).contMDiff.of_le hn).comp hf
 
 /-- A convex combination `(1 - h) f + h g` of `C^n` maps `f` and `g` into a closed interval, with a
 `C^n` weight `h` in the unit interval, is `C^n` (`Set.Icc.convexComb`). -/
@@ -140,6 +116,12 @@ end ContMDiffMap
 
 namespace TauCeti
 
+/-- The map `(x, t) ↦ (t, x)` from the cylinder `M × [x₀, x₁]` to `ℝ × M` is smooth. Composing a
+homotopy `F : ℝ × M → N` with it gives its restriction `Φ (x, t) = F (t, x)` to the cylinder. -/
+theorem contMDiff_subtypeVal_snd_prodMk_fst {x₀ x₁ : ℝ} [Fact (x₀ < x₁)] :
+    ContMDiff (I.prod (𝓡∂ 1)) (𝓘(ℝ).prod I) n fun p : M × Set.Icc x₀ x₁ ↦ ((p.2 : ℝ), p.1) :=
+  (contMDiff_subtypeVal_Icc.comp contMDiff_snd).prodMk contMDiff_fst
+
 /-- The time reparametrization `t ↦ Real.smoothTransition (2 * t - 1 / 2)`, as a map into the
 unit interval: a smooth transition from `0` to `1` which is constant on neighborhoods of both ends
 of the unit interval. -/
@@ -149,33 +131,39 @@ noncomputable def collaredSmoothTransitionUnit (t : ℝ) : unitInterval :=
 /-- The collared smooth transition at `t` is `Real.smoothTransition (2 * t - 1 / 2)`. -/
 @[simp]
 theorem coe_collaredSmoothTransitionUnit (t : ℝ) :
-    (collaredSmoothTransitionUnit t : ℝ) = Real.smoothTransition (2 * t - 1 / 2) :=
-  (rfl)
+    (collaredSmoothTransitionUnit t : ℝ) = Real.smoothTransition (2 * t - 1 / 2) := by
+  rw [collaredSmoothTransitionUnit, unitInterval.coe_smoothTransition]
 
 /-- The collared smooth transition is `C^n` for every `n ≤ ∞`. -/
 theorem contMDiff_collaredSmoothTransitionUnit (hn : n ≤ ∞) :
-    ContMDiff 𝓘(ℝ) (𝓡∂ 1) n collaredSmoothTransitionUnit :=
-  ContMDiff.smoothTransition (((contDiff_const.mul contDiff_id).sub contDiff_const).contMDiff) hn
+    ContMDiff 𝓘(ℝ) (𝓡∂ 1) n collaredSmoothTransitionUnit := by
+  unfold collaredSmoothTransitionUnit
+  exact ContMDiff.smoothTransition (by fun_prop : ContDiff ℝ n fun t : ℝ ↦ 2 * t - 1 / 2).contMDiff
+    hn
 
 /-- The collared smooth transition is smooth as a real-valued function. -/
 theorem contDiff_coe_collaredSmoothTransitionUnit {n : ℕ∞} :
-    ContDiff ℝ n fun t ↦ (collaredSmoothTransitionUnit t : ℝ) :=
-  Real.smoothTransition.contDiff.comp ((contDiff_const.mul contDiff_id).sub contDiff_const)
+    ContDiff ℝ n fun t ↦ (collaredSmoothTransitionUnit t : ℝ) := by
+  simp only [coe_collaredSmoothTransitionUnit]
+  fun_prop
 
 /-- The collared smooth transition is continuous. -/
 @[continuity, fun_prop]
-theorem continuous_collaredSmoothTransitionUnit : Continuous collaredSmoothTransitionUnit :=
-  (Real.smoothTransition.continuous.comp (by fun_prop)).subtype_mk _
+theorem continuous_collaredSmoothTransitionUnit : Continuous collaredSmoothTransitionUnit := by
+  unfold collaredSmoothTransitionUnit
+  fun_prop
 
 /-- The collared smooth transition is `0` up to time `1 / 4`. -/
 theorem collaredSmoothTransitionUnit_eq_zero_of_le {t : ℝ} (ht : t ≤ 1 / 4) :
-    collaredSmoothTransitionUnit t = 0 :=
-  Subtype.ext (Real.smoothTransition.zero_of_nonpos (by linarith))
+    collaredSmoothTransitionUnit t = 0 := by
+  rw [collaredSmoothTransitionUnit, unitInterval.smoothTransition_eq_zero_iff]
+  linarith
 
 /-- The collared smooth transition is `1` from time `3 / 4` on. -/
 theorem collaredSmoothTransitionUnit_eq_one_of_ge {t : ℝ} (ht : 3 / 4 ≤ t) :
-    collaredSmoothTransitionUnit t = 1 :=
-  Subtype.ext (Real.smoothTransition.one_of_one_le (by linarith))
+    collaredSmoothTransitionUnit t = 1 := by
+  rw [collaredSmoothTransitionUnit, unitInterval.smoothTransition_eq_one_iff]
+  linarith
 
 /-- The first half of a stationary-time concatenation, `t ↦ collaredSmoothTransitionUnit (2 * t)`,
 as a `C^n` map of the unit interval: it is `0` up to time `1 / 8` and `1` from time `3 / 8` on. -/
@@ -243,6 +231,36 @@ theorem collaredSecondHalf_zero (hn : n ≤ ∞) : collaredSecondHalf hn 0 = 0 :
 /-- The second half time map fixes `1`. -/
 theorem collaredSecondHalf_one (hn : n ≤ ∞) : collaredSecondHalf hn 1 = 1 :=
   collaredSecondHalf_eq_one_of_ge hn (by norm_num)
+
+section Eventually
+
+open Filter Topology
+
+/-- The first half time map is `0` on a neighborhood of `0`. -/
+theorem collaredFirstHalf_eventually_eq_zero (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (0 : unitInterval), collaredFirstHalf hn t = 0 :=
+  (continuous_subtypeVal.tendsto' 0 0 rfl |>.eventually (eventually_le_nhds
+    (by norm_num : (0 : ℝ) < 1 / 8))).mono fun _ ↦ collaredFirstHalf_eq_zero_of_le hn
+
+/-- The first half time map is `1` on a neighborhood of `1`. -/
+theorem collaredFirstHalf_eventually_eq_one (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (1 : unitInterval), collaredFirstHalf hn t = 1 :=
+  (continuous_subtypeVal.tendsto' 1 1 rfl |>.eventually (eventually_ge_nhds
+    (by norm_num : (3 / 8 : ℝ) < 1))).mono fun _ ↦ collaredFirstHalf_eq_one_of_ge hn
+
+/-- The second half time map is `0` on a neighborhood of `0`. -/
+theorem collaredSecondHalf_eventually_eq_zero (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (0 : unitInterval), collaredSecondHalf hn t = 0 :=
+  (continuous_subtypeVal.tendsto' 0 0 rfl |>.eventually (eventually_le_nhds
+    (by norm_num : (0 : ℝ) < 5 / 8))).mono fun _ ↦ collaredSecondHalf_eq_zero_of_le hn
+
+/-- The second half time map is `1` on a neighborhood of `1`. -/
+theorem collaredSecondHalf_eventually_eq_one (hn : n ≤ ∞) :
+    ∀ᶠ t in 𝓝 (1 : unitInterval), collaredSecondHalf hn t = 1 :=
+  (continuous_subtypeVal.tendsto' 1 1 rfl |>.eventually (eventually_ge_nhds
+    (by norm_num : (7 / 8 : ℝ) < 1))).mono fun _ ↦ collaredSecondHalf_eq_one_of_ge hn
+
+end Eventually
 
 end TauCeti
 
@@ -599,3 +617,26 @@ theorem hasMFDerivAt_prodMk_projIcc {γ : ℝ → M} {s t : ℝ} (hγ : MDiffere
   exact hγ.hasMFDerivAt.prodMap (p := (s, t)) (mdifferentiableAt_projIcc ht).hasMFDerivAt
 
 end TauCeti
+
+namespace unitInterval
+
+/-- The derivative of the rescaling `s ↦ s t` of `[0, 1]` sends the unit tangent vector to `t`
+times the unit tangent vector. -/
+theorem mfderiv_mul_const_one (s t : unitInterval) :
+    mfderiv (𝓡∂ 1) (𝓡∂ 1) (fun s' : unitInterval ↦ s' * t) s 1 =
+      (t : ℝ) • (1 : TangentSpace (𝓡∂ 1) (s * t)) := by
+  -- Compare both sides after the injective derivative of the inclusion `[0, 1] → ℝ`.
+  obtain ⟨e, he⟩ := TauCeti.isInvertible_mfderiv_subtypeVal_Icc (s * t)
+  refine e.injective ?_
+  have hmul : ContMDiff (𝓡∂ 1) (𝓡∂ 1) 1 fun s' : unitInterval ↦ s' * t := contMDiff_mul_right
+  have hcomp : (Subtype.val : unitInterval → ℝ) ∘ (fun s' : unitInterval ↦ s' * t) =
+      (fun r : ℝ ↦ r * t) ∘ Subtype.val :=
+    funext fun _ ↦ Set.Icc.coe_mul _ _
+  have hval : MDifferentiable (𝓡∂ 1) 𝓘(ℝ) (Subtype.val : unitInterval → ℝ) :=
+    contMDiff_subtypeVal_Icc.mdifferentiable one_ne_zero
+  rw [← e.coe_coe, map_smul, he,
+    ← mfderiv_comp_apply (hg := hval _) (hf := hmul.mdifferentiableAt one_ne_zero), hcomp,
+    mfderiv_subtypeVal_Icc_one]
+  exact ((hasDerivAt_mul_const (t : ℝ)).mvfderiv_comp_subtypeVal_Icc_one).trans (mul_one _).symm
+
+end unitInterval

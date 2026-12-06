@@ -6,16 +6,18 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicTopology.FundamentalGroup.Homeomorph.Path
-public import TauCeti.GroupTheory.Automorphism.Outer
+public import TauCeti.GroupTheory.Automorphism.Outer.Basic
 public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup
+public import TauCeti.Topology.Homotopy.Isotopy.MappingClassGroup.Ambient
 
 /-!
 # Outer action of the topological mapping class group
 
 For a path-connected space, any self-homeomorphism induces an outer automorphism of the
 fundamental group. Its class is independent of the chosen path to the image of the basepoint.
-The action descends to isotopy classes and commutes with the path-independent isomorphism
-of outer automorphism groups induced by a change of basepoint.
+The action descends to isotopy classes, and through them to ambient isotopy classes, and commutes
+with the path-independent isomorphism of outer automorphism groups induced by a change of
+basepoint.
 
 ## References
 
@@ -124,7 +126,7 @@ theorem _root_.Homeomorph.homeomorphOuterAction_apply (f : X ≃ₜ X) (δ : Pat
 
 /-- Homotopic self-homeomorphisms have the same outer action. -/
 theorem _root_.ContinuousMap.Homotopy.homeomorphOuterAction_eq_of_homotopy {f g : X ≃ₜ X}
-    (H : (f : C(X, X)).Homotopy (g : C(X, X))) (x : X) :
+    (H : f.toContinuousMap.Homotopy g.toContinuousMap) (x : X) :
     TauCeti.homeomorphOuterAction x f = TauCeti.homeomorphOuterAction x g := by
   let δ := PathConnectedSpace.somePath x (f x)
   rw [Homeomorph.homeomorphOuterAction_apply f δ,
@@ -133,9 +135,9 @@ theorem _root_.ContinuousMap.Homotopy.homeomorphOuterAction_eq_of_homotopy {f g 
 
 /-- The action is trivial on a self-homeomorphism isotopic to the identity. -/
 theorem _root_.Homeomorph.homeomorphOuterAction_eq_one_of_isotopic (f : X ≃ₜ X)
-    (h : Isotopic (f : C(X, X)) (ContinuousMap.id X)) :
+    (h : Isotopic f.toContinuousMap (ContinuousMap.id X)) :
     TauCeti.homeomorphOuterAction x f = 1 := by
-  let H : (f : C(X, X)).Homotopy ((1 : X ≃ₜ X) : C(X, X)) := h.homotopic.some
+  let H : f.toContinuousMap.Homotopy (1 : X ≃ₜ X).toContinuousMap := h.homotopic.some
   exact (ContinuousMap.Homotopy.homeomorphOuterAction_eq_of_homotopy H x).trans (map_one _)
 
 /-- The action induced by isotopy classes of homeomorphisms on outer automorphisms. -/
@@ -143,6 +145,36 @@ noncomputable def _root_.TauCeti.mappingClassOuterAction (x : X) :
     MappingClassGroupFull X →* OuterAut (FundamentalGroup X x) :=
   MappingClassGroupFull.lift (TauCeti.homeomorphOuterAction x) fun f hf ↦
     Homeomorph.homeomorphOuterAction_eq_one_of_isotopic f hf
+
+/-- The mapping class of a homeomorphism acts by the outer action of that homeomorphism. -/
+@[simp]
+theorem _root_.TauCeti.mappingClassOuterAction_mk_eq_homeomorphOuterAction (x : X) (f : X ≃ₜ X) :
+    TauCeti.mappingClassOuterAction x (MappingClassGroupFull.mk X f) =
+      TauCeti.homeomorphOuterAction x f := by
+  rw [TauCeti.mappingClassOuterAction, MappingClassGroupFull.lift_mk]
+
+/-- The action of ambient isotopy classes of homeomorphisms on outer automorphisms,
+`Ψ_x : Mod^±(X) →* Out(π₁(X, x))`, through ordinary isotopy classes. -/
+noncomputable def _root_.TauCeti.ambientMappingClassOuterAction (x : X) :
+    AmbientMappingClassGroup X →* OuterAut (FundamentalGroup X x) :=
+  (TauCeti.mappingClassOuterAction x).comp (AmbientMappingClassGroup.toMappingClassGroupFull X)
+
+/-- The outer action of ambient mapping classes factors through ordinary mapping classes. -/
+theorem _root_.TauCeti.ambientMappingClassOuterAction_eq_comp (x : X) :
+    TauCeti.ambientMappingClassOuterAction x =
+      (TauCeti.mappingClassOuterAction x).comp
+        (AmbientMappingClassGroup.toMappingClassGroupFull X) :=
+  (rfl)
+
+/-- The ambient mapping class of a homeomorphism acts by the outer action of that
+homeomorphism. -/
+@[simp]
+theorem _root_.TauCeti.ambientMappingClassOuterAction_mk (x : X) (f : X ≃ₜ X) :
+    TauCeti.ambientMappingClassOuterAction x (QuotientGroup.mk f) =
+      TauCeti.homeomorphOuterAction x f := by
+  rw [TauCeti.ambientMappingClassOuterAction_eq_comp, MonoidHom.comp_apply,
+    AmbientMappingClassGroup.toMappingClassGroupFull_mk,
+    TauCeti.mappingClassOuterAction_mk_eq_homeomorphOuterAction]
 
 /-- A representative homeomorphism acts by its induced outer automorphism. -/
 theorem _root_.Homeomorph.mappingClassOuterAction_mk (f : X ≃ₜ X) (δ : Path x (f x)) :
@@ -177,18 +209,22 @@ theorem _root_.Path.outerAutMulEquivOfPath_homeomorphOuterAction (σ : Path x x'
   simp only [QuotientGroup.mk'_apply, Path.outerAutMulEquivOfPath_mk]
   apply congrArg (fun g : MulAut (FundamentalGroup X x') ↦ (g : OuterAut (FundamentalGroup X x')))
   refine MulEquiv.ext fun a ↦ ?_
-  have h := map_fundamentalGroupMulEquivOfPath (f : C(X, X)) σ
+  have h := map_fundamentalGroupMulEquivOfPath f.toContinuousMap σ
     ((fundamentalGroupMulEquivOfPath σ).symm a)
-  have h' : (fundamentalGroupMulEquivOfPath σf).symm (map (f : C(X, X)) x' a) =
-      map (f : C(X, X)) x ((fundamentalGroupMulEquivOfPath σ).symm a) := by
-    simpa only [σf, MulEquiv.apply_symm_apply, MulEquiv.symm_apply_apply] using
-      congrArg (fundamentalGroupMulEquivOfPath σf).symm h
+  have h' : (fundamentalGroupMulEquivOfPath σf).symm (map f.toContinuousMap x' a) =
+      map f.toContinuousMap x ((fundamentalGroupMulEquivOfPath σ).symm a) := by
+    have h'' := congrArg (fundamentalGroupMulEquivOfPath σf).symm h
+    simp only [σf, MulEquiv.apply_symm_apply] at h''
+    -- The two group structures on the target agree only up to unfolding, so `erw` is needed.
+    erw [MulEquiv.symm_apply_apply] at h''
+    exact h''
   -- Evaluate the transported automorphism using the image and inverse of the basepoint path.
   change fundamentalGroupMulEquivOfPath σ
       (Homeomorph.homeomorphMulAutOfPath f δ ((fundamentalGroupMulEquivOfPath σ).symm a)) =
     Homeomorph.homeomorphMulAutOfPath f ε a
   simp only [Homeomorph.homeomorphMulAutOfPath_apply, ε, fundamentalGroupMulEquivOfPath_trans,
-    fundamentalGroupMulEquivOfPath_symm, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, h']
+    fundamentalGroupMulEquivOfPath_symm]
+  erw [MulEquiv.symm_trans_apply, MulEquiv.symm_trans_apply, MulEquiv.symm_symm, h']
 
 /-- The mapping class outer action is compatible with change of basepoint. -/
 theorem _root_.Path.outerAutMulEquivOfPath_mappingClassOuterAction (σ : Path x x')

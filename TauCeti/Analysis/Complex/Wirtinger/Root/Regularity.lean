@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.Complex.PowSubstitution
 public import TauCeti.Analysis.Complex.Wirtinger.Regularity.Linear
 public import TauCeti.Analysis.Complex.Wirtinger.Root.Normalization
-import TauCeti.Analysis.Normed.Operator.Holder
-import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Regularity of the root branches of the Newton coefficient equation at a collision
@@ -60,32 +58,6 @@ open scoped NNReal ComplexConjugate
 
 namespace TauCeti
 
-/-- The pulled-back coefficient `t ↦ \overline{k t^(k-1)} f(x + tᵏ)(1)` of a form `f` that is
-`α`-Hölder on the compact subsets of `U`, `0 < α ≤ 1`, is `α`-Hölder on every compact set that
-`t ↦ x + tᵏ` maps into `U`. -/
-private theorem exists_holderOnWith_conj_mul_apply_add_pow {x : ℂ} {k : ℕ} {U K : Set ℂ}
-    {f : ℂ → ℂ →L⋆[ℂ] ℂ} {α : ℝ≥0} (hα : 0 < α) (hα1 : α ≤ 1)
-    (hf : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α f K) (hK : IsCompact K)
-    (hKU : MapsTo (fun t ↦ x + t ^ k) K U) :
-    ∃ C, HolderOnWith C α (fun t ↦ conj ((k : ℂ) * t ^ (k - 1)) * f (x + t ^ k) 1) K := by
-  set φ : ℂ → ℂ := fun t ↦ x + t ^ k
-  have hφ : ContDiff ℝ 1 φ := contDiff_const.add (contDiff_id.pow k)
-  -- the form is `α`-Hölder on the compact image of `K`, and `φ` is Lipschitz on `K`
-  obtain ⟨C, hC⟩ := hf (φ '' K) (image_subset_iff.2 hKU) (hK.image hφ.continuous)
-  obtain ⟨L, hL⟩ := hφ.locallyLipschitz.locallyLipschitzOn.exists_lipschitzOnWith_of_compact hK
-  have hfφ := hC.comp hL.holderOnWith (mapsTo_image φ K)
-  rw [mul_one] at hfφ
-  have hf1 := (ContinuousLinearMap.lipschitzWith_apply (σ₁₂ := starRingEnd ℂ) (F := ℂ)
-    (1 : ℂ)).comp_holderOnWith hfφ
-  -- the smooth factor `\overline{k t^(k-1)}` is `α`-Hölder on `K`
-  have hc : ContDiff ℝ 1 fun t : ℂ ↦ conj ((k : ℂ) * t ^ (k - 1)) :=
-    Complex.conjCLE.contDiff.comp (contDiff_const.mul (contDiff_id.pow (k - 1)))
-  obtain ⟨_, hCc⟩ := hc.locallyLipschitz.locallyLipschitzOn.exists_holderOnWith_of_isCompact
-    (s := univ) hα1 hK (subset_univ K)
-  obtain ⟨_, hprod⟩ := (ContinuousLinearMap.mul ℂ ℂ).exists_holderOnWith_comp₂_of_isCompact hK hα
-    hCc hf1
-  exact ⟨_, hprod.congr fun t _ ↦ by simp [φ]⟩
-
 /-- **A branch through a power substitution is a classical solution.** Let `v` be continuous on an
 open set `Ω` and solve the pulled-back equation
 
@@ -110,16 +82,22 @@ theorem HasWeakConjWirtingerDerivOn.contDiffOn_and_conjWirtingerDeriv_add_smul_e
     convert h using 2 with t
     simp only [a, b]
     ring
-  -- the forms are also `min α 1`-Hölder on compact sets, an exponent at most `1`
-  have hlow {f : ℂ → ℂ →L⋆[ℂ] ℂ} (hf : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α f K) :
-      ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C (min α 1) f K := fun K hKU hK ↦
-    HolderOnWith.exists_holderOnWith_of_le (hf K hKU hK) (min_le_left _ _) hK.isBounded
-  have hα' : 0 < min α 1 := lt_min hα one_pos
-  obtain ⟨h1, h2, -⟩ := h'.contDiffOn_one_of_linear_of_holderOnWith hα' hv
-    (fun K hKΩ hK ↦ exists_holderOnWith_conj_mul_apply_add_pow hα' (min_le_right _ _) (hlow hν)
-      hK (hmaps.mono_left hKΩ))
-    (fun K hKΩ hK ↦ exists_holderOnWith_conj_mul_apply_add_pow hα' (min_le_right _ _) (hlow hμ)
-      hK (hmaps.mono_left hKΩ))
+  -- the coefficients are pulled back along `t ↦ x + tᵏ`, whose derivative is `k t^(k-1)`
+  have hpow : DifferentiableOn ℂ (fun t : ℂ ↦ x + t ^ k) univ :=
+    (differentiable_const x |>.add (differentiable_id.pow k)).differentiableOn
+  have hderiv (t : ℂ) : deriv (fun t : ℂ ↦ x + t ^ k) t = k * t ^ (k - 1) := by simp
+  have happly {f : ℂ → ℂ →L⋆[ℂ] ℂ} (hf : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α f K) :
+      ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α (fun y ↦ f y 1) K := fun K hKU hK ↦ by
+    obtain ⟨_, hC⟩ := hf K hKU hK
+    exact ⟨_, (ContinuousLinearMap.lipschitzWith_apply (σ₁₂ := starRingEnd ℂ) (F := ℂ)
+      (1 : ℂ)).comp_holderOnWith hC⟩
+  have hcoeff {f : ℂ → ℂ →L⋆[ℂ] ℂ} (hf : ∀ K ⊆ U, IsCompact K → ∃ C, HolderOnWith C α f K)
+      (K : Set ℂ) (hKΩ : K ⊆ Ω) (hK : IsCompact K) : ∃ C, HolderOnWith C (min α 1)
+        (fun t ↦ conj ((k : ℂ) * t ^ (k - 1)) * f (x + t ^ k) 1) K := by
+    simpa only [hderiv] using exists_holderOnWith_conj_deriv_mul_comp isOpen_univ hpow hα
+      (happly hf) (subset_univ K) hK (hmaps.mono_left hKΩ)
+  obtain ⟨h1, h2, -⟩ := h'.contDiffOn_one_of_linear_of_holderOnWith (lt_min hα one_pos) hv
+    (hcoeff hν) (hcoeff hμ)
   refine ⟨h1, fun t ht ↦ ContinuousLinearMap.coe_injective (LinearMap.ext_ring ?_)⟩
   have h2t := h2 t ht
   simp only [a, b] at h2t

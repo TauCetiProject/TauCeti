@@ -51,18 +51,13 @@ theorem volume_bowenBall_mulVec_le_toralEndomorphism {r : ℝ} (hr : r ≤ 1 / 2
       UnitAddTorus.map_coe_restrict_pi_Ioc (fun _ : ι ↦ -(1 / 2)) 1
   have hsem : Function.Semiconj q L (toralEndomorphism A) :=
     fun x ↦ (toralEndomorphism_coe_pi A x).symm
-  have hL (k : ℕ) : L^[k] 0 = 0 := iterate_map_zero ((A.map (Int.castRingHom ℝ)).mulVecLin) k
-  have htor (k : ℕ) : (toralEndomorphism A)^[k] 0 = 0 :=
-    iterate_map_zero (toralEndomorphism A).toAddMonoidHom k
-  have hnorm {x : ι → ℝ} (hx : x ∈ B) (k : ℕ) (hk : k < n) : ‖L^[k] x‖ < r := by
-    have h := mem_ball_dynEntourage.1 hx k hk
-    simp only [SetRel.mem_ball, mem_ofPred_eq] at h
-    rwa [hL k, dist_zero_right] at h
+  have hnorm {x : ι → ℝ} (hx : x ∈ B) (k : ℕ) (hk : k < n) : ‖L^[k] x‖ < r :=
+    (dynEntourage_dist_lt_ball_zero (T := L) (Matrix.mulVec_zero _) r n).le hx k hk
   have hBC : B ⊆ q ⁻¹' C := by
     intro x hx
-    refine mem_ball_dynEntourage.2 fun k hk ↦ ?_
-    simp only [SetRel.mem_ball, mem_ofPred_eq]
-    rw [← hsem.iterate_right k x, htor k, dist_zero_right]
+    refine (dynEntourage_dist_lt_ball_zero (map_zero (toralEndomorphism A)) r n).ge
+      fun k hk ↦ ?_
+    rw [← hsem.iterate_right k x]
     exact norm_coe_unitAddTorus_lt (hnorm hx k hk)
   have hBQ : B ⊆ Q := by
     intro x hx i _

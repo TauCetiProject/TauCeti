@@ -116,7 +116,7 @@ theorem infDist_positiveCone_cutoffCurrent_le (hJ : ∀ v w, ⟪J v, J w⟫ = �
     (Θ := (alternatingFormEquiv V 2).symm (cutoffCurrent χ b α x))
     (F := (alternatingFormEquiv V 2).symm (-extDeriv b x)) fun u w ↦ by
       rw [inner_alternatingFormEquiv_symm_ιMulti, inner_alternatingFormEquiv_symm_ιMulti,
-        cutoffCurrent_apply_pair hα hb hχ hχ₀, ContinuousAlternatingMap.neg_apply]
+        cutoffCurrent_apply_pair hα hb hχ hχ₀, neg_apply]
       ring
   refine h.trans ?_
   have hn :=

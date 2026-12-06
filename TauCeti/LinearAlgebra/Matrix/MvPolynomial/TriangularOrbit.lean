@@ -35,13 +35,13 @@ namespace MvPolynomial
 of polynomials in the matrix entries. -/
 theorem eq_of_eval_eq_on_leadingMinors_ne_zero {ι R : Type*} [Fintype ι] [LinearOrder ι]
     [CommRing R] [IsDomain R] [Infinite R] {p q : MvPolynomial (ι × ι) R}
-    (h : ∀ M : Matrix ι ι R, (∀ i, (M.toSquareBlockProp fun j ↦ j ≤ i).det ≠ 0) →
+    (h : ∀ M : Matrix ι ι R, (∀ i, (M.toBlock (fun j ↦ j ≤ i) fun j ↦ j ≤ i).det ≠ 0) →
       eval (fun ij ↦ M ij.1 ij.2) p = eval (fun ij ↦ M ij.1 ij.2) q) : p = q := by
   classical
   -- Multiply by the product of the leading principal minors, which is a nonzero polynomial.
   let d : MvPolynomial (ι × ι) R := TauCeti.leadingMinorProd R 1
   have hd (M : Matrix ι ι R) :
-      eval (fun ij ↦ M ij.1 ij.2) d = ∏ i, (M.toSquareBlockProp fun j ↦ j ≤ i).det := by
+      eval (fun ij ↦ M ij.1 ij.2) d = ∏ i, (M.toBlock (fun j ↦ j ≤ i) fun j ↦ j ≤ i).det := by
     simp only [d, TauCeti.leadingMinorProd_def, Pi.one_apply, pow_one, ← aeval_eq_eval,
       map_prod, aeval_mvPolynomialMinor, toSquareBlockProp_eq_submatrix]
   apply mul_left_cancel₀ (show d ≠ 0 from TauCeti.leadingMinorProd_ne_zero 1)
@@ -54,8 +54,8 @@ theorem eq_of_eval_eq_on_leadingMinors_ne_zero {ι R : Type*} [Fintype ι] [Line
   simp only [map_mul]
   by_cases hdx : eval x d = 0
   · simp [hdx]
-  · have hM : ∀ i, (M.toSquareBlockProp fun j ↦ j ≤ i).det ≠ 0 := by
-      have hprod : (∏ i, (M.toSquareBlockProp fun j ↦ j ≤ i).det) ≠ 0 := by
+  · have hM : ∀ i, (M.toBlock (fun j ↦ j ≤ i) fun j ↦ j ≤ i).det ≠ 0 := by
+      have hprod : (∏ i, (M.toBlock (fun j ↦ j ≤ i) fun j ↦ j ≤ i).det) ≠ 0 := by
         rwa [← hd M, hx]
       exact fun i ↦ Finset.prod_ne_zero_iff.mp hprod i (Finset.mem_univ i)
     rw [← hx, h M hM]

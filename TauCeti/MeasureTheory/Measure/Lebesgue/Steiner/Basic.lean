@@ -314,7 +314,7 @@ theorem volume_steinerSymmetrization_sdiff_le (e : E) (he : ‖e‖ = 1) {s u : 
         {t : ℝ | (y : E) + t • e ∈ v} \ {t : ℝ | (y : E) + t • e ∈ w} :=
     preimage_sdiff (fun t : ℝ ↦ (y : E) + t • e) v w
   rw [hsection, hsection, lineSection_steinerSymmetrization, lineSection_steinerSymmetrization]
-  exact volume_eball_sdiff_le _ _
+  exact volume_eball_sdiff_le _ _ _
 
 /-- The volume of the symmetric difference, or `L¹` distance between indicators, does not
 increase under Steiner symmetrization. Infinite-volume inputs are permitted. -/

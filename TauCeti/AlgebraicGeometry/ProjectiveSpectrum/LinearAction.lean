@@ -63,8 +63,7 @@ theorem symmetricAlgebraMapIso_hom (e : M ≃ₗ[R] N) :
     (symmetricAlgebraMapIso R e).hom =
       map (SymmetricAlgebra.gradedMap R e.toLinearMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (by simpa only [Function.Surjective, SymmetricAlgebra.gradedMap_apply] using
-            SymmetricAlgebra.map_surjective R e.toLinearMap e.surjective)) := by
+          (SymmetricAlgebra.gradedMap_surjective R e.toLinearMap e.surjective)) := by
   rw [symmetricAlgebraMapIso, mapIso_hom]
 
 /-- The inverse projective map pulls coordinates back by the inverse linear equivalence. -/
@@ -73,8 +72,7 @@ theorem symmetricAlgebraMapIso_inv (e : M ≃ₗ[R] N) :
     (symmetricAlgebraMapIso R e).inv =
       map (SymmetricAlgebra.gradedMap R e.symm.toLinearMap)
         (HomogeneousIdeal.irrelevant_le_map_of_surjective _
-          (by simpa only [Function.Surjective, SymmetricAlgebra.gradedMap_apply] using
-            SymmetricAlgebra.map_surjective R e.symm.toLinearMap e.symm.surjective)) := by
+          (SymmetricAlgebra.gradedMap_surjective R e.symm.toLinearMap e.symm.surjective)) := by
   rw [symmetricAlgebraMapIso, mapIso_inv]
 
 /-- A projective linear automorphism fixes the degree-zero structural morphism. -/
@@ -85,19 +83,6 @@ theorem symmetricAlgebraMapIso_hom_toSpecZero (e : M ≃ₗ[R] M) :
       toSpecZero (homogeneousSubmodule R M) := by
   rw [symmetricAlgebraMapIso_hom, map_toSpecZero]
   simp
-
-/-- The projective morphism induced by a linear map lies over the coefficient ring: it commutes
-with the structure morphisms `TauCeti.SymmetricAlgebra.projToSpec`. -/
-@[reassoc (attr := simp)]
-theorem map_gradedMap_projToSpec (f : M →ₗ[R] N)
-    (hf : HomogeneousIdeal.irrelevant (homogeneousSubmodule R N) ≤
-      (HomogeneousIdeal.irrelevant (homogeneousSubmodule R M)).map
-        (SymmetricAlgebra.gradedMap R f)) :
-    map (SymmetricAlgebra.gradedMap R f) hf ≫ projToSpec R M = projToSpec R N := by
-  rw [projToSpec_def, projToSpec_def, ← toSpecCoeff_def, ← toSpecCoeff_def, map_toSpecCoeff]
-  intro r
-  apply Subtype.ext
-  simp [GradedRingHom.gradedZeroRingHom]
 
 /-- The projective isomorphism induced by a linear equivalence lies over the coefficient ring:
 it commutes with the structure morphisms `TauCeti.SymmetricAlgebra.projToSpec`. -/
@@ -147,6 +132,14 @@ noncomputable def symmetricAlgebraAut :
 @[simp]
 theorem symmetricAlgebraAut_apply (e : M ≃ₗ[R] M) :
     (symmetricAlgebraAut R e).asIso = symmetricAlgebraMapIso R e.symm := (rfl)
+
+/-- The automorphism attached to a linear automorphism lies over the coefficient ring: it commutes
+with the structure morphism `TauCeti.SymmetricAlgebra.projToSpec`. -/
+-- Preserve this square before simplifying the automorphism to `Proj.map`.
+@[reassoc (attr := simp↓)]
+theorem symmetricAlgebraAut_hom_projToSpec (e : M ≃ₗ[R] M) :
+    (symmetricAlgebraAut R e).asIso.hom ≫ projToSpec R M = projToSpec R M := by
+  rw [symmetricAlgebraAut_apply, symmetricAlgebraMapIso_hom_projToSpec]
 
 variable {G : Type v} [Monoid G]
 

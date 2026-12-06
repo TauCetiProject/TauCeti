@@ -14,7 +14,9 @@ In a pseudometric space, open balls `Metric.eball c R` with extended radius `R :
 finite-radius open balls (`R = ENNReal.ofReal R₀`) with the whole space (`R = ⊤`). This file
 records set inclusions of finite-radius closed balls, spheres, and closed concentric annuli
 `Metric.closedBall c R' \ Metric.ball c r'` into `Metric.eball c R` and open concentric annuli
-`Metric.eball c R \ Metric.closedBall c r` when `ENNReal.ofReal R' < R`.
+`Metric.eball c R \ Metric.closedBall c r` when `ENNReal.ofReal R' < R`. It also records the
+finite-radius counterpart: a sphere of radius `t ∈ [r, R]` lies in the closed concentric annulus
+`Metric.closedBall c R \ Metric.ball c r`.
 -/
 
 public section
@@ -53,5 +55,12 @@ theorem sphere_subset_eball_sdiff_closedBall {r ρ : ℝ} {R : ℝ≥0∞}
     sphere c ρ ⊆ eball c R \ closedBall c r :=
   closedBall_sdiff_ball.symm.trans_subset
     (closedBall_sdiff_ball_subset_eball_sdiff_closedBall hrρ hρR)
+
+/-- Any sphere of radius `t` with `r ≤ t ≤ R` lies inside the closed concentric annulus
+`Metric.closedBall c R \ Metric.ball c r`. -/
+theorem sphere_subset_closedBall_sdiff_ball {r t R : ℝ} (hrt : r ≤ t) (htR : t ≤ R) :
+    sphere c t ⊆ closedBall c R \ ball c r :=
+  closedBall_sdiff_ball.symm.trans_subset
+    (sdiff_subset_sdiff (closedBall_subset_closedBall htR) (ball_subset_ball hrt))
 
 end TauCeti

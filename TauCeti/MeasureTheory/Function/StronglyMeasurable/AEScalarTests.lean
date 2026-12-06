@@ -5,10 +5,13 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.InnerProductSpace.Basic
 public import TauCeti.MeasureTheory.Function.StronglyMeasurable.ScalarTests
 public import Mathlib.MeasureTheory.Function.StronglyMeasurable.AEStronglyMeasurable
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
+import Mathlib.Analysis.Normed.Module.RCLike.Extend
 import Mathlib.Analysis.Normed.Module.Span
+import Mathlib.MeasureTheory.Function.AEEqOfIntegral
 import TauCeti.Analysis.Normed.Operator.Norming
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Completion
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.ContinuousOn
@@ -22,6 +25,13 @@ Scalar a.e. measurability and an essentially separable range characterize a.e. s
 measurability. On a complete separable supporting subspace, any separating family of
 continuous linear functionals suffices. Each scalar test may have its own exceptional null
 set. The full-dual criterion requires no completeness of the target or supporting subspace.
+
+Scalar tests also detect a.e. equality: two functions agree a.e. if a separating family of
+functionals does not distinguish them a.e. (`TauCeti.ae_eq_of_separating_tests`). In a separable
+inner product space, the inner products with constant vectors are such a family
+(`TauCeti.ae_eq_of_forall_inner`). They also detect a.e. norm bounds: over `ℝ` or `ℂ`, an a.e.
+strongly measurable function is bounded a.e. by `b` once the real parts of all its scalar tests
+of norm at most one are (`MeasureTheory.AEStronglyMeasurable.ae_norm_le_of_forall_ae_abs_re_le`).
 
 The proofs apply the pointwise Pettis criteria to the null-measurable σ-algebra and then
 use Mathlib's `aestronglyMeasurable_iff_nullMeasurable_separable` to return to the original
@@ -89,6 +99,17 @@ theorem exists_set_sigmaFinite_of_separating_tests {E : Submodule 𝕜 X} [Separ
   exact hsep₀ _ hs fun x' hx' ↦ h0 ⟨x', hx'⟩
 
 end CountableTests
+
+/-- Two functions with values in a separable inner product space agree a.e. if their inner
+products with every constant vector agree a.e. This is the form of Mathlib's
+`MeasureTheory.ae_eq_zero_of_forall_inner` for two functions. -/
+theorem ae_eq_of_forall_inner {𝕜 H S : Type*} [RCLike 𝕜] [NormedAddCommGroup H]
+    [InnerProductSpace 𝕜 H] [SecondCountableTopology H] [MeasurableSpace S] {μ : Measure S}
+    {f g : S → H} (h : ∀ v : H, (fun s ↦ inner 𝕜 v (f s)) =ᵐ[μ] fun s ↦ inner 𝕜 v (g s)) :
+    f =ᵐ[μ] g := by
+  refine (sub_ae_eq_zero _ _).1 (ae_eq_zero_of_forall_inner (𝕜 := 𝕜) fun v ↦ ?_)
+  filter_upwards [h v] with x hx
+  simp [inner_sub_right, hx]
 
 section Separating
 
@@ -222,3 +243,31 @@ theorem aefinStronglyMeasurable_iff_scalar_tests {f : S → X} :
 end RCLike
 
 end TauCeti
+
+namespace MeasureTheory.AEStronglyMeasurable
+
+variable {𝕜 X S : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X]
+  [MeasurableSpace S] {μ : Measure S}
+
+/-- **Scalar tests detect a.e. norm bounds.** If `g` is a.e. strongly measurable and the real
+part of every scalar test `l ∘ g` with `‖l‖ ≤ 1` is bounded by `b` almost everywhere, then so is
+`‖g‖`. The exceptional null set may depend on the test: since `g` is essentially separably
+valued, countably many real functionals recover its norm, and each is the real part of a
+`𝕜`-linear functional of the same norm. -/
+theorem ae_norm_le_of_forall_ae_abs_re_le {g : S → X} {b : S → ℝ}
+    (hg : AEStronglyMeasurable g μ)
+    (h : ∀ l : StrongDual 𝕜 X, ‖l‖ ≤ 1 → ∀ᵐ t ∂μ, |RCLike.re (l (g t))| ≤ b t) :
+    ∀ᵐ t ∂μ, ‖g t‖ ≤ b t := by
+  obtain ⟨K, hK, hgK⟩ := hg.isSeparable_ae_range
+  let : NormedSpace ℝ X := NormedSpace.restrictScalars ℝ 𝕜 X
+  have := IsScalarTower.restrictScalars ℝ 𝕜 X
+  -- A real functional `ψ` is the real part of its `𝕜`-linear extension, of the same norm.
+  obtain ⟨C, hCc, hC₁, hCn⟩ := hK.exists_countable_dual_norming (𝕜 := ℝ)
+  have hC : ∀ ψ ∈ C, ∀ᵐ t ∂μ, ‖ψ (g t)‖ ≤ b t := fun ψ hψ ↦ by
+    filter_upwards [h ψ.extendRCLike ((StrongDual.norm_extendRCLike ψ).trans_le (hC₁ ψ hψ))]
+      with t ht
+    rwa [StrongDual.re_extendRCLike_apply, ← Real.norm_eq_abs] at ht
+  filter_upwards [hgK, (ae_ball_iff hCc).2 hC] with t ht ht'
+  exact (hCn _ ht).2 fun _ ⟨ψ, hψ, hψt⟩ ↦ hψt ▸ ht' ψ hψ
+
+end MeasureTheory.AEStronglyMeasurable

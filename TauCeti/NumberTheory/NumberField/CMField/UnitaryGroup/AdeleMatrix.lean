@@ -26,6 +26,8 @@ forward matrix, so only `g` itself matters.
 ## Main definitions
 
 * `TauCeti.adelicUnitaryGroup.toAdeleMatrix E s`: the adelic matrix `G(s) →* M_n(𝔸)`.
+* `TauCeti.adelicUnitaryGroup.archMatrixAt w`: the complex matrix homomorphism `G(s) →* M_n(ℂ)` at
+  an infinite place `w`.
 
 ## Main results
 
@@ -81,6 +83,26 @@ theorem adelicUnitaryGroup.snd_toAdeleMatrix_apply {s : ι → ℤˣ} (g : adeli
     (adelicUnitaryGroup.toAdeleMatrix E s g i j).2 =
       ((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).2 : Matrix ι ι 𝔸ᶠ[E]) i j := by
   simp [adelicUnitaryGroup.toAdeleMatrix, coe_prodEquivGL_symm_apply]
+
+/-- The complex matrix of an element of `adelicUnitaryGroup E s` at an infinite place `w`,
+bundled as a multiplicative homomorphism. -/
+def adelicUnitaryGroup.archMatrixAt {s : ι → ℤˣ} (w : InfinitePlace E) :
+    adelicUnitaryGroup E s →* Matrix ι ι ℂ :=
+  ((RingHom.mapMatrix ((InfinitePlace.Completion.extensionEmbedding w).comp
+      (Pi.evalRingHom _ w))).toMonoidHom.comp
+    (Units.coeHom (Matrix ι ι (InfiniteAdeleRing E)))).comp
+    ((MonoidHom.fst (GL ι (InfiniteAdeleRing E)) (GL ι 𝔸ᶠ[E])).comp
+      (adelicUnitaryGroup E s).subtype)
+
+/-- Entrywise formula for `TauCeti.adelicUnitaryGroup.archMatrixAt`. -/
+@[simp]
+theorem adelicUnitaryGroup.archMatrixAt_apply {s : ι → ℤˣ} (w : InfinitePlace E)
+    (g : adelicUnitaryGroup E s) (i j : ι) :
+    adelicUnitaryGroup.archMatrixAt w g i j =
+      InfinitePlace.Completion.extensionEmbedding w
+        (((g : GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]).1 :
+          Matrix ι ι (InfiniteAdeleRing E)) i j w) :=
+  (rfl)
 
 /-- **`G(s)` is a closed subset of the adelic matrices**: the adelic matrix
 `G(s) → M_n(𝔸)` is a closed embedding. The unitary groups `G_∞(s)` and `G_f` are closed subsets

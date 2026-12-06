@@ -1,0 +1,219 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.InnerProductSpace.Laplacian.ParametricIntegral
+public import TauCeti.Analysis.PDE.FundamentalSolution.InnerProductSpace.Basic
+import TauCeti.Analysis.InnerProductSpace.Harmonic.Basic
+import TauCeti.MeasureTheory.Integral.Kernel.Potential
+
+/-!
+# The layer potentials of the Laplace equation
+
+Let `Φ = TauCeti.laplaceFundamentalSolution F` be the fundamental solution of the negative
+Laplacian on a real inner product space `F` of dimension `m = 2` (the plane) or `m = 3` (space),
+and `G = TauCeti.divergenceKernel volume` the field `z / (ω ‖z‖^m)`, `ω` the area of the unit
+sphere, so that `∇Φ = -G`. This file defines the double-layer kernel
+
+`∂Φ(x - y)/∂ν(y) = ⟪ν y, G (x - y)⟫ = ⟪ν y, x - y⟫ / (ω ‖x - y‖^m)`,
+
+the derivative of `Φ(x - y)` at the source point `y` in the direction of a vector field `ν` (the
+normal of a surface), and the single- and double-layer potentials of a density `φ` against a
+measure `σ` (the surface measure of a boundary):
+
+`S φ x = ∫ Φ(x - y) φ y dσ(y)`, `D φ x = ∫ ∂Φ(x - y)/∂ν(y) φ y dσ(y)`.
+
+The kernels vanish at coincident points (`log 0 = 0` and `0⁻¹ = 0`). The main results are that
+both potentials are harmonic off every compact set carrying `σ`. These are the starting point of
+the jump relations and of the boundary integral equations of potential theory, where `σ` is the
+surface measure of a bounded boundary.
+
+## Main declarations
+
+* `TauCeti.doubleLayerKernel`: the double-layer kernel;
+  `TauCeti.doubleLayerKernel_eq_inner_div`: its explicit form, and
+  `TauCeti.doubleLayerKernel_eq_fderiv`: it is the derivative of `Φ(x - ·)` at the source point.
+* `TauCeti.singleLayerPotential`, `TauCeti.doubleLayerPotential`: the layer potentials.
+* `TauCeti.harmonicOnNhd_singleLayerPotential`, `TauCeti.harmonicOnNhd_doubleLayerPotential`:
+  the potentials are harmonic off a compact set carrying the measure.
+
+## References
+
+* R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014: Definition 6.14 and the remark
+  after it (the potentials are harmonic off the boundary).
+* S. A. Sauter and C. Schwab, *Boundary Element Methods*, Springer, 2011, (3.4)–(3.5).
+-/
+
+public section
+
+noncomputable section
+
+namespace TauCeti
+
+open InnerProductSpace MeasureTheory Metric Module Real Set
+open scoped RealInnerProductSpace
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-! ### The double-layer kernel -/
+
+section DoubleLayerKernel
+
+variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F]
+
+/-- **The double-layer kernel** `∂Φ(x - y)/∂ν(y) = ⟪ν y, G (x - y)⟫`, with
+`G = TauCeti.divergenceKernel volume`; explicitly `⟪ν y, x - y⟫ / (ω ‖x - y‖^m)`
+(`TauCeti.doubleLayerKernel_eq_inner_div`), the dipole in the direction `ν y` evaluated at
+`x - y`. In the plane and in space it is the derivative of the fundamental solution `Φ(x - ·)` at
+the source point `y` in the direction `ν y` (`TauCeti.doubleLayerKernel_eq_fderiv`). For `ν` the
+outer normal of a surface it is the kernel of the double-layer potential; exchanging `x` and `y`
+gives the kernel of its adjoint, with the normal taken at the target point. It vanishes at
+coincident points. -/
+def doubleLayerKernel (ν : F → F) (x y : F) : ℝ :=
+  ⟪ν y, divergenceKernel volume (x - y)⟫
+
+theorem doubleLayerKernel_def (ν : F → F) (x y : F) :
+    doubleLayerKernel ν x y = ⟪ν y, divergenceKernel volume (x - y)⟫ := by
+  rw [doubleLayerKernel]
+
+/-- **The explicit double-layer kernel** `⟪ν y, x - y⟫ / (ω ‖x - y‖^m)`, where `ω` is the area of
+the unit sphere: `2π` in the plane and `4π` in space (`TauCeti.roundSphereVolume_one`,
+`TauCeti.roundSphereVolume_two`). -/
+theorem doubleLayerKernel_eq_inner_div [Nontrivial F] (ν : F → F) (x y : F) :
+    doubleLayerKernel ν x y =
+      ⟪ν y, x - y⟫ / (roundSphereVolume (finrank ℝ F - 1) * ‖x - y‖ ^ finrank ℝ F) := by
+  rw [doubleLayerKernel, divergenceKernel_apply, finrank_mul_volume_real_ball_eq_roundSphereVolume]
+  simp [inner_smul_right, Real.rpow_neg (norm_nonneg _), div_eq_mul_inv]
+  ring
+
+/-- The double-layer kernel takes the junk value `0` at coincident points. -/
+@[simp]
+theorem doubleLayerKernel_self (ν : F → F) (x : F) : doubleLayerKernel ν x x = 0 := by
+  simp [doubleLayerKernel]
+
+/-- **The double-layer kernel is the normal derivative of the fundamental solution at the source
+point**: `∂Φ(x - y)/∂ν(y)` is the derivative of `Φ(x - ·)` at `y` in the direction `ν y`. -/
+theorem doubleLayerKernel_eq_fderiv (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3) (ν : F → F)
+    {x y : F} (hxy : x ≠ y) :
+    doubleLayerKernel ν x y =
+      fderiv ℝ (fun y' ↦ laplaceFundamentalSolution F (x - y')) y (ν y) := by
+  have h : HasFDerivAt (fun y' ↦ laplaceFundamentalSolution F (x - y')) _ y :=
+    (hasFDerivAt_laplaceFundamentalSolution hF (sub_ne_zero.2 hxy)).comp y
+      ((hasFDerivAt_id y).const_sub x)
+  rw [h.fderiv, doubleLayerKernel]
+  simp [real_inner_comm (ν y)]
+
+/-- The double-layer kernel `∂Φ(x - y)/∂ν(y)` is the dipole in the fixed direction `ν y`,
+evaluated at `x - y`. -/
+private theorem doubleLayerKernel_eq_const_sub (ν : F → F) (x y : F) :
+    doubleLayerKernel ν x y = doubleLayerKernel (fun _ ↦ ν y) (x - y) 0 := by
+  simp only [doubleLayerKernel, sub_zero]
+
+/-- For a fixed direction `n`, the dipole `z ↦ ⟪n, z⟫ / (ω ‖z‖^m)` is harmonic off the origin. -/
+private theorem harmonicAt_doubleLayerKernel_const (n : F) {z : F} (hz : z ≠ 0) :
+    HarmonicAt (fun z ↦ doubleLayerKernel (fun _ ↦ n) z 0) z := by
+  have h := (harmonicAt_inner_mul_norm_rpow_neg_finrank n hz).const_smul
+    (c := ((finrank ℝ F : ℝ) * volume.real (ball (0 : F) 1))⁻¹)
+  convert h using 1
+  ext w
+  rw [Pi.smul_apply, smul_eq_mul, doubleLayerKernel, sub_zero, divergenceKernel_apply,
+    inner_smul_right, inner_smul_right]
+  ring
+
+/-- **The double-layer kernel is harmonic in the target point** off the source point, in every
+dimension. -/
+theorem harmonicOnNhd_doubleLayerKernel (ν : F → F) (y : F) :
+    HarmonicOnNhd (fun x ↦ doubleLayerKernel ν x y) {y}ᶜ := by
+  intro x hx
+  have h := harmonicAt_comp_sub_right_iff.2
+    (harmonicAt_doubleLayerKernel_const (ν y) (sub_ne_zero.2 hx))
+  convert h using 1
+  ext w
+  exact doubleLayerKernel_eq_const_sub ν w y
+
+/-- **The double-layer potential** `D φ x = ∫ ∂Φ(x - y)/∂ν(y) φ y dσ(y)` of a density `φ`
+against a measure `σ`, for a vector field `ν`, typically the outer normal of a boundary carrying
+the surface measure `σ` (Kress, Definition 6.14). -/
+def doubleLayerPotential (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) : ℝ :=
+  ∫ y, doubleLayerKernel ν x y * φ y ∂σ
+
+theorem doubleLayerPotential_def (σ : Measure F) (ν : F → F) (φ : F → ℝ) (x : F) :
+    doubleLayerPotential σ ν φ x = ∫ y, doubleLayerKernel ν x y * φ y ∂σ := by
+  rw [doubleLayerPotential]
+
+end DoubleLayerKernel
+
+/-! ### The single-layer potential -/
+
+/-- **The single-layer potential** `S φ x = ∫ Φ(x - y) φ y dσ(y)` of a density `φ` against a
+measure `σ`, typically the surface measure of a boundary (Kress, Definition 6.14). -/
+def singleLayerPotential [MeasurableSpace F] (σ : Measure F) (φ : F → ℝ) (x : F) : ℝ :=
+  ∫ y, laplaceFundamentalSolution F (x - y) * φ y ∂σ
+
+theorem singleLayerPotential_def [MeasurableSpace F] (σ : Measure F) (φ : F → ℝ) (x : F) :
+    singleLayerPotential σ φ x = ∫ y, laplaceFundamentalSolution F (x - y) * φ y ∂σ := by
+  rw [singleLayerPotential]
+
+/-! ### Harmonicity off the boundary -/
+
+section Harmonic
+
+variable [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] {σ : Measure F} {K : Set F}
+
+/-- **The single-layer potential is harmonic off the boundary** in the plane and in space: for a
+measure `σ` carried by a compact set `K` and an integrable density `φ`, the potential `S φ` is
+harmonic on the complement of `K` (Kress, the remark after Definition 6.14). -/
+theorem harmonicOnNhd_singleLayerPotential (hF : finrank ℝ F = 2 ∨ finrank ℝ F = 3)
+    (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ} (hφ : Integrable φ σ) :
+    HarmonicOnNhd (singleLayerPotential σ φ) Kᶜ :=
+  harmonicOnNhd_integral_comp_sub_mul (fun _ hz ↦ harmonicAt_laplaceFundamentalSolution hF hz)
+    hK hσ hφ
+
+/-- The double-layer kernel against a density, expanded in an orthonormal basis `b` into dipoles
+in the fixed directions `b i`: `∂Φ(x - y)/∂ν(y) φ y = ∑ᵢ ∂Φ(x - y)/∂bᵢ ⟪b i, φ y • ν y⟫`. -/
+private theorem doubleLayerKernel_mul_eq_sum {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ F)
+    (ν : F → F) (φ : F → ℝ) (x y : F) :
+    doubleLayerKernel ν x y * φ y =
+      ∑ i, doubleLayerKernel (fun _ ↦ b i) (x - y) 0 * ⟪b i, φ y • ν y⟫ := by
+  simp only [doubleLayerKernel, sub_zero, inner_smul_right]
+  rw [← b.sum_inner_mul_inner (ν y) (divergenceKernel volume (x - y)), Finset.sum_mul]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [real_inner_comm (ν y) (b i)]
+  ring
+
+/-- **The double-layer potential is harmonic off the boundary**: for a measure `σ` carried by a
+compact set `K`, a density `φ` and a vector field `ν` with `φ • ν` integrable, the potential
+`D φ` is harmonic on the complement of `K` (Kress, the remark after Definition 6.14). This holds
+in every dimension. -/
+theorem harmonicOnNhd_doubleLayerPotential (hK : IsCompact K) (hσ : σ Kᶜ = 0) {φ : F → ℝ}
+    {ν : F → F} (hφν : Integrable (fun y ↦ φ y • ν y) σ) :
+    HarmonicOnNhd (doubleLayerPotential σ ν φ) Kᶜ := by
+  let b := stdOrthonormalBasis ℝ F
+  -- The dipoles in the fixed directions `b i` are harmonic off the origin.
+  have hk : ∀ i, ∀ z ≠ 0, HarmonicAt (fun z ↦ doubleLayerKernel (fun _ ↦ b i) z 0) z :=
+    fun i _ hz ↦ harmonicAt_doubleLayerKernel_const (b i) hz
+  -- The weights `⟪b i, φ y • ν y⟫` are integrable.
+  have hg : ∀ i, Integrable (fun y ↦ ⟪b i, φ y • ν y⟫) σ := fun i ↦
+    (innerSL ℝ (b i)).integrable_comp hφν
+  -- Off `K` the potential is a finite sum of potentials of these dipoles.
+  have hD : EqOn (doubleLayerPotential σ ν φ)
+      (fun x ↦ ∑ i, ∫ y, doubleLayerKernel (fun _ ↦ b i) (x - y) 0 * ⟪b i, φ y • ν y⟫ ∂σ) Kᶜ :=
+    fun x hx ↦ by
+      rw [doubleLayerPotential]
+      simp only [doubleLayerKernel_mul_eq_sum b]
+      exact integral_finsetSum _ fun i _ ↦
+        (hg i).integrable_comp_sub_mul_of_continuousAt (fun z hz ↦ (hk i z hz).1.continuousAt) hK
+          hσ hx
+  have hsum : HarmonicOnNhd
+      (fun x ↦ ∑ i, ∫ y, doubleLayerKernel (fun _ ↦ b i) (x - y) 0 * ⟪b i, φ y • ν y⟫ ∂σ) Kᶜ :=
+    HarmonicOnNhd.sum fun i _ ↦ harmonicOnNhd_integral_comp_sub_mul (hk i) hK hσ (hg i)
+  intro x hx
+  exact (harmonicAt_congr_nhds (hD.eventuallyEq_of_mem
+    (hK.isClosed.isOpen_compl.mem_nhds hx))).2 (hsum x hx)
+
+end Harmonic
+
+end TauCeti

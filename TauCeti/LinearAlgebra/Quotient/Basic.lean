@@ -31,6 +31,8 @@ of `W` sent into `S`.
   when `f⁻¹(q) ≤ p`.
 * `Submodule.isTorsionFree_quotient_iff`: a submodule has torsion-free quotient if and only if
   it is saturated.
+* `Submodule.isTorsionFree_quotient_comap`: pulling back a submodule with torsion-free quotient
+  along a linear map preserves torsion-freeness of the quotient.
 * `Submodule.surjective_mkQ_comp_comp_subtype_of_map_sup_eq_top`: a linear map restricted to `W`,
   followed by the quotient by `S`, is onto when the image of `W` and `S` span the target.
 * `Submodule.eq_zero_of_map_sup_eq_top_of_finrank_eq`: if moreover `W` has the dimension of the
@@ -70,6 +72,14 @@ theorem isTorsionFree_quotient_iff {S : Submodule R M} :
     Module.IsTorsionFree R (M ⧸ S) ↔ ∀ (c : R) (z : M), IsRegular c → c • z ∈ S → z ∈ S :=
   ⟨fun _ c _ hc ↦ (isSMulRegular_quotient_iff_mem_of_smul_mem S c).mp hc.isSMulRegular _,
     fun hS ↦ ⟨fun c hc ↦ (isSMulRegular_quotient_iff_mem_of_smul_mem S c).mpr (hS c · hc)⟩⟩
+
+/-- Pulling back a submodule with torsion-free quotient along a linear map preserves
+torsion-freeness of the quotient. -/
+theorem isTorsionFree_quotient_comap {N : Type*} [AddCommGroup N] [Module R N]
+    (D : Submodule R N) (f : M →ₗ[R] N) [Module.IsTorsionFree R (N ⧸ D)] :
+    Module.IsTorsionFree R (M ⧸ D.comap f) :=
+  isTorsionFree_quotient_iff.mpr fun c z hc h ↦
+    isTorsionFree_quotient_iff.mp ‹_› c (f z) hc (by simpa using h)
 
 /-- A linear map `d` restricted to `W`, followed by the quotient by `S`, is onto when the image of
 `W` under `d` and `S` span the target. -/

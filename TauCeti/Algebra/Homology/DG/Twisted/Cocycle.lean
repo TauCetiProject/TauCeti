@@ -119,6 +119,11 @@ theorem m_eq_zero_of_le (m : TwistingCocycle 𝒜 d P ind) {x y : P} (hxy : ind 
     m.m x y = 0 :=
   m.one_sided x y hxy
 
+/-- On at most one generator a twisting cocycle vanishes, by one-sidedness. -/
+theorem m_eq_zero_of_subsingleton [Subsingleton P] (m : TwistingCocycle 𝒜 d P ind) (x y : P) :
+    m.m x y = 0 :=
+  m.one_sided x y (congrArg ind (Subsingleton.elim x y)).le
+
 /-- The entries between generators whose indices differ by one have degree zero. -/
 theorem m_mem_zero_of_eq_add_one (m : TwistingCocycle 𝒜 d P ind) {x y : P}
     (hxy : ind x = ind y + 1) : m.m x y ∈ 𝒜 0 := by

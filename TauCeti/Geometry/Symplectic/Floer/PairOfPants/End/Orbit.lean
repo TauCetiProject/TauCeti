@@ -8,10 +8,11 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Basic
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Basic
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Translation
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Asymptotic orbits at the ends of a finite-energy Floer pair of pants
@@ -30,8 +31,8 @@ is again holomorphic, and in it the perturbation `K` becomes `H'_q(t) dt` far ou
 Hamiltonian `H'_q(t, x) = ±H_q(±t, x)` (`TauCeti.Floer.positiveEndHamiltonian`): `H'_q = H_q` on
 the inputs and `H'_∞(t, x) = -H_∞(-t, x)` on the output. Since holomorphic changes of coordinates
 preserve the Floer equation and the energy, `u ∘ φ'_q` solves the Floer equation of a half-cylinder
-for `H'_q` beyond `T₀`
-(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart`; for a
+for `H'_q` beyond `T₀`, and conversely
+(`TauCeti.SymplecticForm.isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff`; for a
 structure `J_q(t)` there, its Floer operator vanishes:
 `TauCeti.SymplecticForm.floerOperator_comp_positiveEndChart_eq_zero`), and its
 energy over a half-cylinder `(a, ∞) × [0, 1]` with `a ≥ max T₀ 0` is at most the energy of `u`
@@ -170,6 +171,31 @@ theorem hamiltonianAction_positiveEndHamiltonian {q : Puncture} (hH : Periodic (
 
 /-! ### The ends of a Floer pair of pants as Floer half-cylinders -/
 
+/-- **The ends of a Floer pair of pants are exactly Floer half-cylinders.** Let `K` be equal to
+`H_q(t) dt` beyond `T₀` on each end `q`, and let `u` be differentiable at the image `φ'_q(ζ)` of a
+point `ζ` with `s ≥ T₀` of the positive end chart. Then the map `u ∘ φ'_q` solves the Floer
+equation `∂_s v + J (∂_t v - X_{H'_q}(v)) = 0` of a half-cylinder at `ζ`, for the end Hamiltonian
+`H'_q` of the positive end, exactly when `u` solves the Floer equation `(du - X_K)^{0,1} = 0` for
+the almost complex structure `J` at `φ'_q(ζ)`. -/
+theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff
+    (hKH : ∀ q w x, T₀ ≤ q.endSign * (q.endCoord w).re →
+      K w x = H q (q.endCoord w).im x • q.endAngularForm w)
+    (hH : ∀ q, Periodic (H q) 1) (hHd : ∀ q t, Differentiable ℝ (H q t)) {u : ℝ × ℝ → V}
+    {J : AlmostComplexStructure V} {q : Puncture} {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1)
+    (hu : DifferentiableAt ℝ u (positiveEndChart q ζ)) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
+          (u ∘ positiveEndChart q) ζ : ℝ × ℝ →ₗ[ℝ] V) ↔
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
+        (ω.perturbedFDeriv (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u (positiveEndChart q ζ) :
+            ℝ × ℝ →ₗ[ℝ] V) := by
+  -- This is the manifold statement for the constant form.
+  rw [← toLinearMap_perturbedMFDeriv_constSmooth, ← toLinearMap_perturbedMFDeriv_constSmooth]
+  exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_iff
+    (ω := ω.constSmooth) (hKH q) (hH q) (fun t ↦ (hHd q t).mdifferentiable) hζ
+    hu.mdifferentiableAt
+
 /-- **The ends of a Floer pair of pants solve the Floer equation of a half-cylinder.** Let `K` be
 equal to `H_q(t) dt` beyond `T₀` on each end `q`, and let `u` solve the Floer equation
 `(du - X_K)^{0,1} = 0` for the almost complex structure `J` at the image `φ'_q(ζ)` of a point `ζ`
@@ -188,12 +214,8 @@ theorem isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart
           ℝ × ℝ →ₗ[ℝ] V)) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ) J
       (ω.perturbedFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian H q w.2)
-        (u ∘ positiveEndChart q) ζ : ℝ × ℝ →ₗ[ℝ] V) := by
-  -- This is the manifold statement for the constant form.
-  rw [← toLinearMap_perturbedMFDeriv_constSmooth] at hfloer ⊢
-  exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart
-    (ω := ω.constSmooth) (hKH q) (hH q) (fun t ↦ (hHd q t).mdifferentiable) hζ
-    hu.mdifferentiableAt hfloer
+        (u ∘ positiveEndChart q) ζ : ℝ × ℝ →ₗ[ℝ] V) :=
+  (isComplexLinearMap_perturbedFDeriv_comp_positiveEndChart_iff hKH hH hHd hζ hu).2 hfloer
 
 /-- **The end of a Floer pair of pants in the positive end chart.** Let `K` be equal to `H_q(t) dt`
 beyond `T₀` on each end `q`, and let `u` solve the Floer equation `(du - X_K)^{0,1} = 0` at the

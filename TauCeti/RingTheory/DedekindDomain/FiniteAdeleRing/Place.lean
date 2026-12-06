@@ -60,6 +60,8 @@ others to `0`. This projection is continuous, additive, idempotent and commutes 
   single places tend to `1` in the finite adeles.
 * `IsDedekindDomain.FiniteAdeleRing.single_mem_integralAdeles_iff`: a finite adele supported at
   `v` is integral exactly when its `v`-component is.
+  `IsDedekindDomain.FiniteAdeleRing.single_mem_integralAdeles` states the forward direction as
+  membership in the integral finite adeles.
 
 ## References
 
@@ -108,17 +110,6 @@ noncomputable def integralProj (v : HeightOneSpectrum R) :
 theorem coe_integralProj_apply (v : HeightOneSpectrum R) (a : integralAdeles R K) :
     (integralProj K v a : v.adicCompletion K) = (a : FiniteAdeleRing R K) v :=
   (RingHom.coe_restrict_apply _ _ _ _ a).trans (proj_apply v (a : FiniteAdeleRing R K))
-
-variable (K) in
-/-- The local integer coordinate of a diagonal element is its image under the algebra map. -/
-@[simp]
-theorem integralProj_algebraMap (v : HeightOneSpectrum R) (r : R) :
-    integralProj K v (algebraMap R (integralAdeles R K) r) =
-      algebraMap R (v.adicCompletionIntegers K) r := by
-  apply Subtype.ext
-  rw [coe_integralProj_apply, Subalgebra.coe_algebraMap,
-    IsScalarTower.algebraMap_apply R K (FiniteAdeleRing R K), algebraMap_apply,
-    HeightOneSpectrum.algebraMap_adicCompletionIntegers_apply]
 
 variable (K) in
 /-- The projection of integral finite adeles into the completion at a finite place. -/
@@ -311,6 +302,12 @@ theorem single_mem_integralAdeles_iff (v : HeightOneSpectrum R) {x : v.adicCompl
   · rwa [single_apply_self]
   · rw [single_apply_of_ne hw]
     exact zero_mem _
+
+/-- A finite adele supported at `v` whose `v`-component lies in the local integers is an integral
+finite adele. -/
+theorem single_mem_integralAdeles (v : HeightOneSpectrum R) {x : v.adicCompletion K}
+    (hx : x ∈ v.adicCompletionIntegers K) : single K v x ∈ integralAdeles R K :=
+  mem_integralAdeles.2 ((single_mem_integralAdeles_iff v).2 hx)
 
 /-! ### Topological properties of the projection -/
 

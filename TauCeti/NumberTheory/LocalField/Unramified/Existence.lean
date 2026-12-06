@@ -11,7 +11,7 @@ public import TauCeti.NumberTheory.LocalField.Frobenius
 public import TauCeti.NumberTheory.LocalField.Unramified.Criterion
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.Algebra.Group.Pow
-import TauCeti.FieldTheory.Galois.Cyclic
+import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Normal.Embeddings
 import TauCeti.GroupTheory.OrderOfElement.Basic
 import TauCeti.NumberTheory.LocalField.Unramified.BaseChange
@@ -435,6 +435,11 @@ theorem finrank_unramifiedExtension {f : ℕ} (hf : f ≠ 0) :
   finrank_unramifiedExtension_of_isPrimitiveRoot hf
     (exists_isPrimitiveRoot_natCard_pow_sub_one (K := K) Ω hf).choose_spec
 
+/-- The unramified extension of degree `1` is `K`. -/
+@[simp]
+theorem unramifiedExtension_one : unramifiedExtension K Ω 1 = ⊥ :=
+  IntermediateField.finrank_eq_one_iff.1 (finrank_unramifiedExtension one_ne_zero)
+
 variable {K Ω} in
 /-- **The Galois group of the unramified extension of degree `f` has cardinality `f`.** -/
 theorem natCard_algEquiv_unramifiedExtension {f : ℕ} (hf : f ≠ 0) :
@@ -504,8 +509,9 @@ theorem exists_lt_forall_apply_eq_pow_natCard_pow_of_pow_natCard_pow_eq_self {f 
     fun y ↦ map_unramifiedExtension_le f ι ⟨y.val, y.property, rfl⟩
   let ψ₀ : L →ₐ[K] M := φ₀.comp (σ.restrictNormal L).toAlgHom
   let τ : M ≃ₐ[K] M := (φ₀.equivFieldRange.symm.trans ψ₀.equivFieldRange).liftNormal M
-  obtain ⟨j, hj, hτ⟩ := TauCeti.exists_lt_finrank_eq_pow
-    (fun g ↦ by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top g) τ
+  obtain ⟨j, hj, hτ⟩ :=
+    (AlgEquiv.mem_zpowers_iff_exists_lt_finrank_eq_pow (g := frobeniusAlgEquiv) (τ := τ)).1
+      (by rw [zpowers_frobeniusAlgEquiv]; exact Subgroup.mem_top τ)
   refine ⟨j, finrank_unramifiedExtension (K := K) (Ω := AlgebraicClosure Ω) hf ▸ hj, fun x hx ↦ ?_⟩
   -- Step 3: evaluate `τ` on `φ₀ ⟨x, hxL⟩` both as the lift of `σ` and as `Frob ^ j`.
   have hxL : x ∈ L := mem_unramifiedExtension_of_pow_natCard_pow_eq_self hf hx

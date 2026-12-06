@@ -20,6 +20,9 @@ The file also records the chain rule for `Ring.inverse` along a family: where `f
 `y ↦ (f y)⁻¹ʳ` has derivative `v ↦ -(f x)⁻¹ʳ * df(x) v * (f x)⁻¹ʳ`
 (`HasFDerivAt.ringInverse`). Mathlib has the derivative of `Ring.inverse` itself and the
 differentiability of the composite, but not the composite's derivative.
+
+Finally, `TauCeti.norm_fderiv_mul_le` states the product rule as a bound on the norm of the
+derivative: `‖d(f g)(x)‖ ≤ ‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`.
 -/
 
 public section
@@ -45,6 +48,21 @@ theorem mul_fderiv_add_fderiv_mul_eq_zero {f : E → 𝔸} {x : E} {c : 𝔸}
       (hasFDerivAt_const c x).congr_of_eventuallyEq (h.mono fun y hy ↦ hy)
     simpa using congrArg (fun L : E →L[𝕜] 𝔸 ↦ L v) (hsq.unique hc)
   · simp [fderiv_zero_of_not_differentiableAt hf]
+
+/-- **The product rule as a norm bound.** The derivative of `y ↦ f y * g y` at `x` has norm at
+most `‖f x‖ ‖dg(x)‖ + ‖df(x)‖ ‖g x‖`. -/
+theorem norm_fderiv_mul_le {f g : E → 𝔸} {x : E} (hf : DifferentiableAt 𝕜 f x)
+    (hg : DifferentiableAt 𝕜 g x) :
+    ‖fderiv 𝕜 (fun y ↦ f y * g y) x‖ ≤ ‖f x‖ * ‖fderiv 𝕜 g x‖ + ‖fderiv 𝕜 f x‖ * ‖g x‖ := by
+  rw [fderiv_fun_mul' hf hg]
+  refine (norm_add_le _ _).trans (add_le_add (ContinuousLinearMap.opNorm_smul_le _ _) ?_)
+  -- The second term is `v ↦ df(x) v * g x`.
+  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun v ↦ ?_
+  calc ‖fderiv 𝕜 f x v * g x‖ ≤ ‖fderiv 𝕜 f x v‖ * ‖g x‖ := norm_mul_le _ _
+    _ ≤ ‖fderiv 𝕜 f x‖ * ‖g x‖ * ‖v‖ := by
+      rw [mul_right_comm]
+      gcongr
+      exact (fderiv 𝕜 f x).le_opNorm v
 
 end TauCeti
 

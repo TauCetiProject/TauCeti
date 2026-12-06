@@ -47,7 +47,8 @@ above correct rather than merely plausible.
 * `TauCeti.artinRelationsSet M`: the set of all such relators.
 * `TauCeti.ArtinGroup M`: the Artin-Tits group of `M`.
 * `TauCeti.ArtinGroup.gen M i`: its standard generator at the index `i`.
-* `TauCeti.ArtinGroup.lift`: the universal property.
+* `TauCeti.ArtinGroup.IsLiftable` and `TauCeti.ArtinGroup.lift`: the universal property, as an
+  equivalence between families satisfying the braid relations and homomorphisms.
 * `TauCeti.ArtinGroup.closure_range_gen` and `TauCeti.ArtinGroup.gen_induction_on`: generation by
   the standard generators and its induction principle.
 * `TauCeti.ArtinGroup.toCoxeterGroup`: the canonical map onto a Coxeter group with matrix `M`.
@@ -190,28 +191,18 @@ theorem ArtinGroup.gen_braid {i i' : B} (h : M i i' = 3) :
       ArtinGroup.gen M i' * ArtinGroup.gen M i * ArtinGroup.gen M i' :=
   mul_mul_eq_of_prod_map_braidWord (ArtinGroup.prod_map_gen_braidWord M i i') h
 
-/-- The universal property of the Artin-Tits presentation: a family `f` of elements of a group
-satisfying the braid relations of `M` extends to a homomorphism out of `ArtinGroup M`. -/
-def ArtinGroup.lift (f : B → G)
-    (hf : ∀ i i', ((CoxeterSystem.braidWord M i i').map f).prod =
-      ((CoxeterSystem.braidWord M i' i).map f).prod) :
-    ArtinGroup M →* G :=
-  PresentedGroup.toGroup (f := f) <| by
-    rintro r ⟨⟨i, i'⟩, rfl⟩
-    simp only [uncurry, artinRelation_def, map_mul, map_inv, ← List.prod_map_hom,
-      mul_inv_eq_one]
-    have hcomp : (⇑(FreeGroup.lift f) ∘ FreeGroup.of) = f := by
-      funext j
-      exact FreeGroup.lift_apply_of
-    rw [hcomp]
-    exact hf i i'
+/-- The proposition that the values of `f : B → H` satisfy the Artin-Tits relations of `M`: for
+every pair of indices, the two alternating words of length `M i i'` have the same product. This
+is the Artin-Tits analogue of Mathlib's `CoxeterMatrix.IsLiftable`. -/
+def ArtinGroup.IsLiftable {H : Type*} [Monoid H] (f : B → H) : Prop :=
+  ∀ i i', ((CoxeterSystem.braidWord M i i').map f).prod =
+    ((CoxeterSystem.braidWord M i' i).map f).prod
 
-@[simp]
-theorem ArtinGroup.lift_gen (f : B → G) (hf) (i : B) :
-    ArtinGroup.lift M f hf (ArtinGroup.gen M i) = f i :=
-  by
-    rw [← ArtinGroup.of_eq_gen]
-    exact PresentedGroup.toGroup.of _
+/-- The defining property of `ArtinGroup.IsLiftable`. -/
+theorem ArtinGroup.isLiftable_iff {H : Type*} [Monoid H] (f : B → H) :
+    ArtinGroup.IsLiftable M f ↔ ∀ i i', ((CoxeterSystem.braidWord M i i').map f).prod =
+      ((CoxeterSystem.braidWord M i' i).map f).prod :=
+  (Iff.rfl)
 
 /-- Two homomorphisms from an Artin–Tits group are equal if they agree on every standard
 generator. -/
@@ -222,19 +213,54 @@ theorem ArtinGroup.hom_ext {f g : ArtinGroup M →* G}
   intro i
   simpa only [ArtinGroup.of_eq_gen] using h i
 
+/-- The universal property of the Artin-Tits presentation: families of elements of a group
+satisfying the braid relations of `M` correspond to homomorphisms out of `ArtinGroup M`. This
+mirrors Mathlib's `CoxeterSystem.lift`. -/
+def ArtinGroup.lift : {f : B → G // ArtinGroup.IsLiftable M f} ≃ (ArtinGroup M →* G) where
+  toFun f := PresentedGroup.toGroup (f := f.val) <| by
+    rintro r ⟨⟨i, i'⟩, rfl⟩
+    simp only [uncurry, artinRelation_def, map_mul, map_inv, ← List.prod_map_hom,
+      mul_inv_eq_one]
+    have hcomp : (⇑(FreeGroup.lift f.val) ∘ FreeGroup.of) = f.val := by
+      funext j
+      exact FreeGroup.lift_apply_of
+    rw [hcomp]
+    exact (ArtinGroup.isLiftable_iff M f.val).1 f.property i i'
+  invFun φ := ⟨φ ∘ ArtinGroup.gen M, (ArtinGroup.isLiftable_iff M _).2 fun i i' ↦ by
+    simpa only [map_list_prod, List.map_map] using
+      congrArg φ (ArtinGroup.prod_map_gen_braidWord M i i')⟩
+  left_inv f := by
+    ext i
+    dsimp only
+    rw [Function.comp_apply, ← ArtinGroup.of_eq_gen]
+    exact PresentedGroup.toGroup.of _
+  right_inv φ := ArtinGroup.hom_ext M fun i ↦ by
+    rw [← ArtinGroup.of_eq_gen]
+    exact PresentedGroup.toGroup.of _
+
+@[simp]
+theorem ArtinGroup.lift_apply_gen {f : B → G} (hf : ArtinGroup.IsLiftable M f) (i : B) :
+    ArtinGroup.lift M ⟨f, hf⟩ (ArtinGroup.gen M i) = f i :=
+  congr($((ArtinGroup.lift M).left_inv ⟨f, hf⟩).val i)
+
+/-- The inverse of `ArtinGroup.lift` restricts a homomorphism to the standard generators. -/
+@[simp]
+theorem ArtinGroup.lift_symm_apply_val (φ : ArtinGroup M →* G) (i : B) :
+    ((ArtinGroup.lift M).symm φ).val i = φ (ArtinGroup.gen M i) :=
+  (rfl)
+
 /-- The exponent-sum homomorphism, sending every standard generator to `1 : ℤ`. It is well defined
 because the two sides of every Artin-Tits relation are words of the same length; this is what
 fails for the Coxeter presentation, where `σ i * σ i = 1` has sides of lengths `2` and `0`. -/
 def ArtinGroup.exponentSum : ArtinGroup M →* Multiplicative ℤ :=
-  ArtinGroup.lift M (fun _ ↦ Multiplicative.ofAdd 1) <| by
-    intro i i'
+  ArtinGroup.lift M ⟨fun _ ↦ Multiplicative.ofAdd 1, (ArtinGroup.isLiftable_iff M _).2 fun i i' ↦ by
     simp only [CoxeterSystem.braidWord, List.map_const', CoxeterSystem.length_alternatingWord,
-      List.prod_replicate, M.symmetric i i']
+      List.prod_replicate, M.symmetric i i']⟩
 
 @[simp]
 theorem ArtinGroup.exponentSum_gen (i : B) :
     ArtinGroup.exponentSum M (ArtinGroup.gen M i) = Multiplicative.ofAdd 1 :=
-  ArtinGroup.lift_gen M _ _ i
+  ArtinGroup.lift_apply_gen M _ i
 
 /-- A power of a standard generator is trivial only for the exponent `0`; in particular the
 Artin-Tits presentation does not collapse. -/
@@ -337,12 +363,13 @@ variable {M : CoxeterMatrix B} (cs : CoxeterSystem M W)
 Coxeter relations imply the Artin-Tits relations, which is Mathlib's
 `CoxeterSystem.wordProd_braidWord_eq`. -/
 def ArtinGroup.toCoxeterGroup : ArtinGroup M →* W :=
-  ArtinGroup.lift M cs.simple fun i i' ↦ cs.wordProd_braidWord_eq i i'
+  ArtinGroup.lift M
+    ⟨cs.simple, (ArtinGroup.isLiftable_iff M _).2 fun i i' ↦ cs.wordProd_braidWord_eq i i'⟩
 
 @[simp]
 theorem ArtinGroup.toCoxeterGroup_gen (i : B) :
     ArtinGroup.toCoxeterGroup cs (ArtinGroup.gen M i) = cs.simple i :=
-  ArtinGroup.lift_gen M _ _ i
+  ArtinGroup.lift_apply_gen M _ i
 
 /-- The canonical map from the Artin–Tits group onto the associated Coxeter group is
 surjective. -/

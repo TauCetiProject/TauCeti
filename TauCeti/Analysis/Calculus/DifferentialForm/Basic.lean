@@ -363,7 +363,7 @@ theorem fderiv_fderiv_apply_sub_add_eq_zero {ω : E → E [⋀^Fin 2]→L[𝕜] 
       fderiv 𝕜 ω y q ![a, p]) =ᶠ[𝓝 x] fun _ ↦ 0 :=
     hdω.mono fun y hy ↦ by
       dsimp only
-      rw [← extDeriv_apply_triple, hy, ContinuousAlternatingMap.coe_zero, Pi.zero_apply]
+      rw [← extDeriv_apply_triple, hy, FunLike.coe_zero, Pi.zero_apply]
   have h := congrArg (· u) ((((H a ![p, q]).sub (H p ![a, q])).add (H q ![a, p])).unique
     ((hasFDerivAt_const 0 x).congr_of_eventuallyEq hev))
   simpa using h

@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Multiquadratic.Cyclotomic.Quadratic.Degree
-import TauCeti.NumberTheory.FundamentalDiscriminant
-import TauCeti.NumberTheory.NumberField.Cyclotomic.MaximalRealSubfield
+public import TauCeti.NumberTheory.FrobeniusRiesz.Host.Basic
+import TauCeti.Algebra.GroupWithZero.Divisibility
+import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Basic
+import TauCeti.NumberTheory.NumberField.ComplexConjugation.MaximalRealSubfield
 
 /-!
 # Degrees of dyadic host fields
@@ -84,5 +86,127 @@ theorem two_pow_dvd_finrank_maximalRealSubfield_dyadicHost {f : ℕ}
   simp only [Nat.reduceSub, mul_one, pow_succ, Nat.mul_div_cancel _ (by decide : 0 < 2)] at hdeg
   rw [← hdeg]
   exact finrank_dvd_of_le_right le_sup_left
+
+namespace FrobeniusRiesz
+
+open TauCeti.IsCyclotomicExtension.Rat
+
+/-- The real degree of a dyadic host is divisible by the degree `2 ^ n` of its real dyadic
+layer. This does not require the base and auxiliary levels to be coprime. -/
+theorem two_pow_dvd_finrank_maximalRealSubfield_dyadicHost {N n : ℕ} [NeZero N] {L : Type*}
+    [Field L] [NumberField L] [IsCyclotomicExtension {N} ℚ L] (M : IntermediateField ℚ L)
+    (Q : Finset ℕ) (h₂ : 2 ^ (n + 2) ∣ N) (hQ : ∀ p : Q, p.val ∣ N) :
+    2 ^ n ∣ finrank ℚ (maximalRealSubfield (dyadicHost M Q h₂ hQ)) := by
+  let E := dyadicHost M Q h₂ hQ
+  let z := IsCyclotomicExtension.zeta N ℚ L ^ (N / 2 ^ (n + 2))
+  have hz : IsPrimitiveRoot z (2 ^ (n + 2)) := (IsCyclotomicExtension.zeta_spec N ℚ L).pow
+    (NeZero.pos N) (Nat.div_mul_cancel h₂).symm
+  let K := ℚ⟮z⟯
+  let : IsCyclotomicExtension {2 ^ (n + 2)} ℚ K :=
+    hz.intermediateField_adjoin_isCyclotomicExtension ℚ
+  have hRE : realCyclotomicSubfield h₂ ≤ E := (realCyclotomicSubfield_le_iff h₂ E).mpr fun σ hσ ↦ by
+    rw [fixingSubgroup_dyadicHost, Subgroup.mem_comap] at hσ
+    exact ((mem_dyadicHostSubgroup_iff M Q h₂ hQ _).mp hσ).2.1
+  let R := (maximalRealSubfield K).toIntermediateField (K := ℚ)
+    fun x ↦ SubfieldClass.ratCast_mem _ x
+  let e := (R.equivMap (IsScalarTower.toAlgHom ℚ K L)).toAlgHom
+  have hmap := realCyclotomicSubfield_eq_map_maximalRealSubfield h₂ K
+  let i : R →ₐ[ℚ] E := (IntermediateField.inclusion (hmap ▸ hRE)).comp e
+  have : IsTotallyReal i.fieldRange.toSubfield :=
+    IsTotallyReal.ofRingEquiv i.equivFieldRange.toRingEquiv
+  let F := (maximalRealSubfield E).toIntermediateField (K := ℚ)
+    fun x ↦ SubfieldClass.ratCast_mem _ x
+  have hi : i.fieldRange ≤ F := IsTotallyReal.le_maximalRealSubfield i.fieldRange.toSubfield
+  have hdeg := IntermediateField.finrank_dvd_of_le_right hi
+  have hR : finrank ℚ R = 2 ^ n := (Subfield.finrank_rat_toIntermediateField _ _).trans
+    (finrank_rat_maximalRealSubfield_two_pow n K)
+  rwa [← i.equivFieldRange.toLinearEquiv.finrank_eq, hR,
+    Subfield.finrank_rat_toIntermediateField] at hdeg
+
+private theorem exists_map_dyadicHost_pair_eq {N n q d : ℕ} [NeZero N]
+    {M : IntermediateField ℚ ℂ} (hM : M ≤ complexField N) (h₂ : 2 ^ (n + 2) ∣ N)
+    (hqdN : ∀ p : ({q, d} : Finset ℕ), (p : ℕ) ∣ N)
+    (hq : q.Prime) (hd : d.Prime) (hq₄ : q % 4 = 3) (hd₄ : d % 4 = 3) :
+    let ι := (complexField N).val
+    let ζ := complexRoot (2 ^ (n + 2))
+    ∃ u v : ℂ, u ^ 2 = -(q : ℂ) ∧ v ^ 2 = -(d : ℂ) ∧
+      (dyadicHost (M.comap ι) {q, d} h₂ hqdN).map ι = ℚ⟮ζ + ζ⁻¹⟯ ⊔ M ⊔ ℚ⟮u⟯ ⊔ ℚ⟮v⟯ := by
+  let L := complexField N
+  let ι := L.val
+  let ζ := complexRoot (2 ^ (n + 2))
+  have hζ : IsPrimitiveRoot ζ (2 ^ (n + 2)) := isPrimitiveRoot_complexRoot
+  have hζL : ζ ∈ L := IntermediateField.isCyclotomicExtension_le_of_dvd ℚ ℂ _ _
+    (complexField (2 ^ (n + 2))) L h₂ (complexRoot_mem_complexField _)
+  let z : L := ⟨ζ, hζL⟩
+  have hz : IsPrimitiveRoot z (2 ^ (n + 2)) := IsPrimitiveRoot.coe_submonoidClass_iff.mp hζ
+  have hbase : (M.comap ι).map ι = M :=
+    IntermediateField.map_comap_eq_self (by rwa [IntermediateField.fieldRange_val])
+  have hreal : (realCyclotomicSubfield h₂).map ι = ℚ⟮ζ + ζ⁻¹⟯ := by
+    rw [realCyclotomicSubfield_eq_adjoin_add_inv h₂ hz, IntermediateField.adjoin_map,
+      Set.image_singleton, map_add, map_inv₀]
+    simp only [ι, IntermediateField.coe_val, z]
+  let qi : ({q, d} : Finset ℕ) := ⟨q, by simp⟩
+  let di : ({q, d} : Finset ℕ) := ⟨d, by simp⟩
+  -- The index set `{q, d}` has exactly the two elements `qi` and `di`.
+  have hcases (p : ({q, d} : Finset ℕ)) : p = qi ∨ p = di :=
+    ((Finset.mem_insert.1 p.property).imp_right Finset.mem_singleton.1).imp Subtype.ext Subtype.ext
+  obtain ⟨r, hr, hE⟩ := exists_dyadicHost_eq_sup_iSup_adjoin (M.comap ι) {q, d} h₂ hqdN
+    (fun p ↦ by rcases hcases p with rfl | rfl <;> assumption)
+    (fun p ↦ by rcases hcases p with rfl | rfl <;> assumption)
+  let u := ι (r qi)
+  let v := ι (r di)
+  have hsquare (p : ({q, d} : Finset ℕ)) : (ι (r p)) ^ 2 = -(p.val : ℂ) := by
+    simpa using congrArg ι (hr p)
+  have hroots : (⨆ p : ({q, d} : Finset ℕ), ℚ⟮ι (r p)⟯) = ℚ⟮u⟯ ⊔ ℚ⟮v⟯ := by
+    refine le_antisymm (iSup_le fun p ↦ ?_) (sup_le (le_iSup (fun p ↦ ℚ⟮ι (r p)⟯) qi)
+      (le_iSup (fun p ↦ ℚ⟮ι (r p)⟯) di))
+    rcases hcases p with rfl | rfl
+    exacts [le_sup_left, le_sup_right]
+  have hmap : (dyadicHost (M.comap ι) {q, d} h₂ hqdN).map ι =
+      ℚ⟮ζ + ζ⁻¹⟯ ⊔ M ⊔ ℚ⟮u⟯ ⊔ ℚ⟮v⟯ := by
+    rw [hE, IntermediateField.map_sup, IntermediateField.map_sup, hbase, hreal,
+      IntermediateField.map_iSup]
+    simp only [IntermediateField.adjoin_map, Set.image_singleton, hroots]
+    ac_rfl
+  exact ⟨u, v, hsquare qi, hsquare di, hmap⟩
+
+/-- The two-prime fixed-field host has real degree twice that of the base-and-layer compositum.
+The ambient cyclotomic level can be any common multiple of the base level, the dyadic level
+and the two auxiliary primes. -/
+theorem finrank_maximalRealSubfield_dyadicHost_pair {N n f q d : ℕ} [NeZero N]
+    {M : IntermediateField ℚ ℂ} (hM : M ≤ complexField f) (hf : f ∣ N) (h₂ : 2 ^ (n + 2) ∣ N)
+    (hqdN : ∀ p : ({q, d} : Finset ℕ), (p : ℕ) ∣ N)
+    (hq : q.Prime) (hd : d.Prime) (hq₄ : q % 4 = 3) (hd₄ : d % 4 = 3)
+    (hqd : q ≠ d) (hqf : ¬ q ∣ f) (hdf : ¬ d ∣ f) :
+    let ζ := complexRoot (2 ^ (n + 2))
+    let E := dyadicHost (M.comap (complexField N).val) {q, d} h₂ hqdN
+    finrank ℚ (maximalRealSubfield E) = 2 * finrank ℚ ↥(ℚ⟮ζ + ζ⁻¹⟯ ⊔ M) := by
+  have : NeZero f := NeZero.of_dvd hf
+  obtain ⟨u, v, hu, hv, hmap⟩ := exists_map_dyadicHost_pair_eq
+    (hM.trans (IntermediateField.isCyclotomicExtension_le_of_dvd ℚ ℂ _ _ _ _ hf))
+    h₂ hqdN hq hd hq₄ hd₄
+  let ι := (complexField N).val
+  let E := dyadicHost (M.comap ι) {q, d} h₂ hqdN
+  let ζ := complexRoot (2 ^ (n + 2))
+  have hD₁ := Multiquadratic.isFundamentalDiscr_neg_of_prime_of_mod_four_eq_three hq hq₄
+  have hD₂ := Multiquadratic.isFundamentalDiscr_neg_of_prime_of_mod_four_eq_three hd hd₄
+  have hcop (p : ℕ) (hp : p.Prime) (hp₂ : p ≠ 2) (hpf : ¬ p ∣ f) :
+      ((2 ^ (n + 2)).lcm f).Coprime p :=
+    have hp₂' : Nat.Coprime 2 p :=
+      (hp.coprime_iff_not_dvd.mpr ((Nat.prime_dvd_prime_iff_eq hp Nat.prime_two).not.mpr hp₂)).symm
+    ((hp₂'.pow_left _).mul_left (hp.coprime_iff_not_dvd.mpr hpf).symm).coprime_dvd_left
+      (Nat.lcm_dvd_mul ..)
+  have hcop' := (hcop q hq (by omega) hqf).mul_right (hcop d hd (by omega) hdf)
+  have heq : finrank ℚ (maximalRealSubfield (E.map ι)) =
+      2 * finrank ℚ ↥(ℚ⟮ζ + ζ⁻¹⟯ ⊔ M) := by
+    have he : E.map ι = ℚ⟮ζ + ζ⁻¹⟯ ⊔ M ⊔ ℚ⟮u⟯ ⊔ ℚ⟮v⟯ := hmap
+    rw [he]
+    exact finrank_maximalRealSubfield_dyadicHost hM hD₁ hD₂ (by omega) (by omega)
+      (by simpa using hcop')
+      (by simpa using hq.coprime_iff_not_dvd.mpr ((Nat.prime_dvd_prime_iff_eq hq hd).not.mpr hqd))
+      (by simpa using hu) (by simpa using hv) isPrimitiveRoot_complexRoot
+  exact (E.equivMap ι).toRingEquiv.finrank_maximalRealSubfield_eq.trans heq
+
+end FrobeniusRiesz
 
 end TauCeti

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.ElectricalNetwork.Harmonic
-public import TauCeti.Combinatorics.WeightedGraph.Laplacian
+public import TauCeti.Combinatorics.WeightedGraph.Laplacian.Basic
 public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 
@@ -75,6 +75,7 @@ disconnected network, even between two vertices of one component.
 public section
 
 open Finset Matrix
+open scoped NNReal
 
 namespace TauCeti.ElectricalNetwork
 
@@ -129,6 +130,17 @@ theorem harmonicAt_iff_laplacian_mulVec_apply_eq_zero :
 /-- The Laplacian of a network is symmetric. -/
 theorem isSymm_laplacian : N.laplacian.IsSymm :=
   WeightedGraph.isSymm_laplacian (IsSymm.ext fun x y => by simp [N.symm x y])
+
+/-- Scaling all conductances by `c` scales the Laplacian by the same factor. -/
+@[simp]
+theorem laplacian_reweight_const (c : ℝ≥0) :
+    (N.reweight fun _ => c).laplacian = (c : ℝ) • N.laplacian := by
+  ext x y
+  by_cases h : x = y
+  · subst y
+    simp only [laplacian_apply_self, Matrix.smul_apply, smul_eq_mul, reweight_cond,
+      weight_def, ← Finset.mul_sum, mul_sub]
+  · simp only [laplacian_apply_of_ne _ h, Matrix.smul_apply, smul_eq_mul, reweight_cond, mul_neg]
 
 /-! ### The grounded Laplacian -/
 

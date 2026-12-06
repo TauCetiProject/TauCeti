@@ -12,19 +12,21 @@ import TauCeti.MeasureTheory.Function.L2Space
 /-!
 # Lower-order terms of the divergence-form energy form on `H¹(Ω)`
 
-With bounded drift `b` and mass `c`, the energy form
+With bounded drift `b` and mass `c`, or more generally whenever the drift and mass pairings are
+integrable, the energy form
 
 `a(u, v) = ∫_Ω aⁱʲ ∂ⱼu ∂ᵢv + bⁱ ∂ᵢu v + c u v`
 
-of `TauCeti.Analysis.PDE.EnergyForm.Sobolev` splits into its principal part and the `L²` pairing
-of `⟪b, ∇u⟫ + c u` with `v`. This file records that split and moves the lower-order terms
+of `TauCeti.Analysis.PDE.EnergyForm.Sobolev` splits into its principal part and the pairing of
+`⟪b, ∇u⟫ + c u` with `v`. This file records that split and moves the lower-order terms
 between the two sides of a weak equation.
 
 ## Main results
 
-* `TauCeti.PDE.energyFormH1_eq_principal_add_setIntegral`: with bounded lower-order
-  coefficients the energy form is that of its principal part plus the `L²` pairing of
-  `⟪b, ∇u⟫ + c u` with `v`; `TauCeti.PDE.memLp_inner_gradient` and
+* `TauCeti.PDE.energyFormH1_eq_principal_add_setIntegral_of_integrable`: the energy form is that
+  of its principal part plus the pairing of `⟪b, ∇u⟫ + c u` with `v`, as soon as the drift and
+  mass pairings are integrable; `TauCeti.PDE.energyFormH1_eq_principal_add_setIntegral` is the
+  case of bounded lower-order coefficients; `TauCeti.PDE.memLp_inner_gradient` and
   `TauCeti.PDE.memLp_lowerOrder`: `⟪b, ∇u⟫ ∈ L²(Ω)` and `⟪b, ∇u⟫ + c u ∈ L²(Ω)`.
 * `TauCeti.PDE.energyFormH1_eq_energyFormH1_zero_add_setIntegral_inner_of_integrable`: with
   bounded principal and mass coefficients the energy form is that of the operator without drift
@@ -96,26 +98,22 @@ private theorem memLp_forcing_principal {b : EuclideanSpace ℝ ι → Euclidean
   ((Lp.memLp f).sub (memLp_lowerOrder hb hc u)).ae_eq
     (.of_forall fun _ => sub_add_eq_sub_sub _ _ _)
 
-/-- **Splitting off the lower-order terms.** With an essentially bounded principal energy density
-and bounded lower-order coefficients, the energy form of `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u` is that of
-its principal part plus the `L²` pairing of `⟪b, ∇u⟫ + c u` with `v`:
+/-- **Splitting off the lower-order terms.** With an essentially bounded principal energy density,
+the energy form of `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u` is that of its principal part plus the pairing
+of `⟪b, ∇u⟫ + c u` with `v`, as soon as the drift pairing `⟪b, ∇u⟫ v` and the mass pairing
+`c u v` are integrable:
 
-`a(u, v) = ∫_Ω ⟨∇v, a ∇u⟩ + ∫_Ω (⟪b, ∇u⟫ + c u) v`. -/
-theorem energyFormH1_eq_principal_add_setIntegral {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
-    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
-    (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega))
-    (hb : MemLp b ⊤ (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.restrict Omega))
-    (u v : W1p mu Omega 2) :
+`a(u, v) = ∫_Ω ⟨∇v, a ∇u⟩ + ∫_Ω (⟪b, ∇u⟫ + c u) v`.
+
+Neither `b` nor `c` need be bounded. -/
+theorem energyFormH1_eq_principal_add_setIntegral_of_integrable
+    {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+    {c : EuclideanSpace ℝ ι → ℝ}
+    (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega)) {u v : W1p mu Omega 2}
+    (hBv : Integrable (fun x => ⟪b x, W1p.gradient u x⟫_ℝ * W1p.value v x) (mu.restrict Omega))
+    (hCv : Integrable (fun x => c x * W1p.value u x * W1p.value v x) (mu.restrict Omega)) :
     energyFormH1 a b c u v = energyFormH1 a 0 0 u v +
       ∫ x in Omega, (⟪b x, W1p.gradient u x⟫_ℝ + c x * W1p.value u x) * W1p.value v x ∂mu := by
-  -- The energy form splits drift and mass apart, so each needs its own integrability; their sum
-  -- `⟪b, ∇u⟫ + c u` is `TauCeti.PDE.memLp_lowerOrder`.
-  have hv := Lp.memLp (W1p.value v)
-  have hBv : Integrable (fun x => ⟪b x, W1p.gradient u x⟫_ℝ * W1p.value v x)
-      (mu.restrict Omega) := (memLp_inner_gradient hb u).integrable_mul hv
-  have hC : MemLp (fun x => c x * W1p.value u x) 2 (mu.restrict Omega) := hc.fun_mul (Lp.memLp _)
-  have hCv : Integrable (fun x => (c x * W1p.value u x) * W1p.value v x) (mu.restrict Omega) :=
-    hC.integrable_mul hv
   -- The drift and mass densities are integrable, so the energy form splits into its pieces.
   have hdrift : Integrable (fun x => energyIntegrand 0 (b x) 0 (jetField u x) (jetField v x))
       (mu.restrict Omega) := by
@@ -129,7 +127,7 @@ theorem energyFormH1_eq_principal_add_setIntegral {a : EuclideanSpace ℝ ι →
     rw [energyFormIntegral_def]
     simp [energyIntegrand_apply, jetField_apply, driftForm_apply, massForm_apply]
   have hmass_eq : energyFormIntegral (mu.restrict Omega) (fun _ => 0) (fun _ => 0) c
-      (jetField u) (jetField v) = ∫ x in Omega, (c x * W1p.value u x) * W1p.value v x ∂mu := by
+      (jetField u) (jetField v) = ∫ x in Omega, c x * W1p.value u x * W1p.value v x ∂mu := by
     rw [energyFormIntegral_def]
     simp [energyIntegrand_apply, jetField_apply, driftForm_apply, massForm_apply]
   -- Both forms are read as `energyFormIntegral`. The split lemma writes the vanishing lower-order
@@ -139,6 +137,24 @@ theorem energyFormH1_eq_principal_add_setIntegral {a : EuclideanSpace ℝ ι →
     energyFormH1_def, ← energyFormIntegral_def, Pi.zero_def, Pi.zero_def, add_assoc,
     ← integral_add hBv hCv]
   simp only [add_mul]
+
+/-- **Splitting off the lower-order terms.** With an essentially bounded principal energy density
+and bounded lower-order coefficients, the energy form of `-∂ᵢ(aⁱʲ ∂ⱼu) + ⟪b, ∇u⟫ + c u` is that of
+its principal part plus the `L²` pairing of `⟪b, ∇u⟫ + c u` with `v`:
+
+`a(u, v) = ∫_Ω ⟨∇v, a ∇u⟩ + ∫_Ω (⟪b, ∇u⟫ + c u) v`. -/
+theorem energyFormH1_eq_principal_add_setIntegral {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ}
+    {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ}
+    (ha : MemLp (fun x => energyIntegrand (a x) 0 0) ⊤ (mu.restrict Omega))
+    (hb : MemLp b ⊤ (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.restrict Omega))
+    (u v : W1p mu Omega 2) :
+    energyFormH1 a b c u v = energyFormH1 a 0 0 u v +
+      ∫ x in Omega, (⟪b x, W1p.gradient u x⟫_ℝ + c x * W1p.value u x) * W1p.value v x ∂mu :=
+  -- The drift and mass pairings are products of two `L²` functions.
+  energyFormH1_eq_principal_add_setIntegral_of_integrable ha
+    ((memLp_inner_gradient hb u).integrable_mul (Lp.memLp _))
+    ((hc.fun_mul (Lp.memLp _) : MemLp (fun x => c x * W1p.value u x) 2 (mu.restrict Omega)
+      ).integrable_mul (Lp.memLp _))
 
 /-- **Splitting off the drift.** With an essentially bounded principal energy density and a bounded
 mass coefficient, the energy form of `-∂ᵢ(aⁱʲ ∂ⱼ·) + bⁱ ∂ᵢ + c` is that of `-∂ᵢ(aⁱʲ ∂ⱼ·) + c` plus
@@ -335,7 +351,7 @@ def lowerOrderL (hb : MemLp b ⊤ (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.res
           (memLp_lowerOrder hb hc u).coeFn_toLp, (memLp_lowerOrder hb hc v).coeFn_toLp,
           W1p.value_add_ae u v, Lp.coeFn_add (W1p.gradient u) (W1p.gradient v)]
           with x h1 h2 h3 h4 h5 h6
-        rw [h1, h2, Pi.add_apply, h3, h4, h5, W1p.gradient_add, h6]
+        rw [h1, h2, Pi.add_apply, h3, h4, h5, map_add, h6]
         simp only [Pi.add_apply, inner_add_right]
         ring
       map_smul' r u := by
@@ -344,7 +360,7 @@ def lowerOrderL (hb : MemLp b ⊤ (mu.restrict Omega)) (hc : MemLp c ⊤ (mu.res
           Lp.coeFn_smul r ((memLp_lowerOrder hb hc u).toLp _),
           (memLp_lowerOrder hb hc u).coeFn_toLp,
           W1p.value_smul_ae r u, Lp.coeFn_smul r (W1p.gradient u)] with x h1 h2 h3 h4 h5
-        rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, h4, W1p.gradient_smul, h5]
+        rw [h1, RingHom.id_apply, h2, Pi.smul_apply, h3, h4, map_smul, h5]
         simp only [Pi.smul_apply, smul_eq_mul, inner_smul_right]
         ring }
     (((eLpNorm b ⊤ (mu.restrict Omega)).toReal + (eLpNorm c ⊤ (mu.restrict Omega)).toReal) *

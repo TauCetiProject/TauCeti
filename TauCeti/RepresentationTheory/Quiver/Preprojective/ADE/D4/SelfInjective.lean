@@ -11,14 +11,14 @@ public import TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.D4.Basic
 /-!
 # The preprojective algebra of `D₄` is Frobenius and self-injective
 
-In the Bourbaki labelling of `D₄` the vertex `1` is trivalent and `0, 2, 3` are leaves. A walk in
-the doubled quiver is recorded as the list of its vertices, **latest vertex first**, so that
+In the numbering of `CartanMatrix.D 4` the vertex `2` is trivalent and `0, 1, 3` are leaves. A walk
+in the doubled quiver is recorded as the list of its vertices, **latest vertex first**, so that
 prepending a vertex is left multiplication by an arrow in Tau Ceti's later-factor-first
 convention; `TauCeti.signlessWord` sends such a list to its class in the signless preprojective
 algebra `Π` of `D₄`.
 
 This file exhibits an explicit basis of `Π` by `28` walk classes and a Frobenius functional on it.
-Order the leaves cyclically as `0 → 2 → 3 → 0`. A closed walk of length four visits two leaves, in
+Order the leaves cyclically as `0 → 3 → 1 → 0`. A closed walk of length four visits two leaves, in
 order, and the functional `TauCeti.signlessPreprojectiveD4FrobeniusFunctional` takes its class to
 `1` if the second leaf follows the first in this cyclic order, to `-1` if it precedes it, and to
 `0` if the two leaves agree; it vanishes on walks of every other length. On the path algebra this
@@ -26,8 +26,8 @@ functional kills every product `a ρ_v b` with a signless relator `ρ_v`, so it 
 
 The basis consists of the vertex idempotents, the six arrows, eight paths of length two, six paths
 of length three and one closed path of length four at each vertex. Every path class reduces to a
-combination of these by the leaf relations `l → 1 → l = 0` and the relation
-`∑_l (1 → l → 1) = 0` at the trivalent vertex, together with the vanishing of paths of length five
+combination of these by the leaf relations `l → 2 → l = 0` and the relation
+`∑_l (2 → l → 2) = 0` at the trivalent vertex, together with the vanishing of paths of length five
 from `TauCeti.RepresentationTheory.Quiver.Preprojective.ADE.D4.Basic`. The Gram matrix of
 `(x, y) ↦ φ (x * y)` on the basis is a signed permutation matrix, which proves at once that the
 `28` classes are linearly independent and that `φ` is a Frobenius functional, over every
@@ -87,20 +87,20 @@ attribute [local instance] SimpleGraph.neighborSetFintypeOfFinite
 
 /-! ### Walks and their signs -/
 
-/-- The sign comparing two leaves `a, b` of `D₄` in the cyclic order `0 → 2 → 3 → 0`: it is `1`
+/-- The sign comparing two leaves `a, b` of `D₄` in the cyclic order `0 → 3 → 1 → 0`: it is `1`
 if `b` follows `a`, `-1` if `b` precedes `a`, and `0` if `a = b` or one of them is the trivalent
-vertex `1`. -/
+vertex `2`. -/
 def signlessPreprojectiveD4LeafSign (a b : Fin 4) : ℤ :=
-  ![![0, 0, 1, -1], ![0, 0, 0, 0], ![-1, 0, 0, 1], ![1, 0, -1, 0]] a b
+  ![![0, -1, 0, 1], ![1, 0, 0, -1], ![0, 0, 0, 0], ![-1, 1, 0, 0]] a b
 
 /-- The **socle sign** of a list of five vertices of `D₄`, read as a walk of length four from its
-first vertex. A closed walk `a → 1 → b → 1 → a` from a leaf, or `1 → a → 1 → b → 1` from the
+first vertex. A closed walk `a → 2 → b → 2 → a` from a leaf, or `2 → a → 2 → b → 2` from the
 trivalent vertex, visits the leaves `a` and then `b`, and its sign compares them in the cyclic
-order `0 → 2 → 3 → 0` of the leaves. Every other list has sign `0`. -/
+order `0 → 3 → 1 → 0` of the leaves. Every other list has sign `0`. -/
 def signlessPreprojectiveD4SocleSign : List (Fin 4) → ℤ
   | [x₀, x₁, x₂, x₃, x₄] =>
-    if x₁ = 1 ∧ x₃ = 1 ∧ x₀ = x₄ then signlessPreprojectiveD4LeafSign x₀ x₂
-    else if x₀ = 1 ∧ x₂ = 1 ∧ x₄ = 1 then signlessPreprojectiveD4LeafSign x₁ x₃ else 0
+    if x₁ = 2 ∧ x₃ = 2 ∧ x₀ = x₄ then signlessPreprojectiveD4LeafSign x₀ x₂
+    else if x₀ = 2 ∧ x₂ = 2 ∧ x₄ = 2 then signlessPreprojectiveD4LeafSign x₁ x₃ else 0
   | _ => 0
 
 /-- Only lists of length five have a nonzero socle sign. -/
@@ -125,53 +125,53 @@ theorem signlessPreprojectiveD4LeafSign_self (a : Fin 4) :
   revert a
   decide
 
-/-- The trivalent vertex `1` has sign `0` against every vertex. -/
+/-- The trivalent vertex `2` has sign `0` against every vertex. -/
 @[simp]
-theorem signlessPreprojectiveD4LeafSign_one_left (b : Fin 4) :
-    signlessPreprojectiveD4LeafSign 1 b = 0 := by
+theorem signlessPreprojectiveD4LeafSign_two_left (b : Fin 4) :
+    signlessPreprojectiveD4LeafSign 2 b = 0 := by
   revert b
   decide
 
-/-- Every vertex has sign `0` against the trivalent vertex `1`. -/
+/-- Every vertex has sign `0` against the trivalent vertex `2`. -/
 @[simp]
-theorem signlessPreprojectiveD4LeafSign_one_right (a : Fin 4) :
-    signlessPreprojectiveD4LeafSign a 1 = 0 := by
+theorem signlessPreprojectiveD4LeafSign_two_right (a : Fin 4) :
+    signlessPreprojectiveD4LeafSign a 2 = 0 := by
   revert a
   decide
 
-/-- The leaf `2` follows the leaf `0` in the cyclic order. -/
+/-- The leaf `1` follows the leaf `3` in the cyclic order. -/
 @[simp]
-theorem signlessPreprojectiveD4LeafSign_zero_two : signlessPreprojectiveD4LeafSign 0 2 = 1 := by
+theorem signlessPreprojectiveD4LeafSign_three_one : signlessPreprojectiveD4LeafSign 3 1 = 1 := by
   decide
 
-/-- The leaf `3` follows the leaf `2` in the cyclic order. -/
+/-- The leaf `0` follows the leaf `1` in the cyclic order. -/
 @[simp]
-theorem signlessPreprojectiveD4LeafSign_two_three : signlessPreprojectiveD4LeafSign 2 3 = 1 := by
+theorem signlessPreprojectiveD4LeafSign_one_zero : signlessPreprojectiveD4LeafSign 1 0 = 1 := by
   decide
 
-/-- The leaf `0` follows the leaf `3` in the cyclic order. -/
+/-- The leaf `3` follows the leaf `0` in the cyclic order. -/
 @[simp]
-theorem signlessPreprojectiveD4LeafSign_three_zero : signlessPreprojectiveD4LeafSign 3 0 = 1 := by
+theorem signlessPreprojectiveD4LeafSign_zero_three : signlessPreprojectiveD4LeafSign 0 3 = 1 := by
   decide
 
 /-- The socle sign of a list of five vertices. -/
 theorem signlessPreprojectiveD4SocleSign_five (x₀ x₁ x₂ x₃ x₄ : Fin 4) :
     signlessPreprojectiveD4SocleSign [x₀, x₁, x₂, x₃, x₄] =
-      if x₁ = 1 ∧ x₃ = 1 ∧ x₀ = x₄ then signlessPreprojectiveD4LeafSign x₀ x₂
-      else if x₀ = 1 ∧ x₂ = 1 ∧ x₄ = 1 then signlessPreprojectiveD4LeafSign x₁ x₃ else 0 := by
+      if x₁ = 2 ∧ x₃ = 2 ∧ x₀ = x₄ then signlessPreprojectiveD4LeafSign x₀ x₂
+      else if x₀ = 2 ∧ x₂ = 2 ∧ x₄ = 2 then signlessPreprojectiveD4LeafSign x₁ x₃ else 0 := by
   rw [signlessPreprojectiveD4SocleSign]
 
-/-- A closed walk `a → 1 → b → 1 → a` has the sign comparing `a` with `b`. -/
+/-- A closed walk `a → 2 → b → 2 → a` has the sign comparing `a` with `b`. -/
 @[simp]
 theorem signlessPreprojectiveD4SocleSign_leaf (a b : Fin 4) :
-    signlessPreprojectiveD4SocleSign [a, 1, b, 1, a] = signlessPreprojectiveD4LeafSign a b := by
+    signlessPreprojectiveD4SocleSign [a, 2, b, 2, a] = signlessPreprojectiveD4LeafSign a b := by
   revert a b
   decide
 
-/-- A closed walk `1 → a → 1 → b → 1` has the sign comparing `a` with `b`. -/
+/-- A closed walk `2 → a → 2 → b → 2` has the sign comparing `a` with `b`. -/
 @[simp]
 theorem signlessPreprojectiveD4SocleSign_trivalent (a b : Fin 4) :
-    signlessPreprojectiveD4SocleSign [1, a, 1, b, 1] = signlessPreprojectiveD4LeafSign a b := by
+    signlessPreprojectiveD4SocleSign [2, a, 2, b, 2] = signlessPreprojectiveD4LeafSign a b := by
   revert a b
   decide
 
@@ -300,7 +300,7 @@ private theorem d4SocleFunctionalAux_eq_zero {x : pathAlgebra k (DoubledQuiver z
 
 /-- **The Frobenius functional on the signless algebra of `D₄`.** It takes the class of a closed
 walk of length four to its socle sign `TauCeti.signlessPreprojectiveD4SocleSign`, comparing the
-two leaves it visits in the cyclic order `0 → 2 → 3 → 0`, and vanishes on the classes of all
+two leaves it visits in the cyclic order `0 → 3 → 1 → 0`, and vanishes on the classes of all
 walks of other lengths. -/
 noncomputable def signlessPreprojectiveD4FrobeniusFunctional : Π →ₗ[k] k :=
   (LinearMap.ker (π).toLinearMap).liftQ (d4SocleFunctionalAux k)
@@ -318,7 +318,8 @@ private theorem signlessPreprojectiveD4FrobeniusFunctional_mk_ofPath
   have h := (π).toLinearMap.quotKerEquivOfSurjective_symm_apply
     (signlessPreprojectiveMk_surjective k _) (ofPath x)
   rw [AlgHom.toLinearMap_apply] at h
-  rw [signlessPreprojectiveD4FrobeniusFunctional, LinearMap.comp_apply, LinearEquiv.coe_coe, h,
+  rw [signlessPreprojectiveD4FrobeniusFunctional, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, h,
     Submodule.liftQ_apply, d4SocleFunctionalAux_ofPath]
 
 /-- The socle sign of the reversal of a list of vertices vanishes unless the list is a walk. -/
@@ -355,10 +356,10 @@ first: the four vertices, the six arrows, six paths of length two between distin
 the three backtracks at the trivalent vertex, six paths of length three and one closed path of
 length four at each vertex. -/
 def signlessPreprojectiveD4BasisWalks : Finset (List (Fin 4)) :=
-  {[0], [1], [2], [3], [1, 0], [1, 2], [1, 3], [0, 1], [2, 1], [3, 1],
-    [2, 1, 0], [3, 1, 0], [0, 1, 2], [3, 1, 2], [0, 1, 3], [2, 1, 3], [1, 0, 1], [1, 2, 1],
-    [1, 2, 1, 0], [1, 3, 1, 2], [1, 0, 1, 3], [0, 1, 2, 1], [2, 1, 0, 1], [3, 1, 0, 1],
-    [0, 1, 2, 1, 0], [2, 1, 3, 1, 2], [3, 1, 0, 1, 3], [1, 2, 1, 0, 1]}
+  {[3], [2], [1], [0], [2, 3], [2, 1], [2, 0], [3, 2], [1, 2], [0, 2],
+    [1, 2, 3], [0, 2, 3], [3, 2, 1], [0, 2, 1], [3, 2, 0], [1, 2, 0], [2, 3, 2], [2, 1, 2],
+    [2, 1, 2, 3], [2, 0, 2, 1], [2, 3, 2, 0], [3, 2, 1, 2], [1, 2, 3, 2], [0, 2, 3, 2],
+    [3, 2, 1, 2, 3], [1, 2, 0, 2, 1], [0, 2, 3, 2, 0], [2, 1, 2, 3, 2]}
 
 local notation "T" => signlessPreprojectiveD4BasisWalks
 
@@ -454,76 +455,77 @@ local notation "S" => Submodule.span k (Set.range fun t : T => W t)
 private theorem signlessArrow_d4_eq_zero {i j : Fin 4} (h : ¬ zigzagD4Graph.Adj i j) : A i j = 0 :=
   signlessArrow_eq_zero k fun _ _ h' => h (by simpa using h')
 
-/-- At a leaf `l` of `D₄` the signless relation kills the backtrack `l → 1 → l`. -/
-private theorem signlessArrow_d4_mul_signlessArrow_d4_leaf {l : Fin 4} (hl : l ≠ 1) :
-    A (1 : Fin 4) l * A l (1 : Fin 4) = 0 := by
-  have hleaf : ∀ w : Fin 4, w ≠ 1 → ¬ zigzagD4Graph.Adj l w := by
+/-- At a leaf `l` of `D₄` the signless relation kills the backtrack `l → 2 → l`. -/
+private theorem signlessArrow_d4_mul_signlessArrow_d4_leaf {l : Fin 4} (hl : l ≠ 2) :
+    A (2 : Fin 4) l * A l (2 : Fin 4) = 0 := by
+  have hleaf : ∀ w : Fin 4, w ≠ 2 → ¬ zigzagD4Graph.Adj l w := by
     revert l
     decide
-  rw [← sum_signlessArrow_mul_signlessArrow k zigzagD4Graph l, Finset.sum_eq_single (1 : Fin 4)
+  rw [← sum_signlessArrow_mul_signlessArrow k zigzagD4Graph l, Finset.sum_eq_single (2 : Fin 4)
     (fun w _ hw => by rw [signlessArrow_d4_eq_zero k (hleaf w hw), mul_zero]) (by simp)]
 
-/-- A walk whose latest steps form a leaf backtrack `l → 1 → l`, possibly followed by more
+/-- A walk whose latest steps form a leaf backtrack `l → 2 → l`, possibly followed by more
 steps, has class `0`. -/
-private theorem signlessWord_D4_backtrack (X : List (Fin 4)) {l : Fin 4} (hl : l ≠ 1)
-    (r : List (Fin 4)) : W (X ++ l :: 1 :: l :: r) = 0 := by
+private theorem signlessWord_D4_backtrack (X : List (Fin 4)) {l : Fin 4} (hl : l ≠ 2)
+    (r : List (Fin 4)) : W (X ++ l :: 2 :: l :: r) = 0 := by
   induction X with
   | nil =>
     rw [List.nil_append, signlessWord_cons_cons,
       signlessWord_cons_cons, ← mul_assoc,
       signlessArrow_d4_mul_signlessArrow_d4_leaf k hl, zero_mul]
   | cons x X ih =>
-    obtain ⟨i, hi⟩ : ∃ i, (X ++ l :: 1 :: l :: r).head? = some i := by
+    obtain ⟨i, hi⟩ : ∃ i, (X ++ l :: 2 :: l :: r).head? = some i := by
       cases X with
       | nil => exact ⟨l, rfl⟩
       | cons y X => exact ⟨y, rfl⟩
     rw [List.cons_append, signlessWord_cons k hi, ih, mul_zero]
 
 private theorem signlessWord_D4_backtrack_mem (X : List (Fin 4)) {l : Fin 4}
-    (hl : l ≠ 1) (r : List (Fin 4)) : W (X ++ l :: 1 :: l :: r) ∈ S := by
+    (hl : l ≠ 2) (r : List (Fin 4)) : W (X ++ l :: 2 :: l :: r) ∈ S := by
   rw [signlessWord_D4_backtrack k X hl r]
   exact zero_mem _
 
 /-- The relation at the trivalent vertex, inserted at any position of a walk. -/
 private theorem signlessWord_D4_center (X r : List (Fin 4)) :
-    W (X ++ 1 :: 0 :: 1 :: r) + W (X ++ 1 :: 2 :: 1 :: r) + W (X ++ 1 :: 3 :: 1 :: r) = 0 := by
+    W (X ++ 2 :: 0 :: 2 :: r) + W (X ++ 2 :: 1 :: 2 :: r) + W (X ++ 2 :: 3 :: 2 :: r) = 0 := by
   induction X with
   | nil =>
-    have hrel := sum_signlessArrow_mul_signlessArrow k zigzagD4Graph 1
+    have hrel := sum_signlessArrow_mul_signlessArrow k zigzagD4Graph 2
     simp only [Fin.sum_univ_four, Fin.isValue] at hrel
-    rw [signlessArrow_d4_eq_zero k (i := 1) (j := 1) (by decide), zero_mul, add_zero] at hrel
+    rw [signlessArrow_d4_eq_zero k (i := 2) (j := 2) (by decide), zero_mul,
+      add_zero] at hrel
     simp only [List.nil_append, signlessWord_cons_cons, ← mul_assoc, ← add_mul]
     rw [hrel, zero_mul]
   | cons x X ih =>
-    obtain ⟨i, hi⟩ : ∃ i, ∀ a, (X ++ 1 :: a :: 1 :: r).head? = some i := by
+    obtain ⟨i, hi⟩ : ∃ i, ∀ a, (X ++ 2 :: a :: 2 :: r).head? = some i := by
       cases X with
-      | nil => exact ⟨1, fun _ => rfl⟩
+      | nil => exact ⟨2, fun _ => rfl⟩
       | cons y X => exact ⟨y, fun _ => rfl⟩
     simp only [List.cons_append]
-    rw [signlessWord_cons k (hi 0), signlessWord_cons k (hi 2),
+    rw [signlessWord_cons k (hi 0), signlessWord_cons k (hi 1),
       signlessWord_cons k (hi 3), ← mul_add, ← mul_add, ih, mul_zero]
 
+private theorem signlessWord_D4_center_mem₃ (X r : List (Fin 4))
+    (h₁ : W (X ++ 2 :: 1 :: 2 :: r) ∈ S) (h₀ : W (X ++ 2 :: 0 :: 2 :: r) ∈ S) :
+    W (X ++ 2 :: 3 :: 2 :: r) ∈ S := by
+  rw [eq_neg_of_add_eq_zero_right (signlessWord_D4_center k X r)]
+  exact neg_mem (add_mem h₀ h₁)
+
+private theorem signlessWord_D4_center_mem₁ (X r : List (Fin 4))
+    (h₃ : W (X ++ 2 :: 3 :: 2 :: r) ∈ S) (h₀ : W (X ++ 2 :: 0 :: 2 :: r) ∈ S) :
+    W (X ++ 2 :: 1 :: 2 :: r) ∈ S := by
+  have h := signlessWord_D4_center k X r
+  rw [add_right_comm] at h
+  rw [eq_neg_of_add_eq_zero_right h]
+  exact neg_mem (add_mem h₀ h₃)
+
 private theorem signlessWord_D4_center_mem₀ (X r : List (Fin 4))
-    (h₂ : W (X ++ 1 :: 2 :: 1 :: r) ∈ S) (h₃ : W (X ++ 1 :: 3 :: 1 :: r) ∈ S) :
-    W (X ++ 1 :: 0 :: 1 :: r) ∈ S := by
+    (h₃ : W (X ++ 2 :: 3 :: 2 :: r) ∈ S) (h₁ : W (X ++ 2 :: 1 :: 2 :: r) ∈ S) :
+    W (X ++ 2 :: 0 :: 2 :: r) ∈ S := by
   have h := signlessWord_D4_center k X r
   rw [add_assoc] at h
   rw [eq_neg_of_add_eq_zero_left h]
-  exact neg_mem (add_mem h₂ h₃)
-
-private theorem signlessWord_D4_center_mem₂ (X r : List (Fin 4))
-    (h₀ : W (X ++ 1 :: 0 :: 1 :: r) ∈ S) (h₃ : W (X ++ 1 :: 3 :: 1 :: r) ∈ S) :
-    W (X ++ 1 :: 2 :: 1 :: r) ∈ S := by
-  have h := signlessWord_D4_center k X r
-  rw [add_comm (W (X ++ 1 :: 0 :: 1 :: r)), add_assoc] at h
-  rw [eq_neg_of_add_eq_zero_left h]
-  exact neg_mem (add_mem h₀ h₃)
-
-private theorem signlessWord_D4_center_mem₃ (X r : List (Fin 4))
-    (h₀ : W (X ++ 1 :: 0 :: 1 :: r) ∈ S) (h₂ : W (X ++ 1 :: 2 :: 1 :: r) ∈ S) :
-    W (X ++ 1 :: 3 :: 1 :: r) ∈ S := by
-  rw [eq_neg_of_add_eq_zero_right (signlessWord_D4_center k X r)]
-  exact neg_mem (add_mem h₀ h₂)
+  exact neg_mem (add_mem h₁ h₃)
 
 private theorem signlessWord_D4_mem_of_mem {w : List (Fin 4)} (hw : w ∈ T) : W w ∈ S :=
   Submodule.subset_span ⟨⟨w, hw⟩, rfl⟩
@@ -531,9 +533,9 @@ private theorem signlessWord_D4_mem_of_mem {w : List (Fin 4)} (hw : w ∈ T) : W
 /-- The walks of length at most four which extend a basis walk by one arrow without being basis
 walks themselves. -/
 private def d4ReducedWalks : Finset (List (Fin 4)) :=
-  {[0, 1, 0], [2, 1, 2], [3, 1, 3], [1, 3, 1], [1, 3, 1, 0], [1, 0, 1, 2], [1, 2, 1, 3],
-    [0, 1, 0, 1], [2, 1, 2, 1], [3, 1, 2, 1], [2, 1, 2, 1, 0], [3, 1, 2, 1, 0], [0, 1, 3, 1, 2],
-    [3, 1, 3, 1, 2], [0, 1, 0, 1, 3], [2, 1, 0, 1, 3], [1, 0, 1, 2, 1], [1, 3, 1, 0, 1]}
+  {[3, 2, 3], [1, 2, 1], [0, 2, 0], [2, 0, 2], [2, 0, 2, 3], [2, 3, 2, 1], [2, 1, 2, 0],
+    [3, 2, 3, 2], [1, 2, 1, 2], [0, 2, 1, 2], [1, 2, 1, 2, 3], [0, 2, 1, 2, 3], [3, 2, 0, 2, 1],
+    [0, 2, 0, 2, 1], [3, 2, 3, 2, 0], [1, 2, 3, 2, 0], [2, 3, 2, 1, 2], [2, 0, 2, 3, 2]}
 
 /-- Extending a basis walk by one vertex gives a basis walk, a list which is not a walk, a walk of
 length five, or one of `d4ReducedWalks`. -/
@@ -546,33 +548,33 @@ private theorem signlessWord_D4_mem_of_mem_d4ReducedWalks {w : List (Fin 4)}
     (hw : w ∈ d4ReducedWalks) : W w ∈ S := by
   have hT {w : List (Fin 4)} (hw : w ∈ T := by decide) : W w ∈ S :=
     signlessWord_D4_mem_of_mem k hw
-  have hZ (X : List (Fin 4)) (l : Fin 4) (r : List (Fin 4)) (hl : l ≠ 1 := by decide) :=
+  have hZ (X : List (Fin 4)) (l : Fin 4) (r : List (Fin 4)) (hl : l ≠ 2 := by decide) :=
     signlessWord_D4_backtrack_mem k X hl r
   -- Two closed walks of length four at the trivalent vertex, used as intermediate steps.
-  have h₁ : W [1, 3, 1, 0, 1] ∈ S :=
-    signlessWord_D4_center_mem₃ k [] [0, 1] (hZ [1] 0 [1]) hT
-  have h₂ : W [1, 3, 1, 2, 1] ∈ S :=
-    signlessWord_D4_center_mem₂ k [1, 3] [] h₁ (hZ [1] 3 [1])
+  have h₁ : W [2, 0, 2, 3, 2] ∈ S :=
+    signlessWord_D4_center_mem₀ k [] [3, 2] (hZ [2] 3 [2]) hT
+  have h₂ : W [2, 0, 2, 1, 2] ∈ S :=
+    signlessWord_D4_center_mem₁ k [2, 0] [] h₁ (hZ [2] 0 [2])
   simp only [d4ReducedWalks, Finset.mem_insert, Finset.mem_singleton] at hw
   rcases hw with rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl | rfl |
     rfl | rfl | rfl | rfl | rfl
-  · exact hZ [] 0 []
-  · exact hZ [] 2 []
   · exact hZ [] 3 []
-  · exact signlessWord_D4_center_mem₃ k [] [] hT hT
-  · exact signlessWord_D4_center_mem₃ k [] [0] (hZ [1] 0 []) hT
-  · exact signlessWord_D4_center_mem₀ k [] [2] (hZ [1] 2 []) hT
-  · exact signlessWord_D4_center_mem₂ k [] [3] hT (hZ [1] 3 [])
-  · exact hZ [] 0 [1]
-  · exact hZ [] 2 [1]
-  · exact signlessWord_D4_center_mem₂ k [3] [] hT (hZ [] 3 [1])
-  · exact hZ [] 2 [1, 0]
-  · exact signlessWord_D4_center_mem₂ k [3] [0] (hZ [3, 1] 0 []) (hZ [] 3 [1, 0])
-  · exact signlessWord_D4_center_mem₃ k [0] [2] (hZ [] 0 [1, 2]) (hZ [0, 1] 2 [])
-  · exact hZ [] 3 [1, 2]
-  · exact hZ [] 0 [1, 3]
-  · exact signlessWord_D4_center_mem₀ k [2] [3] (hZ [] 2 [1, 3]) (hZ [2, 1] 3 [])
-  · exact signlessWord_D4_center_mem₀ k [] [2, 1] (hZ [1] 2 [1]) h₂
+  · exact hZ [] 1 []
+  · exact hZ [] 0 []
+  · exact signlessWord_D4_center_mem₀ k [] [] hT hT
+  · exact signlessWord_D4_center_mem₀ k [] [3] (hZ [2] 3 []) hT
+  · exact signlessWord_D4_center_mem₃ k [] [1] (hZ [2] 1 []) hT
+  · exact signlessWord_D4_center_mem₁ k [] [0] hT (hZ [2] 0 [])
+  · exact hZ [] 3 [2]
+  · exact hZ [] 1 [2]
+  · exact signlessWord_D4_center_mem₁ k [0] [] hT (hZ [] 0 [2])
+  · exact hZ [] 1 [2, 3]
+  · exact signlessWord_D4_center_mem₁ k [0] [3] (hZ [0, 2] 3 []) (hZ [] 0 [2, 3])
+  · exact signlessWord_D4_center_mem₀ k [3] [1] (hZ [] 3 [2, 1]) (hZ [3, 2] 1 [])
+  · exact hZ [] 0 [2, 1]
+  · exact hZ [] 3 [2, 0]
+  · exact signlessWord_D4_center_mem₃ k [1] [0] (hZ [] 1 [2, 0]) (hZ [1, 2] 0 [])
+  · exact signlessWord_D4_center_mem₃ k [] [1, 2] (hZ [2] 1 [2]) h₂
   · exact h₁
 
 private theorem signlessArrow_mul_mem_span (i j : Fin 4) {x : Π} (hx : x ∈ S) : A i j * x ∈ S := by

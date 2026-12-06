@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Topology.Sheaves.Cech.Cocycle
-public import TauCeti.Topology.Sheaves.Cech.Colimit
-import Mathlib.CategoryTheory.Limits.ConcreteCategory.WithAlgebraicStructures
+public import TauCeti.Topology.Sheaves.Cech.Cocycle.Class
 
 /-!
 # Degree one Čech cohomology of direct images
@@ -39,6 +37,9 @@ The proof works with cocycles, in three steps.
 
 * `TauCeti.Topology.CechOne.exists_d₀₁_eq_of_isZero_cechCohomology_one`: if the degree one Čech
   cohomology of a sheaf vanishes, every cocycle of every open cover is a coboundary.
+* `TauCeti.Topology.isZero_cechCohomology_one_of_forall_exists_d₀₁_eq`: conversely, the degree one
+  Čech cohomology of a presheaf vanishes if every cocycle of every point-neighbourhood cover is a
+  coboundary.
 * `TauCeti.Topology.isZero_cechCohomology_one_pushforward`: degree one Čech cohomology vanishes for
   the direct image of a sheaf with vanishing degree one Čech cohomology.
 
@@ -59,13 +60,23 @@ open CategoryTheory Limits Opposite TopologicalSpace TauCeti.CategoryTheory
 
 open scoped AlgebraicGeometry
 
-universe w u
+universe v w u
 
 namespace TauCeti.Topology
 
 variable {X Y : TopCat.{u}} {R : Type u} [Ring R]
 
 namespace CechOne
+
+/-- The one-cocycles of a direct image `f_* P` for a family `U` of opens of `Y` are the one-cocycles
+of `P` for the preimages `f⁻¹(U i)`. The two sides concern the same cochains: the sections of
+`f_* P` over `U i ⊓ U j` are by definition those of `P` over `f⁻¹(U i ⊓ U j)`, which is
+definitionally `f⁻¹(U i) ⊓ f⁻¹(U j)`, and likewise for triple intersections and restrictions. -/
+theorem mem_cocycles₁_pushforward_iff (P : (Opens X)ᵒᵖ ⥤ ModuleCat.{v} R) (f : X ⟶ Y)
+    {ι : Type w} {U : ι → Opens Y} {c : ∀ i j, (f _* P).obj (op (U i ⊓ U j))} :
+    c ∈ cocycles₁ (f _* P) U ↔ c ∈ cocycles₁ P fun i ↦ (Opens.map f).obj (U i) :=
+  ⟨fun hc ↦ (mem_cocycles₁_iff _ _).2 fun i j k ↦ (mem_cocycles₁_iff _ _).1 hc i j k,
+    fun hc ↦ (mem_cocycles₁_iff _ _).2 fun i j k ↦ (mem_cocycles₁_iff _ _).1 hc i j k⟩
 
 /-- **Vanishing degree one Čech cohomology through cocycles.** If the degree one Čech cohomology of
 a presheaf of modules `P` on `X` vanishes, then every cocycle `c` of an open cover `U` of `X` is the
@@ -75,28 +86,12 @@ theorem exists_d₀₁_eq_cochainsMap₁_of_isZero_cechCohomology_one
     (h : IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj P)) {ι : Type u} (U : ι → Opens X)
     (hU : IsOpenCover U) {c : ∀ i j, P.obj (op (U i ⊓ U j))} (hc : c ∈ cocycles₁ P U) :
     ∃ (V : PointOpenCover X) (φ : V.toFormalCoproduct ⟶ FormalCoproduct.mk ι U)
-      (b : ∀ x, P.obj (op (V.opens x))), d₀₁ P V.opens b = cochainsMap₁ φ c := by
-  obtain ⟨V₀, ⟨φ₀⟩⟩ := PointOpenCover.exists_refinement U hU
-  let a := toHomology P V₀.opens (cocyclesMap₁ φ₀ ⟨c, hc⟩)
-  -- the class of `c` on `V₀` dies in the colimit, hence on some finer point-neighbourhood cover
-  let D := (cechCohomologyDiagram (ModuleCat.{u} R) PointOpenCover.toFormalCoproduct
-    (fun _ _ h ↦ h) 1).flip.obj P
-  have ha : colimit.ι D V₀ a = 0 := by
-    rw [← cechCohomologyι_app, h.eq_of_tgt ((cechCohomologyι _ _ 1 V₀).app P) 0]
+      (b : ∀ x, P.obj (op (V.opens x))), d₀₁ P V.opens b = cochainsMap₁ φ c :=
+  -- the class of `c` in the vanishing Čech cohomology of `X` is zero
+  exists_d₀₁_eq_cochainsMap₁_of_toCechCohomology_eq_zero (c := ⟨c, hc⟩) hU <| by
+    rw [h.eq_of_tgt ((toCechCohomology _ 1 U hU).app P) 0]
     -- the zero morphism of modules vanishes on elements
     rfl
-  obtain ⟨V, ψ, hψ⟩ := Concrete.colimit_rep_eq_zero R D V₀ a ha
-  obtain ⟨χ⟩ := leOfHom ψ
-  rw [cechCohomologyDiagram_flip_obj_map _ _ _ P ψ χ] at hψ
-  have hχ : toHomology P V.opens (cocyclesMap₁ χ (cocyclesMap₁ φ₀ ⟨c, hc⟩)) = 0 := by
-    rw [toHomology_cocyclesMap₁]
-    -- `hψ` is this statement, with the value of the diagram at `V` not unfolded to the
-    -- cohomology of the Čech complex of `V`
-    exact hψ
-  obtain ⟨b, hb⟩ := (toHomology_eq_zero_iff _ _ _).1 hχ
-  refine ⟨V, χ ≫ φ₀, b, ?_⟩
-  rw [hb, cocyclesMap₁_apply_coe, cocyclesMap₁_apply_coe, cochainsMap₁_comp,
-    LinearMap.comp_apply]
 
 /-- **Vanishing degree one Čech cohomology kills the cohomology of every cover.** If the degree one
 Čech cohomology of a sheaf of modules `F` on `X` vanishes, then every cocycle of `F` for an open
@@ -113,29 +108,39 @@ end CechOne
 
 open CechOne
 
+/-- **Vanishing degree one Čech cohomology from cocycles.** If every cocycle of a presheaf of
+modules `P` on `X` for every point-neighbourhood cover is a coboundary, then the degree one Čech
+cohomology of `P` vanishes. This is the converse of
+`TauCeti.Topology.CechOne.exists_d₀₁_eq_of_isZero_cechCohomology_one`. -/
+theorem isZero_cechCohomology_one_of_forall_exists_d₀₁_eq (P : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R)
+    (h : ∀ U : PointOpenCover X, ∀ c ∈ cocycles₁ P U.opens, ∃ a, d₀₁ P U.opens a = c) :
+    IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj P) := by
+  -- the colimit vanishes once the degree one cohomology of each Čech complex does
+  refine (IsZero.iff_id_eq_zero _).2 (cechCohomology_obj_hom_ext fun U ↦ ?_)
+  have : Subsingleton (((cechComplexFunctor U.opens).obj P).homology 1) :=
+    (subsingleton_homology_one_iff _ _).2 (h U)
+  have hz : IsZero (((cechComplexFunctor U.opens).obj P).homology 1) :=
+    ModuleCat.isZero_of_subsingleton _
+  exact hz.eq_of_src _ _
+
 /-- **Degree one Čech cohomology of a direct image.** If a sheaf of modules `F` on `X` has vanishing
 degree one Čech cohomology, then so does its direct image `f_* F` along any continuous map
 `f : X ⟶ Y`. -/
 theorem isZero_cechCohomology_one_pushforward (F : TopCat.Sheaf (ModuleCat.{u} R) X) (f : X ⟶ Y)
     (h : IsZero ((cechCohomology X (ModuleCat.{u} R) 1).obj F.obj)) :
     IsZero ((cechCohomology Y (ModuleCat.{u} R) 1).obj (f _* F.obj)) := by
-  refine (IsZero.iff_id_eq_zero _).2 (cechCohomology_obj_hom_ext fun U ↦ ?_)
+  refine isZero_cechCohomology_one_of_forall_exists_d₀₁_eq _ fun U c hc ↦ ?_
   -- a cocycle of `f_* F` for `U` is a cocycle of `F` for the cover of `X` by the preimages
   -- `f⁻¹(U y)`, hence a coboundary there, which is a coboundary of `f_* F` for `U`
   have hU : IsOpenCover fun y ↦ (Opens.map f).obj (U.opens y) := U.isOpenCover.comap f.hom
+  obtain ⟨a, ha⟩ := exists_d₀₁_eq_of_isZero_cechCohomology_one F h hU
+    ((mem_cocycles₁_pushforward_iff F.obj f).1 hc)
   -- the sections and restriction maps of `f_* F` are by definition those of `F` on preimages, so
-  -- the cocycle identities and coboundaries for `f_* F` and `U` are those for `F` and `f⁻¹(U y)`
-  have : Subsingleton (((cechComplexFunctor U.opens).obj (f _* F.obj)).homology 1) := by
-    refine (subsingleton_homology_one_iff _ _).2 fun c hc ↦ ?_
-    obtain ⟨a, ha⟩ := exists_d₀₁_eq_of_isZero_cechCohomology_one F h hU (c := c)
-      ((mem_cocycles₁_iff _ _).2 fun i j k ↦ (mem_cocycles₁_iff _ _).1 hc i j k)
-    refine ⟨a, funext fun i ↦ funext fun j ↦ ?_⟩
-    have ha' := congrFun (congrFun ha i) j
-    rw [d₀₁_apply] at ha'
-    rw [d₀₁_apply]
-    exact ha'
-  have hz : IsZero (((cechComplexFunctor U.opens).obj (f _* F.obj)).homology 1) :=
-    ModuleCat.isZero_of_subsingleton _
-  exact hz.eq_of_src _ _
+  -- the coboundaries for `f_* F` and `U` are those for `F` and `f⁻¹(U y)`
+  refine ⟨a, funext fun i ↦ funext fun j ↦ ?_⟩
+  have ha' := congrFun (congrFun ha i) j
+  rw [d₀₁_apply] at ha'
+  rw [d₀₁_apply]
+  exact ha'
 
 end TauCeti.Topology

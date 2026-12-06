@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LocalField.Different.Herbrand
 public import TauCeti.NumberTheory.LocalField.Herbrand.Tower
 public import TauCeti.NumberTheory.LocalField.Norm.Basic
+import TauCeti.Data.Nat.RoundUp
 import TauCeti.NumberTheory.LocalField.FiniteExtension.GaloisInduction
 import TauCeti.NumberTheory.LocalField.Norm.PrimeDegree
 
@@ -27,6 +28,11 @@ for every `n : ℕ`. Read without the shift, these give
 comparison of the norm group of an abelian extension with its upper ramification filtration,
 through which its conductor is computed.
 
+In prime degree `p`, Wintenberger’s estimate bounds the norm additivity defect by
+`𝓂[K] ^ ⌈(p - 1) * u / p⌉₊` when `G^u = Gal(L/K)`. This gives the additivity input
+for norm maps between the truncated integer rings `𝒪_E / 𝔪^{r(E)}` in the field-of-norms
+construction.
+
 The proof is Serre's. The trace bound in
 `TauCeti.NumberTheory.LocalField.Different.Herbrand` comes first: Hilbert's formula
 `d(L/K) = ∑_{i ≥ 0} (#G_i - 1)` and the defining identity `#G_1 + ⋯ + #G_m = n · #G_0` of
@@ -45,11 +51,18 @@ is transitive, `N_{L/K} = N_{F/K} ∘ N_{L/F}`, and so is the inverse Herbrand f
 * `TauCeti.map_normUnits_unitFiltration_psiNat_le`: `N_{L/K}(U(L, ψℕ_{L/K}(n))) ⊆ U(K, n)`.
 * `TauCeti.map_normUnits_unitFiltration_le_floor_herbrand`: the unshifted form,
   `N_{L/K}(U(L, i)) ⊆ U(K, ⌊φ_{L/K}(i)⌋)`.
+* `TauCeti.norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top`:
+  in prime degree `p`, if `G^u = Gal(L/K)`, then
+  `N(α + β) - N(α) - N(β) ∈ 𝓂[K] ^ ⌈(p - 1) * u / p⌉₊` for integral `α` and `β`.
 
 ## References
 
 * [J.-P. Serre, *Corps Locaux*][serre1968], Chapter V, §3 (Lemmas 4 and 5) and §6
   (Proposition 8).
+* J.-P. Wintenberger, [*Le corps des normes de certaines extensions infinies de corps locaux;
+  applications*](https://www.numdam.org/item/ASENS_1983_4_16_1_59_0/),
+  Annales scientifiques de l’École Normale Supérieure 16 (1983), 59–89, §2.2.2,
+  Lemma 2.2.2.3.
 -/
 
 public section
@@ -202,6 +215,65 @@ theorem norm_one_add_sub_one_sub_norm_mem_maximalIdeal_pow_succ
   exact add_mem (trace_mem_maximalIdeal_pow_succ hℓ.two_le hG hz)
     (trace_mem_maximalIdeal_pow_succ hℓ.two_le hG
       (Ideal.pow_le_pow_right (show v ≤ 2 * v by omega) hw))
+
+/-- In prime degree, the norm is additive modulo `𝓂[K] ^ r` whenever
+`e(L/K) * r ≤ d(L/K)`. -/
+theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_mul_le_differentExponent
+    (hℓ : (finrank K L).Prime) {r : ℕ}
+    (hr : ramificationIndex K L * r ≤ differentExponent K L) (α β : 𝒪[L]) :
+    Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β ∈ 𝓂[K] ^ r := by
+  have htrace (z : 𝒪[L]) : Algebra.trace 𝒪[K] 𝒪[L] z ∈ 𝓂[K] ^ r := by
+    rw [← Algebra.intTrace_eq_trace]
+    exact intTrace_mem_maximalIdeal_pow_of_mem (m := 0) (by simp) (by simpa only [zero_add])
+  have hdvd {a b : 𝒪[L]} (hab : a ∣ b) :
+      Algebra.norm 𝒪[K] (a + b) - Algebra.norm 𝒪[K] a - Algebra.norm 𝒪[K] b ∈
+        𝓂[K] ^ r := by
+    obtain ⟨z, rfl⟩ := hab
+    obtain ⟨w, -, hN⟩ := exists_norm_one_add_eq_of_mem_maximalIdeal_pow hℓ
+      (m := 0) (x := z) (by simp)
+    have hfactor : a + a * z = a * (1 + z) := by rw [mul_add, mul_one]
+    have heq : Algebra.norm 𝒪[K] (a + a * z) - Algebra.norm 𝒪[K] a -
+        Algebra.norm 𝒪[K] (a * z) =
+        Algebra.norm 𝒪[K] a * (Algebra.trace 𝒪[K] 𝒪[L] z + Algebra.trace 𝒪[K] 𝒪[L] w) := by
+      simp only [hfactor, map_mul, hN]
+      ring
+    rw [heq]
+    exact Ideal.mul_mem_left _ _ (add_mem (htrace z) (htrace w))
+  rcases ValuationRing.dvd_total α β with hab | hba
+  · exact hdvd hab
+  · simpa only [add_comm β α, sub_sub, add_comm (Algebra.norm 𝒪[K] β) (Algebra.norm 𝒪[K] α)]
+      using hdvd hba
+
+/-- In a Galois extension of prime degree `p`, if `G^u = Gal(L/K)`, the valuation of
+`N(α + β) - N(α) - N(β)` is at least `(p - 1) * u / p` for integral `α` and `β`.
+This is the additivity estimate of Wintenberger (1983), Lemma 2.2.2.3. -/
+theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top
+    (hℓ : (finrank K L).Prime)
+    {u : RamificationIndexDomain} (hu : upperRamificationGroup K L u = ⊤) (α β : 𝒪[L]) :
+    Algebra.norm 𝒪[K] (α + β) - Algebra.norm 𝒪[K] α - Algebra.norm 𝒪[K] β ∈
+      𝓂[K] ^ ⌈((finrank K L : ℝ) - 1) * (u : ℝ) / finrank K L⌉₊ := by
+  let p := finrank K L
+  have hcast : ((p - 1 : ℕ) : ℝ) = (p : ℝ) - 1 := by rw [Nat.cast_sub hℓ.pos, Nat.cast_one]
+  by_cases hu0 : (u : ℝ) ≤ 0
+  · have hceil : ⌈((finrank K L : ℝ) - 1) * (u : ℝ) / finrank K L⌉₊ = 0 :=
+      Nat.ceil_eq_zero.mpr <|
+      div_nonpos_of_nonpos_of_nonneg (mul_nonpos_of_nonneg_of_nonpos (by rw [← hcast]; positivity)
+        hu0) (Nat.cast_nonneg p)
+    simp only [hceil, pow_zero, Ideal.one_eq_top, Submodule.mem_top]
+  let t := ⌈(u : ℝ)⌉₊
+  simp only [upperRamificationGroup_def,
+    inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top K L hu,
+    lowerRamificationGroupReal_def, ← Int.natCast_ceil_eq_ceil (le_of_not_ge hu0)] at hu
+  have he : ramificationIndex K L = p :=
+    (isTotallyRamified_iff_ramificationIndex_eq_finrank K L).1 <|
+      isTotallyRamified_of_lowerRamificationGroup_eq_top (Int.natCast_nonneg t) hu
+  have hd : (t + 1) * (p - 1) ≤ differentExponent K L :=
+    succ_mul_finrank_sub_one_le_differentExponent_of_lowerRamificationGroup_eq_top K L hu
+  have hround : p * ⌈((p : ℝ) - 1) * (u : ℝ) / p⌉₊ ≤ (t + 1) * (p - 1) := by
+    simpa only [hcast, add_mul, one_mul, mul_comm t] using
+      Nat.mul_ceil_mul_div_le (p - 1) p (u : ℝ)
+  exact norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_mul_le_differentExponent hℓ
+    (by simpa only [he] using hround.trans hd) α β
 
 end Norm
 

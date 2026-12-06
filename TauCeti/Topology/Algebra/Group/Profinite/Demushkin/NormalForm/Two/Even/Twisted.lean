@@ -127,8 +127,8 @@ private theorem exists_continuousMulEquiv_gradedMk_eq_demushkinWordNeTwo_of_rang
     (nondegenerate_degreeOneForm_demushkinWordNeTwo hn hq)
     (not_isAlt_degreeOneForm_demushkinWordNeTwo hn0 hq4)
   refine ⟨e₁,
-    (e₁ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).toMonoidHom.map_pLowerCentralSeries_le
-      (e₁ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous 1 ⟨r, hr₁, rfl⟩, ?_⟩
+    e₁.toContinuousMonoidHom.toMonoidHom.map_pLowerCentralSeries_le
+      e₁.toContinuousMonoidHom.continuous 1 ⟨r, hr₁, rfl⟩, ?_⟩
   rw [← he₁, gradedMap_gradedMk]
   rfl
 
@@ -220,9 +220,10 @@ private theorem exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_apply_e
       e r₁ = demushkinWordNeTwo (2 + 2 ^ f) n (freeProPGen 2 n) := by
   -- The character `χ₂ = χ ∘ e₂` has the tabulated values on the generators.
   set χ₂ : freeProP 2 (Fin n) →ₜ* ℤ_[2]ˣ :=
-    χ.comp (e₂ : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)) with hχ₂
+    χ.comp e₂.toContinuousMonoidHom with hχ₂
   have hχ₂apply : ∀ g, χ₂ g = χ (e₂ g) := fun g ↦ by
-    rw [hχ₂, ContinuousMonoidHom.coe_comp, Function.comp_apply, ContinuousMonoidHom.coe_coe]
+    rw [hχ₂, ContinuousMonoidHom.coe_comp, Function.comp_apply,
+      ContinuousMulEquiv.coe_toContinuousMonoidHom]
   have hχ₂₁ : (χ₂ (of ⟨1, hn1⟩) : ℤ_[2]) * (1 - ((2 + 2 ^ f : ℕ) : ℤ_[2])) = 1 := by
     rw [hχ₂apply, he₂, ite_eq_left rfl]
     push_cast
@@ -242,9 +243,9 @@ private theorem exists_continuousMulEquiv_apply_eq_demushkinWordNeTwo_of_apply_e
       exact not_isOfFinOrder_of_val_mul_one_add_eq_neg_one hv h4 (pow_ne_zero _ two_ne_zero))
   have hkill₂ : ∀ D : freeProP 2 (Fin n) → ℤ_[2], Continuous D → IsCrossedHom χ₂ D →
       D (e₂.symm r₁) = 0 := fun D hDc hD ↦
-    hkill _ (hDc.comp (e₂.symm : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)).continuous)
-      (hD.comp (e₂.symm : freeProP 2 (Fin n) →ₜ* freeProP 2 (Fin n)) fun x ↦ by
-        rw [hχ₂apply, ContinuousMonoidHom.coe_coe, e₂.apply_symm_apply])
+    hkill _ (hDc.comp e₂.symm.toContinuousMonoidHom.continuous)
+      (hD.comp e₂.symm.toContinuousMonoidHom fun x ↦ by
+        rw [hχ₂apply, ContinuousMulEquiv.coe_toContinuousMonoidHom, e₂.apply_symm_apply])
   -- The successive approximation inside `X`.
   obtain ⟨e₃, -, he₃⟩ :=
     exists_continuousMulEquiv_apply_demushkinWordNeTwo_eq_of_crossedHom_single_eq_zero hn hn1 hq

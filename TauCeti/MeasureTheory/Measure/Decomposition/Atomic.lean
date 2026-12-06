@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 public import Mathlib.MeasureTheory.Measure.MutuallySingular
 public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Countable
+import TauCeti.MeasureTheory.Measure.Typeclasses.NullSingletonClass
 import Mathlib.MeasureTheory.Measure.Real
 import Mathlib.MeasureTheory.Measure.WithDensityFinite
 import Mathlib.Topology.Order.IsLUB
@@ -68,6 +69,7 @@ public section
 noncomputable section
 
 open MeasureTheory Set
+open scoped ENNReal
 
 namespace MeasureTheory.Measure
 
@@ -167,6 +169,28 @@ theorem countable_positiveSingletons (μ : Measure X) [SFinite μ] :
   simpa [positiveSingletons, pos_iff_ne_zero] using
     (Measure.countable_meas_level_set_pos (μ := μ) (g := id) measurable_id)
 
+/-- A finite measure has only finitely many singletons of mass at least a nonzero threshold. -/
+theorem finite_setOf_le_measure_singleton (μ : Measure X) [IsFiniteMeasure μ]
+    {ε : ℝ≥0∞} (hε : ε ≠ 0) : {x | ε ≤ μ {x}}.Finite := by
+  by_contra hinf
+  exact measure_ne_top μ _ (Set.Infinite.meas_eq_top hinf ⟨ε, hε, fun _ hx ↦ hx⟩)
+
+/-- The number of singletons of mass at least `ε`, multiplied by `ε`, is bounded by the
+mass of the whole space. For an infinite set of such points, `Set.ncard` is zero. -/
+theorem ncard_setOf_le_measure_singleton_mul_le (μ : Measure X) (ε : ℝ≥0∞) :
+    ({x | ε ≤ μ {x}}.ncard : ℝ≥0∞) * ε ≤ μ univ := by
+  classical
+  by_cases hB : {x | ε ≤ μ {x}}.Finite
+  · rw [Set.ncard_eq_toFinset_card _ hB]
+    calc
+      (hB.toFinset.card : ℝ≥0∞) * ε = ∑ _x ∈ hB.toFinset, ε := by
+        rw [Finset.sum_const, nsmul_eq_mul]
+      _ ≤ ∑ x ∈ hB.toFinset, μ {x} :=
+        Finset.sum_le_sum fun x hx ↦ hB.mem_toFinset.mp hx
+      _ = μ hB.toFinset := sum_measure_singleton
+      _ ≤ μ univ := measure_mono (subset_univ _)
+  · simp [Set.Infinite.ncard hB]
+
 /-- The positive-mass singleton points form a measurable set for an s-finite measure. -/
 theorem measurableSet_positiveSingletons (μ : Measure X) [SFinite μ] :
     MeasurableSet (positiveSingletons μ) :=
@@ -238,10 +262,7 @@ theorem atomicPart_apply_compl (μ : Measure X) [SFinite μ] :
 singular to every measure with zero singleton masses. -/
 theorem mutuallySingular_atomicPart (μ ν : Measure X) [SFinite μ] [NullSingletonClass ν] :
     atomicPart μ ⟂ₘ ν :=
-  ⟨(positiveSingletons μ)ᶜ, (measurableSet_positiveSingletons μ).compl,
-    atomicPart_apply_compl μ, by
-      rw [compl_compl]
-      exact (countable_positiveSingletons μ).measure_zero ν⟩
+  .of_countable (countable_positiveSingletons μ) (atomicPart_apply_compl μ)
 
 /-- The point-mass part and the diffuse remainder sum to the original s-finite measure. -/
 theorem atomicPart_add_diffusePart (μ : Measure X) [SFinite μ] :

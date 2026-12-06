@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.Cap.Grading
 public import TauCeti.Geometry.Symplectic.Floer.Cap.Smoothing
 public import TauCeti.Geometry.Symplectic.Hamiltonian.LinearizedFlow
 public import TauCeti.Topology.Homotopy.AddCircle
+import TauCeti.Geometry.Manifold.Flow.TimeDependent.Regularity
 
 /-!
 # Capped one-periodic orbits on a closed manifold
@@ -149,7 +150,7 @@ theorem exists_isSmoothBasedCap_orbitLoop [FiniteDimensional ℝ E] [I.Boundaryl
       (fun p : ℝ × M ↦ (⟨p.2, X p.1 p.2⟩ : TangentBundle I M)))
     (x : contractiblePeriodicSolutions X 1) : ∃ u, IsSmoothBasedCap I (orbitLoop x) u :=
   exists_isSmoothBasedCap_iff.2 ⟨orbitLoop_homotopic_refl x, x.val,
-    contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent (n := ⊤) le_top hX
+    contMDiff_of_contMDiff_of_forall_hasMFDerivAt_timeDependent hX
       (mem_periodicSolutions.1 (contractiblePeriodicSolutions_subset x.property)).1,
     periodic_of_mem_periodicSolutions (contractiblePeriodicSolutions_subset x.property),
         fun t ↦ by simp⟩

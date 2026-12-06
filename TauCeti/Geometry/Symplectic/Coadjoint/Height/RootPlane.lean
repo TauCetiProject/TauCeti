@@ -31,7 +31,10 @@ namespace `TauCeti.IsRootPlaneDecomposition`:
   (`manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_eq_two_mul_card`);
 * for nonzero planes, `x` is a nondegenerate critical point exactly when `α_i(X) ≠ 0` for every
   root with `α_i(q) ≠ 0`
-  (`isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff`).
+  (`isManifoldNondegenerateCriticalPoint_orbitMap_coadjointRepresentation_apply_iff`);
+* for planes of dimension two and a separating `B`, the orbit through `B q` has dimension
+  `2 #{i | α_i(q) ≠ 0}`
+  (`finrank_quotientModelSpace_stabilizer_coadjointRepresentation_eq_two_mul_card`).
 
 For a **regular** `X ∈ t`, with `α_i(X) ≠ 0` for every root, the critical points of `f_X` are the
 points of the orbit lying over `t`, those with `q ∈ t`
@@ -117,6 +120,20 @@ theorem manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_eq_two_mul_car
   rw [Dual.manifoldMorseIndex_orbitMap_coadjointRepresentation_apply_eq_sigNeg hB hq
       (hD.lie_eq_zero X.property q.property),
     hD.sigNeg_toQuadraticMap_heightHessian_eq_two_mul_card hF]
+
+/-- **The dimension of a coadjoint orbit through a torus point.** In a root-plane decomposition of
+`𝔤` with planes of dimension two, for a separating invariant form `B` and `q ∈ t`, the coadjoint
+orbit of `B q` has dimension `2 #{i | α_i(q) ≠ 0}`: the planes with `α_i(q) = 0` lie in the
+infinitesimal stabilizer. -/
+theorem finrank_quotientModelSpace_stabilizer_coadjointRepresentation_eq_two_mul_card [Fintype ι]
+    (hD : IsRootPlaneDecomposition B t α F J) (hB : B.lieInvariant (GroupLieAlgebra I G))
+    (hsep : B.SeparatingLeft) (hF : ∀ i, finrank ℝ (F i) = 2) (q : t) :
+    finrank ℝ (Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer (B q))) =
+      2 * #{i | α i q ≠ 0} := by
+  have : FiniteDimensional ℝ (GroupLieAlgebra I G) := inferInstanceAs (FiniteDimensional ℝ E)
+  rw [Dual.finrank_quotientModelSpace_eq_finrank_quotient_lieAnnihilator,
+    hD.finrank_quotient_lieAnnihilator hB hsep q, Finset.sum_congr rfl fun i _ ↦ hF i,
+    Finset.sum_const, smul_eq_mul, mul_comm]
 
 /-- **Nondegenerate critical points of a height at a torus point.** In a root-plane decomposition
 of `𝔤` with nonzero planes, for a separating invariant form `B`, if `μ x = B q` with `q ∈ t`, then

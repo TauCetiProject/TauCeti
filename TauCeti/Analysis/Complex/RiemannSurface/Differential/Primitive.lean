@@ -156,14 +156,14 @@ theorem HolomorphicAt.exists_mem_maximalAtlas_mvfderiv_eq (hω : ω.HolomorphicA
     have h' : ((localMultiplicity f x : ℤ) - 1) = 0 := by exact_mod_cast h.symm
     omega
   obtain ⟨U, hU, hUo, hxU⟩ := eventually_nhds_iff.1 (hf.and hdf)
-  obtain ⟨e, he, hxe, he0, hsub, hpow⟩ := exists_chart_eq_pow_localMultiplicity hf hnc
-    (chart_mem_maximalAtlas (f x)) (mem_chart_source ℂ (f x)) (inter_mem hW (hUo.mem_nhds hxU))
-  simp only [chartAt_self_eq, OpenPartialHomeomorph.refl_apply, id_eq, hm, pow_one] at hpow
+  obtain ⟨e, he, hxe, he0, hsub, hpow⟩ :=
+    exists_chart_sub_eq_pow_localMultiplicity hf hnc (inter_mem hW (hUo.mem_nhds hxU))
+  simp only [hm, pow_one] at hpow
   refine ⟨e, he, hxe, he0, fun y hy ↦ (hsub hy).1, fun y hy ↦ ?_⟩
   -- On its open domain, `e` is `f` minus a constant.
   have heq : (fun z ↦ f z + -f x) =ᶠ[𝓝 y] e := by
     filter_upwards [e.open_source.mem_nhds hy] with z hz
-    rw [← sub_eq_add_neg, (hpow z hz).2]
+    rw [← sub_eq_add_neg, hpow z hz]
   rw [← Filter.EventuallyEq.mvfderiv_eq heq, TauCeti.mvfderiv_add_const, (hU y (hsub hy).2).2]
 
 /-- **Flat charts differ by translations.** Two charts with `ω = de` and `ω = de'` on their

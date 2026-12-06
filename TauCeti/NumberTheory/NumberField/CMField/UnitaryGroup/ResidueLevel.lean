@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.PrincipalLev
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SplitPlace
 import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue
+import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Residue.Level
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -155,27 +155,50 @@ theorem ker_residuePi {σ : Type*} (w : σ → HeightOneSpectrum (𝓞 E))
     rw [← coe_integralAdelicUnitaryGroupEquiv, MulEquiv.apply_symm_apply]
   rw [Subgroup.mem_subgroupOf, mem_principalUnitaryLevel_iff, ← ha]
   simp only [(integralGL_injective E ι).eq_iff, exists_eq_left]
-  rw [completedIdeal_prod_eq_iInf E (fun v _ u _ hvu ↦ v.isCoprime_of_ne u hvu)]
-  -- Reduction is trivial exactly when the entries of the difference from the identity vanish.
-  have hentry (i : σ) : residueProj E ι (w i) g = 1 ↔
-      ∀ j k, (a : Matrix ι ι (integralAdeles (𝓞 E) E)) j k - (1 : Matrix ι ι _) j k ∈
-        completedIdeal E (w i).asIdeal := by
-    let f := (residue ((w i).adicCompletionIntegers E)).comp (FiniteAdeleRing.integralProj E (w i))
-    have hlocal : integralProj E ι (w i) g =
-        GeneralLinearGroup.map (FiniteAdeleRing.integralProj E (w i)) a := by
+  -- Reduction is trivial exactly when every entry of the difference from the identity
+  -- has zero residue at the chosen place.
+  have hentry (v : HeightOneSpectrum (𝓞 E)) : residueProj E ι v g = 1 ↔
+      ∀ j k, residue _ (FiniteAdeleRing.integralProj E v
+        ((a : Matrix ι ι (integralAdeles (𝓞 E) E)) j k - (1 : Matrix ι ι _) j k)) = 0 := by
+    have hlocal : integralProj E ι v g =
+        GeneralLinearGroup.map (FiniteAdeleRing.integralProj E v) a := by
       apply GeneralLinearGroup.ext
       intro j k
       apply Subtype.ext
       rw [coe_integralProj_apply, ← ha, integralGL_apply, GeneralLinearGroup.map_apply,
         FiniteAdeleRing.coe_integralProj_apply]
-    rw [residueProj_apply, hlocal, ← GeneralLinearGroup.map_comp_apply]
-    change GeneralLinearGroup.map f a = 1 ↔ _
-    conv_lhs => rw [← map_one (GeneralLinearGroup.map f), GeneralLinearGroup.ext_iff]
-    simp only [← ker_residue_comp_integralProj, RingHom.mem_ker, map_sub, sub_eq_zero,
-      GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_one, f]
+    rw [residueProj_apply, hlocal, ← GeneralLinearGroup.map_comp_apply,
+      ← GeneralLinearGroup.map_comp]
+    conv_lhs => rw [← map_one (GeneralLinearGroup.map
+      ((residue (v.adicCompletionIntegers E)).comp (FiniteAdeleRing.integralProj E v))),
+      GeneralLinearGroup.ext_iff]
+    simp only [GeneralLinearGroup.map_apply, GeneralLinearGroup.coe_one, RingHom.comp_apply,
+      map_sub, sub_eq_zero]
   simp only [MonoidHom.mem_ker, funext_iff, Pi.one_apply, residuePi_apply, hentry,
-    Submodule.mem_iInf, hw.mem_toFinset, Set.forall_mem_range]
-  exact ⟨fun h i j k ↦ h k i j, fun h k i j ↦ h i j k⟩
+    mem_completedIdeal_prod_asIdeal_iff, hw.mem_toFinset, Set.forall_mem_range]
+  exact ⟨fun h j k i ↦ h i j k, fun h i j k ↦ h j k i⟩
+
+/-- An integral matrix inserted at a split place reduces to its residue matrix at that coordinate
+and to the identity at every other specified place, provided neither split component occurs
+elsewhere in the family. -/
+theorem residuePi_eq_mulSingle_ofSplitPlace {σ : Type*} [DecidableEq σ]
+    {w : σ → HeightOneSpectrum (𝓞 E)} {x : σ}
+    (hw : ∀ j ≠ x, w j ≠ w x) (hc : ∀ j, (w x).conjPlace ≠ w j)
+    {k : GL ι ((w x).adicCompletionIntegers E)} {g : integralAdelicUnitaryGroup E ι}
+    (hg : (g : finiteAdelicUnitaryGroup E ι) = ofSplitPlace E ι (w x) (hc x)
+      (GeneralLinearGroup.map ((w x).adicCompletionIntegers E).subtype k)) :
+    residuePi E ι w g = Pi.mulSingle x (GeneralLinearGroup.map (residue _) k) := by
+  ext j : 1
+  rw [residuePi_apply, residueProj_apply]
+  by_cases hj : j = x
+  · subst j
+    have hp : integralProj E ι (w x) g = k := integralProj_eq_iff.mpr (by
+      rw [hg, proj_ofSplitPlace_self])
+    rw [Pi.mulSingle_eq_same, hp]
+  · rw [Pi.mulSingle_eq_of_ne hj]
+    have hp : integralProj E ι (w j) g = 1 := integralProj_eq_iff.mpr (by
+      rw [hg, proj_ofSplitPlace_of_ne (hc x) (hw j hj) (hc j).symm, map_one])
+    rw [hp, map_one]
 
 /-! ### Surjectivity of the reduction at split places -/
 

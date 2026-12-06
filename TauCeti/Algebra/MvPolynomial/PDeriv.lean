@@ -65,11 +65,15 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   the variables of `p`.
 * `Derivation.map_aeval_eq_aeval_pderiv`: a derivation dual to `x` along the index `i` acts on
   `p(x)` as the partial derivative `∂/∂Xᵢ`.
+* `Derivation.map_aeval_eq_sum`: the chain rule `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` for an
+  arbitrary derivation `D`.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
 * `MvPolynomial.hasFiniteSupport_pderiv`: only finitely many partial derivatives of a polynomial
   are nonzero.
 * `MvPolynomial.derivation_apply_eq_sum_vars`: every derivation `D` on `MvPolynomial σ R` satisfies
   `D p = ∑ i ∈ p.vars, pderiv i p • D (X i)`.
+* `MvPolynomial.X_mul_pderiv_prod_X_pow`: the Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial
+  `∏ₖ Xₖ ^ βₖ` by `βⱼ`.
 * `MvPolynomial.totalDegree_iterate_pderiv_le`: the `k`-th iterated partial derivative has total
   degree at most `totalDegree p - k`.
 * `MvPolynomial.degreeOf_iterate_pderiv_le`: the `k`-th iterated partial derivative along `Xᵢ` has
@@ -194,6 +198,28 @@ theorem derivation_apply_eq_sum_vars {M : Type*} [AddCommMonoid M] [Module R M]
   have hD' : ∀ q, D' q = ∑ i ∈ p.vars, pderiv i q • D (X i) := fun q ↦ by simp [D']
   rw [← hD']
   exact derivation_eq_of_forall_mem_vars fun j hj ↦ by simp [hD', pderiv_X, Pi.single_apply, hj]
+
+/-- For finitely many variables, every `R`-linear derivation `D` on `MvPolynomial σ R` expands
+over all variables: `D p = ∑ i, pderiv i p • D (X i)`. -/
+theorem derivation_apply_eq_sum [Fintype σ] {M : Type*} [AddCommMonoid M] [Module R M]
+    [Module (MvPolynomial σ R) M] [IsScalarTower R (MvPolynomial σ R) M]
+    (D : Derivation R (MvPolynomial σ R) M) (p : MvPolynomial σ R) :
+    D p = ∑ i, pderiv i p • D (X i) := by
+  rw [derivation_apply_eq_sum_vars]
+  exact Finset.sum_subset (Finset.subset_univ _) fun i _ hi ↦ by
+    rw [pderiv_eq_zero_of_notMem_vars hi, zero_smul]
+
+/-- The Euler operator `Xⱼ ∂/∂Xⱼ` multiplies the monomial `∏ₖ Xₖ ^ βₖ` by its degree `βⱼ` in
+`Xⱼ`. -/
+theorem X_mul_pderiv_prod_X_pow [Fintype σ] (β : σ → ℕ) (j : σ) :
+    X j * pderiv j (∏ k, X k ^ β k : MvPolynomial σ R) =
+      (β j : MvPolynomial σ R) * ∏ k, X k ^ β k := by
+  have hm : (∏ k, X k ^ β k : MvPolynomial σ R) =
+      monomial (Finsupp.equivFunOnFinite.symm β) 1 := by
+    rw [monomial_eq, C_1, one_mul, Finsupp.prod_fintype _ _ (by simp)]
+    simp
+  rw [hm, X_mul_pderiv_monomial, nsmul_eq_mul]
+  simp
 
 /-- Partial differentiation lowers the total degree by at least one. -/
 theorem totalDegree_pderiv_le (i : σ) (p : MvPolynomial σ R) :
@@ -556,5 +582,21 @@ theorem map_aeval_eq_aeval_pderiv (D : Derivation k R R) {x : σ → R} {i : σ}
   | add p q hp hq => simp [hp, hq]
   | mul_X p j hp =>
     by_cases h : i = j <;> simp [leibniz, hp, hx, h, mul_comm, add_comm]
+
+omit [DecidableEq σ] in
+/-- **The chain rule for a derivation**: for an `R`-derivation `D` out of a `k`-algebra `A` and a
+polynomial `q` in finitely many variables with coefficients in a commutative semiring `k` over
+which `R` is an algebra, `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ`. -/
+theorem map_aeval_eq_sum {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R A]
+    [IsScalarTower k R A] [AddCommMonoid M] [Module A M] [Module R M] [Fintype σ]
+    (D : Derivation R A M) (x : σ → A) (q : MvPolynomial σ k) :
+    D (aeval x q) = ∑ i, aeval x (pderiv i q) • D (x i) := by
+  classical
+  induction q using MvPolynomial.induction_on with
+  | C c => simp [IsScalarTower.algebraMap_apply k R A]
+  | add q r hq hr => simp [hq, hr, add_smul, Finset.sum_add_distrib]
+  | mul_X q j hq =>
+    simp [leibniz, hq, add_smul, Finset.sum_add_distrib, Finset.smul_sum, Pi.single_apply,
+      mul_smul, apply_ite, ite_smul]
 
 end Derivation

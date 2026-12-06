@@ -8,12 +8,15 @@ module
 public import TauCeti.Analysis.Fredholm.SemiFredholm
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 import TauCeti.Analysis.Calculus.BumpFunction.Punctured.Plane
+import TauCeti.Analysis.Complex.EquivRealProd
 import TauCeti.Analysis.Complex.RealChart
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Linearization
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Chart
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Cokernel
 import TauCeti.MeasureTheory.Function.Jacobian
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 
 /-!
 # The linearized Floer operator on spheres with moving input ends is Fredholm
@@ -86,6 +89,35 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDim
 
 /-! ### The `L²` norm from the energies on the ends -/
 
+omit [Fintype ι] in
+/-- **The `L²` density on the band of an input end.** Let the discs `‖w - c i‖ < ‖a i‖ / 2` of
+the input ends be pairwise disjoint, with nonzero scales, and let `‖J(z, u z)‖ ≤ B` on the plane
+minus the centers. If `ζ` lies beyond the height `0`, then `|det dφ_i(ζ)| ‖g(φ_i ζ)‖²` is at most
+`(1 + B)²` times the energy density at `ζ` of the pulled-back form, for the chart
+`φ_i = realChart (z ↦ c i + a i φ₀(z))` of the input end `i`. -/
+private theorem abs_det_mul_norm_sq_le_mul_sobolevDensity_of_movingEnds (ha : ∀ i, a i ≠ 0)
+    (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
+    {J : ℝ × ℝ → V → AlmostComplexStructure V} {u : ℝ × ℝ → V}
+    {B : ℝ} (hB : ∀ z : ℝ × ℝ, (∀ i, Complex.equivRealProdCLM.symm z ≠ c i) →
+      ‖(J z (u z)).toLinearMap.toContinuousLinearMap‖ ≤ B)
+    (g : ℝ × ℝ → V →L[ℝ] ℝ) (i : ι) {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) :
+    |(fderiv ℝ (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ).det| *
+        ‖g (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)‖ ^ 2 ≤
+      (1 + B) ^ 2 * sobolevDensity (covectorPullback
+        (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z)
+        (fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap) u g) ζ := by
+  have hne (j : ι) : Complex.equivRealProdCLM.symm
+      (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) ≠ c j := by
+    rw [equivRealProdCLM_symm_realChart]
+    exact add_mul_cylindricalEndLift_ne hsep (ha i) (by simpa using hζ) j
+  have hdet : 0 < (fderiv ℝ (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ).det := by
+    rw [det_fderiv_realChart_add_mul_cylindricalEndLift]
+    have := sub_ne_zero.2 (hne i)
+    positivity
+  exact abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart
+    (hasDerivAt_add_mul_cylindricalEndLift (c i) (a i) (Complex.equivRealProdCLM.symm ζ)) hdet J
+    u g (hB _ hne)
+
 /-- **The `L²` norm on the sphere from the energies.** Let the discs `‖w - c i‖ < ‖a i‖ / 2` of the
 input ends be pairwise disjoint and lie in the disc `‖w‖ ≤ 2 exp (2π)`, with nonzero scales, let
 `J` and `u` be `C¹` along `u` on the plane minus the centers, with `‖J(z, u z)‖ ≤ B` there, and let
@@ -114,100 +146,56 @@ private theorem setIntegral_norm_sq_le_of_movingEnds (ha : ∀ i, a i ≠ 0)
         sobolevDensity g z := by
   set J' : ℝ × ℝ → V → V →L[ℝ] V := fun w y ↦ (J w y).toLinearMap.toContinuousLinearMap
   set S : Set (ℝ × ℝ) := Ioi T ×ˢ Ico 0 1
-  have hS : MeasurableSet S := measurableSet_Ioi.prod measurableSet_Ico
   have hTr := isCompact_preimage_puncturedSphereTruncation c a T
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
-  -- The energies on the bands are finite and nonnegative.
-  set E : ι → ℝ := fun i ↦ ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1, sobolevDensity (covectorPullback
-    (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) J' u g) ζ
-  set Eo : ℝ := ∫ ζ in Ioi T ×ˢ Icc (0 : ℝ) 1,
-    sobolevDensity (covectorPullback (positiveEndChart inf) J' u g) ζ
-  set Ec : ℝ := ∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T,
-    sobolevDensity g z
-  have hP : MeasurableSet (Ioi T ×ˢ Icc (0 : ℝ) 1) := measurableSet_Ioi.prod measurableSet_Icc
-  have hE0 (i : ι) : 0 ≤ E i := setIntegral_nonneg hP fun ζ _ ↦ sobolevDensity_nonneg _ ζ
-  have hEs0 : 0 ≤ ∑ i, (1 + B) ^ 2 * E i := Finset.sum_nonneg fun i _ ↦ by
-    have := hE0 i
-    positivity
-  have hEo0 : 0 ≤ Eo := setIntegral_nonneg hP fun ζ _ ↦ sobolevDensity_nonneg _ ζ
-  have hEc0 : 0 ≤ Ec := setIntegral_nonneg hTr.measurableSet fun z _ ↦ sobolevDensity_nonneg _ z
-  have hband {G : ℝ × ℝ → ℝ} (hG : IntegrableOn G (Ioi T ×ˢ Icc 0 1)) (hG0 : ∀ ζ, 0 ≤ G ζ) :
-      ∫⁻ ζ in S, ENNReal.ofReal ((1 + B) ^ 2 * G ζ) ≤
-        ENNReal.ofReal ((1 + B) ^ 2 * ∫ ζ in Ioi T ×ˢ Icc 0 1, G ζ) := by
-    rw [← integral_const_mul, ofReal_integral_eq_lintegral_ofReal (hG.const_mul _)
-      (ae_of_all _ fun ζ ↦ by have := hG0 ζ; positivity)]
-    exact lintegral_mono_set (prod_mono subset_rfl Ico_subset_Icc_self)
-  -- The pointwise comparison on the band of an input end.
-  have hin (i : ι) (ζ : ℝ × ℝ) (hζ : ζ ∈ S) :
-      |(fderiv ℝ (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ).det| *
-          ‖g (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)‖ ^ 2 ≤
-        (1 + B) ^ 2 * sobolevDensity (covectorPullback
-          (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) J' u g) ζ := by
-    have hne (j : ι) : Complex.equivRealProdCLM.symm
-        (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) ≠ c j := by
-      rw [equivRealProdCLM_symm_realChart]
-      exact add_mul_cylindricalEndLift_ne hsep (ha i)
-        (by simpa using (zero_lt_one.trans_le hT).trans hζ.1) j
-    have hdet : 0 < (fderiv ℝ (realChart fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ).det := by
-      rw [det_fderiv_realChart_add_mul_cylindricalEndLift]
-      have := sub_ne_zero.2 (hne i)
-      positivity
-    exact abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart
-      (hasDerivAt_add_mul_cylindricalEndLift (c i) (a i) (Complex.equivRealProdCLM.symm ζ)) hdet J
-      u g (hB _ hne)
-  -- The pointwise comparison on the band of the output end.
-  have hφ := positiveEndChart_eq_realChart inf
-  have hon (ζ : ℝ × ℝ) (hζ : ζ ∈ S) :
-      |(fderiv ℝ (positiveEndChart inf) ζ).det| * ‖g (positiveEndChart inf ζ)‖ ^ 2 ≤
-        (1 + B) ^ 2 * sobolevDensity (covectorPullback (positiveEndChart inf) J' u g) ζ := by
-    have hne : ∀ j, Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠ c j :=
-      equivRealProdCLM_symm_positiveEndChart_inf_ne
-        (fun i ↦ (le_add_of_nonneg_right (by positivity)).trans (hout i))
-        (hT.trans_lt hζ.1)
-    have hf : HasDerivAt (fun w ↦ inf.cylindricalEndLift ((inf.endSign : ℂ) * w)) _
-        (Complex.equivRealProdCLM.symm ζ) :=
-      (inf.hasDerivAt_cylindricalEndLift _).comp _
-        ((hasDerivAt_id (Complex.equivRealProdCLM.symm ζ)).const_mul (inf.endSign : ℂ))
-    have h := abs_det_mul_norm_sq_le_mul_sobolevDensity_realChart hf
-      (by rw [← hφ]; exact det_fderiv_positiveEndChart_pos inf ζ) J u g (B := B)
-      (by rw [← hφ]; exact hB _ hne)
-    rwa [← hφ] at h
-  -- Cover the sphere by the truncation and the bands, and compare the lower integrals.
-  have hFi : Integrable fun z ↦ ‖g z‖ ^ 2 := (memLp_two_iff_integrable_sq_norm
-    hg.continuous.aestronglyMeasurable).1 (hg.continuous.memLp_of_hasCompactSupport hgc)
-  have hlin : ENNReal.ofReal (∫ z in {z | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
-      ‖g z‖ ^ 2) ≤
-      ENNReal.ofReal Ec + ((∑ i, ENNReal.ofReal ((1 + B) ^ 2 * E i)) +
-        ENNReal.ofReal ((1 + B) ^ 2 * Eo)) := by
-    rw [ofReal_integral_eq_lintegral_ofReal hFi.integrableOn (ae_of_all _ fun z ↦ by positivity)]
-    refine (lintegral_mono_set (subset_preimage_puncturedSphereTruncation_union ha T)).trans <|
-      (lintegral_union_le _ _ _).trans (add_le_add ?_ ((lintegral_union_le _ _ _).trans
-        (add_le_add ((lintegral_iUnion_le _ _).trans ?_) ?_)))
-    · rw [ofReal_integral_eq_lintegral_ofReal
-        ((continuous_sobolevDensity hg).continuousOn.integrableOn_compact hTr)
-        (ae_of_all _ fun z ↦ sobolevDensity_nonneg _ z)]
-      exact lintegral_mono fun z ↦ ENNReal.ofReal_le_ofReal (norm_sq_le_sobolevDensity g z)
-    · rw [tsum_fintype]
-      refine Finset.sum_le_sum fun i _ ↦ (lintegral_image_ofReal_le_of_abs_det_mul_le volume
-        hS.nullMeasurableSet
-        (fun ζ _ ↦ (TauCeti.Complex.hasFDerivAt_realChart (hasDerivAt_add_mul_cylindricalEndLift
-          (c i) (a i) _)).differentiableAt.hasFDerivAt.hasFDerivWithinAt)
-        ((injOn_realChart_add_mul_cylindricalEndLift (ha i)).mono
-          (prod_mono subset_rfl (by rw [zero_add]))) (hin i)).trans ?_
-      exact hband (integrableOn_sobolevDensity_covectorPullback_realChart_of_movingEnds ha hJ hu
-        hg hgc hgU i T) (sobolevDensity_nonneg _)
-    · exact (lintegral_image_ofReal_le_of_abs_det_mul_le volume hS.nullMeasurableSet
-        (fun ζ _ ↦ ((contDiff_positiveEndChart inf 1).differentiable one_ne_zero
-          ζ).hasFDerivAt.hasFDerivWithinAt)
-        ((injOn_positiveEndChart inf 0).mono (prod_mono (subset_univ _) (by norm_num))) hon).trans
-        (hband
-          (integrableOn_sobolevDensity_covectorPullback_positiveEndChart_of_movingEnds ha hJ hu hg
-            hgc hgU T) (sobolevDensity_nonneg _))
-  rw [← ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ by have := hE0 i; positivity),
-    ← ENNReal.ofReal_add hEs0 (by positivity), ← ENNReal.ofReal_add hEc0 (by positivity)] at hlin
-  have hle := (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 hlin
-  rw [← Finset.mul_sum] at hle
-  linarith
+  -- The charts of the ends: `none` is the output end, `some i` the input end `i`.
+  set Φ : Option ι → ℝ × ℝ → ℝ × ℝ := fun o ↦
+    o.elim (positiveEndChart inf) fun i ↦ realChart fun z ↦ c i + a i * zero.cylindricalEndLift z
+  have hcov : {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} ⊆
+      Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a T ∪ ⋃ o, Φ o '' S :=
+    fun z hz ↦ by
+      rcases subset_preimage_puncturedSphereTruncation_union ha T hz with h | h | h
+      · exact Or.inl h
+      · obtain ⟨i, hi⟩ := mem_iUnion.1 h
+        exact Or.inr (mem_iUnion.2 ⟨some i, hi⟩)
+      · exact Or.inr (mem_iUnion.2 ⟨none, h⟩)
+  -- The pointwise comparison on the band of an end.
+  have hFG (o : Option ι) (ζ : ℝ × ℝ) (hζ : ζ ∈ S) :
+      |(fderiv ℝ (Φ o) ζ).det| * ‖g (Φ o ζ)‖ ^ 2 ≤
+        (1 + B) ^ 2 * sobolevDensity (covectorPullback (Φ o) J' u g) ζ := by
+    rcases o with _ | i
+    · exact abs_det_mul_norm_sq_le_mul_sobolevDensity_positiveEndChart J u g inf (hB _
+        (equivRealProdCLM_symm_positiveEndChart_inf_ne
+          (fun i ↦ (le_add_of_nonneg_right (by positivity)).trans (hout i))
+          (hT.trans_lt hζ.1)))
+    · exact abs_det_mul_norm_sq_le_mul_sobolevDensity_of_movingEnds ha hsep hB g i
+        ((zero_lt_one.trans_le hT).trans hζ.1)
+  -- Change variables along the end charts on the bands, which cover the sphere with `Σ_T`.
+  refine (setIntegral_le_sum_setIntegral_add_setIntegral_of_subset_union_iUnion_image volume
+    (φ := Φ) (φ' := fun o ζ ↦ fderiv ℝ (Φ o) ζ) hcov hTr.measurableSet
+    (measurableSet_Ioi.prod measurableSet_Ico).nullMeasurableSet
+    (prod_mono subset_rfl Ico_subset_Icc_self) (fun o ζ _ ↦ ?_) (fun o ↦ ?_)
+    (fun z ↦ sq_nonneg ‖g z‖) (fun z _ ↦ norm_sq_le_sobolevDensity g z)
+    ((continuous_sobolevDensity hg).continuousOn.integrableOn_compact hTr) hFG
+    (fun o ζ ↦ mul_nonneg (sq_nonneg _) (sobolevDensity_nonneg _ ζ)) (fun o ↦ ?_)).trans_eq ?_
+  · rcases o with _ | i
+    · exact ((contDiff_positiveEndChart inf 1).differentiable one_ne_zero
+        ζ).hasFDerivAt.hasFDerivWithinAt
+    · exact (TauCeti.Complex.hasFDerivAt_realChart (hasDerivAt_add_mul_cylindricalEndLift
+        (c i) (a i) _)).differentiableAt.hasFDerivAt.hasFDerivWithinAt
+  · rcases o with _ | i
+    · exact (injOn_positiveEndChart inf 0).mono (prod_mono (subset_univ _) (by norm_num))
+    · exact (injOn_realChart_add_mul_cylindricalEndLift (ha i)).mono
+        (prod_mono subset_rfl (by rw [zero_add]))
+  · rcases o with _ | i
+    · exact (integrableOn_sobolevDensity_covectorPullback_positiveEndChart_inf (J := J') (u := u)
+        (fun z hz ↦ hJ z (hgU hz)) (fun z hz ↦ hu z (hgU hz)) hg hgc T).const_mul _
+    · exact (integrableOn_sobolevDensity_covectorPullback_realChart_add_mul_cylindricalEndLift
+        (J := J') (u := u)
+        (fun z hz ↦ hJ z (hgU hz)) (fun z hz ↦ hu z (hgU hz)) hg (a i)
+        (equivRealProdCLM_notMem_of_subset hgU i) T).const_mul _
+  · simp only [Fintype.sum_option, integral_const_mul, ← Finset.mul_sum, Φ, Option.elim]
+    ring
 
 /-! ### `J` is bounded along `u` -/
 

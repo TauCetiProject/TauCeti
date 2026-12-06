@@ -12,6 +12,7 @@ public import Mathlib.Topology.DiscreteSubset
 import TauCeti.Geometry.Manifold.ChartedSpace
 import TauCeti.Geometry.Manifold.Connected
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.LocalInjectivity
 import TauCeti.Geometry.Symplectic.JHolomorphic.Coincidence
 import TauCeti.Geometry.Symplectic.JHolomorphic.CriticalPoint
@@ -98,6 +99,9 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
 
 ## Main results
 
+* `TauCeti.criticalValuePreimage_comp`: composing with a map injective on the image with injective
+  differential, such as an embedding, does not change the preimage of the critical values.
+
 * `TauCeti.eq_of_isPseudoholomorphic_of_eventually_eq`: unique continuation on a connected
   Riemann surface.
 * `TauCeti.setOf_ne_mem_codiscrete_of_isPseudoholomorphic`: the fibres of a nonconstant
@@ -109,6 +113,11 @@ common value; the local factor `φ'` of the coordinate expressions gives the fac
   `TauCeti.finite_criticalValuePreimage`: on a compact connected Riemann surface the fibres, the
   critical set and the preimage of the critical values of a nonconstant `C¹` pseudoholomorphic map
   are finite.
+* `TauCeti.exists_isOpen_forall_mem_closure_apply_eq_imp_eq`: each point has arbitrarily small
+  open neighbourhoods whose closures meet its fibre only at that point.
+* `TauCeti.eventually_ne_imp_notMem_criticalValuePreimage`,
+  `TauCeti.eventually_nhdsNE_notMem_criticalValuePreimage`: points sufficiently near a given
+  source point other than that point lie outside the preimage of the critical values.
 * `TauCeti.eq_id_of_comp_eq_of_isPseudoholomorphic`,
   `TauCeti.finite_setOf_comp_eq_of_isPseudoholomorphic`: a reparametrization preserving a
   nonconstant curve and fixing an immersed point is the identity, and on a compact connected
@@ -607,10 +616,36 @@ theorem mem_criticalValuePreimage_iff_of_apply_eq {z ζ : S} (h : u z = u ζ) :
   simp only [criticalValuePreimage, mem_preimage, h]
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+variable {E' H' N' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} [TopologicalSpace N'] [ChartedSpace H' N'] in
+/-- **The preimage of the critical values is unchanged by a map injective on the image with
+injective differential**, for instance by an embedding. If `ι` is injective on the image of `u`
+and has injective differential at the points of that image, then `ι ∘ u` has the same critical
+points and the same fibres as `u`, hence the same preimage `B = u⁻¹(u(Crit u))` of its critical
+values. -/
+theorem criticalValuePreimage_comp {ι : N → N'} (hι : InjOn ι (range u))
+    (hι' : ∀ x, Injective (mfderiv I I' ι (u x))) (hu : MDifferentiable 𝓘(ℝ, ℂ) I u) :
+    criticalValuePreimage I' (ι ∘ u) = criticalValuePreimage I u := by
+  ext z
+  simp only [mem_criticalValuePreimage, mfderiv_comp_eq_zero_iff_of_injective (hι' _) (hu _),
+    comp_apply]
+  exact exists_congr fun x ↦ and_congr_right fun _ ↦ hι.eq_iff (mem_range_self x) (mem_range_self z)
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
 /-- A map is immersed at the points outside the preimage of its critical values. -/
 theorem mfderiv_ne_zero_of_notMem_criticalValuePreimage {z : S}
     (hz : z ∉ criticalValuePreimage I u) : mfderiv 𝓘(ℝ, ℂ) I u z ≠ 0 :=
   fun h ↦ hz ⟨z, h, rfl⟩
+
+omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
+/-- A map with a point outside the preimage of its critical values is nonconstant. -/
+theorem exists_apply_ne_of_notMem_criticalValuePreimage {z : S}
+    (hz : z ∉ criticalValuePreimage I u) : ∃ x₁ x₂, u x₁ ≠ u x₂ := by
+  by_contra! h
+  have hu : u = fun _ ↦ u z := funext fun y ↦ h y z
+  have hd := mfderiv_ne_zero_of_notMem_criticalValuePreimage hz
+  rw [hu, mfderiv_const] at hd
+  exact hd rfl
 
 omit [IsManifold 𝓘(ℂ) ∞ S] [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ N] in
 /-- A point related to a point outside `u⁻¹(u(Crit u))` lies outside it too. -/
@@ -642,6 +677,22 @@ theorem finite_preimage_singleton_of_isPseudoholomorphic [CompactSpace S] [Preco
   ext x
   simp
 
+/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Hausdorff Riemann
+surface, every neighbourhood of `ξ` contains an open neighbourhood `W'` of `ξ` whose closure meets
+the fibre `u⁻¹(u ξ)` only at `ξ`, since that fibre is finite. -/
+theorem exists_isOpen_forall_mem_closure_apply_eq_imp_eq [CompactSpace S]
+    [PreconnectedSpace S] [T2Space S] (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u)
+    (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u) (hne : ∃ x₁ x₂, u x₁ ≠ u x₂)
+    {ξ : S} {W : Set S} (hW : W ∈ 𝓝 ξ) :
+    ∃ W' ⊆ W, IsOpen W' ∧ ξ ∈ W' ∧ ∀ y ∈ closure W', u y = u ξ → y = ξ := by
+  have hF : (u ⁻¹' {u ξ} \ {ξ}).Finite :=
+    (finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne (u ξ)).sdiff
+  obtain ⟨C, hC, hCc, hCW⟩ := exists_mem_nhds_isClosed_subset
+    (inter_mem hW (hF.isClosed.isOpen_compl.mem_nhds fun h ↦ h.2 rfl))
+  refine ⟨interior C, interior_subset.trans (hCW.trans inter_subset_left), isOpen_interior,
+    mem_interior_iff_mem_nhds.2 hC, fun y hy hyu ↦ by_contra fun h ↦ ?_⟩
+  exact (hCW (closure_minimal interior_subset hCc hy)).2 ⟨hyu, h⟩
+
 /-- **Finitely many critical points.** On a compact connected Riemann surface, a nonconstant `C¹`
 pseudoholomorphic map into an almost complex manifold has finitely many critical points. -/
 theorem finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic [CompactSpace S] [PreconnectedSpace S]
@@ -661,6 +712,25 @@ theorem finite_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
     (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) : (criticalValuePreimage I u).Finite :=
   ((finite_setOf_mfderiv_eq_zero_of_isPseudoholomorphic hu hJu hne).image u).preimage' fun y _ ↦
     finite_preimage_singleton_of_isPseudoholomorphic hu hJu hne y
+
+/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, the
+points near `z` other than `z` lie outside the finite set `u⁻¹(u(Crit u))`. -/
+theorem eventually_ne_imp_notMem_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) :
+    ∀ᶠ w in 𝓝 z, w ≠ z → w ∉ criticalValuePreimage I u := by
+  have := ChartedSpace.t1Space ℂ S
+  have hB := ((finite_criticalValuePreimage hu hJu hne).sdiff (t := {z})).isClosed
+  filter_upwards [hB.compl_mem_nhds (fun hz ↦ hz.2 rfl)] with w hw hwz hwB
+  exact hw ⟨hwB, hwz⟩
+
+/-- For a nonconstant `C¹` pseudoholomorphic map from a compact connected Riemann surface, the
+preimage of the critical values is avoided in the punctured neighbourhood filter at every point. -/
+theorem eventually_nhdsNE_notMem_criticalValuePreimage [CompactSpace S] [PreconnectedSpace S]
+    (hu : ContMDiff 𝓘(ℝ, ℂ) I 1 u) (hJu : IsPseudoholomorphic (ofComplexManifold ℂ S) J u)
+    (hne : ∃ x₁ x₂, u x₁ ≠ u x₂) (z : S) :
+    ∀ᶠ w in 𝓝[≠] z, w ∉ criticalValuePreimage I u :=
+  eventually_nhdsWithin_iff.2 (eventually_ne_imp_notMem_criticalValuePreimage hu hJu hne z)
 
 /-! ### Reparametrizations preserving a curve -/
 

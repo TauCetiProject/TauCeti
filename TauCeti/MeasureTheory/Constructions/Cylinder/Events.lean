@@ -31,6 +31,8 @@ events depending on the coordinates outside a finite set.
   and events measurable for `cylinderEvents Δ` depend only on the coordinates in `Δ`.
 * `TauCeti.MeasureTheory.comap_comp_cylinderEvents`: the pullback of `cylinderEvents Δ` along
   `ω ↦ ω ∘ σ` is `cylinderEvents (σ '' Δ)`.
+* `TauCeti.MeasureTheory.measurable_updateFinset_prod_cylinderEvents`: gluing values on a finite
+  set `s` to a point off `s` is measurable for `cylinderEvents sᶜ` on the point.
 -/
 
 public section
@@ -101,6 +103,21 @@ theorem comap_comp_cylinderEvents {ι' S : Type*} [MeasurableSpace S] (σ : ι' 
       cylinderEvents (σ '' Δ) := by
   simp only [cylinderEvents, MeasurableSpace.comap_iSup, MeasurableSpace.comap_comp,
     Function.comp_def, iSup_image]
+
+/-- Gluing values `y` on a finite set `s` of coordinates to a point `x` off `s`,
+`(x, y) ↦ Function.updateFinset x s y`, is measurable when `x` carries only the σ-algebra of the
+coordinates off `s`. -/
+theorem measurable_updateFinset_prod_cylinderEvents [DecidableEq ι] (s : Finset ι) :
+    Measurable[(cylinderEvents (X := X) (s : Set ι)ᶜ).prod inferInstance]
+      fun p : (∀ i, X i) × (∀ i : s, X i) => Function.updateFinset p.1 s p.2 := by
+  refine @measurable_pi_iff _ _ _ ((cylinderEvents (s : Set ι)ᶜ).prod inferInstance) _ _ |>.2
+    fun i => ?_
+  by_cases hi : i ∈ s
+  · simp only [Function.updateFinset, hi, ↓reduceDIte]
+    exact (measurable_pi_apply _).comp (@measurable_snd _ _ (cylinderEvents (s : Set ι)ᶜ) _)
+  · simp only [Function.updateFinset, hi, ↓reduceDIte]
+    exact (measurable_cylinderEvent_apply (by simpa using hi)).comp
+      (@measurable_fst _ _ (cylinderEvents (s : Set ι)ᶜ) _)
 
 end MeasureTheory
 

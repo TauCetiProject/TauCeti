@@ -129,7 +129,7 @@ theorem heckeTCuspNat_levelRaise_eq_eigenvalue_smul {M d : ℕ} [NeZero M] [NeZe
   have : NeZero p := ⟨hp.ne_zero⟩
   rw [heckeTCuspNat_levelRaise k h hp hpN,
     g.heckeTCuspNat_eq_eigenvalue_smul hp (hpN.coprime_dvd_right (dvd_of_mul_left_dvd h)),
-    ← TauCeti.CuspForm.levelRaiseₗ_apply, map_smul, TauCeti.CuspForm.levelRaiseₗ_apply]
+    CuspForm.levelRaise_smul]
 
 /-- **Multiplicativity on coprime good indices**: `λ_{mn} = λ_m λ_n`, the image of the coprime
 multiplication rule `heckeTCompositeGamma0_mul_of_coprime` of the Hecke ring. -/
