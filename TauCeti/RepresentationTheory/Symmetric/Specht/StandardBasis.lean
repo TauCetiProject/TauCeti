@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Dimension.StrongRankCondition
-public import TauCeti.Combinatorics.Young.RowStandardTableau.Dominance
 public import TauCeti.RepresentationTheory.Symmetric.Specht.Straightening
 
 /-!

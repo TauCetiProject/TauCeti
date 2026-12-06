@@ -8,8 +8,9 @@ module
 public import TauCeti.Combinatorics.Young.RowStandardTableau.Basic
 public import TauCeti.Combinatorics.Young.StandardTableau.Content
 public import TauCeti.Combinatorics.Young.StandardTableau.Order
-import Mathlib.Data.Fintype.Fin
-import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Order.SuccPred.Fin
+import Mathlib.Order.SuccPred.LinearLocallyFinite
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # The dominance order on tableaux
@@ -44,16 +45,19 @@ combinatorics of that induction:
 * exchanging the labels `k` and `k + 1` of a standard tableau moves strictly down exactly when
   `k` lies in a higher row than `k + 1` (`TauCeti.StandardYoungTableau.swap_lt_iff`), and
   likewise for row-standard tableaux (`TauCeti.RowStandardTableau.swap_smul_lt_of_rowIndex_lt`);
-* every standard tableau other than the row-reading one has two consecutive labels `k`, `k + 1`
-  with `k + 1` in a higher row (`TauCeti.StandardYoungTableau.exists_rowIndex_succ_lt`), and
-  exchanging them moves strictly up (`TauCeti.StandardYoungTableau.lt_swap_iff`);
+* every row-standard, and so every standard, tableau other than the row-reading one has two
+  consecutive labels `k`, `k + 1` with `k + 1` in a higher row
+  (`TauCeti.RowStandardTableau.exists_rowIndex_succ_lt`,
+  `TauCeti.StandardYoungTableau.exists_rowIndex_succ_lt`), and exchanging them moves strictly up
+  (`TauCeti.StandardYoungTableau.lt_swap_iff`);
 * hence a property of standard tableaux holding at the row-reading tableau and passing down along
   these exchanges holds everywhere (`TauCeti.StandardYoungTableau.induction_swap`).
 
+The counts `TauCeti.YoungTableau.rowCount` and the dominance `TauCeti.YoungTableau.TabloidDominates`
+of arbitrary tableaux are defined in `TauCeti.Combinatorics.Young.Tableau`.
+
 ## Main definitions
 
-* `TauCeti.YoungTableau.rowCount`: the number of labels below a cutoff in the first rows.
-* `TauCeti.YoungTableau.TabloidDominates`: dominance of tableaux, through their tabloids.
 * The `PartialOrder` instances on `TauCeti.RowStandardTableau μ` and on
   `TauCeti.StandardYoungTableau μ`: the dominance order.
 
@@ -74,170 +78,6 @@ namespace TauCeti
 open Finset
 
 variable {μ : YoungDiagram}
-
-namespace YoungTableau
-
-/-! ### Counting the labels of a tableau by row -/
-
-/-- The number of labels below `m` that the `μ`-tableau `t` places in one of its first `i + 1`
-rows.  It depends on `t` only through the rows of its labels (`rowCount_congr`), that is, through
-its tabloid. -/
-def rowCount (t : YoungTableau μ) (m i : ℕ) : ℕ :=
-  (Finset.univ.filter fun k : Fin μ.card ↦ (k : ℕ) < m ∧ rowIndex t k ≤ i).card
-
-theorem rowCount_def (t : YoungTableau μ) (m i : ℕ) :
-    rowCount t m i =
-      (Finset.univ.filter fun k : Fin μ.card ↦ (k : ℕ) < m ∧ rowIndex t k ≤ i).card := by
-  rw [rowCount]
-
-theorem rowCount_congr {t u : YoungTableau μ} (h : rowIndex t = rowIndex u) (m i : ℕ) :
-    rowCount t m i = rowCount u m i := by
-  rw [rowCount, rowCount, h]
-
-/-- Passing from the labels below `k` to the labels below `k + 1` adds the label `k` itself. -/
-theorem rowCount_succ (t : YoungTableau μ) (k : Fin μ.card) (i : ℕ) :
-    rowCount t ((k : ℕ) + 1) i = rowCount t (k : ℕ) i + if rowIndex t k ≤ i then 1 else 0 := by
-  classical
-  have hsingle : (if rowIndex t k ≤ i then 1 else 0) =
-      ∑ x : Fin μ.card, if x = k then (if rowIndex t x ≤ i then 1 else 0) else 0 := by
-    simp
-  rw [rowCount, rowCount, Finset.card_filter, Finset.card_filter, hsingle,
-    ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun x _ ↦ ?_
-  rcases lt_trichotomy (x : ℕ) (k : ℕ) with h | h | h
-  · have hx : x ≠ k := fun he ↦ absurd (congrArg Fin.val he) h.ne
-    simp [h, Nat.lt_succ_of_lt h, hx]
-  · have hx : x = k := Fin.ext h
-    subst hx
-    simp
-  · have hx : x ≠ k := fun he ↦ absurd (congrArg Fin.val he) h.ne'
-    simp [Nat.not_lt.mpr h.le, Nat.not_lt.mpr h, hx]
-
-/-- **The counts determine the rows.**  A tableau puts a label in the first row for which the
-count jumps. -/
-theorem rowIndex_eq_of_rowCount_eq {t u : YoungTableau μ}
-    (h : ∀ m ≤ μ.card, ∀ i < μ.colLen 0, rowCount t m i = rowCount u m i) :
-    rowIndex t = rowIndex u := by
-  funext k
-  have key : ∀ i < μ.colLen 0, (rowIndex t k ≤ i ↔ rowIndex u k ≤ i) := by
-    intro i hi
-    have h1 := h ((k : ℕ) + 1) k.isLt i hi
-    rw [rowCount_succ, rowCount_succ, h (k : ℕ) k.isLt.le i hi] at h1
-    have h2 : (if rowIndex t k ≤ i then 1 else 0) = if rowIndex u k ≤ i then (1 : ℕ) else 0 :=
-      Nat.add_left_cancel h1
-    constructor
-    · intro hp
-      by_contra hq
-      rw [ite_eq_left hp, ite_eq_right hq] at h2
-      exact absurd h2 one_ne_zero
-    · intro hq
-      by_contra hp
-      rw [ite_eq_right hp, ite_eq_left hq] at h2
-      exact absurd h2 zero_ne_one
-  exact le_antisymm ((key (rowIndex u k) (rowIndex_lt_colLen_zero u k)).mpr le_rfl)
-    ((key (rowIndex t k) (rowIndex_lt_colLen_zero t k)).mp le_rfl)
-
-/-! ### The dominance order on tabloids -/
-
-/-- **The dominance order on tabloids.** The tabloid of `t` dominates the tabloid of `u` when, for
-every `m` and `i`, the labels below `m` that `t` puts in its first `i + 1` rows are at least as
-many as those that `u` does. -/
-def TabloidDominates (t u : YoungTableau μ) : Prop :=
-  ∀ m i : ℕ, rowCount u m i ≤ rowCount t m i
-
-theorem tabloidDominates_iff {t u : YoungTableau μ} :
-    TabloidDominates t u ↔ ∀ m i, rowCount u m i ≤ rowCount t m i := by
-  rw [TabloidDominates]
-
-theorem tabloidDominates_refl (t : YoungTableau μ) : TabloidDominates t t := fun _ _ ↦ le_rfl
-
-theorem TabloidDominates.trans {t u v : YoungTableau μ} (h : TabloidDominates t u)
-    (h' : TabloidDominates u v) : TabloidDominates t v := fun m i ↦ (h' m i).trans (h m i)
-
-/-- At most `m` labels lie below `m`, and at most `μ₀ + ⋯ + μᵢ` lie in the first `i + 1` rows. -/
-theorem rowCount_le_min (t : YoungTableau μ) (m i : ℕ) :
-    rowCount t m i ≤ min m (μ.rowLens.take (i + 1)).sum := by
-  rw [rowCount_def]
-  refine le_min ?_ ?_
-  · calc (univ.filter fun x : Fin μ.card => (x : ℕ) < m ∧ rowIndex t x ≤ i).card
-        ≤ (univ.filter fun x : Fin μ.card => (x : ℕ) < m).card :=
-          card_le_card fun x hx => by
-            simp only [mem_filter, mem_univ, true_and] at hx ⊢
-            exact hx.1
-      _ ≤ m := Fin.card_filter_val_lt.trans_le (min_le_right _ _)
-  · rw [← card_filter_rowIndex_lt t (i + 1)]
-    exact card_le_card fun x hx => by
-      simp only [mem_filter, mem_univ, true_and] at hx ⊢
-      exact Nat.lt_succ_of_le hx.2
-
-/-- When the rows of the labels of `t` increase with the labels, the first `i + 1` rows of `t`
-carry exactly the labels below `μ₀ + ⋯ + μᵢ`, so `t` has as many labels below `m` in its first
-`i + 1` rows as possible. -/
-theorem rowCount_eq_min_of_monotone {t : YoungTableau μ} (ht : Monotone (rowIndex t)) (m i : ℕ) :
-    rowCount t m i = min m (μ.rowLens.take (i + 1)).sum := by
-  have hcard := card_filter_rowIndex_lt t (i + 1)
-  set N := (μ.rowLens.take (i + 1)).sum
-  have hiff (x : Fin μ.card) : rowIndex t x < i + 1 ↔ (x : ℕ) < N := by
-    constructor
-    · -- every label up to `x` lies in the first `i + 1` rows
-      intro hx
-      have hsub : Iic x ⊆ univ.filter fun y => rowIndex t y < i + 1 := fun y hy =>
-        mem_filter.mpr ⟨mem_univ _, (ht (mem_Iic.mp hy)).trans_lt hx⟩
-      have := card_le_card hsub
-      rw [Fin.card_Iic, hcard] at this
-      omega
-    · -- otherwise every label in the first `i + 1` rows is below `x`
-      intro hx
-      by_contra hr
-      have hsub : (univ.filter fun y => rowIndex t y < i + 1) ⊆ Iio x := fun y hy => by
-        rw [mem_filter] at hy
-        exact mem_Iio.mpr (lt_of_not_ge fun hxy => hr ((ht hxy).trans_lt hy.2))
-      have := card_le_card hsub
-      rw [Fin.card_Iio, hcard] at this
-      omega
-  have hN : N ≤ μ.card := by
-    rw [← hcard]
-    exact (card_le_univ _).trans_eq (Fintype.card_fin _)
-  rw [rowCount_def, filter_congr fun x _ => and_congr_right' (Nat.lt_succ_iff.symm.trans (hiff x))]
-  simp only [← lt_min_iff]
-  rw [Fin.card_filter_val_lt]
-  omega
-
-/-- Relabelling by the transposition of `a` and `a + 1` does not change the counts below any
-cutoff other than `a + 1`. -/
-theorem rowCount_relabel_swap_of_ne (t : YoungTableau μ) {a : ℕ} (ha : a + 1 < μ.card) {m : ℕ}
-    (hm : m ≠ a + 1) (i : ℕ) :
-    rowCount (relabel (Equiv.swap ⟨a, by omega⟩ ⟨a + 1, ha⟩) t) m i = rowCount t m i := by
-  rw [rowCount_def, rowCount_def]
-  refine card_equiv (Equiv.swap ⟨a, by omega⟩ ⟨a + 1, ha⟩) fun x => ?_
-  simp only [mem_filter, mem_univ, true_and, rowIndex_relabel, Equiv.swap_inv]
-  refine and_congr_left' ?_
-  rcases eq_or_ne x ⟨a, by omega⟩ with rfl | hx
-  · rw [Equiv.swap_apply_left]
-    simp only
-    omega
-  rcases eq_or_ne x ⟨a + 1, ha⟩ with rfl | hx'
-  · rw [Equiv.swap_apply_right]
-    simp only
-    omega
-  · rw [Equiv.swap_apply_of_ne_of_ne hx hx']
-
-/-- If the label `a` lies in a row weakly above the label `a + 1`, exchanging them does not
-increase any row count: `t` dominates the exchanged tableau. -/
-theorem tabloidDominates_relabel_swap (t : YoungTableau μ) {a : ℕ} (ha : a + 1 < μ.card)
-    (h : rowIndex t ⟨a, by omega⟩ ≤ rowIndex t ⟨a + 1, ha⟩) :
-    TabloidDominates t (relabel (Equiv.swap ⟨a, by omega⟩ ⟨a + 1, ha⟩) t) := by
-  refine tabloidDominates_iff.mpr fun m i => ?_
-  rcases eq_or_ne m (a + 1) with rfl | hm
-  · have h₁ := rowCount_succ (relabel (Equiv.swap ⟨a, by omega⟩ ⟨a + 1, ha⟩) t) ⟨a, by omega⟩ i
-    have h₂ := rowCount_succ t ⟨a, by omega⟩ i
-    simp only [rowIndex_relabel, Equiv.swap_inv, Equiv.swap_apply_left] at h₁ h₂
-    rw [h₁, h₂, rowCount_relabel_swap_of_ne t ha (by omega)]
-    gcongr
-    split_ifs <;> omega
-  · exact (rowCount_relabel_swap_of_ne t ha hm i).le
-
-end YoungTableau
 
 open YoungTableau
 
@@ -289,6 +129,24 @@ theorem lt_swap_smul_of_rowIndex_lt (t : RowStandardTableau μ) {a : ℕ} (ha : 
       Equiv.swap_apply_right] using h)
   rwa [smul_smul, Equiv.swap_mul_self, one_smul] at this
 
+/-- Every row-standard tableau other than the row-reading one has two consecutive labels `k` and
+`k + 1` with `k + 1` in a higher row than `k`. -/
+theorem exists_rowIndex_succ_lt {t : RowStandardTableau μ} (ht : t ≠ rowSuperstandard μ) :
+    ∃ (k : ℕ) (hk : k + 1 < μ.card),
+      rowIndex t.toTableau ⟨k + 1, hk⟩ < rowIndex t.toTableau ⟨k, by omega⟩ := by
+  by_contra! hle
+  refine ht (rowIndex_injective ?_)
+  dsimp only
+  rw [rowSuperstandard_toTableau]
+  refine rowIndex_eq_of_monotone (monotone_of_le_succ fun a ha => ?_)
+    StandardYoungTableau.monotone_rowIndex_rowSuperstandard
+  -- the successor of a label that is not the last is the next label
+  have hsucc : (a : ℕ) + 1 = Order.succ a :=
+    Nat.covBy_iff_add_one_eq.mp (Fin.covBy_iff.mp (Order.covBy_succ_of_not_isMax ha))
+  have hlt : (a : ℕ) + 1 < μ.card := hsucc ▸ (Order.succ a).isLt
+  rw [show Order.succ a = ⟨a + 1, hlt⟩ from Fin.ext hsucc.symm]
+  exact hle a hlt
+
 end RowStandardTableau
 
 namespace StandardYoungTableau
@@ -335,6 +193,7 @@ theorem le_rowSuperstandard (T : StandardYoungTableau μ) : T ≤ rowSuperstanda
 
 /-- Exchanging labels of a standard tableau exchanges them in the underlying row-standard
 tableau. -/
+@[simp]
 theorem toRowStandard_swap (T : StandardYoungTableau μ) (k : ℕ) (hk : k + 1 < μ.card) (h) :
     (T.swap k hk h).toRowStandard =
       Equiv.swap (⟨k, by omega⟩ : Fin μ.card) ⟨k + 1, hk⟩ • T.toRowStandard := by
@@ -375,10 +234,8 @@ theorem lt_swap_iff (T : StandardYoungTableau μ) (k : ℕ) (hk : k + 1 < μ.car
       rowIndex T.toTableau ⟨k + 1, hk⟩ < rowIndex T.toTableau ⟨k, by omega⟩ := by
   have h' : |axialDistance (T.swap k hk h).toTableau k hk| ≠ 1 := by
     rwa [toTableau_swap, axialDistance_relabel_swap, abs_neg]
-  have hswap : (T.swap k hk h).swap k hk h' = T := toTableau_injective (by
-    rw [toTableau_swap, toTableau_swap, relabel_relabel, Equiv.swap_mul_self, relabel_one])
   have := swap_lt_iff (T.swap k hk h) k hk h'
-  rw [hswap] at this
+  rw [swap_swap] at this
   simpa only [toTableau_swap, rowIndex_relabel, Equiv.swap_inv, Equiv.swap_apply_left,
     Equiv.swap_apply_right] using this
 
@@ -387,18 +244,9 @@ theorem lt_swap_iff (T : StandardYoungTableau μ) (k : ℕ) (hk : k + 1 < μ.car
 theorem exists_rowIndex_succ_lt {T : StandardYoungTableau μ} (hT : T ≠ rowSuperstandard μ) :
     ∃ (k : ℕ) (hk : k + 1 < μ.card),
       rowIndex T.toTableau ⟨k + 1, hk⟩ < rowIndex T.toTableau ⟨k, by omega⟩ := by
-  by_contra! hle
-  refine hT (rowIndex_injective μ (rowIndex_eq_of_rowCount_eq fun m _ i _ => ?_))
-  have hmono : Monotone (rowIndex T.toTableau) := by
-    rintro a ⟨b, hb⟩ hab
-    induction b with
-    | zero => rw [show a = ⟨0, hb⟩ from Fin.ext (Nat.le_zero.mp hab)]
-    | succ b ih =>
-      rcases (Fin.le_def.mp hab).lt_or_eq with hlt | heq
-      · exact (ih (by omega) (Fin.le_def.mpr (by simp only at hlt ⊢; omega))).trans (hle b hb)
-      · rw [show a = ⟨b + 1, hb⟩ from Fin.ext heq]
-  rw [rowCount_eq_min_of_monotone hmono,
-    rowCount_eq_min_of_monotone monotone_rowIndex_rowSuperstandard]
+  rw [← toRowStandard_toTableau]
+  refine RowStandardTableau.exists_rowIndex_succ_lt fun he => hT (toRowStandard_injective ?_)
+  rw [he, toRowStandard_rowSuperstandard]
 
 /-- **Induction along exchanges of consecutive labels.** A property of standard tableaux that holds
 at the row-reading tableau, and holds at `T` whenever it holds at the larger tableau obtained by
