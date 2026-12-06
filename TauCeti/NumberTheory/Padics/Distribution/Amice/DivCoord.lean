@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.Padics.Distribution.Amice.MulCoord
+public import TauCeti.NumberTheory.Padics.Distribution.Amice.Mul.Coord
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Topology
 public import TauCeti.NumberTheory.Padics.Distribution.Residue
 public import TauCeti.NumberTheory.Padics.Measure.InverseWeight

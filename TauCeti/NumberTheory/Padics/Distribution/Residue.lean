@@ -7,7 +7,7 @@ module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Convolution
 public import TauCeti.NumberTheory.Padics.Distribution.LocallyAnalytic.Residue
-public import TauCeti.NumberTheory.Padics.Distribution.MulCoord
+public import TauCeti.NumberTheory.Padics.Distribution.Mul.Coord
 public import TauCeti.NumberTheory.Padics.Measure.Residue
 public import TauCeti.NumberTheory.Padics.Distribution.Topology
 
@@ -27,7 +27,7 @@ the restriction of measures `AbstractMeasure.restrictResidue` (`restrictResidue_
 keeps exactly the point masses in the class (`restrictResidue_dirac`). Multiplication by the
 coordinate acts disc by disc, so it commutes with restriction (`mulCoord_restrictResidue`); the
 corresponding statements on stages and functions are in
-`TauCeti.NumberTheory.Padics.Distribution.MulCoord`.
+`TauCeti.NumberTheory.Padics.Distribution.Mul.Coord`.
 
 ## Main definitions
 
