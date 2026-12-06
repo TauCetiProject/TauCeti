@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.DualNumber
 public import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
-public import TauCeti.RingTheory.QCalculus.JacobiTripleProduct
+public import TauCeti.RingTheory.QCalculus.Jacobi.TripleProduct
+import Mathlib.RingTheory.PowerSeries.Trunc
 import TauCeti.Algebra.DualNumber.Basic
+import TauCeti.Data.Nat.Triangle
 import TauCeti.RingTheory.QCalculus.FormalProduct
 
 /-!
@@ -23,7 +24,8 @@ $$\prod_{n\ge 1}(1-X^n)^3 = \sum_{m\ge 0}(-1)^m(2m+1)X^{m(m+1)/2}.$$
 * `TauCeti.jacobiCubeSeries R`: the right-hand side, defined by its coefficients over any ring.
 * `TauCeti.coeff_jacobiCubeSeries_triangular`, `TauCeti.coeff_jacobiCubeSeries_eq_zero`: its
   coefficient at a triangular number `m (m + 1) / 2` is `(-1)ᵐ (2m + 1)`, and the other
-  coefficients vanish.
+  coefficients vanish (the triangular numbers are distinct, `Nat.strictMono_mul_succ_div_two`).
+* `TauCeti.constantCoeff_jacobiCubeSeries`: its constant coefficient is `1`.
 * `TauCeti.exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero`: a nonzero coefficient sits at
   a triangular number `m (m + 1) / 2` with `2 m + 1 ≠ 0` in `R`.
 * `TauCeti.map_jacobiCubeSeries`: ring homomorphisms preserve the series.
@@ -41,10 +43,10 @@ over the dual numbers `ℤ[ε]`, written with `dualNumberUnit`. The two products
 q-Pochhammer products (`TauCeti.hasProd_formalQPochhammerTail`,
 `TauCeti.hasProd_formalQPochhammer`); the factor `n = 0` of the second is `1 + a⁻¹ = ε`, so the
 product side is `ε` times a series whose reduction modulo `ε` is the cube of the Euler product
-(`TauCeti.formalQPochhammerTail_one`). On the sum side, the terms `k` and `-1 - k` pair to
-`ε (-1)^k (2k + 1)` (`dualNumberUnit_pow`). Comparing the `ε`-components
-(`DualNumber.snd_eps_mul`) gives the identity over `ℤ`, and the general case follows by mapping
-along `ℤ → R`.
+(`TauCeti.formalQPochhammerTail_one`). On the sum side, for each `m ≥ 0` the terms indexed by `m`
+and `-1 - m` sum to `ε (-1)ᵐ (2m + 1) X^{m(m+1)/2}` (`dualNumberUnit_pow`). Comparing the
+`ε`-components (`DualNumber.snd_eps_mul`) gives the identity over `ℤ`, and the general case
+follows by mapping along `ℤ → R`.
 
 ## References
 
@@ -62,38 +64,32 @@ section Ring
 
 variable (R : Type*) [Ring R]
 
-/-- Jacobi's series `∑_{m ≥ 0} (-1)ᵐ (2m + 1) X^{m(m+1)/2}`, given coefficientwise: the
-coefficient of `Xⁿ` is the sum of `(-1)ᵐ (2m + 1)` over the `m ≤ n` with `m (m + 1) / 2 = n`. -/
+/-- Jacobi's series `∑_{m ≥ 0} (-1)ᵐ (2m + 1) X^{m(m+1)/2}`: its coefficient at the triangular
+number `m (m + 1) / 2` is `(-1)ᵐ (2m + 1)`, extended by zero to the other exponents. -/
 noncomputable def jacobiCubeSeries : R⟦X⟧ :=
-  PowerSeries.mk fun n ↦ ∑ m ∈ range (n + 1),
-    if m * (m + 1) / 2 = n then (-1 : R) ^ m * (2 * m + 1) else 0
+  PowerSeries.mk <| Function.extend (fun m : ℕ ↦ m * (m + 1) / 2)
+    (fun m ↦ (-1 : R) ^ m * (2 * m + 1)) 0
 
 variable {R}
-
-/-- The triangular numbers `m (m + 1) / 2` are strictly increasing. -/
-private theorem strictMono_triangular : StrictMono fun m : ℕ ↦ m * (m + 1) / 2 := by
-  refine strictMono_nat_of_lt_succ fun m ↦ ?_
-  have h₁ := Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self m)
-  have h₂ := Nat.two_mul_div_two_of_even (Nat.even_mul_succ_self (m + 1))
-  have h₃ : m * (m + 1) < (m + 1) * (m + 1 + 1) :=
-    Nat.mul_lt_mul_of_le_of_lt (Nat.le_succ m) (Nat.lt_succ_self _) (Nat.succ_pos m)
-  omega
 
 /-- The coefficient of `jacobiCubeSeries` at the triangular number `m (m + 1) / 2` is
 `(-1)ᵐ (2m + 1)`. -/
 @[simp]
 theorem coeff_jacobiCubeSeries_triangular (m : ℕ) :
     coeff (m * (m + 1) / 2) (jacobiCubeSeries R) = (-1) ^ m * (2 * m + 1) := by
-  have hm : m ≤ m * (m + 1) / 2 := strictMono_triangular.id_le m
-  rw [jacobiCubeSeries, coeff_mk, sum_eq_single m (fun b _ hb ↦
-    ite_eq_right (strictMono_triangular.injective.ne hb)) (fun h ↦
-    absurd (mem_range.2 (Nat.lt_succ_of_le hm)) h), ite_eq_left rfl]
+  rw [jacobiCubeSeries, coeff_mk]
+  exact Nat.strictMono_mul_succ_div_two.injective.extend_apply _ _ m
 
 /-- The coefficients of `jacobiCubeSeries` away from the triangular numbers vanish. -/
 theorem coeff_jacobiCubeSeries_eq_zero {n : ℕ} (h : ∀ m, m * (m + 1) / 2 ≠ n) :
     coeff n (jacobiCubeSeries R) = 0 := by
-  rw [jacobiCubeSeries, coeff_mk]
-  exact sum_eq_zero fun m _ ↦ ite_eq_right (h m)
+  rw [jacobiCubeSeries, coeff_mk, Function.extend_apply' _ _ _ fun ⟨m, hm⟩ ↦ h m hm,
+    Pi.zero_apply]
+
+/-- The constant coefficient of `jacobiCubeSeries` is `1`. -/
+@[simp]
+theorem constantCoeff_jacobiCubeSeries : constantCoeff (jacobiCubeSeries R) = 1 := by
+  simpa using coeff_jacobiCubeSeries_triangular (R := R) 0
 
 /-- A nonzero coefficient of `jacobiCubeSeries` sits at a triangular number `m (m + 1) / 2` whose
 weight `2 m + 1` is nonzero. -/
@@ -110,19 +106,24 @@ theorem exists_triangular_eq_of_coeff_jacobiCubeSeries_ne_zero {n : ℕ}
 theorem map_jacobiCubeSeries {S : Type*} [Ring S] (f : R →+* S) :
     (jacobiCubeSeries R).map f = jacobiCubeSeries S := by
   ext n
-  simp [jacobiCubeSeries, apply_ite, map_ofNat]
+  rw [coeff_map]
+  by_cases hn : ∃ m, m * (m + 1) / 2 = n
+  · obtain ⟨m, rfl⟩ := hn
+    simp [map_ofNat]
+  · simp only [not_exists] at hn
+    rw [coeff_jacobiCubeSeries_eq_zero hn, coeff_jacobiCubeSeries_eq_zero hn, map_zero]
 
 /-- In the coefficientwise topology, Jacobi's series is the sum of its terms
-`(-1)ᵐ (2m + 1) X^{m(m+1)/2}`. -/
+`(-1)ᵐ (2m + 1) X^{m(m+1)/2}`: reindex the sum of the monomials of a series along the
+triangular numbers, off which the coefficients vanish. -/
 theorem WithPiTopology.hasSum_jacobiCubeSeries [TopologicalSpace R] :
     HasSum (fun m : ℕ ↦ C ((-1 : R) ^ m * (2 * m + 1)) * X ^ (m * (m + 1) / 2))
       (jacobiCubeSeries R) := by
-  rw [WithPiTopology.hasSum_iff_hasSum_coeff]
-  intro n
-  simp only [coeff_C_mul_X_pow, jacobiCubeSeries, coeff_mk, eq_comm (a := n)]
-  refine hasSum_sum_of_ne_finset_zero fun m hm ↦ ite_eq_right fun h ↦ hm (mem_range.2 ?_)
-  have : m ≤ m * (m + 1) / 2 := strictMono_triangular.id_le m
-  omega
+  have h := (Nat.strictMono_mul_succ_div_two.injective.hasSum_iff fun d hd ↦ ?_).2
+    (PowerSeries.hasSum_of_monomials_self (jacobiCubeSeries R))
+  · simpa only [Function.comp_def, coeff_jacobiCubeSeries_triangular, monomial_eq_C_mul_X_pow]
+      using h
+  · rw [coeff_jacobiCubeSeries_eq_zero fun m hm ↦ hd ⟨m, hm⟩, map_zero]
 
 end Ring
 
@@ -135,6 +136,9 @@ private instance : DiscreteTopology ℤ[ε] := ⟨rfl⟩
 
 /-- Reduction modulo `ε`. -/
 private abbrev π : ℤ[ε] →+* ℤ := (TrivSqZeroExt.fstHom ℤ ℤ ℤ).toRingHom
+
+/-- Reduction modulo `ε` is the scalar part. -/
+private theorem π_apply (x : ℤ[ε]) : π x = x.fst := rfl
 
 /-- The unit `-1 + ε` of `ℤ[ε]`; the triple product is used at its inverse `-1 - ε`. -/
 private def unit : ℤ[ε]ˣ := -dualNumberUnit (-1 : ℤ)
@@ -199,12 +203,14 @@ private theorem term_add_term (m : ℕ) :
         C ((unit⁻¹ ^ (-((m : ℤ) + 1)) : ℤ[ε]ˣ) : ℤ[ε]) *
           X ^ ((-((m : ℤ) + 1) * (-((m : ℤ) + 1) + 1) / 2).toNat) =
       C ε * (C ((-1 : ℤ[ε]) ^ m * (2 * m + 1)) * X ^ (m * (m + 1) / 2)) := by
+  -- the exponent of the term `m`, cast from `ℤ` to `ℕ`
   have he₁ : ((m : ℤ) * (m + 1) / 2).toNat = m * (m + 1) / 2 := by
-    rw [show (m : ℤ) * (m + 1) = ((m * (m + 1) : ℕ) : ℤ) by push_cast; ring]
-    exact_mod_cast Int.toNat_natCast (m * (m + 1) / 2)
+    rw [← Int.toNat_natCast (m * (m + 1) / 2), Int.natCast_ediv, Nat.cast_mul, Nat.cast_succ,
+      Nat.cast_ofNat]
+  -- the exponents of the terms `m` and `-1 - m` agree
+  have hsymm : -((m : ℤ) + 1) * (-((m : ℤ) + 1) + 1) = (m : ℤ) * (m + 1) := by ring
   have he₂ : (-((m : ℤ) + 1) * (-((m : ℤ) + 1) + 1) / 2).toNat = m * (m + 1) / 2 := by
-    rw [show -((m : ℤ) + 1) * (-((m : ℤ) + 1) + 1) = ((m * (m + 1) : ℕ) : ℤ) by push_cast; ring]
-    exact_mod_cast Int.toNat_natCast (m * (m + 1) / 2)
+    rw [hsymm, he₁]
   have hpow : (unit⁻¹ ^ (-((m : ℤ) + 1)) : ℤ[ε]ˣ) = unit ^ (m + 1) := by
     rw [zpow_neg, inv_zpow, inv_inv, ← Nat.cast_succ, zpow_natCast]
   rw [he₁, he₂, hpow, zpow_natCast, ← add_mul, ← map_add, val_unit_inv_pow_add_val_unit_pow,
@@ -222,8 +228,7 @@ private theorem eq_of_hasSum {G : ℤ[ε]⟦X⟧}
 /-- The `ε`-components of the coefficients of `ε Y` are the coefficients of `Y` modulo `ε`. -/
 private theorem snd_coeff_C_eps_mul (Y : ℤ[ε]⟦X⟧) (n : ℕ) :
     (coeff n (C ε * Y)).snd = coeff n (Y.map π) := by
-  rw [coeff_C_mul, DualNumber.snd_eps_mul, coeff_map]
-  rfl
+  rw [coeff_C_mul, DualNumber.snd_eps_mul, coeff_map, π_apply]
 
 /-- **Jacobi's identity** in `ℤ⟦X⟧`. -/
 private theorem pentagonalSeries_pow_three_int : pentagonalSeries ℤ ^ 3 = jacobiCubeSeries ℤ := by

@@ -20,6 +20,8 @@ constant weight `1`. Over a commutative ring it is the inverse of the Euler prod
 
 * `TauCeti.partitionSeries R`: the series `Nat.Partition.genFun (fun _ _ ↦ 1)` over a commutative
   semiring `R`.
+* `TauCeti.partitionSeries_def`: the definition as a rewrite rule, for specializing Mathlib's
+  results about `Nat.Partition.genFun`.
 * `TauCeti.coeff_partitionSeries`, `TauCeti.constantCoeff_partitionSeries`: its coefficient of
   `Xⁿ` is `p(n)`, and its constant coefficient is `1`.
 * `TauCeti.map_partitionSeries`: semiring homomorphisms preserve it.
@@ -52,6 +54,10 @@ variable (R : Type*) [CommSemiring R]
 equal to `1`. -/
 noncomputable def partitionSeries : R⟦X⟧ :=
   Nat.Partition.genFun fun _ _ ↦ (1 : R)
+
+/-- The partition series is Mathlib's partition generating function with every weight `1`. -/
+theorem partitionSeries_def : partitionSeries R = Nat.Partition.genFun fun _ _ ↦ (1 : R) := by
+  rw [partitionSeries]
 
 /-- The coefficient of `Xⁿ` in the partition series is the number of partitions of `n`. -/
 @[simp]
