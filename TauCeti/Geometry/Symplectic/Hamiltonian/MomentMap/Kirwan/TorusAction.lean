@@ -110,7 +110,7 @@ theorem map_subtype_stabilizer_crossSection
   obtain ⟨p, hp, hreg⟩ :=
     hD.exists_eq_and_forall_apply_ne_zero_of_chamberMap hT hB hsep hF ht hX hy y.property.2
   have hle := hD.stabilizer_le_of_apply_eq hT.isTorus hB hsep
-    (fun i h ↦ two_ne_zero ((hF i).symm.trans (Submodule.finrank_eq_zero.mpr h))) ht hμ hp hreg
+    (fun i ↦ Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge)) ht hμ hp hreg
   ext g
   refine ⟨?_, fun hg ↦ ⟨⟨g, hle hg⟩, ?_, rfl⟩⟩
   · rintro ⟨k, hk, rfl⟩

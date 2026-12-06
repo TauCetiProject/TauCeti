@@ -195,12 +195,9 @@ theorem mem_torus_of_mem_openChamber_of_apply_smul_eq {g : G} {y : M} {p q : t}
     (hp : p ∈ openChamber α X) (hq : q ∈ closedChamber α X) (hy : μ y = B p)
     (hgy : μ (g • y) = B q) : g ∈ T := by
   have hp' := apply_ne_zero_of_mem_openChamber hp
-  have hV (i : ι) : F i ≠ ⊥ := fun h ↦ by
-    have := hF i
-    rw [Submodule.finrank_eq_zero.mpr h] at this
-    omega
+  have hV (i : ι) : F i ≠ ⊥ := Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge)
   rw [← (hD.stabilizer_coadjointRepresentation_apply_eq_iff hT.isTorus ht hB hsep
-    (fun i h ↦ hp' i (by simp [h])) hV p).mpr hp']
+    (ne_zero_of_forall_apply_ne_zero hp') hV p).mpr hp']
   exact hD.mem_stabilizer_of_apply_smul_eq_of_mem_closedChamber hT hB hsep hF ht hX hμ
     (openChamber_subset_closedChamber hp) hq hy hgy
 
@@ -282,7 +279,7 @@ theorem exists_eq_and_forall_apply_ne_zero_of_chamberMap {x : M}
     (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep
     (ne_zero_of_forall_apply_ne_zero hX) hxμ
   refine ⟨p, hp, hD.apply_ne_zero_of_orbitRel_coadjointRepresentation hT ht hB hsep
-    (fun i h ↦ two_ne_zero ((hF i).symm.trans (Submodule.finrank_eq_zero.mpr h)))
+    (fun i ↦ Submodule.one_le_finrank_iff.mp (one_le_two.trans (hF i).ge))
     (apply_ne_zero_of_mem_openChamber hx) ?_⟩
   rw [← hp]
   exact hD.orbitRel_chamberMap hT hB hsep hF ht hX x

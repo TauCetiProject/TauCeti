@@ -14,6 +14,7 @@ import TauCeti.Algebra.Lie.Coadjoint
 import TauCeti.Geometry.Lie.Adjoint.InvariantForm
 import TauCeti.Geometry.Lie.Subgroup.CartanChart
 import TauCeti.Geometry.Lie.Subgroup.Torus.Stabilizer
+import TauCeti.RepresentationTheory.ReflectingHyperplane.FundamentalDomain
 
 /-!
 # Adjoint stabilizers of torus elements and their root planes
@@ -431,7 +432,7 @@ theorem apply_ne_zero_of_orbitRel_coadjointRepresentation [CompactSpace G] [Conn
     (hpq : (coadjointRepresentation ℝ I G).orbitRel (B p) (B q)) (i : ι) : α i p ≠ 0 := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   have hstab := stabilizer_coadjointRepresentation_apply_eq_iff hT.isTorus ht hD hB hsep
-    (fun i h ↦ hq i (by simp [h])) hV
+    (ne_zero_of_forall_apply_ne_zero hq) hV
   obtain ⟨g, hg⟩ := (Representation.orbitRel_apply _).mp hpq
   -- The stabilizer of `B p = Ad*_g (B q)` is the conjugate of `T` by `g`, and it contains `T`, so
   -- by maximality it is `T`.
