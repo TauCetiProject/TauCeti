@@ -40,6 +40,13 @@ noncomputable def formalQPochhammerResidueProduct (s : Finset ℕ) (d : ℕ+) : 
 
 variable {R}
 
+/-- The residue product over no starting exponents is one. -/
+@[simp]
+theorem formalQPochhammerResidueProduct_empty (d : ℕ+) :
+    formalQPochhammerResidueProduct R ∅ d = 1 := by
+  ext n
+  simp only [formalQPochhammerResidueProduct, coeff_mk, prod_empty, prod_const_one]
+
 private theorem X_pow_dvd_prod_residue_sub_one (s : Finset ℕ) {d i D : ℕ} (hi : D ≤ d * i) :
     X ^ D ∣ (∏ r ∈ s, (1 - (X : R⟦X⟧) ^ (r + d * i))) - 1 := by
   refine X_pow_dvd_prod_sub_one fun r _ ↦ ?_
