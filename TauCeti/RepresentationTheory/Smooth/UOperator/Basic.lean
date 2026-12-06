@@ -51,8 +51,10 @@ Iwahori factorisation of `I₁` into upper and lower triangular factors gives su
 * `Representation.uOperator_uOperator_apply`: `U_t (U_{t'} v) = U_{t t'} v` for `v ∈ V^C`, when
   `C` splits along `t` and `t'`.
 * `Representation.uOperator_mul_mul_apply_of_mem`, `Representation.uOperator_apply_of_forall_mem`,
-  `Representation.uOperator_smoothAverage_apply`: on `V^C`, `U_t` depends only on `C t C`,
-  `U_t v = ρ(t) v` when `t⁻¹ C t ⊆ C`, and `U_t (e_C v) = U_t v` when `t C t⁻¹ ⊆ C`.
+  `Representation.uOperator_smoothAverage_apply`,
+  `Representation.smoothAverage_apply_comm_of_normal`: on `V^C`, `U_t` depends only on `C t C`,
+  `U_t v = ρ(t) v` when `t⁻¹ C t ⊆ C`, `U_t (e_C v) = U_t v` when `t C t⁻¹ ⊆ C`, and `e_C`
+  commutes with `ρ(g)` when `C` is normal.
 * `Representation.uOperator_apply_eq_inverse_relIndex_smul_finsum`: for `C ∩ t C t⁻¹` open in
   `C`, `U_t` on `V^C` as the average of the translates `ρ(q t)`, `q ∈ C ⧸ (C ∩ t C t⁻¹)`.
 * `Representation.doubleCosetOperator_apply_eq_relIndex_smul_uOperator`: for `C ∩ t C t⁻¹` open
@@ -150,6 +152,15 @@ theorem uOperator_smoothAverage_apply {t : G} (ht : ∀ c ∈ C, t * c * t⁻¹ 
       (ρ.comp C.subtype) ⟨t * c.val * t⁻¹, ht c.val c.prop⟩ (ρ t v) := by
     simp [← mul_apply_eq_comp, ← map_mul]
   rw [uOperator_apply, uOperator_apply, h, smoothAverage_apply_apply]
+
+/-- If `C` is normal in `G`, then the averaging projector `e_C` commutes with `ρ g` for every
+`g : G`. -/
+theorem smoothAverage_apply_comm_of_normal [hC_norm : C.Normal] (g : G) (v : V) :
+    smoothAverage (ρ.comp C.subtype) hC (ρ g v) = ρ g (smoothAverage (ρ.comp C.subtype) hC v) := by
+  rw [← uOperator_apply]
+  exact (uOperator_smoothAverage_apply ρ C hC (fun c hc ↦ hC_norm.conj_mem c hc g) v).symm.trans
+    (uOperator_apply_of_forall_mem ρ C hC (fun c hc ↦ by simpa using hC_norm.conj_mem c hc g⁻¹)
+      (smoothAverage_apply_mem_invariants (ρ.comp C.subtype) hC v))
 
 /-- On `V^C`, `U_c` is the identity for every `c ∈ C`. -/
 theorem uOperator_apply_of_mem {c : G} (hc : c ∈ C) {v : V}

@@ -128,14 +128,8 @@ theorem IsExponent.smul_eq_self_of_diagGL_mem_map_iwahoriOne (hℓ : ρ.IsExpone
     (ht : TauCeti.diagGL t ∈ (TauCeti.iwahoriOne m (Valued.v (R := K)).valuationSubring).map
       (GeneralLinearGroup.map (algebraMap _ K))) (v : V) :
     ξ ⟨TauCeti.diagGL t, TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne ht⟩ • ℓ v =
-      ℓ v := by
-  have hval := TauCeti.valuation_eq_one_of_diagGL_mem_map_iwahoriOne ht
-  have hact := hℓ.map_apply_of_conj_mem
-    (t := ⟨TauCeti.diagGL t, TauCeti.diagGL_mem_dominantDiagSubmonoid_of_mem_map_iwahoriOne ht⟩)
-    (fun c hc ↦ ((TauCeti.diagGL_mem_normalizer_map_iwahoriOne_iff
-      (A := (Valued.v (R := K)).valuationSubring)).mpr
-      (fun i j ↦ (hval i).trans (hval j).symm) c).mp hc) v
-  rw [← hact, hℓ.map_apply_of_mem ht v]
+      ℓ v :=
+  hℓ.smul_eq_self_of_mem ht v
 
 /-- On an `Iw`-invariant vector `v` (in particular any spherical vector), every integral unit
 diagonal matrix `diagGL d` satisfies `ξ (𝒪.unitDiag d) • ℓ v = ℓ v`. -/
