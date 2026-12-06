@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.CoreChart
+import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 
@@ -71,10 +72,14 @@ namespace TauCeti.Floer
 
 /-! ### From the output loop of the core chart to the output end loop -/
 
+private theorem outputLine_discriminant_one_pos (θ : ℝ) :
+    0 < (1 * Real.cos θ) ^ 2 + 16 - 1 ^ 2 := by
+  nlinarith [sq_nonneg (Real.cos θ)]
+
 private theorem contDiff_pairOfPantsOutputLinePoint_one {n : ℕ∞} :
     ContDiff ℝ n (pairOfPantsOutputLinePoint 1) :=
-  contDiff_pairOfPantsOutputLinePoint contDiff_const contDiff_id fun θ ↦ by
-    nlinarith [sq_nonneg (Real.cos θ)]
+  contDiff_pairOfPantsOutputLinePoint contDiff_const contDiff_id fun θ ↦
+    (outputLine_discriminant_one_pos θ).ne'
 
 /-- The angle about `1/2` of the output loop of the core chart: a smooth lift, decreasing by `2π`
 over each period. -/
@@ -195,9 +200,8 @@ theorem contDiff_pairOfPantsOutputCylinder {n : ℕ∞} : ContDiff ℝ n pairOfP
 
 /-- The output cylinder runs in the output circle `‖w‖ = 2`. -/
 theorem norm_symm_pairOfPantsOutputCylinder (z : ℝ × ℝ) :
-    ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder z)‖ = 2 := by
-  apply norm_symm_pairOfPantsOutputLinePoint (k := 1) (θ := outputCylinderAngle z)
-  nlinarith [sq_nonneg (Real.cos (outputCylinderAngle z))]
+    ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputCylinder z)‖ = 2 :=
+  norm_symm_pairOfPantsOutputLinePoint (outputLine_discriminant_one_pos (outputCylinderAngle z)).le
 
 /-- The output cylinder takes values in the pair of pants. -/
 theorem pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
@@ -247,8 +251,7 @@ theorem rectangleIntegral_comp_pairOfPantsOutputCylinder {φ : RoughForm I M F 2
   have hγ : ContMDiff 𝓘(ℝ) I 1 (u ∘ pairOfPantsOutputLinePoint 1) :=
     hu.comp_contMDiff contDiff_pairOfPantsOutputLinePoint_one.contMDiff fun θ ↦
       mem_thricePuncturedSphereReal_of_two_le_norm
-        (norm_symm_pairOfPantsOutputLinePoint (k := 1) (θ := θ) (by
-          nlinarith [sq_nonneg (Real.cos θ)])).ge
+        (norm_symm_pairOfPantsOutputLinePoint (outputLine_discriminant_one_pos θ).le).ge
   exact rectangleIntegral_comp_real φ (hγ.mdifferentiable one_ne_zero)
     (contDiff_outputCylinderAngle.differentiable one_ne_zero) a b
 
@@ -339,8 +342,8 @@ theorem isLoopCylinder_pairOfPantsGluedDisc {u : ℝ × ℝ → M}
   have hx : (fun t ↦ loopwiseTrans (fun _ : ℝ × ℝ ↦ x) (fun _ ↦ x) (0, t)) = fun _ ↦ x :=
     funext fun _ ↦ Set.mem_singleton_iff.1 <|
       loopwiseTrans_mem (fun _ _ ↦ Set.mem_singleton x) (fun _ _ ↦ Set.mem_singleton x)
-  have hloop := hD₀.loopwiseTrans hD₁ h₀₁ fun s ↦ by
-    grind [hD₀.apply_add_one (s, 0), hD₁.apply_add_one (s, 0)]
+  have hloop := hD₀.loopwiseTrans hD₁ h₀₁
+    (Function.apply_seam_symm_of_periodic_snd hD₀.apply_add_one hD₁.apply_add_one h₀₁)
   rw [hx] at hloop
   exact (hloop.trans (isLoopCylinder_comp_pairOfPantsCoreChart hu)).trans
     (isLoopCylinder_comp_pairOfPantsOutputCylinder hu)
