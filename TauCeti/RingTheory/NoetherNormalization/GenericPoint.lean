@@ -14,7 +14,7 @@ import TauCeti.RingTheory.Localization.Away.Basic
 /-!
 # Generic-point cone Noether normalization
 
-* `Ideal.exists_generic_noetherNormalization`: over an infinite field `k`, a tuple `w₀ : ι → A`
+* `Ideal.exists_generic_isNoetherNormalization`: over an infinite field `k`, a tuple `w₀ : ι → A`
   not wholly in a prime ideal `P` of a reduced Noetherian `k`-algebra `A` admits a minimal prime
   `q ≤ P`, `β : A`, an injective `κ : Localization.Away β →ₐ[k] q.ResidueField`, and a
   unit-rescaled `w` with `∑ i, Λ 0 i • w i = 1`, `IsNoetherNormalization k Λ (κ ∘ w)`, and
@@ -38,18 +38,21 @@ open TauCeti
 `κ : Localization.Away β →ₐ[k] q.ResidueField`, `Λ`, and a unit `u` such that `w = u⁻¹ • w₀` is
 normalized by `Λ 0` (`∑ i, Λ 0 i • w i = 1`), `κ ∘ w` is a cone Noether normalization via `Λ` lying
 on the cone of the residue image of `w₀`, and `κ` restricts to the residue map on `A`. -/
-theorem exists_generic_noetherNormalization {k A ι : Type*} [Field k] [Infinite k] [CommRing A]
+theorem exists_generic_isNoetherNormalization {k A ι : Type*} [Field k] [Infinite k] [CommRing A]
     [Algebra k A] [IsNoetherianRing A] [IsReduced A] [Fintype ι] (P : Ideal A) [P.IsPrime]
     {w₀ : ι → A} (hw₀ : ∃ i : ι, w₀ i ∉ P) :
-    ∃ (q : Ideal A) (_ : q.IsPrime) (β : A) (κ : Localization.Away β →ₐ[k] q.ResidueField)
-      (n : ℕ) (Λ : Fin (n + 1) → ι → k) (u : (Localization.Away β)ˣ),
-      q ∈ minimalPrimes A ∧ q ≤ P ∧ Function.Injective κ ∧
-      κ.comp (IsScalarTower.toAlgHom k A (Localization.Away β)) =
-        IsScalarTower.toAlgHom k A q.ResidueField ∧
-      (let w : ι → Localization.Away β := fun i ↦ ↑u⁻¹ * algebraMap A (Localization.Away β) (w₀ i)
-       (∑ i, Λ 0 i • w i = 1) ∧ IsNoetherNormalization k Λ (κ ∘ w) ∧
-       LiesOnCone k (κ ∘ w) (fun i ↦ algebraMap A q.ResidueField (w₀ i))) := by
-  obtain ⟨q, hq_prime, γ, hq_min, hqP, _, hψ_iff, hψγ⟩ := P.exists_minimalPrime_residueField_colon
+    ∃ (q : Ideal A) (hq : q ∈ minimalPrimes A),
+      have : q.IsPrime := hq.isPrime
+      ∃ (β : A) (κ : Localization.Away β →ₐ[k] q.ResidueField)
+        (n : ℕ) (Λ : Fin (n + 1) → ι → k) (u : (Localization.Away β)ˣ),
+        q ≤ P ∧ Function.Injective κ ∧
+        κ.comp (IsScalarTower.toAlgHom k A (Localization.Away β)) =
+          IsScalarTower.toAlgHom k A q.ResidueField ∧
+        (let w : ι → Localization.Away β := fun i ↦ ↑u⁻¹ * algebraMap A (Localization.Away β) (w₀ i)
+         (∑ i, Λ 0 i • w i = 1) ∧ IsNoetherNormalization k Λ (κ ∘ w) ∧
+         LiesOnCone k (κ ∘ w) (fun i ↦ algebraMap A q.ResidueField (w₀ i))) := by
+  obtain ⟨q, hq_min, γ, hqP, _, hψ_iff, hψγ⟩ := P.exists_minimalPrime_residueField_colon
+  have : q.IsPrime := hq_min.isPrime
   let ψ : A →ₐ[k] q.ResidueField := IsScalarTower.toAlgHom k A q.ResidueField
   have hψ_iff' : ∀ x : A, ψ.toRingHom x = 0 ↔ x * γ = 0 := fun x ↦ by
     simpa [ψ, AlgHom.coe_toRingHom, IsScalarTower.coe_toAlgHom'] using hψ_iff x
@@ -82,7 +85,7 @@ theorem exists_generic_noetherNormalization {k A ι : Type*} [Field k] [Infinite
   have hκw_eq : (fun i ↦ κ (↑u⁻¹ * algebraMap A (Localization.Away β) (w₀ i))) =
       κ (u⁻¹ : (Localization.Away β)ˣ) • fun i ↦ ψ (w₀ i) := by
     ext i; rw [map_mul, Pi.smul_apply, smul_eq_mul]; congr 1; exact AlgHom.congr_fun hκ_comp (w₀ i)
-  refine ⟨q, hq_prime, β, κ, n, Λ, u, hq_min, hqP, hκ_inj, hκ_comp, ?_, ?_, ?_⟩
+  refine ⟨q, hq_min, β, κ, n, Λ, u, hqP, hκ_inj, hκ_comp, ?_, ?_, ?_⟩
   · have hsum : ∑ i, Λ 0 i • (↑u⁻¹ * algebraMap A (Localization.Away β) (w₀ i)) =
         ↑u⁻¹ * IsScalarTower.toAlgHom k A (Localization.Away β) c := by
       simp [c, map_sum, map_smul, Finset.mul_sum]
