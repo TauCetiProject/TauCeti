@@ -261,32 +261,21 @@ theorem exists_partialDiffeomorph_mpullback_eq_smul_of_forall_isContactFormAt {K
     rw [mpullback_prodMk_lineMapFamily, mpullback_prodMk_lineMapFamily,
       add_smul_sub_apply_of_eq_smul (hval x hx), add_smul_sub_apply_of_eq_smul (hval x hx),
       Real.smoothTransition.zero, zero_mul, add_zero, one_smul]
-  -- So the kernel does not move along `K`.
-  have hK (x : M) (hx : x ∈ K) (u : ℝ) :
-      (mpullback (Prod.mk u) (contMDiff_const.prodMk contMDiff_id)
-        (lineMapFamily α₀ α₁ (Real.smoothTransition.contDiff (n := ⊤)))).kerDistribution x =
-      (mpullback (Prod.mk 0) (contMDiff_const.prodMk contMDiff_id)
-        (lineMapFamily α₀ α₁ (Real.smoothTransition.contDiff (n := ⊤)))).kerDistribution x := by
-    -- The factor does not vanish, as the slice at time `u` is contact at `x`.
+  -- So the kernel does not move along `K`: the factor does not vanish, as the slice at time `u` is
+  -- contact at `x`.
+  have hK (x : M) (hx : x ∈ K) := kerDistribution_eq_of_forall_apply_eq_smul (fun u ↦ by
     have hu := (isContactForm_iff_forall_isContactFormAt.1 (hcα u) x).ne_zero
     rw [hslice x hx u, smul_ne_zero_iff] at hu
-    ext v
-    rw [mem_kerDistribution, mem_kerDistribution, hslice x hx u, _root_.smul_apply, smul_eq_mul,
-      mul_eq_zero, or_iff_right hu.1]
+    exact hu.1) (hslice x hx)
   -- Gray's partial isotopy of the segment from time `0` to time `1`.
-  refine ⟨grayPartialDiffeomorph hcα 0 1,
-    fun x hx ↦ mem_grayPartialDiffeomorph_source hcα (hK x hx) 0 1,
-    fun x hx ↦ mem_grayPartialDiffeomorph_target hcα (hK x hx) 0 1,
-    fun x hx ↦ grayPartialDiffeomorph_apply_eq_self hcα (hK x hx) 0 1, fun x hx ↦ ?_,
-    fun x hx ↦ ?_⟩
-  · have h := mpullback_grayPartialDiffeomorph_apply hcα hx
-    simp only [mpullback_prodMk_lineMapFamily, Real.smoothTransition.one,
-      Real.smoothTransition.zero, one_smul, zero_smul, add_zero, add_sub_cancel] at h
-    exact ⟨_, Real.exp_pos _, h⟩
+  obtain ⟨φ, hsrc, htgt, hfix, hφ, hφeq⟩ := exists_partialDiffeomorph_mpullback_eq_smul hcα hK 0 1
+  refine ⟨φ, hsrc, htgt, hfix, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · simpa only [mpullback_prodMk_lineMapFamily, Real.smoothTransition.one,
+      Real.smoothTransition.zero, one_smul, zero_smul, add_zero, add_sub_cancel] using hφ x hx
   · -- At `x ∈ K` the rescaling factor is the ratio `c x / 1` of the factors at the two ends.
     have h := mpullback_timeDependentFlowOf_grayVectorField_apply_of_forall_apply_eq_smul hcα
       (hslice x hx) 0 1
-    rw [coe_grayPartialDiffeomorph]
+    rw [hφeq]
     simpa [Real.smoothTransition.one, Real.smoothTransition.zero] using h
 
 /-- **Relative Gray stability for contact forms agreeing to first order up to a factor.** Let `α₀`
