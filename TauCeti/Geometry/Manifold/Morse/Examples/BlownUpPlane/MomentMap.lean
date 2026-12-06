@@ -36,9 +36,9 @@ height
 this holds with no further constant.
 
 On `ℂP² × ℂP¹` the action is the product of the diagonal circle actions with weights `(1, 0, -1)`
-and `(1, -1)` (`TauCeti.projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveCircleAction`),
+and `(1, -1)` (`TauCeti.projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveDiagonalAction`),
 whose velocities are the Hamiltonian vector fields, for `2π ω_FS`, of the two terms of the height
-(`TauCeti.ComplexProjectiveSpace.isHamiltonianVectorField_projectiveCircleVectorField`). The
+(`TauCeti.ComplexProjectiveSpace.isHamiltonianVectorField_projectiveDiagonalVectorField`). The
 product field is therefore the Hamiltonian vector field of the ambient height for the ambient form
 `2π (pr₁^* ω_FS + ε pr₂^* ω_FS)`. Since `B` is invariant, the inclusion of `B` carries the
 velocity of the action on `B` to that product field
@@ -77,22 +77,22 @@ variable {ε : ℝ}
 
 /-- The circle action on `ℂP² × ℂP¹` is the product of the diagonal circle actions with weights
 `(1, 0, -1)` on `ℂP²` and `(1, -1)` on `ℂP¹`. -/
-theorem projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveCircleAction (t : ℝ) :
+theorem projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveDiagonalAction (t : ℝ) :
     projectiveBlownUpPlaneCircleAction t =
-      Prod.map (projectiveCircleAction ![1, 0, -1] t) (projectiveCircleAction ![1, -1] t) := by
+      Prod.map (projectiveDiagonalAction ![1, 0, -1] t) (projectiveDiagonalAction ![1, -1] t) := by
   funext ⟨x₁, x₂⟩
   induction x₁ using Projectivization.ind with | h z hz =>
   induction x₂ using Projectivization.ind with | h w hw =>
-  rw [projectiveBlownUpPlaneCircleAction_mk, Prod.map_apply, projectiveCircleAction_mk,
-    projectiveCircleAction_mk]
+  rw [projectiveBlownUpPlaneCircleAction_mk, Prod.map_apply, projectiveDiagonalAction_mk,
+    projectiveDiagonalAction_mk]
   congr 2 <;> funext i <;> fin_cases i <;> simp
 
 /-- The circle action on `ℂP² × ℂP¹` is smooth for the underlying real manifold structure. -/
 theorem contMDiff_projectiveBlownUpPlaneCircleAction_real (t : ℝ) :
     ContMDiff (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) ∞
       (projectiveBlownUpPlaneCircleAction t) := by
-  rw [projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveCircleAction]
-  exact (contMDiff_projectiveCircleAction _ t).prodMap (contMDiff_projectiveCircleAction _ t)
+  rw [projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveDiagonalAction]
+  exact (contMDiff_projectiveDiagonalAction _ t).prodMap (contMDiff_projectiveDiagonalAction _ t)
 
 /-- **The circle action preserves the ambient form** `2π (pr₁^* ω_FS + ε pr₂^* ω_FS)` of
 `ℂP² × ℂP¹`. -/
@@ -101,13 +101,13 @@ theorem mpullback_projectiveBlownUpPlaneCircleAction_projectiveBlownUpPlaneAmbie
         (contMDiff_projectiveBlownUpPlaneCircleAction_real t)
         (projectiveBlownUpPlaneAmbientForm ε) =
       projectiveBlownUpPlaneAmbientForm ε := by
-  have h := SmoothTwoForm.mpullback_prodMap_prod (contMDiff_projectiveCircleAction ![1, 0, -1] t)
-    (contMDiff_projectiveCircleAction ![1, -1] t) (projectivizationFubiniStudyForm 2)
+  have h := SmoothTwoForm.mpullback_prodMap_prod (contMDiff_projectiveDiagonalAction ![1, 0, -1] t)
+    (contMDiff_projectiveDiagonalAction ![1, -1] t) (projectivizationFubiniStudyForm 2)
     (ε • projectivizationFubiniStudyForm 1)
   simp only [SmoothForm.mpullback_smul,
-    mpullback_projectiveCircleAction_projectivizationFubiniStudyForm] at h
+    mpullback_projectiveDiagonalAction_projectivizationFubiniStudyForm] at h
   simp only [projectiveBlownUpPlaneAmbientForm_def, SmoothForm.mpullback_smul,
-    projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveCircleAction, h]
+    projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveDiagonalAction, h]
 
 /-- **The circle action preserves the Kähler form of the blown-up plane**: each rotation is a
 symplectomorphism of `(B, Ω_ε)`. -/
@@ -141,19 +141,19 @@ diagonal circle actions with weights `(1, 0, -1)` and `(1, -1)`. -/
 private theorem subtypeVal_comp_projectiveBlownUpPlaneCircleDiffeomorph_apply
     (x : projectiveBlownUpPlane) :
     Subtype.val ∘ (fun t ↦ projectiveBlownUpPlaneCircleDiffeomorph t x) =
-      fun t ↦ (projectiveCircleAction ![1, 0, -1] t (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)).1,
-        projectiveCircleAction ![1, -1] t (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)).2) :=
+      fun t ↦ (projectiveDiagonalAction ![1, 0, -1] t (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)).1,
+        projectiveDiagonalAction ![1, -1] t (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)).2) :=
   funext fun t ↦ by
     rw [Function.comp_apply, coe_projectiveBlownUpPlaneCircleDiffeomorph_apply,
-      projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveCircleAction, Prod.map_apply]
+      projectiveBlownUpPlaneCircleAction_eq_prodMap_projectiveDiagonalAction, Prod.map_apply]
 
 /-- The orbits of the circle action on the blown-up plane are smooth curves. -/
 theorem contMDiff_projectiveBlownUpPlaneCircleDiffeomorph_apply (x : projectiveBlownUpPlane) :
     ContMDiff 𝓘(ℝ) 𝓘(ℝ, ℂ × ℂ) ∞ fun t ↦ projectiveBlownUpPlaneCircleDiffeomorph t x := by
   refine (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real ∞).contMDiff_iff_comp.2 ?_
   rw [subtypeVal_comp_projectiveBlownUpPlaneCircleDiffeomorph_apply]
-  exact (contMDiff_projectiveCircleAction_apply _ _).prodMk
-    (contMDiff_projectiveCircleAction_apply _ _)
+  exact (contMDiff_projectiveDiagonalAction_apply _ _).prodMk
+    (contMDiff_projectiveDiagonalAction_apply _ _)
 
 /-- **The velocity of the action on `B` is the restriction of the ambient one**: the inclusion of
 the blown-up plane carries it to the pair of the velocities of the diagonal circle actions with
@@ -161,22 +161,22 @@ weights `(1, 0, -1)` on `ℂP²` and `(1, -1)` on `ℂP¹`. -/
 theorem mfderiv_subtypeVal_projectiveBlownUpPlaneCircleVectorField (x : projectiveBlownUpPlane) :
     mfderiv 𝓘(ℝ, ℂ × ℂ) (𝓘(ℝ, Fin 2 → ℂ).prod 𝓘(ℝ, Fin 1 → ℂ)) Subtype.val x
         (projectiveBlownUpPlaneCircleVectorField x) =
-      Manifold.prodVectorField (projectiveCircleVectorField ![1, 0, -1])
-        (projectiveCircleVectorField ![1, -1]) x := by
+      Manifold.prodVectorField (projectiveDiagonalVectorField ![1, 0, -1])
+        (projectiveDiagonalVectorField ![1, -1]) x := by
   have hval := (isSmoothEmbedding_subtypeVal_projectiveBlownUpPlane_real ∞).contMDiff
   have h₁ := Manifold.curveVelocity_map (f := Subtype.val) ((hval _).mdifferentiableAt (by simp))
     ((contMDiff_projectiveBlownUpPlaneCircleDiffeomorph_apply x 0).mdifferentiableAt (by simp))
   have hx : projectiveBlownUpPlaneCircleDiffeomorph 0 x = x :=
     Subtype.ext (by simp [coe_projectiveBlownUpPlaneCircleDiffeomorph_apply])
   rw [hx] at h₁
-  have hγ₂ := (contMDiff_projectiveCircleAction_apply ![1, 0, -1]
+  have hγ₂ := (contMDiff_projectiveDiagonalAction_apply ![1, 0, -1]
     (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)).1 0).mdifferentiableAt (by simp)
-  have hγ₁ := (contMDiff_projectiveCircleAction_apply ![1, -1]
+  have hγ₁ := (contMDiff_projectiveDiagonalAction_apply ![1, -1]
     (x : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 2 → ℂ)).2 0).mdifferentiableAt (by simp)
   have h₂ := Manifold.tangentSpaceProdEquiv_curveVelocityWithin_prod (s := Set.univ) (t := 0)
     hγ₂.mdifferentiableWithinAt hγ₁.mdifferentiableWithinAt
   simp only [Manifold.curveVelocityWithin_univ] at h₂
-  rw [← projectiveCircleVectorField_def, ← projectiveCircleVectorField_def] at h₂
+  rw [← projectiveDiagonalVectorField_def, ← projectiveDiagonalVectorField_def] at h₂
   rw [projectiveBlownUpPlaneCircleVectorField_def, ← h₁,
     subtypeVal_comp_projectiveBlownUpPlaneCircleDiffeomorph_apply]
   -- Both sides are pairs; `tangentSpaceProdEquiv` is the identity on them.
@@ -192,19 +192,20 @@ private theorem isHamiltonianVectorField_projectiveBlownUpPlaneAmbientForm (ε :
     (projectiveBlownUpPlaneAmbientForm ε).IsHamiltonianVectorField
       (fun p ↦ projectiveMomentFunction ℂ ![-1, 0, 1] p.1 +
         ε * projectiveMomentFunction ℂ ![-1, 1] p.2)
-      (Manifold.prodVectorField (projectiveCircleVectorField ![1, 0, -1])
-        (projectiveCircleVectorField ![1, -1])) := by
+      (Manifold.prodVectorField (projectiveDiagonalVectorField ![1, 0, -1])
+        (projectiveDiagonalVectorField ![1, -1])) := by
   have hw₂ : (-![1, 0, -1] : Fin 3 → ℝ) = ![-1, 0, 1] := by
     funext i; fin_cases i <;> simp
   have hw₁ : (-![1, -1] : Fin 2 → ℝ) = ![-1, 1] := by
     funext i; fin_cases i <;> simp
-  have h₂ := isHamiltonianVectorField_projectiveCircleVectorField (n := 2) ![1, 0, -1]
-  have h₁ := isHamiltonianVectorField_projectiveCircleVectorField (n := 1) ![1, -1]
+  have h₂ := isHamiltonianVectorField_projectiveDiagonalVectorField (n := 2) ![1, 0, -1]
+  have h₁ := isHamiltonianVectorField_projectiveDiagonalVectorField (n := 1) ![1, -1]
   rw [hw₂] at h₂
   rw [hw₁] at h₁
   -- Rescale the form on `ℂP¹` by `ε`, which rescales its Hamiltonians by `ε`.
   have h₁ε : (ε • ((2 * Real.pi) • projectivizationFubiniStudyForm 1)).IsHamiltonianVectorField
-      (fun q ↦ ε * projectiveMomentFunction ℂ ![-1, 1] q) (projectiveCircleVectorField ![1, -1]) :=
+      (fun q ↦ ε * projectiveMomentFunction ℂ ![-1, 1] q)
+      (projectiveDiagonalVectorField ![1, -1]) :=
     SmoothTwoForm.isHamiltonianVectorField_iff.2 fun q v ↦ by
       rw [SmoothForm.eval₂_smul, SmoothTwoForm.isHamiltonianVectorField_iff.1 h₁, smul_eq_mul,
         show (fun q ↦ ε * projectiveMomentFunction ℂ ![-1, 1] q) =
