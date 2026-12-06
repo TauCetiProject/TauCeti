@@ -76,18 +76,13 @@ theorem Sentenceω.entails_iff_graphTranslation {φ ψ : L.Sentenceω}
       rw [graphAxioms_union]
       exact Theoryω.model_union_iff.2 ⟨hAφ, hAψ⟩
     let := reconstructStructure L N
-    rw [SentenceInf.realize_def, FormulaInf.realize_def,
-      realize_relationalize_reconstructStructure φ hA Set.subset_union_left] at hφN
-    rw [SentenceInf.realize_def, FormulaInf.realize_def,
-      realize_relationalize_reconstructStructure ψ hA Set.subset_union_right]
-    have hψN := h N (by rwa [SentenceInf.realize_def, FormulaInf.realize_def])
-    rwa [SentenceInf.realize_def, FormulaInf.realize_def] at hψN
+    rw [Sentenceω.realize_relationalize_reconstructStructure φ hA Set.subset_union_left] at hφN
+    exact (Sentenceω.realize_relationalize_reconstructStructure ψ hA Set.subset_union_right).2
+      (h N hφN)
   · intro h M _ _ hφM
     let := graphExpansion L M
-    have hψM := h M ⟨model_graphAxioms_graphExpansion L M _, by
-      simpa only [SentenceInf.realize_def, FormulaInf.realize_def, realize_relationalize]
-        using hφM⟩ (model_graphAxioms_graphExpansion L M _)
-    simpa only [SentenceInf.realize_def, FormulaInf.realize_def, realize_relationalize] using hψM
+    exact (Sentenceω.realize_relationalize ψ).1 (h M ⟨model_graphAxioms_graphExpansion L M _,
+      (Sentenceω.realize_relationalize φ).2 hφM⟩ (model_graphAxioms_graphExpansion L M _))
 
 /-- **Left entailment transfer along back-translation**: if the countable conjunction of
 `graphAxioms F` together with `φ.relationalize` entails `θ` in `L.graphLanguage`, then `φ` entails
@@ -101,10 +96,8 @@ theorem Sentenceω.entails_backTranslate_of_graphAxioms_inf_relationalize
   let := graphExpansion L M
   have hA : SentenceInf.Realize ((graphAxioms F).conjunction hF) M :=
     (Theoryω.realize_conjunction_iff hF).2 (model_graphAxioms_graphExpansion L M F)
-  have hθM := Sentenceω.entails_iff.1 h M (SentenceInf.realize_inf.2 ⟨hA, by
-    simpa only [SentenceInf.realize_def, FormulaInf.realize_def, realize_relationalize]
-      using hφM⟩)
-  simpa only [SentenceInf.realize_def, FormulaInf.realize_def, realize_backTranslate] using hθM
+  exact (SentenceInf.realize_backTranslate θ).2 (Sentenceω.entails_iff.1 h M
+    (SentenceInf.realize_inf.2 ⟨hA, (Sentenceω.realize_relationalize φ).2 hφM⟩))
 
 /-- **Right entailment transfer along back-translation**: if `θ` entails in `L.graphLanguage` that
 the countable conjunction of `graphAxioms F` implies `ψ.relationalize`, then `θ.backTranslate`
@@ -118,10 +111,8 @@ theorem Sentenceω.backTranslate_entails_of_graphAxioms_imp_relationalize
   let := graphExpansion L M
   have hA : SentenceInf.Realize ((graphAxioms F).conjunction hF) M :=
     (Theoryω.realize_conjunction_iff hF).2 (model_graphAxioms_graphExpansion L M F)
-  have hψM := SentenceInf.realize_imp.1 (Sentenceω.entails_iff.1 h M (by
-    simpa only [SentenceInf.realize_def, FormulaInf.realize_def, realize_backTranslate]
-      using hθM)) hA
-  simpa only [SentenceInf.realize_def, FormulaInf.realize_def, realize_relationalize] using hψM
+  exact (Sentenceω.realize_relationalize ψ).1 (SentenceInf.realize_imp.1
+    (Sentenceω.entails_iff.1 h M ((SentenceInf.realize_backTranslate θ).1 hθM)) hA)
 
 end Language
 
