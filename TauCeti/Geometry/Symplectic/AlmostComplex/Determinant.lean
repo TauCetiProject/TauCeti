@@ -5,71 +5,49 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Symplectic.AlmostComplex.Topology
-import Mathlib.Topology.Algebra.Field
+public import TauCeti.Geometry.Symplectic.AlmostComplex
+public import Mathlib.LinearAlgebra.Determinant
 import TauCeti.Geometry.Symplectic.Finrank
-import TauCeti.LinearAlgebra.Determinant.Basic
 
 /-!
 # The determinant of an almost complex structure
 
-An almost complex structure `J` of a real vector space `V` squares to `-1`, so
-`(det J)² = det (-1) = (-1) ^ dim V = 1`, the dimension of `V` being even
-(`TauCeti.AlmostComplexStructure.det_toLinearMap_sq`). Hence `|det J| = 1`
-(`TauCeti.AlmostComplexStructure.abs_det_toLinearMap`), and along a continuous family of almost
-complex structures of a finite-dimensional normed space, parametrized by a preconnected space, the
-determinant is constant (`TauCeti.AlmostComplexStructure.det_toLinearMap_eq_of_continuous`).
+An almost complex structure `J` of a real vector space `V` has determinant one
+(`TauCeti.AlmostComplexStructure.det_toLinearMap`). Since `J` squares to `-1`,
+`(det J)² = det (-1) = (-1) ^ dim V = 1`, the dimension of `V` being even, and since
+`(1 + J)² = 2 J`, `2 ^ dim V * det J = det (1 + J) ^ 2 ≥ 0`.
 
-Integrating by parts against a varying almost complex structure moves `J` from one factor of a
-wedge product to the other at the cost of its determinant, which this constancy lets one take out
-of the integral.
+Integrating by parts against an almost complex structure moves `J` from one factor of a wedge
+product to the other at the cost of its determinant, which this makes trivial.
 
 ## Main results
 
-* `TauCeti.AlmostComplexStructure.det_toLinearMap_sq`: `(det J)² = 1`.
-* `TauCeti.AlmostComplexStructure.abs_det_toLinearMap`: `|det J| = 1`.
-* `TauCeti.AlmostComplexStructure.det_toLinearMap_eq_of_continuous`: the determinant is constant
-  along a continuous family over a preconnected space.
+* `TauCeti.AlmostComplexStructure.det_toLinearMap`: `det J = 1`.
 -/
 
 public section
 
 namespace TauCeti.AlmostComplexStructure
 
-section Algebra
-
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
-/-- **The determinant of an almost complex structure has square one**:
-`(det J)² = det (J ∘ J) = det (-1) = (-1) ^ dim V`, and the dimension of `V` is even. -/
-theorem det_toLinearMap_sq (J : AlmostComplexStructure V) :
-    LinearMap.det J.toLinearMap ^ 2 = 1 := by
-  have hev := J.even_finrank_real
-  have hdet : LinearMap.det (-1 : Module.End ℝ V) = (-1) ^ Module.finrank ℝ V := by
-    simpa using LinearMap.det_smul (-1 : ℝ) (1 : Module.End ℝ V)
-  rw [sq, ← map_mul, J.toLinearMap_mul_self, hdet, hev.neg_one_pow]
-
-/-- The determinant of an almost complex structure has absolute value one. -/
+/-- **The determinant of an almost complex structure is one.** Its square is
+`det (J ∘ J) = det (-1) = (-1) ^ dim V = 1`, the dimension of `V` being even, and it is
+nonnegative, since `2 ^ dim V * det J = det (2 J) = det ((1 + J) ∘ (1 + J)) = det (1 + J) ^ 2`. -/
 @[simp]
-theorem abs_det_toLinearMap (J : AlmostComplexStructure V) : |LinearMap.det J.toLinearMap| = 1 :=
-  (pow_eq_one_iff_of_nonneg (abs_nonneg _) two_ne_zero).1 (by rw [sq_abs, J.det_toLinearMap_sq])
-
-end Algebra
-
-variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
-
-/-- **The determinant of a continuous family of almost complex structures is constant** over a
-preconnected space. It is a continuous function with values in `{1, -1}`
-(`TauCeti.AlmostComplexStructure.det_toLinearMap_sq`). -/
-theorem det_toLinearMap_eq_of_continuous {X : Type*} [TopologicalSpace X] [PreconnectedSpace X]
-    {J : X → AlmostComplexStructure V} (hJ : Continuous J) (x y : X) :
-    LinearMap.det (J x).toLinearMap = LinearMap.det (J y).toLinearMap := by
-  have hc : Continuous fun x ↦ LinearMap.det (J x).toLinearMap := by
-    simpa [Function.comp_def, ContinuousLinearMap.det] using
-      ContinuousLinearMap.continuous_det.comp (continuous_iff.1 hJ)
-  rcases isPreconnected_univ.eq_one_or_eq_neg_one_of_sq_eq hc.continuousOn
-    (fun z _ ↦ by simpa using (J z).det_toLinearMap_sq) with h | h
-  · exact (h (Set.mem_univ x)).trans (h (Set.mem_univ y)).symm
-  · exact (h (Set.mem_univ x)).trans (h (Set.mem_univ y)).symm
+theorem det_toLinearMap (J : AlmostComplexStructure V) : LinearMap.det J.toLinearMap = 1 := by
+  have hev := J.even_finrank_real
+  have hsq : LinearMap.det J.toLinearMap ^ 2 = 1 := by
+    have hdet : LinearMap.det (-1 : Module.End ℝ V) = (-1) ^ Module.finrank ℝ V := by
+      simpa using LinearMap.det_smul (-1 : ℝ) (1 : Module.End ℝ V)
+    rw [sq, ← map_mul, J.toLinearMap_mul_self, hdet, hev.neg_one_pow]
+  have hnn : 0 ≤ LinearMap.det J.toLinearMap := by
+    have h2 : (1 + J.toLinearMap) * (1 + J.toLinearMap) = (2 : ℝ) • J.toLinearMap := by
+      rw [add_mul, one_mul, mul_add, mul_one, J.toLinearMap_mul_self, two_smul]
+      abel
+    have h := congrArg LinearMap.det h2
+    rw [map_mul, LinearMap.det_smul] at h
+    exact nonneg_of_mul_nonneg_right (h ▸ mul_self_nonneg _) (by positivity)
+  exact (pow_eq_one_iff_of_nonneg hnn two_ne_zero).1 hsq
 
 end TauCeti.AlmostComplexStructure
