@@ -8,135 +8,80 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Data.Nat.PrimeFin
 public import Mathlib.NumberTheory.ArithmeticFunction.Moebius
-import Mathlib.NumberTheory.EulerProduct.Basic
-import Mathlib.NumberTheory.MulChar.Basic
-import Mathlib.NumberTheory.ZetaValues
+import Mathlib.NumberTheory.LSeries.Dirichlet
+import Mathlib.NumberTheory.LSeries.DirichletContinuation
+import Mathlib.NumberTheory.LSeries.HurwitzZetaValues
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
 
 /-!
 # Euler factors of the coprime Möbius series at two
 
-The principal multiplicative character restricts the Möbius coefficients to integers coprime
-to the modulus. Multiplying the resulting Euler product by the Basel product cancels the
-factors away from the primes dividing the modulus. The argument uses Mathlib's
-`EulerProduct.eulerProduct_hasProd_mulIndicator`,
-`EulerProduct.eulerProduct_completely_multiplicative_hasProd` and `hasSum_zeta_two`.
+For positive `q`, the sum of `μ(d)/d²` over integers `d` coprime to `q` is
+`(6/π²) ∏_{p∣q} (1 - p⁻²)⁻¹`. This uses Mathlib's inverse L-series identity
+`DirichletCharacter.LSeries.mul_mu_eq_one`, the principal-character factors
+`DirichletCharacter.LFunctionTrivChar_eq_mul_riemannZeta`, and `riemannZeta_two`.
 -/
-
-open scoped BigOperators
-
-namespace TauCeti
-
-private noncomputable def recipNatSq : ℕ →*₀ ℝ :=
-  invMonoidWithZeroHom.comp ((powMonoidWithZeroHom two_ne_zero).comp
-    (Nat.castRingHom ℝ).toMonoidWithZeroHom)
-
-private theorem recipNatSq_apply (n : ℕ) : recipNatSq n = 1 / (n : ℝ) ^ 2 := by
-  rw [one_div]
-  rfl
-
-private theorem recipNatSq_nonneg (n : ℕ) : 0 ≤ recipNatSq n := by
-  rw [recipNatSq_apply]
-  positivity
-
-private theorem hasSum_recipNatSq : HasSum (fun n ↦ recipNatSq n) (Real.pi ^ 2 / 6) := by
-  simpa only [recipNatSq_apply] using hasSum_zeta_two
-
-private noncomputable def coprimeMoebiusTerm (q d : ℕ) : ℝ :=
-  (ArithmeticFunction.moebius d : ℝ) * recipNatSq d * (1 : MulChar (ZMod q) ℝ) (d : ZMod q)
-
-private theorem coprimeMoebiusTerm_eq_ite (q d : ℕ) :
-    coprimeMoebiusTerm q d =
-      if d.Coprime q then (ArithmeticFunction.moebius d : ℝ) * recipNatSq d else 0 := by
-  rw [coprimeMoebiusTerm]
-  by_cases h : d.Coprime q
-  · simp [h, MulChar.one_apply ((ZMod.isUnit_iff_coprime d q).2 h)]
-  · simp [h, MulChar.map_nonunit _ (mt (ZMod.isUnit_iff_coprime d q).1 h)]
-
-private theorem summable_norm_coprimeMoebiusTerm (q : ℕ) :
-    Summable (fun n ↦ ‖coprimeMoebiusTerm q n‖) := by
-  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) ?_ hasSum_recipNatSq.summable
-  intro n
-  rw [Real.norm_eq_abs, coprimeMoebiusTerm_eq_ite]
-  split_ifs
-  · simpa only [abs_of_nonneg (recipNatSq_nonneg n)] using
-      ArithmeticFunction.abs_moebius_mul_le n (recipNatSq n)
-  · simpa only [abs_zero] using recipNatSq_nonneg n
-
-private theorem coprimeMoebiusTerm_mul {m n : ℕ} (q : ℕ) (h : m.Coprime n) :
-    coprimeMoebiusTerm q (m * n) = coprimeMoebiusTerm q m * coprimeMoebiusTerm q n := by
-  simp only [coprimeMoebiusTerm, ArithmeticFunction.isMultiplicative_moebius.map_mul_of_coprime h,
-    Int.cast_mul, Nat.cast_mul, map_mul]
-  ring
-
-private theorem coprimeMoebiusTerm_one (q : ℕ) : coprimeMoebiusTerm q 1 = 1 := by
-  simp [coprimeMoebiusTerm]
-
-private theorem tsum_coprimeMoebiusTerm_prime_pow {q p : ℕ} (hq : 0 < q) (hp : p.Prime) :
-    (∑' e : ℕ, coprimeMoebiusTerm q (p ^ e)) =
-      if p ∈ q.primeFactors then 1 else 1 - recipNatSq p := by
-  have hsmall : ∀ e ∉ Finset.range 2, coprimeMoebiusTerm q (p ^ e) = 0 := by
-    intro e he
-    simp only [Finset.mem_range, not_lt] at he
-    have he₀ : e ≠ 0 := by omega
-    have he₁ : e ≠ 1 := by omega
-    have hm : ArithmeticFunction.moebius (p ^ e) = 0 := by
-      simp [ArithmeticFunction.moebius_apply_prime_pow hp he₀, he₁]
-    rw [coprimeMoebiusTerm_eq_ite]
-    simp [hm]
-  have hcop : p.Coprime q ↔ p ∉ q.primeFactors := by
-    simp [Nat.mem_primeFactors, hp, hq.ne', hp.coprime_iff_not_dvd]
-  rw [tsum_eq_sum hsmall]
-  by_cases h : p ∈ q.primeFactors <;>
-    simp [Finset.sum_range_succ, coprimeMoebiusTerm_one, coprimeMoebiusTerm_eq_ite q p,
-      hcop, h, ArithmeticFunction.moebius_apply_prime hp, sub_eq_add_neg]
 
 public section
 
-/-- Multiplying the coprime Möbius series at two by the Basel sum leaves just the reciprocal
-Euler factors at primes dividing the positive modulus `q`. -/
-theorem tsum_coprime_moebius_div_sq_mul_pi_sq_div_six (q : ℕ) (hq : 0 < q) :
-    (∑' d : ℕ, if d.Coprime q then (ArithmeticFunction.moebius d : ℝ) * (1 / (d : ℝ) ^ 2)
-      else 0) * (Real.pi ^ 2 / 6) = ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹ := by
-  have hzero : coprimeMoebiusTerm q 0 = 0 := by simp [coprimeMoebiusTerm]
-  have hF := EulerProduct.eulerProduct_hasProd_mulIndicator (coprimeMoebiusTerm_one q)
-    (coprimeMoebiusTerm_mul q) (summable_norm_coprimeMoebiusTerm q) hzero
-  have hgNorm : Summable (fun n ↦ ‖recipNatSq n‖) := by
-    simpa only [Real.norm_of_nonneg (recipNatSq_nonneg _)] using hasSum_recipNatSq.summable
-  have hG : HasProd (Set.mulIndicator {p : ℕ | p.Prime} fun p ↦ (1 - recipNatSq p)⁻¹)
-      (Real.pi ^ 2 / 6) :=
-    hasProd_subtype_iff_mulIndicator.mp
-      (hasSum_recipNatSq.tsum_eq ▸
-        EulerProduct.eulerProduct_completely_multiplicative_hasProd hgNorm)
-  let factors : ℕ → ℝ := fun p ↦ if p ∈ q.primeFactors then (1 - recipNatSq p)⁻¹ else 1
-  have hFactors : HasProd factors (∏ p ∈ q.primeFactors, (1 - recipNatSq p)⁻¹) := by
-    have h := hasProd_prod_of_ne_finset_one (s := q.primeFactors) (f := factors)
-      (L := SummationFilter.unconditional ℕ) (fun p hp ↦ ite_eq_right hp)
-    convert h using 1
-    exact Finset.prod_congr rfl fun p hp ↦ (ite_eq_left hp).symm
-  have he : (fun p ↦
-      Set.mulIndicator {p : ℕ | p.Prime} (fun p ↦ ∑' e : ℕ, coprimeMoebiusTerm q (p ^ e)) p *
-      Set.mulIndicator {p : ℕ | p.Prime} (fun p ↦ (1 - recipNatSq p)⁻¹) p) = factors := by
-    funext p
-    by_cases hp : p.Prime
-    · have hpMem : p ∈ {p : ℕ | p.Prime} := by simpa using hp
-      simp only [Set.mulIndicator_of_mem hpMem, tsum_coprimeMoebiusTerm_prime_pow hq hp, factors]
-      split_ifs
-      · simp
-      · have hpR : (1 : ℝ) < (p : ℝ) := by exact_mod_cast hp.one_lt
-        have hpow : (1 : ℝ) < (p : ℝ) ^ 2 := by nlinarith
-        rw [mul_inv_cancel₀]
-        rw [recipNatSq_apply]
-        exact sub_ne_zero.mpr (ne_of_gt ((div_lt_one (by positivity)).mpr hpow))
-    · have hp' : p ∉ q.primeFactors := fun h ↦ hp (Nat.prime_of_mem_primeFactors h)
-      have hpMem : p ∉ {p : ℕ | p.Prime} := by simpa using hp
-      simp only [factors, ite_eq_right hp', Set.mulIndicator_of_notMem hpMem, one_mul]
-  have hterm : coprimeMoebiusTerm q = (fun d ↦
-      if d.Coprime q then (ArithmeticFunction.moebius d : ℝ) * recipNatSq d else 0) :=
-    funext (coprimeMoebiusTerm_eq_ite q)
-  have h := (he ▸ hF.mul hG).unique hFactors
-  simpa only [hterm, recipNatSq_apply] using h
+open scoped ArithmeticFunction.Moebius BigOperators
 
-end
+namespace TauCeti
+
+/-- The real Möbius coefficient divided by the square of the index, restricted to indices
+coprime to the modulus. -/
+noncomputable abbrev coprimeMoebiusTerm (q d : ℕ) : ℝ :=
+  if d.Coprime q then (μ d : ℝ) * (1 / (d : ℝ) ^ 2) else 0
+
+/-- The coprime Möbius term is bounded in norm by the reciprocal square. -/
+theorem norm_coprimeMoebiusTerm_le (q d : ℕ) :
+    ‖coprimeMoebiusTerm q d‖ ≤ 1 / (d : ℝ) ^ 2 := by
+  rw [Real.norm_eq_abs, coprimeMoebiusTerm]
+  split_ifs
+  · exact (ArithmeticFunction.abs_moebius_mul_le d _).trans_eq (abs_of_nonneg (by positivity))
+  · rw [abs_zero]
+    positivity
+
+/-- The coprime Möbius terms form a summable real series. -/
+theorem summable_coprimeMoebiusTerm (q : ℕ) : Summable (coprimeMoebiusTerm q) :=
+  (Real.summable_one_div_nat_pow.mpr one_lt_two).of_norm_bounded (norm_coprimeMoebiusTerm_le q)
+
+/-- At exponent two, the Möbius series over integers coprime to a positive modulus equals
+`6 / π²` times the reciprocal Euler factors at primes dividing the modulus. -/
+theorem tsum_coprime_moebius_div_sq (q : ℕ) (hq : 0 < q) :
+    (∑' d : ℕ, coprimeMoebiusTerm q d) =
+      (6 / Real.pi ^ 2) * ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)⁻¹ := by
+  let : NeZero q := ⟨hq.ne'⟩
+  have hre : 1 < (2 : ℂ).re := by norm_num
+  have h := DirichletCharacter.LSeries.mul_mu_eq_one (1 : DirichletCharacter ℂ q) hre
+  have hTriv := DirichletCharacter.LFunctionTrivChar_eq_mul_riemannZeta (N := q)
+    (by norm_num : (2 : ℂ) ≠ 1)
+  simp only [DirichletCharacter.LFunctionTrivChar, riemannZeta_two] at hTriv
+  rw [← DirichletCharacter.LFunction_eq_LSeries _ hre, hTriv] at h
+  have hsum : LSeries ((fun d : ℕ ↦ (1 : DirichletCharacter ℂ q) d) *
+      (fun d ↦ (μ d : ℂ))) 2 =
+      ((∑' d : ℕ, coprimeMoebiusTerm q d) : ℝ) := by
+    rw [LSeries, Complex.ofReal_tsum]
+    refine tsum_congr fun d ↦ ?_
+    rcases eq_or_ne d 0 with rfl | hd
+    · simp [LSeries.term, coprimeMoebiusTerm]
+    · by_cases hc : d.Coprime q
+      · have hu := (ZMod.isUnit_iff_coprime d q).mpr hc
+        rw [coprimeMoebiusTerm, ite_eq_left hc]
+        simp [LSeries.term, hd, MulChar.one_apply hu, div_eq_mul_inv]
+      · have hu : ¬IsUnit (d : ZMod q) := mt (ZMod.isUnit_iff_coprime d q).mp hc
+        rw [coprimeMoebiusTerm, ite_eq_right hc]
+        simp [LSeries.term, hd, MulChar.map_nonunit _ hu]
+  rw [hsum] at h
+  simp only [Complex.cpow_neg, Complex.cpow_two, ← one_div] at h
+  have hprod : Complex.ofReal (∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)) =
+      ∏ p ∈ q.primeFactors, (1 - 1 / (p : ℂ) ^ 2) := by
+    simp
+  have hreal : ((∏ p ∈ q.primeFactors, (1 - 1 / (p : ℝ) ^ 2)) * (Real.pi ^ 2 / 6)) *
+      (∑' d : ℕ, coprimeMoebiusTerm q d) = 1 := by
+    apply Complex.ofReal_injective
+    simpa only [Complex.ofReal_mul, hprod, Complex.ofReal_div, Complex.ofReal_pow,
+      Complex.ofReal_ofNat, Complex.ofReal_one] using h
+  rw [eq_inv_of_mul_eq_one_right hreal, mul_inv_rev, ← Finset.prod_inv_distrib, inv_div]
 
 end TauCeti

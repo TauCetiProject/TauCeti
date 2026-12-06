@@ -15,19 +15,16 @@ import TauCeti.Algebra.Order.Floor.Semifield
 import TauCeti.Analysis.PSeries.Shifted
 import TauCeti.Data.Int.CardIntervalMod
 import TauCeti.NumberTheory.ArithmeticFunction.Moebius
-import TauCeti.NumberTheory.LSeries.Moebius
+import TauCeti.NumberTheory.EulerProduct.Moebius
 
 /-!
 # Squarefree integers in arithmetic progressions
 
-For a coprime residue and a nonnegative real cutoff `X`, the count has error at most
-`4 * Real.sqrt X`. For positive moduli and `X ≥ 1`, the proof expands the squarefree indicator
-using `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius` and counts each resulting
-progression. Mathlib's `EulerProduct.eulerProduct_hasProd_mulIndicator`,
-`EulerProduct.eulerProduct_completely_multiplicative_hasProd`, and `hasSum_zeta_two`
-give the density by removing Euler factors at primes dividing the modulus.
-For `0 ≤ X < 1` the count is zero. At modulus zero, a coprime residue is `1`. The count
-is then one exactly when `1 ≤ X`, and the density term vanishes.
+For a coprime residue class modulo a positive integer `q` and a nonnegative real cutoff `X`,
+the count of positive squarefree integers in that class up to `X` differs from
+`X · 6/(π² q) · ∏_{p∣q} (1 - p⁻²)⁻¹` by at most `4 * Real.sqrt X`.
+The density comes from `TauCeti.tsum_coprime_moebius_div_sq`.
+At modulus zero the density term is zero, and the same bound applies.
 
 ## References
 
@@ -39,26 +36,15 @@ open scoped BigOperators
 
 namespace TauCeti
 
-private noncomputable abbrev coprimeMoebiusTerm (q d : ℕ) : ℝ :=
-  if d.Coprime q then (ArithmeticFunction.moebius d : ℝ) * (1 / (d : ℝ) ^ 2) else 0
-
 private theorem abs_tsum_coprimeMoebiusTerm_sub_sum_le (q T : ℕ) (hT : 0 < T) :
     |(∑' d : ℕ, coprimeMoebiusTerm q d) -
       ∑ d ∈ Finset.range (T + 1), coprimeMoebiusTerm q d| ≤ 1 / (T : ℝ) := by
   have hg : Summable (fun n : ℕ ↦ 1 / (n : ℝ) ^ 2) :=
     Real.summable_one_div_nat_pow.mpr one_lt_two
-  have habs (n : ℕ) : ‖coprimeMoebiusTerm q n‖ ≤ 1 / (n : ℝ) ^ 2 := by
-    rw [Real.norm_eq_abs, coprimeMoebiusTerm]
-    split_ifs
-    · calc
-        _ ≤ |1 / (n : ℝ) ^ 2| := ArithmeticFunction.abs_moebius_mul_le n _
-        _ = _ := abs_of_nonneg (by positivity)
-    · rw [abs_zero]
-      positivity
-  have hf : Summable (coprimeMoebiusTerm q) := hg.of_norm_bounded habs
-  rw [← hf.sum_add_tsum_nat_add (T + 1), add_sub_cancel_left]
+  rw [← (summable_coprimeMoebiusTerm q).sum_add_tsum_nat_add (T + 1), add_sub_cancel_left]
   have hgShift := (summable_nat_add_iff (T + 1)).mpr hg
-  refine (tsum_of_norm_bounded hgShift.hasSum (fun k ↦ habs (k + (T + 1)))).trans ?_
+  refine (tsum_of_norm_bounded hgShift.hasSum
+    (fun k ↦ norm_coprimeMoebiusTerm_le q (k + (T + 1)))).trans ?_
   simpa only [Nat.cast_add, Nat.cast_one, ← add_assoc] using
     tsum_one_div_natCast_add_add_one_sq_le hT
 
@@ -198,8 +184,9 @@ private theorem abs_squarefree_residue_count_sub_le_of_one_le {q a : ℕ} (hq : 
 public section
 
 /-- For a nonnegative real cutoff `X`, the count of positive squarefree integers up to `X`
-in a coprime residue class modulo `q` differs from the stated density times `X` by at most
-`4 * Real.sqrt X`. The density term is zero when `q = 0`. -/
+in a coprime residue class, written `n % q = a % q`, differs from the density times `X` by
+at most `4 * Real.sqrt X`. The density for positive `q` is
+`6/(π² q) · ∏_{p∣q} (1 - p⁻²)⁻¹`. The density term is zero when `q = 0`. -/
 theorem abs_squarefree_residue_count_sub_le {q a : ℕ} (ha : a.Coprime q)
     {X : ℝ} (hX : 0 ≤ X) :
     |(({n : ℕ | 0 < n ∧ (n : ℝ) ≤ X ∧ Squarefree n ∧ n % q = a % q}.ncard : ℝ) -

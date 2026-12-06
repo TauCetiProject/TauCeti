@@ -210,8 +210,11 @@ theorem card_Ioc_filter_modEq_filter_dvd {K : Type*}
     #{n ∈ {n ∈ Ioc 0 ⌊X⌋₊ | n ≡ a [MOD q]} | u ∣ n} =
       #{k ∈ range ⌊X / (u : K)⌋₊ | u * (k + 1) ≡ a [MOD q]} := by
   rcases Nat.eq_zero_or_pos u with rfl | hu
-  · simp
-    omega
+  · simp only [Nat.cast_zero, div_zero, Nat.floor_zero, range_zero, filter_empty, card_empty]
+    apply Finset.card_eq_zero.mpr
+    apply Finset.filter_eq_empty_iff.mpr
+    intro n hn hdiv
+    exact (mem_Ioc.mp (mem_filter.mp hn).1).1.ne' (zero_dvd_iff.mp hdiv)
   have hScale (k : ℕ) : k < ⌊X / (u : K)⌋₊ ↔ u * (k + 1) ≤ ⌊X⌋₊ := by
     rw [Nat.floor_div_natCast, Nat.lt_iff_add_one_le, Nat.le_div_iff_mul_le hu, Nat.mul_comm]
   symm
