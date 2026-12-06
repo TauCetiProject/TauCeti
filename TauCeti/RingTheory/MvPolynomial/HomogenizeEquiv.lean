@@ -8,8 +8,9 @@ module
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import TauCeti.RingTheory.MvPolynomial.Block.Homogenize
 public import TauCeti.RingTheory.MvPolynomial.RestrictTotalDegree
-import Mathlib.RingTheory.MvPolynomial.EulerIdentity
+import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.PDeriv
+import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
 /-!
 # Fixed-degree homogenization of bounded-degree polynomials
@@ -247,21 +248,6 @@ theorem homogenizeEquiv_mul {d e : ℕ} (f : restrictTotalDegree σ R d)
 
 /-! ### Values and partial derivatives on the affine chart -/
 
-/-- Evaluating after setting `X₀ = 1` is evaluating at the point `(1, x)` of the affine chart. -/
-theorem eval_aeval_option_elim_one_X (x : σ → R) (F : MvPolynomial (Option σ) R) :
-    eval x (aeval (Option.elim' 1 X) F) = eval (Option.elim' 1 x) F := by
-  rw [← aeval_eq_eval, comp_aeval_apply, ← aeval_eq_eval]
-  congr 1
-  ext (_ | j) <;> simp
-
-/-- Partial differentiation in an affine variable commutes with setting `X₀ = 1`. -/
-theorem pderiv_aeval_option_elim_one_X (F : MvPolynomial (Option σ) R) (j : σ) :
-    pderiv j (aeval (Option.elim' 1 X : Option σ → MvPolynomial σ R) F) =
-      aeval (Option.elim' 1 X) (pderiv (some j) F) := by
-  classical
-  exact (pderiv j).map_aeval_eq_aeval_pderiv
-    (by rintro (_ | j') <;> simp [Pi.single_apply, eq_comm]) F
-
 /-- The homogenization of `f` takes the value `f(x)` at the point `(1, x)` of the affine chart. -/
 @[simp]
 theorem eval_homogenizeEquiv {d : ℕ} (f : restrictTotalDegree σ R d) (x : σ → R) :
@@ -279,17 +265,6 @@ theorem eval_pderiv_some_homogenizeEquiv {d : ℕ} (f : restrictTotalDegree σ R
       eval x (pderiv j (f : MvPolynomial σ R)) := by
   rw [← eval_aeval_option_elim_one_X, ← pderiv_aeval_option_elim_one_X,
     aeval_homogenizeEquiv_one_X]
-
-/-- Euler's identity at a point `(1, x)` of the affine chart: for a homogeneous polynomial `F` of
-degree `d`, the partial derivative in `X₀` plus the `x`-weighted sum of the partial derivatives in
-the affine variables is `d F(1, x)`. -/
-theorem IsHomogeneous.eval_pderiv_none_add_sum [Fintype σ] {F : MvPolynomial (Option σ) R}
-    {d : ℕ} (hF : F.IsHomogeneous d) (x : σ → R) :
-    eval (Option.elim' 1 x) (pderiv none F) +
-        ∑ j, x j * eval (Option.elim' 1 x) (pderiv (some j) F) =
-      d * eval (Option.elim' 1 x) F := by
-  simpa [Fintype.sum_option, nsmul_eq_mul] using
-    congrArg (eval (Option.elim' 1 x)) hF.sum_X_mul_pderiv
 
 end CommSemiring
 

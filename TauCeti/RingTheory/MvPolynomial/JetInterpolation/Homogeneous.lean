@@ -141,15 +141,8 @@ theorem ker_homogeneousJetMap_smul {c : ι → R} (hc : ∀ i, IsUnit (c i)) :
   simp only [LinearMap.mem_ker, funext_iff, Pi.zero_apply, homogeneousJetMap_smul_apply,
     ((hc _).pow _).mul_right_eq_zero]
 
-end CommSemiring
-
-section CommRing
-
-variable [CommRing R]
-
 /-- Rescaling the points by units does not change the rank of the homogeneous first-jet map. -/
-theorem finrank_range_homogeneousJetMap_smul {Q : ι → τ → R} {d : ℕ} {c : ι → R}
-    (hc : ∀ i, IsUnit (c i)) :
+theorem finrank_range_homogeneousJetMap_smul {c : ι → R} (hc : ∀ i, IsUnit (c i)) :
     Module.finrank R (LinearMap.range (homogeneousJetMap (fun i ↦ c i • Q i) d)) =
       Module.finrank R (LinearMap.range (homogeneousJetMap Q d)) := by
   -- Multiplying the rows of the point `Q i` by the unit `c i ^ (d - 1)` is a linear equivalence.
@@ -160,6 +153,12 @@ theorem finrank_range_homogeneousJetMap_smul {Q : ι → τ → R} {d : ℕ} {c 
     simp [e, LinearEquiv.smulOfUnit, homogeneousJetMap_smul_apply, Units.smul_def,
       -homogeneousJetMap_apply]
   rw [h, LinearMap.range_comp, e.finrank_map_eq]
+
+end CommSemiring
+
+section CommRing
+
+variable [CommRing R]
 
 section Fintype
 

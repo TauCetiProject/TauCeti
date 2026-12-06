@@ -67,6 +67,8 @@ its iterated partial derivatives in `Xᵢ` vanishing there too.
   `p(x)` as the partial derivative `∂/∂Xᵢ`.
 * `Derivation.map_aeval_eq_sum`: the chain rule `D (q(x)) = ∑ᵢ (∂q/∂Xᵢ)(x) • D xᵢ` for an
   arbitrary derivation `D`.
+* `MvPolynomial.pderiv_aeval_option_elim_one_X`: partial differentiation in `Xⱼ` commutes with
+  setting the variable `none` of `Option σ` to `1`.
 * `MvPolynomial.vars_pderiv_subset`: partial differentiation introduces no new variables.
 * `MvPolynomial.hasFiniteSupport_pderiv`: only finitely many partial derivatives of a polynomial
   are nonzero.
@@ -600,3 +602,18 @@ theorem map_aeval_eq_sum {A M : Type*} [CommSemiring A] [Algebra k A] [Algebra R
       mul_smul, apply_ite, ite_smul]
 
 end Derivation
+
+namespace MvPolynomial
+
+variable {R σ : Type*} [CommSemiring R]
+
+/-- Partial differentiation in an affine variable commutes with setting `X₀ = 1`, where `X₀` is the
+variable `none` of `Option σ`. -/
+theorem pderiv_aeval_option_elim_one_X (F : MvPolynomial (Option σ) R) (j : σ) :
+    pderiv j (aeval (Option.elim' 1 X : Option σ → MvPolynomial σ R) F) =
+      aeval (Option.elim' 1 X) (pderiv (some j) F) := by
+  classical
+  exact (pderiv j).map_aeval_eq_aeval_pderiv
+    (by rintro (_ | j') <;> simp [Pi.single_apply, eq_comm]) F
+
+end MvPolynomial

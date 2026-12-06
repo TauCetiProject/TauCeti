@@ -70,6 +70,8 @@ isomorphisms and by reindexing.
 * `MvPolynomial.exists_pos_eval_eq_mul_eval_div`: clears nonzero polynomial denominators in the
   value of a polynomial at a coordinatewise rational map by a strictly positive polynomial factor.
 * `MvPolynomial.exists_eval_comp`: closure of polynomial-witnessed maps under composition.
+* `MvPolynomial.eval_aeval_option_elim_one_X`: evaluating after setting the variable `none` to `1`
+  is evaluating at the point `(1, x)`.
 -/
 
 public section
@@ -251,6 +253,14 @@ theorem exists_eval_comp {σ τ R : Type*} [CommSemiring R] {Φ : (τ → R) →
   refine ⟨aeval Q P, fun w ↦ ?_⟩
   rw [hP (Ψ w), ← aeval_eq_eval, ← aeval_eq_eval, comp_aeval_apply, aeval_eq_eval, aeval_eq_eval]
   exact congrArg (fun x ↦ eval x P) (funext fun k ↦ hQ k w)
+
+/-- Evaluating after setting `X₀ = 1` is evaluating at the point `(1, x)` of the affine chart. -/
+theorem eval_aeval_option_elim_one_X {R : Type*} [CommSemiring R] (x : σ → R)
+    (F : MvPolynomial (Option σ) R) :
+    eval x (aeval (Option.elim' 1 X) F) = eval (Option.elim' 1 x) F := by
+  rw [← aeval_eq_eval, comp_aeval_apply, ← aeval_eq_eval]
+  congr 1
+  ext (_ | j) <;> simp
 
 section SpecializeExcept
 

@@ -40,7 +40,8 @@ nonzero scalar does not change whether the value vanishes. In the same way
 `hp.coeff_single_eq_eval` reads the coefficient of `X_j ^ n` off the value at the `j`-th basis
 vector, `hp.eval_single_one_pderiv` expresses the value of `∂ₐ p` there as the coefficient of
 `X_j ^ n X_a` times the exponent of `X_a` in that monomial (so it equals the coefficient for
-`a ≠ j`), `hp.aeval_eq_sum_finsuppAntidiag` expands a value as a sum over the exponent
+`a ≠ j`), `hp.eval_pderiv_none_add_sum` is Euler's identity at a point `(1, x)` of the affine
+chart, `hp.aeval_eq_sum_finsuppAntidiag` expands a value as a sum over the exponent
 vectors of degree `n`, `hp.constantCoeff_eq_zero` records that the constant coefficient vanishes in
 positive degree, `hp.natDegree_aeval_le` bounds by `n` the degree of a substitution of
 polynomials of degree at most one (for a binary form, `hp.natDegree_aeval_X_one_le` specializes
@@ -211,6 +212,18 @@ theorem eval_single_one_pderiv {σ R : Type*} [CommSemiring R] [DecidableEq σ]
   have h := (hp.pderiv (i := a)).coeff_single_eq_eval j
   rw [Nat.add_sub_cancel] at h
   rw [← h, _root_.MvPolynomial.coeff_pderiv]
+
+/-- Euler's identity at a point `(1, x)` of the affine chart: for a homogeneous polynomial `F` of
+degree `d` in the variables `Option σ`, the partial derivative in `X₀ = X none` plus the
+`x`-weighted sum of the partial derivatives in the affine variables is `d F(1, x)`. -/
+theorem eval_pderiv_none_add_sum {σ R : Type*} [CommSemiring R] [Fintype σ]
+    {F : MvPolynomial (Option σ) R} {d : ℕ} (hF : F.IsHomogeneous d) (x : σ → R) :
+    _root_.MvPolynomial.eval (Option.elim' 1 x) (_root_.MvPolynomial.pderiv none F) +
+        ∑ j, x j * _root_.MvPolynomial.eval (Option.elim' 1 x)
+          (_root_.MvPolynomial.pderiv (some j) F) =
+      d * _root_.MvPolynomial.eval (Option.elim' 1 x) F := by
+  simpa [Fintype.sum_option, nsmul_eq_mul] using
+    congrArg (_root_.MvPolynomial.eval (Option.elim' 1 x)) hF.sum_X_mul_pderiv
 
 /-- A homogeneous polynomial of positive degree has zero constant coefficient. -/
 theorem constantCoeff_eq_zero {σ R : Type*} [CommSemiring R]
