@@ -746,9 +746,9 @@ lemma homEquiv_symm_objEquiv {n : SimplexCategory} (s : (join K L).obj (op n)) :
 /-- A simplex `t` of `K ⋆ L` none of whose vertices lies over `0` comes from `L`. -/
 lemma exists_eq_comp_inr {m : ℕ} (t : Δ[m] ⟶ join K L) (h : yonedaEquiv (homEquiv t).p 0 ≠ 0) :
     ∃ l : Δ[m] ⟶ L, t = l ≫ inr K L := by
-  have ht := (range_le_joinFiber_iff (𝟙 _) (homEquiv t).p 1).1
-    (by rw [joinFiber_one_eq_top h]; exact le_top)
-  obtain ⟨l, hl⟩ := exists_comp_inr_eq_iff.2 (by simpa [homEquiv_p] using ht)
+  obtain ⟨l, hl⟩ := exists_comp_inr_eq_iff.2 (by
+    rw [← homEquiv_p]
+    exact stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last (Fin.eq_one_of_ne_zero _ h))
   exact ⟨l, hl.symm⟩
 
 /-- A simplex of `K ⋆ L` with join data `e` whose vertex `0` lies over `0` is the image, under

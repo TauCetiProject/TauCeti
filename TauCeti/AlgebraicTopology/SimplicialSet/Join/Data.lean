@@ -213,10 +213,8 @@ end retraction
 `1`. -/
 lemma joinFiber_one_eq_top {m : ℕ} {q : Δ[m] ⟶ Δ[1]} (h : yonedaEquiv q 0 ≠ 0) :
     joinFiber q 1 = ⊤ := by
-  have hq : q = const (stdSimplex.const 1 1 _) := by
-    refine stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun j ↦ le_antisymm (Fin.le_last _) ?_
-    exact Fin.eq_one_of_ne_zero _ h ▸ stdSimplex.monotone_apply _ (Fin.zero_le j)
-  rw [hq, joinFiber_const_self]
+  rw [stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last (Fin.eq_one_of_ne_zero _ h)]
+  exact joinFiber_const_self 1
 
 /-- The data of a map from `X` to the join of `K` and `L`: a map `p : X ⟶ Δ[1]`, a map to `K` from
 the part of `X` over the vertex `0`, and a map to `L` from the part of `X` over the vertex `1`. -/
@@ -477,13 +475,10 @@ lemma exists_precomp_horn_ι_eq [Quasicategory K] [Quasicategory L]
   · exact exists_precomp_horn_ι_eq_of_forall_eq_zero h₀ hₙ
       (stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun v ↦
         le_antisymm (hlast ▸ hmono (Fin.le_last v)) (Fin.zero_le _)) l r
-  by_cases h0 : yonedaEquiv q 0 = 1
-  · exact exists_precomp_horn_ι_eq_of_forall_eq_one h₀ hₙ
-      (stdSimplex.eq_const_of_forall_yonedaEquiv_apply fun v ↦
-        le_antisymm (Fin.le_last _) (h0 ▸ hmono (Fin.zero_le v))) l r
-  have h01 : ∀ a : Fin 2, a ≠ 1 → a = 0 := by decide
-  exact exists_precomp_horn_ι_eq_of_eq_zero_of_eq_one h₀ hₙ (h01 _ h0)
-    (Fin.eq_one_of_ne_zero _ hlast) l r
+  by_cases h0 : yonedaEquiv q 0 = 0
+  · exact exists_precomp_horn_ι_eq_of_eq_zero_of_eq_one h₀ hₙ h0 (Fin.eq_one_of_ne_zero _ hlast) l r
+  exact exists_precomp_horn_ι_eq_of_forall_eq_one h₀ hₙ
+    (stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last (Fin.eq_one_of_ne_zero _ h0)) l r
 
 end JoinData
 
