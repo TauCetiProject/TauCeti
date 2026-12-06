@@ -14,9 +14,10 @@ import Mathlib.Analysis.SpecialFunctions.Sqrt
 # Norm growth in real inner product spaces
 
 `TauCeti.enorm_le_add_lintegral_of_inner_le` bounds the final norm by the initial norm
-plus the integral of `B` when the radial pairing satisfies `⟪x, x'⟫ ≤ B * ‖x‖`.
-The bound holds even when `x` passes through zero and supports energy estimates such as
-spatially semidiscrete parabolic error bounds. The calculus dependency provides the
+plus the nonnegative extended integral of `ENNReal.ofReal ∘ B` over the interval when
+`⟪x, x′⟫ ≤ B * ‖x‖`. Thus only the positive part of `B` contributes. The bound holds even
+when `x` passes through zero and supports spatially semidiscrete parabolic error estimates.
+The calculus dependency provides the
 regularized norm derivative `HasDerivWithinAt.sqrt_norm_sq_add`.
 -/
 
@@ -27,8 +28,12 @@ open scoped ENNReal InnerProductSpace
 
 namespace TauCeti
 
-/-- A bound on the radial component of the velocity bounds the growth of the norm by the
-integral of that bound, including when the trajectory passes through zero. -/
+/-- For `a ≤ b`, let a trajectory be continuous on `[a, b]` with right derivative `x′`
+on its interior.
+If the radial pairing satisfies `⟪x, x′⟫ ≤ B * ‖x‖` there and `B` is a.e. measurable on
+`[a, b]`, then the final norm is at most the initial norm plus the nonnegative extended
+integral of `ENNReal.ofReal ∘ B` over `[a, b]`. This also holds if the trajectory passes
+through zero. -/
 theorem enorm_le_add_lintegral_of_inner_le {E : Type*}
     [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
     {a b : ℝ} (hab : a ≤ b) {x x' : ℝ → E} {B : ℝ → ℝ}
