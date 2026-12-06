@@ -45,14 +45,14 @@ variable (𝔪 : Modulus K) {p : ℕ}
 
 /-- Restriction from the ray extension over the Hilbert class field to the primary ray field,
 viewed as an automorphism over the ground field. -/
-def primaryRayRestriction : Gal(rayClassField 𝔪/hilbertClassField K) →*
+private def primaryRayRestriction : Gal(rayClassField 𝔪/hilbertClassField K) →*
     Gal(primaryRayClassField 𝔪 p/K) :=
   (AlgEquiv.restrictNormalHom (primaryRayClassField 𝔪 p)).comp
     (AlgEquiv.restrictScalarsHom K)
 
 /-- Restricting to the primary ray field commutes with its embedding in the ray field. -/
 @[simp]
-theorem algebraMap_primaryRayRestriction (σ : Gal(rayClassField 𝔪/hilbertClassField K))
+private theorem algebraMap_primaryRayRestriction (σ : Gal(rayClassField 𝔪/hilbertClassField K))
     (x : primaryRayClassField 𝔪 p) :
     algebraMap (primaryRayClassField 𝔪 p) (rayClassField 𝔪)
         (primaryRayRestriction 𝔪 σ x) =
@@ -60,7 +60,7 @@ theorem algebraMap_primaryRayRestriction (σ : Gal(rayClassField 𝔪/hilbertCla
   AlgEquiv.restrictNormal_commutes (σ.restrictScalars K) _ x
 
 /-- Restriction to the primary ray field has kernel of order prime to `p`. -/
-theorem not_dvd_card_ker_primaryRayRestriction (hp : p.Prime) :
+private theorem not_dvd_card_ker_primaryRayRestriction (hp : p.Prime) :
     ¬ p ∣ Nat.card (primaryRayRestriction (p := p) 𝔪).ker := by
   have := IsGalois.tower_top_of_isGalois K (primaryRayClassField 𝔪 p) (rayClassField 𝔪)
   have := FiniteDimensional.right K (primaryRayClassField 𝔪 p) (rayClassField 𝔪)
@@ -72,14 +72,14 @@ theorem not_dvd_card_ker_primaryRayRestriction (hp : p.Prime) :
   rw [MonoidHom.comap_ker] at hd
   rw [AlgEquiv.range_restrictScalarsHom_eq_ker_restrictNormalHom K
     (primaryRayClassField 𝔪 p) (rayClassField 𝔪) |>.symm,
-    ← Nat.card_congr (MonoidHom.ofInjective (AlgEquiv.restrictScalarsHom_injective K
-      (S := primaryRayClassField 𝔪 p) (A := rayClassField 𝔪))).toEquiv,
+    ← Subgroup.map_top, Subgroup.card_map_of_injective
+      (AlgEquiv.restrictScalarsHom_injective K), Subgroup.card_top,
     IsGalois.card_aut_eq_finrank] at hd
   exact fun h ↦ not_dvd_finrank_over_primaryRayClassField 𝔪 hp
     (h.trans (by simpa only [primaryRayRestriction] using hd))
 
 /-- The image of restriction has order equal to the `p`-part of the relative ray degree. -/
-theorem card_range_primaryRayRestriction (hp : p.Prime) :
+private theorem card_range_primaryRayRestriction (hp : p.Prime) :
     Nat.card (primaryRayRestriction (p := p) 𝔪).range =
       ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker) := by
   have : Fact p.Prime := ⟨hp⟩
@@ -99,7 +99,7 @@ end Restriction
 
 /-- For a purely finite prime modulus, the relative primary ray Galois group is cyclic.
 This holds for every compatible algebra structure on the relative extension. -/
-theorem isCyclic_primaryRayClassField_over_primaryHilbertClassField {𝔪 : Modulus K}
+theorem isCyclic_primaryRayClassField_over_primaryRayClassField_one {𝔪 : Modulus K}
     (hprime : 𝔪.finitePart.IsPrime) (hempty : 𝔪.infinitePart = ∅) {p : ℕ}
     [Algebra (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)]
     [IsScalarTower K (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)] :
@@ -134,14 +134,16 @@ theorem isCyclic_primaryRayClassField_over_primaryHilbertClassField {𝔪 : Modu
     let j : Q →ₐ[K] SeparableClosure K := P.val.comp (IsScalarTower.toAlgHom K Q P)
     have hj : j x ∈ Q := j.fieldRange_of_normal.le ⟨x, rfl⟩
     -- Normality of Q identifies every K-embedding image with the same subfield.
+    -- Both embeddings into E are inclusions with underlying value j x in the separable closure;
+    -- toAlgebra and inclusion only add subtype membership proofs, so the equality is definitional.
     have hx : algebraMap P E (algebraMap Q P x) =
         algebraMap H E (inclusion (primaryRayClassField_le_rayClassField (Modulus.one K) p)
           ⟨j x, hj⟩) := (rfl)
     rw [hx, σ.commutes]
   have hcard : Nat.card f.range = Nat.card s.range := by
     rw [card_range_primaryRayRestriction 𝔪 hp,
-      ← Nat.card_congr (MonoidHom.ofInjective (AlgEquiv.restrictScalarsHom_injective K
-        (S := Q) (A := P))).toEquiv,
+      ← Subgroup.map_top, Subgroup.card_map_of_injective
+        (AlgEquiv.restrictScalarsHom_injective K), Subgroup.card_top,
       IsGalois.card_aut_eq_finrank, finrank_primaryRayClassField_one_primaryRayClassField]
   have heq := Subgroup.eq_of_le_of_card_ge hle hcard.ge
   have : IsCyclic Gal(E/H) := isCyclic_rayClassField_over_hilbertClassField hprime hempty
