@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedT
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.Weierstrass.TranslatedCoordinates
 public import TauCeti.Analysis.Analytic.TaylorSeries
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.LogDeriv
+import TauCeti.Analysis.Calculus.Deriv.Parity
 
 /-!
 # Logarithmic derivatives of translated theta
@@ -21,9 +22,8 @@ For any period pair `L : PeriodPair`, non-period translate `t ∉ L.lattice`, an
 * `PeriodPair.deriv_logDeriv_translatedTheta_sub_deriv_logDeriv_translatedTheta`: for a second
   point `w` with `w + t ∉ L.lattice`, `(θ' / θ)'(w) - (θ' / θ)'(z) = ℘(z + t) - ℘(w + t)`;
   subtracting the two second logarithmic derivatives cancels `L.sigmaCorrection`.
-* `PeriodPair.deriv_translatedTheta_zero_of_two_mul_mem`,
-  `PeriodPair.logDeriv_translatedTheta_zero_of_two_mul_mem`: at a half-period `2 * t ∈ L.lattice`,
-  `θ'(0) = 0` and `(θ' / θ)(0) = 0`, as `θ` is even.
+* `PeriodPair.logDeriv_translatedTheta_zero_of_two_mul_mem`: at a half-period
+  `2 * t ∈ L.lattice`, `(θ' / θ)(0) = 0`, as `θ` is even.
 * `PeriodPair.derivative_taylorSeries_logDeriv_translatedTheta`: the Taylor series of `θ' / θ` at
   `0` satisfies `(θ' / θ)' = C (-℘(t) - s₂) - taylorSeries (L.translatedX t) 0`.
 
@@ -77,9 +77,8 @@ theorem hasDerivAt_logDeriv_translatedTheta {t z : ℂ} (ht : t ∉ L.lattice)
     simpa only [zero_add] using
       ((L.hasDerivAt_logDeriv_reducedSigma hzt).comp_add_const z t).sub_const _
   refine hd.congr_of_eventuallyEq ?_
-  have hopen : IsOpen {w : ℂ | w + t ∉ L.lattice} :=
-    L.isClosed_lattice.isOpen_compl.preimage (continuous_id.add continuous_const)
-  filter_upwards [hopen.mem_nhds hzt] with w hw using L.logDeriv_translatedTheta ht hw
+  filter_upwards [(L.isOpen_setOf_add_notMem_lattice t).mem_nhds hzt] with w hw using
+    L.logDeriv_translatedTheta ht hw
 
 /-- For `t ∉ Λ`, `w + t ∉ Λ` and `z + t ∉ Λ`,
 `(θ' / θ)'(w) - (θ' / θ)'(z) = ℘(z + t) - ℘(w + t)`: the constant `L.sigmaCorrection` cancels. -/
@@ -91,44 +90,10 @@ theorem deriv_logDeriv_translatedTheta_sub_deriv_logDeriv_translatedTheta {t w z
     (L.hasDerivAt_logDeriv_translatedTheta ht hzt).deriv]
   ring
 
-/-- For `t ∉ Λ`, `(θ' / θ)(0) = ζ(t) - s₂ t - π conj(t) / area(ℂ/Λ)`. -/
-theorem logDeriv_translatedTheta_zero {t : ℂ} (ht : t ∉ L.lattice) :
-    logDeriv (L.translatedTheta t) 0 =
-      L.weierstrassZeta t - L.sigmaCorrection * t -
-        ↑π / ↑(ZLattice.covolume L.lattice) * conj t := by
-  rw [L.logDeriv_translatedTheta ht (by simpa using ht), zero_add, L.logDeriv_reducedSigma ht]
-
-/-- At a half-period `2 * t ∈ Λ`, `deriv (L.translatedTheta t) 0 = 0`, since
-`L.translatedTheta t` is even. -/
-theorem deriv_translatedTheta_zero_of_two_mul_mem {t : ℂ} (h2t : 2 * t ∈ L.lattice) :
-    deriv (L.translatedTheta t) 0 = 0 := by
-  have hfun : (fun x ↦ L.translatedTheta t (-x)) = L.translatedTheta t :=
-    funext (L.translatedTheta_even h2t)
-  have h := deriv_comp_neg (f := L.translatedTheta t) (x := 0)
-  rw [hfun, neg_zero] at h
-  exact CharZero.neg_eq_self_iff.mp h.symm
-
-/-- At a half-period `2 * t ∈ Λ`, `(θ' / θ)(0) = 0`. -/
+/-- At a half-period `2 * t ∈ Λ`, `(θ' / θ)(0) = 0`, since `L.translatedTheta t` is even. -/
 theorem logDeriv_translatedTheta_zero_of_two_mul_mem {t : ℂ} (h2t : 2 * t ∈ L.lattice) :
     logDeriv (L.translatedTheta t) 0 = 0 := by
-  rw [logDeriv_apply, L.deriv_translatedTheta_zero_of_two_mul_mem h2t, zero_div]
-
-/-- For `t ∉ Λ`, the second logarithmic derivative of `L.translatedTheta t` at `0` is
-`-℘[L] t - L.sigmaCorrection`. -/
-theorem deriv_logDeriv_translatedTheta_zero {t : ℂ} (ht : t ∉ L.lattice) :
-    deriv (logDeriv (L.translatedTheta t)) 0 = -℘[L] t - L.sigmaCorrection := by
-  simpa only [zero_add] using
-    (L.hasDerivAt_logDeriv_translatedTheta (z := 0) ht (by simpa using ht)).deriv
-
-/-- For `t ∉ Λ` and `z + t ∉ Λ`,
-`(θ' / θ)'(0) - (θ' / θ)'(z) = L.translatedX t z`. -/
-theorem deriv_logDeriv_translatedTheta_zero_sub {t z : ℂ} (ht : t ∉ L.lattice)
-    (hzt : z + t ∉ L.lattice) :
-    deriv (logDeriv (L.translatedTheta t)) 0 - deriv (logDeriv (L.translatedTheta t)) z =
-      L.translatedX t z := by
-  simpa only [zero_add, translatedX_apply] using
-    L.deriv_logDeriv_translatedTheta_sub_deriv_logDeriv_translatedTheta (w := 0) ht
-      (by simpa using ht) hzt
+  rw [logDeriv_apply, (L.translatedTheta_even h2t).deriv_zero, zero_div]
 
 /-- For `t ∉ Λ`, the Taylor series at `0` of `logDeriv (L.translatedTheta t)` satisfies the formal
 differential equation
@@ -143,11 +108,9 @@ theorem derivative_taylorSeries_logDeriv_translatedTheta {t : ℂ} (ht : t ∉ L
   have hld_an : AnalyticAt ℂ (logDeriv (L.translatedTheta t)) 0 := by
     simpa only [logDeriv] using hθ_an.deriv.div hθ_an hθ0
   have hx_an : AnalyticAt ℂ (L.translatedX t) 0 := L.analyticAt_translatedX (by simpa using ht)
-  have hopen : IsOpen {w : ℂ | w + t ∉ L.lattice} :=
-    L.isClosed_lattice.isOpen_compl.preimage (continuous_id.add continuous_const)
   have hev : deriv (logDeriv (L.translatedTheta t)) =ᶠ[𝓝 0]
       (fun _ ↦ -℘[L] t - L.sigmaCorrection) - L.translatedX t := by
-    filter_upwards [hopen.mem_nhds (by simpa using ht)] with w hw
+    filter_upwards [(L.isOpen_setOf_add_notMem_lattice t).mem_nhds (by simpa using ht)] with w hw
     simp only [Pi.sub_apply, (L.hasDerivAt_logDeriv_translatedTheta ht hw).deriv, translatedX_apply]
     ring
   rw [TauCeti.derivative_taylorSeries hld_an, TauCeti.taylorSeries_congr hev,
