@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.AdjoinRoot
 public import Mathlib.RingTheory.Regular.RegularSequence
 
 import Mathlib.Algebra.CharP.Algebra
+import TauCeti.Algebra.Ring.Hom
 import TauCeti.RingTheory.Ideal.Operations
 import TauCeti.RingTheory.Ideal.Quotient.Coprime
 import TauCeti.RingTheory.Regular.Pair
@@ -784,9 +785,26 @@ end IsWeaklyRegular
 
 /-- A Bézout relation `a * Q + w * (1 + m • X) = 1` makes `AdjoinRoot.mk Q w` a left inverse of
 `1 + AdjoinRoot.of Q m * AdjoinRoot.root Q` in `AdjoinRoot Q`. -/
-theorem AdjoinRoot.mk_mul_one_add_algebraMap_mul_root_eq_one_of_add_mul_eq_one {O : Type*}
+theorem AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one_of_add_mul_eq_one {O : Type*}
     [CommRing O] {m : O} {Q a w : O[X]} (hw : a * Q + w * (1 + m • X) = 1) :
     AdjoinRoot.mk Q w * (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 := by
   simpa [smul_eq_C_mul] using congrArg (AdjoinRoot.mk Q) hw
+
+/-- Powers of the induced endomorphism `AdjoinRoot.map τ Q Q hQ` act on `AdjoinRoot.of Q a` as
+`AdjoinRoot.of Q ((τ ^ k) a)`. -/
+theorem AdjoinRoot.map_pow_of {O : Type*} [CommRing O] {τ : O →+* O} {Q : O[X]}
+    (hQ : Q ∣ Q.map τ) (k : ℕ) (a : O) :
+    (AdjoinRoot.map τ Q Q hQ ^ k) (AdjoinRoot.of Q a) = AdjoinRoot.of Q ((τ ^ k) a) :=
+  RingHom.pow_apply_eq_apply_pow (RingHom.ext fun _ ↦ by simp) k a
+
+/-- If `τ ^ p = 1`, then the induced endomorphism `AdjoinRoot.map τ Q Q hQ` also satisfies
+`(AdjoinRoot.map τ Q Q hQ) ^ p = 1`. -/
+theorem AdjoinRoot.map_pow_eq_one {O : Type*} [CommRing O] {τ : O →+* O} {p : ℕ}
+    (hτ : τ ^ p = 1) {Q : O[X]} (hQ : Q ∣ Q.map τ) :
+    AdjoinRoot.map τ Q Q hQ ^ p = 1 :=
+  AdjoinRoot.ringHom_ext
+    (RingHom.ext fun a ↦ by
+      simp only [RingHom.comp_apply, AdjoinRoot.map_pow_of, hτ, RingHom.coe_one, id_eq])
+    (by rw [RingHom.coe_pow, Function.iterate_fixed (by simp), RingHom.coe_one, id_eq])
 
 end

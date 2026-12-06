@@ -220,13 +220,13 @@ theorem exists_fixed_mul_mul_map_eq_one {θ ρ : R →+* R} (hθ : θ ^ p = 1) {
   let F := θ.eqLocus (RingHom.id R)
   have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
   let ξF : F := ⟨ξ, hθξ⟩
-  have hrξ : restrictEqLocus h_comm ξF = ξF := Subtype.ext (by simp [ξF, hρξ])
-  have hr_tame : IsTameAtLevel (restrictEqLocus h_comm) 2 (ξF - 1) :=
+  have hrξ : RingHom.restrictEqLocus h_comm ξF = ξF := Subtype.ext (by simp [ξF, hρξ])
+  have hr_tame : IsTameAtLevel (RingHom.restrictEqLocus h_comm) 2 (ξF - 1) :=
     isTameAtLevel_restrictEqLocus hρρ h_comm hγ hγ_unit (by simp [ξF, hρξ])
   obtain ⟨ξu, hξu⟩ := IsUnit.of_map F.subtype ξF hξ_unit
   obtain ⟨z, -, ⟨y, hy⟩, hz⟩ := hr_tame.exists_prod_range_pow_eq_of_isProfiniteRing (x := ξu)
     (by rw [hξu, hrξ]) (by rw [hξu])
-  have h_norm : ((z⁻¹ : Fˣ) : F) * ξF * restrictEqLocus h_comm ((z⁻¹ : Fˣ) : F) = 1 := by
+  have h_norm : ((z⁻¹ : Fˣ) : F) * ξF * RingHom.restrictEqLocus h_comm ((z⁻¹ : Fˣ) : F) = 1 := by
     rw [← hξu, ← hz]
     simp [prod_range_succ, ← map_mul]
   refine ⟨((z⁻¹ : Fˣ) : F), y, ((z⁻¹ : Fˣ) : F).property, ?_, ?_⟩
@@ -247,13 +247,13 @@ theorem exists_fixed_unit_mul_map_eq_self {θ ρ : R →+* R} (hθ : θ ^ p = 1)
   let F := θ.eqLocus (RingHom.id R)
   have : IsProfiniteRing F := isProfiniteRing_eqLocus hθ he
   let mF : F := ⟨m, hθm⟩
-  have hr_tame : IsTameAtLevel (restrictEqLocus h_comm) 2 mF :=
+  have hr_tame : IsTameAtLevel (RingHom.restrictEqLocus h_comm) 2 mF :=
     isTameAtLevel_restrictEqLocus hρρ h_comm hγ hγ_unit hρm
   obtain ⟨ξF, hξF⟩ := IsUnit.of_map F.subtype (⟨(ξ : R), hθξ⟩ : F) ξ.isUnit
   have hξ_sub : mF ∣ (ξF : F) - 1 :=
-    RingHom.dvd_eqLocus_of_coe_dvd hθ he (m := mF) (x := (ξF : F) - 1)
+    dvd_eqLocus_of_coe_dvd hθ he (m := mF) (x := (ξF : F) - 1)
       (by simpa [mF, hξF] using hξ_one)
-  have hξ_prod : ∏ i ∈ range 2, (restrictEqLocus h_comm ^ i) (ξF : F) = 1 :=
+  have hξ_prod : ∏ i ∈ range 2, (RingHom.restrictEqLocus h_comm ^ i) (ξF : F) = 1 :=
     Subtype.ext (by simpa [prod_range_succ, hξF] using hξ_norm)
   obtain ⟨g, hg_one, hg⟩ := hr_tame.exists_mul_map_eq_of_prod_eq_one_of_isProfiniteRing
     hξ_sub hξ_prod

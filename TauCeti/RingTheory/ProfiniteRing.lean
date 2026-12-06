@@ -15,7 +15,7 @@ public import TauCeti.RingTheory.Ideal.Maps
 import Mathlib.GroupTheory.OrderOfElement
 import Mathlib.Algebra.Divisibility.Prod
 import TauCeti.Algebra.Ring.Divisibility
-import TauCeti.Algebra.BigOperators.Finset.Periodic
+import TauCeti.Algebra.Ring.EqLocus
 import TauCeti.RingTheory.Ideal.Quotient.Defs
 import Mathlib.Topology.Algebra.Group.ContinuousDiv
 import Mathlib.Topology.Algebra.Group.Pointwise
@@ -421,51 +421,6 @@ theorem of_free_of_finite [IsProfiniteRing R] [Module R S] [Module.Free R S] [Mo
   of_addEquiv (Module.Free.chooseBasis R S).equivFun.toAddEquiv
 
 end IsProfiniteRing
-
-/-- Additive trace retraction `x ↦ ∑ i < p, (σ ^ i) (e * x)` onto the fixed subring
-`σ.eqLocus (RingHom.id R)` when `σ ^ p = 1`. -/
-def eqLocusRetraction {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) (e : R) :
-    R →+ σ.eqLocus (RingHom.id R) where
-  toFun x := ⟨∑ i ∈ Finset.range p, (σ ^ i) (e * x),
-    Finset.map_sum_range_eq_self_of_periodic (σ : R →+ R) (fun i ↦ (σ ^ i) (e * x))
-      (by rw [hσ, pow_zero]) fun i ↦ by simp [pow_succ']⟩
-  map_zero' := by simp
-  map_add' x y := Subtype.ext (by simp [mul_add, Finset.sum_add_distrib])
-
-/-- Underlying value of `eqLocusRetraction hσ e x`. -/
-@[simp]
-theorem coe_eqLocusRetraction_apply {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) (e x : R) :
-    (eqLocusRetraction hσ e x : R) = ∑ i ∈ Finset.range p, (σ ^ i) (e * x) :=
-  (rfl)
-
-/-- `eqLocusRetraction hσ e` commutes with left multiplication by `σ`-fixed elements. -/
-theorem eqLocusRetraction_mul_left {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) (e : R)
-    (m : σ.eqLocus (RingHom.id R)) (x : R) :
-    eqLocusRetraction hσ e ((m : R) * x) = m * eqLocusRetraction hσ e x := by
-  refine Subtype.ext ?_
-  have hm (i : ℕ) : (σ ^ i) (m : R) = m := by
-    rw [RingHom.coe_pow]; exact Function.iterate_fixed m.property i
-  simp only [coe_eqLocusRetraction_apply, Subring.coe_mul, Finset.mul_sum]
-  exact Finset.sum_congr rfl fun i _ ↦ by rw [← mul_assoc, mul_comm e m, mul_assoc, map_mul, hm]
-
-/-- When `∑ i < p, (σ ^ i) e = 1`, `eqLocusRetraction hσ e` is the identity on
-`σ.eqLocus (RingHom.id R)`. -/
-theorem eqLocusRetraction_coe {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e : R}
-    (he : ∑ i ∈ Finset.range p, (σ ^ i) e = 1) (x : σ.eqLocus (RingHom.id R)) :
-    eqLocusRetraction hσ e (x : R) = x := by
-  refine Subtype.ext ?_
-  have hx (i : ℕ) : (σ ^ i) (x : R) = x := by
-    rw [RingHom.coe_pow]; exact Function.iterate_fixed x.property i
-  simp only [coe_eqLocusRetraction_apply, map_mul, hx, ← Finset.sum_mul, he, one_mul]
-
-/-- If `σ ^ p = 1` and `∑ i < p, (σ ^ i) e = 1`, then divisibility between `σ`-fixed elements
-descends to the fixed subring `σ.eqLocus (RingHom.id R)`. -/
-theorem _root_.RingHom.dvd_eqLocus_of_coe_dvd {σ : R →+* R} {p : ℕ} (hσ : σ ^ p = 1) {e : R}
-    (he : ∑ i ∈ Finset.range p, (σ ^ i) e = 1) {m x : σ.eqLocus (RingHom.id R)}
-    (hmx : (m : R) ∣ (x : R)) : m ∣ x := by
-  obtain ⟨d, hd⟩ := hmx
-  refine ⟨eqLocusRetraction hσ e d, ?_⟩
-  rw [← eqLocusRetraction_mul_left hσ e m d, ← hd, eqLocusRetraction_coe hσ he]
 
 /-- The subring of a profinite ring fixed by a ring endomorphism `σ` with `σ ^ p = 1` is profinite,
 provided some element `e` has trace `∑ i < p, σ ^ i e = 1`. Then `eqLocusRetraction hσ e` is an

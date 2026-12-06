@@ -384,6 +384,13 @@ theorem pow_comp_eq_comp_pow {R S : Type*} [Semiring R] [Semiring S] {σ : R →
     rw [RingHom.comp_apply, RingHom.comp_apply, RingHom.coe_pow, RingHom.coe_pow]
     exact (hsemi.iterate_right k x).symm
 
+/-- Pointwise form of `RingHom.pow_comp_eq_comp_pow`: if `θ.comp f = f.comp σ`, then
+`(θ ^ k) (f x) = f ((σ ^ k) x)`. -/
+theorem pow_apply_eq_apply_pow {R S : Type*} [Semiring R] [Semiring S] {σ : R →+* R} {θ : S →+* S}
+    {f : R →+* S} (h : θ.comp f = f.comp σ) (k : ℕ) (x : R) :
+    (θ ^ k) (f x) = f ((σ ^ k) x) :=
+  RingHom.congr_fun (pow_comp_eq_comp_pow h k) x
+
 /-- If two ring homomorphisms `g, g' : R →+* S` into a nontrivial commutative semiring satisfy
 `g x ^ d * g' x ^ n = 1` (`d ≠ 0 ∨ n ≠ 0`) on every nonzero element `x` of a nontrivial ring `R`,
 then `R` is a domain. -/

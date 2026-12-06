@@ -10,6 +10,7 @@ public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Artinian.Ring
 public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Ring.EqLocus
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.Algebra.Subalgebra.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
@@ -140,30 +141,18 @@ theorem IsTameAtLevel.of_sq_eq_one_of_isUnit_sub {σ : R →+* R} {m x : R}
     have h_mem : x - σ x ∈ P := sub_mem_comm_iff.mp (by simpa using h_triv x)
     exact P.mem_of_dvd hx.dvd h_mem
 
-/-- Restriction of a ring endomorphism `ρ` to the fixed subring `θ.eqLocus (RingHom.id R)` of a
-commuting endomorphism `θ`. -/
-def restrictEqLocus {θ ρ : R →+* R} (h_comm : θ.comp ρ = ρ.comp θ) :
-    θ.eqLocus (RingHom.id R) →+* θ.eqLocus (RingHom.id R) :=
-  ρ.restrict (θ.eqLocus (RingHom.id R)) (θ.eqLocus (RingHom.id R)) fun x (hx : θ x = x) ↦
-    (RingHom.congr_fun h_comm x).trans (congrArg ρ hx)
-
-/-- Coercion of `restrictEqLocus h_comm x` to `R` is `ρ x`. -/
-@[simp]
-theorem coe_restrictEqLocus {θ ρ : R →+* R} (h_comm : θ.comp ρ = ρ.comp θ)
-    (x : θ.eqLocus (RingHom.id R)) : (restrictEqLocus h_comm x : R) = ρ x :=
-  RingHom.coe_restrict_apply _ _ _ _ x
-
 /-- If `θ` and `ρ` are commuting endomorphisms of `R`, `ρ` is an involution, and `γ` is `θ`-fixed
-with `γ - ρ γ` a unit, then `restrictEqLocus h_comm` is tame of exponent `2` at any `ρ`-fixed
-level `mF`. -/
+with `γ - ρ γ` a unit, then `RingHom.restrictEqLocus h_comm` is tame of exponent `2` at any
+`ρ`-fixed level `mF`. -/
 theorem isTameAtLevel_restrictEqLocus {θ ρ : R →+* R} (hρρ : ρ.comp ρ = RingHom.id R)
     (h_comm : θ.comp ρ = ρ.comp θ) {γ : R} (hγ : θ γ = γ) (hγ_unit : IsUnit (γ - ρ γ))
     {mF : θ.eqLocus (RingHom.id R)} (hρm : ρ mF = mF) :
-    IsTameAtLevel (restrictEqLocus h_comm) 2 mF := by
-  have hr_sq : restrictEqLocus h_comm ^ 2 = 1 :=
+    IsTameAtLevel (RingHom.restrictEqLocus h_comm) 2 mF := by
+  have hr_sq : RingHom.restrictEqLocus h_comm ^ 2 = 1 :=
     RingHom.ext fun x ↦ Subtype.ext (by simpa [sq] using RingHom.congr_fun hρρ x)
   exact .of_sq_eq_one_of_isUnit_sub (x := ⟨γ, hγ⟩) hr_sq
-    (.of_map (θ.eqLocus (RingHom.id R)).subtype _ hγ_unit) (Subtype.ext (by simp [hρm]))
+    (.of_map (θ.eqLocus (RingHom.id R)).subtype _ (by simpa using hγ_unit))
+    (Subtype.ext (by simp [hρm]))
 
 /-- Tameness at level `m` transfers along any ring homomorphism `f : R →+* S` intertwining `σ` with
 an endomorphism `θ : S →+* S` satisfying `θ ^ p = 1`. -/
@@ -174,16 +163,13 @@ theorem IsTameAtLevel.of_semiconj {S : Type*} [CommRing S] {σ : R →+* R}
   exists_dvd_sum_range_pow_sub_one := by
     obtain ⟨e, he⟩ := h_tame.exists_dvd_sum_range_pow_sub_one
     refine ⟨f e, ?_⟩
-    have hpow (k : ℕ) : (θ ^ k) (f e) = f ((σ ^ k) e) :=
-      RingHom.congr_fun (RingHom.pow_comp_eq_comp_pow h_semi k) e
-    simpa only [hpow, ← map_sum, ← map_one f, ← map_sub] using map_dvd f he
+    simpa only [RingHom.pow_apply_eq_apply_pow h_semi, ← map_sum, ← map_one f, ← map_sub] using
+      map_dvd f he
   pow_eq_one := hθ
   pos := h_tame.pos
-  mem_of_forall_sub_mem i hi P _ hP := by
-    have hpow (k : ℕ) (x : R) : (θ ^ k) (f x) = f ((σ ^ k) x) :=
-      RingHom.congr_fun (RingHom.pow_comp_eq_comp_pow h_semi k) x
-    exact h_tame.mem_of_forall_sub_mem hi (P.comap f) fun x ↦ by
-      simpa only [Ideal.mem_comap, map_sub, ← hpow] using hP (f x)
+  mem_of_forall_sub_mem i hi P _ hP :=
+    h_tame.mem_of_forall_sub_mem hi (P.comap f) fun x ↦ by
+      simpa only [Ideal.mem_comap, map_sub, ← RingHom.pow_apply_eq_apply_pow h_semi] using hP (f x)
 
 /-- Tameness at level `m` passes to the quotient by a `σ`-stable ideal `I`, with the endomorphism
 induced by `σ` and the level reduced modulo `I`. -/

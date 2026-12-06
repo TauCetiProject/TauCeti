@@ -108,7 +108,7 @@ theorem adjoinRootLiftStarNegMul_comp_self {O : Type*} [CommRing O] [StarRing O]
     (adjoinRootLiftStarNegMul hQ_dvd).comp (adjoinRootLiftStarNegMul hQ_dvd) =
       RingHom.id (AdjoinRoot Q) := by
   set ρ := adjoinRootLiftStarNegMul hQ_dvd
-  have hw_mk := AdjoinRoot.mk_mul_one_add_algebraMap_mul_root_eq_one_of_add_mul_eq_one hw
+  have hw_mk := AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one_of_add_mul_eq_one hw
   have hρw : ρ (AdjoinRoot.mk Q w) * AdjoinRoot.mk Q w = 1 := by
     have h1 := congrArg ρ hw_mk
     simp only [map_mul, map_add, map_one, ρ, adjoinRootLiftStarNegMul_of,
@@ -136,22 +136,18 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
         AdjoinRoot.mk Q (MonoidHom.twistedNorm (Polynomial.mapRingHom τ) p (1 + m • z)) := by
   have := hQ_monic.free_adjoinRoot; have := hQ_monic.finite_adjoinRoot
   have : IsProfiniteRing (AdjoinRoot Q) := IsProfiniteRing.of_free_of_finite O
-  let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q (by rw [hQτ])
+  have hQ_dvdτ : Q ∣ Q.map τ := by rw [hQτ]
+  let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q hQ_dvdτ
   have hθ_of : θ.comp (AdjoinRoot.of Q) = (AdjoinRoot.of Q).comp τ :=
     RingHom.ext fun _ ↦ by simp [θ]
-  have hθ_pow_of (k : ℕ) (x : O) : (θ ^ k) (AdjoinRoot.of Q x) = AdjoinRoot.of Q ((τ ^ k) x) :=
-    RingHom.congr_fun (RingHom.pow_comp_eq_comp_pow hθ_of k) x
-  have hθ_pow : θ ^ p = 1 := AdjoinRoot.ringHom_ext
-    (RingHom.ext fun x ↦ by simp only [RingHom.comp_apply, hθ_pow_of, h_tame.pow_eq_one,
-      RingHom.coe_one, id_eq])
-    (by rw [RingHom.coe_pow, Function.iterate_fixed (by simp [θ]), RingHom.coe_one, id_eq])
-  have hw_mk := AdjoinRoot.mk_mul_one_add_algebraMap_mul_root_eq_one_of_add_mul_eq_one hw
+  have hθ_pow : θ ^ p = 1 := AdjoinRoot.map_pow_eq_one h_tame.pow_eq_one hQ_dvdτ
+  have hw_mk := AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one_of_add_mul_eq_one hw
   have hθw : θ (AdjoinRoot.mk Q w) = AdjoinRoot.mk Q w := left_inv_eq_right_inv
     (by simpa [θ, h_tame.map_level] using congrArg θ hw_mk) ((mul_comm _ _).trans hw_mk)
   let ξ : (AdjoinRoot Q)ˣ := Units.mkOfMulEqOne (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q)
     (AdjoinRoot.mk Q w) (by rw [mul_comm, hw_mk])
   obtain ⟨g, hθg, hg_one, hg_rel⟩ := exists_fixed_unit_mul_map_eq_self hθ_pow
-    (e := AdjoinRoot.of Q e) (by simp only [hθ_pow_of, ← map_sum, he, map_one])
+    (e := AdjoinRoot.of Q e) (by simp only [θ, AdjoinRoot.map_pow_of, ← map_sum, he, map_one])
     (adjoinRootLiftStarNegMul_comp_self hm_star hw hQ_dvd)
     (AdjoinRoot.ringHom_ext (RingHom.ext fun x ↦ by simp [θ, hτ_star]) (by simp [θ, hθw]))
     (γ := AdjoinRoot.of Q c) (by simp [θ, hc])
