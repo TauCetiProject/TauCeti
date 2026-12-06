@@ -81,6 +81,8 @@ pairs of coordinates, carries every vector to a multiple of a standard basis vec
 * `Function.Embedding.extendGL_transvectionUnit`,
   `Function.Embedding.map_extendGL_elementarySubgroup_le`: extension by the identity along an
   embedding of index types sends elementary matrices to elementary matrices.
+* `Function.Embedding.extendGL_permutationGL_swap`: extension by the identity along an embedding
+  sends a transposition matrix to the transposition matrix of the image indices.
 * `Function.Embedding.extendGL_inl`, `Function.Embedding.extendGL_inr`: extension by the identity
   along the inclusions into `m ⊕ k` is the upper left and the lower right corner embedding.
 * `TauCeti.coe_extendGL_succEmb_mulVec`: the lower inclusion `g ↦ diag(1, g)` acts on column
@@ -500,6 +502,23 @@ theorem extendGL_transvectionUnit {i j : n} (hij : i ≠ j) (a : A) :
   · simp [coe_transvectionUnit_eq_one_add_single, Matrix.single_apply, Matrix.one_apply]
   · have : ¬(e i = p ∧ e j = q) := fun h ↦ hpq.elim (· ⟨i, h.1⟩) (· ⟨j, h.2⟩)
     simp [coe_transvectionUnit_eq_one_add_single, this]
+
+/-- Extension by the identity along an embedding `e` sends the permutation matrix of the
+transposition of `i` and `j` to that of the transposition of `e i` and `e j`. -/
+@[simp]
+theorem extendGL_permutationGL_swap (i j : n) :
+    e.extendGL A (permutationGL (Equiv.swap i j)) = permutationGL (Equiv.swap (e i) (e j)) := by
+  refine extendGL_apply_eq_iff.2 ⟨fun p q ↦ ?_, fun p q h ↦ ?_⟩
+  · simp only [permutationGL_coe, Equiv.swap_inv, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+      Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, e.swap_apply, e.injective.eq_iff]
+  · -- Outside the range of `e`, the transposition of `e i` and `e j` acts as the identity.
+    have key : Equiv.swap (e i) (e j) p = q ↔ p = q := by
+      rcases h with hp | hq
+      · rw [Equiv.swap_apply_of_ne_of_ne (fun h ↦ hp ⟨i, h.symm⟩) (fun h ↦ hp ⟨j, h.symm⟩)]
+      · rw [Equiv.swap_apply_eq_iff, Equiv.swap_apply_of_ne_of_ne (fun h ↦ hq ⟨i, h.symm⟩)
+          (fun h ↦ hq ⟨j, h.symm⟩), eq_comm]
+    simp only [permutationGL_coe, Equiv.swap_inv, Equiv.Perm.permMatrix, PEquiv.toMatrix_apply,
+      Equiv.toPEquiv_apply, Option.mem_def, Option.some.injEq, key, Matrix.one_apply]
 
 variable (e A) in
 /-- Extension by the identity along an embedding of index types maps the elementary subgroup into

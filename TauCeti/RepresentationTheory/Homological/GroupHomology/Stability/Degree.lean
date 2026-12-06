@@ -166,8 +166,9 @@ theorem hasDegreeLE_zero_const (A : Type w) [AddCommGroup A] :
     (const R A).HasDegreeLE 0 :=
   hasDegreeLE_zero_iff_isIso.2 ⟨(isStronglyCentral_const (R := R) A).toIsCentral,
     (isIso_iff_bijective _).2 fun n ↦ by
-      rw [toShift_app, show ⇑((const R A).toShiftApp n).hom = id from
-        funext (const_toShiftApp_hom_apply A n)]
+      -- `τ_n` is the identity map of `A`.
+      have : ⇑((const R A).toShiftApp n).hom = id := funext (const_toShiftApp_hom_apply A n)
+      rw [toShift_app, this]
       exact Function.bijective_id⟩
 
 end GLCoefficientSystem
@@ -213,13 +214,14 @@ private theorem standardShiftTail_app (n : ℕ) :
 first coordinate. -/
 theorem isSplitMono_toShift_standard :
     IsSplitMono ((standard R).toShift (isStronglyCentral_standard R).toIsCentral) :=
-  IsSplitMono.mk' ⟨standardShiftTail R, hom_ext fun n ↦ Rep.hom_ext <|
-    Representation.IntertwiningMap.ext <| LinearMap.ext fun v ↦ by
-      -- The composite sends `v` to the tail of `τ_n v = (0; v)`.
-      simp only [Representation.IntertwiningMap.coe_toLinearMap, comp_app, toShift_app, id_app,
-        standardShiftTail_app]
-      rw [Rep.comp_apply, Rep.id_apply, standardShiftTailApp_hom_apply,
-        standard_toShiftApp_hom_apply, Fin.tail_cons]⟩
+  IsSplitMono.mk' ⟨standardShiftTail R, by
+    ext n : 3
+    refine LinearMap.ext fun v ↦ ?_
+    -- The composite sends `v` to the tail of `τ_n v = (0; v)`.
+    simp only [Representation.IntertwiningMap.coe_toLinearMap, comp_app, toShift_app, id_app,
+      standardShiftTail_app]
+    rw [Rep.comp_apply, Rep.id_apply, standardShiftTailApp_hom_apply,
+      standard_toShiftApp_hom_apply, Fin.tail_cons]⟩
 
 /-- A vector of `(Σρ)_n = Rⁿ⁺¹` vanishes in the cokernel of `τ` for the standard system exactly
 when its first coordinate vanishes, that is, when it has the form `τ_n v = (0; v)`. -/
@@ -255,9 +257,9 @@ private theorem shift_obj_ρ_finRotate_shift_map_standard_zero {n : ℕ}
     (w : (standard R).shift.obj n) :
     (((standard R).shift.obj (n + 1)).ρ (permutationGL (finRotate (n + 1)))
       ((standard R).shift.map n w)) 0 = w 0 := by
-  rw [shift_obj_ρ_apply, shift_map_apply, standardRep_ρ_apply, coe_extendGL_succEmb_mulVec,
-    Fin.cons_zero, ← Fin.castSucc_zero]
-  exact Function.ExtendByZero.linearMap_apply_of_injective ℤ (Fin.castSucc_injective _) w 0
+  rw [shift_obj_ρ_apply, shift_map_apply]
+  simpa [coe_extendGL_succEmb_mulVec] using
+    Function.ExtendByZero.linearMap_apply_of_injective ℤ (Fin.castSucc_injective _) w 0
 
 /-- The standard system `Rⁿ` has degree at most `1`: the map `τ_n v = (0; v)` splits off the
 first coordinate, and on its cokernel, the first coordinate, `τ` is bijective. -/
