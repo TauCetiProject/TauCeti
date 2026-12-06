@@ -99,8 +99,9 @@ theorem IsLocalOfOrder.tensorRight {F G : VertexOperator R V} {N : ℕ}
   rw [isLocalOfOrder_iff] at h ⊢
   intro m n
   have h' := congrArg (LinearMap.rTensorHom W) (h m n)
-  simpa only [ncoeff_tensorRight, map_sum, map_nsmul, map_zsmul,
-    LinearMap.rTensor_zero, LinearMap.rTensor_sub, Module.End.mul_eq_comp,
+  simp only [map_sum, map_nsmul, map_zsmul, map_zero] at h'
+  simpa only [ncoeff_tensorRight, LinearMap.coe_rTensorHom,
+    LinearMap.rTensor_sub, Module.End.mul_eq_comp,
     LinearMap.rTensor_comp] using h'
 
 /-- Locality of fields on the second factor retains its order. -/
@@ -110,8 +111,9 @@ theorem IsLocalOfOrder.tensorLeft {F G : VertexOperator R W} {N : ℕ}
   rw [isLocalOfOrder_iff] at h ⊢
   intro m n
   have h' := congrArg (LinearMap.lTensorHom V) (h m n)
-  simpa only [ncoeff_tensorLeft, map_sum, map_nsmul, map_zsmul,
-    LinearMap.lTensor_zero, LinearMap.lTensor_sub, Module.End.mul_eq_comp,
+  simp only [map_sum, map_nsmul, map_zsmul, map_zero] at h'
+  simpa only [ncoeff_tensorLeft, LinearMap.coe_lTensorHom,
+    LinearMap.lTensor_sub, Module.End.mul_eq_comp,
     LinearMap.lTensor_comp] using h'
 
 /-- Fields on opposite tensor factors are local of order zero. -/
@@ -183,7 +185,7 @@ end VertexOperator
 namespace TauCeti.FormalVertexAxioms
 
 variable {R V W : Type*} [CommRing R] [AddCommGroup V] [Module R V]
-  [AddCommGroup W] [Module R W] [HasUniqueDiv (V ⊗[R] W)]
+  [AddCommGroup W] [Module R W]
   (A : FormalVertexAxioms R V) (B : FormalVertexAxioms R W)
 
 private def tensorFields : V ⊕ W → VertexOperator R (V ⊗[R] W) :=
@@ -222,7 +224,9 @@ private theorem tensorFields_generate (U : Submodule R (V ⊗[R] W))
     have hab := hstable (Sum.inr b) (-1) _ ha
     simpa [tensorFields, VertexOperator.ncoeff_tensorRight, VertexOperator.ncoeff_tensorLeft,
       LinearMap.rTensor_tmul, LinearMap.lTensor_tmul] using hab
-  | add x y hx hy => exact U.add_mem hx hy
+  | add x y hx hy => exact U.add_mem (hx Submodule.mem_top) (hy Submodule.mem_top)
+
+variable [HasUniqueDiv (V ⊗[R] W)]
 
 /-- The ordinary tensor-product vertex algebra, reconstructed from its two factor families. -/
 def tensorProduct : FormalVertexAxioms R (V ⊗[R] W) :=
@@ -231,12 +235,16 @@ def tensorProduct : FormalVertexAxioms R (V ⊗[R] W) :=
 
 /-- The vacuum is the pure tensor of the two vacua. -/
 @[simp]
-theorem tensorProduct_vacuum : (A.tensorProduct B).vacuum = A.vacuum ⊗ₜ[R] B.vacuum := rfl
+theorem tensorProduct_vacuum : (A.tensorProduct B).vacuum = A.vacuum ⊗ₜ[R] B.vacuum := by
+  exact ofGeneratingFields_vacuum (tensor_vacuum_translation A B) (tensorFields_translation A B)
+    (tensorFields_local A B) (tensorFields_generate A B)
 
 /-- Translation is the sum of the translations on the two tensor factors. -/
 @[simp]
 theorem tensorProduct_translation : (A.tensorProduct B).translation =
-    LinearMap.rTensor W A.translation + LinearMap.lTensor V B.translation := rfl
+    LinearMap.rTensor W A.translation + LinearMap.lTensor V B.translation := by
+  exact ofGeneratingFields_translation (tensor_vacuum_translation A B)
+    (tensorFields_translation A B) (tensorFields_local A B) (tensorFields_generate A B)
 
 /-- The first factor's states have precisely its lifted fields. -/
 @[simp]
