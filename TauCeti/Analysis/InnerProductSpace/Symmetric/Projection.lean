@@ -19,8 +19,6 @@ the operator `p` instead of a subspace with an orthogonal projection.
 ## Main results
 
 * `LinearMap.IsSymmetricProjection.norm_sq_eq_add_norm_sq`: `‖y‖² = ‖p y‖² + ‖(1 - p) y‖²`.
-* `LinearMap.IsSymmetricProjection.norm_sq_add_norm_sq_sub_eq_norm_sq`:
-  `‖p y‖² + ‖y - p y‖² = ‖y‖²`.
 -/
 
 public section
@@ -39,12 +37,5 @@ theorem norm_sq_eq_add_norm_sq {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProject
     rw [hp.isSymmetric, ← mul_apply_eq_comp, hp.isIdempotentElem.mul_one_sub_self,
       LinearMap.zero_apply, inner_zero_right]
   simpa [sq] using norm_add_sq_eq_norm_sq_add_norm_sq_of_inner_eq_zero _ _ h_orth
-
-/-- A symmetric projection `p` splits the squared norm orthogonally, in the form
-`‖p y‖² + ‖y - p y‖² = ‖y‖²`. -/
-theorem norm_sq_add_norm_sq_sub_eq_norm_sq {p : E →ₗ[𝕜] E} (hp : p.IsSymmetricProjection)
-    (y : E) : ‖p y‖ ^ 2 + ‖y - p y‖ ^ 2 = ‖y‖ ^ 2 := by
-  rw [hp.norm_sq_eq_add_norm_sq y]
-  simp
 
 end LinearMap.IsSymmetricProjection

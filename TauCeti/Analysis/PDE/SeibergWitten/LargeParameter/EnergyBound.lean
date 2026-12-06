@@ -215,6 +215,14 @@ private theorem le_add_mul_of_le_add_add_mul {a b vol L C r : ℝ} (hr : 1 ≤ r
 
 end Integrals
 
+/-- A symmetric idempotent `p` splits `‖s‖² = ‖p s‖² + ‖s - p s‖²`; this is the splitting
+`|φ|² + |β|² = |χ|²` of a spinor into its components below. -/
+private theorem norm_sq_add_norm_sq_sub_eq_norm_sq {G : Type*} [NormedAddCommGroup G]
+    [InnerProductSpace ℝ G] {p : G →L[ℝ] G} (hadj : ∀ u v, ⟪p u, v⟫ = ⟪u, p v⟫)
+    (hpp : ∀ s, p (p s) = p s) (s : G) : ‖p s‖ ^ 2 + ‖s - p s‖ ^ 2 = ‖s‖ ^ 2 := by
+  rw [(⟨LinearMap.ext hpp, hadj⟩ : (p : G →ₗ[ℝ] G).IsSymmetricProjection).norm_sq_eq_add_norm_sq s]
+  simp
+
 /-! ### The energy bound for solutions -/
 
 section Solutions
@@ -274,8 +282,7 @@ omit [MeasurableSpace M] [BorelSpace M] hΩ hΩ₂ hδ hΩω in
 private theorem norm_sq_add_norm_sq_le_two {C : ℝ}
     (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r) (hrK : C ^ 2 + 8 * C ≤ r)
     (x : M) : ‖P x (σ x)‖ ^ 2 + ‖σ x - P x (σ x)‖ ^ 2 ≤ 2 := by
-  have hp : (P x : V x →ₗ[ℝ] V x).IsSymmetricProjection := ⟨LinearMap.ext (hPP x), hPadj x⟩
-  rw [← ContinuousLinearMap.coe_coe (P x), hp.norm_sq_add_norm_sq_sub_eq_norm_sq (σ x)]
+  rw [norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj x) (hPP x)]
   have := norm_sq_le_one_add_div_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc
     hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr x
   have : (C ^ 2 + 8 * C) / r ≤ 1 := (div_le_one hr).2 hrK
@@ -303,9 +310,8 @@ theorem integral_innerCovariantDerivative_le_of_diracOperator_eq_zero {C : ℝ}
   have hr0 : 0 < r := by linarith
   have hφ : CMDiff ∞ (T% (fun y ↦ P y (σ y))) := hP.clm_bundle_apply hσ
   have hβ : CMDiff ∞ (T% (fun y ↦ σ y - P y (σ y))) := hσ.sub_section hφ
-  have hn {s : Π y : M, V y} (hs : CMDiff ∞ (T% s)) : Continuous fun y ↦ ‖s y‖ := by
-    simpa [Function.comp_def, Real.sqrt_sq (norm_nonneg _)] using
-      ((contMDiff_norm_sq_bundle I ∞ F V).comp hs).continuous.sqrt
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
   have hχ := norm_sq_add_norm_sq_le_two o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ
     hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr0 hrK
   -- The integrated Weitzenböck inequality for `φ`, the `L²` bound on `β` and the `L¹` defect bound.
@@ -320,13 +326,12 @@ theorem integral_innerCovariantDerivative_le_of_diracOperator_eq_zero {C : ℝ}
     hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hΩ hΩ₂ oM
     hδ hΩω hC
     hr0
-  have hsplit (y : M) : ‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2 = ‖σ y‖ ^ 2 := by
-    have hp : (P y : V y →ₗ[ℝ] V y).IsSymmetricProjection := ⟨LinearMap.ext (hPP y), hPadj y⟩
-    rw [← ContinuousLinearMap.coe_coe (P y), hp.norm_sq_add_norm_sq_sub_eq_norm_sq (σ y)]
-  simp only [← hsplit] at hL
+  simp only [← fun y ↦ norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj y) (hPP y) (σ y)] at hL
   -- The two terms of the integrated inequality for `φ`, and `∫ |φ|² ≤ 2 Vol(M)`.
-  have h₁ := mul_integral_one_sub_sub_mul_le (I := I) hr0.le (hn hφ) (hn hβ) hχ
-  have h₂ := mul_integral_mul_add_add_le (I := I) (C := C) hr1 (hn hφ) (hn hβ)
+  have h₁ := mul_integral_one_sub_sub_mul_le (I := I) hr0.le hφ.continuous.norm_bundle
+    hβ.continuous.norm_bundle hχ
+  have h₂ := mul_integral_mul_add_add_le (I := I) (C := C) hr1 hφ.continuous.norm_bundle
+    hβ.continuous.norm_bundle
     (cov'.contMDiff_innerCovariantDerivative hβ hβ).continuous (fun _ ↦ norm_nonneg _)
     (fun _ ↦ norm_nonneg _) (fun y ↦ cov'.innerCovariantDerivative_self_nonneg _ y) hχ
   have hφ₂ := integral_le_mul_riemannianTotalVolume (I := I) (c := 2)
@@ -384,10 +389,10 @@ theorem inv_mul_integral_norm_smul_add_hodgeStar_sq_le_of_diracOperator_eq_zero 
   have hr0 : 0 < r := by linarith
   have hφ : CMDiff ∞ (T% (fun y ↦ P y (σ y))) := hP.clm_bundle_apply hσ
   have hβ : CMDiff ∞ (T% (fun y ↦ σ y - P y (σ y))) := hσ.sub_section hφ
-  have hn {s : Π y : M, V y} (hs : CMDiff ∞ (T% s)) : Continuous fun y ↦ ‖s y‖ := by
-    simpa [Function.comp_def, Real.sqrt_sq (norm_nonneg _)] using
-      ((contMDiff_norm_sq_bundle I ∞ F V).comp hs).continuous.sqrt
-  have hβn := hn hβ
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have hσn := hσ.continuous.norm_bundle
+  have hβn := hβ.continuous.norm_bundle
   have hint {g : M → ℝ} (hg : Continuous g) : Integrable g (riemannianVolume I M) :=
     hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   have hL := mul_integral_abs_one_sub_norm_sq_le_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs
@@ -403,8 +408,7 @@ theorem inv_mul_integral_norm_smul_add_hodgeStar_sq_le_of_diracOperator_eq_zero 
     set w := max (1 - ‖P y (σ y)‖ ^ 2) 0
     -- `w² ≤ w ≤ |1 - |χ|²| + |β|²`, since `0 ≤ w ≤ 1` and `|χ|² = |φ|² + |β|²`.
     have hw : w ^ 2 ≤ |1 - ‖σ y‖ ^ 2| + ‖σ y - P y (σ y)‖ ^ 2 := by
-      rw [← (⟨LinearMap.ext (hPP y), hPadj y⟩ : (P y : V y →ₗ[ℝ] V y).IsSymmetricProjection)
-        |>.norm_sq_add_norm_sq_sub_eq_norm_sq (σ y), ContinuousLinearMap.coe_coe]
+      rw [← norm_sq_add_norm_sq_sub_eq_norm_sq (hPadj y) (hPP y)]
       refine (sq_le (le_max_right _ _) (max_le (by linarith [sq_nonneg ‖P y (σ y)‖])
         zero_le_one)).trans (max_le ?_ (by positivity))
       linarith [le_abs_self (1 - (‖P y (σ y)‖ ^ 2 + ‖σ y - P y (σ y)‖ ^ 2))]

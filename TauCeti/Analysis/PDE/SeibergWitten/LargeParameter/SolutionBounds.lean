@@ -613,9 +613,10 @@ theorem integral_innerCovariantDerivative_le_mul_integral_add_mul_integral_of_di
   have hsq : Continuous fun y ↦ √(cov'.innerCovariantDerivative (fun z ↦ σ z - P z (σ z))
       (fun z ↦ σ z - P z (σ z)) y) :=
     (cov'.contMDiff_innerCovariantDerivative hβ hβ).continuous.sqrt
-  have hn {s : Π y : M, V y} (hs : CMDiff ∞ (T% s)) : Continuous fun y ↦ ‖s y‖ := by
-    simpa [Function.comp_def, Real.sqrt_sq (norm_nonneg _)] using
-      ((contMDiff_norm_sq_bundle I ∞ F V).comp hs).continuous.sqrt
+  have := IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞) (F := F)
+    (V := V)
+  have hφn := hφ.continuous.norm_bundle
+  have hβn := hβ.continuous.norm_bundle
   have hint {g : M → ℝ} (hg : Continuous g) : Integrable g (riemannianVolume I M) :=
     hg.integrable_of_hasCompactSupport (HasCompactSupport.of_compactSpace _)
   rw [← integral_const_mul, ← integral_const_mul, ← integral_add (hint (by fun_prop))
