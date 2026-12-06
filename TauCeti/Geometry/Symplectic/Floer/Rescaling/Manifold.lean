@@ -39,7 +39,10 @@ equation for the rescaled perturbation `ε K(c + ε w)` and the structure `J(c +
   `TauCeti.SmoothTwoForm.hamiltonianCurvature_rescale`), hence the energy of `v` over a region `s`
   and the integral of `|R|` along `v` over `s` are those of `u` over the image `c + ε • s`
   (`TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_rescale`,
-  `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_rescale`).
+  `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_rescale`), and the integral of the
+  energy density of `v` over `s` is that of `u` over `c + ε • s`
+  (`TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_rescale`), over discs for `ε > 0`
+  (`TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_rescale_ball`).
 
 None of these needs differentiability: the chain rule for the affine reparametrization
 `w ↦ c + ε w` holds for arbitrary maps (`TauCeti.mfderiv_comp_const_add_smul_apply`).
@@ -51,7 +54,11 @@ their energy density by `ε²` (`TauCeti.SmoothTwoForm.floerEnergyDensity_zero_r
 nondegenerate `ω` taming the structure, the rescaled map of a `C¹` pseudoholomorphic map with
 integrable energy density on the ball `B_{ε r}(c)` has integrable energy density on `B_r(0)`, with
 at most the same energy
-(`TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_and_setIntegral_rescale_le`).
+(`TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_and_setIntegral_rescale_le`). Likewise, the
+rescaled map of a Floer solution has integrable energy density on `B_R(0)`, of integral at most the
+energy of the solution, whenever that density is continuous there (in the namespace
+`TauCeti.SmoothTwoForm`,
+`IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le`).
 
 As the scale tends to zero the rescaled perturbation tends to zero and the rescaled structure
 freezes at the limit `z₀` of the centres. So a limit of rescaled solutions is pseudoholomorphic for
@@ -107,8 +114,14 @@ plane are not carried out here.
 * `TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_rescale`,
   `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_rescale`: the energy and the
   curvature allowance are invariant under rescaling.
+* `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_rescale`,
+  `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_rescale_ball`: the integral of the energy
+  density is invariant under rescaling.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.integrableOn_and_setIntegral_rescale_le`: the energy of a
   rescaled pseudoholomorphic map over `B_r(0)` is at most that of the map over `B_{ε r}(c)`.
+* `IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le` (in the namespace
+  `TauCeti.SmoothTwoForm`): the energy of a rescaled Floer solution over `B_R(0)` is at most the
+  energy of the solution.
 * `TauCeti.SmoothTwoForm.isComplexLinearMap_of_tendsto_rescale`: limits of rescaled solutions
   solve the Cauchy–Riemann equation for the frozen structure.
 * `TauCeti.SmoothTwoForm.tendsto_floerEnergyDensity_rescale`: the energy densities of the rescaled
@@ -259,6 +272,35 @@ theorem lintegral_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) (hε : ε 
   rw [h.fderiv, ω.floerEnergyDensity_rescale]
   simp [ContinuousLinearMap.det, sq]
 
+/-- **The energy of a rescaled map, as an integral.** For a nonzero scale `ε`, the integral of the
+Floer energy density of the rescaled map `w ↦ u(c + ε w)` for the rescaled perturbation
+`ε K(c + ε w)` over a measurable set `s` is the integral of the energy density of `u` for `K` over
+the image `c + ε • s`. No differentiability, integrability or sign condition is needed. -/
+theorem setIntegral_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) (hε : ε ≠ 0)
+    {s : Set (ℝ × ℝ)} (hs : MeasurableSet s) :
+    ∫ w in s, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
+        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w =
+      ∫ z in (fun w ↦ c + ε • w) '' s, ω.floerEnergyDensity Ks Kt u z := by
+  refine (integral_image_eq_integral_of_eq_abs_det_smul (φ := fun w ↦ c + ε • w) hs
+    (fun _ _ _ _ hab ↦ smul_right_injective _ hε (add_left_cancel hab))
+    (fun w _ ↦ (differentiableAt_id.const_smul ε).const_add c) fun w _ ↦ ?_).symm
+  -- The Jacobian determinant of `w ↦ c + ε • w` is `ε²`.
+  have h : HasFDerivAt (fun w : ℝ × ℝ ↦ c + ε • w) (ε • ContinuousLinearMap.id ℝ (ℝ × ℝ)) w :=
+    ((hasFDerivAt_id w).const_smul ε).const_add c
+  rw [h.fderiv, ω.floerEnergyDensity_rescale]
+  simp [ContinuousLinearMap.det, sq]
+
+open Metric in
+/-- **The energy of a rescaled map over a disc.** For `ε > 0`, the integral of the Floer energy
+density of the rescaled map `w ↦ u(c + ε w)` for the rescaled perturbation `ε K(c + ε w)` over the
+disc `B_r(z)` is the integral of the energy density of `u` over the disc `B_{ε r}(c + ε z)`. -/
+theorem setIntegral_floerEnergyDensity_rescale_ball (ω : SmoothTwoForm I M) (hε : 0 < ε)
+    (z : ℝ × ℝ) (r : ℝ) :
+    ∫ w in ball z r, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
+        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w =
+      ∫ y in ball (c + ε • z) (ε * r), ω.floerEnergyDensity Ks Kt u y := by
+  rw [ω.setIntegral_floerEnergyDensity_rescale hε.ne' measurableSet_ball, image_add_smul_ball hε]
+
 /-- **The curvature allowance of rescaled data.** For a nonzero scale `ε`, the integral of `|R|`
 for the rescaled perturbation `ε K(c + ε w)` along the rescaled map over a measurable set `s` is the
 integral of `|R_K(u)|` over the image `c + ε • s`. -/
@@ -324,6 +366,46 @@ theorem IsNondegenerate.integrableOn_and_setIntegral_rescale_le [I.Boundaryless]
     exact lintegral_mono_set (image_subset_iff.2 hmaps)
   exact MeasureTheory.integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le hmeas hnn
     subset_rfl (setIntegral_nonneg measurableSet_ball hρ0) hE
+
+open Metric in
+/-- **The energy of a rescaled Floer solution.** Let `ω` be nondegenerate, and let `u` solve the
+Floer equation on a measurable set `Ω` for structures `J` tamed by `ω`, with integrable energy
+density of integral at most `A`, and let `B_{ε R}(c) ⊆ Ω` with `ε > 0`. If the energy density of the
+rescaled map `w ↦ u(c + ε w)` for the rescaled perturbation `ε K(c + ε w)` is continuous on
+`B_R(0)`, it is integrable there, of integral at most `A`. -/
+theorem IsNondegenerate.integrableOn_and_setIntegral_floerEnergyDensity_rescale_le
+    {ω : SmoothTwoForm I M} (hω : ω.IsNondegenerate)
+    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {Ω : Set (ℝ × ℝ)}
+    (hΩ : MeasurableSet Ω) {R A : ℝ} (hε : 0 < ε) (hsub : ball c (ε * R) ⊆ Ω)
+    (hJt : ∀ y ∈ Ω, ∀ x, (hω.symplecticFormAt x).Tames (J y x))
+    (hfl : ∀ y ∈ Ω, IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J y (u y))
+      (ω.perturbedMFDeriv Ks Kt u y).toLinearMap)
+    (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) Ω)
+    (hA : ∫ y in Ω, ω.floerEnergyDensity Ks Kt u y ≤ A)
+    (hcont : ContinuousOn (ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
+      (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w))) (ball 0 R)) :
+    IntegrableOn (ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
+        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w))) (ball 0 R) ∧
+      ∫ w in ball 0 R, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
+        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w ≤ A := by
+  have h0 (y : ℝ × ℝ) (hy : y ∈ Ω) : 0 ≤ ω.floerEnergyDensity Ks Kt u y :=
+    floerEnergyDensity_nonneg hω (hJt y hy _) (hfl y hy)
+  have hnn : 0 ≤ᵐ[volume.restrict (ball (0 : ℝ × ℝ) R)] ω.floerEnergyDensity
+      (fun w x ↦ ε * Ks (c + ε • w) x) (fun w x ↦ ε * Kt (c + ε • w) x)
+      (fun w ↦ u (c + ε • w)) :=
+    (ae_restrict_iff' measurableSet_ball).2 <| Eventually.of_forall fun w hw ↦ by
+      rw [floerEnergyDensity_rescale]
+      exact mul_nonneg (sq_nonneg ε) (h0 _ (hsub (add_smul_mem_ball hε hw)))
+  refine integrableOn_and_setIntegral_le_of_setLIntegral_ofReal_le
+    (hcont.aestronglyMeasurable measurableSet_ball) hnn subset_rfl
+    ((setIntegral_nonneg hΩ h0).trans hA) ?_
+  rw [lintegral_floerEnergyDensity_rescale ω hε.ne' measurableSet_ball, image_add_smul_ball hε,
+    smul_zero, add_zero]
+  calc ∫⁻ y in ball c (ε * R), ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u y)
+      ≤ ∫⁻ y in Ω, ENNReal.ofReal (ω.floerEnergyDensity Ks Kt u y) := lintegral_mono_set hsub
+    _ = ENNReal.ofReal (∫ y in Ω, ω.floerEnergyDensity Ks Kt u y) :=
+      (ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem hΩ h0)).symm
+    _ ≤ ENNReal.ofReal A := ENNReal.ofReal_le_ofReal hA
 
 end Integral
 
