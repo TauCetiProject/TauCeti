@@ -17,7 +17,7 @@ by a determinant: the `k × k` matrix with `(b, c)` entry `1` if `y c < x b` and
 determinant `1` if `x` and `y` interlace, and `0` otherwise
 (`Matrix.det_interlacing_indicator`).
 
-In `TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone` the statement turns the indicator of a cone
+In `TauCeti.MeasureTheory.Measure.Lebesgue.PieriCone.Basic` this turns the indicator of a cone
 of interlacing inequalities into an alternating sum over permutations.
 
 ## Provenance
