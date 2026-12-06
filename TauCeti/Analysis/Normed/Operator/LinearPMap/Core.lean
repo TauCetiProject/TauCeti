@@ -6,6 +6,7 @@ Authors: Jin Guu
 module
 
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+public import Mathlib.Analysis.Normed.Group.Defs
 import Mathlib.Analysis.Normed.Group.Uniform
 
 /-!

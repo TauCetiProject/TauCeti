@@ -80,10 +80,9 @@ theorem isRelativelyBounded_of_graph_subset_closure (A : E →ₗ.[R] F)
   have hadmit (x : A.domain) : ∃ hx : (x : E) ∈ B.domain,
       ‖B ⟨x, hx⟩‖ ≤ a * ‖(x : E)‖ + b * ‖A x‖ := by
     obtain ⟨z, hzD, hfst, hsnd⟩ := A.exists_seq_tendsto_of_graph_subset_closure hD x
-    have hrel : B.IsRelativelyBounded (A.domRestrict D) a b where
-      domain_le u hu := hBD hu.1
-      norm_apply_le u := by
-        simpa only [domRestrict_apply rfl] using hbound ⟨u, u.property.1⟩
+    have hrel : B.IsRelativelyBounded (A.domRestrict D) a b := by
+      refine ⟨fun u hu ↦ hBD hu.1, fun u ↦ ?_⟩
+      simpa only [domRestrict_apply rfl] using hbound ⟨u, u.property.1⟩
     let w : ℕ → (A.domRestrict D).domain := fun n ↦ ⟨z n, hzD n, (z n).property⟩
     have hwfst : CauchySeq (fun n ↦ (w n : E)) := hfst.cauchySeq
     have hwsnd : CauchySeq (fun n ↦ (A.domRestrict D) (w n)) := by
