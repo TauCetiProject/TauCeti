@@ -108,7 +108,7 @@ private theorem exists_norm_schwartzCompression_le {ι : Type*} [Fintype ι]
   obtain ⟨C₂, hC₂⟩ := hP s
   obtain ⟨C₃, hC₃⟩ := exists_norm_chartReading_complexCutoffPullback_le he ψ hc χ (-s)
   refine ⟨|C₁| * |C₂| * |C₃|, fun u ↦ ?_⟩
-  set v := c.complexCutoffPullback hc χ (SchwartzMap.toContMDiffMapₗ u)
+  set v := c.complexCutoffPullback hc χ (SchwartzMap.toContMDiffMapₗ u) with hv
   calc ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 (schwartzCompression hc φ χ P u)‖
       ≤ ‖chartReading (fun _ : Unit ↦ hc) (fun _ ↦ φ) s (P v)‖ := by
         rw [schwartzCompression, LinearMap.comp_apply, LinearMap.comp_apply,
@@ -120,6 +120,7 @@ private theorem exists_norm_schwartzCompression_le {ι : Type*} [Fintype ι]
         exact (hC₂ _).trans (by gcongr; exact le_abs_self _)
     _ ≤ |C₁| * (|C₂| * (|C₃| * ‖SchwartzMap.toBesselPotentialSpaceCLM (-s) 2 u‖)) := by
         gcongr
+        rw [hv, SchwartzMap.toContMDiffMapₗ_apply]
         exact (hC₃ u).trans (by gcongr; exact le_abs_self _)
     _ = _ := by ring
 
@@ -153,20 +154,10 @@ private theorem exists_isSmoothing_of_schwartzCompression_eq_integral
   -- The input cutoff does not change the compression, nor the output cutoff its values.
   have hθt : (⇑(θ₂ ()) : CoordinateSpace n → ℝ).HasTemperateGrowth :=
     (θ₂ ()).hasCompactSupport.hasTemperateGrowth (θ₂ ()).contDiff
-  have hpull : c.complexCutoffPullback hc χ
-        (SchwartzMap.toContMDiffMapₗ (SchwartzMap.smulLeftCLM ℂ ⇑(θ₂ ()) u)) =
-      c.complexCutoffPullback hc χ (SchwartzMap.toContMDiffMapₗ u) := by
-    ext q
-    by_cases hq : q ∈ c.source
-    · simp only [complexCutoffPullback_apply_of_mem hc _ _ hq, SchwartzMap.toContMDiffMapₗ_apply,
-        ContMDiffMap.coe_ofContDiff, SchwartzMap.smulLeftCLM_apply_apply hθt]
-      by_cases hχq : χ (c q) = 0
-      · simp [hχq]
-      · rw [hθ₂ () _ (subset_tsupport _ hχq), one_smul]
-    · simp [complexCutoffPullback_apply_of_notMem hc _ _ hq]
   have hTθ : schwartzCompression hc φ χ P (SchwartzMap.smulLeftCLM ℂ ⇑(θ₂ ()) u) =
       schwartzCompression hc φ χ P u := by
-    simp only [schwartzCompression, LinearMap.comp_apply, hpull]
+    simp only [schwartzCompression, LinearMap.comp_apply, SchwartzMap.toContMDiffMapₗ_apply,
+      c.complexCutoffPullback_ofContDiff_smulLeftCLM_of_eq_one hc hθt (hθ₂ ()) u]
   have hout : schwartzCompression hc φ χ P u x = θ₁ () x * schwartzCompression hc φ χ P u x := by
     by_cases hφx : φ x = 0
     · simp [schwartzCompression, hφx]

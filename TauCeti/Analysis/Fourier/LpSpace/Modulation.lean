@@ -97,26 +97,6 @@ theorem continuous_of_ae_eq_fourierChar_inner_smul {g : E → F} (hg : MemLp g 2
   · filter_upwards [hu y', hu y] with ζ h1 h2
     simp [h1, h2]
 
-omit [MeasurableSpace E] [OpensMeasurableSpace E] in
-/-- The pointwise first-order Taylor remainder of the plane wave, divided by the increment, is
-bounded by `4π ‖ζ‖`. -/
-private theorem norm_fourierChar_inner_sub_sub_le (ζ y h : E) :
-    ‖h‖⁻¹ * ‖(𝐞 ⟪ζ, y + h⟫ : ℂ) - 𝐞 ⟪ζ, y⟫ - ⟪ζ, h⟫ * (2 * π * Complex.I * 𝐞 ⟪ζ, y⟫)‖ ≤
-      4 * π * ‖ζ‖ := by
-  rcases eq_or_ne h 0 with rfl | hh
-  · rw [_root_.norm_zero, inv_zero, zero_mul]
-    positivity
-  have h1 := norm_fourierChar_sub_fourierChar_le ⟪ζ, y + h⟫ ⟪ζ, y⟫
-  rw [inner_add_right, add_sub_cancel_left] at h1
-  have h2 : ‖(⟪ζ, h⟫ : ℂ) * (2 * π * Complex.I * 𝐞 ⟪ζ, y⟫)‖ = 2 * π * |⟪ζ, h⟫| := by
-    simp [abs_of_pos pi_pos]; ring
-  have h3 : |⟪ζ, h⟫| ≤ ‖ζ‖ * ‖h‖ := abs_real_inner_le_norm ζ h
-  rw [inv_mul_le_iff₀ (norm_pos_iff.2 hh)]
-  calc _ ≤ ‖(𝐞 ⟪ζ, y + h⟫ : ℂ) - 𝐞 ⟪ζ, y⟫‖ + ‖(⟪ζ, h⟫ : ℂ) * (2 * π * Complex.I * 𝐞 ⟪ζ, y⟫)‖ :=
-        norm_sub_le _ _
-    _ ≤ 2 * π * |⟪ζ, h⟫| + 2 * π * |⟪ζ, h⟫| := by rw [h2, inner_add_right]; gcongr
-    _ ≤ ‖h‖ * (4 * π * ‖ζ‖) := by nlinarith [pi_pos]
-
 /-- **The derivative of the modulations.** If `g` and `ζ ↦ ‖ζ‖ • g ζ` are square integrable, the
 modulations `ζ ↦ 𝐞 ⟪ζ, y⟫ • g ζ` are differentiable in `L²`, with derivative in the direction `h`
 the modulation of `ζ ↦ 2πi ⟪ζ, h⟫ g ζ`. -/
@@ -132,7 +112,7 @@ theorem hasFDerivAt_of_ae_eq_fourierChar_inner_smul {g : E → F} (hg : MemLp g 
       (𝐞 ⟪ζ, y'⟫ : ℂ) - 𝐞 ⟪ζ, y⟫ - ⟪ζ, y' - y⟫ * (2 * π * Complex.I * 𝐞 ⟪ζ, y⟫) :=
     ⟨_, fun _ _ ↦ rfl⟩
   have hc (z : E) : Continuous fun ζ : E ↦ (𝐞 ⟪ζ, z⟫ : ℂ) :=
-    continuous_subtypeVal.comp (continuous_fourierChar.comp (continuous_id.inner continuous_const))
+    continuous_fourierChar_inner.comp (continuous_id.prodMk continuous_const)
   have hrc (y' : E) : Continuous (r y') := by
     simp_rw [funext (hr y')]
     exact ((hc y').sub (hc y)).sub ((Complex.continuous_ofReal.comp

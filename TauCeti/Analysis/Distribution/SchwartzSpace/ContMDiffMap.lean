@@ -27,7 +27,7 @@ namespace SchwartzMap
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
 /-- A complex Schwartz function as a smooth function, a complex-linear map. -/
-@[expose] noncomputable def toContMDiffMapₗ : 𝓢(E, ℂ) →ₗ[ℂ] C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯ where
+noncomputable def toContMDiffMapₗ : 𝓢(E, ℂ) →ₗ[ℂ] C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯ where
   toFun u := ContMDiffMap.ofContDiff u (u.smooth ⊤)
   map_add' u v := by
     ext
@@ -40,6 +40,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 @[simp]
 theorem toContMDiffMapₗ_apply (u : 𝓢(E, ℂ)) :
     toContMDiffMapₗ u = ContMDiffMap.ofContDiff u (u.smooth ⊤) :=
-  rfl
+  (rfl)
 
 end SchwartzMap

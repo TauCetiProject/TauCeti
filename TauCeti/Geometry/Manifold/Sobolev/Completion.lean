@@ -432,11 +432,13 @@ theorem chartSobolevPullback_toBesselPotentialSpaceCLM (s : ℝ) (u : 𝓢(Coord
       toChartSobolevSpace he ψ s
         (c.complexCutoffPullback hc χ (ContMDiffMap.ofContDiff u (u.smooth ⊤))) := by
   obtain ⟨C, hC⟩ := exists_norm_chartReading_complexCutoffPullback_le he ψ hc χ s
-  refine LinearMap.extendOfNorm_eq
+  refine (LinearMap.extendOfNorm_eq
     (SchwartzMap.denseRange_toBesselPotentialSpaceCLM (p := 2) s ENNReal.ofNat_ne_top)
-    ⟨C, fun v ↦ ?_⟩ u
-  rw [LinearMap.comp_apply, LinearMap.norm_toRangeClosure]
-  exact hC v
+    ⟨C, fun v ↦ ?_⟩ u).trans ?_
+  · rw [LinearMap.comp_apply, LinearMap.norm_toRangeClosure, LinearMap.comp_apply,
+      SchwartzMap.toContMDiffMapₗ_apply]
+    exact hC v
+  · rw [LinearMap.comp_apply, LinearMap.comp_apply, SchwartzMap.toContMDiffMapₗ_apply]
 
 /-- The pullback from a chart commutes with the inclusions: for `r ≤ s`, pulling back
 `v ∈ H^s(ℝⁿ)` into `H^s(M)` and including the result in `H^r(M)` is pulling back `v`, included

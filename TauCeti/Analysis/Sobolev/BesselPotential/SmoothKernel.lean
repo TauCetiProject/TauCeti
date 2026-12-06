@@ -179,8 +179,7 @@ private theorem fourier_toLp_eq_integral {s : ℝ} (hs : (Module.finrank ℝ E :
     · exact u.continuous.aestronglyMeasurable.comp_fst.mul
         ((Complex.continuous_conj.comp_aestronglyMeasurable
           (Lp.aestronglyMeasurable g)).comp_snd.mul
-          ((continuous_subtypeVal.comp (continuous_fourierChar.comp
-            (continuous_snd.inner continuous_fst.neg))).mul
+          ((continuous_fourierChar_inner.comp (continuous_snd.prodMk continuous_fst.neg)).mul
             ((continuous_weight s).comp continuous_snd)).aestronglyMeasurable)
     · rcases p with ⟨y, ζ⟩
       simp [hG]
