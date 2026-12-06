@@ -21,17 +21,21 @@ Inverting `p` on both sides — for any `R`-algebra `K` localizing `R` away from
 `S`-algebra `T` localizing `S` away from `p` compatibly with `K` — produces a natural `K`-algebra
 isomorphism `K ⊗[R] (R ⊗_{W(R♭)} W(S♭))^ ≃ₐ[K] T` sending `a ⊗ₜ of (r ⊗ₜ w)` to
 `a • algebraMap S T (r • θ_S w)` (`TauCeti.PreTilt.localizationTensorCompletedWittVectorEquiv`).
-For `(R, K) = (O_C, ℂ_p)` and `S` a `p`-adic test with `T = S[1/p]`, this is the natural
-isomorphism `ℂ_p ⊗_{O_C} P_{O_C}(S♭) ≅ T`.
+For example, with `R = O_C`, `K = ℂ_p`, and `T = S[1/p]`, this identifies
+`ℂ_p ⊗[O_C] (O_C ⊗_{W(O_C♭)} W(S♭))^` with `S[1/p]`.
 
 ## Main definitions and results
 
 * `TauCeti.PreTilt.completedTensorWittVectorEquiv`: the `R`-algebra isomorphism
-  `(R ⊗_{W(R♭)} W(S♭))^ ≃ₐ[R] S`, with `completedTensorWittVectorEquiv_of_tmul` and naturality
+  `(R ⊗_{W(R♭)} W(S♭))^ ≃ₐ[R] S`, with evaluation `completedTensorWittVectorEquiv_of` (and
+  `completedTensorWittVectorEquiv_of_tmul`), inverse formula
+  `completedTensorWittVectorEquiv_symm_apply`, and naturality
   `completedTensorWittVectorEquiv_comp_map`.
 * `TauCeti.PreTilt.localizationTensorCompletedWittVectorEquiv`: the `K`-algebra isomorphism
-  `K ⊗[R] (R ⊗_{W(R♭)} W(S♭))^ ≃ₐ[K] T`, with
-  `localizationTensorCompletedWittVectorEquiv_tmul_of_tmul` and naturality
+  `K ⊗[R] (R ⊗_{W(R♭)} W(S♭))^ ≃ₐ[K] T`, with evaluation
+  `localizationTensorCompletedWittVectorEquiv_tmul` (and
+  `localizationTensorCompletedWittVectorEquiv_tmul_of_tmul`), inverse formula
+  `localizationTensorCompletedWittVectorEquiv_symm_algebraMap`, and naturality
   `localizationTensorCompletedWittVectorEquiv_comp_map`.
 
 ## References
@@ -68,8 +72,21 @@ noncomputable def completedTensorWittVectorEquiv
     rw [Ideal.map_span, Set.image_singleton, map_natCast])).trans
     ((AdicCompletion.ofAlgEquiv (span {(p : S)})).restrictScalars R).symm
 
-/-- `completedTensorWittVectorEquiv` sends the completion image of `r ⊗ₜ w` to `r • θ_S w`. -/
+/-- `completedTensorWittVectorEquiv` sends the completion image of `z` to
+`tensorWittVectorEquiv p R S hR hS z`. -/
 @[simp]
+theorem completedTensorWittVectorEquiv_of
+    (hR : algebraMap (WittVector p (PreTilt R p)) R = fontaineTheta R p)
+    (hS : algebraMap (WittVector p (PreTilt R p)) (WittVector p (PreTilt S p)) =
+      WittVector.map (PreTilt.map p (algebraMap R S)))
+    (z : R ⊗[WittVector p (PreTilt R p)] WittVector p (PreTilt S p)) :
+    completedTensorWittVectorEquiv p R S hR hS
+        (AdicCompletion.of (span {(p : R ⊗[WittVector p (PreTilt R p)] WittVector p (PreTilt S p))})
+          _ z) =
+      tensorWittVectorEquiv p R S hR hS z := by
+  simp [completedTensorWittVectorEquiv]
+
+/-- `completedTensorWittVectorEquiv` sends the completion image of `r ⊗ₜ w` to `r • θ_S w`. -/
 theorem completedTensorWittVectorEquiv_of_tmul
     (hR : algebraMap (WittVector p (PreTilt R p)) R = fontaineTheta R p)
     (hS : algebraMap (WittVector p (PreTilt R p)) (WittVector p (PreTilt S p)) =
@@ -79,6 +96,21 @@ theorem completedTensorWittVectorEquiv_of_tmul
         (AdicCompletion.of (span {(p : R ⊗[WittVector p (PreTilt R p)] WittVector p (PreTilt S p))})
           _ (r ⊗ₜ w)) =
       r • fontaineTheta S p w := by
+  simp
+
+/-- The inverse of `completedTensorWittVectorEquiv` sends `s : S` to the completion image of
+`(tensorWittVectorEquiv p R S hR hS).symm s`. -/
+@[simp]
+theorem completedTensorWittVectorEquiv_symm_apply
+    (hR : algebraMap (WittVector p (PreTilt R p)) R = fontaineTheta R p)
+    (hS : algebraMap (WittVector p (PreTilt R p)) (WittVector p (PreTilt S p)) =
+      WittVector.map (PreTilt.map p (algebraMap R S)))
+    (s : S) :
+    (completedTensorWittVectorEquiv p R S hR hS).symm s =
+      AdicCompletion.of
+        (span {(p : R ⊗[WittVector p (PreTilt R p)] WittVector p (PreTilt S p))}) _
+        ((tensorWittVectorEquiv p R S hR hS).symm s) := by
+  apply (completedTensorWittVectorEquiv p R S hR hS).injective
   simp [completedTensorWittVectorEquiv]
 
 /-- **Naturality of `completedTensorWittVectorEquiv` in `S`.** -/
@@ -128,28 +160,33 @@ noncomputable def localizationTensorCompletedWittVectorEquiv
     K ⊗[R] AdicCompletion
         (span {(p : R ⊗[WittVector p (PreTilt R p)] WittVector p (PreTilt S p))})
         (R ⊗[WittVector p (PreTilt R p)] WittVector p (PreTilt S p)) ≃ₐ[K] T :=
+  haveI hloc :
+      IsLocalization (Algebra.algebraMapSubmonoid S (Submonoid.powers (p : R))) T := by
+    simpa [Algebra.algebraMapSubmonoid_powers] using
+      (inferInstance : IsLocalization.Away (p : S) T)
+  haveI : Algebra.IsPushout R K S T :=
+    ((Algebra.isLocalization_iff_isPushout (Submonoid.powers (p : R)) K).mp hloc).symm
   (Algebra.TensorProduct.congr (AlgEquiv.refl : K ≃ₐ[K] K)
       (completedTensorWittVectorEquiv p R S hR hS)).trans
-    (AlgEquiv.ofBijective
-      (Algebra.TensorProduct.lift (Algebra.ofId K T) (IsScalarTower.toAlgHom R S T)
-        fun _ _ ↦ .all _ _)
-      (by
-        have hloc :
-            IsLocalization (Algebra.algebraMapSubmonoid S (Submonoid.powers (p : R))) T := by
-          simpa [Algebra.algebraMapSubmonoid_powers] using
-            (inferInstance : IsLocalization.Away (p : S) T)
-        have hbc :=
-          ((Algebra.isLocalization_iff_isPushout (Submonoid.powers (p : R)) K).mp hloc).symm.out
-        have heq : (Algebra.TensorProduct.lift (Algebra.ofId K T) (IsScalarTower.toAlgHom R S T)
-            fun _ _ ↦ .all _ _).toLinearMap = hbc.equiv.toLinearMap :=
-          LinearMap.restrictScalars_injective R <| TensorProduct.ext' fun a s ↦ by
-            simp [Algebra.smul_def]
-        rw [← AlgHom.coe_toLinearMap, heq]
-        exact hbc.equiv.bijective))
+    (Algebra.IsPushout.equiv R K S T)
+
+/-- `localizationTensorCompletedWittVectorEquiv` sends `a ⊗ₜ x` to
+`a • algebraMap S T (completedTensorWittVectorEquiv p R S hR hS x)`. -/
+@[simp]
+theorem localizationTensorCompletedWittVectorEquiv_tmul
+    (hR : algebraMap (WittVector p (PreTilt R p)) R = fontaineTheta R p)
+    (hS : algebraMap (WittVector p (PreTilt R p)) (WittVector p (PreTilt S p)) =
+      WittVector.map (PreTilt.map p (algebraMap R S)))
+    (a : K)
+    (x : AdicCompletion
+      (span {(p : R ⊗[WittVector p (PreTilt R p)] WittVector p (PreTilt S p))})
+      (R ⊗[WittVector p (PreTilt R p)] WittVector p (PreTilt S p))) :
+    localizationTensorCompletedWittVectorEquiv p R S K T hR hS (a ⊗ₜ[R] x) =
+      a • algebraMap S T (completedTensorWittVectorEquiv p R S hR hS x) := by
+  simp [localizationTensorCompletedWittVectorEquiv, Algebra.IsPushout.equiv_tmul, Algebra.smul_def]
 
 /-- `localizationTensorCompletedWittVectorEquiv` sends `a ⊗ₜ of (r ⊗ₜ w)` to
 `a • algebraMap S T (r • θ_S w)`. -/
-@[simp]
 theorem localizationTensorCompletedWittVectorEquiv_tmul_of_tmul
     (hR : algebraMap (WittVector p (PreTilt R p)) R = fontaineTheta R p)
     (hS : algebraMap (WittVector p (PreTilt R p)) (WittVector p (PreTilt S p)) =
@@ -159,7 +196,20 @@ theorem localizationTensorCompletedWittVectorEquiv_tmul_of_tmul
         (a ⊗ₜ[R] AdicCompletion.of
           (span {(p : R ⊗[WittVector p (PreTilt R p)] WittVector p (PreTilt S p))}) _ (r ⊗ₜ w)) =
       a • algebraMap S T (r • fontaineTheta S p w) := by
-  simp [localizationTensorCompletedWittVectorEquiv, Algebra.smul_def]
+  simp
+
+/-- The inverse of `localizationTensorCompletedWittVectorEquiv` sends `algebraMap S T s` to
+`1 ⊗ₜ (completedTensorWittVectorEquiv p R S hR hS).symm s`. -/
+@[simp]
+theorem localizationTensorCompletedWittVectorEquiv_symm_algebraMap
+    (hR : algebraMap (WittVector p (PreTilt R p)) R = fontaineTheta R p)
+    (hS : algebraMap (WittVector p (PreTilt R p)) (WittVector p (PreTilt S p)) =
+      WittVector.map (PreTilt.map p (algebraMap R S)))
+    (s : S) :
+    (localizationTensorCompletedWittVectorEquiv p R S K T hR hS).symm (algebraMap S T s) =
+      1 ⊗ₜ[R] (completedTensorWittVectorEquiv p R S hR hS).symm s := by
+  apply (localizationTensorCompletedWittVectorEquiv p R S K T hR hS).injective
+  simp
 
 /-- **Naturality of `localizationTensorCompletedWittVectorEquiv` in `S`.** -/
 theorem localizationTensorCompletedWittVectorEquiv_comp_map
@@ -181,12 +231,10 @@ theorem localizationTensorCompletedWittVectorEquiv_comp_map
             (Algebra.TensorProduct.map (AlgHom.id R R) (mapTiltAlgHom hS hS' h))
             (by simp))) =
       hT.comp (localizationTensorCompletedWittVectorEquiv p R S K T hR hS).toAlgHom := by
-  refine Algebra.TensorProduct.ext (AlgHom.ext fun a ↦ by
-      simp [localizationTensorCompletedWittVectorEquiv])
-    (AlgHom.ext fun x ↦ ?_)
+  refine Algebra.TensorProduct.ext (AlgHom.ext fun a ↦ by simp) (AlgHom.ext fun x ↦ ?_)
   have hnat := AlgHom.congr_fun (completedTensorWittVectorEquiv_comp_map hR hS hS' h) x
   simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom] at hnat
-  simp [localizationTensorCompletedWittVectorEquiv, hnat, hhT]
+  simp [hnat, hhT]
 
 end Localization
 
