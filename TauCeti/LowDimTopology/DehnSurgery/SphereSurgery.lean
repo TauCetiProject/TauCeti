@@ -195,7 +195,9 @@ theorem transAmbientHomeomorph_toDehnFilling_exteriorEmbedding
             e ∘ solidTorusFramedSphere Φ := by
           funext p
           simp only [Function.comp_apply, solidTorusFramedSphere_apply]
-        rw [framing, e.toEquiv.sphereExterior_comp (φ := solidTorusFramedSphere Φ)] at hx
+        rw [framing] at hx
+        change (x : X') ∈ sphereExterior (e.toEquiv ∘ solidTorusFramedSphere Φ) at hx
+        rw [e.toEquiv.sphereExterior_comp (φ := solidTorusFramedSphere Φ)] at hx
         exact hx⟩ := by
   rw [transAmbientHomeomorph_toDehnFilling, toDehnFilling_exteriorEmbedding_apply,
     transAmbientHomeomorph_exteriorEmbedding]

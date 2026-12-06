@@ -114,6 +114,7 @@ theorem transAmbientHomeomorph_exteriorEmbedding (S : SphereSurgery hφ Y) (e : 
     (S.transAmbientHomeomorph e).exteriorEmbedding x =
       S.exteriorEmbedding ⟨e.symm x, by
         have hx : (x : M') ∈ sphereExterior (e ∘ φ) := x.property
+        change (x : M') ∈ sphereExterior (e.toEquiv ∘ φ) at hx
         rw [e.toEquiv.sphereExterior_comp (φ := φ)] at hx
         exact hx⟩ := by
   apply congrArg S.exteriorEmbedding
