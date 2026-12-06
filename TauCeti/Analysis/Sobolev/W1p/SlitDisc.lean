@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Sobolev.LipschitzDomain.Examples.Planar
 public import TauCeti.Analysis.Sobolev.W1p.Basic
 import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.Normed.Lp.ProdLp
 import TauCeti.Analysis.Sobolev.W1p.ContDiff
 
 /-!
@@ -62,11 +63,6 @@ private def slitJump (x : WithLp 2 (ℝ × ℝ)) : ℝ :=
 private theorem contDiff_smoothTransition_fst :
     ContDiff ℝ 1 fun y : WithLp 2 (ℝ × ℝ) ↦ Real.smoothTransition y.fst :=
   Real.smoothTransition.contDiff.comp (WithLp.fstL 2 ℝ ℝ ℝ).contDiff
-
-/-- Two points of the plane with the same first coordinate are at distance `|s - t|`. -/
-private theorem dist_toLp_mk_mk (a s t : ℝ) :
-    dist (WithLp.toLp 2 (a, s)) (WithLp.toLp 2 (a, t)) = |s - t| := by
-  simp [WithLp.prod_dist_eq_of_L2, Real.dist_eq, Real.sqrt_sq_eq_abs]
 
 /-- Near each point of the slit disc, `slitJump` is `s ψ(·.fst)` for a sign `s = ±1`. -/
 private theorem exists_slitJump_eventuallyEq {x : WithLp 2 (ℝ × ℝ)} (hx : x ∈ slitUnitDisc) :
@@ -152,7 +148,8 @@ private theorem not_lipschitzOnWith_slitJump (K : ℝ≥0) :
   have hε : 0 < ε := lt_min (by norm_num) (by positivity)
   have hεq : |ε| ≤ 1 / 4 := by rw [abs_of_pos hε]; exact min_le_left _ _
   have hdist : dist (WithLp.toLp 2 ((1 / 2 : ℝ), ε)) (WithLp.toLp 2 ((1 / 2 : ℝ), -ε)) = 2 * ε := by
-    rw [dist_toLp_mk_mk, abs_of_pos (by linarith)]
+    rw [(WithLp.isometry_toLp_prodMk_left 2 (1 / 2 : ℝ)).dist_eq ε (-ε), Real.dist_eq,
+      abs_of_pos (by linarith)]
     ring
   have hval : dist (slitJump (WithLp.toLp 2 ((1 / 2 : ℝ), ε)))
       (slitJump (WithLp.toLp 2 ((1 / 2 : ℝ), -ε))) = 2 * c := by
