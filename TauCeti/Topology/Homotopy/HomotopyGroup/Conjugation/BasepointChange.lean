@@ -49,8 +49,10 @@ private def conjDoubleLoop (p : Path x y) (α : Ω (Ω X x) (refl x)) :
 private theorem loopSpaceTransport_fromPath_mk (p : Path x y) (α : Ω (Ω X x) (refl x)) :
     p.loopSpaceTransport (FundamentalGroup.fromPath (.mk α)) =
       FundamentalGroup.fromPath (.mk (p.conjDoubleLoop α)) := by
-  simp [loopSpaceTransport_apply, conjDoubleLoop, Homotopic.Quotient.mk_map]
-  rfl
+  -- The groupoid map at the base point has underlying point (p.conjLoop (refl x)).
+  simpa only [conjDoubleLoop, Homotopic.Quotient.mk_trans, Homotopic.Quotient.mk_symm,
+    Homotopic.Quotient.mk_map, FundamentalGroupoid.map_map] using!
+    p.loopSpaceTransport_apply (FundamentalGroup.fromPath (.mk α))
 
 /-- The double loops `conjDoubleLoop q α` depend only on the values of `q`. -/
 private theorem conjDoubleLoop_congr {b b' : X} (q : Path x b) (q' : Path x b')
@@ -107,11 +109,9 @@ private def conjDoubleLoopHomotopyAlong (p : Path x y) (α : Ω (Ω X x) (refl x
   map_one_left z :=
     (conjDoubleLoop_congr (p.initialSegmentFamily 1) p (fun u => by simp) α (z 0) (z 1)).trans
       (GenLoop.fromDoubleLoop_apply _ z).symm
-  map_boundary r z hz := by
-    change (p.initialSegmentFamily r).conjDoubleLoop α (z 0) (z 1) = p r
-    obtain ⟨i, hi | hi⟩ := hz <;> fin_cases i <;>
-      simp only [Fin.zero_eta, Fin.mk_one] at hi <;>
-      simp only [hi, Path.source, Path.target, refl_apply]
+  map_boundary r z hz :=
+    (GenLoop.fromDoubleLoop_apply _ z).symm.trans
+      ((GenLoop.fromDoubleLoop ((p.initialSegmentFamily r).conjDoubleLoop α)).property z hz)
 
 end Path
 
