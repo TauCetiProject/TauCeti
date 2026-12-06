@@ -105,34 +105,6 @@ private theorem norm_hom_apply_le {x : M} (hP₁ : ‖cov.hom cov P x‖ ≤ c�
   rw [b.orthonormal.1 i, mul_one]
   gcongr
 
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
-  [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
-  [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- A sum over the standard orthonormal basis of `T_x M` of terms of norm at most `A` has norm
-at most `n A`, with `n = dim M`. -/
-private theorem norm_sum_stdOrthonormalBasis_le (x : M) {W : Type*} [SeminormedAddCommGroup W]
-    {f : Fin (finrank ℝ (TangentSpace I x)) → W} {A : ℝ} (hf : ∀ i, ‖f i‖ ≤ A) :
-    ‖∑ i, f i‖ ≤ finrank ℝ E * A :=
-  (norm_sum_le_of_le _ fun i _ ↦ hf i).trans_eq (by simp [TauCeti.finrank_tangentSpace])
-
-/-- The triangle inequality for the shape of the remainder of the canonical component. -/
-private theorem norm_neg_add_sub_two_smul_sub_le {W : Type*} [SeminormedAddCommGroup W]
-    [NormedSpace ℝ W] (a b c d : W) :
-    ‖-a + b - (2 : ℝ) • c - d‖ ≤ ‖a‖ + ‖b‖ + 2 * ‖c‖ + ‖d‖ := by
-  have h₁ := norm_sub_le (-a + b - (2 : ℝ) • c) d
-  have h₂ := norm_sub_le (-a + b) ((2 : ℝ) • c)
-  have h₃ := norm_add_le (-a) b
-  rw [norm_smul, Real.norm_two] at h₂
-  rw [norm_neg] at h₃
-  linarith
-
-/-- The triangle inequality for the shape of the remainder of the complementary component. -/
-private theorem norm_neg_sub_add_two_smul_sub_le {W : Type*} [SeminormedAddCommGroup W]
-    [NormedSpace ℝ W] (a b c d : W) :
-    ‖-a - b + (2 : ℝ) • c - d‖ ≤ ‖a‖ + ‖b‖ + 2 * ‖c‖ + ‖d‖ := by
-  have h := norm_neg_add_sub_two_smul_sub_le a (-b) (-c) d
-  rwa [norm_neg, norm_neg, smul_neg, sub_neg_eq_add, ← sub_eq_add_neg] at h
-
 /-- The arithmetic combining the bounds on the four terms of the remainders. -/
 private theorem remainder_arith_le {K c₁ c₂ n G X Z : ℝ} (hK : 0 ≤ K) (hc₁ : 0 ≤ c₁)
     (hc₂ : 0 ≤ c₂) (hn : 0 ≤ n) (hG : 0 ≤ G) (hX : 0 ≤ X) (hZ : 0 ≤ Z) :
@@ -286,7 +258,10 @@ theorem norm_roughLaplacian_splitConnection_sub_le_canonical :
   have hproj := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj
   rw [roughLaplacian_splitConnection_eq_canonical hP hPP hφ hβ hPφ hPβ x hPadj heq b,
     add_sub_cancel_left]
-  refine (norm_neg_add_sub_two_smul_sub_le _ _ _ _).trans <| le_trans ?_ <|
+  refine (norm_sub_le_of_le (norm_sub_le_of_le (norm_add_le_of_le le_rfl le_rfl) le_rfl)
+    le_rfl).trans ?_
+  rw [norm_neg, norm_smul, Real.norm_two]
+  refine le_trans ?_ <|
     (remainder_arith_le hK hc₁ hc₂ (Nat.cast_nonneg (finrank ℝ E))
       (Real.sqrt_nonneg _ : 0 ≤ G) (norm_nonneg (β x)) (norm_nonneg (φ x))).trans_eq (by ring)
   -- Bound the four terms of the remainder.
@@ -295,12 +270,12 @@ theorem norm_roughLaplacian_splitConnection_sub_le_canonical :
     gcongr
     exact (norm_add_le _ _).trans_eq (add_comm _ _)
   · exact ((cov.hom cov).roughLaplacian (∇ᵀ) P x).le_of_opNorm_le hP₂ _
-  · refine norm_sum_stdOrthonormalBasis_le x fun i ↦ (norm_hom_apply_le hP₁ b i _).trans ?_
+  · refine norm_sum_fin_finrank_tangentSpace_le x fun i ↦ (norm_hom_apply_le hP₁ b i _).trans ?_
     gcongr
     refine (norm_sub_le _ _).trans (add_le_add ?_ (norm_hom_apply_le hP₁ b i _))
     exact (cov.splitConnection P).norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative β x
       b i
-  · refine norm_sum_stdOrthonormalBasis_le x fun i ↦ (hproj.norm_apply_le _).trans <|
+  · refine norm_sum_fin_finrank_tangentSpace_le x fun i ↦ (hproj.norm_apply_le _).trans <|
       (norm_hom_apply_le hP₁ b i _).trans ?_
     gcongr
     exact norm_hom_apply_le hP₁ b i _
@@ -323,19 +298,21 @@ theorem norm_roughLaplacian_splitConnection_add_le_complement :
   have hc₂ : 0 ≤ c₂ := (ContinuousLinearMap.opNorm_nonneg _).trans hP₂
   have hproj := ContinuousLinearMap.isSymmetricProjection_of_apply (hPP x) hPadj
   rw [roughLaplacian_splitConnection_add_eq_complement hP hPP hφ hβ hPφ hPβ x hPadj heq b]
-  refine (norm_neg_sub_add_two_smul_sub_le _ _ _ _).trans <|
-    le_trans ?_ <| remainder_arith_le hK hc₁ hc₂ (Nat.cast_nonneg (finrank ℝ E))
+  refine (norm_sub_le_of_le (norm_add_le_of_le (norm_sub_le_of_le le_rfl le_rfl) le_rfl)
+    le_rfl).trans ?_
+  rw [norm_neg, norm_smul, Real.norm_two]
+  refine le_trans ?_ <| remainder_arith_le hK hc₁ hc₂ (Nat.cast_nonneg (finrank ℝ E))
       (Real.sqrt_nonneg _ : 0 ≤ G) (norm_nonneg (φ x)) (norm_nonneg (β x))
   -- Bound the four terms of the remainder.
   gcongr ?_ + ?_ + 2 * ?_ + ?_
   · exact (hproj.norm_sub_apply_le _).trans <| hρ.trans <| by gcongr; exact norm_add_le _ _
   · exact ((cov.hom cov).roughLaplacian (∇ᵀ) P x).le_of_opNorm_le hP₂ _
-  · refine norm_sum_stdOrthonormalBasis_le x fun i ↦ (norm_hom_apply_le hP₁ b i _).trans ?_
+  · refine norm_sum_fin_finrank_tangentSpace_le x fun i ↦ (norm_hom_apply_le hP₁ b i _).trans ?_
     gcongr
     refine (norm_add_le _ _).trans (add_le_add ?_ (norm_hom_apply_le hP₁ b i _))
     exact (cov.splitConnection P).norm_apply_orthonormalBasis_le_sqrt_innerCovariantDerivative φ x
       b i
-  · refine norm_sum_stdOrthonormalBasis_le x fun i ↦ (hproj.norm_sub_apply_le _).trans <|
+  · refine norm_sum_fin_finrank_tangentSpace_le x fun i ↦ (hproj.norm_sub_apply_le _).trans <|
       (norm_hom_apply_le hP₁ b i _).trans ?_
     gcongr
     exact norm_hom_apply_le hP₁ b i _

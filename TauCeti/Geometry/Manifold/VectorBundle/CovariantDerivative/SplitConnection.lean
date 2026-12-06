@@ -79,8 +79,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
   {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
   {V : M → Type*} [TopologicalSpace (TotalSpace F V)]
-  [∀ x, NormedAddCommGroup (V x)] [∀ x, InnerProductSpace ℝ (V x)]
-  [FiberBundle F V] [VectorBundle ℝ F V]
+  [∀ x, NormedAddCommGroup (V x)] [FiberBundle F V]
+
+section Normed
+
+variable [∀ x, NormedSpace ℝ (V x)] [VectorBundle ℝ F V]
 
 section Algebraic
 
@@ -212,26 +215,6 @@ theorem apply_splitConnection_apply_of_apply_eq_zero {σ : Π x : M, V x}
 
 end Algebraic
 
-/-- **The split connection of a metric connection along a field of self-adjoint idempotents is
-metric.** -/
-theorem IsMetricCompatible.splitConnection [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I]
-    [IsContMDiffRiemannianBundle I 1 F V] {cov : _root_.CovariantDerivative I F V}
-    (hcov : cov.IsMetricCompatible) {P : Π x : M, V x →L[ℝ] V x}
-    (hP : MDiff
-      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
-    (hPP : ∀ y (w : V y), P y (P y w) = P y w) (hPadj : ∀ y (a b : V y), ⟪P y a, b⟫ = ⟪a, P y b⟫) :
-    (cov.splitConnection P).IsMetricCompatible := by
-  refine (hcov.addOneForm_iff _).2 fun x v a b ↦ ?_
-  -- `∇_v P` is self-adjoint, and the derivative of `P² = P` makes the perturbation skew.
-  have hD (a b : V x) := hcov.inner_hom_eq (hP x) (Filter.Eventually.of_forall hPadj) v a b
-  have hid := cov.hom_apply_apply_add_apply_hom_apply (hP x) hPP v b
-  have key : ⟪a, cov.hom cov P x v (P x b)⟫ + ⟪a, P x (cov.hom cov P x v b)⟫ =
-      ⟪a, cov.hom cov P x v b⟫ := by rw [← inner_add_right, hid]
-  have h1 : ⟪P x (cov.hom cov P x v a), b⟫ = ⟪a, cov.hom cov P x v (P x b)⟫ := by
-    rw [hPadj, hD]
-  simp [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right, h1, hD a b]
-  linarith
-
 section Smooth
 
 variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [ContMDiffVectorBundle ∞ F V I]
@@ -358,5 +341,33 @@ theorem roughLaplacian_splitConnection_of_apply_eq_zero
   abel
 
 end SecondOrder
+
+end Normed
+
+section Metric
+
+variable [∀ x, InnerProductSpace ℝ (V x)] [VectorBundle ℝ F V]
+
+/-- **The split connection of a metric connection along a field of self-adjoint idempotents is
+metric.** -/
+theorem IsMetricCompatible.splitConnection [IsManifold I 1 M] [ContMDiffVectorBundle 1 F V I]
+    [IsContMDiffRiemannianBundle I 1 F V] {cov : _root_.CovariantDerivative I F V}
+    (hcov : cov.IsMetricCompatible) {P : Π x : M, V x →L[ℝ] V x}
+    (hP : MDiff
+      (fun y ↦ TotalSpace.mk' (F →L[ℝ] F) (E := fun z ↦ V z →L[ℝ] V z) y (P y)))
+    (hPP : ∀ y (w : V y), P y (P y w) = P y w) (hPadj : ∀ y (a b : V y), ⟪P y a, b⟫ = ⟪a, P y b⟫) :
+    (cov.splitConnection P).IsMetricCompatible := by
+  refine (hcov.addOneForm_iff _).2 fun x v a b ↦ ?_
+  -- `∇_v P` is self-adjoint, and the derivative of `P² = P` makes the perturbation skew.
+  have hD (a b : V x) := hcov.inner_hom_eq (hP x) (Filter.Eventually.of_forall hPadj) v a b
+  have hid := cov.hom_apply_apply_add_apply_hom_apply (hP x) hPP v b
+  have key : ⟪a, cov.hom cov P x v (P x b)⟫ + ⟪a, P x (cov.hom cov P x v b)⟫ =
+      ⟪a, cov.hom cov P x v b⟫ := by rw [← inner_add_right, hid]
+  have h1 : ⟪P x (cov.hom cov P x v a), b⟫ = ⟪a, cov.hom cov P x v (P x b)⟫ := by
+    rw [hPadj, hD]
+  simp [inner_sub_left, inner_sub_right, real_inner_smul_left, real_inner_smul_right, h1, hD a b]
+  linarith
+
+end Metric
 
 end CovariantDerivative
