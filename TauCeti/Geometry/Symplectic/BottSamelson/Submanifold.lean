@@ -142,15 +142,6 @@ private theorem normalizedRep_self (i : Fin 3) (x : ℙ ℂ (Fin 3 → ℂ)) : n
 private theorem normalizedRep_ne_zero (i : Fin 3) (x : ℙ ℂ (Fin 3 → ℂ)) : normalizedRep i x ≠ 0 :=
   Fin.insertNth_one_ne_zero i _
 
-private theorem mk_normalizedRep {i : Fin 3} {x : ℙ ℂ (Fin 3 → ℂ)} (hx : x ∈ affineOpen i) :
-    mk ℂ (normalizedRep i x) (normalizedRep_ne_zero i x) = x :=
-  (affineChart_symm_apply i _).symm.trans ((affineChart i).left_inv (by rwa [affineChart_source]))
-
-/-- Reading a vector with `i`-th entry `1` in the chart of `i` and normalizing again returns it. -/
-private theorem normalizedRep_affineChart_symm_removeNth {i : Fin 3} {a : Fin 3 → ℂ}
-    (ha : a i = 1) : normalizedRep i ((affineChart i).symm (Fin.removeNth i a)) = a := by
-  rw [normalizedRep, (affineChart i).right_inv (by simp), ← ha, Fin.insertNth_self_removeNth]
-
 /-- The local equations of the variety on the product of the standard affine opens of `i`, `j`
 and `k`: the incidence equations evaluated on the normalized homogeneous coordinates. -/
 private noncomputable def localEquations (i j k : Fin 3)
@@ -170,20 +161,19 @@ theorem mem_variety_iff_of_mem_affineOpen {i j k : Fin 3}
       Fin.insertNth (α := fun _ ↦ ℂ) j 1 (affineChart j p.2.1) ⬝ᵥ
         Fin.insertNth (α := fun _ ↦ ℂ) k 1 (affineChart k p.2.2) = 0 := by
   obtain ⟨h₁, h₂, h₃⟩ := hp
-  have hp' : p = (mk ℂ (normalizedRep i p.1) (normalizedRep_ne_zero i _),
-      mk ℂ (normalizedRep j p.2.1) (normalizedRep_ne_zero j _),
-      mk ℂ (normalizedRep k p.2.2) (normalizedRep_ne_zero k _)) := by
-    rw [mk_normalizedRep h₁, mk_normalizedRep h₂, mk_normalizedRep h₃]
+  have hp' : p = (mk ℂ _ (Fin.insertNth_one_ne_zero i (affineChart i p.1)),
+      mk ℂ _ (Fin.insertNth_one_ne_zero j (affineChart j p.2.1)),
+      mk ℂ _ (Fin.insertNth_one_ne_zero k (affineChart k p.2.2))) := by
+    rw [mk_insertNth_affineChart h₁, mk_insertNth_affineChart h₂, mk_insertNth_affineChart h₃]
   conv_lhs => rw [hp']
   rw [mk_mem_variety_iff]
-  exact Iff.rfl
 
 private theorem mem_variety_iff_localEquations_eq_zero {i j k : Fin 3}
     {p : ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ) × ℙ ℂ (Fin 3 → ℂ)}
     (hp : p ∈ affineOpen i ×ˢ affineOpen j ×ˢ affineOpen k) :
     p ∈ variety ↔ localEquations i j k p = 0 := by
   rw [mem_variety_iff_of_mem_affineOpen hp, localEquations, incidenceMap_eq_zero_iff]
-  rfl
+  simp only [normalizedRep]
 
 private theorem contMDiffOn_localEquations (i j k : Fin 3) :
     ContMDiffOn (𝓘(ℂ, Fin 2 → ℂ).prod (𝓘(ℂ, Fin 2 → ℂ).prod 𝓘(ℂ, Fin 2 → ℂ)))
@@ -232,17 +222,14 @@ private theorem exists_incidenceMap_comp_eq_id_of_ne_zero {a b c : Fin 3 → ℂ
         hck, mul_one] at hbc
       exact hbc
     exact hbo (if hok : o = k then hok ▸ hbk else h o hok)
-  refine ⟨fun t ↦ (a + t 0 • Pi.single 2 1 + ((t 1 - b 2 * t 0) / b o) • Pi.single o 1, b,
+  refine ⟨fun t ↦ (a + t 0 • Pi.single 2 1 + ((t 1 - t 0 * b 2) / b o) • Pi.single o 1, b,
     c + (t 2 / b r) • Pi.single r 1), by fun_prop, by simp, fun t ↦ ?_⟩
   refine ⟨by simp [Pi.single_eq_of_ne hi2, Pi.single_eq_of_ne hoi.symm, hai], hbj,
     by simp [Pi.single_eq_of_ne hrk.symm, hck], ?_⟩
   ext s
   fin_cases s <;>
     simp [incidenceMap, dotProduct_add, dotProduct_smul, dotProduct_single,
-      Pi.single_eq_of_ne ho2.symm, hba, hbc, ha]
-  · field_simp
-    ring
-  · field_simp
+      Pi.single_eq_of_ne ho2.symm, hba, hbc, ha, div_mul_cancel₀ _ hbo, div_mul_cancel₀ _ hbr]
 
 /-- At a point of the variety, the incidence equations admit an affine right inverse through the
 normalized coordinates `(a, b, c)` which keeps the normalized entries `a i`, `b j`, `c k` equal to
@@ -257,8 +244,8 @@ private theorem exists_incidenceMap_comp_eq_id {a b c : Fin 3 → ℂ} {i j k : 
     rintro rfl
     simp [hai] at ha
   -- The coordinate `o` of `{0, 1}` other than `i`, so that `i`, `o`, `2` are all coordinates.
-  obtain ⟨o, hoi, ho2, huniv⟩ :
-      ∃ o : Fin 3, o ≠ i ∧ o ≠ 2 ∧ ∀ s : Fin 3, s = i ∨ s = o ∨ s = 2 := by
+  obtain ⟨o, hoi, ho2, hio⟩ :
+      ∃ o : Fin 3, o ≠ i ∧ o ≠ 2 ∧ (i = 0 ∧ o = 1 ∨ i = 1 ∧ o = 0) := by
     fin_cases i
     · exact ⟨1, by decide, by decide, by decide⟩
     · exact ⟨0, by decide, by decide, by decide⟩
@@ -266,16 +253,14 @@ private theorem exists_incidenceMap_comp_eq_id {a b c : Fin 3 → ℂ} {i j k : 
   by_cases hbo : b o = 0
   · -- Then `b ⬝ a = b i`, so `b` vanishes outside `e₂`.
     have hsum (u : Fin 3 → ℂ) : b ⬝ᵥ u = b i * u i + b o * u o + b 2 * u 2 := by
-      rw [dotProduct, ← Finset.sum_subset (Finset.subset_univ {i, o, 2})
-        (fun s _ hs ↦ by rcases huniv s with rfl | rfl | rfl <;> simp at hs),
-        Finset.sum_insert (by simp [hoi.symm, hi2]), Finset.sum_insert (by simp [ho2]),
-        Finset.sum_singleton, add_assoc]
+      rw [dotProduct, Fin.sum_univ_three]
+      rcases hio with ⟨rfl, rfl⟩ | ⟨rfl, rfl⟩ <;> ring
     have hbi : b i = 0 := by simpa [hsum, hai, hbo, ha] using hba
+    -- `b` vanishes at `i` and `o`, so `b j = b ⬝ e_j = b 2 * e_j 2` forces `j = 2`.
     obtain rfl : j = 2 := by
-      rcases huniv j with rfl | rfl | rfl
-      · simp [hbi] at hbj
-      · simp [hbo] at hbj
-      · rfl
+      by_contra hj2
+      simpa [dotProduct_single, hbj, hbi, hbo, Pi.single_eq_of_ne (Ne.symm hj2)] using
+        hsum (Pi.single j 1)
     have hc2 : c 2 = 0 := by simpa [hsum, hbi, hbo, hbj] using hbc
     have hk2 : k ≠ 2 := by
       rintro rfl
@@ -333,9 +318,10 @@ private theorem isRegularPoint_localEquations {i j k : Fin 3}
   · rw [comp_apply, hp']
     exact ((contMDiffOn_localEquations i j k).contMDiffAt hU').mdifferentiableAt (by simp)
   · obtain ⟨h₁, h₂, h₃, ht⟩ := hσt t
-    simp only [comp_apply, localEquations, chartsSymm, normalizedRep_affineChart_symm_removeNth h₁,
-      normalizedRep_affineChart_symm_removeNth h₂, normalizedRep_affineChart_symm_removeNth h₃,
-      id_eq]
+    simp only [comp_apply, localEquations, chartsSymm, normalizedRep,
+      insertNth_affineChart_affineChart_symm_removeNth h₁,
+      insertNth_affineChart_affineChart_symm_removeNth h₂,
+      insertNth_affineChart_affineChart_symm_removeNth h₃, id_eq]
     exact ht
 
 /-! ### The variety as a complex submanifold -/
