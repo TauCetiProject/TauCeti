@@ -124,7 +124,8 @@ private theorem id_add_complexSmoothRoughLaplacian_smul_section_of_inner (g : G)
         (leviCivitaConnection 𝓘(ℝ, CoordinateSpace n) M) hJ :
           Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) u
         (g⁻¹ • y)) := by
-  refine cov.id_add_complexSmoothRoughLaplacian_smul_section hJ Φ (fun k ↦ ?_) hinv g u v huv y
+  refine cov.id_add_complexSmoothRoughLaplacian_smul_section hJ
+    (fun k z ↦ (Φ k z).toContinuousLinearMap) (fun k ↦ ?_) hinv g u v huv y
   simpa only [RiemannianIsometry.coe_constSMul] using
     (RiemannianIsometry.constSMul k (hG k)).isLocalRiemannianIsometry
 

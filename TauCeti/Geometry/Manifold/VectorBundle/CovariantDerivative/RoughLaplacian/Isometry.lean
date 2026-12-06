@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.RoughLaplacian.Complex
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.SecondCovariantDerivative.Isometry
-public import TauCeti.Topology.VectorBundle.IsometricAction
 
 /-!
 # Naturality of the rough Laplacian under local isometries and invariant connections
@@ -24,8 +23,9 @@ Taking traces in orthonormal bases, this follows from the naturality of the seco
 derivative (`TauCeti.IsLocalRiemannianIsometry.secondCovariantDerivative_comp`), since `df_x` maps
 an orthonormal basis of `T_x M` to one of `T_{f x} N`.
 
-The main application is to a group `G` acting on `M` by isometries and on a Hermitian bundle `E`
-by fibrewise linear isometries `Φ` (`TauCeti.IsometricBundleAction`), with a complex-linear
+The main application is to a group `G` acting on `M` by isometries and on a complex bundle `E`
+by fibrewise continuous complex-linear maps `Φ g y : E (g⁻¹ • y) → E y` (for instance a
+`TauCeti.IsometricBundleAction` or a `TauCeti.LinearBundleAction`), with a complex-linear
 connection `∇` that is invariant: `∇ (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y`, where
 `g • σ = (y ↦ Φ g y (σ (g⁻¹ • y)))`. Then the rough Laplacian `∇*∇` and the positive
 connection Laplacian `1 + ∇*∇` commute with the action on smooth sections
@@ -39,7 +39,7 @@ for instance the invariance of the spectral powers of `1 + ∇*∇`.
 * `TauCeti.IsLocalRiemannianIsometry.roughLaplacian_comp`: the rough Laplacian of a pulled-back
   section is the pullback of the rough Laplacian.
 * `CovariantDerivative.complexSmoothRoughLaplacian_smul_section`: the rough Laplacian of an
-  invariant complex-linear connection commutes with an isometric action.
+  invariant complex-linear connection commutes with the action.
 * `CovariantDerivative.id_add_complexSmoothRoughLaplacian_smul_section`: so does `1 + ∇*∇`.
 
 ## References
@@ -122,23 +122,24 @@ variable {EM : Type*} [NormedAddCommGroup EM] [NormedSpace ℝ EM] [FiniteDimens
   (cov : _root_.CovariantDerivative I V E) [ContMDiffCovariantDerivative cov ∞]
   (hJ : ∀ (σ : Cₛ^∞⟮I; V, E⟯) (x : M) (v : TangentSpace I x),
     cov (Complex.I • ⇑σ) x v = Complex.I • cov σ x v)
-  {G : Type*} [Group G] [MulAction G M] (Φ : IsometricBundleAction ℂ V E G)
+  {G : Type*} [Group G] [MulAction G M] (Φ : ∀ (g : G) (y : M), E (g⁻¹ • y) →L[ℂ] E y)
 
 local instance : IsContMDiffRiemannianBundle I 1 EM (fun x : M ↦ TangentSpace I x) :=
   IsContMDiffRiemannianBundle.of_le (n := ∞) (by exact_mod_cast le_top)
 
-/-- **The rough Laplacian of an invariant connection commutes with an isometric action.** Let a
-group `G` act on a Riemannian manifold `M` by isometries and on a complex bundle `E` by fibrewise
-linear isometries `Φ`, moving a section `u` to `g • u = (y ↦ Φ g y (u (g⁻¹ • y)))`. If a
-complex-linear connection `∇` is invariant, `∇ (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y` on
-smooth sections `σ`, then its rough Laplacian `∇*∇` commutes with the action: whenever the smooth
-section `v` is `g • u`, `∇*∇ v = g • ∇*∇ u`. -/
+/-- **The rough Laplacian of an invariant connection commutes with the action.** Let a group `G`
+act on a Riemannian manifold `M` by isometries and on a complex bundle `E` by fibrewise continuous
+complex-linear maps `Φ g y : E (g⁻¹ • y) → E y`, moving a section `u` to
+`g • u = (y ↦ Φ g y (u (g⁻¹ • y)))`. If a complex-linear connection `∇` is invariant,
+`∇ (g • σ) y = Φ g y ∘ ∇ σ (g⁻¹ • y) ∘ d(g⁻¹ •)_y` on smooth sections `σ`, then its rough
+Laplacian `∇*∇` commutes with the action: whenever the smooth section `v` is `g • u`,
+`∇*∇ v = g • ∇*∇ u`. -/
 theorem complexSmoothRoughLaplacian_smul_section
     (hG : ∀ g : G, IsLocalRiemannianIsometry I I (fun x : M ↦ g • x))
     (hcov : ∀ (g : G) (σ : Π x : M, E x),
       ContMDiff I (I.prod 𝓘(ℝ, V)) ∞ (fun x ↦ TotalSpace.mk' V x (σ x)) → ∀ y,
       cov (fun z ↦ Φ g z (σ (g⁻¹ • z))) y =
-        ((Φ g y).toContinuousLinearMap.restrictScalars ℝ : E (g⁻¹ • y) →L[ℝ] E y) ∘L
+        ((Φ g y).restrictScalars ℝ : E (g⁻¹ • y) →L[ℝ] E y) ∘L
           cov σ (g⁻¹ • y) ∘L mfderiv I I (fun z : M ↦ g⁻¹ • z) y)
     (g : G) (u v : Cₛ^∞⟮I; V, E⟯) (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
     cov.complexSmoothRoughLaplacian (leviCivitaConnection I M) hJ v y =
@@ -149,10 +150,10 @@ theorem complexSmoothRoughLaplacian_smul_section
     simpa only [hv] using v.contMDiff
   simp only [complexSmoothRoughLaplacian_apply, hv]
   exact (hG g⁻¹).roughLaplacian_comp cov cov
-    (fun z ↦ (Φ g z).toContinuousLinearMap.restrictScalars ℝ) (hcov g) u.contMDiff hvd y
+    (fun z ↦ (Φ g z).restrictScalars ℝ) (hcov g) u.contMDiff hvd y
 
-/-- **The positive connection Laplacian of an invariant connection commutes with an isometric
-action.** Under the hypotheses of `CovariantDerivative.complexSmoothRoughLaplacian_smul_section`,
+/-- **The positive connection Laplacian of an invariant connection commutes with the action.**
+Under the hypotheses of `CovariantDerivative.complexSmoothRoughLaplacian_smul_section`,
 whenever the smooth section `v` is `g • u = (y ↦ Φ g y (u (g⁻¹ • y)))`, the operator
 `L = 1 + ∇*∇` satisfies `L v = g • L u`. -/
 theorem id_add_complexSmoothRoughLaplacian_smul_section
@@ -160,7 +161,7 @@ theorem id_add_complexSmoothRoughLaplacian_smul_section
     (hcov : ∀ (g : G) (σ : Π x : M, E x),
       ContMDiff I (I.prod 𝓘(ℝ, V)) ∞ (fun x ↦ TotalSpace.mk' V x (σ x)) → ∀ y,
       cov (fun z ↦ Φ g z (σ (g⁻¹ • z))) y =
-        ((Φ g y).toContinuousLinearMap.restrictScalars ℝ : E (g⁻¹ • y) →L[ℝ] E y) ∘L
+        ((Φ g y).restrictScalars ℝ : E (g⁻¹ • y) →L[ℝ] E y) ∘L
           cov σ (g⁻¹ • y) ∘L mfderiv I I (fun z : M ↦ g⁻¹ • z) y)
     (g : G) (u v : Cₛ^∞⟮I; V, E⟯) (huv : ∀ y, v y = Φ g y (u (g⁻¹ • y))) (y : M) :
     (LinearMap.id + cov.complexSmoothRoughLaplacian (leviCivitaConnection I M) hJ :
