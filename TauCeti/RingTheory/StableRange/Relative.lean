@@ -47,14 +47,15 @@ first column `(a, b)`.
 * `Ideal.mem_relUnimodular_iff_comp`: membership through the reduction map `A → A ⧸ I`.
 * `Ideal.relUnimodular_bot`, `Ideal.relUnimodular_top`: the levels `0` and `A`.
 * `Ideal.smul_mem_relUnimodular_iff`: matrices congruent to `1` modulo `I` preserve `Um(A, I)`.
-* `TauCeti.HasStableRangeLE.exists_isUnimodular_add_mul_mem`: relative shortening over any ring,
-  with coefficients in a two-sided ideal `I`.
+* `TauCeti.HasStableRangeLE.exists_isUnimodular_add_mul_mem`,
+  `TauCeti.HasStableRangeLE.exists_isUnimodular_add_mul_mem_sum`: relative shortening over any
+  ring, with coefficients in a two-sided ideal `I`.
 * `TauCeti.HasStableRangeLE.exists_add_mul_mem_relUnimodular`: shortening `Um(A, I)` in rank
   `m + 1` to `Um(A, I)` in rank `m`, for `m ≥ s`.
 * `Ideal.exists_specialLinearGroup_mulVec_single_eq`: every vector of `Um(A, I)` of length two is
   the first column of a matrix of `SL₂(A)` congruent to `1` modulo `I`.
-* `Ideal.exists_specialLinearGroup_mulVec_eq`: `SL₂(A, I)` acts transitively on `Um(A, I)` in
-  rank two.
+* `Ideal.exists_specialLinearGroup_mulVec_eq`, `Ideal.exists_generalLinearGroup_mulVec_eq`:
+  `SL₂(A, I)` and `GL₂(A, I)` act transitively on `Um(A, I)` in rank two.
 
 ## References
 
@@ -196,11 +197,47 @@ theorem exists_specialLinearGroup_mulVec_eq {v w : Fin 2 → A} (hv : v ∈ I.re
   refine ⟨h * g⁻¹, by rw [map_mul, map_inv, hg, hh, inv_one, mul_one], ?_⟩
   rw [mulVec_mulVec, ← SpecialLinearGroup.coe_mul, inv_mul_cancel_right]
 
+/-- **Rank-two `GL`-transitivity.** `GL₂(A, I)` acts transitively on the vectors of `Um(A, I)` of
+length two, via Bézout completion in `SL₂(A, I)`. -/
+theorem exists_generalLinearGroup_mulVec_eq {v w : Fin 2 → A} (hv : v ∈ I.relUnimodular 0)
+    (hw : w ∈ I.relUnimodular 0) :
+    ∃ g : GL (Fin 2) A, GeneralLinearGroup.map (Ideal.Quotient.mk I) g = 1 ∧
+      (g : Matrix (Fin 2) (Fin 2) A) *ᵥ v = w := by
+  obtain ⟨g, hg, hgv⟩ := exists_specialLinearGroup_mulVec_eq hv hw
+  refine ⟨g.toGL, ?_, hgv⟩
+  ext i j
+  have h := congrArg (fun x : SpecialLinearGroup (Fin 2) (A ⧸ I) ↦
+    (x : Matrix (Fin 2) (Fin 2) (A ⧸ I)) i j) hg
+  simpa using h
+
 end Ideal
 
 /-! ## Relative stable range -/
 
 namespace TauCeti
+
+/-- **Relative shortening on `ι ⊕ Unit`.** Over a ring of stable range at most `s`, a unimodular
+row `(a, d)` on `ι ⊕ Unit` with `s ≤ Fintype.card ι` and `d` in a two-sided ideal `I` can be
+shortened to a unimodular row `(a i + d * c i)` with all `c i ∈ I`. -/
+theorem HasStableRangeLE.exists_isUnimodular_add_mul_mem_sum {R ι : Type*} [Ring R] [Fintype ι]
+    {s : ℕ} (hR : HasStableRangeLE R s) (hι : s ≤ Fintype.card ι) {I : Ideal R} [I.IsTwoSided]
+    {a : ι → R} {d : R} (hd : d ∈ I)
+    (ha : Module.IsUnimodular R (Sum.elim a (fun _ : Unit ↦ d))) :
+    ∃ c : ι → R, (∀ i, c i ∈ I) ∧ Module.IsUnimodular R (fun i ↦ a i + d * c i) := by
+  obtain ⟨b, hb⟩ := TauCeti.Module.isUnimodular_pi_iff.mp ha
+  rw [Fintype.sum_sum_type, Fintype.univ_punit, Finset.sum_singleton] at hb
+  set e := b (Sum.inr ())
+  -- Replacing `d` by `d * e * d` keeps the row unimodular: `(1 - d e)(1 + d e) + (d e)^2 = 1`.
+  have hu : Module.IsUnimodular R (Sum.elim a (fun _ : Unit ↦ d * e * d)) := by
+    refine TauCeti.Module.isUnimodular_pi_iff.mpr
+      ⟨Sum.elim (fun i ↦ b (Sum.inl i) * (1 + d * e)) (fun _ : Unit ↦ e), ?_⟩
+    rw [Fintype.sum_sum_type, Fintype.univ_punit, Finset.sum_singleton]
+    simp only [Sum.elim_inl, Sum.elim_inr] at hb ⊢
+    simp only [← mul_assoc, ← Finset.sum_mul, eq_sub_of_add_eq hb]
+    noncomm_ring
+  obtain ⟨c, hc⟩ := hR.exists_isUnimodular_add_mul hι hu
+  refine ⟨fun i ↦ e * d * c i, fun i ↦ I.mul_mem_right _ (I.mul_mem_left _ hd), ?_⟩
+  simpa [mul_assoc] using hc
 
 /-- **Relative shortening.** Over a ring of stable range at most `s`, a unimodular row
 `(a₀, …, aₘ)` with `m ≥ s` and last coordinate in a two-sided ideal `I` can be shortened to a
