@@ -129,18 +129,10 @@ theorem mul_norm_apply_sub_apply_projection_le (hu : ∀ i, toLp (u i) = b i)
     [NormedSpace ℝ F] (T : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] F) {R : ℝ} (hR : 0 ≤ R)
     (w : SobolevH1 I M) :
     R * ‖T (toLp w) - T (b.projection {i | μ i + 1 ≤ R ^ 2} (toLp w))‖ ≤ ‖T‖ * ‖w‖ := by
-  have hμ₀ (i : ι) : 0 ≤ μ i :=
-    nonneg_of_mem_weakEigenspace_of_toLp_ne_zero (hμ i) (by rw [hu]; exact b.orthonormal.ne_zero i)
-  have hsub : T (toLp w) - T (b.projection {i | μ i + 1 ≤ R ^ 2} (toLp w)) =
-      T (b.projection {i | μ i + 1 ≤ R ^ 2}ᶜ (toLp w)) := by
-    simp [b.projection_compl]
-  -- The coordinates of `w - Π_R w` live where `R² < μᵢ + 1`, and `‖w‖²_{H¹} = ∑ (μᵢ + 1) cᵢ²`.
-  have hq : HasSum (fun i ↦ (μ i + 1) * ‖⟪b i, toLp w⟫_ℝ‖ ^ 2) (‖w‖ ^ 2) := by
-    simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hu hμ w
-  have h := b.mul_norm_apply_projection_sq_le {i | μ i + 1 ≤ R ^ 2}ᶜ T (sq_nonneg R)
-    (fun i hi ↦ le_of_lt (not_le.1 hi)) (fun i _ ↦ by linarith [hμ₀ i]) hq
-  rw [hsub, ← pow_le_pow_iff_left₀ (by positivity) (by positivity) two_ne_zero, mul_pow, mul_pow]
-  exact h
+  refine b.mul_norm_apply_sub_apply_projection_le (fun i ↦ ?_) (fun v ↦ ?_) T hR w
+  · linarith [nonneg_of_mem_weakEigenspace_of_toLp_ne_zero (hμ i)
+      (by rw [hu]; exact b.orthonormal.ne_zero i)]
+  · simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hu hμ v
 
 /-- **The spectral truncation estimate in the operator norm of `H¹(M) → F`.** Let a Hilbert basis
 `b` of `L²(M)` consist of the values of weak eigenfunctions `uᵢ` with eigenvalues `μᵢ`, and let
@@ -154,10 +146,10 @@ theorem norm_comp_toLp_sub_comp_projection_comp_toLp_le (hu : ∀ i, toLp (u i) 
     [NormedSpace ℝ F] (T : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] F) {R : ℝ} (hR : 0 < R) :
     ‖T ∘L toLp - T ∘L b.projection {i | μ i + 1 ≤ R ^ 2} ∘L (toLp : SobolevH1 I M →L[ℝ] _)‖ ≤
       ‖T‖ / R := by
-  refine ContinuousLinearMap.opNorm_le_bound _ (by positivity) fun w ↦ ?_
-  rw [div_mul_eq_mul_div, le_div_iff₀ hR, mul_comm _ R]
-  simp only [sub_apply, ContinuousLinearMap.comp_apply]
-  exact mul_norm_apply_sub_apply_projection_le hu hμ T hR.le w
+  refine b.norm_comp_sub_comp_projection_comp_le (fun i ↦ ?_) (fun v ↦ ?_) T hR
+  · linarith [nonneg_of_mem_weakEigenspace_of_toLp_ne_zero (hμ i)
+      (by rw [hu]; exact b.orthonormal.ne_zero i)]
+  · simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hu hμ v
 
 /-- **Norm convergence of the spectral truncations.** Let a Hilbert basis `b` of `L²(M)` consist of
 the values of weak eigenfunctions `uᵢ` with eigenvalues `μᵢ`. For every bounded operator `T` on
@@ -168,10 +160,10 @@ theorem tendsto_norm_comp_toLp_sub_comp_projection_comp_toLp (hu : ∀ i, toLp (
     [NormedSpace ℝ F] (T : Lp ℝ 2 (riemannianVolume I M) →L[ℝ] F) :
     Tendsto (fun R : ℝ ↦ ‖T ∘L toLp -
         T ∘L b.projection {i | μ i + 1 ≤ R ^ 2} ∘L (toLp : SobolevH1 I M →L[ℝ] _)‖)
-      atTop (𝓝 0) :=
-  squeeze_zero' (Eventually.of_forall fun _ ↦ ContinuousLinearMap.opNorm_nonneg _)
-    ((eventually_gt_atTop 0).mono fun _ hR ↦
-      norm_comp_toLp_sub_comp_projection_comp_toLp_le hu hμ T hR)
-    (tendsto_const_nhds.div_atTop tendsto_id)
+      atTop (𝓝 0) := by
+  refine b.tendsto_norm_comp_sub_comp_projection_comp (fun i ↦ ?_) (fun v ↦ ?_) T
+  · linarith [nonneg_of_mem_weakEigenspace_of_toLp_ne_zero (hμ i)
+      (by rw [hu]; exact b.orthonormal.ne_zero i)]
+  · simpa only [Real.norm_eq_abs, sq_abs] using hasSum_norm_sq hu hμ v
 
 end TauCeti.Manifold.SobolevH1
