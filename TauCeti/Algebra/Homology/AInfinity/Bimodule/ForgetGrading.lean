@@ -104,15 +104,13 @@ the right inputs with values in the linear endomorphisms of the bimodule. This i
 operations of an ungraded `A∞` bimodule (`TauCeti.UngradedAInfinityBimodule`). -/
 noncomputable def ungradedAct (i j : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin i => A)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => B) (M →ₗ[R] M)) where
-  toFun a := ((MM.m i j).flipMultilinear a).flipMultilinear
-  map_update_add' a l u v := by ext b x; simp
-  map_update_smul' a l c u := by ext b x; simp
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => B) (M →ₗ[R] M)) :=
+  (MM.m i j).flipMultilinear₂
 
 @[simp]
 theorem ungradedAct_apply (i j : ℕ) (a : Fin i → A) (b : Fin j → B) (x : M) :
-    MM.ungradedAct i j a b x = MM.m i j x a b := by
-  simp only [ungradedAct, MultilinearMap.coe_mk, LinearMap.flipMultilinear_apply_apply]
+    MM.ungradedAct i j a b x = MM.m i j x a b :=
+  (MM.m i j).flipMultilinear₂_apply_apply_apply a b x
 
 /-- In characteristic two, the Taylor map on pure words is the operation `m_{i,1,j}`: the Koszul
 twists of the suspension are the identity. -/
@@ -276,7 +274,7 @@ variable {𝒜 : ℤ → Submodule R A} [SetLike.GradedMul 𝒜] [DirectSum.Deco
 word. -/
 private theorem stasheff_ungradedAct [CharP R 2] (i j : ℕ) (a : Fin i → A) (b : Fin j → B)
     (x : M) :
-    ungradedBimoduleStasheffComp MM.ungradedAct i j a b x +
+    ungradedBimoduleComp MM.ungradedAct MM.ungradedAct i j a b x +
         ungradedStasheffDiff (ungradedBimoduleLeftFamily MM.ungradedAct j b) dA i a x +
         ungradedStasheffMul (ungradedBimoduleLeftFamily MM.ungradedAct j b) i a x +
         ungradedStasheffDiff (fun n => MM.ungradedAct i n a) dB j b x +
@@ -284,9 +282,9 @@ private theorem stasheff_ungradedAct [CharP R 2] (i j : ℕ) (a : Fin i → A) (
   -- Extend the tuples to families indexed by the naturals, the form taken by the bar differential
   -- of a DG algebra.
   obtain ⟨a, rfl⟩ : ∃ a' : ℕ → A, (fun l : Fin i ↦ a' l) = a :=
-    ⟨fun k ↦ if hk : k < i then a ⟨k, hk⟩ else 0, funext fun l ↦ by simp⟩
+    Fin.val_injective.surjective_comp_right a
   obtain ⟨b, rfl⟩ : ∃ b' : ℕ → B, (fun l : Fin j ↦ b' l) = b :=
-    ⟨fun k ↦ if hk : k < j then b ⟨k, hk⟩ else 0, funext fun l ↦ by simp⟩
+    Fin.val_injective.surjective_comp_right b
   have h := LinearMap.congr_fun MM.taylor_comp_gradedCoderiv
     ((TensorWords.of R A i (PiTensorProduct.tprod R fun l : Fin i ↦ a l) ⊗ₜ x) ⊗ₜ
       TensorWords.of R B j (PiTensorProduct.tprod R fun l : Fin j ↦ b l))
@@ -300,7 +298,7 @@ private theorem stasheff_ungradedAct [CharP R 2] (i j : ℕ) (a : Fin i → A) (
   rw [← ungradedBimoduleComp_eq_sum_sum_subword hT hT,
     hA.sum_apply_counit_smul_tmul_subword_of_charTwo hT,
     hB.apply_tmul_coaugmentedBarDifferential_subword_of_charTwo hT] at h
-  rw [ungradedBimoduleStasheffComp_eq, ← h]
+  rw [← h]
   abel
 
 /-! ### The ungraded bimodule -/

@@ -214,6 +214,20 @@ theorem ofLinearMap_map_zero_zero [CharP R 2] (L : M →ₗ[R] M')
     (a : Fin 0 → A) (m : M) : (ofLinearMap Mm Mm' L hL).map 0 0 b a m = L m :=
   (rfl)
 
+/-- The components of a strict morphism with a left input vanish. -/
+@[simp]
+theorem ofLinearMap_map_add_one [CharP R 2] (L : M →ₗ[R] M')
+    (hL : ∀ i j b a m, L (Mm.act i j b a m) = Mm'.act i j b a (L m)) (i j : ℕ) :
+    (ofLinearMap Mm Mm' L hL).map (i + 1) j = 0 :=
+  (rfl)
+
+/-- The components of a strict morphism with no left input and a right input vanish. -/
+@[simp]
+theorem ofLinearMap_map_zero_add_one [CharP R 2] (L : M →ₗ[R] M')
+    (hL : ∀ i j b a m, L (Mm.act i j b a m) = Mm'.act i j b a (L m)) (j : ℕ) :
+    (ofLinearMap Mm Mm' L hL).map 0 (j + 1) = 0 :=
+  (rfl)
+
 /-- The components of a strict morphism with at least one algebra input vanish. -/
 theorem ofLinearMap_map_eq_zero [CharP R 2] (L : M →ₗ[R] M')
     (hL : ∀ i j b a m, L (Mm.act i j b a m) = Mm'.act i j b a (L m)) {i j : ℕ} (h : i + j ≠ 0) :
@@ -234,6 +248,16 @@ theorem id_eq_ofLinearMap [CharP R 2] :
 @[simp]
 theorem id_map_zero_zero [CharP R 2] (b : Fin 0 → B) (a : Fin 0 → A) (m : M) :
     (id Mm).map 0 0 b a m = m :=
+  (rfl)
+
+/-- The components of the identity morphism with a left input vanish. -/
+@[simp]
+theorem id_map_add_one [CharP R 2] (i j : ℕ) : (id Mm).map (i + 1) j = 0 :=
+  (rfl)
+
+/-- The components of the identity morphism with no left input and a right input vanish. -/
+@[simp]
+theorem id_map_zero_add_one [CharP R 2] (j : ℕ) : (id Mm).map 0 (j + 1) = 0 :=
   (rfl)
 
 /-- The components of the identity morphism with at least one algebra input vanish. -/
@@ -276,7 +300,7 @@ theorem toRightModuleHom_ofLinearMap [CharP R 2] (L : M →ₗ[R] M')
     rw [toRightModuleHom_map, ofLinearMap_map_zero_zero,
       UngradedAInfinityRightModuleHom.ofLinearMap_map_zero]
   | succ n =>
-    rw [toRightModuleHom_map, ofLinearMap_map_eq_zero _ _ (by omega),
+    rw [toRightModuleHom_map, ofLinearMap_map_zero_add_one,
       UngradedAInfinityRightModuleHom.ofLinearMap_map_add_one]
     rfl
 

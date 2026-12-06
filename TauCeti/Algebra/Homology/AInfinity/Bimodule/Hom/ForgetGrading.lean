@@ -90,15 +90,13 @@ the form of the components of a morphism of ungraded `A∞` bimodules
 (`TauCeti.UngradedAInfinityBimoduleHom`). -/
 noncomputable def ungradedMap (i j : ℕ) :
     MultilinearMap (RingHom.id R) (fun _ : Fin i => A)
-      (MultilinearMap (RingHom.id R) (fun _ : Fin j => B) (M →ₗ[R] N)) where
-  toFun a := ((f.component i j).flipMultilinear a).flipMultilinear
-  map_update_add' a l u v := by ext b x; simp
-  map_update_smul' a l c u := by ext b x; simp
+      (MultilinearMap (RingHom.id R) (fun _ : Fin j => B) (M →ₗ[R] N)) :=
+  (f.component i j).flipMultilinear₂
 
 @[simp]
 theorem ungradedMap_apply (i j : ℕ) (a : Fin i → A) (b : Fin j → B) (x : M) :
-    f.ungradedMap i j a b x = f.component i j x a b := by
-  simp only [ungradedMap, MultilinearMap.coe_mk, LinearMap.flipMultilinear_apply_apply]
+    f.ungradedMap i j a b x = f.component i j x a b :=
+  (f.component i j).flipMultilinear₂_apply_apply_apply a b x
 
 /-- In characteristic two, the Taylor map of a morphism on pure words is its unsuspended component:
 the Koszul twists of the suspension are the identity. -/
@@ -136,9 +134,9 @@ private theorem stasheff_ungradedMap [CharP R 2] (f : AInfinityBimoduleHom MM NN
   -- Extend the tuples to families indexed by the naturals, the form taken by the bar differential
   -- of a DG algebra.
   obtain ⟨a, rfl⟩ : ∃ a' : ℕ → A, (fun l : Fin i ↦ a' l) = a :=
-    ⟨fun k ↦ if hk : k < i then a ⟨k, hk⟩ else 0, funext fun l ↦ by simp⟩
+    Fin.val_injective.surjective_comp_right a
   obtain ⟨b, rfl⟩ : ∃ b' : ℕ → B, (fun l : Fin j ↦ b' l) = b :=
-    ⟨fun k ↦ if hk : k < j then b ⟨k, hk⟩ else 0, funext fun l ↦ by simp⟩
+    Fin.val_injective.surjective_comp_right b
   have h := LinearMap.congr_fun f.taylor_comp_barMap
     ((TensorWords.of R A i (PiTensorProduct.tprod R fun l : Fin i ↦ a l) ⊗ₜ x) ⊗ₜ
       TensorWords.of R B j (PiTensorProduct.tprod R fun l : Fin j ↦ b l))
