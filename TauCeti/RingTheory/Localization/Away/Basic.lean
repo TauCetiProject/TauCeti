@@ -776,10 +776,10 @@ theorem surjective_of_surjective_of_isLocalizationAway {A B R₀ R : Type*} [Com
   rw [hr', ← hθ p, ← hθ a, ← map_pow, ← map_mul]
   simp [mul_assoc, ← mul_pow, hp.val_inv_mul]
 
-/-- If `ψ : A →+* B` kills exactly the annihilator of `γ` and sends `γ * c` to a unit, then
-`IsLocalization.Away.lift (γ * c) hunit : Localization.Away (γ * c) →+* B` is injective. -/
+/-- If every element in the kernel of `ψ : A →+* B` annihilates `γ` and `ψ (γ * c)` is a unit,
+then `IsLocalization.Away.lift (γ * c) hunit : Localization.Away (γ * c) →+* B` is injective. -/
 theorem awayLift_injective_of_mul_eq_zero {A B : Type*} [CommRing A] [CommRing B]
-    (ψ : A →+* B) {γ c : A} (hψ : ∀ x : A, ψ x = 0 ↔ x * γ = 0) (hunit : IsUnit (ψ (γ * c))) :
+    (ψ : A →+* B) {γ c : A} (hψ : ∀ x : A, ψ x = 0 → x * γ = 0) (hunit : IsUnit (ψ (γ * c))) :
     Function.Injective
       (IsLocalization.Away.lift (S := Localization.Away (γ * c)) (γ * c) hunit) := by
   have hγc : IsUnit (algebraMap A (Localization.Away (γ * c)) (γ * c)) :=
@@ -788,6 +788,6 @@ theorem awayLift_injective_of_mul_eq_zero {A B : Type*} [CommRing A] [CommRing B
     isUnit_of_mul_isUnit_left (by rwa [← map_mul])
   refine IsLocalization.injective_of_map_algebraMap_zero (M := Submonoid.powers (γ * c))
     (Localization.Away (γ * c)) _ fun r hr ↦ hγ_unit.mul_right_cancel ?_
-  rw [← map_mul, (hψ r).mp (by simpa [IsLocalization.Away.lift_eq] using hr), map_zero, zero_mul]
+  rw [← map_mul, hψ r (by simpa [IsLocalization.Away.lift_eq] using hr), map_zero, zero_mul]
 
 end RingHom

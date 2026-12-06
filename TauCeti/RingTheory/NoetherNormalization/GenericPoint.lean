@@ -75,7 +75,7 @@ theorem exists_generic_isNoetherNormalization {k A ι : Type*} [Field k] [Infini
     simp [κ, IsLocalization.Away.lift_eq]
   have hκ_inj : Function.Injective κ := by
     simpa only [κ, IsLocalization.Away.coe_liftAlgHom] using
-      ψ.toRingHom.awayLift_injective_of_mul_eq_zero hψ_iff' hunit_β_ring
+      ψ.toRingHom.awayLift_injective_of_mul_eq_zero (fun x ↦ (hψ_iff' x).mp) hunit_β_ring
   have hβ_unit : IsUnit (algebraMap A (Localization.Away β) (γ * c)) :=
     IsLocalization.Away.algebraMap_isUnit (S := Localization.Away β) β
   have hc_unit : IsUnit (algebraMap A (Localization.Away β) c) :=
