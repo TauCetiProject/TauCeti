@@ -81,17 +81,9 @@ theorem eigenspace_eq_topologicalClosure_span_image (hT : ∀ i, T (b i) = a i �
     simp
   rw [hc, ← b.orthogonal_span_image]
   ext x
-  rw [b.mem_eigenspace_iff_forall_inner_eq_zero hT, Submodule.mem_orthogonal]
-  constructor
-  · intro hx y hy
-    induction hy using Submodule.span_induction with
-    | mem y hy =>
-      obtain ⟨i, hi, rfl⟩ := hy
-      exact hx i hi
-    | zero => exact inner_zero_left x
-    | add y z _ _ hy hz => rw [inner_add_left, hy, hz, add_zero]
-    | smul c y _ hy => rw [inner_smul_left, hy, mul_zero]
-  · exact fun hx i hi ↦ hx _ (Submodule.subset_span ⟨i, hi, rfl⟩)
+  rw [b.mem_eigenspace_iff_forall_inner_eq_zero hT]
+  exact ((Submodule.mem_orthogonalBilin_span (B := innerₛₗ 𝕜) (s := b '' {i | a i ≠ μ})
+    (y := x)).trans Set.forall_mem_image).symm
 
 /-- **The eigenspaces of an operator diagonal in a Hilbert basis, finite case**: if
 `T bᵢ = aᵢ • bᵢ` for every `i` and only finitely many `aᵢ` equal `μ`, then the `μ`-eigenspace of

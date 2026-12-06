@@ -85,18 +85,6 @@ theorem finite_setOf_mixedEigenvalue_eq (kappa : ℝ) :
   rw [← Nat.cofinite_eq_atTop, eventually_cofinite] at h
   simpa only [not_not] using h
 
-/-- The mixed solution operator is diagonal in the eigenbasis of the mixed eigenvalues, with the
-entries `(λₖ(Γ) + ω)⁻¹`. -/
-private theorem exists_hilbertBasis_mixedSolutionOperator_apply_eq_smul :
-    ∃ basis : HilbertBasis ℕ ℝ (Lp ℝ 2 (mu.restrict Omega)), ∀ k,
-      mixedSolutionOperator hcoeff Γ hB (basis k) =
-        (mixedEigenvalue mu Omega Γ a b c k + omega)⁻¹ • basis k := by
-  obtain ⟨basis, -, -, -, hS⟩ := exists_hilbertBasis_mixedEigenvalue hcoeff hB hΓ hsymm hK hOmega
-  refine ⟨basis, fun k ↦ (hS (basis k)).unique (hasSum_single k fun j hj ↦ ?_) |>.trans ?_⟩
-  · rw [basis.repr_apply_apply, basis.orthonormal.inner_eq_zero hj, zero_smul, smul_zero]
-  · rw [basis.repr_apply_apply, real_inner_self_eq_norm_sq, basis.orthonormal.norm_eq_one,
-      one_pow, one_smul]
-
 /-- **The multiplicity of a mixed eigenvalue is the number of times it occurs in the min–max
 sequence.** Under the Rellich property, for a symmetric energy form coercive on `H¹_Γ(Ω)` after
 the shift by `ω` and `Γ` missing `Ω`, the eigenspace of the mixed solution operator `(A + ω)⁻¹`
@@ -106,8 +94,8 @@ theorem finrank_eigenspace_mixedSolutionOperator (kappa : ℝ) :
     finrank ℝ (End.eigenspace (mixedSolutionOperator hcoeff Γ hB :
         Lp ℝ 2 (mu.restrict Omega) →ₗ[ℝ] Lp ℝ 2 (mu.restrict Omega)) (kappa + omega)⁻¹) =
       {k | mixedEigenvalue mu Omega Γ a b c k = kappa}.ncard := by
-  obtain ⟨basis, hS⟩ :=
-    exists_hilbertBasis_mixedSolutionOperator_apply_eq_smul hcoeff hB hΓ hsymm hK hOmega
+  obtain ⟨basis, -, -, -, hS, -⟩ :=
+    exists_hilbertBasis_mixedEigenvalue hcoeff hB hΓ hsymm hK hOmega
   simp only [basis.finrank_eigenspace_eq_ncard hS, inv_inj, add_left_inj]
 
 end Rellich
