@@ -45,6 +45,8 @@ of projective space.
 
 * `Projectivization.isOpen_linearProjectionDomain`: the points where a continuous linear map does
   not vanish form an open set.
+* `Projectivization.continuousOn_normalizedRep`: the representative normalized by a continuous
+  linear form depends continuously on the point where the form does not vanish.
 * `Projectivization.isClosed_setOfPred_mem_submodule`: for a T₁ space `V` whose projective space
   is Hausdorff, the incidence relation is closed in `ℙ K V × V`.
 * `ContinuousLinearEquiv.mapProjectivization`: a continuous semilinear equivalence
@@ -235,6 +237,29 @@ instance instSecondCountableTopology [SecondCountableTopology V] :
   isOpenQuotientMap_mk'.secondCountableTopology
 
 end Topology
+
+section NormalizedRep
+
+variable {K V : Type*} [DivisionRing K] [TopologicalSpace K] [ContinuousInv₀ K] [AddCommGroup V]
+  [Module K V] [TopologicalSpace V] [ContinuousSMul K V]
+
+/-- **The normalized representative is continuous** on the open set of points where the continuous
+linear form `f` does not vanish (`Projectivization.isOpen_linearProjectionDomain`). It is therefore
+a nowhere-vanishing continuous section of the tautological line `x ↦ x.submodule` over that set. -/
+theorem continuousOn_normalizedRep {f : V →ₗ[K] K} (hf : Continuous f) :
+    ContinuousOn (normalizedRep f) (linearProjectionDomain f) := by
+  intro x hx
+  obtain ⟨v, rfl⟩ := isOpenQuotientMap_mk'.surjective x
+  refine ContinuousAt.continuousWithinAt ?_
+  rw [← isOpenQuotientMap_mk'.continuousAt_comp_iff]
+  -- Read through the quotient map, the normalized representative is `v ↦ (f v)⁻¹ • v`.
+  have hfv : f v.val ≠ 0 := by
+    simpa [mk'_eq_mk, mk_mem_linearProjectionDomain_iff] using hx
+  refine (((hf.comp continuous_subtypeVal).continuousAt.inv₀ hfv).smul
+    continuous_subtypeVal.continuousAt).congr (Filter.Eventually.of_forall fun w ↦ ?_)
+  simp [mk'_eq_mk]
+
+end NormalizedRep
 
 section Field
 

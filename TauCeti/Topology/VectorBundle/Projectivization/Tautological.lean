@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.VectorBundle.Constructions
-public import TauCeti.Topology.Algebra.Projectivization.NormalizedRep
+public import TauCeti.Topology.Algebra.Projectivization
 public import TauCeti.Topology.VectorBundle.OrthonormalFrame.Hom
 public import TauCeti.Topology.VectorBundle.Projectivization.Basic
 public import TauCeti.Topology.VectorBundle.Subbundle
@@ -107,47 +107,33 @@ theorem mem_pullbackTautologicalLine_iff {y : TotalSpace (ℙ 𝕜 V) (Projectiv
 
 /-! ### Local frames of the tautological line -/
 
-/-- The line of `V` that the chart of `P(E)` at `b` assigns to a point `y`: the tautological line
-of `y` is its image under the Gram–Schmidt frame of that chart over `π y`
-(`TauCeti.ProjectiveBundle.tautologicalLine_eq_map_chartLine`). -/
-private noncomputable abbrev chartLine (b : B)
-    (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) : ℙ 𝕜 V :=
-  (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b y).2
-
-/-- The chart of `P(E)` at `b` has the base set of the preferred trivialization of `E` at `b`. -/
-private theorem baseSet_trivializationAt (b : B) :
-    (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b).baseSet =
-      (trivializationAt F E b).baseSet := by
-  rw [AssociatedBundle.baseSet_trivializationAt,
-    OrthonormalFrameBundle.baseSet_trivializationAt_fiber]
-
-/-- Over the base set of the chart at `b`, the tautological line of `y` is the image of the chart
-line of `y` under the Gram–Schmidt frame of the chart. -/
-private theorem tautologicalLine_eq_map_chartLine {b : B}
-    {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)}
-    (hy : y.proj ∈ (trivializationAt F E b).baseSet) :
-    tautologicalLine y = (chartLine b y).submodule.map
-      ((OrthonormalFrameBundle.chartFrame F (𝕜 := 𝕜) (E := E) (V := V) b y.proj).toLinearEquiv :
-        V →ₗ[𝕜] E y.proj) := by
-  rw [tautologicalLine_def, fiberHomeomorph_eq_mapProjectivization_trivializationAt_snd y hy,
-    LinearEquiv.submodule_mapProjectivization]
-
 variable (F E) in
 /-- **The local frame of the tautological line** at `b` normalized by a vector `v₀` of `V`: the
-image, under the Gram–Schmidt frame of the chart of `P(E)` at `b`, of the vector of the chart line
-of `y` on which `⟪v₀, ·⟫` takes the value `1`. -/
+image, under the Gram–Schmidt frame of the chart of `P(E)` at `b`, of the vector of the
+coordinate line of `y` in that chart on which `⟪v₀, ·⟫` takes the value `1`. -/
 noncomputable def tautologicalFrame (b : B) (v₀ : V)
     (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) : E y.proj :=
   OrthonormalFrameBundle.chartFrame F (𝕜 := 𝕜) (E := E) (V := V) b y.proj
-    (Projectivization.normalizedRep (innerₛₗ 𝕜 v₀) (chartLine b y))
+    (Projectivization.normalizedRep (innerₛₗ 𝕜 v₀)
+      (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b y).2)
+
+theorem tautologicalFrame_def (b : B) (v₀ : V)
+    (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
+    tautologicalFrame F E b v₀ y =
+      OrthonormalFrameBundle.chartFrame F (𝕜 := 𝕜) (E := E) (V := V) b y.proj
+        (Projectivization.normalizedRep (innerₛₗ 𝕜 v₀)
+          (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b y).2) :=
+  (rfl)
 
 variable (𝕜 F E V) in
 /-- The domain of the local frame `TauCeti.ProjectiveBundle.tautologicalFrame F E b v₀`: the
-points over the base set of the chart at `b` whose chart line is not orthogonal to `v₀`. -/
+points over the base set of the chart at `b` whose coordinate line in that chart is not
+orthogonal to `v₀`. -/
 noncomputable def tautologicalFrameDomain (b : B) (v₀ : V) :
     Set (TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :=
   TotalSpace.proj ⁻¹' (trivializationAt F E b).baseSet ∩
-    chartLine b ⁻¹' Projectivization.linearProjectionDomain (innerₛₗ 𝕜 v₀)
+    (fun y ↦ (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b y).2) ⁻¹'
+      Projectivization.linearProjectionDomain (innerₛₗ 𝕜 v₀)
 
 theorem mem_tautologicalFrameDomain_iff {b : B} {v₀ : V}
     {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)} :
@@ -162,7 +148,7 @@ theorem isOpen_tautologicalFrameDomain (b : B) (v₀ : V) :
   set eP := trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b
   have hsource : eP.source = TotalSpace.proj ⁻¹' (trivializationAt F E b).baseSet := by
     rw [eP.source_eq, baseSet_trivializationAt]
-  have hc : ContinuousOn (chartLine (𝕜 := 𝕜) (F := F) (E := E) (V := V) b) eP.source :=
+  have hc : ContinuousOn (fun y ↦ (eP y).2) eP.source :=
     continuous_snd.comp_continuousOn eP.continuousOn
   rw [hsource] at hc
   exact hc.isOpen_inter_preimage
@@ -170,7 +156,7 @@ theorem isOpen_tautologicalFrameDomain (b : B) (v₀ : V) :
     (Projectivization.isOpen_linearProjectionDomain (innerSL 𝕜 v₀).continuous)
 
 /-- A point `y₀` of `P(E)` lies in the domain of the local frame at `π y₀` normalized by the
-chosen representative of its chart line. -/
+chosen representative of its coordinate line in the chart at `π y₀`. -/
 theorem mem_tautologicalFrameDomain_self (y₀ : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
     y₀ ∈ tautologicalFrameDomain 𝕜 F E V y₀.proj
       (trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) y₀.proj y₀).2.rep := by
@@ -183,8 +169,18 @@ theorem tautologicalFrame_mem_tautologicalLine {b : B} {v₀ : V}
     {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)}
     (hy : y.proj ∈ (trivializationAt F E b).baseSet) :
     tautologicalFrame F E b v₀ y ∈ tautologicalLine y := by
-  rw [tautologicalLine_eq_map_chartLine hy]
+  rw [tautologicalLine_eq_map_trivializationAt_snd hy]
   exact Submodule.mem_map_of_mem (Projectivization.normalizedRep_mem_submodule _ _)
+
+/-- On its domain, `⟪v₀, ·⟫` takes the value `1` on the local frame read back in the chart
+frame: the normalization that defines the frame. -/
+theorem inner_chartFrame_symm_tautologicalFrame {b : B} {v₀ : V}
+    {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)}
+    (hy : y ∈ tautologicalFrameDomain 𝕜 F E V b v₀) :
+    ⟪v₀, (OrthonormalFrameBundle.chartFrame F (𝕜 := 𝕜) (E := E) (V := V) b y.proj).symm
+      (tautologicalFrame F E b v₀ y)⟫_𝕜 = 1 := by
+  rw [tautologicalFrame_def, LinearIsometryEquiv.symm_apply_apply, ← innerₛₗ_apply_apply,
+    Projectivization.apply_normalizedRep hy.2]
 
 /-- On its domain, the local frame does not vanish. -/
 theorem tautologicalFrame_ne_zero {b : B} {v₀ : V}
@@ -194,14 +190,13 @@ theorem tautologicalFrame_ne_zero {b : B} {v₀ : V}
   exact Projectivization.normalizedRep_ne_zero hy.2
 
 /-- On its domain, the local frame spans the tautological line. -/
-theorem span_tautologicalFrame {b : B} {v₀ : V}
+theorem span_singleton_tautologicalFrame {b : B} {v₀ : V}
     {y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)}
     (hy : y ∈ tautologicalFrameDomain 𝕜 F E V b v₀) :
     𝕜 ∙ tautologicalFrame F E b v₀ y = tautologicalLine y := by
-  rw [tautologicalLine_eq_map_chartLine hy.1, ← Projectivization.span_singleton_normalizedRep hy.2,
-    Submodule.map_span, image_singleton]
-  -- The frame applied as a linear isometry and as its underlying linear equivalence agree.
-  rfl
+  rw [tautologicalLine_eq_map_trivializationAt_snd hy.1,
+    ← Projectivization.span_singleton_normalizedRep hy.2, Submodule.map_span, image_singleton,
+    LinearEquiv.coe_toLinearMap, LinearIsometryEquiv.coe_toLinearEquiv, tautologicalFrame_def]
 
 /-- The local frame is continuous on its domain, as a section of `E` along the projection. -/
 theorem continuousOn_tautologicalFrame (b : B) (v₀ : V) :
@@ -216,20 +211,19 @@ theorem continuousOn_tautologicalFrame (b : B) (v₀ : V) :
   have hT : ContinuousOn T e.baseSet := by
     simpa only [inter_self] using e.continuousOn_continuousLinearMapAt_comp_orthonormalFrameAt
       (Module.finBasisOfFinrankEq 𝕜 F hV.out.symm) (stdOrthonormalBasis 𝕜 V) e
-  have hline : ContinuousOn (chartLine (𝕜 := 𝕜) (F := F) (E := E) (V := V) b)
-      (tautologicalFrameDomain 𝕜 F E V b v₀) := by
-    set eP := trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b
+  set eP := trivializationAt (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V) b
+  have hline : ContinuousOn (fun y ↦ (eP y).2) (tautologicalFrameDomain 𝕜 F E V b v₀) := by
     refine (continuous_snd.comp_continuousOn eP.continuousOn).mono
       fun y (hy : y ∈ tautologicalFrameDomain 𝕜 F E V b v₀) ↦ ?_
     rw [eP.mem_source, baseSet_trivializationAt]
     exact hy.1
   have hrep : ContinuousOn
-      (fun y ↦ Projectivization.normalizedRep (innerₛₗ 𝕜 v₀) (chartLine b y))
+      (fun y ↦ Projectivization.normalizedRep (innerₛₗ 𝕜 v₀) (eP y).2)
       (tautologicalFrameDomain 𝕜 F E V b v₀) :=
     (Projectivization.continuousOn_normalizedRep (innerSL 𝕜 v₀).continuous).comp hline
       fun _ (hy : _ ∈ tautologicalFrameDomain 𝕜 F E V b v₀) ↦ hy.2
   have hcoord : ContinuousOn (fun y ↦ (y.proj, T y.proj
-      (Projectivization.normalizedRep (innerₛₗ 𝕜 v₀) (chartLine b y))))
+      (Projectivization.normalizedRep (innerₛₗ 𝕜 v₀) (eP y).2)))
       (tautologicalFrameDomain 𝕜 F E V b v₀) :=
     (FiberBundle.continuous_proj _ _).continuousOn.prodMk
       ((hT.comp (FiberBundle.continuous_proj _ _).continuousOn
@@ -238,11 +232,10 @@ theorem continuousOn_tautologicalFrame (b : B) (v₀ : V) :
     fun y (hy : y ∈ tautologicalFrameDomain 𝕜 F E V b v₀) ↦ ⟨hy.1, mem_univ _⟩).congr
       fun y hy ↦ ?_
   -- The trivialization inverts its own coordinate of the frame.
-  simp only [Function.comp_apply, T, ContinuousLinearMap.comp_apply,
+  simp only [Function.comp_apply, T, ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
+    LinearIsometryEquiv.coe_toContinuousLinearEquiv,
     e.continuousLinearMapAt_apply_of_mem (R := 𝕜) hy.1]
-  rw [tautologicalFrame, e.symm_apply_apply_mk hy.1]
-  -- Both sides are the frame vector over `y.proj`; only the bundling of the chart frame differs.
-  rfl
+  rw [tautologicalFrame_def, e.symm_apply_apply_mk hy.1]
 
 /-- **The explicit local frame of the tautological line.** On the open set
 `TauCeti.ProjectiveBundle.tautologicalFrameDomain 𝕜 F E V b v₀`, the section
@@ -256,7 +249,7 @@ theorem isSubbundleFrameOn_tautologicalLine (b : B) (v₀ : V) :
     exact continuousOn_id.prodMk (continuousOn_tautologicalFrame b v₀)
   linearIndependent hy := linearIndependent_unique_iff.2 (tautologicalFrame_ne_zero hy)
   span_eq {y} hy := by
-    have h := span_tautologicalFrame hy
+    have h := span_singleton_tautologicalFrame hy
     rw [← range_const (ι := Fin 1)] at h
     -- The two sides are the same subspaces, typed in `E y.proj` and in the pullback fibre.
     exact h
@@ -298,6 +291,7 @@ instance instVectorBundleTautologicalBundle :
   hasLocalSubbundleFrames_tautologicalLine.vectorBundle
 
 /-- The tautological line bundle has rank one. -/
+@[simp]
 theorem finrank_tautologicalBundle (y : TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) :
     finrank 𝕜 (TautologicalBundle 𝕜 F E V y) = 1 :=
   finrank_tautologicalLine y
