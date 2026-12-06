@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Dual.Defs
 public import TauCeti.RepresentationTheory.Smooth.Exponent
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
-import Mathlib.LinearAlgebra.Dual.Defs
 import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Functional
 import TauCeti.RepresentationTheory.Smooth.UOperator.Adjoint
 
@@ -27,6 +27,10 @@ an exponent for `ξ` (`Representation.exists_isExponent_of_uOperator_eigenvector
 
 ## Main results
 
+* `Representation.dualMap_invariantsUOperator_mem_map_domRestrict₁₂`: the dual of `U_g` preserves
+  the image of `W ∩ V^C` under a `ρ`-invariant sesquilinear form `B`.
+* `Representation.isExponent_of_dualMap_invariantsUOperator`: if `B w` restricted to `V^C` is a
+  joint eigenvector of the dual `U_t` operators with character `ξ`, then `B w` is an exponent.
 * `Representation.exists_isExponent_of_uOperator_eigenvector`: a nonzero `U_t`-eigenvector in a
   subrepresentation with finite-dimensional `C`-invariants yields an exponent `B w` with
   `B w w ≠ 0`.
@@ -45,6 +49,64 @@ public section
 namespace Representation
 
 open Module
+
+section CommRing
+
+variable {K G V : Type*} [CommRing K] [StarRing K]
+  [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
+  [AddCommGroup V] [Module K V]
+  {ρ : Representation K G V} [IsSmooth ρ]
+  {C : Subgroup G} [CompactSpace C] {hC : TauCeti.HasUnitProOrder K C}
+
+/-- The dual of `U_g` preserves the image of `W ∩ V^C` under a `ρ`-invariant sesquilinear form
+`B`, because the adjoint of `U_g` on `V^C` is `U_{g⁻¹}`. -/
+theorem dualMap_invariantsUOperator_mem_map_domRestrict₁₂
+    {W : Subrepresentation ρ} {B : V →ₗ⋆[K] V →ₗ[K] K}
+    (hB_inv : ∀ g x y, B (ρ g x) (ρ g y) = B x y) (g : G)
+    {φ : Dual K (invariants (ρ.comp C.subtype))}
+    (hφ : φ ∈ (W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))).map
+      (B.domRestrict₁₂ (invariants (ρ.comp C.subtype)) (invariants (ρ.comp C.subtype)))) :
+    (ρ.invariantsUOperator C hC g).dualMap φ ∈
+      (W.toSubmodule.submoduleOf (invariants (ρ.comp C.subtype))).map
+        (B.domRestrict₁₂ (invariants (ρ.comp C.subtype)) (invariants (ρ.comp C.subtype))) := by
+  obtain ⟨w, hw, rfl⟩ := hφ
+  refine ⟨⟨ρ.uOperator C hC g⁻¹ w, ρ.uOperator_apply_mem_invariants C hC _ _⟩,
+    ρ.uOperator_apply_mem_subrepresentation C hC W _ hw, ?_⟩
+  ext z
+  simp only [LinearMap.domRestrict₁₂_apply, LinearMap.dualMap_apply]
+  simpa [coe_invariantsUOperator_apply] using
+    ρ.apply_uOperator_apply_eq_apply_uOperator_inv_of_mem_invariants C hC B hB_inv
+      g⁻¹ w.property z.property
+
+/-- If `w ∈ V^C` and `B w` restricted to `V^C` is a joint eigenvector of the dual operators
+`(U_t)*` (`t ∈ T`) with character `ξ`, then `B w` is an exponent for `ξ`. -/
+theorem isExponent_of_dualMap_invariantsUOperator
+    {T : Submonoid G} {ξ : T →* K}
+    {B : V →ₗ⋆[K] V →ₗ[K] K} (hB_inv : ∀ g x y, B (ρ g x) (ρ g y) = B x y)
+    {w : invariants (ρ.comp C.subtype)}
+    (hw_eig : ∀ t : T,
+      (ρ.invariantsUOperator C hC t).dualMap
+        (B.domRestrict₁₂ (invariants (ρ.comp C.subtype)) (invariants (ρ.comp C.subtype)) w) =
+      ξ t • B.domRestrict₁₂ (invariants (ρ.comp C.subtype)) (invariants (ρ.comp C.subtype)) w) :
+    IsExponent ρ C hC T ξ (B w) := by
+  rw [isExponent_iff]
+  intro t v
+  have h1 := LinearMap.congr_fun (hw_eig t) ⟨_, smoothAverage_apply_mem_invariants _ hC v⟩
+  have hsa₁ := isSelfAdjoint_smoothAverage (ρ.comp C.subtype) hC B (fun c ↦ hB_inv c.val)
+    (ρ t (smoothAverage (ρ.comp C.subtype) hC v)) w
+  have hsa₂ := isSelfAdjoint_smoothAverage (ρ.comp C.subtype) hC B (fun c ↦ hB_inv c.val) v w
+  simp only [LinearMap.dualMap_apply, LinearMap.domRestrict₁₂_apply,
+    coe_invariantsUOperator_apply, uOperator_apply, LinearMap.smul_apply, smul_eq_mul] at h1
+  simp only [LinearMap.flip_apply,
+    smoothAverage_apply_of_mem_invariants _ hC w.property] at hsa₁ hsa₂
+  calc
+    B w (ρ t (smoothAverage (ρ.comp C.subtype) hC v))
+        = B w (smoothAverage (ρ.comp C.subtype) hC
+            (ρ t (smoothAverage (ρ.comp C.subtype) hC v))) := hsa₁.symm
+    _ = ξ t * B w (smoothAverage (ρ.comp C.subtype) hC v) := h1
+    _ = ξ t • B w v := by rw [hsa₂, smul_eq_mul]
+
+end CommRing
 
 variable {K G V : Type*} [Field K] [StarRing K]
   [Group G] [TopologicalSpace G] [SeparatelyContinuousMul G]
@@ -74,15 +136,8 @@ theorem exists_isExponent_of_uOperator_eigenvector
   let Inv : Submodule K V := invariants (ρ.comp C.subtype)
   let S : Submodule K (Dual K Inv) :=
     (W.toSubmodule.submoduleOf Inv).map (B.domRestrict₁₂ Inv Inv)
-  have hstable (t : T) : ∀ φ ∈ S, (ρ.invariantsUOperator C hC t).dualMap φ ∈ S := by
-    rintro _ ⟨w, hw, rfl⟩
-    refine ⟨⟨ρ.uOperator C hC (t : G)⁻¹ w, ρ.uOperator_apply_mem_invariants C hC _ _⟩,
-      ρ.uOperator_apply_mem_subrepresentation C hC W _ hw, ?_⟩
-    ext z
-    simp only [LinearMap.domRestrict₁₂_apply, LinearMap.dualMap_apply]
-    simpa [Inv, coe_invariantsUOperator_apply] using
-      ρ.apply_uOperator_apply_eq_apply_uOperator_inv_of_mem_invariants C hC B hB_inv
-        (t : G)⁻¹ w.property z.property
+  have hstable (t : T) : ∀ φ ∈ S, (ρ.invariantsUOperator C hC t).dualMap φ ∈ S :=
+    fun _ hφ ↦ dualMap_invariantsUOperator_mem_map_domRestrict₁₂ hB_inv t hφ
   have hdual_comm (s t : T) (φ : Dual K Inv) (_ : φ ∈ S) :
       (ρ.invariantsUOperator C hC s).dualMap ((ρ.invariantsUOperator C hC t).dualMap φ) =
         (ρ.invariantsUOperator C hC t).dualMap ((ρ.invariantsUOperator C hC s).dualMap φ) := by
@@ -104,20 +159,7 @@ theorem exists_isExponent_of_uOperator_eigenvector
     TauCeti.exists_jointEigenvector_of_eigenfunctional
       (fun t : T ↦ (ρ.invariantsUOperator C hC t).dualMap) hstable hdual_comm ev hev_ne hev_eig
   have hw_ne : (w : V) ≠ 0 := fun h ↦ hw₀ (by ext z; simp [LinearMap.domRestrict₁₂_apply, h])
-  refine ⟨w, hwW, w.property, hB_aniso w hwW w.property hw_ne, isExponent_iff.mpr fun t v ↦ ?_⟩
-  have h1 := LinearMap.congr_fun (hw_eig t) ⟨_, smoothAverage_apply_mem_invariants _ hC v⟩
-  have hsa₁ := isSelfAdjoint_smoothAverage (ρ.comp C.subtype) hC B (fun c ↦ hB_inv c.val)
-    (ρ t (smoothAverage (ρ.comp C.subtype) hC v)) w
-  have hsa₂ := isSelfAdjoint_smoothAverage (ρ.comp C.subtype) hC B (fun c ↦ hB_inv c.val) v w
-  simp only [LinearMap.dualMap_apply, LinearMap.domRestrict₁₂_apply, coe_invariantsUOperator_apply,
-    uOperator_apply, LinearMap.smul_apply, smul_eq_mul] at h1
-  simp only [LinearMap.flip_apply,
-    smoothAverage_apply_of_mem_invariants _ hC w.property] at hsa₁ hsa₂
-  calc
-    B w (ρ t (smoothAverage (ρ.comp C.subtype) hC v))
-        = B w (smoothAverage (ρ.comp C.subtype) hC
-            (ρ t (smoothAverage (ρ.comp C.subtype) hC v))) := hsa₁.symm
-    _ = ξ t * B w (smoothAverage (ρ.comp C.subtype) hC v) := h1
-    _ = ξ t • B w v := by rw [hsa₂, smul_eq_mul]
+  exact ⟨w, hwW, w.property, hB_aniso w hwW w.property hw_ne,
+    isExponent_of_dualMap_invariantsUOperator hB_inv hw_eig⟩
 
 end Representation
