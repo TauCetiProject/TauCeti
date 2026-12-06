@@ -214,8 +214,8 @@ theorem isCorepresentable_pointFiberProduct {X : CommAlgCat.{u} R ⥤ Type v}
     [IsSeparatedFunctor X] {α : Type u} [Finite α] {T : α → CommAlgCat.{u} R}
     (y : ∀ i, X.obj (T i)) :
     (pointFiberProduct y).IsCorepresentable :=
-  let ⟨I, ⟨e⟩⟩ := exists_quotient_tensor_iso_pointFiberProduct y
-  ⟨⟨CommAlgCat.of R ((⨂[R] i, T i) ⧸ I), ⟨Functor.corepresentableByEquiv.symm e⟩⟩⟩
+  let ⟨_, ⟨e⟩⟩ := exists_quotient_tensor_iso_pointFiberProduct y
+  Functor.IsCorepresentable.mk' e
 
 /-- A functor `X : CommAlgCat R ⥤ Type v` is affinely covered relative to `ι : C ⥤ CommAlgCat R`
 when `X` is separated and admits a point `y ∈ X(B)` covering `X(ι c)` for every `c : C`. -/
