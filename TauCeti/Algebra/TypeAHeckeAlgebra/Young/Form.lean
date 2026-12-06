@@ -39,6 +39,20 @@ noncomputable abbrev youngPermutationModuleForm :
     LinearMap.BilinForm R (youngPermutationModule q (shapePartition μ)) :=
   (youngPermutationModuleBasis q μ).toDual
 
+/-- Pairing with a Dipper–James basis vector on the right gives the coordinate at that tableau. -/
+theorem youngPermutationModuleForm_apply_left (x : youngPermutationModule q (shapePartition μ))
+    (t : RowStandardTableau μ) :
+    youngPermutationModuleForm q μ x (youngPermutationModuleBasis q μ t) =
+      (youngPermutationModuleBasis q μ).repr x t :=
+  Module.Basis.toDual_apply_left _ x t
+
+/-- Pairing with a Dipper–James basis vector on the left gives the coordinate at that tableau. -/
+theorem youngPermutationModuleForm_apply_right (t : RowStandardTableau μ)
+    (x : youngPermutationModule q (shapePartition μ)) :
+    youngPermutationModuleForm q μ (youngPermutationModuleBasis q μ t) x =
+      (youngPermutationModuleBasis q μ).repr x t :=
+  Module.Basis.toDual_apply_right _ t x
+
 /-- Changing from minimal coset representatives to row-standard tableaux preserves the form. -/
 theorem youngPermutationModuleForm_eq_toDual_youngPermutationModuleCosetBasis :
     youngPermutationModuleForm (R := R) q μ =
