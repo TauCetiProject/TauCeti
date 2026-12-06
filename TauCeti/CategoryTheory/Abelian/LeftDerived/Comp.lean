@@ -155,8 +155,10 @@ variable {B C D : Type*} [Category* B] [Category* C] [Category* D]
 
 /-- A functor preserving homology and projective objects sends a chain map lifting `f` between
 projective resolutions to a chain map lifting `V.map f` between the image resolutions. -/
-theorem mapHomologicalComplex_map_f_zero_comp_mapProjectiveResolution_π_f_zero [Abelian B]
-    [Abelian C] (V : B ⥤ C) [V.Additive] [V.PreservesHomology] [V.PreservesProjectiveObjects]
+theorem mapHomologicalComplex_map_f_zero_comp_mapProjectiveResolution_π_f_zero
+    [Limits.HasZeroObject B] [Preadditive B] [Limits.HasZeroObject C] [Preadditive C]
+    [CategoryWithHomology C] (V : B ⥤ C) [V.Additive] [V.PreservesHomology]
+    [V.PreservesProjectiveObjects]
     {X Y : B} (f : X ⟶ Y) (P : ProjectiveResolution X) (Q : ProjectiveResolution Y)
     (φ : P.complex ⟶ Q.complex) (comm : φ.f 0 ≫ Q.π.f 0 = P.π.f 0 ≫ f) :
     ((V.mapHomologicalComplex _).map φ).f 0 ≫ (V.mapProjectiveResolution Q).π.f 0 =

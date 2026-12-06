@@ -224,18 +224,6 @@ private theorem forgetIntIso_hom_tmul (M : ModuleCat.{v} Aᵐᵒᵖ) (N : Module
   have := isScalarTower_moduleLeft R N
   simp [forgetIntIso]
 
-/-- The underlying group homomorphism of `f ⊗_A g` sends `m ⊗ n` to `f m ⊗ g n`. -/
-private theorem forget₂_map_tensorHom_tmul {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
-    (f : M ⟶ M') (g : N ⟶ N') (m : M) (n : N) :
-    letI := moduleRight R M
-    letI := moduleRight R M'
-    letI := moduleLeft R N
-    letI := moduleLeft R N'
-    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f g) (tmul R A m n) =
-      tmul R A (f m) (g n) := by
-  rw [ModuleCat.forget₂_map, AddCommGrpCat.ofHom_apply]
-  exact tensorHom_tmul R f g m n
-
 variable [Small.{v} A]
 
 /-- The underlying abelian group of the balanced tensor product `M ⊗_A N`, formed over `R`, is

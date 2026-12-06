@@ -105,6 +105,18 @@ theorem tensorHom_tmul {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A
   letI := moduleLeft R N'
   map_tmul _ _ (fun a m ↦ f.hom.map_smul (op a) m) (fun a n ↦ g.hom.map_smul a n) m n
 
+/-- The underlying group homomorphism of `f ⊗_A g` sends `m ⊗ n` to `f m ⊗ g n`. -/
+theorem forget₂_map_tensorHom_tmul {M M' : ModuleCat.{v} Aᵐᵒᵖ} {N N' : ModuleCat.{v} A}
+    (f : M ⟶ M') (g : N ⟶ N') (m : M) (n : N) :
+    letI := moduleRight R M
+    letI := moduleRight R M'
+    letI := moduleLeft R N
+    letI := moduleLeft R N'
+    (forget₂ (ModuleCat.{v} R) AddCommGrpCat.{v}).map (tensorHom R f g) (tmul R A m n) =
+      tmul R A (f m) (g n) := by
+  rw [ModuleCat.forget₂_map, AddCommGrpCat.ofHom_apply]
+  exact tensorHom_tmul R f g m n
+
 /-- Morphisms out of a balanced tensor product in `ModuleCat R` agree if they agree on pure
 tensors. -/
 @[ext]
