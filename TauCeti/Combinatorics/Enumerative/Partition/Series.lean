@@ -20,9 +20,19 @@ constant weight `1`. Over a commutative ring it is the inverse of the Euler prod
 
 * `TauCeti.partitionSeries R`: the series `Nat.Partition.genFun (fun _ _ ↦ 1)` over a commutative
   semiring `R`.
-* `TauCeti.coeff_partitionSeries`: its coefficient of `Xⁿ` is `p(n)`.
+* `TauCeti.coeff_partitionSeries`, `TauCeti.constantCoeff_partitionSeries`: its coefficient of
+  `Xⁿ` is `p(n)`, and its constant coefficient is `1`.
 * `TauCeti.map_partitionSeries`: semiring homomorphisms preserve it.
 * `TauCeti.partitionSeries_mul_pentagonalSeries`: `Π · ∏_{n ≥ 1} (1 - Xⁿ) = 1`.
+* `TauCeti.partitionSeries_eq_pow_mul_pentagonalSeries_pow`: `Π = Π^{k+1} · (∏_{n ≥ 1} (1 - Xⁿ))^k`.
+
+## Proof
+
+The inverse law multiplies two product formulas in the coefficientwise topology over a discrete
+ring: Mathlib's `Nat.Partition.hasProd_powerSeriesMk_card_restricted`, taken with no restriction,
+writes `Π` as `∏_{n ≥ 1} ∑_j X^{nj}`, and `PowerSeries.WithPiTopology.hasProd_one_sub_X_pow`
+writes the Euler product as `∏_{n ≥ 1} (1 - Xⁿ)`. Each factor `∑_j X^{nj}` is inverse to
+`1 - Xⁿ`.
 
 ## References
 
@@ -49,6 +59,11 @@ theorem coeff_partitionSeries (n : ℕ) :
     coeff n (partitionSeries R) = Fintype.card n.Partition := by
   simp [partitionSeries]
 
+/-- The constant coefficient of the partition series is `1`, since `0` has one partition. -/
+@[simp]
+theorem constantCoeff_partitionSeries : constantCoeff (partitionSeries R) = 1 := by
+  rw [← coeff_zero_eq_constantCoeff_apply, coeff_partitionSeries, Fintype.card_unique, Nat.cast_one]
+
 variable {R} in
 /-- A semiring homomorphism maps the partition series to the partition series. -/
 @[simp]
@@ -73,5 +88,10 @@ theorem partitionSeries_mul_pentagonalSeries (R : Type*) [CommRing R] :
   convert h.unique hasProd_one using 2
   ext n
   simp [Nat.Partition.restricted]
+
+/-- Since `Π` is inverse to the Euler product `E`, `Π = Π^{k+1} E^k` for every `k`. -/
+theorem partitionSeries_eq_pow_mul_pentagonalSeries_pow (R : Type*) [CommRing R] (k : ℕ) :
+    partitionSeries R = partitionSeries R ^ (k + 1) * pentagonalSeries R ^ k := by
+  rw [pow_succ', mul_assoc, ← mul_pow, partitionSeries_mul_pentagonalSeries, one_pow, mul_one]
 
 end TauCeti
