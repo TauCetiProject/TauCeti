@@ -80,6 +80,7 @@ theorem weierstrassFactor_eq_mul_exp_sum (p : ℕ) (z : ℂ) :
   rw [weierstrassFactor_def, neg_logTaylor_succ_neg_eq_sum]
 
 /-- Complex conjugation commutes with `weierstrassFactor p`. -/
+@[simp]
 theorem weierstrassFactor_conj (p : ℕ) (z : ℂ) :
     weierstrassFactor p ((starRingEnd ℂ) z) = (starRingEnd ℂ) (weierstrassFactor p z) := by
   simp [weierstrassFactor_eq_mul_exp_sum, ← Complex.exp_conj]
