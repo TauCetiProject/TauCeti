@@ -412,15 +412,13 @@ def restrictTensorMap {F A B E U V : Type*} [CommSemiring F] [CommSemiring A] [A
     (hψE : ∀ e : E, ψ (algebraMap E A e) = algebraMap E B e)
     (hmem : ∀ x ∈ D₁, TensorProduct.map ψ.toLinearMap f x ∈ D₂) :
     D₁ →ₗ[E] D₂ :=
-  LinearMap.codRestrict D₂
-    (LinearMap.domRestrict
-      { toFun := TensorProduct.map ψ.toLinearMap f
-        map_add' := map_add _
-        map_smul' := fun e x ↦ by
-          rw [RingHom.id_apply, ← algebraMap_smul A e, ← algebraMap_smul B e,
-            ψ.tensorProduct_map_smul, hψE] }
-      D₁)
-    fun x ↦ hmem x x.property
+  LinearMap.restrict (p := D₁) (q := D₂)
+    { toFun := TensorProduct.map ψ.toLinearMap f
+      map_add' := map_add _
+      map_smul' := fun e x ↦ by
+        rw [RingHom.id_apply, ← algebraMap_smul A e, ← algebraMap_smul B e,
+          ψ.tensorProduct_map_smul, hψE] }
+    hmem
 
 /-- Evaluation of `restrictTensorMap` on an element of `D₁`. -/
 @[simp]
@@ -432,7 +430,7 @@ theorem restrictTensorMap_apply_coe {F A B E U V : Type*} [CommSemiring F] [Comm
     (hmem : ∀ x ∈ D₁, TensorProduct.map ψ.toLinearMap f x ∈ D₂) (x : D₁) :
     (D₁.restrictTensorMap D₂ ψ f hψE hmem x : B ⊗[F] V) =
       TensorProduct.map ψ.toLinearMap f x :=
-  (rfl)
+  LinearMap.coe_restrict_apply hmem x
 
 /-- When `φ ⊗ 1` restricts to `T : Module.End ℕ D` on an `E`-submodule `D ⊆ B ⊗[F] V`, every
 natural power `T ^ k` acts on `D` as `(φ ^ k) ⊗ 1`. -/
@@ -446,9 +444,8 @@ theorem pow_apply_coe_eq_tensorMap_pow {F B E V : Type*} [CommSemiring F] [CommS
       (TensorProduct.map φ.toLinearMap LinearMap.id) := hT
   have hmap : TensorProduct.map φ.toLinearMap (LinearMap.id : Module.End F V) ^ k =
       TensorProduct.map (φ ^ k).toLinearMap LinearMap.id := by
-    have hpow : φ.toLinearMap ^ k = (φ ^ k).toLinearMap :=
-      LinearMap.ext fun b ↦ by simp [pow_apply_eq_iterate]
-    rw [TensorProduct.map_pow, hpow, ← Module.End.one_eq_id, one_pow]
+    rw [TensorProduct.map_pow, ← AlgHom.toEnd_apply, ← map_pow, AlgHom.toEnd_apply,
+      ← Module.End.one_eq_id, one_pow]
   rw [← hmap, pow_apply_eq_iterate, pow_apply_eq_iterate]
   exact hsc.iterate_right k x
 
