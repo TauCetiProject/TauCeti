@@ -729,23 +729,9 @@ theorem contMDiff_inr :
 
 /-! ### The inclusions of `M` and `N` are smooth embeddings -/
 
-/-- `EuclideanHalfSpace.collarDiffeomorph`, out of the product model charted over itself, as a
-`C^k` diffeomorphism whose underlying equivalence does not depend on `k`, so that the charts below
-serve every `k`. -/
-private def collarModelDiffeomorph (n : ℕ) (k : ℕ∞ω) :
-    ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1) ≃ₘ^k⟮(𝓡 n).prod (𝓡∂ 1),
-      𝓡∂ (n + 1)⟯ EuclideanHalfSpace (n + 1) where
-  toEquiv := (collarDiffeomorph (k := ⊤) n).toEquiv
-  contMDiff_toFun := contMDiff_collarDiffeomorph_modelProd n
-  contMDiff_invFun := contMDiff_collarDiffeomorph_symm_modelProd n
-
-private theorem collarModelDiffeomorph_apply (n : ℕ) (k : ℕ∞ω)
-    (z : ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1)) :
-    collarModelDiffeomorph n k z = collarDiffeomorph (k := ⊤) n z :=
-  rfl
-
 /-- The charts of the collar domain `∂M × [0, 1)` in the half-space of `ℝⁿ⁺¹`: its product charts
-followed by `collarModelDiffeomorph`, which makes the depth the zeroth coordinate. -/
+followed by `EuclideanHalfSpace.collarModelDiffeomorph`, which makes the depth the zeroth
+coordinate. -/
 @[instance_reducible]
 private def collarDomainChartedSpace :
     ChartedSpace (EuclideanHalfSpace (n + 1)) (↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1) :=
@@ -788,13 +774,20 @@ private theorem isImmersionAt_prodMap_depthOfNormal
       extChartAt (𝓡∂ (n + 1)) p q = u :=
     ⟨_, (extChartAt _ p).map_target hu, (extChartAt _ p).right_inv hu⟩
   rw [Function.comp_apply, Function.comp_apply, (extChartAt _ p).left_inv hq]
-  -- The product charts are the chart of `∂M` times the inclusions of `[0, 1)` and `(-1, 1)`.
+  -- The product charts are the chart of `∂M` times the charts of the open subsets `[0, 1)` and
+  -- `(-1, 1)` of the model spaces, which are their inclusions.
   have h₁ : ∀ z : ↥((𝓡∂ (n + 1)).boundary M) × normalIioOpens 1,
       chartAt (ModelProd (EuclideanSpace ℝ (Fin n)) (EuclideanHalfSpace 1)) p z =
-        (chartAt (EuclideanSpace ℝ (Fin n)) p.1 z.1, (z.2 : EuclideanHalfSpace 1)) := fun _ ↦ rfl
+        (chartAt (EuclideanSpace ℝ (Fin n)) p.1 z.1, (z.2 : EuclideanHalfSpace 1)) := fun _ ↦ by
+    rw [prodChartedSpace_chartAt, OpenPartialHomeomorph.prod_apply]
+    simp only [Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_coe, chartAt_self_eq,
+      domRestrict_apply, OpenPartialHomeomorph.refl_apply, id_eq]
   have h₂ : ∀ z : ↥((𝓡∂ (n + 1)).boundary M) × signedDepth,
       chartAt (ModelProd (EuclideanSpace ℝ (Fin n)) ℝ) (Prod.map id depthOfNormal p) z =
-        (chartAt (EuclideanSpace ℝ (Fin n)) p.1 z.1, (z.2 : ℝ)) := fun _ ↦ rfl
+        (chartAt (EuclideanSpace ℝ (Fin n)) p.1 z.1, (z.2 : ℝ)) := fun _ ↦ by
+    rw [prodChartedSpace_chartAt, OpenPartialHomeomorph.prod_apply]
+    simp only [Opens.chartAt_eq, OpenPartialHomeomorph.subtypeRestr_coe, chartAt_self_eq,
+      domRestrict_apply, OpenPartialHomeomorph.refl_apply, id_eq, Prod.map_fst]
   simp only [extChartAt_coe, Function.comp_apply, Homeomorph.chartAt_chartedSpaceComp,
     OpenPartialHomeomorph.coe_trans, h₁, h₂, Homeomorph.toOpenPartialHomeomorph_apply,
     Diffeomorph.coe_toHomeomorph, collarModelDiffeomorph_apply, cylinderModelDiffeomorph_apply,
