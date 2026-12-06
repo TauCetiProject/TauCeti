@@ -57,7 +57,7 @@ this DG direct map itself rather than for the map of path spaces that computes i
   on homology
   (`TauCeti.Examples.ConstantLoopDirectMap.injective_homologyMap_proj_comp_pullbackSnd`): moving
   `e` along `γ` is a homotopy to `i_Q ∘ fst`
-  (`TauCeti.MooreReplacement.homotopic_comp_proj_endpoint`), evaluation at the base point is a
+  (`TauCeti.MooreReplacement.homotopic_proj_comp_pullbackSnd`), evaluation at the base point is a
   left inverse of `i_Q`, and `fst : Q ×_{𝓛₀Q} E' → Q` is a homotopy equivalence
   (`TauCeti.MooreReplacement.pullbackIdHomotopyEquiv`). A form of Proposition 5.11 for unspecified
   coefficients would therefore be false.
@@ -115,6 +115,13 @@ example {Q : Type} [TopologicalSpace Q] [PathConnectedSpace Q] (x : Q) (R : Type
 
 section Sphere
 
+/-- The unit sphere of a real normed space of dimension at least two is path connected. -/
+private theorem pathConnectedSpace_sphere {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    {n : ℕ} (hE : finrank ℝ E = n + 2) : PathConnectedSpace (sphere (0 : E) 1) :=
+  have := Module.finite_of_finrank_eq_succ hE
+  isPathConnected_iff_pathConnectedSpace.1 <|
+    isPathConnected_sphere (by rw [← finrank_eq_rank, hE]; norm_cast; omega) 0 zero_le_one
+
 variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] (x : sphere (0 : E) 1)
   {H : Type*} {P S : Type} {ind : P → ℤ} {indS : S → ℤ}
   {M : BrownModel (sphere (0 : E) 1) x H ℤ P ind}
@@ -150,9 +157,7 @@ example {n : ℕ} (hE : finrank ℝ E = n + 4) :
     Nonempty (ℤ ≃+ ↑(kernel (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x)))
         (-(n + 1 : ℕ))) : ModuleCat.{0} ℤ)) := by
-  have := Module.finite_of_finrank_eq_succ hE
-  have : PathConnectedSpace (sphere (0 : E) 1) := isPathConnected_iff_pathConnectedSpace.1 <|
-    isPathConnected_sphere (by rw [← finrank_eq_rank, hE]; norm_cast; omega) 0 zero_le_one
+  have := pathConnectedSpace_sphere (n := n + 2) hE
   exact ⟨(homotopyGroupSphereAddEquivOfFinrankEq (n := n + 1) (by omega) x).symm.trans
     (BrownModel.kernelHomologyMapDirectMapConstContractibleLoopAddEquiv ν hk_mem hk n
       fun j hj ↦ subsingleton_homotopyGroup_sphere_of_lt (n := n + 3) hE
@@ -165,9 +170,7 @@ example (hE : finrank ℝ E = 4) :
     ∃ n : ℕ, ∃ z, (homologyMap (ν.directMap (fibrationLocalSystem ℤ
         (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) (-n)).hom
       z = 0 ∧ (2 : ℤ) • z ≠ 0 := by
-  have := Module.finite_of_finrank_eq_succ hE
-  have : PathConnectedSpace (sphere (0 : E) 1) := isPathConnected_iff_pathConnectedSpace.1 <|
-    isPathConnected_sphere (by rw [← finrank_eq_rank, hE]; norm_cast) 0 zero_le_one
+  have := pathConnectedSpace_sphere (n := 2) hE
   let e := homotopyGroupSphereAddEquivOfFinrankEq (n := 1) hE x
   have hd : HomotopyGroupsDetectDegree (sphere (0 : E) 1) x 2 :=
     .of_forall_exists_zpow_pow_ne_one (ℓ := 0) fun m _ ↦ ⟨Additive.toMul (e.symm 1), fun h ↦ by
@@ -183,9 +186,7 @@ example (hE : finrank ℝ E = 3) :
     ∃ f : ℤ →+ _, Function.Injective f ∧ ∀ r, (homologyMap (ν.directMap (fibrationLocalSystem ℤ
         (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0).hom
           (f r) = 0 := by
-  have := Module.finite_of_finrank_eq_succ hE
-  have : PathConnectedSpace (sphere (0 : E) 1) := isPathConnected_iff_pathConnectedSpace.1 <|
-    isPathConnected_sphere (by rw [← finrank_eq_rank, hE]; norm_cast) 0 zero_le_one
+  have := pathConnectedSpace_sphere (n := 1) hE
   have := nontrivial_homotopyGroup_sphere (n := 0) hE x
   obtain ⟨f, hf, hf0⟩ :=
     BrownModel.exists_injective_homologyMap_directMap_constContractibleLoop_zero _ x M N ν
@@ -198,9 +199,7 @@ example (hE : finrank ℝ E = 3) :
     ¬Function.Injective (homologyMap (ν.directMap (fibrationLocalSystem ℤ
       (ContinuousMap.const Unit (constContractibleLoop x)) (constContractibleLoop x))) 0).hom := by
   intro h
-  have := Module.finite_of_finrank_eq_succ hE
-  have : PathConnectedSpace (sphere (0 : E) 1) := isPathConnected_iff_pathConnectedSpace.1 <|
-    isPathConnected_sphere (by rw [← finrank_eq_rank, hE]; norm_cast) 0 zero_le_one
+  have := pathConnectedSpace_sphere (n := 1) hE
   have := nontrivial_homotopyGroup_sphere (n := 0) hE x
   obtain ⟨f, hf, hf0⟩ :=
     BrownModel.exists_injective_homologyMap_directMap_constContractibleLoop_zero _ x M N ν
@@ -267,19 +266,20 @@ variable {Q : Type} [TopologicalSpace Q]
 
 namespace Examples.ConstantLoopDirectMap
 
-/-- On the base change `Q ×_{𝓛₀Q} E'` along the constant loops of the Moore-path replacement `E'`
-of the identity of `𝓛₀Q`, the map `(y, (e, γ)) ↦ e` to `𝓛₀Q` is injective on cubical homology.
-It is homotopic to `i_Q ∘ fst`, evaluation at the base point is a left inverse of `i_Q`, and the
-projection `fst` to `Q` is a homotopy equivalence. -/
-theorem injective_homologyMap_proj_comp_pullbackSnd (R : Type) [CommRing R] (n : ℕ) :
+/-- On the base change `Y ×_X E'` along `g : Y → X` of the Moore-path replacement `E'` of the
+identity of `X`, the map `(y, (e, γ)) ↦ e` to `X` is injective on cubical homology whenever `g` has
+a continuous left inverse `r`. It is homotopic to `g ∘ fst`, and the projection `fst` to `Y` is a
+homotopy equivalence. -/
+theorem injective_homologyMap_proj_comp_pullbackSnd {X Y : Type} [TopologicalSpace X]
+    [TopologicalSpace Y] (R : Type) [CommRing R] {g : C(Y, X)} {r : C(X, Y)}
+    (hr : r.comp g = .id Y) (n : ℕ) :
     Function.Injective (homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
-      ((proj (ContinuousMap.id (contractibleLoops Q))).comp
-        (TopCat.pullbackSnd (TopCat.ofHom (constContractibleLoop (Q := Q)))
-          (TopCat.ofHom (endpoint (ContinuousMap.id (contractibleLoops Q))))).hom))) n).hom := by
-  set q := ContinuousMap.id (contractibleLoops Q)
-  set iQ := TopCat.ofHom (constContractibleLoop (Q := Q))
-  set fst := TopCat.pullbackFst iQ (TopCat.ofHom (endpoint q))
-  set snd := TopCat.pullbackSnd iQ (TopCat.ofHom (endpoint q))
+      ((proj (ContinuousMap.id X)).comp
+        (TopCat.pullbackSnd (TopCat.ofHom g)
+          (TopCat.ofHom (endpoint (ContinuousMap.id X)))).hom))) n).hom := by
+  set q := ContinuousMap.id X
+  set fst := TopCat.pullbackFst (TopCat.ofHom g) (TopCat.ofHom (endpoint q))
+  set snd := TopCat.pullbackSnd (TopCat.ofHom g) (TopCat.ofHom (endpoint q))
   -- the homology map of a continuous map, and its functoriality and homotopy invariance
   let hm {X Y : Type} [TopologicalSpace X] [TopologicalSpace Y] (f : C(X, Y)) :=
     homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom f)) n
@@ -290,31 +290,30 @@ theorem injective_homologyMap_proj_comp_pullbackSnd (R : Type) [CommRing R] (n :
       (h : f.Homotopic g) : hm f = hm g :=
     TopCat.Homotopy.congr_homologyMap_normalizedCubicalChainComplex (f := TopCat.ofHom f)
       (g := TopCat.ofHom g) h.some n
-  -- `(y, (e, γ)) ↦ e` is homotopic to `(y, (e, γ)) ↦ γ(ℓ) = i_Q y`, so evaluation at the base
-  -- point after it is homotopic to `fst`.
-  have h₁ : ((proj q).comp snd.hom).Homotopic (constContractibleLoop.comp fst.hom) := by
-    have h := ContinuousMap.Homotopic.comp (homotopic_comp_proj_endpoint q)
-      (ContinuousMap.Homotopic.refl snd.hom)
-    have hsq : (endpoint q).comp snd.hom = constContractibleLoop.comp fst.hom :=
-      TopCat.comp_pullbackSnd_eq_comp_pullbackFst iQ (TopCat.ofHom (endpoint q))
-    rwa [ContinuousMap.id_comp, hsq] at h
-  have h₂ : hm ((proj q).comp snd.hom) ≫ hm basepointContractibleLoop = hm fst.hom := by
-    rw [← hm_comp, hm_homotopic
-        (ContinuousMap.Homotopic.comp (ContinuousMap.Homotopic.refl _) h₁),
-      ← ContinuousMap.comp_assoc, basepointContractibleLoop_comp_constContractibleLoop,
-      ContinuousMap.id_comp]
+  -- the projections of the pullback in `TopCat` are those of the fibre product
+  have hfst : fst.hom = ContinuousMap.pullbackFst ⇑g ⇑(endpoint q) :=
+    ContinuousMap.ext fun z ↦ (congrFun (ContinuousMap.coe_pullbackFst _ _) z).symm
+  have hsnd : snd.hom = ContinuousMap.pullbackSnd ⇑g ⇑(endpoint q) :=
+    ContinuousMap.ext fun z ↦ (congrFun (ContinuousMap.coe_pullbackSnd _ _) z).symm
+  -- `(y, (e, γ)) ↦ e` is homotopic to `g ∘ fst`, so `r` after it is homotopic to `fst`
+  have h₁ : ((proj q).comp snd.hom).Homotopic (g.comp fst.hom) := by
+    rw [hfst, hsnd]
+    exact homotopic_proj_comp_pullbackSnd g
+  have h₂ : hm ((proj q).comp snd.hom) ≫ hm r = hm fst.hom := by
+    rw [← hm_comp, hm_homotopic (ContinuousMap.Homotopic.comp (ContinuousMap.Homotopic.refl _) h₁),
+      ← ContinuousMap.comp_assoc, hr, ContinuousMap.id_comp]
   -- `fst` is a homotopy equivalence, hence an isomorphism on homology.
-  have hfst : fst.hom = (pullbackIdHomotopyEquiv (constContractibleLoop (Q := Q))).toFun :=
+  have hfst' : fst.hom = (pullbackIdHomotopyEquiv g).toFun :=
     ContinuousMap.ext fun z ↦ (pullbackIdHomotopyEquiv_apply _ z).symm
   have := ContinuousMap.HomotopyEquiv.quasiIso_normalizedCubicalChainComplex_map (k := R)
-    (pullbackIdHomotopyEquiv (constContractibleLoop (Q := Q)))
+    (pullbackIdHomotopyEquiv g)
   have : IsIso (hm fst.hom) := by
-    simp only [hm, hfst]
+    simp only [hm, hfst']
     infer_instance
-  have : Mono (hm ((proj q).comp snd.hom) ≫ hm basepointContractibleLoop) := by
+  have : Mono (hm ((proj q).comp snd.hom) ≫ hm r) := by
     rw [h₂]
     infer_instance
-  exact (ModuleCat.mono_iff_injective _).1 (mono_of_mono _ (hm basepointContractibleLoop))
+  exact (ModuleCat.mono_iff_injective _).1 (mono_of_mono _ (hm r))
 
 end Examples.ConstantLoopDirectMap
 
@@ -356,7 +355,8 @@ example (n : ℕ) :
         (TopCat.pullbackSnd (TopCat.ofHom (constContractibleLoop (Q := Q)))
           (TopCat.ofHom (endpoint (ContinuousMap.id (contractibleLoops Q))))).hom))) n) :=
     (ModuleCat.mono_iff_injective _).2
-      (Examples.ConstantLoopDirectMap.injective_homologyMap_proj_comp_pullbackSnd R n)
+      (Examples.ConstantLoopDirectMap.injective_homologyMap_proj_comp_pullbackSnd R
+        basepointContractibleLoop_comp_constContractibleLoop n)
   have : Mono (homologyMap (ν.directMap (fibrationLocalSystem R
       (ContinuousMap.id (contractibleLoops Q)) (constContractibleLoop x))) (-n) ≫
         (N.fibrationHomologyIso (ContinuousMap.id (contractibleLoops Q)) n).hom) := by
