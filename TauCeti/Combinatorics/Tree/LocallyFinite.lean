@@ -295,7 +295,29 @@ theorem val_child_eq_zero {j : ℕ} (hj : ¬T.IsVertex [j]) : (T.child j).val = 
     (prune d).IsVertex u ↔ IsAddress d u := by
   rw [isVertex_iff, isAddress_prune]
 
+/-- The root of `prune d` has the degree `d []`. -/
+@[simp] theorem rootDegree_prune (d : List ℕ → ℕ) : (prune d).rootDegree = d [] := by
+  simp [rootDegree_eq]
+
+/-- The subtree of `prune d` at a child `[j]` of the root is the pruning of the degree function
+of the subtree of `d` at `[j]`. -/
+theorem child_prune {d : List ℕ → ℕ} {j : ℕ} (hj : 1 ≤ j ∧ j ≤ d []) :
+    (prune d).child j = prune fun v ↦ d (j :: v) := by
+  ext u
+  simp [isAddress_cons, hj]
+
 /-! ### Generations -/
+
+/-- The cardinality of a union of pairwise disjoint sets indexed by a `Finset` is the sum of their
+cardinalities. -/
+private theorem encard_biUnion_finset {ι α : Type*} (s : Finset ι) {f : ι → Set α}
+    (hf : (s : Set ι).PairwiseDisjoint f) : (⋃ i ∈ s, f i).encard = ∑ i ∈ s, (f i).encard := by
+  rw [← Finset.set_biUnion_coe, s.finite_toSet.encard_biUnion hf, finsum_mem_coe_finset]
+
+/-- Generations of different depths are disjoint. -/
+private theorem pairwiseDisjoint_setOf_isVertex_length (T : LocallyFiniteTree) (s : Set ℕ) :
+    s.PairwiseDisjoint fun n ↦ {u : List ℕ | T.IsVertex u ∧ u.length = n} :=
+  fun _ _ _ _ hmn ↦ Set.disjoint_left.2 fun _ hu hu' ↦ hmn (hu.2.symm.trans hu'.2)
 
 /-- The only vertex at depth `0` is the root. -/
 theorem setOf_isVertex_length_zero : {u : List ℕ | T.IsVertex u ∧ u.length = 0} = {[]} := by
@@ -348,8 +370,7 @@ theorem generationSize_succ (n : ℕ) :
     T.generationSize (n + 1) =
       ∑ j ∈ Finset.Icc 1 T.rootDegree, (T.child j).generationSize n := by
   apply Nat.cast_injective (R := ℕ∞)
-  rw [natCast_generationSize, setOf_isVertex_length_succ, Nat.cast_sum, ← Finset.set_biUnion_coe,
-    (Finset.Icc 1 T.rootDegree).finite_toSet.encard_biUnion, finsum_mem_coe_finset]
+  rw [natCast_generationSize, setOf_isVertex_length_succ, Nat.cast_sum, encard_biUnion_finset]
   · refine Finset.sum_congr rfl fun j _ ↦ ?_
     rw [natCast_generationSize, List.cons_injective.injOn.encard_image]
   · intro i _ j _ hij
@@ -406,11 +427,9 @@ theorem vertexCount_eq_tsum_generationSize :
   · obtain ⟨N, hN⟩ := isFinite_iff_exists_generationSize_eq_zero.1 h
     rw [tsum_eq_sum (s := Finset.range N) fun n hn ↦ by
         simp [generationSize_eq_zero_of_le (by simpa using hn) hN],
-      vertexCount, setOf_isVertex_eq_biUnion hN, ← Finset.set_biUnion_coe,
-      (Finset.range N).finite_toSet.encard_biUnion, finsum_mem_coe_finset]
-    · simp_rw [natCast_generationSize]
-    · intro i _ j _ hij
-      exact Set.disjoint_left.2 fun u hu hu' ↦ hij (hu.2.symm.trans hu'.2)
+      vertexCount, setOf_isVertex_eq_biUnion hN,
+      encard_biUnion_finset _ (pairwiseDisjoint_setOf_isVertex_length T _)]
+    simp_rw [natCast_generationSize]
   · have hpos : ∀ n, 1 ≤ T.generationSize n := fun n ↦
       Nat.one_le_iff_ne_zero.2 fun hn ↦ h (isFinite_iff_exists_generationSize_eq_zero.2 ⟨n, hn⟩)
     rw [vertexCount, Set.encard_eq_top_iff.2 h, eq_comm, ENat.eq_top_iff_forall_ge]
@@ -432,25 +451,20 @@ theorem vertexCount_eq_one_add_sum :
 
 /-! ### Complete `b`-ary trees -/
 
-/-- The root of the complete `b`-ary tree `prune fun _ ↦ b` has `b` children. -/
-@[simp] theorem rootDegree_prune_const (b : ℕ) : (prune fun _ ↦ b).rootDegree = b := by
-  simp [rootDegree_eq, val_prune_apply]
-
-/-- The subtrees of the children of the root of the complete `b`-ary tree are complete `b`-ary
-trees. -/
+/-- The subtrees of the children of the root of the complete `b`-ary tree `prune fun _ ↦ b` are
+complete `b`-ary trees. -/
 theorem child_prune_const {b j : ℕ} (hj : 1 ≤ j ∧ j ≤ b) :
-    (prune fun _ ↦ b).child j = prune fun _ ↦ b := by
-  ext u
-  simp [val_prune_apply, isAddress_cons, hj]
+    (prune fun _ ↦ b).child j = prune fun _ ↦ b :=
+  child_prune hj
 
 /-- The complete `b`-ary tree has `b ^ n` vertices in generation `n`. -/
 theorem generationSize_prune_const (b n : ℕ) : (prune fun _ ↦ b).generationSize n = b ^ n := by
   induction n with
   | zero => simp
   | succ n ih =>
-    rw [generationSize_succ, rootDegree_prune_const,
-      Finset.sum_congr rfl fun j hj ↦ by rw [child_prune_const (Finset.mem_Icc.1 hj), ih],
-      Finset.sum_const, Nat.card_Icc, smul_eq_mul, Nat.add_sub_cancel, pow_succ']
+    rw [generationSize_succ, rootDegree_prune,
+      Finset.sum_congr rfl fun j hj ↦ by rw [child_prune_const (Finset.mem_Icc.1 hj), ih]]
+    simp [pow_succ']
 
 /-- The complete `b`-ary tree is finite exactly when `b = 0`; for `b = 1` it is the ray. -/
 theorem isFinite_prune_const_iff {b : ℕ} : (prune fun _ ↦ b).IsFinite ↔ b = 0 := by
