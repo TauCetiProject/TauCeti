@@ -187,9 +187,9 @@ private def onesBelow (x : Fin n → Bool) (j : ℕ) : ℕ :=
 private theorem onesBelow_succ (x : Fin n → Bool) (k : Fin n) :
     onesBelow x (k + 1) = onesBelow x k + (x k).toNat := by
   have h : onesBelow x (k + 1) = #{s ∈ ({l | x l = true} : Finset (Fin n)) | s.castSucc < k.succ} :=
-    rfl
+    by simp only [onesBelow, Fin.lt_def, Fin.val_castSucc, Fin.val_succ]
   have h' : onesBelow x k = #{s ∈ ({l | x l = true} : Finset (Fin n)) | s.castSucc < k.castSucc} :=
-    rfl
+    by simp only [onesBelow, Fin.lt_def, Fin.val_castSucc]
   rw [h, h', card_filter_castSucc_lt_succ]
   cases hk : x k <;> simp [hk]
 
@@ -277,14 +277,12 @@ private theorem IsPrimitive.onesBelow_apply_le {c : ComparatorNetwork n} (hc : c
     rw [apply_cons, apply_cons]
     exact ih hc (onesBelow_comparator_le hp h)
 
-/-- A primitive network keeps the number of ones. -/
-private theorem IsPrimitive.onesBelow_apply {c : ComparatorNetwork n} (hc : c.IsPrimitive)
-    (x : Fin n → Bool) : onesBelow (c.apply x) n = onesBelow x n := by
-  induction c generalizing x with
-  | nil => rw [apply_nil]
-  | cons p c ih =>
-    obtain ⟨hp, hc⟩ := isPrimitive_cons.1 hc
-    rw [apply_cons, ih hc, onesBelow_comparator_of_ne hp x p.2.isLt.ne']
+/-- A network keeps the number of ones, since it permutes its input. -/
+private theorem onesBelow_apply (c : ComparatorNetwork n) (x : Fin n → Bool) :
+    onesBelow (c.apply x) n = onesBelow x n := by
+  obtain ⟨π, hπ⟩ := c.exists_perm_apply x
+  rw [hπ]
+  exact card_equiv π fun l => by simp
 
 /-- An input of zeros and ones is monotone if it has as many ones as a monotone input and, below
 every wire, at most as many. -/
@@ -349,7 +347,7 @@ theorem sorts_iff_monotone_apply_rev {c : ComparatorNetwork n} (hc : c.IsPrimiti
       simp only [mem_filter, mem_univ, true_and] at hi ⊢
       exact ⟨hi.1, i.isLt⟩
     omega
-  · rw [hc.onesBelow_apply, hc.onesBelow_apply, hr]
+  · rw [onesBelow_apply, onesBelow_apply, hr]
     omega
 
 end IsPrimitive
