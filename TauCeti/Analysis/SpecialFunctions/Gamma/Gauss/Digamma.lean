@@ -206,8 +206,8 @@ private theorem re_digamma_rat {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
   have hlog (k : ℕ) := Real.re_log_one_sub_exp_ofReal_mul_I_eq_inv_two_mul_log
     (2 * π * k / q)
   simp only [ofReal_div, ofReal_mul, ofReal_ofNat, ofReal_natCast] at hlog
-  simp_rw [show ∀ k : ℕ, 2 * (π : ℂ) * I * k / q =
-    (2 * π * k / q) * I by intro k; ring, hlog] at hre
+  have hphase (k : ℕ) : 2 * (π : ℂ) * I * k / q = (2 * π * k / q) * I := by ring
+  simp_rw [hphase, hlog] at hre
   have h2 : ∑ k ∈ Ico 1 q, 2 * Real.cos (2 * π * k * p / q) *
       (2⁻¹ * Real.log (2 - 2 * Real.cos (2 * π * k / q))) = 2 * ∑ k ∈ Ico 1 q,
         1 / 2 * (Real.cos (2 * π * k * p / q) * Real.log (2 - 2 * Real.cos (2 * π * k / q))) := by
@@ -227,8 +227,7 @@ theorem digamma_rat {p q : ℕ} (hp : 0 < p) (hpq : p ≤ q) :
           Real.cos (2 * π * k * p / q) * Real.log (2 - 2 * Real.cos (2 * π * k / q)) : ℝ) : ℂ) := by
   have hI : Icc 1 (q - 1) = Ico 1 q := by
     have h := (Ico_succ_right_eq_Icc 1 (q - 1)).symm
-    change Icc 1 (q - 1) = Ico 1 ((q - 1) + 1) at h
-    simpa only [Nat.sub_add_cancel (by omega : 1 ≤ q)] using h
+    simpa only [Order.succ_eq_add_one, Nat.sub_add_cancel (by omega : 1 ≤ q)] using h
   -- `ψ(p/q)` is real, so it is the cast of its real part
   have hreal : digamma ((p : ℂ) / q) = ((digamma ((p : ℂ) / q)).re : ℂ) := by
     rw [← ofReal_natCast p, ← ofReal_natCast q, ← ofReal_div, digamma_ofReal, ofReal_re]
