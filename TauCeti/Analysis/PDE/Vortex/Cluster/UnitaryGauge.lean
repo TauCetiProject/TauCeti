@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
 public import TauCeti.Analysis.PDE.Vortex.Product
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Analysis.Complex.OperatorNorm
+import TauCeti.Analysis.Calculus.FDeriv.Mul
 import TauCeti.Analysis.Calculus.FDeriv.Norm
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Complex.Circle.Basic
@@ -745,46 +746,6 @@ private theorem exists_norm_fderiv_mul_one_sub_sq_norm_sectionValue_le_mul_exp (
     _ ≤ L * K₂ * Real.exp (-(c * δ)) * m₁ := by gcongr
     _ = L * K₂ * m₁ * Real.exp (-(c * δ)) := by ring
 
-/-- The squared modulus `|α|²` of the section of a `C¹` field is differentiable, in the form
-`‖sectionValue y w‖ ^ 2` of the cluster estimates (`TauCeti.Vortex.contDiff_normSq`). -/
-private theorem differentiable_sq_norm_sectionValue {y : ℂ → EuclideanSpace ℝ (Fin 4)}
-    (hy : ContDiff ℝ 1 y) : Differentiable ℝ fun w ↦ ‖sectionValue y w‖ ^ 2 := by
-  simpa only [sq_norm_sectionValue] using
-    (contDiff_normSq ((contDiff_piLp 2).1 hy 2) ((contDiff_piLp 2).1 hy 3)).differentiable
-      one_ne_zero
-
-/-- The product rule for the right side `(g s₁ s₂ - s₁ - s₂ + 1) / 4` of the scalar equation of the
-ratio, at a point where `0 ≤ s₁, s₂ ≤ 1`: writing it as `((g - 1) s₁ s₂ + (1 - s₁) (1 - s₂)) / 4`,
-its derivative is at most a quarter of
-`|g - 1| (‖D s₁‖ + ‖D s₂‖) + ‖D g‖ + (1 - s₁) ‖D s₂‖ + (1 - s₂) ‖D s₁‖`. -/
-private theorem norm_fderiv_mul_mul_sub_sub_add_one_div_four_le {g s₁ s₂ : ℂ → ℝ} {z : ℂ}
-    (hg : DifferentiableAt ℝ g z) (hs₁ : DifferentiableAt ℝ s₁ z) (hs₂ : DifferentiableAt ℝ s₂ z)
-    (hs₁₀ : 0 ≤ s₁ z) (hs₂₀ : 0 ≤ s₂ z) (hs₁₁ : s₁ z ≤ 1) (hs₂₁ : s₂ z ≤ 1) :
-    ‖fderiv ℝ (fun w ↦ (g w * (s₁ w * s₂ w) - s₁ w - s₂ w + 1) / 4) z‖ ≤
-      4⁻¹ * (|g z - 1| * (‖fderiv ℝ s₁ z‖ + ‖fderiv ℝ s₂ z‖) + ‖fderiv ℝ g z‖ +
-        ((1 - s₁ z) * ‖fderiv ℝ s₂ z‖ + (1 - s₂ z) * ‖fderiv ℝ s₁ z‖)) := by
-  rw [show (fun w ↦ (g w * (s₁ w * s₂ w) - s₁ w - s₂ w + 1) / 4) =
-      fun w ↦ 4⁻¹ * ((g w - 1) * (s₁ w * s₂ w) + (1 - s₁ w) * (1 - s₂ w)) from
-    funext fun w ↦ by ring]
-  have hd : HasFDerivAt
-      (fun w ↦ 4⁻¹ * ((g w - 1) * (s₁ w * s₂ w) + (1 - s₁ w) * (1 - s₂ w))) _ z :=
-    (((hg.hasFDerivAt.sub_const 1).mul (hs₁.hasFDerivAt.mul hs₂.hasFDerivAt)).add
-      ((hs₁.hasFDerivAt.const_sub 1).mul (hs₂.hasFDerivAt.const_sub 1))).const_mul (4⁻¹ : ℝ)
-  rw [hd.fderiv, norm_smul, Real.norm_of_nonneg (by norm_num)]
-  gcongr
-  refine (norm_add_le _ _).trans (add_le_add ((norm_add_le _ _).trans (add_le_add ?_ ?_)) ?_)
-  · rw [norm_smul, Real.norm_eq_abs]
-    gcongr
-    refine (norm_add_le _ _).trans ?_
-    rw [norm_smul, norm_smul, Real.norm_of_nonneg hs₁₀, Real.norm_of_nonneg hs₂₀]
-    nlinarith [norm_nonneg (fderiv ℝ s₁ z), norm_nonneg (fderiv ℝ s₂ z)]
-  · rw [norm_smul, Pi.mul_apply, Real.norm_of_nonneg (mul_nonneg hs₁₀ hs₂₀)]
-    exact mul_le_of_le_one_left (norm_nonneg _)
-      ((mul_le_mul hs₁₁ hs₂₁ hs₂₀ zero_le_one).trans_eq (one_mul 1))
-  · refine (norm_add_le _ _).trans_eq ?_
-    rw [norm_smul, norm_smul, norm_neg, norm_neg, Real.norm_of_nonneg (by linarith),
-      Real.norm_of_nonneg (by linarith)]
-
 /-- **The derivative of the Laplacian of the ratio.** For all degrees `m₁` and `m₂`, every rate
 `0 < c < 1 / 2` and every bound `B` there are constants `K` and `δ₀` with the following property,
 in the setting of `exists_norm_fderiv_log_norm_sq_le_mul_exp`, when moreover
@@ -831,8 +792,9 @@ private theorem exists_norm_fderiv_laplacian_log_norm_sq_le_mul_exp (m₁ m₂ :
   rw [laplacian_log_norm_sq_eq_of_sectionValue_eq_mul hx hy₁' hy₂' hxsol hy₁sol hy₂sol hh' hh₀ hα
     (dense_setOf_sectionValue_mul_ne_zero hD₁ hD₂)]
   refine (norm_fderiv_mul_mul_sub_sub_add_one_div_four_le hdg
-    (differentiable_sq_norm_sectionValue (hy₁.of_le (by simp)) z)
-    (differentiable_sq_norm_sectionValue (hy₂.of_le (by simp)) z) (by positivity) (by positivity)
+    (differentiable_sq_norm_sectionValue (hy₁.differentiable (by simp)) z)
+    (differentiable_sq_norm_sectionValue (hy₂.differentiable (by simp)) z) (by positivity)
+    (by positivity)
     (sq_norm_sectionValue_le_one hy₁' hy₁sol (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow
       hframe₁) z) (sq_norm_sectionValue_le_one hy₂' hy₂sol
         (tendsto_normSq_of_tendsto_sectionValue_mul_inv_pow hframe₂) z)).trans ?_
