@@ -18,7 +18,7 @@ a `K`-fixed vector `f` in the coinduction `σ.coind H.subtype` is uniquely deter
 `w : W` extends uniquely to a `K`-fixed vector of `σ.coind H.subtype`.
 
 When `W = A` (a one-dimensional representation of `H`), if a `K`-fixed vector `v₀` with
-`v₀ 1 = 1` exists (equivalently, `σ` is trivial on `H ∩ K`, by
+`v₀ 1 = 1` exists (for instance when `σ` is trivial on `H ∩ K`, by
 `Representation.existsUnique_coindV_le_stabilizer_val_one_eq`), the `K`-invariants form the line
 `A • v₀`. Consequently, every `G`-equivariant map `Υ : ρ → σ.coind H.subtype` sends every
 `K`-fixed vector `x` to `(Υ x 1) • v₀`; and whenever `Υ x 1` is a unit (in particular, nonzero
@@ -130,7 +130,8 @@ section Intertwining
 variable {A G V : Type*} [Semiring A] [Group G] [AddCommMonoid V] [Module A V]
   {H K : Subgroup G} {ρ : Representation A G V} {σ : Representation A H A}
 
-/-- A `G`-equivariant map `Υ : ρ → σ.coind H.subtype` sends every `K`-fixed vector `x` to
+/-- Under `H * K = G`, if `v₀` is a `K`-fixed vector of `σ.coind H.subtype` with `v₀ 1 = 1`, a
+`G`-equivariant map `Υ : ρ → σ.coind H.subtype` sends every `K`-fixed vector `x` to
 `(Υ x 1) • v₀`. -/
 theorem IntertwiningMap.apply_coind_eq_smul (Υ : ρ.IntertwiningMap (σ.coind H.subtype))
     (hHK : ∀ g : G, ∃ h ∈ H, ∃ k ∈ K, g = h * k) {v₀ : σ.coindV H.subtype}

@@ -107,7 +107,8 @@ section HeckeAction
 variable {A G : Type*} [CommSemiring A] [Group G] [TopologicalSpace G] [T2Space G]
   [SeparatelyContinuousMul G] {H K : Subgroup G} {σ : Representation A H A}
 
-/-- **Hecke eigenvalue through an intertwiner.** For a `G`-equivariant map `Υ` from a smooth
+/-- **Hecke eigenvalue through an intertwiner.** Under `H * K = G`, for a `K`-fixed smooth vector
+`v₀` of `σ.coind H.subtype` with `v₀ 1 = 1`, a `G`-equivariant map `Υ` from a smooth
 representation `ρ` into `(σ.coind H.subtype).smoothVectors`, a `K`-fixed vector `x`, and a
 left-`K`-invariant test function `φ`, `(Υ (φ · x)) 1 = ((φ · v₀) 1) * (Υ x 1)`. -/
 theorem IntertwiningMap.val_one_integratedAction_eq_mul {V : Type*} [AddCommMonoid V] [Module A V]
