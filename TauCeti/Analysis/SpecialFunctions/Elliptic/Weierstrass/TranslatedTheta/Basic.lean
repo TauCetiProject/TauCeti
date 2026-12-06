@@ -139,22 +139,12 @@ theorem translatedTheta_eq_of_lattice_eq_of_sub_mem {L L' : PeriodPair} {t t' : 
 
 /-! ### Compactness of twisted translates -/
 
-/-- Twisted translation for `ZLattice.sigmaSignData L.lattice` agrees with twisted translation for
-the translated-theta datum `D + ofAddChar (D.riemannChar t)`. -/
-theorem sigmaSignData_twistedTranslate_eq_add_riemannChar (t u : ℂ) :
-    (ZLattice.sigmaSignData L.lattice).twistedTranslate u =
-      (ZLattice.sigmaSignData L.lattice +
-        AppellHumbertData.ofAddChar
-          ((ZLattice.sigmaSignData L.lattice).riemannChar t)).twistedTranslate u :=
-  (ZLattice.sigmaSignData L.lattice).twistedTranslate_eq_of_form_eq
-    (AppellHumbertData.form_add_ofAddChar _ _).symm u
-
 /-- For any period pair `L` and base point `t`, the normalised twisted-translate values
 `u ↦ ‖(T_u (L.translatedTheta t))(0)‖` form a compact subset of `ℝ`. -/
 theorem isCompact_range_norm_twistedTranslate_translatedTheta (t : ℂ) :
     IsCompact (Set.range fun u : ℂ ↦
       ‖(ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0‖) := by
-  simpa only [L.sigmaSignData_twistedTranslate_eq_add_riemannChar t] using
+  simpa only [AppellHumbertData.twistedTranslate_add_ofAddChar] using
     AppellHumbertData.isCompact_range_norm_twistedTranslate (L.translatedTheta_mem_thetaSpace t)
 
 /-- **Uniform bound over finitely many lattices and their `N`-torsion points.** For any finite set
@@ -226,17 +216,10 @@ theorem semichar_translatedTheta_sq_eq_one (h2t : 2 * t ∈ L.lattice) (l : L.la
       AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)).semichar l ^
         2 =
       1 := by
-  set D := ZLattice.sigmaSignData L.lattice
-  have hsig2 : D.semichar l ^ 2 = 1 := by
-    rw [ZLattice.semichar_sigmaSignData, sq]
-    by_cases hdiv : (l : ℂ) / 2 ∈ L.lattice
-    · simp [ZLattice.sigmaSign_of_div_two_mem hdiv]
-    · simp [ZLattice.sigmaSign_of_div_two_notMem hdiv]
-  have hrc2 : D.riemannChar t l ^ 2 = 1 := by
-    rw [sq, ← mul_apply, ← D.riemannChar_add, ← two_mul, AppellHumbertData.riemannChar_apply]
-    exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨2 * t, h2t⟩ l
-  simp only [AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar,
-    Pi.mul_apply, mul_pow, hsig2, hrc2, one_mul]
+  have h2t' : 2 • t ∈ L.lattice := by simpa [two_nsmul, two_mul] using h2t
+  simp only [AppellHumbertData.semichar_add, AppellHumbertData.semichar_ofAddChar, Pi.mul_apply,
+    mul_pow, ZLattice.semichar_sigmaSignData, ZLattice.sigmaSign_sq,
+    AppellHumbertData.riemannChar_apply_pow_eq_one_of_nsmul_mem _ h2t', one_mul]
 
 /-- Every dilation quotient of translated theta is meromorphic. -/
 theorem meromorphic_translatedTheta_comp_mul_div_pow (t a : ℂ) (q : ℕ) :

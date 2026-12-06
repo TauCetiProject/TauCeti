@@ -29,8 +29,8 @@ This file establishes the zero-value, congruence-invariance, and integer-dilatio
 * `PeriodPair.twistedTranslate_translatedTheta_comp_intCast_mul_mem_thetaSpace`:
   if `2 * t ∈ L.lattice` and `n * u ∈ L.lattice` (`n : ℤ`), then `z ↦ (T_u θ) (n * z)` lies in
   `(n.natAbs ^ 2 • D_θ).thetaSpace`.
-* `PeriodPair.twistedTranslate_translatedTheta_apply_intCast_mul_eq_zero_iff`:
-  for `t ∉ L.lattice`, `(T_u θ) (n * z) = 0 ↔ n * z + u + t ∈ L.lattice`.
+* `PeriodPair.twistedTranslate_translatedTheta_apply_eq_zero_iff`:
+  for `t ∉ L.lattice`, `(T_u θ) w = 0 ↔ w + u + t ∈ L.lattice`.
 
 ## Provenance
 
@@ -66,7 +66,7 @@ theorem twistedTranslate_translatedTheta_add_self_apply_zero (L : PeriodPair) {t
     (L.translatedTheta_mem_thetaSpace t) l
   have h0 : D.twistedTranslate (u + u) (L.translatedTheta t) 0 = (Dθ.semichar l : ℂ) := by
     have htw := congrFun (LinearMap.congr_fun
-      (L.sigmaSignData_twistedTranslate_eq_add_riemannChar t (l : ℂ)) (L.translatedTheta t)) 0
+      (D.twistedTranslate_add_ofAddChar (D.riemannChar t) (l : ℂ)).symm (L.translatedTheta t)) 0
     have hl0 := congrFun hlaw 0
     simpa only [l, Pi.smul_apply, smul_eq_mul, L.translatedTheta_zero ht, mul_one] using
       htw.trans hl0
@@ -96,10 +96,9 @@ theorem twistedTranslate_translatedTheta_add_two_mul (L : PeriodPair) {t u l : �
       (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) := by
   have hNu : N • u ∈ L.lattice := by simpa [nsmul_eq_mul] using hu
   have hmul : u + 2 * (N : ℂ) * l = u + (2 * N) • l := by simp [nsmul_eq_mul, mul_assoc]
-  rw [L.sigmaSignData_twistedTranslate_eq_add_riemannChar t,
-    L.sigmaSignData_twistedTranslate_eq_add_riemannChar t, hmul]
-  exact AppellHumbertData.twistedTranslate_add_two_mul_nsmul_of_mem_thetaSpace
-    (L.translatedTheta_mem_thetaSpace t) (L.semichar_translatedTheta_sq_eq_one h2t) hNu ⟨l, hl⟩
+  simpa only [hmul, AppellHumbertData.twistedTranslate_add_ofAddChar] using
+    AppellHumbertData.twistedTranslate_add_two_mul_nsmul_of_mem_thetaSpace
+      (L.translatedTheta_mem_thetaSpace t) hNu (L.semichar_translatedTheta_sq_eq_one h2t ⟨l, hl⟩)
 
 /-- Invariance of twisted translates of `L.translatedTheta t` under congruences `u' - u = 2 * N * l`
 when `2 * t ∈ L.lattice`, `N * u ∈ L.lattice`, and `l ∈ L.lattice`. -/
@@ -129,17 +128,17 @@ theorem twistedTranslate_translatedTheta_comp_intCast_mul_mem_thetaSpace (L : Pe
       (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) (n * z)) =
       fun z : ℂ ↦ Dθ.twistedTranslate u (L.translatedTheta t) (n • z) := by
     ext z
-    rw [L.sigmaSignData_twistedTranslate_eq_add_riemannChar t, zsmul_eq_mul]
+    rw [AppellHumbertData.twistedTranslate_add_ofAddChar, zsmul_eq_mul]
   rw [hfun]
   exact AppellHumbertData.twistedTranslate_comp_zsmul_mem_thetaSpace
     (L.translatedTheta_mem_thetaSpace t) (L.semichar_translatedTheta_sq_eq_one h2t) hnu
 
-/-- For `t ∉ L.lattice`, the dilated twisted translate `(T_u (L.translatedTheta t)) (n * z)`
-vanishes if and only if `n * z + u + t ∈ L.lattice`. -/
-theorem twistedTranslate_translatedTheta_apply_intCast_mul_eq_zero_iff (L : PeriodPair) {t u : ℂ}
-    (ht : t ∉ L.lattice) (n : ℤ) (z : ℂ) :
-    (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) (n * z) = 0 ↔
-      (n : ℂ) * z + u + t ∈ L.lattice := by
+/-- For `t ∉ L.lattice`, the twisted translate `T_u (L.translatedTheta t)` vanishes at `w` if and
+only if `w + u + t ∈ L.lattice`. -/
+theorem twistedTranslate_translatedTheta_apply_eq_zero_iff (L : PeriodPair) {t u : ℂ}
+    (ht : t ∉ L.lattice) (w : ℂ) :
+    (ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) w = 0 ↔
+      w + u + t ∈ L.lattice := by
   simp [AppellHumbertData.twistedTranslate_apply, exp_ne_zero, L.translatedTheta_eq_zero_iff ht]
 
 end PeriodPair

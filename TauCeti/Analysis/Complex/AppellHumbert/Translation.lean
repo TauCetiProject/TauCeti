@@ -239,6 +239,18 @@ theorem riemannChar_neg (a : V) : D.riemannChar (-a) = (D.riemannChar a)⁻¹ :=
 theorem riemannChar_coe (l : L) : D.riemannChar l = 1 :=
   AddChar.ext _ _ fun l' ↦ D.circleExp_two_pi_mul_riemannForm_eq_one l l'
 
+/-- Scaling the translation vector by `n : ℤ` is the same as scaling the lattice vector:
+`exp (2πi E (n • a, l)) = exp (2πi E (a, n • l))`. -/
+theorem riemannChar_zsmul_apply (n : ℤ) (a : V) (l : L) :
+    D.riemannChar (n • a) l = D.riemannChar a (n • l) := by
+  simp only [riemannChar_apply, AddSubgroupClass.coe_zsmul, map_zsmul, LinearMap.smul_apply]
+
+/-- If `n • a ∈ L`, then every value of the Riemann character at `a` is an `n`-th root of unity. -/
+theorem riemannChar_apply_pow_eq_one_of_nsmul_mem {n : ℕ} {a : V} (ha : n • a ∈ L) (l : L) :
+    D.riemannChar a l ^ n = 1 := by
+  rw [← AddChar.map_nsmul_eq_pow, ← natCast_zsmul, ← D.riemannChar_zsmul_apply, natCast_zsmul,
+    show n • a = ((⟨n • a, ha⟩ : L) : V) from rfl, riemannChar_coe, _root_.one_apply]
+
 /-- The Riemann character of `n • D` at `a` is the Riemann character of `D` at `n • a`. -/
 @[simp]
 theorem riemannChar_nsmul (n : ℕ) (a : V) : (n • D).riemannChar a = D.riemannChar (n • a) := by
@@ -282,6 +294,12 @@ theorem twistedTranslate_eq_of_form_eq {L' : Submodule ℤ V} {D' : AppellHumber
     (h : D.form = D'.form) (a : V) : D.twistedTranslate a = D'.twistedTranslate a := by
   ext f z
   simp [h]
+
+/-- Twisting `D` by a unitary character does not change its twisted translations. -/
+@[simp]
+theorem twistedTranslate_add_ofAddChar (ψ : AddChar L Circle) (a : V) :
+    (D + ofAddChar ψ).twistedTranslate a = D.twistedTranslate a :=
+  (D + ofAddChar ψ).twistedTranslate_eq_of_form_eq (form_add_ofAddChar D ψ) a
 
 /-- The twisted translation by `0` is the identity. -/
 @[simp]
@@ -431,20 +449,15 @@ theorem twistedTranslate_mem_thetaSpace_of_mem_dualSubmodule {a : V}
     D.twistedTranslate a f ∈ D.thetaSpace := by
   simpa [(D.riemannChar_eq_one_iff).mpr ha] using twistedTranslate_mem_thetaSpace hf a
 
-/-- If the semicharacter of `D` has square `1`, `f ∈ D.thetaSpace`, `N • u ∈ L`, and `l ∈ L`,
-then shifting the twisted translation parameter by `(2 * N) • l` leaves `D.twistedTranslate u f`
-unchanged. -/
+/-- If `f ∈ D.thetaSpace`, `N • u ∈ L`, and `l ∈ L` with `D.semichar l ^ 2 = 1`, then shifting
+the twisted translation parameter by `(2 * N) • l` leaves `D.twistedTranslate u f` unchanged. -/
 theorem twistedTranslate_add_two_mul_nsmul_of_mem_thetaSpace (hf : f ∈ D.thetaSpace)
-    (hχ : ∀ l : L, D.semichar l ^ 2 = 1) {N : ℕ} {u : V} (hNu : N • u ∈ L) (l : L) :
+    {N : ℕ} {u : V} (hNu : N • u ∈ L) {l : L} (hχ : D.semichar l ^ 2 = 1) :
     D.twistedTranslate (u + (2 * N) • (l : V)) f = D.twistedTranslate u f := by
   set m : L := (2 * N) • l
   have hm : (m : V) = (2 * N) • (l : V) := by simp [m]
   have hsem : D.semichar m = 1 := by
-    have hzm : m = ((2 * N : ℕ) : ℤ) • l := (natCast_zsmul l (2 * N)).symm
-    rw [hzm, D.semichar_apply_zsmul_eq_pow_natAbs_sq (hχ l)]
-    have hsq : ((2 * N : ℕ) : ℤ).natAbs ^ 2 = 2 * (2 * N ^ 2) := by
-      simp only [Int.natAbs_natCast]; ring
-    rw [hsq, pow_mul, hχ l, one_pow]
+    rw [D.semichar_apply_nsmul, pow_mul, hχ, one_pow]
   have hphase : exp ((π : ℂ) * I * (D.riemannForm u m : ℂ)) = 1 := by
     have hE : D.riemannForm u m = 2 * D.riemannForm (N • u) l := by
       have hmR : (m : V) = (2 * N : ℝ) • (l : V) := by
@@ -490,11 +503,8 @@ theorem twistedTranslate_comp_zsmul_mem_thetaSpace (hf : f ∈ D.thetaSpace)
     simp only [form_nsmul, Dtu, form_add_ofAddChar, FunLike.coe_smul, Pi.smul_apply, hD]
     simp only [nsmul_eq_mul, hsq]
   have hrcu : D.riemannChar u (n • l) = 1 := by
-    have hE : D.riemannForm u (n • (l : V)) = D.riemannForm (n • u) l := by
-      have hn (x : V) : n • x = (n : ℝ) • x := (Int.cast_smul_eq_zsmul ℝ n x).symm
-      rw [hn, hn, map_smul, map_smul, LinearMap.smul_apply]
-    rw [riemannChar_apply, AddSubgroupClass.coe_zsmul, hE]
-    exact D.circleExp_two_pi_mul_riemannForm_eq_one ⟨n • u, hnu⟩ l
+    rw [← D.riemannChar_zsmul_apply, show n • u = ((⟨n • u, hnu⟩ : L) : V) from rfl,
+      riemannChar_coe, _root_.one_apply]
   have hsem : D.semichar (n • l) = D.semichar l ^ (n.natAbs ^ 2) :=
     D.semichar_apply_zsmul_eq_pow_natAbs_sq (hχ l) n
   simp only [factor_def, semichar_nsmul, Pi.pow_apply, hform, Dtu, semichar_add, semichar_ofAddChar,

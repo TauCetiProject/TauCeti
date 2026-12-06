@@ -315,6 +315,14 @@ theorem sigmaSign_neg (l : Λ) : sigmaSign Λ (-l) = sigmaSign Λ l := by
   simp [sigmaSign, neg_div]
 
 omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
+/-- `ε` takes values in `{±1}`: `ε (l) ^ 2 = 1`. -/
+@[simp]
+theorem sigmaSign_sq (l : Λ) : sigmaSign Λ l ^ 2 = 1 := by
+  classical
+  unfold sigmaSign
+  split_ifs <;> simp
+
+omit [DiscreteTopology Λ] [IsZLattice ℝ Λ] in
 /-- The value of `ε` as a complex number. -/
 theorem coe_sigmaSign (l : Λ) :
     (sigmaSign Λ l : ℂ) = (open Classical in if (l : ℂ) / 2 ∈ Λ then 1 else -1) := by
