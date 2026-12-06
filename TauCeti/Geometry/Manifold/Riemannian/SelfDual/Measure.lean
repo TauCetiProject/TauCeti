@@ -5,15 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy
 public import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Measure
 import TauCeti.Geometry.Manifold.Riemannian.FormMetric
 
 /-!
 # Self-dual energies against the Riemannian measure
 
-On an oriented Riemannian manifold of dimension `k + k` with `k` even,
-`TauCeti.Geometry.Manifold.Riemannian.SelfDual.Basic` states its energy identities for integrals
+On an oriented Riemannian manifold of dimension `k + k`,
+`TauCeti.Geometry.Manifold.Riemannian.SelfDual.Energy` states its energy identities for integrals
 of top forms `∫_M f vol`. This file restates one of them, the Chern–Weil identity
 `∫ |α|² = 2 ∫ |α⁺|² - ∫_M α ∧ α`, against the Riemannian volume measure, through
 `TauCeti.integralTopForm_smul_riemannianVolumeForm`.
@@ -47,13 +47,13 @@ local instance : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x)
     (IB := I) (n := 1) (F := E) (V := fun x : M ↦ TangentSpace I x)
 
 /-- **Chern–Weil against the Riemannian measure.** On an oriented Riemannian manifold of dimension
-`k + k` with `k` even, a compactly supported smooth `k`-form `α` has
+`k + k`, a compactly supported smooth `k`-form `α` has
 `∫ |α|² = 2 ∫ |α⁺|² - ∫_M α ∧ α`, with the energies integrated against the Riemannian volume
 measure. This combines
 `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_add` and
 `TauCeti.SmoothForm.integralTopForm_wedge_self`. -/
 theorem integral_inner_self_eq_two_mul_sub (o : Manifold.Orientation I M (Fin (k + k)))
-    (hk : Even k) {α : SmoothForm I M ℝ k} (hα : α ∈ compactlySupportedForms I M k) :
+    {α : SmoothForm I M ℝ k} (hα : α ∈ compactlySupportedForms I M k) :
     ∫ x, alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) ∂riemannianVolume I M =
       2 * ∫ x, alternatingFormInner (TangentSpace I x) k ((selfDualPart o α).val x)
         ((selfDualPart o α).val x) ∂riemannianVolume I M -
@@ -68,7 +68,7 @@ theorem integral_inner_self_eq_two_mul_sub (o : Manifold.Orientation I M (Fin (k
         simpa only [formMetric_inner] using (formMetric I M k).hasCompactSupport_inner
           (η := φ.val) (.inl ((mem_compactlySupportedForms I).mp hφ)))
   have h₁ := integralTopForm_inner_self_smul_riemannianVolumeForm_eq_add o hα
-  have h₂ := integralTopForm_wedge_self o hk hα
+  have h₂ := integralTopForm_wedge_self o hα
   rw [hconv (selfDualPart_mem_compactlySupportedForms o hα),
     hconv (antiSelfDualPart_mem_compactlySupportedForms o hα)] at h₁ h₂
   rw [hconv hα] at h₁
