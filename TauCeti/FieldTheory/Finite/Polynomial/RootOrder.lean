@@ -110,7 +110,8 @@ theorem exists_mem_Icc_pow_natCard_pow_eq_self {p : k[X]} (hp : p ≠ 0) {x : K}
   have hint : IsIntegral k x := IsAlgebraic.isIntegral ⟨p, hp, hx⟩
   exact ⟨(minpoly k x).natDegree,
     (minpoly.irreducible hint).natDegree_mem_Icc (minpoly.dvd k x hx) hp hr,
-    hint.pow_natCard_pow_eq_self_iff_natDegree_minpoly_dvd.mpr dvd_rfl⟩
+    by have := Fintype.ofFinite k; simpa [Nat.card_eq_fintype_card] using
+      pow_card_pow_natDegree_minpoly k hint⟩
 
 /-- Every root `x` in a domain `k`-algebra of `p : k[X]` (`p.coeff 0 ≠ 0`, `deg ≤ r`) satisfies
 `x ^ (q ^ d - 1) = 1` for some `d ∈ Set.Icc 1 r`. -/

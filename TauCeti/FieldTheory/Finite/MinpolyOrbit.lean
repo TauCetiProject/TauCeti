@@ -198,14 +198,6 @@ theorem _root_.Irreducible.pow_card_pow_natDegree_sub_one_eq_one (hP : Irreducib
     |>.pow_sub_one_eq_one_of_pow_eq_self <| by
     rw [Nat.card_eq_fintype_card]; exact (pow_card_pow_eq_self_iff hP hx).2 dvd_rfl
 
-/-- An integral element `x` in a domain `k`-algebra over a finite field `k` with `q` elements
-satisfies `x ^ q ^ n = x` if and only if `(minpoly k x).natDegree ∣ n`. -/
-theorem _root_.IsIntegral.pow_natCard_pow_eq_self_iff_natDegree_minpoly_dvd [IsDomain K] {x : K}
-    (hx : IsIntegral k x) {n : ℕ} : x ^ Nat.card k ^ n = x ↔ (minpoly k x).natDegree ∣ n := by
-  have := Fintype.ofFinite k
-  rw [Nat.card_eq_fintype_card]
-  exact pow_card_pow_eq_self_iff (minpoly.irreducible hx) (minpoly.aeval k x)
-
 end RootOfUnity
 
 omit [Fintype k] in
