@@ -39,8 +39,10 @@ theorem in `TauCeti.Analysis.VonNeumannAlgebra.Projection.Comparison` is stated 
 * `VonNeumannAlgebra.ProjectionEquivalent.mul_left`,
   `VonNeumannAlgebra.ProjectionEquivalent.exists_le_projectionEquivalent_of_le`: cutting down by a
   central projection, and restriction of an equivalence to subprojections.
-* `VonNeumannAlgebra.ProjectionSubequivalent`, `VonNeumannAlgebra.projectionSubequivalent_iff`:
-  Murray–von Neumann subequivalence and its characterization by a partial isometry.
+* `VonNeumannAlgebra.ProjectionSubequivalent`,
+  `VonNeumannAlgebra.projectionSubequivalent_iff_exists_projectionEquivalent`,
+  `VonNeumannAlgebra.projectionSubequivalent_iff`: Murray–von Neumann subequivalence, its
+  unfolding, and its characterization by a partial isometry.
 * `VonNeumannAlgebra.ProjectionSubequivalent.refl`,
   `VonNeumannAlgebra.ProjectionSubequivalent.trans`,
   `VonNeumannAlgebra.ProjectionSubequivalent.mul_left`: reflexivity, transitivity and cutting down
@@ -259,6 +261,14 @@ end ProjectionEquivalent
 Murray–von Neumann equivalent in `M` to a projection below `q`. -/
 def ProjectionSubequivalent (M : VonNeumannAlgebra H) (p q : H →L[ℂ] H) : Prop :=
   IsStarProjection q ∧ q ∈ M ∧ ∃ e, e ≤ q ∧ ProjectionEquivalent M p e
+
+/-- Unfolding of `VonNeumannAlgebra.ProjectionSubequivalent`: `p` is Murray–von Neumann equivalent
+in `M` to a projection `e ≤ q`, where `q` is a projection of `M`. -/
+theorem projectionSubequivalent_iff_exists_projectionEquivalent {M : VonNeumannAlgebra H}
+    {p q : H →L[ℂ] H} :
+    ProjectionSubequivalent M p q ↔
+      IsStarProjection q ∧ q ∈ M ∧ ∃ e, e ≤ q ∧ ProjectionEquivalent M p e :=
+  Iff.rfl
 
 /-- Characterization of `VonNeumannAlgebra.ProjectionSubequivalent` by an implementing partial
 isometry `v ∈ M` with initial projection `p` and final projection below `q`. -/
