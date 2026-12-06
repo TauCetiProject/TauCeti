@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Composition.Expansion
 public import TauCeti.Analysis.Pseudodifferential.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.WeakParameter.Parametrix
 import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
+import TauCeti.Analysis.Pseudodifferential.Pseudolocality
 
 /-!
 # The right and left parametrices of `1 - r A` as operators, in the weakly parametric calculus
@@ -86,6 +87,17 @@ first `N` terms of the expansion of `Bₙ(r)` with the symbol `1 - r p` add up t
 weakly parameter-dependent `σ` of frequency order `d - N`, and only the term without derivatives
 sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
 
+## Away from the localization
+
+The output of a local parametrix `ψ₁ Op(Bₙ(r)) φ` is not confined near the support of `φ`, but its
+part away from that support is harmless uniformly in the parameter: for compactly supported cutoffs
+`ψ` and `χ` with disjoint supports and every weakly parameter-dependent symbol `a`, the operators
+`ψ Op(a(r)) χ` map `H^s` into `H^t` for all real `s` and `t`, with norms bounded uniformly in
+`r ∈ R` (`TauCeti.WeakParameterSymbol.exists_norm_toDistr_quantizeSobolev_smulLeft_smulLeftCLM_le`).
+This is uniform pseudolocality
+(`TauCeti.Symbol.exists_norm_toDistr_quantizeSobolev_smulLeft_smulLeftCLM_le`) applied to the
+symbols `a(r)`, whose seminorms are bounded uniformly in `r`.
+
 ## Main results
 
 * `WeakParameterSymbol.exists_smul_quantizeSchwartzValue_rightNormalizedResolventParametrix_eq_add`:
@@ -101,6 +113,9 @@ sees the constant `1`. The remainder symbol is `T(r) = σ(r) - R_N(Bₙ(r), p)`.
   formal left parametrix.
 * `TauCeti.Symbol.exists_coefficient_eq_one_sub_smul`: the symbol `1 - r p`, whose quantization
   is `u ↦ u - r Op(p) u`.
+* `TauCeti.WeakParameterSymbol.exists_norm_toDistr_quantizeSobolev_smulLeft_smulLeftCLM_le`:
+  between cutoffs with disjoint supports, weakly parametric operators map every `H^s` into every
+  `H^t`, uniformly in the parameter.
 
 ## References
 
@@ -116,7 +131,7 @@ public section
 noncomputable section
 
 open Finset Filter TopologicalSpace
-open scoped ContDiff Topology SchwartzMap
+open scoped ContDiff Topology SchwartzMap BesselPotentialSpace
 
 namespace TauCeti
 
@@ -489,6 +504,31 @@ theorem exists_quantizeSchwartzValue_eq_add_of_isAsymptoticSum_leftNormalizedRes
   abel
 
 end Operator
+
+section OffDiagonal
+
+variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
+  [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W] {d m : ℝ}
+
+/-- **Weakly parametric operators between separated cutoffs are uniformly smoothing.** Let `a` be a
+weakly parameter-dependent symbol, for instance the truncated parametrix `ψ₁ Bₙ` of `1 - r p`, and
+let `ψ` and `χ` be compactly supported Schwartz functions with disjoint supports. For all real `s`
+and `t` the operators `v ↦ ψ Op(a(r)) (χ v)` map `H^s` into `H^t`, with operator norms bounded
+uniformly in `r ∈ R`. This controls the part of a local parametrix `ψ₁ Op(Bₙ(r)) φ` read away from
+the support of `φ`, uniformly in the spectral parameter. -/
+theorem exists_norm_toDistr_quantizeSobolev_smulLeft_smulLeftCLM_le
+    (a : WeakParameterSymbol n R V W d m) {ψ χ : 𝓢(CoordinateSpace n, ℂ)}
+    (hψ : HasCompactSupport ψ) (hχ : HasCompactSupport χ)
+    (hψχ : Disjoint (tsupport ψ) (tsupport χ)) (s t : ℝ) :
+    ∃ C, ∀ r : R, ∃ T : H^{s}(CoordinateSpace n, V) →L[ℂ] H^{t}(CoordinateSpace n, W),
+      ‖T‖ ≤ C ∧ ∀ v, (T v).toDistr =
+        ((Symbol.smulLeft (ψ.smooth ⊤) (a.toSymbol r.property)).quantizeSobolev
+          (Symbol.hasCompactSpatialSupport_smulLeft (ψ.smooth ⊤) hψ _) s
+            (BesselPotentialSpace.smulLeftCLM s χ v)).toDistr :=
+  Symbol.exists_norm_toDistr_quantizeSobolev_smulLeft_smulLeftCLM_le
+    (fun K α β ↦ a.bddAbove_seminorm_toSymbol K α β) hψ hχ hψχ s t
+
+end OffDiagonal
 
 end WeakParameterSymbol
 
