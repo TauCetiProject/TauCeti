@@ -8,7 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import TauCeti.LinearAlgebra.Unimodular
 import TauCeti.LinearAlgebra.Matrix.Range
-import TauCeti.LinearAlgebra.Matrix.Submatrix
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # Unimodular frames and their faces
