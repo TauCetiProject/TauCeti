@@ -67,6 +67,18 @@ open scoped Manifold InnerProductSpace TauCeti.ComplexManifold
 
 noncomputable section
 
+namespace TauCeti
+
+/-- The radius `√(a / π)` of the disc of area `a` is positive for `a > 0`. -/
+theorem sqrt_div_pi_pos {a : ℝ} (ha : 0 < a) : 0 < √(a / Real.pi) :=
+  Real.sqrt_pos.2 (div_pos ha Real.pi_pos)
+
+/-- The area `a` is positive when `√(a / π)` exceeds some `x ≥ 0`. -/
+theorem pos_of_lt_sqrt_div_pi {a x : ℝ} (h0 : 0 ≤ x) (hx : x < √(a / Real.pi)) : 0 < a :=
+  (div_pos_iff_of_pos_right Real.pi_pos).1 (Real.sqrt_pos.1 (h0.trans_lt hx))
+
+end TauCeti
+
 namespace OnePoint
 
 /-- **The disc chart of the sphere of area `a`.** The partial diffeomorphism of the Riemann sphere
@@ -133,9 +145,6 @@ theorem areaDiscChart_source (a : ℝ) : (areaDiscChart a).source = {(∞ : OneP
 theorem infty_notMem_areaDiscChart_source (a : ℝ) :
     (∞ : OnePoint ℂ) ∉ (areaDiscChart a).source := by
   simp
-
-private theorem sqrt_div_pi_pos {a : ℝ} (ha : 0 < a) : 0 < √(a / Real.pi) :=
-  Real.sqrt_pos.2 (div_pos ha Real.pi_pos)
 
 /-- For `a > 0`, the disc chart maps onto the open disc of radius `√(a / π)`. -/
 theorem areaDiscChart_target {a : ℝ} (ha : 0 < a) :

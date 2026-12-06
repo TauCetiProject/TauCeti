@@ -131,10 +131,6 @@ def areaPolydiscChart :
 
 variable {a}
 
-/-- The area `a` is positive when `√(a / π)` exceeds some `x ≥ 0`. -/
-theorem pos_of_lt_sqrt_div_pi {x : ℝ} (h0 : 0 ≤ x) (hx : x < √(a / Real.pi)) : 0 < a :=
-  (div_pos_iff_of_pos_right Real.pi_pos).1 (Real.sqrt_pos.1 (h0.trans_lt hx))
-
 /-- The polydisc chart is the disc chart on each factor. -/
 @[simp]
 theorem areaPolydiscChart_apply (y : OnePoint ℂ × OnePoint ℂ) :
@@ -164,18 +160,6 @@ theorem mem_areaPolydiscChart_source_iff {y : OnePoint ℂ × OnePoint ℂ} :
     y ∈ (areaPolydiscChart a).source ↔
       y.1 ∈ (OnePoint.areaDiscChart a).source ∧ y.2 ∈ (OnePoint.areaDiscChart a).source := by
   rw [areaPolydiscChart, PartialDiffeomorph.prod_source, mem_prod]
-
-/-- The polydisc coordinate has norm at least that of the first disc coordinate. -/
-theorem norm_areaDiscChart_fst_le_norm_areaPolydiscChart (y : OnePoint ℂ × OnePoint ℂ) :
-    ‖OnePoint.areaDiscChart a y.1‖ ≤ ‖areaPolydiscChart a y‖ := by
-  rw [areaPolydiscChart_apply, Prod.norm_def]
-  exact le_max_left _ _
-
-/-- The polydisc coordinate has norm at least that of the second disc coordinate. -/
-theorem norm_areaDiscChart_snd_le_norm_areaPolydiscChart (y : OnePoint ℂ × OnePoint ℂ) :
-    ‖OnePoint.areaDiscChart a y.2‖ ≤ ‖areaPolydiscChart a y‖ := by
-  rw [areaPolydiscChart_apply, Prod.norm_def]
-  exact le_max_right _ _
 
 /-- For `a > 0`, the target of the polydisc chart is the polydisc of radius `√(a / π)`. -/
 theorem areaPolydiscChart_target (ha : 0 < a) :
@@ -298,7 +282,8 @@ theorem prodMk_imp_norm_areaPolydiscChart_of_snd {p : ℝ → Prop} (hp : Monoto
     (hw : w ∈ (OnePoint.areaDiscChart a).source → p ‖OnePoint.areaDiscChart a w‖)
     (z : OnePoint ℂ) :
     (z, w) ∈ (areaPolydiscChart a).source → p ‖areaPolydiscChart a (z, w)‖ := fun h ↦
-  hp (norm_areaDiscChart_snd_le_norm_areaPolydiscChart (z, w))
+  hp (areaPolydiscChart_apply (z, w) ▸
+    norm_snd_le (OnePoint.areaDiscChart a z, OnePoint.areaDiscChart a w))
     (hw (mem_areaPolydiscChart_source_iff.1 h).2)
 
 /-- Let `p` be an upward closed condition on norms. If `w` is outside the source of the disc chart
@@ -309,7 +294,8 @@ theorem prodMk_imp_norm_areaPolydiscChart_of_fst {p : ℝ → Prop} (hp : Monoto
     (hw : w ∈ (OnePoint.areaDiscChart a).source → p ‖OnePoint.areaDiscChart a w‖)
     (z : OnePoint ℂ) :
     (w, z) ∈ (areaPolydiscChart a).source → p ‖areaPolydiscChart a (w, z)‖ := fun h ↦
-  hp (norm_areaDiscChart_fst_le_norm_areaPolydiscChart (w, z))
+  hp (areaPolydiscChart_apply (w, z) ▸
+    norm_fst_le (OnePoint.areaDiscChart a w, OnePoint.areaDiscChart a z))
     (hw (mem_areaPolydiscChart_source_iff.1 h).1)
 
 variable {r : ℝ} (hr : r < √(a / Real.pi)) {w : OnePoint ℂ}
