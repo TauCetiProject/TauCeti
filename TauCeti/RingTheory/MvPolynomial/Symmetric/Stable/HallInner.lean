@@ -80,6 +80,12 @@ polynomials in any alphabet of at least `n` letters (`TauCeti.hallInner_stableSy
 noncomputable def stableHallInner : LinearMap.BilinForm R (stableSymmetricSubmodule R n) :=
   (stableSchurBasis R n).toDual
 
+variable (R n) in
+/-- The Hall inner product on the symmetric functions of degree `n` is the bilinear form of the
+Schur basis. -/
+theorem stableHallInner_def : stableHallInner R n = (stableSchurBasis R n).toDual :=
+  (rfl)
+
 /-- **Pairing with a Schur function on the right reads off the Schur coordinate.** -/
 @[simp]
 theorem stableHallInner_stableSchur_right (f : stableSymmetricSubmodule R n) (μ : n.Partition) :
