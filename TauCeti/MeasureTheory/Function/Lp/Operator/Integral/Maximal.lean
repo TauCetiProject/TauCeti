@@ -44,16 +44,19 @@ namespace TauCeti
 
 variable {α β 𝕜 : Type*} [MeasurableSpace α] [MeasurableSpace β] [RCLike 𝕜]
 
+omit [MeasurableSpace α] in
 private theorem kernel_mul_zero_ae (ν : Measure β) (K : α × β → 𝕜) (x : α) :
     (fun y ↦ K (x, y) * (0 : Lp 𝕜 2 ν) y) =ᵐ[ν] 0 :=
   (Lp.coeFn_zero 𝕜 2 ν).mono fun y hy ↦ by simp only [hy, Pi.zero_apply, mul_zero]
 
+omit [MeasurableSpace α] in
 private theorem kernel_mul_add_ae (ν : Measure β) (K : α × β → 𝕜)
     (f g : Lp 𝕜 2 ν) (x : α) :
     (fun y ↦ K (x, y) * (f + g) y) =ᵐ[ν]
       fun y ↦ K (x, y) * f y + K (x, y) * g y :=
   (Lp.coeFn_add f g).mono fun y hy ↦ by simp only [hy, Pi.add_apply, mul_add]
 
+omit [MeasurableSpace α] in
 private theorem kernel_mul_smul_ae (ν : Measure β) (K : α × β → 𝕜)
     (c : 𝕜) (f : Lp 𝕜 2 ν) (x : α) :
     (fun y ↦ K (x, y) * (c • f) y) =ᵐ[ν] fun y ↦ c • (K (x, y) * f y) := by
@@ -210,7 +213,10 @@ theorem maximalIntegralOperatorL2_apply_of_memLp
     coeFn_integralOperatorL2 (hK.toLp K) (f : Lp 𝕜 2 ν),
     Measure.ae_ae_of_ae_prod hK.coeFn_toLp] with x hx hy hrow
   rw [hx, hy, kernelIntegral_apply]
-  exact integral_congr_ae (hrow.mono fun y h ↦ congrArg (· * (f : Lp 𝕜 2 ν) y) h).symm
+  have hmul : (fun y ↦ (hK.toLp K) (x, y) * (f : Lp 𝕜 2 ν) y) =ᵐ[ν]
+      fun y ↦ K (x, y) * (f : Lp 𝕜 2 ν) y :=
+    hrow.mono fun y h ↦ congrArg (· * (f : Lp 𝕜 2 ν) y) h
+  exact integral_congr_ae hmul.symm
 
 /-- Changing the kernel on a product null set preserves the maximal domain and action.
 Only the second measure is required to be s-finite. -/
