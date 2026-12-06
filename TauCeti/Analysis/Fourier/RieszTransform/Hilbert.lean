@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Kernel
 public import TauCeti.MeasureTheory.Function.Lp.Multiplication.Basic
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import TauCeti.Analysis.SpecialFunctions.Log.DivSub
+import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
 public import Mathlib.Basic.Real.Sign
 
 /-!
@@ -227,6 +228,7 @@ theorem not_exists_eLpNorm_one_rieszTransform_real_le [Nontrivial F] {v : ℝ} (
   exact not_integrable_rieszTransform_indicatorConstLp hv zero_lt_one hc
     (memLp_one_iff_integrable.1 ((hC f).trans_lt (ENNReal.mul_lt_top ENNReal.coe_lt_top hf)))
 
+open Filter Topology in
 /-- **The Hilbert transform of an interval is unbounded.** On the real line, for `v ≠ 0`, `a < b`
 and `c ≠ 0`, the Riesz transform `R_v (c 1_{[a, b]})` is not essentially bounded: just to the
 right of `b` its norm is `(|v| / π) log ((x - a) / (x - b)) ‖c‖`, which tends to `∞` as `x → b`. -/
@@ -237,41 +239,27 @@ theorem eLpNorm_top_rieszTransform_indicatorConstLp_eq_top {v : ℝ} (hv : v ≠
       ∞ := by
   set g := rieszTransform F v
     (indicatorConstLp (s := Icc a b) 2 measurableSet_Icc measure_Icc_lt_top.ne c)
-  set K := |v| / π * ‖c‖
-  have hK : 0 < K := by
-    have := norm_pos_iff.2 hc
-    have := abs_pos.2 hv
-    positivity
-  refine ENNReal.eq_top_of_forall_nnreal_le fun r ↦ ?_
-  -- On `(b, b + η)` with `η = (b - a) / exp (r / K)`, the ratio `(x - a) / (x - b)` is at least
-  -- `(b - a) / η = exp (r / K)`, so `‖g x‖ = K log ((x - a) / (x - b)) ≥ r`.
-  set η := (b - a) / Real.exp (r / K)
-  have hη : 0 < η := div_pos (sub_pos.2 hab) (Real.exp_pos _)
-  have hbound : ∀ᵐ x ∂volume.restrict (Ioo b (b + η)), ‖(r : ℝ)‖ ≤ ‖g x‖ := by
-    filter_upwards [ae_restrict_of_ae
-        (ae_rieszTransform_indicatorConstLp_eq_log_smul (F := F) v hab.le c),
-      ae_restrict_mem measurableSet_Ioo] with x hx hxs
-    have hxb : 0 < x - b := sub_pos.2 hxs.1
-    have hlog : (r : ℝ) / K ≤ Real.log ((x - a) / (x - b)) := by
-      rw [Real.le_log_iff_exp_le (div_pos (by linarith) hxb)]
-      calc Real.exp (r / K) = (b - a) / η := by
-            simp only [η]
-            field_simp [(sub_pos.2 hab).ne']
-        _ ≤ (x - a) / (x - b) := div_le_div₀ (by linarith) (by linarith) hxb (by linarith [hxs.2])
-    have hlog0 : 0 ≤ Real.log ((x - a) / (x - b)) := (div_nonneg r.coe_nonneg hK.le).trans hlog
-    rw [Real.norm_of_nonneg r.coe_nonneg, hx fun h ↦ hxs.1.not_ge h.2, norm_smul]
-    calc (r : ℝ) = K * (r / K) := by field_simp
-      _ ≤ K * Real.log ((x - a) / (x - b)) := by gcongr
-      _ = _ := by
-        simp [K, abs_of_nonneg hlog0, abs_of_pos Real.pi_pos]
-        ring
-  have hs : volume.restrict (Ioo b (b + η)) ≠ 0 := by
-    simp [Measure.restrict_eq_zero, hη]
-  calc (r : ℝ≥0∞) = eLpNorm (fun _ ↦ (r : ℝ)) ∞ (volume.restrict (Ioo b (b + η))) := by
-        simp [eLpNorm_const _ ENNReal.top_ne_zero hs]
-    _ ≤ eLpNorm g ∞ (volume.restrict (Ioo b (b + η))) :=
-        eLpNorm_mono_ae aestronglyMeasurable_const hbound
-    _ ≤ eLpNorm g ∞ volume := eLpNorm_mono_measure _ Measure.restrict_le_self
+  -- The ratio `(x - a) / (x - b)` tends to `∞` as `x → b⁺`, hence so does the norm of
+  -- `(v / π * log ((x - a) / (x - b))) • c`, which agrees with `g` almost everywhere on `(b, ∞)`.
+  have hratio : Tendsto (fun x ↦ (x - a) / (x - b)) (𝓝[>] b) atTop := by
+    simp_rw [div_eq_mul_inv]
+    refine Tendsto.pos_mul_atTop (sub_pos.2 hab)
+      (tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right a).tendsto b))
+      (tendsto_inv_nhdsGT_zero.comp (tendsto_nhdsWithin_iff.2 ⟨?_, ?_⟩))
+    · simpa using tendsto_nhdsWithin_of_tendsto_nhds ((continuous_sub_right b).tendsto b)
+    · exact eventually_nhdsWithin_of_forall fun x hx ↦ sub_pos.2 hx
+  have hnorm : Tendsto (fun x ↦ ‖(v / π * Real.log ((x - a) / (x - b))) • c‖) (𝓝[>] b) atTop := by
+    simp_rw [norm_smul, Real.norm_eq_abs, abs_mul]
+    exact ((tendsto_abs_atTop_atTop.comp (Real.tendsto_log_atTop.comp hratio)).const_mul_atTop
+      (by positivity)).atTop_mul_const (norm_pos_iff.2 hc)
+  have hg : ¬ MemLp g ∞ volume := fun hg ↦
+    not_memLp_top_of_tendsto_norm_nhdsWithin_atTop isOpen_Ioi (by simp) hnorm <|
+      (hg.mono_measure Measure.restrict_le_self).ae_eq <| by
+        filter_upwards [ae_restrict_of_ae
+            (ae_rieszTransform_indicatorConstLp_eq_log_smul (F := F) v hab.le c),
+          ae_restrict_mem measurableSet_Ioi] with x hx hxb
+        exact hx fun h ↦ (not_le.2 hxb) h.2
+  exact not_lt_top_iff.1 hg
 
 /-- **The Hilbert transform is not bounded on `L^∞`.** On the real line, for `v ≠ 0` and nonzero
 `F`, there is no constant `C` with `‖R_v f‖_∞ ≤ C ‖f‖_∞` for every `f ∈ L²`: the indicator of
