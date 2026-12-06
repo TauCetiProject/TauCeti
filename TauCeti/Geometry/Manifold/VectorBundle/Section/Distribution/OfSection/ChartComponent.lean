@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection
+public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.DoubleDual
 
 /-!
 # Chart components of the distributional section of a section
@@ -28,7 +29,9 @@ everywhere in every preferred chart
 on locally integrable functions modulo null sets. On continuous sections `ofSection` is injective
 (`TauCeti.BundleDistribution.ofSection_injective_of_continuous`): the chart readings of a
 continuous section are continuous on the chart target
-(`TauCeti.continuousOn_localRep_baseSetChart_target`).
+(`TauCeti.continuousOn_localRep_baseSetChart_target`). Applied to the dual-density bundle, this
+says that a dual-density test `φ` is determined by its pairings `u ↦ ∫ φ (u)` with the bundle
+tests (`TauCeti.BundleTest.ofSectionApplyCLM_injective`).
 -/
 
 public section
@@ -172,5 +175,27 @@ theorem BundleDistribution.ofSection_eq_ofSection_iff {v : (x : M) → W x}
         ((extChartAt I α).target ∩ (extChartAt I α).symm ⁻¹' (trivializationAt G W α).baseSet)]
         FirstJetBundle.localRep I G v α :=
   ⟨BundleDistribution.localRep_ae_eq_of_ofSection_eq hu hv, BundleDistribution.ofSection_congr_ae⟩
+
+/-- **A dual-density test is determined by its pairings with the bundle tests**: if
+`∫ φ (u) = ∫ ψ (u)` for every bundle test `u` of `W`, then `φ = ψ`. Through the identification of
+the bundle tests of `W` with the dual-density tests of `Hom(W, |Λ|)`
+(`TauCeti.DualDensityTest.doubleDualEquiv`), the hypothesis says that `φ` and `ψ`, as continuous
+sections of `Hom(W, |Λ|)`, have the same distributional section. -/
+theorem BundleTest.ofSectionApplyCLM_injective :
+    Function.Injective (BundleTest.ofSectionApplyCLM (I := I) (F := G) (V := W)) := by
+  intro φ ψ h
+  have h' : BundleDistribution.ofSection I (G →L[ℝ] ℝ) ⇑φ =
+      BundleDistribution.ofSection I (G →L[ℝ] ℝ) ⇑ψ := by
+    refine DFunLike.ext _ _ fun χ ↦ ?_
+    -- The pairing of `φ` with `u` is the distributional section of `φ` at the test of `u`.
+    have key (φ : DualDensityTest I M G W) (u : BundleTest I G W) :
+        BundleTest.ofSectionApplyCLM φ u = BundleDistribution.ofSection I (G →L[ℝ] ℝ) ⇑φ
+          (DualDensityTest.doubleDualEquiv.symm u) :=
+      (BundleTest.ofSectionApplyCLM_apply φ u).trans
+        (BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm u φ)
+    have hχ := DFunLike.congr_fun h (DualDensityTest.doubleDualEquiv χ)
+    rwa [key, key, ContinuousLinearEquiv.symm_apply_apply] at hχ
+  exact BundleTest.ext fun x ↦ congrFun (BundleDistribution.ofSection_injective_of_continuous
+    φ.contMDiff.continuous ψ.contMDiff.continuous h') x
 
 end TauCeti
