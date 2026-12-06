@@ -131,8 +131,19 @@ lemma mem_negSupport {e : κ → ℤ} {i : κ} : i ∈ negSupport e ↔ e i < 0 
 
 /-- The Laurent exponents of total degree `m` which are negative only in coordinates of `S`: the
 monomials of degree `m` of the localization at the product of the coordinates in `S`. -/
-@[expose] def chartExponents (m : ℤ) (S : Finset κ) : Set (κ → ℤ) :=
+def chartExponents (m : ℤ) (S : Finset κ) : Set (κ → ℤ) :=
   {e | ∑ i, e i = m ∧ negSupport e ⊆ S}
+
+/-- An exponent occurs on a chart exactly when it has degree `m` and every coordinate
+with negative exponent is inverted on that chart. -/
+@[simp]
+lemma mem_chartExponents {m : ℤ} {S : Finset κ} {e : κ → ℤ} :
+    e ∈ chartExponents m S ↔ ∑ i, e i = m ∧ negSupport e ⊆ S :=
+  Iff.rfl
+
+instance [DecidableEq κ] (m : ℤ) (S : Finset κ) : DecidablePred (· ∈ chartExponents m S) :=
+  fun e ↦ decidable_of_iff (∑ i, e i = m ∧ ∀ i, e i < 0 → i ∈ S) (by
+    simp only [mem_chartExponents, Finset.subset_iff, mem_negSupport])
 
 /-- Enlarging the set of inverted coordinates allows more Laurent exponents. -/
 lemma chartExponents_mono {m : ℤ} {S S' : Finset κ} (h : S ⊆ S') :
@@ -161,19 +172,27 @@ as a presheaf on the finite sets of coordinates ordered by reverse inclusion. -/
     (Finsupp.supported_mono (chartExponents_mono (leOfHom f.unop)))).toAddMonoidHom
 
 /-- Restriction in `presheaf` acts as the identity on underlying Laurent polynomials. -/
-private lemma val_presheaf_map {S S' : ((Finset κ)ᵒᵈ)ᵒᵖ} (f : S ⟶ S')
+@[simp]
+lemma val_presheaf_map {S S' : ((Finset κ)ᵒᵈ)ᵒᵖ} (f : S ⟶ S')
     (x : (presheaf (R := R) m).obj S) :
     ((presheaf m).map f x).val = x.val :=
-  rfl
+  (rfl)
 
 /-- Multiplication by `r` on Laurent polynomials. -/
-@[expose] def smul (r : R) :
+def smul (r : R) :
     presheaf (R := R) (κ := κ) m ⟶ presheaf (R := R) m where
   app _ := AddCommGrpCat.ofHom (DistribSMul.toAddMonoidHom _ r)
   naturality S _ f := AddCommGrpCat.hom_ext (AddMonoidHom.ext
     fun x : Finsupp.supported R R (chartExponents m (ofDual S.unop)) ↦
       (map_smul (Submodule.inclusion (Finsupp.supported_mono
         (chartExponents_mono (leOfHom f.unop)))) r x).symm)
+
+/-- The scalar endomorphism acts on each chart by multiplication on its Laurent polynomials. -/
+@[simp]
+lemma val_smul_app_apply (r : R) (S : ((Finset κ)ᵒᵈ)ᵒᵖ)
+    (x : (presheaf (R := R) m).obj S) :
+    ((smul m r).app S x).val = r • x.val :=
+  (rfl)
 
 variable [DecidableEq κ]
 

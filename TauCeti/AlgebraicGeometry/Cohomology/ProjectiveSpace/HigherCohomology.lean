@@ -124,9 +124,6 @@ private lemma le_exponentBound (e : κ → ℤ) (i : κ) : 0 ≤ e i + exponentB
 
 variable [DecidableEq κ]
 
-private instance (m : ℤ) (S : Finset κ) : DecidablePred (· ∈ chartExponents m S) :=
-  fun _ ↦ inferInstanceAs (Decidable (_ ∧ _))
-
 /-- The exponent of the numerator of the Laurent monomial `xᵉ` written over the denominator
 `(∏_{i ∈ S} xᵢ)ʲ`. -/
 private def numeratorExponent (e : κ → ℤ) (S : Finset κ) (j : ℕ) : κ →₀ ℕ :=
@@ -145,7 +142,8 @@ private lemma degree_numeratorExponent {m : ℤ} {S : Finset κ} {e : κ → ℤ
     (he : e ∈ chartExponents m S) {j : ℕ} (hj : ∀ i ∈ S, 0 ≤ e i + j) :
     ((numeratorExponent e S j).degree : ℤ) = j * S.card + m := by
   rw [Finsupp.degree_eq_sum, Nat.cast_sum]
-  simp_rw [coe_numeratorExponent he.2 hj, Finset.sum_add_distrib, he.1, Finset.sum_ite_mem,
+  obtain ⟨hdegree, hsupp⟩ := mem_chartExponents.mp he
+  simp_rw [coe_numeratorExponent hsupp hj, Finset.sum_add_distrib, hdegree, Finset.sum_ite_mem,
     Finset.univ_inter, Finset.sum_const, nsmul_eq_mul]
   ring
 
@@ -157,7 +155,7 @@ private lemma degree_numeratorExponent_eq_toNat {m : ℤ} {S : Finset κ} {e : �
 
 private lemma shiftExponent_mem_chartExponents {m : ℤ} {S : Finset κ} {k : ℕ} {d : κ →₀ ℕ}
     (hd : (d.degree : ℤ) = (k * S.card : ℕ) + m) : shiftExponent S k d ∈ chartExponents m S := by
-  refine ⟨?_, fun i hi ↦ ?_⟩
+  refine mem_chartExponents.mpr ⟨?_, fun i hi ↦ ?_⟩
   · rw [Finsupp.degree_eq_sum, Nat.cast_sum] at hd
     simp only [shiftExponent, Finset.sum_sub_distrib, Finset.sum_ite_mem, Finset.univ_inter,
       Finset.sum_const, nsmul_eq_mul, hd]
@@ -258,8 +256,9 @@ private lemma coordProd_pow_mul_symmetricAlgebra {S S' : Finset κ} {e : κ → 
   ext i
   refine Nat.cast_injective (R := ℤ) ?_
   simp only [Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul,
-    Nat.cast_add, Nat.cast_mul, indicatorExponent_apply, coe_numeratorExponent he.2 hj,
-    coe_numeratorExponent he'.2 hj']
+    Nat.cast_add, Nat.cast_mul, indicatorExponent_apply,
+    coe_numeratorExponent (mem_chartExponents.mp he).2 hj,
+    coe_numeratorExponent (mem_chartExponents.mp he').2 hj']
   split_ifs <;> push_cast <;> ring
 
 /-- The restriction of the Laurent monomial `c xᵉ` from one standard open to a smaller one is
@@ -369,8 +368,8 @@ private lemma chartSectionsHom_injective {S : Finset κ} (hS : S.Nonempty) :
       have hD : N • indicatorExponent S + numeratorExponent e S j ≠
           N • indicatorExponent S + numeratorExponent e₀ S j := fun h ↦ hne <| funext fun i ↦ by
         have := congrArg (fun d : κ →₀ ℕ ↦ (d i : ℤ)) (add_left_cancel h)
-        rw [coe_numeratorExponent (hmem e he).2 (hj e he),
-          coe_numeratorExponent (hmem e₀ he₀).2 (hj e₀ he₀)] at this
+        rw [coe_numeratorExponent (mem_chartExponents.mp (hmem e he)).2 (hj e he),
+          coe_numeratorExponent (mem_chartExponents.mp (hmem e₀ he₀)).2 (hj e₀ he₀)] at this
         omega
       simp [MvPolynomial.coeff_monomial, hD]
     · exact fun h ↦ (h he₀).elim
@@ -566,14 +565,14 @@ private def laurentToSections :
       (chartFunctor b).op ⋙ sectionsPresheaf (R := R) (M := M) m where
   app S := AddCommGrpCat.ofHom (chartSectionsHom b m (ofDual S.unop))
   naturality S S' f := by
-    ext ⟨g, hg⟩
-    have hmem : ∀ e ∈ g.support, e ∈ chartExponents m (ofDual S.unop) :=
-      fun e he ↦ (Finsupp.mem_supported R g).1 hg he
-    -- the maps of `LaurentCech.presheaf` are inclusions, which do not change the Laurent polynomial
+    ext g
+    have hmem : ∀ e ∈ g.val.support, e ∈ chartExponents m (ofDual S.unop) :=
+      fun e he ↦ (Finsupp.mem_supported R g.val).1 g.property he
     let φ := ((sectionsPresheaf (R := R) (M := M) m).map ((chartFunctor b).map f.unop).op).hom
-    refine (chartSectionsHom_eq_sum b (S := ofDual S'.unop) ⟨g, _⟩).trans <|
-      (Finset.sum_congr rfl fun e he ↦ ?_).trans <| (map_sum φ _ _).symm.trans
-        (congrArg φ (chartSectionsHom_eq_sum b ⟨g, hg⟩).symm)
+    refine (chartSectionsHom_eq_sum b (S := ofDual S'.unop) ((presheaf m).map f g)).trans ?_
+    rw [val_presheaf_map m f g]
+    refine (Finset.sum_congr rfl fun e he ↦ ?_).trans <| (map_sum φ _ _).symm.trans
+      (congrArg φ (chartSectionsHom_eq_sum b g).symm)
     have he' : e ∈ chartExponents m (ofDual S'.unop) :=
       chartExponents_mono (leOfHom f.unop) (hmem e he)
     rw [chartSectionHom_apply b (hmem e he) (fun i _ ↦ le_exponentBound e i),
@@ -612,7 +611,11 @@ private lemma laurentSmul_comp_laurentToSections (r : R) :
     LaurentCech.smul m r ≫ laurentToSections b m = laurentToSections b m ≫
       Functor.whiskerLeft (chartFunctor b).op
         ((SheafOfModules.toSheaf _).map (twistingSheafSmul m r)).hom :=
-  NatTrans.ext (funext fun S ↦ AddCommGrpCat.ext fun f ↦ by
+  NatTrans.ext (funext fun S ↦ AddCommGrpCat.ext fun
+      (f : Finsupp.supported R R (chartExponents m (ofDual S.unop))) ↦ by
+    have hs : (LaurentCech.smul m r).app S f = r • f :=
+      Subtype.ext (val_smul_app_apply m r S f)
+    refine (congrArg (chartSectionsHom b m (ofDual S.unop)) hs).trans ?_
     refine (chartSectionsHom_smul b m (ofDual S.unop) r f).trans ?_
     -- the whiskered morphism of sheaves of abelian groups acts on sections over a chart as the
     -- underlying morphism of sheaves of modules
