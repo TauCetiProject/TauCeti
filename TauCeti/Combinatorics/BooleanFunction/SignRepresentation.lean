@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.MvPolynomial.Degrees
 public import TauCeti.Combinatorics.BooleanFunction.Threshold
 import Mathlib.Algebra.MvPolynomial.CommRing
-import Mathlib.Data.Fintype.Lattice
 import TauCeti.Algebra.MvPolynomial.AffineMap
 import TauCeti.Data.Fintype.Lattice
 
