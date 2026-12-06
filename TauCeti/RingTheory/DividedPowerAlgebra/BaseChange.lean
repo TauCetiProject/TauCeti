@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.DividedPowerAlgebra.Exp
 public import TauCeti.RingTheory.DividedPowerAlgebra.Grading
+public import TauCeti.Algebra.DirectSum.Component
 
 /-!
 # Base change of divided power algebras
@@ -165,13 +166,13 @@ private theorem coe_decompose_baseChangeEquiv (z : S ⊗[R] DividedPowerAlgebra 
     (DirectSum.decompose (homogeneousSubmodule (R := S) (M := S ⊗[R] M))
         (baseChangeEquiv R M S z) d : DividedPowerAlgebra S (S ⊗[R] M)) =
       baseChangeEquiv R M S
-        (((homogeneousSubmodule (R := R) (M := M) d).subtype ∘ₗ homogeneousProj R M d).baseChange
-          S z) := by
+        (((homogeneousSubmodule (R := R) (M := M) d).subtype ∘ₗ
+          TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).baseChange S z) := by
   induction z using TensorProduct.inductionOn with
   | tmul s w =>
       rw [LinearMap.baseChange_tmul, baseChangeEquiv_tmul, baseChangeEquiv_tmul,
         DirectSum.decompose_smul, DirectSum.smul_apply, Submodule.coe_smul, coe_decompose_map,
-        LinearMap.comp_apply, Submodule.subtype_apply, homogeneousProj_apply]
+        LinearMap.comp_apply, Submodule.subtype_apply, TauCeti.homogeneousProj_apply]
   | add x y hx hy => simp only [map_add, DirectSum.decompose_add, DirectSum.add_apply,
       Submodule.coe_add, hx, hy]
 
@@ -190,7 +191,8 @@ private def baseChangeHomogeneousForward :
 private def baseChangeHomogeneousInverse :
     homogeneousSubmodule (R := S) (M := S ⊗[R] M) d →ₗ[S]
       S ⊗[R] homogeneousSubmodule (R := R) (M := M) d :=
-  (homogeneousProj R M d).baseChange S ∘ₗ (baseChangeEquiv R M S).symm.toLinearMap ∘ₗ
+  (TauCeti.homogeneousProj (homogeneousSubmodule (R := R) (M := M)) d).baseChange S ∘ₗ
+    (baseChangeEquiv R M S).symm.toLinearMap ∘ₗ
     (homogeneousSubmodule (R := S) (M := S ⊗[R] M) d).subtype
 
 /-- **Base change of homogeneous divided powers**: for a commutative `R`-algebra `S`, the base
@@ -214,7 +216,7 @@ def baseChangeHomogeneousEquiv :
         LinearMap.codRestrict_apply, AlgEquiv.toLinearMap_apply, Submodule.subtype_apply,
         AlgEquiv.symm_apply_apply, LinearMap.id_apply]
       rw [← LinearMap.comp_apply (LinearMap.baseChange S _), ← LinearMap.baseChange_comp,
-        homogeneousProj_comp_subtype, LinearMap.baseChange_id, LinearMap.id_apply])
+        TauCeti.homogeneousProj_comp_subtype, LinearMap.baseChange_id, LinearMap.id_apply])
 
 /-- The base change isomorphism of homogeneous pieces is the restriction of `baseChangeEquiv`. -/
 theorem coe_baseChangeHomogeneousEquiv_apply
