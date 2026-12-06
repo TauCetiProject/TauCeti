@@ -171,18 +171,10 @@ theorem exists_pos_forall_mul_norm_sq_le_inner_alternatizeBilinCLM_and_norm_le
       (ContinuousLinearMap.norm_bilinearComp_le _ _ _).trans <| by
         gcongr
         exact (hM _ (hφ x)).trans (le_max_left _ _)
-    have halt : ‖ContinuousAlternatingMap.alternatizeBilinCLM ℝ V ℝ f‖ ≤ 2 * ‖f‖ :=
-      ContinuousAlternatingMap.opNorm_le_bound _ (by positivity) fun v ↦ by
-        rw [ContinuousAlternatingMap.alternatizeBilinCLM_apply, Fin.prod_univ_two]
-        calc ‖f (v 0) (v 1) - f (v 1) (v 0)‖ ≤ ‖f (v 0) (v 1)‖ + ‖f (v 1) (v 0)‖ :=
-              norm_sub_le _ _
-          _ ≤ ‖f‖ * ‖v 0‖ * ‖v 1‖ + ‖f‖ * ‖v 1‖ * ‖v 0‖ :=
-              add_le_add (f.le_opNorm₂ _ _) (f.le_opNorm₂ _ _)
-          _ = 2 * ‖f‖ * (‖v 0‖ * ‖v 1‖) := by ring
     refine (norm_le_sqrt_choose_mul_norm_alternatingFormEquiv _).trans ?_
     rw [LinearEquiv.apply_symm_apply]
     gcongr
-    exact halt.trans (by gcongr)
+    exact (ContinuousAlternatingMap.norm_alternatizeBilinCLM_apply_le f).trans (by gcongr)
 
 /-- **Taming two-vectors of the form `k π^*ω + σ` on a disc bundle.** Let `J` be `C¹` on an open
 set `U` containing `(z, 0)` for every `z` in a compact set `S`, and let every `φ x` lie in the disc
