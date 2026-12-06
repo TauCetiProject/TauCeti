@@ -25,6 +25,11 @@ solution is obtained by back substitution in `R x = Qᴴ b`.
 * `Matrix.isLeastSquares_toEuclideanLin_iff_of_isReducedQR`: the same for a reduced QR
   factorization with `det R ≠ 0`.
 
+The argument is adapted from B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>),
+commit 8efdbf7, `NASC/DirectMethods.lean` (`NASC.minimizesLeastSquares_iff_of_thinQR`), here
+stated for main's `LinearMap.IsLeastSquares`, for any finite row index type, and for a general
+nonsingular `R` (no triangularity).
+
 ## References
 
 * Å. Björck, *Numerical Methods for Least Squares Problems*, 2nd ed., SIAM, 2024,
@@ -67,6 +72,7 @@ theorem isLeastSquares_toEuclideanLin_iff_of_eq_mul [DecidableEq m] {A Q : Matri
   · rintro rfl
     rw [← LinearMap.comp_apply, ← toLpLin_mul_same, mul_nonsing_inv R hRu, toLpLin_one,
       LinearMap.id_apply]
+
 /-- **Least squares by QR factorization** (Björck, Theorem 2.2.5; Trefethen–Bau,
 Algorithm 11.2). If `A = Q R` is a reduced QR factorization with `det R ≠ 0`, then `x` is a
 least-squares solution of `A x ≈ b` if and only if `x = R⁻¹ Qᴴ b`. -/
