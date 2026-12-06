@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Function.ConditionalExpectation.Basic
 public import Mathlib.MeasureTheory.Integral.Average
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.L1Projection
+import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.CondJensen
 import Mathlib.MeasureTheory.Function.ConditionalExpectation.Real
 import Mathlib.MeasureTheory.Function.Holder
@@ -107,7 +108,8 @@ everywhere strongly `m`-measurable factor `a`, which need be neither integrable 
 which `f` is integrable and `a` is bounded, the identity of set integrals holds for simple
 `m`-measurable factors by linearity and passes to `a` by dominated convergence. Consequently, on
 an `m`-measurable set on which both mixed pairings `B f v` and `B u k` of two σ-integrable functions
-and their relative conditional expectations are integrable, the two pairings have the same integral
+and their relative conditional expectations are integrable, the twice-conditioned pairing `B u v`
+is integrable and all three pairings have the same integral
 (`TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`). For nested σ-algebras `m₁ ≤ m` and `f`
 σ-integrable with respect to `m₁`, conditioning on `m` and then on `m₁` is conditioning on `m₁`
 (`TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`).
@@ -142,7 +144,8 @@ and their relative conditional expectations are integrable, the two pairings hav
 * `TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_left`,
   `TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_right`: pulling an `m`-measurable
   factor out of a bilinear map.
-* `TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`: the two mixed pairings have equal integrals.
+* `TauCeti.IsRelativeCondExp.setIntegral_bilin_eq`: the two mixed pairings and the twice-conditioned
+  pairing have equal integrals.
 * `TauCeti.IsRelativeCondExp.isRelativeCondExp_of_le`: the tower property.
 
 ## References
@@ -1035,23 +1038,31 @@ theorem bilin_of_aestronglyMeasurable_right (h : IsRelativeCondExp hm μ f g)
 /-- **Conditioning either factor of a pairing.** Let `u` and `v` be relative conditional
 expectations of `f` and `k`, both σ-integrable with respect to `m`, and let `B` be a continuous
 bilinear map. On an `m`-measurable set `s` on which both mixed pairings `B f v` and `B u k` are
-integrable, their integrals agree. Both are equal to the integral of `B u v`, by
-`TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_left` and
-`TauCeti.IsRelativeCondExp.bilin_of_aestronglyMeasurable_right`. -/
+integrable, the twice-conditioned pairing `B u v` is integrable, and the integrals of both mixed
+pairings are equal to its integral. -/
 theorem setIntegral_bilin_eq [CompleteSpace F] (B : E →L[ℝ] F →L[ℝ] G)
     {u : α → E} {k v : α → F} (hu : IsRelativeCondExp hm μ f u) (hv : IsRelativeCondExp hm μ k v)
     (hf : SigmaIntegrable m f μ) (hk : SigmaIntegrable m k μ) {s : Set α}
     (hs : MeasurableSet[m] s) (hfv : IntegrableOn (fun x ↦ B (f x) (v x)) s μ)
     (huk : IntegrableOn (fun x ↦ B (u x) (k x)) s μ) :
-    ∫ x in s, B (f x) (v x) ∂μ = ∫ x in s, B (u x) (k x) ∂μ := by
-  -- Integrals with values in an incomplete space vanish.
+    IntegrableOn (fun x ↦ B (u x) (v x)) s μ ∧
+      ∫ x in s, B (f x) (v x) ∂μ = ∫ x in s, B (u x) (v x) ∂μ ∧
+      ∫ x in s, B (u x) (k x) ∂μ = ∫ x in s, B (u x) (v x) ∂μ := by
+  have hfuv := hu.bilin_of_aestronglyMeasurable_right B hv.aestronglyMeasurable hf
   by_cases hG : CompleteSpace G
-  swap
-  · simp only [integral_of_not_completeSpace hG]
-  rw [← (hu.bilin_of_aestronglyMeasurable_right B hv.aestronglyMeasurable hf
-      ).setIntegral_eq_of_integrableOn hs hfv,
-    (hv.bilin_of_aestronglyMeasurable_left B hu.aestronglyMeasurable hk
-      ).setIntegral_eq_of_integrableOn hs huk]
+  · exact ⟨hfuv.integrableOn hs hfv, (hfuv.setIntegral_eq_of_integrableOn hs hfv).symm,
+      ((hv.bilin_of_aestronglyMeasurable_left B hu.aestronglyMeasurable hk
+        ).setIntegral_eq_of_integrableOn hs huk).symm⟩
+  -- Integrals with values in an incomplete space vanish. Integrability is tested after the
+  -- isometric embedding `ι` of `G` into its completion.
+  refine ⟨?_, by simp only [integral_of_not_completeSpace hG],
+    by simp only [integral_of_not_completeSpace hG]⟩
+  let ι : G →ₗᵢ[ℝ] UniformSpace.Completion G := UniformSpace.Completion.toComplₗᵢ
+  have hι {w : α → G} : Integrable (ι ∘ w) (μ.restrict s) ↔ IntegrableOn w s μ :=
+    ι.lipschitzWith.integrable_comp_iff_of_antilipschitz ι.antilipschitzWith ι.map_zero
+  exact hι.1 ((hu.bilin_of_aestronglyMeasurable_right
+    ((ContinuousLinearMap.compL ℝ F G _ ι.toContinuousLinearMap).comp B) hv.aestronglyMeasurable
+    hf).integrableOn hs (hι.2 hfv))
 
 end IsRelativeCondExp
 
