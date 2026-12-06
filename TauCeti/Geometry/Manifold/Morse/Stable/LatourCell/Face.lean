@@ -8,6 +8,7 @@ module
 public import TauCeti.Data.Set.Prod
 public import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Basic
+public import TauCeti.Topology.Maps.IsEmbedding
 import TauCeti.Topology.Order.OrderClosed
 
 /-!
@@ -364,17 +365,14 @@ theorem isOpenEmbedding_morseLatourCellComp_compl_prod_compl [Countable ι]
         hX.morseLatourCellComp_mem_morseLatourCellBoundary hc (hdense x z) _⟩ :
           hX.morseLatourCellBoundary c x) := by
   have := hf.finite_criticalPoints.to_subtype
-  refine ⟨((hX.isEmbedding_morseLatourCellComp hc x z).comp
-    (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)).codRestrict _ _, ?_⟩
   -- The range is the part of the boundary outside the closed faces of the other critical points.
-  convert (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
-    h.isClosed_range_morseLatourCellComp hc hf x z').isOpen_compl.preimage
-      continuous_subtypeVal using 1
-  ext w
-  have hw := congrArg (w.val ∈ ·) (hX.image_morseLatourCellComp_compl_prod_compl hc hdense x z)
-  simp only [mem_sdiff, w.property, true_and, eq_iff_iff] at hw
-  rw [mem_preimage, mem_compl_iff, ← hw, ← hX.range_morseLatourCellComp_compl_prod_compl hc]
-  exact ⟨fun ⟨r, hr⟩ ↦ ⟨r, congrArg Subtype.val hr⟩, fun ⟨r, hr⟩ ↦ ⟨r, Subtype.ext hr⟩⟩
+  exact IsEmbedding.isOpenEmbedding_codRestrict_of_range_eq_sdiff
+    ((hX.isEmbedding_morseLatourCellComp hc x z).comp
+      (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)) _
+      (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
+        h.isClosed_range_morseLatourCellComp hc hf x z')
+      ((hX.range_morseLatourCellComp_compl_prod_compl hc x z).trans
+        (hX.image_morseLatourCellComp_compl_prod_compl hc hdense x z))
 
 include h hf hc hdense in
 /-- **The interiors of the faces are dense in the boundary.** A broken half-trajectory is the

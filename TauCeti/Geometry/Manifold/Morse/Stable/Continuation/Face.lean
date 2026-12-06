@@ -242,30 +242,6 @@ theorem injective_morseContinuationSpaceTargetComp (p : M) (y z : criticalPoints
     Function.Injective (hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ (c₀ := c₀) hc₁ p y z) :=
   (isEmbedding_morseContinuationSpaceTargetComp hc₁ p y z).injective
 
-/-- The composites at the source at `z` of an unbroken trajectory and an unbroken configuration,
-as the image of the product of the unbroken parts. -/
-theorem range_morseContinuationSpaceSourceComp_compl_prod_compl (x z : criticalPoints 𝓘(ℝ, E) f₀)
-    (r : M') :
-    (range fun q : ↥(hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×
-        ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ ↦
-      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r (q.1, q.2)) =
-      hX₀.morseContinuationSpaceSourceComp φ hX₁ hf₁ hc₀ x z r ''
-        ((hX₀.morseBrokenTrajectorySpaceBoundary c₀ x z)ᶜ ×ˢ
-          (hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ z r)ᶜ) :=
-  range_restrict_prod _ _ _
-
-/-- The composites at the target at `w` of an unbroken configuration and an unbroken trajectory,
-as the image of the product of the unbroken parts. -/
-theorem range_morseContinuationSpaceTargetComp_compl_prod_compl (p : M)
-    (w r : criticalPoints 𝓘(ℝ, E') f₁) :
-    (range fun q : ↥(hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p w)ᶜ ×
-        ↥(hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ ↦
-      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p w r (q.1, q.2)) =
-      hX₀.morseContinuationSpaceTargetComp φ hX₁ hf₁ hc₁ p w r ''
-        ((hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ p w)ᶜ ×ˢ
-          (hX₁.morseBrokenTrajectorySpaceBoundary c₁ w r)ᶜ) :=
-  range_restrict_prod _ _ _
-
 /-! ### The faces of the boundary -/
 
 section Faces
@@ -617,22 +593,18 @@ theorem isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl [Count
           hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) := by
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
-  refine ⟨((isEmbedding_morseContinuationSpaceSourceComp (hX₀ := hX₀) (φ := φ) (hX₁ := hX₁)
-    (hf₁ := hf₁) (c₁ := c₁) hc₀ x z r).comp
-    (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)).codRestrict _ _, ?_⟩
   -- The range is the part of the boundary outside the closed faces other than the face at `z`.
   have hclosed := (isClosed_iUnion_of_finite fun z' ↦ isClosed_iUnion_of_finite fun (_ : z' ≠ z) ↦
       isClosed_range_morseContinuationSpaceSourceComp
         (φ := φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x z' r).union
     (isClosed_iUnion_of_finite fun w ↦
       isClosed_range_morseContinuationSpaceTargetComp (φ := φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x w r)
-  convert hclosed.isOpen_compl.preimage continuous_subtypeVal using 1
-  ext uv
-  have huv := congrArg (uv.val ∈ ·)
-    (image_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ hdense₀ hdense₁ x z r)
-  simp only [mem_sdiff, uv.property, true_and, eq_iff_iff] at huv
-  rw [mem_preimage, mem_compl_iff, ← huv, ← range_morseContinuationSpaceSourceComp_compl_prod_compl]
-  exact ⟨fun ⟨q, hq⟩ ↦ ⟨q, congrArg Subtype.val hq⟩, fun ⟨q, hq⟩ ↦ ⟨q, Subtype.ext hq⟩⟩
+  exact IsEmbedding.isOpenEmbedding_codRestrict_of_range_eq_sdiff
+    ((isEmbedding_morseContinuationSpaceSourceComp (hX₀ := hX₀) (φ := φ) (hX₁ := hX₁)
+      (hf₁ := hf₁) (c₁ := c₁) hc₀ x z r).comp
+      (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)) _ hclosed
+    ((range_restrict_prod _ _ _).trans
+      (image_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ hdense₀ hdense₁ x z r))
 
 include h₀ h₁ hf₀ hc₀ hc₁ hdense₀ hdense₁ in
 /-- **Composition at the target is an open embedding of the product of the unbroken configurations
@@ -649,9 +621,6 @@ theorem isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl [Count
           hX₀.morseContinuationSpaceBoundary φ hX₁ hf₁ c₀ c₁ x r) := by
   have := hf₀.finite_criticalPoints.to_subtype
   have := hf₁.finite_criticalPoints.to_subtype
-  refine ⟨((isEmbedding_morseContinuationSpaceTargetComp (hX₀ := hX₀) (φ := φ) (hX₁ := hX₁)
-    (hf₁ := hf₁) (c₀ := c₀) hc₁ x w r).comp
-    (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)).codRestrict _ _, ?_⟩
   -- The range is the part of the boundary outside the closed faces other than the face at `w`.
   have hclosed := (isClosed_iUnion_of_finite fun z ↦
       isClosed_range_morseContinuationSpaceSourceComp
@@ -659,13 +628,12 @@ theorem isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl [Count
     (isClosed_iUnion_of_finite fun w' ↦ isClosed_iUnion_of_finite fun (_ : w' ≠ w) ↦
       isClosed_range_morseContinuationSpaceTargetComp
         (φ := φ) (hf₁ := hf₁) hc₀ hc₁ h₀ h₁ hf₀ x w' r)
-  convert hclosed.isOpen_compl.preimage continuous_subtypeVal using 1
-  ext uv
-  have huv := congrArg (uv.val ∈ ·)
-    (image_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ hdense₀ hdense₁ x w r)
-  simp only [mem_sdiff, uv.property, true_and, eq_iff_iff] at huv
-  rw [mem_preimage, mem_compl_iff, ← huv, ← range_morseContinuationSpaceTargetComp_compl_prod_compl]
-  exact ⟨fun ⟨q, hq⟩ ↦ ⟨q, congrArg Subtype.val hq⟩, fun ⟨q, hq⟩ ↦ ⟨q, Subtype.ext hq⟩⟩
+  exact IsEmbedding.isOpenEmbedding_codRestrict_of_range_eq_sdiff
+    ((isEmbedding_morseContinuationSpaceTargetComp (hX₀ := hX₀) (φ := φ) (hX₁ := hX₁)
+      (hf₁ := hf₁) (c₀ := c₀) hc₁ x w r).comp
+      (IsEmbedding.subtypeVal.prodMap IsEmbedding.subtypeVal)) _ hclosed
+    ((range_restrict_prod _ _ _).trans
+      (image_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ hdense₀ hdense₁ x w r))
 
 end IsMorseSmale
 
