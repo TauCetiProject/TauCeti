@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.Lmul
 public import TauCeti.RingTheory.Nullstellensatz
+public import TauCeti.RingTheory.MvPolynomial.ZeroLocus
 import Mathlib.LinearAlgebra.FreeModule.Finite.Matrix
 import Mathlib.RingTheory.Algebraic.Integral
 import Mathlib.RingTheory.Finiteness.Descent
@@ -61,51 +62,11 @@ open scoped TensorProduct
 
 variable {σ k K : Type*} [Field k] [Field K] [Algebra k K]
 
-/-- The points of an ideal `I` of `MvPolynomial σ k` over a field `K` are the `k`-algebra maps
-from the quotient by `I` to `K`: a point `a` corresponds to evaluation at `a`, and a map `φ` to
-the point whose coordinates are the images `φ xᵢ` of the classes of the variables. -/
-noncomputable def zeroLocusEquivAlgHom (I : Ideal (MvPolynomial σ k)) :
-    zeroLocus K I ≃ (MvPolynomial σ k ⧸ I →ₐ[k] K) where
-  toFun a := Ideal.Quotient.liftₐ I (aeval a.val) a.property
-  invFun φ := ⟨fun i ↦ φ (Ideal.Quotient.mk I (X i)), fun p hp ↦ by
-    have : aeval (fun i ↦ φ (Ideal.Quotient.mk I (X i))) = φ.comp (Ideal.Quotient.mkₐ k I) := by
-      ext; simp
-    rw [this, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq_zero_iff_mem.mpr hp,
-      map_zero]⟩
-  left_inv a := by
-    ext i
-    exact congr($(Ideal.Quotient.liftₐ_comp I (aeval a.val) a.property) (X i)).trans (aeval_X _ _)
-  right_inv φ := by
-    refine Ideal.Quotient.algHom_ext k (MvPolynomial.algHom_ext fun i ↦ ?_)
-    exact congr($(Ideal.Quotient.liftₐ_comp I _ _) (X i)).trans (by simp)
-
-/-- The algebra map of a point `a` sends the class of `p` to the value of `p` at `a`. -/
-@[simp]
-theorem zeroLocusEquivAlgHom_apply_mk (I : Ideal (MvPolynomial σ k)) (a : zeroLocus K I)
-    (p : MvPolynomial σ k) : zeroLocusEquivAlgHom I a (Ideal.Quotient.mk I p) = aeval a.val p :=
-  congr($(Ideal.Quotient.liftₐ_comp I (aeval a.val) a.property) p)
-
-/-- The coordinates of the point of an algebra map `φ` are the images under `φ` of the classes of
-the variables. -/
-@[simp]
-theorem coe_zeroLocusEquivAlgHom_symm_apply (I : Ideal (MvPolynomial σ k))
-    (φ : MvPolynomial σ k ⧸ I →ₐ[k] K) (i : σ) :
-    ((zeroLocusEquivAlgHom I).symm φ : σ → K) i = φ (Ideal.Quotient.mk I (X i)) :=
-  (rfl)
-
 /-- A zero-dimensional ideal has finitely many points over every field: its points are
 `k`-algebra maps from the finite-dimensional quotient to `K`, which are linearly independent. -/
 theorem finite_zeroLocus (I : Ideal (MvPolynomial σ k)) [Module.Finite k (MvPolynomial σ k ⧸ I)] :
     (zeroLocus K I).Finite :=
   Set.finite_coe_iff.mp (Finite.of_equiv _ (zeroLocusEquivAlgHom I).symm)
-
-/-- Extending the coefficients of an ideal from `k` to `K` does not change its points over
-`K`. -/
-@[simp]
-theorem zeroLocus_map_algebraMap (I : Ideal (MvPolynomial σ k)) :
-    zeroLocus K (I.map (map (algebraMap k K))) = zeroLocus K I := by
-  ext x
-  simp [Ideal.map, zeroLocus_span, aeval_def]
 
 /-- If the quotient by `I` is finite-dimensional, every variable satisfies a nonzero univariate
 polynomial modulo `I`, namely the minimal polynomial of its class. -/
