@@ -365,6 +365,13 @@ theorem ker_genericRingMap {d : PadicTest p R} (f : c.ProdRing →ₐ[R] d.ProdR
   have := isLocalizationAway_map c f
   have hT : (Submonoid.powers (p : c.ProdRing)).map f.toRingHom =
       Submonoid.powers (f (p : c.ProdRing)) := Submonoid.map_powers f.toRingHom (p : c.ProdRing)
+  -- `genericRingMap` is defined via `IsLocalization.Away.mapₐ` / `IsLocalization.Away.map`, whose
+  -- underlying `RingHom` is definitionally `IsLocalization.map`.
+  have hring : (genericRingMap (c := c) f).toRingHom =
+      IsLocalization.map (M := Submonoid.powers (p : c.ProdRing))
+        (T := Submonoid.powers (f (p : c.ProdRing))) d.GenericRing f.toRingHom
+        (Submonoid.map_le_iff_le_comap.mp hT.le) := rfl
+  rw [hring]
   exact IsLocalization.ker_map (M := Submonoid.powers (p : c.ProdRing))
     (T := Submonoid.powers (f (p : c.ProdRing))) d.GenericRing f.toRingHom hT
 
