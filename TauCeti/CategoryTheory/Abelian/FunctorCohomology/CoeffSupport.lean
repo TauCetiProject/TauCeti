@@ -24,9 +24,6 @@ cohomology vanishes whenever `F` vanishes at all objects where `X` has a point (
 
 * `CategoryTheory.Functor.isIso_whiskerLeft_elementsπ_of_points`: if `β.app c` is bijective
   whenever `X.obj c` is nonempty, then `(Elements.π X).whiskerLeft β` is an isomorphism.
-* `CategoryTheory.Functor.bijective_postcomp_of_extComparison_bijective`: general transfer of
-  bijectivity of `Ext` pushforward along a natural comparison with isomorphic pulled-back
-  coefficients.
 * `CategoryTheory.Functor.bijective_postcomp_free_of_points`: `β` induces bijections
   `Extⁿ(ℤ[X], F) → Extⁿ(ℤ[X], G)` in every degree `n`.
 * `CategoryTheory.Functor.bijective_postcomp_relFree_of_points` and
@@ -52,34 +49,6 @@ open CategoryTheory Abelian Limits
 universe t t' w w' v u v' u'
 
 namespace CategoryTheory.Functor
-
-section Transfer
-
-variable {C : Type u} [Category.{v} C] {C' : Type u'} [Category.{v'} C']
-  [HasExt.{t} (C ⥤ AddCommGrpCat.{w})] [HasExt.{t'} (C' ⥤ AddCommGrpCat.{w})]
-
-/-- If `φ : C' ⥤ C` and `α : N' ⟶ φ ⋙ N` induce bijective comparison maps on `F` and `G`, and
-`φ.whiskerLeft β` is an isomorphism, then pushforward along `β` on `Extⁿ(N, -)` is bijective. -/
-theorem bijective_postcomp_of_extComparison_bijective (φ : C' ⥤ C)
-    {N : C ⥤ AddCommGrpCat.{w}} {N' : C' ⥤ AddCommGrpCat.{w}} (α : N' ⟶ φ ⋙ N)
-    {F G : C ⥤ AddCommGrpCat.{w}} (β : F ⟶ G) [IsIso (φ.whiskerLeft β)] (n : ℕ)
-    (hF : Function.Bijective (extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α n))
-    (hG : Function.Bijective (extComparison.{t, t'} φ (𝟙 (φ ⋙ G)) α n)) :
-    Function.Bijective ((Ext.mk₀ β).postcomp N (add_zero n)) := by
-  have hcomm : extComparison.{t, t'} φ (𝟙 (φ ⋙ G)) α n ∘ (Ext.mk₀ β).postcomp N (add_zero n) =
-      (Ext.mk₀ (φ.whiskerLeft β)).postcomp N' (add_zero n) ∘
-        extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α n := by
-    ext x
-    exact extComparison_comp_mk₀ φ (by simp) α x
-  have hpost_eq : (extComparison.{t', t'} (𝟭 C') (φ.whiskerLeft β) (𝟙 N') n : _ → _) =
-      (Ext.mk₀ (φ.whiskerLeft β)).postcomp N' (add_zero n) := by
-    ext x
-    simp [extComparison_id_apply, Ext.postcomp]
-  have hpost : Function.Bijective ((Ext.mk₀ (φ.whiskerLeft β)).postcomp N' (add_zero n)) :=
-    hpost_eq ▸ (isExtComparisonBijective_id_of_isIso (φ.whiskerLeft β) (𝟙 N')).bijective n
-  exact (hG.of_comp_iff' _).mp (hcomm ▸ hpost.comp hF)
-
-end Transfer
 
 section Points
 
