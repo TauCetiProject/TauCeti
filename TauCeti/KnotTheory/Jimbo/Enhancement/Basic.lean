@@ -72,6 +72,13 @@ theorem jimboWeight_mul_inv (q : Rˣ) (a : Fin N) :
     jimboWeight q a * jimboWeight q⁻¹ a = 1 := by
   simp only [jimboWeight_def, ← Units.val_mul, inv_zpow, mul_inv_cancel, Units.val_one]
 
+/-- Reversing the order of the colours inverts the parameter of the enhancement weight. -/
+theorem jimboWeight_rev (q : Rˣ) (a : Fin N) : jimboWeight q a.rev = jimboWeight q⁻¹ a := by
+  rw [jimboWeight_def, jimboWeight_def, inv_zpow', Fin.val_rev]
+  congr 2
+  have := a.isLt
+  omega
+
 /-- Monoid homomorphisms commute with the Jimbo enhancement weights along `Units.map`. -/
 @[simp]
 theorem _root_.MonoidHom.map_jimboWeight {S : Type*} [Monoid S]
