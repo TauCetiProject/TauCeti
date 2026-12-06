@@ -12,7 +12,6 @@ public import TauCeti.NumberTheory.Padics.Complex.Basic
 public import TauCeti.RingTheory.Valuation.Ramification.DecompositionGroup
 
 import TauCeti.Analysis.Normed.Ring.Ultra
-import TauCeti.Data.Nat.Prime.Basic
 import TauCeti.FieldTheory.Galois.IsometricAction
 import TauCeti.NumberTheory.LocalField.Unramified.Maximal
 import TauCeti.NumberTheory.Padics.AlgebraicClosure.RootsOfUnity
@@ -51,8 +50,8 @@ theorem exists_isFrob_inertiaDegree :
       rw [ValuationSubring.mem_decompositionGroup_iff]
       ext x; simp only [ValuationSubring.mem_pointwise_smul_iff_inv_smul_mem,
         PadicAlgCl.mem_integerValuationSubring, IsIsometricSMul.norm_smul]) fun x hx ↦ ?_⟩
-  have hq : Nat.card 𝓀[K] = p ^ inertiaDegree ℚ_[p] K :=
-    Padic.natCard_residueField_eq_pow_inertiaDegree
+  have hq : Nat.card 𝓀[K] = p ^ inertiaDegree ℚ_[p] K := by
+    rw [TauCeti.natCard_residueField ℚ_[p] K, Padic.natCard_residueField]
   have hx_le : ‖x‖ ≤ 1 := PadicAlgCl.mem_integerValuationSubring.mp hx
   rw [PadicAlgCl.mem_nonunits_integerValuationSubring]
   by_cases hx_lt : ‖x‖ < 1
@@ -63,20 +62,16 @@ theorem exists_isFrob_inertiaDegree :
         rw [norm_neg, norm_pow]
         exact pow_lt_one₀ (norm_nonneg x) hx_lt (pow_ne_zero _ hp.out.ne_zero)))
   · have hf : inertiaDegree ℚ_[p] K ≠ 0 := (inertiaDegree_pos (K := ℚ_[p]) (L := K)).ne'
-    obtain ⟨m, ζ, hm, hζ_one, hsub_lt⟩ :=
+    obtain ⟨m, ζ, hm, hζ_one, hζ_norm, hsub_lt⟩ :=
       exists_rootOfUnity_norm_sub_lt_one hf (hx_le.antisymm (not_lt.mp hx_lt))
     have hζ_one' : ζ ^ (Nat.card 𝓀[K] ^ m - 1) = 1 := by rwa [hq]
     have hgζ : g • ζ = ζ ^ Nat.card 𝓀[K] :=
       liftNormal_maximalUnramifiedFrobenius_smul_of_pow_eq_one hm hζ_one'
-    have hne0 : (p ^ inertiaDegree ℚ_[p] K) ^ m - 1 ≠ 0 := by
-      rw [← pow_mul]; exact hp.out.pow_sub_one_ne_zero (mul_ne_zero hf hm)
-    have hζ_le : ‖ζ‖ ≤ 1 :=
-      (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.pos_of_ne_zero hne0, hζ_one⟩).norm_eq_one.le
     have hgx_sub : ‖g • x - g • ζ‖ < 1 := by
       rw [AlgEquiv.smul_def, AlgEquiv.smul_def, ← map_sub, ← AlgEquiv.smul_def]
       simpa only [IsIsometricSMul.norm_smul] using hsub_lt
     have hpow_sub : ‖ζ ^ Nat.card 𝓀[K] - x ^ Nat.card 𝓀[K]‖ < 1 :=
-      (TauCeti.norm_pow_sub_pow_le_norm_sub hζ_le hx_le _).trans_lt (by rwa [norm_sub_rev])
+      (TauCeti.norm_pow_sub_pow_le_norm_sub hζ_norm.le hx_le _).trans_lt (by rwa [norm_sub_rev])
     have htri : g • x - x ^ Nat.card 𝓀[K] =
         (g • x - g • ζ) + (ζ ^ Nat.card 𝓀[K] - x ^ Nat.card 𝓀[K]) := by rw [hgζ]; ring
     rw [← hq, htri]

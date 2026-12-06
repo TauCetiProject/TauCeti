@@ -13,7 +13,7 @@ public import TauCeti.Topology.Algebra.Valued.RootsOfUnity
 import Mathlib.FieldTheory.Minpoly.IsIntegrallyClosed
 import TauCeti.FieldTheory.Minpoly.MultisetProd
 import TauCeti.Algebra.Group.Pow
-import TauCeti.Data.Nat.Prime.Basic
+import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Finite.SepClosedSubfield
 import TauCeti.NumberTheory.LocalField.Padic
 import TauCeti.NumberTheory.LocalField.Unramified.Existence
@@ -170,9 +170,10 @@ end IntegralMinpoly
 section Teichmuller
 
 /-- **Teichmüller approximation in `PadicAlgCl p`.** Every unit `x : PadicAlgCl p` (`‖x‖ = 1`) is
-strictly within distance `1` of a `((p ^ f) ^ m - 1)`-th root of unity (`m ≠ 0`). -/
+strictly within distance `1` of a `((p ^ f) ^ m - 1)`-th root of unity `ζ` (`m ≠ 0`, `‖ζ‖ = 1`). -/
 theorem exists_rootOfUnity_norm_sub_lt_one {f : ℕ} (hf : f ≠ 0) {x : PadicAlgCl p} (hx : ‖x‖ = 1) :
-    ∃ (m : ℕ) (ζ : PadicAlgCl p), m ≠ 0 ∧ ζ ^ ((p ^ f) ^ m - 1) = 1 ∧ ‖x - ζ‖ < 1 := by
+    ∃ (m : ℕ) (ζ : PadicAlgCl p),
+      m ≠ 0 ∧ ζ ^ ((p ^ f) ^ m - 1) = 1 ∧ ‖ζ‖ = 1 ∧ ‖x - ζ‖ < 1 := by
   let x₀ : Valued.integer (PadicAlgCl p) := ⟨x, Valued.integer.mem_iff.mpr hx.le⟩
   set y : 𝓀[PadicAlgCl p] := residue _ x₀
   have hy : y ≠ 0 := fun hy0 ↦
@@ -184,14 +185,16 @@ theorem exists_rootOfUnity_norm_sub_lt_one {f : ℕ} (hf : f ≠ 0) {x : PadicAl
     | zero => simp
     | succ k ih => rw [pow_succ, pow_mul, ih, hym_eq]
   have hne0 : (p ^ f) ^ m - 1 ≠ 0 := by
-    rw [← pow_mul]; exact (Fact.out : p.Prime).pow_sub_one_ne_zero (mul_ne_zero hf hm)
+    rw [← pow_mul]
+    exact Nat.sub_ne_zero_of_lt (Nat.one_lt_pow (mul_ne_zero hf hm) (Fact.out : p.Prime).one_lt)
   have hy_root : y ^ ((p ^ f) ^ m - 1) = 1 := mul_right_cancel₀ hy <| by
     rw [← pow_succ, Nat.sub_add_cancel (Nat.one_le_pow _ _ (pow_pos (Fact.out : p.Prime).pos _)),
       one_mul, ← pow_mul, mul_comm, pow_mul]
     exact hy_iter f
   have hdiv : ¬p ∣ ((p ^ f) ^ m - 1) := by
     rw [← pow_mul]
-    exact (Fact.out : p.Prime).not_dvd_pow_sub_one (mul_ne_zero hf hm)
+    exact (Fact.out : p.Prime).coprime_iff_not_dvd.mp
+      (Nat.coprime_pow_sub_one (Fact.out : p.Prime).ne_zero (mul_ne_zero hf hm))
   let ζu : rootsOfUnity ((p ^ f) ^ m - 1) 𝓀[PadicAlgCl p] :=
     ⟨Units.mk0 y hy, by ext; simpa using hy_root⟩
   let ζ : PadicAlgCl p :=
@@ -201,9 +204,9 @@ theorem exists_rootOfUnity_norm_sub_lt_one {f : ℕ} (hf : f ≠ 0) {x : PadicAl
     rw [mem_rootsOfUnity] at hmem
     simpa only [ζ, Units.val_pow_eq_pow_val, Units.val_one] using
       congrArg (fun u : (PadicAlgCl p)ˣ ↦ (u : PadicAlgCl p)) hmem
-  let ζ₀ : Valued.integer (PadicAlgCl p) :=
-    ⟨ζ, Valued.integer.mem_iff.mpr
-      (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.pos_of_ne_zero hne0, hζ_one⟩).norm_eq_one.le⟩
+  have hζ_norm : ‖ζ‖ = 1 :=
+    (isOfFinOrder_iff_pow_eq_one.2 ⟨_, Nat.pos_of_ne_zero hne0, hζ_one⟩).norm_eq_one
+  let ζ₀ : Valued.integer (PadicAlgCl p) := ⟨ζ, Valued.integer.mem_iff.mpr hζ_norm.le⟩
   have hres_eq : residue _ ζ₀ = y := by
     have : NeZero ((p ^ f) ^ m - 1) := ⟨hne0⟩
     have hval := congrArg (fun u : rootsOfUnity ((p ^ f) ^ m - 1) 𝓀[PadicAlgCl p] ↦
@@ -213,7 +216,7 @@ theorem exists_rootOfUnity_norm_sub_lt_one {f : ℕ} (hf : f ≠ 0) {x : PadicAl
       (IsLocalRing.isUnit_natCast_iff_not_dvd.mpr
         (by rwa [ringChar.eq 𝓀[PadicAlgCl p] p]))
       ((rootsOfUnityResidueEquiv hdiv).symm ζu) (x := ζ₀) rfl).symm.trans hval
-  exact ⟨m, ζ, hm, hζ_one,
+  exact ⟨m, ζ, hm, hζ_one, hζ_norm,
     Valued.integer.residue_eq_zero_iff_norm_lt_one (x := x₀ - ζ₀) |>.mp
       (by rw [map_sub, hres_eq, sub_self])⟩
 

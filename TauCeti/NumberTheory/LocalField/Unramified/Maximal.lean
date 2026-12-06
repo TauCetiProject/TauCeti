@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.LocalField.Unramified.Existence
 public import TauCeti.NumberTheory.LocalField.UnitFiltration.Basic
 public import TauCeti.NumberTheory.LocalField.Uniformizer
 import TauCeti.Algebra.CharP.LocalRing
-import TauCeti.Data.Nat.Prime.Basic
+import TauCeti.Data.Nat.GCD
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Kummer.Extension
 import TauCeti.GroupTheory.OrderOfElement.Basic
@@ -413,7 +413,8 @@ theorem liftNormal_maximalUnramifiedFrobenius_smul_of_pow_eq_one [Normal K Ω]
   obtain ⟨n, hp, hn⟩ := FiniteField.card 𝓀[K] (ringChar 𝓀[K])
   have hdiv : ¬ringChar 𝓀[K] ∣ Nat.card 𝓀[K] ^ m - 1 := by
     rw [Nat.card_eq_fintype_card, hn, ← pow_mul]
-    exact hp.not_dvd_pow_sub_one (mul_ne_zero n.ne_zero hm)
+    exact hp.coprime_iff_not_dvd.mp
+      (Nat.coprime_pow_sub_one hp.ne_zero (mul_ne_zero n.ne_zero hm))
   have hζ_mem : ζ ∈ maximalUnramifiedExtension K Ω :=
     mem_maximalUnramifiedExtension_of_pow_eq_one (K := K) hdiv hζ
   have hζ_pow : (⟨ζ, hζ_mem⟩ : maximalUnramifiedExtension K Ω) ^ Nat.card 𝓀[K] ^ m =

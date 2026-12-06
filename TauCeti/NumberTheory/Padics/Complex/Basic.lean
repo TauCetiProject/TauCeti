@@ -221,7 +221,7 @@ theorem mem_range_coe_of_isIntegral {x : ℂ_[p]} (hx : IsIntegral ℚ_[p] x) :
 variable {p} in
 /-- Any `k`-th root (`k ≠ 0`) in `ℂ_[p]` of an element of `PadicAlgCl p` already lies in
 `PadicAlgCl p`. -/
-theorem exists_pow_eq_of_coe_eq {k : ℕ} (hk : k ≠ 0) {a : PadicAlgCl p} {y : ℂ_[p]}
+theorem exists_coe_eq_of_pow_eq_coe {k : ℕ} (hk : k ≠ 0) {a : PadicAlgCl p} {y : ℂ_[p]}
     (hy : y ^ k = ((a : PadicAlgCl p) : ℂ_[p])) :
     ∃ x : PadicAlgCl p, x ^ k = a ∧ ((x : PadicAlgCl p) : ℂ_[p]) = y := by
   obtain ⟨P, hP_mon, hP_root⟩ :=
