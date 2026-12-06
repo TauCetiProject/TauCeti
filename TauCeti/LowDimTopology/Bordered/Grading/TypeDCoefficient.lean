@@ -43,7 +43,8 @@ The proof has two steps.
 
 * **The degree of `I_D(x) a(-ρ₁) ⋯ a(-ρₖ) I_D(y)`.** The product `a(-ρ₁) ⋯ a(-ρₖ)` has the
   unrefined grading `gr'(-ρ₁) ⋯ gr'(-ρₖ)`
-  (`TauCeti.StrandsAlgebra.list_prod_map_chordElement_mem_gradedPart`), and cutting it down by
+  (`TauCeti.StrandsAlgebra.chordElement_mem_gradedPart`,
+  `TauCeti.StrandsAlgebra.list_prod_map_mem_gradedPart`), and cutting it down by
   the idempotents refines this to `ψ_{-Z}(o(x)ᶜ) gr'(-ρ₁) ⋯ gr'(-ρₖ) ψ_{-Z}(o(y)ᶜ)⁻¹`
   (`TauCeti.MatchedGradingRefinement.matchedIdem_mul_mul_matchedIdem_mem_gradedPart`,
   `TauCeti.BorderedHeegaardRegionSystem.typeDChordProduct_mem_gradedPart`).
@@ -122,10 +123,8 @@ theorem typeDChordProduct_mem_gradedPart (x y : H.Generator) (ρ : List (StrandD
         (ψ.rev.compl.shift (H.occupied x)ᶜ *
             (ρ.map fun φ ↦ (φ.reverse.map Fin.revOrderIso).grading).prod *
           (ψ.rev.compl.shift (H.occupied y)ᶜ)⁻¹) := by
-  have h := list_prod_map_chordElement_mem_gradedPart (R := R) (M := H.matching ∘ Fin.rev)
-    (ρ.map fun φ ↦ φ.reverse.map Fin.revOrderIso)
-  rw [List.map_map, List.map_map] at h
-  exact ψ.rev.compl.matchedIdem_mul_mul_matchedIdem_mem_gradedPart h _ _
+  exact ψ.rev.compl.matchedIdem_mul_mul_matchedIdem_mem_gradedPart
+    (list_prod_map_mem_gradedPart ρ fun φ _ ↦ chordElement_mem_gradedPart _) _ _
 
 /-! ### The type `D` coefficients and their grading law -/
 
