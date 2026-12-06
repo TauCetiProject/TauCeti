@@ -56,6 +56,9 @@ computation every matrix model of a Lie algebra performs on its root vectors.
   term by the block-diagonal sum of the idempotent matrices of its outer terms.
 * `LinearMap.apply_eq_sum_apply_single_one_mul`: over a possibly noncommutative semiring, maps of
   free right modules of coordinate vectors are matrices acting on column vectors.
+* `LinearMap.sum_apply_single_one_mul_apply`: its companion over a commutative semiring, for
+  `R`-linear maps of coordinate vectors; `LinearEquiv.sum_symm_apply_single_one_mul_apply`
+  recovers `y` from `e y` through the matrix of `e⁻¹`.
 * `LinearMap.toMatrix_mulVec_eq_repr`: the coordinate vector of `φ (∑ j, x j • v j)` is the
   matrix of `φ` applied to `x`.
 * `LinearMap.sum_toMatrix_mulVec_smul`: the vector whose coordinates are the matrix of `φ` applied
@@ -120,6 +123,41 @@ noncomputable abbrev matrixLinearEquiv {R : Type*} [CommSemiring R] {n : Type*} 
 end TauCeti
 
 namespace Module.Basis
+
+/-- A finite basis identifies invertible matrices with linear automorphisms of its module. -/
+noncomputable def matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M) :
+    Matrix.GeneralLinearGroup ι R ≃* (M ≃ₗ[R] M) :=
+  (Units.mapEquiv (Matrix.toLinAlgEquiv b).toMulEquiv).trans
+    (LinearMap.GeneralLinearGroup.generalLinearEquiv R M)
+
+/-- The linear automorphism defined by an invertible matrix acts by its basis linear map. -/
+@[simp] theorem matrixLinearEquiv_apply {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
+    (g : Matrix.GeneralLinearGroup ι R) (x : M) :
+    matrixLinearEquiv b g x = Matrix.toLin b b g.val x := by
+  rfl
+
+/-- The basis construction on the standard coordinate basis is the coordinate equivalence. -/
+@[simp] theorem matrixLinearEquiv_basisFun (R ι : Type*) [CommSemiring R] [Fintype ι]
+    [DecidableEq ι] : (Pi.basisFun R ι).matrixLinearEquiv = TauCeti.matrixLinearEquiv := by
+  ext g v i
+  rw [matrixLinearEquiv_apply, Matrix.toLin_eq_toLin']
+  exact congrFun (TauCeti.matrixGeneralLinearEquiv_apply g v).symm i
+
+/-- Reading this linear automorphism in the same basis recovers the original matrix. -/
+@[simp] theorem toMatrix_matrixLinearEquiv {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Module.Basis ι R M)
+    (g : Matrix.GeneralLinearGroup ι R) :
+    LinearMap.toMatrix b b (matrixLinearEquiv b g).toLinearMap = g.val := by
+  exact LinearMap.toMatrix_toLin b b g.val
+
+/-- The inverse sends a linear automorphism to its matrix in the chosen basis. -/
+@[simp] theorem coe_matrixLinearEquiv_symm_apply {R M ι : Type*} [CommSemiring R] [AddCommMonoid M]
+    [Module R M] [Fintype ι] [DecidableEq ι] (b : Basis ι R M) (e : M ≃ₗ[R] M) :
+    ((b.matrixLinearEquiv.symm e : Matrix.GeneralLinearGroup ι R) : Matrix ι ι R) =
+      LinearMap.toMatrix b b e.toLinearMap := by
+  rw [← b.toMatrix_matrixLinearEquiv, MulEquiv.apply_symm_apply]
 
 /-- **A matrix unit acts on a basis by a single coordinate.** The endomorphism attached to
 `Matrix.single p q v` sends the basis vector indexed by the column `q` to `v • bas p`, and every
@@ -259,6 +297,15 @@ namespace LinearMap
 
 open Matrix
 
+/-- **A linear map of coordinate vectors is a matrix.** Over a commutative semiring, a linear
+map `f` of coordinate vectors is left multiplication of column vectors by the matrix with entries
+`f (Pi.single j 1) i`. This is the `R`-linear companion of
+`LinearMap.apply_eq_sum_apply_single_one_mul`. -/
+theorem sum_apply_single_one_mul_apply {R ι κ : Type*} [CommSemiring R] [Fintype κ]
+    [DecidableEq κ] (f : (κ → R) →ₗ[R] ι → R) (x : κ → R) (i : ι) :
+    ∑ j, f (Pi.single j 1) i * x j = f x i := by
+  simpa only [mulVec, dotProduct, toMatrix'_apply] using congrFun (toMatrix'_mulVec f x) i
+
 /-- **Coordinates through the coefficient matrix.** The coordinate vector of
 `φ (∑ j, x j • v j)` in the basis `b` is the coefficient matrix `LinearMap.toMatrix v b φ` applied
 to `x`. -/
@@ -352,6 +399,15 @@ theorem map_toMatrix_mul_map_toMatrix_symm {R S V M ι κ : Type*} [CommSemiring
       (LinearMap.toMatrix b v T.symm.toLinearMap).map f = 1 := by
   rw [← Matrix.map_mul, ← LinearMap.toMatrix_comp, comp_symm, LinearMap.toMatrix_id,
     Matrix.map_one _ (map_zero f) (map_one f)]
+
+/-- **Inverting a linear equivalence of coordinate vectors by its matrix.** Over a commutative
+semiring, the coordinates of `y` are recovered from `e y` by the matrix of `e⁻¹`, with entries
+`e.symm (Pi.single j 1) i`. -/
+theorem sum_symm_apply_single_one_mul_apply {R ι κ : Type*} [CommSemiring R] [Fintype κ]
+    [DecidableEq κ] (e : (ι → R) ≃ₗ[R] (κ → R)) (y : ι → R) (i : ι) :
+    ∑ j, e.symm (Pi.single j 1) i * e y j = y i := by
+  rw [← coe_toLinearMap, LinearMap.sum_apply_single_one_mul_apply, coe_toLinearMap,
+    symm_apply_apply]
 
 end LinearEquiv
 

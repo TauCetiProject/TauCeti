@@ -86,10 +86,10 @@ theorem exists_finite_cwComplex_homotopyEquiv_projectivization :
       RelCWComplex.Finite (univ : Set W) ∧ Nonempty (W ≃ₕ ℙ 𝕜 (Fin (n + 1) → 𝕜)) ∧
       ∀ m, Nonempty (cell (univ : Set W) m ≃
         {k : Fin (n + 1) // Module.finrank ℝ 𝕜 * k = m}) := by
-  obtain ⟨W, _, _, _, hfin, he, hcell⟩ := (isMorse_projectiveMomentFunction_natCast (𝕜 := 𝕜)
+  obtain ⟨W, _, _, _, hfin, h, c, -⟩ := (isMorse_projectiveMomentFunction_natCast (𝕜 := 𝕜)
     (n := n)).exists_finite_cwComplex_homotopyEquiv
-  exact ⟨W, _, ‹_›, ‹_›, hfin, he, fun m ↦ (hcell m).map fun e ↦
-    e.trans (projectiveMomentFunctionNatCastCriticalPointsEquiv 𝕜 n m).symm⟩
+  exact ⟨W, _, ‹_›, ‹_›, hfin, ⟨h⟩, fun m ↦
+    ⟨(c m).trans (projectiveMomentFunctionNatCastCriticalPointsEquiv 𝕜 n m).symm⟩⟩
 
 end CWModel
 

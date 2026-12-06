@@ -315,7 +315,8 @@ private theorem fderiv_stripGeneratingSource_snd_apply_neg_gradient_eq (hJ : IsO
   have hYk := hgen.stripGeneratingTarget_snd_eq hqk hface hk
   have hdiff : DifferentiableAt ℝ (fderiv ℝ (S k)) (q k, q (k + 1)) := by
     rw [hSk, hedge]
-    exact differentiableAt_fderiv_stripBandGeneratingFunction hJ hJc h0 hF hY hdet htwist hcJ
+    exact differentiableAt_fderiv_stripBandGeneratingFunction hJ hJc subset_rfl hJc h0 hF hY hdet
+      htwist (hJ.interior_eq.symm ▸ hcJ)
   rw [fderiv_stripGeneratingSource_snd_apply hdiff, add_sub_cancel_right, hk, hYk, hSk, hedge]
 
 /-- **The velocity of a momentum on a face.** Let `F_k = (X_k, Y_k)` be `C²` on a strip `ℝ × J`

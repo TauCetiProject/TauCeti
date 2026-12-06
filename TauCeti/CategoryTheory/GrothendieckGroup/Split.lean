@@ -155,6 +155,34 @@ lemma ofLE_of {rels : Set (FreeAddCommGroup (ObjectCode C))}
     ofLE h (of X) = (PresentedK0.of X : PresentedK0 rels) :=
   PresentedK0.ofLE_of h X
 
+section
+
+variable {rels : Set (FreeAddCommGroup (ObjectCode C))}
+
+/-- The comparison to a presentation whose relations generate the subgroup of split relations. -/
+noncomputable def ofLEEquiv
+    (h : splitRelations C ⊆ AddSubgroup.closure rels)
+    (h' : rels ⊆ AddSubgroup.closure (splitRelations C)) : SplitK0 C ≃+ PresentedK0 rels :=
+  PresentedK0.ofLEEquiv h h'
+
+/-- The comparison `ofLEEquiv` sends split object classes to the corresponding presented classes. -/
+@[simp]
+lemma ofLEEquiv_of
+    (h : splitRelations C ⊆ AddSubgroup.closure rels)
+    (h' : rels ⊆ AddSubgroup.closure (splitRelations C)) (X : C) :
+    ofLEEquiv h h' (of X) = PresentedK0.of X :=
+  PresentedK0.ofLEEquiv_of h h' X
+
+/-- The inverse of `ofLEEquiv` sends presented object classes to the corresponding split classes. -/
+@[simp]
+lemma ofLEEquiv_symm_of
+    (h : splitRelations C ⊆ AddSubgroup.closure rels)
+    (h' : rels ⊆ AddSubgroup.closure (splitRelations C)) (X : C) :
+    (ofLEEquiv h h').symm (PresentedK0.of X) = of X :=
+  (ofLEEquiv h h').symm_apply_eq.2 (ofLEEquiv_of h h' X).symm
+
+end
+
 /-- The defining relation of split `K₀`: the class of a biproduct is the sum of the classes. -/
 @[simp]
 theorem of_biprod (X Y : C) : (of (X ⊞ Y) : SplitK0 C) = of X + of Y := by
@@ -300,6 +328,18 @@ lemma ofInvariant_obj (X : C) : (ofInvariant C).obj X = of X := (rfl)
 
 end SplitK0
 
+namespace PresentedK0
+
+variable {C}
+
+/-- The zero object has zero class when the relations contain the split relations. -/
+lemma of_zero_of_splitRelations_subset_closure {R : Set (FreeAddCommGroup (ObjectCode.{w} C))}
+    [HasZeroObject C] (hR : splitRelations C ⊆ AddSubgroup.closure R) :
+    (of (0 : C) : PresentedK0 R) = 0 := by
+  rw [← SplitK0.ofLE_of hR, SplitK0.of_zero, map_zero]
+
+end PresentedK0
+
 section Functoriality
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts C]
@@ -307,18 +347,19 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts
   {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] [HasBinaryBiproducts D]
   [EssentiallySmall.{w'} D]
 
-private lemma freeMap_splitRelation (F : C ⥤ D) [F.PreservesZeroMorphisms]
-    [PreservesBiproductsOfShape WalkingPair F] (X Y : C) :
+/-- A functor maps a split relation to the split relation of its images whenever it
+preserves the binary biproduct up to isomorphism of objects. -/
+lemma _root_.CategoryTheory.Functor.freeMap_splitRelation_of_iso (F : C ⥤ D) {X Y : C}
+    (e : F.obj (X ⊞ Y) ≅ F.obj X ⊞ F.obj Y) :
     freeMap F (splitRelation X Y) = splitRelation (F.obj X) (F.obj Y) := by
-  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
-  rw [splitRelation_def, map_sub, map_sub, freeMap_freeOf, freeMap_freeOf, freeMap_freeOf,
-    freeOf_congr (F.mapBiprod X Y), splitRelation_def]
+  simp only [splitRelation_def, map_sub, freeMap_freeOf, freeOf_congr e]
 
 private lemma freeMap_splitRelations_mem_closure (F : C ⥤ D) [F.PreservesZeroMorphisms]
     [PreservesBiproductsOfShape WalkingPair F] :
     ∀ r ∈ splitRelations C, freeMap F r ∈ AddSubgroup.closure (splitRelations D) := by
   rintro _ ⟨X, Y, rfl⟩
-  rw [freeMap_splitRelation]
+  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
+  rw [F.freeMap_splitRelation_of_iso (F.mapBiprod X Y)]
   exact AddSubgroup.subset_closure (splitRelation_mem_splitRelations _ _)
 
 namespace SplitK0
@@ -414,42 +455,38 @@ namespace BiadditiveInvariant
 
 variable {G : Type*} [AddCommGroup G] (a : BiadditiveInvariant C D G)
 
-/-- The invariant with its first argument fixed. -/
-private def rightInvariant (X : C) : AdditiveInvariant D G where
-  obj := a.obj X
-  map_iso _ _ e := a.map_iso₂ X e
-  map_biprod := a.map_biprod₂ X
-
-omit [EssentiallySmall.{w} C] [EssentiallySmall.{w'} D] in
-private lemma rightInvariant_obj (X : C) : (a.rightInvariant X).obj = a.obj X := (rfl)
-
-/-- The one-sided descents in the second variable, as an additive invariant of the first
-variable with values in the homomorphisms out of `SplitK0 D`. -/
-private noncomputable def leftInvariant : AdditiveInvariant C (SplitK0 D →+ G) where
-  obj X := lift (a.rightInvariant X)
-  map_iso X X' e := hom_ext fun Y => by
-    simpa only [lift_of, rightInvariant_obj] using a.map_iso₁ e Y
-  map_biprod X X' := hom_ext fun Y => by
-    simpa only [AddMonoidHom.add_apply, lift_of, rightInvariant_obj] using a.map_biprod₁ X X' Y
-
-omit [EssentiallySmall.{w} C] in
-private lemma leftInvariant_obj (X : C) : a.leftInvariant.obj X = lift (a.rightInvariant X) :=
-  (rfl)
+/-- Regard a biproduct-additive invariant in two variables as an invariant for the two
+`splitRelations` presentations. -/
+private noncomputable def toPresented :
+    PresentedK0.BiadditiveInvariant (splitRelations C) (splitRelations D) G where
+  obj := a.obj
+  map_iso₁ := a.map_iso₁
+  map_iso₂ := a.map_iso₂
+  map_rel₁ r hr Y :=
+    ({ obj := fun X => a.obj X Y
+       map_iso := fun {_ _} e => a.map_iso₁ e Y
+       map_biprod X X' := a.map_biprod₁ X X' Y } : AdditiveInvariant C G).toPresented.map_rel r hr
+  map_rel₂ X :=
+    ({ obj := a.obj X
+       map_iso := a.map_iso₂ X
+       map_biprod := a.map_biprod₂ X } : AdditiveInvariant D G).toPresented.map_rel
 
 /-- Descend a biadditive invariant through both split Grothendieck groups. -/
 noncomputable def bilift : SplitK0 C →+ SplitK0 D →+ G :=
-  lift a.leftInvariant
+  a.toPresented.bilift
 
 /-- The two-variable descent evaluates on object classes as the original invariant. -/
 @[simp]
 lemma bilift_of_of (X : C) (Y : D) : a.bilift (of X) (of Y) = a.obj X Y := by
-  rw [bilift, lift_of, leftInvariant_obj, lift_of, rightInvariant_obj]
+  rw [bilift]
+  exact a.toPresented.bilift_of_of X Y
 
 /-- The two-variable descent is the unique biadditive map with the prescribed values on pairs of
 object classes. -/
 theorem bilift_unique (b : SplitK0 C →+ SplitK0 D →+ G)
-    (hb : ∀ (X : C) (Y : D), b (of X) (of Y) = a.obj X Y) : b = a.bilift :=
-  hom_ext fun X => hom_ext fun Y => by rw [hb, bilift_of_of]
+    (hb : ∀ (X : C) (Y : D), b (of X) (of Y) = a.obj X Y) : b = a.bilift := by
+  rw [bilift]
+  exact a.toPresented.bilift_unique b hb
 
 end BiadditiveInvariant
 

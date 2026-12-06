@@ -7,7 +7,8 @@ module
 
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.Parry
 public import TauCeti.Dynamics.Ergodic.MeasureEntropy.NaturalExtension
-public import TauCeti.Dynamics.SymbolicDynamics.NaturalExtension
+public import TauCeti.Dynamics.Ergodic.NaturalExtension.Markov
+public import TauCeti.Dynamics.SymbolicDynamics.FiniteType.TwoSided
 public import TauCeti.Dynamics.Entropy.Pressure.Equilibrium.Basic
 import TauCeti.Dynamics.Entropy.FiniteType.TwoSided
 import TauCeti.MeasureTheory.Constructions.FullShift.Shift
@@ -109,78 +110,62 @@ theorem ae_mem_sftOneSided : ∀ᵐ x ∂P.oneSidedLaw, x ∈ sftOneSided A := b
   exact (ae_map_iff hf.aemeasurable (Set.to_countable _).measurableSet).1
     (ae_iff.2 hbad)
 
-/-- The stationary two-sided Parry process, obtained from the natural extension of the
-one-sided process. -/
+/-- The stationary two-sided Parry process: the two-sided stationary chain law of the Parry chain,
+obtained from the natural extension of the one-sided process. -/
 noncomputable def twoSidedLaw : Measure (ℤ → α) :=
-  (naturalExtensionHistoryLaw P.measurePreserving_shift_oneSidedLaw).map shiftHistoryEquiv.symm
+  markovChainLawTwoSided P.invariant_toMeasure_pmf
 
-theorem twoSidedLaw_def :
-    P.twoSidedLaw = (naturalExtensionHistoryLaw P.measurePreserving_shift_oneSidedLaw).map
-      shiftHistoryEquiv.symm := by
+theorem twoSidedLaw_def : P.twoSidedLaw = markovChainLawTwoSided P.invariant_toMeasure_pmf := by
   unfold twoSidedLaw
   rfl
 
 instance : IsProbabilityMeasure P.twoSidedLaw := by
-  unfold twoSidedLaw
-  exact (Measure.isProbabilityMeasure_map_iff shiftHistoryEquiv.symm.measurable.aemeasurable).2
-    inferInstance
-
-/-- Reconstructing two-sided sequences from their history preserves the process measure. -/
-theorem measurePreserving_shiftHistoryEquiv_symm :
-    MeasurePreserving (shiftHistoryEquiv (α := α)).symm
-      (naturalExtensionHistoryLaw P.measurePreserving_shift_oneSidedLaw) P.twoSidedLaw :=
-  ⟨shiftHistoryEquiv.symm.measurable, by unfold twoSidedLaw; rfl⟩
+  rw [twoSidedLaw_def]
+  infer_instance
 
 /-- The two-sided shift preserves the two-sided Parry process. -/
 theorem measurePreserving_shift_twoSidedLaw :
     MeasurePreserving (SymbolicDynamics.FullShift.shift (1 : ℤ)) P.twoSidedLaw P.twoSidedLaw := by
-  let e := shiftHistoryEquiv (α := α)
-  have hF := measurePreserving_naturalExtensionForward P.measurePreserving_shift_oneSidedLaw
-  have hshift : Measurable (SymbolicDynamics.FullShift.shift (1 : ℤ) : (ℤ → α) → ℤ → α) :=
-    SymbolicDynamics.FullShift.measurable_shift 1
-  refine ⟨hshift, ?_⟩
-  rw [twoSidedLaw, Measure.map_map hshift e.symm.measurable,
-    ← semiconj_shiftHistoryEquiv_symm.comp_eq, ← Measure.map_map e.symm.measurable hF.measurable,
-    hF.map_eq]
+  rw [twoSidedLaw_def]
+  exact measurePreserving_shift_markovChainLawTwoSided _
 
 /-- The two-sided Parry process is concentrated on its two-sided subshift of finite type. -/
 theorem ae_mem_sftTwoSided : ∀ᵐ x ∂P.twoSidedLaw, x ∈ sftTwoSided A := by
-  unfold twoSidedLaw
-  apply (ae_map_iff shiftHistoryEquiv.symm.measurable.aemeasurable
-    (measurableSet_sftTwoSided (A := A))).2
-  have he (n : ℕ) : ∀ᵐ x ∂naturalExtensionHistoryLaw P.measurePreserving_shift_oneSidedLaw,
-      x.val n ∈ sftOneSided A := by
-    have hc := measurePreserving_naturalExtensionCoordinate P.measurePreserving_shift_oneSidedLaw n
-    have h := hc.quasiMeasurePreserving.ae P.ae_mem_sftOneSided
-    simpa only [naturalExtensionCoordinate_eq_eval] using h
-  filter_upwards [ae_all_iff.2 he] with x hx
-  rw [shiftHistoryEquiv_symm_apply]
-  exact shiftHistoryConfig_mem_sftTwoSided hx
+  rw [twoSidedLaw_def]
+  have he (n : ℕ) : ∀ᵐ y ∂markovChainLawTwoSided P.invariant_toMeasure_pmf,
+      naturalExtensionCoordinate n (twoSidedPathHistory y) ∈ sftOneSided A :=
+    ((measurePreserving_naturalExtensionCoordinate
+      P.invariant_toMeasure_pmf.measurePreserving_shift_markovChainLaw n).comp
+      (measurePreserving_twoSidedPathHistory_markovChainLawTwoSided
+        P.invariant_toMeasure_pmf)).quasiMeasurePreserving.ae P.ae_mem_sftOneSided
+  filter_upwards [ae_all_iff.2 he] with y hy
+  refine mem_sftTwoSided.2 fun k ↦ ?_
+  have h := mem_sftOneSided.1 (hy (-k).toNat) k.toNat
+  rwa [naturalExtensionCoordinate_twoSidedPathHistory,
+    naturalExtensionCoordinate_twoSidedPathHistory,
+    show ((k.toNat : ℕ) : ℤ) - (-k).toNat = k by omega,
+    show ((k.toNat + 1 : ℕ) : ℤ) - (-k).toNat = k + 1 by omega] at h
 
 /-- The two-sided Parry process has measure entropy equal to the logarithm of the Perron root. -/
 theorem measureEntropy_twoSidedLaw :
     measureEntropy P.twoSidedLaw (SymbolicDynamics.FullShift.shift (1 : ℤ)) =
       ENNReal.ofReal (Real.log P.root) := by
-  rw [← measureEntropy_eq_of_measurableEquiv shiftHistoryEquiv.symm
-    P.measurePreserving_shiftHistoryEquiv_symm semiconj_shiftHistoryEquiv_symm
-    (measurePreserving_naturalExtensionForward P.measurePreserving_shift_oneSidedLaw)]
-  have h := measureEntropy_naturalExtension P.measurePreserving_shift_oneSidedLaw
+  have hT := P.invariant_toMeasure_pmf.measurePreserving_shift_markovChainLaw
+  rw [twoSidedLaw_def, measureEntropy_eq_of_measurableEquiv twoSidedPathHistory
+    (measurePreserving_twoSidedPathHistory_markovChainLawTwoSided P.invariant_toMeasure_pmf)
+    (fun y ↦ (naturalExtensionForward_twoSidedPathHistory y).symm)
+    (measurePreserving_shift_markovChainLawTwoSided _)]
+  have h := measureEntropy_naturalExtension hT
   rw [coe_naturalExtensionEquiv] at h
-  rw [h, fullShift_shift_one_eq_shift, oneSidedLaw, P.measureEntropy_markovChainLaw]
+  rw [h, P.measureEntropy_markovChainLaw]
 
 /-- The two-sided Parry process restricts at the nonnegative times to the one-sided process, so
 its cylinder masses there are given by `oneSidedLaw_setOf_forall_eq`. -/
 theorem map_twoSidedLaw_natCast :
     P.twoSidedLaw.map (fun (x : ℤ → α) (k : ℕ) ↦ x k) = P.oneSidedLaw := by
-  have hr : Measurable fun (x : ℤ → α) (k : ℕ) ↦ x k := by fun_prop
-  have h : (fun (x : ℤ → α) (k : ℕ) ↦ x k) ∘ shiftHistoryEquiv.symm =
-      naturalExtensionCoordinate (T := SymbolicDynamics.FullShift.shift (1 : ℕ)) 0 := by
-    funext y k
-    simp only [comp_apply, shiftHistoryEquiv_symm_apply, shiftHistoryConfig_natCast,
-      naturalExtensionCoordinate_eq_eval]
-  rw [twoSidedLaw, Measure.map_map hr shiftHistoryEquiv.symm.measurable, h]
-  exact (measurePreserving_naturalExtensionCoordinate P.measurePreserving_shift_oneSidedLaw
-    0).map_eq
+  have h : (fun (x : ℤ → α) (k : ℕ) ↦ x k) = restrictNat 0 :=
+    funext fun x ↦ funext fun k ↦ by rw [restrictNat_apply, zero_add]
+  rw [h, twoSidedLaw_def, map_restrictNat_markovChainLawTwoSided, oneSidedLaw_def]
 
 /-- The two-sided Parry probability on the subtype of admissible configurations. -/
 noncomputable def probabilityMeasure : ProbabilityMeasure (sftTwoSided A) :=
@@ -198,12 +183,12 @@ theorem coe_probabilityMeasure :
 data, that is, on the scaling of the Perron eigenvectors. -/
 theorem probabilityMeasure_eq_of_isIrreducible (hA : (sftTransitionMatrix ℝ A).IsIrreducible)
     (Q : ParryData A) : P.probabilityMeasure = Q.probabilityMeasure := by
-  have h₁ : P.oneSidedLaw = Q.oneSidedLaw := by
-    simp only [oneSidedLaw_def, P.pmf_eq_of_isIrreducible hA Q, P.kernel_eq_of_isIrreducible hA Q]
   apply ProbabilityMeasure.toMeasure_injective
   rw [coe_probabilityMeasure, coe_probabilityMeasure, twoSidedLaw_def, twoSidedLaw_def]
-  -- The history law depends only on the measure; its preservation proof is irrelevant.
-  simp only [h₁]
+  congr 1
+  refine (eq_markovChainLawTwoSided _ (measurePreserving_shift_markovChainLawTwoSided _) ?_).symm
+  rw [map_restrictNat_markovChainLawTwoSided]
+  simp only [P.pmf_eq_of_isIrreducible hA Q, P.kernel_eq_of_isIrreducible hA Q]
 
 omit [MeasurableSpace α] [MeasurableSingletonClass α] in
 /-- The topological entropy of the two-sided finite-type shift is the logarithm of the Perron

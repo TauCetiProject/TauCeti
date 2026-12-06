@@ -28,7 +28,9 @@ introducing normed-group moments or inner product spaces:
   (`TauCeti.sum_eq_zero_of_mulSingle_neg`) yields `TauCeti.sum_units_smul_units_smul`; two signs
   average to `1` on the diagonal and `0` off it; four signs average to the pairing count corrected
   when all four indices agree, giving the pairing expansion of the fourth power of a Rademacher sum
-  in a non-unital ring (`TauCeti.sum_sum_units_smul_mul_self_mul_mul_self`).
+  in a non-unital ring (`TauCeti.sum_sum_units_smul_mul_self_mul_mul_self`), and of the second
+  moment `(∑ i, εᵢ xᵢ)⋆ (∑ i, εᵢ xᵢ)` in a non-unital star ring
+  (`TauCeti.sum_star_sum_units_smul_mul_sum_units_smul`).
 * **First Rademacher Fourier coefficients**: `TauCeti.rademacherCoeff` sends `Φ : (ι → ℤˣ) → M`
   to `k ↦ |ι → ℤˣ|⁻¹ • ∑ ε, ε k • Φ ε`, recovers `x` from `ε ↦ ∑ j, ε j • x j` over a
   characteristic-zero division semiring, commutes with linear maps and (under compatible
@@ -49,6 +51,8 @@ introducing normed-group moments or inner product spaces:
   is the integer sum form of the latter.
 * `TauCeti.sum_sum_units_smul_mul_self_mul_mul_self`: in a non-unital ring, the pairing expansion
   of the fourth power of a Rademacher sum, summed over the sign cube.
+* `TauCeti.sum_star_sum_units_smul_mul_sum_units_smul`: in a non-unital star ring, the sign-cube
+  sum of `(∑ i, εᵢ xᵢ)⋆ (∑ i, εᵢ xᵢ)` is the number of sign patterns times `∑ i, xᵢ⋆ xᵢ`.
 * `TauCeti.rademacherCoeff` and `TauCeti.rademacherCoeff_sum_units_smul`: the first Rademacher
   Fourier coefficient linear map and recovery of coefficients from a Rademacher sum.
 * `TauCeti.sum_bilinear_rademacherCoeff` and `TauCeti.sum_bilinear_rademacherCoeff_eq_expect`:
@@ -260,6 +264,19 @@ theorem sum_sum_units_smul_mul_self_mul_mul_self {A : Type*} [NonUnitalRing A] (
   simp only [add_smul, sub_smul, mul_smul, sum_add_distrib, sum_sub_distrib, ← smul_sum]
   rw [hA, hB, hC, hD]
   abel
+
+/-- The second moment of a Rademacher sum in a non-unital star ring: summed over the sign cube,
+`(∑ i, εᵢ xᵢ)⋆ (∑ i, εᵢ xᵢ)` is the number of sign patterns times `∑ i, xᵢ⋆ xᵢ`, since the cross
+terms of distinct signs cancel. -/
+theorem sum_star_sum_units_smul_mul_sum_units_smul {A : Type*} [NonUnitalRing A] [StarRing A]
+    (x : ι → A) :
+    ∑ ε : ι → ℤˣ, star (∑ i, ε i • x i) * ∑ i, ε i • x i =
+      Fintype.card (ι → ℤˣ) • ∑ i, star (x i) * x i := by
+  have hstar (ε : ι → ℤˣ) : star (∑ i, ε i • x i) = ∑ i, ε i • star (x i) := by
+    simp [star_sum, Units.smul_def]
+  simp_rw [hstar, sum_mul, smul_mul_assoc, mul_sum, mul_smul_comm]
+  rw [sum_comm]
+  simp_rw [sum_units_smul_sum_units_smul, ← smul_sum]
 
 /-- The first Rademacher Fourier coefficient linear map sending `Φ : (ι → ℤˣ) → M` to the
 family `k ↦ |ι → ℤˣ|⁻¹ • ∑ ε, ε k • Φ ε`. -/

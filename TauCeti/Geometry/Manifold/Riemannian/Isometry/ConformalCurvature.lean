@@ -100,7 +100,7 @@ theorem derivSchoutenTensor_mfderiv (hf : IsLocalRiemannianIsometry I J f) (x : 
   have hXd := hX.mdifferentiableAt (by simp) (x := f x)
   have hYd := hY.mdifferentiableAt (by simp) (x := f x)
   have hpair : (fun y ↦ (leviCivitaConnection I M).schoutenTensor y
-      (mpullback I J f X y) (mpullback I J f Y y)) =
+      (VectorField.mpullback I J f X y) (VectorField.mpullback I J f Y y)) =
       (fun y ↦ (leviCivitaConnection J N).schoutenTensor y (X y) (Y y)) ∘ f := by
     funext y
     rw [← hf.schoutenTensor_mfderiv, hf.mfderiv_apply_mpullback, hf.mfderiv_apply_mpullback]

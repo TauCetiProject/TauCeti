@@ -30,7 +30,9 @@ natural transformations.
   the comparisons for the identity functor and for a composite;
 * `CategoryTheory.NatTrans.app_tensorPow_comp_mapTensorPowIso_hom`: compatibility with a monoidal
   natural transformation, and `CategoryTheory.NatIso.app_tensorPow_trans_mapTensorPowIso`: the
-  same for a monoidal natural isomorphism.
+  same for a monoidal natural isomorphism;
+* `CategoryTheory.NatIso.tensorPowMapIso_app_trans_mapIso`: a monoidal natural isomorphism `F ≅ G`
+  identifies the isomorphisms `(F X)^{⊗n} ≅ F Y` and `(G X)^{⊗n} ≅ G Y` induced by `X^{⊗n} ≅ Y`.
 -/
 
 public section
@@ -198,5 +200,15 @@ theorem NatIso.app_tensorPow_trans_mapTensorPowIso {F G : C ⥤ D} [F.Monoidal] 
     τ.app (TauCeti.tensorPow X n) ≪≫ G.mapTensorPowIso X n =
       F.mapTensorPowIso X n ≪≫ TauCeti.tensorPowMapIso (τ.app X) n :=
   Iso.ext (by simpa using NatTrans.app_tensorPow_comp_mapTensorPowIso_hom τ.hom X n)
+
+/-- For a monoidal natural isomorphism `τ : F ≅ G` and an isomorphism `φ : X^{⊗n} ≅ Y`, the
+isomorphisms `(F X)^{⊗n} ≅ F (X^{⊗n}) ≅ F Y` and `(G X)^{⊗n} ≅ G (X^{⊗n}) ≅ G Y` induced by `φ`
+correspond to each other under `τ`. -/
+theorem NatIso.tensorPowMapIso_app_trans_mapIso {F G : C ⥤ D} [F.Monoidal] [G.Monoidal]
+    (τ : F ≅ G) [τ.hom.IsMonoidal] {X Y : C} {n : ℕ} (φ : TauCeti.tensorPow X n ≅ Y) :
+    TauCeti.tensorPowMapIso (τ.app X) n ≪≫ (G.mapTensorPowIso X n).symm ≪≫ G.mapIso φ =
+      (F.mapTensorPowIso X n).symm ≪≫ F.mapIso φ ≪≫ τ.app Y := by
+  ext
+  simp [← NatTrans.mapTensorPowIso_inv_comp_app_tensorPow_assoc]
 
 end CategoryTheory

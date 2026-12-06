@@ -26,7 +26,11 @@ a closed set `S` as soon as its inner sphere goes into an open set `O ⊇ S` and
 radius `ρ ≤ b`, mapping the annulus `a ≤ ‖z - c‖ ≤ ρ` into `O` forces mapping it into `S`
 (`TauCeti.mapsTo_setOf_le_norm_sub_le_of_forall_mapsTo`). This is an induction on the outer
 radius: at the smallest radius of a point mapped outside `O`, every point inside is mapped into
-`S`, and so is that point, as a limit along its ray.
+`S`, and so is that point, as a limit along its ray. A variant keeps an annulus inside a chart,
+measuring closeness through a map `ψ` continuous on an open set `s`: if the inner sphere goes near
+`y₀`, and every annulus mapped into the piece of `s` over `closedBall y₀ r` has image within
+`r / 4` of a point `p` mapped near `y₀`, then the whole annulus is mapped into the piece over
+`closedBall y₀ (3 r / 8)` (`TauCeti.mapsTo_setOf_le_norm_sub_le_of_norm_sub_le`).
 -/
 
 public section
@@ -130,5 +134,36 @@ theorem mapsTo_setOf_le_norm_sub_le_of_forall_mapsTo {E X : Type*} [NormedAddCom
     filter_upwards [hrad] with t ht
     exact hlow _ ht.1 ht.2
   exact hz₁.2 (hSO hfz₁)
+
+/-- **Localization of an annulus.** Let `s ⊆ X` be open and `ψ : X → W` continuous on `s`, with the
+piece `s ∩ ψ⁻¹ (closedBall y₀ (3 r / 8))` closed, `r > 0`, and let `f` be continuous on the closed
+annulus `a ≤ ‖z - c‖ ≤ b`, `a ≥ 0`. Suppose that `f` maps a point `p` into
+`s ∩ ψ⁻¹ (ball y₀ (r / 8))` and the inner sphere `‖z - c‖ = a` into `s ∩ ψ⁻¹ (ball y₀ (r / 4))`,
+and that whenever an annulus `a ≤ ‖z - c‖ ≤ ρ`, `ρ ≤ b`, is mapped into `s ∩ ψ⁻¹ (closedBall y₀ r)`,
+its points have images under `ψ ∘ f` within `r / 4` of that of `p`. Then `f` maps the whole annulus
+into `s ∩ ψ⁻¹ (closedBall y₀ (3 r / 8))`. -/
+theorem mapsTo_setOf_le_norm_sub_le_of_norm_sub_le {E X W : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [ProperSpace E] [TopologicalSpace X] [SeminormedAddCommGroup W] {s : Set X}
+    (hs : IsOpen s) {ψ : X → W} (hψ : ContinuousOn ψ s) {y₀ : W} {r : ℝ} (hr : 0 < r)
+    (hS : IsClosed (s ∩ ψ ⁻¹' closedBall y₀ (3 * r / 8))) {f : E → X} {c p : E} {a b : ℝ}
+    (ha : 0 ≤ a) (hf : ContinuousOn f {z | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b})
+    (hfp : f p ∈ s ∩ ψ ⁻¹' ball y₀ (r / 8))
+    (hsph : ∀ z, ‖z - c‖ = a → f z ∈ s ∩ ψ ⁻¹' ball y₀ (r / 4))
+    (hstep : ∀ ρ ≤ b, MapsTo f {z | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ ρ} (s ∩ ψ ⁻¹' closedBall y₀ r) →
+      ∀ z ∈ {z | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ ρ}, ‖ψ (f z) - ψ (f p)‖ ≤ r / 4) :
+    MapsTo f {z | a ≤ ‖z - c‖ ∧ ‖z - c‖ ≤ b} (s ∩ ψ ⁻¹' closedBall y₀ (3 * r / 8)) := by
+  refine mapsTo_setOf_le_norm_sub_le_of_forall_mapsTo (O := s ∩ ψ ⁻¹' ball y₀ (r / 2)) ha
+    (hψ.isOpen_inter_preimage hs isOpen_ball) hS
+    (fun x hx ↦ ⟨hx.1, closedBall_subset_ball (by linarith) hx.2⟩) hf
+    (fun z hz ↦ ⟨(hsph z hz).1, ball_subset_ball (by linarith) (hsph z hz).2⟩)
+    fun ρ hρ hmaps z hz ↦ ?_
+  have hd := hstep ρ hρ (fun x hx ↦ ⟨(hmaps hx).1,
+    (ball_subset_closedBall.trans (closedBall_subset_closedBall (by linarith))) (hmaps hx).2⟩) z hz
+  have h2 : ‖ψ (f p) - y₀‖ < r / 8 := mem_ball_iff_norm.1 hfp.2
+  refine ⟨(hmaps hz).1, ?_⟩
+  rw [mem_preimage, mem_closedBall_iff_norm]
+  calc ‖ψ (f z) - y₀‖ ≤ ‖ψ (f z) - ψ (f p)‖ + ‖ψ (f p) - y₀‖ :=
+        norm_sub_le_norm_sub_add_norm_sub _ _ _
+    _ ≤ 3 * r / 8 := by linarith
 
 end TauCeti

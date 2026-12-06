@@ -10,10 +10,18 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Section.ComplexModule
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 
 /-!
-# Geometric principal symbols under first-order complexification
+# Geometric principal symbols under complexification
 
-If two smooth section operators intertwine the real inclusion into complexified sections,
-their first-order geometric symbols intertwine the real inclusion on every interior fibre.
+Let `D : Γ(V) → Γ(W)` be a real differential operator of order at most `m` between smooth real
+vector bundles, and `P : Γ(ℂ ⊗ V) → Γ(ℂ ⊗ W)` a differential operator of order at most `m`
+between the complexified bundles which agrees with `D` on the real sections: `P (1 ⊗ s) = 1 ⊗ D s`
+(for instance the complexification `ContMDiffSection.complexifyLinearMap D`). Since the real
+inclusion `s ↦ 1 ⊗ s` commutes with multiplication by real functions, it intertwines the iterated
+commutators of `P` and of `D` with any real function, hence their geometric principal symbols:
+
+`σ_geom(P)(ξ) (1 ⊗ v) = 1 ⊗ σ_geom(D)(ξ) v`
+
+(`TauCeti.sectionPrincipalSymbol_one_tmul_of_intertwining`).
 -/
 
 public noncomputable section
@@ -38,11 +46,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
 
 local notation "Γℂ⟮" F ", " V "⟯" => Cₛ^∞⟮I; Complexification F, fun x ↦ ℂ ⊗[ℝ] V x⟯
 
-/-- The real inclusion of fibres intertwines the geometric principal symbols if the real
-inclusion of sections intertwines the first-order operators. -/
-theorem sectionPrincipalSymbol_one_tmul_of_intertwining
-    {D : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; G, W⟯ 1}
-    {P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Γℂ⟮F, V⟯ Γℂ⟮G, W⟯ 1}
+/-- The real inclusion of fibres intertwines the geometric principal symbols of order `m` if the
+real inclusion of sections intertwines the operators. -/
+theorem sectionPrincipalSymbol_one_tmul_of_intertwining {m : ℕ}
+    {D : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Cₛ^∞⟮I; F, V⟯ Cₛ^∞⟮I; G, W⟯ m}
+    {P : differentialOperators ℝ C^∞⟮I, M; ℝ⟯ Γℂ⟮F, V⟯ Γℂ⟮G, W⟯ m}
     (h : ∀ s, (P : Γℂ⟮F, V⟯ →ₗ[ℝ] Γℂ⟮G, W⟯) (oneTmulLinearMap I F ∞ V s) =
       oneTmulLinearMap I G ∞ W ((D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯) s))
     {x : M} (hx : I.IsInteriorPoint x) (ξ : TangentSpace I x →L[ℝ] ℝ) (v : V x) :
@@ -52,9 +60,21 @@ theorem sectionPrincipalSymbol_one_tmul_of_intertwining
   have hf : mvfderiv I f x = ξ := mvfderiv_covectorLift _ _
   obtain ⟨s, hs⟩ := ContMDiffSection.evalLinearMap_surjective (I := I) (F := F) ∞ x v
   rw [ContMDiffSection.evalLinearMap_apply] at hs
-  rw [← hf, ← hs, ← oneTmulLinearMap_apply (IB := I) (F := F) s x]
-  rw [sectionPrincipalSymbol_mvfderiv_of_order_one, sectionPrincipalSymbol_mvfderiv_of_order_one]
-  rw [← oneTmulLinearMap_smul_function, h, h]
-  simp only [oneTmulLinearMap_apply, TensorProduct.tmul_sub, TensorProduct.tmul_smul]
+  -- The real inclusion commutes with multiplication by `f`, so it intertwines the `m`-fold
+  -- commutators with `f` of `P` and of `D`.
+  have hcomm : ((smulCommutator ℝ f ^ m) (P : Γℂ⟮F, V⟯ →ₗ[ℝ] Γℂ⟮G, W⟯)) ∘ₗ
+      oneTmulLinearMap I F ∞ V = oneTmulLinearMap I G ∞ W ∘ₗ
+        (smulCommutator ℝ f ^ m) (D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯) := by
+    have hl := smulCommutator_pow_comp_comp (σ := LinearMap.id) (a := f)
+      (fun s ↦ oneTmulLinearMap_smul_function f s) (fun _ ↦ rfl)
+      (P : Γℂ⟮F, V⟯ →ₗ[ℝ] Γℂ⟮G, W⟯) m
+    have hr := smulCommutator_pow_comp_comp (ρ := LinearMap.id) (a := f) (fun _ ↦ rfl)
+      (fun s ↦ oneTmulLinearMap_smul_function f s) (D : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] Cₛ^∞⟮I; G, W⟯) m
+    simp only [LinearMap.id_comp, LinearMap.comp_id] at hl hr
+    rw [← hl, ← hr]
+    exact congrArg _ (LinearMap.ext h)
+  rw [← hf, ← hs, ← oneTmulLinearMap_apply (IB := I) (F := F) s x,
+    sectionPrincipalSymbol_mvfderiv, sectionPrincipalSymbol_mvfderiv, ← LinearMap.comp_apply,
+    hcomm, LinearMap.comp_apply, oneTmulLinearMap_apply, TensorProduct.tmul_smul]
 
 end TauCeti

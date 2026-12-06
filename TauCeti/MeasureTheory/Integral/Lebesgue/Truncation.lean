@@ -12,10 +12,12 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 -- `Mathlib.MeasureTheory.Function.SpecialFunctions.Basic` are imported privately: they supply the
 -- continuity and measurability of `x ↦ x ^ q` on `ℝ≥0∞` inside the proof of
 -- `TauCeti.lintegral_rpow_le_of_forall_le`. `TauCeti.MeasureTheory.Integral.Prod.Basic` supplies
--- the measurability of set integrals along a jointly measurable relation.
+-- the measurability of set integrals along a jointly measurable relation, and
+-- `TauCeti.MeasureTheory.Integral.Lebesgue.Indicator` the `q`-th power of an indicator.
 import Mathlib.Analysis.SpecialFunctions.Pow.Continuity
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
+import TauCeti.MeasureTheory.Integral.Lebesgue.Indicator
 import TauCeti.MeasureTheory.Integral.Prod.Basic
 
 /-!
@@ -109,7 +111,7 @@ theorem lintegral_enorm_rpow_eq_setLIntegral {E : Type*} [TopologicalSpace E]
   rw [← lintegral_indicator hR]
   refine lintegral_congr_ae ?_
   filter_upwards [hg] with x hx
-  by_cases hxR : x ∈ R <;> simp [hx, hxR, ENNReal.zero_rpow_of_pos hq]
+  rw [hx, eNorm_indicator_rpow R f hq]
 
 /-- The case of `TauCeti.lintegral_rpow_le_of_forall_le` for a measurable `G`: the truncations
 `min G N`, cut off outside the `N`-th spanning set of `μ`, have finite `∫⁻ φ ^ q` and increase to

@@ -348,14 +348,14 @@ and `x ∈ K`, which are `C²` jointly in `(p, z, y)` on an open set `W` contain
 for a compact `D ⊆ S`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
 maps from `S` to `M` solving the Floer equation `(du - X_{K_{L(pₖ)}})^{0,1} = 0` for the structures
 `J_{pₖ}(z, u)`, with `pₖ ∈ C`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to loops
-`xₖ q` as `R → ∞`, whose Floer energy and symplectic area densities are integrable over `S`, whose
-topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and with
-`uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`. Then there are a subsequence `ψ`, a limit `p₀ ∈ C` of `p_{ψ n}`,
-a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`, and a map `v`, continuous on `Ω \ Z`
-with values in `K`, such that along `ψ` every disc about a point of `Z` eventually carries Floer
-energy at least `δ`, the differentials of the coordinate maps `φ ∘ u_{ψ n}` are uniformly bounded
-on every compact subset of `Ω \ Z`, the coordinate maps converge to `φ ∘ v` locally uniformly on
-`Ω \ Z`, and `u_{ψ n} → v` pointwise on `Ω \ Z`. -/
+`xₖ q` as `R → ∞`, whose symplectic area density is integrable over `S`, whose topological energy
+`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and with `uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`;
+finiteness of their energy is not assumed. Then there are a subsequence `ψ`, a limit `p₀ ∈ C` of
+`p_{ψ n}`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`, and a map `v`, continuous on
+`Ω \ Z` with values in `K`, such that along `ψ` every disc about a point of `Z` eventually carries
+Floer energy at least `δ`, the differentials of the coordinate maps `φ ∘ u_{ψ n}` are uniformly
+bounded on every compact subset of `Ω \ Z`, the coordinate maps converge to `φ ∘ v` locally
+uniformly on `Ω \ Z`, and `u_{ψ n} → v` pointwise on `Ω \ Z`. -/
 theorem
     exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_pairOfPantsContinuation
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
@@ -390,10 +390,6 @@ theorem
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -438,15 +434,21 @@ theorem
       pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x Complex.I) (J := J)
     hφ hJJ' hWt ((hK' 1).mono inter_subset_right) ((hK' Complex.I).mono inter_subset_right)
     (hJ'.mono inter_subset_left) hC hD hK hKφ hDKW fun p hp z hz x _ ↦ hJt p hp z (hDS hz) x
-  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx hint harea htop huK ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx harea htop huK ↦ ?_⟩
   have hΩS : Ω ⊆ S := hΩD.trans hDS
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH
+    (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (J := fun z ↦ J (p k) z (u k z))
+    (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k)
   -- The Floer energy over `Ω` is at most the energy over `S`, which exceeds the topological energy
   -- by at most `∑ q, (B_q + Δ_q)`, whatever the neck positions.
   exact hconv hΩ hΩD hpC (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz)) huK
     (fun k ↦ (hint k).mono_set hΩS) fun k ↦
       hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH
         (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
-        ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k)
+        ((hu k).of_le (by norm_num)) (hx k) (harea k)
         (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k) (htop k) hΩS
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

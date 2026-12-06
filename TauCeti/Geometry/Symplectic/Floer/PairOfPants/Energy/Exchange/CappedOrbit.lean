@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.CappedOrbit
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Exchange.Limit
+import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 
 /-!
 # The energy of the input-exchange family at its capped asymptotic orbits
@@ -53,7 +54,7 @@ orbits are these discs followed by `u` along the whole end, and the capped actio
 * **The action bound and the energy cutoff.** Let `u` solve the Floer equation for `K_c` with
   almost complex structures tamed by `ω`, with `|H_q| ≤ B_q` and with integrable symplectic area
   density over `S`. Its energy is then integrable
-  (`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation` in
+  (`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop` in
   `TauCeti.SmoothTwoForm`) and nonnegative, and its integrated curvature is at most
   `B₀ + B₁ + B_∞` in absolute value, so:
   - the action of the output, capped by the cap glued from the caps of the inputs, is at most the
@@ -111,14 +112,14 @@ section Manifold
 variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] [IsManifold I ⊤ M]
 
-/-- **The asymptotic capped actions do not change under `Φ_c`.** For `0 ≤ c ≤ 1` and a map `u`
+/-- **The asymptotic capped actions do not change under `Φ_c`.** For `|c| ≤ 1` and a map `u`
 which is `C¹` on `S`, the asymptotic capped action of a loop at an end of `S`, capped by a map `D`
 followed by `u ∘ Φ_c` along the end, is the one capped by `D` followed by `u` along the end. On
 the input ends `u ∘ Φ_c` agrees with `u` near every point beyond the height `0`; on the output end
 the area of `u ∘ Φ_c` beyond the height `0` is that of `u`, since `Φ_c` maps that part of `S` onto
 itself. -/
-theorem asymptoticCappedAction_comp_exchangeMap (ω : SmoothTwoForm I M) (hc₀ : 0 ≤ c)
-    (hc₁ : c ≤ 1) {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
+theorem asymptoticCappedAction_comp_exchangeMap (ω : SmoothTwoForm I M) (hc : |c| ≤ 1)
+    {H : ℝ → M → ℝ} {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) (q : Puncture)
     (D : ℝ × ℝ → M) (x : ℝ → M) :
     asymptoticCappedAction ω.val H (u ∘ exchangeMap c) q D x =
@@ -133,9 +134,8 @@ theorem asymptoticCappedAction_comp_exchangeMap (ω : SmoothTwoForm I M) (hc₀ 
         ω.val (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] := by
     rcases eq_or_ne q inf with rfl | hq
     · -- On the output end, change variables along `Φ_c`.
-      have h := SmoothTwoForm.integral_area_image_exchangeMap ω hc₀ hc₁ hu hs inter_subset_left
-      rw [image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf hc₀ hc₁]
-        at h
+      have h := SmoothTwoForm.integral_area_image_exchangeMap ω hc hu hs inter_subset_left
+      rw [image_exchangeMap_thricePuncturedSphereReal_inter_pos_fst_positiveEndCoord_inf hc] at h
       simpa only [SmoothBundleForm.eval₂_apply, stdComplexLineReal, stdComplexLineImag] using
         h.symm
     · -- On an input end, `Φ_c` is the identity near every point beyond the height `0`, so the
@@ -147,7 +147,7 @@ theorem asymptoticCappedAction_comp_exchangeMap (ω : SmoothTwoForm I M) (hc₀ 
         linarith [norm_lt_three_halves_of_re_endCoord_pos hq h]
       have h := ω.eval₂_mfderiv_comp_stdComplexLine
         ((contDiff_exchangeMap c).differentiable two_ne_zero z)
-        (mdifferentiableAt_exchangeMap hc₀ hc₁ hu hz.1)
+        (mdifferentiableAt_exchangeMap hc hu hz.1)
       rw [(exchangeMap_eventuallyEq_id hz₃).fderiv_eq, fderiv_id, exchangeMap_of_norm_le hz₃.le]
         at h
       simpa only [ContinuousLinearMap.det, ContinuousLinearMap.coe_id, LinearMap.det_id, one_mul,
@@ -213,18 +213,19 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_eq_asym
           z (u z) := by
   have hK := contMDiffAt_exchangePerturbation_apply hH hHs c
   have hp := perturbationPullback_exchangeMap_exchangePerturbation (H := H) hc₀ hc₁
+  have hc : |c| ≤ 1 := abs_le.2 ⟨by linarith, hc₁⟩
   -- Transport everything along `Φ_c`, which maps `S` onto itself, to the map `u ∘ Φ_c` and the
   -- pair-of-pants datum.
-  have hv := contMDiffOn_comp_exchangeMap hc₀ hc₁ hu
+  have hv := contMDiffOn_comp_exchangeMap hc hu
   have hs := isOpen_thricePuncturedSphereReal.measurableSet
-  have himage := image_exchangeMap_thricePuncturedSphereReal hc₀ hc₁
+  have himage := image_exchangeMap_thricePuncturedSphereReal hc
   rw [← himage] at hE hA
-  have hEv := integrableOn_of_integrableOn_image_exchangeMap hc₀ hc₁ hs hE
-    fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc₀ hc₁ hu hw
-  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc₀ hc₁ hs hA
+  have hEv := integrableOn_of_integrableOn_image_exchangeMap hc hs hE
+    fun w hw ↦ ω.floerEnergyDensity_comp_exchangeMap hK hp hc hu hw
+  have hAv := integrableOn_of_integrableOn_image_exchangeMap hc hs hA
     fun w hw ↦ ω.eval₂_mfderiv_comp_stdComplexLine
       ((contDiff_exchangeMap c).differentiable two_ne_zero w)
-      (mdifferentiableAt_exchangeMap hc₀ hc₁ hu hw)
+      (mdifferentiableAt_exchangeMap hc hu hw)
   -- The input caps end at the loops of `u ∘ Φ_c`, which are those of `u` near the inputs.
   have h₀v (t : ℝ) : D₀ (1, t) = (u ∘ exchangeMap c) (endChart zero (0, t)) := by
     rw [comp_apply, endChart_mk, exchangeMap_cylindricalEndLift c (by decide) le_rfl,
@@ -234,50 +235,12 @@ theorem IsNondegenerate.integral_floerEnergyDensity_exchangePerturbation_eq_asym
       ← endChart_mk, h₁]
   have key := hω.integral_floerEnergyDensity_pairOfPantsPerturbation_eq_asymptoticCappedAction hH
     hHs hB hv hD₀ hD₁ h₀₁ h₁₀ h₀v h₁v (tendsto_comp_exchangeMap_endChart hx hxinf) hEv hAv
-  rw [pairOfPantsGluedDisc_comp_exchangeMap, asymptoticCappedAction_comp_exchangeMap ω hc₀ hc₁ hu,
-    asymptoticCappedAction_comp_exchangeMap ω hc₀ hc₁ hu,
-    asymptoticCappedAction_comp_exchangeMap ω hc₀ hc₁ hu] at key
-  rw [← himage, ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc₀ hc₁ hu hs subset_rfl,
-    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc₀ hc₁ u hs subset_rfl]
+  rw [pairOfPantsGluedDisc_comp_exchangeMap, asymptoticCappedAction_comp_exchangeMap ω hc hu,
+    asymptoticCappedAction_comp_exchangeMap ω hc hu,
+    asymptoticCappedAction_comp_exchangeMap ω hc hu] at key
+  rw [← himage, ω.integral_floerEnergyDensity_image_exchangeMap hK hp hc hu hs subset_rfl,
+    ω.integral_hamiltonianCurvature_image_exchangeMap hK hp hc u hs subset_rfl]
   exact key
-
-/-- The energy density of a Floer solution along the input-exchange family, for almost complex
-structures tamed by the two-form and Hamiltonians bounded by `B_q`, whose end loops converge and
-whose symplectic area density is integrable over `S`, is integrable over `S`. -/
-private theorem IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto
-    (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {B : Puncture → ℝ}
-    (hB : ∀ q t x, |H q t x| ≤ B q) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
-    (hx : ∀ q ≠ inf, ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
-      (q.cylindricalEndLift (↑R + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hxinf : ∀ t : ℝ, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
-      (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x inf t)))
-    (hA : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfloer : ∀ z ∈ thricePuncturedSphereReal,
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z)
-        (ω.perturbedMFDeriv
-          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
-          u z).toLinearMap) :
-    IntegrableOn (ω.floerEnergyDensity
-      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u)
-      thricePuncturedSphereReal := by
-  -- The Hamiltonian terms along the end circles of `u ∘ Φ_c` converge, and they are eventually
-  -- those of `u` along the circles of the input ends and of the recentred output end.
-  have hh (q : Puncture) := tendsto_intervalIntegral_endChart (hHs q).continuous (hB q)
-    (contMDiffOn_comp_exchangeMap hc₀ hc₁ hu).continuousOn
-    (tendsto_comp_exchangeMap_endChart hx hxinf q)
-  refine hω.integrableOn_floerEnergyDensity_exchangePerturbation hH hHs hc₀ hc₁ hu hJ hfloer hA
-    (h := fun q ↦ ∫ t in (0 : ℝ)..1, H q t (x q t)) (fun q hq ↦ (hh q).congr' ?_)
-    ((hh inf).congr' ?_)
-  · exact (eventually_exchangeMap_endChart c hq).mono fun R hR ↦ by simp only [comp_apply, hR]
-  · exact (eventually_exchangeMap_endChart_inf c).mono fun R hR ↦ by simp only [comp_apply, hR]
 
 /-- **The capped asymptotic actions along the input-exchange family are bounded below.** Under the
 hypotheses of
@@ -320,8 +283,8 @@ theorem IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_isComplexLinearMap_
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   rw [hω.integral_floerEnergyDensity_exchangePerturbation_eq_asymptoticCappedAction hH hHs hB hc₀
     hc₁ hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hxinf
-    (hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto hH hHs hB hc₀ hc₁ hu hx
-      hxinf hA hJ hfloer) hA] at hpos
+    (hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH hHs hB hc₀ hc₁
+      hu hx hxinf hA hJ hfloer) hA] at hpos
   linarith [(abs_le.1 (abs_setIntegral_hamiltonianCurvature_exchangePerturbation_le ω hH hHs hB
     hc₀ hc₁ u thricePuncturedSphereReal)).1]
 
@@ -364,8 +327,8 @@ theorem
         ∑ q, B q := by
   rw [hω.integral_floerEnergyDensity_exchangePerturbation_eq_asymptoticCappedAction hH hHs hB hc₀
     hc₁ hu hD₀ hD₁ h₀₁ h₁₀ h₀ h₁ hx hxinf
-    (hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto hH hHs hB hc₀ hc₁ hu hx
-      hxinf hA hJ hfloer) hA]
+    (hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH hHs hB hc₀ hc₁
+      hu hx hxinf hA hJ hfloer) hA]
   linarith [(abs_le.1 (abs_setIntegral_hamiltonianCurvature_exchangePerturbation_le ω hH hHs hB
     hc₀ hc₁ u thricePuncturedSphereReal)).1]
 

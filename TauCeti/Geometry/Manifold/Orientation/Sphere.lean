@@ -16,6 +16,7 @@ import Mathlib.Analysis.Complex.OperatorNorm
 import Mathlib.Analysis.InnerProductSpace.TwoDim
 import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
 import TauCeti.Geometry.Manifold.DifferentialForm.Regularity
+import TauCeti.Geometry.Manifold.Orientation.OpenSubset
 import TauCeti.Geometry.Sphere.Connected
 
 /-!
@@ -86,6 +87,8 @@ orientations, and the antipodal map has orientation sign `(-1)^(n+1)` for every 
   outward-normal orientation for odd `n` and reverses it for even `n`.
 * `TauCeti.Manifold.Orientation.orientationSign_neg_sphere`: for `n ≥ 1` and every orientation of
   `Sⁿ`, the antipodal map has orientation sign `(-1)^(n+1)` at every point.
+* `TauCeti.Manifold.Orientation.orientationSign_of_comp_eq_prodMap_neg_sphere`: the same sign
+  on a preconnected open domain in `Sⁿ × ℝ` where negation acts on the first coordinate.
 * `TauCeti.Manifold.Orientation.degreeAtRegularValue_neg_sphere`: for `n ≥ 1` the antipodal map
   of `Sⁿ` has degree `(-1)^(n+1)`.
 * `TauCeti.Manifold.Orientation.degree_neg_sphere`: for `n ≥ 1` the mapping degree of the
@@ -170,6 +173,14 @@ def _root_.Orientation.sphereOrientation (o : Orientation ℝ E (Fin (n + 1))) :
     Manifold.Orientation (𝓡 n) (sphere (0 : E) 1) (Fin n) :=
   Manifold.Orientation.ofTopForm finrank_euclideanSpace_fin o.sphereVolumeForm.val
     (o.sphereVolumeForm.isSmoothForm.of_le zero_le) o.sphereVolumeForm_apply_ne_zero
+
+/-- The outward-normal orientation of the unit sphere is the orientation of its volume form as a
+nowhere-vanishing top form. -/
+theorem _root_.Orientation.sphereOrientation_def (o : Orientation ℝ E (Fin (n + 1))) :
+    o.sphereOrientation = Manifold.Orientation.ofTopForm finrank_euclideanSpace_fin
+      o.sphereVolumeForm.val (o.sphereVolumeForm.isSmoothForm.of_le zero_le)
+      o.sphereVolumeForm_apply_ne_zero :=
+  (rfl)
 
 /-- A tangent basis `v` of the unit sphere at `u` is positive for the outward-normal orientation
 exactly when `u, v₁, …, vₙ`, read in `E` through the derivative of the inclusion, has positive
@@ -349,9 +360,37 @@ theorem Manifold.Orientation.orientationSign_neg_sphere [NeZero n]
         hn.add_one.neg_one_pow]
     · rw [orientationSign_of_isOrientationPreservingAt
         (oE.isOrientationPreservingAt_neg_sphere hn u), hn.add_one.neg_one_pow]
-  rcases o.eq_or_eq_neg oE.sphereOrientation with rfl | rfl
-  · exact key
-  · rw [orientationSign_neg_left, orientationSign_neg_right, neg_neg, key]
+  exact (orientationSign_self_eq o oE.sphereOrientation).trans key
+
+/-- On a preconnected open subset of the unit sphere times the real line, a self-map acting
+antipodally on the sphere and fixing the real coordinate has sign `(-1)^(n+1)` for every
+orientation. -/
+theorem Manifold.Orientation.orientationSign_of_comp_eq_prodMap_neg_sphere
+    (U : TopologicalSpace.Opens (sphere (0 : E) 1 × ℝ)) [PreconnectedSpace U]
+    (d : U → U) (hd : Subtype.val ∘ d = Prod.map Neg.neg id ∘ Subtype.val)
+    (o : Manifold.Orientation ((𝓡 n).prod 𝓘(ℝ)) U (Fin (n + 1))) (x : U) :
+    orientationSign o o d x = (-1) ^ (n + 1) := by
+  have hE : finrank ℝ E = n + 1 := Fact.out
+  have : FiniteDimensional ℝ E := .of_fact_finrank_eq_succ n
+  let oE := (finBasisOfFinrankEq ℝ E hE).orientation
+  let oS := oE.sphereOrientation
+  let oR : Manifold.Orientation 𝓘(ℝ) ℝ (Fin 1) :=
+    Manifold.Orientation.model ((finBasisOfFinrankEq ℝ ℝ (by simp)).orientation) (by simp)
+  let q := oS.prod oR
+  have hright := isOrientationPreservingAt_id oR x.val.2
+  have hq : orientationSign (q.restrict U) (q.restrict U) d x = (-1) ^ (n + 1) := by
+    rw [orientationSign_restrict_of_comp_eq hd]
+    rcases Nat.even_or_odd n with hn | hn
+    · have hleft := oE.isOrientationReversingAt_neg_sphere hn x.val.1
+      have hrev : IsOrientationReversingAt q q (Prod.map Neg.neg id) x.val := by
+        apply (isOrientationPreservingAt_neg_right _ _ _ _).mp
+        exact (oS.prod_neg_left oR) ▸
+          ((isOrientationPreservingAt_neg_right _ _ _ _).mpr hleft).prodMap hright
+      rw [orientationSign_of_isOrientationReversingAt hrev, hn.add_one.neg_one_pow]
+    · have hleft := oE.isOrientationPreservingAt_neg_sphere hn x.val.1
+      rw [orientationSign_of_isOrientationPreservingAt (hleft.prodMap hright),
+        hn.add_one.neg_one_pow]
+  exact (orientationSign_self_eq o (q.restrict U)).trans hq
 
 /-- **The degree of the antipodal map.** For `n ≥ 1` and every orientation of `Sⁿ`, the antipodal
 map has degree `(-1)^(n+1)` at every value: its only preimage is the antipodal point. -/
@@ -503,10 +542,8 @@ theorem orientationSign_conjSphere
       Complex.orientation.sphereOrientation conjSphere z = -1 :=
     Manifold.Orientation.orientationSign_of_isOrientationReversingAt
       (isOrientationReversingAt_conjSphere z)
-  rcases o.eq_or_eq_neg Complex.orientation.sphereOrientation with rfl | rfl
-  · exact hstd
-  · rw [Manifold.Orientation.orientationSign_neg_left,
-      Manifold.Orientation.orientationSign_neg_right, neg_neg, hstd]
+  exact (Manifold.Orientation.orientationSign_self_eq o Complex.orientation.sphereOrientation).trans
+    hstd
 
 /-- Complex conjugation `conjSphere` on `sphere (0 : ℂ) 1` has degree `-1` at every value. -/
 @[simp]

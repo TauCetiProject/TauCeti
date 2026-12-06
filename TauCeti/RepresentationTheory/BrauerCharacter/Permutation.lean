@@ -8,6 +8,7 @@ module
 public import TauCeti.RepresentationTheory.BrauerCharacter.Basic
 import Mathlib.GroupTheory.GroupAction.Period
 import TauCeti.GroupTheory.QuotientGroup.Basic
+import TauCeti.LinearAlgebra.Charpoly.Degree
 import TauCeti.RepresentationTheory.OfMulAction.Charpoly
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 
@@ -33,6 +34,15 @@ The augmentation subrepresentation of `k[Ω]`, the vectors whose coefficients su
 trivial quotient `k`, so at a `p`-regular element its Brauer character is that of `k[Ω]` less `1`
 (`Representation.brauerCharacter_augmentationSubrepresentation`), in every characteristic.
 
+The scalar extension `K ⊗ k[Ω]` is `K[Ω]` (`TauCeti.baseChangeOfMulActionEquiv`), so its Brauer
+character is that of `K[Ω]` by `Representation.Equiv.brauerCharacter_eq`. The characteristic
+polynomial of the augmentation subrepresentation does not depend on the field beyond the change of
+coefficients. So for every field `k`, which need not contain a primitive `m`-th root of unity, and
+every extension `K` of `k`, the scalar extension `K ⊗ ker(sum)` has the Brauer character, computed
+over `K`, of the augmentation subrepresentation of `K[Ω]`
+(`Representation.brauerCharacter_baseChange_augmentationSubrepresentation`). When `K` contains a
+primitive `m`-th root of unity, the results above evaluate both.
+
 ## Main results
 
 * `Representation.brauerCharacter_ofMulAction`: the Brauer character of a permutation module
@@ -41,6 +51,10 @@ trivial quotient `k`, so at a `p`-regular element its Brauer character is that o
   trivial module.
 * `Representation.brauerCharacter_augmentationSubrepresentation`: the Brauer character of the
   augmentation subrepresentation is that of `k[Ω]` less `1`.
+* `Representation.brauerCharacter_baseChange_augmentationSubrepresentation`: for every field `k`,
+  which need not contain a primitive `m`-th root of unity, the scalar extension of the augmentation
+  subrepresentation of `k[Ω]` to `K` has the Brauer character of the augmentation
+  subrepresentation of `K[Ω]`.
 
 ## References
 
@@ -123,5 +137,42 @@ theorem brauerCharacter_augmentationSubrepresentation_eq_natCard_sub_one
     (augmentationSubrepresentation k G Ω).toRepresentation.brauerCharacter p τ g =
       Nat.card (MulAction.fixedBy Ω g) - 1 := by
   rw [brauerCharacter_augmentationSubrepresentation p τ hg, brauerCharacter_ofMulAction p τ hg hgm]
+
+section BaseChange
+
+variable {K : Type*} [Field K] [Algebra k K]
+
+/-- The characteristic polynomial of `g` on the augmentation subrepresentation of `k[Ω]`, mapped
+to an extension `K` of `k`, is its characteristic polynomial on the augmentation
+subrepresentation of `K[Ω]`. -/
+theorem charpoly_augmentationSubrepresentation_map (g : G) :
+    ((augmentationSubrepresentation k G Ω).toRepresentation g).charpoly.map (algebraMap k K) =
+      ((augmentationSubrepresentation K G Ω).toRepresentation g).charpoly := by
+  rcases isEmpty_or_nonempty Ω with hΩ | hΩ
+  · -- `k[Ω]` and `K[Ω]` are zero modules, so both characteristic polynomials are `1`.
+    have : Subsingleton (augmentationSubrepresentation k G Ω).toSubmodule :=
+      ⟨fun v w => Subtype.ext (MonoidAlgebra.coeff_inj.mp (Finsupp.ext fun x => hΩ.elim x))⟩
+    have : Subsingleton (augmentationSubrepresentation K G Ω).toSubmodule :=
+      ⟨fun v w => Subtype.ext (MonoidAlgebra.coeff_inj.mp (Finsupp.ext fun x => hΩ.elim x))⟩
+    rw [LinearMap.charpoly_eq_one_of_subsingleton, LinearMap.charpoly_eq_one_of_subsingleton,
+      Polynomial.map_one]
+  have h := congrArg (Polynomial.map (algebraMap k K))
+    (charpoly_augmentationSubrepresentation_mul_X_sub_one (k := k) (X := Ω) g)
+  rw [Polynomial.map_mul, charpoly_ofMulAction_map,
+    ← charpoly_augmentationSubrepresentation_mul_X_sub_one (k := K) (X := Ω) g] at h
+  simpa using mul_right_cancel₀ (X_sub_C_ne_zero (1 : K)) (by simpa using h)
+
+omit [IsDomain L] in
+/-- **The Brauer character of the scalar extension of the augmentation subrepresentation** of
+`k[Ω]` to a field extension `K` of `k` is that of the augmentation subrepresentation of `K[Ω]`,
+at every element: `k` need not contain any root of unity. -/
+theorem brauerCharacter_baseChange_augmentationSubrepresentation
+    (τ' : rootsOfUnity m K ≃* rootsOfUnity m L) (g : G) :
+    ((augmentationSubrepresentation k G Ω).toRepresentation.baseChange K).brauerCharacter p τ' g =
+      (augmentationSubrepresentation K G Ω).toRepresentation.brauerCharacter p τ' g :=
+  brauerCharacter_baseChange_eq_of_charpoly p _ K _ τ'
+    (charpoly_augmentationSubrepresentation_map g).symm
+
+end BaseChange
 
 end Representation

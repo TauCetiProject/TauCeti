@@ -24,9 +24,10 @@ contributes zero. The `Module.finrank` values of coefficient and structure-sheaf
 every degree are preserved by field extension, by flat base change of cohomology
 (`TauCeti.AlgebraicGeometry.finrank_cohomology_pullback_eq_of_isPullback`). In particular,
 pullback preserves and reflects having Euler-characteristic degree zero under extension of the base
-field. Pullback along an isomorphism of schemes over the field preserves degree on every scheme,
-with no quasi-compactness or quasi-separation hypothesis
-(`TauCeti.AlgebraicGeometry.LineBundleClass.eulerDegree_pullback_of_isIso`).
+field. Pullback along an isomorphism of schemes over the field preserves the truncated Euler
+characteristics and the degree on every scheme, with no quasi-compactness or quasi-separation
+hypothesis (`TauCeti.AlgebraicGeometry.LineBundleClass.eulerCharBelow_pullback_of_isIso` and
+`TauCeti.AlgebraicGeometry.LineBundleClass.eulerDegree_pullback_of_isIso`).
 
 ## References
 
@@ -72,19 +73,28 @@ theorem eulerDegree_pullback [CompactSpace X] [QuasiSeparatedSpace X]
     ← pullback_one g, eulerCharBelow_pullback H, eulerCharBelow_pullback H]
 
 omit [Y.Over (Spec (.of K))] in
+/-- Pullback along an isomorphism of schemes over `k` preserves every truncated Euler
+characteristic of a line-bundle class. Unlike `eulerCharBelow_pullback`, this needs no
+quasi-compactness or quasi-separation: along an isomorphism, cohomology is compared directly
+(`AlgebraicGeometry.Scheme.Hom.eulerCharBelow_pullback_of_isIso`). -/
+@[simp]
+theorem eulerCharBelow_pullback_of_isIso [Y.Over (Spec (.of k))] (e : Y ⟶ X) [IsIso e]
+    [e.IsOver (Spec (.of k))] (a : LineBundleClass X) (n : ℕ) :
+    eulerCharBelow k (pullback e a) n = eulerCharBelow k a n := by
+  obtain ⟨L, rfl⟩ := mk_surjective a
+  rw [pullback_mk, eulerCharBelow_mk, eulerCharBelow_mk, InvertibleSheaf.pullback_obj_obj,
+    Scheme.Hom.eulerCharBelow_pullback_of_isIso]
+
+omit [Y.Over (Spec (.of K))] in
 /-- Pullback along an isomorphism of schemes over `k` preserves the Euler-characteristic degree
 of a line-bundle class. Unlike `eulerDegree_pullback`, this needs no quasi-compactness or
-quasi-separation: along an isomorphism, cohomology is compared directly
-(`AlgebraicGeometry.Scheme.Hom.eulerCharBelow_pullback_of_isIso`). -/
+quasi-separation (`eulerCharBelow_pullback_of_isIso`). -/
 theorem eulerDegree_pullback_of_isIso [Y.Over (Spec (.of k))] (e : Y ⟶ X) [IsIso e]
     (he : e ≫ (X ↘ Spec (.of k)) = Y ↘ Spec (.of k)) (a : LineBundleClass X) :
     eulerDegree k (pullback e a) = eulerDegree k a := by
   have : e.IsOver (Spec (.of k)) := ⟨he⟩
-  obtain ⟨L, rfl⟩ := mk_surjective a
-  rw [pullback_mk, eulerDegree_mk, eulerDegree_mk, InvertibleSheaf.eulerDegree_def,
-    InvertibleSheaf.eulerDegree_def, InvertibleSheaf.pullback_obj_obj,
-    ← Scheme.Modules.eulerCharBelow_congr k (InvertibleSheaf.pullbackTrivialObjIso e),
-    Scheme.Hom.eulerCharBelow_pullback_of_isIso, Scheme.Hom.eulerCharBelow_pullback_of_isIso]
+  rw [eulerDegree_eq_eulerCharBelow_sub, eulerDegree_eq_eulerCharBelow_sub, ← pullback_one e,
+    eulerCharBelow_pullback_of_isIso, eulerCharBelow_pullback_of_isIso]
 
 end LineBundleClass
 

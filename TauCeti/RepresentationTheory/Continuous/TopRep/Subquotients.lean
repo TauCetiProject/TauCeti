@@ -111,6 +111,11 @@ theorem subrepresentationLift_unique (X : TopRep R G) (W : Submodule R X.V)
   rw [subrepresentationLift_apply]
   exact hy
 
+/-- The zero submodule of a representation is invariant. -/
+theorem bot_stable (X : TopRep R G) :
+    ∀ g (x : X.V), x ∈ (⊥ : Submodule R X.V) → X.ρ g x ∈ (⊥ : Submodule R X.V) :=
+  fun _ _ h ↦ by rw [(Submodule.mem_bot R).mp h, _root_.map_zero]; exact zero_mem _
+
 /-- Descend a continuous representation to the quotient by an invariant submodule. -/
 abbrev quotient (X : TopRep R G) (W : Submodule R X.V)
     (hW : ∀ g x, x ∈ W → X.ρ g x ∈ W) : TopRep R G :=

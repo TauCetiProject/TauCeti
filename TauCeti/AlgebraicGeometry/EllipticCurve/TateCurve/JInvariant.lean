@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.TateCurve.Specialization
 public import TauCeti.Analysis.Normed.Field.Basic
-import TauCeti.RingTheory.PowerSeries.SubstInv
+import TauCeti.RingTheory.PowerSeries.Subst.Inv
 
 /-!
 # Recovering the Tate parameter from the j-invariant

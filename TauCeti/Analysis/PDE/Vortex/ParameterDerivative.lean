@@ -120,7 +120,7 @@ denotes the weighted norm `‖exp(c ρ) g‖₂` of the values of `g`.
 
 * **The second derivative of the adjoints.** The derivative `(Q†)''` along `w` of
   `p ↦ D(Q†)(p) v` is the adjoint of `Q''`, and its weighted `L²` and Sobolev estimates are in
-  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Sobolev`.
+  `TauCeti.Analysis.PDE.Vortex.ParameterDerivative.Adjoint.Second`.
 
 The weighted Sobolev versions of the second derivative estimates for `Q` and `π` are in
 `TauCeti.Analysis.PDE.Vortex.SecondParameterDerivative`. The weighted `L²` estimates for the

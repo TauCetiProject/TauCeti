@@ -12,6 +12,7 @@ public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.Probability.UniformOn
 import Mathlib.Algebra.Order.Floor.Semifield
 import Mathlib.MeasureTheory.Function.Floor
+import TauCeti.Data.Nat.RoundUp
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 
 /-!
@@ -170,20 +171,14 @@ theorem volume_preimage_cellIdx (hi : i < m) :
 cell containing `x` lies in the `m`-fold cell numbered by its index divided by `n`. -/
 theorem cellIdx_mul_div {n : ℕ} (hn : 0 < n) (x : I) :
     cellIdx (m * n) x / n = cellIdx m x := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp [cellIdx]
   have hfloor : ⌊((m * n : ℕ) : ℝ) * (x : ℝ)⌋₊ / n = ⌊(m : ℝ) * (x : ℝ)⌋₊ := by
     rw [← Nat.floor_div_natCast]
     congr 1
     have hnR : (n : ℝ) ≠ 0 := by exact_mod_cast hn.ne'
     push_cast
     field_simp
-  have htop : (m * n - 1) / n = m - 1 := by
-    obtain ⟨a, rfl⟩ : ∃ a, m = a + 1 := ⟨m - 1, by omega⟩
-    rw [add_one_mul, Nat.add_sub_cancel]
-    exact Nat.div_eq_of_lt_le (by omega) (by rw [add_one_mul]; omega)
   rw [cellIdx, cellIdx, Monotone.map_min (f := (· / n)) fun _ _ h => Nat.div_le_div_right h,
-    hfloor, htop]
+    hfloor, Nat.mul_sub_one_div hn]
 
 /-- The left endpoint `cellIdx m x / m` of the cell containing `x` lies below `x`. -/
 theorem cellIdx_div_le (m : ℕ) (x : I) : (cellIdx m x : ℝ) / m ≤ x := by

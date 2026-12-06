@@ -24,6 +24,8 @@ As a consequence, the adjoint of a closable partial linear map has dense domain.
 * `Submodule.adjoint_adjoint`: equality for complete submodules.
 * `LinearPMap.dense_adjoint_domain`: a closable operator has a densely defined
   adjoint.
+* `LinearPMap.le_adjoint_adjoint`, `LinearPMap.isClosable_of_dense_adjoint_domain`: a densely
+  defined operator with densely defined adjoint is contained in its double adjoint, hence closable.
 * `LinearPMap.tendsto_inner_apply_of_isClosable`: for closable `A`, a family `uᵢ → 0` of
   `dom A` with `‖A uᵢ‖` eventually bounded has `A uᵢ → 0` weakly.
 * `LinearPMap.adjoint_adjoint_eq_closure`: `T†† = closure T` for a closable densely defined
@@ -151,6 +153,19 @@ theorem dense_adjoint_domain {T : E →ₗ.[𝕜] F} (hTc : T.IsClosable) :
   rw [Submodule.adjoint_adjoint_eq_topologicalClosure,
     hTc.graph_closure_eq_closure_graph] at hmem
   exact T.closure.graph_fst_eq_zero_snd hmem rfl
+
+/-- A densely defined partial linear map with densely defined adjoint is contained in its double
+adjoint. -/
+theorem le_adjoint_adjoint {T : E →ₗ.[𝕜] F} (hd : Dense (T.domain : Set E))
+    (hd' : Dense (T.adjoint.domain : Set F)) : T ≤ T.adjoint.adjoint :=
+  (adjoint_isFormalAdjoint hd).le_adjoint hd'
+
+/-- A densely defined partial linear map with densely defined adjoint is closable: it is contained
+in its double adjoint, which is closed. This is the converse of `LinearPMap.dense_adjoint_domain`
+for densely defined maps. -/
+theorem isClosable_of_dense_adjoint_domain {T : E →ₗ.[𝕜] F} (hd : Dense (T.domain : Set E))
+    (hd' : Dense (T.adjoint.domain : Set F)) : T.IsClosable :=
+  isClosable_iff_exists_closed_extension.2 ⟨_, adjoint_isClosed hd', le_adjoint_adjoint hd hd'⟩
 
 /-- **The double adjoint is the closure.** For a closable densely defined partial linear map `T`
 between Hilbert spaces, `T†† = closure T`. -/

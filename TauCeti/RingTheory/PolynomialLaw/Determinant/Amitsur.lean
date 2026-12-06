@@ -19,6 +19,9 @@ the determinant to the three elementary factors modulo `X^3`, using
 `Determinant.rid_toFun_tmul_add_one` on each factor.
 This is the two-letter, total-degree-two case of
 [Chenevier, equations (1.4)–(1.5)](https://arxiv.org/abs/0809.0415).
+
+`TauCeti.Determinant.charCoeff_two_smul_add_smul` expresses this as a formula
+for `Determinant.charCoeff 2` on a weighted sum.
 -/
 
 public section
@@ -54,6 +57,7 @@ private theorem tmul_add_one_mul_tmul_add_one_mul_tmul_add_one_of_cube_eq_zero
     mul_add_one_mul_add_one_mul_neg_mul_add_one_of_mul_eq_zero (hkill a x) (hkill b y)
 
 namespace TauCeti.Determinant
+
 
 /-- If `z` reduces modulo `X^(k+1)` to the ordered product of the elementary factors
 `p ⊗ₜ x + 1` from `factors`, then the `k`-th coefficient of `D(z)` is the corresponding
@@ -160,6 +164,32 @@ theorem coeff_two_rid_toFun_one_add_tmul_add_tmul
   simp only [hlinear, D.coeff_charCoeff_sum_C_mul_X_pow _ _ (by decide : 0 < 2)]
   norm_num only [one_dvd, Nat.div_one, ite_true, ite_false, D.charCoeff_zero, D.trace_apply,
     _root_.map_one]
+  ring
+
+/-- The two-input quadratic Amitsur formula for `D.charCoeff 2` over a commutative
+ring, with no restriction on the determinant degree. The mixed term is the product of
+the traces minus the trace of the ordered product (Chenevier, equations (1.4)–(1.5)). -/
+theorem charCoeff_two_smul_add_smul
+    {A : Type*} [CommRing A] {R : Type*} [Semiring R] [Algebra A R]
+    {d : ℕ} (D : Determinant A R d) (t u : A) (r s : R) :
+    D.charCoeff 2 (t • r + u • s) =
+      t ^ 2 * D.charCoeff 2 r + u ^ 2 * D.charCoeff 2 s +
+        t * u * (D.trace r * D.trace s - D.trace (r * s)) := by
+  have hinput :
+      (X : A[X]) ⊗ₜ[A] (t • r + u • s) + 1 =
+        1 + (C t * X) ⊗ₜ[A] r + (C u * X) ⊗ₜ[A] s := by
+    simp only [C_eq_algebraMap, ← Algebra.smul_def, tmul_add, tmul_smul, smul_tmul]
+    ac_rfl
+  have hcoeff :
+      (Algebra.TensorProduct.rid A A A[X]
+        (D.toLaw.toFun A[X] (X ⊗ₜ[A] (t • r + u • s) + 1))).coeff 2 =
+        D.charCoeff 2 (t • r + u • s) := by
+    rw [D.rid_toFun_tmul_add_one]
+    simpa only [← C_eq_algebraMap, C_1, pow_one, one_mul, one_dvd, ite_true, Nat.div_one,
+      one_pow, mul_one, Algebra.algebraMap_self_apply] using
+      D.coeff_charCoeff_sum_C_mul_X_pow (1 : A) (t • r + u • s) Nat.one_pos 2
+  rw [← hcoeff, hinput, D.coeff_two_rid_toFun_one_add_tmul_add_tmul]
+  simp only [Algebra.algebraMap_self_apply]
   ring
 
 end TauCeti.Determinant

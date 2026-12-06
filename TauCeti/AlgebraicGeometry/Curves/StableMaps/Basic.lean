@@ -253,6 +253,16 @@ theorem pullback_const (P : PointedPrestableFamily S n) (σ : S ⟶ V) (hσ : σ
     exact ((Category.assoc (P.pullback g).toBase _ _).trans
       (by rw [Limits.pullback.lift_snd, Category.comp_id]; exact P.pullback_toBase g)).symm
 
+/-- The map of the base change of a constant map is constant through the base change of the
+section. -/
+theorem pullback_const_map (P : PointedPrestableFamily S n) (σ : S ⟶ V) (hσ : σ ≫ q = 𝟙 S)
+    (g : T ⟶ S) :
+    ((const P σ hσ).pullback g).map =
+      ((const P σ hσ).pullback g).curve.toBase ≫
+        Limits.pullback.lift (g ≫ σ) (𝟙 T) (by simp [hσ]) := by
+  rw [pullback_const]
+  exact const_map _ _ _
+
 /-- The base change of a postcomposed map is the postcomposition of the base change with the base
 change `V ×_S T ⟶ W ×_S T` of the morphism of targets. -/
 theorem pullback_postcomp {r : W ⟶ S} (h : V ⟶ W) (hh : h ≫ r = q) (g : T ⟶ S) :

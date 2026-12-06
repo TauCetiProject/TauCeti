@@ -56,6 +56,8 @@ corresponding pointed map `Sⁿ → X`. It becomes null-homotopic in `Y`
 
 * `TopCat.RelativeCWComplex.surjective_homotopyGroupMap_incl_app`: the stage carrying the cells
   of dimension at most `n` of a relative CW complex is surjective on `π_k` for `k ≤ n`.
+* `TopCat.RelativeCWComplex.bijective_homotopyGroupMap_of_incl_app_comp`: a map out of a relative
+  CW complex is bijective on `π_k` as soon as its restriction to that stage is.
 * `TopCat.RelativeCWComplex.surjective_homotopyGroupMap`,
   `TopCat.RelativeCWComplex.bijective_homotopyGroupMap`: a relative CW complex without cells of
   dimension at most `n` is surjective on `π_k` for `k ≤ n` and bijective for `k < n`.
@@ -108,6 +110,25 @@ theorem surjective_homotopyGroupMap_incl_app (hN : Nat.card N ≤ n) (y : c.F.ob
   exact (Equiv.surjective _).comp ((surjective_homotopyGroupMap_skeletonLT hN
     (c.range_incl_app_eq_toRelCWComplex_skeletonLT (n + 1)).symm (subset_univ _) _).comp
       (Equiv.surjective _))
+
+/-- **A map out of a relative CW complex is bijective on `π_k` once a stage is.** Let `f : X ⟶ Y`
+be a relative CW complex on a Hausdorff space `X`, and `g : Y ⟶ Z` a map whose restriction `φ` to
+the stage `c.F.obj (n + 1)`, which carries the cells of dimension at most `n`, is bijective on
+`π_k` at `y`, where `k = Nat.card N ≤ n`. Then `g` is bijective on `π_k` at the image of `y`: the
+stage maps onto `π_k(Y)` (`TopCat.RelativeCWComplex.surjective_homotopyGroupMap_incl_app`). -/
+theorem bijective_homotopyGroupMap_of_incl_app_comp {Z : TopCat.{u}} (g : Y ⟶ Z)
+    {φ : c.F.obj (n + 1) ⟶ Z} (hφ : c.incl.app (n + 1) ≫ g = φ) (hN : Nat.card N ≤ n)
+    (y : c.F.obj (n + 1))
+    (h : Function.Bijective
+      (HomotopyGroup.map (N := N) φ.hom (ConcreteCategory.congr_hom hφ y).symm)) :
+    Function.Bijective (HomotopyGroup.map (N := N) (x := c.incl.app (n + 1) y) g.hom rfl) := by
+  have hcomp : HomotopyGroup.map (N := N) (x := c.incl.app (n + 1) y) g.hom rfl ∘
+      HomotopyGroup.map (x := y) (c.incl.app (n + 1)).hom rfl =
+      HomotopyGroup.map φ.hom (ConcreteCategory.congr_hom hφ y).symm :=
+    HomotopyGroup.map_comp_map_of_comp_eq (congrArg TopCat.Hom.hom hφ) _ _ _
+  exact ⟨Function.Injective.of_comp_right (hcomp ▸ h.1)
+      (c.surjective_homotopyGroupMap_incl_app hN y),
+    Function.Surjective.of_comp (hcomp ▸ h.2)⟩
 
 /-- **A relative CW complex without cells of dimension at most `n` is surjective on `π_k` for
 `k ≤ n`** (Hatcher, Corollary 4.12). If `f : X ⟶ Y` is a relative CW complex on a Hausdorff space

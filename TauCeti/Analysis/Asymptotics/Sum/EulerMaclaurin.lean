@@ -8,9 +8,12 @@ module
 public import Mathlib.NumberTheory.ZetaValues
 import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 import Mathlib.MeasureTheory.Function.Floor
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+import Mathlib.MeasureTheory.Integral.MeanValue
 import Mathlib.NumberTheory.AbelSummation
 import Mathlib.Analysis.LocallyConvex.SeparatingDual
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.IntegrationByParts
+import TauCeti.NumberTheory.ZetaValues
 
 /-!
 # The Euler–Maclaurin summation formula
@@ -41,6 +44,9 @@ It is the basic tool for the asymptotics of sums `∑_{j<n} f(j)` as `n → ∞`
   bounded.
 * `IntervalIntegrable.bernoulliFun_fract_smul`: the remainder integrands
   `Bₖ({x}) g(x)` are interval integrable whenever `g` is.
+* `TauCeti.intervalIntegrable_bernoulliFun_fract`: `Bₖ({x})` is interval integrable.
+* `TauCeti.integral_bernoulliFun_fract_add_intCast_eq_zero`: for `k ≠ 0`, the periodic Bernoulli
+  function `Bₖ({x})` has integral zero over every interval of integer length.
 * `TauCeti.sum_Icc_eq_eulerMaclaurin_of_hasDerivAt`: the formula of any order `k ≥ 1`, for a
   family `g` with `g 0 = f` continuous on `[a, n]` up to order `k - 1`, each `g i` having
   derivative `g (i + 1)` on `(a, n)`, and `g k` interval integrable:
@@ -49,6 +55,11 @@ It is the basic tool for the asymptotics of sums `∑_{j<n} f(j)` as `n → ∞`
 * `TauCeti.sum_Icc_eq_eulerMaclaurin`: the even-order form of DLMF 2.10.1 for `f` of class
   `C^{2m}` on `[a, n]`, with derivatives taken within `[a, n]`, and remainder
   `∫_a^n (B_{2m} - B_{2m}({x}))/(2m)! f^{(2m)}(x) dx`.
+* `TauCeti.exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq`: the mean value form of that
+  remainder on `[0, N]`: the kernel `(B_{2k} - B_{2k}({x}))/(2k)!` has constant sign
+  (`TauCeti.neg_one_pow_mul_bernoulli_sub_bernoulliFun_fract_nonneg`) and integral
+  `B_{2k} N/(2k)!`, so the integral against a continuous `g` is `B_{2k}/(2k)! N g(z)` for some
+  `z ∈ (0, N)`.
 
 The integer-endpoint proof integrates by parts on each unit interval `[j, j + 1]`, on whose
 interior `(j, j + 1)` we have `Bₖ({x}) = Bₖ(x - j)` (the endpoints do not affect the integral),
@@ -98,6 +109,29 @@ theorem IntervalIntegrable.bernoulliFun_fract_smul {u : ℝ → E} {a b : ℝ}
     (Filter.Eventually.of_forall hC)
 
 namespace TauCeti
+
+/-- The periodic Bernoulli function `Bₖ({x})`, where `{x} = x - ⌊x⌋`, is interval integrable on
+every interval. -/
+theorem intervalIntegrable_bernoulliFun_fract (k : ℕ) (a b : ℝ) :
+    IntervalIntegrable (fun x ↦ bernoulliFun k (Int.fract x)) volume a b := by
+  simpa only [smul_eq_mul, mul_one] using
+    (intervalIntegrable_const (c := (1 : ℝ))).bernoulliFun_fract_smul k
+
+/-- For `k ≠ 0`, the periodic Bernoulli function `Bₖ({x})` has integral zero over every interval
+`[t, t + n]` of integer length: it is `1`-periodic with integral zero over `[0, 1]`. -/
+theorem integral_bernoulliFun_fract_add_intCast_eq_zero {k : ℕ} (hk : k ≠ 0) (t : ℝ) (n : ℤ) :
+    ∫ x in t..t + n, bernoulliFun k (Int.fract x) = 0 := by
+  have hper : Function.Periodic (fun x : ℝ ↦ bernoulliFun k (Int.fract x)) 1 :=
+    fun x ↦ congrArg (bernoulliFun k) (Int.fract_add_one x)
+  have hone : ∫ x in t..t + 1, bernoulliFun k (Int.fract x) = 0 := by
+    rw [hper.intervalIntegral_add_eq t 0, zero_add]
+    calc ∫ x in (0 : ℝ)..1, bernoulliFun k (Int.fract x) = ∫ x in (0 : ℝ)..1, bernoulliFun k x :=
+          integral_congr_uIoo fun x hx ↦ by
+            rw [Set.uIoo_of_le zero_le_one] at hx
+            exact congrArg (bernoulliFun k) (Int.fract_eq_self.mpr ⟨hx.1.le, hx.2⟩)
+      _ = 0 := integral_bernoulliFun_eq_zero hk
+  simpa only [zsmul_eq_mul, mul_one, hone, mul_zero] using
+    hper.intervalIntegral_add_zsmul_eq n t (intervalIntegrable_bernoulliFun_fract k)
 
 /-- The sawtooth `B₁({x}) = {x} - 1/2`, the periodic Bernoulli function of order one, has absolute
 value at most `1/2`. -/
@@ -325,6 +359,52 @@ theorem sum_Icc_eq_eulerMaclaurin {f : ℝ → E} {a n : ℤ} (han : a ≤ n) {m
   simp only [hg, iteratedDerivWithin_zero] at hEM hR hFTC ⊢
   rw [hEM, hR, hFTC, pow_mul, neg_one_sq, one_pow]
   module
+
+/-- **Mean value form of the Euler–Maclaurin remainder.** For `k ≠ 0`, `0 < N` and `g` continuous
+on `[0, N]`, the integral of `g` against the kernel `(B_{2k} - B_{2k}({x})) / (2k)!` over `[0, N]`
+is `B_{2k} / (2k)! * N * g z` for some `z ∈ (0, N)`: the kernel has constant sign and integral
+`B_{2k} N / (2k)!`. -/
+theorem exists_integral_bernoulli_sub_bernoulliFun_fract_mul_eq {g : ℝ → ℝ} {k N : ℕ}
+    (hk : k ≠ 0) (hN : 0 < N) (hg : ContinuousOn g (Set.Icc 0 (N : ℝ))) :
+    ∃ z ∈ Set.Ioo (0 : ℝ) N,
+      ∫ x in (0 : ℝ)..N,
+          ((bernoulli (2 * k) : ℝ) - bernoulliFun (2 * k) (Int.fract x)) / (2 * k)! * g x =
+        (bernoulli (2 * k) : ℝ) / (2 * k)! * N * g z := by
+  set b : ℝ := (bernoulli (2 * k) : ℝ)
+  set B : ℝ → ℝ := fun x ↦ bernoulliFun (2 * k) (Int.fract x)
+  set q : ℝ := (-1) ^ (k + 1)
+  have hN' : (0 : ℝ) < N := by exact_mod_cast hN
+  have hI {u : ℝ → ℝ} (hu : IntervalIntegrable u volume 0 N) :
+      IntervalIntegrable (fun x ↦ (b - B x) * u x) volume 0 N := by
+    simpa only [sub_mul, B, smul_eq_mul] using
+      (hu.const_mul b).sub (hu.bernoulliFun_fract_smul (2 * k))
+  have hrestrict {u : ℝ → ℝ} (hu : IntervalIntegrable u volume 0 N) :
+      IntegrableOn u (Set.Ioo 0 (N : ℝ)) := by
+    simpa only [IntegrableOn, restrict_Ioo_eq_restrict_Ioc] using hu.1
+  have hW : IntervalIntegrable (fun x ↦ q * (b - B x)) volume 0 N := by
+    simpa only [mul_one] using (hI (intervalIntegrable_const (c := (1 : ℝ)))).const_mul q
+  have hWg : IntervalIntegrable (fun x ↦ g x * (q * (b - B x))) volume 0 N := by
+    simpa only [mul_assoc, mul_comm (g _), mul_left_comm (g _)] using
+      (hI (hg.intervalIntegrable_of_Icc hN'.le)).const_mul q
+  obtain ⟨z, hz, hmean⟩ := exists_eq_const_mul_setIntegral_of_nonneg (isConnected_Ioo hN')
+    measurableSet_Ioo (hg.mono Set.Ioo_subset_Icc_self) (hrestrict hW) (hrestrict hWg)
+    fun x _ ↦ neg_one_pow_mul_bernoulli_sub_bernoulliFun_fract_nonneg k x
+  simp only [restrict_Ioo_eq_restrict_Ioc, ← intervalIntegral.integral_of_le hN'.le] at hmean
+  have hweight : ∫ x in (0 : ℝ)..N, b - B x = N * b := by
+    have hB := integral_bernoulliFun_fract_add_intCast_eq_zero (k := 2 * k) (by omega) 0 N
+    rw [zero_add, Int.cast_natCast] at hB
+    rw [intervalIntegral.integral_sub intervalIntegrable_const
+      (intervalIntegrable_bernoulliFun_fract (2 * k) 0 N),
+      intervalIntegral.integral_const, hB, smul_eq_mul, sub_zero, sub_zero]
+  have hraw : ∫ x in (0 : ℝ)..N, (b - B x) * g x = N * b * g z := by
+    refine mul_left_cancel₀ (pow_ne_zero (k + 1) (neg_ne_zero.mpr one_ne_zero) : q ≠ 0) ?_
+    simp only [mul_comm (g _), mul_assoc, intervalIntegral.integral_const_mul, hweight] at hmean
+    simpa only [mul_assoc, mul_left_comm (g _), intervalIntegral.integral_const_mul] using hmean
+  refine ⟨z, hz, ?_⟩
+  calc _ = ((2 * k)! : ℝ)⁻¹ * ∫ x in (0 : ℝ)..N, (b - B x) * g x := by
+        rw [← intervalIntegral.integral_const_mul]
+        exact intervalIntegral.integral_congr fun x _ ↦ by ring
+    _ = _ := by rw [hraw]; ring
 
 /-- The scalar finite-remainder assembly used to test the vector identity by real duals. -/
 private theorem sum_Ioc_floor_eq_eulerMaclaurin_one_real {f : ℝ → ℝ} {a b : ℝ}

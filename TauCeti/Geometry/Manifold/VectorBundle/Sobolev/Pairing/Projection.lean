@@ -39,8 +39,8 @@ projection is bounded in every `H^{σ,p}` norm of the chart and frame readings, 
 (`TauCeti.exists_projection_sum_norm_toBesselPotentialSpaceCLM_le`): it is bounded on
 `H^{σ - n}(M; E)`, whose norm is controlled by the `H^{σ,p}` norm
 (`TauCeti.exists_norm_toSectionChartSobolevSpace_le_sum_norm_toBesselPotentialSpaceCLM`), and on
-`K` all norms are equivalent (`LinearMap.exists_norm_le_mul_norm_of_injOn`), so the `H^{σ,p}` norm
-of the projection is bounded by its `H^{σ - n}` norm.
+`K` all norms are equivalent (`LinearMap.exists_norm_le_mul_norm_of_inf_ker_le`), so the
+`H^{σ,p}` norm of the projection is bounded by its `H^{σ - n}` norm.
 
 ## Main results
 
@@ -175,11 +175,13 @@ theorem exists_projection_sum_norm_toBesselPotentialSpaceCLM_le
     (σ - n)
   set proj := (K.map D).projectionL _ hK
   -- On `K` the `H^{σ,p}` norms of the readings are bounded by the `H^{σ - n}` norm.
-  choose A hA using fun (j : ν) (l : τ) ↦ LinearMap.exists_norm_le_mul_norm_of_injOn
+  choose A hA using fun (j : ν) (l : τ) ↦ LinearMap.exists_norm_le_mul_norm_of_inf_ker_le
     ((SchwartzMap.toBesselPotentialSpaceCLM σ p).toLinearMap ∘ₗ
       (e'' j).cutoffPushforwardSchwartz (he'' j) (φ j) ∘ₗ
         (t'' j).cutoffFrameCoeff (χ j) (hχ j) (ℓ l))
-    ((toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ (σ - n)).injOn (s := K))
+    (D := D) (S := K) (by
+      simp [D, LinearMap.ker_eq_bot.mpr
+        (toSectionChartSobolevSpace_injective he ψ t ρ hρ b hψ hρψ (σ - n))])
   -- `‖u‖_{H^{σ - n}} ≲ ‖u‖_{H^{σ,p}}`.
   obtain ⟨G, hG⟩ := exists_norm_toSectionChartSobolevSpace_le_sum_norm_toBesselPotentialSpaceCLM
     he ψ t ρ hρ b hp hp_top (σ := σ) (τ := σ - n) (by linarith [Nat.cast_nonneg (α := ℝ) n])
