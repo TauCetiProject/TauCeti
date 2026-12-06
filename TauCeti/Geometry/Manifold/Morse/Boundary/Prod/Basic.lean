@@ -181,6 +181,7 @@ theorem morseChainProdEquiv_single (p : criticalPoints 𝓘(ℝ, E) f)
   simp [morseChainProdEquiv, finsuppTensorFinsupp'_symm_single_eq_tmul_single_one]
 
 /-- The chain `a • p ⊗ q` corresponds to `a • (p, q)`. -/
+@[simp]
 theorem morseChainProdEquiv_symm_single_tmul_single (p : criticalPoints 𝓘(ℝ, E) f)
     (q : criticalPoints 𝓘(ℝ, E') g) (a : R) :
     (morseChainProdEquiv f g R hf hg).symm (Finsupp.single p a ⊗ₜ Finsupp.single q 1) =

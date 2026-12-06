@@ -121,20 +121,6 @@ private theorem manifoldMorseIndex_symm_circleCosTwo (hδ : 0 < δ) (hδ' : 0 < 
     ((isMorse_circleCosTwo hδ.ne' r).contMDiff.of_le (by norm_num))
     ((isMorse_circleCosTwo hδ'.ne' r').contMDiff.of_le (by norm_num)) p q
 
-variable (hX 𝔬 hf) in
-/-- The parity sign acts by `-1` on the fundamental chain of the circle, a combination of
-maxima. -/
-private theorem signEquiv_signedMorseFundamentalChain_circleCosTwo (hδ : 0 < δ)
-    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ))) :
-    Finsupp.signEquiv (A := R) R (fun p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) ↦
-        (-1) ^ manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p)
-        (hX.signedMorseFundamentalChain 𝔬 oS hf R) =
-      (-1 : R) • hX.signedMorseFundamentalChain 𝔬 oS hf R := by
-  rw [signedMorseFundamentalChain_circleCosTwo hδ hX 𝔬 oS hf R]
-  simp only [map_add, Finsupp.signEquiv_single, coe_circleCosTwoMaxCrit,
-    manifoldMorseIndex_circleCosTwoMax hδ, pow_one, Units.val_neg, Units.val_one,
-    neg_smul, one_smul, Finsupp.single_neg, smul_add]
-
 variable (hX hY 𝔬 hf) in
 /-- The fundamental chain of the circle in the first factor, tensored with `d`, is the combination
 of the two maxima `p_i` tensored with `d` weighted by their fundamental signs. -/
@@ -198,7 +184,7 @@ private theorem apply_symm_signedMorseFundamentalChain_tmul_eq_zero (hδ : 0 < �
     rw [LinearMap.comp_apply,
       hXs.signedMorseBoundary_morseChainProdEquiv_symm_tmul hf hg 𝔬 𝔬' hYs R,
       hXs.signedMorseBoundary_signedMorseFundamentalChain,
-      signEquiv_signedMorseFundamentalChain_circleCosTwo hX 𝔬 hf hδ,
+      signEquiv_signedMorseFundamentalChain, finrank_self, pow_one,
       ← TensorProduct.smul_tmul'] at h
     rw [LinearMap.comp_apply, hL, LinearMap.zero_apply]
     simpa only [TensorProduct.zero_tmul, zero_add, map_smul, smul_eq_mul, neg_one_mul, neg_eq_zero,
