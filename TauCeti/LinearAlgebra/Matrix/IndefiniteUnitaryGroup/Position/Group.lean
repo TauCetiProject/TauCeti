@@ -245,6 +245,19 @@ theorem lowersFlag_formAdjoint_sub_one (hJu : IsUnit J.det) (g : positionGroup J
 
 variable {m : Type*} [Fintype m] {J' : Matrix m m K} {i₀ : Matrix n m K}
 
+omit [StarRing K] in
+private theorem mul_submatrix_id {α β γ δ : Type*} [Fintype β] (A : Matrix α β K)
+    (B : Matrix β γ K) (f : δ → γ) :
+    A * B.submatrix id f = (A * B).submatrix id f := by
+  conv_lhs => rw [← submatrix_id_id A, ← submatrix_mul _ _ _ _ _ Function.bijective_id]
+
+private theorem conjTranspose_submatrix_id_mul {α β γ δ : Type*} [Fintype α]
+    (A : Matrix α β K) (B : Matrix α γ K) (f : δ → β) :
+    (A.submatrix id f)ᴴ * B = (Aᴴ * B).submatrix f id := by
+  conv_lhs =>
+    rw [conjTranspose_submatrix, ← submatrix_id_id B,
+      ← submatrix_mul _ _ _ _ _ Function.bijective_id]
+
 namespace IsUnitaryPosition
 
 /-- For a unitary position `(v, i₀)` and `g ∈ positionGroup J v`, `(g - 1) * i₀` is `J`-orthogonal
@@ -255,8 +268,9 @@ theorem conjTranspose_mul_mul_sub_one_mul_eq_zero (hP : IsUnitaryPosition J J' d
   set Y : Matrix n n K := ((g.val : GL n K) : Matrix n n K) - 1
   obtain ⟨N, -, hN, -⟩ := lowersFlag_iff.mp (lowersFlag_formAdjoint_sub_one hJu g)
   have h0 : (v.submatrix id Fin.castSucc)ᴴ * J * i₀ = 0 := by
-    ext a b
-    simpa [Matrix.mul_apply] using congrFun₂ (hP.conjTranspose_mul_mul_eq_zero hJ) a.castSucc b
+    rw [Matrix.mul_assoc, conjTranspose_submatrix_id_mul, ← Matrix.mul_assoc,
+      hP.conjTranspose_mul_mul_eq_zero hJ]
+    simp
   have hJadj : (formAdjoint J J Y)ᴴ * J = J * Y := by
     have h := congrArg conjTranspose (mul_formAdjoint (J := J) (J' := J) (T := Y) hJu)
     simpa [conjTranspose_mul, hJ.eq] using h
@@ -273,20 +287,6 @@ end IsUnitaryPosition
 
 variable [DecidableEq m]
 
-/-- An element of `unitaryGroupOf J` built from a matrix `M` with left inverse
-`formAdjoint J J M`. -/
-private noncomputable def unitaryOfFormAdjointMul (hJu : IsUnit J.det) (M : Matrix n n K)
-    (h : formAdjoint J J M * M = 1) : unitaryGroupOf J :=
-  ⟨Units.mk M (formAdjoint J J M) (mul_eq_one_comm.mp h) h, by
-    have hiso : Mᴴ * J * M = J := by
-      rw [← mul_formAdjoint hJu, Matrix.mul_assoc, h, Matrix.mul_one]
-    simpa [Matrix.mem_unitaryGroupOf_iff, star_eq_conjTranspose] using hiso⟩
-
-private theorem coe_unitaryOfFormAdjointMul (hJu : IsUnit J.det) (M : Matrix n n K)
-    (h : formAdjoint J J M * M = 1) :
-    ((unitaryOfFormAdjointMul hJu M h : GL n K) : Matrix n n K) = M :=
-  rfl
-
 namespace IsUnitaryPosition
 
 /-- Every `g ∈ positionGroup J v` induces `i₀† * g * i₀ - 1` on the image of `i₀` modulo
@@ -298,7 +298,8 @@ theorem inducesModFlag (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitia
   set Y : Matrix n n K := ((g.val : GL n K) : Matrix n n K) - 1
   have horth : vᴴ * J * (Y * i₀) = 0 := hP.conjTranspose_mul_mul_sub_one_mul_eq_zero hJ hJu g
   have horth' : (v.submatrix id Fin.castSucc)ᴴ * J * (Y * i₀) = 0 := by
-    ext a b; simpa [Matrix.mul_apply] using congrFun₂ horth a.castSucc b
+    rw [Matrix.mul_assoc, conjTranspose_submatrix_id_mul, ← Matrix.mul_assoc, horth]
+    simp
   obtain ⟨T, hT_cols⟩ := hP.exists_eq_mul_of_orthogonal hJ hJu hJ' horth'
   have hT : Y * i₀ = i₀ * toRows₁ T + v * toRows₂ T := by
     conv_lhs => rw [hT_cols, ← fromRows_toRows T, fromCols_mul_fromRows]
@@ -337,7 +338,7 @@ private theorem formAdjoint_conj_mul (hP : IsUnitaryPosition J J' d v i₀) (hJ 
       v.submatrix id Fin.castSucc * (1 + N.submatrix id Fin.castSucc) := by
     have hsub : (((g₁.val : GL n K) : Matrix n n K) - 1) * v.submatrix id Fin.castSucc =
         v.submatrix id Fin.castSucc * N.submatrix id Fin.castSucc := by
-      ext i j; simpa [Matrix.mul_apply] using congrFun₂ hN i j.castSucc
+      rw [mul_submatrix_id, mul_submatrix_id, hN]
     rw [Matrix.mul_add, ← hsub, Matrix.sub_mul, Matrix.one_mul, Matrix.mul_one, add_sub_cancel]
   have hzero : formAdjoint J' J i₀ * ((g₁.val : GL n K) : Matrix n n K) *
       v.submatrix id Fin.castSucc = 0 := by
@@ -371,16 +372,21 @@ noncomputable def inducedHom (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHe
     (hJu : IsUnit J.det) (hJ' : J'.IsHermitian) (hJ'u : IsUnit J'.det) :
     positionGroup J v →* unitaryGroupOf J' :=
   MonoidHom.mk'
-    (fun g ↦ unitaryOfFormAdjointMul hJ'u _
-      (hP.formAdjoint_formAdjoint_conj_mul_self hJ hJu hJ' hJ'u g))
-    fun g₁ g₂ ↦ Subtype.ext (Units.ext (hP.formAdjoint_conj_mul hJ hJu hJ'u g₁ g₂))
+    (fun g ↦ unitaryGroupOf.ofMatrix ((isUnit_iff_isUnit_det J').2 hJ'u) _
+      (by
+        have h := hP.formAdjoint_formAdjoint_conj_mul_self hJ hJu hJ' hJ'u g
+        simpa [star_eq_conjTranspose] using
+          (show _ᴴ * J' * _ = J' by rw [← mul_formAdjoint hJ'u, Matrix.mul_assoc, h,
+            Matrix.mul_one])))
+    fun g₁ g₂ ↦ Subtype.ext (Units.ext (by
+      simpa [unitaryGroupOf.val_ofMatrix] using hP.formAdjoint_conj_mul hJ hJu hJ'u g₁ g₂))
 
 /-- The underlying matrix of `inducedHom g` is `i₀† * g * i₀`. -/
 @[simp] theorem coe_inducedHom (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian)
     (hJu : IsUnit J.det) (hJ' : J'.IsHermitian) (hJ'u : IsUnit J'.det) (g : positionGroup J v) :
     ((hP.inducedHom hJ hJu hJ' hJ'u g : GL m K) : Matrix m m K) =
       formAdjoint J' J i₀ * ((g.val : GL n K) : Matrix n n K) * i₀ :=
-  coe_unitaryOfFormAdjointMul hJ'u _ _
+  unitaryGroupOf.val_ofMatrix _ _ _
 
 /-- Uniqueness of `inducedHom`: if `g - 1` induces `y - 1` on `i₀` modulo `v₁, …, v_d`, then
 `inducedHom g = y`. -/
@@ -430,8 +436,13 @@ theorem exists_inducedHom_eq (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHe
   have hind : formAdjoint J' J i₀ * A y * i₀ = ((y : GL m K) : Matrix m m K) := by
     simp [A, Matrix.mul_sub, Matrix.sub_mul, Matrix.mul_assoc, hP.formAdjoint_mul_self hJ'u,
       hcancel]
-  exact ⟨⟨unitaryOfFormAdjointMul hJu (A y) hmul, mem_positionGroup_iff.mpr ⟨0, hlowers⟩⟩,
-    Subtype.ext (Units.ext hind), hsub⟩
+  exact ⟨⟨unitaryGroupOf.ofMatrix ((isUnit_iff_isUnit_det J).2 hJu) (A y)
+      (by simpa [star_eq_conjTranspose] using
+        (show (A y)ᴴ * J * A y = J by rw [← mul_formAdjoint hJu, Matrix.mul_assoc, hmul,
+          Matrix.mul_one])),
+      mem_positionGroup_iff.mpr ⟨0, by simpa [unitaryGroupOf.val_ofMatrix] using hlowers⟩⟩,
+    Subtype.ext (Units.ext (by simpa [unitaryGroupOf.val_ofMatrix] using hind)),
+    by simpa [unitaryGroupOf.val_ofMatrix] using hsub⟩
 
 /-- `inducedHom` is surjective. -/
 theorem inducedHom_surjective (hP : IsUnitaryPosition J J' d v i₀) (hJ : J.IsHermitian)
@@ -444,8 +455,9 @@ theorem trace_sub_one_eq_trace_inducedHom_sub_one (hP : IsUnitaryPosition J J' d
     (hJ : J.IsHermitian) (hJu : IsUnit J.det) (hJ' : J'.IsHermitian) (hJ'u : IsUnit J'.det)
     (g : positionGroup J v) :
     (((g.val : GL n K) : Matrix n n K) - 1).trace =
-      (((hP.inducedHom hJ hJu hJ' hJ'u g : GL m K) : Matrix m m K) - 1).trace :=
-  hP.trace_eq hJ hJu hJ'u (lowersFlag_positionSum g) (hP.inducesModFlag hJ hJu hJ'u g)
+      (((hP.inducedHom hJ hJu hJ' hJ'u g : GL m K) : Matrix m m K) - 1).trace := by
+  rw [coe_inducedHom]
+  exact hP.trace_eq hJ hJu hJ'u (lowersFlag_positionSum g) (hP.inducesModFlag hJ hJu hJ'u g)
     (lowersFlag_formAdjoint_sub_one hJu g)
 
 end IsUnitaryPosition
