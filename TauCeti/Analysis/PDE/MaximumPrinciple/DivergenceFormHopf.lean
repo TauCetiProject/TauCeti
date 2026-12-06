@@ -556,10 +556,11 @@ private theorem exists_nonpos_solution {q : ℝ≥0∞} (hq2 : 2 < q) (hqn : (n 
   set e := (eLpNorm h (q / 2) (volume.restrict (unitAnnulus (n := n) : Set E))).toReal
   have hp : (1 : ℝ≥0∞) ≤ q / 2 := by rw [← hr]; exact_mod_cast hr1.le
   have hFn : (eLpNorm (fun z => f z + h z) (q / 2) μ).toReal ≤ V * a + e := by
+    rw [← Pi.add_def, toReal_eLpNorm]
     refine (lpNorm_add_le (g := h) (hf.mono_exponent ENNReal.half_le_self) hp).trans
       (add_le_add_left ?_ _)
     rw [← toReal_eLpNorm]
-    simpa [μ, a, ENNReal.toReal_mul] using
+    simpa only [μ, a, ENNReal.toReal_mul, ENNReal.coe_toReal] using
       ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top hf.eLpNorm_ne_top) (hV f)
   calc ‖χ‖ ≤ CP * (eLpNorm (fun z => f z + h z) (q / 2)
         (volume.restrict (unitAnnulus (n := n) : Set E))).toReal / (lam / 10) :=
