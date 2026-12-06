@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Signed.Cochain
-public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology
+public import TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology
 
 /-!
 # Naturality of the integral Morse cup product under continuation

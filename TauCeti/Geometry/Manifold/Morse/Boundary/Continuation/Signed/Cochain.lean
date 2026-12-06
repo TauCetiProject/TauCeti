@@ -41,7 +41,7 @@ map `H^*(f₁, X₁; R) → H^*(f₀, X₀; R)` on Morse cohomology through
   Products of cochains, such as the integral Morse cup product, are built from products of linear
   forms through extension and restriction, so these identities are what compares a product of
   cochains with continuation; see
-  `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedContinuation`.
+  `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Continuation`.
 
 ## Main definitions
 
