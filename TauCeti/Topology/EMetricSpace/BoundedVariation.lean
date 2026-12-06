@@ -10,6 +10,8 @@ public import Mathlib.Topology.EMetricSpace.BoundedVariation
 public import Mathlib.Order.Interval.Set.ProjIcc
 public import Mathlib.Topology.CompactOpen
 public import Mathlib.Topology.UnitInterval
+public import Mathlib.Algebra.Ring.Periodic
+import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Topology.Algebra.InfiniteSum.Real
 import Mathlib.Topology.Order.IsLUB
 
@@ -322,3 +324,39 @@ theorem exists_monotone_finset_tendsto (f : α → E) (s : Set α) (q : ℕ → 
     (fun n ↦ (mono f (hp n)).trans_eq (eq_iSup_finset f s))
 
 end eVariationOn
+
+namespace Function.Periodic
+
+variable {E : Type*} [TopologicalSpace E] [WeakPseudoEMetricSpace E] {f : ℝ → E} {c : ℝ}
+
+/-- The variation of a `c`-periodic function is unchanged by translating the interval by an
+integer multiple of `c`. -/
+theorem eVariationOn_Icc_add_int_mul (hf : Periodic f c) (n : ℤ) (a b : ℝ) :
+    eVariationOn f (Icc (a + n * c) (b + n * c)) = eVariationOn f (Icc a b) := by
+  have hfun : f ∘ (· + (n * c : ℝ)) = f := funext fun t ↦ by
+    simpa using (hf.int_mul n) t
+  rw [← image_add_const_Icc, ← eVariationOn.comp_eq_of_monotoneOn f _
+    (fun _ _ _ _ h ↦ by simpa using h), hfun]
+
+/-- A `c`-periodic function has the same variation over every closed interval of length `c`.
+For `c ≤ 0` both intervals have at most one point, so both variations vanish. -/
+theorem eVariationOn_Icc_add (hf : Periodic f c) (a : ℝ) :
+    eVariationOn f (Icc a (a + c)) = eVariationOn f (Icc 0 c) := by
+  rcases le_or_gt c 0 with hc | hc
+  · rw [eVariationOn.subsingleton f (subsingleton_Icc_of_ge (by linarith)),
+      eVariationOn.subsingleton f (subsingleton_Icc_of_ge hc)]
+  · set n := ⌊a / c⌋
+    have h1 : (n : ℝ) * c ≤ a := (le_div_iff₀ hc).1 (Int.floor_le (a / c))
+    have h2 : a < ((n : ℝ) + 1) * c := (div_lt_iff₀ hc).1 (Int.lt_floor_add_one (a / c))
+    -- Split `[a, a + c]` at `(n + 1) c` and `[0, c]` at `a - n c`; the pieces match by translation.
+    have hsplit := eVariationOn.Icc_add_Icc f (s := univ) (a := a) (b := ((n : ℝ) + 1) * c)
+      (c := a + c) h2.le (by linarith) (mem_univ _)
+    have hsplit' := eVariationOn.Icc_add_Icc f (s := univ) (a := 0) (b := a - n * c) (c := c)
+      (by linarith) (by linarith) (mem_univ _)
+    simp only [univ_inter] at hsplit hsplit'
+    rw [← hsplit, ← hsplit', add_comm]
+    congr 1
+    · convert hf.eVariationOn_Icc_add_int_mul (n + 1) 0 (a - n * c) using 3 <;> push_cast <;> ring
+    · convert hf.eVariationOn_Icc_add_int_mul n (a - n * c) c using 3 <;> ring
+
+end Function.Periodic
