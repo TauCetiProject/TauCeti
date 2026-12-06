@@ -49,11 +49,14 @@ two-vectors `ξ` over a measure space `X` sits over the points `φ x` of a compa
 The constants are uniform in `a` and in `ξ`, so these apply to a family of dilated currents `ξ_a`
 depending on `a`: the cone defect for `J_N` of the dilated currents is `1 + O(a)` times their cone
 defect for `δ_a^* J` plus `O(a)` times their mass, and their mass is bounded by their pairing with
-the taming form plus their cone defect for `δ_a^* J`. The estimates for a single pair of nearby
-almost complex structures, with explicit smallness conditions, are
-`TauCeti.AlmostComplexStructure.integral_infDist_complexLineCone_le_add_mul_integral_norm` and
+the taming form plus their cone defect for `δ_a^* J`. The last two estimates use only the rate:
+they are the case `ε a = C |a|` of the estimates for any family of almost complex structures
+converging to a tamed one,
 `TauCeti.AlmostComplexStructure.`
-`div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`.
+`eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm` and
+`TauCeti.AlmostComplexStructure.`
+`eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist`, which
+apply as well to other replacements with a rate tending to zero.
 
 The taming form is a hypothesis here. Taming forms of `J_N` on a disc bundle are constructed as
 bilinear forms on `E × N` by `TauCeti.exists_forall_div_two_mul_norm_sq_le_normalLinearization`.
@@ -78,19 +81,6 @@ namespace TauCeti
 variable {E N V X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup N]
   [NormedSpace ℝ N] [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
-/-- An endomorphism `g` of `V` read through `e : V ≃L[ℝ] E × N` as `L` is bounded by
-`‖e⁻¹‖ ‖L‖ ‖e‖`. -/
-private theorem norm_apply_le_of_conj (e : V ≃L[ℝ] E × N) {g : V → V}
-    {L : E × N →L[ℝ] E × N} (hg : ∀ v, e (g v) = L (e v)) (v : V) :
-    ‖g v‖ ≤ ‖(e.symm : E × N →L[ℝ] V)‖ * ‖L‖ * ‖(e : V →L[ℝ] E × N)‖ * ‖v‖ := by
-  have hv : g v = e.symm (L (e v)) := by rw [← hg, ContinuousLinearEquiv.symm_apply_apply]
-  calc ‖g v‖ ≤ ‖(e.symm : E × N →L[ℝ] V)‖ * ‖L (e v)‖ := by
-        rw [hv]; exact (e.symm : E × N →L[ℝ] V).le_opNorm _
-    _ ≤ ‖(e.symm : E × N →L[ℝ] V)‖ * (‖L‖ * (‖(e : V →L[ℝ] E × N)‖ * ‖v‖)) := by
-        gcongr
-        exact (L.le_opNorm _).trans (by gcongr; exact (e : V →L[ℝ] E × N).le_opNorm v)
-    _ = _ := by ring
-
 variable {J : E × N → E × N →L[ℝ] E × N} {U K : Set (E × N)} {e : V ≃L[ℝ] E × N}
   {φ : X → E × N} {Jₐ : ℝ → X → AlmostComplexStructure V} {J_N : X → AlmostComplexStructure V}
 
@@ -111,17 +101,19 @@ theorem exists_forall_norm_sub_le_mul_abs_of_normalDilation (hU : IsOpen U)
   refine ⟨‖(e.symm : E × N →L[ℝ] V)‖ * max C 0 * ‖(e : V →L[ℝ] E × N)‖, by positivity, ?_⟩
   filter_upwards [hC, hJₐ] with a hCa hJₐa x v
   -- The difference is `δ_a^* J (φ x) - J_N (φ x)` read through `e`.
-  have h := norm_apply_le_of_conj e (g := fun w ↦ Jₐ a x w - J_N x w)
-    (L := normalDilation J a (φ x) - normalLinearization J (φ x))
-    (fun w ↦ by simp [hJₐa, hJ_N]) v
+  have hv : Jₐ a x v - J_N x v = ((e.symm : E × N →L[ℝ] V).comp
+      ((normalDilation J a (φ x) - normalLinearization J (φ x)).comp (e : V →L[ℝ] E × N))) v :=
+    e.injective (by simp [hJₐa, hJ_N])
   have hL : ‖normalDilation J a (φ x) - normalLinearization J (φ x)‖ ≤ max C 0 * |a| :=
     (hCa (φ x) (hφ x)).trans (by gcongr; exact le_max_left _ _)
-  refine h.trans ?_
-  calc ‖(e.symm : E × N →L[ℝ] V)‖ *
-          ‖normalDilation J a (φ x) - normalLinearization J (φ x)‖ *
-            ‖(e : V →L[ℝ] E × N)‖ * ‖v‖
-      ≤ ‖(e.symm : E × N →L[ℝ] V)‖ * (max C 0 * |a|) * ‖(e : V →L[ℝ] E × N)‖ * ‖v‖ := by
+  rw [hv]
+  refine ((ContinuousLinearMap.le_opNorm _ _).trans ?_)
+  calc _ ≤ ‖(e.symm : E × N →L[ℝ] V)‖ * (‖normalDilation J a (φ x) - normalLinearization J (φ x)‖ *
+          ‖(e : V →L[ℝ] E × N)‖) * ‖v‖ := by
         gcongr
+        exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by
+          gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+    _ ≤ ‖(e.symm : E × N →L[ℝ] V)‖ * (max C 0 * |a| * ‖(e : V →L[ℝ] E × N)‖) * ‖v‖ := by gcongr
     _ = _ := by ring
 
 variable [FiniteDimensional ℝ V] [MeasurableSpace X] {μ : Measure X}
@@ -148,15 +140,13 @@ theorem exists_eventually_integral_infDist_complexLineCone_le (hU : IsOpen U)
           C * |a| * ∫ x, ‖ξ x‖ ∂μ := by
   obtain ⟨C, hC₀, hC⟩ :=
     exists_forall_norm_sub_le_mul_abs_of_normalDilation hU hJ hJ₀ hK hKU hφ hJₐ hJ_N
-  have hε : Tendsto (fun a : ℝ ↦ C * |a| * B) (𝓝[≠] 0) (𝓝 0) :=
-    ((by fun_prop : Continuous fun a : ℝ ↦ C * |a| * B).tendsto' 0 0 (by simp)).mono_left
+  have hε : Tendsto (fun a : ℝ ↦ C * |a|) (𝓝[≠] 0) (𝓝 0) :=
+    ((by fun_prop : Continuous fun a : ℝ ↦ C * |a|).tendsto' 0 0 (by simp)).mono_left
       nhdsWithin_le_nhds
   refine ⟨2 * B / c₀ * C, ?_⟩
-  filter_upwards [hC, hε.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < c₀ / 2))]
-    with a hCa hεa ξ hD hξ
   simpa only [mul_assoc] using
-    AlmostComplexStructure.integral_infDist_complexLineCone_le_add_mul_integral_norm hc₀ hB₀ hΩ hB
-      (by positivity) hCa hεa hD hξ
+    AlmostComplexStructure.eventually_integral_infDist_complexLineCone_le_add_mul_integral_norm
+      (μ := μ) hc₀ hB₀ hΩ hB hε (.of_forall fun a ↦ mul_nonneg hC₀ (abs_nonneg a)) hC
 
 open AlmostComplexStructure in
 /-- **Mass control by a taming form of the normal linearization and the cone defect for the normal
@@ -189,22 +179,26 @@ theorem exists_eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mu
   obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn
     ((contDiffOn_normalLinearization (m := 0) hU hJ (by norm_num)).continuousOn.mono
       fun p hp ↦ hKU p hp)
+  have hε : Tendsto (fun a : ℝ ↦ C * |a|) (𝓝[≠] 0) (𝓝 0) :=
+    ((by fun_prop : Continuous fun a : ℝ ↦ C * |a|).tendsto' 0 0 (by simp)).mono_left
+      nhdsWithin_le_nhds
   set K₀ := ‖(e.symm : E × N →L[ℝ] V)‖ * max M 0 * ‖(e : V →L[ℝ] E × N)‖ with hK₀
   have hJ_NK (x : X) (v : V) : ‖J_N x v‖ ≤ K₀ * ‖v‖ := by
-    refine (norm_apply_le_of_conj e (hJ_N x) v).trans ?_
-    rw [hK₀]
-    gcongr
-    exact (hM _ (hφ x)).trans (le_max_left _ _)
-  have hε : Tendsto (fun a : ℝ ↦ C * |a| * B) (𝓝[≠] 0) (𝓝 0) :=
-    ((by fun_prop : Continuous fun a : ℝ ↦ C * |a| * B).tendsto' 0 0 (by simp)).mono_left
-      nhdsWithin_le_nhds
-  have hε' : Tendsto (fun a : ℝ ↦ 4 * (K₀ * B + c₀) * (C * |a| * B)) (𝓝[≠] 0) (𝓝 0) := by
-    simpa using hε.const_mul (4 * (K₀ * B + c₀))
-  refine ⟨K₀, 2 * (K₀ * B + c₀), by positivity, ?_⟩
-  filter_upwards [hC, hε.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < c₀ / 2)),
-    hε'.eventually (ge_mem_nhds (by positivity : (0 : ℝ) < c₀ ^ 2))] with a hCa hεa hε'a
-    ξ hξ hP hD hD'
-  exact div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist hc₀ hΩ hJ_NK
-    (by positivity) hB (by positivity) hCa hεa hε'a hξ hP hD hD'
+    have hv : J_N x v = ((e.symm : E × N →L[ℝ] V).comp
+        ((normalLinearization J (φ x)).comp (e : V →L[ℝ] E × N))) v :=
+      e.injective (by simp [hJ_N])
+    rw [hv, hK₀]
+    refine (ContinuousLinearMap.le_opNorm _ _).trans ?_
+    calc _ ≤ ‖(e.symm : E × N →L[ℝ] V)‖ * (‖normalLinearization J (φ x)‖ *
+            ‖(e : V →L[ℝ] E × N)‖) * ‖v‖ := by
+          gcongr
+          exact (ContinuousLinearMap.opNorm_comp_le _ _).trans (by
+            gcongr; exact ContinuousLinearMap.opNorm_comp_le _ _)
+      _ ≤ ‖(e.symm : E × N →L[ℝ] V)‖ * (max M 0 * ‖(e : V →L[ℝ] E × N)‖) * ‖v‖ := by
+          gcongr; exact (hM _ (hφ x)).trans (le_max_left _ _)
+      _ = _ := by ring
+  exact ⟨K₀, 2 * (K₀ * B + c₀), by positivity,
+    eventually_div_two_mul_integral_norm_le_mul_integral_inner_add_mul_integral_infDist hc₀ hΩ
+      hJ_NK (by positivity) hB hε (.of_forall fun a ↦ mul_nonneg hC₀ (abs_nonneg a)) hC⟩
 
 end TauCeti
