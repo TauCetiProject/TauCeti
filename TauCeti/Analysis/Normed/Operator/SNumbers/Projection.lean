@@ -59,7 +59,8 @@ private theorem singularValue_le_sqrt_mul_norm_comp_subtypeL (T : E →L[𝕜] F
       exact hr
     have hmem (x : E) : x - P x ∈ M := by
       rw [← hker, LinearMap.mem_ker]
-      have hPP : P (P x) = P x := congrArg (fun f : E →L[𝕜] E ↦ f x) hP
+      have hPP : P (P x) = P x := by
+        simpa only [mul_apply_eq_comp] using congrArg (fun f : E →L[𝕜] E ↦ f x) hP
       simp [hPP]
     have hsub : ‖T - T ∘L P‖ ≤ ‖T ∘L M.subtypeL‖ * (1 + ‖P‖) := by
       refine opNorm_le_bound _ (by positivity) fun x ↦ ?_
@@ -84,16 +85,11 @@ private theorem singularValue_le_sqrt_mul_norm_comp_subtypeL (T : E →L[𝕜] F
 The source is normed and the target may be seminormed; neither needs to be complete. -/
 theorem singularValue_le_sqrt_mul_gelfandNumber (T : E →L[𝕜] F) (n : ℕ) :
     (T.singularValue n : ℝ) ≤ (1 + √(n : ℝ)) * T.gelfandNumber n := by
-  suffices T.singularValue n ≤ (1 + NNReal.sqrt n) * T.gelfandNumber n by
-    simpa only [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_add, NNReal.coe_one,
-      Real.coe_sqrt, NNReal.coe_natCast] using this
-  rw [← div_le_iff₀' (by positivity : (0 : ℝ≥0) < 1 + NNReal.sqrt n),
-    le_gelfandNumber_iff]
-  intro M hM hr
-  rw [div_le_iff₀' (by positivity : (0 : ℝ≥0) < 1 + NNReal.sqrt n)]
-  simpa only [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_add, NNReal.coe_one,
-    Real.coe_sqrt, NNReal.coe_natCast, coe_nnNorm] using
-    singularValue_le_sqrt_mul_norm_comp_subtypeL T hM hr
+  have : Nonempty {M : Submodule 𝕜 E // IsClosed (M : Set E) ∧
+      Module.rank 𝕜 (E ⧸ M) ≤ n} := ⟨⟨⊤, by simp⟩⟩
+  rw [gelfandNumber_def, NNReal.coe_iInf, Real.mul_iInf_of_nonneg (by positivity)]
+  refine le_ciInf fun M ↦ ?_
+  exact singularValue_le_sqrt_mul_norm_comp_subtypeL T M.property.1 M.property.2
 
 end Gelfand
 
@@ -107,13 +103,9 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 The target is normed and the source may be seminormed; neither needs to be complete. -/
 theorem singularValue_le_sqrt_mul_kolmogorovNumber (T : E →L[𝕜] F) (n : ℕ) :
     (T.singularValue n : ℝ) ≤ (1 + √(n : ℝ)) * T.kolmogorovNumber n := by
-  suffices T.singularValue n ≤ (1 + NNReal.sqrt n) * T.kolmogorovNumber n by
-    simpa only [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_add, NNReal.coe_one,
-      Real.coe_sqrt, NNReal.coe_natCast] using this
-  rw [← div_le_iff₀' (by positivity : (0 : ℝ≥0) < 1 + NNReal.sqrt n),
-    le_kolmogorovNumber_iff]
-  intro V hV
-  rw [div_le_iff₀' (by positivity : (0 : ℝ≥0) < 1 + NNReal.sqrt n)]
+  have : Nonempty {V : Submodule 𝕜 F // Module.rank 𝕜 V ≤ n} := ⟨⟨⊥, by simp⟩⟩
+  rw [kolmogorovNumber_def, NNReal.coe_iInf, Real.mul_iInf_of_nonneg (by positivity)]
+  refine le_ciInf fun ⟨V, hV⟩ ↦ ?_
   have := Module.finite_of_rank_le_nat hV
   obtain ⟨P, hP, hnorm⟩ := V.exists_projection_norm_le_sqrt_finrank
   let Q := ContinuousLinearMap.id 𝕜 F - V.subtypeL ∘L P
@@ -141,8 +133,7 @@ theorem singularValue_le_sqrt_mul_kolmogorovNumber (T : E →L[𝕜] F) (n : ℕ
       _ = (1 + √(n : ℝ)) * ‖V.mkQL ∘L T‖ * ‖x‖ := by ring
   have happrox : (T.singularValue n : ℝ) ≤ ‖T - R‖ :=
     NNReal.coe_le_coe.mpr (T.singularValue_le_nnnorm_sub hR)
-  simpa only [← NNReal.coe_le_coe, NNReal.coe_mul, NNReal.coe_add, NNReal.coe_one,
-    Real.coe_sqrt, NNReal.coe_natCast, coe_nnNorm] using happrox.trans hsub
+  exact happrox.trans hsub
 
 end Kolmogorov
 
