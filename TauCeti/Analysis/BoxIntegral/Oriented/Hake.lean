@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.BoxIntegral.Oriented.Primitive
+import TauCeti.Topology.Order.Interval.Basic
 
 /-!
 # Hake’s endpoint theorems for the Henstock integral
@@ -22,45 +23,6 @@ open Set Filter Topology Metric BoxIntegral
 namespace TauCeti.BoxIntegral
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {f G : ℝ → E} {a b : ℝ} {y : E}
-
-/-- Continuity of `G` within a box at `c` controls the Riemann-sum error on sufficiently fine
-Henstock prepartitions tagged only at `c`. -/
-theorem _root_.BoxIntegral.Box.exists_gauge_norm_sum_sub_le_of_continuousWithinAt
-    (I : Box (Fin 1)) {c : ℝ}
-    (hG : ContinuousWithinAt G (Icc (I.lower 0) (I.upper 0)) c) {ε : ℝ} (hε : 0 < ε) :
-    ∃ r : (Fin 1 → ℝ) → Ioi (0 : ℝ), ∀ π : TaggedPrepartition I,
-      π.IsHenstock → π.IsSubordinate r → (∀ J ∈ π, π.tag J 0 = c) →
-      ‖∑ J ∈ π.boxes,
-        ((J.upper 0 - J.lower 0) • f (π.tag J 0) - (G (J.upper 0) - G (J.lower 0)))‖ ≤ ε := by
-  let D (x : ℝ) := (x - c) • f c - (G x - G c)
-  have hlin : Continuous (fun x : ℝ ↦ (x - c) • f c) := by fun_prop
-  have hD : ContinuousWithinAt D (Icc (I.lower 0) (I.upper 0)) c :=
-    hlin.continuousWithinAt.sub (hG.sub continuousWithinAt_const)
-  obtain ⟨d, hd, hclose⟩ := Metric.continuousWithinAt_iff.1 hD (ε / 4) (by positivity)
-  have hDc : D c = 0 := by simp [D]
-  refine ⟨fun _ ↦ ⟨d / 2, half_pos hd⟩, fun π hH hs ht ↦ ?_⟩
-  have hc : π.boxes.card ≤ 2 := by
-    have htags J (hJ : J ∈ π.boxes) : π.tag J = fun _ ↦ c :=
-      funext fun i ↦ Subsingleton.elim (0 : Fin 1) i ▸ ht J hJ
-    simpa only [Finset.filter_true_of_mem htags, Fintype.card_fin, pow_one] using
-      hH.card_filter_tag_eq_le (fun _ ↦ c)
-  refine (norm_sum_le_of_le π.boxes (n := fun _ ↦ ε / 2) fun J hJ ↦ ?_).trans ?_
-  · have hbound {z : Fin 1 → ℝ} (hz : z ∈ Box.Icc J) : ‖D (z 0)‖ ≤ ε / 4 := by
-      have hzI : z ∈ Box.Icc I := Box.le_iff_Icc.1 (π.le_of_mem hJ) hz
-      have hm : z 0 ∈ Icc (I.lower 0) (I.upper 0) := ⟨hzI.1 0, hzI.2 0⟩
-      have hd' : dist (z 0) c ≤ d / 2 := ht J hJ ▸
-        (dist_le_pi_dist z (π.tag J) 0).trans (mem_closedBall.mp (hs J hJ hz))
-      simpa only [hDc, dist_zero_right] using (hclose hm (hd'.trans_lt (by linarith))).le
-    rw [ht J hJ]
-    have he : (J.upper 0 - J.lower 0) • f c - (G (J.upper 0) - G (J.lower 0)) =
-        D (J.upper 0) - D (J.lower 0) := by
-      simp only [D, sub_smul]; abel
-    rw [he]
-    apply (norm_sub_le _ _).trans
-    linarith [hbound J.upper_mem_Icc, hbound J.lower_mem_Icc]
-  · rw [Finset.sum_const, nsmul_eq_mul]
-    have hc' : (π.boxes.card : ℝ) ≤ 2 := by exact_mod_cast hc
-    nlinarith
 
 /-- If every point of `[a, b]` other than `c` has a relative neighborhood in one of the
 intervals `K n` where `G` is a primitive of `f`, continuity of `G` at `c` within `[a, b]`
@@ -104,7 +66,8 @@ theorem hasHenstockIntervalIntegral_of_exhaustion (hab : a ≤ b) {c : ℝ} {K :
     | zero =>
       have h : ContinuousWithinAt G (Icc (I.lower 0) (I.upper 0)) c := by
         simpa only [I, intervalBox_lower, intervalBox_upper] using hc
-      exact I.exists_gauge_norm_sum_sub_le_of_continuousWithinAt h hen
+      obtain ⟨r, hr⟩ := I.exists_radius_norm_sum_sub_le_of_continuousWithinAt (f := f) h hen
+      exact ⟨fun _ ↦ r, hr⟩
     | succ n =>
       have hbox : L (n + 1) =
           intervalBox ((K n).lower 0) ((K n).upper 0) ((K n).lower_lt_upper 0) :=
@@ -159,12 +122,9 @@ theorem hasHenstockIntervalIntegral_iff_tendsto_left (hab : a < b)
     · simpa only [ha, hasHenstockIntervalIntegral_same.1 (hF b ⟨hab, le_rfl⟩), neg_zero,
         zero_sub, neg_neg] using htotal
     · intro x hx hxa
-      obtain ⟨n, hn⟩ := (htu.eventually (gt_mem_nhds (lt_of_le_of_ne hx.1 hxa.symm))).exists
-      refine ⟨n, ?_⟩
-      simp only [intervalBox_lower, intervalBox_upper]
-      filter_upwards [(le_mem_nhds hn).filter_mono nhdsWithin_le_nhds,
-        self_mem_nhdsWithin (s := Icc a b) (a := x)] with z hz hz'
-      exact ⟨hz, hz'.2⟩
+      simpa only [intervalBox_lower, intervalBox_upper] using
+        (htu.eventually_Icc_mem_nhdsWithin_Icc_left (a := b)
+          (lt_of_le_of_ne hx.1 hxa.symm)).exists
     · intro n x hx
       simp only [intervalBox_lower, intervalBox_upper] at hx ⊢
       simpa only [sub_neg_eq_add, add_comm] using
@@ -208,12 +168,9 @@ theorem hasHenstockIntervalIntegral_iff_tendsto_right (hab : a < b)
         (K := fun n ↦ intervalBox a (u n) (hu n).1) hab.le ?_ ?_ hcont
     · simpa only [hb, ha, sub_zero] using htotal
     · intro x hx hxb
-      obtain ⟨n, hn⟩ := (htu.eventually (lt_mem_nhds (lt_of_le_of_ne hx.2 hxb))).exists
-      refine ⟨n, ?_⟩
-      simp only [intervalBox_lower, intervalBox_upper]
-      filter_upwards [(ge_mem_nhds hn).filter_mono nhdsWithin_le_nhds,
-        self_mem_nhdsWithin (s := Icc a b) (a := x)] with z hz hz'
-      exact ⟨hz'.1, hz⟩
+      simpa only [intervalBox_lower, intervalBox_upper] using
+        (htu.eventually_Icc_mem_nhdsWithin_Icc_right (a := a)
+          (lt_of_le_of_ne hx.2 hxb)).exists
     · intro n x hx
       simp only [intervalBox_lower, intervalBox_upper] at hx ⊢
       simpa only [ha, sub_zero] using
