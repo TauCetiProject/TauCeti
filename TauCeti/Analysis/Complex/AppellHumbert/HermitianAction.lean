@@ -356,6 +356,32 @@ theorem normalizedTranslate_finsum_eq_smul {a : R} {f : V → ℂ}
     (fun l m ↦ h.appellHumbertData.exists_riemannForm_eq_intCast ⟨F β l, h.map_mem β l.property⟩ m)
     (fun l hl _ ↦ hf l hl) ξ k hk y
 
+/-- For `a ∈ L^⊥` and `l ∈ L`, the pairing phase `exp(2πi E(a, l))` equals `1`. -/
+theorem exp_riemannForm_eq_one_of_mem_dualSubmodule {a l : V}
+    (ha : a ∈ h.appellHumbertData.riemannForm.dualSubmodule L) (hl : l ∈ L) :
+    Circle.exp (2 * π * h.appellHumbertData.riemannForm a l) = 1 := by
+  simpa only [AppellHumbertData.riemannChar_apply, one_apply] using
+    DFunLike.congr_fun (h.appellHumbertData.riemannChar_eq_one_iff.mpr ha) ⟨l, hl⟩
+
+/-- On `h.appellHumbertData.thetaSpace`, normalised translations by elements of `a + L`
+(for `a ∈ L^⊥`) depend only on the coset of `a` modulo `L`. -/
+theorem normalizedTranslate_eq_of_sub_mem_of_mem_thetaSpace {a y : V}
+    (ha : a ∈ h.appellHumbertData.riemannForm.dualSubmodule L) (hy : y - a ∈ L)
+    {s : V → ℂ} (hs : s ∈ h.appellHumbertData.thetaSpace) :
+    h.appellHumbertData.normalizedTranslate (F β) y s =
+      h.appellHumbertData.normalizedTranslate (F β) a s := by
+  have hE : h.appellHumbertData.riemannForm (y - a) (F β a) =
+      -h.appellHumbertData.riemannForm a (F (star β) (y - a)) := by
+    simp only [riemannForm_appellHumbertData_apply, h.apply_map, star_star, Complex.sub_im]; ring
+  have hphase : Circle.exp (2 * π * h.appellHumbertData.riemannForm (y - a) (F β a)) = 1 := by
+    rw [hE, mul_neg, Circle.exp_neg, inv_eq_one]
+    exact h.exp_riemannForm_eq_one_of_mem_dualSubmodule ha (h.map_mem (star β) hy)
+  have hcomp := h.appellHumbertData.normalizedTranslate_normalizedTranslate
+    h.riemannForm_apply_beta_add_eq_self a (y - a) s
+  rw [add_sub_cancel, (h.mem_thetaSpace_appellHumbertData_iff.mp hs).2 ⟨y - a, hy⟩, hphase,
+    Circle.coe_one, one_smul] at hcomp
+  exact hcomp.symm
+
 end IsHermitianAction
 
 /-! ### Pull-backs along the multiplications of a commutative ring -/
