@@ -17,6 +17,7 @@ import TauCeti.Analysis.Calculus.Bifurcation
 import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Calculus.Deriv.Slope
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Normed.Operator.Bordered
 import TauCeti.LinearAlgebra.Determinant.Prod
 import TauCeti.LinearAlgebra.LinearMap.Bordered
 import TauCeti.Topology.MetricSpace.Pseudo.Prod
@@ -716,10 +717,7 @@ private theorem exists_eventually_isInvertible_bordered (hf : ContDiffAt ℝ 2 (
   set C : ℝ × E → E × ℝ →L[ℝ] F × ℝ := fun p ↦ ((fderiv ℝ (f p.1) p.2).coprod
     ((ContinuousLinearMap.id ℝ ℝ).smulRight u)).prod (ℓ ∘L ContinuousLinearMap.fst ℝ E ℝ)
   have hCc : ContinuousAt C (t, x) :=
-    (ContinuousLinearMap.prodL ℝ).continuous.continuousAt.comp
-      (((hf.fderiv_slice (m := 1) le_rfl).continuousAt.continuousLinearMapCoprod
-        (continuousAt_const (y := (ContinuousLinearMap.id ℝ ℝ).smulRight u))).prodMk
-        (continuousAt_const (y := ℓ ∘L ContinuousLinearMap.fst ℝ E ℝ)))
+    (hf.fderiv_slice (m := 1) le_rfl).continuousAt.coprod_smulRight_prod u ℓ
   have hC : ∀ᶠ p in 𝓝 (t, x), (C p).IsInvertible :=
     (hf.fderiv_slice (m := 1) le_rfl).continuousAt.eventually_isInvertible_coprod_smulRight_prod
       hker hrange hℓ hu
@@ -733,26 +731,21 @@ private theorem exists_eventually_isInvertible_bordered (hf : ContDiffAt ℝ 2 (
     have h := hp.self_apply_inverse (g p, 0)
     exact ⟨by simpa [C] using congrArg Prod.fst h, by simpa [C] using congrArg Prod.snd h⟩
   have hβc : ContinuousAt β (t, x) := by
-    obtain ⟨e₀, he₀⟩ := id hC₀
-    have h := (contDiffAt_map_inverse (n := 0) e₀).continuousAt
-    rw [he₀] at h
-    exact continuous_snd.continuousAt.comp ((h.comp hCc).clm_apply
+    exact continuous_snd.continuousAt.comp
+      (((hC₀.contDiffAt_map_inverse (n := 0)).continuousAt.comp hCc).clm_apply
       (((hf.fderiv_right (m := 1) le_rfl).continuousAt.clm_apply continuousAt_const).prodMk
         continuousAt_const))
   -- Applying `φ` at `(t, x)`, where `φ` kills the range of `D(f t)_x`, gives `β = φ (∂ₜ f)`.
   have hβ0 : β (t, x) ≠ 0 := by
-    have h := congrArg φ (hdecomp hC₀).1
-    rw [map_add, apply_fderiv_apply_eq_zero_of_range_eq_ker hrange, map_smul, hu, smul_eq_mul,
-      mul_one, zero_add] at h
+    have h : β (t, x) = φ (g (t, x)) := by
+      simpa [apply_fderiv_apply_eq_zero_of_range_eq_ker hrange, hu] using
+        congrArg φ (hdecomp hC₀).1
     rw [h]
     simpa [g, fderiv_uncurry_apply (hf.differentiableAt two_ne_zero)] using ha
   refine ⟨β, hβ0, ?_⟩
-  have hβs : ∀ᶠ p in 𝓝 (t, x), SignType.sign (β p) = SignType.sign (β (t, x)) := by
-    rcases hβ0.lt_or_gt with hneg | hpos
-    · filter_upwards [hβc.eventually (gt_mem_nhds hneg)] with p hp
-      rw [sign_neg hp, sign_neg hneg]
-    · filter_upwards [hβc.eventually (lt_mem_nhds hpos)] with p hp
-      rw [sign_pos hp, sign_pos hpos]
+  have hβs : ∀ᶠ p in 𝓝 (t, x), SignType.sign (β p) = SignType.sign (β (t, x)) :=
+    ((continuousAt_sign_of_ne_zero hβ0).comp hβc).eventually_mem
+      ((isOpen_discrete {SignType.sign (β (t, x))}).mem_nhds rfl)
   filter_upwards [hC, hβs] with p hp hpβ
   exact ⟨hp, hpβ, _, hdecomp hp⟩
 
@@ -786,9 +779,7 @@ private theorem exists_eventually_sign_detLineEquivOfBijective_eq_mul_sign_deriv
     hβ.self_of_nhds.1
   rw [nhdsWithin_eq_nhds.2 hW] at hsgn
   refine ⟨ε * -SignType.sign (β (t, x)), ?_, ?_⟩
-  · rcases hβ0.lt_or_gt with hneg | hpos
-    · simpa [sign_neg hneg] using hε
-    · simpa [sign_pos hpos] using hε
+  · simp [hε, hβ0]
   have hct : Tendsto c (𝓝 0) (𝓝 (t, x)) := hc0 ▸ hcd.continuousAt.tendsto
   filter_upwards [hct.eventually (hsgn.and hβ), hcurve.eventually_nhds,
     eventually_fderiv_apply_deriv_eq_zero hf hc0 hcd (hcurve.mono fun _ h ↦ h.1)]
