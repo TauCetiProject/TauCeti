@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Contact.Isotropic
 public import TauCeti.Geometry.Contact.PrescribedDerivative.Distribution
 import Mathlib.Geometry.Manifold.PartitionOfUnity
 import TauCeti.Geometry.Manifold.IsManifold.Basic
+import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Gluing contact neighbourhood germs along a Legendrian submanifold
@@ -101,16 +102,6 @@ variable {c : ∀ q, (TangentSpace I (i q) ⧸ ξ (i q)) →ₗ[ℝ] TangentSpac
 
 omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [FiniteDimensional ℝ E'] [TopologicalSpace Q]
   [IsManifold I ∞ M] [IsManifold K ∞ N] [IsManifold J ∞ Q] in
-/-- A linear map inducing `c q` on contact lines carries the contact hyperplane into the contact
-hyperplane. -/
-private theorem apply_mem_of_mkQ_eq (hA : ∀ v, (ξ' (g q)).mkQ (A v) = c q ((ξ (i q)).mkQ v))
-    {u : TangentSpace I (i q)} (hu : u ∈ ξ (i q)) : A u ∈ ξ' (g q) := by
-  have h := hA u
-  have h0 : (ξ (i q)).mkQ u = 0 := (Submodule.Quotient.mk_eq_zero _).2 hu
-  rwa [h0, map_zero, Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero] at h
-
-omit [FiniteDimensional ℝ E] [FiniteDimensional ℝ F] [FiniteDimensional ℝ E'] [TopologicalSpace Q]
-  [IsManifold I ∞ M] [IsManifold K ∞ N] [IsManifold J ∞ Q] in
 /-- A linear map inducing `c q` on contact lines induces exactly `c q` as its quotient map. -/
 private theorem mapQ_eq_of_mkQ_eq (hA : ∀ v, (ξ' (g q)).mkQ (A v) = c q ((ξ (i q)).mkQ v))
     (hle : ξ (i q) ≤ (ξ' (g q)).comap A.toLinearMap) :
@@ -127,23 +118,23 @@ private theorem sub_apply_mem_range_mfderiv (hi : IsHorizontalMap J ξ i)
     (w : ξ (i q)) :
     A₁ w - A₀ w ∈ LinearMap.range (mfderiv J K g q).toLinearMap := by
   have : IsManifold J 2 Q := .of_le (n := ∞) (by simp)
-  have h₀ := apply_mem_of_mkQ_eq hA₀.2.1 w.property
-  have h₁ := apply_mem_of_mkQ_eq hA₁.2.1 w.property
+  have h₀ : A₀ w ∈ ξ' (g q) := Submodule.le_comap_of_mkQ_apply_eq hA₀.2.1 w.property
+  have h₁ : A₁ w ∈ ξ' (g q) := Submodule.le_comap_of_mkQ_apply_eq hA₁.2.1 w.property
   refine hg.mem_range_mfderiv_of_distributionLeviForm_eq_zero (a := ⟨_, sub_mem h₁ h₀⟩) fun u ↦ ?_
   -- On the tangent image of `i`, both data are `d g_q`.
   have hdi : mfderiv J I i q u ∈ ξ (i q) := hi.mfderiv_mem q u
   have hu₀ : (⟨mfderiv J K g q u, hg.isHorizontalMap.mfderiv_mem q u⟩ : ξ' (g q)) =
-      ⟨A₀ (mfderiv J I i q u), apply_mem_of_mkQ_eq hA₀.2.1 hdi⟩ :=
+      ⟨A₀ (mfderiv J I i q u), Submodule.le_comap_of_mkQ_apply_eq hA₀.2.1 hdi⟩ :=
     Subtype.ext (by
       rw [Submodule.coe_mk, Submodule.coe_mk, ← hA₀.1, ContinuousLinearMap.comp_apply])
   have hu₁ : (⟨mfderiv J K g q u, hg.isHorizontalMap.mfderiv_mem q u⟩ : ξ' (g q)) =
-      ⟨A₁ (mfderiv J I i q u), apply_mem_of_mkQ_eq hA₁.2.1 hdi⟩ :=
+      ⟨A₁ (mfderiv J I i q u), Submodule.le_comap_of_mkQ_apply_eq hA₁.2.1 hdi⟩ :=
     Subtype.ext (by
       rw [Submodule.coe_mk, Submodule.coe_mk, ← hA₁.1, ContinuousLinearMap.comp_apply])
   have hsub : (⟨A₁ w - A₀ w, sub_mem h₁ h₀⟩ : ξ' (g q)) = ⟨A₁ w, h₁⟩ - ⟨A₀ w, h₀⟩ :=
     Subtype.ext (by simp)
-  have e₀ := hA₀.2.2 w ⟨_, hdi⟩ h₀ (apply_mem_of_mkQ_eq hA₀.2.1 hdi)
-  have e₁ := hA₁.2.2 w ⟨_, hdi⟩ h₁ (apply_mem_of_mkQ_eq hA₁.2.1 hdi)
+  have e₀ := hA₀.2.2 w ⟨_, hdi⟩ h₀ (Submodule.le_comap_of_mkQ_apply_eq hA₀.2.1 hdi)
+  have e₁ := hA₁.2.2 w ⟨_, hdi⟩ h₁ (Submodule.le_comap_of_mkQ_apply_eq hA₁.2.1 hdi)
   rw [← hu₀] at e₀
   rw [← hu₁] at e₁
   rw [hsub, map_sub, LinearMap.sub_apply, e₀, e₁, sub_self]
@@ -172,8 +163,8 @@ private theorem convex_legendrianDataSet (hi : IsHorizontalMap J ξ i)
       ⟨_, hg.isHorizontalMap.mfderiv_mem q k'⟩ = 0 :=
     hg.isHorizontalMap.distributionLeviForm_eq_zero hD.isContMDiffDistribution hfk le_rfl
       ((hg.isImmersion.contMDiff q).of_le (by simp))
-  have hm₀ (w : ξ (i q)) := apply_mem_of_mkQ_eq hA₀.2.1 w.property
-  have hm₁ (w : ξ (i q)) := apply_mem_of_mkQ_eq hA₁.2.1 w.property
+  have hm₀ (w : ξ (i q)) : A₀ w ∈ ξ' (g q) := Submodule.le_comap_of_mkQ_apply_eq hA₀.2.1 w.property
+  have hm₁ (w : ξ (i q)) : A₁ w ∈ ξ' (g q) := Submodule.le_comap_of_mkQ_apply_eq hA₁.2.1 w.property
   obtain ⟨k, hk⟩ := sub_apply_mem_range_mfderiv hi hg hA₀ hA₁ u
   obtain ⟨k', hk'⟩ := sub_apply_mem_range_mfderiv hi hg hA₀ hA₁ v
   rw [ContinuousLinearMap.coe_coe] at hk hk'
@@ -208,13 +199,8 @@ omit [FiniteDimensional ℝ E'] [IsManifold J ∞ Q] in
 `ξ' (g q)`. -/
 private theorem eq_comap_of_mem_legendrianDataSet (hc : Injective (c q))
     (hA : A ∈ legendrianDataSet J ξ ξ' i g c q) :
-    ξ (i q) = (ξ' (g q)).comap A.toLinearMap := by
-  ext v
-  refine ⟨apply_mem_of_mkQ_eq hA.2.1, fun hv ↦ ?_⟩
-  have h := hA.2.1 v
-  rw [Submodule.mkQ_apply, (Submodule.Quotient.mk_eq_zero (ξ' (g q)) (x := A v)).2 hv,
-    ← map_zero (c q)] at h
-  exact (Submodule.Quotient.mk_eq_zero _).1 (hc h.symm)
+    ξ (i q) = (ξ' (g q)).comap A.toLinearMap :=
+  Submodule.eq_comap_of_mkQ_apply_eq_of_injective hA.2.1 hc
 
 omit [FiniteDimensional ℝ E'] in
 /-- **Admissible data are injective.** Along a Legendrian immersion `i` and an immersion `g`, if
@@ -237,7 +223,7 @@ private theorem injective_of_mem_legendrianDataSet (hi : IsLegendrianImmersion J
   obtain ⟨k, hk⟩ := hi.mem_range_mfderiv_of_distributionLeviForm_eq_zero (a := ⟨v, hvξ⟩)
     fun u ↦ hc <| by
       rw [map_zero, ← hA.2.2 ⟨v, hvξ⟩ ⟨_, hdi u⟩ hAv
-        (apply_mem_of_mkQ_eq hA.2.1 (hdi u)), hv0, map_zero, LinearMap.zero_apply]
+        (Submodule.le_comap_of_mkQ_apply_eq hA.2.1 (hdi u)), hv0, map_zero, LinearMap.zero_apply]
   rw [ContinuousLinearMap.coe_coe, Submodule.coe_mk] at hk
   have hgk : mfderiv J K g q k = 0 := by
     rw [← hA.1, ContinuousLinearMap.comp_apply, hk, hv]
@@ -293,18 +279,15 @@ private theorem exists_forall_mem_legendrianDataSet [T2Space Q]
     have heq : inTangentCoordinates I K i g (fun q ↦ ∑ᶠ j, ρ j q • A j q) q₀ =
         fun q ↦ ∑ᶠ j, ρ j q • inTangentCoordinates I K i g (A j) q₀ q := by
       funext q
-      let L : (TangentSpace I (i q) →L[ℝ] TangentSpace K (g q)) →ₗ[ℝ] E →L[ℝ] F :=
-        { toFun := fun X ↦ ContinuousLinearMap.inCoordinates E (TangentSpace I) F (TangentSpace K)
-            (i q₀) (i q) (g q₀) (g q) X
-          map_add' := fun X Y ↦ by
-            simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.add_comp,
-              ContinuousLinearMap.comp_add]
-          map_smul' := fun r X ↦ by
-            simp only [ContinuousLinearMap.inCoordinates, ContinuousLinearMap.smul_comp,
-              ContinuousLinearMap.comp_smul, RingHom.id_apply] }
-      have hfin : (support fun j ↦ ρ j q • A j q).Finite :=
-        (ρ.locallyFinite.point_finite q).subset fun j hj ↦ support_smul_subset_left _ _ hj
-      exact (map_finsum L hfin).trans (finsum_congr fun j ↦ map_smul L _ _)
+      -- Both sums run over the finitely many `j` with `ρ j q ≠ 0`.
+      have hfin := ρ.locallyFinite.point_finite q
+      rw [inTangentCoordinates,
+        finsum_eq_sum_of_support_subset (fun j ↦ ρ j q • A j q) (s := hfin.toFinset)
+          fun j hj ↦ hfin.mem_toFinset.2 (support_smul_subset_left _ _ hj),
+        finsum_eq_sum_of_support_subset (fun j ↦ ρ j q • inTangentCoordinates I K i g (A j) q₀ q)
+          (s := hfin.toFinset) fun j hj ↦ hfin.mem_toFinset.2 (support_smul_subset_left _ _ hj),
+        ContinuousLinearMap.inCoordinates_finset_sum]
+      simp only [inTangentCoordinates, ContinuousLinearMap.inCoordinates_smul]
     rw [heq]
     exact ρ.contMDiffAt_finsum fun j hj ↦ hAs j q₀ (hρ j hj)
   · exact (convex_legendrianDataSet hi hg q).finsum_mem (fun j ↦ ρ.nonneg j q)
@@ -344,7 +327,7 @@ private theorem legendrianData_of_partialDiffeomorph
     ext v
     rfl
   · have hle : ξ (i q) ≤ (ξ' (g q)).comap (mfderiv I K φ (i q)).toLinearMap :=
-      fun _ ↦ apply_mem_of_mkQ_eq (hc q hq)
+      Submodule.le_comap_of_mkQ_apply_eq (hc q hq)
     rw [← mapQ_eq_of_mkQ_eq (hc q hq) hle]
     exact φ.distributionLeviForm_restrict_mfderiv hξ hξ' hφ (hφU q hq).1 (hφU q hq).2 hle u v
 
