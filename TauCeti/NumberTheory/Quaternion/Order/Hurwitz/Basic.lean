@@ -38,6 +38,8 @@ principality of its one-sided ideals and to the computation of its class number.
 
 * `TauCeti.QuaternionAlgebra.mem_hurwitzOrder_iff`: a quaternion lies in `O_H` exactly when its
   coordinates are all integers or all in `1/2 + ℤ`.
+* `TauCeti.QuaternionAlgebra.mem_hurwitzOrder_iff_exists_div_two`: `O_H` consists of the
+  quaternions `⟨A/2, B/2, C/2, D/2⟩` with `4 ∣ A² + B² + C² + D²`.
 * `TauCeti.QuaternionAlgebra.toSubmodule_hurwitzOrder`: `O_H` is the `ℤ`-span of `ω, i, j, k`.
 * `TauCeti.QuaternionAlgebra.hurwitzOrder_le_iff` and
   `TauCeti.QuaternionAlgebra.adjoin_eq_hurwitzOrder`: `O_H = ℤ⟨i, j, ω⟩`.
@@ -109,6 +111,21 @@ theorem mem_hurwitzOrder_iff {x : ℍ[ℚ,-1,-1]} :
   · rintro (⟨a, b, c, d, rfl⟩ | ⟨a, b, c, d, rfl⟩)
     · exact ⟨2 * a, b - a, c - a, d - a, by ext <;> push_cast <;> ring⟩
     · exact ⟨2 * a + 1, b - a, c - a, d - a, by ext <;> push_cast <;> ring⟩
+
+/-- **The Hurwitz order in doubled coordinates.** A quaternion lies in the Hurwitz order exactly
+when it is `⟨A/2, B/2, C/2, D/2⟩` for integers `A, B, C, D` with `A² + B² + C² + D²` divisible by
+`4`, that is, with `A, B, C, D` of the same parity. -/
+theorem mem_hurwitzOrder_iff_exists_div_two {x : ℍ[ℚ,-1,-1]} :
+    x ∈ hurwitzOrder ↔ ∃ A B C D : ℤ, 4 ∣ A ^ 2 + B ^ 2 + C ^ 2 + D ^ 2 ∧
+      x = ⟨A / 2, B / 2, C / 2, D / 2⟩ := by
+  rw [mem_hurwitzOrder_iff_exists]
+  constructor
+  · rintro ⟨a, b, c, d, rfl⟩
+    exact ⟨a, a + 2 * b, a + 2 * c, a + 2 * d,
+      ⟨a ^ 2 + a * (b + c + d) + b ^ 2 + c ^ 2 + d ^ 2, by ring⟩, by ext <;> push_cast <;> ring⟩
+  · rintro ⟨A, B, C, D, h, rfl⟩
+    obtain ⟨b, c, d, rfl, rfl, rfl⟩ := exists_eq_add_two_mul_of_four_dvd_sq_add_sq_add_sq_add_sq h
+    exact ⟨A, b, c, d, by ext <;> push_cast <;> ring⟩
 
 /-- The Hurwitz quaternion `ω = (1 + i + j + k) / 2` lies in the Hurwitz order. -/
 theorem omega_mem_hurwitzOrder : (⟨1 / 2, 1 / 2, 1 / 2, 1 / 2⟩ : ℍ[ℚ,-1,-1]) ∈ hurwitzOrder :=
