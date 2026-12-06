@@ -12,8 +12,9 @@ public import Mathlib.Order.Filter.Extr
 
 A minimum on a sublevel transfers to the full admissible set. At an admissible minimizer,
 the sublevel at the minimum value is the set of all minimizers, and in a conditionally complete
-lattice that value equals `sInf (f '' S)`. When an upper bound of a function is attained, the
-global maximizers are exactly the points attaining it (`TauCeti.isMaxOn_univ_iff_eq`).
+lattice that value equals `sInf (f '' S)` (and dually `sSup (f '' S)` at an admissible maximizer).
+When an upper bound of a function is attained, the global maximizers are exactly the points
+attaining it (`TauCeti.isMaxOn_univ_iff_eq`).
 Pullback objectives along a map `p` also transfer `IsMinOn`, feasible minimizers, and
 attained-minimum existence identically between `s` and `p '' s`, and adding a constant preserves
 `IsMinOn` (`TauCeti.isMinOn_add_const`).
@@ -48,6 +49,14 @@ theorem isMinOn_iff_eq_csInf {X β : Type*} [ConditionallyCompleteLattice β] {f
     IsMinOn f S u ↔ f u = sInf (f '' S) :=
   ⟨fun h ↦ ((h.isGLB hu).csInf_eq ⟨f u, u, hu, rfl⟩).symm,
     fun h _ hx ↦ h ▸ csInf_le hb (mem_image_of_mem f hx)⟩
+
+/-- At an admissible point of a set where `f` is bounded above, `IsMaxOn f S u` holds
+if and only if `f u` equals `sSup (f '' S)`. -/
+theorem isMaxOn_iff_eq_csSup {X β : Type*} [ConditionallyCompleteLattice β] {f : X → β}
+    {S : Set X} {u : X} (hu : u ∈ S) (hb : BddAbove (f '' S)) :
+    IsMaxOn f S u ↔ f u = sSup (f '' S) :=
+  ⟨fun h ↦ ((h.isLUB hu).csSup_eq ⟨f u, u, hu, rfl⟩).symm,
+    fun h _ hx ↦ h ▸ le_csSup hb (mem_image_of_mem f hx)⟩
 
 /-- Adding a constant preserves `IsMinOn`. -/
 theorem isMinOn_add_const {X β : Type*} [Add β] [Preorder β] [AddRightMono β]
@@ -98,3 +107,9 @@ theorem IsMinOn.csInf_eq {X β : Type*} [ConditionallyCompleteLattice β] {f : X
     {S : Set X} {u : X} (h : IsMinOn f S u) (hu : u ∈ S) :
     sInf (f '' S) = f u :=
   (h.isGLB hu).csInf_eq ⟨f u, u, hu, rfl⟩
+
+/-- At an admissible maximizer, the supremum `sSup (f '' S)` equals its value. -/
+theorem IsMaxOn.csSup_eq {X β : Type*} [ConditionallyCompleteLattice β] {f : X → β}
+    {S : Set X} {u : X} (h : IsMaxOn f S u) (hu : u ∈ S) :
+    sSup (f '' S) = f u :=
+  (h.isLUB hu).csSup_eq ⟨f u, u, hu, rfl⟩
