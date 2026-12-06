@@ -66,7 +66,9 @@ together with the annuli of the three ends between the heights `0` and `R`
 `TauCeti.ThricePuncturedSphere.measurableSet_preimage_truncation_inter`). The truncations
 increase with `R` and exhaust `S` (`TauCeti.ThricePuncturedSphere.truncation_mono`,
 `TauCeti.ThricePuncturedSphere.iUnion_truncation`), so integrals over `S` are their limits as
-`R → ∞`. Every compact subset of `S` already lies in the interior of one truncation
+`R → ∞`. A truncation lies in the interior of every truncation at a greater height
+(`TauCeti.ThricePuncturedSphere.truncation_subset_interior_truncation`), and every compact subset
+of `S` already lies in the interior of one truncation
 (`TauCeti.ThricePuncturedSphere.exists_subset_interior_truncation`), so the interiors of the
 truncations at heights tending to infinity eventually contain it
 (`TauCeti.ThricePuncturedSphere.eventually_subset_interior_truncation`). They form an exhaustion
@@ -1131,6 +1133,13 @@ theorem mem_interior_truncation {R : ℝ} {w : ℂ} (hw : w ≠ 0 ∧ w ≠ 1)
       ((q.contDiffAt_re_endCoord (ne_endCenter hw q) (n := 0)).continuousAt.const_mul
         q.endSign).eventually (gt_mem_nhds (h q))] with w' h₀ h₁ hq
   exact ⟨h₀, h₁, fun q => (hq q).le⟩
+
+/-- A truncation `S_{R'}` at a smaller height `R' < R` lies in the interior of the truncation
+`S_R`. -/
+theorem truncation_subset_interior_truncation {R' R : ℝ} (h : R' < R) :
+    truncation R' ⊆ interior (truncation R) := fun w hw => by
+  have hw' := mem_truncation.1 hw
+  exact mem_interior_truncation ⟨hw'.1, hw'.2.1⟩ fun q => (hw'.2.2 q).trans_lt h
 
 /-- Every compact subset of the thrice-punctured sphere `S` lies in the interior of a
 truncation `S_R`. -/

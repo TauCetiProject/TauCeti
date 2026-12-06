@@ -145,7 +145,9 @@ private theorem exists_pos_forall_subseq_off_finset_plumbedPerturbation_receivin
   have hT : Tendsto (fun k ↦ (L k - 2) / 2 - 1) atTop atTop :=
     tendsto_atTop_add_const_right _ (-1)
       ((tendsto_atTop_add_const_right _ (-2) hL).atTop_div_const two_pos)
-  have hTU (k : ℕ) := preimage_truncation_sub_one_subset ((L k - 2) / 2)
+  have hTU (k : ℕ) : equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2 - 1) ⊆
+      equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) :=
+    preimage_mono (truncation_subset_interior_truncation (by linarith))
   have hTm (k : ℕ) := (isCompact_preimage_truncation ((L k - 2) / 2 - 1)).isClosed.measurableSet
   -- On the interior of the truncation `S_{(Lₖ - 2)/2}` the solutions are Floer pairs of pants of
   -- the receiving data, with energy at most `E₀`.
@@ -249,7 +251,9 @@ private theorem exists_pos_forall_subseq_off_finset_plumbedPerturbation_inserted
   have hT : Tendsto (fun k ↦ (L k - 2) / 2 - 1) atTop atTop :=
     tendsto_atTop_add_const_right _ (-1)
       ((tendsto_atTop_add_const_right _ (-2) hL).atTop_div_const two_pos)
-  have hTU (k : ℕ) := preimage_truncation_sub_one_subset ((L k - 2) / 2)
+  have hTU (k : ℕ) : equivRealProdCLM.symm ⁻¹' truncation ((L k - 2) / 2 - 1) ⊆
+      equivRealProdCLM.symm ⁻¹' interior (truncation ((L k - 2) / 2)) :=
+    preimage_mono (truncation_subset_interior_truncation (by linarith))
   -- On the interior of the truncation `S_{(Lₖ - 2)/2}` the solutions read through the plumbing
   -- map are Floer pairs of pants of the inserted data, with energy at most `E₀`.
   have ha (k : ℕ) :=
