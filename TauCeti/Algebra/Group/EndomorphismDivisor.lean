@@ -13,7 +13,7 @@ import Mathlib.Algebra.Divisibility.Hom
 /-!
 # Divisibility and units under iterated monoid endomorphisms
 
-Let `h : A →* B` be a homomorphism of commutative monoids intertwined by endomorphisms
+Let `h : A →* B` be a homomorphism of monoids intertwined by endomorphisms
 `φA : A →* A` and `φB : B →* B` (`φB (h x) = h (φA x)`). If an element `μ : A` satisfies
 `h (φA μ) ∣ h μ`, then every iterate `φA^[n] a` of a divisor `a ∣ μ` maps to a divisor of `h μ`
 in `B`. Consequently, after composing with any monoid homomorphism `ι : B →* B'` sending `h μ` to a
@@ -44,7 +44,7 @@ public section
 
 namespace MonoidHom
 
-variable {A B : Type*} [CommMonoid A] [CommMonoid B]
+variable {A B : Type*} [Monoid A] [Monoid B]
 
 /-- If `φB` lifts `φA` along `h : A →* B` and `h (φA μ) ∣ h μ`, then `h (φA^[n] a) ∣ h μ` for
 every `n : ℕ` and `a ∣ μ`. -/
