@@ -12,9 +12,10 @@ import Mathlib.Tactic.Ring
 /-!
 # The polynomial `sl₂` action with its Cartan correction
 
-For `w : R`, the three first-order operators on `R[y]` are `e = ∂y`,
-`h = -2y ∂y + w` and `f = -y² ∂y + wy`. Their full bracket relations define a
-representation of the canonical matrix Lie algebra `sl (Fin 2) R`.
+For `w : R`, the three first-order operators on `R[X]` are `e = ∂`,
+`h = -2X∂ + w` and `f = -X²∂ + wX`, where `∂ = Polynomial.derivative`.
+Their full bracket relations define a representation of the canonical matrix Lie algebra
+`sl (Fin 2) R`.
 
 The Cartan correction is the rank-one formula of Frenkel, *Langlands Correspondence
 for Loop Groups*, §5.2. The horizontal formulas appear in Fedor K. Popov's formal
@@ -95,14 +96,14 @@ theorem polynomialAction_basis_apply (w : R) (i : Fin 3) (p : R[X]) :
 
 /-- The raising matrix acts by the polynomial derivative. -/
 @[simp]
-theorem polynomialAction_e_apply (w : R) (p : R[X]) :
+theorem polynomialAction_single_zero_one_apply (w : R) (p : R[X]) :
     polynomialAction w
       (LieAlgebra.SpecialLinear.single (0 : Fin 2) 1 zero_ne_one (1 : R)) p = derivative p := by
   simpa using polynomialAction_basis_apply w (0 : Fin 3) p
 
 /-- The lowering matrix acts by the quadratic vector field with Cartan correction. -/
 @[simp]
-theorem polynomialAction_f_apply (w : R) (p : R[X]) :
+theorem polynomialAction_single_one_zero_apply (w : R) (p : R[X]) :
     polynomialAction w
       (LieAlgebra.SpecialLinear.single (1 : Fin 2) 0 one_ne_zero (1 : R)) p =
       -(X ^ 2 * derivative p) + w • (X * p) := by
@@ -110,7 +111,7 @@ theorem polynomialAction_f_apply (w : R) (p : R[X]) :
 
 /-- The Cartan matrix acts by minus twice the Euler operator plus its weight. -/
 @[simp]
-theorem polynomialAction_h_apply (w : R) (p : R[X]) :
+theorem polynomialAction_singleSubSingle_apply (w : R) (p : R[X]) :
     polynomialAction w
       (LieAlgebra.SpecialLinear.singleSubSingle (0 : Fin 2) 1 (1 : R)) p =
       -(2 : R) • (X * derivative p) + w • p := by
