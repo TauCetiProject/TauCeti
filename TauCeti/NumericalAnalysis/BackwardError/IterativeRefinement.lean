@@ -24,12 +24,12 @@ perturbation `ΔA`. If `θ = ‖A⁻¹ ΔA‖∞ < 1`, then `A + ΔA` is inverti
 `(A + ΔA)⁻¹ = (I + F) A⁻¹` has `‖F‖∞ ≤ θ / (1 - θ)`, and the error contracts entrywise,
 `|x' - x*| ≤ G |x - x*| + g`, with
 
-* `G = (1 + u) |F| + 2u I + (1 + u) (u + (1 + u) γ̄ₙ₊₁) (I + |F|) |A⁻¹| |A|`,
-* `g = 2 (1 + u)² γ̄ₙ₊₁ (I + |F|) |A⁻¹| |A| |x*| + u |x*|`,
+* `G = (1 + u) |F| + 2u I + (1 + u) (u + (1 + u) γ) (I + |F|) |A⁻¹| |A|`,
+* `g = 2 (1 + u)² γ (I + |F|) |A⁻¹| |A| |x*| + u |x*|`,
 
-where `γ̄ₙ₊₁ = (n + 1) ū / (1 - (n + 1) ū)` and `|·|` is taken entrywise. When every step
-satisfies `‖G‖∞ ≤ q < 1` and `‖g‖∞ ≤ c`, the errors have `limsup ‖xᵢ - x*‖∞ ≤ c / (1 - q)`, the
-limiting accuracy of iterative refinement.
+where `γ = roundingGamma ū (n + 1) = (n + 1) ū / (1 - (n + 1) ū)` and `|·|` is taken
+entrywise. When every step satisfies `‖G‖∞ ≤ q < 1` and `‖g‖∞ ≤ c`, the errors have
+`limsup ‖xᵢ - x*‖∞ ≤ c / (1 - q)`, the limiting accuracy of iterative refinement.
 
 All matrix norms are `L∞` operator norms (`open scoped Matrix.Norms.Operator`).
 
@@ -155,7 +155,8 @@ theorem inv_add_eq_one_add_refinementF_mul {A : Matrix (Fin n) (Fin n) ℝ} (hA 
   (refinementF_eq_iff hA ΔA _).mp rfl
 
 /-- The contraction matrix
-`G = (1 + u)|F| + 2u I + (1 + u)(u + (1 + u) γ̄ₙ₊₁) (I + |F|) |A⁻¹| |A|`. -/
+`G = (1 + u)|F| + 2u I + (1 + u)(u + (1 + u) γ) (I + |F|) |A⁻¹| |A|`, where
+`γ = roundingGamma ū (n + 1)`. -/
 noncomputable def refinementG (A ΔA : Matrix (Fin n) (Fin n) ℝ) (u ū : ℝ) :
     Matrix (Fin n) (Fin n) ℝ :=
   (1 + u) • (refinementF A ΔA).map abs + (2 * u) • (1 : Matrix (Fin n) (Fin n) ℝ) +
@@ -169,7 +170,8 @@ theorem refinementG_def (A ΔA : Matrix (Fin n) (Fin n) ℝ) (u ū : ℝ) :
           ((1 + (refinementF A ΔA).map abs) * (A⁻¹.map abs * A.map abs)) := by
   rfl
 
-/-- The residual vector `g = 2 (1 + u)² γ̄ₙ₊₁ (I + |F|) |A⁻¹| |A| |x| + u |x|`. -/
+/-- The residual vector `g = 2 (1 + u)² γ (I + |F|) |A⁻¹| |A| |x| + u |x|`, where
+`γ = roundingGamma ū (n + 1)`. -/
 noncomputable def refinementg (A ΔA : Matrix (Fin n) (Fin n) ℝ) (x : Fin n → ℝ) (u ū : ℝ) :
     Fin n → ℝ :=
   (2 * (1 + u) ^ 2 * roundingGamma ū (n + 1)) •
