@@ -1,0 +1,64 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.SimpleGraph.Basic
+public import Mathlib.LinearAlgebra.Matrix.Defs
+
+/-!
+# The graph of a square matrix
+
+The sparsity pattern of a square matrix `A` with index type `ι` is recorded by the simple graph
+`Matrix.matrixGraph A` on `ι`, in which distinct indices `i` and `j` are adjacent when `A i j ≠ 0`
+or `A j i ≠ 0`. Symmetric elimination on `A` is modelled by elimination on this graph; see
+`SimpleGraph.filledGraph`.
+
+## Main definitions
+
+* `Matrix.matrixGraph A`: the graph of the off-diagonal nonzero entries of `A`.
+
+## Main results
+
+* `Matrix.matrixGraph_adj`: the adjacency of the graph of a matrix.
+* `Matrix.matrixGraph_transpose`: a matrix and its transpose have the same graph.
+
+## References
+
+* T. A. Davis, S. Rajamanickam and W. M. Sid-Lakhdar, *A survey of direct methods for sparse
+  linear systems*, Acta Numerica 25 (2016), 383–566, Section 4, p. 395.
+-/
+
+public section
+
+namespace Matrix
+
+variable {ι R : Type*} [Zero R]
+
+/-- The **graph of a square matrix**: distinct indices `i` and `j` are adjacent when
+`A i j ≠ 0` or `A j i ≠ 0`. -/
+def matrixGraph (A : Matrix ι ι R) : SimpleGraph ι :=
+  SimpleGraph.fromRel fun i j ↦ A i j ≠ 0
+
+/-- The graph of a matrix is the graph of the relation `A i j ≠ 0`. -/
+theorem matrixGraph_def (A : Matrix ι ι R) :
+    matrixGraph A = SimpleGraph.fromRel fun i j ↦ A i j ≠ 0 :=
+  (rfl)
+
+/-- Distinct indices `i` and `j` are adjacent in the graph of `A` when `A i j ≠ 0` or
+`A j i ≠ 0`. -/
+@[simp]
+theorem matrixGraph_adj {A : Matrix ι ι R} {i j : ι} :
+    (matrixGraph A).Adj i j ↔ i ≠ j ∧ (A i j ≠ 0 ∨ A j i ≠ 0) :=
+  SimpleGraph.fromRel_adj _ i j
+
+/-- A matrix and its transpose have the same graph. -/
+@[simp]
+theorem matrixGraph_transpose (A : Matrix ι ι R) : matrixGraph Aᵀ = matrixGraph A := by
+  ext i j
+  simp only [matrixGraph_adj, transpose_apply]
+  tauto
+
+end Matrix
