@@ -11,6 +11,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.Analysis.Matrix.PrincipalMinorProd
 
 /-!
 # Holomorphic functions of a weight for `U(ε)`
@@ -55,6 +56,9 @@ the same condition as `New.IsKDominant` of the source.
   `holMinors_diagonal_mul`, and `holMinorsPi_diagTorus_mul`.
 * `TauCeti.DiscreteSeries.IsHolOfWeight.sum`, `TauCeti.DiscreteSeries.IsHolOfWeight.mul`:
   closure of holomorphic functions of a weight under finite linear combinations and products.
+* `TauCeti.DiscreteSeries.isHolOfWeight_principalMinorProd`: for invertible `y`,
+  `h ↦ ∏ τ, (y * h τ).principalMinorProd (u τ)` is holomorphic of weight `u`; the analyticity
+  input is `Matrix.analyticAt_principalMinorProd`.
 * `TauCeti.DiscreteSeries.IsPosFirstOrder.isKDominant_shift`: shifting a `K`-dominant weight on
   the positive block makes both the shifted weight and the shift globally dominant for `o`.
 
@@ -67,7 +71,9 @@ the same condition as `New.IsKDominant` of the source.
   (Apache 2.0): the definitions of this file follow `New.IsPosFirstOrder`, `New.HasHolGap`,
   `New.IsHolOfWeight`, `New.holMinors` and `New.holMinorsPi` in
   `src/Lib/DiscreteSeries/FlenstedJensen/Defs.lean`, the closure lemmas `IsHolOfWeight.sum` and
-  `IsHolOfWeight.mul` follow `src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`, and
+  `IsHolOfWeight.mul` follow `src/Lib/DiscreteSeries/Holomorphic/MaximalCompactMinors.lean`,
+  `isHolOfWeight_principalMinorProd` follows `isHolOfWeight_weightMinors` in
+  `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean`, and
   the minor-quotient and shift lemmas follow `holMinorsPi_one`, `holMinorsPi_eq_div`,
   `holMinorsPi_diagTorus_mul`, and `IsPosFirstOrder.isKDominant_shift` in
   `src/Lib/DiscreteSeries/Holomorphic/ModelFunction.lean`, with `New.weightMinors` replaced by
@@ -274,6 +280,35 @@ theorem IsHolOfWeight.mul {ε ε' : n → ℤˣ} {o : n → ℤ} {u v : Φ → n
       (TauCeti.apply_self_ne_zero_of_mem_blockTriangularGroup (R := ℂ) (b τ).property ho)
   simp only [Pi.mul_apply, hF_eq, hG_eq, h_char, Finset.prod_mul_distrib]
   ring
+
+/-- **Products of minors are holomorphic.** For an injective order `o`, weights `u τ` that are
+`K`-dominant for `ε'` and an invertible matrix `y`, the function
+`h ↦ ∏ τ, (y * h τ).principalMinorProd (u τ)` is holomorphic of weight `u`, in the variant
+with `ε'`. -/
+theorem isHolOfWeight_principalMinorProd {ε ε' : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
+    (ho : Function.Injective o) (hu : ∀ τ, TauCeti.IsKDominant ε' o (u τ))
+    {y : Matrix n n ℂ} (hy : IsUnit y) :
+    IsHolOfWeight ε o u
+      (fun h ↦ ∏ τ, (y * ((h τ : GL n ℂ) : Matrix n n ℂ)).principalMinorProd (u τ)) ε' := by
+  -- The extension is the same formula on tuples of matrices; it transforms by
+  -- `TauCeti.IsKDominant.principalMinorProd_mul_right`.
+  refine ⟨fun z ↦ ∏ τ, (y * z τ).principalMinorProd (u τ), fun h b hmem ↦ ⟨?_, ?_⟩⟩
+  · refine Finset.analyticAt_fun_prod _ fun τ _ ↦
+      Matrix.analyticAt_principalMinorProd (fun a c ↦ ?_) ?_ (u τ)
+    · simp only [Matrix.mul_apply, Matrix.of_apply]
+      refine Finset.analyticAt_fun_sum _ fun k _ ↦ analyticAt_const.mul ?_
+      exact ContinuousLinearMap.analyticAt (((ContinuousLinearMap.proj c).comp
+        (ContinuousLinearMap.proj k)).comp
+          (ContinuousLinearMap.proj τ : (Φ → n → n → ℂ) →L[ℂ] (n → n → ℂ))) _
+    · exact ((Matrix.isUnit_iff_isUnit_det _).1
+        (hy.mul ((h τ : GL n ℂ).isUnit.mul (b τ : GL n ℂ).isUnit))).ne_zero
+  · rw [← Finset.prod_mul_distrib]
+    refine Finset.prod_congr rfl fun τ _ ↦ ?_
+    have hb := (b τ).property
+    rw [← Matrix.mul_assoc, (hu τ).principalMinorProd_mul_right ho
+      (TauCeti.Fock.mem_blockDiagonalSubalgebra_iff_apply_eq_zero.1 (hmem τ).2)
+      (TauCeti.mem_blockTriangularGroup_iff.1 hb)
+      (TauCeti.apply_self_ne_zero_of_mem_blockTriangularGroup (R := ℂ) hb ho), mul_comm]
 
 /-- The minor quotient `holMinors ε w` evaluates to `1` at the identity matrix. -/
 @[simp]
