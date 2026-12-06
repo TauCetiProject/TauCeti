@@ -214,7 +214,7 @@ theorem hasLaw_precisionResidual_gaussianLaw (μ : ι → ℝ) (hQ : Q.PosDef) (
   rw [hR, ← Measure.map_map (by fun_prop) (by fun_prop),
     (hasLaw_toLp_sub_gaussianLaw μ Q⁻¹).map_eq,
     map_affine_multivariateGaussian 0 hQ.inv.posSemidef T 0,
-    Matrix.inv_submatrix_mul_mul_inv_mul_transpose hQ.isHermitian.isSymm
+    Matrix.inv_submatrix_mul_mul_inv_mul_transpose
       ((Matrix.isUnit_iff_isUnit_det Q).mp hQ.isUnit) _, map_zero, add_zero]
 
 /-- **Independence of the precision residual.** For `x ~ N(μ, Q⁻¹)` and a block `A`, the
@@ -247,18 +247,28 @@ theorem indepFun_precisionResidual_gaussianLaw (μ : ι → ℝ) (A : Finset ι)
   rwa [Function.id_comp, hY, hR] at h
 
 /-- **Conditioning a function of the precision residual.** For `x ~ N(μ, Q⁻¹)` with `Q` positive
-definite, a block `A` and a measurable `g`, the conditional expectation of `g` of the precision
-residual given the coordinates outside `A` is almost surely `∫ g d N(0, Q_{AA}⁻¹)`. -/
+definite, a block `A` and a function `g` that is almost everywhere strongly measurable for
+`N(0, Q_{AA}⁻¹)`, the conditional expectation of `g` of the precision residual given the
+coordinates outside `A` is almost surely `∫ g d N(0, Q_{AA}⁻¹)`. -/
 theorem condExp_comp_precisionResidual_gaussianLaw (μ : ι → ℝ) (hQ : Q.PosDef) (A : Finset ι)
-    {g : EuclideanSpace ℝ A → ℝ} (hg : Measurable g) :
+    {g : EuclideanSpace ℝ A → ℝ} (hg : AEStronglyMeasurable g
+      (multivariateGaussian 0 (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹)) :
     (gaussianLaw μ Q⁻¹)[g ∘ precisionResidual μ Q A |
         MeasurableSpace.comap ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance]
       =ᵐ[gaussianLaw μ Q⁻¹] fun _ ↦
         ∫ y, g y ∂multivariateGaussian 0 (Q.submatrix ((↑) : A → ι) ((↑) : A → ι))⁻¹ := by
+  have hL := hasLaw_precisionResidual_gaussianLaw μ hQ A
+  -- Replace `g` by a strongly measurable version; both sides only see it up to a null set.
+  have hcomp : g ∘ precisionResidual μ Q A =ᵐ[gaussianLaw μ Q⁻¹]
+      hg.mk g ∘ precisionResidual μ Q A :=
+    ae_eq_comp hL.aemeasurable (by rw [hL.map_eq]; exact hg.ae_eq_mk)
   have h := condExp_indep_eq (measurable_precisionResidual μ Q A).comap_le
-    (Finset.measurable_restrict _).comap_le (hg.comp (comap_measurable _)).stronglyMeasurable
+    (Finset.measurable_restrict _).comap_le
+    (hg.stronglyMeasurable_mk.comp_measurable (comap_measurable _))
     ((IndepFun_iff_Indep _ _ _).mp (indepFun_precisionResidual_gaussianLaw (Q := Q) μ A))
-  rwa [(hasLaw_precisionResidual_gaussianLaw μ hQ A).integral_comp hg.aestronglyMeasurable] at h
+  rw [hL.integral_comp hg.stronglyMeasurable_mk.aestronglyMeasurable] at h
+  rw [integral_congr_ae hg.ae_eq_mk]
+  exact (condExp_congr_ae hcomp).trans h
 
 /-- **Conditional mean given the coordinates outside a block.** For `x ~ N(μ, Q⁻¹)`, a block `A`
 and `a ∈ A`, almost surely `E(x_a ∣ x_{-A}) = μ_a - ∑_{j ∉ A} (Q_{AA}⁻¹ Q_{A,-A})_{aj} (x_j - μ_j)`,
@@ -297,7 +307,8 @@ theorem condExp_gaussianLaw_restrict (μ : ι → ℝ) (A : Finset ι) (a : A) :
   have hcond : P[R | MeasurableSpace.comap ((univ \ A).restrict (π := fun _ ↦ ℝ)) inferInstance]
       =ᵐ[P] fun _ ↦ 0 := by
     simpa only [integral_eval_multivariateGaussian, PiLp.zero_apply, Function.comp_def] using
-      condExp_comp_precisionResidual_gaussianLaw μ hQ A (g := fun r ↦ r a) (by fun_prop)
+      condExp_comp_precisionResidual_gaussianLaw μ hQ A (g := fun r ↦ r a)
+        (by fun_prop : Measurable _).aestronglyMeasurable
   rw [hsplit]
   refine (condExp_add hRint hGint _).trans ?_
   rw [condExp_of_stronglyMeasurable (Finset.measurable_restrict _).comap_le hGmeas hGint]
@@ -320,7 +331,7 @@ theorem condExp_mul_gaussianLaw_restrict (μ : ι → ℝ) (hQ : Q.PosDef) (A : 
     (eq_sub_of_add_eq (precisionResidual_add_precisionCondMean μ
       (hQ.isUnit_det_submatrix Subtype.val_injective) x c)).symm
   have hE := condExp_comp_precisionResidual_gaussianLaw μ hQ A (g := fun y ↦ y a * y b)
-    (by fun_prop)
+    (by fun_prop : Measurable _).aestronglyMeasurable
   have hI : ∫ y : EuclideanSpace ℝ A, y a * y b ∂multivariateGaussian 0 QA⁻¹ = QA⁻¹ a b := by
     have hcov := covariance_eval_multivariateGaussian (μ := (0 : EuclideanSpace ℝ A)) hS a b
     rw [covariance] at hcov

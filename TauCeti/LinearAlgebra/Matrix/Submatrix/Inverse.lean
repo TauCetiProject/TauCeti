@@ -58,28 +58,34 @@ theorem inv_submatrix_mulVec_submatrix_mulVec_apply {Q : Matrix ι ι α} {A : F
   rw [hsplit, mulVec_add, mulVec_mulVec, nonsing_inv_mul _ hQ, one_mulVec, mulVec_mulVec,
     Pi.add_apply, mulVec, dotProduct]
 
-/-- Normalizing selected rows of a symmetric invertible matrix by the inverse principal block
-transports the inverse matrix to the inverse principal block. -/
+/-- Normalizing selected rows of an invertible matrix by the inverse principal block transports
+the inverse matrix to the inverse principal block. -/
 theorem inv_submatrix_mul_mul_inv_mul_transpose {m : Type*} [Fintype m] [DecidableEq m]
-    {Q : Matrix ι ι α} (hQ : Q.IsSymm) (hdet : IsUnit Q.det) (e : m → ι) :
+    {Q : Matrix ι ι α} (hdet : IsUnit Q.det) (e : m → ι) :
     ((Q.submatrix e e)⁻¹ * Q.submatrix e id) * Q⁻¹ *
         ((Q.submatrix e e)⁻¹ * Q.submatrix e id).transpose = (Q.submatrix e e)⁻¹ := by
   by_cases hblock : IsUnit (Q.submatrix e e).det
   swap
   · rw [nonsing_inv_apply_not_isUnit _ hblock]
     simp
-  have ht : (Q.submatrix e id).transpose = Q.submatrix id e := by
-    rw [transpose_submatrix, hQ]
-  have hselect : (1 : Matrix ι ι α).submatrix e id * Q.submatrix id e =
-      Q.submatrix e e := by
-    rw [← submatrix_mul _ _ _ _ _ Function.bijective_id, Matrix.one_mul]
-  rw [transpose_mul, ht, transpose_nonsing_inv, hQ.submatrix e]
+  -- The selected columns of the normalized rows form `Q_{ee}⁻¹ Q_{ee} = 1`.
+  have hcol : (Q.submatrix e e)⁻¹ * Q.submatrix e id *
+      ((1 : Matrix ι ι α).submatrix e id).transpose = (Q.submatrix e e)⁻¹ * Q.submatrix e e := by
+    rw [Matrix.mul_assoc]
+    congr 1
+    ext a b
+    simp [Matrix.mul_apply, Matrix.one_apply]
   calc
-    _ = (Q.submatrix e e)⁻¹ * (Q.submatrix e id * Q⁻¹) *
-        Q.submatrix id e * (Q.submatrix e e)⁻¹ := by simp only [Matrix.mul_assoc]
+    _ = (Q.submatrix e e)⁻¹ * ((1 : Matrix ι ι α).submatrix e id *
+        ((Q.submatrix e e)⁻¹ * Q.submatrix e id).transpose) := by
+      rw [Matrix.mul_assoc (Q.submatrix e e)⁻¹ (Q.submatrix e id),
+        submatrix_id_mul_nonsing_inv hdet,
+        Matrix.mul_assoc (Q.submatrix e e)⁻¹ ((1 : Matrix ι ι α).submatrix e id)]
+    _ = (Q.submatrix e e)⁻¹ * ((Q.submatrix e e)⁻¹ * Q.submatrix e id *
+        ((1 : Matrix ι ι α).submatrix e id).transpose).transpose := by
+      rw [transpose_mul ((Q.submatrix e e)⁻¹ * Q.submatrix e id), transpose_transpose]
     _ = (Q.submatrix e e)⁻¹ := by
-      rw [submatrix_id_mul_nonsing_inv hdet, Matrix.mul_assoc (Q.submatrix e e)⁻¹, hselect,
-        nonsing_inv_mul _ hblock, Matrix.one_mul]
+      rw [hcol, nonsing_inv_mul _ hblock, transpose_one, Matrix.mul_one]
 
 /-- Normalized rows of a matrix have zero cross product, through the inverse matrix, with
 coordinate selectors whose indices are disjoint from those rows. This holds even when the matrix
