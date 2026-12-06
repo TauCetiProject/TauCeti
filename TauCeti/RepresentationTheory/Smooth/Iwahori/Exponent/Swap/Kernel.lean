@@ -184,6 +184,42 @@ end EqualValuation
 
 section DiscreteValuation
 
+/-- For two units `x y : Kˣ` with `v x ≤ v y` under a `ℤᵐ⁰`-valued valuation, vanishing of the
+log-gap `(v (y / x)).log.toNat` forces `v x = v y`. -/
+theorem _root_.Valuation.eq_of_le_of_log_div_toNat_eq_zero {K : Type*} [Field K]
+    (v : Valuation K (WithZero (Multiplicative ℤ))) {x y : Kˣ}
+    (hle : v (x : K) ≤ v (y : K)) (hgap : (v ((y / x : Kˣ) : K)).log.toNat = 0) :
+    v (x : K) = v (y : K) := by
+  have hlog : (v (y : K)).log - (v (x : K)).log ≤ 0 := by
+    rw [← v.log_div_units x y]; exact Int.toNat_eq_zero.mp hgap
+  have hge : v (y : K) ≤ v (x : K) := by
+    simpa only [WithZero.exp_zero, mul_one] using
+      (TauCeti.mul_exp_le_iff_log_add_le (by simp) (by simp) 0).mpr (by omega)
+  exact le_antisymm hle hge
+
+/-- If `t : m → Kˣ` has monotone `ℤᵐ⁰`-valuation with positive log-gap across `a ⋖ b`, then
+dividing `t` by the step cocharacter `w i := if i < b then ϖ else 1` (`v ϖ = exp (-1)`) preserves
+monotonicity of valuations. -/
+theorem _root_.Valuation.monotone_div_step_of_log_div_toNat_eq_succ {K m : Type*} [Field K]
+    [LinearOrder m] (v : Valuation K (WithZero (Multiplicative ℤ))) {ϖ : Kˣ}
+    (hϖ : v (ϖ : K) = WithZero.exp (-1)) {a b : m} (hab : a ⋖ b) {t : m → Kˣ}
+    (ht : Monotone fun i ↦ v (t i : K)) {n : ℕ}
+    (hgap : (v ((t b / t a : Kˣ) : K)).log.toNat = n + 1) :
+    Monotone fun i ↦ v ((t / fun j ↦ if j < b then ϖ else 1) i : K) := by
+  intro i j hij
+  simp only [Pi.div_apply, Units.val_div_eq_div_val, map_div₀]
+  by_cases hi : i < b <;> by_cases hj : j < b <;>
+    simp only [hi, hj, ↓reduceIte, Units.val_one, map_one, div_one, hϖ, WithZero.exp_neg,
+      div_inv_eq_mul]
+  · exact mul_le_mul_of_nonneg_right (ht hij) zero_le
+  · have h1 := v.log_div_units (t a) (t b)
+    have hstep : v (t a : K) * WithZero.exp 1 ≤ v (t b : K) :=
+      (TauCeti.mul_exp_le_iff_log_add_le (by simp) (by simp) 1).mpr (by omega)
+    exact (mul_le_mul_of_nonneg_right (ht (hab.le_of_lt hi)) zero_le).trans
+      (hstep.trans (ht (le_of_not_gt hj)))
+  · exact absurd (hij.trans_lt hj) hi
+  · exact ht hij
+
 variable {R K V W m : Type*} [CommRing R] [Field K]
   [Valued K (WithZero (Multiplicative ℤ))] [AddCommGroup V] [Module R V]
   [AddCommGroup W] [Module R W] [Fintype m] [LinearOrder m]
