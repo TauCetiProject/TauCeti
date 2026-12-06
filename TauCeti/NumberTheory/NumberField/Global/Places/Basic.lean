@@ -348,8 +348,7 @@ theorem prod_rpow_mul_finprod_rpow_eq_one (hx : x ≠ 0) :
   refine Eq.trans ?_ h
   congr 1
   refine finprod_congr fun v ↦ ?_
-  rw [← FinitePlace.norm_embedding]
-  rfl
+  rw [FinitePlace.norm_algebraMap_adicCompletion, FinitePlace.mk_apply, FinitePlace.norm_embedding]
 
 /-- A function on the places which is `1` at every finite place outside a finite set `S` has
 product over all places equal to its product over the places of `S` and the infinite places. -/

@@ -37,9 +37,11 @@ finite one. This is the height `H_A` of Roy and Thunder's absolute Siegel lemma.
 ## Main results
 
 * `Matrix.adelicHeight_def`: the defining product over the places of `L`.
+* `Matrix.adelicHeight_eq_mulVec`: the same product through the local matrices `A_{v(w)}`.
 * `Matrix.adelicHeight_one`, `Matrix.adelicHeight_one_eq_absoluteHeight2`: for `A = 1` the
   adelic height is the Euclidean height `TauCeti.height2` over `L`, that is
-  `TauCeti.absoluteHeight2`.
+  `TauCeti.absoluteHeight2`; for `x ∈ K^ι` it is `TauCeti.height2` over `K`
+  (`Matrix.adelicHeight_one_algebraMap`).
 * `Matrix.adelicHeight_mul_map_algebraMap`: change of basis, `H_{A g}(x) = H_A(g x)` for every
   matrix `g` with entries in `K`.
 * `Matrix.adelicHeight_smul_of_mul_eq_one`, `Matrix.GeneralLinearGroup.adelicHeight_smul`: if
@@ -91,54 +93,20 @@ theorem adelicHeight_def (A : Matrix ι' ι (AdeleRing (𝓞 K) K)) (x : ι → 
             algebraMap L (v.adicCompletion L) (x j)‖) ^ ((1 : ℝ) / finrank ℚ L) :=
   (rfl)
 
-/-! ### Local components -/
-
-variable (K) in
-/-- The component at an infinite place `w` of `L` of the extension of an adele of `K`. -/
-private noncomputable def infComp (w : InfinitePlace L) : AdeleRing (𝓞 K) K →+* w.Completion :=
-  (Pi.evalRingHom _ w).comp ((RingHom.fst _ _).comp (adeleExtension (𝓞 K) K (𝓞 L) L))
-
-variable (K) in
-/-- The component at a finite place `v` of `L` of the extension of an adele of `K`. -/
-private noncomputable def finComp (v : HeightOneSpectrum (𝓞 L)) :
-    AdeleRing (𝓞 K) K →+* v.adicCompletion L :=
-  (RestrictedProduct.evalRingHom _ v).comp
-    ((RingHom.snd _ _).comp (adeleExtension (𝓞 K) K (𝓞 L) L))
-
-/-- Evaluating `infComp` unfolds to the `w`-component of the extended adele. -/
-private theorem infComp_apply (w : InfinitePlace L) (a : AdeleRing (𝓞 K) K) :
-    infComp K w a = (adeleExtension (𝓞 K) K (𝓞 L) L a).1 w :=
-  rfl
-
-/-- Evaluating `finComp` unfolds to the `v`-component of the extended adele. -/
-private theorem finComp_apply (v : HeightOneSpectrum (𝓞 L)) (a : AdeleRing (𝓞 K) K) :
-    finComp K v a = (adeleExtension (𝓞 K) K (𝓞 L) L a).2 v :=
-  rfl
-
-/-- The adelic height through the local matrices `A_{v(w)}`. -/
-private theorem adelicHeight_eq_mulVec (A : Matrix ι' ι (AdeleRing (𝓞 K) K)) (x : ι → L) :
+/-- The adelic height through the local matrices `A_{v(w)}`: the components of the entries of `A`
+at the places of `L` (`NumberField.adeleExtensionInfiniteComponent`,
+`NumberField.adeleExtensionFiniteComponent`) applied to the images of `x` in the completions. -/
+theorem adelicHeight_eq_mulVec (A : Matrix ι' ι (AdeleRing (𝓞 K) K)) (x : ι → L) :
     adelicHeight A x =
       (∏ w : InfinitePlace L,
-          (∑ i, ‖(A.map (infComp K w) *ᵥ fun j ↦ algebraMap L w.Completion (x j)) i‖ ^ 2) ^
-            ((w.mult : ℝ) / (2 * finrank ℚ L))) *
+          (∑ i, ‖(A.map (adeleExtensionInfiniteComponent (𝓞 K) K (𝓞 L) L w) *ᵥ
+            fun j ↦ algebraMap L w.Completion (x j)) i‖ ^ 2) ^
+              ((w.mult : ℝ) / (2 * finrank ℚ L))) *
         ∏ᶠ v : HeightOneSpectrum (𝓞 L),
-          (⨆ i, ‖(A.map (finComp K v) *ᵥ fun j ↦ algebraMap L (v.adicCompletion L) (x j)) i‖) ^
-            ((1 : ℝ) / finrank ℚ L) :=
-  (rfl)
-
-/-- The local components of a principal adele are the images of the element. -/
-private theorem infComp_algebraMap (w : InfinitePlace L) (c : K) :
-    infComp K w (algebraMap K (AdeleRing (𝓞 K) K) c) =
-      algebraMap L w.Completion (algebraMap K L c) := by
-  rw [infComp_apply, adeleExtension_algebraMap, AdeleRing.algebraMap_fst_def,
-    InfiniteAdeleRing.algebraMap_apply, InfinitePlace.Completion.algebraMap_apply_eq_coe]
-
-/-- The local components of a principal adele are the images of the element. -/
-private theorem finComp_algebraMap (v : HeightOneSpectrum (𝓞 L)) (c : K) :
-    finComp K v (algebraMap K (AdeleRing (𝓞 K) K) c) =
-      algebraMap L (v.adicCompletion L) (algebraMap K L c) := by
-  rw [finComp_apply, adeleExtension_algebraMap]
-  rfl
+          (⨆ i, ‖(A.map (adeleExtensionFiniteComponent (𝓞 K) K (𝓞 L) L v) *ᵥ
+            fun j ↦ algebraMap L (v.adicCompletion L) (x j)) i‖) ^ ((1 : ℝ) / finrank ℚ L) := by
+  simp only [adelicHeight_def, Matrix.mulVec, dotProduct, Matrix.map_apply,
+    adeleExtensionInfiniteComponent_apply, adeleExtensionFiniteComponent_apply]
 
 /-! ### Basic properties -/
 
@@ -173,8 +141,14 @@ theorem adelicHeight_one [DecidableEq ι] (x : ι → L) :
   · rw [← finprod_comp_equiv FinitePlace.equivHeightOneSpectrum.symm]
     refine finprod_congr fun v ↦ ?_
     rw [Matrix.map_one _ (map_zero _) (map_one _), Matrix.one_mulVec]
-    simp only [FinitePlace.equivHeightOneSpectrum_symm_apply]
-    rfl
+    simp only [FinitePlace.equivHeightOneSpectrum_symm_apply,
+      FinitePlace.norm_algebraMap_adicCompletion, FinitePlace.mk_apply]
+
+/-- **Standard data.** For `A = 1` and a vector `x ∈ K^ι` with entries in the base field, the
+adelic height of the image of `x` in `L^ι` is the Euclidean height `TauCeti.height2` over `K`. -/
+theorem adelicHeight_one_algebraMap [DecidableEq ι] (x : ι → K) :
+    adelicHeight (1 : Matrix ι ι (AdeleRing (𝓞 K) K)) (algebraMap K L ∘ x) = height2 x := by
+  rw [adelicHeight_one, height2_algebraMap]
 
 /-- **Standard data.** For `A = 1` the adelic height is the absolute Euclidean height
 `TauCeti.absoluteHeight2`. -/
@@ -190,17 +164,10 @@ theorem adelicHeight_mul_map_algebraMap {ι'' : Type*} [Fintype ι'']
     adelicHeight (A * g.map (algebraMap K (AdeleRing (𝓞 K) K))) x =
       adelicHeight A (g.map (algebraMap K L) *ᵥ x) := by
   simp only [adelicHeight_eq_mulVec,
-    map_mul_map_algebraMap_mulVec (infComp K _) (infComp_algebraMap _),
-    map_mul_map_algebraMap_mulVec (finComp K _) (finComp_algebraMap _)]
+    map_mul_map_algebraMap_mulVec _ (adeleExtensionInfiniteComponent_algebraMap _ _ _ _ _),
+    map_mul_map_algebraMap_mulVec _ (adeleExtensionFiniteComponent_algebraMap _ _ _ _ _)]
 
 /-! ### Invariance under scaling -/
-
-/-- The components of an adele of `K` are integral at all but finitely many finite places of `L`.
--/
-private theorem eventually_norm_finComp_le_one (a : AdeleRing (𝓞 K) K) :
-    ∀ᶠ v : HeightOneSpectrum (𝓞 L) in Filter.cofinite, ‖finComp K v a‖ ≤ 1 :=
-  (adeleExtension (𝓞 K) K (𝓞 L) L a).2.property.mono fun _ hv ↦
-    Valued.toNormedField.norm_le_one_iff.mpr hv
 
 /-- If `A` has a left inverse over `𝔸_K` and `x ≠ 0`, then at all but finitely many finite places
 of `L` the max norm of `A_{v(w)} x` is `1`. -/
@@ -208,29 +175,33 @@ private theorem hasFiniteMulSupport_iSup_norm_mulVec [DecidableEq ι]
     {A : Matrix ι' ι (AdeleRing (𝓞 K) K)} {C : Matrix ι ι' (AdeleRing (𝓞 K) K)}
     (hCA : C * A = 1) {x : ι → L} (hx : x ≠ 0) :
     Function.HasFiniteMulSupport fun v : HeightOneSpectrum (𝓞 L) ↦
-      ⨆ i, ‖(A.map (finComp K v) *ᵥ fun j ↦ algebraMap L (v.adicCompletion L) (x j)) i‖ := by
+      ⨆ i, ‖(A.map (adeleExtensionFiniteComponent (𝓞 K) K (𝓞 L) L v) *ᵥ
+        fun j ↦ algebraMap L (v.adicCompletion L) (x j)) i‖ := by
+  have hint (a : AdeleRing (𝓞 K) K) : ∀ᶠ v : HeightOneSpectrum (𝓞 L) in Filter.cofinite,
+      ‖adeleExtensionFiniteComponent (𝓞 K) K (𝓞 L) L v a‖ ≤ 1 :=
+    (eventually_adeleExtensionFiniteComponent_mem_adicCompletionIntegers _ _ _ _ a).mono
+      fun _ hv ↦ Valued.toNormedField.norm_le_one_iff.mpr hv
   have hA : ∀ᶠ v : HeightOneSpectrum (𝓞 L) in Filter.cofinite,
-      ∀ i j, ‖finComp K v (A i j)‖ ≤ 1 :=
-    Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 fun j ↦
-      eventually_norm_finComp_le_one (A i j)
+      ∀ i j, ‖adeleExtensionFiniteComponent (𝓞 K) K (𝓞 L) L v (A i j)‖ ≤ 1 :=
+    Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 fun j ↦ hint (A i j)
   have hC : ∀ᶠ v : HeightOneSpectrum (𝓞 L) in Filter.cofinite,
-      ∀ i j, ‖finComp K v (C i j)‖ ≤ 1 :=
-    Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 fun j ↦
-      eventually_norm_finComp_le_one (C i j)
+      ∀ i j, ‖adeleExtensionFiniteComponent (𝓞 K) K (𝓞 L) L v (C i j)‖ ≤ 1 :=
+    Filter.eventually_all.2 fun i ↦ Filter.eventually_all.2 fun j ↦ hint (C i j)
   have hx1 : ∀ᶠ v : HeightOneSpectrum (𝓞 L) in Filter.cofinite,
       ⨆ j, ‖algebraMap L (v.adicCompletion L) (x j)‖ = 1 := by
     refine hasFiniteMulSupport_iff_eventually_eq_one.1 ?_
     convert (FinitePlace.hasFiniteMulSupport_iSup hx).comp_of_injective
       FinitePlace.equivHeightOneSpectrum.symm.injective
-    simp only [Function.comp_apply, FinitePlace.equivHeightOneSpectrum_symm_apply]
-    rfl
+    simp only [Function.comp_apply, FinitePlace.equivHeightOneSpectrum_symm_apply,
+      FinitePlace.norm_algebraMap_adicCompletion, FinitePlace.mk_apply]
   refine hasFiniteMulSupport_iff_eventually_eq_one.2 ((hA.and hC).and hx1 |>.mono ?_)
   rintro v ⟨⟨hAv, hCv⟩, hxv⟩
+  set φ := adeleExtensionFiniteComponent (𝓞 K) K (𝓞 L) L v
   set u : ι → v.adicCompletion L := fun j ↦ algebraMap L (v.adicCompletion L) (x j)
-  have hCA' : C.map (finComp K v) * A.map (finComp K v) = 1 := by
+  have hCA' : C.map φ * A.map φ = 1 := by
     rw [← Matrix.map_mul, hCA, Matrix.map_one _ (map_zero _) (map_one _)]
-  have hle := iSup_norm_mulVec_le (A.map (finComp K v)) hAv u
-  have hge := iSup_norm_mulVec_le (C.map (finComp K v)) hCv (A.map (finComp K v) *ᵥ u)
+  have hle := iSup_norm_mulVec_le (A.map φ) hAv u
+  have hge := iSup_norm_mulVec_le (C.map φ) hCv (A.map φ *ᵥ u)
   rw [Matrix.mulVec_mulVec, hCA', Matrix.one_mulVec] at hge
   exact le_antisymm (hle.trans hxv.le) (hxv.symm.le.trans hge)
 
@@ -242,10 +213,12 @@ theorem adelicHeight_smul_of_mul_eq_one [DecidableEq ι] {A : Matrix ι' ι (Ade
   rcases eq_or_ne x 0 with rfl | hx
   · rw [smul_zero]
   have hinf (w : InfinitePlace L) :
-      (∑ i, ‖(A.map (infComp K w) *ᵥ fun j ↦ algebraMap L w.Completion ((a • x) j)) i‖ ^ 2) ^
+      (∑ i, ‖(A.map (adeleExtensionInfiniteComponent (𝓞 K) K (𝓞 L) L w) *ᵥ
+          fun j ↦ algebraMap L w.Completion ((a • x) j)) i‖ ^ 2) ^
           ((w.mult : ℝ) / (2 * finrank ℚ L)) =
         w a ^ ((w.mult : ℝ) / finrank ℚ L) *
-          (∑ i, ‖(A.map (infComp K w) *ᵥ fun j ↦ algebraMap L w.Completion (x j)) i‖ ^ 2) ^
+          (∑ i, ‖(A.map (adeleExtensionInfiniteComponent (𝓞 K) K (𝓞 L) L w) *ᵥ
+            fun j ↦ algebraMap L w.Completion (x j)) i‖ ^ 2) ^
             ((w.mult : ℝ) / (2 * finrank ℚ L)) := by
     simp_rw [mulVec_algebraMap_smul, Pi.smul_apply, smul_eq_mul, norm_mul,
       InfinitePlace.Completion.norm_algebraMap, mul_pow, ← Finset.mul_sum]
@@ -255,16 +228,16 @@ theorem adelicHeight_smul_of_mul_eq_one [DecidableEq ι] {A : Matrix ι' ι (Ade
     field_simp
     norm_num
   have hfin (v : HeightOneSpectrum (𝓞 L)) :
-      (⨆ i, ‖(A.map (finComp K v) *ᵥ
+      (⨆ i, ‖(A.map (adeleExtensionFiniteComponent (𝓞 K) K (𝓞 L) L v) *ᵥ
           fun j ↦ algebraMap L (v.adicCompletion L) ((a • x) j)) i‖) ^ ((1 : ℝ) / finrank ℚ L) =
         ‖algebraMap L (v.adicCompletion L) a‖ ^ ((1 : ℝ) / finrank ℚ L) *
-          (⨆ i, ‖(A.map (finComp K v) *ᵥ
+          (⨆ i, ‖(A.map (adeleExtensionFiniteComponent (𝓞 K) K (𝓞 L) L v) *ᵥ
             fun j ↦ algebraMap L (v.adicCompletion L) (x j)) i‖) ^ ((1 : ℝ) / finrank ℚ L) := by
     simp_rw [mulVec_algebraMap_smul, Pi.smul_apply, smul_eq_mul, norm_mul]
     rw [← Real.mul_iSup_of_nonneg (norm_nonneg _),
       Real.mul_rpow (norm_nonneg _) (Real.iSup_nonneg fun _ ↦ norm_nonneg _)]
   have hfin_supp : Function.HasFiniteMulSupport fun v : HeightOneSpectrum (𝓞 L) ↦
-      (⨆ i, ‖(A.map (finComp K v) *ᵥ
+      (⨆ i, ‖(A.map (adeleExtensionFiniteComponent (𝓞 K) K (𝓞 L) L v) *ᵥ
         fun j ↦ algebraMap L (v.adicCompletion L) (x j)) i‖) ^ ((1 : ℝ) / finrank ℚ L) :=
     (hasFiniteMulSupport_iSup_norm_mulVec hCA hx).comp
       (g := fun t : ℝ ↦ t ^ ((1 : ℝ) / finrank ℚ L)) (by simp)
@@ -274,7 +247,8 @@ theorem adelicHeight_smul_of_mul_eq_one [DecidableEq ι] {A : Matrix ι' ι (Ade
       Sum.inl_injective).subset fun v hv ↦ ?_
     simp only [Function.mem_mulSupport, Function.comp_apply,
       GlobalNumberFields.normAbs_inl] at hv ⊢
-    rwa [← FinitePlace.norm_embedding]
+    rwa [FinitePlace.norm_algebraMap_adicCompletion, FinitePlace.mk_apply,
+      FinitePlace.norm_embedding] at hv
   rw [adelicHeight_eq_mulVec, adelicHeight_eq_mulVec]
   simp_rw [hinf, hfin]
   rw [Finset.prod_mul_distrib, finprod_mul_distrib ha_supp hfin_supp, mul_mul_mul_comm,
