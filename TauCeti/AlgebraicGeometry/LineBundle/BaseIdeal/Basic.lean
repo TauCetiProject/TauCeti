@@ -70,6 +70,13 @@ theorem evaluationEquiv_apply (s : Γ(L.obj, ⊤)) :
     L.evaluationEquiv s = (dualHomUnitEquiv L.obj).symm (L.obj.unitHomEquivTop.symm s) :=
   (rfl)
 
+/-- The global section corresponding to a functional on the internal-Hom dual is obtained by
+dualizing the functional to a morphism out of the structure sheaf and taking its corresponding
+global section. -/
+theorem evaluationEquiv_symm_apply (φ : (ihom L.obj).obj (𝟙_ X.Modules) ⟶ 𝟙_ X.Modules) :
+    L.evaluationEquiv.symm φ = L.obj.unitHomEquivTop (dualHomUnitEquiv L.obj φ) :=
+  (rfl)
+
 /-- Evaluation at the zero section is the zero functional. -/
 @[simp]
 theorem evaluationEquiv_zero : L.evaluationEquiv 0 = 0 := by

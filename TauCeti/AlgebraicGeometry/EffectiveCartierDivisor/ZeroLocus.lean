@@ -163,7 +163,7 @@ variable [IsIntegral X]
 
 /-- On an integral scheme, evaluation at a nonzero section of a line bundle embeds the dual line
 bundle in the structure sheaf. -/
-private theorem mono_evaluationEquiv {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
+theorem mono_evaluationEquiv {s : Γ(L.obj, ⊤)} (hs : s ≠ 0) :
     Mono (L.evaluationEquiv s) := by
   have hφ₀ : L.evaluationEquiv s ≠ 0 :=
     fun hz ↦ hs (L.evaluationEquiv.injective (hz.trans L.evaluationEquiv_zero.symm))
