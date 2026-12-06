@@ -101,8 +101,9 @@ theorem map_conj_coefficientField :
 
 /-- The coefficient field of a newform is stable under complex conjugation. -/
 theorem conj_mem_coefficientField {x : ℂ} (hx : x ∈ CoefficientField f) :
-    conj x ∈ CoefficientField f :=
-  f.map_conj_coefficientField ▸ ⟨x, hx, rfl⟩
+    conj x ∈ CoefficientField f := by
+  rw [← f.map_conj_coefficientField]
+  exact ((CoefficientField f).map_mem_map _).mpr hx
 
 /-- Complex conjugation restricted to the coefficient field of a newform. -/
 noncomputable def coefficientFieldConj : CoefficientField f ≃ₐ[ℚ] CoefficientField f :=
