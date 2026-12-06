@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Determinant.Dual
 public import TauCeti.LinearAlgebra.Determinant.Exact
 public import TauCeti.LinearAlgebra.Exact
-import TauCeti.Data.Fin.Basic
 import TauCeti.LinearAlgebra.Basis.Exact
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -109,15 +108,6 @@ private theorem detLineDualEquiv_of_coe_eq_dualBasis_append {p q n₁ n₂ : ℕ
     smul_eq_mul, mul_one]
 
 omit [FiniteDimensional K V] in
-/-- Renumbering both blocks of a concatenation along `Fin.cast` does not change its exterior
-product. -/
-private theorem ιMulti_append_comp_cast_eq {m n m' n' : ℕ} (x : Fin m → V) (y : Fin n → V)
-    (h₁ : m' = m) (h₂ : n' = n) :
-    ExteriorAlgebra.ιMulti K (m' + n') (Fin.append (x ∘ Fin.cast h₁) (y ∘ Fin.cast h₂)) =
-      ExteriorAlgebra.ιMulti K (m + n) (Fin.append x y) := by
-  rw [ExteriorAlgebra.ιMulti_append_comp_cast, ExteriorAlgebra.ιMulti_mul_ιMulti]
-
-omit [FiniteDimensional K V] in
 /-- An exterior product of `n = dim V` vectors as an element of the determinant line. -/
 private theorem exists_coe_eq_ιMulti {n : ℕ} (h : finrank K V = n) (v : Fin n → V) :
     ∃ x : detLine K V, (x : ExteriorAlgebra K V) = ExteriorAlgebra.ιMulti K n v :=
@@ -133,7 +123,7 @@ private theorem exists_coe_eq_ιMulti_append {m n m' n' : ℕ} (c : Basis (Fin (
       (x : ExteriorAlgebra K V) =
         ExteriorAlgebra.ιMulti K (m' + n') (Fin.append (p ∘ Fin.cast h₁) (q ∘ Fin.cast h₂)) := by
   obtain ⟨x, hx⟩ := exists_coe_eq_ιMulti ((finrank_eq_card_basis c).trans (Fintype.card_fin _)) c
-  exact ⟨x, hx, by rw [hx, hc, ιMulti_append_comp_cast_eq]⟩
+  exact ⟨x, hx, by rw [hx, hc, ExteriorAlgebra.ιMulti_append_comp_cast_eq]⟩
 
 /-- For a basis `c` of `V` of length `p + q`, the exterior product of the last `q` and then the
 first `p` vectors of the dual basis, renumbered along `Fin.cast`, as an element of `det (V^*)`:
@@ -155,47 +145,6 @@ private theorem exists_coe_eq_ιMulti_append_dualBasis {p q n₁ n₂ : ℕ}
   exacts [funext hG, funext hH]
 
 end Pairing
-
-section DualBasis
-
-variable {B C : Type*} [AddCommGroup B] [Module K B] [AddCommGroup C] [Module K C]
-  (g : B →ₗ[K] C)
-
-/-- For bases `c = (c', c'')` of `B` and `e` of `C` with `g` killing `c'` and sending `c''` to
-`e`, the dual map `g^*` sends the dual basis of `e` to the second block of that of `c`. -/
-private theorem dualMap_dualBasis_eq_natAdd {m n : ℕ} (c : Basis (Fin (m + n)) K B)
-    (e : Basis (Fin n) K C) (hl : ∀ i, g (c (Fin.castAdd n i)) = 0)
-    (hr : ∀ i, g (c (Fin.natAdd m i)) = e i) (j : Fin n) :
-    g.dualMap (e.dualBasis j) = c.dualBasis (Fin.natAdd m j) := by
-  refine c.ext fun i ↦ ?_
-  rw [Basis.dualBasis_apply_self]
-  induction i using Fin.addCases with
-  | left i => simp [hl, Fin.castAdd_ne_natAdd]
-  | right i => simp [Finsupp.single_apply, hr]
-
-/-- For bases `c = (c', c'')` of `B` and `e = (e', e'')` of `C` with `g` killing `c'` and sending
-`c''` to `e'`, the dual map `g^*` sends the first block of the dual basis of `e` to the second
-block of that of `c`. -/
-private theorem dualMap_dualBasis_castAdd_eq_natAdd {m n k : ℕ} (c : Basis (Fin (m + n)) K B)
-    (e : Basis (Fin (n + k)) K C) (hl : ∀ i, g (c (Fin.castAdd n i)) = 0)
-    (hr : ∀ i, g (c (Fin.natAdd m i)) = e (Fin.castAdd k i)) (j : Fin n) :
-    g.dualMap (e.dualBasis (Fin.castAdd k j)) = c.dualBasis (Fin.natAdd m j) := by
-  refine c.ext fun i ↦ ?_
-  rw [Basis.dualBasis_apply_self]
-  induction i using Fin.addCases with
-  | left i => simp [hl, Fin.castAdd_ne_natAdd]
-  | right i => simp [Finsupp.single_apply, hr]
-
-/-- For bases `c` of `B` and `e = (e', e'')` of `C` with `g` sending `c` to `e'`, the dual map
-`g^*` sends the first block of the dual basis of `e` to the dual basis of `c`. -/
-private theorem dualMap_dualBasis_castAdd {m k : ℕ} (c : Basis (Fin m) K B)
-    (e : Basis (Fin (m + k)) K C) (h : ∀ i, g (c i) = e (Fin.castAdd k i)) (j : Fin m) :
-    g.dualMap (e.dualBasis (Fin.castAdd k j)) = c.dualBasis j := by
-  refine c.ext fun i ↦ ?_
-  rw [Basis.dualBasis_apply_self]
-  simp [Finsupp.single_apply, h]
-
-end DualBasis
 
 section SixTerm
 
@@ -255,11 +204,11 @@ private theorem detLineSixTermEquiv_detLineDualTMulDualEquiv_of_pairing
   have hsq (n : ℕ) : (-1 : K) ^ n * (-1) ^ n = 1 := by rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
   -- The functionals normalized as `TauCeti.detLineSixTermEquiv_tmul` requires, for both sequences,
   -- and the functional `φD` on `det (A₂^*)` pairing with `β`.
-  set ψ : Dual K (detLine K A₄) := (-1 : K) ^ k₄ • detLineDualEquiv K A₄ γD
+  set ψ : Dual K (detLine K A₄) := (-1 : K) ^ k₄ • detLineDualEquiv K A₄ γD with hψ_def
   set ψD : Dual K (detLine K (Dual K A₃)) :=
-    (-1 : K) ^ k₃ • (detLineDualEquiv K A₃).dualMap (Dual.eval K _ γ)
+    (-1 : K) ^ k₃ • (detLineDualEquiv K A₃).dualMap (Dual.eval K _ γ) with hψD_def
   set χD : Dual K (detLine K (Dual K A₁)) :=
-    (detLineDualEquiv K A₁).dualMap (Dual.eval K _ (exteriorPower.ιMulti K _ u))
+    (detLineDualEquiv K A₁).dualMap (Dual.eval K _ (exteriorPower.ιMulti K _ u)) with hχD_def
   set φD : Dual K (detLine K (Dual K A₂)) := (detLineDualEquiv K A₂).dualMap (Dual.eval K _ β)
   have hψ : ψ δ = 1 := by
     rw [LinearMap.smul_apply, pγ, smul_eq_mul, hsq]
@@ -269,20 +218,22 @@ private theorem detLineSixTermEquiv_detLineDualTMulDualEquiv_of_pairing
     rw [LinearEquiv.dualMap_apply, Dual.eval_apply, hαD]
   have hφD : φD εD = (-1) ^ k₂ := by
     rw [LinearEquiv.dualMap_apply, Dual.eval_apply, pε]
+  -- Both sides, as linear maps in `z`.
+  let M := (detLineSixTermEquiv hf₁ h₁₂ h₂₃ h₃₄ h₄₅ hf₅).toLinearMap ∘ₗ
+    (detLineDualTMulDualEquiv K A₂ A₅).toLinearMap
+  let M₀ := (-1 : K) ^ (k₂ + k₃ + k₄ + k₅) • ((TensorProduct.comm K _ _).toLinearMap ∘ₗ
+    (TensorProduct.congr (detLineDualTMulDualEquiv K A₃ A₆)
+      (detLineDualTMulDualEquiv K A₁ A₄)).toLinearMap ∘ₗ
+    (detLineSixTermEquiv (LinearMap.dualMap_injective_of_surjective hf₅) h₄₅.dualMap
+      h₃₄.dualMap h₂₃.dualMap h₁₂.dualMap
+      (LinearMap.dualMap_surjective_of_injective hf₁)).toLinearMap)
   -- The identity on `βD ⊗ φD`.
-  have key : detLineSixTermEquiv hf₁ h₁₂ h₂₃ h₃₄ h₄₅ hf₅
-        (detLineDualTMulDualEquiv K A₂ A₅ (βD ⊗ₜ φD)) =
-      (-1 : K) ^ (k₂ + k₃ + k₄ + k₅) •
-        TensorProduct.comm K _ _ (TensorProduct.congr (detLineDualTMulDualEquiv K A₃ A₆)
-          (detLineDualTMulDualEquiv K A₁ A₄)
-          (detLineSixTermEquiv (LinearMap.dualMap_injective_of_surjective hf₅) h₄₅.dualMap
-            h₃₄.dualMap h₂₃.dualMap h₁₂.dualMap (LinearMap.dualMap_surjective_of_injective hf₁)
-            (βD ⊗ₜ φD))) := by
+  have key : M (βD ⊗ₜ φD) = M₀ (βD ⊗ₜ φD) := by
+    simp only [M, M₀, LinearMap.comp_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
     rw [detLineDualTMulDualEquiv_tmul_dualMap_eval,
       detLineSixTermEquiv_tmul hf₁ h₁₂ h₂₃ h₃₄ h₄₅ hf₅ _ _ _ _ _ hβ hγ hδ hε _ hψ hα,
       detLineSixTermEquiv_tmul _ _ _ _ _ _ _ _ _ _ _ hβD hγD hδD hεD φD hψD hχD, hφD, pβ,
-      show ψD = _ • _ from rfl, show χD = (detLineDualEquiv K A₁).dualMap
-        (Dual.eval K _ (exteriorPower.ιMulti K _ u)) from rfl]
+      hψD_def, hχD_def]
     simp only [LinearEquiv.map_smul, TensorProduct.congr_tmul, TensorProduct.tmul_smul,
       detLineDualTMulDualEquiv_tmul_dualMap_eval, TensorProduct.comm_tmul,
       ← TensorProduct.smul_tmul', smul_smul]
@@ -291,10 +242,9 @@ private theorem detLineSixTermEquiv_detLineDualTMulDualEquiv_of_pairing
       simp only [← pow_add]
       rw [show k₂ + k₃ + k₄ + k₅ + (k₂ + k₃) = k₅ + k₄ + 2 * (k₂ + k₃) by ring, pow_add, pow_mul,
         neg_one_sq, one_pow, mul_one]
-    rw [hs, show ψ = (-1 : K) ^ k₄ • detLineDualEquiv K A₄ γD from rfl,
-      TensorProduct.tmul_smul, ← TensorProduct.smul_tmul', smul_smul]
-  -- It extends by linearity: `βD` spans `det (A₅^*)` and `φD` spans the dual of `det (A₂^*)`,
-  -- since both pair to signs.
+    rw [hs, hψ_def, TensorProduct.tmul_smul, ← TensorProduct.smul_tmul', smul_smul]
+  -- It extends by linearity: `βD` and `φD` are nonzero, since they pair to signs, and the two
+  -- factors are lines.
   have hβD0 : βD ≠ 0 := by
     rintro rfl
     rw [map_zero, LinearMap.zero_apply] at pβ
@@ -303,20 +253,12 @@ private theorem detLineSixTermEquiv_detLineDualTMulDualEquiv_of_pairing
     intro h
     rw [h, LinearMap.zero_apply] at hφD
     exact pow_ne_zero (M₀ := K) _ (neg_ne_zero.2 one_ne_zero) hφD.symm
-  induction z using TensorProduct.inductionOn with
-  | add z₁ z₂ h₁ h₂ =>
-    rw [LinearEquiv.map_add, LinearEquiv.map_add, h₁, h₂, LinearEquiv.map_add,
-      LinearEquiv.map_add, LinearEquiv.map_add, smul_add]
-  | tmul a b =>
-    have h₅ : finrank K (detLine K (Dual K A₅)) = 1 := finrank_detLine K (Dual K A₅)
-    have h₂ : finrank K (Dual K (detLine K (Dual K A₂))) = 1 := by
-      rw [Module.dual_finrank_eq]
-      exact finrank_detLine K (Dual K A₂)
-    obtain ⟨s, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' βD hβD0).1 h₅ a
-    obtain ⟨t, rfl⟩ := (finrank_eq_one_iff_of_ne_zero' φD hφD0).1 h₂ b
-    rw [TensorProduct.tmul_smul, ← TensorProduct.smul_tmul']
-    simp only [LinearEquiv.map_smul, key, smul_smul]
-    rw [mul_comm (t * s)]
+  have h₂ : finrank K (Dual K (detLine K (Dual K A₂))) = 1 := by
+    rw [Module.dual_finrank_eq]
+    exact finrank_detLine K (Dual K A₂)
+  have hMM : M = M₀ := eq_of_tmul_eq_tmul (finrank_detLine K (Dual K A₅)) h₂ hβD0 hφD0 key
+  simpa only [M, M₀, LinearMap.comp_apply, LinearMap.smul_apply, LinearEquiv.coe_toLinearMap]
+    using LinearMap.congr_fun hMM z
 
 /-- `TauCeti.detLineSixTermEquiv_detLineDualTMulDualEquiv`, given bases adapted to the sequence:
 a basis `b₁` of `A₁`, bases `c₂ = (f₁ ∘ b₁, v)`, `c₃ = (f₂ ∘ v, w)`, `c₄ = (f₃ ∘ w, x)` and
@@ -342,25 +284,27 @@ private theorem detLineSixTermEquiv_detLineDualTMulDualEquiv_of_basis {a₁ r₂
   -- The dual maps carry the dual bases blockwise: `f₅^*` sends the dual basis of `b₆` to the
   -- second block of that of `c₅`, and `f₄^*`, …, `f₁^*` send the first block of the dual basis of
   -- `c₅`, …, `c₂` to the second block of that of `c₄`, …, `c₂` and to the dual basis of `b₁`.
-  have d₁ := dualMap_dualBasis_eq_natAdd f₅ c₅ b₆
-    (fun i ↦ by simp [hc₅, h₄₅.apply_apply_eq_zero]) (fun i ↦ by simp [hc₅, ← hy])
-  have d₂ := dualMap_dualBasis_castAdd_eq_natAdd f₄ c₄ c₅
+  have d₁ (j : Fin a₆) : f₅.dualMap (b₆.dualBasis j) = c₅.dualBasis (Fin.natAdd r₄ j) :=
+    f₅.dualMap_dualBasis_castAdd_eq_natAdd (k := 0) c₅ b₆
+      (fun i ↦ by simp [hc₅, h₄₅.apply_apply_eq_zero]) (fun i ↦ by simp [hc₅, ← hy]) j
+  have d₂ := f₄.dualMap_dualBasis_castAdd_eq_natAdd c₄ c₅
     (fun i ↦ by simp [hc₄, h₃₄.apply_apply_eq_zero]) (fun i ↦ by simp [hc₄, hc₅])
-  have d₃ := dualMap_dualBasis_castAdd_eq_natAdd f₃ c₃ c₄
+  have d₃ := f₃.dualMap_dualBasis_castAdd_eq_natAdd c₃ c₄
     (fun i ↦ by simp [hc₃, h₂₃.apply_apply_eq_zero]) (fun i ↦ by simp [hc₃, hc₄])
-  have d₄ := dualMap_dualBasis_castAdd_eq_natAdd f₂ c₂ c₃
+  have d₄ := f₂.dualMap_dualBasis_castAdd_eq_natAdd c₂ c₃
     (fun i ↦ by simp [hc₂, h₁₂.apply_apply_eq_zero]) (fun i ↦ by simp [hc₂, hc₃])
-  have d₅ := dualMap_dualBasis_castAdd f₁ b₁ c₂ (fun i ↦ by simp [hc₂])
+  -- For `f₁^*`, the basis `b₁` is the second block of a basis with an empty first block.
+  have d₅ (j : Fin a₁) : f₁.dualMap (c₂.dualBasis (Fin.castAdd r₂ j)) = b₁.dualBasis j := by
+    rw [f₁.dualMap_dualBasis_castAdd_eq_natAdd (b₁.reindex (finCongr (zero_add a₁).symm)) c₂
+      (fun i ↦ i.elim0) (fun i ↦ by simp [hc₂]) j]
+    exact b₁.ext fun i ↦ by simp [Finsupp.single_apply, Fin.ext_iff]
   -- The exterior products `α`, …, `ε` evaluating the six-term isomorphism of the sequence, written
   -- with the families renumbered by the dimensions.
-  have hD₁ : finrank K (Dual K A₁) = a₁ := by rw [Module.dual_finrank_eq, ha₁]
-  have hD₆ : finrank K (Dual K A₆) = a₆ := by rw [Module.dual_finrank_eq, ha₆]
-  have hR₂ : finrank K (LinearMap.range f₂.dualMap) = r₂ := by
-    rw [LinearMap.finrank_range_dualMap_eq_finrank_range, hr₂]
-  have hR₃ : finrank K (LinearMap.range f₃.dualMap) = r₃ := by
-    rw [LinearMap.finrank_range_dualMap_eq_finrank_range, hr₃]
-  have hR₄ : finrank K (LinearMap.range f₄.dualMap) = r₄ := by
-    rw [LinearMap.finrank_range_dualMap_eq_finrank_range, hr₄]
+  have hD₁ : finrank K (Dual K A₁) = a₁ := (Module.dual_finrank_eq K A₁).trans ha₁
+  have hD₆ : finrank K (Dual K A₆) = a₆ := (Module.dual_finrank_eq K A₆).trans ha₆
+  have hR₂ := f₂.finrank_range_dualMap_eq_finrank_range.trans hr₂
+  have hR₃ := f₃.finrank_range_dualMap_eq_finrank_range.trans hr₃
+  have hR₄ := f₄.finrank_range_dualMap_eq_finrank_range.trans hr₄
   have hα : ((exteriorPower.ιMulti K _ (b₁ ∘ Fin.cast ha₁) : detLine K A₁) :
       ExteriorAlgebra K A₁) = ExteriorAlgebra.ιMulti K a₁ b₁ := by
     rw [exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_comp_cast]

@@ -24,9 +24,10 @@ the sign
 `(-1) ^ ((k_f + k_{gf}) (k_{gf} + k_g) + (c_f + c_{gf}) (c_{gf} + c_g))`,
 
 where `k` and `c` are the dimensions of the kernels and cokernels
-(`LinearMap.detLineCompEquiv_detLineDualMapEquiv`). For Fredholm operators this says that the
-orientations of determinant lines of composites are compatible with transposition, up to this
-explicit sign.
+(`LinearMap.detLineCompEquiv_detLineDualMapEquiv`). This is the case of algebraic dual maps; the
+continuous transpose and the Hilbert adjoint of Fredholm operators
+(`ContinuousLinearMap.detLinePrecompEquiv`, `ContinuousLinearMap.detLineAdjointEquiv`) are not
+treated here.
 
 The kernel–cokernel sequence `0 → ker g^* → ker (f^* ∘ g^*) → ker f^* → coker g^* →
 coker (f^* ∘ g^*) → coker f^* → 0` of `f^* ∘ g^*` is the dual of the kernel–cokernel sequence of
@@ -56,8 +57,8 @@ namespace LinearMap
 variable {K : Type*} [Field K] {M N P : Type*} [AddCommGroup M] [Module K M] [AddCommGroup N]
   [Module K N] [AddCommGroup P] [Module K P] (f : M →ₗ[K] N) (g : N →ₗ[K] P)
 
-/-- `ker (g ∘ f)^* ≃ (coker (g ∘ f))^*`, written on `ker (f^* ∘ g^*)`, the kernel of the second
-term of the kernel–cokernel sequence of `f^* ∘ g^*`. -/
+/-- `ker (g ∘ f)^* ≃ (coker (g ∘ f))^*`, written on `ker (f^* ∘ g^*)`, the second term of the
+kernel–cokernel sequence of `f^* ∘ g^*`. -/
 private noncomputable def kerDualMapCompEquiv :
     ker (f.dualMap ∘ₗ g.dualMap) ≃ₗ[K] Dual K (P ⧸ range (g ∘ₗ f)) :=
   (g ∘ₗ f).kerDualMapEquiv
@@ -120,33 +121,26 @@ theorem detLineCompEquiv_detLineDualMapEquiv [FiniteDimensional K (ker (g ∘ₗ
         Submodule.factor (range_comp_le_range g.dualMap f.dualMap) := by
     ext θ u
     simp [cokerDualMapCompEquiv_mk_apply]
-  have key := @TauCeti.detLineSixTermEquiv_detLineDualTMulDualEquiv_congr K _ (ker f)
-    (ker (g ∘ₗ f)) (ker g) (N ⧸ range f) (P ⧸ range (g ∘ₗ f)) (P ⧸ range g)
-    _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    (Submodule.inclusion_injective (ker_le_ker_comp f g)) (f.exact_inclusion_kerCompToKer g)
-    (f.exact_kerCompToKer_kerToCoker g) (f.exact_kerToCoker_cokerToCokerComp g)
-    (f.exact_cokerToCokerComp_factor g) (Submodule.factor_surjective _)
-    (ker g.dualMap) _ (ker f.dualMap) (Dual K N ⧸ range g.dualMap) _ (Dual K M ⧸ range f.dualMap)
-    _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    (Submodule.inclusion_injective _) (g.dualMap.exact_inclusion_kerCompToKer f.dualMap)
-    (g.dualMap.exact_kerCompToKer_kerToCoker f.dualMap)
-    (g.dualMap.exact_kerToCoker_cokerToCokerComp f.dualMap)
-    (g.dualMap.exact_cokerToCokerComp_factor f.dualMap) (Submodule.factor_surjective _)
-    g.kerDualMapEquiv (kerDualMapCompEquiv f g) f.kerDualMapEquiv g.cokerDualMapEquiv
-    (cokerDualMapCompEquiv f g) f.cokerDualMapEquiv c₁ c₂ c₃ c₄ c₅ z
-  rw [detLineCompEquiv_def, detLineDualMapEquiv_eq_detLineDualTMulDualEquiv,
-    detLineCompEquiv_def g.dualMap f.dualMap]
-  refine key.trans ?_
-  rw [show TensorProduct.congr g.kerDualMapEquiv.detLineCongr
-      g.cokerDualMapEquiv.detLineCongr.symm.dualMap ≪≫ₗ
-        detLineDualTMulDualEquiv K (ker g) (P ⧸ range g) = g.detLineDualMapEquiv from
-      LinearEquiv.ext fun x ↦ (g.detLineDualMapEquiv_eq_detLineDualTMulDualEquiv x).symm,
-    show TensorProduct.congr f.kerDualMapEquiv.detLineCongr
-      f.cokerDualMapEquiv.detLineCongr.symm.dualMap ≪≫ₗ
-        detLineDualTMulDualEquiv K (ker f) (N ⧸ range f) = f.detLineDualMapEquiv from
-      LinearEquiv.ext fun x ↦ (f.detLineDualMapEquiv_eq_detLineDualTMulDualEquiv x).symm]
+  have key := detLineSixTermEquiv_detLineDualTMulDualEquiv_congr
+    (hf₁ := Submodule.inclusion_injective (ker_le_ker_comp f g))
+    (h₁₂ := f.exact_inclusion_kerCompToKer g) (h₂₃ := f.exact_kerCompToKer_kerToCoker g)
+    (h₃₄ := f.exact_kerToCoker_cokerToCokerComp g) (h₄₅ := f.exact_cokerToCokerComp_factor g)
+    (hf₅ := Submodule.factor_surjective (range_comp_le_range f g))
+    (B₁ := ker g.dualMap) (B₃ := ker f.dualMap) (B₄ := Dual K N ⧸ range g.dualMap)
+    (B₆ := Dual K M ⧸ range f.dualMap)
+    (hg₁ := Submodule.inclusion_injective (ker_le_ker_comp g.dualMap f.dualMap))
+    (k₁₂ := g.dualMap.exact_inclusion_kerCompToKer f.dualMap)
+    (k₂₃ := g.dualMap.exact_kerCompToKer_kerToCoker f.dualMap)
+    (k₃₄ := g.dualMap.exact_kerToCoker_cokerToCokerComp f.dualMap)
+    (k₄₅ := g.dualMap.exact_cokerToCokerComp_factor f.dualMap)
+    (hg₅ := Submodule.factor_surjective (range_comp_le_range g.dualMap f.dualMap))
+    (e₁ := g.kerDualMapEquiv) (e₂ := kerDualMapCompEquiv f g) (e₃ := f.kerDualMapEquiv)
+    (e₄ := g.cokerDualMapEquiv) (e₅ := cokerDualMapCompEquiv f g) (e₆ := f.cokerDualMapEquiv)
+    c₁ c₂ c₃ c₄ c₅ z
+  rw [detLineCompEquiv_def, detLineCompEquiv_def g.dualMap f.dualMap, detLineDualMapEquiv_def,
+    detLineDualMapEquiv_def g, detLineDualMapEquiv_def f]
   -- The two sides differ only in how the determinant lines `det f` and `det g` are spelled:
   -- `LinearMap.detLine` is an abbreviation for `det (ker h) ⊗ (det (coker h))^*`.
-  rfl
+  exact key
 
 end LinearMap
