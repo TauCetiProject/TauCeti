@@ -63,10 +63,10 @@ For a change of cutoff the transport is the identity on `det D₁ ⊗ det Λ`: i
 (`ContinuousLinearMap.detLineCongr_shearEquiv_trans_detLineCoprodTensorEquiv`). Applied to the
 shears of `TauCeti.WeakDerivStep.coprod_endTailL_comp_cutoffChangeL_shearEquiv` and
 `TauCeti.WeakDerivStep.coprod_endTailL_comp_domainCutoffChangeL_shearEquiv`, when the weighted
-operator has finite-dimensional kernel and cokernel and the spaces `K i` are finite-dimensional,
-this says that the identification of the determinant line of the extended trajectory operator with
-`det D ⊗ det (Π i, K i)` is compatible with transport along the change of cutoffs. That
-specialization is not stated in this file.
+operator `D` has finite-dimensional kernel and cokernel and the asymptotic kernels `ker A_e` are
+finite-dimensional, this says that the identification of the determinant line of the extended
+trajectory operator with `det D ⊗ det (Π e, ker A_e)` is compatible with transport along the change
+of cutoffs. That specialization is not stated in this file.
 
 When the free directions form a finite product `Λ = Π i, U i`, one factor for each end, an
 enumeration `e : Fin n ≃ κ` of the ends orders the determinant line of `Λ` as a tensor product
