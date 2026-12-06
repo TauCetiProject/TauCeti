@@ -26,10 +26,11 @@ leaving the underlying rings of its product ring `A = c.ProdRing`, tilt `A♭`, 
   `twistFunctor_comp`): the endofunctor `PadicTest p R ⥤ PadicTest p R` of twisting by `g`.
 * `TauCeti.PadicTest.twistEquiv`: for a ring automorphism `g : R ≃+* R`, the induced
   autoequivalence `PadicTest p R ≌ PadicTest p R`.
-* `TauCeti.PadicTest.twistRingFunctorIso`, `TauCeti.PadicTest.twistTiltRingIso`,
-  `TauCeti.PadicTest.genericRingMap_twistHom`, and `TauCeti.PadicTest.twistGenericRingIso`: the
-  composites of `twistFunctor g` with the underlying ring, tilt ring, and generic ring functors are
-  naturally isomorphic to the untwisted functors.
+* `TauCeti.PadicTest.genericRingMap_twistHom`: twisting a morphism of `p`-adic tests leaves its
+  underlying generic-ring homomorphism unchanged.
+* `TauCeti.PadicTest.twistRingFunctorIso`, `TauCeti.PadicTest.twistTiltRingIso`, and
+  `TauCeti.PadicTest.twistGenericRingIso`: the composites of `twistFunctor g` with the underlying
+  ring, tilt ring, and generic ring functors are naturally isomorphic to the untwisted functors.
 * `TauCeti.PadicTest.twistAlgFunctorIso` and `TauCeti.PadicTest.twistPointsIso`: when `g : R →+* R`
   fixes a base map `φ : S →+* R` (`g.comp φ = φ`), the composites of `twistFunctor g` with the
   restricted `S`-algebra functor `algFunctor ⋙ CommAlgCat.restrictScalars φ` and with the functor
