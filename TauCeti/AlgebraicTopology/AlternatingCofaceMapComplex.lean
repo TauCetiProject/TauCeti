@@ -11,6 +11,7 @@ public import Mathlib.Algebra.Category.Grp.Preadditive
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
 public import TauCeti.Algebra.Ring.NegOnePow
 public import TauCeti.AlgebraicTopology.CosimplicialObject.Op
+import TauCeti.Algebra.BigOperators.AlternatingSum
 
 /-!
 # The alternating coface map complex: differential, augmentation and reversal
@@ -80,7 +81,8 @@ theorem obj_d_hom_apply (X : CosimplicialObject AddCommGrpCat.{u}) (n : ℕ) (x 
 compose to zero. Here `d n i : K n ⟶ K (n + 1)`, for `i : Fin (n + 2)`, need not come from a
 cosimplicial object: only the identities `d n i ≫ d (n + 1) j.succ = d n j ≫ d (n + 1) i.castSucc`
 for `i ≤ j` are used, and no codegeneracies. For the cofaces of a cosimplicial object this is
-Mathlib's `AlgebraicTopology.AlternatingCofaceMapComplex.d_squared`; the proof adapts that of
+Mathlib's `AlgebraicTopology.AlternatingCofaceMapComplex.d_squared`. The cancellation is
+`TauCeti.sum_neg_one_pow_smul_sum_neg_one_pow_smul_eq_zero`, the argument of Mathlib's
 `AlgebraicTopology.AlternatingFaceMapComplex.d_squared` (Joël Riou, Adam Topaz, Johan Commelin). -/
 theorem sum_zsmul_comp_sum_zsmul_eq_zero {C : Type*} [Category* C] [Preadditive C] {K : ℕ → C}
     (d : ∀ n, Fin (n + 2) → (K n ⟶ K (n + 1)))
@@ -88,44 +90,13 @@ theorem sum_zsmul_comp_sum_zsmul_eq_zero {C : Type*} [Category* C] [Preadditive 
     (n : ℕ) :
     (∑ i : Fin (n + 2), (-1 : ℤ) ^ (i : ℕ) • d n i) ≫
       (∑ j : Fin (n + 3), (-1 : ℤ) ^ (j : ℕ) • d (n + 1) j) = 0 := by
-  -- Expand the composite as a sum over pairs `(j, i)` of the terms `d n i ≫ d (n + 1) j`, and
-  -- split it into the pairs with `j ≤ i` and the others.
-  simp only [Preadditive.comp_sum, Preadditive.sum_comp, ← Finset.sum_product']
-  let P := Fin (n + 3) × Fin (n + 2)
-  let S : Finset P := {ji : P | (ji.1 : ℕ) ≤ (ji.2 : ℕ)}
-  rw [Finset.univ_product_univ, ← Finset.sum_add_sum_compl S, ← eq_neg_iff_add_eq_zero,
-    ← Finset.sum_neg_distrib]
-  -- The cosimplicial identity matches the term at `(j, i) ∈ S` with the term of opposite sign at
-  -- `(i + 1, j) ∉ S`, through the bijection `φ`.
-  let φ : ∀ ji : P, ji ∈ S → P := fun ji hji =>
-    (ji.2.succ, Fin.castLT ji.1 (lt_of_le_of_lt (Finset.mem_filter.mp hji).right (Fin.is_lt ji.2)))
-  apply Finset.sum_bij φ
-  · intro ji hji
-    simp_rw [S, φ, Finset.compl_filter, Finset.mem_filter_univ, Fin.val_succ,
-      Fin.val_castLT] at hji ⊢
-    lia
-  · rintro ⟨j, i⟩ hji ⟨j', i'⟩ hji' h
-    rw [Prod.mk_inj]
-    exact ⟨by simpa [φ, Fin.castSucc_castLT] using! congr(Fin.castSucc $(h).snd),
-      by simpa [φ] using! congr($(h).fst)⟩
-  · rintro ⟨j', i'⟩ hji'
-    simp_rw [S, Finset.compl_filter, Finset.mem_filter_univ, not_le] at hji'
-    refine ⟨(Fin.castSucc i', j'.pred <| ?_), ?_, ?_⟩
-    · rintro rfl
-      exact Nat.not_lt_zero _ hji'
-    · simpa [S] using! Nat.le_sub_one_of_lt hji'
-    · simp only [φ, Fin.castLT_castSucc, Fin.succ_pred]
-  · rintro ⟨j, i⟩ hji
-    dsimp
-    simp only [Preadditive.zsmul_comp, Preadditive.comp_zsmul, smul_smul, ← neg_smul]
-    congr 1
-    · simp only [φ, Fin.val_succ, Fin.val_castLT, pow_add, pow_one, mul_neg, mul_one, neg_mul,
-        neg_neg]
-      exact mul_comm _ _
-    · have hji' :
-          Fin.castLT j (lt_of_le_of_lt (Finset.mem_filter.mp hji).right (Fin.is_lt i)) ≤ i := by
-        simpa [S, Fin.le_def] using hji
-      rw [hd n _ _ hji', Fin.castSucc_castLT]
+  -- Expand the composite as the alternating double sum of the terms `d n i ≫ d (n + 1) j`, whose
+  -- cancellation is `TauCeti.sum_neg_one_pow_smul_sum_neg_one_pow_smul_eq_zero`.
+  rw [Preadditive.comp_sum]
+  refine (Finset.sum_congr rfl fun j _ ↦ ?_).trans
+    (TauCeti.sum_neg_one_pow_smul_sum_neg_one_pow_smul_eq_zero
+      (fun j i ↦ d n i ≫ d (n + 1) j) (hd n))
+  simp only [Preadditive.comp_zsmul, Preadditive.sum_comp, Preadditive.zsmul_comp]
 
 end AlgebraicTopology.AlternatingCofaceMapComplex
 
