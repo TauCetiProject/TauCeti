@@ -173,19 +173,9 @@ subgroup of `ordProj[p] #Cl_𝔪`-th powers. -/
 theorem ker_rayClassArtinMap_primaryRayClassField :
     (rayClassArtinMap 𝔪 (isAdmissibleModulus_primaryRayClassField 𝔪 p)).ker =
       (powMonoidHom (ordProj[p] (Nat.card (RayClassGroup 𝔪)))).range := by
-  set α := rayClassArtinMap 𝔪 (isAdmissibleModulus_primaryRayClassField 𝔪 p)
-  have hcard : Nat.card Gal(primaryRayClassField 𝔪 p/K) =
-      ordProj[p] (Nat.card (RayClassGroup 𝔪)) := by
-    rw [IsGalois.card_aut_eq_finrank, finrank_primaryRayClassField]
-  -- The kernel has the complementary order `ordCompl[p] #Cl_𝔪`, prime to `#Gal(K(𝔪)/K)`.
-  have hker : Nat.card α.ker = ordCompl[p] (Nat.card (RayClassGroup 𝔪)) := by
-    refine Nat.eq_of_mul_eq_mul_right (Nat.ordProj_pos (Nat.card (RayClassGroup 𝔪)) p) ?_
-    rw [← hcard, Subgroup.card_ker_mul_card_of_surjective (rayClassArtinMap_surjective _),
-      hcard, mul_comm, Nat.ordProj_mul_ordCompl_eq_self]
-  rw [← hcard]
-  exact α.ker_eq_range_powMonoidHom_of_coprime <| by
-    rw [hcard, hker]
-    exact Nat.coprime_ordProj_ordCompl _ _
+  refine MonoidHom.ker_eq_range_powMonoidHom_ordProj_of_surjective _
+    (rayClassArtinMap_surjective _) ?_
+  rw [IsGalois.card_aut_eq_finrank, finrank_primaryRayClassField]
 
 variable [Algebra (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)]
   [IsScalarTower K (primaryRayClassField (Modulus.one K) p) (primaryRayClassField 𝔪 p)]
@@ -269,19 +259,9 @@ private theorem kerArtinHom_surjective : Function.Surjective (kerArtinHom 𝔪 p
 
 /-- The kernel of `kerArtinHom 𝔪 p` is the subgroup of `ordProj[p] #ker(Cl_𝔪 → Cl)`-th powers. -/
 private theorem ker_kerArtinHom : (kerArtinHom 𝔪 p).ker =
-    (powMonoidHom (ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker))).range := by
-  have hcard := card_gal_primaryRayClassField_primaryRayClassField 𝔪 p
-  -- As in `ker_rayClassArtinMap_primaryRayClassField`, the kernel has the complementary order.
-  have hker : Nat.card (kerArtinHom 𝔪 p).ker =
-      ordCompl[p] (Nat.card (rayClassToClassGroup 𝔪).ker) := by
-    refine Nat.eq_of_mul_eq_mul_right
-      (Nat.ordProj_pos (Nat.card (rayClassToClassGroup 𝔪).ker) p) ?_
-    rw [← hcard, Subgroup.card_ker_mul_card_of_surjective (kerArtinHom_surjective 𝔪 p), hcard,
-      mul_comm, Nat.ordProj_mul_ordCompl_eq_self]
-  rw [← hcard]
-  exact (kerArtinHom 𝔪 p).ker_eq_range_powMonoidHom_of_coprime <| by
-    rw [hcard, hker]
-    exact Nat.coprime_ordProj_ordCompl _ _
+    (powMonoidHom (ordProj[p] (Nat.card (rayClassToClassGroup 𝔪).ker))).range :=
+  (kerArtinHom 𝔪 p).ker_eq_range_powMonoidHom_ordProj_of_surjective (kerArtinHom_surjective 𝔪 p)
+    (card_gal_primaryRayClassField_primaryRayClassField 𝔪 p)
 
 /-- **Relative reciprocity for primary ray class fields**: `Gal(K(𝔪)/K(1))` is the maximal
 `p`-quotient of the kernel of `Cl_𝔪 → Cl`, its quotient by the `ordProj[p]`-th powers. The
