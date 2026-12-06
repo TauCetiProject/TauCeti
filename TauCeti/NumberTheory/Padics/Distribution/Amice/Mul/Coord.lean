@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Distribution.Amice.Transform
-public import TauCeti.NumberTheory.Padics.Distribution.MulCoord
+public import TauCeti.NumberTheory.Padics.Distribution.Mul.Coord
 public import TauCeti.NumberTheory.Padics.Measure.Moments
 import Mathlib.Algebra.CharZero.Infinite
 
