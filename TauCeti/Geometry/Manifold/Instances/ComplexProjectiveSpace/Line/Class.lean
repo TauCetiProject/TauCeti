@@ -10,6 +10,9 @@ public import TauCeti.Geometry.Manifold.Complex.Analytic
 public import TauCeti.Geometry.Manifold.Instances.ComplexProjectiveSpace.HolomorphicSphere
 public import TauCeti.Geometry.Symplectic.Manifold.PrestableMap.Area
 
+import TauCeti.LinearAlgebra.FiniteDimensional.Extension
+import TauCeti.Topology.Algebra.Projectivization.Homotopy
+
 /-!
 # Genus-zero holomorphic maps to `CPⁿ⁺¹` in the line class
 
@@ -49,6 +52,20 @@ holomorphic sphere of area `1` is a line
 automorphisms is then the rigidity of maps injective on one component of a tree of rational
 components (`TauCeti.NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isTree`).
 
+**The converse.** All lines of `CPⁿ⁺¹` are homotopic
+(`TauCeti.ComplexProjectiveSpace.homotopic_of_eq_map`): two injective linear maps `ℂ² → ℂⁿ⁺²`
+differ by an automorphism of `ℂⁿ⁺²` (`TauCeti.exists_linearEquiv_comp_eq_of_injective`), whose
+projective transformation is homotopic to the identity because the complex general linear group
+is path connected (`ContinuousLinearEquiv.homotopic_id_mapProjectivization`). So all lines carry
+the same class `L` (`TauCeti.ComplexProjectiveSpace.mapFundamentalClass_eq_of_eq_map`), and a map
+which is a line on one component and constant on the others has the class `L`
+(`TauCeti.ComplexProjectiveSpace.normalizationClass_eq_of_eq_map`), holomorphic or not. For
+holomorphic maps this gives the characterization: a genus-zero holomorphic map is in the line class
+exactly when it is a line on one component and constant on all the others
+(`TauCeti.ComplexProjectiveSpace.normalizationClass_eq_iff_exists_eq_map`). In particular every
+line, on a curve with a single component, is in the line class, so every marked line of `CPⁿ⁺¹`
+is a three-pointed map in the class `L`.
+
 ## Main results
 
 * `TauCeti.ComplexProjectiveSpace.existsUnique_not_forall_eq_of_normalizationClass_eq`: a
@@ -63,6 +80,14 @@ components (`TauCeti.NodalGluing.AuxiliaryAut.ordered_inf_isotropy_eq_bot_of_isT
 * `TauCeti.ComplexProjectiveSpace.isotropy_eq_bot_of_finite_of_normalizationClass_eq`: without
   auxiliary marks, a genus-zero map in the line class with finite isotropy group has trivial
   isotropy group.
+* `TauCeti.ComplexProjectiveSpace.homotopic_of_eq_map`,
+  `TauCeti.ComplexProjectiveSpace.mapFundamentalClass_eq_of_eq_map`: any two lines are homotopic,
+  so they have the same class.
+* `TauCeti.ComplexProjectiveSpace.normalizationClass_eq_of_eq_map`: a map which is a line on one
+  component and constant on the others is in the line class.
+* `TauCeti.ComplexProjectiveSpace.normalizationClass_eq_iff_exists_eq_map`: a genus-zero
+  holomorphic map is in the line class if and only if it is a line on one component and constant
+  on the others.
 
 ## References
 
@@ -111,6 +136,57 @@ private theorem isPseudoholomorphic_comp (i : ι) :
   isPseudoholomorphic_ofComplexManifold_iff.2 (mdifferentiable_comp e hu i)
 
 end Components
+
+section Line
+
+variable {v v' : C(OnePoint ℂ, ComplexProjectiveSpace (n + 1))}
+  {A A' : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ} (hA : Function.Injective A)
+  (hA' : Function.Injective A')
+  (hv : ∀ x, homeomorphProjectivization (n + 1) (v x) =
+    Projectivization.map A hA (OnePoint.equivProjectivization ℂ x))
+  (hv' : ∀ x, homeomorphProjectivization (n + 1) (v' x) =
+    Projectivization.map A' hA' (OnePoint.equivProjectivization ℂ x))
+include hv hv'
+
+/-- **Any two lines of `CPⁿ⁺¹` are homotopic.** Two maps `v` and `v'` of the Riemann sphere to
+`CPⁿ⁺¹` which are the lines `[x] ↦ [A x]` and `[x] ↦ [A' x]` of injective linear maps
+`A A' : ℂ² → ℂⁿ⁺²`, read through `OnePoint.equivProjectivization` and
+`TauCeti.ComplexProjectiveSpace.homeomorphProjectivization`, are homotopic. -/
+theorem homotopic_of_eq_map : v.Homotopic v' := by
+  -- An automorphism `g` of `ℂⁿ⁺²` carries `A` to `A'`, so `v'` is `v` followed by the projective
+  -- transformation of `g`, which is homotopic to the identity.
+  obtain ⟨g, hg⟩ := exists_linearEquiv_comp_eq_of_injective hA hA'
+  let φ := (homeomorphProjectivization (n + 1)).toContinuousMap
+  let ψ := (homeomorphProjectivization (n + 1)).symm.toContinuousMap
+  have hφ : ψ.comp ((ContinuousMap.id _).comp φ) = ContinuousMap.id _ := by
+    ext x
+    simp [φ, ψ]
+  have hg' : (ψ.comp (g.toContinuousLinearEquiv.mapProjectivization.toContinuousMap.comp φ)).comp
+      v = v' := by
+    ext x
+    refine (homeomorphProjectivization (n + 1)).injective ?_
+    simp only [φ, ψ, ContinuousMap.comp_apply, Homeomorph.coe_toContinuousMap,
+      Homeomorph.apply_symm_apply, hv, hv']
+    induction OnePoint.equivProjectivization ℂ x using Projectivization.ind with | h w hw =>
+    simp [Projectivization.map_mk, ← hg]
+  have key := ((ContinuousMap.Homotopic.refl ψ).comp
+    ((ContinuousLinearEquiv.homotopic_id_mapProjectivization g.toContinuousLinearEquiv).comp
+      (ContinuousMap.Homotopic.refl φ))).comp (ContinuousMap.Homotopic.refl v)
+  rwa [hφ, ContinuousMap.id_comp, hg'] at key
+
+/-- **All lines of `CPⁿ⁺¹` have the same class.** Two lines `v` and `v'` of `CPⁿ⁺¹`, as in
+`TauCeti.ComplexProjectiveSpace.homotopic_of_eq_map`, carry the fundamental class of the Riemann
+sphere, with its complex orientation, to the same class `v_*[S²] = v'_*[S²]` in `H₂(CPⁿ⁺¹; ℤ)`:
+the line class. -/
+theorem mapFundamentalClass_eq_of_eq_map :
+    (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass Complex.finrank_real_complex
+      v =
+      (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass Complex.finrank_real_complex
+        v' :=
+  (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass_eq_of_homotopic
+    Complex.finrank_real_complex (homotopic_of_eq_map hA hA' hv hv')
+
+end Line
 
 variable [∀ i, T2Space (C i)] [∀ i, IsManifold 𝓘(ℂ, ℂ) 1 (C i)] [∀ i, CompactSpace (C i)]
   [NeZero k] {v : C(OnePoint ℂ, ComplexProjectiveSpace (n + 1))}
@@ -224,5 +300,64 @@ theorem isotropy_eq_bot_of_finite_of_normalizationClass_eq [IsEmpty R]
     AuxiliaryAut.two_lt_encard_specialPoints_of_finite_isotropy hi (e i).symm
 
 end Isotropy
+
+section Converse
+
+variable {B : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ}
+
+include e in
+/-- **A genus-zero map which is a line on one component and constant on the others is in the line
+class of `CPⁿ⁺¹`.** Let `u` be a map from the normalization of a nodal curve whose components are
+Riemann spheres, through biholomorphisms `e i`, to `CPⁿ⁺¹`. If `u ∘ e i₀` is the line
+`[x] ↦ [A x]` of an injective linear map `A : ℂ² → ℂⁿ⁺²` and `u` is constant on every other
+component, then the class of `u` is the class `v_*[S²]` of any line `v` of `CPⁿ⁺¹`. -/
+theorem normalizationClass_eq_of_eq_map {i₀ : ι} {A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ}
+    (hA : Function.Injective A)
+    (hline : ∀ x, homeomorphProjectivization (n + 1) (u ⟨i₀, e i₀ x⟩) =
+      Projectivization.map A hA (OnePoint.equivProjectivization ℂ x))
+    (hconst : ∀ j ≠ i₀, ∀ z z' : C j, u ⟨j, z⟩ = u ⟨j, z'⟩) (hB : Function.Injective B)
+    (hvB : ∀ x, homeomorphProjectivization (n + 1) (v x) =
+      Projectivization.map B hB (OnePoint.equivProjectivization ℂ x)) :
+    normalizationClass u = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+      Complex.finrank_real_complex v := by
+  classical
+  cases nonempty_fintype ι
+  rw [normalizationClass_eq_sum, Finset.sum_eq_single_of_mem i₀ (Finset.mem_univ i₀)]
+  · -- Read through `e i₀`, the component `i₀` is the line of `A`, of the class of every line.
+    rw [← (e i₀).mapFundamentalClass_complexHomologicalOrientation_comp]
+    exact mapFundamentalClass_eq_of_eq_map hA hB hline hvB
+  · -- The other components are constant, and constant maps carry the fundamental class to zero.
+    intro j _ hj
+    have hc : u.comp ⟨Sigma.mk j, continuous_sigmaMk⟩ =
+        ContinuousMap.const (C j) (u ⟨j, e j OnePoint.infty⟩) :=
+      ContinuousMap.ext fun z ↦ hconst j hj z _
+    rw [hc, HomologicalOrientation.mapFundamentalClass_def,
+      singularHomologyFunctor_map_const_eq_zero _ _ two_ne_zero]
+    exact LinearMap.zero_apply _
+
+include e hu in
+/-- **The genus-zero holomorphic maps in the line class of `CPⁿ⁺¹`.** Let `u` be a map from the
+normalization of a nodal curve whose components are Riemann spheres, through biholomorphisms
+`e i`, to `CPⁿ⁺¹`, holomorphic on every component, and let `v` be a line of `CPⁿ⁺¹`. The class of
+`u` is the line class `v_*[S²]` if and only if `u` is a line `[x] ↦ [A x]` on one component, read
+through `e i₀`, and constant on all the others. -/
+theorem normalizationClass_eq_iff_exists_eq_map (hB : Function.Injective B)
+    (hvB : ∀ x, homeomorphProjectivization (n + 1) (v x) =
+      Projectivization.map B hB (OnePoint.equivProjectivization ℂ x)) :
+    normalizationClass u = (complexHomologicalOrientation (OnePoint ℂ)).mapFundamentalClass
+        Complex.finrank_real_complex v ↔
+      ∃ (i₀ : ι) (A : (Fin 2 → ℂ) →ₗ[ℂ] Fin (n + 2) → ℂ) (hA : Function.Injective A),
+        (∀ x, homeomorphProjectivization (n + 1) (u ⟨i₀, e i₀ x⟩) =
+          Projectivization.map A hA (OnePoint.equivProjectivization ℂ x)) ∧
+        ∀ j ≠ i₀, ∀ z z' : C j, u ⟨j, z⟩ = u ⟨j, z'⟩ := by
+  refine ⟨fun h ↦ ?_, fun ⟨i₀, A, hA, hline, hconst⟩ ↦
+    normalizationClass_eq_of_eq_map e hA hline hconst hB hvB⟩
+  -- A line has area `1`, so the description of maps in the class of a sphere of area `1` applies.
+  have harea := sphereIntegral_fubiniStudyForm_eq_one_of_eq_map hB hvB
+  obtain ⟨i₀, hi₀, huniq⟩ := existsUnique_not_forall_eq_of_normalizationClass_eq e hu harea h
+  obtain ⟨A, hA, hline⟩ := exists_eq_map_of_normalizationClass_eq e hu harea h hi₀
+  exact ⟨i₀, A, hA, hline, fun j hj ↦ not_not.1 fun hnc ↦ hj (huniq j hnc)⟩
+
+end Converse
 
 end TauCeti.ComplexProjectiveSpace
