@@ -38,7 +38,8 @@ hypotheses, and then transferred to real sums.
   `‖(f ⋆ g) x‖ₑ ≤ ‖L‖ₑ (‖f‖ₑ ⋆ ‖g‖ₑ) x`.
 * `DiscreteConvolution.tsum_addRingConvolution_sq_le` and
   `DiscreteConvolution.tsum_addRingConvolution_sq_le'`: **Young's inequality**
-  `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` and `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for `ℝ≥0∞`-valued families, in squared form.
+  `‖f ⋆ g‖₂ ≤ ‖g‖₁ ‖f‖₂` and `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for `ℝ≥0∞`-valued families, in squared form,
+  and `DiscreteConvolution.tsum_addRingConvolution_sq_rpow_le'`, the second with square roots.
 * `DiscreteConvolution.tsum_sq_mul_addRingConvolution_le`: the weighted (tame) estimate
   `‖ω (f ⋆ g)‖₂² ≤ 2 c² (‖g‖₁² ‖ω f‖₂² + ‖f‖₁² ‖ω g‖₂²)` for a weight with
   `ω (x + y) ≤ c (ω x + ω y)`.
@@ -149,6 +150,15 @@ theorem tsum_addRingConvolution_sq_le' [AddGroup G] (f g : G → ℝ≥0∞) :
     _ = (∑' x, f x) ^ 2 * ∑' x, g x ^ 2 := by
         rw [← AddOpposite.opEquiv.symm.tsum_eq f, ← AddOpposite.opEquiv.symm.tsum_eq (g · ^ 2)]
         simp only [AddOpposite.opEquiv_symm_apply, Function.comp_apply]
+
+/-- **Young's inequality** `‖f ⋆ g‖₂ ≤ ‖f‖₁ ‖g‖₂` for families in `ℝ≥0∞` on an additive group,
+with the `ℓ²` norms written as square roots of sums of squares. -/
+theorem tsum_addRingConvolution_sq_rpow_le' [AddGroup G] (f g : G → ℝ≥0∞) :
+    (∑' x, (f ⋆ᵣ₊ g) x ^ 2) ^ (2⁻¹ : ℝ) ≤ (∑' x, f x) * (∑' x, g x ^ 2) ^ (2⁻¹ : ℝ) := by
+  refine (ENNReal.rpow_le_rpow (tsum_addRingConvolution_sq_le' f g) (by norm_num)).trans_eq ?_
+  rw [ENNReal.mul_rpow_of_nonneg _ _ (by norm_num)]
+  congr 1
+  exact_mod_cast ENNReal.pow_rpow_inv_natCast two_ne_zero _
 
 /-- **The weighted (tame) convolution estimate.** If the weight `ω` satisfies
 `ω (x + y) ≤ c (ω x + ω y)`, then
