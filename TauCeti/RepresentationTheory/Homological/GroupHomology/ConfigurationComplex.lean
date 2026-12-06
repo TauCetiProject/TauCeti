@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.ChainComplex.Exact
 public import TauCeti.RepresentationTheory.Augmentation.Basic
 import TauCeti.Algebra.BigOperators.AlternatingSum
 import TauCeti.Algebra.Homology.Augment
+import TauCeti.RepresentationTheory.Rep.ChangeOfGroup
 
 /-!
 # The complex of ordered configurations
@@ -20,8 +21,10 @@ For a type `X`, the complex of ordered configurations `C_*(X)` has in degree `n`
 distinct points of `X`. Its differential is the alternating sum of the faces deleting one entry,
 `[x] ↦ ∑ᵢ (-1)ⁱ [x ∘ Fin.succAbove i]`. A group `G` acting on `X` acts on the words entrywise, so
 `C_*(X)` is a chain complex of permutation representations of `G`
-(`TauCeti.configurationComplex k G X`), and an equivariant injection `X → Y` induces a chain map
-`C_*(X) ⟶ C_*(Y)` (`TauCeti.configurationComplex.map`).
+(`TauCeti.configurationComplex k G X`). An injection `X → Y` which is equivariant along a group
+homomorphism `φ : G →* H` induces a chain map from `C_*(X)` to `C_*(Y)` with its action restricted
+to `G` along `φ` (`TauCeti.configurationComplex.map`); for an injection equivariant for one group,
+take `φ` to be the identity.
 
 The augmentation `C_0(X) ⟶ k` sends every point to `1`. The augmented complex
 `TauCeti.augmentedConfigurationComplex k G X` has `k` in degree `0` and `C_(n - 1)(X)` in
@@ -46,8 +49,9 @@ proof for infinite `X` prepends instead a single point avoiding every word of th
   `k[Fin (n + 1) ↪ X] ⟶ k[Fin n ↪ X]`.
 * `TauCeti.configurationComplex k G X`: the complex of ordered configurations.
 * `TauCeti.configurationMap k n f hf`: the map `k[Fin n ↪ X] ⟶ k[Fin n ↪ Y]` induced by an
-  equivariant injection `f : X → Y`.
-* `TauCeti.configurationComplex.map k f hf`: the chain map induced by an equivariant injection.
+  injection `f : X → Y` equivariant along `φ : G →* H`, with the action on the target restricted
+  along `φ`.
+* `TauCeti.configurationComplex.map k f hf`: the chain map induced by such an injection.
 * `TauCeti.augmentedConfigurationComplex k G X`: the complex augmented by
   `TauCeti.permutationAugmentation`.
 * `TauCeti.configurationComplex.εToSingle₀ k G X`: the augmentation as a chain map to `k` placed
@@ -65,8 +69,11 @@ proof for infinite `X` prepends instead a single point avoiding every word of th
   `n < |X|`.
 * `TauCeti.configurationComplex.quasiIso_εToSingle₀`: for infinite `X`, the augmentation is a
   quasi-isomorphism.
-* `TauCeti.configurationComplex.map_comp_εToSingle₀`: the chain maps induced by equivariant
-  injections commute with the augmentations.
+* `TauCeti.configurationComplex.map_id`, `TauCeti.configurationComplex.map_comp`: the induced
+  chain maps respect identities and composites, the second map of a composite restricted along
+  the first homomorphism.
+* `TauCeti.configurationComplex.map_comp_εToSingle₀`: the induced chain maps commute with the
+  augmentations.
 
 ## Implementation notes
 
@@ -75,6 +82,8 @@ lemmas `TauCeti.configurationComplex_X`, `TauCeti.configurationComplex_d`,
 `TauCeti.augmentedConfigurationComplex_X_zero`, `TauCeti.augmentedConfigurationComplex_X_succ`,
 `TauCeti.augmentedConfigurationComplex_d_one_zero` and
 `TauCeti.augmentedConfigurationComplex_d_succ_succ`, with `eqToHom` along the equalities of terms.
+The maps along a group homomorphism `φ` take values in restrictions along `φ`, as
+`MulActionHom.toRepRes` does.
 
 ## References
 
@@ -147,11 +156,11 @@ theorem configurationFace_succ_cons {n : ℕ} (i : Fin (n + 1)) (x : Fin (n + 1)
   ext c
   cases c using Fin.cases <;> simp
 
-/-- Composing a word with an embedding commutes with deleting an entry. -/
-@[simp]
-theorem configurationFace_trans {Y : Type*} [MulAction G Y] {n : ℕ} (i : Fin (n + 1))
-    (x : Fin (n + 1) ↪ X) (e : X ↪ Y) :
-    (configurationFace G X i x).trans e = configurationFace G Y i (x.trans e) := by
+/-- Composing a word with an embedding commutes with deleting an entry, whatever group acts on
+the target of the embedding. -/
+theorem configurationFace_trans (H : Type*) [Group H] {Y : Type*} [MulAction H Y] {n : ℕ}
+    (i : Fin (n + 1)) (x : Fin (n + 1) ↪ X) (e : X ↪ Y) :
+    (configurationFace G X i x).trans e = configurationFace H Y i (x.trans e) := by
   ext c
   simp
 
@@ -245,19 +254,21 @@ theorem isZero_configurationComplex_X {n : ℕ} (hn : ENat.card X < n + 1) :
   rw [configurationComplex_X]
   exact isZero_ofMulAction_embedding (by exact_mod_cast hn)
 
-variable {G X} {Y Z : Type w} [MulAction G Y] [MulAction G Z]
+variable {G X} {H : Type*} [Group H] {K : Type*} [Group K] {Y Z : Type w} [MulAction H Y]
+  [MulAction K Z] {φ : G →* H} {ψ : H →* K}
 
-/-- The map `k[Fin n ↪ X] ⟶ k[Fin n ↪ Y]` of permutation representations induced by an
-equivariant injection `f : X → Y`, sending a word `[x]` to `[f ∘ x]`. -/
-def configurationMap (n : ℕ) (f : X →[G] Y) (hf : Function.Injective f) :
-    Rep.ofMulAction k G (Fin n ↪ X) ⟶ Rep.ofMulAction k G (Fin n ↪ Y) :=
-  MulActionHom.toRepRes (φ := MonoidHom.id G)
+/-- The map `k[Fin n ↪ X] ⟶ k[Fin n ↪ Y]` of permutation representations induced by an injection
+`f : X → Y` equivariant along a group homomorphism `φ : G →* H`, sending a word `[x]` to
+`[f ∘ x]`. The action of `H` on the target is restricted along `φ`. -/
+def configurationMap (n : ℕ) (f : X →ₑ[φ] Y) (hf : Function.Injective f) :
+    Rep.ofMulAction k G (Fin n ↪ X) ⟶ Rep.res φ (Rep.ofMulAction k H (Fin n ↪ Y)) :=
+  MulActionHom.toRepRes
     { toFun x := x.trans ⟨f, hf⟩
-      map_smul' g x := Function.Embedding.ext fun c ↦ map_smul f g (x c) }
+      map_smul' g x := Function.Embedding.ext fun c ↦ map_smulₛₗ f g (x c) }
 
 /-- The map induced by an equivariant injection `f` on a word: `[x] ↦ [f ∘ x]`. -/
 @[simp]
-theorem configurationMap_single {n : ℕ} (f : X →[G] Y) (hf : Function.Injective f)
+theorem configurationMap_single {n : ℕ} (f : X →ₑ[φ] Y) (hf : Function.Injective f)
     (x : Fin n ↪ X) (r : k) :
     (dsimp% only ((configurationMap k n f hf).hom (single x r))) =
       single (x.trans ⟨f, hf⟩) r :=
@@ -266,68 +277,78 @@ theorem configurationMap_single {n : ℕ} (f : X →[G] Y) (hf : Function.Inject
 /-- The identity induces the identity. -/
 @[simp]
 theorem configurationMap_id (n : ℕ) :
-    configurationMap k n (MulActionHom.id G) Function.injective_id =
+    configurationMap k n (φ := MonoidHom.id G) (MulActionHom.id G) Function.injective_id =
       𝟙 (Rep.ofMulAction k G (Fin n ↪ X)) :=
   Rep.ofMulAction_hom_ext fun x ↦ by
     rw [configurationMap_single, Rep.id_apply]
     exact congrArg (single · 1) (Function.Embedding.ext fun c ↦ by simp)
 
-/-- A composite of equivariant injections induces the composite of the induced maps. -/
+/-- A composite of equivariant injections induces the composite of the induced maps, the second
+one restricted along the first homomorphism. -/
 @[simp]
-theorem configurationMap_comp (n : ℕ) (g : Y →[G] Z) (hg : Function.Injective g) (f : X →[G] Y)
-    (hf : Function.Injective f) :
-    configurationMap k n (g.comp f) (hg.comp hf) =
-      configurationMap k n f hf ≫ configurationMap k n g hg :=
+theorem configurationMap_comp (n : ℕ) (g : Y →ₑ[ψ] Z) (hg : Function.Injective g)
+    (f : X →ₑ[φ] Y) (hf : Function.Injective f) :
+    configurationMap k n (φ := ψ.comp φ) (g.comp f (κ := ⟨rfl⟩)) (hg.comp hf) =
+      configurationMap k n f hf ≫ (Rep.resFunctor φ).map (configurationMap k n g hg) :=
   Rep.ofMulAction_hom_ext fun _ ↦ by
     rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, configurationMap_single,
-      configurationMap_single, configurationMap_single]
+      configurationMap_single, Rep.resMap_hom_apply, configurationMap_single]
     exact congrArg (single · 1) (Function.Embedding.ext fun c ↦ by simp)
 
 /-- The maps induced by an equivariant injection commute with the differentials. -/
 @[reassoc]
-theorem configurationMap_comp_configurationDifferential (n : ℕ) (f : X →[G] Y)
+theorem configurationMap_comp_configurationDifferential (n : ℕ) (f : X →ₑ[φ] Y)
     (hf : Function.Injective f) :
-    configurationMap k (n + 1) f hf ≫ configurationDifferential k G Y n =
+    configurationMap k (n + 1) f hf ≫ (Rep.resFunctor φ).map (configurationDifferential k H Y n) =
       configurationDifferential k G X n ≫ configurationMap k n f hf :=
   Rep.ofMulAction_hom_ext fun _ ↦ by
     rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, Rep.hom_comp,
-      Representation.IntertwiningMap.comp_apply, configurationMap_single,
+      Representation.IntertwiningMap.comp_apply, configurationMap_single, Rep.resMap_hom_apply,
       configurationDifferential_single, configurationDifferential_single, map_sum]
     refine Finset.sum_congr rfl fun i _ ↦ ?_
-    rw [map_zsmul, configurationMap_single, configurationFace_trans]
+    rw [map_zsmul, configurationMap_single, configurationFace_trans H]
 
-/-- An equivariant injection `f : X → Y` induces a chain map between the complexes of ordered
-configurations, sending a word `[x]` to `[f ∘ x]`. -/
-def configurationComplex.map (f : X →[G] Y) (hf : Function.Injective f) :
-    configurationComplex k G X ⟶ configurationComplex k G Y :=
-  ChainComplex.ofHom (fun n ↦ eqToHom (configurationComplex_X k G X n) ≫
-      configurationMap k (n + 1) f hf ≫ eqToHom (configurationComplex_X k G Y n).symm)
-    fun n ↦ by simp [configurationMap_comp_configurationDifferential_assoc]
+/-- An injection `f : X → Y` equivariant along a group homomorphism `φ : G →* H` induces a chain
+map from the complex of ordered configurations of `X` to the restriction along `φ` of the
+complex of `Y`, sending a word `[x]` to `[f ∘ x]`. -/
+def configurationComplex.map (f : X →ₑ[φ] Y) (hf : Function.Injective f) :
+    configurationComplex k G X ⟶
+      ((Rep.resFunctor φ).mapHomologicalComplex _).obj (configurationComplex k H Y) where
+  f n := eqToHom (configurationComplex_X k G X n) ≫ configurationMap k (n + 1) f hf ≫
+    eqToHom (congrArg (Rep.res φ) (configurationComplex_X k H Y n).symm)
+  comm' i j hij := by
+    obtain rfl : i = j + 1 := hij.symm
+    simp [configurationMap_comp_configurationDifferential_assoc]
 
 /-- In degree `n`, the chain map induced by an equivariant injection is the map of the words of
 length `n + 1`. -/
 @[simp]
-theorem configurationComplex.map_f (f : X →[G] Y) (hf : Function.Injective f) (n : ℕ) :
+theorem configurationComplex.map_f (f : X →ₑ[φ] Y) (hf : Function.Injective f) (n : ℕ) :
     (configurationComplex.map k f hf).f n =
       eqToHom (configurationComplex_X k G X n) ≫ configurationMap k (n + 1) f hf ≫
-        eqToHom (configurationComplex_X k G Y n).symm :=
+        eqToHom (congrArg (Rep.res φ) (configurationComplex_X k H Y n).symm) :=
   (rfl)
 
 /-- The identity induces the identity chain map. -/
 @[simp]
 theorem configurationComplex.map_id :
-    configurationComplex.map k (MulActionHom.id G) Function.injective_id =
+    configurationComplex.map k (φ := MonoidHom.id G) (MulActionHom.id G) Function.injective_id =
       𝟙 (configurationComplex k G X) :=
   HomologicalComplex.hom_ext _ _ fun n ↦ by simp
 
 /-- The chain map induced by a composite of equivariant injections is the composite of the
-induced chain maps. -/
+induced chain maps, the second one restricted along the first homomorphism. -/
 @[simp]
-theorem configurationComplex.map_comp (g : Y →[G] Z) (hg : Function.Injective g)
-    (f : X →[G] Y) (hf : Function.Injective f) :
-    configurationComplex.map k (g.comp f) (hg.comp hf) =
-      configurationComplex.map k f hf ≫ configurationComplex.map k g hg :=
-  HomologicalComplex.hom_ext _ _ fun n ↦ by simp [hf, hg]
+theorem configurationComplex.map_comp (g : Y →ₑ[ψ] Z) (hg : Function.Injective g)
+    (f : X →ₑ[φ] Y) (hf : Function.Injective f) :
+    configurationComplex.map k (φ := ψ.comp φ) (g.comp f (κ := ⟨rfl⟩)) (hg.comp hf) =
+      configurationComplex.map k f hf ≫
+        ((Rep.resFunctor φ).mapHomologicalComplex _).map (configurationComplex.map k g hg) :=
+  HomologicalComplex.hom_ext _ _ fun n ↦ by
+    simp only [configurationComplex.map_f, HomologicalComplex.comp_f,
+      Functor.mapHomologicalComplex_map_f, Rep.resMap_comp, Rep.resMap_eqToHom]
+    rw [configurationMap_comp k (n + 1) g hg f hf]
+    simp only [Category.assoc, eqToHom_trans_assoc, eqToHom_refl, Category.id_comp]
 
 end Complex
 
@@ -490,9 +511,9 @@ theorem exact_configurationDifferential {n : ℕ} (hn : (n + 1 : ℕ∞) < ENat.
 variable (k G X) in
 /-- The complex of ordered configurations is exact in degree `n + 1` when `n + 2 < |X|`. -/
 theorem configurationComplex_exactAt {n : ℕ} (hn : (n + 2 : ℕ∞) < ENat.card X) :
-    (configurationComplex k G X).ExactAt (n + 1) :=
-  -- `configurationComplex` unfolds to `ChainComplex.of` of the alternating sums of faces
-  ChainComplex.of_exactAt_succ _ _
+    (configurationComplex k G X).ExactAt (n + 1) := by
+  rw [configurationComplex]
+  exact ChainComplex.of_exactAt_succ _ _
     (fun n ↦ configurationDifferential_comp_configurationDifferential k G X (n + 1)) n <|
       (Rep.exact_iff_function_exact _).2 <|
         exact_configurationDifferential k G X (by exact_mod_cast hn)
@@ -599,6 +620,7 @@ The augmented complex is exact in every degree `n < |X|`, so for infinite `X` in
 (Weibel, K-book, Lemma VI.5.5.1). -/
 theorem augmentedConfigurationComplex_exactAt {n : ℕ} (hn : (n : ℕ∞) < ENat.card X) :
     (augmentedConfigurationComplex k G X).ExactAt n := by
+  rw [augmentedConfigurationComplex]
   match n with
   | 0 =>
     have : Nonempty X := (ENat.card_pos_iff_nonempty X).1 (by simpa using hn)
@@ -647,32 +669,51 @@ in degree `0` (Weibel, K-book, Lemma VI.5.5.1). -/
 instance configurationComplex.quasiIso_εToSingle₀ [Infinite X] :
     QuasiIso (configurationComplex.εToSingle₀ k G X) := by
   have := epi_permutationAugmentation k G X
+  have h₁ := augmentedConfigurationComplex_acyclic k G X 1
+  rw [augmentedConfigurationComplex] at h₁
+  rw [configurationComplex.εToSingle₀]
   exact ChainComplex.quasiIso_toSingle₀Equiv_symm _ _ _
-    ((ChainComplex.augment_exactAt_one_iff _ _ _).1
-      (augmentedConfigurationComplex_acyclic k G X 1))
+    ((ChainComplex.augment_exactAt_one_iff _ _ _).1 h₁)
     fun n ↦ configurationComplex_exactAt k G X (by
       rw [ENat.card_eq_top_of_infinite]
       exact_mod_cast ENat.natCast_lt_top (n + 2))
 
-variable {k G X} {Y : Type u} [MulAction G Y]
+variable {k G X} {H : Type*} [Group H] {Y : Type u} [MulAction H Y] {φ : G →* H}
 
 /-- The map induced by an equivariant injection on the points commutes with the augmentations. -/
 @[reassoc (attr := simp)]
-theorem configurationMap_comp_permutationAugmentation (f : X →[G] Y)
+theorem configurationMap_comp_permutationAugmentation (f : X →ₑ[φ] Y)
     (hf : Function.Injective f) :
-    configurationMap k 1 f hf ≫ permutationAugmentation k G (Fin 1 ↪ Y) =
+    configurationMap k 1 f hf ≫ (Rep.resFunctor φ).map (permutationAugmentation k H (Fin 1 ↪ Y)) =
       permutationAugmentation k G (Fin 1 ↪ X) :=
-  Rep.ofMulAction_hom_ext fun _ ↦ by
-    rw [Rep.hom_comp, Representation.IntertwiningMap.comp_apply, configurationMap_single,
-      permutationAugmentation_apply, permutationAugmentation_apply]
-    simp
+  -- `configurationMap` is the linear extension of the map of words
+  by rw [configurationMap]; exact MulActionHom.toRepRes_comp_permutationAugmentation _
 
-/-- The chain map induced by an equivariant injection commutes with the augmentations. -/
-@[reassoc (attr := simp)]
-theorem configurationComplex.map_comp_εToSingle₀ (f : X →[G] Y) (hf : Function.Injective f) :
-    configurationComplex.map k f hf ≫ configurationComplex.εToSingle₀ k G Y =
-      configurationComplex.εToSingle₀ k G X :=
-  HomologicalComplex.to_single_hom_ext <| by simp
+/-- The chain map induced by an equivariant injection commutes with the augmentations, once the
+restriction along `φ` of `k` placed in degree `0` is identified with `k` placed in degree `0`. -/
+@[reassoc]
+theorem configurationComplex.map_comp_εToSingle₀ (f : X →ₑ[φ] Y) (hf : Function.Injective f) :
+    configurationComplex.map k f hf ≫
+        ((Rep.resFunctor φ).mapHomologicalComplex _).map (configurationComplex.εToSingle₀ k H Y) ≫
+          (HomologicalComplex.singleMapHomologicalComplex (Rep.resFunctor φ) _ 0).hom.app
+            (Rep.trivial k H k) =
+      configurationComplex.εToSingle₀ k G X := by
+  have h : (configurationComplex.map k f hf).f 0 ≫
+      (Rep.resFunctor φ).map ((configurationComplex.εToSingle₀ k H Y).f 0) =
+        (configurationComplex.εToSingle₀ k G X).f 0 := by
+    simp only [configurationComplex.map_f, configurationComplex.εToSingle₀_f_zero,
+      Rep.resMap_comp, Rep.resMap_eqToHom, Category.assoc, eqToHom_trans_assoc, eqToHom_refl,
+      Category.id_comp]
+    -- the term in degree `0` of `k` placed in degree `0` is `k`, by definition
+    exact congrArg (eqToHom (configurationComplex_X k G X 0) ≫ ·)
+      (configurationMap_comp_permutationAugmentation f hf)
+  refine HomologicalComplex.to_single_hom_ext ?_
+  simp only [HomologicalComplex.comp_f, Functor.mapHomologicalComplex_map_f,
+    HomologicalComplex.singleMapHomologicalComplex_hom_app_self]
+  -- `singleObjXSelf _ 0 _` is `Iso.refl _`, and `k` with the trivial action of `H`, restricted
+  -- along `φ`, is `k` with the trivial action of `G`, both by definition, so the last two
+  -- factors are identities
+  exact h
 
 end Augmentation
 
