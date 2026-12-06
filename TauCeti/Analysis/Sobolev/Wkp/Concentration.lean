@@ -390,19 +390,6 @@ private theorem mul_comp_inv_smul_sub_eq_zero_or {φ : E → ℝ} {r : ℝ} (hr 
   · nlinarith [key h, h0 i]
   · nlinarith [key h, h0 j]
 
-omit [FiniteDimensional ℝ E] in
-/-- If at every point one of two test functions vanishes, the `L^q` distance of their classes is
-at least the `L^q` norm of the first. -/
-private theorem toReal_eLpNorm_le_norm_testFunctionLp_sub {Omega : Opens E} {q : ℝ≥0∞}
-    {f g : 𝓓(Omega, ℝ)} (h : ∀ y, f y = 0 ∨ g y = 0) :
-    (eLpNorm f q mu).toReal ≤ ‖testFunctionLp (mu := mu) q f - testFunctionLp (mu := mu) q g‖ := by
-  rw [← testFunctionLp_sub, Lp.norm_def, ← Lp.eNorm_def, enorm_testFunctionLp_eq_eLpNorm]
-  refine ENNReal.toReal_mono ((f - g).continuous.memLp_of_hasCompactSupport
-    (f - g).hasCompactSupport).eLpNorm_ne_top
-    (eLpNorm_mono f.continuous.aestronglyMeasurable fun y => ?_)
-  rw [FunLike.coe_sub, Pi.sub_apply]
-  rcases h y with h | h <;> simp [h]
-
 /-- A test function equal to the rescaled profile `y ↦ κ ε ^ a φ(ε⁻¹ (y - x₀))`, with `κ ≥ 0`,
 `0 < ε ≤ 1` and `a + n / p = 1`, has `W^{1,p}` norm at most `κ (‖φ‖_p + ‖Dφ‖_p)`: the amplitude
 `ε ^ a` exactly compensates the rescaling of `Dφ` in `Lᵖ`, and leaves the factor `ε ≤ 1` on `φ`. -/
@@ -476,8 +463,8 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub
     rw [hκ, inv_mul_le_iff₀ (by positivity)]
     linarith
   · -- The supports of `u i` and `u j` are disjoint, so `‖u i - u j‖_{p⋆} ≥ ‖u i‖_{p⋆}`.
-    have hle := toReal_eLpNorm_le_norm_testFunctionLp_sub (mu := mu) (q := pstar) (f := u i)
-      (g := u j) fun y => by
+    have hle := toReal_eLpNorm_le_norm_testFunctionLp_sub (mu := mu) (q := pstar) (phi := u i)
+      (psi := u j) fun y => by
         simpa only [hu i, hu j, smul_eq_mul] using
           mul_comp_inv_smul_sub_eq_zero_or hr hann hij _ _ x₀ y
     rwa [hu, Measure.eLpNorm_smul_comp_inv_smul_sub mu φ hκ0.le (hε0 i), hstar, Real.rpow_zero,
