@@ -11,6 +11,8 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 public import Mathlib.Topology.EMetricSpace.Lipschitz
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Topology.MetricSpace.Thickening
+public import TauCeti.Analysis.Convex.InfimalConvolution
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 import TauCeti.Analysis.Convex.Subgradient.Image
 
 /-!
@@ -20,15 +22,23 @@ Subgradients of an `L`-Lipschitz real function have norm at most `L`
 (`LipschitzWith.norm_le_of_forall_add_inner_le`). Conversely, a real convex function on a
 finite-dimensional real inner product space agrees on any compact set `K` with a globally
 Lipschitz convex minorant which keeps every subgradient at the points of `K`
-(`ConvexOn.exists_convexOn_lipschitzWith_le`). These are tools for building transport plans out of
-subgradients of convex functions.
+(`ConvexOn.exists_convexOn_lipschitzWith_le`). For an extended-real `f`, the `k`-Lipschitz
+regularization `infConv f (fun z => k * ‖z‖)` agrees with `f` at every point where `f` has a
+subgradient of norm at most `k`, and keeps those subgradients
+(`TauCeti.infConv_mul_norm_eq_of_mem_subdifferential` and
+`TauCeti.mem_subdifferential_infConv_mul_norm`). These are tools for building transport plans out
+of subgradients of convex functions, and for replacing an extended-real convex function by a
+real-valued one near its points of non-differentiability.
 
 ## Main statements
 
 * `LipschitzWith.norm_le_of_forall_add_inner_le` — subgradients of an `L`-Lipschitz function have
   norm at most `L`;
 * `ConvexOn.exists_convexOn_lipschitzWith_le` — a Lipschitz convex minorant agreeing with a convex
-  function on a compact set and keeping its subgradients there.
+  function on a compact set and keeping its subgradients there;
+* `TauCeti.le_infConv_mul_norm`, `TauCeti.infConv_mul_norm_eq_of_mem_subdifferential` and
+  `TauCeti.mem_subdifferential_infConv_mul_norm` — the `k`-Lipschitz regularization keeps the
+  affine minorants, values and subgradients of slope at most `k`.
 -/
 
 public section
@@ -117,5 +127,53 @@ theorem _root_.ConvexOn.exists_convexOn_lipschitzWith_le {u : E → ℝ} (hu : C
     exact hle ⟨(x, p), mem_insert_of_mem 0 hx, hp⟩ y
 
 end LipschitzMinorant
+
+section LipschitzRegularization
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] {f : E → EReal} {k : ℝ}
+  {x p : E}
+
+/-- **Lipschitz regularization keeps affine minorants of small slope.** If `p` is a subgradient of
+`f : E → EReal` at `x` with `‖p‖ ≤ k`, then the affine minorant `y ↦ f x + ⟪y - x, p⟫` of `f` lies
+below the `k`-Lipschitz regularization `infConv f (fun z => k * ‖z‖)` as well. -/
+theorem le_infConv_mul_norm (hp : p ∈ subdifferential (innerₗ E) f x) (hpk : ‖p‖ ≤ k) (y : E) :
+    f x + (inner ℝ (y - x) p : EReal) ≤ infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) y := by
+  obtain ⟨hbot, htop, hle⟩ := (mem_subdifferential_iff _).1 hp
+  have hr : f x = ((f x).toReal : EReal) := (EReal.coe_toReal htop hbot).symm
+  refine le_infConv_iff.2 fun z => ?_
+  have hz := hle z
+  rw [hr, innerₗ_apply_apply, ← EReal.coe_add] at hz
+  rw [hr, ← EReal.coe_add]
+  -- The slope bound `‖p‖ ≤ k` absorbs the move from `z` to `y`.
+  have hreal : inner ℝ (y - x) p ≤ inner ℝ (z - x) p + k * ‖y - z‖ := by
+    rw [show y - x = (z - x) + (y - z) by abel, inner_add_left]
+    have := real_inner_le_norm (y - z) p
+    have := mul_le_mul_of_nonneg_left hpk (norm_nonneg (y - z))
+    linarith
+  calc (((f x).toReal + inner ℝ (y - x) p : ℝ) : EReal)
+      ≤ (((f x).toReal + inner ℝ (z - x) p : ℝ) : EReal) + ((k * ‖y - z‖ : ℝ) : EReal) := by
+        rw [← EReal.coe_add, EReal.coe_le_coe_iff]
+        linarith
+    _ ≤ f z + ((k * ‖y - z‖ : ℝ) : EReal) := by gcongr
+
+/-- At a point where `f : E → EReal` has a subgradient of norm at most `k`, the `k`-Lipschitz
+regularization `infConv f (fun z => k * ‖z‖)` takes the value of `f`. -/
+theorem infConv_mul_norm_eq_of_mem_subdifferential (hp : p ∈ subdifferential (innerₗ E) f x)
+    (hpk : ‖p‖ ≤ k) : infConv f (fun z => ((k * ‖z‖ : ℝ) : EReal)) x = f x :=
+  le_antisymm (by simpa using infConv_le_add_sub f (fun z => ((k * ‖z‖ : ℝ) : EReal)) x x)
+    (by simpa using le_infConv_mul_norm hp hpk x)
+
+/-- **Lipschitz regularization keeps subgradients of small slope.** A subgradient `p` of
+`f : E → EReal` at `x` with `‖p‖ ≤ k` is a subgradient at `x` of the `k`-Lipschitz regularization
+`infConv f (fun z => k * ‖z‖)`. -/
+theorem mem_subdifferential_infConv_mul_norm (hp : p ∈ subdifferential (innerₗ E) f x)
+    (hpk : ‖p‖ ≤ k) :
+    p ∈ subdifferential (innerₗ E) (infConv f fun z => ((k * ‖z‖ : ℝ) : EReal)) x := by
+  obtain ⟨hbot, htop, -⟩ := (mem_subdifferential_iff _).1 hp
+  rw [mem_subdifferential_iff, infConv_mul_norm_eq_of_mem_subdifferential hp hpk]
+  exact ⟨hbot, htop, fun y => by
+    simpa only [innerₗ_apply_apply] using le_infConv_mul_norm hp hpk y⟩
+
+end LipschitzRegularization
 
 end TauCeti
