@@ -96,9 +96,7 @@ theorem tail_linearMap_castSucc (v : Fin (N + 1) → M) :
     Fin.tail (linearMap R M Fin.castSucc v) = linearMap R M Fin.castSucc (Fin.tail v) := by
   rw [linearMap_castSucc_apply, linearMap_castSucc_apply]
   funext i
-  induction i using Fin.lastCases with
-  | last => rw [Fin.snoc_last, Fin.tail, Fin.succ_last, Fin.snoc_last]
-  | cast i => rw [Fin.snoc_castSucc, Fin.tail, Fin.tail, Fin.succ_castSucc, Fin.snoc_castSucc]
+  induction i using Fin.lastCases <;> simp [Fin.tail, Fin.succ_castSucc, -Fin.castSucc_succ]
 
 variable {R} in
 /-- Every vector of `R^(N + 1)` is its first coordinate times `e₀` plus the shift of its tail. -/

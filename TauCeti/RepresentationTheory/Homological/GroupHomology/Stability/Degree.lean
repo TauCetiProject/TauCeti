@@ -111,25 +111,19 @@ theorem HasDegreeLE.isSplitMono_toShift (h : ρ.HasDegreeLE k) :
   | succ k => exact h.2.1
 
 /-- For a system of finite degree, the maps `τ_n : ρ_n → (Σρ)_n` are injective. -/
-theorem HasDegreeLE.injective_toShiftApp (h : ρ.HasDegreeLE k) (n : ℕ) :
+theorem HasDegreeLE.toShiftApp_injective (h : ρ.HasDegreeLE k) (n : ℕ) :
     Function.Injective (ρ.toShiftApp n).hom :=
   have := h.isSplitMono_toShift
-  toShift_app ρ h.isCentral n ▸ injective_app_hom_of_isSplitMono (ρ.toShift h.isCentral) n
+  toShift_app ρ h.isCentral n ▸ app_hom_injective_of_isSplitMono (ρ.toShift h.isCentral) n
 
 /-- A system has degree at most `0` exactly when it is central and `τ : ρ ⟶ Σρ` is an
 isomorphism. -/
 theorem hasDegreeLE_zero_iff_isIso :
     ρ.HasDegreeLE 0 ↔ ∃ hρ : ρ.IsCentral, IsIso (ρ.toShift hρ) := by
   refine ⟨fun ⟨hρ, hs, hz⟩ ↦ ⟨hρ, (isIso_iff_bijective _).2 fun n ↦
-      ⟨injective_app_hom_of_isSplitMono _ n, (subsingleton_coker_obj_iff _).1 (hz n)⟩⟩,
+      ⟨app_hom_injective_of_isSplitMono _ n, (subsingleton_coker_obj_iff _).1 (hz n)⟩⟩,
     fun ⟨hρ, hi⟩ ↦ ⟨hρ, inferInstance, fun n ↦
       (subsingleton_coker_obj_iff _).2 ((isIso_iff_bijective _).1 hi n).2⟩⟩
-
-/-- A system whose terms are all zero is strongly central. -/
-theorem isStronglyCentral_of_subsingleton (h : ∀ n, Subsingleton (ρ.obj n)) :
-    ρ.IsStronglyCentral where
-  permutationGL_swap_apply_map_map n _ := (h (n + 2)).elim _ _
-  transvectionUnit_apply_map_map n _ := (h (n + 2)).elim _ _
 
 /-- A system whose terms are all zero has degree at most `0`. -/
 theorem hasDegreeLE_zero_of_subsingleton (h : ∀ n, Subsingleton (ρ.obj n)) :
@@ -137,7 +131,7 @@ theorem hasDegreeLE_zero_of_subsingleton (h : ∀ n, Subsingleton (ρ.obj n)) :
   have hρ := (isStronglyCentral_of_subsingleton h).toIsCentral
   refine hasDegreeLE_zero_iff_isIso.2 ⟨hρ, (isIso_iff_bijective _).2 fun n ↦ ?_⟩
   have : Subsingleton (ρ.shift.obj n) := h (n + 1)
-  exact ⟨fun _ _ _ ↦ Subsingleton.elim _ _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩
+  exact Function.bijective_of_subsingleton' _
 
 /-- A system of degree at most `k` has degree at most `k + 1`. -/
 theorem HasDegreeLE.succ (h : ρ.HasDegreeLE k) : ρ.HasDegreeLE (k + 1) := by
@@ -172,9 +166,9 @@ theorem hasDegreeLE_zero_const (A : Type w) [AddCommGroup A] :
     (const R A).HasDegreeLE 0 :=
   hasDegreeLE_zero_iff_isIso.2 ⟨(isStronglyCentral_const (R := R) A).toIsCentral,
     (isIso_iff_bijective _).2 fun n ↦ by
-      have h (x : A) : ((const R A).toShiftApp n).hom x = x := const_toShiftApp_hom_apply A n x
-      rw [toShift_app]
-      exact ⟨fun x y hxy ↦ (h x).symm.trans (hxy.trans (h y)), fun y ↦ ⟨y, h y⟩⟩⟩
+      rw [toShift_app, show ⇑((const R A).toShiftApp n).hom = id from
+        funext (const_toShiftApp_hom_apply A n)]
+      exact Function.bijective_id⟩
 
 end GLCoefficientSystem
 
@@ -186,16 +180,29 @@ variable (R : Type u) [CommRing R]
 
 namespace GLCoefficientSystem
 
-/-- The retraction `(Σρ)_n = Rⁿ⁺¹ → Rⁿ`, `w ↦ (w₁, …, w_n)`, of the map `τ` of the standard
-system. Its components are `Fin.tail`, and the structure maps of the standard system and of its
-shift both append a zero last coordinate. -/
-private def standardShiftTail : (standard R).shift ⟶ standard R where
-  app n := Rep.ofHom ((LinearMap.funLeft ℤ R Fin.succ).intertwiningMap_of_isIntertwiningMap _ _
+/-- The component `(Σρ)_n = Rⁿ⁺¹ → Rⁿ`, `w ↦ (w₁, …, w_n)`, of the retraction of the map `τ` of
+the standard system. -/
+private def standardShiftTailApp (n : ℕ) : (standard R).shift.obj n ⟶ (standard R).obj n :=
+  Rep.ofHom ((LinearMap.funLeft ℤ R Fin.succ).intertwiningMap_of_isIntertwiningMap _ _
     fun g w ↦ by
       ext i
       simp [coe_extendGL_succEmb_mulVec, LinearMap.funLeft_apply, Fin.tail, Matrix.mulVec,
         dotProduct])
-  comm _ w := (Function.ExtendByZero.tail_linearMap_castSucc ℤ w).symm
+
+/-- The retraction forgets the first coordinate. -/
+@[simp]
+private theorem standardShiftTailApp_hom_apply {n : ℕ} (w : (standard R).shift.obj n) :
+    (standardShiftTailApp R n).hom w = Fin.tail w := (rfl)
+
+/-- The retraction `Σρ ⟶ ρ`, `w ↦ (w₁, …, w_n)`, of the map `τ` of the standard system. The
+structure maps of the standard system and of its shift both append a zero last coordinate, which
+commutes with `Fin.tail`. -/
+private def standardShiftTail : (standard R).shift ⟶ standard R where
+  app := standardShiftTailApp R
+  comm n w := by
+    rw [standardShiftTailApp_hom_apply, standardShiftTailApp_hom_apply, shift_map_apply,
+      standard_map_apply, standard_map_apply]
+    exact (Function.ExtendByZero.tail_linearMap_castSucc ℤ w).symm
 
 /-- The map `τ` of the standard system is a split monomorphism, with retraction forgetting the
 first coordinate. -/
@@ -204,10 +211,12 @@ theorem isSplitMono_toShift_standard :
   IsSplitMono.mk' ⟨standardShiftTail R, hom_ext fun n ↦ Rep.hom_ext <|
     Representation.IntertwiningMap.ext <| LinearMap.ext fun v ↦ by
       -- The composite sends `v` to the tail of `τ_n v = (0; v)`.
-      have : Fin.tail (((standard R).toShiftApp n).hom v) = v := by
-        rw [standard_toShiftApp_hom_apply, Fin.tail_cons]
-      rw [comp_app, toShift_app, id_app]
-      exact this⟩
+      rw [Representation.IntertwiningMap.coe_toLinearMap,
+        Representation.IntertwiningMap.coe_toLinearMap, comp_app, toShift_app, id_app,
+        Rep.comp_apply, Rep.id_apply]
+      -- The components of `standardShiftTail` are `standardShiftTailApp`.
+      change (standardShiftTailApp R n).hom _ = v
+      rw [standardShiftTailApp_hom_apply, standard_toShiftApp_hom_apply, Fin.tail_cons]⟩
 
 /-- A vector of `(Σρ)_n = Rⁿ⁺¹` vanishes in the cokernel of `τ` for the standard system exactly
 when its first coordinate vanishes, that is, when it has the form `τ_n v = (0; v)`. -/

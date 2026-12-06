@@ -85,6 +85,8 @@ Kallen's numbering from `1`.
 * `TauCeti.GLCoefficientSystem.isStronglyCentral_const`,
   `TauCeti.GLCoefficientSystem.isStronglyCentral_standard`: the constant and standard systems are
   strongly central.
+* `TauCeti.GLCoefficientSystem.isStronglyCentral_of_subsingleton`: a system whose terms are all
+  zero is strongly central.
 * `TauCeti.GLCoefficientSystem.standard_toShiftApp_hom_apply`: for the standard system,
   `τ_n v = (0; v)`.
 
@@ -197,7 +199,7 @@ theorem isIso_iff_bijective {ρ σ : GLCoefficientSystem.{u, w} R} (f : ρ ⟶ �
       simp
 
 /-- The components of a split monomorphism of coefficient systems are injective. -/
-theorem injective_app_hom_of_isSplitMono {ρ σ : GLCoefficientSystem.{u, w} R} (f : ρ ⟶ σ)
+theorem app_hom_injective_of_isSplitMono {ρ σ : GLCoefficientSystem.{u, w} R} (f : ρ ⟶ σ)
     [IsSplitMono f] (n : ℕ) : Function.Injective (f.app n).hom :=
   Function.LeftInverse.injective (g := ((retraction f).app n).hom) fun x ↦ by
     rw [← Rep.comp_apply, ← comp_app, IsSplitMono.id, id_app, Rep.id_apply]
@@ -239,6 +241,13 @@ theorem const_map_apply (A : Type w) [AddCommGroup A] (n : ℕ) (x : A) :
 theorem isStronglyCentral_const (A : Type w) [AddCommGroup A] :
     (const R A).IsStronglyCentral :=
   ⟨⟨fun _ _ ↦ rfl⟩, fun _ _ ↦ rfl⟩
+
+variable {ρ} in
+/-- A system whose terms are all zero is strongly central. -/
+theorem isStronglyCentral_of_subsingleton (h : ∀ n, Subsingleton (ρ.obj n)) :
+    ρ.IsStronglyCentral where
+  permutationGL_swap_apply_map_map n _ := (h (n + 2)).elim _ _
+  transvectionUnit_apply_map_map n _ := (h (n + 2)).elim _ _
 
 /-! ### The shift -/
 
@@ -421,8 +430,8 @@ theorem subsingleton_coker_obj_iff {n : ℕ} :
     Subsingleton ((coker f).obj n) ↔ Function.Surjective (f.app n).hom := by
   -- The terms of the cokernel are the quotients `σ_n ⧸ f(ρ_n)`.
   change Subsingleton (_ ⧸ _) ↔ _
-  rw [Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top]
-  exact Iff.rfl
+  rw [Submodule.Quotient.subsingleton_iff, LinearMap.range_eq_top,
+    Representation.IntertwiningMap.coe_toLinearMap]
 
 /-- The cokernel of a morphism into a central system is central. -/
 theorem IsCentral.coker (hσ : σ.IsCentral) : (coker f).IsCentral where
@@ -471,6 +480,10 @@ abbrev GLCoefficientSystem.standard : GLCoefficientSystem.{u, u} R where
         Matrix.one_apply]
 
 namespace GLCoefficientSystem
+
+/-- The structure maps of the standard system append a zero last coordinate. -/
+theorem standard_map_apply {n : ℕ} (v : Fin n → R) :
+    (standard R).map n v = Function.ExtendByZero.linearMap ℤ R Fin.castSucc v := (rfl)
 
 /-- The standard system is strongly central: the image of `Rⁿ` in `Rⁿ⁺²` consists of vectors whose
 last two coordinates vanish, which `s_(n+2)` and `e_(n+1,n+2)` fix. -/
