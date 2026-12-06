@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Basic
 public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.IdealFamily.Basic
+import TauCeti.Algebra.Category.Grp.Adjunctions
 import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Elements
 
 /-!
@@ -50,30 +51,21 @@ theorem eq_zero_of_whiskerRight_botLocus_comp_eq_zero (G : C ⥤ AddCommGrpCat.{
     {u : R ⋙ AddCommGrpCat.free ⟶ I.zerosCoeff G}
     (hu0 : Functor.whiskerRight ((I.botLocus.{w}).preimage y).ι AddCommGrpCat.free ≫ u = 0) :
     u = 0 := by
-  refine NatTrans.ext (funext fun c ↦ AddCommGrpCat.hom_ext
-    (FreeAddCommGroup.lift.symm.injective (funext fun r ↦ ?_)))
-  have hof : u.app c (FreeAddCommGroup.of r) = 0 := by
-    obtain ⟨x, hx⟩ := I.toZerosCoeff_app_surjective G c (u.app c (FreeAddCommGroup.of r))
-    rw [← hx]
-    refine (I.toZerosCoeff_app_eq_zero_iff G x).mpr fun d f hd ↦ ?_
-    refine (I.toZerosCoeff_app_bijective G hd).injective ?_
-    have hmem : R.map f r ∈ ((I.botLocus.{w}).preimage y).obj d := (I.mem_botLocus_iff _).mpr hd
-    have hfx := congrArg (fun w ↦ w.app d (FreeAddCommGroup.of ⟨R.map f r, hmem⟩)) hu0
-    have hnat : (I.toZerosCoeff G).app d (G.map f x) =
-        u.app d (FreeAddCommGroup.of (R.map f r)) := by
-      rw [NatTrans.naturality_apply (I.toZerosCoeff G) f x, hx]
-      exact (NatTrans.naturality_apply u f (FreeAddCommGroup.of r)).symm.trans
-        (congrArg (u.app d) (FreeAddCommGroup.map_of_apply _))
-    have hcomp : (Functor.whiskerRight ((I.botLocus.{w}).preimage y).ι AddCommGrpCat.free ≫ u).app d
-        (FreeAddCommGroup.of ⟨R.map f r, hmem⟩) = (I.toZerosCoeff G).app d (G.map f x) := by
-      rw [NatTrans.comp_app]
-      exact (ConcreteCategory.comp_apply _ _ _).trans
-        ((congrArg (u.app d) (FreeAddCommGroup.map_of_apply _)).trans hnat.symm)
-    rw [hcomp, NatTrans.app_zero] at hfx
-    rw [map_zero]
-    exact hfx.trans (AddMonoidHom.zero_apply _)
-  rw [NatTrans.app_zero, AddCommGrpCat.hom_zero]
-  exact hof.trans (AddMonoidHom.zero_apply (FreeAddCommGroup.of r)).symm
+  refine AddCommGrpCat.free_natTrans_ext fun c r ↦ ?_
+  obtain ⟨x, hx⟩ := I.toZerosCoeff_app_surjective G c (u.app c (AddCommGrpCat.freeMk r))
+  simp only [NatTrans.app_zero, AddCommGrpCat.zero_apply, ← hx]
+  refine (I.toZerosCoeff_app_eq_zero_iff G x).mpr fun d f hd ↦ ?_
+  refine (I.toZerosCoeff_app_bijective G hd).injective ?_
+  have hmem : R.map f r ∈ ((I.botLocus.{w}).preimage y).obj d := (I.mem_botLocus_iff _).mpr hd
+  have hfx := congrArg (fun w ↦ w.app d (AddCommGrpCat.freeMk ⟨R.map f r, hmem⟩)) hu0
+  have hnat : (I.toZerosCoeff G).app d (G.map f x) =
+      u.app d (AddCommGrpCat.freeMk (R.map f r)) := by
+    rw [NatTrans.naturality_apply (I.toZerosCoeff G) f x, hx,
+      ← NatTrans.naturality_apply u f (AddCommGrpCat.freeMk r), Functor.comp_map,
+      AddCommGrpCat.free_map_apply]
+  rw [NatTrans.comp_app, Functor.whiskerRight_app, ConcreteCategory.comp_apply,
+    AddCommGrpCat.free_map_apply, NatTrans.app_zero, AddCommGrpCat.zero_apply] at hfx
+  simpa [hnat] using hfx
 
 /-- In degree `0`, restriction from any functor `R : C ⥤ Type w` to `I.botLocus.preimage y` is
 injective on `Ext⁰(-, I.zerosCoeff G)`. -/
