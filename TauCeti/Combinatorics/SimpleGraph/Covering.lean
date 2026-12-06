@@ -32,8 +32,8 @@ connected base all fibres of a covering have the same size, and coverings compos
 ## Main results
 
 * `SimpleGraph.Hom.IsCovering.adjMatrix_mulVec_comp_eq`: `A_G (u ∘ f) = (A_H u) ∘ f`.
-* `SimpleGraph.Hom.IsCovering.adjMatrix_mulVec_comp`: eigenvectors of `A_H` pull back to
-  eigenvectors of `A_G` for the same eigenvalue.
+* `SimpleGraph.Hom.IsCovering.adjMatrix_mulVec_comp_iff`: a function on `H` satisfies the
+  eigenvector equation exactly when its pullback to `G` does, for the same eigenvalue.
 * `SimpleGraph.Hom.IsCovering.charpoly_dvd`: the characteristic polynomial of `A_H` divides that
   of `A_G`, over every commutative ring.
 * `SimpleGraph.Hom.IsCovering.exists_adj_of_adj`: edges of the base lift to the cover.
@@ -108,13 +108,14 @@ theorem adjMatrix_mulVec_comp_eq [Fintype V] [Fintype W] [DecidableRel G.Adj] [D
   · obtain ⟨y, hy, rfl⟩ := hb.surjOn (by simpa using hz)
     exact ⟨y, by simpa using hy, rfl⟩
 
-/-- **Eigenvectors pull back along coverings.** If `f : G →g H` is a covering and
-`A_H u = θ u`, then `A_G (u ∘ f) = θ (u ∘ f)`. -/
-theorem adjMatrix_mulVec_comp [Fintype V] [Fintype W] [DecidableRel G.Adj] [DecidableRel H.Adj]
-    {R : Type*} [NonAssocSemiring R] (hf : f.IsCovering) {θ : R} {u : W → R}
-    (hu : H.adjMatrix R *ᵥ u = θ • u) :
-    G.adjMatrix R *ᵥ (u ∘ f) = θ • (u ∘ f) := by
-  rw [hf.adjMatrix_mulVec_comp_eq, hu, Pi.smul_comp]
+/-- A function satisfies the adjacency eigenvector equation exactly when its pullback along a
+covering does, for the same eigenvalue. -/
+theorem adjMatrix_mulVec_comp_iff [Fintype V] [Fintype W] [DecidableRel G.Adj]
+    [DecidableRel H.Adj] {R : Type*} [NonAssocSemiring R] (hf : f.IsCovering)
+    {θ : R} {u : W → R} :
+    G.adjMatrix R *ᵥ (u ∘ f) = θ • (u ∘ f) ↔ H.adjMatrix R *ᵥ u = θ • u := by
+  rw [hf.adjMatrix_mulVec_comp_eq, ← Pi.smul_comp]
+  exact (Function.Surjective.injective_comp_right hf.surjective).eq_iff
 
 /-- **Spectrum containment.** The characteristic polynomial of the adjacency matrix of the base
 of a covering divides that of the cover, over every commutative ring: the spectrum of the base is
@@ -217,8 +218,6 @@ end SimpleGraph.Hom
 /-- A graph isomorphism is a covering. -/
 theorem SimpleGraph.Iso.isCovering {V W : Type*} {G : SimpleGraph V} {H : SimpleGraph W}
     (e : G ≃g H) : e.toHom.IsCovering := by
-  refine ⟨e.surjective, fun x ↦ ⟨fun y hy ↦ e.map_adj_iff.mpr hy, e.injective.injOn, ?_⟩⟩
-  intro y hy
-  refine ⟨e.symm y, ?_, e.apply_symm_apply y⟩
-  simpa only [mem_neighborSet, ← e.map_adj_iff, e.apply_symm_apply,
-    Embedding.coe_toHom, RelIso.coe_toRelEmbedding] using hy
+  refine ⟨e.surjective, fun x ↦ ?_⟩
+  simpa only [Embedding.coe_toHom, RelIso.coe_toRelEmbedding, e.image_neighborSet] using
+    (e.injective.bijOn_image (s := G.neighborSet x))
