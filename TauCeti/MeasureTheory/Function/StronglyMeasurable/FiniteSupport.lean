@@ -43,6 +43,10 @@ countable partition, a function constant on each fibre that vanishes on the fibr
 measure is finitely strongly measurable for the trimmed measure
 (`TauCeti.finStronglyMeasurable_comp_of_forall_measure_fiber_eq_top`).
 
+An almost everywhere strongly measurable function dominated in norm by an almost everywhere
+finitely strongly measurable one is again almost everywhere finitely strongly measurable
+(`MeasureTheory.AEFinStronglyMeasurable.mono`).
+
 Covering the spanning sets of the σ-finite part of a measure space shows that an a.e. finitely
 strongly measurable function, such as a function in `Lᵖ` with `0 < p < ∞`, lives on countably
 many sets of any family that covers every set of finite measure, up to a null set, by countably
@@ -184,6 +188,18 @@ theorem ae_eq_zero_restrict_of_forall_measure_eq_zero_or_top
   rw [EventuallyEq, ae_restrict_iff' hS₀]
   filter_upwards [hft, measure_eq_zero_iff_ae_notMem.1 h0] with x hxt hx hxS
   exact hxt fun hxt' ↦ hx ⟨hxS, hxt'⟩
+
+/-- **Domination.** An almost everywhere strongly measurable function dominated in norm by an
+almost everywhere finitely strongly measurable function is almost everywhere finitely strongly
+measurable: it vanishes almost everywhere wherever the dominating function does. -/
+theorem mono {E F : Type*} [NormedAddCommGroup E] [NormedAddCommGroup F] {f : X → E}
+    {g : X → F} (hg : AEFinStronglyMeasurable g μ) (hf : AEStronglyMeasurable f μ)
+    (h : ∀ᵐ x ∂μ, ‖f x‖ ≤ ‖g x‖) : AEFinStronglyMeasurable f μ := by
+  obtain ⟨t, ht, hgt, htμ⟩ := hg.exists_set_sigmaFinite
+  refine TauCeti.aefinStronglyMeasurable_iff_aestronglyMeasurable_and_exists_set_sigmaFinite.2
+    ⟨hf, t, ht, ?_, htμ⟩
+  filter_upwards [hgt, ae_restrict_of_ae h] with x hx hx'
+  simpa [hx] using hx'
 
 end MeasureTheory.AEFinStronglyMeasurable
 
