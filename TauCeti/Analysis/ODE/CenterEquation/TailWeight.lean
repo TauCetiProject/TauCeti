@@ -50,9 +50,12 @@ This file constructs that weight and proves its basic estimates. The **tail weig
   which is `O(s)` when moreover `γ' = O(s⁻³)` (`TauCeti.isBigO_inner_div_norm_pow_three`,
   `TauCeti.isBigO_deriv_tailWeight`). The derivative of `σ^{1/2}`
   (`TauCeti.eventually_hasDerivAt_sqrt_tailWeight`) is therefore bounded
-  (`TauCeti.isBigO_deriv_sqrt_tailWeight`). By the product rule
-  `(σ^{1/2} ξ)' = σ^{1/2} ξ' + (σ^{1/2})' ξ`, so the `W^{1,q}` norm of `σ^{1/2} ξ` is controlled
-  by the `L^q` norms of `σ^{1/2} ξ` and `σ^{1/2} ξ'`, and conversely.
+  (`TauCeti.isBigO_deriv_sqrt_tailWeight`). These bounds are only asymptotic, so they say
+  nothing about `σ` on a finite interval. On a far tail `(s₀, ∞)`, where `γ` is differentiable
+  and nonzero and the bounds hold with `s₀ ≥ 1`, the product rule
+  `(σ^{1/2} ξ)' = σ^{1/2} ξ' + (σ^{1/2})' ξ` for a locally absolutely continuous `ξ`, together
+  with `‖ξ‖ = O(‖σ^{1/2} ξ‖)` there, makes the `W^{1,q}(s₀, ∞)` norm of `σ^{1/2} ξ` comparable to
+  the `L^q(s₀, ∞)` norms of `σ^{1/2} ξ` and `σ^{1/2} ξ'`.
 
 The `L^q` norms of the weighted space separate the two kinds of tangent data on the tail
 `(s₀, ∞)`, for `1 < q < ∞`:
@@ -60,7 +63,7 @@ The `L^q` norms of the weighted space separate the two kinds of tangent data on 
 * the translation variation `ξ = u_s` has `σ^{1/2} u_s ≍ s⁻¹` and lies in `L^q`
   (`TauCeti.memLp_sqrt_tailWeight_smul`);
 * its longitudinal derivative is `σ ∇_s (Π_L u_s) = σ u_s'`, since `Π_L u_s = u_s`, and
-  `σ u_s' = O(s⁻¹)` lies in `L^q` as well (`TauCeti.memLp_tailWeight_smul_deriv`);
+  `σ u_s' = O(s⁻¹)` lies in `L^q` as well (`TauCeti.memLp_tailWeight_smul_of_isBigO`);
 * a displacement `μ` from the degenerate critical point decaying no faster than `s⁻¹`, as the
   center amplitude of the trajectory does, has `σ^{1/2} μ` bounded below and lies in no `L^q`
   with `q < ∞`
@@ -101,11 +104,11 @@ def tailWeight (γ : ℝ → E) (c a : ℝ) (s : ℝ) : ℝ :=
   (1 - Real.smoothTransition (s - a)) * c + Real.smoothTransition (s - a) * ‖γ s‖⁻¹
 
 /-- The tail weight is the constant `c` on `(-∞, a]`. -/
-theorem tailWeight_of_le (h : s ≤ a) : tailWeight γ c a s = c := by
+@[simp] theorem tailWeight_of_le (h : s ≤ a) : tailWeight γ c a s = c := by
   simp [tailWeight, Real.smoothTransition.zero_of_nonpos (sub_nonpos.2 h)]
 
 /-- The tail weight is `‖γ‖⁻¹` on `[a + 1, ∞)`. -/
-theorem tailWeight_of_add_one_le (h : a + 1 ≤ s) : tailWeight γ c a s = ‖γ s‖⁻¹ := by
+@[simp] theorem tailWeight_of_add_one_le (h : a + 1 ≤ s) : tailWeight γ c a s = ‖γ s‖⁻¹ := by
   simp [tailWeight, Real.smoothTransition.one_of_one_le (le_sub_iff_add_le'.2 h)]
 
 /-- The tail weight is eventually constant at `-∞`. -/
@@ -126,6 +129,18 @@ theorem tailWeight_pos (hc : 0 < c) (hγ : ∀ s > a, γ s ≠ 0) (s : ℝ) : 0 
       (mul_pos (Real.smoothTransition.pos_of_pos (sub_pos.2 h))
         (inv_pos.2 (norm_pos_iff.2 (hγ s h))))
 
+/-- The tail weight is continuous when `γ` is and `γ` does not vanish on `[a, ∞)`. -/
+theorem continuous_tailWeight (hγ : Continuous γ) (hne : ∀ s ≥ a, γ s ≠ 0) :
+    Continuous (tailWeight γ c a) := by
+  refine continuous_iff_continuousAt.2 fun s ↦ ?_
+  rcases lt_or_ge s a with h | h
+  · exact continuousAt_const.congr
+      ((eventually_lt_nhds h).mono fun _ h' ↦ (tailWeight_of_le h'.le).symm)
+  · have hχ : Continuous fun s ↦ Real.smoothTransition (s - a) :=
+      Real.smoothTransition.continuous.comp (continuous_sub_right a)
+    exact ((continuous_const.sub hχ).mul continuous_const).continuousAt.add (hχ.continuousAt.mul
+      (hγ.continuousAt.norm.inv₀ (norm_ne_zero_iff.2 (hne s h))))
+
 /-- The tail weight is eventually nonnegative at `+∞`. -/
 theorem tailWeight_eventually_nonneg : 0 ≤ᶠ[atTop] tailWeight γ c a := by
   filter_upwards [tailWeight_eventuallyEq_atTop (γ := γ) (c := c) (a := a)] with s hs
@@ -144,13 +159,6 @@ theorem isTheta_tailWeight (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ 
     tailWeight γ c a =Θ[atTop] fun s ↦ s ^ 2 := by
   simpa only [inv_inv] using tailWeight_eventuallyEq_atTop.trans_isTheta hγ.inv
 
-/-- If `s⁻² = O(‖γ s‖)` as `s → ∞`, then `γ` is eventually nonzero. -/
-private theorem eventually_ne_zero_of_isBigO
-    (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖) : ∀ᶠ s in atTop, γ s ≠ 0 := by
-  filter_upwards [hγ.eq_zero_imp, eventually_gt_atTop 0] with s hs hs0 h0
-  simp only [h0, norm_zero, forall_const] at hs
-  exact absurd hs (inv_ne_zero (pow_ne_zero 2 hs0.ne'))
-
 /-- If `‖γ s‖ = O(s⁻²)` as `s → ∞` and `γ` is eventually nonzero, then `s² = O(σ)`. -/
 private theorem sq_isBigO_tailWeight (hne : ∀ᶠ s in atTop, γ s ≠ 0)
     (hγ : (fun s ↦ ‖γ s‖) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) :
@@ -159,15 +167,11 @@ private theorem sq_isBigO_tailWeight (hne : ∀ᶠ s in atTop, γ s ≠ 0)
   simp only [inv_inv] at h
   exact h.trans_eventuallyEq tailWeight_eventuallyEq_atTop.symm
 
-/-- `√(s²) = s` for large `s`. -/
-private theorem sqrt_sq_eventuallyEq : (fun s : ℝ ↦ √(s ^ 2)) =ᶠ[atTop] fun s ↦ s :=
-  (eventually_ge_atTop 0).mono fun _ hs ↦ Real.sqrt_sq hs
-
 /-- If `‖γ s‖ = O(s⁻²)` as `s → ∞` and `γ` is eventually nonzero, then `s = O(σ^{1/2})`. -/
 private theorem isBigO_sqrt_tailWeight (hne : ∀ᶠ s in atTop, γ s ≠ 0)
     (hγ : (fun s ↦ ‖γ s‖) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) :
     (fun s : ℝ ↦ s) =O[atTop] fun s ↦ √(tailWeight γ c a s) :=
-  sqrt_sq_eventuallyEq.symm.trans_isBigO
+  EventuallyEq.trans_isBigO ((eventually_ge_atTop 0).mono fun _ hs ↦ (Real.sqrt_sq hs).symm)
     ((sq_isBigO_tailWeight hne hγ).sqrt tailWeight_eventually_nonneg)
 
 /-- **The square root of the tail weight grows linearly.** If `‖γ s‖ ≍ s⁻²` as `s → ∞`, then
@@ -176,7 +180,9 @@ theorem isTheta_sqrt_tailWeight (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s :
     (fun s ↦ √(tailWeight γ c a s)) =Θ[atTop] fun s ↦ s := by
   refine ⟨IsBigO.trans_eventuallyEq
     ((isTheta_tailWeight hγ).1.sqrt (Eventually.of_forall fun s ↦ sq_nonneg s))
-    sqrt_sq_eventuallyEq, isBigO_sqrt_tailWeight (eventually_ne_zero_of_isBigO hγ.2) hγ.1⟩
+    ((eventually_ge_atTop 0).mono fun _ hs ↦ Real.sqrt_sq hs),
+    isBigO_sqrt_tailWeight ((hγ.2.eventually_ne_zero ((eventually_gt_atTop 0).mono
+      fun _ hs ↦ inv_ne_zero (pow_ne_zero 2 hs.ne'))).mono fun _ ↦ norm_ne_zero_iff.1) hγ.1⟩
 
 /-- **Displacements from the degenerate critical point are not in the weighted space.** If
 `‖γ s‖ = O(s⁻²)` as `s → ∞` and `γ` is eventually nonzero, then for every `μ` with
@@ -188,14 +194,58 @@ theorem not_memLp_sqrt_tailWeight_smul [NormedSpace ℝ E] (hne : ∀ᶠ s in at
     (hμ : (fun s : ℝ ↦ s⁻¹) =O[atTop] fun s ↦ ‖μ s‖) {q : ℝ≥0∞} (hq : q ≠ 0) (hq' : q ≠ ∞)
     (s₀ : ℝ) :
     ¬MemLp (fun s ↦ √(tailWeight γ c a s) • μ s) q (volume.restrict (Ioi s₀)) := by
-  refine not_memLp_Ioi_of_isBigO_one (IsBigO.of_norm_right ?_) hq hq'
+  refine IsBigO.not_memLp_Ioi_of_isBigO_one (IsBigO.of_norm_right ?_) hq hq'
   refine ((isBigO_sqrt_tailWeight (c := c) (a := a) hne hγ).mul hμ).congr' ?_
     (Eventually.of_forall fun s ↦ ?_)
   · filter_upwards [eventually_gt_atTop 0] with s hs
     exact mul_inv_cancel₀ hs.ne'
   · simp only [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _)]
 
-/-! ### Smoothness, derivatives and integrability -/
+/-- **The weighted translation variation is in `L^q`.** If `γ` is continuous, does not vanish on
+`[a, ∞)` and `‖γ s‖ = O(s⁻²)` as `s → ∞`, then `σ^{1/2} γ`, of norm `‖γ‖^{1/2} = O(s⁻¹)` on the
+tail, lies in `L^q` on every half-line `(s₀, ∞)` for `1 < q < ∞`. For the velocity `γ = u_s` of a
+trajectory this is the first term of the weighted norm of its translation variation. -/
+theorem memLp_sqrt_tailWeight_smul [NormedSpace ℝ E] (hγc : Continuous γ) (hne : ∀ s ≥ a, γ s ≠ 0)
+    (hγ : (fun s ↦ ‖γ s‖) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) {q : ℝ≥0∞} (hq : 1 < q)
+    (hq' : q ≠ ∞) (s₀ : ℝ) :
+    MemLp (fun s ↦ √(tailWeight γ c a s) • γ s) q (volume.restrict (Ioi s₀)) := by
+  have hq₁ : 1 < q.toReal := by
+    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq').2 hq
+  refine ((continuous_tailWeight hγc hne).sqrt.smul hγc).continuousOn.memLp_Ioi_of_isBigO_rpow
+    (r := -1) ?_ (zero_lt_one.trans hq).ne' hq' (by linarith)
+  refine IsBigO.of_norm_left ?_
+  have hn : (fun s ↦ ‖√(tailWeight γ c a s) • γ s‖) =ᶠ[atTop] fun s ↦ √‖γ s‖ := by
+    filter_upwards [tailWeight_eventuallyEq_atTop (γ := γ) (c := c) (a := a)] with s hs
+    rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), hs, Real.sqrt_inv]
+    rcases (Real.sqrt_nonneg ‖γ s‖).eq_or_lt with h | h
+    · rw [← h, inv_zero, zero_mul]
+    · rw [inv_mul_eq_iff_eq_mul₀ h.ne']
+      exact (Real.mul_self_sqrt (norm_nonneg _)).symm
+  refine hn.trans_isBigO
+    ((hγ.sqrt (Eventually.of_forall fun s ↦ by positivity)).trans_eventuallyEq ?_)
+  filter_upwards [eventually_gt_atTop 0] with s hs
+  rw [Real.sqrt_inv, Real.sqrt_sq hs.le, Real.rpow_neg_one]
+
+/-- **The weighted longitudinal derivative of the translation variation is in `L^q`.** If `γ` and
+`γ'` are continuous, `γ` does not vanish on `[a, ∞)`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as
+`s → ∞`, then `σ γ' = O(s⁻¹)` lies in `L^q` on every half-line `(s₀, ∞)` for `1 < q < ∞`. For the
+velocity `γ = u_s` of a trajectory, `Π_L u_s = u_s`, so `σ γ'` is the longitudinal term
+`σ ∇_s (Π_L u_s)` of the weighted norm of the translation variation. -/
+theorem memLp_tailWeight_smul_of_isBigO [NormedSpace ℝ E] (hγc : Continuous γ)
+    (hne : ∀ s ≥ a, γ s ≠ 0) (hγ'c : Continuous γ')
+    (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
+    (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) {q : ℝ≥0∞} (hq : 1 < q) (hq' : q ≠ ∞) (s₀ : ℝ) :
+    MemLp (fun s ↦ tailWeight γ c a s • γ' s) q (volume.restrict (Ioi s₀)) := by
+  have hq₁ : 1 < q.toReal := by
+    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq').2 hq
+  refine ((continuous_tailWeight hγc hne).smul hγ'c).continuousOn.memLp_Ioi_of_isBigO_rpow
+    (r := -1) ?_ (zero_lt_one.trans hq).ne' hq' (by linarith)
+  refine ((isBigO_tailWeight hγ).smul hγ').trans_eventuallyEq ?_
+  filter_upwards [eventually_gt_atTop 0] with s hs
+  rw [smul_eq_mul, Real.rpow_neg_one]
+  field_simp
+
+/-! ### Smoothness and derivatives -/
 
 variable [InnerProductSpace ℝ E]
 
@@ -210,11 +260,6 @@ theorem contDiff_tailWeight {n : ℕ∞} (hγ : ContDiff ℝ n γ) (hne : ∀ s 
       Real.smoothTransition.contDiff.comp (contDiff_id.sub contDiff_const)
     exact ((contDiff_const.sub hχ).mul contDiff_const).contDiffAt.add (hχ.contDiffAt.mul
       ((hγ.contDiffAt.norm ℝ (hne s h)).inv (norm_ne_zero_iff.2 (hne s h))))
-
-/-- The tail weight is continuous when `γ` is and `γ` does not vanish on `[a, ∞)`. -/
-theorem continuous_tailWeight (hγ : Continuous γ) (hne : ∀ s ≥ a, γ s ≠ 0) :
-    Continuous (tailWeight γ c a) :=
-  contDiff_zero.1 (contDiff_tailWeight (n := 0) (contDiff_zero.2 hγ) hne)
 
 /-- The tail weight is locally Lipschitz when `γ` is `C¹` and does not vanish on `[a, ∞)`. -/
 theorem locallyLipschitz_tailWeight (hγ : ContDiff ℝ 1 γ) (hne : ∀ s ≥ a, γ s ≠ 0) :
@@ -268,72 +313,32 @@ theorem isBigO_deriv_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (γ' s)
     (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
     (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     deriv (tailWeight γ c a) =O[atTop] fun s ↦ s :=
+  have hne : ∀ᶠ s in atTop, γ s ≠ 0 := (hγ.eventually_ne_zero ((eventually_gt_atTop 0).mono
+    fun _ hs ↦ inv_ne_zero (pow_ne_zero 2 hs.ne'))).mono fun _ ↦ norm_ne_zero_iff.1
   ((isBigO_inner_div_norm_pow_three hγ hγ').neg_left).congr'
-    ((eventually_hasDerivAt_tailWeight hγd (eventually_ne_zero_of_isBigO hγ)).mono
-      fun _ hs ↦ hs.deriv.symm) EventuallyEq.rfl
+    ((eventually_hasDerivAt_tailWeight hγd hne).mono fun _ hs ↦ hs.deriv.symm) EventuallyEq.rfl
 
 /-- **The square root of the tail weight has bounded derivative.** If `γ` eventually has
 derivative `γ'`, `‖γ s‖ ≍ s⁻²` and `γ' = O(s⁻³)` as `s → ∞`, then the derivative of `σ^{1/2}` is
-bounded. By the product rule `(σ^{1/2} ξ)' = σ^{1/2} ξ' + (σ^{1/2})' ξ`, so the `W^{1,q}` norm
-of `σ^{1/2} ξ` is controlled by the `L^q` norms of `σ^{1/2} ξ` and `σ^{1/2} ξ'`, and conversely. -/
+bounded at `+∞`. On a far tail `(s₀, ∞)` where this bound and `σ^{1/2} ≍ s` hold with `s₀ ≥ 1`,
+and `γ` is differentiable and nonzero, the product rule
+`(σ^{1/2} ξ)' = σ^{1/2} ξ' + (σ^{1/2})' ξ` for a locally absolutely continuous `ξ` therefore makes
+the `W^{1,q}(s₀, ∞)` norm of `σ^{1/2} ξ` comparable to the `L^q(s₀, ∞)` norms of `σ^{1/2} ξ` and
+`σ^{1/2} ξ'`. -/
 theorem isBigO_deriv_sqrt_tailWeight (hγd : ∀ᶠ s in atTop, HasDerivAt γ (γ' s) s)
     (hγ : (fun s ↦ ‖γ s‖) =Θ[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹)
     (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) :
     deriv (fun s ↦ √(tailWeight γ c a s)) =O[atTop] fun _ ↦ (1 : ℝ) := by
+  have hne : ∀ᶠ s in atTop, γ s ≠ 0 := (hγ.2.eventually_ne_zero ((eventually_gt_atTop 0).mono
+    fun _ hs ↦ inv_ne_zero (pow_ne_zero 2 hs.ne'))).mono fun _ ↦ norm_ne_zero_iff.1
   have h₁ := (isBigO_inner_div_norm_pow_three hγ.2 hγ').neg_left
   have h₂ : (fun s ↦ (2 * √(tailWeight γ c a s))⁻¹) =O[atTop] fun s : ℝ ↦ s⁻¹ :=
     ((isTheta_sqrt_tailWeight hγ).const_mul_left two_ne_zero).inv.1
   refine (h₁.mul h₂).congr' ?_ ?_
-  · filter_upwards [eventually_hasDerivAt_sqrt_tailWeight (c := c) (a := a) hγd
-      (eventually_ne_zero_of_isBigO hγ.2)] with s hs
+  · filter_upwards [eventually_hasDerivAt_sqrt_tailWeight (c := c) (a := a) hγd hne] with s hs
     rw [hs.deriv]
     exact (div_eq_mul_inv _ _).symm
   · filter_upwards [eventually_gt_atTop 0] with s hs
     field_simp
-
-/-- **The weighted translation variation is in `L^q`.** If `γ` is continuous, does not vanish on
-`[a, ∞)` and `‖γ s‖ = O(s⁻²)` as `s → ∞`, then `σ^{1/2} γ`, of norm `‖γ‖^{1/2} = O(s⁻¹)` on the
-tail, lies in `L^q` on every half-line `(s₀, ∞)` for `1 < q < ∞`. For the velocity `γ = u_s` of a
-trajectory this is the first term of the weighted norm of its translation variation. -/
-theorem memLp_sqrt_tailWeight_smul (hγc : Continuous γ) (hne : ∀ s ≥ a, γ s ≠ 0)
-    (hγ : (fun s ↦ ‖γ s‖) =O[atTop] fun s : ℝ ↦ (s ^ 2)⁻¹) {q : ℝ≥0∞} (hq : 1 < q)
-    (hq' : q ≠ ∞) (s₀ : ℝ) :
-    MemLp (fun s ↦ √(tailWeight γ c a s) • γ s) q (volume.restrict (Ioi s₀)) := by
-  have hq₁ : 1 < q.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq').2 hq
-  refine memLp_Ioi_of_isBigO_rpow (r := -1)
-    (((continuous_tailWeight hγc hne).sqrt.smul hγc).continuousOn) ?_
-    (zero_lt_one.trans hq).ne' hq' (by linarith)
-  refine IsBigO.of_norm_left ?_
-  have hn : (fun s ↦ ‖√(tailWeight γ c a s) • γ s‖) =ᶠ[atTop] fun s ↦ √‖γ s‖ := by
-    filter_upwards [tailWeight_eventuallyEq_atTop (γ := γ) (c := c) (a := a)] with s hs
-    rw [norm_smul, Real.norm_of_nonneg (Real.sqrt_nonneg _), hs, Real.sqrt_inv]
-    rcases (Real.sqrt_nonneg ‖γ s‖).eq_or_lt with h | h
-    · rw [← h, inv_zero, zero_mul]
-    · rw [inv_mul_eq_iff_eq_mul₀ h.ne']
-      exact (Real.mul_self_sqrt (norm_nonneg _)).symm
-  refine hn.trans_isBigO
-    ((hγ.sqrt (Eventually.of_forall fun s ↦ by positivity)).trans_eventuallyEq ?_)
-  filter_upwards [eventually_gt_atTop 0] with s hs
-  rw [Real.sqrt_inv, Real.sqrt_sq hs.le, Real.rpow_neg_one]
-
-/-- **The weighted longitudinal derivative of the translation variation is in `L^q`.** If `γ` and
-`γ'` are continuous, `γ` does not vanish on `[a, ∞)`, `s⁻² = O(‖γ s‖)` and `γ' = O(s⁻³)` as
-`s → ∞`, then `σ γ' = O(s⁻¹)` lies in `L^q` on every half-line `(s₀, ∞)` for `1 < q < ∞`. For the
-velocity `γ = u_s` of a trajectory, `Π_L u_s = u_s`, so `σ γ'` is the longitudinal term
-`σ ∇_s (Π_L u_s)` of the weighted norm of the translation variation. -/
-theorem memLp_tailWeight_smul_deriv (hγc : Continuous γ) (hne : ∀ s ≥ a, γ s ≠ 0)
-    (hγ'c : Continuous γ') (hγ : (fun s : ℝ ↦ (s ^ 2)⁻¹) =O[atTop] fun s ↦ ‖γ s‖)
-    (hγ' : γ' =O[atTop] fun s : ℝ ↦ (s ^ 3)⁻¹) {q : ℝ≥0∞} (hq : 1 < q) (hq' : q ≠ ∞) (s₀ : ℝ) :
-    MemLp (fun s ↦ tailWeight γ c a s • γ' s) q (volume.restrict (Ioi s₀)) := by
-  have hq₁ : 1 < q.toReal := by
-    simpa using (ENNReal.toReal_lt_toReal ENNReal.one_ne_top hq').2 hq
-  refine memLp_Ioi_of_isBigO_rpow (r := -1)
-    (((continuous_tailWeight hγc hne).smul hγ'c).continuousOn) ?_
-    (zero_lt_one.trans hq).ne' hq' (by linarith)
-  refine ((isBigO_tailWeight hγ).smul hγ').trans_eventuallyEq ?_
-  filter_upwards [eventually_gt_atTop 0] with s hs
-  rw [smul_eq_mul, Real.rpow_neg_one]
-  field_simp
 
 end TauCeti

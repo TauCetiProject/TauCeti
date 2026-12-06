@@ -39,8 +39,9 @@ A locally integrable exponential weight with sufficient logarithmic growth is in
 (`TauCeti.integrable_one_add_abs_rpow_mul_exp_neg_of_log_growth`).
 
 For `0 < p < ∞`, a function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ` on
-`(a, ∞)` whenever `r p < -1` (`TauCeti.memLp_Ioi_of_isBigO_rpow`), while a function bounded below
-by a positive constant at `+∞` lies in no such `Lᵖ` (`TauCeti.not_memLp_Ioi_of_isBigO_one`).
+`(a, ∞)` whenever `r p < -1` (`ContinuousOn.memLp_Ioi_of_isBigO_rpow`), while a function bounded
+below by a positive constant at `+∞` lies in no such `Lᵖ`
+(`Asymptotics.IsBigO.not_memLp_Ioi_of_isBigO_one`).
 -/
 
 public section
@@ -153,9 +154,10 @@ theorem integrableOn_Ioi_sub_pow_smul {E : Type*} [NormedAddCommGroup E] [Normed
 
 /-- For `0 < p < ∞`, a function continuous on `[a, ∞)` with `f(t) = O(t^r)` at `+∞` lies in `Lᵖ`
 on `(a, ∞)` whenever `r p < -1`. -/
-theorem memLp_Ioi_of_isBigO_rpow {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a r : ℝ}
-    {p : ℝ≥0∞} (hf : ContinuousOn f (Ici a)) (hO : f =O[atTop] fun t ↦ t ^ r) (hp0 : p ≠ 0)
-    (hp : p ≠ ∞) (hrp : r * p.toReal < -1) : MemLp f p (volume.restrict (Ioi a)) := by
+theorem _root_.ContinuousOn.memLp_Ioi_of_isBigO_rpow {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {a r : ℝ} {p : ℝ≥0∞} (hf : ContinuousOn f (Ici a))
+    (hO : f =O[atTop] fun t ↦ t ^ r) (hp0 : p ≠ 0) (hp : p ≠ ∞) (hrp : r * p.toReal < -1) :
+    MemLp f p (volume.restrict (Ioi a)) := by
   refine (integrable_norm_rpow_iff
     ((hf.mono Ioi_subset_Ici_self).aestronglyMeasurable measurableSet_Ioi) hp0 hp).1 ?_
   refine (LocallyIntegrableOn.integrableOn_of_isBigO_atTop (g := fun t ↦ t ^ (r * p.toReal))
@@ -168,8 +170,8 @@ theorem memLp_Ioi_of_isBigO_rpow {E : Type*} [NormedAddCommGroup E] {f : ℝ →
 
 /-- For `0 < p < ∞`, a function bounded below by a positive constant at `+∞`, in the sense that
 `1 = O(f)`, does not lie in `Lᵖ` on any half-line `(a, ∞)`. -/
-theorem not_memLp_Ioi_of_isBigO_one {E : Type*} [NormedAddCommGroup E] {f : ℝ → E} {a : ℝ}
-    {p : ℝ≥0∞} (hO : (fun _ ↦ (1 : ℝ)) =O[atTop] f) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
+theorem _root_.Asymptotics.IsBigO.not_memLp_Ioi_of_isBigO_one {E : Type*} [NormedAddCommGroup E]
+    {f : ℝ → E} {a : ℝ} {p : ℝ≥0∞} (hO : (fun _ ↦ (1 : ℝ)) =O[atTop] f) (hp0 : p ≠ 0) (hp : p ≠ ∞) :
     ¬MemLp f p (volume.restrict (Ioi a)) := by
   intro hf
   obtain ⟨C, hC⟩ := hO.bound
