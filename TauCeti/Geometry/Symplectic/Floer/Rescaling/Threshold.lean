@@ -175,12 +175,10 @@ private theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_resc
   -- rescaled closed unit disc in `Ω`; eventually every index is one of them.
   set S : Set ι := {i | ((p i, z i), ε i) ∈ closedBall ((p₀, z₀), (0 : ℝ)) η ∧ 0 < ε i ∧
     ∀ v ∈ closedBall (0 : ℝ × ℝ) 1, z i + ε i • v ∈ Ω}
-  have hS : ∀ᶠ i in l, i ∈ S := by
-    have hq := (hp.prodMk_nhds hz).prodMk_nhds hε0
-    filter_upwards [hq.eventually (closedBall_mem_nhds _ hη), (tendsto_nhdsWithin_iff.1 hε).2,
-      hq.eventually ((isCompact_closedBall (0 : ℝ × ℝ) 1).eventually_forall_prodMk_add_smul_mem
-        (prod_mem_nhds univ_mem (hΩ.mem_nhds hz₀)))] with i h₁ h₂ h₃
-    exact ⟨h₁, h₂, fun v hv ↦ (h₃ v hv).2⟩
+  have hS : ∀ᶠ i in l, i ∈ S :=
+    (((hp.prodMk_nhds hz).prodMk_nhds hε0).eventually (closedBall_mem_nhds _ hη)).and <|
+      (tendsto_nhdsWithin_iff.1 hε).2.and <| (isCompact_closedBall (0 : ℝ × ℝ) 1)
+        |>.eventually_forall_add_smul_mem_of_tendsto hz hε0 (hΩ.mem_nhds hz₀)
   have hSmem (i : S) : ((p i, z i), ε i) ∈ closedBall ((p₀, z₀), (0 : ℝ)) η ∧ 0 < ε i ∧
       ∀ v ∈ closedBall (0 : ℝ × ℝ) 1, z i + ε i • v ∈ Ω := i.property
   -- The energy densities of the rescaled maps are `εᵢ² ρᵢ(zᵢ + εᵢ v)`, continuous on the closed
@@ -192,10 +190,8 @@ private theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_resc
   have hint (i : S) : IntegrableOn (fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v)) (ball 0 1) := by
     refine (ContinuousOn.integrableOn_compact (isCompact_closedBall _ _) ?_).mono_set
       ball_subset_closedBall
-    refine continuousOn_const.mul ((continuousOn_floerEnergyDensity_of_parametric hXs hXt
-      (hΩ.inter (hW.preimage (by fun_prop))) (fun y hy ↦ hy.2) ((hu i).mono inter_subset_left)).comp
-        (by fun_prop) fun v hv ↦ ⟨(hSmem i).2.2 v hv, ?_⟩)
-    exact hCDW (hηCD _ (hSmem i).1 v hv)
+    exact continuousOn_floerEnergyDensity_rescale_of_parametric hXs hXt hW hΩ (hu i)
+      fun v hv ↦ ⟨(hSmem i).2.2 v hv, hCDW (hηCD _ (hSmem i).1 v hv)⟩
   have key := hconc (ι := S) (l := l.comap (↑)) (q := fun i ↦ ((p i, z i), ε i))
     (u := fun i v ↦ u i (z i + ε i • v)) (w := fun i ↦ w i) (fun i ↦ (hSmem i).1)
     (fun i ↦ ((hu i).comp_add_smul (z i) (ε i)).mono fun v hv ↦
@@ -265,12 +261,11 @@ theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyD
     (by simpa using hw.sub_const w₀) (hblow.congr fun i ↦ by rw [smul_sub, add_add_sub_cancel])
     (min r 1) ⟨lt_min hr one_pos, min_le_right _ _⟩
   -- Eventually the rescaled disc `closedBall w₀ r` lies in `Ω ∩ D`, and `pᵢ ∈ C`.
-  have hmem := ((hp.prodMk_nhds hz).prodMk_nhds hε0).eventually
-    ((isCompact_closedBall (0 : ℝ × ℝ) (‖w₀‖ + r)).eventually_forall_prodMk_add_smul_mem
-      (prod_mem_nhds univ_mem (inter_mem (hΩ.mem_nhds hz₀) hD)))
+  have hmem := (isCompact_closedBall (0 : ℝ × ℝ) (‖w₀‖ + r))
+    |>.eventually_forall_add_smul_mem_of_tendsto hz hε0 (inter_mem (hΩ.mem_nhds hz₀) hD)
   filter_upwards [hkey, hmem, hp.eventually hC] with i hi hmemi hpi
   have hin (v : ℝ × ℝ) (hv : v ∈ closedBall w₀ r) : z i + ε i • v ∈ Ω ∩ D := by
-    refine (hmemi v (mem_closedBall_zero_iff.2 ?_)).2
+    refine hmemi v (mem_closedBall_zero_iff.2 ?_)
     calc ‖v‖ ≤ ‖w₀‖ + ‖v - w₀‖ := by simpa using norm_add_le w₀ (v - w₀)
       _ ≤ ‖w₀‖ + r := by gcongr; exact mem_closedBall_iff_norm.1 hv
   -- Translating the disc `B_{min r 1}(0)` to `B_{min r 1}(w₀)`.
@@ -281,9 +276,8 @@ theorem IsNondegenerate.exists_pos_forall_eventually_le_setIntegral_floerEnergyD
       (μ := volume) (fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v)) 0 w₀ (min r 1)
   -- The rescaled densities are continuous and nonnegative on `closedBall w₀ r`.
   have hcont : ContinuousOn (fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v)) (closedBall w₀ r) :=
-    continuousOn_const.mul ((continuousOn_floerEnergyDensity_of_parametric hXs hXt
-      (hΩ.inter (hW.preimage (by fun_prop))) (fun y hy ↦ hy.2) ((hu i).mono inter_subset_left)).comp
-        (by fun_prop) fun v hv ↦ ⟨(hin v hv).1, hCDW ⟨hpi, (hin v hv).2⟩⟩)
+    continuousOn_floerEnergyDensity_rescale_of_parametric hXs hXt hW hΩ (hu i)
+      fun v hv ↦ ⟨(hin v hv).1, hCDW ⟨hpi, (hin v hv).2⟩⟩
   have hnn : 0 ≤ᵐ[volume.restrict (ball w₀ r)] fun v ↦ ε i ^ 2 * ρ i (z i + ε i • v) :=
     (ae_restrict_iff' measurableSet_ball).2 <| .of_forall fun v hv ↦ mul_nonneg (sq_nonneg _)
       (floerEnergyDensity_nonneg hω (hJt _ hpi _ (hin v (ball_subset_closedBall hv)).2 _)
@@ -357,16 +351,15 @@ theorem IsNondegenerate.exists_pos_forall_exists_eventually_floerEnergyDensity_r
     (‖w₀‖ - 1) (by linarith)
   obtain ⟨k, hk, hEk, hεk, hpk, hmemk⟩ := (hkey.and ((hφt.eventually hE).and
     ((hφt.eventually (tendsto_nhdsWithin_iff.1 hε).2).and ((hφt.eventually (hp.eventually hC)).and
-      ((((hp.prodMk_nhds hz).prodMk_nhds (tendsto_nhdsWithin_iff.1 hε).1).comp hφt).eventually
-        ((isCompact_closedBall (0 : ℝ × ℝ) (2 * ‖w₀‖)).eventually_forall_prodMk_add_smul_mem
-          (prod_mem_nhds univ_mem (hΩ.mem_nhds hz₀)))))))).exists
+      ((isCompact_closedBall (0 : ℝ × ℝ) (2 * ‖w₀‖)).eventually_forall_add_smul_mem_of_tendsto
+        (hz.comp hφt) ((tendsto_nhdsWithin_iff.1 hε).1.comp hφt) (hΩ.mem_nhds hz₀)))))).exists
   -- The rescaling carries `B_{‖w₀‖ - 1}(w₀)` into `Ω` outside `B_{εₙ}(zₙ)`.
   have hsub : MapsTo (fun y ↦ z (φ k) + ε (φ k) • y) (ball w₀ (‖w₀‖ - 1))
       (Ω \ ball (z (φ k)) (ε (φ k))) := by
     intro y hy
     have hy' : ‖y - w₀‖ < ‖w₀‖ - 1 := mem_ball_iff_norm.1 hy
     have hy₁ : 1 < ‖y‖ := by linarith [norm_sub_norm_le w₀ y, norm_sub_rev w₀ y]
-    refine ⟨(hmemk y (mem_closedBall_zero_iff.2 (by linarith [norm_le_insert' y w₀]))).2,
+    refine ⟨hmemk y (mem_closedBall_zero_iff.2 (by linarith [norm_le_insert' y w₀])),
       fun hb ↦ ?_⟩
     rw [mem_ball_iff_norm, add_sub_cancel_left, norm_smul, Real.norm_eq_abs,
       abs_of_pos (mem_Ioi.1 hεk)] at hb

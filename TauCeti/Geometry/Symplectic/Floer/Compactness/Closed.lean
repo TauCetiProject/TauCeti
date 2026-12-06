@@ -281,6 +281,24 @@ theorem continuousOn_floerEnergyDensity_of_parametric {W : Set (P × (ℝ × ℝ
     (fun α ↦ continuousOn_hamiltonianVectorFieldInChartAt_of_uncurry (hXt α).continuousOn
       fun y hy ↦ ⟨hpΩ y.1 hy.1, hy.2⟩)
 
+omit [FiniteDimensional ℝ E] [CompactSpace M] [FiniteDimensional ℝ P] in
+/-- The energy density `ε² ρ(z + ε v)` of the rescaling `v ↦ u(z + ε v)` of a `C³` map `u` on an
+open set `Ω`, for one member `K_p` of a family as in
+`continuousOn_floerEnergyDensity_of_parametric`, is continuous on every set `s` whose rescaled
+image `z + ε • s` lies in `Ω`, with `{p} × (z + ε • s) ⊆ W` for an open set `W`. -/
+theorem continuousOn_floerEnergyDensity_rescale_of_parametric {W : Set (P × (ℝ × ℝ))}
+    {Ω s : Set (ℝ × ℝ)} {p : P} {u : ℝ × ℝ → M} {z : ℝ × ℝ} {ε : ℝ}
+    (hXs : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Ks))
+      (W ×ˢ (extChartAt I α).target))
+    (hXt : ∀ α, ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry Kt))
+      (W ×ˢ (extChartAt I α).target))
+    (hW : IsOpen W) (hΩ : IsOpen Ω) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 3 u Ω)
+    (hs : ∀ v ∈ s, z + ε • v ∈ Ω ∧ (p, z + ε • v) ∈ W) :
+    ContinuousOn (fun v ↦ ε ^ 2 * ω.floerEnergyDensity (Ks p) (Kt p) u (z + ε • v)) s :=
+  continuousOn_const.mul ((continuousOn_floerEnergyDensity_of_parametric hXs hXt
+    (hΩ.inter (hW.preimage (by fun_prop))) (fun _ hy ↦ hy.2) (hu.mono inter_subset_left)).comp
+      (by fun_prop) hs)
+
 /-- **Energy on the discs of Hofer's lemma, over a compact parameter window.** Under the hypotheses
 of the mean-value inequality on a closed manifold
 (`IsNondegenerate.exists_pos_forall_sq_mul_floerEnergyDensity_le_of_dist_lt`), with the
