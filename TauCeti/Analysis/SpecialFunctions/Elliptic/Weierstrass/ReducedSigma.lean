@@ -29,9 +29,8 @@ formulas for the Weierstrass product it inherits the addition formula
 `σ(u + v) σ(u - v) = (℘(v) - ℘(u)) σ(u)² σ(v)²`
 (`PeriodPair.reducedSigma_add_mul_reducedSigma_sub`), the duplication formula
 `σ(2 z) = -℘'(z) σ(z)⁴` (`PeriodPair.reducedSigma_two_mul`), and lattice-homothety scaling
-`σ_{c • Λ}(c z) = c σ_Λ(z)` (`PeriodPair.weierstrassSigma_smul`, `PeriodPair.reducedSigma_smul`,
-`PeriodPair.twistedTranslate_reducedSigma_smul`), with the Hermitian form of the datum invariant
-under `(u, z) ↦ (c u, c z)` (`PeriodPair.form_sigmaSignData_smul`). Off the
+`σ_{c • Λ}(c z) = c σ_Λ(z)` (`PeriodPair.reducedSigma_smul`,
+`PeriodPair.twistedTranslate_reducedSigma_smul`). Off the
 lattice its logarithmic derivative is `ζ(z) - s₂ z` (`PeriodPair.logDeriv_reducedSigma`), whose
 derivative is `-℘(z) - s₂` (`PeriodPair.hasDerivAt_logDeriv_reducedSigma`).
 
@@ -247,35 +246,6 @@ theorem hasDerivAt_logDeriv_reducedSigma {z : ℂ} (hz : z ∉ L.lattice) :
 
 /-! ### Scaling under lattice homotheties -/
 
-/-- **Homothety scaling of Weierstrass sigma**: `(c • L).weierstrassSigma (c * z) =
-c * L.weierstrassSigma z` for every `c : ℂˣ` and `z : ℂ`. -/
-@[simp]
-theorem weierstrassSigma_smul (c : ℂˣ) (z : ℂ) :
-    (c • L).weierstrassSigma ((c : ℂ) * z) = (c : ℂ) * L.weierstrassSigma z := by
-  obtain ⟨a, -, ha⟩ := (logDeriv_eqOn_iff (𝕜 := ℂ)
-    (f := (c • L).weierstrassSigma ∘ fun w : ℂ ↦ (c : ℂ) * w) (g := L.weierstrassSigma)
-    ((c • L).differentiable_weierstrassSigma.comp (by fun_prop)).differentiableOn
-    L.differentiable_weierstrassSigma.differentiableOn
-    L.isClosed_lattice.isOpen_compl
-    (L.countable_lattice.isConnected_compl_of_one_lt_rank (by simp)).isPreconnected
-    (fun w hw ↦ L.weierstrassSigma_ne_zero hw)
-    (fun w hw ↦ (c • L).weierstrassSigma_ne_zero
-      ((L.mul_mem_lattice_smul_iff c).not.mpr hw))).mp fun w hw ↦ by
-      rw [logDeriv_comp ((c • L).differentiable_weierstrassSigma _) (by fun_prop),
-        (c • L).logDeriv_weierstrassSigma ((L.mul_mem_lattice_smul_iff c).not.mpr hw),
-        L.weierstrassZeta_smul c w, L.logDeriv_weierstrassSigma hw]
-      simp [c.ne_zero]
-  have hall : ∀ w : ℂ, (c • L).weierstrassSigma ((c : ℂ) * w) = a * L.weierstrassSigma w := by
-    intro w
-    by_cases hw : w ∈ L.lattice
-    · simp [(c • L).weierstrassSigma_eq_zero_iff.mpr ((L.mul_mem_lattice_smul_iff c).mpr hw),
-        L.weierstrassSigma_eq_zero_iff.mpr hw]
-    · simpa [Function.comp_def, smul_eq_mul] using ha hw
-  have hderiv := congrArg (fun f ↦ deriv f 0) (funext hall)
-  simp only [deriv_comp_mul_left, deriv_const_mul_field', mul_zero,
-    deriv_weierstrassSigma_zero, smul_eq_mul, mul_one] at hderiv
-  rw [hall z, hderiv]
-
 /-- **Homothety scaling of reduced sigma**: `(c • L).reducedSigma (c * z) = c * L.reducedSigma z`
 for every `c : ℂˣ` and `z : ℂ`. -/
 @[simp]
@@ -287,19 +257,6 @@ theorem reducedSigma_smul (c : ℂˣ) (z : ℂ) :
     field_simp [c.ne_zero]
   rw [harg]
   ring
-
-/-- The Hermitian form of `ZLattice.sigmaSignData` is invariant under complex homothety
-`L ↦ c • L`. -/
-theorem form_sigmaSignData_smul (c : ℂˣ) (u z : ℂ) :
-    (ZLattice.sigmaSignData (c • L).lattice).form ((c : ℂ) * u) ((c : ℂ) * z) =
-      (ZLattice.sigmaSignData L.lattice).form u z := by
-  have hcov : (ZLattice.covolume (c • L).lattice : ℂ) =
-      (c : ℂ) * conj (c : ℂ) * (ZLattice.covolume L.lattice : ℂ) := by
-    rw [L.covolume_lattice_smul c, Complex.ofReal_mul, Complex.ofReal_pow, ← Complex.mul_conj']
-  simp only [ZLattice.form_sigmaSignData_apply, map_mul, hcov]
-  have hc : (c : ℂ) ≠ 0 := c.ne_zero
-  have hcc : conj (c : ℂ) ≠ 0 := (map_ne_zero conj).mpr hc
-  field_simp [hc, hcc]
 
 /-- **Homothety scaling of twisted translates of reduced sigma**: for every `c : ℂˣ` and
 `u, z : ℂ`, `(T_{c u} σ_{c • L})(c z) = c * (T_u σ_L)(z)`. -/
