@@ -430,12 +430,14 @@ theorem coe_cohomologyLocalSystemMonodromyEquiv_apply (p : ℤ)
   (rfl)
 
 /-- The zero of the DG local system of `cohomologyLocalSystem M p` is the zero of `H^p(𝓕)`. -/
+@[simp]
 theorem coe_zero_cohomologyLocalSystem (p : ℤ) :
     Subtype.val (0 : classicalDGLocalSystem x (M.cohomologyLocalSystem p)) = 0 :=
   -- The fibre of the classical DG local system is `H^p(𝓕)`, with its zero, by definition.
   (rfl)
 
 /-- The sum in the DG local system of `cohomologyLocalSystem M p` is the sum in `H^p(𝓕)`. -/
+@[simp]
 theorem coe_add_cohomologyLocalSystem (p : ℤ)
     (v v' : classicalDGLocalSystem x (M.cohomologyLocalSystem p)) :
     Subtype.val (v + v') = Subtype.val v + Subtype.val v' :=
