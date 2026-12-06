@@ -30,9 +30,10 @@ This file treats those parts.
 
 Read the end `q` in its positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`). At the points
 `(s, t)` with `2 ≤ s ≤ L_q`, past the collar and before the neck, the datum of the family is the
-pair-of-pants datum of `G`, which is the cylindrical datum `G'_q(t) dt` of the inner end Hamiltonian
+pair-of-pants datum of `G` (this already holds for `0 < s ≤ L_q`), which is the cylindrical datum
+`G'_q(t) dt` of the inner end Hamiltonian
 `G'_q = TauCeti.Floer.positiveEndHamiltonian G q`
-(`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_two_le_of_le`),
+(`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of_le`),
 and the structure of the family is the inner end structure `J₁ q (±t)`
 (`pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructure` in the namespace
 `TauCeti.SmoothTwoForm.Compatible`, read off from
@@ -101,17 +102,17 @@ namespace TauCeti.Floer
 variable {M : Type*} {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
 
 /-- In real coordinates, read in the positive end chart `φ'_q` of the end `q` at a point `ζ` with
-`2 ≤ ζ.1 ≤ L_q`, the components of the datum with continuation necks are those of the
+`0 < ζ.1 ≤ L_q`, the components of the datum with continuation necks are those of the
 pair-of-pants datum of the inner Hamiltonians. -/
-theorem pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le
-    {q : Puncture} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hζL : ζ.1 ≤ L q) (v : ℂ) :
+theorem pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+    {q : Puncture} {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) (hζL : ζ.1 ≤ L q) (v : ℂ) :
     (fun x ↦ pairOfPantsContinuationPerturbation G H L
         (equivRealProdCLM.symm (positiveEndChart q ζ)) x v) =
       fun x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm (positiveEndChart q ζ)) x v := by
   have hre : q.endSign * (q.endCoord (equivRealProdCLM.symm (positiveEndChart q ζ))).re = ζ.1 := by
     rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
   exact funext fun x ↦ by
-    rw [pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_two_le_of_le
+    rw [pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of_le
       (by rw [hre]; exact hζ) (by rw [hre]; exact hζL) x]
 
 end TauCeti.Floer
@@ -187,9 +188,10 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_pantsConti
     Prod.snd_add, add_zero, σ.perturbedMFDeriv_congr_perturbation u
       (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
       (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le h2' hL' 1)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le h2' hL'
-        Complex.I)] at hfl
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+        (by linarith) hL' 1)
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+        (by linarith) hL' Complex.I)] at hfl
   exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add
     (K := pairOfPantsPerturbation G) (T₀ := 2)
     (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hG hGd ρ h2 hu hfl
@@ -267,10 +269,10 @@ theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_pantsContinuat
     exact (σ.floerEnergyDensity_congr_perturbation u
       (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
       (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le
-        (hband z hz).1.le (hband z hz).2.le 1)
-      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_two_le_of_le
-        (hband z hz).1.le (hband z hz).2.le Complex.I)).symm
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+        (by linarith [(hband z hz).1]) (hband z hz).2.le 1)
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+        (by linarith [(hband z hz).1]) (hband z hz).2.le Complex.I)).symm
   -- The energy identity of the family bounds the energy over `Ω`.
   rw [hlin, setLIntegral_congr_fun hΩo.measurableSet fun y hy ↦ by rw [hden y hy],
     ← ofReal_integral_eq_lintegral_ofReal
