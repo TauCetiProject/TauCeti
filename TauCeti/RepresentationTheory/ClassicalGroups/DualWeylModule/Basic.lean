@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.GradedMonoid
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Combinatorics.Young.YoungDiagram
 public import Mathlib.RingTheory.MvPolynomial.Basic
@@ -66,6 +67,8 @@ lengths of `μ` (`TauCeti.DualWeylModule.bideterminant_mem_dualWeylModule`).
   over any commutative algebra.
 * `TauCeti.DualWeylModule.map_mem_dualWeylModule_iff`: saturation, `∇_R(d) = ∇_S(d) ∩ R[x]` for
   an injective change of coefficients `R → S`.
+* `TauCeti.DualWeylModule.isTorsionFree_quotient_dualWeylModule`: the quotient
+  `MvPolynomial (Fin N × Fin n) ℤ ⧸ dualWeylModule ℤ N d` is torsion-free over `ℤ`.
 * `TauCeti.DualWeylModule.columnOperation_mvPolynomialMulLeft` and
   `TauCeti.DualWeylModule.mvPolynomialMulLeft_mem_dualWeylModule`: the row action of rectangular
   matrices commutes with the column operations and maps dual Weyl modules into dual Weyl modules.
@@ -270,6 +273,25 @@ theorem map_mem_dualWeylModule_iff {φ : R →+* S} (hφ : Function.Injective φ
   have h := hf.2 s t hst
   rw [columnOperation_map, ← Polynomial.map_C] at h
   exact Polynomial.map_injective _ (map_injective φ hφ) h
+
+/-- The dual Weyl module over `ℤ` is saturated in `MvPolynomial (Fin N × Fin n) ℤ`, so its
+quotient is torsion-free over `ℤ`. -/
+theorem isTorsionFree_quotient_dualWeylModule (N : ℕ) {n : ℕ} (d : Fin n → ℕ) :
+    Module.IsTorsionFree ℤ (MvPolynomial (Fin N × Fin n) ℤ ⧸ dualWeylModule ℤ N d) := by
+  rw [Module.isTorsionFree_iff_smul_eq_zero]
+  rintro k q hv
+  obtain ⟨f, rfl⟩ := Submodule.Quotient.mk_surjective _ q
+  by_cases hk : k = 0
+  · exact Or.inl hk
+  · right
+    rw [← Submodule.Quotient.mk_smul, Submodule.Quotient.mk_eq_zero] at hv
+    have hq : MvPolynomial.map (Int.castRingHom ℚ) f ∈ dualWeylModule ℚ N d := by
+      have hkf := map_mem_dualWeylModule (Int.castRingHom ℚ) hv
+      rw [map_zsmul, ← Int.cast_smul_eq_zsmul ℚ] at hkf
+      simpa [inv_smul_smul₀ (Int.cast_ne_zero.mpr hk : (k : ℚ) ≠ 0)] using
+        (dualWeylModule ℚ N d).smul_mem (k : ℚ)⁻¹ hkf
+    exact (Submodule.Quotient.mk_eq_zero _).mpr
+      ((map_mem_dualWeylModule_iff (Int.cast_injective (α := ℚ))).mp hq)
 
 end Map
 
