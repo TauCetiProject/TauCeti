@@ -7,7 +7,8 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import Mathlib.LinearAlgebra.Determinant
-public import TauCeti.LinearAlgebra.Prod
+public import TauCeti.LinearAlgebra.Prod.Shear
+import TauCeti.LinearAlgebra.Determinant.Prod
 
 /-!
 # Block-triangular parametrization of pointwise fixing subgroups
@@ -47,20 +48,26 @@ theorem conj_apply_inl_of_mem_fixingSubgroup (e : V ≃ₗ[k] H × W) (he : ∀ 
   have hfix : (u : Module.End k V) h = h := (mem_fixingSubgroup_iff _).mp hu h h.property
   simp [LinearEquiv.conj_apply, e.symm_apply_eq.mpr (he h).symm, hfix, he]
 
+/-- If `u` fixes `H` pointwise and `e` identifies `H` with `H × {0}`, then `e.conj u` acts on
+`p : H × W` as `(p.1 + (e.conj u (0, p.2)).1, (e.conj u (0, p.2)).2)`. -/
+theorem conj_apply_of_mem_fixingSubgroup (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0))
+    {u : (Module.End k V)ˣ} (hu : u ∈ fixingSubgroup (Module.End k V)ˣ (H : Set V)) (p : H × W) :
+    e.conj (u : Module.End k V) p =
+      (p.1 + (e.conj (u : Module.End k V) (0, p.2)).1,
+        (e.conj (u : Module.End k V) (0, p.2)).2) := by
+  have hp : p = (p.1, 0) + (0, p.2) := by ext <;> simp
+  conv_lhs => rw [hp, map_add]
+  rw [conj_apply_inl_of_mem_fixingSubgroup e he hu p.1]
+  ext <;> simp
+
 private theorem conj_snd_comp_inr_mul (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0))
     {u v : (Module.End k V)ˣ} (hu : u ∈ fixingSubgroup (Module.End k V)ˣ (H : Set V)) (c : W) :
     (e.conj (u : Module.End k V) (0, (e.conj (v : Module.End k V) (0, c)).snd)).snd =
       (e.conj ((u * v : (Module.End k V)ˣ) : Module.End k V) (0, c)).snd := by
-  set z := e.conj (v : Module.End k V) (0, c)
-  have hz : z = (z.fst, 0) + (0, z.snd) := by ext <;> simp
-  have h0 : (e.conj (u : Module.End k V) (z.fst, 0)).snd = 0 := by
-    rw [conj_apply_inl_of_mem_fixingSubgroup e he hu z.fst]
   have hmul : e.conj ((u * v : (Module.End k V)ˣ) : Module.End k V) (0, c) =
-      e.conj (u : Module.End k V) z := by
-    simp [z, LinearEquiv.conj_apply]
-  rw [hmul]
-  conv_rhs => rw [hz, map_add]
-  rw [Prod.snd_add, h0, zero_add]
+      e.conj (u : Module.End k V) (e.conj (v : Module.End k V) (0, c)) := by
+    simp [LinearEquiv.conj_apply]
+  conv_rhs => rw [hmul, conj_apply_of_mem_fixingSubgroup e he hu]
 
 /-- Given `e : V ≃ₗ[k] H × W` identifying `H` with the first factor, the pointwise fixer
 `fixingSubgroup (Module.End k V)ˣ (H : Set V)` is parametrized bijectively by
@@ -95,15 +102,11 @@ def fixingSubgroupEquivProd (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 
     refine Prod.ext (Units.ext (LinearMap.ext fun c ↦ ?_)) (LinearMap.ext fun c ↦ ?_) <;>
       simp [LinearEquiv.conj_apply]
   right_inv u := Subtype.ext <| Units.ext <| LinearMap.ext fun v ↦ by
-    have hv : e v = ((e v).fst, 0) + (0, (e v).snd) := by ext <;> simp
-    have hblock : e.conj u.val.val (e v) =
-        ((e v).fst + (e.conj u.val.val (0, (e v).snd)).fst,
-          (e.conj u.val.val (0, (e v).snd)).snd) := by
-      rw [hv, map_add, conj_apply_inl_of_mem_fixingSubgroup e he u.property (e v).fst]
-      ext <;> simp
-    simpa [LinearEquiv.conj_apply] using congrArg e.symm hblock.symm
+    simpa [LinearEquiv.conj_apply] using
+      congrArg e.symm (conj_apply_of_mem_fixingSubgroup e he u.property (e v)).symm
 
 /-- Underlying endomorphism of `e.fixingSubgroupEquivProd he p`. -/
+@[simp]
 theorem coe_fixingSubgroupEquivProd_apply (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0))
     (p : (Module.End k W)ˣ × (W →ₗ[k] H)) :
     ((e.fixingSubgroupEquivProd he p).val : Module.End k V) =
@@ -130,7 +133,6 @@ end FixingSubgroup
 
 /-- The determinant of `e.fixingSubgroupEquivProd he (g, x)` equals the determinant of its
 quotient-block automorphism `g : (Module.End k W)ˣ`. -/
-@[simp]
 theorem det_fixingSubgroupEquivProd {k V W : Type*} [Field k] [AddCommGroup V] [Module k V]
     [Module.Finite k V] [AddCommGroup W] [Module k W] {H : Submodule k V}
     (e : V ≃ₗ[k] H × W) (he : ∀ h : H, e h = (h, 0)) (g : (Module.End k W)ˣ) (x : W →ₗ[k] H) :
@@ -139,21 +141,7 @@ theorem det_fixingSubgroupEquivProd {k V W : Type*} [Field k] [AddCommGroup V] [
   have : Module.Finite k W :=
     Module.Finite.of_surjective ((LinearMap.snd k H W).comp e.toLinearMap)
       fun w ↦ ⟨e.symm (0, w), by simp⟩
-  let c : (W × H) ≃ₗ[k] (H × W) := LinearEquiv.prodComm k W H
   rw [coe_fixingSubgroupEquivProd_apply, LinearEquiv.conj_apply, LinearMap.comp_assoc,
-    LinearMap.det_conj, ← LinearMap.det_conj _ c.symm]
-  dsimp only
-  rw [LinearEquiv.symm_symm]
-  have hfst : ∀ h : H,
-      ((c.symm.toLinearMap ∘ₗ Module.End.blockTriangular (1 : Module.End k H) g.val x ∘ₗ
-        c.toLinearMap) (0, h)).1 = 0 := fun h ↦ by simp [c]
-  rw [LinearMap.det_eq_det_mul_det_of_fst_apply_inr hfst]
-  have h1 : LinearMap.fst k W H ∘ₗ (c.symm.toLinearMap ∘ₗ
-      Module.End.blockTriangular (1 : Module.End k H) g.val x ∘ₗ c.toLinearMap) ∘ₗ
-      LinearMap.inl k W H = g.val := LinearMap.ext fun w ↦ by simp [c]
-  have h2 : LinearMap.snd k W H ∘ₗ (c.symm.toLinearMap ∘ₗ
-      Module.End.blockTriangular (1 : Module.End k H) g.val x ∘ₗ c.toLinearMap) ∘ₗ
-      LinearMap.inr k W H = LinearMap.id := LinearMap.ext fun h ↦ by simp [c]
-  rw [h1, h2, LinearMap.det_id, mul_one]
+    LinearMap.det_conj, Module.End.det_blockTriangular, map_one, one_mul]
 
 end LinearEquiv
