@@ -19,9 +19,9 @@ framing matrix `w = fromCols i₀ v` satisfies `wᴴ * J₁ * w = fromBlocks J 0
 
 Applying the general `Matrix.unitaryGroupOf.fromBlocksInl` conjugation identities in
 `TauCeti/LinearAlgebra/Matrix/UnitaryGroup/OrthogonalSum.lean` with the vector block indexed by
-`Fin 1` (so that `w.toCols₂ = v` directly), this file records the flag-lowering and induced-action
-properties (`TauCeti.lowersFlag_conj_fromBlocksInl_sub_one`,
-`TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`), and the compression identity
+`Fin (d + 1)` (so that `w.toCols₂ = v` directly), this file records the flag-lowering and
+induced-action properties (`TauCeti.lowersFlag_conj_fromBlocksInl_sub_one`,
+`TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`), and for `d = 0` the compression identity
 `g * i₀ = i₀ * (i₀† * g * i₀)` for any `g ∈ U(J₁)` fixing `v`
 (`TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`). The stabilizer
 characterization itself is
@@ -31,7 +31,7 @@ characterization itself is
 
 * `TauCeti.lowersFlag_conj_fromBlocksInl_sub_one`,
   `TauCeti.inducesModFlag_conj_fromBlocksInl_sub_one`: `w * fromBlocksInl J D g * w⁻¹ - 1` lowers
-  the one-vector flag with sum `0` and induces `g - 1` on `i₀`.
+  the flag of `v` with sum `0` and induces `g - 1` on `i₀`.
 * `TauCeti.IsUnitaryPosition.mul_eq_mul_formAdjoint_of_sub_one_mul_eq_zero`: any `g ∈ U(J₁)`
   fixing `v` satisfies `g * i₀ = i₀ * (i₀† * g * i₀)`.
 
@@ -55,30 +55,33 @@ namespace TauCeti
 variable {K : Type*} [Field K] [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
 
 /-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `v`, the difference
-`w * fromBlocksInl J D g * w⁻¹ - 1` lowers the one-vector flag `v` with sum `0`. -/
-theorem lowersFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K} {D : Matrix (Fin 1) (Fin 1) K}
-    {v : Matrix (n ⊕ Fin 1) (Fin 1) K} {w : unitaryGroupOf (fromBlocks J 0 0 D)}
-    (hw : ((w : GL (n ⊕ Fin 1) K) : Matrix (n ⊕ Fin 1) (n ⊕ Fin 1) K).toCols₂ = v)
+`w * fromBlocksInl J D g * w⁻¹ - 1` lowers the flag `v` with sum `0`. -/
+theorem lowersFlag_conj_fromBlocksInl_sub_one {d : ℕ} {J : Matrix n n K}
+    {D : Matrix (Fin (d + 1)) (Fin (d + 1)) K} {v : Matrix (n ⊕ Fin (d + 1)) (Fin (d + 1)) K}
+    {w : unitaryGroupOf (fromBlocks J 0 0 D)}
+    (hw : ((w : GL (n ⊕ Fin (d + 1)) K) :
+      Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K).toCols₂ = v)
     (g : unitaryGroupOf J) :
     LowersFlag v
       ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
           unitaryGroupOf (fromBlocks J 0 0 D)) :
-            GL (n ⊕ Fin 1) K) : Matrix (n ⊕ Fin 1) (n ⊕ Fin 1) K) - 1) 0 :=
-  lowersFlag_iff.mpr ⟨0, fun a ↦ a.elim0, by
+            GL (n ⊕ Fin (d + 1)) K) : Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K) - 1) 0 :=
+  lowersFlag_iff.mpr ⟨0, fun _ _ _ ↦ rfl, by
     rw [Matrix.mul_zero, ← hw]; exact unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂ w g,
-    Finset.sum_of_isEmpty _⟩
+    by simp⟩
 
 /-- When `w ∈ U(fromBlocks J 0 0 D)` has first column block `i₀`, the difference
 `w * fromBlocksInl J D g * w⁻¹ - 1` induces `g - 1` on the image of `i₀`. -/
-theorem inducesModFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K}
-    {D : Matrix (Fin 1) (Fin 1) K} {v : Matrix (n ⊕ Fin 1) (Fin 1) K}
-    {i₀ : Matrix (n ⊕ Fin 1) n K} {w : unitaryGroupOf (fromBlocks J 0 0 D)}
-    (hw : ((w : GL (n ⊕ Fin 1) K) : Matrix (n ⊕ Fin 1) (n ⊕ Fin 1) K).toCols₁ = i₀)
+theorem inducesModFlag_conj_fromBlocksInl_sub_one {d : ℕ} {J : Matrix n n K}
+    {D : Matrix (Fin (d + 1)) (Fin (d + 1)) K} {v : Matrix (n ⊕ Fin (d + 1)) (Fin (d + 1)) K}
+    {i₀ : Matrix (n ⊕ Fin (d + 1)) n K} {w : unitaryGroupOf (fromBlocks J 0 0 D)}
+    (hw : ((w : GL (n ⊕ Fin (d + 1)) K) :
+      Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K).toCols₁ = i₀)
     (g : unitaryGroupOf J) :
     InducesModFlag v i₀
       ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
           unitaryGroupOf (fromBlocks J 0 0 D)) :
-            GL (n ⊕ Fin 1) K) : Matrix (n ⊕ Fin 1) (n ⊕ Fin 1) K) - 1)
+            GL (n ⊕ Fin (d + 1)) K) : Matrix (n ⊕ Fin (d + 1)) (n ⊕ Fin (d + 1)) K) - 1)
       (((g : GL n K) : Matrix n n K) - 1) :=
   inducesModFlag_iff.mpr ⟨0, by
     rw [Matrix.mul_zero, add_zero, ← hw]
