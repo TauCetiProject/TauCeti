@@ -205,6 +205,49 @@ theorem card_exponent {N : ℕ} [NeZero N] (k n : ℕ) :
   have h : k + 1 + n - 1 = n + k := by omega
   rw [h, Nat.choose_symm_add]
 
+open Finset in
+/-- The sum of one coordinate exponent over all monomials of degree `n` in each letter is
+`n` times the number of monomials divided by the number of rows. The identity is stated
+without division. -/
+theorem Exponent.mul_sum_apply_eq {N k n : ℕ} {b : Fin k} {s : ZMod N} :
+    k * (∑ β : Exponent N k n, β.val (b, s)) = n * Fintype.card (Exponent N k n) := by
+  classical
+  have hrow (c : Fin k) :
+      ∑ β : Exponent N k n, β.val (c, s) = ∑ β : Exponent N k n, β.val (b, s) := by
+    let e := Equiv.swap b c
+    let f (β : Exponent N k n) : Exponent N k n :=
+      ⟨Finsupp.equivMapDomain (e.symm.prodCongr (Equiv.refl _)) β.val, fun t ↦ by
+        simpa [Finsupp.equivMapDomain_apply] using
+          (Equiv.sum_comp e (fun i ↦ β.val (i, t))).trans (β.property t)⟩
+    have hf (β : Exponent N k n) (x : Fin k × ZMod N) : (f β).val x = β.val (e x.1, x.2) := by
+      rcases x with ⟨i, t⟩
+      simp [f, Finsupp.equivMapDomain_apply]
+    have hinv : Function.Involutive f := fun β ↦ Exponent.ext fun x ↦ by simp [hf, e]
+    simpa [hf, e] using (Equiv.sum_comp hinv.toPerm (fun β ↦ β.val (b, s)))
+  calc
+    _ = ∑ c : Fin k, ∑ β : Exponent N k n, β.val (c, s) := by simp [hrow]
+    _ = ∑ β : Exponent N k n, ∑ c, β.val (c, s) := sum_comm
+    _ = ∑ _β : Exponent N k n, n := sum_congr rfl fun β _ ↦ β.property s
+    _ = _ := by simp [mul_comm]
+
+open Finset in
+/-- The sum of weighted degrees of all monomials of degree `n` in each letter is the sum of
+the variable weights multiplied by the number of monomials and by `n / k`. -/
+theorem Exponent.sum_weight_eq {N k n : ℕ} [NeZero N] (w : Fin k × ZMod N → ℝ) :
+    ∑ β : Exponent N k n, Finsupp.weight w β.val =
+      (n / (k : ℝ)) * Fintype.card (Exponent N k n) * ∑ x, w x := by
+  classical
+  have h (x : Fin k × ZMod N) : ∑ β : Exponent N k n, (β.val x : ℝ) =
+      (n / (k : ℝ)) * Fintype.card (Exponent N k n) := by
+    have hk : (0 : ℝ) < k := by exact_mod_cast (Nat.zero_lt_of_lt x.1.isLt)
+    have hh := Exponent.mul_sum_apply_eq (n := n) (b := x.1) (s := x.2)
+    rw [div_mul_eq_mul_div, eq_div_iff hk.ne', mul_comm (∑ β : Exponent N k n, (β.val x : ℝ))]
+    exact_mod_cast hh
+  calc
+    _ = ∑ β : Exponent N k n, ∑ x, (β.val x : ℝ) * w x := by
+      simp [Finsupp.weight_apply, Finsupp.sum_fintype, nsmul_eq_mul]
+    _ = _ := by rw [sum_comm, mul_sum]; simp_rw [← sum_mul, h]
+
 /-- The degree in each letter, as a weight with values in `ZMod N → ℕ`: the variable `x (b, s)`
 has the weight `Pi.single s 1`, so that a polynomial is weighted homogeneous of weight `m` for
 `letterDegree` if and only if it has degree `m s` in the variables of each letter `s`
