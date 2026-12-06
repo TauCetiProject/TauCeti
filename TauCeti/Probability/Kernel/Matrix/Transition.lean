@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Kernel.Matrix.Invariance
 public import Mathlib.MeasureTheory.Integral.Bochner.SumMeasure
 import Mathlib.Analysis.Convex.Mul
+import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.Probability.Kernel.Invariance
 
 /-!
@@ -33,8 +34,9 @@ the fundamental matrix of a finite chain.
   `g`, the finite sum `∑ y, κ(x, y) g y` (`transitionMatrix_mulVec_apply`); for a Markov kernel
   it fixes the constants (`transitionMatrix_mulVec_const`) and stays between the bounds of `g`
   (`transitionMatrix_mulVec_apply_le_of_forall_le`,
-  `le_transitionMatrix_mulVec_apply_of_forall_le`) and does not increase squares on average
-  (`transitionMatrix_mulVec_apply_sq_le`).
+  `le_transitionMatrix_mulVec_apply_of_forall_le`); for any kernel it is monotone
+  (`transitionMatrix_mulVec_mono`). For a Markov kernel it also does not increase squares on
+  average (`transitionMatrix_mulVec_apply_sq_le`).
 * `ProbabilityTheory.Kernel.nonpos_of_forall_le_sum_measureReal_mul`: the maximum principle. A
   function that is nonpositive on a set `A` reachable from every state and subharmonic off `A` is
   nonpositive.
@@ -129,6 +131,11 @@ theorem transitionMatrix_mulVec_const (κ : Kernel S S) [IsMarkovKernel κ] (c :
   funext x
   simp [Matrix.mulVec, dotProduct, ← Finset.sum_mul]
 
+omit [MeasurableSingletonClass S] in
+/-- One step of any kernel is monotone: `g ≤ g'` implies `P g ≤ P g'`. -/
+theorem transitionMatrix_mulVec_mono (κ : Kernel S S) : Monotone (κ.transitionMatrix *ᵥ ·) :=
+  fun _ _ h => Matrix.mulVec_mono (transitionMatrix_nonneg κ) h
+
 /-- One step of a Markov kernel does not raise a function above an upper bound. -/
 theorem transitionMatrix_mulVec_apply_le_of_forall_le {κ : Kernel S S} [IsMarkovKernel κ]
     {v : S → ℝ} {m : ℝ} (hm : ∀ y, v y ≤ m) (x : S) : (κ.transitionMatrix *ᵥ v) x ≤ m := by
@@ -202,10 +209,6 @@ theorem nonpos_of_forall_le_sum_measureReal_mul {κ : Kernel S S} [IsMarkovKerne
     (hu : ∀ x ∉ A, u x ≤ ∑ y, (κ x).real {y} * u y) (x : S) : u x ≤ 0 := by
   classical
   have : Nonempty S := ⟨x⟩
-  -- One step of the chain is monotone.
-  have hmono {g g' : S → ℝ} (hg : g ≤ g') (y : S) :
-      (κ.transitionMatrix *ᵥ g) y ≤ (κ.transitionMatrix *ᵥ g') y :=
-    dotProduct_le_dotProduct_of_nonneg_left hg (transitionMatrix_nonneg κ y)
   -- The positive part `f` of `u` is subharmonic everywhere, hence for every power of the chain.
   set f : S → ℝ := fun y => max (u y) 0 with hf
   have hsub (y : S) : f y ≤ (κ.transitionMatrix *ᵥ f) y := by
@@ -215,14 +218,14 @@ theorem nonpos_of_forall_le_sum_measureReal_mul {κ : Kernel S S} [IsMarkovKerne
     · exact (max_eq_right (hA0 y hy)).trans_le hnn
     · refine max_le ((hu y hy).trans ?_) hnn
       rw [← transitionMatrix_mulVec_apply]
-      exact hmono (g := u) (fun z => le_max_left _ _) y
+      exact transitionMatrix_mulVec_mono κ (fun z => le_max_left _ _) y
   have hpow (n : ℕ) (y : S) : f y ≤ ((κ ^ n).transitionMatrix *ᵥ f) y := by
     rw [transitionMatrix_pow]
     induction n generalizing y with
     | zero => simp
     | succ n ih =>
       rw [pow_succ', ← Matrix.mulVec_mulVec]
-      exact (hsub y).trans (hmono ih y)
+      exact (hsub y).trans (transitionMatrix_mulVec_mono κ ih y)
   -- At a maximum `x₀` of `f`, the law after `n` steps charges `A`, where `f` vanishes.
   obtain ⟨x₀, hx₀⟩ := Finite.exists_max f
   obtain ⟨n, hn⟩ := hA x₀
