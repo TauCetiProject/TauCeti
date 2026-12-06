@@ -57,6 +57,8 @@ independently ordered families it holds after the corresponding reindexing of th
   of a projective character in the irreducible Brauer characters.
 * `TauCeti.projectiveCharacter_of_not_coprime`: a projective character vanishes at the
   `p`-singular elements.
+* `TauCeti.projectiveCharacter_mem_classFunction`: a projective character is a class
+  function.
 
 ## References
 
@@ -83,6 +85,61 @@ section ProjectiveCharacter
 
 variable {k : Type u} [Field k] [IsAlgClosed k] {p : ℕ} [Fact p.Prime] [CharP k p]
   {L : Type*} [CommRing L] {m : ℕ} [NeZero m] (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
+  {G : Type u} [Monoid G] [Fintype G]
+  (P : (finiteProjectiveModules (MonoidAlgebra k G)).FullSubcategory)
+  [Module k ↥P.obj] [IsScalarTower k (MonoidAlgebra k G) ↥P.obj]
+  [FiniteDimensional k ↥P.obj]
+
+/-- **The projective character `Φ`.** The projective character of the finite projective
+`k[G]`-module `P` is its Brauer character: the function `G → L` recording the eigenvalue
+data of the group elements, through the fixed identification `τ` of the prime-to-`p` roots of
+unity. For the projective cover of a simple module this is the function `Φ_φ` of Webb's §9.5
+and §10.2: under the admissibility condition that the order of every `p`-regular element
+divides `m`, it is the restriction to the `p`-regular elements of the ordinary character of
+any lift of `P` to a `p`-modular system whose comparison of roots of unity is the one fixed
+by `τ`; for inadmissible `m` the eigenvalues outside the `m`-th roots of unity are truncated
+by the lift along `τ`. -/
+noncomputable def projectiveCharacter : G → L :=
+  (_root_.Representation.ofModule' (k := k) (G := G) ↥P.obj).brauerCharacter p τ
+
+omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] in
+/-- The projective character is the Brauer character of the projective module. -/
+theorem projectiveCharacter_def :
+    projectiveCharacter (p := p) τ P =
+      (_root_.Representation.ofModule' (k := k) (G := G) ↥P.obj).brauerCharacter p τ := by
+  simp [projectiveCharacter]
+
+omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] in
+/-- A projective character vanishes at the `p`-singular elements. -/
+theorem projectiveCharacter_of_not_coprime {g : G} (hg : ¬ p.Coprime (orderOf g)) :
+    projectiveCharacter (p := p) τ P g = 0 := by
+  rw [projectiveCharacter_def]
+  exact _root_.Representation.brauerCharacter_of_not_coprime p τ _ hg
+
+end ProjectiveCharacter
+
+section ProjectiveCharacterGroup
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {p : ℕ} [Fact p.Prime] [CharP k p]
+  {L : Type*} [CommRing L] {m : ℕ} [NeZero m] (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
+  {G : Type u} [Group G] [Fintype G]
+  (P : (finiteProjectiveModules (MonoidAlgebra k G)).FullSubcategory)
+  [Module k ↥P.obj] [IsScalarTower k (MonoidAlgebra k G) ↥P.obj]
+  [FiniteDimensional k ↥P.obj]
+
+omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] in
+/-- A projective character is a class function: it is constant on conjugacy classes. -/
+theorem projectiveCharacter_mem_classFunction :
+    projectiveCharacter (p := p) τ P ∈ ClassFunction L G := by
+  rw [projectiveCharacter_def]
+  exact _root_.Representation.brauerCharacter_mem_classFunction p τ _
+
+end ProjectiveCharacterGroup
+
+section ProjectiveCharacterExpansion
+
+variable {k : Type u} [Field k] [IsAlgClosed k] {p : ℕ} [Fact p.Prime] [CharP k p]
+  {L : Type*} [CommRing L] {m : ℕ} [NeZero m] (τ : rootsOfUnity m k ≃* rootsOfUnity m L)
   {G : Type u} [Monoid G] [Fintype G] {I : Type v} [Fintype I]
   (P : I → (finiteProjectiveModules (MonoidAlgebra k G)).FullSubcategory)
   (S : I → FGModuleCat.{u} (MonoidAlgebra k G))
@@ -92,34 +149,6 @@ variable {k : Type u} [Field k] [IsAlgClosed k] {p : ℕ} [Fact p.Prime] [CharP 
   [∀ i, IsScalarTower k (MonoidAlgebra k G) ↥(P i).obj]
   [∀ i, IsScalarTower k (MonoidAlgebra k G) ↥(S i).obj]
   [∀ i, FiniteDimensional k ↥(P i).obj] [∀ i, FiniteDimensional k ↥(S i).obj]
-
-/-- **The projective character `Φ`.** The projective character of the finite projective
-`k[G]`-module `P i` is its Brauer character: the function `G → L` recording the eigenvalue
-data of the group elements, through the fixed identification `τ` of the prime-to-`p` roots of
-unity. For the projective cover of a simple module this is the function `Φ_φ` of Webb's §9.5
-and §10.2: under the admissibility condition that the order of every `p`-regular element
-divides `m`, it is the restriction to the `p`-regular elements of the ordinary character of
-any lift of `P i` to a `p`-modular system whose comparison of roots of unity is the one fixed
-by `τ`; for inadmissible `m` the eigenvalues outside the `m`-th roots of unity are truncated
-by the lift along `τ`. -/
-noncomputable def projectiveCharacter (i : I) : G → L :=
-  (_root_.Representation.ofModule' (k := k) (G := G) ↥(P i).obj).brauerCharacter p τ
-
-omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] [Fintype I]
-  [IsArtinianRing (MonoidAlgebra k G)] in
-/-- The projective character is the Brauer character of the projective module. -/
-theorem projectiveCharacter_def (i : I) :
-    projectiveCharacter (p := p) τ P i =
-      (_root_.Representation.ofModule' (k := k) (G := G) ↥(P i).obj).brauerCharacter p τ := by
-  simp [projectiveCharacter]
-
-omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] [Fintype I]
-  [IsArtinianRing (MonoidAlgebra k G)] in
-/-- A projective character vanishes at the `p`-singular elements. -/
-theorem projectiveCharacter_of_not_coprime (i : I) {g : G} (hg : ¬ p.Coprime (orderOf g)) :
-    projectiveCharacter (p := p) τ P i g = 0 := by
-  rw [projectiveCharacter_def]
-  exact _root_.Representation.brauerCharacter_of_not_coprime p τ _ hg
 
 omit [IsAlgClosed k] [Fact (Nat.Prime p)] [CharP k p] [Fintype G] in
 /-- **Expansion of a projective character in the irreducible Brauer characters**
@@ -140,7 +169,7 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul
     (hPexhaustive : IsExhaustiveIndecomposableProjectiveFamily P)
     (hSnoniso : Pairwise fun i j ↦ IsEmpty ((S i : Type u) ≃ₗ[MonoidAlgebra k G] (S j : Type u)))
     (hSexhaustive : IsExhaustiveSimpleFamily S) (j : I) (g : G) :
-    projectiveCharacter (p := p) τ P j g =
+    projectiveCharacter (p := p) τ (P j) g =
       ∑ i, (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive i j : L) *
         (_root_.Representation.ofModule' (k := k) (G := G)
           ↥(S i).obj).brauerCharacter p τ g := by
@@ -189,6 +218,6 @@ theorem projectiveCharacter_eq_sum_cartanMatrix_mul
   -- is the module underlying `(Representation.ofModule' (S i)).asModule`.
   rfl
 
-end ProjectiveCharacter
+end ProjectiveCharacterExpansion
 
 end TauCeti
