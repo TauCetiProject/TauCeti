@@ -49,7 +49,9 @@ rather than restricting scalars, so that no algebra diamond arises.
 * `Matrix.l2_opNorm_submatrix_le`: restricting rows and columns along injective maps does not
   increase the operator norm.
 * `Matrix.l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le`: a block matrix with zero diagonal blocks has
-  operator norm at most the sum of the norms of its off-diagonal blocks.
+  operator norm at most the sum of the norms of its off-diagonal blocks;
+  `Matrix.l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂`: zero-padding into the top-left block keeps
+  the operator norm.
 * `Matrix.eventually_l2_opNorm_le_of_forall_pow`: along a filter, growth bounds on the norms of
   the powers of Hermitian matrices bound their norms.
 * `Matrix.sum_sum_norm_sq_le_card_mul_l2_opNorm_sq`: a Frobenius bound by the operator norm, and
@@ -198,25 +200,35 @@ theorem l2_opNorm_fromBlocks_zero₁₁_zero₂₂_le {m : Type*} [Fintype m] [D
       gcongr
     _ = ‖B‖ + ‖C‖ := by ring
 
-/-- Zero-padding a matrix `A` into the top-left block does not increase its `ℓ²` operator norm. -/
-theorem l2_opNorm_fromBlocks_zero_le {m p q : Type*} [Fintype m] [Fintype p] [Fintype q]
-    [DecidableEq q] (A : Matrix m n 𝕜) :
-    ‖fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜)‖ ≤ ‖A‖ := by
+/-- Zero-padding a matrix `A` into the top-left block does not change its `ℓ²` operator norm. -/
+@[simp]
+theorem l2_opNorm_fromBlocks_zero₁₂_zero₂₁_zero₂₂ {m p q : Type*} [Fintype m] [Fintype p]
+    [Fintype q] [DecidableEq q] (A : Matrix m n 𝕜) :
+    ‖fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜)‖ = ‖A‖ := by
   classical
-  set E₁ : Matrix (m ⊕ p) m 𝕜 := (1 : Matrix (m ⊕ p) (m ⊕ p) 𝕜).submatrix id Sum.inl
-  set E₂ : Matrix n (n ⊕ q) 𝕜 := (1 : Matrix (n ⊕ q) (n ⊕ q) 𝕜).submatrix Sum.inl id
-  have hE₁ : ‖E₁‖ ≤ 1 :=
-    (l2_opNorm_submatrix_le _ Function.injective_id Sum.inl_injective).trans l2_opNorm_one_le
-  have hE₂ : ‖E₂‖ ≤ 1 :=
-    (l2_opNorm_submatrix_le _ Sum.inl_injective Function.injective_id).trans l2_opNorm_one_le
-  have hsplit : fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜) =
-      E₁ * A * E₂ := by
-    ext (x | x) (y | y) <;> simp [E₁, E₂, Matrix.mul_apply, Matrix.one_apply]
-  rw [hsplit]
-  calc ‖E₁ * A * E₂‖ ≤ ‖E₁‖ * ‖A‖ * ‖E₂‖ :=
-        (l2_opNorm_mul _ _).trans (by gcongr; exact l2_opNorm_mul _ _)
-    _ ≤ 1 * ‖A‖ * 1 := by gcongr
-    _ = ‖A‖ := by ring
+  refine le_antisymm ?_ ?_
+  · -- The padded matrix is `E₁ A E₂` for two coordinate inclusions of norm at most `1`.
+    set E₁ : Matrix (m ⊕ p) m 𝕜 := (1 : Matrix (m ⊕ p) (m ⊕ p) 𝕜).submatrix id Sum.inl
+    set E₂ : Matrix n (n ⊕ q) 𝕜 := (1 : Matrix (n ⊕ q) (n ⊕ q) 𝕜).submatrix Sum.inl id
+    have hE₁ : ‖E₁‖ ≤ 1 :=
+      (l2_opNorm_submatrix_le _ Function.injective_id Sum.inl_injective).trans l2_opNorm_one_le
+    have hE₂ : ‖E₂‖ ≤ 1 :=
+      (l2_opNorm_submatrix_le _ Sum.inl_injective Function.injective_id).trans l2_opNorm_one_le
+    have hsplit : fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜) =
+        E₁ * A * E₂ := by
+      ext (x | x) (y | y) <;> simp [E₁, E₂, Matrix.mul_apply, Matrix.one_apply]
+    rw [hsplit]
+    calc ‖E₁ * A * E₂‖ ≤ ‖E₁‖ * ‖A‖ * ‖E₂‖ :=
+          (l2_opNorm_mul _ _).trans (by gcongr; exact l2_opNorm_mul _ _)
+      _ ≤ 1 * ‖A‖ * 1 := by gcongr
+      _ = ‖A‖ := by ring
+  · -- `A` is the top-left block of the padded matrix.
+    have hA : (fromBlocks A (0 : Matrix m q 𝕜) (0 : Matrix p n 𝕜) (0 : Matrix p q 𝕜)).submatrix
+        Sum.inl Sum.inl = A := by
+      ext i j
+      simp
+    calc ‖A‖ = _ := by rw [hA]
+      _ ≤ _ := l2_opNorm_submatrix_le _ Sum.inl_injective Sum.inl_injective
 
 /-- **Norms from powers.** If Hermitian matrices satisfy `‖M ^ k‖ ≤ C * (k + 1) ^ d * s ^ k + δ`
 eventually along a filter, for every `k` and `δ > 0`, then `‖M‖ ≤ t` eventually for every `t > s`,
@@ -350,33 +362,6 @@ theorem l2_opNorm_sq_le_iff {m : Type*} [Fintype m] {A : Matrix m n 𝕜} {C : �
     rw [EuclideanSpace.norm_sq_eq, EuclideanSpace.norm_sq_eq]
     simpa using h (WithLp.ofLp x)
   exact (Real.le_sqrt (norm_nonneg _) hC).1 hA
-
-/-- If every entry of `A : Matrix m n 𝕜` has norm at most `R`, then
-`‖A‖ ^ 2 ≤ Fintype.card m * Fintype.card n * R ^ 2` in `ℓ²` operator norm. -/
-theorem l2_opNorm_sq_le_card_mul_card_mul_sq {m : Type*} [Fintype m] {A : Matrix m n 𝕜}
-    {R : ℝ} (hA : ∀ i j, ‖A i j‖ ≤ R) :
-    ‖A‖ ^ 2 ≤ (Fintype.card m : ℝ) * (Fintype.card n : ℝ) * R ^ 2 := by
-  refine (l2_opNorm_sq_le_iff (by positivity)).2 fun a ↦ ?_
-  have hrow (i : m) : ‖(A *ᵥ a) i‖ ^ 2 ≤ (Fintype.card n : ℝ) * R ^ 2 * ∑ j, ‖a j‖ ^ 2 := by
-    have h1 : ‖(A *ᵥ a) i‖ ≤ ∑ j, ‖A i j * a j‖ := by
-      simpa [Matrix.mulVec, dotProduct] using norm_sum_le Finset.univ (fun j ↦ A i j * a j)
-    have h2 : ∑ j, ‖A i j * a j‖ ^ 2 ≤ R ^ 2 * ∑ j, ‖a j‖ ^ 2 := by
-      rw [Finset.mul_sum]
-      refine Finset.sum_le_sum fun j _ ↦ ?_
-      rw [norm_mul, mul_pow]
-      exact mul_le_mul_of_nonneg_right
-        (pow_le_pow_left₀ (norm_nonneg _) (hA i j) 2) (sq_nonneg _)
-    calc ‖(A *ᵥ a) i‖ ^ 2 ≤ (∑ j, ‖A i j * a j‖) ^ 2 := pow_le_pow_left₀ (norm_nonneg _) h1 2
-      _ ≤ (Fintype.card n : ℝ) * ∑ j, ‖A i j * a j‖ ^ 2 := by
-        simpa using Finset.sum_mul_sq_le_sq_mul_sq Finset.univ (fun _ : n ↦ (1 : ℝ))
-          (fun j ↦ ‖A i j * a j‖)
-      _ ≤ (Fintype.card n : ℝ) * (R ^ 2 * ∑ j, ‖a j‖ ^ 2) := by gcongr
-      _ = (Fintype.card n : ℝ) * R ^ 2 * ∑ j, ‖a j‖ ^ 2 := by ring
-  calc ∑ i : m, ‖(A *ᵥ a) i‖ ^ 2
-      ≤ ∑ _ : m, ((Fintype.card n : ℝ) * R ^ 2 * ∑ j, ‖a j‖ ^ 2) :=
-        Finset.sum_le_sum fun i _ ↦ hrow i
-    _ = (Fintype.card m : ℝ) * (Fintype.card n : ℝ) * R ^ 2 * ∑ j, ‖a j‖ ^ 2 := by
-        simp; ring
 
 /-- Entrywise conjugation preserves the Euclidean operator norm. -/
 @[simp]
