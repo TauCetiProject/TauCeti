@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Sobolev
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Parameter.Evaluation
-public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology.Map
+public import TauCeti.Analysis.Pseudodifferential.Symbol.Topology
 
 /-!
 # Chart quantizations of matrix-valued symbols on the Sobolev scale of a vector bundle
