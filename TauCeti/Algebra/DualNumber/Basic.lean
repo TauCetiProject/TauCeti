@@ -80,6 +80,18 @@ theorem dualNumberUnit_mul {R : Type*} [Ring R] (c d : R) :
     dualNumberUnit c * dualNumberUnit d = dualNumberUnit (c + d) := by
   ext <;> simp [TrivSqZeroExt.snd_mul, add_comm]
 
+/-- The additive coefficient of a dual number determines the principal unit `1 + bε`. -/
+def dualNumberUnitHom (R : Type*) [Ring R] : Multiplicative R →* (DualNumber R)ˣ where
+  toFun a := dualNumberUnit a.toAdd
+  map_one' := dualNumberUnit_zero
+  map_mul' a b := (dualNumberUnit_mul a.toAdd b.toAdd).symm
+
+/-- The principal-unit homomorphism evaluates to the unit of the given coefficient. -/
+@[simp]
+theorem dualNumberUnitHom_apply {R : Type*} [Ring R] (a : Multiplicative R) :
+    dualNumberUnitHom R a = dualNumberUnit a.toAdd :=
+  (rfl)
+
 /-- `dualNumberUnit c` is the identity unit exactly when `c = 0`. -/
 @[simp]
 theorem dualNumberUnit_eq_one_iff {R : Type*} [Ring R] {c : R} : dualNumberUnit c = 1 ↔ c = 0 := by
