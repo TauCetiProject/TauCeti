@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.VectorBundle.Tangent
 import Mathlib.Geometry.Manifold.ContMDiff.Constructions
+import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Trivialization
 
 /-!
 # Tangent coordinates on a disjoint union
@@ -49,15 +50,6 @@ theorem tangentCoordChange_sumInr (x y z : M') :
   congr 1
   ext w
   simp [ChartedSpace.sum_chartAt_inr, Sum.inr_injective.extend_apply]
-
-open Classical in
-private theorem symmL_trivializationAt_eq_ite {x z : M} :
-    (trivializationAt E (TangentSpace I) x).symmL 𝕜 z =
-      (if z ∈ (chartAt H x).source then tangentCoordChange I x z z else 0 : E →L[𝕜] E) := by
-  split_ifs with hz
-  · exact TangentBundle.symmL_trivializationAt_eq_core hz
-  · ext u
-    exact Trivialization.symmL_apply_of_notMem _ (by simpa using hz) u
 
 /-- The inverse of the canonical tangent-bundle trivialization of `M ⊕ M'` at a point `x` of `M`
 is the inverse trivialization of `M` at `x`. Both sides vanish outside the domain of the chart
