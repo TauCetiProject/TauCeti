@@ -52,14 +52,14 @@ of `k ⊗[O] L`, and the socle of an Artinian module provides the eigenvector.
   in terms of the support of `L ⧸ I • L`, for an ideal `I` killed by the character.
 * `AlgHom.exists_ne_zero_forall_baseChange_eq_smul`: every character has a nonzero joint
   eigenvector when `A` acts faithfully on `L`.
-* `AlgHom.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherianRing`: the
-  occurrence criterion for an algebra `A` which need not be finite over `O`, when `O` is
-  Noetherian and `L` is finite over `O`, by passing to the faithful quotient `A ⧸ Ann_A L`.
 * `AlgHom.exists_ne_zero_forall_baseChange_lsmul_apply_eq_smul`: the same for a character
   `A → V` with values in a domain `V`, when `L` is moreover flat over `O`. The character to the
   fraction field of `V` occurs on `L` after base change, and clearing denominators along the
   localization `V ⊗[O] L → k ⊗[O] L` gives a nonzero integral eigenvector. This is the occurrence
   step of the Deligne–Serre eigenvalue lifting lemma.
+* `AlgHom.exists_ne_zero_forall_baseChange_eq_smul_of_annihilator_le_of_isNoetherianRing`: the
+  occurrence criterion for an algebra `A` which need not be finite over `O`, when `O` is
+  Noetherian and `L` is finite over `O`, by passing to the faithful quotient `A ⧸ Ann_A L`.
 
 ## References
 
