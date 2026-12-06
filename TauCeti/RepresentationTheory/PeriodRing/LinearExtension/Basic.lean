@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import TauCeti.Algebra.Polynomial.Eval.Injective
 import TauCeti.LinearAlgebra.End.Aeval
-import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Linear extensions of operators on Fontaine's period invariants
@@ -49,13 +48,6 @@ variable {F G : Type*} (B : Type uB) (E : Type*) {V : Type uV} [Field F] [CommRi
   [AddCommGroup V] [Module F V] [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B]
   [CommSemiring E] [Algebra E B] [SMulCommClass F E B] [SMulCommClass G E B]
   (ρ : Representation F G V)
-
-/-- When Fontaine's comparison map `ρ.periodComparison B E` is bijective, the inclusion
-`D_B(V) ↪ B ⊗[F] V` exhibits `B ⊗[F] V` as the base change of `D_B(V)` along `E → B`. -/
-theorem isBaseChange_periodInvariants (hbij : Function.Bijective (ρ.periodComparison B E)) :
-    IsBaseChange B (ρ.periodInvariants B E).subtype :=
-  (IsBaseChange.iff_liftBaseChange_bijective (f := (ρ.periodInvariants B E).subtype) (S := B)).2 <|
-    ρ.periodComparison_eq_liftBaseChange B E ▸ hbij
 
 /-- When Fontaine's comparison map `ρ.periodComparison B E` is bijective, extending an `E`-linear
 endomorphism of `D_B(V)` by `B`-linearity defines an `E`-algebra homomorphism

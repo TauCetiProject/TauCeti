@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.End.BaseChange
 public import TauCeti.LinearAlgebra.TensorProduct.Tower
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
+import TauCeti.RepresentationTheory.PeriodRing.ChangeOfRing
 
 /-!
 # Weil–Deligne operators and representations on period submodules
@@ -116,8 +117,8 @@ theorem commute_toHomUnits_periodActionRestrictHom {W : Type*} [Group W] [MulSem
     Commute ((ρ.periodActionRestrictHom B D hW).toHomUnits w) φD :=
   Units.ext <| LinearMap.ext fun x ↦ Subtype.ext <| by
     simp only [Units.val_mul, mul_apply_eq_comp, MonoidHom.coe_toHomUnits,
-      periodActionRestrictHom_apply_coe, hφD]
-    exact (ρ.tensorMap_periodAction_comm B φ w (hφ w) x).symm
+      periodActionRestrictHom_apply_coe, hφD, periodAction_apply]
+    exact rTensor_map_toAlgHom_comm ρ φ (fun g b ↦ (hφ g b).symm) w x
 
 /-- When `φ : B →ₐ[F] B` is a Frobenius endomorphism commuting with a group `W` whose action
 `φ ⊗ 1` restricts to a unit `φD : (Module.End ℕ D)ˣ` (without requiring `φ` to be invertible on

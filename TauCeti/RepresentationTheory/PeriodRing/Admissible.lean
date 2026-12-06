@@ -11,11 +11,13 @@ public import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 public import Mathlib.RepresentationTheory.Basic
 public import Mathlib.RepresentationTheory.Intertwining
 public import Mathlib.RepresentationTheory.Invariants
+public import Mathlib.RingTheory.IsTensorProduct
 public import Mathlib.RingTheory.TensorProduct.Free
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.TensorProduct.Basis
 import TauCeti.RingTheory.TensorProduct.Free
+import TauCeti.RingTheory.TensorProduct.IsBaseChange
 
 /-!
 # Fontaine's period invariants and the comparison map
@@ -161,16 +163,6 @@ theorem periodAction_tensorMap_eq_tensorMap_comp (ψ : B →ₐ[F] B) (g : G) (x
   | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
 
 variable (B) in
-/-- When `g` commutes with `ψ`, `ψ ⊗ 1` commutes with the diagonal action `g ⊗ ρ g`. -/
-theorem tensorMap_periodAction_comm (ψ : B →ₐ[F] B) (g : G) (hψ : ∀ b : B, g • ψ b = ψ (g • b))
-    (x : B ⊗[F] V) :
-    TensorProduct.map ψ.toLinearMap LinearMap.id (ρ.periodAction B g x) =
-      ρ.periodAction B g (TensorProduct.map ψ.toLinearMap LinearMap.id x) := by
-  induction x using TensorProduct.inductionOn with
-  | tmul b v => simp [hψ]
-  | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
-
-variable (B) in
 /-- Restricting the period action `ρ.periodAction B` to a `G`-invariant `E`-submodule `D` defines
 a monoid homomorphism `G →* Module.End ℕ D`. -/
 def periodActionRestrictHom {E : Type*} [CommSemiring E] [Algebra E B] [SMulCommClass F E B]
@@ -283,9 +275,12 @@ end Functoriality
 def periodComparison : B ⊗[E] ρ.periodInvariants B E →ₗ[B] B ⊗[F] V :=
   (ρ.periodInvariants B E).subtype.liftBaseChange B
 
-/-- `periodComparison` is the `B`-linear base change of the inclusion `D_B(V) ↪ B ⊗[F] V`. -/
-theorem periodComparison_eq_liftBaseChange :
-    ρ.periodComparison B E = (ρ.periodInvariants B E).subtype.liftBaseChange B := by rfl
+/-- When Fontaine's comparison map `ρ.periodComparison B E` is bijective, the inclusion
+`D_B(V) ↪ B ⊗[F] V` exhibits `B ⊗[F] V` as the base change of `D_B(V)` along `E → B`. -/
+theorem isBaseChange_periodInvariants (hbij : Function.Bijective (ρ.periodComparison B E)) :
+    IsBaseChange B (ρ.periodInvariants B E).subtype :=
+  (IsBaseChange.iff_liftBaseChange_bijective (f := (ρ.periodInvariants B E).subtype) (S := B)).2
+    hbij
 
 variable {B E} in
 /-- The comparison map on pure tensors. -/
