@@ -7,16 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.TensorProduct.Basic
 public import Mathlib.RepresentationTheory.Intertwining
-public import Mathlib.Topology.Defs.Basic
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 
 /-!
-# Transporting continuous linear actions and period maps along equivalences
-
-Given an equivariant linear equivalence `e : Representation.Equiv ρ₁ ρ₂` between representations of
-a topological monoid `G` on `k`-modules `V₁` and `V₂`, weak continuity against `k`-linear maps into
-a topological `k`-module `E` transfers across `e`
-(`Representation.Equiv.continuous_linearMap_apply_iff`).
+# Transporting period maps along linear equivalences
 
 Given a commutative `k`-algebra `K`, a `K`-linear period map `J : K ⊗[k] V₁ →ₗ[K] H`, and a
 `k`-linear equivalence `e : V₁ ≃ₗ[k] V₂`, precomposing `J` with `1 ⊗ e⁻¹` produces the transported
@@ -28,42 +22,13 @@ well as Fontaine's diagonal action (`transport_periodAction`).
 
 ## Provenance
 
-* Inspired by the period-map and Galois-action transport architecture in `grh-lean`
+* Inspired by the period-map transport architecture in `grh-lean`
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
 
 public section
 
 open scoped TensorProduct
-
-section ContinuousAction
-
-variable {k G V₁ V₂ E : Type*} [Semiring k] [Monoid G] [TopologicalSpace G]
-  [AddCommMonoid V₁] [Module k V₁] [AddCommMonoid V₂] [Module k V₂]
-  [AddCommMonoid E] [Module k E] [TopologicalSpace E]
-  {ρ₁ : Representation k G V₁} {ρ₂ : Representation k G V₂}
-
-/-- If `g ↦ (l ∘ e) (ρ₁ g (e⁻¹ y))` is continuous for an equivariant linear equivalence
-`e : Representation.Equiv ρ₁ ρ₂`, then `g ↦ l (ρ₂ g y)` is continuous. -/
-theorem Representation.Equiv.continuous_linearMap_apply (e : Representation.Equiv ρ₁ ρ₂)
-    {y : V₂} {l : V₂ →ₗ[k] E}
-    (h : Continuous fun g : G ↦ (l.comp e.toLinearMap) (ρ₁ g (e.symm y))) :
-    Continuous fun g : G ↦ l (ρ₂ g y) := by
-  have heq : (fun g : G ↦ l (ρ₂ g y)) = fun g : G ↦ (l.comp e.toLinearMap) (ρ₁ g (e.symm y)) := by
-    funext g
-    have hρ := LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) (e.symm y)
-    simpa using congrArg l hρ.symm
-  rwa [heq]
-
-/-- Weak continuity of a representation against `k`-linear maps into a topological `k`-module `E` is
-invariant under equivariant linear equivalences. -/
-theorem Representation.Equiv.continuous_linearMap_apply_iff (e : Representation.Equiv ρ₁ ρ₂) :
-    (∀ (x : V₁) (l : V₁ →ₗ[k] E), Continuous fun g : G ↦ l (ρ₁ g x)) ↔
-      (∀ (y : V₂) (l : V₂ →ₗ[k] E), Continuous fun g : G ↦ l (ρ₂ g y)) :=
-  ⟨fun h y l ↦ e.continuous_linearMap_apply (h (e.symm y) (l.comp e.toLinearMap)),
-   fun h x l ↦ e.symm.continuous_linearMap_apply (h (e x) (l.comp e.symm.toLinearMap))⟩
-
-end ContinuousAction
 
 namespace TauCeti.PeriodMap
 
@@ -78,6 +43,11 @@ variable {k K V₁ V₂ V₃ H : Type*} [CommSemiring k] [CommSemiring K] [Algeb
 def transport (J : K ⊗[k] V₁ →ₗ[K] H) (e : V₁ ≃ₗ[k] V₂) : K ⊗[k] V₂ →ₗ[K] H :=
   J.comp (e.symm.baseChange k K V₂ V₁).toLinearMap
 
+/-- Pointwise evaluation of a transported period map. -/
+theorem transport_apply (J : K ⊗[k] V₁ →ₗ[K] H) (e : V₁ ≃ₗ[k] V₂) (t : K ⊗[k] V₂) :
+    transport J e t = J (e.symm.toLinearMap.baseChange K t) :=
+  (rfl)
+
 @[simp]
 theorem transport_tmul (J : K ⊗[k] V₁ →ₗ[K] H) (e : V₁ ≃ₗ[k] V₂) (a : K) (y : V₂) :
     transport J e (a ⊗ₜ[k] y) = J (a ⊗ₜ[k] e.symm y) := by
@@ -86,19 +56,19 @@ theorem transport_tmul (J : K ⊗[k] V₁ →ₗ[K] H) (e : V₁ ≃ₗ[k] V₂)
 @[simp]
 theorem transport_refl (J : K ⊗[k] V₁ →ₗ[K] H) :
     transport J (LinearEquiv.refl k V₁) = J := by
-  refine LinearMap.ext fun t ↦ ?_
-  induction t using TensorProduct.inductionOn with
-  | tmul _ _ => simp
-  | add _ _ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
+  let _ : Module k H := Module.compHom H (algebraMap k K)
+  have _ : IsScalarTower k K H := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  exact TensorProduct.AlgebraTensorModule.ext fun _ _ ↦ by simp
 
+@[simp]
 theorem transport_trans (J : K ⊗[k] V₁ →ₗ[K] H) (e₁ : V₁ ≃ₗ[k] V₂) (e₂ : V₂ ≃ₗ[k] V₃) :
     transport (transport J e₁) e₂ = transport J (e₁.trans e₂) := by
-  refine LinearMap.ext fun t ↦ ?_
-  induction t using TensorProduct.inductionOn with
-  | tmul _ _ => simp
-  | add _ _ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
+  let _ : Module k H := Module.compHom H (algebraMap k K)
+  have _ : IsScalarTower k K H := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  exact TensorProduct.AlgebraTensorModule.ext fun _ _ ↦ by simp
 
 /-- Transporting a period map along a linear equivalence preserves bijectivity. -/
+@[simp]
 theorem bijective_transport_iff (J : K ⊗[k] V₁ →ₗ[K] H) (e : V₁ ≃ₗ[k] V₂) :
     Function.Bijective (transport J e) ↔ Function.Bijective J :=
   (e.symm.baseChange k K V₂ V₁).toEquiv.bijective_comp J
@@ -115,14 +85,13 @@ theorem transport_comp_baseChange {V₁' V₂' H' : Type*}
     (he : ∀ x : V₁, e₂ (fV x) = fW (e₁ x))
     (hJ : J₂.comp (fV.baseChange K) = fH.comp J₁) :
     (transport J₂ e₂).comp (fW.baseChange K) = fH.comp (transport J₁ e₁) := by
-  refine LinearMap.ext fun t ↦ ?_
-  induction t using TensorProduct.inductionOn with
-  | tmul a y =>
+  let _ : Module k H' := Module.compHom H' (algebraMap k K)
+  have _ : IsScalarTower k K H' := IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+  exact TensorProduct.AlgebraTensorModule.ext fun a y ↦ by
     have hsymm : e₂.symm (fW y) = fV (e₁.symm y) :=
       e₂.injective (by simp [he])
     have hJ' := LinearMap.congr_fun hJ (a ⊗ₜ[k] e₁.symm y)
     simpa [hsymm] using hJ'
-  | add _ _ h₁ h₂ => rw [map_add, map_add, h₁, h₂]
 
 /-- Equivariance of a transported period map under a pure-tensor action `(a, y) ↦ σ a ⊗ gW y` and
 a target map `β : H → H`. -/
@@ -147,7 +116,9 @@ theorem transport_equivariant_representation {G : Type*} [Monoid G]
     transport J e.toLinearEquiv (σ a ⊗ₜ[k] ρ₂ g y) =
       β (transport J e.toLinearEquiv (a ⊗ₜ[k] y)) :=
   transport_tmul_equivariant J e.toLinearEquiv σ (ρ₁ g) (ρ₂ g) β
-    (fun x ↦ LinearMap.congr_fun (e.toIntertwiningMap.isIntertwining' g) x) hJ a y
+    (fun x ↦ by
+      simpa using Representation.IntertwiningMap.isIntertwining ρ₁ ρ₂ e.toIntertwiningMap g x)
+    hJ a y
 
 /-- If a period map `J : K ⊗[k] V₁ →ₗ[K] H` intertwines Fontaine's diagonal action
 `ρ₁.periodAction K g` with `β : H → H`, then its transport along `e : Representation.Equiv ρ₁ ρ₂`
@@ -161,8 +132,12 @@ theorem transport_periodAction {G : Type*} [Monoid G]
     (t : K ⊗[k] V₂) :
     transport J e.toLinearEquiv (ρ₂.periodAction K g t) =
       β (transport J e.toLinearEquiv t) := by
+  rw [transport_apply, transport_apply]
   have h := Representation.periodAction_baseChange e.symm.toIntertwiningMap g t
-  exact (congrArg J h.symm).trans (hJ _)
+  have hcoe : e.toLinearEquiv.symm.toLinearMap = e.symm.toIntertwiningMap.toLinearMap := by
+    ext y
+    rfl
+  rw [hcoe, ← h, hJ]
 
 end Transport
 
