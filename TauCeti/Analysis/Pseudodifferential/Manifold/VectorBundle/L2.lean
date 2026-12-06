@@ -33,8 +33,9 @@ A classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m ≥ 0`
 operator `H^m(M; E) → H⁰(M; F)` (`TauCeti.sectionChartSobolevExtension`). Read in `L²`, this is an
 unbounded operator from `L²(E, μ)` to `L²(F, μ)` with domain `H^m(M; E)`, its **realization in
 `L²`** (`TauCeti.sectionChartSobolevRealization`): a section `f ∈ L²(E, μ)` lies in its domain
-exactly when `f ∈ H^m(M; E)` (`TauCeti.mem_domain_sectionChartSobolevRealization_iff`), and its
-value is then the extension of `P` applied to `f`. On smooth sections it is `P`
+exactly when `f ∈ H^m(M; E)` (`TauCeti.mem_domain_sectionChartSobolevRealization_iff`), whatever
+the operator `P` (`TauCeti.domain_sectionChartSobolevRealization_eq`), and its value is then the
+extension of `P` applied to `f`. On smooth sections it is `P`
 (`TauCeti.sectionChartSobolevRealization_toLp`), and its domain is dense
 (`TauCeti.dense_domain_sectionChartSobolevRealization`).
 
@@ -238,6 +239,19 @@ theorem mem_domain_sectionChartSobolevRealization_iff {f : LpSection ℂ V E 2 �
       hm).domain ↔ ∃ x, sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ hm x = f := by
   rw [sectionChartSobolevRealization_def]
   exact LinearMap.mem_domain_domainOperator_iff _ _ _
+
+/-- **The domain of the realization does not depend on the operator.** The realizations of any two
+operators `P, Q : Γ(E) → Γ(F)` have the same domain, the image of `H^m(M; E)` in `L²(E, μ)`. -/
+theorem domain_sectionChartSobolevRealization_eq
+    (Q : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯) :
+    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ P hm).domain =
+      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ Q
+        hm).domain :=
+  Submodule.ext fun _ ↦
+    (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ hχφ
+      P hm).trans
+      (mem_domain_sectionChartSobolevRealization_iff hμ he ψ t ρ hρ b hψ hρψ he' φ t' χ hχ b' hφ
+        hχφ Q hm).symm
 
 /-- The image in `L²(E, μ)` of an element of `H^m(M; E)` lies in the domain of the realization. -/
 theorem sectionChartSobolevToLpSection_mem_domain_sectionChartSobolevRealization

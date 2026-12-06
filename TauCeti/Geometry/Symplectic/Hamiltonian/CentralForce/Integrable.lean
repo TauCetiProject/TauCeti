@@ -12,6 +12,7 @@ import Mathlib.Analysis.InnerProductSpace.Dual
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Planar central forces are completely integrable

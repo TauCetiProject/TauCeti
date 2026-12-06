@@ -16,6 +16,8 @@ By convexity, the real exponential lies below its chord over an interval.
 
 * `Real.exp_mul_le_add_mul`: for `x ∈ [a, b]` with `a < b`, `exp (t * x)` is at most the value at
   `x` of the chord of `s ↦ exp (t * s)` through the points `a` and `b`.
+* `Real.exp_mul_le_one_sub_mul`: on `[0, 1]`, `exp (t x) ≤ 1 − x (1 − exp t)`, the chord through
+  `0` and `1`.
 * `Real.exp_mul_sub_one_lt_div_mul`: for `b ≠ 0` and `0 < t < s`,
   `exp (b t) − 1 < (t / s) (exp (b s) − 1)`, by strict convexity.
 -/
@@ -38,6 +40,14 @@ theorem exp_mul_le_add_mul {a b x : ℝ} (hab : a < b) (hx : x ∈ Set.Icc a b) 
   rw [h1] at hconv
   refine hconv.trans_eq ?_
   field_simp; ring
+
+/-- The chord of the exponential over `[0, 1]` lies above it: `exp (t x) ≤ 1 − x (1 − exp t)` for
+`x ∈ [0, 1]`. -/
+theorem exp_mul_le_one_sub_mul {x : ℝ} (hx : x ∈ Set.Icc 0 1) (t : ℝ) :
+    exp (t * x) ≤ 1 - x * (1 - exp t) := by
+  have h := exp_mul_le_add_mul zero_lt_one hx t
+  norm_num at h
+  linarith
 
 /-- Strict convexity of the exponential along a chord from `0`: for `b ≠ 0` and `0 < t < s`,
 `exp (b t) − 1 < (t / s) (exp (b s) − 1)`. -/

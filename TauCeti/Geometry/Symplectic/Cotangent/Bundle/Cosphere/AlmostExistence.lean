@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.EulerField
 public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.GeodesicSpray
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Flat
 public import TauCeti.Geometry.Symplectic.Liouville.ClosedCharacteristic
+import TauCeti.Geometry.Manifold.IsManifold.Basic
 
 /-!
 # Almost existence near the unit cosphere bundle and contractible closed geodesics

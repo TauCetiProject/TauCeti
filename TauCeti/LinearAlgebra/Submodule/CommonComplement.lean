@@ -15,6 +15,10 @@ they have the same dimension. In particular, kernels of two surjective linear ma
 equal-dimensional spaces admit a common transverse subspace. In differential geometry this
 lets one choose a slice transverse to both the source and target fibres of a groupoid.
 
+Parametrising such a common complement, two surjective linear maps `f g : V → W` out of a
+finite-dimensional space are both injective along a common linear map `L : W → V`
+(`LinearMap.exists_injective_comp_of_surjective`).
+
 The argument works over any division ring, including finite fields. Choose a maximal subspace
 disjoint from both given subspaces. If neither sum is the whole space, a vector outside the
 union of the two sums extends this subspace, contradicting maximality. Equal dimensions then
@@ -84,3 +88,34 @@ theorem exists_isCompl_isCompl_iff_finrank_eq (P Q : Submodule K V) :
   · exact exists_isCompl_isCompl_of_finrank_eq P Q
 
 end Submodule
+
+namespace LinearMap
+
+open Module
+
+variable {K V W : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
+  [AddCommGroup W] [Module K W]
+
+/-- Two surjective linear maps `f g : V → W` out of a finite-dimensional space are both injective
+along a common linear map `L : W → V`, whose range is a common complement of their kernels. -/
+theorem exists_injective_comp_of_surjective {f g : V →ₗ[K] W} (hf : Function.Surjective f)
+    (hg : Function.Surjective g) :
+    ∃ L : W →ₗ[K] V, Function.Injective (f ∘ₗ L) ∧ Function.Injective (g ∘ₗ L) := by
+  have : FiniteDimensional K W := Module.Finite.of_surjective f hf
+  have hkf := f.finrank_range_add_finrank_ker
+  have hkg := g.finrank_range_add_finrank_ker
+  rw [range_eq_top.2 hf, finrank_top] at hkf
+  rw [range_eq_top.2 hg, finrank_top] at hkg
+  obtain ⟨C, hfC, hgC⟩ := Submodule.exists_isCompl_isCompl_of_finrank_eq (ker f) (ker g)
+    (by omega)
+  have hC : finrank K W = finrank K C := by
+    have := Submodule.finrank_add_eq_of_isCompl hfC
+    omega
+  let e := LinearEquiv.ofFinrankEq W C hC
+  -- A map whose kernel is complementary to `C` is injective along `C.subtype ∘ e`.
+  have hinj (h : V →ₗ[K] W) (hhC : IsCompl (ker h) C) :
+      Function.Injective (h ∘ₗ C.subtype ∘ₗ e.toLinearMap) := by
+    exact (LinearMap.injective_domRestrict_iff.mpr hhC.disjoint.symm).comp e.injective
+  exact ⟨C.subtype ∘ₗ e.toLinearMap, hinj f hfC, hinj g hgC⟩
+
+end LinearMap

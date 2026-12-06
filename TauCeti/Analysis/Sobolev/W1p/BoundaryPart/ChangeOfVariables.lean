@@ -228,8 +228,8 @@ private theorem W1p.norm_value_le_mul_norm_gradient_of_norm_value_le_of_nonpos {
     {b : ℝ} (h : ‖W1p.value u‖ ≤ b) (hb : b ≤ 0) (a : ℝ) :
     ‖W1p.value u‖ ≤ a * ‖W1p.gradient u‖ := by
   obtain rfl : u = 0 :=
-    W1p.ext_value (by rw [W1p.value_zero]; exact norm_le_zero_iff.1 (h.trans hb))
-  simp [W1p.value_zero, W1p.gradient_zero]
+    W1p.ext_value (by rw [map_zero]; exact norm_le_zero_iff.1 (h.trans hb))
+  simp
 
 /-- **Poincaré–Friedrichs constants under linear changes of variables.** Let `1 ≤ p < ∞`, let
 `e` be a linear automorphism of `E`, and let `U = e⁻¹(V)`. If `‖w‖_{Lᵖ(U)} ≤ C ‖∇w‖_{Lᵖ(U)}` for

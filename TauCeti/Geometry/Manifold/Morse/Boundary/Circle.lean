@@ -111,6 +111,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `signedMorseBoundaryCoeff_circleCosTwo_eq_ite`: for the orientations `+∂_θ` of the maxima and
   the negative orientations of the minima, the integral Morse differential is `I - S`.
 * `exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one`: these orientations exist.
+* `signedMorseFundamentalChain_circleCosTwo`: the fundamental chain is `σ₀ p₀ + σ₁ p₁`, for the
+  fundamental signs `σⱼ` of the maxima.
+* `signedMorseBoundaryCoeff_mul_self_circleCosTwo`: the boundary coefficients from the maxima to
+  the minima are signs.
+* `fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo`: the coefficient
+  `σ₀ c₀ + σ₁ c₁` of `q₀` in the boundary of the fundamental chain vanishes.
 * `signedMorseBoundaryAt_zero_circleCosTwo_eq_zero_iff`: the cycles of degree one.
 * `mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff`: the boundaries of degree zero.
 * `nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo`,
@@ -740,6 +746,64 @@ theorem exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one (hδ : 0 < �
     rcases 𝔬₀.augmentationSign_eq_one_or_eq_neg_one
       (manifoldMorseIndex_circleCosTwoMinCrit hδ r i) with h | h <;> simp [h, hfund]
 
+/-- **The fundamental chain of the circle.** For `δ > 0`, every adapted pseudo-gradient, all
+orientation data and every orientation `oS` of the circle, the fundamental chain is
+`σ₀ p₀ + σ₁ p₁`, for the fundamental signs `σⱼ` of the two maxima `pⱼ`: the minima have
+index `0`. -/
+theorem signedMorseFundamentalChain_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
+    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
+    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [Ring R] :
+    hX.signedMorseFundamentalChain 𝔬 oS hf R =
+      Finsupp.single (circleCosTwoMaxCrit δ r 0)
+          (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) +
+        Finsupp.single (circleCosTwoMaxCrit δ r 1)
+          (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 1) : R) := by
+  ext x
+  obtain ⟨j, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
+  · fin_cases j <;> simp
+  · rw [signedMorseFundamentalChain_apply, fundamentalSign_of_morseIndex_ne (by
+      rw [manifoldMorseIndex_circleCosTwoMinCrit hδ, finrank_self]; exact zero_ne_one)]
+    simp
+
+/-- **The boundary coefficients of the circle are signs.** For `δ > 0`, every adapted
+pseudo-gradient and all orientation data, the integral Morse boundary coefficient from either
+maximum to either minimum squares to `1` in every commutative ring. -/
+theorem signedMorseBoundaryCoeff_mul_self_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X) {R : Type*} [CommRing R] (i j : Fin 2) :
+    (hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) : R) *
+      hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j) (circleCosTwoMinCrit δ r i) =
+        1 := by
+  have hε := fundamentalSign_mul_self (R := R) (hX := hX) (𝔬 := 𝔬)
+    (oM := (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+    (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r j)
+  have hη := 𝔬.augmentationSign_mul_self (R := R) (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
+  rw [signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬 i j]
+  split_ifs <;> push_cast <;>
+    linear_combination hη + (𝔬.augmentationSign (circleCosTwoMinCrit δ r i) : R) ^ 2 * hε
+
+/-- **The fundamental chain of the circle is a cycle at `q₀`.** For `δ > 0`, every adapted
+pseudo-gradient, all orientation data and every orientation `oS` of the circle, the boundary
+coefficients `cⱼ` from the two maxima `pⱼ` to the minimum `q₀` satisfy `σ₀ c₀ + σ₁ c₁ = 0`, for
+the fundamental signs `σⱼ`: this is the coefficient of `q₀` in the boundary of the fundamental
+cycle. -/
+theorem fundamentalSign_mul_signedMorseBoundaryCoeff_add_circleCosTwo (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X)
+    (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
+    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (R : Type*) [Ring R] :
+    (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) *
+        hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r 0) (circleCosTwoMinCrit δ r 0) +
+      (hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 1) : R) *
+        hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r 1) (circleCosTwoMinCrit δ r 0) =
+      0 := by
+  have h := congrArg (· (circleCosTwoMinCrit δ r 0))
+    (IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain (𝔬 := 𝔬) (oM := oS) hf (R := R)
+      (hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)))
+  simpa [signedMorseFundamentalChain_circleCosTwo hδ hX 𝔬 oS hf R,
+    signedMorseBoundary_single_apply] using h
 
 /-! ### The integral Morse homology of the circle -/
 

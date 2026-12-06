@@ -11,16 +11,13 @@ public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 import Mathlib.Analysis.Asymptotics.Lemmas
-import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Mul
-import Mathlib.Analysis.Calculus.FDeriv.Prod
-import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.InnerProductSpace.Projection.Basic
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.Geometry.Convex.ConvexSpace.CompactSpaceStdSimplex
 import TauCeti.Algebra.Order.BigOperators.Ring.Finset
 import TauCeti.Analysis.Asymptotics.Lemmas
 import TauCeti.Analysis.Calculus.Lojasiewicz
+import TauCeti.Analysis.Calculus.WeightMomentNormSq
 import TauCeti.Analysis.InnerProductSpace.LinearCombination
 import TauCeti.Analysis.InnerProductSpace.Projection.SupSpan
 import TauCeti.Analysis.Normed.Group.Prod
@@ -697,32 +694,13 @@ private theorem fderiv_normSq_apply [Fintype ι] (W : Submodule ℝ E) [W.HasOrt
           fun i ↦ ⟪ν + x.1 + ∑ j, ‖x.2 j‖ ^ 2 • w j, w i⟫ • x.2 i) =
       2 * (‖W.starProjection (ν + x.1 + ∑ i, ‖x.2 i‖ ^ 2 • w i)‖ ^ 2 +
         2 * ∑ i, ‖x.2 i‖ ^ 2 * ⟪ν + x.1 + ∑ j, ‖x.2 j‖ ^ 2 • w j, w i⟫ ^ 2) := by
-  have hU : HasFDerivAt (fun y : W × (ι → ℂ) ↦ ν + (y.1 : E) + ∑ i, ‖y.2 i‖ ^ 2 • w i)
-      (W.subtypeL.comp (ContinuousLinearMap.fst ℝ W (ι → ℂ)) + ∑ i,
-        ((2 • innerSL ℝ (x.2 i)).comp ((ContinuousLinearMap.proj i).comp
-          (ContinuousLinearMap.snd ℝ W (ι → ℂ)))).smulRight (w i)) x := by
-    have h1 : HasFDerivAt (fun y : W × (ι → ℂ) ↦ (y.1 : E))
-        (W.subtypeL.comp (ContinuousLinearMap.fst ℝ W (ι → ℂ))) x :=
-      (W.subtypeL.comp (ContinuousLinearMap.fst ℝ W (ι → ℂ))).hasFDerivAt
-    have h2 (i : ι) : HasFDerivAt (fun y : W × (ι → ℂ) ↦ ‖y.2 i‖ ^ 2 • w i)
-        (((2 • innerSL ℝ (x.2 i)).comp ((ContinuousLinearMap.proj i).comp
-          (ContinuousLinearMap.snd ℝ W (ι → ℂ)))).smulRight (w i)) x :=
-      (((hasFDerivAt_apply i x.2).comp x hasFDerivAt_snd).norm_sq).smul_const (w i)
-    exact (h1.const_add ν).add (HasFDerivAt.fun_sum fun i _ ↦ h2 i)
-  rw [hU.norm_sq.fderiv]
+  rw [fderiv_norm_add_sum_smul_sq_apply]
   generalize ν + (x.1 : E) + ∑ i, ‖x.2 i‖ ^ 2 • w i = u
   have hPu : ⟪u, W.starProjection u⟫ = ‖W.starProjection u‖ ^ 2 := by
     rw [← real_inner_self_eq_norm_sq, Submodule.inner_starProjection_left_eq_right,
       Submodule.starProjection_eq_self_iff.2 (Submodule.starProjection_apply_mem _ _)]
-  have hD : (W.subtypeL.comp (ContinuousLinearMap.fst ℝ W (ι → ℂ)) + ∑ i,
-      ((2 • innerSL ℝ (x.2 i)).comp ((ContinuousLinearMap.proj i).comp
-        (ContinuousLinearMap.snd ℝ W (ι → ℂ)))).smulRight (w i))
-        (W.orthogonalProjectionOnto u, fun i ↦ ⟪u, w i⟫ • x.2 i) =
-      W.starProjection u + ∑ i, (2 * (⟪u, w i⟫ * ‖x.2 i‖ ^ 2)) • w i := by
-    simp [-Complex.real_smul]
-  rw [smul_apply, ContinuousLinearMap.comp_apply, innerSL_apply_apply, hD, inner_add_right, hPu,
-    inner_sum, nsmul_eq_mul, Nat.cast_ofNat, mul_sum]
-  simp_rw [real_inner_smul_right]
+  rw [Submodule.coe_orthogonalProjectionOnto_apply, inner_add_right, hPu, inner_sum, mul_sum]
+  simp_rw [real_inner_smul_right, real_inner_self_eq_norm_sq]
   exact congrArg (2 * ·) (congrArg (_ + ·) (sum_congr rfl fun i _ ↦ by ring))
 
 /-- The differential of `p(η, z) = ‖ν + η + ∑ ‖zᵢ‖² wᵢ‖²` dominates the slope at
