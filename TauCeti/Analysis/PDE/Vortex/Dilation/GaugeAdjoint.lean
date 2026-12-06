@@ -7,9 +7,8 @@ module
 
 public import TauCeti.Analysis.PDE.Vortex.Dilation.Basic
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.PDE.Vortex.Gauge.IntegrationByParts
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # The deformation complex of the plane vortex equation at every coupling
@@ -377,8 +376,9 @@ theorem integral_coupledMetric_dilateField (c : ℝ) {t : ℝ} (ht : t ≠ 0)
     ∫ z, coupledMetric (t ^ 2 * c) (dilateField t u z) (dilateField t v z) ∂μ =
       ∫ z, coupledMetric c (u z) (v z) ∂μ := by
   simp_rw [coupledMetric_dilateField]
-  rw [integral_const_mul, integral_comp_real_smul μ (fun z ↦ coupledMetric c (u z) (v z)) t,
-    smul_eq_mul, ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero 2 ht), one_mul]
+  rw [integral_const_mul,
+    Measure.integral_comp_real_smul_complex μ (fun z ↦ coupledMetric c (u z) (v z)) t, smul_eq_mul,
+    ← mul_assoc, mul_inv_cancel₀ (pow_ne_zero 2 ht), one_mul]
 
 /-- **The `L²` pullback factor in row-weight form.** For `t ≠ 0`, scaling both dilated variations
 by `t` (the row weights `(t², t², t, t)` of `smul_dilateField_apply`) multiplies the pairing of

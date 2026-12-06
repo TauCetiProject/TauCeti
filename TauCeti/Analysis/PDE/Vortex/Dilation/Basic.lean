@@ -8,12 +8,11 @@ module
 public import TauCeti.Analysis.PDE.Vortex.Gauge.Fixed
 public import TauCeti.Analysis.PDE.Vortex.FramedGauge.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
-import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
-import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
 import Mathlib.Topology.Algebra.ConstMulAction
 import TauCeti.Analysis.Complex.Circle.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # Dilation of the plane vortex equation
@@ -217,16 +216,6 @@ theorem iteratedFDeriv_dilateField_apply (t : ℝ) (x : ℂ → EuclideanSpace �
   · simpa [dilateField, -Complex.real_smul] using hd 3
 
 open MeasureTheory in
-/-- **The change of area of a real dilation of the plane.** For an additive Haar measure on `ℂ`,
-pulling a function back by `z ↦ t • z` divides its integral by `t²`. This holds for every `t`: at
-`t = 0` both sides vanish, with the convention `0⁻¹ = 0`. -/
-theorem integral_comp_real_smul (μ : Measure ℂ) [μ.IsAddHaarMeasure] {E : Type*}
-    [NormedAddCommGroup E] [NormedSpace ℝ E] (g : ℂ → E) (t : ℝ) :
-    ∫ z, g (t • z) ∂μ = (t ^ 2)⁻¹ • ∫ z, g z ∂μ := by
-  rw [Measure.integral_comp_smul, Complex.finrank_real_complex,
-    abs_of_nonneg (inv_nonneg.2 (sq_nonneg t))]
-
-open MeasureTheory in
 /-- The squared `L²` norm of an order-`n` derivative scales by `t^(2n)` on
 connection components and by `t^(2n)/t²` on section components. The latter
 factor includes the real two-dimensional change of volume. Summing over
@@ -239,7 +228,7 @@ theorem integral_norm_iteratedFDeriv_dilateField_apply (μ : Measure ℂ) [μ.Is
         ∫ z, ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2 ∂μ := by
   simp_rw [iteratedFDeriv_dilateField_apply t x n hx, norm_smul, mul_pow,
     Real.norm_eq_abs, sq_abs]
-  rw [integral_const_mul, integral_comp_real_smul μ
+  rw [integral_const_mul, Measure.integral_comp_real_smul_complex μ
     (fun z ↦ ‖iteratedFDeriv ℝ n (fun w ↦ x w i) z‖ ^ 2) t, smul_eq_mul, ← mul_assoc]
   congr 1
   split_ifs <;> simp only [mul_one, mul_pow, ← pow_mul] <;> field_simp [ht] <;> ring
@@ -313,7 +302,7 @@ theorem integral_inv_mul_curvature_dilateField_sq_add (μ : Measure ℂ) [μ.IsA
     rw [ht]
     ring
   simp_rw [key]
-  rw [integral_const_mul, integral_comp_real_smul μ g t, ht, smul_eq_mul]
+  rw [integral_const_mul, Measure.integral_comp_real_smul_complex μ g t, ht, smul_eq_mul]
   field_simp
 
 /-- The plane vortex defects with curvature coefficient `c/8`. The last two rows
