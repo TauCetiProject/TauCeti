@@ -122,9 +122,7 @@ theorem coeff_one_taylorSeries_logDeriv_translatedTheta {t : ℂ} (ht : t ∉ L.
     PowerSeries.coeff 1 (TauCeti.taylorSeries (logDeriv (L.translatedTheta t)) 0) =
       -℘[L] t - L.sigmaCorrection := by
   have h := congrArg (PowerSeries.coeff 0) (L.derivative_taylorSeries_logDeriv_translatedTheta ht)
-  simp only [PowerSeries.coeff_derivative, zero_add, Nat.cast_zero, mul_one, map_sub,
-    PowerSeries.coeff_zero_C, PowerSeries.coeff_zero_eq_constantCoeff,
-    TauCeti.constantCoeff_taylorSeries, translatedX_apply, sub_self, sub_zero] at h
-  exact h
+  simpa [PowerSeries.coeff_derivative, PowerSeries.coeff_zero_eq_constantCoeff,
+    TauCeti.constantCoeff_taylorSeries, L.translatedX_zero] using h
 
 end PeriodPair
