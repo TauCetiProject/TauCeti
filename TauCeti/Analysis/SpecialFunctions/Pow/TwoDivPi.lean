@@ -69,9 +69,7 @@ theorem pi_div_two_mul_cpow_one_half (z : ℂ) :
     field_simp
   have hsqrt : (((2 / π) ^ 2 : ℝ) : ℂ) ^ (1 / 2 : ℂ) = 2 / π := by
     rw [show (1 / 2 : ℂ) = ((1 / 2 : ℝ) : ℂ) by norm_num, ← ofReal_cpow ha, ← Real.sqrt_eq_rpow,
-      Real.sqrt_sq (by positivity)]
-    push_cast
-    rfl
+      Real.sqrt_sq (by positivity), ofReal_div, ofReal_ofNat]
   rw [hbase, ofReal_mul_cpow ha, hsqrt]
   field_simp
 

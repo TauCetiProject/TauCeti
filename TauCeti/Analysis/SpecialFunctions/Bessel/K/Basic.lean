@@ -6,12 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
-import TauCeti.Analysis.Complex.Basic
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Cotangent
+import TauCeti.Algebra.Order.Field.Basic
 import TauCeti.Analysis.Complex.IntegerCompl
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
 import TauCeti.Analysis.SpecialFunctions.Gamma.Reciprocal.Reflection
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.Deriv
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.DivSinPi
 import TauCeti.Analysis.SpecialFunctions.Trigonometric.TwoMulIntMulPi
 
 /-!
@@ -65,8 +66,12 @@ value 10.27.5 at `n`. Hence `ν ↦ K_ν(z)` is entire, and the identities betwe
 
 The statements follow B. Braams, `lean-DLMF` (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/Bessel/Basic/SecondKind.lean` (`besselK_eq_dslope`, `wronskian_besselI_neg`,
-`besselK_mul_besselI_succ_add`, `besselK_neg`); the removable-singularity argument follows Tau
-Ceti's `Complex.besselY`.
+`besselK_mul_besselI_succ_add`, `besselK_neg`); the removable singularities at the integers are
+handled by `Complex.differentiable_of_eq_div_sin`, shared with Tau Ceti's `Complex.besselY`. The
+constancy argument for the product of regularized `₀F₁` series in
+`besselI_mul_besselI_neg_sub_one_sub` follows B. Braams'
+`Complex.regularizedHGFun_zero_singleton_mul_sub_mul` (Tau Ceti PR #53471,
+<https://github.com/TauCetiProject/TauCeti/pull/53471>).
 -/
 
 public section
@@ -103,6 +108,7 @@ theorem besselK_intCast (n : ℤ) (z : ℂ) :
   rw [besselK, ite_eq_left ⟨n, rfl⟩, cos_int_mul_pi]
 
 /-- `K_ν` is even in the order: `K_{−ν}(z) = K_ν(z)` (DLMF 10.27.3), for every `ν` and `z`. -/
+@[simp]
 theorem besselK_neg (ν z : ℂ) : besselK (-ν) z = besselK ν z := by
   have hiff : (∃ n : ℤ, (n : ℂ) = -ν) ↔ ∃ n : ℤ, (n : ℂ) = ν :=
     ⟨fun ⟨n, hn⟩ => ⟨-n, by push_cast; rw [hn, neg_neg]⟩,
@@ -110,9 +116,8 @@ theorem besselK_neg (ν z : ℂ) : besselK (-ν) z = besselK ν z := by
   by_cases h : ∃ n : ℤ, (n : ℂ) = ν
   · rw [besselK, besselK, ite_eq_left (hiff.mpr h), ite_eq_left h, neg_mul, cos_neg, neg_neg,
       add_comm]
-  · rw [besselK, besselK, ite_eq_right (mt hiff.mp h), ite_eq_right h, neg_neg, neg_mul, sin_neg,
-      div_neg,
-      ← neg_div, ← mul_neg, neg_sub]
+  · rw [besselK, besselK, ite_eq_right (mt hiff.mp h), ite_eq_right h, neg_neg, neg_mul, sin_neg]
+    ring
 
 /-- The order derivative of `μ ↦ I_μ(0)`, which is `1` at `μ = 0` and `0` elsewhere, vanishes
 everywhere: the function is locally constant off `0` and discontinuous at `0`. -/
@@ -140,48 +145,6 @@ theorem besselK_zero_right (ν : ℂ) : besselK ν 0 = 0 := by
       ite_eq_right hν,
       sub_zero, mul_zero, zero_div]
 
-/-- Near an integer `n`, `K_ν(z)` is `½π` times the ratio of the slopes at `n` of the numerator
-`I_{−ν}(z) − I_ν(z)` and the denominator `sin νπ` of DLMF 10.27.4; both vanish at `n`. -/
-private theorem besselK_eventuallyEq_dslope_div_dslope (z : ℂ) (n : ℤ) :
-    (besselK · z) =ᶠ[𝓝 (n : ℂ)] fun ν =>
-      π / 2 * dslope (fun μ => besselI (-μ) z - besselI μ z) n ν /
-        dslope (fun μ => sin (μ * π)) n ν := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · -- At `z = 0` the numerator vanishes identically, and both sides are `0`.
-    have h0 : (fun μ : ℂ => besselI (-μ) 0 - besselI μ 0) = fun _ => 0 := by
-      funext μ
-      simp [besselI_zero]
-    refine Eventually.of_forall fun ν => ?_
-    dsimp only
-    rw [h0, besselK_zero_right]
-    rcases eq_or_ne ν n with rfl | hne
-    · simp [dslope_same]
-    · simp [dslope_of_ne _ hne, slope]
-  have hI := differentiable_besselI_left hz
-  have hfn : besselI (-n) z - besselI n z = 0 := by rw [besselI_neg_int, sub_self]
-  have hsn : sin (n * π) = 0 := sin_int_mul_pi n
-  have hsq : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
-    rw [← zpow_natCast, ← zpow_mul]
-    exact (even_two.mul_left n).neg_one_zpow
-  filter_upwards [Metric.ball_mem_nhds (n : ℂ) one_pos] with ν hν
-  rcases eq_or_ne ν n with rfl | hne
-  · -- At `n` itself, the ratio of the derivatives is l'Hôpital's value DLMF 10.27.5.
-    have hf' : HasDerivAt (fun μ => besselI (-μ) z - besselI μ z)
-        (deriv (fun μ => besselI μ z) (-n) * (-1) - deriv (fun μ => besselI μ z) n) n :=
-      ((hI _).hasDerivAt.comp (n : ℂ) (hasDerivAt_neg (n : ℂ))).sub (hI n).hasDerivAt
-    have hs' : deriv (fun μ : ℂ => sin (μ * π)) n = π * (-1) ^ n := by
-      simpa only [mul_comm] using deriv_sin_pi_mul_intCast n
-    rw [dslope_same, dslope_same, hf'.deriv, hs', besselK_intCast]
-    have h₀ : ((-1 : ℂ) ^ n) ≠ 0 := zpow_ne_zero _ (by norm_num)
-    have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
-    field_simp
-    linear_combination -(deriv (fun μ => besselI μ z) n + deriv (fun μ => besselI μ z) (-n)) * hsq
-  · -- Away from `n`, the ball contains no integer, and the slopes cancel the factor `ν - n`.
-    rw [besselK_eq_div_sin (TauCeti.ne_intCast_of_mem_ball hν hne), dslope_of_ne _ hne,
-      dslope_of_ne _ hne]
-    simp only [slope_def_field, hfn, hsn, sub_zero, mul_div_assoc]
-    rw [div_div_div_cancel_right₀ (sub_ne_zero.mpr hne)]
-
 /-- `K_ν(z)` is an entire function of the order `ν`: for `z ≠ 0`, the quotient DLMF 10.27.4 has
 removable singularities at the integers, where its values are DLMF 10.27.5; at `z = 0` it is
 the junk value `0`. -/
@@ -190,25 +153,22 @@ theorem differentiable_besselK_left (z : ℂ) : Differentiable ℂ fun ν => bes
   · simp only [besselK_zero_right]
     exact differentiable_const 0
   have hI := differentiable_besselI_left hz
-  have hf : Differentiable ℂ fun μ => besselI (-μ) z - besselI μ z :=
-    (hI.comp differentiable_neg).sub hI
-  have hs : Differentiable ℂ fun μ : ℂ => sin (μ * π) := by fun_prop
-  intro ν₀
-  by_cases hs₀ : sin (ν₀ * π) = 0
-  · obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp hs₀
-    obtain rfl : ν₀ = n := mul_right_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero) hn
-    refine DifferentiableAt.congr_of_eventuallyEq ?_ (besselK_eventuallyEq_dslope_div_dslope z n)
-    have hd (g : ℂ → ℂ) (hg : Differentiable ℂ g) : DifferentiableAt ℂ (dslope g n) n :=
-      ((differentiableOn_dslope univ_mem).mpr hg.differentiableOn).differentiableAt univ_mem
-    refine ((hd _ hf).const_mul _).div (hd _ hs) ?_
-    have hs' : deriv (fun μ : ℂ => sin (μ * π)) n = π * (-1) ^ n := by
-      simpa only [mul_comm] using deriv_sin_pi_mul_intCast n
-    rw [dslope_same, hs']
-    exact mul_ne_zero (ofReal_ne_zero.mpr Real.pi_ne_zero) (zpow_ne_zero _ (by norm_num))
-  · refine DifferentiableAt.congr_of_eventuallyEq
-      (((hf ν₀).const_mul (π / 2 : ℂ)).div (hs ν₀) hs₀) ?_
-    filter_upwards [(hs ν₀).continuousAt.eventually_ne hs₀] with ν hν
-    rw [Pi.div_apply, besselK_eq_div_sin (fun m hm => hν (by rw [hm, sin_int_mul_pi])) z]
+  refine differentiable_of_eq_div_sin (f := fun μ => π / 2 * (besselI (-μ) z - besselI μ z))
+    (((hI.comp differentiable_neg).sub hI).const_mul _) (fun n => ?_)
+    (fun ν hν => besselK_eq_div_sin hν z) (fun n => ?_)
+  · rw [besselI_neg_int, sub_self, mul_zero]
+  -- At an integer `n`, the ratio of the slopes is l'Hôpital's value DLMF 10.27.5.
+  have hf' : HasDerivAt (fun μ => π / 2 * (besselI (-μ) z - besselI μ z))
+      (π / 2 * (deriv (fun μ => besselI μ z) (-n) * (-1) - deriv (fun μ => besselI μ z) n)) n :=
+    (((hI _).hasDerivAt.comp (n : ℂ) (hasDerivAt_neg (n : ℂ))).sub (hI n).hasDerivAt).const_mul _
+  have hsq : ((-1 : ℂ) ^ n) ^ 2 = 1 := by
+    rw [← zpow_natCast, ← zpow_mul]
+    exact (even_two.mul_left n).neg_one_zpow
+  have h₀ : ((-1 : ℂ) ^ n) ≠ 0 := zpow_ne_zero _ (by norm_num)
+  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
+  rw [hf'.deriv, besselK_intCast]
+  field_simp
+  linear_combination -(deriv (fun μ => besselI μ z) n + deriv (fun μ => besselI μ z) (-n)) * hsq
 
 /-! ### Wronskians -/
 
@@ -281,9 +241,9 @@ theorem besselI_mul_besselK_add (ν z : ℂ) :
   dsimp only
   have hc' : ∀ n : ℤ, c ≠ n := fun n hn => hc ⟨n, hn.symm⟩
   have hc₁ : ∀ n : ℤ, c + 1 ≠ n := fun n hn => hc' (n - 1) (by push_cast; linear_combination hn)
-  have hs : sin (c * π) ≠ 0 := fun h => by
-    obtain ⟨n, hn⟩ := sin_eq_zero_iff.mp h
-    exact hc' n (mul_right_cancel₀ (ofReal_ne_zero.mpr Real.pi_ne_zero) hn)
+  have hs : sin (c * π) ≠ 0 := by
+    rw [mul_comm]
+    exact sin_pi_mul_ne_zero hc
   have hW := besselI_mul_besselI_neg_sub_one_sub c z
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
   rw [besselK_eq_div_sin hc', besselK_eq_div_sin hc₁, add_mul, one_mul, sin_add_pi,
@@ -297,10 +257,8 @@ theorem besselI_mul_besselK_add (ν z : ℂ) :
 (DLMF 10.39.2); at `z = 0` both sides are `0`. -/
 theorem besselK_one_half {z : ℂ} (hz : z.arg ≠ π) :
     besselK (1 / 2) z = (π / (2 * z)) ^ (1 / 2 : ℂ) * exp (-z) := by
-  have hν : ∀ n : ℤ, (1 / 2 : ℂ) ≠ n := fun n hn => by
-    have h : ((2 * n : ℤ) : ℂ) = 1 := by push_cast; linear_combination -2 * hn
-    have h' : 2 * n = 1 := by exact_mod_cast h
-    omega
+  have hν : ∀ n : ℤ, (1 / 2 : ℂ) ≠ n := fun n h => TauCeti.ne_intCast_of_mem_Ioo_zero_one
+    (δ := (1 / 2 : ℝ)) ⟨by norm_num, by norm_num⟩ n (by simpa using congrArg re h)
   have hsin : sin (1 / 2 * π) = 1 := by
     rw [one_div, inv_mul_eq_div, sin_pi_div_two]
   rw [besselK_eq_div_sin hν, hsin, div_one, besselI_neg_one_half hz, besselI_one_half hz,
