@@ -87,9 +87,8 @@ def endPreservingRestrictHom (p : Submodule R M) : p.endPreserving S →ₐ[R] M
 
 @[simp]
 theorem coe_endPreservingRestrictHom_apply (p : Submodule R M) (f : p.endPreserving S) (x : p) :
-    (endPreservingRestrictHom S p f x : M) = f.val x := by
-  rw [endPreservingRestrictHom]
-  exact (AlgHom.coe_restrictEnd_apply _ p _ f x).trans (LinearMap.restrictScalars_apply R f.val x)
+    (endPreservingRestrictHom S p f x : M) = f.val x :=
+  AlgHom.coe_restrictEnd_apply ..
 
 end Submodule
 
@@ -112,8 +111,7 @@ def restrictEndComap (φ : A →ₐ[R] Module.End S M) (p : Submodule R M) :
 theorem coe_restrictEndComap_apply (φ : A →ₐ[R] Module.End S M) (p : Submodule R M)
     (a : (p.endPreserving S).comap φ) (x : p) :
     (φ.restrictEndComap p a x : M) = φ a.val x := by
-  rw [restrictEndComap, AlgHom.comp_apply, Submodule.coe_endPreservingRestrictHom_apply,
-    AlgHom.coe_codRestrict, AlgHom.comp_apply, Subalgebra.val_apply]
+  simp [restrictEndComap]
 
 end Comap
 section Topology
