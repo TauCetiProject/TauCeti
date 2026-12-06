@@ -49,9 +49,8 @@ Hecke eigenforms on unitary groups are read at split places.
   `TauCeti.finiteAdelicUnitaryGroup.proj_ofSplitPlace_of_ne`: the components of `ι_w(g)`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_injective`,
   `TauCeti.finiteAdelicUnitaryGroup.continuous_ofSplitPlace`: `ι_w` is injective and continuous.
-* `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`, and
-  `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn_setOf_liesOver`: the image of
-  `ι_w` is `supportedOn E ι {w, conj w}` (and similarly for the unique place above `w`).
+* `TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn`: the image of `ι_w` is
+  `supportedOn E ι {w, conj w}`.
 * `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn`,
   `TauCeti.finiteAdelicUnitaryGroup.ofSplitPlace_mem_supportedOn_compl_pair`: `ι_w(g)` lies in
   `supportedOn {w, conj w}` and in `supportedOn {u, conj u}ᶜ` whenever `u ∉ {w, conj w}`.
@@ -82,8 +81,7 @@ lift `TauCeti.integralAdelicUnitaryGroup.exists_mem_supportedOn_integralProj_eq`
 `New.exists_reduceFamily_eq` in `src/Lib/Adelic/Unitary/CongruenceLevels.lean` of grh-lean; the
 formalization here, through the factorisation `ι_w(g) = y (y*)⁻¹`, is independent of that code.
 
-`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn` and
-`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn_setOf_liesOver` are adapted
+`TauCeti.finiteAdelicUnitaryGroup.range_ofSplitPlace_eq_supportedOn` is adapted
 from `New.isLocalRetraction_ofSplitPlace` in
 `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
@@ -206,17 +204,6 @@ theorem range_ofSplitPlace_eq_supportedOn :
   rcases eq_or_ne u w.conjPlace with rfl | hu'
   · rw [proj_conjPlace_ofSplitPlace, proj_conjPlace]
   · rw [proj_ofSplitPlace_of_ne hw hu hu', hx u (by simp [hu, hu'])]
-
-/-- When `u` is the unique place of `E'` lying over `w` and `u` is split, the subgroup range of
-`ofSplitPlace E' ι u hu` is `supportedOn` the places of `E'` lying over `w` or `w.conjPlace`. -/
-theorem range_ofSplitPlace_eq_supportedOn_setOf_liesOver {E' : Type*} [Field E'] [NumberField E']
-    [IsCMField E'] [Algebra E E'] {w : HeightOneSpectrum (𝓞 E)} {u : HeightOneSpectrum (𝓞 E')}
-    (hu : u.conjPlace ≠ u)
-    (h_unique : ∀ v : HeightOneSpectrum (𝓞 E'), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
-    (ofSplitPlace E' ι u hu).range =
-      supportedOn E' ι {v : HeightOneSpectrum (𝓞 E') |
-        v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal} := by
-  rw [setOf_liesOver_pair_eq_pair h_unique, range_ofSplitPlace_eq_supportedOn]
 
 /-- **`ι_w(g)` lies in `K₀` exactly when `g ∈ GL_n(𝒪_w)`.** -/
 theorem ofSplitPlace_mem_integralAdelicUnitaryGroup_iff {g : GL ι (w.adicCompletion E)} :

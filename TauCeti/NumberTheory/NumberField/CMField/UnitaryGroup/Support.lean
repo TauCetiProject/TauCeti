@@ -55,9 +55,8 @@ By compactness of `K₀`, every open subgroup of `G_f`, such as a level, contain
 * `TauCeti.finiteAdelicUnitaryGroup.range_cut`, `TauCeti.finiteAdelicUnitaryGroup.ker_cut`: the
   cut along `S` has image the elements supported on `S` and kernel the elements trivial on `S`;
   `TauCeti.finiteAdelicUnitaryGroup.continuous_cut`: it is continuous.
-* `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`,
-  `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_setOf_liesOver`: the kernel of
-  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)` (and similarly at the unique place above `w`).
+* `TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair`: the kernel of
+  `proj E ι w` is `supportedOn E ι ({w, conj w}ᶜ)`.
 * `TauCeti.finiteAdelicUnitaryGroup.cut_mul_cut_compl`: `g` is the product of its cuts along `S`
   and along the complement of `S`.
 * `TauCeti.finiteAdelicUnitaryGroup.exists_supportedOn_mul_eq`: for every set `S` of finite
@@ -103,8 +102,7 @@ The quasi-reflection `TauCeti.finiteAdelicUnitaryGroup.exists_mem_supportedOn_mu
 grh-lean (commit `72fead102f663d5c7a407964a13dc0cf9d977207`); here it is obtained as a unitary
 transvection.
 
-`TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` and
-`TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_setOf_liesOver` are adapted from
+`TauCeti.finiteAdelicUnitaryGroup.ker_proj_eq_supportedOn_compl_pair` is adapted from
 `New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -317,16 +315,6 @@ theorem ker_proj_eq_supportedOn_compl_pair (w : HeightOneSpectrum (𝓞 E)) :
   rcases hv with rfl | rfl
   · exact h
   · exact (proj_conjPlace_eq_one_iff g w).mpr h
-
-/-- When `u` is the unique place of `E'` lying over `w`, the kernel of `proj E' ι u` is
-`supportedOn` the complement of the places of `E'` lying over `w` or `w.conjPlace`. -/
-theorem ker_proj_eq_supportedOn_compl_setOf_liesOver {E' : Type*} [Field E'] [NumberField E']
-    [IsCMField E'] [Algebra E E'] {w : HeightOneSpectrum (𝓞 E)} {u : HeightOneSpectrum (𝓞 E')}
-    (h_unique : ∀ v : HeightOneSpectrum (𝓞 E'), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
-    (proj E' ι u).ker =
-      supportedOn E' ι ({v : HeightOneSpectrum (𝓞 E') |
-        v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal}ᶜ) := by
-  rw [setOf_liesOver_pair_eq_pair h_unique, ker_proj_eq_supportedOn_compl_pair]
 
 /-- Cutting along the set of all finite places is the identity. -/
 @[simp]

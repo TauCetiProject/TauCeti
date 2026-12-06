@@ -49,10 +49,8 @@ cosets of `K_A` multiplicative over disjoint sets of places.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_univ`: the level at all finite places is `K₀`.
 * `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
 * `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
-* `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`,
-  `TauCeti.finiteAdelicUnitaryGroup.integralOn_setOf_liesOver_eq_comap_proj`: the level at
-  `{w, conj w}` is the preimage of `GL_n(𝒪_w)` under `proj E ι w` (and similarly at the unique
-  place above `w`).
+* `TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj`: the level at `{w, conj w}` is
+  the preimage of `GL_n(𝒪_w)` under `proj E ι w`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_cosetRep`: `cosetRep q` represents `q`.
 * `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_of_mem_supportedOn`: two elements of `G_f^A`
   represent the same coset of `K_A` exactly when they differ by an element of `K₀ ∩ G_f^A`.
@@ -75,8 +73,7 @@ sets of places follow `New.SiegelWeil.localLevel`, `New.SiegelWeil.cosetRep`,
 formalization here is written independently, on the supports and cuts of
 `TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support`.
 
-`TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj` and
-`TauCeti.finiteAdelicUnitaryGroup.integralOn_setOf_liesOver_eq_comap_proj` are adapted from
+`TauCeti.finiteAdelicUnitaryGroup.integralOn_pair_eq_comap_proj` is adapted from
 `New.isLocalRetraction_ofSplitPlace` in `src/Lib/GaloisRep/BaseChange/CommutingHeckeFamilies.lean`
 of grh-lean (https://github.com/lsernau/grh-lean, commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -162,17 +159,6 @@ theorem integralOn_pair_eq_comap_proj (w : HeightOneSpectrum (𝓞 E)) :
   rcases hv with rfl | rfl
   · exact h
   · exact (proj_conjPlace_mem_range_iff g w).mpr h
-
-/-- When `u` is the unique place of `E'` lying over `w`, integrality on the places of `E'` lying
-over `w` or `w.conjPlace` is the preimage of `GL_n(𝒪_u)` under `proj E' ι u`. -/
-theorem integralOn_setOf_liesOver_eq_comap_proj {E' : Type*} [Field E'] [NumberField E']
-    [IsCMField E'] [Algebra E E'] {w : HeightOneSpectrum (𝓞 E)} {u : HeightOneSpectrum (𝓞 E')}
-    (h_unique : ∀ v : HeightOneSpectrum (𝓞 E'), v.asIdeal.LiesOver w.asIdeal ↔ v = u) :
-    integralOn E' ι {v : HeightOneSpectrum (𝓞 E') |
-      v.asIdeal.LiesOver w.asIdeal ∨ v.asIdeal.LiesOver w.conjPlace.asIdeal} =
-      (GeneralLinearGroup.map (n := ι) (u.adicCompletionIntegers E').subtype).range.comap
-        (proj E' ι u) := by
-  rw [setOf_liesOver_pair_eq_pair h_unique, integralOn_pair_eq_comap_proj]
 
 /-- The level at any set of places is open, as it contains the open subgroup `K₀`. -/
 theorem isOpen_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :
