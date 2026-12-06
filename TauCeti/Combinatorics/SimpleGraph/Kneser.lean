@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Combinatorics.SimpleGraph.Finite
 
-import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Set.PowersetCard
+import TauCeti.Combinatorics.SimpleGraph.Degree
 
 /-!
 # Kneser graphs
@@ -232,9 +232,8 @@ theorem petersenGraph_card :
   have hreg : petersenGraph.IsRegularOfDegree 3 := by
     simpa using isRegularOfDegree_kneserGraph (α := Fin 5) two_pos
   refine ⟨hcard, hreg, ?_⟩
-  have h := petersenGraph.sum_degrees_eq_twice_card_edges
-  rw [Finset.sum_congr rfl fun v _ ↦ hreg.degree_eq v, Finset.sum_const, Finset.card_univ, hcard,
-    smul_eq_mul] at h
+  have h := hreg.two_mul_card_edgeFinset
+  rw [hcard] at h
   omega
 
 end TauCeti

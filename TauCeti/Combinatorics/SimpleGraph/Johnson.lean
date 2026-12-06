@@ -84,10 +84,8 @@ theorem johnsonGraph_adj_iff_exists {s t : {s : Finset α | s.card = k}} :
   constructor
   · rintro ⟨-, h⟩
     obtain ⟨a, ha⟩ := card_eq_one.1 (by
-      have := card_sdiff_add_card_inter (s : Finset α) t; omega : #((s : Finset α) \ t) = 1)
-    obtain ⟨b, hb⟩ := card_eq_one.1 (by
-      have := card_sdiff_add_card_inter (t : Finset α) s; rw [inter_comm] at this; omega :
-        #((t : Finset α) \ s) = 1)
+      rw [card_sdiff, inter_comm]; omega : #((s : Finset α) \ t) = 1)
+    obtain ⟨b, hb⟩ := card_eq_one.1 (by rw [card_sdiff]; omega : #((t : Finset α) \ s) = 1)
     have ha' := mem_sdiff.1 (ha ▸ mem_singleton_self a)
     have hb' := mem_sdiff.1 (hb ▸ mem_singleton_self b)
     refine ⟨a, ha'.1, b, hb'.2, ext fun x ↦ ?_⟩
@@ -143,10 +141,9 @@ private theorem exists_walk_length_eq (t : {s : Finset α | s.card = k}) :
     intro s hn
     have hs : #(s : Finset α) = k := s.property
     obtain ⟨a, ha⟩ : ((s : Finset α) \ t).Nonempty := by
-      rw [← card_pos]; have := card_sdiff_add_card_inter (s : Finset α) t; omega
+      rw [← card_pos, card_sdiff, inter_comm]; omega
     obtain ⟨b, hb⟩ : ((t : Finset α) \ s).Nonempty := by
-      rw [← card_pos]; have := card_sdiff_add_card_inter (t : Finset α) s
-      rw [inter_comm] at this; omega
+      rw [← card_pos, card_sdiff]; omega
     rw [mem_sdiff] at ha hb
     let s' : {s : Finset α | s.card = k} := ⟨insert b ((s : Finset α).erase a),
       (card_insert_erase ha.1 hb.2).trans hs⟩
