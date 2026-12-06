@@ -281,13 +281,48 @@ theorem tensorProduct_field_tmul (a : V) (b : W) :
     A.ncoeff_neg_one_field_apply_vacuum, tensorProduct_field_right,
     VertexOperator.nthProduct_neg_one, VertexOperator.normalOrderₗ_apply] using h
 
-/-- The factor fields, tensor vacuum and tensor translation characterize the tensor product. -/
+omit [HasUniqueDiv (V ⊗[R] W)] in
+/-- Agreement on factor fields determines both the vacuum and translation. -/
+private theorem tensorFields_vacuum_translation {C : FormalVertexAxioms R (V ⊗[R] W)}
+    (hleft : ∀ a : V, C.field (a ⊗ₜ[R] B.vacuum) = (A.field a).tensorRight)
+    (hright : ∀ b : W, C.field (A.vacuum ⊗ₜ[R] b) = (B.field b).tensorLeft) :
+    C.vacuum = A.vacuum ⊗ₜ[R] B.vacuum ∧
+      C.translation = LinearMap.rTensor W A.translation + LinearMap.lTensor V B.translation := by
+  have hvac : C.vacuum = A.vacuum ⊗ₜ[R] B.vacuum := by
+    apply C.field_injective
+    rw [C.field_vacuum, hleft, A.field_vacuum]
+    apply VertexOperator.ext_ncoeff
+    intro n
+    by_cases hn : n = -1
+    · simp only [VertexOperator.ncoeff_tensorRight, VertexOperator.ncoeff_idField, hn, ite_true]
+      change (LinearMap.id : Module.End R (V ⊗[R] W)) =
+        LinearMap.rTensor W (LinearMap.id : Module.End R V)
+      exact (LinearMap.rTensor_id W V).symm
+    · simp [VertexOperator.ncoeff_tensorRight, VertexOperator.ncoeff_idField, hn]
+  have hTl (a : V) : C.translation (a ⊗ₜ[R] B.vacuum) =
+      A.translation a ⊗ₜ[R] B.vacuum := by
+    rw [C.translation_apply, hleft, hvac, VertexOperator.ncoeff_tensorRight,
+      LinearMap.rTensor_tmul, ← A.translation_apply]
+  have hTr (b : W) : C.translation (A.vacuum ⊗ₜ[R] b) =
+      A.vacuum ⊗ₜ[R] B.translation b := by
+    rw [C.translation_apply, hright, hvac, VertexOperator.ncoeff_tensorLeft,
+      LinearMap.lTensor_tmul, ← B.translation_apply]
+  refine ⟨hvac, LinearMap.ext fun x ↦ ?_⟩
+  induction x using TensorProduct.inductionOn with
+  | tmul a b =>
+    have h := C.translation_ncoeff_apply (a ⊗ₜ[R] B.vacuum) (A.vacuum ⊗ₜ[R] b) (-1)
+    simpa only [hleft, hTl, hTr, VertexOperator.ncoeff_tensorRight,
+      LinearMap.rTensor_tmul, A.ncoeff_neg_one_field_apply_vacuum,
+      LinearMap.add_apply, LinearMap.lTensor_tmul] using h
+  | add x y hx hy =>
+    simp only [map_add, hx, hy, LinearMap.add_apply]
+
+/-- Agreement on the two factor families characterizes the ordinary tensor-product algebra. -/
 theorem eq_tensorProduct {C : FormalVertexAxioms R (V ⊗[R] W)}
-    (hvac : C.vacuum = A.vacuum ⊗ₜ[R] B.vacuum)
-    (hT : C.translation = LinearMap.rTensor W A.translation + LinearMap.lTensor V B.translation)
     (hleft : ∀ a : V, C.field (a ⊗ₜ[R] B.vacuum) = (A.field a).tensorRight)
     (hright : ∀ b : W, C.field (A.vacuum ⊗ₜ[R] b) = (B.field b).tensorLeft) :
     C = A.tensorProduct B := by
+  obtain ⟨hvac, hT⟩ := tensorFields_vacuum_translation A B hleft hright
   apply eq_ofGeneratingFields (tensor_vacuum_translation A B) (tensorFields_translation A B)
     (tensorFields_local A B) (tensorFields_generate A B) hvac hT
   intro i
