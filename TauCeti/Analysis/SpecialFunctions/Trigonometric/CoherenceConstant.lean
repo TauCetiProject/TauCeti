@@ -347,6 +347,27 @@ theorem key_poly_nat (n : ℕ) (hn : 7 ≤ n) :
     nlinarith [h314, hfac, hden, hden', hmain, hfacpos, hdenpos,
       show (0 : ℝ) ≤ (n:ℝ)^2 by positivity]
 
+private theorem pi_gt_314 : (314 : ℝ) / 100 < π := by
+  have := pi_gt_d2
+  norm_num at this ⊢
+  linarith
+
+private theorem pi_lt_315 : π < (315 : ℝ) / 100 := by
+  have := pi_lt_d2
+  norm_num at this ⊢
+  linarith
+
+/-- For `N ≥ 7`, the angle `π / N` is below `1`. -/
+private theorem pi_div_lt_one_of_seven_le (N : ℝ) (hN : (7 : ℝ) ≤ N) : π / N < 1 := by
+  have hNpos : 0 < N := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 7) hN
+  have hle : π / N ≤ π / 7 := by
+    rw [div_le_div_iff₀ hNpos (by norm_num : (0 : ℝ) < 7)]
+    nlinarith [pi_pos, hN]
+  have h1 : π / 7 < (315 : ℝ) / 100 / 7 :=
+    div_lt_div_of_pos_right pi_lt_315 (by norm_num)
+  have h2 : ((315 : ℝ) / 100 / 7) < 1 := by norm_num
+  exact lt_of_le_of_lt hle (lt_trans h1 h2)
+
 /-- For `N ≥ 7`, the rational lower bound
 `(3.14/N) (1 - (3.15/N)² / 6)` lies below `θ - θ³/6` with `θ = π / N`. -/
 theorem sinLowerBound_le_sub_cube (N : ℝ) (hN : (7 : ℝ) ≤ N) :
@@ -354,18 +375,9 @@ theorem sinLowerBound_le_sub_cube (N : ℝ) (hN : (7 : ℝ) ≤ N) :
   have hNpos : 0 < N := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 7) hN
   set θ := π / N
   have hθpos : 0 < θ := div_pos pi_pos hNpos
-  have hπlo : (314 : ℝ)/100 < π := by
-    have := pi_gt_d2; norm_num at this ⊢; linarith
-  have hπhi : π < (315 : ℝ)/100 := by
-    have := pi_lt_d2; norm_num at this ⊢; linarith
-  have hθlt1 : θ < 1 := by
-    have hθle : θ ≤ π / 7 := by
-      rw [div_le_div_iff₀ hNpos (by norm_num : (0 : ℝ)<7)]
-      nlinarith [pi_pos, hN]
-    have h1 : π / 7 < (315 : ℝ)/100 / 7 :=
-      div_lt_div_of_pos_right hπhi (by norm_num)
-    have h2 : ((315 : ℝ)/100 / 7) < 1 := by norm_num
-    exact lt_of_le_of_lt hθle (lt_trans h1 h2)
+  have hπlo : (314 : ℝ)/100 < π := pi_gt_314
+  have hπhi : π < (315 : ℝ)/100 := pi_lt_315
+  have hθlt1 : θ < 1 := pi_div_lt_one_of_seven_le N hN
   have hs0θ : θ - θ^3/6 = θ * (1 - θ^2/6) := by ring
   have hθlo : (314 : ℝ)/100 / N ≤ θ := div_le_div_of_nonneg_right hπlo.le hNpos.le
   have hθhi2 : θ ≤ (315 : ℝ)/100 / N := div_le_div_of_nonneg_right hπhi.le hNpos.le
@@ -386,21 +398,7 @@ theorem cos_sq_bound_of_seven_le (N : ℝ) (hN : (7 : ℝ) ≤ N) :
   have hNpos : 0 < N := lt_of_lt_of_le (by norm_num : (0 : ℝ) < 7) hN
   set θ := π / N
   have hθpos : 0 < θ := div_pos pi_pos hNpos
-  have hθlt : θ < π / 2 := by
-    rw [div_lt_div_iff₀ hNpos (by norm_num : (0 : ℝ)<2)]
-    nlinarith [pi_pos, hN]
-  have hπlo : (314 : ℝ)/100 < π := by
-    have := pi_gt_d2; norm_num at this ⊢; linarith
-  have hπhi : π < (315 : ℝ)/100 := by
-    have := pi_lt_d2; norm_num at this ⊢; linarith
-  have hθle : θ ≤ π / 7 := by
-    rw [div_le_div_iff₀ hNpos (by norm_num : (0 : ℝ)<7)]
-    nlinarith [pi_pos, hN]
-  have hθlt1 : θ < 1 := by
-    have h1 : π / 7 < (315 : ℝ)/100 / 7 :=
-      div_lt_div_of_pos_right hπhi (by norm_num)
-    have h2 : ((315 : ℝ)/100 / 7) < 1 := by norm_num
-    exact lt_of_le_of_lt hθle (lt_trans h1 h2)
+  have hθlt1 : θ < 1 := pi_div_lt_one_of_seven_le N hN
   have hs0pos : 0 < θ - θ^3/6 := by
     have : θ^2 < 6 := by nlinarith [hθpos, hθlt1]
     nlinarith [hθpos, this]
