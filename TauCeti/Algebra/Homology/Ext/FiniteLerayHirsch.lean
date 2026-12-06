@@ -10,7 +10,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
 import Mathlib.Algebra.FiveLemma
 import TauCeti.Algebra.DirectSum.Exact
-import TauCeti.Algebra.Exact.Basic
+import TauCeti.GroupTheory.Index.Exact
 import TauCeti.Logic.Function.Basic
 
 /-!
@@ -152,7 +152,7 @@ theorem isFiniteLerayHirsch_of_shortExact_left {S : ShortComplex C} (hS : S.Shor
       (hf₂ := DirectSum.exact_map_iff.mpr fun _ ↦ e₂)
       (hf₃ := DirectSum.exact_map_iff.mpr fun _ ↦ e₃) (hg₁ := e₁') (hg₂ := e₂') (hg₃ := e₃')
       h₃bij.2 h₂bij h₃bij h₂bij.1
-  · exact e₂.finite_of_finite
+  · exact e₂.finite
 
 /-- Two-out-of-three on a short exact sequence: if `IsFiniteLerayHirsch` holds for `X₁` and `X₃`,
 it holds for `X₂`. -/
@@ -187,7 +187,7 @@ theorem isFiniteLerayHirsch_of_shortExact_mid {S : ShortComplex C} (hS : S.Short
       (hf₂ := DirectSum.exact_map_iff.mpr fun _ ↦ e₁)
       (hf₃ := DirectSum.exact_map_iff.mpr fun _ ↦ e₂) (hg₁ := e₃') (hg₂ := e₁') (hg₃ := e₂')
       h₁bij.2 h₃bij h₁bij h₃bij.1
-  · exact e₁.finite_of_finite
+  · exact e₁.finite
 
 /-- Two-out-of-three on a short exact sequence: if `IsFiniteLerayHirsch` holds for `X₁` and `X₂`,
 it holds for `X₃`. -/
@@ -220,7 +220,7 @@ theorem isFiniteLerayHirsch_of_shortExact_right {S : ShortComplex C} (hS : S.Sho
       (hf₂ := DirectSum.exact_map_iff.mpr fun _ ↦ e₃)
       (hf₃ := DirectSum.exact_map_iff.mpr fun _ ↦ e₁) (hg₁ := e₂') (hg₂ := e₃') (hg₃ := e₁')
       h₂bij.2 h₁bij h₂bij h₁bij.1
-  · exact e₃.finite_of_finite
+  · exact e₃.finite
 
 /-- The objects satisfying `IsFiniteLerayHirsch Φ θ` form a closed class. -/
 theorem isClosedClass_isFiniteLerayHirsch :
