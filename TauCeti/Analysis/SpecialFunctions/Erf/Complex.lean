@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Dawson
-public import TauCeti.Analysis.Complex.HasPrimitives.Basic
 public import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 
 /-!
@@ -155,7 +154,7 @@ theorem erf_ofReal (x : ℝ) : erf x = (TauCeti.Real.erf x : ℂ) := by
 theorem erfc_ofReal (x : ℝ) : erfc x = (TauCeti.Real.erfc x : ℂ) := by
   rw [erfc_def, erf_ofReal, Real.erfc_def, ofReal_sub, ofReal_one]
 
-/-- **The error function on the imaginary axis through Dawson's integral**:
+/-- **The error function at `iz` in terms of Dawson's integral** (DLMF 7.5.1):
 `erf(iz) = (2i/√π) e^{z²} F(z)` for every complex `z`, with `F = TauCeti.dawson`. -/
 theorem erf_I_mul (z : ℂ) :
     erf (I * z) = 2 * I / (Real.sqrt π : ℂ) * cexp (z ^ 2) * dawson z := by

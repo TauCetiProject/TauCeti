@@ -5,18 +5,21 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Erf.IncompleteGamma
+public import TauCeti.Analysis.SpecialFunctions.Erf.Complex
+public import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Erf.IncompleteGamma
 import Mathlib.Analysis.SpecificLimits.Normed
 
 /-!
 # Power series of the error function and the half-Gamma series
 
-This file restricts the complex series from `TauCeti.Analysis.SpecialFunctions.Erf.IncompleteGamma`
-to `ℝ` and derives their real-only consequences (partial-sum bounds, tail bounds, continuity): the
-alternating Maclaurin series of the real error function `TauCeti.Real.erf` (DLMF 7.6.1), its
-positive-coefficient `exp(x²) erf(x)` series (DLMF 7.6.2), and the half-Gamma series
-`∑_{m ≥ 0} x^m / Γ(m / 2 + 1) = exp(x²) (1 + erf x)` (the real-line slice of DLMF 7.6.3, i.e. the
-Mittag-Leffler function `E_{1/2}(x) = exp(x²) erfc(-x)`).
+This file proves the complex error-function and Faddeeva series (DLMF 7.6.1–7.6.3),
+restricts them to `ℝ`, and derives real partial-sum bounds, tail bounds, and continuity.
+These include the alternating Maclaurin series of `TauCeti.Complex.erf` and `TauCeti.Real.erf`
+(DLMF 7.6.1), the positive-coefficient `exp(z²) erf(z)` series (DLMF 7.6.2), and the half-Gamma
+identity `∑ₘ z^m / Γ(m / 2 + 1) = exp(z²) erfc(-z)`. Its real restriction
+`∑ₘ x^m / Γ(m / 2 + 1) = exp(x²) (1 + erf x)` evaluates the Faddeeva series (DLMF 7.6.3)
+at `w(-ix)` for real `x`, giving the Mittag-Leffler function `E_{1/2}(x)`.
 
 Because `|erf x| < 1` on the whole real line, the closed form immediately yields strict positivity
 and the polynomial-free Gaussian majorant `∑_{m ≥ 0} x^m / Γ(m / 2 + 1) < 2 exp(x²)` for every
@@ -24,6 +27,13 @@ and the polynomial-free Gaussian majorant `∑_{m ≥ 0} x^m / Γ(m / 2 + 1) < 2
 Laplace-type integrals without losing integrability near the origin.
 
 ## Main results
+
+* `TauCeti.Complex.hasSum_erf`: the complex Maclaurin series (DLMF 7.6.1).
+* `TauCeti.Complex.hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves`,
+  `TauCeti.Complex.hasSum_exp_sq_mul_erf`: the complex Gamma and double-factorial series
+  for `exp(z²) erf(z)` (DLMF 7.6.2).
+* `TauCeti.Complex.hasSum_pow_div_Gamma_div_two_add_one`, `TauCeti.hasSum_faddeeva`: the
+  complex half-Gamma identity and Faddeeva series (DLMF 7.6.3).
 
 * `TauCeti.Real.hasSum_erf`, `TauCeti.Real.erf_eq_tsum`: the alternating Maclaurin series
   `erf x = (2 / √π) ∑_{n ≥ 0} (-1)^n x^{2n + 1} / (n! (2n + 1))` (DLMF 7.6.1).
@@ -57,6 +67,10 @@ Laplace-type integrals without losing integrability near the origin.
   `Real.continuous_tsum_pow_add_div_Gamma_div_two_add_one`: continuity on `ℝ` of the half-Gamma
   series and its `M`-shifted tails.
 
+The complex series proofs are adapted from `DLMF/ErrorFunctions/Series.lean`
+(`hasSum_erf_complex`, `hasSum_erf_scaled`, `hasSum_faddeevaW`) of
+[lean-DLMF](https://github.com/bjbraams/lean-DLMF).
+
 ## References
 
 * *NIST Digital Library of Mathematical Functions*, [§7.6](https://dlmf.nist.gov/7.6) and
@@ -67,8 +81,82 @@ public section
 
 noncomputable section
 
-open Complex Real
-open scoped Nat
+open Complex
+open scoped Nat Real
+
+namespace TauCeti.Complex
+
+/-- **The Maclaurin series of the error function** (DLMF 7.6.1):
+`erf z = (2/√π) ∑ₙ (-1)ⁿ z^{2n+1}/(n! (2n + 1))` for every complex `z`. -/
+theorem hasSum_erf (z : ℂ) :
+    HasSum (fun n : ℕ => 2 / (Real.sqrt π : ℂ) * (-1) ^ n * z ^ (2 * n + 1) /
+      ((n ! : ℂ) * (2 * n + 1))) (erf z) := by
+  have ha (n : ℕ) : (1 / 2 : ℂ) ≠ -n := ne_neg_natCast_of_re_pos (by norm_num) n
+  have h := (hasSum_tricomiIncompleteGamma_of_ne_neg_natCast ha (z ^ 2)).mul_left z
+  rw [← erf_eq_mul_tricomiIncompleteGamma] at h
+  refine h.congr_fun fun n => ?_
+  have hn : (2 * (n : ℂ) + 1) ≠ 0 := by exact_mod_cast Nat.succ_ne_zero (2 * n)
+  have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+  have hparam : (1 / 2 : ℂ) + n = (2 * n + 1) / 2 := by ring
+  rw [Complex.Gamma_one_half_eq_sqrt, hparam, neg_pow (z ^ 2), ← pow_mul, pow_succ]
+  field_simp
+
+/-- **The series of `e^{z²} erf z` with Gamma denominators** (DLMF 7.6.2):
+`e^{z²} erf z = ∑ₙ z^{2n+1}/Γ(n + 3/2)` for every complex `z`. -/
+theorem hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves (z : ℂ) :
+    HasSum (fun n : ℕ => z ^ (2 * n + 1) / Gamma (n + 3 / 2)) (cexp (z ^ 2) * erf z) := by
+  have h := (hasSum_tricomiIncompleteGamma (1 / 2) (z ^ 2)).mul_left (cexp (z ^ 2) * z)
+  rw [mul_assoc, ← erf_eq_mul_tricomiIncompleteGamma] at h
+  refine h.congr_fun fun n => ?_
+  have hexp : cexp (z ^ 2) * cexp (-z ^ 2) = 1 := by simp [Complex.exp_neg]
+  have hparam : (1 / 2 : ℂ) + n + 1 = n + 3 / 2 := by ring
+  rw [hparam, ← pow_mul, pow_succ']
+  linear_combination -(z * (z ^ 2) ^ n / Gamma (n + 3 / 2)) * hexp
+
+/-- **The double-factorial series of `e^{z²} erf z`** (DLMF 7.6.2):
+`e^{z²} erf z = (2/√π) ∑ₙ 2ⁿ z^{2n+1}/(2n + 1)‼` for every complex `z`. -/
+theorem hasSum_exp_sq_mul_erf (z : ℂ) :
+    HasSum (fun n : ℕ => 2 / (Real.sqrt π : ℂ) * (2 ^ n * z ^ (2 * n + 1) / (2 * n + 1)‼))
+      (cexp (z ^ 2) * erf z) := by
+  refine (hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves z).congr_fun fun n => ?_
+  have hπ : (Real.sqrt π : ℂ) ≠ 0 := ofReal_ne_zero.2 (by positivity)
+  have hdf : ((2 * n + 1)‼ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'
+  have hparam : (n : ℂ) + 3 / 2 = n + 1 + 1 / 2 := by ring
+  rw [hparam, Complex.Gamma_natCast_add_one_add_half]
+  field_simp
+  ring
+
+/-- **The half-Gamma series** (DLMF 7.6.3 with `z` for `iz`):
+`∑ₘ zᵐ/Γ(m/2 + 1) = e^{z²} erfc(-z)` for every complex `z`; its even part is the series of
+`e^{z²}` and its odd part that of `e^{z²} erf z`. -/
+theorem hasSum_pow_div_Gamma_div_two_add_one (z : ℂ) :
+    HasSum (fun m : ℕ => z ^ m / Gamma (m / 2 + 1)) (cexp (z ^ 2) * erfc (-z)) := by
+  have heven : HasSum (fun k : ℕ => z ^ (2 * k) / Gamma ((2 * k : ℕ) / 2 + 1)) (cexp (z ^ 2)) := by
+    have hexp : HasSum (fun k : ℕ => (z ^ 2) ^ k / k !) (cexp (z ^ 2)) :=
+      Complex.exp_eq_exp_ℂ ▸ NormedSpace.expSeries_div_hasSum_exp (z ^ 2)
+    refine hexp.congr_fun fun k => ?_
+    have hparam : ((2 * k : ℕ) : ℂ) / 2 + 1 = k + 1 := by push_cast; ring
+    rw [hparam, Gamma_nat_eq_factorial, pow_mul]
+  have hodd : HasSum (fun k : ℕ => z ^ (2 * k + 1) / Gamma ((2 * k + 1 : ℕ) / 2 + 1))
+      (cexp (z ^ 2) * erf z) := by
+    refine (hasSum_pow_two_mul_add_one_div_Gamma_add_three_halves z).congr_fun fun k => ?_
+    have hparam : ((2 * k + 1 : ℕ) : ℂ) / 2 + 1 = k + 3 / 2 := by push_cast; ring
+    rw [hparam]
+  rw [erfc_def, erf_neg, sub_neg_eq_add, mul_add, mul_one]
+  exact heven.even_add_odd hodd
+
+end TauCeti.Complex
+
+namespace TauCeti
+
+/-- **The power series of the Faddeeva function** (DLMF 7.6.3):
+`w(z) = ∑ₙ (iz)ⁿ/Γ(n/2 + 1)` for every complex `z`. -/
+theorem hasSum_faddeeva (z : ℂ) :
+    HasSum (fun n : ℕ => (I * z) ^ n / Gamma (n / 2 + 1)) (faddeeva z) := by
+  simpa only [faddeeva_def, mul_pow, I_sq, neg_one_mul, neg_mul, one_mul] using
+    Complex.hasSum_pow_div_Gamma_div_two_add_one (I * z)
+
+end TauCeti
 
 namespace TauCeti.Real
 
