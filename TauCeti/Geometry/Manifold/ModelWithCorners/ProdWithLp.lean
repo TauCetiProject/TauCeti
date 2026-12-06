@@ -43,7 +43,10 @@ of `ζ ∘ ι₂` in `d` (`OpenPartialHomeomorph.toDual_symm_comp_mfderiv_prodWi
   Euclidean product model.
 * `TauCeti.fstWithLp`, `TauCeti.sndWithLp`: the projections of `M × N` with the Euclidean product
   model, whose derivatives are the projections of `WithLp 2 (E × E')`
-  (`TauCeti.mfderiv_fstWithLp`, `TauCeti.mfderiv_sndWithLp`).
+  (`TauCeti.mfderiv_fstWithLp`, `TauCeti.mfderiv_sndWithLp`), so that a covector `η ∘ D π₁`
+  restricts to `η` on `T_x M` and to `0` on `T_y N`
+  (`TauCeti.comp_mfderiv_fstWithLp_comp_inlL2`, `TauCeti.comp_mfderiv_fstWithLp_comp_inrL2`), and
+  symmetrically for `π₂`.
 -/
 
 public section
@@ -261,5 +264,33 @@ theorem mfderiv_sndWithLp (p : M × N) :
   rw [mfderiv_snd] at h
   -- As in `TauCeti.mfderiv_fstWithLp`, `h` is the claim up to unfolding.
   exact h
+
+/-- A covector `η ∘ D π₁` pulled back along the first projection restricts to `η` on `T_x M`. -/
+theorem comp_mfderiv_fstWithLp_comp_inlL2 (q : M × N) (η : TangentSpace I q.1 →L[𝕜] 𝕜) :
+    (η ∘L mfderiv (I.prodWithLp J) I (fstWithLp I M J N) q) ∘L inlL2 𝕜 E E' = η := by
+  rw [mfderiv_fstWithLp]
+  exact (ContinuousLinearMap.comp_assoc η _ _).trans
+    ((congrArg (η ∘L ·) (fstL_comp_inlL2 𝕜 E E')).trans (ContinuousLinearMap.comp_id η))
+
+/-- A covector `η ∘ D π₁` pulled back along the first projection vanishes on `T_y N`. -/
+theorem comp_mfderiv_fstWithLp_comp_inrL2 (q : M × N) (η : TangentSpace I q.1 →L[𝕜] 𝕜) :
+    (η ∘L mfderiv (I.prodWithLp J) I (fstWithLp I M J N) q) ∘L inrL2 𝕜 E E' = 0 := by
+  rw [mfderiv_fstWithLp]
+  exact (ContinuousLinearMap.comp_assoc η _ _).trans
+    ((congrArg (η ∘L ·) (fstL_comp_inrL2 𝕜 E E')).trans (ContinuousLinearMap.comp_zero η))
+
+/-- A covector `η ∘ D π₂` pulled back along the second projection vanishes on `T_x M`. -/
+theorem comp_mfderiv_sndWithLp_comp_inlL2 (q : M × N) (η : TangentSpace J q.2 →L[𝕜] 𝕜) :
+    (η ∘L mfderiv (I.prodWithLp J) J (sndWithLp I M J N) q) ∘L inlL2 𝕜 E E' = 0 := by
+  rw [mfderiv_sndWithLp]
+  exact (ContinuousLinearMap.comp_assoc η _ _).trans
+    ((congrArg (η ∘L ·) (sndL_comp_inlL2 𝕜 E E')).trans (ContinuousLinearMap.comp_zero η))
+
+/-- A covector `η ∘ D π₂` pulled back along the second projection restricts to `η` on `T_y N`. -/
+theorem comp_mfderiv_sndWithLp_comp_inrL2 (q : M × N) (η : TangentSpace J q.2 →L[𝕜] 𝕜) :
+    (η ∘L mfderiv (I.prodWithLp J) J (sndWithLp I M J N) q) ∘L inrL2 𝕜 E E' = η := by
+  rw [mfderiv_sndWithLp]
+  exact (ContinuousLinearMap.comp_assoc η _ _).trans
+    ((congrArg (η ∘L ·) (sndL_comp_inrL2 𝕜 E E')).trans (ContinuousLinearMap.comp_id η))
 
 end TauCeti

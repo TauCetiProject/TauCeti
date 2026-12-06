@@ -166,34 +166,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
   {Γ₁ : Set (CotangentBundle I M)} {Γ₂ : Set (CotangentBundle J N)}
 
-/-- A covector `η ∘ D π₁` pulled back along the first projection restricts to `η` on `T_x M`. -/
-theorem comp_mfderiv_fstWithLp_comp_inlL2 (q : M × N) (η : TangentSpace I q.1 →L[ℝ] ℝ) :
-    (η ∘L mfderiv (I.prodWithLp J) I (fstWithLp I M J N) q) ∘L inlL2 ℝ E E' = η := by
-  rw [mfderiv_fstWithLp]
-  exact (ContinuousLinearMap.comp_assoc η _ _).trans
-    ((congrArg (η ∘L ·) (fstL_comp_inlL2 ℝ E E')).trans (ContinuousLinearMap.comp_id η))
-
-/-- A covector `η ∘ D π₁` pulled back along the first projection vanishes on `T_y N`. -/
-theorem comp_mfderiv_fstWithLp_comp_inrL2 (q : M × N) (η : TangentSpace I q.1 →L[ℝ] ℝ) :
-    (η ∘L mfderiv (I.prodWithLp J) I (fstWithLp I M J N) q) ∘L inrL2 ℝ E E' = 0 := by
-  rw [mfderiv_fstWithLp]
-  exact (ContinuousLinearMap.comp_assoc η _ _).trans
-    ((congrArg (η ∘L ·) (fstL_comp_inrL2 ℝ E E')).trans (ContinuousLinearMap.comp_zero η))
-
-/-- A covector `η ∘ D π₂` pulled back along the second projection vanishes on `T_x M`. -/
-theorem comp_mfderiv_sndWithLp_comp_inlL2 (q : M × N) (η : TangentSpace J q.2 →L[ℝ] ℝ) :
-    (η ∘L mfderiv (I.prodWithLp J) J (sndWithLp I M J N) q) ∘L inlL2 ℝ E E' = 0 := by
-  rw [mfderiv_sndWithLp]
-  exact (ContinuousLinearMap.comp_assoc η _ _).trans
-    ((congrArg (η ∘L ·) (sndL_comp_inlL2 ℝ E E')).trans (ContinuousLinearMap.comp_zero η))
-
-/-- A covector `η ∘ D π₂` pulled back along the second projection restricts to `η` on `T_y N`. -/
-theorem comp_mfderiv_sndWithLp_comp_inrL2 (q : M × N) (η : TangentSpace J q.2 →L[ℝ] ℝ) :
-    (η ∘L mfderiv (I.prodWithLp J) J (sndWithLp I M J N) q) ∘L inrL2 ℝ E E' = η := by
-  rw [mfderiv_sndWithLp]
-  exact (ContinuousLinearMap.comp_assoc η _ _).trans
-    ((congrArg (η ∘L ·) (sndL_comp_inrL2 ℝ E E')).trans (ContinuousLinearMap.comp_id η))
-
 /-- **Covectors pulled back along the first projection.** The pullback along `π₁ : M × N → M` of
 a cone `Γ₁` of nonzero covectors lies in the cone `Γ₁ ⊠ ∅`: a covector `η ∘ D π₁` restricts to `η`
 on `T_x M` and to `0` on `T_y N`. -/
