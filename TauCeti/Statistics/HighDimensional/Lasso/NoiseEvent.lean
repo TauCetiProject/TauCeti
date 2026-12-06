@@ -9,6 +9,7 @@ public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Moments.SubGaussian
+public import TauCeti.Analysis.Matrix.DesignCol
 public import TauCeti.Probability.Moments.SubGaussian.Vector
 public import TauCeti.Statistics.HighDimensional.Lasso.Rates
 import TauCeti.Probability.Concentration.SubgaussianTail
@@ -32,16 +33,8 @@ the noise event has probability at least `1 - 2 e^{-t}`. Each `⟪X_j, ε⟫` ha
 over the `p` columns) concludes. Gaussian noise `ε ~ N(0, σ² Iₙ)` is the case of independent
 `N(0, σ²)` coordinates, which have proxy `σ²`. Column normalization is `b = 1`.
 
-## Main definitions
-
-* `Matrix.designCol X j`: the `j`-th column `Matrix.col X j` of `X`, as a vector of
-  `EuclideanSpace 𝕜 m`.
-
 ## Main results
 
-* `Matrix.designCol_apply`, `Matrix.norm_designCol_sq`, `Matrix.inner_designCol`: entries, squared
-  norm and inner products of a column; `⟪X_j, ε⟫` is the `j`-th coordinate of `Xᵀε`.
-* `TauCeti.lassoNoiseEvent_iff_inner_designCol`: the noise event in terms of the columns.
 * `TauCeti.measure_lassoNoiseEvent_ge_of_isSubgaussianVector`: the noise event for a sub-Gaussian
   noise vector.
 * `TauCeti.measure_lassoNoiseEvent_ge`: the noise event for noise with independent sub-Gaussian
@@ -61,48 +54,9 @@ noncomputable section
 open MeasureTheory ProbabilityTheory Finset
 open scoped NNReal RealInnerProductSpace Matrix
 
-namespace Matrix
-
-variable {𝕜 m ι : Type*}
-
-/-- The `j`-th column `Matrix.col X j` of a design `X`, as a vector of `EuclideanSpace 𝕜 m`. -/
-def designCol (X : Matrix m ι 𝕜) (j : ι) : EuclideanSpace 𝕜 m :=
-  WithLp.toLp 2 (X.col j)
-
-/-- The `j`-th column of `X` is the column function `X.col j`, as a Euclidean vector. -/
-theorem designCol_def (X : Matrix m ι 𝕜) (j : ι) : X.designCol j = WithLp.toLp 2 (X.col j) := by
-  rfl
-
-/-- The `i`-th entry of the `j`-th column of `X` is `X i j`. -/
-@[simp]
-theorem designCol_apply (X : Matrix m ι 𝕜) (j : ι) (i : m) : X.designCol j i = X i j := by
-  rw [designCol_def, WithLp.ofLp_toLp, col_apply]
-
-variable [Fintype m]
-
-/-- The squared norm of a column is the sum of the squares of its entries. -/
-theorem norm_designCol_sq (X : Matrix m ι ℝ) (j : ι) : ‖X.designCol j‖ ^ 2 = ∑ i, X i j ^ 2 := by
-  rw [EuclideanSpace.real_norm_sq_eq]
-  simp
-
-/-- The inner product of the `j`-th column of `X` with `ε` is the `j`-th coordinate of `Xᵀε`. -/
-theorem inner_designCol [DecidableEq m] (X : Matrix m ι ℝ) (j : ι) (ε : EuclideanSpace ℝ m) :
-    ⟪X.designCol j, ε⟫ = toEuclideanLin Xᵀ ε j := by
-  simp [PiLp.inner_apply, mulVec, dotProduct, mul_comm]
-
-end Matrix
-
 namespace TauCeti
 
-variable {n : ℕ} {ι : Type*}
-
-/-- The noise event in terms of the columns of the design: `2 |⟪X_j, ε⟫| / n ≤ λ` for every `j`. -/
-theorem lassoNoiseEvent_iff_inner_designCol {X : Matrix (Fin n) ι ℝ}
-    {ε : EuclideanSpace ℝ (Fin n)} {lam : ℝ} :
-    LassoNoiseEvent X ε lam ↔ ∀ j, 2 * |⟪X.designCol j, ε⟫| / n ≤ lam := by
-  simp only [Matrix.inner_designCol, lassoNoiseEvent_def]
-
-variable [Fintype ι] {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
+variable {n : ℕ} {ι : Type*} [Fintype ι] {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
 
 /-- **The noise event for a sub-Gaussian noise vector**: if the noise `ε` is a sub-Gaussian vector
 with variance proxy `σ²` (every `⟪u, ε⟫` has proxy `σ² ‖u‖²`), every column of the design satisfies
