@@ -67,7 +67,8 @@ theorem isSelfDual_iff_of_qExpansion_coeff_eq_map {N : ℕ} [NeZero N] {k : ℤ}
 
 variable {N : ℕ} [NeZero N] {k : ℤ}
 
-/-- Taking the dual of a newform commutes with taking its coefficientwise conjugate by `σ`. -/
+/-- Taking the dual of a newform commutes with transporting its coefficients by a ring
+endomorphism `σ` of `ℂ`. -/
 theorem eq_conj_of_qExpansion_coeff_eq_map (σ : ℂ →+* ℂ) {f g g' : Newform N k}
     (hg : ∀ n : ℕ+, (qExpansion 1 g.toCuspForm).coeff n =
       σ ((qExpansion 1 f.toCuspForm).coeff n))
