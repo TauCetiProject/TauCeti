@@ -30,6 +30,10 @@ In fewer variables than parts `m_μ` specializes to zero, and over a nontrivial 
 fixed by every change of coefficients, which therefore acts on the monomial coordinates by the
 ring homomorphism itself.
 
+The Schur functions expand in the monomial basis with the Kostka numbers as coefficients,
+`s_μ = ∑_ν K_{μν} m_ν`, since the Schur polynomials do so in every finite alphabet
+(`TauCeti.schurPoly_eq_sum_kostkaNumber_smul_msymm`).
+
 ## Main definitions
 
 * `TauCeti.stableMsymm R μ`: the monomial symmetric function `m_μ` of a partition `μ`.
@@ -48,6 +52,9 @@ ring homomorphism itself.
   `TauCeti.SymmetricFunction.monomialBasis_repr_eq_coeff_specialization`: the same in `Λ_R`.
 * `TauCeti.stableMsymmBasis_repr_stableSymmetricMap`: the monomial coordinates are natural in the
   coefficient ring; with `TauCeti.SymmetricFunction.map_apply` the same holds in `Λ_R`.
+* `TauCeti.stableSchur_eq_sum_kostkaNumber_smul_stableMsymm`,
+  `TauCeti.stableMsymmBasis_repr_stableSchur`: `s_μ = ∑_ν K_{μν} m_ν`, so the monomial coordinates
+  of a Schur function are the Kostka numbers.
 
 ## References
 
@@ -102,6 +109,13 @@ theorem stableSymmetricMap_stableMsymm {S : Type*} [CommSemiring S] (f : R →+*
     (μ : n.Partition) : stableSymmetricMap f n (stableMsymm R μ) = stableMsymm S μ :=
   stableSymmetricSubmodule_ext fun d => Subtype.ext <| by simp
 
+/-- **The monomial expansion of a Schur function**: `s_μ = ∑_ν K_{μν} m_ν` among the symmetric
+functions of degree `n`, the coefficients being the Kostka numbers. -/
+theorem stableSchur_eq_sum_kostkaNumber_smul_stableMsymm (μ : n.Partition) :
+    stableSchur R μ = ∑ ν : n.Partition, (kostkaNumber μ ν : R) • stableMsymm R ν :=
+  stableSymmetricSubmodule_ext fun d => Subtype.ext <| by
+    simp [schurPoly_eq_sum_kostkaNumber_smul_msymm R μ]
+
 end CommSemiring
 
 section CommRing
@@ -130,6 +144,13 @@ index `μ`. -/
 theorem stableMsymmBasis_repr_stableMsymm (μ : n.Partition) :
     (stableMsymmBasis R n).repr (stableMsymm R μ) = Finsupp.single μ 1 := by
   rw [← stableMsymmBasis_apply, Module.Basis.repr_self]
+
+/-- **The monomial coordinates of a Schur function are the Kostka numbers**: the coordinate of
+`s_μ` at `m_ν` is `K_{μν}`. -/
+@[simp]
+theorem stableMsymmBasis_repr_stableSchur (μ ν : n.Partition) :
+    (stableMsymmBasis R n).repr (stableSchur R μ) ν = kostkaNumber μ ν := by
+  simp [stableSchur_eq_sum_kostkaNumber_smul_stableMsymm, Finsupp.single_apply]
 
 /-- The monomial coordinates of the unit of the symmetric functions: `1 = m_∅` is the basis vector
 of the empty partition. -/
