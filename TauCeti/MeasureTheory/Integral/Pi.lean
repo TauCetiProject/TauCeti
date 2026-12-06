@@ -27,7 +27,8 @@ depending on a single coordinate is the product of the one-dimensional lower int
 For arbitrary `ℝ≥0`-valued coordinate factors,
 `TauCeti.lintegral_fintype_prod_le_prod` gives the upper bound without measurability.
 `TauCeti.lintegral_pi_prod_reindex` transports the product lower integral along an
-index equivalence.
+index equivalence, and `TauCeti.lintegral_pi_prod_succ` splits off coordinate zero
+as a binary product lower integral.
 
 Mathlib proves the Bochner version (and the matching integrability statements) but not this one,
 even though the `ℝ≥0∞` version needs no integrability hypothesis at all, since every factor is
@@ -241,8 +242,10 @@ theorem integral_comp_eval_mul_comp_eval {𝕜 : Type*} [RCLike 𝕜] (P : ∀ i
             simp [hfk k hk, RCLike.real_smul_eq_coe_mul]), ← RCLike.ofReal_prod,
           RCLike.real_smul_eq_coe_mul, mul_comm]
 
-/-- Split the zeroth coordinate off a product integrand, without measurability. -/
-private theorem lintegral_pi_prod_succ {n : ℕ} {α : Fin (n + 1) → Type*}
+/-- For a `Fin (n + 1)` family of σ-finite measures, split the lower integral of a
+coordinatewise product into a lower integral over the binary product of `μ 0` and the
+remaining product measure. The factors `f i` need not be measurable. -/
+theorem lintegral_pi_prod_succ {n : ℕ} {α : Fin (n + 1) → Type*}
     [∀ i, MeasurableSpace (α i)] {μ : ∀ i, Measure (α i)} [∀ i, SigmaFinite (μ i)]
     {f : ∀ i, α i → ℝ≥0∞} :
     ∫⁻ x, ∏ i, f i (x i) ∂Measure.pi μ =
