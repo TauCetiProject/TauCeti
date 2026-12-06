@@ -129,9 +129,8 @@ theorem eval_columnMinor_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
     eval (fun p ↦ blockDiagOne q y p.fst p.snd)
         (columnMinor R μ hμ (leadingWedge q T₀).filling j) =
       eval (fun p ↦ y p.fst p.snd)
-        (columnMinor R (μ.dropRows q) (by rw [YoungDiagram.colLen_dropRows]; omega)
-          T₀.filling j) := by
-  have hμq : (μ.dropRows q).colLen 0 ≤ n := by rw [YoungDiagram.colLen_dropRows]; omega
+        (columnMinor R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) T₀.filling j) := by
+  have hμq := YoungDiagram.colLen_dropRows_le hμ
   rw [eval_columnMinor, eval_columnMinor]
   let e : Fin (μ.colLen j) ≃ Fin q ⊕ Fin ((μ.dropRows q).colLen j) :=
     (finCongr (by rw [YoungDiagram.colLen_dropRows]; omega)).trans finSumFinEquiv.symm
@@ -176,8 +175,7 @@ theorem eval_bideterminant_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + 
     eval (fun p ↦ blockDiagOne q y p.fst p.snd)
         (bideterminant R μ hμ (leadingWedge q T₀).filling) =
       eval (fun p ↦ y p.fst p.snd)
-        (bideterminant R (μ.dropRows q) (by rw [YoungDiagram.colLen_dropRows]; omega)
-          T₀.filling) := by
+        (bideterminant R (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) T₀.filling) := by
   rw [bideterminant_eq_prod_range R (hK := le_rfl), bideterminant_eq_prod_range R (hK := le_rfl),
     map_prod, map_prod]
   have hle : (μ.dropRows q).rowLen 0 ≤ μ.rowLen 0 := by
@@ -201,8 +199,8 @@ theorem eval_bideterminant_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + 
       have hb : (b : ℕ) < q := lt_of_lt_of_le b.isLt hjq
       have hcol :=
         Fin.castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨b, hb⟩ b.isLt
-      rw [submatrix_apply, filling_leadingWedge_of_lt _ _ ha, hcol, blockDiagOne_castAdd_castAdd,
-        Matrix.one_apply, Matrix.one_apply]
+      rw [submatrix_apply, filling_leadingWedge_of_lt _ _ ha, hcol, blockDiagOne_apply_castAdd,
+        Matrix.one_apply]
       simp [Fin.ext_iff]
     rw [hsub, det_one]
   rw [htail, mul_one]
@@ -218,6 +216,8 @@ theorem eval_bideterminant_blockDiagOne_eq_zero (hμ : μ.colLen 0 ≤ q + n)
     (hS : S ∉ Set.range (leadingWedge (M := M) (μ := μ) q)) :
     eval (fun p ↦ blockDiagOne q y p.fst p.snd) (bideterminant R μ hμ S.filling) = 0 := by
   classical
+  -- Pick the smallest row `a₀ < q` in a column where `S` fails to hold its row index;
+  -- column `a₀` of the corresponding column minor is identically zero.
   rw [mem_range_leadingWedge_iff] at hS
   push Not at hS
   rcases hS with ⟨i₀, j, hi₀, hi₀q, hne⟩
@@ -244,15 +244,10 @@ theorem eval_bideterminant_blockDiagOne_eq_zero (hμ : μ.colLen 0 ≤ q + n)
         (S.le_val_filling (YoungDiagram.mem_iff_lt_colLen.mpr ha₀)) ha₀ne.symm
       have hle := hmono.monotone (a := ⟨a₀, ha₀⟩) (b := r) (Fin.mk_le_mk.mpr (Nat.le_of_not_lt hlt))
       exact ne_of_gt (lt_of_lt_of_le ha₀lt hle)
-  by_cases hltq : (S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt)).val < q
-  · rw [(Fin.ext (Fin.val_castAdd M ⟨_, hltq⟩).symm :
-        S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt) = Fin.castAdd M ⟨_, hltq⟩),
-      blockDiagOne_castAdd_castAdd, Matrix.one_apply_ne (by simp [Fin.ext_iff, hrne])]
-  · have hrow : S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt) =
-        Fin.natAdd q ⟨(S.filling r j _).val - q, by
-          have := (S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt)).isLt; omega⟩ :=
-      Fin.ext (by simp only [Fin.val_natAdd]; omega)
-    rw [hrow, blockDiagOne_natAdd_castAdd]
+  have hne : S.filling r j (YoungDiagram.mem_iff_lt_colLen.mpr r.isLt) ≠
+      Fin.castAdd M ⟨a₀, ha₀q⟩ := fun heq ↦ hrne (congrArg Fin.val heq)
+  rw [blockDiagOne_apply_castAdd]
+  simp only [hne, ↓reduceIte]
 
 /-- **Evaluation compatibility of `leadingWedgeMatrix`:** for every commutative ring `R` and every
 `M × n` matrix `y`,
@@ -263,7 +258,7 @@ theorem leadingWedgeMatrix_mulVec_tensorEmbedding_evalVector
     (y : Matrix (Fin M) (Fin n) R) :
     leadingWedgeMatrix R q M μ *ᵥ
         (tensorEmbedding R M (μ.dropRows q) *ᵥ
-          evalVector (μ.dropRows q) (by rw [YoungDiagram.colLen_dropRows]; omega) y) =
+          evalVector (μ.dropRows q) (YoungDiagram.colLen_dropRows_le hμ) y) =
       tensorEmbedding R (q + M) μ *ᵥ evalVector μ hμ (blockDiagOne q y) := by
   ext S
   rw [tensorEmbedding_mulVec_evalVector_apply]
@@ -291,7 +286,7 @@ theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix
   have hQ : tensorEmbedding ℚ (q + M) μ * Φ.map (Int.castRingHom ℚ) =
       leadingWedgeMatrix ℚ q M μ * tensorEmbedding ℚ M (μ.dropRows q) := by
     have hspan := span_range_evalVector_eq_top (K := ℚ) (N := M) (n := μ.colLen 0) (μ.dropRows q)
-      (by rw [YoungDiagram.colLen_dropRows]; omega) (s := fun _ ↦ Set.univ)
+      (YoungDiagram.colLen_dropRows_le (Nat.le_add_left _ _)) (s := fun _ ↦ Set.univ)
       (fun _ ↦ Set.infinite_univ) (g := 1) one_ne_zero
     refine Matrix.mulVecLin_injective (LinearMap.ext_on_range hspan fun x ↦ ?_)
     simp only [Matrix.mulVecLin_apply, ← Matrix.mulVec_mulVec]
@@ -302,7 +297,7 @@ theorem exists_tensorEmbedding_mulVec_eq_leadingWedgeMatrix
         ← tensorEmbedding_map (Int.castRingHom ℚ), ← Matrix.map_mul, ← Matrix.submatrix_map]
     have h1 := Matrix.submatrix_mulVec_equiv
       (leadingWedgeMatrix ℚ q M μ * tensorEmbedding ℚ M (μ.dropRows q))
-      (evalVector (μ.dropRows q) (by rw [YoungDiagram.colLen_dropRows]; omega)
+      (evalVector (μ.dropRows q) (YoungDiagram.colLen_dropRows_le (Nat.le_add_left _ _))
         (Matrix.of fun a b ↦ x.val (a, b)))
       ofBoundedSSYT (Equiv.refl _)
     simp only [Equiv.coe_refl, Equiv.refl_symm, Function.comp_id, ← Matrix.mulVec_mulVec] at h1

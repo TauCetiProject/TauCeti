@@ -696,6 +696,18 @@ public theorem blockDiagOne_natAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fi
     blockDiagOne q y (Fin.natAdd q a) (Fin.natAdd q b) = y a b := by
   simp [blockDiagOne, ← finSumFinEquiv_apply_right]
 
+/-- In the first `q` columns, `blockDiagOne q y` equals the identity block padded with zeros. -/
+public theorem blockDiagOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
+    (i : Fin (q + M)) (b : Fin q) :
+    blockDiagOne q y i (Fin.castAdd n b) = if i = Fin.castAdd M b then 1 else 0 := by
+  refine Fin.addCases (fun a ↦ ?_) (fun a ↦ ?_) i
+  · simp [Matrix.one_apply, Fin.castAdd_inj]
+  · have hne : Fin.natAdd q a ≠ Fin.castAdd M b := fun h ↦ by
+      have hv := congrArg Fin.val h
+      simp only [Fin.val_natAdd, Fin.val_castAdd] at hv
+      omega
+    simp [hne]
+
 end BlockDiagOne
 
 end Matrix

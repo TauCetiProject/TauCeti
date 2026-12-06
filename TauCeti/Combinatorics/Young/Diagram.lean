@@ -531,5 +531,9 @@ theorem colLen_dropRows (μ : YoungDiagram) (q j : ℕ) :
       mem_dropRows.mpr (YoungDiagram.mem_iff_lt_colLen.mpr (by omega))
     exact lt_irrefl _ (YoungDiagram.mem_iff_lt_colLen.mp hm)
 
+theorem colLen_dropRows_le {μ : YoungDiagram} {q j n : ℕ} (h : μ.colLen j ≤ q + n) :
+    (μ.dropRows q).colLen j ≤ n := by
+  rw [colLen_dropRows]; omega
+
 end YoungDiagram
 
