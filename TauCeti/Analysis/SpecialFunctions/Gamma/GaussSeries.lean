@@ -15,14 +15,15 @@ import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
+import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Gauss' series for digamma
 
 The paired reciprocal series `∑' n, (1 / (n + 1) - 1 / (s + n))` converges absolutely at
-every complex point, and outside the nonpositive integers it equals `digamma s + γ`.
+every complex point, and outside the nonpositive integers it equals `digamma s + γ`
+(`Complex.digamma_eq_gaussSeries`, and as a `HasSum` statement `Complex.hasSum_gaussSeries`).
 Pairing is essential: the two reciprocal series do not converge separately.
 
 The proof first identifies the sum on the positive real axis using the digamma recurrence
@@ -298,6 +299,13 @@ theorem digamma_eq_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
     digamma s = -Real.eulerMascheroniConstant +
       ∑' n : ℕ, (1 / ((n : ℂ) + 1) - 1 / (s + n)) := by
   simpa only [gaussSeries, gaussTerm] using digamma_eq_gaussSeries_regular hs
+
+/-- Gauss' paired reciprocal series sums to `digamma s + γ` away from the poles of digamma. -/
+theorem hasSum_gaussSeries {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
+    HasSum (fun n : ℕ ↦ 1 / ((n : ℂ) + 1) - 1 / (s + n))
+      (digamma s + Real.eulerMascheroniConstant) := by
+  rw [digamma_eq_gaussSeries hs, neg_add_cancel_comm]
+  exact (summable_gaussSeries s).hasSum
 
 private theorem hasDerivAt_gaussTerm {s : ℂ} {n : ℕ} (hsn : s + n ≠ 0) :
     HasDerivAt (fun w ↦ gaussTerm w n) (1 / (s + n) ^ 2) s := by

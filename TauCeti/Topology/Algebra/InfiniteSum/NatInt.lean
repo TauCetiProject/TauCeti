@@ -54,9 +54,11 @@ the two-sided partial sums `∑_{a < j ≤ b} f j`.
 * `Filter.Tendsto.sum_Ioc_prod_atBot_atTop`: if the partial sums `∑_{a < j ≤ 0} f j` and
   `∑_{0 < j ≤ b} f j` converge, then so do the two-sided partial sums `∑_{a < j ≤ b} f j`, as
   `a → -∞` and `b → ∞`, to the sum of the two limits.
-* `HasSum.tendsto_sum_nat_of_tendsto_zero`: if the paired terms `f (2 n) + f (2 n + 1)` sum to
-  `a` and `f n → 0`, then the partial sums `∑_{k < N} f k` tend to `a`; this is how a
-  conditionally convergent series such as an alternating one is summed from its pairs.
+* `HasSum.tendsto_sum_nat_of_even_add_odd_of_tendsto_zero`: if the paired terms
+  `f (2 n) + f (2 n + 1)` sum to `a` and `f n → 0`, then the partial sums `∑_{k < N} f k` tend
+  to `a`; this is how a conditionally convergent series such as an alternating one is summed from
+  its pairs. It is adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean`
+  of B. Braams, `lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>.
 -/
 
 public section
@@ -253,8 +255,11 @@ variable {M : Type*} [AddCommMonoid M] [TopologicalSpace M] [ContinuousAdd M] {f
 
 /-- **Partial sums from paired terms.** If the sums `f (2 n) + f (2 n + 1)` of consecutive pairs
 of terms have the sum `a` and the terms tend to `0`, then the partial sums `∑_{k < N} f k` tend
-to `a`. The family `f` itself need not be summable, as for an alternating series. -/
-theorem HasSum.tendsto_sum_nat_of_tendsto_zero {a : M}
+to `a`. The family `f` itself need not be summable, as for an alternating series.
+
+Adapted from `tendsto_of_tendsto_even_odd` in `DLMF/Gamma/RationalSeries.lean` of B. Braams,
+`lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>. -/
+theorem HasSum.tendsto_sum_nat_of_even_add_odd_of_tendsto_zero {a : M}
     (h : HasSum (fun n ↦ f (2 * n) + f (2 * n + 1)) a) (hf : Tendsto f atTop (𝓝 0)) :
     Tendsto (fun N ↦ ∑ k ∈ Finset.range N, f k) atTop (𝓝 a) := by
   have heven (n : ℕ) : ∑ k ∈ Finset.range (2 * n), f k =

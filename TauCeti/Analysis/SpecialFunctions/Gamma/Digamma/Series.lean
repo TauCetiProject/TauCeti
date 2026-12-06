@@ -55,13 +55,6 @@ open Filter Finset Topology
 
 namespace Complex
 
-/-- Gauss' series as a sum: `∑ₙ (1 / (n + 1) - 1 / (s + n)) = ψ(s) + γ` away from the poles. -/
-private theorem hasSum_gaussSeries_of_ne {s : ℂ} (hs : ∀ m : ℕ, s ≠ -(m : ℂ)) :
-    HasSum (fun n : ℕ ↦ 1 / ((n : ℂ) + 1) - 1 / (s + n))
-      (digamma s + Real.eulerMascheroniConstant) := by
-  rw [digamma_eq_gaussSeries hs, neg_add_cancel_comm]
-  exact (summable_gaussSeries s).hasSum
-
 /-- **Series of rational functions summed by the digamma function** (Duverney, (2.34)): if
 `∑ₖ Aₖ = 0` and no `aₖ` is a nonnegative integer, then `∑ₙ ∑ₖ Aₖ / (n - aₖ)` converges
 absolutely to `-∑ₖ Aₖ ψ(-aₖ)`. -/
@@ -70,7 +63,7 @@ theorem hasSum_sum_div_sub {ι : Type*} [Fintype ι] (a A : ι → ℂ) (hA : �
     HasSum (fun n : ℕ ↦ ∑ k, A k / (n - a k)) (-∑ k, A k * digamma (-a k)) := by
   have hpole (k : ι) : ∀ m : ℕ, -a k ≠ -(m : ℂ) := fun m h ↦ ha k m (neg_inj.mp h)
   have h := (hasSum_sum (s := univ) fun k _ ↦
-    (hasSum_gaussSeries_of_ne (hpole k)).mul_left (A k)).neg
+    (hasSum_gaussSeries (hpole k)).mul_left (A k)).neg
   -- The terms `Aₖ / (n + 1)` and `Aₖ γ` drop out because `∑ₖ Aₖ = 0`.
   convert h using 1
   · ext n
@@ -91,11 +84,11 @@ private theorem hasSum_two_mul_neg_one_pow_div_add_pair {z : ℂ} (hz : ∀ m : 
   have h0 : ∀ m : ℕ, z / 2 ≠ -(m : ℂ) := fun m h ↦ hz (2 * m) (by
     push_cast
     linear_combination 2 * h)
-  convert (hasSum_gaussSeries_of_ne h1).sub (hasSum_gaussSeries_of_ne h0) using 1
+  convert (hasSum_gaussSeries h1).sub (hasSum_gaussSeries h0) using 1
   · ext n
-    rw [pow_succ, pow_mul, neg_one_sq, one_pow, one_mul, mul_neg_one,
-      show (z + 1) / 2 + n = ((2 * n + 1 : ℕ) + z) / 2 by push_cast; ring,
-      show z / 2 + n = ((2 * n : ℕ) + z) / 2 by push_cast; ring, one_div_div, one_div_div]
+    rw [pow_succ, pow_mul, neg_one_sq, one_pow]
+    push_cast
+    field_simp
     ring
   · ring
 
@@ -112,18 +105,17 @@ theorem tendsto_digamma_half_sub {z : ℂ} (hz : ∀ m : ℕ, z ≠ -m) :
     simpa [norm_div, norm_pow, norm_neg, norm_one, div_eq_mul_inv, norm_inv] using
       (tendsto_inv₀_cobounded.comp hk).norm.const_mul 2
   simpa only [mul_sum, mul_div_assoc] using
-    (hasSum_two_mul_neg_one_pow_div_add_pair hz).tendsto_sum_nat_of_tendsto_zero hterm
+    (hasSum_two_mul_neg_one_pow_div_add_pair hz).tendsto_sum_nat_of_even_add_odd_of_tendsto_zero
+      hterm
 
 /-- **The imaginary part of `ψ` on the line `1 + i ℝ`** (DLMF 5.7.8): for every real `y`,
 `∑_{k ≥ 0} y / ((k + 1)² + y²) = Im ψ(1 + i y)`. -/
 theorem im_digamma_one_add_mul_I_eq_tsum (y : ℝ) :
     HasSum (fun k : ℕ ↦ y / (((k : ℝ) + 1) ^ 2 + y ^ 2)) (digamma (1 + I * y)).im := by
   have hs : ∀ m : ℕ, 1 + I * y ≠ -(m : ℂ) := ne_neg_natCast_of_re_pos (by simp)
-  convert hasSum_im (hasSum_gaussSeries_of_ne hs) using 1
+  convert hasSum_im (hasSum_gaussSeries hs) using 1
   · ext k
-    simp only [one_div, sub_im, inv_im, normSq_apply, add_re, add_im, one_re, one_im, mul_re,
-      mul_im, I_re, I_im, ofReal_re, ofReal_im, natCast_re, natCast_im, zero_mul, mul_zero,
-      one_mul, add_zero, zero_add, sub_zero, neg_zero, zero_div]
+    simp [normSq_apply]
     ring
   · simp
 
