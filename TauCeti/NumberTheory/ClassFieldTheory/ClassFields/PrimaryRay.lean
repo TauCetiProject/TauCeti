@@ -279,8 +279,7 @@ noncomputable def kerClassMapPrimaryArtinEquiv :
         (powMonoidHom (ordProj[p] (Nat.card (classMap h).ker)) :
           (classMap h).ker →* (classMap h).ker).range ≃*
       Gal(primaryRayClassField 𝔫 p/primaryRayClassField 𝔪 p) :=
-  (QuotientGroup.quotientMulEquivOfEq (ker_kerArtinHom h p).symm).trans
-    (QuotientGroup.quotientKerEquivOfSurjective _ (kerArtinHom_surjective h p))
+  QuotientGroup.liftEquiv _ (kerArtinHom_surjective h p) (ker_kerArtinHom h p).symm
 
 /-- Restricting scalars of `kerClassMapPrimaryArtinEquiv h p x` to `K` gives the ray-class Artin
 symbol of `x` on the primary ray class field of `𝔫`. -/
