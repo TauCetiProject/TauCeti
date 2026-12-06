@@ -189,8 +189,8 @@ theorem sepDist_le (hτ : IsStrongStationaryTime ℱ X π τ μ) (hX : IsMarkovC
   rw [Kernel.sepDist_le_iff_forall_one_sub_mul_le hpos, measureReal_setOf_lt hτ.isStoppingTime,
     sub_sub_cancel]
   intro y
-  rw [measureReal_def, measureReal_def, ← ENNReal.toReal_mul, ← smul_eq_mul, ← smul_apply]
-  exact ENNReal.toReal_mono (measure_ne_top _ _) (hτ.smul_le_pow_apply hX h0 hπ t {y})
+  simpa [measureReal_def, ENNReal.toReal_mul] using
+    ENNReal.toReal_mono (measure_ne_top _ _) (hτ.smul_le_pow_apply hX h0 hπ t {y})
 
 /-- **Proposition 6.11 of Levin–Peres.** For a chain started at `x`, a strong stationary time for
 a stationary probability measure `π` bounds half the total variation distance to `π` by its tail:
