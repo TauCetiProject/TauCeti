@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.Analysis.Complex.Fuchsian.Compactification.Degree
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 import TauCeti.Analysis.Complex.Fuchsian.Compactification.Cusp.Fiber
+import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Index
 
 /-!
 # The degree of the map from a modular curve to the level-one curve

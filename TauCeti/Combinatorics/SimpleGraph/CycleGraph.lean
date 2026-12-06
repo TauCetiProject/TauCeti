@@ -37,6 +37,8 @@ vertices.
 * `TauCeti.cliqueFree_three_cycleGraph`: a cycle graph on at least four vertices has no triangle.
 * `TauCeti.indepSetFree_three_cycleGraph_five`: the pentagon has no independent set of three
   vertices.
+* `SimpleGraph.Embedding.adj_cycleGraph_iff`: adjacency between the vertices of an induced cycle
+  whose size differs from one, in terms of their positions.
 -/
 
 public section
@@ -155,3 +157,16 @@ theorem cycleGraphSubLeftIso_symm (k : Fin m) :
   RelIso.ext fun v ↦ (cycleGraphSubLeftIso k).symm_apply_eq.mpr (by simp)
 
 end TauCeti
+
+namespace SimpleGraph.Embedding
+
+variable {V : Type*} {G : SimpleGraph V}
+
+/-- Adjacency between the vertices of an induced cycle whose size differs from one, by position. -/
+theorem adj_cycleGraph_iff {n : ℕ} (f : cycleGraph n ↪g G) (hn : n ≠ 1) {i j : ℕ}
+    (hi : i < n) (hj : j < n) :
+    G.Adj (f ⟨i, hi⟩) (f ⟨j, hj⟩) ↔
+      j = i + 1 ∨ i = j + 1 ∨ (i = 0 ∧ j + 1 = n) ∨ (j = 0 ∧ i + 1 = n) := by
+  rw [f.map_adj_iff, TauCeti.cycleGraph_adj_iff_val hn]
+
+end SimpleGraph.Embedding

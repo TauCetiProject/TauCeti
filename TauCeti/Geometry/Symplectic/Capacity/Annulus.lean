@@ -11,6 +11,7 @@ public import TauCeti.Topology.Circle.Degree
 public import TauCeti.Topology.Homotopy.AddCircle
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # The `π₁`-sensitive capacity of a planar annulus is infinite

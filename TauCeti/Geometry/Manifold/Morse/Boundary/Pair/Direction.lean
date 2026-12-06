@@ -23,8 +23,10 @@ that direction is read: near each configuration, the orientation is the one alon
 read through the flow increases, up to the sign `ε(y₀) ε(z₀)` of the configuration. The passage
 from these signs to the direction, through crossing times which tend to infinity at the
 configuration, is explained below and formalized in
-`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.CrossingTime`; the count of the oriented ends which
-follows from it is in `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`.
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.CrossingTime` and, through sequences of points
+converging to the configuration, in `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.CrossingOrder`;
+the count of the oriented ends which follows from it is in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`.
 
 **At the source.** Near a configuration broken at the source, through a point `y₀` of a trajectory
 of `X₀` from `p` to `a` and a point `z₀` of `W^u_{X₀}(a) ∩ W^s_{X₁}(r)`, the points `w` of `S` lie

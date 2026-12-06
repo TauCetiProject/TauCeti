@@ -64,7 +64,9 @@ same dimension, the augmentation of `f_!(y)` is `deg f` times that of `y`
 path-connected, `f_!` sends the class of a point of `N` to `deg f` times the class of a point of
 `M` (`TauCeti.HomologicalOrientation.shriek_singularHomology₀Section_eq_degree_smul`). For an
 orientation-preserving covering with `d` sheets this is the sum of the classes of the `d`
-preimages of the point.
+preimages of the point. Applied to `[N] ⌢ α` for a class `α ∈ Hⁿ(N; L)`, this computes the cap
+product of `[M]` with the pulled-back class: `[M] ⌢ f^*α = deg f • [x] ⟨α, [N]⟩`
+(`TauCeti.HomologicalOrientation.singularCapAddHom_singularCohomologyMap_eq_degree_smul`).
 
 ## Main definitions
 
@@ -91,6 +93,8 @@ preimages of the point.
 * `TauCeti.HomologicalOrientation.singularHomology₀ε_shriek_eq_degree_smul` and
   `TauCeti.HomologicalOrientation.shriek_singularHomology₀Section_eq_degree_smul`: in degree zero
   `f_!` multiplies augmentations, and the classes of points, by `deg(f)`.
+* `TauCeti.HomologicalOrientation.singularCapAddHom_singularCohomologyMap_eq_degree_smul`:
+  `[M] ⌢ f^*α = deg f • [x] ⟨α, [N]⟩` for a top-degree class `α`.
 
 ## References
 
@@ -468,6 +472,26 @@ theorem shriek_singularHomology₀Section_eq_degree_smul [PathConnectedSpace M] 
       oM.degree oN hm f • (singularHomology₀Section L (X := TopCat.of M) x).hom r :=
   oM.shriek_singularHomology₀Section hm oN hn L f
     (oM.mapFundamentalClass_eq_degree_smul oN hm hn f) x y r
+
+/-- **Capping the fundamental class with a pulled-back top-degree class**: for a continuous map
+`f : M → N` of closed oriented manifolds of the same dimension `n` with `M` path-connected and `N`
+preconnected, and a class `α ∈ Hⁿ(N; L)`, `[M] ⌢ f^*α = deg f • [x] ⟨α, [N]⟩` for any point `x`
+of `M`. Here `⟨α, [N]⟩ ∈ L` is the augmentation of `[N] ⌢ α`, and `[x] r ∈ H₀(M; L)` is the class
+of `x` with coefficient `r`. -/
+theorem singularCapAddHom_singularCohomologyMap_eq_degree_smul [PathConnectedSpace M]
+    [PreconnectedSpace N] (f : C(M, N))
+    (α : (TopCat.of N).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ L n) (x : M) :
+    (TopCat.of M).singularCapAddHom ℤ (ρ_ _).inv (ρ_ L).hom (Nat.add_zero n)
+        (oM.fundamentalClass hm) ((TopCat.singularCohomologyMap (TopCat.ofHom f) n).hom α) =
+      oM.degree oN hm f • (singularHomology₀Section L (X := TopCat.of M) x).hom
+        (((TopCat.of N).singularHomology₀ε L).hom ((TopCat.of N).singularCapAddHom ℤ (ρ_ _).inv
+          (ρ_ L).hom (Nat.add_zero n) (oN.fundamentalClass hn) α)) := by
+  rw [← oM.shriek_singularCapAddHom hm oN hn L f (Nat.add_zero n) (Nat.add_zero n)]
+  -- On a path-connected space the augmentation of zeroth homology is injective.
+  refine (ConcreteCategory.injective_of_mono_of_preservesPullback
+    ((TopCat.of M).singularHomology₀ε L)) ?_
+  rw [oM.singularHomology₀ε_shriek_eq_degree_smul hm oN hn L f, map_zsmul]
+  simp
 
 end DegreeZero
 

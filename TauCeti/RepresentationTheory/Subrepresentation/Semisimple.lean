@@ -23,6 +23,9 @@ of an intertwining map out of a semisimple representation
 `IsSemisimpleModule.of_injective` and `IsSemisimpleModule.of_surjective` for the modules over the
 group algebra.
 
+A trivial representation is semisimple, in every characteristic
+(`Representation.isSemisimpleRepresentation_trivial`): every subspace is invariant.
+
 The dual of a finite-dimensional semisimple representation is semisimple
 (`Representation.isSemisimpleRepresentation_dual`): annihilators exchange the subrepresentations
 of `σ` and of `σ.dual` and carry complements to complements.
@@ -51,6 +54,8 @@ modules over the group algebra, carried across the supremum by
   map out of a semisimple representation is semisimple.
 * `Representation.Equiv.isSemisimpleRepresentation_iff`: an equivalence of representations
   preserves and reflects semisimplicity.
+* `Representation.isSemisimpleRepresentation_trivial`: a trivial representation is semisimple, in
+  every characteristic.
 * `Representation.isSemisimpleRepresentation_dual`: the dual of a finite-dimensional semisimple
   representation is semisimple.
 * `Representation.isSemisimpleRepresentation_iff_iSup_atoms_eq_top`: a representation is
@@ -103,6 +108,14 @@ theorem Representation.Equiv.isSemisimpleRepresentation_iff {σ : Representation
     (e : σ.Equiv ρ) : σ.IsSemisimpleRepresentation ↔ ρ.IsSemisimpleRepresentation :=
   ⟨fun _ ↦ e.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.surjective,
     fun _ ↦ e.symm.toIntertwiningMap.isSemisimpleRepresentation_of_surjective e.symm.surjective⟩
+
+/-- **Trivial representations are semisimple**, over every field: every subspace is invariant, so
+a complementary subspace is an invariant complement. -/
+instance Representation.isSemisimpleRepresentation_trivial :
+    (Representation.trivial k G V).IsSemisimpleRepresentation where
+  exists_isCompl U := by
+    obtain ⟨C, hC⟩ := Submodule.exists_isCompl U.toSubmodule
+    exact ⟨⟨C, fun _ _ hv ↦ by simpa using hv⟩, Subrepresentation.isCompl_toSubmodule.1 hC⟩
 
 /-- **The dual of a finite-dimensional semisimple representation is semisimple.** A
 subrepresentation `S` of `σ.dual` is the annihilator of its coannihilator `S°`, a subrepresentation

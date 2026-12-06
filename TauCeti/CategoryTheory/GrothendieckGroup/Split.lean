@@ -155,6 +155,34 @@ lemma ofLE_of {rels : Set (FreeAddCommGroup (ObjectCode C))}
     ofLE h (of X) = (PresentedK0.of X : PresentedK0 rels) :=
   PresentedK0.ofLE_of h X
 
+section
+
+variable {rels : Set (FreeAddCommGroup (ObjectCode C))}
+
+/-- The comparison to a presentation whose relations generate the subgroup of split relations. -/
+noncomputable def ofLEEquiv
+    (h : splitRelations C ⊆ AddSubgroup.closure rels)
+    (h' : rels ⊆ AddSubgroup.closure (splitRelations C)) : SplitK0 C ≃+ PresentedK0 rels :=
+  PresentedK0.ofLEEquiv h h'
+
+/-- The comparison `ofLEEquiv` sends split object classes to the corresponding presented classes. -/
+@[simp]
+lemma ofLEEquiv_of
+    (h : splitRelations C ⊆ AddSubgroup.closure rels)
+    (h' : rels ⊆ AddSubgroup.closure (splitRelations C)) (X : C) :
+    ofLEEquiv h h' (of X) = PresentedK0.of X :=
+  PresentedK0.ofLEEquiv_of h h' X
+
+/-- The inverse of `ofLEEquiv` sends presented object classes to the corresponding split classes. -/
+@[simp]
+lemma ofLEEquiv_symm_of
+    (h : splitRelations C ⊆ AddSubgroup.closure rels)
+    (h' : rels ⊆ AddSubgroup.closure (splitRelations C)) (X : C) :
+    (ofLEEquiv h h').symm (PresentedK0.of X) = of X :=
+  (ofLEEquiv h h').symm_apply_eq.2 (ofLEEquiv_of h h' X).symm
+
+end
+
 /-- The defining relation of split `K₀`: the class of a biproduct is the sum of the classes. -/
 @[simp]
 theorem of_biprod (X Y : C) : (of (X ⊞ Y) : SplitK0 C) = of X + of Y := by
@@ -300,6 +328,18 @@ lemma ofInvariant_obj (X : C) : (ofInvariant C).obj X = of X := (rfl)
 
 end SplitK0
 
+namespace PresentedK0
+
+variable {C}
+
+/-- The zero object has zero class when the relations contain the split relations. -/
+lemma of_zero_of_splitRelations_subset_closure {R : Set (FreeAddCommGroup (ObjectCode.{w} C))}
+    [HasZeroObject C] (hR : splitRelations C ⊆ AddSubgroup.closure R) :
+    (of (0 : C) : PresentedK0 R) = 0 := by
+  rw [← SplitK0.ofLE_of hR, SplitK0.of_zero, map_zero]
+
+end PresentedK0
+
 section Functoriality
 
 variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts C]
@@ -307,18 +347,19 @@ variable {C : Type u} [Category.{v} C] [HasZeroMorphisms C] [HasBinaryBiproducts
   {D : Type u'} [Category.{v'} D] [HasZeroMorphisms D] [HasBinaryBiproducts D]
   [EssentiallySmall.{w'} D]
 
-private lemma freeMap_splitRelation (F : C ⥤ D) [F.PreservesZeroMorphisms]
-    [PreservesBiproductsOfShape WalkingPair F] (X Y : C) :
+/-- A functor maps a split relation to the split relation of its images whenever it
+preserves the binary biproduct up to isomorphism of objects. -/
+lemma _root_.CategoryTheory.Functor.freeMap_splitRelation_of_iso (F : C ⥤ D) {X Y : C}
+    (e : F.obj (X ⊞ Y) ≅ F.obj X ⊞ F.obj Y) :
     freeMap F (splitRelation X Y) = splitRelation (F.obj X) (F.obj Y) := by
-  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
-  rw [splitRelation_def, map_sub, map_sub, freeMap_freeOf, freeMap_freeOf, freeMap_freeOf,
-    freeOf_congr (F.mapBiprod X Y), splitRelation_def]
+  simp only [splitRelation_def, map_sub, freeMap_freeOf, freeOf_congr e]
 
 private lemma freeMap_splitRelations_mem_closure (F : C ⥤ D) [F.PreservesZeroMorphisms]
     [PreservesBiproductsOfShape WalkingPair F] :
     ∀ r ∈ splitRelations C, freeMap F r ∈ AddSubgroup.closure (splitRelations D) := by
   rintro _ ⟨X, Y, rfl⟩
-  rw [freeMap_splitRelation]
+  have : PreservesBinaryBiproducts F := preservesBinaryBiproducts_of_preservesBiproducts F
+  rw [F.freeMap_splitRelation_of_iso (F.mapBiprod X Y)]
   exact AddSubgroup.subset_closure (splitRelation_mem_splitRelations _ _)
 
 namespace SplitK0

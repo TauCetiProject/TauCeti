@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.DeltaRing.PadicInt
 public import TauCeti.RingTheory.DeltaRing.PowerSeries
 import Mathlib.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.PowerSeries.Dvd
+import TauCeti.RingTheory.PowerSeries.QInteger
 
 /-!
 # The `δ`-structure of the `q`-de Rham prism
@@ -118,8 +119,7 @@ theorem isDistinguished_qInteger_qDeRham :
     letI := qDeRham p
     IsDistinguished p (QCrys.qInteger (1 + PowerSeries.X : ℤ_[p]⟦X⟧) p) := by
   let := qDeRham p
-  rw [isDistinguished_qDeRham_iff, QCrys.map_qInteger, map_add, map_one,
-    PowerSeries.constantCoeff_X, add_zero, QCrys.qInteger_one_left]
+  rw [isDistinguished_qDeRham_iff, constantCoeff_qInteger_one_add_X]
   refine isDistinguished_natCast_self ?_
   rw [IsLocalRing.ringJacobson_eq_maximalIdeal, PadicInt.maximalIdeal_eq_span_p]
   exact Ideal.mem_span_singleton_self _

@@ -19,10 +19,10 @@ For a multivariate Gaussian this gives the coordinate identity
 `E[Zᵢ Zⱼ Zₖ Zₗ] = Sᵢⱼ Sₖₗ + Sᵢₖ Sⱼₗ + Sᵢₗ Sⱼₖ` for centered coordinates.
 
 The linear-observable result is proved for Gaussian measures on real Banach spaces, then
-specialized to the multivariate law and to standard Gaussian inner-product observables (`‖x‖²`
-second moment, `3 ‖x‖⁴` fourth moment, and finite `Lᵖ` membership). Finite products of affine
-linear observables are integrable. Polarizing the existing scalar fourth-moment formula avoids any
-invertibility requirement.
+specialized to the multivariate law and to standard Gaussian inner-product observables (mean
+zero, `‖x‖²` second moment, `3 ‖x‖⁴` fourth moment, and finite `Lᵖ` membership). Finite products
+of affine linear observables are integrable. Polarizing the existing scalar fourth-moment formula
+avoids any invertibility requirement.
 
 ## References
 
@@ -177,6 +177,11 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
 theorem memLp_inner_stdGaussian (x : E) (p : ℝ≥0∞) (hp : p ≠ ∞) :
     MemLp (fun y ↦ ⟪x, y⟫_ℝ) p (stdGaussian E) :=
   IsGaussian.memLp_dual (stdGaussian E) (innerSL ℝ x) p hp
+
+/-- A standard Gaussian linear observable has mean zero. -/
+@[simp]
+theorem integral_inner_stdGaussian (x : E) : (∫ y, ⟪x, y⟫_ℝ ∂stdGaussian E) = 0 := by
+  simpa using integral_strongDual_stdGaussian (innerSL ℝ x)
 
 /-- The even moments of a standard Gaussian linear observable. -/
 theorem integral_pow_two_mul_inner_stdGaussian (x : E) (n : ℕ) :

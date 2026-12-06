@@ -455,6 +455,17 @@ theorem eval_stalkPrecomp (f : X → Y) (hf : ContMDiff I J ω f) (x : X)
   rw [stalkPrecomp_germ, eval_germ]
   exact (eval_germ I X _ x hx _).trans (precomp_apply I X f hf (op U) g ⟨x, hx⟩)
 
+/-- Pulling global holomorphic functions back along the identity does nothing. -/
+@[simp]
+theorem precompTop_id : precompTop I X id contMDiff_id = RingHom.id _ := by
+  apply RingHom.ext
+  intro g
+  apply holomorphicStructureSheaf.ext
+  intro x
+  rw [precompTop_apply, RingHom.id_apply]
+  obtain ⟨x, hx⟩ := x
+  rfl
+
 /-- Pulling germs back along the identity does nothing. -/
 @[simp]
 theorem stalkPrecomp_id (x : X) : stalkPrecomp I X id contMDiff_id x = RingHom.id _ := by

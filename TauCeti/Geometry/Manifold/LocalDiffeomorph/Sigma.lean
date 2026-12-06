@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Manifold.ContMDiff.Sigma
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # The inclusions of an indexed disjoint union are local diffeomorphisms
@@ -24,6 +26,10 @@ and its components. This is the indexed form of `TauCeti.isLocalDiffeomorph_sumI
 
 * `TauCeti.isLocalDiffeomorph_sigmaMk`: the inclusion of a component of a disjoint union is a
   `C^n` local diffeomorphism.
+* `TauCeti.isLocalDiffeomorph_sigma_iff`: a map out of a disjoint union is a `C^n` local
+  diffeomorphism exactly when its restriction to every component is.
+* `TauCeti.isLocalDiffeomorph_sigma_subtype_val`: the map from the disjoint union of a family of
+  open subsets of a manifold to the manifold is a `C^n` local diffeomorphism.
 -/
 
 public section
@@ -64,5 +70,21 @@ theorem isLocalDiffeomorph_sigmaMk (i : ι) :
       contMDiffOn_toFun := (contMDiff_sigmaMk i).contMDiffOn
       contMDiffOn_invFun := (contMDiff_sigma_iff.mpr hg).contMDiffOn }
   exact Φ.isLocalDiffeomorphAt I I n (mem_univ x)
+
+/-- A map out of a disjoint union of manifolds is a `C^n` local diffeomorphism exactly when its
+restriction to every component is. -/
+theorem isLocalDiffeomorph_sigma_iff {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+    [TopologicalSpace H'] {J : ModelWithCorners 𝕜 E' H'} [TopologicalSpace N] [ChartedSpace H' N]
+    {g : (Σ i, M i) → N} :
+    IsLocalDiffeomorph I J n g ↔ ∀ i, IsLocalDiffeomorph I J n (g ∘ Sigma.mk i) :=
+  ⟨fun h i x ↦ (isLocalDiffeomorph_sigmaMk i x).comp (hg := h _),
+    fun h x ↦ (h x.1 x.2).of_comp_right (isLocalDiffeomorph_sigmaMk x.1 x.2)⟩
+
+/-- The map from the disjoint union of a family of open subsets of a manifold to the manifold is a
+`C^n` local diffeomorphism. -/
+theorem isLocalDiffeomorph_sigma_subtype_val {N : Type*} [TopologicalSpace N] [ChartedSpace H N]
+    (U : ι → TopologicalSpace.Opens N) :
+    IsLocalDiffeomorph I I n (fun x : Σ i, U i ↦ (x.2 : N)) :=
+  isLocalDiffeomorph_sigma_iff.2 fun _ ↦ isLocalDiffeomorph_subtype_val
 
 end TauCeti

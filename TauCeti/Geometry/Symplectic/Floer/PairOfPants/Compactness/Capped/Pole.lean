@@ -75,8 +75,8 @@ end structures `J q t` be tamed by `σ`, and let `H_q` be period-one `C¹` Hamil
 compact window `C ⊆ [0, ∞)` of parameters. There are a radius `ρ > 0`, a threshold `δ > 0` and
 quanta `κ z > 0` with the following property. Let `uₖ` be `C¹` maps of the plane chart
 `ℝ × ℝ ≅ ℂ` of the three-pole sphere into `M` solving the Floer equation
-`(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable energy
-density and curvature term, and symplectic area `∫ uₖ^* σ ≤ A`. Then each `uₖ` has a limit `qₖ`
+`(du - X_{K_{Rₖ}})^{0,1} = 0` for the structures `J_{Rₖ}(z, u)`, with `Rₖ ∈ C`, integrable
+symplectic area density and area `∫ uₖ^* σ ≤ A`. Then each `uₖ` has a limit `qₖ`
 at the pole `∞`, and its expression `wₖ(y) = uₖ(y⁻¹)` in the chart at `∞`, filled with `qₖ` at
 `0`, is smooth and `J₀`-holomorphic on the disc `‖y‖ < ρ`. For every open set `Ω` of that disc
 there are a subsequence `φ`, a finite set `Z ⊆ Ω`, a map `v` and masses `m` such that, along `φ`,
@@ -111,14 +111,9 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedC
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
           (u k) z).toLinearMap) →
-      (∀ k, Integrable (σ.floerEnergyDensity
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        (u k))) →
-      (∀ k, Integrable fun z ↦ σ.hamiltonianCurvature
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ cappedComparisonPerturbation H (R k) (equivRealProdCLM.symm z) x Complex.I)
-        z (u k z)) →
+      (∀ k, Integrable fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) →
       (∀ k, ∫ z, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ) ≤ A) →
@@ -177,11 +172,11 @@ theorem exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_cappedC
   obtain ⟨δ, hδ, κ, hκ, hinf⟩ :=
     hω.exists_pos_forall_exists_rescale_lintegral_eval₂_le_off_finset_update_inv J₀
       (fun x ↦ (h₀.compatibleAt x).tames) he he_inj T
-  refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ, κ, hκ, fun Ω R u A hΩ hΩρ hRC hu hfl hint hcurv harea ↦ ?_⟩
+  refine ⟨T⁻¹, inv_pos.2 hT, δ, hδ, κ, hκ, fun Ω R u A hΩ hΩρ hRC hu hfl hA harea ↦ ?_⟩
   -- Outside the disc of radius `T` every solution is `J₀`-holomorphic, with area at most
   -- `A + 2 (B₀ + B₁ + B_∞)`.
-  have h (k : ℕ) := hstd (hRC k) (hu k) (hfl k) (hint k) (hcurv k) (harea k)
-  exact hinf hΩ hΩρ (fun k ↦ (hu k).contMDiffOn) (fun k ↦ (h k).1) (fun k ↦ (h k).2.1)
-    fun k ↦ (h k).2.2
+  have h (k : ℕ) := hstd (hRC k) (hu k) (hfl k) (hA k) (harea k)
+  exact hinf hΩ hΩρ (fun k ↦ (hu k).contMDiffOn) (fun k ↦ (h k).1) (fun k ↦ (hA k).integrableOn)
+    fun k ↦ (h k).2
 
 end TauCeti.SmoothTwoForm.Compatible

@@ -60,8 +60,8 @@ approximates `a`.
   the local integer rings into the finite adeles, with range `integralAdeles`.
 * `IsDedekindDomain.FiniteAdeleRing.isValuationPair_integralAdeles`: the integral finite adeles
   form a valuation pair (`Subring.IsValuationPair`) inside the finite adeles.
-* `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `sub_apply`, and `mul_apply`: the
-  corresponding operations are computed place by place.
+* `IsDedekindDomain.FiniteAdeleRing.one_apply`, `add_apply`, `neg_apply`, `sub_apply`, and
+  `mul_apply`: the corresponding operations are computed place by place.
 * `IsDedekindDomain.FiniteAdeleRing.continuous_ofAdicCompletion`: the embedding of the completion
   at a finite place into the finite adeles is continuous.
 * `IsDedekindDomain.FiniteAdeleRing.sIntegralAdeles`: the `R`-subalgebra of `S`-integral finite
@@ -138,6 +138,10 @@ variable {R K}
 /-- Addition of finite adeles is computed place by place. -/
 @[simp] theorem add_apply (a b : FiniteAdeleRing R K) (v : HeightOneSpectrum R) :
     (a + b) v = a v + b v := rfl
+
+/-- Negation of finite adeles is computed place by place. -/
+@[simp] theorem neg_apply (a : FiniteAdeleRing R K) (v : HeightOneSpectrum R) :
+    (-a) v = -a v := rfl
 
 /-- Subtraction of finite adeles is computed place by place. -/
 @[simp] theorem sub_apply (a b : FiniteAdeleRing R K) (v : HeightOneSpectrum R) :

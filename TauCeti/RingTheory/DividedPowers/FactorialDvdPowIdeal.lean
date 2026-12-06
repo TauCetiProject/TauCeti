@@ -50,6 +50,8 @@ with crystalline period rings.
 * `TauCeti.pow_mem_span_natCast_of_mem_factorialDvdPowIdeal`: `xⁿ ∈ n R` for `x ∈ 𝔡(R)` and
   `n ≠ 0`. For a prime `p`, this is the hypothesis of `Ideal.frobeniusQuot` for the map
   `R ⧸ 𝔡(R) → R ⧸ p`, `x ↦ x ^ p`.
+* `IsSMulRegular.factorial_of_mem_factorialDvdPowIdeal`: if `x : R` is regular on `R` and
+  lies in `𝔡(R)`, then every factorial `n!` is regular on `R`.
 * `TauCeti.natCast_mem_factorialDvdPowIdeal`: `n ∈ 𝔡(S)` when `n` lies in the Jacobson radical.
 * `TauCeti.factorialDvdPowIdeal_le_jacobson`, `TauCeti.isLocalHom_mk_factorialDvdPowIdeal`: then,
   for `n ≠ 0`, `𝔡(S)` lies in the Jacobson radical, and `S → S ⧸ 𝔡(S)` is a local homomorphism.
@@ -60,6 +62,9 @@ with crystalline period rings.
 * `TauCeti.WittVector.existsUnique_mk_factorialDvdPowIdeal_comp_eq_comp_constantCoeff`: for
   `p`-adically complete `S` and a perfect ring `k` of characteristic `p`, every ring map
   `k →+* S ⧸ 𝔡(S)` has exactly one lift `𝕎 k →+* S` reducing to it on the `0`-th Witt coordinate.
+* `TauCeti.isTorsionFree_int_of_isSMulRegular`: a ring in which `p` lies in the Jacobson radical
+  and is a non-zero-divisor (for instance a `p`-adically complete `p`-torsion-free ring) is
+  `ℤ`-torsion-free.
 
 ## References
 
@@ -126,6 +131,16 @@ theorem pow_mem_span_natCast_of_mem_factorialDvdPowIdeal {x : R}
     (hx : x ∈ factorialDvdPowIdeal R) {n : ℕ} (hn : n ≠ 0) : x ^ n ∈ Ideal.span {(n : R)} :=
   Ideal.mem_span_singleton.mpr <|
     (Nat.cast_dvd_cast (Nat.dvd_factorial (Nat.pos_of_ne_zero hn) le_rfl)).trans (hx n)
+
+/-- If `x` is regular on `R` and lies in `factorialDvdPowIdeal R`, then every factorial `n !` is
+regular on `R` (since `n ! ∣ x ^ n` in `R`). -/
+theorem _root_.IsSMulRegular.factorial_of_mem_factorialDvdPowIdeal {x : R}
+    (hx_reg : IsSMulRegular R x) (hx_dp : x ∈ factorialDvdPowIdeal R) (n : ℕ) :
+    IsSMulRegular R (n ! : R) := by
+  obtain ⟨c, hc⟩ := mem_factorialDvdPowIdeal.mp hx_dp n
+  have hpow : IsSMulRegular R (x ^ n) := hx_reg.pow n
+  rw [hc, mul_comm] at hpow
+  exact hpow.of_mul
 
 end Semiring
 
@@ -219,5 +234,25 @@ theorem WittVector.existsUnique_mk_factorialDvdPowIdeal_comp_eq_comp_constantCoe
     (fun _ hx ↦ pow_mem_span_natCast_of_mem_factorialDvdPowIdeal hx hp.out.ne_zero) f
 
 end Perfect
+
+section TorsionFree
+
+variable {p : ℕ} {B : Type*} [CommRing B]
+
+/-- **A `p`-torsion-free ring with `p` in its Jacobson radical is `ℤ`-torsion-free.** This
+covers `p`-adically complete `p`-torsion-free rings, by `IsAdicComplete.le_jacobson`. -/
+theorem isTorsionFree_int_of_isSMulRegular (hp : (p : B) ∈ Ring.jacobson B)
+    (hreg : IsSMulRegular B (p : B)) : Module.IsTorsionFree ℤ B := by
+  -- If `n • x = 0` with `n ≠ 0`, then `N = n.natAbs` divides `N !`, which divides `p ^ N`
+  -- because `p ∈ 𝔡(B)`; so `p ^ N • x = 0`, and `p`-torsion-freeness gives `x = 0`.
+  refine Module.IsTorsionFree.of_smul_eq_zero fun n x hx ↦ or_iff_not_imp_left.mpr fun hn ↦ ?_
+  obtain ⟨c, hc⟩ := (Nat.cast_dvd_cast (Nat.dvd_factorial (Int.natAbs_pos.mpr hn) le_rfl)).trans
+    (mem_factorialDvdPowIdeal.mp (natCast_mem_factorialDvdPowIdeal hp) n.natAbs)
+  have hNx : (n.natAbs : B) * x = 0 := by
+    rcases Int.natAbs_eq n with h | h <;> rw [h, zsmul_eq_mul] at hx <;> simpa using hx
+  refine hreg.pow n.natAbs ?_
+  simp only [smul_eq_mul, mul_zero, hc, mul_right_comm _ c, hNx, zero_mul]
+
+end TorsionFree
 
 end TauCeti

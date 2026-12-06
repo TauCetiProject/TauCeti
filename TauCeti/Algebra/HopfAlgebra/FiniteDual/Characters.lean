@@ -37,23 +37,6 @@ section Coalgebra
 
 variable (R A : Type*) [CommSemiring R] [AddCommMonoid A] [Module R A] [Coalgebra R A]
 
-/-- Evaluation at a group-like element is a character of the coefficient-valued convolution
-algebra. -/
-noncomputable def evalGroupLike {S : Type*} [CommSemiring S] [Algebra R S]
-    (u : GroupLike R A) : WithConv (A →ₗ[R] S) →ₐ[S] S where
-  toFun f := f.ofConv u.val
-  map_zero' := rfl
-  map_add' _ _ := rfl
-  map_one' := by simp [LinearMap.convOne_apply]
-  map_mul' f g := u.isGroupLikeElem_val.ofConv_convMul_apply f g
-  commutes' s := by simp
-
-/-- The character associated to a group-like element evaluates the underlying functional. -/
-@[simp, grind =]
-theorem evalGroupLike_apply {S : Type*} [CommSemiring S] [Algebra R S]
-    (u : GroupLike R A) (f : WithConv (A →ₗ[R] S)) :
-    evalGroupLike R A u f = f.ofConv u.val := (rfl)
-
 variable [Module.Finite R A] [Module.Projective R A]
 
 private noncomputable def characterElement (f : ConvolutionDual R A →ₐ[R] R) : A :=
@@ -98,23 +81,24 @@ private theorem characterGroupLike_apply (f : ConvolutionDual R A →ₐ[R] R)
 convolution dual, by evaluation. -/
 noncomputable def groupLikeEquivAlgHom :
     GroupLike R A ≃ (ConvolutionDual R A →ₐ[R] R) where
-  toFun := evalGroupLike R A (S := R)
+  toFun u := u.isGroupLikeElem_val.evalConv
   invFun := characterGroupLike R A
   left_inv u := by
     apply GroupLike.val_injective
     apply (Module.evalEquiv R A).injective
     ext φ
-    simpa only [WithConv.ofConv_toConv, evalGroupLike_apply, Module.evalEquiv_apply,
+    simpa only [WithConv.ofConv_toConv, IsGroupLikeElem.evalConv_apply, Module.evalEquiv_apply,
       Module.Dual.eval_apply] using
-      characterGroupLike_apply R A (evalGroupLike R A u) (WithConv.toConv φ)
+      characterGroupLike_apply R A u.isGroupLikeElem_val.evalConv (WithConv.toConv φ)
   right_inv f := by
     ext φ
-    simp only [evalGroupLike_apply, characterGroupLike_apply]
+    simp only [IsGroupLikeElem.evalConv_apply, characterGroupLike_apply]
 
 /-- The group-like/character equivalence sends a group-like element to evaluation at it. -/
 @[simp, grind =]
 theorem groupLikeEquivAlgHom_apply (u : GroupLike R A) (f : ConvolutionDual R A) :
-    groupLikeEquivAlgHom R A u f = f.ofConv u.val := (rfl)
+    groupLikeEquivAlgHom R A u f = f.ofConv u.val :=
+  u.isGroupLikeElem_val.evalConv_apply f
 
 /-- The inverse character correspondence is characterized by evaluation. -/
 @[simp, grind =]
@@ -163,7 +147,8 @@ noncomputable def groupLikeMulEquivAlgHom :
 /-- The multiplicative character correspondence is evaluation. -/
 @[simp, grind =]
 theorem groupLikeMulEquivAlgHom_apply (u : GroupLike R A) (φ : ConvolutionDual R A) :
-    (groupLikeMulEquivAlgHom R A u).ofConv φ = φ.ofConv u.val := (rfl)
+    (groupLikeMulEquivAlgHom R A u).ofConv φ = φ.ofConv u.val :=
+  groupLikeEquivAlgHom_apply R A u φ
 
 /-- Evaluation at the inverse multiplicative character correspondence recovers the character. -/
 @[simp, grind =]

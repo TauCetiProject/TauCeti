@@ -8,6 +8,8 @@ module
 public import Mathlib.GroupTheory.GroupExtension.Defs
 public import Mathlib.GroupTheory.Index
 
+import Mathlib.Tactic.Group
+
 /-!
 # Basic operations on group extensions
 
@@ -33,6 +35,8 @@ This file provides operations on an existing group extension.
 * `GroupExtension.inducesAction_iff_smul_eq_self`: a central extension induces exactly the trivial
   action, and `GroupExtension.InducesAction.range_inl_le_center_iff`: an extension inducing an
   action is central exactly when that action is trivial.
+* `MonoidHom.existsUnique_eq_mul_of_comp_eq`: two homomorphisms that agree modulo a central kernel
+  differ by a unique homomorphism to the kernel.
 
 The relabelling and homomorphism constructions are mirrored for additive groups by `to_additive`.
 Central extensions with commutative kernel also admit character twists, a homomorphism
@@ -237,6 +241,16 @@ theorem Section.monoidHomComp_apply (σ : S.Section) (φ : E →* E')
     σ.monoidHomComp φ hright g = φ (σ g) :=
   (rfl)
 
+/-- A homomorphism `φ` of extensions inducing `β` on the quotient groups sends the value of a
+section at `g` to an element lying over `β g`. -/
+@[to_additive
+  /-- A homomorphism `φ` of additive extensions inducing `β` on the quotient groups sends the value
+  of a section at `g` to an element lying over `β g`. -/]
+theorem Section.rightHom_map_section {G' : Type*} [Group G'] {S' : GroupExtension N' E' G'}
+    (σ : S.Section) (φ : E →* E') (β : G →* G') (hright : S'.rightHom.comp φ = β.comp S.rightHom)
+    (g : G) : S'.rightHom (φ (σ g)) = β g := by
+  rw [← MonoidHom.comp_apply, hright, MonoidHom.comp_apply, Section.rightHom_section]
+
 /-- **A homomorphism of extensions over the identity of the quotient group is surjective as soon
 as its restriction `f` to the kernel terms is.** It meets every fibre of the projection, because
 it covers the identity, and within a fibre it reaches every translate of the kernel, because `f`
@@ -351,6 +365,11 @@ theorem conjAct_eq_one_of_le_center (h : S.inl.range ≤ Subgroup.center E) (e :
     mul_inv_cancel_right]
   simp
 
+/-- In a central extension, conjugation fixes the image of every element of the kernel. -/
+theorem conj_inl_of_le_center (h : S.inl.range ≤ Subgroup.center E) (m : M) (e : E) :
+    e * S.inl m * e⁻¹ = S.inl m :=
+  mul_inv_eq_of_eq_mul (Subgroup.mem_center_iff.mp (h ⟨m, rfl⟩) e)
+
 variable (S) in
 /-- The extension `S` conjugates its kernel by the ambient action of `G` on `M`. When the kernel
 is abelian, this compatibility lets `TauCeti.GroupExtension.factorSet` bundle the factor set of a
@@ -441,3 +460,38 @@ theorem toMonoidHom_inr_splitting : (inr_splitting φ).toMonoidHom = inr :=
   (rfl)
 
 end SemidirectProduct
+
+namespace MonoidHom
+
+variable {M E Q G : Type*} [Group M] [Group E] [Group Q] [Group G]
+
+/-- **Two homomorphisms with the same image modulo a central kernel differ by a unique
+homomorphism to the kernel.** Let `i : M →* E` be injective with central range, and let
+`π : E →* Q` have kernel the range of `i`. If `π ∘ ℓ₁ = π ∘ ℓ₂` for `ℓ₁ ℓ₂ : G →* E`, there is
+exactly one homomorphism `χ : G →* M` with `ℓ₂ g = i (χ g) * ℓ₁ g` for all `g`. -/
+theorem existsUnique_eq_mul_of_comp_eq {i : M →* E} (hi : Function.Injective i)
+    (hc : i.range ≤ Subgroup.center E) {π : E →* Q} (hker : π.ker = i.range)
+    {ℓ₁ ℓ₂ : G →* E} (h : π.comp ℓ₁ = π.comp ℓ₂) :
+    ∃! χ : G →* M, ∀ g, ℓ₂ g = i (χ g) * ℓ₁ g := by
+  have hmem (g : G) : ℓ₂ g * (ℓ₁ g)⁻¹ ∈ i.range := by
+    rw [← hker, MonoidHom.mem_ker, map_mul, map_inv, mul_inv_eq_one]
+    exact (DFunLike.congr_fun h g).symm
+  choose χ hχ using hmem
+  have hχ' (g : G) : ℓ₂ g = i (χ g) * ℓ₁ g := by rw [hχ, inv_mul_cancel_right]
+  have hcomm (m : M) (e : E) : i m * e = e * i m :=
+    (Subgroup.mem_center_iff.1 (hc ⟨m, rfl⟩) e).symm
+  have hmul (g h : G) : χ (g * h) = χ g * χ h := by
+    apply hi
+    refine mul_right_cancel (b := ℓ₁ (g * h)) ?_
+    -- The one real step: the central `i (χ h)` commutes past `ℓ₁ g`.
+    calc i (χ (g * h)) * ℓ₁ (g * h) = ℓ₂ g * ℓ₂ h := by rw [← hχ', map_mul]
+      _ = i (χ g) * (ℓ₁ g * i (χ h)) * ℓ₁ h := by rw [hχ' g, hχ' h]; group
+      _ = i (χ g) * (i (χ h) * ℓ₁ g) * ℓ₁ h := by rw [hcomm (χ h) (ℓ₁ g)]
+      _ = i (χ g * χ h) * ℓ₁ (g * h) := by rw [map_mul i, map_mul ℓ₁]; group
+  refine ⟨MonoidHom.mk' χ hmul, hχ', ?_⟩
+  · intro χ' hχ''
+    ext g
+    apply hi
+    exact mul_right_cancel ((hχ'' g).symm.trans (hχ' g))
+
+end MonoidHom
