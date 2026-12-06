@@ -8,8 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.LeftCapping
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
-import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Manifold
 
 /-!
 # Floer cylinders breaking off along the input end of the left capping family
@@ -34,12 +33,14 @@ the centre of the end (`TauCeti.Floer.equivRealProdCLM_symm_endChart_ne_endCente
 in `t`. Beyond the height `max T₀ Λ`, where `Lₖ ≤ Λ` and the structures are end structures `J_1(t)`
 beyond `T₀`, the reading solves the Floer equation of the cylindrical datum `H_1(t) dt` for the
 structures `J_1(t)`, and its energy over the half-strip beyond that height is at most the energy
-of `uₖ`. On this end of sign `+1` the positive end chart `φ'_1` is `φ_1`, so these are, in the
-namespace `TauCeti.SmoothTwoForm`, `isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart`
-and `setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen`. These are the
-hypotheses of the breaking of Floer half-cylinders,
-`TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking`, which then applies to the readings, with
-a threshold `δ` that depends only on the end data, not on the neck lengths or the parameters.
+of `uₖ`. On this end of sign `+1` the positive end chart `φ'_1` is `φ_1`
+(`TauCeti.Floer.positiveEndChart_of_endSign_eq_one`), so this is the reading of the end of a
+datum that is cylindrical along the end,
+`contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart` in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`. These are the hypotheses of the breaking of Floer
+half-cylinders, `TauCeti.Geometry.Symplectic.Floer.HalfCylinder.Breaking`, which then applies to
+the readings, with a threshold `δ` that depends only on the end data, not on the neck lengths or
+the parameters.
 
 ## Main results
 
@@ -95,121 +96,13 @@ private theorem cappedExchangePerturbation_eq_smul_endAngularForm_one {Λ T₀ L
   rw [cappedExchangePerturbation_eq_smul_endAngularForm hL hc₀ hc₁ (by decide)
     ((hLΛ.trans (le_max_right T₀ Λ)).trans hw) x, update_of_ne (by decide)]
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **The input end of a solution of the left capping family solves the Floer equation of a
-half-cylinder.** Let `u` be a `C¹` solution on the capped domain `S₁ = ℂ ∖ {1}` of the Floer
-equation of the datum `K_{L,c}`, `2 < L ≤ Λ`, `0 ≤ c ≤ 1`, for structures `J` which on the input end
-at `1` beyond `T₀` are end structures `J_1(t)`. Then its reading `u ∘ φ_1` in the end chart solves
-the Floer equation of the cylindrical datum `H_1(t) dt` and the structures `J_1(t)` beyond the
-height `max T₀ Λ`. -/
-private theorem floer_comp_endChart_one_cappedExchange (hH : Periodic (H one) 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H one))) {Λ T₀ L c : ℝ} (hL : 2 < L)
-    (hLΛ : L ≤ Λ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart one (s, t)) x = Jq t x) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z | equivRealProdCLM.symm z ≠ 1})
-    (hfl : ∀ z, equivRealProdCLM.symm z ≠ 1 →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I)
-          u z).toLinearMap)
-    (z : ℝ × ℝ) (hz : max T₀ Λ ≤ z.1) :
-    IsComplexLinearMap (AlmostComplexStructure.product ℝ) (Jq z.2 (u (endChart one z)))
-      (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H one w.2) (u ∘ endChart one) z).toLinearMap := by
-  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H one t) :=
-    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  -- The end chart of the end at `1` never takes the value `1`, so it maps into `S₁`.
-  have hS : equivRealProdCLM.symm (endChart one z) ≠ 1 := by
-    simpa only [endCenter_one] using equivRealProdCLM_symm_endChart_ne_endCenter one z
-  -- The end at `1` has sign `+1`: its positive end chart and Hamiltonian are `φ_1` and `H_1`.
-  have hφ : positiveEndChart one = endChart one :=
-    funext fun z ↦ by rw [positiveEndChart_apply, endSign_one, one_smul]
-  have hJz : J (endChart one z) = Jq z.2 := funext fun x ↦
-    hJe z.1 z.2 x ((le_max_left T₀ Λ).trans hz)
-  have hU : IsOpen {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 1} :=
-    isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const
-  have h := isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart
-    (cappedExchangePerturbation_eq_smul_endAngularForm_one hL hLΛ hc₀ hc₁) hH hHd hz
-    ((hu.contMDiffAt (hU.mem_nhds (hφ ▸ hS))).mdifferentiableAt one_ne_zero) (hfl _ (hφ ▸ hS))
-  rwa [hφ, hJz, positiveEndHamiltonian_of_endSign_eq_one H endSign_one] at h
-
-omit [I.Boundaryless] [CompactSpace M] in
-/-- **The energy of the input end of a solution of the left capping family.** Let `u` be a `C¹`
-solution on the capped domain `S₁ = ℂ ∖ {1}` of the Floer equation of the datum `K_{L,c}`,
-`2 < L ≤ Λ`, `0 ≤ c ≤ 1`, for structures `J` which on the input end at `1` beyond `T₀` are end
-structures `J_1(t)` tamed by `ω`, with energy at most `E₀ ≥ 0`. Then the energy density of its
-reading `u ∘ φ_1` in the end chart, for the datum `H_1(t) dt`, is integrable over the half-strip
-`[max T₀ Λ + 1, ∞) × [0, 1)`, with integral at most `E₀`. -/
-private theorem integrableOn_and_setIntegral_le_comp_endChart_one_cappedExchange
-    (hω : ω.IsNondegenerate) (hH : Periodic (H one) 1)
-    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H one)))
-    (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) {Λ T₀ L c : ℝ} (hL : 2 < L)
-    (hLΛ : L ≤ Λ) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J (endChart one (s, t)) x = Jq t x) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z | equivRealProdCLM.symm z ≠ 1})
-    (hfl : ∀ z, equivRealProdCLM.symm z ≠ 1 →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z (u z))
-        (ω.perturbedMFDeriv
-          (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x 1)
-          (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I)
-          u z).toLinearMap)
-    {E₀ : ℝ} (hE0 : 0 ≤ E₀)
-    (hE : ∫⁻ z in {z | equivRealProdCLM.symm z ≠ 1}, ENNReal.ofReal (ω.floerEnergyDensity
-      (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ cappedExchangePerturbation H L c (equivRealProdCLM.symm z) x Complex.I) u z) ≤
-        ENNReal.ofReal E₀) :
-    IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2) (u ∘ endChart one))
-        (Ici (max T₀ Λ + 1) ×ˢ Ico 0 1) ∧
-      ∫ z in Ici (max T₀ Λ + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
-        (fun w ↦ H one w.2) (u ∘ endChart one) z ≤ E₀ := by
-  set a := max T₀ Λ
-  have hHd (t : ℝ) : MDifferentiable I 𝓘(ℝ) (H one t) :=
-    (hHs.comp (contMDiff_const.prodMk contMDiff_id)).mdifferentiable one_ne_zero
-  have hne (z : ℝ × ℝ) : equivRealProdCLM.symm (endChart one z) ≠ 1 := by
-    simpa only [endCenter_one] using equivRealProdCLM_symm_endChart_ne_endCenter one z
-  have hφ : positiveEndChart one = endChart one :=
-    funext fun z ↦ by rw [positiveEndChart_apply, endSign_one, one_smul]
-  -- The energy over the open half-band `(a, ∞) × (0, 1)` is at most that of `u`.
-  have hΩ : IsOpen (Ioi a ×ˢ Ioo (0 : ℝ) 1) := isOpen_Ioi.prod isOpen_Ioo
-  have hlin := (setLIntegral_floerEnergyDensity_comp_positiveEndChart_le_of_subset_of_isOpen one
-    (cappedExchangePerturbation_eq_smul_endAngularForm_one hL hLΛ hc₀ hc₁) hH hHd
-    (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const)
-    (hu.mdifferentiableOn one_ne_zero) le_rfl (fun ζ _ ↦ hφ ▸ hne ζ) hΩ.measurableSet (t₀ := 0)
-    (by rw [zero_add])).trans hE
-  rw [hφ, positiveEndHamiltonian_of_endSign_eq_one H endSign_one] at hlin
-  have hnn (z : ℝ × ℝ) (hz : z ∈ Ioi a ×ˢ Ioo (0 : ℝ) 1) := floerEnergyDensity_nonneg hω
-    (hJqt _ _) (floer_comp_endChart_one_cappedExchange hH hHs hL hLΛ hc₀ hc₁ hJe hu hfl z hz.1.le)
-  -- The vector fields of the data `0` and `H_1(t) dt` are continuous.
-  have hX₀ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
-      (uncurry fun (_ : ℝ × ℝ) (_ : M) ↦ (0 : ℝ)) := contMDiff_const
-  have hX₁ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
-      (uncurry fun w : ℝ × ℝ ↦ H one w.2) := by
-    rw [zero_add]
-    exact hHs.comp ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
-  obtain ⟨hint, hle⟩ := ω.integrableOn_and_setIntegral_floerEnergyDensity_le hΩ subset_rfl
-    (hu.comp_contMDiff (contDiff_endChart one 1).contMDiff hne).contMDiffOn
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₀).continuous.continuousOn
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₁).continuous.continuousOn
-    hnn hE0 hlin
-  -- The half-strip `[a + 1, ∞) × [0, 1)` lies in the half-band up to a null set.
-  have hsub : Ici (a + 1) ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume] Ioi a ×ˢ Ioo (0 : ℝ) 1 := by
-    have h : Ici (a + 1) ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume] Ioi a ×ˢ Ico (0 : ℝ) 1 :=
-      Eventually.of_forall fun y (hy : y ∈ Ici (a + 1) ×ˢ Ico (0 : ℝ) 1) ↦
-        ⟨mem_Ioi.2 (by linarith [mem_Ici.1 hy.1]), hy.2⟩
-    exact h.trans (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico.symm).subset
-  exact ⟨hint.mono_set_ae hsub,
-    (setIntegral_mono_set hint ((ae_restrict_iff' hΩ.measurableSet).2 (ae_of_all _ hnn))
-      hsub).trans hle⟩
-
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **The input ends of a family of solutions of the left capping family are Floer
 half-cylinders.** For smooth solutions `uₖ` on `S₁ = ℂ ∖ {1}` of the Floer equations of the data
 `K_{Lₖ,cₖ}`, `2 < Lₖ ≤ Λ`, `0 ≤ cₖ ≤ 1`, for structures `Jₖ` which on the input end at `1` beyond
 `T₀` are end structures `J_1(t)` tamed by `ω`, with energy at most `E₀ ≥ 0`, the readings
 `uₖ ∘ φ_1` in the end chart are smooth, of period one in `t`, solve the Floer equation of
-`H_1(t) dt` and `J_1(t)` beyond the height `max T₀ Λ + 1`, and have integrable energy density over
+`H_1(t) dt` and `J_1(t)` beyond the height `max T₀ Λ`, and have integrable energy density over
 the half-strip beyond that height, with integral at most `E₀`. These are the hypotheses of the
 breaking of Floer half-cylinders. -/
 private theorem halfCylinder_comp_endChart_one_cappedExchange
@@ -234,25 +127,26 @@ private theorem halfCylinder_comp_endChart_one_cappedExchange
       (u k) z) ≤ ENNReal.ofReal E₀) :
     (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k ∘ endChart one)) ∧
       (∀ k s t, (u k ∘ endChart one) (s, t + 1) = (u k ∘ endChart one) (s, t)) ∧
-      (∀ k z, max T₀ Λ + 1 ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      (∀ k z, max T₀ Λ ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
         (Jq z.2 ((u k ∘ endChart one) z))
         (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H one w.2)
           (u k ∘ endChart one) z).toLinearMap) ∧
       (∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H one w.2)
-        (u k ∘ endChart one)) (Ici (max T₀ Λ + 1) ×ˢ Ico 0 1)) ∧
-      ∀ k, ∫ z in Ici (max T₀ Λ + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (u k ∘ endChart one)) (Ici (max T₀ Λ) ×ˢ Ico 0 1)) ∧
+      ∀ k, ∫ z in Ici (max T₀ Λ) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
         (fun w ↦ H one w.2) (u k ∘ endChart one) z ≤ E₀ := by
-  have hend (k : ℕ) := integrableOn_and_setIntegral_le_comp_endChart_one_cappedExchange
-    hω hH hHs hJqt (hL2 k) (hLΛ k) (hc₀ k) (hc₁ k) (hJe k) ((hu k).of_le (by norm_num)) (hfl k)
-    hE0 (hE k)
+  -- The end at `1` has sign `+1`: its positive end chart and Hamiltonian are `φ_1` and `H_1`.
+  have hφ := positiveEndChart_of_endSign_eq_one endSign_one
   -- The end chart of the end at `1` never takes the value `1`, so it maps into `S₁`.
-  have hne (z : ℝ × ℝ) : equivRealProdCLM.symm (endChart one z) ≠ 1 := by
-    simpa only [endCenter_one] using equivRealProdCLM_symm_endChart_ne_endCenter one z
-  exact ⟨fun k ↦ (hu k).comp_contMDiff (contDiff_endChart one _).contMDiff hne,
-    fun k s t ↦ by simp only [comp_apply, endChart_add_one],
-    fun k z hz ↦ floer_comp_endChart_one_cappedExchange hH hHs (hL2 k) (hLΛ k) (hc₀ k) (hc₁ k)
-      (hJe k) ((hu k).of_le (by norm_num)) (hfl k) z (by linarith),
-    fun k ↦ (hend k).1, fun k ↦ (hend k).2⟩
+  have hne (ζ : ℝ × ℝ) : equivRealProdCLM.symm (positiveEndChart one ζ) ≠ 1 := by
+    simpa only [endCenter_one] using equivRealProdCLM_symm_positiveEndChart_ne_endCenter one ζ
+  have h (k : ℕ) := contMDiff_and_isComplexLinearMap_and_integral_le_comp_positiveEndChart hω
+    (cappedExchangePerturbation_eq_smul_endAngularForm_one (hL2 k) (hLΛ k) (hc₀ k) (hc₁ k)) hH hHs
+    (fun s t x hs ↦ hφ ▸ hJe k s t x ((le_max_left T₀ Λ).trans hs)) hJqt
+    (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const) hne (hu k) (hfl k) hE0 (hE k)
+  rw [hφ, positiveEndHamiltonian_of_endSign_eq_one H endSign_one] at h
+  exact ⟨fun k ↦ (h k).1, fun k s t ↦ by simp only [comp_apply, endChart_add_one],
+    fun k ↦ (h k).2.1, fun k ↦ (h k).2.2.1, fun k ↦ (h k).2.2.2⟩
 
 /-- **The translated input ends of solutions of the left capping family in a closed manifold
 converge in `C¹` to a Floer cylinder of finite energy.** Let `ω` be a nondegenerate two-form on a

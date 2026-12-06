@@ -105,6 +105,11 @@ theorem positiveEndChart_mk (q : Puncture) (s t : ℝ) :
     positiveEndChart q (s, t) = endChart q (q.endSign * s, q.endSign * t) := by
   simp [positiveEndChart_apply]
 
+/-- On an input end, the positive end chart is the end chart `φ_q`. -/
+theorem positiveEndChart_of_endSign_eq_one {q : Puncture} (h : q.endSign = 1) :
+    positiveEndChart q = endChart q :=
+  funext fun z ↦ by rw [positiveEndChart_apply, h, one_smul]
+
 /-- The end chart at `(±s, t)` is the positive end chart at `(s, ±t)`. -/
 theorem endChart_eq_positiveEndChart (q : Puncture) (s t : ℝ) :
     endChart q (q.endSign * s, t) = positiveEndChart q (s, q.endSign * t) := by
