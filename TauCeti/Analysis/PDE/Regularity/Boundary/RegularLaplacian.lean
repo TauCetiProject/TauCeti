@@ -13,6 +13,7 @@ import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.Data.ENNReal.InterpolatedExponent
 import TauCeti.MeasureTheory.Function.Lp.Exponent
+import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.LpSeminorm.Subsingleton
 
 /-!
@@ -518,19 +519,13 @@ private theorem eq_of_eq_apply_contractFieldL_add
   have hAk : ‖A‖ ≤ √(1 - (lam / Lam) ^ 2) := (T.opNorm_comp_le _).trans ((mul_le_mul hT1
     (LinearMap.mkContinuous_norm_le _ (Real.sqrt_nonneg _) _) (norm_nonneg _) zero_le_one).trans_eq
       (one_mul _))
-  set x := g - g'
-  have hx : A x = x := by
-    have hA : g = A g + c := hg
-    have hA' : g' = A g' + c := hg'
-    simp only [x, map_sub]
-    conv_rhs => rw [hA, hA']
-    abel
-  have hle : ‖x‖ ≤ √(1 - (lam / Lam) ^ 2) * ‖x‖ := by
-    conv_lhs => rw [← hx]
-    exact A.le_of_opNorm_le hAk x
-  have hk1 := sqrt_one_sub_lt_one h
-  have : ‖x‖ = 0 := le_antisymm (by nlinarith [norm_nonneg x]) (norm_nonneg x)
-  exact sub_eq_zero.1 (norm_eq_zero.1 this)
+  have hΦ : ContractingWith (√(1 - (lam / Lam) ^ 2)).toNNReal fun u => A u + c := by
+    refine ⟨Real.toNNReal_lt_one.2 (sqrt_one_sub_lt_one h),
+      LipschitzWith.of_dist_le_mul fun u u' => ?_⟩
+    rw [dist_eq_norm, dist_eq_norm, add_sub_add_right_eq_sub, ← map_sub,
+      Real.coe_toNNReal _ (Real.sqrt_nonneg _)]
+    exact A.le_of_opNorm_le hAk _
+  exact hΦ.fixedPoint_unique' hg.symm hg'.symm
 
 omit [mu.IsAddHaarMeasure] in
 /-- **The fixed point lies in `L^q`.** Let `T` be an `L²` contraction that is bounded by `κ` in the

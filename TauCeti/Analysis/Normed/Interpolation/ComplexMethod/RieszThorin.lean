@@ -9,8 +9,8 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.ToLp
 public import TauCeti.MeasureTheory.Function.Lp.Complexification
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Data.ENNReal.InterpolatedExponent
-import TauCeti.MeasureTheory.Function.Lp.Exponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Operator.Extension
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
