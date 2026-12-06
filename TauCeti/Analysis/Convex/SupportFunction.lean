@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.FenchelMoreau
 public import TauCeti.Analysis.Convex.NormalCone
+public import TauCeti.Analysis.InnerProductSpace.Continuous
 import Mathlib.Algebra.Order.Group.Pointwise.CompleteLattice
 
 /-!
@@ -286,15 +287,6 @@ end Hilbert
 end TauCeti
 
 open scoped Pointwise
-
-/-- The inner products of the points of a bounded set with a fixed vector form a bounded set of
-reals. -/
-theorem Bornology.IsBounded.image_inner {E : Type*} [SeminormedAddCommGroup E]
-    [InnerProductSpace ℝ E] {K : Set E} (hK : Bornology.IsBounded K) (u : E) :
-    Bornology.IsBounded ((fun x ↦ ⟪x, u⟫) '' K) := by
-  obtain ⟨R, hR⟩ := isBounded_iff_forall_norm_le.1 hK
-  refine isBounded_iff_forall_norm_le.2 ⟨R * ‖u‖, forall_mem_image.2 fun x hx ↦ ?_⟩
-  exact (norm_inner_le_norm x u).trans (mul_le_mul_of_nonneg_right (hR x hx) (norm_nonneg u))
 
 namespace Set
 

@@ -17,9 +17,9 @@ law `σ = TauCeti.Probability.uniformSphereMeasure E`:
 
 `meanWidth K = ∫ w_K(u) dσ(u)` (`Set.meanWidth`).
 
-It is the average width, not the average support function: a ball of radius `r` has mean
-width `2 r` (`Set.meanWidth_closedBall`). Since `σ` is invariant under `u ↦ -u`, the mean width
-of a bounded set is twice the average of its support function
+It is the average width, not the average support function: in a nontrivial space a ball of
+radius `r ≥ 0` has mean width `2 r` (`Set.meanWidth_closedBall`). Since `σ` is invariant under
+`u ↦ -u`, the mean width of a bounded set is twice the average of its support function
 (`Set.meanWidth_eq_two_mul_integral_realSupportFunction`). For bounded sets the mean width is
 nonnegative, additive under Minkowski sums of nonempty sets, positively homogeneous, monotone,
 at most the diameter, and invariant under rigid motions (`Set.meanWidth_image_affineIsometryEquiv`).
@@ -57,7 +57,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteD
   [MeasurableSpace E] [BorelSpace E] {K L : Set E}
 
 /-- The mean width of a set: the average of its width function `u ↦ h_K(u) + h_K(-u)` over the
-unit sphere, for the uniform law on the sphere. A ball of radius `r` has mean width `2 r`. -/
+unit sphere, for the uniform law on the sphere. In a nontrivial space a ball of radius `r ≥ 0`
+has mean width `2 r`. -/
 def meanWidth (K : Set E) : ℝ :=
   ∫ u : sphere (0 : E) 1, widthFunction K u ∂uniformSphereMeasure E
 
@@ -121,11 +122,11 @@ theorem meanWidth_smul (K : Set E) {c : ℝ} (hc : 0 ≤ c) :
     meanWidth (c • K) = c * meanWidth K := by
   simp only [meanWidth_def, widthFunction_smul _ _ hc, integral_const_mul]
 
-/-- The mean width is monotone under inclusion of a nonempty set in a bounded set. -/
-theorem meanWidth_mono (hK : K.Nonempty) (hKL : K ⊆ L) (hL : IsBounded L) :
+/-- The mean width is monotone under inclusion in a bounded set. -/
+theorem meanWidth_mono (hKL : K ⊆ L) (hL : IsBounded L) :
     meanWidth K ≤ meanWidth L :=
   integral_mono (integrable_widthFunction_uniformSphereMeasure (hL.subset hKL))
-    (integrable_widthFunction_uniformSphereMeasure hL) fun u ↦ widthFunction_mono hK hKL hL u
+    (integrable_widthFunction_uniformSphereMeasure hL) fun u ↦ widthFunction_mono hKL hL u
 
 /-- The mean width of a bounded set is invariant under translation. -/
 theorem meanWidth_vadd (hK : IsBounded K) (a : E) : meanWidth (a +ᵥ K) = meanWidth K := by

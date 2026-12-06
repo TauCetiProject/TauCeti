@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SupportFunction
+import TauCeti.Topology.EMetricSpace.Bounded
 
 /-!
 # The width function of a set
@@ -16,10 +17,11 @@ For a set `K` in a real inner product space `E`, the *width* of `K` in the direc
 
 where `h_K = Set.realSupportFunction K` is the real support function (`Set.widthFunction`). It is
 `sSup ⟪K, u⟫ - sInf ⟪K, u⟫` (`Set.widthFunction_eq_sSup_sub_sInf`), so for a nonempty bounded
-`K` and a unit vector `u` it is the length of the orthogonal projection of `K` on the line `ℝ u`,
-the distance between the two supporting hyperplanes of `K` orthogonal to `u`.
+`K` and a unit vector `u` it is the diameter of the orthogonal projection of `K` on the line `ℝ u`,
+the distance between the two hyperplanes orthogonal to `u` supporting the closed convex hull
+of `K`.
 
-For nonempty bounded sets the width is the support function of the difference body `K - K`
+For bounded sets the width is the support function of the difference body `K - K`
 (`Set.widthFunction_eq_realSupportFunction_sub`), so it is nonnegative, even, additive under
 Minkowski sums, positively homogeneous in the set, monotone, invariant under translations and
 equivariant under linear isometries. It is bounded by `diam K * ‖u‖`, and the diameter of a
@@ -30,7 +32,7 @@ the mean width.
 ## Main declarations
 
 * `Set.widthFunction K u`: the width `h_K(u) + h_K(-u)` of `K` in direction `u`.
-* `Set.widthFunction_eq_realSupportFunction_sub`: `w_K = h_{K - K}` for nonempty bounded `K`.
+* `Set.widthFunction_eq_realSupportFunction_sub`: `w_K = h_{K - K}` for bounded `K`.
 * `Set.widthFunction_nonneg`, `Set.widthFunction_add`, `Set.widthFunction_smul`,
   `Set.widthFunction_mono`, `Set.widthFunction_vadd`,
   `Set.widthFunction_image_linearIsometryEquiv`: the calculus of widths.
@@ -56,7 +58,7 @@ variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] {K L :
 
 /-- The width `h_K(u) + h_K(-u)` of a set `K` in the direction `u`, where `h_K` is the real
 support function. For a unit vector `u` and a nonempty bounded `K` it is the distance between the
-two supporting hyperplanes of `K` orthogonal to `u`. -/
+two hyperplanes orthogonal to `u` supporting the closed convex hull of `K`. -/
 def widthFunction (K : Set E) (u : E) : ℝ :=
   realSupportFunction K u + realSupportFunction K (-u)
 
@@ -108,10 +110,12 @@ theorem widthFunction_nonneg (hK : IsBounded K) (u : E) : 0 ≤ widthFunction K 
 theorem continuous_widthFunction (hK : IsBounded K) : Continuous (widthFunction K) :=
   (continuous_realSupportFunction hK).add ((continuous_realSupportFunction hK).comp continuous_neg)
 
-/-- The width is monotone under inclusion of a nonempty set in a bounded set. -/
-theorem widthFunction_mono (hK : K.Nonempty) (hKL : K ⊆ L) (hL : IsBounded L) (u : E) :
-    widthFunction K u ≤ widthFunction L u :=
-  add_le_add (realSupportFunction_mono hK hKL (hL.image_inner u).bddAbove)
+/-- The width is monotone under inclusion in a bounded set. -/
+theorem widthFunction_mono (hKL : K ⊆ L) (hL : IsBounded L) (u : E) :
+    widthFunction K u ≤ widthFunction L u := by
+  obtain rfl | hK := K.eq_empty_or_nonempty
+  · simpa using widthFunction_nonneg hL u
+  exact add_le_add (realSupportFunction_mono hK hKL (hL.image_inner u).bddAbove)
     (realSupportFunction_mono hK hKL (hL.image_inner (-u)).bddAbove)
 
 /-- The width is additive under Minkowski sums of nonempty bounded sets. -/
@@ -132,8 +136,10 @@ theorem widthFunction_vadd (hK : IsBounded K) (a u : E) :
     widthFunction (a +ᵥ K) u = widthFunction K u := by
   obtain rfl | hne := K.eq_empty_or_nonempty
   · simp
-  rw [show a +ᵥ K = {a} + K by simp [singleton_add, ← image_vadd],
-    widthFunction_add (singleton_nonempty a) hne isBounded_singleton hK,
+  -- Mathlib states no identity between `a +ᵥ K` and `{a} + K`, so we derive it from the image
+  -- descriptions `image_vadd` and `singleton_add` in order to apply `widthFunction_add`.
+  have hvadd : a +ᵥ K = {a} + K := by simp only [← image_vadd, singleton_add, vadd_eq_add]
+  rw [hvadd, widthFunction_add (singleton_nonempty a) hne isBounded_singleton hK,
     widthFunction_singleton, zero_add]
 
 /-- The width of the image of a set under a linear isometric equivalence `f` is the width of the
@@ -143,10 +149,11 @@ theorem widthFunction_image_linearIsometryEquiv {F : Type*} [SeminormedAddCommGr
     widthFunction (f '' K) u = widthFunction K (f.symm u) := by
   simp only [widthFunction_def, realSupportFunction_image_linearIsometryEquiv, map_neg]
 
-/-- The width of a nonempty bounded set is the support function of its difference body
-`K - K`. -/
-theorem widthFunction_eq_realSupportFunction_sub (hK : K.Nonempty) (hKb : IsBounded K)
-    (u : E) : widthFunction K u = realSupportFunction (K - K) u := by
+/-- The width of a bounded set is the support function of its difference body `K - K`. -/
+theorem widthFunction_eq_realSupportFunction_sub (hKb : IsBounded K) (u : E) :
+    widthFunction K u = realSupportFunction (K - K) u := by
+  obtain rfl | hK := K.eq_empty_or_nonempty
+  · simp
   rw [sub_eq_add_neg, realSupportFunction_add_of_bddAbove hK hK.neg u
     (hKb.image_inner u).bddAbove (hKb.neg.image_inner u).bddAbove,
     realSupportFunction_neg, widthFunction_def]
@@ -186,12 +193,9 @@ theorem isGreatest_widthFunction_sphere [Nontrivial E] (hK : IsCompact K) :
     obtain rfl | hne := K.eq_empty_or_nonempty
     · exact ⟨e, he', by simp⟩
     -- A pair `(x, y)` of points of `K` at maximal distance realizes the diameter.
-    obtain ⟨⟨x, y⟩, ⟨hx, hy⟩, hmax⟩ := (hK.prod hK).exists_isMaxOn (hne.prod hne)
-      continuous_dist.continuousOn
+    obtain ⟨x, hx, y, hy, hxy⟩ := hK.exists_mem_ediam_eq_edist hne
     have hdiam : diam K = ‖x - y‖ := by
-      rw [← dist_eq_norm]
-      exact le_antisymm (diam_le_of_forall_dist_le dist_nonneg fun a ha b hb ↦
-        @hmax (a, b) ⟨ha, hb⟩) (dist_le_diam_of_mem hK.isBounded hx hy)
+      rw [diam, hxy, edist_dist, ENNReal.toReal_ofReal dist_nonneg, dist_eq_norm]
     rcases eq_or_ne x y with rfl | hxy
     · refine ⟨e, he', le_antisymm ?_ ?_⟩
       · simpa [he] using widthFunction_le_diam_mul_norm hK.isBounded e
