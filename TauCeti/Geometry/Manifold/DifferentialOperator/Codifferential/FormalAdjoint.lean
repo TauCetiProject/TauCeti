@@ -43,9 +43,8 @@ operator, is the codifferential (`TauCeti.formalAdjoint_mextDerivSection`), and 
 (`TauCeti.hodgeLaplacianSection_add_one_add_one_eq_formalAdjoint_comp_add_comp_formalAdjoint`,
 `TauCeti.hodgeLaplacianSection_zero_add_one_eq_formalAdjoint_comp`,
 `TauCeti.hodgeLaplacianSection_add_one_zero_eq_comp_formalAdjoint`), and it is formally
-self-adjoint (`TauCeti.isFormalAdjoint_hodgeLaplacianSection`). So the Hodge Laplacian of
-differential forms is the Laplacian that the theory of complexes of differential operators attaches
-to the de Rham complex through formal adjoints (`TauCeti.sectionHodgeLaplacian`).
+self-adjoint (`TauCeti.isFormalAdjoint_hodgeLaplacianSection`), so it is its own formal adjoint
+(`TauCeti.formalAdjoint_hodgeLaplacianSection`).
 
 ## Main results
 
@@ -53,7 +52,8 @@ to the de Rham complex through formal adjoints (`TauCeti.sectionHodgeLaplacian`)
   for the Gram inner product of forms and the Riemannian volume.
 * `TauCeti.formalAdjoint_mextDerivSection`, `TauCeti.formalAdjoint_codifferentialSection`: the
   formal adjoint of `d` is `d*`, and that of `d*` is `d`.
-* `TauCeti.isFormalAdjoint_hodgeLaplacianSection`: the Hodge Laplacian is formally self-adjoint.
+* `TauCeti.isFormalAdjoint_hodgeLaplacianSection`, `TauCeti.formalAdjoint_hodgeLaplacianSection`:
+  the Hodge Laplacian is formally self-adjoint, so it is its own formal adjoint.
 * `TauCeti.hodgeLaplacianSection_add_one_add_one_eq_formalAdjoint_comp_add_comp_formalAdjoint`,
   `TauCeti.hodgeLaplacianSection_zero_add_one_eq_formalAdjoint_comp`,
   `TauCeti.hodgeLaplacianSection_add_one_zero_eq_comp_formalAdjoint`: the Hodge Laplacian is
@@ -247,6 +247,22 @@ theorem isFormalAdjoint_hodgeLaplacianSection (o : Manifold.Orientation I M (Fin
     (tsupport_hodgeLaplacianSection_apply_subset o hkl)
     (tsupport_hodgeLaplacianSection_apply_subset o hkl)
     (SmoothForm.integralTopForm_inner_hodgeLaplacian_eq_inner_hodgeLaplacian o hkl)
+
+/-- **The formal adjoint of the Hodge Laplacian is the Hodge Laplacian**: on an oriented
+Riemannian manifold without boundary, of dimension `m = k + l`, the formal adjoint of
+`Δ : Γ(Λᵏ T*M) → Γ(Λᵏ T*M)` for the Gram inner product of forms and the Riemannian volume is `Δ`. -/
+@[simp]
+theorem formalAdjoint_hodgeLaplacianSection (o : Manifold.Orientation I M (Fin m))
+    (hkl : k + l = m) :
+    ((WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (formMetric I M k)).toLinearMap ∘ₗ hodgeLaplacianSection o hkl ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (formMetric I M k)).symm.toLinearMap).formalAdjoint (riemannianVolume I M) =
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (formMetric I M k)).toLinearMap ∘ₗ hodgeLaplacianSection o hkl ∘ₗ
+      (WithFiberMetric.contMDiffSectionEquiv (IB := I) (n := ∞)
+        (formMetric I M k)).symm.toLinearMap :=
+  (isFormalAdjoint_hodgeLaplacianSection o hkl).formalAdjoint_eq
 
 /-- **The Hodge Laplacian is the Laplacian of the de Rham complex** strictly between degree `0` and
 the top degree: on an oriented Riemannian manifold without boundary, of dimension
