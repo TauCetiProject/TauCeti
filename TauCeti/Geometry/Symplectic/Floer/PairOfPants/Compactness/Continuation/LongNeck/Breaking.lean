@@ -34,7 +34,9 @@ pair-of-pants datum of `G`, which is the cylindrical datum `G'_q(t) dt` of the i
 `G'_q = TauCeti.Floer.positiveEndHamiltonian G q`
 (`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_two_le_of_le`),
 and the structure of the family is the inner end structure `J₁ q (±t)`
-(`TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_positiveEndChart_of_le`).
+(`pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructure` in the namespace
+`TauCeti.SmoothTwoForm.Compatible`, read off from
+`TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_eq_innerEndStructure`).
 Neither needs a condition on the neck positions of the other two ends.
 
 * **The inner parts of the ends are Floer bands.** Read a solution `u` at a height `ρ` along the
@@ -98,23 +100,6 @@ namespace TauCeti.Floer
 
 variable {M : Type*} {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
 
-/-- **Between the collar and the neck the datum is the pair-of-pants datum of `G`.** At a point
-`w` of the end `r` whose signed longitudinal coordinate `σ_r` satisfies `2 ≤ σ_r ≤ L_r`, the
-perturbation with continuation necks is the pair-of-pants perturbation of the inner Hamiltonians
-`G`: both are `G_r(t_r) dt_r` there. No condition on the other neck positions is needed. -/
-theorem pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_two_le_of_le
-    {r : Puncture} {w : ℂ} (hw : 2 ≤ r.endSign * (r.endCoord w).re)
-    (hwL : r.endSign * (r.endCoord w).re ≤ L r) (x : M) :
-    pairOfPantsContinuationPerturbation G H L w x = pairOfPantsPerturbation G w x := by
-  rw [pairOfPantsPerturbation_eq_smul_endAngularForm hw, pairOfPantsContinuationPerturbation_def,
-    Finset.sum_eq_single r, Real.smoothTransition.one_of_one_le (by linarith), one_mul,
-    continuationHomotopy_of_nonpos (by dsimp only; linarith)]
-  · intro s _ hs
-    have hs' := endSign_mul_re_endCoord_nonpos hs.symm (w := w) (by linarith)
-    rw [Real.smoothTransition.zero_of_nonpos (by linarith), zero_mul, zero_smul]
-  · simp
-
-
 /-- In real coordinates, read in the positive end chart `φ'_q` of the end `q` at a point `ζ` with
 `2 ≤ ζ.1 ≤ L_q`, the components of the datum with continuation necks are those of the
 pair-of-pants datum of the inner Hamiltonians. -/
@@ -142,8 +127,8 @@ variable {E X M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- **Between the collar and the neck the structure is the inner end structure.** Read in the
 positive end chart `φ'_q` of the end `q`, at a point `ζ` with `2 ≤ ζ.1 ≤ L_q`, the structure of the
 continuation family is the inner end structure `J₁ q (±t)`, for `J₁ q` of period one. -/
-theorem pairOfPantsContinuationAlmostComplex_positiveEndChart_of_le (h₀ : σ.Compatible J₀)
-    (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+theorem pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructure
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) {q : Puncture}
     (hJ₁p : Periodic (J₁ q) 1) {L : Puncture → ℝ} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hζL : ζ.1 ≤ L q)
     (hζS : positiveEndChart q ζ ∈ thricePuncturedSphereReal) :
@@ -160,10 +145,10 @@ theorem pairOfPantsContinuationAlmostComplex_positiveEndChart_of_le (h₀ : σ.C
       q.endSign * t + k := by
     rw [hw, hk]
     simp [hz, Complex.equivRealProdCLM_symm_apply]
-  rw [h₀.pairOfPantsContinuationAlmostComplex_eq_continuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
-    (by dsimp only; rw [hre]; exact hζ)]
+  rw [h₀.pairOfPantsContinuationAlmostComplex_eq_innerEndStructure J₁ J₂ hJ₁ hJ₂
+    (by dsimp only; rw [hre]; exact hζ) (by dsimp only; rw [hre]; exact hζL)]
   dsimp only
-  rw [hre, him, continuationAlmostComplex_of_nonpos h₀ _ _ _ _ (by dsimp only; linarith)]
+  rw [him]
   simpa using hJ₁p.int_mul k (q.endSign * t)
 
 variable {G H : Puncture → ℝ → M → ℝ}
@@ -197,7 +182,8 @@ theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_pantsConti
         (fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) z).toLinearMap := by
   have h2' : 2 ≤ (z + ((ρ, 0) : ℝ × ℝ)).1 := by simpa using h2
   have hL' : (z + ((ρ, 0) : ℝ × ℝ)).1 ≤ L q := by simpa using hL
-  rw [h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart_of_le J₁ J₂ hJ₁ hJ₂ hJ₁p h2' hL',
+  rw [h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructure J₁ J₂ hJ₁ hJ₂
+      hJ₁p h2' hL',
     Prod.snd_add, add_zero, σ.perturbedMFDeriv_congr_perturbation u
       (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
       (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
@@ -466,11 +452,11 @@ continuation family for neck positions `Lₖ`, with converging end loops, integr
 density and topological energy at most `A`, and read them on the end `q` at heights `ρₖ` of its
 positive end chart, `wₖ(z) = uₖ(φ'_q(z + (ρₖ, 0)))`, with `ρₖ → ∞` and `Lₖ q - ρₖ → ∞`. Then there
 are a subsequence `φ`, a finite set `Z` in the strip `ℝ × [0, 1)` with
-`#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v` of period one in `t` such that, writing `G` for the
+`#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v` of period one in `t` such that, writing `Ω` for the
 complement of the translates `Z + (0, n)` of `Z`,
 
-* `v` is `C¹` on `G` and solves there the Floer equation of `G'_q(t) dt` and `J₁ q (±t)`;
-* along `φ` the `wₖ` converge to `v` on `G`, locally uniformly after applying `e`;
+* `v` is `C¹` on `Ω` and solves there the Floer equation of `G'_q(t) dt` and `J₁ q (±t)`;
+* along `φ` the `wₖ` converge to `v` on `Ω`, locally uniformly after applying `e`;
 * the energy density of `v` is integrable over the strip `ℝ × [0, 1)`, with energy at most
   `A + ∑ q, (B_q + Δ_q)`;
 * the loops `t ↦ v(s, t)` converge to a `1`-periodic orbit of `G'_q` as `s → -∞` and to one as
@@ -550,6 +536,9 @@ theorem
       (contMDiff_uncurry_positiveEndHamiltonian hGqs) (periodic_positiveEndHamiltonian (hG q))
       hJt hJper he he_inj hde hc hJc hnd
   refine ⟨δ, hδ, fun L ρ u x A hρ hLρ hu hfl hx harea htop ↦ ?_⟩
+  have hσ : Tendsto (fun k ↦ 2 - ρ k) atTop atBot := by
+    simpa only [sub_eq_add_neg, Function.comp_def] using
+      tendsto_atBot_add_const_left _ 2 (tendsto_neg_atTop_atBot.comp hρ)
   -- The readings are Floer bands of the inner data over `[2 - ρₖ, Lₖ q - ρₖ]`, but smooth only
   -- where `s + ρₖ > 0`; the theorem on long necks applies to smooth modifications `w'ₖ` which
   -- agree with them near the bands.
@@ -566,10 +555,7 @@ theorem
       (Icc (2 - ρ k) (L k q - ρ k) ×ˢ Ico (0 : ℝ) 1) := fun z hz ↦
     σ.floerEnergyDensity_congr_of_eventuallyEq _ _ (hev k z hz.1.1)
   obtain ⟨φ, Z, v, hφ, hZ, hcard, hvC, hvper, hconv, hvfl, hvint, hvE, hxm, hxp⟩ :=
-    hneck (σ := fun k ↦ 2 - ρ k) (τ := fun k ↦ L k q - ρ k) (u := w')
-      (by simpa only [sub_eq_add_neg, Function.comp_def] using
-        tendsto_atBot_add_const_left _ 2 (tendsto_neg_atTop_atBot.comp hρ))
-      hLρ hw'C hw'per
+    hneck (σ := fun k ↦ 2 - ρ k) (τ := fun k ↦ L k q - ρ k) (u := w') hσ hLρ hw'C hw'per
       (fun k z hz ↦ σ.isComplexLinearMap_perturbedMFDeriv_of_eventuallyEq _ _ (hev k z hz.1)
         ((hband k).1 z hz))
       (fun k ↦ (hband k).2.1.congr_fun (fun z hz ↦ (hden k hz).symm) (hR k))
@@ -577,9 +563,7 @@ theorem
   refine ⟨φ, Z, v, hφ, hZ, hcard, hvC, hvper, ?_, hvfl, hvint, hvE, hxm, hxp⟩
   -- The modifications agree with the readings beyond `2 - ρₖ`, and `ρₖ → ∞`, so near every point
   -- they eventually agree, and the convergence passes to the readings.
-  have hρφ : Tendsto (fun n ↦ 2 - ρ (φ n)) atTop atBot := by
-    simpa only [sub_eq_add_neg, Function.comp_def] using tendsto_atBot_add_const_left _ 2
-      (tendsto_neg_atTop_atBot.comp (hρ.comp hφ.tendsto_atTop))
+  have hρφ : Tendsto (fun n ↦ 2 - ρ (φ n)) atTop atBot := hσ.comp hφ.tendsto_atTop
   intro U hU y hy
   obtain ⟨t, ht, hevt⟩ := hconv U hU y hy
   refine ⟨t ∩ {z | y.1 - 1 < z.1}, inter_mem ht (mem_nhdsWithin_of_mem_nhds
