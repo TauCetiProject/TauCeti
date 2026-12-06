@@ -5,16 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.TorusCharacter
 public import TauCeti.RepresentationTheory.Smooth.Iwahori.MonomialTranslate
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
 
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
+import TauCeti.Algebra.Order.GroupWithZero.WithZeroInt
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Parahoric.Conj
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.IwasawaBruhat
 import TauCeti.RepresentationTheory.Smooth.Exponent.UOperator
-import TauCeti.RepresentationTheory.Smooth.Iwahori.ExponentAction
+import TauCeti.RepresentationTheory.Smooth.Iwahori.Exponent.Action
 import TauCeti.RepresentationTheory.Smooth.Iwahori.QuadraticRelation
 import TauCeti.RepresentationTheory.Smooth.UOperator.Iwahori
 import TauCeti.RingTheory.Valuation.Basic
@@ -71,6 +72,22 @@ public section
 open Matrix WithZero
 
 namespace Representation
+
+section TransvectionInvariants
+
+/-- If `z` is fixed by a subgroup `H ≤ GL m K` and `diagGL t` conjugates `transvectionUnit h c`
+into `H`, then `transvectionUnit h c` fixes `ρ (diagGL t) z`. -/
+theorem apply_transvectionUnit_diagGL_of_mem_invariants {R K V m : Type*} [CommRing R] [Field K]
+    [AddCommGroup V] [Module R V] [Fintype m] [DecidableEq m] {ρ : Representation R (GL m K) V}
+    {H : Subgroup (GL m K)} {i j : m} (h : i ≠ j) {c : K} {t : m → Kˣ} {z : V}
+    (hz : z ∈ invariants (ρ.comp H.subtype))
+    (hmem : TauCeti.transvectionUnit h ((((t i)⁻¹ : Kˣ) : K) * c * (t j : K)) ∈ H) :
+    ρ (TauCeti.transvectionUnit h c) (ρ (TauCeti.diagGL t) z) = ρ (TauCeti.diagGL t) z := by
+  rw [← mul_apply_eq_comp, ← map_mul, TauCeti.transvectionUnit_mul_diagGL, map_mul,
+    mul_apply_eq_comp]
+  exact congrArg (ρ (TauCeti.diagGL t)) (hz ⟨_, hmem⟩)
+
+end TransvectionInvariants
 
 section EqualValuation
 
@@ -159,10 +176,8 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_valuation_eq
         rw [map_mul, map_mul, Units.val_inv_eq_inv_val, map_inv₀, hval_eq,
           mul_right_comm, inv_mul_cancel₀ (by simp), one_mul]; exact r.prop), hab.lt⟩)
     have hfix : ρ (TauCeti.transvectionUnit hab.ne (r : K)) (ρ (TauCeti.diagGL t) z) =
-        ρ (TauCeti.diagGL t) z := by
-      rw [← mul_apply_eq_comp, ← map_mul, TauCeti.transvectionUnit_mul_diagGL, map_mul,
-        mul_apply_eq_comp]
-      exact congrArg (ρ (TauCeti.diagGL t)) (hz ⟨_, hmem⟩)
+        ρ (TauCeti.diagGL t) z :=
+      apply_transvectionUnit_diagGL_of_mem_invariants hab.ne hz hmem
     calc (ℓ ∘ₗ ρ (TauCeti.permutationGL σ)) (ρ g.val (ρ (TauCeti.diagGL t) z))
         = ℓ (ρ (TauCeti.permutationGL σ * (g.val * TauCeti.transvectionUnit hab.ne (r : K)))
             (ρ (TauCeti.diagGL t) z)) := by
@@ -181,16 +196,47 @@ end EqualValuation
 
 section DiscreteValuation
 
-/-- The step cocharacter `fun i ↦ if i < b then ϖ else 1` attached to a uniformizer `ϖ` has
-monotone valuation. -/
-theorem monotone_valuation_step {K m : Type*} [Field K] [Valued K (WithZero (Multiplicative ℤ))]
-    [LinearOrder m] {ϖ : Kˣ} (hϖ : Valued.v (ϖ : K) = exp (-1)) (b : m) :
-    Monotone fun i ↦ Valued.v (((if i < b then ϖ else 1 : Kˣ)) : K) := by
-  have hϖ_le : Valued.v (ϖ : K) ≤ 1 := by
-    rw [hϖ, ← exp_zero]
-    exact exp_le_exp.mpr (by decide : (-1 : ℤ) ≤ 0)
-  simpa only [apply_ite Units.val, Units.val_one] using
-    (Valued.v (R := K)).monotone_ite_lt_one hϖ_le b
+/-- For a monotone `ℤᵐ⁰`-valuation tuple `t : m → Kˣ` and `a ≤ b`, vanishing of the nonnegative
+log-gap `(v (t b / t a)).log.toNat` forces `v (t a) = v (t b)`. -/
+theorem eq_of_monotone_valuation_of_log_div_toNat_eq_zero {K m : Type*} [Field K]
+    [Valued K (WithZero (Multiplicative ℤ))] [LinearOrder m] {t : m → Kˣ}
+    (ht : Monotone fun i ↦ Valued.v (t i : K)) {a b : m} (hab : a ≤ b)
+    (hgap : (Valued.v ((t b / t a : Kˣ) : K)).log.toNat = 0) :
+    Valued.v (t a : K) = Valued.v (t b : K) := by
+  have hle : (Valued.v (t a : K)).log ≤ (Valued.v (t b : K)).log :=
+    (log_le_log (by simp) (by simp)).mpr (ht hab)
+  have hge : (Valued.v (t b : K)).log - (Valued.v (t a : K)).log ≤ 0 := by
+    simpa [log_div] using Int.toNat_eq_zero.mp hgap
+  rw [← exp_log (by simp : Valued.v (t a : K) ≠ 0),
+    ← exp_log (by simp : Valued.v (t b : K) ≠ 0)]
+  exact congrArg exp (le_antisymm hle (sub_nonpos.mp hge))
+
+/-- If `t : m → Kˣ` has monotone `ℤᵐ⁰`-valuation with positive log-gap across `a ⋖ b`, then
+dividing `t` by the step cocharacter `w i := if i < b then ϖ else 1` (`v ϖ = exp (-1)`) preserves
+monotonicity of valuations. -/
+theorem monotone_valuation_div_step_of_log_div_toNat_eq_succ {K m : Type*} [Field K]
+    [Valued K (WithZero (Multiplicative ℤ))] [LinearOrder m] {ϖ : Kˣ}
+    (hϖ : Valued.v (ϖ : K) = exp (-1)) {a b : m} (hab : a ⋖ b) {t : m → Kˣ}
+    (ht : Monotone fun i ↦ Valued.v (t i : K)) {n : ℕ}
+    (hgap : (Valued.v ((t b / t a : Kˣ) : K)).log.toNat = n + 1) :
+    Monotone fun i ↦ Valued.v ((t / fun j ↦ if j < b then ϖ else 1) i : K) := by
+  intro i j hij
+  simp only [Pi.div_apply, Units.val_div_eq_div_val, map_div₀]
+  by_cases hi : i < b <;> by_cases hj : j < b <;>
+    simp only [hi, hj, ↓reduceIte, Units.val_one, map_one, div_one, hϖ, exp_neg, div_inv_eq_mul]
+  · exact mul_le_mul_of_nonneg_right (ht hij) zero_le
+  · have hlog_pos : 1 ≤ (Valued.v (t b : K)).log - (Valued.v (t a : K)).log := by
+      have h1 : (Valued.v ((t b / t a : Kˣ) : K)).log =
+          (Valued.v (t b : K)).log - (Valued.v (t a : K)).log := by simp [log_div]
+      omega
+    have hstep : Valued.v (t a : K) * exp 1 ≤ Valued.v (t b : K) := by
+      rw [← exp_log (by simp : Valued.v (t a : K) ≠ 0),
+        ← exp_log (by simp : Valued.v (t b : K) ≠ 0), ← exp_add]
+      exact exp_le_exp.mpr (by omega)
+    exact (mul_le_mul_of_nonneg_right (ht (hab.le_of_lt hi)) zero_le).trans
+      (hstep.trans (ht (le_of_not_gt hj)))
+  · exact absurd (hij.trans_lt hj) hi
+  · exact ht hij
 
 variable {R K V W m : Type*} [CommRing R] [Field K]
   [Valued K (WithZero (Multiplicative ℤ))] [AddCommGroup V] [Module R V]
@@ -231,24 +277,22 @@ theorem IsExponent.card_residueField_nsmul_apply_permutationGL_swap_uOperator_st
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
   have hfix (r : 𝒪) :
       ρ (TauCeti.transvectionUnit hab.ne' (r : K)) (ρ (TauCeti.diagGL w) z) =
-        ρ (TauCeti.diagGL w) z := by
-    rw [← mul_apply_eq_comp, ← map_mul, TauCeti.transvectionUnit_mul_diagGL, map_mul,
-      mul_apply_eq_comp]
-    refine congrArg (ρ (TauCeti.diagGL w)) (hz ⟨_,
-      TauCeti.transvectionUnit_mem_map_iwahoriOne hab.ne' (.inl (heq.lt_one_iff_lt_one.mp ?_))⟩)
-    simp only [w, map_mul, lt_irrefl, hab.lt, ↓reduceIte, inv_one, Units.val_one, one_mul, hϖ]
-    exact (mul_le_of_le_one_left' r.prop).trans_lt (exp_lt_exp.mpr (by decide : (-1 : ℤ) < 0))
+        ρ (TauCeti.diagGL w) z :=
+    apply_transvectionUnit_diagGL_of_mem_invariants hab.ne' hz <|
+      TauCeti.transvectionUnit_mem_map_iwahoriOne hab.ne' (.inl (heq.lt_one_iff_lt_one.mp (by
+        simp only [w, map_mul, lt_irrefl, hab.lt, ↓reduceIte, inv_one, Units.val_one, one_mul, hϖ]
+        exact (mul_le_of_le_one_left' r.prop).trans_lt
+          (exp_lt_exp.mpr (by decide : (-1 : ℤ) < 0)))))
   have hquad := card_residueField_nsmul_apply_permutationGL_swap_smoothAverage ρ hI hab ℓ c
     (fun g hg v ↦ hℓ.map_apply_of_mem hg v) hfix hc
+  have hϖ_le : Valued.v (ϖ : K) ≤ 1 := by
+    rw [hϖ, ← exp_zero]; exact exp_le_exp.mpr (by decide : (-1 : ℤ) ≤ 0)
   have hmon : ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) (ρ (TauCeti.diagGL w) z)) =
       ξ' (w ∘ Equiv.swap a b) • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
     refine hℓ.map_apply_permutationGL_swap_diagGL hξ hab
-      (monotone_valuation_step hϖ b) (fun x hx ↦ ?_) hz
+      ((Valued.v (R := K)).monotone_ite_lt_one_units hϖ_le b) (fun x hx ↦ ?_) hz
     simp only [lt_irrefl, ↓reduceIte, hab.lt, Units.val_one, map_one, mul_one, hϖ]
-    rcases eq_or_ne (Valued.v x) 0 with h0 | h0
-    · rw [h0]; exact zero_le
-    · rw [← WithZero.exp_log h0] at hx ⊢
-      exact exp_le_exp.mpr (Int.le_sub_one_of_lt (exp_lt_exp.mp (hx.trans_eq exp_zero.symm)))
+    exact TauCeti.lt_one_iff_le_exp_neg_one.mp hx
   rw [uOperator_apply, hquad, hmon]
 
 /-- Single step-cocharacter eigenvalue on `V^{I₁} ∩ ker ℓ`: for `w i := if i < b then ϖ else 1`,
@@ -274,7 +318,10 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_step_of_map_eq_zero
   intro w
   let 𝒪 := (Valued.v (R := K)).valuationSubring
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) := monotone_valuation_step hϖ b
+  have hϖ_le : Valued.v (ϖ : K) ≤ 1 := by
+    rw [hϖ, ← exp_zero]; exact exp_le_exp.mpr (by decide : (-1 : ℤ) ≤ 0)
+  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) :=
+    (Valued.v (R := K)).monotone_ite_lt_one_units hϖ_le b
   have hl_Uw : ℓ (ρ (TauCeti.diagGL w) z) = 0 := by
     have hw_mem : TauCeti.diagGL w ∈ 𝒪.valuation.dominantDiagSubmonoid m :=
       (Valuation.diagGL_mem_dominantDiagSubmonoid_iff _).mpr
@@ -325,37 +372,19 @@ theorem IsExponent.map_apply_permutationGL_swap_uOperator_of_map_eq_zero
       ξ_swap t • ℓ (ρ (TauCeti.permutationGL (Equiv.swap a b)) z) := by
   let w : m → Kˣ := fun i ↦ if i < b then ϖ else 1
   have heq := Valuation.isEquiv_valuation_valuationSubring (Valued.v (R := K))
-  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) := monotone_valuation_step hϖ b
-  have hlog_div (s : m → Kˣ) : (Valued.v ((s b / s a : Kˣ) : K)).log =
-      (Valued.v (s b : K)).log - (Valued.v (s a : K)).log := by simp [log_div]
+  have hϖ_le : Valued.v (ϖ : K) ≤ 1 := by
+    rw [hϖ, ← exp_zero]; exact exp_le_exp.mpr (by decide : (-1 : ℤ) ≤ 0)
+  have hw_dom : Monotone fun i ↦ Valued.v (w i : K) :=
+    (Valued.v (R := K)).monotone_ite_lt_one_units hϖ_le b
   have hhw : Monotone fun i ↦ (Valued.v (R := K)).valuationSubring.valuation (w i : K) :=
     fun _ _ h ↦ heq.le_iff_le.mp (hw_dom h)
   induction hgap : (Valued.v ((t b / t a : Kˣ) : K)).log.toNat generalizing t z with
   | zero =>
-    have hval_eq : Valued.v (t a : K) = Valued.v (t b : K) := by
-      have hle : (Valued.v (t a : K)).log ≤ (Valued.v (t b : K)).log :=
-        (log_le_log (by simp) (by simp)).mpr (ht hab.le)
-      have hge : (Valued.v (t b : K)).log - (Valued.v (t a : K)).log ≤ 0 := by
-        rw [← hlog_div t]
-        exact Int.toNat_eq_zero.mp hgap
-      rw [← exp_log (by simp : Valued.v (t a : K) ≠ 0),
-        ← exp_log (by simp : Valued.v (t b : K) ≠ 0)]
-      exact congrArg exp (by omega)
+    have hval_eq := eq_of_monotone_valuation_of_log_div_toNat_eq_zero ht hab.le hgap
     simpa only [hswap t, hδ_one (t a / t b) (by simp [hval_eq]), mul_one] using
       hℓ.map_apply_permutationGL_swap_uOperator_of_valuation_eq hξ hab ht hval_eq hz_inv
   | succ n ih =>
-    have htw_dom : Monotone fun i ↦ Valued.v ((t / w) i : K) := fun i j hij ↦ by
-      simp only [Pi.div_apply, Units.val_div_eq_div_val, map_div₀, w]
-      by_cases hi : i < b <;> by_cases hj : j < b <;>
-        simp only [hi, hj, ↓reduceIte, Units.val_one, map_one, div_one, hϖ, exp_neg, div_inv_eq_mul]
-      · exact mul_le_mul_of_nonneg_right (ht hij) zero_le
-      · refine (mul_le_mul_of_nonneg_right (ht (hab.le_of_lt hi)) zero_le).trans
-          (le_trans ?_ (ht (le_of_not_gt hj)))
-        dsimp only; rw [← exp_log (by simp : Valued.v (t a : K) ≠ 0),
-          ← exp_log (by simp : Valued.v (t b : K) ≠ 0), ← exp_add]
-        exact exp_le_exp.mpr (by have := hlog_div t; omega)
-      · exact absurd (hij.trans_lt hj) hi
-      · exact ht hij
+    have htw_dom := monotone_valuation_div_step_of_log_div_toNat_eq_succ hϖ hab ht hgap
     have hgap' : (Valued.v (((t / w) b / (t / w) a : Kˣ) : K)).log.toNat = n := by
       have hr : ((t / w) b / (t / w) a : Kˣ) = (t b / t a) * ϖ := by
         simp [w, hab.lt, div_eq_mul_inv, mul_left_comm, mul_comm]

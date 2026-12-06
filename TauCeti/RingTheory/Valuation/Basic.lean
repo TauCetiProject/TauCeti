@@ -193,6 +193,12 @@ theorem monotone_ite_lt_one {m : Type*} [LinearOrder m] {ϖ : R} (hϖ : v ϖ ≤
   · exact absurd (hij.trans_lt hj) hi
   · simp only [hi, hj, ↓reduceIte, le_rfl]
 
+/-- Unit-valued form of `Valuation.monotone_ite_lt_one`: for `ϖ : Rˣ` with `v (ϖ : R) ≤ 1`,
+the step cocharacter `fun i ↦ if i < b then ϖ else 1` has monotone valuation. -/
+theorem monotone_ite_lt_one_units {m : Type*} [LinearOrder m] {ϖ : Rˣ} (hϖ : v (ϖ : R) ≤ 1)
+    (b : m) : Monotone fun i : m ↦ v (((if i < b then ϖ else 1 : Rˣ)) : R) := by
+  simpa only [apply_ite Units.val, Units.val_one] using v.monotone_ite_lt_one hϖ b
+
 end Valuation
 
 namespace Valuation
