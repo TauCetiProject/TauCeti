@@ -119,8 +119,8 @@ resolvents. If `(A + t) B t = 1 + R t` for `t > 0`, with remainders `R t : L²(M
 bounded uniformly in `t`, then `A^{-σ}` is the integral `(sin (π σ) / π) ∫₀^∞ t ^ (-σ) B t dt` up to
 an operator `L²(M, μ) → H^{s m}(M)`
 (`TauCeti.IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_sub`). This is the
-abstract `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul`, with `A^{-s}` identified with the
-inclusion of `H^{s m}(M)`. It is the form in which a parametrix of `A + t` with remainders
+abstract `LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq`, with `A^{-s}` identified
+with the inclusion of `H^{s m}(M)`. It is the form in which a parametrix of `A + t` with remainders
 bounded `L²(M, μ) → H^{s m}(M)`, uniformly in `t`, describes `A^{-σ}` modulo a bounded operator
 `L²(M, μ) → H^{s m}(M)`.
 
@@ -759,19 +759,10 @@ theorem IsClassicalElliptic.exists_negPow_chartSobolevRealization_eq_integral_su
       (chartSobolevRealization hμ hc ψ hψ P hm).negPow hA h σ =
         (Real.sin (Real.pi * σ) / Real.pi) • (∫ t in Ioi (0 : ℝ), t ^ (-(σ : ℝ)) • B t) -
           (chartSobolevToLp μ hc ψ hμ hψ (mul_nonneg s.coe_nonneg hm)).comp S := by
-  -- `A^{-s} = ι e` for the inclusion `ι : H^{s m}(M) → L²(M, μ)` and an isomorphism `e`, so the
-  -- remainders are `ι R t = A^{-s} e⁻¹ R t`, of the form of `LinearPMap`'s abstract statement.
+  -- `A^{-s} = ι e` for the inclusion `ι : H^{s m}(M) → L²(M, μ)` and an isomorphism `e`.
   obtain ⟨e, he⟩ := hPe.exists_continuousLinearEquiv_chartSobolevToLp_eq_negPow hA h hpos hker s
-  set E : chartSobolevSpace hc ψ (s * m) →L[ℂ] Lp ℂ 2 μ := e.symm.toContinuousLinearMap
-  obtain ⟨S, hS⟩ := LinearPMap.exists_negPow_eq_integral_sub_negPow_mul hpos hker s hσ hσ1
-    (R := fun t ↦ E.comp (R t)) (fun t ht f ↦ by simpa [E, ← he] using hBR t ht f)
-    ((ContinuousLinearMap.compL ℂ _ _ _ E).continuous.comp_aestronglyMeasurable hRm)
-    (C := ‖E‖ * C) (hRC.mono fun t ht ↦ (E.opNorm_comp_le _).trans (by gcongr))
-  refine ⟨(e : Lp ℂ 2 μ →L[ℂ] chartSobolevSpace hc ψ (s * m)).comp S, ?_⟩
-  rw [hS]
-  congr 1
-  ext f : 1
-  simp [he]
+  exact LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq hpos hker s hσ hσ1 e he hBR hRm
+    hRC
 
 variable (hμ hψ hm) in
 /-- A right parametrix `G` of `P - z` on the Sobolev scale, with remainder `V`, gives a right

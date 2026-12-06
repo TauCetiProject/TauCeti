@@ -30,7 +30,7 @@ by approximate resolvents whose remainders gain Sobolev regularity, which is how
   `A^{-σ} = (sin (π σ) / π) ∫₀^∞ τ ^ (-σ) B τ dτ - S`
 
   for a bounded operator `S : L²(E, μ) → H^{s m}(M; E)`. This is the abstract
-  `LinearPMap.exists_negPow_eq_integral_sub_negPow_mul`, once `A^{-s}` is identified with the
+  `LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq`, once `A^{-s}` is identified with the
   inclusion of `H^{s m}(M; E)` up to an isomorphism
   (`exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow` in the namespace
   `TauCeti.IsSectionClassicalElliptic`).
@@ -153,22 +153,11 @@ theorem IsSectionClassicalElliptic.exists_negPow_sectionChartSobolevRealization_
         (Real.sin (Real.pi * σ) / Real.pi) • (∫ τ in Ioi (0 : ℝ), τ ^ (-(σ : ℝ)) • B τ) -
           (sectionChartSobolevToLpSection μ he ψ t ρ hρ b hμ hψ hρψ
             (mul_nonneg s.coe_nonneg hm)).comp S := by
-  -- `A^{-s} = ι L` for the inclusion `ι : H^{s m}(M; E) → L²(E, μ)` and an isomorphism `L`, so the
-  -- remainders are `ι R τ = A^{-s} L⁻¹ R τ`, of the form of `LinearPMap`'s abstract statement.
+  -- `A^{-s} = ι L` for the inclusion `ι : H^{s m}(M; E) → L²(E, μ)` and an isomorphism `L`.
   obtain ⟨L, hL⟩ :=
     hPe.exists_continuousLinearEquiv_sectionChartSobolevToLpSection_eq_negPow hA h hpos hP hker s
-  set K : sectionChartSobolevSpace he ψ t ρ hρ b (s * m) →L[ℂ] LpSection ℂ V E 2 μ :=
-    L.symm.toContinuousLinearMap
-  obtain ⟨S, hS⟩ := LinearPMap.exists_negPow_eq_integral_sub_negPow_mul hpos hker s hσ hσ1
-    (R := fun τ ↦ K.comp (R τ)) (fun τ hτ f ↦ by simpa [K, ← hL] using hBR τ hτ f)
-    ((ContinuousLinearMap.compL ℂ _ _ _ K).continuous.comp_aestronglyMeasurable hRm)
-    (C := ‖K‖ * C) (hRC.mono fun τ hτ ↦ (K.opNorm_comp_le _).trans (by gcongr))
-  refine ⟨(L : LpSection ℂ V E 2 μ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b (s * m)).comp S,
-    ?_⟩
-  rw [hS]
-  congr 1
-  ext f : 1
-  simp [hL]
+  exact LinearPMap.exists_negPow_eq_integral_sub_comp_of_negPow_eq hpos hker s hσ hσ1 L hL hBR hRm
+    hRC
 
 variable (hμ hψ hρψ hm) in
 /-- **A parametrix on the Sobolev scale is a parametrix in `L²(E, μ)`.** Let `G` be a right
