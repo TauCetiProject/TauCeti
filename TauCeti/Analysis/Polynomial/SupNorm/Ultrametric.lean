@@ -15,14 +15,14 @@ import TauCeti.Analysis.Polynomial.Ultra
 /-!
 # Ultrametric coefficient sup-norm estimates and monic-factor cancellation
 
-This file develops `Polynomial.supNorm` over ultrametric seminormed rings, including those with
-multiplicative norm. Over an ultrametric seminormed ring, `supNorm` satisfies the strong triangle
-inequality and is submultiplicative (derived from the weighted coefficient bounds in
-`TauCeti.Analysis.Polynomial.Ultra` at radius `1`). When the seminorm is multiplicative
-(`[NormMulClass K]`), Gauss's lemma makes `supNorm` multiplicative, so multiplying by a polynomial
-of sup norm at least `1` (in particular, any monic polynomial) never decreases `supNorm`. This
-yields coefficient-bound cancellation for monic factors and divisor bounds between monic
-polynomials.
+This file develops `Polynomial.supNorm` over ultrametric seminormed and normed rings. Over an
+ultrametric seminormed ring, `supNorm` satisfies the strong triangle inequality and is
+submultiplicative (derived from the weighted coefficient bounds in
+`TauCeti.Analysis.Polynomial.Ultra` at radius `1`). Over an ultrametric normed ring with
+multiplicative norm (`[NormedRing K] [NormMulClass K]`), Mathlib's `Polynomial.gaussNorm_mul`
+makes `supNorm` multiplicative, so multiplying by a polynomial of sup norm at least `1` (in
+particular, any monic polynomial) never decreases `supNorm`. This yields coefficient-bound
+cancellation for monic factors and divisor bounds between monic polynomials.
 
 ## Main results
 
@@ -31,8 +31,8 @@ polynomials.
 * `Polynomial.supNorm_mul_le`, `Polynomial.supNorm_pow_le`, `Polynomial.supNorm_prod_le`:
   submultiplicativity of `Polynomial.supNorm` over ultrametric seminormed rings.
 * `Polynomial.supNorm_mul`, `Polynomial.supNorm_pow`, `Polynomial.supNorm_prod`:
-  multiplicativity of `Polynomial.supNorm` over ultrametric seminormed rings with multiplicative
-  norm (Gauss's lemma).
+  multiplicativity of `Polynomial.supNorm` over ultrametric normed rings with multiplicative
+  norm (Gauss's lemma, via `Polynomial.gaussNorm_mul`).
 * `Polynomial.supNorm_le_supNorm_mul_of_one_le_supNorm`,
   `Polynomial.supNorm_le_supNorm_mul_of_monic`, `Polynomial.supNorm_le_of_dvd_of_monic`:
   monic factors do not decrease `Polynomial.supNorm`.
@@ -100,45 +100,19 @@ end SeminormedRing
 
 section NormMulClass
 
-variable {K : Type*} [SeminormedRing K] [NormMulClass K] [IsUltrametricDist K]
+variable {K : Type*} [NormedRing K] [NormMulClass K] [IsUltrametricDist K]
 
-/-- Gauss's lemma: `Polynomial.supNorm` is multiplicative over an ultrametric seminormed ring with
+/-- Gauss's lemma: `Polynomial.supNorm` is multiplicative over an ultrametric normed ring with
 multiplicative norm. -/
 @[simp]
 theorem supNorm_mul (p q : K[X]) : (p * q).supNorm = p.supNorm * q.supNorm := by
-  classical
-  refine le_antisymm (supNorm_mul_le p q) ?_
-  by_cases hp : p.supNorm = 0; · simp [hp, supNorm_nonneg]
-  by_cases hq : q.supNorm = 0; · simp [hq, supNorm_nonneg]
-  have hp_pos : 0 < p.supNorm := lt_of_le_of_ne p.supNorm_nonneg (Ne.symm hp)
-  have hq_pos : 0 < q.supNorm := lt_of_le_of_ne q.supNorm_nonneg (Ne.symm hq)
-  obtain ⟨i, hi_eq, hi_lt⟩ :=
-    p.exists_min_eq_gaussNorm (SeminormedRing.toRingSeminorm K) zero_le_one
-  obtain ⟨j, hj_eq, hj_lt⟩ :=
-    q.exists_min_eq_gaussNorm (SeminormedRing.toRingSeminorm K) zero_le_one
-  simp only [supNorm] at hp_pos hq_pos ⊢
-  simp only [one_pow, mul_one, SeminormedRing.toRingSeminorm_apply] at hi_eq hi_lt hj_eq hj_lt
-  have hnorm : ‖(p * q).coeff (i + j)‖ = ‖p.coeff i * q.coeff j‖ := by
-    rw [coeff_mul]
-    refine IsUltrametricDist.isNonarchimedean_norm.apply_sum_eq_of_lt
-      (g := fun x : ℕ × ℕ ↦ p.coeff x.fst * q.coeff x.snd) (k := (i, j)) (fun _ ↦ norm_neg _)
-      (Finset.mem_antidiagonal.mpr rfl) fun x hx hne ↦ ?_
-    have hsum : x.fst + x.snd = i + j := Finset.mem_antidiagonal.mp hx
-    have hx1 : x.fst ≠ i := fun h1 ↦ hne (Prod.ext h1 (by omega))
-    dsimp only
-    rw [norm_mul, norm_mul, ← hi_eq, ← hj_eq]
-    rcases lt_or_gt_of_ne hx1 with h1 | h1
-    · exact mul_lt_mul_of_lt_of_le_of_nonneg_of_pos (hi_lt x.fst h1) (q.le_supNorm x.snd)
-        (norm_nonneg _) hq_pos
-    · exact (mul_le_mul_of_nonneg_right (p.le_supNorm x.fst) (norm_nonneg _)).trans_lt
-        (mul_lt_mul_of_pos_left (hj_lt x.snd (by omega)) hp_pos)
-  calc p.gaussNorm (SeminormedRing.toRingSeminorm K) 1 *
-          q.gaussNorm (SeminormedRing.toRingSeminorm K) 1
-      = ‖p.coeff i * q.coeff j‖ := by rw [norm_mul, hi_eq, hj_eq]
-    _ = ‖(p * q).coeff (i + j)‖ := hnorm.symm
-    _ ≤ (p * q).supNorm := (p * q).le_supNorm (i + j)
+  let v : AbsoluteValue K ℝ := NormMulClass.isAbsoluteValue_norm.toAbsoluteValue
+  have hv (f : K[X]) : f.supNorm = f.gaussNorm v 1 := by
+    simp [supNorm, gaussNorm, v]
+  rw [hv, hv, hv]
+  exact Polynomial.gaussNorm_mul (v := v) IsUltrametricDist.isNonarchimedean_norm one_pos p q
 
-/-- Over an ultrametric seminormed ring with multiplicative norm and `‖1‖ = 1`,
+/-- Over an ultrametric normed ring with multiplicative norm and `‖1‖ = 1`,
 `(p ^ n).supNorm = p.supNorm ^ n`. -/
 @[simp]
 theorem supNorm_pow [NormOneClass K] (p : K[X]) (n : ℕ) : (p ^ n).supNorm = p.supNorm ^ n := by
@@ -146,10 +120,10 @@ theorem supNorm_pow [NormOneClass K] (p : K[X]) (n : ℕ) : (p ^ n).supNorm = p.
   | zero => rw [pow_zero, pow_zero, ← C_1, supNorm_C, norm_one]
   | succ n ih => rw [pow_succ, pow_succ, supNorm_mul, ih]
 
-/-- Over an ultrametric seminormed commutative ring with multiplicative norm and `‖1‖ = 1`,
+/-- Over an ultrametric normed commutative ring with multiplicative norm and `‖1‖ = 1`,
 `Polynomial.supNorm` is multiplicative on finite products. -/
 @[simp]
-theorem supNorm_prod {A ι : Type*} [SeminormedCommRing A] [NormMulClass A] [IsUltrametricDist A]
+theorem supNorm_prod {A ι : Type*} [NormedCommRing A] [NormMulClass A] [IsUltrametricDist A]
     [NormOneClass A] (s : Finset ι) (f : ι → A[X]) :
     (∏ i ∈ s, f i).supNorm = ∏ i ∈ s, (f i).supNorm := by
   classical
@@ -158,19 +132,19 @@ theorem supNorm_prod {A ι : Type*} [SeminormedCommRing A] [NormMulClass A] [IsU
   | insert a s ha ih => rw [Finset.prod_insert ha, Finset.prod_insert ha, supNorm_mul, ih]
 
 /-- Multiplying by a polynomial of sup norm at least `1` does not decrease `Polynomial.supNorm`
-over an ultrametric seminormed ring with multiplicative norm. -/
+over an ultrametric normed ring with multiplicative norm. -/
 theorem supNorm_le_supNorm_mul_of_one_le_supNorm {p q : K[X]} (hq : 1 ≤ q.supNorm) :
     p.supNorm ≤ (p * q).supNorm := by
   rw [supNorm_mul]
   exact le_mul_of_one_le_right p.supNorm_nonneg hq
 
 /-- Multiplying by a monic polynomial does not decrease `Polynomial.supNorm` over an ultrametric
-seminormed ring with multiplicative norm and `‖1‖ = 1`. -/
+normed ring with multiplicative norm and `‖1‖ = 1`. -/
 theorem supNorm_le_supNorm_mul_of_monic [NormOneClass K] {p q : K[X]} (hq : q.Monic) :
     p.supNorm ≤ (p * q).supNorm :=
   supNorm_le_supNorm_mul_of_one_le_supNorm (one_le_supNorm_of_monic hq)
 
-/-- If a monic polynomial `p` divides a monic polynomial `q` over an ultrametric seminormed ring
+/-- If a monic polynomial `p` divides a monic polynomial `q` over an ultrametric normed ring
 with multiplicative norm and `‖1‖ = 1`, then `p.supNorm ≤ q.supNorm`. -/
 theorem supNorm_le_of_dvd_of_monic [NormOneClass K] {p q : K[X]} (hp : p.Monic) (hq : q.Monic)
     (h : p ∣ q) : p.supNorm ≤ q.supNorm := by

@@ -54,11 +54,11 @@ namespace Polynomial.Monic
 
 open IsUltrametricDist
 
-section SeminormedRing
+section NormedRing
 
-variable {R : Type*} [SeminormedRing R] [NormMulClass R] [IsUltrametricDist R]
+variable {R : Type*} [NormedRing R] [NormMulClass R] [IsUltrametricDist R]
 
-/-- Over an ultrametric seminormed ring with multiplicative norm, if `q` is monic and every
+/-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
 coefficient of `p * q` has norm at most `η`, then every coefficient of `p` has norm at most
 `η`. -/
 theorem norm_coeff_le_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
@@ -69,7 +69,7 @@ theorem norm_coeff_le_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
   · have : NormOneClass R := ⟨mul_left_cancel₀ h1 (by rw [← norm_mul, mul_one, mul_one])⟩
     exact (p.le_supNorm i).trans ((supNorm_le_supNorm_mul_of_monic hq).trans (supNorm_le_iff.mpr h))
 
-/-- Over an ultrametric seminormed ring with multiplicative norm, if `q` is monic and every
+/-- Over an ultrametric normed ring with multiplicative norm, if `q` is monic and every
 coefficient of `p * q` has norm strictly less than `η`, then every coefficient of `p` has norm
 strictly less than `η`. -/
 theorem norm_coeff_lt_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
@@ -77,7 +77,7 @@ theorem norm_coeff_lt_of_mul {p q : R[X]} {η : ℝ} (hq : q.Monic)
   obtain ⟨j, hj⟩ := (p * q).exists_eq_supNorm
   exact (hq.norm_coeff_le_of_mul (fun k ↦ hj ▸ (p * q).le_supNorm k) i).trans_lt (h j)
 
-end SeminormedRing
+end NormedRing
 
 /-- Over an ultrametric normed field, if `q` is monic, `r` has coefficients of norm at most `1`,
 `p * q` and `p' * q` are both coefficientwise within `< 1` of `r`, and `1 ≤ ‖p'.eval x‖` at a point
