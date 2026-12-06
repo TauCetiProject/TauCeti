@@ -19,7 +19,9 @@ conjugate, and proves that conjugation reverses the dominance order. The parts o
 are the column lengths of the original partition, so conjugation exchanges the number of parts with
 the largest part (`Nat.Partition.card_conjugate_parts`, `Nat.Partition.sup_conjugate_parts`), and
 `Nat.Partition.sum_map_conjugate_parts` turns a sum over them into a sum over columns, where
-column `k` counts the parts larger than `k`.
+column `k` counts the parts larger than `k`. Dually, row `i` of the Young diagram of `μ` has one
+cell for each part of the conjugate larger than `i`
+(`Nat.Partition.card_filter_lt_rowLen_conjugate`).
 Consequently dominance can be read off column by column: `μ` dominates `ν` exactly when, for every
 `k`, the first `k` columns of the Young diagram of `μ` hold at most as many boxes as those of `ν`
 (`Nat.Partition.dominates_iff_forall_sum_map_min_le`); for partitions given by finite families of
@@ -205,6 +207,17 @@ theorem card_conjugate_parts {n : ℕ} (μ : n.Partition) :
     Multiset.card μ.conjugate.parts = μ.parts.sup := by
   rw [← YoungDiagram.colLen_zero_ofPartition, YoungDiagram.ofPartition_conjugate,
     YoungDiagram.colLen_transpose, YoungDiagram.rowLen_zero_ofPartition]
+
+open Finset in
+/-- Row `i` of the Young diagram of `μ` has one cell for each row of the diagram of the conjugate
+of `μ` longer than `i`. -/
+theorem card_filter_lt_rowLen_conjugate {n : ℕ} (μ : n.Partition) (i : ℕ) :
+    #{j : Fin μ.conjugate.parts.card | i < (YoungDiagram.ofPartition μ.conjugate).rowLen j} =
+      (YoungDiagram.ofPartition μ).rowLen i := by
+  simp only [YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose,
+    ← YoungDiagram.mem_iff_lt_colLen, YoungDiagram.mem_iff_lt_rowLen, Fin.card_filter_val_lt,
+    min_eq_right_iff, card_conjugate_parts, ← YoungDiagram.rowLen_zero_ofPartition]
+  exact YoungDiagram.rowLen_anti _ _ _ (Nat.zero_le _)
 
 /-- **The largest part of the conjugate partition is the number of parts of the original**: it is
 the length of the first column of the Young diagram. -/

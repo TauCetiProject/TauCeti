@@ -113,23 +113,6 @@ private theorem exists_card_eq_rowLen {p c : ℕ} {ν : n.Partition} {A : Fin p 
 
 /-! ### Reduction to the Gale–Ryser theorem for conjugate column sums -/
 
-/-- A sum over the rows of the Young diagram of `ξ` of a function of the row lengths is the sum
-of that function over the parts of `ξ`. -/
-private theorem sum_rowLen_ofPartition (ξ : n.Partition) (g : ℕ → ℕ) :
-    ∑ j : Fin ξ.parts.card, g ((YoungDiagram.ofPartition ξ).rowLen j) = (ξ.parts.map g).sum := by
-  conv_rhs => rw [← YoungDiagram.map_univ_rowLen_ofPartition ξ, Multiset.map_map]
-  rw [sum_eq_multiset_sum, Function.comp_def]
-
-/-- Row `i` of the Young diagram of `μ` has one cell for each row of the diagram of `μᵗ` longer
-than `i`. -/
-private theorem card_lt_rowLen_conjugate (μ : n.Partition) (i : ℕ) :
-    #{j : Fin μ.conjugate.parts.card | i < (YoungDiagram.ofPartition μ.conjugate).rowLen j} =
-      (YoungDiagram.ofPartition μ).rowLen i := by
-  simp only [YoungDiagram.ofPartition_conjugate, YoungDiagram.rowLen_transpose,
-    ← YoungDiagram.mem_iff_lt_colLen, YoungDiagram.mem_iff_lt_rowLen, Fin.card_filter_val_lt,
-    min_eq_right_iff, card_conjugate_parts, ← YoungDiagram.rowLen_zero_ofPartition]
-  exact YoungDiagram.rowLen_anti _ _ _ (Nat.zero_le _)
-
 /-- **Gale–Ryser for margins in decreasing order.** A `0`-`1` matrix with row sums the parts of
 `μ` and column sums the parts of `ν`, both in decreasing order, exists exactly when `μᵗ` dominates
 `ν`. The column `l` of such a matrix is a set `S l` of row indices, so the matrix is a family as in
@@ -145,8 +128,9 @@ private theorem exists_card_eq_rowLen_iff {μ ν : n.Partition} :
     (fun l : Fin ν.parts.card => (YoungDiagram.ofPartition ν).rowLen l)
   have hsum (ξ : n.Partition) :
       ∑ j : Fin ξ.parts.card, (YoungDiagram.ofPartition ξ).rowLen j = n :=
-    (sum_rowLen_ofPartition ξ id).trans (by rw [Multiset.map_id, ξ.parts_sum])
-  simp only [hsum, sum_rowLen_ofPartition, card_lt_rowLen_conjugate, true_and] at key
+    (YoungDiagram.sum_rowLen_ofPartition ξ id).trans (by rw [Multiset.map_id, ξ.parts_sum])
+  simp only [hsum, YoungDiagram.sum_rowLen_ofPartition, card_filter_lt_rowLen_conjugate,
+    true_and] at key
   rw [dominates_iff_forall_sum_map_min_le, ← key]
   -- The rows of the diagram of `μ` below its last part are empty.
   have hzero {i : ℕ} (hi : μ.parts.card ≤ i) : (YoungDiagram.ofPartition μ).rowLen i = 0 :=
@@ -209,12 +193,8 @@ private theorem card_filter_lt_and_eq_min {μ : n.Partition}
     hrow i ▸ le_min ((card_le_card (monotone_filter_right _ fun _ _ h => h.1)).trans
       (Fin.card_filter_val_lt.trans_le (min_le_right _ _)))
       (card_le_card (monotone_filter_right _ fun _ _ h => h.2))
-  have hsum : ((μ.parts.map (min k)).sum) =
-      ∑ i : Fin μ.parts.card, min k ((YoungDiagram.ofPartition μ).rowLen i) := by
-    conv_lhs => rw [← YoungDiagram.map_univ_rowLen_ofPartition μ]
-    rw [Multiset.map_map, ← sum_eq_multiset_sum, Function.comp_def]
   have h := sum_take_sort_parts_eq_sum_card hcol k
-  rw [sum_take_sort_conjugate_parts, hsum] at h
+  rw [sum_take_sort_conjugate_parts, ← YoungDiagram.sum_rowLen_ofPartition] at h
   exact (sum_eq_sum_iff_of_le fun i _ => hle i).mp h.symm i (mem_univ i)
 
 /-- The indicator matrix of the Young diagram of `μ` is the only `0`-`1` matrix with row sums the

@@ -19,8 +19,8 @@ diagram back as a partition; these are inverse to each other (`YoungDiagram.equi
 
 This file adds the individual row and column lengths of `YoungDiagram.ofPartition` (column `j`
 has one cell for each part larger than `j`, the first row is the largest part, and the rows
-listed in order are the parts), row- and column-length bounds for the special shapes
-`Nat.Partition.ones`, `Nat.Partition.indiscrete` and
+listed in order are the parts, so sums over the rows are sums over the parts), row- and
+column-length bounds for the special shapes `Nat.Partition.ones`, `Nat.Partition.indiscrete` and
 `Nat.Partition.singletonSecondRow`, the parts of `YoungDiagram.toPartition`, the injectivity of
 `YoungDiagram.ofPartition`, and the **shape partition** `TauCeti.shapePartition` of a Young
 diagram, a partition of `μ.card` itself rather than of a number equal to it.
@@ -66,6 +66,14 @@ theorem map_univ_rowLen_ofPartition {n : ℕ} (ν : n.Partition) :
   congr 1
   exact List.ext_getElem (by simp) fun i _ _ => by
     simp [rowLens, -rowLen_ofPartition]
+
+/-- A sum over the rows of the Young diagram of a partition of a function of the row lengths is
+the sum of that function over the parts. -/
+theorem sum_rowLen_ofPartition {M : Type*} [AddCommMonoid M] {n : ℕ} (ν : n.Partition)
+    (g : ℕ → M) :
+    ∑ i : Fin ν.parts.card, g ((ofPartition ν).rowLen i) = (ν.parts.map g).sum := by
+  conv_rhs => rw [← map_univ_rowLen_ofPartition ν, Multiset.map_map]
+  rw [Finset.sum_eq_multiset_sum, Function.comp_def]
 
 /-- **The columns of the Young diagram of a partition**: column `j` has one cell for each part
 larger than `j`. -/
