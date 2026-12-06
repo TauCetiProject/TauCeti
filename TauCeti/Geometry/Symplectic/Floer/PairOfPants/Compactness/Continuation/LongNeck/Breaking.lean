@@ -12,6 +12,7 @@ import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Reading
+import TauCeti.MeasureTheory.Integral.Bochner.Set
 
 /-!
 # Floer cylinders breaking off along the ends at the long-neck end of the continuation family
@@ -34,12 +35,16 @@ also escape along the ends, on either side of the necks, where Floer cylinders o
 Read the end `q` in its positive end chart `φ'_q` (`TauCeti.Floer.positiveEndChart`), in which its
 signed longitudinal coordinate is the first coordinate `s`. Between the collar and the neck,
 `2 ≤ s ≤ L_q`, the datum is the pair-of-pants datum of `G`
-(`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_mem_Icc`) and the
-structure is the inner end structure `J₁ q (±t)`; beyond the neck, `s ≥ max 2 (L_q + 1)`, the
-datum is the pair-of-pants datum of `H`
+(`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of_le`,
+which already holds for `0 < s ≤ L_q`) and the structure is the inner end structure `J₁ q (±t)`
+(`pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructure` in the namespace
+`TauCeti.SmoothTwoForm.Compatible`, read off from
+`TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_eq_innerEndStructure`),
+whatever the neck positions of the other ends; beyond the neck, `s ≥ max 2 (L_q + 1)`, the datum
+is the pair-of-pants datum of `H`
 (`TauCeti.Floer.pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_le`) and the
-structure is the outer end structure `J₂ q (±t)`. Both structures come from
-`TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_positiveEndChart`.
+structure is the outer end structure `J₂ q (±t)`
+(`TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex_positiveEndChart`).
 
 * **The bands are Floer bands.** On such a band, read a solution `u` at a height `ρ`,
   `w(z) = u(φ'_q(z + (ρ, 0)))`. Then `w` solves the Floer equation of the cylindrical datum
@@ -62,6 +67,12 @@ structure is the outer end structure `J₂ q (±t)`. Both structures come from
 
 In the namespace `TauCeti.SmoothTwoForm.Compatible`:
 
+* `isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_pantsContinuation`: between the
+  collar and the neck, the reading of a solution solves the Floer equation of the inner end data.
+* `setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_pantsContinuation_le`: its energy over
+  the open band `(2 - ρ, L_q - ρ) × (0, 1)` is at most `A + ∑ q, (B_q + Δ_q)`.
+* `isComplexLinearMap_and_integrableOn_and_setIntegral_le_pantsContinuation_band`: the reading is a
+  Floer band of the inner data over `[2 - ρ, L_q - ρ]`.
 * `exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pantsContinuation_inner`:
   for heights `ρₖ → ∞` with `Lₖ q - ρₖ → ∞`, a subsequence of the readings converges locally
   uniformly after applying a `C¹` embedding `e : M → F` into a normed space (in `C⁰`, not in
@@ -91,6 +102,26 @@ public section
 open Bundle Complex Filter Function MeasureTheory Metric Set Topology
 open TauCeti.ThricePuncturedSphere TauCeti.ThricePuncturedSphere.Puncture
 open scoped Manifold
+
+namespace TauCeti.Floer
+
+variable {M : Type*} {G H : Puncture → ℝ → M → ℝ} {L : Puncture → ℝ}
+
+/-- In real coordinates, read in the positive end chart `φ'_q` of the end `q` at a point `ζ` with
+`0 < ζ.1 ≤ L_q`, the components of the datum with continuation necks are those of the
+pair-of-pants datum of the inner Hamiltonians. -/
+theorem pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+    {q : Puncture} {ζ : ℝ × ℝ} (hζ : 0 < ζ.1) (hζL : ζ.1 ≤ L q) (v : ℂ) :
+    (fun x ↦ pairOfPantsContinuationPerturbation G H L
+        (equivRealProdCLM.symm (positiveEndChart q ζ)) x v) =
+      fun x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm (positiveEndChart q ζ)) x v := by
+  have hre : q.endSign * (q.endCoord (equivRealProdCLM.symm (positiveEndChart q ζ))).re = ζ.1 := by
+    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+  exact funext fun x ↦ by
+    rw [pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of_le
+      (by rw [hre]; exact hζ) (by rw [hre]; exact hζL) x]
+
+end TauCeti.Floer
 
 namespace TauCeti.SmoothTwoForm.Compatible
 
@@ -284,6 +315,261 @@ private theorem integrableOn_and_setIntegral_le_comp_positiveEndChart_add_pantsC
   exact setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂
     hG hH hGs hHs hGB hHB hΔ hu hx harea hfl htop (by rintro _ ⟨w, hw, rfl⟩; exact hS w hw.1)
 
+
+/-- **Between the collar and the neck the structure is the inner end structure.** Read in the
+positive end chart `φ'_q` of the end `q`, at a point `ζ` with `2 ≤ ζ.1 ≤ L_q`, the structure of the
+continuation family is the inner end structure `J₁ q (±t)`, for `J₁ q` of period one. -/
+theorem pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructure
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) {q : Puncture}
+    (hJ₁p : Periodic (J₁ q) 1) {L : Puncture → ℝ} {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hζL : ζ.1 ≤ L q)
+    (hζS : positiveEndChart q ζ ∈ thricePuncturedSphereReal) :
+    h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+        ⟨equivRealProdCLM.symm (positiveEndChart q ζ), hζS⟩ = J₁ q (q.endSign * ζ.2) := by
+  obtain ⟨s, t⟩ := ζ
+  set z : ℂ := equivRealProdCLM.symm (q.endSign * s, q.endSign * t) with hz
+  have hw : equivRealProdCLM.symm (positiveEndChart q (s, t)) = q.cylindricalEndLift z := by
+    rw [positiveEndChart_mk, equivRealProdCLM_symm_endChart]
+  have hre : q.endSign * (q.endCoord (equivRealProdCLM.symm (positiveEndChart q (s, t)))).re = s :=
+    by rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+  rw [h₀.pairOfPantsContinuationAlmostComplex_eq_innerEndStructure J₁ J₂ hJ₁ hJ₂
+    (by dsimp only; rw [hre]; exact hζ) (by dsimp only; rw [hre]; exact hζL)]
+  dsimp only
+  rw [hw, apply_im_endCoord_cylindricalEndLift hJ₁p]
+  simp [hz, Complex.equivRealProdCLM_symm_apply]
+
+
+/-- **Between the collar and the neck the ends of the continuation family solve the Floer equation
+of the inner end data.** Let `J₁ q` have period one and let `G_q` be a period-one inner Hamiltonian,
+differentiable in the target point. Let `u` solve the Floer equation of the continuation family for
+the neck positions `L` at the point `φ'_q(z + (ρ, 0))` of the end `q`, with `2 ≤ z.1 + ρ ≤ L_q`.
+Then the reading `w(z) = u(φ'_q(z + (ρ, 0)))` solves at `z` the Floer equation
+`∂ₛw + J₁ q (±t)(w) (∂ₜw - X_{G'_q(t)}(w)) = 0` of the inner end Hamiltonian
+`G'_q = positiveEndHamiltonian G q`. -/
+theorem isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_pantsContinuation
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) {q : Puncture}
+    (hJ₁p : Periodic (J₁ q) 1) (hG : Periodic (G q) 1)
+    (hGd : ∀ t, MDifferentiable I 𝓘(ℝ) (G q t)) {L : Puncture → ℝ} {u : ℝ × ℝ → M} (ρ : ℝ)
+    {z : ℝ × ℝ} (h2 : 2 ≤ z.1 + ρ) (hL : z.1 + ρ ≤ L q)
+    (hu : MDifferentiableAt 𝓘(ℝ, ℝ × ℝ) I u (positiveEndChart q (z + (ρ, 0))))
+    (hfl : IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L ⟨equivRealProdCLM.symm
+        (positiveEndChart q (z + (ρ, 0))), positiveEndChart_mem_thricePuncturedSphereReal
+          (by simp only [Prod.fst_add]; linarith)⟩).almostComplexStructureAt
+        (u (positiveEndChart q (z + (ρ, 0)))))
+      (σ.perturbedMFDeriv
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x Complex.I)
+        u (positiveEndChart q (z + (ρ, 0)))).toLinearMap) :
+    IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+      ((J₁ q (q.endSign * z.2)).almostComplexStructureAt (u (positiveEndChart q (z + (ρ, 0)))))
+      (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ positiveEndHamiltonian G q z.2)
+        (fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) z).toLinearMap := by
+  have h2' : 2 ≤ (z + ((ρ, 0) : ℝ × ℝ)).1 := by simpa using h2
+  have hL' : (z + ((ρ, 0) : ℝ × ℝ)).1 ≤ L q := by simpa using hL
+  rw [h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructure J₁ J₂ hJ₁ hJ₂
+      hJ₁p h2' hL',
+    Prod.snd_add, add_zero, σ.perturbedMFDeriv_congr_perturbation u
+      (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+        (by linarith) hL' 1)
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+        (by linarith) hL' Complex.I)] at hfl
+  exact SmoothTwoForm.isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add
+    (K := pairOfPantsPerturbation G) (T₀ := 2)
+    (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) hG hGd ρ h2 hu hfl
+
+/-- **The energy of the ends of the continuation family between the collar and the neck.** Let
+`σ` be a two-form on a manifold `M` compatible with `J₀`, let the inner and outer end structures
+`J₁ q t`, `J₂ q t` be tamed by `σ`, and let `G_q`, `H_q` be period-one `C¹` Hamiltonians with
+`|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`. Let `u` be a `C¹` solution on `S` of the
+continuation family for the neck positions `L`, with converging end loops, integrable symplectic
+area density and topological energy at most `A`. Then the energy of its reading
+`w(z) = u(φ'_q(z + (ρ, 0)))` on the end `q`, for the inner end datum `G'_q(t) dt`, over the open
+band `(2 - ρ, L_q - ρ) × (0, 1)` is at most `A + ∑ q, (B_q + Δ_q)`. -/
+theorem setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_pantsContinuation_le
+    (h₀ : σ.Compatible J₀) {J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M}
+    {hJ₁ : ∀ q t, σ.Tames (J₁ q t)} {hJ₂ : ∀ q t, σ.Tames (J₂ q t)} (q : Puncture)
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B Δ : Puncture → ℝ} (hGB : ∀ q t x, |G q t x| ≤ B q) (hHB : ∀ q t x, |H q t x| ≤ B q)
+    (hΔ : ∀ q t x, |H q t x - G q t x| ≤ Δ q) {L : Puncture → ℝ} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (hfl : ∀ z (hz : z ∈ thricePuncturedSphereReal),
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+          ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+              (equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap)
+    {x : Puncture → ℝ → M}
+    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
+      (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    {A : ℝ} (htop : (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A) (ρ : ℝ) :
+    ∫⁻ z in Ioo (2 - ρ) (L q - ρ) ×ˢ Ioo 0 1, ENNReal.ofReal (σ.floerEnergyDensity (fun _ _ ↦ 0)
+      (fun z ↦ positiveEndHamiltonian G q z.2) (fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) z) ≤
+        ENNReal.ofReal (A + ∑ q, (B q + Δ q)) := by
+  have hω := h₀.isNondegenerate
+  -- The energy over the open band is the energy of `u`, for the pair-of-pants datum of `G`, over
+  -- the image `Ω` of the band in `S`.
+  set Ω : Set (ℝ × ℝ) :=
+    (fun z ↦ positiveEndChart q (z + (ρ, 0))) '' (Ioo (2 - ρ) (L q - ρ) ×ˢ Ioo 0 1)
+  have hΩo : IsOpen Ω := (isOpenMap_positiveEndChart q).comp
+    (Homeomorph.addRight ((ρ, 0) : ℝ × ℝ)).isOpenMap _ (isOpen_Ioo.prod isOpen_Ioo)
+  have hband (z : ℝ × ℝ) (hz : z ∈ Ioo (2 - ρ) (L q - ρ) ×ˢ Ioo (0 : ℝ) 1) :
+      2 < (z + ((ρ, 0) : ℝ × ℝ)).1 ∧ (z + ((ρ, 0) : ℝ × ℝ)).1 < L q := by
+    simp only [Prod.fst_add]
+    exact ⟨by linarith [hz.1.1], by linarith [hz.1.2]⟩
+  have hΩS : Ω ⊆ thricePuncturedSphereReal := by
+    rintro _ ⟨z, hz, rfl⟩
+    exact positiveEndChart_mem_thricePuncturedSphereReal (by linarith [(hband z hz).1])
+  have hlin := SmoothTwoForm.setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_eq_of_isOpen
+    (ω := σ) (K := pairOfPantsPerturbation G) (T₀ := 2) q
+    (fun w x hw ↦ pairOfPantsPerturbation_eq_smul_endAngularForm hw x) (hG q)
+    (fun t ↦ (hGs q).curry_right.mdifferentiable (by norm_num)) isOpen_thricePuncturedSphereReal
+    (hu.mdifferentiableOn (by norm_num)) le_rfl
+    (fun ζ hζ ↦ positiveEndChart_mem_thricePuncturedSphereReal (by linarith)) ρ
+    (isOpen_Ioo.prod isOpen_Ioo).measurableSet (t₀ := 0)
+    (fun z hz ↦ ⟨(hband z hz).1, by simpa using hz.2⟩)
+  -- On `Ω` the energy densities for the family and for the pair of pants of `G` agree.
+  have hden (y : ℝ × ℝ) (hy : y ∈ Ω) :
+      σ.floerEnergyDensity (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I) u y =
+      σ.floerEnergyDensity
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+          (equivRealProdCLM.symm z) x Complex.I) u y := by
+    obtain ⟨z, hz, rfl⟩ := hy
+    exact (σ.floerEnergyDensity_congr_perturbation u
+      (Ks' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x 1)
+      (Kt' := fun z x ↦ pairOfPantsPerturbation G (equivRealProdCLM.symm z) x Complex.I)
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+        (by linarith [(hband z hz).1]) (hband z hz).2.le 1)
+      (pairOfPantsContinuationPerturbation_components_positiveEndChart_eq_of_pos_of_le
+        (by linarith [(hband z hz).1]) (hband z hz).2.le Complex.I)).symm
+  -- The energy identity of the family bounds the energy over `Ω`.
+  rw [hlin, setLIntegral_congr_fun hΩo.measurableSet fun y hy ↦ by rw [hden y hy],
+    ← ofReal_integral_eq_lintegral_ofReal
+      ((h₀.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation J₁ J₂ hJ₁ hJ₂ hG hH
+        hGs hHs hHB hu hx harea hfl).mono_set hΩS)
+      ((ae_restrict_iff' hΩo.measurableSet).2 (ae_of_all _ fun y hy ↦ floerEnergyDensity_nonneg hω
+        (hω.tames_iff.1 (h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) _)
+        (hfl y (hΩS hy))))]
+  exact ENNReal.ofReal_le_ofReal
+    (setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂ hG hH
+      hGs hHs hGB hHB hΔ hu hx harea hfl htop hΩS)
+
+section
+
+variable [I.Boundaryless]
+
+
+/-- **Between the pair of pants and the necks, the ends of the continuation family are Floer
+bands of the inner data.** Let `σ` be a two-form on a manifold `M` compatible with `J₀`, let the
+inner and outer end structures `J₁ q t`, `J₂ q t` be tamed by `σ`, with `J₁ q` of period one for
+the end `q`, and let `G_q`, `H_q` be period-one `C¹` Hamiltonians with `|G_q|, |H_q| ≤ B_q` and
+`|H_q - G_q| ≤ Δ_q`. Let `u` be a `C¹` solution on `S` of the continuation family for the neck
+positions `L`, with converging end loops, integrable symplectic area density and topological energy
+at most `A`. Read it on the end `q` at a height `ρ` of its positive end chart,
+`w(z) = u(φ'_q(z + (ρ, 0)))`. Then on the band `2 - ρ ≤ s ≤ L_q - ρ`, between the collar and the
+neck, `w` solves the Floer equation `∂ₛw + J₁ q (±t)(w) (∂ₜw - X_{G'_q(t)}(w)) = 0` of the inner end
+Hamiltonian `G'_q = positiveEndHamiltonian G q`, and its energy density for these data is
+integrable over the rectangle `[2 - ρ, L_q - ρ] × [0, 1)`, with energy at most
+`A + ∑ q, (B_q + Δ_q)` there. -/
+theorem isComplexLinearMap_and_integrableOn_and_setIntegral_le_pantsContinuation_band
+    (h₀ : σ.Compatible J₀) {J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M}
+    {hJ₁ : ∀ q t, σ.Tames (J₁ q t)} {hJ₂ : ∀ q t, σ.Tames (J₂ q t)} (q : Puncture)
+    (hJ₁p : Periodic (J₁ q) 1)
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B Δ : Puncture → ℝ} (hGB : ∀ q t x, |G q t x| ≤ B q) (hHB : ∀ q t x, |H q t x| ≤ B q)
+    (hΔ : ∀ q t x, |H q t x - G q t x| ≤ Δ q) {L : Puncture → ℝ} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal)
+    (hfl : ∀ z (hz : z ∈ thricePuncturedSphereReal),
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+          ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+              (equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap)
+    {x : Puncture → ℝ → M}
+    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
+      (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    {A : ℝ} (htop : (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u z)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A) (ρ : ℝ) :
+    (∀ z : ℝ × ℝ, z.1 ∈ Icc (2 - ρ) (L q - ρ) →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((J₁ q (q.endSign * z.2)).almostComplexStructureAt (u (positiveEndChart q (z + (ρ, 0)))))
+        (σ.perturbedMFDeriv (fun _ _ ↦ 0) (fun z ↦ positiveEndHamiltonian G q z.2)
+          (fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) z).toLinearMap) ∧
+    IntegrableOn (σ.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ positiveEndHamiltonian G q z.2)
+      (fun z ↦ u (positiveEndChart q (z + (ρ, 0))))) (Icc (2 - ρ) (L q - ρ) ×ˢ Ico 0 1) ∧
+    ∫ z in Icc (2 - ρ) (L q - ρ) ×ˢ Ico 0 1, σ.floerEnergyDensity (fun _ _ ↦ 0)
+      (fun z ↦ positiveEndHamiltonian G q z.2) (fun z ↦ u (positiveEndChart q (z + (ρ, 0)))) z ≤
+      A + ∑ q, (B q + Δ q) := by
+  have hω := h₀.isNondegenerate
+  have hS (z : ℝ × ℝ) (hz : 2 - ρ ≤ z.1) :
+      positiveEndChart q (z + (ρ, 0)) ∈ thricePuncturedSphereReal :=
+    positiveEndChart_mem_thricePuncturedSphereReal (by simp only [Prod.fst_add]; linarith)
+  -- The equation on the band.
+  have hfl' (z : ℝ × ℝ) (hz : z.1 ∈ Icc (2 - ρ) (L q - ρ)) :=
+    isComplexLinearMap_perturbedMFDeriv_comp_positiveEndChart_add_pantsContinuation h₀ J₁ J₂ hJ₁
+      hJ₂ hJ₁p (hG q) (fun t ↦ (hGs q).curry_right.mdifferentiable (by norm_num)) ρ
+      (by linarith [hz.1]) (by linarith [hz.2])
+      ((hu.contMDiffAt (isOpen_thricePuncturedSphereReal.mem_nhds (hS z hz.1))).mdifferentiableAt
+        (by norm_num)) (hfl _ _)
+  -- The energy bound of the family is nonnegative, since energy densities of solutions are.
+  have hE0 : 0 ≤ A + ∑ q, (B q + Δ q) :=
+    (setIntegral_nonneg isOpen_thricePuncturedSphereReal.measurableSet fun y hy ↦
+      floerEnergyDensity_nonneg hω
+        (hω.tames_iff.1 (h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) _)
+        (hfl y hy)).trans
+      (setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂ hG hH
+        hGs hHs hGB hHB hΔ hu hx harea hfl htop subset_rfl)
+  -- On the open band the energy density of the reading is continuous and nonnegative, and its
+  -- integral is bounded.
+  set S' : Set (ℝ × ℝ) := Ioo (2 - ρ) (L q - ρ) ×ˢ Ioo 0 1
+  have hS'o : IsOpen S' := isOpen_Ioo.prod isOpen_Ioo
+  have hcont := σ.continuousOn_floerEnergyDensity_of_continuousOn_inChartAt hS'o
+    (hu.comp ((contDiff_positiveEndChart q 1).comp
+      (contDiff_id.add contDiff_const)).contMDiff.contMDiffOn fun z hz ↦ hS z hz.1.1.le)
+    (fun α ↦ ((hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 0) (K := fun _ _ ↦ 0)
+      contMDiff_const α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl)))
+    (fun α ↦ ((hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 0)
+      (contMDiff_uncurry_positiveEndHamiltonian (hGs q)) α).continuousOn.mono
+        (prod_mono (subset_univ _) subset_rfl)))
+  obtain ⟨hint, hEb⟩ := integrableOn_and_setIntegral_le_of_nonneg_of_setLIntegral_ofReal_le
+    (hcont.aestronglyMeasurable hS'o.measurableSet)
+    (fun z hz ↦ floerEnergyDensity_nonneg hω (hω.tames_iff.1 (hJ₁ q _) _)
+      (hfl' z ⟨hz.1.1.le, hz.1.2.le⟩)) subset_rfl hE0
+    (setLIntegral_floerEnergyDensity_comp_positiveEndChart_add_pantsContinuation_le h₀ q hG hH hGs
+      hHs hGB hHB hΔ hu hfl hx harea htop ρ)
+  -- The closed rectangle differs from the open band by a null set.
+  have hae : Icc (2 - ρ) (L q - ρ) ×ˢ Ico (0 : ℝ) 1 =ᵐ[volume] S' :=
+    Measure.set_prod_ae_eq Ioo_ae_eq_Icc.symm Ioo_ae_eq_Ico.symm
+  exact ⟨hfl', hint.congr_set_ae hae, (setIntegral_congr_set hae).trans_le hEb⟩
+
+end
+
 /-- A fixed height `c` lies at relative heights `c - ρₖ → -∞` below readings at heights
 `ρₖ → ∞`. -/
 private theorem tendsto_const_sub_atBot {ρ : ℕ → ℝ} (hρ : Tendsto ρ atTop atTop) (c : ℝ) :
@@ -421,8 +707,8 @@ private theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_pa
 at the long-neck end of the continuation family.** Let `σ` be a two-form on a closed manifold `M`
 compatible with a smooth almost complex structure `J₀`, let the inner and outer end structures
 `J₁ q t`, `J₂ q t` be tamed by `σ`, and let `G_q`, `H_q` be period-one `C¹` Hamiltonians with
-`|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`. Fix an end `q`, whose end structures `J₁ q t`,
-`J₂ q t` have period one, with `J₁ q` jointly `C³` on `ℝ × M` and `G_q` of class `C⁴`, such that
+`|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`. Fix an end `q`, whose inner end structures `J₁ q t`
+have period one and are jointly `C³` on `ℝ × M`, with `G_q` of class `C⁴`, such that
 all `1`-periodic orbits of the end Hamiltonian `G'_q = positiveEndHamiltonian G q` are
 nondegenerate. Let `e : M → F` be a `C¹` injective map with injective differential into a
 finite-dimensional normed space, such as a Whitney embedding. There is a threshold `δ > 0` with the
@@ -444,7 +730,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pan
     [FiniteDimensional ℝ F] (h₀ : σ.Compatible J₀)
     (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t)) (q : Puncture)
-    (hJ₁p : Periodic (J₁ q) 1) (hJ₂p : Periodic (J₂ q) 1)
+    (hJ₁p : Periodic (J₁ q) 1)
     (hJ₁s : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
       (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
         (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
@@ -515,12 +801,11 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pan
   -- the structure is the inner end structure.
   refine hbreak (L := L) (a := fun _ ↦ 3) (b := fun k ↦ L k q) (tendsto_const_sub_atBot hρ 3)
     hLρ (fun _ ↦ le_rfl) (fun k ζ hζ y ↦ ?_) (fun k ζ hζS hζ ↦ ?_) hu hfl hx harea htop
-  · refine pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_mem_Icc (r := q) ?_ y
-    rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
-    exact ⟨by linarith [hζ.1], hζ.2⟩
-  · rw [h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p (L k)
-      (by linarith [hζ.1]) hζS,
-      continuationAlmostComplex_of_nonpos h₀ _ _ _ _ (by dsimp only; linarith [hζ.2])]
+  · refine pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_pos_of_le (r := q) ?_
+      ?_ y <;> rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
+    exacts [by linarith [hζ.1], hζ.2]
+  · exact h₀.pairOfPantsContinuationAlmostComplex_positiveEndChart_eq_innerEndStructure J₁ J₂ hJ₁
+      hJ₂ hJ₁p (by linarith [hζ.1]) hζ.2 hζS
 
 /-- **Floer cylinders of the outer Hamiltonians break off beyond the necks of the continuation
 family.** With the data and hypotheses of
