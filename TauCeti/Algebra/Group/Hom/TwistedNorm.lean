@@ -11,6 +11,7 @@ public import Mathlib.Algebra.BigOperators.Group.List.Basic
 public import Mathlib.Algebra.Ring.Hom.Defs
 -- `SubmonoidClass`, for `MonoidHom.twistedNorm_mem`.
 public import Mathlib.Algebra.Group.Submonoid.Defs
+public import Mathlib.RingTheory.Coprime.Basic
 import Mathlib.Algebra.BigOperators.Associated
 import Mathlib.Algebra.Group.Hom.Defs
 import Mathlib.Data.Finset.Range
@@ -38,6 +39,8 @@ norm** `MonoidHom.twistedNorm τ p δ` is the ordered product
   `∏ i ∈ Finset.range p, τ^[i] δ`.
 * `MonoidHom.twistedNorm_ringHom_eq_prod_pow`: for a ring endomorphism `σ : R →+* R` of a
   commutative semiring, `twistedNorm (σ : R →* R) p x` equals `∏ i ∈ Finset.range p, (σ ^ i) x`.
+* `MonoidHom.isCoprime_of_isCoprime_twistedNorm`: coprimality with a twisted norm of positive
+  length descends to the initial factor.
 * `MonoidHom.associated_iterate_mul_prod`: iterated multiplicative telescoping for `Associated`
   under an endomorphism of a commutative monoid.
 -/
@@ -136,6 +139,13 @@ theorem twistedNorm_ringHom_eq_prod_pow {R : Type*} [CommSemiring R] (σ : R →
   rw [twistedNorm_eq_prod_iterate]
   refine prod_congr rfl fun i _ ↦ ?_
   simp [RingHom.coe_pow]
+
+/-- Coprimality of `a` with a twisted norm of positive length descends to `z`. -/
+theorem isCoprime_of_isCoprime_twistedNorm {R : Type*} [CommSemiring R] {τ : R →* R} {p : ℕ}
+    (hp : 0 < p) {a z : R} (h : IsCoprime a (τ.twistedNorm p z)) : IsCoprime a z := by
+  obtain ⟨n, rfl⟩ := Nat.exists_eq_succ_of_ne_zero hp.ne'
+  rw [twistedNorm_succ] at h
+  exact h.of_mul_right_left
 
 /-- Iterated multiplicative telescoping: if an endomorphism `φ` of a commutative monoid sends
 `τ` to `μ` and `μ` is associated to `τ * e`, then `φ^[a] μ` is associated to
