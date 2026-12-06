@@ -97,8 +97,6 @@ they vanish at the fixed endpoints.
 * `TauCeti.Manifold.isActionStationary_of_eulerLagrange_extChartAt`,
   `TauCeti.Manifold.isActionStationary_iff_eulerLagrange_extChartAt`: Hamilton's principle for
   curves in one chart.
-* `TauCeti.Manifold.fderiv_comp_extChartAt_tangent_symm_eq_deriv`: the derivative of a function on
-  `TM` along a fibre, read in a tangent-bundle chart, does not depend on the chart.
 * `TauCeti.Manifold.isActionStationary_of_forall_eulerLagrange_extChartAt`,
   `TauCeti.Manifold.isActionStationary_iff_forall_eulerLagrange_extChartAt`: Hamilton's principle
   for curves crossing any number of charts.
