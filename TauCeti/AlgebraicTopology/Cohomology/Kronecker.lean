@@ -55,7 +55,9 @@ the case where its `Ext¹`-term vanishes.
   `TopPair.singularKronecker_singularCohomologyπ` (element-wise
   `TopPair.singularKronecker_singularCohomologyπ_apply`) compares it with the absolute Kronecker
   map, and `TopPair.singularKronecker_bijective` is its bijectivity for an injective coefficient
-  object.
+  object. `TopPair.singularKronecker_singularCohomologyChainCoefficientMap` and
+  `TopPair.singularKronecker_coefficient_naturality` are its naturality in the chain coefficients
+  and in the cochain values.
 
 ## References
 
@@ -309,5 +311,25 @@ lemma singularKronecker_singularCohomologyπ_apply {FC : C → C → Type*} {CC 
       P.singularKronecker k n α (P.singularHomologyπ R n x) :=
   (ConcreteCategory.congr_hom (singularKronecker_singularCohomologyπ P k n α) x).trans
     (ConcreteCategory.comp_apply _ _ _)
+
+/-- **Naturality of the relative Kronecker map in the chain coefficients**, `⟨f^*α, x⟩ = ⟨α, f_*x⟩`:
+for a morphism `f : R' ⟶ R` of chain coefficients, evaluating the class pulled back along `f` on
+`Hₙ(X, A; R')` is evaluating `α` after the map `Hₙ(X, A; R') ⟶ Hₙ(X, A; R)` induced by `f`. -/
+lemma singularKronecker_singularCohomologyChainCoefficientMap (P : TopPair.{w}) (k : Type*)
+    [Ring k] [Linear k C] {R' : C} (f : R' ⟶ R) (n : ℕ) (α : P.singularCohomology R k M n) :
+    P.singularKronecker k n (P.singularCohomologyChainCoefficientMap k M f n α) =
+      HomologicalComplex.homologyMap
+        (((SSetPair.chainComplexFunctor C).map f).app (toSSetPair.obj P)) n ≫
+        P.singularKronecker k n α :=
+  TauCeti.ChainComplex.kronecker_naturality _ n α
+
+/-- Evaluation of relative singular cohomology on relative homology commutes with changing the
+cochain values by postcomposition, `⟨g_*α, x⟩ = g ⟨α, x⟩`. -/
+lemma singularKronecker_coefficient_naturality (P : TopPair.{w}) (k : Type*) [Ring k]
+    [Linear k C] {N : C} (g : M ⟶ N) (n : ℕ) (α : P.singularCohomology R k M n) :
+    P.singularKronecker k n
+        (HomologicalComplex.homologyMap ((P.singularChainComplex R).linearYonedaObjMap k g) n α) =
+      P.singularKronecker k n α ≫ g :=
+  TauCeti.ChainComplex.kronecker_coefficient_naturality g n α
 
 end TopPair

@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Cohomology.Relative.Coefficients
 public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
+public import TauCeti.AlgebraicTopology.Cohomology.Kronecker
 public import TauCeti.Geometry.Manifold.PontryaginThom.FundamentalClass
 public import TauCeti.Geometry.Manifold.PontryaginThom.ZeroClass
 public import TauCeti.Topology.VectorBundle.Orientation.ZeroMultiplicity
@@ -49,18 +49,11 @@ image of the zero cycle: there are fundamental classes `[S i]` of the cores with
 
 (`TauCeti.VectorBundleOrientation.exists_isFundamentalClass_singularCap_eulerClass_eq_sum_nsmul`),
 in the integral coefficients `ULift ℤ` of Euler classes and fundamental classes. The cap formula
-above is stated with the unit `ℤ` of `ModuleCat ℤ` as coefficients and with the `ℤ`-linear
-structure `ModuleCat.instLinear`. The proof reads a unit-coefficient class `t` taking the value `1`
-on the local orientation of `ℂ` in the coefficients `ULift ℤ`, through the isomorphism
-`TauCeti.integralCoeffIso`; the result `θ` restricts to the generator selected by the complex
-orientation. Changing the coefficients commutes with the restriction, the map to absolute
-cohomology and the pull-backs along the collapses
-(`TopPair.singularCohomologyChainCoefficientMap_naturality`,
-`TopPair.singularCohomologyπ_comp_singularCohomologyChainCoefficientMap` and their analogues for
-the cochain values), and with the cap product (`TopCat.singularCap_coefficient_naturality`). This
-part is proved for every presentation of the `ℤ`-linear structure of `ModuleCat ℤ`, by substituting
-`ModuleCat.instLinear` for it, so that it applies to Euler classes, which carry the synthesized
-structure.
+`TauCeti.IsFramedTube.exists_isFundamentalClass_singularCap_pontryaginThomCollapse` for framed
+tubes is stated with the unit coefficients `ℤ` of `ModuleCat ℤ` instead; the two are compared
+through `TauCeti.integralCoeffIso` and the change-of-coefficients lemmas of `TopPair`
+(`TopPair.singularCohomologyChainCoefficientMap` and its naturality) and of the cap product
+(`TopCat.singularCap_coefficient_naturality`).
 
 The proof combines two results.
 `TauCeti.VectorBundleOrientation.eulerClass_eq_sum_nsmul` writes the Euler class as
@@ -239,7 +232,7 @@ private theorem singularKronecker_coefficientChange_eq_one
   change integralCoeffIso.inv (((TopPair.ofSubset (X := TopCat.of ℂ) {(0 : ℂ)}ᶜ).singularKronecker
     ℤ 2 (TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) 2 t)) unitLocalOrientation) = 1
   rw [ht, integralCoeffIso_inv_apply]
-  rfl
+  exact ULift.ext (ULift.one_down : (1 : ULift.{0} ℤ).down = 1).symm
 
 attribute [local instance 1100] ModuleCat.instLinear in
 /-- Reading a class of `(ℂ⁺, ℂ⁺ ∖ 0)` in the integral coefficients `ULift ℤ` commutes with the
@@ -365,6 +358,8 @@ private theorem exists_singularKronecker_eq_one_and_singularCap_sum_nsmul
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [map_nsmul, TopCat.singularCapAddHom_apply]
   refine congrArg (m i • ·) ((hx i).2.trans ?_)
+  -- The cap formula is stated in degree `p + 1`, here `1 + 1`, which is the numeral `2` by
+  -- definition, so `ht` restates at degree `1 + 1` by `rfl`.
   have ht' : (TopPair.ofSubset (X := TopCat.of ℂ) {(0 : ℂ)}ᶜ).singularKronecker ℤ (1 + 1)
       (TopPair.singularCohomologyMap (onePointThomPairIncl ℂ) (1 + 1) t) unitLocalOrientation = 1 :=
     ht
