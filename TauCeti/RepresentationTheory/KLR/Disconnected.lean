@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.MvPolynomial.AevalOfCommute
 public import TauCeti.Data.Matrix.LiftAlgHom
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
@@ -43,6 +44,9 @@ other than `r`.
 ## Main results
 
 * `TauCeti.KLR.QuiverHeckeAlgebra.isMulCentral_e_add_e`: `e(ij) + e(ji)` is central.
+* `TauCeti.KLR.QuiverHeckeAlgebra.val_cornerMatrixEquiv_symm_single`: the inverse sends
+  `f E_ab` to `f` evaluated at the commuting elements
+  `TauCeti.KLR.QuiverHeckeAlgebra.pairDot r = y_r e(ij) + y_(r.rev) e(ji)` times a matrix unit.
 * `TauCeti.KLR.QuiverHeckeAlgebra.toMatrix_surjective` and
   `TauCeti.KLR.QuiverHeckeAlgebra.ker_toMatrix`: `Mat₂(k[y₁, y₂])` is the quotient of `R₂` by the
   complementary central idempotent `1 - e(ij) - e(ji)`.
@@ -356,7 +360,7 @@ private theorem unitR_mul_unitR (a b c d : Fin 2) :
 
 /-- The dot on strand `r` of `ij` together with the dot on the other strand of `ji`: the element
 corresponding to the scalar matrix `y_r`. -/
-private def pairDot (i j : I) (r : Fin 2) : QuiverHeckeAlgebra P 2 :=
+def pairDot (i j : I) (r : Fin 2) : QuiverHeckeAlgebra P 2 :=
   y r * e ![i, j] + y r.rev * e ![j, i]
 
 private theorem pairDot_mul_unitR (r a b : Fin 2) :
@@ -369,7 +373,8 @@ private theorem pairDot_mul_unitR (r a b : Fin 2) :
       h₁, h₂]
 
 include hij in
-private theorem commute_pairDot (r s : Fin 2) : Commute (pairDot P i j r) (pairDot P i j s) := by
+/-- For distinct colours, the elements `pairDot r` commute with each other. -/
+theorem commute_pairDot (r s : Fin 2) : Commute (pairDot P i j r) (pairDot P i j s) := by
   have hne := vec_ne hij
   have key (r s : Fin 2) : pairDot P i j r * pairDot P i j s =
       y r * (y s * e ![i, j]) + y r.rev * (y s.rev * e ![j, i]) := by
@@ -377,28 +382,13 @@ private theorem commute_pairDot (r s : Fin 2) : Commute (pairDot P i j r) (pairD
   rw [commute_iff_eq, key, key, ← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc,
     (commute_y r s).eq, (commute_y r.rev s.rev).eq]
 
-open scoped IsMulCommutative in
 /-- Evaluation of a polynomial at the commuting elements `pairDot r`. -/
-private def pairDotEval : MvPolynomial (Fin 2) k →ₐ[k] QuiverHeckeAlgebra P 2 :=
-  haveI := Algebra.isMulCommutative_adjoin k (s := Set.range (pairDot P i j))
-    (by rintro _ ⟨r, rfl⟩ _ ⟨s, rfl⟩ _; exact commute_pairDot P hij r s)
-  (Algebra.adjoin k (Set.range (pairDot P i j))).val.comp
-    (aeval fun r => ⟨pairDot P i j r, Algebra.subset_adjoin ⟨r, rfl⟩⟩)
-
-private theorem pairDotEval_X (r : Fin 2) : pairDotEval P hij (X r) = pairDot P i j r := by
-  simp [pairDotEval]
-
-private theorem pairDotEval_C (a : k) : pairDotEval P hij (C a) = algebraMap k _ a := by
-  rw [← MvPolynomial.algebraMap_eq, AlgHom.commutes]
-
-private theorem pairDotEval_mem (f : MvPolynomial (Fin 2) k) :
-    pairDotEval P hij f ∈ Algebra.adjoin k (Set.range (pairDot P i j)) := by
-  simp only [pairDotEval, AlgHom.comp_apply, Subalgebra.coe_val]
-  exact Subtype.property _
+private abbrev pairDotEval : MvPolynomial (Fin 2) k →ₐ[k] QuiverHeckeAlgebra P 2 :=
+  aevalOfCommute (pairDot P i j) (commute_pairDot P hij)
 
 private theorem commute_pairDotEval_unitR (f : MvPolynomial (Fin 2) k) (a b : Fin 2) :
     Commute (pairDotEval P hij f) (unitR P hij a b) :=
-  (Algebra.commute_of_mem_adjoin_of_forall_mem_commute (pairDotEval_mem P hij f)
+  (Algebra.commute_of_mem_adjoin_of_forall_mem_commute (aevalOfCommute_mem_adjoin _ _ f)
     (by rintro _ ⟨r, rfl⟩; exact (pairDot_mul_unitR P hij r a b).symm)).symm
 
 /-- The compression of `R₂` onto the corner of `e(ij) + e(ji)`. -/
@@ -434,11 +424,11 @@ private theorem toMatrix_pairDotEval (f : MvPolynomial (Fin 2) k) :
     toMatrix P hij hA (pairDotEval P hij f) = diagonal fun _ => f := by
   induction f using MvPolynomial.induction_on with
   | C a =>
-    rw [pairDotEval_C, AlgHom.commutes, algebraMap_eq_diagonal, Pi.algebraMap_def,
+    rw [algHom_C, AlgHom.commutes, algebraMap_eq_diagonal, Pi.algebraMap_def,
       MvPolynomial.algebraMap_eq]
   | add p q hp hq => rw [map_add, map_add, hp, hq, diagonal_add]
   | mul_X p r hp =>
-    rw [map_mul, map_mul, hp, pairDotEval_X]
+    rw [map_mul, map_mul, hp, aevalOfCommute_X]
     have hne := vec_ne hij
     simp only [pairDot, map_add, map_mul, toMatrix_y, toMatrix_e]
     refine Matrix.ext fun a b => ?_
@@ -471,7 +461,7 @@ private theorem ofMatrix_toMatrix_compress (x : QuiverHeckeAlgebra P 2) :
   · rw [AlgHom.comp_apply, toMatrix_y, ← sum_single_eq_diagonal, Fin.sum_univ_two,
       ofMatrix_single_add_single, ← compress_mul_e_add_e P hij (y r)]
     congr 1
-    simp [unitR, pairDot, pairDotEval_X, add_mul, mul_add, mul_assoc, e_mul_e, hne, hne.symm]
+    simp [unitR, pairDot, aevalOfCommute_X, add_mul, mul_add, mul_assoc, e_mul_e, hne, hne.symm]
   · rw [AlgHom.comp_apply, toMatrix_psi, ofMatrix_single_add_single,
       ← compress_mul_e_add_e P hij (psi r), eq_zero_of_two r]
     congr 1
@@ -503,6 +493,30 @@ private theorem cornerMatrixEquiv_symm_apply (M : Matrix (Fin 2) (Fin 2) (MvPoly
     (cornerMatrixEquiv P hij hA).symm M = ofMatrix P hij hA M := by
   rw [cornerMatrixEquiv, AlgEquiv.ofAlgHom_symm_apply]
 
+/-- The idempotent `e(ij) + e(ji)` is the sum of the diagonal matrix units `unitR`. -/
+private theorem e_add_e_eq_unitR : e ![i, j] + e ![j, i] = unitR P hij 0 0 + unitR P hij 1 1 := by
+  simp [unitR]
+
+include hA in
+/-- The idempotent `e(ij) + e(ji)` is a left unit for the matrix units `unitR`. -/
+private theorem e_add_e_mul_unitR (a b : Fin 2) :
+    (e ![i, j] + e ![j, i]) * unitR P hij a b = unitR P hij a b := by
+  rw [e_add_e_eq_unitR P hij, add_mul, unitR_mul_unitR P hij hA, unitR_mul_unitR P hij hA]
+  fin_cases a <;> simp
+
+/-- A matrix with a single nonzero entry `f` at `(a, b)` corresponds to the evaluation of `f` at the
+elements `pairDot r` times the matrix unit `e(ij)`, `t⁻¹ ψ₁ e(ji)`, `ψ₁ e(ij)` or `e(ji)`. -/
+theorem val_cornerMatrixEquiv_symm_single (a b : Fin 2) (f : MvPolynomial (Fin 2) k) :
+    ((cornerMatrixEquiv P hij hA).symm (single a b f)).val =
+      aevalOfCommute (pairDot P i j) (commute_pairDot P hij) f *
+        ![![e ![i, j], (↑(P.t i j hij)⁻¹ : k) • (psi 0 * e ![j, i])],
+          ![psi 0 * e ![i, j], e ![j, i]]] a b := by
+  have hc : Commute (pairDotEval P hij f) (e ![i, j] + e ![j, i]) := by
+    rw [e_add_e_eq_unitR P hij]
+    exact (commute_pairDotEval_unitR P hij f 0 0).add_right (commute_pairDotEval_unitR P hij f 1 1)
+  rw [cornerMatrixEquiv_symm_apply, ofMatrix_single, IsIdempotentElem.val_compressAlgHom,
+    ← mul_assoc, ← hc.eq, mul_assoc, e_add_e_mul_unitR P hij hA, unitR]
+
 /-- The matrix units of `Mat₂(k[y₁, y₂])` correspond to `e(ij)`, `t⁻¹ ψ₁ e(ji)`, `ψ₁ e(ij)` and
 `e(ji)` in the corner. -/
 theorem val_cornerMatrixEquiv_symm_single_one (a b : Fin 2) :
@@ -521,7 +535,7 @@ theorem val_cornerMatrixEquiv_symm_diagonal_X (r : Fin 2) :
   have hne := vec_ne hij
   rw [cornerMatrixEquiv_symm_apply, ← sum_single_eq_diagonal, Fin.sum_univ_two,
     ofMatrix_single_add_single, IsIdempotentElem.val_compressAlgHom]
-  simp [unitR, pairDot, pairDotEval_X, add_mul, mul_add, mul_assoc, e_mul_y_mul, hne, hne.symm]
+  simp [unitR, pairDot, aevalOfCommute_X, add_mul, mul_add, mul_assoc, e_mul_y_mul, hne, hne.symm]
 
 /-- The map `toMatrix` is surjective. -/
 theorem toMatrix_surjective : Function.Surjective (toMatrix P hij hA) :=
