@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.RegularLocalRing.Defs
 public import TauCeti.AlgebraicGeometry.Morphisms.RamificationLocus
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.FiniteEtale.BranchPurity
-import TauCeti.AlgebraicGeometry.FiniteEtale.Purity
 import TauCeti.AlgebraicGeometry.Morphisms.BranchLocus
 import TauCeti.AlgebraicGeometry.Morphisms.ElementaryEtale.Stalk
 import TauCeti.AlgebraicGeometry.Morphisms.Etale.Normal
@@ -46,7 +45,7 @@ algebra `S` over a Noetherian ring `R` at a prime `q` of `S`, with unramifiednes
 height one contained in `q`.
 
 The finite-stalk version applies purity for finite normal algebras over the target stalk
-(`TauCeti.Algebra.etale_of_isUnramifiedAt_height_eq_one_of_purityHolds`). The target stalk having
+(`TauCeti.Algebra.etale_of_isUnramifiedAt_height_eq_one`). The target stalk having
 dimension at most that of the source stalk makes the finite stalk map injective, hence its
 normal-domain target is torsion free. The general case uses an elementary étale neighbourhood
 isolating the chosen point (`AlgebraicGeometry.Scheme.Hom.exists_etale_square_finite_stalkMap`,
@@ -125,11 +124,8 @@ theorem exists_etale_of_finite_stalkMap (f : X ⟶ Y)
     Module.isTorsionFree_iff_algebraMap_injective.mpr hinj
   have hA : ¬IsField (Y.presheaf.stalk (f x)) := fun h ↦
     absurd (ringKrullDim_eq_zero_of_isField h ▸ hpos) (by decide)
-  have het := TauCeti.Algebra.etale_of_isUnramifiedAt_height_eq_one_of_purityHolds
+  have het := TauCeti.Algebra.etale_of_isUnramifiedAt_height_eq_one
     (A := Y.presheaf.stalk (f x)) (B := X.presheaf.stalk x) hA
-    (fun 𝔭 _ h𝔭 ↦ TauCeti.IsLocalRing.purityHolds_of_isRegularLocalRing <| by
-      rw [IsLocalization.AtPrime.ringKrullDim_eq_height 𝔭]
-      exact WithBot.coe_le_coe.mpr h𝔭)
     (fun q _ ↦ TauCeti.forall_isDomain_and_isIntegrallyClosed_of_isIntegrallyClosed _ q)
     ((f.formallyUnramified_stalk_codimOne_iff_isUnramifiedAt x).mp hunram)
   exact (f.etaleAt_iff_stalkMap x).mpr
