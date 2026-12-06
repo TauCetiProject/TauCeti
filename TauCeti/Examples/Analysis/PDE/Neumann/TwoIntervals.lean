@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.Neumann.Kernel
 public import TauCeti.Analysis.PDE.Neumann.SecondEigenvalue
-public import TauCeti.Analysis.PDE.Spectrum.Interval
+public import TauCeti.Analysis.PDE.Spectrum.Interval.Basic
 public import TauCeti.Analysis.PDE.Spectrum.Mixed.ZeroEnergy
 public import TauCeti.Analysis.Sobolev.W1p.ConnectedComponents
 import TauCeti.Algebra.Group.Indicator
