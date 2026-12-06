@@ -135,6 +135,11 @@ lemma mk₀_comp (f : X ⟶ Y) (x : TotalExt Y Z) :
   | add x x' hx hx' => simp_all
   | of a x => simp
 
+/-- If `X` is a zero object, then `TotalExt X Y` is a subsingleton. -/
+theorem subsingleton_of_isZero_left (hX : IsZero X) : Subsingleton (TotalExt.{w} X Y) := by
+  have := TauCeti.subsingleton_ext_of_isZero_left.{w} hX Y
+  infer_instance
+
 /-! ### Projective source -/
 
 /-- When `X` is projective, `TotalExt X Y` is concentrated in degree zero and is canonically

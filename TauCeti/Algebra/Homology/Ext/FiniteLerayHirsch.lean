@@ -8,10 +8,9 @@ module
 public import TauCeti.Algebra.Homology.Ext.Total
 public import TauCeti.CategoryTheory.ObjectProperty.Extensions
 
-import Mathlib.Algebra.Exact.Basic
 import Mathlib.Algebra.FiveLemma
-import Mathlib.Basic.Finite.Prod
 import TauCeti.Algebra.DirectSum.Exact
+import TauCeti.Algebra.Exact.Basic
 import TauCeti.Logic.Function.Basic
 
 /-!
@@ -153,10 +152,7 @@ theorem isFiniteLerayHirsch_of_shortExact_left {S : ShortComplex C} (hS : S.Shor
       (hf₂ := DirectSum.exact_map_iff.mpr fun _ ↦ e₂)
       (hf₃ := DirectSum.exact_map_iff.mpr fun _ ↦ e₃) (hg₁ := e₁') (hg₂ := e₂') (hg₃ := e₃')
       h₃bij.2 h₂bij h₃bij h₂bij.1
-  · exact (TotalExt.comp (DirectSum.of _ 1 hS.extClass)).finite_iff_finite_ker_range.mpr
-      ⟨by rw [e₂.addMonoidHom_ker_eq]
-          exact Finite.of_surjective _ (AddMonoidHom.rangeRestrict_surjective _),
-        inferInstance⟩
+  · exact e₂.finite_of_finite
 
 /-- Two-out-of-three on a short exact sequence: if `IsFiniteLerayHirsch` holds for `X₁` and `X₃`,
 it holds for `X₂`. -/
@@ -191,10 +187,7 @@ theorem isFiniteLerayHirsch_of_shortExact_mid {S : ShortComplex C} (hS : S.Short
       (hf₂ := DirectSum.exact_map_iff.mpr fun _ ↦ e₁)
       (hf₃ := DirectSum.exact_map_iff.mpr fun _ ↦ e₂) (hg₁ := e₃') (hg₂ := e₁') (hg₃ := e₂')
       h₁bij.2 h₃bij h₁bij h₃bij.1
-  · exact (TotalExt.comp (TotalExt.mk₀ S.f)).finite_iff_finite_ker_range.mpr
-      ⟨by rw [e₁.addMonoidHom_ker_eq]
-          exact Finite.of_surjective _ (AddMonoidHom.rangeRestrict_surjective _),
-        inferInstance⟩
+  · exact e₁.finite_of_finite
 
 /-- Two-out-of-three on a short exact sequence: if `IsFiniteLerayHirsch` holds for `X₁` and `X₂`,
 it holds for `X₃`. -/
@@ -227,23 +220,14 @@ theorem isFiniteLerayHirsch_of_shortExact_right {S : ShortComplex C} (hS : S.Sho
       (hf₂ := DirectSum.exact_map_iff.mpr fun _ ↦ e₃)
       (hf₃ := DirectSum.exact_map_iff.mpr fun _ ↦ e₁) (hg₁ := e₂') (hg₂ := e₃') (hg₃ := e₁')
       h₂bij.2 h₁bij h₂bij h₁bij.1
-  · exact (TotalExt.comp (TotalExt.mk₀ S.g)).finite_iff_finite_ker_range.mpr
-      ⟨by rw [e₃.addMonoidHom_ker_eq]
-          exact Finite.of_surjective _ (AddMonoidHom.rangeRestrict_surjective _),
-        inferInstance⟩
+  · exact e₃.finite_of_finite
 
 /-- The objects satisfying `IsFiniteLerayHirsch Φ θ` form a closed class. -/
 theorem isClosedClass_isFiniteLerayHirsch :
     ObjectProperty.IsClosedClass (IsFiniteLerayHirsch Φ θ) where
   prop_of_isZero {X} hX := by
-    have hL : Subsingleton (TotalExt.{w} X L) :=
-      subsingleton_of_forall_eq 0 fun x ↦ by
-        rw [← TotalExt.mk₀_id_comp x, hX.eq_zero_of_src (𝟙 X)]
-        simp [TotalExt.mk₀]
-    have hF : Subsingleton (TotalExt.{w'} (Φ.obj X) F) :=
-      subsingleton_of_forall_eq 0 fun x ↦ by
-        rw [← TotalExt.mk₀_id_comp x, (Φ.map_isZero hX).eq_zero_of_src (𝟙 _)]
-        simp [TotalExt.mk₀]
+    have := TotalExt.subsingleton_of_isZero_left (Y := L) hX
+    have := TotalExt.subsingleton_of_isZero_left (Y := F) (Φ.map_isZero hX)
     exact (isFiniteLerayHirsch_iff Φ θ X).mpr
       ⟨⟨Function.injective_of_subsingleton _, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩⟩, inferInstance⟩
   prop_X₂_iff_prop_X₃ hS h₁ :=

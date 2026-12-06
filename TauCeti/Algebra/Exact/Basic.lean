@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Exact.Basic
 public import Mathlib.Algebra.Module.Equiv.Basic
 
+import Mathlib.GroupTheory.Index
+
 /-!
 # Exact pairs for group homomorphisms and semilinear equivalences
 
@@ -15,7 +17,9 @@ For a monoid homomorphism `f : G →* M` out of a group `G`, the kernel inclusio
 and `f` form an exact pair (`MonoidHom.mulExact_subtype_ker_map`), with additive counterpart
 `AddMonoidHom.exact_subtype_ker_map`. Exactness, stated as `range g = ker h'`, transports along a
 surjection `e` with `f = e ∘ g` and `h' = h ∘ e` to `range f = ker h`
-(`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`).
+(`MonoidHom.range_eq_ker_of_comp_eq`, `AddMonoidHom.range_eq_ker_of_comp_eq`). For an exact pair
+of additive group homomorphisms `A →+ B →+ C`, finiteness of `A` and `C` implies finiteness of `B`
+(`Function.Exact.finite_of_finite`).
 
 An exact pair of linear maps `M₁ → M₂ → M₃` stays exact after conjugating each term by a
 semilinear equivalence over a ring isomorphism (`Function.Exact.conj_semilinearEquiv`); this
@@ -66,6 +70,15 @@ theorem conj_semilinearEquiv {f : M₁ →ₗ[R] M₂} {g : M₂ →ₗ[R] M₃}
     (g₁₂ := (e₂.toLinearMap ∘ₛₗ f ∘ₛₗ e₁.symm.toLinearMap).toAddMonoidHom)
     (g₂₃ := (e₃.toLinearMap ∘ₛₗ g ∘ₛₗ e₂.symm.toLinearMap).toAddMonoidHom) (by ext; simp)
     (by ext; simp) h
+
+/-- If `f : A →+ B` and `g : B →+ C` form an exact pair of additive group homomorphisms with `A`
+and `C` finite, then `B` is finite. -/
+theorem finite_of_finite {A B C : Type*} [AddGroup A] [AddGroup B] [AddGroup C]
+    {f : A →+ B} {g : B →+ C} (h : Exact f g) [Finite A] [Finite C] : Finite B :=
+  g.finite_iff_finite_ker_range.mpr
+    ⟨by rw [h.addMonoidHom_ker_eq]
+        exact Finite.of_surjective _ f.rangeRestrict_surjective,
+      inferInstance⟩
 
 end Function.Exact
 
