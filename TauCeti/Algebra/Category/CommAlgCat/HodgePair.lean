@@ -201,10 +201,13 @@ module component. -/
 theorem sqZeroExt_map_hom_apply {X Y : HodgePair k} (f : X ⟶ Y)
     (x : TrivSqZeroExt X.baseAlg (X.Index → X.baseAlg)) :
     (sqZeroExt.map f).hom x = inl (f.alg x.fst) + inr (f.mod x.snd) :=
-  (inl_fst_add_inr_snd_eq ((f.alg.hom.trivSqZeroExtMapAlgHom f.mod) x)).symm.trans <|
-    congrArg₂ (fun a b ↦ inl a + inr b)
-      (AlgHom.fst_trivSqZeroExtMapAlgHom f.alg.hom f.mod x)
-      (AlgHom.snd_trivSqZeroExtMapAlgHom f.alg.hom f.mod x)
+  TrivSqZeroExt.ext
+    (by
+      simp only [sqZeroExt, CommAlgCat.hom_ofHom, fst_add, fst_inl, fst_inr, add_zero]
+      exact AlgHom.fst_trivSqZeroExtMapAlgHom f.alg.hom f.mod x)
+    (by
+      simp only [sqZeroExt, CommAlgCat.hom_ofHom, snd_add, snd_inl, snd_inr, zero_add]
+      exact AlgHom.snd_trivSqZeroExtMapAlgHom f.alg.hom f.mod x)
 
 /-- The functor `(A, A^ι) ↦ ⋀_A A^ι` taking a Hodge pair to its exterior algebra as a `k`-algebra.
 -/

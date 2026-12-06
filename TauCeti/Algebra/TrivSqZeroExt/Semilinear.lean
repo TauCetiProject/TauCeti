@@ -225,7 +225,8 @@ def trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N) 
 
 @[simp] theorem fst_trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N)
     (x : tsze A M) : (a.trivSqZeroExtMapAlgHom f x).fst = a x.fst := by
-  rw [coe_trivSqZeroExtMapAlgHom, LinearMap.fst_trivSqZeroExtMapRingHom]; rfl
+  rw [coe_trivSqZeroExtMapAlgHom, LinearMap.fst_trivSqZeroExtMapRingHom, AlgHom.toRingHom_eq_coe,
+    RingHom.coe_coe]
 
 @[simp] theorem snd_trivSqZeroExtMapAlgHom (a : A →ₐ[k] B) (f : M →ₛₗ[a.toRingHom] N)
     (x : tsze A M) : (a.trivSqZeroExtMapAlgHom f x).snd = f x.snd := by

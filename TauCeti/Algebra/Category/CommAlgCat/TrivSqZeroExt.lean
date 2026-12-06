@@ -26,7 +26,8 @@ projection `A ⊕ M → A`, the inclusion `A → A ⊕ M` and the morphism `A �
 * `CommAlgCat.sqZeroExtMap`: functoriality in `M`, with `sqZeroExtMap_id` and
   `sqZeroExtMap_comp`.
 * `CommAlgCat.sqZeroExtMapₛₗ`: functoriality in the pair `(A, M)`, for an algebra map
-  `φ : A ⟶ A'` and an additive map `M → M'` compatible with `φ`.
+  `φ : A ⟶ A'` and a `φ`-semilinear map `M →ₛₗ[φ.hom.toRingHom] M'`
+  (via `AlgHom.trivSqZeroExtMapAlgHom`).
 * `CommAlgCat.dualNumberBaseChange`, `CommAlgCat.dualNumber₂BaseChange`: the induced morphisms
   `A[ε] ⟶ A'[ε]` and `A[ε₁, ε₂] ⟶ A'[ε₁, ε₂]`, with their commutation with the projections, the
   fold map and multiplication of `ε` by a scalar.
@@ -152,15 +153,10 @@ lemma sqZeroExtMap_comp_mapₛₗ (φ : A ⟶ A') {f : M →ₗ[A] N} {f' : M' �
     (h : ∀ m, g' (f m) = f' (g m)) :
     sqZeroExtMap f ≫ sqZeroExtMapₛₗ φ g' =
       sqZeroExtMapₛₗ φ g ≫ sqZeroExtMap f' :=
-  CommAlgCat.hom_ext <| AlgHom.ext fun z ↦ TrivSqZeroExt.ext
-    (by
-      simpa [sqZeroExtMapₛₗ] using
-        (g'.fst_trivSqZeroExtMapRingHom (map f z)).trans
-          (by rw [fst_map, ← g.fst_trivSqZeroExtMapRingHom]; rfl))
-    (by
-      simpa [sqZeroExtMapₛₗ] using
-        (g'.snd_trivSqZeroExtMapRingHom (map f z)).trans
-          (by rw [snd_map, h, ← g.snd_trivSqZeroExtMapRingHom]; rfl))
+  CommAlgCat.hom_ext <| AlgHom.ext fun z ↦ by
+    simp only [CommAlgCat.hom_comp, AlgHom.comp_apply, sqZeroExtMap, CommAlgCat.hom_ofHom]
+    rw [sqZeroExtMapₛₗ_apply, sqZeroExtMapₛₗ_apply]
+    simp [-AlgHom.toRingHom_eq_coe, h]
 
 /-- `sqZeroExtMapₛₗ` along the identities is the identity. -/
 @[simp]
