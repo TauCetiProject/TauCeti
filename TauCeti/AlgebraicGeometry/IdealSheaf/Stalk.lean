@@ -112,6 +112,17 @@ theorem stalkIdeal_vanishingIdeal_closure_singleton_of_specializes {x η : X} (h
   rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
     map_ideal_vanishingIdeal_closure_singleton_of_specializes hxU h]
 
+/-- At `x`, the stalk of the vanishing ideal of its closure is the maximal ideal of the local
+ring. -/
+@[simp]
+theorem stalkIdeal_vanishingIdeal_closure_singleton_self (x : X) :
+    (vanishingIdeal ⟨closure {x}, isClosed_closure⟩).stalkIdeal x =
+      IsLocalRing.maximalIdeal (X.presheaf.stalk x) := by
+  obtain ⟨_, ⟨U, hU, rfl⟩, hxU, -⟩ :=
+    X.isBasis_affineOpens.exists_subset_of_mem_open (Set.mem_univ x) isOpen_univ
+  rw [stalkIdeal_eq_map _ ⟨U, hU⟩ x hxU,
+    map_ideal_vanishingIdeal_closure_singleton_eq_maximalIdeal hxU]
+
 /-- At a point `x` outside the closure of `η`, the stalk of the ideal of `closure {η}` is the unit
 ideal. -/
 theorem stalkIdeal_vanishingIdeal_closure_singleton_of_not_specializes {x η : X} (h : ¬ η ⤳ x) :

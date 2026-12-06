@@ -12,6 +12,8 @@ import TauCeti.AlgebraicGeometry.Scheme.Normal
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Principal
 import TauCeti.RingTheory.DiscreteValuationRing.Length
+import TauCeti.RingTheory.Length
+import TauCeti.Topology.KrullDimension.Basic
 
 /-!
 # The divisorial part of an ideal sheaf on a locally factorial scheme
@@ -97,6 +99,24 @@ noncomputable def divisorialPart (I : X.IdealSheafData) : X.IdealSheafData :=
   ∏ᶠ η : CodimensionOnePoint X, vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩ ^
     (Module.length (X.presheaf.stalk η) (X.presheaf.stalk η ⧸ I.stalkIdeal η)).toNat
 
+/-- The divisorial part of the zero ideal sheaf is the unit ideal sheaf. -/
+@[simp]
+theorem divisorialPart_bot : (⊥ : X.IdealSheafData).divisorialPart = ⊤ := by
+  unfold divisorialPart
+  refine (finprod_eq_one_of_forall_eq_one fun η ↦ ?_).trans one_eq_top
+  have hdim : 0 < ringKrullDim (X.presheaf.stalk (η : X)) := by
+    rw [ringKrullDim_stalk_eq_coheight, η.property]
+    exact zero_lt_one
+  rw [stalkIdeal_bot, (Submodule.quotEquivOfEqBot _ rfl).length_eq,
+    TauCeti.length_self_eq_top_of_ringKrullDim_pos hdim, ENat.toNat_top, pow_zero]
+
+/-- The divisorial part of the unit ideal sheaf is the unit ideal sheaf. -/
+@[simp]
+theorem divisorialPart_top : (⊤ : X.IdealSheafData).divisorialPart = ⊤ := by
+  unfold divisorialPart
+  refine (finprod_eq_one_of_forall_eq_one fun η ↦ ?_).trans one_eq_top
+  simp [Module.length_eq_zero]
+
 /-- The divisorial part is the finite product of its factors over any finite set of
 codimension-one points containing those in the support of `I`. -/
 theorem divisorialPart_eq_prod (I : X.IdealSheafData) {s : Finset (CodimensionOnePoint X)}
@@ -173,6 +193,27 @@ private lemma exists_finset_of_mem_stalkIdeal {x : X} {b : X.presheaf.stalk x} (
 
 variable [∀ x : X, UniqueFactorizationMonoid (X.presheaf.stalk x)]
 
+/-- The stalk of the divisorial part and the principal ideal of a nonzero germ can be factored
+over the same finite set of prime divisors. -/
+private lemma exists_finset_stalkIdeal_divisorialPart_and_span {I : X.IdealSheafData}
+    (hI : I ≠ ⊥) {x : X} {a : X.presheaf.stalk x} (ha : a ≠ 0) :
+    ∃ s : Finset (CodimensionOnePoint X),
+      I.divisorialPart.stalkIdeal x =
+        (∏ η ∈ s, (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).stalkIdeal x ^
+          (Module.length (X.presheaf.stalk η) (X.presheaf.stalk η ⧸ I.stalkIdeal η)).toNat) ∧
+      Ideal.span {a} =
+        ∏ η ∈ s, (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).stalkIdeal x ^
+          (X.ord (algebraMap (X.presheaf.stalk x) X.functionField a) η).toNat := by
+  classical
+  obtain ⟨t, ht⟩ := exists_finset_of_mem_stalkIdeal ha
+  have hfin := finite_setOf_codimensionOnePoint_mem_support hI
+  refine ⟨hfin.toFinset ∪ t, ?_, span_singleton_eq_prod_stalkIdeal_vanishingIdeal ha _
+    fun η hηx hmem ↦ Finset.mem_union_right _ (ht η hηx hmem)⟩
+  rw [I.divisorialPart_eq_prod (s := hfin.toFinset ∪ t) fun η hη ↦
+    Finset.mem_union_left _ (hfin.mem_toFinset.mpr hη),
+    stalkIdeal_prod]
+  simp only [stalkIdeal_pow]
+
 /-- **The divisorial part contains the ideal.** -/
 theorem le_divisorialPart (I : X.IdealSheafData) : I ≤ I.divisorialPart := by
   classical
@@ -181,19 +222,12 @@ theorem le_divisorialPart (I : X.IdealSheafData) : I ≤ I.divisorialPart := by
   refine le_iff_forall_stalkIdeal_le.mpr fun x a ha ↦ ?_
   rcases eq_or_ne a 0 with rfl | ha0
   · exact zero_mem _
-  obtain ⟨t, ht⟩ := exists_finset_of_mem_stalkIdeal ha0
-  have hfin := finite_setOf_codimensionOnePoint_mem_support hI
-  set s := hfin.toFinset ∪ t
-  rw [I.divisorialPart_eq_prod (s := s) fun η hη ↦
-      Finset.mem_union_left _ (hfin.mem_toFinset.mpr hη),
-    stalkIdeal_prod]
-  simp only [stalkIdeal_pow]
+  obtain ⟨s, hD, hspan⟩ := exists_finset_stalkIdeal_divisorialPart_and_span hI ha0
   -- The germ `a` generates the product of the primes of its codimension-one generizations, each
   -- to the order of `a`, which is at least the exponent `n_η` since `a` lies in `I_η`.
-  have hmem := Ideal.mem_span_singleton_self a
-  rw [span_singleton_eq_prod_stalkIdeal_vanishingIdeal ha0 s fun η hηx hmem ↦
-    Finset.mem_union_right _ (ht η hηx hmem)] at hmem
-  refine prod_stalkIdeal_pow_le s (fun η _ hηx ↦ ?_) hmem
+  apply (Ideal.span_singleton_le_iff_mem _).mp
+  rw [hD, hspan]
+  refine prod_stalkIdeal_pow_le s fun η _ hηx ↦ ?_
   have := η.isDiscreteValuationRing_stalk_of_uniqueFactorizationMonoid
   rw [toNat_ord_algebraMap_stalk η hηx]
   have hle : Ideal.span {(X.presheaf.stalkSpecializes hηx).hom a} ≤ I.stalkIdeal η := by
@@ -213,14 +247,8 @@ theorem divisorialPart_le {I E : X.IdealSheafData} (hI : I ≠ ⊥) (hE : E.IsEf
   refine le_iff_forall_stalkIdeal_le.mpr fun x ↦ ?_
   obtain ⟨e, he, hEe⟩ := hE.exists_stalkIdeal_eq_span_singleton x
   have he0 : e ≠ 0 := he.isLeftRegular.ne_zero
-  obtain ⟨t, ht⟩ := exists_finset_of_mem_stalkIdeal he0
-  have hfin := finite_setOf_codimensionOnePoint_mem_support hI
-  set s := hfin.toFinset ∪ t
-  rw [I.divisorialPart_eq_prod (s := s) fun η hη ↦
-      Finset.mem_union_left _ (hfin.mem_toFinset.mpr hη),
-    stalkIdeal_prod, hEe, span_singleton_eq_prod_stalkIdeal_vanishingIdeal he0 s
-      fun η hηx hmem ↦ Finset.mem_union_right _ (ht η hηx hmem)]
-  simp only [stalkIdeal_pow]
+  obtain ⟨s, hD, hspan⟩ := exists_finset_stalkIdeal_divisorialPart_and_span hI he0
+  rw [hD, hEe, hspan]
   -- At each codimension-one generization `η`, the stalk `E_η` is generated by the image of `e`
   -- and contains `I_η`, so the order of `e` at `η` is at most the exponent `n_η`.
   refine prod_stalkIdeal_pow_le s fun η _ hηx ↦ ?_
@@ -259,8 +287,7 @@ theorem stalkIdeal_divisorialPart_of_coheight_eq_one {I : X.IdealSheafData} (hI 
   rw [I.divisorialPart_eq_prod (s := s) fun η hη ↦
       Finset.mem_insert_of_mem (hfin.mem_toFinset.mpr hη),
     stalkIdeal_prod, Finset.prod_eq_single_of_mem ξ (Finset.mem_insert_self _ _), stalkIdeal_pow,
-    stalkIdeal_vanishingIdeal_closure_singleton_of_specializes (specializes_refl x),
-    TopCat.Presheaf.stalkSpecializes_refl, CommRingCat.hom_id, Ideal.comap_id]
+    stalkIdeal_vanishingIdeal_closure_singleton_self]
   · exact (Ideal.eq_maximalIdeal_pow_length_quotient _ (mt stalkIdeal_eq_bot_iff.mp hI)).symm
   -- The prime divisors of the other codimension-one points do not pass through `x`.
   intro η _ hne
@@ -302,15 +329,9 @@ its divisorial part is cosupported at closed points: a point of codimension two 
 specialization. -/
 theorem isClosed_singleton_of_mem_support_colon_divisorialPart {I : X.IdealSheafData}
     (hI : I ≠ ⊥) (hX : ∀ y : X, coheight y ≤ 2) {x : X}
-    (hx : x ∈ (I.colon I.divisorialPart).support) : IsClosed ({x} : Set X) := by
-  have h2 := two_le_coheight_of_mem_support_colon_divisorialPart hI hx
-  refine closure_subset_iff_isClosed.mp fun z hz ↦ ?_
-  by_contra hne
-  have hxz : x ⤳ z := specializes_iff_mem_closure.mpr hz
-  have hlt := coheight_add_one_le (lt_of_le_not_ge (Scheme.le_iff_specializes.mpr hxz)
-    fun hzx ↦ hne (hxz.antisymm (Scheme.le_iff_specializes.mp hzx)).eq.symm)
-  have h3 : (2 : ℕ∞) + 1 ≤ 2 := ((add_le_add_left h2 1).trans hlt).trans (hX z)
-  exact absurd h3 (by decide)
+    (hx : x ∈ (I.colon I.divisorialPart).support) : IsClosed ({x} : Set X) :=
+  TauCeti.isClosed_singleton_of_forall_coheight_le_of_coheight_eq (n := 2) hX
+    (le_antisymm (hX x) (two_le_coheight_of_mem_support_colon_divisorialPart hI hx))
 
 /-- **Decomposition of an ideal sheaf on a locally factorial scheme.** On a Noetherian integral
 scheme with factorial local rings, a nonzero ideal sheaf is the product of an effective Cartier

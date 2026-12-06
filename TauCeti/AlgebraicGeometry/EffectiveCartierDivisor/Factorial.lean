@@ -77,8 +77,9 @@ In the namespace `AlgebraicGeometry.Scheme.IdealSheafData`:
   scheme of dimension `n + 1` locally of finite type over a field, with factorial local rings, the
   ideal sheaf of any integral closed subscheme of dimension `n` is an effective Cartier divisor;
 * `span_singleton_eq_prod_stalkIdeal_vanishingIdeal`: in the factorial local ring `𝒪_{X,x}` of a
-  locally Noetherian integral scheme, a nonzero germ generates the product of these primes over
-  the codimension-one generizations of `x`, raised to the orders of the germ;
+  locally Noetherian integral scheme, a nonzero germ generates the product of the stalk ideals
+  at `x` of the prime divisors `closure {η}` over the codimension-one generizations `η` of `x`,
+  raised to the orders of the germ;
 * `ofIdealTop_span_singleton_eq_prod_vanishingIdeal`: on a locally Noetherian integral scheme
   with factorial local rings, the ideal sheaf of a nonzero global function `f` is the product of
   the ideal sheaves of the prime divisors, raised to the orders of vanishing of `f`.
