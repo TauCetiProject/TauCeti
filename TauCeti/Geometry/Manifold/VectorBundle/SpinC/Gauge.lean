@@ -52,6 +52,20 @@ on spinors
 (`spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_sq_smul`),
 where the `Spinᶜ` connections are indexed by the connections they induce on `L`.
 
+**Curvature and pullback.** A gauge transformation changes the curvature of a connection form by
+the adjoint action of its values, which is trivial for the central values `[1, u(π p)]`, so
+`F_{Φ_u^* A} = F_A` (`TauCeti.PrincipalBundle.IsConnectionForm.`
+`gaugeCurvature_mpullback_gaugeMap_centralGauge`). Hence the connection `A - 2 u⁻¹ du` to which `u`
+transports `A` has the curvature of `A`, `F_{A - 2 u⁻¹ du} = F_A`
+(`TauCeti.PrincipalBundle.IsConnectionForm.`
+`gaugeCurvature_add_mpullback_proj_realDetLiftForm_circleLogDeriv`). Since the real logarithmic
+derivative is natural, `λ_{u ∘ f} = f^* λ_u` (`ContMDiffMap.circleLogDeriv_comp`), this transport is
+compatible with pullback: along a smooth map `F` of total spaces of principal `Spinᶜ(n)`-bundles
+covering `f`, `F^* (A - 2 u⁻¹ du) = F^* A - 2 (u ∘ f)⁻¹ d(u ∘ f)`
+(`spinCGroup.mpullback_add_mpullback_proj_realDetLiftForm_smul_circleLogDeriv`). Its compatibility
+with products and inverses of gauge transformations is `ContMDiffMap.circleLogDeriv_mul` and
+`ContMDiffMap.circleLogDeriv_inv`.
+
 ## Main results
 
 * `TauCeti.PrincipalBundle.IsConnectionForm.mpullback_gaugeMap_centralGauge`:
@@ -64,6 +78,13 @@ where the `Spinᶜ` connections are indexed by the connections they induce on `L
   `∇_(A - 2 u⁻¹ du) (u ψ) = u ∇_A ψ` on spinors.
 * `spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_sq_smul`:
   `∇_(A - 2 u⁻¹ du) (u² λ) = u² ∇_A λ` on the determinant line.
+* `TauCeti.PrincipalBundle.IsConnectionForm.gaugeCurvature_mpullback_gaugeMap_centralGauge`:
+  `F_{Φ_u^* A} = F_A`.
+* `TauCeti.PrincipalBundle.IsConnectionForm.`
+  `gaugeCurvature_add_mpullback_proj_realDetLiftForm_circleLogDeriv`: `F_{A - 2 u⁻¹ du} = F_A`.
+* `spinCGroup.mpullback_add_mpullback_proj_realDetLiftForm_smul_circleLogDeriv`: pulling back the
+  translate of `A` by the central lift of `c λ_u` along a bundle map covering `f` gives the
+  translate of the pullback by the central lift of `c λ_{u ∘ f}`.
 
 ## References
 
@@ -158,10 +179,84 @@ theorem mpullback_gaugeMap_centralGauge
       A.val x ![v] + spinCGroup.realCentralLift n hQ (u.circleLogDeriv.val
         (ManifoldTotalSpace.proj _ P x) ![mfderiv (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
           IB (ManifoldTotalSpace.proj _ P) x v]) := by
-    simp [spinCGroup.realDetLiftForm_apply, Matrix.cons_fin_one]
+    simp [spinCGroup.realDetLiftForm_apply, Matrix.cons_fin_one, -spinCGroup.realDetLiftForm_smul]
   exact (sub_eq_iff_eq_add.mp (h.trans hAd)).trans
     ((congrArg (A.val x ![v] + ·) ((SmoothForm.mpullback_apply_one _ hu _ x v).trans hθ)).trans
       hR.symm)
+
+end TauCeti.PrincipalBundle.IsConnectionForm
+
+/-! ### Gauge invariance of the curvature -/
+
+namespace TauCeti.PrincipalBundle.IsConnectionForm
+
+/-- **The curvature is invariant under the central gauge transformations.** For a smooth map
+`u : B → U(1)`, the central gauge transformation `Φ_u : p ↦ p · [1, u(π p)]` does not change the
+curvature of a connection form: `F_{Φ_u^* A} = F_A`, since its values `[1, u(π p)]` are
+central. -/
+theorem gaugeCurvature_mpullback_gaugeMap_centralGauge
+    {n : ℕ} {hQ : realCliffordForm n 0 ≠ 0}
+    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+    {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
+    {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+    {P : B → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)]
+    [∀ x, TopologicalSpace (P x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+    [∀ x, MulAction (spinCGroup (realCliffordForm n 0) hQ)ᵐᵒᵖ (P x)]
+    [PrincipalBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+    [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P IB
+      (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
+    {β : (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) →L[ℝ]
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) →L[ℝ]
+        (realSpinLieModel n × EuclideanSpace ℝ (Fin 1))}
+    (hβ : ∀ a b : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
+      (spinCGroup (realCliffordForm n 0) hQ), β a b = ⁅a, b⁆)
+    {A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1}
+    (hA : IsConnectionForm A) (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) :
+    gaugeCurvature β (SmoothForm.mpullback (gaugeMap (spinCGroup.centralGauge n hQ P u :
+        ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P →
+          spinCGroup (realCliffordForm n 0) hQ))
+        (contMDiff_gaugeMap (contMDiff_of_mem_gaugeGroup
+          (spinCGroup.centralGauge n hQ P u).property)) A) =
+      gaugeCurvature β A :=
+  hA.gaugeCurvature_mpullback_gaugeMap_of_forall_mem_center hβ
+    (contMDiff_of_mem_gaugeGroup (spinCGroup.centralGauge n hQ P u).property) fun x ↦
+      (spinCGroup.centralGauge_apply n hQ P u x).symm ▸ spinCGroup.ofCircle_mem_center _ hQ _
+
+/-- **The curvature is gauge invariant.** For a smooth map `u : B → U(1)` with `u⁻¹ du = i λ_u`,
+the connection form `A + π^* ã` with `ã` the central lift of `-2 λ_u`, to which `u` transports `A`
+and which induces on the determinant line the connection `A - 2 u⁻¹ du`, has the curvature of `A`:
+`F_{A - 2 u⁻¹ du} = F_A`. -/
+theorem gaugeCurvature_add_mpullback_proj_realDetLiftForm_circleLogDeriv
+    {n : ℕ} {hQ : realCliffordForm n 0 ≠ 0}
+    {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+    {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB} [IB.Boundaryless]
+    {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
+    {P : B → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)]
+    [∀ x, TopologicalSpace (P x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+    [∀ x, MulAction (spinCGroup (realCliffordForm n 0) hQ)ᵐᵒᵖ (P x)]
+    [PrincipalBundle (spinCGroup (realCliffordForm n 0) hQ) P]
+    [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P IB
+      (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
+    {β : (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) →L[ℝ]
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) →L[ℝ]
+        (realSpinLieModel n × EuclideanSpace ℝ (Fin 1))}
+    (hβ : ∀ a b : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
+      (spinCGroup (realCliffordForm n 0) hQ), β a b = ⁅a, b⁆)
+    {A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1}
+    (hA : IsConnectionForm A) (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) :
+    gaugeCurvature β (A + SmoothForm.mpullback
+        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
+        (spinCGroup.realDetLiftForm n hQ ((-2 : ℝ) • u.circleLogDeriv))) =
+      gaugeCurvature β A := by
+  -- The connection is the pullback of `A` along the central gauge transformation of `u⁻¹`.
+  have h := hA.gaugeCurvature_mpullback_gaugeMap_centralGauge hβ u⁻¹
+  rwa [hA.mpullback_gaugeMap_centralGauge, ContMDiffMap.circleLogDeriv_inv, smul_neg,
+    ← neg_smul] at h
 
 end TauCeti.PrincipalBundle.IsConnectionForm
 
@@ -256,6 +351,46 @@ theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_sq
   simpa only [zpow_ofNat] using
     covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_zpow_smul 2
       (fun z w ↦ by rw [DetFiber.ofCircle_smul, zpow_ofNat]) hA u hσ v
+
+omit [∀ x, MulAction (spinCGroup (realCliffordForm n 0) hQ)ᵐᵒᵖ (P x)]
+  [PrincipalBundle (spinCGroup (realCliffordForm n 0) hQ) P] in
+/-- **The transported connections are compatible with pullback.** Let `F` be a smooth map from the
+total space of a principal `Spinᶜ(n)`-bundle `P'` over `B'` to that of `P`, covering a smooth map
+`f : B' → B`, such as the canonical map from the pullback bundle `f *ᵖ P`. For a smooth map
+`u : B → U(1)` with `u⁻¹ du = i λ_u` and any real `c`, pulling back along `F` the translate of a
+connection form `A` by the central lift of `c λ_u` gives the translate of `F^* A` by the central
+lift of `c λ_{u ∘ f}`. For `c = -2` this says that the gauge action of `u` on connections pulls
+back to that of `u ∘ f`: `F^* (A - 2 u⁻¹ du) = F^* A - 2 (u ∘ f)⁻¹ d(u ∘ f)`. -/
+theorem mpullback_add_mpullback_proj_realDetLiftForm_smul_circleLogDeriv
+    {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
+    {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
+    {B' : Type*} [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B']
+    {P' : B' → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P')]
+    [∀ x, TopologicalSpace (P' x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P']
+    [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P' IB'
+      (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
+    (A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
+      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1)
+    (u : C^∞⟮IB, B; 𝓡 1, Circle⟯) (c : ℝ) (f : C^∞⟮IB', B'; IB, B⟯)
+    {F : ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P' →
+      ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P}
+    (hF : ContMDiff (IB'.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
+      (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))) ∞ F)
+    (hFf : ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P ∘ F =
+      f ∘ ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P') :
+    SmoothForm.mpullback F hF (A + SmoothForm.mpullback
+        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
+        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
+        (realDetLiftForm n hQ (c • u.circleLogDeriv))) =
+      SmoothForm.mpullback F hF A + SmoothForm.mpullback
+        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P')
+        (ManifoldTotalSpace.contMDiff_proj ∞ _ P' IB' _)
+        (realDetLiftForm n hQ (c • (u.comp f).circleLogDeriv)) := by
+  rw [map_add, SmoothForm.mpullback_mpullback_of_comp_eq hF
+      (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
+      (ManifoldTotalSpace.contMDiff_proj ∞ _ P' IB' _) f.contMDiff hFf,
+    mpullback_realDetLiftForm, map_smul, ContMDiffMap.circleLogDeriv_comp]
 
 end CliffordAlgebra.spinCGroup
 

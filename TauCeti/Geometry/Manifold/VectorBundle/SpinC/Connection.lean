@@ -55,6 +55,10 @@ values act by scalars is `TauCeti.AssociatedBundle.covariantDerivative_add_mpull
 
 ## Main results
 
+* `CliffordAlgebra.spinCGroup.realDetLiftForm_add`,
+  `CliffordAlgebra.spinCGroup.realDetLiftForm_smul`,
+  `CliffordAlgebra.spinCGroup.mpullback_realDetLiftForm`: the central lift is linear and commutes
+  with pullback along smooth maps.
 * `CliffordAlgebra.spinCGroup.fundamentalLinearMap_realDetLiftForm_apply`: on a representation of
   central weight `k`, the central lift of `a` acts by `k i a / 2`.
 * `TauCeti.PrincipalBundle.IsConnectionForm.add_mpullback_proj_realDetLiftForm`: translating a
@@ -115,6 +119,27 @@ theorem realDetLiftForm_apply (a : SmoothForm IB B ℝ 1) (x : B) (v : Fin 1 →
   rw [realDetLiftForm, SmoothForm.coe_mapCoeff, RoughForm.mapCoeff_apply,
     ContinuousLinearMap.comp_apply, smul_apply, ContinuousLinearMap.id_apply,
     smul_eq_mul]
+
+/-- The central lift is additive. -/
+@[simp]
+theorem realDetLiftForm_add (a b : SmoothForm IB B ℝ 1) :
+    realDetLiftForm n hQ (a + b) = realDetLiftForm n hQ a + realDetLiftForm n hQ b :=
+  map_add _ a b
+
+/-- The central lift commutes with real scalars. -/
+@[simp]
+theorem realDetLiftForm_smul (c : ℝ) (a : SmoothForm IB B ℝ 1) :
+    realDetLiftForm n hQ (c • a) = c • realDetLiftForm n hQ a :=
+  map_smul _ c a
+
+/-- The central lift is natural: it commutes with the pullback of forms along smooth maps. -/
+theorem mpullback_realDetLiftForm {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace ℝ EB']
+    {HB' : Type*} [TopologicalSpace HB'] {IB' : ModelWithCorners ℝ EB' HB'}
+    {B' : Type*} [TopologicalSpace B'] [ChartedSpace HB' B'] [IsManifold IB' ∞ B'] (f : B' → B)
+    (hf : ContMDiff IB' IB ∞ f) (a : SmoothForm IB B ℝ 1) :
+    SmoothForm.mpullback f hf (realDetLiftForm n hQ a) =
+      realDetLiftForm n hQ (SmoothForm.mpullback f hf a) :=
+  SmoothForm.mpullback_mapCoeff _ f hf a
 
 /-- The central lift of a one-form takes values fixed by the adjoint action. -/
 theorem adjointContinuousLinearMap_realDetLiftForm_apply (g : G) (a : SmoothForm IB B ℝ 1)
