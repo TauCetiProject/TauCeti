@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.Submodule.EqLocus
 public import Mathlib.LinearAlgebra.TensorProduct.Decomposition
 public import Mathlib.RingTheory.Flat.Basic
+public import TauCeti.Algebra.Coalgebra.Comodule.Hom
 public import TauCeti.Algebra.Coalgebra.Subcomodule.Basic
 
 /-!
@@ -120,6 +121,12 @@ theorem fixedMap_id : (Hom.id R C M).fixedMap = LinearMap.id := by
 theorem fixedMap_comp {P : Type*} [AddCommMonoid P] [Module R P] [Comodule R C P]
     (g : Hom R C N P) (f : Hom R C M N) :
     (g.comp f).fixedMap = g.fixedMap.comp f.fixedMap := by
+  ext m
+  rfl
+
+/-- Restriction to invariants is additive. -/
+@[simp]
+theorem fixedMap_add (f g : Hom R C M N) : (f + g).fixedMap = f.fixedMap + g.fixedMap := by
   ext m
   rfl
 
