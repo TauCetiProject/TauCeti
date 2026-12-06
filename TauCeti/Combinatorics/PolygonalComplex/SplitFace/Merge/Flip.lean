@@ -121,6 +121,15 @@ private theorem flipFacesCornerOrigin_of_eq_inl {c : (C.flipFaces h h₂).Corner
   rw [flipFacesCornerOrigin, hc]
   simp
 
+omit h in
+include h₂ in
+/-- At a position of the merged face before its last position on `g₁`, the rotation adds one. -/
+private theorem coe_finRotate_mergeFacesSides_of_lt_pred
+    (i : Fin (C.mergeFacesSides g₁ g₂ none)) (hi : (i : ℕ) < C.sides g₁ - 1) :
+    (finRotate _ i : ℕ) = i + 1 := by
+  have := C.mergeFacesSides_none g₁ g₂
+  exact Fin.coe_finRotate_of_add_one_lt (by omega)
+
 /-- The sides `x₁ ⋯ xₐ₋₁` of the face `.inr true` of the flipped complex are those of `g₁` one
 position further. -/
 theorem flipFacesCornerOrigin_inr_true_of_lt {k : Fin (C.sides g₁ - 1 + 1)}
@@ -130,9 +139,9 @@ theorem flipFacesCornerOrigin_inr_true_of_lt {k : Fin (C.sides g₁ - 1 + 1)}
   rw [flipFacesCornerOrigin_of_eq_inl h h₂
     (splitFaceCornerOrigin_inr_true_of_lt (by dsimp only; omega)),
     mergeFacesCornerOrigin_none_of_lt
-      (by rw [Fin.coe_finRotate_of_add_one_lt (by dsimp only; omega)]; exact hk)]
+      (by rw [coe_finRotate_mergeFacesSides_of_lt_pred h₂ _ (by dsimp only; omega)]; exact hk)]
   refine congrArg Sum.inl (Sigma.ext rfl (heq_of_eq (Fin.ext ?_)))
-  exact Fin.coe_finRotate_of_add_one_lt (by dsimp only; omega)
+  exact coe_finRotate_mergeFacesSides_of_lt_pred h₂ _ (by dsimp only; omega)
 
 /-- The side `y₀` of the face `.inr true` of the flipped complex is the second side of `g₂`. -/
 theorem flipFacesCornerOrigin_inr_true_of_eq {k : Fin (C.sides g₁ - 1 + 1)}
@@ -142,10 +151,13 @@ theorem flipFacesCornerOrigin_inr_true_of_eq {k : Fin (C.sides g₁ - 1 + 1)}
   rw [flipFacesCornerOrigin_of_eq_inl h h₂
     (splitFaceCornerOrigin_inr_true_of_lt (by dsimp only; omega)),
     mergeFacesCornerOrigin_none_of_not_lt
-      (by rw [Fin.coe_finRotate_of_add_one_lt (by dsimp only; omega)]; dsimp only; omega)]
+      (by
+        rw [coe_finRotate_mergeFacesSides_of_lt_pred h₂ _ (by dsimp only; omega)]
+        dsimp only
+        omega)]
   refine congrArg Sum.inl (Sigma.ext rfl (heq_of_eq (Fin.ext ?_)))
   dsimp only
-  rw [Fin.coe_finRotate_of_add_one_lt (by dsimp only; omega)]
+  rw [coe_finRotate_mergeFacesSides_of_lt_pred h₂ _ (by dsimp only; omega)]
   dsimp only
   omega
 
@@ -234,14 +246,22 @@ theorem flipFacesCornerOrigin_inl (g : {g : C.Face // g ≠ g₁ ∧ g ≠ g₂}
 
 /-! ### The new edge -/
 
+/-- A corner of the rotated merged face sits where the side of the merged face at the same
+position ends. -/
+private theorem src_side_rotateFaces_mergeFaces_none (i : Fin (C.mergeFacesSides g₁ g₂ none)) :
+    ((C.mergeFaces h).rotateFaces fun g => g.elim 1 fun _ => 0).graph.src
+        (((C.mergeFaces h).rotateFaces fun g => g.elim 1 fun _ => 0).side none i) =
+      C.graph.tgt (C.outgoing (C.mergeFacesCornerOrigin g₁ g₂ ⟨none, i⟩)) := by
+  rw [rotateFaces_side, Option.elim_none, pow_one, ← (C.mergeFaces h).tgt_side,
+    ← outgoing_def _ ⟨_, _⟩]
+  simp only [SerreGraph.restrict_tgt, coe_outgoing_mergeFaces]
+
 /-- The new dart of the flipped complex starts where the second side `y₀` of `g₂` ends. -/
 theorem src_flipFaces_inr_true :
     (C.flipFaces h h₂).graph.src (.inr true) = C.graph.tgt (C.side g₂ ⟨1, h₂⟩) := by
   have := C.sides_pos g₁
-  rw [SerreGraph.addEdge_src_inr_true, rotateFaces_side, Option.elim_none, pow_one,
-    ← (C.mergeFaces h).tgt_side, ← outgoing_def _ ⟨_, _⟩]
-  simp only [SerreGraph.restrict_tgt, coe_outgoing_mergeFaces]
-  rw [mergeFacesCornerOrigin_none_of_not_lt (by dsimp only; omega), outgoing_def]
+  rw [SerreGraph.addEdge_src_inr_true, src_side_rotateFaces_mergeFaces_none,
+    mergeFacesCornerOrigin_none_of_not_lt (by dsimp only; omega), outgoing_def]
   refine congrArg (fun i => C.graph.tgt (C.side g₂ i)) (Fin.ext ?_)
   dsimp only
   omega
@@ -250,10 +270,8 @@ theorem src_flipFaces_inr_true :
 side `x₀` of `g₁` ends. -/
 theorem tgt_flipFaces_inr_true (h₁ : 1 < C.sides g₁) :
     (C.flipFaces h h₂).graph.tgt (.inr true) = C.graph.tgt (C.side g₁ ⟨0, C.sides_pos g₁⟩) := by
-  rw [SerreGraph.addEdge_tgt_inr_true, rotateFaces_side, Option.elim_none, pow_one,
-    ← (C.mergeFaces h).tgt_side, ← outgoing_def _ ⟨_, _⟩]
-  simp only [SerreGraph.restrict_tgt, coe_outgoing_mergeFaces]
-  rw [mergeFacesCornerOrigin_none_of_lt (by dsimp only; omega), outgoing_def]
+  rw [SerreGraph.addEdge_tgt_inr_true, src_side_rotateFaces_mergeFaces_none,
+    mergeFacesCornerOrigin_none_of_lt (by dsimp only; omega), outgoing_def]
 
 /-- A face of the flipped complex has as many sides as the face of `C` it corresponds to under
 `splitFaceMergeFacesFaceEquiv`, which sends `.inr true` to `g₁`, `.inr false` to `g₂` and every
@@ -261,6 +279,9 @@ other face to itself. -/
 theorem sides_flipFaces (f : (C.flipFaces h h₂).Face) :
     (C.flipFaces h h₂).sides f = C.sides (C.splitFaceMergeFacesFaceEquiv h h₂ f) := by
   refine Eq.trans ?_ (C.sides_splitFaceMergeFacesFaceEquiv h h₂ f).symm
+  -- Rotating the merged face changes neither the faces nor their numbers of sides, so the split
+  -- complexes with and without the rotation have the same `sides`. This is `rfl` only once the
+  -- kind of face is known, because `splitFaceSides` is defined by cases on it.
   obtain g | _ | _ := f <;> rfl
 
 /-- If every face of `C` has `n` sides, then so does every face of the flipped complex. In
