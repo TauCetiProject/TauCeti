@@ -118,9 +118,9 @@ theorem coe_sphereBallBoundaryInclusion_snd (q : sphere (0 : E) 1 × sphere (0 :
 /-- A tube point of unit disc norm is the inclusion of its full boundary point. -/
 theorem sphereBallBoundaryInclusion_mk_of_norm_eq_one
     (p : sphere (0 : E) 1 × closedBall (0 : F) 1) (hp : ‖(p.2 : F)‖ = 1) :
-    sphereBallBoundaryInclusion (p.1, ⟨p.2, mem_sphere_zero_iff_norm.mpr hp⟩) = p := by
+    sphereBallBoundaryInclusion (p.1, ⟨(p.2 : F), mem_sphere_zero_iff_norm.mpr hp⟩) = p := by
   let q : sphere (0 : E) 1 × sphere (0 : F) 1 :=
-    (p.1, ⟨p.2, mem_sphere_zero_iff_norm.mpr hp⟩)
+    (p.1, ⟨(p.2 : F), mem_sphere_zero_iff_norm.mpr hp⟩)
   exact Prod.ext (sphereBallBoundaryInclusion_fst q)
     (Subtype.ext (coe_sphereBallBoundaryInclusion_snd q))
 
