@@ -31,6 +31,14 @@ pairwise-disjoint open cover has a closed-immersion inclusion.
 These inclusions support clopen decompositions.
 An immersion which is both open and closed has a bundled clopen range
 (`AlgebraicGeometry.Scheme.Hom.clopensRange`).
+
+## Provenance
+
+`AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_factors` is adapted from `grh-lean`
+(https://github.com/lsernau/grh-lean at commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
+Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/General/Geometry/PointsOfProperSchemes.lean`
+(`New.Variety.exists_ideal_le_ker_iff_factors`).
 -/
 
 public section

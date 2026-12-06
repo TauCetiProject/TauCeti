@@ -83,13 +83,19 @@ pointwise with members of a finite group on a dense set of rational points.
   after a jointly injective family of ring homomorphisms.
 * `AlgebraicGeometry.exists_mem_eq_of_dense_iUnion_range_of_isSeparated` and its variant `'` over
   a base scheme: rigidity under a finite set of morphisms from a reduced irreducible scheme.
-* `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq`: for a separated scheme `X`,
-  the equalizer locus of two `A`-valued points is cut out by an ideal of `A`.
+* `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq_of_isSeparated` and
+  `AlgebraicGeometry.Scheme.Hom.exists_ideal_le_ker_iff_points_eq`: for a separated morphism
+  `s : X ⟶ S` (or a separated scheme `X`), the equalizer locus of two `A`-valued points agreeing
+  over `S` is cut out by an ideal of `A`.
 
 ## References
 
 * [M. Kisin, K. Madapusi Pera, G. Pappas, S. W. Shin, *Honda–Tate theory for Shimura varieties*]
   (KMPS22), Lemma 2.2.11.
+* `grh-lean` (https://github.com/lsernau/grh-lean at commit
+  `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+  `src/Lib/General/Geometry/PointsOfProperSchemes.lean`
+  (`New.Variety.exists_ideal_le_ker_iff_points_eq`).
 -/
 
 public section
@@ -319,20 +325,30 @@ theorem exists_mem_eq_of_dense_iUnion_range_of_isSeparated' [X.Over S] [Y.Over S
 
 end Rigidity
 
+/-- For two `A`-valued points of `X` agreeing after a separated morphism `s : X ⟶ S`, there is an
+ideal `I` of `A` such that the points agree after `f : A ⟶ B` iff `I ≤ RingHom.ker f.hom`. -/
+theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq_of_isSeparated {X S : Scheme} (s : X ⟶ S)
+    [IsSeparated s] {A : CommRingCat} (x y : Spec A ⟶ X) (h : x ≫ s = y ≫ s) :
+    ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
+      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom := by
+  obtain ⟨I, -, hI⟩ :=
+    Scheme.Hom.exists_ideal_le_ker_iff_factors (pullback.diagonal s) (pullback.lift x y h)
+  refine ⟨I, fun B f ↦ Iff.trans ⟨?_, ?_⟩ (hI f.hom).symm⟩
+  · intro hxy
+    exact ⟨Spec.map f ≫ x, by apply pullback.hom_ext <;> simp [hxy]⟩
+  · rintro ⟨l, hl⟩
+    have h1 := congrArg (· ≫ pullback.fst s s) hl
+    have h2 := congrArg (· ≫ pullback.snd s s) hl
+    simp only [Category.assoc, pullback.lift_fst, pullback.lift_snd, pullback.diagonal_fst,
+      pullback.diagonal_snd, Category.comp_id] at h1 h2
+    exact h1.symm.trans h2
+
 /-- For two `A`-valued points of a separated scheme `X`, there is an ideal `I` of `A` such that
 the points agree after `f : A ⟶ B` iff `I ≤ RingHom.ker f.hom`. -/
 theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq {X : Scheme} [X.IsSeparated]
     {A : CommRingCat} (x y : Spec A ⟶ X) :
     ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
-      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom := by
-  obtain ⟨I, -, hI⟩ := Scheme.Hom.exists_ideal_le_ker_iff_factors (diag X) (prod.lift x y)
-  refine ⟨I, fun B f ↦ Iff.trans ⟨?_, ?_⟩ (hI f.hom).symm⟩
-  · intro hxy
-    exact ⟨Spec.map f ≫ x, by ext <;> simp [hxy]⟩
-  · rintro ⟨l, hl⟩
-    have h1 := congrArg (· ≫ prod.fst) hl
-    have h2 := congrArg (· ≫ prod.snd) hl
-    simp only [Category.assoc, prod.lift_fst, prod.lift_snd, diag, Category.comp_id] at h1 h2
-    exact h1.symm.trans h2
+      Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom :=
+  exists_ideal_le_ker_iff_points_eq_of_isSeparated (terminal.from X) x y (terminal.hom_ext _ _)
 
 end AlgebraicGeometry
