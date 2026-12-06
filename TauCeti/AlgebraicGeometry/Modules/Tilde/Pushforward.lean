@@ -79,72 +79,6 @@ theorem tildeRestrictScalarsIsoPushforward_hom_toOpen (m : M) :
   exact pushforwardCompModuleSpecΓFunctorIso_inv_app_apply φ (tilde M)
     (((ModuleCat.restrictScalars φ.hom).map ((tilde.toTildeΓNatIso (R := S)).hom.app M)) m)
 
-section Localization
-
-variable {R : CommRingCat.{u}}
-
-/-- If `g : M → N` is the localization of `M` away from `f`, then at every prime `p` not
-containing `f` the localized map `M_p → N_p` is bijective. -/
-theorem bijective_comapFun_of_isLocalizedModule {M N : ModuleCat.{u} R} (g : M ⟶ N) (f : R)
-    [IsLocalizedModule (.powers f) g.hom] (p : PrimeSpectrum R) (hp : f ∉ p.asIdeal) :
-    Function.Bijective (StructureSheaf.Localizations.comapFun g.hom p) := by
-  have hpow (n : ℕ) : f ^ n ∈ p.asIdeal.primeCompl := fun h ↦ hp (p.isPrime.mem_of_pow_mem n h)
-  refine ⟨fun a b hab ↦ ?_, fun b ↦ ?_⟩
-  · induction a using LocalizedModule.induction_on with | h a s => ?_
-    induction b using LocalizedModule.induction_on with | h b t => ?_
-    simp only [StructureSheaf.Localizations.comapFun_mk, LocalizedModule.mk_eq,
-      Submonoid.smul_def] at hab ⊢
-    obtain ⟨c, hc⟩ := hab
-    rw [← map_smul, ← map_smul, ← map_smul, ← map_smul] at hc
-    -- `g` identifies elements that agree after multiplication by a power of `f`, and `f ∉ p`
-    obtain ⟨⟨_, n, rfl⟩, hn⟩ := IsLocalizedModule.exists_of_eq (S := .powers f) hc
-    refine ⟨⟨f ^ n * c, p.asIdeal.primeCompl.mul_mem (hpow n) c.property⟩, ?_⟩
-    simpa only [Submonoid.smul_def, mul_smul, RingHom.id_apply] using hn
-  · induction b using LocalizedModule.induction_on with | h b s => ?_
-    -- every element of `N` is `g a / f ^ n`
-    obtain ⟨⟨a, ⟨_, n, rfl⟩⟩, ha⟩ := IsLocalizedModule.surj (.powers f) g.hom b
-    refine ⟨LocalizedModule.mk a ⟨f ^ n * s, p.asIdeal.primeCompl.mul_mem (hpow n) s.property⟩,
-      ?_⟩
-    rw [StructureSheaf.Localizations.comapFun_mk]
-    simp only [Submonoid.smul_def] at ha
-    rw [← ha, LocalizedModule.mk_eq]
-    exact ⟨1, by simp [Submonoid.smul_def, mul_smul, smul_comm (f ^ n) (s : R)]⟩
-
-/-- **The associated sheaf of a localization away from `f` agrees over `D(f)`**: if `g : M → N`
-is the localization of `M` away from `f`, then `M~ ⟶ N~` is bijective on sections over every
-open contained in the basic open `D(f)`. -/
-theorem bijective_tilde_map_app_of_le_basicOpen {M N : ModuleCat.{u} R} (g : M ⟶ N) (f : R)
-    [IsLocalizedModule (.powers f) g.hom] {U : (Spec R).Opens}
-    (hU : U ≤ PrimeSpectrum.basicOpen f) :
-    Function.Bijective ((tilde.map g).val.app (.op U)) := by
-  -- A section over `U` is a family of elements of the `M_q`, `q ∈ U`, which is locally a
-  -- fraction, and `tilde.map g` acts on it pointwise through the bijections `M_q → N_q`.
-  have he (q : U) := bijective_comapFun_of_isLocalizedModule g f q.val (hU q.property)
-  refine ⟨fun s t hst ↦ Subtype.ext (funext fun q ↦ (he q).1 (congr_arg (fun x ↦ x.val q) hst)),
-    fun t ↦ ?_⟩
-  let s : Π q : U, StructureSheaf.Localizations M q.val :=
-    fun q ↦ Function.surjInv (he q).2 (t.val q)
-  have hs (q : U) : StructureSheaf.Localizations.comapFun g.hom q.val (s q) = t.val q :=
-    Function.surjInv_eq (he q).2 _
-  refine ⟨⟨s, fun q ↦ ?_⟩, Subtype.ext (funext hs)⟩
-  -- Near `q`, the section `t` is a fraction `n / h`; writing `f ^ k • n = g a`, the pointwise
-  -- preimage `s` is the fraction `a / (f ^ k * h)` there.
-  obtain ⟨V, hqV, i, n, h, w⟩ := t.property q
-  obtain ⟨⟨a, _, k, rfl⟩, ha⟩ := IsLocalizedModule.surj (.powers f) g.hom n
-  refine ⟨V, hqV, i, a, f ^ k * h, fun x ↦ ?_⟩
-  obtain ⟨hh, hx⟩ := w x
-  have hfx : f ^ k * h ∉ x.val.asIdeal := x.val.asIdeal.primeCompl.mul_mem
-    (fun hk ↦ hU (i.le x.property) (x.val.isPrime.mem_of_pow_mem k hk)) hh
-  refine ⟨hfx, (he _).1 ?_⟩
-  dsimp only at hx ⊢
-  refine ((hs (i x)).trans hx).trans
-    (Eq.trans ?_ (StructureSheaf.Localizations.comapFun_mk g.hom _ a ⟨f ^ k * h, hfx⟩).symm)
-  simp only [Submonoid.smul_def] at ha
-  rw [← ha, LocalizedModule.mk_eq]
-  exact ⟨1, by simp [Submonoid.smul_def, mul_smul, smul_comm (f ^ k) h]⟩
-
-end Localization
-
 section ToPushforward
 
 variable {R S : CommRingCat.{u}} (φ : R ⟶ S) {M : ModuleCat.{u} R} {N : ModuleCat.{u} S}
@@ -161,10 +95,12 @@ def tildeToPushforward (g : M ⟶ (ModuleCat.restrictScalars φ.hom).obj N) :
 theorem tildeToPushforward_toOpen (g : M ⟶ (ModuleCat.restrictScalars φ.hom).obj N) (m : M) :
     dsimp% only [sheafCompose_obj_obj, Functor.comp_obj, CommRingCat.forgetToRingCat_obj]
     ((tildeToPushforward φ g).val.app (.op ⊤) (tilde.toOpen M ⊤ m) = tilde.toOpen N ⊤ (g m)) := by
-  rw [tildeToPushforward]
-  -- The composite is the associated-sheaf map followed by the comparison isomorphism.
-  erw [Scheme.Modules.Hom.comp_val_app_apply, tilde_map_val_app_toOpen]
-  exact tildeRestrictScalarsIsoPushforward_hom_toOpen φ N (g m)
+  let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
+  change (tildeToPushforward φ g).app ⊤ s = _
+  rw [tildeToPushforward, Scheme.Modules.Hom.comp_app, ConcreteCategory.comp_apply]
+  have hg : (tilde.map g).app ⊤ s = tilde.toOpen _ ⊤ (g m) := tilde_map_val_app_toOpen g ⊤ m
+  exact (congrArg ((tildeRestrictScalarsIsoPushforward φ N).hom.app ⊤) hg).trans
+    (tildeRestrictScalarsIsoPushforward_hom_toOpen φ N (g m))
 
 /-- If `g : M → N` is the localization of `M` away from `f`, then `M~ ⟶ (Spec φ)_* N~` is
 bijective on sections over every open contained in the basic open `D(f)`. When `φ` is the
@@ -192,6 +128,14 @@ need them. -/
 variable {R S T : CommRingCat.{u}} {M : ModuleCat.{u} R} {N : ModuleCat.{u} S}
   {P : ModuleCat.{u} T}
 
+-- Preimages of the whole scheme are definitionally the whole scheme.
+private theorem pushforwardCongr_hom_app_top {X Y : Scheme.{u}} {f g : X ⟶ Y} (h : f = g)
+    (F : X.Modules) : ((Scheme.Modules.pushforwardCongr h).hom.app F).app ⊤ = 𝟙 Γ(F, ⊤) := by
+  subst g
+  rw [Scheme.Modules.pushforwardCongr_hom_app_app]
+  change F.presheaf.map (𝟙 _) = _
+  exact F.presheaf.map_id _
+
 /-- Along a morphism `a` equal to `Spec.map φ`, the morphism `M~ ⟶ a_* N~` induced by `g` sends
 the section of `m` over an open `U` to the section of `g m` over `a⁻¹ U`. -/
 theorem tildeToPushforward_comp_pushforwardCongr_toOpen {φ : R ⟶ S} {a : Spec S ⟶ Spec R}
@@ -204,9 +148,11 @@ theorem tildeToPushforward_comp_pushforwardCongr_toOpen {φ : R ⟶ S} {a : Spec
   -- pushforwards along `Spec.map φ = a` acts on global sections by the identity restriction.
   have h1 : (tildeToPushforward φ g ≫ (Scheme.Modules.pushforwardCongr ha).hom.app _).val.app
       (.op ⊤) (tilde.toOpen M ⊤ m) = tilde.toOpen N ⊤ (g m) := by
-    subst ha
-    have h := tildeToPushforward_toOpen φ g m
-    erw [Scheme.Modules.Hom.comp_val_app_apply, h]
+    let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
+    change (tildeToPushforward φ g ≫ (Scheme.Modules.pushforwardCongr ha).hom.app _).app ⊤ s = _
+    rw [Scheme.Modules.Hom.comp_app, pushforwardCongr_hom_app_top]
+    exact (ConcreteCategory.congr_hom (Category.comp_id _) s).trans
+      (tildeToPushforward_toOpen φ g m)
   -- The sections over `U` are restrictions of global sections, and morphisms commute with
   -- restriction.
   have h2 := ConcreteCategory.congr_hom (tilde.toOpen_res M ⊤ U (homOfLE le_top)) m
@@ -227,12 +173,11 @@ theorem tildeToPushforward_comp_pushforwardCongr_id {φ : R ⟶ R} {a : Spec R �
   obtain rfl : φ = 𝟙 R := Spec.map_injective (haid.trans (Spec.map_id R).symm)
   apply tilde_hom_ext
   intro m
-  have h1 := tildeToPushforward_toOpen (𝟙 R) g m
-  -- `erw` unfolds the scheme-module section wrappers; the isomorphisms identifying pushforwards
-  -- along equal morphisms act on global sections by restriction along `⊤ = ⊤`.
-  erw [Scheme.Modules.Hom.comp_val_app_apply, Scheme.Modules.Hom.comp_val_app_apply,
-    Scheme.Modules.Hom.comp_val_app_apply, h1, hg]
-  rfl
+  let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
+  change (tildeToPushforward (𝟙 R) g ≫ _).app ⊤ s = Scheme.Modules.Hom.app (𝟙 (tilde M)) ⊤ s
+  simp only [Scheme.Modules.Hom.comp_app, pushforwardCongr_hom_app_top,
+    Scheme.Modules.pushforwardId_hom_app_app, Scheme.Modules.Hom.id_app, ConcreteCategory.id_apply]
+  exact (tildeToPushforward_toOpen (𝟙 R) g m).trans (congrArg (tilde.toOpen M ⊤) (hg m))
 
 /-- The morphisms `M~ ⟶ (Spec φ)_* N~` compose: if `k = h ∘ g` and `Spec χ = Spec ψ ≫ Spec φ`, the
 morphism induced by `k` is the composite of those induced by `g` and `h`, up to the identification
@@ -253,15 +198,17 @@ theorem tildeToPushforward_comp_pushforwardCongr_comp {φ : R ⟶ S} {ψ : S ⟶
   obtain rfl : χ = φ ≫ ψ := Spec.map_injective (hcomp.trans (Spec.map_comp φ ψ).symm)
   apply tilde_hom_ext
   intro m
-  have h1 := tildeToPushforward_toOpen φ g m
-  have h2 := tildeToPushforward_toOpen ψ h (g m)
-  have h3 := tildeToPushforward_toOpen (φ ≫ ψ) k m
-  -- Both sides send the global section of `m` to that of `k m = h (g m)`; `erw` unfolds the
-  -- section wrappers, and the identifications of pushforwards act on global sections trivially.
-  erw [Scheme.Modules.Hom.comp_val_app_apply, Scheme.Modules.Hom.comp_val_app_apply,
-    Scheme.Modules.Hom.comp_val_app_apply, h3, Scheme.Modules.Hom.comp_val_app_apply,
-    Scheme.Modules.Hom.comp_val_app_apply, h1]
-  erw [Scheme.Modules.Hom.comp_val_app_apply, h2, hk]
+  let s : Γ(tilde M, ⊤) := tilde.toOpen M ⊤ m
+  change (tildeToPushforward (φ ≫ ψ) k ≫ _).app ⊤ s = (tildeToPushforward φ g ≫ _).app ⊤ s
+  simp only [Scheme.Modules.Hom.comp_app, Scheme.Modules.pushforward_map_app,
+    Scheme.Hom.preimage_top, pushforwardCongr_hom_app_top,
+    Scheme.Modules.pushforwardComp_inv_app_app]
+  have hg : (tildeToPushforward φ g).app ⊤ s = tilde.toOpen N ⊤ (g m) :=
+    tildeToPushforward_toOpen φ g m
+  refine (tildeToPushforward_toOpen (φ ≫ ψ) k m).trans ?_
+  refine (congrArg (tilde.toOpen P ⊤) (hk m)).trans (Eq.symm ?_)
+  exact (congrArg ((tildeToPushforward ψ h).app ⊤) hg).trans
+    (tildeToPushforward_toOpen ψ h (g m))
 
 end Composition
 

@@ -220,6 +220,72 @@ theorem subsingleton_tilde_of_forall_notMem_support {M : ModuleCat.{u} R} {U : (
 
 end Exactness
 
+section Localization
+
+variable {R : CommRingCat.{u}}
+
+/-- If `g : M → N` is the localization of `M` away from `f`, then at every prime `p` not
+containing `f` the localized map `M_p → N_p` is bijective. -/
+theorem bijective_comapFun_of_isLocalizedModule {M N : ModuleCat.{u} R} (g : M ⟶ N) (f : R)
+    [IsLocalizedModule (.powers f) g.hom] (p : PrimeSpectrum R) (hp : f ∉ p.asIdeal) :
+    Function.Bijective (StructureSheaf.Localizations.comapFun g.hom p) := by
+  have hpow (n : ℕ) : f ^ n ∈ p.asIdeal.primeCompl := fun h ↦ hp (p.isPrime.mem_of_pow_mem n h)
+  refine ⟨fun a b hab ↦ ?_, fun b ↦ ?_⟩
+  · induction a using LocalizedModule.induction_on with | h a s => ?_
+    induction b using LocalizedModule.induction_on with | h b t => ?_
+    simp only [StructureSheaf.Localizations.comapFun_mk, LocalizedModule.mk_eq,
+      Submonoid.smul_def] at hab ⊢
+    obtain ⟨c, hc⟩ := hab
+    rw [← map_smul, ← map_smul, ← map_smul, ← map_smul] at hc
+    -- `g` identifies elements that agree after multiplication by a power of `f`, and `f ∉ p`
+    obtain ⟨⟨_, n, rfl⟩, hn⟩ := IsLocalizedModule.exists_of_eq (S := .powers f) hc
+    refine ⟨⟨f ^ n * c, p.asIdeal.primeCompl.mul_mem (hpow n) c.property⟩, ?_⟩
+    simpa only [Submonoid.smul_def, mul_smul, RingHom.id_apply] using hn
+  · induction b using LocalizedModule.induction_on with | h b s => ?_
+    -- every element of `N` is `g a / f ^ n`
+    obtain ⟨⟨a, ⟨_, n, rfl⟩⟩, ha⟩ := IsLocalizedModule.surj (.powers f) g.hom b
+    refine ⟨LocalizedModule.mk a ⟨f ^ n * s, p.asIdeal.primeCompl.mul_mem (hpow n) s.property⟩,
+      ?_⟩
+    rw [StructureSheaf.Localizations.comapFun_mk]
+    simp only [Submonoid.smul_def] at ha
+    rw [← ha, LocalizedModule.mk_eq]
+    exact ⟨1, by simp [Submonoid.smul_def, mul_smul, smul_comm (f ^ n) (s : R)]⟩
+
+/-- **The associated sheaf of a localization away from `f` agrees over `D(f)`**: if `g : M → N`
+is the localization of `M` away from `f`, then `M~ ⟶ N~` is bijective on sections over every
+open contained in the basic open `D(f)`. -/
+theorem bijective_tilde_map_app_of_le_basicOpen {M N : ModuleCat.{u} R} (g : M ⟶ N) (f : R)
+    [IsLocalizedModule (.powers f) g.hom] {U : (Spec R).Opens}
+    (hU : U ≤ PrimeSpectrum.basicOpen f) :
+    Function.Bijective ((tilde.map g).val.app (.op U)) := by
+  -- A section over `U` is a family of elements of the `M_q`, `q ∈ U`, which is locally a
+  -- fraction, and `tilde.map g` acts on it pointwise through the bijections `M_q → N_q`.
+  have he (q : U) := bijective_comapFun_of_isLocalizedModule g f q.val (hU q.property)
+  refine ⟨fun s t hst ↦ Subtype.ext (funext fun q ↦ (he q).1 (congr_arg (fun x ↦ x.val q) hst)),
+    fun t ↦ ?_⟩
+  let s : Π q : U, StructureSheaf.Localizations M q.val :=
+    fun q ↦ Function.surjInv (he q).2 (t.val q)
+  have hs (q : U) : StructureSheaf.Localizations.comapFun g.hom q.val (s q) = t.val q :=
+    Function.surjInv_eq (he q).2 _
+  refine ⟨⟨s, fun q ↦ ?_⟩, Subtype.ext (funext hs)⟩
+  -- Near `q`, the section `t` is a fraction `n / h`; writing `f ^ k • n = g a`, the pointwise
+  -- preimage `s` is the fraction `a / (f ^ k * h)` there.
+  obtain ⟨V, hqV, i, n, h, w⟩ := t.property q
+  obtain ⟨⟨a, _, k, rfl⟩, ha⟩ := IsLocalizedModule.surj (.powers f) g.hom n
+  refine ⟨V, hqV, i, a, f ^ k * h, fun x ↦ ?_⟩
+  obtain ⟨hh, hx⟩ := w x
+  have hfx : f ^ k * h ∉ x.val.asIdeal := x.val.asIdeal.primeCompl.mul_mem
+    (fun hk ↦ hU (i.le x.property) (x.val.isPrime.mem_of_pow_mem k hk)) hh
+  refine ⟨hfx, (he _).1 ?_⟩
+  dsimp only at hx ⊢
+  refine ((hs (i x)).trans hx).trans
+    (Eq.trans ?_ (StructureSheaf.Localizations.comapFun_mk g.hom _ a ⟨f ^ k * h, hfx⟩).symm)
+  simp only [Submonoid.smul_def] at ha
+  rw [← ha, LocalizedModule.mk_eq]
+  exact ⟨1, by simp [Submonoid.smul_def, mul_smul, smul_comm (f ^ k) h]⟩
+
+end Localization
+
 section BaseChange
 
 open scoped ChangeOfRings

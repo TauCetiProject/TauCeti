@@ -65,15 +65,6 @@ universe u
 variable (R : Type u) [CommRing R] {N V : Type u} [AddCommGroup N] [AddCommGroup V] [Module ℝ V]
   {i : N →+ V} {Φ : Fan i}
 
-/-- The restriction `R[P_σ] → R[P_τ]` of chart rings along an inclusion of cones `τ ≤ σ`, as a
-morphism of commutative rings. It is the ring map underlying `TauCeti.Toric.faceAffineChartRingMap`
-(`TauCeti.Toric.faceAffineChartRingMap_toRingHom`), written as the map of monoid algebras along
-which the chart section modules restrict scalars. -/
-abbrev chartRestrictRingHom {σ τ : Φ.cones} (h : τ ≤ σ) :
-    CommRingCat.of (affineChartRing R Φ.lattice σ.val) ⟶
-      CommRingCat.of (affineChartRing R Φ.lattice τ.val) :=
-  CommRingCat.ofHom (mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)))
-
 variable (Φ) in
 /-- The monomial section module of a cone, as a module over its chart ring. -/
 abbrev coneDivisorSectionsModuleCat (σ : Φ.cones) (a : Φ.Ray → ℤ) :
@@ -89,16 +80,13 @@ abbrev coneDivisorSectionsRestrictHom {σ τ : Φ.cones} (h : τ ≤ σ) (a : Φ
   ModuleCat.ofHom (coneDivisorSectionsRestrictOverChart h a)
 
 /-- Face restriction of monomial sections keeps each coefficient. -/
+-- Rewrite before simp visits the ring map inside the restriction morphism.
+@[simp↓]
 theorem coe_coneDivisorSectionsRestrictHom_apply {σ τ : Φ.cones} (h : τ ≤ σ) {a : Φ.Ray → ℤ}
     (f : Φ.coneDivisorSections R σ a) :
     Subtype.val (p := (· ∈ Φ.coneDivisorSections R τ a))
       (coneDivisorSectionsRestrictHom R h a f) = f :=
   coe_coneDivisorSectionsRestrictOverChart h f
-
-/-- The face chart morphism of `τ ≤ σ` is the spectrum of the restriction of chart rings. -/
-theorem spec_map_chartRestrictRingHom {σ τ : Φ.cones} (f : τ ⟶ σ) :
-    Spec.map (chartRestrictRingHom R (leOfHom f)) = (Φ.affineChartDiagram R).map f := by
-  rw [affineChartDiagram_map, faceAffineChartMap_def, faceAffineChartRingMap_toRingHom]
 
 variable (Φ) in
 /-- The gluing datum of the sheaves `S_σ(D)~` on the affine charts of a fan, along the morphisms
@@ -111,14 +99,16 @@ induced by face restriction of monomial sections. -/
       (coneDivisorSectionsRestrictHom R (leOfHom f) a) ≫
     (Scheme.Modules.pushforwardCongr (spec_map_chartRestrictRingHom R f)).hom.app _
   map_id σ V s := by
-    have key := congr_arg (fun φ ↦ (Scheme.Modules.Hom.app φ V) s)
+    have key := congrArg (fun φ ↦ (Scheme.Modules.Hom.app φ V) s)
       (TauCeti.AlgebraicGeometry.tildeToPushforward_comp_pushforwardCongr_id
         (spec_map_chartRestrictRingHom R (𝟙 σ)) ((Φ.affineChartDiagram R).map_id σ)
         (coneDivisorSectionsRestrictHom R (leOfHom (𝟙 σ)) a) fun _ ↦
           Subtype.ext (coe_coneDivisorSectionsRestrictHom_apply R _ _))
+    -- On sections, the identity pushforward comparison acts by the identity and the
+    -- comparison along `map_id` is the restriction along the displayed equality of opens.
     exact key
   map_comp f g V s := by
-    have key := congr_arg (fun φ ↦ (Scheme.Modules.Hom.app φ V) s)
+    have key := congrArg (fun φ ↦ (Scheme.Modules.Hom.app φ V) s)
       (TauCeti.AlgebraicGeometry.tildeToPushforward_comp_pushforwardCongr_comp
         (spec_map_chartRestrictRingHom R g) (spec_map_chartRestrictRingHom R f)
         (spec_map_chartRestrictRingHom R (f ≫ g)) ((Φ.affineChartDiagram R).map_comp f g)
@@ -128,6 +118,8 @@ induced by face restriction of monomial sections. -/
           ((coe_coneDivisorSectionsRestrictHom_apply R _ x).trans
             ((coe_coneDivisorSectionsRestrictHom_apply R _ _).trans
               (coe_coneDivisorSectionsRestrictHom_apply R _ x)).symm))
+    -- The iterated pushforward has sections over the iterated preimage by definition.
+    -- The comparison along `map_comp` restricts to that preimage along the equality of opens.
     exact key
 
 /-- The module of the gluing datum on the chart of `σ` is `S_σ(D)~`. -/
@@ -160,18 +152,19 @@ theorem bijective_divisorSheafGlueData_map_app (a : Φ.Ray → ℤ) {τ σ : Φ.
   have hW' : W ≤ PrimeSpectrum.basicOpen (single (⟨m, hm⟩ : dualSemigroup Φ.lattice σ.val)
       (1 : R)) := by
     intro x hx
-    have : x ∈ Set.range ((Φ.affineChartDiagram R).map f) := Scheme.Hom.mem_opensRange.1 (hW hx)
-    exact (Set.ext_iff.1 (range_faceAffineChartMap R Φ.lattice (Φ.isToricCone σ.property).fg
-      (Φ.isFaceOf_of_le σ.property τ.property (leOfHom f)) ⟨m, hm⟩ htau) x).1 this
+    have hxRange : x ∈ Set.range ((Φ.affineChartDiagram R).map f) :=
+      Scheme.Hom.mem_opensRange.1 (hW hx)
+    change x ∈ Set.range (faceAffineChartMap R Φ.lattice
+      (Φ.isFaceOf_of_le σ.property τ.property (leOfHom f))) at hxRange
+    rw [range_faceAffineChartMap R Φ.lattice (Φ.isToricCone σ.property).fg _ ⟨m, hm⟩ htau]
+      at hxRange
+    exact hxRange
   -- The transition morphism is the morphism induced by face restriction, followed by an
   -- isomorphism identifying pushforwards along equal morphisms.
-  have : IsIso (((Scheme.Modules.pushforwardCongr (spec_map_chartRestrictRingHom R f)).hom.app
-      (tilde (Φ.coneDivisorSectionsModuleCat R τ a))).app W) :=
-    Scheme.Modules.Hom.isIso_iff_isIso_app.mp (Iso.isIso_hom
-      ((Scheme.Modules.pushforwardCongr (spec_map_chartRestrictRingHom R f)).app _)) W
-  exact (ConcreteCategory.bijective_of_isIso
-      (((Scheme.Modules.pushforwardCongr (spec_map_chartRestrictRingHom R f)).hom.app
-        (tilde (Φ.coneDivisorSectionsModuleCat R τ a))).app W)).comp
+  let e := (Scheme.Modules.pushforwardCongr (spec_map_chartRestrictRingHom R f)).app
+    (tilde (Φ.coneDivisorSectionsModuleCat R τ a))
+  have : IsIso (e.hom.app W) := Scheme.Modules.Hom.isIso_iff_isIso_app.mp e.isIso_hom W
+  exact (ConcreteCategory.bijective_of_isIso (e.hom.app W)).comp
     (TauCeti.AlgebraicGeometry.bijective_tildeToPushforward_app (chartRestrictRingHom R (leOfHom f))
       (coneDivisorSectionsRestrictHom R (leOfHom f) a) _ hW')
 
@@ -203,6 +196,24 @@ def restrictDivisorSheafIso (a : Φ.Ray → ℤ) (σ : Φ.cones) :
       tilde (Φ.coneDivisorSectionsModuleCat R σ a) :=
   (Φ.divisorSheafGlueData R a).restrictGluedIso
     (fun f _ hW ↦ bijective_divisorSheafGlueData_map_app R a f hW) σ
+
+/-- The restriction isomorphism is induced by the projection of the glued sheaf onto the chart. -/
+theorem restrictDivisorSheafIso_hom (a : Φ.Ray → ℤ) (σ : Φ.cones) :
+    (Φ.restrictDivisorSheafIso R a σ).hom = (Φ.divisorSheafGlueData R a).restrictGluedHom σ :=
+  ModulesGlueData.restrictGluedIso_hom _ _ σ
+
+/-- On an open of a chart, the restriction isomorphism projects sections over its image to
+sections of the associated sheaf of monomial sections, using the equality of the open with
+the preimage of its image. -/
+theorem restrictDivisorSheafIso_hom_app_apply (a : Φ.Ray → ℤ) (σ : Φ.cones)
+    (W : (affineChart R Φ.lattice σ.val).Opens)
+    (s : Γ((Φ.divisorSheaf R a).restrict (Φ.affineChartι R σ), W)) :
+    (Φ.restrictDivisorSheafIso R a σ).hom.app W s =
+      (tilde (Φ.coneDivisorSectionsModuleCat R σ a)).presheaf.map
+        (eqToHom ((Φ.affineChartι R σ).preimage_image_eq W).symm).op
+        (((Φ.divisorSheafGlueData R a).π σ).app (Φ.affineChartι R σ ''ᵁ W) s) := by
+  rw [restrictDivisorSheafIso_hom]
+  exact (Φ.divisorSheafGlueData R a).restrictGluedHom_app_apply σ W s
 
 /-- The sheaf `O(D)` is quasi-coherent. -/
 instance isQuasicoherent_divisorSheaf (a : Φ.Ray → ℤ) :
