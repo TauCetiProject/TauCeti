@@ -7,8 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Compactness.Infinity.Bubble
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capped
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.Rescaling.Manifold
 
 /-!
