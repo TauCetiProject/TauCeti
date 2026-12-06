@@ -10,7 +10,6 @@ public import TauCeti.Geometry.Manifold.SmoothEmbedding.Basic
 import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
-import TauCeti.LinearAlgebra.Quotient.Basic
 
 /-!
 # Contact structures: neighbourhood germs with prescribed first-order data
@@ -63,10 +62,8 @@ not claimed to have differential `A` along `i(Q)`.
 * `PartialDiffeomorph.exists_eqOn_map_mfderiv_eq`: a partial diffeomorphism whose differential
   carries the first-order data of `ξ` to those of `ξ'` along `S` agrees on `S` with a partial
   diffeomorphism from a neighbourhood of `S` carrying `ξ` onto `ξ'`.
-* `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv` and
-  `PartialDiffeomorph.injective_of_mkQ_mfderiv_eq`: a partial diffeomorphism carrying `ξ` onto `ξ'`
-  preserves Levi forms, and one carrying `ξ x` onto `ξ' (φ x)` at a point `x` induces an injective
-  map of contact lines there.
+* `PartialDiffeomorph.distributionLeviForm_restrict_mfderiv`: a partial diffeomorphism carrying
+  `ξ` onto `ξ'` preserves Levi forms.
 * `TauCeti.SmoothEmbedding.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq`: an identification of
   the first-order data of two hyperplane fields along an embedded submanifold, over a map `g`,
   extends `g` to a partial diffeomorphism from a neighbourhood of the submanifold carrying one onto
@@ -299,25 +296,6 @@ theorem distributionLeviForm_restrict_mfderiv (φ : PartialDiffeomorph I K M N �
     Submodule.mem_comap, ContinuousLinearMap.coe_coe,
     (φ.isInvertible_mfderiv hn hz).self_apply_inverse]
   exact hw
-
-omit [FiniteDimensional ℝ E] [CompleteSpace F] [I.Boundaryless] [IsManifold I ∞ M]
-  [T2Space M] [SecondCountableTopology M] [IsManifold K ∞ N] in
-/-- **A contactomorphism of hyperplane fields induces injective maps of contact lines.** If the
-differential of a partial diffeomorphism `φ` at a point `x` of its source carries `ξ x` onto
-`ξ' (φ x)` and induces a linear map `c` of contact lines, `[v] ↦ [dφ_x v]`, then `c` is injective.
-The target point is read as any `y` equal to `φ x`, to avoid transporting tangent spaces along the
-equality. -/
-theorem injective_of_mkQ_mfderiv_eq (φ : PartialDiffeomorph I K M N ∞) {x : M}
-    (hx : x ∈ φ.source) (hφx : (ξ x).map (mfderiv I K φ x).toLinearMap = ξ' (φ x)) {y : N}
-    (hy : φ x = y)
-    {c : (TangentSpace I x ⧸ ξ x) →ₗ[ℝ] TangentSpace K y ⧸ ξ' y}
-    (hc : ∀ v, (ξ' y).mkQ (mfderiv I K φ x v) = c ((ξ x).mkQ v)) : Injective c := by
-  subst hy
-  -- `c` is the quotient map of `dφ_x`, and `ξ x` is the full preimage of `ξ' (φ x)`.
-  have hcomap :=
-    (φ.isLocalDiffeomorphAt I K ∞ hx).eq_comap_mfderiv_of_map_mfderiv_eq (by simp) hφx
-  rw [← Submodule.mapQ_eq_of_mkQ_apply_eq hc hcomap.le]
-  exact (Submodule.mapQ_injective_iff _ _ _ hcomap.le).2 hcomap.ge
 
 end PartialDiffeomorph
 
