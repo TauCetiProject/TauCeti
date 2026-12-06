@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.Spectrum.Prime.Topology
 public import Mathlib.Topology.LocallyConstant.Basic
 import TauCeti.RingTheory.Idempotents.Lifting
 import TauCeti.RingTheory.Spectrum.Prime.Idempotent
+import TauCeti.RingTheory.Spectrum.Prime.Topology
 import TauCeti.Topology.LocallyConstant.Comap
 
 /-!
@@ -17,8 +18,10 @@ import TauCeti.Topology.LocallyConstant.Comap
 For a ring homomorphism `f : R →+* S`, pullback along `PrimeSpectrum.comap f` on locally constant
 functions is controlled by whether `f` lifts idempotents:
 
-* `PrimeSpectrum.locallyConstant_comap_injective_of_injective`: if `f : R →+* S` is injective,
-  `Spec f` has dense range and pullback of locally constant functions along `Spec f` is injective.
+* `PrimeSpectrum.locallyConstant_comap_injective_of_ker_le_nilradical` and
+  `PrimeSpectrum.locallyConstant_comap_injective_of_injective`: if `ker f ≤ nilradical R` (in
+  particular, if `f` is injective), `Spec f` has dense range and pullback of locally constant
+  functions along `Spec f` is injective.
 * `PrimeSpectrum.locallyConstant_comap_surjective_of_surjOn_isIdempotentElem` and
   `PrimeSpectrum.locallyConstant_comap_surjective_iff`: idempotent lifting implies surjectivity of
   `LocallyConstant.comap` along `Spec f` for any nonempty target `α`, and is equivalent to it for
@@ -40,23 +43,27 @@ namespace PrimeSpectrum
 
 variable {R S : Type*}
 
+/-- If `RingHom.ker f ≤ nilradical R`, then `PrimeSpectrum.comap f` has dense range, so pullback
+along `PrimeSpectrum.comap f` is injective on locally constant functions valued in any type `α`. -/
+theorem locallyConstant_comap_injective_of_ker_le_nilradical [CommSemiring R] [CommSemiring S]
+    (f : R →+* S) (hf : RingHom.ker f ≤ nilradical R) {α : Type*} :
+    Function.Injective
+      (LocallyConstant.comap (⟨comap f, continuous_comap f⟩ :
+          C(PrimeSpectrum S, PrimeSpectrum R)) :
+        LocallyConstant (PrimeSpectrum R) α → LocallyConstant (PrimeSpectrum S) α) :=
+  LocallyConstant.comap_injective_of_denseRange _
+    ((denseRange_comap_iff_ker_le_nilRadical f).mpr hf)
+
 /-- If `f : R →+* S` is injective, then `PrimeSpectrum.comap f` has dense range, so pullback along
 `PrimeSpectrum.comap f` is injective on locally constant functions valued in any type `α`. -/
-theorem locallyConstant_comap_injective_of_injective [CommRing R] [CommRing S]
+theorem locallyConstant_comap_injective_of_injective [CommSemiring R] [CommSemiring S]
     (f : R →+* S) (hf : Function.Injective f) {α : Type*} :
     Function.Injective
       (LocallyConstant.comap (⟨comap f, continuous_comap f⟩ :
           C(PrimeSpectrum S, PrimeSpectrum R)) :
-        LocallyConstant (PrimeSpectrum R) α → LocallyConstant (PrimeSpectrum S) α) := by
-  have hdense : DenseRange (comap f) :=
-    (denseRange_comap_iff_ker_le_nilRadical f).mpr
-      (by rw [(RingHom.injective_iff_ker_eq_bot _).mp hf]; exact bot_le)
-  intro g₁ g₂ h
-  ext q
-  have hU := (g₁.isLocallyConstant.isClopen_fiber (g₁ q)).inter
-    (g₂.isLocallyConstant.isClopen_fiber (g₂ q))
-  obtain ⟨q', hmem⟩ := hdense.exists_mem_open hU.isOpen ⟨q, rfl, rfl⟩
-  exact hmem.left.symm.trans ((DFunLike.congr_fun h q').trans hmem.right)
+        LocallyConstant (PrimeSpectrum R) α → LocallyConstant (PrimeSpectrum S) α) :=
+  LocallyConstant.comap_injective_of_denseRange _
+    (RingHom.denseRange_comap_of_injective f hf)
 
 /-- If `f : R →+* S` lifts idempotents, then pullback along `PrimeSpectrum.comap f` is surjective
 on locally constant functions valued in any nonempty type `α`. -/
