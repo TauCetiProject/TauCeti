@@ -31,9 +31,9 @@ the resulting parabolic-index factorization of its degree.
   is irreducible, `Ξ_{∏ a ∈ s, P a}` on `GL n k` is the Harish-Chandra induction from
   `blockTriangularGroup k b` of the product of Green's cuspidal functions `τ_{P a}` on the
   diagonal blocks.
-* `TauCeti.HallAlgebra.toClassFunction_labelChar_prod_one`: evaluating at `1 ∈ GL n k` expresses
-  `Ξ_{∏ a ∈ s, P a}(1)` as the parabolic index `[GL n k : blockTriangularGroup k b]` times
-  `∏ a ∈ s, Ξ_{P a}(1)`.
+* `TauCeti.HallAlgebra.toClassFunction_labelChar_prod_one_eq_index_mul_prod`: evaluating at
+  `1 ∈ GL n k` expresses `Ξ_{∏ a ∈ s, P a}(1)` as the parabolic index
+  `[GL n k : blockTriangularGroup k b]` times `∏ a ∈ s, Ξ_{P a}(1)`.
 * `TauCeti.HallAlgebra.toClassFunction_labelChar_prod_one_eq_index_mul_prod_greenTau`: for
   irreducible factors `P a`, evaluates `Ξ_{∏ a ∈ s, P a}(1)` as
   `[GL n k : blockTriangularGroup k b]` times the product of the cuspidal degrees `τ_{P a}(1)`.
@@ -117,7 +117,7 @@ theorem toClassFunction_labelChar_prod_eq_indClassFun_greenTau (T : MulChar K �
 /-- For any family of polynomials `P : ι → k[X]` whose degrees match the block sizes of
 `b : n → ι` (with `b i ∈ s` for all `i`), evaluating `Ξ_{∏ a ∈ s, P a}` at `1 ∈ GL n k` gives
 the parabolic index `[GL n k : blockTriangularGroup k b]` times `∏ a ∈ s, Ξ_{P a}(1)`. -/
-theorem toClassFunction_labelChar_prod_one (T : MulChar K ℂ)
+theorem toClassFunction_labelChar_prod_one_eq_index_mul_prod (T : MulChar K ℂ)
     {ι : Type*} [LinearOrder ι] {n : Type*} [Fintype n] [DecidableEq n]
     (b : n → ι) (P : ι → k[X]) {s : Finset ι} (hs : ∀ i, b i ∈ s)
     (hdeg : ∀ a ∈ s, Fintype.card {i // b i = a} = (P a).natDegree) :
@@ -140,7 +140,7 @@ theorem toClassFunction_labelChar_prod_one_eq_index_mul_prod_greenTau (T : MulCh
     ((labelChar T (∏ a ∈ s, P a)).toClassFunction n).val 1 =
       ((blockTriangularGroup k b).index : ℂ) *
         ∏ a ∈ s, ((greenTau T (P a)).toClassFunction {i // b i = a}).val 1 := by
-  rw [toClassFunction_labelChar_prod_one T b P hs hdeg]
+  rw [toClassFunction_labelChar_prod_one_eq_index_mul_prod T b P hs hdeg]
   congr 1
   exact Finset.prod_congr rfl fun a ha ↦ by rw [labelChar_eq_greenTau T (hirr a ha)]
 
