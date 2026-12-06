@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Composition.Basic
 public import TauCeti.Analysis.Pseudodifferential.Composition.Differential
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Basic
-public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.ChartQuantization.Basic
 public import TauCeti.Analysis.Pseudodifferential.Symbol.Differential
 import TauCeti.Analysis.Pseudodifferential.Composition.Quantization
 
