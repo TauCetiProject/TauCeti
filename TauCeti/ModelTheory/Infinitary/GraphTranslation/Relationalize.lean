@@ -320,6 +320,7 @@ end BoundedFormulaInf
 
 /-- **The translation preserves truth of sentences**: over the graph expansion of an
 `L`-structure, the translation of a sentence is realized exactly when the sentence is. -/
+@[simp]
 theorem Sentenceω.realize_relationalize {M : Type w} [L.Structure M] (φ : L.Sentenceω) :
     letI := graphExpansion L M
     SentenceInf.Realize φ.relationalize M ↔ SentenceInf.Realize φ M := by
