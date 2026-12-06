@@ -37,9 +37,7 @@ proves:
   `θ^a (σ²)^b G^c = θ^(a + 2 b + 3 c) x^b y^c` off `-t + Λ`
   (`PeriodPair.IsNormalizedPointed.monomialSection_eq_mul_translatedTheta_pow`), and expand
   `θ^m y^e P(x)`
-  (`PeriodPair.IsNormalizedPointed.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum`);
-* for `2 t ∈ Λ`, twice the theta data of `θ` equals twice the sign data of `σ`
-  (`PeriodPair.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar`).
+  (`PeriodPair.IsNormalizedPointed.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum`).
 
 ## References
 
@@ -215,21 +213,6 @@ theorem monomialSection_zero_neg_self_ne_zero (L : PeriodPair) {t : ℂ} (ht : t
   rw [monomialSection_apply, pow_zero, one_mul]
   exact mul_ne_zero (pow_ne_zero b (pow_ne_zero 2 hσ))
     (pow_ne_zero c (L.cubicSection_neg_self_ne_zero ht a₁))
-
-/-- For `2 * t ∈ Λ`, twice the theta data `D + ofAddChar (D.riemannChar t)` of
-`L.translatedTheta t` equals twice the sign data `D` of `L.reducedSigma`, since the Riemann
-character of `t` squares to `1`. -/
-theorem two_nsmul_sigmaSignData_add_ofAddChar_riemannChar (L : PeriodPair) {t : ℂ}
-    (h2t : 2 * t ∈ L.lattice) :
-    2 • (ZLattice.sigmaSignData L.lattice +
-        TauCeti.AppellHumbertData.ofAddChar ((ZLattice.sigmaSignData L.lattice).riemannChar t)) =
-      2 • ZLattice.sigmaSignData L.lattice := by
-  apply TauCeti.AppellHumbertData.ext
-  · ext u
-    simp
-  · ext l
-    simp only [TauCeti.AppellHumbertData.semichar_nsmul, Pi.pow_apply,
-      L.semichar_translatedTheta_sq_eq_one h2t l, ZLattice.semichar_sigmaSignData_sq]
 
 namespace IsNormalizedPointed
 
