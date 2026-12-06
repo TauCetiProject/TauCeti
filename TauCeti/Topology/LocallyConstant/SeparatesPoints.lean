@@ -8,7 +8,9 @@ module
 public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.Topology.Connected.TotallyDisconnected
 public import Mathlib.Topology.LocallyConstant.Algebra
+import Mathlib.Algebra.BigOperators.Pi
 import Mathlib.Algebra.BigOperators.Ring.Finset
+import TauCeti.Topology.LocallyConstant.IsApply
 
 /-!
 # Exact interpolation by a point-separating algebra of locally constant functions
@@ -66,20 +68,16 @@ theorem exists_mem_subalgebra_eq_one_eqOn_zero_of_separatesPoints
       ∃ h ∈ A, h p = 1 ∧ {x | h x = 0} ∈ 𝓝 q := by
     obtain ⟨_, ⟨g, hg, rfl⟩, hgpq⟩ := hA (ne_of_mem_of_not_mem hq hpT).symm
     let h := (g p - g q)⁻¹ • (g - algebraMap k _ (g q))
-    have happ (x : X) : h x = (g p - g q)⁻¹ * (g x - g q) := by
-      simp only [h, coe_smul, coe_sub, coe_algebraMap, Pi.smul_apply, Pi.sub_apply,
-        Pi.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply, smul_eq_mul]
     refine ⟨h, A.smul_mem (A.sub_mem hg (A.algebraMap_mem _)) _, ?_, ?_⟩
-    · rw [happ, inv_mul_cancel₀ (sub_ne_zero.2 hgpq)]
-    · have hq0 : h q = 0 := by rw [happ, sub_self, mul_zero]
-      exact (h.isLocallyConstant.isOpen_fiber 0).mem_nhds hq0
+    · simp [h, sub_apply, sub_ne_zero.2 hgpq]
+    · exact (h.isLocallyConstant.isOpen_fiber 0).mem_nhds (by simp [h, sub_apply])
   choose! h hA' hp hq using hloc
   obtain ⟨t, htT, hTt⟩ := hT.elim_nhds_subcover (fun q ↦ {x | h q x = 0}) hq
   refine ⟨∏ q ∈ t, h q, A.prod_mem fun q hq' ↦ hA' q (htT q hq'), ?_, fun x hx ↦ ?_⟩
-  · rw [← evalMonoidHom_apply, map_prod]
+  · rw [prod_apply]
     exact Finset.prod_eq_one fun q hq' ↦ hp q (htT q hq')
   · obtain ⟨q, hq', hxq⟩ := mem_iUnion₂.1 (hTt hx)
-    rw [← evalMonoidHom_apply, map_prod, Pi.zero_apply]
+    rw [prod_apply, Pi.zero_apply]
     exact Finset.prod_eq_zero hq' hxq
 
 /-- A point-separating algebra of locally constant functions contains, for two disjoint compact
@@ -97,17 +95,14 @@ theorem exists_mem_subalgebra_eqOn_one_eqOn_zero_of_separatesPoints
   obtain ⟨t, htP, hPt⟩ := hP.elim_nhds_subcover (fun p ↦ {x | f p x = 1}) hfp
   have hmem : ∏ p ∈ t, (1 - f p) ∈ A :=
     A.prod_mem fun p _ ↦ A.sub_mem A.one_mem (hfA p (htP p ‹_›))
-  have happly (x : X) : (∏ p ∈ t, (1 - f p)) x = ∏ p ∈ t, (1 - f p x) := by
-    rw [← evalMonoidHom_apply, map_prod]
-    simp only [evalMonoidHom_apply, coe_sub, coe_one, Pi.sub_apply, Pi.one_apply]
   refine ⟨1 - ∏ p ∈ t, (1 - f p), A.sub_mem A.one_mem hmem, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
   · obtain ⟨p, hp, hxp⟩ := mem_iUnion₂.1 (hPt hx)
     have hzero : ∏ p ∈ t, (1 - f p x) = 0 :=
       Finset.prod_eq_zero hp (sub_eq_zero.2 (Eq.symm hxp))
-    rw [sub_apply, one_apply, happly, hzero, sub_zero, Pi.one_apply]
+    simp [sub_apply, hzero]
   · have hone : ∏ p ∈ t, (1 - f p x) = 1 :=
       Finset.prod_eq_one fun p hp ↦ by simp [hfT p (htP p hp) hx]
-    rw [sub_apply, one_apply, happly, hone, sub_self, Pi.zero_apply]
+    simp [sub_apply, hone]
 
 /-- **Exact interpolation of indicators.** A point-separating algebra of locally constant
 functions agrees on any compact set `S` with the indicator of any clopen set `C`. -/

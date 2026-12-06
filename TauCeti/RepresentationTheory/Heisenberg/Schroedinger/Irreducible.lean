@@ -252,27 +252,17 @@ theorem isIrreducible_schroedingerCompactlySupported [WeaklyLocallyCompactSpace 
     (B.schroedingerCompactlySupported ψ k hψ hB).IsIrreducible := by
   have := LocallyConstant.totallySeparatedSpace_of_separatesPoints
     (separatesPoints_modulationAlgebra hψ hB hsep)
-  -- A nonempty compact open set `V`, cut out of a compact neighbourhood `N` of `0`.
+  -- `X` is zero-dimensional, so a compact neighbourhood `N` of `0` contains a clopen `V ∋ 0`.
   obtain ⟨N, hNc, hN⟩ := exists_compact_mem_nhds (0 : X)
-  obtain ⟨f, -, hf0, hfT⟩ :=
-    LocallyConstant.exists_mem_subalgebra_eq_one_eqOn_zero_of_separatesPoints
-      (separatesPoints_modulationAlgebra hψ hB hsep) (hNc.diff isOpen_interior)
-      (fun h ↦ h.2 (mem_interior_iff_mem_nhds.2 hN))
-  let V := N ∩ {u | f u = 1}
-  have hVint : V = interior N ∩ {u | f u = 1} := by
-    refine Subset.antisymm (fun u hu ↦ ⟨by_contra fun h ↦ ?_, hu.2⟩)
-      (inter_subset_inter_left _ interior_subset)
-    have := hfT ⟨hu.1, h⟩
-    simp_all [V]
-  have hV : IsClopen V := ⟨hNc.isClosed.inter (f.isLocallyConstant.isClosed_fiber 1),
-    hVint ▸ isOpen_interior.inter (f.isLocallyConstant.isOpen_fiber 1)⟩
+  obtain ⟨V, hV, h0V, hVN⟩ :=
+    exists_isClopen_mem_of_isOpen isOpen_interior (mem_interior_iff_mem_nhds.2 hN)
   let φ : LocallyConstant.compactlySupported k X k :=
     ⟨(LocallyConstant.const X 1).indicator hV, LocallyConstant.indicator_mem_compactlySupported _ hV
-      (hNc.of_isClosed_subset hV.isClosed inter_subset_left)⟩
+      (hNc.of_isClosed_subset hV.isClosed (hVN.trans interior_subset))⟩
   have hφ : φ ≠ 0 := fun h ↦ by
     have := congrArg (fun φ : LocallyConstant.compactlySupported k X k ↦
       (φ : LocallyConstant X k) 0) h
-    simp [φ, LocallyConstant.indicator_apply, mem_of_mem_nhds hN, hf0, V] at this
+    simp [φ, LocallyConstant.indicator_apply, h0V] at this
   have : Nontrivial (LocallyConstant.compactlySupported k X k) := ⟨⟨φ, 0, hφ⟩⟩
   exact ⟨subrepresentation_schroedingerCompactlySupported_eq_bot_or_eq_top hsep⟩
 
