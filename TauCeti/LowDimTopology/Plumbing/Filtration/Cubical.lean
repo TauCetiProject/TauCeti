@@ -30,7 +30,9 @@ no larger weight, so the chains supported on the cubes of weight at most `n`
 (`TauCeti.PlumbingGraph.sublevelCubeBoundary_comp_self`) is the cubical chain complex of `S_n`.
 Graded by the dimension of cubes it is the chain complex
 `TauCeti.PlumbingGraph.sublevelCubeChainComplex` over `𝔽₂`, with homology
-`TauCeti.PlumbingGraph.sublevelCubeHomology`, the cubical homology `H_q(S_n; 𝔽₂)`.
+`TauCeti.PlumbingGraph.sublevelCubeHomology`, the cubical homology `H_q(S_n; 𝔽₂)`. For `n ≤ m` the
+inclusion `S_n ⊆ S_m` is a chain map (`TauCeti.PlumbingGraph.sublevelCubeInclusion`), which induces
+`H_q(S_n; 𝔽₂) → H_q(S_m; 𝔽₂)` (`TauCeti.PlumbingGraph.sublevelCubeHomologyMap`).
 
 **The weight decomposition.** The weight-`n` embedding
 (`TauCeti.PlumbingGraph.characteristicWeightEmbedding`) sends a cube `C` of `S_n` to
@@ -71,6 +73,9 @@ the inclusions, such as those of Némethi's proof of blow-up invariance, act on 
   `TauCeti.PlumbingGraph.characteristicWeightProjection`: the weight-`n` embedding and projection.
 * `TauCeti.PlumbingGraph.characteristicWeightDecomposition`: the decomposition of the lattice
   complex.
+* `TauCeti.PlumbingGraph.sublevelCubeInclusion` and
+  `TauCeti.PlumbingGraph.sublevelCubeHomologyMap`: the inclusion `S_n ⊆ S_m` as a chain map, and
+  the map it induces on homology.
 * `TauCeti.PlumbingGraph.sublevelCubeShift`: the inclusions `S_n ⊆ S_{n + 1}` on the direct sum.
 
 ## Main results
@@ -236,6 +241,32 @@ theorem sublevelCubeChains_mono {n m : ℤ} (h : n ≤ m) :
     P.sublevelCubeChains k n ≤ P.sublevelCubeChains k m :=
   Finsupp.supported_mono (P.characteristicCubeWeightSublevel_mono k h)
 
+variable {P k} in
+/-- **Induction on the chains of `S_n`.** A property holds for every chain of `S_n` when it holds
+for zero and for the single cubes of weight at most `n`, and is preserved by sums and scalar
+multiples. -/
+@[elab_as_elim]
+theorem sublevelCubeChains_induction {n : ℤ}
+    {motive : (c : PlumbingCube V →₀ ZMod 2) → c ∈ P.sublevelCubeChains k n → Prop}
+    (zero : motive 0 (zero_mem _))
+    (add : ∀ c d hc hd, motive c hc → motive d hd → motive (c + d) (add_mem hc hd))
+    (smul : ∀ (a : ZMod 2) c hc, motive c hc → motive (a • c) (Submodule.smul_mem _ a hc))
+    (single : ∀ (C : PlumbingCube V) (hC : C.characteristicWeight P k ≤ n),
+      motive (Finsupp.single C 1) (single_mem_sublevelCubeChains hC 1))
+    {c : PlumbingCube V →₀ ZMod 2} (hc : c ∈ P.sublevelCubeChains k n) : motive c hc := by
+  have hspan : P.sublevelCubeChains k n = Submodule.span (ZMod 2)
+      ((fun C => Finsupp.single C 1) '' P.characteristicCubeWeightSublevel k n) :=
+    Finsupp.supported_eq_span_single _ _
+  have hc' := hc
+  rw [hspan] at hc'
+  induction hc' using Submodule.span_induction with
+  | mem c hc' =>
+    obtain ⟨C, hC, rfl⟩ := hc'
+    exact single C ((P.mem_characteristicCubeWeightSublevel k n C).mp hC)
+  | zero => exact zero
+  | add c d hc' hd' ihc ihd => exact add c d _ _ (ihc (hspan.symm ▸ hc')) (ihd (hspan.symm ▸ hd'))
+  | smul a c hc' ihc => exact smul a c _ (ihc (hspan.symm ▸ hc'))
+
 /-- The faces of a cube of `S_n` lie in `S_n`. -/
 theorem faceSum_mem_sublevelCubeChains {n : ℤ} {C : PlumbingCube V}
     (hC : C.characteristicWeight P k ≤ n) : C.faceSum ∈ P.sublevelCubeChains k n := by
@@ -251,16 +282,11 @@ subcomplex. -/
 theorem cubicalBoundary_mem_sublevelCubeChains {n : ℤ} {c : PlumbingCube V →₀ ZMod 2}
     (hc : c ∈ P.sublevelCubeChains k n) :
     PlumbingCube.cubicalBoundary V c ∈ P.sublevelCubeChains k n := by
-  rw [sublevelCubeChains, Finsupp.supported_eq_span_single] at hc
-  induction hc using Submodule.span_induction with
-  | mem c hc =>
-    obtain ⟨C, hC, rfl⟩ := hc
-    rw [PlumbingCube.cubicalBoundary_single, one_smul]
-    exact P.faceSum_mem_sublevelCubeChains k
-      ((P.mem_characteristicCubeWeightSublevel k n C).mp hC)
+  induction hc using sublevelCubeChains_induction with
   | zero => simp
   | add c d _ _ hc hd => simpa using Submodule.add_mem _ hc hd
   | smul a c _ hc => simpa using Submodule.smul_mem _ a hc
+  | single C hC => simpa using P.faceSum_mem_sublevelCubeChains k hC
 
 /-! ### The weight-`n` part of the lattice complex -/
 
@@ -430,11 +456,11 @@ theorem latticeDifferential_characteristicWeightEmbedding {n : ℤ} {c : Plumbin
     (hc : c ∈ P.sublevelCubeChains k n) :
     P.latticeDifferential k (P.characteristicWeightEmbedding k n c) =
       P.characteristicWeightEmbedding k n (PlumbingCube.cubicalBoundary V c) := by
-  rw [sublevelCubeChains, Finsupp.supported_eq_span_single] at hc
-  induction hc using Submodule.span_induction with
-  | mem c hc =>
-    obtain ⟨C, hC, rfl⟩ := hc
-    have hCn := (P.mem_characteristicCubeWeightSublevel k n C).mp hC
+  induction hc using sublevelCubeChains_induction with
+  | zero => simp
+  | add c d _ _ hc hd => simp [hc, hd]
+  | smul a c _ hc => simp [LinearMap.map_smul_of_tower, hc]
+  | single C hCn =>
     simp only [characteristicWeightEmbedding_single, latticeDifferential_single,
       PlumbingCube.cubicalBoundary_single, one_smul, latticeDifferentialOnGenerator_def,
       PlumbingCube.faceSum_def, map_sum, Finset.smul_sum]
@@ -449,11 +475,6 @@ theorem latticeDifferential_characteristicWeightEmbedding {n : ℤ} {c : Plumbin
           (n - (C.upperFace v v.property).characteristicWeight P k).toNat := by omega
     simp only [smul_add, Finsupp.smul_single, smul_eq_mul, monomial_mul_X_pow, map_add,
       characteristicWeightEmbedding_single, h1, h2]
-  | zero => simp
-  | add c d _ _ hc hd => simp [hc, hd]
-  | smul a c _ hc =>
-    rw [(P.characteristicWeightEmbedding k n).map_smul, (PlumbingCube.cubicalBoundary V).map_smul,
-      (P.characteristicWeightEmbedding k n).map_smul, LinearMap.map_smul_of_tower, hc]
 
 /-! ### The decomposition into weights -/
 
@@ -585,8 +606,7 @@ theorem sublevelCubeBoundary_comp_self (n : ℤ) :
     (P.sublevelCubeBoundary k n).comp (P.sublevelCubeBoundary k n) = 0 := by
   ext c : 1
   apply Subtype.ext
-  rw [LinearMap.comp_apply, coe_sublevelCubeBoundary_apply, coe_sublevelCubeBoundary_apply,
-    PlumbingCube.cubicalBoundary_cubicalBoundary, LinearMap.zero_apply, Submodule.coe_zero]
+  simp
 
 /-- The inclusion `S_n ⊆ S_{n + 1}`, shifting the weight by one: the map on the direct sum of the
 chains of the sublevel sets which multiplication by `U` induces. -/
@@ -685,9 +705,7 @@ theorem sublevelCubeBoundaryDegree_comp (n : ℤ) (q : ℕ) :
     (P.sublevelCubeBoundaryDegree k n q).comp (P.sublevelCubeBoundaryDegree k n (q + 1)) = 0 := by
   ext c : 1
   apply Subtype.ext
-  rw [LinearMap.comp_apply, coe_sublevelCubeBoundaryDegree_apply,
-    coe_sublevelCubeBoundaryDegree_apply, PlumbingCube.cubicalBoundary_cubicalBoundary,
-    LinearMap.zero_apply, Submodule.coe_zero]
+  simp
 
 open CategoryTheory in
 /-- **The cubical chain complex of the sublevel set `S_n`** over `𝔽₂`: in degree `q` the chains
@@ -726,6 +744,7 @@ theorem sublevelCubeChainComplex_d (n : ℤ) (q : ℕ) :
   simp only [ChainComplex.of_d, eqToHom_refl, Category.id_comp, Category.comp_id]
 
 /-- The cubical homology `H_q(S_n; 𝔽₂)` of the sublevel set `S_n`. -/
+@[expose]
 noncomputable def sublevelCubeHomology (n : ℤ) (q : ℕ) : ModuleCat (ZMod 2) :=
   (P.sublevelCubeChainComplex k n).homology q
 
@@ -735,6 +754,105 @@ complex. -/
 theorem sublevelCubeHomology_def (n : ℤ) (q : ℕ) :
     P.sublevelCubeHomology k n q = (P.sublevelCubeChainComplex k n).homology q :=
   (rfl)
+
+/-! ### The inclusions of sublevel sets -/
+
+/-- The chains of `S_n` of a cubical degree increase with the level. -/
+theorem sublevelCubeDegreeChains_mono {n m : ℤ} (h : n ≤ m) (q : ℕ) :
+    P.sublevelCubeDegreeChains k n q ≤ P.sublevelCubeDegreeChains k m q :=
+  Finsupp.supported_mono fun _ hC => ⟨hC.1.trans h, hC.2⟩
+
+/-- The inclusion `S_n ⊆ S_m` commutes with the degreewise cubical boundaries. -/
+theorem sublevelCubeBoundaryDegree_comp_inclusion {n m : ℤ} (h : n ≤ m) (q : ℕ) :
+    (P.sublevelCubeBoundaryDegree k m q).comp
+        (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k h (q + 1))) =
+      (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k h q)).comp
+        (P.sublevelCubeBoundaryDegree k n q) := by
+  ext c : 1
+  apply Subtype.ext
+  simp
+
+open CategoryTheory in
+/-- **The inclusion `S_n ⊆ S_m`** of sublevel sets, for `n ≤ m`, as a chain map between their
+cubical chain complexes. For `m = n + 1` these are the maps through which `U` acts. -/
+noncomputable def sublevelCubeInclusion {n m : ℤ} (h : n ≤ m) :
+    P.sublevelCubeChainComplex k n ⟶ P.sublevelCubeChainComplex k m :=
+  ChainComplex.ofHom
+    (fun q => ModuleCat.ofHom (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k h q)))
+    (fun q => by
+      simp only [sublevelCubeChainComplex, ChainComplex.of_d, ← ModuleCat.ofHom_comp]
+      exact congrArg ModuleCat.ofHom (P.sublevelCubeBoundaryDegree_comp_inclusion k h q))
+
+open CategoryTheory in
+/-- The degree-`q` component of the inclusion `S_n ⊆ S_m` is the inclusion of the chains of `S_n`
+of cubical degree `q` into those of `S_m`. -/
+@[simp]
+theorem sublevelCubeInclusion_f {n m : ℤ} (h : n ≤ m) (q : ℕ) :
+    (P.sublevelCubeInclusion k h).f q =
+      eqToHom (P.sublevelCubeChainComplex_X k n q) ≫
+        ModuleCat.ofHom (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k h q)) ≫
+          eqToHom (P.sublevelCubeChainComplex_X k m q).symm := by
+  rw [P.sublevelCubeChainComplex_X_proof_eq_rfl k n q,
+    P.sublevelCubeChainComplex_X_proof_eq_rfl k m q]
+  unfold sublevelCubeInclusion sublevelCubeChainComplex
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+
+open CategoryTheory in
+/-- The inclusion of a sublevel set into itself is the identity chain map. -/
+@[simp]
+theorem sublevelCubeInclusion_refl (n : ℤ) :
+    P.sublevelCubeInclusion k (le_refl n) = 𝟙 (P.sublevelCubeChainComplex k n) := by
+  ext q : 1
+  have h : ModuleCat.ofHom (X := P.sublevelCubeDegreeChains k n q)
+      (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k (le_refl n) q)) = 𝟙 _ := by
+    ext c
+    simp
+  simp [h]
+
+open CategoryTheory in
+/-- The inclusions of sublevel sets compose: `S_n ⊆ S_m ⊆ S_l` is `S_n ⊆ S_l`. -/
+@[simp]
+theorem sublevelCubeInclusion_comp {n m l : ℤ} (hnm : n ≤ m) (hml : m ≤ l) :
+    P.sublevelCubeInclusion k hnm ≫ P.sublevelCubeInclusion k hml =
+      P.sublevelCubeInclusion k (hnm.trans hml) := by
+  ext q : 1
+  have h : ModuleCat.ofHom (X := P.sublevelCubeDegreeChains k n q)
+        (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k hnm q)) ≫
+      ModuleCat.ofHom (X := P.sublevelCubeDegreeChains k m q)
+        (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k hml q)) =
+      ModuleCat.ofHom (X := P.sublevelCubeDegreeChains k n q)
+        (Y := P.sublevelCubeDegreeChains k l q)
+        (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k (hnm.trans hml) q)) := by
+    ext c
+    simp
+  simp [reassoc_of% h]
+
+open CategoryTheory in
+/-- The map `H_q(S_n; 𝔽₂) → H_q(S_m; 𝔽₂)` induced by the inclusion `S_n ⊆ S_m`, for `n ≤ m`. -/
+noncomputable def sublevelCubeHomologyMap {n m : ℤ} (h : n ≤ m) (q : ℕ) :
+    P.sublevelCubeHomology k n q ⟶ P.sublevelCubeHomology k m q :=
+  HomologicalComplex.homologyMap (P.sublevelCubeInclusion k h) q
+
+/-- The map on the cubical homology of the sublevel sets induced by an inclusion is the map on
+homology of the inclusion chain map. -/
+@[simp]
+theorem sublevelCubeHomologyMap_def {n m : ℤ} (h : n ≤ m) (q : ℕ) :
+    P.sublevelCubeHomologyMap k h q =
+      HomologicalComplex.homologyMap (P.sublevelCubeInclusion k h) q :=
+  (rfl)
+
+/-- On the chains of `S_n` of cubical degree `q`, the shift
+`TauCeti.PlumbingGraph.sublevelCubeShift` is the degree-`q` component of the inclusion
+`S_n ⊆ S_{n + 1}` (`TauCeti.PlumbingGraph.sublevelCubeInclusion_f`). -/
+theorem sublevelCubeShift_lof_inclusion (n : ℤ) (q : ℕ) (c : P.sublevelCubeDegreeChains k n q) :
+    P.sublevelCubeShift k (DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeChains k n) n
+        (Submodule.inclusion (P.sublevelCubeDegreeChains_le_sublevelCubeChains k n q) c)) =
+      DirectSum.lof (ZMod 2) ℤ (fun n => P.sublevelCubeChains k n) (n + 1)
+        (Submodule.inclusion (P.sublevelCubeDegreeChains_le_sublevelCubeChains k (n + 1) q)
+          (Submodule.inclusion (P.sublevelCubeDegreeChains_mono k (Int.le_add_one le_rfl) q)
+            c)) := by
+  rw [sublevelCubeShift_lof]
+  congr 1
 
 /-! ### Cycles and boundaries -/
 
