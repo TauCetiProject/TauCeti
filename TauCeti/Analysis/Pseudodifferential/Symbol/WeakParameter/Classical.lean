@@ -16,7 +16,7 @@ import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.InnerProductSpace.OperatorIdentities
 
 /-!
-# Classical symbols with positive principal symbol are parameter-elliptic
+# Parameter-elliptic modifications of classical symbols with positive principal symbol
 
 Let `a` be a classical symbol of order `d` with values in the operators on a complex Hilbert
 space `V`, such as the symbol of a chart compression of a positive elliptic operator. Suppose that
@@ -44,7 +44,9 @@ from a compact set `K ⊆ U` to obtain such a symbol.
   intersected with a ball `‖r‖ < r₀`, that is for spectral parameters `λ = 1 / r` with
   `‖λ‖ > 1 / r₀` (`TauCeti.Symbol.IsParameterElliptic.exists_pos_add_inclusion`). The restriction
   to large `‖λ‖` cannot be removed in general, since the lower order part of `a` may move the
-  values of `a` onto the positive real axis at low frequencies.
+  values of `a` off the positive real axis at low frequencies, as for `‖ξ‖ ^ 2 - 5`. A negative
+  value `a = λ` makes `1 - r a` singular at `r = 1 / λ`, which lies in the sector, and the value
+  `0` violates the bound for large `‖r‖`.
 * **Scalar symbols** (`TauCeti.ClassicalSymbol.exists_isParameterElliptic_inter_ball_eq_of_pos`).
   For `V = ℂ` it suffices that the principal symbol be a positive real number at every nonzero
   frequency over `U`: the uniform constant `μ` then exists near `K` by compactness of the unit
@@ -269,8 +271,8 @@ theorem exists_isHomogeneousAbove_isParameterElliptic_eq_add (a : ClassicalSymbo
   · refine (eventually_nhdsSet_iff_forall.2 hχ₁1).mono fun x hx ξ ↦ ?_
     simp [hq, hx]
 
-/-- **Classical symbols with positive principal symbol are parameter-elliptic for large spectral
-parameters.** Under the hypotheses of
+/-- **A classical symbol with positive principal symbol agrees near `K` with a symbol that is
+parameter-elliptic for large spectral parameters.** Under the hypotheses of
 `TauCeti.ClassicalSymbol.exists_isHomogeneousAbove_isParameterElliptic_eq_add`, for every set `R`
 of reciprocal parameters in a sector `Re r ≤ c ‖r‖` with `c < 1` there are `r₀ > 0` and a symbol
 `a'` of order `d`, equal to `a` near `K`, which is parameter-elliptic on the parameters `r ∈ R`
@@ -294,12 +296,12 @@ section Scalar
 
 open scoped ComplexOrder
 
-/-- **Scalar classical symbols with positive principal symbol are parameter-elliptic for large
-spectral parameters.** Let `a` be a scalar classical symbol of order `d` whose principal
-symbol is a positive real number at every nonzero frequency over an open set `U`, and `K ⊆ U`
-compact. For every set `R` of reciprocal parameters in a sector `Re r ≤ c ‖r‖` with `c < 1` there
-are `r₀ > 0` and a symbol `a'` of order `d`, equal to `a` near `K`, which is parameter-elliptic on
-the parameters `r ∈ R` with `‖r‖ < r₀`. -/
+/-- **A scalar classical symbol with positive principal symbol agrees near `K` with a symbol that
+is parameter-elliptic for large spectral parameters.** Let `a` be a scalar classical symbol of
+order `d` whose principal symbol is a positive real number at every nonzero frequency over an open
+set `U`, and `K ⊆ U` compact. For every set `R` of reciprocal parameters in a sector
+`Re r ≤ c ‖r‖` with `c < 1` there are `r₀ > 0` and a symbol `a'` of order `d`, equal to `a` near
+`K`, which is parameter-elliptic on the parameters `r ∈ R` with `‖r‖ < r₀`. -/
 theorem exists_isParameterElliptic_inter_ball_eq_of_pos (a : ClassicalSymbol n ℂ ℂ d)
     {K U : Set (CoordinateSpace n)} (hK : IsCompact K) (hU : IsOpen U)
     (hKU : K ⊆ U) (hpos : ∀ x ∈ U, ∀ ξ, ξ ≠ 0 → 0 < a.principal.coefficient (x, ξ) 1)
