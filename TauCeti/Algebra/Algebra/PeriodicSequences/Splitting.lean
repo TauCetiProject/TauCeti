@@ -87,11 +87,16 @@ section Semiring
 
 variable (R S : Type*) [CommSemiring R] [Semiring S] [Algebra R S]
 
+/-- Evaluation at index `k : ℕ` on `periodicSequences R S`, as an `R`-linear map. -/
+def evalAt (k : ℕ) : periodicSequences R S →ₗ[R] S :=
+  (LinearMap.proj k).comp (periodicSequences R S).toSubmodule.subtype
+
+@[simp]
+theorem evalAt_apply (k : ℕ) (f : periodicSequences R S) : evalAt R S k f = f.val k := by rfl
+
 /-- Evaluation at `0` on `periodicSequences R S`, as an `R`-linear map. -/
-def evalZero : periodicSequences R S →ₗ[R] S where
-  toFun f := f.val 0
-  map_add' _ _ := rfl
-  map_smul' _ _ := rfl
+def evalZero : periodicSequences R S →ₗ[R] S :=
+  evalAt R S 0
 
 @[simp]
 theorem evalZero_apply (f : periodicSequences R S) : evalZero R S f = f.val 0 := by rfl
@@ -125,34 +130,63 @@ def periodicIndicator (N : ℕ) (hN : 0 < N) (j : Fin N) : S →ₗ[R] periodicS
 theorem periodicIndicator_apply_val (N : ℕ) (hN : 0 < N) (j : Fin N) (s : S) (k : ℕ) :
     (periodicIndicator R S N hN j s).val k = if k % N = j.val then s else 0 := by rfl
 
-/-- Summing the residue-class embeddings modulo `N > 0` recovers the constant-sequence map. -/
-theorem sum_periodicIndicator (N : ℕ) (hN : 0 < N) :
-    ∑ j : Fin N, periodicIndicator R S N hN j = (const R S).toLinearMap := by
-  ext s k
-  simp only [LinearMap.sum_apply, AlgHom.toLinearMap_apply, const_apply_val]
-  have hval : (∑ j : Fin N, periodicIndicator R S N hN j s).val k =
-      ∑ j : Fin N, if k % N = j.val then s else 0 := by
+/-- Evaluating a sum of `periodicIndicator` terms at `k` picks out the `(k % N)`-th coefficient. -/
+theorem sum_periodicIndicator_apply_val (N : ℕ) (hN : 0 < N) (a : Fin N → S) (k : ℕ) :
+    (∑ j : Fin N, periodicIndicator R S N hN j (a j)).val k = a ⟨k % N, Nat.mod_lt k hN⟩ := by
+  have hval : (∑ j : Fin N, periodicIndicator R S N hN j (a j)).val k =
+      ∑ j : Fin N, if k % N = j.val then a j else 0 := by
     simp [Finset.sum_apply]
   rw [hval, Fintype.sum_eq_single ⟨k % N, Nat.mod_lt k hN⟩
     (fun j hj ↦ ite_eq_right_iff.mpr fun h ↦ absurd (Fin.ext h.symm) hj)]
   simp
 
+/-- Summing the residue-class embeddings modulo `N > 0` recovers the constant-sequence map. -/
+theorem sum_periodicIndicator (N : ℕ) (hN : 0 < N) :
+    ∑ j : Fin N, periodicIndicator R S N hN j = (const R S).toLinearMap := by
+  ext s k
+  simpa only [LinearMap.sum_apply, AlgHom.toLinearMap_apply, const_apply_val,
+    Function.const_apply] using sum_periodicIndicator_apply_val R S N hN (fun _ ↦ s) k
+
 /-- For `N > 0`, the `R`-linear projection onto `N`-periodic sequences resolving `f` into its
 first `N` coordinates via `periodicIndicator`. -/
 def periodProj (N : ℕ) (hN : 0 < N) : periodicSequences R S →ₗ[R] periodicSequences R S :=
-  ∑ j : Fin N, (periodicIndicator R S N hN j).comp
-    ((LinearMap.proj j.val).comp (periodicSequences R S).toSubmodule.subtype)
+  ∑ j : Fin N, (periodicIndicator R S N hN j).comp (evalAt R S j.val)
 
 /-- The period-`N` projection fixes every `N`-periodic sequence. -/
 theorem periodProj_eq_self {N : ℕ} (hN : 0 < N) {f : periodicSequences R S}
     (hf : Function.Periodic f.val N) : periodProj R S N hN f = f := by
   ext k
-  have hval : (periodProj R S N hN f).val k =
-      ∑ j : Fin N, if k % N = j.val then f.val j.val else 0 := by
-    simp [periodProj, Finset.sum_apply]
-  rw [hval, Fintype.sum_eq_single ⟨k % N, Nat.mod_lt k hN⟩
-    (fun j hj ↦ ite_eq_right_iff.mpr fun h ↦ absurd (Fin.ext h.symm) hj)]
-  simp [hf.map_mod_nat]
+  simpa only [periodProj, LinearMap.sum_apply, LinearMap.comp_apply, evalAt_apply,
+    hf.map_mod_nat] using sum_periodicIndicator_apply_val R S N hN (fun j ↦ f.val j.val) k
+
+/-- Every tensor `z : periodicSequences R S ⊗[R] M` is fixed by `periodProj N' ⊗ M` for all
+positive multiples `N'` of some period `N > 0`. -/
+theorem exists_rTensor_periodProj_eq_self (M : Type*) [AddCommMonoid M] [Module R M]
+    (z : TensorProduct R (periodicSequences R S) M) :
+    ∃ N > 0, ∀ (N' : ℕ) (hN' : 0 < N'), N ∣ N' → (periodProj R S N' hN').rTensor M z = z := by
+  induction z using TensorProduct.inductionOn with
+  | tmul f m =>
+    obtain ⟨N, hN, hf⟩ := mem_periodicSequences_iff.mp f.property
+    refine ⟨N, hN, fun N' hN' ⟨d, hd⟩ ↦ ?_⟩
+    have hf' : Function.Periodic f.val N' := (hd.trans (mul_comm N d)) ▸ hf.nat_mul d
+    simp [LinearMap.rTensor_tmul, periodProj_eq_self R S hN' hf']
+  | add y z hy hz =>
+    obtain ⟨N₁, hN₁, hy⟩ := hy
+    obtain ⟨N₂, hN₂, hz⟩ := hz
+    refine ⟨N₁ * N₂, Nat.mul_pos hN₁ hN₂, fun N' hN' hdiv ↦ ?_⟩
+    rw [map_add, hy N' hN' (dvd_of_mul_right_dvd hdiv), hz N' hN' (dvd_of_mul_left_dvd hdiv)]
+
+/-- Any tensor fixed by `σ ⊗ M` has the same image under `evalAt k ⊗ M` for every `k : ℕ`. -/
+theorem rTensor_evalAt_eq_of_rTensor_shift_eq_self (M : Type*) [AddCommMonoid M] [Module R M]
+    {x : TensorProduct R (periodicSequences R S) M}
+    (hx : (shift R S).toLinearMap.rTensor M x = x) (k : ℕ) :
+    (evalAt R S k).rTensor M x = (evalZero R S).rTensor M x := by
+  induction k with
+  | zero => rfl
+  | succ k ih =>
+    have hcomp : evalAt R S (k + 1) = (evalAt R S k).comp (shift R S).toLinearMap := by
+      ext f; simp
+    rw [hcomp, LinearMap.rTensor_comp, LinearMap.comp_apply, hx, ih]
 
 /-- The fixed points of `σ ⊗ M` on `periodicSequences R S ⊗[R] M` are precisely the range of
 `const ⊗ M`, for every `R`-module `M`. -/
@@ -162,48 +196,25 @@ theorem rTensor_shift_eq_self_iff (M : Type*) [AddCommMonoid M] [Module R M]
       x ∈ LinearMap.range ((const R S).toLinearMap.rTensor M) := by
   constructor
   · intro hx
-    let evalAt (k : ℕ) : periodicSequences R S →ₗ[R] S :=
-      (LinearMap.proj k).comp (periodicSequences R S).toSubmodule.subtype
-    have hP_fix : ∀ z : TensorProduct R (periodicSequences R S) M,
-        ∃ N > 0, ∀ (N' : ℕ) (hN' : 0 < N'), N ∣ N' → (periodProj R S N' hN').rTensor M z = z := by
-      intro z
-      induction z using TensorProduct.inductionOn with
-      | tmul f m =>
-        obtain ⟨N, hN, hf⟩ := mem_periodicSequences_iff.mp f.property
-        refine ⟨N, hN, fun N' hN' ⟨d, hd⟩ ↦ ?_⟩
-        have hf' : Function.Periodic f.val N' := (hd.trans (mul_comm N d)) ▸ hf.nat_mul d
-        simp [LinearMap.rTensor_tmul, periodProj_eq_self R S hN' hf']
-      | add y z hy hz =>
-        obtain ⟨N₁, hN₁, hy⟩ := hy
-        obtain ⟨N₂, hN₂, hz⟩ := hz
-        refine ⟨N₁ * N₂, Nat.mul_pos hN₁ hN₂, fun N' hN' hdiv ↦ ?_⟩
-        rw [map_add, hy N' hN' (dvd_of_mul_right_dvd hdiv), hz N' hN' (dvd_of_mul_left_dvd hdiv)]
-    have heval (k : ℕ) : (evalAt k).rTensor M x = (evalZero R S).rTensor M x := by
-      induction k with
-      | zero => rfl
-      | succ k ih =>
-        have hcomp : evalAt (k + 1) = (evalAt k).comp (shift R S).toLinearMap := by
-          ext f; simp [evalAt]
-        rw [hcomp, LinearMap.rTensor_comp, LinearMap.comp_apply, hx, ih]
-    obtain ⟨N, hN, hfix⟩ := hP_fix x
+    obtain ⟨N, hN, hfix⟩ := exists_rTensor_periodProj_eq_self R S M x
     refine ⟨(evalZero R S).rTensor M x, ?_⟩
     have hsum_rTensor := map_sum (LinearMap.rTensorHom M)
       (fun j : Fin N ↦ periodicIndicator R S N hN j) univ
     have hP_rTensor := map_sum (LinearMap.rTensorHom M)
-      (fun j : Fin N ↦ (periodicIndicator R S N hN j).comp (evalAt j.val)) univ
+      (fun j : Fin N ↦ (periodicIndicator R S N hN j).comp (evalAt R S j.val)) univ
     calc
       ((const R S).toLinearMap.rTensor M) ((evalZero R S).rTensor M x)
           = (∑ j : Fin N, (periodicIndicator R S N hN j).rTensor M)
               ((evalZero R S).rTensor M x) := by
             rw [← sum_periodicIndicator R S N hN]; exact LinearMap.congr_fun hsum_rTensor _
-      _ = ∑ j : Fin N, ((periodicIndicator R S N hN j).comp (evalAt j.val)).rTensor M x := by
-            simp [LinearMap.rTensor_comp, heval]
+      _ = ∑ j : Fin N, ((periodicIndicator R S N hN j).comp (evalAt R S j.val)).rTensor M x := by
+            simp [LinearMap.rTensor_comp, rTensor_evalAt_eq_of_rTensor_shift_eq_self R S M hx]
       _ = (periodProj R S N hN).rTensor M x := by
             rw [← LinearMap.sum_apply]; exact (LinearMap.congr_fun hP_rTensor x).symm
       _ = x := hfix N hN dvd_rfl
   · rintro ⟨y, rfl⟩
     have hsc : (shift R S).toLinearMap.comp (const R S).toLinearMap = (const R S).toLinearMap := by
-      ext c k; simp
+      rw [← AlgHom.comp_toLinearMap, shift_comp_const]
     rw [← LinearMap.comp_apply, ← LinearMap.rTensor_comp, hsc]
 
 /-- For an `R`-algebra `S` with torsion underlying additive monoid, the partial-sum operator
