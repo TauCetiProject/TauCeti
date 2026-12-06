@@ -711,8 +711,7 @@ private theorem stageOneMap_zero
     have hwd : ‖w.down.val‖ ≤ d := hw.trans (by linarith)
     have hy : ‖(TopCat.ballScale (k i) hd₀ ⟨w.down.val, mem_closedBall_zero_iff.2 hwd⟩).down.val‖ ≤
         2⁻¹ := by
-      rw [TopCat.coe_ballScale_down, norm_smul, norm_inv, Real.norm_of_nonneg hd₀.le,
-        inv_mul_le_iff₀ hd₀]
+      rw [TopCat.norm_ballScale_down, div_le_iff₀ hd₀]
       linarith
     rw [stageOneMap_of_norm_le (hw := hw),
       widthChangeInverse_morseCellAttachmentCell_of_norm_le (hR := hR) (hd := hd₀) (hg := hg)
@@ -727,9 +726,7 @@ private theorem stageOneMap_zero
   · -- On the annulus `d/2 ≤ ‖w‖ ≤ d` both maps go to the retraction of the annulus point of radius
     -- `d + (1 - d)(2 - 2‖w‖/d)` in the direction of `w`.
     set y := TopCat.ballScale (k i) hd₀ ⟨w.down.val, mem_closedBall_zero_iff.2 hwd⟩
-    have hyn : ‖y.down.val‖ = ‖w.down.val‖ / d := by
-      rw [TopCat.coe_ballScale_down, norm_smul, norm_inv, Real.norm_of_nonneg hd₀.le,
-        inv_mul_eq_div]
+    have hyn : ‖y.down.val‖ = ‖w.down.val‖ / d := TopCat.norm_ballScale_down hd₀ _
     have hy : 2⁻¹ ≤ ‖y.down.val‖ := by
       rw [hyn, le_div_iff₀ hd₀]
       linarith
@@ -959,16 +956,17 @@ private theorem stageBMap_diskBoundaryInclusion (i : ι) (t : I)
           (negativeDisc_mul_sq_subset φ k hε hdisc d i) (hf i) θ) := by
   have hθ := TopCat.le_norm_diskBoundaryInclusion (by norm_num : (2⁻¹ : ℝ) ≤ 1) θ
   refine Subtype.ext ?_
-  rw [stageBMap, ContinuousMap.comp_apply, OpenPartialHomeomorph.coe_morseCharacteristicMap_apply,
-    coe_profileHomotopy_down, profileMap_of_le_norm (hx := hθ),
+  rw [stageBMap, ContinuousMap.comp_apply, OpenPartialHomeomorph.coe_morseCharacteristicMap_apply]
+  simp only [coe_profileHomotopy_down, ContinuousMap.comp_apply, coe_sublevelInclusion_apply,
+    ContinuousMap.snd_apply, (φ i).coe_morseAttachingMap_apply]
+  rw [profileMap_of_le_norm (hx := hθ),
     TopCat.annulusParam_of_norm_eq_one (by norm_num) (TopCat.norm_diskBoundaryInclusion θ),
-    TopCat.annulusDir_diskBoundaryInclusion, TopCat.coe_annulusPoint,
-    TopCat.coe_diskBoundaryInclusion_apply_down, ContinuousMap.comp_apply,
-    coe_sublevelInclusion_apply, ContinuousMap.snd_apply, (φ i).coe_morseAttachingMap_apply,
+    TopCat.annulusDir_diskBoundaryInclusion,
     ← OpenPartialHomeomorph.morseCellMap_smul _ d.property.1]
   -- The point `(1 - t) • (d • θ) + (t * d) • θ` of the cell is `d • θ`.
   congr 1
-  simp only [symm_one, Icc.coe_zero]
+  simp only [TopCat.coe_annulusPoint, TopCat.coe_diskBoundaryInclusion_apply_down, symm_one,
+    Icc.coe_zero]
   module
 
 include hF₀ in

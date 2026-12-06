@@ -208,6 +208,12 @@ theorem coe_ballScale_down {ρ : ℝ} (hρ : 0 < ρ) (v : closedBall (0 : Euclid
     ((ballScale k hρ v).down : EuclideanSpace ℝ (Fin k)) = ρ⁻¹ • v.val :=
   (rfl)
 
+/-- Scaling by `ρ⁻¹` divides norms by `ρ`. -/
+theorem norm_ballScale_down {ρ : ℝ} (hρ : 0 < ρ)
+    (v : closedBall (0 : EuclideanSpace ℝ (Fin k)) ρ) :
+    ‖((ballScale k hρ v).down : EuclideanSpace ℝ (Fin k))‖ = ‖v.val‖ / ρ := by
+  rw [coe_ballScale_down, norm_smul_of_nonneg (inv_nonneg.2 hρ.le), inv_mul_eq_div]
+
 /-- Scaling by `ρ⁻¹` sends the point `ρ • θ` of the sphere of radius `ρ` to the boundary point
 `θ` of the disk. -/
 @[simp]
