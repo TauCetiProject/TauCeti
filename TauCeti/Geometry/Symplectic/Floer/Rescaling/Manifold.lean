@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Continuity
 import TauCeti.Geometry.Manifold.MFDeriv.Basic
 import TauCeti.Geometry.Symplectic.Floer.Chart
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Limit
+import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Function.Jacobian.Plane
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
@@ -39,6 +40,7 @@ equation for the rescaled perturbation `ε K(c + ε w)` and the structure `J(c +
   `TauCeti.SmoothTwoForm.hamiltonianCurvature_rescale`), hence the energy of `v` over a region `s`
   and the integral of `|R|` along `v` over `s` are those of `u` over the image `c + ε • s`
   (`TauCeti.SmoothTwoForm.lintegral_floerEnergyDensity_rescale`,
+  `TauCeti.SmoothTwoForm.setIntegral_floerEnergyDensity_rescale`,
   `TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_rescale`).
 
 None of these needs differentiability: the chain rule for the affine reparametrization
@@ -258,6 +260,21 @@ theorem lintegral_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) (hε : ε 
     ((hasFDerivAt_id w).const_smul ε).const_add c
   rw [h.fderiv, ω.floerEnergyDensity_rescale]
   simp [ContinuousLinearMap.det, sq]
+
+/-- **The energy of a rescaled map, as a Bochner integral.** The integral over a set `s` of the
+energy density `ε² ρ(c + ε w)` of the rescaled map `w ↦ u(c + ε w)` for the rescaled perturbation
+`ε K(c + ε w)` is the integral of the energy density `ρ` of `u` for `K` over the image
+`c + ε • s`. This is the affine change of variables `LinearMap.integral_image_affine` with Jacobian
+`ε²`, so neither measurability of `s` nor `ε ≠ 0` is needed: for `ε = 0` both sides vanish. -/
+theorem setIntegral_floerEnergyDensity_rescale (ω : SmoothTwoForm I M) (s : Set (ℝ × ℝ)) :
+    ∫ w in s, ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
+        (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) w =
+      ∫ z in (fun w ↦ c + ε • w) '' s, ω.floerEnergyDensity Ks Kt u z := by
+  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
+  have h := LinearMap.integral_image_affine (ε • LinearMap.id) c (ω.floerEnergyDensity Ks Kt u) s
+    volume
+  simp only [LinearMap.smul_apply, LinearMap.id_apply] at h
+  simp [h, ω.floerEnergyDensity_rescale, LinearMap.det_smul]
 
 /-- **The curvature allowance of rescaled data.** For a nonzero scale `ε`, the integral of `|R|`
 for the rescaled perturbation `ε K(c + ε w)` along the rescaled map over a measurable set `s` is the
