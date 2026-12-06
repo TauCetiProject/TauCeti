@@ -13,7 +13,8 @@ import TauCeti.Analysis.Calculus.ParametricIntegral.Basic
 import TauCeti.Geometry.Manifold.ContMDiff.Atlas
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.Parametric.Basic
-import Mathlib.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Analysis.SpecialFunctions.SmoothTransition
+import TauCeti.Topology.MetricSpace.Lebesgue
 
 /-!
 # The action of a Lagrangian on a manifold and Hamilton's principle
@@ -892,16 +893,6 @@ private theorem deriv_lagrangian_eq_zero_of_eventuallyEq {γ : ℝ → M} {X : �
     deriv (fun s ↦ L t (curveVelocityLift I (X s) t)) 0 = 0 := by
   rw [deriv_lagrangian_eq_of_eventuallyEq (Y := fun _ ↦ γ) h, deriv_const]
 
-/-- For `c < d`, a cutoff `χ = 1` up to `c` and `χ = 0` from `d` on, smooth of every finite
-order. -/
-private theorem exists_cutoff {c d : ℝ} (hcd : c < d) :
-    ∃ χ : ℝ → ℝ, (∀ m : ℕ∞, ContDiff ℝ m χ) ∧ (∀ t ≤ c, χ t = 1) ∧ ∀ t, d ≤ t → χ t = 0 :=
-  ⟨fun t ↦ Real.smoothTransition ((d - t) / (d - c)),
-    fun _ ↦ Real.smoothTransition.contDiff.comp ((contDiff_const.sub contDiff_id).div_const _),
-    fun t ht ↦ Real.smoothTransition.one_of_one_le <| (one_le_div (sub_pos.2 hcd)).2 (by linarith),
-    fun t ht ↦ Real.smoothTransition.zero_of_nonpos <|
-      div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)⟩
-
 /-- For a cutoff `χ = 1` up to `c` and `χ = 0` from `d` on, the family `G` following a `C^m` family
 `F` up to `c` and its central curve `γ` from `d` on, and the family `H` following `γ` up to `c` and
 `F` from `d` on, are the chart blends of `F` with `γ` with weights `χ` and `1 - χ` near `(0, t)`
@@ -971,8 +962,9 @@ private theorem exists_split_variation {m : ℕ∞} (hm : (2 : WithTop ℕ∞) �
   have hab : a ≤ b := hac.trans (hcd.le.trans hdb)
   have hF' : ∀ t ∈ Icc a b, ContMDiffAt 𝓘(ℝ, ℝ × ℝ) I m (fun z : ℝ × ℝ ↦ F z.1 z.2) (0, t) :=
     fun t ht ↦ hF.contMDiffAt t (uIcc_of_le hab ▸ ht)
-  obtain ⟨χ, hχ, hχ1, hχ0⟩ := exists_cutoff hcd
-  obtain ⟨hGb, hHb, hGs, hHs⟩ := glueVariation_cutoff hac hcd hdb hγ hsrc hF0 hF' (hχ m) hχ1 hχ0
+  obtain ⟨χ, hχ, -, -, hχ0, hχ1, -⟩ := exists_contDiff_antitone_cutoff hcd zero_le_one
+  obtain ⟨hGb, hHb, hGs, hHs⟩ := glueVariation_cutoff hac hcd hdb hγ hsrc hF0 hF'
+    (hχ.of_le (WithTop.coe_le_coe.2 le_top)) hχ1 hχ0
   set G := glueVariation I x₀ c d χ γ F (fun _ ↦ γ) F with hG
   set H := glueVariation I x₀ c d (fun t ↦ 1 - χ t) γ (fun _ ↦ γ) F F with hH
   have hsrc' : ∀ t ∈ Ioo c d, γ t ∈ (extChartAt I x₀).source := fun t ht ↦
@@ -1002,7 +994,7 @@ private theorem exists_split_variation {m : ℕ∞} (hm : (2 : WithTop ℕ∞) �
   · rw [deriv_lagrangian_eq_zero_of_eventuallyEq (X := H) (glueVariation_eventuallyEq_left htc),
       deriv_lagrangian_eq_of_eventuallyEq (X := G) (glueVariation_eventuallyEq_left htc), add_zero]
   rcases le_or_gt t d with htd | htd
-  · exact (deriv_lagrangian_add_eq_of_chartBlend (hχ 0).continuous hF0 hG0 hH0
+  · exact (deriv_lagrangian_add_eq_of_chartBlend hχ.continuous hF0 hG0 hH0
       (hsrc t ⟨htc, htd⟩) ((hF' t ht).of_le hm) ((hGs t ht).of_le hm) ((hHs t ht).of_le hm)
       ((hγ t ht).of_le hm) (hGb t ⟨htc, htd⟩) (hHb t ⟨htc, htd⟩) (hL t ht)).symm
   · rw [deriv_lagrangian_eq_zero_of_eventuallyEq (X := G)
@@ -1079,13 +1071,12 @@ private theorem exists_forall_dist_lt_mem_extChartAt_source {γ : ℝ → M} {a 
     (hγ : ∀ t ∈ Icc a b, ContinuousAt γ t) :
     ∃ δ > 0, ∀ t ∈ Icc a b, ∃ x₀ : M,
       ∀ t' ∈ Icc a b, dist t' t < δ → γ t' ∈ (extChartAt I x₀).source := by
-  obtain ⟨δ, hδ, h⟩ := lebesgue_number_lemma_of_metric isCompact_Icc
-    (c := fun t : ℝ ↦ interior (γ ⁻¹' (extChartAt I (γ t)).source)) (fun _ ↦ isOpen_interior)
-    fun t ht ↦ mem_iUnion.2 ⟨t, mem_interior_iff_mem_nhds.2 ((hγ t ht).preimage_mem_nhds
-      ((isOpen_extChartAt_source (γ t)).mem_nhds (mem_extChartAt_source (γ t))))⟩
+  obtain ⟨δ, hδ, h⟩ := lebesgue_number_lemma_of_metric_of_mem_nhds isCompact_Icc
+    (c := fun t ↦ γ ⁻¹' (extChartAt I (γ t)).source) fun t ht ↦ ⟨t, (hγ t ht).preimage_mem_nhds
+      ((isOpen_extChartAt_source (γ t)).mem_nhds (mem_extChartAt_source (γ t)))⟩
   refine ⟨δ, hδ, fun t ht ↦ ?_⟩
   obtain ⟨i, hi⟩ := h t ht
-  exact ⟨γ i, fun t' _ ht' ↦ interior_subset (s := γ ⁻¹' _) (hi (Metric.mem_ball.2 ht'))⟩
+  exact ⟨γ i, fun t' _ ht' ↦ hi (Metric.mem_ball.2 ht')⟩
 
 /-- **Stationarity from short intervals.** Let `a ≤ b` and `δ > 0`, and let `L` be `C²` at the
 velocity of `γ` along `[a, b]`. Suppose that around every time of `[a, b]` the curve stays in one
