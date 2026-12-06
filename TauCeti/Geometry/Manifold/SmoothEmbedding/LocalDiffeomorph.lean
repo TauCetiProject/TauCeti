@@ -34,6 +34,8 @@ space.
   whose source contains its image.
 * `TauCeti.SmoothEmbedding.codRestrict`: a smooth embedding whose image lies in an open subset,
   as a smooth embedding into that open submanifold.
+* `TauCeti.SmoothEmbedding.restrictOpens`: a smooth embedding restricted to an open subset of its
+  source.
 
 ## Main results
 
@@ -143,6 +145,23 @@ theorem val_codRestrict_apply [IsManifold J n N] (f : SmoothEmbedding I J n M N)
 theorem val_comp_codRestrict [IsManifold J n N] (f : SmoothEmbedding I J n M N)
     (U : Opens N) (h : ∀ x, f x ∈ U) : Subtype.val ∘ f.codRestrict U h = f :=
   funext (f.val_codRestrict_apply U h)
+
+/-- A smooth embedding restricted to an open subset `U` of its source. Its body is exposed so that
+the restriction applied to `x` is definitionally `f x`, as needed to state facts about tangent
+spaces at its values. -/
+@[expose] def restrictOpens [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M) :
+    SmoothEmbedding I J n U N where
+  toContMDiffMap := ⟨f ∘ Subtype.val, (f.isSmoothEmbedding.comp_subtypeVal U).contMDiff⟩
+  isSmoothEmbedding_toFun := f.isSmoothEmbedding.comp_subtypeVal U
+
+@[simp]
+theorem coe_restrictOpens [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M) :
+    ⇑(f.restrictOpens U) = f ∘ Subtype.val :=
+  rfl
+
+theorem restrictOpens_apply [IsManifold I n M] (f : SmoothEmbedding I J n M N) (U : Opens M)
+    (x : U) : f.restrictOpens U x = f x :=
+  rfl
 
 section InverseFunctionTheorem
 

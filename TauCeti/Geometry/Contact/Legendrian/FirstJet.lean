@@ -9,11 +9,12 @@ public import TauCeti.Geometry.Contact.Legendrian.TrivialLine
 public import TauCeti.Geometry.Contact.OneJet.Legendrian
 public import TauCeti.Geometry.Contact.OneJet.Levi
 public import TauCeti.Geometry.Contact.PrescribedDerivative.Distribution
-import TauCeti.Analysis.Normed.Operator.Banach
+import TauCeti.LinearAlgebra.BilinearMap.Sum
+import TauCeti.Geometry.Manifold.Distribution.Diffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.Constructions
+import TauCeti.Geometry.Manifold.SmoothEmbedding.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
-import TauCeti.Geometry.Manifold.Immersion.LocalDiffeomorph
 import TauCeti.Geometry.Manifold.SmoothEmbedding.LeftInverse
 import TauCeti.Geometry.Manifold.TubularNeighborhood.PrescribedDifferential
 
@@ -142,6 +143,7 @@ private theorem IsModel.mem (hA : IsModel ι lam hlam q A c) (a : TangentSpace I
   rw [← hlam q, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, hA.line,
     (mem_cartanDistribution_iff_cartanForm_eq_zero (I := I) (F := ℝ) (V := V)).1
       (zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution q a B), smul_zero]
+  -- The zero of the fibre of `V` over the zero jet is the zero of `V q`.
   rfl
 
 /-- The differential of a horizontal map, as a map into `D`. -/
@@ -226,11 +228,13 @@ private theorem IsModel.exists_smul_vert_eq (hι : IsLegendrianImmersion I D ι)
     have hinj := Submodule.ker_liftQ_eq_bot _ (lam q).toLinearMap (hlam q).ge (hlam q).le
     refine (LinearMap.ker_eq_bot.1 hinj) ?_
     rw [map_zero]
+    -- `leviPairing` is the Levi form followed by the lift of `λ q`, and `horizontalVec` is `dι`
+    -- with values in `D`.
     change leviPairing ι lam hlam q x (horizontalVec hι.isHorizontalMap q u) = 0
     rw [leviPairing_swap, map_sub, map_smul, map_smul,
       h₁.leviPairing_horizontalVec_vert hι.isHorizontalMap,
-      h₂.leviPairing_horizontalVec_vert hι.isHorizontalMap, smul_smul, smul_smul, mul_comm,
-      sub_self, neg_zero]
+      h₂.leviPairing_horizontalVec_vert hι.isHorizontalMap]
+    module
   obtain ⟨e, he⟩ := hι.mem_range_mfderiv_of_distributionLeviForm_eq_zero hx
   refine ⟨e, ?_⟩
   rw [show horizontalVec hι.isHorizontalMap q e = x from Subtype.ext he, add_sub_cancel]
@@ -280,42 +284,6 @@ private theorem IsModel.cross [Nonempty M] (hι : IsLegendrianImmersion I D ι)
     leviPairing_swap (h₂.vert B) (horizontalVec hh q a'), hdy₁, hdy₂]
   linear_combination (norm := module) hT
 
-/-- A bilinear map `ℓ` with `ℓ (x k) (y l) + ℓ (x l) (y k) = (c k + c l) • s` for all `k` and `l`
-sends the convex combinations of `x` and `y` with weights `ρ` to `(∑ k, ρ k * c k) • s`. -/
-private theorem sum_smul_sum_of_add_eq {κ X Y Z : Type*} [Fintype κ] [AddCommGroup X] [Module ℝ X]
-    [AddCommGroup Y] [Module ℝ Y] [AddCommGroup Z] [Module ℝ Z] (ℓ : X →ₗ[ℝ] Y →ₗ[ℝ] Z)
-    {ρ c : κ → ℝ} (hρ1 : ∑ k, ρ k = 1) {x : κ → X} {y : κ → Y} {s : Z}
-    (h : ∀ k l, ℓ (x k) (y l) + ℓ (x l) (y k) = (c k + c l) • s) :
-    ℓ (∑ k, ρ k • x k) (∑ k, ρ k • y k) = (∑ k, ρ k * c k) • s := by
-  have hX : ℓ (∑ k, ρ k • x k) (∑ k, ρ k • y k) = ∑ k, ∑ l, (ρ k * ρ l) • ℓ (x l) (y k) := by
-    simp only [map_sum, map_smul, LinearMap.sum_apply, LinearMap.smul_apply, Finset.smul_sum,
-      smul_smul]
-  have hX' : ℓ (∑ k, ρ k • x k) (∑ k, ρ k • y k) = ∑ k, ∑ l, (ρ k * ρ l) • ℓ (x k) (y l) := by
-    rw [hX]
-    refine Finset.sum_comm.trans ?_
-    exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by rw [mul_comm]
-  have hS : ∑ k, ∑ l, ρ k * ρ l * (c k + c l) = 2 * ∑ k, ρ k * c k := by
-    have h1 (k : κ) : ∑ l, ρ k * ρ l * (c k + c l) =
-        ρ k * c k * ∑ l, ρ l + ρ k * ∑ l, ρ l * c l := by
-      rw [Finset.mul_sum, Finset.mul_sum, ← Finset.sum_add_distrib]
-      exact Finset.sum_congr rfl fun l _ ↦ by ring
-    simp only [h1, hρ1, mul_one, Finset.sum_add_distrib, ← Finset.sum_mul, one_mul]
-    ring
-  refine smul_right_injective Z (two_ne_zero (α := ℝ)) ?_
-  simp only
-  calc (2 : ℝ) • ℓ (∑ k, ρ k • x k) (∑ k, ρ k • y k)
-      = ∑ k, ∑ l, (ρ k * ρ l) • (ℓ (x k) (y l) + ℓ (x l) (y k)) := by
-        rw [two_smul]
-        nth_rewrite 1 [hX']
-        rw [hX, ← Finset.sum_add_distrib]
-        exact Finset.sum_congr rfl fun k _ ↦ by rw [← Finset.sum_add_distrib]; simp only [smul_add]
-    _ = ∑ k, ∑ l, (ρ k * ρ l * (c k + c l)) • s := by
-        refine Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ ?_
-        rw [h k l, smul_smul]
-    _ = (2 : ℝ) • ((∑ k, ρ k * c k) • s) := by
-        rw [smul_smul, ← hS, Finset.sum_smul]
-        exact Finset.sum_congr rfl fun k _ ↦ by rw [Finset.sum_smul]
-
 /-- **First-order models form a convex set.** A convex combination of first-order models at `q`
 is a first-order model at `q`, with the corresponding convex combination of the factors. -/
 private theorem isModel_sum [Nonempty M] (hι : IsLegendrianImmersion I D ι) {κ : Type*}
@@ -339,6 +307,7 @@ private theorem isModel_sum [Nonempty M] (hι : IsLegendrianImmersion I D ι) {�
       map_smul, (hA _).line]
     rw [Finset.sum_smul]
     simp only [mul_smul]
+    -- Both sides are the same sum, with the fibre of `V` over the zero jet read as `V q`.
     rfl
   levi a a' B B' h h' := by
     have hx (u) (hu : (∑ k, ρ k • A k) u ∈ D (ι q)) (hk : ∀ k, A k u ∈ D (ι q)) :
@@ -347,26 +316,25 @@ private theorem isModel_sum [Nonempty M] (hι : IsLegendrianImmersion I D ι) {�
       simp only [FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
         Submodule.coe_sum, Submodule.coe_smul]
     rw [hx _ h (fun k ↦ (hA k).mem a B), hx _ h' (fun k ↦ (hA k).mem a' B')]
-    exact sum_smul_sum_of_add_eq (leviPairing ι lam hlam q) hρ1
-      fun k l ↦ IsModel.cross hι (hA k) (hA l) a a' B B'
+    exact (leviPairing ι lam hlam q).apply_sum_smul_sum_smul_of_add_eq hρ1
+      fun k _ l _ ↦ IsModel.cross hι (hA k) (hA l) a a' B B'
 
-/-- Every vector of the Cartan distribution at the zero jet over `q` is `(a, B)` for a tangent
-vector `a` of the zero section and the vertical vector of a homomorphism `B : T_q Λ →L V q`. -/
-private theorem exists_eq_zeroSectionTangentEquiv_symm
-    {u : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-      (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q)}
-    (hu : u ∈ cartanDistribution I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q)) :
-    ∃ (a : TangentSpace I q) (B : TangentSpace I q →L[ℝ] V q),
-      u = (Bundle.zeroSectionTangentEquiv (I := I) q).symm (a, ofDeriv I ℝ q B) := by
-  set p := Bundle.zeroSectionTangentEquiv (I := I) q u
-  have hp : u = (Bundle.zeroSectionTangentEquiv (I := I) q).symm (p.1, p.2) :=
-    ((Bundle.zeroSectionTangentEquiv (I := I) q).symm_apply_apply u).symm
-  rw [hp] at hu
-  have hv := (zeroSectionTangentEquiv_symm_mem_cartanDistribution_iff q p.1 p.2).1 hu
-  obtain ⟨B, hB⟩ : p.2 ∈ LinearMap.range (ofDeriv I ℝ (V := V) q).toLinearMap := by
-    rw [range_ofDeriv]
-    exact hv
-  exact ⟨p.1, B, hp.trans (by rw [← hB]; rfl)⟩
+omit [FiniteDimensional ℝ F] [IsManifold J ∞ M] [∀ q, IsTopologicalAddGroup (V q)]
+  [∀ q, ContinuousSMul ℝ (V q)] in
+/-- A linear map `A` carrying the Cartan form to `c` times `λ q`, with `c ≠ 0`, pulls `D` back to
+the Cartan distribution at the zero jet, since both are the kernels of these forms. -/
+private theorem cartanDistribution_eq_comap
+    (hlam : ∀ q, LinearMap.ker (lam q).toLinearMap = D (ι q)) (hc : c ≠ 0)
+    (hline : ∀ w, lam q (A w) = c • cartanForm I ℝ V
+      (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) w) :
+    cartanDistribution I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) =
+      (D (ι q)).comap A.toLinearMap := by
+  ext w
+  rw [mem_cartanDistribution_iff_cartanForm_eq_zero, Submodule.mem_comap, ← hlam q,
+    LinearMap.mem_ker]
+  simp only [ContinuousLinearMap.coe_coe]
+  rw [hline]
+  exact (smul_eq_zero_iff_right hc).symm
 
 omit [FiniteDimensional ℝ F] [IsManifold J ∞ M] [∀ q, IsTopologicalAddGroup (V q)]
   [∀ q, ContinuousSMul ℝ (V q)] in
@@ -392,6 +360,7 @@ private theorem liftQ_mapQ (hlam : ∀ q, LinearMap.ker (lam q).toLinearMap = D 
   | H w =>
     rw [Submodule.mapQ_apply, Submodule.liftQ_apply, Submodule.liftQ_apply,
       ContinuousLinearMap.coe_coe, ContinuousLinearMap.coe_coe, hline]
+    -- The Cartan form, coerced to a linear map, applied to `w`.
     rfl
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
@@ -440,7 +409,7 @@ private theorem IsModel.injective [Nonempty M] (hι : IsLegendrianImmersion I D 
     have h := hA.line w
     rw [hw, map_zero] at h
     exact (smul_eq_zero.1 h.symm).resolve_left hA.pos.ne'
-  obtain ⟨a, B, rfl⟩ := exists_eq_zeroSectionTangentEquiv_symm hwξ
+  obtain ⟨a, B, rfl⟩ := exists_eq_zeroSectionTangentEquiv_symm_ofDeriv hwξ
   have h0 : (⟨_, hA.mem a B⟩ : D (ι q)) = 0 := Subtype.ext hw
   have hB : B = 0 := by
     ext e
@@ -472,14 +441,7 @@ private theorem IsModel.map [Nonempty M] (hι : IsLegendrianImmersion I D ι)
               (A.toLinearMap.restrict hAξ.le v) =
             (cartanDistribution I ℝ V _).mapQ (D (ι q)) A.toLinearMap hAξ.le
               (distributionLeviForm (cartanDistribution I ℝ V) _ u v) := by
-  have hAξ : cartanDistribution I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) =
-      (D (ι q)).comap A.toLinearMap := by
-    ext w
-    rw [mem_cartanDistribution_iff_cartanForm_eq_zero, Submodule.mem_comap, ← hlam q,
-      LinearMap.mem_ker]
-    simp only [ContinuousLinearMap.coe_coe]
-    rw [hA.line]
-    exact (smul_eq_zero_iff_right hA.pos.ne').symm
+  have hAξ := cartanDistribution_eq_comap hlam hA.pos.ne' hA.line
   refine ⟨ContinuousLinearMap.ext hA.zero, ?_, hAξ, fun u v ↦ ?_⟩
   · -- `A` is injective, and the dimensions agree.
     have hinj := hA.injective hι
@@ -487,14 +449,15 @@ private theorem IsModel.map [Nonempty M] (hι : IsLegendrianImmersion I D ι)
     have hdim : finrank ℝ (TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
         (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q)) =
         finrank ℝ (TangentSpace J (ι q)) := by
+      -- The tangent spaces are their model spaces.
       change finrank ℝ (E × (ℝ × (E →L[ℝ] ℝ))) = finrank ℝ F
       rw [← hι.two_mul_finrank_add_one, finrank_prod, finrank_prod, Module.finrank_self,
         ContinuousLinearMap.dual_finrank_eq]
       ring
     exact (ContinuousLinearMap.isInvertible_iff_injective_of_finrank_eq hdim).2 hinj
   · -- Compare both sides through the injective map of contact lines induced by `λ q`.
-    obtain ⟨a, B, hu⟩ := exists_eq_zeroSectionTangentEquiv_symm u.property
-    obtain ⟨a', B', hv⟩ := exists_eq_zeroSectionTangentEquiv_symm v.property
+    obtain ⟨a, B, hu⟩ := exists_eq_zeroSectionTangentEquiv_symm_ofDeriv u.property
+    obtain ⟨a', B', hv⟩ := exists_eq_zeroSectionTangentEquiv_symm_ofDeriv v.property
     have hinj := Submodule.ker_liftQ_eq_bot _ (lam q).toLinearMap (hlam q).ge (hlam q).le
     refine LinearMap.ker_eq_bot.1 hinj ?_
     obtain rfl : u = ⟨_, zeroSectionTangentEquiv_symm_ofDeriv_mem_cartanDistribution q a B⟩ :=
@@ -510,78 +473,13 @@ variable [FiniteDimensional ℝ E] [I.Boundaryless]
 
 /-! ### Local first-order models -/
 
-omit [IsManifold I ∞ Λ] [FiniteDimensional ℝ E] [I.Boundaryless] in
-/-- A Legendrian immersion restricted to an open subset of its source is a Legendrian immersion. -/
-private theorem isLegendrianImmersion_comp_subtypeVal {F' G' N : Type*} [NormedAddCommGroup F']
-    [NormedSpace ℝ F'] [FiniteDimensional ℝ F'] [TopologicalSpace G']
-    {K : ModelWithCorners ℝ F' G'} [TopologicalSpace N] [ChartedSpace G' N] [IsManifold K 2 N]
-    {ξ : Π x : N, Submodule ℝ (TangentSpace K x)} {f : Λ → N}
-    (hf : IsLegendrianImmersion I ξ f) (U : TopologicalSpace.Opens Λ)
-    (hU : Manifold.IsImmersion I K ∞ (f ∘ Subtype.val : U → N)) :
-    IsLegendrianImmersion I ξ (f ∘ Subtype.val : U → N) where
-  isContactDistribution := hf.isContactDistribution
-  isImmersion := hU
-  isHorizontalMap := isHorizontalMap_iff.2 fun y v ↦ by
-    rw [Manifold.mfderiv_comp_subtype_val_apply]
-    exact hf.isHorizontalMap.mfderiv_mem _ v
-  two_mul_finrank_add_one := hf.two_mul_finrank_add_one
-
-/-- Two partial diffeomorphisms out of the same manifold `P`, carrying a distribution of `P` onto
-distributions `ξ₁` and `ξ₂`, give a transition `φ₂ ∘ φ₁⁻¹` carrying `ξ₁` onto `ξ₂`. -/
-private theorem map_mfderiv_symm_trans {EP HP P E₁ H₁ N₁ E₂ H₂ N₂ : Type*}
-    [NormedAddCommGroup EP] [NormedSpace ℝ EP] [TopologicalSpace HP]
-    {IP : ModelWithCorners ℝ EP HP} [TopologicalSpace P] [ChartedSpace HP P]
-    [NormedAddCommGroup E₁] [NormedSpace ℝ E₁] [TopologicalSpace H₁]
-    {K₁ : ModelWithCorners ℝ E₁ H₁} [TopologicalSpace N₁] [ChartedSpace H₁ N₁]
-    [NormedAddCommGroup E₂] [NormedSpace ℝ E₂] [TopologicalSpace H₂]
-    {K₂ : ModelWithCorners ℝ E₂ H₂} [TopologicalSpace N₂] [ChartedSpace H₂ N₂]
-    {ξP : Π y : P, Submodule ℝ (TangentSpace IP y)} {ξ₁ : Π x : N₁, Submodule ℝ (TangentSpace K₁ x)}
-    {ξ₂ : Π x : N₂, Submodule ℝ (TangentSpace K₂ x)}
-    (φ₁ : PartialDiffeomorph IP K₁ P N₁ ∞) (φ₂ : PartialDiffeomorph IP K₂ P N₂ ∞)
-    (h₁ : ∀ y ∈ φ₁.source, ξP y = (ξ₁ (φ₁ y)).comap (mfderiv IP K₁ φ₁ y).toLinearMap)
-    (h₂ : ∀ y ∈ φ₂.source, ξP y = (ξ₂ (φ₂ y)).comap (mfderiv IP K₂ φ₂ y).toLinearMap)
-    {x : N₁} (hx : x ∈ (φ₁.symm.trans φ₂).source) :
-    (ξ₁ x).map (mfderiv K₁ K₂ (φ₁.symm.trans φ₂) x).toLinearMap =
-      ξ₂ ((φ₁.symm.trans φ₂) x) := by
-  have hn : (∞ : ℕ∞ω) ≠ 0 := by simp
-  rw [PartialDiffeomorph.trans_source] at hx
-  obtain ⟨hx₁, hx₂⟩ := hx
-  change x ∈ φ₁.target at hx₁
-  obtain ⟨y, hy₁, rfl⟩ : ∃ y ∈ φ₁.source, φ₁ y = x :=
-    ⟨φ₁.symm x, φ₁.map_target hx₁, φ₁.right_inv hx₁⟩
-  have hy₂ : y ∈ φ₂.source := by
-    have hx₂' : φ₁.symm (φ₁ y) ∈ φ₂.source := hx₂
-    rwa [show φ₁.symm (φ₁ y) = y from φ₁.left_inv hy₁] at hx₂'
-  have hΦ : (φ₁.symm.trans φ₂) (φ₁ y) = φ₂ y := congrArg φ₂ (φ₁.left_inv hy₁)
-  have hK : ξ₁ (φ₁ y) = (ξP y).map (mfderiv IP K₁ φ₁ y).toLinearMap := by
-    rw [h₁ y hy₁, Submodule.map_comap_eq_of_surjective
-      (φ₁.isInvertible_mfderiv hn hy₁).surjective]
-  have hD : ξ₂ (φ₂ y) = (ξP y).map (mfderiv IP K₂ φ₂ y).toLinearMap := by
-    rw [h₂ y hy₂, Submodule.map_comap_eq_of_surjective
-      (φ₂.isInvertible_mfderiv hn hy₂).surjective]
-  have hcomp : (mfderiv K₁ K₂ (φ₁.symm.trans φ₂) (φ₁ y)).toLinearMap ∘ₗ
-      (mfderiv IP K₁ φ₁ y).toLinearMap = (mfderiv IP K₂ φ₂ y).toLinearMap :=
-    LinearMap.ext fun v ↦ φ₁.mfderiv_symm_trans_apply_mfderiv_apply φ₂ hn hy₁ hy₂ v
-  rw [hK, ← Submodule.map_comp, hcomp]
-  exact hD.symm.trans (hΦ ▸ rfl)
-
 variable [J.Boundaryless]
-
-/-- `ι` restricted to an open subset `W` of `Λ`. -/
-private abbrev restrictOpens (ι : SmoothEmbedding I J ∞ Λ M) (W : TopologicalSpace.Opens Λ) :
-    SmoothEmbedding I J ∞ W M :=
-  ⟨⟨ι ∘ Subtype.val, (ι.isSmoothEmbedding.comp_subtypeVal W).contMDiff⟩,
-    ι.isSmoothEmbedding.comp_subtypeVal W⟩
 
 /-- The zero section of `J¹V` over an open subset `W` of `Λ`. -/
 private abbrev zeroSectionOpens (W : TopologicalSpace.Opens Λ) :
     SmoothEmbedding I (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) ∞ W
       (TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) :=
-  ⟨⟨zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) ∘ Subtype.val,
-      ((_root_.Bundle.isSmoothEmbedding_zeroSection (I := I) (n := ∞) (F := ℝ × (E →L[ℝ] ℝ))
-        (FirstJetBundle I ℝ V) (by simp)).comp_subtypeVal W).contMDiff⟩,
-    (_root_.Bundle.isSmoothEmbedding_zeroSection (I := I) (n := ∞) (F := ℝ × (E →L[ℝ] ℝ))
-      (FirstJetBundle I ℝ V) (by simp)).comp_subtypeVal W⟩
+  (zeroSectionSmoothEmbedding (FirstJetBundle I ℝ V) (by simp)).restrictOpens W
 
 /-- The zero of the one-jet space `T^* W × ℝ` over `p`. -/
 private abbrev oneJetZero {W : TopologicalSpace.Opens Λ} (p : W) : CotangentBundle I W × ℝ :=
@@ -612,12 +510,11 @@ private theorem exists_chart_restrictOpens [T2Space M] [SecondCountableTopology 
         (lam p (mfderiv ((I.prod 𝓘(ℝ, E →L[ℝ] ℝ)).prod 𝓘(ℝ)) J φ (oneJetZero p) w)) =
           c * (CotangentBundle.liouvilleForm I W).contactization.val (oneJetZero p) ![w] := by
   set e := trivializationAt ℝ V q₀
-  have hι' : IsLegendrianImmersion I D (restrictOpens ι W) :=
-    isLegendrianImmersion_comp_subtypeVal hι W (ι.isSmoothEmbedding.comp_subtypeVal W).isImmersion
-  let σ : Π p : W, TangentSpace J (restrictOpens ι W p) →L[ℝ] ℝ := fun p ↦
+  have hι' : IsLegendrianImmersion I D (ι.restrictOpens W) := hι.comp_subtypeVal W
+  let σ : Π p : W, TangentSpace J (ι.restrictOpens W p) →L[ℝ] ℝ := fun p ↦
     e.continuousLinearMapAt ℝ (p : Λ) ∘L lam p
   have hσ : Continuous fun p : W ↦ TotalSpace.mk' (F →L[ℝ] ℝ)
-      (E := fun x : M ↦ TangentSpace J x →L[ℝ] ℝ) (restrictOpens ι W p) (σ p) :=
+      (E := fun x : M ↦ TangentSpace J x →L[ℝ] ℝ) (ι.restrictOpens W p) (σ p) :=
     continuous_iff_continuousAt.2 fun p ↦
       (hlamc.continuousAt (e.open_baseSet.mem_nhds (hW p.property))).comp
         continuous_subtypeVal.continuousAt
@@ -629,33 +526,13 @@ private theorem exists_chart_restrictOpens [T2Space M] [SecondCountableTopology 
     have hw : e.continuousLinearMapAt ℝ (p : Λ) (lam p w) = 0 := DFunLike.congr_fun h w
     exact (e.symmL_continuousLinearMapAt (R := ℝ) (hW p.property) (lam p w)).symm.trans
       ((congrArg (e.symmL ℝ (p : Λ)) hw).trans (map_zero _))
-  have hσD (p : W) : σ p ∈ CotangentBundle.annihilatorSpace J D (restrictOpens ι W p) := by
+  have hσD (p : W) : σ p ∈ CotangentBundle.annihilatorSpace J D (ι.restrictOpens W p) := by
     refine CotangentBundle.mem_annihilatorSpace_iff.2 fun v hv ↦ ?_
-    change v ∈ D (ι p) at hv
-    rw [← hlam p, LinearMap.mem_ker] at hv
-    rw [ContinuousLinearMap.comp_apply, show lam p v = 0 from hv, map_zero]
-  exact (restrictOpens ι W).exists_partialDiffeomorph_kerDistribution_eq_contactization hD hι' hσ
+    -- `ι.restrictOpens W p` is `ι p`, so `v` lies in `D (ι p)`, the kernel of `λ p`.
+    have hv' : lam p v = 0 := LinearMap.mem_ker.1 ((hlam p).ge hv)
+    exact (congrArg (e.continuousLinearMapAt ℝ (p : Λ)) hv').trans (map_zero _)
+  exact (ι.restrictOpens W).exists_partialDiffeomorph_kerDistribution_eq_contactization hD hι' hσ
     hσ0 hσD
-
-omit [∀ q, IsTopologicalAddGroup (V q)] [∀ q, ContinuousSMul ℝ (V q)] [FiniteDimensional ℝ E]
-  [I.Boundaryless] in
-/-- Along the zero section of `J¹V`, the differential of the value coordinate in the trivialization
-at `q₀` is the Cartan form read in that trivialization. -/
-private theorem mvfderiv_value_zeroSection {q₀ q : Λ} (hq : q ∈ baseSet (H := H) ℝ V q₀)
-    (v : TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-      (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q)) :
-    mvfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
-        (fun z ↦ (trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q₀ z).2.1)
-        (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) v =
-      (trivializationAt ℝ V q₀).continuousLinearMapAt ℝ q
-        (cartanForm I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) v) := by
-  have h := continuousLinearMapAt_cartanForm (I := I) (V := V) (b₀ := q₀)
-    (j := zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) hq v
-  have h0 : (trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q₀
-      (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q)).2 = 0 := by
-    rw [Trivialization.zeroSection (R := ℝ) _ (by rw [baseSet_trivializationAt]; exact hq)]
-  rw [h0, Prod.snd_zero, zero_apply, sub_zero] at h
-  exact h.symm
 
 omit [∀ q, IsTopologicalAddGroup (V q)] [∀ q, ContinuousSMul ℝ (V q)] in
 /-- **The Legendrian chart of the zero section of `J¹V` over a first-jet chart domain.** Over an
@@ -678,16 +555,15 @@ private theorem exists_chart_zeroSectionOpens [T2Space Λ] [SecondCountableTopol
   set e := trivializationAt ℝ V q₀
   have heW (p : W) : (p : Λ) ∈ e.baseSet := ((mem_baseSet_iff ℝ V).1 (hW p.property)).1
   have hζ : IsLegendrianImmersion I (cartanDistribution I ℝ V) (zeroSectionOpens (V := V) W) :=
-    isLegendrianImmersion_comp_subtypeVal
-      (isLegendrianEmbedding_zeroSection (I := I) (V := V)).toIsLegendrianImmersion W
-      (zeroSectionOpens (V := V) W).isImmersion
+    (isLegendrianEmbedding_zeroSection (I := I) (V := V)).toIsLegendrianImmersion.comp_subtypeVal W
   -- The differential of the value coordinate trivializes the contact line along the zero section.
   let f₀ : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) → ℝ := fun z ↦
     (trivializationAt (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q₀ z).2.1
   let σ : Π p : W, TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ)))
       (zeroSectionOpens (V := V) W p) →L[ℝ] ℝ := fun p ↦
     mvfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) f₀ (zeroSectionOpens W p)
-  have hσθ (p : W) := mvfderiv_value_zeroSection (I := I) (V := V) (hW p.property)
+  have hσθ (p : W) :=
+    mvfderiv_trivializationAt_snd_fst_zeroSection (I := I) (V := V) (hW p.property)
   have hσ : Continuous fun p : W ↦ TotalSpace.mk' ((E × (ℝ × (E →L[ℝ] ℝ))) →L[ℝ] ℝ)
       (E := fun x : TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) ↦
         TangentSpace (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) x →L[ℝ] ℝ) (zeroSectionOpens W p) (σ p) := by
@@ -754,13 +630,7 @@ private theorem isModel_mfderiv (hD : IsContactDistribution J ∞ D) {ι : Λ �
     mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J Φ
       (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q)
   have hAξ : cartanDistribution I ℝ V (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) q) =
-      (D (ι q)).comap Aq.toLinearMap := by
-    ext w
-    rw [mem_cartanDistribution_iff_cartanForm_eq_zero, Submodule.mem_comap, ← hlam q,
-      LinearMap.mem_ker]
-    change _ ↔ lam q (Aq w) = 0
-    rw [show lam q (Aq w) = _ from hline w]
-    exact (smul_eq_zero_iff_right hc.ne').symm
+      (D (ι q)).comap Aq.toLinearMap := cartanDistribution_eq_comap hlam hc.ne' hline
   have hcomap {x} (hx : x ∈ Φ.source) : cartanDistribution I ℝ V x =
       (D (Φ x)).comap (mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J Φ x).toLinearMap := by
     rw [← hΦC x hx, Submodule.comap_map_eq_of_injective (Φ.isInvertible_mfderiv hn hx).injective]
@@ -832,7 +702,7 @@ private theorem lam_mfderiv_symm_trans {q₀ : Λ} {W : TopologicalSpace.Opens �
     intro a b r ha hb
     refine sub_eq_zero.1 ?_
     rw [← e.symmL_continuousLinearMapAt (R := ℝ) (hW p.property) (a - _), map_sub, map_smul, ha,
-      hb, smul_eq_mul, ← mul_assoc, div_mul_cancel₀ c₂ hc₁.ne', sub_self, map_zero]
+      hb, smul_eq_mul, show c₂ * r - c₂ / c₁ * (c₁ * r) = 0 by field_simp; ring, map_zero]
   exact alg _ _ _ (hc₂e w') (hc₁e w')
 
 /-- **Smooth local first-order models from two Legendrian charts.** For Legendrian charts `φ₁` and
@@ -878,18 +748,18 @@ private theorem isModel_mfderiv_symm_trans [T2Space M] [SecondCountableTopology 
   have hmem (p : W) : zeroSectionOpens (V := V) W p ∈ Φ.source := by
     rw [PartialDiffeomorph.trans_source]
     refine ⟨?_, ?_⟩
-    · change zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p ∈ φ₁.target
+    · -- The source of `φ₁.symm` is the target of `φ₁`.
+      change zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p ∈ φ₁.target
       rw [← hv₁ p]
       exact φ₁.map_source (hs₁ p)
     · rw [Set.mem_preimage, hsymm]
       exact hs₂ p
-  have hΦζ (p : W) : Φ (zeroSectionOpens (V := V) W p) = restrictOpens ι W p := by
-    rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hsymm, hv₂]
-    rfl
+  have hΦζ (p : W) : Φ (zeroSectionOpens (V := V) W p) = ι.restrictOpens W p := by
+    rw [PartialDiffeomorph.coe_trans, Function.comp_apply, hsymm, hv₂, ι.restrictOpens_apply]
   -- The differential of `Φ` along the zero section is smooth in tangent coordinates.
   obtain ⟨-, -, hA, -, hAi⟩ :=
     ((zeroSectionOpens (V := V) W).exists_partialDiffeomorph_mfderiv_eq_iff
-    (g := restrictOpens ι W)
+    (g := ι.restrictOpens W)
     (A := fun p ↦ mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J Φ (zeroSectionOpens W p))).1
     ⟨Φ, range_subset_iff.2 hmem, hΦζ, fun _ ↦ rfl⟩
   refine ⟨(contMDiffAt_subtype_iff (U := W) (x := p)
@@ -908,14 +778,15 @@ private theorem isModel_mfderiv_symm_trans [T2Space M] [SecondCountableTopology 
           (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) p a :=
       Manifold.mfderiv_comp_subtype_val_apply
         (f := zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) (x := p) a
-    have e₂ : mfderiv I J (restrictOpens ι W) p a = mfderiv I J ι p a :=
+    have e₂ : mfderiv I J (ι.restrictOpens W) p a = mfderiv I J ι p a :=
       Manifold.mfderiv_comp_subtype_val_apply (f := ι) (x := p) a
     exact (congrArg (fun v ↦ mfderiv (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) J Φ
       (zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) p) v) e₁.symm).trans
         ((DFunLike.congr_fun (hAi p) a).trans e₂)
   obtain ⟨c₁, hc₁pos, hc₁e⟩ := hc₁ p
   obtain ⟨c₂, hc₂pos, hc₂e⟩ := hc₂ p
-  exact ⟨c₂ / c₁, isModel_mfderiv hD hlam Φ (fun x hx ↦ map_mfderiv_symm_trans φ₁ φ₂ hk₁ hk₂ hx)
+  exact ⟨c₂ / c₁, isModel_mfderiv hD hlam Φ
+    (fun x hx ↦ φ₁.map_mfderiv_symm_trans φ₂ (by simp) hk₁ hk₂ hx)
     (hmem p) (hΦζ p) hAi' (div_pos hc₂pos hc₁pos)
     (lam_mfderiv_symm_trans (fun _ hq ↦ ((mem_baseSet_iff ℝ V).1 (hW hq)).1) (hs₁ p) (hs₂ p)
       (hv₁ p) hc₁pos hc₁e hc₂e)⟩
@@ -995,6 +866,7 @@ private theorem exists_isModel [T2Space M] [SecondCountableTopology M] [Nonempty
       exact (f.mem_finsupport q).1 k.property
     choose c hc using hval
     refine ⟨∑ k : f.finsupport q, f k q * c k, ?_⟩
+    -- Beta-reduce the glued family at `q`.
     change IsModel ι lam hlam q (∑ k ∈ f.finsupport q, f k q • A k q) _
     rw [← Finset.sum_coe_sort (f.finsupport q)]
     exact isModel_sum hι (fun k : f.finsupport q ↦ f.nonneg k q)
@@ -1036,11 +908,9 @@ theorem exists_partialDiffeomorph_map_mfderiv_cartanDistribution_eq [T2Space M]
   have : Nonempty M := ⟨ι (Classical.arbitrary Λ)⟩
   obtain ⟨A, hAs, hAm⟩ := exists_isModel hD ι hι hlam hlamc
   choose c hc using hAm
-  have hζs := _root_.Bundle.isSmoothEmbedding_zeroSection (I := I) (n := ∞)
-    (F := ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V) (by simp)
   let ζ : SmoothEmbedding I (I.prod 𝓘(ℝ, ℝ × (E →L[ℝ] ℝ))) ∞ Λ
       (TotalSpace (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V)) :=
-    ⟨⟨zeroSection (ℝ × (E →L[ℝ] ℝ)) (FirstJetBundle I ℝ V), hζs.contMDiff⟩, hζs⟩
+    zeroSectionSmoothEmbedding (FirstJetBundle I ℝ V) (by simp)
   have hC := isContactDistribution_cartanDistribution (I := I) (V := V) (n := ∞)
   exact ζ.exists_partialDiffeomorph_comp_eq_map_mfderiv_eq hC.isContMDiffDistribution
     hD.isContMDiffDistribution (fun q ↦ hC.bijective_distributionLeviForm _) ι.contMDiff

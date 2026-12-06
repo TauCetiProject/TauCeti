@@ -59,6 +59,8 @@ transported by contactomorphisms (`TauCeti.isLegendrianImmersion_diffeomorph_com
   transport by contactomorphisms, with their embedding counterparts.
 * `TauCeti.IsLegendrianImmersion.codRestrict`: a Legendrian immersion with image in an open subset
   is Legendrian for the restricted contact structure.
+* `TauCeti.IsLegendrianImmersion.comp_subtypeVal`: a Legendrian immersion restricted to an open
+  subset of its source is a Legendrian immersion.
 
 ## References
 
@@ -298,5 +300,17 @@ theorem IsLegendrianImmersion.codRestrict [IsManifold I ∞ M] (hf : IsLegendria
   -- Following the restriction by the inclusion of `U` gives back `f`.
   rw [← Manifold.mfderiv_subtype_val_comp_apply]
   exact hf.isHorizontalMap.mfderiv_mem y v
+
+/-- **Restriction of the source.** A Legendrian immersion restricted to an open subset `U` of its
+source is a Legendrian immersion. -/
+theorem IsLegendrianImmersion.comp_subtypeVal [IsManifold J ∞ N]
+    (hf : IsLegendrianImmersion J D f) (U : TopologicalSpace.Opens N) :
+    IsLegendrianImmersion J D (f ∘ (Subtype.val : U → N)) where
+  isContactDistribution := hf.isContactDistribution
+  isImmersion := isImmersion_comp_subtypeVal_iff.2 fun x _ ↦ hf.isImmersion.isImmersionAt x
+  isHorizontalMap := isHorizontalMap_iff.2 fun y v ↦ by
+    rw [Manifold.mfderiv_comp_subtype_val_apply]
+    exact hf.isHorizontalMap.mfderiv_mem _ v
+  two_mul_finrank_add_one := hf.two_mul_finrank_add_one
 
 end TauCeti
