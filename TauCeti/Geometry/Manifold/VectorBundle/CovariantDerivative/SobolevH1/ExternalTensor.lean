@@ -329,6 +329,7 @@ theorem toLp_externalTensor_ae_eq (u : cov₁.SobolevH1) (v : cov₂.SobolevH1) 
 
 /-- **The `L²` inner product of external tensor products of `H¹` sections** is the product of the
 `L²` inner products of the factors: `⟪[u ⊗ v], [u' ⊗ v']⟫ = ⟪[u], [u']⟫ ⟪[v], [v']⟫`. -/
+@[simp]
 theorem inner_toLp_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
     ⟪toLp _ (externalTensor cov₁ cov₂ u v), toLp _ (externalTensor cov₁ cov₂ u' v')⟫_ℝ =
       ⟪toLp cov₁ u, toLp cov₁ u'⟫_ℝ * ⟪toLp cov₂ v, toLp cov₂ v'⟫_ℝ := by
@@ -343,6 +344,7 @@ theorem inner_toLp_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.Sobol
 /-- **The energy of external tensor products of `H¹` sections**:
 `Q(u ⊗ v, u' ⊗ v') = Q(u, u') ⟪[v], [v']⟫ + ⟪[u], [u']⟫ Q(v, v')`, where `Q` are the energy forms
 and `[·]` the values in `L²`. -/
+@[simp]
 theorem energyForm_externalTensor (u u' : cov₁.SobolevH1) (v v' : cov₂.SobolevH1) :
     energyForm (externalTensor cov₁ cov₂ u v) (externalTensor cov₁ cov₂ u' v') =
       energyForm u u' * ⟪toLp cov₂ v, toLp cov₂ v'⟫_ℝ +
