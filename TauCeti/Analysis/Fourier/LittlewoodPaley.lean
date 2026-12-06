@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
-public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Inhomogeneous
+public import TauCeti.Analysis.Fourier.LittlewoodPaley.Kernel
 import Mathlib.Analysis.Calculus.ContDiff.Bounds
 import Mathlib.Order.Filter.AtTopBot.Interval
 import TauCeti.Algebra.BigOperators.Finset.BoundedOverlap
@@ -14,7 +14,6 @@ import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Enlarged
 import TauCeti.Analysis.Normed.Lp.Basic
 import TauCeti.Analysis.Distribution.SchwartzSpace.BandLimited
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.Analysis.Distribution.SchwartzSpace.LittlewoodPaley
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.L2Space
 import TauCeti.MeasureTheory.Function.Lp.Indicator
@@ -983,13 +982,6 @@ theorem ae_eq_littlewoodPaley_zero_comp_smul {j : ℤ} {m : Lp ℂ ∞ (volume :
   filter_upwards [hm] with ξ hξ
   rw [hξ, φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
 
-/-- The kernel `𝓕⁻ ψⱼ` of a homogeneous Littlewood–Paley block is a Schwartz function, so it lies
-in every `Lᵖ`. -/
-theorem memLp_fourierInv_littlewoodPaley (j : ℤ) (p : ℝ≥0∞) :
-    MemLp (𝓕⁻ (fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ))) p volume := by
-  rw [← coe_littlewoodPaleySchwartz, ← SchwartzMap.fourierInv_coe]
-  exact (𝓕⁻ (littlewoodPaleySchwartz φ j)).memLp p volume
-
 /-- The cutoff `ψⱼ` of a homogeneous Littlewood–Paley block, as a complex-valued function, is a
 Schwartz function, so it lies in every `Lᵖ`; for `p = ∞` it is an admissible `L²` multiplier
 symbol. -/
@@ -1004,27 +996,6 @@ theorem memLp_top_ofReal_inhomogeneousLittlewoodPaley (j : ℕ) (μ : Measure V)
     MemLp (fun ξ ↦ (φ.inhomogeneousLittlewoodPaley j ξ : ℂ)) ∞ μ :=
   ((φ.contDiff_inhomogeneousLittlewoodPaley j (n := 0)).continuous.memLp_top_of_hasCompactSupport
     (φ.hasCompactSupport_inhomogeneousLittlewoodPaley j) μ).ofReal
-
-/-- **The `Lʳ` norms of the homogeneous kernels.** Since `𝓕⁻ ψⱼ = 2^{jn} 𝓕⁻ ψ₀ (2^j ·)` in
-dimension `n`, the `Lʳ` norm of `𝓕⁻ ψⱼ` is `(2^j)^{n - n/r}` times that of `𝓕⁻ ψ₀`, for every
-`j ∈ ℤ`, where `1/∞ = 0`. -/
-theorem eLpNorm_fourierInv_littlewoodPaley (j : ℤ) (r : ℝ≥0∞) :
-    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) r volume =
-      ENNReal.ofReal
-          ((2 ^ j : ℝ) ^ ((Module.finrank ℝ V : ℝ) - Module.finrank ℝ V / r.toReal)) *
-        eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) r volume := by
-  simp_rw [φ.littlewoodPaley_apply_eq_littlewoodPaley_zero_apply j]
-  exact TauCeti.eLpNorm_fourierInv_comp_inv_smul (fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ))
-    (zpow_pos two_pos j) r
-
-/-- At `p = 1` dilation does not change the `L¹` norm of the kernel: `‖𝓕⁻ ψⱼ‖₁ = ‖𝓕⁻ ψ₀‖₁` for
-every `j ∈ ℤ`. -/
-theorem eLpNorm_one_fourierInv_littlewoodPaley_eq (j : ℤ) :
-    eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley j ξ : ℂ)) 1 volume =
-      eLpNorm (𝓕⁻ fun ξ ↦ (φ.littlewoodPaley 0 ξ : ℂ)) 1 volume := by
-  -- At `r = 1` the dilation factor `(2^j)^{n - n / r}` is `1`.
-  rw [φ.eLpNorm_fourierInv_littlewoodPaley j 1]
-  simp
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [CompleteSpace F]
 
