@@ -17,12 +17,14 @@ public import TauCeti.RingTheory.QCalculus.FormalProgression
 import TauCeti.RingTheory.QCalculus.JacobiTripleProduct
 
 /-!
-# Coefficientwise limits of Schur's identities
+# Formal Rogers–Ramanujan identities
 
 The finite Schur identities stabilize in every power-series jet. On the unilateral
 side the lower Gaussian index stays fixed. On the bilateral side both indices grow,
-so the inverse of the Euler series occurs. The two limits are identities of formal
-power series over a commutative ring.
+so the inverse of the Euler series occurs. Jacobi's triple product with stride five
+expresses each Schur theta series as a product of Euler factors. Cancelling those factors
+against the Euler series gives the two Rogers–Ramanujan identities over any commutative
+ring, with reciprocal products over residues `1, 4` and `2, 3` modulo five, respectively.
 
 ## Main results
 
@@ -35,13 +37,16 @@ power series over a commutative ring.
   `TauCeti.rogersRamanujanSeriesTwo_eq_schurAlternatingSeriesTwo_mul_invOfUnit`:
   the two formal limits.
 * `TauCeti.schurAlternatingSeries_eq_modFiveProduct` and
-  `TauCeti.schurAlternatingSeriesTwo_eq_modFiveProduct`: the bilateral Jacobi products.
+  `TauCeti.schurAlternatingSeriesTwo_eq_modFiveProduct`: the Schur theta series as products
+  over three residue classes modulo five.
 * `TauCeti.rogersRamanujanSeries_eq_invOfUnit_modFiveProduct` and
   `TauCeti.rogersRamanujanSeriesTwo_eq_invOfUnit_modFiveProduct`: the two formal product identities.
 
 ## References
 
-* S. Ole Warnaar, *Partial-sum analogues of the Rogers–Ramanujan identities*, (1.4).
+* G. Gasper and M. Rahman, *Basic Hypergeometric Series*, 2nd ed., §2.7, for the product identities.
+* S. Ole Warnaar, [*Partial-sum analogues of the Rogers–Ramanujan identities*](https://arxiv.org/abs/math/0108193),
+  (1.4)–(1.5) and the formulas following (1.5), for the derivation from Schur's polynomials.
 * Axiom Math, [Gaussian coefficient stabilization in the formal Jacobi
   proof](https://github.com/AxiomMath/RogersRamanujan-artifacts/blob/c85c657fdcf7f523b0686f815bf6d92da370f36e/jacobi-triple-product/solution.lean#L429-L507)
   (MIT-licensed fixed-index coefficient proof adapted using native jets).
@@ -305,19 +310,13 @@ theorem rogersRamanujanSeriesTwo_eq_schurAlternatingSeriesTwo_mul_invOfUnit :
 
 /-! ### The residue products modulo five
 
-We use the arithmetic-progression form of the native Jacobi coefficient identity. The
+The derivation follows Warnaar's application of (1.5) to the two Schur limits to obtain
+the product sides. We use the arithmetic-progression form of the native Jacobi coefficient
+identity. The
 [Axiom Math Jacobi theorem](https://github.com/AxiomMath/RogersRamanujan-artifacts/blob/c85c657fdcf7f523b0686f815bf6d92da370f36e/jacobi-triple-product/solution.lean#L1945-L1948)
 is a statement reference for that ingredient. The coefficient specialization and residue-class
 cancellation below use the native finite q-Pochhammer products.
 -/
-
-private theorem val_negOne_zpow {S : Type*} [Ring S] (k : ℤ) :
-    (↑((-1 : Sˣ) ^ k) : S) = negOnePowCast S k := by
-  let φ : ℤˣ →* Sˣ := Units.map (Int.castRingHom S).toMonoidHom
-  have hφ : φ (-1) = -1 := by ext; simp [φ]
-  have hpow : φ (k.negOnePow) = (-1 : Sˣ) ^ k := by rw [Int.negOnePow_def, map_zpow, hφ]
-  rw [negOnePowCast_eq_intCast]
-  exact (congrArg (fun u : Sˣ ↦ (u : S)) hpow).symm
 
 private theorem modFiveJacobi_charge (e k : ℤ) :
     5 * (k * (k + 1) / 2) - e * k = k * (5 * k + (5 - 2 * e)) / 2 := by
@@ -338,7 +337,7 @@ private theorem coeff_modFiveJacobi_finite {e : ℕ} (he : e ≤ 5) (n : ℕ) :
   have hexp (k : ℤ) : (5 * (k * (k + 1) / 2) - (e : ℤ) * k).toNat =
       schurCharge (5 - 2 * (e : ℤ)) k :=
     congrArg Int.toNat (modFiveJacobi_charge (e : ℤ) k)
-  simp only [val_negOne_zpow, Nat.cast_ofNat, hexp, coeff_C_mul, coeff_X_pow,
+  simp only [val_neg_one_zpow_eq_negOnePowCast, Nat.cast_ofNat, hexp, coeff_C_mul, coeff_X_pow,
     mul_ite, mul_one, mul_zero] at h
   simp only [qPochhammer_def, ← prod_mul_distrib]
   refine (congrArg (coeff n) (prod_congr rfl fun i _ ↦ ?_)).trans h
@@ -403,57 +402,41 @@ private theorem pentagonalSeries_eq_prod_modFive :
   simpa only [show ((5 : ℕ+) : ℕ) = 5 by decide, prod_range_succ, prod_range_zero, one_mul] using
     (prod_formalQPochhammerProgression_eq_pentagonalSeries (R := R) 5).symm
 
-private theorem eq_invOfUnit_of_mul_product_eq {S A B : R⟦X⟧}
-    (h : S * (A * B) = A) (hA : IsLeftRegular A) (hB : constantCoeff B = 1) :
-    S = B.invOfUnit 1 := by
-  have hSB : S * B = 1 := hA (by
+private theorem eq_invOfUnit_modFiveProduct {e : ℕ} (he : e = 1 ∨ e = 2) {S : R⟦X⟧}
+    (hS : S * pentagonalSeries R = formalQPochhammerProgression R 5 5 *
+      formalQPochhammerProgression R (5 - e) 5 * formalQPochhammerProgression R e 5) :
+    S = (formalQPochhammerProgression R (3 - e) 5 *
+      formalQPochhammerProgression R (2 + e) 5).invOfUnit 1 := by
+  let A := formalQPochhammerProgression R 5 5 * formalQPochhammerProgression R (5 - e) 5 *
+    formalQPochhammerProgression R e 5
+  let B := formalQPochhammerProgression R (3 - e) 5 * formalQPochhammerProgression R (2 + e) 5
+  have heuler : pentagonalSeries R = A * B := by
+    rw [pentagonalSeries_eq_prod_modFive]
+    rcases he with rfl | rfl <;> dsimp only [A, B] <;> ring
+  have hcoeff : constantCoeff A = 1 ∧ constantCoeff B = 1 := by
+    rcases he with rfl | rfl <;> simp [A, B]
+  have hreg : IsLeftRegular A :=
+    isLeftRegular_of_mul_eq_one (invOfUnit_mul _ (1 : Rˣ) (by simpa using hcoeff.1))
+  have hSB : S * B = 1 := hreg (by
     calc
       A * (S * B) = S * (A * B) := by ac_rfl
-      _ = A * 1 := by rw [h, mul_one])
-  exact left_inv_eq_right_inv hSB (mul_invOfUnit _ _ (by simpa using hB))
+      _ = A * 1 := by rw [← heuler, hS, mul_one])
+  exact left_inv_eq_right_inv hSB (mul_invOfUnit _ _ (by simpa using hcoeff.2))
 
 /-- The first formal Rogers–Ramanujan identity. Its denominator is the product of the
 Euler factors in residue classes `1` and `4` modulo five. -/
 theorem rogersRamanujanSeries_eq_invOfUnit_modFiveProduct :
     rogersRamanujanSeries R =
       (formalQPochhammerProgression R 1 5 * formalQPochhammerProgression R 4 5).invOfUnit 1 := by
-  let A := formalQPochhammerProgression R 5 5 * formalQPochhammerProgression R 3 5 *
-    formalQPochhammerProgression R 2 5
-  let B := formalQPochhammerProgression R 1 5 * formalQPochhammerProgression R 4 5
-  have heuler : pentagonalSeries R = A * B := by
-    rw [pentagonalSeries_eq_prod_modFive]
-    dsimp [A, B]
-    ring
-  have hA : constantCoeff A = 1 := by
-    simp [A, constantCoeff_formalQPochhammerProgression]
-  have hB : constantCoeff B = 1 := by
-    simp [B, constantCoeff_formalQPochhammerProgression]
-  have hreg : IsLeftRegular A :=
-    isLeftRegular_of_mul_eq_one (invOfUnit_mul _ (1 : Rˣ) (by simpa using hA))
-  refine eq_invOfUnit_of_mul_product_eq R ?_ hreg hB
-  rw [← heuler, rogersRamanujanSeries_mul_pentagonalSeries,
-    schurAlternatingSeries_eq_modFiveProduct]
+  refine eq_invOfUnit_modFiveProduct R (e := 2) (Or.inr rfl) ?_
+  rw [rogersRamanujanSeries_mul_pentagonalSeries, schurAlternatingSeries_eq_modFiveProduct]
 
 /-- The second formal Rogers–Ramanujan identity. Its denominator is the product of the
 Euler factors in residue classes `2` and `3` modulo five. -/
 theorem rogersRamanujanSeriesTwo_eq_invOfUnit_modFiveProduct :
     rogersRamanujanSeriesTwo R =
       (formalQPochhammerProgression R 2 5 * formalQPochhammerProgression R 3 5).invOfUnit 1 := by
-  let A := formalQPochhammerProgression R 5 5 * formalQPochhammerProgression R 4 5 *
-    formalQPochhammerProgression R 1 5
-  let B := formalQPochhammerProgression R 2 5 * formalQPochhammerProgression R 3 5
-  have heuler : pentagonalSeries R = A * B := by
-    rw [pentagonalSeries_eq_prod_modFive]
-    dsimp [A, B]
-    ring
-  have hA : constantCoeff A = 1 := by
-    simp [A, constantCoeff_formalQPochhammerProgression]
-  have hB : constantCoeff B = 1 := by
-    simp [B, constantCoeff_formalQPochhammerProgression]
-  have hreg : IsLeftRegular A :=
-    isLeftRegular_of_mul_eq_one (invOfUnit_mul _ (1 : Rˣ) (by simpa using hA))
-  refine eq_invOfUnit_of_mul_product_eq R ?_ hreg hB
-  rw [← heuler, rogersRamanujanSeriesTwo_mul_pentagonalSeries,
-    schurAlternatingSeriesTwo_eq_modFiveProduct]
+  refine eq_invOfUnit_modFiveProduct R (e := 1) (Or.inl rfl) ?_
+  rw [rogersRamanujanSeriesTwo_mul_pentagonalSeries, schurAlternatingSeriesTwo_eq_modFiveProduct]
 
 end TauCeti

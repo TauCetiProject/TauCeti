@@ -57,6 +57,7 @@ theorem coeff_formalQPochhammerProgression_eq_qPochhammer (r : ℕ) (d : ℕ+) {
   exact (hcut (le_max_left (n + 1) N) hn).symm.trans (hcut (le_max_right (n + 1) N) h)
 
 /-- Progressions starting with a positive exponent have constant coefficient one. -/
+@[simp]
 theorem constantCoeff_formalQPochhammerProgression (r : ℕ) (d : ℕ+) (hr : 0 < r) :
     constantCoeff (formalQPochhammerProgression R r d) = 1 := by
   rw [← coeff_zero_eq_constantCoeff_apply,
@@ -64,6 +65,7 @@ theorem constantCoeff_formalQPochhammerProgression (r : ℕ) (d : ℕ+) (hr : 0 
   simp
 
 /-- Starting the progression at zero introduces the zero factor `1 - X ^ 0`. -/
+@[simp]
 theorem formalQPochhammerProgression_zero (d : ℕ+) : formalQPochhammerProgression R 0 d = 0 := by
   apply PowerSeries.ext
   intro n
@@ -77,19 +79,6 @@ theorem jet_formalQPochhammerProgression_eq_qPochhammer (r : ℕ) (d : ℕ+) {D 
       jet R D (qPochhammer (X ^ r) (X ^ (d : ℕ)) N) :=
   jet_eq_jet_iff.mpr fun _ hn ↦
     coeff_formalQPochhammerProgression_eq_qPochhammer r d (hn.trans_le h)
-
-private theorem prod_qPochhammer_progressions (d N : ℕ) :
-    (∏ r ∈ range d, qPochhammer (X ^ (r + 1)) (X ^ d) N : R⟦X⟧) =
-      qPochhammer X X (d * N) := by
-  induction N with
-  | zero => simp
-  | succ N ih =>
-      simp only [qPochhammer_succ, prod_mul_distrib, ih]
-      rw [Nat.mul_succ, qPochhammer_self (X : R⟦X⟧) (d * N + d), prod_range_add,
-        qPochhammer_self (X : R⟦X⟧) (d * N)]
-      congr 1
-      refine prod_congr rfl fun r _ ↦ ?_
-      rw [← pow_mul, ← pow_add, add_comm (r + 1), add_assoc]
 
 /-- Splitting the Euler product into the `d` residue classes of positive exponents recovers the
 pentagonal series. The multiple-of-`d` class starts at `d`. -/
