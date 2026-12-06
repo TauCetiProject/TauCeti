@@ -375,6 +375,25 @@ theorem TwistingCocycle.symm_indexCohomologyD_apply
   rw [indexCohomologyD_apply, map_sum, Finset.smul_sum]
   exact Finset.sum_congr rfl fun x _ ↦ m.symm_indexCohomologyEntry_apply hM e _ (c x)
 
+/-- **The entries of the row-finite classical complex on a classical local system with fibre
+`H^k(𝓕)`**: under an identification `e` of the fibre at `b` of a local system `L` with `H^k(𝓕)`
+as representations of the fundamental group, the entry of the row-finite `indexCohomologyComplex`
+between generators `x` and `y` whose indices differ by one, read through `e⁻¹`, is `(-1)^k` times
+the action of `m x y` on the fibre of `L` (`TauCeti.classicalAction`). -/
+theorem RowFiniteTwistingCocycle.symm_indexCohomologyEntry_apply {P : Type uP} {ind : P → ℤ}
+    {m : RowFiniteTwistingCocycle (R := R) (A := loopChainAlgebra B b R)
+      (cubicalChainGrading (MooreLoopSpace B b) R)
+      (cubicalChainDifferential (MooreLoopSpace B b) R) P ind}
+    (hm : ∀ x y, ind x ≤ ind y → m.m x y = 0)
+    (e : (L.monodromyRepresentation b).Equiv (hM.cohomologyGradingRepresentation k)) {x y : P}
+    (hxy : ind x = ind y + 1) (v : hM.cohomologyGrading k) :
+    e.symm (indexCohomologyEntry hM hm k hxy v) =
+      k.negOnePow • classicalAction L (op (m.m x y)) (e.symm v) := by
+  refine (LinearEquiv.symm_apply_eq e.toLinearEquiv).2 (Subtype.ext ?_)
+  simp [coe_indexCohomologyEntry_apply_eq_smul_linearCombination hM hm k hxy,
+    hM.coe_apply_classicalAction_op e, Representation.Equiv.toLinearEquiv_apply,
+    loopChainToGroupAlgebraDGAlgHom_apply]
+
 end LocalSystem
 
 /-! ### The local systems of homology -/
