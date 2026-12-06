@@ -7,8 +7,7 @@ module
 
 public import Mathlib.FieldTheory.Normal.Defs
 public import Mathlib.RingTheory.Localization.FractionRing
-import Mathlib.FieldTheory.Normal.Basic
-import Mathlib.RingTheory.Localization.Basic
+import TauCeti.RingTheory.Localization.AlgHom
 
 /-!
 # Factoring algebra homomorphisms through normal extensions of fraction fields
@@ -43,27 +42,27 @@ variable (R₀ F K L : Type*) [CommRing R₀] [Field F] [Algebra R₀ F] [IsFrac
 `R₀`-algebra homomorphism `K →ₐ[R₀] L` comes from a unique `F`-automorphism of `K`. -/
 noncomputable def Normal.algEquivEquivAlgHom : (K ≃ₐ[F] K) ≃ (K →ₐ[R₀] L) :=
   (Normal.algHomEquivAut F L K).symm.trans
-    { toFun f := f.restrictScalars R₀
-      invFun γ := γ.extendScalarsOfIsLocalization F (nonZeroDivisors R₀)
-      left_inv f := by ext x; rfl
-      right_inv γ := by ext x; rfl }
+    (AlgHom.extendScalarsOfIsLocalizationEquiv (nonZeroDivisors R₀) F).symm
 
 @[simp]
 theorem Normal.algEquivEquivAlgHom_apply (s : K ≃ₐ[F] K) (x : K) :
-    Normal.algEquivEquivAlgHom R₀ F K L s x = algebraMap K L (s x) := by rfl
+    Normal.algEquivEquivAlgHom R₀ F K L s x = algebraMap K L (s x) := by
+  simp [algEquivEquivAlgHom]
 
 @[simp]
 theorem Normal.algebraMap_algEquivEquivAlgHom_symm_apply (γ : K →ₐ[R₀] L) (x : K) :
-    algebraMap K L ((Normal.algEquivEquivAlgHom R₀ F K L).symm γ x) = γ x :=
-  DFunLike.congr_fun ((Normal.algEquivEquivAlgHom R₀ F K L).apply_symm_apply γ) x
+    algebraMap K L ((Normal.algEquivEquivAlgHom R₀ F K L).symm γ x) = γ x := by
+  rw [← algEquivEquivAlgHom_apply R₀ F K L]
+  exact DFunLike.congr_fun ((Normal.algEquivEquivAlgHom R₀ F K L).apply_symm_apply γ) x
 
 /-- Every `R₀`-algebra homomorphism `γ : K →ₐ[R₀] L` from a normal extension `K` of `Frac(R₀)`
 into a field `L` containing `K` agrees with `algebraMap K L ∘ s` for a unique `s : K ≃ₐ[F] K`. -/
 theorem Normal.existsUnique_algEquiv_apply_eq (γ : K →ₐ[R₀] L) :
     ∃! s : K ≃ₐ[F] K, ∀ x : K, γ x = algebraMap K L (s x) := by
   obtain ⟨s, hs, huniq⟩ := (Normal.algEquivEquivAlgHom R₀ F K L).bijective.existsUnique γ
-  exact ⟨s, fun x ↦ (DFunLike.congr_fun hs x).symm,
-    fun s' hs' ↦ huniq s' (AlgHom.ext fun x ↦ (hs' x).symm)⟩
+  refine ⟨s, fun x ↦ ?_, fun s' hs' ↦ huniq s' (AlgHom.ext fun x ↦ ?_)⟩
+  · simpa [algEquivEquivAlgHom_apply] using (DFunLike.congr_fun hs x).symm
+  · simpa [algEquivEquivAlgHom_apply] using (hs' x).symm
 
 end NormalFractionRing
 

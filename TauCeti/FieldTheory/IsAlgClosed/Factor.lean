@@ -57,25 +57,23 @@ variable (R₀ R K L : Type*) [CommRing R₀] [Ring R] [Algebra R₀ R]
 /-- Postcomposition with `algebraMap K L` is a bijection `(R →ₐ[R₀] K) ≃ (R →ₐ[R₀] L)` whenever
 `R` is algebraic over `R₀`, `K` is an algebraically closed field faithful over `R₀`, and `L` is an
 integral domain containing `K`. -/
-noncomputable def IsAlgClosed.algHomEquiv : (R →ₐ[R₀] K) ≃ (R →ₐ[R₀] L) where
-  toFun δ := (IsScalarTower.toAlgHom R₀ K L).comp δ
-  invFun γ :=
-    let e : K ≃ₐ[R₀] (IsScalarTower.toAlgHom R₀ K L).range :=
-      AlgEquiv.ofInjective (IsScalarTower.toAlgHom R₀ K L) (algebraMap K L).injective
-    e.symm.toAlgHom.comp <| γ.codRestrict (IsScalarTower.toAlgHom R₀ K L).range fun r ↦ by
-      have halg : IsAlgebraic K (γ r) :=
-        ((Algebra.IsAlgebraic.isAlgebraic r).algHom γ).extendScalars
-          (FaithfulSMul.algebraMap_injective R₀ K)
-      exact IsAlgClosed.isIntegral_iff_mem_range.mp halg.isIntegral
-  left_inv δ := by
-    ext r
-    exact (algebraMap K L).injective <| congrArg Subtype.val <|
-      (AlgEquiv.ofInjective (IsScalarTower.toAlgHom R₀ K L)
-        (algebraMap K L).injective).apply_symm_apply ⟨algebraMap K L (δ r), δ r, rfl⟩
-  right_inv γ := by
-    ext r
-    exact congrArg Subtype.val <| (AlgEquiv.ofInjective (IsScalarTower.toAlgHom R₀ K L)
-      (algebraMap K L).injective).apply_symm_apply ⟨γ r, _⟩
+noncomputable def IsAlgClosed.algHomEquiv : (R →ₐ[R₀] K) ≃ (R →ₐ[R₀] L) :=
+  let e : K ≃ₐ[R₀] (IsScalarTower.toAlgHom R₀ K L).range :=
+    AlgEquiv.ofInjective (IsScalarTower.toAlgHom R₀ K L) (algebraMap K L).injective
+  { toFun δ := (IsScalarTower.toAlgHom R₀ K L).comp δ
+    invFun γ := e.symm.toAlgHom.comp <| γ.codRestrict (IsScalarTower.toAlgHom R₀ K L).range fun r ↦
+      IsAlgClosed.isIntegral_iff_mem_range.mp
+        (((Algebra.IsAlgebraic.isAlgebraic r).algHom γ).extendScalars
+          (FaithfulSMul.algebraMap_injective R₀ K)).isIntegral
+    left_inv δ := by
+      ext r
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_eq]
+      exact Subtype.ext (AlgEquiv.ofInjective_apply _ _ (δ r)).symm
+    right_inv γ := by
+      ext r
+      simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom]
+      exact congrArg Subtype.val
+        (e.apply_symm_apply (γ.codRestrict (IsScalarTower.toAlgHom R₀ K L).range _ r)) }
 
 @[simp]
 theorem IsAlgClosed.algHomEquiv_apply (δ : R →ₐ[R₀] K) (r : R) :
