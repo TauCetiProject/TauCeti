@@ -146,13 +146,9 @@ def weilDeligneRep {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass 
       map_add' := fun x y ↦ Subtype.ext <| by simp
       map_smul' := fun e x ↦ Subtype.ext <| hE w e x }
   map_one' := by
-    ext ⟨x, hx⟩
+    ext x
     simp only [LinearMap.coe_mk, AddHom.coe_mk, map_one, toAdd_one, neg_zero, zpow_zero,
-      Units.val_one, one_apply_eq_self]
-    clear hx
-    induction x using TensorProduct.inductionOn with
-    | tmul b v => simp
-    | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
+      Units.val_one, one_apply_eq_self, periodAction_one_apply]
   map_mul' w₁ w₂ := by
     have hact : ∀ (w : W) (z : ℤ) (x : D),
         ρ.periodAction B w (((φD ^ z : (Module.End ℕ D)ˣ) : Module.End ℕ D) x : B ⊗[F] V) =
@@ -166,20 +162,14 @@ def weilDeligneRep {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass 
         let wD : (Module.End ℕ D)ˣ :=
           { val := toEnd w
             inv := toEnd w⁻¹
-            val_inv := LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
+            val_inv := LinearMap.ext fun x ↦ Subtype.ext <| by
               simp only [mul_apply_eq_comp, toEnd, LinearMap.coe_mk, AddHom.coe_mk,
-                one_apply_eq_self]
-              clear hx
-              induction x using TensorProduct.inductionOn with
-              | tmul b v => simp
-              | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂]
-            inv_val := LinearMap.ext fun ⟨x, hx⟩ ↦ Subtype.ext <| by
+                one_apply_eq_self, ← periodAction_mul_apply]
+              rw [mul_inv_cancel, periodAction_one_apply]
+            inv_val := LinearMap.ext fun x ↦ Subtype.ext <| by
               simp only [mul_apply_eq_comp, toEnd, LinearMap.coe_mk, AddHom.coe_mk,
-                one_apply_eq_self]
-              clear hx
-              induction x using TensorProduct.inductionOn with
-              | tmul b v => simp
-              | add x₁ x₂ hx₁ hx₂ => simp only [map_add, hx₁, hx₂] }
+                one_apply_eq_self, ← periodAction_mul_apply]
+              rw [inv_mul_cancel, periodAction_one_apply] }
         have hcomm : Commute wD φD := Units.ext <| LinearMap.ext fun x ↦ Subtype.ext <| by
           simp only [Units.val_mul, mul_apply_eq_comp, wD, toEnd, LinearMap.coe_mk, AddHom.coe_mk,
             hφD]
@@ -189,12 +179,7 @@ def weilDeligneRep {W : Type*} [Group W] [MulSemiringAction W B] [SMulCommClass 
     ext x
     simp only [mul_apply_eq_comp, LinearMap.coe_mk, AddHom.coe_mk, map_mul, toAdd_mul, neg_add,
       zpow_add, Units.val_mul, ← hact w₂]
-    have hmul : ∀ y : B ⊗[F] V,
-        ρ.periodAction B (w₁ * w₂) y = ρ.periodAction B w₁ (ρ.periodAction B w₂ y) := fun y ↦ by
-      induction y using TensorProduct.inductionOn with
-      | tmul b v => simp [mul_smul]
-      | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
-    exact hmul _
+    exact ρ.periodAction_mul_apply w₁ w₂ _
 
 /-- Evaluation of `weilDeligneRep` on an element of `D`. -/
 @[simp]
@@ -237,27 +222,17 @@ theorem weilDeligneRep_eq_weilDeligneOp {W : Type*} [Group W] [MulSemiringAction
     intro k
     induction k with
     | zero =>
-      intro ⟨x, hx⟩
+      intro x
       simp only [pow_zero, Units.val_one, one_apply_eq_self]
-      clear hx
-      induction x using TensorProduct.inductionOn with
-      | tmul b v =>
-        rw [TensorProduct.map_tmul, LinearMap.id_apply, AlgHom.coe_toLinearMap, AlgHom.one_apply]
-      | add x₁ x₂ hx₁ hx₂ => rw [map_add, ← hx₁, ← hx₂]
+      have h1 : (1 : B →ₐ[F] B).toLinearMap = LinearMap.id := rfl
+      rw [h1, TensorProduct.map_id, LinearMap.id_apply]
     | succ k ih =>
       intro x
       rw [pow_succ', Units.val_mul, mul_apply_eq_comp, hφD, ih]
-      have hcomp : ∀ y : B ⊗[F] V,
-          TensorProduct.map φ.toLinearMap LinearMap.id
-              (TensorProduct.map (φ ^ k).toLinearMap LinearMap.id y) =
-            TensorProduct.map (φ ^ (k + 1)).toLinearMap LinearMap.id y := fun y ↦ by
-        induction y using TensorProduct.inductionOn with
-        | tmul b v =>
-          rw [TensorProduct.map_tmul, TensorProduct.map_tmul, TensorProduct.map_tmul,
-            LinearMap.id_apply, AlgHom.coe_toLinearMap, AlgHom.coe_toLinearMap,
-            AlgHom.coe_toLinearMap, pow_succ', AlgHom.mul_apply]
-        | add y₁ y₂ hy₁ hy₂ => simp only [map_add, hy₁, hy₂]
-      exact hcomp x
+      have hmul : (φ ^ (k + 1)).toLinearMap = φ.toLinearMap.comp (φ ^ k).toLinearMap := by
+        rw [pow_succ']
+        rfl
+      rw [hmul, ← LinearMap.comp_apply, ← TensorProduct.map_comp, LinearMap.id_comp]
   ext x
   simp only [weilDeligneRep_apply_coe, weilDeligneOp_apply_coe, hsm, neg_neg, zpow_natCast, hpow]
 
