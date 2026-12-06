@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Ideal.Cotangent.Basic
 public import TauCeti.RingTheory.Perfectoid.BDeRham.Thickening
+public import TauCeti.RingTheory.RingHom.SquareZero
 
 /-!
 # Twisting multiplication by `μ` on the second Fontaine thickening
