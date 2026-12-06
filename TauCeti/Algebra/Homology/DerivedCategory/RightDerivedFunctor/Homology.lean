@@ -115,6 +115,27 @@ end TauCeti
 
 namespace CategoryTheory.Functor
 
+section
+
+variable {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
+  (F : C ⥤ D) [F.Additive]
+
+/-- The cohomology in the derived category of `F` applied to the injective resolution of `X`,
+extended by zero to a complex indexed by `ℤ`, is the classical right derived functor `RⁿF(X)`,
+naturally in `X`. -/
+def extendInjectiveResolutionsHomologyIso (n : ℕ) :
+    injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C ⋙
+      F.mapHomotopyCategory _ ⋙ Qh ⋙ homologyFunctor D n ≅ F.rightDerived n :=
+  isoWhiskerLeft (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C ⋙
+      F.mapHomotopyCategory _) (homologyFunctorFactorsh D n) ≪≫
+    isoWhiskerLeft (injectiveResolutions C)
+      (isoWhiskerRight (F.mapHomotopyCategoryExtendIso ComplexShape.embeddingUpNat)
+          (HomotopyCategory.homologyFunctor D _ n) ≪≫
+        isoWhiskerLeft (F.mapHomotopyCategory _)
+          (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D (j := n) rfl))
+
+end
+
 variable [HasDerivedCategory.{w} C] [TauCeti.HasKInjectiveResolutions C]
   {D : Type u'} [Category.{v'} D] [Abelian D] [HasDerivedCategory.{w'} D]
   (F : C ⥤ D) [F.Additive]
@@ -138,13 +159,7 @@ def rightDerivedFunctorHomologyIso (n : ℕ) :
       (isoWhiskerRight F.rightDerivedFunctorIsoKInjectiveReplacement (homologyFunctor D n)) ≪≫
     isoWhiskerRight (TauCeti.singleFunctorCompKInjectiveReplacementIso C)
       (F.mapHomotopyCategory _ ⋙ Qh ⋙ homologyFunctor D n) ≪≫
-    isoWhiskerLeft (injectiveResolutions C ⋙ ComplexShape.embeddingUpNat.extendHomotopyFunctor C ⋙
-      F.mapHomotopyCategory _) (homologyFunctorFactorsh D n) ≪≫
-    isoWhiskerLeft (injectiveResolutions C)
-      (isoWhiskerRight (F.mapHomotopyCategoryExtendIso ComplexShape.embeddingUpNat)
-          (HomotopyCategory.homologyFunctor D _ n) ≪≫
-        isoWhiskerLeft (F.mapHomotopyCategory _)
-          (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D (j := n) rfl))
+    F.extendInjectiveResolutionsHomologyIso n
 
 /-- The identification `Hⁿ(RF(X[0])) ≅ RⁿF(X)` is the map induced on `Hⁿ` by the identification
 of the K-injective replacement of `X[0]` with the injective resolution of `X`
@@ -164,7 +179,8 @@ lemma rightDerivedFunctorHomologyIso_hom_app (n : ℕ) (X : C) :
       (ComplexShape.embeddingUpNat.extendHomotopyFunctorCompHomologyFunctorIso D
         (j := n) (j' := n) rfl).hom.app
           ((F.mapHomotopyCategory _).obj ((injectiveResolutions C).obj X)) := by
-  dsimp only [rightDerivedFunctorHomologyIso, Iso.trans_hom, NatTrans.comp_app,
+  dsimp only [rightDerivedFunctorHomologyIso, extendInjectiveResolutionsHomologyIso,
+    Iso.trans_hom, NatTrans.comp_app,
     isoWhiskerLeft_hom, isoWhiskerRight_hom, whiskerLeft_app, whiskerRight_app,
     Functor.associator_hom_app, Functor.associator_inv_app, Iso.symm_hom]
   simp only [Functor.map_comp, Category.assoc]
