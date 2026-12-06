@@ -327,7 +327,7 @@ private theorem exists_separating_midpoints {e : C(Icc a b, ℝ)} (he : 0 < ‖e
     exact ⟨by dsimp [z]; linarith, by dsimp [z]; linarith⟩
   have hz_mono : StrictMono z := fun i j hij ↦ by
     have hle : (c.y i.succ : ℝ) ≤ (u j : ℝ) :=
-      (Subtype.mono_coe _ (c.strictMono.monotone (Fin.succ_le_castSucc_iff.mpr hij))).trans
+      (Subtype.val_monotone (c.strictMono.monotone (Fin.succ_le_castSucc_iff.mpr hij))).trans
         (hu j).1.1.1
     exact (hz_bounds i).2.trans_le (hle.trans (hz_bounds j).1.le)
   have hdisj : ∀ (j : Fin m) (w : Icc a b), u j < w → w < c.y j.succ →
