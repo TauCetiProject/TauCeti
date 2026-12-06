@@ -34,11 +34,9 @@ space is contractible since `Discrete (Multiplicative ℕ)` is a groupoid, so th
 
 ## Main definitions
 
-* `TauCeti.MonoidalActionCategory.toActionCategory`: the functor
-  `⟨Discrete M, Discrete α⟩ ⥤ ActionCategory M α`.
-* `TauCeti.MonoidalActionCategory.ofActionCategory`: its inverse.
-* `TauCeti.MonoidalActionCategory.actionCategoryEquivalence`: the isomorphism of categories they
-  form, as an equivalence with identity unit and counit.
+* `TauCeti.MonoidalActionCategory.actionCategoryEquivalence`: the isomorphism of categories
+  `⟨Discrete M, Discrete α⟩ ≌ ActionCategory M α`, as an equivalence with identity unit and
+  counit.
 * `TauCeti.MonoidalActionCategory.multiplicativeNatEquivalence`: the isomorphism of the action
   category of `ℕ` acting on itself by addition with the poset `ℕ`.
 
@@ -83,82 +81,67 @@ section ActionCategory
 variable [MulAction M α]
   (h : ∀ (m : M) (a : α), ((⟨m⟩ : Discrete M) ⊙ₗ (⟨a⟩ : Discrete α)).as = m • a)
 
-/-- The functor from `⟨Discrete M, Discrete α⟩` to Mathlib's action category, sending the
-morphism represented by a translation arrow `⟨m⟩ ⊙ₗ ⟨a⟩ ⟶ ⟨b⟩` to `m`. -/
-def toActionCategory : MonoidalActionCategory (Discrete M) (Discrete α) ⥤ ActionCategory M α where
-  obj x := (x.of.as : ActionCategory M α)
-  map {x y} := homLift (fun s φ ↦ Functor.Elements.homMk s.as
-      ((h s.as x.of.as).symm.trans (Discrete.eq_of_hom φ)))
-    fun _ _ e _ ↦ Functor.Elements.Hom.ext (Discrete.eq_of_hom e.hom)
-  map_id _ := Functor.Elements.Hom.ext (by simp [id_eq_homMk])
-  map_comp f g := by
-    induction f using hom_induction with | homMk s φ => ?_
-    induction g using hom_induction with | homMk t ψ => ?_
-    exact Functor.Elements.Hom.ext (by simp)
-
-/-- The comparison functor sends an object `⟨a⟩` to the element `a`. -/
-@[simp]
-lemma toActionCategory_obj (x : MonoidalActionCategory (Discrete M) (Discrete α)) :
-    (toActionCategory h).obj x = (x.of.as : ActionCategory M α) :=
-  (rfl)
-
-/-- The comparison functor sends the morphism represented by a translation arrow
-`⟨m⟩ ⊙ₗ ⟨a⟩ ⟶ ⟨b⟩` to `m`. -/
-@[simp]
-lemma toActionCategory_map_homMk {x y : MonoidalActionCategory (Discrete M) (Discrete α)}
-    (s : Discrete M) (φ : s ⊙ₗ x.of ⟶ y.of) :
-    ((toActionCategory h).map (homMk s φ)).hom = s.as :=
-  (rfl)
-
-/-- The functor from Mathlib's action category to `⟨Discrete M, Discrete α⟩`, sending a
-morphism `m : a ⟶ b` with `m • a = b` to the morphism represented by the translation arrow
-`⟨m⟩ ⊙ₗ ⟨a⟩ ⟶ ⟨b⟩`. -/
-def ofActionCategory : ActionCategory M α ⥤ MonoidalActionCategory (Discrete M) (Discrete α) where
-  obj x := ⟨⟨x.val⟩⟩
-  map f := homMk ⟨f.hom⟩ (eqToHom (Discrete.ext ((h _ _).trans f.map_val)))
-  map_id _ := (homMk_eq_homMk_iff_of_discrete _ _).2 rfl
-  map_comp _ _ := (homMk_eq_homMk_iff_of_discrete _ _).2 rfl
-
-/-- The functor from Mathlib's action category sends an element `a` to the object `⟨a⟩`. -/
-@[simp]
-lemma ofActionCategory_obj (x : ActionCategory M α) : (ofActionCategory h).obj x = ⟨⟨x.val⟩⟩ :=
-  (rfl)
-
-/-- The functor from Mathlib's action category sends a morphism `m : a ⟶ b` to the morphism
-represented by the translation arrow `⟨m⟩ ⊙ₗ ⟨a⟩ ⟶ ⟨b⟩`. -/
-@[simp]
-lemma ofActionCategory_map {x y : ActionCategory M α} (f : x ⟶ y) :
-    (ofActionCategory h).map f = homMk ⟨f.hom⟩ (eqToHom (by
-      rw [ofActionCategory_obj, ofActionCategory_obj]
-      exact Discrete.ext ((h _ _).trans f.map_val))) :=
-  (rfl)
-
--- `simp` sees that the unit and counit are identities only once it can unfold
--- `toActionCategory` and `ofActionCategory` on implicit objects.
-attribute [local implicit_reducible] toActionCategory ofActionCategory in
 /-- The action category of `Discrete M` acting on `Discrete α` is isomorphic to Mathlib's action
-category `ActionCategory M α`: the functors `toActionCategory` and `ofActionCategory` are mutually
-inverse, so this equivalence has identities as unit and counit. -/
+category `ActionCategory M α`. The functor sends the object `⟨a⟩` to `a` and the morphism
+represented by a translation arrow `⟨m⟩ ⊙ₗ ⟨a⟩ ⟶ ⟨b⟩` to `m`; its inverse sends a morphism
+`m : a ⟶ b`, where `m • a = b`, to the morphism represented by `⟨m⟩ ⊙ₗ ⟨a⟩ ⟶ ⟨b⟩`. The unit and
+counit are identities. -/
 def actionCategoryEquivalence :
     MonoidalActionCategory (Discrete M) (Discrete α) ≌ ActionCategory M α where
-  functor := toActionCategory h
-  inverse := ofActionCategory h
+  functor :=
+    { obj x := (x.of.as : ActionCategory M α)
+      map {x y} := homLift (fun s φ ↦ Functor.Elements.homMk s.as
+          ((h s.as x.of.as).symm.trans (Discrete.eq_of_hom φ)))
+        fun _ _ e _ ↦ Functor.Elements.Hom.ext (Discrete.eq_of_hom e.hom)
+      map_id _ := Functor.Elements.Hom.ext (by simp [id_eq_homMk])
+      map_comp f g := by
+        induction f using hom_induction with | homMk s φ => ?_
+        induction g using hom_induction with | homMk t ψ => ?_
+        exact Functor.Elements.Hom.ext (by simp) }
+  inverse :=
+    { obj x := ⟨⟨x.val⟩⟩
+      map f := homMk ⟨f.hom⟩ (eqToHom (Discrete.ext ((h _ _).trans f.map_val)))
+      map_id _ := by
+        rw [id_eq_homMk]
+        exact (homMk_eq_homMk_iff_of_discrete _ _).2 (Discrete.ext (by simp))
+      map_comp _ _ := by
+        rw [homMk_comp_homMk]
+        exact (homMk_eq_homMk_iff_of_discrete _ _).2 (Discrete.ext (by simp)) }
   unitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _) fun f ↦ by
     induction f using hom_induction with
-    | homMk s φ => exact (homMk_eq_homMk_iff_of_discrete _ _).2 (Discrete.ext (by simp))
+    | homMk s φ => simp [homMk_eq_homMk_iff_of_discrete]
   counitIso := NatIso.ofComponents (fun _ ↦ Iso.refl _) fun _ ↦ Functor.Elements.Hom.ext (by simp)
-  functor_unitIso_comp _ := Functor.Elements.Hom.ext (by simp)
+  functor_unitIso_comp _ := Functor.Elements.Hom.ext (by simp [id_eq_homMk])
 
-/-- The functor of `actionCategoryEquivalence` is `toActionCategory`. -/
+/-- The equivalence `actionCategoryEquivalence` sends the object `⟨a⟩` to the element `a`. -/
 @[simp]
-lemma actionCategoryEquivalence_functor :
-    (actionCategoryEquivalence h).functor = toActionCategory h :=
+lemma actionCategoryEquivalence_functor_obj
+    (x : MonoidalActionCategory (Discrete M) (Discrete α)) :
+    (actionCategoryEquivalence h).functor.obj x = (x.of.as : ActionCategory M α) :=
   (rfl)
 
-/-- The inverse of `actionCategoryEquivalence` is `ofActionCategory`. -/
+/-- The equivalence `actionCategoryEquivalence` sends the morphism represented by a translation
+arrow `⟨m⟩ ⊙ₗ ⟨a⟩ ⟶ ⟨b⟩` to `m`. -/
 @[simp]
-lemma actionCategoryEquivalence_inverse :
-    (actionCategoryEquivalence h).inverse = ofActionCategory h :=
+lemma actionCategoryEquivalence_functor_map_homMk
+    {x y : MonoidalActionCategory (Discrete M) (Discrete α)} (s : Discrete M)
+    (φ : s ⊙ₗ x.of ⟶ y.of) :
+    ((actionCategoryEquivalence h).functor.map (homMk s φ)).hom = s.as :=
+  congrArg Functor.Elements.Hom.hom (homLift_homMk _ _ s φ)
+
+/-- The inverse of `actionCategoryEquivalence` sends an element `a` to the object `⟨a⟩`. -/
+@[simp]
+lemma actionCategoryEquivalence_inverse_obj (x : ActionCategory M α) :
+    (actionCategoryEquivalence h).inverse.obj x = ⟨⟨x.val⟩⟩ :=
+  (rfl)
+
+/-- The inverse of `actionCategoryEquivalence` sends a morphism `m : a ⟶ b` to the morphism
+represented by the translation arrow `⟨m⟩ ⊙ₗ ⟨a⟩ ⟶ ⟨b⟩`. -/
+@[simp]
+lemma actionCategoryEquivalence_inverse_map {x y : ActionCategory M α} (f : x ⟶ y) :
+    (actionCategoryEquivalence h).inverse.map f = homMk ⟨f.hom⟩ (eqToHom (by
+      rw [actionCategoryEquivalence_inverse_obj, actionCategoryEquivalence_inverse_obj]
+      exact Discrete.ext ((h _ _).trans f.map_val))) :=
   (rfl)
 
 end ActionCategory

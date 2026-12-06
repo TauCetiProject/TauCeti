@@ -70,6 +70,10 @@ Two translation arrows `(s, φ)` and `(t, ψ)` represent the same morphism when 
 
 ## Implementation notes
 
+The morphisms of `⟨S, X⟩` are a quotient of translation arrows. `homMk` and `homLift` do not
+expose their definitions in terms of it: they are used through `homMk_surjective`,
+`hom_induction`, `homMk_eq_homMk_iff`, `id_eq_homMk`, `homMk_comp_homMk` and `homLift_homMk`.
+
 The functors `inclusion`, `CategoryTheory.Functor.mapMonoidalActionCategory`, `locProj` and
 `toLoc` expose their definitions: the statements of their map lemmas, such as `inclusion_map`
 and `translationHom_comp_inclusion_map`, use that their object maps are definitionally
@@ -147,7 +151,6 @@ instance : Category.{max u₁ v₂} (MonoidalActionCategory S X) where
 
 /-- The morphism of the action category represented by the translation arrow
 `φ : s ⊙ₗ x ⟶ y`. -/
-@[expose]
 def homMk {x y : MonoidalActionCategory S X} (s : S) (φ : s ⊙ₗ x.of ⟶ y.of) : x ⟶ y :=
   ⟦⟨s, φ⟩⟧
 
@@ -172,7 +175,6 @@ lemma homMk_eq_homMk_iff {x y : MonoidalActionCategory S X} {s t : S} (φ : s �
 
 /-- A function on the morphisms `x ⟶ y` of the action category, given by its values on translation
 arrows, provided that these values do not change under reindexing along isomorphisms. -/
-@[expose]
 def homLift {x y : MonoidalActionCategory S X} {β : Sort*} (f : ∀ s : S, (s ⊙ₗ x.of ⟶ y.of) → β)
     (hf : ∀ (s t : S) (e : s ≅ t) (ψ : t ⊙ₗ x.of ⟶ y.of), f s (e.hom ⊵ₗ x.of ≫ ψ) = f t ψ) :
     (x ⟶ y) → β :=
@@ -186,7 +188,7 @@ lemma homLift_homMk {x y : MonoidalActionCategory S X} {β : Sort*}
     (f : ∀ s : S, (s ⊙ₗ x.of ⟶ y.of) → β)
     (hf : ∀ (s t : S) (e : s ≅ t) (ψ : t ⊙ₗ x.of ⟶ y.of), f s (e.hom ⊵ₗ x.of ≫ ψ) = f t ψ)
     (s : S) (φ : s ⊙ₗ x.of ⟶ y.of) : homLift f hf (homMk s φ) = f s φ :=
-  rfl
+  (rfl)
 
 end MonoidalActionCategory
 
@@ -334,10 +336,13 @@ def mapMonoidalActionCategory (F : X ⥤ Y) [F.LaxLeftLinear S] :
   map {x y} := homLift (fun s φ ↦ homMk (x := ⟨F.obj x.of⟩) (y := ⟨F.obj y.of⟩) s
       (LaxLeftLinear.μₗ F s x.of ≫ F.map φ))
     fun _ _ e _ ↦ (homMk_eq_homMk_iff _ _).2 ⟨e, by simp⟩
-  map_id x := (homMk_eq_homMk_iff _ _).2 ⟨Iso.refl _, by simp⟩
+  map_id x := by
+    simp only [id_eq_homMk, homLift_homMk]
+    exact (homMk_eq_homMk_iff _ _).2 ⟨Iso.refl _, by simp⟩
   map_comp f g := by
     induction f using hom_induction with | homMk s φ => ?_
     induction g using hom_induction with | homMk t ψ => ?_
+    simp only [homMk_comp_homMk, homLift_homMk]
     exact (homMk_eq_homMk_iff _ _).2 ⟨Iso.refl _, by simp⟩
 
 variable (F : X ⥤ Y) [F.LaxLeftLinear S]
@@ -349,7 +354,7 @@ lemma mapMonoidalActionCategory_map_homMk {x y : MonoidalActionCategory S X} (s 
     (φ : s ⊙ₗ x.of ⟶ y.of) :
     F.mapMonoidalActionCategory.map (homMk s φ) =
       homMk (x := ⟨F.obj x.of⟩) (y := ⟨F.obj y.of⟩) s (LaxLeftLinear.μₗ F s x.of ≫ F.map φ) :=
-  rfl
+  (rfl)
 
 /-- The functor induced by a lax left-linear functor `F` sends the translation of a morphism `f`
 of `X` by the unit to the translation of `F.map f`. -/
