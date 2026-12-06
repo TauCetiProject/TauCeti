@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.PSeries
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-public import Mathlib.Analysis.SpecialFunctions.Log.Summable
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.Topology.Algebra.InfiniteSum.Field
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
@@ -58,6 +56,20 @@ namespace TauCeti
 
 open Complex
 
+/-- Gauss's sequence for the Gamma function commutes with complex conjugation. -/
+@[simp] theorem _root_.Complex.GammaSeq_conj (z : ℂ) (n : ℕ) :
+    GammaSeq (conj z) n = conj (GammaSeq z n) := by
+  unfold GammaSeq
+  rw [← ofReal_natCast n, ofReal_cpow_conj (Nat.cast_nonneg n)]
+  simp
+
+private theorem balanced_modulus_sum (x y : ℝ) :
+    ∑ i : Fin 2, ![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i =
+      ∑ _ : Fin 2, (x : ℂ) := by
+  rw [Fin.sum_univ_two, Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one,
+    Matrix.cons_val_zero]
+  ring
+
 private theorem balanced_modulus_factor {x : ℝ} (hx : ∀ n : ℕ, x ≠ -(n : ℝ))
     (y : ℝ) (k : ℕ) :
     ∏ i : Fin 2, ((![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i + k) / (x + k)) =
@@ -78,23 +90,22 @@ theorem norm_GammaSeq_div_GammaSeq_add_mul_I_sq {x : ℝ} (hx : ∀ n : ℕ, x �
     {n : ℕ} (hn : 0 < n) :
     ‖GammaSeq x n / GammaSeq (x + y * I) n‖ ^ 2 =
       ∏ k ∈ range (n + 1), (1 + y ^ 2 / (x + k) ^ 2) := by
-  have hconj (z : ℂ) : GammaSeq (conj z) n = conj (GammaSeq z n) := by
-    unfold GammaSeq
-    rw [← ofReal_natCast n, ofReal_cpow_conj (Nat.cast_nonneg n)]
-    simp
   have h := congrArg norm (prod_range_prod_div_eq_GammaSeq
     (a := ![((x : ℂ) + y * I), ((x : ℂ) - y * I)])
-    (b := fun _ : Fin 2 ↦ (x : ℂ)) (by simp; ring) hn)
-  have hz : (x : ℂ) - y * I = conj ((x : ℂ) + y * I) := by simp [sub_eq_add_neg]
-  simp only [balanced_modulus_factor hx] at h
+    (b := fun _ : Fin 2 ↦ (x : ℂ)) (balanced_modulus_sum x y) hn)
+  have hpair : ‖GammaSeq ((x : ℂ) - y * I) n‖ = ‖GammaSeq ((x : ℂ) + y * I) n‖ := by
+    simpa [sub_eq_add_neg] using congrArg norm (GammaSeq_conj ((x : ℂ) + y * I) n)
+  have hval :
+      ‖(GammaSeq x n * GammaSeq x n) /
+        (GammaSeq (x + y * I) n * GammaSeq (x - y * I) n)‖ =
+      ‖GammaSeq x n / GammaSeq (x + y * I) n‖ ^ 2 := by
+    simp only [norm_div, norm_mul, hpair, ← pow_two, div_pow, norm_pow]
   have hnorm (k : ℕ) : ‖((1 + y ^ 2 / (x + k) ^ 2 : ℝ) : ℂ)‖ =
       1 + y ^ 2 / (x + k) ^ 2 := by
     rw [norm_real, Real.norm_of_nonneg (by positivity)]
-  simp only [norm_prod] at h
-  simp only [hnorm] at h
-  rw [norm_div, div_pow]
-  simpa only [Fin.prod_univ_two, Matrix.cons_val_zero,
-    Matrix.cons_val_one, hz, hconj, norm_div, norm_mul, norm_conj, pow_two] using h.symm
+  simp only [balanced_modulus_factor hx, norm_prod, hnorm] at h
+  simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hval] at h
+  exact h.symm
 
 /-- **DLMF 5.8.3.** For real `x` that is not a nonpositive integer and real `y`, the product
 `∏_{k ≥ 0} (1 + y²/(x + k)²)` converges to `Γ(x)² / |Γ(x + iy)|²`. -/
@@ -103,16 +114,21 @@ theorem hasProd_Gamma_norm_quotient {x : ℝ} (hx : ∀ n : ℕ, x ≠ -(n : ℝ
       (Real.Gamma x ^ 2 / ‖Gamma ((x : ℂ) + y * I)‖ ^ 2) := by
   have h := HasProd.norm (hasProd_balanced
     (![((x : ℂ) + y * I), ((x : ℂ) - y * I)])
-    (fun _ : Fin 2 ↦ (x : ℂ)) (by simp; ring))
-  have hz : (x : ℂ) - y * I = conj ((x : ℂ) + y * I) := by simp [sub_eq_add_neg]
+    (fun _ : Fin 2 ↦ (x : ℂ)) (balanced_modulus_sum x y))
+  have hpair : ‖Gamma ((x : ℂ) - y * I)‖ = ‖Gamma ((x : ℂ) + y * I)‖ := by
+    simpa [sub_eq_add_neg] using congrArg norm (Gamma_conj ((x : ℂ) + y * I))
+  have hval : ‖(∏ _ : Fin 2, Gamma (x : ℂ)) *
+      (∏ i : Fin 2, Gamma (![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i))⁻¹‖ =
+      Real.Gamma x ^ 2 / ‖Gamma ((x : ℂ) + y * I)‖ ^ 2 := by
+    simp only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one]
+    rw [norm_mul, norm_inv, norm_mul, norm_mul, hpair, ← pow_two, ← pow_two]
+    rw [Gamma_ofReal, norm_real, Real.norm_eq_abs, sq_abs]
+    rw [← div_eq_mul_inv]
   have hnorm (k : ℕ) : ‖∏ i : Fin 2,
       (![((x : ℂ) + y * I), ((x : ℂ) - y * I)] i + k) / (x + k)‖ =
       1 + y ^ 2 / (x + k) ^ 2 := by
     rw [balanced_modulus_factor hx, norm_real, Real.norm_of_nonneg (by positivity)]
-  simp only [hnorm] at h
-  simpa only [Fin.prod_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, hz, Gamma_conj,
-    norm_mul, norm_inv, norm_conj, Gamma_ofReal, norm_real, Real.norm_eq_abs,
-    ← pow_two, norm_pow, sq_abs, div_eq_mul_inv, inv_pow] using h
+  simpa only [hnorm, hval] using h
 
 /-- The modulus of `Γ` on a horizontal line, compared at two real parts: for `0 < x ≤ x′`,
 `|Γ(x + iy)| ≤ Γ(x)/Γ(x′) · |Γ(x′ + iy)|`. This is the termwise comparison of the products in
