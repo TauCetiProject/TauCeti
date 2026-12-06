@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ProperSpace
+import TauCeti.Geometry.Manifold.Riemannian.ArcLength
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Corner
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ConstantSpeed
 import TauCeti.Geometry.Manifold.Riemannian.Geodesic.Gauss.Distance
@@ -78,6 +79,30 @@ variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
   {M : Type*} [MetricSpace M] [ChartedSpace H M]
+
+/-- Every ordered subinterval of a distance-realizing unit-speed segment realizes distance. -/
+theorem dist_eq_sub_of_norm_curveVelocity_eq_one
+    [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsRiemannianManifold I M]
+    {γ : ℝ → M} {a b s t : ℝ}
+    (hγ : ContMDiffOn 𝓘(ℝ) I 1 γ (Icc a b))
+    (hspeed : ∀ u ∈ Icc a b, ‖curveVelocity I γ u‖ = 1)
+    (hmin : dist (γ a) (γ b) = b - a) (has : a ≤ s) (hst : s ≤ t) (htb : t ≤ b) :
+    dist (γ s) (γ t) = t - s := by
+  have dist_le (u v : ℝ) (hau : a ≤ u) (huv : u ≤ v) (hvb : v ≤ b) :
+      dist (γ u) (γ v) ≤ v - u := by
+    have hsub := Icc_subset_Icc hau hvb
+    have hlen : Manifold.pathELength I γ u v = ENNReal.ofReal (v - u) :=
+      pathELength_eq_of_norm_curveVelocity_eq_one fun x hx ↦
+        hspeed x (hsub (Ioo_subset_Icc_self hx))
+    have h := TauCeti.IsRiemannianManifold.dist_le_toReal_pathELength I
+      (hγ.mono hsub) rfl rfl huv (by rw [hlen]; exact ENNReal.ofReal_ne_top)
+    simpa only [hlen, ENNReal.toReal_ofReal (sub_nonneg.mpr huv)] using h
+  have hleft := dist_le a s le_rfl has (hst.trans htb)
+  have hmiddle := dist_le s t has hst htb
+  have hright := dist_le t b (has.trans hst) htb le_rfl
+  have htri := dist_triangle4 (γ a) (γ s) (γ t) (γ b)
+  rw [hmin] at htri
+  linarith
 
 variable [FiniteDimensional ℝ E] [I.Boundaryless]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)] [IsManifold I ∞ M]
