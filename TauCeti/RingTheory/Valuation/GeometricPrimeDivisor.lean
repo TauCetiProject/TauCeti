@@ -9,8 +9,7 @@ public import Mathlib.FieldTheory.AlgebraicClosure
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.FieldTheory.KroneckerDimension
-import TauCeti.Algebra.CharP.LocalRing
-import TauCeti.RingTheory.Valuation.ValuationSubring
+import TauCeti.RingTheory.Valuation.ResidueCharacteristic
 
 /-!
 # Prime divisors and geometric prime divisors of a field
@@ -29,10 +28,11 @@ in `TauCeti.FieldTheory.FunctionField.Place.PrimeDivisor`.
 The characteristic condition is a condition on the constants. The residue field of a valuation
 subring `O` of `K` has the characteristic of `K` exactly when `O` contains the prime subfield of
 `K`, and then `O` contains every element algebraic over it, that is the constant field
-`algebraicClosure (⊥ : Subfield K) K`. Thus the geometric prime divisors are the prime divisors
-that are trivial on the constant field. In particular a field algebraic over its prime field,
-such as `ℚ`, a number field or a finite field, has no geometric prime divisor, and the trivial
-valuation subring `⊤` is never a prime divisor, as it is a field.
+`algebraicClosure (⊥ : Subfield K) K` (see `TauCeti.RingTheory.Valuation.ResidueCharacteristic`).
+Thus the geometric prime divisors are the prime divisors that are trivial on the constant field.
+In particular a field algebraic over its prime field, such as `ℚ`, a number field or a finite
+field, has no geometric prime divisor, and the trivial valuation subring `⊤` is never a prime
+divisor, as it is a field.
 
 ## Main definitions
 
@@ -43,15 +43,13 @@ valuation subring `⊤` is never a prime divisor, as it is a field.
 
 ## Main results
 
-* `ValuationSubring.ringChar_residueField_eq_iff_bot_subset`: the residue field of `O` has the
-  characteristic of `K` exactly when `O` contains the prime subfield of `K`.
-* `ValuationSubring.ringChar_residueField_eq_iff_algebraicClosure_subset`: equivalently, when `O`
-  contains the constant field of `K`.
 * `ValuationSubring.isGeometricPrimeDivisor_iff_isPrimeDivisor_and_algebraicClosure_subset`: the
   geometric prime divisors are the prime divisors trivial on the constant field.
 * `ValuationSubring.IsPrimeDivisor.ne_top`: a prime divisor is a proper valuation subring.
 * `ValuationSubring.not_isGeometricPrimeDivisor_of_isAlgebraic`: a field algebraic over its prime
   field has no geometric prime divisor.
+* `RingEquiv.valuationSubringComap`: a field isomorphism `e` restricts to a ring isomorphism from
+  the pullback `O.comap e` of a valuation subring onto `O`.
 * `ValuationSubring.isPrimeDivisor_comap_iff` and
   `ValuationSubring.isGeometricPrimeDivisor_comap_iff`: field isomorphisms transport prime
   divisors and geometric prime divisors.
@@ -64,6 +62,8 @@ valuation subring `⊤` is never a prime divisor, as it is a field.
 -/
 
 public section
+
+universe u v
 
 open IsLocalRing TauCeti
 
@@ -118,60 +118,7 @@ theorem IsPrimeDivisor.ne_top (h : O.IsPrimeDivisor) : O ≠ ⊤ := by
   have := h.isDiscreteValuationRing
   exact IsDiscreteValuationRing.not_isField (⊤ : ValuationSubring K) (Field.toIsField _)
 
-/-! ### The characteristic of the residue field and the constants -/
-
-variable (O) in
-/-- The residue field of a valuation subring `O` of `K` has the characteristic of `K` exactly
-when `O` contains the prime subfield of `K`. -/
-theorem ringChar_residueField_eq_iff_bot_subset :
-    ringChar (ResidueField O) = ringChar K ↔ ((⊥ : Subfield K) : Set K) ⊆ O := by
-  constructor
-  · intro h x hx
-    -- A natural number that is nonzero in `K` is a unit of `O`.
-    have hnat : ∀ n : ℕ, (n : K) ≠ 0 → (n : K)⁻¹ ∈ O := fun n hn ↦ by
-      rw [ne_eq, ringChar.spec, ← h, ← isUnit_natCast_iff_not_dvd,
-        O.valuation_eq_one_iff] at hn
-      rw [← O.valuation_le_one_iff, map_inv₀, ← map_natCast O.subtype, coe_subtype, hn, inv_one]
-    -- An element of the prime subfield is a quotient of two integers.
-    rw [SetLike.mem_coe, ← Subfield.closure_empty, Subfield.mem_closure_iff,
-      Subring.closure_empty] at hx
-    obtain ⟨y, hy, z, hz, rfl⟩ := hx
-    obtain ⟨a, rfl⟩ := Subring.mem_bot.1 hy
-    obtain ⟨b, rfl⟩ := Subring.mem_bot.1 hz
-    rw [div_eq_mul_inv]
-    refine O.mul_mem _ _ (intCast_mem O a) ?_
-    rcases eq_or_ne (b : K) 0 with hb | hb
-    · rw [hb, inv_zero]
-      exact O.zero_mem
-    obtain ⟨n, rfl | rfl⟩ := Int.eq_nat_or_neg b <;> push_cast at hb ⊢
-    · exact hnat n hb
-    · rw [inv_neg]
-      exact O.neg_mem _ (hnat n (neg_ne_zero.mp hb))
-  · intro h
-    refine Nat.dvd_antisymm (ringChar.dvd ?_) ?_
-    · -- The characteristic of `K` vanishes in `O`, hence in the residue field.
-      have hzero : ((ringChar K : ℕ) : O) = 0 :=
-        Subtype.ext (by push_cast; exact CharP.cast_eq_zero K _)
-      rw [← map_natCast (residue O), hzero, map_zero]
-    · -- The residue characteristic is a nonunit of `O`, so it vanishes in `K`.
-      by_contra hdvd
-      rw [← ringChar.spec] at hdvd
-      have hmem : ((ringChar (ResidueField O) : K))⁻¹ ∈ O := h (Subfield.inv_mem _ (by simp))
-      refine (mem_maximalIdeal _).1 (natCast_ringChar_mem_maximalIdeal O)
-        (.of_mul_eq_one ⟨_, hmem⟩ (Subtype.ext ?_))
-      push_cast
-      exact mul_inv_cancel₀ hdvd
-
-variable (O) in
-/-- The residue field of a valuation subring `O` of `K` has the characteristic of `K` exactly
-when `O` contains the constant field of `K`, the elements algebraic over the prime subfield. -/
-theorem ringChar_residueField_eq_iff_algebraicClosure_subset :
-    ringChar (ResidueField O) = ringChar K ↔
-      (algebraicClosure (⊥ : Subfield K) K : Set K) ⊆ O := by
-  rw [ringChar_residueField_eq_iff_bot_subset]
-  refine ⟨fun h x hx ↦ O.mem_of_isAlgebraic (fun c ↦ h c.property) (mem_algebraicClosure_iff.1 hx),
-    fun h x hx ↦ h ?_⟩
-  exact (algebraicClosure (⊥ : Subfield K) K).algebraMap_mem ⟨x, hx⟩
+/-! ### The constant field -/
 
 /-- A geometric prime divisor contains the constant field: its valuation is trivial on the
 elements algebraic over the prime subfield. -/
@@ -194,48 +141,64 @@ theorem not_isGeometricPrimeDivisor_of_isAlgebraic [Algebra.IsAlgebraic (⊥ : S
   h.toIsPrimeDivisor.ne_top <| top_unique fun x _ ↦
     h.algebraicClosure_subset (mem_algebraicClosure_iff.2 (Algebra.IsAlgebraic.isAlgebraic x))
 
+end ValuationSubring
+
 /-! ### Transport along field isomorphisms -/
 
-section Transport
+namespace RingEquiv
 
-variable {L : Type*} [Field L]
+variable {K L : Type*} [Field K] [Field L]
+
+/-- A field isomorphism `e : K ≃+* L` restricts to a ring isomorphism from the pullback
+`O.comap e` of a valuation subring `O` of `L` onto `O`. -/
+@[expose, simps!]
+def valuationSubringComap (e : K ≃+* L) (O : ValuationSubring L) :
+    O.comap (e : K →+* L) ≃+* O :=
+  e.restrict _ _ fun _ ↦ ValuationSubring.mem_comap
+
+end RingEquiv
+
+namespace ValuationSubring
+
+variable {K : Type u} {L : Type v} [Field K] [Field L]
+
+/-- The residue fields of `O.comap e` and of `O` have the same Kronecker dimension, for a field
+isomorphism `e : K ≃+* L` and a valuation subring `O` of `L`. -/
+theorem lift_kroneckerDimension_residueField_comap (e : K ≃+* L) (O : ValuationSubring L) :
+    Cardinal.lift.{v} (kroneckerDimension (ResidueField (O.comap (e : K →+* L)))) =
+      Cardinal.lift.{u} (kroneckerDimension (ResidueField O)) :=
+  (ResidueField.mapEquiv (e.valuationSubringComap O)).lift_kroneckerDimension_eq
+
+/-- The residue fields of `O.comap e` and of `O` have the same characteristic, for a field
+isomorphism `e : K ≃+* L` and a valuation subring `O` of `L`. -/
+theorem ringChar_residueField_comap (e : K ≃+* L) (O : ValuationSubring L) :
+    ringChar (ResidueField (O.comap (e : K →+* L))) = ringChar (ResidueField O) :=
+  letI := (ResidueField.mapEquiv (e.valuationSubringComap O)).toRingHom.toAlgebra
+  Algebra.ringChar_eq _ _
 
 /-- A field isomorphism `e : K ≃+* L` carries prime divisors of `L` to prime divisors of `K`, and
 conversely. -/
 @[simp]
 theorem isPrimeDivisor_comap_iff (e : K ≃+* L) {O : ValuationSubring L} :
     (O.comap (e : K →+* L)).IsPrimeDivisor ↔ O.IsPrimeDivisor := by
-  let φ : O.comap (e : K →+* L) ≃+* O := e.restrict _ _ fun _ ↦ mem_comap
-  have hres := (ResidueField.mapEquiv φ).lift_kroneckerDimension_eq
-  have hfield := e.lift_kroneckerDimension_eq
-  rw [isPrimeDivisor_iff, isPrimeDivisor_iff]
-  refine and_congr ⟨fun _ ↦ IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing φ,
+  let φ := e.valuationSubringComap O
+  rw [isPrimeDivisor_iff, isPrimeDivisor_iff, ← Cardinal.lift_inj.{u, v},
+    ← Cardinal.lift_inj.{v, u}]
+  simp only [Cardinal.lift_add, Cardinal.lift_one, lift_kroneckerDimension_residueField_comap,
+    e.lift_kroneckerDimension_eq]
+  exact and_congr_left' ⟨fun _ ↦ IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing φ,
     fun _ ↦ IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing φ.symm⟩
-    ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · apply Cardinal.lift_injective
-    rw [Cardinal.lift_add, Cardinal.lift_one, ← hres, ← hfield, ← h, Cardinal.lift_add,
-      Cardinal.lift_one]
-  · apply Cardinal.lift_injective
-    rw [Cardinal.lift_add, Cardinal.lift_one, hres, hfield, ← h, Cardinal.lift_add,
-      Cardinal.lift_one]
 
 /-- A field isomorphism `e : K ≃+* L` carries geometric prime divisors of `L` to geometric prime
 divisors of `K`, and conversely. -/
 @[simp]
 theorem isGeometricPrimeDivisor_comap_iff (e : K ≃+* L) {O : ValuationSubring L} :
     (O.comap (e : K →+* L)).IsGeometricPrimeDivisor ↔ O.IsGeometricPrimeDivisor := by
-  let φ : O.comap (e : K →+* L) ≃+* O := e.restrict _ _ fun _ ↦ mem_comap
-  have hres : ringChar (ResidueField (O.comap (e : K →+* L))) = ringChar (ResidueField O) :=
-    letI := (ResidueField.mapEquiv φ : ResidueField (O.comap (e : K →+* L)) →+*
-      ResidueField O).toAlgebra
-    Algebra.ringChar_eq _ _
   have hfield : ringChar K = ringChar L :=
     letI := (e : K →+* L).toAlgebra
     Algebra.ringChar_eq K L
   rw [isGeometricPrimeDivisor_iff_isPrimeDivisor_and_ringChar,
-    isGeometricPrimeDivisor_iff_isPrimeDivisor_and_ringChar, isPrimeDivisor_comap_iff, hres,
-    hfield]
-
-end Transport
+    isGeometricPrimeDivisor_iff_isPrimeDivisor_and_ringChar, isPrimeDivisor_comap_iff,
+    ringChar_residueField_comap, hfield]
 
 end ValuationSubring
