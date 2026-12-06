@@ -125,6 +125,12 @@ theorem risk_mem_Icc [IsZeroOrProbabilityMeasure P] (h : ∀ᵐ z ∂P, ℓ θ z
     risk P ℓ θ ∈ Set.Icc 0 1 :=
   ⟨risk_nonneg (h.mono fun _ hz ↦ hz.1), risk_le_one (h.mono fun _ hz ↦ hz.2)⟩
 
+/-- Under a probability law, a loss bounded in norm by `C` almost surely at `θ` has risk at `θ`
+bounded in norm by `C`. -/
+theorem norm_risk_le [IsProbabilityMeasure P] {C : ℝ} (h : ∀ᵐ z ∂P, ‖ℓ θ z‖ ≤ C) :
+    ‖risk P ℓ θ‖ ≤ C := by
+  simpa [risk_def] using norm_integral_le_of_norm_le_const h
+
 /-- Under a probability law (or the zero measure), for a loss with values in `[0, 1]` at `θ`, the
 difference of the risk and the empirical risk at `θ` lies in `[-1, 1]`. -/
 theorem risk_sub_empiricalRisk_mem_Icc [IsZeroOrProbabilityMeasure P]

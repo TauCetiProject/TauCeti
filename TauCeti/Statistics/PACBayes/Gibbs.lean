@@ -295,16 +295,6 @@ theorem measurable_integral_gibbsPosterior [SFinite π] (hℓ : Measurable (uncu
   exact ((hf.div (hZ.comp measurable_snd)).smul
     (hg.comp measurable_fst)).stronglyMeasurable.integral_prod_left.measurable
 
-/-- For a loss with values in `[0, 1]` and a finite prior, the exponential moment weight
-`exp (β (R(θ) - r(θ, S)))` is integrable against the prior. -/
-private lemma integrable_exp_mul_risk_sub_empiricalRisk (P : Measure Z) [IsProbabilityMeasure P]
-    [IsFiniteMeasure π] (hℓ : Measurable (uncurry ℓ)) (hb : ∀ θ z, ℓ θ z ∈ Icc 0 1) (β : ℝ)
-    (S : Fin n → Z) :
-    Integrable (fun θ ↦ exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ))) π :=
-  integrable_exp_mul_of_mem_Icc (a := -1) (b := 1) ((measurable_risk hℓ).sub
-    ((measurable_empiricalRisk hℓ).comp measurable_prodMk_right)).aemeasurable
-    (ae_of_all _ fun θ ↦ risk_sub_empiricalRisk_mem_Icc (hb θ) S)
-
 /-- **The oracle inequality for the Gibbs posterior on a fixed sample.** For a jointly measurable
 loss with values in `[0, 1]`, a probability prior `π`, every inverse temperature `β` and every
 sample `S`, every probability measure `ρ` of finite relative entropy to `π` satisfies
@@ -326,7 +316,7 @@ theorem mul_integral_risk_gibbsPosterior_le (P : Measure Z) [IsProbabilityMeasur
   have hDV := (ENNReal.ofReal_le_iff_le_toReal hKL).1
     (ofReal_integral_sub_log_integral_exp_le_klDiv
       (f := fun θ ↦ β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ((hR.sub hr).const_mul β)
-      (integrable_exp_mul_risk_sub_empiricalRisk P hℓ hb β S))
+      (integrable_exp_mul_risk_sub_empiricalRisk (P := P) hℓ hb β S))
   rw [integral_const_mul, integral_sub hR hr] at hDV
   -- the Gibbs variational identity at the Gibbs posterior and at `ρ`
   have hG := mul_integral_empiricalRisk_add_toReal_klDiv hℓ hb β S hKL
@@ -345,7 +335,7 @@ private lemma integral_risk_gibbsPosterior_le_add_div (P : Measure Z) [IsProbabi
       ((klDiv ρ π).toReal + c - 1 +
         (∫ θ, exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ∂π) / exp c) / β := by
   set F := ∫ θ, exp (β * (risk P ℓ θ - empiricalRisk ℓ S θ)) ∂π
-  have hF : 0 < F := integral_exp_pos (integrable_exp_mul_risk_sub_empiricalRisk P hℓ hb β S)
+  have hF : 0 < F := integral_exp_pos (integrable_exp_mul_risk_sub_empiricalRisk (P := P) hℓ hb β S)
   have hlog := Real.log_le_sub_one_of_pos (div_pos hF (Real.exp_pos c))
   rw [Real.log_div hF.ne' (Real.exp_pos c).ne', Real.log_exp] at hlog
   have h := mul_integral_risk_gibbsPosterior_le P hℓ hb β S hρ
@@ -374,11 +364,8 @@ theorem integral_risk_gibbsPosterior_le (P : Measure Z) [IsProbabilityMeasure P]
     refine .of_bound (measurable_integral_gibbsPosterior hℓ β
       (measurable_risk hℓ)).aestronglyMeasurable 1 (ae_of_all _ fun S ↦ ?_)
     have := isProbabilityMeasure_gibbsPosterior (π := π) hℓ hb β S
-    have hR (θ : Θ) : ‖risk P ℓ θ‖ ≤ 1 := by
-      have := risk_mem_Icc (P := P) (ae_of_all _ (hb θ))
-      rw [Real.norm_eq_abs, abs_le]
-      exact ⟨by linarith [this.1], this.2⟩
-    simpa using norm_integral_le_of_norm_le_const (μ := gibbsPosterior ℓ π β S) (ae_of_all _ hR)
+    simpa using norm_integral_le_of_norm_le_const (μ := gibbsPosterior ℓ π β S)
+      (ae_of_all _ fun θ ↦ norm_risk_le (P := P) (ae_of_all _ (hnorm θ)))
   have hrint : Integrable (fun S ↦ ∫ θ, empiricalRisk ℓ S θ ∂ρ) μ :=
     .of_bound ((measurable_empiricalRisk hℓ).stronglyMeasurable.integral_prod_left
       (μ := ρ)).aestronglyMeasurable 1 (ae_of_all _ fun S ↦ by
@@ -393,10 +380,8 @@ theorem integral_risk_gibbsPosterior_le (P : Measure Z) [IsProbabilityMeasure P]
         integral_mono hGint (hrint.add hrest) fun S ↦
           integral_risk_gibbsPosterior_le_add_div P hℓ hb hβ S hρ c
     _ = ∫ θ, risk P ℓ θ ∂ρ + (K + c - 1 + (∫ S, F S ∂μ) / exp c) / β := by
-        rw [integral_add hrint hrest, integral_div,
-          integral_add (integrable_const _) (hFint.div_const _), integral_const, integral_div,
-          integral_integral_empiricalRisk hn hℓ hnorm]
-        simp
+        rw [integral_add hrint hrest, integral_integral_empiricalRisk hn hℓ hnorm]
+        simp [integral_div, integral_add (integrable_const _) (hFint.div_const _)]
     _ ≤ ∫ θ, risk P ℓ θ ∂ρ + (K + c - 1 + exp c / exp c) / β := by
         gcongr
         exact integral_integral_exp_mul_risk_sub_empiricalRisk_le hn hℓ hb β
