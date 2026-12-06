@@ -26,7 +26,8 @@ functionals separating points, contains a countable subset with the same propert
 The same holds for functionals separating the points of a separable linear subspace of an
 arbitrary normed space (`Submodule.exists_countable_separating_subset`).
 Tests uniformly norming an increasing sequence of operator subspaces separate points
-in the closure of their union.
+in the closure of their union. Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖`
+over the closed ball of radius `ρ > 0` (`ContinuousLinearMap.exists_norm_le_mul_lt_norm_apply`).
 
 For scalar-valued maps these are predual norming sets. In particular, applying these
 results with a continuous dual as the domain gives
@@ -166,6 +167,33 @@ theorem TopologicalSpace.IsSeparable.exists_countable_norming
     exact f.unit_le_opNorm x (htunit x hx)))
 
 end Countable
+
+section Ball
+
+variable {𝕜 E F : Type*} [DenselyNormedField 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+  [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+
+/-- Over a densely normed field, `ρ ‖f‖` is the supremum of `‖f h‖` over the closed ball
+`‖h‖ ≤ ρ` of radius `ρ > 0`: every `a < ‖f‖` has some `h` with `‖h‖ ≤ ρ` and `a ρ < ‖f h‖`. -/
+theorem ContinuousLinearMap.exists_norm_le_mul_lt_norm_apply (f : E →L[𝕜] F) {ρ a : ℝ}
+    (hρ : 0 < ρ) (ha : a < ‖f‖) : ∃ h : E, ‖h‖ ≤ ρ ∧ a * ρ < ‖f h‖ := by
+  rcases lt_or_ge a 0 with ha0 | ha0
+  · exact ⟨0, by simpa using hρ.le, by simpa using mul_neg_of_neg_of_pos ha0 hρ⟩
+  obtain ⟨y, hy⟩ := f.exists_mul_lt_of_lt_opNorm ha0 ha
+  have hfy : 0 < ‖f y‖ := (mul_nonneg ha0 (norm_nonneg y)).trans_lt hy
+  have hy0 : 0 < ‖y‖ := (norm_nonneg y).lt_of_ne fun h ↦ by
+    have := f.le_opNorm y
+    rw [← h, mul_zero] at this
+    linarith
+  -- a multiple `c y` with `a ρ / ‖f y‖ < ‖c‖ < ρ / ‖y‖`
+  obtain ⟨c, hc1, hc2⟩ := NormedField.exists_lt_norm_lt 𝕜 (by positivity)
+    ((div_lt_div_iff₀ hfy hy0).2 (by nlinarith) : a * ρ / ‖f y‖ < ρ / ‖y‖)
+  rw [div_lt_iff₀ hfy] at hc1
+  rw [lt_div_iff₀ hy0] at hc2
+  exact ⟨c • y, by rw [norm_smul]; exact hc2.le, by rwa [map_smul, norm_smul]⟩
+
+end Ball
 
 section SeparableDomain
 
