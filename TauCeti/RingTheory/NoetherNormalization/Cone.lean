@@ -243,6 +243,14 @@ theorem IsNoetherNormalization.isIntegral_of_mem_range {R : Type*} {K : Type w} 
       (Algebra.mem_bot.mp hx).imp fun _ hr ↦ Subtype.ext hr
   exact isIntegral_trans _ hv_bot
 
+/-- Linear forms over `k` commute with scalar multiplication in a `k`-algebra. -/
+theorem sum_smul_smul_right {k ι Ω : Type*} [CommSemiring k] [Fintype ι] [Semiring Ω]
+    [Algebra k Ω] (c : ι → k) (t : Ω) (v : ι → Ω) :
+    ∑ i, c i • (t * v i) = t * ∑ i, c i • v i := by
+  rw [Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Algebra.smul_def, Algebra.smul_def, ← mul_assoc, Algebra.commutes, mul_assoc]
+
 /-- If `Λ` is a Noether normalization of `g`, `v` lies on the cone of `g` in a field `Ω` over `L`,
 and `Λ` sends `v` to `t` times its values at `g` for a nonzero `t : Ω`, then each `t⁻¹ * v i` is
 integral over `L`. -/
@@ -252,10 +260,7 @@ theorem IsNoetherNormalization.isIntegral_inv_mul_of_eval_forms {Ω : Type w} [F
     (ht : t ≠ 0) (hlin : ∀ j, ∑ i, Λ j i • v i = t * algebraMap L Ω (∑ i, Λ j i • g i)) (i : ι) :
     IsIntegral L (t⁻¹ * v i) := by
   refine hΛ.isIntegral_of_mem_range (hv.smul_right t⁻¹) (fun j ↦ ⟨∑ i, Λ j i • g i, ?_⟩) i
-  have hsum : ∑ i, Λ j i • (t⁻¹ • v) i = t⁻¹ * ∑ i, Λ j i • v i := by
-    rw [Finset.mul_sum]; simp [Algebra.smul_def, mul_left_comm]
-  rw [AlgHom.toRingHom_eq_coe, RingHom.coe_coe, IsScalarTower.coe_toAlgHom', hsum, hlin j,
-    inv_mul_cancel_left₀ ht]
+  simp [-map_sum, sum_smul_smul_right, hlin j, inv_mul_cancel_left₀ ht]
 
 end NoetherNormalization
 

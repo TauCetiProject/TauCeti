@@ -92,9 +92,7 @@ private theorem exists_shift_of_isInvariant {k κ ι G B K L Ω : Type*} [CommRi
     simpa [Function.uncurry] using DFunLike.congr_fun hχ (X (σ, i))
   have h_alg : χ.comp (IsScalarTower.toAlgHom k (MvPolynomial κ k) B) =
       ψ.comp (IsScalarTower.toAlgHom k (MvPolynomial κ k) B) := algHom_ext fun l ↦ by
-    rw [AlgHom.comp_apply, AlgHom.comp_apply, IsScalarTower.coe_toAlgHom', ← hu l, ← hΛb l,
-      map_sum, map_sum, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by simp [hχb 1 i, Algebra.smul_def, mul_left_comm]
+    simpa [← hΛb l, hχb, sum_smul_smul_right] using hu l
   obtain ⟨τ, hτ⟩ := TauCeti.Algebra.IsInvariant.exists_comp_eq_of_comp_algebraMap_eq
     (MvPolynomial κ k) G χ.toRingHom ψ.toRingHom (congrArg AlgHom.toRingHom h_alg)
   exact ⟨τ, fun σ i ↦ (RingHom.congr_fun hτ (b σ i)).symm.trans
@@ -160,7 +158,9 @@ theorem IsNoetherNormalization.nonempty_galoisClosure.{u, w} {k κ ι : Type*} {
   let tg : ι → Ω := t • inc ∘ g
   have h_tg : LiesOnCone k g tg := ((liesOnCone_refl g).map inc).smul_right t
   have h_lin : (fun j ↦ ∑ i, Λ j i • tg i) = t • algebraMap L Ω ∘ fun j ↦ ∑ i, Λ j i • g i := by
-    ext j; simp [tg, inc, Algebra.smul_def, Finset.mul_sum, mul_left_comm, algebraMap_apply k L Ω]
+    ext j
+    simp only [tg, Pi.smul_apply, Function.comp_apply, smul_eq_mul, sum_smul_smul_right, map_sum]
+    exact congrArg (t * ·) (Finset.sum_congr rfl fun i _ ↦ (map_smul inc (Λ j i) (g i)).symm)
   -- Step 2: Embed `A = MvPolynomial κ k` faithfully into `Ω` and pick a finite invariant `B ⊆ Ω`.
   let α : A →ₐ[k] Ω := aeval fun j ↦ ∑ i, Λ j i • tg i
   algebraize [α.toRingHom]
