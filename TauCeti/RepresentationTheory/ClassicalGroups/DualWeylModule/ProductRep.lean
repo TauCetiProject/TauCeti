@@ -20,9 +20,9 @@ the Kronecker product `Matrix.kroneckerPi` of the one-place Schur matrices
 
 This supplies the actual product-group representation object whose character is
 `TauCeti.DualWeylModule.prodSchurChar` (in `DualWeylModule.WeylCharacter.Product`), establishing
-base change, multiplicativity, homogeneity, and the diagonal action for `prodSchurMatrix`, and
-identifying `Matrix.trace (prodSchurRep μ e g)` with `prodSchurChar`, together with Weyl's
-character formula.
+base change, multiplicativity, homogeneity, the diagonal action, and the untwisted diagonal
+alternant identity for `prodSchurMatrix`, and identifying `Matrix.trace (prodSchurRep μ e g)` with
+`prodSchurChar` (combining directly with `prodSchurChar_mul_prod_det_of_isRoot_charpoly`).
 
 ## Main definitions
 
@@ -48,9 +48,8 @@ character formula.
   alternant identity for arbitrary (possibly singular) diagonal families.
 * `TauCeti.DualWeylModule.coe_prodSchurRep_eq_kroneckerPi` and
   `TauCeti.DualWeylModule.coe_prodSchurRep_apply`: matrix formulas for `prodSchurRep`.
-* `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar` and
-  `TauCeti.DualWeylModule.trace_prodSchurRep_mul_prod_det_of_isRoot_charpoly`: the trace of
-  `prodSchurRep μ e g` equals `prodSchurChar N μ e g` and satisfies Weyl's character formula.
+* `TauCeti.DualWeylModule.trace_prodSchurRep_eq_prodSchurChar`: the trace of `prodSchurRep μ e g`
+  equals `prodSchurChar N μ e g`.
 
 ## References
 
@@ -230,29 +229,6 @@ theorem trace_prodSchurRep_eq_prodSchurChar [DecidableEq Φ] (μ : Φ → YoungD
   rw [coe_prodSchurRep_eq_kroneckerPi, trace_kroneckerPi, prodSchurChar_def]
 
 end CommRing
-
-section Domain
-
-variable {R : Type*} [CommRing R] [IsDomain R] {Φ : Type*} [Fintype Φ] [DecidableEq Φ]
-
-/-- **Weyl's character formula for `prodSchurRep`.** If for every `τ` the units `x τ a` are roots of
-the characteristic polynomial of `g τ` and each `μ τ` has at most `N τ` rows, then the trace of the
-product-group representation `prodSchurRep μ e g` times the product of the Vandermonde alternants
-equals the product of the shifted alternants. -/
-theorem trace_prodSchurRep_mul_prod_det_of_isRoot_charpoly (N : Φ → ℕ) (μ : Φ → YoungDiagram)
-    (e : Φ → ℤ) [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
-    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (g : ∀ τ, GL (Fin (N τ)) R)
-    (x : ∀ τ, Fin (N τ) → Rˣ)
-    (hg : ∀ τ a, ((g τ : Matrix (Fin (N τ)) (Fin (N τ)) R).charpoly.IsRoot (x τ a))) :
-    trace (prodSchurRep μ e g : Matrix (∀ τ : Φ, BoundedSSYT (N τ) (μ τ))
-        (∀ τ : Φ, BoundedSSYT (N τ) (μ τ)) R) *
-        ∏ τ, det (of fun a b : Fin (N τ) ↦ (x τ a : R) ^ (N τ - 1 - (b : ℕ))) =
-      ∏ τ, det (of fun a b : Fin (N τ) ↦
-        ((x τ a ^ (e τ + (((μ τ).rowLen b + (N τ - 1 - b) : ℕ) : ℤ)) : Rˣ) : R)) := by
-  rw [trace_prodSchurRep_eq_prodSchurChar]
-  exact prodSchurChar_mul_prod_det_of_isRoot_charpoly N μ e hμ g x hg
-
-end Domain
 
 end DualWeylModule
 
