@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.BundleMap
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Atlas
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.Fredholm
 public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.CauchyRiemann.HigherOrder.Basic
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Complex
+public import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.ZeroOneForm.Complex
 import TauCeti.Geometry.Manifold.VectorBundle.Sobolev.Density
 
 /-!
@@ -40,12 +42,19 @@ same order-one realization for finite exponents. In particular, a transported op
 replaced by any operator with the same action on `C¹` sections
 (`TauCeti.IsRealCauchyRiemannOperator.sobolevL_congr`).
 
+Since `Φ` is complex linear, both isomorphisms commute with multiplication by `i`
+(`TauCeti.SobolevSection.bundleEquivL_almostComplexStructure`,
+`TauCeti.zeroOneTransportEquivL_almostComplexStructure`).
+
 ## Main definitions
 
 * `TauCeti.zeroOneTransportEquivL`: the isomorphism of Sobolev `(0,1)`-forms induced by `Φ`.
 
 ## Main results
 
+* `TauCeti.SobolevSection.bundleEquivL_almostComplexStructure`,
+  `TauCeti.zeroOneTransportEquivL_almostComplexStructure`: the isomorphisms induced by `Φ` commute
+  with multiplication by `i`.
 * `TauCeti.IsRealCauchyRiemannOperator.sobolevL_congr`: operators agreeing on `C¹` sections have
   the same realization.
 * `TauCeti.chartValueL_zeroOneTransportEquivL_symm_ae_coord`: the inverse isomorphism of
@@ -219,6 +228,48 @@ theorem chartValueL_zeroOneTransportEquivL_symm_ae_coord
   simpa [ContinuousLinearEquiv.restrictScalars'_symm,
     ContinuousLinearEquiv.toContinuousLinearMap_restrictScalars'] using
     SobolevSection.chartValueL_tangentHomEquivL_symm_ae_coord (hΦ := hΦ) hθ i
+
+/-! ### Complex linearity -/
+
+/-- **Complex bundle isomorphisms are complex linear on Sobolev sections.** The isomorphism
+`W^{k,p}(V) ≃ W^{k,p}(W)` induced by a smooth complex bundle isomorphism `Φ`
+(`TauCeti.SobolevSection.bundleEquivL`) commutes with multiplication by `i`. -/
+theorem SobolevSection.bundleEquivL_almostComplexStructure (w : SobolevSection A μ p k) :
+    bundleEquivL A h μ p k hΦ (almostComplexStructure A μ p k w) =
+      almostComplexStructure (A.ofBaseSet h) μ p k (bundleEquivL A h μ p k hΦ w) := by
+  obtain ⟨s, hs⟩ := exists_ae_eq_coord w
+  refine eq_of_ae_eq_coord (s := fun x ↦ Complex.I • Φ x (s x)) (fun i ↦ ?_) fun i ↦ ?_
+  · rw [bundleEquivL_apply]
+    simpa using chartValueL_bundleMapL_ae_coord (h := h) (hΦ := hΦ)
+      (fun j ↦ chartValueL_complexStructureL_ae_coord (hs j)) i
+  · rw [almostComplexStructure_apply, bundleEquivL_apply]
+    simpa using chartValueL_complexStructureL_ae_coord
+      (chartValueL_bundleMapL_ae_coord (h := h) (hΦ := hΦ) hs i)
+
+variable [∀ x, ContinuousSMul ℂ (V x)] [∀ x, ContinuousSMul ℂ (W x)] in
+/-- **Complex bundle isomorphisms are complex linear on Sobolev `(0,1)`-forms.** The isomorphism
+`W^{k,p}(Λ^{0,1} ⊗ V) ≃ W^{k,p}(Λ^{0,1} ⊗ W)` induced by a smooth complex bundle isomorphism `Φ`
+(`TauCeti.zeroOneTransportEquivL`) commutes with multiplication by `i`. -/
+theorem zeroOneTransportEquivL_almostComplexStructure (w : zeroOneSobolevSections A μ p k) :
+    zeroOneTransportEquivL μ p k hΦ A h
+        (zeroOneSobolevSections.almostComplexStructure A μ p k w) =
+      zeroOneSobolevSections.almostComplexStructure (A.ofBaseSet h) μ p k
+        (zeroOneTransportEquivL μ p k hΦ A h w) := by
+  obtain ⟨θ, hθ⟩ := SobolevSection.exists_ae_eq_coord (w : SobolevSection A.tangentHom μ p k)
+  refine Subtype.ext (SobolevSection.eq_of_ae_eq_coord
+    (s := Complex.I • fun x ↦ ((Φ x).restrictScalars' ℝ : V x →L[ℝ] W x).comp (θ x))
+    (fun i ↦ ?_) fun i ↦ ?_)
+  · rw [coe_zeroOneTransportEquivL_apply, SobolevSection.tangentHomEquivL_apply,
+      zeroOneSobolevSections.almostComplexStructure_apply]
+    refine (SobolevSection.chartValueL_tangentHomMapL_ae_coord (h := h) (hΦ := hΦ)
+      (fun j ↦ zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord (hθ j)) i).trans
+      (Filter.EventuallyEq.of_eq (congrArg _ (funext fun x ↦ ?_)))
+    ext v
+    simp
+  · rw [zeroOneSobolevSections.almostComplexStructure_apply]
+    refine zeroOneSobolevSections.chartValueL_complexStructureL_ae_coord ?_
+    rw [coe_zeroOneTransportEquivL_apply, SobolevSection.tangentHomEquivL_apply]
+    exact SobolevSection.chartValueL_tangentHomMapL_ae_coord (h := h) (hΦ := hΦ) hθ i
 
 /-! ### Invariance of the index -/
 
