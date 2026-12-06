@@ -444,6 +444,16 @@ theorem range_comp_ι_eq_iff {A : ModCat.{w} C} (p : A ⟶ S.toModCat) :
     obtain ⟨a, ha⟩ := (mem_range p).1 hy'
     exact (mem_range (p ≫ S.ι)).2 ⟨a, (hf Z a).trans (congrArg Subtype.val ha)⟩
 
+/-- The map onto the range of a morphism `φ` is epic, since `φ` hits every element of its range. -/
+instance epi_lift_range {A : ModCat.{w} C} (φ : A ⟶ F) : Epi ((range φ).lift φ le_rfl) :=
+  ((range φ).range_comp_ι_eq_iff _).1 (by rw [lift_ι])
+
+/-- The quotient of `F` by the range of a morphism `φ : A ⟶ F` is the cokernel of `φ`. -/
+noncomputable def cokernelRangeIso {A : ModCat.{w} C} (φ : A ⟶ F) :
+    cokernel (range φ).ι ≅ cokernel φ :=
+  (cokernelEpiComp (range φ).ι ((range φ).lift φ le_rfl)).symm ≪≫
+    cokernelIsoOfEq ((range φ).lift_ι φ le_rfl)
+
 /-- A subobject `P` of `F` lies below the subobject of a submodule `S` exactly when the image of
 `P` lies in `S`. -/
 theorem le_mk_ι_iff (P : Subobject F) : P ≤ Subobject.mk S.ι ↔ range P.arrow ≤ S := by
