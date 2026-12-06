@@ -34,7 +34,9 @@ and the cones are invariant under linear isometric equivalences.
 
 ## Main definitions
 
-* `TauCeti.FourTensor.ricciPinchingCone V s`: the cone `C(s)`.
+* `TauCeti.FourTensor.ricciPinchingForm V s`: the form `Ric - (s / n) Scal ⟪·, ·⟫`.
+* `TauCeti.FourTensor.ricciPinchingCone V s`: the cone `C(s)`, where the pinching form is
+  nonnegative on the diagonal (`TauCeti.FourTensor.ricciPinchingCone_def`).
 
 ## Main results
 
@@ -49,7 +51,11 @@ and the cones are invariant under linear isometric equivalences.
 * `TauCeti.FourTensor.mem_ricciPinchingCone_one_iff`: `C(1)` consists of the tensors with
   vanishing trace-free Ricci contraction.
 * `TauCeti.FourTensor.eq_scalarPart_of_mem_ricciPinchingCone_one`: in dimension at most three,
-  `C(1)` consists of multiples of the constant-curvature tensor, of either sign.
+  `r ∈ C(1)` implies `r = scalarPart r`, a multiple of the constant-curvature tensor.
+* `TauCeti.FourTensor.forall_mem_ricciPinchingCone_iff`: in dimension at most three, the tensors
+  in every `C(s)`, `0 ≤ s < 1`, are the nonnegative multiples of the constant-curvature tensor.
+* `TauCeti.FourTensor.mem_interior_ricciPinchingCone`: for `s < 1` and in dimension at least two,
+  the interior of `C(s)` is where the pinching inequality is strict.
 * `TauCeti.FourTensor.comap_algebraicCurvaturePullback_ricciPinchingCone`: orthogonal invariance.
 
 ## References
@@ -70,14 +76,28 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W] {s t : ℝ}
 
 variable (V) in
+/-- The pinching form `r ↦ Ric(r) - (s / n) Scal(r) ⟪·, ·⟫`, where `n` is the dimension of `V`. The
+pinching cone `C(s)` consists of the tensors on which it is nonnegative on the diagonal. -/
+noncomputable def ricciPinchingForm (s : ℝ) : FourTensor V →ₗ[ℝ] LinearMap.BilinForm ℝ V :=
+  ricci (V := V) + (-((s / finrank ℝ V) • scalar (V := V))).smulRight (innerₗ V)
+
+theorem ricciPinchingForm_apply (s : ℝ) (r : FourTensor V) (u v : V) :
+    ricciPinchingForm V s r u v = ricci r u v - s / finrank ℝ V * scalar r * ⟪u, v⟫ := by
+  simp [ricciPinchingForm, sub_eq_add_neg]
+
+variable (V) in
 /-- The Ricci pinching cone `C(s)`: the algebraic curvature tensors with
 `Ric(u, u) ≥ (s / n) Scal ‖u‖²` for all `u`, where `n` is the dimension of `V`. -/
 noncomputable def ricciPinchingCone (s : ℝ) : ProperCone ℝ (algebraicCurvatureSubmodule V) :=
-  ⨅ u : V, (ProperCone.positive ℝ ℝ).comap
-    ((LinearMap.toContinuousLinearMap
-        (LinearMap.applyₗ u ∘ₗ LinearMap.applyₗ u ∘ₗ ricci -
-          (s / finrank ℝ V * ‖u‖ ^ 2) • scalar)).comp
-      (algebraicCurvatureSubmodule V).subtypeL)
+  nonnegDiagonalCone (ricciPinchingForm V s)
+
+variable (V) in
+/-- The pinching cone is the cone on which the pinching form is nonnegative on the diagonal, an
+infimum of closed half-spaces (`nonnegDiagonalCone_def`): a cone lies in `C(s)` exactly when the
+pinching form is nonnegative on the diagonal on all of its members. -/
+theorem ricciPinchingCone_def (s : ℝ) :
+    ricciPinchingCone V s = nonnegDiagonalCone (ricciPinchingForm V s) :=
+  (rfl)
 
 /-- Membership in the pinching cone `C(s)` is the pointwise lower bound
 `(s / n) Scal ‖u‖² ≤ Ric(u, u)` on the Ricci quadratic form. This is not a `simp` lemma: at
@@ -85,7 +105,7 @@ noncomputable def ricciPinchingCone (s : ℝ) : ProperCone ℝ (algebraicCurvatu
 theorem mem_ricciPinchingCone {r : algebraicCurvatureSubmodule V} :
     r ∈ ricciPinchingCone V s ↔
       ∀ u, s / finrank ℝ V * scalar r.val * ‖u‖ ^ 2 ≤ ricci r.val u u := by
-  simp [ricciPinchingCone, mul_right_comm]
+  simp [ricciPinchingCone, ricciPinchingForm_apply]
 
 variable (V) in
 /-- At `s = 0` the pinching cone is the nonnegative-Ricci cone. -/
@@ -174,17 +194,84 @@ theorem mem_ricciPinchingCone_one_iff {r : algebraicCurvatureSubmodule V} :
     rw [h, LinearMap.zero_apply, LinearMap.zero_apply] at h0
     linarith
 
-/-- **The constant-curvature endpoint.** In dimension at most three, the tensors of `C(1)` are
-the multiples of the constant-curvature tensor, of either sign: an algebraic curvature tensor is
-there the sum of its trace-free Ricci part and its scalar part, and the first vanishes on `C(1)`.
-Each cone `C(s)` with `s < 1` lies in the half-space of nonnegative scalar contraction, so their
-intersection is contained in the round ray, the nonnegative multiples. -/
+/-- **The constant-curvature endpoint.** In dimension at most three, a tensor `r` of `C(1)`
+satisfies `r = scalarPart r`, so it is a multiple of the constant-curvature tensor, of either
+sign: an algebraic curvature tensor is there the sum of its trace-free Ricci part and its scalar
+part, and the first vanishes on `C(1)`. -/
 theorem eq_scalarPart_of_mem_ricciPinchingCone_one (hV : finrank ℝ V ≤ 3)
     {r : algebraicCurvatureSubmodule V} (hr : r ∈ ricciPinchingCone V 1) :
     r.val = scalarPart r.val := by
   simpa [tracelessRicciPart_apply, mem_ricciPinchingCone_one_iff.mp hr] using
     (mem_algebraicCurvatureSubmodule.mp
       r.property).eq_tracelessRicciPart_add_scalarPart_of_finrank_le_three hV
+
+/-- A tensor lying in every pinching cone `C(s)` with `0 ≤ s < 1` lies in `C(1)`: let `s`
+increase to `1` in the defining inequality. -/
+theorem mem_ricciPinchingCone_one_of_forall_mem {r : algebraicCurvatureSubmodule V}
+    (h : ∀ s, 0 ≤ s → s < 1 → r ∈ ricciPinchingCone V s) : r ∈ ricciPinchingCone V 1 := by
+  refine mem_ricciPinchingCone.mpr fun u => ?_
+  set c := scalar r.val / finrank ℝ V * ‖u‖ ^ 2 with hc
+  have hb : 0 ≤ ricci r.val u u := by
+    simpa using mem_ricciPinchingCone.mp (h 0 le_rfl one_pos) u
+  have key (s : ℝ) (hs₀ : 0 ≤ s) (hs₁ : s < 1) : s * c ≤ ricci r.val u u := by
+    have := mem_ricciPinchingCone.mp (h s hs₀ hs₁) u
+    rwa [show s / finrank ℝ V * scalar r.val * ‖u‖ ^ 2 = s * c by rw [hc]; ring] at this
+  rw [show 1 / (finrank ℝ V : ℝ) * scalar r.val * ‖u‖ ^ 2 = c by rw [hc]; ring]
+  by_contra hlt
+  rw [not_le] at hlt
+  have hcpos : 0 < c := hb.trans_lt hlt
+  have h2 := key ((ricci r.val u u + c) / (2 * c)) (by positivity)
+    (by rw [div_lt_one (by positivity)]; linarith)
+  rw [div_mul_eq_mul_div, mul_div_mul_right _ _ hcpos.ne'] at h2
+  linarith
+
+/-- **The round-ray limit.** In dimension at most three, the tensors lying in every pinching cone
+`C(s)` with `0 ≤ s < 1` are exactly the nonnegative multiples of the constant-curvature tensor:
+such a tensor lies in `C(1)`, so it is a multiple of the constant-curvature tensor, and its scalar
+contraction is nonnegative. -/
+theorem forall_mem_ricciPinchingCone_iff (hV : finrank ℝ V ≤ 3)
+    {r : algebraicCurvatureSubmodule V} :
+    (∀ s, 0 ≤ s → s < 1 → r ∈ ricciPinchingCone V s) ↔
+      ∃ κ : ℝ, 0 ≤ κ ∧ r.val = κ • constantCurvature V := by
+  refine ⟨fun h => ?_, ?_⟩
+  · refine ⟨scalar r.val / (finrank ℝ V * ((finrank ℝ V : ℝ) - 1)), ?_, ?_⟩
+    · refine div_nonneg (scalar_nonneg_of_mem_ricciPinchingCone zero_lt_one
+        (h 0 le_rfl one_pos)) ?_
+      rcases Nat.eq_zero_or_pos (finrank ℝ V) with hn | hn
+      · simp [hn]
+      · exact mul_nonneg (Nat.cast_nonneg _) (sub_nonneg.mpr (by exact_mod_cast hn))
+    · rw [← scalarPart_apply]
+      exact eq_scalarPart_of_mem_ricciPinchingCone_one hV
+        (mem_ricciPinchingCone_one_of_forall_mem h)
+  · rintro ⟨κ, hκ, hr⟩ s - hs
+    have := smul_constantCurvature_mem_ricciPinchingCone (V := V) hκ hs.le
+    rwa [show (⟨κ • constantCurvature V, Submodule.smul_mem _ κ
+      (mem_algebraicCurvatureSubmodule.mpr isAlgebraicCurvature_constantCurvature)⟩ :
+        algebraicCurvatureSubmodule V) = r from Subtype.ext hr.symm] at this
+
+/-- For `s < 1` and in dimension at least two, a tensor lies in the interior of the pinching cone
+`C(s)` exactly when the pinching inequality is strict at every nonzero vector. In dimension at
+most one the only algebraic curvature tensor is zero, and for `s = 1` the pinching form vanishes
+on the round tensor. -/
+theorem mem_interior_ricciPinchingCone (hV : 2 ≤ finrank ℝ V) (hs : s < 1)
+    {r : algebraicCurvatureSubmodule V} :
+    r ∈ interior (ricciPinchingCone V s : Set (algebraicCurvatureSubmodule V)) ↔
+      ∀ u, u ≠ 0 → s / finrank ℝ V * scalar r.val * ‖u‖ ^ 2 < ricci r.val u u := by
+  rw [ricciPinchingCone_def, mem_interior_nonnegDiagonalCone]
+  · simp [ricciPinchingForm_apply]
+  · intro u hu
+    refine ⟨⟨constantCurvature V, mem_algebraicCurvatureSubmodule.mpr
+      isAlgebraicCurvature_constantCurvature⟩, ?_⟩
+    have hn : (2 : ℝ) ≤ finrank ℝ V := by exact_mod_cast hV
+    have hu' : 0 < ‖u‖ ^ 2 := pow_pos (norm_pos_iff.mpr hu) 2
+    simp only [ricciPinchingForm_apply, ricci_constantCurvature, scalar_constantCurvature,
+      LinearMap.smul_apply, innerₗ_apply_apply, real_inner_self_eq_norm_sq, smul_eq_mul]
+    have key : ((finrank ℝ V : ℝ) - 1) * ‖u‖ ^ 2 -
+        s / finrank ℝ V * (finrank ℝ V * ((finrank ℝ V : ℝ) - 1)) * ‖u‖ ^ 2 =
+          (1 - s) * (((finrank ℝ V : ℝ) - 1) * ‖u‖ ^ 2) := by
+      field_simp
+    rw [key]
+    exact (mul_pos (by linarith) (mul_pos (by linarith) hu')).ne'
 
 /-- The pinching cones are invariant under linear isometric equivalences. -/
 theorem comap_algebraicCurvaturePullback_ricciPinchingCone (e : W ≃ₗᵢ[ℝ] V) :
