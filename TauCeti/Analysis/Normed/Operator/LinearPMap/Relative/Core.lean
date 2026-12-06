@@ -8,6 +8,8 @@ module
 public import TauCeti.Analysis.Normed.Operator.LinearPMap.Relative.Bound
 public import TauCeti.LinearAlgebra.LinearPMap.Basic
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+import Mathlib.Analysis.Normed.Group.Uniform
+import Mathlib.Topology.MetricSpace.Cauchy
 
 /-!
 # Cores under relatively bounded perturbations
@@ -50,6 +52,63 @@ variable {R E F : Type*} [CommRing R] [TopologicalSpace R]
   [SeminormedAddCommGroup E] [Module R E] [ContinuousSMul R E]
   [SeminormedAddCommGroup F] [Module R F] [ContinuousSMul R F]
   {A V : E →ₗ.[R] F} {a b : ℝ}
+
+private theorem cauchySeq_apply_of_core_bound
+    {G : Type*} [SeminormedAddCommGroup G] [Module R G]
+    {B : E →ₗ.[R] G} {D : Submodule R E} (hBD : D ≤ B.domain)
+    (hbound : ∀ (u : A.domain) (hu : (u : E) ∈ D),
+      ‖B ⟨u, hBD hu⟩‖ ≤ a * ‖(u : E)‖ + b * ‖A u‖)
+    (z : ℕ → A.domain) (hzD : ∀ n, (z n : E) ∈ D)
+    (hfst : CauchySeq (fun n ↦ (z n : E))) (hsnd : CauchySeq (fun n ↦ A (z n))) :
+    CauchySeq (fun n ↦ B ⟨z n, hBD (hzD n)⟩) := by
+  obtain ⟨c, hc0, hc, hclim⟩ := cauchySeq_iff_le_tendsto_0.mp hfst
+  obtain ⟨d, hd0, hd, hdlim⟩ := cauchySeq_iff_le_tendsto_0.mp hsnd
+  refine cauchySeq_iff_le_tendsto_0.mpr ⟨fun n ↦ |a| * c n + |b| * d n,
+    fun n ↦ add_nonneg (mul_nonneg (abs_nonneg a) (hc0 n))
+      (mul_nonneg (abs_nonneg b) (hd0 n)), ?_, ?_⟩
+  · intro n m N hn hm
+    have hdiff := hbound (z n - z m) (D.sub_mem (hzD n) (hzD m))
+    have hBdiff : dist (B ⟨z n, hBD (hzD n)⟩) (B ⟨z m, hBD (hzD m)⟩) =
+        ‖B ⟨z n - z m, hBD (D.sub_mem (hzD n) (hzD m))⟩‖ := by
+      rw [dist_eq_norm, ← B.map_sub]
+      rfl
+    rw [hBdiff]
+    calc
+      _ ≤ a * ‖((z n - z m : A.domain) : E)‖ + b * ‖A (z n - z m)‖ := hdiff
+      _ = a * dist (z n : E) (z m : E) + b * dist (A (z n)) (A (z m)) := by
+        rw [Submodule.coe_sub, A.map_sub, dist_eq_norm, dist_eq_norm]
+      _ ≤ |a| * dist (z n : E) (z m : E) + |b| * dist (A (z n)) (A (z m)) :=
+        add_le_add (mul_le_mul_of_nonneg_right (le_abs_self a) dist_nonneg)
+          (mul_le_mul_of_nonneg_right (le_abs_self b) dist_nonneg)
+      _ ≤ |a| * c N + |b| * d N := by
+        gcongr
+        · exact hc n m N hn hm
+        · exact hd n m N hn hm
+  · simpa using (hclim.const_mul |a|).add (hdlim.const_mul |b|)
+
+/-- A relative bound on a core extends to the entire original domain when the second
+operator is closed and its target is complete. The constants need not be nonnegative. -/
+theorem HasCore.isRelativelyBounded_of_le
+    {G : Type*} [SeminormedAddCommGroup G] [Module R G] [CompleteSpace G]
+    {B : E →ₗ.[R] G} {D : Submodule R E} (hD : A.HasCore D)
+    (hBD : D ≤ B.domain) (hB : B.IsClosed)
+    (hbound : ∀ (u : A.domain) (hu : (u : E) ∈ D),
+      ‖B ⟨u, hBD hu⟩‖ ≤ a * ‖(u : E)‖ + b * ‖A u‖) :
+    B.IsRelativelyBounded A a b := by
+  have hadmit (x : A.domain) : ∃ hx : (x : E) ∈ B.domain,
+      ‖B ⟨x, hx⟩‖ ≤ a * ‖(x : E)‖ + b * ‖A x‖ := by
+    obtain ⟨z, hzD, hfst, hsnd⟩ := hD.exists_seq_tendsto x
+    obtain ⟨y, hy⟩ := cauchySeq_tendsto_of_complete
+      (cauchySeq_apply_of_core_bound hBD hbound z hzD hfst.cauchySeq hsnd.cauchySeq)
+    obtain ⟨hx, hvalue⟩ := hB.mem_domain_of_tendsto
+      (fun n ↦ hBD (hzD n)) hfst hy
+    have hlim : Tendsto (fun n ↦ a * ‖(z n : E)‖ + b * ‖A (z n)‖) atTop
+        (𝓝 (a * ‖(x : E)‖ + b * ‖A x‖)) :=
+      (hfst.norm.const_mul a).add (hsnd.norm.const_mul b)
+    exact ⟨hx, by rw [hvalue]; exact le_of_tendsto_of_tendsto' hy.norm hlim
+      (fun n ↦ hbound (z n) (hzD n))⟩
+  refine ⟨fun x hx ↦ (hadmit ⟨x, hx⟩).choose, fun x ↦ ?_⟩
+  exact (hadmit x).choose_spec
 
 /-- **Transfer through a graph bound.** If `T` is closed and `A`-bounded, a core of `T` lies in
 the domain of `A`, and `D` is a core of `A`, then `D` is a core of `T`. -/
