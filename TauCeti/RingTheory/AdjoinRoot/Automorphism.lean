@@ -29,7 +29,7 @@ Such a lift `g` is uniquely determined by `σ` and `g (AdjoinRoot.root q)`, its 
   `AdjoinRoot.orderOf_ringHom_eq_of_semiconj_of_degree_ne_zero`,
   `AdjoinRoot.orderOf_ringHom_eq_prime_of_semiconj`: iterates, power-triviality, and order equality
   for semiconjugate ring endomorphisms.
-* `AdjoinRoot.map_pow_eq_one`, `AdjoinRoot.sum_map_pow_of`: for `q.map σ = q`,
+* `AdjoinRoot.map_pow_eq_one_of_pow_eq_one`, `AdjoinRoot.sum_map_pow_of`: for `q.map σ = q`,
   `AdjoinRoot.map σ q q _` has period dividing that of `σ`, and trace sums of its iterates on
   `of q a` come from those of `σ`.
 * `AdjoinRoot.algEquiv_pow_apply_of`, `AdjoinRoot.algEquiv_pow_eq_one_of_pow_eq_one`,
@@ -82,7 +82,7 @@ theorem ringHom_pow_eq_one_of_pow_eq_one {σ : R →+* R} {g : AdjoinRoot q →+
 
 /-- If `σ ^ n = 1` and `q.map σ = q`, then the lifted endomorphism
 `AdjoinRoot.map σ q q (dvd_of_eq hq.symm)` satisfies `map σ q q _ ^ n = 1`. -/
-theorem map_pow_eq_one {σ : R →+* R} {n : ℕ} (hσ : σ ^ n = 1) (hq : q.map σ = q) :
+theorem map_pow_eq_one_of_pow_eq_one {σ : R →+* R} {n : ℕ} (hσ : σ ^ n = 1) (hq : q.map σ = q) :
     map σ q q (dvd_of_eq hq.symm) ^ n = 1 :=
   ringHom_pow_eq_one_of_pow_eq_one (fun a ↦ (map_of σ q q _ a).symm) (map_root _ _ _ _) hσ
 

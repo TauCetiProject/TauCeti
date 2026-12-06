@@ -40,7 +40,7 @@ satisfying `star B * (1 + m • B) = -B`.
 * P. Scholze, *The Langlands–Kottwitz approach for some simple Shimura varieties*, Invent. Math.
   192 (2013), Prop. 2.1 and Lemma 2.2.
 * Adapted and generalized from `New.IsTwistedRoot` and `New.exists_isTwistedRoot_of_charpoly_eq`
-  (`k = 1`) in `src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of
+  (`k = 1`) in `grh/src/Lib/GaloisRep/Hilbert90/UnitaryGroups.lean` of
   [grh-lean](https://github.com/lsernau/grh-lean) (commit
   `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -68,7 +68,7 @@ theorem exists_mk_mul_eq_one_and_mul_map_mk_twistedNorm_eq {O : Type*} [CommRing
   let θ : AdjoinRoot Q →+* AdjoinRoot Q := AdjoinRoot.map τ Q Q (dvd_of_eq hQτ.symm)
   have hθ_of : θ.comp (AdjoinRoot.of Q) = (AdjoinRoot.of Q).comp τ :=
     RingHom.ext fun _ ↦ by simp [θ]
-  have hθ_pow : θ ^ p = 1 := AdjoinRoot.map_pow_eq_one h_tame.pow_eq_one hQτ
+  have hθ_pow : θ ^ p = 1 := AdjoinRoot.map_pow_eq_one_of_pow_eq_one h_tame.pow_eq_one hQτ
   have hw_mk : AdjoinRoot.mk Q w * (1 + AdjoinRoot.of Q m * AdjoinRoot.root Q) = 1 := by
     simpa [smul_eq_C_mul] using AdjoinRoot.mk_mul_mk_eq_one_of_add_mul_eq_one hw
   have hθw : θ (AdjoinRoot.mk Q w) = AdjoinRoot.mk Q w := left_inv_eq_right_inv
