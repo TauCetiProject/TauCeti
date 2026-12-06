@@ -7,9 +7,11 @@ module
 
 public import Mathlib.RingTheory.MvPowerSeries.Restricted
 public import Mathlib.RingTheory.MvPowerSeries.Substitution
+public import Mathlib.RingTheory.PowerSeries.Substitution
 public import TauCeti.Analysis.Normed.Ring.MulUnit
 import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.Analysis.Normed.MulAction
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
@@ -195,3 +197,14 @@ theorem smul_subst_of_smul_eq_rescale {τ A : Type*} [CommRing A] {f g : MvPower
   rfl
 
 end MvPowerSeries
+
+namespace PowerSeries
+
+/-- Rescaling `f(g)` in the variables of `g` gives `f` evaluated at the rescaling of `g`. -/
+theorem rescale_subst {σ R S : Type*} [CommRing R] [CommRing S] [Algebra R S]
+    (f : PowerSeries R) (a : σ → S) {g : MvPowerSeries σ S} (hg : HasSubst g) :
+    MvPowerSeries.rescale a (f.subst g) = f.subst (MvPowerSeries.rescale a g) := by
+  simp only [MvPowerSeries.rescale_eq_subst,
+    MvPowerSeries.subst_powerSeriesSubst (MvPowerSeries.HasSubst.smul_X a) hg]
+
+end PowerSeries
