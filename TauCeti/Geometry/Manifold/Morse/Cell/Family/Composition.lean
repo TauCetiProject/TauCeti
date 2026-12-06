@@ -120,8 +120,11 @@ theorem exists_homotopyRel_comp_fiberwiseCellComparison_id_morseFamily [CompactS
           (ContinuousMap.id _) (range (fiberwiseCellAttachmentIncl _)),
         ∀ t y, fiberwiseCellAttachmentProj _ (G (t, y)) = fiberwiseCellAttachmentProj _ y := by
   -- Compare on balls which lie in the targets of the charts `φ i`.
-  obtain ⟨r', hr', hsub, hsubφ⟩ := exists_pos_ball_subset_ball_and_subset hr fun i ↦
-    (φ i).open_target.mem_nhds (hdiscφ i ⟨mem_closedBall_self (Real.sqrt_nonneg _), fun _ _ ↦ rfl⟩)
+  choose r' hr' hsub using fun i ↦ Metric.mem_nhds_iff.1 (Filter.inter_mem
+    (ball_mem_nhds (0 : EuclideanSpace ℝ (Fin n)) (hr i)) ((φ i).open_target.mem_nhds
+      (hdiscφ i ⟨mem_closedBall_self (Real.sqrt_nonneg _), fun _ _ ↦ rfl⟩)))
+  have hsubφ (i : ι) := (hsub i).trans inter_subset_right
+  replace hsub (i : ι) := (hsub i).trans inter_subset_left
   -- No critical point lies below the level `c` in the band, since the critical points of the band
   -- lie in the reference charts, where they have value `c`.
   have hreg (x : M) (h₁ : c - ε ≤ f x) (h₂ : f x < c) : mfderiv Iₘ 𝓘(ℝ) f x ≠ 0 :=
