@@ -1,0 +1,250 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
+public import TauCeti.RingTheory.Perfectoid.AMax
+public import TauCeti.RingTheory.Perfectoid.Integral.Tilt
+
+import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Perfectoid.Untilt
+import TauCeti.RingTheory.WittVector.Frobenius.Basic
+
+/-!
+# Frobenius-twisted `W(S)`-algebra structures on `A_max` and divided-power quotients
+
+For a perfect ring `S` of characteristic `p` and an element `ε : S`, precomposing the canonical
+structure map `W(S) →+* A_max` with the `k`-th iterate of Witt vector Frobenius produces the
+Frobenius-twisted ring homomorphism `AMax.frobeniusTwistHom p ε k : W(S) →+* A_max`.
+
+Because `p ∣ ξ` in `A_max`, every element of `(p, ξ) ^ n` in `W(S)` maps to a multiple of `p ^ n`
+in `A_max`. In particular, `frobeniusTwistHom p ε k` sends `ξ` into `(p)` and `μ = [ε] - 1` into
+`(p ^ (k + 1))` (hence into `(p ^ 3)` once `2 ≤ k`). When `S = PreTilt A p` for an integral
+perfectoid ring `A` with Fontaine's map `θ : W(A♭) →+* A` surjective of kernel `(ξ)`, the
+composite `W(A♭) → A_max → A_max ⧸ factorialDvdPowIdeal (A_max)` factors uniquely through `θ`
+(`AMax.toPdQuotientOfFrobeniusTwist`), and for any `y : A` with `p ∣ y ^ N` this quotient map
+kills `y` whenever `N ≤ k`.
+
+## Main definitions and results
+
+* `TauCeti.Perfectoid.AMax.natCast_pow_dvd_algebraMap_of_mem_span_pow`: elements of `(p, ξ) ^ n`
+  in `W(S)` map to multiples of `p ^ n` in `A_max`.
+* `TauCeti.Perfectoid.AMax.frobeniusTwistHom`: the `k`-fold Frobenius-twisted homomorphism
+  `W(S) →+* A_max`, with `frobeniusTwistHom_apply`, `frobeniusTwistHom_zero`,
+  `frobeniusTwistHom_comm_frobenius`, and `frobeniusTwistHom_comm_of_comm`.
+* `TauCeti.Perfectoid.AMax.natCast_dvd_frobeniusTwistHom_xi`: `p` divides the image of `ξ` under
+  `frobeniusTwistHom p ε k`.
+* `TauCeti.Perfectoid.AMax.natCast_pow_dvd_frobeniusTwistHom_mu`: `p ^ (k + 1)` divides the image
+  of `μ` under `frobeniusTwistHom p ε k`.
+* `TauCeti.Perfectoid.AMax.toPdQuotientOfFrobeniusTwist`: the induced ring homomorphism
+  `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` factoring through Fontaine's map `θ`, with
+  `toPdQuotientOfFrobeniusTwist_fontaineTheta` and `toPdQuotientOfFrobeniusTwist_untilt`.
+* `TauCeti.Perfectoid.AMax.toPdQuotientOfFrobeniusTwist_eq_zero_of_dvd_pow`: if `p ∣ y ^ N` in
+  `A` and `N ≤ k`, then `toPdQuotientOfFrobeniusTwist` kills `y`.
+
+## Provenance
+
+Adapted and generalized from `grh-lean` (https://github.com/lsernau/grh-lean, commit
+`72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), file
+`src/Lib/PadicComparison/Crystalline/ComparisonMap.lean` (`New.Variety.integersToPdQuotient`,
+`New.Variety.integersToPdQuotient_untilt`, `New.Variety.exists_crysPeriodAlgebra`).
+-/
+
+public section
+
+open _root_.WittVector
+
+namespace TauCeti.Perfectoid.AMax
+
+section General
+
+variable (p : ℕ) [Fact p.Prime] {S : Type*} [CommRing S] [CharP S p] [PerfectRing S p] (ε : S)
+
+/-- Elements of `(p, ξ) ^ n` in `W(S)` map to multiples of `p ^ n` in `A_max`. -/
+theorem natCast_pow_dvd_algebraMap_of_mem_span_pow {n : ℕ} {a : WittVector p S}
+    (ha : a ∈ Ideal.span {(p : WittVector p S), xi p ε} ^ n) :
+    (p : AMax p ε) ^ n ∣ algebraMap (WittVector p S) (AMax p ε) a := by
+  have hle : Ideal.span {(p : WittVector p S), xi p ε} ≤
+      (Ideal.span {(p : AMax p ε)}).comap (algebraMap (WittVector p S) (AMax p ε)) := by
+    rw [Ideal.span_le]
+    rintro x (rfl | rfl)
+    · rw [SetLike.mem_coe, Ideal.mem_comap, map_natCast]
+      exact Ideal.subset_span rfl
+    · rw [SetLike.mem_coe, Ideal.mem_comap, Ideal.mem_span_singleton, ← natCast_mul_xiDivP p ε]
+      exact dvd_mul_right _ _
+  have hpow : Ideal.span {(p : WittVector p S), xi p ε} ^ n ≤
+      (Ideal.span {(p : AMax p ε)} ^ n).comap (algebraMap (WittVector p S) (AMax p ε)) :=
+    (pow_le_pow_left' hle n).trans (Ideal.le_comap_pow _ n)
+  simpa only [Ideal.mem_comap, Ideal.span_singleton_pow, Ideal.mem_span_singleton] using hpow ha
+
+/-- The `k`-fold Frobenius-twisted ring homomorphism `W(S) →+* A_max`, sending `a` to
+`algebraMap (φ ^ k a)`. -/
+noncomputable def frobeniusTwistHom (k : ℕ) : WittVector p S →+* AMax p ε :=
+  (algebraMap (WittVector p S) (AMax p ε)).comp ((frobeniusEquiv p S ^ k : _ ≃+* _).toRingHom)
+
+/-- Evaluation of `frobeniusTwistHom p ε k`. -/
+@[simp]
+theorem frobeniusTwistHom_apply (k : ℕ) (a : WittVector p S) :
+    frobeniusTwistHom p ε k a =
+      algebraMap (WittVector p S) (AMax p ε) (((frobeniusEquiv p S)^[k]) a) := by
+  simp [frobeniusTwistHom]
+
+/-- At `k = 0`, `frobeniusTwistHom` is the canonical structure map `W(S) →+* A_max`. -/
+@[simp]
+theorem frobeniusTwistHom_zero :
+    frobeniusTwistHom p ε 0 = algebraMap (WittVector p S) (AMax p ε) := by
+  ext a
+  simp
+
+/-- `frobeniusTwistHom p ε k` intertwines Witt vector Frobenius with `AMax.frobenius`. -/
+theorem frobeniusTwistHom_comm_frobenius (k : ℕ) (a : WittVector p S) :
+    frobenius p ε (frobeniusTwistHom p ε k a) =
+      frobeniusTwistHom p ε k (frobeniusEquiv p S a) := by
+  simp only [frobeniusTwistHom_apply, frobenius_algebraMap, Function.iterate_succ_apply',
+    ← Function.iterate_succ_apply]
+
+/-- Any pair of endomorphisms `(σ, τ)` on `(W(S), A_max)` compatible with `algebraMap` such that
+`σ` commutes with Witt vector Frobenius is also intertwined by `frobeniusTwistHom p ε k`. -/
+theorem frobeniusTwistHom_comm_of_comm (k : ℕ) {σ : WittVector p S →+* WittVector p S}
+    {τ : AMax p ε →+* AMax p ε}
+    (hσ : ∀ a, σ (frobeniusEquiv p S a) = frobeniusEquiv p S (σ a))
+    (hτ : ∀ a, τ (algebraMap (WittVector p S) (AMax p ε) a) =
+      algebraMap (WittVector p S) (AMax p ε) (σ a)) (a : WittVector p S) :
+    τ (frobeniusTwistHom p ε k a) = frobeniusTwistHom p ε k (σ a) := by
+  rw [frobeniusTwistHom_apply, hτ, Function.Semiconj.iterate_right hσ k a, frobeniusTwistHom_apply]
+
+/-- For every `k : ℕ`, `p` divides the image of `ξ` under `frobeniusTwistHom p ε k`. -/
+theorem natCast_dvd_frobeniusTwistHom_xi (k : ℕ) :
+    (p : AMax p ε) ∣ frobeniusTwistHom p ε k (xi p ε) := by
+  have hmem : ((frobeniusEquiv p S)^[k]) (xi p ε) ∈ Ideal.span {(p : WittVector p S), xi p ε} := by
+    induction k with
+    | zero => exact Ideal.subset_span (Set.mem_insert_of_mem _ rfl)
+    | succ n ih =>
+      rw [Function.iterate_succ_apply']
+      obtain ⟨u, v, huv⟩ := Ideal.mem_span_pair.mp ih
+      rw [← huv, map_add, map_mul, map_mul, map_natCast]
+      refine Ideal.add_mem _ (Ideal.mul_mem_left _ _ (Ideal.subset_span (Set.mem_insert _ _))) ?_
+      refine Ideal.mul_mem_left _ _ ?_
+      have hle : Ideal.span {(p : WittVector p S), xi p ε ^ p} ≤
+          Ideal.span {(p : WittVector p S), xi p ε} := Ideal.span_le.mpr <| by
+        rintro x (rfl | rfl)
+        · exact Ideal.subset_span (Set.mem_insert _ _)
+        · exact Ideal.pow_mem_of_mem _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl)) p
+            (Fact.out : p.Prime).pos
+      rw [← xiTilde_eq]
+      exact hle (xiTilde_mem_span_natCast_xi_pow p ε)
+  rw [frobeniusTwistHom_apply]
+  simpa only [pow_one] using
+    natCast_pow_dvd_algebraMap_of_mem_span_pow p ε (n := 1) (by simpa only [pow_one] using hmem)
+
+/-- For every `k : ℕ`, `p ^ (k + 1)` divides the image of `μ = [ε] - 1` under
+`frobeniusTwistHom p ε k`. -/
+theorem natCast_pow_dvd_frobeniusTwistHom_mu (k : ℕ) :
+    (p : AMax p ε) ^ (k + 1) ∣ frobeniusTwistHom p ε k (mu p ε) := by
+  have hbase : teichmuller p ε - 1 ∈ Ideal.span {(p : WittVector p S), xi p ε} := by
+    rw [← mu_eq, mu_eq_xi_mul_frobeniusEquiv_symm]
+    exact Ideal.mul_mem_right _ _ (Ideal.subset_span (Set.mem_insert_of_mem _ rfl))
+  have hpow := Ideal.pow_pow_sub_pow_pow_mem_pow_succ (n := p)
+    (Ideal.subset_span (Set.mem_insert (p : WittVector p S) _)) (Commute.all _ _) hbase k
+  rw [frobeniusTwistHom_apply, iterate_frobeniusEquiv_mu, mu_eq, map_pow]
+  simpa only [one_pow] using natCast_pow_dvd_algebraMap_of_mem_span_pow p ε hpow
+
+end General
+
+section PdQuotient
+
+variable (p : ℕ) [Fact p.Prime] {A : Type*} [CommRing A] [Fact ¬IsUnit (p : A)]
+  [IsAdicComplete (Ideal.span {(p : A)}) A] (ε : PreTilt A p)
+
+/-- The ring homomorphism `A →+* A_max ⧸ factorialDvdPowIdeal (A_max)` induced by
+`frobeniusTwistHom p ε k` via Fontaine's surjection `θ : W(A♭) →+* A`. -/
+noncomputable def toPdQuotientOfFrobeniusTwist (k : ℕ)
+    (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
+    (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε}) :
+    A →+* AMax p ε ⧸ TauCeti.factorialDvdPowIdeal (AMax p ε) :=
+  RingHom.liftOfSurjective (WittVector.fontaineTheta A p) hθ_surj
+    ⟨(Ideal.Quotient.mk (TauCeti.factorialDvdPowIdeal (AMax p ε))).comp
+        (frobeniusTwistHom p ε k), by
+      intro a ha
+      have hξ : a ∈ Ideal.span {xi p ε} := hker ▸ ha
+      obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton.mp hξ
+      rw [RingHom.mem_ker, RingHom.comp_apply, Ideal.Quotient.eq_zero_iff_mem, map_mul]
+      have hp : (p : AMax p ε) ∈ TauCeti.factorialDvdPowIdeal (AMax p ε) :=
+        TauCeti.span_natCast_le_factorialDvdPowIdeal (S := AMax p ε) (n := p)
+          (Ideal.subset_span rfl)
+      exact Ideal.mul_mem_right _ _
+        (Ideal.mem_of_dvd _ (natCast_dvd_frobeniusTwistHom_xi p ε k) hp)⟩
+
+/-- `toPdQuotientOfFrobeniusTwist` composed with `fontaineTheta` is `frobeniusTwistHom` modulo
+`factorialDvdPowIdeal`. -/
+@[simp]
+theorem toPdQuotientOfFrobeniusTwist_fontaineTheta (k : ℕ)
+    (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
+    (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε})
+    (a : WittVector p (PreTilt A p)) :
+    toPdQuotientOfFrobeniusTwist p ε k hθ_surj hker (WittVector.fontaineTheta A p a) =
+      Ideal.Quotient.mk (TauCeti.factorialDvdPowIdeal (AMax p ε))
+        (frobeniusTwistHom p ε k a) :=
+  RingHom.liftOfSurjective_comp_apply (WittVector.fontaineTheta A p) hθ_surj _ a
+
+/-- On an untilt `t♯`, `toPdQuotientOfFrobeniusTwist` evaluates to the class of
+`frobeniusTwistHom p ε k [t]`. -/
+theorem toPdQuotientOfFrobeniusTwist_untilt (k : ℕ)
+    (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
+    (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε})
+    (t : PreTilt A p) :
+    toPdQuotientOfFrobeniusTwist p ε k hθ_surj hker t.untilt =
+      Ideal.Quotient.mk (TauCeti.factorialDvdPowIdeal (AMax p ε))
+        (frobeniusTwistHom p ε k (teichmuller p t)) := by
+  rw [← WittVector.fontaineTheta_teichmuller (R := A) (p := p) t,
+    toPdQuotientOfFrobeniusTwist_fontaineTheta]
+
+/-- If `A` is integral perfectoid with every element admitting a `p`-th root, `(ξ.coeff 0)♯ ∣ p`,
+and `p ∣ y ^ N` in `A`, then `toPdQuotientOfFrobeniusTwist p ε k` kills `y` whenever `N ≤ k`. -/
+theorem toPdQuotientOfFrobeniusTwist_eq_zero_of_dvd_pow [IsIntegralPerfectoid p A]
+    (k N : ℕ) (hk : N ≤ k)
+    (hθ_surj : Function.Surjective (WittVector.fontaineTheta A p))
+    (hker : RingHom.ker (WittVector.fontaineTheta A p) = Ideal.span {xi p ε})
+    (hroot : Function.Surjective fun x : A ↦ x ^ p)
+    (hξ₀ : ((xi p ε).coeff 0).untilt ∣ (p : A)) {y : A} (hy : (p : A) ∣ y ^ N) :
+    toPdQuotientOfFrobeniusTwist p ε k hθ_surj hker y = 0 := by
+  obtain ⟨t, rfl⟩ := PreTilt.untilt_surjective hroot y
+  rw [toPdQuotientOfFrobeniusTwist_untilt, Ideal.Quotient.eq_zero_iff_mem]
+  have hNk : N ≤ p ^ k := hk.trans (Nat.lt_pow_self (Fact.out : p.Prime).one_lt).le
+  have hdvd_untilt : ((xi p ε).coeff 0).untilt ∣ (t ^ p ^ k).untilt := by
+    rw [map_pow]
+    exact hξ₀.trans (hy.trans (pow_dvd_pow _ hNk))
+  obtain ⟨c, hc⟩ := (IsIntegralPerfectoid.dvd_iff_untilt_dvd hξ₀).mpr hdvd_untilt
+  have hteich : ∀ m : ℕ, ((frobeniusEquiv p (PreTilt A p))^[m]) (teichmuller p t) =
+      teichmuller p (t ^ p ^ m) := by
+    intro m
+    induction m with
+    | zero => simp
+    | succ n ih =>
+      rw [Function.iterate_succ_apply', ih, WittVector.frobeniusEquiv_apply, frobenius_teichmuller,
+        ← map_pow, ← pow_mul, ← pow_succ]
+  have hmem : teichmuller p (t ^ p ^ k) ∈
+      Ideal.span {(p : WittVector p (PreTilt A p)), xi p ε} := by
+    have hzero : constantCoeff (teichmuller p (t ^ p ^ k) - xi p ε * teichmuller p c) = 0 := by
+      simp [map_sub, map_mul, constantCoeff_apply, hc]
+    have hp_dvd : (p : WittVector p (PreTilt A p)) ∣
+        teichmuller p (t ^ p ^ k) - xi p ε * teichmuller p c := by
+      rw [← Ideal.mem_span_singleton, ← WittVector.ker_constantCoeff, RingHom.mem_ker]
+      exact hzero
+    obtain ⟨q, hq⟩ := hp_dvd
+    refine Ideal.mem_span_pair.mpr ⟨q, teichmuller p c, ?_⟩
+    linear_combination -hq
+  have hp_dvd_amax : (p : AMax p ε) ∣ frobeniusTwistHom p ε k (teichmuller p t) := by
+    rw [frobeniusTwistHom_apply, hteich k]
+    simpa only [pow_one] using
+      natCast_pow_dvd_algebraMap_of_mem_span_pow p ε (n := 1) (by simpa only [pow_one] using hmem)
+  exact Ideal.mem_of_dvd _ hp_dvd_amax
+    (TauCeti.span_natCast_le_factorialDvdPowIdeal (S := AMax p ε) (n := p) (Ideal.subset_span rfl))
+
+end PdQuotient
+
+end TauCeti.Perfectoid.AMax
