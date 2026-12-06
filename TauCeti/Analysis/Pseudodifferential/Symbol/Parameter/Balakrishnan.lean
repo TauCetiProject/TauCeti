@@ -100,11 +100,14 @@ principal symbol `σ(A) ^ (-σ)`
 * `TauCeti.ParameterSymbol.balakrishnanIntegral`: the symbol
   `(x, ξ) ↦ (sin (π σ) / π) ∫₀^∞ t ^ (-σ) b((x, ξ), -t) dt` of order `m - 2 σ + 2`, with
   `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral` for its coefficient. It is linear in
-  the parameter-dependent symbol (`TauCeti.ParameterSymbol.balakrishnanIntegralₗ`) and commutes
-  with the order inclusions.
+  the parameter-dependent symbol (`TauCeti.ParameterSymbol.balakrishnanIntegralₗ`), commutes
+  with the order inclusions, and commutes with multiplication by smooth functions of the position
+  (`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_ofSpatial_smul_id_comp`).
 * `TauCeti.ParameterSymbol.quantizeSchwartzValue_balakrishnanIntegral`,
   `TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`: its quantization is the
-  Balakrishnan integral of the quantizations, on Schwartz functions and on Sobolev spaces.
+  Balakrishnan integral of the quantizations, on Schwartz functions and on Sobolev spaces, whose
+  integrand is Bochner integrable
+  (`TauCeti.ParameterSymbol.integrableOn_rpow_smul_quantizeSobolev_toSymbol`).
 * `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`: the integral of a left
   inverse of `A + t` along the axis is `A ^ (-σ)`.
 * `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse`: the integral of the inverse
@@ -291,6 +294,25 @@ theorem balakrishnanIntegral_inclusion {m' : ℝ} (h : m ≤ m') (hm' : m' - 2 *
     simp only [coefficient_balakrishnanIntegral, coefficient_inclusion,
       Symbol.coefficient_inclusion]
 
+open scoped ContDiff in
+/-- The Balakrishnan integral commutes with multiplication by a smooth real function `ψ` of the
+position: the integral of `ψ(x) b((x, ξ), z)` is `ψ(x)` times the integral of `b`. -/
+theorem coefficient_balakrishnanIntegral_ofSpatial_smul_id_comp {ψ : CoordinateSpace n → ℝ}
+    (hψ : ContDiff ℝ ∞ fun x ↦ ψ x • ContinuousLinearMap.id ℂ W) (b : ParameterSymbol n Λ V W m)
+    (hm : 0 + m - 2 * σ + 2 < 0) (p : CoordinateSpace n × CoordinateSpace n) :
+    (((ofSpatial (fun x ↦ ψ x • ContinuousLinearMap.id ℂ W) hψ).comp b).balakrishnanIntegral hΛ
+        hσ hm).coefficient p =
+      ψ p.1 • (b.balakrishnanIntegral hΛ hσ (by linarith)).coefficient p := by
+  obtain ⟨x, ξ⟩ := p
+  rw [coefficient_balakrishnanIntegral, coefficient_balakrishnanIntegral,
+    setIntegral_congr_fun measurableSet_Ioi
+      (g := fun t : ℝ ↦ ψ x • (t ^ (-σ) • b.coefficient ((x, ξ), -(t : ℂ)))) fun t ht ↦ ?_,
+    integral_smul, smul_comm]
+  have hmem : -(t : ℂ) ∈ Λ := by simpa using hΛ (-t) (by linarith [mem_Ioi.1 ht])
+  simp only [coefficient_comp, coefficient_ofSpatial _ _ _ _ hmem, ContinuousLinearMap.smul_comp,
+    ContinuousLinearMap.id_comp]
+  exact smul_comm _ _ _
+
 end Integral
 
 /-! ### Quantization -/
@@ -340,6 +362,24 @@ end Schwartz
 
 variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℂ V] [CompleteSpace V]
   [NormedAddCommGroup W] [InnerProductSpace ℂ W] [CompleteSpace W] {m' : ℝ}
+
+include hΛ hσ in
+/-- **The quantized integrand of a Balakrishnan integral is integrable.** Let `b` vanish at the
+positions outside a compact set `K`, and let `m - 2 σ + 2 < m' ≤ 0`. The operators
+`t ^ (-σ) Op(b(-t)) : H^s → H^{s - m'}` are Bochner integrable on `t > 0`. -/
+theorem integrableOn_rpow_smul_quantizeSobolev_toSymbol (b : ParameterSymbol n Λ V W m)
+    (hm' : m - 2 * σ + 2 < m') (hm'0 : m' ≤ 0) (K : TopologicalSpace.Compacts (CoordinateSpace n))
+    (hb : ∀ x ∉ K, ∀ ξ z, b.coefficient ((x, ξ), z) = 0) (s : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) •
+        (Symbol.inclusion (m' := m') (by linarith) (b.toSymbol (-(t : ℂ)))).quantizeSobolev
+          ((b.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hb x hx ξ _).inclusion
+            (by linarith)) s) (Ioi 0) := by
+  have h := b.integrable_smul_quantizeSobolev_toSymbol continuous_neg_abs (neg_abs_mem hΛ)
+    (aestronglyMeasurable_indicator_rpow σ) exists_one_add_abs_le_neg_abs
+    (exists_norm_indicator_rpow_le σ) (by linarith) (m' := m') (by linarith) hm'0 K hb s
+  -- On `t > 0` the weight is `t ^ (-σ)` and the path is `t ↦ -t`.
+  refine h.integrableOn.congr_fun (fun t (ht : 0 < t) ↦ ?_) measurableSet_Ioi
+  simp only [indicator_of_mem (mem_Ioi.2 ht), abs_of_pos ht, Complex.coe_smul]
 
 /-- **Quantization of a Balakrishnan integral, on Sobolev spaces.** Let `b` vanish at the positions
 outside a compact set `K`, and let `m - 2 σ + 2 < m' ≤ 0`. As bounded operators
