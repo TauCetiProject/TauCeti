@@ -5,15 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.Analysis.Normed.Operator.Compact.Estimate
-import Mathlib.Analysis.LocallyConvex.HahnBanach
-import Mathlib.Analysis.RCLike.Lemmas
 import Mathlib.RingTheory.Finiteness.Cofinite
-import Mathlib.Topology.Algebra.Module.FiniteDimension
 import TauCeti.Analysis.Normed.Module.RieszLemma
 import TauCeti.Analysis.Normed.Operator.ClosedRange
-import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Basic
 import TauCeti.Analysis.Normed.Operator.Compact.Eigenspace
 import TauCeti.LinearAlgebra.End.RangePow
 
@@ -32,9 +27,7 @@ also needs `A` to be a strict map, which uses the lower bound
 
 The stabilising range chain also gives Riesz's theorem
 `IsCompactOperator.surjective_one_sub_of_injective`: injectivity of `1 - K` implies surjectivity,
-without completeness assumptions. Over `ℝ` or `ℂ`, `IsCompactOperator.exists_sub_add_eq` gives
-Kress's finite-rank modification, using a Hahn–Banach projection onto `ker (1 - K)`; this result
-requires `RCLike 𝕜`.
+without completeness assumptions.
 
 The kernel argument is `IsCompactOperator.finiteDimensional_eigenspace` at the eigenvalue `1`,
 and holds on any Hausdorff topological vector space. The closed-range argument uses the
@@ -79,14 +72,10 @@ consequence `IsCompactOperator.exists_dist_lt_of_norm_le`.
   finite dimensional.
 * `IsCompactOperator.surjective_one_sub_of_injective`: Riesz's theorem, an injective `1 - K` is
   surjective.
-* `IsCompactOperator.exists_sub_add_eq`: over `ℝ` or `ℂ`, given a linear map `β` vanishing on
-  `range (1 - K)` with a linear right inverse `ρ` and a linear map `ι` injective on
-  `ker (1 - K)`, every `b` is `x - K x + ρ (ι φ)` for some `x` and `φ ∈ ker (1 - K)`.
 
 The argument is the classical Riesz theory of compact operators; see, for example, Conway,
 *A Course in Functional Analysis*, Chapter VI, Section 5, or Rudin, *Functional Analysis*,
-Chapter 4. The finite-rank modification follows R. Kress, *Linear Integral Equations*, 3rd ed.,
-Springer, 2014, proof of Theorem 4.15, pp. 53–55.
+Chapter 4.
 -/
 
 public section
@@ -202,8 +191,6 @@ theorem _root_.IsCompactOperator.exists_succ_eq_of_ascending_chain (hK : IsCompa
   exact (key m n hmn).not_gt hlt
 
 end Chain
-
-section Riesz
 
 variable {𝕜 X : Type*} [NontriviallyNormedField 𝕜]
 variable [NormedAddCommGroup X] [NormedSpace 𝕜 X]
@@ -324,54 +311,6 @@ theorem _root_.IsCompactOperator.surjective_one_sub_of_injective (hK : IsCompact
   rw [← hy, pow_succ, mul_apply_eq_comp, ContinuousLinearMap.coe_coe]
 
 end IsCompactOperator
-
-end Riesz
-
-section FiniteRankModification
-
-variable {𝕜 X W : Type*} [RCLike 𝕜] [NormedAddCommGroup X] [NormedSpace 𝕜 X] [AddCommGroup W]
-  [Module 𝕜 W]
-
-/-- **Kress's finite-rank modification.** Let `K` be compact, let `β` be a linear map vanishing on
-the range of `1 - K` with a linear right inverse `ρ`, and let `ι` be injective on the nullspace
-of `1 - K`. Then every `b` is `x - K x + ρ (ι φ)` for some `x` and some fixed point `φ` of `K`;
-applying `β` shows `β b = ι φ`. -/
-theorem _root_.IsCompactOperator.exists_sub_add_eq {K : X →L[𝕜] X} (hK : IsCompactOperator K)
-    (β : X →ₗ[𝕜] W) (hβ : ∀ x, β (x - K x) = 0) (ρ : W →ₗ[𝕜] X) (hρ : ∀ w, β (ρ w) = w)
-    (ι : LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X) →ₗ[𝕜] W) (hι : Function.Injective ι)
-    (b : X) :
-    ∃ (x : X) (φ : LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)), x - K x + ρ (ι φ) = b := by
-  have : FiniteDimensional 𝕜 (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) :=
-    hK.finiteDimensional_ker_one_sub
-  obtain ⟨Q, hQ⟩ := Submodule.ClosedComplemented.of_finiteDimensional
-    (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X))
-  have : ProperSpace (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) :=
-    FiniteDimensional.proper_rclike 𝕜 _
-  let T : X →L[𝕜] X := LinearMap.toContinuousLinearMap (ρ ∘ₗ ι) ∘L Q
-  have hT : IsCompactOperator T :=
-    (isCompactOperator_of_locallyCompactSpace_dom Q).clm_comp
-      (LinearMap.toContinuousLinearMap (ρ ∘ₗ ι))
-  -- `T x` unfolds to `ρ (ι (Q x))` by the definitions of composition and `toContinuousLinearMap`.
-  have hTx (x : X) : T x = ρ (ι (Q x)) := rfl
-  have happly (x : X) : (1 - (K - T) : X →L[𝕜] X) x = x - K x + ρ (ι (Q x)) := by
-    simp only [sub_apply, one_apply_eq_self, hTx]
-    abel
-  have hinj : Function.Injective (1 - (K - T) : X →L[𝕜] X) := by
-    refine (injective_iff_map_eq_zero _).mpr fun x hx ↦ ?_
-    rw [happly] at hx
-    have hβx := congrArg β hx
-    simp only [map_add, hβ, zero_add, hρ, map_zero] at hβx
-    have hQx : Q x = 0 := (injective_iff_map_eq_zero ι).mp hι _ hβx
-    simp only [hQx, map_zero, add_zero] at hx
-    have hxN : x ∈ LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X) :=
-      ContinuousLinearMap.mem_ker_one_sub_iff.mpr (sub_eq_zero.mp hx).symm
-    have h := congrArg Subtype.val (hQ ⟨x, hxN⟩)
-    rw [hQx] at h
-    exact h.symm
-  obtain ⟨x, hx⟩ := (hK.sub hT).surjective_one_sub_of_injective hinj b
-  exact ⟨x, Q x, by rw [← happly, hx]⟩
-
-end FiniteRankModification
 
 end TauCeti
 

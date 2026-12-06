@@ -23,9 +23,15 @@ The ascending kernel chain stabilises by the ascending-chain criterion
 `IsCompactOperator.exists_succ_eq_of_ascending_chain`, and the descending range chain by
 `IsCompactOperator.exists_range_pow_succ_eq_one_sub`; both come from `Compact.RieszTheory`.
 
+The finite-dimensional stable kernel also computes the kernel and cokernel dimensions of
+`1 - K` (`IsCompactOperator.finrank_quotient_range_one_sub_eq_finrank_ker`). This gives the
+finite-rank decomposition `IsCompactOperator.exists_sub_add_eq` over any complete nontrivially
+normed field, without requiring the ambient space to be complete.
+
 ## References
 
 * J. B. Conway, *A Course in Functional Analysis*, Chapter VI, Section 5.
+* R. Kress, *Linear Integral Equations*, 3rd ed., Springer, 2014, proof of Theorem 4.15, pp. 53–55.
 -/
 
 public section
@@ -104,6 +110,94 @@ theorem exists_stable_ker_range_pow_one_sub (hK : IsCompactOperator K) :
   have := hK.finiteDimensional_ker_pow_one_sub p
   exact ⟨p, hstable,
     (hc.symm.isTopCompl_of_isClosed_of_finiteDimensional (hK.isClosed_range_pow_one_sub p)).symm⟩
+
+/-- A compact perturbation of the identity has kernel and cokernel of the same dimension,
+even when the ambient normed space is not complete. -/
+theorem finrank_quotient_range_one_sub_eq_finrank_ker (hK : IsCompactOperator K) :
+    finrank 𝕜 (X ⧸ LinearMap.range ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) =
+      finrank 𝕜 (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) := by
+  let f : X →ₗ[𝕜] X := ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)
+  obtain ⟨p, hp, hc⟩ := hK.exists_stable_ker_range_pow_one_sub
+  let S := LinearMap.ker (f ^ p)
+  let R := LinearMap.range (f ^ p)
+  have hcompl : IsCompl S R := hc.isCompl
+  have hR : R ≤ LinearMap.range f := by
+    dsimp only [R]
+    rw [← (hp (p + 1) (Nat.le_succ p)).2, pow_succ', Module.End.mul_eq_comp]
+    exact LinearMap.range_comp_le_range _ _
+  have hker : LinearMap.ker f ≤ S := by
+    dsimp only [S]
+    rw [← (hp (p + 1) (Nat.le_succ p)).1]
+    simpa only [LinearMap.iterateKer_coe, pow_one] using
+      f.iterateKer.monotone (Nat.succ_le_succ (Nat.zero_le p))
+  have : FiniteDimensional 𝕜 S := hK.finiteDimensional_ker_pow_one_sub p
+  have hmaps : ∀ x ∈ S, f x ∈ S := f.mapsTo_ker_pow p
+  let g : S →ₗ[𝕜] S := f.restrict hmaps
+  let q : S →ₗ[𝕜] X ⧸ LinearMap.range f := (LinearMap.range f).mkQ.domRestrict S
+  have hq : Function.Surjective q := by
+    intro z
+    obtain ⟨x, rfl⟩ := (LinearMap.range f).mkQ_surjective z
+    obtain ⟨s, r, hs, hr, hsr⟩ := Submodule.codisjoint_iff_exists_add_eq.mp hcompl.codisjoint x
+    refine ⟨⟨s, hs⟩, ?_⟩
+    exact (Submodule.Quotient.eq _).mpr (by simpa [← hsr] using (LinearMap.range f).neg_mem (hR hr))
+  have hqker : LinearMap.ker q = LinearMap.range g := by
+    ext x
+    constructor
+    · intro hx
+      obtain ⟨y, hy⟩ := (Submodule.Quotient.mk_eq_zero _).mp (LinearMap.mem_ker.mp hx)
+      obtain ⟨s, r, hs, hr, hsr⟩ :=
+        Submodule.codisjoint_iff_exists_add_eq.mp hcompl.codisjoint y
+      have heq : f r = (x : X) - f s := by
+        -- S.subtype x is the underlying vector of x.
+        have hy' : f y = (x : X) := hy
+        rw [← hy', ← hsr, map_add]; abel
+      have hz : f r = 0 := Submodule.disjoint_def.mp hcompl.disjoint (f r)
+        (by rw [heq]; exact S.sub_mem x.property (f.mapsTo_ker_pow p hs))
+        (f.mapsTo_range_pow p hr)
+      exact ⟨⟨s, hs⟩, Subtype.ext (sub_eq_zero.mp (heq.symm.trans hz)).symm⟩
+    · rintro ⟨y, rfl⟩
+      exact LinearMap.mem_ker.mpr (Submodule.Quotient.mk_eq_zero _ |>.mpr ⟨y, rfl⟩)
+  have hdim := q.finrank_range_add_finrank_ker
+  rw [LinearMap.range_eq_top.mpr hq, finrank_top, hqker] at hdim
+  have hgdim := g.finrank_range_add_finrank_ker
+  have hgker : finrank 𝕜 (LinearMap.ker g) = finrank 𝕜 (LinearMap.ker f) := by
+    dsimp only [g]; rw [LinearMap.ker_restrict]
+    exact (Submodule.comapSubtypeEquivOfLe hker).finrank_eq
+  have heq : finrank 𝕜 (X ⧸ LinearMap.range f) = finrank 𝕜 (LinearMap.ker f) := by omega
+  exact heq
+
+/-- **Kress's finite-rank modification.** Let `K` be compact, let `β` vanish on the range of
+`1 - K` with a linear right inverse `ρ`, and let `ι` be injective on its kernel. Then every
+`b` is `x - K x + ρ (ι φ)` for some `x` and some fixed point `φ` of `K`. This is the algebraic
+consequence of the stable Riesz splitting used in Kress, *Linear Integral Equations*, 3rd ed.,
+Springer, 2014, proof of Theorem 4.15, pp. 53–55. -/
+theorem exists_sub_add_eq {W : Type*} [AddCommGroup W] [Module 𝕜 W] (hK : IsCompactOperator K)
+    (β : X →ₗ[𝕜] W) (hβ : ∀ x, β (x - K x) = 0) (ρ : W →ₗ[𝕜] X) (hρ : ∀ w, β (ρ w) = w)
+    (ι : LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X) →ₗ[𝕜] W) (hι : Function.Injective ι)
+    (b : X) :
+    ∃ (x : X) (φ : LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)), x - K x + ρ (ι φ) = b := by
+  let Q := LinearMap.range ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)
+  have : FiniteDimensional 𝕜 (X ⧸ Q) := hK.finiteDimensional_quotient_range_one_sub
+  have : FiniteDimensional 𝕜 (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) :=
+    hK.finiteDimensional_ker_one_sub
+  let βq : X ⧸ Q →ₗ[𝕜] W := Q.liftQ β (by rintro _ ⟨x, rfl⟩; exact hβ x)
+  -- A quotient lift evaluated on Q.mkQ x is β x.
+  have hβq : Function.Surjective βq := fun w ↦ ⟨Q.mkQ (ρ w), hρ w⟩
+  have : FiniteDimensional 𝕜 W := Module.Finite.of_surjective βq hβq
+  have hdim : finrank 𝕜 (X ⧸ Q) =
+      finrank 𝕜 (LinearMap.ker ((1 - K : X →L[𝕜] X) : X →ₗ[𝕜] X)) :=
+    hK.finrank_quotient_range_one_sub_eq_finrank_ker
+  have hle := LinearMap.finrank_le_finrank_of_injective hι
+  have hge := LinearMap.finrank_le_finrank_of_surjective hβq
+  have heq : finrank 𝕜 (X ⧸ Q) = finrank 𝕜 W := by omega
+  have hβinj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank heq).mpr hβq
+  have hιsurj := (LinearMap.injective_iff_surjective_of_finrank_eq_finrank
+    (hdim.symm.trans heq)).mp hι
+  obtain ⟨φ, hφ⟩ := hιsurj (β b)
+  have hz : Q.mkQ (b - ρ (ι φ)) = 0 := hβinj (by simpa [βq, hρ] using sub_eq_zero.mpr hφ.symm)
+  obtain ⟨x, hx⟩ := (Submodule.Quotient.mk_eq_zero _).mp hz
+  exact ⟨x, φ, by simpa only [ContinuousLinearMap.coe_coe, _root_.sub_apply,
+    one_apply_eq_self] using (eq_sub_iff_add_eq.mp hx)⟩
 
 /-- **The stable Riesz splitting at a nonzero scalar.** The kernels and ranges of powers of
 `K - μ • 1` stabilise and are topological complements. No eigenvalue hypothesis is needed:
