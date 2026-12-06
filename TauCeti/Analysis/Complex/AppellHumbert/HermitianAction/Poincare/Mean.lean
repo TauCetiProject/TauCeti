@@ -146,9 +146,16 @@ private theorem sum_conj_gaussFactor_pow_four (c : R)
     (L := L) (M := M) (B := Badd)
     (T := (F (κ * (star β * κ - c)) : V →ₗ[ℂ] V).toAddMonoidHom)
     (q := fun z : M ⧸ L.submoduleOf M ↦ exp (B z.out (F (κ * (star β * κ - c)) z.out)))
-    fun x ↦ h.exp_apply_map_eq_of_sub_mem c
-      (Quotient.out (Submodule.Quotient.mk x : M ⧸ L.submoduleOf M)).property
-      ((Submodule.Quotient.eq (L.submoduleOf M)).mp (Quotient.out_eq' (Submodule.Quotient.mk x)))
+    fun x ↦ by
+      set y := Quotient.out (Submodule.Quotient.mk x : M ⧸ L.submoduleOf M)
+      have hy : F κ (y : V) ∈ L := (ZLattice.mem_comap ℂ L _).mp y.property
+      have hyx : (y : V) - x ∈ L := by
+        have := (Submodule.Quotient.eq (L.submoduleOf M)).mp
+          (Submodule.Quotient.mk_out (Submodule.Quotient.mk x))
+        simpa [y, Submodule.submoduleOf] using this
+      rw [h.exp_apply_map_eq_of_sub_mem c hy hyx]
+      simp only [Badd, κ, AddMonoidHom.mk'_apply, LinearMap.toAddMonoidHom_coe,
+        ContinuousLinearMap.coe_coe]
   rw [finsum_eq_sum_of_fintype, finsum_eq_sum_of_fintype] at hq
   exact hq.symm
 
@@ -178,7 +185,7 @@ theorem isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four [FiniteDimen
   let ν₀ : Measure (V ⧸ L.toAddSubgroup) := (ν Set.univ)⁻¹ • ν
   have _ : ν₀.IsAddHaarMeasure :=
     Measure.IsAddHaarMeasure.smul ν (ENNReal.inv_ne_zero.mpr hν_fin) (ENNReal.inv_ne_top.mpr hν_pos)
-  have _ : IsProbabilityMeasure ν₀ := ⟨by simp [ν₀, ENNReal.inv_mul_cancel hν_pos hν_fin]⟩
+  have _ : IsProbabilityMeasure ν₀ := isProbabilityMeasureSMul
   have hν_eq : ν = ν Set.univ • ν₀ := by
     simp [ν₀, smul_smul, ENNReal.mul_inv_cancel hν_pos hν_fin]
   have hAdet := h.det_neg_gramMatrix_mul b κ c
@@ -186,18 +193,18 @@ theorem isSelfAdjoint_integral_poincareKernel_mul_conj_det_pow_four [FiniteDimen
   have hdet_c_ne : conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) ≠ 0 := fun h0 ↦
     (h.isStrictlyAccretive_neg_gramMatrix_sub_star_mul b c (Commute.all _ _) hκ).det_ne_zero
       (by rw [hAdet, h0, mul_zero])
-  rw [hν_eq, integral_smul_measure, h.integral_poincareKernel_map_eq b c hκ ν₀ hΦ,
-    finsum_eq_sum_of_fintype, hAdet, mul_inv, mul_inv, Complex.real_smul, Complex.real_smul]
-  push_cast
-  have hcancel : (((ν Set.univ).toReal : ℂ) * ((ZLattice.covolume L μ : ℂ)⁻¹ *
-      ((∑ z : Q, exp (B z.out (F (κ * (star β * κ - c)) z.out))) * ((π : ℂ) ^ d *
-        (((-1 : ℂ) ^ d)⁻¹ * (gramMatrix F B b κ).det⁻¹ *
-          (conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)))⁻¹))))) *
-      conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) =
-      ((ν Set.univ).toReal : ℂ) * (ZLattice.covolume L μ : ℂ)⁻¹ *
-      (∑ z : Q, exp (B z.out (F (κ * (star β * κ - c)) z.out))) * (π : ℂ) ^ d *
-      ((-1 : ℂ) ^ d)⁻¹ * (gramMatrix F B b κ).det⁻¹ := by field_simp [hdet_c_ne]
-  rw [Fintype.card_fin, hcancel, isSelfAdjoint_iff, RCLike.star_def, map_pow]
+  -- The mean times `conj det` is a real scalar times the Gauss sum and `(det G)⁻¹`.
+  have key : (∫ q, Φ q ∂ν) * conj (LinearMap.det (F (star c) : V →ₗ[ℂ] V)) =
+      (((ν Set.univ).toReal * (ZLattice.covolume L μ)⁻¹ * π ^ d : ℝ) : ℂ) * ((-1) ^ d)⁻¹ *
+        ((∑ z : Q, exp (B z.out (F (κ * (star β * κ - c)) z.out))) *
+          (gramMatrix F B b κ).det⁻¹) := by
+    conv_lhs => rw [hν_eq]
+    rw [integral_smul_measure, h.integral_poincareKernel_map_eq b c hκ ν₀ hΦ,
+      finsum_eq_sum_of_fintype, Fintype.card_fin, hAdet, Complex.real_smul, Complex.real_smul]
+    push_cast
+    field_simp
+    rw [mul_comm ((gramMatrix F B b κ).det)]
+  rw [key, isSelfAdjoint_iff, RCLike.star_def, map_pow]
   simp only [map_mul (starRingEnd ℂ), map_inv₀, map_pow, conj_ofReal, map_neg, map_one, map_sum,
     mul_pow, inv_pow]
   rw [h.sum_conj_gaussFactor_pow_four c,
