@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Data.Matrix.Block
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Tensor
+import TauCeti.Data.Fin.Cast
 
 /-!
 # Leading-row fillings of a Young diagram and the Levi-summand lift
@@ -120,10 +121,6 @@ section Evaluation
 
 variable {R : Type*} [CommRing R] {q M n : ℕ} {μ : YoungDiagram}
 
-private theorem castLE_eq_castAdd {m : ℕ} (h : m ≤ q + n) (b : Fin q) (hb : b.val < m) :
-    Fin.castLE h ⟨b.val, hb⟩ = Fin.castAdd n b :=
-  Fin.ext (by simp)
-
 /-- For a column `j` of height `μ.colLen j ≥ q`, evaluating the `j`-th column minor of
 `leadingWedge q T₀` at `Matrix.blockDiagOne q y` equals the `j`-th column minor of `T₀` at `y`. -/
 theorem eval_columnMinor_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + n)
@@ -202,7 +199,8 @@ theorem eval_bideterminant_blockDiagOne_leadingWedge (hμ : μ.colLen 0 ≤ q + 
       ext a b
       have ha : (a : ℕ) < q := lt_of_lt_of_le a.isLt hjq
       have hb : (b : ℕ) < q := lt_of_lt_of_le b.isLt hjq
-      have hcol := castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨b, hb⟩ b.isLt
+      have hcol :=
+        Fin.castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨b, hb⟩ b.isLt
       rw [submatrix_apply, filling_leadingWedge_of_lt _ _ ha, hcol, blockDiagOne_castAdd_castAdd,
         Matrix.one_apply, Matrix.one_apply]
       simp [Fin.ext_iff]
@@ -234,7 +232,7 @@ theorem eval_bideterminant_blockDiagOne_eq_zero (hμ : μ.colLen 0 ≤ q + n)
   rcases Nat.find_spec hex with ⟨ha₀, ha₀q, ha₀ne⟩
   refine Matrix.det_eq_zero_of_column_eq_zero ⟨a₀, ha₀⟩ fun r ↦ ?_
   rw [submatrix_apply,
-    castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨a₀, ha₀q⟩ ha₀]
+    Fin.castLE_eq_castAdd ((μ.colLen_anti 0 j (Nat.zero_le j)).trans hμ) ⟨a₀, ha₀q⟩ ha₀]
   have hmono : StrictMono fun a : Fin (μ.colLen j) ↦
       (S.filling a j (YoungDiagram.mem_iff_lt_colLen.mpr a.isLt)).val :=
     fun a b hab ↦ S.filling_col_strict _ _ hab
