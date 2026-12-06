@@ -11,6 +11,7 @@ public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.KDominant
 public import TauCeti.LinearAlgebra.Matrix.PrincipalMinorProd
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Basic
+import TauCeti.Analysis.Matrix.PrincipalMinorProd
 
 /-!
 # Holomorphic functions of a weight for `U(ε)`
@@ -55,9 +56,9 @@ the same condition as `New.IsKDominant` of the source.
   `holMinors_diagonal_mul`, and `holMinorsPi_diagTorus_mul`.
 * `TauCeti.DiscreteSeries.IsHolOfWeight.sum`, `TauCeti.DiscreteSeries.IsHolOfWeight.mul`:
   closure of holomorphic functions of a weight under finite linear combinations and products.
-* `TauCeti.DiscreteSeries.analyticAt_principalMinorProd`,
-  `TauCeti.DiscreteSeries.isHolOfWeight_principalMinorProd`: products of principal minors are
-  analytic on invertible matrices, and `h ↦ ∏ τ, m_{u τ}(y * h τ)` is holomorphic of weight `u`.
+* `TauCeti.DiscreteSeries.isHolOfWeight_principalMinorProd`: for invertible `y`,
+  `h ↦ ∏ τ, (y * h τ).principalMinorProd (u τ)` is holomorphic of weight `u`; the analyticity
+  input is `Matrix.analyticAt_principalMinorProd`.
 * `TauCeti.DiscreteSeries.IsPosFirstOrder.isKDominant_shift`: shifting a `K`-dominant weight on
   the positive block makes both the shifted weight and the shift globally dominant for `o`.
 
@@ -280,45 +281,20 @@ theorem IsHolOfWeight.mul {ε ε' : n → ℤˣ} {o : n → ℤ} {u v : Φ → n
   simp only [Pi.mul_apply, hF_eq, hG_eq, h_char, Finset.prod_mul_distrib]
   ring
 
-omit [Fintype n] [DecidableEq n] in
-/-- The determinant of a submatrix of `f y` is analytic at `x` when every entry of `f` is. -/
-private theorem analyticAt_det_submatrix {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {m : Type*} [Fintype m] [DecidableEq m] {f : E → Matrix n n ℂ} {x : E}
-    (hf : ∀ a c, AnalyticAt ℂ (fun y ↦ f y a c) x) (e g : m → n) :
-    AnalyticAt ℂ (fun y ↦ ((f y).submatrix e g).det) x := by
-  simp only [Matrix.det_apply', Matrix.submatrix_apply]
-  exact Finset.analyticAt_fun_sum _ fun σ _ ↦
-    analyticAt_const.mul (Finset.analyticAt_fun_prod _ fun i _ ↦ hf _ _)
-
-/-- Products of principal minors are analytic on invertible matrices: if every entry of `f` is
-analytic at `x` and `f x` is invertible, then `y ↦ Matrix.principalMinorProd w (f y)` is
-analytic at `x`. -/
-theorem analyticAt_principalMinorProd {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {f : E → Matrix n n ℂ} {x : E} (hf : ∀ a c, AnalyticAt ℂ (fun y ↦ f y a c) x)
-    (hx : (f x).det ≠ 0) (w : n → ℤ) :
-    AnalyticAt ℂ (fun y ↦ (f y).principalMinorProd w) x := by
-  simp only [Matrix.principalMinorProd_def, Matrix.principalMinor_def]
-  refine Finset.analyticAt_fun_prod _ fun t _ ↦ (analyticAt_det_submatrix hf _ _).div ?_ ?_
-  · split_ifs
-    · simpa using analyticAt_det_submatrix hf (id : n → n) id
-    · exact analyticAt_const
-  · split_ifs
-    · simpa using hx
-    · exact one_ne_zero
-
 /-- **Products of minors are holomorphic.** For an injective order `o`, weights `u τ` that are
 `K`-dominant for `ε'` and an invertible matrix `y`, the function
-`h ↦ ∏ τ, Matrix.principalMinorProd (u τ) (y * h τ)` is holomorphic of weight `u`, in the
-variant with `ε'`. The extension is the same formula on tuples of matrices, and it transforms
-by `TauCeti.IsKDominant.principalMinorProd_mul_right`. -/
+`h ↦ ∏ τ, (y * h τ).principalMinorProd (u τ)` is holomorphic of weight `u`, in the variant
+with `ε'`. -/
 theorem isHolOfWeight_principalMinorProd {ε ε' : n → ℤˣ} {o : n → ℤ} {u : Φ → n → ℤ}
     (ho : Function.Injective o) (hu : ∀ τ, TauCeti.IsKDominant ε' o (u τ))
     {y : Matrix n n ℂ} (hy : IsUnit y) :
     IsHolOfWeight ε o u
       (fun h ↦ ∏ τ, (y * ((h τ : GL n ℂ) : Matrix n n ℂ)).principalMinorProd (u τ)) ε' := by
+  -- The extension is the same formula on tuples of matrices; it transforms by
+  -- `TauCeti.IsKDominant.principalMinorProd_mul_right`.
   refine ⟨fun z ↦ ∏ τ, (y * z τ).principalMinorProd (u τ), fun h b hmem ↦ ⟨?_, ?_⟩⟩
   · refine Finset.analyticAt_fun_prod _ fun τ _ ↦
-      analyticAt_principalMinorProd (fun a c ↦ ?_) ?_ (u τ)
+      Matrix.analyticAt_principalMinorProd (fun a c ↦ ?_) ?_ (u τ)
     · simp only [Matrix.mul_apply, Matrix.of_apply]
       refine Finset.analyticAt_fun_sum _ fun k _ ↦ analyticAt_const.mul ?_
       exact ContinuousLinearMap.analyticAt (((ContinuousLinearMap.proj c).comp
