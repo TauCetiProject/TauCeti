@@ -248,6 +248,11 @@ theorem homeomorphProjectivization_mk (hw : ∀ i, w i = 1) {z : ι → K} (hz :
     homeomorphProjectivization w hw (mk w z hz) = Projectivization.mk K z hz :=
   (rfl)
 
+@[simp]
+theorem homeomorphProjectivization_symm_mk (hw : ∀ i, w i = 1) {z : ι → K} (hz : z ≠ 0) :
+    (homeomorphProjectivization w hw).symm (Projectivization.mk K z hz) = mk w z hz :=
+  (homeomorphProjectivization w hw).symm_apply_eq.2 (homeomorphProjectivization_mk w hw hz).symm
+
 end WeightedProjectiveSpace
 
 end TauCeti
