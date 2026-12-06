@@ -469,19 +469,7 @@ theorem exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose 
             -∫ x in Omega, ⟪F x, W1p.gradient (v : W1p mu Omega 2) x⟫_ℝ ∂mu) →
       eLpNorm (W1p.gradient (u : W1p mu Omega p)) p (mu.restrict Omega) ≤
         C * eLpNorm F p (mu.restrict Omega) := by
-  have hq : 2 ≤ q :=
-    not_lt.1 fun h => (ENNReal.HolderConjugate.two_lt (p := q) (q := p) h).not_ge hp2
-  have hha : AEStronglyMeasurable (fun x => (a x)ᵀ) (mu.restrict Omega) :=
-    continuous_id.matrix_transpose.comp_aestronglyMeasurable ha
-  -- The adjoint equation against test functions, in the form `-div (-g)`.
-  have htest (v : W1p0 mu Omega 2) (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
-      (hv : ∀ w : W1p0 mu Omega 2, energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-        (w : W1p mu Omega 2) = -∫ x in Omega, ⟪g x, W1p.gradient (w : W1p mu Omega 2) x⟫_ℝ ∂mu)
-      (φ : 𝓓(Omega, ℝ)) : energyFormH1 (fun x => (a x)ᵀ) 0 0 (v : W1p mu Omega 2)
-        (W1p.ofTestFunctionₗ mu Omega 2 φ) =
-          ∫ x in Omega, ⟪(-g) x, ∇ (φ : EuclideanSpace ℝ ι → ℝ) x⟫_ℝ ∂mu := by
-    simpa using energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0 (f := 0)
-      (fun w => by simpa using hv w) φ
+  have hq : 2 ≤ q := ENNReal.HolderConjugate.two_le hp2
   -- The adjoint estimate: the solution `v ∈ H¹₀(Ω)` of `-∂ⱼ(aⁱʲ ∂ᵢv) = ∂ᵢgⁱ` has
   -- `‖∇v‖_{L^q} ≤ C ‖g‖_{L^q}`.
   obtain ⟨C, hC⟩ : ∃ C : ℝ≥0, ∀ (v : W1p0 mu Omega 2) (g : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι),
@@ -494,14 +482,13 @@ theorem exists_eLpNorm_gradient_le_of_le_two_of_forall_memLp_gradient_transpose 
     rcases hq.eq_or_lt with rfl | hq2
     · -- For `q = 2` this is the energy estimate `‖∇v‖_{L²} ≤ ‖g‖_{L²} / λ`.
       refine ⟨(ENNReal.ofReal lam)⁻¹.toNNReal, fun v g hg2 _ hv => ⟨Lp.memLp _, ?_⟩⟩
-      have hE := h.transpose.eLpNorm_gradient_two_le_of_mem_w1p0Submodule hha v.property
-        (htest v g hv) hg2.neg
-      rw [eLpNorm_neg, div_eq_mul_inv, mul_comm] at hE
-      rwa [ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 h.pos).ne')]
+      rw [ENNReal.coe_toNNReal (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 h.pos).ne')]
+      exact h.eLpNorm_gradient_two_le_of_forall_energyFormH1_transpose_eq ha hg2 hv
     · -- For `q > 2` this is the assumed regularity of the adjoint problem.
       obtain ⟨C, hC⟩ := hreg hq2
       refine ⟨C, fun v g _ hgq hv => ?_⟩
-      simpa only [eLpNorm_neg] using hC v (-g) v.property (htest v g hv) hgq.neg
+      simpa only [eLpNorm_neg] using hC v (-g) v.property
+        (energyFormH1_ofTestFunctionₗ_eq_of_forall_w1p0_eq_neg_integral hv) hgq.neg
   exact ⟨C, fun u F hu =>
     eLpNorm_gradient_le_of_forall_eLpNorm_gradient_le_transpose h ha hfin hC hu⟩
 
