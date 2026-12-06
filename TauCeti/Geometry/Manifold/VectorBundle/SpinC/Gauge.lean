@@ -49,7 +49,7 @@ The central circle acts on half-spinors with weight one and on `L` with weight t
 on spinors
 (`Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul`) and
 `∇_(A - 2 u⁻¹ du) (u² λ) = u² ∇_A λ` on the determinant line
-(`spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul`),
+(`spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_sq_smul`),
 where the `Spinᶜ` connections are indexed by the connections they induce on `L`.
 
 ## Main results
@@ -62,7 +62,7 @@ where the `Spinᶜ` connections are indexed by the connections they induce on `L
   `∇_(A - 2 u⁻¹ du) (u^k σ) = u^k ∇_A σ` on a representation of central weight `k`.
 * `Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul`:
   `∇_(A - 2 u⁻¹ du) (u ψ) = u ∇_A ψ` on spinors.
-* `spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul`:
+* `spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_sq_smul`:
   `∇_(A - 2 u⁻¹ du) (u² λ) = u² ∇_A λ` on the determinant line.
 
 ## References
@@ -238,7 +238,7 @@ theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_zp
 of `-2 λ_u`, which changes the connection it induces on the determinant line `L` by `-2 u⁻¹ du`,
 intertwines multiplication by `u²` on sections of `L`:
 `∇^(A + π^* ã)_v (u² λ) = u(x)² ∇^A_v λ` for a section `λ` differentiable at `x`. -/
-theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_smul
+theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_circleLogDeriv_sq_smul
     {A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
       (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
       (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1}
