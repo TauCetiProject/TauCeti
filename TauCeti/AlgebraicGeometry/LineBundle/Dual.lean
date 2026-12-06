@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Invertible.Dual
 public import TauCeti.AlgebraicGeometry.LineBundle.TensorProduct
 public import TauCeti.AlgebraicGeometry.Modules.Dual
+public import TauCeti.AlgebraicGeometry.Modules.Sections
 public import Mathlib.Algebra.Category.ModuleCat.Sheaf.Abelian
 import Mathlib.CategoryTheory.Monoidal.Closed.Braided
 import TauCeti.CategoryTheory.Monoidal.InvertibleObject
@@ -31,6 +32,8 @@ or is a monomorphism exactly when `φ` does, and whose cokernel is `(cokernel φ
 * `InvertibleSheaf.tensorDualIhomIso` identifies `N ⊗ L.dual` with `𝓗om(L, N)`, and
   `InvertibleSheaf.tensorDualEvaluation` evaluates this internal Hom on the line bundle;
 * `InvertibleSheaf.tensorRightDualEquivalence` is the autoequivalence `- ⊗ L.dual` of `X.Modules`;
+* `InvertibleSheaf.homEquivUnitHom` identifies morphisms `L ⟶ M` with morphisms
+  `𝒪_X ⟶ M ⊗ L.dual`;
 * `InvertibleSheaf.twistedToUnit` twists a morphism `φ : L₁.obj ⟶ L₂.obj` into a functional
   `(L₁ ⊗ L₂.dual).obj ⟶ 𝟙_ X.Modules`, with `twistedToUnit_eq_zero_iff`, `mono_twistedToUnit_iff`,
   and `cokernelTwistedToUnitIso`.
@@ -229,6 +232,18 @@ lemma tensorDualIhomIso_hom (L : InvertibleSheaf X) (N : X.Modules) :
         (dualTensorIhom (C := X.Modules) L.obj).app N :=
   (rfl)
 
+/-- The dual-tensor comparison is natural in the target of the internal Hom. -/
+@[reassoc]
+lemma tensorDualIhomIso_hom_naturality (L : InvertibleSheaf X) {M N : X.Modules} (g : M ⟶ N) :
+    g ▷ L.dual.obj ≫ (L.tensorDualIhomIso N).hom =
+      (L.tensorDualIhomIso M).hom ≫ (ihom (C := X.Modules) L.obj).map g := by
+  simp only [tensorDualIhomIso_hom, Category.assoc, BraidedCategory.braiding_naturality_left_assoc]
+  -- The dual and the internal Hom use definitionally equal presentations of the module sheaf.
+  erw [eqToHom_naturality_assoc (fun D : X.Modules ↦ D ◁ g) (dual_obj L),
+    Category.assoc (eqToHom (congrArg (· ⊗ M) (dual_obj L))),
+    (dualTensorIhom (C := X.Modules) L.obj).naturality g]
+  erw [eqToHom_refl, Category.id_comp, Category.assoc]
+
 /-- Evaluation of the twisted dual of `L` on `L`. -/
 def tensorDualEvaluation (L : InvertibleSheaf X) (N : X.Modules) :
     L.obj ⊗ (N ⊗ L.dual.obj) ⟶ N :=
@@ -254,10 +269,78 @@ lemma tensorRightDualEquivalence_functor (L : InvertibleSheaf X) :
     (tensorRightDualEquivalence L).functor = tensorRight (dual L).obj :=
   (rfl)
 
+/-- Tensoring on the right by the dual of a line bundle is an equivalence. -/
+instance (L : InvertibleSheaf X) : (tensorRight L.dual.obj).IsEquivalence := by
+  rw [← tensorRightDualEquivalence_functor]
+  infer_instance
+
 /-- The inverse functor of `tensorRightDualEquivalence L` is tensoring on the right by `L.obj`. -/
 @[simp]
 lemma tensorRightDualEquivalence_inverse (L : InvertibleSheaf X) :
     (tensorRightDualEquivalence L).inverse = tensorRight L.obj :=
+  (rfl)
+
+/-- Tensoring with the dual of a line bundle `L` identifies morphisms `L ⟶ M` with morphisms
+`𝒪_X ⟶ M ⊗ L^∨`, that is with global sections of the twist `M ⊗ L^∨`. -/
+def homEquivUnitHom (L : InvertibleSheaf X) (M : X.Modules) :
+    (L.obj ⟶ M) ≃ (𝟙_ X.Modules ⟶ M ⊗ L.dual.obj) :=
+  curryHomEquiv'.trans ((Iso.refl _).homCongr (L.tensorDualIhomIso M).symm)
+
+/-- A morphism from a line bundle is curried and transported through the dual-tensor comparison. -/
+lemma homEquivUnitHom_apply (L : InvertibleSheaf X) {M : X.Modules} (f : L.obj ⟶ M) :
+    L.homEquivUnitHom M f = curry' f ≫ (L.tensorDualIhomIso M).inv := by
+  simp [homEquivUnitHom]
+
+/-- A morphism into the dual twist is sent to the morphism from the line bundle obtained by
+tensoring with it and evaluating. -/
+lemma homEquivUnitHom_symm_apply (L : InvertibleSheaf X) {M : X.Modules}
+    (t : 𝟙_ X.Modules ⟶ M ⊗ L.dual.obj) :
+    (L.homEquivUnitHom M).symm t = (ρ_ L.obj).inv ≫ L.obj ◁ t ≫ L.tensorDualEvaluation M := by
+  simp [homEquivUnitHom, uncurry', uncurry_eq, tensorDualEvaluation_def, whiskerLeft_comp]
+
+/-- The inverse of `homEquivUnitHom` is natural in the target. -/
+@[simp]
+lemma homEquivUnitHom_symm_comp (L : InvertibleSheaf X) {M N : X.Modules}
+    (t : 𝟙_ X.Modules ⟶ M ⊗ L.dual.obj) (g : M ⟶ N) :
+    (L.homEquivUnitHom N).symm (t ≫ g ▷ L.dual.obj) =
+      (L.homEquivUnitHom M).symm t ≫ g := by
+  simp only [homEquivUnitHom, Equiv.symm_trans_apply, Iso.homCongr_symm, Iso.homCongr_apply,
+    Iso.symm_inv, Iso.refl_hom, Iso.symm_hom, Category.id_comp, curryHomEquiv'_symm_apply,
+    uncurry', Category.assoc, tensorDualIhomIso_hom_naturality]
+  rw [← Category.assoc t, uncurry_natural_right]
+
+/-- `homEquivUnitHom` is natural in the target. -/
+@[simp]
+lemma homEquivUnitHom_comp (L : InvertibleSheaf X) {M N : X.Modules} (f : L.obj ⟶ M)
+    (g : M ⟶ N) :
+    L.homEquivUnitHom N (f ≫ g) = L.homEquivUnitHom M f ≫ g ▷ L.dual.obj := by
+  apply (L.homEquivUnitHom N).symm.injective
+  rw [Equiv.symm_apply_apply, homEquivUnitHom_symm_comp, Equiv.symm_apply_apply]
+
+/-- Morphisms `A ⟶ B` of line bundles are equivalent to global sections of the line bundle
+`B ⊗ A^∨`. -/
+def homEquivSectionsTensorProductDual (A B : InvertibleSheaf X) :
+    (A.obj ⟶ B.obj) ≃ Γ((tensorProduct B A.dual).obj, ⊤) :=
+  (A.homEquivUnitHom B.obj).trans <|
+    ((Iso.refl _).homCongr (tensorProductObjIso B A.dual).symm).trans
+      (tensorProduct B A.dual).obj.unitHomEquivTop
+
+/-- The section corresponding to a morphism is obtained by transporting its unit morphism
+to the underlying sheaf of the tensor product line bundle. -/
+lemma homEquivSectionsTensorProductDual_apply (A B : InvertibleSheaf X) (f : A.obj ⟶ B.obj) :
+    A.homEquivSectionsTensorProductDual B f =
+      (tensorProduct B A.dual).obj.unitHomEquivTop
+        (A.homEquivUnitHom B.obj f ≫ (tensorProductObjIso B A.dual).inv) :=
+  (rfl)
+
+/-- The morphism corresponding to a section is obtained by transporting its unit morphism
+along the underlying tensor product isomorphism and applying the inverse Hom comparison. -/
+lemma homEquivSectionsTensorProductDual_symm_apply (A B : InvertibleSheaf X)
+    (s : Γ((tensorProduct B A.dual).obj, ⊤)) :
+    (A.homEquivSectionsTensorProductDual B).symm s =
+      (A.homEquivUnitHom B.obj).symm
+        ((tensorProduct B A.dual).obj.unitHomEquivTop.symm s ≫
+          (tensorProductObjIso B A.dual).hom) :=
   (rfl)
 
 /-- Twist a morphism `φ : L₁.obj ⟶ L₂.obj` of line bundles by `L₂.dual`, producing an
