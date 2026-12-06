@@ -7,8 +7,7 @@ module
 
 public import Mathlib.Geometry.Manifold.LocalDiffeomorph
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
-import Mathlib.Geometry.Manifold.PartitionOfUnity
-import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
+import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocallyFree
 
@@ -36,7 +35,8 @@ of automorphisms over the free part
 **Cutting off the twist.** Multiplying `F` by a smooth function which is `1` near a closed subset
 `K ⊆ W` and vanishes outside a closed subset of `W` gives a function on all of `𝔤*` whose gradient
 `k'` is smooth, equal to `k` near `K` and zero outside a closed subset of `W`
-(`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`). Its moment twist `φ_k'` is
+(`TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`, in
+`TauCeti.Analysis.Calculus.DifferentialForm.Gradient`). Its moment twist `φ_k'` is
 defined on all of `M₁`, preserves `σ₁` and `μ₁`, commutes with the action, agrees with `φ_k` over
 `K` and is the identity off `μ₁⁻¹(W)`.
 
@@ -55,8 +55,6 @@ stabilizers, and comparing two local isomorphisms there needs the local models o
 
 ## Main results
 
-* `TauCeti.exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed`: a gradient on an open subset of a
-  dual space, cut off to a gradient on the whole space.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_comp_momentTwist`: two local
   isomorphisms of a symplectic toric manifold differ by a moment twist by a gradient over a
   star-convex open subset of the interior of the polytope.
@@ -84,76 +82,6 @@ open Filter Function Module Set Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti
-
-/-! ### Cutting off a gradient -/
-
-section Cutoff
-
-variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-
-/-- **Cutting off a gradient.** Let `F` be a function on an open set `W` of the dual `E*` of a
-finite-dimensional space whose differential at `c ∈ W` is `b ↦ b (k c)` for a smooth `k : E* → E`
-on `W`, and let `K ⊆ W` be closed. Then there are a smooth `k' : E* → E` and a function `F'` on all
-of `E*` with differential `b ↦ b (k' c)` at every `c`, such that `k' = k` on an open neighbourhood
-`O` of `K` and `k'` vanishes outside a closed subset `D` of `W`. -/
-theorem exists_contDiff_forall_hasFDerivAt_eqOn_of_isClosed {W K : Set (StrongDual ℝ E)}
-    (hW : IsOpen W) (hK : IsClosed K) (hKW : K ⊆ W) {k : StrongDual ℝ E → E}
-    {F : StrongDual ℝ E → ℝ} (hk : ContDiffOn ℝ ∞ k W)
-    (hF : ∀ c ∈ W, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) :
-    ∃ (k' : StrongDual ℝ E → E) (F' : StrongDual ℝ E → ℝ) (O D : Set (StrongDual ℝ E)),
-      IsOpen O ∧ K ⊆ O ∧ IsClosed D ∧ D ⊆ W ∧ ContDiff ℝ ∞ k' ∧
-      (∀ c, HasFDerivAt F' (NormedSpace.inclusionInDoubleDual ℝ E (k' c)) c) ∧
-      EqOn k' k O ∧ ∀ c ∉ D, k' c = 0 := by
-  -- `F` is smooth on `W`, its differential being the smooth map `c ↦ b ↦ b (k c)`.
-  have hFs : ContDiffOn ℝ ∞ F W := by
-    refine (contDiffOn_infty_iff_fderiv_of_isOpen hW).2
-      ⟨fun c hc ↦ (hF c hc).differentiableAt.differentiableWithinAt, ?_⟩
-    exact ((NormedSpace.inclusionInDoubleDual ℝ E).contDiff.comp_contDiffOn hk).congr
-      fun c hc ↦ by rw [(hF c hc).fderiv, comp_apply]
-  -- A cutoff `χ`, equal to `1` on `cl O₁ ⊇ K` and to `0` off `O₂`, with `cl O₂ ⊆ W`.
-  obtain ⟨O₁, hO₁, hKO₁, hO₁W⟩ := normal_exists_closure_subset hK hW hKW
-  obtain ⟨O₂, hO₂, hO₁O₂, hO₂W⟩ := normal_exists_closure_subset isClosed_closure hW hO₁W
-  obtain ⟨χ, hχ, -, hχ0, hχ1⟩ := exists_contDiff_zero_iff_one_iff_of_isClosed (n := (⊤ : ℕ∞))
-    hO₂.isClosed_compl isClosed_closure (disjoint_compl_left_iff_subset.2 hO₁O₂)
-  have hg : ContDiff ℝ ∞ fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ χ c) :=
-    (hχ.fderiv_right (m := ∞) le_rfl).continuousLinearMap_comp
-      ((inclusionInDoubleDualEquiv ℝ E).symm : StrongDual ℝ (StrongDual ℝ E) →L[ℝ] E)
-  set g : StrongDual ℝ E → E := fun c ↦ (inclusionInDoubleDualEquiv ℝ E).symm (fderiv ℝ χ c)
-  -- Off `cl O₂` the cutoff vanishes near each point, and on `O₁` it is `1` near each point.
-  have hχ0' {c : StrongDual ℝ E} (hc : c ∉ closure O₂) : χ =ᶠ[𝓝 c] fun _ ↦ 0 :=
-    eventually_of_mem (isClosed_closure.isOpen_compl.mem_nhds hc) fun y hy ↦
-      (hχ0 y).1 fun hy' ↦ hy (subset_closure hy')
-  have hχ1' {c : StrongDual ℝ E} (hc : c ∈ O₁) : χ =ᶠ[𝓝 c] fun _ ↦ 1 :=
-    eventually_of_mem (hO₁.mem_nhds hc) fun y hy ↦ (hχ1 y).1 (subset_closure hy)
-  have hg0 {c : StrongDual ℝ E} (hc : c ∉ closure O₂ ∨ c ∈ O₁) : g c = 0 := by
-    have hd : fderiv ℝ χ c = 0 := by
-      rcases hc with hc | hc
-      · exact ((hasFDerivAt_const 0 c).congr_of_eventuallyEq (hχ0' hc)).fderiv
-      · exact ((hasFDerivAt_const 1 c).congr_of_eventuallyEq (hχ1' hc)).fderiv
-    simp [g, hd]
-  have hvan {c : StrongDual ℝ E} (hc : c ∉ closure O₂) : χ c • k c + F c • g c = 0 := by
-    simp [(hχ0' hc).eq_of_nhds, hg0 (.inl hc)]
-  have hWc {c : StrongDual ℝ E} (hc : c ∉ W) : c ∉ closure O₂ := fun h ↦ hc (hO₂W h)
-  refine ⟨fun c ↦ χ c • k c + F c • g c, fun c ↦ χ c * F c, O₁, closure O₂, hO₁, hKO₁,
-    isClosed_closure, hO₂W, ?_, fun c ↦ ?_, fun c hc ↦ ?_, fun c hc ↦ hvan hc⟩
-  · -- Near a point of `W` every term is smooth; off `cl O₂` the map vanishes nearby.
-    refine contDiff_iff_contDiffAt.2 fun c ↦ ?_
-    by_cases hc : c ∈ W
-    · exact ((hχ.contDiffAt.smul (hk.contDiffAt (hW.mem_nhds hc))).add
-        ((hFs.contDiffAt (hW.mem_nhds hc)).smul hg.contDiffAt))
-    · exact contDiffAt_const.congr_of_eventuallyEq
-        (eventually_of_mem (isClosed_closure.isOpen_compl.mem_nhds (hWc hc)) fun y hy ↦ hvan hy)
-  · by_cases hc : c ∈ W
-    · -- The product rule: `d(χ F) = χ dF + F dχ`, and `dχ = b ↦ b (g c)`.
-      convert (hχ.differentiable (by simp) c).hasFDerivAt.mul (hF c hc) using 1
-      ext b
-      simp [g, NormedSpace.dual_def, smul_eq_mul]
-    · simp only [hvan (hWc hc), map_zero]
-      exact (hasFDerivAt_const 0 c).congr_of_eventuallyEq
-        ((hχ0' (hWc hc)).mono fun y hy ↦ by simp [hy])
-  · simp [(hχ1' hc).eq_of_nhds, hg0 (.inr hc)]
-
-end Cutoff
 
 /-! ### Gluing local isomorphisms of symplectic toric manifolds -/
 
