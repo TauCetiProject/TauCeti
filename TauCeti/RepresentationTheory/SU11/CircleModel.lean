@@ -101,6 +101,11 @@ theorem circleDenominator_ne_zero (g : SU11) {z : ℂ} (hz : ‖z‖ ≤ 1) :
   rw [mul_one, hn] at hle
   exact hle.not_gt g.norm_entryB_lt_norm_entryA
 
+/-- The denominator does not vanish at the circle point `e^{iθ}`. -/
+theorem circleDenominator_fourier_ne_zero (g : SU11) (θ : 𝕋) :
+    circleDenominator g (AddCircle.fourier 1 θ) ≠ 0 :=
+  circleDenominator_ne_zero g (norm_fourier_apply 1 θ).le
+
 /-- The fractional linear map `z ↦ (a z + conj b) / (b z + conj a)` of `g`. -/
 def diskAct (g : SU11) (z : ℂ) : ℂ :=
   (entryA g * z + conj (entryB g)) / circleDenominator g z
@@ -124,6 +129,11 @@ theorem norm_diskAct (g : SU11) {z : ℂ} (hz : ‖z‖ = 1) : ‖diskAct g z‖
     linear_combination (-conj (entryB g)) * hzz
   rw [diskAct_def, hnum, norm_div, norm_mul, hz, one_mul, Complex.norm_conj,
     div_self (norm_ne_zero_iff.2 (circleDenominator_ne_zero g hz.le))]
+
+/-- The fractional linear image of the circle point `e^{iθ}` has norm one. -/
+theorem norm_diskAct_fourier (g : SU11) (θ : 𝕋) :
+    ‖diskAct g (AddCircle.fourier 1 θ)‖ = 1 :=
+  norm_diskAct g (norm_fourier_apply 1 θ)
 
 /-- The denominator of a product factors along the fractional linear map of the first factor,
 at every point where the denominator of the first factor does not vanish. -/
@@ -165,7 +175,7 @@ theorem fourier_circleAct (g : SU11) (θ : 𝕋) :
     AddCircle.fourier 1 (circleAct g θ) = diskAct g (AddCircle.fourier 1 θ) := by
   rw [circleAct_def, AddCircle.fourier_one]
   exact toCircle_arg_of_mem_sphere
-    (mem_sphere_zero_iff_norm.2 (norm_diskAct g (norm_fourier_apply 1 θ)))
+    (mem_sphere_zero_iff_norm.2 (norm_diskAct_fourier g θ))
 
 /-- On the unit circle, `circleAct g` is the fractional linear map of `g`, in the simp normal
 form `AddCircle.toCircle` of the point `AddCircle.fourier 1 θ`. -/
@@ -187,7 +197,7 @@ theorem circleAct_mul (g h : SU11) (θ : 𝕋) :
   injective_toCircle Real.two_pi_pos.ne' <| Subtype.ext <| by
     rw [← AddCircle.fourier_one, ← AddCircle.fourier_one, fourier_circleAct, fourier_circleAct,
       fourier_circleAct,
-      diskAct_mul g h (circleDenominator_ne_zero g (norm_fourier_apply 1 θ).le)]
+      diskAct_mul g h (circleDenominator_fourier_ne_zero g θ)]
 
 /-- The left action `g • θ = circleAct g⁻¹ θ` of `SU(1,1)` on the circle associated with the
 right action `circleAct`. -/
@@ -212,11 +222,11 @@ theorem continuous_circleAct (g : SU11) : Continuous (circleAct g) := by
     simp only [diskAct_def, circleDenominator_def]
     have hf := (AddCircle.fourier (T := 2 * π) 1).continuous
     exact (hf.const_mul _ |>.add continuous_const).div (hf.const_mul _ |>.add continuous_const)
-      fun θ ↦ circleDenominator_ne_zero g (norm_fourier_apply 1 θ).le
+      fun θ ↦ circleDenominator_fourier_ne_zero g θ
   rw [funext (circleAct_def g), continuous_iff_continuousAt]
   intro θ
   refine (continuousAt_arg_coe_angle ?_).comp hM.continuousAt
-  exact norm_ne_zero_iff.1 (by rw [norm_diskAct g (norm_fourier_apply 1 θ)]; exact one_ne_zero)
+  exact norm_ne_zero_iff.1 (by rw [norm_diskAct_fourier g θ]; exact one_ne_zero)
 
 /-! ### The Poisson density -/
 
@@ -226,8 +236,7 @@ private theorem poissonKernel_diskAct_zero (g : SU11) {z : ℂ} (hz : ‖z‖ = 
     poissonKernel 0 (diskAct g 0) z = (‖entryA g - entryB g * z‖ ^ 2)⁻¹ := by
   set a := entryA g
   set b := entryB g
-  have ha : a ≠ 0 :=
-    norm_ne_zero_iff.1 ((norm_nonneg b).trans_lt g.norm_entryB_lt_norm_entryA).ne'
+  have ha : a ≠ 0 := norm_ne_zero_iff.1 g.norm_entryA_pos.ne'
   have ha' : conj a ≠ 0 := (map_ne_zero _).2 ha
   have hunit : z * conj z = 1 := TauCeti.RCLike.mul_conj_eq_one_iff.2 hz
   have hnorm : ‖z * conj a - conj b‖ = ‖a - b * z‖ := by
@@ -267,8 +276,7 @@ private theorem integral_fourier_natCast_circleAct (g : SU11) (n : ℕ) :
   have hw : diskAct g 0 ∈ Metric.ball (0 : ℂ) 1 := by
     simp only [Metric.mem_ball, dist_zero_right, diskAct_def, circleDenominator_def,
       mul_zero, zero_add, norm_div, Complex.norm_conj]
-    exact (div_lt_one ((norm_nonneg _).trans_lt g.norm_entryB_lt_norm_entryA)).2
-      g.norm_entryB_lt_norm_entryA
+    exact (div_lt_one g.norm_entryA_pos).2 g.norm_entryB_lt_norm_entryA
   have hpoisson := (Differentiable.diffContOnCl (s := Metric.ball (0 : ℂ) 1)
     (by fun_prop : Differentiable ℂ fun z : ℂ ↦ z ^ n)).circleAverage_poissonKernel_smul hw
   have hcirc {f : ℂ → ℂ} :
@@ -345,12 +353,12 @@ theorem principalMultiplier_one (τ : ℂ) (e : Fin 2) (θ : 𝕋) : principalMu
 theorem principalMultiplier_mul (τ : ℂ) (e : Fin 2) (g h : SU11) (θ : 𝕋) :
     principalMultiplier τ e (g * h) θ =
       principalMultiplier τ e g θ * principalMultiplier τ e h (circleAct g θ) := by
-  have hu := circleDenominator_ne_zero g (norm_fourier_apply 1 θ).le
+  have hu := circleDenominator_fourier_ne_zero g θ
   simp only [principalMultiplier_def, fourier_circleAct, circleDenominator_mul g h hu]
   set u := circleDenominator g (AddCircle.fourier 1 θ)
   set v := circleDenominator h (diskAct g (AddCircle.fourier 1 θ))
   have hv : v ≠ 0 :=
-    circleDenominator_ne_zero h (norm_diskAct g (norm_fourier_apply 1 θ)).le
+    circleDenominator_ne_zero h (norm_diskAct_fourier g θ).le
   have hnu : (‖u‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hu)
   have hnv : (‖v‖ : ℂ) ≠ 0 := ofReal_ne_zero.2 (norm_ne_zero_iff.2 hv)
   have hphase : u * v / ((‖u‖ : ℂ) * ‖v‖) = (u / ‖u‖) * (v / ‖v‖) := by
