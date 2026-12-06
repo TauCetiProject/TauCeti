@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.VectorBundle.Associated.Circle
 public import TauCeti.Topology.VectorBundle.Orientation.Complex.FirstChernClass.Additive
+import TauCeti.Topology.VectorBundle.Associated.Equiv
 import TauCeti.Topology.VectorBundle.Orientation.Complex.FiberwiseEquiv
 
 /-!
@@ -33,12 +34,15 @@ canonical circle bundle `K` of an almost Hermitian four-manifold
 bundle `K ⊗ E⁻¹` of the charge conjugation isomorphism
 `conj (s_ω ⊗ E) ≃ s_ω ⊗ (K ⊗ E⁻¹)`
 (`TauCeti.OrthonormalFrameBundle.chargeConjTwistEquivTwistCanonicalBundle`) has first Chern class
-`c₁(K) - c₁(E)`.
+`c₁(K) - c₁(E)`. The first Chern class depends only on the equivalence class of the principal
+`U(1)`-bundle (`TauCeti.PrincipalBundle.Equiv.lineFirstChernClass_eq`).
 
 ## Main results
 
 * `TauCeti.PrincipalBundle.lineFirstChernClass_inverse`: `c₁(P⁻¹) = -c₁(P)`.
 * `TauCeti.PrincipalBundle.lineFirstChernClass_tensor`: `c₁(P ⊗ Q) = c₁(P) + c₁(Q)`.
+* `TauCeti.PrincipalBundle.Equiv.lineFirstChernClass_eq`: equivalent principal `U(1)`-bundles have
+  equal first Chern classes.
 
 ## References
 
@@ -80,5 +84,16 @@ theorem lineFirstChernClass_tensor :
     ← firstChernClass_eq_lineFirstChernClass,
     firstChernClass_eq_of_fiberwise (continuous_tensorLineEquiv P Q)]
   exact firstChernClass_tensorProduct_eq_add (finrank_self ℂ) (finrank_self ℂ)
+
+variable {P Q} in
+/-- **Equivalent principal `U(1)`-bundles have equal first Chern classes**: an equivalence
+`ψ : P ≃ Q` induces the isomorphism `[p, w] ↦ [ψ p, w]` of their lines, continuous on total
+spaces. -/
+theorem Equiv.lineFirstChernClass_eq (ψ : Equiv Circle P Q) :
+    lineFirstChernClass ℂ (AssociatedBundle Circle P ℂ) (finrank_self ℂ) =
+      lineFirstChernClass ℂ (AssociatedBundle Circle Q ℂ) (finrank_self ℂ) := by
+  rw [lineFirstChernClass_def, lineFirstChernClass_def]
+  exact complexEulerClass_eq_of_fiberwise (finrank_self ℂ) (finrank_self ℂ)
+    (ψ.continuous_associatedContinuousLinearEquiv (𝕜 := ℂ) (F := ℂ))
 
 end TauCeti.PrincipalBundle
