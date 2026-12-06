@@ -77,6 +77,24 @@ structure IsAcousticalFunction (κ : ℝ × E → ℝ × E) (W : Set (ℝ × E))
 
 variable {κ : ℝ × E → ℝ × E} {W : Set (ℝ × E)} {u : ℝ × E → ℝ}
 
+/-- The vector `(1, a − r g)` splits as `(1, a) − r (0, g)`. -/
+private theorem prod_one_sub_smul (a g : E) (r : ℝ) :
+    ((1 : ℝ), a - r • g) = (1, a) - r • ((0 : ℝ), g) := by
+  ext <;> simp
+
+/-- The gradient of the spatial part `φ ∘ ι` of a linear form `φ` on `ℝ × E` represents `φ` on
+spatial vectors: `⟪∇, w⟫ = φ (0, w)`. -/
+private theorem inner_toDual_symm_comp_inr [CompleteSpace E] (φ : ℝ × E →L[ℝ] ℝ) (w : E) :
+    ⟪(toDual ℝ E).symm (φ.comp (ContinuousLinearMap.inr ℝ ℝ E)), w⟫ = φ (0, w) := by
+  simp [toDual_symm_apply]
+
+/-- The spatial gradient `(toDual ℝ E).symm (du ∘ ι)` of an acoustical function is nonzero. -/
+private theorem IsAcousticalFunction.toDual_symm_ne_zero [CompleteSpace E]
+    (hu : IsAcousticalFunction κ W u) {p : ℝ × E} (hp : p ∈ W) :
+    (toDual ℝ E).symm ((fderivWithin ℝ u W p).comp (ContinuousLinearMap.inr ℝ ℝ E)) ≠ 0 := by
+  rw [← norm_ne_zero_iff, LinearIsometryEquiv.norm_map, norm_ne_zero_iff]
+  exact hu.fderivWithin_comp_inr_ne_zero p hp
+
 /-- The generator `L = B − c T̂ = (1, v − c κ ∇u)` of the level sets of an acoustical function
 is tangent to them: `L u = 0`. Here `∇u` is the gradient of the spatial differential `du ∘ ι`
 of `u`, written as `(toDual ℝ E).symm (du ∘ ι)`. At an interior point where `u` is
@@ -88,18 +106,13 @@ theorem IsAcousticalFunction.fderivWithin_apply_generator_eq_zero [CompleteSpace
     let grad : E := (toDual ℝ E).symm (du.comp (ContinuousLinearMap.inr ℝ ℝ E))
     du (1, (κ p).2 - ((κ p).1 * ‖grad‖⁻¹) • grad) = 0 := by
   intro du grad
-  have hsplit : ((1 : ℝ), (κ p).2 - ((κ p).1 * ‖grad‖⁻¹) • grad) =
-      (1, (κ p).2) - ((κ p).1 * ‖grad‖⁻¹) • ((0 : ℝ), grad) := by
-    ext <;> simp
   have hgrad : du (0, grad) = ‖grad‖ ^ 2 := by
-    have := toDual_symm_apply (𝕜 := ℝ) (x := grad) (y := du.comp (ContinuousLinearMap.inr ℝ ℝ E))
-    simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply] at this
-    rw [← this, real_inner_self_eq_norm_sq]
-  have hnorm : ‖grad‖ = ‖du.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ := by simp [grad]
-  have : ‖grad‖ ≠ 0 := by
-    rw [hnorm, norm_ne_zero_iff]
-    exact hu.fderivWithin_comp_inr_ne_zero p hp
-  rw [hsplit, map_sub, map_smul, hgrad, hu.fderivWithin_apply_eq p hp, ← hnorm, smul_eq_mul]
+    rw [← inner_toDual_symm_comp_inr, real_inner_self_eq_norm_sq]
+  have hnorm : ‖grad‖ = ‖du.comp (ContinuousLinearMap.inr ℝ ℝ E)‖ :=
+    LinearIsometryEquiv.norm_map _ _
+  have : ‖grad‖ ≠ 0 := norm_ne_zero_iff.2 (hu.toDual_symm_ne_zero hp)
+  rw [prod_one_sub_smul, map_sub, map_smul, hgrad, hu.fderivWithin_apply_eq p hp, ← hnorm,
+    smul_eq_mul]
   field_simp
   ring
 
@@ -127,7 +140,8 @@ private theorem fderiv_eikonal {c : ℝ × E → ℝ} {v : ℝ × E → E}
     ((hasFDerivAt_const 1 p).prodMk hv.hasFDerivAt)).sub (hc.hasFDerivAt.mul hN)
   have key := congrArg (fun φ : ℝ × E →L[ℝ] ℝ ↦ φ X)
     (hF.unique ((hasFDerivAt_const (0 : ℝ) p).congr_of_eventuallyEq heik))
-  simp at key
+  simp only [sub_apply, add_apply, ContinuousLinearMap.comp_apply, ContinuousLinearMap.prod_apply,
+    zero_apply, ContinuousLinearMap.flip_apply, smul_apply, smul_eq_mul] at key
   linear_combination key
 
 /-- **The propagation equation for `κ`.** Let `u` be an acoustical function on `W` for the field
@@ -152,11 +166,11 @@ theorem IsAcousticalFunction.transport_kappa {c : ℝ × E → ℝ} {v : ℝ × 
     (hdiff.mono fun q hq ↦ hq.hasFDerivAt) hD
   have hgp : grad p = (toDual ℝ E).symm ((fderiv ℝ u p).comp (ContinuousLinearMap.inr ℝ ℝ E)) :=
     gradient_slice_right hdiff.self_of_nhds
-  have hinner (w : E) : ⟪grad p, w⟫ = fderiv ℝ u p (0, w) := by simp [hgp, toDual_symm_apply]
+  have hinner (w : E) : ⟪grad p, w⟫ = fderiv ℝ u p (0, w) := by
+    rw [hgp, inner_toDual_symm_comp_inr]
   have hg : grad p ≠ 0 := by
-    rw [hgp, ← norm_ne_zero_iff, LinearIsometryEquiv.norm_map, norm_ne_zero_iff,
-      ← fderivWithin_of_mem_nhds hW]
-    exact hu.fderivWithin_comp_inr_ne_zero p (mem_of_mem_nhds hW)
+    rw [hgp, ← fderivWithin_of_mem_nhds hW]
+    exact hu.toDual_symm_ne_zero (mem_of_mem_nhds hW)
   -- The derivatives of `|∇u|` and of `κ = |∇u|⁻¹` at `p`.
   have hN := (hasFDerivAt_gradient_slice_right hdiff hD).norm_sq.sqrt (by simpa using hg)
   simp only [Real.sqrt_sq_eq_abs, abs_norm] at hN
@@ -173,7 +187,7 @@ theorem IsAcousticalFunction.transport_kappa {c : ℝ × E → ℝ} {v : ℝ × 
     LinearIsometryEquiv.coe_symm_toContinuousLinearEquiv, coe_innerSL_apply, nsmul_eq_mul,
     ContinuousLinearMap.inr_apply, Nat.cast_ofNat, smul_eq_mul, hdual] at key ⊢
   have hL : ((1 : ℝ), v p - c p • ‖g‖⁻¹ • g) = (1, v p) - (c p * ‖g‖⁻¹) • ((0 : ℝ), g) := by
-    ext <;> simp [smul_smul]
+    rw [smul_smul, prod_one_sub_smul]
   have hT : ((0 : ℝ), ‖g‖⁻¹ • ‖g‖⁻¹ • g) = (‖g‖⁻¹ ^ 2) • ((0 : ℝ), g) := by
     ext <;> simp [smul_smul, sq]
   rw [← hinner] at key
@@ -233,10 +247,10 @@ theorem IsAcousticalFunction.transport_kappa_polytropic {n : ℕ} {k γ : ℝ} (
   have hmom : ⟪fderiv ℝ v p (1, v p), That⟫ = -(2 / (γ - 1)) * c p * fderiv ℝ c p (0, That) := by
     have h := hU.inner_fderivWithin_velocity_polytropic hk hγ hγ1 hp That
     rw [fderivWithin_of_mem_nhds hW, fderivWithin_of_mem_nhds hW] at h
-    rw [hv.fderiv]
-    exact h
+    rw [hv.fderiv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply]
+    simpa only [c, v, ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd'] using h
   have hT : T = kappa p • ((0 : ℝ), That) := by ext <;> simp [T]
-  have hL : L = (1, v p) - c p • ((0 : ℝ), That) := by ext <;> simp [L]
+  have hL : L = (1, v p) - c p • ((0 : ℝ), That) := prod_one_sub_smul _ _ _
   -- `key` is stated for the unfolded value of the local definition `L`.
   rw [show fderiv ℝ kappa p L = ⟪That, fderiv ℝ v p T⟫ - fderiv ℝ c p T from key, hT, hL]
   simp only [map_sub, map_smul, inner_sub_right, real_inner_smul_right, smul_eq_mul]
@@ -260,7 +274,8 @@ theorem isAcousticalFunction_const (hW : UniqueDiffOn ℝ W) (c₀ : ℝ) (v₀ 
     have h := (φ.hasFDerivAt (x := q)).add_const (-((⟪v₀, e⟫ + c₀) * t₀))
     convert h using 1
     ext q'
-    simp [φ]
+    simp only [sub_apply, smul_apply, ContinuousLinearMap.coe_fst', smul_eq_mul,
+      ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', coe_innerSL_apply, φ]
     ring
   have hd : ∀ q ∈ W, fderivWithin ℝ (fun q : ℝ × E ↦ (⟪v₀, e⟫ + c₀) * (q.1 - t₀) - ⟪e, q.2⟫)
       W q = φ := fun q hq ↦ (hφ q).hasFDerivWithinAt.fderivWithin (hW q hq)
