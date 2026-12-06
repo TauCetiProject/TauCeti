@@ -6,11 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Kirwan.TorusAction
-public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RegularLevel
 public import TauCeti.Geometry.Manifold.GroupAction.Slice.Theorem
 public import TauCeti.Geometry.Manifold.LocalDiffeomorph.Injective
 import TauCeti.Geometry.Manifold.GroupAction.Slice.Tube
-import TauCeti.Algebra.Lie.Coadjoint.Height.TangentModel
 import TauCeti.Geometry.Manifold.GroupAction.TransverseSlice
 
 /-!
@@ -99,38 +97,6 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {T : Subgroup G} [IsMulCommutative T] {B : LinearMap.BilinForm ℝ (GroupLieAlgebra I G)}
   {t : Submodule ℝ (GroupLieAlgebra I G)} {ι : Type*} [Finite ι] {α : ι → Dual ℝ t}
   {F : ι → Submodule ℝ (GroupLieAlgebra I G)} {J : (i : ι) → Module.End ℝ (F i)}
-
-/-! ### The inclusion of the cross-section -/
-
-section Inclusion
-
-variable {M : Type*} [MulAction G M] {μ : M → Dual ℝ (GroupLieAlgebra I G)}
-  (hD : IsRootPlaneDecomposition B t α F J)
-  (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B) (hsep : B.SeparatingLeft)
-  (ht : t = (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
-    (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
-      BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-  (hα : ∀ i, α i ≠ 0)
-  (hμ : ∀ (g : G) (x : M), μ (g • x) = coadjointRepresentation ℝ I G g (μ x))
-  (U : Set M) (hU : ∀ g ∈ T, ∀ x ∈ U, g • x ∈ U)
-
-/-- **The inclusion of a cross-section**, as a `T`-equivariant map from the cross-section
-`{x ∈ U | μ(x) ∈ 𝔪°}` of a `T`-invariant set `U`, with the action of
-`TauCeti.IsRootPlaneDecomposition.crossSectionMulAction`, into `M`. -/
-def crossSectionSubtypeVal :
-    letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
-    {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator} →ₑ[((↑) : T → G)] M :=
-  letI := hD.crossSectionMulAction hB hsep ht hα hμ U hU
-  { toFun := Subtype.val
-    map_smul' := hD.coe_smul_crossSection hB hsep ht hα hμ U hU }
-
-/-- The inclusion of a cross-section is `Subtype.val`. -/
-@[simp]
-theorem coe_crossSectionSubtypeVal :
-    ⇑(hD.crossSectionSubtypeVal hB hsep ht hα hμ U hU) = Subtype.val :=
-  (rfl)
-
-end Inclusion
 
 /-! ### The principal part of the cross-section -/
 
@@ -326,9 +292,9 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSection
   -- The dimensions: `dim 𝔤 = dim t + dim 𝔪`, and `dim Y = dim M - dim 𝔪` with `dim 𝔪 ≤ dim M`.
   have hdim : finrank ℝ E + finrank ℝ (Fin n → ℝ) = finrank ℝ E' + finrank ℝ ET := by
     have hg := Submodule.finrank_add_eq_of_isCompl
-      (hD.isCompl_iSup (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hsep hX)
+      (hD.isCompl_iSup (lieInvariant_of_isInvariantForm_adjointRepresentation hB) hα)
     have hK := hσn.finrank_orthogonal_map_eval_add_finrank hc hS
-    have hE : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := rfl
+    have hE : finrank ℝ (GroupLieAlgebra I G) = finrank ℝ E := finrank_tangentSpace (I := I) (1 : G)
     rw [Module.finrank_fin_fun]
     omega
   -- The differential at `(1, z)` is `(ξ, v) ↦ ξ_M(z) + v`, and `T_z M = 𝔪 · z ⊕ T_z Y`.
@@ -338,15 +304,15 @@ theorem isLocalDiffeomorph_liftRightTranslation_crossSection
     have hw : w ∈
         (⨆ i, F i).map ((InfinitesimalAction.fundamental I G I' M).eval z) ⊔
           (hσn.symplecticFormAt z).orthogonal
-            ((⨆ i, F i).map ((InfinitesimalAction.fundamental I G I' M).eval z)) := by
-      rw [(hσn.isCompl_map_eval hc hS).sup_eq_top]
-      trivial
+            ((⨆ i, F i).map ((InfinitesimalAction.fundamental I G I' M).eval z)) :=
+      Submodule.eq_top_iff'.mp (hσn.isCompl_map_eval hc hS).sup_eq_top w
     obtain ⟨_, ⟨ξ, -, rfl⟩, _, hv, hw⟩ := Submodule.mem_sup.mp hw
     rw [← h.range_mfderiv_coe_crossSection_eq_orthogonal hreg hn hσn z] at hv
     obtain ⟨v, rfl⟩ := hv
     refine ⟨(ξ, v), (mfderiv_smul_slice_apply (hι.mdifferentiableAt (by simp)) ξ v).trans ?_⟩
-    rw [← hw, InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply]
-    -- `ι` is `Subtype.val`, so its differential is that of the inclusion of the cross-section.
+    -- `ι` is `Subtype.val`; the tangent spaces `T_{1 • z} M` and `T_z M` are both the model space.
+    rw [← hw, InfinitesimalAction.eval_apply, InfinitesimalAction.fundamental_apply,
+      coe_crossSectionSubtypeVal, ContinuousLinearMap.coe_coe]
     rfl
   exact isLocalDiffeomorphAt_liftRightTranslation_of_surjective_one hι hsurj hdim g
 
@@ -414,10 +380,12 @@ theorem exists_partialDiffeomorph_liftRightTranslation_crossSection
       {x : M // x ∈ U ∧ μ x ∈ (⨆ i, F i).dualAnnihilator}) :=
     ⟨BalancedProduct.mk T (T.toRightTranslation 1) (Classical.arbitrary _)⟩
   have hV := isOpen_setOf_exists_mem_openChamber_apply_eq hD hB hsep hX h.continuous U
-  exact exists_partialDiffeomorph_liftRightTranslation_of_injOn hV
+  have hΦ := exists_partialDiffeomorph_liftRightTranslation_of_injOn hV
     (hD.injOn_liftRightTranslation_crossSection hT hB hsep hF ht hX h.apply_smul U hU)
     ((hD.isLocalDiffeomorph_liftRightTranslation_crossSection h hT hB hsep hF ht hX hσn U hU hUc
       hn hTF).isLocalDiffeomorphOn _)
+  simp only [coe_crossSectionSubtypeVal] at hΦ
+  exact hΦ
 
 end ActionMap
 
