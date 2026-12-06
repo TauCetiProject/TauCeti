@@ -18,7 +18,7 @@ import TauCeti.MeasureTheory.Measure.Prod
 
 Small pieces of product-measure theory with no `L²` or inner-product content.
 
-* `MeasureTheory.Measure.lintegral_prod_mul_le` bounds the lower integral of a separated product
+* `MeasureTheory.lintegral_prod_mul_le` bounds the lower integral of a separated product
   of finite-valued nonnegative factors without assuming measurability.
 * `TauCeti.ae_of_ae_fst` / `TauCeti.ae_of_ae_snd` transfer an a.e. statement about one factor to the
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
@@ -117,7 +117,7 @@ open scoped ENNReal NNReal
 
 /-- The lower integral of a separated product of two `ℝ≥0`-valued factors is at most
  the product of their lower integrals, without assuming the factors are measurable. -/
-theorem Measure.lintegral_prod_mul_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
+theorem lintegral_prod_mul_le {X Y : Type*} [MeasurableSpace X] [MeasurableSpace Y]
     (μ : Measure X) (ν : Measure Y) [SFinite μ] [SFinite ν] (f : X → ℝ≥0) (g : Y → ℝ≥0) :
     ∫⁻ z, (f z.1 : ℝ≥0∞) * (g z.2 : ℝ≥0∞) ∂μ.prod ν ≤
       (∫⁻ x, (f x : ℝ≥0∞) ∂μ) * ∫⁻ y, (g y : ℝ≥0∞) ∂ν := by

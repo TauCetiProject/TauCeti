@@ -334,7 +334,7 @@ private theorem lintegral_fin_nat_prod_le_prod {n : ℕ} {α : Fin n → Type*}
         Fin.prod_univ_succAbove (fun i => ∫⁻ y, (f i y : ℝ≥0∞) ∂μ i) 0]
       let g (z : ∀ j : Fin n, α ((0 : Fin (n + 1)).succAbove j)) :=
         ∏ j, f ((0 : Fin (n + 1)).succAbove j) (z j)
-      have h := (μ 0).lintegral_prod_mul_le
+      have h := lintegral_prod_mul_le (μ 0)
         (Measure.pi fun j => μ ((0 : Fin (n + 1)).succAbove j)) (f 0) g
       simp only [g, ENNReal.ofNNReal_finsetProd] at h
       exact h.trans (mul_le_mul_right (ih fun j => f ((0 : Fin (n + 1)).succAbove j)) _)

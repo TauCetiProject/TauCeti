@@ -18,6 +18,14 @@ import TauCeti.MeasureTheory.Integral.Pi
 `Probability.IsRuelleStable` and the tuple expansion of `poissonConfigLaw` to establish finiteness
 of the lower integral. The bound on each sector is
 `TauCeti.lintegral_map_toConfig_le_of_product_bound`.
+
+## References
+
+* J. Møller and R. P. Waagepetersen, *Statistical Inference and Simulation for Spatial Point
+  Processes*, Chapman & Hall/CRC, 2004, Section 6.1 (after Definition 6.2).
+
+The counterpart for real-valued densities, `MSSS.poissonIntegral_lt_top_of_ruelle`, is proved in
+`MSSS/GibbsPointProcesses/Finite/Reference.lean` of https://github.com/bjbraams/lean-MSSS.
 -/
 
 public section
