@@ -64,8 +64,6 @@ proof is independent of the source's.
   size.
   `Matrix.SpecialLinearGroup.map_intCast_zmod_prod_surjective` is the two-modulus form for `SL₂`:
   reductions prescribed at coprime `d` and `d'` are realized by one integral matrix.
-* `Matrix.SpecialLinearGroup.exists_mul_diagonal_eq_diagonal_mul`: for a unit `u` modulo `d`,
-  every `γ ∈ SL₂(ℤ)` has a twist `γ'` with `γ' diag(1, u) = diag(1, u) γ` modulo `d`.
 * `Matrix.SpecialLinearGroup.mem_ker_map_iff`, `Matrix.SpecialLinearGroup.ker_map_mono`: an
   element of `SL(ι, R)` lies in the kernel of base change along `f : R →+* S` iff it is congruent
   to the identity modulo `RingHom.ker f` entrywise, and these kernels grow with `RingHom.ker f`.
@@ -291,6 +289,21 @@ theorem vecMul_map_inv_vecMul_map {A R : Type*} [CommRing A] [Ring R] {n : Type*
     (r ᵥ* (↑g⁻¹ : Matrix n n A).map f) ᵥ* (g : Matrix n n A).map f = r := by
   rw [← vecMul_map_mul, inv_mul_cancel, coe_one,
     Matrix.map_one _ (map_zero _) (map_one _), vecMul_one]
+
+/-- Right multiplication by an integral determinant-one matrix preserves nonintegrality of
+row vectors over any ring: a vector outside the image of integer casting remains outside it. -/
+theorem vecMul_map_ne_intCast {R : Type*} [Ring R] {n : Type*} [Fintype n]
+    [DecidableEq n] (γ : SpecialLinearGroup n ℤ) {r : n → R}
+    (hr : ∀ s : n → ℤ, r ≠ fun i ↦ (s i : R)) (s : n → ℤ) :
+    r ᵥ* (γ : Matrix n n ℤ).map (Int.castRingHom R) ≠ fun i ↦ (s i : R) := by
+  intro hs
+  apply hr (s ᵥ* ((γ⁻¹ : SpecialLinearGroup n ℤ) : Matrix n n ℤ))
+  have h := congrArg
+    (fun v ↦ v ᵥ* ((γ⁻¹ : SpecialLinearGroup n ℤ) : Matrix n n ℤ).map (Int.castRingHom R)) hs
+  have hcancel := vecMul_map_inv_vecMul_map (Int.castRingHom R) r γ⁻¹
+  rw [inv_inv] at hcancel
+  rw [hcancel] at h
+  exact h.trans (funext fun j ↦ ((Int.castRingHom R).map_vecMul _ s j).symm)
 
 /-- For `γ = [a, b; c, d] ∈ SL₂(ℤ)`, the bottom row of `γ⁻¹` is `(-c, a)`: its `n`-th multiple,
 cast to any commutative ring `R`, is `n • ((0, 1) ᵥ* γ⁻¹)`. -/
@@ -816,26 +829,6 @@ theorem map_intCast_zmod_surjective {n : Type*} [Fintype n] [DecidableEq n] :
     ← toMonoidHom_mapEquiv]
   exact (mapEquiv n (Int.quotientSpanNatEquivZMod d)).surjective.comp
     (Ideal.span {(d : ℤ)}).specialLinearGroup_map_quotientMk_surjective
-
-/-- **Twisting by a diagonal matrix.** For a unit `u` modulo `d`, every `γ ∈ SL₂(ℤ)` has a twist
-`γ' ∈ SL₂(ℤ)` with `γ' diag(1, u) = diag(1, u) γ` modulo `d`. -/
-theorem exists_mul_diagonal_eq_diagonal_mul (u : (ZMod d)ˣ) (γ : SL(2, ℤ)) :
-    ∃ γ' : SL(2, ℤ), ((γ' : SL(2, ZMod d)) : Matrix (Fin 2) (Fin 2) (ZMod d)) *
-        Matrix.diagonal ![1, (u : ZMod d)] =
-      Matrix.diagonal ![1, (u : ZMod d)] * (γ : SL(2, ZMod d)) := by
-  set g := ((γ : SL(2, ZMod d)) : Matrix (Fin 2) (Fin 2) (ZMod d))
-  have hg : g 0 0 * g 1 1 - g 0 1 * g 1 0 = 1 := by
-    rw [← Matrix.det_fin_two]
-    exact (γ : SL(2, ZMod d)).det_coe
-  let g' : SL(2, ZMod d) := ⟨!![g 0 0, g 0 1 * ↑u⁻¹; ↑u * g 1 0, g 1 1], by
-    rw [Matrix.det_fin_two_of]
-    linear_combination hg - g 0 1 * g 1 0 * Units.inv_mul u⟩
-  obtain ⟨γ', hγ'⟩ := map_intCast_zmod_surjective g'
-  refine ⟨γ', ?_⟩
-  rw [hγ']
-  ext i j
-  fin_cases i <;> fin_cases j <;> simp [g', Matrix.mul_apply, Fin.sum_univ_two, mul_comm]
-
 
 /-- **Strong approximation for `SL₂` at two coprime moduli**: for coprime `d` and `d'`, the joint
 reduction `SL₂(ℤ) → SL₂(ℤ/dℤ) × SL₂(ℤ/d'ℤ)` is surjective. So a prescribed reduction modulo `d`

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision
+import TauCeti.Analysis.Convex.SimplicialComplex.Basic
 import TauCeti.Analysis.Convex.SimplicialComplex.Carrier
 import TauCeti.Analysis.Convex.Extreme
 
@@ -99,7 +100,7 @@ theorem IsSubdivision.restrictConvexHull (h : L.IsSubdivision K) (hAK : A ≤ K)
   have hext := (K.indep ht).isExtreme_convexHull_inter (u : Set E)
   have hxcommon := K.inter_subset_convexHull ht (hAK hu) ⟨hst hxs, hxu⟩
   refine ⟨u, hu, convexHull_min ?_ (convex_convexHull 𝕜 _)⟩
-  exact (hext.subset_of_centerMass_mem hst hxcommon).trans
+  exact (hext.subset_of_centerMass_mem (fun _ _ ↦ one_pos) hst hxcommon).trans
     (convexHull_mono inter_subset_right)
 
 end LinearOrderedField
@@ -192,10 +193,8 @@ theorem IsSubdivision.exists_finite_extension (h : L.IsSubdivision A) (hAK : A �
   let := hL.fintype
   obtain ⟨M, hMK, hMA, hM⟩ := h.exists_extension hAK
     (locallyFinite_of_finite _) (locallyFinite_of_finite _)
-  have hc : IsCompact K.space := hK.isCompact_biUnion fun s _ =>
-    s.finite_toSet.isCompact_convexHull (𝕜 := ℝ)
-  have hfin := finite_faces_restrict hM (hMK.space_eq.symm ▸ hc)
-  rw [restrict_eq_self_of_space_subset Subset.rfl] at hfin
+  have hc : IsCompact K.space := isCompact_space_of_finite hK
+  have hfin := finite_faces_of_isCompact_space hM (hMK.space_eq.symm ▸ hc)
   exact ⟨M, hMK, hMA, hfin⟩
 
 end Geometry.SimplicialComplex

@@ -1,0 +1,168 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Combinatorics.Enumerative.Catalan.Basic
+public import Mathlib.Algebra.CharZero.Defs
+public import Mathlib.Algebra.Field.Defs
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+import Mathlib.Tactic.LinearCombination
+import TauCeti.Combinatorics.Enumerative.Catalan.Basic
+import TauCeti.Data.Nat.Factorial.BigOperators
+import TauCeti.LinearAlgebra.Matrix.Determinant.LinearFactors
+
+/-!
+# The Gessel–Viennot determinant of Catalan numbers
+
+For `α : Fin n → ℕ`, `TauCeti.det_catalan_add` evaluates the determinant of the matrix of
+Catalan numbers `C_(α i + j)`, `i, j < n`, over a field `K` of characteristic zero:
+
+  `det (C_(α i + j))`
+    `= ∏_{i < j} (α j - α i) · ∏_i (i + n)! (2 α i)! / ((2 i)! (α i)! (α i + n)!)`.
+
+The right side vanishes exactly when two of the `α i` agree. For `α i = i + β` the matrix is the
+Hankel matrix `(C_(i + j + β))` of the shifted Catalan numbers.
+
+## Implementation notes
+
+The proof is Krattenthaler's. Iterating the ratio recurrence `(m + 2) C_(m + 1) = 2 (2m + 1) C_m`
+(`Nat.catalan_add_mul_prod_range`) gives
+
+  `C_(α + j) (α + 1) ⋯ (α + n) = (2α choose α) · 4 ^ j · p_j (α)`,
+
+with `p_j (X) = (X + j + 2) ⋯ (X + n) · (X + 1/2) ⋯ (X + j - 1/2)`. After taking these factors
+out of the rows and columns, the determinant of `p_j (α i)` is evaluated by
+`Matrix.det_prod_add_mul_prod_add`, and the remaining constants simplify to the factorials
+(`Nat.cast_centralBinom_eq_prod_range_add_mul_factorial_div`,
+`Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial` and
+`Nat.prod_range_factorial_mul_prod_range_add_factorial`).
+
+## References
+
+* C. Krattenthaler, *Determinants of (generalised) Catalan numbers*, J. Statist. Plann.
+  Inference 140 (2010), Theorem 3 and its proof; Krattenthaler attributes the formula to
+  I. M. Gessel and X. Viennot.
+-/
+
+public section
+
+open Finset Matrix
+
+namespace TauCeti
+
+variable {K : Type*} [Field K] [CharZero K]
+
+/-- Row `i` of the Catalan matrix, multiplied by `(α + 1) ⋯ (α + n)`, factors as
+`(2α choose α) · 4 ^ j · p_j (α)`. -/
+private theorem prod_range_mul_catalan_add (α : ℕ) {n j : ℕ} (hj : j < n) :
+    (∏ m ∈ range n, ((α : K) + ((m : K) + 1))) * catalan (α + j) =
+      α.centralBinom * (4 ^ j * ((∏ m ∈ Ico (j + 1) n, ((α : K) + ((m : K) + 1))) *
+        ∏ m ∈ range j, ((α : K) + ((m : K) + 1 / 2)))) := by
+  rw [← prod_range_mul_prod_Ico _ (Nat.add_one_le_iff.mpr hj)]
+  linear_combination (∏ m ∈ Ico (j + 1) n, ((α : K) + ((m : K) + 1))) *
+    Nat.catalan_add_mul_prod_range (K := K) α j
+
+/-- The constant of the Catalan determinant: `4 ^ (0 + 1 + ⋯ + (n - 1))` times
+`∏_{k < m < n} (m - k + 1/2) · ∏_{i < n} (2i)!` is `∏_{i < n} (i + n)!`. -/
+private theorem prod_four_pow_mul_prod_mul_prod_factorial (n : ℕ) :
+    (∏ j ∈ range n, (4 : K) ^ j) *
+        (∏ m ∈ range n, ∏ k ∈ range m, ((m : K) + 1 - ((k : K) + 1 / 2))) *
+        ∏ i ∈ range n, ((2 * i).factorial : K) =
+      ∏ i ∈ range n, ((i + n).factorial : K) := by
+  -- `(m + 1/2) (m - 1/2) ⋯ (3/2)` is `(3/2) (5/2) ⋯ (m + 1/2)` in reverse order.
+  have hrev (m : ℕ) : ∏ k ∈ range m, ((m : K) + 1 - ((k : K) + 1 / 2)) =
+      ∏ k ∈ range m, ((k : K) + 3 / 2) := by
+    rw [← prod_range_reflect (fun k => (k : K) + 3 / 2)]
+    refine prod_congr rfl fun k hk => ?_
+    rw [Nat.cast_sub (by grind), Nat.cast_sub (by grind)]
+    push_cast
+    ring
+  -- Multiply both sides by `∏_{i < n} i!`: the left side becomes `∏_{i < n} (2i + 1)! (2i)!`.
+  have hfac : ∏ i ∈ range n, (i.factorial : K) ≠ 0 :=
+    prod_ne_zero_iff.mpr fun i _ => Nat.cast_ne_zero.mpr i.factorial_ne_zero
+  have hpair : ∏ i ∈ range n, ((4 : K) ^ i * (∏ k ∈ range i, ((k : K) + 3 / 2)) *
+      i.factorial * (2 * i).factorial) =
+        ∏ i ∈ range n, (((2 * i).factorial : K) * (2 * i + 1).factorial) :=
+    prod_congr rfl fun i _ => by
+      rw [Nat.four_pow_mul_prod_range_add_three_halves_mul_factorial, mul_comm]
+  have hsf := congrArg (Nat.cast : ℕ → K) (Nat.prod_range_factorial_mul_prod_range_add_factorial n)
+  push_cast at hsf
+  apply mul_left_cancel₀ hfac
+  rw [hsf, ← hpair, prod_congr rfl fun m _ => hrev m]
+  simp only [prod_mul_distrib]
+  ring
+
+/-- The factor of row `i` in the Catalan determinant, multiplied by `(α + 1) ⋯ (α + n)`:
+`(α + 1) ⋯ (α + n) · (i + n)! (2α)! / ((2i)! α! (α + n)!)` is
+`(2α choose α) · (i + n)! / (2i)!`. -/
+private theorem prod_range_mul_factorial_div_factorial (α i n : ℕ) :
+    (∏ m ∈ range n, ((α : K) + ((m : K) + 1))) *
+        ((((i + n).factorial * (2 * α).factorial : ℕ) : K) /
+          (((2 * i).factorial * α.factorial * (α + n).factorial : ℕ) : K)) =
+      α.centralBinom * (((i + n).factorial : K) / ((2 * i).factorial : K)) := by
+  rw [Nat.cast_centralBinom_eq_prod_range_add_mul_factorial_div (K := K) α n]
+  push_cast
+  ring
+
+/-- The Catalan matrix with row `i` multiplied by `(α i + 1) ⋯ (α i + n)`: taking
+`(2 α i choose α i)` out of row `i` and `4 ^ j` out of column `j` leaves the determinant of the
+`p_j (α i)`, which `Matrix.det_prod_add_mul_prod_add` evaluates. -/
+private theorem prod_mul_det_catalan_add {n : ℕ} (α : Fin n → ℕ) :
+    (∏ i, ∏ m ∈ range n, ((α i : K) + ((m : K) + 1))) *
+        (Matrix.of fun i j : Fin n => (catalan (α i + j) : K)).det =
+      (∏ i, ((α i).centralBinom : K)) * ((∏ j : Fin n, (4 : K) ^ (j : ℕ)) *
+        ((∏ i : Fin n, ∏ j ∈ Ioi i, ((α j : K) - α i)) *
+          ∏ m ∈ range n, ∏ k ∈ range m, ((m : K) + 1 - ((k : K) + 1 / 2)))) := by
+  have h1 := det_mul_column (fun i => ∏ m ∈ range n, ((α i : K) + ((m : K) + 1)))
+    (Matrix.of fun i j : Fin n => (catalan (α i + j) : K))
+  have h2 := det_mul_column (fun i => ((α i).centralBinom : K))
+    (Matrix.of fun i j : Fin n => (4 : K) ^ (j : ℕ) *
+      ((∏ m ∈ Ico ((j : ℕ) + 1) n, ((α i : K) + ((m : K) + 1))) *
+        ∏ m ∈ range j, ((α i : K) + ((m : K) + 1 / 2))))
+  have h3 := det_mul_row (fun j : Fin n => (4 : K) ^ (j : ℕ))
+    (Matrix.of fun i j : Fin n =>
+      (∏ m ∈ Ico ((j : ℕ) + 1) n, ((α i : K) + ((m : K) + 1))) *
+        ∏ m ∈ range j, ((α i : K) + ((m : K) + 1 / 2)))
+  simp only [of_apply] at h1 h2 h3
+  rw [← h1, ← det_prod_add_mul_prod_add (fun i => (α i : K)) (fun m => (m : K) + 1)
+    (fun m => (m : K) + 1 / 2), ← h3, ← h2]
+  congr 1
+  ext i j
+  exact prod_range_mul_catalan_add (α i) j.isLt
+
+/-- **The Gessel–Viennot Catalan determinant.** For `α : Fin n → ℕ`, the determinant of the
+Catalan numbers `C_(α i + j)`, `i, j < n`, over a field of characteristic zero is
+`∏_{i < j} (α j - α i) · ∏_i (i + n)! (2 α i)! / ((2 i)! (α i)! (α i + n)!)`. -/
+theorem det_catalan_add {n : ℕ} (α : Fin n → ℕ) :
+    (Matrix.of fun i j : Fin n => (catalan (α i + j) : K)).det =
+      (∏ i : Fin n, ∏ j ∈ Ioi i, ((α j : K) - α i)) *
+        ∏ i : Fin n, ((((i : ℕ) + n).factorial * (2 * α i).factorial : ℕ) : K) /
+          (((2 * (i : ℕ)).factorial * (α i).factorial * (α i + n).factorial : ℕ) : K) := by
+  have hr0 : ∏ i, ∏ m ∈ range n, ((α i : K) + ((m : K) + 1)) ≠ 0 :=
+    prod_ne_zero_iff.mpr fun i _ => prod_ne_zero_iff.mpr fun m _ => by
+      have hcast : (α i : K) + ((m : K) + 1) = ((α i + m + 1 : ℕ) : K) := by push_cast; ring
+      rw [hcast]
+      exact Nat.cast_ne_zero.mpr (by omega)
+  -- The constant: `∏_{i < n} (i + n)! / (2i)!` is
+  -- `4 ^ (0 + ⋯ + (n - 1)) ∏_{k < m < n} (m - k + 1/2)`.
+  have hG : ∏ i : Fin n, ((((i : ℕ) + n).factorial : K) / ((2 * (i : ℕ)).factorial : K)) =
+      (∏ j : Fin n, (4 : K) ^ (j : ℕ)) *
+        ∏ m ∈ range n, ∏ k ∈ range m, ((m : K) + 1 - ((k : K) + 1 / 2)) := by
+    rw [Fin.prod_univ_eq_prod_range (fun i => (((i + n).factorial : K) / ((2 * i).factorial : K))),
+      Fin.prod_univ_eq_prod_range (fun j => (4 : K) ^ j), prod_div_distrib,
+      ← prod_four_pow_mul_prod_mul_prod_factorial, mul_div_assoc,
+      div_self (prod_ne_zero_iff.mpr fun i _ => Nat.cast_ne_zero.mpr (Nat.factorial_ne_zero _)),
+      mul_one]
+  have hprod := prod_congr (s₁ := univ) rfl fun i _ =>
+    prod_range_mul_factorial_div_factorial (K := K) (α i) i n
+  rw [prod_mul_distrib, prod_mul_distrib] at hprod
+  apply mul_left_cancel₀ hr0
+  rw [prod_mul_det_catalan_add]
+  linear_combination (-(∏ i, ((α i).centralBinom : K)) *
+      ∏ i : Fin n, ∏ j ∈ Ioi i, ((α j : K) - α i)) * hG +
+    (-∏ i : Fin n, ∏ j ∈ Ioi i, ((α j : K) - α i)) * hprod
+
+end TauCeti

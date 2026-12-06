@@ -110,21 +110,6 @@ variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-! ### The gluing map of the stabilized kernels -/
 
-/-- The neck cutoff is at most `1 + |a| L`, for the supremum `L` of the derivative of the smooth
-transition. -/
-private theorem abs_neckCutoff_le_add (a s : ℝ) :
-    |neckCutoff a s| ≤ 1 + |a| * ⨆ t, deriv Real.smoothTransition t :=
-  (abs_neckCutoff_le_one a s).trans
-    (le_add_of_nonneg_right (mul_nonneg (abs_nonneg a) Real.smoothTransition.iSup_deriv_nonneg))
-
-/-- The derivative of the neck cutoff is at most `1 + |a| L`. -/
-private theorem abs_deriv_neckCutoff_le_add (a s : ℝ) :
-    |deriv (neckCutoff a) s| ≤ 1 + |a| * ⨆ t, deriv Real.smoothTransition t :=
-  (abs_deriv_neckCutoff_le (fun t ↦ by
-      rw [Real.norm_eq_abs, abs_of_nonneg (Real.smoothTransition.deriv_nonneg t)]
-      exact Real.smoothTransition.deriv_le_iSup t) a s).trans
-    (le_add_of_nonneg_left zero_le_one)
-
 /-- The complementary neck cutoff is at most `1 + |a| L`. -/
 private theorem abs_one_sub_neckCutoff_le_add (a s : ℝ) :
     |1 - neckCutoff a s| ≤ 1 + |a| * ⨆ t, deriv Real.smoothTransition t :=

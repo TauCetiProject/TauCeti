@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.BigOperators.Group.List
 public import TauCeti.LowDimTopology.Bordered.Grading.Basic
 public import TauCeti.LowDimTopology.Bordered.TypeA.Homotopy
+public import TauCeti.LowDimTopology.Bordered.TypeA.Morphism
 import Mathlib.Tactic.Group
 
 /-!

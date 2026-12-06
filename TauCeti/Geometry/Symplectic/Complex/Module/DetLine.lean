@@ -6,8 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Symplectic.Complex.Module.Hom
+public import TauCeti.Geometry.Symplectic.Prod.Basic
 public import TauCeti.LinearAlgebra.Determinant.Complex.Complement
-public import TauCeti.LinearAlgebra.Determinant.Complex.LinearMap
+public import TauCeti.LinearAlgebra.Determinant.Complex.Prod
 public import TauCeti.LinearAlgebra.Determinant.Sign
 import TauCeti.Geometry.Symplectic.Finrank
 
@@ -39,11 +40,21 @@ sign `Module.Ray.detLineSign` is `1`
 (`TauCeti.IsComplexLinearMap.detLineSign_complexDetLineOrientation_of_bijective`).
 Transport along a commuting square of isomorphisms intertwining the almost complex structures
 carries the complex orientation of one map to that of the other
-(`TauCeti.IsComplexLinearMap.map_detLineCongr_complexDetLineOrientation`).
+(`TauCeti.IsComplexLinearMap.map_detLineCongr_complexDetLineOrientation`). Transport along
+isomorphisms anticommuting with them multiplies complex positive elements by `(-1) ^ (k + c)`,
+where `2 k` and `2 c` are the real dimensions of the kernel and the cokernel
+(`TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_detLineCongr`). In
+particular, negating both almost complex structures does so
+(`TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_neg_neg`).
 
 For a complex-linear map between complex modules, with the almost complex structures of
 multiplication by `i`, the complex positive elements are those of the complex-linear map itself
 (`TauCeti.IsComplexLinearMap.isComplexPositiveDetLine_ofComplexModule_iff`).
+
+The direct sum of complex positive elements of the determinant lines of `F` and `G` is complex
+positive for `F ⊕ G`, with the product almost complex structures
+(`TauCeti.IsComplexLinearMap.IsComplexPositiveDetLine.detLineProdMapEquiv_symm_tmul`): the
+complex orientation of a direct sum is the direct sum of the complex orientations.
 
 Isomorphisms of the kernels and of the cokernels of two such maps which intertwine the almost
 complex structures carry complex positive elements to complex positive elements
@@ -105,6 +116,49 @@ theorem IsComplexLinearMap.isComplexPositiveDetLine_iff (hF : IsComplexLinearMap
       letI := J'.complexModule_isScalarTower
       hF.toComplexLinearMap.IsComplexPositiveDetLine z :=
   Iff.rfl
+
+/-- The complex orientation of the determinant line of `F`, read through the explicit
+identification `LinearMap.detLineCongrOfEq` of the determinant lines of `F` and of the real map
+underlying the complex-linear map `F`
+(`TauCeti.IsComplexLinearMap.restrictScalars_toComplexLinearMap`). -/
+theorem IsComplexLinearMap.isComplexPositiveDetLine_iff_detLineCongrOfEq
+    (hF : IsComplexLinearMap J J' F) (z : F.detLine) :
+    hF.IsComplexPositiveDetLine z ↔
+      letI := J.complexModule
+      letI := J'.complexModule
+      letI := J.complexModule_isScalarTower
+      letI := J'.complexModule_isScalarTower
+      hF.toComplexLinearMap.IsComplexPositiveDetLine
+        (LinearMap.detLineCongrOfEq hF.restrictScalars_toComplexLinearMap.symm z) := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  -- The real map underlying `hF.toComplexLinearMap` is `F` by definition, across the
+  -- `restrictScalars` wrapper and the real module structures induced by `J` and `J'`, so the
+  -- identification `detLineCongrOfEq` is the identity (`LinearMap.detLineCongrOfEq_rfl`).
+  exact iff_of_eq
+    (congrArg _ (LinearEquiv.congr_fun (LinearMap.detLineCongrOfEq_rfl (f := F)) z).symm)
+
+/-- Complex positivity in the determinant line of `F` depends only on the almost complex
+structures, not on the proof that `F` intertwines them. -/
+theorem IsComplexLinearMap.isComplexPositiveDetLine_congr {J₁ J₂ : AlmostComplexStructure V}
+    {J₁' J₂' : AlmostComplexStructure W} (h₁ : IsComplexLinearMap J₁ J₁' F)
+    (h₂ : IsComplexLinearMap J₂ J₂' F) (hJ : J₁ = J₂) (hJ' : J₁' = J₂') {z : F.detLine} :
+    h₁.IsComplexPositiveDetLine z ↔ h₂.IsComplexPositiveDetLine z := by
+  subst hJ hJ'
+  rfl
+
+/-- A positive multiple of a complex positive element of the determinant line of `F` is complex
+positive. -/
+theorem IsComplexLinearMap.IsComplexPositiveDetLine.smul {hF : IsComplexLinearMap J J' F}
+    {z : F.detLine} (hz : hF.IsComplexPositiveDetLine z) {c : ℝ} (hc : 0 < c) :
+    hF.IsComplexPositiveDetLine (c • z) := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  exact LinearMap.IsComplexPositiveDetLine.smul (f := hF.toComplexLinearMap) hz hc
 
 /-- **Complex coordinates of the kernel read off the complex orientation.** Let `F` intertwine the
 almost complex structures `J` and `J'` and be onto, and let `e` be a real isomorphism from the
@@ -387,6 +441,48 @@ theorem IsComplexLinearMap.IsComplexPositiveDetLine.detLineCongr {hF : IsComplex
     (fun v ↦ by rw [J.complexModule_I_smul, J₁.complexModule_I_smul, he₁])
     (fun w ↦ by rw [J'.complexModule_I_smul, J₁'.complexModule_I_smul, he₂])
 
+/-- **The determinant sign of a conjugate-linear transport.** Transport of determinant lines along
+a commuting square `G ∘ e₁ = e₂ ∘ F` of real isomorphisms anticommuting with the almost complex
+structures, `e₁ (J v) = -J₁ (e₁ v)` and `e₂ (J' w) = -J₁' (e₂ w)`, maps a complex positive element
+of the determinant line of `F` to `(-1) ^ (k + c)` times a complex positive element of the
+determinant line of `G`, where `2 k` and `2 c` are the real dimensions of the kernel and the
+cokernel of `F`. The sign is `(-1)` to the complex index of `F`. -/
+theorem IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_detLineCongr
+    [FiniteDimensional ℝ (LinearMap.ker F)] [FiniteDimensional ℝ (W ⧸ LinearMap.range F)]
+    {hF : IsComplexLinearMap J J' F} {z : F.detLine} (hz : hF.IsComplexPositiveDetLine z)
+    (hG : IsComplexLinearMap J₁ J₁' G) (he₁ : ∀ v, e₁ (J v) = -J₁ (e₁ v))
+    (he₂ : ∀ w, e₂ (J' w) = -J₁' (e₂ w)) :
+    hG.IsComplexPositiveDetLine ((-1 : ℝ) ^ (Module.finrank ℝ (LinearMap.ker F) / 2 +
+      Module.finrank ℝ (W ⧸ LinearMap.range F) / 2) • F.detLineCongr e₁ e₂ h z) := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J₁.complexModule
+  let := J₁'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  let := J₁.complexModule_isScalarTower
+  let := J₁'.complexModule_isScalarTower
+  let f := hF.toComplexLinearMap
+  obtain ⟨_, _⟩ := hF.finiteDimensional_ker_coker
+  rw [hF.isComplexPositiveDetLine_iff] at hz
+  rw [hG.isComplexPositiveDetLine_iff]
+  -- The real kernel and cokernel of `F` are those of `f`, of real dimension twice the complex one.
+  have hk : Module.finrank ℝ (LinearMap.ker F) / 2 = Module.finrank ℂ (LinearMap.ker f) := by
+    rw [← hF.restrictScalars_toComplexLinearMap, ← (f.kerRestrictScalarsEquiv ℝ).finrank_eq,
+      finrank_real_eq_two_mul_finrank_complex]
+    omega
+  have hc : Module.finrank ℝ (W ⧸ LinearMap.range F) / 2 =
+      Module.finrank ℂ (W ⧸ LinearMap.range f) := by
+    rw [← hF.restrictScalars_toComplexLinearMap, (f.cokerRestrictScalarsEquiv ℝ).finrank_eq,
+      finrank_real_eq_two_mul_finrank_complex]
+    omega
+  rw [hk, hc]
+  -- Multiplication by `i` is `J` in each of the four induced complex structures.
+  exact LinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_detLineCongr (f := f)
+    (f' := hG.toComplexLinearMap) e₁ e₂ h hz
+    (fun v ↦ by rw [J.complexModule_I_smul, J₁.complexModule_I_smul, he₁])
+    (fun w ↦ by rw [J'.complexModule_I_smul, J₁'.complexModule_I_smul, he₂])
+
 variable [FiniteDimensional ℝ (LinearMap.ker F)] [FiniteDimensional ℝ (W ⧸ LinearMap.range F)]
   [FiniteDimensional ℝ (LinearMap.ker G)] [FiniteDimensional ℝ (W' ⧸ LinearMap.range G)]
 
@@ -403,6 +499,96 @@ theorem IsComplexLinearMap.map_detLineCongr_complexDetLineOrientation
     hG.complexDetLineOrientation_eq (hz.detLineCongr e₁ e₂ h hG he₁ he₂)]
 
 end Congr
+
+/-! ### Direct sums -/
+
+section DirectSum
+
+variable {V' W' : Type*} [AddCommGroup V'] [Module ℝ V'] [AddCommGroup W'] [Module ℝ W']
+  {J₁ : AlmostComplexStructure V'} {J₁' : AlmostComplexStructure W'} {G : V' →ₗ[ℝ] W'}
+  [FiniteDimensional ℝ (LinearMap.ker F)] [FiniteDimensional ℝ (W ⧸ LinearMap.range F)]
+  [FiniteDimensional ℝ (LinearMap.ker G)] [FiniteDimensional ℝ (W' ⧸ LinearMap.range G)]
+
+/-- **The complex orientation of a direct sum.** Let `F` and `G` intertwine almost complex
+structures and have finite-dimensional kernels and cokernels. For complex positive elements `z` of
+the determinant line of `F` and `w` of that of `G`, the element of the determinant line of
+`F ⊕ G` corresponding to `z ⊗ w` (`LinearMap.detLineProdMapEquiv`) is complex positive for the
+product almost complex structures. This is the almost complex counterpart of
+`LinearMap.IsComplexPositiveDetLine.detLineCongrOfEq_detLineProdMapEquiv_symm_tmul`. -/
+theorem IsComplexLinearMap.IsComplexPositiveDetLine.detLineProdMapEquiv_symm_tmul
+    {hF : IsComplexLinearMap J J' F} {hG : IsComplexLinearMap J₁ J₁' G} {z : F.detLine}
+    {w : G.detLine} (hz : hF.IsComplexPositiveDetLine z) (hw : hG.IsComplexPositiveDetLine w) :
+    (hF.prodMap hG).IsComplexPositiveDetLine
+      ((LinearMap.detLineProdMapEquiv F G).symm (z ⊗ₜ w)) := by
+  let := J.complexModule
+  let := J'.complexModule
+  let := J₁.complexModule
+  let := J₁'.complexModule
+  let := J.complexModule_isScalarTower
+  let := J'.complexModule_isScalarTower
+  let := J₁.complexModule_isScalarTower
+  let := J₁'.complexModule_isScalarTower
+  obtain ⟨_, _⟩ := hF.finiteDimensional_ker_coker
+  obtain ⟨_, _⟩ := hG.finiteDimensional_ker_coker
+  -- Read `z` and `w` in the determinant lines of the complex-linear maps underlying `F` and `G`.
+  -- The identifications are explicit: the real maps underlying them are `F` and `G` only by
+  -- definition, and unfolding that inside the direct sum is expensive.
+  have hf := hF.restrictScalars_toComplexLinearMap
+  have hg := hG.restrictScalars_toComplexLinearMap
+  have hz₀ := (hF.isComplexPositiveDetLine_iff_detLineCongrOfEq z).1 hz
+  have hw₀ := (hG.isComplexPositiveDetLine_iff_detLineCongrOfEq w).1 hw
+  -- Likewise the real map underlying the complex direct sum is `F.prodMap G`: both send `(v, v')`
+  -- to `(F v, G v')`, through the `restrictScalars` wrapper and the module structures induced by
+  -- the almost complex structures, so pointwise this holds by definition.
+  have hfg : (hF.toComplexLinearMap.prodMap hG.toComplexLinearMap).restrictScalars ℝ =
+      F.prodMap G :=
+    LinearMap.ext fun _ ↦ rfl
+  -- For the product complex module structures, their direct sum is complex positive.
+  have hsum := hz₀.detLineCongrOfEq_detLineProdMapEquiv_symm_tmul
+    (h := hF.toComplexLinearMap.prodMap hG.toComplexLinearMap) (by rw [hf, hg, hfg]) hw₀
+  -- Multiplication by `i` in the product complex module structures is `J.prod J₁` and
+  -- `J'.prod J₁'`, so the identity of `V × V'` and `W × W'` carries it to complex positivity for
+  -- `hF.prodMap hG`.
+  have hP : IsComplexLinearMap (AlmostComplexStructure.ofComplexModule (V × V'))
+      (AlmostComplexStructure.ofComplexModule (W × W'))
+      ((hF.toComplexLinearMap.prodMap hG.toComplexLinearMap).restrictScalars ℝ) :=
+    (isComplexLinearMap_iff_apply _ _ _).2 fun v ↦ by simp
+  have h := ((hP.isComplexPositiveDetLine_ofComplexModule_iff _).2 hsum).detLineCongr
+    (LinearEquiv.refl ℝ _) (LinearEquiv.refl ℝ _) (G := F.prodMap G)
+    (by simp only [← hfg, LinearEquiv.refl_toLinearMap, LinearMap.comp_id, LinearMap.id_comp])
+    (hF.prodMap hG)
+    (fun v ↦ Prod.ext (by simp [J.complexModule_I_smul]) (by simp [J₁.complexModule_I_smul]))
+    (fun v ↦ Prod.ext (by simp [J'.complexModule_I_smul]) (by simp [J₁'.complexModule_I_smul]))
+  rw [← LinearMap.detLineCongrOfEq_eq_detLineCongr hfg, ← LinearEquiv.trans_apply,
+    LinearMap.detLineCongrOfEq_trans] at h
+  -- The direct sum isomorphism is natural in the summands, so this is the direct sum of `z` and
+  -- `w`.
+  have e := LinearMap.detLineProdMapEquiv_detLineCongrOfEq _ _ hf hg
+    ((LinearMap.detLineProdMapEquiv _ _).symm
+      (LinearMap.detLineCongrOfEq hf.symm z ⊗ₜ LinearMap.detLineCongrOfEq hg.symm w))
+  rw [LinearEquiv.apply_symm_apply, TensorProduct.congr_tmul,
+    LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq,
+    LinearMap.detLineCongrOfEq_apply_detLineCongrOfEq, ← LinearEquiv.eq_symm_apply] at e
+  rwa [← e]
+
+end DirectSum
+
+/-! ### Negating the almost complex structures -/
+
+/-- **Negating the almost complex structures.** A map `F` intertwining `J` and `J'` also
+intertwines `-J` and `-J'` (`TauCeti.IsComplexLinearMap.neg_neg`). The identity anticommutes with
+`J` and `-J`, so it carries a complex positive element `z` of the determinant line of `F` for `J`
+and `J'` to `(-1) ^ (k + c)` times a complex positive element for `-J` and `-J'`, where `2 k` and
+`2 c` are the real dimensions of the kernel and the cokernel of `F`. -/
+theorem IsComplexLinearMap.IsComplexPositiveDetLine.neg_one_pow_smul_neg_neg
+    [FiniteDimensional ℝ (LinearMap.ker F)] [FiniteDimensional ℝ (W ⧸ LinearMap.range F)]
+    {hF : IsComplexLinearMap J J' F} {z : F.detLine} (hz : hF.IsComplexPositiveDetLine z) :
+    hF.neg_neg.IsComplexPositiveDetLine ((-1 : ℝ) ^ (Module.finrank ℝ (LinearMap.ker F) / 2 +
+      Module.finrank ℝ (W ⧸ LinearMap.range F) / 2) • z) := by
+  have h := hz.neg_one_pow_smul_detLineCongr (LinearEquiv.refl ℝ V) (LinearEquiv.refl ℝ W)
+    (by rw [LinearEquiv.refl_toLinearMap, LinearEquiv.refl_toLinearMap, LinearMap.comp_id,
+      LinearMap.id_comp]) hF.neg_neg (fun v ↦ by simp) (fun w ↦ by simp)
+  rwa [LinearMap.detLineCongr_refl, LinearEquiv.refl_apply] at h
 
 /-! ### Reading through a complement of the range -/
 

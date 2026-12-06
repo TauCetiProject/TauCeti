@@ -8,7 +8,8 @@ module
 public import Mathlib.Algebra.Lie.SkewAdjoint
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Geometry.Manifold.VectorField.InfinitesimalAction
-public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.PoissonBracket
+public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import Mathlib.Algebra.Lie.Cochain
 
 import Mathlib.Analysis.Calculus.Deriv.Pow
@@ -19,6 +20,7 @@ import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
 import TauCeti.Geometry.Manifold.Topology
 import TauCeti.Geometry.Symplectic.Hamiltonian.Bracket
+import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 
 /-!
 # Moment maps of infinitesimal actions
@@ -229,6 +231,17 @@ theorem neg (h : σ.IsMomentMap a μ) : (-σ).IsMomentMap a fun x ↦ -μ x wher
   isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
     simp only [LinearMap.neg_apply]
     rw [mvfderiv_fun_neg, SmoothBundleForm.eval₂_neg, h.eval₂_apply, _root_.neg_apply]
+
+/-- A real multiple `c • μ` of a moment map for `σ` is a moment map of the same action for the
+form `c • σ`. -/
+theorem smul (h : σ.IsMomentMap a μ) (c : ℝ) : (c • σ).IsMomentMap a fun x ↦ c • μ x where
+  contMDiff Z := by
+    simp only [LinearMap.smul_apply, smul_eq_mul]
+    exact contMDiff_const.mul (h.contMDiff Z)
+  isHamiltonianVectorField Z := isHamiltonianVectorField_iff.2 fun x v ↦ by
+    simp only [LinearMap.smul_apply]
+    rw [mvfderiv_const_smul (h.mdifferentiableAt Z x) c, SmoothForm.eval₂_smul, h.eval₂_apply,
+      _root_.smul_apply]
 
 /-- **Restriction of moment maps.** Along a Lie algebra homomorphism `f : 𝔥 → 𝔤`, for instance the
 inclusion of a Lie subalgebra, a moment map `μ` of `a` gives the moment map `x ↦ μ x ∘ f` of the

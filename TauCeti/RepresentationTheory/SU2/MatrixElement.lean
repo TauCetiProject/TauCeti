@@ -128,6 +128,25 @@ theorem entrySum_def (i j : ℕ) (A : Matrix (Fin 2) (Fin 2) ℂ) :
       else 0 :=
   (rfl)
 
+/-- The factorial coefficient of `entrySum` as a product of binomial coefficients,
+rescaled by the ratio of monomial norms, on the summation support. -/
+theorem entrySum_coeff_eq_choose {i k s : ℕ}
+    (h : d ≤ s + i + k ∧ s + i ≤ d ∧ s + k ≤ d) :
+    (√(i ! * (d - i)! * k ! * (d - k)!) /
+      (s ! * (s + i + k - d)! * (d - k - s)! * (d - i - s)!) : ℝ) =
+    √(i ! * (d - i)!) / √(k ! * (d - k)!) *
+      (k.choose (s + i + k - d) * (d - k).choose (d - k - s) : ℕ) := by
+  have hp : k - (s + i + k - d) = d - i - s := by omega
+  have hr : d - k - (d - k - s) = s := by omega
+  have hv : √(k ! * (d - k)! : ℝ) ^ 2 = k ! * (d - k)! := Real.sq_sqrt (by positivity)
+  have hv0 : √(k ! * (d - k)! : ℝ) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
+  rw [Nat.cast_mul, Nat.cast_choose ℝ (by omega : s + i + k - d ≤ k),
+    Nat.cast_choose ℝ (Nat.sub_le _ _), hp, hr,
+    show (i ! * (d - i)! * k ! * (d - k)! : ℝ) = (i ! * (d - i)!) * (k ! * (d - k)!) by ring,
+    Real.sqrt_mul (by positivity)]
+  field_simp
+  rw [hv]
+
 /-- The coefficients of `entrySum`, read off the expansion of
 `(A₀₀ z₁ + A₁₀ z₂)^k (A₀₁ z₁ + A₁₁ z₂)^{d-k}`: the term of index `s` is the coefficient of
 `A₀₀^l A₁₀^{k-l} A₀₁^{i-l} A₁₁^{d-k-(i-l)}` with `l = s + i + k - d`. -/
@@ -156,19 +175,7 @@ private theorem entrySum_eq_sum_range {i k : ℕ} (hk : k ≤ d)
     have hp : k - (s + i + k - d) = d - i - s := by omega
     have hq : i - (s + i + k - d) = d - k - s := by omega
     have hr : d - k - (d - k - s) = s := by omega
-    have key : (√(i ! * (d - i)! * k ! * (d - k)!) /
-        (s ! * (s + i + k - d)! * (d - k - s)! * (d - i - s)!) : ℝ) =
-        √(i ! * (d - i)!) / √(k ! * (d - k)!) *
-          (k.choose (s + i + k - d) * (d - k).choose (d - k - s) : ℕ) := by
-      have hv : √(k ! * (d - k)! : ℝ) ^ 2 = k ! * (d - k)! := Real.sq_sqrt (by positivity)
-      have hv0 : √(k ! * (d - k)! : ℝ) ≠ 0 := (Real.sqrt_pos.2 (by positivity)).ne'
-      rw [Nat.cast_mul, Nat.cast_choose ℝ (by omega : s + i + k - d ≤ k),
-        Nat.cast_choose ℝ (Nat.sub_le _ _), hp, hr,
-        show (i ! * (d - i)! * k ! * (d - k)! : ℝ) = (i ! * (d - i)!) * (k ! * (d - k)!) by ring,
-        Real.sqrt_mul (by positivity)]
-      field_simp
-      rw [hv]
-    simp only [hp, hq, hr, key]
+    simp only [entrySum_coeff_eq_choose d hs.2, hp, hq, hr]
     push_cast
     ring
 

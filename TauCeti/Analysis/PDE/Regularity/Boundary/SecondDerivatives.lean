@@ -11,6 +11,7 @@ import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.HyperplaneReflection
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
 import TauCeti.Analysis.PDE.Ellipticity.Extension
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.PDE.Regularity.FlatBoundary
 import TauCeti.Analysis.PDE.Regularity.HigherOrder
@@ -632,7 +633,7 @@ private theorem gradient_ae_eq_normalField {H : Opens E} {e : E} (he : ‖e‖ =
   -- The coordinate derivatives `∂ⱼu = ⟪e, bⱼ⟫ ∂ₑu + ∂_{P bⱼ}u`.
   have hDf (j : Fin (n + 1)) : HasWeakLineDerivOn volume H (W1p.value (u : W1p volume H 2))
       (W1p.value (⟪e, b j⟫_ℝ • d + (dt j : W1p volume H 2))) (b j) :=
-    by rw [W1p.value_add, W1p.value_smul]; exact hd.smul_add_of_normal_tangential he (hdt j)
+    by rw [map_add, map_smul]; exact hd.smul_add_of_normal_tangential he (hdt j)
   -- The equation holds almost everywhere on `V`, where the coefficients are `C¹`.
   have hstrong := ae_sum_sum_eq_neg_of_hasWeakLineDerivOn (fun i j => (ha i j).mono hVr)
     (locallyIntegrableOn_of_locallyIntegrable_restrict ((hf.mono_measure
@@ -765,7 +766,7 @@ theorem exists_hasWeakLineDerivOn_w1p_and_holderOnWith_preciseRepresentative_res
           (inv_ne_zero (norm_ne_zero_iff.2 hν)) ν w)
   -- Split `w` into its normal part `⟪e, w⟫ e` and its tangential part.
   refine ⟨⟪e, w⟫_ℝ • d + (dτ : W1p volume H 2),
-    by rw [W1p.value_add, W1p.value_smul]; exact hd.smul_add_of_normal_tangential he hdτ, ?_⟩
+    by rw [map_add, map_smul]; exact hd.smul_add_of_normal_tangential he hdτ, ?_⟩
   · -- The gradient agrees on `B(y₀, r / 4) ∩ H` with `⟪e, w⟫ G + ∇(∂_{P w} u)`, whose precise
     -- representative is Hölder on the closed half-ball of radius `r / 4`.
     set gτ := preciseRepresentative (volume.restrict (H : Set E))

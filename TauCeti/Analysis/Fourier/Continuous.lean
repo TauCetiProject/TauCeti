@@ -8,6 +8,9 @@ module
 public import Mathlib.Analysis.Calculus.ParametricIntegral
 public import Mathlib.Analysis.Fourier.FourierTransform
 
+import Mathlib.MeasureTheory.Group.Integral
+import Mathlib.MeasureTheory.Measure.Haar.Unique
+
 /-!
 # The Fourier integral of an integrable function
 
@@ -19,7 +22,8 @@ at every call site.
 
 This file also records the elementary algebraic and `L¹` properties of the Fourier integral of a
 function: it is homogeneous for every function, additive on integrable functions and zero on
-non-integrable ones, it is bounded from `L¹` to `L^∞` with norm at most one, and `L¹` convergence
+non-integrable ones, it is self-dual for a bounded bilinear pairing of two integrable functions,
+it is bounded from `L¹` to `L^∞` with norm at most one, and `L¹` convergence
 of integrable functions makes their Fourier integrals converge uniformly. For a family of functions
 depending on a real parameter, the inverse Fourier integral can be differentiated in the parameter
 under the integral sign under the usual domination hypothesis.
@@ -39,6 +43,9 @@ under the integral sign under the usual domination hypothesis.
 * `MeasureTheory.Integrable.fourierChar_smul`: an integrable function times a measurable phase
   `𝐞 (φ ξ)` is integrable.
 * `TauCeti.eLpNorm_fourier_top_le`: `‖𝓕 f‖_∞ ≤ ‖f‖₁`.
+* `MeasureTheory.Integrable.integral_bilin_fourier_eq`,
+  `MeasureTheory.Integrable.integral_bilin_fourierInv_eq`: the Fourier transform and its inverse
+  are self-dual for a bounded bilinear pairing of two integrable functions.
 * `MeasureTheory.Integrable.tendstoUniformly_fourier`: if integrable `gᵢ` tend to an integrable
   `f` in `L¹`, then `𝓕 gᵢ` tends to `𝓕 f` uniformly.
 * `Real.hasDerivAt_fourierInv_of_dominated_loc_of_deriv_le`: differentiation in a real parameter
@@ -154,6 +161,31 @@ theorem tendstoUniformly_fourier {ι : Type*} {l : Filter ι} {g : ι → V → 
   refine (Real.norm_fourier_le_integral_norm _ _).trans_lt ?_
   rwa [integral_norm_eq_lintegral_eNorm ((hg i).1.sub hf.1),
     ← eLpNorm_one_eq_lintegral_eNorm ((hg i).1.sub hf.1)]
+
+section Duality
+
+variable {F G : Type*} [NormedAddCommGroup F] [NormedSpace ℂ F] [NormedAddCommGroup G]
+  [NormedSpace ℂ G] [CompleteSpace E] [CompleteSpace F] {g : V → F}
+
+/-- **Self-duality of the Fourier transform** for integrable functions and a bounded bilinear
+pairing: `∫ M (𝓕 f ξ) (g ξ) dξ = ∫ M (f x) (𝓕 g x) dx`. This is Mathlib's
+`VectorFourier.integral_bilin_fourierIntegral_eq_flip` for the inner-product pairing. -/
+theorem integral_bilin_fourier_eq (hf : Integrable f) (hg : Integrable g)
+    (M : E →L[ℂ] F →L[ℂ] G) :
+    ∫ ξ, M (𝓕 f ξ) (g ξ) = ∫ x, M (f x) (𝓕 g x) := by
+  simpa using! VectorFourier.integral_bilin_fourierIntegral_eq_flip M (L := innerₗ V)
+    Real.continuous_fourierChar continuous_inner hf hg
+
+/-- **Self-duality of the inverse Fourier transform** for integrable functions and a bounded
+bilinear pairing: `∫ M (𝓕⁻ f ξ) (g ξ) dξ = ∫ M (f x) (𝓕⁻ g x) dx`. -/
+theorem integral_bilin_fourierInv_eq (hf : Integrable f) (hg : Integrable g)
+    (M : E →L[ℂ] F →L[ℂ] G) :
+    ∫ ξ, M (𝓕⁻ f ξ) (g ξ) = ∫ x, M (f x) (𝓕⁻ g x) := by
+  rw [Real.fourierInv_eq_fourier_comp_neg, (hf.comp_neg).integral_bilin_fourier_eq hg M,
+    ← integral_neg_eq_self]
+  simp only [neg_neg, Real.fourierInv_eq_fourier_neg]
+
+end Duality
 
 end MeasureTheory.Integrable
 

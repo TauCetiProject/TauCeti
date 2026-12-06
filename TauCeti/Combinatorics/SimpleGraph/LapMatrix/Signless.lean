@@ -8,12 +8,14 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import TauCeti.Combinatorics.SimpleGraph.Bipartite
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
@@ -67,6 +69,8 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   ordered ring with trivial star.
 * `SimpleGraph.signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly ordered ring,
   `Q u = 0` if and only if `u_x + u_y = 0` for every edge `xy`.
+* `SimpleGraph.exists_ne_zero_signlessLapMatrix_mulVec_eq_zero_iff`: over a linearly and strictly
+  ordered ring, `Q` has a nonzero null vector exactly when some connected component is bipartite.
 * `SimpleGraph.unsignedIncMatrix_mul_transpose`: `U Uᵀ = Q`.
 * `SimpleGraph.signlessLapMatrix_eq_sum_edgeSignlessLapMatrix`: the signless Laplacian
   over an additive commutative monoid with one is the sum of its edge contributions.
@@ -75,6 +79,10 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
 * `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
+
+The second-moment identity `SimpleGraph.sum_map_sq_signlessLapSpectrum` is adapted from
+`ASGT/LineSystemsAndSwitching/SpectralDetermination.lean` of the project `lean-ASGT`
+(https://github.com/bjbraams/lean-ASGT).
 
 ## References
 
@@ -173,6 +181,15 @@ def signlessLapMatrix (R : Type*) [AddMonoidWithOne R] : Matrix V V R :=
 theorem signlessLapMatrix_def (R : Type*) [AddMonoidWithOne R] :
     G.signlessLapMatrix R = G.degMatrix R + G.adjMatrix R :=
   (rfl)
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj] in
+/-- An isomorphism carries the signless Laplacian to the signless Laplacian. -/
+theorem Iso.reindex_signlessLapMatrix {R : Type*} [AddMonoidWithOne R] (e : G ≃g H) :
+    (G.signlessLapMatrix R).reindex e e = H.signlessLapMatrix R := by
+  rw [signlessLapMatrix_def, signlessLapMatrix_def, ← e.reindex_degMatrix,
+    ← e.reindex_adjMatrix R]
+  ext i j
+  simp
 
 /-- The trace of the signless Laplacian is twice the number of edges of `G`. -/
 theorem trace_signlessLapMatrix_eq_twice_card_edges (R : Type*) [NonAssocSemiring R] :
@@ -305,6 +322,16 @@ theorem signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R
     rw [signlessLapMatrix_mulVec_apply, Pi.zero_apply]
     exact sum_eq_zero fun j hj ↦ h ((mem_neighborFinset _ _ _).1 hj)
 
+/-- **The kernel of the signless Laplacian and bipartite components.** Over a linearly and
+strictly ordered ring, the signless Laplacian `Q` has a nonzero null vector exactly when some
+connected component of the graph is bipartite. -/
+theorem exists_ne_zero_signlessLapMatrix_mulVec_eq_zero_iff {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] :
+    (∃ u : V → R, u ≠ 0 ∧ G.signlessLapMatrix R *ᵥ u = 0) ↔
+      ∃ c : G.ConnectedComponent, (G.induce c.supp).IsBipartite := by
+  simp only [signlessLapMatrix_mulVec_eq_zero_iff]
+  exact G.exists_ne_zero_forall_adj_add_eq_zero_iff
+
 /-- The unsigned incidence matrix `U` satisfies `U Uᵀ = Q`. -/
 @[simp]
 theorem unsignedIncMatrix_mul_transpose (R : Type*) [NonAssocSemiring R] :
@@ -435,5 +462,25 @@ theorem signlessLapEigenvalues_le_two_mul_maxDegree (i : Fin (Fintype.card V)) :
     rw [Real.norm_eq_abs, abs_of_nonneg (G.signlessLapMatrix_apply_nonneg v w)]
   exact (Real.le_norm_self _).trans ((spectrum.norm_le_norm_of_mem hspec).trans
     (G.linfty_opNorm_le_two_mul_maxDegree_of_forall_norm_apply_le_signlessLapMatrix hrow))
+
+/-- The sum of the squares of the signless Laplacian eigenvalues is `∑ᵥ dᵥ² + 2m`, where `m` is
+the number of edges. -/
+@[simp]
+theorem sum_map_sq_signlessLapSpectrum :
+    (G.signlessLapSpectrum.map (· ^ 2)).sum = ∑ v, (G.degree v : ℝ) ^ 2 + 2 * #G.edgeFinset := by
+  have h := G.trace_sq_degMatrix_add_smul_adjMatrix ℝ 1
+  rw [one_smul, ← signlessLapMatrix_def, one_pow, one_mul] at h
+  rw [signlessLapSpectrum_eq_map_signlessLapEigenvalues, Multiset.map_map,
+    signlessLapEigenvalues_def, ← h]
+  exact ((G.isHermitian_signlessLapMatrix ℝ).sum_eigenvalues₀_pow_eq_re_trace_pow 2).trans
+    RCLike.re_to_real
+
+variable {W : Type*} [Fintype W] [DecidableEq W] {G} {H : SimpleGraph W} [DecidableRel H.Adj]
+
+/-- Isomorphic graphs have the same signless Laplacian spectrum. -/
+theorem Iso.signlessLapSpectrum_eq (e : G ≃g H) :
+    G.signlessLapSpectrum = H.signlessLapSpectrum := by
+  rw [signlessLapSpectrum_eq_roots_charpoly, signlessLapSpectrum_eq_roots_charpoly,
+    ← e.reindex_signlessLapMatrix, charpoly_reindex]
 
 end SimpleGraph
