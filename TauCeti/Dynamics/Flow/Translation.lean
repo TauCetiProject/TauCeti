@@ -43,7 +43,8 @@ along the filter `atBot ×ˢ ⊤`.
   (`Function.Periodic.exists_periodic_iff_of_tendsto_atBot`): translations act freely, and the
   stabilizer of the action of `ℝ × ℝ / ℤ` is finite.
 
-Translation along `s` alone acts on the maps that are periodic in `s`. Its rest points are the maps
+Translation along `s` alone acts on the maps that are periodic in `s`: its periods at `u` are the
+periods of `u` in `s` (`TauCeti.mem_periods_translationFlow_fst_iff`). Its rest points are the maps
 that do not depend on `s` (`ContinuousMap.forall_translationFlow_apply_eq_iff`). A map `u` of
 period `T > 0` in `s` that depends on `s` is a periodic trajectory of this flow
 (`ContinuousMap.translationTrajectory`), so its closed orbit has a multiplicity `m`
@@ -63,6 +64,8 @@ stabilizers. Only continuity is used; no equation is involved.
 ## Main definitions
 
 * `TauCeti.translationFlow v`: the flow on `C(G, X)` translating the domain along `v`.
+* `ContinuousMap.translationTrajectory`: a map of the plane, periodic and nonconstant in its first
+  coordinate, as a periodic trajectory of the translation flow along `(1, 0)`.
 
 ## Main results
 
@@ -77,10 +80,10 @@ stabilizers. Only continuity is used; no equation is involved.
   of a cylinder which is not time-invariant are `(1 / n) ℤ`.
 * `Function.Periodic.exists_periodic_iff_of_tendsto_atBot`: the periods of a cylinder with a
   constant end which is not time-invariant are `{0} × (1 / n) ℤ`.
+* `TauCeti.mem_periods_translationFlow_fst_iff`: the periods along `(1, 0)` are the periods in the
+  first coordinate.
 * `ContinuousMap.forall_translationFlow_apply_eq_iff`: the rest points of the translation in `s`
   are the maps that do not depend on `s`.
-* `ContinuousMap.translationTrajectory`: a map periodic in `s` that depends on `s`, as a periodic
-  trajectory of the translation in `s`.
 * `ContinuousMap.periods_translationFlow_eq_zmultiples`: its periods in `s` are the multiples of
   `T / m`, for the multiplicity `m` of its closed orbit.
 * `ContinuousMap.apply_add_div_multiplicity`: `T / m` is a period of it in `s`.
@@ -249,6 +252,31 @@ theorem exists_periodic_iff_of_tendsto_atBot [T2Space X] (h₁ : Periodic u (0, 
   · rwa [← hP, mem_periods_translationFlow, hc₂ c hc₁] at hc₂'
 
 end Function.Periodic
+
+/-! ### Periods in the first coordinate of the plane -/
+
+namespace TauCeti
+
+section FirstCoordinate
+
+variable {Y : Type*} [TopologicalSpace Y] {u : C(ℝ × ℝ, Y)} {c : ℝ}
+
+/-- The periods of the translation flow along `(1, 0)` at a map `u` of the plane are the periods of
+`u` in its first coordinate. -/
+theorem mem_periods_translationFlow_fst_iff :
+    c ∈ (translationFlow ((1, 0) : ℝ × ℝ)).periods u ↔ ∀ s t, u (s + c, t) = u (s, t) := by
+  rw [mem_periods_translationFlow, Periodic, Prod.forall]
+  simp
+
+/-- The minimal period of the translation flow along `(1, 0)` at `u` is a period of `u` in its
+first coordinate. -/
+theorem apply_add_minimalPeriod_translationFlow_fst :
+    ∀ s t, u (s + (translationFlow ((1, 0) : ℝ × ℝ)).minimalPeriod u, t) = u (s, t) :=
+  mem_periods_translationFlow_fst_iff.1 ((Flow.mem_periods _).2 (Flow.apply_minimalPeriod _ u))
+
+end FirstCoordinate
+
+end TauCeti
 
 /-! ### Maps periodic in the first coordinate of the cylinder -/
 
