@@ -123,13 +123,8 @@ theorem b_mem : b ∈ M23 := M23_def ▸ Subgroup.subset_closure (by simp)
 
 /-- The copies of the two ATLAS generators in the carrier of the model generate it. -/
 theorem closure_pair_eq_top :
-    Subgroup.closure ({⟨a, a_mem⟩, ⟨b, b_mem⟩} : Set M23) = ⊤ := by
-  have h : Subgroup.closure (M23.subtype ⁻¹' {a, b}) = ⊤ := by
-    rw [M23_def]
-    exact Subgroup.closure_preimage_eq_top _
-  rw [eq_top_iff, ← h]
-  refine Subgroup.closure_mono ?_
-  rintro ⟨x, hx⟩ (rfl | rfl) <;> simp
+    Subgroup.closure ({⟨a, a_mem⟩, ⟨b, b_mem⟩} : Set M23) = ⊤ :=
+  Subgroup.closure_pair_eq_top_of_eq_closure a_mem b_mem M23_def
 
 /-- The generator `M23.a`, given by its table of images; it is an involution. -/
 private def aTable : Equiv.Perm (Fin 23) where

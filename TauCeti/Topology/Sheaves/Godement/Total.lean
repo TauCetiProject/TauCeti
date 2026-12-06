@@ -10,6 +10,9 @@ public import Mathlib.Algebra.Homology.Embedding.StupidTrunc
 public import TauCeti.Algebra.Homology.TotalComplex.UpNat
 public import TauCeti.Topology.Sheaves.Godement.Basic
 
+import TauCeti.Algebra.Homology.Embedding.ExtendSubobject
+import TauCeti.Algebra.Homology.TotalComplex.Basic
+
 /-!
 # Totalized Godement resolutions
 
@@ -33,6 +36,12 @@ quasi-isomorphism of the total augmentation.
 * `TauCeti.Topology.godementTotal`: the total complex, augmented by
   `TauCeti.Topology.toGodementTotal`.
 * `TauCeti.Topology.godementTotalAt`: the total complex in the original integer grading.
+
+## Main results
+
+* `TauCeti.Topology.mono_toGodementTotalAtPlus_hom`: for sheaves valued in a concrete category
+  with the usual stalk hypotheses, such as sheaves of modules, the augmentation of a complex
+  vanishing below `b` into its Godement total at `b` is a monomorphism.
 -/
 
 public section
@@ -267,6 +276,12 @@ abbrev godementTotalAtPlus : CochainComplex (X.Sheaf C) ℤ ⥤ CochainComplex.P
   (CochainComplex.plus _).lift (godementTotalAt C X b)
     (fun _ ↦ ⟨b, inferInstance⟩)
 
+/-- The bounded-below Godement total vanishes below its starting degree. Instance search does not
+see through the full subcategory lift, so this restates `isStrictlyGE_godementTotalAt`. -/
+instance isStrictlyGE_godementTotalAtPlus_obj (K : CochainComplex (X.Sheaf C) ℤ) :
+    ((godementTotalAtPlus C X b).obj K).obj.IsStrictlyGE b :=
+  isStrictlyGE_godementTotalAt C X b K
+
 /-- For a complex vanishing below the chosen bound, the augmentation starts at the original
 complex. The stupid truncation inclusion is invertible in this case. -/
 def toGodementTotalAtPlus (K : CochainComplex.Plus (X.Sheaf C)) [K.obj.IsStrictlyGE b] :
@@ -310,5 +325,42 @@ lemma quasiIso_toGodementTotalAtPlus_hom (K : CochainComplex.Plus (X.Sheaf C))
   simpa only [ιStupidTrunc_comp_toGodementTotalAtPlus_hom] using this
 
 end BoundedBelow
+
+section Mono
+
+variable {FC : C → C → Type*} {CC : C → Type u} [∀ X Y, FunLike (FC X Y) (CC X) (CC Y)]
+  [instCC : ConcreteCategory.{u} C FC] [PreservesFilteredColimits (CategoryTheory.forget C)]
+  [HasLimits C] [PreservesLimits (CategoryTheory.forget C)]
+  [(CategoryTheory.forget C).ReflectsIsomorphisms]
+
+include instCC
+
+/-- For sheaves valued in a concrete category with the usual stalk hypotheses, such as sheaves
+of modules, the augmentation into the totalized Godement resolution is a monomorphism: in each
+degree it is the monomorphism into the Godement sheaf followed by the inclusion of a summand. -/
+instance mono_toGodementTotal_app (K : CochainComplex (X.Sheaf C) ℕ) :
+    Mono ((toGodementTotal C X).app K) :=
+  mono_of_mono_f _ fun q ↦ by
+    rw [toGodementTotal_app_f]
+    -- the summand index condition `0 + q = q` holds only up to unfolding `ComplexShape.π`, so
+    -- instance search cannot find `mono_ιTotal` here
+    exact @mono_comp _ _ _ _ _ _ (mono_toGodement_app C X _) _ (mono_ιTotal _ _ _ _ _ _)
+
+/-- The augmentation of the stupid truncation into the Godement total at `b` is a
+monomorphism. -/
+instance mono_toGodementTotalAt_app (b : ℤ) (K : CochainComplex (X.Sheaf C) ℤ) :
+    Mono ((toGodementTotalAt C X b).app K) := by
+  rw [toGodementTotalAt_app]
+  infer_instance
+
+/-- The augmentation of a complex vanishing below `b` into its Godement total at `b` is a
+monomorphism. -/
+instance mono_toGodementTotalAtPlus_hom (b : ℤ) (K : CochainComplex.Plus (X.Sheaf C))
+    [K.obj.IsStrictlyGE b] : Mono (toGodementTotalAtPlus C X b K).hom := by
+  rw [← IsIso.inv_hom_id_assoc (K.obj.ιStupidTrunc (ComplexShape.embeddingUpIntGE b))
+    (toGodementTotalAtPlus C X b K).hom, ιStupidTrunc_comp_toGodementTotalAtPlus_hom]
+  infer_instance
+
+end Mono
 
 end TauCeti.Topology

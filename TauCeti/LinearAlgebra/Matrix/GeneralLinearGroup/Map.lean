@@ -36,7 +36,10 @@ all of which a construction transporting a group of matrices along a change of s
   the case of the inclusion of a subring, and
   `Matrix.GeneralLinearGroup.map_mem_range_map_subtype_iff` compares the subrings on the two sides
   of a ring hom.
+* `Matrix.GeneralLinearGroup.mul_inv_entry_mem`: an entry of `(x * y)⁻¹` lies in an additive
+  submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
+* `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
 * `Matrix.GeneralLinearGroup.mem_ker_map_quotientMk_iff`: the kernel of reduction modulo an ideal
@@ -155,6 +158,15 @@ theorem map_mem_range_map_subtype_iff {f : R →+* S} {r : Subring R} {s : Subri
       g ∈ (Matrix.GeneralLinearGroup.map (n := n) r.subtype).range := by
   simp only [mem_range_map_subtype_iff, ← map_inv, Matrix.GeneralLinearGroup.map_apply, h]
 
+/-- An entry of `(x * y)⁻¹` lies in an additive submonoid `s` whenever every summand of the
+matrix product `y⁻¹ * x⁻¹` at that entry does. -/
+theorem mul_inv_entry_mem {M : Type*} [SetLike M S] [AddSubmonoidClass M S] {s : M}
+    {x y : GL n S} {a b : n}
+    (h : ∀ c : n, (↑y⁻¹ : Matrix n n S) a c * (↑x⁻¹ : Matrix n n S) c b ∈ s) :
+    (↑(x * y)⁻¹ : Matrix n n S) a b ∈ s := by
+  rw [_root_.mul_inv_rev, Units.val_mul, Matrix.mul_apply]
+  exact sum_mem fun c _ ↦ h c
+
 /-- Change of scalars commutes with negation. Together with Mathlib's `map_one`, `map_mul` and
 `map_inv`, this lets subgroup constructions involving `-1`, such as `Subgroup.adjoinNegOne`, be
 transported along `Matrix.GeneralLinearGroup.map f`. -/
@@ -255,6 +267,15 @@ theorem map_mem_glpos_iff {f : R →+* S} (hf : Monotone f) {g : GL n R} :
     exact lt_of_le_of_ne (by simpa using hf h.le) (Ne.symm (g.det.isUnit.map f).ne_zero)
 
 end StrictOrdered
+
+/-- Iterating `Matrix.GeneralLinearGroup.map σ` `l` times equals `map (σ ^ l)`. -/
+theorem map_iterate (σ : R →+* R) (l : ℕ) (g : GL n R) :
+    (map σ)^[l] g = map (σ ^ l) g := by
+  induction l with
+  | zero => simp [RingHom.one_def]
+  | succ l ih =>
+    rw [Function.iterate_succ_apply', ih, ← MonoidHom.comp_apply, ← map_comp, ← RingHom.mul_def,
+      ← pow_succ']
 
 end Matrix.GeneralLinearGroup
 

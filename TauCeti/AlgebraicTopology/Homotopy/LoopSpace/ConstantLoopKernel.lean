@@ -13,7 +13,7 @@ public import TauCeti.AlgebraicTopology.Homotopy.LoopSpace.ReducedHomology
 public import TauCeti.AlgebraicTopology.Singular.Contractible
 public import TauCeti.AlgebraicTopology.Singular.Homotopy.WeakHomotopyEquivalence
 public import TauCeti.Topology.MappingSpace.Sphere.Basic
-public import TauCeti.Topology.MappingSpace.Sphere.Moore
+public import TauCeti.Topology.MappingSpace.Sphere.Moore.Basic
 public import TauCeti.Topology.PathSpace.Moore.From
 
 /-!

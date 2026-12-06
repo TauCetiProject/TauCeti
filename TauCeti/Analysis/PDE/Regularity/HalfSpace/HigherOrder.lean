@@ -9,6 +9,7 @@ public import TauCeti.Analysis.PDE.Regularity.HalfSpace.Basic
 import TauCeti.Analysis.Calculus.ContDiff.BoundedDerivatives
 import TauCeti.Analysis.InnerProductSpace.HalfSpace
 import TauCeti.Analysis.InnerProductSpace.OrthogonalSpanSingleton
+import TauCeti.Analysis.PDE.Ellipticity.Regularity
 import TauCeti.Analysis.PDE.Regularity.DifferentiatedEquation
 import TauCeti.Analysis.PDE.Regularity.HigherOrder
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormalTangential

@@ -43,6 +43,8 @@ into the ring `L` where the element lives, which is what happens when `R` and `P
   `A` is generated as an `R`-algebra by a finite set of elements integral over `B` via `f`.
 * `IsIntegral.natCast_pow_mul_pow`: if `b x` is integral over `R` for a natural number
   `b`, then so is `b ^ n x ^ j` for `j ≤ n`.
+* `IsIntegral.star`: the conjugate of an integral element of a commutative star algebra is
+  integral.
 * `IsOfFinOrder.isIntegral`: a finite-order element of a ring is integral over `ℤ`.
 * `MonoidHom.isIntegral_coe_apply`: the values of a homomorphism from a finite monoid to the units
   of a ring, such as the values of a character of a finite group, are integral over `ℤ`.
@@ -239,6 +241,20 @@ theorem AlgHom.finite_of_adjoin_eq_top {R B A : Type*} [CommRing R] [CommRing B]
   rw [← Algebra.top_toSubmodule, ← htop]
   exact fg_adjoin_of_finite hs hint
 
+/-- An algebra homomorphism is integral-valued if its values on a set of algebra generators
+are integral over the base ring. -/
+theorem AlgHom.isIntegral_of_adjoin_eq_top {R A B : Type*} [CommRing R] [Semiring A] [CommRing B]
+    [Algebra R A] [Algebra R B] (φ : A →ₐ[R] B) {s : Set A} (hgen : Algebra.adjoin R s = ⊤)
+    (hs : ∀ x ∈ s, IsIntegral R (φ x)) (a : A) : IsIntegral R (φ a) := by
+  have hle : Algebra.adjoin R s ≤ (integralClosure R B).comap φ := by
+    apply Algebra.adjoin_le
+    intro x hx
+    rw [SetLike.mem_coe, Subalgebra.mem_comap, mem_integralClosure_iff]
+    exact hs x hx
+  rw [hgen] at hle
+  have ha := hle (Algebra.mem_top : a ∈ (⊤ : Subalgebra R A))
+  rwa [Subalgebra.mem_comap, mem_integralClosure_iff] at ha
+
 /-- If `b x` is integral over `R` for a natural number `b`, then so is `b ^ n x ^ j` for
 `j ≤ n`. -/
 theorem IsIntegral.natCast_pow_mul_pow {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
@@ -249,6 +265,15 @@ theorem IsIntegral.natCast_pow_mul_pow {R A : Type*} [CommRing R] [Ring A] [Alge
   obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hj
   rw [pow_add, mul_assoc, ← (Nat.cast_commute b x).mul_pow, ← Nat.cast_pow, ← nsmul_eq_mul]
   exact (hbx.pow j).smul _
+
+/-- In a commutative star algebra over a commutative star ring, the conjugate of an integral
+element is integral: conjugating the coefficients of a monic polynomial killing `x` gives a monic
+polynomial killing `star x`. -/
+theorem IsIntegral.star {R A : Type*} [CommRing R] [StarRing R] [CommRing A]
+    [StarRing A] [Algebra R A] [StarModule R A] {x : A} (hx : IsIntegral R x) :
+    IsIntegral R (star x) :=
+  hx.map_of_comp_eq (starRingEnd R) (starRingEnd A)
+    (RingHom.ext fun r ↦ algebraMap_star_comm r)
 
 /-- Every finite-order element of a ring is integral over `ℤ`: it is a root of the monic
 polynomial `X ^ orderOf x - 1`. -/

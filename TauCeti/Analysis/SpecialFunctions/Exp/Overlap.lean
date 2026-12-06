@@ -36,6 +36,8 @@ decays at rate `b` in the distance to a finite multiset `S` of points and `g` in
 
 * `TauCeti.mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub`: the product is at most
   `K L exp (-(c δ)) ∑_{a ∈ S} exp (-((b - c) ‖z - a‖))`.
+* `TauCeti.mul_le_mul_mul_card_mul_exp_of_forall_le_norm_sub`: hence at most
+  `K L |S| exp (-(c δ))`, uniformly in `z`.
 -/
 
 public section
@@ -157,5 +159,30 @@ theorem mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub {f g : E → ℝ} {S T 
     (hg z ‖z - a'‖ fun x hx ↦ ha'min x (Multiset.mem_toFinset.2 hx)) hδ hK hL).trans ?_
   exact mul_le_mul_of_nonneg_left (Multiset.single_le_sum hterm _ (Multiset.mem_map_of_mem _ ha))
     (by positivity)
+
+/-- **Overlap of functions decaying away from separated finite sets of centres, uniformly.** In
+the setting of `mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub`, each of the exponentials about
+the points of `S` is at most one, so
+
+`f z g z ≤ K L |S| exp (-(c δ))`,
+
+where `|S|` is the number of points of `S`, counted with multiplicity. -/
+theorem mul_le_mul_mul_card_mul_exp_of_forall_le_norm_sub {f g : E → ℝ} {S T : Multiset E}
+    {b δ : ℝ} (hc : 0 ≤ c) (hcb : c < b) (hf₀ : ∀ z, 0 ≤ f z) (hg₀ : ∀ z, 0 ≤ g z)
+    (hf : ∀ z ρ, (∀ a ∈ S, ρ ≤ ‖z - a‖) → f z ≤ K * Real.exp (-(b * ρ)))
+    (hg : ∀ z ρ, (∀ a ∈ T, ρ ≤ ‖z - a‖) → g z ≤ L * Real.exp (-(b * ρ)))
+    (hST : ∀ a ∈ S, ∀ a' ∈ T, δ ≤ ‖a - a'‖) (z : E) :
+    f z * g z ≤ K * L * S.card * Real.exp (-(c * δ)) := by
+  have hK : 0 ≤ K := by simpa using (hf₀ z).trans (hf z 0 fun a _ ↦ norm_nonneg _)
+  have hL : 0 ≤ L := by simpa using (hg₀ z).trans (hg z 0 fun a _ ↦ norm_nonneg _)
+  have hsum : (S.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))).sum ≤ S.card := by
+    simpa using Multiset.sum_le_card_nsmul (S.map fun a ↦ Real.exp (-((b - c) * ‖z - a‖))) 1
+      fun r hr ↦ by
+        obtain ⟨a, -, rfl⟩ := Multiset.mem_map.1 hr
+        exact Real.exp_le_one_iff.2
+          (neg_nonpos.2 (mul_nonneg (sub_nonneg.2 hcb.le) (norm_nonneg _)))
+  calc _ ≤ _ := mul_le_mul_exp_mul_sum_exp_of_forall_le_norm_sub hc hcb hf₀ hg₀ hf hg hST z
+    _ ≤ K * L * Real.exp (-(c * δ)) * S.card := by gcongr
+    _ = K * L * S.card * Real.exp (-(c * δ)) := by ring
 
 end TauCeti

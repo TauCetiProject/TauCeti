@@ -60,7 +60,7 @@ vanishes on the critical points of other indices (`TauCeti.signedMorseCochainExt
 (`TauCeti.signedMorseCochainRestriction`); restriction undoes extension. Both intertwine the
 coboundary `δa = a ∘ ∂` with the total boundary with coefficients in `R`. Products of cochains,
 such as the cup product of
-`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.SignedCohomology`, are built from products of
+`TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Signed.Cohomology`, are built from products of
 linear forms on all Morse chains through them.
 
 ## Main declarations
@@ -96,7 +96,8 @@ In the namespace `TauCeti`:
 
 * `signedMorseCochainExtension`, `signedMorseCochainRestriction`: integral cochains as linear forms
   on all Morse chains, and back, with
-  `signedMorseCochainRestriction_signedMorseCochainExtension`.
+  `signedMorseCochainRestriction_signedMorseCochainExtension` and, for linear forms of one degree,
+  `signedMorseCochainExtension_signedMorseCochainRestriction`.
 * `signedMorseCochainExtension_comp_signReversal`,
   `signedMorseCochainRestriction_comp_signReversal`: compatibility with sign reversals of the
   chains.
@@ -105,6 +106,12 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `signedMorseCochainExtension_comp_signedMorseBoundaryAt`,
   `signedMorseCochainRestriction_comp_signedMorseBoundaryAt`: compatibility with the coboundary.
+* `signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff`: a cochain is a cocycle
+  exactly when its extension vanishes on boundaries, and
+  `signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range`: the restriction of a form
+  composed with the total Morse boundary is a coboundary.
+* `comp_signedMorseBoundary_eq_zero_of_finrank_le`: a linear form of top degree vanishes on
+  boundaries.
 
 ## References
 
@@ -505,6 +512,21 @@ theorem signedMorseCochainRestriction_signedMorseCochainExtension (i : ℕ)
       signedMorseCochainExtension_single_of_eq _ _ p.property, one_mul,
       Finsupp.map_single_int a p k]
 
+/-- **Extension undoes restriction** on linear forms of degree `n`. Extending the restriction to
+the chains of index `n` of an `R`-linear form `φ` on all Morse chains which vanishes at the
+critical points of index other than `n` gives back `φ`. -/
+theorem signedMorseCochainExtension_signedMorseCochainRestriction (n : ℕ)
+    {φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R}
+    (hφ : ∀ p : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f p ≠ n →
+      φ (Finsupp.single p 1) = 0) :
+    signedMorseCochainExtension f R n (signedMorseCochainRestriction f R n φ) = φ :=
+  Finsupp.lhom_ext fun p r ↦ by
+    by_cases hp : manifoldMorseIndex 𝓘(ℝ, E) f p = n
+    · rw [signedMorseCochainExtension_single_of_eq _ _ hp, signedMorseCochainRestriction_single,
+        one_smul, ← smul_eq_mul, ← map_smul, Finsupp.smul_single_one]
+    · rw [signedMorseCochainExtension_single_of_ne _ _ hp, ← Finsupp.smul_single_one, map_smul,
+        hφ p hp, smul_zero]
+
 end Extension
 
 namespace IsAdaptedPseudoGradient
@@ -534,6 +556,61 @@ theorem signedMorseCochainRestriction_comp_signedMorseBoundaryAt (n : ℕ)
   rw [LinearMap.comp_apply, signedMorseCochainRestriction_apply,
     signedMorseCochainRestriction_apply, LinearMap.comp_apply, mapRange_signedMorseBoundaryAt,
     mapDomain_signedMorseBoundaryAt]
+
+/-- **Restricting to index zero kills boundaries.** The restriction to the integral chains of index
+`0` of a linear form composed with the total Morse boundary vanishes, since the Morse boundary of a
+critical point of index `0` is zero. -/
+@[simp]
+theorem signedMorseCochainRestriction_zero_comp_signedMorseBoundary
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R) :
+    signedMorseCochainRestriction f R 0 (φ ∘ₗ hX.signedMorseBoundary 𝔬 hf R) = 0 :=
+  Finsupp.lhom_ext fun p k ↦ by
+    rw [signedMorseCochainRestriction_single, LinearMap.comp_apply,
+      signedMorseBoundary_single_eq_zero_of_morseIndex_eq_zero hf p.property, map_zero, smul_zero,
+      LinearMap.zero_apply]
+
+/-- **Cocycles extend to forms vanishing on boundaries.** The extension of an integral cochain `a`
+of index `i` vanishes on boundaries exactly when `a ∘ ∂` vanishes on the integral chains of index
+`i + 1`. -/
+theorem signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff {i : ℕ}
+    (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = i} →₀ ℤ) →ₗ[ℤ] R) :
+    signedMorseCochainExtension f R i a ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0 ↔
+      a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ i = 0 := by
+  rw [← signedMorseCochainExtension_comp_signedMorseBoundaryAt]
+  exact ⟨fun h0 ↦ by rw [← signedMorseCochainRestriction_signedMorseCochainExtension (i + 1)
+    (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ i), h0, map_zero], fun h0 ↦ by rw [h0, map_zero]⟩
+
+/-- **Forms of top degree kill boundaries.** On a manifold of dimension at most `n`, a linear form
+on the Morse chains vanishing at the critical points of index other than `n` vanishes on
+boundaries, since there is no critical point of index `n + 1`. -/
+theorem comp_signedMorseBoundary_eq_zero_of_finrank_le {n : ℕ} (hn : finrank ℝ E ≤ n)
+    {φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R}
+    (hφ : ∀ p : criticalPoints 𝓘(ℝ, E) f, manifoldMorseIndex 𝓘(ℝ, E) f p ≠ n →
+      φ (Finsupp.single p 1) = 0) :
+    φ ∘ₗ hX.signedMorseBoundary 𝔬 hf R = 0 := by
+  rw [← signedMorseCochainExtension_signedMorseCochainRestriction n hφ,
+    signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff]
+  have : IsEmpty {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n + 1} :=
+    ⟨fun p ↦ by
+      have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := p.val.val)
+      have := p.property
+      omega⟩
+  exact LinearMap.ext fun c ↦ by rw [Subsingleton.elim c 0, map_zero, LinearMap.zero_apply]
+
+/-- **Restrictions of forms composed with the boundary are coboundaries.** The restriction to the
+integral chains of index `n` of a linear form composed with the total Morse boundary is the
+coboundary of a cochain of degree `n - 1`; for `n = 0` it vanishes. -/
+theorem signedMorseCochainRestriction_comp_signedMorseBoundary_mem_range
+    (hsq : hX.signedMorseBoundary 𝔬 hf ℤ ∘ₗ hX.signedMorseBoundary 𝔬 hf ℤ = 0) (n : ℕ)
+    (φ : (criticalPoints 𝓘(ℝ, E) f →₀ R) →ₗ[R] R) :
+    signedMorseCochainRestriction f R n (φ ∘ₗ hX.signedMorseBoundary 𝔬 hf R) ∈
+      LinearMap.range ((hX.signedMorseCochainComplex 𝔬 hf R hsq).d (n - 1) n).hom := by
+  rcases n with _ | n
+  · rw [signedMorseCochainRestriction_zero_comp_signedMorseBoundary]
+    exact Submodule.zero_mem _
+  · exact ⟨signedMorseCochainRestriction f R n φ,
+      (signedMorseCochainComplex_d_apply hsq n _).trans
+        (signedMorseCochainRestriction_comp_signedMorseBoundaryAt n φ)⟩
 
 end IsAdaptedPseudoGradient
 

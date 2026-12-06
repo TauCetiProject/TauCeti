@@ -23,6 +23,9 @@ construction of them.
 * The degree is invariant under homotopies avoiding `0`: the direction maps of the two ends of a
   continuous family `F : [0, 1] × S¹ → ℂ` without zeros have the same degree
   (`Circle.degree_toBasedLoop_eq_of_homotopy_div_norm`).
+* It is unchanged by a perturbation smaller than the function, Rouché's principle: if
+  `‖f ζ - g ζ‖ < ‖g ζ‖` on the circle, the direction maps of `f` and `g` have the same degree
+  (`Circle.degree_toBasedLoop_eq_of_norm_sub_lt`).
 * It vanishes when `f` is continuous and has no zero on the whole closed disc, since contracting
   the disc to its centre is such a homotopy to a constant map
   (`Circle.degree_toBasedLoop_eq_zero_of_forall_ne_zero`).
@@ -55,6 +58,17 @@ theorem degree_toBasedLoop_eq_of_homotopy_div_norm (F : C(I × Circle, ℂ)) (hn
   degree_eq_of_homotopy_div_norm _ _ (F.comp ((ContinuousMap.id I).prodMap TauCeti.unitToCircle))
     (fun _ ↦ hne _) (fun t ↦ by simp [h₀]) (fun t ↦ by simp [h₁])
     (fun s ↦ by simp [TauCeti.unitToCircle_zero, TauCeti.unitToCircle_one])
+
+/-- **Rouché's principle for direction maps (dog on a leash).** Let `u` and `v` be the direction
+maps `ζ ↦ f ζ / ‖f ζ‖` and `ζ ↦ g ζ / ‖g ζ‖` of two functions on the circle. If `f` stays closer to
+`g` than `g` is to the origin, `‖f ζ - g ζ‖ < ‖g ζ‖` for every `ζ`, then `u` and `v` have the same
+degree. -/
+theorem degree_toBasedLoop_eq_of_norm_sub_lt {f g : Circle → ℂ} {u v : C(Circle, Circle)}
+    (hu : ∀ ζ, (u ζ : ℂ) = f ζ / ‖f ζ‖) (hv : ∀ ζ, (v ζ : ℂ) = g ζ / ‖g ζ‖)
+    (h : ∀ ζ, ‖f ζ - g ζ‖ < ‖g ζ‖) : degree u.toBasedLoop = degree v.toBasedLoop :=
+  degree_eq_of_norm_sub_lt _ _ (z := fun t ↦ f (TauCeti.unitToCircle t))
+    (w := fun t ↦ g (TauCeti.unitToCircle t)) (fun _ ↦ by rw [ContinuousMap.toBasedLoop_apply, hu])
+    (fun _ ↦ by rw [ContinuousMap.toBasedLoop_apply, hv]) fun _ ↦ h _
 
 /-- **A map without zeros on a closed disc has boundary degree zero.** If `f` is continuous and
 nonzero on the closed disc of radius `r ≥ 0` about `c`, its boundary direction map

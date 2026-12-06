@@ -389,8 +389,7 @@ noncomputable def cohomologyZeroTrivialLinearEquiv :
     Cohomology (InvertibleSheaf.trivial (projectiveLine R)).obj 0 ≃ₗ[R] R :=
   letI : Algebra R Γ(projectiveLine R, ⊤) :=
     (((projectiveLine R).baseRingToStructurePresheaf R).app (.op ⊤)).hom.toAlgebra
-  ((trivialCohomologyBaseLinearEquiv R _ 0).trans ((cohomologyZeroBaseLinearEquiv R _ _).trans
-    (structureSheafSectionsBaseLinearEquiv R _))).trans
+  (trivialCohomologyZeroBaseLinearEquiv R (projectiveLine R)).trans
     (LinearEquiv.ofBijective (Algebra.linearMap R Γ(projectiveLine R, ⊤))
       (bijective_baseRingToStructurePresheaf_app_top R)).symm
 
@@ -402,7 +401,7 @@ theorem cohomologyZeroTrivialLinearEquiv_symm_apply (r : R) :
         (SheafOfModules.unit (projectiveLine R).ringCatSheaf)).symm
           (baseRingToGlobalSections R (projectiveLine R) r)) := by
   simp only [cohomologyZeroTrivialLinearEquiv, LinearEquiv.trans_symm, LinearEquiv.symm_symm,
-    LinearEquiv.trans_apply, structureSheafSectionsBaseLinearEquiv_symm_apply]
+    LinearEquiv.trans_apply, trivialCohomologyZeroBaseLinearEquiv_symm_apply]
   exact congrArg _ <| congrArg _ <| ConcreteCategory.congr_hom
     (Scheme.baseRingToStructurePresheaf_app_top R (projectiveLine R)) r
 

@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Distribution.TemperateGrowth
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import TauCeti.Probability.Malliavin.Isonormal
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
+import TauCeti.Analysis.Distribution.TemperateGrowth
 import TauCeti.Analysis.Calculus.MeanValue.PolynomialGrowth
 import TauCeti.Probability.Distributions.Gaussian.Integrable
 import TauCeti.Probability.Distributions.Gaussian.IntegrationByParts.Multivariate
@@ -41,6 +42,8 @@ the class `C_p^∞` of Nualart. Its Malliavin derivative is the `H`-valued rando
   parts `E⟪DF, h⟫ = E[F W h]` for a differentiable `f` whose derivative has polynomial growth.
 * `TauCeti.IsIsonormal.integral_inner_cylinderGrad`: the same identity for smooth `f` all of whose
   derivatives have polynomial growth.
+* `TauCeti.IsIsonormal.integral_mul_inner_cylinderGrad`: product integration by parts,
+  `E[G ⟪DF, h⟫] = E[-F ⟪DG, h⟫ + FG W h]`, using the joint family of coordinates of `F` and `G`.
 
 ## Implementation notes
 
@@ -53,7 +56,7 @@ integration by parts allows a singular covariance.
 ## References
 
 * D. Nualart, *The Malliavin Calculus and Related Topics*, 2nd ed., Springer, 2006, Definition
-  1.2.1, (1.29), and Lemma 1.2.1, (1.30), p. 25.
+  1.2.1, (1.29), Lemma 1.2.1, (1.30), and Lemma 1.2.2, (1.31), p. 25.
 * I. Nourdin and G. Peccati, *Normal Approximations with Malliavin Calculus*, Cambridge University
   Press, 2012, Definition 2.3.2, p. 29.
 * G. Da Prato, *Introduction to Stochastic Analysis and Malliavin Calculus*, Edizioni della
@@ -104,6 +107,19 @@ theorem inner_cylinderGrad [NormedAddCommGroup H] [InnerProductSpace ℝ H] [Fin
       ∑ i, fderiv ℝ f (wVec W h ω) (EuclideanSpace.single i 1) * ⟪h i, g⟫ := by
   simp [cylinderGrad_def, sum_inner, real_inner_smul_left]
 
+/-- Pairing `cylinderGrad` with `g` differentiates the profile in the vector of covariances
+`(⟪h i, g⟫)ᵢ`. -/
+theorem inner_cylinderGrad_eq_fderiv [NormedAddCommGroup H] [InnerProductSpace ℝ H]
+    [Fintype ι] [DecidableEq ι] (W : H → Ω → ℝ) (h : ι → H)
+    (f : EuclideanSpace ℝ ι → ℝ) (ω : Ω) (g : H) :
+    ⟪cylinderGrad W h f ω, g⟫ = fderiv ℝ f (wVec W h ω) (WithLp.toLp 2 fun i ↦ ⟪h i, g⟫) := by
+  have hv : (∑ i, ⟪h i, g⟫ • EuclideanSpace.single i (1 : ℝ)) =
+      (WithLp.toLp 2 fun i ↦ ⟪h i, g⟫ : EuclideanSpace ℝ ι) := by
+    simpa only [EuclideanSpace.basisFun_repr, EuclideanSpace.basisFun_apply] using
+      (EuclideanSpace.basisFun ι ℝ).sum_repr (WithLp.toLp 2 fun i ↦ ⟪h i, g⟫)
+  rw [inner_cylinderGrad, ← hv, map_sum]
+  simp only [map_smul, smul_eq_mul, mul_comm]
+
 namespace IsIsonormal
 
 variable [NormedAddCommGroup H] [InnerProductSpace ℝ H] {W : H → Ω → ℝ}
@@ -132,6 +148,17 @@ theorem memLp_comp_wVec [Fintype ι] (hW : IsIsonormal W P) (h : ι → H) {F : 
     (hgC : ∀ x, ‖g x‖ ≤ C * (1 + ‖x‖) ^ m) {p : ℝ≥0∞} (hp : p ≠ ∞) :
     MemLp (fun ω ↦ g (wVec W h ω)) p P :=
   (hW.hasGaussianLaw_wVec h).memLp_comp_of_norm_le hg hgC hp
+
+/-- A profile `f` of temperate growth evaluated on isonormal coordinates belongs to `Lᵖ`
+for every finite `p`. -/
+theorem memLp_comp_wVec_of_hasTemperateGrowth [Fintype ι] (hW : IsIsonormal W P)
+    (k : ι → H) {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {f : EuclideanSpace ℝ ι → F} (hf : f.HasTemperateGrowth) {p : ℝ≥0∞} (hp : p ≠ ∞) :
+    MemLp (fun ω ↦ f (wVec W k ω)) p P := by
+  obtain ⟨m, C, hC⟩ := hf.2 0
+  exact hW.memLp_comp_wVec k
+    (hf.1.continuous.comp_aestronglyMeasurable (hW.measurable_wVec k).aestronglyMeasurable)
+    (fun x ↦ by simpa only [norm_iteratedFDeriv_zero] using hC x) hp
 
 /-- If `W` is isonormal and `‖f' x‖ ≤ C (1 + ‖x‖) ^ m`, then every directional derivative
 `f' (W h₁, …, W hₙ) v` is integrable. -/
@@ -211,6 +238,61 @@ theorem integral_inner_cylinderGrad [Fintype ι] [DecidableEq ι] (hW : IsIsonor
   obtain ⟨m, C, hC⟩ := hf.2 1
   exact hW.integral_inner_cylinderGrad_of_differentiable k (hf.1.differentiable (by simp))
     (fun x ↦ by simpa [norm_iteratedFDeriv_one] using hC x) h
+
+/-- Pairing the gradient of a smooth cylinder functional with a deterministic direction gives
+a random variable in `Lᵖ` for every finite `p`. -/
+theorem memLp_inner_cylinderGrad [Fintype ι] [DecidableEq ι] (hW : IsIsonormal W P)
+    (k : ι → H) {f : EuclideanSpace ℝ ι → ℝ} (hf : f.HasTemperateGrowth) (h : H)
+    {p : ℝ≥0∞} (hp : p ≠ ∞) : MemLp (fun ω ↦ ⟪cylinderGrad W k f ω, h⟫) p P := by
+  simp only [inner_cylinderGrad_eq_fderiv]
+  exact hW.memLp_comp_wVec_of_hasTemperateGrowth k (hf.fderiv_apply _) hp
+
+/-- **Product integration by parts.** For smooth cylinder functionals `F` and `G` of an isonormal
+process `W`, with profiles of temperate growth, `E[G ⟪DF, h⟫] = E[-F ⟪DG, h⟫ + FG W h]`.
+The two functionals may use different finite families of coordinates (Nualart, Lemma 1.2.2). -/
+theorem integral_mul_inner_cylinderGrad {κ : Type*} [Fintype ι] [DecidableEq ι]
+    [Fintype κ] [DecidableEq κ] (hW : IsIsonormal W P) (k : ι → H) (l : κ → H)
+    {f : EuclideanSpace ℝ ι → ℝ} {g : EuclideanSpace ℝ κ → ℝ}
+    (hf : f.HasTemperateGrowth) (hg : g.HasTemperateGrowth) (h : H) :
+    ∫ ω, g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫ ∂P =
+      ∫ ω, -(f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫) +
+        f (wVec W k ω) * g (wVec W l ω) * W h ω ∂P := by
+  let s : ι ⊕ κ → H := Sum.elim k l
+  let e := EuclideanSpace.sumEquivProd (𝕜 := ℝ) (ι := ι) (κ := κ)
+  let π := (ContinuousLinearMap.fst ℝ _ _).comp e.toContinuousLinearMap
+  let ρ := (ContinuousLinearMap.snd ℝ _ _).comp e.toContinuousLinearMap
+  let q : EuclideanSpace ℝ (ι ⊕ κ) → ℝ := fun x ↦ f (π x) * g (ρ x)
+  have hq : q.HasTemperateGrowth :=
+    (hf.comp π.hasTemperateGrowth).mul (hg.comp ρ.hasTemperateGrowth)
+  have hπ (ω : Ω) : π (wVec W s ω) = wVec W k ω := by
+    ext i; simp [π, e, s, EuclideanSpace.sumEquivProd, wVec_apply]
+  have hρ (ω : Ω) : ρ (wVec W s ω) = wVec W l ω := by
+    ext i; simp [ρ, e, s, EuclideanSpace.sumEquivProd, wVec_apply]
+  have hvalue (ω : Ω) : q (wVec W s ω) = f (wVec W k ω) * g (wVec W l ω) := by
+    simp only [q, hπ, hρ]
+  have hd (ω : Ω) : ⟪cylinderGrad W s q ω, h⟫ =
+      g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫ +
+      f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫ := by
+    let x := wVec W s ω
+    have hdf := ((hf.1.differentiable (by simp) (π x)).hasFDerivAt.comp x π.hasFDerivAt)
+    have hdg := ((hg.1.differentiable (by simp) (ρ x)).hasFDerivAt.comp x ρ.hasFDerivAt)
+    have hdq : HasFDerivAt q _ x := hdf.mul hdg
+    simp only [inner_cylinderGrad_eq_fderiv]
+    rw [hdq.fderiv]
+    simp only [add_apply, smul_apply, smul_eq_mul, ContinuousLinearMap.comp_apply]
+    exact add_comm _ _
+  have hI₃ : Integrable (fun ω ↦ f (wVec W k ω) * g (wVec W l ω) * W h ω) P := by
+    simpa only [Pi.mul_def, hvalue] using (hW.memLp_comp_wVec_of_hasTemperateGrowth s hq
+      (p := 2) ENNReal.ofNat_ne_top).integrable_mul (hW.memLp_two h)
+  have hF := hW.memLp_comp_wVec_of_hasTemperateGrowth k hf (p := 2) ENNReal.ofNat_ne_top
+  have hG := hW.memLp_comp_wVec_of_hasTemperateGrowth l hg (p := 2) ENNReal.ofNat_ne_top
+  have hI₁ : Integrable (fun ω ↦ g (wVec W l ω) * ⟪cylinderGrad W k f ω, h⟫) P :=
+    hG.integrable_mul (hW.memLp_inner_cylinderGrad k hf h (p := 2) ENNReal.ofNat_ne_top)
+  have hI₂ : Integrable (fun ω ↦ f (wVec W k ω) * ⟪cylinderGrad W l g ω, h⟫) P :=
+    hF.integrable_mul (hW.memLp_inner_cylinderGrad l hg h (p := 2) ENNReal.ofNat_ne_top)
+  have hibp := hW.integral_inner_cylinderGrad s hq h
+  simp_rw [hd, hvalue, integral_add hI₁ hI₂] at hibp
+  simpa only [neg_add_eq_sub, integral_sub hI₃ hI₂] using eq_sub_of_add_eq hibp
 
 end IsIsonormal
 

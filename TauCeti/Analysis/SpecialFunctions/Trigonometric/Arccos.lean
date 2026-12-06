@@ -54,6 +54,9 @@ sides: they have the shape `arccos x ≤ y ↔ cos y ≤ x` where the `arcsin` f
   `Real.cos_pi_div_three`.
 * `Real.cot_arccos` — `cot (arccos x) = x / √(1 - x ^ 2)`, the counterpart of Mathlib's
   `Real.tan_arccos`.
+* `Real.cosPartialHomeomorph_apply`, `Real.cosPartialHomeomorph_symm_apply` — Mathlib's
+  `Real.cosPartialHomeomorph`, the cosine from `(0, π)` onto `(-1, 1)`, is `cos`, with inverse
+  `arccos`.
 * `TauCeti.cosIccHomeomorph` — the cosine as a homeomorphism from `[0, π]` onto `[-1, 1]`, with
   inverse the arccosine.
 -/
@@ -260,6 +263,14 @@ theorem arccos_neg_one_half : arccos (-(1 / 2)) = 2 * π / 3 := by
 hypothesis on `x` is needed: for `|x| > 1` both sides are `0`. -/
 theorem cot_arccos (x : ℝ) : cot (arccos x) = x / √(1 - x ^ 2) := by
   rw [← inv_inv (cot _), cot_inv_eq_tan, tan_arccos, inv_div]
+
+/-- Mathlib's `Real.cosPartialHomeomorph` is the cosine. -/
+theorem cosPartialHomeomorph_apply (δ : ℝ) : cosPartialHomeomorph δ = cos δ :=
+  (rfl)
+
+/-- The inverse of Mathlib's `Real.cosPartialHomeomorph` is the arccosine. -/
+theorem cosPartialHomeomorph_symm_apply (v : ℝ) : cosPartialHomeomorph.symm v = arccos v :=
+  (rfl)
 
 end Real
 

@@ -12,6 +12,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cutoff
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.PrimeSum
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Cardinality
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RankBounds
+import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.RemainingJetSize
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Row.Budget
 
 /-!
@@ -52,30 +53,30 @@ theorem directionAmount_def :
         P.primeSum D (D.cutoffWeight τ) τ) :=
   OneSidedBound.directionAmount_def _ _ _ _
 
-/-- At the cap weight the prime-sum loss is at most the order times `log b`. -/
-private theorem primeSum_at_weight_le (τ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
-    P.primeSum D (D.cutoffWeight τ) τ ≤ D.cutoffWeight τ * log D.b :=
-  P.primeSum_le_mul_log_b D τ (Nat.cast_nonneg _) (by
-    exact_mod_cast (D.cutoffWeight_mem_Icc τ).2.trans (Nat.le_mul_of_pos_left _ D.x_pos))
-
 /-- The sparse places alone give the lower bound; every place is charged at most
 `25b log b` in the upper bound. -/
 theorem directionAmount_mem_Icc : D.directionAmount ∈
     Set.Icc ((D.b : ℝ) * towerDeg (22 * D.e))
       (25 * (Fintype.card (ZMod (P.q₁ (22 * D.e)))ˣ : ℝ) * D.b * log D.b) := by
-  have hlog := log_natCast_nonneg D.b
   have hc := D.log_auxiliaryLevel_div_jetScale_mem_Icc
+  have hcap (τ σ : (ZMod (P.q₁ (22 * D.e)))ˣ) :
+      (D.cutoffWeight τ : ℝ) ≤ D.x₁ * D.cutoffWeight σ := by
+    have hd : D.x₁ ∣ x * D.b :=
+      ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b).mul_left x
+    have hmul := Nat.mul_le_mul_left D.x₁ (D.cutoffWeight_mem_Icc σ).1
+    rw [Nat.mul_div_cancel' hd] at hmul
+    exact_mod_cast (D.cutoffWeight_mem_Icc τ).2.trans
+      ((Nat.le_mul_of_pos_left _ D.x_pos).trans hmul)
   unfold directionAmount
-  refine ⟨mul_le_directionAmount (subset_univ _) (Nat.cast_nonneg _) ?_ ?_ D.towerDeg_le
-    (fun τ _ ↦ D.primeSum_at_weight_le τ), ?_⟩
-  · rw [max_eq_right hlog]
-    linarith only [hc.1, hlog]
-  · intro τ hτ
-    simp [cutoffWeight_def, hτ]
-  · simpa only [card_univ] using OneSidedBound.directionAmount_le
-      (s := (univ : Finset (ZMod (P.q₁ (22 * D.e)))ˣ)) hlog hc.2
-      (fun τ _ ↦ Nat.cast_le.mpr (D.cutoffWeight_mem_Icc τ).2)
-      (fun τ _ ↦ P.primeSum_nonneg D (D.cutoffWeight τ) τ)
+  simp only [Parameters.primeSum_def, ← cutoffWeight_def, Parameters.placePrimeSum_eq_sum_Ioc]
+  simpa only [card_univ] using directionAmount_mem_Icc_of_primeWeight P.d
+    (s := univ) (κ := D.cutoffWeight) (N := x * D.b) (X := (D.x₁ : ℝ))
+    (fun τ n ↦ P.placeOfInt (22 * D.e) (-(n : ℤ)) * τ) (subset_univ D.bPlaces)
+    (by exact_mod_cast D.x₁_pos) (by
+      linarith only [hc.1, log_natCast_nonneg D.b, D.four_mul_log_x₁_le_log_b]) hc.2
+    (fun τ _ ↦ Nat.cast_le.mpr (D.cutoffWeight_mem_Icc τ).2)
+    (fun τ hτ ↦ by simp [cutoffWeight_def, hτ]) (T := (towerDeg (22 * D.e) : ℝ))
+    D.towerDeg_le (fun τ _ n _ ↦ hcap τ (P.placeOfInt (22 * D.e) (-(n : ℤ)) * τ))
 
 /-- The main amount is the direction amount times the chain length and initial rank. -/
 noncomputable def mainAmount : ℝ :=
@@ -123,11 +124,10 @@ theorem le_mainAmount :
     ((dvd_mul_left D.x₁ _).trans D.order_mul_dvd_b) hl hsep D.four_mul_log_x₁_le_log_b hc
     D.towerDeg_le (by rw [card_univ, ZMod.card_units_eq_totient, P.totient_q₁, mul_comm]) hF
     (by exact_mod_cast hm) hk
-  have hI : Icc (1 : ℕ) (x * D.b) = Ioc 0 (x * D.b) := by
-    rw [← Icc_add_one_left_eq_Ioc, zero_add]
-  simpa only [mainAmount_def, directionAmount, Parameters.primeSum_def,
-    Parameters.placePrimeSum_def, ← cutoffWeight_def, hI, card_univ, Nat.cast_pow,
-    Nat.cast_ofNat] using h
+  rw [D.mainAmount_eq_rank_mul_directionAmount,
+    show D.cutoffWeight = (fun τ ↦ if τ ∈ D.bPlaces then D.b else x * D.b / D.x₁) from
+      funext D.cutoffWeight_def]
+  simpa only [Parameters.placePrimeSum_eq_sum_Ioc, card_univ] using h
 
 /-- In particular the common main amount in the covolume comparison is nonnegative. -/
 theorem mainAmount_nonneg : 0 ≤ D.mainAmount := (by positivity : 0 ≤

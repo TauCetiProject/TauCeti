@@ -45,6 +45,7 @@ coordinates of the parameter and the point
 * `ContMDiffAt.mpullback_form_family`: pullbacks along a jointly smooth family of maps, evaluated
   along a smooth map, depend smoothly on the parameter.
 * `ContMDiffAt.mpullback_form_family_of_family`: the same for a jointly smooth family of forms.
+* `TauCeti.isSmoothForm_of_contMDiffAt_family`: each form of a jointly `C^n` family is `C^n`.
 * `ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family`: a jointly continuous family of
   one-forms evaluated on the velocities of a jointly `C¹` family of curves is jointly continuous in
   the parameter and the time.
@@ -165,6 +166,17 @@ theorem _root_.ContMDiffAt.mpullback_form_family [IsManifold J 1 N] {φ : RoughF
         (mpullback I I' (f p) φ (g p))) p₀ :=
   ContMDiffAt.mpullback_form_family_of_family (φ := fun _ ↦ φ)
     (hφ.comp (p₀, f p₀ (g p₀)) contMDiffAt_snd) hf hg hmn
+
+/-- **The forms of a jointly regular family are regular.** If the section `(p, x) ↦ θ_p x` of a
+family of forms is `C^n` at every point `(a, x)` of the slice through `a`, then the form `θ a` is
+`C^n`. -/
+theorem isSmoothForm_of_contMDiffAt_family {θ : N → RoughForm I M F k} {a : N}
+    (hθ : ∀ x, ContMDiffAt (J.prod I) (I.prod 𝓘(ℝ, E [⋀^Fin k]→L[ℝ] F)) n
+      (fun q : N × M ↦ TotalSpace.mk' (E [⋀^Fin k]→L[ℝ] F)
+        (E := fun y : M ↦ TangentSpace I y [⋀^Fin k]→L[ℝ] Trivial M F y) q.2 (θ q.1 q.2))
+      (a, x)) :
+    IsSmoothForm I n (θ a) :=
+  (isSmoothForm_def _ _).mpr fun x ↦ (hθ x).comp x (contMDiffAt_const.prodMk contMDiffAt_id)
 
 /-! ### Readings of jointly regular families of forms -/
 

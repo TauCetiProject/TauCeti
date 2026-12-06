@@ -8,15 +8,18 @@ module
 public import TauCeti.Analysis.Asymptotics.Lemmas
 public import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
 public import Mathlib.NumberTheory.AbelSummation
+public import Mathlib.Topology.Order.LeftRightLim
 import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.Analysis.SpecialFunctions.Log.InvLog
 import Mathlib.MeasureTheory.Function.Floor
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Algebra.Order.BigOperators.Sum.ByParts
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Analysis.SpecialFunctions.LogIntegral.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
+import TauCeti.Topology.Algebra.Order.Floor
 
 /-!
 # Consequences of Abel summation for partial sums
@@ -32,6 +35,9 @@ tilted weight `t ^ (1 / log z) / log t`, start their partial sums at `k = 2`, wh
   is locally integrable on `[0, ∞)`. Together with a bound `O(t ^ r)` at infinity (see
   `Asymptotics.IsBigO.comp_natFloor_rpow`) these are the hypotheses of Mathlib's Mellin-transform
   criteria, through which the partial-summation integral of an `L`-series is studied.
+* **Left limits.** Just to the left of `x` the integer part is `⌈x⌉₊ - 1`, so the step function
+  `y ↦ ∑_{0 < n ≤ y} f n` is eventually constant there and its left limit at `x`, in any
+  topological additive monoid, is the sum over `0 < n < x`.
 * **Bounded partial sums.** For a weight that tends to zero with integrable derivative, the
   norm of the weighted sum is at most the partial-sum bound times the integral of the absolute
   derivative. The weight need not be monotone.
@@ -69,6 +75,8 @@ tilted weight `t ^ (1 / log z) / log t`, start their partial sums at `k = 2`, wh
 ## Main declarations
 
 * `TauCeti.sum_Icc_one_natFloor_eq_zero`: `∑_{1 ≤ k ≤ t} c k = 0` for `t < 1`.
+* `TauCeti.tendsto_sum_Ioc_floor_nhdsLT`, `TauCeti.leftLim_sum_Ioc_floor`: the left limit of
+  `y ↦ ∑_{0 < n ≤ y} f n` at `x` is the sum over `0 < n < x`.
 * `TauCeti.abs_sum_Icc_one_natFloor_le`: the trivial bound `|∑_{1 ≤ k ≤ t} c k| ≤ t` for
   `t ≥ 0` when `|c k| ≤ 1`.
 * `TauCeti.isBigO_sum_Icc_natFloor_nhdsGT_zero`: the step function is `O(g)` as `t → 0⁺`.
@@ -121,6 +129,24 @@ variable {t : ℝ}
 theorem sum_Icc_one_natFloor_eq_zero {M : Type*} [AddCommMonoid M] (c : ℕ → M) (ht : t < 1) :
     ∑ k ∈ Finset.Icc 1 ⌊t⌋₊, c k = 0 := by
   simp [Nat.floor_eq_zero.mpr ht]
+
+/-- The summatory function `y ↦ ∑_{0 < n ≤ y} f(n)` tends, from the left of `x`, to the sum over
+`0 < n < x`. -/
+theorem tendsto_sum_Ioc_floor_nhdsLT {M : Type*} [AddCommMonoid M] [TopologicalSpace M]
+    (f : ℕ → M) (x : ℝ) :
+    Tendsto (fun y : ℝ ↦ ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊, f n) (𝓝[<] x)
+      (𝓝 (∑ n ∈ Finset.Ioc 0 ⌊x⌋₊ with ((n : ℕ) : ℝ) < x, f n)) := by
+  rw [Nat.filter_Ioc_floor_cast_lt]
+  exact tendsto_const_nhds.congr'
+    ((Nat.eventually_floor_eq_ceil_sub_one_nhdsLT x).mono fun y hy ↦ by simp only [hy])
+
+/-- The left limit at `x` of the summatory function `y ↦ ∑_{0 < n ≤ y} f(n)` is the sum over
+`0 < n < x`. -/
+theorem leftLim_sum_Ioc_floor {M : Type*} [AddCommMonoid M] [TopologicalSpace M] [T2Space M]
+    (f : ℕ → M) (x : ℝ) :
+    Function.leftLim (fun y : ℝ ↦ ∑ n ∈ Finset.Ioc 0 ⌊y⌋₊, f n) x =
+      ∑ n ∈ Finset.Ioc 0 ⌊x⌋₊ with ((n : ℕ) : ℝ) < x, f n :=
+  leftLim_eq_of_tendsto (tendsto_sum_Ioc_floor_nhdsLT f x)
 
 /-- The trivial bound on the partial-sum step function: if `|c k| ≤ 1` for every `k`, then
 `|∑ k ∈ Icc 1 ⌊t⌋₊, c k| ≤ t` for `t ≥ 0`. -/

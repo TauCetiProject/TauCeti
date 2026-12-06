@@ -39,6 +39,7 @@ mass is valued in `ℝ≥0∞`.
 * `TauCeti.tsum_isTransitive_one_div_natCard_residueField_pow_discriminantExponent`: the
   transitive Galois sets weigh `(n - 1)!` times the subextensions of degree `n`.
 * `TauCeti.etaleMass_zero` and `TauCeti.etaleMass_one`.
+* `TauCeti.etaleMass_two_eq_tsum_finrank_eq_two`: `M_2(K)` from the quadratic subextensions.
 
 ## References
 
@@ -179,5 +180,32 @@ theorem tsum_isTransitive_one_div_natCard_residueField_pow_discriminantExponent 
   refine (tsum_congr fun ρ ↦ ?_).trans (GaloisSet.tsum_isTransitive ⟨0, hn⟩
     fun L ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.discriminantExponent)
   rw [ρ.val.discriminantExponent_of_isTransitive ρ.property ⟨0, hn⟩]
+
+variable (K) in
+/-- **The étale mass in degree two by subextensions.** A Galois set of size two is either the
+trivial one, of weight `1`, or transitive, so
+`M_2(K) = (1 + ∑_{[L : K] = 2} q ^ (-d(L))) / 2`, summed over the subextensions `L` of
+`SeparableClosure K` of degree two. -/
+theorem etaleMass_two_eq_tsum_finrank_eq_two :
+    etaleMass K 2 = (1 +
+      ∑' L : {L : IntermediateField K (SeparableClosure K) // Module.finrank K L = 2},
+        1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ L.val.discriminantExponent) / 2 := by
+  have hcompl : {ρ : GaloisSet K 2 | ρ.IsTransitive}ᶜ = {GaloisSet.trivial K 2} := by
+    ext ρ
+    refine ⟨fun h ↦ ρ.isTransitive_or_eq_trivial.resolve_left h, ?_⟩
+    rintro rfl h
+    obtain ⟨σ, hσ⟩ := (GaloisSet.trivial K 2).isTransitive_iff.1 h 0 1
+    simp at hσ
+  have h := tsum_isTransitive_one_div_natCard_residueField_pow_discriminantExponent
+    (K := K) two_pos
+  rw [Nat.factorial_eq_one.2 (by omega : 2 - 1 ≤ 1), Nat.cast_one, one_mul] at h
+  rw [etaleMass_def, ← CompleteLattice.summable.tsum_add_tsum_compl
+      (s := {ρ : GaloisSet K 2 | ρ.IsTransitive}) CompleteLattice.summable, hcompl,
+    tsum_singleton (GaloisSet.trivial K 2)
+      fun ρ ↦ 1 / (Nat.card 𝓀[K] : ℝ≥0∞) ^ ρ.discriminantExponent,
+    GaloisSet.discriminantExponent_trivial, pow_zero, div_one, Nat.factorial_two, Nat.cast_ofNat,
+    ← h, add_comm, ENNReal.div_eq_inv_mul]
+  -- The coercion of `{ρ | ρ.IsTransitive}` to a type is `{ρ // ρ.IsTransitive}` (`Set.coe_setOf`).
+  rfl
 
 end TauCeti

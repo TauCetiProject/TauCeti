@@ -38,7 +38,11 @@ polynomial ring. These specializations detect equality, and recover each homogen
 
 * `TauCeti.SymmetricFunction.ext_specialization`: a symmetric function is determined by its
   specializations to all finite alphabets.
-* `TauCeti.SymmetricFunction.aeval_snoc_zero_specialization`: the specializations are compatible.
+* `TauCeti.SymmetricFunction.aeval_snoc_zero_specialization`,
+  `TauCeti.SymmetricFunction.killCompl_specialization`: the specializations are compatible, along
+  the last variable and along every inclusion `Fin d → Fin e`.
+* `TauCeti.SymmetricFunction.isSymmetric_specialization`: every specialization is a symmetric
+  polynomial.
 * `TauCeti.SymmetricFunction.homogeneousComponent_specialization`: the component of degree `n` of a
   specialization is the specialization of the component of degree `n`.
 
@@ -248,6 +252,32 @@ theorem aeval_snoc_zero_specialization (d : ℕ) (x : SymmetricFunction R) :
   | zero => simp
   | of n f => rw [specialization_of, specialization_of, aeval_snoc_zero_stableSymmetricProj]
   | add x y hx hy => rw [map_add, map_add, map_add, hx, hy]
+
+/-- **The specializations are compatible along every inclusion of alphabets**: discarding all but
+the first `d` of `e ≥ d` variables (setting the others to zero) turns the specialization to `e`
+variables into the specialization to `d` variables. -/
+theorem killCompl_specialization {d e : ℕ} (h : d ≤ e) (x : SymmetricFunction R) :
+    killCompl (Fin.castLE_injective h) (specialization R e x) = specialization R d x := by
+  induction e, h using Nat.le_induction with
+  | base =>
+    ext s
+    rw [coeff_killCompl, Fin.castLE_rfl, Finsupp.mapDomain_id]
+  | succ e hde ih =>
+    rw [← ih, ← aeval_snoc_zero_specialization e x, aeval_snoc_X_zero_eq_killCompl]
+    have hcomp : Fin.castSucc ∘ Fin.castLE hde = Fin.castLE (hde.trans e.le_succ) :=
+      funext fun i => Fin.ext (by simp)
+    ext s
+    rw [coeff_killCompl, coeff_killCompl, coeff_killCompl, ← Finsupp.mapDomain_comp, hcomp]
+
+/-- **A specialization of a symmetric function is a symmetric polynomial.** -/
+theorem isSymmetric_specialization (d : ℕ) (x : SymmetricFunction R) :
+    (specialization R d x).IsSymmetric := by
+  induction x using DirectSum.induction_on with
+  | zero => rw [map_zero]; exact IsSymmetric.zero
+  | of n f =>
+    rw [specialization_of]
+    exact (mem_symmetricHomogeneousSubmodule.mp (stableSymmetricProj R n d f).prop).1
+  | add x y hx hy => rw [map_add]; exact hx.add hy
 
 /-- **The homogeneous component of degree `n` of a specialization** is the specialization of the
 component of degree `n`. -/

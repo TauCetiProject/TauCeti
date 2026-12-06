@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Heegaard.Knot.CurveHomology
 public import TauCeti.LowDimTopology.Heegaard.Knot.Homology
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Tactic.FinCases
@@ -110,6 +111,10 @@ with the absolute grading of `HF̂(S³)`, is not formalized here.
   of the hat complex of the diagram pointed at `w`.
 * `TauCeti.HeegaardRegionSystem.hatCoefficient_trefoil_zero_two`: in that complex the bigon
   `B_z` gives a coefficient one from `x₀` to `x₂`, lowering the Alexander grading by one.
+* `TauCeti.HeegaardRegionSystem.knotEpsilon_trefoil_zero_two` and
+  `TauCeti.HeegaardRegionSystem.knotEpsilon_trefoil_zero_two_ne_zero`: in the knot complement the
+  class of `x₀` and `x₂` is the meridian, which has infinite order
+  (`TauCeti.HeegaardRegionSystem.not_isOfFinAddOrder_knotMeridian_trefoil`).
 
 ## References
 
@@ -597,6 +602,32 @@ theorem hatCoefficient_trefoil_zero_two :
       1 :=
   (hatCoefficient_eq_one_iff_of_periodicDomains_eq_bot periodicDomains_trefoil).mpr
     ⟨_, single_two_mem_hatDomains_trefoil⟩
+
+/-! ### The classes of the generators in the knot complement -/
+
+/-- The meridian of the trefoil diagram has infinite order: `w` and `z` lie in the different
+bigons `B_w` and `B_z`, and the periodic Alexander values vanish. -/
+theorem not_isOfFinAddOrder_knotMeridian_trefoil :
+    ¬IsOfFinAddOrder ((trefoil ![1, 2]).knotMeridian 0 1) := by
+  rw [isOfFinAddOrder_knotMeridian_iff (by simp), periodicAlexanderValues_trefoil, not_not]
+
+/-- The bigon `B_z` from `x₀` to `x₂` has multiplicity one at `z` and zero at `w`, so the class of
+`x₀` and `x₂` in the knot complement is the meridian. -/
+theorem knotEpsilon_trefoil_zero_two :
+    (trefoil ![1, 2]).knotEpsilon 0 1 (trefoilGenerator _ 0) (trefoilGenerator _ 2) =
+      (trefoil ![1, 2]).knotMeridian 0 1 := by
+  have h : (Pi.single 2 1 : Fin 3 → ℤ) ((trefoil ![1, 2]).basepoint 1) -
+      (Pi.single 2 1 : Fin 3 → ℤ) ((trefoil ![1, 2]).basepoint 0) = 1 := by
+    simp [trefoil_basepoint]
+  rw [isDomainBetween_trefoil_single_two.knotEpsilon_eq, h, one_smul]
+
+/-- **The class in the knot complement separates generators of the trefoil.** The generators `x₀`
+and `x₂` have the same class `ε(x₀, x₂) = 0` in `H₁(S³)`, being joined by the bigon `B_z`, but
+different classes in the knot complement, since the bigon meets `z`. -/
+theorem knotEpsilon_trefoil_zero_two_ne_zero :
+    (trefoil ![1, 2]).knotEpsilon 0 1 (trefoilGenerator _ 0) (trefoilGenerator _ 2) ≠ 0 := by
+  rw [knotEpsilon_trefoil_zero_two]
+  exact fun h => not_isOfFinAddOrder_knotMeridian_trefoil (h ▸ IsOfFinAddOrder.zero)
 
 end HeegaardRegionSystem
 

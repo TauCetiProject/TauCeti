@@ -9,20 +9,24 @@ public import Mathlib.MeasureTheory.Function.SimpleFuncDenseLp
 public import Mathlib.Analysis.Normed.Operator.Extend
 import Mathlib.MeasureTheory.Function.ConvergenceInMeasure
 import Mathlib.MeasureTheory.Function.LpSpace.Complete
+import TauCeti.Analysis.Normed.Operator.Extend
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
 import TauCeti.MeasureTheory.Function.SimpleFunc.Dense
 
 /-!
-# Extending an operator from `L² ∩ Lᵖ` to `Lᵖ`
+# Extending an operator from `L^q ∩ Lᵖ` to `Lᵖ`
 
-An operator initially defined on `L²` often admits an `Lᵖ` estimate on functions in both spaces.
-For `1 < p < ∞`, the intersection is dense in `Lᵖ`: finite-measure simple functions lie in
-both spaces. A uniform estimate therefore gives a unique bounded operator on all of `Lᵖ`.
-This is the final density step in the Calderón–Zygmund strong-type theorem.
+A linear map `T` initially defined on `L^q`, often `L²`, may admit an `Lᵖ → L^{p'}` estimate on
+functions in both `L^q` and `Lᵖ`. For `1 ≤ p < ∞`, the intersection `MeasureTheory.memLpSubmodule`
+is dense in `Lᵖ` (`MeasureTheory.Lp.dense_setOf_memLp`): finite-measure simple functions lie in
+both spaces. A uniform estimate therefore gives a unique bounded operator from `Lᵖ` to `L^{p'}`
+(`LinearMap.strongTypeExtension`). This is the final density step in the Calderón–Zygmund
+strong-type theorem.
 
-The construction uses Mathlib's `Lp.simpleFunc.dense` and `LinearMap.extendOfNorm`.
+The construction uses `MeasureTheory.Lp.dense_setOf_memLp` (from Mathlib's `Lp.simpleFunc.dense`)
+and `LinearMap.extendOfBound` from `TauCeti.Analysis.Normed.Operator.Extend`.
 
 When the operator is composed with multiplication by an unbounded function `b`, as in a
 commutator `[b, T]`, the dense domain must also keep `b u` in `L^q`. For `1 ≤ p < ∞` and a.e.
@@ -59,80 +63,50 @@ namespace MeasureTheory
 
 open scoped ENNReal NNReal
 
-section LpTwo
+section NormedRing
 
-variable {α E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedAddCommGroup E] {p : ℝ≥0∞}
+variable {α 𝕜 E : Type*} [MeasurableSpace α] {μ : Measure α} [NormedRing 𝕜]
+  [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {p : ℝ≥0∞}
 
-variable [NormedSpace ℝ E]
+variable (𝕜) in
+/-- The `Lᵖ` functions which also belong to `L^q`. -/
+def memLpSubmodule (q : ℝ≥0∞) : Submodule 𝕜 (Lp E p μ) where
+  carrier := {f | MemLp (f : α → E) q μ}
+  zero_mem' := MemLp.zero.ae_eq (Lp.coeFn_zero E p μ).symm
+  add_mem' hf hg := (hf.add hg).ae_eq (Lp.coeFn_add _ _).symm
+  smul_mem' c f hf := (hf.const_smul c).ae_eq (Lp.coeFn_smul c f).symm
 
-/-- The `Lᵖ` functions which also belong to `L²`. -/
-def lpTwoSubmodule : Submodule ℝ (Lp E p μ) where
-  carrier := {f | MemLp (f : α → E) 2 μ}
-  zero_mem' := by
-    -- Unfold submodule membership to the `MemLp` condition on the zero `Lp` class.
-    change MemLp ((0 : Lp E p μ) : α → E) 2 μ
-    exact (MemLp.zero : MemLp (0 : α → E) 2 μ).ae_eq
-      (Lp.coeFn_zero E p μ).symm
-  add_mem' := by
-    intro f g hf hg
-    exact (hf.add hg).ae_eq (Lp.coeFn_add f g).symm
-  smul_mem' := by
-    intro c f hf
-    exact (hf.const_smul c).ae_eq (Lp.coeFn_smul c f).symm
-
-/-- Membership in `Lᵖ ∩ L²` means that the `Lᵖ` representative also has finite `L²` norm. -/
-theorem mem_lpTwoSubmodule (f : Lp E p μ) :
-    f ∈ lpTwoSubmodule (E := E) (p := p) (μ := μ) ↔ MemLp (f : α → E) 2 μ :=
+/-- Membership in `Lᵖ ∩ L^q` means that the `Lᵖ` representative also has finite `L^q` norm. -/
+theorem mem_memLpSubmodule {q : ℝ≥0∞} {f : Lp E p μ} :
+    f ∈ memLpSubmodule 𝕜 q ↔ MemLp (f : α → E) q μ :=
   Iff.rfl
 
-/-- The `L²` membership proof carried by an element of `Lᵖ ∩ L²`. -/
-theorem lpTwoSubmodule.memLp (f : lpTwoSubmodule (E := E) (p := p) (μ := μ)) :
-    MemLp (f.val : α → E) 2 μ := f.property
+/-- The `L^q` membership proof carried by an element of `Lᵖ ∩ L^q`. -/
+theorem memLpSubmodule.memLp {q : ℝ≥0∞} (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
+    MemLp (f.val : α → E) q μ := f.property
 
-/-- An `Lᵖ ∩ L²` function, read as an element of `L²`. -/
-def lpTwoSubmodule.toL2 : lpTwoSubmodule (E := E) (p := p) (μ := μ) →ₗ[ℝ] Lp E 2 μ where
-  toFun f := (lpTwoSubmodule.memLp f).toLp (f.val : α → E)
-  map_add' := by
-    intro f g
-    apply Lp.ext
-    have hfg := lpTwoSubmodule.memLp (f + g)
-    have hf := lpTwoSubmodule.memLp f
-    have hg := lpTwoSubmodule.memLp g
-    filter_upwards [hfg.coeFn_toLp, hf.coeFn_toLp, hg.coeFn_toLp,
-      Lp.coeFn_add (f.val : Lp E p μ) g.val,
-      Lp.coeFn_add (hf.toLp (f.val : α → E)) (hg.toLp (g.val : α → E))]
-      with x h₁ h₂ h₃ h₄ h₅
-    calc
-      _ = (f.val : α → E) x + (g.val : α → E) x := h₁.trans h₄
-      _ = (hf.toLp (f.val : α → E) : α → E) x +
-          (hg.toLp (g.val : α → E) : α → E) x := by rw [h₂, h₃]
-      _ = _ := h₅.symm
-  map_smul' := by
-    intro c f
-    apply Lp.ext
-    have hcf := lpTwoSubmodule.memLp (c • f)
-    have hf := lpTwoSubmodule.memLp f
-    filter_upwards [hcf.coeFn_toLp, hf.coeFn_toLp,
-      Lp.coeFn_smul c (f.val : Lp E p μ),
-      Lp.coeFn_smul c (hf.toLp (f.val : α → E))] with x h₁ h₂ h₃ h₄
-    calc
-      _ = ((c • f).val : α → E) x := h₁
-      _ = c • (f.val : α → E) x := h₃
-      _ = c • (hf.toLp (f.val : α → E) : α → E) x := by rw [h₂]
-      _ = _ := h₄.symm
+/-- An `Lᵖ ∩ L^q` function, read as an element of `L^q`. -/
+def memLpSubmodule.toLp {q : ℝ≥0∞} :
+    memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q →ₗ[𝕜] Lp E q μ where
+  toFun f := (memLpSubmodule.memLp f).toLp (f.val : α → E)
+  map_add' f g := by
+    rw [← MemLp.toLp_add]
+    exact MemLp.toLp_congr _ _ (Lp.coeFn_add f.val g.val)
+  map_smul' c f := by
+    rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+    exact MemLp.toLp_congr _ _ (Lp.coeFn_smul c f.val)
 
-/-- The `L²` and `Lᵖ` views of an intersection function agree almost everywhere. -/
-theorem lpTwoSubmodule.toL2_ae (f : lpTwoSubmodule (E := E) (p := p) (μ := μ)) :
-    (lpTwoSubmodule.toL2 f : α → E) =ᵐ[μ] (f.val : α → E) := by
-  have hf := lpTwoSubmodule.memLp f
-  exact hf.coeFn_toLp
+/-- The `L^q` and `Lᵖ` views of an `Lᵖ ∩ L^q` function agree almost everywhere. -/
+theorem memLpSubmodule.toLp_ae {q : ℝ≥0∞} (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
+    (memLpSubmodule.toLp f : α → E) =ᵐ[μ] (f.val : α → E) :=
+  (memLpSubmodule.memLp f).coeFn_toLp
 
-/-- The intersection `Lᵖ ∩ L²` is dense in `Lᵖ` when `p < ∞`. -/
-theorem dense_lpTwoSubmodule [Fact (1 ≤ p)] (hp : p ≠ ∞) :
-    Dense (lpTwoSubmodule (E := E) (p := p) (μ := μ) : Set (Lp E p μ)) :=
-  Lp.dense_setOf_memLp hp 2
+/-- The `L^q` view of an `Lᵖ ∩ L^q` function still lies in `Lᵖ`. -/
+theorem memLpSubmodule.memLp_toLp {q : ℝ≥0∞} (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
+    MemLp (memLpSubmodule.toLp f : α → E) p μ :=
+  (Lp.memLp f.val).ae_eq (memLpSubmodule.toLp_ae f).symm
 
-end LpTwo
+end NormedRing
 
 section NormedCommRing
 
@@ -266,192 +240,147 @@ end NormedCommRing
 
 end MeasureTheory
 
-namespace ContinuousLinearMap
+namespace LinearMap
 
 open MeasureTheory
 open scoped ENNReal NNReal
 
-variable {α E F : Type*} [MeasurableSpace α] {μ : Measure α}
-  [NormedAddCommGroup E] [NormedSpace ℝ E]
-  [NormedAddCommGroup F] [NormedSpace ℝ F]
-  {p : ℝ≥0∞}
+section NormedRing
 
-/-- A strong-type estimate on `L²` makes the operator's value an `Lᵖ` function whenever its
-argument lies in `L² ∩ Lᵖ`. -/
-theorem memLp_apply_of_eLpNorm_le (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ)
-    (f : Lp E 2 μ) (hf : MemLp f p μ) : MemLp (T f) p μ := by
-  exact (hT f hf).trans_lt (ENNReal.mul_lt_top (by finiteness) hf)
+variable {α β 𝕜 E F : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
+  {ν : Measure β} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
+  [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p p' q q' : ℝ≥0∞}
 
-/-- The strong-type operator on the dense intersection, with values read in `Lᵖ`. -/
-def strongTypeOnIntersection (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ) :
-    lpTwoSubmodule (E := E) (p := p) (μ := μ) →ₗ[ℝ] Lp F p μ where
-  toFun f := (memLp_apply_of_eLpNorm_le T C hT (lpTwoSubmodule.toL2 f)
-    (by
-      have hf := lpTwoSubmodule.memLp f
-      exact (Lp.memLp f.val).ae_eq hf.coeFn_toLp.symm)).toLp (T (lpTwoSubmodule.toL2 f))
-  map_add' := by
-    intro f g
-    apply Lp.ext
-    let hfg := memLp_apply_of_eLpNorm_le T C hT (lpTwoSubmodule.toL2 (f + g))
-      (by
-        have h := lpTwoSubmodule.memLp (f + g)
-        exact (Lp.memLp (f + g).val).ae_eq h.coeFn_toLp.symm)
-    let hf := memLp_apply_of_eLpNorm_le T C hT (lpTwoSubmodule.toL2 f)
-      (by
-        have h := lpTwoSubmodule.memLp f
-        exact (Lp.memLp f.val).ae_eq h.coeFn_toLp.symm)
-    let hg := memLp_apply_of_eLpNorm_le T C hT (lpTwoSubmodule.toL2 g)
-      (by
-        have h := lpTwoSubmodule.memLp g
-        exact (Lp.memLp g.val).ae_eq h.coeFn_toLp.symm)
-    filter_upwards [hfg.coeFn_toLp, hf.coeFn_toLp, hg.coeFn_toLp,
-      Lp.coeFn_add (T (lpTwoSubmodule.toL2 f)) (T (lpTwoSubmodule.toL2 g)),
-      Lp.coeFn_add (hf.toLp _) (hg.toLp _)] with x h₁ h₂ h₃ h₄ h₅
-    calc
-      _ = (T (lpTwoSubmodule.toL2 (f + g)) : α → F) x := h₁
-      _ = ((T (lpTwoSubmodule.toL2 f) + T (lpTwoSubmodule.toL2 g) : Lp F 2 μ) : α → F) x :=
-        by rw [map_add, map_add]
-      _ = (T (lpTwoSubmodule.toL2 f) : α → F) x +
-          (T (lpTwoSubmodule.toL2 g) : α → F) x := h₄
-      _ = (hf.toLp _ : α → F) x + (hg.toLp _ : α → F) x := by rw [h₂, h₃]
-      _ = _ := h₅.symm
-  map_smul' := by
-    intro c f
-    apply Lp.ext
-    let hcf := memLp_apply_of_eLpNorm_le T C hT (lpTwoSubmodule.toL2 (c • f))
-      (by
-        have h := lpTwoSubmodule.memLp (c • f)
-        exact (Lp.memLp (c • f).val).ae_eq h.coeFn_toLp.symm)
-    let hf := memLp_apply_of_eLpNorm_le T C hT (lpTwoSubmodule.toL2 f)
-      (by
-        have h := lpTwoSubmodule.memLp f
-        exact (Lp.memLp f.val).ae_eq h.coeFn_toLp.symm)
-    filter_upwards [hcf.coeFn_toLp, hf.coeFn_toLp,
-      Lp.coeFn_smul c (T (lpTwoSubmodule.toL2 f)), Lp.coeFn_smul c (hf.toLp _)]
-      with x h₁ h₂ h₃ h₄
-    calc
-      _ = (T (lpTwoSubmodule.toL2 (c • f)) : α → F) x := h₁
-      _ = (c • T (lpTwoSubmodule.toL2 f) : Lp F 2 μ) x := by rw [map_smul, map_smul]
-      _ = c • (T (lpTwoSubmodule.toL2 f) : α → F) x := h₃
-      _ = c • (hf.toLp _ : α → F) x := by rw [h₂]
-      _ = _ := h₄.symm
+/-- A strong-type bound on `T` puts `T f` in `L^{p'}` whenever `f ∈ Lᵖ ∩ L^q`. -/
+private theorem memLp_apply_strongType (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ)
+    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
+    MemLp (T (memLpSubmodule.toLp f)) p' ν :=
+  memLp_iff.2 ((hT _ (memLpSubmodule.memLp_toLp f)).trans_lt
+    (ENNReal.mul_lt_top ENNReal.coe_lt_top (memLpSubmodule.memLp_toLp f).eLpNorm_lt_top))
+
+/-- The strong-type operator on the dense intersection `Lᵖ ∩ L^q`, with values read in
+`L^{p'}`. -/
+def strongTypeOnIntersection (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) :
+    memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q →ₗ[𝕜] Lp F p' ν where
+  toFun f := (memLp_apply_strongType T C hT f).toLp (T (memLpSubmodule.toLp f))
+  map_add' f g := by
+    rw [← MemLp.toLp_add]
+    refine MemLp.toLp_congr _ _ ?_
+    rw [map_add, map_add]
+    exact Lp.coeFn_add _ _
+  map_smul' c f := by
+    rw [RingHom.id_apply, ← MemLp.toLp_const_smul]
+    refine MemLp.toLp_congr _ _ ?_
+    rw [map_smul, map_smul]
+    exact Lp.coeFn_smul _ _
+
+private theorem strongTypeOnIntersection_apply (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ)
+    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
+    strongTypeOnIntersection T C hT f =
+      (memLp_apply_strongType T C hT f).toLp (T (memLpSubmodule.toLp f)) :=
+  rfl
 
 /-- On the intersection, the strong-type map has the same pointwise values almost everywhere
-as the given `L²` operator. -/
-theorem strongTypeOnIntersection_ae (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ)
-    (f : lpTwoSubmodule (E := E) (p := p) (μ := μ)) :
-    (strongTypeOnIntersection T C hT f : α → F) =ᵐ[μ] T (lpTwoSubmodule.toL2 f) := by
-  have hf : MemLp (lpTwoSubmodule.toL2 f : α → E) p μ :=
-    (Lp.memLp f.val).ae_eq (lpTwoSubmodule.toL2_ae f).symm
-  exact (memLp_apply_of_eLpNorm_le T C hT (lpTwoSubmodule.toL2 f) hf).coeFn_toLp
+as the given linear map. -/
+theorem strongTypeOnIntersection_ae (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ)
+    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
+    (strongTypeOnIntersection T C hT f : β → F) =ᵐ[ν] T (memLpSubmodule.toLp f) := by
+  rw [strongTypeOnIntersection_apply]
+  exact (memLp_apply_strongType T C hT f).coeFn_toLp
 
-variable [Fact (1 ≤ p)]
-
-/-- The `Lᵖ` bound on `L² ∩ Lᵖ`, expressed in ordinary operator norms. -/
-theorem norm_strongTypeOnIntersection_le (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ)
-    (f : lpTwoSubmodule (E := E) (p := p) (μ := μ)) :
+/-- The `Lᵖ → L^{p'}` bound on `Lᵖ ∩ L^q`, expressed in ordinary norms. -/
+theorem norm_strongTypeOnIntersection_le [Fact (1 ≤ p)] (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ)
+    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
     ‖strongTypeOnIntersection T C hT f‖ ≤ C * ‖f‖ := by
-  have hf := lpTwoSubmodule.memLp f
-  have hfp : MemLp (lpTwoSubmodule.toL2 f : α → E) p μ :=
-    (Lp.memLp f.val).ae_eq hf.coeFn_toLp.symm
-  have hTp := memLp_apply_of_eLpNorm_le T C hT (lpTwoSubmodule.toL2 f) hfp
-  -- The bundled map applies by turning its `L²` value into the corresponding `Lᵖ` class.
-  change ‖hTp.toLp (T (lpTwoSubmodule.toL2 f))‖ ≤ (C : ℝ) * ‖(f : Lp E p μ)‖
-  exact hTp.norm_toLp_le_of_eLpNorm_le hf.coeFn_toLp (hT _ hfp)
+  rw [strongTypeOnIntersection_apply, ← Submodule.norm_coe]
+  exact (memLp_apply_strongType T C hT f).norm_toLp_le_of_eLpNorm_le (memLpSubmodule.toLp_ae f)
+    (hT _ (memLpSubmodule.memLp_toLp f))
 
-variable [CompleteSpace F]
+section Complete
 
-/-- The unique continuous `Lᵖ` extension of an `L²` operator satisfying a strong-type
-estimate. It agrees with the original operator on `L² ∩ Lᵖ`. -/
-def strongTypeExtension (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ) (_hp : p ≠ ∞) :
-    Lp E p μ →L[ℝ] Lp F p μ :=
-  (strongTypeOnIntersection T C hT).extendOfNorm (lpTwoSubmodule (E := E) (p := p) (μ := μ)).subtype
+variable [CompleteSpace F] [Fact (1 ≤ p)] [Fact (1 ≤ p')]
 
-/-- On the dense intersection the extension equals the original `L²` operator, interpreted in
-`Lᵖ`. -/
-theorem strongTypeExtension_apply (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
-    (f : lpTwoSubmodule (E := E) (p := p) (μ := μ)) :
-    strongTypeExtension T C hT hp f.val = strongTypeOnIntersection T C hT f := by
-  apply LinearMap.extendOfNorm_eq
-  · exact (denseRange_subtypeVal).2 (dense_lpTwoSubmodule (E := E) (p := p) (μ := μ) hp)
-  · exact ⟨C, norm_strongTypeOnIntersection_le T C hT⟩
+/-- The continuous `Lᵖ → L^{p'}` extension of a linear map on `L^q` satisfying a strong-type
+estimate. For `p < ∞`, where `Lᵖ ∩ L^q` is dense in `Lᵖ`, it agrees with the original map
+on `Lᵖ ∩ L^q` (`LinearMap.strongTypeExtension_apply_of_memLp`) and is the only bounded
+operator that does (`LinearMap.strongTypeExtension_unique_of_ae`). -/
+def strongTypeExtension (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) :
+    Lp E p μ →L[𝕜] Lp F p' ν :=
+  (strongTypeOnIntersection T C hT).extendOfBound
+    (memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q).subtype C
+    (fun f => by
+      rw [Submodule.subtype_apply, Submodule.norm_coe]
+      exact norm_strongTypeOnIntersection_le T C hT f)
 
-/-- The operator norm of the extended map is bounded by the strong-type constant. -/
-theorem norm_strongTypeExtension_le (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ) (hp : p ≠ ∞) :
-    ‖strongTypeExtension T C hT hp‖ ≤ C := by
-  apply LinearMap.opNorm_extendOfNorm_le
-  · exact (denseRange_subtypeVal).2 (dense_lpTwoSubmodule (E := E) (p := p) (μ := μ) hp)
-  · exact C.property
-  · exact norm_strongTypeOnIntersection_le T C hT
+/-- On the dense intersection the extension equals the original map, interpreted in `L^{p'}`. -/
+theorem strongTypeExtension_apply (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
+    (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
+    strongTypeExtension T C hT f.val = strongTypeOnIntersection T C hT f :=
+  LinearMap.extendOfBound_apply _ _ _ _ (denseRange_subtypeVal.2 (Lp.dense_setOf_memLp hp q)) f
 
-/-- The `Lᵖ` extension agrees almost everywhere with the original `L²` operator on every
-function in `L² ∩ Lᵖ`. -/
-theorem strongTypeExtension_apply_of_memLp (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
-    (f : Lp E 2 μ) (hf : MemLp f p μ) :
-    (strongTypeExtension T C hT hp (hf.toLp f) : α → F) =ᵐ[μ] T f := by
-  have h2 : MemLp (hf.toLp f : α → E) 2 μ :=
-    (Lp.memLp f).ae_eq hf.coeFn_toLp.symm
-  let g : lpTwoSubmodule (E := E) (p := p) (μ := μ) := ⟨hf.toLp f, h2⟩
-  have hg : lpTwoSubmodule.toL2 g = f :=
-    Lp.ext (h2.coeFn_toLp.trans hf.coeFn_toLp)
-  rw [strongTypeExtension_apply T C hT hp ⟨hf.toLp f, h2⟩]
+/-- The extension agrees almost everywhere with the original map on every function in
+`Lᵖ ∩ L^q`. -/
+theorem strongTypeExtension_apply_of_memLp (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
+    (f : Lp E q μ) (hf : MemLp f p μ) :
+    (strongTypeExtension T C hT (hf.toLp f) : β → F) =ᵐ[ν] T f := by
+  have hq : MemLp (hf.toLp f : α → E) q μ := (Lp.memLp f).ae_eq hf.coeFn_toLp.symm
+  let g : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q := ⟨hf.toLp f, hq⟩
+  have hg : memLpSubmodule.toLp g = f := Lp.ext (hq.coeFn_toLp.trans hf.coeFn_toLp)
+  rw [strongTypeExtension_apply T C hT hp g]
   simpa only [hg] using strongTypeOnIntersection_ae T C hT g
 
-/-- A bounded operator on `Lᵖ` agreeing with the strong-type estimate on the dense intersection
-is the extension constructed above. -/
-theorem strongTypeExtension_unique (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
-    (S : Lp E p μ →L[ℝ] Lp F p μ)
-    (hS : ∀ f : lpTwoSubmodule (E := E) (p := p) (μ := μ),
+/-- A bounded operator from `Lᵖ` to `L^{p'}` agreeing with the strong-type map on the dense
+intersection is the extension constructed above. -/
+theorem strongTypeExtension_unique (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
+    (S : Lp E p μ →L[𝕜] Lp F p' ν)
+    (hS : ∀ f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q,
       S f.val = strongTypeOnIntersection T C hT f) :
-    S = strongTypeExtension T C hT hp := by
-  symm
-  apply LinearMap.extendOfNorm_unique
-    ((denseRange_subtypeVal).2 (dense_lpTwoSubmodule (E := E) (p := p) (μ := μ) hp))
-    C (norm_strongTypeOnIntersection_le T C hT)
-  apply LinearMap.ext
-  intro f
-  exact hS f
+    S = strongTypeExtension T C hT :=
+  (LinearMap.extendOfBound_unique _ _ _ _ (denseRange_subtypeVal.2 (Lp.dense_setOf_memLp hp q))
+    S hS).symm
 
-/-- Agreement almost everywhere on every `L² ∩ Lᵖ` function characterizes the `Lᵖ` extension. -/
-theorem strongTypeExtension_unique_of_ae (T : Lp E 2 μ →L[ℝ] Lp F 2 μ) (C : ℝ≥0)
-    (hT : ∀ f : Lp E 2 μ, MemLp f p μ →
-      eLpNorm (T f) p μ ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
-    (S : Lp E p μ →L[ℝ] Lp F p μ)
-    (hS : ∀ (f : Lp E 2 μ) (hf : MemLp f p μ),
-      (S (hf.toLp f) : α → F) =ᵐ[μ] T f) :
-    S = strongTypeExtension T C hT hp := by
-  apply strongTypeExtension_unique T C hT hp S
-  intro g
-  have h₂ := lpTwoSubmodule.memLp g
-  have hp' : MemLp (lpTwoSubmodule.toL2 g : α → E) p μ :=
-    (Lp.memLp g.val).ae_eq h₂.coeFn_toLp.symm
-  have heq : hp'.toLp (lpTwoSubmodule.toL2 g : α → E) = g.val :=
-    Lp.ext (hp'.coeFn_toLp.trans h₂.coeFn_toLp)
-  have hSg := hS (lpTwoSubmodule.toL2 g) hp'
-  rw [heq] at hSg
-  have hEg := strongTypeExtension_apply_of_memLp T C hT hp (lpTwoSubmodule.toL2 g) hp'
-  rw [heq, strongTypeExtension_apply T C hT hp g] at hEg
-  exact Lp.ext (hSg.trans hEg.symm)
+/-- Agreement almost everywhere on every `Lᵖ ∩ L^q` function characterizes the extension. -/
+theorem strongTypeExtension_unique_of_ae (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) (hp : p ≠ ∞)
+    (S : Lp E p μ →L[𝕜] Lp F p' ν)
+    (hS : ∀ (f : Lp E q μ) (hf : MemLp f p μ), (S (hf.toLp f) : β → F) =ᵐ[ν] T f) :
+    S = strongTypeExtension T C hT := by
+  refine Lp.continuousLinearMap_ext_of_memLp hp (r := q) fun g hg => Lp.ext ?_
+  have hp' : MemLp (hg.toLp g : α → E) p μ := (Lp.memLp g).ae_eq hg.coeFn_toLp.symm
+  have heq : hp'.toLp (hg.toLp g : α → E) = g := Lp.ext (hp'.coeFn_toLp.trans hg.coeFn_toLp)
+  have hSg := hS _ hp'
+  have hEg := strongTypeExtension_apply_of_memLp T C hT hp _ hp'
+  rw [heq] at hSg hEg
+  exact hSg.trans hEg.symm
 
-end ContinuousLinearMap
+end Complete
+
+end NormedRing
+
+/-- The operator norm of the extension is bounded by the strong-type constant. -/
+theorem norm_strongTypeExtension_le {α β 𝕜 E F : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [NormedAddCommGroup F] [NormedSpace 𝕜 F] [CompleteSpace F]
+    {p p' q q' : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ p')]
+    (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
+    (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) :
+    ‖strongTypeExtension T C hT‖ ≤ C := by
+  by_cases h : DenseRange (memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q).subtype
+  · exact ContinuousLinearMap.opNorm_le_bound _ C.property
+      (LinearMap.norm_extendOfBound_apply_le _ _ _ _ h)
+  · rw [strongTypeExtension, LinearMap.extendOfBound_eq_zero_of_not_denseRange _ _ _ _ h, norm_zero]
+    exact C.property
+
+end LinearMap
 
 /-! ### Extending an operator composed with multiplication
 

@@ -9,7 +9,7 @@ public import TauCeti.Analysis.Pseudodifferential.Manifold.Elliptic.Basic
 public import TauCeti.Geometry.Manifold.Measure.PositiveDensity
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 import TauCeti.Analysis.Pseudodifferential.Positivity
-import TauCeti.Geometry.Manifold.Measure.Chart
+import TauCeti.Geometry.Manifold.Measure.Chart.Basic
 
 /-!
 # Positive pseudodifferential operators on a manifold have positive principal symbols

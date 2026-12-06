@@ -17,10 +17,12 @@ import Mathlib.Algebra.Order.Chebyshev
 The actual native Ricci-flow metric equation implies the scalar heat inequality and its
 quadratic reaction bound. On a closed manifold this gives the scalar lower comparison from
 initial data, including the three-dimensional bound `-6 / (1 + 4t)`.
+On compact time slabs it also gives an initial-data-independent lower bound.
+A positive initial lower bound on scalar curvature gives an upper bound on elapsed time.
 
 ## References
 
-* J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Chapter 4, Claim 4.2.
+* J. Morgan and G. Tian, *Ricci Flow and the Poincaré Conjecture*, Proposition 4.1 and Claim 4.2.
 * P. Topping, *Lectures on the Ricci Flow*, Chapter 3.
 * https://github.com/frenzymath/lean-eval-submissions
 * https://github.com/frenzymath/PoincareConjecture
@@ -138,6 +140,87 @@ theorem div_one_sub_mul_le_scalarCurvature
     (fun _ ht x ↦ (hflow.hasDerivAt_scalarCurvature_sum_of_mem_Ioo ht x).differentiableAt)
     _ hinit
   exact fun _ ht _ hmin _ ↦ hflow.mul_sq_le_deriv_scalarCurvature_of_isLocalMin_of_mem_Ioo ht hmin
+
+/-- At positive elapsed time the scalar curvature of a compact Ricci flow is bounded below by
+`-n / (2 (b - a))`, independently of the initial metric. -/
+theorem neg_finrank_div_two_mul_time_le_scalarCurvature {a b : ℝ} (hab : a < b)
+    (hflow : IsRicciFlowOn r (Icc a b)) (x : M) :
+    -(Module.finrank ℝ E : ℝ) / (2 * (b - a)) ≤ (r b).scalarCurvature x := by
+  by_cases hn : Module.finrank ℝ E = 0
+  · have : Subsingleton E := Module.finrank_zero_iff.mp hn
+    rw [(r b).scalarCurvature_eq_zero_of_subsingleton, hn]
+    simp
+  let n : ℝ := Module.finrank ℝ E
+  have hnpos : 0 < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
+  obtain ⟨p, -, hp⟩ := isCompact_univ.exists_isMinOn ⟨x, mem_univ x⟩
+    (r a).continuous_scalarCurvature.continuousOn
+  let ρ := min ((r a).scalarCurvature p) 0
+  have hρ : ρ ≤ 0 := min_le_right _ _
+  have hinit (y : M) : ρ ≤ (r a).scalarCurvature y :=
+    (min_le_left _ _).trans (hp (mem_univ y))
+  let d := b - a
+  have hd : 0 < d := sub_pos.mpr hab
+  have hden : 0 < 1 - (2 / n) * ρ * d := by
+    have := mul_nonpos_of_nonpos_of_nonneg
+      (mul_nonpos_of_nonneg_of_nonpos (by positivity : 0 ≤ 2 / n) hρ) hd.le
+    linarith
+  refine le_trans ?_ (hflow.div_one_sub_mul_le_scalarCurvature hden hinit
+    b (right_mem_Icc.mpr hab.le) x)
+  apply (le_div_iff₀ hden).mpr
+  -- Use the local names for the dimension and elapsed time in the field identity.
+  change -n / (2 * d) * (1 - 2 / n * ρ * d) ≤ ρ
+  have hprod : -n / (2 * d) * (1 - 2 / n * ρ * d) = ρ - n / (2 * d) := by
+    field_simp [hnpos.ne', hd.ne']
+    ring
+  rw [hprod]
+  exact sub_le_self _ (by positivity)
+
+/-- A compact flow with a uniform positive initial scalar curvature bound cannot reach the pole
+of the scalar reaction solution. -/
+theorem elapsed_lt_finrank_div_two_mul_of_scalarCurvature_ge [Nonempty M]
+    {a b ρ : ℝ} (hflow : IsRicciFlowOn r (Icc a b)) (hρ : 0 < ρ)
+    (hinit : ∀ x, ρ ≤ (r a).scalarCurvature x) :
+    b - a < Module.finrank ℝ E / (2 * ρ) := by
+  let x : M := Classical.choice inferInstance
+  by_cases hn : Module.finrank ℝ E = 0
+  · have : Subsingleton E := Module.finrank_zero_iff.mp hn
+    exact (hρ.not_ge ((r a).scalarCurvature_eq_zero_of_subsingleton x ▸ hinit x)).elim
+  let n : ℝ := Module.finrank ℝ E
+  have hnpos : 0 < n := Nat.cast_pos.mpr (Nat.pos_of_ne_zero hn)
+  let c := 2 / n * ρ
+  have hc : 0 < c := by positivity
+  have hrecip : 1 / c = n / (2 * ρ) := by
+    dsimp only [c]
+    field_simp
+  let B := a + 1 / c
+  have haB : a < B := lt_add_of_pos_right a (by positivity)
+  by_contra! hbad
+  have hBb : B ≤ b := by dsimp only [B]; rw [hrecip]; linarith
+  have hzero : 1 - c * (B - a) = 0 := by
+    dsimp only [B]
+    rw [add_sub_cancel_left, mul_one_div_cancel hc.ne', sub_self]
+  have hs : Ioo a B ⊆ Icc a b := Ioo_subset_Icc_self.trans (Icc_subset_Icc_right hBb)
+  have htime : ContinuousOn (fun t ↦ (r t).scalarCurvature x) (Icc a b) :=
+    (TauCeti.Manifold.continuousOn_scalarCurvature_Icc r
+      hflow.isSmoothMetricFamilyOn).comp
+      (continuous_id.prodMk continuous_const).continuousOn (fun _ ht ↦ ⟨ht, mem_univ x⟩)
+  have hpoly : Continuous (fun t : ℝ ↦ 1 - c * (t - a)) :=
+    continuous_const.sub (continuous_const.mul (continuous_id.sub continuous_const))
+  have hfun : ContinuousWithinAt (fun t ↦ (r t).scalarCurvature x * (1 - c * (t - a)))
+      (Ioo a B) B :=
+    ((htime B ⟨haB.le, hBb⟩).mono hs).mul hpoly.continuousWithinAt
+  have hcomparison (t : ℝ) (ht : t ∈ Ioo a B) :
+      ρ ≤ (r t).scalarCurvature x * (1 - c * (t - a)) := by
+    have hd : 0 < 1 - c * (t - a) := by
+      have := mul_lt_mul_of_pos_left (sub_lt_sub_right ht.2 a) hc
+      linarith
+    have hslab := hflow.mono (Icc_subset_Icc_right (ht.2.le.trans hBb))
+    exact (div_le_iff₀ hd).mp
+      (hslab.div_one_sub_mul_le_scalarCurvature hd hinit t (right_mem_Icc.mpr ht.1.le) x)
+  have hl := ContinuousWithinAt.closure_le
+    (by rw [closure_Ioo haB.ne]; exact right_mem_Icc.mpr haB.le)
+    continuousWithinAt_const hfun hcomparison
+  exact hρ.not_ge (by simpa only [hzero, mul_zero] using hl)
 
 /-- Nonnegative scalar curvature is preserved by an actual Ricci flow on a closed manifold. -/
 theorem scalarCurvature_nonneg

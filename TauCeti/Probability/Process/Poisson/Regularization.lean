@@ -24,8 +24,8 @@ continuous at `0`, has only finitely many discontinuities on each interval `[0, 
 at every discontinuity, and attains each level `c` at any finite first hitting time of `Set.Ici c`,
 which then strictly precedes the hit of `c + 1`—while `(M t · : ℝ) =ᵐ[P] N t` at every time `t` and
 `(t, ω) ↦ (M t ω : ℝ)` is a filtered Poisson process of the same rate on
-`ℱ.ambientNullAugmentation P` (hence also on `(ℱ.ambientNullAugmentation P).rightCont` via
-`IsFilteredPoissonProcess.rightCont`).
+`Filtration.ambientNullAugmentation P ℱ` (hence also on
+`(Filtration.ambientNullAugmentation P ℱ).rightCont` via `IsFilteredPoissonProcess.rightCont`).
 
 Conversely, if `M : ℝ≥0 → Ω → ℕ` already has real cast a filtered Poisson process and almost surely
 right-continuous paths, `ae_monotone_of_isRightContinuous` and
@@ -330,21 +330,22 @@ private lemma dyadicReg_ae_eq (h : IsFilteredPoissonProcess ℱ α N P) (t : ℝ
 /-- **Pathwise regularization of a filtered Poisson process.** Every homogeneous Poisson process `N`
 relative to `ℱ` admits a measurable `ℕ`-valued modification `M` whose *every* sample path is a
 simple counting path and whose real cast is a filtered Poisson process of the same rate on
-`ℱ.ambientNullAugmentation P` (and hence also on `(ℱ.ambientNullAugmentation P).rightCont` by
-`IsFilteredPoissonProcess.rightCont`). -/
+`Filtration.ambientNullAugmentation P ℱ` (and hence also on
+`(Filtration.ambientNullAugmentation P ℱ).rightCont` by `IsFilteredPoissonProcess.rightCont`). -/
 theorem exists_isSimpleCountingPath_version (h : IsFilteredPoissonProcess ℱ α N P) :
     ∃ M : ℝ≥0 → Ω → ℕ,
       (∀ t, Measurable (M t)) ∧
       (∀ ω, IsSimpleCountingPath (M · ω)) ∧
       (∀ t, (fun ω ↦ (M t ω : ℝ)) =ᵐ[P] N t) ∧
-      IsFilteredPoissonProcess (ℱ.ambientNullAugmentation P) α
+      IsFilteredPoissonProcess (Filtration.ambientNullAugmentation P ℱ) α
         (fun t ω ↦ (M t ω : ℝ)) P := by
   refine ⟨dyadicReg N, measurable_dyadicReg h.measurable, isSimpleCountingPath_dyadicReg,
     dyadicReg_ae_eq h, ?_⟩
   have hcast : Continuous (Nat.cast : ℕ → ℝ) := continuous_of_discreteTopology
   have hmeasR (t : ℝ≥0) : Measurable fun ω ↦ (dyadicReg N t ω : ℝ) :=
     hcast.measurable.comp (measurable_dyadicReg h.measurable t)
-  have hadapt : Adapted (ℱ.ambientNullAugmentation P) (fun t ω ↦ (dyadicReg N t ω : ℝ)) :=
+  have hadapt :
+      Adapted (Filtration.ambientNullAugmentation P ℱ) (fun t ω ↦ (dyadicReg N t ω : ℝ)) :=
     h.adapted.ambientNullAugmentation_of_ae_eq hmeasR fun t ↦ (dyadicReg_ae_eq h t).symm
   exact h.ambientNullAugmentation.congr (fun t ↦ (hadapt t).stronglyMeasurable)
     fun t ↦ (dyadicReg_ae_eq h t).symm

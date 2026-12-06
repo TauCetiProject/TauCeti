@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.InformationTheory.Hamming
-public import TauCeti.Analysis.Convex.Subdifferential
+public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import TauCeti.Basic.Real.Sign
 import Mathlib.Algebra.Order.Chebyshev
 import TauCeti.InformationTheory.Hamming
@@ -46,11 +46,19 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
 * `EuclideanSpace.sum_toLp_indicator_fiber`: `x` is the sum of its truncations to the fibres of a
   map `ℓ : ι → ℕ` with values below `N`.
 * `EuclideanSpace.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator`:
-  `‖x_B‖₁ ≤ √#B ‖x_B‖`.
+  `‖x_B‖₁ ≤ √#B ‖x_B‖`, and hence `‖x_B‖₁ ≤ √#B ‖x‖`
+  (`EuclideanSpace.restrictedL1Norm_le_sqrt_card_mul_norm`).
 * `EuclideanSpace.norm_toLp_indicator_le_div_sqrt`: if `#B ≤ s`, `c ≥ 0` and `s |xⱼ| ≤ c` on
   `B`, then `‖x_B‖ ≤ c / √s`.
+* `EuclideanSpace.norm_toLp_indicator_le_div_sqrt_add`: square-root lifting, if `|xⱼ| ∈ [m, M]`
+  on `B` and `m ≤ 0` unless `#B ≥ s`, then `‖x_B‖ ≤ ‖x_B‖₁ / √s + √s (M - m) / 4`
+  (Foucart–Rauhut, Lemma 6.14).
+* `EuclideanSpace.restrictedL1Norm_pos_of_compl_le`: a nonzero `x` with
+  `‖x_{Sᶜ}‖₁ ≤ L ‖x_S‖₁` has `‖x_S‖₁ > 0`.
 * `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le`: for `β` vanishing
   outside `S`, `‖β‖₁ + ‖Δ_{Sᶜ}‖₁ ≤ ‖β + Δ‖₁ + ‖Δ_S‖₁`.
+* `EuclideanSpace.restrictedL1Norm_compl_sub_le`: for all `x`, `z`,
+  `‖(z - x)_{Sᶜ}‖₁ ≤ ‖z‖₁ - ‖x‖₁ + 2 ‖x_{Sᶜ}‖₁ + ‖(z - x)_S‖₁`.
 * `EuclideanSpace.mem_subdifferential_restrictedL1Norm_iff`: the subdifferential
   `TauCeti.subdifferential` of `λ ‖·‖₁` at `x` for `λ ≥ 0` and the inner product pairing,
   computed coordinatewise: `cⱼ = λ sign xⱼ` where `xⱼ ≠ 0` and `|cⱼ| ≤ λ` where `xⱼ = 0`.
@@ -81,7 +89,7 @@ approximation of `x` (Foucart–Rauhut, Def 2.2).
 ## References
 
 * S. Foucart and H. Rauhut, *A Mathematical Introduction to Compressive Sensing*, Birkhäuser,
-  2013, Def 2.2 (p. 42).
+  2013, Def 2.2 (p. 42) and Lemma 6.14 (p. 144).
 
 The definitions are adapted from the lean-CKSD project (<https://github.com/bjbraams/lean-CKSD>),
 file `CKSD/Nonparametric/Basic.lean`. `EuclideanSpace.sum_toLp_indicator_fiber` and
@@ -89,8 +97,13 @@ file `CKSD/Nonparametric/Basic.lean`. `EuclideanSpace.sum_toLp_indicator_fiber` 
 `norm_blockVector_sq` in `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`, restated for an
 arbitrary finite index type and for truncations instead of block vectors.
 `EuclideanSpace.restrictedL1Norm_univ_add_restrictedL1Norm_compl_le` isolates a step of the proof
-of `hasNullspaceProperty_iff` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`. The other
-proofs are new.
+of `hasNullspaceProperty_iff` in `CKSD/Nonparametric/SparseRecovery/Basic.lean`.
+`EuclideanSpace.restrictedL1Norm_compl_sub_le` is adapted from `restrictedL1_compl_sub_le` in
+`NASC/SparseRecovery/NullSpaceProperty.lean` of the lean-NASC project
+(<https://github.com/bjbraams/lean-NASC>).
+`EuclideanSpace.norm_toLp_indicator_le_div_sqrt_add` is adapted from
+`sqrt_sum_sq_le_sum_div_sqrt_add` in `CKSD/Nonparametric/SparseRecovery/Nullspace.lean`, with
+weaker hypotheses. The other proofs are new.
 -/
 
 public section
@@ -227,7 +240,30 @@ theorem toLp_indicator_apply_of_notMem (x : EuclideanSpace ℝ ι) {B : Finset �
     (hj : j ∉ B) : WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x)) j = 0 := by
   rw [PiLp.toLp_apply, Set.indicator_of_notMem (mem_coe.not.2 hj)]
 
+/-- A vector vanishing outside `T` has the same restricted `ℓ¹` norm on `U ∩ T` as on `U`. -/
+theorem restrictedL1Norm_inter_eq_of_forall_notMem [DecidableEq ι]
+    {v : EuclideanSpace ℝ ι} {T : Finset ι} (hv : ∀ j ∉ T, v j = 0) (U : Finset ι) :
+    v.restrictedL1Norm (U ∩ T) = v.restrictedL1Norm U := by
+  rw [restrictedL1Norm_def, restrictedL1Norm_def]
+  refine sum_subset inter_subset_left fun j hjU hj ↦ ?_
+  rw [hv j fun hjT ↦ hj (mem_inter.2 ⟨hjU, hjT⟩), abs_zero]
+
 variable [Fintype ι]
+
+/-- Every vector is a difference `z - x`, where `x` is its negated truncation to `S` and
+`z` its truncation to `Sᶜ`. Their full `ℓ¹` norms are the restricted norms of the original
+vector, and `x` has zero restricted norm off `S`. -/
+theorem exists_sub_eq_and_restrictedL1Norm_eq [DecidableEq ι]
+    (v : EuclideanSpace ℝ ι) (S : Finset ι) :
+    ∃ x z : EuclideanSpace ℝ ι, z - x = v ∧
+      x.restrictedL1Norm univ = v.restrictedL1Norm S ∧
+      z.restrictedL1Norm univ = v.restrictedL1Norm Sᶜ ∧ x.restrictedL1Norm Sᶜ = 0 := by
+  refine ⟨-WithLp.toLp 2 ((S : Set ι).indicator (WithLp.ofLp v)),
+    WithLp.toLp 2 (((Sᶜ : Finset ι) : Set ι).indicator (WithLp.ofLp v)), ?_, ?_⟩
+  · ext j
+    by_cases hj : j ∈ S <;> simp [hj]
+  · simp only [restrictedL1Norm_neg, restrictedL1Norm_toLp_indicator, univ_inter]
+    simp
 
 /-- A vector is the sum of its truncations to the fibres of a map `ℓ : ι → ℕ` with values
 below `N`. -/
@@ -278,6 +314,16 @@ theorem restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator (x : EuclideanSpac
     restrictedL1Norm_def]
   simpa only [sq_abs] using sq_sum_le_card_mul_sum_sq (s := B) (f := fun j ↦ |x j|)
 
+/-- `‖x_B‖₁ ≤ √#B ‖x‖`: the restricted `ℓ¹` norm on `B` is at most `√#B` times the Euclidean
+norm. -/
+theorem restrictedL1Norm_le_sqrt_card_mul_norm (x : EuclideanSpace ℝ ι) (B : Finset ι) :
+    x.restrictedL1Norm B ≤ √(#B : ℝ) * ‖x‖ := by
+  refine (x.restrictedL1Norm_le_sqrt_card_mul_norm_toLp_indicator B).trans ?_
+  gcongr
+  refine (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
+  rw [norm_sq_toLp_indicator, EuclideanSpace.real_norm_sq_eq]
+  exact sum_le_sum_of_subset_of_nonneg (subset_univ B) fun j _ _ ↦ sq_nonneg _
+
 /-- If `B` has at most `s` coordinates, `c ≥ 0`, and `s |xⱼ| ≤ c` for every `j ∈ B`, then the
 truncation of `x` to `B` has norm at most `c / √s`. -/
 theorem norm_toLp_indicator_le_div_sqrt (x : EuclideanSpace ℝ ι) {B : Finset ι}
@@ -296,6 +342,61 @@ theorem norm_toLp_indicator_le_div_sqrt (x : EuclideanSpace ℝ ι) {B : Finset 
     _ = #B * (c / s) ^ 2 := by rw [sum_const, nsmul_eq_mul]
     _ ≤ s * (c / s) ^ 2 := by gcongr
     _ = c ^ 2 / s := by field_simp
+
+/-- **Square-root lifting** (Foucart–Rauhut, Lemma 6.14). For `s > 0`, if the coordinates of
+`|x|` on `B` lie in `[m, M]` and `m ≤ 0` unless `B` has at least `s` coordinates, then the
+truncation of `x` to `B` has norm at most `‖x_B‖₁ / √s + √s (M - m) / 4`. -/
+theorem norm_toLp_indicator_le_div_sqrt_add (x : EuclideanSpace ℝ ι) {B : Finset ι} {s : ℕ}
+    (hs : 0 < s) {m M : ℝ} (hmM : m ≤ M) (hx : ∀ j ∈ B, m ≤ |x j| ∧ |x j| ≤ M)
+    (hfull : #B < s → m ≤ 0) :
+    ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ ≤
+      x.restrictedL1Norm B / √(s : ℝ) + √(s : ℝ) / 4 * (M - m) := by
+  set q := √(s : ℝ)
+  have hq : 0 < q := Real.sqrt_pos.2 (Nat.cast_pos.2 hs)
+  have hq2 : q ^ 2 = s := Real.sq_sqrt (Nat.cast_nonneg _)
+  rcases B.eq_empty_or_nonempty with rfl | ⟨j₀, hj₀⟩
+  · simp only [coe_empty, Set.indicator_empty, restrictedL1Norm_empty, zero_div, zero_add]
+    simp only [← Pi.zero_def, WithLp.toLp_zero, norm_zero]
+    nlinarith
+  -- Work with `m' = max m 0`, which is still a lower bound of `|x|` on `B`.
+  set m' := max m 0
+  have hM : m' ≤ M := max_le hmM ((abs_nonneg _).trans (hx j₀ hj₀).2)
+  set T := x.restrictedL1Norm B with hT_def
+  have hT : 0 ≤ T := x.restrictedL1Norm_nonneg B
+  -- `∑_B (M - |xⱼ|) (|xⱼ| - m') ≥ 0` and `#B M m' ≥ s M m'` give `∑_B xⱼ² ≤ (M + m') T - s M m'`.
+  have h1 : ∑ j ∈ B, x j ^ 2 ≤ (M + m') * T - #B * (M * m') := by
+    have h := sum_nonneg fun j hj ↦ mul_nonneg (sub_nonneg.2 (hx j hj).2)
+      (sub_nonneg.2 (max_le (hx j hj).1 (abs_nonneg (x j))))
+    have e : ∑ j ∈ B, (M - |x j|) * (|x j| - m') =
+        (M + m') * T - ∑ j ∈ B, x j ^ 2 - #B * (M * m') := by
+      rw [hT_def, restrictedL1Norm_def]
+      calc
+        _ = ∑ j ∈ B, ((M + m') * |x j| - x j ^ 2 - M * m') := by
+          refine sum_congr rfl fun j _ ↦ ?_
+          rw [← sq_abs (x j)]
+          ring
+        _ = _ := by
+          simp only [sum_sub_distrib, ← mul_sum, sum_const, nsmul_eq_mul]
+          ring
+    linarith
+  have h2 : (s : ℝ) * (M * m') ≤ #B * (M * m') := by
+    rcases lt_or_ge #B s with h | h
+    · rw [show m' = 0 from max_eq_right (hfull h)]; simp
+    · have : 0 ≤ M * m' := mul_nonneg (le_max_right _ _ |>.trans hM) (le_max_right _ _)
+      gcongr
+  have hsq : ‖WithLp.toLp 2 ((B : Set ι).indicator (WithLp.ofLp x))‖ ^ 2 ≤
+      (T / q + q / 4 * (M - m')) ^ 2 := by
+    rw [norm_sq_toLp_indicator]
+    have e : (T / q + q / 4 * (M - m')) ^ 2 - ((M + m') * T - s * (M * m')) =
+        (T / q - q * m' - q * (M - m') / 4) ^ 2 +
+          s * m' * (M - m') / 2 := by
+      rw [← hq2]; field_simp; ring
+    nlinarith [sq_nonneg (T / q - q * m' - q * (M - m') / 4),
+      mul_nonneg (mul_nonneg (Nat.cast_nonneg s : (0 : ℝ) ≤ s) (le_max_right m 0))
+        (sub_nonneg.2 hM)]
+  refine ((pow_le_pow_iff_left₀ (norm_nonneg _) (by positivity) two_ne_zero).1 hsq).trans ?_
+  gcongr
+  exact le_max_left _ _
 
 /-- On all coordinates, the restricted norm is the norm of `x` in `PiLp 1`. -/
 theorem restrictedL1Norm_univ_eq_norm (x : EuclideanSpace ℝ ι) :
@@ -317,6 +418,18 @@ theorem restrictedL1Norm_add_restrictedL1Norm_compl [DecidableEq ι] (x : Euclid
   simp only [restrictedL1Norm_def]
   exact sum_add_sum_compl S _
 
+/-- A nonzero vector of a cone `‖x_{Sᶜ}‖₁ ≤ L ‖x_S‖₁` has a positive restricted `ℓ¹` norm on
+`S`. -/
+theorem restrictedL1Norm_pos_of_compl_le [DecidableEq ι] {x : EuclideanSpace ℝ ι}
+    {S : Finset ι} {L : ℝ} (hx : x ≠ 0) (h : x.restrictedL1Norm Sᶜ ≤ L * x.restrictedL1Norm S) :
+    0 < x.restrictedL1Norm S := by
+  refine (x.restrictedL1Norm_nonneg S).lt_of_ne fun h0 ↦ hx ?_
+  rw [← h0, mul_zero] at h
+  have hu := x.restrictedL1Norm_add_restrictedL1Norm_compl S
+  rw [← h0, le_antisymm h (x.restrictedL1Norm_nonneg _), add_zero] at hu
+  ext j
+  exact restrictedL1Norm_eq_zero_iff.1 hu.symm j (mem_univ j)
+
 /-- If `β` vanishes outside `S`, then perturbing it by `Δ` changes its `ℓ¹` norm by at least
 `‖Δ_{Sᶜ}‖₁ - ‖Δ_S‖₁`: `‖β‖₁ + ‖Δ_{Sᶜ}‖₁ ≤ ‖β + Δ‖₁ + ‖Δ_S‖₁`. -/
 theorem restrictedL1Norm_univ_add_restrictedL1Norm_compl_le [DecidableEq ι]
@@ -333,6 +446,20 @@ theorem restrictedL1Norm_univ_add_restrictedL1Norm_compl_le [DecidableEq ι]
   have hβ' := β.restrictedL1Norm_add_restrictedL1Norm_compl S
   have hβΔ := (β + Δ).restrictedL1Norm_add_restrictedL1Norm_compl S
   linarith
+
+/-- Moving from `x` to `z` costs on `Sᶜ` at most the `ℓ¹` gap, twice the mass of `x` on `Sᶜ`, and
+the change on `S`: `‖(z - x)_{Sᶜ}‖₁ ≤ ‖z‖₁ - ‖x‖₁ + 2 ‖x_{Sᶜ}‖₁ + ‖(z - x)_S‖₁`. -/
+theorem restrictedL1Norm_compl_sub_le [DecidableEq ι]
+    (x z : EuclideanSpace ℝ ι) (S : Finset ι) :
+    (z - x).restrictedL1Norm Sᶜ ≤ z.restrictedL1Norm univ - x.restrictedL1Norm univ +
+      2 * x.restrictedL1Norm Sᶜ + (z - x).restrictedL1Norm S := by
+  have hc : (z - x).restrictedL1Norm Sᶜ ≤ z.restrictedL1Norm Sᶜ + x.restrictedL1Norm Sᶜ := by
+    simpa [sub_eq_add_neg] using restrictedL1Norm_add_le z (-x) Sᶜ
+  have hS : x.restrictedL1Norm S ≤ z.restrictedL1Norm S + (z - x).restrictedL1Norm S := by
+    have h := restrictedL1Norm_add_le z (x - z) S
+    rwa [add_sub_cancel, ← neg_sub, restrictedL1Norm_neg] at h
+  linarith [z.restrictedL1Norm_add_restrictedL1Norm_compl S,
+    x.restrictedL1Norm_add_restrictedL1Norm_compl S]
 
 /-- The subgradient inequality of `λ‖·‖₁` at `x`, for the pairing `(c, d) ↦ ∑ⱼ cⱼ dⱼ`,
 separates over the coordinates: it holds for every `b` iff `cⱼ (t - xⱼ) ≤ λ (|t| - |xⱼ|)` for

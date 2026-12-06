@@ -7,6 +7,7 @@ module
 
 public import TauCeti.KnotTheory.Grid.CrossingChange.Basic
 public import TauCeti.KnotTheory.Grid.Homology.Commutation.Basic
+import TauCeti.KnotTheory.Grid.CyclicInterval.Subdivision
 
 /-!
 # The bidegrees of the crossing change maps

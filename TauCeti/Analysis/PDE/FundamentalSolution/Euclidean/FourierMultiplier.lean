@@ -219,7 +219,7 @@ solution of `-Δu = φ`, has second derivatives
 almost everywhere, where `R_v` is the Riesz transform with symbol `-i ⟪ξ, v⟫ / ‖ξ‖`. On the
 Fourier side both sides have symbol `-⟪ξ, v⟫ ⟪ξ, w⟫ / ‖ξ‖²` times that of `φ`. In dimension one
 `R_v R_w = -⟪v, w⟫` and the identity is `u'' = -φ`; in the plane the logarithmic kernel takes the
-place of `Gₙ` (`TauCeti.coeFn_rieszTransform_rieszTransform_toLp_planarNewtonianKernel`). -/
+place of `Gₙ` (`TauCeti.coeFn_rieszTransform_rieszTransform_toLp_planarNewtonianKernel_comp`). -/
 theorem coeFn_rieszTransform_rieszTransform_toLp_newtonianKernel (hn : n = 1 ∨ 3 ≤ n)
     (hφ : ContDiff ℝ ∞ φ) (hc : HasCompactSupport φ) (v w : EuclideanSpace ℝ (Fin n)) :
     rieszTransform F v (rieszTransform F w

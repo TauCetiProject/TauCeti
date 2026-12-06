@@ -78,8 +78,8 @@ the integrability part of the upper range of Meyers' Theorem 1. Its norm bound
 `‖∇u‖_{2 + ε} ≤ C ‖F‖_{2 + ε}`, and the bound for the conjugate exponent below `2`, are in
 `TauCeti.Analysis.PDE.Regularity.Boundary.Meyers`, together with the existence of solutions in
 `W^{1,p}_0(Ω)` of the Dirichlet problem for data `F ∈ Lᵖ(Ω)` below `2`, by extension from `L²`
-data, and their uniqueness within a class of solutions. On bounded Lipschitz domains that class
-consists of all weak solutions in `W^{1,p}_0(Ω)`, by
+data, and their uniqueness within a class of solutions. On bounded sets satisfying the density
+condition that class consists of all weak solutions in `W^{1,p}_0(Ω)`, by
 `TauCeti.Analysis.PDE.Regularity.Boundary.LowerRange`.
 
 ## Main declarations

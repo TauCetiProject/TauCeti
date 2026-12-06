@@ -55,7 +55,7 @@ stabilisation isomorphisms (`CategoryTheory.SpectralSequence.pageXIsoOfStabilise
 
 * `CategoryTheory.SpectralSequence.pagePresentation_self`,
   `CategoryTheory.SpectralSequence.pagePresentation_add_one`: the recursion defining the
-  presentations.
+  presentations; `CategoryTheory.SpectralSequence.pagePresentation_self_add_one` is its first step.
 * `CategoryTheory.SpectralSequence.cyclesSubobject_add_one`,
   `CategoryTheory.SpectralSequence.boundariesSubobject_add_one`: `Z_{r+1}` and `B_{r+1}` are the
   preimages of the kernel of the leaving differential and of the image of the entering one.
@@ -128,6 +128,14 @@ lemma pagePresentation_add_one (r : ℤ) (hr : r₀ ≤ r) :
       ((E.pagePresentation pq r hr).trans ((E.page r).sc pq).homologyPresentation).mapIso
         (E.iso r (r + 1) pq) :=
   Int.leInduction_add_one _ _ r hr
+
+/-- On the page `r₀ + 1`, the presentation is the presentation of the homology of the first page
+at `pq`, transported along `E.iso r₀ (r₀ + 1) pq`. -/
+lemma pagePresentation_self_add_one :
+    E.pagePresentation pq (r₀ + 1) (Int.le_add_one le_rfl) =
+      ((E.page r₀).sc pq).homologyPresentation.mapIso (E.iso r₀ (r₀ + 1) pq) := by
+  rw [pagePresentation_add_one _ _ r₀ le_rfl, pagePresentation_self,
+    SubquotientPresentation.refl_trans]
 
 /-- The cycle tower `Z_r(pq)`: the subobject of the object at `pq` on the first page whose
 quotient by the boundary subobject `B_r(pq)` is the object at `pq` on the page `r`. It consists of

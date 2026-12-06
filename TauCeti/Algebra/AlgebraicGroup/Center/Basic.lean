@@ -134,7 +134,7 @@ private theorem centerCoefficientIdeal_le_ker_iff
     exact RingHom.mem_ker.mpr (h x i)
 
 private theorem tensorMap_comul_eq_convMul
-    {A : Type v} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
+    {A : Type w} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
     toConv ((Algebra.TensorProduct.map g.ofConv (AlgHom.id k H)).comp
       (_root_.Bialgebra.comulAlgHom k H)) =
       AlgHom.mapValue
@@ -146,7 +146,7 @@ private theorem tensorMap_comul_eq_convMul
     Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id]
 
 private theorem tensorMap_comm_comul_eq_convMul
-    {A : Type v} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
+    {A : Type w} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
     toConv ((Algebra.TensorProduct.map g.ofConv (AlgHom.id k H)).comp
       ((Algebra.TensorProduct.comm k H H).toAlgHom.comp
         (_root_.Bialgebra.comulAlgHom k H))) =
@@ -162,7 +162,7 @@ private theorem tensorMap_comm_comul_eq_convMul
     Algebra.TensorProduct.map_comp_includeRight, AlgHom.comp_id] using h
 
 private theorem map_centerDefect_eq_zero_iff_isCentralPoint
-    {A : Type v} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
+    {A : Type w} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
     (∀ x, Algebra.TensorProduct.map g.ofConv (AlgHom.id k H)
       (centerDefect (k := k) x) = 0) ↔ HopfAlgebra.IsCentralPoint g := by
   rw [HopfAlgebra.isCentralPoint_iff_commute_includeRight, commute_iff_eq]
@@ -186,7 +186,7 @@ private theorem map_centerDefect_eq_zero_iff_isCentralPoint
     exact h₁.trans (hx.trans h₂.symm)
 
 private theorem centerCoefficientIdeal_le_ker_iff_isCentralPoint
-    {A : Type v} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
+    {A : Type w} [CommRing A] [Algebra k A] (g : WithConv (H →ₐ[k] A)) :
     centerCoefficientIdeal (k := k) (H := H) ≤ RingHom.ker g.ofConv.toRingHom ↔
       HopfAlgebra.IsCentralPoint g := by
   rw [centerCoefficientIdeal_le_ker_iff]
@@ -366,13 +366,13 @@ theorem centerDefiningIdeal_eq_bot_iff_isCocomm (H : _root_.CommHopfAlgCat.{v} k
 
 /-- The subgroup of algebra-valued points cut out by the center ideal. -/
 noncomputable abbrev centerPointsSubgroup (H : _root_.CommHopfAlgCat.{v} k)
-    (A : CommAlgCat.{v} k) : Subgroup (HopfAlgebra.points (R := k) (H := H) A) :=
+    (A : CommAlgCat.{w} k) : Subgroup (HopfAlgebra.points (R := k) (H := H) A) :=
   quotientPointsSubgroup H (centerDefiningIdeal H) A
 
 /-- Membership in the represented center is universal centrality in the functor of points. -/
 @[simp↓]
 theorem mem_centerPointsSubgroup_iff (H : _root_.CommHopfAlgCat.{v} k)
-    (A : CommAlgCat.{v} k) (g : HopfAlgebra.points (R := k) (H := H) A) :
+    (A : CommAlgCat.{w} k) (g : HopfAlgebra.points (R := k) (H := H) A) :
     g ∈ centerPointsSubgroup H A ↔ HopfAlgebra.IsCentralPoint g := by
   rw [mem_quotientPointsSubgroup_iff]
   have hcoeff := centerCoefficientIdeal_le_ker_iff_isCentralPoint g

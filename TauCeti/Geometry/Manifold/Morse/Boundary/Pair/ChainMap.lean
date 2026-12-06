@@ -54,10 +54,26 @@ Near each of them, the half-open gluing charts of
 to the triple records (`TauCeti.exists_homeomorph_Ico_closure_of_homeomorph_Ico`), since the
 remaining component is a continuous function of the middle one.
 
+## Main definitions
+
+In the namespace `TauCeti.IsAdaptedPseudoGradient`:
+
+* `pairRecord`: the record of a point of the intersection.
+* `sourceBrokenRecords`, `targetBrokenRecords`: the records of the configurations broken at the
+  source and at the target.
+
 ## Main results
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient.IsMorseSmalePair`:
 
+* `closure_pairRecords_subset`: the limits of records are records of points of the intersection
+  or of broken configurations.
+* `exists_nhds_homeomorph_of_mem_pairRecords`,
+  `exists_homeomorph_Ico_of_mem_sourceBrokenRecords`,
+  `exists_homeomorph_Ico_of_mem_targetBrokenRecords`: the local models of the compactified
+  intersection, with the records of broken configurations as its endpoints. The oriented count of
+  these endpoints, which gives the integral chain map, is in
+  `TauCeti.Geometry.Manifold.Morse.Boundary.Pair.SignedChainMap`.
 * `even_ncard_morseSourceBrokenPairSet_add_ncard_morseTargetBrokenPairSet`: between any two
   critical points, the configurations broken at the source and at the target are evenly many in
   total.
@@ -97,17 +113,20 @@ variable {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ,
 /-- The record of a point `x` of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`: the point of its `X₀`-orbit on the
 level `max (f₀ x) c₀`, the point itself, and the point of its `X₁`-orbit on the level
 `min (f₁ x) c₁`. -/
-private noncomputable def pairRecord (c₀ c₁ : ℝ) (x : M) : M × M × M :=
+noncomputable def pairRecord (c₀ c₁ : ℝ) (x : M) : M × M × M :=
   (hX₀.upperLevelPoint c₀ x, x, hX₁.lowerLevelPoint c₁ x)
 
-private theorem pairRecord_apply (c₀ c₁ : ℝ) (x : M) :
+/-- The record of a point is the triple of its upper level point, itself and its lower level
+point. -/
+@[simp]
+theorem pairRecord_apply (c₀ c₁ : ℝ) (x : M) :
     hX₀.pairRecord hX₁ c₀ c₁ x = (hX₀.upperLevelPoint c₀ x, x, hX₁.lowerLevelPoint c₁ x) :=
-  rfl
+  (rfl)
 
 /-- The records of the configurations broken at the source: a point of a trajectory of `X₀` from
 `p` to a critical point `a` on the level `c₀`, a point `y` of `W^u_{X₀}(a) ∩ W^s_{X₁}(r)`, and the
 point of the `X₁`-orbit of `y` on the level `min (f₁ y) c₁`. -/
-private def sourceBrokenRecords (p r : M) (c₀ c₁ : ℝ) : Set (M × M × M) :=
+def sourceBrokenRecords (p r : M) (c₀ c₁ : ℝ) : Set (M × M × M) :=
   {w | ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
     manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ r ∧
     w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ w.1 = c₀ ∧
@@ -117,7 +136,7 @@ private def sourceBrokenRecords (p r : M) (c₀ c₁ : ℝ) : Set (M × M × M) 
 /-- The records of the configurations broken at the target: the point of the `X₀`-orbit of a
 point `y` of `W^u_{X₀}(p) ∩ W^s_{X₁}(b)` on the level `max (f₀ y) c₀`, the point `y`, and a point
 of a trajectory of `X₁` from `b` to `r` on the level `c₁`. -/
-private def targetBrokenRecords (p r : M) (c₀ c₁ : ℝ) : Set (M × M × M) :=
+def targetBrokenRecords (p r : M) (c₀ c₁ : ℝ) : Set (M × M × M) :=
   {w | ∃ b, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ b ∧
     manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1 ∧
     w.2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b ∧
@@ -125,7 +144,7 @@ private def targetBrokenRecords (p r : M) (c₀ c₁ : ℝ) : Set (M × M × M) 
     w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r ∧ f₁ w.2.2 = c₁}
 
 /-- No configuration breaks both at the source and at the target. -/
-private theorem disjoint_sourceBrokenRecords_targetBrokenRecords (p r : M) (c₀ c₁ : ℝ) :
+theorem disjoint_sourceBrokenRecords_targetBrokenRecords (p r : M) (c₀ c₁ : ℝ) :
     Disjoint (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁) (hX₀.targetBrokenRecords hX₁ p r c₀ c₁) := by
   refine disjoint_left.2 ?_
   rintro w ⟨a, hpa, -, -, -, hy, -⟩ ⟨b, -, -, hy', -⟩
@@ -134,9 +153,29 @@ private theorem disjoint_sourceBrokenRecords_targetBrokenRecords (p r : M) (c₀
 
 variable {p r : M} {c₀ c₁ : ℝ}
 
+/-- Membership in the records of the configurations broken at the source, unfolded. -/
+theorem mem_sourceBrokenRecords_iff {w : M × M × M} :
+    w ∈ hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ↔
+      ∃ a, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1 ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₀ a = manifoldMorseIndex 𝓘(ℝ, E) f₁ r ∧
+        w.1 ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a ∧ f₀ w.1 = c₀ ∧
+        w.2.1 ∈ hX₀.flow.unstableSet a ∩ hX₁.flow.stableSet r ∧
+        w.2.2 = hX₁.lowerLevelPoint c₁ w.2.1 :=
+  Iff.rfl
+
+/-- Membership in the records of the configurations broken at the target, unfolded. -/
+theorem mem_targetBrokenRecords_iff {w : M × M × M} :
+    w ∈ hX₀.targetBrokenRecords hX₁ p r c₀ c₁ ↔
+      ∃ b, manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₁ b ∧
+        manifoldMorseIndex 𝓘(ℝ, E) f₁ b = manifoldMorseIndex 𝓘(ℝ, E) f₁ r + 1 ∧
+        w.2.1 ∈ hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet b ∧
+        w.1 = hX₀.upperLevelPoint c₀ w.2.1 ∧
+        w.2.2 ∈ hX₁.flow.unstableSet b ∩ hX₁.flow.stableSet r ∧ f₁ w.2.2 = c₁ :=
+  Iff.rfl
+
 /-- The records of the configurations broken at the source are the images of the configurations
 of `morseSourceBrokenPairSet`, moving the point of the trajectory from `p` to the level `c₀`. -/
-private theorem sourceBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
+theorem sourceBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀) :
     hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ =
       (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × M ↦
@@ -158,7 +197,7 @@ private theorem sourceBrokenRecords_eq_image (hc₀ : c₀ < f₀ p)
     exact ⟨a, hpa, hQ, hu, huc, hy, rfl⟩
 
 /-- Distinct configurations broken at the source have distinct records. -/
-private theorem injOn_sourceBrokenRecords (hc₀ : c₀ < f₀ p)
+theorem injOn_sourceBrokenRecords (hc₀ : c₀ < f₀ p)
     (hgap₀ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₀, f₀ x < f₀ p → f₀ x < c₀) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₀ × M × M ↦
         (hX₀.levelPoint c₀ x.2.1, x.2.2, hX₁.lowerLevelPoint c₁ x.2.2))
@@ -171,7 +210,7 @@ private theorem injOn_sourceBrokenRecords (hc₀ : c₀ < f₀ p)
 
 /-- The records of the configurations broken at the target are the images of the configurations
 of `morseTargetBrokenPairSet`, moving the point of the trajectory to `r` to the level `c₁`. -/
-private theorem targetBrokenRecords_eq_image (hc₁ : f₁ r < c₁)
+theorem targetBrokenRecords_eq_image (hc₁ : f₁ r < c₁)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ r < f₁ x → c₁ < f₁ x) :
     hX₀.targetBrokenRecords hX₁ p r c₀ c₁ =
       (fun x : criticalPoints 𝓘(ℝ, E) f₁ × M × M ↦
@@ -193,7 +232,7 @@ private theorem targetBrokenRecords_eq_image (hc₁ : f₁ r < c₁)
     exact ⟨b, hQ, hbq, hy, rfl, hu, huc⟩
 
 /-- Distinct configurations broken at the target have distinct records. -/
-private theorem injOn_targetBrokenRecords (hc₁ : f₁ r < c₁)
+theorem injOn_targetBrokenRecords (hc₁ : f₁ r < c₁)
     (hgap₁ : ∀ x ∈ criticalPoints 𝓘(ℝ, E) f₁, f₁ r < f₁ x → c₁ < f₁ x) :
     InjOn (fun x : criticalPoints 𝓘(ℝ, E) f₁ × M × M ↦
         (hX₀.upperLevelPoint c₀ x.2.1, x.2.1, hX₁.levelPoint c₁ x.2.2))
@@ -230,7 +269,7 @@ include h h₀ h₁ hf₀ hf₁ hind hc₀ hgap₀ hc₁ hgap₁
 
 /-- **The limits of records of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`**, for `ind p = ind r + 1`, are records
 of its points or of configurations broken at the source or at the target. -/
-private theorem closure_pairRecords_subset :
+theorem closure_pairRecords_subset :
     closure (hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) ⊆
       hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r) ∪
         (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁) := by
@@ -273,7 +312,7 @@ private theorem closure_pairRecords_subset :
 
 omit hind in
 /-- There are finitely many records of broken configurations. -/
-private theorem finite_brokenRecords :
+theorem finite_brokenRecords :
     (hX₀.sourceBrokenRecords hX₁ p r c₀ c₁ ∪ hX₀.targetBrokenRecords hX₁ p r c₀ c₁).Finite := by
   rw [hX₀.sourceBrokenRecords_eq_image hX₁ (r := r) (c₁ := c₁) hc₀ hgap₀,
     hX₀.targetBrokenRecords_eq_image hX₁ (p := p) (c₀ := c₀) hc₁ hgap₁]
@@ -291,7 +330,7 @@ private theorem finite_closure_diff_pairRecords :
 /-- **The compactified intersection is one-dimensional at unbroken records.** Every record of a
 point of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)` has a neighbourhood in the closure of the records
 homeomorphic to an open subset of `ℝ`. -/
-private theorem exists_nhds_homeomorph_of_mem_pairRecords {q : M × M × M}
+theorem exists_nhds_homeomorph_of_mem_pairRecords {q : M × M × M}
     (hq : q ∈ closure (hX₀.pairRecord hX₁ c₀ c₁ ''
       (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)))
     (hqP : q ∈ hX₀.pairRecord hX₁ c₀ c₁ '' (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)) :
@@ -315,7 +354,7 @@ private theorem exists_nhds_homeomorph_of_mem_pairRecords {q : M × M × M}
 at the source lies in the closure of the records of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, and has a
 neighbourhood there homeomorphic to a half-open interval `[0, δ)`, by a homeomorphism sending `0`
 to it. -/
-private theorem exists_homeomorph_Ico_of_mem_sourceBrokenRecords {w : M × M × M}
+theorem exists_homeomorph_Ico_of_mem_sourceBrokenRecords {w : M × M × M}
     (hw : w ∈ hX₀.sourceBrokenRecords hX₁ p r c₀ c₁) :
     ∃ hb : w ∈ closure (hX₀.pairRecord hX₁ c₀ c₁ ''
         (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)),
@@ -370,7 +409,7 @@ private theorem exists_homeomorph_Ico_of_mem_sourceBrokenRecords {w : M × M × 
 at the target lies in the closure of the records of `W^u_{X₀}(p) ∩ W^s_{X₁}(r)`, and has a
 neighbourhood there homeomorphic to a half-open interval `[0, δ)`, by a homeomorphism sending `0`
 to it. -/
-private theorem exists_homeomorph_Ico_of_mem_targetBrokenRecords {w : M × M × M}
+theorem exists_homeomorph_Ico_of_mem_targetBrokenRecords {w : M × M × M}
     (hw : w ∈ hX₀.targetBrokenRecords hX₁ p r c₀ c₁) :
     ∃ hb : w ∈ closure (hX₀.pairRecord hX₁ c₀ c₁ ''
         (hX₀.flow.unstableSet p ∩ hX₁.flow.stableSet r)),

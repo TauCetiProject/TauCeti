@@ -109,6 +109,10 @@ theorem finite_toSimplicialComplex_faces : M.toSimplicialComplex.faces.Finite :=
 /-- The closed region covered by the mesh. -/
 noncomputable def domain : Set (EuclideanSpace ℝ (Fin d)) := ⋃ i, (M.cell i).closedInterior
 
+/-- The mesh region is the union of its closed cells. -/
+theorem domain_eq_iUnion : M.domain = ⋃ i, (M.cell i).closedInterior :=
+  (rfl)
+
 @[simp]
 theorem mem_domain {x : EuclideanSpace ℝ (Fin d)} :
     x ∈ M.domain ↔ ∃ i, x ∈ (M.cell i).closedInterior := by rw [domain, mem_iUnion]
@@ -128,6 +132,13 @@ theorem isCompact_domain : IsCompact M.domain := by
 
 theorem isClosed_domain : IsClosed M.domain := M.isCompact_domain.isClosed
 
+/-- A function continuous on each closed cell is continuous on the mesh region. -/
+theorem continuousOn_domain {Y : Type*} [TopologicalSpace Y] {f : EuclideanSpace ℝ (Fin d) → Y}
+    (hf : ∀ i, ContinuousOn f (M.cell i).closedInterior) : ContinuousOn f M.domain := by
+  rw [domain]
+  exact (locallyFinite_of_finite _).continuousOn_iUnion
+    (fun i => (M.cell i).isClosed_closedInterior) hf
+
 /-- The open domain of a mesh, excluding its exterior boundary. -/
 noncomputable def domainOpens : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin d)) :=
   ⟨interior M.domain, isOpen_interior⟩
@@ -135,6 +146,12 @@ noncomputable def domainOpens : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin 
 @[simp]
 theorem coe_domainOpens :
     (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) = interior M.domain := (rfl)
+
+/-- The open domain lies in the closed mesh region. -/
+theorem domainOpens_subset_domain :
+    (M.domainOpens : Set (EuclideanSpace ℝ (Fin d))) ⊆ M.domain := by
+  rw [coe_domainOpens]
+  exact interior_subset
 
 theorem interior_closedInterior_subset_domainOpens (i : Fin M.numCells) :
     interior (M.cell i).closedInterior ⊆ M.domainOpens := by

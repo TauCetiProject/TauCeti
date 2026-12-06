@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.Preadditive.ModCat.CompactSubobjects
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
+public import TauCeti.CategoryTheory.Preadditive.ModCat.IdealAction.Reduction
 public import TauCeti.CategoryTheory.Semisimple.Coproduct
 
 import Mathlib.Order.Bounds.OrderIso
@@ -20,7 +21,9 @@ semisimple exactly when it is a coproduct of simple modules, by the decompositio
 compactly generated subobject lattices. Without any smallness assumption, a module is
 semisimple exactly when its simple subobjects have least upper bound `⊤`, since its subobjects
 are order-isomorphic to the complete lattice of concrete submodules. Consequently every module
-is semisimple as soon as every representable module is.
+is semisimple as soon as every representable module is. Restriction along the quotient functor
+`C ⥤ C ⧸ I` by a two-sided ideal preserves and reflects semisimplicity, as it identifies the
+submodule lattices.
 
 See B. Mitchell, *Rings with several objects*, §4, p. 19, and D. Simson,
 *On pure global dimension of locally finitely presented Grothendieck categories*, §1, p. 93,
@@ -73,3 +76,18 @@ theorem forall_isSemisimple_iff_yoneda :
     (isSemisimple_iff_isLUB_atoms _).1 (h Y)
 
 end TauCeti.ModCat
+
+namespace TauCeti.MorphismIdeal
+
+variable {C : Type u} [Category.{v} C] [Preadditive C]
+
+/-- A module over the quotient `C ⧸ I` by a two-sided ideal is semisimple exactly when its
+restriction to `C` is. -/
+@[simp]
+theorem isSemisimple_restrictModCat_obj_iff (I : MorphismIdeal C) (G : ModCat.{w} I.Quotient) :
+    (I.restrictModCat.obj G).IsSemisimple ↔ G.IsSemisimple := by
+  rw [ModCat.isSemisimple_iff_complementedLattice_submodule,
+    ModCat.isSemisimple_iff_complementedLattice_submodule]
+  exact (I.submoduleRestrictModCatOrderIso G).complementedLattice_iff
+
+end TauCeti.MorphismIdeal

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.PiLp
 import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Density
+import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Map
 import TauCeti.Data.ENNReal.InterpolatedExponent
 
 /-!

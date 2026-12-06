@@ -15,6 +15,9 @@ import TauCeti.Data.Fin.Parity
 /-!
 # Products, powers and idempotents of block matrices
 
+`Matrix.fromBlocks_offDiagonal_submatrix_sumMap` computes the restriction of a
+zero-diagonal block matrix with opposite transpose blocks along maps preserving the summands.
+
 The difference of the two products of block matrices can be computed block by block.
 `Matrix.fromBlocks_mul_sub_mul` records this calculation without requiring an associative
 or unital coefficient ring.
@@ -39,10 +42,11 @@ with `h'` shifted above every value of `h`. When the nonzero entries of square m
 The four blocks of a product `B * C` of rectangular block matrices are computed directly in terms
 of the blocks of `B` and `C` via `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`,
 `Matrix.toBlocks₂₁_mul`, and `Matrix.toBlocks₂₂_mul`, over any type with
-`[AddCommMonoid α] [Mul α]`. When the right factor has vanishing lower-left block, the upper-left
-block of the product is the product of the upper-left blocks
-(`Matrix.toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero`). The blocks of the identity matrix are the
-identity and zero (`Matrix.toBlocks₁₁_one` and its companions), and taking a block commutes with
+`[AddCommMonoid α] [Mul α]`. The same holds for the two blocks of a matrix-vector product
+`M *ᵥ v` (`Matrix.mulVec_comp_inl` and `Matrix.mulVec_comp_inr`). When the right factor has
+vanishing lower-left block, the upper-left block of the product is the product of the upper-left
+blocks (`Matrix.toBlocks₁₁_mul_of_toBlocks₂₁_eq_zero`). The blocks of the identity matrix are
+the identity and zero (`Matrix.toBlocks₁₁_one` and its companions), and taking a block commutes with
 entrywise maps (`Matrix.toBlocks₁₁_map` and its companions).
 
 For an upper two-block matrix, the diagonal blocks of its powers are the powers of the diagonal
@@ -57,14 +61,20 @@ them.
 ## Main definitions
 
 * `Matrix.blockDiagonal'AlgHom`: `Matrix.blockDiagonal'` bundled as an `R`-algebra homomorphism.
+* `Matrix.fromBlocksOne`: the `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)` (adapted from
+  `New.blockArray` in `src/Lib/GLn/SchurModule/LeadingRows.lean` of `grh-lean`,
+  https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic PBC,
+  revision `72fead1`).
 
 ## Main results
 
+* `Matrix.fromBlocksOne_def`: defining equation of `Matrix.fromBlocksOne` via `Matrix.reindex`.
 * `Matrix.blockDiagonal'AlgHom_apply`: evaluation of `Matrix.blockDiagonal'AlgHom`.
 * `Matrix.sum_smul_fromBlocks_zero₁₂_zero₂₁`: a block-diagonal matrix acts separately on the two
   parts of a family of vectors.
 * `Matrix.toBlocks₁₁_mul`, `Matrix.toBlocks₁₂_mul`, `Matrix.toBlocks₂₁_mul`,
   `Matrix.toBlocks₂₂_mul`: the four blocks of a product of block matrices.
+* `Matrix.mulVec_comp_inl`, `Matrix.mulVec_comp_inr`: the two blocks of a matrix-vector product.
 * `Matrix.toBlocks₁₁_mulVec_comp_inl`, `Matrix.vecMul_toBlocks₁₁_comp_inl`: on vectors vanishing
   on the second summand, a matrix acts on the first summand through its upper-left block.
 * `Matrix.toBlocks₁₁_add`, `Matrix.toBlocks₁₁_sub`, `Matrix.toBlocks₁₁_smul` and their analogues
@@ -106,6 +116,15 @@ them.
 -/
 
 namespace Matrix
+
+/-- Restricting a lexicographically indexed off-diagonal block matrix along a map that
+respects the summands restricts the upper-right block and preserves the negative transpose. -/
+public theorem fromBlocks_offDiagonal_submatrix_sumMap {ι κ ι₁ κ₁ S : Type*} [Zero S] [Neg S]
+    (M : Matrix ι κ S) (f : ι₁ → ι) (g : κ₁ → κ) :
+    (fromBlocks 0 M (-Mᵀ) 0).submatrix (Sum.map f g ∘ ofLex) (Sum.map f g ∘ ofLex) =
+      (fromBlocks 0 (M.submatrix f g) (-(M.submatrix f g)ᵀ) 0).submatrix ofLex ofLex := by
+  rw [← submatrix_submatrix, fromBlocks_submatrix_sumMap]
+  simp only [submatrix_zero, submatrix_neg, Pi.zero_apply, Pi.neg_apply, transpose_submatrix]
 
 section OrthogonalSum
 
@@ -210,14 +229,24 @@ section ToBlocksMulVec
 
 variable {m n l o α : Type*} [NonUnitalNonAssocSemiring α]
 
+/-- The `Sum.inl` block of a matrix-vector product on sum index types. -/
+public theorem mulVec_comp_inl [Fintype l] [Fintype o] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    (v : l ⊕ o → α) :
+    (M *ᵥ v) ∘ Sum.inl = M.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) + M.toBlocks₁₂ *ᵥ (v ∘ Sum.inr) := by
+  conv_lhs => rw [← M.fromBlocks_toBlocks, fromBlocks_mulVec, Sum.elim_comp_inl]
+
+/-- The `Sum.inr` block of a matrix-vector product on sum index types. -/
+public theorem mulVec_comp_inr [Fintype l] [Fintype o] (M : Matrix (m ⊕ n) (l ⊕ o) α)
+    (v : l ⊕ o → α) :
+    (M *ᵥ v) ∘ Sum.inr = M.toBlocks₂₁ *ᵥ (v ∘ Sum.inl) + M.toBlocks₂₂ *ᵥ (v ∘ Sum.inr) := by
+  conv_lhs => rw [← M.fromBlocks_toBlocks, fromBlocks_mulVec, Sum.elim_comp_inr]
+
 /-- For `v` vanishing on the second summand, `M *ᵥ v` restricted to the first summand is the
 upper-left block of `M` applied to the restriction of `v`. -/
 public theorem toBlocks₁₁_mulVec_comp_inl [Fintype l] [Fintype o] (M : Matrix (m ⊕ n) (l ⊕ o) α)
     {v : l ⊕ o → α} (hv : v ∘ Sum.inr = 0) :
     M.toBlocks₁₁ *ᵥ (v ∘ Sum.inl) = (M *ᵥ v) ∘ Sum.inl := by
-  have hv' (j : o) : v (Sum.inr j) = 0 := congrFun hv j
-  funext i
-  simp [mulVec, dotProduct, Fintype.sum_sum_type, hv', toBlocks₁₁]
+  rw [mulVec_comp_inl, hv, mulVec_zero, add_zero]
 
 /-- For `w` vanishing on the second summand, `w ᵥ* M` restricted to the first summand is the
 restriction of `w` times the upper-left block of `M`. -/
@@ -637,5 +666,56 @@ public theorem toCols₂_eq_fromRows_iff {M : Matrix (m ⊕ n) (l ⊕ p) α} {B 
     {C : Matrix n p α} : M.toCols₂ = fromRows B C ↔ M.toBlocks₁₂ = B ∧ M.toBlocks₂₂ = C := by
   have hM : M.toCols₂ = fromRows M.toBlocks₁₂ M.toBlocks₂₂ := by ext (i | i) j <;> rfl
   rw [hM, fromRows_ext_iff]
+
+section FromBlocksOne
+
+variable {R : Type*} [Zero R] [One R] {q M n : ℕ}
+
+/-- The `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)`. -/
+public def fromBlocksOne (q : ℕ) (y : Matrix (Fin M) (Fin n) R) :
+    Matrix (Fin (q + M)) (Fin (q + n)) R :=
+  Matrix.reindex finSumFinEquiv finSumFinEquiv
+    (Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y)
+
+/-- Defining equation of `Matrix.fromBlocksOne` as a reindexed `Matrix.fromBlocks`. -/
+public theorem fromBlocksOne_def (q : ℕ) (y : Matrix (Fin M) (Fin n) R) :
+    fromBlocksOne q y =
+      Matrix.reindex finSumFinEquiv finSumFinEquiv
+        (Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y) :=
+  (rfl)
+
+@[simp]
+public theorem fromBlocksOne_castAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a b : Fin q) :
+    fromBlocksOne q y (Fin.castAdd M a) (Fin.castAdd n b) = (1 : Matrix (Fin q) (Fin q) R) a b := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_left]
+
+@[simp]
+public theorem fromBlocksOne_castAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin q) (b : Fin n) :
+    fromBlocksOne q y (Fin.castAdd M a) (Fin.natAdd q b) = 0 := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
+
+@[simp]
+public theorem fromBlocksOne_natAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin q) :
+    fromBlocksOne q y (Fin.natAdd q a) (Fin.castAdd n b) = 0 := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
+
+@[simp]
+public theorem fromBlocksOne_natAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin n) :
+    fromBlocksOne q y (Fin.natAdd q a) (Fin.natAdd q b) = y a b := by
+  simp [fromBlocksOne, ← finSumFinEquiv_apply_right]
+
+/-- In the first `q` columns, `fromBlocksOne q y` equals the identity block padded with zeros. -/
+public theorem fromBlocksOne_apply_castAdd (y : Matrix (Fin M) (Fin n) R)
+    (i : Fin (q + M)) (b : Fin q) :
+    fromBlocksOne q y i (Fin.castAdd n b) = if i = Fin.castAdd M b then 1 else 0 := by
+  refine Fin.addCases (fun a ↦ ?_) (fun a ↦ ?_) i
+  · simp [Matrix.one_apply, Fin.castAdd_inj]
+  · have hne : Fin.natAdd q a ≠ Fin.castAdd M b := fun h ↦ by
+      have hv := congrArg Fin.val h
+      simp only [Fin.val_natAdd, Fin.val_castAdd] at hv
+      omega
+    simp [hne]
+
+end FromBlocksOne
 
 end Matrix

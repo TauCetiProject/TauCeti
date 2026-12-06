@@ -10,6 +10,7 @@ public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.FieldTheory.Separable
 public import Mathlib.RingTheory.MvPowerSeries.NoZeroDivisors
+public import TauCeti.Algebra.MvPolynomial.AffineMap
 public import TauCeti.Algebra.MvPolynomial.Equiv
 public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 public import TauCeti.RingTheory.MvPowerSeries.Basic
@@ -39,6 +40,8 @@ order at most its total degree, so finitely many derivatives suffice. Over a rin
 polynomials into `p` can only increase the order at corresponding points. Renaming the variables
 along an injective map does not change it.
 The Taylor shift itself preserves the degree in each variable (`MvPolynomial.degreeOf_taylor`).
+Over a commutative ring and a finite type `σ`, the Taylor shift at `a` is the action of the
+translation by `-a` of the affine group of `σ → R` (`MvPolynomial.constVAdd_smul_eq_taylor`).
 
 ## Main definitions
 
@@ -380,6 +383,13 @@ theorem taylor_aeval (g : σ → MvPolynomial τ R) (b : τ → R) (p : MvPolyno
   congr 1
   ext i : 1
   simp [taylor]
+
+/-- The translation by `t` acts on polynomials as the Taylor shift at `-t`. -/
+theorem constVAdd_smul_eq_taylor [Fintype σ] [DecidableEq σ] (t : σ → R) (p : MvPolynomial σ R) :
+    AffineEquiv.constVAdd R (σ → R) t • p = taylor (-t) p := by
+  rw [affineEquiv_smul_def]
+  refine AlgHom.congr_fun (MvPolynomial.algHom_ext fun i ↦ ?_) p
+  rw [← affineEquiv_smul_def, constVAdd_smul_X, taylor_X, Pi.neg_apply, map_neg, sub_eq_add_neg]
 
 end TaylorRing
 

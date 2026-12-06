@@ -36,6 +36,8 @@ trivial σ-algebras is trivial (`MeasurableSpace.pi_bot`).
 
 These are general measurable product constructions, independent of any measure or stochastic
 process.
+The coordinate disagreement event is measurable when singletons in that coordinate are measurable
+(`TauCeti.measurableSet_apply_ne`).
 
 ## Main definitions
 
@@ -49,6 +51,12 @@ public section
 noncomputable section
 
 namespace TauCeti
+
+/-- The event that a coordinate differs from a fixed value is measurable. -/
+theorem measurableSet_apply_ne {ι : Type*} {β : ι → Type*} [∀ i, MeasurableSpace (β i)]
+    (j : ι) [MeasurableSingletonClass (β j)] (b : β j) :
+    MeasurableSet {ω : ∀ i, β i | ω j ≠ b} :=
+  (measurableSet_singleton b).compl.preimage (measurable_pi_apply j)
 
 namespace MeasureTheory
 

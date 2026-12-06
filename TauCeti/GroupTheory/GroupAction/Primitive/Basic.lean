@@ -7,8 +7,10 @@ module
 
 public import Mathlib.GroupTheory.GroupAction.Primitive
 public import TauCeti.GroupTheory.GroupAction.FixingSubgroup
+import TauCeti.Algebra.Group.Action.Faithful
 import TauCeti.GroupTheory.GroupAction.Centralizer
 import TauCeti.GroupTheory.GroupAction.ConjAct
+import TauCeti.GroupTheory.GroupAction.FixedPoints
 import TauCeti.GroupTheory.GroupAction.Free
 import TauCeti.GroupTheory.GroupAction.Regular.Basic
 import TauCeti.GroupTheory.GroupAction.Transitive
@@ -29,20 +31,24 @@ smaller subgroup, so primitivity passes from a subgroup to every larger one.  Th
 primitivity of a transitive permutation group is inherited by the groups containing it.  (The
 corresponding statement for transitivity is Mathlib's `MulAction.IsPretransitive.of_compHom`.)
 
-The third is the transitivity of nontrivial normal subgroups.  In a faithful quasi-primitive
-action a nontrivial subgroup moves some point, so Mathlib's quasi-primitivity makes every
-nontrivial normal subgroup transitive.  This is the first step of the simplicity criteria in
+The third is the transitivity of nontrivial normal subgroups.  A nontrivial subgroup that acts
+faithfully moves some point, so in a quasi-primitive action Mathlib's quasi-primitivity makes
+every nontrivial normal subgroup that acts faithfully transitive; in a faithful quasi-primitive
+action these are all the nontrivial normal subgroups.  This is the first step of the simplicity
+criteria in
 `TauCeti.GroupTheory.GroupAction.Simple.Basic` and
 `TauCeti.GroupTheory.GroupAction.Simple.Stabilizer`.
 
-In such an action the centralizer of a nontrivial normal subgroup `N` therefore acts freely, and
-when that centralizer is nontrivial it is transitive, so `N` acts freely as well and both are
-regular.  A nontrivial commutative normal subgroup is regular and is its own centralizer.
+In a quasi-primitive action, let `N` be a nontrivial normal subgroup such that `N` and its
+centralizer act faithfully.  The centralizer of `N` therefore acts freely, and when that
+centralizer is nontrivial it is transitive, so `N` acts freely as well and both are regular.  A
+nontrivial commutative normal subgroup whose centralizer acts faithfully is regular and is its
+own centralizer.  When the whole group acts faithfully, so do all its subgroups.
 
-The fourth concerns the point stabilizer `N_x` of a normal subgroup `N` in a faithful primitive
-action on a finite set.  A nontrivial `N_x` has no fixed point other than `x`.  It is normal in
-the stabilizer `G_x` of `x` in the whole group, so on an orbit `O` of `G_x` on which `G_x` acts
-quasi-primitively it is either trivial or transitive; the first case is excluded by the
+The fourth concerns the point stabilizer `N_x` of a normal subgroup `N` that acts faithfully, in a
+primitive action on a finite set.  A nontrivial `N_x` has no fixed point other than `x`.  It is
+normal in the stabilizer `G_x` of `x` in the whole group, so on an orbit `O` of `G_x` on which
+`G_x` acts quasi-primitively it is either trivial or transitive; the first case is excluded by the
 fixed-point property, so `N_x` is transitive on `O` and the length of `O` divides its order.
 
 The fifth concerns the blocks of a normal subgroup `N`. Their translates by elements of the whole
@@ -75,37 +81,41 @@ plus one divides the degree.
   points.
 * `MulAction.IsBlock.of_le`, `MulAction.IsPreprimitive.of_le`: blocks pass to smaller subgroups
   and primitivity to larger ones.
-* `MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`: in a faithful
-  quasi-primitive action, every nontrivial normal subgroup acts transitively.
+* `MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`: in a quasi-primitive
+  action, every nontrivial normal subgroup that acts faithfully acts transitively.
 * `Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot`,
   `Subgroup.isCancelSMul_of_normal_of_centralizer_ne_bot`,
-  `Subgroup.eq_centralizer_of_normal_of_le_centralizer`: in a faithful quasi-primitive action, the
-  centralizer of a nontrivial normal subgroup acts freely, a normal subgroup with nontrivial
-  centralizer acts freely, and a nontrivial normal subgroup centralizing a nontrivial normal
-  subgroup is its centralizer.
+  `Subgroup.eq_centralizer_of_normal_of_le_centralizer`: in a quasi-primitive action, let a
+  normal subgroup and its centralizer act faithfully. If the subgroup is nontrivial, its
+  centralizer acts freely and is equal to every nontrivial normal subgroup that it contains; if
+  the centralizer is nontrivial, the subgroup acts freely.
 * `Subgroup.isCancelSMul_of_normal_of_isMulCommutative`,
-  `Subgroup.centralizer_eq_self_of_normal_of_isMulCommutative`: in a faithful quasi-primitive
-  action, a commutative normal subgroup acts freely, and is its own centralizer when it is
-  nontrivial.
+  `Subgroup.centralizer_eq_self_of_normal_of_isMulCommutative`: in a quasi-primitive action, a
+  commutative normal subgroup that acts faithfully acts freely, and is its own centralizer when
+  it is nontrivial and the centralizer acts faithfully.
 * `MulAction.IsPreprimitive.of_two_orbit_stabilizer`: a divisibility criterion for primitivity
   of finite transitive actions covered by two non-base-point suborbits.
 * `TauCeti.MulAction.fixedPoints_stabilizer_eq_singleton`: a nontrivial point stabilizer in a
   faithful primitive action fixes exactly its base point.
 * `TauCeti.MulAction.exists_mem_stabilizer_smul_ne`: such a stabilizer moves every other point.
-* `Subgroup.centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul`: in a group acting
-  faithfully, a primitive subgroup that does not act freely has trivial centralizer.
+* `Subgroup.centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul`: a subgroup that acts
+  faithfully, primitively and not freely has trivial centralizer, if the centralizer acts
+  faithfully.
 * `TauCeti.MulAction.eq_of_normal_of_le_of_stabilizer_eq_bot`,
   `TauCeti.MulAction.eq_top_of_characteristic_of_stabilizer_eq_bot`: in a quasi-primitive action,
   a subgroup acting regularly contains no nontrivial normal subgroup of the whole group other
   than itself, so a regular normal subgroup is characteristically simple.
 * `MulAction.IsBlock.setOf_stabilizer_eq_of_normal`: for a normal subgroup `N`, the points with a
   given stabilizer in `N` form a block.
-* `TauCeti.MulAction.fixedPoints_stabilizer_eq_singleton_of_normal`: in a faithful primitive
-  action on a finite set, a nontrivial point stabilizer of a normal subgroup fixes exactly its
-  base point.
-* `TauCeti.MulAction.isPretransitive_subgroupOf_stabilizer_orbit`: in a faithful primitive action
-  on a finite set, a normal subgroup with a nontrivial stabilizer of `x` meets the stabilizer of
-  `x` in a subgroup acting transitively on each of its quasi-primitive orbits.
+* `MulAction.isBlock_preimage_singleton`, `MulAction.isBlock_closure_preimage_singleton`: the
+  fibres of a map are blocks when the acting group, or a set of generators, preserves the equality
+  of its values.
+* `TauCeti.MulAction.fixedPoints_stabilizer_eq_singleton_of_normal`: in a primitive action on a
+  finite set, a nontrivial point stabilizer of a normal subgroup that acts faithfully fixes
+  exactly its base point.
+* `TauCeti.MulAction.isPretransitive_subgroupOf_stabilizer_orbit`: in a primitive action on a
+  finite set, a normal subgroup that acts faithfully, with a nontrivial stabilizer of `x`, meets
+  the stabilizer of `x` in a subgroup acting transitively on each of its quasi-primitive orbits.
 * `TauCeti.MulAction.natCard_orbit_stabilizer_dvd_natCard_stabilizer_of_normal`: the length of
   such an orbit divides the order of the stabilizer of `x` in the normal subgroup.
 
@@ -153,6 +163,41 @@ theorem _root_.MulAction.IsBlock.setOf_stabilizer_eq_of_normal {N : Subgroup G} 
   (IsBlock.singleton (a := stabilizer N a)).preimage
     (⟨stabilizer N, stabilizer_smul_eq_conjNormal_smul⟩ :
       X →ₑ[(MulAut.conjNormal : G → MulAut N)] Subgroup N)
+
+/-- The fibres of a map `f` are blocks when every element of `G` sends points with the same value
+of `f` to points with the same value of `f`, that is, when the partition of `X` into the fibres
+of `f` is invariant. -/
+theorem _root_.MulAction.isBlock_preimage_singleton {Y : Type*} {f : X → Y}
+    (hf : ∀ (g : G) (x z : X), f x = f z → f (g • x) = f (g • z)) (y : Y) :
+    IsBlock G (f ⁻¹' {y}) := by
+  rw [isBlock_iff_smul_eq_of_mem]
+  intro g a ha hga
+  ext x
+  simp only [Set.mem_smul_set_iff_inv_smul_mem, Set.mem_preimage, Set.mem_singleton_iff]
+    at ha hga ⊢
+  constructor
+  · intro hx
+    rw [← hga, ← smul_inv_smul g x]
+    exact hf g _ _ (hx.trans ha.symm)
+  · intro hx
+    rw [← ha, ← inv_smul_smul g a]
+    exact hf g⁻¹ _ _ (hx.trans hga.symm)
+
+/-- The fibres of a map `f` are blocks of the subgroup generated by `S` when every element of `S`
+preserves the equality of values of `f`. For a finite group acting on a finite set this is a
+finite check on the generators. -/
+theorem _root_.MulAction.isBlock_closure_preimage_singleton {Y : Type*} {S : Set G} {f : X → Y}
+    (hS : ∀ g ∈ S, ∀ x z : X, f (g • x) = f (g • z) ↔ f x = f z) (y : Y) :
+    IsBlock (Subgroup.closure S) (f ⁻¹' {y}) := by
+  have h : ∀ g ∈ Subgroup.closure S, ∀ x z : X, f (g • x) = f (g • z) ↔ f x = f z := by
+    intro g hg
+    induction hg using Subgroup.closure_induction with
+    | mem g hg => exact hS g hg
+    | one => simp
+    | mul g k _ _ hg hk => intro x z; rw [mul_smul, mul_smul, hg, hk]
+    | inv g _ hg => intro x z; rw [← hg, smul_inv_smul, smul_inv_smul]
+  exact isBlock_preimage_singleton (fun g x z hxz ↦ by
+    simpa only [Subgroup.smul_def] using (h g g.property x z).mpr hxz) y
 
 /-- For a monoid `M` acting on a group `N` by endomorphisms (`MulDistribMulAction M N`), an element
 of `N` together with its inverse is a block. -/
@@ -255,13 +300,18 @@ end Enlarge
 
 section Normal
 
-variable {G X : Type*} [Group G] [MulAction G X] [FaithfulSMul G X] [IsQuasiPreprimitive G X]
+variable {G X : Type*} [Group G] [MulAction G X] [IsQuasiPreprimitive G X]
 
-/-- In a faithful quasi-primitive action, every nontrivial normal subgroup acts transitively: it
-moves some point, so quasi-primitivity makes it transitive. -/
+/-- In a quasi-primitive action, a nontrivial normal subgroup that acts faithfully acts
+transitively: it moves some point, so quasi-primitivity makes it transitive. When the whole group
+acts faithfully, so does every subgroup. -/
 theorem _root_.MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot
-    (N : Subgroup G) [N.Normal] (hN : N ≠ ⊥) : IsPretransitive N X :=
-  IsQuasiPreprimitive.isPretransitive_of_normal (fixedPoints_ne_univ_of_ne_bot hN)
+    (N : Subgroup G) [N.Normal] [FaithfulSMul N X] (hN : N ≠ ⊥) : IsPretransitive N X := by
+  have := (Subgroup.nontrivial_iff_ne_bot N).mpr hN
+  -- The subgroup `⊤` of `N` is not trivial and `N` acts faithfully, so `N` moves a point.
+  have hfix : fixedPoints N X ≠ Set.univ := (fixedPoints_top N X).symm.trans_ne
+    (fixedPoints_ne_univ_of_ne_bot (G := N) (α := X) (N := ⊤) top_ne_bot)
+  exact IsQuasiPreprimitive.isPretransitive_of_normal hfix
 
 end Normal
 
@@ -269,53 +319,64 @@ section NormalCentralizer
 
 variable {G X : Type*} [Group G] [MulAction G X]
 
-/-- In a group acting faithfully and quasi-primitively, the centralizer of a nontrivial normal
-subgroup acts freely. -/
+/-- In a group acting quasi-primitively, let `N` be a nontrivial normal subgroup such that `N` and
+its centralizer act faithfully. Then the centralizer of `N` acts freely. When the whole group acts
+faithfully, so does every subgroup. -/
 theorem _root_.Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot
-    [FaithfulSMul G X] [IsQuasiPreprimitive G X]
-    (N : Subgroup G) [N.Normal] (hN : N ≠ ⊥) :
+    [IsQuasiPreprimitive G X] (N : Subgroup G) [N.Normal] [FaithfulSMul N X]
+    [FaithfulSMul (Subgroup.centralizer (N : Set G)) X] (hN : N ≠ ⊥) :
     IsCancelSMul (Subgroup.centralizer (N : Set G)) X :=
   have := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot (X := X) N hN
   inferInstance
 
-/-- In a group acting faithfully and quasi-primitively, a normal subgroup whose centralizer is
-nontrivial acts freely. The centralizer is then transitive, by
-`MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`. -/
+/-- In a group acting quasi-primitively, let `N` be a normal subgroup such that `N` and its
+centralizer act faithfully. If the centralizer of `N` is nontrivial, then `N` acts freely. The
+centralizer is then transitive, by
+`MulAction.IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot`. When the whole group acts
+faithfully, so does every subgroup. -/
 theorem _root_.Subgroup.isCancelSMul_of_normal_of_centralizer_ne_bot
-    [FaithfulSMul G X] [IsQuasiPreprimitive G X]
-    (N : Subgroup G) [N.Normal] (hC : Subgroup.centralizer (N : Set G) ≠ ⊥) :
+    [IsQuasiPreprimitive G X] (N : Subgroup G) [N.Normal] [FaithfulSMul N X]
+    [FaithfulSMul (Subgroup.centralizer (N : Set G)) X]
+    (hC : Subgroup.centralizer (N : Set G) ≠ ⊥) :
     IsCancelSMul N X :=
   have := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot (X := X)
     (Subgroup.centralizer (N : Set G)) hC
   isCancelSMul_of_smulCommClass_of_isPretransitive (Subgroup.centralizer (N : Set G))
 
 variable (X) in
-/-- In a group acting faithfully and quasi-primitively on `X`, let `K` and `L` be nontrivial
-normal subgroups such that `L` centralizes `K`. Then `L` is the centralizer of `K`. -/
+/-- In a group acting quasi-primitively on `X`, let `K` and `L` be nontrivial normal subgroups
+such that `L` centralizes `K`, and let `K` and its centralizer act faithfully on `X`. Then `L` is
+the centralizer of `K`. When the whole group acts faithfully, so does every subgroup. -/
 theorem _root_.Subgroup.eq_centralizer_of_normal_of_le_centralizer
-    [FaithfulSMul G X] [IsQuasiPreprimitive G X]
-    {K L : Subgroup G} [K.Normal] [L.Normal] (hK : K ≠ ⊥) (hL : L ≠ ⊥)
+    [IsQuasiPreprimitive G X] {K L : Subgroup G} [K.Normal] [L.Normal] [FaithfulSMul K X]
+    [FaithfulSMul (Subgroup.centralizer (K : Set G)) X] (hK : K ≠ ⊥) (hL : L ≠ ⊥)
     (h : L ≤ Subgroup.centralizer (K : Set G)) : L = Subgroup.centralizer (K : Set G) :=
   have := Subgroup.isCancelSMul_centralizer_of_normal_of_ne_bot (X := X) K hK
+  have := Subgroup.faithfulSMul_of_le (α := X) h
   have := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot (X := X) L hL
   eq_of_le_of_isPretransitive_of_isCancelSMul_of_faithfulSMul (X := X) h
 
-/-- In a group acting faithfully and quasi-primitively, a commutative normal subgroup acts
-freely. -/
+/-- In a group acting quasi-primitively, a commutative normal subgroup that acts faithfully acts
+freely. When the whole group acts faithfully, so does every subgroup. -/
 theorem _root_.Subgroup.isCancelSMul_of_normal_of_isMulCommutative
-    [FaithfulSMul G X] [IsQuasiPreprimitive G X]
-    (N : Subgroup G) [N.Normal] [IsMulCommutative N] : IsCancelSMul N X := by
+    [IsQuasiPreprimitive G X]
+    (N : Subgroup G) [N.Normal] [FaithfulSMul N X] [IsMulCommutative N] : IsCancelSMul N X := by
   obtain rfl | hN := eq_or_ne N ⊥
   · exact isCancelSMul_of_subsingleton
   · have := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot (X := X) N hN
     exact isCancelSMul_of_isMulCommutative
 
 variable (X) in
-/-- In a group acting faithfully and quasi-primitively on `X`, a nontrivial commutative normal
-subgroup is its own centralizer. -/
+/-- In a group acting quasi-primitively on `X`, a nontrivial commutative normal subgroup whose
+centralizer acts faithfully on `X` is its own centralizer. When the whole group acts faithfully,
+so does every subgroup. -/
 theorem _root_.Subgroup.centralizer_eq_self_of_normal_of_isMulCommutative
-    [FaithfulSMul G X] [IsQuasiPreprimitive G X] (N : Subgroup G) [N.Normal]
-    [IsMulCommutative N] (hN : N ≠ ⊥) : Subgroup.centralizer (N : Set G) = N :=
+    [IsQuasiPreprimitive G X] (N : Subgroup G) [N.Normal] [IsMulCommutative N]
+    [FaithfulSMul (Subgroup.centralizer (N : Set G)) X] (hN : N ≠ ⊥) :
+    Subgroup.centralizer (N : Set G) = N :=
+  -- The commutative subgroup `N` is contained in its centralizer, so it acts faithfully.
+  have := Subgroup.faithfulSMul_of_le (α := X)
+    (Subgroup.le_centralizer_iff_isMulCommutative.mpr ‹IsMulCommutative N›)
   have := IsQuasiPreprimitive.isPretransitive_of_normal_of_ne_bot (X := X) N hN
   Subgroup.centralizer_eq_self_of_isPretransitive_of_isMulCommutative X N
 
@@ -471,12 +532,14 @@ theorem exists_mem_stabilizer_smul_ne (a : X) (ha : stabilizer G a ≠ ⊥) {b :
     rwa [fixedPoints_stabilizer_eq_singleton a ha]
   simpa [mem_fixedPoints] using hb
 
-/-- In a faithful primitive action on a finite set, let `N` be a normal subgroup. If some
-nonidentity element of `N` fixes the point `a`, then the elements of `N` fixing `a` have no other
-common fixed point. For `N = ⊤` this is `fixedPoints_stabilizer_eq_singleton`. -/
+omit [FaithfulSMul G X] in
+/-- In a primitive action on a finite set, let `N` be a normal subgroup that acts faithfully. If
+some nonidentity element of `N` fixes the point `a`, then the elements of `N` fixing `a` have no
+other common fixed point. For `N = ⊤` this is `fixedPoints_stabilizer_eq_singleton`. -/
 @[simp]
 theorem fixedPoints_stabilizer_eq_singleton_of_normal [Finite X] {N : Subgroup G} [N.Normal]
-    (a : X) (ha : stabilizer N a ≠ ⊥) : fixedPoints (stabilizer N a) X = {a} := by
+    [FaithfulSMul N X] (a : X) (ha : stabilizer N a ≠ ⊥) :
+    fixedPoints (stabilizer N a) X = {a} := by
   refine Set.Subset.antisymm (fun b hb ↦ ?_) (Set.singleton_subset_iff.mpr fun g ↦
     (Subgroup.smul_def g a).trans (mem_stabilizer_iff.mp g.property))
   have hN : N ≠ ⊥ := by
@@ -502,12 +565,13 @@ theorem fixedPoints_stabilizer_eq_singleton_of_normal [Finite X] {N : Subgroup G
     rw [Subgroup.smul_def, ← mem_stabilizer_iff, Set.mem_ofPred.mp hz]
     exact n.property
 
-/-- In a faithful primitive action on a finite set, let the stabilizer of `x` act
-quasi-primitively on its orbit `O` of `y`, and let `N` be a normal subgroup in which the
+omit [FaithfulSMul G X] in
+/-- In a primitive action on a finite set, let the stabilizer of `x` act quasi-primitively on its
+orbit `O` of `y`, and let `N` be a normal subgroup that acts faithfully and in which the
 stabilizer of `x` is nontrivial. Then the elements of `N` fixing `x` act transitively on `O`. -/
 theorem isPretransitive_subgroupOf_stabilizer_orbit [Finite X] {x : X} (y : X)
     [IsQuasiPreprimitive (stabilizer G x) (orbit (stabilizer G x) y)]
-    {N : Subgroup G} [N.Normal] (hN : stabilizer N x ≠ ⊥) :
+    {N : Subgroup G} [N.Normal] [FaithfulSMul N X] (hN : stabilizer N x ≠ ⊥) :
     IsPretransitive (N.subgroupOf (stabilizer G x)) (orbit (stabilizer G x) y) := by
   have hM : (N.subgroupOf (stabilizer G x)).Normal := Subgroup.Normal.subgroupOf ‹_› _
   by_cases hyx : y = x
@@ -532,13 +596,14 @@ theorem isPretransitive_subgroupOf_stabilizer_orbit [Finite X] {x : X} (y : X)
     exact hy
   rwa [fixedPoints_stabilizer_eq_singleton_of_normal x hN, Set.mem_singleton_iff] at hmem
 
-/-- In a faithful primitive action on a finite set, let the stabilizer of `x` act
-quasi-primitively on its orbit of `y`, and let `N` be a normal subgroup in which the stabilizer
+omit [FaithfulSMul G X] in
+/-- In a primitive action on a finite set, let the stabilizer of `x` act quasi-primitively on its
+orbit of `y`, and let `N` be a normal subgroup that acts faithfully and in which the stabilizer
 of `x` is nontrivial. Then the length of this orbit divides the order of the stabilizer of `x`
 in `N`. -/
 theorem natCard_orbit_stabilizer_dvd_natCard_stabilizer_of_normal [Finite X] {x : X} (y : X)
     [IsQuasiPreprimitive (stabilizer G x) (orbit (stabilizer G x) y)]
-    {N : Subgroup G} [N.Normal] (hN : stabilizer N x ≠ ⊥) :
+    {N : Subgroup G} [N.Normal] [FaithfulSMul N X] (hN : stabilizer N x ≠ ⊥) :
     Nat.card (orbit (stabilizer G x) y) ∣ Nat.card (stabilizer N x) := by
   have := isPretransitive_subgroupOf_stabilizer_orbit y hN
   have : Nonempty (orbit (stabilizer G x) y) := (nonempty_orbit y).to_subtype
@@ -550,12 +615,15 @@ theorem natCard_orbit_stabilizer_dvd_natCard_stabilizer_of_normal [Finite X] {x 
       (Nat.card_congr (Subgroup.subgroupOfEquivOfLe inf_le_left).toEquiv).symm
   exact hcard ▸ natCard_dvd_natCard_of_isPretransitive (N.subgroupOf (stabilizer G x))
 
-omit [IsPreprimitive G X] in
-/-- In a group acting faithfully, a subgroup that acts primitively and not freely has trivial
-centralizer: an element of the centralizer preserves the fixed-point set of a nontrivial point
-stabilizer of the subgroup, which is one point, and the centralizer acts freely. -/
+omit [FaithfulSMul G X] [IsPreprimitive G X] in
+/-- Let `K` be a subgroup of a group acting on `X` such that `K` and its centralizer act
+faithfully. If `K` acts primitively and not freely, its centralizer is trivial: an element of the
+centralizer preserves the fixed-point set of a nontrivial point stabilizer of `K`, which is one
+point, and the centralizer acts freely. When the whole group acts faithfully, so does every
+subgroup. -/
 theorem _root_.Subgroup.centralizer_eq_bot_of_isPreprimitive_of_not_isCancelSMul (K : Subgroup G)
-    [IsPreprimitive K X] (hK : ¬ IsCancelSMul K X) : Subgroup.centralizer (K : Set G) = ⊥ := by
+    [FaithfulSMul K X] [FaithfulSMul (Subgroup.centralizer (K : Set G)) X] [IsPreprimitive K X]
+    (hK : ¬ IsCancelSMul K X) : Subgroup.centralizer (K : Set G) = ⊥ := by
   rw [isCancelSMul_iff_stabilizer_eq_bot, not_forall] at hK
   obtain ⟨a, ha⟩ := hK
   refine (Subgroup.eq_bot_iff_forall _).mpr fun c hc ↦ ?_

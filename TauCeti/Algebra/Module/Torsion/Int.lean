@@ -37,6 +37,8 @@ abelian group without `p`-torsion for every prime `p` is torsion-free, and by Na
 * `TauCeti.finite_quotSMulTop_int`: `M ⧸ nM` is finite for `n ≠ 0` and `M` finitely generated.
 * `TauCeti.instModuleZModTwoQuotSMulTop`: `M ⧸ 2M` is a vector space over `ZMod 2`.
 * `TauCeti.finrank_zmod_quotSMulTop_two`: its dimension is the rank of a finite free `M`.
+* `TauCeti.mem_torsion_int_iff`: the torsion submodule of an abelian group over `ℤ` consists of
+  the elements of finite additive order.
 * `AddEquiv.isTorsion'_iff`: for a submonoid `S` of `ℤ`, being `S`-torsion is invariant under
   additive equivalences.
 * `AddMonoidHom.map_mem_torsion'`: an additive homomorphism maps `S`-torsion elements to
@@ -118,12 +120,17 @@ theorem finrank_zmod_quotSMulTop_two [Module.Free ℤ M] [Module.Finite ℤ M] :
   rw [h2, Module.natCard_eq_pow_finrank (K := ZMod 2), Nat.card_zmod] at h
   exact Nat.pow_right_injective le_rfl h
 
+/-- An element of an abelian group lies in its torsion submodule over `ℤ` exactly when it has
+finite additive order. -/
+theorem mem_torsion_int_iff {A : Type*} [AddCommGroup A] {x : A} :
+    x ∈ Submodule.torsion ℤ A ↔ IsOfFinAddOrder x := by
+  rw [← Submodule.mem_toAddSubgroup, Submodule.torsion_int, AddCommGroup.mem_torsion]
+
 /-- An element of a commutative group `G` lies in the torsion submodule of the `ℤ`-module
 `Additive G` exactly when it lies in the torsion subgroup of `G`. -/
 theorem ofMul_mem_torsion_int_iff {G : Type*} [CommGroup G] {x : G} :
     Additive.ofMul x ∈ Submodule.torsion ℤ (Additive G) ↔ x ∈ CommGroup.torsion G := by
-  rw [← Submodule.mem_toAddSubgroup, Submodule.torsion_int, AddCommGroup.mem_torsion,
-    isOfFinAddOrder_ofMul_iff, CommGroup.mem_torsion]
+  rw [mem_torsion_int_iff, isOfFinAddOrder_ofMul_iff, CommGroup.mem_torsion]
 
 /-- A family `ε` in a commutative group `G` generates `G` together with the torsion subgroup
 exactly when its classes span the `ℤ`-module `Additive G` modulo its torsion submodule. -/
@@ -260,6 +267,12 @@ theorem mem_torsionPoints_iff {L : Submodule ℤ V} {a : V} :
 /-- Every element of `L` is a torsion point modulo `L`. -/
 theorem le_torsionPoints (L : Submodule ℤ V) : L ≤ L.torsionPoints :=
   fun _ ha ↦ ⟨1, one_ne_zero, by simpa using ha⟩
+
+/-- A `ℤ`-linear map that maps `L` into itself maps the torsion points modulo `L` into
+themselves. -/
+theorem torsionPoints_le_comap {L : Submodule ℤ V} {f : V →ₗ[ℤ] V} (hf : L ≤ L.comap f) :
+    L.torsionPoints ≤ L.torsionPoints.comap f := fun _ ⟨n, hn, ha⟩ ↦
+  ⟨n, hn, by simpa only [Submodule.mem_comap, map_nsmul] using hf ha⟩
 
 /-- An element of `L` lies in `L.torsionPoints`. -/
 theorem mem_torsionPoints_of_mem {L : Submodule ℤ V} {a : V} (ha : a ∈ L) :

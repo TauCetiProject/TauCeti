@@ -8,9 +8,12 @@ module
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj
 public import TauCeti.CategoryTheory.Preadditive.Projective.Cover
 public import TauCeti.CategoryTheory.Preadditive.Semiperfect
+import TauCeti.CategoryTheory.FinitelyPresentedFunctor.Simple
 import TauCeti.CategoryTheory.Functor.RingEquivEnd
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.FullSubcategory
 import TauCeti.CategoryTheory.Preadditive.KrullSchmidt.Uniqueness
+import TauCeti.CategoryTheory.Preadditive.ModCat.Projective.Cover
+import TauCeti.CategoryTheory.Preadditive.Projective.Basic
 import TauCeti.CategoryTheory.Preadditive.Projective.Semiperfect
 
 /-!
@@ -25,15 +28,19 @@ module `Hom(-, X)`, so this is a statement about the finitely generated projecti
   endomorphism rings (`TauCeti.ModCat.isSemiperfectCategory_iff_forall_exists_iso_biproduct`);
 * the category `proj C` of finitely generated projective modules is Krull-Schmidt
   (`TauCeti.ModCat.isSemiperfectCategory_iff_isKrullSchmidt_proj`);
-* consequently every simple module has a projective cover
-  (`TauCeti.ModCat.hasProjectiveCover_of_simple`).
+* every simple module has a projective cover, and conversely this makes `C` semiperfect; equally,
+  every finitely generated module has a projective cover
+  (`TauCeti.ModCat.isSemiperfectCategory_tfae`).
 
 For the second characterization, a finitely generated projective module is a retract of a finite
 sum of representables, hence of a finite biproduct of modules with local endomorphism rings, and
 such retracts are again finite biproducts of modules with local endomorphism rings
-(`TauCeti.exists_iso_biproduct_of_retract`, as idempotents split in `Mod C`). The converse
-characterizations by projective covers (semiperfectness from covers of simple modules, and covers
-of all finitely generated modules) are not proved here.
+(`TauCeti.exists_iso_biproduct_of_retract`, as idempotents split in `Mod C`). For the third, a
+finitely generated module whose simple quotients have projective covers has a projective cover by
+a finite biproduct of modules with local endomorphism rings
+(`TauCeti.ModCat.exists_isEssentialEpi_biproduct_of_isCompactElement_top`). Applied to a
+representable module, which is projective and so is its own projective cover, this decomposes it
+as in the first characterization.
 
 All modules take values in the morphism universe of `C`, the universe of Yoneda.
 
@@ -45,6 +52,10 @@ All modules take values in the morphism universe of `C`, the universe of Yoneda.
   is Krull-Schmidt.
 * `TauCeti.ModCat.hasProjectiveCover_of_simple`: over a semiperfect category every simple module
   has a projective cover.
+* `TauCeti.ModCat.isSemiperfectCategory_tfae`: `C` is semiperfect iff every representable is a
+  finite biproduct of projectives with local endomorphism rings, iff every finitely generated
+  module has a projective cover, iff every simple module has a projective cover, iff `proj C` is
+  Krull-Schmidt.
 
 ## References
 
@@ -110,5 +121,45 @@ theorem hasProjectiveCover_of_simple [IsSemiperfectCategory C] (S : ModCat.{v} C
   have := ((Functor.FullyFaithful.ofFullyFaithful (yoneda C)).ringEquivEnd X).isSemiperfectRing
   obtain ⟨P, ⟨r⟩, p, hp⟩ := exists_retract_isEssentialEpi_of_ne_zero hf
   exact (hasProjectiveCover_iff S).2 ⟨P, p, r.projective, hp⟩
+
+/-- **Semiperfect categories by projective covers.** For a preadditive category `C`, the following
+are equivalent:
+1. `C` is semiperfect: every `End X` is a semiperfect ring;
+2. every representable module `Hom(-, X)` is a finite biproduct of projective modules with local
+   endomorphism rings;
+3. every finitely generated module has a projective cover;
+4. every simple module has a projective cover;
+5. the category `proj C` of finitely generated projective modules is Krull-Schmidt. -/
+theorem isSemiperfectCategory_tfae : List.TFAE [
+    IsSemiperfectCategory C,
+    ∀ X : C, ∃ (n : ℕ) (P : Fin n → ModCat.{v} C), (∀ i, Projective (P i)) ∧
+      (∀ i, IsLocalRing (End (P i))) ∧ Nonempty ((yoneda C).obj X ≅ ⨁ P),
+    ∀ M : ModCat.{v} C, IsFinitelyGeneratedFunctor M.obj → HasProjectiveCover M,
+    ∀ S : ModCat.{v} C, Simple S → HasProjectiveCover S,
+    IsKrullSchmidt (proj C).FullSubcategory] := by
+  -- A finitely generated module whose simple quotients have covers has a cover by a finite
+  -- biproduct of modules with local endomorphism rings.
+  have hcover (h : ∀ S : ModCat.{v} C, Simple S → HasProjectiveCover S) {M : ModCat.{v} C}
+      (hM : IsFinitelyGeneratedFunctor M.obj) :=
+    exists_isEssentialEpi_biproduct_of_isCompactElement_top
+      (Submodule.isCompactElement_top_of_isFinitelyGeneratedFunctor hM)
+      fun _ hN ↦ h _ (Submodule.simple_cokernel_ι_of_isCoatom hN)
+  tfae_have 1 ↔ 2 := isSemiperfectCategory_iff_forall_exists_iso_biproduct
+  tfae_have 1 ↔ 5 := isSemiperfectCategory_iff_isKrullSchmidt_proj
+  tfae_have 1 → 4 := fun _ S _ ↦ hasProjectiveCover_of_simple S
+  tfae_have 4 → 3 := fun h M hM ↦ by
+    obtain ⟨n, P, f, hP, -, hf⟩ := hcover h hM
+    exact (hasProjectiveCover_iff M).2
+      ⟨_, f, Projective.of_isColimit_cofan (biproduct.isColimit P), hf⟩
+  tfae_have 3 → 4 := fun h S _ ↦
+    have := (AdditiveFunctor.simple_obj_iff S).2 ‹_›
+    h S (isFinitelyGeneratedFunctor_of_simple (F := S.obj))
+  tfae_have 4 → 2 := fun h X ↦ by
+    -- The cover of the projective module `Hom(-, X)` is an isomorphism.
+    obtain ⟨n, P, f, hP, hloc, hf⟩ :=
+      hcover h (M := (yoneda C).obj X) (isFinitelyGeneratedFunctor_preadditiveYoneda_obj X)
+    have := hf.isIso_of_projective_target
+    exact ⟨n, P, hP, hloc, ⟨(asIso f).symm⟩⟩
+  tfae_finish
 
 end TauCeti.ModCat

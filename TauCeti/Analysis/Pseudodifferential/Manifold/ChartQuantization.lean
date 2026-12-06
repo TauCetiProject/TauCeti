@@ -40,7 +40,12 @@ is `Op(b)` for a classical symbol `b` of order `m` whose principal symbol is
 `σ(b)(x, ξ) = φ'(x) φ(κ x) ψ'(x) ψ(κ x) σ(a)(κ x, (Dκ(x)*)⁻¹ ξ)`
 
 on the overlap and vanishes off it
-(`OpenPartialHomeomorph.exists_complexChartCompression_chartQuantization_eq`).
+(`OpenPartialHomeomorph.exists_complexChartCompression_chartQuantization_eq`). The complete change
+of coordinates between open sets
+(`TauCeti.Symbol.exists_isAsymptoticSum_kuranishiTerm_and_smul_quantizeSchwartzValue_comp_eq`)
+describes the full symbol: `b ∼ ∑ₖ Φ Tₖ(a)` for the terms `Tₖ(a) = TauCeti.kuranishiTerm κ Ψ a k`
+of order `m - k`
+(`OpenPartialHomeomorph.exists_isAsymptoticSum_complexChartCompression_chartQuantization_eq`).
 
 ## Main definitions
 
@@ -57,6 +62,8 @@ on the overlap and vanishes off it
 * `OpenPartialHomeomorph.exists_complexChartCompression_chartQuantization_eq`: the compression of a
   chart quantization in any chart is the quantization of a classical symbol of the same order, with
   principal symbol transformed by the cotangent map of the transition map.
+* `OpenPartialHomeomorph.exists_isAsymptoticSum_complexChartCompression_chartQuantization_eq`:
+  the full symbol of that compression is the complete expansion of the change of coordinates.
 * `OpenPartialHomeomorph.chartQuantization_mem_classicalPseudodifferentialOperators`: a chart
   quantization of a classical symbol of order `m` is a classical pseudodifferential operator of
   order `m`.
@@ -348,6 +355,34 @@ private theorem cutoffPushforwardSchwartz_complexCutoffPullback_eq_zero
   · rw [complexCutoffPullback_apply_of_notMem he' _ _ fun h ↦ hz ⟨hz', h⟩, smul_zero]
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hz' (ψ.tsupport_subset h), zero_smul]
 
+/-- The compression of a chart quantization `Op_e(a)` to the chart `e'` is `Op(b)` for any symbol
+`b` whose quantization is `Φ · (Op(a) v) ∘ κ` whenever `v ∘ κ = Ψ u` on the chart overlap and `v`
+vanishes off it, where `κ = e ∘ e'⁻¹` and `Φ`, `Ψ` are the overlap cutoffs. -/
+private theorem quantizeSchwartzValue_eq_complexChartCompression_chartQuantization
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a : ClassicalSymbol n ℂ ℂ m)
+    (φ' ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ))
+    {b : CoordinateSpace n × CoordinateSpace n → ℂ →L[ℂ] ℂ}
+    (hop : ∀ u v : 𝓢(CoordinateSpace n, ℂ),
+      (∀ y ∈ (e'.symm.trans e).source,
+        v ((e'.symm.trans e) y) = overlapCutoff he he' ψ' ψ y • u y) →
+      (∀ z ∉ (e'.symm.trans e).target, v z = 0) → ∀ x,
+        overlapCutoff he he' φ' φ x •
+            quantizeSchwartzValue a.toSymbol.coefficient v ((e'.symm.trans e) x) =
+          quantizeSchwartzValue b u x)
+    (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n) :
+    quantizeSchwartzValue b u x =
+      e'.complexChartCompression he' φ' ψ' (e.chartQuantization he φ ψ a)
+        (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
+  rw [← hop u _ (cutoffPushforwardSchwartz_complexCutoffPullback_apply he he' ψ ψ' u)
+    (cutoffPushforwardSchwartz_complexCutoffPullback_eq_zero he he' ψ ψ' u),
+    complexChartCompression_apply, overlapCutoff_apply]
+  by_cases hx : e'.symm x ∈ e.source
+  · rw [chartQuantization_apply_of_mem he φ ψ a _ (cutoffPushforwardSchwartz_apply he ψ _) hx,
+      cutoffPullback_one_apply_of_mem he _ hx]
+    simp [mul_assoc]
+  · rw [chartQuantization_apply_of_notMem he φ ψ a _ hx, cutoffPullback_apply_of_notMem he _ _ hx,
+      mul_zero, zero_smul, smul_zero]
+
 /-- **The compression of a chart quantization in another chart.** Let `Op_e(a)` be the
 quantization of a classical symbol `a` of order `m` in the chart `e`, localized by `φ` and `ψ`.
 Its compression to any chart `e'` of the maximal atlas, by cutoffs `φ'` and `ψ'`, is `Op(b)` for a
@@ -377,20 +412,47 @@ theorem exists_complexChartCompression_chartQuantization_eq
   obtain ⟨hΦ, hΦc, hΦs⟩ := overlapCutoff_spec he he' φ' φ
   obtain ⟨hΨ, hΨc, hΨs⟩ := overlapCutoff_spec he he' ψ' ψ
   obtain ⟨b, hb, hop⟩ := a.exists_smul_quantizeSchwartzValue_comp_eq κ hκ hκ' hΦ hΦc hΦs hΨ hΨc hΨs
-  refine ⟨b, fun x hx ξ ↦ ?_, fun x hx ξ ↦ ?_, fun u x ↦ ?_⟩
+  refine ⟨b, fun x hx ξ ↦ ?_, fun x hx ξ ↦ ?_,
+    quantizeSchwartzValue_eq_complexChartCompression_chartQuantization he he' φ ψ a φ' ψ' hop⟩
   · rw [hb, overlapCutoff_apply_of_mem he he' φ' φ hx.2,
       overlapCutoff_apply_of_mem he he' ψ' ψ hx.2]
     simp [hκ_def]
   · rw [hb, overlapCutoff_apply_of_notMem he he' φ' φ hx, zero_mul, zero_smul]
-  rw [← hop u _ (cutoffPushforwardSchwartz_complexCutoffPullback_apply he he' ψ ψ' u)
-    (cutoffPushforwardSchwartz_complexCutoffPullback_eq_zero he he' ψ ψ' u),
-    complexChartCompression_apply, overlapCutoff_apply]
-  by_cases hx : e'.symm x ∈ e.source
-  · rw [chartQuantization_apply_of_mem he φ ψ a _ (cutoffPushforwardSchwartz_apply he ψ _) hx,
-      cutoffPullback_one_apply_of_mem he _ hx]
-    simp [hκ_def, mul_assoc]
-  · rw [chartQuantization_apply_of_notMem he φ ψ a _ hx, cutoffPullback_apply_of_notMem he _ _ hx,
-      mul_zero, zero_smul, smul_zero]
+
+/-- **The complete expansion of a chart quantization in another chart.** Let `Op_e(a)` be the
+quantization of a classical symbol `a` of order `m` in the chart `e`, localized by `φ` and `ψ`. Its
+compression to any chart `e'` of the maximal atlas, by cutoffs `φ'` and `ψ'`, is `Op(b)` for a
+symbol `b` of order `m` with
+
+`b ∼ ∑ₖ Φ Tₖ(a)` (`TauCeti.Symbol.IsAsymptoticSum`),
+
+where `κ = e ∘ e'⁻¹` is the transition map, `Φ = φ' · (φ ∘ κ)` and `Ψ = ψ' · (ψ ∘ κ)` are the
+overlap cutoffs (`OpenPartialHomeomorph.overlapCutoff`) and `Tₖ(a) = TauCeti.kuranishiTerm κ Ψ a k`
+is the term of order `m - k` of the change of coordinates, computed from the Kuranishi amplitude of
+`a`. This determines `b` modulo smoothing symbols, so it describes the full symbol of the chart
+quantization in every other chart, and not only its principal symbol as
+`OpenPartialHomeomorph.exists_complexChartCompression_chartQuantization_eq` does. -/
+theorem exists_isAsymptoticSum_complexChartCompression_chartQuantization_eq
+    (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (a : ClassicalSymbol n ℂ ℂ m)
+    (φ' ψ' : 𝓓(⟨e'.target, e'.open_target⟩, ℝ)) :
+    ∃ (b : Symbol n ℂ ℂ m) (t : ∀ k : ℕ, Symbol n ℂ ℂ (m - k)),
+      (∀ k x ξ, (t k).coefficient (x, ξ) = overlapCutoff he he' φ' φ x •
+        kuranishiTerm (e'.symm.trans e) (overlapCutoff he he' ψ' ψ) a.toSymbol.coefficient k
+          (x, ξ)) ∧
+      Symbol.IsAsymptoticSum (m := fun k : ℕ ↦ m - k) (Symbol.inclusion (by simp) b) t ∧
+      ∀ (u : 𝓢(CoordinateSpace n, ℂ)) (x : CoordinateSpace n),
+        quantizeSchwartzValue b.coefficient u x =
+          e'.complexChartCompression he' φ' ψ' (e.chartQuantization he φ ψ a)
+            (ContMDiffMap.ofContDiff u (u.smooth ⊤)) x := by
+  obtain ⟨hΦ, hΦc, hΦs⟩ := overlapCutoff_spec he he' φ' φ
+  obtain ⟨hΨ, hΨc, hΨs⟩ := overlapCutoff_spec he he' ψ' ψ
+  obtain ⟨b, t, ht, hbt, hop⟩ :=
+    a.toSymbol.exists_isAsymptoticSum_kuranishiTerm_and_smul_quantizeSchwartzValue_comp_eq _
+      (contDiffOn_symm_trans_of_mem_maximalAtlas he' he)
+      (fun _ hz ↦ (contDiffAt_symm_trans_symm_of_mem_maximalAtlas he' he hz).contDiffWithinAt)
+      hΦ hΦc hΦs hΨ hΨc hΨs
+  exact ⟨b, t, ht, hbt,
+    quantizeSchwartzValue_eq_complexChartCompression_chartQuantization he he' φ ψ a φ' ψ' hop⟩
 
 end Compression
 
