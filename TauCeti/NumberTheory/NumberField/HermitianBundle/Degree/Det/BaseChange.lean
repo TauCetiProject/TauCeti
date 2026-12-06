@@ -53,6 +53,9 @@ variable {K : Type u} {L : Type u'} [Field K] [NumberField K] [Field L] [NumberF
 theorem degree_baseChange : (Ē.baseChange (L := L)).degree = Module.finrank K L * Ē.degree := by
   rw [(Ē.baseChange (L := L)).degree_eq_lineDegree_of_isometryEquiv
     Ē.isometryEquivDetBaseChange.symm, degree_def]
+  -- The bundle `Ē.det.baseChange` stores the carrier `𝓞 L ⊗[𝓞 K] det Ē`, its module instances
+  -- and the metric `Ē.det.metric.baseChange`; these are by definition the data used by
+  -- `lineDegree_baseChange`. Rewriting the metric alone leaves the carrier instances unmatched.
   exact Ē.det.metric.lineDegree_baseChange
 
 /-- **The normalized degree is invariant under base change**:
