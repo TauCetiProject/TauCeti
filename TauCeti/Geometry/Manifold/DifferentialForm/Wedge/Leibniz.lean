@@ -298,6 +298,7 @@ theorem mextDerivₗ_funSMulₗ_apply [IsManifold I 2 M] (f : C^∞⟮I, M; ℝ�
 
 /-- Wedging a smooth real-valued form on the right with the `0`-form of a smooth function
 multiplies the form by the function. -/
+@[simp]
 theorem wedge_ofFunction (φ : SmoothForm I M ℝ k) (g : C^∞⟮I, M; ℝ⟯) :
     wedge φ (ofFunction g) = funSMulₗ g φ :=
   Subtype.ext (by rw [coe_wedge, coe_ofFunction, RoughForm.wedge_ofFunction, coe_funSMulₗ])

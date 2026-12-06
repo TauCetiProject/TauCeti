@@ -39,7 +39,8 @@ at `x` is read in `ℝ × ⋀² T_x M`, the target of `deformationSymbol`, by th
 
 **The operators.** An operator `L : Ω¹(M) → Ω⁰(M) × Ω⁺(M)` on smooth forms is read on sections as
 `TauCeti.SeibergWitten.deformationOperatorSection o L`. Suppose that `L - δ₀` commutes with
-multiplication by smooth functions, that is, `L` has the commutator of `δ₀`. Then
+multiplication by smooth functions, that is, `L` has the commutator of `δ₀`
+(`TauCeti.SeibergWitten.HasAsdDeformationCommutator`). Then
 
 * the commutator `[L, g]` at a point `x` is the pointwise symbol
   `deformationSymbol (dg_x)♯ (a_x)♯` of `δ₀`
@@ -54,7 +55,9 @@ multiplication by smooth functions, that is, `L` has the commutator of `δ₀`. 
   `4 = 1 + 3`, so `L` is elliptic
   (`TauCeti.SeibergWitten.isSectionElliptic_deformationOperatorSection`).
 
-Both `δ₀` itself and every `δ_t` qualify, the latter by
+Both `δ₀` itself and every `δ_t` qualify
+(`TauCeti.SeibergWitten.hasAsdDeformationCommutator_asdDeformationOperator`,
+`TauCeti.SeibergWitten.hasAsdDeformationCommutator_deformationHomotopy`), the latter by
 `TauCeti.SeibergWitten.deformationHomotopy_commutator_eq`. Their sections are
 `TauCeti.SeibergWitten.asdDeformationSection` and
 `TauCeti.SeibergWitten.deformationHomotopySection`, and `δ_t - δ₀` is an operator of order zero
@@ -67,6 +70,8 @@ Both `δ₀` itself and every `δ_t` qualify, the latter by
   `Ω⁰(M) × Ω⁺(M)`.
 * `TauCeti.SeibergWitten.deformationTargetFibreEval`: the fibre of `Λ⁰ ⊕ Λ⁺` at `x`, read in
   `ℝ × ⋀² T_x M`.
+* `TauCeti.SeibergWitten.HasAsdDeformationCommutator L`: `L - δ₀` commutes with multiplication
+  by functions.
 * `TauCeti.SeibergWitten.deformationOperatorSection o L`: an operator `Ω¹ → Ω⁰ × Ω⁺` on smooth
   forms, read on sections.
 * `TauCeti.SeibergWitten.asdDeformationSection`, `TauCeti.SeibergWitten.deformationHomotopySection`:
@@ -171,11 +176,7 @@ theorem deformationTargetSectionEquiv_deformationTargetMulRight (g : C^∞⟮I, 
   ext x : 1
   rw [ContMDiffSection.smul_apply, deformationTargetSectionEquiv_apply,
     deformationTargetSectionEquiv_apply]
-  refine Prod.ext ?_ (Subtype.ext ?_)
-  · simpa [RoughForm.wedge_ofFunction] using
-      congrFun (SmoothForm.coe_wedge p.1 (SmoothForm.ofFunction g)) x
-  · simpa [RoughForm.wedge_ofFunction] using
-      congrFun (SmoothForm.coe_wedge (p.2 : SmoothForm I M ℝ 2) (SmoothForm.ofFunction g)) x
+  refine Prod.ext ?_ (Subtype.ext ?_) <;> simp
 
 /-- The fibre of `Λ⁰ ⊕ Λ⁺` at `x`, read in `ℝ × ⋀² T_x M`, the target of `deformationSymbol`: a
 pair `(f, ω)` goes to the value of the `0`-form `f` and the bivector of the self-dual two-form
@@ -232,6 +233,30 @@ theorem deformationOperatorSection_apply
   simp [deformationOperatorSection]
 
 variable {o}
+
+/-- An operator `L : Ω¹(M) → Ω⁰(M) × Ω⁺(M)` *has the commutator of `δ₀`* when `L - δ₀` commutes
+with right multiplication by `0`-forms: `L(a ∧ f) - L(a) ∧ f = δ₀(a ∧ f) - δ₀(a) ∧ f` for every
+one-form `a` and `0`-form `f`. -/
+def HasAsdDeformationCommutator
+    (L : SmoothForm I M ℝ 1 →ₗ[ℝ]
+      SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) : Prop :=
+  ∀ a f, L (SmoothForm.wedge a f) - deformationTargetMulRight o f (L a) =
+    asdDeformationOperator o (SmoothForm.wedge a f) -
+      deformationTargetMulRight o f (asdDeformationOperator o a)
+
+variable (o) in
+/-- `δ₀` has its own commutator. -/
+theorem hasAsdDeformationCommutator_asdDeformationOperator :
+    HasAsdDeformationCommutator (asdDeformationOperator o) :=
+  fun _ _ ↦ rfl
+
+variable (o) in
+/-- Every operator `δ_t` of the homotopy from `δ₀` to `δ_ω` has the commutator of `δ₀`. -/
+theorem hasAsdDeformationCommutator_deformationHomotopy (J : SmoothAlmostComplexStructure I M)
+    (hJo : J.IsCompatibleOrientation o) (t : ℝ) :
+    HasAsdDeformationCommutator (deformationHomotopy o J hJo t) :=
+  deformationHomotopy_commutator_eq o J hJo t
+
 variable {L : SmoothForm I M ℝ 1 →ₗ[ℝ]
   SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o}
 
@@ -240,9 +265,7 @@ commutes with multiplication by smooth functions, then for a smooth function `g`
 one-form `s`, the commutator `L(g s) - g L(s)` evaluates at `x` to
 `deformationSymbol (dg_x)♯ (s_x)♯`, reading two-forms as bivectors. -/
 theorem deformationOperatorSection_commutator_eq_deformationSymbol
-    (hL : ∀ a f, L (SmoothForm.wedge a f) - deformationTargetMulRight o f (L a) =
-      asdDeformationOperator o (SmoothForm.wedge a f) -
-        deformationTargetMulRight o f (asdDeformationOperator o a))
+    (hL : HasAsdDeformationCommutator L)
     (g : C^∞⟮I, M; ℝ⟯)
     (s : Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯)
     (x : M) :
@@ -257,7 +280,7 @@ theorem deformationOperatorSection_commutator_eq_deformationSymbol
              (s x)))) := by
   have h := asdDeformationOperator_commutator_eq_deformationSymbol o
     (SmoothBundleForm.ofContMDiffSection s) (SmoothForm.ofFunction g) x
-  rw [← hL, SmoothForm.degreeOneEquiv_mextDerivₗ, SmoothForm.ofFunction_apply_zero] at h
+  rw [← hL _ _, SmoothForm.degreeOneEquiv_mextDerivₗ, SmoothForm.ofFunction_apply_zero] at h
   have key : deformationOperatorSection o L (g • s) - g • deformationOperatorSection o L s =
       deformationTargetSectionEquiv o
         (L (SmoothForm.wedge (SmoothBundleForm.ofContMDiffSection s) (SmoothForm.ofFunction g)) -
@@ -278,9 +301,7 @@ theorem deformationOperatorSection_commutator_eq_deformationSymbol
 multiplication by a smooth function is the pointwise symbol of `δ₀`, which is linear over the
 smooth functions. -/
 theorem deformationOperatorSection_mem_differentialOperators_one
-    (hL : ∀ a f, L (SmoothForm.wedge a f) - deformationTargetMulRight o f (L a) =
-      asdDeformationOperator o (SmoothForm.wedge a f) -
-        deformationTargetMulRight o f (asdDeformationOperator o a)) :
+    (hL : HasAsdDeformationCommutator L) :
     deformationOperatorSection o L ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
       Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯
       (DeformationTargetSection o) 1 := by
@@ -299,9 +320,7 @@ variable [T2Space M]
 is the pointwise symbol `deformationSymbol ξ♯` of `δ₀`, in the geometric convention: it sends a
 covector `β` to `(⟨ξ, β⟩, √2 (ξ ∧ β)⁺)`, read in `ℝ × ⋀² T_x M`. -/
 theorem sectionPrincipalSymbol_deformationOperatorSection
-    (hL : ∀ a f, L (SmoothForm.wedge a f) - deformationTargetMulRight o f (L a) =
-      asdDeformationOperator o (SmoothForm.wedge a f) -
-        deformationTargetMulRight o f (asdDeformationOperator o a))
+    (hL : HasAsdDeformationCommutator L)
     {x : M} (hx : I.IsInteriorPoint x) (ξ : TangentSpace I x →L[ℝ] ℝ)
     (β : TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x) :
     deformationTargetFibreEval o x
@@ -328,9 +347,7 @@ theorem sectionPrincipalSymbol_deformationOperatorSection
 `deformationSymbol ξ♯` is injective at every nonzero covector, between the fibres
 `Λ¹_x` and `Λ⁰_x ⊕ Λ⁺_x`, both of dimension four. -/
 theorem isSectionElliptic_deformationOperatorSection
-    (hL : ∀ a f, L (SmoothForm.wedge a f) - deformationTargetMulRight o f (L a) =
-      asdDeformationOperator o (SmoothForm.wedge a f) -
-        deformationTargetMulRight o f (asdDeformationOperator o a)) :
+    (hL : HasAsdDeformationCommutator L) :
     IsSectionElliptic
       ⟨deformationOperatorSection o L,
         deformationOperatorSection_mem_differentialOperators_one hL⟩ := by
@@ -338,14 +355,14 @@ theorem isSectionElliptic_deformationOperatorSection
   let _ := o.fact_finrank_tangentSpace x
   refine sectionPrincipalSymbol_bijective_of_injective ?_ hx
     ((injective_iff_map_eq_zero _).2 fun β hβ ↦ ?_)
-  · have h4 : finrank ℝ (E →L[ℝ] ℝ) = 2 + 2 :=
+  · -- The fibres are modelled on `E`, the type underlying `TangentSpace I x`, so the Riesz
+    -- isomorphism `T_x M ≃ T_x* M` at `x` computes the rank of `E →L[ℝ] ℝ`.
+    have h4 : finrank ℝ (E →L[ℝ] ℝ) = 2 + 2 :=
       (Riemannian.Tensor.rieszDual (I := I) x).toLinearEquiv.finrank_eq.trans
         (o.fact_finrank_tangentSpace x).out
-    rw [← (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := ℝ)
+    simp [← (ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := E) (F := ℝ)
         (0 : Fin 1)).toLinearEquiv.finrank_eq,
-      h4, Module.finrank_prod,
-      ← (ContinuousAlternatingMap.constOfIsEmptyLIE ℝ E ℝ (Fin 0)).toLinearEquiv.finrank_eq,
-      Module.finrank_self, Module.finrank_fin_fun]
+      ← (ContinuousAlternatingMap.constOfIsEmptyLIE ℝ E ℝ (Fin 0)).toLinearEquiv.finrank_eq, h4]
   · have h := sectionPrincipalSymbol_deformationOperatorSection hL hx ξ β
     rw [hβ, map_zero, eq_comm, ← map_zero (deformationSymbol (o.orientationAt x)
       (o.fact_finrank_tangentSpace x).out.symm (Riemannian.Tensor.rieszDual (I := I) x ξ))] at h
@@ -380,7 +397,8 @@ theorem asdDeformationSection_mem_differentialOperators_one :
     asdDeformationSection o ∈ differentialOperators ℝ C^∞⟮I, M; ℝ⟯
       Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯
       (DeformationTargetSection o) 1 :=
-  deformationOperatorSection_mem_differentialOperators_one fun _ _ ↦ rfl
+  deformationOperatorSection_mem_differentialOperators_one
+    (hasAsdDeformationCommutator_asdDeformationOperator o)
 
 /-- **The principal symbol of `δ₀`** at a covector `ξ ∈ T_x*M` is `deformationSymbol ξ♯`,
 `β ↦ (⟨ξ, β⟩, √2 (ξ ∧ β)⁺)`, read in `ℝ × ⋀² T_x M`. -/
@@ -396,13 +414,15 @@ theorem sectionPrincipalSymbol_asdDeformationSection {x : M} (hx : I.IsInteriorP
            ((ContinuousAlternatingMap.ofSubsingletonLIE (𝕜 := ℝ) (E := TangentSpace I x) (F := ℝ)
              (0 : Fin 1)).symm
              β))) :=
-  sectionPrincipalSymbol_deformationOperatorSection (fun _ _ ↦ rfl) hx ξ β
+  sectionPrincipalSymbol_deformationOperatorSection
+    (hasAsdDeformationCommutator_asdDeformationOperator o) hx ξ β
 
 /-- **`δ₀` is elliptic.** -/
 theorem isSectionElliptic_asdDeformationSection :
     IsSectionElliptic
       ⟨asdDeformationSection o, asdDeformationSection_mem_differentialOperators_one o⟩ :=
-  isSectionElliptic_deformationOperatorSection fun _ _ ↦ rfl
+  isSectionElliptic_deformationOperatorSection
+    (hasAsdDeformationCommutator_asdDeformationOperator o)
 
 variable (J : SmoothAlmostComplexStructure I M) (hJo : J.IsCompatibleOrientation o)
 
@@ -446,7 +466,7 @@ theorem deformationHomotopySection_mem_differentialOperators_one (t : ℝ) :
       Cₛ^∞⟮I; E [⋀^Fin 1]→L[ℝ] ℝ, fun x : M ↦ TangentSpace I x [⋀^Fin 1]→L[ℝ] Trivial M ℝ x⟯
       (DeformationTargetSection o) 1 :=
   deformationOperatorSection_mem_differentialOperators_one
-    (deformationHomotopy_commutator_eq o J hJo t)
+    (hasAsdDeformationCommutator_deformationHomotopy o J hJo t)
 
 omit [T2Space M] in
 /-- **`δ_t - δ₀` has order zero**: it commutes with multiplication by smooth functions, so `δ_t`
@@ -475,7 +495,8 @@ theorem isSectionElliptic_deformationHomotopySection (t : ℝ) :
     IsSectionElliptic
       ⟨deformationHomotopySection o J hJo t,
         deformationHomotopySection_mem_differentialOperators_one o J hJo t⟩ :=
-  isSectionElliptic_deformationOperatorSection (deformationHomotopy_commutator_eq o J hJo t)
+  isSectionElliptic_deformationOperatorSection
+    (hasAsdDeformationCommutator_deformationHomotopy o J hJo t)
 
 end SeibergWitten
 
