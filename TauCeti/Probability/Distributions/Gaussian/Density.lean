@@ -133,6 +133,7 @@ theorem multivariateGaussianPDFReal_def (m : EuclideanSpace ℝ ι) (S : Matrix 
       S.det ^ (-(1 : ℝ) / 2) * exp (-⟪x - m, S⁻¹.toEuclideanLin (x - m)⟫ / 2) := (rfl)
 
 /-- In positive dimension, the real Gaussian density at zero covariance is identically zero. -/
+@[simp]
 theorem multivariateGaussianPDFReal_zero_covariance [Nonempty ι]
     (m x : EuclideanSpace ℝ ι) : multivariateGaussianPDFReal m (0 : Matrix ι ι ℝ) x = 0 := by
   rw [multivariateGaussianPDFReal_def, Matrix.det_zero, Real.zero_rpow (by norm_num)]

@@ -114,11 +114,9 @@ theorem continuous_reverseGenerator {μ₀ : Measure (EuclideanSpace ℝ ι)} [I
 theorem hasCompactSupport_reverseGenerator (μ₀ : Measure (EuclideanSpace ℝ ι)) (c s a G : ℝ)
     {f : EuclideanSpace ℝ ι → ℝ} (hfc : HasCompactSupport f) :
     HasCompactSupport (reverseGenerator μ₀ c s a G f) := by
-  refine HasCompactSupport.of_support_subset_isCompact hfc.isCompact fun x hx ↦ ?_
-  by_contra hx'
-  apply hx
-  simp [reverseGenerator, gradient, fderiv_of_notMem_tsupport ℝ hx',
-    TauCeti.laplacian_of_notMem_tsupport hx']
+  rw [show reverseGenerator μ₀ c s a G f = _ from funext (reverseGenerator_def μ₀ c s a G f)]
+  exact (hfc.mono_of_forall_gradient fun _ _ h ↦ by rw [h, inner_zero_right]).add
+    hfc.laplacian.mul_left
 
 /-! ### Conditional expectation at the second level -/
 
@@ -517,7 +515,8 @@ private theorem hasFDerivAt_integral_level {μ₀ : Measure (EuclideanSpace ℝ 
     (hfc : HasCompactSupport f) (hM : ∀ᵐ y, ‖g y‖ ≤ M) {q₀ : ℝ × ℝ} (hc₀ : q₀.1 ≠ 0)
     (hs₀ : q₀.2 ≠ 0) (hv₀ : 0 < levelTransVar c₂ s₂ q₀) :
     HasFDerivAt (fun q : ℝ × ℝ ↦ ∫ x, integrandLevel μ₀ c₂ s₂ f g q x)
-      (∫ x, integrandLevelDeriv μ₀ c₂ s₂ f g q₀ x) q₀ := by
+      (∫ x, integrandLevelDeriv μ₀ c₂ s₂ f g q₀ x) q₀ ∧
+      Integrable (integrandLevelDeriv μ₀ c₂ s₂ f g q₀) volume := by
   obtain ⟨U, hU, B, _, hUq, hbound⟩ :=
     exists_bound_integrandLevelDeriv (μ₀ := μ₀) hf hfc hM hc₀ hs₀ hv₀
   have hFm : ∀ᶠ q in nhds q₀, AEStronglyMeasurable (integrandLevel μ₀ c₂ s₂ f g q) volume :=
@@ -531,11 +530,14 @@ private theorem hasFDerivAt_integral_level {μ₀ : Measure (EuclideanSpace ℝ 
   have hBi : Integrable ((tsupport f).indicator fun _ ↦ B) volume :=
     (integrableOn_const hfc.isCompact.measure_lt_top.ne).integrable_indicator
       hfc.isCompact.measurableSet
-  exact hasFDerivAt_integral_of_dominated_of_fderiv_le hU hFm hFi
+  have hcont : AEStronglyMeasurable (integrandLevelDeriv μ₀ c₂ s₂ f g q₀) volume :=
     (continuous_integrandLevelDeriv hf hM hs₀ hv₀).aestronglyMeasurable
+  exact ⟨hasFDerivAt_integral_of_dominated_of_fderiv_le hU hFm hFi hcont
     (.of_forall fun x q hq ↦ hbound q hq x) hBi
     (.of_forall fun x q hq ↦ hasFDerivAt_integrandLevel hM (hUq q hq).1 (hUq q hq).2.1
-      (hUq q hq).2.2 x)
+      (hUq q hq).2.2 x),
+    Integrable.mono' (μ := volume) hBi hcont
+      (.of_forall fun x ↦ hbound _ (mem_of_mem_nhds hU) x)⟩
 
 private theorem integrandLevelDeriv_apply_eq {μ₀ : Measure (EuclideanSpace ℝ ι)}
     [IsFiniteMeasure μ₀] {c₀ s₀ c₂ s₂ c' s' M : ℝ} (hs₀ : s₀ ≠ 0)
@@ -571,16 +573,14 @@ private theorem integral_reverseGenerator_mul_eq
   have hp : ContDiff ℝ ∞ p := contDiff_smoothedDensity hs₀
   have hgf : Continuous (∇ f) :=
     hf.continuous_gradient two_ne_zero
-  have hsupp : HasCompactSupport (fun x ↦ ⟪x, ∇ f x⟫_ℝ * (p x * h x)) :=
-    HasCompactSupport.of_support_subset_isCompact hfc.isCompact fun x hx ↦ by
-      by_contra hx'; exact hx (by simp [gradient, fderiv_of_notMem_tsupport ℝ hx'])
   have hiA : Integrable (fun x ↦ ⟪x, ∇ f x⟫_ℝ * (p x * h x)) volume :=
-    ((continuous_id.inner hgf).mul
-      (hp.continuous.mul hh)).integrable_of_hasCompactSupport hsupp
+    ((continuous_id.inner hgf).mul (hp.continuous.mul hh)).integrable_of_hasCompactSupport
+      (hfc.mono_of_forall_gradient fun _ _ h' ↦ by
+        simp only [Pi.mul_apply, h', inner_zero_right, zero_mul])
   have hiB : Integrable (fun x ↦ h x * ⟪∇ p x, ∇ f x⟫_ℝ) volume :=
     (hh.mul ((hp.continuous_gradient (by simp)).inner hgf)).integrable_of_hasCompactSupport
-      (HasCompactSupport.of_support_subset_isCompact hfc.isCompact fun x hx ↦ by
-        by_contra hx'; exact hx (by simp [gradient, fderiv_of_notMem_tsupport ℝ hx']))
+      (hfc.mono_of_forall_gradient fun _ _ h' ↦ by
+        simp only [Pi.mul_apply, h', inner_zero_right, mul_zero])
   have hiC : Integrable (fun x ↦ h x * p x * Δ f x) volume :=
     ((hh.mul hp.continuous).mul hf.continuous_laplacian).integrable_of_hasCompactSupport
       hfc.laplacian.mul_left
@@ -718,18 +718,12 @@ private theorem hasDerivAt_integral_twoTimeLaw_aux
       (-∫ z, reverseGenerator μ₀ (c r) (s r) (c' / c r) (2 * (s r * s' - s r ^ 2 * c' / c r))
         f z.1 * g z.2 ∂(twoTimeLaw μ₀ (c r) (s r) c₂ s₂)) r := by
   have hv₀ : 0 < levelTransVar c₂ s₂ (c r, s r) := sub_pos.2 hv
-  have hF := (hasFDerivAt_integral_level (μ₀ := μ₀) (c₂ := c₂) (s₂ := s₂)
-    hf.continuous hfc hM hcr hsr hv₀).comp_hasDerivAt r (hc.prodMk hs)
+  obtain ⟨hF₀, hint⟩ := hasFDerivAt_integral_level (μ₀ := μ₀) (c₂ := c₂) (s₂ := s₂)
+    hf.continuous hfc hM hcr hsr hv₀
+  have hF := hF₀.comp_hasDerivAt r (hc.prodMk hs)
   have hderiv_eq : (∫ x, integrandLevelDeriv μ₀ c₂ s₂ f g (c r, s r) x) (c', s') =
-      ∫ x, integrandLevelDeriv μ₀ c₂ s₂ f g (c r, s r) x (c', s') := by
-    obtain ⟨U, hU, B, _, _, hbound⟩ :=
-      exists_bound_integrandLevelDeriv (μ₀ := μ₀) hf.continuous hfc hM hcr hsr hv₀
-    have hint : Integrable (fun x ↦ integrandLevelDeriv μ₀ c₂ s₂ f g (c r, s r) x) volume :=
-      Integrable.mono' ((integrableOn_const hfc.isCompact.measure_lt_top.ne).integrable_indicator
-          hfc.isCompact.measurableSet)
-        (continuous_integrandLevelDeriv hf.continuous hM hsr hv₀).aestronglyMeasurable
-        (.of_forall fun x ↦ hbound _ (mem_of_mem_nhds hU) x)
-    exact ContinuousLinearMap.integral_apply hint (c', s')
+      ∫ x, integrandLevelDeriv μ₀ c₂ s₂ f g (c r, s r) x (c', s') :=
+    ContinuousLinearMap.integral_apply hint (c', s')
   have heq : ∀ᶠ u in nhds r,
       ∫ z, f z.1 * g z.2 ∂(twoTimeLaw μ₀ (c u) (s u) c₂ s₂) =
         ∫ x, integrandLevel μ₀ c₂ s₂ f g (c u, s u) x := by
@@ -831,7 +825,10 @@ private theorem trace_fderiv_reverseFlux {μ₀ : Measure (EuclideanSpace ℝ ι
     rw [laplacian_eq_trace_iteratedGradientChain_one, iteratedGradientChain_succ,
       iteratedGradientChain_zero]
   have hrank : ((fderiv ℝ p y).smulRight y).toLinearMap =
-      (fderiv ℝ p y).toLinearMap.smulRight y := rfl
+      (fderiv ℝ p y).toLinearMap.smulRight y :=
+    LinearMap.ext fun _ ↦ by
+      simp only [ContinuousLinearMap.coe_coe, ContinuousLinearMap.smulRight_apply,
+        LinearMap.smulRight_apply]
   have hgrad : fderiv ℝ p y y = ⟪y, ∇ p y⟫_ℝ := by
     rw [real_inner_comm, inner_gradient_left]
   rw [hfl, fderiv_fun_add hd1.differentiableAt hd2.differentiableAt, hd1.fderiv, hd2.fderiv]

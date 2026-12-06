@@ -181,12 +181,15 @@ theorem backwardKernel_def (μ₀ : Measure (EuclideanSpace ℝ ι)) [SFinite μ
         (c₂ / c₁) √(s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) :=
   (rfl)
 
-private theorem backwardKernel_eq_zero_of_eq {μ₀ : Measure (EuclideanSpace ℝ ι)}
-    [IsFiniteMeasure μ₀] [Nonempty ι] {c₁ s₁ c₂ s₂ : ℝ} (hv : (c₂ / c₁) ^ 2 * s₁ ^ 2 = s₂ ^ 2)
+/-- In positive dimension, the backward kernel vanishes whenever the transition variance
+`s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2` is nonpositive. -/
+@[simp]
+theorem backwardKernel_eq_zero_of_le {μ₀ : Measure (EuclideanSpace ℝ ι)}
+    [SFinite μ₀] [Nonempty ι] {c₁ s₁ c₂ s₂ : ℝ} (hv : s₂ ^ 2 ≤ (c₂ / c₁) ^ 2 * s₁ ^ 2)
     (y : EuclideanSpace ℝ ι) : backwardKernel μ₀ c₁ s₁ c₂ s₂ y = 0 := by
   rw [backwardKernel_def, gaussianPosterior_apply, gaussianPosteriorMeasure_eq_withDensity,
-    sub_eq_zero.2 hv.symm, Real.sqrt_zero, zero_pow two_ne_zero, zero_smul]
-  simp [multivariateGaussianPDFReal_zero_covariance]
+    Real.sqrt_eq_zero_of_nonpos (sub_nonpos.2 hv), zero_pow two_ne_zero, zero_smul]
+  simp
 
 /-- **Bayes' formula for the backward kernel.** When `c₁ ≠ 0`, `s₁ ≠ 0`, and the transition
 variance `v = s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2` is nonnegative, the backward kernel at `y` has
@@ -200,38 +203,36 @@ theorem backwardKernel_apply {μ₀ : Measure (EuclideanSpace ℝ ι)} [IsFinite
         (smoothedDensity μ₀ c₁ s₁ x *
           multivariateGaussianPDFReal 0 ((s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2) • 1)
             (y - (c₂ / c₁) • x) / smoothedDensity μ₀ c₂ s₂ y) := by
-  rcases lt_or_eq_of_le hv with hv | hv
-  · set v := s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2
-    have hvpos : 0 < v := sub_pos.2 hv
-    rw [backwardKernel, gaussianPosterior_apply, gaussianPosteriorMeasure_eq_withDensity,
-      Real.sq_sqrt hvpos.le, smoothedDensity_bind_gaussianKernel hc₁ hv,
+  set v := s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2
+  by_cases hzero : (c₂ / c₁) ^ 2 * s₁ ^ 2 = s₂ ^ 2 ∧ Nonempty ι
+  · rcases hzero with ⟨hv', _⟩
+    have hv0 : v = 0 := sub_eq_zero.2 hv'.symm
+    rw [backwardKernel_eq_zero_of_le hv'.ge, hv0, zero_smul]
+    simp
+  · have hsd_eq : smoothedDensity (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) (c₂ / c₁) √v y =
+        smoothedDensity μ₀ c₂ s₂ y := by
+      rcases lt_or_eq_of_le hv with hv' | hv'
+      · exact congrFun (smoothedDensity_bind_gaussianKernel hc₁ hv') y
+      · have : IsEmpty ι := not_nonempty_iff.1 fun hι ↦ hzero ⟨hv', hι⟩
+        have hm1 : (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) Set.univ = μ₀ Set.univ := by
+          rw [Measure.bind_apply .univ (Kernel.aemeasurable _)]; simp
+        have hsd (μ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (z : EuclideanSpace ℝ ι) :
+            smoothedDensity μ c s z = (μ Set.univ).toReal := by
+          have hpdf (a w : EuclideanSpace ℝ ι) (B : Matrix ι ι ℝ) :
+              multivariateGaussianPDFReal a B w = (1 : ℝ) := by
+            have hB : B = 1 := Subsingleton.elim _ _
+            have hw : w - a = 0 := Subsingleton.elim _ _
+            simp [multivariateGaussianPDFReal_def, hB, hw]
+          simp [smoothedDensity_apply, hpdf, Measure.real]
+        rw [hsd, hsd, hm1]
+    rw [backwardKernel_def, gaussianPosterior_apply, gaussianPosteriorMeasure_eq_withDensity,
+      Real.sq_sqrt (sub_nonneg.2 hv), hsd_eq,
       bind_gaussianKernel_eq_withDensity_smoothedDensity hs₁,
       ← withDensity_mul volume (by fun_prop) (by fun_prop)]
     congr 1
     funext x
     dsimp only [Pi.mul_apply]
     rw [← ENNReal.ofReal_mul (smoothedDensity_nonneg _ _ _ _), mul_div_assoc']
-  · have hv0 : s₂ ^ 2 - (c₂ / c₁) ^ 2 * s₁ ^ 2 = 0 := sub_eq_zero.2 hv.symm
-    by_cases hι : Nonempty ι
-    · rw [backwardKernel_eq_zero_of_eq hv, hv0, zero_smul]
-      simp [multivariateGaussianPDFReal_zero_covariance]
-    · have : IsEmpty ι := not_nonempty_iff.1 hι
-      have hm1 : (μ₀.bind (gaussianKernel c₁ (s₁ ^ 2))) Set.univ = μ₀ Set.univ := by
-        rw [Measure.bind_apply .univ (Kernel.aemeasurable _)]; simp
-      have hsd (μ : Measure (EuclideanSpace ℝ ι)) (c s : ℝ) (z : EuclideanSpace ℝ ι) :
-          smoothedDensity μ c s z = (μ Set.univ).toReal := by
-        have hpdf (a w : EuclideanSpace ℝ ι) (B : Matrix ι ι ℝ) :
-            multivariateGaussianPDFReal a B w = (1 : ℝ) := by
-          have hB : B = 1 := Subsingleton.elim _ _
-          have hw : w - a = 0 := Subsingleton.elim _ _
-          simp [multivariateGaussianPDFReal_def, hB, hw]
-        simp [smoothedDensity_apply, hpdf, Measure.real]
-      rw [backwardKernel_def, gaussianPosterior_apply, gaussianPosteriorMeasure_eq_withDensity,
-        hv0, Real.sqrt_zero, zero_pow two_ne_zero, hsd _ _ _ y, hsd μ₀ c₂ s₂ y, hm1,
-        bind_gaussianKernel_eq_withDensity_smoothedDensity hs₁,
-        ← withDensity_mul volume (by fun_prop) (by fun_prop)]
-      congr 1; funext x; dsimp only [Pi.mul_apply]
-      rw [← ENNReal.ofReal_mul (smoothedDensity_nonneg _ _ _ _), mul_div_assoc']
 
 /-- The backward kernel is a Markov kernel whenever `μ₀` is finite and nonzero and the transition
 variance is strictly positive. -/
@@ -325,7 +326,7 @@ theorem integral_rankOne_sub_backwardKernel {μ₀ : Measure (EuclideanSpace ℝ
       simp
     rw [hrhs0]
     by_cases hι : Nonempty ι
-    · simp [backwardKernel_eq_zero_of_eq hv]
+    · simp [hv.ge]
     · have : IsEmpty ι := not_nonempty_iff.1 hι
       have : Subsingleton (EuclideanSpace ℝ ι) := (WithLp.equiv 2 (ι → ℝ)).injective.subsingleton
       simp [sub_eq_zero.2 (Subsingleton.elim _ _)]
