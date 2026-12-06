@@ -48,7 +48,10 @@ paths `u (s, ·)`, from `s = 0` to `s = 1`. The identity over the strip therefor
 energy of a Floer cylinder is minus the integral of `Y_X` along the flow line from `u (s₀, ·)` to
 `u (s₁, ·)`: it is the drop of a primitive of `Y_X` from the input end to the output end. In
 particular, when `σ(J ·, ·)` is nonnegative this integral is nonpositive
-(`TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`).
+(`TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`). When `σ(J ·, ·)` is positive definite,
+the energy density is continuous and vanishes only where `∂_s u` does, so a Floer cylinder of zero
+energy over a nondegenerate rectangle does not depend on `s` there
+(`TauCeti.apply_eq_of_setIntegral_apply_apply_self_eq_zero`).
 
 ## Main results
 
@@ -60,6 +63,8 @@ particular, when `σ(J ·, ·)` is nonnegative this integral is nonpositive
   minus the action with a flux term of the rescaled cylinder.
 * `TauCeti.cylinderFluxAction_comp_prodMap_affine_nonpos`: the integral of the action one-form
   along a Floer cylinder is nonpositive.
+* `TauCeti.apply_eq_of_setIntegral_apply_apply_self_eq_zero`: a Floer cylinder of zero energy over
+  a rectangle does not depend on `s` there, when `σ(J ·, ·)` is positive definite.
 
 ## References
 
@@ -112,6 +117,48 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   {σ : RoughForm I M ℝ 2} {X : ℝ → (x : M) → TangentSpace I x} {u : ℝ × ℝ → M}
 
+omit [IsManifold I 1 M] in
+/-- The energy density of the Floer equation at a point of a `C¹` map, written as minus the area
+density `σ(∂_s u, ∂_t u)` minus the flux density `θ_t(∂_s u)`, with `∂_s u` the velocity of the
+curve `s ↦ u (s, t)`. -/
+private theorem apply_apply_self_eq_neg_add_interior (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z))) {z : ℝ × ℝ}
+    (hJ : mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0) :
+    σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
+      -(σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] +
+        RoughForm.interior (X z.2) σ (u z)
+          fun _ ↦ Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1) := by
+  have hvel : Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1 =
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) :=
+    Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t)) (t := z.2)
+      ((hu z).mdifferentiableAt one_ne_zero)
+  rw [(J z).apply_apply_self_eq_neg_of_add_apply_sub_eq_zero (σ (u z)) hJ]
+  simp only [RoughForm.interior_apply, hvel]
+  -- The interior product inserts `X` in front of `![∂_s u]`, which is `![X, ∂_s u]` entrywise.
+  congr 3
+  funext i
+  fin_cases i <;> rfl
+
+/-- The flux density `θ_t(∂_s u)` of a `C¹` map is continuous on a rectangle over whose time
+interval the one-forms `θ_t = ι_(X_t) σ` are jointly continuous in the time and the point. -/
+private theorem continuousOn_interior_apply_curveVelocity {a b : ℝ × ℝ}
+    (hθ : ∀ x, ∀ t ∈ Icc a.2 b.2,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (RoughForm.interior (X q.1) σ q.2)) (t, x))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) :
+    ContinuousOn (fun z : ℝ × ℝ ↦ RoughForm.interior (X z.2) σ (u z)
+      fun _ ↦ Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1) (Icc a b) := by
+  intro z hz
+  have h := ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family
+    (hθ (u (z.1, z.2)) z.2 ⟨hz.1.2, hz.2.2⟩)
+    (θ := fun t ↦ RoughForm.interior (X t) σ) (γ := fun t s ↦ u (s, t)) (s := z.2) (t := z.1)
+    ((contMDiff_prod_modelWithCornersSelf_iff.2
+      (hu.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) (z.2, z.1))
+  exact (h.comp_of_eq continuous_swap.continuousAt rfl).continuousWithinAt
+
 /-- **The energy of a Floer cylinder with a flux term over a rectangle.** Let `σ` be a continuous
 two-form and `X_t` a time-dependent vector field whose one-forms `θ_t = ι_(X_t) σ` are jointly
 continuous in the time and the point. If a `C¹` map `u` solves the Floer equation
@@ -134,35 +181,13 @@ theorem setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add (hσ : IsSmoot
         ∫ t in a.2..b.2, pathIntegral (RoughForm.interior (X t) σ) (fun s ↦ u (s, t)) a.1 b.1) := by
   -- The flux density `θ_t(∂_s u)`, written with the velocity of the curve `s ↦ u (s, t)`.
   set F : ℝ × ℝ → ℝ := fun z ↦ RoughForm.interior (X z.2) σ (u z)
-    fun _ ↦ Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1 with hF
-  have hvel (z : ℝ × ℝ) : Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1 =
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) :=
-    Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t)) (t := z.2)
-      ((hu z).mdifferentiableAt one_ne_zero)
-  -- Pointwise, the energy density is minus the area density minus the flux density.
-  have hpt : ∀ z ∈ Icc a b, σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
-      -(σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] + F z) := by
-    intro z hz
-    rw [(J z).apply_apply_self_eq_neg_of_add_apply_sub_eq_zero (σ (u z)) (hJ z hz), hF]
-    simp only [RoughForm.interior_apply, hvel]
-    -- The interior product inserts `X` in front of `![∂_s u]`, which is `![X, ∂_s u]` entrywise.
-    congr 3
-    funext i
-    fin_cases i <;> rfl
+    fun _ ↦ Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1
   -- Both densities are continuous on the rectangle, hence integrable there.
   have hA : IntegrableOn (fun z ↦ σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
       mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) (Icc a b) :=
     (hσ.continuous_apply_mfderiv hu (1, 0) (0, 1)).continuousOn.integrableOn_compact isCompact_Icc
-  have hFc : ContinuousOn F (Icc a b) := by
-    intro z hz
-    have h := ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family
-      (hθ (u (z.1, z.2)) z.2 ⟨hz.1.2, hz.2.2⟩)
-      (θ := fun t ↦ RoughForm.interior (X t) σ) (γ := fun t s ↦ u (s, t)) (s := z.2) (t := z.1)
-      ((contMDiff_prod_modelWithCornersSelf_iff.2
-        (hu.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) (z.2, z.1))
-    exact (h.comp_of_eq continuous_swap.continuousAt rfl).continuousWithinAt
-  have hFi : IntegrableOn F (Icc a b) := hFc.integrableOn_compact isCompact_Icc
+  have hFi : IntegrableOn F (Icc a b) :=
+    (continuousOn_interior_apply_curveVelocity hθ hu).integrableOn_compact isCompact_Icc
   -- The flux density integrates, by Fubini, to the time integral of the line integrals.
   have hflux : ∫ z in Icc a b, F z =
       ∫ t in a.2..b.2, pathIntegral (RoughForm.interior (X t) σ) (fun s ↦ u (s, t)) a.1 b.1 := by
@@ -171,8 +196,78 @@ theorem setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add (hσ : IsSmoot
       intervalIntegral.integral_of_le hab.2, ← integral_Icc_eq_integral_Ioc]
     refine setIntegral_congr_fun measurableSet_Icc fun t _ ↦ ?_
     rw [pathIntegral_def, intervalIntegral.integral_of_le hab.1, ← integral_Icc_eq_integral_Ioc]
+  -- Pointwise, the energy density is minus the area density minus the flux density.
+  have hpt : ∀ z ∈ Icc a b, σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
+      -(σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] + F z) :=
+    fun z hz ↦ apply_apply_self_eq_neg_add_interior hu J (hJ z hz)
   rw [setIntegral_congr_fun measurableSet_Icc hpt, integral_neg, integral_add hA hFi,
     hσ.setIntegral_eq_rectangleIntegral hu hab, hflux]
+
+/-- **A Floer cylinder of zero energy does not depend on `s`.** Let `σ` be a continuous two-form,
+`X_t` a time-dependent vector field whose one-forms `θ_t = ι_(X_t) σ` are jointly continuous in
+the time and the point, and `u` a `C¹` map solving the Floer equation
+`∂_s u + J (∂_t u - X_t(u)) = 0` on a nondegenerate rectangle `[a₁, b₁] × [a₂, b₂]`, for
+structures `J` with `σ(J v, v) > 0` for every nonzero tangent vector `v`, as when `σ(J ·, ·)` is a
+metric. If its energy `∫ σ(J ∂_s u, ∂_s u)` over the rectangle vanishes, then `u (s, t) = u (a₁, t)`
+on the rectangle. -/
+theorem apply_eq_of_setIntegral_apply_apply_self_eq_zero [T2Space M] (hσ : IsSmoothForm I 0 σ)
+    {a b : ℝ × ℝ} (hab₁ : a.1 < b.1) (hab₂ : a.2 < b.2) (hθ : ∀ x, ∀ t ∈ Icc a.2 b.2,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (RoughForm.interior (X q.1) σ q.2)) (t, x))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0)
+    (hpos : ∀ z ∈ Icc a b, ∀ v : TangentSpace I (u z), v ≠ 0 → 0 < σ (u z) ![J z v, v])
+    (h : ∫ z in Icc a b, σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
+        mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] = 0)
+    {z : ℝ × ℝ} (hz : z ∈ Icc a b) : u z = u (a.1, z.2) := by
+  set g : ℝ × ℝ → ℝ := fun z ↦ σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
+    mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] with hg
+  -- The energy density is minus the area density minus the flux density, so it is continuous.
+  have hgc : ContinuousOn g (Icc a b) :=
+    (((hσ.continuous_apply_mfderiv hu (1, 0) (0, 1)).continuousOn.add
+      (continuousOn_interior_apply_curveVelocity hθ hu)).neg).congr fun z hz ↦
+        apply_apply_self_eq_neg_add_interior hu J (hJ z hz)
+  have hg₀ : ∀ z ∈ Icc a b, 0 ≤ g z := fun z hz ↦ by
+    by_cases hv : mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) = 0
+    · simp only [hg, hv, map_zero]
+      exact ((σ (u z)).map_coord_zero 0 rfl).ge
+    · exact (hpos z hz _ hv).le
+  -- A continuous nonnegative function with zero integral vanishes almost everywhere, hence on
+  -- the open interior of the rectangle, hence on its closure, the whole rectangle.
+  have hae : g =ᵐ[volume.restrict (Icc a b)] 0 :=
+    (setIntegral_eq_zero_iff_of_nonneg_ae (ae_restrict_of_forall_mem measurableSet_Icc hg₀)
+      (hgc.integrableOn_compact isCompact_Icc)).1 h
+  have hU : Ioo a.1 b.1 ×ˢ Ioo a.2 b.2 ⊆ Icc a b := fun z hz ↦
+    ⟨⟨hz.1.1.le, hz.2.1.le⟩, ⟨hz.1.2.le, hz.2.2.le⟩⟩
+  have hgU : EqOn g 0 (Ioo a.1 b.1 ×ˢ Ioo a.2 b.2) :=
+    Measure.eqOn_open_of_ae_eq (ae_restrict_of_ae_restrict_of_subset hU hae)
+      (isOpen_Ioo.prod isOpen_Ioo) (hgc.mono hU) continuousOn_const
+  have hg0 : EqOn g 0 (Icc a b) := hgU.of_subset_closure hgc continuousOn_const hU (by
+    rw [closure_prod_eq, closure_Ioo hab₁.ne, closure_Ioo hab₂.ne, ← Icc_prod_eq])
+  -- So `∂_s u` vanishes on the rectangle, and each curve `s ↦ u (s, t)` is constant on it.
+  have hd (w : ℝ × ℝ) (hw : w ∈ Icc a b) : mfderiv 𝓘(ℝ, ℝ × ℝ) I u w (1, 0) = 0 := by
+    by_contra hv
+    exact (hpos w hw _ hv).ne' (hg0 hw)
+  have hc : MDifferentiable 𝓘(ℝ, ℝ) I fun s ↦ u (s, z.2) :=
+    (hu.comp (contDiff_id.prodMk contDiff_const).contMDiff).mdifferentiable one_ne_zero
+  have hc₀ (s : ℝ) (hs : s ∈ Ioo a.1 b.1) : mfderiv 𝓘(ℝ, ℝ) I (fun s ↦ u (s, z.2)) s = 0 := by
+    have hvel : Manifold.curveVelocity I (fun s ↦ u (s, z.2)) s = 0 := by
+      rw [Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t)) (t := z.2)
+        ((hu (s, z.2)).mdifferentiableAt one_ne_zero)]
+      exact hd (s, z.2) ⟨⟨hs.1.le, hz.1.2⟩, ⟨hs.2.le, hz.2.2⟩⟩
+    ext1
+    exact Manifold.curveVelocity_apply.symm.trans hvel
+  have hm : (a.1 + b.1) / 2 ∈ Ioo a.1 b.1 := ⟨by linarith, by linarith⟩
+  have hconst : EqOn (fun s ↦ u (s, z.2)) (fun _ ↦ u ((a.1 + b.1) / 2, z.2)) (Icc a.1 b.1) :=
+    EqOn.of_subset_closure (fun s hs ↦ hc.mdifferentiableOn.apply_eq_of_mfderiv_eq_zero isOpen_Ioo
+      isPreconnected_Ioo hc₀ hs hm) hc.continuous.continuousOn continuousOn_const
+      Ioo_subset_Icc_self (by rw [closure_Ioo hab₁.ne])
+  exact (hconst ⟨hz.1.1, hz.2.1⟩).trans (hconst ⟨le_rfl, hab₁.le⟩).symm
 
 /-- **The energy of a Floer cylinder with a flux term over a strip.** If a `C¹` map `u` solves the
 Floer equation `∂_s u + J (∂_t u - X_t(u)) = 0` on `[s₀, s₁] × [0, 1]`, its energy there is minus
