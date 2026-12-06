@@ -10,7 +10,6 @@ import TauCeti.Analysis.Calculus.ContDiff.Prod
 import TauCeti.Analysis.Fredholm.ContinuousFamily
 import TauCeti.Analysis.Fredholm.SemiFredholm
 import TauCeti.MeasureTheory.Function.LpSeminorm.Tendsto
-import TauCeti.Topology.UniformSpace.HeineCantor
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 
 /-!
@@ -89,54 +88,6 @@ open Floer ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- **Uniform convergence of the end vector fields.** For period-one Hamiltonians `H_{p,q}` jointly
-`C²` in the parameter `p`, the time and the point, the vector fields `X_{H'_{p,q}(t)}` of the end
-Hamiltonians in the positive end chart and their derivatives converge to those of `lam` as
-`p → lam`, uniformly over the times `t ∈ [0, 1]` and the points `y` of a closed ball. -/
-private theorem eventually_forall_norm_hamiltonianVectorField_positiveEndHamiltonian_sub_le
-    (ω : SymplecticForm V) {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P]
-    {H : P → Puncture → ℝ → V → ℝ} {q : Puncture}
-    (hHs : ContDiff ℝ 2 fun r : P × ℝ × V ↦ H r.1 q r.2.1 r.2.2) (lam : P) (B : ℝ) {η : ℝ}
-    (hη : 0 < η) :
-    ∀ᶠ p in 𝓝 lam, ∀ t ∈ Icc (0 : ℝ) 1, ∀ y ∈ closedBall (0 : V) B,
-      ‖ω.hamiltonianVectorField (positiveEndHamiltonian (H p) q t) y -
-          ω.hamiltonianVectorField (positiveEndHamiltonian (H lam) q t) y‖ ≤ η ∧
-        ‖fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian (H p) q t)) y -
-          fderiv ℝ (ω.hamiltonianVectorField (positiveEndHamiltonian (H lam) q t)) y‖ ≤ η := by
-  -- The end Hamiltonians `H'_{p,q}(t)` are jointly `C²` in `(p, t)` and the point.
-  set G : P × ℝ → V → ℝ := fun r ↦ positiveEndHamiltonian (H r.1) q r.2
-  have hG : ContDiff ℝ 2 (uncurry G) := by
-    have hGeq : uncurry G = fun r : (P × ℝ) × V ↦ q.endSign * H r.1.1 q (q.endSign * r.1.2) r.2 :=
-      funext fun r ↦ positiveEndHamiltonian_apply _ _ _ _
-    rw [hGeq]
-    exact contDiff_const.mul (hHs.comp (contDiff_fst.fst.prodMk
-      ((contDiff_const.mul contDiff_fst.snd).prodMk contDiff_snd)))
-  have hX := ω.contDiff_hamiltonianVectorField_uncurry (n := 1) hG
-  have hdX := continuous_fderiv_slice_right (f := fun r ↦ ω.hamiltonianVectorField (G r)) hX
-  -- The distance `Φ p` to the vector fields of `lam` and their derivatives is jointly continuous,
-  -- and vanishes at `lam`, so it converges to zero uniformly on the compact band.
-  set Φ : P → ℝ × V → ℝ := fun p k ↦
-    ‖ω.hamiltonianVectorField (G (p, k.1)) k.2 - ω.hamiltonianVectorField (G (lam, k.1)) k.2‖ +
-      ‖fderiv ℝ (ω.hamiltonianVectorField (G (p, k.1))) k.2 -
-        fderiv ℝ (ω.hamiltonianVectorField (G (lam, k.1))) k.2‖
-  have hΦ : Continuous (uncurry Φ) := by
-    have hπ : Continuous fun r : P × ℝ × V ↦ ((r.1, r.2.1), r.2.2) :=
-      (continuous_fst.prodMk continuous_snd.fst).prodMk continuous_snd.snd
-    have hπ' : Continuous fun r : P × ℝ × V ↦ ((lam, r.2.1), r.2.2) :=
-      (continuous_const.prodMk continuous_snd.fst).prodMk continuous_snd.snd
-    exact ((hX.continuous.comp hπ).sub (hX.continuous.comp hπ')).norm.add
-      ((hdX.comp hπ).sub (hdX.comp hπ')).norm
-  have hK : IsCompact (Icc (0 : ℝ) 1 ×ˢ closedBall (0 : V) B) :=
-    isCompact_Icc.prod (isCompact_closedBall 0 B)
-  have hunif := hK.tendstoUniformlyOn_of_continuousAt (Φ := Φ) (q := lam)
-    fun k _ ↦ hΦ.continuousAt
-  filter_upwards [Metric.tendstoUniformlyOn_iff.1 hunif η hη] with p hp t ht y hy
-  have h := hp (t, y) ⟨ht, hy⟩
-  simp only [Φ, G, sub_self, norm_zero, add_zero, Real.dist_eq, zero_sub, abs_neg] at h
-  rw [abs_of_nonneg (by positivity)] at h
-  exact ⟨(le_add_of_nonneg_right (norm_nonneg _)).trans h.le,
-    (le_add_of_nonneg_left (norm_nonneg _)).trans h.le⟩
-
 /-- **Uniform closeness on an end.** Let `(J_p, K_{s,p}, K_{t,p})`, `p ∈ s`, be a family of Floer
 data on `S` which beyond the height `R ≥ 2` of the end `q` are the structures `J_q(t)` and the
 pair-of-pants perturbation of `H_p`, jointly `C²` in `p`, `t` and the point, along which `u` solves
@@ -179,8 +130,15 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_sub_le_of_positive
   have hκ : 0 < κ := by positivity
   set η := 2 * Real.pi * ε / κ
   have hη : 0 < η := by positivity
+  -- The end Hamiltonians `H'_{p,q}(t)` are jointly `C²` in `p`, `t` and the point, so their
+  -- vector fields converge uniformly on the compact band.
+  have hG : ContDiff ℝ 2 fun r : P × ℝ × V ↦ positiveEndHamiltonian (H r.1) q r.2.1 r.2.2 := by
+    simp only [positiveEndHamiltonian_apply]
+    exact contDiff_const.mul (hHs.comp (contDiff_fst.prodMk
+      ((contDiff_const.mul contDiff_snd.fst).prodMk contDiff_snd.snd)))
   filter_upwards [self_mem_nhdsWithin, nhdsWithin_le_nhds
-    (eventually_forall_norm_hamiltonianVectorField_positiveEndHamiltonian_sub_le ω hHs lam B hη)]
+    (ω.eventually_forall_norm_hamiltonianVectorField_sub_le
+      (H := fun p ↦ positiveEndHamiltonian (H p) q) hG lam hKc hη)]
     with p hp hpη ζ hζ hζt
   have hζ2 : 2 ≤ ζ.1 := hR.trans hζ
   have hz : positiveEndChart q ζ ∈ thricePuncturedSphereReal :=
@@ -202,7 +160,7 @@ private theorem eventually_forall_norm_floerConformalJetCoeff_sub_le_of_positive
     (fun ζ' y ↦ (Je ζ'.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
     (fun ζ' ↦ positiveEndHamiltonian (H p) q ζ'.2) (fun ζ' ↦ positiveEndHamiltonian (H lam) q ζ'.2)
     (u ∘ positiveEndChart q) ζ
-  obtain ⟨hdist₁, hdist₂⟩ := hpη ζ.2 hζt y hk.2
+  obtain ⟨hdist₁, hdist₂⟩ := hpη (ζ.2, y) hk
   have hJb : ‖(Je ζ.2 y).toLinearMap.toContinuousLinearMap‖ ≤ |BJ| :=
     (hBJ _ hk).trans (le_abs_self _)
   have hdJb : ‖fderiv ℝ (fun y ↦ (Je ζ.2 y).toLinearMap.toContinuousLinearMap) y‖ ≤ |BdJ| :=
