@@ -36,6 +36,12 @@ lengths: it is the unique list `p` of length `l.length - 1` with `p < l` such th
 `List α ≃o List β` preserving lengths preserves the parent (`OrderIso.map_dropLast`); an order
 isomorphism `e : α ≃o β` induces one entrywise (`OrderIso.listCongr`).
 
+Over a linear order with a top element `⊤`, no word of length at most `m` exceeds `⊤ᵐ`
+(`List.not_replicate_top_lt`, `List.le_replicate_top`), and a word above `⊤ᵐ` is longer and begins
+with `⊤ᵐ` (`List.replicate_top_prefix_of_lt`). A word with a letter other than `⊤` is `P x ⊤ʲ`
+with `x < ⊤` (`List.exists_eq_append_cons_replicate_top`), and a word of the same length strictly
+between `P x ⊤ʲ` and `P ⊤ʲ⁺¹` is `P y R` with `x < y` (`List.exists_eq_append_cons_of_lt_of_le`).
+
 ## References
 
 * A. Montalbán, *Computable structure theory: within the arithmetic*, author's draft of Part 1
@@ -206,6 +212,80 @@ theorem eq_dropLast_iff {l p : List α} (hl : l ≠ []) :
       rw [length_dropLast] at this
       omega
     · exact h
+
+section OrderTop
+
+variable [OrderTop α]
+
+/-! ### Words over an alphabet with a largest letter -/
+
+/-- No word of length at most `m` exceeds the word `⊤ᵐ`. -/
+theorem not_replicate_top_lt {B : List α} {m : ℕ} (h : B.length ≤ m) :
+    ¬replicate m ⊤ < B := by
+  induction B generalizing m with
+  | nil => exact not_lt_nil _
+  | cons a B ih =>
+    obtain ⟨m, rfl⟩ : ∃ m', m = m' + 1 := ⟨m - 1, by simp at h; omega⟩
+    rw [replicate_succ, cons_lt_cons_iff]
+    rintro (ha | ⟨rfl, hB⟩)
+    · exact not_lt_of_ge le_top ha
+    · exact ih (by simpa using h) hB
+
+/-- A word is at most the word `⊤ᵐ` of at least its length. -/
+theorem le_replicate_top {B : List α} {m : ℕ} (h : B.length ≤ m) : B ≤ replicate m ⊤ :=
+  not_lt.mp (not_replicate_top_lt h)
+
+/-- A word larger than `⊤ᵐ` is longer than `m` and begins with `⊤ᵐ`. -/
+theorem replicate_top_prefix_of_lt {B : List α} {m : ℕ} (h : replicate m ⊤ < B) :
+    m < B.length ∧ replicate m ⊤ <+: B := by
+  have hm : m < B.length := by
+    by_contra hB
+    exact not_replicate_top_lt (not_lt.mp hB) h
+  refine ⟨hm, ?_⟩
+  have hle : B.take m ≤ replicate m ⊤ := le_replicate_top (by simp)
+  rcases hle.lt_or_eq with hlt | heq
+  · exfalso
+    have := take_append_lt_of_lt_of_length_le (i := m) hlt (by simp) (by simp; omega)
+      (B.drop m)
+    rw [take_take, min_self, take_append_drop] at this
+    exact lt_asymm h this
+  · exact heq ▸ take_prefix m B
+
+/-- A word containing a letter other than `⊤` is `P ++ x :: ⊤ʲ` with `x < ⊤`. -/
+theorem exists_eq_append_cons_replicate_top {l : List α} (h : ∃ a ∈ l, a ≠ ⊤) :
+    ∃ P x j, x < ⊤ ∧ l = P ++ x :: replicate j ⊤ := by
+  induction l using reverseRecOn with
+  | nil => simp at h
+  | append_singleton l b ih =>
+    by_cases hb : b = ⊤
+    · subst hb
+      obtain ⟨P, x, j, hx, rfl⟩ := ih (by simpa using h)
+      exact ⟨P, x, j + 1, hx, by simp [replicate_succ']⟩
+    · exact ⟨l, b, 0, lt_top_iff_ne_top.mpr hb, by simp⟩
+
+/-- **The sandwich lemma.** A word of the same length strictly above `P x ⊤ʲ` and at most
+`P ⊤ʲ⁺¹` begins with `P` followed by a letter larger than `x`. -/
+theorem exists_eq_append_cons_of_lt_of_le {P B : List α} {x : α} {j : ℕ}
+    (hB : B.length = P.length + (j + 1))
+    (hlt : P ++ x :: replicate j ⊤ < B) (hle : B ≤ P ++ replicate (j + 1) ⊤) :
+    ∃ y R, x < y ∧ B = P ++ y :: R := by
+  obtain ⟨B₁, B₂, rfl, hB₁⟩ : ∃ B₁ B₂, B = B₁ ++ B₂ ∧ B₁.length = P.length :=
+    ⟨B.take P.length, B.drop P.length, (take_append_drop _ _).symm, by simp [hB]⟩
+  obtain _ | ⟨y, R⟩ := B₂
+  · simp [hB₁] at hB
+  rw [← not_lt, append_lt_append_iff_of_length_eq hB₁.symm, replicate_succ,
+    cons_lt_cons_iff] at hle
+  rw [append_lt_append_iff_of_length_eq hB₁.symm] at hlt
+  rcases hlt with hlt | ⟨rfl, hlt⟩
+  · exact absurd (Or.inl hlt) hle
+  rw [cons_lt_cons_iff] at hlt
+  rcases hlt with hxy | ⟨rfl, hR⟩
+  · exact ⟨y, R, hxy, rfl⟩
+  · exfalso
+    simp only [length_append, length_cons] at hB
+    exact not_replicate_top_lt (by omega) hR
+
+end OrderTop
 
 end LinearOrder
 
