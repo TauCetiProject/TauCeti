@@ -10,6 +10,7 @@ public import TauCeti.FieldTheory.Galois.DirectedComposita
 public import TauCeti.NumberTheory.ClassFieldTheory.ClassFields.Tower
 public import TauCeti.NumberTheory.NumberField.Global.RayClass.Product
 import TauCeti.FieldTheory.Galois.Abelian.Basic
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
 # The ray class field of modulus `p^∞ 𝔣` and its Galois group

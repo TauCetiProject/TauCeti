@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.KrullTopology
 public import TauCeti.FieldTheory.Galois.SimpleComposita
 import Mathlib.Algebra.Algebra.Subalgebra.Directed
+import TauCeti.FieldTheory.IntermediateField.Adjoin.Basic
 
 /-!
 # Galois groups of directed composita
@@ -24,8 +25,6 @@ tower of ray class fields, with the inverse limit of the Galois groups of its me
 
 ## Main results
 
-* `IntermediateField.mem_iSup_of_directed`: the compositum of a nonempty directed family is the
-  union of its members.
 * `IntermediateField.exists_restrictNormalHomISupPi_eq`: over a directed family, every family of
   automorphisms compatible under restriction is the restriction of an automorphism of the
   compositum.
@@ -43,13 +42,6 @@ public section
 namespace IntermediateField
 
 variable {k Ω ι : Type*} [Field k] [Field Ω] [Algebra k Ω]
-
-/-- An element lies in the compositum of a nonempty directed family of intermediate fields
-exactly when it lies in one of its members. -/
-theorem mem_iSup_of_directed [Nonempty ι] {K : ι → IntermediateField k Ω}
-    (dir : Directed (· ≤ ·) K) {x : Ω} : x ∈ ⨆ i, K i ↔ ∃ i, x ∈ K i := by
-  rw [← SetLike.mem_coe, coe_iSup_of_directed dir, Set.mem_iUnion]
-  simp
 
 variable {K : ι → IntermediateField k Ω} [∀ i, Normal k (K i)]
 
