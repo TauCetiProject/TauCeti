@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Pseudodifferential.Composition.Compression
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PatchedQuantization
+import TauCeti.Algebra.GroupWithZero.Indicator
 import TauCeti.Analysis.Distribution.TestFunction.PartitionOfUnity
 
 /-!
@@ -300,11 +301,8 @@ private theorem quantizeSchwartzValue_compress_overlapCutoff (φ ψ : 𝓓(⟨e.
         OpenPartialHomeomorph.complexCutoffPullback_one_apply,
         OpenPartialHomeomorph.complexCutoffPullback_apply_of_mem he' _ _ (e'.map_target hy),
         e'.right_inv hy, ContMDiffMap.coe_ofContDiff]
-      by_cases h : τ y = 0
-      · simp [h]
-      · simp only [hτ₀ y (subset_tsupport _ h), Complex.real_smul, Complex.ofReal_one, one_mul,
-          Complex.ofReal_mul]
-        ring
+      rw [mul_smul, mul_smul_comm, smul_smul (τ y) (τ₀ y), mul_comm (τ y),
+        mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hτ₀ y (subset_tsupport _ h), ← Complex.real_smul]
     · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hy (τ.tsupport_subset h)]
   rw [Symbol.quantizeSchwartzValue_compress, OpenPartialHomeomorph.complexChartCompression_apply,
     OpenPartialHomeomorph.overlapCutoff_apply]
@@ -312,11 +310,8 @@ private theorem quantizeSchwartzValue_compress_overlapCutoff (φ ψ : 𝓓(⟨e.
   by_cases hx : x ∈ e'.target
   · rw [e'.chartQuantization_apply_of_mem he' ρ τ a' _ hv (e'.map_target hx), e'.right_inv hx,
       OpenPartialHomeomorph.complexCutoffPullback_one_apply]
-    by_cases h : ρ x = 0
-    · simp [h]
-    · simp only [hρ₀ x (subset_tsupport _ h), Complex.real_smul, Complex.ofReal_one, one_mul,
-        Complex.ofReal_mul]
-      ring
+    rw [mul_smul, mul_smul_comm, smul_smul (ρ₀ x),
+      mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hρ₀ x (subset_tsupport _ h), ← Complex.real_smul]
   · simp [image_eq_zero_of_notMem_tsupport fun h ↦ hx (ρ.tsupport_subset h),
       image_eq_zero_of_notMem_tsupport fun h ↦ hx (ρ₀.tsupport_subset h)]
 
@@ -361,9 +356,8 @@ private theorem mulLeft_comp_sub_comp_mulLeft_eq (φ ψ : 𝓓(⟨e.target, e.op
         (e'.cutoffPushforwardSchwartz_apply he' τ w) hp,
         OpenPartialHomeomorph.complexCutoffPullback_one_apply,
         e'.cutoffPullback_one_apply_of_mem he' _ hp]
-      by_cases h : ρ (e' p) = 0
-      · simp [h]
-      · simp [hρ₀ _ (subset_tsupport _ h)]
+      exact mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ by
+        rw [hρ₀ _ (subset_tsupport _ (left_ne_zero_of_smul h)), Complex.ofReal_one]
     · simp [e'.chartQuantization_apply_of_notMem he' ρ τ a' w hp]
   ext u p
   simp only [LinearMap.sub_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,

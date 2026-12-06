@@ -592,6 +592,20 @@ theorem complexCutoffPullback_one_mul_complexCutoffPullback_one_of_tsupport_subs
   simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_one_apply,
     ← Complex.ofReal_mul, cutoffPullback_one_mul_cutoffPullback_one_of_tsupport_subset he hχ]
 
+/-- A cutoff `χ` equal to `1` on the support of `ψ` is absorbed by `ψ`, both read on `M` through the
+chart: `ψ · (χ f) ∘ e = (ψ f) ∘ e`. -/
+theorem complexCutoffPullback_one_mul_complexCutoffPullback_of_tsupport_subset
+    {ψ χ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hχ : tsupport ψ ⊆ χ ⁻¹' {1})
+    (f : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯) :
+    e.complexCutoffPullback he ψ 1 * e.complexCutoffPullback he χ f =
+      e.complexCutoffPullback he ψ f := by
+  ext p
+  by_cases hp : p ∈ e.source
+  · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hp,
+      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul, smul_smul]
+    rw [mul_comm, mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hχ (subset_tsupport _ h)]
+  · simp [complexCutoffPullback_apply_of_notMem he _ _ hp]
+
 /-- The complex pullback `(ψ f) ∘ e` is supported in the image under the inverse of the chart of
 the common support of `ψ` and `f`, a compact subset of the chart target. -/
 theorem tsupport_complexCutoffPullback_subset_inter (ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ))
@@ -697,26 +711,14 @@ theorem complexChartCompression_mulLeft_comp_comp_mulLeft_of_eq_one
     e.complexChartCompression he φ₀ ψ₀ (LinearMap.mulLeft ℂ (e.complexCutoffPullback he φ 1) ∘ₗ
         D ∘ₗ LinearMap.mulLeft ℂ (e.complexCutoffPullback he ψ 1)) =
       e.complexChartCompression he φ ψ D := by
-  -- On the input side, `ψ · ψ₀ f = ψ f` read on `M`.
-  have hin (f : C^∞⟮𝓘(ℝ, E), E; 𝓘(ℝ, ℂ), ℂ⟯) :
-      e.complexCutoffPullback he ψ 1 * e.complexCutoffPullback he ψ₀ f =
-        e.complexCutoffPullback he ψ f := by
-    ext p
-    by_cases hp : p ∈ e.source
-    · simp only [ContMDiffMap.coe_mul, Pi.mul_apply, complexCutoffPullback_apply_of_mem he _ _ hp,
-        ContMDiffMap.coe_one, Pi.one_apply]
-      by_cases h : ψ (e p) = 0
-      · simp [h]
-      · simp [hψ₀ _ (subset_tsupport _ h)]
-    · simp [complexCutoffPullback_apply_of_notMem he _ _ hp]
   ext f y
-  simp only [complexChartCompression_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply, hin,
+  simp only [complexChartCompression_apply, LinearMap.comp_apply, LinearMap.mulLeft_apply,
+    complexCutoffPullback_one_mul_complexCutoffPullback_of_tsupport_subset he hψ₀,
     ContMDiffMap.coe_mul, Pi.mul_apply]
   by_cases hy : y ∈ e.target
-  · rw [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hy), e.right_inv hy]
-    by_cases h : φ y = 0
-    · simp [h]
-    · simp [hφ₀ y (subset_tsupport _ h)]
+  · rw [complexCutoffPullback_apply_of_mem he _ _ (e.map_target hy), e.right_inv hy,
+      ContMDiffMap.coe_one, Pi.one_apply, smul_one_mul, smul_smul,
+      mul_eq_right_of_ne_zero_imp_eq_one fun h ↦ hφ₀ y (subset_tsupport _ h)]
   · rw [image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ.tsupport_subset h),
       image_eq_zero_of_notMem_tsupport fun h ↦ hy (φ₀.tsupport_subset h), zero_smul, zero_smul]
 
