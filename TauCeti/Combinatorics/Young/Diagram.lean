@@ -471,5 +471,56 @@ theorem transposeCellsEquiv_symm_apply (μ : YoungDiagram) (c : ↥μ.cells) :
     μ.transposeCellsEquiv.symm c = ⟨(c : ℕ × ℕ).swap, mem_transpose.mpr c.property⟩ :=
   (rfl)
 
+/-- The Young diagram obtained by removing the first `q` rows of `μ`. -/
+def dropRows (μ : YoungDiagram) (q : ℕ) : YoungDiagram where
+  cells := (μ.cells.filter fun c ↦ q ≤ c.fst).image fun c ↦ (c.fst - q, c.snd)
+  isLowerSet := by
+    intro a b hab ha
+    rcases Finset.mem_image.mp ha with ⟨c, hc, rfl⟩
+    have hc' := Finset.mem_filter.mp hc
+    have h1 : b.fst ≤ c.fst - q := hab.left
+    have := hc'.right
+    have hmem : (q + b.fst, b.snd) ∈ μ :=
+      μ.isLowerSet (Prod.mk_le_mk.mpr ⟨by omega, hab.right⟩)
+        ((YoungDiagram.mem_cells _).mp hc'.left)
+    exact Finset.mem_image.mpr ⟨(q + b.fst, b.snd),
+      Finset.mem_filter.mpr ⟨(YoungDiagram.mem_cells _).mpr hmem, Nat.le_add_right q b.fst⟩,
+      by simp⟩
+
+@[simp]
+theorem mem_dropRows {μ : YoungDiagram} {q i j : ℕ} :
+    (i, j) ∈ μ.dropRows q ↔ (q + i, j) ∈ μ := by
+  rw [← YoungDiagram.mem_cells, ← YoungDiagram.mem_cells]
+  simp only [dropRows, Finset.mem_image, Finset.mem_filter]
+  refine ⟨fun ⟨c, ⟨hc, hq⟩, hce⟩ ↦ ?_, fun h ↦ ⟨(q + i, j), ⟨h, Nat.le_add_right q i⟩, by simp⟩⟩
+  have h1 : c.fst - q = i := congrArg Prod.fst hce
+  have h2 : c.snd = j := congrArg Prod.snd hce
+  have hc_eq : (q + i, j) = c := Prod.ext (by omega) h2.symm
+  rwa [hc_eq]
+
+@[simp]
+theorem rowLen_dropRows (μ : YoungDiagram) (q i : ℕ) :
+    (μ.dropRows q).rowLen i = μ.rowLen (q + i) := by
+  refine le_antisymm ?_ ?_ <;> by_contra h
+  · have hlt : μ.rowLen (q + i) < (μ.dropRows q).rowLen i := not_le.mp h
+    have hm := mem_dropRows.mp (YoungDiagram.mem_iff_lt_rowLen.mpr hlt)
+    exact lt_irrefl _ (YoungDiagram.mem_iff_lt_rowLen.mp hm)
+  · have hlt : (μ.dropRows q).rowLen i < μ.rowLen (q + i) := not_le.mp h
+    have hm := mem_dropRows.mpr (YoungDiagram.mem_iff_lt_rowLen.mpr hlt)
+    exact lt_irrefl _ (YoungDiagram.mem_iff_lt_rowLen.mp hm)
+
+@[simp]
+theorem colLen_dropRows (μ : YoungDiagram) (q j : ℕ) :
+    (μ.dropRows q).colLen j = μ.colLen j - q := by
+  refine le_antisymm ?_ ?_ <;> by_contra h
+  · have hlt : μ.colLen j - q < (μ.dropRows q).colLen j := not_le.mp h
+    have hm := mem_dropRows.mp (YoungDiagram.mem_iff_lt_colLen.mpr hlt)
+    have := YoungDiagram.mem_iff_lt_colLen.mp hm
+    omega
+  · have : (μ.dropRows q).colLen j < μ.colLen j - q := not_le.mp h
+    have hm : ((μ.dropRows q).colLen j, j) ∈ μ.dropRows q :=
+      mem_dropRows.mpr (YoungDiagram.mem_iff_lt_colLen.mpr (by omega))
+    exact lt_irrefl _ (YoungDiagram.mem_iff_lt_colLen.mp hm)
+
 end YoungDiagram
 

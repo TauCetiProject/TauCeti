@@ -115,6 +115,7 @@ identity matrices.
   triangular for an injective ranking is diagonal.
 * `Matrix.det_toSquareBlock_diagonal_mulSingle`: the determinant of a square block of the diagonal
   matrix with a single entry different from `1`.
+* `Matrix.blockDiagOne`: the `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)`.
 
 ## References
 
@@ -531,5 +532,37 @@ public theorem det_toSquareBlock_diagonal_mulSingle {m β R : Type*} [Fintype m]
   · refine Fintype.prod_eq_one _ fun i ↦ ?_
     have : i.val ≠ a := fun h ↦ ha (h ▸ i.property)
     simp [this]
+
+section BlockDiagOne
+
+variable {R : Type*} [Zero R] [One R] {q M n : ℕ}
+
+/-- The `(q + M) × (q + n)` block-diagonal matrix `diag(1_q, y)`. -/
+public def blockDiagOne (q : ℕ) (y : Matrix (Fin M) (Fin n) R) :
+    Matrix (Fin (q + M)) (Fin (q + n)) R :=
+  (Matrix.fromBlocks (1 : Matrix (Fin q) (Fin q) R) 0 0 y).submatrix
+    finSumFinEquiv.symm finSumFinEquiv.symm
+
+@[simp]
+public theorem blockDiagOne_castAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a b : Fin q) :
+    blockDiagOne q y (Fin.castAdd M a) (Fin.castAdd n b) = (1 : Matrix (Fin q) (Fin q) R) a b := by
+  simp [blockDiagOne, ← finSumFinEquiv_apply_left]
+
+@[simp]
+public theorem blockDiagOne_castAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin q) (b : Fin n) :
+    blockDiagOne q y (Fin.castAdd M a) (Fin.natAdd q b) = 0 := by
+  simp [blockDiagOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
+
+@[simp]
+public theorem blockDiagOne_natAdd_castAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin q) :
+    blockDiagOne q y (Fin.natAdd q a) (Fin.castAdd n b) = 0 := by
+  simp [blockDiagOne, ← finSumFinEquiv_apply_left, ← finSumFinEquiv_apply_right]
+
+@[simp]
+public theorem blockDiagOne_natAdd_natAdd (y : Matrix (Fin M) (Fin n) R) (a : Fin M) (b : Fin n) :
+    blockDiagOne q y (Fin.natAdd q a) (Fin.natAdd q b) = y a b := by
+  simp [blockDiagOne, ← finSumFinEquiv_apply_right]
+
+end BlockDiagOne
 
 end Matrix
