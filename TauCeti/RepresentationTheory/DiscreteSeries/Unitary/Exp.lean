@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Exponential
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
 public import TauCeti.Analysis.Matrix.Exponential.UnitaryGroupOf
 public import TauCeti.RepresentationTheory.DiscreteSeries.MaximalCompact
@@ -57,35 +56,6 @@ attribute [local instance] Matrix.l2OpNormedAlgebraReal TauCeti.normedAlgebraRat
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
 
-private theorem conj_signMatrix_mem_unitaryGroupOf {ε ε' : n → ℤˣ}
-    {u : Matrix.unitaryGroup n ℂ}
-    (hu : Unitary.toUnits u ∈ Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε))
-    (hJ'_unit : TauCeti.Fock.signMatrix ε' ∈ Matrix.unitaryGroup n ℂ) :
-    Unitary.toUnits (⟨TauCeti.Fock.signMatrix ε', hJ'_unit⟩ * u *
-      ⟨TauCeti.Fock.signMatrix ε', hJ'_unit⟩) ∈
-      Matrix.unitaryGroupOf (TauCeti.Fock.signMatrix ε) := by
-  rw [Matrix.mem_unitaryGroupOf_iff]
-  simp only [Unitary.val_toUnits_apply, Submonoid.coe_mul, star_mul]
-  set J : Matrix n n ℂ := TauCeti.Fock.signMatrix ε
-  set J' : Matrix n n ℂ := TauCeti.Fock.signMatrix ε'
-  have hJ'_sq : J' * J' = 1 := TauCeti.Fock.signMatrix_mul_signMatrix
-  have hJ'_star : star J' = J' := by
-    rw [Matrix.star_eq_conjTranspose]; exact TauCeti.Fock.conjTranspose_signMatrix
-  have hJJ' : Commute J J' := by
-    simp only [J, J', TauCeti.Fock.signMatrix_eq_diagonal, Commute, SemiconjBy,
-      Matrix.diagonal_mul_diagonal, mul_comm]
-  have hJ'JJ' : J' * J * J' = J := by
-    rw [hJJ'.symm.eq, Matrix.mul_assoc, hJ'_sq, Matrix.mul_one]
-  have huJ : star (u : Matrix n n ℂ) * J * (u : Matrix n n ℂ) = J := by
-    simpa [J] using Matrix.mem_unitaryGroupOf_iff.1 hu
-  rw [hJ'_star]
-  calc J' * (star (u : Matrix n n ℂ) * J') * J * (J' * (u : Matrix n n ℂ) * J')
-      = J' * (star (u : Matrix n n ℂ) * (J' * J * J') * (u : Matrix n n ℂ)) * J' := by
-        simp only [Matrix.mul_assoc]
-    _ = J' * (star (u : Matrix n n ℂ) * J * (u : Matrix n n ℂ)) * J' := by rw [hJ'JJ']
-    _ = J' * J * J' := by rw [huJ]
-    _ = J := hJ'JJ'
-
 private theorem signMatrix_conj_polar {ε ε' : n → ℤˣ} (g : TauCeti.Fock.unitaryGroup ε)
     (hg : ((g : GL n ℂ) : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε')
     {u : Matrix.unitaryGroup n ℂ} {hu : Unitary.toUnits u ∈ Matrix.unitaryGroupOf
@@ -104,17 +74,24 @@ private theorem signMatrix_conj_polar {ε ε' : n → ℤˣ} (g : TauCeti.Fock.u
       p = (⟨u, hu⟩, ⟨Y, hY⟩)) :
     (u : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' ∧
       (Y : Matrix n n ℂ) ∈ TauCeti.Fock.blockDiagonalSubalgebra ε' := by
-  set J : Matrix n n ℂ := TauCeti.Fock.signMatrix ε
-  set J' : Matrix n n ℂ := TauCeti.Fock.signMatrix ε'
+  let J : Matrix n n ℂ := TauCeti.Fock.signMatrix ε
+  let J' : Matrix n n ℂ := TauCeti.Fock.signMatrix ε'
   have hJ'_sq : J' * J' = 1 := TauCeti.Fock.signMatrix_mul_signMatrix
   have hJ'_star : star J' = J' := by
     rw [Matrix.star_eq_conjTranspose]; exact TauCeti.Fock.conjTranspose_signMatrix
-  have hJ'_unit : J' ∈ Matrix.unitaryGroup n ℂ :=
-    Unitary.mem_iff.2 ⟨by rw [hJ'_star, hJ'_sq], by rw [hJ'_star, hJ'_sq]⟩
   have hJJ' : Commute J J' := by
-    simp only [J, J', TauCeti.Fock.signMatrix_eq_diagonal, Commute, SemiconjBy,
-      Matrix.diagonal_mul_diagonal, mul_comm]
-  let u' : Matrix.unitaryGroup n ℂ := ⟨J', hJ'_unit⟩ * u * ⟨J', hJ'_unit⟩
+    simp only [J, J', TauCeti.Fock.signMatrix_eq_diagonal]
+    exact Matrix.commute_diagonal _ _
+  let J'u : Matrix.unitaryGroup n ℂ := ⟨J', TauCeti.Fock.signMatrix_mem_unitary⟩
+  have hJ'_mem : Unitary.toUnits J'u ∈ Matrix.unitaryGroupOf J := by
+    rw [Matrix.mem_unitaryGroupOf_iff, Unitary.val_toUnits_apply]
+    change star J' * J * J' = J
+    rw [hJ'_star, hJJ'.symm.eq, Matrix.mul_assoc, hJ'_sq, Matrix.mul_one]
+  let u' : Matrix.unitaryGroup n ℂ := J'u * u * J'u
+  have hu' : Unitary.toUnits u' ∈ Matrix.unitaryGroupOf J := by
+    simp only [u', map_mul]
+    exact (Matrix.unitaryGroupOf J).mul_mem
+      ((Matrix.unitaryGroupOf J).mul_mem hJ'_mem hu) hJ'_mem
   let Y' : selfAdjoint (Matrix n n ℂ) := ⟨J' * (Y : Matrix n n ℂ) * J', by
     rw [selfAdjoint.mem_iff, star_mul, star_mul, hJ'_star, Y.property.star_eq, Matrix.mul_assoc]⟩
   have hY' : J * (Y' : Matrix n n ℂ) + (Y' : Matrix n n ℂ) * J = 0 := by
@@ -125,11 +102,11 @@ private theorem signMatrix_conj_polar {ε ε' : n → ℤˣ} (g : TauCeti.Fock.u
       _ = J' * (J * (Y : Matrix n n ℂ) + (Y : Matrix n n ℂ) * J) * J' := by
           rw [← Matrix.add_mul, ← Matrix.mul_add]
       _ = 0 := by rw [hY, Matrix.mul_zero, Matrix.zero_mul]
-  let J'u : (Matrix n n ℂ)ˣ := ⟨J', J', hJ'_sq, hJ'_sq⟩
+  let J'unit : (Matrix n n ℂ)ˣ := ⟨J', J', hJ'_sq, hJ'_sq⟩
   have hexp : NormedSpace.exp (Y' : Matrix n n ℂ) =
       J' * NormedSpace.exp (Y : Matrix n n ℂ) * J' :=
-    NormedSpace.exp_units_conj J'u (Y : Matrix n n ℂ)
-  have hconj := huniq (⟨u', conj_signMatrix_mem_unitaryGroupOf hu hJ'_unit⟩, ⟨Y', hY'⟩) (by
+    NormedSpace.exp_units_conj J'unit (Y : Matrix n n ℂ)
+  have hconj := huniq (⟨u', hu'⟩, ⟨Y', hY'⟩) (by
     have hAg : J' * ((g : GL n ℂ) : Matrix n n ℂ) * J' = ((g : GL n ℂ) : Matrix n n ℂ) := by
       rw [← (TauCeti.Fock.mem_blockDiagonalSubalgebra.1 hg).eq, Matrix.mul_assoc, hJ'_sq,
         Matrix.mul_one]
