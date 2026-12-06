@@ -515,8 +515,9 @@ lemma IsFibered.pushforwardMap_comp_pushforwardPushforwardIso_hom {p : 𝒳 ⥤ 
     IsPreFibered.pushforwardMap ha (f ≫ g) ≫
         (IsFibered.pushforwardPushforwardIso ha f g).hom =
       IsPreFibered.pushforwardMap ha f ≫
-        IsPreFibered.pushforwardMap (IsPreFibered.pushforwardObj_proj ha f) g :=
-  IsCocartesian.fac p (f ≫ g) (IsPreFibered.pushforwardMap ha (f ≫ g)) _
+        IsPreFibered.pushforwardMap (IsPreFibered.pushforwardObj_proj ha f) g := by
+  simp only [IsFibered.pushforwardPushforwardIso, IsCocartesian.codomainUniqueUpToIso]
+  exact IsCocartesian.fac p (f ≫ g) (IsPreFibered.pushforwardMap ha (f ≫ g)) _
 
 @[reassoc (attr := simp)]
 lemma IsFibered.pushforwardMap_comp_pushforwardPushforwardIso_inv {p : 𝒳 ⥤ 𝒮} [p.op.IsFibered]
@@ -526,6 +527,7 @@ lemma IsFibered.pushforwardMap_comp_pushforwardPushforwardIso_inv {p : 𝒳 ⥤ 
         (IsFibered.pushforwardPushforwardIso ha f g).inv =
       IsPreFibered.pushforwardMap ha (f ≫ g) := by
   rw [← Category.assoc]
+  simp only [IsFibered.pushforwardPushforwardIso, IsCocartesian.codomainUniqueUpToIso]
   exact IsCocartesian.fac p (f ≫ g) _ (IsPreFibered.pushforwardMap ha (f ≫ g))
 
 end Opfibration
@@ -603,9 +605,10 @@ def opEquivalence (p : 𝒳 ⥤ 𝒮) (S : 𝒮) : (Fiber p S)ᵒᵖ ≌ Fiber p
   unitIso := Iso.refl _
   counitIso := Iso.refl _
   functor_unitIso_comp X := by
-    apply Fiber.hom_ext
-    rw [Functor.map_comp]
-    exact Category.comp_id (𝟙 (op X.unop.val))
+    -- `opFunctor p S ⋙ unopFunctor p S` and `unopFunctor p S ⋙ opFunctor p S` are
+    -- definitionally `𝟭`, so the `Iso.refl _` unit and counit components are `𝟙`.
+    change (opFunctor p S).map (𝟙 X) ≫ 𝟙 ((opFunctor p S).obj X) = 𝟙 ((opFunctor p S).obj X)
+    rw [Functor.map_id, Category.comp_id]
 
 @[simp]
 lemma opEquivalence_functor (p : 𝒳 ⥤ 𝒮) (S : 𝒮) :
@@ -713,11 +716,11 @@ instance isCocartesian_map_of_isCartesian_op (F : 𝒳 ⥤ᵇ 𝒴) [F.op.IsCart
     𝒴.p.IsCocartesian f (F.map φ) :=
   (isCartesian_op_iff F).mp inferInstance f φ
 
-/-- If `F.op` is cartesian and `𝒴.p.op` is fibered, then `F` preserves strongly cocartesian
-morphisms. -/
+/-- If `F.op` is cartesian and `𝒴.p.op` is fibered, then `F` sends cocartesian morphisms to
+strongly cocartesian morphisms. -/
 lemma isStronglyCocartesian_map_of_isCartesian_op (F : 𝒳 ⥤ᵇ 𝒴)
     [𝒴.p.op.IsFibered] [F.op.IsCartesian] {R S : 𝒮} {a b : 𝒳.obj} (f : R ⟶ S) (φ : a ⟶ b)
-    [𝒳.p.IsStronglyCocartesian f φ] : 𝒴.p.IsStronglyCocartesian f (F.map φ) := by
+    [𝒳.p.IsCocartesian f φ] : 𝒴.p.IsStronglyCocartesian f (F.map φ) := by
   have : 𝒴.p.IsCocartesian f (F.map φ) := inferInstance
   infer_instance
 
