@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Algebra.Equiv
 public import Mathlib.GroupTheory.OrderOfElement
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.RingTheory.Artinian.Ring
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.RingTheory.Ideal.Quotient.Operations
 import Mathlib.Algebra.Algebra.Subalgebra.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset

@@ -19,6 +19,7 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 import TauCeti.Geometry.Manifold.PartitionOfUnity.Compact
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
 import TauCeti.Geometry.Manifold.VectorBundle.Trivial
+import TauCeti.Topology.Algebra.Support.EqOne
 
 /-!
 # Cut-off frames of a vector bundle
@@ -76,9 +77,11 @@ and a cutoff `ψ` with compact support in the chart target give the **chart cut-
 `x ↦ t⁻¹ₓ (ψ(e x) u(e x))` (`Bundle.Trivialization.chartCutoffSection`), on which chart
 compressions of operators between bundles are evaluated. In terms of cut-off frames, it is the sum
 of the cut-off frame sections `ρ t⁻¹ bᵢ` with the pulled back coefficients `(ψ bᵢ*(u)) ∘ e`
-(`Bundle.Trivialization.chartCutoffSection_eq_sum`). The extension of a real test function `φ`
-times a vector `v` is the chart cut-off section, by a cutoff equal to `1` on the support of `φ`, of
-any Schwartz function agreeing with `φ v` on the chart target
+(`Bundle.Trivialization.chartCutoffSection_eq_sum`). A cutoff `τ` read on `M` absorbs the chart
+cut-off section by a cutoff equal to `1` on the support of `τ`
+(`Bundle.Trivialization.complexCutoffPullback_smul_chartCutoffSection`). The extension of a real
+test function `φ` times a vector `v` is the chart cut-off section, by a cutoff equal to `1` on
+the support of `φ`, of any Schwartz function agreeing with `φ v` on the chart target
 (`Bundle.Trivialization.chartCutoffSection_eq_val_chartTestSection`), and it is the complex
 pullback of `φ` times the cut-off frame section `ρ t⁻¹ v`
 (`Bundle.Trivialization.chartTestSection_postcompCLM_toSpanSingleton`). Likewise, a section `u`
@@ -100,7 +103,9 @@ readings of functions (`OpenPartialHomeomorph.eq_zero_of_forall_cutoffPushforwar
 When the fibres carry norms varying continuously (`TauCeti.ContinuousFiberNorm`), cut-off frame
 coefficients and fibre norms are comparable. Over the compact support of `ρ`, the coefficient
 `ρ ℓ(t u)` is bounded by a constant times the fibre norm of `u`, pointwise
-(`Bundle.Trivialization.exists_norm_cutoffFrameCoeff_apply_le`) and in `Lᵖ(μ)`
+(`Bundle.Trivialization.exists_norm_cutoffFrameCoeff_apply_le`, from the same bound for cut-off
+coordinates over any `RCLike` field in `TauCeti.Topology.VectorBundle.Riemannian.Hermitian`) and
+in `Lᵖ(μ)`
 (`Bundle.Trivialization.exists_eLpNorm_cutoffFrameCoeff_le`). Conversely, on a compact manifold
 the `Lᵖ(μ)` norm of the fibre norm of a section is bounded by those of finitely many of its cut-off
 frame coefficients (`TauCeti.exists_eLpNorm_le_sum_eLpNorm_cutoffFrameCoeff`).
@@ -575,6 +580,27 @@ theorem chartCutoffSection_smulLeftCLM {χ φ : 𝓓(⟨e.target, e.open_target�
     · rw [hχφ _ (subset_tsupport _ hφ), one_smul]
   · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hx]
 
+/-- **Absorbing a cutoff into a chart cut-off section.** A cutoff `τ₀` equal to `1` on the support
+of `τ` is absorbed by `τ`: `τ · t⁻¹ ((τ₀ u) ∘ e) = t⁻¹ ((τ u) ∘ e)`, with `τ` read on `M` through
+the chart. -/
+theorem complexCutoffPullback_smul_chartCutoffSection
+    {τ τ₀ : 𝓓(⟨e.target, e.open_target⟩, ℝ)} (hτ₀ : ∀ y ∈ tsupport τ, τ₀ y = 1)
+    (u : 𝓢(EM, F)) :
+    e.complexCutoffPullback he τ 1 • t.chartCutoffSection he hE τ₀ u =
+      t.chartCutoffSection he hE τ u := by
+  ext p
+  rw [ContMDiffSection.smul_apply_of_normedAlgebra]
+  by_cases hp : p ∈ e.source
+  · rw [t.chartCutoffSection_apply_of_mem he hE _ _ hp,
+      t.chartCutoffSection_apply_of_mem he hE _ _ hp,
+      e.complexCutoffPullback_apply_of_mem he _ _ hp, ← t.symmL_apply (R := ℂ) (hE hp),
+      ← t.symmL_apply (R := ℂ) (hE hp)]
+    rcases TauCeti.eq_zero_or_eq_one_of_forall_eq_one hτ₀ (e p) with hτ | hτ
+    · simp [hτ]
+    rw [hτ, one_smul, ← Complex.coe_smul (τ (e p)) (u (e p)), map_smul]
+    simp
+  · simp [t.chartCutoffSection_apply_of_notMem he hE _ _ hp]
+
 /-- **A chart cut-off section in a frame.** Let `ρ` be a real smooth function on `M`, supported in
 the base set of `t`, which equals `1` on `e⁻¹(supp ψ)`, and `(bᵢ)` a basis of the model fibre `F`
 with coordinate functionals `bᵢ*`. Then the chart cut-off section of `u` is the sum over `i` of the
@@ -849,21 +875,11 @@ theorem _root_.Bundle.Trivialization.exists_norm_cutoffFrameCoeff_apply_le
     (hρ : tsupport ρ ⊆ t.baseSet) (hρc : HasCompactSupport ρ) (ℓ : V →L[ℂ] ℂ) :
     ∃ D : ℝ≥0, ∀ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) (x : M),
       ‖t.cutoffFrameCoeff ρ hρ ℓ u x‖ ≤ D * ‖u x‖ := by
-  obtain ⟨_, C', hC'⟩ := t.exists_norm_symm_le_and_norm_le_of_isCompact ℂ hρc hρ
-  obtain ⟨A, hA⟩ := ρ.contMDiff.continuous.bounded_above_of_compact_support hρc
-  refine ⟨A.toNNReal * ‖ℓ‖₊ * C', fun u x ↦ ?_⟩
+  obtain ⟨D, hD⟩ :=
+    t.exists_norm_mul_norm_continuousLinearMapAt_le ρ.contMDiff.continuous hρc hρ ℓ
+  refine ⟨D, fun u x ↦ ?_⟩
   rw [Trivialization.cutoffFrameCoeff_apply, norm_smul]
-  by_cases hx : x ∈ tsupport ρ
-  · have h1 := (hC' x hx (t.continuousLinearMapAt ℂ x (u x))).2
-    rw [← t.symmL_apply (R := ℂ) (hρ hx), t.symmL_continuousLinearMapAt (hρ hx)] at h1
-    calc ‖ρ x‖ * ‖ℓ (t.continuousLinearMapAt ℂ x (u x))‖
-        ≤ A.toNNReal * (‖ℓ‖ * ‖t.continuousLinearMapAt ℂ x (u x)‖) :=
-          mul_le_mul ((hA x).trans A.le_coe_toNNReal) (ℓ.le_opNorm _) (norm_nonneg _)
-            (NNReal.coe_nonneg _)
-      _ ≤ A.toNNReal * (‖ℓ‖ * (C' * ‖u x‖)) := by gcongr
-      _ = _ := by push_cast; ring
-  · rw [image_eq_zero_of_notMem_tsupport hx, norm_zero, zero_mul]
-    positivity
+  exact hD x (u x)
 
 /-- Over the support of `ρ`, assumed compact, the `Lᵖ(μ)` norm of the cut-off frame coefficient
 `ρ ℓ(t u)` of a section `u` is bounded by a constant times the `Lᵖ(μ)` norm of the fibre norm of

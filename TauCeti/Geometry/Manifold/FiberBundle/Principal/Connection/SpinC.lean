@@ -44,6 +44,14 @@ connection induced on spinors, on which the central circle acts with weight one,
 which it acts with weight two, the induced connection changes by `a`; the induced connections
 themselves are not treated in this file.
 
+**Curvature.** Both components of `e` are differentials of homomorphisms, so they preserve
+brackets, and the components of the curvature `F_ω` under `e` are the pullbacks `f^* pr₁^* F_A`
+and `f^* pr₂^* F_A'` of the curvatures of `A` and `A'`
+(`TauCeti.PrincipalBundle.FiberProd.mapCoeff_fst_comp_gaugeCurvature_spinCConnectionForm`,
+`TauCeti.PrincipalBundle.FiberProd.mapCoeff_snd_comp_gaugeCurvature_spinCConnectionForm`): the
+rotation part of the curvature of the `Spinᶜ` connection is that of `A`, and its determinant part
+that of `A'`.
+
 ## Main definitions
 
 * `TauCeti.PrincipalBundle.FiberProd.spinCConnectionForm`: the `Spinᶜ` connection form of an
@@ -54,6 +62,12 @@ themselves are not treated in this file.
 * `TauCeti.PrincipalBundle.IsConnectionForm.spinCConnectionForm`: it is a connection form.
 * `TauCeti.PrincipalBundle.FiberProd.spinCConnectionForm_add_mpullback_proj`: changing the
   `U(1)`-connection by `a` changes the `Spinᶜ` connection form by `a / 2` in the central direction.
+* `TauCeti.PrincipalBundle.FiberProd.mapCoeff_fst_comp_gaugeCurvature_spinCConnectionForm`,
+  `TauCeti.PrincipalBundle.FiberProd.mapCoeff_snd_comp_gaugeCurvature_spinCConnectionForm`: the
+  rotation and determinant parts of the curvature of the `Spinᶜ` connection form are the
+  pullbacks of the curvatures of the `SO(n)`- and `U(1)`-connections, with pointwise forms
+  `fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_spinCConnectionForm` and
+  `snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_spinCConnectionForm`.
 
 ## References
 
@@ -160,6 +174,95 @@ theorem spinCConnectionForm_add_mpullback_proj
   ext v : 1
   exact (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_symm_zero_prod n hQ v).trans
     (map_smul _ _ _)
+
+/-! ### The curvature of the `Spinᶜ` connection form -/
+
+variable {βK : realSpinLieModel n × EuclideanSpace ℝ (Fin 1) →L[ℝ]
+    realSpinLieModel n × EuclideanSpace ℝ (Fin 1) →L[ℝ]
+      realSpinLieModel n × EuclideanSpace ℝ (Fin 1)}
+  {β : SpecialOrthogonalLieModel(n) →L[ℝ] SpecialOrthogonalLieModel(n) →L[ℝ]
+    SpecialOrthogonalLieModel(n)}
+  {β' : EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1) →L[ℝ] EuclideanSpace ℝ (Fin 1)}
+
+/-- **The rotation part of the curvature of a `Spinᶜ` connection.** The `so(n)`-component, under
+`e : spinᶜ(n) ≃ so(n) × u(1)`, of the curvature of the `Spinᶜ` connection form of `A` and `A'` is
+the pullback `f^* pr₁^* F_A` of the curvature of the `SO(n)`-connection `A`. Here `βK` and `β` are
+the brackets of `spinᶜ(n)` and `so(n)`, read on the model spaces. -/
+theorem mapCoeff_fst_comp_gaugeCurvature_spinCConnectionForm
+    (hβK : ∀ a b : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
+      (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
+    (hβ : ∀ a b : GroupLieAlgebra 𝓘(ℝ, SpecialOrthogonalLieModel(n))
+      (SpecialOrthogonalUnitsRange(n)), β a b = ⁅a, b⁆) :
+    SmoothForm.mapCoeff (F := realSpinLieModel n × EuclideanSpace ℝ (Fin 1))
+        (G := SpecialOrthogonalLieModel(n)) ((ContinuousLinearMap.fst ℝ _ _).comp
+        (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ).toContinuousLinearMap)
+        (gaugeCurvature βK (spinCConnectionForm hQ hf A A')) =
+      SmoothForm.mpullback f hf
+        (SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst (gaugeCurvature β A)) :=
+  -- The brackets live on the Lie algebras, which are the model spaces; the chain is assembled
+  -- with `trans` because `rw` does not match across these type synonyms.
+  mapCoeff_fst_comp_gaugeCurvature_liftForm hf _ A A' fun a b ↦
+    (congrArg (fun y ↦ (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ y).1)
+      (hβK a b)).trans
+      ((spinCGroup.fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b).trans
+        (hβ _ _).symm)
+
+/-- **The determinant part of the curvature of a `Spinᶜ` connection.** The `u(1)`-component, under
+`e : spinᶜ(n) ≃ so(n) × u(1)`, of the curvature of the `Spinᶜ` connection form of `A` and `A'` is
+the pullback `f^* pr₂^* F_A'` of the curvature of the circle connection `A'`. Here `βK` and `β'`
+are the brackets of `spinᶜ(n)` and `u(1)`, read on the model spaces. -/
+theorem mapCoeff_snd_comp_gaugeCurvature_spinCConnectionForm
+    (hβK : ∀ a b : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
+      (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
+    (hβ' : ∀ a b : GroupLieAlgebra (𝓡 1) Circle, β' a b = ⁅a, b⁆) :
+    SmoothForm.mapCoeff (F := realSpinLieModel n × EuclideanSpace ℝ (Fin 1))
+        (G := EuclideanSpace ℝ (Fin 1)) ((ContinuousLinearMap.snd ℝ _ _).comp
+        (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ).toContinuousLinearMap)
+        (gaugeCurvature βK (spinCConnectionForm hQ hf A A')) =
+      SmoothForm.mpullback f hf
+        (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd (gaugeCurvature β' A')) :=
+  mapCoeff_snd_comp_gaugeCurvature_liftForm hf _ A A' fun a b ↦
+    (congrArg (fun y ↦ (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ y).2)
+      (hβK a b)).trans
+      ((spinCGroup.snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_lie n hQ a b).trans
+        (hβ' _ _).symm)
+
+/-- The rotation part of the curvature of a `Spinᶜ` connection, at a point `p` of `R` and tangent
+vectors `w`: the `so(n)`-component of `e (F_ω(w))` is `(f^* pr₁^* F_A)(w)`. -/
+theorem fst_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_spinCConnectionForm
+    (hβK : ∀ a b : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
+      (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
+    (hβ : ∀ a b : GroupLieAlgebra 𝓘(ℝ, SpecialOrthogonalLieModel(n))
+      (SpecialOrthogonalUnitsRange(n)), β a b = ⁅a, b⁆)
+    (p : ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) R)
+    (w : Fin 2 → TangentSpace (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))) p) :
+    (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ
+        ((gaugeCurvature βK (spinCConnectionForm hQ hf A A')).val p w)).1 =
+      (SmoothForm.mpullback f hf
+        (SmoothForm.mpullback _ contMDiff_fiberwiseMap_fst (gaugeCurvature β A))).val p w := by
+  -- `SmoothForm.mapCoeff` is not exposed for unfolding, and `rw [SmoothForm.coe_mapCoeff]` does
+  -- not match the coefficient map into the Lie algebra of `SO(n)`, so both components read the
+  -- identity of forms at `p` and `w` through `Eq.trans`, which unifies up to definitional equality.
+  have h := (SmoothForm.coe_mapCoeff _ _).symm.trans (congrArg Subtype.val
+    (mapCoeff_fst_comp_gaugeCurvature_spinCConnectionForm hf A A' hβK hβ))
+  exact (RoughForm.mapCoeff_apply _ _ p w).symm.trans (DFunLike.congr_fun (congrFun h p) w)
+
+/-- The determinant part of the curvature of a `Spinᶜ` connection, at a point `p` of `R` and
+tangent vectors `w`: the `u(1)`-component of `e (F_ω(w))` is `(f^* pr₂^* F_A')(w)`. -/
+theorem snd_realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv_gaugeCurvature_spinCConnectionForm
+    (hβK : ∀ a b : GroupLieAlgebra (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))
+      (spinCGroup (realCliffordForm n 0) hQ), βK a b = ⁅a, b⁆)
+    (hβ' : ∀ a b : GroupLieAlgebra (𝓡 1) Circle, β' a b = ⁅a, b⁆)
+    (p : ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) R)
+    (w : Fin 2 → TangentSpace (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))) p) :
+    (spinCGroup.realToSpecialOrthogonalProdDetGroupLieAlgebraEquiv n hQ
+        ((gaugeCurvature βK (spinCConnectionForm hQ hf A A')).val p w)).2 =
+      (SmoothForm.mpullback f hf
+        (SmoothForm.mpullback _ contMDiff_fiberwiseMap_snd (gaugeCurvature β' A'))).val p w := by
+  -- Read off as in the rotation part.
+  have h := (SmoothForm.coe_mapCoeff _ _).symm.trans (congrArg Subtype.val
+    (mapCoeff_snd_comp_gaugeCurvature_spinCConnectionForm hf A A' hβK hβ'))
+  exact (RoughForm.mapCoeff_apply _ _ p w).symm.trans (DFunLike.congr_fun (congrFun h p) w)
 
 end FiberProd
 

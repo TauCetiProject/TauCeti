@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.Translation
 public import TauCeti.Analysis.Sobolev.W1p.Zero
-public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity
+public import TauCeti.MeasureTheory.Function.Lp.ApproximateIdentity.Basic
 
 /-!
 # Mollification on `W^{1,p}(ℝⁿ)`

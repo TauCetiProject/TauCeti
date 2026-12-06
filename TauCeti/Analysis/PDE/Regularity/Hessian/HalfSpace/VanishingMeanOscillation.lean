@@ -191,7 +191,7 @@ private theorem exists_lpNorm_iteratedGradient_inter_ball_le_of_setAverage_le {p
           C * lpNorm F p (volume.restrict ((Omega : Set E) ∩ ball x₀ R)) := by
   obtain ⟨C, δ, hδ, hSMO⟩ :=
     exists_eLpNorm_iteratedGradient_le_of_setAverage_inter_le (n := n) (s := p) hp hp_top hp
-      hp_top lam Lam
+      lam Lam
   refine ⟨C, δ / 2, half_pos hδ, fun {a} ham hell hosc {H ν c₀} hν hH {Omega x₀ R} hΩH
     {K} hK hKB w hw0 hwK {F} hF hwF => ?_⟩
   set S : Set E := (Omega : Set E) ∩ ball x₀ R

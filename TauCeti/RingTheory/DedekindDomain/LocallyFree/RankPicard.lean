@@ -248,7 +248,8 @@ theorem snd_rankPicRingEquiv (x : SplitK0.{u} (finiteProjectiveModules A).FullSu
     (rankPicRingEquiv A x).snd =
       Additive.ofMul (ClassGroup.equivPic A (rankSteinitz A x).2.toMul) := by
   rw [rankSteinitz_eq_ringEquivOfAddEquiv A (ClassGroup.equivPic A).symm.toAdditive]
-  simp [rankPicRingEquiv, -ClassGroup.equivPic_apply, -ClassGroup.equivPic_symm_apply]
+  simp only [rankPicRingEquiv, MulEquiv.toAdditive_apply_apply, toMul_ofMul,
+    MulEquiv.apply_symm_apply, ofMul_toMul]
 
 /-- The inverse of `TauCeti.FiniteProjectiveModules.rankPicRingEquiv` sends `(n, L)` to `n` plus
 the reduced class of the ideal class of `L`. -/

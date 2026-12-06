@@ -16,7 +16,9 @@ import Mathlib.Order.Interval.Finset.Nat
 The multiset of values of a family `i ↦ g i` indexed by `Fin n`, through the coercion to `ℕ`, is
 the image of `Multiset.range n` under `g` (`Fin.univ_val_map_eq_map_range`). This is the multiset
 analogue of `Fin.prod_univ_eq_prod_range`, and lets a statement about a family indexed by `Fin n`
-be compared with one about an initial segment of `ℕ` without passing through lists.
+be compared with one about an initial segment of `ℕ` without passing through lists. The multiset
+of values of a family indexed by `Fin (m + n)` splits into those of its first `m` and its last `n`
+entries (`Fin.univ_val_map_add`), the multiset analogue of `Fin.sum_univ_add`.
 
 It also records that the cardinality of a nonempty `Fin n`, cast into a group with zero, is a unit
 as soon as `n` is invertible whenever it is nonzero (`TauCeti.isUnit_card_fin`).
@@ -35,6 +37,13 @@ theorem univ_val_map_eq_map_range {α : Type*} (g : ℕ → α) (n : ℕ) :
   rw [← Finset.range_val, ← Nat.Iio_eq_range, ← map_valEmbedding_univ, Finset.map_val,
     Multiset.map_map]
   simp only [Function.comp_def, Fin.valEmbedding_apply]
+
+/-- The multiset of values of a family indexed by `Fin (m + n)` is the sum of those of its first
+`m` and its last `n` entries. -/
+theorem univ_val_map_add {α : Type*} {m n : ℕ} (f : Fin (m + n) → α) :
+    Finset.univ.val.map f = Finset.univ.val.map (fun i : Fin m ↦ f (i.castAdd n)) +
+      Finset.univ.val.map (fun j : Fin n ↦ f (j.natAdd m)) := by
+  simp [univ_val_map, List.ofFn_add, castAdd]
 
 end Fin
 
