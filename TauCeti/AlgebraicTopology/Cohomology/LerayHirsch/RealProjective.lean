@@ -49,10 +49,6 @@ Stiefel–Whitney class of the tautological line bundle, this is the basis `1, a
 (Hatcher, *Vector Bundles and K-Theory*, §3.1); that class is not constructed here, and the
 theorems apply to any class restricting to the generator on the fibres.
 
-## Main definitions
-
-* `TauCeti.ProjectiveBundle.projHom`: the projection `P(E) → B` as a morphism of `TopCat`.
-
 ## Main results
 
 * `TopCat.lerayHirsch_singularCohomologyPow_bijective_of_trivializations`: the Leray–Hirsch
@@ -133,7 +129,8 @@ theorem lerayHirsch_singularCohomologyPow_bijective_of_trivializations {κ : Typ
 /-- **Pullback along a bundle with fibre `RPᴺ` is injective.** Under the hypotheses of
 `TopCat.lerayHirsch_singularCohomologyPow_bijective_of_trivializations`, the pullback
 `p^* : Hⁿ(B; 𝔽₂) → Hⁿ(E; 𝔽₂)` is injective in every degree: it is the Leray–Hirsch map on the
-summand of the class `a⁰ = 1`. -/
+summand of the class `a⁰ = 1`
+(`TopCat.injective_singularCohomologyMap_of_injective_lerayHirsch`). -/
 theorem injective_singularCohomologyMap_of_trivializations_realProjectiveSpace {κ : Type*}
     (s : Finset κ) (t : κ → Bundle.Trivialization (TopCat.of (RealProjectiveSpace N)) p)
     (hcover : ⋃ i ∈ s, (t i).baseSet = Set.univ)
@@ -142,24 +139,10 @@ theorem injective_singularCohomologyMap_of_trivializations_realProjectiveSpace {
     (ha : ∀ x, Submodule.span (ZMod 2) {TopCat.singularCohomologyMap (p.fiberι x) 1 a} = ⊤)
     (n : ℕ) :
     Function.Injective (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} (ZMod 2)))
-      (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2))) p n) := by
-  have hp (b : B.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
-      (𝟙_ (ModuleCat.{0} (ZMod 2))) n) :
-      TopCat.singularCohomologyMap p n b = lerayHirsch p n
-        (fun d (_ : {_u : Unit // d ≤ N}) ↦ singularCohomologyPow a d (mul_one d))
-        (DirectSum.lof (ZMod 2) _
-          (fun j : Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n}, {_u : Unit // pq.val.1 ≤ N} ↦
-            B.singularCohomology (𝟙_ (ModuleCat.{0} (ZMod 2))) (ZMod 2)
-              (𝟙_ (ModuleCat.{0} (ZMod 2))) j.1.val.2)
-          ⟨⟨(0, n), zero_add n⟩, ⟨(), Nat.zero_le N⟩⟩ b) := by
-    rw [lerayHirsch_lof, singularCohomologyPow_zero, singularCup_singularCohomologyZeroOne_right]
-  intro b b' h
-  rw [hp, hp] at h
-  have h' := (lerayHirsch_singularCohomologyPow_bijective_of_trivializations s t hcover a ha
-    n).1 h
-  rw [DirectSum.lof_eq_of, DirectSum.lof_eq_of] at h'
-  exact DirectSum.of_injective
-    (ι := Σ pq : {pq : ℕ × ℕ // pq.1 + pq.2 = n}, {_u : Unit // pq.val.1 ≤ N}) _ h'
+      (k := ZMod 2) (M := 𝟙_ (ModuleCat.{0} (ZMod 2))) p n) :=
+  injective_singularCohomologyMap_of_injective_lerayHirsch p n _ ⟨(), Nat.zero_le N⟩
+    (singularCohomologyPow_zero a)
+    (lerayHirsch_singularCohomologyPow_bijective_of_trivializations s t hcover a ha n).1
 
 end TopCat
 
@@ -167,23 +150,6 @@ namespace TauCeti.ProjectiveBundle
 
 open Bundle
 open scoped LinearAlgebra.Projectivization
-
-section Proj
-
-variable (𝕜 : Type) [RCLike 𝕜] {B : Type} [TopologicalSpace B] (F : Type) [NormedAddCommGroup F]
-  [NormedSpace 𝕜 F] (E : B → Type) [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace 𝕜 (E x)] [TopologicalSpace (TotalSpace F E)] [FiberBundle F E]
-  [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E] [FiniteDimensional 𝕜 F]
-  (V : Type) [NormedAddCommGroup V] [InnerProductSpace 𝕜 V] [CompleteSpace V]
-  [FiniteDimensional 𝕜 V] [Fact (finrank 𝕜 V = finrank 𝕜 F)]
-
-/-- The projection `P(E) → B` of the projectivization of a vector bundle, as a morphism of
-`TopCat`. -/
-abbrev projHom :
-    TopCat.of (TotalSpace (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)) ⟶ TopCat.of B :=
-  TopCat.ofHom ⟨TotalSpace.proj, FiberBundle.continuous_proj (ℙ 𝕜 V) (ProjectiveBundle 𝕜 F E V)⟩
-
-end Proj
 
 variable {B : Type} [TopologicalSpace B] {F : Type} [NormedAddCommGroup F] [NormedSpace ℝ F]
   {E : B → Type} [∀ x, NormedAddCommGroup (E x)] [∀ x, InnerProductSpace ℝ (E x)]
