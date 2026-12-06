@@ -26,20 +26,15 @@ component being forced by the structure isomorphisms. The unit of the adjunction
 `(𝟙, a) : Y ⟶ Y ⊞ Yᘁᘁ`.
 
 When `2` is invertible in a ring of scalars of `C`, the unit is a split monomorphism, with
-retraction `½ (π₁ + π₂ ≫ a⁻¹)`. If moreover `C` is abelian and finite semisimple and its double
-right dual functor is exact, the Maschke-type criterion
-`TauCeti.IsFiniteSemisimpleCategory.of_natTrans` shows that the abelian category
+retraction `½ (π₁ + π₂ ≫ a⁻¹)`. If moreover `C` is abelian and finite semisimple, the Maschke-type
+criterion `TauCeti.IsFiniteSemisimpleCategory.of_natTrans` shows that the abelian category
 `TauCeti.Pivotalization e` is finite semisimple, and the forgetful functor, a faithful left
 adjoint, shows that it has finitely many simple classes when `C` does. Its unit is simple when that
 of `C` is. Together with the finite-dimensionality of its morphism spaces
 (`TauCeti.Pivotalization.instFiniteDimensionalHom`), this makes the pivotalization of a fusion
 category over a field of characteristic different from two again a fusion category, with its
-tautological pivotal structure, provided the double right dual functor is exact. Mathematically
-this exactness holds for every rigid `C`, but this library does not yet derive it, so the results
-here take `PreservesFiniteLimits` and `PreservesFiniteColimits` instances for the double right
-dual functor as hypotheses, which must be supplied explicitly. No property of `e` beyond
-monoidality is used, so this holds in particular for the pivotalization along the Radford
-isomorphism.
+tautological pivotal structure. No property of `e` beyond monoidality is used, so this holds in
+particular for the pivotalization along the Radford isomorphism.
 
 ## Main declarations
 
@@ -219,8 +214,7 @@ end Induction
 
 section Semisimple
 
-variable [Abelian C] [MonoidalPreadditive C] [PreservesFiniteLimits (doubleRightDualFunctor C)]
-  [PreservesFiniteColimits (doubleRightDualFunctor C)] [NatTrans.IsMonoidal e.hom]
+variable [Abelian C] [MonoidalPreadditive C] [NatTrans.IsMonoidal e.hom]
   [IsFiniteSemisimpleCategory C]
 
 /-- **The pivotalization of a finite semisimple category is finite semisimple** when `2` is
@@ -245,8 +239,7 @@ end Semisimple
 
 /-- The unit of the pivotalization is simple when the unit of `C` is, since the forgetful functor
 is faithful, reflects isomorphisms, preserves monomorphisms and is strict monoidal. -/
-instance instSimpleUnit [Abelian C] [MonoidalPreadditive C]
-    [PreservesFiniteLimits (doubleRightDualFunctor C)] [NatTrans.IsMonoidal e.hom]
+instance instSimpleUnit [Abelian C] [MonoidalPreadditive C] [NatTrans.IsMonoidal e.hom]
     [Simple (𝟙_ C)] : Simple (𝟙_ (Pivotalization e)) :=
   have : Simple (𝟙_ (Pivotalization e)).obj := (tensorUnit_obj (e := e)).symm ▸ ‹Simple (𝟙_ C)›
   -- The abbreviation `forget e` sends an object `Y` to `Y.obj`, so this instance applies.
