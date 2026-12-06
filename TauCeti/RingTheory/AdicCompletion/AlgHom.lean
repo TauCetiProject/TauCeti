@@ -304,6 +304,33 @@ theorem congrₐ_symm_of (e : S ≃ₐ[R] S') (he : I.map e = I') (x : S') :
 
 end AdicCompletion
 
+section EvalTower
+
+variable {S : Type*} [CommRing S]
+
+/-- The `n`-th evaluation map `AdicCompletion I S →ₐ[A] S ⧸ I ^ n` as an `A`-algebra homomorphism
+when `algebraMap A (AdicCompletion I S)` factors through `S`. -/
+noncomputable def AdicCompletion.evalₐOfTower (A : Type*) [CommRing A] [Algebra A S] (I : Ideal S)
+    [Algebra A (AdicCompletion I S)]
+    (hA : ∀ a : A, algebraMap A (AdicCompletion I S) a =
+      algebraMap S (AdicCompletion I S) (algebraMap A S a))
+    (n : ℕ) : AdicCompletion I S →ₐ[A] S ⧸ I ^ n :=
+  { (AdicCompletion.evalₐ I n).toRingHom with
+    commutes' := fun a ↦ by
+      rw [RingHom.toFun_eq_coe, hA a, IsScalarTower.algebraMap_apply A S (S ⧸ I ^ n)]
+      exact (AdicCompletion.evalₐ I n).commutes _ }
+
+@[simp]
+theorem AdicCompletion.evalₐOfTower_apply (A : Type*) [CommRing A] [Algebra A S] (I : Ideal S)
+    [Algebra A (AdicCompletion I S)]
+    (hA : ∀ a : A, algebraMap A (AdicCompletion I S) a =
+      algebraMap S (AdicCompletion I S) (algebraMap A S a))
+    (n : ℕ) (x : AdicCompletion I S) :
+    AdicCompletion.evalₐOfTower A I hA n x = AdicCompletion.evalₐ I n x := by
+  unfold evalₐOfTower; rfl
+
+end EvalTower
+
 namespace IsAdicComplete
 
 variable {R S A : Type*} [CommRing R] [CommRing S] [Algebra R S] (I : Ideal S) [CommRing A]
