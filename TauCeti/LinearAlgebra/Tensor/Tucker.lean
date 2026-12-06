@@ -132,6 +132,29 @@ theorem sqDist_eq_zero_iff {𝕜 : Type*} [NormedAddCommGroup 𝕜] {ι : Type*}
   rw [sqDist_def, sum_eq_zero_iff_of_nonneg fun _ _ ↦ by positivity, funext_iff]
   simp [sub_eq_zero]
 
+/-- Over a proper normed group, the squared Frobenius distance to a fixed tensor tends to
+infinity outside compact sets. -/
+theorem tendsto_sqDist_cocompact_atTop {𝕜 : Type*} [NormedAddCommGroup 𝕜] [ProperSpace 𝕜]
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {n : ι → ℕ}
+    (T : (∀ i, Fin (n i)) → 𝕜) :
+    Filter.Tendsto (sqDist T) (Filter.cocompact ((∀ i, Fin (n i)) → 𝕜)) Filter.atTop := by
+  refine Filter.tendsto_atTop.2 fun b ↦ ?_
+  have hR : 0 ≤ ‖T‖ + |b| + 1 := by positivity
+  refine (tendsto_norm_cocompact_atTop.eventually_gt_atTop (‖T‖ + |b| + 1)).mono
+    fun w hw ↦ ?_
+  obtain ⟨x, hx⟩ : ∃ x, ‖T‖ + |b| + 1 < ‖w x‖ := by
+    by_contra! H
+    exact hw.not_ge ((pi_norm_le_iff_of_nonneg hR).mpr H)
+  have h1 : ‖T x‖ ≤ ‖T‖ := norm_le_pi_norm T x
+  have h2 : ‖w x‖ - ‖T x‖ ≤ ‖T x - w x‖ := by
+    rw [norm_sub_rev]
+    exact norm_sub_norm_le _ _
+  have h3 : ‖T x - w x‖ ≤ ‖T x - w x‖ ^ 2 :=
+    le_self_pow₀ (by linarith [abs_nonneg b]) two_ne_zero
+  have h4 : ‖T x - w x‖ ^ 2 ≤ sqDist T w :=
+    single_le_sum (f := fun x ↦ ‖T x - w x‖ ^ 2) (fun _ _ ↦ by positivity) (mem_univ x)
+  linarith [le_abs_self b]
+
 variable {𝕜 : Type*} {d : ℕ} {n : Fin d → ℕ}
 
 /-- The mode-`j` unfolding of a tensor `T`: the matrix with rows indexed by mode `j` and columns
@@ -210,6 +233,7 @@ theorem modeApply_one [NonAssocSemiring 𝕜] (j : Fin d) (T : (∀ i, Fin (n i)
   (modeApply_eq_self_iff j 1 T).mpr (Matrix.one_mul _)
 
 /-- Acting by `N` and then by `M` along mode `j` is acting by `M * N`. -/
+@[simp]
 theorem modeApply_modeApply [NonUnitalSemiring 𝕜] (j : Fin d)
     (M N : Matrix (Fin (n j)) (Fin (n j)) 𝕜) (T : (∀ i, Fin (n i)) → 𝕜) :
     modeApply j M (modeApply j N T) = modeApply j (M * N) T :=
@@ -355,22 +379,7 @@ Frobenius distance. -/
 theorem exists_isMinOn_sqDist_isTuckerLE [NormedField 𝕜] [ProperSpace 𝕜] (r : Fin d → ℕ)
     (T : (∀ i, Fin (n i)) → 𝕜) :
     ∃ u, IsTuckerLE r u ∧ ∀ w, IsTuckerLE r w → sqDist T u ≤ sqDist T w := by
-  have h0 := sqDist_nonneg T 0
-  have hR : 0 ≤ ‖T‖ + sqDist T 0 + 1 := by positivity
-  have hfar : ∀ᶠ w in Filter.cocompact ((∀ i, Fin (n i)) → 𝕜), sqDist T 0 ≤ sqDist T w := by
-    refine (tendsto_norm_cocompact_atTop.eventually_gt_atTop (‖T‖ + sqDist T 0 + 1)).mono
-      fun w hw ↦ ?_
-    obtain ⟨x, hx⟩ : ∃ x, ‖T‖ + sqDist T 0 + 1 < ‖w x‖ := by
-      by_contra! H
-      exact hw.not_ge ((pi_norm_le_iff_of_nonneg hR).mpr H)
-    have h1 : ‖T x‖ ≤ ‖T‖ := norm_le_pi_norm T x
-    have h2 : ‖w x‖ - ‖T x‖ ≤ ‖T x - w x‖ := by
-      rw [norm_sub_rev]
-      exact norm_sub_norm_le _ _
-    have h3 : ‖T x - w x‖ ≤ ‖T x - w x‖ ^ 2 := le_self_pow₀ (by linarith) two_ne_zero
-    have h4 : ‖T x - w x‖ ^ 2 ≤ sqDist T w :=
-      single_le_sum (f := fun x ↦ ‖T x - w x‖ ^ 2) (fun _ _ ↦ by positivity) (mem_univ x)
-    linarith
+  have hfar := (tendsto_sqDist_cocompact_atTop T).eventually_ge_atTop (sqDist T 0)
   obtain ⟨u, hu, hmin⟩ := (continuous_sqDist T).continuousOn.exists_isMinOn'
     (isClosed_setOf_isTuckerLE r) (isTuckerLE_zero r) (hfar.filter_mono inf_le_left)
   exact ⟨u, hu, fun w hw ↦ hmin hw⟩
