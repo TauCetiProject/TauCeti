@@ -208,7 +208,8 @@ theorem algHom_ext_span_singleton {S T : Type*} [CommRing S] [CommRing T] [Algeb
     (hg : g (of (Ideal.span {a}) R a) ∈ J) (hh : h (of (Ideal.span {a}) R a) ∈ J)
     (H : ∀ r : R, g (of (Ideal.span {a}) R r) = h (of (Ideal.span {a}) R r)) : g = h := by
   refine algHom_ext (J := J) (Submodule.fg_span_singleton a) ?_ ?_ H <;>
-    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem]
+    rw [Ideal.map_span, Set.image_singleton, Ideal.span_singleton_le_iff_mem, Ideal.mem_comap,
+      AdicCompletion.algebraMap_apply, Algebra.algebraMap_self, RingHom.id_apply]
   exacts [hg, hh]
 
 /-- For any `a : R`, `AdicCompletion (Ideal.span {a}) R` is complete for the principal ideal

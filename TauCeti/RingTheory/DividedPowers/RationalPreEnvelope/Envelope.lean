@@ -12,8 +12,7 @@ public import TauCeti.RingTheory.AdicCompletion.Bijective
 public import TauCeti.Algebra.Regular.NatCast
 public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
 public import TauCeti.RingTheory.Ideal.Operations
-public import TauCeti.RingTheory.AdicCompletion.Regular.Basic
-import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
+public import TauCeti.RingTheory.DividedPowers.FactorialDvdPowIdeal
 public import TauCeti.RingTheory.DividedPowers.RationalPreEnvelope.Basic
 
 /-!
