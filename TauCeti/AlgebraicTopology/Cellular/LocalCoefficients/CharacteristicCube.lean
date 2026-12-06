@@ -336,16 +336,14 @@ theorem twistedHomologyCoefficientMap_twistedHomologyπ_zero_eq_sum_twistedZeroC
             ((((skeletonPair C (0 + 1)).subspaceSystem (skeletonSystem C L
               (0 + 1 + 1))).normalizedTwistedCubicalChainComplex).homologyπ 0 z))) =
       ∑ y ∈ s, twistedZeroCellChain C L (characteristicCube C 0 y 0) (c y) := by
-  -- The class of a `0`-cycle is read off its chain.
-  have hπ : ∀ (M : ChainComplex (ModuleCat.{u} R) ℕ), M.homologyπ 0 =
-      M.iCycles 0 ≫ M.pOpcycles 0 ≫ M.isoHomologyι₀.inv := fun M ↦ by
-    rw [← Category.assoc, ← HomologicalComplex.homology_π_ι, Category.assoc,
-      HomologicalComplex.isoHomologyι_hom_inv_id, Category.comp_id]
   -- The chain of `z` is the combination of the cubes with the coefficients `e.inv (c y)`.
   have hw := (coefficientMap_inv_hom_apply
     (skeletonPairSubspaceSystemIso C L (0 + 1)).symm _).symm.trans
       ((congrArg _ hz).trans (map_sum _ _ _))
-  rw [ConcreteCategory.congr_hom (hπ _), ConcreteCategory.comp_apply,
+  -- The class of a `0`-cycle is read off its chain.
+  rw [ConcreteCategory.congr_hom
+      (ChainComplex.homologyπ_zero_eq_iCycles_comp_pOpcycles_comp_isoHomologyι₀_inv _),
+    ConcreteCategory.comp_apply,
     ConcreteCategory.comp_apply, hw]
   -- The chains of the complex are the normalized chains only up to unfolding the module
   -- structures, so the sums are pulled out by `erw`.
