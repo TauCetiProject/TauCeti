@@ -54,12 +54,9 @@ variable {R Γ₀ : Type*} [Ring R] [LinearOrderedCommMonoidWithZero Γ₀]
 has valuation at most `max (v (α - 1)) (v (d : R))`. -/
 theorem map_geom_sum_le_max (v : Valuation R Γ₀) {α : R} (hα : v α ≤ 1) (d : ℕ) :
     v (∑ i ∈ Finset.range d, α ^ i) ≤ max (v (α - 1)) (v (d : R)) := by
-  have hsplit : ∑ i ∈ Finset.range d, α ^ i = (∑ i ∈ Finset.range d, (α ^ i - 1)) + (d : R) := by
-    simp
-  have hdiff : v (∑ i ∈ Finset.range d, (α ^ i - 1)) ≤ v (α - 1) :=
-    v.map_sum_le fun i _ ↦ v.map_pow_sub_one_le hα i
-  rw [hsplit]
-  exact (v.map_add _ _).trans (max_le_max hdiff le_rfl)
+  simpa only [sub_add_cancel] using
+    (v.map_add ((∑ i ∈ Finset.range d, α ^ i) - (d : R)) (d : R)).trans
+      (max_le_max (v.map_geom_sum_sub_natCast_le hα d) le_rfl)
 
 /-- For a valuation `v` on a ring `R` and `α : R` with `v α ≤ 1`, the geometric sum of length
 `d ^ n` has valuation at most `max (v (α - 1)) (v (d : R)) ^ n`. -/
@@ -74,6 +71,22 @@ theorem map_geom_sum_pow_le (v : Valuation R Γ₀) {α : R} (hα : v α ≤ 1) 
       (v.map_geom_sum_le_max hαpow d).trans (max_le_max hsub le_rfl)
     rw [pow_succ, TauCeti.geom_sum_range_mul, map_mul, pow_succ]
     exact mul_le_mul' ih hstep
+
+/-- In the closed unit ball, taking an `n`-th power contracts the distance of `1 + x`
+from `1` by a factor bounded by `max (v n) (v x)`. -/
+theorem map_one_add_pow_sub_one_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1)
+    (n : ℕ) : v ((1 + x) ^ n - 1) ≤ v x * max (v (n : R)) (v x) := by
+  have hval : v (1 + x) ≤ 1 := (v.map_add 1 x).trans (by simp [hx])
+  rw [← geom_sum_mul, add_sub_cancel_left, map_mul, mul_comm]
+  exact mul_le_mul_right (by simpa [max_comm] using v.map_geom_sum_le_max hval n) _
+
+/-- Taking the `p^n`-th power of an element `1 + x` of the closed unit ball contracts its
+distance from `1` by a factor bounded by `(max (v p) (v x))^n`. -/
+theorem map_one_add_pow_pow_sub_one_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1)
+    (p n : ℕ) : v ((1 + x) ^ p ^ n - 1) ≤ v x * max (v (p : R)) (v x) ^ n := by
+  have hval : v (1 + x) ≤ 1 := (v.map_add 1 x).trans (by simp [hx])
+  rw [← geom_sum_mul, add_sub_cancel_left, map_mul, mul_comm]
+  exact mul_le_mul_right (by simpa [max_comm] using v.map_geom_sum_pow_le hval p n) _
 
 /-- If a valuation `v` on `R` reflects divisibility by `(d : R) ^ m` and
 `max (v (α - 1)) (v (d : R)) ^ n ≤ v (d : R) ^ m`, then `(d : R) ^ m` divides

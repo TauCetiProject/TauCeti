@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.RingTheory.Valuation.Basic
 
 import Mathlib.Tactic.FieldSimp
+import TauCeti.RingTheory.Valuation.Basic
 
 /-!
 # The valuation of a difference of powers
@@ -66,24 +67,25 @@ theorem map_pow_sub_one_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1) (n :
     v (x ^ n - 1) ≤ v (x - 1) := by
   simpa only [one_pow, mul_one] using v.map_pow_sub_pow_le (y := 1) hx v.map_one.le n
 
+/-- The geometric sum at `x` differs from its value at `1` by an element of
+valuation at most `v (x - 1)`, when `v x ≤ 1`. -/
+theorem map_geom_sum_sub_natCast_le (v : Valuation R Γ₀) {x : R} (hx : v x ≤ 1)
+    (n : ℕ) : v ((∑ i ∈ Finset.range n, x ^ i) - (n : R)) ≤ v (x - 1) := by
+  have hcast : (n : R) = ∑ _i ∈ Finset.range n, (1 : R) := by simp
+  rw [hcast, ← Finset.sum_sub_distrib]
+  exact v.map_sum_le fun i _ ↦ v.map_pow_sub_one_le hx i
+
 /-- Raising a principal unit to a natural power of valuation one preserves its distance
 from one. -/
 @[simp] theorem map_one_add_pow_sub_one (v : Valuation R Γ₀) {x : R} (hx : v x < 1)
     (n : ℕ) (hn : v (n : R) = 1) : v ((1 + x) ^ n - 1) = v x := by
-  have : Nontrivial Γ₀ := ⟨⟨v x, 1, hx.ne⟩⟩
-  have ha : v (1 + x) = 1 := v.map_one_add_of_lt hx
-  -- `(1 + x) ^ i - 1 = (∑ j < i, (1 + x) ^ j) * x`, where each `(1 + x) ^ j` has valuation one.
-  have hgeom (i : ℕ) : (1 + x) ^ i - 1 = (∑ j ∈ Finset.range i, (1 + x) ^ j) * x := by
-    rw [← geom_sum_mul, add_sub_cancel_left]
-  have hsum : v ((∑ i ∈ Finset.range n, (1 + x) ^ i) - (n : R)) < 1 := by
-    have hcast : (n : R) = ∑ _i ∈ Finset.range n, (1 : R) := by simp
-    rw [hcast, ← Finset.sum_sub_distrib]
-    refine v.map_sum_lt one_ne_zero fun i _ => ?_
-    rw [hgeom, map_mul]
-    exact (mul_le_of_le_one_left' (v.map_sum_le fun j _ => by simp [ha])).trans_lt hx
-  have hs : v (∑ i ∈ Finset.range n, (1 + x) ^ i) = 1 := by
-    simpa [hn] using v.map_add_eq_of_lt_left (hsum.trans_eq hn.symm)
-  rw [hgeom, map_mul, hs, one_mul]
+  let s : R := ∑ i ∈ Finset.range n, (1 + x) ^ i
+  have hval : v (1 + x) ≤ 1 := (v.map_add 1 x).trans (by simp [hx.le])
+  have hsum : v (s - n) < v (n : R) := by
+    simpa [s, hn] using (v.map_geom_sum_sub_natCast_le hval n).trans_lt (by simpa using hx)
+  have hs : v s = 1 := by
+    simpa only [sub_add_cancel, hn] using v.map_add_eq_of_lt_right hsum
+  rw [← geom_sum_mul, add_sub_cancel_left, map_mul, hs, one_mul]
 
 end Ring
 
