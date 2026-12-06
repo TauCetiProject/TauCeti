@@ -14,6 +14,7 @@ public import TauCeti.NumberTheory.RamificationInertia.Splitting
 import TauCeti.NumberTheory.NumberField.Ideal.DegreeOne
 import TauCeti.NumberTheory.NumberField.Ideal.IntegersRat
 import TauCeti.NumberTheory.NumberField.Ideal.AdicCompletion
+import TauCeti.RingTheory.Ideal.PrimesOver
 
 /-!
 # Complete splitting in number fields
@@ -231,3 +232,13 @@ theorem exists_isPrime_and_absNorm_eq_of_ncard_primesOver_eq_finrank
   exact ⟨I, hI, hover, absNorm_eq_of_ncard_primesOver_eq_finrank I hsplit⟩
 
 end TauCeti
+
+/-- Complete splitting agrees in a number field and its embedded image. -/
+theorem AlgHom.ncard_primesOver_fieldRange_eq_finrank_iff
+    {L Ω : Type*} [Field L] [NumberField L] [Field Ω] [CharZero Ω]
+    (e : L →ₐ[ℚ] Ω) (p : ℕ) :
+    ((Ideal.span {(p : ℤ)}).primesOver (𝓞 e.fieldRange)).ncard = finrank ℚ e.fieldRange ↔
+      ((Ideal.span {(p : ℤ)}).primesOver (𝓞 L)).ncard = finrank ℚ L := by
+  rw [Ideal.ncard_primesOver_congr
+    (RingOfIntegers.mapRingEquiv e.equivFieldRange.toRingEquiv).toIntAlgEquiv,
+    ← e.equivFieldRange.toLinearEquiv.finrank_eq]

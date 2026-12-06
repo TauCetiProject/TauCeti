@@ -9,6 +9,7 @@ public import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 public import TauCeti.NumberTheory.ComplexMultiplication.HomothetyClass
 public import TauCeti.NumberTheory.ModularForms.LevelOne.MultiplierModularEquation
 public import TauCeti.NumberTheory.ModularForms.LevelOne.SingularModuli
+import TauCeti.NumberTheory.NumberField.Quadratic.Conjugation.ComplexEmbedding
 import Mathlib.NumberTheory.NumberField.Norm
 
 /-!
@@ -61,8 +62,7 @@ theorem exists_jInvariant_eq_j_and_mem_leftOrder (hK : Module.finrank ℚ K = 2)
   · have h : σ a ∈ L.lattice.leftOrder.toSubring := by
       rw [toSubring_leftOrder_lattice_eq_map hL]
       exact Subring.mem_map.mpr ⟨a, O.order_le_multiplierRing I a.property, rfl⟩
-    change σ a ∈ L.lattice.leftOrder at h
-    rwa [hτ, PeriodPair.leftOrder_lattice_smul] at h
+    simpa only [Subalgebra.mem_toSubring, hτ, PeriodPair.leftOrder_lattice_smul] using h
 
 /-- Every ideal class of an imaginary quadratic order has a quadratic period. -/
 theorem exists_quadratic_jInvariant_eq_j (hK : Module.finrank ℚ K = 2)
@@ -108,27 +108,6 @@ theorem isIntegral_jInvariant (hK : Module.finrank ℚ K = 2)
   exact NumberFieldOrder.isIntegral_jInvariant hK hσ I
 
 end TauCeti.GlobalNumberFields.IdealClassMonoid
-
-namespace NumberField.ComplexEmbedding
-
-/-- At a nonreal embedding of a quadratic number field the norm is the squared
-complex modulus. -/
-theorem normSq_eq_norm_of_finrank_eq_two {K : Type*} [Field K] [NumberField K]
-    (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ} (hσ : ¬ IsReal σ) (a : K) :
-    Complex.normSq (σ a) = (Algebra.norm ℚ a : ℝ) := by
-  classical
-  have hne : σ ≠ conjugate σ := fun h ↦ hσ (isReal_iff.mpr h.symm)
-  have huniv : ({σ, conjugate σ} : Finset (K →+* ℂ)) = Finset.univ :=
-    Finset.eq_of_subset_of_card_le (Finset.subset_univ _) (by
-      rw [Finset.card_univ, NumberField.Embeddings.card, hK, Finset.card_pair hne])
-  have h : ((Algebra.norm ℚ a : ℚ) : ℂ) = (Complex.normSq (σ a) : ℂ) := by
-    rw [← eq_ratCast (algebraMap ℚ ℂ) (Algebra.norm ℚ a), Algebra.norm_eq_prod_embeddings ℚ ℂ a,
-      ← Fintype.prod_equiv (RingHom.equivRatAlgHom K ℂ) (fun φ : K →+* ℂ => φ a)
-        (fun φ : K →ₐ[ℚ] ℂ => φ a) (fun φ => by simp [RingHom.equivRatAlgHom]),
-      ← huniv, Finset.prod_pair hne, conjugate_coe_eq, Complex.mul_conj]
-  exact_mod_cast h.symm
-
-end NumberField.ComplexEmbedding
 
 namespace TauCeti.GlobalNumberFields.NumberFieldOrder
 

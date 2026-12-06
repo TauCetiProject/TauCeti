@@ -5,15 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ComplexMultiplication.IdealClassBridge
+public import TauCeti.NumberTheory.ComplexMultiplication.IdealClass.Period
 public import TauCeti.NumberTheory.NumberField.Global.Orders.RayClass
 
 /-!
 # Elliptic invariants of invertible ideal classes
 
+The identification of the Picard group with the units of the ideal-class monoid gives an
+injective map from invertible ideal classes to their elliptic invariants. These values are
+algebraic integers, and the map agrees with the invariant of a representative fractional ideal.
+
 ## Provenance
 
-Based on Xiangmiao Yin’s [finite-exception argument for Cox (11.31)](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Main.lean#L230-L260).
+Xiangmiao Yin proves that the elliptic invariant distinguishes invertible ideal classes in
+[the formalization of Cox, Theorem 10.9](https://github.com/SmwYin/XYin/blob/4a4dad60387ca9cda6ce6cf258a42a3438fc7d6e/XYin/PhD/Cox/Theorem11_1/Orders.lean#L1307-L1319).
 -/
 
 public noncomputable section
@@ -24,7 +29,7 @@ namespace TauCeti.GlobalNumberFields.IdealClassMonoid
 
 variable {K : Type*} [Field K] [NumberField K] {O : NumberFieldOrder K}
 
-/-- The elliptic invariant of an invertible ideal class of the oriented quadratic order. -/
+/-- The elliptic invariant of an invertible ideal class of `O` at the nonreal embedding `σ`. -/
 def picJInvariant (hK : Module.finrank ℚ K = 2) {σ : K →+* ℂ}
     (hσ : ¬ ComplexEmbedding.IsReal σ) (c : Pic O) : ℂ :=
   ((picEquivUnits O c : (IdealClassMonoid O)ˣ) : IdealClassMonoid O).jInvariant hK hσ
