@@ -157,12 +157,9 @@ theorem _root_.GeneralizingMap.componentGraph_adj_irreducibleComponentsMap_iff
     {C D : irreducibleComponents X} :
     (componentGraph Y).Adj (irreducibleComponentsMap f h.mapsTo C)
         (irreducibleComponentsMap f h.mapsTo D) ↔ (componentGraph X).Adj C D := by
-  have hinj : Function.Injective (irreducibleComponentsMap f h.mapsTo) := by
-    intro A B hAB
-    apply Subtype.ext (h.injOn A.property B.property ?_)
-    simpa only [coe_irreducibleComponentsMap] using congrArg Subtype.val hAB
   refine ⟨fun hadj ↦ componentGraph_adj.mpr ⟨fun hCD ↦ hadj.ne (congrArg _ hCD), ?_⟩,
-    h.mapsTo.componentGraph_adj_irreducibleComponentsMap_of_injective hinj⟩
+    h.mapsTo.componentGraph_adj_irreducibleComponentsMap_of_injective
+      h.bijective_irreducibleComponentsMap.injective⟩
   obtain ⟨y, hyC, hyD⟩ := (componentGraph_adj.mp hadj).2
   simp only [coe_irreducibleComponentsMap] at hyC hyD
   obtain ⟨x, rfl⟩ := hs y
@@ -182,11 +179,7 @@ noncomputable def _root_.GeneralizingMap.componentGraphIsoOfBijOn [QuasiSober Y]
     (hs : Function.Surjective f)
     (h : BijOn (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
     componentGraph X ≃g componentGraph Y :=
-  RelIso.ofBijective (irreducibleComponentsMap f h.mapsTo)
-    (by
-      convert h.bijective using 1
-      funext C
-      exact Subtype.ext (coe_irreducibleComponentsMap f h.mapsTo C))
+  RelIso.ofBijective (irreducibleComponentsMap f h.mapsTo) h.bijective_irreducibleComponentsMap
     (fun _ _ ↦ hf.componentGraph_adj_irreducibleComponentsMap_iff hs h)
 
 /-- The graph isomorphism sends each component to the closure of its image. -/

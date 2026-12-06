@@ -175,10 +175,39 @@ theorem coe_irreducibleComponentsMap (f : X → Y)
     (irreducibleComponentsMap f hf C : Set Y) = closure (f '' C) :=
   (rfl)
 
+/-- The induced map is injective exactly when closure of image is injective on components. -/
+@[simp]
+theorem _root_.Set.MapsTo.injective_irreducibleComponentsMap_iff {f : X → Y}
+    (hf : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
+    Function.Injective (irreducibleComponentsMap f hf) ↔
+      InjOn (fun C ↦ closure (f '' C)) (irreducibleComponents X) := by
+  simpa only [irreducibleComponentsMap] using hf.restrict_inj
+
+/-- The induced map is surjective exactly when every target component is the closure of the
+image of a source component. -/
+@[simp]
+theorem _root_.Set.MapsTo.surjective_irreducibleComponentsMap_iff {f : X → Y}
+    (hf : MapsTo (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
+    Function.Surjective (irreducibleComponentsMap f hf) ↔
+      SurjOn (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y) := by
+  simpa only [irreducibleComponentsMap] using hf.restrict_surjective_iff
+
+/-- A bijection on irreducible components by closure of image induces a bijective component
+map. -/
+theorem _root_.Set.BijOn.bijective_irreducibleComponentsMap {f : X → Y}
+    (h : BijOn (fun C ↦ closure (f '' C)) (irreducibleComponents X) (irreducibleComponents Y)) :
+    Function.Bijective (irreducibleComponentsMap f h.mapsTo) := by
+  simpa only [irreducibleComponentsMap] using h.bijective
+
+/-- Taking the closure of the image under the identity preserves irreducible components. -/
+theorem mapsTo_closure_image_id_irreducibleComponents :
+    MapsTo (fun C ↦ closure (id '' C)) (irreducibleComponents X) (irreducibleComponents X) :=
+  fun C hC ↦ by simpa only [image_id, (isClosed_of_mem_irreducibleComponents C hC).closure_eq]
+
 /-- The identity induces the identity on irreducible components. -/
-theorem _root_.Set.MapsTo.irreducibleComponentsMap_id
-    (h : MapsTo (fun C ↦ closure (id '' C)) (irreducibleComponents X) (irreducibleComponents X)) :
-    irreducibleComponentsMap id h = id :=
+@[simp]
+theorem irreducibleComponentsMap_id :
+    irreducibleComponentsMap id (mapsTo_closure_image_id_irreducibleComponents (X := X)) = id :=
   funext fun C ↦ Subtype.ext <| by
     simp [(isClosed_of_mem_irreducibleComponents _ C.property).closure_eq]
 
