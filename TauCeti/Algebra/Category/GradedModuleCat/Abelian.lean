@@ -64,6 +64,8 @@ graded abelian category, whose canonical exact structure is
   forgetful functor `TauCeti.GradedModuleCat.toModuleCat`.
 * `TauCeti.GradedModuleCat.exact_iff`: a short complex of graded modules is exact exactly when its
   underlying linear maps are exact.
+* `TauCeti.GradedModuleCat.shortExact_kernelι`: the inclusion of the kernel of a surjective map
+  and the map itself form a short exact sequence.
 * `TauCeti.GradedModuleCat.shortExact_cokernelπ`: a monomorphism and the projection onto its
   cokernel form a short exact sequence.
 -/
@@ -358,6 +360,15 @@ theorem exact_iff {S : ShortComplex (GradedModuleCat.{v} 𝒜)} :
   rw [← S.exact_map_iff_of_faithful toModuleCat,
     ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
   rfl
+
+/-- The kernel inclusion of a surjective morphism of graded modules followed by that morphism
+is a short exact sequence. -/
+theorem shortExact_kernelι (hf : Function.Surjective f.hom) :
+    (ShortComplex.mk (kernelι f) f (kernelι_comp f)).ShortExact := by
+  let S := ShortComplex.mk (kernelι f) f (kernelι_comp f)
+  have hK : IsLimit (KernelFork.ofι S.f S.zero) := kernelIsLimit f
+  exact ShortComplex.ShortExact.mk' (S.exact_of_f_is_kernel hK)
+    (mono_of_isLimit_fork hK) ((epi_iff_surjective f).2 hf)
 
 /-- A monomorphism of graded modules followed by the projection onto its cokernel is a short
 exact sequence. -/

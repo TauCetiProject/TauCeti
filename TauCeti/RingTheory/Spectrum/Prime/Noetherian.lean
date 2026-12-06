@@ -49,7 +49,7 @@ theorem exists_notMem_forall_of_noetherian [IsNoetherianRing S] (P : Ideal S →
       obtain ⟨hne, hq₁m⟩ := Finset.mem_erase.mp hq₁
       rw [Set.Finite.mem_toFinset] at hq₁m
       exact hne (le_antisymm hq₁le (hq₀.2 hq₁m.1 hq₁le))
-    obtain ⟨b, hb, hbq₀⟩ := IsConcreteLE.not_le_iff_exists.mp hnot
+    obtain ⟨b, hb, hbq₀⟩ := not_le_iff_exists_mem_notMem.mp hnot
     have hab : a * b ∉ I := fun h ↦
       (hq₀p.mul_mem_iff_mem_or_mem.mp (hq₀.1.2 h)).elim ha hbq₀
     have hbad : ¬ ∀ q' ∈ {q' : Ideal S | q'.IsPrime ∧ ¬ P q'}, a * b ∈ q' :=
@@ -69,7 +69,7 @@ theorem exists_notMem_forall_of_noetherian [IsNoetherianRing S] (P : Ideal S →
     intro hP
     obtain ⟨q₀, hq₀, hq₀le⟩ := Ideal.exists_minimalPrimes_le hIq'
     exact hmin q₀ hq₀ (hgen q' q₀ hq' hq₀.1.1 hq₀le hP)
-  obtain ⟨a, haI, haq⟩ := IsConcreteLE.not_le_iff_exists.mp fun hle ↦ hbad q inferInstance hle hq
+  obtain ⟨a, haI, haq⟩ := not_le_iff_exists_mem_notMem.mp fun hle ↦ hbad q inferInstance hle hq
   refine ⟨a, haq, fun q' hq' haq' ↦ ?_⟩
   by_contra hP
   exact haq' (hI q' hq' hP haI)

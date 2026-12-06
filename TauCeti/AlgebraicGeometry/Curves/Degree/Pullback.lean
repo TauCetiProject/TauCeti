@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.CartierDivisor.Effective.Degree
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Pullback
 public import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 public import TauCeti.AlgebraicGeometry.Morphisms.Finite.ProjectionFormula
+public import TauCeti.AlgebraicGeometry.Morphisms.Modification.Basic
+import TauCeti.AlgebraicGeometry.Birational.TopologicalDegree.Birationality
 import TauCeti.AlgebraicGeometry.Noetherian
 
 /-!
@@ -33,7 +35,9 @@ argument gives `deg_k (g^* L) = [K(C') : K(C)] · deg_k L`
 divisor because `C'` is integral and `g` dominant, and the projection formula for orders of
 vanishing gives `dim_k Γ(g⁻¹ E, 𝒪) = [K(C') : K(C)] · dim_k Γ(E, 𝒪)`
 (`AlgebraicGeometry.Scheme.IdealSheafData.IsEffectiveCartier.finrank_comap_subschemeι_comp`),
-even at the singular points of `C`, where `g` need not be flat.
+even at the singular points of `C`, where `g` need not be flat. A finite modification, such as the
+normalization of `C`, induces an isomorphism of function fields, so it preserves degrees
+(`LineBundleClass.eulerDegree_pullback_of_isModification`).
 
 ## Main results
 
@@ -41,6 +45,8 @@ even at the singular points of `C`, where `g` need not be flat.
   morphism `g` of constant rank `n` onto an integral proper curve.
 * `LineBundleClass.eulerDegree_pullback_of_isDominant`: `deg (g^* L) = [K(C') : K(C)] · deg L` for
   a finite dominant morphism from an integral scheme onto an integral proper curve.
+* `LineBundleClass.eulerDegree_pullback_of_isModification`: `deg (g^* L) = deg L` for a finite
+  modification `g` from an integral scheme onto an integral proper curve.
 
 ## References
 
@@ -179,6 +185,16 @@ theorem eulerDegree_pullback_of_isDominant [IsIntegral C'] [IsDominant g] (a : L
   have : IsNoetherian C := isNoetherian_of_finiteType (C ↘ Spec (.of k))
   exact eulerDegree_pullback_of_finrank_comap k g (fun I hI _ ↦
     ⟨hI.comap_of_isDominant g, hI.finrank_comap_subschemeι_comp g _ default⟩) a
+
+/-- **Degrees are invariant under finite modifications.** Let `C` be as in
+`LineBundleClass.eulerDegree_pullback_of_finrank_eq`, possibly singular, and let `g : C' ⟶ C` be a
+finite modification over `k` from an integral scheme with finite-dimensional `H⁰(C', 𝒪_{C'})` and
+`H¹(C', 𝒪_{C'})`, for instance the normalization of `C`. Then `deg (g^* L) = deg L` for every
+line-bundle class on `C`. -/
+theorem eulerDegree_pullback_of_isModification [IsIntegral C'] [IsModification g]
+    (a : LineBundleClass C) : eulerDegree k (pullback g a) = eulerDegree k a := by
+  rw [eulerDegree_pullback_of_isDominant k g a, ← Scheme.Hom.topologicalDegree_toRationalMap,
+    IsModification.topologicalDegree_toRationalMap, Nat.cast_one, one_mul]
 
 end Curve
 

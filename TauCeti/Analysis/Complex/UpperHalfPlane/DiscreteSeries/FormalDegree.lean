@@ -7,9 +7,12 @@ module
 
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.Irreducible
 public import TauCeti.Analysis.Complex.UpperHalfPlane.DiscreteSeries.SquareIntegrable
+public import TauCeti.RepresentationTheory.Continuous.Unitary.FormalDegree
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.LowestWeight
 import TauCeti.Analysis.Complex.UpperHalfPlane.Bergman.Nonzero
 import TauCeti.Analysis.Complex.UpperHalfPlane.Cayley
+import TauCeti.MeasureTheory.Group.Lattice.SpecialLinearTwo.Basic
+import TauCeti.RepresentationTheory.Continuous.Unitary.SquareIntegrable
 
 /-!
 # The kernel vector of `i` and the formal degree of the holomorphic discrete series
@@ -41,7 +44,18 @@ orthogonality relation
 
 (`TauCeti.lintegral_enorm_inner_discreteSeriesKernelI_sq_eq_div`), the formal degree `d_n` of the
 holomorphic discrete series of weight `n` for this Haar measure, evaluated on the vector `K_i`.
-Schur orthogonality for general coefficients `⟪v, π_n(·) u⟫` is not proved here.
+
+The representation is strongly continuous, unitary and topologically irreducible, and the Haar
+measure of `SL(2, ℝ)` is invariant under left translation and inversion, so Schur orthogonality for
+square-integrable representations
+(`ContRepresentation.IsTopologicallyIrreducible.exists_hasFormalDegree`) gives a formal degree, and
+the relation on `K_i` identifies it as `d_n`
+(`ContRepresentation.HasFormalDegree.eq_of_lintegral_enorm_inner_sq_eq`): for all `v, w ∈ A²_n`,
+
+`∫ |⟪π_n(g) v, w⟫|² dg = ‖v‖² ‖w‖² / d_n`
+
+(`TauCeti.hasFormalDegree_holomorphicDiscreteSeriesContRepresentation`,
+`TauCeti.formalDegree_holomorphicDiscreteSeriesContRepresentation`).
 
 ## Main results
 
@@ -51,6 +65,10 @@ Schur orthogonality for general coefficients `⟪v, π_n(·) u⟫` is not proved
 * `TauCeti.representative_discreteSeriesKernelI_I`: `K(i, i) = (n - 1) / (4 π)` for `n ≥ 2`.
 * `TauCeti.lintegral_enorm_inner_discreteSeriesKernelI_sq_eq_div`:
   `∫ |⟪K_i, π_n(g) u⟫|² dg = ‖K_i‖ ^ 2 ‖u‖ ^ 2 / ((n - 1) / (4 π))` for `n ≥ 2`.
+* `TauCeti.hasFormalDegree_holomorphicDiscreteSeriesContRepresentation`: `π_n` has formal degree
+  `(n - 1) / (4 π)` for `n ≥ 2`.
+* `TauCeti.formalDegree_holomorphicDiscreteSeriesContRepresentation`: its formal degree is
+  `(n - 1) / (4 π)`.
 
 ## References
 
@@ -157,5 +175,37 @@ theorem lintegral_enorm_inner_discreteSeriesKernelI_sq_eq_div (hn : 2 ≤ n)
     norm_discreteSeriesKernelI_sq hn]
   congr 1
   field_simp
+
+/-- **The formal degree of the holomorphic discrete series**: for `n ≥ 2`,
+`∫ |⟪π_n(g) v, w⟫|² dg = ‖v‖² ‖w‖² / ((n - 1) / (4 π))` for all `v, w ∈ A²_n`. -/
+theorem hasFormalDegree_holomorphicDiscreteSeriesContRepresentation (hn : 2 ≤ n) :
+    (holomorphicDiscreteSeriesContRepresentation n).HasFormalDegree volume
+      ((n - 1) / (4 * π)) := by
+  set π' := holomorphicDiscreteSeriesContRepresentation n
+  set K := discreteSeriesKernelI n
+  have hK (u : discreteSeriesSpace n) : ∫⁻ g, ‖⟪π' g u, K⟫_ℂ‖ₑ ^ 2 =
+      ENNReal.ofReal (‖K‖ ^ 2 * ‖u‖ ^ 2 / ((n - 1) / (4 * π))) := by
+    rw [← lintegral_enorm_inner_discreteSeriesKernelI_sq_eq_div hn u]
+    refine lintegral_congr fun g ↦ ?_
+    rw [← ofReal_norm, ← ofReal_norm, norm_inner_symm,
+      holomorphicDiscreteSeriesContRepresentation_apply]
+  have hK0 := discreteSeriesKernelI_ne_zero hn
+  have hirr := isTopologicallyIrreducible_holomorphicDiscreteSeriesContRepresentation hn
+  obtain ⟨d, hd⟩ :=
+    hirr.exists_hasFormalDegree isUnitary_holomorphicDiscreteSeriesContRepresentation
+      (fun u ↦ by simpa [π'] using continuous_holomorphicDiscreteSeries_apply u) hK0 fun u ↦ by
+        rw [hK]
+        exact ENNReal.ofReal_lt_top
+  have hn1 : (0 : ℝ) < (n - 1) / (4 * π) := by
+    have : (2 : ℝ) ≤ n := by exact_mod_cast hn
+    exact div_pos (by linarith) (by positivity)
+  exact hd.eq_of_lintegral_enorm_inner_sq_eq hK0 hK0 hn1 (hK K) ▸ hd
+
+/-- **The formal degree of the holomorphic discrete series** of weight `n ≥ 2` is
+`(n - 1) / (4 π)`. -/
+theorem formalDegree_holomorphicDiscreteSeriesContRepresentation (hn : 2 ≤ n) :
+    (holomorphicDiscreteSeriesContRepresentation n).formalDegree volume = (n - 1) / (4 * π) :=
+  have := (isTopologicallyIrreducible_holomorphicDiscreteSeriesContRepresentation hn).nontrivial
+  (hasFormalDegree_holomorphicDiscreteSeriesContRepresentation hn).formalDegree_eq
 
 end TauCeti

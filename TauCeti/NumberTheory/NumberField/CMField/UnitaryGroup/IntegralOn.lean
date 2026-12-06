@@ -1,0 +1,334 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Data.Set.Image
+public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support
+import Mathlib.Topology.Algebra.Group.Matrix
+
+/-!
+# Levels at a set of places and representatives of their cosets
+
+Let `E` be a CM field, `G_f = U(1_n)(𝔸_f)` its finite adelic unitary group and
+`K₀ = G_f ∩ GL_n(Ô)` its integral subgroup. For a set `A` of finite places, the **level at `A`**
+`K_A` (`TauCeti.finiteAdelicUnitaryGroup.integralOn E ι A`) is the subgroup of the `g ∈ G_f`
+whose component `g_w` lies in `GL_n(𝒪_w)` at every place `w ∈ A`. It contains `K₀`, so it is
+open, and it only depends on `A ∪ conj A`, because the components of `g ∈ G_f` at `w` and at
+`conj w` determine each other.
+
+Write `G_f^A` for the elements of `G_f` supported on `A ∪ conj A`
+(`TauCeti.finiteAdelicUnitaryGroup.supportedOn E ι (A ∪ conjPlace ⁻¹' A)`). Every coset
+`q ∈ G_f/K_A` has a representative in `G_f^A`: the cut along `A ∪ conj A` of a chosen member of
+`q`, which agrees with that member at the places of `A ∪ conj A` and is `1` elsewhere
+(`TauCeti.finiteAdelicUnitaryGroup.cosetRep`). Sums over `G_f/K_A` indexed by these
+representatives, such as series of translates `Σ_q c(r(q)) y(g r(q))`, therefore only involve
+elements with components at the places of `A ∪ conj A`. Two elements of `G_f^A` represent the
+same coset exactly when they differ by an element of `K₀ ∩ G_f^A`; the representative of `q` lies
+in `K₀` exactly when `q` is the trivial coset.
+
+If `A₂` is disjoint from `A₁ ∪ conj A₁`, the cosets of the level at `A₁ ∪ A₂` are the pairs of a
+coset at `A₁` and a coset at `A₂`
+(`TauCeti.finiteAdelicUnitaryGroup.quotientIntegralOnUnionEquiv`), and the coset of a pair is
+represented by the product of the representatives
+(`TauCeti.finiteAdelicUnitaryGroup.bijective_mk_cosetRep_mul`). This is what makes sums over the
+cosets of `K_A` multiplicative over disjoint sets of places.
+
+## Main definitions
+
+* `TauCeti.finiteAdelicUnitaryGroup.integralOn E ι A`: the level `K_A`.
+* `TauCeti.finiteAdelicUnitaryGroup.cosetRep q`: the representative of `q ∈ G_f/K_A` supported on
+  `A ∪ conj A`.
+* `TauCeti.finiteAdelicUnitaryGroup.quotientIntegralOnUnionEquiv`: for `A₂` disjoint from
+  `A₁ ∪ conj A₁`, the bijection `G_f/K_{A₁ ∪ A₂} ≃ G_f/K_{A₁} × G_f/K_{A₂}`.
+
+## Main results
+
+* `TauCeti.finiteAdelicUnitaryGroup.integralOn_univ`: the level at all finite places is `K₀`.
+* `TauCeti.finiteAdelicUnitaryGroup.integralOn_union_preimage_conjPlace`: `K_{A ∪ conj A} = K_A`.
+* `TauCeti.finiteAdelicUnitaryGroup.isOpen_integralOn`: `K_A` is open.
+* `TauCeti.finiteAdelicUnitaryGroup.mk_cosetRep`: `cosetRep q` represents `q`.
+* `TauCeti.finiteAdelicUnitaryGroup.mk_eq_mk_iff_of_mem_supportedOn`: two elements of `G_f^A`
+  represent the same coset of `K_A` exactly when they differ by an element of `K₀ ∩ G_f^A`.
+* `TauCeti.finiteAdelicUnitaryGroup.cosetRep_mem_integralAdelicUnitaryGroup_iff`: the
+  representative of `q` lies in `K₀` exactly when `q` is the trivial coset.
+* `TauCeti.finiteAdelicUnitaryGroup.mk_mul_eq_mk_iff`: for `A₂` disjoint from `A₁ ∪ conj A₁`, a
+  product `u₁ u₂` with `u_i ∈ G_f^{A_i}` represents the coset of `g` at `A₁ ∪ A₂` exactly when each
+  `u_i` represents the coset of `g` at `A_i`.
+* `TauCeti.finiteAdelicUnitaryGroup.bijective_mk_cosetRep_mul`: for such `A₁`, `A₂`, the map
+  `(q₁, q₂) ↦ r(q₁) r(q₂) K_{A₁ ∪ A₂}` is a bijection `G_f/K_{A₁} × G_f/K_{A₂} → G_f/K_{A₁ ∪ A₂}`.
+
+## Attribution
+
+The level at a set of places, the representatives of its cosets and the bijection for disjoint
+sets of places follow `New.SiegelWeil.localLevel`, `New.SiegelWeil.cosetRep`,
+`New.SiegelWeil.mk_cosetRep`, `New.SiegelWeil.mk_eq_mk_iff_of_supportedOn`,
+`New.SiegelWeil.mk_mul_eq_mk_iff` and `New.SiegelWeil.bijective_mk_cosetRep_mul` in the file
+`src/Lib/SiegelWeil/UnramifiedSeries/VacuumCoefficients.lean` of grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC). The
+formalization here is written independently, on the supports and cuts of
+`TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Support`.
+-/
+
+public section
+noncomputable section
+
+open IsDedekindDomain IsDedekindDomain.HeightOneSpectrum Matrix NumberField NumberField.IsCMField
+
+namespace TauCeti.finiteAdelicUnitaryGroup
+
+variable {E : Type*} [Field E] [NumberField E] [IsCMField E] {ι : Type*} [Fintype ι]
+  [DecidableEq ι]
+
+/-! ### The level at a set of places -/
+
+variable (E ι) in
+/-- The **level at a set `A` of finite places**: the subgroup `K_A` of the elements of `G_f` whose
+component `g_w` lies in `GL_n(𝒪_w)` at every place `w ∈ A`. -/
+def integralOn (A : Set (HeightOneSpectrum (𝓞 E))) : Subgroup (finiteAdelicUnitaryGroup E ι) :=
+  ⨅ w ∈ A, (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range.comap
+    (proj E ι w)
+
+/-- `g` lies in the level at `A` exactly when `g_w ∈ GL_n(𝒪_w)` at every place `w ∈ A`. -/
+@[simp low]
+theorem mem_integralOn_iff {A : Set (HeightOneSpectrum (𝓞 E))}
+    {g : finiteAdelicUnitaryGroup E ι} :
+    g ∈ integralOn E ι A ↔ ∀ w ∈ A, proj E ι w g ∈
+      (GeneralLinearGroup.map (n := ι) (w.adicCompletionIntegers E).subtype).range := by
+  simp only [integralOn, Subgroup.mem_iInf, Subgroup.mem_comap]
+
+/-- The level at a larger set of places is smaller. -/
+theorem integralOn_antitone : Antitone (integralOn E ι) := fun _ _ hAB _ hg ↦
+  mem_integralOn_iff.2 fun w hw ↦ mem_integralOn_iff.1 hg w (hAB hw)
+
+/-- The level at the empty set of places is all of `G_f`. -/
+@[simp]
+theorem integralOn_empty : integralOn E ι ∅ = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ mem_integralOn_iff.2 fun _ hw ↦ (Set.notMem_empty _ hw).elim
+
+/-- The level at all finite places is the integral subgroup `K₀`. -/
+@[simp]
+theorem integralOn_univ : integralOn E ι Set.univ = integralAdelicUnitaryGroup E ι := by
+  ext g
+  simp only [mem_integralOn_iff, Set.mem_univ, true_imp_iff,
+    mem_integralAdelicUnitaryGroup_iff_forall_place]
+
+/-- The level at `A ∪ B` is the intersection of the levels at `A` and at `B`. -/
+theorem integralOn_union (A B : Set (HeightOneSpectrum (𝓞 E))) :
+    integralOn E ι (A ∪ B) = integralOn E ι A ⊓ integralOn E ι B := by
+  rw [integralOn, integralOn, integralOn, iInf_union]
+
+/-- The integral subgroup `K₀` lies in the level at every set of places. -/
+theorem integralAdelicUnitaryGroup_le_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :
+    integralAdelicUnitaryGroup E ι ≤ integralOn E ι A :=
+  integralOn_univ (E := E) (ι := ι) ▸ integralOn_antitone (Set.subset_univ A)
+
+/-- The level at the conjugate of `A` is the level at `A`. -/
+@[simp]
+theorem integralOn_preimage_conjPlace (A : Set (HeightOneSpectrum (𝓞 E))) :
+    integralOn E ι (conjPlace ⁻¹' A) = integralOn E ι A := by
+  ext g
+  simp only [mem_integralOn_iff, Set.mem_preimage]
+  refine ⟨fun h w hw ↦ ?_, fun h w hw ↦ (proj_conjPlace_mem_range_iff g w).1 (h _ hw)⟩
+  rw [← conjPlace_conjPlace w] at hw ⊢
+  exact (proj_conjPlace_mem_range_iff g _).2 (h _ hw)
+
+/-- The level at `A ∪ conj A` is the level at `A`. -/
+theorem integralOn_union_preimage_conjPlace (A : Set (HeightOneSpectrum (𝓞 E))) :
+    integralOn E ι (A ∪ conjPlace ⁻¹' A) = integralOn E ι A := by
+  rw [integralOn_union, integralOn_preimage_conjPlace, inf_idem]
+
+/-- The level at any set of places is open, as it contains the open subgroup `K₀`. -/
+theorem isOpen_integralOn (A : Set (HeightOneSpectrum (𝓞 E))) :
+    IsOpen (integralOn E ι A : Set (finiteAdelicUnitaryGroup E ι)) :=
+  Subgroup.isOpen_mono (integralAdelicUnitaryGroup_le_integralOn A)
+    (isOpen_integralAdelicUnitaryGroup E ι)
+
+/-! ### Cuts and the cosets of a level -/
+
+/-- Cutting `g` along a set `S ⊇ A` stable under conjugation does not change its coset modulo the
+level at `A`. -/
+theorem mk_cut {A S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S) (hAS : A ⊆ S)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    (cut E ι S hS g : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) = g := by
+  refine QuotientGroup.eq.2 (mem_integralOn_iff.2 fun w hw ↦ ?_)
+  rw [map_mul, map_inv, proj_cut_of_mem hS g (hAS hw), inv_mul_cancel]
+  exact one_mem _
+
+/-- For a set `S` stable under conjugation, the cut of `g` along `S` lies in `K₀` exactly when `g`
+lies in the level at `S`. -/
+theorem cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn
+    {S : Set (HeightOneSpectrum (𝓞 E))} (hS : conjPlace ⁻¹' S = S)
+    {g : finiteAdelicUnitaryGroup E ι} :
+    cut E ι S hS g ∈ integralAdelicUnitaryGroup E ι ↔ g ∈ integralOn E ι S := by
+  rw [cut_mem_integralAdelicUnitaryGroup_iff_forall_mem_range, mem_integralOn_iff]
+
+/-- Two elements supported on `A ∪ conj A` represent the same coset of the level at `A` exactly
+when they differ by an element of `K₀` supported on `A ∪ conj A`. -/
+theorem mk_eq_mk_iff_of_mem_supportedOn {A : Set (HeightOneSpectrum (𝓞 E))}
+    {u u' : finiteAdelicUnitaryGroup E ι} (hu : u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A))
+    (hu' : u' ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)) :
+    (u : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) = u' ↔
+      u⁻¹ * u' ∈ integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) := by
+  have hS := Function.Involutive.preimage_union_preimage conjPlace_conjPlace A
+  have hv : u⁻¹ * u' ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) := mul_mem (inv_mem hu) hu'
+  -- An element supported on `A ∪ conj A` is its own cut there.
+  have hK : u⁻¹ * u' ∈ integralAdelicUnitaryGroup E ι ↔ u⁻¹ * u' ∈ integralOn E ι A := by
+    conv_lhs => rw [← (cut_eq_self_iff hS).2 hv]
+    rw [cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn, integralOn_union_preimage_conjPlace]
+  rw [QuotientGroup.eq, Subgroup.mem_inf, hK, and_iff_left hv]
+
+/-! ### Representatives of the cosets of a level -/
+
+/-- The **representative of a coset** `q` of the level at `A`: the cut along `A ∪ conj A` of a
+chosen member of `q`, with the components of that member at the places of `A ∪ conj A` and `1`
+elsewhere. It represents `q` (`mk_cosetRep`) and is supported on `A ∪ conj A`
+(`cosetRep_mem_supportedOn`). -/
+def cosetRep {A : Set (HeightOneSpectrum (𝓞 E))}
+    (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) : finiteAdelicUnitaryGroup E ι :=
+  cut E ι (A ∪ conjPlace ⁻¹' A) (Function.Involutive.preimage_union_preimage conjPlace_conjPlace A)
+    q.out
+
+/-- The representative of `q` is the cut along `A ∪ conj A` of the chosen member `q.out`. -/
+theorem cosetRep_def {A : Set (HeightOneSpectrum (𝓞 E))}
+    (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :
+    cosetRep q = cut E ι (A ∪ conjPlace ⁻¹' A)
+      (Function.Involutive.preimage_union_preimage conjPlace_conjPlace A) q.out :=
+  (rfl)
+
+variable {A : Set (HeightOneSpectrum (𝓞 E))}
+
+/-- The representative of `q` represents `q`. -/
+@[simp]
+theorem mk_cosetRep (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :
+    (cosetRep q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) = q := by
+  rw [cosetRep_def, mk_cut _ Set.subset_union_left, QuotientGroup.out_eq']
+
+/-- Distinct cosets have distinct representatives. -/
+theorem cosetRep_injective :
+    Function.Injective (cosetRep : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A → _) :=
+  Function.LeftInverse.injective mk_cosetRep
+
+/-- The representative of `q` is supported on `A ∪ conj A`. -/
+@[simp]
+theorem cosetRep_mem_supportedOn (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :
+    cosetRep q ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A) := by
+  rw [cosetRep_def]
+  exact cut_mem_supportedOn _ _
+
+/-- At a place of `A ∪ conj A`, the representative of `q` has the component of the chosen member
+`q.out`. -/
+theorem proj_cosetRep_of_mem (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∈ A ∪ conjPlace ⁻¹' A) :
+    proj E ι w (cosetRep q) = proj E ι w q.out := by
+  rw [cosetRep_def, proj_cut_of_mem _ _ hw]
+
+/-- Away from `A ∪ conj A`, the representative of `q` has component `1`. -/
+theorem proj_cosetRep_of_notMem (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A)
+    {w : HeightOneSpectrum (𝓞 E)} (hw : w ∉ A ∪ conjPlace ⁻¹' A) :
+    proj E ι w (cosetRep q) = 1 :=
+  mem_supportedOn_iff.1 (cosetRep_mem_supportedOn q) w hw
+
+/-- An element `u` supported on `A ∪ conj A` differs from the representative of its coset by an
+element of `K₀` supported on `A ∪ conj A`. -/
+theorem inv_mul_cosetRep_mem {u : finiteAdelicUnitaryGroup E ι}
+    (hu : u ∈ supportedOn E ι (A ∪ conjPlace ⁻¹' A)) :
+    u⁻¹ * cosetRep (u : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) ∈
+      integralAdelicUnitaryGroup E ι ⊓ supportedOn E ι (A ∪ conjPlace ⁻¹' A) :=
+  (mk_eq_mk_iff_of_mem_supportedOn hu (cosetRep_mem_supportedOn _)).1 (mk_cosetRep _).symm
+
+/-- The representative of `q` lies in `K₀` exactly when `q` is the trivial coset `K_A`. -/
+theorem cosetRep_mem_integralAdelicUnitaryGroup_iff
+    (q : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) :
+    cosetRep q ∈ integralAdelicUnitaryGroup E ι ↔
+      q = ((1 : finiteAdelicUnitaryGroup E ι) :
+        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A) := by
+  rw [cosetRep_def, cut_mem_integralAdelicUnitaryGroup_iff_mem_integralOn,
+    integralOn_union_preimage_conjPlace, QuotientGroup.out_mem_iff]
+
+/-! ### Cosets at two disjoint sets of places -/
+
+section Union
+
+variable {A₁ A₂ : Set (HeightOneSpectrum (𝓞 E))}
+
+/-- **Cosets at two disjoint sets of places.** Let `A₂` be disjoint from `A₁ ∪ conj A₁`, and let
+`u₁`, `u₂` be supported on `A₁ ∪ conj A₁` and on `A₂ ∪ conj A₂`. Then `u₁ u₂` represents the coset
+of `g` modulo the level at `A₁ ∪ A₂` exactly when `u₁` represents the coset of `g` modulo the level
+at `A₁` and `u₂` represents the coset of `g` modulo the level at `A₂`. -/
+theorem mk_mul_eq_mk_iff (h : Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) A₂)
+    {u₁ u₂ : finiteAdelicUnitaryGroup E ι} (hu₁ : u₁ ∈ supportedOn E ι (A₁ ∪ conjPlace ⁻¹' A₁))
+    (hu₂ : u₂ ∈ supportedOn E ι (A₂ ∪ conjPlace ⁻¹' A₂)) (g : finiteAdelicUnitaryGroup E ι) :
+    ((u₁ * u₂ : finiteAdelicUnitaryGroup E ι) : finiteAdelicUnitaryGroup E ι ⧸
+        integralOn E ι (A₁ ∪ A₂)) = g ↔
+      (u₁ : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₁) = g ∧
+        (u₂ : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂) = g := by
+  -- At the places of `A₁` the component of `u₂` is `1`, and at those of `A₂` that of `u₁` is.
+  have h₁ (w) (hw : w ∈ A₁) : proj E ι w ((u₁ * u₂)⁻¹ * g) = proj E ι w (u₁⁻¹ * g) := by
+    have hu₂w := mem_supportedOn_iff.1 hu₂ w <| Set.disjoint_left.1
+      (Function.Involutive.disjoint_union_preimage conjPlace_conjPlace h) hw
+    simp only [_root_.mul_inv_rev, map_mul, map_inv, hu₂w, inv_one, one_mul]
+  have h₂ (w) (hw : w ∈ A₂) : proj E ι w ((u₁ * u₂)⁻¹ * g) = proj E ι w (u₂⁻¹ * g) := by
+    have hu₁w := mem_supportedOn_iff.1 hu₁ w (Set.disjoint_right.1 h hw)
+    simp only [_root_.mul_inv_rev, map_mul, map_inv, hu₁w, inv_one, mul_one]
+  simp only [QuotientGroup.eq, mem_integralOn_iff, Set.mem_union, or_imp, forall_and]
+  exact and_congr (forall₂_congr fun w hw ↦ by rw [h₁ w hw])
+    (forall₂_congr fun w hw ↦ by rw [h₂ w hw])
+
+variable (E ι) in
+/-- **The cosets at two disjoint sets of places.** If `A₂` is disjoint from `A₁ ∪ conj A₁`, the
+natural map `G_f/K_{A₁ ∪ A₂} → G_f/K_{A₁} × G_f/K_{A₂}` is a bijection; its inverse sends
+`(q₁, q₂)` to the coset of `r(q₁) r(q₂)` (`quotientIntegralOnUnionEquiv_symm_apply`). -/
+def quotientIntegralOnUnionEquiv (h : Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) A₂) :
+    finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A₁ ∪ A₂) ≃
+      (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₁) ×
+        (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂) where
+  toFun q := (Subgroup.quotientMapOfLE (integralOn_antitone Set.subset_union_left) q,
+    Subgroup.quotientMapOfLE (integralOn_antitone Set.subset_union_right) q)
+  invFun p := ((cosetRep p.1 * cosetRep p.2 : finiteAdelicUnitaryGroup E ι) :
+    finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A₁ ∪ A₂))
+  left_inv q := by
+    induction q using QuotientGroup.induction_on with | H g => ?_
+    simp only [Subgroup.quotientMapOfLE_apply_mk]
+    exact (mk_mul_eq_mk_iff h (cosetRep_mem_supportedOn _) (cosetRep_mem_supportedOn _) g).2
+      ⟨mk_cosetRep _, mk_cosetRep _⟩
+  right_inv p := by
+    obtain ⟨h₁, h₂⟩ := (mk_mul_eq_mk_iff h (cosetRep_mem_supportedOn p.1)
+      (cosetRep_mem_supportedOn p.2) (cosetRep p.1 * cosetRep p.2)).1 rfl
+    rw [mk_cosetRep] at h₁ h₂
+    simp only [Subgroup.quotientMapOfLE_apply_mk, ← h₁, ← h₂]
+
+/-- The bijection of cosets at two disjoint sets of places sends the coset of `g` to the pair of
+its cosets. -/
+@[simp]
+theorem quotientIntegralOnUnionEquiv_apply_mk (h : Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) A₂)
+    (g : finiteAdelicUnitaryGroup E ι) :
+    quotientIntegralOnUnionEquiv E ι h g = ((g : finiteAdelicUnitaryGroup E ι ⧸
+      integralOn E ι A₁), (g : finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂)) := by
+  simp only [quotientIntegralOnUnionEquiv, Equiv.coe_fn_mk, Subgroup.quotientMapOfLE_apply_mk]
+
+/-- The inverse of the bijection of cosets at two disjoint sets of places sends `(q₁, q₂)` to the
+coset of the product of the representatives. -/
+@[simp]
+theorem quotientIntegralOnUnionEquiv_symm_apply (h : Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) A₂)
+    (p : (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₁) ×
+      (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂)) :
+    (quotientIntegralOnUnionEquiv E ι h).symm p =
+      ((cosetRep p.1 * cosetRep p.2 : finiteAdelicUnitaryGroup E ι) :
+        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A₁ ∪ A₂)) := by
+  simp only [quotientIntegralOnUnionEquiv, Equiv.coe_fn_symm_mk]
+
+/-- **Products of representatives.** If `A₂` is disjoint from `A₁ ∪ conj A₁`, then
+`(q₁, q₂) ↦ r(q₁) r(q₂) K_{A₁ ∪ A₂}` is a bijection `G_f/K_{A₁} × G_f/K_{A₂} → G_f/K_{A₁ ∪ A₂}`. -/
+theorem bijective_mk_cosetRep_mul (h : Disjoint (A₁ ∪ conjPlace ⁻¹' A₁) A₂) :
+    Function.Bijective fun p : (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₁) ×
+        (finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι A₂) ↦
+      ((cosetRep p.1 * cosetRep p.2 : finiteAdelicUnitaryGroup E ι) :
+        finiteAdelicUnitaryGroup E ι ⧸ integralOn E ι (A₁ ∪ A₂)) :=
+  (quotientIntegralOnUnionEquiv E ι h).symm.bijective
+
+end Union
+
+end TauCeti.finiteAdelicUnitaryGroup

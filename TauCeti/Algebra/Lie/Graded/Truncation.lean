@@ -312,6 +312,21 @@ theorem ker_truncationMap_succ_le_center (k : ℕ) :
   rw [truncationMap, LieIdeal.ker_factor_le_center_iff]
   simpa only [degreeIdeal_zero, zero_add] using d.lie_degreeIdeal_le ℒ 0 k
 
+/-- In the truncation of order `m ≤ k + l + 1`, the kernels of the transitions to orders `k` and
+`l` have zero bracket. -/
+theorem lie_ker_truncationMap_eq_bot {k l m : ℕ} (hk : k ≤ m) (hl : l ≤ m) (hm : m ≤ k + l + 1) :
+    ⁅(d.truncationMap ℒ hk).ker, (d.truncationMap ℒ hl).ker⁆ = ⊥ := by
+  rw [eq_bot_iff, LieSubmodule.lie_le_iff]
+  intro x hx y hy
+  obtain ⟨x, rfl⟩ := LieSubmodule.Quotient.surjective_mk' (d.degreeIdeal ℒ m) x
+  obtain ⟨y, rfl⟩ := LieSubmodule.Quotient.surjective_mk' (d.degreeIdeal ℒ m) y
+  rw [LieHom.mem_ker, LieSubmodule.Quotient.mk'_apply, truncationMap_mk,
+    LieSubmodule.Quotient.mk_eq_zero'] at hx hy
+  rw [LieSubmodule.mem_bot, LieSubmodule.Quotient.mk'_apply,
+    LieSubmodule.Quotient.mk'_apply, ← LieSubmodule.Quotient.mk_bracket,
+    LieSubmodule.Quotient.mk_eq_zero']
+  exact d.degreeIdeal_antitone ℒ hm (d.lie_degreeIdeal_le ℒ k l (LieSubmodule.lie_mem_lie hx hy))
+
 /-- The kernel of the transition from order `k + 1` to order `k` is abelian. -/
 instance isLieAbelian_ker_truncationMap_succ (k : ℕ) :
     IsLieAbelian (d.truncationMap ℒ (Nat.le_succ k)).ker :=

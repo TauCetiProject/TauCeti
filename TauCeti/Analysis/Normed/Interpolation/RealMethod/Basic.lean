@@ -60,7 +60,9 @@ Here `K` is Peetre's `K`-functional `CompatibleCouple.kFunctional` and `dt / t` 
 * `CompatibleCouple.kMethodConst_eq`: `c_{θ,q} = (θ (1 - θ) q) ^ (-1 / q)` for `0 < θ < 1` and
   finite `q ≠ 0`, and `c_{θ,∞} = 1` for `0 ≤ θ ≤ 1` (`CompatibleCouple.kMethodConst_top`); by
   `CompatibleCouple.kMethodENorm_refl`, for the couple `(X, X)` the norm is
-  `‖u‖_{θ,q} = c_{θ,q} ‖u‖`. For instance `c_{1/2,2} = 2 ^ (1 / 2)` and `c_{1/2,∞} = 1`.
+  `‖u‖_{θ,q} = c_{θ,q} ‖u‖`, and more generally `‖u‖_{θ,q} = c_{θ,q} ‖a‖` whenever
+  `K(t, u) = min 1 t * a` (`CompatibleCouple.kMethodENorm_eq_of_kFunctional_eq`). For
+  instance `c_{1/2,2} = √2` (`CompatibleCouple.kMethodConst_half_two`) and `c_{1/2,∞} = 1`.
 * `CompatibleCouple.lintegral_rpow_neg_mul_min`: by dilation,
   `∫ t ^ (-θ) min A (t B) dt / t = A ^ (1 - θ) B ^ θ c_{θ,1}` for `A, B > 0`.
 
@@ -207,6 +209,14 @@ theorem kMethodConst_top {θ : ℝ} (hθ : θ ∈ Icc 0 1) : kMethodConst θ ∞
   · rw [min_eq_left h, mul_one]
     exact Real.rpow_le_one_of_one_le_of_nonpos h (by linarith [hθ.1])
 
+/-- `c_{1/2,2} = √2`, so for the couple `(X, X)` the `K`-method norm with `θ = 1 / 2` and `q = 2`
+is `√2` times the norm of `X` (`kMethodENorm_refl`). -/
+theorem kMethodConst_half_two : kMethodConst (1 / 2) 2 = ENNReal.ofReal √2 := by
+  rw [kMethodConst_eq (by norm_num) (by norm_num) (by norm_num), ENNReal.toReal_ofNat,
+    Real.sqrt_eq_rpow, show (1 / 2 : ℝ) * (1 - 1 / 2) * 2 = 2⁻¹ by norm_num,
+    Real.inv_rpow (by norm_num), Real.rpow_neg (by norm_num), inv_inv]
+  norm_num
+
 /-- `c_{θ,q}` is finite for `0 < θ < 1`, so the intersection embeds into the real
 interpolation space. -/
 theorem kMethodConst_lt_top {θ : ℝ} (hθ : θ ∈ Ioo 0 1) (q : ℝ≥0∞) : kMethodConst θ q < ∞ := by
@@ -330,15 +340,22 @@ theorem kMethodENorm_fstToSum_interFst_le (x : C.inter) :
     _ = kMethodConst θ q * ‖x‖ₑ := by
         rw [eLpNorm_const_smul, eNorm_norm, mul_comm, kMethodConst]
 
+/-- If `K(t, u) = min 1 t * a` for all `t > 0`, as for the couple `(X, X)`, then
+`‖u‖_{θ,q} = c_{θ,q} ‖a‖`. -/
+theorem kMethodENorm_eq_of_kFunctional_eq {u : C.SumSpace} {a : ℝ}
+    (hK : ∀ t, 0 < t → C.kFunctional t u = min 1 t * a) :
+    C.kMethodENorm θ q u = kMethodConst θ q * ‖a‖ₑ := by
+  have h : (fun t => t ^ (-θ) * C.kFunctional t u) =ᵐ[multHaar]
+      a • fun t : ℝ => t ^ (-θ) * min 1 t := by
+    filter_upwards [ae_pos_multHaar] with t ht
+    rw [hK t ht, Pi.smul_apply, smul_eq_mul]
+    ring
+  rw [kMethodENorm, eLpNorm_congr_ae h, eLpNorm_const_smul, mul_comm, kMethodConst]
+
 /-- For the couple `(X, X)`, `‖u‖_{θ,q} = c_{θ,q} ‖u‖`. -/
 theorem kMethodENorm_refl {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X]
     (u : (refl 𝕜 X).SumSpace) : (refl 𝕜 X).kMethodENorm θ q u = kMethodConst θ q * ‖u‖ₑ := by
-  have h : (fun t => t ^ (-θ) * (refl 𝕜 X).kFunctional t u) =ᵐ[multHaar]
-      ‖u‖ • fun t : ℝ => t ^ (-θ) * min 1 t := by
-    filter_upwards [ae_pos_multHaar] with t ht
-    rw [kFunctional_refl ht.le, Pi.smul_apply, smul_eq_mul]
-    ring
-  rw [kMethodENorm, eLpNorm_congr_ae h, eLpNorm_const_smul, eNorm_norm, mul_comm, kMethodConst]
+  rw [kMethodENorm_eq_of_kFunctional_eq fun t ht => kFunctional_refl ht.le u, eNorm_norm]
 
 /-! ### The real interpolation space -/
 

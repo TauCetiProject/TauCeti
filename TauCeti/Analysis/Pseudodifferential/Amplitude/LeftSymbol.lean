@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Pseudodifferential.OutputSupport.Basic
 import Mathlib.Analysis.Calculus.ContDiff.FiniteDimension
 import Mathlib.Analysis.Convolution
 import TauCeti.Analysis.Calculus.CoordinateDeriv.ParametricIntegral
-import TauCeti.Analysis.Fourier.Parametric
+import TauCeti.Analysis.Fourier.Parametric.Basic
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
 
 /-!

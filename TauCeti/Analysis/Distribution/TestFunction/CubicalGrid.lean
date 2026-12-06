@@ -282,7 +282,7 @@ theorem compContinuousLinearMap_contLinear_coordPlaneMap_comp_coordProj (I : Fin
     (coordProj I ∘ v)
   simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply] at h
   simp only [ContinuousAlternatingMap.compContinuousLinearMap_apply, ContinuousLinearMap.coe_comp,
-    ContinuousAlternatingMap.smul_apply, coordForm, smul_eq_mul]
+    smul_apply, coordForm, smul_eq_mul]
   have hb : (coordPlaneMap I x).contLinear ∘ b = fun j ↦ EuclideanSpace.single (I j) 1 := by
     funext j
     simp only [Function.comp_apply, b, OrthonormalBasis.coe_toBasis,

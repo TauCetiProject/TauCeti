@@ -6,350 +6,615 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
+public import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
 import TauCeti.Analysis.Complex.SlitPlane
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 
 /-!
 # The Struve functions `𝐇_ν` and `𝐋_ν`
 
-The Struve function and the modified Struve function are (DLMF 11.2.1–11.2.2)
+The Struve function `𝐇_ν` and the modified Struve function `𝐋_ν` are the particular solutions of
+the inhomogeneous Bessel equations
 
-`𝐇_ν(z) = (z/2)^{ν+1} 𝐅₁₂(3/2, ν + 3/2; −z²/4)`, `𝐋_ν(z) = (z/2)^{ν+1} 𝐅₁₂(3/2, ν + 3/2; z²/4)`,
+`w′′ + w′/z + (1 − ν²/z²) w = (z/2)^{ν−1} / (√π Γ(ν + ½))`,
+`w′′ + w′/z − (1 + ν²/z²) w = (z/2)^{ν−1} / (√π Γ(ν + ½))`
 
-where `𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x = ∑ₖ xᵏ / (Γ(b₁ + k) Γ(b₂ + k))`
-is Mathlib's regularized `₁F₂` series and the power is principal. Since `1 / Γ` vanishes at the
-poles of `Γ`, the definitions and the statements below need no condition on the order `ν`. The
-functions are holomorphic on the slit plane, and the cores `𝐅₁₂(3/2, ν + 3/2; ∓z²/4)` are entire
-and even in `z`. At `z = 0` the products take the value of Mathlib's `0 ^ (ν + 1)`, which is not
-the limit of the function in general, so the series are stated for `z ≠ 0`, except at order zero,
-where the power is `z/2`.
+given by power series. With the regularized hypergeometric function
+`𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x = ∑ₖ xᵏ / (Γ(b₁ + k) Γ(b₂ + k))`,
+which is entire in `x`, they are
 
-## Main definitions
+`𝐇_ν(z) = (z/2)^{ν+1} 𝐅₁₂(3/2, ν + 3/2; −(z/2)²)`,  `𝐋_ν(z) = (z/2)^{ν+1} 𝐅₁₂(3/2, ν + 3/2; (z/2)²)`
 
-* `Complex.struveH` — the Struve function `𝐇_ν(z)`.
-* `Complex.struveL` — the modified Struve function `𝐋_ν(z)`.
+(DLMF 11.2.1–11.2.2), with the principal power, so that they are holomorphic on the slit plane.
+The reciprocal Gamma factors make the definitions valid for every complex order `ν`.
 
-## Main results
+This file defines `Complex.struveH` and `Complex.struveL` and proves:
 
-* `Complex.hasSum_struveH`, `Complex.hasSum_struveL` — the series
-  `𝐇_ν(z) = ∑ₖ (−1)ᵏ (z/2)^{2k+ν+1} / (Γ(k + 3/2) Γ(k + ν + 3/2))` and its analogue without
-  `(−1)ᵏ` for `𝐋_ν`, for `z ≠ 0` (DLMF 11.2.1–11.2.2).
-* `Complex.hasSum_struveH_zero_left`, `Complex.hasSum_struveL_zero_left` — the order-zero series
-  `𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²`, and the same without `(−1)ᵏ` for `𝐋₀`, for
-  every `z` (DLMF 11.2.3–11.2.4).
-* `Complex.struveH_zero`, `Complex.struveL_zero` — `𝐇_ν(0) = 𝐋_ν(0)` is `2/π` for `ν = -1` and
-  `0` otherwise.
-* `Complex.differentiableAt_struveH`, `Complex.differentiableOn_struveH`,
-  `Complex.analyticOnNhd_struveH` and their `struveL` versions — holomorphy on the slit plane.
-* `Complex.differentiable_struveH_intCast`, `Complex.differentiable_struveL_intCast` — for an
-  integer order `n ≥ -1`, `𝐇_n` and `𝐋_n` are entire.
-* `Complex.cpow_neg_mul_struveH`, `Complex.cpow_neg_mul_struveL` — for `z ≠ 0`,
-  `(z/2)^{−ν−1} 𝐇_ν(z)` and `(z/2)^{−ν−1} 𝐋_ν(z)` are the cores `𝐅₁₂(3/2, ν + 3/2; ∓z²/4)`.
-  Their value `(Γ(3/2) Γ(ν + 3/2))⁻¹` at `z = 0` is `Complex.regularizedHGFun_zero` with
-  `Complex.regularizedHGFunCoeff_one`.
-* `Complex.differentiable_struveH_core`, `Complex.even_struveH_core` and their `struveL`
-  versions — the cores are entire and even in `z`.
-* `Complex.struveL_eq_struveH_I_mul` — `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` when
-  `ph(iz) = ph z + π/2`.
-* `Complex.struveH_ofReal_im`, `Complex.struveL_ofReal_im` — `𝐇_ν(x)` and `𝐋_ν(x)` are real for
-  real `ν` and `x ≥ 0`.
+* the power series `𝐇_ν(z) = ∑ₖ (−1)ᵏ (z/2)^{2k+ν+1} / (Γ(k + 3/2) Γ(k + ν + 3/2))` and the same
+  without `(−1)ᵏ` for `𝐋_ν`, for `z ≠ 0` (`Complex.hasSum_struveH`, `Complex.hasSum_struveL`), and
+  at order `0` the series `𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²` and its `𝐋₀` form for
+  every `z` (DLMF 11.2.3–11.2.4);
+* holomorphy on the slit plane, and in the whole plane for the orders `ν ∈ {−1, 0, 1, …}`;
+* the behaviour at the origin: `(z/2)^{−ν−1} 𝐇_ν(z)` is the entire function
+  `𝐅₁₂(3/2, ν + 3/2; −(z/2)²)` for `z ≠ 0` (`Complex.struveH_div_cpow`), with limit
+  `(Γ(3/2) Γ(ν + 3/2))⁻¹` at `0` (`Complex.tendsto_struveH_div_cpow`), and `𝐇_ν(0) = 0` for
+  `ν ≠ −1` by the convention `0 ^ s = 0` (`Complex.struveH_zero_right`; a genuine limit for
+  `Re ν > −1` and for `ν ∈ {−3/2, −5/2, …}`, and no finite limit for the other `ν` with
+  `Re ν ≤ −1`), and the same for `𝐋_ν`;
+* the rotation `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` where `ph(iz) = ph z + π/2`
+  (`Complex.struveL_eq_mul_struveH_I_mul`), and the reality of
+  `𝐇_ν(x)` and `𝐋_ν(x)` for real `ν` and `x > 0`;
+* the derivative formulas `𝐇_ν′ = 𝐇_{ν−1} − (ν/z) 𝐇_ν` and
+  `𝐇_ν′ = (ν/z) 𝐇_ν − 𝐇_{ν+1} + (z/2)^ν / (√π Γ(ν + 3/2))`, and their `𝐋_ν` forms, on the
+  slit plane (DLMF 11.4.27–11.4.30, with the products differentiated out; the second also as
+  `Complex.deriv_struveH`, `Complex.deriv_struveL`), and the recurrences
+  that follow from them (DLMF 11.4.23–11.4.26), such as
+  `𝐇_{ν−1} + 𝐇_{ν+1} = (2ν/z) 𝐇_ν + (z/2)^ν / (√π Γ(ν + 3/2))`;
+* Struve's equation and the modified Struve equation (DLMF §11.2(ii)) on the slit plane
+  (`Complex.struveH_ode`, `Complex.struveL_ode`).
+
+The derivative formulas come from two first-order identities for the series
+`F(x) = 𝐅₁₂(3/2, ν + 3/2; x)` in the variable `x`, read off from its coefficients with the Gamma
+recurrence in the form `(Γ s)⁻¹ = s (Γ(s + 1))⁻¹`; Struve's equations then follow from the two
+derivative formulas, as Bessel's equation does from DLMF 10.6.2.
 
 ## References
 
-* F. W. J. Olver, *Asymptotics and Special Functions*, Ch. 7 §15.1.
-* *NIST Digital Library of Mathematical Functions*, [§11.2](https://dlmf.nist.gov/11.2).
-
-The definitions and the series, holomorphy and order-zero results are adapted from lean-DLMF
-(`DLMF/Struve/Basic/Functions.lean`: `struveH`, `struveL`; `DLMF/Struve/SeriesAndEquations.lean`:
-`hasSum_struveHCore`, `hasSum_struveLCore`, `struve_analytic`, `struveH_nat_entire`,
-`struveL_nat_entire`, `struveH_zero_order_series`, `struveL_zero_order_series`), with the
-cores written as Mathlib's `₁F₂` series rather than as separate definitions.
+* *NIST Digital Library of Mathematical Functions*, §§11.2 and 11.4, <https://dlmf.nist.gov/11.2>.
+* F. W. J. Olver, *Asymptotics and Special Functions*, Academic Press, 1974, Ch. 7 §15.1.
+* I. S. Gradshteyn and I. M. Ryzhik, *Table of Integrals, Series, and Products*, 7th ed.,
+  8.550 and 8.553–8.555.
 -/
 
 public section
 
 noncomputable section
 
-open Set
-open scoped Nat Real
+open scoped Nat Real Topology
 
 namespace Complex
 
-/-- The **Struve function** `𝐇_ν(z) = (z/2)^{ν+1} 𝐅₁₂(3/2, ν + 3/2; −z²/4)` (DLMF 11.2.1), with
-the principal power and Mathlib's regularized `₁F₂` series
-`𝐅₁₂(b₁, b₂; x) = regularizedHGFun {1} {b₁, b₂} x = ∑ₖ xᵏ / (Γ(b₁ + k) Γ(b₂ + k))`. -/
+/-- The Struve function `𝐇_ν(z) = (z/2)^{ν+1} 𝐅₁₂(3/2, ν + 3/2; −(z/2)²)` (DLMF 11.2.1), with
+`𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x`. -/
 def struveH (ν z : ℂ) : ℂ :=
-  (z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z ^ 2) / 4)
+  (z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2)
 
-/-- The **modified Struve function** `𝐋_ν(z) = (z/2)^{ν+1} 𝐅₁₂(3/2, ν + 3/2; z²/4)`
-(DLMF 11.2.2), with the principal power and Mathlib's regularized `₁F₂` series. -/
+/-- The modified Struve function `𝐋_ν(z) = (z/2)^{ν+1} 𝐅₁₂(3/2, ν + 3/2; (z/2)²)`
+(DLMF 11.2.2), with `𝐅₁₂(b₁, b₂; x) = Complex.regularizedHGFun {1} {b₁, b₂} x`. -/
 def struveL (ν z : ℂ) : ℂ :=
-  (z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (z ^ 2 / 4)
+  (z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2)
 
-/-- The defining formula of `struveH`. -/
+/-- The defining formula of the Struve function. -/
 theorem struveH_def (ν z : ℂ) :
-    struveH ν z = (z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z ^ 2) / 4) :=
+    struveH ν z = (z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) :=
   (rfl)
 
-/-- The defining formula of `struveL`. -/
+/-- The defining formula of the modified Struve function. -/
 theorem struveL_def (ν z : ℂ) :
-    struveL ν z = (z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (z ^ 2 / 4) :=
+    struveL ν z = (z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2) :=
   (rfl)
 
-/-! ### The series -/
+/-! ### The series `𝐅₁₂(3/2, ν + 3/2; x)` -/
 
-/-- With the upper parameter `1` and two lower parameters, the coefficients of the regularized
-series are `1 / (Γ(k + b₁) Γ(k + b₂))`. -/
-private theorem regularizedHGFunCoeff_one_pair (b₁ b₂ : ℂ) (k : ℕ) :
-    regularizedHGFunCoeff {1} {b₁, b₂} k = (Gamma (k + b₁) * Gamma (k + b₂))⁻¹ := by
-  simp [add_comm]
+/-- The series `𝐅₁₂(3/2, ν + 3/2; ·)` behind both Struve functions. -/
+local notation "𝐅" ν => regularizedHGFun {1} {3 / 2, ν + 3 / 2}
 
-/-- The common series of `𝐇_ν` (`c = -1`) and `𝐋_ν` (`c = 1`). -/
-private theorem hasSum_cpow_mul_regularizedHGFun (ν c : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    HasSum (fun k : ℕ => c ^ k * (z / 2) ^ (2 * k + ν + 1) /
-        (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2)))
-      ((z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (c * z ^ 2 / 4)) := by
-  have h2 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
-  refine ((hasSum_regularizedHGFun (by simp) _).mul_left ((z / 2) ^ (ν + 1))).congr_fun
-    fun k => ?_
-  -- `cpow_add` splits the power only once the exponent is written as a natural number plus
-  -- `ν + 1`; the natural part is then an ordinary power of `(z/2)²`.
-  have he : 2 * (k : ℂ) + ν + 1 = ((2 * k : ℕ) : ℂ) + (ν + 1) := by push_cast; ring
-  have hpow : (z / 2) ^ (2 * (k : ℂ) + ν + 1) = ((z / 2) ^ 2) ^ k * (z / 2) ^ (ν + 1) := by
-    rw [he, cpow_add _ _ h2, cpow_natCast, pow_mul]
-  have hx : c * z ^ 2 / 4 = c * (z / 2) ^ 2 := by ring
-  rw [regularizedHGFunCoeff_one_pair, ← add_assoc (k : ℂ) ν, hpow, hx, mul_pow c ((z / 2) ^ 2) k]
+/-- The Gamma recurrence `(Γ s)⁻¹ = s (Γ t)⁻¹` for `t = s + 1`. -/
+private theorem inv_Gamma_eq_mul_inv_Gamma {s t : ℂ} (h : s + 1 = t) :
+    (Gamma s)⁻¹ = s * (Gamma t)⁻¹ := by
+  rw [← h]
+  exact one_div_Gamma_eq_self_mul_one_div_Gamma_add_one s
+
+private theorem card_le_struve (ν : ℂ) :
+    Multiset.card ({1} : Multiset ℂ) ≤ Multiset.card ({3 / 2, ν + 3 / 2} : Multiset ℂ) := by
+  simp
+
+private theorem hasSum_struveSeries (ν x : ℂ) :
+    HasSum (fun k : ℕ => (Gamma (3 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹ * x ^ k)
+      ((𝐅 ν) x) := by
+  simpa using hasSum_regularizedHGFun (card_le_struve ν) x
+
+private theorem differentiable_struveSeries (ν : ℂ) : Differentiable ℂ (𝐅 ν) :=
+  differentiable_regularizedHGFun_of_card_le (card_le_struve ν)
+
+/-- `x F′(x)` is the series `∑ₖ k cₖ xᵏ`. -/
+private theorem hasSum_mul_deriv_struveSeries (ν x : ℂ) :
+    HasSum (fun k : ℕ => k * ((Gamma (3 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹) * x ^ k)
+      (x * deriv (𝐅 ν) x) := by
+  have h := (hasSum_deriv_regularizedHGFun (card_le_struve ν) x).mul_left x
+  refine (hasSum_nat_add_iff' 1).mp ?_
+  simp only [Finset.range_one, Finset.sum_singleton, CharP.cast_eq_zero, zero_mul, sub_zero]
+  refine h.congr_fun fun k => ?_
+  simp only [Multiset.insert_eq_cons, regularizedHGFunCoeff_one_pair, Nat.cast_add, Nat.cast_one,
+    pow_succ]
   ring
 
-/-- **The Struve series** (DLMF 11.2.1): for `z ≠ 0`,
-`𝐇_ν(z) = ∑ₖ (−1)ᵏ (z/2)^{2k+ν+1} / (Γ(k + 3/2) Γ(k + ν + 3/2))`, for every order `ν`. -/
+/-- The first identity for `F = 𝐅₁₂(3/2, ν + 3/2; ·)`: `(ν + ½) F_ν(x) + x F_ν′(x) = F_{ν−1}(x)`. -/
+private theorem struveSeries_sub_one (ν x : ℂ) :
+    (ν + 1 / 2) * (𝐅 ν) x + x * deriv (𝐅 ν) x = (𝐅 (ν - 1)) x := by
+  refine (((hasSum_struveSeries ν x).mul_left (ν + 1 / 2)).add
+    (hasSum_mul_deriv_struveSeries ν x)).unique ((hasSum_struveSeries (ν - 1) x).congr_fun ?_)
+  intro k
+  rw [show ν - 1 + 3 / 2 + k = ν + 1 / 2 + k by ring,
+    inv_Gamma_eq_mul_inv_Gamma (show ν + 1 / 2 + k + 1 = ν + 3 / 2 + k by ring)]
+  ring
+
+/-- The second identity for `F = 𝐅₁₂(3/2, ν + 3/2; ·)`:
+`½ F_ν(x) + x F_ν′(x) = (Γ(½) Γ(ν + 3/2))⁻¹ + x F_{ν+1}(x)`. -/
+private theorem struveSeries_add_one (ν x : ℂ) :
+    1 / 2 * (𝐅 ν) x + x * deriv (𝐅 ν) x =
+      (Gamma (1 / 2))⁻¹ * (Gamma (ν + 3 / 2))⁻¹ + x * (𝐅 (ν + 1)) x := by
+  -- both sides are the series `∑ₖ (Γ(½ + k) Γ(ν + 3/2 + k))⁻¹ xᵏ`, the right one split at `k = 0`
+  have hl : HasSum (fun k : ℕ => (Gamma (1 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹ * x ^ k)
+      (1 / 2 * (𝐅 ν) x + x * deriv (𝐅 ν) x) := by
+    refine (((hasSum_struveSeries ν x).mul_left (1 / 2)).add
+      (hasSum_mul_deriv_struveSeries ν x)).congr_fun fun k => ?_
+    rw [inv_Gamma_eq_mul_inv_Gamma (show 1 / 2 + (k : ℂ) + 1 = 3 / 2 + k by ring)]
+    ring
+  have hr := (hasSum_nat_add_iff 1
+    (f := fun k : ℕ => (Gamma (1 / 2 + k))⁻¹ * (Gamma (ν + 3 / 2 + k))⁻¹ * x ^ k)).mp
+    (((hasSum_struveSeries (ν + 1) x).mul_left x).congr_fun fun k => by
+      push_cast
+      rw [show 1 / 2 + ((k : ℂ) + 1) = 3 / 2 + k by ring,
+        show ν + 3 / 2 + ((k : ℂ) + 1) = ν + 1 + 3 / 2 + k by ring, pow_succ]
+      ring)
+  rw [Finset.range_one, Finset.sum_singleton] at hr
+  rw [hl.unique hr]
+  simp only [CharP.cast_eq_zero, add_zero, pow_zero, mul_one]
+  ring
+
+/-! ### The common shape of `𝐇_ν` and `𝐋_ν` -/
+
+/-- The function `(z/2)^{ν+1} 𝐅₁₂(3/2, ν + 3/2; σ (z/2)²)`, which is `𝐇_ν` at `σ = −1` and `𝐋_ν`
+at `σ = 1`. -/
+private def struveAux (σ ν z : ℂ) : ℂ := (z / 2) ^ (ν + 1) * (𝐅 ν) (σ * (z / 2) ^ 2)
+
+private theorem struveH_eq_struveAux : struveH = struveAux (-1) := by
+  ext ν z
+  rw [struveH_def, struveAux, neg_one_mul]
+
+private theorem struveL_eq_struveAux : struveL = struveAux 1 := by
+  ext ν z
+  rw [struveL_def, struveAux, one_mul]
+
+private theorem analyticAt_struveAux (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    AnalyticAt ℂ (struveAux σ ν) z := by
+  have hF : AnalyticAt ℂ (fun w => (𝐅 ν) (σ * (w / 2) ^ 2)) z :=
+    (analyticAt_regularizedHGFun_of_card_le (card_le_struve ν) _).comp (by fun_prop)
+  have hp : AnalyticAt ℂ (fun w : ℂ => (w / 2) ^ (ν + 1)) z := by
+    fun_prop (disch := exact TauCeti.div_ofReal_mem_slitPlane hz two_pos)
+  exact hp.mul hF
+
+/-- The chain rule for `(z/2)^{ν+1} F(σ (z/2)²)`: its derivative is
+`½ (z/2)^ν ((ν + 1) F(x) + 2 x F′(x))` with `x = σ (z/2)²`. -/
+private theorem hasDerivAt_struveAux_aux (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (struveAux σ ν) (1 / 2 * (z / 2) ^ ν * ((ν + 1) * (𝐅 ν) (σ * (z / 2) ^ 2) +
+      2 * (σ * (z / 2) ^ 2) * deriv (𝐅 ν) (σ * (z / 2) ^ 2))) z := by
+  have hs : z / 2 ∈ slitPlane := TauCeti.div_ofReal_mem_slitPlane hz two_pos
+  have hs0 : z / 2 ≠ 0 := slitPlane_ne_zero hs
+  have hd : HasDerivAt (fun w : ℂ => w / 2) (1 / 2) z := (hasDerivAt_id' z).div_const 2
+  have hpow : HasDerivAt (fun w : ℂ => (w / 2) ^ (ν + 1)) ((ν + 1) * (z / 2) ^ (ν + 1 - 1) *
+      (1 / 2)) z := hd.cpow_const hs
+  have hx : HasDerivAt (fun w : ℂ => σ * (w / 2) ^ 2) (σ * (2 * (z / 2) ^ 1 * (1 / 2))) z :=
+    (hd.pow 2).const_mul σ
+  have hF : HasDerivAt (fun w => (𝐅 ν) (σ * (w / 2) ^ 2))
+      (deriv (𝐅 ν) (σ * (z / 2) ^ 2) * (σ * (2 * (z / 2) ^ 1 * (1 / 2)))) z :=
+    ((differentiable_struveSeries ν _).hasDerivAt).comp z hx
+  refine (hpow.mul hF).congr_deriv ?_
+  rw [add_sub_cancel_right, TauCeti.cpow_add_one_of_ne_zero hs0]
+  ring
+
+/-- `(z/2)^ν F_{ν−1}(σ (z/2)²)` is the function of order `ν − 1`. -/
+private theorem struveAux_sub_one (σ ν z : ℂ) :
+    struveAux σ (ν - 1) z = (z / 2) ^ ν * (𝐅 (ν - 1)) (σ * (z / 2) ^ 2) := by
+  rw [struveAux, sub_add_cancel]
+
+/-- The first derivative formula: `w_ν′(z) = w_{ν−1}(z) − (ν/z) w_ν(z)`. -/
+private theorem hasDerivAt_struveAux' (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (struveAux σ ν) (struveAux σ (ν - 1) z - ν / z * struveAux σ ν z) z := by
+  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
+  have hs0 : z / 2 ≠ 0 := div_ne_zero hz0 two_ne_zero
+  refine (hasDerivAt_struveAux_aux σ ν hz).congr_deriv ?_
+  have h := struveSeries_sub_one ν (σ * (z / 2) ^ 2)
+  rw [struveAux_sub_one, struveAux, TauCeti.cpow_add_one_of_ne_zero hs0, ← h]
+  field_simp
+  ring
+
+/-- The second derivative formula:
+`w_ν′(z) = (ν/z) w_ν(z) + σ w_{ν+1}(z) + (z/2)^ν (Γ(½) Γ(ν + 3/2))⁻¹`. -/
+private theorem hasDerivAt_struveAux (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (struveAux σ ν) (ν / z * struveAux σ ν z + σ * struveAux σ (ν + 1) z +
+      (z / 2) ^ ν * ((Gamma (1 / 2))⁻¹ * (Gamma (ν + 3 / 2))⁻¹)) z := by
+  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
+  have hs0 : z / 2 ≠ 0 := div_ne_zero hz0 two_ne_zero
+  refine (hasDerivAt_struveAux_aux σ ν hz).congr_deriv ?_
+  have h := struveSeries_add_one ν (σ * (z / 2) ^ 2)
+  have h2 : 2 * (σ * (z / 2) ^ 2) * deriv (𝐅 ν) (σ * (z / 2) ^ 2) =
+      2 * ((Gamma (1 / 2))⁻¹ * (Gamma (ν + 3 / 2))⁻¹ +
+        σ * (z / 2) ^ 2 * (𝐅 (ν + 1)) (σ * (z / 2) ^ 2)) - (𝐅 ν) (σ * (z / 2) ^ 2) := by
+    rw [← h]
+    ring
+  rw [mul_add (1 / 2 * (z / 2) ^ ν), h2, struveAux, struveAux,
+    TauCeti.cpow_add_one_of_ne_zero hs0 (ν + 1), TauCeti.cpow_add_one_of_ne_zero hs0 ν]
+  field_simp
+  ring
+
+/-- The inhomogeneous Bessel equation of `w_ν = (z/2)^{ν+1} F_ν(σ (z/2)²)`. -/
+private theorem struveAux_ode (σ ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv^[2] (struveAux σ ν) z + deriv (struveAux σ ν) z / z -
+      (σ + ν ^ 2 / z ^ 2) * struveAux σ ν z =
+        (z / 2) ^ (ν - 1) * ((Gamma (1 / 2))⁻¹ * (Gamma (ν + 1 / 2))⁻¹) := by
+  have hs : z / 2 ∈ slitPlane := TauCeti.div_ofReal_mem_slitPlane hz two_pos
+  have hs0 : z / 2 ≠ 0 := slitPlane_ne_zero hs
+  have hz0 : z ≠ 0 := slitPlane_ne_zero hz
+  set c := (Gamma (1 / 2))⁻¹ * (Gamma (ν + 3 / 2))⁻¹ with hc
+  have hd : deriv (struveAux σ ν) =ᶠ[𝓝 z] fun w =>
+      ν / w * struveAux σ ν w + σ * struveAux σ (ν + 1) w + (w / 2) ^ ν * c := by
+    filter_upwards [isOpen_slitPlane.mem_nhds hz] with w hw
+    exact (hasDerivAt_struveAux σ ν hw).deriv
+  have h₁ := hasDerivAt_struveAux' σ (ν + 1) hz
+  rw [add_sub_cancel_right] at h₁
+  have hpow : HasDerivAt (fun w : ℂ => (w / 2) ^ ν) (ν * (z / 2) ^ (ν - 1) * (1 / 2)) z :=
+    ((hasDerivAt_id' z).div_const 2).cpow_const hs
+  have h2 : HasDerivAt
+      (fun w => ν / w * struveAux σ ν w + σ * struveAux σ (ν + 1) w + (w / 2) ^ ν * c)
+      ((0 * z - ν * 1) / z ^ 2 * struveAux σ ν z + ν / z * (ν / z * struveAux σ ν z +
+        σ * struveAux σ (ν + 1) z + (z / 2) ^ ν * c) +
+        σ * (struveAux σ ν z - (ν + 1) / z * struveAux σ (ν + 1) z) +
+        ν * (z / 2) ^ (ν - 1) * (1 / 2) * c) z :=
+    ((((hasDerivAt_const z ν).div (hasDerivAt_id' z) hz0).mul
+      (hasDerivAt_struveAux σ ν hz)).add (h₁.const_mul σ)).add (hpow.mul_const c)
+  rw [Function.iterate_succ_apply', Function.iterate_one, hd.deriv_eq, h2.deriv,
+    (hasDerivAt_struveAux σ ν hz).deriv]
+  -- `(z/2)^ν = (z/2)^{ν−1} (z/2)` and `(Γ(ν + ½))⁻¹ = (ν + ½) (Γ(ν + 3/2))⁻¹`
+  have hpow' : (z / 2) ^ ν = (z / 2) ^ (ν - 1) * (z / 2) := by
+    rw [mul_comm, mul_cpow_sub_one hs0]
+  rw [hpow', inv_Gamma_eq_mul_inv_Gamma (show ν + 1 / 2 + 1 = ν + 3 / 2 by ring), hc]
+  field_simp
+  ring
+
+/-! ### The power series -/
+
+/-- `(z/2)^{ν+1} (σ (z/2)²)ᵏ = σᵏ (z/2)^{2k+ν+1}` for `z ≠ 0`. -/
+private theorem cpow_add_one_mul_pow {z : ℂ} (hz : z ≠ 0) (σ ν : ℂ) (k : ℕ) :
+    (z / 2) ^ (ν + 1) * (σ * (z / 2) ^ 2) ^ k = σ ^ k * (z / 2) ^ (2 * k + ν + 1) := by
+  have hs0 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
+  rw [show 2 * (k : ℂ) + ν + 1 = ((2 * k : ℕ) : ℂ) + (ν + 1) by push_cast; ring,
+    cpow_add (((2 * k : ℕ) : ℂ)) (ν + 1) hs0, cpow_natCast, mul_pow, ← pow_mul]
+  ring
+
+private theorem hasSum_struveAux {z : ℂ} (hz : z ≠ 0) (σ ν : ℂ) :
+    HasSum (fun k : ℕ => σ ^ k * (z / 2) ^ (2 * k + ν + 1) /
+      (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2))) (struveAux σ ν z) := by
+  refine ((hasSum_struveSeries ν (σ * (z / 2) ^ 2)).mul_left ((z / 2) ^ (ν + 1))).congr_fun
+    fun k => ?_
+  rw [← cpow_add_one_mul_pow hz, show (k : ℂ) + 3 / 2 = 3 / 2 + k by ring,
+    show (k : ℂ) + ν + 3 / 2 = ν + 3 / 2 + k by ring]
+  ring
+
+/-- The power series of the Struve function (DLMF 11.2.1):
+`𝐇_ν(z) = ∑ₖ (−1)ᵏ (z/2)^{2k+ν+1} / (Γ(k + 3/2) Γ(k + ν + 3/2))` for `z ≠ 0`, with the principal
+power `(z/2)^{2k+ν+1}`. -/
 theorem hasSum_struveH (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     HasSum (fun k : ℕ => (-1) ^ k * (z / 2) ^ (2 * k + ν + 1) /
       (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2))) (struveH ν z) := by
-  simpa [struveH_def, neg_div] using hasSum_cpow_mul_regularizedHGFun ν (-1) hz
+  rw [struveH_eq_struveAux]
+  exact hasSum_struveAux hz (-1) ν
 
-/-- **The modified Struve series** (DLMF 11.2.2): for `z ≠ 0`,
-`𝐋_ν(z) = ∑ₖ (z/2)^{2k+ν+1} / (Γ(k + 3/2) Γ(k + ν + 3/2))`, for every order `ν`. -/
+/-- The power series of the modified Struve function (DLMF 11.2.2):
+`𝐋_ν(z) = ∑ₖ (z/2)^{2k+ν+1} / (Γ(k + 3/2) Γ(k + ν + 3/2))` for `z ≠ 0`, with the principal power
+`(z/2)^{2k+ν+1}`. -/
 theorem hasSum_struveL (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
     HasSum (fun k : ℕ => (z / 2) ^ (2 * k + ν + 1) /
       (Gamma (k + 3 / 2) * Gamma (k + ν + 3 / 2))) (struveL ν z) := by
-  simpa [struveL_def] using hasSum_cpow_mul_regularizedHGFun ν 1 hz
+  rw [struveL_eq_struveAux]
+  simpa using hasSum_struveAux hz 1 ν
 
-/-- The common series of `𝐇₀` (`c = -1`) and `𝐋₀` (`c = 1`). -/
-private theorem hasSum_mul_regularizedHGFun_three_halves (c z : ℂ) :
-    HasSum (fun k : ℕ => 2 / π * (c ^ k * z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2))
-      (z / 2 * regularizedHGFun {1} {3 / 2, 3 / 2} (c * z ^ 2 / 4)) := by
-  refine ((hasSum_regularizedHGFun (by simp) _).mul_left (z / 2)).congr_fun fun k => ?_
-  have hd : ((2 * k + 1)‼ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'
-  have hΓsq : Gamma (k + 3 / 2) * Gamma (k + 3 / 2) =
-      ((2 * k + 1)‼ : ℂ) ^ 2 * π / (2 ^ (k + 1)) ^ 2 := by
-    have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
-    rw [Gamma_natCast_add_three_halves, ← hπ]
+private theorem hasSum_struveAux_zero (σ z : ℂ) :
+    HasSum (fun k : ℕ => 2 / π * (σ ^ k * z ^ (2 * k + 1) / ((2 * k + 1 : ℕ)‼ : ℂ) ^ 2))
+      (struveAux σ 0 z) := by
+  rw [struveAux, zero_add, cpow_one]
+  refine ((hasSum_struveSeries 0 (σ * (z / 2) ^ 2)).mul_left (z / 2)).congr_fun fun k => ?_
+  have hπ : (√π : ℂ) ≠ 0 := ofReal_ne_zero.2 (Real.sqrt_pos.2 Real.pi_pos).ne'
+  have hd : ((2 * k + 1 : ℕ)‼ : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (Nat.doubleFactorial_pos _).ne'
+  have hsq : (√π : ℂ) ^ 2 = π := by rw [← ofReal_pow, Real.sq_sqrt Real.pi_pos.le]
+  have hΓ : Gamma (3 / 2 + k) = (2 * k + 1 : ℕ)‼ * √π / 2 ^ (k + 1) := by
+    rw [show (3 / 2 : ℂ) + k = k + 1 + 1 / 2 by ring]
+    exact Gamma_natCast_add_one_add_half k
+  have hx : (σ * (z / 2) ^ 2) ^ k = σ ^ k * z ^ (2 * k) / (2 ^ k) ^ 2 := by
+    simp only [mul_pow, div_pow, ← pow_mul]
     ring
-  -- The scaled power `(z/2) (c z²/4)^k = 2 c^k z^{2k+1} / (2^{k+1})²`, through `(z/2)²` so that
-  -- only powers of `2` appear in the denominators.
-  have hx : c * z ^ 2 / 4 = c * (z / 2) ^ 2 := by ring
-  have hp : z / 2 * (c * z ^ 2 / 4) ^ k = 2 * (c ^ k * z ^ (2 * k + 1)) / (2 ^ (k + 1)) ^ 2 := by
-    rw [hx, mul_pow c ((z / 2) ^ 2) k, ← pow_mul (z / 2) 2 k, div_pow z 2 (2 * k)]
-    ring
-  calc 2 / π * (c ^ k * z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2)
-      = 2 * (c ^ k * z ^ (2 * k + 1)) / (2 ^ (k + 1)) ^ 2 /
-          (((2 * k + 1)‼ : ℂ) ^ 2 * π / (2 ^ (k + 1)) ^ 2) := by
-        field_simp
-    _ = z / 2 * (regularizedHGFunCoeff {1} {3 / 2, 3 / 2} k * (c * z ^ 2 / 4) ^ k) := by
-        rw [← hp, ← hΓsq, regularizedHGFunCoeff_one_pair]
-        ring
+  rw [zero_add, hΓ, hx, ← hsq]
+  field_simp
+  ring
 
-/-- DLMF 11.2.3: `𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²`, for every `z`. -/
+/-- The power series of the Struve function of order `0` (DLMF 11.2.3), for every `z`:
+`𝐇₀(z) = (2/π) ∑ₖ (−1)ᵏ z^{2k+1} / ((2k + 1)!!)²`. -/
 theorem hasSum_struveH_zero_left (z : ℂ) :
-    HasSum (fun k : ℕ => 2 / π * ((-1) ^ k * z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2))
+    HasSum (fun k : ℕ => 2 / π * ((-1) ^ k * z ^ (2 * k + 1) / ((2 * k + 1 : ℕ)‼ : ℂ) ^ 2))
       (struveH 0 z) := by
-  simpa [struveH_def, neg_div] using hasSum_mul_regularizedHGFun_three_halves (-1) z
+  rw [struveH_eq_struveAux]
+  exact hasSum_struveAux_zero (-1) z
 
-/-- DLMF 11.2.4: `𝐋₀(z) = (2/π) ∑ₖ z^{2k+1} / ((2k + 1)!!)²`, for every `z`. -/
+/-- The power series of the modified Struve function of order `0` (DLMF 11.2.4), for every `z`:
+`𝐋₀(z) = (2/π) ∑ₖ z^{2k+1} / ((2k + 1)!!)²`. -/
 theorem hasSum_struveL_zero_left (z : ℂ) :
-    HasSum (fun k : ℕ => 2 / π * (z ^ (2 * k + 1) / ((2 * k + 1)‼ : ℂ) ^ 2)) (struveL 0 z) := by
-  simpa [struveL_def] using hasSum_mul_regularizedHGFun_three_halves 1 z
+    HasSum (fun k : ℕ => 2 / π * (z ^ (2 * k + 1) / ((2 * k + 1 : ℕ)‼ : ℂ) ^ 2))
+      (struveL 0 z) := by
+  rw [struveL_eq_struveAux]
+  simpa using hasSum_struveAux_zero 1 z
 
-/-! ### The value at zero -/
+/-! ### Holomorphy -/
 
-/-- The common value at `z = 0` of `𝐇_ν` and `𝐋_ν`: the power `0 ^ (ν + 1)` vanishes unless
-`ν = -1`, where the core is `(Γ(3/2) Γ(1/2))⁻¹ = 2/π`. -/
-private theorem zero_cpow_mul_regularizedHGFun_zero (ν : ℂ) :
-    (0 : ℂ) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} 0 =
-      if ν = -1 then (2 / π : ℂ) else 0 := by
-  split_ifs with h
-  · subst h
-    -- `Γ(3/2) Γ(1/2) = (√π / 2) √π = π / 2`, with `Γ(1/2) = √π` cast from `ℝ`.
-    have hπ : ((√π : ℝ) : ℂ) ^ 2 = π := by exact_mod_cast Real.sq_sqrt Real.pi_pos.le
-    have hΓ : Gamma (3 / 2) * Gamma (1 / 2) = π / 2 := by
-      have h := Gamma_ofReal (1 / 2)
-      rw [Real.Gamma_one_half_eq] at h
-      push_cast at h
-      rw [Gamma_three_halves, h, ← hπ]
-      ring
-    norm_num [regularizedHGFun_zero, regularizedHGFunCoeff_one_pair, hΓ]
-  · rw [zero_cpow fun h' => h (by linear_combination h'), zero_mul]
+/-- The Struve function `𝐇_ν` is analytic on the slit plane. -/
+theorem analyticAt_struveH (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) : AnalyticAt ℂ (struveH ν) z := by
+  rw [struveH_eq_struveAux]
+  exact analyticAt_struveAux _ ν hz
 
-/-- `𝐇_ν(0)` is `2/π` for `ν = -1` and `0` otherwise. -/
-@[simp]
-theorem struveH_zero (ν : ℂ) : struveH ν 0 = if ν = -1 then (2 / π : ℂ) else 0 := by
-  rw [struveH_def, zero_div, zero_pow two_ne_zero, neg_zero, zero_div,
-    zero_cpow_mul_regularizedHGFun_zero]
+/-- The modified Struve function `𝐋_ν` is analytic on the slit plane. -/
+theorem analyticAt_struveL (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) : AnalyticAt ℂ (struveL ν) z := by
+  rw [struveL_eq_struveAux]
+  exact analyticAt_struveAux _ ν hz
 
-/-- `𝐋_ν(0)` is `2/π` for `ν = -1` and `0` otherwise. -/
-@[simp]
-theorem struveL_zero (ν : ℂ) : struveL ν 0 = if ν = -1 then (2 / π : ℂ) else 0 := by
-  rw [struveL_def, zero_div, zero_pow two_ne_zero, zero_div, zero_cpow_mul_regularizedHGFun_zero]
-
-/-! ### Holomorphy in the argument -/
-
-/-- The common factorization of `𝐇_ν` (`c = -1`) and `𝐋_ν` (`c = 1`) is holomorphic on the slit
-plane. -/
-private theorem differentiableAt_cpow_mul_regularizedHGFun (ν c : ℂ) {z : ℂ}
-    (hz : z ∈ slitPlane) :
-    DifferentiableAt ℂ
-      (fun w => (w / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (c * w ^ 2 / 4)) z := by
-  have h2 : z / 2 ∈ slitPlane := by simpa using TauCeti.div_ofReal_mem_slitPlane hz two_pos
-  have hF := differentiable_regularizedHGFun_of_card_le (a := {1}) (b := {3 / 2, ν + 3 / 2})
-    (by simp)
-  fun_prop (disch := assumption)
-
-/-- At an integer order `n ≥ -1`, the common factorization of `𝐇_n` (`c = -1`) and `𝐋_n`
-(`c = 1`) is entire, because `(w/2)^{n+1}` is a natural power. -/
-private theorem differentiable_cpow_mul_regularizedHGFun {n : ℤ} (hn : -1 ≤ n) (c : ℂ) :
-    Differentiable ℂ (fun w => (w / 2) ^ ((n : ℂ) + 1) *
-      regularizedHGFun {1} {3 / 2, (n : ℂ) + 3 / 2} (c * w ^ 2 / 4)) := by
-  have he : ((n : ℂ) + 1) = ((n + 1).toNat : ℕ) := by
-    exact_mod_cast (Int.toNat_of_nonneg (by omega : 0 ≤ n + 1)).symm
-  have hF := differentiable_regularizedHGFun_of_card_le (a := {1})
-    (b := {3 / 2, (n : ℂ) + 3 / 2}) (by simp)
-  simp only [he, cpow_natCast]
-  fun_prop
-
-/-- `𝐇_ν` is holomorphic at each point of the slit plane. -/
-theorem differentiableAt_struveH (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    DifferentiableAt ℂ (struveH ν) z := by
-  simpa [funext (struveH_def ν), neg_div] using
-    differentiableAt_cpow_mul_regularizedHGFun ν (-1) hz
-
-/-- `𝐋_ν` is holomorphic at each point of the slit plane. -/
-theorem differentiableAt_struveL (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
-    DifferentiableAt ℂ (struveL ν) z := by
-  simpa [funext (struveL_def ν)] using differentiableAt_cpow_mul_regularizedHGFun ν 1 hz
-
-/-- `𝐇_ν` is holomorphic on the slit plane. -/
-theorem differentiableOn_struveH (ν : ℂ) : DifferentiableOn ℂ (struveH ν) slitPlane :=
-  fun _ hz => (differentiableAt_struveH ν hz).differentiableWithinAt
-
-/-- `𝐋_ν` is holomorphic on the slit plane. -/
-theorem differentiableOn_struveL (ν : ℂ) : DifferentiableOn ℂ (struveL ν) slitPlane :=
-  fun _ hz => (differentiableAt_struveL ν hz).differentiableWithinAt
-
-/-- `𝐇_ν` is analytic on the slit plane. -/
+/-- The Struve function `𝐇_ν` is holomorphic on the slit plane. -/
 theorem analyticOnNhd_struveH (ν : ℂ) : AnalyticOnNhd ℂ (struveH ν) slitPlane :=
-  (differentiableOn_struveH ν).analyticOnNhd isOpen_slitPlane
+  fun _ hz => analyticAt_struveH ν hz
 
-/-- `𝐋_ν` is analytic on the slit plane. -/
+/-- The modified Struve function `𝐋_ν` is holomorphic on the slit plane. -/
 theorem analyticOnNhd_struveL (ν : ℂ) : AnalyticOnNhd ℂ (struveL ν) slitPlane :=
-  (differentiableOn_struveL ν).analyticOnNhd isOpen_slitPlane
+  fun _ hz => analyticAt_struveL ν hz
 
-/-- For an integer order `n ≥ -1`, `𝐇_n` is entire. -/
-theorem differentiable_struveH_intCast {n : ℤ} (hn : -1 ≤ n) :
-    Differentiable ℂ (struveH n) := by
-  simpa [funext (struveH_def n), neg_div] using differentiable_cpow_mul_regularizedHGFun hn (-1)
+private theorem analyticAt_struveAux_natCast_sub_one (σ : ℂ) (n : ℕ) (z : ℂ) :
+    AnalyticAt ℂ (struveAux σ (n - 1)) z := by
+  have h : struveAux σ (n - 1) = fun w => (w / 2) ^ n * (𝐅 ((n : ℂ) - 1)) (σ * (w / 2) ^ 2) := by
+    ext w
+    rw [struveAux, sub_add_cancel, cpow_natCast]
+  rw [h]
+  exact (by fun_prop : AnalyticAt ℂ (fun w : ℂ => (w / 2) ^ n) z).mul
+    ((analyticAt_regularizedHGFun_of_card_le (card_le_struve _) _).comp (by fun_prop))
 
-/-- For an integer order `n ≥ -1`, `𝐋_n` is entire. -/
-theorem differentiable_struveL_intCast {n : ℤ} (hn : -1 ≤ n) :
-    Differentiable ℂ (struveL n) := by
-  simpa [funext (struveL_def n)] using differentiable_cpow_mul_regularizedHGFun hn 1
+/-- At the orders `ν = n − 1 ∈ {−1, 0, 1, …}` the Struve function `𝐇_ν` is entire. -/
+theorem analyticAt_struveH_natCast_sub_one (n : ℕ) (z : ℂ) :
+    AnalyticAt ℂ (struveH (n - 1)) z := by
+  rw [struveH_eq_struveAux]
+  exact analyticAt_struveAux_natCast_sub_one _ n z
 
-/-! ### The entire cores -/
+/-- At the orders `ν = n − 1 ∈ {−1, 0, 1, …}` the modified Struve function `𝐋_ν` is entire. -/
+theorem analyticAt_struveL_natCast_sub_one (n : ℕ) (z : ℂ) :
+    AnalyticAt ℂ (struveL (n - 1)) z := by
+  rw [struveL_eq_struveAux]
+  exact analyticAt_struveAux_natCast_sub_one _ n z
 
-/-- For `z ≠ 0`, `(z/2)^{−ν−1} 𝐇_ν(z) = 𝐅₁₂(3/2, ν + 3/2; −z²/4)`, the core of `𝐇_ν`, which is
-an entire even function of `z`. -/
-theorem cpow_neg_mul_struveH (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    (z / 2) ^ (-(ν + 1)) * struveH ν z =
-      regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z ^ 2) / 4) := by
-  have h2 : (z / 2) ^ (ν + 1) ≠ 0 := cpow_ne_zero_iff.2 (.inl (div_ne_zero hz two_ne_zero))
-  rw [struveH_def, cpow_neg, inv_mul_cancel_left₀ h2]
+/-! ### Behaviour at the origin -/
 
-/-- For `z ≠ 0`, `(z/2)^{−ν−1} 𝐋_ν(z) = 𝐅₁₂(3/2, ν + 3/2; z²/4)`, the core of `𝐋_ν`, which is
-an entire even function of `z`. -/
-theorem cpow_neg_mul_struveL (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
-    (z / 2) ^ (-(ν + 1)) * struveL ν z = regularizedHGFun {1} {3 / 2, ν + 3 / 2} (z ^ 2 / 4) := by
-  have h2 : (z / 2) ^ (ν + 1) ≠ 0 := cpow_ne_zero_iff.2 (.inl (div_ne_zero hz two_ne_zero))
-  rw [struveL_def, cpow_neg, inv_mul_cancel_left₀ h2]
+/-- Away from `0`, `(z/2)^{−ν−1} w_ν(z)` is the entire function `𝐅₁₂(3/2, ν + 3/2; σ (z/2)²)`. -/
+private theorem struveAux_div_cpow (σ ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    struveAux σ ν z / (z / 2) ^ (ν + 1) = (𝐅 ν) (σ * (z / 2) ^ 2) :=
+  mul_div_cancel_left₀ _ (cpow_ne_zero_iff.2 (Or.inl (div_ne_zero hz two_ne_zero)))
 
-/-- The core `𝐅₁₂(3/2, ν + 3/2; c z²/4)` of `𝐇_ν` (`c = -1`) and `𝐋_ν` (`c = 1`) is entire. -/
-private theorem differentiable_regularizedHGFun_mul_sq (ν c : ℂ) :
-    Differentiable ℂ fun z : ℂ => regularizedHGFun {1} {3 / 2, ν + 3 / 2} (c * z ^ 2 / 4) :=
-  (differentiable_regularizedHGFun_of_card_le (by simp)).comp (by fun_prop)
+private theorem tendsto_struveAux_div_cpow (σ ν : ℂ) :
+    Filter.Tendsto (fun z => struveAux σ ν z / (z / 2) ^ (ν + 1)) (𝓝[≠] 0)
+      (𝓝 (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹) := by
+  have hc : Continuous fun z : ℂ => (𝐅 ν) (σ * (z / 2) ^ 2) :=
+    (differentiable_struveSeries ν).continuous.comp (by fun_prop)
+  have h0 : (𝐅 ν) (σ * ((0 : ℂ) / 2) ^ 2) = (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹ := by
+    simp [regularizedHGFunCoeff_one_left]
+  refine (h0 ▸ (hc.tendsto 0).mono_left nhdsWithin_le_nhds).congr' ?_
+  filter_upwards [self_mem_nhdsWithin] with z hz
+  exact (struveAux_div_cpow σ ν hz).symm
 
-/-- The core `𝐅₁₂(3/2, ν + 3/2; −z²/4)` of `𝐇_ν` is entire. -/
-theorem differentiable_struveH_core (ν : ℂ) :
-    Differentiable ℂ fun z : ℂ => regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z ^ 2) / 4) := by
-  simpa [neg_div] using differentiable_regularizedHGFun_mul_sq ν (-1)
+/-- Away from `0`, `(z/2)^{−ν−1} 𝐇_ν(z)` is the entire function `𝐅₁₂(3/2, ν + 3/2; −(z/2)²)`. -/
+theorem struveH_div_cpow (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    struveH ν z / (z / 2) ^ (ν + 1) = regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z / 2) ^ 2) := by
+  rw [struveH_eq_struveAux, struveAux_div_cpow _ ν hz, neg_one_mul]
 
-/-- The core `𝐅₁₂(3/2, ν + 3/2; z²/4)` of `𝐋_ν` is entire. -/
-theorem differentiable_struveL_core (ν : ℂ) :
-    Differentiable ℂ fun z : ℂ => regularizedHGFun {1} {3 / 2, ν + 3 / 2} (z ^ 2 / 4) := by
-  simpa using differentiable_regularizedHGFun_mul_sq ν 1
+/-- Away from `0`, `(z/2)^{−ν−1} 𝐋_ν(z)` is the entire function `𝐅₁₂(3/2, ν + 3/2; (z/2)²)`. -/
+theorem struveL_div_cpow (ν : ℂ) {z : ℂ} (hz : z ≠ 0) :
+    struveL ν z / (z / 2) ^ (ν + 1) = regularizedHGFun {1} {3 / 2, ν + 3 / 2} ((z / 2) ^ 2) := by
+  rw [struveL_eq_struveAux, struveAux_div_cpow _ ν hz, one_mul]
 
-/-- The core `𝐅₁₂(3/2, ν + 3/2; −z²/4)` of `𝐇_ν` is even in `z`. -/
-theorem even_struveH_core (ν : ℂ) :
-    Function.Even fun z : ℂ => regularizedHGFun {1} {3 / 2, ν + 3 / 2} (-(z ^ 2) / 4) :=
-  fun z => by simp only [neg_sq]
+/-- The ratio `𝐇_ν(z) / (z/2)^{ν+1}` tends to `(Γ(3/2) Γ(ν + 3/2))⁻¹` as `z → 0`, the leading
+coefficient of the series. When `ν + 3/2` is not a pole of `Γ` this limit is nonzero, so that
+`𝐇_ν(z) ∼ (z/2)^{ν+1} / (Γ(3/2) Γ(ν + 3/2))`; at the poles it is `0`. -/
+theorem tendsto_struveH_div_cpow (ν : ℂ) :
+    Filter.Tendsto (fun z => struveH ν z / (z / 2) ^ (ν + 1)) (𝓝[≠] 0)
+      (𝓝 (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹) := by
+  rw [struveH_eq_struveAux]
+  exact tendsto_struveAux_div_cpow _ ν
 
-/-- The core `𝐅₁₂(3/2, ν + 3/2; z²/4)` of `𝐋_ν` is even in `z`. -/
-theorem even_struveL_core (ν : ℂ) :
-    Function.Even fun z : ℂ => regularizedHGFun {1} {3 / 2, ν + 3 / 2} (z ^ 2 / 4) :=
-  fun z => by simp only [neg_sq]
+/-- The ratio `𝐋_ν(z) / (z/2)^{ν+1}` tends to `(Γ(3/2) Γ(ν + 3/2))⁻¹` as `z → 0`, the leading
+coefficient of the series. When `ν + 3/2` is not a pole of `Γ` this limit is nonzero, so that
+`𝐋_ν(z) ∼ (z/2)^{ν+1} / (Γ(3/2) Γ(ν + 3/2))`; at the poles it is `0`. -/
+theorem tendsto_struveL_div_cpow (ν : ℂ) :
+    Filter.Tendsto (fun z => struveL ν z / (z / 2) ^ (ν + 1)) (𝓝[≠] 0)
+      (𝓝 (Gamma (3 / 2) * Gamma (ν + 3 / 2))⁻¹) := by
+  rw [struveL_eq_struveAux]
+  exact tendsto_struveAux_div_cpow _ ν
 
-/-! ### The relation between `𝐋_ν` and `𝐇_ν`, and reality -/
+/-- For `ν ≠ −1`, the value `𝐇_ν(0)` is `0`, by the convention `0 ^ s = 0` for the factor
+`(z/2)^{ν+1}`. This value is the limit of `𝐇_ν(z)` as `z → 0` for `Re ν > −1`, and also for
+`ν ∈ {−3/2, −5/2, …}`, where the leading coefficients `1/Γ(k + ν + 3/2)` vanish and the first
+surviving power of `z` is positive. For every other `ν ≠ −1` with `Re ν ≤ −1` it is not a limit:
+`𝐇_ν` is unbounded near `0` when `Re ν < −1` and has no limit there when `Re ν = −1`. -/
+theorem struveH_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveH ν 0 = 0 := by
+  rw [struveH_def, zero_div, zero_cpow hν, zero_mul]
 
-/-- `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` (DLMF 11.2.2), for `z` with `ph(iz) = ph z + π/2`; these are
-the `z ≠ 0` with `ph z ≤ π/2`. -/
-theorem struveL_eq_struveH_I_mul (ν : ℂ) {z : ℂ} (h : arg (I * z) = arg z + π / 2) :
+/-- For `ν ≠ −1`, the value `𝐋_ν(0)` is `0`, by the convention `0 ^ s = 0` for the factor
+`(z/2)^{ν+1}`. This value is the limit of `𝐋_ν(z)` as `z → 0` for `Re ν > −1`, and also for
+`ν ∈ {−3/2, −5/2, …}`, where the leading coefficients `1/Γ(k + ν + 3/2)` vanish and the first
+surviving power of `z` is positive. For every other `ν ≠ −1` with `Re ν ≤ −1` it is not a limit:
+`𝐋_ν` is unbounded near `0` when `Re ν < −1` and has no limit there when `Re ν = −1`. -/
+theorem struveL_zero_right {ν : ℂ} (hν : ν + 1 ≠ 0) : struveL ν 0 = 0 := by
+  rw [struveL_def, zero_div, zero_cpow hν, zero_mul]
+
+/-! ### The rotation `z ↦ iz` and reality -/
+
+/-- `𝐋_ν(z) = −i e^{−iνπ/2} 𝐇_ν(iz)` (Gradshteyn–Ryzhik 8.550.2), for `z` with
+`ph(iz) = ph z + π/2`, that is, for `z ≠ 0` with `ph z ≤ π/2`. -/
+theorem struveL_eq_mul_struveH_I_mul (ν : ℂ) {z : ℂ} (harg : arg (I * z) = arg z + π / 2) :
     struveL ν z = -I * exp (-I * ν * π / 2) * struveH ν (I * z) := by
   have hz : z ≠ 0 := by
     rintro rfl
-    simp only [mul_zero, arg_zero, zero_add] at h
-    linarith [Real.pi_pos]
-  have hmem : arg I + arg (z / 2) ∈ Ioc (-π) π := by
-    rw [arg_div_ofNat]
-    exact (arg_mul_eq_add_arg_iff I_ne_zero hz).1 (by rw [h, arg_I, add_comm])
-  have hpow : (I * z / 2) ^ (ν + 1) = exp (π / 2 * I * (ν + 1)) * (z / 2) ^ (ν + 1) := by
-    rw [mul_div_assoc, mul_cpow hmem, cpow_def_of_ne_zero I_ne_zero, log_I]
-  have hsq : -((I * z) ^ 2) / 4 = z ^ 2 / 4 := by rw [mul_pow, I_sq]; ring
-  rw [struveH_def, struveL_def, hpow, hsq]
-  -- the phase factors cancel: their exponents add up to `π/2 * I`, and `-I * e^{iπ/2} = 1`
-  have hphase : -I * ν * π / 2 + π / 2 * I * (ν + 1) = π / 2 * I := by ring
-  have he : -I * exp (-I * ν * π / 2) * exp (π / 2 * I * (ν + 1)) = 1 := by
-    rw [mul_assoc, ← exp_add, hphase, exp_pi_div_two_mul_I, neg_mul, I_mul_I, neg_neg]
-  linear_combination (-(z / 2) ^ (ν + 1) * regularizedHGFun {1} {3 / 2, ν + 3 / 2} (z ^ 2 / 4)) * he
+    simp only [mul_zero, arg_zero, zero_add] at harg
+    exact Real.pi_pos.ne' (by linarith)
+  have hs0 : z / 2 ≠ 0 := div_ne_zero hz two_ne_zero
+  have hIs0 : I * z / 2 ≠ 0 := div_ne_zero (mul_ne_zero I_ne_zero hz) two_ne_zero
+  -- the principal logarithm turns by `iπ/2`
+  have hlog : log (I * z / 2) = log (z / 2) + π / 2 * I := by
+    have h2 : ((2 : ℝ) : ℂ) = 2 := by norm_num
+    apply Complex.ext
+    · simp [log_re]
+    · rw [log_im, add_im, log_im, ← h2, arg_div_ofReal _ two_pos, arg_div_ofReal _ two_pos,
+        harg]
+      simp
+  have hsq : -(I * z / 2) ^ 2 = (z / 2) ^ 2 := by
+    rw [div_pow, div_pow, mul_pow, I_sq]
+    ring
+  rw [struveL_def, struveH_def, hsq, cpow_def_of_ne_zero hIs0, cpow_def_of_ne_zero hs0, hlog,
+    ← mul_assoc]
+  congr 1
+  -- `−i e^{−iνπ/2} e^{(ν+1)(log(z/2) + iπ/2)} = −i e^{iπ/2} e^{(ν+1) log(z/2)}` and `e^{iπ/2} = i`
+  rw [mul_assoc, ← exp_add, show -I * ν * π / 2 + (log (z / 2) + π / 2 * I) * (ν + 1) =
+    log (z / 2) * (ν + 1) + (π / 2 : ℂ) * I by ring, exp_add, exp_mul_I, cos_pi_div_two,
+    sin_pi_div_two]
+  linear_combination exp (log (z / 2) * (ν + 1)) * I_sq
 
-/-- The factor `(x/2)^{ν+1}` and the core of `𝐇_ν`, `𝐋_ν` at real order and argument. -/
-private theorem struve_ofReal_im (ν x c : ℝ) (hx : 0 ≤ x) :
-    (((x : ℂ) / 2) ^ ((ν : ℂ) + 1) *
-      regularizedHGFun {1} {3 / 2, (ν : ℂ) + 3 / 2} (c * (x : ℂ) ^ 2 / 4)).im = 0 := by
-  have h1 : ((x : ℂ) / 2) ^ ((ν : ℂ) + 1) = (((x / 2) ^ (ν + 1) : ℝ) : ℂ) := by
-    rw [ofReal_cpow (by positivity)]
-    norm_num
-  have h2 := regularizedHGFun_ofReal_im (a := {1}) (b := {3 / 2, (ν : ℂ) + 3 / 2}) (by simp)
-    (by simp) (c * x ^ 2 / 4)
-  push_cast at h2
-  rw [h1, im_ofReal_mul, h2, mul_zero]
+private theorem im_struveAux_ofReal (σ ν : ℝ) {x : ℝ} (hx : 0 < x) :
+    (struveAux σ ν x).im = 0 := by
+  have h := hasSum_im (hasSum_struveAux (ofReal_ne_zero.2 hx.ne') σ ν)
+  refine h.unique (hasSum_zero.congr_fun fun k => ?_)
+  have hx2 : (0 : ℝ) ≤ x / 2 := by positivity
+  -- the summand is the cast of its real counterpart
+  have hk : (σ : ℂ) ^ k * ((x : ℂ) / 2) ^ (2 * k + (ν : ℂ) + 1) /
+      (Gamma (k + 3 / 2) * Gamma (k + (ν : ℂ) + 3 / 2)) =
+      ((σ ^ k * (x / 2) ^ (2 * k + ν + 1) /
+        (Real.Gamma (k + 3 / 2) * Real.Gamma (k + ν + 3 / 2)) : ℝ) : ℂ) := by
+    push_cast [ofReal_cpow hx2, ← Gamma_ofReal]
+    ring
+  rw [hk, ofReal_im]
 
-/-- `𝐇_ν(x)` is real for real `ν` and `x ≥ 0`. -/
-@[simp]
-theorem struveH_ofReal_im (ν : ℝ) {x : ℝ} (hx : 0 ≤ x) : (struveH ν x).im = 0 := by
-  simpa [struveH_def, neg_div] using struve_ofReal_im ν x (-1) hx
+/-- The Struve function is real on the positive real axis at real orders. -/
+theorem im_struveH_ofReal (ν : ℝ) {x : ℝ} (hx : 0 < x) : (struveH ν x).im = 0 := by
+  rw [struveH_eq_struveAux]
+  exact_mod_cast im_struveAux_ofReal (-1) ν hx
 
-/-- `𝐋_ν(x)` is real for real `ν` and `x ≥ 0`. -/
-@[simp]
-theorem struveL_ofReal_im (ν : ℝ) {x : ℝ} (hx : 0 ≤ x) : (struveL ν x).im = 0 := by
-  simpa [struveL_def] using struve_ofReal_im ν x 1 hx
+/-- The modified Struve function is real on the positive real axis at real orders. -/
+theorem im_struveL_ofReal (ν : ℝ) {x : ℝ} (hx : 0 < x) : (struveL ν x).im = 0 := by
+  rw [struveL_eq_struveAux]
+  exact_mod_cast im_struveAux_ofReal 1 ν hx
+
+/-! ### Derivatives, recurrences and Struve's equations -/
+
+/-- The constant `(Γ(½) Γ(s))⁻¹` of the series identities is `1 / (√π Γ(s))`. -/
+private theorem inv_Gamma_one_half_mul_inv_Gamma (s : ℂ) :
+    (Gamma (1 / 2))⁻¹ * (Gamma s)⁻¹ = 1 / (√π * Gamma s) := by
+  rw [Gamma_one_half_eq_sqrt, one_div, mul_inv]
+
+/-- The derivative of the Struve function on the slit plane, in the form
+`𝐇_ν′(z) = 𝐇_{ν−1}(z) − (ν/z) 𝐇_ν(z)`, equivalent to `(z^ν 𝐇_ν(z))′ = z^ν 𝐇_{ν−1}(z)`
+(DLMF 11.4.27). -/
+theorem hasDerivAt_struveH' (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (struveH ν) (struveH (ν - 1) z - ν / z * struveH ν z) z := by
+  rw [struveH_eq_struveAux]
+  exact hasDerivAt_struveAux' (-1) ν hz
+
+/-- The derivative of the modified Struve function on the slit plane, in the form
+`𝐋_ν′(z) = 𝐋_{ν−1}(z) − (ν/z) 𝐋_ν(z)`, equivalent to `(z^ν 𝐋_ν(z))′ = z^ν 𝐋_{ν−1}(z)`
+(DLMF 11.4.29). -/
+theorem hasDerivAt_struveL' (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (struveL ν) (struveL (ν - 1) z - ν / z * struveL ν z) z := by
+  rw [struveL_eq_struveAux]
+  exact hasDerivAt_struveAux' 1 ν hz
+
+/-- The derivative of the Struve function on the slit plane, in the form
+`𝐇_ν′(z) = (ν/z) 𝐇_ν(z) − 𝐇_{ν+1}(z) + (z/2)^ν / (√π Γ(ν + 3/2))`, equivalent to
+`(z^{−ν} 𝐇_ν(z))′ = 2^{−ν} / (√π Γ(ν + 3/2)) − z^{−ν} 𝐇_{ν+1}(z)` (DLMF 11.4.28). At the poles of
+`Γ(ν + 3/2)` the last term is `0`. -/
+theorem hasDerivAt_struveH (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (struveH ν)
+      (ν / z * struveH ν z - struveH (ν + 1) z + (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2))) z := by
+  rw [struveH_eq_struveAux]
+  refine (hasDerivAt_struveAux (-1) ν hz).congr_deriv ?_
+  rw [inv_Gamma_one_half_mul_inv_Gamma]
+  ring
+
+/-- The derivative of the modified Struve function on the slit plane, in the form
+`𝐋_ν′(z) = (ν/z) 𝐋_ν(z) + 𝐋_{ν+1}(z) + (z/2)^ν / (√π Γ(ν + 3/2))`, equivalent to
+`(z^{−ν} 𝐋_ν(z))′ = 2^{−ν} / (√π Γ(ν + 3/2)) + z^{−ν} 𝐋_{ν+1}(z)` (DLMF 11.4.30). At the poles
+of `Γ(ν + 3/2)` the last term is `0`. -/
+theorem hasDerivAt_struveL (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    HasDerivAt (struveL ν)
+      (ν / z * struveL ν z + struveL (ν + 1) z + (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2))) z := by
+  rw [struveL_eq_struveAux]
+  refine (hasDerivAt_struveAux 1 ν hz).congr_deriv ?_
+  rw [inv_Gamma_one_half_mul_inv_Gamma]
+  ring
+
+/-- The derivative of the Struve function on the slit plane, as a value of `deriv`:
+`𝐇_ν′(z) = (ν/z) 𝐇_ν(z) − 𝐇_{ν+1}(z) + (z/2)^ν / (√π Γ(ν + 3/2))` (DLMF 11.4.28). -/
+theorem deriv_struveH (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv (struveH ν) z =
+      ν / z * struveH ν z - struveH (ν + 1) z + (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2)) :=
+  (hasDerivAt_struveH ν hz).deriv
+
+/-- The derivative of the modified Struve function on the slit plane, as a value of `deriv`:
+`𝐋_ν′(z) = (ν/z) 𝐋_ν(z) + 𝐋_{ν+1}(z) + (z/2)^ν / (√π Γ(ν + 3/2))` (DLMF 11.4.30). -/
+theorem deriv_struveL (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv (struveL ν) z =
+      ν / z * struveL ν z + struveL (ν + 1) z + (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2)) :=
+  (hasDerivAt_struveL ν hz).deriv
+
+/-- The three-term recurrence of the Struve function on the slit plane (DLMF 11.4.23):
+`𝐇_{ν−1}(z) + 𝐇_{ν+1}(z) = (2ν/z) 𝐇_ν(z) + (z/2)^ν / (√π Γ(ν + 3/2))`. -/
+theorem struveH_sub_one_add_struveH_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    struveH (ν - 1) z + struveH (ν + 1) z =
+      2 * ν / z * struveH ν z + (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2)) := by
+  have h := (hasDerivAt_struveH' ν hz).unique (hasDerivAt_struveH ν hz)
+  linear_combination h
+
+/-- The derivative of the Struve function through its neighbours, on the slit plane
+(DLMF 11.4.24): `𝐇_{ν−1}(z) − 𝐇_{ν+1}(z) = 2 𝐇_ν′(z) − (z/2)^ν / (√π Γ(ν + 3/2))`. -/
+theorem struveH_sub_one_sub_struveH_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    struveH (ν - 1) z - struveH (ν + 1) z =
+      2 * deriv (struveH ν) z - (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2)) := by
+  linear_combination -(hasDerivAt_struveH' ν hz).deriv - (hasDerivAt_struveH ν hz).deriv
+
+/-- The three-term recurrence of the modified Struve function on the slit plane (DLMF 11.4.25):
+`𝐋_{ν−1}(z) − 𝐋_{ν+1}(z) = (2ν/z) 𝐋_ν(z) + (z/2)^ν / (√π Γ(ν + 3/2))`. -/
+theorem struveL_sub_one_sub_struveL_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    struveL (ν - 1) z - struveL (ν + 1) z =
+      2 * ν / z * struveL ν z + (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2)) := by
+  have h := (hasDerivAt_struveL' ν hz).unique (hasDerivAt_struveL ν hz)
+  linear_combination h
+
+/-- The derivative of the modified Struve function through its neighbours, on the slit plane
+(DLMF 11.4.26): `𝐋_{ν−1}(z) + 𝐋_{ν+1}(z) = 2 𝐋_ν′(z) − (z/2)^ν / (√π Γ(ν + 3/2))`. -/
+theorem struveL_sub_one_add_struveL_add_one (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    struveL (ν - 1) z + struveL (ν + 1) z =
+      2 * deriv (struveL ν) z - (z / 2) ^ ν / (√π * Gamma (ν + 3 / 2)) := by
+  linear_combination -(hasDerivAt_struveL' ν hz).deriv - (hasDerivAt_struveL ν hz).deriv
+
+/-- **Struve's equation** (DLMF 11.2.7): on the slit plane, for every order `ν`, the Struve
+function `𝐇_ν` solves the inhomogeneous Bessel equation
+`w′′ + w′/z + (1 − ν²/z²) w = (z/2)^{ν−1} / (√π Γ(ν + ½))`. At `ν ∈ {−½, −3/2, …}`, the poles of
+`Γ(ν + ½)`, the right side is `0`. -/
+theorem struveH_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv^[2] (struveH ν) z + deriv (struveH ν) z / z + (1 - ν ^ 2 / z ^ 2) * struveH ν z =
+      (z / 2) ^ (ν - 1) / (√π * Gamma (ν + 1 / 2)) := by
+  have h := struveAux_ode (-1) ν hz
+  rw [← struveH_eq_struveAux, inv_Gamma_one_half_mul_inv_Gamma] at h
+  linear_combination h
+
+/-- **The modified Struve equation** (DLMF §11.2(ii)): on the slit plane, for every order `ν`, the
+modified Struve function `𝐋_ν` solves
+`w′′ + w′/z − (1 + ν²/z²) w = (z/2)^{ν−1} / (√π Γ(ν + ½))`. At `ν ∈ {−½, −3/2, …}`, the poles of
+`Γ(ν + ½)`, the right side is `0`. -/
+theorem struveL_ode (ν : ℂ) {z : ℂ} (hz : z ∈ slitPlane) :
+    deriv^[2] (struveL ν) z + deriv (struveL ν) z / z - (1 + ν ^ 2 / z ^ 2) * struveL ν z =
+      (z / 2) ^ (ν - 1) / (√π * Gamma (ν + 1 / 2)) := by
+  have h := struveAux_ode 1 ν hz
+  rw [← struveL_eq_struveAux, inv_Gamma_one_half_mul_inv_Gamma] at h
+  linear_combination h
 
 end Complex

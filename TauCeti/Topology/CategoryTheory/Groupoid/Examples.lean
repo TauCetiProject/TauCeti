@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.CategoryTheory.Groupoid.Basic
 public import TauCeti.CategoryTheory.Codiscrete
+public import TauCeti.Combinatorics.Quiver.Prefunctor
 public import Mathlib.CategoryTheory.SingleObj
 public import Mathlib.Topology.Algebra.Group.Basic
 public import Mathlib.Topology.Maps.Proper.Basic
@@ -227,6 +228,16 @@ theorem arrowHomeomorph_apply (a : Quiver.Total (Codiscrete X)) :
 theorem arrowHomeomorph_symm_apply (p : X × X) :
     (arrowHomeomorph X).symm p = ⟨⟨p.2⟩, ⟨p.1⟩, default⟩ := (rfl)
 
+/-- Continuity of a prefunctor's arrow map into a pair groupoid is continuity of
+its target and source coordinates. -/
+theorem continuous_mapTotal_iff {C : Type*} [Quiver C] [TopologicalSpace (Quiver.Total C)]
+    (F : C ⥤q Codiscrete X) :
+    Continuous F.mapTotal ↔ Continuous (fun a : Quiver.Total C ↦
+      ((F.obj a.right).as, (F.obj a.left).as)) := by
+  simpa only [Function.comp_def, arrowHomeomorph_apply, Prefunctor.mapTotal_left,
+    Prefunctor.mapTotal_right] using
+    (arrowHomeomorph X).isInducing.continuous_iff (f := F.mapTotal)
+
 /-- The pair groupoid on any topological space is a topological groupoid. -/
 instance isTopologicalGroupoid : IsTopologicalGroupoid (Codiscrete X) where
   continuous_source := (objectHomeomorph X).symm.continuous.comp
@@ -322,6 +333,14 @@ theorem arrowHomeomorph_apply (a : Quiver.Total (SingleObj G)) :
 @[simp]
 theorem arrowHomeomorph_symm_apply (g : G) :
     (arrowHomeomorph G).symm g = ⟨SingleObj.star G, SingleObj.star G, g⟩ := (rfl)
+
+/-- Continuity of a prefunctor's arrow map into a one-object quiver is continuity of
+its arrow labels. -/
+theorem continuous_mapTotal_iff {C : Type*} [Quiver C] [TopologicalSpace (Quiver.Total C)]
+    (F : C ⥤q SingleObj G) :
+    Continuous F.mapTotal ↔ Continuous (fun a : Quiver.Total C ↦ (F.map a.hom : G)) := by
+  simpa only [Function.comp_def, arrowHomeomorph_apply, Prefunctor.mapTotal_hom] using
+    (arrowHomeomorph G).isInducing.continuous_iff (f := F.mapTotal)
 
 /-- All pairs of labels are composable over the single object. The order here is
 categorical: the first label is traversed first. -/

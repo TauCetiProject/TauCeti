@@ -23,7 +23,9 @@ stable exactly when `2 < 2g(X) + n`.
 
 In the namespace `AlgebraicGeometry.Scheme`:
 
-* `isEmpty_dualGraph_edge_of_smoothLocus_eq_top`: a smooth curve has no nodes.
+* `isEmpty_dualGraph_edge_of_smoothLocus_eq_top` and
+  `valence_dualGraph_eq_zero_of_smoothLocus_eq_top`: a smooth curve has no nodes, so every
+  component has valence zero.
 * `subsingleton_dualGraph_vertex_of_smoothLocus_eq_top`: a smooth irreducible curve has a single
   component.
 * `dualGraph_genus_of_smoothLocus_eq_top`: that component has the genus of the curve.
@@ -49,6 +51,12 @@ variable {K : Type u} [Field K] [IsSepClosed K] (X : Scheme.{u}) [X.Over (Spec (
 theorem isEmpty_dualGraph_edge_of_smoothLocus_eq_top (hs : (X ↘ Spec (.of K)).smoothLocus = ⊤) :
     IsEmpty (X.dualGraph p).Edge :=
   (X.dualGraphEdgeEquiv p).isEmpty_congr.2 ⟨fun x ↦ by simpa [hs] using x.property⟩
+
+/-- **Every component of a smooth curve has valence zero**: its dual graph has no edges. -/
+theorem valence_dualGraph_eq_zero_of_smoothLocus_eq_top (hs : (X ↘ Spec (.of K)).smoothLocus = ⊤)
+    (v : (X.dualGraph p).Vertex) : (X.dualGraph p).valence v = 0 :=
+  have := X.isEmpty_dualGraph_edge_of_smoothLocus_eq_top p hs
+  (X.dualGraph p).valence_eq_zero_iff.2 fun e ↦ isEmptyElim e
 
 /-- **A smooth irreducible curve has a single component**: its dual graph has one vertex. -/
 theorem subsingleton_dualGraph_vertex_of_smoothLocus_eq_top [IrreducibleSpace X]

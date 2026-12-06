@@ -140,7 +140,9 @@ theorem card_lt_of_sum_eval_mul_exp_eq_zero {ι : Type*} {s : Finset ι} (hs : s
       have h := sum_mul_exp_sub_mul (cons a t hat) γ (fun i ↦ (p i).eval x) (γ a) x
       rw [hZ x hx, mul_zero] at h
       simpa only [F, δ, Function.iterate_zero_apply] using h
-    obtain ⟨Z', hZ', hcard⟩ := exists_card_le_card_add_of_hasDerivAt hF hF₀
+    obtain ⟨Z', -, hZ', hcard⟩ := exists_card_le_card_add_of_hasDerivAt (t := Set.univ)
+      (fun x _ ↦ (hF 0 (Nat.succ_pos _) x).continuousAt.continuousWithinAt)
+      (fun n hn x _ ↦ hF n hn x) (fun x _ ↦ Set.mem_univ x) hF₀
     -- The term of index `a` has exponent `0`, so it disappears after `N` differentiations.
     have hδ : ∀ i ∈ t, δ i ≠ 0 := fun i hi h ↦
       hat (hγ (by simp [hi]) (by simp) (sub_eq_zero.1 h) ▸ hi)

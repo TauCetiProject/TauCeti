@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.SpectralSequence.Filtered.Exhaustive
+public import TauCeti.Algebra.Homology.SpectralObject.ClassicalConvergence
 public import TauCeti.Algebra.Homology.SpectralObject.Image
 public import TauCeti.CategoryTheory.Thin
 
@@ -34,13 +35,23 @@ is the direct limit of the pages along the spectral sequence's own maps. The map
 pieces are natural in morphisms of filtrations: they intertwine the induced morphism of spectral
 sequences with the induced map on the graded pieces
 (`CochainComplex.filtrationSpectralSequencePageXToGraded_naturality`).
-Convergence to `H^n(K)` needs in addition hypotheses in degree `n`, which this file does not
-assume: if every element of `K^n` lies in some `F_i`, the filtration of `H^n(K)` is exhaustive
-(`CochainComplex.exists_mem_range_filtrationAbutmentFiltrationι`), and if some stage vanishes in
-degree `n`, it is bounded below (`CochainComplex.isZero_filtrationAbutmentFiltration_of_isZero_X`).
-The strong convergence statements of
-`TauCeti.Algebra.Homology.SpectralSequence.Filtered.Exhaustive` need instead the vanishing of the
-graded cohomology above some stage, which makes the pages stabilize.
+
+The same two hypotheses identify the limit page of the spectral sequence, the quotient of the
+infinite cycles by the infinite boundaries, with the graded piece. Exhaustiveness in degree
+`n - 1` makes the spectral object continuous at `⊤`: every class of `H^{n-1}(K / F_{q+1})` comes
+from some `H^{n-1}(F_j / F_{q+1})` (`CochainComplex.exists_spectralObject_H_map_twoδ₂Toδ₁'_eq`,
+`CochainComplex.epi_colimitDesc_terminalTopCocone`). So the spectral object of `F` has a
+classical convergence bound in degree `n`
+(`CochainComplex.hasClassicalConvergenceBound_spectralObject`), and the limit page at `(p, q)` is
+the graded piece
+(`CategoryTheory.Abelian.SpectralObject.HasClassicalConvergenceBound.limitPageIsoGr`).
+If moreover some stage vanishes in degree `n` and every element of `K^n` lies in some stage, the
+filtration of `H^n(K)` is exhaustive, separated and complete, and this is **Weibel's Classical
+Convergence Theorem 5.5.1(2)** in the form of strong convergence, with no upper bound on the
+filtration and a lower bound depending on the degree
+(`CochainComplex.filtrationStrongConvergenceOfBoundedBelow`). The strong convergence statements of
+`TauCeti.Algebra.Homology.SpectralSequence.Filtered.Exhaustive` assume instead the vanishing of
+the graded cohomology above some stage, which makes the pages stabilize.
 
 The graded piece is the limit object `E^n(⊥ ≤ q ≤ q + 1 ≤ ⊤)` of the spectral object
 (`CategoryTheory.Abelian.SpectralObject.EInftyIsoCokernel`), and the object on page `r` is
@@ -58,6 +69,8 @@ filtrations.
 
 * `CochainComplex.filtrationSpectralSequencePageXToGraded`: the epimorphism from the object at
   `(p, q)` on page `r` onto the graded piece `F_{q+1} H^{p+q} / F_q H^{p+q}`.
+* `CochainComplex.filtrationStrongConvergenceOfBoundedBelow`: the strong convergence of the
+  spectral sequence of a filtration bounded below and exhaustive, Weibel's Theorem 5.5.1(2).
 
 ## Main results
 
@@ -73,6 +86,11 @@ filtrations.
   `spectralSequencePageXToPageX`.
 * `CochainComplex.filtrationSpectralSequencePageXToGraded_naturality`: the maps onto the graded
   pieces are natural.
+* `CochainComplex.epi_colimitDesc_terminalTopCocone`: the spectral object of a functor `G`
+  exhaustive in degree `n - 1` is continuous at `⊤` at the positions of total degree `n`.
+* `CochainComplex.hasClassicalConvergenceBound_spectralObject`: the spectral object of a
+  filtration bounded below in degree `n + 1` and exhaustive in degree `n - 1` has a classical
+  convergence bound in degree `n`.
 
 ## References
 
@@ -110,6 +128,33 @@ private lemma H_map_twoδ₂Toδ₁'_comp_spectralObjectHIsoCokernel_hom {q a b 
   rw [spectralObject_H_map_comp_spectralObjectHIsoCokernel_hom]
   simp [twoδ₂Toδ₁']
 
+/-- The inclusion `G_a / G_q ⟶ G_⊤ / G_q` of quotients, `q ≤ a`. -/
+private noncomputable abbrev cokernelMapTop {q a : EInt} (hqa : q ≤ a) :
+    cokernel (G.map (homOfLE hqa)) ⟶ cokernel (G.map (homOfLE (le_top : q ≤ ⊤))) :=
+  cokernel.map _ _ (𝟙 _) (G.map (homOfLE le_top))
+    (by rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map)
+
+private lemma mono_cokernelMapTop {q a : EInt} (hqa : q ≤ a) : Mono (cokernelMapTop G hqa) :=
+  Abelian.mono_cokernel_map_of_isPullback (IsPullback.of_vert_isIso_mono ⟨by
+    rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map⟩)
+
+omit [∀ {a b : EInt} (f : a ⟶ b), Mono (G.map f)] in
+/-- If every element of `G_⊤` in degree `m` comes from some `G_i`, every element of
+`(G_⊤ / G_q)^m` comes from `G_a / G_q` for all large enough integers `a`. -/
+private lemma exists_cokernelMapTop_f_eq {q : EInt} {m : ℤ}
+    (hex : ∀ x : (G.obj ⊤).X m, ∃ (i : ℤ) (y : (G.obj i).X m),
+      (G.map (homOfLE (le_top : (i : EInt) ≤ ⊤))).f m y = x)
+    (z : (cokernel (G.map (homOfLE (le_top : q ≤ ⊤)))).X m) :
+    ∃ i : ℤ, ∀ (a : ℤ) (hqa : q ≤ a), i ≤ a → ∃ w, (cokernelMapTop G hqa).f m w = z := by
+  obtain ⟨z, rfl⟩ := (ModuleCat.epi_iff_surjective
+    ((cokernel.π (G.map (homOfLE (le_top : q ≤ ⊤)))).f m)).1 inferInstance z
+  obtain ⟨i, w, rfl⟩ := hex z
+  refine ⟨i, fun a hqa hia ↦ ⟨(cokernel.π (G.map (homOfLE hqa))).f m
+    ((G.map (homOfLE (show (i : EInt) ≤ a by simpa using hia))).f m w), ?_⟩⟩
+  simp only [cokernelMapTop, ← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f,
+    Category.assoc, cokernel.π_desc]
+  rw [← Category.assoc, ← G.map_comp, homOfLE_comp]
+
 /-- The directed union argument on the quotients: if every element of `G_⊤` in degree `n - 1`
 comes from some `G_i`, a class of `H^n(G_j / G_q)` vanishing in `H^n(G_⊤ / G_q)` already vanishes
 in some `H^n(G_{j'} / G_q)`, `j' ≥ j`. -/
@@ -130,32 +175,20 @@ private lemma exists_homologyMap_cokernelMap_eq_zero {q j n : ℤ} (hqj : q ≤ 
     cokernel (G.map (homOfLE (show (q : EInt) ≤ a.val by simpa using a.property)))
   let φ (a : {a : ℤ // q ≤ a}) :
       L a ⟶ cokernel (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤))) :=
-    cokernel.map _ _ (𝟙 _) (G.map (homOfLE le_top))
-      (by rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map)
-  have hφ (a : {a : ℤ // q ≤ a}) : Mono (φ a) :=
-    Abelian.mono_cokernel_map_of_isPullback (IsPullback.of_vert_isIso_mono ⟨by
-      rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map⟩)
+    cokernelMapTop G _
+  have hφ (a : {a : ℤ // q ≤ a}) : Mono (φ a) := mono_cokernelMapTop G _
   let ψ (a : {a : ℤ // q ≤ a}) (ha : j ≤ a.val) : L ⟨j, hqj⟩ ⟶ L a :=
     cokernel.map _ _ (𝟙 _) (G.map (homOfLE (show (j : EInt) ≤ a.val by simpa using ha)))
       (by rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map)
   have hψ (a : {a : ℤ // q ≤ a}) (ha : j ≤ a.val) : ψ a ha ≫ φ a = φ ⟨j, hqj⟩ := by
     apply coequalizer.hom_ext
-    simp only [ψ, φ, cokernel.π_desc, cokernel.π_desc_assoc, Category.assoc, ← G.map_comp_assoc]
-    rfl
+    simp only [ψ, φ, cokernel.π_desc, cokernel.π_desc_assoc, Category.assoc, ← G.map_comp_assoc,
+      homOfLE_comp]
   -- Every element of `(G_⊤ / G_q)^{n-1}` comes from some `G_a / G_q` with `j ≤ a`.
   have hcover (z : (cokernel (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤)))).X (n - 1)) :
       ∃ a, ∃ _ : j ≤ a.val, ∃ w, (φ a).f (n - 1) w = z := by
-    obtain ⟨z, rfl⟩ := (ModuleCat.epi_iff_surjective
-      ((cokernel.π (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤)))).f (n - 1))).1 inferInstance z
-    obtain ⟨i, w, rfl⟩ := hex z
-    refine ⟨⟨max j i, by lia⟩, le_max_left j i,
-      (cokernel.π (G.map (homOfLE (show (q : EInt) ≤ ((max j i : ℤ) : EInt) by
-        simp; lia)))).f (n - 1) ((G.map (homOfLE (show (i : EInt) ≤ ((max j i : ℤ) : EInt) by
-        simp))).f (n - 1) w), ?_⟩
-    simp only [φ, ← ConcreteCategory.comp_apply, ← HomologicalComplex.comp_f, Category.assoc,
-      cokernel.π_desc]
-    rw [← Category.assoc, ← G.map_comp]
-    rfl
+    obtain ⟨i, hi⟩ := exists_cokernelMapTop_f_eq G hex z
+    exact ⟨⟨max j i, by lia⟩, le_max_left j i, hi _ _ (le_max_right j i)⟩
   obtain ⟨a, ha, hya⟩ := HomologicalComplex.exists_homologyMap_eq_zero_of_injective n φ
     (fun a ↦ (ModuleCat.mono_iff_injective _).1 inferInstance) (m := n - 1) (by simp)
     (i := ⟨j, hqj⟩) (P := fun a ↦ j ≤ a.val) ψ hψ hcover _ hy
@@ -232,6 +265,76 @@ theorem exists_spectralSequencePageXToPageX_eq_zero (r : ℤ) (hr : 2 ≤ r) (pq
   refine ⟨r', by lia, ?_⟩
   rw [spectralSequencePageXToPageX_def, ConcreteCategory.comp_apply, ConcreteCategory.comp_apply, h,
     map_zero]
+
+/-- The directed union argument on the quotients, for classes: if every element of `G_⊤` in degree
+`n` comes from some `G_i`, every class of `H^n(G_⊤ / G_q)` comes from some `H^n(G_{q+k} / G_q)`,
+`k : ℕ`. -/
+private lemma exists_homologyMap_cokernelMap_eq {q n : ℤ}
+    (hex : ∀ x : (G.obj ⊤).X n, ∃ (i : ℤ) (y : (G.obj i).X n),
+      (G.map (homOfLE (le_top : (i : EInt) ≤ ⊤))).f n y = x)
+    (y : (cokernel (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤)))).homology n) :
+    ∃ (k : ℕ) (z : (cokernel (G.map (homOfLE (show (q : EInt) ≤ ((q + k : ℤ) : EInt) by
+      simp)))).homology n), HomologicalComplex.homologyMap (cokernel.map _
+        (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤))) (𝟙 _)
+        (G.map (homOfLE (le_top : ((q + k : ℤ) : EInt) ≤ ⊤)))
+        (by rw [← G.map_id]; apply G.map_comp_map_eq_map_comp_map)) n z = y := by
+  -- The quotients `G_{q+k} / G_q` form a directed family of subcomplexes of `G_⊤ / G_q`.
+  let φ (k : ℕ) : cokernel (G.map (homOfLE (show (q : EInt) ≤ ((q + k : ℤ) : EInt) by simp))) ⟶
+      cokernel (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤))) :=
+    cokernelMapTop G _
+  have hφ (k : ℕ) : Mono (φ k) := mono_cokernelMapTop G _
+  -- Every element of `(G_⊤ / G_q)^n` comes from some `G_{q+k} / G_q`.
+  have hcover (z : (cokernel (G.map (homOfLE (le_top : (q : EInt) ≤ ⊤)))).X n) :
+      ∃ k w, (φ k).f n w = z := by
+    obtain ⟨i, hi⟩ := exists_cokernelMapTop_f_eq G hex z
+    exact ⟨(i - q).toNat, hi _ _ (by lia)⟩
+  exact HomologicalComplex.exists_homologyMap_eq_of_injective n φ
+    (fun k ↦ (ModuleCat.mono_iff_injective _).1 inferInstance) hcover y
+
+/-- **Classes of `H^n(q ≤ ⊤)` come from a finite stage.** Suppose that every element of `G_⊤` in
+degree `n` comes from some `G_i`, `i : ℤ`. Then every class of `H^n(q ≤ ⊤)`, the cohomology of
+`G_⊤ / G_q`, is the image of a class of `H^n(q ≤ q + k)` for some `k : ℕ`. -/
+theorem exists_spectralObject_H_map_twoδ₂Toδ₁'_eq {q n : ℤ}
+    (hex : ∀ x : (G.obj ⊤).X n, ∃ (i : ℤ) (y : (G.obj i).X n),
+      (G.map (homOfLE (le_top : (i : EInt) ≤ ⊤))).f n y = x)
+    (y : ((spectralObject G).H n).obj (mk₁ (homOfLE (le_top : (q : EInt) ≤ ⊤)))) :
+    ∃ (k : ℕ) (z : ((spectralObject G).H n).obj
+        (mk₁ (homOfLE (show (q : EInt) ≤ ((q + k : ℤ) : EInt) by simp)))),
+      ((spectralObject G).H n).map
+        (twoδ₂Toδ₁' (q : EInt) ((q + k : ℤ) : EInt) ⊤ (by simp) le_top) z = y := by
+  obtain ⟨k, z, hz⟩ := exists_homologyMap_cokernelMap_eq G hex
+    ((spectralObjectHIsoCokernel G (homOfLE (le_top : (q : EInt) ≤ ⊤)) n).hom y)
+  refine ⟨k, (spectralObjectHIsoCokernel G _ n).inv z, (ModuleCat.mono_iff_injective
+    (spectralObjectHIsoCokernel G (homOfLE (le_top : (q : EInt) ≤ ⊤)) n).hom).1 inferInstance ?_⟩
+  rw [H_map_twoδ₂Toδ₁'_comp_spectralObjectHIsoCokernel_hom_apply, Iso.inv_hom_id_apply, hz]
+
+/-- **Continuity at `⊤` of an exhaustive functor.** Let `n = p + q`. If every element of `G_⊤` in
+degree `n - 1` comes from some `G_i`, `i : ℤ`, the spectral object of `G` is continuous at `⊤` at
+`(p, q)`: the canonical map from the colimit of the objects `H^{n-1}(q + 1 ≤ q + 1 + k)`, `k : ℕ`,
+to `H^{n-1}(q + 1 ≤ ⊤)` is an epimorphism. -/
+theorem epi_colimitDesc_terminalTopCocone (pq : ℤ × ℤ)
+    (hex : ∀ x : (G.obj ⊤).X (pq.1 + pq.2 - 1), ∃ (i : ℤ) (y : (G.obj i).X (pq.1 + pq.2 - 1)),
+      (G.map (homOfLE (le_top : (i : EInt) ≤ ⊤))).f (pq.1 + pq.2 - 1) y = x) :
+    Epi (colimit.desc ((spectralObject G).terminalTopDiagram pq)
+      ((spectralObject G).terminalTopCocone pq)) := by
+  rw [ModuleCat.epi_iff_surjective]
+  intro y
+  obtain ⟨k, z, hz⟩ := exists_spectralObject_H_map_twoδ₂Toδ₁'_eq G (q := pq.2 + 1) hex y
+  -- The leg of the cocone is induced by the unique morphism of arrows of `EInt`.
+  have hφ : TauCeti.EInt.truncatedTopArrowsToTop pq.2 k =
+      twoδ₂Toδ₁' ((pq.2 + 1 : ℤ) : EInt) ((pq.2 + 1 + k : ℤ) : EInt) ⊤ (by simp) le_top :=
+    hom_ext₁ (Subsingleton.elim _ _) (Subsingleton.elim _ _)
+  -- The class `z` is an element of the `k`th term of the diagram: by the `rfl` lemmas
+  -- `terminalTopDiagram_obj` and `truncatedTopArrows_obj`, that term is
+  -- `H^{n-1}(q + 1 ≤ q + 1 + k)`.
+  let z' : ((spectralObject G).terminalTopDiagram pq).obj k := z
+  refine ⟨colimit.ι ((spectralObject G).terminalTopDiagram pq) k z', ?_⟩
+  refine (ConcreteCategory.comp_apply _ _ z').symm.trans
+    ((ConcreteCategory.congr_hom (colimit.ι_desc ((spectralObject G).terminalTopCocone pq) k)
+      z').trans ?_)
+  -- The leg of the cocone at `k` is `H^{n-1}` of `truncatedTopArrowsToTop pq.2 k`.
+  exact (ConcreteCategory.congr_hom
+    (congrArg ((spectralObject G).H (pq.1 + pq.2 - 1)).map hφ) z).trans hz
 
 end Functor
 
@@ -368,6 +471,54 @@ theorem filtrationSpectralSequencePageXToGraded_eq_zero_iff (r : ℤ) (hr : 2 �
     rw [← spectralSequencePageXToPageX_spectralSequencePageXToEInfty _ r r' hr hrr' pq _ rfl _
       (isZero_spectralObject_H_bot_of_isZero_X F hF hs (by lia)), ConcreteCategory.comp_apply, h,
       map_zero]
+
+/-- **A filtration bounded below and exhaustive has a classical convergence bound.** If the stage
+`F_s` vanishes in degree `n + 1` and every element of `K^{n-1}` lies in some stage `F_i`, the
+spectral object of `F` has the classical convergence bound `s` in degree `n`: no upper bound on
+the filtration is needed. -/
+theorem hasClassicalConvergenceBound_spectralObject {n s : ℤ}
+    (hs : IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X (n + 1)))
+    (hex : ∀ x : K.X (n - 1), ∃ i, x ∈ LinearMap.range ((F i).arrow.f (n - 1)).hom) :
+    (spectralObject (filtrationFunctor F hF)).HasClassicalConvergenceBound n s where
+  isZero_H_add_one _ hi := isZero_spectralObject_H_bot_of_isZero_X F hF hs hi
+  epi_colimitDesc pq hpq := by
+    subst hpq
+    exact epi_colimitDesc_terminalTopCocone _ pq (exists_filtrationFunctor_map_f_eq F hF hex)
+
+/-- **Weibel's Classical Convergence Theorem 5.5.1(2).** Suppose that for every degree `n` in `I`
+some stage `F_s` vanishes in degrees `n` and `n + 1`, and that every element of `K^{n-1}` and of
+`K^n` lies in some stage. Then the spectral sequence of `F` converges strongly in the degrees of
+`I` to its filtered abutment, the cohomology of `K` (`CochainComplex.filtrationAbutmentIso`) with
+the filtration `F^p H^n` by the images of the cohomology of the stages: its limit page at `(p, q)`
+is `F^p H^{p+q} / F^{p+1} H^{p+q}`, and this filtration is exhaustive, separated and complete.
+No upper bound on the filtration is assumed, and the lower bound may depend on the degree. -/
+noncomputable def filtrationStrongConvergenceOfBoundedBelow (I : Set ℤ)
+    (hs : ∀ n ∈ I, ∃ s, IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X n) ∧
+      IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X (n + 1)))
+    (hex : ∀ n ∈ I, ∀ x : K.X n, ∃ i, x ∈ LinearMap.range ((F i).arrow.f n).hom)
+    (hex' : ∀ n ∈ I, ∀ x : K.X (n - 1), ∃ i, x ∈ LinearMap.range ((F i).arrow.f (n - 1)).hom) :
+    (spectralSequence (filtrationFunctor F hF)).StrongConvergence
+      (TauCeti.BidegreeAssignment.cohomological 2) I
+      (spectralObject (filtrationFunctor F hF)).filteredAbutment :=
+  (spectralObject _).strongConvergenceOfHasClassicalConvergenceBound I
+    (fun n hn ↦ ⟨(hs n hn).choose, hasClassicalConvergenceBound_spectralObject F hF
+      (hs n hn).choose_spec.2 (hex' n hn)⟩)
+    (fun n hn ↦ ⟨(hs n hn).choose, fun _ hi ↦
+      isZero_spectralObject_H_bot_of_isZero_X F hF (hs n hn).choose_spec.1 hi⟩)
+    (fun n hn ↦ isExhaustive_filteredAbutment F hF (hex n hn))
+
+/-- The comparison of `filtrationStrongConvergenceOfBoundedBelow` at `(p, q)` is `limitPageIsoGr`
+for the classical convergence bound given by any stage `F_s` vanishing in degree `p + q + 1`. -/
+theorem filtrationStrongConvergenceOfBoundedBelow_comparison (I : Set ℤ)
+    (hs : ∀ n ∈ I, ∃ s, IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X n) ∧
+      IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X (n + 1)))
+    (hex : ∀ n ∈ I, ∀ x : K.X n, ∃ i, x ∈ LinearMap.range ((F i).arrow.f n).hom)
+    (hex' : ∀ n ∈ I, ∀ x : K.X (n - 1), ∃ i, x ∈ LinearMap.range ((F i).arrow.f (n - 1)).hom)
+    (pq : ℤ × ℤ) (hpq : pq.1 + pq.2 ∈ I) {s : ℤ}
+    (hs' : IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X (pq.1 + pq.2 + 1))) :
+    (filtrationStrongConvergenceOfBoundedBelow F hF I hs hex hex').comparison pq hpq =
+      (hasClassicalConvergenceBound_spectralObject F hF hs' (hex' _ hpq)).limitPageIsoGr pq rfl :=
+  (spectralObject _).strongConvergenceOfHasClassicalConvergenceBound_comparison I _ _ _ pq hpq _
 
 end Filtration
 

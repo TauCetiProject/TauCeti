@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.CohenMacaulay.Basic
 public import TauCeti.RingTheory.KrullDimension.Regular
 public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.RingTheory.Localization.AtPrime.Basic
+import Mathlib.RingTheory.Flat.Localization
 import TauCeti.Data.ENat.Monoid
 import TauCeti.RingTheory.CohenMacaulay.Normal
 import TauCeti.RingTheory.IntegralClosure.GoingDown

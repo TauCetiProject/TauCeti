@@ -56,6 +56,9 @@ ring structure on the direct sum of the cohomology groups is constructed here.
   with `H^q(Tⁿ; ℤ)` as `ℤ`-modules.
 * `AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCup`: these identifications
   carry the cup product to the product of the exterior algebra.
+* `AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCohomologyZeroOne`,
+  `AddCircle.coe_singularCohomologyPiExteriorPowerEquiv_one_symm`: in degrees zero and one they
+  send the unit class to `1` and a class of degree one to itself.
 
 ## References
 
@@ -283,6 +286,36 @@ theorem singularCohomologyPiExteriorPowerEquiv_ιMulti (n q : ℕ)
     singularCohomologyPiExteriorPowerEquiv p n q (exteriorPower.ιMulti ℤ q v) =
       (TopCat.of (Fin n → AddCircle p)).singularCupMultilinear ℤ q v :=
   TopCat.singularCupExteriorPower_ιMulti _ q v
+
+/-- In degree zero the equivalence `⋀⁰ H¹(Tⁿ; ℤ) ≃ H⁰(Tⁿ; ℤ)` sends `1` to the unit class. -/
+@[simp]
+theorem coe_singularCohomologyPiExteriorPowerEquiv_symm_singularCohomologyZeroOne (n : ℕ) :
+    (((singularCohomologyPiExteriorPowerEquiv p n 0).symm
+        (TopCat.of (Fin n → AddCircle p)).singularCohomologyZeroOne :
+        ⋀[ℤ]^0 ((TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+          (𝟙_ (ModuleCat.{0} ℤ)) 1)) :
+        ExteriorAlgebra ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
+          (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) = 1 := by
+  have h := singularCohomologyPiExteriorPowerEquiv_ιMulti p n 0 Fin.elim0
+  rw [TopCat.singularCupMultilinear_zero_apply] at h
+  rw [← h, LinearEquiv.symm_apply_apply]
+  simp [ExteriorAlgebra.ιMulti_apply]
+
+/-- In degree one the equivalence `⋀¹ H¹(Tⁿ; ℤ) ≃ H¹(Tⁿ; ℤ)` is the identity: it sends the
+vector `a` of the exterior algebra to `a`. -/
+@[simp]
+theorem coe_singularCohomologyPiExteriorPowerEquiv_one_symm (n : ℕ)
+    (a : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+      (𝟙_ (ModuleCat.{0} ℤ)) 1) :
+    (((singularCohomologyPiExteriorPowerEquiv p n 1).symm a :
+        ⋀[ℤ]^1 ((TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
+          (𝟙_ (ModuleCat.{0} ℤ)) 1)) :
+        ExteriorAlgebra ℤ ((TopCat.of (Fin n → AddCircle p)).singularCohomology
+          (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 1)) = ExteriorAlgebra.ι ℤ a := by
+  have h := singularCohomologyPiExteriorPowerEquiv_ιMulti p n 1 ![a]
+  rw [TopCat.singularCupMultilinear_one_apply, Matrix.cons_val_zero] at h
+  rw [← h, LinearEquiv.symm_apply_apply]
+  simp [ExteriorAlgebra.ιMulti_apply]
 
 /-- **The cup product on a torus is the exterior product**: under the equivalences
 `⋀ʲ H¹(Tⁿ; ℤ) ≃ Hʲ(Tⁿ; ℤ)`, the cup product `a ⌣ b` of `a ∈ H^q(Tⁿ; ℤ)` and `b ∈ Hʳ(Tⁿ; ℤ)`

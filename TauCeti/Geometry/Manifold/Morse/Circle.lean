@@ -40,7 +40,9 @@ second derivative `-4 δ cos (2 (y - r))`. So the critical points are the angles
 * `TauCeti.circleCosTwoMax_inj`, `TauCeti.circleCosTwoMin_inj`,
   `TauCeti.circleCosTwoMax_ne_circleCosTwoMin`: the four labelled angles are distinct.
 * `TauCeti.exists_circleCosTwoMax_eq`, `TauCeti.exists_circleCosTwoMin_eq`: every lifted maximum
-  `r + j π` and minimum `r + π / 2 + j π`, `j ∈ ℤ`, is one of them.
+  `r + j π` and minimum `r + π / 2 + j π`, `j ∈ ℤ`, is one of them;
+  `TauCeti.exists_circleCosTwoMax_eq_add`, `TauCeti.exists_circleCosTwoMin_eq_add`: rotating a
+  critical point of `f_{r₀}` by `r₁ - r₀ - n π`, `n ∈ ℤ`, gives one of `f_{r₁}`.
 * `TauCeti.circleCosTwoMax_add_coe`, `TauCeti.circleCosTwoMin_add_coe`,
   `TauCeti.circleCosTwoMax_sub_coe`: rotating the function moves the labelled points with it.
 * `TauCeti.circleCosTwo_add_pi`: rotating the function by `π` does not change it;
@@ -210,6 +212,28 @@ theorem exists_circleCosTwoMin_eq (r : ℝ) (m : ℤ) :
     ∃ j : Fin 2, circleCosTwoMin r j = ((r + π / 2 + m * π : ℝ) : AddCircle (2 * π)) := by
   obtain ⟨j, hj⟩ := exists_circleCosTwoMax_eq (r + π / 2) m
   exact ⟨j, by rw [circleCosTwoMin_def, ← hj, circleCosTwoMax_def]⟩
+
+/-- The rotation of the maximum `p_i(r₀)` by `r₁ - r₀ - n π` is a maximum of `f_{r₁}`. -/
+theorem exists_circleCosTwoMax_eq_add (r₀ r₁ : ℝ) (n : ℤ) (i : Fin 2) :
+    ∃ k, circleCosTwoMax r₁ k =
+      circleCosTwoMax r₀ i + ((r₁ - r₀ - n * π : ℝ) : AddCircle (2 * π)) := by
+  obtain ⟨k, hk⟩ := exists_circleCosTwoMax_eq r₁ ((i : ℕ) - n)
+  refine ⟨k, ?_⟩
+  rw [hk, circleCosTwoMax_def, ← coe_add]
+  congr 1
+  push_cast
+  ring
+
+/-- The rotation of the minimum `q_i(r₀)` by `r₁ - r₀ - n π` is a minimum of `f_{r₁}`. -/
+theorem exists_circleCosTwoMin_eq_add (r₀ r₁ : ℝ) (n : ℤ) (i : Fin 2) :
+    ∃ k, circleCosTwoMin r₁ k =
+      circleCosTwoMin r₀ i + ((r₁ - r₀ - n * π : ℝ) : AddCircle (2 * π)) := by
+  obtain ⟨k, hk⟩ := exists_circleCosTwoMin_eq r₁ ((i : ℕ) - n)
+  refine ⟨k, ?_⟩
+  rw [hk, circleCosTwoMin_def, ← coe_add]
+  congr 1
+  push_cast
+  ring
 
 /-- Rotating the function by `π` does not change it, since `cos` has period `2 π`. -/
 theorem circleCosTwo_add_pi (δ r : ℝ) : circleCosTwo δ (r + π) = circleCosTwo δ r := by

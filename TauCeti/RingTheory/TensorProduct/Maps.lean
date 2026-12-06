@@ -48,6 +48,8 @@ ones, so the public `LinearMap.baseChange` API applies.
 
 * `Subalgebra.toSubmodule_baseChange`: the underlying submodule of `C.baseChange T` is
   `(Subalgebra.toSubmodule C).baseChange T`.
+* `Subalgebra.toSubmodule_comap_includeRight`: the underlying submodule of the inverse image of a
+  subalgebra under `s ↦ 1 ⊗ s`.
 * `Subalgebra.baseChange_bot`: the base change of the bottom subalgebra is the bottom subalgebra.
 * `AlgHom.lTensor_toLinearMap_apply`: `f.toLinearMap.lTensor S` is
   `Algebra.TensorProduct.map (AlgHom.id R S) f`.
@@ -118,6 +120,18 @@ theorem Subalgebra.toSubmodule_baseChange {R S : Type*} [CommSemiring R] [Semiri
   -- Both ranges use the tensor map induced by the identity on `T` and the inclusion of `C`.
   -- The algebra tensor map and the base change of the linear inclusion have the same function.
   rfl
+
+/-- The underlying submodule of the inverse image of a subalgebra of `T ⊗[R] S` under
+`s ↦ 1 ⊗ s` is the inverse image of its underlying submodule. -/
+theorem Subalgebra.toSubmodule_comap_includeRight {R S T : Type*} [CommSemiring R] [Semiring S]
+    [Algebra R S] [CommSemiring T] [Algebra R T] (D : Subalgebra T (T ⊗[R] S)) :
+    Subalgebra.toSubmodule
+        ((D.restrictScalars R).comap (Algebra.TensorProduct.includeRight : S →ₐ[R] T ⊗[R] S)) =
+      ((Subalgebra.toSubmodule D).restrictScalars R).comap (TensorProduct.mk R T S 1) := by
+  ext x
+  simp only [Subalgebra.mem_toSubmodule, Subalgebra.mem_comap, Subalgebra.mem_restrictScalars,
+    Algebra.TensorProduct.includeRight_apply, Submodule.mem_comap, Submodule.restrictScalars_mem,
+    TensorProduct.mk_apply]
 
 /-- Base change of subalgebras is monotone. -/
 theorem Subalgebra.baseChange_mono {R S : Type*} [CommSemiring R] [Semiring S] [Algebra R S]
@@ -246,6 +260,20 @@ theorem AlgHom.map_comp_productMap_includeRight {R A S T B : Type*}
     map_comp_includeRight, AlgHom.comp_id]
 
 namespace Algebra.TensorProduct
+
+/-- Specializing the left tensor factor to a scalar evaluates the product map. -/
+theorem lid_map_toLinearMap_apply {R A C B : Type*} [CommSemiring R] [Semiring A]
+    [Semiring C] [CommSemiring B] [Algebra R A] [Algebra R C] [Algebra R B]
+    (f : A →ₐ[R] R) (g : C →ₐ[R] B) (z : A ⊗[R] C) :
+    _root_.TensorProduct.lid R B (_root_.TensorProduct.map f.toLinearMap g.toLinearMap z) =
+      productMap ((Algebra.ofId R B).comp f) g z := by
+  have he : (_root_.TensorProduct.lid R B).toLinearMap ∘ₗ
+      _root_.TensorProduct.map f.toLinearMap g.toLinearMap =
+      (productMap ((Algebra.ofId R B).comp f) g).toLinearMap := by
+    apply _root_.TensorProduct.ext'
+    intro a c
+    simp [Algebra.smul_def]
+  exact LinearMap.congr_fun he z
 
 section LiftRingHomOfCommute
 
@@ -661,8 +689,8 @@ precomposing with `Algebra.TensorProduct.comm` produces a `B`-algebra equivalenc
 `B ⊗[A] T ≃ₐ[B] S`. -/
 noncomputable def ofCommRight (e : T ⊗[A] B ≃ₐ[T] S)
     (he : ∀ b : B, e (1 ⊗ₜ[A] b) = algebraMap B S b) : B ⊗[A] T ≃ₐ[B] S :=
-  AlgEquiv.ofRingEquiv
-    (f := (Algebra.TensorProduct.comm A B T).toRingEquiv.trans e.toRingEquiv)
+  AlgEquiv.ofCommutes
+    (e := (Algebra.TensorProduct.comm A B T).toRingEquiv.trans e.toRingEquiv)
     fun b ↦ by simp [Algebra.TensorProduct.algebraMap_apply, he]
 
 /-- `AlgEquiv.ofCommRight` swaps tensor factors and applies `e`. -/

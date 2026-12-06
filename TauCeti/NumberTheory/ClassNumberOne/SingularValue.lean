@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Bounds
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.JInvariant
 import TauCeti.Analysis.SpecialFunctions.Exp.NegPiMulSqrt
+import TauCeti.Analysis.SpecialFunctions.Exp.Periodic
+import TauCeti.Analysis.Complex.Periodic
 
 /-!
 # Recovering the discriminant from the six singular values of `j`
@@ -150,7 +152,7 @@ private theorem false_of_le_norm {τ : ℍ} {v : ℂ} (hj : j τ = v ^ 3) {α β
 /-- `|q| = e^{-π √n}` when `Im τ = √n / 2`. -/
 private theorem norm_exp_two_pi_I_eq {τ : ℍ} {n : ℕ} (hτ : τ.im = √n / 2) :
     ‖cexp (2 * π * I * τ)‖ = Real.exp (-(π * √n)) := by
-  rw [TauCeti.UpperHalfPlane.norm_exp_two_pi_I_mul, UpperHalfPlane.coe_im, hτ]
+  rw [Complex.norm_exp_two_pi_mul_I_mul, UpperHalfPlane.coe_im, hτ]
   ring_nf
 
 /-- `e^{-π √m} ≤ |q|` when `Im τ = √n / 2` and `n ≤ m`. -/
@@ -162,7 +164,7 @@ private theorem le_norm_exp_two_pi_I {τ : ℍ} {n m : ℕ} (hτ : τ.im = √n 
 /-- For `Im τ ≥ √3 / 2`, `|q| ≤ 0.00434`. -/
 private theorem norm_exp_two_pi_I_le_of_three_le {τ : ℍ} {n : ℕ} (hτ : τ.im = √n / 2)
     (hn : 3 ≤ n) : ‖cexp (2 * π * I * τ)‖ ≤ 0.00434 :=
-  ((UpperHalfPlane.norm_exp_two_pi_I_mul_le (t := √3 / 2)
+  (((TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff (t := √3 / 2)).mpr
       (by rw [UpperHalfPlane.coe_im, hτ]; gcongr; exact_mod_cast hn)).trans_eq
     (by ring_nf)).trans <| exp_neg_pi_mul_sqrt_le (s := 1.73205) (c := 0.4413) 5
     (by norm_num) (by norm_num) (by norm_num) (by norm_num)
@@ -174,7 +176,7 @@ private theorem le_of_j_eq_pow_three {τ : ℍ} {n m m' : ℕ} {v : ℂ} (hτ : 
     (hα₀ : α ≤ 0.002)
     (hcert : ‖v‖ ^ 3 * (4096 * α * 1.05) < (16 - 4096 * α * 1.05) ^ 3) : n ≤ m := by
   by_contra! h
-  have hq := ((UpperHalfPlane.norm_exp_two_pi_I_mul_le (t := √m' / 2)
+  have hq := (((TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_le_iff (t := √m' / 2)).mpr
       (by rw [UpperHalfPlane.coe_im, hτ]; gcongr; exact_mod_cast (by omega : m' ≤ n))).trans_eq
     (by ring_nf)).trans hα
   exact false_of_norm_le hj hq (α' := 0.002) (by norm_num) (hq.trans hα₀) (by norm_num)

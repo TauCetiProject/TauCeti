@@ -90,7 +90,7 @@ theorem minimalCouplingPrimitive_sub_minimalCouplingPrimitive_apply (p : E × V)
     (u : Fin 1 → E × V) :
     (minimalCouplingPrimitive σ A₁ p - minimalCouplingPrimitive σ A₀ p) u =
       σ p.2 ((A₁ p.1 - A₀ p.1) (u 0).1 p.2) / 2 := by
-  simp only [ContinuousAlternatingMap.sub_apply, minimalCouplingPrimitive_apply, _root_.sub_apply,
+  simp only [_root_.sub_apply, minimalCouplingPrimitive_apply, _root_.sub_apply,
     map_add, map_sub]
   ring
 
@@ -141,7 +141,7 @@ theorem minimalCouplingForm_sub_minimalCouplingForm {p : E × V}
   rw [← Pi.sub_def, extDeriv_sub (differentiableAt_minimalCouplingPrimitive hA₁ w)
     (differentiableAt_minimalCouplingPrimitive hA₀ w)]
   ext u
-  simp only [ContinuousAlternatingMap.sub_apply, minimalCouplingForm_apply]
+  simp only [_root_.sub_apply, minimalCouplingForm_apply]
   ring
 
 /-- **Along the zero section the minimal coupling form does not depend on the connection.** For

@@ -25,7 +25,8 @@ quaternionic terms, writing `q = x + y i + t j` for the point `(x + y i, t)`, th
 `A • (w, t)` has quaternion `(a q + b)(c q + d)⁻¹`
 (`TauCeti.UpperHalfSpace.toQuaternion_smul`); the group laws follow from this formula. The
 central elements `±1` act trivially, so the action descends to `PSL(2, ℂ)`, where it is faithful
-and transitive, and the stabilizer of `j = (0, 1)` is the image of `SU(2)`. This is the action
+and transitive, and the stabilizer of the base point `(0, 1)`, whose quaternion is `j`, is the
+image of `SU(2)`. This is the action
 through which Kleinian groups, the discrete subgroups of `PSL(2, ℂ)`, act on hyperbolic
 three-space.
 
@@ -37,7 +38,6 @@ three-space.
 * `TauCeti.UpperHalfSpace.mobius`: the Möbius transformation of a matrix in `SL(2, ℂ)`, which
   is the action `MulAction SL(2, ℂ) (UpperHalfSpace ℂ)`; the action of `PSL(2, ℂ)` is the
   action of representatives.
-* `TauCeti.UpperHalfSpace.j`: the point `(0, 1)`.
 
 ## Main results
 
@@ -46,9 +46,10 @@ three-space.
   `A • p` is `height p / J`, and `J` is a cocycle.
 * `TauCeti.UpperHalfSpace.mem_center_iff_forall_smul_eq`: the matrices acting trivially are
   exactly the central ones `±1`; hence `FaithfulSMul PSL(2, ℂ) (UpperHalfSpace ℂ)`.
-* `TauCeti.UpperHalfSpace.exists_smul_j_eq`: the action is transitive.
-* `TauCeti.UpperHalfSpace.smul_j_eq_j_iff`, `TauCeti.UpperHalfSpace.stabilizer_j`: a matrix fixes
-  `j` iff it is unitary, and the stabilizer of `j` in `PSL(2, ℂ)` is the image of `SU(2)`.
+* `TauCeti.UpperHalfSpace.exists_smul_basePoint_eq`: the action is transitive.
+* `TauCeti.UpperHalfSpace.smul_basePoint_eq_basePoint_iff`,
+  `TauCeti.UpperHalfSpace.stabilizer_basePoint`: a matrix fixes the base point `(0, 1)` iff it
+  is unitary, and the stabilizer of the base point in `PSL(2, ℂ)` is the image of `SU(2)`.
 
 ## References
 
@@ -310,21 +311,9 @@ theorem height_smul_of_coe_eq_S {A : SL(2, ℂ)}
   rw [height_smul]
   simp [hA, denom_def]
 
-/-- The point `(0, 1)` of the upper half-space over `ℂ`, whose quaternion is `j`. -/
-def j : UpperHalfSpace ℂ :=
-  mk (WithLp.toLp 2 (0, 1)) (by simp)
-
-@[simp]
-theorem fst_j : (j : WithLp 2 (ℂ × ℝ)).fst = 0 :=
-  congrArg WithLp.fst (coe_mk _ _)
-
-@[simp]
-theorem height_j : height j = 1 :=
-  height_mk _ _
-
-/-- Every point `(w, t)` is the image of `j = (0, 1)` under the upper triangular matrix
-`(√t, w / √t; 0, 1 / √t)`. -/
-theorem exists_smul_j_eq (p : UpperHalfSpace ℂ) : ∃ A : SL(2, ℂ), A • j = p := by
+/-- Every point `(w, t)` is the image of the base point `(0, 1)`, whose quaternion is `j`, under
+the upper triangular matrix `(√t, w / √t; 0, 1 / √t)`. -/
+theorem exists_smul_basePoint_eq (p : UpperHalfSpace ℂ) : ∃ A : SL(2, ℂ), A • basePoint = p := by
   have hs : 0 < Real.sqrt (height p) := Real.sqrt_pos.2 (height_pos p)
   have hs' : (Real.sqrt (height p) : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 hs.ne'
   let A : SL(2, ℂ) := ⟨!![(Real.sqrt (height p) : ℂ), (p : WithLp 2 (ℂ × ℝ)).fst /
@@ -343,13 +332,13 @@ theorem exists_smul_j_eq (p : UpperHalfSpace ℂ) : ∃ A : SL(2, ℂ), A • j 
 
 /-- `SL(2, ℂ)` acts transitively on the upper half-space. -/
 instance : MulAction.IsPretransitive SL(2, ℂ) (UpperHalfSpace ℂ) :=
-  .of_orbit exists_smul_j_eq
+  .of_orbit exists_smul_basePoint_eq
 
 /-- `PSL(2, ℂ)` acts transitively on the upper half-space. -/
 instance : MulAction.IsPretransitive PSL(2, ℂ) (UpperHalfSpace ℂ) :=
   .of_smul_eq (M := SL(2, ℂ)) (fun A ↦ (A : PSL(2, ℂ))) (pslMk_smul _ _)
 
-/-! ### Faithfulness of the projective action and the stabilizer of `j` -/
+/-! ### Faithfulness of the projective action and the stabilizer of the base point -/
 
 /-- A matrix fixing a point `(w, t)` has `J = 1` there and fixes the numerator of the horizontal
 coordinate. -/
@@ -410,12 +399,15 @@ instance : FaithfulSMul PSL(2, ℂ) (UpperHalfSpace ℂ) where
     refine QuotientGroup.eq.mpr (mem_center_iff_forall_smul_eq.mpr fun p ↦ ?_)
     rw [mul_smul, ← pslMk_smul B, ← h p, pslMk_smul, inv_smul_smul]
 
-/-- A matrix of `SL(2, ℂ)` fixes `j = (0, 1)` exactly when it is unitary. -/
-theorem smul_j_eq_j_iff {A : SL(2, ℂ)} :
-    A • j = j ↔ (A : Matrix (Fin 2) (Fin 2) ℂ) ∈ unitaryGroup (Fin 2) ℂ := by
+/-- A matrix of `SL(2, ℂ)` fixes the base point `(0, 1)` exactly when it is unitary. -/
+theorem smul_basePoint_eq_basePoint_iff {A : SL(2, ℂ)} :
+    A • (basePoint : UpperHalfSpace ℂ) = basePoint ↔
+      (A : Matrix (Fin 2) (Fin 2) ℂ) ∈ unitaryGroup (Fin 2) ℂ := by
   rw [mem_unitaryGroup_iff]
   constructor
   · intro h
+    -- put `h` in the explicit `mk (w, t)` form that `denom_eq_one_and_of_smul_eq` requires
+    rw [basePoint_def] at h
     obtain ⟨hS, hN⟩ := denom_eq_one_and_of_smul_eq (w := 0) (t := 1) one_pos h
     simp only [mul_zero, zero_add, one_pow, mul_one, Complex.ofReal_one] at hS hN
     have hS' : A 1 0 * conj (A 1 0) + A 1 1 * conj (A 1 1) = 1 := by
@@ -445,26 +437,27 @@ theorem smul_j_eq_j_iff {A : SL(2, ℂ)} :
       simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h 0) 1
     have e₁₁ : A 1 0 * conj (A 1 0) + A 1 1 * conj (A 1 1) = 1 := by
       simpa [Matrix.mul_apply, Fin.sum_univ_two] using congrFun (congrFun h 1) 1
-    have hd : denom A j = 1 := by
-      simp only [denom_def, fst_j, height_j, mul_zero, zero_add, one_pow, mul_one]
+    have hd : denom A basePoint = 1 := by
+      simp only [denom_def, coe_basePoint, WithLp.toLp_fst, height_basePoint, mul_zero, zero_add,
+        one_pow, mul_one]
       have := congrArg Complex.re e₁₁
       simp only [Complex.mul_conj, Complex.add_re, Complex.ofReal_re, Complex.one_re] at this
       linarith
     refine ext_fst_height ?_ ?_
     · rw [fst_smul, hd]
-      simp only [fst_j, height_j, mul_zero, zero_add, one_pow, Complex.ofReal_one, mul_one,
-        div_one]
+      simp only [coe_basePoint, WithLp.toLp_fst, height_basePoint, mul_zero, zero_add, one_pow,
+        Complex.ofReal_one, mul_one, div_one]
       linear_combination e₀₁
     · rw [height_smul, hd, div_one]
 
-/-- **The stabilizer of `j = (0, 1)` in `PSL(2, ℂ)` is the projective special unitary group**, the
-image of `SU(2)`. -/
-theorem stabilizer_j :
-    MulAction.stabilizer PSL(2, ℂ) j =
+/-- **The stabilizer of the base point `(0, 1)` in `PSL(2, ℂ)` is the projective special unitary
+group**, the image of `SU(2)`. -/
+theorem stabilizer_basePoint :
+    MulAction.stabilizer PSL(2, ℂ) (basePoint : UpperHalfSpace ℂ) =
       (specialUnitaryGroup.toPSL : specialUnitaryGroup (Fin 2) ℂ →* PSL(2, ℂ)).range := by
   ext g
   induction g using QuotientGroup.induction_on with | H A => ?_
-  rw [MulAction.mem_stabilizer_iff, pslMk_smul, smul_j_eq_j_iff,
+  rw [MulAction.mem_stabilizer_iff, pslMk_smul, smul_basePoint_eq_basePoint_iff,
     specialUnitaryGroup.mk_mem_range_toPSL_iff]
 
 end TauCeti.UpperHalfSpace

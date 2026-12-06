@@ -372,7 +372,7 @@ noncomputable def extendScalarsTensorIso (M N : GradedModuleCat.{uA} 𝒜) :
           ((AlgebraTensorModule.distribBaseChange A B M N).toLinearMap.restrictScalars A ∘ₗ
             TensorProduct.mk A B (M ⊗[A] N) b) p fun {q₁ q₂ m n} hm hn ↦ ?_).map_mem hx
         simp only [LinearMap.comp_apply, LinearMap.restrictScalars_apply, mk_apply,
-          LinearEquiv.coe_coe, AlgebraTensorModule.distribBaseChange_tmul]
+          LinearEquiv.coe_toLinearMap, AlgebraTensorModule.distribBaseChange_tmul]
         convert ((extendScalars hf).obj M).grading.tmul_mem_tensorProductOver ℬ
           ((extendScalars hf).obj N).grading (tmul_mem_extendScalarsObj_piece hf M hb hm)
           (tmul_mem_extendScalarsObj_piece hf N SetLike.GradedOne.one_mem hn) using 2

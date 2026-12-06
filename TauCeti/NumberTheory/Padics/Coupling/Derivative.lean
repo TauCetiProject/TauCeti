@@ -152,9 +152,9 @@ theorem norm_coeff_pderiv_coupling_sub_le {e : ℕ} (he : e ≠ 0) (y : Φ × c)
       (norm_coeff_X_le_one _) t).trans_eq (one_mul 1)
   have hp₁ : ‖(p : K)‖ ≤ 1 := IsUltrametricDist.norm_natCast_le_one K p
   rw [pderiv_coupling, add_sub_cancel_right, map_nsmul, nsmul_eq_mul, Nat.cast_pow]
-  obtain ⟨m, rfl⟩ := Nat.exists_eq_succ_of_ne_zero he
-  exact (TauCeti.norm_pow_succ_mul_le hp₁ _ m).trans
-    (TauCeti.norm_mul_le_of_norm_le_one_right (hQ d) _)
+  refine (TauCeti.norm_pow_mul_le_norm_pow_mul hp₁ _ (Nat.one_le_iff_ne_zero.2 he)).trans ?_
+  rw [pow_one]
+  exact TauCeti.norm_mul_le_of_norm_le_one_right (hQ d) _
 
 /-- For `e ≠ 0` and `‖λ_j‖ ≤ 1`, the coefficients of the derivative in `z_y` of the term
 `λ_j Γ_e ^ p ^ j`, minus `λ_0 P_{e,y}` when `j = 0`, have norm at most `‖p‖`. -/
@@ -174,10 +174,9 @@ theorem norm_coeff_pderiv_smul_coupling_pow_sub_le {e : ℕ} (he : e ≠ 0) {a :
     have h_rest := (norm_coeff_mul_le_mul (norm_coeff_pow_le_one hΓ (p ^ j - 1))
       (norm_coeff_pderiv_le hΓ y) d).trans_eq (one_mul 1)
     have h_pow (q : K) (hq : ‖q‖ ≤ 1) : ‖(p : K) ^ j * q‖ ≤ ‖(p : K)‖ := by
-      obtain ⟨m, hm⟩ := Nat.exists_eq_succ_of_ne_zero hj.ne'
-      rw [hm]
-      exact (TauCeti.norm_pow_succ_mul_le hp₁ q m).trans
-        (TauCeti.norm_mul_le_of_norm_le_one_right hq _)
+      refine (TauCeti.norm_pow_mul_le_norm_pow_mul (m := 1) hp₁ q hj).trans ?_
+      rw [pow_one]
+      exact TauCeti.norm_mul_le_of_norm_le_one_right hq _
     exact (TauCeti.norm_mul_le_of_norm_le_one_left (ha j) _).trans (h_pow _ h_rest)
 
 /-- **The derivative of the coupling series modulo `p`.** If `0 ∉ S`, `1 < p` and `‖λ_{e j}‖ ≤ 1`,

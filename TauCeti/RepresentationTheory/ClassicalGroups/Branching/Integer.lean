@@ -64,6 +64,19 @@ theorem mem_Icc_of_mem_interlacingDefectSet (hv : v ∈ interlacingDefectSet m l
   obtain ⟨-, hvLow, hvHigh⟩ := mem_interlacingDefectSet.mp hv
   exact mem_Icc.mpr ⟨hvLow, hvHigh.trans (min_le_left _ _)⟩
 
+/-- For interlacing weights, the number of defects in row `i` is the smaller of the
+adjacent weight gap and the total defect `∑ j, (σⱼ - λⱼ₊₁)`. -/
+theorem card_interlacingDefectSet (h : Interlaces sigma lam) (i : Fin m) :
+    (interlacingDefectSet m lam sigma i).card =
+      (min (lam i.castSucc - lam i.succ) (∑ j : Fin m, (sigma j - lam j.succ))).toNat := by
+  have hrow : sigma i - lam i.succ ≤ ∑ j : Fin m, (sigma j - lam j.succ) :=
+    single_le_sum (fun j _ ↦ sub_nonneg.mpr (h.succ_le j)) (mem_univ i)
+  have hmem : sigma i ∈ Icc (lam i.succ)
+      (min (lam i.castSucc) (lam i.succ + ∑ j : Fin m, (sigma j - lam j.succ))) :=
+    mem_Icc.mpr ⟨h.succ_le i, le_min (h.le_castSucc i) (by omega)⟩
+  rw [interlacingDefectSet, card_erase_of_mem hmem, Int.card_Icc]
+  omega
+
 variable (m lam sigma)
 
 theorem branchingInteger_def : branchingInteger m lam sigma =

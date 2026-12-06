@@ -45,6 +45,8 @@ form of Riemann–Hurwitz. The ramification divisor of a composite satisfies the
   exactly when the map is unramified.
 * `TauCeti.RiemannSurface.card_fiber_add_sum_localMultiplicity_sub_one` and
   `TauCeti.RiemannSurface.coeff_pushforward_ramificationDivisor`: the fibre count.
+* `TauCeti.RiemannSurface.FiniteHolomorphicMap.card_fiber_le_degree`: a fibre has at most
+  `deg f` points.
 * `TauCeti.RiemannSurface.FiniteHolomorphicMap.ncard_preimage_add_finsum_localMultiplicity_sub_one`:
   the fibre count over an arbitrary finite set of values.
 * `TauCeti.RiemannSurface.ramificationDivisor_comp` and
@@ -234,6 +236,12 @@ theorem card_fiber_add_sum_localMultiplicity_sub_one (f : FiniteHolomorphicMap X
         ∑ x ∈ (f.finite_fiber y).toFinset, (localMultiplicity f x - 1) = degree f := by
   rw [degree_eq_fiber_sum f y, Finset.card_eq_sum_ones, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun x _ ↦ Nat.add_sub_of_le (localMultiplicity_pos f x)
+
+/-- Every fibre of a finite holomorphic map from a compact Riemann surface to a connected one has
+at most `deg f` points. -/
+theorem FiniteHolomorphicMap.card_fiber_le_degree (f : FiniteHolomorphicMap X Y) (y : Y) :
+    (f.finite_fiber y).toFinset.card ≤ degree f :=
+  (Nat.le_add_right _ _).trans (card_fiber_add_sum_localMultiplicity_sub_one f y).le
 
 /-- Above a finite set of values, the number of distinct points plus the sum of `e_x - 1`
 over the preimage, where `e_x` is the local multiplicity, is the degree times the number of

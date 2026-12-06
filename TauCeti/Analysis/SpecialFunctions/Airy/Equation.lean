@@ -31,8 +31,13 @@ solution satisfies the Riccati equation `W' = z − W²`.
   are equal;
 * `TauCeti.hasDerivAt_deriv_div_of_airy_ode_at`, `TauCeti.hasDerivAt_deriv_div_of_airy_ode`: the
   Riccati form (DLMF 9.2.16), pointwise and for entire solutions;
+* `TauCeti.airy_ode_comp_mul_left`: if `w'' = z w` and `ν³ = 1`, then `z ↦ w(νz)` solves the same
+  equation; `TauCeti.airyAi_ode_comp_mul_left`, `TauCeti.airyBi_ode_comp_mul_left`: in particular
+  `z ↦ Ai(νz)` and `z ↦ Bi(νz)` do (DLMF 9.2.2);
 * `TauCeti.airy_inhomogeneous_ode_rotation`: for a cube root of unity `ν`, the rotation
-  `f ↦ (z ↦ ν f(ν z))` preserves every equation `w'' = z w + c`.
+  `f ↦ (z ↦ ν f(ν z))` preserves every equation `w'' = z w + c`;
+* `Differentiable.exists_eq_add_airy_combination`: every entire solution of `w'' = z w + g(z)`
+  is a given entire solution plus a combination of `Ai` and `Bi`.
 
 ## Implementation notes
 
@@ -43,11 +48,13 @@ Uniqueness is proved with Wronskians: the Wronskian of two entire solutions is c
 ## References
 
 * NIST Digital Library of Mathematical Functions, §9.2, <https://dlmf.nist.gov/9.2>.
+* NIST Digital Library of Mathematical Functions, §9.12, <https://dlmf.nist.gov/9.12>.
 
 The proofs are adapted from the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), files
 `DLMF/Airy/Basic/Properties.lean` and `DLMF/Bessel/Basic/RegularizedSeries.lean`;
 `TauCeti.airy_inhomogeneous_ode_rotation` is adapted from `IsAiryInhomSol.rotate` in
-`DLMF/Airy/Scorer/Representations.lean`.
+`DLMF/Airy/Scorer/Representations.lean`, and `Differentiable.exists_eq_add_airy_combination` is
+adapted from `scorer_general_solution` in `DLMF/Airy/Basic/Scorer.lean`.
 -/
 
 public section
@@ -182,13 +189,7 @@ theorem wronskian_airyAi_airyBi (z : ℂ) :
     airyAi z * deriv airyBi z - deriv airyAi z * airyBi z = (π : ℂ)⁻¹ := by
   rw [wronskian_eq_of_airy_ode differentiable_airyAi differentiable_airyBi airyAi_ode airyBi_ode
     z 0, airyAi_zero, airyBi_zero, deriv_airyAi_zero, deriv_airyBi_zero]
-  have hG : Gamma (1 / 3) * Gamma (2 / 3) * (3 : ℂ) ^ (1 / 2 : ℂ) = 2 * π := by
-    have h3 : (3 : ℂ) ^ (1 / 2 : ℂ) = (Real.sqrt 3 : ℂ) := by
-      rw [Real.sqrt_eq_rpow, ofReal_cpow (by norm_num : (0 : ℝ) ≤ 3)]
-      norm_num
-    have h30 : (Real.sqrt 3 : ℂ) ≠ 0 := by simp
-    rw [Complex.Gamma_one_third_mul_Gamma_two_thirds, h3]
-    field_simp
+  have hG := Complex.Gamma_one_third_mul_Gamma_two_thirds_mul_cpow_half
   have h1 : Gamma (1 / 3 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
   have h2 : Gamma (2 / 3 : ℂ) ≠ 0 := Gamma_ne_zero_of_re_pos (by norm_num)
   have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.mpr Real.pi_ne_zero
@@ -259,6 +260,25 @@ theorem hasDerivAt_deriv_div_of_airy_ode {w : ℂ → ℂ} (hw : Differentiable 
     HasDerivAt (fun u => deriv w u / w u) (z - (deriv w z / w z) ^ 2) z :=
   hasDerivAt_deriv_div_of_airy_ode_at (hw z) (hw.deriv z) (hode z) hz
 
+/-- **Rotation symmetry** of Airy's equation: if `w'' = z w` and `ν³ = 1`, then `z ↦ w(νz)` solves
+the same equation. No differentiability of `w` is needed. -/
+theorem airy_ode_comp_mul_left {w : ℂ → ℂ} {ν : ℂ} (hw : ∀ z, deriv^[2] w z = z * w z)
+    (hν : ν ^ 3 = 1) (z : ℂ) :
+    deriv^[2] (fun u => w (ν * u)) z = z * w (ν * z) := by
+  simp only [← iteratedDeriv_eq_iterate, iteratedDeriv_comp_mul_left, smul_eq_mul]
+  rw [iteratedDeriv_eq_iterate, hw]
+  linear_combination z * w (ν * z) * hν
+
+/-- For a cube root of unity `ν`, `z ↦ Ai(νz)` solves Airy's equation (DLMF 9.2.2). -/
+theorem airyAi_ode_comp_mul_left {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
+    deriv^[2] (fun u => airyAi (ν * u)) z = z * airyAi (ν * z) :=
+  airy_ode_comp_mul_left airyAi_ode hν z
+
+/-- For a cube root of unity `ν`, `z ↦ Bi(νz)` solves Airy's equation (DLMF 9.2.2). -/
+theorem airyBi_ode_comp_mul_left {ν : ℂ} (hν : ν ^ 3 = 1) (z : ℂ) :
+    deriv^[2] (fun u => airyBi (ν * u)) z = z * airyBi (ν * z) :=
+  airy_ode_comp_mul_left airyBi_ode hν z
+
 /-- **Rotation symmetry** of the inhomogeneous Airy equation: if `f'' = z f + c` and `ν³ = 1`,
 then the rotated function `z ↦ ν f(ν z)` satisfies the same equation. No differentiability of `f`
 is needed. With `c = 0`, `z ↦ ν w(ν z)` solves Airy's equation whenever `w` does. -/
@@ -269,5 +289,23 @@ theorem airy_inhomogeneous_ode_rotation {f : ℂ → ℂ} {c ν : ℂ}
     iteratedDeriv_comp_mul_left, smul_eq_mul]
   rw [iteratedDeriv_eq_iterate, hf]
   linear_combination (ν * z * f (ν * z) + c) * hν
+
+/-- **The inhomogeneous Airy equation**: if `p` and `w` are entire solutions of
+`w'' = z w + g(z)` with the same forcing `g`, then `w` is `p` plus a combination of `Ai` and `Bi`.
+With `p = Hi` and `g = 1/π` this is DLMF 9.12.2: every entire solution of `w'' = z w + 1/π` is
+`Hi + c₁ Ai + c₂ Bi`. -/
+theorem _root_.Differentiable.exists_eq_add_airy_combination {g p w : ℂ → ℂ}
+    (hp : Differentiable ℂ p) (hw : Differentiable ℂ w) (hp' : ∀ z, deriv^[2] p z = z * p z + g z)
+    (hw' : ∀ z, deriv^[2] w z = z * w z + g z) :
+    ∃ c₁ c₂ : ℂ, w = fun z => p z + c₁ * airyAi z + c₂ * airyBi z := by
+  have hode (z : ℂ) : deriv^[2] (w - p) z = z * (w - p) z := by
+    rw [← iteratedDeriv_eq_iterate, iteratedDeriv_sub hw.contDiff.contDiffAt
+      hp.contDiff.contDiffAt, iteratedDeriv_eq_iterate, iteratedDeriv_eq_iterate, hw', hp',
+      Pi.sub_apply]
+    ring
+  obtain ⟨c₁, c₂, h⟩ : ∃ c₁ c₂ : ℂ, w - p = fun z => c₁ * airyAi z + c₂ * airyBi z :=
+    ⟨_, _, eq_airy_combination (hw.sub hp) hode⟩
+  refine ⟨c₁, c₂, funext fun z => ?_⟩
+  simpa only [Pi.add_apply, add_assoc] using congrFun (eq_add_of_sub_eq' h) z
 
 end TauCeti

@@ -36,13 +36,23 @@ applies once its hypotheses are checked for the family.
   the domain point of `S` and the target point
   (`TauCeti.Floer.contMDiffAt_pairOfPantsContinuationPerturbation`), so their Hamiltonian vector
   fields read in the chart at any point of `M` are `C²` in `(p, z, y)`
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`).
+  (`TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`; for fixed
+  neck positions, `Cⁿ` for `C^(n+1)` Hamiltonians, in the namespace
+  `TauCeti.SmoothTwoForm.IsNondegenerate`,
+  `contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation`), and
+  their pushforwards through a `C¹` map `e` into a normed space are bounded over every compact
+  set of pairs `(p, z)` with `z ∈ S`
+  (`IsNondegenerate.exists_forall_norm_mvfderiv_hamiltonianVectorField_pantsContinuation_le` in
+  the namespace `TauCeti.SmoothTwoForm`).
 * **The energy bound.** If `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ Δ_q`, a solution whose
   topological energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt`, with the outer Hamiltonians at the
   asymptotic orbits, is at most `A` has Floer energy at most `A + ∑ q, (B_q + Δ_q)` over every part
   of `S`, whatever the neck positions, although the necks become arbitrarily long
   (`IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le` in the
-  namespace `TauCeti.SmoothTwoForm`).
+  namespace `TauCeti.SmoothTwoForm`). The energy density of a solution with converging end loops
+  and integrable area density is integrable
+  (`IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation`, same
+  namespace), so finite energy is a conclusion here, not a hypothesis.
 * **The almost complex structures of the family.** The structures
   `TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex` of the family, built from
   a compatible base structure and period-one `C²` inner and outer end structures, are defined at
@@ -52,7 +62,10 @@ applies once its hypotheses are checked for the family.
   that open set, so that any extension of the family off `S` is `C²` at the points of `S`:
   `TauCeti.SmoothTwoForm.Compatible.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex`),
   hence `C²` read in the charts of `M`
-  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`), and they are tame.
+  (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_almostComplexStructureAt`; for fixed neck
+  positions, in the namespace `TauCeti.SmoothTwoForm.Compatible`,
+  `contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex`), and they are
+  tame.
 
 The almost complex structures `J_p(z, x)` of the general theorem are any family tamed by `ω` on `S`
 which, read in the charts of `M`, is `C²` jointly in `(p, z, y)` near the parameter and domain
@@ -123,27 +136,64 @@ variable {E X M F P : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteD
 namespace IsNondegenerate
 
 omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
-/-- Each component `(p, z) ↦ K_{L(p)}(z)(w)` of the perturbations of the continuation family is
-`C³` jointly in the parameter, the domain point of `S` and the target point, so its Hamiltonian
-vector field is `C²` in every chart, on `P × S` times the chart target. -/
-theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation
+/-- For `C^(n+1)` inner and outer Hamiltonians and neck positions, each component
+`(p, z) ↦ K_{L(p)}(z)(w)` of the perturbations of the continuation family is `C^(n+1)` jointly in
+the parameter, the domain point of `S` and the target point, so its Hamiltonian vector field is
+`Cⁿ` in every chart, on `P × S` times the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation {n : ℕ∞}
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
-    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (G q)))
-    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 3 (uncurry (H q)))
-    {L : P → Puncture → ℝ} (hL : ContDiff ℝ 3 L) (w : ℂ) (α : M) :
-    ContDiffOn ℝ 2 (ω.hamiltonianVectorFieldInChartAt α (uncurry fun p z x ↦
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H q)))
+    {L : P → Puncture → ℝ} (hL : ContDiff ℝ (n + 1) L) (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α (uncurry fun p z x ↦
         pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x w))
-      ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) := by
-  have hg : ContMDiff (𝓘(ℝ, P × (ℝ × ℝ)).prod I) (𝓘(ℝ, Puncture → ℝ).prod (𝓘(ℝ, ℂ).prod I)) 3
-      (fun p : (P × (ℝ × ℝ)) × M ↦ (L p.1.1, (equivRealProdCLM.symm p.1.2, p.2))) :=
-    ((hL.comp contDiff_fst).contMDiff.comp contMDiff_fst).prodMk
-      (((equivRealProdCLM.symm.contDiff.comp contDiff_snd).contMDiff.comp contMDiff_fst).prodMk
-        contMDiff_snd)
-  exact hω.contDiffOn_hamiltonianVectorFieldInChartAt
-    (U := univ ×ˢ thricePuncturedSphereReal) (fun p hp x ↦
-    ((contMDiffAt_pairOfPantsContinuationPerturbation hG hH hGs hHs (L p.1)
-      ⟨equivRealProdCLM.symm p.2, hp.2⟩ x).comp (p, x) hg.contMDiffAt).clm_apply
-        contMDiffAt_const) α
+      ((univ ×ˢ thricePuncturedSphereReal) ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt (U := univ ×ˢ thricePuncturedSphereReal)
+    (fun _ hp x ↦ contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp hG hH hGs hHs
+      hL.contDiffAt hp.2 x w) α
+
+omit [I.Boundaryless] [FiniteDimensional ℝ P] in
+/-- Over a compact set `D` of pairs `(p, z)` of a parameter and a point of `S = ℂ ∖ {0, 1}`, the
+pushforwards through a `C¹` map `e` into a normed space of the Hamiltonian vector fields of both
+components of the perturbations `K_{L(p)}` of the continuation family are bounded by one
+constant, uniformly in the point of the closed manifold `M`. -/
+theorem exists_forall_norm_mvfderiv_hamiltonianVectorField_pantsContinuation_le
+    (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {L : P → Puncture → ℝ} (hL : ContDiff ℝ 1 L) {D : Set (P × (ℝ × ℝ))} (hD : IsCompact D)
+    (hDS : ∀ q ∈ D, q.2 ∈ thricePuncturedSphereReal) (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
+    ∃ L', ∀ q ∈ D, ∀ x,
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (fun y ↦
+        pairOfPantsContinuationPerturbation G H (L q.1) (equivRealProdCLM.symm q.2) y 1) x)‖ ≤ L' ∧
+      ‖mvfderiv I e x (ω.hamiltonianVectorField (fun y ↦
+        pairOfPantsContinuationPerturbation G H (L q.1) (equivRealProdCLM.symm q.2) y Complex.I)
+          x)‖ ≤ L' := by
+  have hb (w : ℂ) := hω.exists_forall_norm_mvfderiv_hamiltonianVectorField_le_of_isCompact hD he
+    (f := fun (q : P × (ℝ × ℝ)) y ↦
+      pairOfPantsContinuationPerturbation G H (L q.1) (equivRealProdCLM.symm q.2) y w)
+    fun q hq x ↦ contMDiffAt_uncurry_pairOfPantsContinuationPerturbation_comp hG hH hGs hHs
+      hL.contDiffAt (hDS q hq) x w
+  obtain ⟨b₁, hb₁⟩ := hb 1
+  obtain ⟨b₂, hb₂⟩ := hb Complex.I
+  exact ⟨max b₁ b₂, fun q hq x ↦ ⟨(hb₁ q hq x).trans (le_max_left _ _),
+    (hb₂ q hq x).trans (le_max_right _ _)⟩⟩
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- For fixed neck positions `L` and period-one `C^(n+1)` inner and outer Hamiltonians, the
+Hamiltonian vector field of each component `z ↦ K_L(z)(w)` of the continuation perturbation, read
+in the real coordinates of `S = ℂ ∖ {0, 1}` and in the chart of `M` at `α`, is `Cⁿ` on `S` times
+the chart target. -/
+theorem contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsContinuationPerturbation {n : ℕ∞}
+    (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) (n + 1) (uncurry (H q))) (L : Puncture → ℝ)
+    (w : ℂ) (α : M) :
+    ContDiffOn ℝ n (ω.hamiltonianVectorFieldInChartAt α
+        fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x w)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) :=
+  hω.contDiffOn_hamiltonianVectorFieldInChartAt
+    (fun _ hz x ↦ contMDiffAt_uncurry_pairOfPantsContinuationPerturbation hG hH hGs hHs L hz x w) α
 
 /-- **Solutions of the pair-of-pants continuation family in a closed manifold converge off finitely
 many bubbling points.** Let `ω` be a nondegenerate two-form on a closed manifold `M`, let `G_q`,
@@ -158,11 +208,11 @@ structures uniformly tame with respect to `e` over `C × D`, `κ ‖d e v‖² �
 `K_{L(p)}` at most `L'` there. There is a threshold `δ > 0` with the following property. Let `uₖ` be
 `C³` maps from `S` to `M` solving the Floer equation `(du - X_{K_{L(pₖ)}})^{0,1} = 0` for the
 structures `J_{pₖ}(z, u)`, with `pₖ ∈ C`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to
-loops `xₖ q` as `R → ∞`, whose Floer energy and symplectic area densities are integrable over `S`,
-and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let
-`Ω ⊆ D` be open. Then there are a subsequence `φ`, a limit `p₀ ∈ C` of the parameters `p_{φ n}`
-and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` such that, along `φ`, every disc
-about a point of `Z` eventually carries energy at least `δ`, the energy densities are uniformly
+loops `xₖ q` as `R → ∞`, whose symplectic area density is integrable over `S`, and whose topological
+energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open; finiteness
+of their energy is not assumed. Then there are a subsequence `φ`, a limit `p₀ ∈ C` of the parameters
+`p_{φ n}` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` such that, along `φ`, every
+disc about a point of `Z` eventually carries energy at least `δ`, the energy densities are uniformly
 bounded on every compact subset of `Ω \ Z`, and the solutions converge on `Ω \ Z` to a continuous
 map `v`, locally uniformly after applying `e` and pointwise in `M`. -/
 theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pantsContinuation
@@ -200,10 +250,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -240,20 +286,26 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         pairOfPantsContinuationPerturbation G H (L p) (equivRealProdCLM.symm z) x Complex.I)
       he he_inj hWS hC hD hCDWS
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
-        1 α).mono (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
-        Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs
+        hHs hL 1 α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs
+        hHs hL Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       (fun p hp z hz ↦ hJt p hp z (hDS hz)) hκ hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ S := hΩD.trans hDS
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH
+    (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (J := fun z ↦ J (p k) z (u k z))
+    (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k)
   -- The Floer energy over `Ω` is at most the energy over `S`, which exceeds the topological energy
   -- by at most `∑ q, (B_q + Δ_q)`, whatever the neck positions.
   exact hconv hΩ hΩD hpC (fun k ↦ (hu k).mono hΩS) (fun k z hz ↦ hfl k z (hΩS hz))
     (fun k ↦ (hint k).mono_set hΩS) fun k ↦
       hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH
         (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
-        ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k)
+        ((hu k).of_le (by norm_num)) (hx k) (harea k)
         (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k) (htop k) hΩS
 
 /-- **Solutions of the pair-of-pants continuation family in a closed manifold converge off finitely
@@ -271,8 +323,9 @@ through `e` of the Hamiltonian vector fields of the two components of `K_{L(p)}`
 uniformly in `p ∈ C`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
 maps from `S` to `M` solving the Floer equation `(du - X_{K_{L(pₖ)}})^{0,1} = 0` for the
 structures `J_{pₖ}(z, u)`, with `pₖ ∈ C`, whose end loops `uₖ(φ_q(±R + i t))` converge pointwise to
-loops `xₖ q` as `R → ∞`, whose Floer energy and symplectic area densities are integrable over `S`,
-and whose topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`. Then there
+loops `xₖ q` as `R → ∞`, whose symplectic area density is integrable over `S`, and whose
+topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`; finiteness of their
+energy is not assumed. Then there
 are a subsequence `φ`, a limit `p₀ ∈ C` of the parameters `p_{φ n}`, a finite set `Z ⊆ S` with
 `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v`, continuous on `S \ Z`, such that along `φ` every
 disc about a point of `Z` eventually carries energy at least `δ`, the energy densities are
@@ -319,10 +372,6 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pants
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (ω.floerEnergyDensity
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -362,19 +411,25 @@ exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pants
       (K := fun p ↦ pairOfPantsContinuationPerturbation G H (L p)) hWS hC
       (subset_inter hCW (prod_mono (subset_univ _) subset_rfl))
       (fun α ↦ (hJ α).mono (prod_mono inter_subset_left subset_rfl))
-      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
-        1 α).mono (prod_mono inter_subset_right subset_rfl))
-      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hω hG hH hGs hHs hL
-        Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs
+        hHs hL 1 α).mono (prod_mono inter_subset_right subset_rfl))
+      (fun α ↦ (contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hω hG hH hGs
+        hHs hL Complex.I α).mono (prod_mono inter_subset_right subset_rfl))
       hJt hJc hLB (T₀ := max T₀ T) (fun p hp q w x hw ↦ hT p hp q w x ((le_max_right _ _).trans hw))
       hH hHs (fun p hp q s t x hs ↦ hJe p hp q s t x ((le_max_left _ _).trans hs)) he he_inj
-  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun p u x A hpC hu hfl hx harea htop ↦ ?_⟩
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH
+    (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (J := fun z ↦ J (p k) z (u k z))
+    (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k)
   -- The Floer energy over `S` exceeds the topological energy by at most `∑ q, (B_q + Δ_q)`,
   -- whatever the neck positions.
   exact hconv hpC hu hfl hint fun k ↦
     hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH
       (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
-      ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k)
+      ((hu k).of_le (by norm_num)) (hx k) (harea k)
       (fun z hz ↦ hJt _ (hpC k) z hz _) (hfl k) (htop k) subset_rfl
 
 end IsNondegenerate
@@ -429,10 +484,90 @@ theorem contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex (h₀ : σ.Compat
   exact (contMDiffAt_subtype_iff (U := U) (x := ⟨(q, x), hq⟩)).1 (hU _)
 
 omit [I.Boundaryless] [CompactSpace M] in
+/-- **The structures of the continuation family at fixed neck positions are `C²` in the charts of
+`M`.** Let `J_z` be structures on `M` indexed by the points `z` of the plane, equal at every
+`z ∈ S` to the structure of the continuation family at the fixed neck positions `L₀`. Then `J`,
+read in the chart at every point of `M`, is `C²` on `S` times the chart target. -/
+theorem contDiffOn_almostComplexInChartAt_of_eq_pairOfPantsContinuationAlmostComplex
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+    (hJ₁p : ∀ q, Periodic (J₁ q) 1) (hJ₂p : ∀ q, Periodic (J₂ q) 1)
+    (hJ₁s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₁ q p.1).toEndomorphism p.2)))
+    (hJ₂s : ∀ q, ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 2
+      (fun p : ℝ × M => TotalSpace.mk' (E →L[ℝ] E)
+        (E := fun x : M => TangentSpace I x →L[ℝ] TangentSpace I x)
+        p.2 ((J₂ q p.1).toEndomorphism p.2)))
+    (L₀ : Puncture → ℝ) {Jf : ℝ × ℝ → SmoothAlmostComplexStructure I M}
+    (hJf : ∀ z (hz : z ∈ thricePuncturedSphereReal),
+      Jf z = h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L₀
+        ⟨equivRealProdCLM.symm z, hz⟩)
+    (α : M) :
+    ContDiffOn ℝ 2 (almostComplexInChartAt I α fun z ↦ (Jf z).almostComplexStructureAt)
+      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target) :=
+  -- `Jf` is the family over the parameter space `ℝ` with constant neck positions `L₀`, at the
+  -- parameter `0`.
+  contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (J := Jf)
+    (fun z hz x ↦ (h₀.contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ hJ₁p
+      hJ₂p hJ₁s hJ₂s (P := ℝ) (L := fun _ ↦ L₀) contDiff_const (Jf := fun q ↦ Jf q.2)
+      (fun q hq ↦ hJf q.2 hq) (q := (0, z)) hz x).comp (z, x)
+      ((((contDiff_const (c := (0 : ℝ))).prodMk contDiff_id).contMDiff.comp
+        contMDiff_fst).prodMk contMDiff_snd).contMDiffAt) α
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The finite energy of solutions for the structures of the family.** A solution of the
+continuation family for the structures
+`TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex` of the family, with
+converging end loops and integrable symplectic area density, has integrable Floer energy density
+over `S`, whatever the neck positions. -/
+theorem integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation
+    (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
+    (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
+    (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
+    (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
+    (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
+    {B : Puncture → ℝ} (hHB : ∀ q t x, |H q t x| ≤ B q) {L : Puncture → ℝ} {u : ℝ × ℝ → M}
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
+    (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
+      (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
+    (harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u z)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
+    (hfl : ∀ z (hz : z ∈ thricePuncturedSphereReal),
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        ((h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+          ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u z))
+        (σ.perturbedMFDeriv
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsContinuationPerturbation G H L
+              (equivRealProdCLM.symm z) x Complex.I)
+          u z).toLinearMap) :
+    IntegrableOn (σ.floerEnergyDensity
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x Complex.I) u)
+      thricePuncturedSphereReal := by
+  classical
+  -- The structures of the family are defined at the points of `S`; extend them by `J₀`.
+  have hω := h₀.isNondegenerate
+  exact hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH hGs hHs hHB hu
+    hx harea
+    (J := fun z ↦ if hz : z ∈ thricePuncturedSphereReal then
+      (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
+        ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u z)
+      else J₀.almostComplexStructureAt (u z))
+    (fun z hz ↦ by
+      rw [dite_eq_left hz]
+      exact hω.tames_iff.1 (h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) _)
+    (fun z hz ↦ by rw [dite_eq_left hz]; exact hfl z hz)
+
+omit [I.Boundaryless] [CompactSpace M] in
 /-- **The energy bound for the structures of the family.** The Floer energy of a solution of the
 continuation family over a part `Ω` of `S`, for the structures
 `TauCeti.SmoothTwoForm.Compatible.pairOfPantsContinuationAlmostComplex` of the family, is at most
-its topological energy plus `∑ q, (B_q + Δ_q)`, whatever the neck positions. -/
+its topological energy plus `∑ q, (B_q + Δ_q)`, whatever the neck positions; finiteness of its
+energy is not assumed. -/
 theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     (h₀ : σ.Compatible J₀) (J₁ J₂ : Puncture → ℝ → SmoothAlmostComplexStructure I M)
     (hJ₁ : ∀ q t, σ.Tames (J₁ q t)) (hJ₂ : ∀ q t, σ.Tames (J₂ q t))
@@ -444,10 +579,6 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
-    (hint : IntegrableOn (σ.floerEnergyDensity
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ pairOfPantsContinuationPerturbation G H L (equivRealProdCLM.symm z) x Complex.I) u)
-      thricePuncturedSphereReal)
     (harea : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
@@ -474,7 +605,7 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
   -- The structures of the family are defined at the points of `S`; extend them by `J₀`.
   have hω := h₀.isNondegenerate
   exact hω.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le hG hH hGs hHs hGB
-    hHB hΔ hu hx hint harea
+    hHB hΔ hu hx harea
     (J := fun z ↦ if hz : z ∈ thricePuncturedSphereReal then
       (h₀.pairOfPantsContinuationAlmostComplex J₁ J₂ hJ₁ hJ₂ L
         ⟨equivRealProdCLM.symm z, hz⟩).almostComplexStructureAt (u z)
@@ -591,9 +722,10 @@ exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pantsContinuation_
     (contDiffOn_almostComplexInChartAt_almostComplexStructureAt (n := 2) (J := Jf)
       fun q hq ↦ contMDiffAt_of_eq_pairOfPantsContinuationAlmostComplex h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p
         hJ₂p hJ₁s hJ₂s (hL.of_le (by norm_num)) (fun _ ↦ hJf) hq.2)
-    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hG hH hGs hHs hL 1 α)
-    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation hG hH hGs hHs hL
-      Complex.I α)
+    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hG hH hGs hHs
+      hL 1 α)
+    (fun α ↦ hω.contDiffOn_hamiltonianVectorFieldInChartAt_pantsContinuation (n := 2) hG hH hGs hHs
+      hL Complex.I α)
     (fun p _ z hz x ↦ hω.tames_iff.1
       (by rw [hJf (q := (p, z)) (hDS hz)]
           exact h₀.tames_pairOfPantsContinuationAlmostComplex _ _ _ _ _ _) x)
@@ -663,11 +795,6 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
             (u k) z).toLinearMap) →
       (∀ k q t, Tendsto (fun R : ℝ ↦ u k (equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x k q t))) →
-      (∀ k, IntegrableOn (σ.floerEnergyDensity
-        (fun z x ↦
-          pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsContinuationPerturbation G H (L (p k)) (equivRealProdCLM.symm z) x
-          Complex.I) (u k)) thricePuncturedSphereReal) →
       (∀ k, IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
@@ -695,15 +822,20 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
   obtain ⟨δ, hδ, hconv⟩ :=
     exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pantsContinuation_of_integral_le
       h₀ J₁ J₂ hJ₁ hJ₂ hJ₁p hJ₂p hJ₁s hJ₂s hG hH hGs hHs hL hC hD hDS he he_inj hκ hJc hLs hLt
-  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx hint harea htop ↦ ?_⟩
+  refine ⟨δ, hδ, fun Ω p u x A hΩ hΩD hpC hu hfl hx harea htop ↦ ?_⟩
   have hΩS : Ω ⊆ thricePuncturedSphereReal := hΩD.trans hDS
+  -- The energy densities are integrable, since the solutions have converging end loops and
+  -- integrable area densities.
+  have hint (k : ℕ) := integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation h₀ J₁ J₂
+    hJ₁ hJ₂ hG hH (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hHB
+    ((hu k).of_le (by norm_num)) (hx k) (harea k) (hfl k)
   -- The Floer energy over `Ω` is at most the energy over `S`, which exceeds the topological energy
   -- by at most `∑ q, (B_q + Δ_q)`, whatever the neck positions.
   exact hconv hΩ hΩD hpC (fun k ↦ (hu k).mono hΩS) (fun k z hz _ ↦ hfl k z hz)
     (fun k ↦ (hint k).mono_set hΩS) fun k ↦
       setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂ hG hH
         (fun q ↦ (hGs q).of_le (by norm_num)) (fun q ↦ (hHs q).of_le (by norm_num)) hGB hHB hΔ
-        ((hu k).of_le (by norm_num)) (hx k) (hint k) (harea k) (hfl k) (htop k) hΩS
+        ((hu k).of_le (by norm_num)) (hx k) (harea k) (hfl k) (htop k) hΩS
 
 end Compatible
 

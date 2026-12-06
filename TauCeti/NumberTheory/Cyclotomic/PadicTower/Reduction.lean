@@ -13,6 +13,7 @@ import TauCeti.RingTheory.Jacobson.Polynomial
 import TauCeti.RingTheory.Jacobson.PowerBasis
 import TauCeti.RingTheory.LocalRing.ResidueField.Quotient
 import TauCeti.RingTheory.Polynomial.Cyclotomic.PrimePow
+import TauCeti.RingTheory.Polynomial.Cyclotomic.Roots
 import TauCeti.RingTheory.RootsOfUnity.CyclotomicUnits
 
 /-!
@@ -88,7 +89,9 @@ theorem ker_reduction (n : ℕ) :
       simpa [RingHom.mem_ker.mp hx] using this
     have hap := (PadicInt.toZMod_eq_zero_iff_dvd a).mp hzero
     have hscalar : integralRoot p Ω n - 1 ∣ algebraMap ℤ_[p] _ a :=
-      (isPrimitiveRoot_integralRoot p Ω n).sub_one_dvd_natCast_of_prime_pow.trans
+      (Polynomial.sub_one_dvd_natCast_of_isRoot_cyclotomic
+        ((isPrimitiveRoot_integralRoot p Ω n).isRoot_cyclotomic
+          (pow_pos (Fact.out : p.Prime).pos _))).trans
         (by simpa only [map_natCast] using _root_.map_dvd (algebraMap ℤ_[p] _) hap)
     exact Ideal.mem_span_singleton.mpr ((dvd_sub_left hscalar).mp ha)
   · exact Ideal.span_le.mpr (by simp)
@@ -192,6 +195,19 @@ theorem reduction_unique (n : ℕ)
     (f : integralClosure ℤ_[p] (padicCyclotomicField p Ω n) →+* ZMod p) :
     f = reduction p Ω n :=
   Subsingleton.elim _ _
+
+/-- Reduction is compatible with every ring homomorphism between integral cyclotomic levels, such
+as the inclusion of the integers of `K n` into those of `K (n + 1)` or a conjugation of the integers
+of `K n`: ring maps to `ZMod p` from these local rings are unique. -/
+@[simp]
+theorem reduction_ringHom_apply {m n : ℕ} {F : Type*}
+    [FunLike F (integralClosure ℤ_[p] (padicCyclotomicField p Ω m))
+      (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))]
+    [RingHomClass F (integralClosure ℤ_[p] (padicCyclotomicField p Ω m))
+      (integralClosure ℤ_[p] (padicCyclotomicField p Ω n))]
+    (f : F) (x : integralClosure ℤ_[p] (padicCyclotomicField p Ω m)) :
+    reduction p Ω n (f x) = reduction p Ω m x :=
+  RingHom.congr_fun (reduction_unique p Ω m ((reduction p Ω n).comp (RingHomClass.toRingHom f))) x
 
 /-- A cyclotomic integer is a unit exactly when its reduction is nonzero. -/
 theorem isUnit_iff_reduction_ne_zero (n : ℕ)

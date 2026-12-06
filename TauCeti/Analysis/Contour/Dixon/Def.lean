@@ -25,8 +25,8 @@ For a curve `γ : ℝ → ℂ` on the oriented interval with endpoints `a`, `b` 
   defined for `w` off the curve.
 * `dixonFunction f U γ a b w` — selects `dixonH1` on `U` and `dixonH2` on its complement.
 
-Each definition is `irreducible_def`, exposing a public `*_def` equation lemma while keeping the
-body opaque.
+Each definition is an unexposed `def` with a public `*_def` equation lemma, which keeps the body
+opaque outside this file.
 
 ## Main results
 
@@ -58,21 +58,34 @@ namespace TauCeti.Contour
 /-- **Dixon's `h₁` integral** `∫ t in a..b, dslope f w (γ t) * deriv γ t`. The difference quotient
 `dslope f w z` equals `(f z - f w) / (z - w)` for `z ≠ w` and `deriv f w` at `z = w`, so the
 integrand is defined for *every* `w`, including points on the curve `γ`. -/
-noncomputable irreducible_def dixonH1 (f : ℂ → ℂ) (γ : ℝ → ℂ) (a b : ℝ) (w : ℂ) : ℂ :=
+noncomputable def dixonH1 (f : ℂ → ℂ) (γ : ℝ → ℂ) (a b : ℝ) (w : ℂ) : ℂ :=
   ∫ t in a..b, dslope f w (γ t) * deriv γ t
+
+theorem dixonH1_def (f : ℂ → ℂ) (γ : ℝ → ℂ) (a b : ℝ) (w : ℂ) :
+    dixonH1 f γ a b w = ∫ t in a..b, dslope f w (γ t) * deriv γ t := by
+  rw [dixonH1]
 
 /-- **Dixon's `h₂` integral** `∫ t in a..b, f (γ t) / (γ t - w) * deriv γ t`, the ordinary
 Cauchy-type integral, defined for `w` off the curve. -/
-noncomputable irreducible_def dixonH2 (f : ℂ → ℂ) (γ : ℝ → ℂ) (a b : ℝ) (w : ℂ) : ℂ :=
+noncomputable def dixonH2 (f : ℂ → ℂ) (γ : ℝ → ℂ) (a b : ℝ) (w : ℂ) : ℂ :=
   ∫ t in a..b, f (γ t) / (γ t - w) * deriv γ t
+
+theorem dixonH2_def (f : ℂ → ℂ) (γ : ℝ → ℂ) (a b : ℝ) (w : ℂ) :
+    dixonH2 f γ a b w = ∫ t in a..b, f (γ t) / (γ t - w) * deriv γ t := by
+  rw [dixonH2]
 
 open Classical in
 /-- **Dixon's glued function**: `dixonH1` on `U`, `dixonH2` on its complement. That these two pieces
 glue, under null-homology, into a function analytic on all of `ℂ` is the downstream content of
 Dixon's argument, established in later results; here the function is only defined. -/
-noncomputable irreducible_def dixonFunction (f : ℂ → ℂ) (U : Set ℂ) (γ : ℝ → ℂ) (a b : ℝ)
+noncomputable def dixonFunction (f : ℂ → ℂ) (U : Set ℂ) (γ : ℝ → ℂ) (a b : ℝ)
     (w : ℂ) : ℂ :=
   if w ∈ U then dixonH1 f γ a b w else dixonH2 f γ a b w
+
+open Classical in
+theorem dixonFunction_def (f : ℂ → ℂ) (U : Set ℂ) (γ : ℝ → ℂ) (a b : ℝ) (w : ℂ) :
+    dixonFunction f U γ a b w = if w ∈ U then dixonH1 f γ a b w else dixonH2 f γ a b w := by
+  rw [dixonFunction]
 
 /-- Off the curve, the `dslope` integrand splits into the Cauchy-type integrand minus the
 winding-number integrand scaled by `f w`. -/

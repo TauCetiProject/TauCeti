@@ -17,7 +17,10 @@ with constants `C` and `λ`, for a continuous Riemannian metric. The set of tang
 base point `x ∈ Λ` and `v ∈ E^s_x` is closed in the total space of the tangent bundle
 (`TauCeti.HyperbolicSplitting.isClosed_stableBundle`), and likewise for `E^u` when also
 `f⁻¹(Λ) ⊆ Λ`, which holds for a hyperbolic set
-(`TauCeti.HyperbolicSplitting.isClosed_unstableBundle`).
+(`TauCeti.HyperbolicSplitting.isClosed_unstableBundle`). The same holds for the corresponding
+subsets of the part of the tangent bundle over `Λ`
+(`TauCeti.HyperbolicSplitting.isClosed_setOf_snd_mem_stable`,
+`TauCeti.HyperbolicSplitting.isClosed_setOf_snd_mem_unstable`).
 
 The proof identifies the stable bundle with the set of vectors `v` over `Λ` satisfying
 `|D(fⁿ) v| ≤ Cλⁿ|v|` for every `n`: these vectors have bounded forward derivative orbit, so they
@@ -125,6 +128,21 @@ theorem isClosed_unstableBundle (hΛ : IsClosed Λ) (hf : MapsTo f.symm Λ Λ) :
     IsClosed S.unstableBundle := by
   rw [← S.stableBundle_symm hf]
   exact (S.symm hf).isClosed_stableBundle hΛ
+
+/-- Over a closed set `Λ`, the vectors `v ∈ E^s_x` form a closed subset of the part of the
+tangent bundle over `Λ`. -/
+theorem isClosed_setOf_snd_mem_stable (hΛ : IsClosed Λ) :
+    IsClosed {v : {v : TangentBundle I M // v.proj ∈ Λ} |
+      v.val.snd ∈ S.stable ⟨v.val.proj, v.property⟩} := by
+  convert (S.isClosed_stableBundle hΛ).preimage continuous_subtypeVal using 1
+  exact Set.ext fun v ↦ (S.mem_stableBundle.trans ⟨fun ⟨_, h⟩ ↦ h, fun h ↦ ⟨v.property, h⟩⟩).symm
+
+/-- Over a closed set `Λ` with `f⁻¹(Λ) ⊆ Λ`, the vectors `v ∈ E^u_x` form a closed subset of the
+part of the tangent bundle over `Λ`. -/
+theorem isClosed_setOf_snd_mem_unstable (hΛ : IsClosed Λ) (hf : MapsTo f.symm Λ Λ) :
+    IsClosed {v : {v : TangentBundle I M // v.proj ∈ Λ} |
+      v.val.snd ∈ S.unstable ⟨v.val.proj, v.property⟩} :=
+  (S.symm hf).isClosed_setOf_snd_mem_stable hΛ
 
 end HyperbolicSplitting
 

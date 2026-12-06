@@ -11,7 +11,7 @@ public import TauCeti.Algebra.Lie.Orthogonal.TypeD.SpinCarrier.ChevalleyRelation
 # Orthogonal Weyl words in the type-D spin carrier
 
 For a unit `u`, the pinned rank-one word at node `i` is
-`nᵢ(u) = xᵢ(u) x₋ᵢ(-u⁻¹) xᵢ(u)`. At orthogonal Bourbaki nodes, these words commute,
+`nᵢ(u) = xᵢ(u) x₋ᵢ(-u⁻¹) xᵢ(u)`. At orthogonal nodes, these words commute,
 with independent unit parameters, over every commutative value ring. In particular the words
 at parameter one satisfy the length-two braid relation. The proof also records that each word
 centralizes both signed root subgroups at every orthogonal node. The results are stated for

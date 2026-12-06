@@ -225,7 +225,7 @@ theorem wedge_zero_right_apply_eq_smul (φ : SmoothForm I M ℝ k) (ψ : SmoothF
     (x : M) :
     (wedge φ ψ).val x = ψ.val x 0 • φ.val x := by
   ext v
-  rw [wedge_apply_zero_right, ContinuousAlternatingMap.smul_apply, smul_eq_mul, mul_comm]
+  rw [wedge_apply_zero_right, _root_.smul_apply, smul_eq_mul, mul_comm]
 
 /-- The smooth real-valued wedge of two one-forms evaluates as a determinant. -/
 theorem wedge_apply_one_one (φ : SmoothForm I M ℝ 1) (ψ : SmoothForm I M ℝ 1) (x : M)
@@ -267,7 +267,7 @@ theorem wedgeWith_comm_one_one (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃) (hμ : 
     (φ ψ : SmoothForm I M F₁ 1) : wedgeWith μ ψ φ = -wedgeWith μ φ ψ :=
   Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
     rw [wedgeWith_comm μ hμ, Fin.cast_refl, Function.comp_id, pow_one, neg_one_smul,
-      Submodule.coe_neg, Pi.neg_apply, ContinuousAlternatingMap.neg_apply]
+      Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply]
 
 /-- An antisymmetric coefficient pairing, such as a Lie bracket, makes the smooth paired wedge of
 two one-forms symmetric: `μ(ψ ∧ φ) = μ(φ ∧ ψ)`. -/
@@ -302,7 +302,7 @@ theorem wedge_eq_smul_cast_wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothFo
   apply Subtype.ext
   funext x
   ext v
-  rw [wedge_comm, Submodule.coe_smul, Pi.smul_apply, ContinuousAlternatingMap.smul_apply,
+  rw [wedge_comm, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
     cast_apply]
 
 end SmoothForm

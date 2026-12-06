@@ -105,7 +105,8 @@ private theorem isClosed_setOf_apply_mul_entireExtension_eq (α : CStarAction (M
       φ (a * α.entireExtension b (β * I)) = φ (b * a)} := by
   simp only [ofPred_forall]
   exact isClosed_iInter fun a => isClosed_iInter fun _ => isClosed_iInter fun b =>
-    isClosed_iInter fun _ => isClosed_eq (eval_continuous _) (eval_continuous _)
+    isClosed_iInter fun _ => isClosed_eq (WeakDual.continuous_eval continuous_id _)
+      (WeakDual.continuous_eval continuous_id _)
 
 /-- **Weak-* limits of KMS states.** A weak-* limit point of β-KMS states which has norm one
 is a β-KMS state. -/

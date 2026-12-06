@@ -10,6 +10,7 @@ import Mathlib.Analysis.Complex.Liouville
 import Mathlib.Topology.Algebra.Module.Cardinality
 import TauCeti.Algebra.Ring.Periodic
 import TauCeti.Analysis.Analytic.ExtractZeros
+import TauCeti.Analysis.Complex.Periodic
 import TauCeti.Analysis.Complex.UpperHalfPlane.PeriodPair
 import TauCeti.Analysis.SpecialFunctions.Elliptic.Period.Pair
 import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
@@ -68,13 +69,10 @@ private noncomputable def thetaInv (τ z : ℂ) : ℂ :=
 private noncomputable def thetaExp (τ z : ℂ) : ℂ :=
   cexp (π * I * (z ^ 2 / τ + z / τ - z)) * qTheta (cexp (2 * π * I * τ)) (cexp (2 * π * I * z))
 
-private theorem norm_exp_two_pi_I_mul_lt_one (hτ : 0 < τ.im) : ‖cexp (2 * π * I * τ)‖ < 1 :=
-  UpperHalfPlane.norm_exp_two_pi_I_lt_one ⟨τ, hτ⟩
-
 private theorem norm_exp_two_pi_I_neg_one_div_lt_one (hτ : 0 < τ.im) :
     ‖cexp (2 * π * I * (-1 / τ))‖ < 1 :=
-  UpperHalfPlane.norm_exp_two_pi_I_lt_one ⟨-1 / τ, by
-    simpa [neg_div, inv_neg] using UpperHalfPlane.im_inv_neg_coe_pos ⟨τ, hτ⟩⟩
+  TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr (by
+    simpa [neg_div, inv_neg] using UpperHalfPlane.im_inv_neg_coe_pos ⟨τ, hτ⟩)
 
 private theorem differentiable_thetaInv (hτ : 0 < τ.im) : Differentiable ℂ (thetaInv τ) :=
   (differentiable_qTheta_exp (norm_exp_two_pi_I_neg_one_div_lt_one hτ)).comp
@@ -82,7 +80,7 @@ private theorem differentiable_thetaInv (hτ : 0 < τ.im) : Differentiable ℂ (
 
 private theorem differentiable_thetaExp (hτ : 0 < τ.im) : Differentiable ℂ (thetaExp τ) :=
   (by fun_prop : Differentiable ℂ fun z : ℂ ↦ cexp (π * I * (z ^ 2 / τ + z / τ - z))).mul
-    (differentiable_qTheta_exp (norm_exp_two_pi_I_mul_lt_one hτ))
+    (differentiable_qTheta_exp (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr hτ))
 
 private theorem thetaInv_add_self (hτ : 0 < τ.im) (z : ℂ) : thetaInv τ (z + τ) = thetaInv τ z := by
   have hτ₀ : τ ≠ 0 := fun h ↦ by simp [h] at hτ
@@ -107,8 +105,8 @@ private theorem thetaInv_add_one (hτ : 0 < τ.im) (z : ℂ) :
 
 private theorem thetaExp_add_self (hτ : 0 < τ.im) (z : ℂ) : thetaExp τ (z + τ) = thetaExp τ z := by
   have hτ₀ : τ ≠ 0 := fun h ↦ by simp [h] at hτ
-  have h := qTheta_mul_left (norm_exp_two_pi_I_mul_lt_one hτ) (exp_ne_zero _)
-    (exp_ne_zero (2 * π * I * z))
+  have h := qTheta_mul_left (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr hτ)
+    (exp_ne_zero _) (exp_ne_zero (2 * π * I * z))
   rw [← Complex.exp_add, ← mul_add, add_comm τ z] at h
   have he : cexp (π * I * ((z + τ) ^ 2 / τ + (z + τ) / τ - (z + τ))) * (cexp (2 * π * I * z))⁻¹ =
       -cexp (π * I * (z ^ 2 / τ + z / τ - z)) := by
@@ -135,8 +133,9 @@ private theorem thetaExp_add_one (hτ : 0 < τ.im) (z : ℂ) :
 /-- Away from the lattice `ℤ τ + ℤ` the right-hand side does not vanish. -/
 private theorem thetaExp_ne_zero (hτ : 0 < τ.im) {z : ℂ}
     (hz : z ∉ (UpperHalfPlane.periodPair ⟨τ, hτ⟩).lattice) : thetaExp τ z ≠ 0 := by
-  refine mul_ne_zero (exp_ne_zero _) (qTheta_ne_zero (norm_exp_two_pi_I_mul_lt_one hτ)
-    fun k hk ↦ hz ?_)
+  refine mul_ne_zero (exp_ne_zero _)
+    (qTheta_ne_zero (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr hτ)
+      fun k hk ↦ hz ?_)
   rw [← Complex.exp_intCast_mul, ← mul_assoc, mul_comm (k : ℂ), mul_assoc] at hk
   obtain ⟨n, hn⟩ := Complex.exp_eq_exp_iff_exists_int.mp hk
   refine PeriodPair.mem_lattice.mpr ⟨k, n, ?_⟩
@@ -181,7 +180,7 @@ private theorem hasDerivAt_thetaExp_zero (hτ : 0 < τ.im) :
       (-(2 * π * I) * (∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) ^ 2) 0 := by
   have h := ((by fun_prop : Differentiable ℂ fun z : ℂ ↦
     cexp (π * I * (z ^ 2 / τ + z / τ - z))) 0).hasDerivAt.mul
-    (hasDerivAt_qTheta_exp_zero (norm_exp_two_pi_I_mul_lt_one hτ))
+    (hasDerivAt_qTheta_exp_zero (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr hτ))
   convert h using 1
   · funext z
     simp [thetaExp]
@@ -200,7 +199,8 @@ private theorem thetaInv_eq (hτ : 0 < τ.im) (z : ℂ) :
   set c := -I * cexp (π * I * (1 / 6 / τ + τ / 6))
   set b := -(2 * π * I) * (∏' n : ℕ, (1 - cexp (2 * π * I * τ) ^ (n + 1))) ^ 2
   have hb : b ≠ 0 := mul_ne_zero (by simp [Real.pi_ne_zero, I_ne_zero])
-    (pow_ne_zero _ (tprod_one_sub_pow_ne_zero (norm_exp_two_pi_I_mul_lt_one hτ)))
+    (pow_ne_zero _ (tprod_one_sub_pow_ne_zero
+      (TauCeti.Periodic.norm_exp_two_pi_mul_I_mul_lt_one_iff.mpr hτ)))
   have hA := differentiable_thetaInv hτ
   have hB := differentiable_thetaExp hτ
   have hA₀ : thetaInv τ 0 = 0 := by simp [thetaInv]

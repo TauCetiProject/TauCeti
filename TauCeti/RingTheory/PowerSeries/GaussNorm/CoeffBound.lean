@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.MvPowerSeries.GaussNorm
+import TauCeti.RingTheory.MvPowerSeries.NormCoeff
 import TauCeti.RingTheory.PowerSeries.Binomial
 import TauCeti.RingTheory.PowerSeries.Trunc
 
@@ -25,6 +26,7 @@ the truncation of `f` below `n` (`PowerSeries.coeff_pow_eq_coeff_trunc_pow_add`)
   the index `Finsupp.single () n`, is `‖coeff n g‖`.
 * `PowerSeries.norm_coeff_mul_prod_le_of_le`: a bound in degrees at most `n` as a weighted bound
   at radius one.
+* `PowerSeries.norm_coeff_prod_le_one`: finite products preserve integrality of coefficients.
 * `PowerSeries.norm_coeff_subst_le_of_le`: the ultrametric substitution bound in degrees at
   most `n`.
 * `PowerSeries.norm_coeff_le_one_of_norm_coeff_pow_le_one`: integral roots of integral series.
@@ -64,6 +66,20 @@ theorem norm_coeff_mul_prod_le_of_le {g : R⟦X⟧} {n : ℕ} {r : ℝ}
   exact hg _ (by simpa using hm ())
 
 variable [IsUltrametricDist R]
+
+/-- A finite product of one-variable series with integral coefficients (norm at most one) has
+integral coefficients, provided `‖1‖ ≤ 1` for the empty product. -/
+theorem norm_coeff_prod_le_one (h₁ : ‖(1 : R)‖ ≤ 1) {ι : Type*} (S : Finset ι)
+    {f : ι → R⟦X⟧} (hf : ∀ i ∈ S, ∀ n, ‖coeff n (f i)‖ ≤ 1) (n : ℕ) :
+    ‖coeff n (∏ i ∈ S, f i)‖ ≤ 1 := by
+  have hone (t : Unit →₀ ℕ) : ‖MvPowerSeries.coeff t (1 : R⟦X⟧)‖ ≤ 1 := by
+    rw [← coeff_def rfl, coeff_one]
+    split_ifs <;> simp [h₁]
+  simpa only [pow_one, one_mul, coeff_coeToMvPowerSeries] using
+    MvPowerSeries.norm_coeff_mul_prod_pow_le_one (1 : R⟦X⟧) (S := S) (f := f) (fun _ ↦ 1)
+      hone (fun i hi t ↦ by
+        rw [← coeff_def rfl]
+        exact hf i hi (t ())) (Finsupp.single () n)
 
 /-- The ultrametric substitution bound in one variable: if `g` has no constant term,
 `‖coeff k g‖ ≤ ρ` for `k ≤ n` and `‖coeff j f‖ ρ ^ j ≤ s` for all `j`, then

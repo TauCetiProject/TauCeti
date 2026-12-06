@@ -56,6 +56,8 @@ factorial.
   versions are the coefficient-change and evaluation forms on `R[X]`.
 * `TauCeti.qPochhammer_add`: concatenation, `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`, with
   the shift law `TauCeti.qPochhammer_succ'`: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`.
+* `TauCeti.sum_range_mul_pow_mul_qPochhammer`: the telescoping sum
+  `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`.
 * `TauCeti.one_sub_pow_mul_qFactorial`: `(1 - q) ^ n [n]_q! = (q; q)_n`.
 * `TauCeti.qPochhammer_base_one`: at base `q = 1`, `(x; 1)_n = (1 - x) ^ n`.
 * `TauCeti.qPochhammer_eq_zero_iff`: without zero divisors, `(x; q)_n = 0` exactly when
@@ -116,6 +118,13 @@ theorem qFactorial_zero (q : R) : qFactorial q 0 = 1 := by
 theorem qFactorial_succ (q : R) (n : ℕ) :
     qFactorial q (n + 1) = qFactorial q n * ∑ j ∈ range (n + 1), q ^ j := by
   simp [qFactorial_def, prod_range_succ]
+
+/-- The q-factorial as the product `[n]_q! = ∏_{d = 1}^{n} [d]_q` over `Icc 1 n`. -/
+theorem qFactorial_eq_prod_Icc (q : R) (n : ℕ) :
+    qFactorial q n = ∏ d ∈ Icc 1 n, ∑ j ∈ range d, q ^ j := by
+  induction n with
+  | zero => simp
+  | succ n ih => rw [qFactorial_succ, ih, prod_Icc_succ_top (by omega)]
 
 /-- `[1]_q! = 1`. -/
 @[simp]
@@ -179,10 +188,26 @@ theorem qPochhammer_succ (x q : R) (n : ℕ) :
     qPochhammer x q (n + 1) = qPochhammer x q n * (1 - x * q ^ n) := by
   simp [qPochhammer_def, prod_range_succ]
 
+/-- Telescoping sum of q-Pochhammer products: `∑_{n < N} x q ^ n (x; q)_n = 1 - (x; q)_N`, since
+`x q ^ n (x; q)_n = (x; q)_n - (x; q)_{n + 1}`. -/
+theorem sum_range_mul_pow_mul_qPochhammer (x q : R) (N : ℕ) :
+    ∑ n ∈ range N, x * q ^ n * qPochhammer x q n = 1 - qPochhammer x q N := by
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [sum_range_succ, ih, qPochhammer_succ]
+    ring
+
 /-- Concatenation of q-Pochhammer products: `(x; q)_{m + n} = (x; q)_m (x q ^ m; q)_n`. -/
 theorem qPochhammer_add (x q : R) (m n : ℕ) :
     qPochhammer x q (m + n) = qPochhammer x q m * qPochhammer (x * q ^ m) q n := by
   simp [qPochhammer_def, prod_range_add, pow_add, mul_assoc]
+
+/-- Cancelling a unit prefix of a q-Pochhammer product leaves the shifted tail. -/
+theorem qPochhammer_add_mul_inv (x q : R) (m n : ℕ) (u : Rˣ)
+    (hu : (u : R) = qPochhammer x q m) :
+    qPochhammer x q (m + n) * ↑(u⁻¹) = qPochhammer (x * q ^ m) q n := by
+  rw [Units.mul_inv_eq_iff_eq_mul, hu, qPochhammer_add, mul_comm]
 
 /-- The shift law, splitting off the first factor: `(x; q)_{n + 1} = (1 - x) (x q; q)_n`. -/
 theorem qPochhammer_succ' (x q : R) (n : ℕ) :
@@ -210,6 +235,12 @@ polynomial. -/
 theorem qPochhammer_self (q : R) (n : ℕ) :
     qPochhammer q q n = ∏ i ∈ range n, (1 - q ^ (i + 1)) := by
   simp [qPochhammer_def, pow_succ']
+
+/-- The factors of `(a q; q)_n` use the powers of `q` from `1` through `n`. -/
+theorem qPochhammer_mul_eq_prod_Icc (a q : R) (n : ℕ) :
+    qPochhammer (a * q) q n = ∏ i ∈ Icc 1 n, (1 - a * q ^ i) := by
+  rw [qPochhammer_def, ← Ico_add_one_right_eq_Icc, prod_Ico_eq_prod_range, Nat.add_sub_cancel]
+  simp only [Nat.add_comm 1, pow_succ', mul_assoc]
 
 /-- The finite q-Pochhammer product commutes with ring homomorphisms. -/
 @[simp]

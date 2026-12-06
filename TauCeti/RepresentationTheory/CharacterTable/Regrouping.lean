@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.DirectSum.Finite
 public import TauCeti.RepresentationTheory.CharacterTable.Multiplicity
 import TauCeti.RepresentationTheory.Rep.DirectSum.AsModule
 

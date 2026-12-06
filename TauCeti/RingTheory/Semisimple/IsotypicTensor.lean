@@ -562,7 +562,7 @@ noncomputable def endAlgEquivPiEnd [IsSemisimpleModule A M]
     (hS : ∀ i j, Nonempty (S i ≃ₗ[A] S j) → i = j)
     (hcover : ∀ m : Submodule A M, IsSimpleModule A m → ∃ j, Nonempty (S j ≃ₗ[A] m)) :
     Module.End A M ≃ₐ[k] Π j, Module.End k (S j →ₗ[A] M) :=
-  .ofLinearEquiv (linearMapEquivPiLinearMap k S hS hcover) (by ext; rfl)
+  .ofLinearEquiv (linearMapEquivPiLinearMap k S hS hcover)
     fun _ _ => by ext; rfl
 
 /-- `endAlgEquivPiEnd` sends `g` to postcomposition by `g` on every multiplicity

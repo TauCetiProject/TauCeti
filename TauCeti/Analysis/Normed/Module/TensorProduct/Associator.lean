@@ -182,7 +182,7 @@ private theorem norm_assocAux_le (v : ProjectiveTensor 𝕜 (ProjectiveTensor �
     ‖assocAux v‖ ≤ ‖v‖ :=
   apply_le_norm_of_tmul_tmul_le (p := normSeminorm 𝕜 _) (f := assocAux.toLinearMap)
     (fun x y z ↦ by
-      rw [coe_normSeminorm, LinearEquiv.coe_coe, assocAux_tmul, norm_def]
+      rw [coe_normSeminorm, LinearEquiv.coe_toLinearMap, assocAux_tmul, norm_def]
       calc _ ≤ ‖x‖ * ‖(⟨y ⊗ₜ z⟩ : ProjectiveTensor 𝕜 F G)‖ :=
             TensorProduct.projectiveSeminorm_tmul_le _ _
         _ ≤ ‖x‖ * (‖y‖ * ‖z‖) := by
@@ -194,7 +194,7 @@ private theorem norm_assocAux_symm_le (v : ProjectiveTensor 𝕜 E (ProjectiveTe
     ‖assocAux.symm v‖ ≤ ‖v‖ :=
   apply_le_norm_of_tmul_tmul_le' (p := normSeminorm 𝕜 _) (f := assocAux.symm.toLinearMap)
     (fun x y z ↦ by
-      rw [coe_normSeminorm, LinearEquiv.coe_coe, assocAux_symm_tmul, norm_def]
+      rw [coe_normSeminorm, LinearEquiv.coe_toLinearMap, assocAux_symm_tmul, norm_def]
       calc _ ≤ ‖(⟨x ⊗ₜ y⟩ : ProjectiveTensor 𝕜 E F)‖ * ‖z‖ :=
             TensorProduct.projectiveSeminorm_tmul_le _ _
         _ ≤ (‖x‖ * ‖y‖) * ‖z‖ := by

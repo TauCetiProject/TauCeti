@@ -52,6 +52,8 @@ to a complete separated uniform space extends uniquely to the Novikov series. Th
 * `TauCeti.NovikovSeries.exists_mem_periodFiltration`: every series lies in some `U_C`.
 * `TauCeti.NovikovSeries.mem_periodFiltration_iff_le_order`: a nonzero series lies in `U_C`
   exactly when `C` is at most its order.
+* `TauCeti.NovikovSeries.mem_periodFiltration_intCast_add_one_iff`: a series on `ℤ` lies in
+  `U_(m + 1)` exactly when its coefficients at the integers `h ≤ m` vanish.
 * `TauCeti.NovikovSeries.exists_pos_mem_periodFiltration_iff`: a series vanishes at every exponent
   of period `≤ 0` exactly when it lies in `U_C` for some `C > 0`.
 * `TauCeti.NovikovSeries.hasBasis_nhds_zero` and `TauCeti.NovikovSeries.hasBasis_uniformity`:
@@ -190,6 +192,14 @@ variable (R N) in
 theorem iInf_periodFiltration : ⨅ C, periodFiltration R N C = ⊥ :=
   eq_bot_iff.2 fun _ ha =>
     eq_zero_of_forall_mem_periodFiltration fun C => AddSubgroup.mem_iInf.1 ha C
+
+/-- A Novikov series on `ℤ` lies in the period neighbourhood `U_(m + 1)` of an integer `m`
+exactly when its coefficients at the integers `h ≤ m` vanish. -/
+theorem mem_periodFiltration_intCast_add_one_iff {b : NovikovSeries R ℤ (Int.castAddHom ℝ)}
+    {m : ℤ} :
+    b ∈ periodFiltration R (Int.castAddHom ℝ) (m + 1) ↔ ∀ h : ℤ, h ≤ m → b.coeff h = 0 :=
+  mem_periodFiltration.trans <| forall_congr' fun h ↦ imp_congr_left <| by
+    simpa using (Int.cast_lt (R := ℝ) (m := h) (n := m + 1)).trans Int.lt_add_one_iff
 
 end Filtration
 

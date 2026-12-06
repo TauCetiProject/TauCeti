@@ -40,6 +40,7 @@ variables (`CategoryTheory.Functor.hasLeftDerivedFunctor₂_tensor_of_inverts`).
 * when `HasDerivedCategory C` holds, `TauCeti.hasLeftDerivedFunctor₂_tensor` and
   `TauCeti.derivedTensor C` provide the canonical left derived tensor bifunctor `⊗^L` on
   `DerivedCategory C`, together with its universal counit `TauCeti.derivedTensorCounit C`,
+  its naturality in both cochain variables (`TauCeti.derivedTensorCounit_naturality`),
   one-variable `IsLeftDerivedFunctor` instances, and K-flat object isomorphisms
   `CochainComplex.derivedTensorKFlatLeftIso` and `CochainComplex.derivedTensorKFlatRightIso`;
 * for any left derived bifunctor `(LF, α)` of the tensor product on `DerivedCategory C`, the partial
@@ -380,6 +381,20 @@ instance : (derivedTensor C).IsLeftDerivedFunctor₂ (derivedTensorCounit C)
   dsimp [derivedTensor, derivedTensorCounit]; infer_instance
 
 variable {C}
+
+/-- The universal tensor counit is natural with respect to cochain maps in both variables. -/
+@[reassoc]
+lemma derivedTensorCounit_naturality {K K' L L' : CochainComplex C ℤ} (f : K ⟶ K') (g : L ⟶ L') :
+    ((derivedTensor C).map (DerivedCategory.Q.map f)).app (DerivedCategory.Q.obj L) ≫
+        ((derivedTensor C).obj (DerivedCategory.Q.obj K')).map (DerivedCategory.Q.map g) ≫
+        ((derivedTensorCounit C).app K').app L' =
+      ((derivedTensorCounit C).app K).app L ≫ DerivedCategory.Q.map (f ⊗ₘ g) := by
+  simpa only [whiskeringLeft₂HomEquiv_apply_app, Functor.comp_map, comp_obj, prod_map,
+    prod_obj, uncurry_obj_map, uncurry_obj_obj, whiskeringRight_obj_obj,
+    whiskeringRight_obj_map, whiskerRight_app, MonoidalCategory.curriedTensor_obj_obj,
+    MonoidalCategory.curriedTensor_map_app, MonoidalCategory.curriedTensor_obj_map,
+    MonoidalCategory.tensorHom_def, map_comp, Category.assoc] using
+      (whiskeringLeft₂HomEquiv (derivedTensorCounit C)).naturality ((f, g) : (K, L) ⟶ (K', L'))
 
 instance (K : CochainComplex C ℤ) :
     ((derivedTensor C).obj (DerivedCategory.Q.obj K)).IsLeftDerivedFunctor

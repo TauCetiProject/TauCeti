@@ -58,8 +58,8 @@ design of the additive API follows that of Mathlib's `HahnSeries` in
 * `TauCeti.NovikovSeries.bddBelow_image_support` and
   `TauCeti.NovikovSeries.exists_isLeast_image_support`: the periods of the support are bounded
   below, and a nonzero series attains a least period on its support.
-* `TauCeti.NovikovSeries.finite_support_of_bddAbove_image`: a Novikov series whose periods are
-  bounded above on its support has finite support.
+* `TauCeti.NovikovSeries.finite_support_iff_bddAbove_image`: a Novikov series has finite support
+  exactly when its periods are bounded above on its support.
 * `TauCeti.NovikovSeries.isLeast_order`: the order of a nonzero series is the least period of its
   support.
 * `TauCeti.NovikovSeries.min_order_le_order_add`: the order of a nonzero sum is at least the
@@ -69,15 +69,26 @@ design of the additive API follows that of Mathlib's `HahnSeries` in
 * `TauCeti.NovikovSeries.finite_setOf_period_add_lt`: for two Novikov series, the pairs of
   support exponents whose sum has period below a fixed cutoff form a finite set. In particular
   (`TauCeti.NovikovSeries.finite_setOf_add_eq`) each coefficient of the convolution is a finite
-  sum.
+  sum, which reduces to its term at `(0, h)` when only the exponent `0` of the first series
+  contributes (`TauCeti.NovikovSeries.sum_finite_setOf_add_eq_eq_single`), and does not change
+  when the second series is replaced by one with a larger support on which the summand vanishes
+  outside the old one (`TauCeti.NovikovSeries.sum_finite_setOf_add_eq_eq_of_support_subset`).
 * `TauCeti.NovikovSeries.finite_setOf_period_add_add_lt` and
   `TauCeti.NovikovSeries.finite_setOf_add_add_eq`: the same uniform cutoff finiteness for triples
   of support exponents, on which associativity of the convolution rests.
 * `TauCeti.NovikovSeries.ofFinsupp_surjective_iff`: over a nontrivial coefficient type, every
   Novikov series is finitely supported if and only if `N = 0`.
-* `TauCeti.NovikovSeries.forall_finite_lt_indicator_range_nsmul_iff`: for an exponent `h` of
-  nonzero period, the geometric series `∑ₖ r e^(k h)` with `r ≠ 0` is a Novikov series exactly
-  when the period of `h` is positive; it is then `TauCeti.NovikovSeries.geometric`.
+* `TauCeti.NovikovSeries.forall_finite_lt_indicator_range_nsmul_iff`: for an exponent `h` whose
+  natural multiples are pairwise distinct, the geometric series `∑ₖ r e^(k h)` with `r ≠ 0` is a
+  Novikov series exactly when the period of `h` is positive; it is then
+  `TauCeti.NovikovSeries.geometric`.
+* `TauCeti.NovikovSeries.range_coeff_subset_range_coeff_iff`: over a nontrivial coefficient type,
+  every Novikov series for the period map `N` is one for `N'` exactly when every exponent of
+  positive `N`-period has positive `N'`-period, that is, when `N = 0` or `N'` is a positive
+  multiple of `N`.
+* `TauCeti.NovikovSeries.range_coeff_eq_range_coeff_iff`: two period maps have the same Novikov
+  series exactly when one is a positive multiple of the other, so period maps that are not
+  positively proportional give different completions of the group ring.
 
 ## References
 
@@ -136,11 +147,12 @@ theorem finite_le (a : NovikovSeries R H N) (C : ℝ) :
     {h | a.coeff h ≠ 0 ∧ N h ≤ C}.Finite :=
   (forall_finite_lt_iff_forall_finite_le a.coeff).1 a.finite_lt C
 
-/-- If the periods are bounded above on the support of a Novikov series, for instance if they
-vanish, the series has finite support: a single period cutoff lies above all of its exponents. -/
-theorem finite_support_of_bddAbove_image {a : NovikovSeries R H N}
-    (h : BddAbove (N '' a.support)) : a.support.Finite := by
-  obtain ⟨C, hC⟩ := h
+/-- A Novikov series has finite support exactly when the periods are bounded above on its
+support, for instance if they vanish: a single period cutoff then lies above all of its
+exponents. -/
+theorem finite_support_iff_bddAbove_image {a : NovikovSeries R H N} :
+    a.support.Finite ↔ BddAbove (N '' a.support) := by
+  refine ⟨fun ha => (ha.image N).bddAbove, fun ⟨C, hC⟩ => ?_⟩
   exact (a.finite_le C).subset fun h hh => ⟨hh, hC ⟨h, hh, rfl⟩⟩
 
 /-- The periods of the support of a Novikov series are bounded below. -/
@@ -224,6 +236,37 @@ theorem finite_setOf_add_eq (a : NovikovSeries R H N) (b : NovikovSeries S H N) 
     {p : H × H | p.1 + p.2 = h ∧ a.coeff p.1 ≠ 0 ∧ b.coeff p.2 ≠ 0}.Finite :=
   (finite_setOf_period_add_lt a b (N h + 1)).subset fun p hp =>
     ⟨by rw [hp.1]; exact lt_add_one _, hp.2⟩
+
+/-- **Only the pair `(0, h)` contributes.** A sum over the pairs of support exponents of `a` and
+`b` adding up to `h` is the summand at `(0, h)`, when the summand vanishes at every pair with
+nonzero first exponent, and at `(0, h)` itself as soon as this is not a pair of support
+exponents. -/
+theorem sum_finite_setOf_add_eq_eq_single {T : Type*} [AddCommMonoid T]
+    (a : NovikovSeries R H N) (b : NovikovSeries S H N) (h : H) {f : H × H → T}
+    (hf : ∀ q : H × H, q.1 ≠ 0 → f q = 0) (hf₀ : a.coeff 0 = 0 ∨ b.coeff h = 0 → f (0, h) = 0) :
+    ∑ q ∈ (finite_setOf_add_eq a b h).toFinset, f q = f (0, h) := by
+  refine Finset.sum_eq_single (0, h) (fun q hqs hq => hf q fun hA => hq (Prod.ext hA ?_))
+    fun hq => hf₀ ?_
+  · simpa [hA] using ((Finite.mem_toFinset _).1 hqs).1
+  · by_contra hab
+    exact hq ((Finite.mem_toFinset _).2 ⟨zero_add h, not_or.1 hab⟩)
+
+/-- **Changing the second series of the pairs of support exponents.** A sum over the pairs of
+support exponents of `a` and `b` adding up to `h` is the same sum over those of `a` and `b'`, when
+the support of `b` lies in that of `b'` and the summand vanishes at every pair whose second
+exponent is not in the support of `b`. -/
+theorem sum_finite_setOf_add_eq_eq_of_support_subset {S' T : Type*} [Zero S'] [AddCommMonoid T]
+    (a : NovikovSeries R H N) {b : NovikovSeries S H N} {b' : NovikovSeries S' H N} (h : H)
+    {f : H × H → T} (hb : ∀ u, b.coeff u ≠ 0 → b'.coeff u ≠ 0)
+    (hf : ∀ q : H × H, b.coeff q.2 = 0 → f q = 0) :
+    ∑ q ∈ (finite_setOf_add_eq a b h).toFinset, f q =
+      ∑ q ∈ (finite_setOf_add_eq a b' h).toFinset, f q := by
+  refine Finset.sum_subset (fun q hq => ?_) fun q hq hq' => hf q ?_
+  · obtain ⟨hqh, ha, hb'⟩ := (Finite.mem_toFinset _).1 hq
+    exact (Finite.mem_toFinset _).2 ⟨hqh, ha, hb _ hb'⟩
+  · obtain ⟨hqh, ha, -⟩ := (Finite.mem_toFinset _).1 hq
+    by_contra hbq
+    exact hq' ((Finite.mem_toFinset _).2 ⟨hqh, ha, hbq⟩)
 
 /-- For Novikov series `a` and `b` and an exponent `h`, only finitely many pairs `(u, v)` with
 `u + v = h` have nonzero coefficient product `a.coeff u * b.coeff v`. -/
@@ -337,6 +380,10 @@ theorem coeff_neg (a : NovikovSeries R H N) (h : H) : (-a).coeff h = -a.coeff h 
 
 end NegZeroClass
 
+@[simp]
+theorem support_neg [SubtractionMonoid R] (a : NovikovSeries R H N) : (-a).support = a.support :=
+  Function.support_neg a.coeff
+
 section AddGroup
 
 variable [AddGroup R]
@@ -355,10 +402,6 @@ theorem coeff_sub' (a b : NovikovSeries R H N) : (a - b).coeff = a.coeff - b.coe
 theorem coeff_sub (a b : NovikovSeries R H N) (h : H) :
     (a - b).coeff h = a.coeff h - b.coeff h :=
   rfl
-
-@[simp]
-theorem support_neg (a : NovikovSeries R H N) : (-a).support = a.support :=
-  Function.support_neg a.coeff
 
 theorem support_sub_subset (a b : NovikovSeries R H N) :
     (a - b).support ⊆ a.support ∪ b.support :=
@@ -620,7 +663,7 @@ theorem min_order_le_order_add [AddZeroClass R] {a b : NovikovSeries R H N} (hab
   · exact min_le_of_right_le (order_le_of_coeff_ne_zero (mem_support.1 hh))
 
 @[simp]
-theorem order_neg [AddGroup R] (a : NovikovSeries R H N) : (-a).order = a.order := by
+theorem order_neg [SubtractionMonoid R] (a : NovikovSeries R H N) : (-a).order = a.order := by
   simp [order]
 
 end OrderAdditive
@@ -684,9 +727,9 @@ theorem trunc_smul {S : Type*} [Zero R] [SMulZeroClass S R] (C : ℝ) (s : S)
 
 end Truncation
 
-section Surjective
+section Geometric
 
-variable {R H : Type*} [AddGroup H] {N : H →+ ℝ}
+variable {R H : Type*} [AddMonoid H] {N : H →+ ℝ}
 
 /-- The geometric series `∑ₖ r e^(k h)`: the Novikov series with coefficient `r` at every natural
 multiple of `h` and `0` elsewhere, for an exponent `h` of positive period. -/
@@ -720,23 +763,30 @@ private theorem infinite_support_geometric [Zero R] {h : H} (hh : 0 < N h) {r : 
   rw [support_geometric hh hr]
   exact infinite_range_of_injective (N.nsmul_left_injective_of_map_ne_zero hh.ne')
 
-/-- **When is a geometric series a Novikov series?** For an exponent `h` of nonzero period and a
-nonzero coefficient `r`, the coefficient function of `∑ₖ r e^(k h)`, equal to `r` at the natural
-multiples of `h` and `0` elsewhere, satisfies the Novikov condition exactly when the period of `h`
-is positive. For a negative period the series is not a Novikov series: its infinitely many terms
-all have nonpositive period `k N h`, so infinitely many lie below any positive bound. -/
-theorem forall_finite_lt_indicator_range_nsmul_iff [Zero R] {h : H} (hh : N h ≠ 0) {r : R}
-    (hr : r ≠ 0) :
+/-- **When is a geometric series a Novikov series?** For an exponent `h` whose natural multiples
+are pairwise distinct, for instance one of nonzero period, and a nonzero coefficient `r`, the
+coefficient function of `∑ₖ r e^(k h)`, equal to `r` at the natural multiples of `h` and `0`
+elsewhere, satisfies the Novikov condition exactly when the period of `h` is positive. For a
+nonpositive period the series is not a Novikov series: its infinitely many terms all have
+nonpositive period `k N h`, so infinitely many lie below any positive bound. When the multiples of
+`h` are not pairwise distinct they form a finite set, and the condition holds for every period. -/
+theorem forall_finite_lt_indicator_range_nsmul_iff [Zero R] {h : H}
+    (hh : Injective fun k : ℕ => k • h) {r : R} (hr : r ≠ 0) :
     (∀ C : ℝ, {g | (range fun k : ℕ => k • h).indicator (fun _ => r) g ≠ 0 ∧ N g < C}.Finite) ↔
       0 < N h := by
   refine ⟨fun hf => ?_, fun hpos C => (geometric N hpos r).finite_lt C⟩
   by_contra hneg
-  have hlt : N h < 0 := lt_of_le_of_ne (not_lt.1 hneg) hh
-  refine infinite_range_of_injective (N.nsmul_left_injective_of_map_ne_zero hh) ((hf 1).subset ?_)
+  refine infinite_range_of_injective hh ((hf 1).subset ?_)
   rintro _ ⟨k, rfl⟩
   refine ⟨by simp [hr], ?_⟩
   rw [map_nsmul, nsmul_eq_mul]
-  nlinarith [hlt, (Nat.cast_nonneg k : (0 : ℝ) ≤ k)]
+  exact (mul_nonpos_of_nonneg_of_nonpos k.cast_nonneg (not_lt.1 hneg)).trans_lt one_pos
+
+end Geometric
+
+section Surjective
+
+variable {R H : Type*} [AddGroup H] {N : H →+ ℝ}
 
 /-- Over a nontrivial coefficient type, every Novikov series is finitely supported if and only if
 the period homomorphism vanishes. -/
@@ -752,6 +802,62 @@ theorem ofFinsupp_surjective_iff [AddMonoid R] [Nontrivial R] :
     simp [hN]
 
 end Surjective
+
+section PeriodMap
+
+variable {R H : Type*} [AddGroup H] {N N' : H →+ ℝ}
+
+/-- **Comparing the Novikov conditions of two period maps.** Over a nontrivial coefficient type,
+every coefficient function that is a Novikov series for the period map `N` is one for `N'`
+exactly when every exponent of positive `N`-period has positive `N'`-period. By
+`AddMonoidHom.forall_pos_imp_pos_iff` this says that `N` vanishes or `N'` is a positive multiple
+of `N`. -/
+theorem range_coeff_subset_range_coeff_iff [Zero R] [Nontrivial R] :
+    range (coeff : NovikovSeries R H N → H → R) ⊆ range (coeff : NovikovSeries R H N' → H → R) ↔
+      ∀ h, 0 < N h → 0 < N' h := by
+  refine ⟨fun hsub h hh => ?_, fun hpos => ?_⟩
+  · -- If `N h > 0`, the geometric series `∑ₖ r e^(k h)` is a Novikov series for `N`, hence for
+    -- `N'`, which forces `N' h > 0`.
+    obtain ⟨r, hr⟩ := exists_ne (0 : R)
+    obtain ⟨b, hb⟩ := hsub ⟨geometric N hh r, rfl⟩
+    refine (forall_finite_lt_indicator_range_nsmul_iff (N := N')
+      (N.nsmul_left_injective_of_map_ne_zero hh.ne') hr).1 fun C => ?_
+    simpa only [hb, coeff_geometric] using b.finite_lt C
+  · rintro _ ⟨a, rfl⟩
+    rcases AddMonoidHom.forall_pos_imp_pos_iff.1 hpos with rfl | ⟨c, hc, rfl⟩
+    · -- For the zero period map the support is finite.
+      exact ⟨⟨a.coeff, fun C => (a.finite_lt 1).subset fun g hg => ⟨hg.1, by simp⟩⟩, rfl⟩
+    · refine ⟨⟨a.coeff, fun C => (a.finite_lt (C / c)).subset fun g hg => ⟨hg.1, ?_⟩⟩, rfl⟩
+      rw [lt_div_iff₀ hc]
+      simpa [mul_comm] using hg.2
+
+/-- **Two period maps have the same Novikov series exactly when they are proportional.** Over a
+nontrivial coefficient type, the period maps `N` and `N'` admit the same coefficient functions as
+Novikov series exactly when `N'` is a positive multiple of `N`. Both completions contain the group
+ring `R[H]` (`TauCeti.NovikovSeries.ofFinsupp`), so for period maps that are not positively
+proportional, for instance a zero and a nonzero one, they are different completions of the same
+group ring. -/
+theorem range_coeff_eq_range_coeff_iff [Zero R] [Nontrivial R] :
+    range (coeff : NovikovSeries R H N → H → R) = range (coeff : NovikovSeries R H N' → H → R) ↔
+      ∃ c : ℝ, 0 < c ∧ N' = c • N := by
+  rw [Subset.antisymm_iff, range_coeff_subset_range_coeff_iff,
+    range_coeff_subset_range_coeff_iff]
+  refine ⟨fun ⟨h₁, h₂⟩ => ?_, ?_⟩
+  · rcases AddMonoidHom.forall_pos_imp_pos_iff.1 h₁ with rfl | hc
+    · -- If `N = 0`, then `N'` has no positive value, so it vanishes as well.
+      refine ⟨1, one_pos, ?_⟩
+      rw [one_smul]
+      by_contra hN'
+      obtain ⟨h, hh⟩ := N'.exists_pos_of_ne_zero hN'
+      simpa using h₂ h hh
+    · exact hc
+  · rintro ⟨c, hc, rfl⟩
+    refine ⟨fun h hh => ?_, fun h hh => ?_⟩
+    · simpa using mul_pos hc hh
+    · simp only [AddMonoidHom.smul_apply, smul_eq_mul] at hh
+      exact pos_of_mul_pos_right hh hc.le
+
+end PeriodMap
 
 end NovikovSeries
 

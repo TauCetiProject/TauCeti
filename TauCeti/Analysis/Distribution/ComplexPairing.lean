@@ -176,9 +176,8 @@ theorem complexPairing_eq_integral [MeasurableSpace E] [OpensMeasurableSpace E]
     (hf : MeasureTheory.LocallyIntegrableOn f U μ)
     (hT : ∀ φ : 𝓓^{n}(Ω, ℝ), tsupport φ ⊆ U → T φ = ∫ x, φ x • f x ∂μ) {φ : 𝓓^{n}(Ω, ℂ)}
     (hφ : tsupport φ ⊆ U) : T.complexPairing φ = ∫ x, φ x * f x ∂μ := by
-  have hpart (L : ℂ →L[ℝ] ℝ) : tsupport (postcompCLM (𝕜 := ℝ) L φ) ⊆ U := by
-    rw [postcompCLM_apply]
-    exact (tsupport_comp_subset (map_zero L) φ).trans hφ
+  have hpart (L : ℂ →L[ℝ] ℝ) : tsupport (postcompCLM (𝕜 := ℝ) L φ) ⊆ U :=
+    (tsupport_postcompCLM_subset L φ).trans hφ
   -- `f` is integrable against a real test function supported in `U`.
   have hint (L : ℂ →L[ℝ] ℝ) :
       MeasureTheory.Integrable (fun x => postcompCLM (𝕜 := ℝ) L φ x • f x) μ :=
@@ -201,24 +200,24 @@ theorem complexPairing_ofFun [MeasurableSpace E] [OpensMeasurableSpace E] {f : E
     (ofFun Ω f μ n).complexPairing φ = ∫ x, φ x * f x ∂μ :=
   complexPairing_eq_integral hf (fun _ _ => ofFun_apply hf) φ.tsupport_subset
 
-/-- **The complex-linear extension has finite order on each compact set.** For a compact `K ⊆ Ω`
-there are an order `N` and a constant `C` such that `‖T.complexPairing φ‖ ≤ C * M` for every
-complex test function `φ` supported in `K` whose derivatives of order at most `N` are all bounded
-by `M`. -/
-theorem exists_norm_complexPairing_le (T : 𝓓'(Ω, ℂ)) {K : Compacts E}
+/-- **The complex-linear extension has finite order on each compact set.** For a distribution
+`T` of order at most `n` and a compact `K ⊆ Ω`, there are an order `N ≤ n` and a constant `C` such
+that `‖T.complexPairing φ‖ ≤ C * M` for every complex test function `φ` supported in `K` whose
+derivatives of order at most `N` are all bounded by `M`. -/
+theorem exists_norm_complexPairing_le (T : 𝓓'^{n}(Ω, ℂ)) {K : Compacts E}
     (hK : (K : Set E) ⊆ Ω) :
-    ∃ (N : ℕ) (C : ℝ), 0 ≤ C ∧ ∀ φ : 𝓓(Ω, ℂ), tsupport φ ⊆ K → ∀ M, 0 ≤ M →
+    ∃ (N : ℕ) (C : ℝ), (N : ℕ∞) ≤ n ∧ 0 ≤ C ∧ ∀ φ : 𝓓^{n}(Ω, ℂ), tsupport φ ⊆ K → ∀ M, 0 ≤ M →
       (∀ i ≤ N, ∀ x, ‖iteratedFDeriv ℝ i φ x‖ ≤ M) → ‖T.complexPairing φ‖ ≤ C * M := by
-  obtain ⟨N, C, hC, hT⟩ := T.exists_norm_apply_le hK
-  refine ⟨N, 2 * C, by positivity, fun φ hφ M hM hφM => ?_⟩
+  obtain ⟨N, C, hN, hC, hT⟩ := T.exists_norm_apply_le hK
+  refine ⟨N, 2 * C, hN, by positivity, fun φ hφ M hM hφM => ?_⟩
   -- The real and imaginary parts of `φ` satisfy the same support condition and bounds.
   have hpart (L : ℂ →L[ℝ] ℝ) (hL : ‖L‖ ≤ 1) : ‖T (postcompCLM (𝕜 := ℝ) L φ)‖ ≤ C * M := by
     refine hT _ ?_ M hM fun i hi x => ?_
-    · rw [postcompCLM_apply]
-      exact (tsupport_comp_subset (map_zero L) φ).trans hφ
+    · exact (tsupport_postcompCLM_subset L φ).trans hφ
     · rw [postcompCLM_apply]
       calc ‖iteratedFDeriv ℝ i (L ∘ φ) x‖ ≤ ‖L‖ * ‖iteratedFDeriv ℝ i φ x‖ :=
-            L.norm_iteratedFDeriv_comp_left (φ.contDiff.contDiffAt) (by exact_mod_cast le_top)
+            L.norm_iteratedFDeriv_comp_left φ.contDiff.contDiffAt
+              (by exact_mod_cast (Nat.cast_le.2 hi).trans hN)
         _ ≤ 1 * M := mul_le_mul hL (hφM i hi x) (norm_nonneg _) zero_le_one
         _ = M := one_mul M
   calc ‖T.complexPairing φ‖ ≤ ‖T (postcompCLM (𝕜 := ℝ) reCLM φ)‖ +

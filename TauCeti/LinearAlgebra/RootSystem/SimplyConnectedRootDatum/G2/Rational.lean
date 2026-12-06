@@ -17,10 +17,11 @@ the rational system, without importing the Lie-algebra or root-subgroup developm
 
 The native integral positivity results remain in `G2.Positive`, independently of the uniform
 assembly and rational base change. In the same table order, the sums of two positive roots are
-recorded by `TauCeti.DynkinType.index_pair_of_root_add_mem_range_root_g2`,
-`TauCeti.DynkinType.root_castAdd_eq_add_g2` and
-`TauCeti.DynkinType.two_nsmul_add_notMem_range_root_g2`; these drive the collection of positive
-root subgroups in type `G₂`. The negative roots are the entries `6 + l`, with
+recorded by `TauCeti.DynkinType.index_pair_of_root_add_mem_range_root_g2` and
+`TauCeti.DynkinType.two_nsmul_add_notMem_range_root_g2`; together with
+`TauCeti.DynkinType.root_castAdd_eq_add_g2` from
+`TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Assembly`, these drive the collection
+of positive root subgroups in type `G₂`. The negative roots are the entries `6 + l`, with
 `TauCeti.DynkinType.root_natAdd_g2` recording that entry `6 + l` is the negative of entry `l`. The
 sums of a negative simple root with a positive root are recorded by
 `TauCeti.DynkinType.index_pair_of_root_natAdd_add_mem_range_root_g2`,
@@ -99,27 +100,6 @@ theorem index_pair_of_root_add_mem_range_root_g2 (ht : G2.Valid) : ∀ i j : Fin
         Set.range (G2.simplyConnectedRootDatum ht).root →
     (i = 0 ∧ j = 1) ∨ (i = 0 ∧ j = 2) ∨ (i = 0 ∧ j = 3) ∨
       (i = 1 ∧ j = 4) ∨ (i = 2 ∧ j = 3) := by
-  g2_table
-
-/-- **Additive relations among the positive roots of `G₂`.** Writing `rₖ` for the root at index
-`k` of the native root table: `r₂ = r₀ + r₁`, `r₃ = r₀ + r₂`, `r₄ = r₀ + r₃`, `r₅ = r₃ + r₂` and
-`r₅ = r₁ + r₄`. -/
-theorem root_castAdd_eq_add_g2 (ht : G2.Valid) :
-    (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 2) =
-        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 0) +
-          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 1) ∧
-      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 3) =
-        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 0) +
-          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 2) ∧
-      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 4) =
-        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 0) +
-          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 3) ∧
-      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 5) =
-        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 3) +
-          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 2) ∧
-      (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 5) =
-        (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 1) +
-          (G2.simplyConnectedRootDatum ht).root (Fin.castAdd 6 4) := by
   g2_table
 
 /-- **Root strings of length two in `G₂`.** For the pairs `(0, 3)`, `(1, 4)` and `(2, 3)` of the

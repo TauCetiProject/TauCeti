@@ -39,9 +39,10 @@ is its adjoint if and only if it is surjective and preserves the `A`-valued inne
   `⋆`-algebra isomorphism `AdjointableMap A E E ≃⋆ₐ[ℂ] AdjointableMap A F F`.
 * `TauCeti.CStarModuleUnitary.ofSurjective`: upgrades any plain surjective inner-product-preserving
   function `E → F` to a `CStarModuleUnitary A E F`.
-* `TauCeti.CStarModuleUnitary.ofAdjointableMap` and
-  `TauCeti.CStarModuleUnitary.equivSubtypeAdjointableMap`: equivalence between
-  `CStarModuleUnitary A E F` and `{T : AdjointableMap A E F // T* ∘ T = id_E ∧ T ∘ T* = id_F}`.
+* `TauCeti.CStarModuleUnitary.ofAdjointableMap`: the module unitary of an adjointable operator
+  `T` with `T* ∘ T = id_E` and `T ∘ T* = id_F`. Together with `toAdjointableMap` this identifies
+  module unitaries with the unitary arrows of the C*-category of Hilbert C⋆-modules
+  (`TauCeti.HilbertModuleCat.unitaryEquivCStarModuleUnitary`).
 * `TauCeti.CStarModuleUnitary.mulEquivUnitary`: group isomorphism between endomorphism module
   unitaries `CStarModuleUnitary A E E` and `unitary (AdjointableMap A E E)`.
 
@@ -189,7 +190,7 @@ isometric equivalence `E ≃ₗᵢ[ℂ] F` preserving the `A`-valued inner produ
 `⟪U x, U y⟫_A = ⟪x, y⟫_A`.
 
 Compatibility with the coefficient `A`-action (`U (a • x) = a • U x`) and adjointability with
-inverse equal to the adjoint (`CStarModuleUnitary.equivSubtypeAdjointableMap`) follow automatically;
+inverse equal to the adjoint (`CStarModuleUnitary.toAdjointableMap`) follow automatically;
 moreover `CStarModuleUnitary.ofSurjective` upgrades any plain surjective inner-product-preserving
 function `E → F` to a `CStarModuleUnitary A E F` with no linearity, continuity, or completeness
 assumptions. -/
@@ -584,26 +585,6 @@ theorem ofAdjointableMap_toAdjointableMap (U : CStarModuleUnitary A E F) :
       U.toAdjointableMap_comp_adjoint = U :=
   ext fun _ ↦ rfl
 
-/-- Equivalence between Hilbert C⋆-module unitaries `CStarModuleUnitary A E F` and adjointable
-operators `T : AdjointableMap A E F` whose inverse is their adjoint
-(`T* ∘ T = id_E` and `T ∘ T* = id_F`). -/
-def equivSubtypeAdjointableMap :
-    CStarModuleUnitary A E F ≃
-      {T : AdjointableMap A E F // T.adjoint.comp T = .id A E ∧ T.comp T.adjoint = .id A F} where
-  toFun U := ⟨U.toAdjointableMap, by simp⟩
-  invFun T := ofAdjointableMap T.val T.property.1 T.property.2
-  left_inv _ := ext fun _ ↦ rfl
-  right_inv _ := Subtype.ext (AdjointableMap.ext fun _ ↦ rfl)
-
-@[simp]
-theorem coe_equivSubtypeAdjointableMap (U : CStarModuleUnitary A E F) :
-    (equivSubtypeAdjointableMap U : AdjointableMap A E F) = U.toAdjointableMap := (rfl)
-
-@[simp]
-theorem equivSubtypeAdjointableMap_symm_apply
-    (T : {T : AdjointableMap A E F // T.adjoint.comp T = .id A E ∧ T.comp T.adjoint = .id A F}) :
-    equivSubtypeAdjointableMap.symm T = ofAdjointableMap T.val T.property.1 T.property.2 := (rfl)
-
 /-! #### Group structure on endomorphism unitaries and comparison with `unitary` -/
 section End
 
@@ -682,10 +663,12 @@ theorem toAdjointableMap_mem_unitary (U : CStarModuleUnitary A E E) :
 /-- Endomorphism module unitaries `CStarModuleUnitary A E E` are canonically isomorphic as a group
 to `unitary (AdjointableMap A E E)`. -/
 def mulEquivUnitary : CStarModuleUnitary A E E ≃* unitary (AdjointableMap A E E) :=
-  { equivSubtypeAdjointableMap.trans
-      (Equiv.subtypeEquivRight fun _ ↦ AdjointableMap.mem_unitary_iff_adjoint_comp.symm) with
-    map_mul' _ _ := Subtype.ext <| AdjointableMap.ext fun _ ↦ by
-      simp [equivSubtypeAdjointableMap, mul_apply_eq_comp] }
+  { toFun U := ⟨U.toAdjointableMap, U.toAdjointableMap_mem_unitary⟩
+    invFun U := ofAdjointableMap U (AdjointableMap.mem_unitary_iff_adjoint_comp.1 U.property).1
+      (AdjointableMap.mem_unitary_iff_adjoint_comp.1 U.property).2
+    left_inv _ := ext fun _ ↦ rfl
+    right_inv _ := Subtype.ext (AdjointableMap.ext fun _ ↦ rfl)
+    map_mul' _ _ := Subtype.ext <| AdjointableMap.ext fun _ ↦ by simp [mul_apply_eq_comp] }
 
 @[simp]
 theorem coe_mulEquivUnitary (U : CStarModuleUnitary A E E) :

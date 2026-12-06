@@ -10,7 +10,10 @@ public import Mathlib.Data.Fintype.Card
 public import Mathlib.Algebra.Module.NatInt
 public import Mathlib.Algebra.Group.Invertible.Defs
 public import Mathlib.Algebra.Order.BigOperators.Expect
+public import Mathlib.Algebra.Order.Archimedean.Real.Basic
 import Mathlib.Algebra.Group.Action.Basic
+import Mathlib.Data.Fintype.Order
+import Mathlib.Order.ConditionallyCompleteLattice.Indexed
 
 /-!
 # Algebra of finite averages
@@ -20,6 +23,8 @@ family is the usual normalised sum. Averaging a constant family returns the cons
 step that closes averaging arguments (Reynolds operators, Bochner averages, Maschke-type
 projections) once the averaged terms have been shown to coincide.
 
+The mean of finitely many reals is at most their supremum.
+
 The squared deviation from an average also expands into the double sum of centered products.
 This identity is useful for second-moment calculations without any independence assumptions.
 
@@ -28,6 +33,7 @@ This identity is useful for second-moment calculations without any independence 
 * `Finset.invOf_card_smul_sum_const`: `⅟#s • ∑ _i ∈ s, v = v`.
 * `Fintype.invOf_card_smul_sum_const`: the same over all of a finite type.
 * `Fintype.expect_prod_type`: the mean over `α × β` is the iterated mean.
+* `Fintype.inv_card_mul_sum_le_iSup`: the mean of finitely many reals is at most their supremum.
 * `TauCeti.average_sub_sq_eq_sum_sum`: the squared deviation as a double sum.
 -/
 
@@ -51,6 +57,16 @@ theorem Fintype.invOf_card_smul_sum_const [Fintype ι] [Invertible (Fintype.card
 theorem Fintype.expect_prod_type {α β N : Type*} [Fintype α] [Fintype β] [AddCommMonoid N]
     [Module ℚ≥0 N] (f : α × β → N) : 𝔼 p, f p = 𝔼 a, 𝔼 b, f (a, b) := by
   rw [← Finset.univ_product_univ, Finset.expect_product]
+
+/-- The mean `(card ι)⁻¹ * ∑ i, f i` of finitely many reals is at most their supremum. For an
+empty index type both sides are `0`. -/
+theorem Fintype.inv_card_mul_sum_le_iSup [Fintype ι] (f : ι → ℝ) :
+    (Fintype.card ι : ℝ)⁻¹ * ∑ i, f i ≤ ⨆ i, f i := by
+  cases isEmpty_or_nonempty ι
+  · simp
+  have h := Finset.expect_le Finset.univ_nonempty fun i (_ : i ∈ Finset.univ) ↦
+    le_ciSup (Finite.bddAbove_range f) i
+  rwa [Fintype.expect_eq_sum_div_card, div_eq_inv_mul] at h
 
 namespace TauCeti
 
