@@ -35,6 +35,8 @@ de Rham complex.
 * `TauCeti.DieudonneComplex.IsSaturated.completion`: the completion `W(M)`, a Dieudonné complex.
 * `TauCeti.DieudonneComplex.IsSaturated.completionEval`: the projection
   `π_r : W(M) ⟶ W_r(M)`.
+* `TauCeti.DieudonneComplex.IsSaturated.completionMk`: the element of `W(M)ⁿ` given by a
+  compatible family `(x_r)_r`.
 * `TauCeti.DieudonneComplex.IsSaturated.completionLift`: the cochain map into `W(M)` induced by
   a compatible family of cochain maps into the `W_r(M)`.
 * `TauCeti.DieudonneComplex.IsSaturated.toCompletion`: the canonical morphism `ρ_M : M ⟶ W(M)`.
@@ -68,11 +70,12 @@ de Rham complex.
 ## Implementation notes
 
 In degree `n` the completion is the limit `TauCeti.CompactCoefficients.Tower.lim` of compatible
-families of the tower of abelian groups `(W_r(M)ⁿ)_r`, and its differential, Frobenius and
-Verschiebung are built with `TauCeti.CompactCoefficients.Tower.limLift`. As for Mathlib's
-`AdicCompletion`, the projections and the universal map are named `completionEval` and
-`completionLift`. `isLimitCompletionCone` identifies the result with the categorical limit of the
-tower of cochain complexes.
+families of the tower of abelian groups `(W_r(M)ⁿ)_r`. Its differential is the map
+`TauCeti.CompactCoefficients.Tower.Hom.limMap` induced by the levelwise differentials, and
+its Frobenius and Verschiebung are built with `TauCeti.CompactCoefficients.Tower.limLift`. As
+for Mathlib's `AdicCompletion`, the projections and the universal map are named
+`completionEval` and `completionLift`. `isLimitCompletionCone` identifies the result with the
+categorical limit of the tower of cochain complexes.
 
 ## References
 
@@ -115,28 +118,34 @@ private lemma towerAtEval_apply (n : ℤ) (r : ℕ) (x : (hM.towerAt n).lim) :
     hM.towerAtEval n r x = (x : ∀ s, (hM.towerAt n).obj s) r :=
   rfl
 
+/-- Maps `f : W_{k+1}(M)ⁱ → W_{r+1}(M)ʲ` and `g : W_k(M)ⁱ → W_r(M)ʲ` with `R ∘ f = g ∘ R` agree on
+the terms of a compatible family: `R (f x_{k+1}) = g x_k`. -/
+private lemma restriction_towerAtEval_of_comm {i j : ℤ} {k r : ℕ}
+    {f : (hM.verschiebungQuotient (k + 1)).X i ⟶ (hM.verschiebungQuotient (r + 1)).X j}
+    {g : (hM.verschiebungQuotient k).X i ⟶ (hM.verschiebungQuotient r).X j}
+    (h : f ≫ (hM.verschiebungQuotientRestriction r).f j =
+      (hM.verschiebungQuotientRestriction k).f i ≫ g) (x : (hM.towerAt i).lim) :
+    ((hM.verschiebungQuotientRestriction r).f j).hom (f.hom (hM.towerAtEval i (k + 1) x)) =
+      g.hom (hM.towerAtEval i k x) :=
+  (ConcreteCategory.congr_hom h (hM.towerAtEval i (k + 1) x)).trans
+    (congrArg g.hom ((hM.towerAt i).mem_lim.1 x.property k))
+
 /-- The completion `W(M) = lim_r W_r(M)` of a saturated Dieudonné complex: in degree `n` the
 group of compatible families `(x_r)_r` with `x_r ∈ W_r(M)ⁿ`, with the componentwise differential
 and the Frobenius `(F x)_r = F x_{r+1}`. -/
 noncomputable def completion : DieudonneComplex.{u} p where
   X n := AddCommGrpCat.of (hM.towerAt n).lim
-  d i j := AddCommGrpCat.ofHom <| (hM.towerAt j).limLift
-    (fun r ↦ ((hM.verschiebungQuotient r).d i j).hom.comp (hM.towerAtEval i r))
-    fun r x ↦ (ConcreteCategory.congr_hom ((hM.verschiebungQuotientRestriction r).comm i j)
-      (hM.towerAtEval i (r + 1) x)).symm.trans
-        (congrArg ((hM.verschiebungQuotient r).d i j).hom
-          ((hM.towerAt i).mem_lim.1 x.property r))
+  d i j := AddCommGrpCat.ofHom <| CompactCoefficients.Tower.Hom.limMap
+    { app r := ((hM.verschiebungQuotient r).d i j).hom
+      comm r := ConcreteCategory.congr_hom ((hM.verschiebungQuotientRestriction r).comm i j) }
   shape i j h := AddCommGrpCat.ext fun (x : (hM.towerAt i).lim) ↦
     (hM.towerAt j).lim_ext fun r ↦ by simp [(hM.verschiebungQuotient r).shape i j h]
   d_comp_d' i j k _ _ := AddCommGrpCat.ext fun (x : (hM.towerAt i).lim) ↦
     (hM.towerAt k).lim_ext fun r ↦ by simp
   F n := AddCommGrpCat.ofHom <| (hM.towerAt n).limLift
     (fun r ↦ (hM.verschiebungQuotientF r n).hom.comp (hM.towerAtEval n (r + 1)))
-    fun r x ↦ (ConcreteCategory.congr_hom
+    fun r ↦ hM.restriction_towerAtEval_of_comm
       (hM.verschiebungQuotientF_comp_verschiebungQuotientRestriction r n)
-        (hM.towerAtEval n (r + 2) x)).trans
-          (congrArg (hM.verschiebungQuotientF r n).hom
-            ((hM.towerAt n).mem_lim.1 x.property (r + 1)))
   d_F n (x : (hM.towerAt n).lim) := (hM.towerAt (n + 1)).lim_ext fun r ↦ by
     simpa using hM.verschiebungQuotient_d_verschiebungQuotientF_apply r (i := n) (j := n + 1)
       ((x : ∀ s, (hM.towerAt n).obj s) (r + 1))
@@ -144,7 +153,8 @@ noncomputable def completion : DieudonneComplex.{u} p where
 private lemma towerAtEval_completion_d_apply (r : ℕ) {i j : ℤ} (x : (hM.towerAt i).lim) :
     hM.towerAtEval j r ((hM.completion.d i j).hom x) =
       ((hM.verschiebungQuotient r).d i j).hom (hM.towerAtEval i r x) :=
-  (hM.towerAt _).coe_limLift_apply _ _ x r
+  (congrFun (CompactCoefficients.Tower.Hom.coe_limMap_apply _ x) r).trans
+    (CompactCoefficients.Tower.Hom.onProduct_apply _ _ r)
 
 private lemma towerAtEval_completion_F_apply (r : ℕ) {n : ℤ} (x : (hM.towerAt n).lim) :
     hM.towerAtEval n r ((hM.completion.F n).hom x) =
@@ -179,7 +189,7 @@ lemma completionEval_f_completion_d_apply (r : ℕ) {i j : ℤ} (x : hM.completi
       ((hM.verschiebungQuotient r).d i j).hom (((hM.completionEval r).f i).hom x) :=
   hM.towerAtEval_completion_d_apply r x
 
-/-- Two elements of `W(M)ⁿ` are equal iff their images in every `W_r(M)ⁿ` are. -/
+/-- Two elements of `W(M)ⁿ` with the same image in every `W_r(M)ⁿ` are equal. -/
 lemma completion_ext {n : ℤ} {x y : hM.completion.X n}
     (h : ∀ r, ((hM.completionEval r).f n).hom x = ((hM.completionEval r).f n).hom y) : x = y :=
   (hM.towerAt n).lim_ext h
@@ -188,6 +198,27 @@ lemma completion_ext {n : ℤ} {x y : hM.completion.X n}
 lemma completion_ext_iff {n : ℤ} {x y : hM.completion.X n} :
     x = y ↔ ∀ r, ((hM.completionEval r).f n).hom x = ((hM.completionEval r).f n).hom y :=
   ⟨fun h _ ↦ h ▸ rfl, hM.completion_ext⟩
+
+/-- The element of `W(M)ⁿ` given by a compatible family `(x_r)_r`, `x_r ∈ W_r(M)ⁿ` with
+`R x_{r+1} = x_r`. -/
+noncomputable def completionMk (n : ℤ) (x : ∀ r, (hM.verschiebungQuotient r).X n)
+    (hx : ∀ r, ((hM.verschiebungQuotientRestriction r).f n).hom (x (r + 1)) = x r) :
+    hM.completion.X n :=
+  show (hM.towerAt n).lim from ⟨x, (hM.towerAt n).mem_lim.2 hx⟩
+
+/-- `π_r (completionMk n x hx) = x_r`. -/
+@[simp]
+lemma completionEval_f_completionMk (r : ℕ) {n : ℤ} (x : ∀ r, (hM.verschiebungQuotient r).X n)
+    (hx : ∀ r, ((hM.verschiebungQuotientRestriction r).f n).hom (x (r + 1)) = x r) :
+    ((hM.completionEval r).f n).hom (hM.completionMk n x hx) = x r :=
+  (rfl)
+
+/-- Every element of `W(M)ⁿ` is the compatible family of its images `π_r y`. -/
+@[simp]
+lemma completionMk_completionEval {n : ℤ} (y : hM.completion.X n) :
+    hM.completionMk n (fun r ↦ ((hM.completionEval r).f n).hom y)
+      (fun r ↦ hM.verschiebungQuotientRestriction_f_completionEval_f_apply r y) = y :=
+  (rfl)
 
 /-- Cochain maps into `W(M)` are determined by their composites with every projection
 `π_r : W(M) ⟶ W_r(M)`. -/
@@ -222,15 +253,15 @@ include hM
 private noncomputable def completionLiftAux {L : CochainComplex AddCommGrpCat.{u} ℤ}
     (g : ∀ r, L ⟶ hM.verschiebungQuotient r)
     (hg : ∀ r, g (r + 1) ≫ hM.verschiebungQuotientRestriction r = g r) (n : ℤ) :
-    L.X n →+ (hM.towerAt n).lim :=
-  (hM.towerAt n).limLift (fun r ↦ ((g r).f n).hom)
+    L.X n ⟶ hM.completion.X n :=
+  AddCommGrpCat.ofHom <| (hM.towerAt n).limLift (fun r ↦ ((g r).f n).hom)
     fun r x ↦ ConcreteCategory.congr_hom (HomologicalComplex.congr_hom (hg r) n) x
 
-private lemma towerAtEval_completionLiftAux_apply {L : CochainComplex AddCommGrpCat.{u} ℤ}
+private lemma completionEval_f_completionLiftAux_apply {L : CochainComplex AddCommGrpCat.{u} ℤ}
     (g : ∀ r, L ⟶ hM.verschiebungQuotient r)
     (hg : ∀ r, g (r + 1) ≫ hM.verschiebungQuotientRestriction r = g r) (r : ℕ) {n : ℤ}
     (x : L.X n) :
-    hM.towerAtEval n r (hM.completionLiftAux g hg n x) = ((g r).f n).hom x :=
+    ((hM.completionEval r).f n).hom ((hM.completionLiftAux g hg n).hom x) = ((g r).f n).hom x :=
   (hM.towerAt _).coe_limLift_apply _ _ x r
 
 /-- The cochain map `L ⟶ W(M)` induced by cochain maps `g_r : L ⟶ W_r(M)` with
@@ -239,13 +270,10 @@ noncomputable def completionLift {L : CochainComplex AddCommGrpCat.{u} ℤ}
     (g : ∀ r, L ⟶ hM.verschiebungQuotient r)
     (hg : ∀ r, g (r + 1) ≫ hM.verschiebungQuotientRestriction r = g r) :
     L ⟶ hM.completion.toCochainComplex where
-  f n := AddCommGrpCat.ofHom (hM.completionLiftAux g hg n)
-  comm' i j _ := AddCommGrpCat.ext fun x ↦ hM.completion_ext fun r ↦
-    ((hM.towerAtEval_completion_d_apply r _).trans
-      (congrArg ((hM.verschiebungQuotient r).d i j).hom
-        (hM.towerAtEval_completionLiftAux_apply g hg r x))).trans
-      ((ConcreteCategory.congr_hom ((g r).comm i j) x).trans
-        (hM.towerAtEval_completionLiftAux_apply g hg r _).symm)
+  f := hM.completionLiftAux g hg
+  comm' i j _ := AddCommGrpCat.ext fun x ↦ hM.completion_ext fun r ↦ by
+    simpa [completionEval_f_completionLiftAux_apply, -HomologicalComplex.Hom.comm] using
+      ConcreteCategory.congr_hom ((g r).comm i j) x
 
 /-- `π_r (completionLift g x) = g_r x`, on elements. -/
 @[simp]
@@ -254,7 +282,7 @@ lemma completionEval_f_completionLift_f_apply {L : CochainComplex AddCommGrpCat.
     (hg : ∀ r, g (r + 1) ≫ hM.verschiebungQuotientRestriction r = g r) (r : ℕ) {n : ℤ}
     (x : L.X n) :
     ((hM.completionEval r).f n).hom (((hM.completionLift g hg).f n).hom x) = ((g r).f n).hom x :=
-  hM.towerAtEval_completionLiftAux_apply g hg r x
+  hM.completionEval_f_completionLiftAux_apply g hg r x
 
 /-- `π_r ∘ completionLift g = g_r`. -/
 @[reassoc (attr := simp)]
@@ -359,11 +387,8 @@ noncomputable def completionV (n : ℤ) : hM.completion.X n ⟶ hM.completion.X 
       cases r with
       | zero => exact Subsingleton.elim _ _
       | succ r =>
-        exact (ConcreteCategory.congr_hom
-          (hM.verschiebungQuotientV_comp_verschiebungQuotientRestriction r n)
-            (hM.towerAtEval n (r + 1) x)).trans
-              (congrArg (hM.verschiebungQuotientV r n).hom
-                ((hM.towerAt n).mem_lim.1 x.property r))
+        exact hM.restriction_towerAtEval_of_comm
+          (hM.verschiebungQuotientV_comp_verschiebungQuotientRestriction r n) x
 
 /-- The Verschiebung of `W(M)` is computed levelwise: `π_{r+1} (V x) = V (π_r x)`. -/
 @[simp]
