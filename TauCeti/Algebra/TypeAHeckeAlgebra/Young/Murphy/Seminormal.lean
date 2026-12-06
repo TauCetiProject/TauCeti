@@ -140,12 +140,6 @@ private theorem prod_qFactorial_parts_ne_zero
   apply hn d hd1 (hdr.trans (Nat.Partition.le_of_mem_parts hr))
   simpa only [additiveContent_natCast, pow_mul] using hd0
 
-/-- Under the criterion the Hecke algebra is semisimple. -/
-private theorem isSemisimpleRing_of_additiveContent_ne_zero
-    (hn : ∀ d : ℕ, 0 < d → d ≤ n → additiveContent ((q : K) ^ 2) d ≠ 0) :
-    IsSemisimpleRing (TypeAHeckeAlgebra K q n) :=
-  (seminormalPiEquiv hn).symm.toRingEquiv.isSemisimpleRing
-
 /-- A Specht module `S^μ` isomorphic to the seminormal module of `p` has its cell below that of
 `p`: the Young symmetrizer `x_p` does not act by zero on it. -/
 private theorem toDual_le_of_map_smul
@@ -258,8 +252,7 @@ theorem exists_isUnit_mul_cellRep_murphyCellularBasis_eq
     apply ((murphyCellularBasis q n).cellModuleEquiv p).injective
     rw [CellularBasis.cellModuleEquiv_smul, LinearEquiv.apply_symm_apply,
       LinearEquiv.apply_symm_apply]
-  rw [← Matrix.mulVec_mulVec, ← Matrix.mulVec_mulVec, LinearMap.toMatrix'_mulVec,
-    LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap, LinearEquiv.trans_apply,
-    LinearEquiv.trans_apply, hv, he, seminormalBlockRep_apply]
+  simp only [← Matrix.mulVec_mulVec, LinearMap.toMatrix'_mulVec, LinearEquiv.coe_toLinearMap,
+    f, LinearEquiv.trans_apply, hv, he, seminormalBlockRep_apply]
 
 end TauCeti.TypeAHeckeAlgebra
