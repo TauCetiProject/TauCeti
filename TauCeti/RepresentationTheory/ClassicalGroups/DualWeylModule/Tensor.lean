@@ -41,9 +41,10 @@ matrices (`TauCeti.DualWeylModule.tensorCompound μ g`), and the Cauchy–Binet 
 
 ## Main results
 
-* `TauCeti.DualWeylModule.bideterminant_filling_eq_sum` and
+* `TauCeti.DualWeylModule.bideterminant_filling_eq_sum`,
+  `TauCeti.DualWeylModule.eval_columnMinor`, and
   `TauCeti.DualWeylModule.tensorEmbedding_eq_iff`: the expansion that defines the tensor
-  embedding, and its uniqueness.
+  embedding, column-minor evaluation as a compound-matrix entry, and uniqueness.
 * `TauCeti.DualWeylModule.tensorEmbedding_mulVec_evalVector_apply`: evaluated at a matrix `z`,
   the expansion reads `Π_S(z) = (ι *ᵥ ev_z) S`, with `ev_z` the evaluation vector of `z`.
 * `TauCeti.DualWeylModule.tensorEmbedding_map`: base change; the entries are integers.
@@ -185,6 +186,20 @@ theorem tensorEmbedding_mul_left_cancel {ι : Type*}
   have hsub := congrArg (fun M ↦ M.submatrix ofBoundedSSYT id) h
   simpa only [← Matrix.submatrix_mul_equiv (e₂ := Equiv.refl _), Equiv.coe_refl,
     submatrix_tensorEmbedding_ofBoundedSSYT, Matrix.submatrix_id_id, Matrix.one_mul] using hsub
+
+/-- Evaluating a column minor of a column-strict filling `S` at a square matrix `y` gives the
+corresponding entry of the compound matrix `y.compound (μ.colLen j)`. -/
+theorem eval_columnMinor (hμ : μ.colLen 0 ≤ N) (y : Matrix (Fin N) (Fin N) R)
+    (S : ColumnStrictFilling N μ) (j : Fin (μ.rowLen 0)) :
+    MvPolynomial.eval (fun p ↦ y p.fst p.snd) (columnMinor R μ hμ S.filling j) =
+      y.compound (μ.colLen j) (S j)
+        (Set.powersetCard.ofFinEmbEquiv (Fin.castLEOrderEmb
+          ((μ.colLen_anti 0 j (Nat.zero_le _)).trans hμ))) := by
+  rw [columnMinor_def, ← MvPolynomial.aeval_eq_eval, Matrix.aeval_mvPolynomialMinor]
+  simp only [Matrix.compound_apply, Equiv.symm_apply_apply]
+  congr 1
+  ext a b
+  simp only [Matrix.submatrix_apply, ColumnStrictFilling.filling_apply, Fin.castLEOrderEmb_apply]
 
 /-! ### The action on tensors -/
 
