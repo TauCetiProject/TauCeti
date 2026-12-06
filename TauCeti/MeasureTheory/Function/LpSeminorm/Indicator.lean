@@ -36,6 +36,11 @@ part of `g` that `w` does not see.
 
 Conversely, a bound `M` on the `Lᵖ` seminorms of the restrictions `1_{A k} f` to an exhausting
 sequence of measurable sets bounds `‖f‖_p` (`TauCeti.eLpNorm_le_of_forall_eLpNorm_indicator_le`).
+
+If `μ` is σ-finite on a sub-σ-algebra `m`, a function in `Lᵖ`, `p < ∞`, has arbitrarily small
+`Lᵖ` seminorm off some `m`-measurable set of finite measure
+(`MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt_of_sigmaFinite_trim`). This is the
+`m`-measurable form of Mathlib's `MeasureTheory.MemLp.exists_eLpNorm_indicator_compl_lt`.
 -/
 
 public section
