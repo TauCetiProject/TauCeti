@@ -69,7 +69,9 @@ the positions outside a compact set, as a Bochner integral of operators `H^s →
 cases of `TauCeti.ParameterSymbol.quantizeSchwartzValue_contourIntegral` and
 `TauCeti.ParameterSymbol.quantizeSobolev_contourIntegral`. The comparison of these operators with
 the spectral power of an operator, which needs the resolvent `(A + t)⁻¹` to be the quantization
-`Op(b(-t))` up to remainders decaying in `t`, is not made here.
+`Op(b(-t))` up to remainders decaying in `t`, is not made here; for operators of Laplace type on a
+compact manifold it is
+`TauCeti.exists_negPow_chartSobolevRealization_eq_chartSobolevQuantization_sub`.
 For the shifted Laplacian `s - Δ`, `s > 0`, the integral of its resolvent symbol is the Fourier
 multiplier `(s + ‖ξ‖²) ^ (-σ)`
 (`TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse_shiftedLaplacian`); the
@@ -104,7 +106,8 @@ principal symbol `σ(A) ^ (-σ)`
   with the order inclusions.
 * `TauCeti.ParameterSymbol.quantizeSchwartzValue_balakrishnanIntegral`,
   `TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral`: its quantization is the
-  Balakrishnan integral of the quantizations, on Schwartz functions and on Sobolev spaces.
+  Balakrishnan integral of the quantizations, on Schwartz functions and on Sobolev spaces, with an
+  integrable integrand (`TauCeti.ParameterSymbol.integrableOn_rpow_smul_quantizeSobolev_toSymbol`).
 * `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_eq_rpow`: the integral of a left
   inverse of `A + t` along the axis is `A ^ (-σ)`.
 * `TauCeti.ParameterSymbol.coefficient_balakrishnanIntegral_inverse`: the integral of the inverse
@@ -384,6 +387,28 @@ theorem quantizeSobolev_balakrishnanIntegral (b : ParameterSymbol n Λ V W m)
             ((b.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hb x hx ξ _).inclusion
               (by linarith)) s,
         Complex.coe_smul]
+
+include hΛ hσ in
+/-- **The quantized integrand of a Balakrishnan integral is Bochner integrable.** Let `b` vanish at
+the positions outside a compact set `K`, and let `m - 2 σ + 2 < m' ≤ 0`. The operators
+`t ^ (-σ) Op(b(-t)) : H^s → H^{s - m'}` of
+`TauCeti.ParameterSymbol.quantizeSobolev_balakrishnanIntegral` are integrable over `t > 0` in
+operator norm. -/
+theorem integrableOn_rpow_smul_quantizeSobolev_toSymbol (b : ParameterSymbol n Λ V W m)
+    (hm' : m - 2 * σ + 2 < m') (hm'0 : m' ≤ 0) (K : TopologicalSpace.Compacts (CoordinateSpace n))
+    (hb : ∀ x ∉ K, ∀ ξ z, b.coefficient ((x, ξ), z) = 0) (s : ℝ) :
+    IntegrableOn (fun t : ℝ ↦ t ^ (-σ) •
+      (Symbol.inclusion (m' := m') (by linarith) (b.toSymbol (-(t : ℂ)))).quantizeSobolev
+        ((b.hasCompactSpatialSupport_toSymbol _ K.isCompact fun x hx ξ ↦ hb x hx ξ _).inclusion
+          (by linarith)) s) (Ioi 0) := by
+  have hσ' : -1 < -σ := by linarith
+  have hm₂ : m + 2 * -σ + 2 < m' := by linarith
+  have h := b.integrable_smul_quantizeSobolev_toSymbol continuous_neg_abs (neg_abs_mem hΛ)
+    (aestronglyMeasurable_indicator_rpow σ) exists_one_add_abs_le_neg_abs
+    (exists_norm_indicator_rpow_le σ) hσ' hm₂ hm'0 K hb s
+  refine h.integrableOn.congr_fun (fun t ht ↦ ?_) measurableSet_Ioi
+  have ht' : -((|t| : ℝ) : ℂ) = -(t : ℂ) := by rw [abs_of_pos (mem_Ioi.1 ht)]
+  simp only [indicator_of_mem ht, ht', Complex.coe_smul]
 
 end Quantization
 
