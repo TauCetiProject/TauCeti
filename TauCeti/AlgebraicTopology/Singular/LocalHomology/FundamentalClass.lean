@@ -793,6 +793,17 @@ theorem homologyMap_comp_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y
       (uliftIntHomologyIso X k).hom ≫ SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k :=
   ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) k).map uliftIntIso.hom).naturality f
 
+/-- A continuous map kills a class with coefficients `ULift ℤ` if and only if it kills the
+corresponding class with coefficients `ℤ`. -/
+theorem homologyMap_apply_eq_zero_iff_uliftIntHomologyIso_hom {X Y : TopCat.{0}} (f : X ⟶ Y)
+    (k : ℕ) (x : (TopCat.toSSet.obj X).homology (C := ModuleCat.{0} ℤ)
+      (ModuleCat.of ℤ (ULift.{0} ℤ)) k) :
+    (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ (ULift.{0} ℤ)) k).hom x = 0 ↔
+      (SSet.homologyMap (TopCat.toSSet.map f) (ModuleCat.of ℤ ℤ) k).hom
+        ((uliftIntHomologyIso X k).hom.hom x) = 0 := by
+  rw [← (uliftIntHomologyIso Y k).toLinearEquiv.map_eq_zero_iff, Iso.toLinearEquiv_apply,
+    ← ModuleCat.comp_apply, homologyMap_comp_uliftIntHomologyIso_hom, ModuleCat.comp_apply]
+
 namespace HomologicalOrientation
 
 variable {M E : Type} [TopologicalSpace M] [T2Space M] [CompactSpace M]
