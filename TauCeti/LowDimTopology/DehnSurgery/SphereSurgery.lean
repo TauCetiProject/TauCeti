@@ -360,9 +360,10 @@ theorem reparametrizeConjDiscToDehnFilling_exteriorEmbedding
     (S : SphereSurgery (solidTorusFramedSphere_injective h.isEmbedding.injective) Y)
     (x : knotExterior (Φ := Φ ∘ SolidTorus.conjDisc)) :
     (S.reparametrizeConjDiscToDehnFilling h).exteriorEmbedding x =
-      S.exteriorEmbedding ⟨x, mem_originalFraming_exterior_of_conjDisc Φ
-        ((Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere
-          (Φ := Φ ∘ SolidTorus.conjDisc)) (x : X)).mpr x.property)⟩ := by
+      S.exteriorEmbedding ⟨x, by
+        exact mem_originalFraming_exterior_of_conjDisc Φ
+          ((Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere
+            (Φ := Φ ∘ SolidTorus.conjDisc)) (x : X)).mpr x.property)⟩ := by
   let x' : sphereExterior (solidTorusFramedSphere (Φ ∘ SolidTorus.conjDisc)) :=
     ⟨x, (Set.ext_iff.mp (sphereExterior_solidTorusFramedSphere
       (Φ := Φ ∘ SolidTorus.conjDisc)) (x : X)).mpr x.property⟩
