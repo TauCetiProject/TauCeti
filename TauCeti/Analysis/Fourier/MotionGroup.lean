@@ -55,15 +55,18 @@ theorem fourier_comp_motionApply (g : MotionGroup n) (f : EuclideanSpace ℝ (Fi
     (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup g.right⁻¹)
   have hK (y : EuclideanSpace ℝ (Fin n)) :
       K y = (↑(g.right⁻¹) : Matrix (Fin n) (Fin n) ℝ).toEuclideanLin y := by
-    rw [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply]
-    rfl
+    rw [Matrix.UnitaryGroup.toLinearIsometryEquiv_apply, Submonoid.coe_inclusion,
+      Matrix.toLpLin_apply]
   have hfun : (fun x => f (motionApply g⁻¹ x)) = fun x => (f ∘ K) (x - g.left.toAdd) := by
     ext x
     rw [motionApply_inv, Function.comp_apply, hK]
   rw [hfun, fourier_comp_sub_const, Real.fourier_comp_linearIsometry, hK, Circle.smul_def,
     Real.fourierChar_apply]
+  -- The two sides differ only in the exponent of the character.
+  congr 1
   push_cast
-  ring_nf
+  congr 1
+  ring
 
 end MotionGroup
 

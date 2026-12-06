@@ -14,8 +14,11 @@ public import TauCeti.Analysis.Normed.Operator.LinearIsometryEquiv.Group
 
 `TauCeti.MotionGroup` is the group of translations and special orthogonal matrices, built using
 `SemidirectProduct`, `Matrix.UnitaryGroup.toLinearIsometryEquiv` and
-`LinearIsometryEquiv.multiplicativeAutHom`. The action is named `MotionGroup.rotationAction`.
-The translation and rotation coordinates are
+`LinearIsometryEquiv.multiplicativeAutHom`. The action of `SO(n)` on the translations is named
+`MotionGroup.rotationAction`. The action of the motion group on Euclidean space is
+`MotionGroup.motionApply`, with `motionApply g x = a + k x` for `g = (a, k)`; it is an action
+(`MotionGroup.motionApply_one`, `MotionGroup.motionApply_mul`), and the inverse motion acts by
+`x ↦ k⁻¹ (x − a)` (`MotionGroup.motionApply_inv`). The translation and rotation coordinates are
 `SemidirectProduct.left` (with the `Multiplicative` type tag) and `SemidirectProduct.right`.
 
 The multiplication convention is `(a, k) * (b, l) = (a + k b, k l)`; see Vilenkin–Klimyk,

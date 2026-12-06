@@ -11,7 +11,7 @@ import Mathlib.Analysis.InnerProductSpace.Harmonic.Constructions
 import Mathlib.LinearAlgebra.Complex.FiniteDimensional
 import TauCeti.Analysis.Calculus.FDeriv.RestrictScalars
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Comp
-import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
+import TauCeti.Analysis.SpecialFunctions.Bessel.J
 
 /-!
 # Cylindrical waves
@@ -21,12 +21,14 @@ plane, with `x` read as a complex number, satisfies the Helmholtz equation `Δu 
 origin `u` takes the value given by Lean's convention `0 / 0 = 0`, which is its continuous
 extension, so the equation holds on the whole plane.
 
-For `n = m ≥ 0` the wave is `(R/2)ᵐ xᵐ 𝐅(m + 1; −R² |x|²/4)`, with Mathlib's regularized series
-`𝐅(b; w) = ₀F₁(; b; w)/Γ(b)`. This function is smooth, and its Laplacian is computed from the
-product rule, the harmonicity of `xᵐ`, the Laplacian of a holomorphic function of `|x|²`
-(`ContDiffAt.laplacian_comp_ofReal_norm_sq`) and the contiguous relation of `𝐅`. For `n = −m`
-the wave is `(−1)ᵐ` times the wave of order `m` at the conjugate point, and the Laplacian commutes
-with conjugation.
+For `n = m ≥ 0` the wave is `Rᵐ xᵐ E_m(R² |x|²)`, with the entire Bessel function
+`E_m(y) = 2⁻ᵐ 𝐅(m + 1; −y/4)` (`Complex.besselJEntire`, where `J_m(u) = uᵐ E_m(u²)`). This wave
+is smooth (it is not holomorphic, since it depends on `|x|²`), and its Laplacian is computed from
+the product rule, the harmonicity of `xᵐ`, the Laplacian of a holomorphic function of `|x|²`
+(`ContDiffAt.laplacian_comp_ofReal_norm_sq`), the derivative `E_m′ = −E_{m+1}/2`
+(`Complex.hasDerivAt_besselJEntire`) and the three-term recurrence of `E_m`
+(`Complex.besselJEntire_eq_mul_sub_mul`). For `n = −m` the wave is `(−1)ᵐ` times the wave of
+order `m` at the conjugate point, and the Laplacian commutes with conjugation.
 
 ## Main results
 
@@ -41,9 +43,9 @@ with conjugation.
 * B. Braams, `lean-SFVK`, file `SFVK/MotionGroups/Hankel.lean` (`laplacian_cylindricalWave`), and
   B. Braams, `lean-DLMF`, file `DLMF/WaveEquation/Helmholtz.lean` (`helmholtz_cylinderWave`),
   <https://github.com/bjbraams/lean-SFVK>, <https://github.com/bjbraams/lean-DLMF>: the reduction
-  to the entire wave `(R/2)ᵐ xᵐ 𝐅(m + 1; −R² |x|²/4)` and the conjugation step are adapted from
-  there; the Laplacian is computed here with the holomorphic product and chain rules instead of
-  Cartesian coordinates.
+  to the series form `Rᵐ xᵐ E_m(R² |x|²)` and the conjugation step are adapted from there; the
+  Laplacian is computed here with the holomorphic product and chain rules instead of Cartesian
+  coordinates.
 -/
 
 public section
@@ -55,58 +57,38 @@ open scoped InnerProductSpace Laplacian ComplexConjugate
 
 namespace TauCeti
 
-/-- The derivative of the profile `w ↦ 𝐅(b; −R² w/4)`, as `HasDerivAt`. -/
-private theorem hasDerivAt_regularizedHGFun_neg_sq_mul_div_four (R : ℂ) (b w : ℂ) :
-    HasDerivAt (fun w : ℂ => regularizedHGFun 0 {b} (-R ^ 2 * w / 4))
-      (-R ^ 2 / 4 * regularizedHGFun 0 {b + 1} (-R ^ 2 * w / 4)) w := by
-  refine ((hasDerivAt_regularizedHGFun_zero_singleton b _).comp w
-    (((hasDerivAt_id w).const_mul (-R ^ 2)).div_const 4)).congr_deriv ?_
-  simp only [id]
+/-- The derivative of the profile `t ↦ E_ν(R² t)`, with `E_ν = Complex.besselJEntire ν`. -/
+private theorem hasDerivAt_besselJEntire_sq_mul (ν R t : ℂ) :
+    HasDerivAt (fun t : ℂ => besselJEntire ν (R ^ 2 * t))
+      (-R ^ 2 / 2 * besselJEntire (ν + 1) (R ^ 2 * t)) t := by
+  refine ((hasDerivAt_besselJEntire ν (R ^ 2 * t)).comp t
+    ((hasDerivAt_id t).const_mul (R ^ 2))).congr_deriv ?_
   ring
 
-/-- The derivative of the profile `w ↦ 𝐅(b; −R² w/4)`. -/
-private theorem deriv_regularizedHGFun_neg_sq_mul_div_four (R b : ℂ) :
-    deriv (fun w : ℂ => regularizedHGFun 0 {b} (-R ^ 2 * w / 4)) =
-      fun w => -R ^ 2 / 4 * regularizedHGFun 0 {b + 1} (-R ^ 2 * w / 4) :=
-  funext fun w => (hasDerivAt_regularizedHGFun_neg_sq_mul_div_four R b w).deriv
+/-- The profile `t ↦ E_ν(R² t)` is complex smooth. -/
+private theorem contDiff_besselJEntire_sq_mul (ν R : ℂ) {k : WithTop ℕ∞} :
+    ContDiff ℂ k (fun t : ℂ => besselJEntire ν (R ^ 2 * t)) :=
+  ((differentiable_besselJEntire ν).comp (differentiable_const _ |>.mul differentiable_id)).contDiff
 
-/-- The profile `w ↦ 𝐅(b; −R² w/4)` is complex smooth. -/
-private theorem contDiff_regularizedHGFun_neg_sq_mul_div_four (R b : ℂ) {k : WithTop ℕ∞} :
-    ContDiff ℂ k (fun w : ℂ => regularizedHGFun 0 {b} (-R ^ 2 * w / 4)) :=
-  Differentiable.contDiff fun w =>
-    (hasDerivAt_regularizedHGFun_neg_sq_mul_div_four R b w).differentiableAt
-
-/-- The entire cylindrical wave `xᵐ 𝐅(m + 1; −R² |x|²/4)` is real smooth. -/
-private theorem contDiff_pow_mul_regularizedHGFun (m : ℕ) (R : ℂ) :
-    ContDiff ℝ 2 (fun w : ℂ =>
-      w ^ m * regularizedHGFun 0 {(m : ℂ) + 1} (-R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ) / 4)) :=
+/-- The wave `xᵐ E_m(R² |x|²)` is twice continuously differentiable over `ℝ`. -/
+private theorem contDiff_pow_mul_besselJEntire (m : ℕ) (R : ℂ) :
+    ContDiff ℝ 2 (fun w : ℂ => w ^ m * besselJEntire m (R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ))) :=
   ((contDiff_id.pow m : ContDiff ℂ 2 fun w : ℂ => w ^ m).restrict_scalars ℝ).mul
-    (((contDiff_regularizedHGFun_neg_sq_mul_div_four R _).restrict_scalars ℝ).comp
-      (ofRealCLM.contDiff.comp (contDiff_norm_sq ℝ)))
+    (((contDiff_besselJEntire_sq_mul _ R).restrict_scalars ℝ).comp contDiff_ofReal_norm_sq)
 
-/-- **The Helmholtz equation for the entire cylindrical wave**:
-`Δ (xᵐ 𝐅(m + 1; −R² |x|²/4)) = −R² xᵐ 𝐅(m + 1; −R² |x|²/4)` on all of `ℂ`. -/
-private theorem laplacian_pow_mul_regularizedHGFun (m : ℕ) (R z : ℂ) :
-    Δ (fun w : ℂ =>
-        w ^ m * regularizedHGFun 0 {(m : ℂ) + 1} (-R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ) / 4)) z =
-      -R ^ 2 * (z ^ m * regularizedHGFun 0 {(m : ℂ) + 1} (-R ^ 2 * ((‖z‖ ^ 2 : ℝ) : ℂ) / 4)) := by
-  have hGc := contDiff_regularizedHGFun_neg_sq_mul_div_four (k := 2) R ((m : ℂ) + 1)
-  have hH : ContDiffAt ℝ 2 (fun w : ℂ =>
-      regularizedHGFun 0 {(m : ℂ) + 1} (-R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ) / 4)) z :=
-    ((hGc.restrict_scalars ℝ).comp (ofRealCLM.contDiff.comp (contDiff_norm_sq ℝ))).contDiffAt
+/-- **The Helmholtz equation for the wave `xᵐ E_m(R² |x|²)`**:
+`Δ (xᵐ E_m(R² |x|²)) = −R² xᵐ E_m(R² |x|²)` on all of `ℂ`. -/
+private theorem laplacian_pow_mul_besselJEntire (m : ℕ) (R z : ℂ) :
+    Δ (fun w : ℂ => w ^ m * besselJEntire m (R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ))) z =
+      -R ^ 2 * (z ^ m * besselJEntire m (R ^ 2 * ((‖z‖ ^ 2 : ℝ) : ℂ))) := by
+  have hGc := contDiff_besselJEntire_sq_mul (k := 2) (m : ℂ) R
+  have hH : ContDiffAt ℝ 2 (fun w : ℂ => besselJEntire m (R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ))) z :=
+    ((hGc.restrict_scalars ℝ).comp contDiff_ofReal_norm_sq).contDiffAt
   have hJ : ContDiffAt ℂ 2 (fun w : ℂ => w ^ m) z := (contDiff_id.pow m).contDiffAt
-  have hn : HasFDerivAt (fun y : ℂ ↦ ‖y‖ ^ 2) ((2 : ℝ) • innerSL ℝ z) z := by
-    have h := (hasStrictFDerivAt_norm_sq z).hasFDerivAt
-    rwa [← ofNat_smul_eq_nsmul ℝ 2] at h
-  have hφ : HasFDerivAt (fun y : ℂ ↦ ((‖y‖ ^ 2 : ℝ) : ℂ))
-      (ofRealCLM.comp ((2 : ℝ) • innerSL ℝ z)) z :=
-    ofRealCLM.hasFDerivAt.comp z hn
-  have hHd (v : ℂ) : fderiv ℝ (fun w : ℂ =>
-      regularizedHGFun 0 {(m : ℂ) + 1} (-R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ) / 4)) z v =
-        (2 * ⟪z, v⟫_ℝ : ℝ) * (-R ^ 2 / 4 *
-          regularizedHGFun 0 {(m : ℂ) + 1 + 1} (-R ^ 2 * ((‖z‖ ^ 2 : ℝ) : ℂ) / 4)) := by
-    have h := ((hasDerivAt_regularizedHGFun_neg_sq_mul_div_four R ((m : ℂ) + 1)
-      ((‖z‖ ^ 2 : ℝ) : ℂ)).hasFDerivAt.restrictScalars ℝ).comp z hφ
+  have hHd (v : ℂ) : fderiv ℝ (fun w : ℂ => besselJEntire m (R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ))) z v =
+      (2 * ⟪z, v⟫_ℝ : ℝ) * (-R ^ 2 / 2 * besselJEntire (m + 1) (R ^ 2 * ((‖z‖ ^ 2 : ℝ) : ℂ))) := by
+    have h := ((hasDerivAt_besselJEntire_sq_mul (m : ℂ) R
+      ((‖z‖ ^ 2 : ℝ) : ℂ)).hasFDerivAt.restrictScalars ℝ).comp z (hasFDerivAt_ofReal_norm_sq z)
     simp only [Function.comp_def] at h
     rw [h.fderiv]
     simp only [ContinuousLinearMap.comp_smulₛₗ, RingHom.id_apply, smul_apply,
@@ -120,35 +102,35 @@ private theorem laplacian_pow_mul_regularizedHGFun (m : ℕ) (R z : ℂ) :
       (by norm_num)) v, (hasDerivAt_pow m z).deriv, smul_eq_mul]
   rw [(hJ.restrict_scalars ℝ).laplacian_fun_mul_complex hH, hJ.harmonicAt.2.self_of_nhds,
     hGc.contDiffAt.laplacian_comp_ofReal_norm_sq, hHd, hHd, hJd, hJd,
-    deriv_regularizedHGFun_neg_sq_mul_div_four,
-    ((hasDerivAt_regularizedHGFun_neg_sq_mul_div_four R _ _).const_mul _).deriv]
-  have hc := regularizedHGFun_zero_singleton_eq_mul_add_mul ((m : ℂ) + 1)
-    (-(R ^ 2 * (‖z‖ : ℂ) ^ 2) / 4)
-  rw [show (m : ℂ) + 1 + 2 = m + 1 + 1 + 1 by ring] at hc
+    funext fun t => (hasDerivAt_besselJEntire_sq_mul (m : ℂ) R t).deriv,
+    ((hasDerivAt_besselJEntire_sq_mul _ R _).const_mul _).deriv]
+  -- The three-term recurrence `E_m = 2 (m + 1) E_{m+1} - y E_{m+2}` at `y = R² |z|²`.
+  have hc := besselJEntire_eq_mul_sub_mul (m : ℂ) (R ^ 2 * ((‖z‖ ^ 2 : ℝ) : ℂ))
+  rw [show (m : ℂ) + 2 = m + 1 + 1 by ring] at hc
   have hpow : (m : ℂ) * z ^ (m - 1) * z = m * z ^ m := by
     rcases m with _ | m
     · simp
     · rw [Nat.add_sub_cancel, mul_assoc, ← pow_succ]
   simp only [ofReal_pow, neg_mul, real_smul, ofReal_mul, ofReal_ofNat, ofReal_natCast,
     Pi.zero_apply, mul_zero, add_zero, one_mul, Complex.inner, conj_re, mul_re, I_re, zero_mul,
-    I_im, conj_im, mul_neg, sub_neg_eq_add, zero_add, Complex.finrank_real_complex]
-  linear_combination (R ^ 2 * z ^ m) * hc + (-R ^ 2 * (m : ℂ) * z ^ (m - 1) *
-      regularizedHGFun 0 {(m : ℂ) + 1 + 1} (-(R ^ 2 * (‖z‖ : ℂ) ^ 2) / 4)) * re_add_im z -
-    (R ^ 2 * regularizedHGFun 0 {(m : ℂ) + 1 + 1} (-(R ^ 2 * (‖z‖ : ℂ) ^ 2) / 4)) * hpow
+    I_im, conj_im, mul_neg, sub_neg_eq_add, zero_add, Complex.finrank_real_complex] at hc ⊢
+  linear_combination (R ^ 2 * z ^ m) * hc + (-2 * R ^ 2 * (m : ℂ) * z ^ (m - 1) *
+      besselJEntire (m + 1) (R ^ 2 * (‖z‖ : ℂ) ^ 2)) * re_add_im z -
+    (2 * R ^ 2 * besselJEntire (m + 1) (R ^ 2 * (‖z‖ : ℂ) ^ 2)) * hpow
 
-/-- The cylindrical wave of order `m ≥ 0` is the entire wave `(R/2)ᵐ zᵐ 𝐅(m + 1; −R² |z|²/4)`;
-at the origin both sides are `0` for `m > 0` and `1` for `m = 0`. -/
+/-- The cylindrical wave of order `m ≥ 0` is `Rᵐ zᵐ E_m(R² |z|²)`, with
+`E_m = Complex.besselJEntire m`; at the origin both sides are `0` for `m > 0` and `1` for
+`m = 0`. -/
 private theorem besselJ_mul_div_norm_pow (m : ℕ) (R z : ℂ) :
     besselJ ((m : ℤ) : ℂ) (R * ‖z‖) * (z / ‖z‖) ^ (m : ℤ) =
-      (R / 2) ^ m *
-        (z ^ m * regularizedHGFun 0 {(m : ℂ) + 1} (-R ^ 2 * ((‖z‖ ^ 2 : ℝ) : ℂ) / 4)) := by
-  rcases eq_or_ne z 0 with rfl | hz
-  · rcases m with _ | m <;> simp [besselJ_def, Nat.cast_add_one_ne_zero]
-  have harg : -(R * ‖z‖ / 2) ^ 2 = -R ^ 2 * ((‖z‖ ^ 2 : ℝ) : ℂ) / 4 := by
+      R ^ m * (z ^ m * besselJEntire m (R ^ 2 * ((‖z‖ ^ 2 : ℝ) : ℂ))) := by
+  have harg : (R * ‖z‖) ^ 2 = R ^ 2 * ((‖z‖ ^ 2 : ℝ) : ℂ) := by
     push_cast
     ring
-  simp only [besselJ_def, Int.cast_natCast, cpow_natCast, zpow_natCast, harg]
-  rw [div_pow, div_pow, div_pow, mul_pow]
+  rw [Int.cast_natCast, besselJ_eq_cpow_mul_besselJEntire, cpow_natCast, harg, zpow_natCast]
+  rcases eq_or_ne z 0 with rfl | hz
+  · rcases m with _ | m <;> simp
+  rw [mul_pow, div_pow]
   field_simp [ofReal_ne_zero.2 (norm_ne_zero_iff.2 hz)]
 
 /-- The cylindrical wave of order `−m` is `(−1)ᵐ` times the wave of order `m` at the conjugate
@@ -166,30 +148,29 @@ private theorem besselJ_neg_mul_div_norm_zpow_neg (m : ℕ) (R z : ℂ) :
     zpow_natCast]
   ring
 
-/-- The cylindrical wave of order `m ≥ 0` is the entire wave `(R/2)ᵐ wᵐ 𝐅(m + 1; −R² |w|²/4)`. -/
+/-- The cylindrical wave of order `m ≥ 0` is the wave `Rᵐ wᵐ E_m(R² |w|²)`. -/
 private theorem cylindricalWave_eq (R : ℂ) (m : ℕ) :
     (fun w : ℂ => besselJ ((m : ℤ) : ℂ) (R * ‖w‖) * (w / ‖w‖) ^ (m : ℤ)) =
-      (R / 2) ^ m • fun w : ℂ =>
-        w ^ m * regularizedHGFun 0 {(m : ℂ) + 1} (-R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ) / 4) :=
+      R ^ m • fun w : ℂ => w ^ m * besselJEntire m (R ^ 2 * ((‖w‖ ^ 2 : ℝ) : ℂ)) :=
   funext fun w => besselJ_mul_div_norm_pow m R w
 
-/-- The cylindrical wave of order `m ≥ 0` is real smooth. -/
+/-- The cylindrical wave of order `m ≥ 0` is twice continuously differentiable over `ℝ`. -/
 private theorem contDiff_cylindricalWave (R : ℂ) (m : ℕ) :
     ContDiff ℝ 2 (fun w : ℂ => besselJ ((m : ℤ) : ℂ) (R * ‖w‖) * (w / ‖w‖) ^ (m : ℤ)) := by
   rw [cylindricalWave_eq]
-  exact (contDiff_pow_mul_regularizedHGFun m R).const_smul ((R / 2) ^ m)
+  exact (contDiff_pow_mul_besselJEntire m R).const_smul (R ^ m)
 
 /-- The Helmholtz equation for the cylindrical wave of order `m ≥ 0`. -/
 private theorem laplacian_cylindricalWave_complex_natCast (R : ℂ) (m : ℕ) (z : ℂ) :
     Δ (fun w : ℂ => besselJ ((m : ℤ) : ℂ) (R * ‖w‖) * (w / ‖w‖) ^ (m : ℤ)) z =
       -R ^ 2 * (besselJ ((m : ℤ) : ℂ) (R * ‖z‖) * (z / ‖z‖) ^ (m : ℤ)) := by
-  rw [cylindricalWave_eq, laplacian_smul _ (contDiff_pow_mul_regularizedHGFun m R).contDiffAt,
-    laplacian_pow_mul_regularizedHGFun, besselJ_mul_div_norm_pow m R z, smul_eq_mul]
+  rw [cylindricalWave_eq, laplacian_smul _ (contDiff_pow_mul_besselJEntire m R).contDiffAt,
+    laplacian_pow_mul_besselJEntire, besselJ_mul_div_norm_pow m R z, smul_eq_mul]
   ring
 
 /-- **The Helmholtz equation for the cylindrical wave** on `ℂ`: for complex `R` and an integer
 `n`, `u(z) = Jₙ(R |z|) (z/|z|)ⁿ` satisfies `Δu = −R² u`. At the origin `u` is read with Lean's
-conventions (`0 / 0 = 0`); with them `u` is smooth on all of `ℂ`. -/
+conventions (`0 / 0 = 0`); with them the equation holds on all of `ℂ`. -/
 theorem laplacian_cylindricalWave_complex (R : ℂ) (n : ℤ) (z : ℂ) :
     Δ (fun w : ℂ => besselJ n (R * ‖w‖) * (w / ‖w‖) ^ n) z =
       -R ^ 2 * (besselJ n (R * ‖z‖) * (z / ‖z‖) ^ n) := by
