@@ -125,13 +125,10 @@ theorem extendByZero_extendByZero {m'' n'' : Type*} (er' : m' ↪ m'') (ec' : n'
 theorem extendByZero_add {S : Type*} [AddZeroClass S] (M N : Matrix m n S) :
     (M + N).extendByZero er ec = M.extendByZero er ec + N.extendByZero er ec := by
   ext i j
-  by_cases hi : i ∈ Set.range er
-  · obtain ⟨i, rfl⟩ := hi
-    by_cases hj : j ∈ Set.range ec
-    · obtain ⟨j, rfl⟩ := hj
-      simp only [extendByZero_apply, Matrix.add_apply]
-    · simp [Matrix.add_apply, hj]
-  · simp [Matrix.add_apply, hi]
+  simp only [extendByZero_apply_eq_extend, Matrix.add_apply]
+  simpa only [add_zero, Pi.add_def] using
+    congrFun (Function.extend_add (er.prodMap ec) (fun p ↦ M p.1 p.2)
+      (fun p ↦ N p.1 p.2) (0 : m' × n' → S) 0) (i, j)
 
 /-- Extension by zero commutes with finite sums of matrices. -/
 @[simp]
