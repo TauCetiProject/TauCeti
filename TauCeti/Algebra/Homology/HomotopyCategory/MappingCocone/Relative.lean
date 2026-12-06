@@ -90,6 +90,14 @@ lemma relativeCoordinates_inr_v (p q : ℤ) (hpq : p + -1 = q) (b : L.X q) :
   rw [relativeCoordinates_apply]
   ext <;> simp [← ModuleCat.comp_apply]
 
+/-- Changing the target degree of `relativeCoordinates` reindexes only the second coordinate. -/
+lemma relativeCoordinates_congr_q (p : ℤ) {q q' : ℤ} (hpq : p + -1 = q) (h : q = q')
+    (x : (mappingCocone f).X p) :
+    Prod.map id (L.XIsoOfEq h).hom (relativeCoordinates f p q hpq x) =
+      relativeCoordinates f p q' (hpq.trans h) x := by
+  subst q'
+  simp only [XIsoOfEq_rfl, Iso.refl_hom, ConcreteCategory.coe_id, Prod.map_id, id_eq]
+
 /-- In relative coordinates the shifted cone differential is `(a, b) ↦ (d a, f a - d b)`. -/
 lemma relativeCoordinates_d (p q : ℤ) (hpq : p + -1 = q)
     (x : (mappingCocone f).X p) :

@@ -64,12 +64,18 @@ classical index, each transferred from the Euclidean one:
   between open sets containing the fixed points, such as a chart of a manifold
   (`ContinuousMap.retractFixedPointIndex_eq_of_openPartialHomeomorph`).
 
+**Self-maps.** The fixed-point index of a self-map `f : X → X` is its index on the open set `X`
+(`ContinuousMap.globalFixedPointIndex`). On a compact Hausdorff space every homotopy of self-maps
+has a compact fixed set, so homotopic self-maps have the same index
+(`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`).
+
 ## Main definitions
 
 * `TauCeti.NeighborhoodRetraction.transfer`: a map `U → X` read in `E` through a neighbourhood
   retraction.
 * `ContinuousMap.retractFixedPointIndex`: the fixed-point index of a map `U → X` of an open subset
   of a Euclidean neighbourhood retract.
+* `ContinuousMap.globalFixedPointIndex`: the fixed-point index of a self-map `X → X`.
 
 ## Main results
 
@@ -79,6 +85,8 @@ classical index, each transferred from the Euclidean one:
   through any neighbourhood retraction.
 * `ContinuousMap.retractFixedPointIndex_comp_comm`: the commutativity of the index for maps
   between two Euclidean neighbourhood retracts, on their natural partial domains.
+* `ContinuousMap.globalFixedPointIndex_eq_of_homotopic`: homotopy invariance of the index of
+  self-maps of a compact Hausdorff space.
 
 ## References
 
@@ -508,5 +516,37 @@ theorem retractFixedPointIndex_eq_of_openPartialHomeomorph [IsEuclideanNeighborh
   -- The inclusion `U₁ → U` does not move points of `X`.
   rw [comp_apply, hf]
   exact (e.left_inv (hU₁.subset x.property).2).symm
+
+/-! ### The fixed-point index of a self-map -/
+
+/-- The **fixed-point index** of a continuous self-map `f` of a space `X`: the fixed-point index
+`ContinuousMap.retractFixedPointIndex` of `f` on the open set `X` itself. When `X` is a compact
+Euclidean neighbourhood retract, such as a compact manifold, its fixed set is compact, and the
+index is a homotopy invariant of `f` (`ContinuousMap.globalFixedPointIndex_eq_of_homotopic`). It is
+`0` when the fixed set `{x | f x = x}` is not compact, and when `X` is not a Euclidean
+neighbourhood retract, so only under these two hypotheses is it Dold's index of `f`. -/
+def globalFixedPointIndex (f : C(X, X)) : ℤ :=
+  (f.comp ⟨((↑) : (⊤ : Opens X) → X), continuous_subtypeVal⟩).retractFixedPointIndex
+
+/-- The fixed-point index of `f : X → X` is that of its restriction to the open set `X`. -/
+theorem globalFixedPointIndex_def (f : C(X, X)) :
+    f.globalFixedPointIndex =
+      (f.comp ⟨((↑) : (⊤ : Opens X) → X), continuous_subtypeVal⟩).retractFixedPointIndex :=
+  (rfl)
+
+/-- A self-map without fixed points has fixed-point index zero. -/
+theorem globalFixedPointIndex_eq_zero_of_forall_ne (f : C(X, X)) (h : ∀ x, f x ≠ x) :
+    f.globalFixedPointIndex = 0 :=
+  retractFixedPointIndex_eq_zero_of_forall_ne _ fun x ↦ h x
+
+/-- **Homotopy invariance of the fixed-point index** of self-maps of a compact Hausdorff space:
+homotopic maps have the same fixed-point index. -/
+theorem globalFixedPointIndex_eq_of_homotopic [CompactSpace X] [T2Space X] {f g : C(X, X)}
+    (h : f.Homotopic g) : f.globalFixedPointIndex = g.globalFixedPointIndex := by
+  obtain ⟨H⟩ := h
+  have : CompactSpace (⊤ : Opens X) := isCompact_iff_compactSpace.1 (by simpa using isCompact_univ)
+  -- The fixed set of the restricted homotopy is closed in the compact space `[0, 1] × X`.
+  exact retractFixedPointIndex_eq_of_homotopy (H.compContinuousMap _)
+    (isClosed_eq (map_continuous _) (continuous_subtypeVal.comp continuous_snd)).isCompact
 
 end ContinuousMap

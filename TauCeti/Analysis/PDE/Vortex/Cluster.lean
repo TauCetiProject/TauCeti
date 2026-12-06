@@ -455,7 +455,7 @@ private theorem tendsto_log_norm_sq_of_sectionValue_eq_mul {h : ℂ → ℂ}
 /-- **The maximum principle for the ratio.** If `α_x = h α_{y₁} α_{y₂}` for vortices `x`, `y₁`, `y₂`
 with `|α| → 1` at infinity and a nowhere-vanishing `C²` factor `h`, and the zeros of
 `α_{y₁} α_{y₂}` have empty interior, then `|h| ≤ 1`. -/
-private theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
+theorem norm_le_one_of_sectionValue_eq_mul {h : ℂ → ℂ}
     (hx : ContDiff ℝ 2 x) (hy₁ : ContDiff ℝ 2 y₁) (hy₂ : ContDiff ℝ 2 y₂)
     (hxsol : ∀ z, equation x z = 0) (hy₁sol : ∀ z, equation y₁ z = 0)
     (hy₂sol : ∀ z, equation y₂ z = 0)
@@ -517,8 +517,9 @@ theorem exists_contDiff_sectionValue_eq_mul_mul_of_add {k : ℕ∞} (hk : 1 ≤ 
     (isZeroMultiplicity_iff.1 (isZeroMultiplicity_sectionValue_mulField hm₁ hm₂))
   exact ⟨h, hh, hh₀, fun z ↦ by rw [hα z, sectionValue_mulField]⟩
 
-/-- The zeros of `α_{y₁} α_{y₂}` lie in the finite set `D₁ + D₂`, so they have empty interior. -/
-private theorem dense_setOf_sectionValue_mul_ne_zero {D₁ D₂ : Multiset ℂ}
+/-- **The product of two sections with finite divisors is nonzero on a dense set.** The zeros of
+`α_{y₁} α_{y₂}` lie in the finite set `D₁ + D₂`, so they have empty interior. -/
+theorem dense_setOf_sectionValue_mul_ne_zero {D₁ D₂ : Multiset ℂ}
     (hD₁ : IsZeroMultiplicity (sectionValue y₁) (Multiset.count · D₁))
     (hD₂ : IsZeroMultiplicity (sectionValue y₂) (Multiset.count · D₂)) :
     Dense {z | sectionValue y₁ z * sectionValue y₂ z ≠ 0} := by
@@ -949,6 +950,31 @@ theorem integrable_norm_gradient_sq_div_of_sectionValue_eq_mul {D₁ D₂ : Mult
   exact integrable_norm_gradient_sq_div (hh.norm_sq ℝ)
     (fun z ↦ pow_pos (norm_pos_iff.2 (hh₀ z)) 2) hg₁ hgi hwi hΔwi
 
+/-- **Integrability of the section defect against the clusters.** If `α_x = h α_{y₁} α_{y₂}` for
+vortices `x`, `y₁`, `y₂` with `|α| → 1` at infinity and a continuous factor with `|h|² ≤ 1`, then
+`(1 - |h|²)² |α_{y₁}|² |α_{y₂}|²` is integrable: it is at most
+`| |α_x|² - |α_{y₁}|² |α_{y₂}|² |`. -/
+theorem integrable_one_sub_sq_norm_sq_mul_of_sectionValue_eq_mul
+    (hx : ContDiff ℝ 2 x) (hy₁ : ContDiff ℝ 2 y₁) (hy₂ : ContDiff ℝ 2 y₂)
+    (hxsol : ∀ z, equation x z = 0) (hy₁sol : ∀ z, equation y₁ z = 0)
+    (hy₂sol : ∀ z, equation y₂ z = 0)
+    (hxlim : Tendsto (fun z ↦ 4 * (x z 2 ^ 2 + x z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hy₁lim : Tendsto (fun z ↦ 4 * (y₁ z 2 ^ 2 + y₁ z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hy₂lim : Tendsto (fun z ↦ 4 * (y₂ z 2 ^ 2 + y₂ z 3 ^ 2)) (cocompact ℂ) (𝓝 1))
+    (hh : Continuous h) (hh₁ : ∀ z, ‖h z‖ ^ 2 ≤ 1)
+    (hα : ∀ z, sectionValue x z = h z * (sectionValue y₁ z * sectionValue y₂ z)) :
+    Integrable fun z ↦
+      (1 - ‖h z‖ ^ 2) ^ 2 * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) := by
+  have hb : AEStronglyMeasurable (fun z ↦ 1 - ‖h z‖ ^ 2) volume :=
+    (continuous_const.sub (hh.norm.pow 2)).aestronglyMeasurable
+  have hb₁ : ∀ᵐ z ∂volume, ‖1 - ‖h z‖ ^ 2‖ ≤ 1 := .of_forall fun z ↦ by
+    rw [Real.norm_of_nonneg (sub_nonneg.2 (hh₁ z))]
+    linarith [sq_nonneg ‖h z‖]
+  exact ((integrable_sq_norm_sectionValue_sub_mul hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hy₁lim
+    hy₂lim).neg.bdd_mul hb hb₁).congr (.of_forall fun z ↦ by
+      simp only [Pi.neg_apply, sq_norm_sectionValue_eq_mul_of_eq_mul hα z]
+      ring)
+
 /-- **The energy identity of a vortex against its clusters.** Let `x`, `y₁`, `y₂` be `C²` vortices
 on the plane with `|α| → 1` at infinity, the zeros of `y₁` and `y₂` given by divisors `D₁` and
 `D₂`, and let `α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C²` factor `h`, as for a vortex with
@@ -993,12 +1019,8 @@ theorem four_mul_integral_norm_gradient_sq_div_add_integral_eq
   have hA := (integrable_one_sub_sq_norm_sectionValue_mul_one_sub
     (integrable_one_sub_sq_norm_sectionValue (μ := volume) hy₁ hy₁sol hy₁lim)
     (continuous_sectionValue hy₂.continuous) hy₂lim).bdd_mul hb hb₁
-  have hB : Integrable fun z ↦
-      (1 - ‖h z‖ ^ 2) ^ 2 * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) :=
-    ((integrable_sq_norm_sectionValue_sub_mul hx hy₁ hy₂ hxsol hy₁sol hy₂sol hxlim hy₁lim
-      hy₂lim).neg.bdd_mul hb hb₁).congr (.of_forall fun z ↦ by
-        simp only [Pi.neg_apply, sq_norm_sectionValue_eq_mul_of_eq_mul hα z]
-        ring)
+  have hB := integrable_one_sub_sq_norm_sq_mul_of_sectionValue_eq_mul hx hy₁ hy₂ hxsol hy₁sol
+    hy₂sol hxlim hy₁lim hy₂lim hh.continuous hg₁ hα
   have key : ∫ z, 4 * ((1 - ‖h z‖ ^ 2) * Δ (fun w ↦ Real.log (‖h w‖ ^ 2)) z) =
       (∫ z, (1 - ‖h z‖ ^ 2) * ((1 - ‖sectionValue y₁ z‖ ^ 2) * (1 - ‖sectionValue y₂ z‖ ^ 2))) -
         ∫ z, (1 - ‖h z‖ ^ 2) ^ 2 * (‖sectionValue y₁ z‖ ^ 2 * ‖sectionValue y₂ z‖ ^ 2) := by
