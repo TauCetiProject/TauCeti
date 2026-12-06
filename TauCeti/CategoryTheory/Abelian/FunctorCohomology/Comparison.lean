@@ -182,6 +182,26 @@ lemma extComparison_comp_mk₀ (φ : C' ⥤ C) {β : φ ⋙ F ⟶ F'} {β' : φ 
     Ext.comp_assoc_of_third_deg_zero, Ext.mk₀_comp_mk₀]
   rw [whiskeringLeft_obj_map, h]
 
+/-- If `φ : C' ⥤ C` and `α : N' ⟶ φ ⋙ N` induce bijective comparison maps on `F` and `G`, and
+`φ.whiskerLeft β` is an isomorphism, then pushforward along `β` on `Extⁿ(N, -)` is bijective. -/
+theorem bijective_postcomp_of_extComparison_bijective (φ : C' ⥤ C)
+    (α : N' ⟶ φ ⋙ N) (β : F ⟶ G) [IsIso (φ.whiskerLeft β)] (n : ℕ)
+    (hF : Function.Bijective (extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α n))
+    (hG : Function.Bijective (extComparison.{t, t'} φ (𝟙 (φ ⋙ G)) α n)) :
+    Function.Bijective ((Ext.mk₀ β).postcomp N (add_zero n)) := by
+  have hcomm : extComparison.{t, t'} φ (𝟙 (φ ⋙ G)) α n ∘ (Ext.mk₀ β).postcomp N (add_zero n) =
+      (Ext.mk₀ (φ.whiskerLeft β)).postcomp N' (add_zero n) ∘
+        extComparison.{t, t'} φ (𝟙 (φ ⋙ F)) α n := by
+    ext x
+    exact extComparison_comp_mk₀ φ (by simp) α x
+  have hpost_eq : (extComparison.{t', t'} (𝟭 C') (φ.whiskerLeft β) (𝟙 N') n : _ → _) =
+      (Ext.mk₀ (φ.whiskerLeft β)).postcomp N' (add_zero n) := by
+    ext x
+    simp [extComparison_id_apply, Ext.postcomp]
+  have hpost : Function.Bijective ((Ext.mk₀ (φ.whiskerLeft β)).postcomp N' (add_zero n)) :=
+    hpost_eq ▸ (isExtComparisonBijective_id_of_isIso (φ.whiskerLeft β) (𝟙 N')).bijective n
+  exact (hG.of_comp_iff' _).mp (hcomm ▸ hpost.comp hF)
+
 /-- Comparison maps compose: the comparison map of `(ψ, β')` along `α'` after that of `(φ, β)`
 along `α` is the comparison map of the composite `(ψ ⋙ φ, ψ.whiskerLeft β ≫ β')` along
 `α' ≫ ψ.whiskerLeft α`. -/
