@@ -12,6 +12,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.InnerProductSpace.Laplacian.Cutoff
 import TauCeti.Analysis.Sobolev.WeakDeriv.Laplacian
+import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 
@@ -190,28 +191,6 @@ private theorem integral_mul_fderiv_add_eq_neg_coord {f p₁ h : E → ℝ}
     simp [(hf.contDiffAt.hasFDerivAt_fderiv_apply le_rfl v).fderiv]
   simp [hd.fderiv, h2, mul_comm]
 
-omit [FiniteDimensional ℝ E] in
-private theorem integrable_mul_fderiv_add_coord {f p₁ h₁ h : E → ℝ}
-    (hp₁ : ContDiff ℝ 1 p₁) (hh₁ : ContDiff ℝ 1 h₁) (hf : ContDiff ℝ 2 f)
-    (hfc : HasCompactSupport f) (hh₁h : ∀ x ∈ tsupport f, h₁ =ᶠ[nhds x] h) (v : E) :
-    Integrable (fun x ↦ h x * (fderiv ℝ p₁ x v * fderiv ℝ f x v +
-        p₁ x * fderiv ℝ (fderiv ℝ f) x v v)) μ := by
-  let q : E → ℝ := fun x ↦ fderiv ℝ p₁ x v * fderiv ℝ f x v + p₁ x * fderiv ℝ (fderiv ℝ f) x v v
-  have hqc : Continuous q :=
-    (((hp₁.continuous_fderiv one_ne_zero).clm_apply continuous_const).mul
-      ((hf.continuous_fderiv two_ne_zero).clm_apply continuous_const)).add
-      (hp₁.continuous.mul (hf.continuous_fderiv_fderiv_apply le_rfl v v))
-  refine (integrable_bilinear_of_forall_notMem_tsupport_eq_zero (ContinuousLinearMap.mul ℝ ℝ) hfc
-    hh₁.continuous hqc fun x hx ↦ by
-      simp [q, fderiv_of_notMem_tsupport ℝ hx,
-        fderiv_of_notMem_tsupport ℝ (fun h' ↦ hx (tsupport_fderiv_subset ℝ h'))]).congr
-    (.of_forall fun x ↦ ?_)
-  dsimp only [q]
-  by_cases hx : x ∈ tsupport f
-  · simp [(hh₁h x hx).eq_of_nhds]
-  · simp [fderiv_of_notMem_tsupport ℝ hx,
-      fderiv_of_notMem_tsupport ℝ (fun h' ↦ hx (tsupport_fderiv_subset ℝ h'))]
-
 /-- **Integration by parts for `p ⟪∇ h, ∇ f⟫` against a compactly supported `C²` test
 function.** For `p` and `h` that are `C¹` near `tsupport f`,
 `∫ p ⟪∇ h, ∇ f⟫ = -∫ h (⟪∇ p, ∇ f⟫ + p Δ f)`. -/
@@ -222,18 +201,28 @@ theorem integral_mul_inner_gradient_eq_neg_integral_mul {f p h : E → ℝ}
       -∫ x, h x * (⟪∇ p x, ∇ f x⟫_ℝ + p x * Δ f x) ∂μ := by
   let b := stdOrthonormalBasis ℝ E
   obtain ⟨p₁, hp₁, -, hp₁p⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 1 hp
-  obtain ⟨h₁, hh₁, -, hh₁h⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 1 hh
+  have hintL (i : Fin (Module.finrank ℝ E)) :
+      Integrable (fun x ↦ h x * (fderiv ℝ p₁ x (b i) * fderiv ℝ f x (b i) +
+        p₁ x * fderiv ℝ (fderiv ℝ f) x (b i) (b i))) μ := by
+    have hqsub : Function.support (fun x ↦ fderiv ℝ p₁ x (b i) * fderiv ℝ f x (b i) +
+        p₁ x * fderiv ℝ (fderiv ℝ f) x (b i) (b i)) ⊆ tsupport f :=
+      Function.support_subset_iff'.2 fun x hx ↦ by simp [fderiv_of_notMem_tsupport ℝ hx,
+        fderiv_of_notMem_tsupport ℝ (fun h' ↦ hx (tsupport_fderiv_subset ℝ h'))]
+    simpa only [smul_eq_mul, Pi.add_apply, Pi.mul_apply] using
+      ((((hp₁.continuous_fderiv one_ne_zero).clm_apply continuous_const).mul
+        ((hf.continuous_fderiv two_ne_zero).clm_apply continuous_const)).add
+        (hp₁.continuous.mul (hf.continuous_fderiv_fderiv_apply le_rfl (b i) (b i)))
+        |>.integrable_smul_of_continuousOn (hfc.mono' hqsub)
+          (closure_minimal hqsub (isClosed_tsupport f))
+          fun x hx ↦ (hh x hx).continuousAt.continuousWithinAt)
   have hintR (i : Fin (Module.finrank ℝ E)) :
       Integrable (fun x ↦ fderiv ℝ h x (b i) * (p₁ x * fderiv ℝ f x (b i))) μ := by
-    refine (integrable_bilinear_of_forall_notMem_tsupport_eq_zero (ContinuousLinearMap.mul ℝ ℝ) hfc
-      ((hh₁.continuous_fderiv one_ne_zero).clm_apply
-        (continuous_const : Continuous fun _ : E ↦ b i))
-      (hp₁.continuous.mul ((hf.continuous_fderiv two_ne_zero).clm_apply
-        (continuous_const : Continuous fun _ : E ↦ b i)))
-      fun x hx ↦ by simp [fderiv_of_notMem_tsupport ℝ hx]).congr (.of_forall fun x ↦ ?_)
-    by_cases hx : x ∈ tsupport f
-    · simp [(hh₁h x hx).fderiv_eq]
-    · simp [fderiv_of_notMem_tsupport ℝ hx]
+    simpa only [smul_eq_mul, Pi.mul_apply] using
+      ((hp₁.continuous.mul ((hf.continuous_fderiv two_ne_zero).clm_apply continuous_const)
+        ).integrable_smul_of_continuousOn ((hfc.fderiv_apply (𝕜 := ℝ) (b i)).mul_left)
+          (tsupport_mul_subset_right.trans (tsupport_fderiv_apply_subset ℝ (b i)))
+          fun x hx ↦ (((hh x hx).continuousAt_fderiv one_ne_zero).clm_apply
+            continuousAt_const).continuousWithinAt)
   have hinner (u : E → ℝ) (x : E) :
       ∑ i, fderiv ℝ u x (b i) * fderiv ℝ f x (b i) = ⟪∇ u x, ∇ f x⟫_ℝ := by
     simpa only [inner_gradient_right, conj_trivial] using b.sum_fderiv_mul_inner u x (∇ f x)
@@ -253,52 +242,12 @@ theorem integral_mul_inner_gradient_eq_neg_integral_mul {f p h : E → ℝ}
     funext x
     by_cases hx : x ∈ tsupport f
     · rw [← hinner h x, (hp₁p x hx).eq_of_nhds, Finset.mul_sum]
-      refine Finset.sum_congr rfl fun i _ ↦ by ring
+      exact Finset.sum_congr rfl fun i _ ↦ mul_left_comm _ _ _
     · simp [gradient, fderiv_of_notMem_tsupport ℝ hx]
-  rw [hsumL, hsumR, integral_finsetSum _ fun i _ ↦
-      integrable_mul_fderiv_add_coord hp₁ hh₁ hf hfc hh₁h (b i),
+  rw [hsumL, hsumR, integral_finsetSum _ fun i _ ↦ hintL i,
     integral_finsetSum _ fun i _ ↦ hintR i, ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   linarith [integral_mul_fderiv_add_eq_neg_coord (μ := μ) hp₁ hh hf hfc (b i)]
-
-private theorem integrable_mul_inner_gradient_of_hasCompactSupport {f p h : E → ℝ}
-    (hp : ∀ x ∈ tsupport f, ContDiffAt ℝ 1 p x) (hh : ∀ x ∈ tsupport f, ContDiffAt ℝ 1 h x)
-    (hf : ContDiff ℝ 1 f) (hfc : HasCompactSupport f) :
-    Integrable (fun x ↦ h x * ⟪∇ p x, ∇ f x⟫_ℝ) μ := by
-  obtain ⟨p₁, hp₁, -, hp₁p⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 1 hp
-  obtain ⟨h₁, hh₁, -, hh₁h⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 1 hh
-  have hp₁c : Continuous (∇ p₁) :=
-    hp₁.continuous_gradient one_ne_zero
-  have hfc' : Continuous (∇ f) :=
-    hf.continuous_gradient one_ne_zero
-  refine (integrable_bilinear_of_forall_notMem_tsupport_eq_zero (ContinuousLinearMap.mul ℝ ℝ) hfc
-    hh₁.continuous (hp₁c.inner hfc') fun x hx ↦ by
-      simp [gradient, fderiv_of_notMem_tsupport ℝ hx]).congr (.of_forall fun x ↦ ?_)
-  by_cases hx : x ∈ tsupport f
-  · simp [(hh₁h x hx).eq_of_nhds, (hp₁p x hx).gradient_eq]
-  · simp [gradient, fderiv_of_notMem_tsupport ℝ hx]
-
-private theorem integrable_inner_gradient_mul_of_hasCompactSupport {f u v : E → ℝ}
-    (hu : ContDiff ℝ 1 u) (hv : ContDiff ℝ 1 v) (hf : ContDiff ℝ 1 f)
-    (hfc : HasCompactSupport f) :
-    Integrable (fun x ↦ ⟪∇ u x, ∇ (fun y ↦ f y * v y) x⟫_ℝ) μ :=
-  integrable_bilinear_of_forall_notMem_tsupport_eq_zero (innerSL ℝ) hfc
-    (hu.continuous_gradient one_ne_zero)
-    ((hf.mul hv).continuous_gradient one_ne_zero)
-    fun x hx ↦ by
-      simp [gradient, fderiv_of_notMem_tsupport ℝ (fun h' ↦ hx (tsupport_mul_subset_left h'))]
-
-private theorem integrable_mul_mul_laplacian_of_hasCompactSupport {f p h : E → ℝ}
-    (hp : ∀ x ∈ tsupport f, ContDiffAt ℝ 0 p x) (hh : ∀ x ∈ tsupport f, ContDiffAt ℝ 0 h x)
-    (hf : ContDiff ℝ 2 f) (hfc : HasCompactSupport f) :
-    Integrable (fun x ↦ h x * p x * Δ f x) μ := by
-  obtain ⟨p₁, hp₁, -, hp₁p⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 0 hp
-  obtain ⟨h₁, hh₁, -, hh₁h⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 0 hh
-  refine ((hh₁.continuous.mul hp₁.continuous).mul hf.continuous_laplacian
-    |>.integrable_of_hasCompactSupport (hfc.laplacian.mul_left)).congr (.of_forall fun x ↦ ?_)
-  by_cases hx : x ∈ tsupport f
-  · simp [(hh₁h x hx).eq_of_nhds, (hp₁p x hx).eq_of_nhds]
-  · simp [laplacian_of_notMem_tsupport hx]
 
 private theorem integral_mul_inner_sub_mul_inner {f p₁ h₁ p h : E → ℝ}
     (hp₁ : ContDiff ℝ 2 p₁) (hh₁ : ContDiff ℝ 2 h₁) (hf : ContDiff ℝ 2 f)
@@ -334,8 +283,12 @@ private theorem integral_mul_inner_sub_mul_inner {f p₁ h₁ p h : E → ℝ}
         (InnerProductSpace.laplacian_congr_nhds (hh₁h x hx)).self_of_nhds]
       ring
     · simp [image_eq_zero_of_notMem_tsupport hx]
-  have hint₁ := integrable_inner_gradient_mul_of_hasCompactSupport (μ := μ) hp₁' hh₁' hf₁ hfc
-  have hint₂ := integrable_inner_gradient_mul_of_hasCompactSupport (μ := μ) hh₁' hp₁' hf₁ hfc
+  have hint₁ : Integrable (fun x ↦ ⟪∇ p₁ x, ∇ (fun y ↦ f y * h₁ y) x⟫_ℝ) μ :=
+    (hp₁'.continuous_gradient one_ne_zero).integrable_inner_of_hasCompactSupport_right
+      ((hf₁.mul hh₁').continuous_gradient one_ne_zero) hfc.mul_right.gradient
+  have hint₂ : Integrable (fun x ↦ ⟪∇ h₁ x, ∇ (fun y ↦ f y * p₁ y) x⟫_ℝ) μ :=
+    (hh₁'.continuous_gradient one_ne_zero).integrable_inner_of_hasCompactSupport_right
+      ((hf₁.mul hp₁').continuous_gradient one_ne_zero) hfc.mul_right.gradient
   have hint₃ : Integrable (fun x ↦ f x * h₁ x * Δ p₁ x) μ :=
     ((hf.continuous.mul hh₁.continuous).mul hp₁.continuous_laplacian)
       |>.integrable_of_hasCompactSupport hfc.mul_right.mul_right
@@ -359,13 +312,29 @@ theorem integral_mul_laplacian_sub_mul_laplacian {f p h : E → ℝ}
   obtain ⟨p₁, hp₁, -, hp₁p⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 2 hp
   obtain ⟨h₁, hh₁, -, hh₁h⟩ := hfc.isCompact.exists_contDiff_eventuallyEq 2 hh
   have hf₁ : ContDiff ℝ 1 f := hf.of_le one_le_two
-  have hintA := integrable_mul_inner_gradient_of_hasCompactSupport (μ := μ)
-    (fun x hx ↦ (hp x hx).of_le one_le_two) (fun x hx ↦ (hh x hx).of_le one_le_two) hf₁ hfc
-  have hintB := integrable_mul_inner_gradient_of_hasCompactSupport (μ := μ)
-    (fun x hx ↦ (hh x hx).of_le one_le_two) (fun x hx ↦ (hp x hx).of_le one_le_two) hf₁ hfc
+  have hgrad_sub : tsupport (∇ f) ⊆ tsupport f :=
+    closure_minimal (Function.support_subset_iff'.2 fun _ hx ↦ gradient_of_notMem_tsupport hx)
+      (isClosed_tsupport f)
+  have hint {a b : E → ℝ} (ha : ∀ x ∈ tsupport f, ContDiffAt ℝ 2 a x)
+      (hb : ∀ x ∈ tsupport f, ContDiffAt ℝ 2 b x) :
+      Integrable (fun x ↦ b x * ⟪∇ a x, ∇ f x⟫_ℝ) μ := by
+    have hba : ContinuousOn (fun x ↦ b x • ∇ a x) (tsupport f) :=
+      ContinuousOn.smul (fun x hx ↦ (hb x hx).continuousAt.continuousWithinAt)
+        fun x hx ↦
+          ((ha x hx).gradient_right (m := 0) (by norm_num)).continuousAt.continuousWithinAt
+    simpa only [Function.comp_apply, innerSL_apply_apply, real_inner_smul_left] using
+      (hf₁.continuous_gradient one_ne_zero).integrable_clm_apply_of_continuousOn (μ := μ)
+        hfc.gradient hgrad_sub ((innerSL ℝ).continuous.comp_continuousOn hba)
+  have hintA := hint hp hh
+  have hintB := hint hh hp
   have hLHS := integral_mul_inner_sub_mul_inner (μ := μ) hp₁ hh₁ hf hfc hp₁p hh₁h hintA hintB
-  have hintC := integrable_mul_mul_laplacian_of_hasCompactSupport (μ := μ)
-    (fun x hx ↦ (hp x hx).of_le zero_le_two) (fun x hx ↦ (hh x hx).of_le zero_le_two) hf hfc
+  have hintC : Integrable (fun x ↦ h x * p x * Δ f x) μ := by
+    have hhp : ContinuousOn (fun x ↦ h x * p x) (tsupport f) :=
+      ContinuousOn.mul (fun x hx ↦ (hh x hx).continuousAt.continuousWithinAt)
+        (fun x hx ↦ (hp x hx).continuousAt.continuousWithinAt)
+    simpa only [smul_eq_mul] using
+      hf.continuous_laplacian.integrable_smul_of_continuousOn (μ := μ) hfc.laplacian
+        (tsupport_laplacian_subset f) hhp
   have hibp := integral_mul_inner_gradient_eq_neg_integral_mul (μ := μ)
     (fun x hx ↦ (hp x hx).of_le one_le_two) (fun x hx ↦ (hh x hx).of_le one_le_two) hf hfc
   have hadd : ∫ x, h x * (⟪∇ p x, ∇ f x⟫_ℝ + p x * Δ f x) ∂μ =

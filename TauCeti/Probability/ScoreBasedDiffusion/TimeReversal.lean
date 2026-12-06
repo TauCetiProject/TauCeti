@@ -186,7 +186,7 @@ private theorem hasFDerivAt_div_fst (c₂ : ℝ) {q : ℝ × ℝ} (hc : q.1 ≠ 
   refine hcm.congr_fderiv ?_
   apply ContinuousLinearMap.ext
   rintro ⟨dc, ds⟩
-  simp [div_eq_mul_inv]
+  simp only [smul_apply, coe_fst', smul_eq_mul, div_eq_mul_inv]
   ring
 
 omit [DecidableEq ι] in
@@ -235,8 +235,8 @@ private theorem hasFDerivAt_backwardExp {c₂ s₂ M : ℝ} {g : EuclideanSpace 
     refine ((hasFDerivAt_div_fst c₂ hc).smul_const x).congr_fderiv ?_
     apply ContinuousLinearMap.ext
     rintro ⟨dc, ds⟩
-    simp [smul_smul]
-    ring_nf
+    simp only [smulRight_apply, smul_apply, coe_fst', smul_eq_mul, smul_smul]
+    rw [mul_comm]
   have hcomp := (hasFDerivAt_heatKernel_convolution_uncurry (half_pos hv) hM ((c₂ / q.1) • x)).comp
     q (ht.prodMk hx)
   refine hcomp.congr_fderiv ?_
