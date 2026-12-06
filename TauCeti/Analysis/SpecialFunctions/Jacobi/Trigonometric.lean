@@ -49,8 +49,9 @@ theorem eval_cos_jacobi_natCast (a b r : ℕ) (β : ℝ) :
   rw [hm, hp, jacobiCoeff_natCast, hb, ha]
   have h2 : (2 : ℝ) ^ r = 2 ^ (r - j) * 2 ^ j := by rw [← pow_add, Nat.sub_add_cancel hj']
   push_cast
-  rw [h2, mul_pow, mul_pow, ← pow_mul, ← pow_mul, neg_pow, mul_comm (2 : ℕ) (r - j),
-    mul_comm (2 : ℕ) j]
+  rw [h2]
+  simp only [mul_pow, neg_pow (2 : ℝ)]
   field_simp
+  ring
 
 end Polynomial
