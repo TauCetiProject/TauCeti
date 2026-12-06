@@ -29,7 +29,7 @@ open scoped ContDiff Manifold
 
 namespace TauCeti.Manifold.Cone
 
-attribute [local instance] SobolevH1.instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toContinuousTangentOfInfty
 
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]

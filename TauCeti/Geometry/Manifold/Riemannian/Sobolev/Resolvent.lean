@@ -134,7 +134,7 @@ end TauCeti.Manifold.SobolevH1
 
 namespace TauCeti.Manifold.SobolevH1
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toContinuousTangentOfInfty
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H}

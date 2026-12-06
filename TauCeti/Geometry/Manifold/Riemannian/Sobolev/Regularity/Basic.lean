@@ -190,7 +190,7 @@ section C1
 
 variable [IsContMDiffRiemannianBundle I 1 E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffOne
+attribute [local instance] IsContMDiffRiemannianBundle.toContinuousTangentOfOne
 
 /-- If `w ∈ H¹(M)` agrees almost everywhere with a smooth function `u` and solves `D(w, φ) = ∫ f φ`
 for a continuous function `f`, then `w = ofSmooth u` and `-laplaceBeltrami I u x = f x` holds
@@ -232,7 +232,7 @@ end C1
 
 variable [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toContinuousTangentOfInfty
 
 omit [I.Boundaryless] [T2Space M] in
 /-- **Smoothness in a chart for `Δ⁺ + V`.** If `w ∈ H¹(M)` weakly solves `Δ⁺w + V w = f` with

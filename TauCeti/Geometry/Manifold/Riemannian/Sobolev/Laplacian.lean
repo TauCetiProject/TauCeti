@@ -385,7 +385,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-attribute [local instance] instIsContinuousRiemannianBundleOfContMDiffInfty
+attribute [local instance] IsContMDiffRiemannianBundle.toContinuousTangentOfInfty
 
 /-- **The Laplacian on smooth functions.** For a smooth metric, the value of every smooth function
 `u` lies in the domain of `Δ⁺`, and `Δ⁺ u = -Δu`, where `Δ = div grad` is the Laplace–Beltrami
