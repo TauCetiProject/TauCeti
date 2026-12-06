@@ -342,6 +342,7 @@ theorem mapQuotient_id (s s' : ℤ) :
   rfl
 
 /-- The maps of quotient complexes induced by a composite of filtered maps compose. -/
+@[simp, reassoc]
 theorem mapQuotient_comp (g : L ⟶ M)
     (hg : ∀ (s : ℤ) (n : ℕ) {x : L.X n}, x ∈ 𝓖.F s n → (g.f n).hom x ∈ 𝓗.F s n) (s s' : ℤ) :
     mapQuotient (f ≫ g) (fun s n _ hx ↦ hg s n (hf s n hx)) s s' =

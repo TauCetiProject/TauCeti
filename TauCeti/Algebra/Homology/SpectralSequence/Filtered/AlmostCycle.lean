@@ -586,6 +586,7 @@ theorem pageMap_id (r s : ℤ) (n : ℕ) :
   rfl
 
 /-- The map of pages of a composite of filtered maps is the composite of their maps of pages. -/
+@[simp]
 theorem pageMap_comp (g : L ⟶ M)
     (hg : ∀ (s : ℤ) (n : ℕ) {x : L.X n}, x ∈ 𝓖.F s n → (g.f n).hom x ∈ 𝓗.F s n) (r s : ℤ)
     (n : ℕ) :
