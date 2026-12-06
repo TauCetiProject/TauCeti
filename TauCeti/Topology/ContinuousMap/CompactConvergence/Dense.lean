@@ -101,9 +101,9 @@ theorem closureOnCompacts_closureOnCompacts (S : Set (X → Y)) :
     closureOnCompacts (closureOnCompacts S) = closureOnCompacts S := by
   have himage : UniformOnFun.ofFun {K | IsCompact K} '' closureOnCompacts S =
       closure (UniformOnFun.ofFun {K | IsCompact K} '' S) := by
-    change id '' closureOnCompacts S = _
-    rw [Set.image_id]
-    exact Set.ext fun _ => mem_closureOnCompacts_iff_mem_closure
+    ext g
+    rw [Equiv.image_eq_preimage_symm, Set.mem_preimage, mem_closureOnCompacts_iff_mem_closure,
+      Equiv.apply_symm_apply]
   ext f
   simp only [mem_closureOnCompacts_iff_mem_closure, himage, closure_closure]
 
@@ -179,16 +179,19 @@ variable {𝕜 X Y : Type*} [NormedField 𝕜] [TopologicalSpace X] [SeminormedA
 
 /-- The functions approximated by a submodule `p` uniformly on every compact set, as a
 submodule. -/
-def closureOnCompacts (p : Submodule 𝕜 (X → Y)) : Submodule 𝕜 (X → Y) := by
-  let q : Submodule 𝕜 (X →ᵤ[{K | IsCompact K}] Y) := p
-  let qClosure : Submodule 𝕜 (X → Y) := q.topologicalClosure
-  refine qClosure.copy (TauCeti.closureOnCompacts (p : Set (X → Y))) ?_
-  ext f
-  change f ∈ TauCeti.closureOnCompacts (p : Set (X → Y)) ↔
-    UniformOnFun.ofFun {K | IsCompact K} f ∈ (q.topologicalClosure : Set _)
-  rw [topologicalClosure_coe, TauCeti.mem_closureOnCompacts_iff_mem_closure]
-  rw [show UniformOnFun.ofFun {K | IsCompact K} '' (p : Set (X → Y)) = (q : Set _) from
-    Set.image_id _]
+def closureOnCompacts (p : Submodule 𝕜 (X → Y)) : Submodule 𝕜 (X → Y) :=
+  -- Bundle `ofFun` as a linear map to take the closure in the compact-convergence topology.
+  let ofFun : (X → Y) →ₗ[𝕜] X →ᵤ[{K | IsCompact K}] Y :=
+    { toFun := UniformOnFun.ofFun _
+      map_add' := UniformOnFun.ofFun_add
+      map_smul' := UniformOnFun.ofFun_smul }
+  let q := (p.map ofFun).topologicalClosure.comap ofFun
+  have hcarrier : TauCeti.closureOnCompacts (p : Set (X → Y)) = (q : Set (X → Y)) :=
+    Set.ext fun f => by
+      rw [comap_coe, Set.mem_preimage, topologicalClosure_coe, map_coe,
+        TauCeti.mem_closureOnCompacts_iff_mem_closure]
+      rfl
+  q.copy (TauCeti.closureOnCompacts (p : Set (X → Y))) hcarrier
 
 /-- The carrier of `p.closureOnCompacts` is the closure on compact sets of `p`. -/
 @[simp]
