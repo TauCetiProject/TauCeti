@@ -95,43 +95,12 @@ local instance instFiniteDimensionalRealUniformLocalization : FiniteDimensional 
 local instance instNontrivialUniformLocalization : Nontrivial V :=
   Module.nontrivial_of_finrank_eq_succ (R := ℝ) (Fact.out : finrank ℝ V = 3 + 1)
 
-/-- At the length scale `h = (2 r)^(-1/2)` of the parameter `r`, `h √r √2 = 1`. -/
-private theorem mul_sqrt_mul_sqrt_two_eq_one {h r : ℝ} (hh : 0 < h) (hr : h ^ 2 * r = 1 / 2) :
-    h * √r * √2 = 1 := by
-  have hr₀ : 0 < r := by nlinarith [sq_nonneg h, pow_pos hh 2]
-  refine (pow_eq_one_iff_of_nonneg (by positivity) two_ne_zero).1 ?_
-  rw [mul_pow, mul_pow, Real.sq_sqrt hr₀.le, Real.sq_sqrt zero_le_two]
-  linarith
-
-/-- At the length scale `h = (2 r)^(-1/2)` of the parameter `r`, a distance `c / √r` is `c √2 h`. -/
-private theorem div_sqrt_eq_mul_sqrt_two_mul {h r : ℝ} (hh : 0 < h) (hr : h ^ 2 * r = 1 / 2)
-    (c : ℝ) : c / √r = c * √2 * h := by
-  have hr₀ : 0 < r := by nlinarith [sq_nonneg h, pow_pos hh 2]
-  rw [div_eq_iff (by positivity)]
-  linear_combination -c * mul_sqrt_mul_sqrt_two_eq_one hh hr
-
-/-- Along a filter on which `r → ∞`, the length scales `h = (2 r)^(-1/2)` tend to zero. -/
-private theorem tendsto_nhds_zero_of_sq_mul_eq {I : Type*} {l : Filter I} {h r : I → ℝ}
-    (hh : ∀ i, 0 < h i) (hr : ∀ i, h i ^ 2 * r i = 1 / 2) (hrl : Tendsto r l atTop) :
-    Tendsto h l (𝓝 0) := by
-  have hsq : Tendsto (fun i ↦ h i ^ 2) l (𝓝 0) := by
-    have hlim := (tendsto_inv_atTop_zero.comp hrl).const_mul (1 / 2 : ℝ)
-    rw [mul_zero] at hlim
-    refine hlim.congr fun i ↦ ?_
-    have hri : 0 < r i := pos_of_mul_pos_right (by rw [hr i]; norm_num) (pow_pos (hh i) 2).le
-    rw [Function.comp_apply, eq_comm, eq_mul_inv_iff_mul_eq₀ hri.ne', hr i]
-  have hsqrt := hsq.sqrt
-  rw [Real.sqrt_zero] at hsqrt
-  exact hsqrt.congr fun i ↦ Real.sqrt_sq (hh i).le
-
 /-- Since `max (1 - |α|²) 0 ≤ 1`, Taubes's bound `|β|² ≤ (C / r) max (1 - |α|²) 0 + C / r²` gives
 `|β|² ≤ C / r + C / r²`. -/
-private theorem sq_le_div_add_div_sq {a b C h r : ℝ} (hh : 0 < h) (hr : h ^ 2 * r = 1 / 2)
-    (hC : 0 ≤ C) (hβ : b ^ 2 ≤ C / r * max (1 - a ^ 2) 0 + C / r ^ 2) :
-    b ^ 2 ≤ C / r + C / r ^ 2 := by
-  have hr₀ : 0 < r := pos_of_mul_pos_right (by rw [hr]; norm_num) (pow_pos hh 2).le
-  refine hβ.trans (add_le_add_left (mul_le_of_le_one_right (div_nonneg hC hr₀.le)
-    (max_le ?_ zero_le_one)) _)
+private theorem sq_le_div_add_div_sq {a b C h r : ℝ} (hr : h ^ 2 * r = 1 / 2) (hC : 0 ≤ C)
+    (hβ : b ^ 2 ≤ C / r * max (1 - a ^ 2) 0 + C / r ^ 2) : b ^ 2 ≤ C / r + C / r ^ 2 := by
+  refine hβ.trans (add_le_add_left (mul_le_of_le_one_right
+    (div_nonneg hC (pos_of_sq_mul_eq hr).le) (max_le ?_ zero_le_one)) _)
   linarith [sq_nonneg a]
 
 variable {e : OrthonormalBasis (Fin 4) ℝ V} {J : AlmostComplexStructure V}
@@ -272,7 +241,7 @@ theorem exists_forall_exists_eq_zero_dist_le_mul_of_norm_sq_le [MeasurableSpace 
       ∃ z, α i 0 z = 0 ∧ dist x z ≤ K * h i := by
   obtain ⟨θ, hθ, r₁, hlow⟩ := exists_pos_forall_forall_le_norm_sq_of_forall_mem_ball_ne_zero hkl he
     h₀ h₂₃ hQ h₂ hρ hw hw₁ (μ := μ) hh hr hb hα hD hF hη hFb hcov
-    (fun i y ↦ sq_le_div_add_div_sq (hh i) (hr i) (zero_le_one.trans hC) (hβ i y))
+    (fun i y ↦ sq_le_div_add_div_sq (hr i) (zero_le_one.trans hC) (hβ i y))
     (zero_le_one.trans hC) hσ₀ hbound one_pos
   -- The decay of the vacuum defect upgrades the lower bound at the threshold `min θ 1` to
   -- localization at the threshold `σ`, at distance `K / √r`.
@@ -345,7 +314,7 @@ theorem exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp :
   -- The lower bound `|α|² ≥ θ` at distance `h` from the zeros, with `θ ≤ 1`.
   obtain ⟨θ, hθ, r₁, hlow⟩ := exists_pos_forall_forall_le_norm_sq_of_forall_mem_ball_ne_zero hkl he
     h₀ h₂₃ hQ h₂ hρ hw hw₁ (μ := μ) hh hr hb hα hD hF hη hFb hcov
-    (fun i y ↦ sq_le_div_add_div_sq (hh i) (hr i) (zero_le_one.trans hC) (hβ i y))
+    (fun i y ↦ sq_le_div_add_div_sq (hr i) (zero_le_one.trans hC) (hβ i y))
     (zero_le_one.trans hC) hσ₀ hbound one_pos
   set θ' := min θ 1
   have hθ' : 0 < θ' := lt_min hθ one_pos
@@ -357,7 +326,7 @@ theorem exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp :
   refine ⟨D, √θ' / (8 * √2), max r₁ 1, add_nonneg hD₁ hD₂, by positivity,
     fun i hi x R hR hZ ↦ ?_⟩
   have hri : 1 ≤ r i := le_of_max_le_right hi
-  have hr₀ : 0 < r i := one_pos.trans_le hri
+  have hr₀ : 0 < r i := pos_of_sq_mul_eq (hr i)
   -- The decay of the vacuum defect on the ball of radius `R` about `x`, which misses the zeros.
   have hoff := one_sub_sq_le_div_add_mul_exp_of_forall_le_dist (a := fun y ↦ ‖α i 0 y‖)
     (b := fun y ↦ ‖α i 1 y‖) (da := da i) (db := db i) (q := q i) (Z := {z | α i 0 z = 0})
@@ -391,10 +360,10 @@ private theorem exists_eventually_max_one_sub_norm_sq_le {l : Filter I}
   obtain ⟨D, c, r₀, hD, hc, hoff⟩ := exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp hkl he
     h₀ h₂₃ hQ h₂ hρ hw hw₁ hh hr hb hα hD hF hη hFb hcov hW hG hβ hgrad hup hq hC hσ₀ hbound
   refine ⟨D, c, hc, ?_⟩
-  filter_upwards [hrl.eventually_ge_atTop (max r₀ 1)] with i hi x R hR hZ
-  have hr₀ : 0 < r i := one_pos.trans_le (le_of_max_le_right hi)
-  have := hoff i (le_of_max_le_left hi) x R hR hZ
-  nlinarith [mul_nonneg (div_nonneg hD hr₀.le) (le_max_right (1 - ‖α i 0 x‖ ^ 2) 0)]
+  filter_upwards [hrl.eventually_ge_atTop r₀] with i hi x R hR hZ
+  have := hoff i hi x R hR hZ
+  nlinarith [mul_nonneg (div_nonneg hD (pos_of_sq_mul_eq (hr i)).le)
+    (le_max_right (1 - ‖α i 0 x‖ ^ 2) 0)]
 
 /-- **The vacuum on compact sets away from the limit of the zero sets.** Under the hypotheses of
 `exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp`, let `r i → ∞` along a filter `l` and let
@@ -408,8 +377,8 @@ theorem tendstoUniformlyOn_norm_sq_of_isKuratowskiLimit_setOf_eq_zero {l : Filte
   obtain ⟨D, c, hc, hoff⟩ := exists_eventually_max_one_sub_norm_sq_le hkl he h₀ h₂₃ hQ h₂ hρ hw
     hw₁ hh hr hb hα hD hF hη hFb hcov hW hG hβ hgrad hup hq hC hσ₀ hbound hrl
   exact tendstoUniformlyOn_of_isKuratowskiLimit D c 2 C hc hrl
-    (tendsto_nhds_zero_of_sq_mul_eq hh hr hrl) hZ hK hKZ (.of_forall hh)
-    (hoff.mono fun i hi x _ ↦ hi x) (.of_forall fun i x _ ↦ hup i x)
+    (tendsto_nhds_zero_of_sq_mul_eq (.of_forall hh) (.of_forall hr) hrl) hZ hK hKZ
+    (.of_forall hh) (hoff.mono fun i hi x _ ↦ hi x) (.of_forall fun i x _ ↦ hup i x)
 
 /-- **The regions of small modulus converge to the limit of the zero sets.** Under the hypotheses
 of `exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp`, let `r i → ∞` along a filter `l` and let
@@ -421,7 +390,8 @@ theorem isKuratowskiLimit_setOf_norm_sq_le {l : Filter I} (hrl : Tendsto r l atT
     IsKuratowskiLimit l (fun i ↦ {x | ‖α i 0 x‖ ^ 2 ≤ σ}) Z₀ := by
   obtain ⟨D, c, hc, hoff⟩ := exists_eventually_max_one_sub_norm_sq_le hkl he h₀ h₂₃ hQ h₂ hρ hw
     hw₁ hh hr hb hα hD hF hη hFb hcov hW hG hβ hgrad hup hq hC hσ₀ hbound hrl
-  refine isKuratowskiLimit_setOf_le D c 2 hc hσ1 hrl (tendsto_nhds_zero_of_sq_mul_eq hh hr hrl) hZ
+  refine isKuratowskiLimit_setOf_le D c 2 hc hσ1 hrl
+    (tendsto_nhds_zero_of_sq_mul_eq (.of_forall hh) (.of_forall hr) hrl) hZ
     (.of_forall hh) (.of_forall fun i z hz ↦ ?_) (hoff.mono fun i hi x _ ↦ hi x)
   have hz : α i 0 z = 0 := hz
   simpa [hz] using hσ0
@@ -438,8 +408,8 @@ theorem mem_of_isKuratowskiLimit_setOf_eq_zero_of_tendsto {l : Filter I} [l.NeBo
   obtain ⟨D, c, hc, hoff⟩ := exists_eventually_max_one_sub_norm_sq_le hkl he h₀ h₂₃ hQ h₂ hρ hw
     hw₁ hh hr hb hα hD hF hη hFb hcov hW hG hβ hgrad hup hq hC hσ₀ hbound hrl
   exact mem_of_isKuratowskiLimit_of_tendsto (s := fun i x ↦ ‖α i 0 x‖ ^ 2) D c 2 hc hσ1 hrl
-    (tendsto_nhds_zero_of_sq_mul_eq hh hr hrl) hZ (.of_forall hh) hyx hys
-    (hoff.mono fun i hi ↦ hi (y i))
+    (tendsto_nhds_zero_of_sq_mul_eq (.of_forall hh) (.of_forall hr) hrl) hZ (.of_forall hh)
+    hyx hys (hoff.mono fun i hi ↦ hi (y i))
 
 /-- **The cutoff currents concentrate at the limit of the zero sets.** Under the hypotheses of
 `exists_forall_max_one_sub_norm_sq_le_div_add_mul_exp`, let `r i → ∞` along a filter `l` and let
@@ -454,8 +424,8 @@ theorem eventually_disjoint_tsupport_cutoffCurrent_of_isKuratowskiLimit_setOf_eq
   obtain ⟨D, c, hc, hoff⟩ := exists_eventually_max_one_sub_norm_sq_le hkl he h₀ h₂₃ hQ h₂ hρ hw
     hw₁ hh hr hb hα hD hF hη hFb hcov hW hG hβ hgrad hup hq hC hσ₀ hbound hrl
   refine eventually_disjoint_tsupport_cutoffCurrent D c 2 hc (fun i ↦ (hα i 0).of_le (by simp))
-    hσ0 hσ1 hχ hrl (tendsto_nhds_zero_of_sq_mul_eq hh hr hrl) hZ hK hKZ (.of_forall hh)
-    (hoff.mono fun i hi x _ ↦ ?_)
+    hσ0 hσ1 hχ hrl (tendsto_nhds_zero_of_sq_mul_eq (.of_forall hh) (.of_forall hr) hrl) hZ hK hKZ
+    (.of_forall hh) (hoff.mono fun i hi x _ ↦ ?_)
   simpa only [← Complex.sq_norm] using hi x
 
 end OffZero
