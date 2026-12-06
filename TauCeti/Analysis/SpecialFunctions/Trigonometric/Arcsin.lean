@@ -18,8 +18,8 @@ For every real `s`, the double-angle sine `sin (2 * arcsin s)` equals
 `2 * s * √(1 - s²)`. Outside `[-1, 1]` both sides vanish. For `-1 ≤ s ≤ 1`,
 squaring gives the polynomial `4 * s² * (1 - s²)`.
 
-The arcsine also converts bounds between angles and sines: `|s| < arcsin c` gives
-`|sin s| < c`, and for `c ≤ 1`, `|v| < c` gives `|arcsin v| < arcsin c`.
+The arcsine also converts a bound on an angle into a bound on its sine: `|s| < arcsin c` gives
+`|sin s| < c`.
 
 Inverting the sine also shows that for `0 < φ ≤ π / 2` the map `θ ↦ sin² φ / sin² θ - 1`
 sends `(0, φ)` bijectively onto `(0, ∞)`; this substitution turns Legendre's elliptic integrals into
@@ -61,14 +61,6 @@ theorem abs_sin_lt_of_abs_lt_arcsin {c s : ℝ} (hs : |s| < arcsin c) : |sin s| 
     (lt_arcsin_iff_sin_lt' ⟨by linarith, by linarith⟩).1 hs.2⟩
   rw [arcsin_neg]
   exact hs.1
-
-/-- For `c ≤ 1`, a real number with `|v| < c` has `|arcsin v| < arcsin c`. -/
-theorem abs_arcsin_lt_arcsin_of_abs_lt {c v : ℝ} (hc : c ≤ 1) (hv : |v| < c) :
-    |arcsin v| < arcsin c := by
-  rw [abs_lt] at hv ⊢
-  refine ⟨?_, arcsin_lt_arcsin (by linarith) hv.2 hc⟩
-  rw [← arcsin_neg]
-  exact arcsin_lt_arcsin (by linarith) hv.1 (by linarith)
 
 end Real
 

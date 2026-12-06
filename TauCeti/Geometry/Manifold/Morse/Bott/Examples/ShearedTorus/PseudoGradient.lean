@@ -102,16 +102,14 @@ the Morse–Bott sense, is the complement `{cos θ > -1}` of the minimum circle.
 theorem biUnion_unstableSet_preimage_one_angleTorusHeight :
     ⋃ p ∈ angleTorusHeight ⁻¹' {1}, hX.flow.unstableSet p = {y | -1 < angleTorusHeight y} :=
   hX.biUnion_unstableSet_preimage_singleton_eq_setOf_lt (by norm_num)
-    (fun y ↦ (angleTorusHeight_mem_Icc y).1) (fun y ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).1)
-    fun y h ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).2 (.inr h)
+    (fun y ↦ (angleTorusHeight_mem_Icc y).1) fun y ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).1
 
 /-- **The stable manifold of the minimum circle** of `cos θ`, for any pseudo-gradient adapted in
 the Morse–Bott sense, is the complement `{cos θ < 1}` of the maximum circle. -/
 theorem biUnion_stableSet_preimage_neg_one_angleTorusHeight :
     ⋃ r ∈ angleTorusHeight ⁻¹' {-1}, hX.flow.stableSet r = {y | angleTorusHeight y < 1} :=
   hX.biUnion_stableSet_preimage_singleton_eq_setOf_lt (by norm_num)
-    (fun y ↦ (angleTorusHeight_mem_Icc y).2) (fun y ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).1)
-    fun y h ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).2 (.inl h)
+    (fun y ↦ (angleTorusHeight_mem_Icc y).2) fun y ↦ (mfderiv_angleTorusHeight_eq_zero_iff y).1
 
 /-- **The trajectories from the maximum circle to the minimum circle** of `cos θ`, for any
 pseudo-gradient adapted in the Morse–Bott sense, sweep out the complement `{-1 < cos θ < 1}` of the
@@ -162,44 +160,30 @@ private theorem contDiff_signedCoord (x₁ : ℝ × ℝ) : ContDiff ℝ ∞ (sig
   fun_prop
 
 /-- The signed Morse coordinates centred at `x₁`, as a partial homeomorphism of the plane from the
-strip `|θ - θ₁| < 2 arcsin (1/5)` onto the strip `|u| < 2/5`. -/
-private def signedCoordChange (x₁ : ℝ × ℝ) : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ) where
-  toFun := signedCoord x₁
-  invFun u := (x₁.1 + 2 * arcsin (u.1 / 2), u.2 + x₁.2)
-  source := {x | |(x.1 - x₁.1) / 2| < arcsin 5⁻¹}
-  target := {u | |u.1 / 2| < 5⁻¹}
-  map_source' x hx := by
-    simp only [mem_ofPred_eq, signedCoord_apply, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] at hx ⊢
-    exact abs_sin_lt_of_abs_lt_arcsin hx
-  map_target' u hu := by
-    simp only [mem_ofPred_eq, add_sub_cancel_left, mul_div_cancel_left₀ _ (two_ne_zero' ℝ)] at hu ⊢
-    exact abs_arcsin_lt_arcsin_of_abs_lt (by norm_num) hu
-  left_inv' x hx := by
-    have hπ : arcsin 5⁻¹ ≤ π / 2 := arcsin_le_pi_div_two _
-    simp only [mem_ofPred_eq, abs_lt] at hx
-    have hs := arcsin_sin (x := (x.1 - x₁.1) / 2) (by linarith) (by linarith)
-    simp only [signedCoord_apply, mul_div_cancel_left₀ _ (two_ne_zero' ℝ), hs]
-    exact Prod.ext (by ring) (by ring)
-  right_inv' u hu := by
-    simp only [mem_ofPred_eq, abs_lt] at hu
-    have hs := sin_arcsin (x := u.1 / 2) (by linarith) (by linarith)
-    simp only [signedCoord_apply, add_sub_cancel_left, mul_div_cancel_left₀ _ (two_ne_zero' ℝ), hs,
-      add_sub_cancel_right]
-    exact Prod.ext (by ring) rfl
-  open_source := isOpen_lt (by fun_prop) continuous_const
-  open_target := isOpen_lt (by fun_prop) continuous_const
-  continuousOn_toFun := (contDiff_signedCoord x₁).continuous.continuousOn
-  continuousOn_invFun := (continuous_const.add (continuous_const.mul
-      (continuous_arcsin.comp (continuous_fst.div_const 2)))).prodMk
-    (continuous_snd.add continuous_const) |>.continuousOn
+strip `|θ - θ₁| < 2 arcsin (1/5)` onto the strip `|u| < 2/5`: the sine, restricted to
+`(-arcsin (1/5), arcsin (1/5))`, between affine changes of the angle coordinate. -/
+private def signedCoordChange (x₁ : ℝ × ℝ) : OpenPartialHomeomorph (ℝ × ℝ) (ℝ × ℝ) :=
+  Homeomorph.transOpenPartialHomeomorph ((Homeomorph.subRight x₁).trans
+      ((Homeomorph.mulLeft₀ (2⁻¹ : ℝ) (by norm_num)).prodCongr (.refl ℝ)))
+    (((sinPartialHomeomorph.restrOpen (Ioo (-arcsin 5⁻¹) (arcsin 5⁻¹)) isOpen_Ioo).prod
+      (.refl ℝ)).transHomeomorph ((Homeomorph.mulLeft₀ (2 : ℝ) two_ne_zero).prodCongr (.refl ℝ)))
 
 @[simp]
-private theorem coe_signedCoordChange (x₁ : ℝ × ℝ) : ⇑(signedCoordChange x₁) = signedCoord x₁ :=
-  (rfl)
+private theorem coe_signedCoordChange (x₁ : ℝ × ℝ) : ⇑(signedCoordChange x₁) = signedCoord x₁ := by
+  ext x <;> simp [signedCoordChange, signedCoord_apply, div_eq_inv_mul]
 
 private theorem mem_signedCoordChange_source {x₁ x : ℝ × ℝ} :
-    x ∈ (signedCoordChange x₁).source ↔ |(x.1 - x₁.1) / 2| < arcsin 5⁻¹ :=
-  Iff.rfl
+    x ∈ (signedCoordChange x₁).source ↔ |(x.1 - x₁.1) / 2| < arcsin 5⁻¹ := by
+  have hπ : arcsin 5⁻¹ ≤ π / 2 := arcsin_le_pi_div_two _
+  change (2⁻¹ * (x.1 - x₁.1) ∈ Ioo (-(π / 2)) (π / 2) ∩ Ioo (-arcsin 5⁻¹) (arcsin 5⁻¹)) ∧
+    x.2 - x₁.2 ∈ univ ↔ _
+  simp only [mem_inter_iff, mem_Ioo, mem_univ, and_true, abs_lt]
+  exact ⟨fun h ↦ ⟨by linarith [h.2.1], by linarith [h.2.2]⟩,
+    fun h ↦ ⟨⟨by linarith, by linarith⟩, by linarith, by linarith⟩⟩
+
+private theorem signedCoordChange_symm_apply (x₁ u : ℝ × ℝ) :
+    (signedCoordChange x₁).symm u = (x₁.1 + 2 * arcsin (u.1 / 2), u.2 + x₁.2) := by
+  ext <;> simp [signedCoordChange, div_eq_inv_mul, add_comm]
 
 /-- The derivative of the signed Morse coordinates: `(v₁, v₂) ↦ (cos ((θ - θ₁)/2) v₁, v₂)`. -/
 private theorem hasFDerivAt_signedCoord (x₁ x : ℝ × ℝ) :
@@ -217,8 +201,10 @@ private theorem hasFDerivAt_signedCoord (x₁ x : ℝ × ℝ) :
 private theorem contDiffAt_signedCoordChange_symm {x₁ u : ℝ × ℝ}
     (hu : u ∈ (signedCoordChange x₁).target) :
     ContDiffAt ℝ ∞ (signedCoordChange x₁).symm u := by
-  have hu' : |u.1 / 2| < 5⁻¹ := hu
-  rw [abs_lt] at hu'
+  -- The target lies in the target `(-1, 1)` of the sine, read in the coordinate `u₁ / 2`.
+  have hu' : 2⁻¹ * u.1 ∈ Ioo (-1) 1 := hu.1.1
+  rw [mem_Ioo] at hu'
+  rw [funext (signedCoordChange_symm_apply x₁)]
   exact (contDiffAt_const.add (contDiffAt_const.mul ((contDiffAt_arcsin (by linarith)
     (by linarith)).comp u (contDiffAt_fst.div_const 2)))).prodMk
     (contDiffAt_snd.add contDiffAt_const)
@@ -230,7 +216,7 @@ private def criticalChart (y₀ : 𝕋) : OpenPartialHomeomorph 𝕋 (ℝ × ℝ
 
 private theorem criticalChart_apply (y₀ y : 𝕋) :
     criticalChart y₀ y = signedCoord (chartAt (ℝ × ℝ) y₀ y₀) (chartAt (ℝ × ℝ) y₀ y) :=
-  (rfl)
+  congrFun (coe_signedCoordChange _) _
 
 /-- A point of the source of the chart at `y₀` is the image of its coordinate. -/
 private theorem mk_chartAt_of_mem_source {y₀ y : 𝕋} (hy : y ∈ (chartAt (ℝ × ℝ) y₀).source) :
@@ -252,7 +238,8 @@ private theorem sin_chartAt_self_fst_eq_zero {y₀ : 𝕋}
 private theorem criticalChart_mem_maximalAtlas (y₀ : 𝕋) :
     criticalChart y₀ ∈ IsManifold.maximalAtlas 𝓘(ℝ, ℝ × ℝ) ∞ 𝕋 :=
   trans_mem_maximalAtlas_of_contDiffAt (IsManifold.chart_mem_maximalAtlas y₀)
-    (fun _ _ ↦ (contDiff_signedCoord _).contDiffAt) fun _ hu ↦ contDiffAt_signedCoordChange_symm hu
+    (fun _ _ ↦ by rw [coe_signedCoordChange]; exact (contDiff_signedCoord _).contDiffAt)
+    fun _ hu ↦ contDiffAt_signedCoordChange_symm hu
 
 /-- The derivative of `criticalChart y₀` at the image of a point `x` of the chart target: the
 derivative of the signed Morse coordinates at `x`. -/

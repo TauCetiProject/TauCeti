@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.LinearSlice
 import TauCeti.Dynamics.Flow.Lyapunov
 import TauCeti.Geometry.Manifold.IntegralCurve.Monotone
 import TauCeti.Geometry.Manifold.MFDeriv.NormedSpace
+import TauCeti.Geometry.Manifold.Morse.CriticalPoints
 import TauCeti.Geometry.Manifold.PullbackGroupoid
 
 /-!
@@ -94,7 +95,7 @@ critical point `p` is the centre of the chart.
   `TauCeti.IsBottAdaptedPseudoGradient.biUnion_stableSet_preimage_singleton_eq_setOf_lt`: for a
   function with values in `[a, b]` whose critical points are the levels `a` and `b`, the unstable
   set of the level `b` is `{a < f}` and the stable set of the level `a` is `{f < b}` (each needs
-  only the bound on `f` and the criticality of the level that it excludes).
+  only the bound on `f` at the level that it excludes).
 * `TauCeti.IsBottAdaptedPseudoGradient.flow_zero`,
   `TauCeti.IsBottAdaptedPseudoGradient.flow_zero_apply`,
   `TauCeti.IsBottAdaptedPseudoGradient.stableSet_zero` and
@@ -667,37 +668,37 @@ theorem le_apply_unstableEndpoint (y : M) : f y ≤ f (hX.unstableEndpoint y) :=
       simpa using hX.antitone_flow y ht
 
 /-- **The unstable manifold of the top level** of a function with two critical values. If
-`a ≤ f` with `a < b`, every critical point of `f` lies at the level `a` or `b`, and every point at
-the level `a` is critical, then the unstable set of the level `f = b` is the complement `{a < f}`
-of the level `f = a`. -/
+`a ≤ f` with `a < b` and every critical point of `f` lies at the level `a` or `b`, then the unstable
+set of the level `f = b` is the complement `{a < f}` of the level `f = a`. -/
 theorem biUnion_unstableSet_preimage_singleton_eq_setOf_lt {a b : ℝ} (hab : a < b)
-    (hf : ∀ y, a ≤ f y) (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a)
-    (ha : ∀ y, f y = a → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0) :
+    (hf : ∀ y, a ≤ f y) (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
     ⋃ p ∈ f ⁻¹' {b}, hX.flow.unstableSet p = {y | a < f y} := by
   ext y
   rw [hX.mem_biUnion_unstableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
   have hp := hcrit _ (hX.mfderiv_unstableEndpoint_eq_zero y)
   refine ⟨fun h ↦ (hf y).lt_of_ne fun hy ↦ ?_,
     fun hy ↦ hp.resolve_right fun h ↦ (hy.trans_le (hX.le_apply_unstableEndpoint y)).ne' h⟩
-  -- A point at the level `a` is critical, so it is its own backward endpoint.
-  rw [hX.unstableEndpoint_eq_self_of_mfderiv_eq_zero (ha y hy.symm), ← hy] at h
+  -- A point at the level `a` is a global minimum, hence critical and its own backward endpoint.
+  have hmin : IsLocalMin f y := .of_forall fun z ↦ hy.symm.trans_le (hf z)
+  rw [hX.unstableEndpoint_eq_self_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
+    (hmin.mem_criticalPoints BoundarylessManifold.isInteriorPoint)), ← hy] at h
   exact hab.ne h
 
 /-- **The stable manifold of the bottom level** of a function with two critical values. If
-`f ≤ b` with `a < b`, every critical point of `f` lies at the level `a` or `b`, and every point at
-the level `b` is critical, then the stable set of the level `f = a` is the complement `{f < b}` of
-the level `f = b`. -/
+`f ≤ b` with `a < b` and every critical point of `f` lies at the level `a` or `b`, then the stable
+set of the level `f = a` is the complement `{f < b}` of the level `f = b`. -/
 theorem biUnion_stableSet_preimage_singleton_eq_setOf_lt {a b : ℝ} (hab : a < b)
-    (hf : ∀ y, f y ≤ b) (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a)
-    (hb : ∀ y, f y = b → mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0) :
+    (hf : ∀ y, f y ≤ b) (hcrit : ∀ y, mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f y = 0 → f y = b ∨ f y = a) :
     ⋃ r ∈ f ⁻¹' {a}, hX.flow.stableSet r = {y | f y < b} := by
   ext y
   rw [hX.mem_biUnion_stableSet_iff, mem_preimage, mem_singleton_iff, mem_ofPred_eq]
   have hp := hcrit _ (hX.mfderiv_stableEndpoint_eq_zero y)
   refine ⟨fun h ↦ (hf y).lt_of_ne fun hy ↦ ?_,
     fun hy ↦ hp.resolve_left fun h ↦ ((hX.apply_stableEndpoint_le y).trans_lt hy).ne h⟩
-  -- A point at the level `b` is critical, so it is its own forward endpoint.
-  rw [hX.stableEndpoint_eq_self_of_mfderiv_eq_zero (hb y hy), hy] at h
+  -- A point at the level `b` is a global maximum, hence critical and its own forward endpoint.
+  have hmax : IsLocalMax f y := .of_forall fun z ↦ (hf z).trans_eq hy.symm
+  rw [hX.stableEndpoint_eq_self_of_mfderiv_eq_zero (mem_criticalPoints_iff_mfderiv_eq_zero.1
+    (hmax.mem_criticalPoints BoundarylessManifold.isInteriorPoint)), hy] at h
   exact hab.ne' h
 
 /-- The forward endpoint map of `-X`, adapted to `-f`, is the backward endpoint map of `X`. -/
