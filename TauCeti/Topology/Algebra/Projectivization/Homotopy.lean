@@ -18,8 +18,7 @@ An injective linear map `f : V → W` induces the map `[v] ↦ [f v]` of project
 (`Projectivization.map`), which is continuous when `f` is (`Projectivization.continuous_map`).
 For a family of injective linear maps `f t` with `f t v` jointly continuous in `t` and `v`, the
 induced maps are jointly continuous in `t` and the point
-(`Projectivization.continuous_map_family`): on representatives the map is `(t, v) ↦ [f t v]`, and
-`T × (V ∖ 0) → T × ℙ K V` is an open quotient map.
+(`Projectivization.continuous_map_family`, in `TauCeti.Topology.Algebra.Projectivization`).
 
 The general linear group of a finite-dimensional complex vector space is path connected
 (`ContinuousLinearEquiv.exists_continuous_path_refl`), so along a path of automorphisms from the
@@ -36,8 +35,6 @@ homology class.
 
 ## Main results
 
-* `Projectivization.continuous_map_family`: the maps induced by a jointly continuous family of
-  injective linear maps depend jointly continuously on the parameter and the point.
 * `ContinuousLinearEquiv.homotopic_id_mapProjectivization`: the homeomorphism of `ℙ ℂ V` induced
   by an automorphism of a finite-dimensional complex normed space `V` is homotopic to the identity.
 * `Projectivization.homotopic_map`: the maps of complex projective spaces induced by any two
@@ -57,26 +54,6 @@ open Function
 open scoped LinearAlgebra.Projectivization unitInterval
 
 namespace Projectivization
-
-section Family
-
-variable {K V W T : Type*} [DivisionRing K] [AddCommGroup V] [Module K V] [TopologicalSpace V]
-  [ContinuousConstSMul Kˣ V] [AddCommGroup W] [Module K W] [TopologicalSpace W]
-  [TopologicalSpace T]
-
-/-- **Families of maps induced on projective spaces.** For injective linear maps `f t : V → W`
-such that `f t v` depends jointly continuously on `t` and `v`, the map `(t, [v]) ↦ [f t v]` is
-continuous on `T × ℙ K V`, provided scalar multiplication by units of `K` is continuous on `V`. -/
-theorem continuous_map_family {f : T → V →ₗ[K] W} (hf : ∀ t, Injective (f t))
-    (hc : Continuous fun p : T × V ↦ f p.1 p.2) :
-    Continuous fun p : T × ℙ K V ↦ map (f p.1) (hf p.1) p.2 := by
-  rw [(IsOpenQuotientMap.id.prodMap isOpenQuotientMap_mk').isQuotientMap.continuous_iff]
-  -- On representatives the map is `(t, v) ↦ [f t v]`.
-  refine (continuous_mk (hc.comp (continuous_fst.prodMk (continuous_subtypeVal.comp
-    continuous_snd))) fun x ↦ (map_ne_zero_iff _ (hf x.1)).2 x.2.property).congr fun x ↦ ?_
-  simp [mk'_eq_mk, map_mk]
-
-end Family
 
 variable {V W : Type*} [NormedAddCommGroup V] [NormedSpace ℂ V] [FiniteDimensional ℂ V]
   [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
