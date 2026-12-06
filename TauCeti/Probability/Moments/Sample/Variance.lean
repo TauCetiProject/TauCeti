@@ -17,10 +17,12 @@ The algebraic definition and identities of `TauCeti.sampleVariance` are in
 
 For `r ≥ 2` real random variables that are square-integrable, pairwise independent, and have a
 common mean and a common variance `v`, the sample variance has expectation `v`. For a pairwise
-independent, identically distributed sequence, the sample mean of the first `R` terms converges
-almost surely to the mean (Etemadi's strong law of large numbers, Mathlib's
-`ProbabilityTheory.strong_law_ae`); if the sequence is square-integrable, the sample variance of
-the first `R` terms converges almost surely to the variance. No assumption on the measure is
+independent, identically distributed, integrable sequence, the sample mean of the first `R` terms
+converges almost surely to the mean: this is `TauCeti.tendsto_finiteMean_ae` in
+`TauCeti.Probability.StrongLaw` (Etemadi's strong law of large numbers, Mathlib's
+`ProbabilityTheory.strong_law_ae`). We use this result here to prove that, if the sequence is
+square-integrable, the sample variance of the first `R` terms converges almost surely to the
+variance. No assumption on the measure is
 needed: pairwise independence of a variable that is not almost everywhere zero forces a
 probability measure, and otherwise both sides vanish.
 
