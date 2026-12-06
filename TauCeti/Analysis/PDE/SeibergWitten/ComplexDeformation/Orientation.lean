@@ -35,18 +35,21 @@ family `u` of `c` vectors of `C`, the element of the determinant line correspond
 `(a₀ ∧ J₁ a₀ ∧ ⋯) ⊗ φ` under `LinearMap.detLineEquivOfIsCompl` lies in the complex orientation of
 `δ_ω`, for any functional `φ` positive on `(g, 0) ∧ (0, (√2 / 2) g ω) ∧ u₀ ∧ J′ u₀ ∧ ⋯`
 (`isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`). With
-`g = 1`, `C = H⁰ ⊕ H⁺` and the `uᵢ` self-dual forms orthogonal to `ω`, the frame of `C` is the frame
-`1` of `H⁰` followed by the frame `(ω_u, ρ₀, J′ ρ₀, …)` of `H⁺`: this is the complex orientation in
-the declared target order `H¹`, then `H⁰ ⊕ H⁺`. For `S¹ × S¹ × S²` with its product Kähler
-structure and `J ∂_s = ∂_t`, `H¹` has the frame `(ds, dt)` with `J₁ ds = dt` and `H⁰ ⊕ H⁺` the frame
-`(1, ω_u)`. The identification of the kernel and the cokernel with harmonic forms (Hodge theory)
-is not done here; the statement takes the complement `C` as a hypothesis, as
+`g = 1`, `C = H⁰ ⊕ H⁺` and `uᵢ = (0, ρᵢ)` with each `ρᵢ` self-dual and pointwise orthogonal to
+`ω`, the frame of `C` is the frame `1` of `H⁰` followed by the frame `(ω_u, ρ₀, J′ ρ₀, …)` of `H⁺`:
+this is the complex orientation in the declared target order `H¹`, then `H⁰ ⊕ H⁺`. For
+`S¹ × S¹ × S²` with its product Kähler structure and `J ∂_s = ∂_t`, `H¹` has the frame `(ds, dt)`
+with `J₁ ds = dt` and `H⁰ ⊕ H⁺` the frame `(1, ω_u)`. The identification of the kernel and the
+cokernel with harmonic forms (Hodge theory) is not done here; the statement takes the complement
+`C` as a hypothesis, as
 `TauCeti.SeibergWitten.sameRay_detLineEquivOfIsCompl_asdDeformationDetLineEquiv` does for `δ₀`.
 
 ## Main results
 
 * `TauCeti.SeibergWitten.deformationTargetComplexStructure_mk_zero_eq`: `J′(g, 0) = (0, η)` for
   the self-dual form `η = (√2 / 2) g ω`.
+* `TauCeti.SeibergWitten.zero_mk_mem_of_mk_zero_mem`: a `J′`-stable submodule containing `(g, 0)`
+  contains `(0, η)`.
 * `isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul`: complex
   frames `(a₀, J₁ a₀, …)` of the kernel and `(g, 0), (0, (√2 / 2) g ω), u₀, J′ u₀, …` of a
   complement are complex positive for the complex orientation of `δ_ω`.
@@ -88,6 +91,18 @@ theorem deformationTargetComplexStructure_mk_zero_eq {g : SmoothForm I M ℝ 0}
   · simp
   · simp [hη]
 
+/-- A `J′`-stable submodule containing `(g, 0)` contains `(0, η)` for the self-dual form
+`η = (√2 / 2) g ω`, since `J′(g, 0) = (0, η)`. -/
+theorem zero_mk_mem_of_mk_zero_mem
+    {C : Submodule ℝ (SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o)}
+    (hCJ : ∀ y ∈ C, deformationTargetComplexStructure o J hJo y ∈ C)
+    {g : SmoothForm I M ℝ 0} (hg : (g, 0) ∈ C) {η : SmoothForm.selfDualForms (I := I) (M := M) o}
+    (hη : (η : SmoothForm I M ℝ 2) =
+      (√2 / 2 : ℝ) • SmoothForm.wedge (J.kahlerTwoForm hJo.inner_apply_apply) g) :
+    ((0, η) : SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o) ∈ C := by
+  rw [← deformationTargetComplexStructure_mk_zero_eq o J hJo hη]
+  exact hCJ _ hg
+
 /-- **The Kähler calibration of the complex orientation of `δ_ω`.** Let the kernel of `δ_ω` have
 dimension `2 n`, and let `C` be a complement of its range of dimension `2 c + 2`, stable under
 `J′` and containing `(g, 0)` for a function `g`. Put `η = (√2 / 2) g ω`, so that
@@ -97,11 +112,11 @@ element of the determinant line corresponding under `LinearMap.detLineEquivOfIsC
 `(a₀ ∧ J₁ a₀ ∧ ⋯) ⊗ φ`, for a functional `φ` positive on `(g, 0) ∧ (0, η) ∧ u₀ ∧ J′ u₀ ∧ ⋯`,
 lies in the complex orientation of `δ_ω`.
 
-For `g = 1` the frame of `C` begins with `(1, ω_u)`. When `C` is `H⁰ ⊕ H⁺` and the `uᵢ` are
-self-dual forms orthogonal to `ω`, it is the frame `1` of `H⁰` followed by the frame
-`(ω_u, ρ₀, J′ ρ₀, …)` of `H⁺`, in the declared target order. For `S¹ × S¹ × S²` with its product
-Kähler structure and `J ∂_s = ∂_t`, `n = 1`, `c = 0`, and `H¹` has the frame `(ds, dt)` with
-`J₁ ds = dt`. -/
+For `g = 1` the frame of `C` begins with `(1, ω_u)`. When `C` is `H⁰ ⊕ H⁺` and `uᵢ = (0, ρᵢ)`
+with each `ρᵢ` self-dual and pointwise orthogonal to `ω` (so that `J′ uᵢ` stays in `H⁺`), it is
+the frame `1` of `H⁰` followed by the frame `(ω_u, ρ₀, J′ ρ₀, …)` of `H⁺`, in the declared target
+order. For `S¹ × S¹ × S²` with its product Kähler structure and `J ∂_s = ∂_t`, `n = 1`, `c = 0`,
+and `H¹` has the frame `(ds, dt)` with `J₁ ds = dt`. -/
 theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsCompl_symm_tmul
     [FiniteDimensional ℝ (LinearMap.ker (complexDeformationOperator o J hJo))]
     {C : Submodule ℝ (SmoothForm I M ℝ 0 × SmoothForm.selfDualForms (I := I) (M := M) o)}
@@ -118,7 +133,7 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
       (√2 / 2 : ℝ) • SmoothForm.wedge (J.kahlerTwoForm hJo.inner_apply_apply) g)
     {u : Fin c → C} {φ : Dual ℝ (detLine ℝ C)}
     (hφ : 0 < φ (ιMulti ℝ _ ((Fin.cons ⟨(g, 0), hg⟩ (Fin.cons
-      ⟨(0, η), by rw [← deformationTargetComplexStructure_mk_zero_eq o J hJo hη]; exact hCJ _ hg⟩
+      ⟨(0, η), zero_mk_mem_of_mk_zero_mem o J hJo hCJ hg hη⟩
         (((deformationTargetComplexStructure o J hJo).restrict C hCJ).complexRealFrame u)) :
           Fin (2 * c + 1 + 1) → C) ∘ Fin.cast hCc))) :
     (isComplexLinearMap_complexDeformationOperator o J hJo).IsComplexPositiveDetLine
@@ -130,13 +145,12 @@ theorem isComplexPositiveDetLine_complexDeformationOperator_detLineEquivOfIsComp
   have : FiniteDimensional ℝ C := .of_finrank_pos (by omega)
   set JC := (deformationTargetComplexStructure o J hJo).restrict C hCJ
   -- The frame of `C` is the complex frame of `(g, 0), u₀, …`, since `J′(g, 0) = (0, η)`.
-  have hc : JC ⟨(g, 0), hg⟩ = ⟨(0, η), by
-      rw [← deformationTargetComplexStructure_mk_zero_eq o J hJo hη]; exact hCJ _ hg⟩ :=
+  have hmem := zero_mk_mem_of_mk_zero_mem o J hJo hCJ hg hη
+  have hc : JC ⟨(g, 0), hg⟩ = ⟨(0, η), hmem⟩ :=
     Subtype.ext ((AlmostComplexStructure.coe_restrict_apply _ _ _ _).trans
       (deformationTargetComplexStructure_mk_zero_eq o J hJo hη))
-  have hframe : (Fin.cons ⟨(g, 0), hg⟩ (Fin.cons ⟨(0, η), by
-      rw [← deformationTargetComplexStructure_mk_zero_eq o J hJo hη]; exact hCJ _ hg⟩
-        (JC.complexRealFrame u)) : Fin (2 * c + 1 + 1) → C) ∘ Fin.cast hCc =
+  have hframe : (Fin.cons ⟨(g, 0), hg⟩ (Fin.cons ⟨(0, η), hmem⟩ (JC.complexRealFrame u)) :
+      Fin (2 * c + 1 + 1) → C) ∘ Fin.cast hCc =
       JC.complexRealFrame (Fin.cons ⟨(g, 0), hg⟩ u) ∘ Fin.cast (hCc.trans (by ring)) := by
     rw [AlmostComplexStructure.complexRealFrame_cons, hc]
     funext j
