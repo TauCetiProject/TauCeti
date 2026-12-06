@@ -117,28 +117,6 @@ theorem kroneckerThetaTerm_of_ne (t : ℝ) {l : ι → ℂ} (hl : l ≠ -z) :
         Real.exp (-Real.pi * (hermitianPairing h (z + l) (z + l)).re * t) := by
   simp [kroneckerThetaTerm, hl]
 
-/-- For a positive definite form, a summand of the series is
-`conj(z + l)^ν · exp(2πi Im H(l, w)) / (Re H(z + l, z + l))^s` for every `l`, including the
-singular point `l = -z`, where both sides vanish, provided `s ≠ 0`. -/
-theorem kroneckerTerm_eq_div_cpow_re (hh : ∀ i, 0 < h i) {s : ℂ} (hs : s ≠ 0) (l : ι → ℂ) :
-    kroneckerTerm h ν z w s l =
-      (∏ i, conj (z i + l i) ^ ν i) * exp (2 * Real.pi * I * (hermitianPairing h l w).im) /
-        ((hermitianPairing h (z + l) (z + l)).re : ℂ) ^ s := by
-  by_cases hl : l = -z
-  · subst hl
-    simp [zero_cpow hs]
-  · rw [kroneckerTerm_eq_cpow _ _ _ _ hh hl, hermitianPairing_self, ofReal_re]
-
-/-- The norm of a summand of the series is
-`‖conj(z + l)^ν · exp(2πi Im H(l, w))‖ / (Re H(z + l, z + l))^(Re s)` when `Re s ≠ 0`. -/
-private theorem norm_kroneckerTerm_eq_div_rpow (hh : ∀ i, 0 < h i) {s : ℂ} (hs : s.re ≠ 0)
-    (l : ι → ℂ) :
-    ‖kroneckerTerm h ν z w s l‖ =
-      ‖(∏ i, conj (z i + l i) ^ ν i) * exp (2 * Real.pi * I * (hermitianPairing h l w).im)‖ /
-        (hermitianPairing h (z + l) (z + l)).re ^ s.re := by
-  rw [kroneckerTerm_eq_div_cpow_re ν z w hh (fun h0 ↦ hs (by simp [h0])) l, norm_div,
-    norm_cpow_eq_rpow_re_of_nonneg (re_hermitianPairing_self_nonneg (fun i ↦ (hh i).le) _) hs]
-
 /-- A theta summand at `t > 0` is at most `k! (π t)⁻ᵏ` times the norm of the summand of the
 series at `s = k`. -/
 private theorem norm_kroneckerThetaTerm_le (hh : ∀ i, 0 < h i) {t : ℝ} (ht : 0 < t) (k : ℕ)
