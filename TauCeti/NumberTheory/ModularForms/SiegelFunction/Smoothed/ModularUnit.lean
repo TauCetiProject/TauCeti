@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Order
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.Smoothed.Basic
 import TauCeti.Algebra.Ring.Int.Parity
+import TauCeti.LinearAlgebra.Matrix.RationalVector
 
 /-!
 # Smoothed Siegel units on `X(N)` and their orders at the cusps
@@ -31,8 +32,13 @@ parameter `q^{1/N}`, is `N` times the smoothed Bernoulli exponent
 * `TauCeti.ModularForm.tendsto_log_norm_smoothedTheta_smul_div_log_norm_q`: the logarithmic
   `q`-order of `c-g_r` at the cusp `γ ∞` is `c² B₂({(r γ)₁})/2 - B₂({c (r γ)₁})/2`, for every
   real `r` with `c r ∉ ℤ²`.
+* `TauCeti.ModularForm.tendsto_log_norm_smoothedTheta_div_log_norm_q`: the case `γ = 1`; the
+  logarithmic `q`-order of `c-g_{α,β}` at `i∞` is `c² B₂({α})/2 - B₂({c α})/2`, with
+  `B₂(x) = x² - x + 1/6`. For example `α = 1/2`, `c = 5` gives `25 · (-1/24) - (-1/24) = -1`.
 * `TauCeti.ModularForm.isSiegelUnitData_smoothing_iff`: the Kubert–Lang conditions for the family
   `(a, c a)` with exponents `(c², -1)`.
+* `TauCeti.ModularForm.twelve_dvd_gcd_mul_sq_sub_one_of_coprime`: the last of these conditions
+  holds for every `c` prime to `6`.
 * `TauCeti.ModularForm.smoothedSiegelUnit`: the smoothed Siegel unit `c-g_{a/N}` as a meromorphic
   function on `X(N)`, with value `c-θ(τ, a₁ τ / N + a₂ / N)` at the orbit of `τ`
   (`TauCeti.ModularForm.smoothedSiegelUnit_ofQuotient_mk`).
@@ -106,6 +112,18 @@ theorem tendsto_log_norm_smoothedTheta_smul_div_log_norm_q {c : ℕ} {r : Fin 2 
   push_cast
   ring
 
+/-- **The order at `i∞` of a smoothed Siegel unit.** For `c r ∉ ℤ²`, the logarithmic `q`-order of
+`c-g_r(τ) = c-θ(τ, r₁ τ + r₂)` is the smoothed Bernoulli exponent
+`c² B₂({r₁})/2 - B₂({c r₁})/2`, with `{·}` the fractional part:
+`log ‖c-g_r(τ)‖ / log ‖e^{2π i τ}‖` tends to it as `Im τ → ∞`. -/
+theorem tendsto_log_norm_smoothedTheta_div_log_norm_q {c : ℕ} {r : Fin 2 → ℝ}
+    (hr : ∀ s : Fin 2 → ℤ, (c : ℝ) • r ≠ fun i ↦ (s i : ℝ)) :
+    Tendsto (fun τ : ℍ ↦ Real.log ‖smoothedTheta c τ (r 0 * τ + r 1)‖ /
+      Real.log ‖cexp (2 * π * I * (τ : ℂ))‖) atImInfty
+      (𝓝 (c ^ 2 * bernoulliFun 2 (Int.fract (r 0)) / 2 -
+        bernoulliFun 2 (Int.fract (c * r 0)) / 2)) := by
+  simpa using tendsto_log_norm_smoothedTheta_smul_div_log_norm_q hr 1
+
 /-! ### The smoothed Siegel unit as a modular unit on `X(N)` -/
 
 variable {N : ℕ} {c : ℕ} {a : Fin 2 → ℤ}
@@ -114,7 +132,7 @@ variable {N : ℕ} {c : ℕ} {a : Fin 2 → ℤ}
 exponents `(c², -1)` satisfies the Kubert–Lang conditions of level `N` exactly when `c a ∉ N ℤ²`
 and `12 ∣ gcd(12, N) (c² - 1)`. The quadratic conditions hold identically, since
 `c² aᵢ aⱼ - (c aᵢ) (c aⱼ) = 0`; the last condition holds for every `c` prime to `6`
-(`Int.twentyFour_dvd_sq_sub_one_of_isCoprime`). -/
+(`TauCeti.ModularForm.twelve_dvd_gcd_mul_sq_sub_one_of_coprime`). -/
 theorem isSiegelUnitData_smoothing_iff :
     IsSiegelUnitData N Finset.univ ![a, (c : ℤ) • a] ![(c : ℤ) ^ 2, -1] ↔
       (¬ ∀ j, (N : ℤ) ∣ c * a j) ∧ (12 : ℤ) ∣ Nat.gcd 12 N * ((c : ℤ) ^ 2 - 1) := by
@@ -133,6 +151,15 @@ theorem isSiegelUnitData_smoothing_iff :
     · exact ⟨0, by ring⟩
     · exact ⟨0, by ring⟩
     · simpa [sub_eq_add_neg] using h12
+
+variable (N) in
+/-- For `c` prime to `6`, `12 ∣ gcd(12, N) (c² - 1)`, the last Kubert–Lang condition of
+`TauCeti.ModularForm.isSiegelUnitData_smoothing_iff`, holds at every level `N`, since
+`24 ∣ c² - 1`. -/
+theorem twelve_dvd_gcd_mul_sq_sub_one_of_coprime (hc : c.Coprime 6) :
+    (12 : ℤ) ∣ Nat.gcd 12 N * ((c : ℤ) ^ 2 - 1) :=
+  (dvd_trans (by norm_num) (Int.twentyFour_dvd_sq_sub_one_of_isCoprime
+    (Nat.isCoprime_iff_coprime.mpr hc))).mul_left _
 
 variable (N c a) in
 /-- **Kato's smoothed Siegel unit** `c-g_{a/N}` as a meromorphic function on `X(N)`: the Siegel
@@ -194,6 +221,11 @@ theorem smoothedSiegelUnit_ne_zero_iff :
     isSiegelUnitData_smoothing_iff, and_iff_right]
   exact (map_ne_zero _).mpr (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero))
 
+/-- For `c` prime to `6`, the smoothed Siegel unit is not zero as soon as `c a ∉ N ℤ²`. -/
+theorem smoothedSiegelUnit_ne_zero (hc : c.Coprime 6) (ha : ¬ ∀ j, (N : ℤ) ∣ c * a j) :
+    smoothedSiegelUnit N c a ≠ 0 :=
+  smoothedSiegelUnit_ne_zero_iff.mpr ⟨ha, twelve_dvd_gcd_mul_sq_sub_one_of_coprime N hc⟩
+
 /-- **`SL(2, ℤ)` permutes the smoothed Siegel units.** For `c` prime to `6`, the action of
 `γ ∈ SL(2, ℤ)` on the function field of `X(N)` sends `c-g_{a/N}` to `c-g_{a γ/N}`, with the row
 vector `a` multiplied on the right by `γ`, and with no root of unity. -/
@@ -215,7 +247,7 @@ theorem unop_modularFunctionAction_smoothedSiegelUnit (hc : c.Coprime 6) (γ : S
     rw [modularFunctionAction_apply_ofQuotient, smoothedSiegelUnit_ofQuotient_mk ha h12,
       smoothedSiegelUnit_ofQuotient_mk hγa h12]
     have hτ := smoothedTheta_smul hc γ (fun j ↦ (a j : ℝ) / N) τ
-    rw [vecMul_map_div] at hτ
+    rw [vecMul_div_eq_intCast_vecMul_div] at hτ
     push_cast at hτ
     rw [hτ]
   · rw [smoothedSiegelUnit_def, smoothedSiegelUnit_def, siegelMeromorphicFunction_of_not h,
@@ -239,8 +271,8 @@ theorem order_smoothedSiegelUnit_ofCusp (ha : ¬ ∀ j, (N : ℤ) ∣ c * a j)
   rw [smoothedSiegelUnit_def, AddValuation.map_mul, MeromorphicFunction.order_algebraMap
     (pow_ne_zero _ (neg_ne_zero.mpr one_ne_zero)), zero_add,
     order_siegelMeromorphicFunction_ofCusp h γ, Fin.sum_univ_two]
-  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one, vecMul_map_div,
-    smul_vecMul]
+  simp only [Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
+    vecMul_div_eq_intCast_vecMul_div, smul_vecMul]
   simp only [Pi.smul_apply, smul_eq_mul]
   push_cast
   ring
