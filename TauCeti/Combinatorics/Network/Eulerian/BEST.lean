@@ -50,18 +50,15 @@ private instance [Finite V] [∀ u v, Finite (Q u v)] (s : V)
   classical
   let := Fintype.ofFinite V
   let (u v : V) : Fintype (Q u v) := Fintype.ofFinite _
-  exact Finite.of_injective (fun l ↦ (⟨l.val, l.property.1⟩ :
-    {l : List (Σ u v, Q u v) // l.Nodup}))
-    (fun _ _ h ↦ Subtype.ext
-      (congrArg (fun z : {l : List (Σ u v, Q u v) // l.Nodup} ↦ z.val) h))
+  have h : {l : List (Σ u v, Q u v) | l.Nodup ∧
+      (∀ a, a ∈ l ↔ a.1 = x) ∧
+      (if x = s then l.head? = some first else
+        ∃ e : Q x (p x), l.getLast? = some ⟨x, p x, e⟩)} ⊆
+      {l | l.Nodup} := fun _ hl ↦ hl.1
+  have : Finite {l : List (Σ u v, Q u v) // l.Nodup} := inferInstance
+  exact Finite.of_injective (Set.inclusion h) (Set.inclusion_injective h)
 
 variable [Fintype V] [∀ u v, Fintype (Q u v)]
-
-private theorem card_outgoing [DecidableEq V] (x : V) :
-    (univ.filter (fun a : Σ u v, Q u v ↦ a.1 = x)).card = outDegree Q x := by
-  rw [← Fintype.card_subtype]
-  rw [outDegree_def]
-  exact Fintype.card_congr (Equiv.sigmaSubtype (β := fun u ↦ Σ v, Q u v) x)
 
 private theorem card_orders_head {s t : V} (e : Q s t) :
     Nat.card {l : List (Σ u v, Q u v) // l.Nodup ∧ (∀ a, a ∈ l ↔ a.1 = s) ∧
@@ -69,7 +66,7 @@ private theorem card_orders_head {s t : V} (e : Q s t) :
   classical
   have h := (univ.filter (fun a : Σ u v, Q u v ↦ a.1 = s)).natCard_nodup_lists_head?
     (a := ⟨s, t, e⟩) (by simp)
-  rw [card_outgoing (Q := Q)] at h
+  rw [card_filter_fst_eq_outDegree Q] at h
   simpa only [mem_filter, mem_univ, true_and] using h
 
 private theorem card_orders_last {x y : V} :
@@ -77,35 +74,16 @@ private theorem card_orders_last {x y : V} :
       ∃ e : Q x y, l.getLast? = some ⟨x, y, e⟩} =
         Fintype.card (Q x y) * (outDegree Q x - 1).factorial := by
   classical
-  let L (e : Q x y) := {l : List (Σ u v, Q u v) // l.Nodup ∧
-    (∀ a, a ∈ l ↔ a.1 = x) ∧ l.getLast? = some ⟨x, y, e⟩}
-  let (e : Q x y) : Finite (L e) := Finite.of_injective
-    (fun l : L e ↦ (⟨l.val, l.property.1⟩ : {l : List (Σ u v, Q u v) // l.Nodup}))
-    (fun _ _ h ↦ Subtype.ext
-      (congrArg (fun z : {l : List (Σ u v, Q u v) // l.Nodup} ↦ z.val) h))
-  let f : (Σ e, L e) → {l : List (Σ u v, Q u v) // l.Nodup ∧
-      (∀ a, a ∈ l ↔ a.1 = x) ∧ ∃ e : Q x y, l.getLast? = some ⟨x, y, e⟩} :=
-    fun a ↦ ⟨a.2.val, a.2.property.1, a.2.property.2.1, a.1, a.2.property.2.2⟩
-  have hf : Function.Bijective f := by
-    constructor
-    · rintro ⟨e, l⟩ ⟨e', l'⟩ h
-      have hl := congrArg Subtype.val h
-      have he : e = e' := by
-        have := l.property.2.2.symm.trans (hl ▸ l'.property.2.2)
-        simpa only [Option.some.injEq, Sigma.mk.inj_iff, heq_eq_eq, true_and] using this
-      subst e'
-      have hll : l = l' := Subtype.ext hl
-      subst l'
-      rfl
-    · rintro ⟨l, hn, hm, e, he⟩
-      exact ⟨⟨e, l, hn, hm, he⟩, rfl⟩
-  rw [← Nat.card_congr (Equiv.ofBijective f hf), Nat.card_sigma]
-  have hcard (e : Q x y) : Nat.card (L e) = (outDegree Q x - 1).factorial := by
-    have h := (univ.filter (fun a : Σ u v, Q u v ↦ a.1 = x)).natCard_nodup_lists_getLast?
-      (a := ⟨x, y, e⟩) (by simp)
-    rw [card_outgoing (Q := Q)] at h
-    simpa only [mem_filter, mem_univ, true_and] using h
-  simp only [hcard, sum_const, card_univ, smul_eq_mul]
+  let i : Q x y ↪ Σ u v, Q u v :=
+    (Function.Embedding.sigmaMk (β := fun v ↦ Q x v) y).trans
+      (Function.Embedding.sigmaMk (β := fun u ↦ Σ v, Q u v) x)
+  have h := (univ.filter (fun a : Σ u v, Q u v ↦ a.1 = x)).natCard_nodup_lists_getLast?_mem
+    (univ.map i) (by
+      rintro a ha
+      obtain ⟨e, _, rfl⟩ := mem_map.mp ha
+      simp [i])
+  rw [card_filter_fst_eq_outDegree Q, card_map, card_univ] at h
+  simpa [i, Function.Embedding.trans_apply] using h
 
 private theorem card_localOrders [DecidableEq V] {s t : V} (e : Q s t) (p : V → V) (x : V) :
     Nat.card (LocalOrders Q s ⟨s, t, e⟩ p x) =
@@ -175,33 +153,28 @@ theorem card_eq {s : V} (hs : 0 < outDegree Q s) :
       (arborescenceSum (fun u v ↦ Fintype.card (Q u v)) s *
         ∏ v, (outDegree Q v - 1).factorial) := by
   classical
-  let f : (Σ a : Σ t, Q s t,
-      {o : LastExitOrders Q s // (o.orders s).head? = some ⟨s, a.1, a.2⟩}) →
-        LastExitOrders Q s := fun a ↦ a.2.val
-  have hf : Function.Bijective f := by
-    constructor
-    · rintro ⟨a, o⟩ ⟨b, o'⟩ h
-      have ho : o.val = o'.val := h
-      have hab : a = b := by
-        have he := o.property.symm.trans (ho ▸ o'.property)
-        exact eq_of_heq (Sigma.mk.inj_iff.mp (Option.some.inj he)).2
-      subst b
-      have hoo : o = o' := Subtype.ext h
-      subst o'
-      rfl
-    · intro o
-      obtain ⟨t, ⟨e⟩⟩ := (outDegree_pos_iff Q s).mp hs
-      have hm : (⟨s, t, e⟩ : Σ u v, Q u v) ∈ o.orders s := by simp
-      cases hl : o.orders s with
-      | nil => simp [hl] at hm
-      | cons a l =>
-        have ha : a.1 = s := (o.mem_orders s a).mp (by simp [hl])
-        rcases a with ⟨x, t, e⟩
-        dsimp only at ha
-        subst x
-        exact ⟨⟨⟨t, e⟩, o, by simp [hl]⟩, rfl⟩
-  rw [← Nat.card_congr (Equiv.ofBijective f hf), Nat.card_sigma]
-  simp only [card_head_eq, sum_const, card_univ, smul_eq_mul, outDegree_def]
+  let f : (Σ t, Q s t) → Option (Σ u v, Q u v) := fun a ↦ some ⟨s, a⟩
+  have hf : Function.Injective f :=
+    fun _ _ h ↦ (Function.Embedding.sigmaMk s).injective (Option.some.inj h)
+  have hhead (o : LastExitOrders Q s) : (o.orders s).head? ∈ Set.range f := by
+    obtain ⟨t, ⟨e⟩⟩ := (outDegree_pos_iff Q s).mp hs
+    have hm : (⟨s, t, e⟩ : Σ u v, Q u v) ∈ o.orders s := by simp
+    have hn := List.ne_nil_of_mem hm
+    have ha := List.head?_eq_some_head hn
+    have hsrc := (o.mem_orders s ((o.orders s).head hn)).mp (List.head_mem hn)
+    generalize (o.orders s).head hn = a at ha hsrc
+    rcases a with ⟨x, t, e⟩
+    dsimp only at hsrc
+    subst x
+    exact ⟨⟨t, e⟩, ha.symm⟩
+  let e := (Equiv.sigmaCongrLeft (β := fun a : Set.range f ↦
+      {o : LastExitOrders Q s // (o.orders s).head? = a.val})
+      (Equiv.ofInjective f hf)).trans
+    (Equiv.sigmaSubtypeFiberEquiv (fun o : LastExitOrders Q s ↦ (o.orders s).head?)
+      (fun a ↦ a ∈ Set.range f) hhead)
+  rw [← Nat.card_congr e, Nat.card_sigma]
+  simp only [Equiv.ofInjective_apply, f, card_head_eq, sum_const, card_univ,
+    smul_eq_mul, outDegree_def]
 
 end LastExitOrders
 
