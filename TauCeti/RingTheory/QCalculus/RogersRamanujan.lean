@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 public import TauCeti.RingTheory.Polynomial.RogersRamanujan
 public import TauCeti.RingTheory.PowerSeries.Jet
-import TauCeti.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.QCalculus.FormalProduct
 import TauCeti.RingTheory.QCalculus.Jet
 
@@ -323,7 +322,8 @@ private theorem modFiveJacobi_charge (e k : ℤ) :
     5 * (k * (k + 1) / 2) - e * k = k * (5 * k + (5 - 2 * e)) / 2 := by
   have heven := Int.two_mul_ediv_two_of_even (Int.even_mul_succ_self k)
   have heq : k * (5 * k + (5 - 2 * e)) = 2 * (5 * (k * (k + 1) / 2) - e * k) := by
-    nlinarith
+    rw [mul_sub, mul_left_comm 2 5, heven]
+    ring
   rw [heq, Int.mul_ediv_cancel_left _ (by decide : (2 : ℤ) ≠ 0)]
 
 private theorem coeff_modFiveJacobi_finite {e : ℕ} (he : e ≤ 5) (n : ℕ) :
@@ -390,24 +390,11 @@ theorem schurAlternatingSeriesTwo_eq_modFiveProduct :
   simpa only [show (5 : ℕ) - 1 = 4 by decide, show (5 : ℤ) - 2 * (1 : ℕ) = 3 by decide,
     schurCharge] using (coeff_modFiveJacobi R (e := 1) (by decide) (by decide) n).symm
 
-private theorem eq_invOfUnit_of_mul_pentagonalSeries_eq {S : R⟦X⟧} {s t : Finset ℕ}
-    (hst : Disjoint s t) (hUnion : s ∪ t = Icc 1 ((5 : ℕ+) : ℕ))
-    (hS : S * pentagonalSeries R = formalQPochhammerResidueProduct R t 5) :
-    S = (formalQPochhammerResidueProduct R s 5).invOfUnit 1 := by
-  have hzero : 0 ∉ s ∪ t := by simp [hUnion]
-  have hs : 0 ∉ s := fun h ↦ hzero (mem_union_left _ h)
-  have ht : 0 ∉ t := fun h ↦ hzero (mem_union_right _ h)
-  have hunit := isUnit_formalQPochhammerResidueProduct (R := R) t 5 ht
-  have heuler := formalQPochhammerResidueProduct_union (R := R) hst 5
-  rw [hUnion, formalQPochhammerResidueProduct_Icc_eq_pentagonalSeries 5] at heuler
-  refine eq_invOfUnit_of_mul_mul_eq S hunit.isRegular.right (by simp [hs]) ?_
-  rwa [← heuler]
-
 /-- The first formal Rogers–Ramanujan identity. Its denominator is the product of the
 Euler factors in residue classes `1` and `4` modulo five. -/
 theorem rogersRamanujanSeries_eq_invOfUnit_modFiveProduct :
     rogersRamanujanSeries R = (formalQPochhammerResidueProduct R {1, 4} 5).invOfUnit 1 :=
-  eq_invOfUnit_of_mul_pentagonalSeries_eq R (t := {5, 3, 2}) (by decide) (by decide)
+  eq_invOfUnit_of_mul_pentagonalSeries_eq 5 (t := {5, 3, 2}) (by decide) (by decide)
     ((rogersRamanujanSeries_mul_pentagonalSeries R).trans
       (schurAlternatingSeries_eq_modFiveProduct R))
 
@@ -415,7 +402,7 @@ theorem rogersRamanujanSeries_eq_invOfUnit_modFiveProduct :
 Euler factors in residue classes `2` and `3` modulo five. -/
 theorem rogersRamanujanSeriesTwo_eq_invOfUnit_modFiveProduct :
     rogersRamanujanSeriesTwo R = (formalQPochhammerResidueProduct R {2, 3} 5).invOfUnit 1 :=
-  eq_invOfUnit_of_mul_pentagonalSeries_eq R (t := {5, 4, 1}) (by decide) (by decide)
+  eq_invOfUnit_of_mul_pentagonalSeries_eq 5 (t := {5, 4, 1}) (by decide) (by decide)
     ((rogersRamanujanSeriesTwo_mul_pentagonalSeries R).trans
       (schurAlternatingSeriesTwo_eq_modFiveProduct R))
 

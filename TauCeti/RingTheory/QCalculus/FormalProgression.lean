@@ -7,10 +7,11 @@ module
 
 public import TauCeti.Algebra.Ring.QPochhammer.Basic
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.PowerSeries
+public import Mathlib.RingTheory.PowerSeries.Inverse
 public import TauCeti.RingTheory.PowerSeries.Jet
 public import TauCeti.RingTheory.PowerSeries.PiTopology
 import Mathlib.Algebra.BigOperators.Intervals
-import Mathlib.RingTheory.PowerSeries.Inverse
+import TauCeti.RingTheory.PowerSeries.Inverse
 import TauCeti.RingTheory.QCalculus.FormalProduct
 
 /-!
@@ -133,5 +134,20 @@ theorem formalQPochhammerResidueProduct_Icc_eq_pentagonalSeries (d : ℕ+) :
   refine jet_eq_jet_iff.mpr fun n hn ↦ ?_
   simpa only [map_one, one_mul] using
     (coeff_formalQPochhammerTail_of_le (1 : R) (hn.le.trans hD)).symm
+
+/-- If multiplying a series by Euler's product gives the product over one part of a residue
+partition, the series is the inverse of the product over the complementary part. -/
+theorem eq_invOfUnit_of_mul_pentagonalSeries_eq (d : ℕ+) {s t : Finset ℕ} {S : R⟦X⟧}
+    (hst : Disjoint s t) (hUnion : s ∪ t = Icc 1 (d : ℕ))
+    (hS : S * pentagonalSeries R = formalQPochhammerResidueProduct R t d) :
+    S = (formalQPochhammerResidueProduct R s d).invOfUnit 1 := by
+  have hzero : 0 ∉ s ∪ t := by simp [hUnion]
+  have hs : 0 ∉ s := fun h ↦ hzero (mem_union_left _ h)
+  have ht : 0 ∉ t := fun h ↦ hzero (mem_union_right _ h)
+  have hunit := isUnit_formalQPochhammerResidueProduct (R := R) t d ht
+  have heuler := formalQPochhammerResidueProduct_union (R := R) hst d
+  rw [hUnion, formalQPochhammerResidueProduct_Icc_eq_pentagonalSeries d] at heuler
+  refine eq_invOfUnit_of_mul_mul_eq S hunit.isRegular.right (by simp [hs]) ?_
+  rwa [← heuler]
 
 end TauCeti
