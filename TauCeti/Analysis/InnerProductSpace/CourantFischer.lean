@@ -518,6 +518,19 @@ theorem eigenvalues_congr {S₁ S₂ : E →ₗ[𝕜] E} (h : S₁ = S₂)
     hS₁.eigenvalues hn = hS₂.eigenvalues hn := by
   subst h; rfl
 
+/-- The ordered eigenvalues of a family of symmetric operators that depends continuously on a
+parameter, in the operator norm, are continuous in the parameter. -/
+theorem continuous_eigenvalues {X : Type*} [TopologicalSpace X] {T : X → E →ₗ[𝕜] E}
+    (hT : ∀ x, (T x).IsSymmetric)
+    (hc : Continuous fun x => LinearMap.toContinuousLinearMap (T x))
+    (hn : finrank 𝕜 E = n) : Continuous fun x => (hT x).eigenvalues hn := by
+  refine continuous_pi fun k => continuous_iff_continuousAt.2 fun x₀ => ?_
+  refine Metric.continuousAt_iff'.2 fun ε hε => ?_
+  filter_upwards [Metric.continuousAt_iff'.1 hc.continuousAt ε hε] with x hx
+  rw [Real.dist_eq]
+  refine (abs_eigenvalues_sub_le_opNorm (hT x) (hT x₀) hn k).trans_lt ?_
+  rwa [map_sub, ← dist_eq_norm]
+
 /-- The eigenvalue enumeration does not depend on which witness of the dimension indexes
 it: two witnesses `finrank 𝕜 E = m` and `finrank 𝕜 E = n` enumerate the same eigenvalues,
 read across the induced `Fin m ≃ Fin n`.
