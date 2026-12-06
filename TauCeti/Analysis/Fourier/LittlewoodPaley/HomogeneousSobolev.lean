@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley.Weighted
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 public import TauCeti.Analysis.Sobolev.Homogeneous
+import TauCeti.Analysis.SpecialFunctions.Pow.NNReal
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
 import TauCeti.MeasureTheory.Function.LpSeminorm.SquareSum
 
@@ -145,7 +146,7 @@ theorem exists_tsum_sq_rpow_le_mul_eHomogeneousSobolevNorm (s : ℝ) :
   calc _ ≤ (K * Lp.eHomogeneousSobolevNorm f s ^ 2) ^ (2⁻¹ : ℝ) :=
         ENNReal.rpow_le_rpow hsq (by norm_num)
     _ = NNReal.sqrt K * Lp.eHomogeneousSobolevNorm f s := by
-        rw [ENNReal.coe_mul_rpow_inv_two, ENNReal.sq_rpow_inv_two]
+        rw [ENNReal.coe_mul_rpow_inv_two, ← one_div (2 : ℝ), ENNReal.sq_rpow_one_half]
 
 /-- **The homogeneous Sobolev seminorm is bounded by the Littlewood–Paley form.** On a nontrivial
 space, for every real `s` there is `C`, depending only on `φ` and `s`, such that for every
@@ -183,7 +184,8 @@ theorem exists_eHomogeneousSobolevNorm_le_mul_tsum_sq_rpow [Nontrivial V] (s : �
     rw [Real.mul_rpow h2π.le (norm_nonneg ξ), hK, mul_pow, mul_assoc]
     gcongr
     exact hB ξ hξ
-  calc _ = (Lp.eHomogeneousSobolevNorm f s ^ 2) ^ (2⁻¹ : ℝ) := (ENNReal.sq_rpow_inv_two _).symm
+  calc _ = (Lp.eHomogeneousSobolevNorm f s ^ 2) ^ (2⁻¹ : ℝ) := by
+        rw [← one_div (2 : ℝ), ENNReal.sq_rpow_one_half]
     _ ≤ (K * X) ^ (2⁻¹ : ℝ) := ENNReal.rpow_le_rpow hsq (by norm_num)
     _ = NNReal.sqrt K * X ^ (2⁻¹ : ℝ) := ENNReal.coe_mul_rpow_inv_two K X
 

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.BumpFunction.LittlewoodPaley
 import Mathlib.Algebra.Order.Chebyshev
-import TauCeti.Analysis.SpecialFunctions.Pow.BaseBounds
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 
 /-!
 # Power-weighted sums of squares of Littlewood–Paley cutoffs
@@ -53,47 +53,32 @@ the annulus `2^{j-1} φ.rIn ≤ ‖ξ‖ ≤ 2^j φ.rOut`. -/
 theorem exists_rpow_le_mul_rpow_and_rpow_le_mul_rpow_of_littlewoodPaley_ne_zero (s : ℝ) :
     ∃ C : ℝ, 0 ≤ C ∧ ∀ (j : ℤ) (ξ : E), φ.littlewoodPaley j ξ ≠ 0 →
       ((2 : ℝ) ^ j) ^ s ≤ C * ‖ξ‖ ^ s ∧ ‖ξ‖ ^ s ≤ C * ((2 : ℝ) ^ j) ^ s := by
-  have hA0 : 0 ≤ φ.rOut⁻¹ ^ s + (2 / φ.rIn) ^ s :=
-    add_nonneg (Real.rpow_nonneg (inv_pos.2 φ.rOut_pos).le s)
-      (Real.rpow_nonneg (div_pos two_pos φ.rIn_pos).le s)
-  have hB0 : 0 ≤ (φ.rIn / 2) ^ s + φ.rOut ^ s :=
-    add_nonneg (Real.rpow_nonneg (div_pos φ.rIn_pos two_pos).le s)
-      (Real.rpow_nonneg φ.rOut_pos.le s)
-  refine ⟨(φ.rOut⁻¹ ^ s + (2 / φ.rIn) ^ s) + ((φ.rIn / 2) ^ s + φ.rOut ^ s),
-    add_nonneg hA0 hB0, fun j ξ hψ ↦ ?_⟩
+  set A := max (φ.rOut⁻¹ ^ s) ((2 / φ.rIn) ^ s)
+  set B := max ((φ.rIn / 2) ^ s) (φ.rOut ^ s)
+  have hA0 : 0 ≤ A := le_max_of_le_left (Real.rpow_nonneg (inv_pos.2 φ.rOut_pos).le s)
+  have hB0 : 0 ≤ B := le_max_of_le_right (Real.rpow_nonneg φ.rOut_pos.le s)
+  refine ⟨A + B, add_nonneg hA0 hB0, fun j ξ hψ ↦ ?_⟩
   have h2j : (0 : ℝ) < 2 ^ j := zpow_pos two_pos j
   -- On the support of `ψⱼ`, `2^{j-1} φ.rIn < ‖ξ‖ < 2^j φ.rOut`.
   have hlo : 2 ^ (j - 1) * φ.rIn < ‖ξ‖ :=
     not_le.1 fun h ↦ hψ (φ.littlewoodPaley_eq_zero_of_norm_le h)
   have hhi : ‖ξ‖ < 2 ^ j * φ.rOut :=
     not_le.1 fun h ↦ hψ (φ.littlewoodPaley_eq_zero_of_le_norm h)
-  have hξ : 0 < ‖ξ‖ := (mul_pos (zpow_pos two_pos _) φ.rIn_pos).trans hlo
   rw [zpow_sub_one₀ two_ne_zero] at hlo
-  have hx₁ : φ.rOut⁻¹ ≤ 2 ^ j / ‖ξ‖ := by
-    rw [le_div_iff₀ hξ, inv_mul_le_iff₀ φ.rOut_pos, mul_comm]
-    exact hhi.le
-  have hx₂ : 2 ^ j / ‖ξ‖ ≤ 2 / φ.rIn := by
-    rw [div_le_div_iff₀ hξ φ.rIn_pos]
-    linarith
-  have hy₁ : φ.rIn / 2 ≤ ‖ξ‖ / 2 ^ j := by
-    rw [div_le_div_iff₀ two_pos h2j]
-    linarith
-  have hy₂ : ‖ξ‖ / 2 ^ j ≤ φ.rOut := by
-    rw [div_le_iff₀ h2j, mul_comm]
-    exact hhi.le
-  have hA := Real.rpow_le_rpow_add_rpow_of_le_of_le (s := s) (inv_pos.2 φ.rOut_pos) hx₁ hx₂
-  have hB := Real.rpow_le_rpow_add_rpow_of_le_of_le (s := s) (div_pos φ.rIn_pos two_pos) hy₁ hy₂
-  have hξs := Real.rpow_nonneg hξ.le s
-  have h2js := Real.rpow_nonneg h2j.le s
+  -- So `φ.rOut⁻¹ ‖ξ‖ ≤ 2^j ≤ (2 / φ.rIn) ‖ξ‖` and `(φ.rIn / 2) 2^j ≤ ‖ξ‖ ≤ φ.rOut 2^j`.
   constructor
-  · calc ((2 : ℝ) ^ j) ^ s = (2 ^ j / ‖ξ‖) ^ s * ‖ξ‖ ^ s := by
-          rw [← Real.mul_rpow (div_nonneg h2j.le hξ.le) hξ.le, div_mul_cancel₀ _ hξ.ne']
-      _ ≤ (φ.rOut⁻¹ ^ s + (2 / φ.rIn) ^ s) * ‖ξ‖ ^ s := by gcongr
-      _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hB0) hξs
-  · calc ‖ξ‖ ^ s = (‖ξ‖ / 2 ^ j) ^ s * ((2 : ℝ) ^ j) ^ s := by
-          rw [← Real.mul_rpow (div_nonneg hξ.le h2j.le) h2j.le, div_mul_cancel₀ _ h2j.ne']
-      _ ≤ ((φ.rIn / 2) ^ s + φ.rOut ^ s) * ((2 : ℝ) ^ j) ^ s := by gcongr
-      _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hA0) h2js
+  · refine (Real.rpow_le_max_mul_rpow (inv_pos.2 φ.rOut_pos) (norm_nonneg ξ) ?_ ?_ s).trans
+      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_right hB0)
+        (Real.rpow_nonneg (norm_nonneg ξ) s))
+    · rw [inv_mul_le_iff₀ φ.rOut_pos, mul_comm]
+      exact hhi.le
+    · rw [div_mul_eq_mul_div, le_div_iff₀ φ.rIn_pos]
+      linarith
+  · refine (Real.rpow_le_max_mul_rpow (div_pos φ.rIn_pos two_pos) h2j.le ?_ ?_ s).trans
+      (mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hA0) (Real.rpow_nonneg h2j.le s))
+    · linarith
+    · rw [mul_comm]
+      exact hhi.le
 
 /-- At every point only finitely many of the weighted squares `((2^j)^s ψⱼ ξ)²` are nonzero, so
 they are summable. -/
