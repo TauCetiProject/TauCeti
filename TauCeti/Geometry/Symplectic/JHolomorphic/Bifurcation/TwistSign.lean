@@ -47,9 +47,11 @@ signs, for the count without points (`TauCeti.configurationCount`) and through p
   `TauCeti.twistLabel h t` and `TauCeti.twistLabel h (Function.update t κ a)`.
 
 The signs, the classes and compatibility of the candidates, and the description of a bifurcation
-as the replacement of one cluster of tori by another, are inputs here; that the cover signs are the
-determinant signs of the twisted normal operators of the new torus is an analytic statement not
-proved here.
+as the replacement of one cluster of tori by another, are inputs here. That the cover signs are the
+determinant signs of the twisted normal operators of the new torus is an analytic statement: for
+the restrictions `χ|ker κ` of sign characters `χ` of `C` it is
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict`, while the sign
+`+` of the other characters of the double cover is not proved here.
 
 ## Main results
 

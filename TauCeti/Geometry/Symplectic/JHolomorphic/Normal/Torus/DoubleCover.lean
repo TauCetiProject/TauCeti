@@ -71,7 +71,9 @@ that of `C`
 Multiplication by the phase frame of a lift of `ι`, which changes sign under the deck translation,
 exchanges the two eigenspaces
 (`TauCeti.Geometry.Symplectic.JHolomorphic.Normal.Torus.DeckEigenspace`) and turns the
-anti-invariant part into the invariant part of the pullback of the operator twisted by `ι`.
+anti-invariant part into the invariant part of the pullback of the operator twisted by `ι`. The
+twisted case is the untwisted one applied to the operator of `C` twisted by `χ`, whose own twist by
+`ι` is its twist by `χ + ι`.
 
 The coefficients are given on each torus, with the relations between their lifts to the plane as
 hypotheses, so the statements apply to any choice of realization of the coefficients.
@@ -282,8 +284,7 @@ private theorem eq_or_eq_add_of_quotientMapOfLE_eq {ι : Λ →+ ZMod 2}
   obtain ⟨g, rfl⟩ := (AddSubgroup.quotientMapOfLE_eq_quotientMapOfLE_iff hΛ).1 h
   obtain ⟨z, rfl⟩ := QuotientAddGroup.mk_surjective x
   rw [AddAction.Quotient.vadd_mk, vadd_eq_add, QuotientAddGroup.mk_add]
-  have h2 : ∀ y : ZMod 2, y = 0 ∨ y = 1 := by decide
-  refine (h2 (ι g)).imp (fun hg ↦ ?_) fun hg ↦ ?_
+  refine (ι g).eq_zero_or_eq_one.imp (fun hg ↦ ?_) fun hg ↦ ?_
   · rw [(QuotientAddGroup.eq_zero_iff _).2 (mem_of_apply_eq_zero hΛ' hg), zero_add]
   · rw [QuotientAddGroup.eq_iff_sub_mem.2
       (mem_of_apply_eq_zero hΛ' (g := g - ω₀) (by rw [map_sub, hg, hω₀, sub_self]))]
@@ -464,7 +465,7 @@ determinant sign of the operator of `ℂ ⧸ Λ` twisted by `ι`: multiplication
 lift of `ι`, which changes sign under the deck translation, exchanges the two eigenspaces and turns
 the operator into the pullback of the operator twisted by `ι`. -/
 private theorem detLineSign_restrictEigenspace_neg_one_eq [IsZLattice ℝ Λ.toIntSubmodule]
-    {ι : Λ →+ ZMod 2} (hΛ' : Λ' = ι.ker.map Λ.subtype) (hΛ : Λ' ≤ Λ) {ω₀ : Λ} (hω₀ : ι ω₀ = 1)
+    {ι : Λ →+ ZMod 2} (hΛ' : Λ' = ι.ker.map Λ.subtype) {ω₀ : Λ} (hω₀ : ι ω₀ = 1)
     (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p) (hp_top : p ≠ ⊤)
     {σE : SobolevSection A' volume p 1 →L[ℝ] SobolevSection A' volume p 1}
     {σF : zeroOneSobolevSections A' volume p 0 →L[ℝ] zeroOneSobolevSections A' volume p 0}
@@ -487,6 +488,7 @@ private theorem detLineSign_restrictEigenspace_neg_one_eq [IsZLattice ℝ Λ.toI
         ((isCompactOperator_torusCauchyRiemannSobolevL_sub A' hν' p hμ'
           hp_top).restrictEigenspace_sub hAσ hBσ (-1))).detLineSign =
       torusTwistSign A hν hμ hp hp_top ι := by
+  have hΛ : Λ' ≤ Λ := hΛ' ▸ AddSubgroup.map_subtype_le _
   -- The phase frame `e` of the lift of `ι` is a function on `ℂ ⧸ ker ι` changing sign under the
   -- deck translation.
   have hd := cexp_signCharacterLift_eq_one hΛ'
@@ -546,12 +548,7 @@ at the trivial character and at `ι`:
 `s'(0) = s(0) s(ι)`.
 
 This is the sign `TauCeti.coverTwistSign` prescribes to the trivial character of the double
-cover (`TauCeti.coverTwistSign_ker_zero`). The deck translation is an involution commuting with
-the operator, so the sign is the product of the signs on its two eigenspaces
-(`TauCeti.IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_eq_mul`). The invariant
-sections and forms are the pullbacks from `ℂ ⧸ Λ`, on which the operator is `∂bar + ν + μ conj`.
-Multiplication by the phase frame of a lift of `ι` exchanges the two eigenspaces and identifies
-the anti-invariant part with the pullback of the operator twisted by `ι`. -/
+cover (`TauCeti.coverTwistSign_ker_zero`). -/
 theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker
     [IsZLattice ℝ Λ.toIntSubmodule] {ι : Λ →+ ZMod 2} (hΛ' : Λ' = ι.ker.map Λ.subtype)
     (hι : ι ≠ 0) (hν'_eq : ∀ z : ℂ, ν' z = ν z) (hμ'_eq : ∀ z : ℂ, μ' z = μ z) (hp : 1 < p)
@@ -564,8 +561,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker
   -- A vector `ω₀` with `ι ω₀ = 1`, whose class is the deck translation of the double cover.
   obtain ⟨ω₀, hω₀⟩ : ∃ ω₀ : Λ, ι ω₀ = 1 := by
     obtain ⟨g, hg⟩ := DFunLike.ne_iff.1 hι
-    have h2 : ∀ y : ZMod 2, y = 0 ∨ y = 1 := by decide
-    exact ⟨g, (h2 (ι g)).resolve_left hg⟩
+    exact ⟨g, ZMod.ne_zero_iff_eq_one.1 hg⟩
   -- The deck translation by the class `a` of `ω₀` is an involution commuting with the operators.
   have ha : ((ω₀ : ℂ) : ℂ ⧸ Λ') + ((ω₀ : ℂ) : ℂ ⧸ Λ') = 0 := by
     rw [← QuotientAddGroup.mk_add, QuotientAddGroup.eq_zero_iff]
@@ -592,7 +588,7 @@ theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker
       (add_apply_eq_of_eq (f := id) (AddSubgroup.quotientMapOfLE_apply_mk hΛ) ω₀)
       (fun _ _ h ↦ eq_or_eq_add_of_quotientMapOfLE_eq hΛ' hΛ hω₀ h) hν'_eq hμ'_eq hp hp_top rfl
       rfl hσE hσF hJE hJF hAσ hBσ)
-    (detLineSign_restrictEigenspace_neg_one_eq A A' hν hμ hν' hμ' hΛ' hΛ hω₀ hν'_eq hμ'_eq hp
+    (detLineSign_restrictEigenspace_neg_one_eq A A' hν hμ hν' hμ' hΛ' hω₀ hν'_eq hμ'_eq hp
       hp_top rfl rfl hσE hσF hJE hJF hAσ hBσ)
 
 include hν hμ in
@@ -608,9 +604,8 @@ sign characters `χ` and `χ + ι` restricting to it:
 `s'(χ|ker ι) = s(χ) s(χ + ι)`.
 
 This is the sign that `TauCeti.coverTwistSign` prescribes to the restriction of `χ`
-(`TauCeti.coverTwistSign_ker_domRestrict`). The case `χ = 0` is
-`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`, applied here to the
-operator of `ℂ ⧸ Λ` twisted by `χ`, whose own twist by `ι` is its twist by `χ + ι`. -/
+(`TauCeti.coverTwistSign_ker_domRestrict`). For `χ = 0` this is
+`TauCeti.detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker`. -/
 theorem detLineSign_torusCanonicalDetLineOrientation_of_eq_map_ker_of_domRestrict
     [IsZLattice ℝ Λ.toIntSubmodule] {ι χ : Λ →+ ZMod 2} (hΛ' : Λ' = ι.ker.map Λ.subtype)
     (hι : ι ≠ 0) (c : ℂ →L[ℝ] ℝ)

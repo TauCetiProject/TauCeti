@@ -57,7 +57,10 @@ orientations split in the same way.
   (`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_neg_one_eq`).
 * **Identifying the invariant part.** Injective maps `P` and `Q` from other spaces onto the
   `1`-eigenspaces, commuting with the almost complex structures and conjugating `A₀` to `A` and
-  `B₀` to `B`, identify `B₊` with `B₀`, so the determinant sign of `B₊` is that of `B₀`
+  `B₀` to `B`, are isomorphisms onto the eigenspaces by the open mapping theorem and identify
+  `B₊` with `B₀`. By naturality of canonical orientations
+  (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`), the determinant
+  sign of `B₊` is that of `B₀`
   (`IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigenspace_one_eq`). On a
   covering space the pullbacks of sections are such maps, onto the sections invariant under the
   deck transformations.
@@ -378,6 +381,24 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
     (restrictEigenspace_comp_restrictEigenspaceNeg hB'σ hBσ hg hg' hBg 1)
   rw [← key, Module.Ray.detLineSign_map_detLineCongr]
 
+/-- An injective operator `P` with range `S` is an isomorphism onto `S`. -/
+private def equivOfRangeEq {E₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
+    [CompleteSpace E₀] {S : Submodule ℝ E} [CompleteSpace S] {P : E₀ →L[ℝ] E}
+    (hP : Function.Injective P) (hS : LinearMap.range (P : E₀ →ₗ[ℝ] E) = S) : E₀ ≃L[ℝ] S :=
+  .ofBijective (P.codRestrict S fun x ↦ hS.le (LinearMap.mem_range_self _ x))
+    (LinearMap.ker_eq_bot.2 fun _ _ h ↦ hP (congrArg Subtype.val h))
+    (LinearMap.range_eq_top.2 fun y ↦ by
+      obtain ⟨x, hx⟩ := hS.ge y.property
+      exact ⟨x, Subtype.ext hx⟩)
+
+omit [CompleteSpace E] in
+private theorem coe_equivOfRangeEq_apply {E₀ : Type*} [NormedAddCommGroup E₀]
+    [NormedSpace ℝ E₀] [CompleteSpace E₀] {S : Submodule ℝ E} [CompleteSpace S]
+    {P : E₀ →L[ℝ] E} (hP : Function.Injective P) (hS : LinearMap.range (P : E₀ →ₗ[ℝ] E) = S)
+    (x : E₀) : (equivOfRangeEq hP hS x : E) = P x := by
+  rw [equivOfRangeEq, ContinuousLinearEquiv.coeFn_ofBijective,
+    ContinuousLinearMap.coe_codRestrict_apply]
+
 /-- **The sign on the `1`-eigenspaces as the sign of a conjugate operator.** Let `A` be a Fredholm
 operator intertwining the almost complex structures `J` and `J'`, and `B` an operator with `B - A`
 compact, both intertwining the involutions `σE` and `σF`, which commute with `J` and `J'`. Let
@@ -385,9 +406,7 @@ compact, both intertwining the involutions `σE` and `σF`, which commute with `
 structures `J₀` and `J₀'`, and let `P` and `Q` be injective maps onto the `1`-eigenspaces of `σE`
 and `σF`, commuting with the almost complex structures, which conjugate `A₀` to `A` and `B₀` to
 `B`. Then the determinant sign of the canonical orientation of the restriction of `B` to the
-`1`-eigenspaces, built from the restriction of `A`, equals that of `B₀`: `P` and `Q` are
-isomorphisms onto the eigenspaces, by the open mapping theorem, and canonical orientations are
-natural (`TauCeti.IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation`).
+`1`-eigenspaces, built from the restriction of `A`, equals that of `B₀`.
 
 On a finite cover with the deck transformation as the involution, the pullbacks of sections and
 of forms are such maps, and this identifies the sign on the invariant sections with the sign of
@@ -409,21 +428,11 @@ theorem IsComplexLinearMap.detLineSign_canonicalDetLineOrientation_restrictEigen
         (hAF.restrictEigenspace_one hσE hσF hAσ)
         (hK.restrictEigenspace_sub hAσ hBσ 1)).detLineSign =
       (hA₀.canonicalDetLineOrientation hA₀F hK₀).detLineSign := by
-  have hPm (x : E₀) : P x ∈ eigenspace (σE : End ℝ E) 1 := hPr.le (LinearMap.mem_range_self _ x)
-  have hQm (y : F₀) : Q y ∈ eigenspace (σF : End ℝ F) 1 := hQr.le (LinearMap.mem_range_self _ y)
   -- `P` and `Q` are isomorphisms onto the `1`-eigenspaces.
-  let e₁ : E₀ ≃L[ℝ] eigenspace (σE : End ℝ E) 1 := .ofBijective (P.codRestrict _ hPm)
-    (LinearMap.ker_eq_bot.2 fun x x' h ↦ hP (congrArg Subtype.val h))
-    (LinearMap.range_eq_top.2 fun y ↦ by
-      obtain ⟨x, hx⟩ := hPr.ge y.property
-      exact ⟨x, Subtype.ext hx⟩)
-  let e₂ : F₀ ≃L[ℝ] eigenspace (σF : End ℝ F) 1 := .ofBijective (Q.codRestrict _ hQm)
-    (LinearMap.ker_eq_bot.2 fun y y' h ↦ hQ (congrArg Subtype.val h))
-    (LinearMap.range_eq_top.2 fun y ↦ by
-      obtain ⟨x, hx⟩ := hQr.ge y.property
-      exact ⟨x, Subtype.ext hx⟩)
-  have he₁ (x : E₀) : (e₁ x : E) = P x := rfl
-  have he₂ (y : F₀) : (e₂ y : F) = Q y := rfl
+  let e₁ := equivOfRangeEq hP hPr
+  let e₂ := equivOfRangeEq hQ hQr
+  have he₁ (x : E₀) : (e₁ x : E) = P x := coe_equivOfRangeEq_apply hP hPr x
+  have he₂ (y : F₀) : (e₂ y : F) = Q y := coe_equivOfRangeEq_apply hQ hQr y
   have key := IsComplexLinearMap.map_detLineCongr_canonicalDetLineOrientation hA₀ hA₀F hK₀
     (hA.restrictEigenspace hJE hJF hAσ 1) (hAF.restrictEigenspace_one hσE hσF hAσ)
     (hK.restrictEigenspace_sub hAσ hBσ 1) e₁ e₂
