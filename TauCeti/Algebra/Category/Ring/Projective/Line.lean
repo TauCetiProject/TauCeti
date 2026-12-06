@@ -31,6 +31,8 @@ Zariski-locally, also after whiskering along any ring-valued functor `g : C ⥤ 
 
 * `TauCeti.projLineSetoid`: the equivalence relation on `B × B`, with `projLineSetoid_r`.
 * `TauCeti.projLine`: the functor `CommRingCat.{u} ⥤ Type u`, with `projLine_map_mk`.
+* `TauCeti.projLinePow`: the product functor `(ℙ¹)^ι : CommRingCat.{u} ⥤ Type (max u v)`, with
+  `projLinePow_map_apply`.
 * `TauCeti.projLine.unimodularRow`: chosen row `(1 + u * v, v)` of a point, with
   `unimodularRow_def`, `exists_sub_mul_unimodularRow_eq_one`, `exists_unit_smul_unimodularRow`,
   and `eq_and_eq_of_smul_unimodularRow_eq`.
