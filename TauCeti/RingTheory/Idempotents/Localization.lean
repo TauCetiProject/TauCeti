@@ -30,7 +30,8 @@ module itself.
 
 * `IsIdempotentElem.smul_localizedModule_eq_self`, `IsIdempotentElem.smul_localizedModule_eq_zero`:
   on a localization at a submonoid containing `e`, respectively `1 - e`, the idempotent `e` acts as
-  the identity, respectively as zero.
+  the identity, respectively as zero; `IsIdempotentElem.smul_localizedModule_primeCompl_eq_zero`
+  is the latter at a prime ideal containing `e`.
 * `IsIdempotentElem.mem_smul_top_iff_forall_isMaximal`: `x ∈ e • M` if and only if `x` maps to
   zero in `M_𝔫` for every maximal ideal `𝔫` containing `e`.
 * `IsIdempotentElem.isLocalizedModule_smulTopRetraction`: if `e ∉ 𝔪` and `M_𝔫 = 0` at every other
@@ -70,6 +71,12 @@ theorem smul_localizedModule_eq_zero (he : IsIdempotentElem e) {S : Submonoid R}
     simp only [Submonoid.smul_def, smul_smul, smul_zero]
     rw [mul_left_comm, he.one_sub_mul_self, mul_zero, zero_smul]
 
+/-- **An idempotent acts as zero at a prime containing it.** If the prime ideal `𝔭` contains the
+idempotent `e`, then `e` acts as zero on the localization `M_𝔭`. -/
+theorem smul_localizedModule_primeCompl_eq_zero (he : IsIdempotentElem e) (𝔭 : Ideal R)
+    [𝔭.IsPrime] (he𝔭 : e ∈ 𝔭) (y : LocalizedModule 𝔭.primeCompl M) : e • y = 0 :=
+  he.smul_localizedModule_eq_zero (he.one_sub_mem_iff_notMem.not.2 (not_not.2 he𝔭)) y
+
 /-- **The piece cut out by an idempotent, by localization.** An element `x` of `M` lies in `e • M`
 if and only if it maps to zero in the localization `M_𝔫` at every maximal ideal `𝔫` containing
 `e`. -/
@@ -78,15 +85,13 @@ theorem mem_smul_top_iff_forall_isMaximal (he : IsIdempotentElem e) {x : M} :
       ∀ (𝔫 : Ideal R) [𝔫.IsMaximal], e ∈ 𝔫 → LocalizedModule.mk x (1 : 𝔫.primeCompl) = 0 := by
   rw [he.mem_smul_top_iff_smul_eq_self]
   refine ⟨fun hx 𝔫 _ he𝔫 ↦ ?_, fun h ↦ ?_⟩
-  · rw [← hx, ← LocalizedModule.smul'_mk, he.smul_localizedModule_eq_zero
-      (he.one_sub_mem_iff_notMem.not.2 (not_not.2 he𝔫))]
+  · rw [← hx, ← LocalizedModule.smul'_mk, he.smul_localizedModule_primeCompl_eq_zero 𝔫 he𝔫]
   · refine Module.eq_of_localization_maximal _
       (fun (𝔫 : Ideal R) _ ↦ LocalizedModule.mkLinearMap 𝔫.primeCompl M) _ _ fun 𝔫 _ ↦ ?_
     rw [LocalizedModule.mkLinearMap_apply, LocalizedModule.mkLinearMap_apply,
       ← LocalizedModule.smul'_mk]
     by_cases he𝔫 : e ∈ 𝔫
-    · rw [he.smul_localizedModule_eq_zero (he.one_sub_mem_iff_notMem.not.2 (not_not.2 he𝔫)),
-        h 𝔫 he𝔫]
+    · rw [he.smul_localizedModule_primeCompl_eq_zero 𝔫 he𝔫, h 𝔫 he𝔫]
     · exact he.smul_localizedModule_eq_self he𝔫 _
 
 /-- **An idempotent supported at a single maximal ideal cuts out the localization there.** Let

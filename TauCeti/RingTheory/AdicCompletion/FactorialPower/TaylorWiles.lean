@@ -210,6 +210,14 @@ section Module
 
 variable [IsAdicComplete I S] {M : Type*} [AddCommMonoid M] [Module S M]
 
+omit [∀ k, Finite (S ⧸ (I ^ k • ⊤ : Submodule R S))] in
+variable (I) in
+/-- Every maximal ideal of an `I`-adically complete `R`-algebra `S` contains the extension of `I`,
+since that extension lies in the Jacobson radical of `S`. -/
+theorem map_le_of_isMaximal (𝔫 : Ideal S) [𝔫.IsMaximal] : I.map (algebraMap R S) ≤ 𝔫 :=
+  (TauCeti.IsDerivedComplete.of_isAdicComplete (I := I) (M := S)).map_le_jacobson.trans
+    (Ring.jacobson_le_of_isMaximal 𝔫)
+
 /-- **The Taylor–Wiles projector is the identity at a selected prime.** On the localization `M_𝔭`
 at a prime `𝔭` over `I` at which no `V x` is a root of `q x`, the Taylor–Wiles projector acts as
 the identity. -/
@@ -225,9 +233,8 @@ zero. -/
 theorem taylorWilesProjector_smul_localizedModule_eq_zero (𝔭 : Ideal S) [𝔭.IsPrime]
     (hI : I.map (algebraMap R S) ≤ 𝔭) (h : ∃ x ∈ Q, aeval (V x) (q x) ∈ 𝔭)
     (y : LocalizedModule 𝔭.primeCompl M) : I.taylorWilesProjector Q q V • y = 0 :=
-  isIdempotentElem_taylorWilesProjector.smul_localizedModule_eq_zero
-    (isIdempotentElem_taylorWilesProjector.one_sub_mem_iff_notMem.not.2
-      (not_not.2 ((taylorWilesProjector_mem_iff 𝔭 hI).2 h))) y
+  isIdempotentElem_taylorWilesProjector.smul_localizedModule_primeCompl_eq_zero 𝔭
+    ((taylorWilesProjector_mem_iff 𝔭 hI).2 h) y
 
 /-- **The range of the Taylor–Wiles projector on a module.** An element of an `S`-module `M`
 lies in `e_Q M` exactly when it maps to zero in `M_𝔫` for every maximal ideal `𝔫` of `S` at
@@ -236,11 +243,9 @@ theorem mem_taylorWilesProjector_smul_top_iff {m : M} :
     m ∈ I.taylorWilesProjector Q q V • (⊤ : Submodule S M) ↔
       ∀ (𝔫 : Ideal S) [𝔫.IsMaximal], (∃ x ∈ Q, aeval (V x) (q x) ∈ 𝔫) →
         LocalizedModule.mk m (1 : 𝔫.primeCompl) = 0 := by
-  -- Every maximal ideal contains the extension of `I`, which lies in the Jacobson radical.
-  have hJ := (TauCeti.IsDerivedComplete.of_isAdicComplete (I := I) (M := S)).map_le_jacobson
   rw [isIdempotentElem_taylorWilesProjector.mem_smul_top_iff_forall_isMaximal]
   exact forall_congr' fun 𝔫 ↦ forall_congr' fun _ ↦ by
-    rw [taylorWilesProjector_mem_iff 𝔫 (hJ.trans (Ring.jacobson_le_of_isMaximal 𝔫))]
+    rw [taylorWilesProjector_mem_iff 𝔫 (I.map_le_of_isMaximal 𝔫)]
 
 /-- **The Taylor–Wiles projector cuts out a localization.** Let `𝔪` be a maximal ideal of `S` at
 which no `V x` is a root of `q x`, such that `M_𝔫 = 0` at every other maximal ideal `𝔫` with this
@@ -253,13 +258,11 @@ theorem isLocalizedModule_smulTopRetraction_taylorWilesProjector (𝔪 : Ideal S
     IsLocalizedModule 𝔪.primeCompl (TauCeti.smulTopRetraction (S := S)
       (I.taylorWilesProjector Q q V) :
         M →ₗ[S] ↥(I.taylorWilesProjector Q q V • (⊤ : Submodule S M))) := by
-  -- Every maximal ideal contains the extension of `I`, which lies in the Jacobson radical.
-  have hJ := (TauCeti.IsDerivedComplete.of_isAdicComplete (I := I) (M := S)).map_le_jacobson
   refine isIdempotentElem_taylorWilesProjector.isLocalizedModule_smulTopRetraction 𝔪 ?_
     fun 𝔫 _ he h𝔫 ↦ h 𝔫 (fun x hx hmem ↦ he ?_) h𝔫
-  · exact (taylorWilesProjector_mem_iff 𝔪 (hJ.trans (Ring.jacobson_le_of_isMaximal 𝔪))).not.2
+  · exact (taylorWilesProjector_mem_iff 𝔪 (I.map_le_of_isMaximal 𝔪)).not.2
       fun ⟨x, hx, hmem⟩ ↦ h𝔪 x hx hmem
-  · exact (taylorWilesProjector_mem_iff 𝔫 (hJ.trans (Ring.jacobson_le_of_isMaximal 𝔫))).2
+  · exact (taylorWilesProjector_mem_iff 𝔫 (I.map_le_of_isMaximal 𝔫)).2
       ⟨x, hx, hmem⟩
 
 /-- **The Taylor–Wiles projector cuts out the localization at `m_Q`.** Suppose that `q x (a x)`
@@ -278,8 +281,6 @@ theorem isLocalizedModule_smulTopRetraction_taylorWilesProjector_of_mem (𝔪 : 
     IsLocalizedModule 𝔪.primeCompl (TauCeti.smulTopRetraction (S := S)
       (I.taylorWilesProjector Q q V) :
         M →ₗ[S] ↥(I.taylorWilesProjector Q q V • (⊤ : Submodule S M))) := by
-  -- Every maximal ideal contains the extension of `I`, which lies in the Jacobson radical.
-  have hJ := (TauCeti.IsDerivedComplete.of_isAdicComplete (I := I) (M := S)).map_le_jacobson
   have hsimple' (𝔫 : Ideal S) [𝔫.IsMaximal] (x : ι) (hx : x ∈ Q) :
       algebraMap R S ((q x).eval (a x)) ∉ 𝔫 :=
     fun hmem ↦ Ideal.IsMaximal.ne_top ‹_› (Ideal.eq_top_of_isUnit_mem _ hmem (hsimple x hx))
@@ -287,7 +288,7 @@ theorem isLocalizedModule_smulTopRetraction_taylorWilesProjector_of_mem (𝔪 : 
   -- when every `V x` is congruent to `a x`.
   have key (𝔫 : Ideal S) [𝔫.IsMaximal] (hr : ∀ x ∈ Q, aeval (V x) ((X - C (a x)) * q x) ∈ 𝔫) :
       (∀ x ∈ Q, aeval (V x) (q x) ∉ 𝔫) ↔ ∀ x ∈ Q, V x - algebraMap R S (a x) ∈ 𝔫 := by
-    have hI := hJ.trans (Ring.jacobson_le_of_isMaximal 𝔫)
+    have hI := I.map_le_of_isMaximal 𝔫
     rw [← Quotient.mk_taylorWilesProjector_eq_one_iff 𝔫 hI,
       Quotient.mk_taylorWilesProjector_eq_one_iff_of_mem 𝔫 hI a hr (hsimple' 𝔫)]
   refine isLocalizedModule_smulTopRetraction_taylorWilesProjector 𝔪
