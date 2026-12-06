@@ -44,8 +44,9 @@ means norm at most `L ^ i`. The exponents below are sizes in this sense.
   (`TauCeti.GramSize.IsBalanced`); the hypotheses on `e_a` at `g` of the first comparison below
   make it balanced (`TauCeti.GramSize.IsBalanced.of_hasShortDual`).
 * A sequence of units `p` is a **head of length `j`** if the inverses of the products
-  `p₀ ⋯ p_(l-1)`, `l ≤ j`, have size `1` (`TauCeti.GramSize.IsHead`); the conjugates of a head
-  form a head (`TauCeti.GramSize.IsHead.star`).
+  `p₀ ⋯ p_(l-1)`, `l ≤ j`, have size `1` (`TauCeti.GramSize.IsHead`); units whose inverses have
+  size `0` form a head of every length (`TauCeti.GramSize.IsHead.of_forall_inv_mem_ofSize_zero`),
+  and the conjugates of a head form a head (`TauCeti.GramSize.IsHead.star`).
 
 The first two results compare the lengths at two points `g` and `g'` of the unitary group of a
 Hermitian form, for a self-adjoint unit `ρ` of size `1`:
@@ -249,6 +250,19 @@ theorem isHead_zero (p : ℕ → Aˣ) : S.IsHead 0 p := fun l hl => by
 /-- A head of length `j` is a head of every length `j' ≤ j`. -/
 theorem IsHead.mono {j j' : ℕ} {p : ℕ → Aˣ} (h : S.IsHead j p) (hj : j' ≤ j) : S.IsHead j' p :=
   fun l hl => h l (hl.trans hj)
+
+/-- If the inverses of `p₀, …, p_(j-1)` have size `0`, then `p` is a head of length `j`: the
+inverse of each product `p₀ ⋯ p_(l-1)` is a product of numbers of size `0`, so it has size `0`. -/
+theorem IsHead.of_forall_inv_mem_ofSize_zero {j : ℕ} {p : ℕ → Aˣ}
+    (hp : ∀ a < j, (((p a)⁻¹ : Aˣ) : A) ∈ S.ofSize 0) : S.IsHead j p := by
+  intro l hl
+  have h0 : (((∏ a ∈ Finset.range l, p a)⁻¹ : Aˣ) : A) ∈ S.ofSize 0 := by
+    induction l with
+    | zero => simp
+    | succ n ih =>
+      rw [Finset.prod_range_succ, mul_inv, Units.val_mul]
+      exact S.mul_mem (ih (by omega)) (hp n (by omega))
+  exact S.mem_of_le h0 (Nat.zero_le 1)
 
 /-- The conjugates of a head of length `j` form a head of length `j`. -/
 theorem IsHead.star {j : ℕ} {p : ℕ → Aˣ} (h : S.IsHead j p) : S.IsHead j (Star.star p) := by
