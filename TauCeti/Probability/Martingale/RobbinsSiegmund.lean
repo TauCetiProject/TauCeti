@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Martingale.Convergence
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import Mathlib.MeasureTheory.Function.LpSpace.InfiniteSum
+import TauCeti.Topology.Algebra.InfiniteSum.Real
 
 /-!
 # The Robbins–Siegmund theorem with a deterministic factor
@@ -57,29 +58,34 @@ namespace TauCeti
 variable {Ω : Type*} {m₀ : MeasurableSpace Ω} {P : Measure Ω} {ℱ : Filtration ℕ m₀}
   {V β ζ : ℕ → Ω → ℝ}
 
-/-! ### Two facts about real sequences -/
+/-! ### Partial products and `L¹` norms -/
 
-/-- If `x n ≥ 0`, `z i ≥ 0` and `x n + ∑_{i<n} z i` converges, then `z` is summable and `x`
-converges. -/
-private lemma summable_and_tendsto_of_tendsto_add_sum {x z : ℕ → ℝ} {L : ℝ}
-    (hx : ∀ n, 0 ≤ x n) (hz : ∀ n, 0 ≤ z n)
-    (h : Tendsto (fun n ↦ x n + ∑ i ∈ range n, z i) atTop (𝓝 L)) :
-    Summable z ∧ ∃ l, Tendsto x atTop (𝓝 l) := by
-  obtain ⟨C, hC⟩ := h.bddAbove_range
-  have hzs : Summable z := summable_of_sum_range_le hz fun n ↦
-    (le_add_of_nonneg_left (hx n)).trans (hC ⟨n, rfl⟩)
-  exact ⟨hzs, _, by simpa using h.sub hzs.hasSum.tendsto_sum_nat⟩
+/-- For a nonnegative `a`, the partial products `∏_{i<n} (1 + a i)` are at least `1`. -/
+private lemma one_le_prod_range_one_add {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a n) (n : ℕ) :
+    1 ≤ ∏ i ∈ range n, (1 + a i) :=
+  one_le_prod₀ fun i _ ↦ le_add_of_nonneg_right (ha0 i)
 
-/-- For a nonnegative summable `a`, the partial products `∏_{i<n} (1 + a i)` lie in
-`[1, exp (∑' i, a i)]` and converge. -/
-private lemma prod_range_one_add_bounds {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a n) (ha : Summable a) :
-    (∀ n, 1 ≤ ∏ i ∈ range n, (1 + a i)) ∧
-      (∀ n, ∏ i ∈ range n, (1 + a i) ≤ Real.exp (∑' i, a i)) ∧
-      ∃ p, Tendsto (fun n ↦ ∏ i ∈ range n, (1 + a i)) atTop (𝓝 p) := by
-  refine ⟨fun n ↦ one_le_prod₀ fun i _ ↦ le_add_of_nonneg_right (ha0 i), fun n ↦ ?_,
-    _, (Real.multipliable_one_add_of_summable ha).tendsto_prod_tprod_nat⟩
-  exact (Real.prod_one_add_le_exp_sum _ ha0).trans
-    (Real.exp_le_exp.2 (ha.sum_le_tsum _ fun i _ ↦ ha0 i))
+/-- For a nonnegative `a`, the partial products `∏_{i<n} (1 + a i)` are positive. -/
+private lemma prod_range_one_add_pos {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a n) (n : ℕ) :
+    0 < ∏ i ∈ range n, (1 + a i) :=
+  zero_lt_one.trans_le (one_le_prod_range_one_add ha0 n)
+
+/-- For a nonnegative summable `a`, dividing a nonnegative `x` by `∏_{i<n} (1 + a i)` loses at
+most the factor `exp (∑' i, a i)`. -/
+private lemma le_exp_tsum_mul_inv_prod_range_one_add {a : ℕ → ℝ} (ha0 : ∀ n, 0 ≤ a n)
+    (ha : Summable a) (n : ℕ) {x : ℝ} (hx : 0 ≤ x) :
+    x ≤ Real.exp (∑' i, a i) * ((∏ i ∈ range n, (1 + a i))⁻¹ * x) := by
+  have hq := prod_range_one_add_pos ha0 n
+  have hle : ∏ i ∈ range n, (1 + a i) ≤ Real.exp (∑' i, a i) :=
+    (Real.prod_one_add_le_exp_sum _ ha0).trans
+      (Real.exp_le_exp.2 (ha.sum_le_tsum _ fun i _ ↦ ha0 i))
+  exact ((inv_mul_le_iff₀ hq).1 le_rfl).trans
+    (mul_le_mul_of_nonneg_right hle (mul_nonneg (inv_nonneg.2 hq.le) hx))
+
+/-- The `L¹` seminorm of an integrable real function is the integral of its norm. -/
+private lemma eLpNorm_one_eq_ofReal_integral_norm {f : Ω → ℝ} (hf : Integrable f P) :
+    eLpNorm f 1 P = ENNReal.ofReal (∫ ω, ‖f ω‖ ∂P) := by
+  rw [eLpNorm_one_eq_lintegral_eNorm hf.1, ← ofReal_integral_norm_eq_lintegral_eNorm hf]
 
 /-! ### The case `a = 0` -/
 
@@ -179,8 +185,7 @@ private lemma ae_summable_and_tendsto_robbinsSiegmund_zero [IsFiniteMeasure P]
   have hbdd : ⨆ n, eLpNorm ((-W) n) 1 P < ∞ := by
     refine lt_of_le_of_lt (iSup_le fun n ↦ ?_)
       (ENNReal.ofReal_lt_top (r := ∫ ω, V 0 ω ∂P + 2 * ∑' i, ∫ ω, β i ω ∂P))
-    rw [Pi.neg_apply, eLpNorm_neg, eLpNorm_one_eq_lintegral_eNorm (hsup.integrable n).1,
-      ← ofReal_integral_norm_eq_lintegral_eNorm (hsup.integrable n)]
+    rw [Pi.neg_apply, eLpNorm_neg, eLpNorm_one_eq_ofReal_integral_norm (hsup.integrable n)]
     exact ENNReal.ofReal_le_ofReal (hL1 n)
   filter_upwards [hsup.neg.exists_ae_tendsto_of_bdd hbdd] with ω hω hβω
   obtain ⟨c, hc⟩ := hω
@@ -205,7 +210,7 @@ private lemma condExp_smul_le_of_robbinsSiegmund (ha0 : ∀ n, 0 ≤ a n)
     P[(∏ i ∈ range (n + 1), (1 + a i))⁻¹ • V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦
       ((∏ i ∈ range n, (1 + a i))⁻¹ • V n) ω + ((∏ i ∈ range (n + 1), (1 + a i))⁻¹ • β n) ω -
         ((∏ i ∈ range (n + 1), (1 + a i))⁻¹ • ζ n) ω := by
-  have hq : 0 < ∏ i ∈ range n, (1 + a i) := prod_pos fun i _ ↦ by linarith [ha0 i]
+  have hq := prod_range_one_add_pos ha0 n
   have ha : 0 < 1 + a n := by linarith [ha0 n]
   filter_upwards [condExp_smul (m := ℱ n) (μ := P) (∏ i ∈ range (n + 1), (1 + a i))⁻¹
     (V (n + 1)), hrec n] with ω h1 h2
@@ -230,9 +235,8 @@ private lemma robbinsSiegmund_rescaled [IsFiniteMeasure P] (hV : StronglyAdapted
         Summable (fun n ↦ (∏ i ∈ range (n + 1), (1 + a i))⁻¹ * ζ n ω) ∧
           ∃ l, Tendsto (fun n ↦ (∏ i ∈ range n, (1 + a i))⁻¹ * V n ω) atTop (𝓝 l) := by
   set q : ℕ → ℝ := fun n ↦ ∏ i ∈ range n, (1 + a i) with hq
-  have hq1 : ∀ n, (q n)⁻¹ ≤ 1 := fun n ↦
-    inv_le_one_of_one_le₀ (one_le_prod₀ fun i _ ↦ le_add_of_nonneg_right (ha0 i))
-  have hq0 : ∀ n, 0 ≤ (q n)⁻¹ := fun n ↦ inv_nonneg.2 (prod_nonneg fun i _ ↦ by linarith [ha0 i])
+  have hq1 : ∀ n, (q n)⁻¹ ≤ 1 := fun n ↦ inv_le_one_of_one_le₀ (one_le_prod_range_one_add ha0 n)
+  have hq0 : ∀ n, 0 ≤ (q n)⁻¹ := fun n ↦ inv_nonneg.2 (prod_range_one_add_pos ha0 n).le
   have hβ0' : ∀ n ω, 0 ≤ ((q (n + 1))⁻¹ • β n) ω := fun n ω ↦ mul_nonneg (hq0 _) (hβ0 n ω)
   have hβle : ∀ n ω, ((q (n + 1))⁻¹ • β n) ω ≤ β n ω := fun n ω ↦
     mul_le_of_le_one_left (hβ0 n ω) (hq1 _)
@@ -272,20 +276,17 @@ theorem robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : StronglyAdapted ℱ
     (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n ω - ζ n ω) :
     (∀ᵐ ω ∂P, Summable (β · ω)) ∧ BddAbove (Set.range fun n ↦ ∫ ω, V n ω ∂P) ∧
       Summable fun n ↦ ∫ ω, ζ n ω ∂P := by
-  obtain ⟨h1, hle, -⟩ := prod_range_one_add_bounds ha0 ha
-  have hq : ∀ n, 0 < ∏ i ∈ range n, (1 + a i) := fun n ↦ zero_lt_one.trans_le (h1 n)
+  have hq := prod_range_one_add_pos ha0
   have hζ0' : ∀ n, 0 ≤ ∫ ω, (∏ i ∈ range (n + 1), (1 + a i))⁻¹ * ζ n ω ∂P := fun n ↦
     integral_nonneg fun ω ↦ mul_nonneg (inv_nonneg.2 (hq _).le) (hζ0 n ω)
   have hV0' : ∀ n, 0 ≤ ∫ ω, (∏ i ∈ range n, (1 + a i))⁻¹ * V n ω ∂P := fun n ↦
     integral_nonneg fun ω ↦ mul_nonneg (inv_nonneg.2 (hq _).le) (hV0 n ω)
   have hB := (robbinsSiegmund_rescaled hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 hβs hrec).1
   set B := ∫ ω, V 0 ω ∂P + ∑' i, ∫ ω, β i ω ∂P
-  have hB0 : 0 ≤ B := (hV0' 0).trans (by simpa using hB 0)
   refine ⟨?_, ⟨Real.exp (∑' i, a i) * B, ?_⟩, ?_⟩
   · have hβn : ∑' n, eLpNorm (β n) 1 P ≠ ∞ := by
       have h : ∀ n, eLpNorm (β n) 1 P = ENNReal.ofReal (∫ ω, β n ω ∂P) := fun n ↦ by
-        rw [eLpNorm_one_eq_lintegral_eNorm (hβi n).1,
-          ← ofReal_integral_norm_eq_lintegral_eNorm (hβi n)]
+        rw [eLpNorm_one_eq_ofReal_integral_norm (hβi n)]
         simp_rw [Real.norm_of_nonneg (hβ0 n _)]
       simp_rw [h, ← ENNReal.ofReal_tsum_of_nonneg (fun n ↦ integral_nonneg (hβ0 n)) hβs]
       exact ENNReal.ofReal_ne_top
@@ -295,14 +296,14 @@ theorem robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : StronglyAdapted ℱ
     have h : (∏ i ∈ range n, (1 + a i))⁻¹ * ∫ ω, V n ω ∂P ≤ B := by
       rw [← integral_const_mul]
       linarith [hB n, sum_nonneg fun i (_ : i ∈ range n) ↦ hζ0' i]
-    exact ((inv_mul_le_iff₀ (hq n)).1 h).trans (mul_le_mul_of_nonneg_right (hle n) hB0)
+    exact (le_exp_tsum_mul_inv_prod_range_one_add ha0 ha n (integral_nonneg (hV0 n))).trans
+      (mul_le_mul_of_nonneg_left h (Real.exp_pos _).le)
   · have hz : Summable fun n ↦ ∫ ω, (∏ i ∈ range (n + 1), (1 + a i))⁻¹ * ζ n ω ∂P :=
       summable_of_sum_range_le (c := B) hζ0' fun n ↦ by linarith [hB n, hV0' n]
     refine (hz.mul_left (Real.exp (∑' i, a i))).of_nonneg_of_le
       (fun n ↦ integral_nonneg (hζ0 n)) fun n ↦ ?_
-    have h := hζ0' n
-    rw [integral_const_mul] at h ⊢
-    exact ((inv_mul_le_iff₀ (hq _)).1 le_rfl).trans (mul_le_mul_of_nonneg_right (hle _) h)
+    rw [integral_const_mul]
+    exact le_exp_tsum_mul_inv_prod_range_one_add ha0 ha _ (integral_nonneg (hζ0 n))
 
 /-- **The Robbins–Siegmund theorem, integrable form: convergence.** Under the hypotheses of
 `TauCeti.robbinsSiegmund_integrable`, `V n` converges to a real limit almost everywhere. -/
@@ -313,12 +314,13 @@ theorem ae_tendsto_of_robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : Stron
     (hβs : Summable fun n ↦ ∫ ω, β n ω ∂P)
     (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n ω - ζ n ω) :
     ∀ᵐ ω ∂P, ∃ l, Tendsto (V · ω) atTop (𝓝 l) := by
-  obtain ⟨h1, -, p, hp⟩ := prod_range_one_add_bounds ha0 ha
+  obtain ⟨p, hp⟩ : ∃ p, Tendsto (fun n ↦ ∏ i ∈ range n, (1 + a i)) atTop (𝓝 p) :=
+    ⟨_, (Real.multipliable_one_add_of_summable ha).tendsto_prod_tprod_nat⟩
   filter_upwards [(robbinsSiegmund_integrable hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 ha hβs hrec).1,
     (robbinsSiegmund_rescaled hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 hβs hrec).2] with ω hβω h
   obtain ⟨l, hl⟩ := (h hβω).2
   refine ⟨p * l, (hp.mul hl).congr fun n ↦ ?_⟩
-  have hq : ∏ i ∈ range n, (1 + a i) ≠ 0 := (zero_lt_one.trans_le (h1 n)).ne'
+  have hq := (prod_range_one_add_pos ha0 n).ne'
   field_simp
 
 /-- **The Robbins–Siegmund theorem, integrable form: summability.** Under the hypotheses of
@@ -330,13 +332,10 @@ theorem ae_summable_of_robbinsSiegmund_integrable [IsFiniteMeasure P] (hV : Stro
     (hβs : Summable fun n ↦ ∫ ω, β n ω ∂P)
     (hrec : ∀ n, P[V (n + 1) | ℱ n] ≤ᵐ[P] fun ω ↦ (1 + a n) * V n ω + β n ω - ζ n ω) :
     ∀ᵐ ω ∂P, Summable (ζ · ω) := by
-  obtain ⟨h1, hle, -⟩ := prod_range_one_add_bounds ha0 ha
   filter_upwards [(robbinsSiegmund_integrable hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 ha hβs hrec).1,
     (robbinsSiegmund_rescaled hV hβ hζ hV0 hβ0 hζ0 hVi hβi ha0 hβs hrec).2] with ω hβω h
-  refine ((h hβω).1.mul_left (Real.exp (∑' i, a i))).of_nonneg_of_le (hζ0 · ω) fun n ↦ ?_
-  have hq := zero_lt_one.trans_le (h1 (n + 1))
-  exact ((inv_mul_le_iff₀ hq).1 le_rfl).trans
-    (mul_le_mul_of_nonneg_right (hle _) (mul_nonneg (inv_nonneg.2 hq.le) (hζ0 n ω)))
+  exact ((h hβω).1.mul_left (Real.exp (∑' i, a i))).of_nonneg_of_le (hζ0 · ω) fun n ↦
+    le_exp_tsum_mul_inv_prod_range_one_add ha0 ha _ (hζ0 n ω)
 
 end Factor
 
