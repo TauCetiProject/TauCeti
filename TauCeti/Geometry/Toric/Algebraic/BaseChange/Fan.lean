@@ -94,6 +94,20 @@ theorem affineChartDiagram_map {τ σ : Φ.cones} (f : τ ⟶ σ) :
 
 variable {Φ}
 
+/-- The restriction `R[P_σ] → R[P_τ]` of chart rings along an inclusion of cones `τ ≤ σ`, as a
+morphism of commutative rings. It is the ring map underlying `TauCeti.Toric.faceAffineChartRingMap`
+(`TauCeti.Toric.faceAffineChartRingMap_toRingHom`). -/
+noncomputable abbrev chartRestrictRingHom {σ τ : Φ.cones} (h : τ ≤ σ) :
+    CommRingCat.of (affineChartRing R Φ.lattice σ.val) ⟶
+      CommRingCat.of (affineChartRing R Φ.lattice τ.val) :=
+  CommRingCat.ofHom
+    (AddMonoidAlgebra.mapDomainRingHom R (AddSubmonoid.inclusion (dualSemigroup_anti Φ.lattice h)))
+
+/-- The face chart morphism of `τ ≤ σ` is the spectrum of the restriction of chart rings. -/
+theorem spec_map_chartRestrictRingHom {σ τ : Φ.cones} (f : τ ⟶ σ) :
+    Spec.map (chartRestrictRingHom R (leOfHom f)) = (Φ.affineChartDiagram R).map f := by
+  rw [affineChartDiagram_map, faceAffineChartMap_def, faceAffineChartRingMap_toRingHom]
+
 /-- Every morphism of the diagram of affine charts is an open immersion. -/
 instance isOpenImmersion_affineChartDiagram_map {τ σ : Φ.cones} (f : τ ⟶ σ) :
     IsOpenImmersion ((Φ.affineChartDiagram R).map f) := by
@@ -117,11 +131,14 @@ variable (Φ)
 /-- The toric scheme `X_{Φ,R}` of a finite fan `Φ` over a commutative ring `R`: the colimit of its
 diagram of affine charts, which glues the charts `Spec R[P_σ]` along the open immersions of their
 faces. No regularity of the cones and no hypothesis on `R` is required. -/
-noncomputable def finiteFanScheme : Scheme.{u} :=
+-- Expose the colimit so that sheaves of modules glued along the chart diagram
+-- (`TauCeti.ModulesGlueData`) live on the toric scheme in importing modules.
+@[expose] noncomputable def finiteFanScheme : Scheme.{u} :=
   colimit (Φ.affineChartDiagram R)
 
 /-- The inclusion of the affine chart of a cone into the toric scheme of a finite fan. -/
-noncomputable def affineChartι (σ : Φ.cones) :
+-- Expose the colimit inclusion for the gluing of sheaves of modules along the chart diagram.
+@[expose] noncomputable def affineChartι (σ : Φ.cones) :
     affineChart R Φ.lattice σ ⟶ Φ.finiteFanScheme R :=
   colimit.ι (Φ.affineChartDiagram R) σ
 
