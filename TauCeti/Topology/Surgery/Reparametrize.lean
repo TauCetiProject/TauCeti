@@ -126,6 +126,8 @@ variable [TopologicalSpace M]
 -- Equal exterior sets reindex subtype proofs without moving the ambient point.
 private theorem setCongr_apply {s t : Set M} (h : s = t) (x : s) :
     Homeomorph.setCongr h x = ⟨x, h ▸ x.property⟩ := by
+  -- The Homeomorph uses Set.equivOfEq as its underlying equivalence; expose that
+  -- function to apply the named subtype-evaluation formula.
   change Set.equivOfEq h x = _
   exact Set.equivOfEq_apply h x
 
@@ -197,6 +199,8 @@ theorem reparametrize_exteriorEmbedding (x : sphereExterior (φ ∘ T)) :
       S.exteriorEmbedding ⟨x, (Set.ext_iff.mp
         (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion
           T Q hQsurj hT φ) (x : M)).mp x.property⟩ := by
+  -- This record projection is the original embedding composed with the exterior
+  -- set-congruence homeomorphism; expose it to use setCongr_apply.
   change S.exteriorEmbedding (Homeomorph.setCongr
     (Equiv.sphereExterior_comp_of_sphereBallBoundaryInclusion T Q hQsurj hT φ) x) = _
   rw [setCongr_apply]
