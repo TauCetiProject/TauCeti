@@ -108,6 +108,19 @@ noncomputable def homologicalFiltrationSpectralSequenceLimitPageIsoGraded (F : �
     eqToIso (by rw [show -(p + q) - (1 - 2 * p - q) = p - 1 by lia]) ≪≫
     (spectralObject (filtrationFunctor F hF)).EInftyIsoCokernel (p - 1) (-(p + q))
 
+/-- A stage of `F` vanishing in degree `n` is a stage of `F ∘ Neg.neg` vanishing there. -/
+private lemma isZero_X_comp_neg {F : ℤ → Subobject K} {s n : ℤ}
+    (h : IsZero ((F s : CochainComplex (ModuleCat.{v} R) ℤ).X n)) :
+    IsZero (((F ∘ Neg.neg) (-s) : CochainComplex (ModuleCat.{v} R) ℤ).X n) := by
+  rwa [Function.comp_apply, neg_neg]
+
+/-- Exhaustion of `K^m` by the stages of `F` is exhaustion by the stages of `F ∘ Neg.neg`. -/
+private lemma exists_mem_range_comp_neg {F : ℤ → Subobject K} {m : ℤ}
+    (hex : ∀ x : K.X m, ∃ i, x ∈ LinearMap.range ((F i).arrow.f m).hom) (x : K.X m) :
+    ∃ i, x ∈ LinearMap.range (((F ∘ Neg.neg) i).arrow.f m).hom := by
+  obtain ⟨i, h⟩ := hex x
+  exact ⟨-i, by rwa [Function.comp_apply, neg_neg]⟩
+
 /-- **Weibel's Classical Convergence Theorem 5.5.1(2) for a decreasing filtration.** Let `F` be a
 decreasing filtration of a complex of modules. Suppose that for every degree `n` in `I` some stage
 `F^s` vanishes in degrees `n` and `n + 1`, and that every element of `K^{n-1}` and of `K^n` lies in
@@ -132,17 +145,9 @@ noncomputable def decreasingFiltrationStrongConvergenceOfBoundedAbove (F : ℤ �
   (filtrationStrongConvergenceOfBoundedBelow _ (hF.comp fun _ _ h ↦ neg_le_neg h) I
       (fun n hn ↦ by
         obtain ⟨s, h⟩ := hs n hn
-        exact ⟨-s, by simpa only [Function.comp_apply, neg_neg] using h⟩)
-      (fun n hn x ↦ by
-        obtain ⟨i, h⟩ := hex n hn x
-        refine ⟨-i, ?_⟩
-        rw [Function.comp_apply, neg_neg]
-        exact h)
-      (fun n hn x ↦ by
-        obtain ⟨i, h⟩ := hex' n hn x
-        refine ⟨-i, ?_⟩
-        rw [Function.comp_apply, neg_neg]
-        exact h)).reindex 1
+        exact ⟨-s, isZero_X_comp_neg h.1, isZero_X_comp_neg h.2⟩)
+      (fun n hn ↦ exists_mem_range_comp_neg (hex n hn))
+      (fun n hn ↦ exists_mem_range_comp_neg (hex' n hn))).reindex 1
     decreasingFiltrationBidegreeEquiv decreasingFiltrationBidegreeEquiv_rel_iff (by lia)
 
 /-- **The limit page of the spectral sequence of a decreasing filtration bounded above.** Let `F` be
@@ -163,12 +168,8 @@ noncomputable def decreasingFiltrationSpectralSequenceLimitPageIsoGraded (F : �
       {p + q} fun n hn ↦ by
         obtain ⟨s, hs⟩ := hs
         rw [Set.mem_singleton_iff.1 hn]
-        refine ⟨-s, hasClassicalConvergenceBound_spectralObject _ _
-          (by simpa only [Function.comp_apply, neg_neg] using hs) fun x ↦ ?_⟩
-        obtain ⟨i, h⟩ := hex' x
-        refine ⟨-i, ?_⟩
-        rw [Function.comp_apply, neg_neg]
-        exact h).reindex 1
+        exact ⟨-s, hasClassicalConvergenceBound_spectralObject _ _ (isZero_X_comp_neg hs)
+          (exists_mem_range_comp_neg hex')⟩).reindex 1
       decreasingFiltrationBidegreeEquiv decreasingFiltrationBidegreeEquiv_rel_iff
       (by lia)).comparison (p, q)
       (by simp only [TauCeti.BidegreeAssignment.comap_deg,
