@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Pi
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Basic
+import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
@@ -30,8 +31,8 @@ Hermitian Gram form `star v ⬝ᵥ (G *ᵥ w)`.
 * `TauCeti.DualWeylModule.conjTranspose_kroneckerPi_submatrix_schurMatrix_mul_gramMatrix_mul`:
   multi-place Hermitian adjointness via `Matrix.kroneckerPi`.
 * `TauCeti.DualWeylModule.conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup` and
-  `TauCeti.DualWeylModule.conjTranspose_schurRep_mul_gramMatrix_mul`: unitary invariance of
-  `gramMatrix` under `schurMatrix` and `schurRep`.
+  `TauCeti.DualWeylModule.conjTranspose_schurRep_toUnits_mul_gramMatrix_mul`: unitary invariance
+  of `gramMatrix` under `schurMatrix` and `schurRep`.
 * `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix` and
   `TauCeti.DualWeylModule.star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep`: multi-place
   invariance of the Hermitian Gram pairing under `schurMatrix` and `schurRep` of unitary
@@ -108,15 +109,15 @@ theorem conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup
 
 /-- **Unitary invariance of `gramMatrix` under `schurRep`:** for every integer twist `e` and every
 unitary matrix `u` over a commutative star ring `R`, `ρ_{μ, e}(u)ᴴ * G * ρ_{μ, e}(u) = G`. -/
-theorem conjTranspose_schurRep_mul_gramMatrix_mul
+theorem conjTranspose_schurRep_toUnits_mul_gramMatrix_mul
     [DecidableEq (BoundedSSYT N μ)] (e : ℤ) (u : unitaryGroup (Fin N) R) :
     (schurRep μ e (Unitary.toUnits u) : Matrix _ _ R)ᴴ * gramMatrix R N μ *
         (schurRep μ e (Unitary.toUnits u) : Matrix _ _ R) =
       gramMatrix R N μ := by
   simp only [coe_schurRep_apply, Matrix.conjTranspose_smul, Matrix.smul_mul, Matrix.mul_smul,
-    smul_smul, Unitary.val_toUnits_apply,
+    smul_smul, Unitary.val_toUnits_apply, UnitaryGroup.det_toUnits, ← map_zpow,
     conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup u.property,
-    Matrix.det_toUnits_zpow_mul_star, one_smul]
+    Unitary.mul_star_self_of_mem (UnitaryGroup.detUnitary (u ^ e)).property, one_smul]
 
 end SinglePlace
 
@@ -164,12 +165,12 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurMatrix
     simp only [conjTranspose_kroneckerPi, ← kroneckerPi_mul]
     congr 1; funext τ
     exact conjTranspose_schurMatrix_mul_gramMatrix_mul_of_mem_unitaryGroup (u τ).property
-  rw [Matrix.star_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, Matrix.dotProduct_mulVec,
-    Matrix.vecMul_vecMul, hinv, ← Matrix.dotProduct_mulVec]
+  rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hinv]
 
 /-- **Multi-place unitary invariance of the Hermitian Gram pairing under `schurRep`:** for every
-family of unitary matrices `u τ` over a commutative star ring `R` and twists `e τ : ℤ`, the product
-action `kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (u τ))` preserves `star v ⬝ᵥ (G *ᵥ w)`. -/
+family of unitary matrices `u τ` over a commutative star ring `R` and twists `e τ : ℤ`, the
+product action `kroneckerPi (fun τ ↦ schurRep (μ τ) (e τ) (u τ))` preserves `star v ⬝ᵥ (G *ᵥ w)`.
+-/
 theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep
     {N : Φ → ℕ} {μ : Φ → YoungDiagram} [∀ τ, DecidableEq (BoundedSSYT (N τ) (μ τ))]
     (e : Φ → ℤ) (u : ∀ τ, unitaryGroup (Fin (N τ)) R)
@@ -187,9 +188,8 @@ theorem star_dotProduct_kroneckerPi_gramMatrix_mulVec_schurRep
       kroneckerPi (fun τ ↦ gramMatrix R (N τ) (μ τ)) := by
     simp only [conjTranspose_kroneckerPi, ← kroneckerPi_mul]
     congr 1; funext τ
-    exact conjTranspose_schurRep_mul_gramMatrix_mul (e τ) (u τ)
-  rw [Matrix.star_mulVec, Matrix.dotProduct_mulVec, Matrix.vecMul_vecMul, Matrix.dotProduct_mulVec,
-    Matrix.vecMul_vecMul, hinv, ← Matrix.dotProduct_mulVec]
+    exact conjTranspose_schurRep_toUnits_mul_gramMatrix_mul (e τ) (u τ)
+  rw [← Matrix.star_dotProduct_conjTranspose_mul_mul_mulVec, hinv]
 
 end MultiPlace
 

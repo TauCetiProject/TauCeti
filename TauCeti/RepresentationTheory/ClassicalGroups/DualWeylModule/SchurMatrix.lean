@@ -295,9 +295,7 @@ theorem schurRep_map {S : Type*} [CommRing S] [DecidableEq (BoundedSSYT N μ)]
     ← schurMatrix_map]
   have hdet : ((GeneralLinearGroup.det (GeneralLinearGroup.map φ g) ^ e : Sˣ) : S) =
       φ ((GeneralLinearGroup.det g ^ e : Rˣ) : R) := by
-    rw [GeneralLinearGroup.map_det]
-    exact (congrArg Units.val
-      ((Units.map φ.toMonoidHom).map_zpow (GeneralLinearGroup.det g) e)).symm
+    rw [GeneralLinearGroup.map_det, ← map_zpow, Units.coe_map, MonoidHom.coe_ofClass]
   have hg : (GeneralLinearGroup.map φ g : Matrix (Fin N) (Fin N) S) =
       (g : Matrix (Fin N) (Fin N) R).map φ := by
     ext i j
