@@ -82,8 +82,9 @@ homotopy from `S` to the identity (`circleCosTwoExchangeHomotopy`), and `S` indu
 homology (`homologyMap_circleCosTwoExchange`). These are the matrices `D = I - S`, `S` and
 `K = -I` of the circle continuation examples, where continuation maps computed along different
 paths differ on chains by the exchange `S` (modulo two,
-`TauCeti.morseContinuationMap_single_circleCosTwoMaxCrit_add_pi`). Continuation maps on homology
-are not treated here.
+`TauCeti.morseContinuationMap_single_circleCosTwoMaxCrit_add_pi`). The integral continuation maps
+on homology are compared in
+`TauCeti.Geometry.Manifold.Morse.Boundary.Continuation.Circle.Homology`.
 
 ## Main results
 
@@ -111,6 +112,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `signedMorseBoundaryCoeff_circleCosTwo_eq_ite`: for the orientations `+∂_θ` of the maxima and
   the negative orientations of the minima, the integral Morse differential is `I - S`.
 * `exists_morseOrientation_fundamentalSign_circleCosTwo_eq_one`: these orientations exist.
+* `signedMorseBoundary_single_circleCosTwoMaxCrit_of_eq_ite`: for the differential `I - S`, the
+  boundary of `p_j` is `q_j - q_{j + 1}`.
 * `signedMorseFundamentalChain_circleCosTwo`: the fundamental chain is `σ₀ p₀ + σ₁ p₁`, for the
   fundamental signs `σⱼ` of the maxima.
 * `signedMorseBoundaryCoeff_mul_self_circleCosTwo`: the boundary coefficients from the maxima to
@@ -714,6 +717,31 @@ theorem signedMorseBoundaryCoeff_circleCosTwo_eq_ite (hδ : 0 < δ)
       if i = j then 1 else -1 := by
   rw [signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬 i j, hmax, hmin]
   split_ifs <;> norm_num
+
+/-- **The boundary of a maximum for the differential `I - S`.** For `δ > 0` and orientations for
+which the coefficient of `q_i` in the integral Morse boundary of `p_j` is `1` when `i = j` and `-1`
+otherwise, the integral Morse boundary of `a • p_j`, with coefficients in any ring, is
+`a • q_j - a • q_{j + 1}`. -/
+theorem signedMorseBoundary_single_circleCosTwoMaxCrit_of_eq_ite (hδ : 0 < δ)
+    {hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X}
+    {𝔬 : MorseOrientation (circleCosTwo δ r) X}
+    (hD : ∀ i j : Fin 2, hX.signedMorseBoundaryCoeff 𝔬 (circleCosTwoMaxCrit δ r j)
+      (circleCosTwoMinCrit δ r i) = if i = j then 1 else -1)
+    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) {R : Type*} [Ring R] (j : Fin 2) (a : R) :
+    hX.signedMorseBoundary 𝔬 hf R (Finsupp.single (circleCosTwoMaxCrit δ r j) a) =
+      Finsupp.single (circleCosTwoMinCrit δ r j) a -
+        Finsupp.single (circleCosTwoMinCrit δ r (j + 1)) a := by
+  ext q
+  rw [signedMorseBoundary_single_apply, Finsupp.sub_apply, Finsupp.single_apply,
+    Finsupp.single_apply]
+  obtain ⟨i, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r q
+  · -- The maxima have the index of `p_j`, so their coefficients vanish.
+    rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by
+      rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ, manifoldMorseIndex_circleCosTwoMaxCrit hδ]
+      omega)]
+    simp
+  · simp only [hD, circleCosTwoMinCrit_inj]
+    fin_cases i <;> fin_cases j <;> simp
 
 /-- **Orientations `+∂_θ` exist.** For `δ > 0` and every pseudo-gradient adapted to
 `θ ↦ δ cos (2 (θ - r))`, there are orientations of the unstable manifolds orienting both maxima by
