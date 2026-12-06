@@ -82,18 +82,20 @@ namespace FilterQuotient
 variable (D : Set (BName.{0, w} Prop))
 
 /-- The quotient of a domain `D` of two-valued names by the ultrafilter `{⊤}`, that is by Boolean
-equality, embeds into the universe of sets: the class of a name is sent to the set it denotes. -/
-def toZFSet : FilterQuotient D (.principal ⊤) ↪[Language.set] ZFSet.{w} where
+equality, embeds into the universe of sets: the class of a name is sent to the set it denotes.
+The filter is written `Order.PFilter.principal True`, the simp normal form of
+`Order.PFilter.principal ⊤`, so that `toZFSet_mk` applies as a simp lemma. -/
+def toZFSet : FilterQuotient D (.principal True) ↪[Language.set] ZFSet.{w} where
   toFun := lift (fun x ↦ x.val.toZFSet) fun _ _ h ↦
     toZFSet_eq_toZFSet_iff.2 (mem_principal_top_Prop.1 h)
   inj' q r := by
     induction q using ind
     induction r using ind
-    rw [lift_mk, lift_mk, toZFSet_eq_toZFSet_iff, mk_eq_mk, mem_principal_top_Prop]
-    exact id
+    rw [lift_mk, lift_mk, toZFSet_eq_toZFSet_iff, mk_eq_mk]
+    exact mem_principal_top_Prop.2
   map_fun' f := isEmptyElim f
   map_rel' R xs := by
-    obtain ⟨xs, rfl⟩ := (mk_surjective (F := .principal ⊤)).comp_left xs
+    obtain ⟨xs, rfl⟩ := (mk_surjective (F := .principal True)).comp_left xs
     cases R
     rw [ZFSet.relMap_mem]
     simp only [Function.comp_apply, lift_mk]
@@ -102,6 +104,7 @@ def toZFSet : FilterQuotient D (.principal ⊤) ↪[Language.set] ZFSet.{w} wher
 variable {D}
 
 /-- The class of a name is sent to the set the name denotes. -/
+@[simp]
 theorem toZFSet_mk (x : D) : toZFSet D (mk _ x) = x.val.toZFSet :=
   lift_mk _ _ x
 
