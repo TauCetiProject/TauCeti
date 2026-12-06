@@ -191,6 +191,11 @@ theorem formAdjoint_mul_eq_zero (hP : IsUnitaryPosition J J' d v i₀) :
   rw [formAdjoint_def, Matrix.mul_assoc, Matrix.mul_assoc, ← Matrix.mul_assoc i₀ᴴ, hP.orthogonal,
     Matrix.mul_zero]
 
+/-- The adjoint `i₀†` vanishes on the first `d` vectors `v₁, …, v_d`. -/
+theorem formAdjoint_mul_submatrix_eq_zero (hP : IsUnitaryPosition J J' d v i₀) :
+    formAdjoint J' J i₀ * v.submatrix id Fin.castSucc = 0 := by
+  ext i j; simpa [Matrix.mul_apply] using congrFun₂ hP.formAdjoint_mul_eq_zero i j.castSucc
+
 /-- Some matrix `Z` gives the coordinates along the vectors `v_j` and vanishes on the image of
 `i₀`: `Z i₀ = 0` and `Z v = 1`. -/
 theorem exists_mul_eq_zero_and_mul_eq_one (hP : IsUnitaryPosition J J' d v i₀)

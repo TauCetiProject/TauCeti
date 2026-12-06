@@ -42,6 +42,8 @@ element `g` of `Matrix.unitaryGroupOf J` is `formAdjoint J J g` (`Matrix.val_inv
 * `Matrix.formAdjoint_one_one`: for `J = J' = 1` the form adjoint is the conjugate transpose.
 * `Matrix.val_inv_eq_formAdjoint`: for invertible `J`, the inverse of `g ∈ unitaryGroupOf J` is
   its form adjoint `formAdjoint J J g`.
+* `Matrix.formAdjoint_val_sub_one`: for invertible `J` and `g ∈ unitaryGroupOf J`, the form
+  adjoint of `g - 1` is `g⁻¹ - 1`.
 
 ## References
 
@@ -162,5 +164,10 @@ theorem val_inv_eq_formAdjoint (hJ : IsUnit J.det) {g : GL n R} (hg : g ∈ unit
     (↑g⁻¹ : Matrix n n R) = formAdjoint J J (g : Matrix n n R) := by
   rw [val_inv_of_mem_unitaryGroupOf ((isUnit_iff_isUnit_det J).2 hJ) hg, formAdjoint_def,
     star_eq_conjTranspose]
+
+/-- For invertible `J` and `g ∈ unitaryGroupOf J`, the form adjoint of `g - 1` is `g⁻¹ - 1`. -/
+theorem formAdjoint_val_sub_one (hJ : IsUnit J.det) {g : GL n R} (hg : g ∈ unitaryGroupOf J) :
+    formAdjoint J J ((g : Matrix n n R) - 1) = (↑g⁻¹ : Matrix n n R) - 1 := by
+  rw [formAdjoint_sub, formAdjoint_one hJ, val_inv_eq_formAdjoint hJ hg]
 
 end Matrix
