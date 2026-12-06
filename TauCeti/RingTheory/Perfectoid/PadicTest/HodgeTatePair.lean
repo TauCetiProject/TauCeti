@@ -49,7 +49,8 @@ basis vectors.
   `scaleModule_comp_exteriorProj`): natural endomorphisms induced by a natural family of scalars
   `a P : P.GenericRing`.
 * `TauCeti.PadicTest.HodgeTatePair.contractionCocycle` (`contractionCocycle_component_apply`,
-  `contractionCocycle_component_exteriorScalarEnd`, `contractionCocycle_component_scaleModule`):
+  `exteriorScalarEnd_app_comp_contractionCocycle_component`,
+  `scaleModule_app_comp_contractionCocycle_component`):
   the contraction 1-cocycle on `exteriorAlg`, packaged as a `TauCeti.FunctorCocycle`, together with
   its compatibility with `exteriorScalarEnd` and `scaleModule`.
 * `TauCeti.PadicTest.HodgeTatePair.existsUnique_hom`: morphisms out of `(S, T ^ r)` are uniquely
@@ -214,8 +215,9 @@ theorem exteriorAlg_map_apply (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R]
 
 /-- The generic-ring functor `(S, M) ↦ T = S[1/p]` from Hodge–Tate pairs to `AddCommGrpCat`,
 obtained by composing `forgetTest`, `PadicTest.genericFunctor`, and the forgetful functors to
-`AddCommGrpCat`. Marked `@[expose]` so Lean's module system exposes `obj` in the signatures of
-`genericAddGrp_map_apply` and `exteriorProj_app_apply`. -/
+`AddCommGrpCat`. -/
+-- Marked `@[expose]` so Lean's module system exposes `obj` in the signatures of
+-- `genericAddGrp_map_apply` and `exteriorProj_app_apply`.
 @[expose]
 noncomputable def genericAddGrp (p : ℕ) [Fact p.Prime] (R : Type u) [CommRing R] :
     HodgeTatePair p R ⥤ AddCommGrpCat.{u} :=
@@ -418,7 +420,7 @@ theorem contractionCocycle_component_apply (p : ℕ) [Fact p.Prime] (R : Type u)
 /-- Scalar multiplication `exteriorScalarEnd a ha` commutes with each component of
 `contractionCocycle p R`. -/
 @[reassoc]
-theorem contractionCocycle_component_exteriorScalarEnd
+theorem exteriorScalarEnd_app_comp_contractionCocycle_component
     (a : ∀ P : HodgeTatePair p R, P.GenericRing)
     (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
       genericRingMap (c := P.test) f.testHom (a P) = a Q)
@@ -436,7 +438,7 @@ theorem contractionCocycle_component_exteriorScalarEnd
 /-- Precomposing a component of `contractionCocycle p R` with `scaleModule a ha` equals
 postcomposing with `scaleModule a ha ≫ exteriorScalarEnd a ha`. -/
 @[reassoc]
-theorem contractionCocycle_component_scaleModule
+theorem scaleModule_app_comp_contractionCocycle_component
     (a : ∀ P : HodgeTatePair p R, P.GenericRing)
     (ha : ∀ {P Q : HodgeTatePair p R} (f : P ⟶ Q),
       genericRingMap (c := P.test) f.testHom (a P) = a Q)

@@ -29,12 +29,12 @@ This file defines `contractionPow` and proves that `contractionPow p R h`:
 ## Main definitions
 
 * `TauCeti.PadicTest.HodgeTatePair.contractionPow` (`contractionPow_def`): the `h`-th contraction
-  power class `κ_h = κ ^ h ∘ exteriorProj` in `TotalExt (exteriorAlg p R) (genericAddGrp p R)`.
+  power class `κ_h = κ ^ h ≫ exteriorProj` in `TotalExt (exteriorAlg p R) (genericAddGrp p R)`.
 
 ## Main results
 
-* `TauCeti.PadicTest.HodgeTatePair.exists_contractionPow_eq_of`: `contractionPow p R h` lies in
-  homogeneous degree `h`.
+* `TauCeti.PadicTest.HodgeTatePair.exists_contractionPow_eq_directSumOf`: `contractionPow p R h`
+  lies in homogeneous degree `h`.
 * `TauCeti.PadicTest.HodgeTatePair.totalExtClass_comp_exteriorScalarEnd`,
   `TauCeti.PadicTest.HodgeTatePair.commute_totalExtClass_exteriorScalarEnd`: scalar multiplication
   commutes with the contraction cocycle class.
@@ -81,7 +81,7 @@ theorem contractionPow_def (h : ℕ) :
   simp [contractionPow]
 
 /-- `contractionPow p R h` is homogeneous of degree `h`. -/
-theorem exists_contractionPow_eq_of (h : ℕ) :
+theorem exists_contractionPow_eq_directSumOf (h : ℕ) :
     ∃ e : Ext.{w} (exteriorAlg p R) (genericAddGrp p R) h,
       contractionPow.{w} p R h = DirectSum.of _ h e := by
   refine ⟨(GradedMonoid.GMonoid.gnpow h (contractionCocycle p R).extClass).comp
@@ -101,7 +101,7 @@ theorem totalExtClass_comp_exteriorScalarEnd
         ((contractionCocycle p R).totalExtClass : TotalExt.{w} _ _) :=
   (contractionCocycle p R).totalExtClass_naturality (contractionCocycle p R)
     (exteriorScalarEnd a ha) (exteriorScalarEnd a ha)
-    (fun f ↦ contractionCocycle_component_exteriorScalarEnd a ha f)
+    (fun f ↦ exteriorScalarEnd_app_comp_contractionCocycle_component a ha f)
 
 /-- Scalar multiplication `exteriorScalarEnd a ha` commutes with the contraction cocycle class
 `(contractionCocycle p R).totalExtClass`. -/
@@ -146,7 +146,7 @@ theorem scaleModule_comp_contractionPow
     rw [TotalExt.comp_assoc, TotalExt.mk₀_comp_mk₀]
     exact ((contractionCocycle p R).totalExtClass_naturality (contractionCocycle p R)
       (scaleModule a ha) (scaleModule a ha ≫ exteriorScalarEnd a ha)
-      (fun f ↦ contractionCocycle_component_scaleModule a ha f)).symm
+      (fun f ↦ scaleModule_app_comp_contractionCocycle_component a ha f)).symm
   have hsπ : TotalExt.comp (TotalExt.mk₀ (scaleModule a ha))
       (TotalExt.mk₀ (exteriorProj p R)) = TotalExt.mk₀ (exteriorProj p R) := by
     rw [TotalExt.mk₀_comp_mk₀, scaleModule_comp_exteriorProj]
