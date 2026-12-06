@@ -17,23 +17,23 @@ Given a `ℤ`-algebra homomorphism `f : W(R♭)[1/p] →ₐ[ℤ] B` where
 by `ξ ^ n` descends along `f` for every `n`, the induced quotient maps
 `W(R♭)[1/p] ⧸ (ξ) ^ n →+* B ⧸ (f ξ) ^ n` are bijective by `Ideal.quotientMap_pow_bijective`. This
 identifies Mathlib's `BDeRhamPlus R p` canonically with the `(f ξ)`-adic completion
-`AdicCompletion (Ideal.span {f ξ}) B` (`TauCeti.bDeRhamPlusEquiv`), compatibly with
+`AdicCompletion (Ideal.span {f ξ}) B` (`AlgHom.bDeRhamPlusEquiv`), compatibly with
 `AdicCompletion.of`, `AdicCompletion.evalₐ`, `fontaineThetaBDeRhamPlus`, and commuting
 endomorphisms.
 
 ## Main definitions and results
 
-* `TauCeti.ker_fontaineThetaInvertP_le_comap`: `ker (fontaineThetaInvertP R p)` maps into
+* `AlgHom.ker_fontaineThetaInvertP_le_comap`: `ker (fontaineThetaInvertP R p)` maps into
   `Ideal.span {f ξ}` under `f`.
-* `TauCeti.span_le_ker_of_comp_eq`: any `θB : B →+* R[1/p]` with
+* `AlgHom.span_le_ker_of_comp_eq`: any `θB : B →+* R[1/p]` with
   `θB.comp f.toRingHom = fontaineThetaInvertP R p` vanishes on `Ideal.span {f ξ}`.
-* `TauCeti.bDeRhamPlusEquiv`: canonical ring isomorphism
+* `AlgHom.bDeRhamPlusEquiv`: canonical ring isomorphism
   `BDeRhamPlus R p ≃+* AdicCompletion (Ideal.span {f ξ}) B`, with characteristic lemmas
-  `TauCeti.bDeRhamPlusEquiv_apply`, `TauCeti.evalₐ_bDeRhamPlusEquiv`, `TauCeti.bDeRhamPlusEquiv_of`,
-  and `TauCeti.bDeRhamPlusEquiv_symm_of`.
-* `TauCeti.bDeRhamPlusEquiv_fontaineThetaBDeRhamPlus`: compatibility with
+  `AlgHom.bDeRhamPlusEquiv_apply`, `AlgHom.evalₐ_bDeRhamPlusEquiv`, `AlgHom.bDeRhamPlusEquiv_of`,
+  and `AlgHom.bDeRhamPlusEquiv_symm_of`.
+* `AlgHom.bDeRhamPlusEquiv_fontaineThetaBDeRhamPlus`: compatibility with
   `fontaineThetaBDeRhamPlus R p`.
-* `TauCeti.bDeRhamPlusEquiv_mapₐ`: compatibility with commuting endomorphisms via
+* `AlgHom.bDeRhamPlusEquiv_mapₐ`: compatibility with commuting endomorphisms via
   `AdicCompletion.mapₐ_comm`.
 
 ## Provenance
@@ -52,9 +52,9 @@ Apache 2.0, Copyright 2026 Anthropic, PBC).
 
 public section
 
-open Ideal WittVector
+open Ideal WittVector TauCeti
 
-namespace TauCeti
+namespace AlgHom
 
 section BDeRhamPlusEquiv
 
@@ -183,4 +183,4 @@ theorem bDeRhamPlusEquiv_mapₐ
 
 end BDeRhamPlusEquiv
 
-end TauCeti
+end AlgHom
