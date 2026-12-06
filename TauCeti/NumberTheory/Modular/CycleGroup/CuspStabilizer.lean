@@ -223,7 +223,7 @@ public theorem cycleGroup_cuspStabilizer (n : List ℕ) (hdigits : ∀ a ∈ n, 
       have hz : 1 < z.im := by norm_num [z, UpperHalfPlane.mk_im]
       have him : (((a :: l).map halfTurn).prod • z).im = z.im := by
         have heq := congrArg (fun g : PSL(2, ℤ) ↦ (g • z).im) hr
-        simpa only [mul_smul, periodTranslation_zpow, coe_T_zpow_smul, vadd_im] using heq.symm
+        simpa only [mul_smul, periodTranslation_zpow, im_coe_T_zpow_smul] using heq.symm
       have hout := one_lt_centerNormSq_of_one_lt_im a (him.symm ▸ hz)
       rw [centerNormSq] at hout
       exact (not_lt_of_gt hout (normSq_sub_prod_halfTurn_smul_lt_one hdigits hz a l hmem hl)).elim
