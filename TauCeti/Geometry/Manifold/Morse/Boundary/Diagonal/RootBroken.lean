@@ -75,8 +75,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `tendsto_morseYComparison_of_rootBroken`: the comparison maps near a Y-flow line broken at the
   root tend to `C_{a,qr}(z₀) ∘ snd ∘ C_{pa}(y₀)`.
-* `IsMorseSmaleTriple.surjective_morseYComparison_comp_snd_trajectoryComparison`: for
-  `ind p = ind a + 1` this limit is onto; when `ind a = ind q + ind r` its kernel is a line
+* `IsMorseSmaleTriple.surjective_morseYComparison_comp_snd_trajectoryComparison`: for `p ≠ a`
+  this limit is onto; when `ind a = ind q + ind r` its kernel is a line
   (`TauCeti.IsAdaptedPseudoGradient.finrank_ker_of_surjective_prod`).
 * `basis_orientation_eq_shortExactLeft_ker_iff_of_rootBroken`: the orientation of that kernel is
   given by the product of the signs of the trajectory and of the Y-flow line.
@@ -168,18 +168,17 @@ section Orientation
 variable {y₀ z₀ : M}
 
 /-- **The limit at a Y-flow line broken at the root is onto.** For a Morse–Smale `X₀` forming a
-Morse–Smale triple with `X₁` and `X₂`, and `ind p = ind a + 1`, at points `y₀` of a trajectory of
+Morse–Smale triple with `X₁` and `X₂`, and `p ≠ a`, at points `y₀` of a trajectory of
 `X₀` from `p` to `a` and `z₀` of the Y-slice `W^u_{X₀}(a) ∩ W^s_{X₁}(q) ∩ W^s_{X₂}(r)`, the map
 `C_{a,qr}(z₀) ∘ snd ∘ C_{pa}(y₀)` is onto. -/
 theorem IsMorseSmaleTriple.surjective_morseYComparison_comp_snd_trajectoryComparison
     (h₀ : hX₀.IsMorseSmale) (h : IsMorseSmaleTriple hX₀ hX₁ hX₂) (hf₀ : IsMorse 𝓘(ℝ, E) f₀)
-    (hpa : manifoldMorseIndex 𝓘(ℝ, E) f₀ p = manifoldMorseIndex 𝓘(ℝ, E) f₀ a + 1)
-    (hy₀ : y₀ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a)
+    (hpa : p ≠ a) (hy₀ : y₀ ∈ hX₀.flow.unstableSet p ∩ hX₀.flow.stableSet a)
     (hz₀ : z₀ ∈ hX₀.morseYSlice hX₁ hX₂ a q r) :
     Surjective ((hX₀.morseYComparison hX₁ hX₂ φa φq φr z₀).comp
       ((ContinuousLinearMap.snd ℝ ℝ _).comp (hX₀.trajectoryComparison φp φa y₀))) :=
   (h.surjective_morseYComparison hφa hφq hφr hf₀ hz₀).comp
-    (Prod.snd_surjective.comp (bijective_trajectoryComparison hφp hφa h₀ hf₀ hpa hy₀).2)
+    (Prod.snd_surjective.comp (surjective_trajectoryComparison hφp hφa h₀ hf₀ hpa hy₀))
 
 /-- **The orientation at a Y-flow line broken at the root.** Let `X₀` be Morse–Smale, forming a
 Morse–Smale triple with `X₁` and `X₂`, and `p`, `a` critical points of `f₀`, `q` of `f₁` and `r` of
@@ -207,11 +206,11 @@ theorem basis_orientation_eq_shortExactLeft_ker_iff_of_rootBroken (h₀ : hX₀.
       ((ContinuousLinearMap.snd ℝ ℝ _).comp (hX₀.trajectoryComparison φp φa y₀))).toLinearMap)) :
     b.orientation = Orientation.shortExactLeft (Submodule.injective_subtype _)
         (LinearMap.exact_subtype_ker_map _)
-        (h.surjective_morseYComparison_comp_snd_trajectoryComparison hφp hφa hφq hφr h₀ hf₀ hpa
-          hy₀ hz₀)
+        (h.surjective_morseYComparison_comp_snd_trajectoryComparison hφp hφa hφq hφr h₀ hf₀
+          (by rintro rfl; omega) hy₀ hz₀)
         (finrank_ker_of_surjective_prod
-          (h.surjective_morseYComparison_comp_snd_trajectoryComparison hφp hφa hφq hφr h₀ hf₀ hpa
-            hy₀ hz₀) (by omega))
+          (h.surjective_morseYComparison_comp_snd_trajectoryComparison hφp hφa hφq hφr h₀ hf₀
+            (by rintro rfl; omega) hy₀ hz₀) (by omega))
         (φq.finrank_negativeWeight_fun_prod φr) (Orientation.reindex ℝ _ (finCongr (by omega)) o₀)
         (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun) ↔
       0 < (hX₀.trajectorySign φp φa o₀ oa hpa y₀ *
@@ -284,8 +283,8 @@ theorem eventually_morseYSliceOrientation_eq_iff_of_rootBroken (h₀ : hX₀.IsM
   -- `basis_orientation_eq_shortExactLeft_ker_iff_of_rootBroken` computes.
   filter_upwards [Orientation.eventually_orientation_eq_shortExactLeft_iff_of_tendsto
     (tendsto_morseYComparison_of_rootBroken hφp hφa hφq hφr hf₀ hy₀ hz₀ hw hwl hT hy)
-    (h.surjective_morseYComparison_comp_snd_trajectoryComparison hφp hφa hφq hφr h₀ hf₀ hpa hy₀
-      hz₀) b₀ hv (φq.finrank_negativeWeight_fun_prod φr)
+    (h.surjective_morseYComparison_comp_snd_trajectoryComparison hφp hφa hφq hφr h₀ hf₀
+      (by rintro rfl; omega) hy₀ hz₀) b₀ hv (φq.finrank_negativeWeight_fun_prod φr)
     (Orientation.reindex ℝ _ (finCongr (by omega)) o₀)
     (o₁.prod o₂ φq.finrank_negativeWeight_fun φr.finrank_negativeWeight_fun)]
     with n hn hC b hb

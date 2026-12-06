@@ -106,8 +106,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 * `tendsto_morseYComparison_of_tendsto_pairComparison`: the comparison maps converge when their
   two pair components do.
-* `finrank_ker_add_of_surjective_prod`, `finrank_ker_of_surjective_prod`: a surjection
-  `Vp → Vq × Vr` has a kernel of dimension `ind p - ind q - ind r`.
+* `finrank_ker_of_surjective_prod`: a surjection `Vp → Vq × Vr` has a kernel of dimension
+  `ind p - ind q - ind r`.
 * `shortExact_morseYSliceOrientation`, `morseYSliceOrientation_eq_iff`: the orientation is the
   unique one inducing `o₀` with the subspace first.
 * `morseYSliceOrientation_eq_orientation_iff`: its positive bases.
@@ -268,40 +268,21 @@ theorem tendsto_morseYComparison_of_tendsto_pairComparison {ι : Type*} {l : Fil
     Tendsto (fun n ↦ hX₀.morseYComparison hX₁ hX₂ φp φq φr (w n)) l (𝓝 (G₁.prod G₂)) := by
   -- The comparison map of the triple is the pair of those of the pairs, and pairing continuous
   -- linear maps is continuous.
-  have hC : (fun n ↦ hX₀.morseYComparison hX₁ hX₂ φp φq φr (w n)) =
-      fun n ↦ (hX₀.pairComparison hX₁ φp φq (w n)).prod (hX₀.pairComparison hX₂ φp φr (w n)) := by
-    funext n
-    ext v : 1
-    rw [morseYComparison_apply, ContinuousLinearMap.prod_apply, pairComparison_apply,
-      pairComparison_apply]
-  rw [hC]
+  simp_rw [morseYComparison_eq_prod]
   exact ((ContinuousLinearMap.prodₗᵢ ℝ).continuous.tendsto _).comp (h₁.prodMk_nhds h₂)
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- **The dimension of the kernel of a surjection onto the leaf directions.** A surjective linear
 map `G : Vp → Vq × Vr`, such as the comparison map at a point of the Y-slice or its limit near a
-broken Y-flow line, has a kernel of dimension `ind p - ind q - ind r`. -/
-theorem finrank_ker_add_of_surjective_prod
-    {G : ({i // φp.weight i < 0} → ℝ) →L[ℝ]
-      ({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ)} (hG : Surjective G) :
-    Module.finrank ℝ (LinearMap.ker G.toLinearMap) +
-      (manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r) =
-        manifoldMorseIndex 𝓘(ℝ, E) f₀ p := by
-  have h := LinearMap.finrank_range_add_finrank_ker G.toLinearMap
-  rw [LinearMap.range_eq_top.2 hG, finrank_top, φq.finrank_negativeWeight_fun_prod φr,
-    φp.finrank_negativeWeight_fun] at h
-  omega
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- **The dimension of the kernel of a surjection onto the leaf directions**, when
-`ind p = k + (ind q + ind r)`. -/
+broken Y-flow line, has a kernel of dimension `k` when `ind p = k + (ind q + ind r)`. -/
 theorem finrank_ker_of_surjective_prod {k : ℕ}
     {G : ({i // φp.weight i < 0} → ℝ) →L[ℝ]
       ({i // φq.weight i < 0} → ℝ) × ({i // φr.weight i < 0} → ℝ)} (hG : Surjective G)
     (hk : manifoldMorseIndex 𝓘(ℝ, E) f₀ p =
       k + (manifoldMorseIndex 𝓘(ℝ, E) f₁ q + manifoldMorseIndex 𝓘(ℝ, E) f₂ r)) :
     Module.finrank ℝ (LinearMap.ker G.toLinearMap) = k := by
-  have := finrank_ker_add_of_surjective_prod hG
+  have := finrank_ker_add_of_surjective hG
+  rw [φq.finrank_negativeWeight_fun_prod φr] at this
   omega
 
 /-! ### Rigid Y-slices -/
