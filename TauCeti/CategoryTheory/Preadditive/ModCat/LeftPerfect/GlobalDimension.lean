@@ -120,7 +120,8 @@ theorem isIso_of_isEssentialEpi_of_isZero_tor_one
     -- The image of the class of `x` is the class of `ι x`, which vanishes as `ι x ∈ J · P`.
     have h0 := (AddCommGrpCat.mono_iff_injective _).1 hmono
       (a₁ := QuotientAddGroup.mk' _ x) (a₂ := 0) (by
-        simpa [QuotientAddGroup.eq_zero_iff] using hx)
+        rwa [yonedaTensorQuotient_map_mk', map_zero, QuotientAddGroup.mk'_apply,
+          QuotientAddGroup.eq_zero_iff])
     rw [QuotientAddGroup.mk'_apply, QuotientAddGroup.eq_zero_iff,
       MorphismIdeal.yonedaTensorSubgroup_eq_carrier_smul] at h0
     exact h0

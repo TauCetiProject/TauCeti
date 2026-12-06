@@ -78,11 +78,13 @@ theorem yonedaToQuotientYoneda_hom_app_eq_zero_iff {Y : Cᵒᵖ} (f : Y.unop ⟶
 
 /-- The restricted quotient representable on `X` is zero exactly when the identity of `X` lies
 in the ideal, that is, when `X` becomes zero in the quotient category. -/
+@[simp]
 theorem isZero_quotientYoneda_iff : Limits.IsZero (I.quotientYoneda X) ↔ 𝟙 X ∈ I.hom X X := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [← I.mem_yonedaSubmodule X (Y := op X), ← yonedaToQuotientYoneda_hom_app_eq_zero_iff,
       h.eq_of_tgt (I.yonedaToQuotientYoneda X) 0]
-    rfl
+    -- The zero natural transformation vanishes on the identity arrow.
+    exact AddCommGrpCat.zero_apply (((ModCat.yoneda C).obj X).obj.obj (op X)) _ (𝟙 X)
   · rw [Limits.IsZero.iff_id_eq_zero]
     ext Y g
     exact ((I.isZero_quotientFunctor_obj_iff X).2 h).eq_of_tgt _ _
