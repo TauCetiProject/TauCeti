@@ -303,14 +303,13 @@ theorem X_sq_dvd_taylorSeries_translatedY_sub_X (h : L.IsNormalizedPointed t a�
       h.deriv_translatedY_zero, PowerSeries.coeff_X]
     simp
 
-/-- `x = z² + O(z³)`: the Taylor series of `x = L.translatedX t` at `0` is `X²` modulo `X³`. The
-coefficient of `z²` is `x''(0) / 2`, and `x'' = 2 y' + a₁ x'` near `0` with `y'(0) = 1`,
-`x'(0) = 0`. -/
+/-- `x = z² + O(z³)`: the Taylor series of `x = L.translatedX t` at `0` is `X²` modulo `X³`. -/
 theorem X_pow_three_dvd_taylorSeries_translatedX_sub_X_sq (h : L.IsNormalizedPointed t a₁) :
     PowerSeries.X ^ 3 ∣ taylorSeries (L.translatedX t) 0 - PowerSeries.X ^ 2 := by
   have h0 : (0 : ℂ) + t ∉ L.lattice := by simpa using h.notMem
   have hx := L.analyticAt_translatedX h0
-  -- near `0`, `x' = 2 y + a₁ x`, so `x''(0) = 2 y'(0) + a₁ x'(0) = 2`
+  -- the coefficient of `z²` is `x''(0) / 2`; near `0`, `x' = 2 y + a₁ x`, so
+  -- `x''(0) = 2 y'(0) + a₁ x'(0) = 2` with `y'(0) = 1` and `x'(0) = 0`
   have hnhds : ∀ᶠ z in 𝓝 (0 : ℂ), z + t ∉ L.lattice :=
     (L.isClosed_lattice.isOpen_compl.preimage (continuous_id.add continuous_const)).mem_nhds h0
   have hderiv : deriv (L.translatedX t) =ᶠ[𝓝 0]
