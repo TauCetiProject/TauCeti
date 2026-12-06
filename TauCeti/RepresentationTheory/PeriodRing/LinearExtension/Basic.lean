@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Eval.Defs
+public import TauCeti.LinearAlgebra.End.BaseChange
 public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 import TauCeti.LinearAlgebra.End.Aeval
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -52,34 +53,31 @@ endomorphism of `D_B(V)` by `B`-linearity defines an `E`-algebra homomorphism
 `Module.End E (D_B(V)) →ₐ[E] Module.End B (B ⊗[F] V)`. -/
 noncomputable def periodLinearExt (hbij : Function.Bijective (ρ.periodComparison B E)) :
     Module.End E (ρ.periodInvariants B E) →ₐ[E] Module.End B (B ⊗[F] V) :=
-  ((LinearEquiv.ofBijective (ρ.periodComparison B E) hbij).conjAlgEquiv E).toAlgHom.comp
-    (Module.End.baseChangeHom E B (ρ.periodInvariants B E))
+  (ρ.periodInvariants B E).liftBaseChangeEnd B (by
+    have heq : (ρ.periodInvariants B E).subtype.liftBaseChange B = ρ.periodComparison B E := by
+      ext x
+      simp
+    simpa [heq] using hbij)
 
 variable {B E}
 
 /-- On elements of `D_B(V)`, `ρ.periodLinearExt` agrees with the original endomorphism `T`. -/
 @[simp] theorem periodLinearExt_apply_coe (hbij : Function.Bijective (ρ.periodComparison B E))
     (T : Module.End E (ρ.periodInvariants B E)) (x : ρ.periodInvariants B E) :
-    ρ.periodLinearExt B E hbij T x = T x := by
-  let e := LinearEquiv.ofBijective (ρ.periodComparison B E) hbij
-  have hsymm : e.symm (x : B ⊗[F] V) = 1 ⊗ₜ[E] x := e.injective (by simp [e])
-  have hbc : Module.End.baseChangeHom E B (ρ.periodInvariants B E) T (1 ⊗ₜ[E] x) = 1 ⊗ₜ[E] T x :=
-    LinearMap.baseChange_tmul T 1 x
-  rw [periodLinearExt, AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, LinearEquiv.conjAlgEquiv_apply]
-  simp [hsymm, hbc, e]
+    ρ.periodLinearExt B E hbij T x = T x :=
+  (ρ.periodInvariants B E).liftBaseChangeEnd_apply_coe _ T x
 
 /-- A `B`-linear endomorphism of `B ⊗[F] V` equals `ρ.periodLinearExt B E hbij T` if and only if
 it agrees with `T` on `D_B(V)`. -/
 theorem eq_periodLinearExt_iff (hbij : Function.Bijective (ρ.periodComparison B E))
     (T : Module.End E (ρ.periodInvariants B E)) (β : Module.End B (B ⊗[F] V)) :
     β = ρ.periodLinearExt B E hbij T ↔ ∀ x : ρ.periodInvariants B E, β x = T x :=
-  ⟨fun h x ↦ by simp [h], fun h ↦
-    ρ.ext_of_periodComparison_surjective hbij.surjective fun x ↦ by simp [h x]⟩
+  (ρ.periodInvariants B E).eq_liftBaseChangeEnd_iff _ T β
 
 /-- The `B`-linear extension homomorphism `ρ.periodLinearExt` is injective. -/
 theorem periodLinearExt_injective (hbij : Function.Bijective (ρ.periodComparison B E)) :
-    Function.Injective (ρ.periodLinearExt B E hbij) := fun _ _ h ↦
-  LinearMap.ext fun x ↦ Subtype.ext <| by simpa using LinearMap.congr_fun h (x : B ⊗[F] V)
+    Function.Injective (ρ.periodLinearExt B E hbij) :=
+  (ρ.periodInvariants B E).liftBaseChangeEnd_injective _
 
 /-- The `B`-linear extension of `T` on `B ⊗[F] V` is the identity iff `T = 1`. -/
 @[simp] theorem periodLinearExt_eq_one_iff (hbij : Function.Bijective (ρ.periodComparison B E))
@@ -125,12 +123,8 @@ theorem eval₂_periodLinearExt_eq_zero_iff {R : Type*} [Semiring R]
     (c : R →+* Module.End E (ρ.periodInvariants B E))
     (T : Module.End E (ρ.periodInvariants B E)) (P : Polynomial R) :
     Polynomial.eval₂ ((ρ.periodLinearExt B E hbij).toRingHom.comp c)
-        (ρ.periodLinearExt B E hbij T) P = 0 ↔ Polynomial.eval₂ c T P = 0 := by
-  have heval : Polynomial.eval₂ ((ρ.periodLinearExt B E hbij).toRingHom.comp c)
-      (ρ.periodLinearExt B E hbij T) P =
-      ρ.periodLinearExt B E hbij (Polynomial.eval₂ c T P) :=
-    (Polynomial.hom_eval₂ P c (ρ.periodLinearExt B E hbij).toRingHom T).symm
-  rw [heval, ← map_zero (ρ.periodLinearExt B E hbij), (ρ.periodLinearExt_injective hbij).eq_iff]
+        (ρ.periodLinearExt B E hbij T) P = 0 ↔ Polynomial.eval₂ c T P = 0 :=
+  (ρ.periodInvariants B E).eval₂_liftBaseChangeEnd_eq_zero_iff _ c T P
 
 /-- If an `F`-algebra endomorphism `φ : B →ₐ[F] B` and an `F`-linear endomorphism `f` of `V`
 normalize the `G`-actions on `B` and `V` compatibly, then `φ ⊗ f` preserves `D_B(V)`. -/
