@@ -37,6 +37,8 @@ slice.
   one of the last two factors of a three-factor product preserves joint regularity.
 * `ContMDiffAt.differentiableAt_slice_fst`: a jointly differentiable family is differentiable
   in its scalar variable at a fixed manifold parameter.
+* `ContMDiffAt.mdifferentiableAt_slice_right`, `ContMDiffAt.mdifferentiableAt_slice_left`: a
+  jointly `C^n` family of maps, `n ≠ 0`, has differentiable slices in each variable.
 * `TauCeti.contMDiff_prod_prod_modelWithCornersSelf_iff`,
   `TauCeti.contMDiffOn_prod_prod_modelWithCornersSelf_iff`,
   `TauCeti.contMDiffAt_prod_prod_modelWithCornersSelf_iff`: the same bridge on the left factor of
@@ -124,6 +126,20 @@ theorem ContMDiffAt.differentiableAt_slice_fst
     (hk : k ≠ 0) :
     DifferentiableAt 𝕜 (fun s ↦ u s x) t :=
   (hu.comp t (contMDiffAt_id.prodMk contMDiffAt_const)).contDiffAt.differentiableAt hk
+
+/-- A family `F` of maps which is jointly `C^n`, `n ≠ 0`, at `(x, y)` has its slice `F x`
+differentiable at `y`. -/
+theorem ContMDiffAt.mdifferentiableAt_slice_right {F : E₁ → E₂ → M} {x : E₁} {y : E₂}
+    (hF : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) (x, y)) (hn : n ≠ 0) :
+    MDifferentiableAt 𝓘(𝕜, E₂) I' (F x) y :=
+  (hF.comp y (contDiff_prodMk_right x).contMDiff.contMDiffAt).mdifferentiableAt hn
+
+/-- A family `F` of maps which is jointly `C^n`, `n ≠ 0`, at `(x, y)` has its slice
+`fun u ↦ F u y` differentiable at `x`. -/
+theorem ContMDiffAt.mdifferentiableAt_slice_left {F : E₁ → E₂ → M} {x : E₁} {y : E₂}
+    (hF : ContMDiffAt 𝓘(𝕜, E₁ × E₂) I' n (fun z : E₁ × E₂ ↦ F z.1 z.2) (x, y)) (hn : n ≠ 0) :
+    MDifferentiableAt 𝓘(𝕜, E₁) I' (fun u ↦ F u y) x :=
+  (hF.comp x (contDiff_prodMk_left y).contMDiff.contMDiffAt).mdifferentiableAt hn
 
 namespace TauCeti
 
