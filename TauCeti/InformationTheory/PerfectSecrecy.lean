@@ -32,11 +32,14 @@ perfect secrecy, stated for an arbitrary key law rather than only for the unifor
   security says that the probability that the ciphertext of `m` lies in any set `A` does not
   depend on `m`.
 * `TauCeti.ShannonCipher.isPerfectlySecure_oneTimePad_iff`: the one-time pad over a finite
-  additive group is perfectly secure for a key law exactly when the key law is uniform.
-* `TauCeti.ShannonCipher.exists_injective_of_isPerfectlySecure`: Shannon's bound. For a
-  perfectly secure cipher with countably many keys, the messages inject into the keys of positive
-  probability; `TauCeti.ShannonCipher.natCard_le_natCard_of_isPerfectlySecure` deduces
-  `Nat.card M ≤ Nat.card K` when `K` is finite.
+  additive group is perfectly secure for a key law that is a probability measure exactly when the
+  key law is uniform.
+* `TauCeti.ShannonCipher.exists_injective_of_isPerfectlySecure`: Shannon's bound. For a cipher
+  with countably many keys that is perfectly secure for a nonzero key law (for instance a
+  probability measure), the messages inject into the keys of positive mass;
+  `TauCeti.ShannonCipher.natCard_le_natCard_of_isPerfectlySecure` deduces
+  `Nat.card M ≤ Nat.card K` when `K` is finite. For the zero measure every cipher is perfectly
+  secure, so the nonzero assumption cannot be dropped.
 
 ## References
 
@@ -182,11 +185,11 @@ section ShannonBound
 
 variable [MeasurableSpace K]
 
-/-- **Shannon's bound.** If a cipher with countably many keys is perfectly secure for a key law
-`κ` that is a probability measure, then the messages inject into the keys of positive
-probability. -/
+/-- **Shannon's bound.** If a cipher with countably many keys is perfectly secure for a nonzero
+key law `κ` (for instance a probability measure), then the messages inject into the keys of
+positive mass. -/
 theorem exists_injective_of_isPerfectlySecure [Countable K] {E : ShannonCipher K M C}
-    {κ : Measure K} [IsProbabilityMeasure κ] (hE : E.IsPerfectlySecure κ) :
+    {κ : Measure K} [NeZero κ] (hE : E.IsPerfectlySecure κ) :
     ∃ f : M → K, Function.Injective f ∧ ∀ m, κ {f m} ≠ 0 := by
   rcases isEmpty_or_nonempty M with hM | ⟨⟨m₀⟩⟩
   · exact ⟨isEmptyElim, fun m => isEmptyElim m, isEmptyElim⟩
@@ -194,7 +197,7 @@ theorem exists_injective_of_isPerfectlySecure [Countable K] {E : ShannonCipher K
   have key : ∀ s : Set K, κ s ≠ 0 → ∃ k ∈ s, κ {k} ≠ 0 := fun s hs => by
     by_contra! h
     exact hs ((measure_null_iff_singleton s.to_countable).2 h)
-  obtain ⟨k₀, -, hk₀⟩ := key Set.univ (by simp)
+  obtain ⟨k₀, -, hk₀⟩ := key Set.univ (Measure.measure_univ_ne_zero.2 (NeZero.ne κ))
   -- Every message encrypts to `c` under some key of positive mass.
   set c := E.enc k₀ m₀
   have hpos : ∀ m, κ {k | E.enc k m = c} ≠ 0 := fun m => by
@@ -205,19 +208,19 @@ theorem exists_injective_of_isPerfectlySecure [Countable K] {E : ShannonCipher K
   have hf : ∀ m, E.dec (f m) c = m := fun m => by rw [← (hf m : E.enc (f m) m = c), dec_enc]
   rw [← hf m, ← hf m', hmm']
 
-/-- **Shannon's bound**, counting form: for a perfectly secure cipher with countably many keys,
-there are at most as many messages as keys of positive probability. -/
+/-- **Shannon's bound**, counting form: for a cipher with countably many keys that is perfectly
+secure for a nonzero key law `κ`, there are at most as many messages as keys of positive mass. -/
 theorem enatCard_le_enatCard_of_isPerfectlySecure [Countable K] {E : ShannonCipher K M C}
-    {κ : Measure K} [IsProbabilityMeasure κ] (hE : E.IsPerfectlySecure κ) :
+    {κ : Measure K} [NeZero κ] (hE : E.IsPerfectlySecure κ) :
     ENat.card M ≤ ENat.card {k : K // κ {k} ≠ 0} := by
   obtain ⟨f, hf, hfpos⟩ := exists_injective_of_isPerfectlySecure hE
   exact ENat.card_le_card_of_injective (f := fun m => ⟨f m, hfpos m⟩)
     fun m m' h => hf (congrArg Subtype.val h)
 
-/-- **Shannon's bound** for a finite key type: a perfectly secure cipher has at most as many
-messages as keys. -/
+/-- **Shannon's bound** for a finite key type: a cipher that is perfectly secure for a nonzero
+key law `κ` has at most as many messages as keys. -/
 theorem natCard_le_natCard_of_isPerfectlySecure [Finite K] {E : ShannonCipher K M C}
-    {κ : Measure K} [IsProbabilityMeasure κ] (hE : E.IsPerfectlySecure κ) :
+    {κ : Measure K} [NeZero κ] (hE : E.IsPerfectlySecure κ) :
     Nat.card M ≤ Nat.card K := by
   obtain ⟨f, hf, -⟩ := exists_injective_of_isPerfectlySecure hE
   exact Nat.card_le_card_of_injective f hf
