@@ -71,15 +71,10 @@ omit [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [Bo
 private theorem pairwise_disjoint_ball_halfSpaceCentre (a : ℝ) :
     Pairwise (Disjoint on fun k => ball (halfSpaceCentre (E := E) a k) 1) := by
   intro i j hij
-  refine ball_disjoint_ball (le_trans ?_ (WithLp.dist_fst_le _ _))
-  change 1 + 1 ≤ |(a + 2 * i + 1) - (a + 2 * j + 1)|
+  refine ball_disjoint_ball ?_
+  rw [halfSpaceCentre, halfSpaceCentre, WithLp.dist_toLp_fst, Real.dist_eq, one_add_one_eq_two]
   have h1 : (1 : ℝ) ≤ |(i : ℝ) - j| := by
-    rcases lt_or_gt_of_ne hij with h | h
-    · have : (i : ℝ) + 1 ≤ j := by exact_mod_cast h
-      rw [abs_sub_comm]
-      exact (by linarith : (1 : ℝ) ≤ j - i).trans (le_abs_self _)
-    · have : (j : ℝ) + 1 ≤ i := by exact_mod_cast h
-      exact (by linarith : (1 : ℝ) ≤ i - j).trans (le_abs_self _)
+    exact_mod_cast (show (1 : ℤ) ≤ |(i : ℤ) - j| by rw [le_abs]; omega)
   have : a + 2 * i + 1 - (a + 2 * j + 1) = 2 * ((i : ℝ) - j) := by ring
   rw [this, abs_mul, abs_two]
   linarith

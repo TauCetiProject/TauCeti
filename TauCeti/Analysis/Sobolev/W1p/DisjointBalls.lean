@@ -19,8 +19,10 @@ radius `r > 0`. Translating one fixed bump `φ` supported in `B(0, r)` to the ce
 functions `φ(· - cₖ)` with the same `W^{1,p}` norm and pairwise disjoint supports, so they are
 pairwise a fixed distance apart in every `L^q(Ω)` (in the `TauCeti` namespace,
 `W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_pairwise_disjoint`).
-Consequently, for every `1 ≤ p ≤ ∞` and `1 ≤ q ≤ ∞`, no continuous linear map from `W^{1,p}(Ω)` to
-`L^q(Ω)` that is the identity on test functions is compact
+Consequently, for every `1 ≤ p ≤ ∞` and `1 ≤ q ≤ ∞`, no continuous linear map from `W^{1,p}_0(Ω)`
+to `L^q(Ω)` that is the identity on test functions is compact
+(`TauCeti.W1p0.not_isCompactOperator_of_apply_eq_of_pairwise_disjoint`), and hence neither is
+such a map from `W^{1,p}(Ω)`
 (`TauCeti.W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq_of_pairwise_disjoint`). In
 particular neither the value map `W^{1,p}(Ω) → Lᵖ(Ω)`
 (`TauCeti.W1p.not_isCompactOperator_value_of_pairwise_disjoint`) nor the value map
@@ -40,6 +42,8 @@ the argument works at every exponent, including `p = ∞`.
 * `W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_pairwise_disjoint`:
   in the `TauCeti` namespace, translated bumps in the unit ball of `W^{1,p}(Ω)`, pairwise
   separated in `L^q(Ω)`.
+* `TauCeti.W1p0.not_isCompactOperator_of_apply_eq_of_pairwise_disjoint`: no map
+  `W^{1,p}_0(Ω) → L^q(Ω)` extending the inclusion of test functions is compact.
 * `TauCeti.W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq_of_pairwise_disjoint`: no
   map `W^{1,p}(Ω) → L^q(Ω)` extending the inclusion of test functions is compact.
 * `TauCeti.W1p.not_isCompactOperator_value_of_pairwise_disjoint`: the value map
@@ -145,24 +149,45 @@ theorem W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_
     rwa [hu, eLpNorm_const_smul, eLpNorm_comp_sub_right, ENNReal.toReal_mul, toReal_eNorm,
       Real.norm_of_nonneg hκ0.le] at hle
 
-/-- **No compact Sobolev inclusion on an open set with infinitely many disjoint balls.** If an
-open set `Ω` contains pairwise disjoint balls `B(cₖ, r)`, `k ∈ ℕ`, of a common radius `r > 0`, then
-for every `1 ≤ p ≤ ∞` and `1 ≤ q ≤ ∞` no continuous linear map from `W^{1,p}(Ω)` to `L^q(Ω)` that is
-the identity on test functions is a compact operator. -/
-theorem W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq_of_pairwise_disjoint
+/-- **No compact inclusion of `W^{1,p}_0` on an open set with infinitely many disjoint balls.**
+If an open set `Ω` contains pairwise disjoint balls `B(cₖ, r)`, `k ∈ ℕ`, of a common radius `r > 0`,
+then for every `1 ≤ p ≤ ∞` and `1 ≤ q ≤ ∞` no continuous linear map from `W^{1,p}_0(Ω)` to
+`L^q(Ω)` that is the identity on test functions is a compact operator. -/
+theorem W1p0.not_isCompactOperator_of_apply_eq_of_pairwise_disjoint
     (hr : 0 < r) (hsub : ∀ k, ball (c k) r ⊆ Omega)
     (hdisj : Pairwise (Disjoint on fun k => ball (c k) r)) {q : ℝ≥0∞} [Fact (1 ≤ q)]
-    (T : W1p mu Omega p →L[ℝ] Lp ℝ q (mu.restrict Omega))
-    (hT : ∀ φ : 𝓓(Omega, ℝ), T (W1p.ofTestFunctionₗ mu Omega p φ) = testFunctionLp q φ) :
+    (T : W1p0 mu Omega p →L[ℝ] Lp ℝ q (mu.restrict Omega))
+    (hT : ∀ φ : 𝓓(Omega, ℝ),
+      T ⟨W1p.ofTestFunctionₗ mu Omega p φ, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩ =
+        testFunctionLp q φ) :
     ¬ IsCompactOperator T := by
   intro hK
   obtain ⟨u, δ, hδ, hu, hsep⟩ :=
     W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_pairwise_disjoint
       (mu := mu) (p := p) hr hsub hdisj (q := q)
       (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ q)).ne'
-  obtain ⟨i, j, hij, hlt⟩ := hK.exists_dist_lt_of_norm_le hu hδ
+  -- The norm of `W^{1,p}_0(Ω)` is that of `W^{1,p}(Ω)`.
+  have hu' (j : ℕ) : ‖(⟨W1p.ofTestFunctionₗ mu Omega p (u j),
+      W1p.ofTestFunctionₗ_mem_w1p0Submodule (u j)⟩ : W1p0 mu Omega p)‖ ≤ 1 :=
+    (Submodule.norm_coe _).symm.trans_le (hu j)
+  obtain ⟨i, j, hij, hlt⟩ := hK.exists_dist_lt_of_norm_le hu' hδ
   rw [dist_eq_norm, ContinuousLinearMap.coe_coe, hT, hT] at hlt
   exact (hsep i j hij.ne).not_gt hlt
+
+/-- **No compact Sobolev inclusion on an open set with infinitely many disjoint balls.** If an
+open set `Ω` contains pairwise disjoint balls `B(cₖ, r)`, `k ∈ ℕ`, of a common radius `r > 0`, then
+for every `1 ≤ p ≤ ∞` and `1 ≤ q ≤ ∞` no continuous linear map from `W^{1,p}(Ω)` to `L^q(Ω)` that is
+the identity on test functions is a compact operator. This follows from the `W^{1,p}_0` statement
+`TauCeti.W1p0.not_isCompactOperator_of_apply_eq_of_pairwise_disjoint`. -/
+theorem W1p.not_isCompactOperator_of_apply_ofTestFunctionₗ_eq_of_pairwise_disjoint
+    (hr : 0 < r) (hsub : ∀ k, ball (c k) r ⊆ Omega)
+    (hdisj : Pairwise (Disjoint on fun k => ball (c k) r)) {q : ℝ≥0∞} [Fact (1 ≤ q)]
+    (T : W1p mu Omega p →L[ℝ] Lp ℝ q (mu.restrict Omega))
+    (hT : ∀ φ : 𝓓(Omega, ℝ), T (W1p.ofTestFunctionₗ mu Omega p φ) = testFunctionLp q φ) :
+    ¬ IsCompactOperator T := fun hK =>
+  W1p0.not_isCompactOperator_of_apply_eq_of_pairwise_disjoint hr hsub hdisj
+    (T.comp (w1p0Submodule mu Omega p).toSubmodule.subtypeL) hT
+    (hK.comp_clm (w1p0Submodule mu Omega p).toSubmodule.subtypeL)
 
 /-- **Rellich compactness fails on an open set with infinitely many disjoint balls.** If an open
 set `Ω` contains pairwise disjoint balls `B(cₖ, r)`, `k ∈ ℕ`, of a common radius `r > 0`, then for
@@ -179,19 +204,8 @@ radius `r > 0`, then for every `1 ≤ p ≤ ∞` the value map `W^{1,p}_0(Ω) �
 operator. For bounded `Ω` and finite `p` it is compact (`TauCeti.W1p0.isCompactOperator_valueL`). -/
 theorem W1p0.not_isCompactOperator_valueL_of_pairwise_disjoint (hr : 0 < r)
     (hsub : ∀ k, ball (c k) r ⊆ Omega) (hdisj : Pairwise (Disjoint on fun k => ball (c k) r)) :
-    ¬ IsCompactOperator (W1p0.valueL (mu := mu) (Omega := Omega) (p := p)) := by
-  intro hK
-  obtain ⟨u, δ, hδ, hu, hsep⟩ :=
-    W1p.exists_seq_norm_ofTestFunctionₗ_le_and_le_norm_testFunctionLp_sub_of_pairwise_disjoint
-      (mu := mu) (p := p) hr hsub hdisj (q := p)
-      (zero_lt_one.trans_le (Fact.out : (1 : ℝ≥0∞) ≤ p)).ne'
-  -- The norm of `W^{1,p}_0(Ω)` is that of `W^{1,p}(Ω)`.
-  have hu' (j : ℕ) : ‖(⟨W1p.ofTestFunctionₗ mu Omega p (u j),
-      W1p.ofTestFunctionₗ_mem_w1p0Submodule (u j)⟩ : W1p0 mu Omega p)‖ ≤ 1 :=
-    (Submodule.norm_coe _).symm.trans_le (hu j)
-  obtain ⟨i, j, hij, hlt⟩ := hK.exists_dist_lt_of_norm_le hu' hδ
-  rw [dist_eq_norm, ContinuousLinearMap.coe_coe, W1p0.valueL_apply, W1p0.valueL_apply] at hlt
-  simp only [W1p.value_ofTestFunctionₗ] at hlt
-  exact (hsep i j hij.ne).not_gt hlt
+    ¬ IsCompactOperator (W1p0.valueL (mu := mu) (Omega := Omega) (p := p)) :=
+  W1p0.not_isCompactOperator_of_apply_eq_of_pairwise_disjoint hr hsub hdisj _ fun φ => by
+    rw [W1p0.valueL_apply, W1p.value_ofTestFunctionₗ]
 
 end TauCeti
