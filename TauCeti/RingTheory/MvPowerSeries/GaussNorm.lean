@@ -11,6 +11,7 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.RingTheory.PowerSeries.GaussNorm
 public import Mathlib.RingTheory.PowerSeries.Substitution
 import TauCeti.RingTheory.MvPowerSeries.Order
+import TauCeti.RingTheory.MvPowerSeries.Substitution
 
 /-!
 # Weighted coefficient bounds for products, powers and substitutions of power series
@@ -66,12 +67,17 @@ the radii: bounded weighted coefficients at radii `c` stay bounded at smaller ra
 
 ## Provenance
 
-`MvPowerSeries.norm_coeff_pow_mul_prod_le` and `PowerSeries.norm_coeff_subst_mul_prod_le` are
-adapted from `New.norm_coeff_pow_le` and `New.norm_coeff_subst_le` (file
-`src/Lib/General/Algebra/SeriesBounds.lean`) in grh-lean (https://github.com/lsernau/grh-lean,
-Apache 2.0, Copyright 2026 Anthropic, PBC), which treat `ℂ_[p]` at radius `1`, with the bounds
-read up to a total degree; the generalisation to ultrametric seminormed rings, to arbitrary radii
-and to the truncation below an exponent, the product bound and the Gauss-norm form are new here.
+`MvPowerSeries.norm_coeff_pow_mul_prod_le` and the substitution bound
+`MvPowerSeries.norm_coeff_subst_mul_prod_le` (through its private core, from which
+`PowerSeries.norm_coeff_subst_mul_prod_le` is derived) are adapted from `New.norm_coeff_pow_le`
+and `New.norm_coeff_subst_le` (file `src/Lib/General/Algebra/SeriesBounds.lean`) in grh-lean
+(https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC), which treat
+`ℂ_[p]` at radius `1`, with one-variable substitution and the bounds read up to a total degree;
+the generalisation to ultrametric seminormed rings, to arbitrary radii, to the substitution of a
+family into a multivariate series and to the truncation below an exponent (with its truncated
+forms `MvPowerSeries.norm_coeff_subst_mul_prod_le_of_constantCoeff_eq_zero` and
+`MvPowerSeries.norm_coeff_subst_mul_prod_le_of_X_dvd`), the product bound and the Gauss-norm form
+are new here.
 
 ## References
 
@@ -251,12 +257,6 @@ end MvPowerSeries
 /-! ### Substitution into a multivariate power series -/
 
 namespace MvPowerSeries
-
-/-- A family `a` with each `a i` divisible by the variable `X i` is substitutable. -/
-theorem HasSubst.of_X_dvd {σ S : Type*} [CommRing S] {a : σ → MvPowerSeries σ S}
-    (ha : ∀ i, X i ∣ a i) : HasSubst a := by
-  choose q hq using ha
-  exact funext hq ▸ HasSubst.X.mul_right q
 
 variable {σ τ R : Type*} [SeminormedCommRing R] [IsUltrametricDist R] {c : τ → ℝ} {ρ : σ → ℝ}
 
