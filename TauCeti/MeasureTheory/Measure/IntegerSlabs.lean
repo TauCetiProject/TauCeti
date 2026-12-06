@@ -117,6 +117,11 @@ noncomputable def stepOfSeq {α : Type*} (a : ℕ → α) (x : ℝ) : α := a (�
 /-- The defining formula of `TauCeti.stepOfSeq`. -/
 theorem stepOfSeq_def {α : Type*} (a : ℕ → α) (x : ℝ) : stepOfSeq a x = a (⌈x⌉₊ - 1) := (rfl)
 
+/-- The step function of `a` equals `a 0` on `(-∞, 0]`. -/
+theorem stepOfSeq_of_nonpos {α : Type*} (a : ℕ → α) {x : ℝ} (hx : x ≤ 0) :
+    stepOfSeq a x = a 0 := by
+  rw [stepOfSeq_def, Nat.ceil_eq_zero.2 hx, Nat.zero_sub]
+
 /-- The step function of `a` equals `a m` on the cell `(m, m + 1]`. -/
 theorem stepOfSeq_of_mem {α : Type*} {a : ℕ → α} {m : ℕ} {x : ℝ}
     (hx : x ∈ Ioc (m : ℝ) (m + 1)) : stepOfSeq a x = a m := by
