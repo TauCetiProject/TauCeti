@@ -40,6 +40,8 @@ over `ℂ`.
   is the multiplier on Schwartz functions with the reflected symbol, `(T_g u) f = u (T_{g(-·)} f)`.
 * `TemperedDistribution.fourierMultiplierCLM_apply_apply_of_even`: a multiplier with an even
   symbol is the transpose of the multiplier on Schwartz functions, `(T_g u) f = u (T_g f)`.
+* `TemperedDistribution.fourierMultiplierCLM_two_pi_I_smul_inner`: the directional derivative `∂ₘ`
+  is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`.
 * `TemperedDistribution.lineDerivOp_fourierMultiplierCLM`,
   `TemperedDistribution.iteratedLineDerivOp_fourierMultiplierCLM`: directional derivatives and
   their iterates commute with Fourier multipliers.
@@ -152,6 +154,13 @@ theorem fourierMultiplierCLM_add {g₁ g₂ : E → ℂ} (hg₁ : g₁.HasTemper
     fourierMultiplierCLM F (g₁ + g₂) = fourierMultiplierCLM F g₁ + fourierMultiplierCLM F g₂ := by
   ext f u
   simp [SchwartzMap.smulLeftCLM_add hg₁ hg₂]
+
+open Real Complex in
+/-- The directional derivative `∂ₘ` is the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`. -/
+theorem fourierMultiplierCLM_two_pi_I_smul_inner (m : E) (u : 𝓢'(E, F)) :
+    fourierMultiplierCLM F ((2 * π * I) • fun ξ ↦ (inner ℝ ξ m : ℂ)) u = ∂_{m} u := by
+  rw [fourierMultiplierCLM_smul (by fun_prop), smul_apply,
+    ← lineDeriv_eq_fourierMultiplierCLM]
 
 /-- A directional derivative, the Fourier multiplier with symbol `2πi ⟪ξ, m⟫`, commutes with every
 Fourier multiplier of temperate growth. -/

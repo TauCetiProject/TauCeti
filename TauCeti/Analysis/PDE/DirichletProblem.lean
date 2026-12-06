@@ -9,6 +9,9 @@ public import TauCeti.Analysis.InnerProductSpace.LaxMilgram
 public import TauCeti.Analysis.PDE.EnergyForm.Poincare
 public import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.Algebra.Order.Field.Basic
+import TauCeti.Algebra.Order.Ring.Basic
+import TauCeti.Analysis.PDE.EnergyForm.Garding
+import TauCeti.Analysis.PDE.EnergyForm.InverseCoercive
 import TauCeti.MeasureTheory.Function.Holder
 import TauCeti.MeasureTheory.Function.L2Space.Pairing
 import TauCeti.MeasureTheory.Function.Lp.Duality
@@ -22,8 +25,9 @@ For a divergence-form operator
 
 whose energy form is coercive on `H¹₀(Ω)`, the homogeneous Dirichlet problem `L u = f` in `Ω`,
 `u = 0` on `∂Ω`, has a unique weak solution. This file assembles that theorem out of pieces
-that are already in place: the bundled energy form `TauCeti.PDE.energyFormH1L0` and its lower
-bounds from `TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean`, and the variational form of
+that are already in place: the bundled energy form `TauCeti.PDE.energyFormH1L0` from
+`TauCeti/Analysis/PDE/EnergyForm/Sobolev.lean`, its lower bounds from
+`TauCeti/Analysis/PDE/EnergyForm/Garding.lean`, and the variational form of
 Lax--Milgram `IsCoercive.existsUnique_forall_eq` from
 `TauCeti/Analysis/InnerProductSpace/LaxMilgram.lean`.
 
@@ -233,7 +237,7 @@ functional on `H¹₀(Ω)`: a vector field `F ∈ L²(Ω; ℝⁿ)` acts by `v �
 of the datum `∂ᵢFⁱ`, pairing against the gradient component of the Sobolev jet. -/
 def divergenceForcing (F : Lp (EuclideanSpace ℝ ι) 2 (mu.restrict Omega)) :
     StrongDual ℝ (W1p0 mu Omega 2) :=
-  -((innerSL ℝ F).comp (W1p.gradientL.comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL))
+  -((innerSL ℝ F).comp (W1p.gradient.comp (w1p0Submodule mu Omega 2).toSubmodule.subtypeL))
 
 /-- The divergence-form forcing functional is minus the `L²` inner product against the gradient
 component. -/
@@ -241,8 +245,7 @@ component. -/
     (v : W1p0 mu Omega 2) :
     divergenceForcing F v = -⟪F, W1p.gradient (v : W1p mu Omega 2)⟫_ℝ := by
   rw [divergenceForcing, neg_apply, ContinuousLinearMap.comp_apply,
-    innerSL_apply_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply,
-    W1p.gradientL_apply]
+    innerSL_apply_apply, ContinuousLinearMap.comp_apply, Submodule.subtypeL_apply]
 
 /-- The divergence-form forcing functional written as the integral `-∫_Ω ⟪F, ∇v⟫` it names. -/
 theorem divergenceForcing_apply_eq_neg_setIntegral
@@ -344,9 +347,8 @@ theorem forall_energyFormH1_eq_setIntegral_iff_forall_testFunction
   have hclosed : IsClosed {v : W1p mu Omega 2 |
       energyFormH1L hcoeff u v = ⟪f, W1p.value v⟫_ℝ} :=
     isClosed_eq (energyFormH1L hcoeff u).continuous
-      (((innerSL ℝ f).continuous.comp W1p.valueL.continuous).congr fun v => by
-        simp only [Function.comp_apply, innerSL_apply_apply]
-        exact congrArg _ (W1p.valueL_apply v))
+      (((innerSL ℝ f).continuous.comp W1p.value.continuous).congr fun v => by
+        simp only [Function.comp_apply, innerSL_apply_apply])
   have hmem := w1p0Submodule_subset_of_isClosed hclosed (fun φ =>
     ((energyFormH1L_apply hcoeff _ _).trans ((h φ).trans (htest φ).symm)).trans
       (hforce ⟨_, W1p.ofTestFunctionₗ_mem_w1p0Submodule φ⟩).symm) v.property
@@ -1163,7 +1165,7 @@ theorem exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
   have hcau : CauchySeq fun n => W1p.gradient (W n) := by
     refine EMetric.cauchySeq_iff_le_tendsto_0.2 ⟨_, fun n m N hn hm => ?_, by
       simpa only [add_zero, mul_zero] using ENNReal.Tendsto.const_mul (hinv.add hinv) (Or.inr hD)⟩
-    rw [eDist_eq_eNorm_sub, ← W1p.gradient_sub, ← map_sub, ← Submodule.coe_sub, Lp.eNorm_def,
+    rw [eDist_eq_eNorm_sub, ← map_sub, ← map_sub, ← Submodule.coe_sub, Lp.eNorm_def,
       hWgrad]
     refine (hest ((hG2 n).sub (hG2 m)) (h.forall_energyFormH1_sub_eq_divergence ha (hG2 n) (hG2 m)
       (hU n) (hU m))).trans ?_
@@ -1182,8 +1184,8 @@ theorem exists_forall_energyFormIntegral_eq_divergence_of_eLpNorm_gradient_le
       energyFormIntegral_jetField_ofExponentLEL_eq_divergence hp2 h2q (hU _) v] using
       ((h.continuous_energyFormIntegral_jetField_left ha (v : W1p mu Omega q)).tendsto w).comp hw
   · -- Pass the bound `‖∇Wₙ‖ ≤ D ‖Gₙ‖ ≤ D (‖F‖ + 1 / n)` to the limit.
-    have hgrad := (((W1p.gradientL (p := p)).continuous.tendsto w).comp hw).eNorm
-    simp only [Function.comp_def, W1p.gradientL_apply, Lp.eNorm_def] at hgrad
+    have hgrad := (((W1p.gradient (p := p)).continuous.tendsto w).comp hw).eNorm
+    simp only [Function.comp_def, Lp.eNorm_def] at hgrad
     have h0 := ENNReal.Tendsto.const_mul (hinv.const_add (eLpNorm F p (mu.restrict Omega)))
       (Or.inr hD)
     refine le_of_tendsto_of_tendsto' hgrad (by rwa [add_zero] at h0) fun n => ?_

@@ -1,0 +1,260 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import Mathlib.Geometry.Manifold.BumpFunction
+public import TauCeti.Geometry.Manifold.DifferentialForm.Pullback.Smooth
+public import TauCeti.Geometry.Manifold.DifferentialForm.Wedge.Smooth.Basic
+public import TauCeti.Geometry.Manifold.FiberBundle.Principal.TensorialForm
+public import TauCeti.Geometry.Lie.Adjoint.Smooth
+import TauCeti.Geometry.Manifold.DifferentialForm.Tensoriality
+import TauCeti.Geometry.Manifold.FiberBundle.Submersion
+
+/-!
+# Products with forms on the base and values of sections of the adjoint bundle
+
+Let `P → B` be a smooth principal `G`-bundle with Lie algebra `𝔤`. The tensorial zero-forms of
+type `Ad` (`TauCeti.PrincipalBundle.IsAdTensorialForm`) are the smooth maps `ξ : P → 𝔤` with
+`ξ(x · g) = Ad(g⁻¹) ξ(x)`, that is the sections of the adjoint bundle `ad P`, and the tensorial
+`l`-forms are the `ad P`-valued `l`-forms on `B`. This file provides two operations on them that
+are needed to test tensorial forms against each other.
+
+* **Products with forms on the base.** For a real `l`-form `c` on `B` and a tensorial zero-form
+  `ξ`, the `𝔤`-valued form `(π^* c) ξ` on the total space, `v ↦ c(dπ v) ξ(x)`
+  (`TauCeti.PrincipalBundle.baseFormSMul`), is tensorial of degree `l`: `π^* c` vanishes on
+  vertical vectors and is invariant under the right action, while `ξ` transforms by `Ad(g⁻¹)`. It
+  is the product of the real form `c` with the section `ξ` of `ad P`.
+* **Sections of `ad P` take every value.** For every point `x₀` of the total space and every
+  `z ∈ 𝔤` there is a tensorial zero-form `ξ` with `ξ(x₀) = z`, which vanishes outside the preimage
+  of a compact subset of the base (`TauCeti.PrincipalBundle.exists_adTensorialForms_zero_apply_eq`).
+  Over the base set `U` of the trivialization at `b₀ = π x₀`, with fibre coordinate `h`, the map
+  `x ↦ ψ(π x) Ad(h(x)⁻¹) z₀` is equivariant because `h(x · g) = h(x) g`; for a smooth bump function
+  `ψ` at `b₀` supported in `U` it extends by zero to the whole total space, and
+  `z₀ = Ad(h(x₀)) z` gives the value `z` at `x₀`.
+* **Tensorial one-forms take every value.** Over a base of positive dimension, for every point `x`
+  of the total space and every `z ∈ 𝔤` there are a tensorial one-form `η` and a tangent vector `v`
+  at `x` with `η_x(v) = z` (`TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`): take
+  `η = (π^* c) ξ` for a section `ξ` of `ad P` with `ξ(x) = z` and a real one-form `c` on the base
+  with `c(dπ v) = 1`.
+
+## Main definitions
+
+* `TauCeti.PrincipalBundle.baseFormSMul c ξ`: the tensorial form `(π^* c) ξ`.
+
+## Main results
+
+* `TauCeti.PrincipalBundle.baseFormSMul_apply`: `(π^* c) ξ` evaluates as `c(dπ v) ξ(x)`.
+* `TauCeti.PrincipalBundle.exists_adTensorialForms_zero_apply_eq`: a section of the adjoint
+  bundle with a prescribed value at a point and compact support on the base.
+* `TauCeti.PrincipalBundle.exists_adTensorialForms_one_apply_eq`: over a base of positive
+  dimension, a tensorial one-form takes a prescribed value on some tangent vector at a point.
+
+## References
+
+* S. Kobayashi and K. Nomizu, *Foundations of Differential Geometry*, Vol. I, Interscience, 1963,
+  Chapter II, §5 (tensorial forms of type `Ad` as forms with values in the adjoint bundle).
+-/
+
+public section
+
+noncomputable section
+
+open Bundle Function Manifold MulOpposite Set
+open scoped ContDiff Manifold
+open TauCeti.ManifoldTotalSpace (proj proj_smul fiberCoord contMDiffAt_fiberCoord)
+
+namespace TauCeti.PrincipalBundle
+
+variable {B G : Type*}
+  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
+  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
+  [TopologicalSpace B] [ChartedSpace HB B]
+  {EG : Type*} [NormedAddCommGroup EG] [NormedSpace ℝ EG]
+  {HG : Type*} [TopologicalSpace HG] {IG : ModelWithCorners ℝ EG HG}
+  [Group G] [TopologicalSpace G] [ChartedSpace HG G]
+  {P : B → Type*} [TopologicalSpace (TotalSpace G P)] [∀ b, TopologicalSpace (P b)]
+  [FiberBundle G P] [∀ b, MulAction Gᵐᵒᵖ (P b)]
+  [IsManifold IB ∞ B] [LieGroup IG ∞ G] [ContMDiffFiberBundle ∞ G P IB IG] [PrincipalBundle G P]
+  {l : ℕ}
+
+/-! ### Products with forms on the base -/
+
+/-- The `𝔤`-valued form `(π^* c) ξ` of a real form `c` on the base and a tensorial zero-form `ξ`,
+the paired wedge of `π^* c` and `ξ` by scalar multiplication, is tensorial. -/
+private theorem isAdTensorialForm_wedgeWith_lsmul (c : SmoothForm IB B ℝ l)
+    {ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0} (hξ : IsAdTensorialForm ξ) :
+    IsAdTensorialForm (SmoothForm.wedgeWith (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] EG →L[ℝ] EG)
+      (SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) c) ξ) := by
+  have happly (x : ManifoldTotalSpace G P) (v : Fin l → TangentSpace (IB.prod IG) x) :
+      (SmoothForm.wedgeWith (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] EG →L[ℝ] EG)
+        (SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) c)
+        ξ).val x v =
+      c.val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) • ξ.val x 0 := by
+    rw [SmoothForm.wedgeWith_apply_zero_right, SmoothForm.mpullback_apply,
+      ContinuousLinearMap.lsmul_apply]
+  refine ⟨fun x v i η ↦ ?_, fun g x v ↦ ?_⟩
+  · -- The derivative of the projection kills the fundamental vector `η♯`.
+    rw [happly, ContinuousAlternatingMap.map_coord_zero _ i
+      (by simp only [update_self, mfderiv_proj_rightFundamentalVectorField]), zero_smul]
+  · -- The projection is invariant under the action, so `R_g^* π^* c = π^* c`.
+    have h := SmoothForm.mpullback_mpullback (fun y : ManifoldTotalSpace G P ↦ op g • y)
+      (proj G P) (contMDiff_const_smul (op g)) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) c
+    simp only [show proj G P ∘ (fun y ↦ op g • y) = proj G P from funext (proj_smul (op g))] at h
+    have hc := congrArg (fun φ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) ℝ l ↦
+      φ.val x v) h
+    simp only [SmoothForm.mpullback_apply] at hc
+    have hξ' := hξ.apply_mfderiv_op_smul g x 0
+    rw [show (fun i : Fin 0 ↦ mfderiv (IB.prod IG) (IB.prod IG) (fun y ↦ op g • y) x
+      ((0 : Fin 0 → TangentSpace (IB.prod IG) x) i)) = 0 from Subsingleton.elim _ _] at hξ'
+    rw [happly, happly, ← hc, hξ']
+    -- The adjoint action is read as a linear map of the model space.
+    exact (map_smul (Lie.adjointContinuousLinearMap (I := IG) g⁻¹ : EG →L[ℝ] EG) _ _).symm
+
+/-- The **product of a form on the base with a section of the adjoint bundle**: for a real
+`l`-form `c` on the base and a tensorial zero-form `ξ`, an equivariant map `P → 𝔤`, the tensorial
+`l`-form `(π^* c) ξ`, which takes `(v₁, …, v_l)` at `x` to `c(dπ v₁, …, dπ v_l) ξ(x)`
+(`TauCeti.PrincipalBundle.baseFormSMul_apply`). Reading tensorial forms as forms with values in
+`ad P`, it is the product of `c` with the section `ξ`. -/
+def baseFormSMul (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
+    adTensorialForms G P IB IG l :=
+  ⟨SmoothForm.wedgeWith (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] EG →L[ℝ] EG)
+      (SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) c)
+      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0),
+    mem_adTensorialForms.2
+      (isAdTensorialForm_wedgeWith_lsmul c (mem_adTensorialForms.1 ξ.property))⟩
+
+/-- The product `(π^* c) ξ` is the paired wedge of `π^* c` and `ξ` by scalar multiplication. -/
+theorem coe_baseFormSMul (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0) :
+    (baseFormSMul c ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG l) =
+      SmoothForm.wedgeWith (ContinuousLinearMap.lsmul ℝ ℝ : ℝ →L[ℝ] EG →L[ℝ] EG)
+        (SmoothForm.mpullback (proj G P) (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG) c)
+        (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) :=
+  (rfl)
+
+/-- The product `(π^* c) ξ` evaluates as `c(dπ v₁, …, dπ v_l) ξ(x)`. -/
+@[simp]
+theorem baseFormSMul_apply (c : SmoothForm IB B ℝ l) (ξ : adTensorialForms G P IB IG 0)
+    (x : ManifoldTotalSpace G P) (v : Fin l → TangentSpace (IB.prod IG) x) :
+    (baseFormSMul c ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG l).val x v =
+      c.val (proj G P x) (fun i ↦ mfderiv (IB.prod IG) IB (proj G P) x (v i)) •
+        (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 := by
+  rw [coe_baseFormSMul, SmoothForm.wedgeWith_apply_zero_right, SmoothForm.mpullback_apply,
+    ContinuousLinearMap.lsmul_apply]
+
+/-! ### Sections of the adjoint bundle with a prescribed value -/
+
+section BumpSection
+
+variable (IG) in
+/-- The adjoint action of `g`, retyped as a linear map of the model space `EG` of the Lie algebra,
+where the values of tensorial forms live. A type ascription does not change the type
+`GroupLieAlgebra IG G` that Lean infers for `Lie.adjointContinuousLinearMap g`, so without this
+retyping the smoothness and scalar multiplication instances below are sought on
+`GroupLieAlgebra IG G` rather than `EG`. -/
+private def adEnd (g : G) : EG →L[ℝ] EG :=
+  Lie.adjointContinuousLinearMap (I := IG) g
+
+variable {b₀ : B} {ψ : B → ℝ} {z₀ : EG}
+
+variable (IG) in
+/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z₀` on the total space, for a function `ψ` on the base, where
+`h` is the fibre coordinate in the trivialization at `b₀`. -/
+private def bumpSection (b₀ : B) (ψ : B → ℝ) (z₀ : EG) (x : ManifoldTotalSpace G P) : EG :=
+  ψ (proj G P x) • adEnd IG (fiberCoord G P b₀ x)⁻¹ z₀
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG]
+  [PrincipalBundle G P] in
+private theorem bumpSection_eq_zero {x : ManifoldTotalSpace G P}
+    (hx : proj G P x ∉ tsupport ψ) : bumpSection IG b₀ ψ z₀ x = 0 := by
+  rw [bumpSection, image_eq_zero_of_notMem_tsupport hx, zero_smul]
+
+omit [∀ b, MulAction Gᵐᵒᵖ (P b)] [IsManifold IB ∞ B] [PrincipalBundle G P] in
+/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z₀` is smooth when `ψ` is smooth with closed support in the base
+set of the trivialization at `b₀`: it is smooth over that base set and vanishes off the preimage of
+the support of `ψ`. -/
+private theorem contMDiff_bumpSection (hψ : ContMDiff IB 𝓘(ℝ) ∞ ψ)
+    (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet) :
+    ContMDiff (IB.prod IG) 𝓘(ℝ, EG) ∞ (bumpSection (G := G) (P := P) IG b₀ ψ z₀) := by
+  have hproj : Continuous (proj G P) := (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG).continuous
+  refine contMDiff_of_tsupport fun x hx ↦ ?_
+  have hx' : proj G P x ∈ tsupport ψ :=
+    ((tsupport_smul_subset_left _ _).trans (tsupport_comp_subset_preimage ψ hproj)) hx
+  have hAd : ContMDiffAt (IB.prod IG) 𝓘(ℝ, EG →L[ℝ] EG) ∞
+      (fun y ↦ adEnd IG (fiberCoord G P b₀ y)⁻¹) x :=
+    (Lie.contMDiff_adjointContinuousLinearMap (I := IG) (G := G) _).comp x
+      (contMDiffAt_fiberCoord (hψU hx')).inv
+  exact ((hψ _).comp x (ManifoldTotalSpace.contMDiff_proj ∞ G P IB IG x)).smul
+    (hAd.clm_apply contMDiffAt_const)
+
+omit [IsManifold IB ∞ B] [ContMDiffFiberBundle ∞ G P IB IG] in
+/-- The map `x ↦ ψ(π x) Ad(h(x)⁻¹) z₀` is equivariant when the support of `ψ` lies in the base set
+of the trivialization at `b₀`, since `h(x · g) = h(x) g` there. -/
+private theorem bumpSection_op_smul (hψU : tsupport ψ ⊆ (trivializationAt G P b₀).baseSet)
+    (g : G) (x : ManifoldTotalSpace G P) :
+    bumpSection IG b₀ ψ z₀ (op g • x) = adEnd IG g⁻¹ (bumpSection IG b₀ ψ z₀ x) := by
+  by_cases hx : proj G P x ∈ tsupport ψ
+  · rw [bumpSection, bumpSection, proj_smul, fiberCoord_op_smul (hψU hx) g, mul_inv_rev, map_smul]
+    -- `Ad(g⁻¹ h⁻¹) = Ad(g⁻¹) ∘ Ad(h⁻¹)`, read on the model space through `adEnd`.
+    exact congrArg (ψ (proj G P x) • ·)
+      (DFunLike.congr_fun (Lie.adjointContinuousLinearMap_mul (I := IG) _ _) z₀)
+  · rw [bumpSection_eq_zero hx, bumpSection_eq_zero (by rwa [proj_smul]), map_zero]
+
+end BumpSection
+
+/-- **Sections of the adjoint bundle take every value.** For every point `x₀` of the total space
+and every `z ∈ 𝔤` there is a tensorial zero-form `ξ`, an equivariant smooth map `P → 𝔤`, with
+`ξ(x₀) = z`. It can be chosen to vanish at every point whose base point lies outside a compact
+set `K`. -/
+theorem exists_adTensorialForms_zero_apply_eq [FiniteDimensional ℝ EB] [T2Space B]
+    (x₀ : ManifoldTotalSpace G P) (z : EG) :
+    ∃ (ξ : adTensorialForms G P IB IG 0) (K : Set B), IsCompact K ∧
+      (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x₀ 0 = z ∧
+      ∀ x, proj G P x ∉ K →
+        (ξ : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val x 0 = 0 := by
+  set b₀ := proj G P x₀
+  -- A bump function at `b₀` whose closed support lies in the base set of the trivialization.
+  obtain ⟨ψ, -, hψU⟩ := (SmoothBumpFunction.nhds_basis_tsupport (I := IB) b₀).mem_iff.1
+    ((trivializationAt G P b₀).open_baseSet.mem_nhds (mem_baseSet_trivializationAt G P b₀))
+  set z₀ : EG := adEnd IG (fiberCoord G P b₀ x₀) z
+  set F : C^∞⟮IB.prod IG, ManifoldTotalSpace G P; 𝓘(ℝ, EG), EG⟯ :=
+    ⟨bumpSection IG b₀ ψ z₀, contMDiff_bumpSection ψ.contMDiff hψU⟩ with hF
+  have hξ (x : ManifoldTotalSpace G P) (v : Fin 0 → TangentSpace (IB.prod IG) x) :
+      (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0).val
+        x v = bumpSection IG b₀ ψ z₀ x := by
+    rw [SmoothForm.coe_ofFunction, RoughForm.ofFunction_apply, hF, ContMDiffMap.coeFn_mk]
+  have hten : IsAdTensorialForm
+      (SmoothForm.ofFunction F : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 0) :=
+    ⟨fun _ _ i _ ↦ i.elim0, fun g x v ↦ by
+      rw [hξ, hξ]
+      exact bumpSection_op_smul hψU g x⟩
+  refine ⟨⟨_, mem_adTensorialForms.2 hten⟩, tsupport ψ, ψ.hasCompactSupport, ?_,
+    fun x hx ↦ by rw [hξ, bumpSection_eq_zero hx]⟩
+  rw [hξ, bumpSection, ψ.eq_one, one_smul]
+  exact Lie.adjointContinuousLinearMap_inv_adjointContinuousLinearMap _ z
+
+/-- **Tensorial one-forms take every value.** At a point `x` of the total space of a principal
+bundle over a base of positive dimension, for every `z` in the Lie algebra there are a tensorial
+one-form `η` and a tangent vector `v` at `x` with `η_x(v) = z`: take `η = (π^* c) ξ` for a section
+`ξ` of the adjoint bundle with `ξ(x) = z` and a real one-form `c` on the base with `c(dπ v) = 1`. -/
+theorem exists_adTensorialForms_one_apply_eq [FiniteDimensional ℝ EB] [T2Space B] [Nontrivial EB]
+    (x : ManifoldTotalSpace G P) (z : EG) :
+    ∃ (η : adTensorialForms G P IB IG 1) (v : TangentSpace (IB.prod IG) x),
+      (η : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1).val x ![v] = z := by
+  set b := proj G P x
+  obtain ⟨ξ, -, -, hξ, -⟩ := exists_adTensorialForms_zero_apply_eq (IB := IB) (IG := IG) x z
+  obtain ⟨w, hw⟩ := exists_ne (0 : EB)
+  obtain ⟨f, hf⟩ := SeparatingDual.exists_eq_one (R := ℝ) hw
+  obtain ⟨c, hc⟩ := SmoothForm.exists_val_eq (I := IB) (F := ℝ) b
+    (ContinuousAlternatingMap.ofSubsingleton ℝ (TangentSpace IB b) ℝ (0 : Fin 1) f)
+  obtain ⟨v, hv⟩ :=
+    (ManifoldTotalSpace.isSubmersion_proj ∞ G P IB IG).surjective_mfderiv (by simp) x w
+  refine ⟨baseFormSMul c ξ, v, ?_⟩
+  rw [baseFormSMul_apply, hc, hξ]
+  convert one_smul ℝ z
+  -- `ofSubsingleton ℝ _ ℝ 0 f` evaluates a one-element family at its only entry, here `dπ v`.
+  exact (congrArg f hv).trans hf
+
+end TauCeti.PrincipalBundle

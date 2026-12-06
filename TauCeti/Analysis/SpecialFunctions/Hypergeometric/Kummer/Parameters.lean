@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import TauCeti.Analysis.Complex.UniformLimit
-import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous
+import TauCeti.Analysis.SpecialFunctions.Hypergeometric.Kummer.Contiguous.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 
 /-!

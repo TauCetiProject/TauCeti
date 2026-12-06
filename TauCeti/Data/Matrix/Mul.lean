@@ -41,11 +41,14 @@ transposition with `MulOpposite.op` and with `MulOpposite.unop` are mutually inv
 Sandwiching a matrix over an `R`-algebra between two matrices with entries in `R` gives entries that
 are `R`-linear combinations of the entries of the middle factor; in particular this describes a
 scalar change of basis `Pᵀ * u * Qᵀ` in coordinates. If `U * V = 1` over a commutative semiring,
-then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order.
+then the images of the transposes along a ring homomorphism multiply to `1` in the reverse order,
+and if `B * A = 1`, then the images of `B` and `A` along a ring homomorphism cancel on vectors.
 Over a commutative semiring, the sum `∑ p, E p * M * E p` over a finite family of square matrices
 depends on the family only through its entry covariance `∑ p, E p a b * E p c d`. If a
 rectangular matrix `U` intertwines `f a` and `g a` for every entry `a` of a list `L`, then `U`
-intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`.
+intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`. A square matrix
+fixes a vector `w` when its columns at the indices where `w` is nonzero are those of the identity
+matrix.
 
 ## Main results
 
@@ -84,11 +87,16 @@ intertwines the ordered list products `(L.map f).prod` and `(L.map g).prod`.
   change of basis `Pᵀ * u * Qᵀ`, as the matrix `of fun i j ↦ ∑ c, ∑ d, (P c i * Q j d) • u c d`.
 * `Matrix.transpose_map_mul_transpose_map_eq_one_of_mul_eq_one`: if `U * V = 1`, then
   `Vᵀ.map f * Uᵀ.map f = 1` for a ring homomorphism `f`.
+* `Matrix.map_mulVec_map_mulVec_of_mul_eq_one`: if `B * A = 1`, then
+  `B.map f *ᵥ (A.map f *ᵥ z) = z` for a ring homomorphism `f`.
 * `Matrix.map_smul_mul_map_smul`: matrices of multiples of `a` and of `b` multiply to the matrix
   of multiples of `a * b`.
 * `Matrix.sum_mul_mul_apply`: the entries of `∑ p, E p * M * E p` through the entry covariance
   `∑ p, E p a b * E p c d` of the family `E`.
 * `Matrix.list_prod_map_mul_eq_mul_list_prod_map`: list products preserve rectangular intertwiners.
+* `Matrix.mulVec_eq_self_of_forall`: `A *ᵥ w = w` when the columns of `A` at the indices where `w`
+  is nonzero are those of `1`; `Matrix.mulVec_single_one_eq_single_one_iff`: `A` fixes the basis
+  vector `e_j` exactly when its column `j` is that of `1`.
 -/
 
 public section
@@ -356,6 +364,13 @@ theorem transpose_map_mul_transpose_map_eq_one_of_mul_eq_one {R S : Type*} [Comm
   rw [← Matrix.map_mul, ← transpose_mul, h, transpose_one,
     Matrix.map_one _ (map_zero f) (map_one f)]
 
+/-- If `B * A = 1`, then the entrywise images of `B` and `A` under a ring homomorphism `f` still
+cancel on vectors: `B.map f *ᵥ (A.map f *ᵥ z) = z`. -/
+theorem map_mulVec_map_mulVec_of_mul_eq_one {R S F m : Type*} [NonAssocSemiring R]
+    [Semiring S] [FunLike F R S] [RingHomClass F R S] [Fintype m] (f : F) {A : Matrix m n R}
+    {B : Matrix n m R} (hBA : B * A = 1) (z : n → S) : B.map f *ᵥ (A.map f *ᵥ z) = z := by
+  rw [mulVec_mulVec, ← Matrix.map_mul, hBA, Matrix.map_one _ (map_zero f) (map_one f), one_mulVec]
+
 /-- The entries of `∑ p, E p * M * E p` through the entry covariance `∑ p, E p a b * E p c d` of
 the family `E`. -/
 theorem sum_mul_mul_apply {ι m R : Type*} [Fintype ι] [Fintype m] [CommSemiring R]
@@ -385,5 +400,31 @@ theorem list_prod_map_mul_eq_mul_list_prod_map (L : List α) (U : Matrix m k R)
       ← Matrix.mul_assoc, h a (.head t), Matrix.mul_assoc, ← List.prod_cons, ← List.map_cons]
 
 end Semiring
+
+section NonAssocSemiring
+
+variable {R : Type*} [NonAssocSemiring R] {A : Matrix n n R}
+
+/-- A matrix fixes a vector `w` when its columns at the indices where `w` is nonzero are those of
+the identity matrix. -/
+theorem mulVec_eq_self_of_forall {w : n → R}
+    (h : ∀ k, w k ≠ 0 → ∀ i, A i k = (1 : Matrix n n R) i k) : A *ᵥ w = w := by
+  conv_rhs => rw [← one_mulVec w]
+  ext i
+  simp only [mulVec, dotProduct]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  by_cases hk : w k = 0
+  · rw [hk, mul_zero, mul_zero]
+  · rw [h k hk i]
+
+/-- A matrix fixes the basis vector `e_j` exactly when its column `j` is that of the identity
+matrix. -/
+theorem mulVec_single_one_eq_single_one_iff {j : n} :
+    A *ᵥ Pi.single j 1 = Pi.single j 1 ↔ ∀ i, A i j = (1 : Matrix n n R) i j := by
+  rw [mulVec_single_one, funext_iff]
+  refine forall_congr' fun i ↦ ?_
+  rw [col_apply, Matrix.one_apply, Pi.single_apply]
+
+end NonAssocSemiring
 
 end Matrix

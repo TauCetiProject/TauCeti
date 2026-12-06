@@ -32,8 +32,13 @@ In the same way `k! ≤ choose m k · m ^ k` for `k ≤ m` bounds the factorial-
 `∑_{k ≤ m} k! · A ^ k`, which collects the factors `k!` relating the iterated derivatives of a
 polynomial of degree `m` to its Hasse derivatives, by `(1 + m A) ^ m`.
 
+Each term of the binomial expansion satisfies `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)`
+for nonnegative `u` and `v`.
+
 ## Main results
 
+* `TauCeti.choose_mul_pow_mul_pow_le_add_pow`: the single-term binomial bound
+  `(m+n choose m) uᵐ vⁿ ≤ (u+v)^(m+n)` for `u, v ≥ 0`.
 * `Nat.add_two_le_add_choose`: `n + 2 ≤ C(n + d, d)` for `d ≥ 2` and `n ≥ 1`, so there are at
   least `n + 2` monomials of degree `d` in `n + 1` variables.
 * `Nat.mul_succ_div_two_add_one_le_two_pow`: `n (n + 1) / 2 + 1 ≤ 2 ^ n`.
@@ -79,6 +84,22 @@ theorem Nat.mul_succ_div_two_add_one_le_two_pow (n : ℕ) : n * (n + 1) / 2 + 1 
     have hsucc : (n + 1) * (n + 1 + 1) = n * (n + 1) + 2 * (n + 1) := by ring
     rw [hsucc, pow_succ]
     omega
+
+namespace TauCeti
+
+/-- A single term of the binomial expansion: `(m+n choose m) uᵐ vⁿ ≤ (u + v)^(m+n)` for
+`u, v ≥ 0`. -/
+theorem choose_mul_pow_mul_pow_le_add_pow {R : Type*} [CommSemiring R] [PartialOrder R]
+    [IsOrderedRing R] {u v : R} (hu : 0 ≤ u) (hv : 0 ≤ v) (m n : ℕ) :
+    ((m + n).choose m : R) * u ^ m * v ^ n ≤ (u + v) ^ (m + n) := by
+  rw [add_pow]
+  refine le_of_eq_of_le ?_ (Finset.single_le_sum
+    (f := fun k => u ^ k * v ^ (m + n - k) * ((m + n).choose k : R))
+    (fun k _ => by positivity) (Finset.mem_range.2 (by omega : m < m + n + 1)))
+  rw [Nat.add_sub_cancel_left]
+  ring
+
+end TauCeti
 
 /-- The binomial-weighted power sum `∑_{j = k}^{d} choose j k · A ^ (j - k)` is at most
 `(d + 1) 2 ^ d max(1, A) ^ d` when `0 ≤ A`. -/

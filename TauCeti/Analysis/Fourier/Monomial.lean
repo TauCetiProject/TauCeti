@@ -38,6 +38,7 @@ integrates term by term against an `L¹` function.
   and `(fourier n)⋆ = fourier (-n)` in `C(AddCircle T, ℂ)`.
 * `TauCeti.fourier_apply_add`, `TauCeti.fourier_apply_sub`: `fourier n` turns sums and differences
   of points into `fourier n x * fourier n y` and `fourier n x * fourier (-n) y`.
+* `TauCeti.contDiff_fourier_coe`: the lift `x ↦ e^{2πinx/T}` of `fourier n` to `ℝ` is smooth.
 * `TauCeti.norm_two_pi_I_mul_intCast_div`: `‖2πin/T‖ = 2π/T |n|` for `T > 0`.
 * `TauCeti.norm_fourier_coe_sub_le`: `‖e_n φ - e_n ψ‖ ≤ ‖2πin/T‖ |φ - ψ|` for real `φ, ψ`.
 * `TauCeti.norm_fourier_coe_sub_sub_le`: the second-order bound
@@ -129,6 +130,14 @@ theorem fourier_apply_add (n : ℤ) (x y : AddCircle T) :
 theorem fourier_apply_sub (n : ℤ) (x y : AddCircle T) :
     AddCircle.fourier n (x - y) = AddCircle.fourier n x * AddCircle.fourier (-n) y := by
   simp [sub_eq_add_neg, AddCircle.toCircle_add]
+
+/-- The lift `x ↦ e^{2πinx/T}` of a Fourier monomial to `ℝ` is smooth. -/
+@[fun_prop]
+theorem contDiff_fourier_coe (n : ℤ) {k : WithTop ℕ∞} :
+    ContDiff ℝ k fun x : ℝ ↦ AddCircle.fourier n (x : AddCircle T) := by
+  have h : ContDiff ℝ k fun x : ℝ ↦ (x : ℂ) := Complex.ofRealCLM.contDiff
+  simp only [AddCircle.fourier_coe_apply]
+  fun_prop
 
 /-- The frequency factor `2πin/T` by which differentiation multiplies the Fourier monomial
 `fourier n` (`hasDerivAt_fourier`) has norm `2π/T |n|`. -/

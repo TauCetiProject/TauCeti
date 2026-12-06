@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Tensor
+public import Mathlib.LinearAlgebra.BilinearForm.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Metric.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.LeviCivita.Regularity
+import TauCeti.Analysis.InnerProductSpace.Orthonormal.Sum
 import TauCeti.Geometry.Manifold.VectorBundle.Section.Extension
 import TauCeti.Geometry.Manifold.VectorField.LieBracket
 
@@ -27,6 +29,9 @@ it makes the sectional-curvature numerator transform by the square of the determ
 under a change of basis of a tangent plane. No torsion-free hypothesis is required:
 the result holds for any metric-compatible connection on a finite-rank real bundle satisfying
 the stated manifold, bundle, metric, and base-model assumptions.
+
+The curvature action on the first input of a bilinear form can be expanded in an
+orthonormal basis using this skew-adjointness.
 
 The metric and curvature conventions are those of J. M. Lee, *Introduction to Riemannian
 Manifolds*, 2nd ed., Springer GTM 176 (2018), equation (5.1) and Chapter 7, pp. 196–198:
@@ -166,6 +171,26 @@ theorem IsMetricCompatible.inner_curvatureTensor_sub_smul
   simp only [map_sub, map_smul, curvatureTensor_self, smul_zero, sub_zero, LinearMap.sub_apply,
     LinearMap.smul_apply, inner_sub_right, inner_smul_right,
     hcov.inner_curvatureTensor_self_eq_zero, mul_zero]
+
+/-- Contracting the curvature action on the first input of a bilinear form gives the negative
+curvature pairing with transposed coefficients. -/
+theorem IsMetricCompatible.sum_apply_curvatureTensor_eq_neg_sum_mul_inner
+    (hcov : CovariantDerivative.IsMetricCompatible (V := (TangentSpace I : M → Type _)) cov)
+    (x : M) {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ (TangentSpace I x))
+    (B : LinearMap.BilinForm ℝ (TangentSpace I x))
+    (a c : TangentSpace I x) :
+    (∑ i, B (cov.curvatureTensor x a (b i) c) (b i)) =
+      -(∑ i, ∑ j, B (b j) (b i) *
+        inner ℝ (cov.curvatureTensor x a (b i) (b j)) c) := by
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  have h := b.sum_apply_mul_inner (B.flip (b i)) (cov.curvatureTensor x a (b i) c)
+  simp only [LinearMap.BilinForm.flip_apply] at h
+  rw [← h]
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [← real_inner_comm (b j), hcov.inner_curvatureTensor_eq_neg, real_inner_comm c]
+  ring
 
 end CovariantDerivative
 

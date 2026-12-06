@@ -63,6 +63,8 @@ measurable equivalences let these characterizations pass to other representation
   variable with that law, without requiring the property to be measurable;
 * `ProbabilityTheory.HasLaw.integrable_comp_iff` — integrability of a measurable observable is
   equivalent under a random variable and its law;
+* `ProbabilityTheory.HasLaw.eLpNorm_eq_enorm_mul_of_map_mul` — a random variable whose law is
+  `μ` scaled by `c` has `Lᵖ` norm `‖c‖ₑ` times that of `μ`;
 * `ProbabilityTheory.HasLaw.measureReal_le_eq_cdf` — the threshold probability of a real random
   variable is the cdf of its law;
 * `ProbabilityTheory.HasLaw.cond` — conditioning transports a prescribed law;
@@ -179,6 +181,19 @@ theorem _root_.ProbabilityTheory.HasLaw.integrable_comp_iff
     Integrable (f ∘ X) P ↔ Integrable f ν := by
   rw [← hX.map_eq] at hf ⊢
   exact (integrable_map_measure hf hX.aemeasurable).symm
+
+open scoped ENNReal in
+/-- If `X` has the law of `μ` scaled by `c`, then the `Lᵖ` norm of `X` is `‖c‖ₑ` times the `Lᵖ`
+norm of `μ`. -/
+theorem _root_.ProbabilityTheory.HasLaw.eLpNorm_eq_enorm_mul_of_map_mul
+    {Ω 𝕜 : Type*} [MeasurableSpace Ω] {P : Measure Ω} [NormedDivisionRing 𝕜]
+    [SecondCountableTopology 𝕜] [MeasurableSpace 𝕜] [BorelSpace 𝕜] {X : Ω → 𝕜} {μ : Measure 𝕜}
+    {c : 𝕜} (h : HasLaw X (μ.map (c * ·)) P) (p : ℝ≥0∞) :
+    eLpNorm X p P = ‖c‖ₑ * eLpNorm id p μ := by
+  rw [← Function.id_comp X, ← eLpNorm_map_measure aestronglyMeasurable_id h.aemeasurable,
+    h.map_eq, eLpNorm_map_measure aestronglyMeasurable_id (by fun_prop), Function.id_comp]
+  -- The scaling map `(c * ·)` is the function `c • id`.
+  exact eLpNorm_const_smul c id p μ
 
 /-- Conditioning a random variable on the preimage of a measurable event gives its law
 conditioned on that event. The statement includes events of zero or infinite mass, when both

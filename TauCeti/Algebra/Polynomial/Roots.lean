@@ -44,14 +44,17 @@ nonzero polynomials is the sum of the mapped root sums of the factors
 (`Polynomial.sum_map_roots_prod`), and pushing a factorization
 `P = C c * s.prod` forward along `φ : A →+* K` gives the nonvanishing criterion
 `Polynomial.map_ne_zero_iff_of_eq_C_mul_multiset_prod` and root-multiplicity sum formula
-`Polynomial.rootMultiplicity_map_eq_sum`.
+`Polynomial.rootMultiplicity_map_eq_sum`. If every root of `p` satisfies a predicate and no
+root of `q` does, the roots of `p * q` satisfying it, in any domain extension, are those of `p`
+(`Polynomial.filter_aroots_mul_eq_aroots_left`).
 
 Over an infinite commutative ring `R`, polynomial root counting also implies that no positive
 power sends every nonzero element to `1` (`TauCeti.not_forall_pow_eq_one`), that no two ring
 homomorphisms `g, g' : R →+* S` into a nontrivial commutative ring satisfy a nontrivial identity
 `g x ^ d * g' x ^ n = 1` on all nonzero elements (`RingHom.not_forall_map_pow_mul_map_pow_eq_one`),
 and that if `R` has no zero divisors then any subring containing all `a`-th powers (`0 < a`) is
-infinite (`Subring.infinite_of_pow_mem`).
+infinite (`Subring.infinite_of_pow_mem`). Dually, over a domain only finitely many elements have
+their `d`-th power (`0 < d`) in a given finite set (`Set.Finite.preimage_pow`).
 -/
 
 public section
@@ -209,6 +212,16 @@ theorem X_sub_C_pow_dvd_smul_multiset_prod_iff [DecidableEq R] {E : Multiset R} 
   rw [← le_rootMultiplicity_iff (smul_ne_zero hc (monic_multisetProd_X_sub_C E).ne_zero),
     ← count_roots, roots_smul_of_ne_zero _ hc, roots_multiset_prod_X_sub_C]
 
+/-- **Separating the roots of a product by a predicate.** If every root of `p` in `S` satisfies
+`P` and no root of `q` in `S` does, then the roots of `p * q` in `S` satisfying `P` are the roots
+of `p`, counted with multiplicity. -/
+theorem filter_aroots_mul_eq_aroots_left {S : Type*} [CommRing S] [IsDomain S] [Algebra R S]
+    [Module.IsTorsionFree R S] {p q : R[X]} (hpq : p * q ≠ 0) {P : S → Prop} [DecidablePred P]
+    (hp : ∀ z ∈ p.aroots S, P z) (hq : ∀ z ∈ q.aroots S, ¬P z) :
+    ((p * q).aroots S).filter P = p.aroots S := by
+  rw [aroots_mul hpq, Multiset.filter_add, Multiset.filter_eq_self.2 hp,
+    Multiset.filter_eq_nil.2 hq, add_zero]
+
 end Polynomial
 
 namespace Polynomial
@@ -308,6 +321,17 @@ theorem infinite_of_pow_mem {R : Type*} [CommRing R] [NoZeroDivisors R] [Infinit
       simpa [Polynomial.mem_nthRootsFinset ha] using hx.2)
 
 end Subring
+
+namespace Set
+
+/-- Over a domain, only finitely many elements have their `d`-th power in a finite set, for
+`0 < d`: each value has at most `d` roots. -/
+theorem Finite.preimage_pow {R : Type*} [CommRing R] [IsDomain R] {D : Set R} (hD : D.Finite)
+    {d : ℕ} (hd : 0 < d) : ((· ^ d) ⁻¹' D).Finite :=
+  hD.preimage' fun a _ ↦ (Polynomial.nthRootsFinset d a).finite_toSet.subset fun _ hc ↦
+    (Polynomial.mem_nthRootsFinset hd a).2 hc
+
+end Set
 
 namespace Polynomial
 

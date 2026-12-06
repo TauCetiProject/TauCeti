@@ -9,6 +9,8 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex
 public import TauCeti.Topology.Algebra.Module.BilinearForm
 public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+public import TauCeti.Analysis.Normed.Algebra.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Comp
 import Mathlib.Analysis.Calculus.Deriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
@@ -34,6 +36,11 @@ the continuous bilinear map minus its transpose is twice the form.
 * `TauCeti.SymplecticForm.leftAdjointL`: the `ω`-transpose `L ↦ Lᵀ` of endomorphisms,
   `ω (Lᵀ v) w = ω v (L w)`, Mathlib's `LinearMap.BilinForm.leftAdjointOfNondegenerate` for `ω`
   as a continuous linear map in `L`.
+* `TauCeti.SymplecticForm.leftAdjointL_mul`, `TauCeti.SymplecticForm.leftAdjointL_one`: the
+  `ω`-transpose reverses products and fixes the identity.
+* `TauCeti.SymplecticForm.leftAdjointRingHom`: the `ω`-transpose as a ring homomorphism into the
+  opposite ring.
+* `TauCeti.SymplecticForm.leftAdjointL_exp`: the `ω`-transpose commutes with the exponential.
 * `TauCeti.SymplecticForm.Invariant.leftAdjointL_eq_neg`: a complex structure preserving `ω` has
   `ω`-transpose `-J`.
 
@@ -234,6 +241,50 @@ theorem apply_leftAdjointL_apply (ω : SymplecticForm V) (L : V →L[ℝ] V) (v 
     ω (ω.leftAdjointL L v) w = ω v (L w) := by
   rw [leftAdjointL_apply, LinearMap.coe_toContinuousLinearMap',
     apply_leftAdjointOfNondegenerate_apply]
+
+/-- The `ω`-transpose reverses products: `(L M)ᵀ = Mᵀ Lᵀ`. -/
+@[simp]
+theorem leftAdjointL_mul (ω : SymplecticForm V) (L M : V →L[ℝ] V) :
+    ω.leftAdjointL (L * M) = ω.leftAdjointL M * ω.leftAdjointL L :=
+  ω.continuousLinearMap_ext_of_apply_eq fun v w ↦ by simp
+
+/-- The `ω`-transpose of the identity is the identity. -/
+@[simp]
+theorem leftAdjointL_one (ω : SymplecticForm V) : ω.leftAdjointL 1 = 1 :=
+  ω.continuousLinearMap_ext_of_apply_eq fun v w ↦ by simp
+
+/-- The `ω`-transpose `L ↦ Lᵀ` as a ring homomorphism into the opposite ring: it is additive,
+reverses products (`TauCeti.SymplecticForm.leftAdjointL_mul`) and fixes the identity
+(`TauCeti.SymplecticForm.leftAdjointL_one`). -/
+noncomputable def leftAdjointRingHom (ω : SymplecticForm V) :
+    (V →L[ℝ] V) →+* (V →L[ℝ] V)ᵐᵒᵖ where
+  toFun L := MulOpposite.op (ω.leftAdjointL L)
+  map_one' := by simp
+  map_mul' L M := by simp
+  map_zero' := by simp
+  map_add' L M := by simp
+
+/-- The ring homomorphism `TauCeti.SymplecticForm.leftAdjointRingHom` sends `L` to `Lᵀ`. -/
+@[simp]
+theorem leftAdjointRingHom_apply (ω : SymplecticForm V) (L : V →L[ℝ] V) :
+    ω.leftAdjointRingHom L = MulOpposite.op (ω.leftAdjointL L) :=
+  (rfl)
+
+section Exponential
+
+open NormedSpace
+
+attribute [local instance] TauCeti.normedAlgebraRatOfReal
+
+/-- The `ω`-transpose commutes with the exponential: `(exp L)ᵀ = exp (Lᵀ)`. -/
+theorem leftAdjointL_exp (ω : SymplecticForm V) (L : V →L[ℝ] V) :
+    ω.leftAdjointL (exp L) = exp (ω.leftAdjointL L) := by
+  have h := map_exp ω.leftAdjointRingHom
+    (MulOpposite.continuous_op.comp ω.leftAdjointL.continuous) L
+  rw [leftAdjointRingHom_apply, leftAdjointRingHom_apply, exp_op] at h
+  exact MulOpposite.op_injective h
+
+end Exponential
 
 /-- For a complex structure `J` preserving `ω`, the `ω`-transpose of `J` is `-J`. -/
 theorem Invariant.leftAdjointL_eq_neg {ω : SymplecticForm V} {J : AlmostComplexStructure V}

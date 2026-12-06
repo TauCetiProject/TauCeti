@@ -52,37 +52,79 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 
 variable {ι : Type*} [Fintype ι]
 
-/-- The components of a moment map in a basis of `𝔤` form a differentiable map to `ι → ℝ`. -/
-theorem mdifferentiableAt_components (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) (x : M) :
+/-- The components `x ↦ (μ x (b i))ᵢ` of a moment map along a finite family `b` of elements of
+`𝔤`, such as a basis, form a differentiable map to `ι → ℝ`. -/
+theorem mdifferentiableAt_components (h : σ.IsMomentMap a μ) (b : ι → 𝔤) (x : M) :
     MDifferentiableAt I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x :=
   mdifferentiableAt_pi_space.2 fun i ↦ h.mdifferentiableAt (b i) x
 
-/-- The components of a moment map in a basis of `𝔤` form a smooth map to `ι → ℝ`. -/
-theorem contMDiff_components (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) :
+/-- The components `x ↦ (μ x (b i))ᵢ` of a moment map along a finite family `b` of elements of
+`𝔤`, such as a basis, form a smooth map to `ι → ℝ`. -/
+theorem contMDiff_components (h : σ.IsMomentMap a μ) (b : ι → 𝔤) :
     ContMDiff I 𝓘(ℝ, ι → ℝ) ∞ fun y i ↦ μ y (b i) :=
   contMDiff_pi_module_iff.2 fun i ↦ h.contMDiff (b i)
 
-/-- The derivative of the components of a moment map in a basis `b` of `𝔤` is the differential
-`dμ_x` read in that basis. -/
-theorem mfderiv_components_apply (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) (x : M)
+/-- The derivative of the components of a moment map along a finite family `b` of elements of
+`𝔤` is the differential `dμ_x` evaluated on that family. -/
+theorem mfderiv_components_apply (h : σ.IsMomentMap a μ) (b : ι → 𝔤) (x : M)
     (v : TangentSpace I x) (i : ι) :
     mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x v i = h.differential x v (b i) := by
   have := congrArg (fun L ↦ L v) (mvfderiv_apply (h.mdifferentiableAt_components b x) i)
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.proj_apply] at this
   rw [h.differential_apply, this, mvfderiv_apply_eq_mfderiv_apply]
 
+variable {V : Type*} [AddCommGroup V] [Module ℝ V]
+
+/-- Let `b` be a basis of a space `V` and `f : V → 𝔤` a linear map, such as the inclusion of a
+subspace of `𝔤`. The derivative of the components `x ↦ (μ x (f (b i)))ᵢ` of a moment map is
+`v ↦ dμ_x(v) ∘ f` read in the dual basis of `b`. -/
+theorem mfderiv_components_eq_dualBasis_equivFun_comp [DecidableEq ι] (h : σ.IsMomentMap a μ)
+    (f : V →ₗ[ℝ] 𝔤) (b : Basis ι ℝ V) (x : M) :
+    ⇑(mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (f (b i))) x) =
+      ⇑b.dualBasis.equivFun ∘ ⇑(f.dualMap ∘ₗ h.differential x) := by
+  funext v i
+  rw [Function.comp_apply, Basis.dualBasis_equivFun, LinearMap.comp_apply,
+    LinearMap.dualMap_apply, h.mfderiv_components_apply]
+
+/-- Let `b` be a basis of a space `V` and `f : V → 𝔤` a linear map. The components
+`x ↦ (μ x (f (b i)))ᵢ` of a moment map have a regular point at `x` exactly when
+`v ↦ dμ_x(v) ∘ f` is surjective. -/
+theorem isRegularPoint_components_iff_surjective_dualMap_comp (h : σ.IsMomentMap a μ)
+    (f : V →ₗ[ℝ] 𝔤) (b : Basis ι ℝ V) {x : M} :
+    IsRegularPoint I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (f (b i))) x ↔
+      Function.Surjective (f.dualMap ∘ₗ h.differential x) := by
+  classical
+  rw [isRegularPoint_iff, h.mfderiv_components_eq_dualBasis_equivFun_comp f b]
+  exact EquivLike.comp_surjective _ b.dualBasis.equivFun
+
+/-- Let `b` be a basis of a space `V` and `f : V → 𝔤` a linear map. The derivative of the
+components `x ↦ (μ x (f (b i)))ᵢ` of a moment map has the kernel of `v ↦ dμ_x(v) ∘ f`. -/
+theorem ker_mfderiv_components_eq_ker_dualMap_comp (h : σ.IsMomentMap a μ) (f : V →ₗ[ℝ] 𝔤)
+    (b : Basis ι ℝ V) (x : M) :
+    LinearMap.ker (mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (f (b i))) x).toLinearMap =
+      LinearMap.ker (f.dualMap ∘ₗ h.differential x) := by
+  classical
+  ext v
+  rw [LinearMap.mem_ker, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
+    h.mfderiv_components_eq_dualBasis_equivFun_comp f b, Function.comp_apply]
+  exact b.dualBasis.equivFun.map_eq_zero_iff
+
 /-- The components of a moment map in a basis `b` of `𝔤` have a regular point at `x` exactly when
 the differential `dμ_x` is surjective: their derivative is `dμ_x` read in the dual basis. -/
 theorem isRegularPoint_components_iff (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤) {x : M} :
     IsRegularPoint I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x ↔
-      Function.Surjective (h.differential x) := by
-  classical
-  have heq : ⇑(mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x) =
-      ⇑b.dualBasis.equivFun ∘ ⇑(h.differential x) := by
-    funext v i
-    rw [Function.comp_apply, Basis.dualBasis_equivFun, h.mfderiv_components_apply]
-  rw [isRegularPoint_iff, heq]
-  exact EquivLike.comp_surjective _ b.dualBasis.equivFun
+      Function.Surjective (h.differential x) :=
+  (h.isRegularPoint_components_iff_surjective_dualMap_comp LinearMap.id b).trans <| by
+    rw [LinearMap.dualMap_id, LinearMap.id_comp]
+
+/-- The derivative of the components of a moment map in a basis `b` of `𝔤` has the kernel of the
+differential `dμ_x`. -/
+theorem ker_mfderiv_components_eq_ker_differential (h : σ.IsMomentMap a μ) (b : Basis ι ℝ 𝔤)
+    (x : M) :
+    LinearMap.ker (mfderiv I 𝓘(ℝ, ι → ℝ) (fun y i ↦ μ y (b i)) x).toLinearMap =
+      LinearMap.ker (h.differential x) :=
+  (h.ker_mfderiv_components_eq_ker_dualMap_comp LinearMap.id b x).trans <| by
+    rw [LinearMap.dualMap_id, LinearMap.id_comp]
 
 variable [FiniteDimensional ℝ E]
 

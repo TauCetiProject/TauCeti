@@ -11,10 +11,12 @@ public import Mathlib.Analysis.Complex.HalfPlane
 public import Mathlib.Analysis.Complex.Convex
 public import Mathlib.Analysis.Complex.LocallyUniformLimit
 public import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
+import Mathlib.Analysis.SpecialFunctions.ImproperIntegrals
 import TauCeti.Analysis.Complex.LocallyUniformLimit
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Digamma
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Gauss' series for digamma
@@ -35,18 +37,43 @@ termwise. This gives Gauss' series for the derivative of digamma,
 `deriv digamma s = ∑ n, 1 / (s + n) ^ 2` at every regular point (`Complex.hasSum_deriv_digamma`),
 from which the series of the higher derivatives of digamma follow.
 
+On the real axis, Gauss' series for the derivative is `ψ′(x) = ∑ₙ 1 / (x + n)²`
+(`Real.hasSum_deriv_digamma`), so `ψ′` decreases on `(0, ∞)` (`Real.antitoneOn_deriv_digamma`,
+adapted from `trigamma_le_of_le` in `DLMF/Gamma/Inequalities.lean` of
+[lean-DLMF](https://github.com/bjbraams/lean-DLMF)).
+The difference of two instances of the series is
+`ψ(x) - ψ(y) = ∑ₙ (1 / (y + n) - 1 / (x + n))` (`Real.hasSum_digamma_sub_digamma`). Its terms
+show that the increments `ψ(x + c) - ψ(x)` with `c ≥ 0` decrease in `x > 0`
+(`Real.antitoneOn_digamma_add_sub_digamma`). Hence `ψ(x + 1) - ψ(x + a)`, for `a ≤ 1`, decreases
+in both `x` and `a` (`Real.digamma_add_one_sub_digamma_add_le`). At `x = k`, the quantity
+`2 (ψ(k + 1) - ψ(k + a))` is the digamma part of the `k`-th coefficient in the logarithmic
+connection formula for `₂F₁(a, a; 2a; z)` near `z = 1` (DLMF 15.8.10). The last lemma bounds
+`ψ(k + 1) - ψ(k + a)` from above uniformly in `k ≥ 1` and `a ≥ a₀`, for any fixed `a₀ ∈ (0, 1]`.
+
+Integrating the geometric series `(x - 1)⁻¹ = ∑ₙ x ^ (-(n + 1))` against `x⁻¹ - x ^ (-s)` over
+`1 < x` termwise turns Gauss' series into Gauss' integral
+`ψ(s) + γ = ∫_{x > 1} (x⁻¹ - x ^ (-s)) / (x - 1) dx` for `0 < re s`
+(`Complex.digamma_add_eulerMascheroniConstant_eq_integral`), which is DLMF 5.9.16 after the
+substitution `x ↦ 1 / x`. The termwise integration is justified by dominated convergence, with
+the bound `Complex.norm_inv_sub_cpow_neg_div_sub_one_le` on the integrand, which also gives its
+integrability `Complex.integrableOn_inv_sub_cpow_neg_div_sub_one`.
+
 ## References
 
 * [NIST DLMF, equation 5.7.6](https://dlmf.nist.gov/5.7.E6).
+* [NIST DLMF, equation 5.9.16](https://dlmf.nist.gov/5.9.E16).
 * [NIST DLMF, equation 5.15.1](https://dlmf.nist.gov/5.15.E1).
+* [NIST DLMF, equation 15.8.10](https://dlmf.nist.gov/15.8.E10).
 * G. E. Andrews, R. Askey, R. Roy, *Special Functions*, Theorem 1.2.5.
+* F. Calegari, V. Dimitrov, Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math. Soc.,
+  Lemma 5.2.9, for the uniform bound on the connection coefficients.
 * T. Tao, [Mathlib PR #43556](https://github.com/leanprover-community/mathlib4/pull/43556),
   for the Gauss series theorem statements.
 -/
 
 public section
 
-open Complex Real Filter Set Topology Asymptotics
+open Complex Real Filter Set Topology Asymptotics MeasureTheory
 
 namespace Complex
 
@@ -346,4 +373,199 @@ theorem tendsto_log_add_sub_sum_inv_add {s : ℂ} (hs : ∀ n : ℕ, s ≠ -(n :
     linear_combination -hg
   · simp
 
+/-- On `1 ≤ x`, the integrand `(x⁻¹ - x ^ (-s)) / (x - 1)` of Gauss' integral for digamma is
+at most `‖s - 1‖ (2 / m) x ^ (-1 - m / 2)` in norm, for every `0 < m ≤ 1` with `m ≤ re s`. At
+`x = 1` the integrand is `0 / 0 = 0` by convention. -/
+theorem norm_inv_sub_cpow_neg_div_sub_one_le {s : ℂ} {m : ℝ} (hm : 0 < m) (hm1 : m ≤ 1)
+    (hms : m ≤ s.re) {x : ℝ} (hx : 1 ≤ x) :
+    ‖((x : ℂ)⁻¹ - (x : ℂ) ^ (-s)) / ((x : ℂ) - 1)‖ ≤ ‖s - 1‖ * (2 / m) * x ^ (-1 - m / 2) := by
+  rcases hx.eq_or_lt with rfl | hx
+  · simp only [ofReal_one, sub_self, div_zero, norm_zero]
+    positivity
+  have hx0 : 0 < x := one_pos.trans hx
+  have hx1 : 0 < x - 1 := sub_pos.2 hx
+  have hlip := norm_ofReal_cpow_sub_ofReal_cpow_le hx.le (z := -1) (w := -s) (M := -m)
+    (by simp; linarith) (by simp; linarith)
+  rw [show (-1 : ℂ) - -s = s - 1 by ring, cpow_neg_one] at hlip
+  -- `log x ≤ (2 / m) x ^ (m / 2 - 1) (x - 1)`, from `log (x ^ (m / 2)) ≤ x ^ (m / 2) - 1`
+  have hlog : Real.log x ≤ 2 / m * (x ^ (m / 2 - 1) * (x - 1)) := by
+    have h1 : m / 2 * Real.log x ≤ x ^ (m / 2) - 1 := by
+      rw [← Real.log_rpow hx0]
+      exact Real.log_le_sub_one_of_pos (Real.rpow_pos_of_pos hx0 _)
+    have h2 : x ^ (m / 2 - 1) ≤ 1 := Real.rpow_le_one_of_one_le_of_nonpos hx.le (by linarith)
+    have h3 : x ^ (m / 2 - 1) * x = x ^ (m / 2) := by
+      rw [← Real.rpow_add_one hx0.ne', sub_add_cancel]
+    have key : m / 2 * Real.log x ≤ x ^ (m / 2 - 1) * (x - 1) := by nlinarith
+    calc Real.log x = 2 / m * (m / 2 * Real.log x) := by field_simp
+      _ ≤ 2 / m * (x ^ (m / 2 - 1) * (x - 1)) := mul_le_mul_of_nonneg_left key (by positivity)
+  have hden : ‖(x : ℂ) - 1‖ = x - 1 := by
+    norm_cast
+    exact Real.norm_of_nonneg hx1.le
+  rw [norm_div, hden, div_le_iff₀ hx1]
+  calc ‖(x : ℂ)⁻¹ - (x : ℂ) ^ (-s)‖ ≤ Real.log x * x ^ (-m) * ‖s - 1‖ := hlip
+    _ ≤ 2 / m * (x ^ (m / 2 - 1) * (x - 1)) * x ^ (-m) * ‖s - 1‖ := by gcongr
+    _ = ‖s - 1‖ * (2 / m) * x ^ (-1 - m / 2) * (x - 1) := by
+        rw [show x ^ (-1 - m / 2) = x ^ (m / 2 - 1) * x ^ (-m) by
+          rw [← Real.rpow_add hx0]
+          congr 1
+          ring]
+        ring
+
+/-- For `0 < re s`, the integrand `(x⁻¹ - x ^ (-s)) / (x - 1)` of Gauss' integral for digamma is
+integrable on `(1, ∞)`. -/
+theorem integrableOn_inv_sub_cpow_neg_div_sub_one {s : ℂ} (hs : 0 < s.re) :
+    IntegrableOn (fun x : ℝ ↦ ((x : ℂ)⁻¹ - (x : ℂ) ^ (-s)) / ((x : ℂ) - 1)) (Ioi 1) := by
+  have hm : 0 < min 1 s.re := lt_min one_pos hs
+  refine Integrable.mono' ((integrableOn_Ioi_rpow_of_lt (a := -1 - min 1 s.re / 2)
+    (by linarith) one_pos).const_mul (‖s - 1‖ * (2 / min 1 s.re)))
+    (Measurable.aestronglyMeasurable (by fun_prop)) ?_
+  filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+  exact norm_inv_sub_cpow_neg_div_sub_one_le hm (min_le_left _ _) (min_le_right _ _) hx.le
+
+/-- Truncating the geometric series `(x - 1)⁻¹ = ∑ₙ x ^ (-(n + 1))` after `N` terms:
+`(1 - x⁻¹ ^ N) (x⁻¹ - x ^ (-s)) / (x - 1) = ∑_{n < N} (x ^ (-(n + 2)) - x ^ (-(s + n + 1)))`. -/
+private theorem one_sub_inv_pow_mul_eq_sum {s : ℂ} {x : ℝ} (hx : 1 < x) (N : ℕ) :
+    (1 - (x : ℂ)⁻¹ ^ N) * (((x : ℂ)⁻¹ - (x : ℂ) ^ (-s)) / ((x : ℂ) - 1)) =
+      ∑ n ∈ Finset.range N, ((x : ℂ) ^ (-((n : ℂ) + 2)) - (x : ℂ) ^ (-(s + n + 1))) := by
+  have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 (one_pos.trans hx).ne'
+  have hx1 : (x : ℂ) - 1 ≠ 0 := by
+    norm_cast
+    linarith
+  induction N with
+  | zero => simp
+  | succ N ih =>
+    rw [Finset.sum_range_succ, ← ih,
+      show -((N : ℂ) + 2) = -(N : ℂ) + -1 + -1 by ring,
+      show -(s + N + 1) = -s + -(N : ℂ) + -1 by ring]
+    simp only [cpow_add _ _ hx0, cpow_neg, cpow_natCast, cpow_one, inv_pow]
+    field_simp
+    ring
+
+/-- Gauss' integral for the digamma function: for `0 < re s`,
+`ψ(s) + γ = ∫_{x > 1} (x⁻¹ - x ^ (-s)) / (x - 1) dx`. The substitution `x ↦ 1 / x` turns it
+into the more familiar form `ψ(s) + γ = ∫₀¹ (1 - t ^ (s - 1)) / (1 - t) dt` of DLMF 5.9.16. -/
+theorem digamma_add_eulerMascheroniConstant_eq_integral {s : ℂ} (hs : 0 < s.re) :
+    digamma s + Real.eulerMascheroniConstant =
+      ∫ x in Ioi (1 : ℝ), ((x : ℂ)⁻¹ - (x : ℂ) ^ (-s)) / ((x : ℂ) - 1) := by
+  set h := fun x : ℝ ↦ ((x : ℂ)⁻¹ - (x : ℂ) ^ (-s)) / ((x : ℂ) - 1)
+  have hint := integrableOn_inv_sub_cpow_neg_div_sub_one hs
+  -- the partial sums of Gauss' series converge to `ψ(s) + γ`
+  have hsum : Tendsto (fun N : ℕ ↦ ∑ n ∈ Finset.range N, (1 / ((n : ℂ) + 1) - 1 / (s + n)))
+      atTop (𝓝 (digamma s + Real.eulerMascheroniConstant)) := by
+    rw [digamma_eq_gaussSeries (ne_neg_natCast_of_re_pos hs), neg_add_cancel_comm]
+    exact (summable_gaussSeries s).hasSum.tendsto_sum_nat
+  -- the `N`-th partial sum is the integral of `(1 - x⁻¹ ^ N) h`
+  have hpart (N : ℕ) : ∫ x in Ioi (1 : ℝ), (1 - (x : ℂ)⁻¹ ^ N) * h x =
+      ∑ n ∈ Finset.range N, (1 / ((n : ℂ) + 1) - 1 / (s + n)) := by
+    have hre₁ (n : ℕ) : (-((n : ℂ) + 2)).re < -1 := by simp; linarith [n.cast_nonneg (α := ℝ)]
+    have hre₂ (n : ℕ) : (-(s + n + 1)).re < -1 := by simp; linarith [n.cast_nonneg (α := ℝ)]
+    have hi₁ (n : ℕ) := integrableOn_Ioi_cpow_of_lt (hre₁ n) one_pos
+    have hi₂ (n : ℕ) := integrableOn_Ioi_cpow_of_lt (hre₂ n) one_pos
+    rw [setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ one_sub_inv_pow_mul_eq_sum hx N,
+      integral_finsetSum (f := fun (n : ℕ) (x : ℝ) ↦
+        (x : ℂ) ^ (-((n : ℂ) + 2)) - (x : ℂ) ^ (-(s + n + 1))) _
+        fun n _ ↦ (hi₁ n).sub (hi₂ n)]
+    refine Finset.sum_congr rfl fun n _ ↦ ?_
+    rw [integral_sub (hi₁ n) (hi₂ n), integral_Ioi_cpow_of_lt (hre₁ n) one_pos,
+      integral_Ioi_cpow_of_lt (hre₂ n) one_pos]
+    simp only [ofReal_one, one_cpow]
+    congr 1 <;> rw [← neg_div_neg_eq] <;> ring
+  -- dominated convergence, with `‖1 - x⁻¹ ^ N‖ ≤ 1` and `x⁻¹ ^ N → 0`
+  have hlim : Tendsto (fun N : ℕ ↦ ∫ x in Ioi (1 : ℝ), (1 - (x : ℂ)⁻¹ ^ N) * h x) atTop
+      (𝓝 (∫ x in Ioi (1 : ℝ), h x)) := by
+    refine tendsto_integral_of_dominated_convergence (fun x ↦ ‖h x‖)
+      (fun N ↦ (Measurable.aestronglyMeasurable (by fun_prop)).mul hint.aestronglyMeasurable)
+      hint.norm (fun N ↦ ?_) ?_
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+      have hx0 : 0 < x := one_pos.trans hx
+      have hq : (1 : ℂ) - (x : ℂ)⁻¹ ^ N = ((1 - x⁻¹ ^ N : ℝ) : ℂ) := by push_cast; ring
+      have hq0 : 0 ≤ x⁻¹ ^ N := by positivity
+      have hq1 : x⁻¹ ^ N ≤ 1 := pow_le_one₀ (by positivity) (inv_le_one_of_one_le₀ hx.le)
+      rw [norm_mul, hq, norm_real, Real.norm_of_nonneg (by linarith)]
+      exact mul_le_of_le_one_left (norm_nonneg _) (by linarith)
+    · filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+      have hq : ‖(x : ℂ)⁻¹‖ < 1 := by
+        rw [norm_inv, norm_real, Real.norm_of_nonneg (one_pos.trans hx).le]
+        exact inv_lt_one_of_one_lt₀ hx
+      simpa using ((tendsto_pow_atTop_nhds_zero_of_norm_lt_one hq).const_sub 1).mul_const (h x)
+  exact tendsto_nhds_unique hsum (hlim.congr hpart)
+
 end Complex
+
+namespace Real
+
+/-- Gauss' series for a difference of real digamma values:
+`ψ(x) - ψ(y) = ∑ₙ (1 / (y + n) - 1 / (x + n))` at regular real points `x` and `y`. -/
+theorem hasSum_digamma_sub_digamma {x y : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ))
+    (hy : ∀ m : ℕ, y ≠ -(m : ℝ)) :
+    HasSum (fun n : ℕ ↦ 1 / (y + n) - 1 / (x + n)) (digamma x - digamma y) := by
+  have hc {z : ℝ} (hz : ∀ m : ℕ, z ≠ -(m : ℝ)) : ∀ m : ℕ, (z : ℂ) ≠ -(m : ℂ) := fun m hm ↦
+    hz m (by exact_mod_cast hm)
+  rw [← Complex.hasSum_ofReal]
+  have h := (Complex.summable_gaussSeries x).hasSum.sub (Complex.summable_gaussSeries y).hasSum
+  have hxs := Complex.digamma_eq_gaussSeries (hc hx)
+  have hys := Complex.digamma_eq_gaussSeries (hc hy)
+  rw [Complex.digamma_ofReal] at hxs hys
+  convert h using 1
+  · ext n
+    push_cast
+    ring
+  · push_cast
+    linear_combination hxs - hys
+
+/-- The increments of real digamma over intervals of a fixed length `c ≥ 0` decrease along the
+positive real axis: `x ↦ ψ(x + c) - ψ(x)` is antitone on `(0, ∞)`. -/
+theorem antitoneOn_digamma_add_sub_digamma {c : ℝ} (hc : 0 ≤ c) :
+    AntitoneOn (fun x ↦ digamma (x + c) - digamma x) (Ioi 0) := by
+  intro x hx x' hx' hxx'
+  rw [mem_Ioi] at hx hx'
+  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
+    linarith [m.cast_nonneg (α := ℝ)]
+  refine hasSum_le (fun n ↦ ?_)
+    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x' + c)) (hreg hx'))
+    (hasSum_digamma_sub_digamma (hreg (by linarith : 0 < x + c)) (hreg hx))
+  -- Each term is `1 / t - 1 / (t + c) = c / (t (t + c))` with `t = x + n`, antitone in `t`.
+  have e {t : ℝ} (ht : 0 < t) : 1 / t - 1 / (t + c) = c / (t * (t + c)) := by
+    field_simp
+    ring
+  have hxn : 0 < x + n := by positivity
+  rw [add_right_comm x' c, add_right_comm x c, e (hxn.trans_le (by linarith)), e hxn]
+  gcongr
+
+/-- The digamma difference `ψ(x + 1) - ψ(x + a)` decreases in both `x` and `a`: it can only drop
+when `(x, a)` increases to `(x', a')`, provided `x + a > 0` and `a ≤ 1`. In particular, for
+`1 ≤ x` and `b ≤ a` with `0 < b ≤ 1`, it is at most `ψ(2) - ψ(1 + b)`. -/
+theorem digamma_add_one_sub_digamma_add_le {x x' a a' : ℝ} (hxa : 0 < x + a) (ha : a ≤ 1)
+    (hx : x ≤ x') (haa : a ≤ a') :
+    digamma (x' + 1) - digamma (x' + a') ≤ digamma (x + 1) - digamma (x + a) := by
+  -- Lower `a'` to `a`, then move the increment over `[· , · + (1 - a)]` from `x' + a` to `x + a`.
+  have h₁ : digamma (x' + a) ≤ digamma (x' + a') :=
+    monotoneOn_digamma (mem_Ioi.2 (by linarith)) (mem_Ioi.2 (by linarith)) (by linarith)
+  have h₂ := antitoneOn_digamma_add_sub_digamma (c := 1 - a) (by linarith)
+    (mem_Ioi.2 hxa) (mem_Ioi.2 (by linarith : 0 < x' + a)) (by linarith)
+  simp only [add_add_sub_cancel] at h₂
+  linarith
+
+/-- Gauss' series for the derivative of real digamma: `ψ′(x) = ∑ₙ 1 / (x + n)²` at every regular
+real point `x`. -/
+theorem hasSum_deriv_digamma {x : ℝ} (hx : ∀ m : ℕ, x ≠ -(m : ℝ)) :
+    HasSum (fun n : ℕ ↦ 1 / (x + n) ^ 2) (deriv digamma x) := by
+  have h := Complex.hasSum_deriv_digamma (s := x) fun m hm ↦ hx m (by exact_mod_cast hm)
+  have e := TauCeti.iteratedDeriv_digamma_ofReal 1 (x := x) fun m ↦ hx m
+  rw [iteratedDeriv_one, iteratedDeriv_one] at e
+  rw [e] at h
+  rw [← Complex.hasSum_ofReal]
+  push_cast
+  exact h
+
+/-- The derivative of real digamma decreases along the positive real axis: `ψ′` is antitone on
+`(0, ∞)`. -/
+theorem antitoneOn_deriv_digamma : AntitoneOn (deriv digamma) (Ioi 0) := by
+  intro x hx y hy hxy
+  rw [mem_Ioi] at hx hy
+  have hreg {z : ℝ} (hz : 0 < z) : ∀ m : ℕ, z ≠ -(m : ℝ) := fun m h ↦ by
+    linarith [m.cast_nonneg (α := ℝ)]
+  refine hasSum_le (fun n ↦ ?_) (hasSum_deriv_digamma (hreg hy)) (hasSum_deriv_digamma (hreg hx))
+  gcongr
+
+end Real

@@ -72,6 +72,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 * `morseTrajectoryRecords`: the trajectories from `p` to `r`, recorded on the levels `c`.
 * `morseBrokenTrajectoryRecords`: the broken trajectories from `p` to `r`, recorded on the
   levels `c`.
+* `comp_mem_morseBrokenTrajectoryRecords_comp_iff`: the records of broken trajectories along a
+  surjective reindexing of the levels.
 * `antitone_apply_of_chain`: `f` decreases along a chain of critical points joined by
   trajectories.
 * `chain_snoc`: a broken trajectory followed by a trajectory is a broken trajectory.
@@ -157,6 +159,16 @@ theorem mem_morseBrokenTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → 
         (∀ j : Fin k, z j ∈ hX.flow.unstableSet (x j.castSucc) ∩ hX.flow.stableSet (x j.succ)) ∧
         ∀ i, f (w i) = c i ∧ ∃ j t, hX.flow t (z j) = w i :=
   Iff.rfl
+
+variable {hX} in
+/-- **Records along a reindexing of the levels.** For a surjective map `σ : κ → ι`, a family `w`
+records a broken trajectory on the levels `c` exactly when `w ∘ σ` records it on the levels
+`c ∘ σ`. -/
+theorem comp_mem_morseBrokenTrajectoryRecords_comp_iff {κ : Type*} {p r : M} {c : ι → ℝ}
+    {w : ι → M} {σ : κ → ι} (hσ : Function.Surjective σ) :
+    w ∘ σ ∈ hX.morseBrokenTrajectoryRecords p r (c ∘ σ) ↔
+      w ∈ hX.morseBrokenTrajectoryRecords p r c := by
+  simp only [mem_morseBrokenTrajectoryRecords, Function.comp_apply, hσ.forall]
 
 /-- The points of a record of a trajectory from `p` to `r` lie in the stable set of `r`. -/
 theorem apply_mem_stableSet_of_mem_morseTrajectoryRecords {p r : M} {c : ι → ℝ} {w : ι → M}

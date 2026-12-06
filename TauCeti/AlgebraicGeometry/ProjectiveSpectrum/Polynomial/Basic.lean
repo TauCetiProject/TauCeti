@@ -92,6 +92,14 @@ noncomputable def polynomialProjectiveEmbedding :
     (HomogeneousIdeal.irrelevant_le_map_of_surjective _
       (MvPolynomial.symmetricPresentation_surjective R σ))
 
+/-- The polynomial projective embedding is the map on `Proj` induced by the graded presentation. -/
+theorem polynomialProjectiveEmbedding_def :
+    polynomialProjectiveEmbedding R σ =
+      map (MvPolynomial.symmetricPresentation R σ)
+        (HomogeneousIdeal.irrelevant_le_map_of_surjective _
+          (MvPolynomial.symmetricPresentation_surjective R σ)) :=
+  (rfl)
+
 /-- The graded presentation induces a closed immersion, for any coordinate type. -/
 instance isClosedImmersion_polynomialProjectiveEmbedding :
     IsClosedImmersion (polynomialProjectiveEmbedding R σ) :=
@@ -140,6 +148,11 @@ noncomputable abbrev polynomialAffineOpenCover :
     (fun _ ↦ one_pos) (irrelevant_eq_span_X σ R).le
 
 variable {σ}
+
+/-- Each standard coordinate open of polynomial projective space is affine. -/
+theorem isAffineOpen_basicOpen_X {ι : Type*} (i : ι) :
+    IsAffineOpen (basicOpen (homogeneousSubmodule ι R) (X i)) :=
+  isAffineOpen_basicOpen _ _ (X_mem_homogeneousSubmodule i) one_pos
 
 /-- Two coordinate charts representing the same projective morphism have normalized
 coordinates differing by one unit on the source scheme. -/

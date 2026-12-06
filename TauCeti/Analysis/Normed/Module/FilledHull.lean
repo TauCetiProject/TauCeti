@@ -12,6 +12,7 @@ import Mathlib.Algebra.Module.LinearMap.DivisionRing
 import Mathlib.Analysis.LocallyConvex.Separation
 import Mathlib.Analysis.Normed.Operator.NNNorm
 import TauCeti.Analysis.Normed.Module.Ball
+import TauCeti.Topology.Bornology.Basic
 
 /-!
 # Boundedness and diameter of filled hulls
@@ -99,13 +100,10 @@ theorem filledHull_sphere (x : E) {r : ℝ} (hr : 0 ≤ r) :
       rw [dist_eq_norm] at hyr
       linarith
     have hyray : y ∈ ray := ⟨1, self_mem_Ici, by simp⟩
-    obtain ⟨C, hC⟩ := ((mem_filledHull_iff.mp hy).subset
-      (hconn.subset_connectedComponentIn hyray hsub)).subset_closedBall x
-    set t := (|C| + 1) / ‖y - x‖ + 1
-    have ht : 1 ≤ t := le_add_of_nonneg_left (by positivity)
-    have hmem := mem_closedBall.mp (hC ⟨t, ht, rfl⟩)
-    rw [hdist, abs_of_pos (by linarith), add_mul, div_mul_cancel₀ _ hyx.ne'] at hmem
-    linarith [le_abs_self C]
+    -- The ray lies in the bounded component of `y`, so it leaves it: contradiction.
+    obtain ⟨T, hT, hTray⟩ := ((mem_filledHull_iff.mp hy).subset
+      (hconn.subset_connectedComponentIn hyray hsub)).exists_pos_add_smul_notMem y hyx.ne'
+    exact hTray ⟨T + 1, mem_Ici.2 (by linarith), by simp only [add_smul, one_smul]; abel⟩
   · rcases (mem_closedBall.mp hy).eq_or_lt with h | h
     · exact subset_filledHull (mem_sphere.mpr h)
     · exact subset_filledHull_of_frontier_subset isBounded_ball frontier_ball_subset_sphere
@@ -253,8 +251,7 @@ theorem compl_filledHull_eq_connectedComponentIn (h : 1 < Module.rank ℝ E) (hK
 /-- A bounded set does not fill a nontrivial real normed space: some point lies outside its filled
 hull. -/
 theorem nonempty_compl_filledHull [Nontrivial E] (hK : IsBounded K) : (filledHull K)ᶜ.Nonempty :=
-  nonempty_compl.mpr fun h =>
-    NormedSpace.unbounded_univ ℝ E (h ▸ isBounded_filledHull.mpr hK)
+  (isBounded_filledHull.mpr hK).nonempty_compl
 
 /-- The complement of the filled hull of a bounded set is connected in a real normed space of
 dimension at least two. -/

@@ -118,6 +118,15 @@ theorem eval_alternant (x : σ → R) (α : σ → ℕ) :
   ext i j
   simp
 
+/-- Changing coefficients commutes with forming an alternant. -/
+@[simp]
+theorem map_alternant (α : σ → ℕ) {S : Type*} [CommRing S] (f : R →+* S) :
+    map f (alternant σ R α) = alternant σ S α := by
+  rw [alternant_def, RingHom.map_det, alternant_def]
+  congr 1
+  ext i j
+  simp
+
 /-- **The Leibniz expansion of an alternant**: `a_α` is the signed sum, over the permutations `τ`
 of the alphabet, of the monomials `∏ᵢ X_{τ i} ^ α_i`. -/
 theorem alternant_eq_sum (α : σ → ℕ) :
@@ -238,6 +247,37 @@ Vandermonde product `∏_{i < j} (X_j - X_i)`. -/
 theorem alternant_fin_val_eq_vandermonde (n : ℕ) :
     alternant (Fin n) R (fun j => (j : ℕ)) = ∏ i : Fin n, ∏ j ∈ Ioi i, (X j - X i) :=
   Matrix.det_vandermonde (X : Fin n → MvPolynomial (Fin n) R)
+
+/-- Reversing the staircase exponents multiplies the ascending alternant by the reversal's sign. -/
+theorem alternant_rev_fin_val_eq_sign_smul (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      Perm.sign (Fin.revPerm : Perm (Fin n)) • alternant (Fin n) R (fun i => i.val) := by
+  rw [← alternant_comp_perm]
+  apply congrArg (alternant (Fin n) R)
+  funext i
+  simp only [Function.comp_apply, Fin.revPerm_apply]
+
+/-- The descending-staircase alternant is the Vandermonde product with differences
+`X i - X j` for `i < j`. -/
+theorem alternant_rev_fin_val_eq_vandermonde (n : ℕ) :
+    alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      ∏ i : Fin n, ∏ j ∈ Ioi i, (X i - X j) := by
+  have he : alternant (Fin n) R (fun i => (Fin.rev i).val) =
+      rename Fin.revPerm (alternant (Fin n) R (fun i => i.val)) := by
+    rw [alternant_rev_fin_val_eq_sign_smul, rename_alternant]
+  rw [he, alternant_fin_val_eq_vandermonde]
+  simp only [map_prod, map_sub, rename_X, Fin.revPerm_apply]
+  rw [← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp),
+    ← prod_finset_product' {q : Fin n × Fin n | q.1 < q.2} univ Ioi (by simp)]
+  refine prod_bij (fun x _ => (x.2.rev, x.1.rev)) ?_ ?_ ?_ ?_
+  · intro x hx
+    simpa using (mem_filter.mp hx).2
+  · intro x _ y _ hxy
+    simpa [Prod.ext_iff, and_comm] using hxy
+  · intro x hx
+    exact ⟨(x.2.rev, x.1.rev), by simpa using hx, by simp⟩
+  · intro x _
+    rfl
 
 /-- **The power-sum multiplication rule for alternants**: multiplying `a_α` by the power sum
 `p_r = ∑ᵢ X_i ^ r` gives the sum of the alternants obtained from `α` by raising a single exponent

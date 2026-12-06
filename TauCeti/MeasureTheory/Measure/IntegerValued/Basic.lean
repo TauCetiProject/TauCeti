@@ -111,6 +111,12 @@ theorem IsIntegerValued.add (hμ : μ.IsIntegerValued) (hν : ν.IsIntegerValued
   obtain ⟨n, hn⟩ := hν hA ((le_add_left le_rfl).trans_lt hfin)
   exact ⟨m + n, by simp [hm, hn]⟩
 
+/-- A natural multiple of an integer-valued measure is integer-valued. -/
+theorem IsIntegerValued.nsmul (hμ : μ.IsIntegerValued) (n : ℕ) : (n • μ).IsIntegerValued := by
+  induction n with
+  | zero => simp
+  | succ n ih => simpa [succ_nsmul] using ih.add hμ
+
 /-- Arbitrary superpositions of integer-valued measures are integer-valued. On any measurable
 set of finite total mass only finitely many summands have nonzero mass. -/
 theorem IsIntegerValued.sum {μ : ι → Measure X} (hμ : ∀ i, (μ i).IsIntegerValued) :

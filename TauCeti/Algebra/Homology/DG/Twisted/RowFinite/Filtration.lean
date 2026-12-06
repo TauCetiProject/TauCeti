@@ -658,6 +658,12 @@ theorem indexSubobject_eq_top {p : ℤ} (hp : ∀ x, ind x ≤ p) :
   have := HomologicalComplex.Hom.isIso_of_components (m.indexCochainComplexι hM hm p)
   exact Subobject.mk_eq_top_of_isIso _
 
+/-- Above every generator index the inclusion of the stage `F_p` into the coefficient complex is
+an isomorphism. -/
+theorem isIso_indexCochainComplexι {p : ℤ} (hp : ∀ x, ind x ≤ p) :
+    IsIso (m.indexCochainComplexι hM hm p) :=
+  (Subobject.isIso_iff_mk_eq_top _).2 (m.indexSubobject_eq_top hM hm hp)
+
 /-! ### The graded pieces of the index filtration -/
 
 /-- The restriction `F_p ⟶ ⊕_{ind x = p} ℳ` from the `p`th stage of the index filtration to the
