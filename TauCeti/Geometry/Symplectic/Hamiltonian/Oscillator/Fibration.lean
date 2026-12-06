@@ -24,9 +24,10 @@ states over it.
 This file shows that the oscillators are the basic example of global action–angle coordinates
 in the sense of Duistermaat:
 
-* The energies are a proper map (`TauCeti.isProperMap_oscillatorEnergies`): a state of bounded
-  energies has bounded positions and momenta. Each fibre over `c ∈ B` is the image of the whole
-  angle space at the actions `cᵢ / νᵢ` under the action–angle parametrization, so it is connected
+* The energies are a proper map (`TauCeti.isProperMap_oscillatorEnergies`, proved with the
+  energies themselves): a state of bounded energies has bounded positions and momenta. Each fibre
+  over `c ∈ B` is the image of the whole angle space at the actions `cᵢ / νᵢ` under the
+  action–angle parametrization, so it is connected
   (`TauCeti.isConnected_preimage_oscillatorEnergies_singleton`).
 * Hence `E : M → B` is a regular Lagrangian torus fibration for the restriction of `ω₀`
   (`TauCeti.isLagrangianTorusFibration_oscillatorEnergies`), an instance of
@@ -48,7 +49,6 @@ in the sense of Duistermaat:
 ## Main declarations
 
 * `TauCeti.oscillatorPositiveEnergies`: the open set `(0, ∞)^ι` of energy values.
-* `TauCeti.isProperMap_oscillatorEnergies`: the energies are proper.
 * `TauCeti.isConnected_preimage_oscillatorEnergies_singleton`: the fibres over `B` are connected.
 * `TauCeti.isLagrangianTorusFibration_oscillatorEnergies`: the energies are a regular Lagrangian
   torus fibration over `B`.
@@ -80,7 +80,7 @@ local notation "𝕍" => EuclideanSpace ℝ ι
 
 local instance oscillatorFibrationTwoPiPos : Fact (0 < 2 * π) := ⟨two_pi_pos⟩
 
-/-! ### The base and properness -/
+/-! ### The base -/
 
 variable (ι) in
 /-- The open set `(0, ∞)^ι` of energy values of uncoupled oscillators at which every oscillator
@@ -96,52 +96,6 @@ def oscillatorPositiveEnergies : Opens (ι → ℝ) where
 theorem mem_oscillatorPositiveEnergies {c : ι → ℝ} :
     c ∈ oscillatorPositiveEnergies ι ↔ ∀ i, 0 < c i :=
   Iff.rfl
-
-omit [Fintype ι] in
-/-- A coordinate of a state is bounded by its energy: `mᵢ νᵢ² qᵢ² / 2 ≤ Eᵢ` and
-`pᵢ² / (2 mᵢ) ≤ Eᵢ`, so `qᵢ² ≤ 2 Eᵢ / (mᵢ νᵢ²)` and `pᵢ² ≤ 2 mᵢ Eᵢ`. -/
-private theorem sq_le_of_oscillatorEnergies_le {i : ι} (hm : 0 < m i) (hν : ν i ≠ 0)
-    {x : 𝕍 × 𝕍} {R : ℝ} (hR : oscillatorEnergies m ν x i ≤ R) :
-    x.1 i ^ 2 ≤ 2 * R / (m i * ν i ^ 2) ∧ x.2 i ^ 2 ≤ 2 * m i * R := by
-  rw [oscillatorEnergies_apply, oscillatorHamiltonian_apply] at hR
-  have hq : 0 ≤ m i * ν i ^ 2 * x.1 i ^ 2 / 2 := by positivity
-  have hp : 0 ≤ x.2 i ^ 2 / (2 * m i) := by positivity
-  have hmν : 0 < m i * ν i ^ 2 := by positivity
-  refine ⟨(le_div_iff₀ hmν).2 ?_, ?_⟩
-  · linarith
-  · have h : x.2 i ^ 2 / (2 * m i) ≤ R := by linarith
-    rw [div_le_iff₀ (by positivity)] at h
-    linarith
-
-omit [Fintype ι] in
-/-- **The energies of uncoupled oscillators are proper.** For positive masses and nonzero
-frequencies, the states whose energies lie in a compact set form a compact set: bounded energies
-bound every position and every momentum. -/
-theorem isProperMap_oscillatorEnergies [Finite ι] (hm : ∀ i, 0 < m i) (hν : ∀ i, ν i ≠ 0) :
-    IsProperMap (oscillatorEnergies m ν) := by
-  have := Fintype.ofFinite ι
-  have hc : Continuous (oscillatorEnergies m ν) := (contDiff_oscillatorEnergies m ν).continuous
-  refine isProperMap_iff_isCompact_preimage.2 ⟨hc, fun K hK ↦ ?_⟩
-  obtain ⟨R, hR⟩ := hK.isBounded.subset_closedBall 0
-  refine Metric.isCompact_of_isClosed_isBounded (hK.isClosed.preimage hc)
-    ((Metric.isBounded_closedBall (x := 0) (r := √(∑ i, 2 * R / (m i * ν i ^ 2)) +
-      √(∑ i, 2 * m i * R))).subset fun x hx ↦ ?_)
-  -- Every energy of `x` is at most `R`, so each coordinate is bounded.
-  have hE (i : ι) : oscillatorEnergies m ν x i ≤ R :=
-    (le_abs_self _).trans ((norm_le_pi_norm (oscillatorEnergies m ν x) i).trans
-      (mem_closedBall_zero_iff.1 (hR hx)))
-  have hb (i : ι) := sq_le_of_oscillatorEnergies_le (hm i) (hν i) (hE i)
-  have h₁ : ‖x.1‖ ≤ √(∑ i, 2 * R / (m i * ν i ^ 2)) :=
-    (le_abs_self _).trans (Real.abs_le_sqrt (by
-      rw [EuclideanSpace.norm_sq_eq]
-      exact Finset.sum_le_sum fun i _ ↦ by simpa using (hb i).1))
-  have h₂ : ‖x.2‖ ≤ √(∑ i, 2 * m i * R) :=
-    (le_abs_self _).trans (Real.abs_le_sqrt (by
-      rw [EuclideanSpace.norm_sq_eq]
-      exact Finset.sum_le_sum fun i _ ↦ by simpa using (hb i).2))
-  rw [mem_closedBall_zero_iff, norm_prod_le_iff]
-  exact ⟨h₁.trans (le_add_of_nonneg_right (Real.sqrt_nonneg _)),
-    h₂.trans (le_add_of_nonneg_left (Real.sqrt_nonneg _))⟩
 
 /-! ### The fibres -/
 
