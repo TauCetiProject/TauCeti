@@ -226,7 +226,7 @@ private theorem conjDiscReplacement_boundary (q : sphere (0 : ℂ) 1 × sphere (
   apply Prod.ext
   · apply Subtype.ext
     simp only [conjDiscReplacement, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_fst,
-      Homeomorph.refl_apply, coe_ballSphereBoundaryInclusion_fst]
+      Homeomorph.refl_apply, id, coe_ballSphereBoundaryInclusion_fst]
   · simp only [conjDiscReplacement, conjDiscSeam, Homeomorph.coe_prodCongr, Prod.map_snd,
       ballSphereBoundaryInclusion_snd]
 
@@ -325,9 +325,6 @@ private theorem conjDiscSurgery_exteriorEmbedding (h : IsSolidTorusNeighborhood 
     conjDiscSeam.surjective conjDiscTube_boundary conjDiscReplacement_boundary).exteriorEmbedding
       x' = _
   rw [reparametrize_exteriorEmbedding]
-  apply congrArg S.exteriorEmbedding
-  apply Subtype.ext
-  rfl
 
 omit [T2Space X] in
 private theorem conjDiscSurgery_ballSphereEmbedding (h : IsSolidTorusNeighborhood f Φ)
@@ -372,9 +369,6 @@ theorem reparametrize_conjDisc_toDehnFilling_exteriorEmbedding
             (Φ := Φ ∘ SolidTorus.conjDisc)) (x : X)).mpr x.property⟩
   change (conjDiscSurgery h S).exteriorEmbedding x' = _
   rw [conjDiscSurgery_exteriorEmbedding]
-  apply congrArg S.exteriorEmbedding
-  apply Subtype.ext
-  rfl
 
 /-- Every point of the filling solid torus retains its disc coordinate and follows conjugation
 of its circle coordinate in the original surgery result. -/
