@@ -228,4 +228,26 @@ theorem periodLinearExt_periodInvariantsEnd_eq_one
   (ρ.periodLinearExt_eq_one_iff hbij _).mpr <| LinearMap.ext fun x ↦
     Subtype.ext ((ρ.periodInvariantsEnd_apply_coe φ f hφE hmem x).trans (hfix x))
 
+/-- If an intertwining map `p : ρ.IntertwiningMap ρ'` intertwines `f₁` with `f₂`, then
+`p.toLinearMap.baseChange B` intertwines the `B`-linear extensions of `φ ⊗ f₁` and `φ ⊗ f₂`. -/
+theorem baseChange_comp_periodLinearExt {V' : Type*} [AddCommGroup V'] [Module F V']
+    {ρ' : Representation F G V'} (p : ρ.IntertwiningMap ρ')
+    (hbij₁ : Function.Bijective (ρ.periodComparison B E))
+    (hbij₂ : Function.Bijective (ρ'.periodComparison B E)) (φ : B →ₐ[F] B)
+    (f₁ : Module.End F V) (f₂ : Module.End F V') (hf : ∀ v : V, p (f₁ v) = f₂ (p v))
+    (hφE : ∀ e : E, φ (algebraMap E B e) = algebraMap E B e)
+    (hmem₁ : ∀ x ∈ ρ.periodInvariants B E,
+      TensorProduct.map φ.toLinearMap f₁ x ∈ ρ.periodInvariants B E)
+    (hmem₂ : ∀ y ∈ ρ'.periodInvariants B E,
+      TensorProduct.map φ.toLinearMap f₂ y ∈ ρ'.periodInvariants B E) :
+    p.toLinearMap.baseChange B ∘ₗ
+        ρ.periodLinearExt B E hbij₁ (ρ.periodInvariantsEnd B E φ f₁ hφE hmem₁) =
+      ρ'.periodLinearExt B E hbij₂ (ρ'.periodInvariantsEnd B E φ f₂ hφE hmem₂) ∘ₗ
+        p.toLinearMap.baseChange B := by
+  refine ρ.comp_periodLinearExt_eq hbij₁ hbij₂
+    (fun x ↦ periodInvariants.baseChange_mem p x) fun x ↦ ?_
+  have hf' : p.toLinearMap ∘ₗ f₁ = f₂ ∘ₗ p.toLinearMap := LinearMap.ext hf
+  simp only [periodInvariantsEnd_apply_coe, LinearMap.baseChange_eq_lTensor, LinearMap.lTensor_map,
+    LinearMap.map_lTensor, hf']
+
 end Representation
