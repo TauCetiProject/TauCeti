@@ -339,6 +339,10 @@ theorem integrableOn_floerEnergyDensity_and_setIntegral_add_setIntegral_le_plumb
 solutions `uₖ`, the subsequence `σ`, the sets `Z, Z' ⊆ S` of bubbling points and the limits `v`,
 `v'` can be chosen with all the conclusions of that theorem and moreover:
 
+* energy concentrates at the bubbling points: every disc about a point of `Z` eventually carries,
+  inside the interior `Uₖ` of the truncation `S_{(Lₖ - 2)/2}`, energy at least some `δ > 0`
+  depending on the point for `uₖ` on the receiving pair of pants, and every disc about a point of
+  `Z'` for `uₖ ∘ ψ_{Lₖ}` on the inserted one;
 * `v` is `C¹` on `S \ Z` and solves there the Floer equation of the pair-of-pants perturbation of
   `Hb` for `J`, the datum of the receiving pair of pants;
 * `v'` is `C¹` on `S \ Z'` and solves there the Floer equation of the pair-of-pants perturbation
@@ -406,6 +410,18 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_plumbedPertu
       (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → (Z ∩ C).Finite) ∧
       Z' ⊆ thricePuncturedSphereReal ∧
       (∀ C, IsCompact C → C ⊆ thricePuncturedSphereReal → (Z' ∩ C).Finite) ∧
+      (∀ z ∈ Z, ∃ δ > 0, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in Metric.ball z ε ∩
+          Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L (σ n) - 2) / 2)),
+        ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Hb (Complex.equivRealProdCLM.symm z) x Complex.I)
+          (u (σ n)) y) ∧
+      (∀ z ∈ Z', ∃ δ > 0, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in Metric.ball z ε ∩
+          Complex.equivRealProdCLM.symm ⁻¹' interior (truncation ((L (σ n) - 2) / 2)),
+        ω.floerEnergyDensity
+          (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ pairOfPantsPerturbation Ha (Complex.equivRealProdCLM.symm z) x Complex.I)
+          (u (σ n) ∘ realChart (q.plumbingMap (L (σ n)))) y) ∧
       ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 v (thricePuncturedSphereReal \ Z) ∧
       TendstoLocallyUniformlyOn (fun n ↦ e ∘ u (σ n)) (e ∘ v) atTop
         (thricePuncturedSphereReal \ Z) ∧
@@ -459,7 +475,7 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_plumbedPertu
       hHas hHbs hab (hL4 k) (hLR k) (by norm_cast) (hu k) (hfl k) (hE k) (hU k) (hUT k)
   -- `C¹` compactness on the receiving pair of pants, then on the inserted one along the
   -- subsequence.
-  obtain ⟨σ, Z, v, hσ, hZS, hZC, -, -, hvC1, hlim, hpt, hdconv, hvfl, -, -⟩ :=
+  obtain ⟨σ, Z, v, hσ, hZS, hZC, hconc, -, hvC1, hlim, hpt, hdconv, hvfl, -, -⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHb hHbs 1)
@@ -467,7 +483,8 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_plumbedPertu
       hJt hJc hBb hU hUS hUC (fun k ↦ (hb k).1)
       (fun k z hz ↦ hJΩ k z (hUT k hz) ▸ (hb k).2.1 z hz) (fun k ↦ (hb k).2.2.1)
       fun k ↦ (hb k).2.2.2
-  obtain ⟨σ', Z', v', hσ', hZS', hZC', -, -, hvC1', hlim', hpt', hdconv', hvfl', -, -⟩ :=
+  obtain ⟨σ', Z', v', hσ', hZS', hZC', hconc', -, hvC1', hlim', hpt', hdconv', hvfl', -,
+    -⟩ :=
     hω.exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete he he_inj
       isOpen_thricePuncturedSphereReal hJ'
       (hω.contDiffOn_hamiltonianVectorFieldInChartAt_pairOfPantsPerturbation hHa hHas 1)
@@ -487,7 +504,9 @@ theorem exists_tendstoLocallyUniformlyOn_fderiv_subseq_off_discrete_plumbedPertu
       (isOpen_thricePuncturedSphereReal.sdiff_of_forall_finite_inter hZC) sdiff_subset
       (isOpen_thricePuncturedSphereReal.sdiff_of_forall_finite_inter hZC') sdiff_subset hvC1
       (hlim.comp_tendsto hσt) (fun α ↦ (hdconv α).comp_tendsto hσt) hvC1' hlim' hdconv'
-  exact ⟨σ ∘ σ', Z, Z', v, v', hσ.comp hσ', hZS, hZC, hZS', hZC', hvC1, hlim.comp_tendsto hσt,
+  exact ⟨σ ∘ σ', Z, Z', v, v', hσ.comp hσ', hZS, hZC, hZS', hZC',
+    fun z hz ↦ (hconc z hz).imp fun _ hδ ↦ ⟨hδ.1, fun ε hε ↦ hσt.eventually (hδ.2 ε hε)⟩,
+    hconc', hvC1, hlim.comp_tendsto hσt,
     fun y hy ↦ (hpt y hy).comp hσt, fun α ↦ (hdconv α).comp_tendsto hσt, hvfl, hvC1', hlim', hpt',
     hdconv', hvfl', hint, hint', hsum⟩
 
