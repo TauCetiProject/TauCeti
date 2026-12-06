@@ -8,7 +8,6 @@ module
 public import TauCeti.RepresentationTheory.KLR.Presentation
 public import TauCeti.RingTheory.Idempotents.Corner.Basic
 import TauCeti.Data.Set.Pi
-import TauCeti.Logic.Embedding.Set
 
 /-!
 # Restricting the colours of a quiver Hecke algebra
@@ -292,13 +291,13 @@ theorem restrictColors_comp_restrictColors {L : Type*} [Fintype L] [DecidableEq 
     (fun r => by simp only [AlgHom.comp_apply, restrictColors_psi])
   · by_cases hj : ∃ r, j r ∉ Set.range g
     · have hfj : ∃ r, (f ∘ j) r ∉ Set.range (g.trans f) := by
-        simpa [g.range_trans f, f.injective.mem_set_image] using hj
+        simpa [Set.range_comp, f.injective.mem_set_image] using hj
       simp [restrictColors_e_eq_zero g hQ' hj, restrictColors_e_eq_zero _ _ hfj]
     · obtain ⟨l, rfl⟩ := exists_comp_eq_of_forall_mem g (not_exists_not.mp hj)
       simpa [Function.comp_assoc] using (restrictColors_e_comp (g.trans f) _ l).symm
   · have hi' : ∃ r, i r ∉ Set.range (g.trans f) := by
       obtain ⟨r, hr⟩ := hi
-      exact ⟨r, fun h => hr (Set.image_subset_range f _ (g.range_trans f ▸ h))⟩
+      exact ⟨r, fun h => hr (Set.range_comp_subset_range g f h)⟩
     simp [restrictColors_e_eq_zero f hQ hi, restrictColors_e_eq_zero _ _ hi']
 
 section Lift
