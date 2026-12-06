@@ -17,8 +17,8 @@ Combining `MonoidHom.eq_of_eq_on_nonpos_deg` with `IsBaseChange.endAlgHom_inject
 for any injective `E`-linear base-change map `α : N →ₗ[E] M` (`IsBaseChange B α`), the `B`-linear
 extensions `h.endAlgHom` over all Weil pairs `(s, m)` with `(deg s).toAdd = -(m : ℤ)` uniquely
 determine a representation `r : Representation E W N` on all of `W`, and hence uniquely determine a
-`TauCeti.WeilDeligneParameter` on `N` once its monodromy `N` is fixed (for example `N = 0` in the
-potentially crystalline case).
+`TauCeti.WeilDeligneParameter` on `N` once its monodromy `P.N` is fixed (for example `P.N = 0` in
+the potentially crystalline case).
 
 ## Main results
 

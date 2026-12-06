@@ -448,8 +448,7 @@ theorem pow_apply_coe_eq_tensorMap_pow {F B E V : Type*} [CommSemiring F] [CommS
       TensorProduct.map (φ ^ k).toLinearMap LinearMap.id := by
     have hpow : φ.toLinearMap ^ k = (φ ^ k).toLinearMap :=
       LinearMap.ext fun b ↦ by simp [pow_apply_eq_iterate]
-    simpa only [← LinearMap.rTensor_def, hpow] using
-      LinearMap.rTensor_pow (N := V) φ.toLinearMap k
+    rw [TensorProduct.map_pow, hpow, ← Module.End.one_eq_id, one_pow]
   rw [← hmap, pow_apply_eq_iterate, pow_apply_eq_iterate]
   exact hsc.iterate_right k x
 
