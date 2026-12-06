@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.DoubleCoset
 public import Mathlib.Topology.Algebra.Valued.ValuationTopology
-public import TauCeti.Algebra.Group.Hom.TwistedNorm
+public import TauCeti.Algebra.Group.Hom.TwistedNorm.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Iwahori.Valuation
 
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
