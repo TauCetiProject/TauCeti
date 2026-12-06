@@ -792,6 +792,7 @@ theorem AdjoinRoot.mk_mul_one_add_of_mul_root_eq_one_of_add_mul_eq_one {O : Type
 
 /-- Powers of the induced endomorphism `AdjoinRoot.map τ Q Q hQ` act on `AdjoinRoot.of Q a` as
 `AdjoinRoot.of Q ((τ ^ k) a)`. -/
+@[simp]
 theorem AdjoinRoot.map_pow_of {O : Type*} [CommRing O] {τ : O →+* O} {Q : O[X]}
     (hQ : Q ∣ Q.map τ) (k : ℕ) (a : O) :
     (AdjoinRoot.map τ Q Q hQ ^ k) (AdjoinRoot.of Q a) = AdjoinRoot.of Q ((τ ^ k) a) :=
