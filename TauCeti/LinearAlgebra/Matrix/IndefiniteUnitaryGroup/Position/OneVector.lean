@@ -62,6 +62,15 @@ namespace TauCeti
 
 variable {K : Type*} [Field K] [StarRing K] {n : Type*} [Fintype n] [DecidableEq n]
 
+omit [StarRing K] [DecidableEq n] in
+private theorem mul_replicateCol_col_zero_eq_zero_iff {N : Type*} [Fintype N]
+    {M : Matrix N N K} {v : Matrix N (Fin 1) K} :
+    M * replicateCol Unit (v.col 0) = 0 ↔ M * v = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · ext i b; obtain rfl : b = 0 := Fin.fin_one_eq_zero b
+    simpa [Matrix.mul_apply, replicateCol] using congrFun₂ h i ()
+  · ext i _; simpa [Matrix.mul_apply, replicateCol] using congrFun₂ h i 0
+
 /-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `replicateCol Unit (v.col 0)`,
 the conjugate `w * fromBlocksInl J D g * w⁻¹` fixes `v`. -/
 theorem conj_fromBlocksInl_sub_one_mul_eq_zero {J : Matrix n n K} {D : Matrix Unit Unit K}
@@ -71,11 +80,9 @@ theorem conj_fromBlocksInl_sub_one_mul_eq_zero {J : Matrix n n K} {D : Matrix Un
     (g : unitaryGroupOf J) :
     ((((w * unitaryGroupOf.fromBlocksInl J D g * w⁻¹ :
         unitaryGroupOf (fromBlocks J 0 0 D)) :
-          GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K) - 1) * v = 0 := by
-  have hvec := hw ▸ unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂ w g
-  ext i b
-  obtain rfl : b = 0 := Fin.fin_one_eq_zero b
-  simpa [Matrix.mul_apply, replicateCol] using congrFun₂ hvec i ()
+          GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K) - 1) * v = 0 :=
+  mul_replicateCol_col_zero_eq_zero_iff.mp
+    (hw ▸ unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂ w g)
 
 /-- When `D` is left-regular and `w ∈ U(fromBlocks J 0 0 D)` has second column block
 `replicateCol Unit (v.col 0)`, an element `g ∈ U(fromBlocks J 0 0 D)` fixes `v`
@@ -88,11 +95,8 @@ theorem sub_one_mul_eq_zero_iff_exists_conj_fromBlocksInl {J : Matrix n n K}
     {g : unitaryGroupOf (fromBlocks J 0 0 D)} :
     (((g : GL (n ⊕ Unit) K) : Matrix (n ⊕ Unit) (n ⊕ Unit) K) - 1) * v = 0 ↔
       ∃ y : unitaryGroupOf J, w * unitaryGroupOf.fromBlocksInl J D y * w⁻¹ = g := by
-  rw [← unitaryGroupOf.sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl hD w, hw]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · ext i _; simpa [Matrix.mul_apply, replicateCol] using congrFun₂ h i 0
-  · ext i b; obtain rfl : b = 0 := Fin.fin_one_eq_zero b
-    simpa [Matrix.mul_apply, replicateCol] using congrFun₂ h i ()
+  rw [← mul_replicateCol_col_zero_eq_zero_iff, ← hw,
+    unitaryGroupOf.sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl hD w]
 
 /-- When `w ∈ U(fromBlocks J 0 0 D)` has second column block `replicateCol Unit (v.col 0)`,
 the difference `w * fromBlocksInl J D g * w⁻¹ - 1` lowers the one-vector flag `v` with sum `0`. -/
@@ -123,7 +127,7 @@ theorem inducesModFlag_conj_fromBlocksInl_sub_one {J : Matrix n n K} {D : Matrix
       (((g : GL n K) : Matrix n n K) - 1) :=
   inducesModFlag_iff.mpr ⟨0, by
     rw [Matrix.mul_zero, add_zero, ← hw]
-    exact (unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_fromCols w g).1⟩
+    exact unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₁ w g⟩
 
 omit [DecidableEq n] in
 /-- For a one-vector (`d = 0`) unitary position `(v, i₀)` of `J` in a Hermitian form `J₁` with

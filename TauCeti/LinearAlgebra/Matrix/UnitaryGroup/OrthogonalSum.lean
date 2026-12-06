@@ -56,10 +56,10 @@ remaining off-diagonal block is killed by `D` (respectively `A`) in the form-pre
   `fromBlocksInr` consists of the elements whose first block of columns is that of `1`.
 * `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one`,
   `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one_mul`,
-  `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_fromCols`: algebraic identities for
+  `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₁`,
+  `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂`: algebraic identities for
   `w * fromBlocksInl A D g * w⁻¹ - 1` and its action on `w.toCols₁` and `w.toCols₂`.
-* `Matrix.unitaryGroupOf.conj_fromBlocksInl_sub_one_mul_toCols₂`,
-  `Matrix.unitaryGroupOf.sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl`: for
+* `Matrix.unitaryGroupOf.sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl`: for
   left-regular `D`, an element `g ∈ U(fromBlocks A 0 0 D)` fixes `w.toCols₂` if and only if
   `g = w * fromBlocksInl A D y * w⁻¹` for some `y ∈ U(A)`.
 
@@ -73,7 +73,7 @@ Apache 2.0, Copyright 2026 Anthropic, PBC), generalized here from invertible for
 commutative star rings to left-regular forms over arbitrary star rings.
 
 The conjugated block-inclusion identities `conj_fromBlocksInl_sub_one`,
-`conj_fromBlocksInl_sub_one_mul`, `conj_fromBlocksInl_sub_one_mul_fromCols`,
+`conj_fromBlocksInl_sub_one_mul`, `conj_fromBlocksInl_sub_one_mul_toCols₁`,
 `conj_fromBlocksInl_sub_one_mul_toCols₂`, and
 `sub_one_mul_toCols₂_eq_zero_iff_exists_conj_fromBlocksInl` are adapted from `conj_inl_sub_one`,
 `conj_inl_sub_one_mul`, and `New.DiscreteSeries.IsPosition.exists_conj_inl_eq` in
@@ -291,25 +291,21 @@ theorem conj_fromBlocksInl_sub_one_mul (w : unitaryGroupOf (fromBlocks A 0 0 D))
   rw [conj_fromBlocksInl_sub_one w g, Matrix.mul_assoc, Subgroup.coe_inv, Units.inv_mul,
     Matrix.mul_one]
 
-/-- Splitting `(w * diag(g, 1) * w⁻¹ - 1) * w = w * diag(g - 1, 0)` into its two column blocks
-`w.toCols₁` and `w.toCols₂`. -/
-theorem conj_fromBlocksInl_sub_one_mul_fromCols (w : unitaryGroupOf (fromBlocks A 0 0 D))
+/-- For `w ∈ U(fromBlocks A 0 0 D)` and `g ∈ U(A)`, `w * fromBlocksInl A D g * w⁻¹ - 1` acts on
+the first column block `w.toCols₁` by right multiplication by `g - 1`. -/
+theorem conj_fromBlocksInl_sub_one_mul_toCols₁ (w : unitaryGroupOf (fromBlocks A 0 0 D))
     (g : unitaryGroupOf A) :
     ((((w * fromBlocksInl A D g * w⁻¹ :
         unitaryGroupOf (fromBlocks A 0 0 D)) :
           GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1) *
         ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ =
       ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₁ *
-        (((g : GL m R) : Matrix m m R) - 1) ∧
-    ((((w * fromBlocksInl A D g * w⁻¹ :
-        unitaryGroupOf (fromBlocks A 0 0 D)) :
-          GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1) *
-        ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = 0 := by
+        (((g : GL m R) : Matrix m m R) - 1) := by
   have heq := conj_fromBlocksInl_sub_one_mul w g
   conv_lhs at heq => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
   conv_rhs at heq => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
   rw [mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff] at heq
-  simpa using heq
+  simpa using heq.1
 
 /-- For `w ∈ U(fromBlocks A 0 0 D)` and `g ∈ U(A)`, the conjugate `w * fromBlocksInl A D g * w⁻¹`
 fixes the second column block `w.toCols₂`. -/
@@ -318,8 +314,12 @@ theorem conj_fromBlocksInl_sub_one_mul_toCols₂ (w : unitaryGroupOf (fromBlocks
     ((((w * fromBlocksInl A D g * w⁻¹ :
         unitaryGroupOf (fromBlocks A 0 0 D)) :
           GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R) - 1) *
-        ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = 0 :=
-  (conj_fromBlocksInl_sub_one_mul_fromCols w g).2
+        ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R).toCols₂ = 0 := by
+  have heq := conj_fromBlocksInl_sub_one_mul w g
+  conv_lhs at heq => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
+  conv_rhs at heq => rw [← fromCols_toCols ((w : GL (m ⊕ n) R) : Matrix (m ⊕ n) (m ⊕ n) R)]
+  rw [mul_fromCols, fromCols_mul_fromBlocks, fromCols_ext_iff] at heq
+  simpa using heq.2
 
 /-- When `D` is left-regular, an element `g ∈ U(fromBlocks A 0 0 D)` fixes `w.toCols₂`
 (`(g - 1) * w.toCols₂ = 0`) if and only if `g = w * fromBlocksInl A D y * w⁻¹` for some
