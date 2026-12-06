@@ -80,27 +80,4 @@ theorem IsLyndon.append_replicate_of_lt (hw : w.IsLyndon)
     exact ih.append_singleton_of_lt (by
       simpa [getElem_append_left (length_pos_iff.mpr hw.ne_nil)] using ha)
 
-section OrderTop
-
-variable [OrderTop α]
-
-/-- A Lyndon word other than `[⊤]` begins with a letter smaller than `⊤`. -/
-theorem IsLyndon.getElem_zero_lt_top {w : List α} (hw : w.IsLyndon) (hne : w ≠ [⊤]) :
-    w[0]'(length_pos_iff.mpr hw.ne_nil) < ⊤ := by
-  obtain _ | ⟨a, t⟩ := w
-  · exact absurd rfl hw.ne_nil
-  refine (le_top : a ≤ ⊤).lt_of_ne fun ha ↦ ?_
-  subst ha
-  obtain _ | ⟨b, t'⟩ := t
-  · exact hne rfl
-  have h := hw.lt_drop (i := (⊤ :: b :: t').length - 1) (by simp) (by simp)
-  obtain ⟨c, hc⟩ : ∃ c, (⊤ :: b :: t').drop ((⊤ :: b :: t').length - 1) = [c] :=
-    ⟨_, drop_length_sub_one (by simp)⟩
-  rw [hc, cons_lt_cons_iff] at h
-  rcases h with h | ⟨-, h⟩
-  · exact not_lt_of_ge le_top h
-  · exact not_lt_nil _ h
-
-end OrderTop
-
 end List
