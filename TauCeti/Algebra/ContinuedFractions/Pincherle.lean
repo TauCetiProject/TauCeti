@@ -26,8 +26,9 @@ The solutions are `TauCeti.IsRecurrenceSolution`. The continuants `n ↦ Aₙ₋
 identity is `TauCeti.casoratian_of_recurrence`; summing it gives, when `f` is nonzero throughout
 `[N, n]`, `u(n)/f(n) - u(N)/f(N) = W ∑_{m = N}^{n - 1} (-1)^m a₁ ⋯ aₘ/(f(m) f(m + 1))` with
 `W = f(0) u(1) - f(1) u(0)` (`TauCeti.IsRecurrenceSolution.div_sub_div_eq_mul_sum`), from which
-every result here follows. No hypothesis `aₙ ≠ 0` is needed. The convergence statements hold over
-any topological field with continuous inversion away from `0` and `T1` topology; the
+every result here follows. No hypothesis `aₙ ≠ 0` is needed, except in the ratio criterion
+`TauCeti.IsRecurrenceSolution.isMinimalSolution_of_tendsto_div`. The convergence statements hold
+over any topological field with continuous inversion away from `0` and `T1` topology; the
 reduction-of-order criterion is stated over a normed field.
 
 ## Main definitions
