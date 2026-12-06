@@ -73,6 +73,9 @@ unfolded by hand.
   `τ ↦ -1 / τ` and `τ ↦ τ + 1`.
 * `ModularGroup.sq_smul_smul_eq_vadd_S_smul_vadd`: for `g = !![a, b; c, d] ∈ SL(2, ℤ)` with
   `c ≠ 0`, `c² (g • τ) = a c - 1 / (τ + d / c)`.
+* `ModularGroup.STS_inv_pow_one_zero`, `ModularGroup.denom_mapGL_STS_inv_pow_vadd_injective`:
+  the lower-left entry of `(S * T * S⁻¹) ^ r` is `-r`, and its automorphy factor separates real
+  translates `x +ᵥ τ`.
 
 ## Provenance
 
@@ -403,25 +406,38 @@ theorem sq_smul_smul_eq_vadd_S_smul_vadd (g : SL(2, ℤ)) (hc : g 1 0 ≠ 0) (τ
   linear_combination -hdet
 
 open Matrix.SpecialLinearGroup in
+private lemma coe_STS_inv_pow (r : ℕ) :
+    (((S * T * S⁻¹ : SL(2, ℤ)) ^ r : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) =
+      (S : Matrix (Fin 2) (Fin 2) ℤ) * (T ^ (r : ℤ) : SL(2, ℤ)) *
+        (-S : Matrix (Fin 2) (Fin 2) ℤ) := by
+  have hp : (S * T * S⁻¹ : SL(2, ℤ)) ^ r = S * T ^ r * S⁻¹ := by simp [conj_pow]
+  rw [hp, ← zpow_natCast]
+  simp only [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.S_inv,
+    Matrix.SpecialLinearGroup.coe_neg]
+
+open Matrix.SpecialLinearGroup in
+/-- The `(1, 0)` entry of `(S * T * S⁻¹) ^ r` in `SL₂(ℤ)` is `-r`. -/
+theorem STS_inv_pow_one_zero (r : ℕ) :
+    (((S * T * S⁻¹ : SL(2, ℤ)) ^ r : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = -(r : ℤ) := by
+  rw [coe_STS_inv_pow]
+  simp only [coe_S, coe_T_zpow]
+  norm_num [Matrix.mul_apply, Fin.sum_univ_two]
+
+open Matrix.SpecialLinearGroup in
+/-- The `(1, 1)` entry of `(S * T * S⁻¹) ^ r` in `SL₂(ℤ)` is `1`. -/
+theorem STS_inv_pow_one_one (r : ℕ) :
+    (((S * T * S⁻¹ : SL(2, ℤ)) ^ r : SL(2, ℤ)) : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = 1 := by
+  rw [coe_STS_inv_pow]
+  simp only [coe_S, coe_T_zpow]
+  norm_num [Matrix.mul_apply, Fin.sum_univ_two]
+
+open Matrix.SpecialLinearGroup in
 /-- The bottom row of `(S * T * S⁻¹) ^ r` in `SL₂(ℤ)` has entries `-r` and `1`, so its automorphy
 factor at `z` is `-r z + 1`. -/
 theorem denom_mapGL_STS_inv_pow (r : ℕ) (z : ℍ) :
     denom (mapGL ℝ ((S * T * S⁻¹ : SL(2, ℤ)) ^ r)) z = -(r : ℂ) * z + 1 := by
-  let g : SL(2, ℤ) := (S * T * S⁻¹ : SL(2, ℤ)) ^ r
-  have hg : (S * T * S⁻¹ : SL(2, ℤ)) ^ r = g := rfl
-  have hp : g = S * T ^ r * S⁻¹ := by simp [g, conj_pow]
-  have h10 : (g : Matrix (Fin 2) (Fin 2) ℤ) 1 0 = -(r : ℤ) := by
-    rw [hp, ← zpow_natCast]
-    simp only [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.S_inv,
-      Matrix.SpecialLinearGroup.coe_neg, coe_S, coe_T_zpow]
-    norm_num [Matrix.mul_apply, Fin.sum_univ_two]
-  have h11 : (g : Matrix (Fin 2) (Fin 2) ℤ) 1 1 = 1 := by
-    rw [hp, ← zpow_natCast]
-    simp only [Matrix.SpecialLinearGroup.coe_mul, ModularGroup.S_inv,
-      Matrix.SpecialLinearGroup.coe_neg, coe_S, coe_T_zpow]
-    norm_num [Matrix.mul_apply, Fin.sum_univ_two]
-  rw [hg, denom, mapGL_coe_matrix, map_apply_coe]
-  simp only [Matrix.map_apply, h10, h11]
+  rw [denom, mapGL_coe_matrix, map_apply_coe]
+  simp only [Matrix.map_apply, STS_inv_pow_one_zero, STS_inv_pow_one_one]
   simp [algebraMap_int_eq]
 
 open Matrix.SpecialLinearGroup in
@@ -436,6 +452,23 @@ theorem denom_mapGL_STS_inv_pow_injective {n : ℕ} (hn : 0 < n) (z : ℍ) :
     have hmul : ((n * m₁ : ℕ) : ℝ) = ((n * m₂ : ℕ) : ℝ) :=
       mul_right_cancel₀ z.im_ne_zero (by simpa using him)
     exact Nat.eq_of_mul_eq_mul_left hn (Nat.cast_injective hmul)
+
+open Matrix.SpecialLinearGroup in
+/-- The automorphy factors of `(S * T * S⁻¹) ^ L` at real translates `x +ᵥ τ` are pairwise
+distinct as `x : ℝ` varies, for `L > 0`. -/
+theorem denom_mapGL_STS_inv_pow_vadd_injective {L : ℕ} (hL : 0 < L) (τ : ℍ) :
+    Function.Injective fun x : ℝ ↦
+      denom (mapGL ℝ ((S * T * S⁻¹ : SL(2, ℤ)) ^ L)) (x +ᵥ τ) := by
+  intro x₁ x₂ hx
+  dsimp only at hx
+  rw [denom_mapGL_STS_inv_pow, denom_mapGL_STS_inv_pow] at hx
+  have hre := congrArg Complex.re hx
+  simp only [Complex.add_re, Complex.one_re, Complex.mul_re, Complex.neg_re, Complex.natCast_re,
+    Complex.neg_im, Complex.natCast_im, neg_zero, zero_mul, sub_zero, UpperHalfPlane.coe_re,
+    UpperHalfPlane.coe_vadd, Complex.ofReal_re] at hre
+  have hLne : (L : ℝ) ≠ 0 := Nat.cast_ne_zero.mpr hL.ne'
+  have hmul : -(L : ℝ) * x₁ = -(L : ℝ) * x₂ := by linarith
+  exact mul_left_cancel₀ (neg_ne_zero.mpr hLne) hmul
 
 end ModularGroup
 
