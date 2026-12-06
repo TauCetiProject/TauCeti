@@ -16,6 +16,7 @@ import Mathlib.Probability.Independence.Process.Basic
 import TauCeti.MeasureTheory.Function.AEEqOfLIntegral.Mul
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
 import TauCeti.MeasureTheory.MeasurableSpace.Sup
+import TauCeti.Probability.Kernel.CondDistrib
 
 /-!
 # Conditional independence and the indicator conditional-expectation projection
@@ -24,8 +25,6 @@ The two directions relating Mathlib's `ProbabilityTheory.CondIndep` to the "drop
 identity `μ[𝟙_H | mF ⊔ mG] =ᵐ μ[𝟙_H | mG]` on conditional expectations of indicators, together with
 the generic contraction-independence identity that feeds them:
 
-* `ProbabilityTheory.condIndepFun_iff_measure_fibers` — the pointwise fiber criterion for
-  countable observations with measurable singletons.
 * `condIndep_of_indicator_condExp_eq` — builds `CondIndep mG mF mH` from that criterion (for all
   `mH`-measurable `H`).
 * `condExp_indicator_sup_eq_of_condIndep` — the converse projection: from `CondIndep mG mF mH`,
@@ -49,6 +48,9 @@ step — the standard conditional-independence characterisation of the de Finett
 Kallenberg, *Probabilistic Symmetries and Invariance Principles* (Springer, 2005). Adapted from
 `cameronfreer/exchangeability` (`Probability/CondExp.lean`, pin
 `e0532e59ceff23edab44dda9ab0655debbc9cc22`).
+
+`ProbabilityTheory.condIndepFun_iff_measure_fibers` gives a pointwise fiber criterion for
+countable observations with measurable singletons.
 
 The complement criterion turns one-cell deletion arguments into conditional independence of all
 visible array cells given the crossing strips.
@@ -642,51 +644,48 @@ namespace ProbabilityTheory
 
 open MeasureTheory
 
-/-- At a realized tuple, the product of conditional kernels agrees with the joint singleton
-mass exactly when the cross-multiplied fiber identity holds. -/
-theorem map_prod_apply_singleton_eq_compProd_iff
+/-- The joint singleton mass equals the conditioning singleton mass times the two conditional
+singleton probabilities exactly when the cross-multiplied fiber identity holds. -/
+private theorem map_prod_apply_singleton_eq_compProd_iff
     {Ω α β γ : Type*} [MeasurableSpace Ω]
     [MeasurableSpace α] [MeasurableSpace β] [MeasurableSpace γ]
     [MeasurableSingletonClass α]
     [StandardBorelSpace β] [Nonempty β] [StandardBorelSpace γ] [Nonempty γ]
     {μ : Measure Ω} [IsFiniteMeasure μ]
     {f : Ω → β} {g : Ω → γ} {k : Ω → α}
-    (hf : Measurable f) (hg : Measurable g) (hk : Measurable k) (x : Ω) :
-    μ.map (fun y => (k y, f y, g y)) {(k x, f x, g x)} =
-      ((μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)) {(k x, f x, g x)} ↔
-      μ (k ⁻¹' {k x}) * μ (k ⁻¹' {k x} ∩ (f ⁻¹' {f x} ∩ g ⁻¹' {g x})) =
-        μ (k ⁻¹' {k x} ∩ f ⁻¹' {f x}) * μ (k ⁻¹' {k x} ∩ g ⁻¹' {g x}) := by
+    (hf : Measurable f) (hg : Measurable g) (hk : Measurable k) (a : α) (b : β) (c : γ) :
+    μ.map (fun y => (k y, f y, g y)) {(a, b, c)} =
+      ((μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)) {(a, b, c)} ↔
+      μ (k ⁻¹' {a}) * μ (k ⁻¹' {a} ∩ (f ⁻¹' {b} ∩ g ⁻¹' {c})) =
+        μ (k ⁻¹' {a} ∩ f ⁻¹' {b}) * μ (k ⁻¹' {a} ∩ g ⁻¹' {c}) := by
   let j := fun x => (k x, f x, g x)
   have hj : Measurable j := hk.prodMk (hf.prodMk hg)
   let ν := (μ.map k) ⊗ₘ (condDistrib f k μ ×ₖ condDistrib g k μ)
   have hν :
-      ν {(k x, (f x, g x))} = (condDistrib f k μ (k x) {f x} *
-        condDistrib g k μ (k x) {g x}) * μ.map k {k x} := by
+      ν {(a, b, c)} = (condDistrib f k μ a {b} *
+        condDistrib g k μ a {c}) * μ.map k {a} := by
     rw [← Set.singleton_prod_singleton, Measure.compProd_apply_prod
       (MeasurableSet.singleton _) (MeasurableSet.singleton _), lintegral_singleton,
       ← Set.singleton_prod_singleton, Kernel.prod_apply_prod]
-  have hjmass : μ.map j {j x} = μ (k ⁻¹' {k x} ∩ (f ⁻¹' {f x} ∩ g ⁻¹' {g x})) := by
+  have hjmass : μ.map j {(a, b, c)} = μ (k ⁻¹' {a} ∩ (f ⁻¹' {b} ∩ g ⁻¹' {c})) := by
     rw [Measure.map_apply hj (.singleton _)]
     simp only [j, ← Set.singleton_prod_singleton, Set.mk_preimage_prod]
-  have hkx : μ.map k {k x} = μ (k ⁻¹' {k x}) := Measure.map_apply hk (.singleton _)
+  have hkx : μ.map k {a} = μ (k ⁻¹' {a}) := Measure.map_apply hk (.singleton _)
   -- Name the joint map and product measure so their singleton evaluation lemmas match.
-  change μ.map j {j x} = ν {(k x, (f x, g x))} ↔ _
-  by_cases hz : μ.map k {k x} = 0
-  · have hzero (s : Set Ω) : μ (k ⁻¹' {k x} ∩ s) = 0 :=
+  change μ.map j {(a, b, c)} = ν {(a, b, c)} ↔ _
+  by_cases hz : μ.map k {a} = 0
+  · have hzero (s : Set Ω) : μ (k ⁻¹' {a} ∩ s) = 0 :=
       measure_mono_null Set.inter_subset_left (hkx ▸ hz)
     simp [hν, hjmass, hz, ← hkx, hzero]
-  · have ht : μ.map k {k x} ≠ ∞ := measure_ne_top _ _
-    -- Evaluate both conditional kernels by their joint rectangle masses, then pull back.
-    rw [hν, condDistrib_apply_of_ne_zero hk hf _ hz, condDistrib_apply_of_ne_zero hk hg _ hz,
-      Measure.map_apply (hk.prodMk hf) ((MeasurableSet.singleton _).prod (.singleton _)),
-      Measure.map_apply (hk.prodMk hg) ((MeasurableSet.singleton _).prod (.singleton _)),
-      Set.mk_preimage_prod, Set.mk_preimage_prod]
+  · have ht : μ.map k {a} ≠ ∞ := measure_ne_top _ _
+    rw [hν, condDistrib_apply_singleton_of_ne_zero hf hk b (hkx ▸ hz),
+      condDistrib_apply_singleton_of_ne_zero hg hk c (hkx ▸ hz)]
     rw [hjmass, ← hkx]
-    let m := μ.map k {k x}
-    let a := μ (k ⁻¹' {k x} ∩ f ⁻¹' {f x})
-    let b := μ (k ⁻¹' {k x} ∩ g ⁻¹' {g x})
-    have hprod : m⁻¹ * a * (m⁻¹ * b) * m = m⁻¹ * (a * b) := calc
-      _ = m⁻¹ * (a * b) * (m⁻¹ * m) := by ac_rfl
+    let m := μ.map k {a}
+    let p := μ (k ⁻¹' {a} ∩ f ⁻¹' {b})
+    let q := μ (k ⁻¹' {a} ∩ g ⁻¹' {c})
+    have hprod : m⁻¹ * p * (m⁻¹ * q) * m = m⁻¹ * (p * q) := calc
+      _ = m⁻¹ * (p * q) * (m⁻¹ * m) := by ac_rfl
       _ = _ := by rw [ENNReal.inv_mul_cancel hz ht, mul_one]
     rw [hprod, ← ENNReal.mul_right_inj hz ht, ENNReal.mul_inv_cancel_left hz ht]
 
@@ -715,7 +714,8 @@ theorem condIndepFun_iff_measure_fibers
     ← Measure.compProd_eq_comp_prod]
   -- Use the local names to compare the two measures on and off the range of the joint map.
   change μ.map j = ν ↔ _
-  have hpoint := map_prod_apply_singleton_eq_compProd_iff (μ := μ) hf hg hk
+  have hpoint (x : Ω) := map_prod_apply_singleton_eq_compProd_iff (μ := μ) hf hg hk
+    (k x) (f x) (g x)
   refine ⟨fun h x => (hpoint x).mp (congrArg (fun m : Measure _ => m {j x}) h), fun h => ?_⟩
   apply Measure.eq_of_le_of_measure_univ_eq
   · have hle (t : α × β × γ) : μ.map j {t} ≤ ν {t} := by

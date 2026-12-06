@@ -8,8 +8,6 @@ module
 public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Logic.Function.DependsOn
 public import Mathlib.Basic.NNReal.Basic
-public import Mathlib.Probability.Independence.Conditional
-import TauCeti.Probability.Independence.Conditional
 
 /-!
 # Margins and conditional independence of finite laws
@@ -34,9 +32,6 @@ zero. The sets need not be disjoint, and `S = ∅` gives independence, scaled by
 
 ## Main statements
 
-* `TauCeti.GraphicalModel.condIndep_iff_condIndepFun`: for a finite measure, the point-mass
-  identity is Mathlib's conditional independence of the restrictions, by
-  `ProbabilityTheory.condIndepFun_iff_measure_fibers`.
 * `TauCeti.GraphicalModel.margin_empty`, `TauCeti.GraphicalModel.margin_univ`: the margin on no
   variable is the total mass, and the margin on all variables is the law itself.
 * `TauCeti.GraphicalModel.margin_anti`: the margin does not increase when the set of variables
@@ -262,53 +257,5 @@ theorem condIndep_self_iff : CondIndep p A A S ↔
     ∀ x, margin p (A ∪ S) x = margin p S x ∨ margin p (A ∪ S) x = 0 :=
   forall_congr' fun x => by
     rw [union_self, mul_eq_mul_right_iff, eq_comm (a := margin p S x)]
-
-open MeasureTheory ProbabilityTheory
-open scoped ENNReal
-
-/-- The margin of the point masses of a finite measure is the mass of the restriction fiber. -/
-@[simp] theorem _root_.MeasureTheory.Measure.coe_margin_measure_singleton
-    [MeasurableSpace (∀ v, X v)] [MeasurableSingletonClass (∀ v, X v)]
-    (μ : Measure (∀ v, X v)) [IsFiniteMeasure μ]
-    (T : Finset V) (x : ∀ v, X v) :
-    (↑(margin (fun y => (μ {y}).toNNReal) T x) : ℝ≥0∞) = μ (T.restrict ⁻¹' {T.restrict x}) := by
-  classical
-  have hfiber : ↑(univ.filter (fun y : ∀ v, X v => ∀ v ∈ T, y v = x v)) =
-      T.restrict ⁻¹' {T.restrict x} := by
-    ext y
-    simp only [mem_coe, mem_filter, mem_univ, true_and, Set.mem_preimage, Set.mem_singleton_iff,
-      funext_iff, Finset.restrict, Subtype.forall]
-  rw [margin_def, ENNReal.ofNNReal_finsetSum]
-  simp only [ENNReal.coe_toNNReal (measure_ne_top μ _), sum_measure_singleton, hfiber]
-
-omit [Fintype V] [∀ v, Fintype (X v)] [∀ v, DecidableEq (X v)] in
-/-- Agreement on a union is agreement on each of its two sets. -/
-theorem _root_.Finset.preimage_restrict_union_singleton (A B : Finset V) (x : ∀ v, X v) :
-    (A ∪ B).restrict ⁻¹' {(A ∪ B).restrict x} =
-      A.restrict ⁻¹' {A.restrict x} ∩ B.restrict ⁻¹' {B.restrict x} := by
-  ext y
-  simp only [Set.mem_preimage, Set.mem_singleton_iff, Set.mem_inter_iff, funext_iff,
-    Finset.restrict]
-  constructor
-  · intro h
-    exact ⟨fun v => h ⟨v, mem_union_left _ v.property⟩,
-      fun v => h ⟨v, mem_union_right _ v.property⟩⟩
-  · rintro ⟨hA, hB⟩ ⟨v, hv⟩
-    exact (mem_union.mp hv).elim (fun ha => hA ⟨v, ha⟩) (fun hb => hB ⟨v, hb⟩)
-
-/-- For a finite measure on finite configurations with measurable coordinate singletons,
-the point-mass identity `CondIndep` is Mathlib conditional independence of the restrictions.
-No disjointness of `A`, `B`, and `S` is required. -/
-theorem condIndep_iff_condIndepFun [∀ v, MeasurableSpace (X v)]
-    [∀ v, MeasurableSingletonClass (X v)] {μ : Measure (∀ v, X v)} [IsFiniteMeasure μ]
-    {A B S : Finset V} :
-    CondIndep (fun x => (μ {x}).toNNReal) A B S ↔
-      A.restrict ⟂ᵢ[S.restrict, Finset.measurable_restrict S; μ] B.restrict := by
-  rw [condIndep_iff, condIndepFun_iff_measure_fibers
-    (Finset.measurable_restrict A) (Finset.measurable_restrict B) (Finset.measurable_restrict S)]
-  refine forall_congr' fun x => ?_
-  rw [← ENNReal.coe_inj, ENNReal.coe_mul, ENNReal.coe_mul]
-  simp only [Measure.coe_margin_measure_singleton, Finset.preimage_restrict_union_singleton,
-    Set.inter_comm, Set.inter_assoc]
 
 end TauCeti.GraphicalModel
