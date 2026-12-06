@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 import TauCeti.Algebra.Polynomial.AlgebraMap
+import TauCeti.Algebra.Polynomial.RingDivision
 public import Mathlib.Algebra.Polynomial.Inductions
 public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Algebra.Polynomial.Derivative
@@ -193,12 +194,9 @@ end Eval₂
 theorem isUnit_of_aeval_eq_zero_of_isUnit_coeff_zero {R K : Type*} [CommRing R] [Ring K]
     [Algebra R K] {p : R[X]} (hp0 : IsUnit (p.coeff 0)) {x : K} (hx : aeval x p = 0) :
     IsUnit x := by
-  obtain ⟨u, hu⟩ := hp0
-  have hcop : IsCoprime p X := ⟨C u.inv, -(C u.inv * p.divX), by
-    calc C u.inv * p + -(C u.inv * p.divX) * X
-        = C u.inv * (p - X * p.divX) := by ring
-      _ = C u.inv * C (p.coeff 0) := by rw [eq_sub_of_add_eq' (X_mul_divX_add p)]
-      _ = 1 := by rw [← map_mul, ← hu, Units.inv_val, map_one]⟩
+  have hcop : IsCoprime p X := by
+    simpa using ((isCoprime_X_sub_C_iff_isUnit_eval p (a := 0)).mpr
+      (by rwa [← coeff_zero_eq_eval_zero])).symm
   simpa using isUnit_aeval_of_isCoprime hx hcop
 
 end Polynomial
