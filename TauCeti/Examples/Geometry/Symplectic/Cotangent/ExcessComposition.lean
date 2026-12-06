@@ -155,10 +155,9 @@ theorem isEmbedding_fiberLine : Topology.IsEmbedding fiberLine :=
 /-- The cotangent fibre has injective differential. -/
 theorem mfderiv_fiberLine_injective (p : ℝ) :
     Injective (mfderiv 𝓘(ℝ) (𝓘(ℝ).prod 𝓘(ℝ, ℝ →L[ℝ] ℝ)) fiberLine p) := fun u v h ↦
-  (ContinuousLinearMap.toSpanSingleton_apply_one ℝ u).symm.trans
-    ((congrArg (fun φ : ℝ × (ℝ →L[ℝ] ℝ) ↦ φ.2 1) ((mfderiv_fiberLine_apply p u).symm.trans
-      (h.trans (mfderiv_fiberLine_apply p v)))).trans
-        (ContinuousLinearMap.toSpanSingleton_apply_one ℝ v))
+  -- `simp` cannot use `mfderiv_fiberLine_apply` on `h`, whose sides are typed in `TangentSpace`.
+  (ContinuousLinearMap.toSpanSingleton_inj (M₂ := ℝ)).mp (Prod.mk.inj
+    ((mfderiv_fiberLine_apply p u).symm.trans (h.trans (mfderiv_fiberLine_apply p v)))).2
 
 /-- The zero section is a smooth embedding of `ℝ` into `T*ℝ`, as the zero section of the
 cotangent bundle. -/
