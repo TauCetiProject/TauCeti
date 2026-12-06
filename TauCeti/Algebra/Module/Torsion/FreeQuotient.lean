@@ -42,10 +42,8 @@ with Mathlib's `dualTensorHom_bijective` for finite free modules, the first give
   multiplication by some nonzero divisor factors through `M ⧸ torsion R M`.
 * `TauCeti.dualTensorHom_bijective_of_isTorsionFree`: for finitely generated `M` over a principal
   ideal domain and torsion-free `N`, `dualTensorHom : Dual R M ⊗ N → (M →ₗ[R] N)` is bijective.
-* `TauCeti.isTorsionFree_quotient_comap`: pulling back a submodule with torsion-free quotient
+* `Submodule.isTorsionFree_quotient_comap`: pulling back a submodule with torsion-free quotient
   along a linear map preserves torsion-freeness of the quotient.
-* `TauCeti.exists_linearProj_of_isTorsionFree_quotient`: a submodule with torsion-free quotient
-  of a finitely generated module over a principal ideal domain admits a linear projection.
 -/
 
 public section
@@ -115,7 +113,7 @@ theorem exists_comp_mkQ_torsion_eq_smul [IsNoetherianRing R] [Module.Finite R M]
 
 /-- Pulling back a submodule with torsion-free quotient along a linear map preserves
 torsion-freeness of the quotient. -/
-theorem isTorsionFree_quotient_comap (f : M →ₗ[R] N) (D : Submodule R N)
+theorem _root_.Submodule.isTorsionFree_quotient_comap (D : Submodule R N) (f : M →ₗ[R] N)
     [Module.IsTorsionFree R (N ⧸ D)] :
     Module.IsTorsionFree R (M ⧸ D.comap f) := by
   have hker : LinearMap.ker (D.mkQ.comp f) = D.comap f := by
@@ -124,22 +122,7 @@ theorem isTorsionFree_quotient_comap (f : M →ₗ[R] N) (D : Submodule R N)
   exact (LinearMap.ker_eq_bot.mp ((D.comap f).ker_liftQ_eq_bot' _ hker.symm)).moduleIsTorsionFree g
     (map_smul g)
 
-variable [IsDomain R] [IsPrincipalIdealRing R] [Module.Finite R M]
-
-/-- Over a principal ideal domain `R`, a submodule `P` of a finitely generated `R`-module `M` whose
-quotient `M ⧸ P` is torsion-free admits an `R`-linear projection `M →ₗ[R] P`. -/
-theorem exists_linearProj_of_isTorsionFree_quotient (P : Submodule R M)
-    [Module.IsTorsionFree R (M ⧸ P)] :
-    ∃ p : M →ₗ[R] P, ∀ v (hv : v ∈ P), p v = ⟨v, hv⟩ := by
-  have : Module.Free R (M ⧸ P) := Module.free_of_finite_type_torsion_free'
-  obtain ⟨s, hs⟩ := LinearMap.exists_rightInverse_of_surjective P.mkQ (Submodule.range_mkQ P)
-  have hsq (q : M ⧸ P) : P.mkQ (s q) = q := LinearMap.congr_fun hs q
-  have hker (v : M) : P.mkQ (v - s (P.mkQ v)) = 0 := by rw [map_sub, hsq, sub_self]
-  refine ⟨(LinearMap.id - s.comp P.mkQ).codRestrict P
-      (fun v => (Submodule.Quotient.mk_eq_zero P).mp (hker v)),
-    fun v hv => Subtype.ext (by simp [(Submodule.Quotient.mk_eq_zero P).mpr hv])⟩
-
-variable [Module.IsTorsionFree R N]
+variable [IsDomain R] [IsPrincipalIdealRing R] [Module.Finite R M] [Module.IsTorsionFree R N]
 
 open Module in
 /-- **`dualTensorHom` for a finitely generated module over a principal ideal domain**: if `M` is
