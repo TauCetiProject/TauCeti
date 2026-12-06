@@ -18,12 +18,15 @@ Concatenating fewer copies of a list gives a prefix of concatenating more copies
 length `|l|` of `m` concatenated copies of `l` starting at position `d` is the rotation of `l` by
 `d`. Hence a factor of a concatenation of copies of `l` that is at least as long as `l` begins with
 a rotation of `l`, and a factor of a concatenation of copies of a nonempty `l` also occurs in it at
-a position `o < |l|`. A list which, followed by an entry `y`, begins with `k` copies of an entry
-`x ≠ y` itself begins with these `k` copies. When neither `v₁` nor `v₂` starts with `x`, an equality
-`replicate m x ++ v₁ = replicate n x ++ v₂` forces `m = n` and `v₁ = v₂`
-(`List.replicate_append_eq_replicate_append_iff`). A list with no entry in `l₁` that is an infix of
-`l₁ ++ l₂` is an infix of `l₂`. An injective map preserves and reflects infixes. A bijection of
-lists preserving and reflecting prefixes preserves the parent `l ↦ l.dropLast`.
+a position `o < |l|`. Two concatenations of copies of `ℓ` have the same prefix of length `m` when
+both are at least `m` long (`List.take_flatten_replicate_eq`), and in a concatenation of copies of
+`ℓ` the prefix of length `e|ℓ| + r` is `ℓᵉ ++ ℓ.take r` (`List.take_flatten_replicate`) and the
+entry at `e|ℓ| + r` is `ℓ[r]` (`List.getElem_flatten_replicate`). A list which, followed by an entry
+`y`, begins with `k` copies of an entry `x ≠ y` itself begins with these `k` copies. When neither
+`v₁` nor `v₂` starts with `x`, an equality `replicate m x ++ v₁ = replicate n x ++ v₂` forces `m =
+n` and `v₁ = v₂` (`List.replicate_append_eq_replicate_append_iff`). A list with no entry in `l₁`
+that is an infix of `l₁ ++ l₂` is an infix of `l₂`. An injective map preserves and reflects infixes.
+A bijection of lists preserving and reflecting prefixes preserves the parent `l ↦ l.dropLast`.
 -/
 
 public section
