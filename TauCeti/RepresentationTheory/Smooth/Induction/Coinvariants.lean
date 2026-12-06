@@ -125,7 +125,8 @@ theorem toCoinvariantsIndHomEquiv_symm_comp (N : Subgroup B) [N.Normal]
     [Representation.IsTrivial (Y.obj.ρ.comp N.subtype)]
     (f : X' ⟶ X) (F : X ⟶ (indFunctor A B).obj Y) :
     (toCoinvariantsIndHomEquiv N).symm (f ≫ F) =
-      Rep.toCoinvariantsMap N (Rep.resMap B.subtype f.hom) ≫
+      Rep.resMap (QuotientGroup.mk' N)
+          ((Rep.quotientToCoinvariantsFunctor A N).map (Rep.resMap B.subtype f.hom)) ≫
         (toCoinvariantsIndHomEquiv N).symm F := by
   simp only [toCoinvariantsIndHomEquiv, Equiv.symm_trans_apply]
   rw [resIndHomEquiv_symm_comp, Rep.toCoinvariantsHomEquiv_symm_comp]
