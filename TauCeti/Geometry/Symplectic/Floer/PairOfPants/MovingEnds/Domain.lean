@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Analysis.Complex.ThricePuncturedSphere.MovingEnds
 public import TauCeti.Geometry.Symplectic.Floer.Linearization.Pullback
-public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart
+public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.SemiFredholm.Patching
 
 /-!
@@ -23,6 +23,9 @@ geometry used to patch the semi-Fredholm estimates on this domain in
   `some i` the input end `i` and `none` the output end at `∞`.
 * `TauCeti.Floer.movingEndChart`: the chart of the end `e`, `realChart (z ↦ c i + a i φ₀(z))` on
   an input end and `TauCeti.Floer.positiveEndChart` at `∞` on the output end.
+* `TauCeti.Floer.movingEndCoord_some_le_iff` characterizes an upper bound on input height by
+  distance from the center when the scale is nonzero and the point is away from the center.
+  `TauCeti.Floer.movingEndCoord_some_eq_zero` gives the height at the center or at zero scale.
 * `TauCeti.Floer.movingEndCoord_le_one_of_ne`: when the discs `‖w - c i‖ < ‖a i‖ / 2` are pairwise
   disjoint and lie in `‖w‖ ≤ 2 exp (2π)`, the ends are disjoint beyond the height `1`.
 * `TauCeti.Floer.mem_preimage_puncturedSphereTruncation_iff`: for `T ≥ 0`, the truncation `Σ_T`
@@ -133,7 +136,7 @@ private theorem sub_div_ne_endCenter_zero {i : ι} (hai : a i ≠ 0) {z : ℝ ×
 
 /-- Away from its center, the longitudinal coordinate of the input end `i` is at most `r` exactly
 off the open disc `‖w - c i‖ < ‖a i‖ exp (-2πr) / 2`. -/
-private theorem movingEndCoord_some_le_iff {i : ι} (hai : a i ≠ 0) {r : ℝ} {z : ℝ × ℝ}
+theorem movingEndCoord_some_le_iff {i : ι} (hai : a i ≠ 0) {r : ℝ} {z : ℝ × ℝ}
     (hz : Complex.equivRealProdCLM.symm z ≠ c i) :
     movingEndCoord c a (some i) z ≤ r ↔
       ‖a i‖ * Real.exp (-(2 * π * r)) / 2 ≤ ‖Complex.equivRealProdCLM.symm z - c i‖ := by
@@ -144,7 +147,7 @@ private theorem movingEndCoord_some_le_iff {i : ι} (hai : a i ≠ 0) {r : ℝ} 
   constructor <;> intro h <;> linarith
 
 /-- The longitudinal coordinate of an input end vanishes at its center or when its scale is `0`. -/
-private theorem movingEndCoord_some_eq_zero {i : ι} {z : ℝ × ℝ}
+theorem movingEndCoord_some_eq_zero {i : ι} {z : ℝ × ℝ}
     (h : a i = 0 ∨ Complex.equivRealProdCLM.symm z = c i) :
     movingEndCoord c a (some i) z = 0 := by
   have h0 : (zero.endCoord 0).re = 0 := by rw [← endCenter_zero, re_endCoord_endCenter]
@@ -262,7 +265,7 @@ theorem exists_movingEndChart_eq {e : Option ι} {z : ℝ × ℝ}
     exact ⟨_, by simp [movingEndCoord_some], realChart_add_mul_cylindricalEndLift_endCoord hai hzi⟩
 
 /-- A set contained in the punctured plane omits every input center in real coordinates. -/
-theorem inputCenter_notMem_of_subset {s : Set (ℝ × ℝ)}
+theorem equivRealProdCLM_notMem_of_subset {s : Set (ℝ × ℝ)}
     (hs : s ⊆ {z | ∀ j, Complex.equivRealProdCLM.symm z ≠ c j}) (i : ι) :
     Complex.equivRealProdCLM (c i) ∉ s :=
   fun hi ↦ mem_ofPred.mp (hs hi) i (Complex.equivRealProdCLM.symm_apply_apply _)

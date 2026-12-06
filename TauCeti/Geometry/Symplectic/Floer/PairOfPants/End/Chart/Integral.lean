@@ -29,6 +29,8 @@ Sobolev densities in the output chart.
   the integral of a nonnegative integrable `g` over the plane.
 * `TauCeti.Floer.exists_forall_comp_positiveEndChart_eq_zero`: a section with compact support in
   the part `±s > R` of the end `q`, read in `φ'_q`, vanishes outside a finite band `(R, b) × ℝ`.
+* `TauCeti.Floer.exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero`: a compactly supported
+  field composed with the output chart vanishes locally beyond some height.
 * `TauCeti.Floer.integrableOn_sobolevDensity_comp_positiveEndChart_inf`: a compactly supported
   `C¹` section composed with the output chart has integrable Sobolev density on every half-cylinder
   `(b, ∞) × [0, 1]`.
@@ -95,7 +97,7 @@ theorem exists_forall_comp_positiveEndChart_eq_zero {q : Puncture} {R : ℝ}
 variable [NormedSpace ℝ V]
 
 /-- A compactly supported section vanishes locally beyond some height of the output end. -/
-private theorem exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero {W : Type*} [Zero W]
+theorem exists_forall_comp_positiveEndChart_inf_eventuallyEq_zero {W : Type*} [Zero W]
     {f : ℝ × ℝ → W} (hf : HasCompactSupport f) :
     ∃ N, ∀ ζ : ℝ × ℝ, N < ζ.1 → f ∘ positiveEndChart Puncture.inf =ᶠ[nhds ζ] 0 := by
   obtain ⟨N, hN⟩ := exists_forall_fst_positiveEndCoord_inf_sub_le (c := 0) hf.isCompact
