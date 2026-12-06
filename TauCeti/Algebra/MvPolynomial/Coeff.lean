@@ -38,7 +38,7 @@ natural-number coefficients (`MvPolynomial.exists_map_nat_sub_map_nat_eq`).
   zero and multiplication by `2` kills only the zero coefficient.
 * `MvPolynomial.coeff_sum_linearCombination_X_pow_of_fintype`: the coefficients of a power sum of
   linear forms.
-* `MvPolynomial.coeff_sum_X_pow_mul_prod_X_pow_mul_factorials_of_sum`: the factorial-scaled
+* `MvPolynomial.coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial`: the factorial-scaled
   coefficient of a power of the sum of the variables times a monomial.
 * `MvPolynomial.smul_left_injective_of_sum_coeff_mul_eq_one`: if a combination of the
   coefficients of `p` is `1`, then `r ↦ r • p` is injective.
@@ -113,7 +113,7 @@ theorem coeff_sum_linearCombination_X_pow_of_fintype [Fintype σ] (s : Finset ι
 /-- If `d` has the total degree of the product of `(∑ i, X i) ^ m` with `∏ i, X i ^ e i`,
 its coefficient scaled by the factorials of `d` is `m!` times the product of the
 corresponding descending factorials. -/
-theorem coeff_sum_X_pow_mul_prod_X_pow_mul_factorials_of_sum [Fintype σ]
+theorem coeff_sum_X_pow_mul_prod_X_pow_mul_prod_factorial [Fintype σ]
     (d e : σ →₀ ℕ) {m : ℕ} (h : ∑ i, d i = m + ∑ i, e i) :
     ((∑ i, X i) ^ m * ∏ i, X i ^ e i : MvPolynomial σ R).coeff d *
         ∏ i, ((d i).factorial : R) =
