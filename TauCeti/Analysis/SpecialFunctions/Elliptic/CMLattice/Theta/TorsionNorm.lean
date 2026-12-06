@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Ultra
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Theta.OrderTwoDoubling
+import Mathlib.Analysis.Normed.Ring.Ultra
 import Mathlib.Data.ZMod.Basic
 import TauCeti.AlgebraicGeometry.EllipticCurve.OrderTwoForm.GoodReduction
 
@@ -145,6 +146,13 @@ theorem norm_twistedTranslate_translatedTheta_zero_le_one (h : L.IsNormalizedPoi
 
 /-! ### Halving points -/
 
+private theorem two_pow_succ_mul_div_two_pow_mem (h : L.IsNormalizedPointed t a₁) (j : ℕ) :
+    ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) ∈ L.lattice := by
+  have hmul : ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) = 2 * t := by
+    push_cast; rw [pow_succ]; field_simp
+  rw [hmul]
+  exact h.two_mul_mem
+
 /-- Projective separation at halving points: if `2 ^ j * v ∈ Λ`, then the 2×2 determinant of the
 squared torsion-value pairs at `t / 2 ^ j` and `v` has ultrametric norm `1`. -/
 theorem norm_det_twistedTranslate_zero_sq_div_two_pow (h : L.IsNormalizedPointed t a₁)
@@ -157,27 +165,16 @@ theorem norm_det_twistedTranslate_zero_sq_div_two_pow (h : L.IsNormalizedPointed
       ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate v
         (L.translatedTheta t) 0) ^ 2‖ = 1 := by
   have hc : ‖ι a₁‖ ≤ 1 := by
-    have h2 : ‖(2 : K)‖ ≤ 1 := by
-      have := IsUltrametricDist.norm_add_le_max (1 : K) 1
-      simpa [one_add_one_eq_two] using this
-    have h64 : ‖(64 : K)‖ ≤ 1 := by
-      have : (64 : K) = (2 : K) ^ 6 := by norm_num
-      rw [this, norm_pow]
-      exact pow_le_one₀ (norm_nonneg _) h2
     have h4 : ‖ι a₁‖ ^ 4 ≤ 1 := by
       rw [← norm_pow, ← sub_add_cancel (ι a₁ ^ 4) 64]
-      exact (IsUltrametricDist.norm_add_le_max _ _).trans (max_le hdisc.le h64)
+      exact (IsUltrametricDist.norm_add_le_max _ _).trans
+        (max_le hdisc.le (by exact_mod_cast IsUltrametricDist.norm_natCast_le_one K 64))
     exact (pow_le_one_iff_of_nonneg (norm_nonneg _) four_ne_zero).mp h4
   have hnorm_pair {u : ℂ} {n : ℕ} (hn : n ≠ 0) (hnu : (n : ℂ) * u ∈ L.lattice) :
       ‖(ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0) ^ 2,
         ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma 0) ^ 2)‖ = 1 := by
     rw [Prod.norm_mk, norm_pow, norm_pow, ← (pow_left_monotoneOn (n := 2)).map_max (norm_nonneg _)
       (norm_nonneg _), max_comm, h.max_norm_twistedTranslate_zero_eq_one ι hdisc hn hnu, one_pow]
-  have ht_mem : ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) ∈ L.lattice := by
-    have hmul : ((2 ^ (j + 1) : ℕ) : ℂ) * (t / 2 ^ j) = 2 * t := by
-      push_cast; rw [pow_succ]; field_simp
-    rw [hmul]
-    exact h.two_mul_mem
   have hiter (u : ℂ) : (WeierstrassCurve.orderTwoFormDoubling (ι a₁))^[j]
       (ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u (L.translatedTheta t) 0) ^ 2,
        ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate u L.reducedSigma 0) ^ 2) =
@@ -189,7 +186,7 @@ theorem norm_det_twistedTranslate_zero_sq_div_two_pow (h : L.IsNormalizedPointed
     rw [WeierstrassCurve.map_iterate_orderTwoFormDoubling] at this
     simpa only [Prod.map_apply, map_pow] using this
   refine WeierstrassCurve.norm_det_eq_one_of_iterate_orderTwoFormDoubling hc
-    (hnorm_pair (pow_ne_zero _ two_ne_zero) ht_mem).le
+    (hnorm_pair (pow_ne_zero _ two_ne_zero) (h.two_pow_succ_mul_div_two_pow_mem j)).le
     (hnorm_pair (pow_ne_zero _ two_ne_zero) (by simpa using hv))
     (by rw [hiter, mul_div_cancel₀ t (pow_ne_zero j two_ne_zero)]
         exact hnorm_pair two_ne_zero (by simpa using h.two_mul_mem))
@@ -215,13 +212,8 @@ theorem norm_twistedTranslate_translatedTheta_div_two_pow_succ
   set a := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ (i + 1))
     (L.translatedTheta t) 0)‖
   set b := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate t L.reducedSigma 0)‖
-  have hmem : ((2 ^ (i + 2) : ℕ) : ℂ) * (t / 2 ^ (i + 1)) ∈ L.lattice := by
-    have hmul : ((2 ^ (i + 2) : ℕ) : ℂ) * (t / 2 ^ (i + 1)) = 2 * t := by
-      push_cast; rw [pow_succ]; field_simp
-    rw [hmul]
-    exact h.two_mul_mem
-  have ha : a ≤ 1 :=
-    h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc (pow_ne_zero _ two_ne_zero) hmem
+  have ha : a ≤ 1 := h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc
+    (pow_ne_zero _ two_ne_zero) (h.two_pow_succ_mul_div_two_pow_mem (i + 1))
   have hb : b ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _)
     (h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc two_ne_zero
       (by simpa using h.two_mul_mem))
@@ -243,13 +235,8 @@ theorem norm_twistedTranslate_reducedSigma_div_two_pow
     norm_pow] at hdet
   set a := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (t / 2 ^ i) L.reducedSigma 0)‖
   set b := ‖ι ((ZLattice.sigmaSignData L.lattice).twistedTranslate (2 * t) (L.translatedTheta t) 0)‖
-  have hmem : ((2 ^ (i + 1) : ℕ) : ℂ) * (t / 2 ^ i) ∈ L.lattice := by
-    have hmul : ((2 ^ (i + 1) : ℕ) : ℂ) * (t / 2 ^ i) = 2 * t := by
-      push_cast; rw [pow_succ]; field_simp
-    rw [hmul]
-    exact h.two_mul_mem
-  have ha : a ≤ 1 :=
-    h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc (pow_ne_zero _ two_ne_zero) hmem
+  have ha : a ≤ 1 := h.norm_twistedTranslate_reducedSigma_zero_le_one ι hdisc
+    (pow_ne_zero _ two_ne_zero) (h.two_pow_succ_mul_div_two_pow_mem i)
   have hb : b ^ 2 ≤ 1 := pow_le_one₀ (norm_nonneg _)
     (h.norm_twistedTranslate_translatedTheta_zero_le_one ι hdisc one_ne_zero
       (by simpa using h.two_mul_mem))
