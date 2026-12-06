@@ -197,9 +197,7 @@ theorem youngPermutationModuleToSeminormal_youngPolytabloid_ne_zero
   rw [h0, smul_zero] at hy
   have hc := congrFun hy (colSuperstandard μ)
   rw [Pi.smul_apply, Pi.single_eq_same, smul_eq_mul, mul_one, Pi.zero_apply] at hc
-  have hne := youngPermutationModuleForm_youngPolytabloid_self_ne_zero (q := q) (μ := μ)
-  rw [youngPermutationModuleForm_youngPolytabloid_self] at hne
-  exact hne hc.symm
+  exact sum_pow_length_colSuperstandard_ne_zero hc.symm
 
 variable (hn : ∀ d : ℕ, 0 < d → d ≤ μ.card → additiveContent ((q : K) ^ 2) d ≠ 0)
 

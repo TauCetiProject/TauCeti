@@ -31,8 +31,10 @@ Hecke algebra this scalar is a unit, so the polytabloid is not isotropic.
 
 * `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleForm_youngPolytabloid_self`: the norm of the
   polytabloid.
-* `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleForm_youngPolytabloid_self_ne_zero`: the
-  polytabloid is not isotropic in a semisimple Hecke algebra.
+* `TauCeti.TypeAHeckeAlgebra.sum_pow_length_colSuperstandard_ne_zero` and
+  `TauCeti.TypeAHeckeAlgebra.youngPermutationModuleForm_youngPolytabloid_self_ne_zero`: the
+  quasi-idempotence scalar is nonzero, so the polytabloid is not isotropic, in a semisimple Hecke
+  algebra.
 
 ## References
 
@@ -258,7 +260,7 @@ variable [Nontrivial R] {q μ}
 
 /-- In a semisimple Hecke algebra the quasi-idempotence scalar of the column antisymmetrizer of
 the column-reading tableau is nonzero. -/
-private theorem sum_pow_length_colSuperstandard_ne_zero
+theorem sum_pow_length_colSuperstandard_ne_zero
     [IsSemisimpleRing (TypeAHeckeAlgebra R q μ.card)]
     [Fintype ((permCoxeterSystem μ.card).parabolic
       (levelParabolicSet (colIndex (colSuperstandard μ).toTableau)))] :
