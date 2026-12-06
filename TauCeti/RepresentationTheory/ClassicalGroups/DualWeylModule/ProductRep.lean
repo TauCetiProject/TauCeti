@@ -37,10 +37,14 @@ on `Matrix.trace (prodSchurRep μ e g)`.
   one-place Schur matrix entries.
 * `TauCeti.DualWeylModule.prodSchurMatrix_map`: base change along any ring homomorphism `φ`.
 * `TauCeti.DualWeylModule.prodSchurMatrix_one`, `TauCeti.DualWeylModule.prodSchurMatrix_mul`,
-  `TauCeti.DualWeylModule.prodSchurMatrix_smul`: identity, rectangular multiplicativity, and
-  factorwise homogeneity `∏ τ, t τ ^ (μ τ).card`.
-* `TauCeti.DualWeylModule.prodSchurMatrix_diagonal`: diagonal matrices act diagonally by the
-  product of the tableau content monomials.
+  `TauCeti.DualWeylModule.submatrix_prodSchurMatrix_mul_eq_det_pow_smul`,
+  `TauCeti.DualWeylModule.prodSchurMatrix_smul`: identity, rectangular multiplicativity,
+  right-multiplication with full-column determinant factors, and factorwise homogeneity
+  `∏ τ, t τ ^ (μ τ).card`.
+* `TauCeti.DualWeylModule.prodSchurMatrix_diagonal`, `TauCeti.DualWeylModule.trace_prodSchurMatrix`,
+  `TauCeti.DualWeylModule.trace_prodSchurMatrix_diagonal_mul_prod_det`: diagonal action by
+  products of tableau content monomials, trace factorization, and the untwisted Weyl character
+  alternant identity for arbitrary (possibly singular) diagonal families.
 * `TauCeti.DualWeylModule.coe_prodSchurRep_apply` and
   `TauCeti.DualWeylModule.coe_prodSchurRep_eq_smul_prodSchurMatrix`: matrix formulas for
   `prodSchurRep`.
@@ -114,6 +118,34 @@ theorem prodSchurMatrix_mul [DecidableEq Φ] (μ : Φ → YoungDiagram)
     prodSchurMatrix μ (fun τ ↦ g τ * z τ) = prodSchurMatrix μ g * prodSchurMatrix μ z := by
   simp only [prodSchurMatrix, schurMatrix_mul, kroneckerPi_mul]
 
+/-- Right-multiplication of `prodSchurMatrix` with full columns split off: if for each `τ` the
+shape `ν τ` is `μ τ` with `d τ` full columns of height `N τ` prepended, then reindexing the source
+tableaux by `BoundedSSYT.fullColumnsEquiv` splits off the determinant factor
+`∏ τ, (g τ).det ^ d τ`. -/
+theorem submatrix_prodSchurMatrix_mul_eq_det_pow_smul [DecidableEq Φ] {d : Φ → ℕ}
+    {μ ν : Φ → YoungDiagram} (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (hν : ∀ τ, (ν τ).colLen 0 ≤ N τ)
+    (h : ∀ τ i, i < N τ → (ν τ).rowLen i = (μ τ).rowLen i + d τ)
+    (z : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R)
+    (g : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (N τ)) R) :
+    (prodSchurMatrix ν (fun τ ↦ z τ * g τ)).submatrix id
+        (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm =
+      (∏ τ : Φ, (g τ).det ^ d τ) •
+        ((prodSchurMatrix ν z).submatrix id
+            (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm *
+          prodSchurMatrix μ g) := by
+  have hsub (w : ∀ τ : Φ, Matrix (Fin (N' τ)) (Fin (N τ)) R) :
+      (prodSchurMatrix ν w).submatrix id
+          (Equiv.piCongrRight fun τ ↦ BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm =
+        kroneckerPi fun τ ↦ (schurMatrix (ν τ) (w τ)).submatrix id
+          (BoundedSSYT.fullColumnsEquiv (hμ τ) (hν τ) (h τ)).symm := by
+    ext T U
+    simp [prodSchurMatrix, kroneckerPi_apply]
+  rw [hsub, hsub, prodSchurMatrix, ← kroneckerPi_mul, ← kroneckerPi_smul]
+  congr 1
+  ext τ T U
+  exact congrFun (congrFun (submatrix_schurMatrix_mul_eq_det_pow_smul (hμ τ) (hν τ) (h τ)
+    (z τ) (g τ)) T) U
+
 /-- Factorwise homogeneity of `prodSchurMatrix`: scaling the `τ`-th matrix by `t τ` scales
 `prodSchurMatrix` by `∏ τ, t τ ^ (μ τ).card`. -/
 theorem prodSchurMatrix_smul (μ : Φ → YoungDiagram) (t : Φ → R)
@@ -136,6 +168,26 @@ theorem prodSchurMatrix_diagonal (μ : Φ → YoungDiagram)
   · obtain ⟨τ₀, hτ₀⟩ := Function.ne_iff.mp hTU
     rw [diagonal_apply_ne _ hTU, prodSchurMatrix_apply]
     exact Finset.prod_eq_zero (Finset.mem_univ τ₀) (by simp [schurMatrix_diagonal, hτ₀])
+
+/-- The trace of `prodSchurMatrix μ z` is the product over `τ` of the factor traces
+`trace (schurMatrix (μ τ) (z τ))`. -/
+theorem trace_prodSchurMatrix [DecidableEq Φ] (μ : Φ → YoungDiagram)
+    (z : ∀ τ : Φ, Matrix (Fin (N τ)) (Fin (N τ)) R) :
+    trace (prodSchurMatrix μ z) = ∏ τ : Φ, trace (schurMatrix (μ τ) (z τ)) := by
+  simp only [prodSchurMatrix, trace, diag, kroneckerPi_apply, Fintype.prod_sum]
+
+/-- **Untwisted Weyl character formula for `prodSchurMatrix` on arbitrary diagonal families.**
+For any `x : ∀ τ, Fin (N τ) → R` (including singular diagonal matrices), the trace of
+`prodSchurMatrix μ (fun τ ↦ diagonal (x τ))` times the product of the Vandermonde alternants equals
+the product of the shifted alternants. -/
+theorem trace_prodSchurMatrix_diagonal_mul_prod_det [DecidableEq Φ] (μ : Φ → YoungDiagram)
+    (hμ : ∀ τ, (μ τ).colLen 0 ≤ N τ) (x : ∀ τ : Φ, Fin (N τ) → R) :
+    trace (prodSchurMatrix μ (fun τ ↦ diagonal (x τ))) *
+        ∏ τ : Φ, det (of fun a b : Fin (N τ) ↦ x τ a ^ (N τ - 1 - (b : ℕ))) =
+      ∏ τ : Φ, det (of fun a b : Fin (N τ) ↦
+        x τ a ^ ((μ τ).rowLen b + (N τ - 1 - b))) := by
+  rw [trace_prodSchurMatrix, ← Finset.prod_mul_distrib]
+  exact Finset.prod_congr rfl fun τ _ ↦ trace_schurMatrix_diagonal_mul_det (μ τ) (hμ τ) (x τ)
 
 /-- The multi-place determinant-twisted Schur representation
 `g ↦ (∏ τ, det (g τ) ^ e τ) • prodSchurMatrix μ g` as a group homomorphism from
