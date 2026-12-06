@@ -212,6 +212,21 @@ theorem iterate_frobenius_teichmuller (r : R) (k : ℕ) :
   | succ n ih =>
     rw [Function.iterate_succ_apply', ih, map_pow, frobenius_teichmuller, ← pow_mul, ← pow_succ']
 
+/-- For a perfect ring `R` of characteristic `p`, if the zeroth Witt coordinate of `w : 𝕎 R`
+divides `s : R`, then `[s] ∈ (p, w)` in `𝕎 R`. -/
+theorem teichmuller_mem_span_natCast_of_coeff_zero_dvd [PerfectRing R p]
+    {w : WittVector p R} {s : R} (h : w.coeff 0 ∣ s) :
+    teichmuller p s ∈ Ideal.span {(p : WittVector p R), w} := by
+  obtain ⟨c, rfl⟩ := h
+  have hzero : constantCoeff (teichmuller p (w.coeff 0 * c) - w * teichmuller p c) = 0 := by
+    simp [map_sub, map_mul, constantCoeff_apply]
+  have hp_dvd : (p : WittVector p R) ∣ teichmuller p (w.coeff 0 * c) - w * teichmuller p c := by
+    rw [← Ideal.mem_span_singleton, ← WittVector.ker_constantCoeff, RingHom.mem_ker]
+    exact hzero
+  obtain ⟨q, hq⟩ := hp_dvd
+  refine Ideal.mem_span_pair.mpr ⟨q, teichmuller p c, ?_⟩
+  linear_combination -hq
+
 -- The next two lemmas are not `@[simp]`: simp first rewrites `(frobeniusEquiv p R).symm` to
 -- `map (_root_.frobeniusEquiv R p).symm` by `WittVector.frobeniusEquiv_symm_apply`.
 

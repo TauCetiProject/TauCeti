@@ -391,6 +391,25 @@ theorem exists_isDistinguished_mem_nonZeroDivisors_ker_fontaineTheta {π : A}
 
 end Regular
 
+/-- If `x ↦ x ^ p` is surjective on `A` and `ker (fontaineTheta A p) ≤ Ideal.span {w}`, then the
+untilt of the zeroth Witt coordinate of `w` divides `p` in `A`. -/
+theorem untilt_coeff_zero_dvd_natCast {p : ℕ} [Fact p.Prime] {A : Type*} [CommRing A]
+    [Fact ¬IsUnit (p : A)] [IsAdicComplete (Ideal.span {(p : A)}) A]
+    {w : WittVector p (PreTilt A p)}
+    (hker : RingHom.ker (fontaineTheta A p) ≤ Ideal.span {w})
+    (hroot : Function.Surjective fun x : A ↦ x ^ p) :
+    (w.coeff 0).untilt ∣ (p : A) := by
+  obtain ⟨ϖ, hϖ⟩ := PreTilt.untilt_surjective hroot (p : A)
+  have hmem : (p : WittVector p (PreTilt A p)) - teichmuller p ϖ ∈
+      RingHom.ker (fontaineTheta A p) := by
+    rw [RingHom.mem_ker, map_sub, map_natCast, fontaineTheta_teichmuller, hϖ, sub_self]
+  obtain ⟨c, hc⟩ := Ideal.mem_span_singleton.mp (hker hmem)
+  have hcoeff := congrArg constantCoeff hc
+  simp only [map_sub, map_natCast, CharP.cast_eq_zero, zero_sub, map_mul, constantCoeff_apply,
+    teichmuller_coeff_zero] at hcoeff
+  have hdvd_tilt : w.coeff 0 ∣ ϖ := ⟨-c.coeff 0, by linear_combination -hcoeff⟩
+  simpa only [hϖ] using map_dvd PreTilt.untilt hdvd_tilt
+
 end WittVector
 
 end
