@@ -234,7 +234,7 @@ end Centered
 
 omit [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, E) ∞ E (fun x : M ↦ TangentSpace 𝓘(ℝ, E) x)] in
-/-- **The kernel of `π_{U!}` for a domain bounded by a regular level is `d`-torsion**
+/-- **The kernel of `π_{U!}` for a domain bounded by a regular level is `k`-torsion**
 (Barraud–Damian–Humilière–Oancea, Proposition 5.13). Let `M` be a closed oriented manifold of
 dimension `n` and `F : T*M → ℝ` smooth, with regular value `c` and compact sublevel
 `Ū = {F ≤ c}`, the closure of the domain `U = {F < c}` bounded by the hypersurface `F⁻¹(c)`.
