@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.PowerSeries.Log
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 
 import Mathlib.RingTheory.AdicCompletion.Topology
+import TauCeti.RingTheory.Jacobson.Basic
 import TauCeti.RingTheory.FormalGroup.Logarithm.Basic
 import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Hom
 import TauCeti.RingTheory.FormalGroup.TopNilpotentPoint.Multiplicative
@@ -104,46 +105,46 @@ theorem adicLogOneAdd_sub_mem_sq (x : I) : I.adicLogOneAdd x - x ∈ I ^ 2 := by
     add_sub_cancel_left]
   exact Ideal.mul_mem_right _ _ (Ideal.pow_mem_pow x.property 2)
 
-/-- The adic logarithm takes natural powers of a principal unit to natural multiples. -/
-theorem adicLogOneAdd_pow {u : R} (hu : u - 1 ∈ I) (n : ℕ) :
-    I.adicLogOneAdd ⟨u ^ n - 1, I.pow_sub_one_mem hu n⟩ =
-      n • I.adicLogOneAdd ⟨u - 1, hu⟩ := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have heq : (⟨u ^ (n + 1) - 1, I.pow_sub_one_mem hu (n + 1)⟩ : I) =
-        ⟨u ^ n - 1, I.pow_sub_one_mem hu n⟩ + ⟨u - 1, hu⟩ +
-          ⟨u ^ n - 1, I.pow_sub_one_mem hu n⟩ * ⟨u - 1, hu⟩ := by
-      ext
-      simp only [Submodule.coe_add, MulMemClass.coe_mul]
-      rw [pow_succ]
-      ring
-    rw [heq, I.adicLogOneAdd_add_add_mul, ih, succ_nsmul]
-
-/-- The adic logarithm takes integer powers of a principal unit to integer multiples. -/
-theorem adicLogOneAdd_zpow (u : Rˣ) (hu : (u : R) - 1 ∈ I) (n : ℤ) :
-    I.adicLogOneAdd ⟨((u ^ n : Rˣ) : R) - 1,
-      mem_principalUnitGroup.mp (I.principalUnitGroup.zpow_mem
-        (mem_principalUnitGroup.mpr hu) n)⟩ =
-      n • I.adicLogOneAdd ⟨(u : R) - 1, hu⟩ := by
-  have hmul (a b : I.principalUnitGroup) :
-      I.adicLogOneAdd ⟨((a * b : I.principalUnitGroup) : Rˣ) - 1,
-        mem_principalUnitGroup.mp (a * b).property⟩ =
-        I.adicLogOneAdd ⟨(a : Rˣ) - 1, mem_principalUnitGroup.mp a.property⟩ +
-          I.adicLogOneAdd ⟨(b : Rˣ) - 1, mem_principalUnitGroup.mp b.property⟩ := by
+/-- The adic logarithm as a homomorphism from principal units to the additive group. -/
+def adicLogHom : I.principalUnitGroup →* Multiplicative R where
+  toFun a := Multiplicative.ofAdd
+    (I.adicLogOneAdd ⟨(a : Rˣ) - 1, mem_principalUnitGroup.mp a.property⟩)
+  map_one' := by simp
+  map_mul' a b := by
+    apply Multiplicative.toAdd.injective
+    simp only [toAdd_ofAdd, toAdd_mul]
     convert I.adicLogOneAdd_add_add_mul ⟨(a : Rˣ) - 1, mem_principalUnitGroup.mp a.property⟩
       ⟨(b : Rˣ) - 1, mem_principalUnitGroup.mp b.property⟩ using 1
     congr 1
     ext
     simp only [Units.val_mul, Submodule.coe_add, MulMemClass.coe_mul]
     ring
-  let f : I.principalUnitGroup →* Multiplicative R :=
-    { toFun := fun a ↦ Multiplicative.ofAdd
-        (I.adicLogOneAdd ⟨(a : Rˣ) - 1, mem_principalUnitGroup.mp a.property⟩)
-      map_one' := by simp
-      map_mul' := hmul }
+
+/-- On a principal unit, the logarithm homomorphism evaluates `log(1 + X)` at `u - 1`. -/
+@[simp]
+theorem adicLogHom_apply (u : I.principalUnitGroup) :
+    I.adicLogHom u = Multiplicative.ofAdd
+      (I.adicLogOneAdd ⟨(u : Rˣ) - 1, mem_principalUnitGroup.mp u.property⟩) := (rfl)
+
+/-- The adic logarithm takes natural powers of a principal unit to natural multiples. -/
+theorem adicLogOneAdd_pow {u : R} (hu : u - 1 ∈ I) (n : ℕ) :
+    I.adicLogOneAdd ⟨u ^ n - 1, I.pow_sub_one_mem hu n⟩ =
+      n • I.adicLogOneAdd ⟨u - 1, hu⟩ := by
+  have hunit : IsUnit u := by
+    simpa using (TauCeti.Ring.isUnit_add_iff_of_mem_jacobson
+      (IsAdicComplete.le_jacobson I hu)).mpr isUnit_one
+  obtain ⟨v, rfl⟩ := hunit
   exact congrArg Multiplicative.toAdd
-    (f.map_zpow (⟨u, mem_principalUnitGroup.mpr hu⟩ : I.principalUnitGroup) n)
+    ((I.adicLogHom).map_pow (⟨v, mem_principalUnitGroup.mpr hu⟩ : I.principalUnitGroup) n)
+
+/-- The adic logarithm takes integer powers of a principal unit to integer multiples. -/
+theorem adicLogOneAdd_zpow (u : Rˣ) (hu : (u : R) - 1 ∈ I) (n : ℤ) :
+    I.adicLogOneAdd ⟨((u ^ n : Rˣ) : R) - 1,
+      mem_principalUnitGroup.mp (I.principalUnitGroup.zpow_mem
+        (mem_principalUnitGroup.mpr hu) n)⟩ =
+      n • I.adicLogOneAdd ⟨(u : R) - 1, hu⟩ :=
+  congrArg Multiplicative.toAdd
+    ((I.adicLogHom).map_zpow (⟨u, mem_principalUnitGroup.mpr hu⟩ : I.principalUnitGroup) n)
 
 /-- Ring homomorphisms between adically complete rational algebras preserve the logarithm
 whenever the image of its argument belongs to the target ideal. -/

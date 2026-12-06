@@ -415,6 +415,8 @@ local notation "J" => RingHom.ker (fontaineThetaBDeRhamPlus (𝒪[C]) p)
 omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
 /-- The native de Rham plus ring over an algebraically closed characteristic-zero field
 is a domain. -/
+-- `Valued.integer` is the norm valuation's `integer` subring, and
+-- `Valuation.valuationSubring` extends that same subring, so their ring carriers are defeq.
 noncomputable instance bDeRhamPlusIsDomain [CharZero C] [IsAlgClosed C] : IsDomain B :=
   (bDeRhamPlus_isDiscreteValuationRing p C
     (NormedField.valuation (K := C)).valuationSubring).choose
@@ -422,24 +424,11 @@ noncomputable instance bDeRhamPlusIsDomain [CharZero C] [IsAlgClosed C] : IsDoma
 omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
 /-- The native de Rham plus ring over an algebraically closed characteristic-zero field
 is a discrete valuation ring. -/
+-- As above, the norm valuation subring and `𝒪[C]` have the same ring carrier by definition.
 noncomputable instance bDeRhamPlusIsDiscreteValuationRing [CharZero C] [IsAlgClosed C] :
     IsDiscreteValuationRing B :=
   (bDeRhamPlus_isDiscreteValuationRing p C
     (NormedField.valuation (K := C)).valuationSubring).choose_spec
-
-omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
-/-- The native plus ring over the norm valuation subring is local, including when that
-subring is presented as the norm's integer ring. -/
-noncomputable instance bDeRhamPlusIsLocalRing [CharZero C] [IsAlgClosed C] :
-    IsLocalRing (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
-  inferInstanceAs (IsLocalRing B)
-
-omit [CompleteSpace C] [IsPerfectoidTateRing p C] in
-/-- The maximal ideal of the native plus ring over the norm's integer ring is Fontaine's
-kernel. -/
-theorem maximalIdeal_bDeRhamPlus_integer [CharZero C] [IsAlgClosed C] :
-    IsLocalRing.maximalIdeal B = J :=
-  maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
 
 /-- The native plus carrier over a complete perfectoid field is complete for its
 Fontaine kernel. -/

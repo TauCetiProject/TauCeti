@@ -50,19 +50,29 @@ local notation "B" => BDeRhamPlus R p
 local notation "J" => RingHom.ker (fontaineThetaBDeRhamPlus R p)
 local notation "μ" => Perfectoid.mu p ε
 
+omit [IsAdicComplete J B] in
+include hε in
+/-- The image of `[ε] - 1` belongs to Fontaine's kernel when `ε` untilts to one. -/
+theorem toBDeRhamPlus_mu_mem_ker : toBDeRhamPlus R p μ ∈ J := by
+  simp only [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
+    PreTilt.fontaineTheta_mu_eq_zero ε hε, map_zero]
+
 /-- The de Rham logarithmic period `t = log[ε]`, in the native `BDeRhamPlus` carrier. -/
 def bDeRhamLogarithm : B :=
-  (J).adicLogOneAdd ⟨toBDeRhamPlus R p μ, by
-    simp only [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
-      PreTilt.fontaineTheta_mu_eq_zero ε hε, map_zero]⟩
+  (J).adicLogOneAdd ⟨toBDeRhamPlus R p μ, toBDeRhamPlus_mu_mem_ker ε hε⟩
 
 /-- The de Rham logarithm is evaluation of the formal series `log(1 + X)` at `[ε] - 1`. -/
 theorem bDeRhamLogarithm_def :
     bDeRhamLogarithm ε hε =
-      PowerSeries.adicEval₂Hom (algebraMap ℚ B) J (a := toBDeRhamPlus R p μ) (by
-        simp only [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
-          PreTilt.fontaineTheta_mu_eq_zero ε hε, map_zero]) (PowerSeries.log ℚ) :=
+      PowerSeries.adicEval₂Hom (algebraMap ℚ B) J (a := toBDeRhamPlus R p μ)
+        (toBDeRhamPlus_mu_mem_ker ε hε) (PowerSeries.log ℚ) :=
   Ideal.adicLogOneAdd_def _ _
+
+omit ε hε in
+/-- The de Rham logarithm of the identity tilt element is zero. -/
+@[simp]
+theorem bDeRhamLogarithm_one : bDeRhamLogarithm (1 : PreTilt R p) (by simp) = 0 := by
+  simp [bDeRhamLogarithm, Perfectoid.mu_eq]
 
 /-- The de Rham logarithm takes products of tilt elements untilting to one to sums. -/
 theorem bDeRhamLogarithm_mul (ε' : PreTilt R p) (hε' : ε'.untilt = 1) :
@@ -83,8 +93,8 @@ theorem bDeRhamLogarithm_pow (n : ℕ) :
   unfold bDeRhamLogarithm
   simpa only [Perfectoid.mu_eq, map_sub, map_one, map_pow] using
     (J).adicLogOneAdd_pow (u := toBDeRhamPlus R p (teichmuller p ε))
-      (by simp [RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
-        fontaineTheta_teichmuller, hε]) n
+      (by simpa only [Perfectoid.mu_eq, map_sub, map_one] using
+        toBDeRhamPlus_mu_mem_ker ε hε) n
 
 omit ε hε in
 /-- The de Rham logarithm takes integer powers of tilt units to integer multiples. -/
@@ -98,8 +108,7 @@ theorem bDeRhamLogarithm_zpow (ε : (PreTilt R p)ˣ) (hε : (ε : PreTilt R p).u
         n • bDeRhamLogarithm (ε : PreTilt R p) hε := by
   let u : Bˣ := Units.map ((toBDeRhamPlus R p).toMonoidHom.comp (teichmuller p)) ε
   have hu : (u : B) - 1 ∈ J := by
-    simp [u, RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus,
-      fontaineTheta_teichmuller, hε]
+    simpa [u, Perfectoid.mu_eq] using toBDeRhamPlus_mu_mem_ker (ε : PreTilt R p) hε
   unfold bDeRhamLogarithm
   simpa [u, Perfectoid.mu_eq, ← map_zpow] using (J).adicLogOneAdd_zpow u hu n
 
@@ -143,8 +152,11 @@ include hε in
 theorem isUnit_toBDeRhamPlus_frobeniusEquiv_symm_mu :
     IsUnit (toBDeRhamPlus (𝒪[C]) p
       ((_root_.WittVector.frobeniusEquiv p (PreTilt (𝒪[C]) p)).symm μ)) := by
-  have hm : IsLocalRing.maximalIdeal B = J :=
-    maximalIdeal_bDeRhamPlus_integer
+  have hm : IsLocalRing.maximalIdeal B = J := by
+    -- `valuationSubring` extends the norm's integer subring, the definition of `𝒪[C]`.
+    let : IsLocalRing (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
+      inferInstanceAs (IsLocalRing B)
+    exact maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
   rw [← IsLocalRing.notMem_maximalIdeal, hm,
     RingHom.mem_ker, fontaineThetaBDeRhamPlus_toBDeRhamPlus]
   have hp0 : (p : 𝒪[C]) ≠ 0 := Nat.cast_ne_zero.mpr (Fact.out : p.Prime).ne_zero
@@ -172,8 +184,11 @@ theorem ker_fontaineThetaBDeRhamPlus_eq_span_bDeRhamLogarithm :
 /-- The logarithmic period is a uniformizer of the native de Rham plus ring. -/
 theorem irreducible_bDeRhamLogarithm :
     Irreducible (bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)) := by
-  have hm : IsLocalRing.maximalIdeal B = J :=
-    maximalIdeal_bDeRhamPlus_integer
+  have hm : IsLocalRing.maximalIdeal B = J := by
+    -- `valuationSubring` extends the norm's integer subring, the definition of `𝒪[C]`.
+    let : IsLocalRing (BDeRhamPlus (NormedField.valuation (K := C)).valuationSubring p) :=
+      inferInstanceAs (IsLocalRing B)
+    exact maximalIdeal_bDeRhamPlus p C (NormedField.valuation (K := C)).valuationSubring
   have heq : IsLocalRing.maximalIdeal B =
       span {bDeRhamLogarithm ε (untilt_eq_one_of_isPrimitiveRoot ε hε)} := by
     rw [hm,
