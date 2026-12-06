@@ -21,6 +21,11 @@ cocycles (`TauCeti.MorseOrientation.signedMorseCochainUnit`). For the Morse data
 independent (`TauCeti.IsAdaptedPseudoGradient.linearIndependent_homologyπ_circleCosTwo`), so they
 form a basis of `H¹(T; R) ≅ R²`.
 
+At the level of linear forms on Morse chains, `u` and `u'` denote forms of degree one on the Morse
+chains of the two circles taking the value `1` on the fundamental chains (the extensions of `α`
+and `β` are such forms), and `ε`, `ε'` denote the augmentations
+(`TauCeti.MorseOrientation.signedMorseAugmentation`), which extend the unit cocycles.
+
 **The argument.** It is the Künneth argument, carried out on the sixteen critical points. Write a
 linear form `Φ` on the Morse chains of the torus through its slices `Φ(·, y)` at the critical
 points `y` of `g`: `Φ` is the sum of the cross products of these slices with the dual forms of the
@@ -49,7 +54,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   torus vanishing on boundaries is a combination of `u × ε'` and `ε × u'` modulo coboundaries.
 * `exists_sub_smul_sub_smul_mem_range_signedMorseCochainComplex_d_prod_circleCosTwo`: the same for
   the cocycles of degree one of the integral Morse cochain complex and `α × ε'`, `ε × β`.
-* `span_homologyπ_circleCosTwo`: the classes of `α × ε'` and `ε × β` span `H¹(f ⊞ g; R)`.
+* `span_range_homologyπ_circleCosTwo_eq_top`: the classes of `α × ε'` and `ε × β` span
+  `H¹(f ⊞ g; R)`.
 * `signedMorseCohomologyOneBasisCircleCosTwo`: for the Morse data of
   `TauCeti.Geometry.Manifold.Morse.Boundary.Diagonal.Torus`, these two classes form a basis of
   `H¹(T; R)`.
@@ -311,43 +317,23 @@ private theorem exists_sum_smul_lapply_eq_smul_signedMorseAugmentation (hδ' : 0
     linear_combination -h
   exact ⟨_, eq_smul_signedMorseAugmentation_circleCosTwo hδ' hY 𝔬' hg hΛ hΛ₀⟩
 
-/-- The slices of a linear form of degree one on the Morse chains of the torus at the maxima of the
-second factor have degree zero. -/
-private theorem torusSlice_circleCosTwoMaxCrit_single_eq_zero (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
-    (hg : IsMorse 𝓘(ℝ) (circleCosTwo δ' r')) (hδ' : 0 < δ')
+/-- The slice at `y` of a linear form of degree one on the Morse chains of the torus vanishes at
+the critical points `x` with `index x + index y ≠ 1`. -/
+private theorem torusSlice_single_eq_zero (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
+    (hg : IsMorse 𝓘(ℝ) (circleCosTwo δ' r'))
     {Φ : (criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCosTwo δ r ∘ Prod.fst + circleCosTwo δ' r' ∘ Prod.snd)
       →₀ R) →ₗ[R] R}
     (hΦ : ∀ P : criticalPoints 𝓘(ℝ, ℝ × ℝ)
         (circleCosTwo δ r ∘ Prod.fst + circleCosTwo δ' r' ∘ Prod.snd),
       manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCosTwo δ r ∘ Prod.fst + circleCosTwo δ' r' ∘ Prod.snd)
         (P : AddCircle (2 * π) × AddCircle (2 * π)) ≠ 1 → Φ (Finsupp.single P 1) = 0)
-    (j : Fin 2) (x : criticalPoints 𝓘(ℝ) (circleCosTwo δ r))
-    (hx : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) x ≠ 0) :
-    torusSlice hX hY Φ (circleCosTwoMaxCrit δ' r' j) (Finsupp.single x 1) = 0 := by
+    (y : criticalPoints 𝓘(ℝ) (circleCosTwo δ' r')) (x : criticalPoints 𝓘(ℝ) (circleCosTwo δ r))
+    (hxy : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) x +
+      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ' r') y ≠ 1) :
+    torusSlice hX hY Φ y (Finsupp.single x 1) = 0 := by
   simpa using hΦ _ (by
-    rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-      (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)),
-      manifoldMorseIndex_circleCosTwoMaxCrit hδ']
-    omega)
-
-/-- The slices of a linear form of degree one on the Morse chains of the torus at the minima of the
-second factor have degree one. -/
-private theorem torusSlice_circleCosTwoMinCrit_single_eq_zero (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
-    (hg : IsMorse 𝓘(ℝ) (circleCosTwo δ' r')) (hδ' : 0 < δ')
-    {Φ : (criticalPoints 𝓘(ℝ, ℝ × ℝ) (circleCosTwo δ r ∘ Prod.fst + circleCosTwo δ' r' ∘ Prod.snd)
-      →₀ R) →ₗ[R] R}
-    (hΦ : ∀ P : criticalPoints 𝓘(ℝ, ℝ × ℝ)
-        (circleCosTwo δ r ∘ Prod.fst + circleCosTwo δ' r' ∘ Prod.snd),
-      manifoldMorseIndex 𝓘(ℝ, ℝ × ℝ) (circleCosTwo δ r ∘ Prod.fst + circleCosTwo δ' r' ∘ Prod.snd)
-        (P : AddCircle (2 * π) × AddCircle (2 * π)) ≠ 1 → Φ (Finsupp.single P 1) = 0)
-    (j : Fin 2) (x : criticalPoints 𝓘(ℝ) (circleCosTwo δ r))
-    (hx : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) x ≠ 1) :
-    torusSlice hX hY Φ (circleCosTwoMinCrit δ' r' j) (Finsupp.single x 1) = 0 := by
-  simpa using hΦ _ (by
-    rw [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
-      (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num)),
-      manifoldMorseIndex_circleCosTwoMinCrit hδ']
-    omega)
+    rwa [manifoldMorseIndex_criticalPointsCompFstAddCompSndEquiv_symm
+      (hf.contMDiff.of_le (by norm_num)) (hg.contMDiff.of_le (by norm_num))])
 
 /-- **The reduction to type `(0, 1)`.** A linear form `Φ` of degree one on the Morse chains of the
 torus with `Φ ∘ ∂ = 0` is `κ (u × ε')` plus a coboundary plus a form that vanishes off the critical
@@ -384,8 +370,17 @@ private theorem exists_sub_smul_morseCrossProduct_sub_comp_apply_eq_zero (hδ : 
   have hXs := hX.isMorseSmale_of_finrank_eq_one hf (finrank_self ℝ)
   have hYs := hY.isMorseSmale_of_finrank_eq_one hg (finrank_self ℝ)
   set μ := morseCrossProduct _ _ R hX.mdifferentiable hY.mdifferentiable
-  have hB := torusSlice_circleCosTwoMaxCrit_single_eq_zero (hX := hX) (hY := hY) hf hg hδ' hΦ
-  have hA := torusSlice_circleCosTwoMinCrit_single_eq_zero (hX := hX) (hY := hY) hf hg hδ' hΦ
+  -- The slices at the maxima of the second factor have degree zero, those at its minima degree one.
+  have hB (j : Fin 2) (x : criticalPoints 𝓘(ℝ) (circleCosTwo δ r))
+      (hx : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) x ≠ 0) :
+      torusSlice hX hY Φ (circleCosTwoMaxCrit δ' r' j) (Finsupp.single x 1) = 0 :=
+    torusSlice_single_eq_zero hf hg hΦ _ x
+      (by rw [manifoldMorseIndex_circleCosTwoMaxCrit hδ']; omega)
+  have hA (j : Fin 2) (x : criticalPoints 𝓘(ℝ) (circleCosTwo δ r))
+      (hx : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) x ≠ 1) :
+      torusSlice hX hY Φ (circleCosTwoMinCrit δ' r' j) (Finsupp.single x 1) = 0 :=
+    torusSlice_single_eq_zero hf hg hΦ _ x
+      (by rw [manifoldMorseIndex_circleCosTwoMinCrit hδ']; omega)
   -- `Σⱼ Φ([S¹], q'ⱼ) q'ⱼ* = κ ε'`, and each `Φ(·, q'ⱼ) - Φ([S¹], q'ⱼ) u` is `ηⱼ ∘ ∂`.
   obtain ⟨κ, hκ⟩ := exists_sum_smul_lapply_eq_smul_signedMorseAugmentation (oS := oS) (hf := hf)
     (hg := hg) hδ' hB hA hΦ₀
@@ -547,7 +542,7 @@ coefficients in a commutative ring `R`, let `α` and `β` be cochains of degree 
 circles whose extensions take the value `1` on the fundamental chains, for an orientation `oS` of
 the circle. Then the classes of the cocycles `α × ε'` and `ε × β`, for the unit cocycles `ε` and
 `ε'`, span the Morse cohomology `H¹(T; R)`. -/
-theorem span_homologyπ_circleCosTwo (hδ : 0 < δ) (hδ' : 0 < δ')
+theorem span_range_homologyπ_circleCosTwo_eq_top (hδ : 0 < δ) (hδ' : 0 < δ')
     (oS : Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)))
     (α : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1} →₀ ℤ) →ₗ[ℤ] R)
@@ -581,7 +576,13 @@ theorem span_homologyπ_circleCosTwo (hδ : 0 < δ) (hδ' : 0 < δ')
       hg hsq hδ hδ' oS α β hα hβ _ (HomologicalComplex.iCycles_d_apply _ 1 2 z)
   -- The class of `z - s z₁ - t z₂` vanishes, since its underlying cocycle is the coboundary `δy`.
   have h := (HomologicalComplex.moduleCat_homologyπ_eq_zero_iff_exists_d_eq _ (m := 0) (by simp)
-    (z - s • z₁ - t • z₂)).2 ⟨y, by rw [hy, map_sub, map_sub, map_smul, map_smul, hz₁, hz₂]; rfl⟩
+    (z - s • z₁ - t • z₂)).2 ⟨y, by
+      rw [hy, map_sub, map_sub, map_smul, map_smul, hz₁, hz₂]
+      -- The two sides differ only in where the subtraction and the `R`-action are taken: on the
+      -- left on the linear forms, on the right on the carrier of the term of degree `1` of the
+      -- cochain complex. That carrier is those linear forms by definition
+      -- (`signedMorseCochainComplex_X`), with the same operations, so `rfl` closes the goal.
+      rfl⟩
   rw [map_sub, map_sub, map_smul, map_smul, sub_sub, sub_eq_zero] at h
   rw [h]
   exact Submodule.add_mem _ (Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, by simp⟩))
@@ -640,8 +641,8 @@ noncomputable def signedMorseCohomologyOneBasisCircleCosTwo :
       (hf.comp_fst_add_comp_snd_chartedSpaceProd hf') R hsq₁).homology 1) :=
   Basis.mk
     (linearIndependent_homologyπ_circleCosTwo hX hX' hf hf' hsq₁ α β' hα hβ' z₁ z₁' hz₁ hz₁')
-    (span_homologyπ_circleCosTwo hX hX' 𝔬 𝔬' hf hf' hsq₁ one_pos one_pos oS α β' hα hβ' z₁ z₁'
-      hz₁ hz₁').ge
+    (span_range_homologyπ_circleCosTwo_eq_top hX hX' 𝔬 𝔬' hf hf' hsq₁ one_pos one_pos oS α β' hα hβ'
+      z₁ z₁' hz₁ hz₁').ge
 
 /-- The basis `signedMorseCohomologyOneBasisCircleCosTwo` of `H¹` of the two-torus consists of the
 classes of `a = α × ε'` and `b' = ε × β'`. -/
