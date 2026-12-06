@@ -37,8 +37,8 @@ essentially bounded field of maps after a first-order operator is the first-orde
 composite field (`TauCeti.jetOperator_comp_eq_operatorMultiplication_comp`), so that a right
 inverse of the operator of `N` gives one of the operator of `G ∘ N` when `G` has essentially bounded
 pointwise right inverses (`TauCeti.jetOperator_comp_comp_operatorMultiplication_eq_id`), the
-operators of `N` and `G ∘ N` have the same kernel when `G` has essentially bounded pointwise left
-inverses (`TauCeti.ker_jetOperator_comp_comp`), and when `G` has essentially bounded pointwise
+operators of `N` and `G ∘ N` have the same kernel when `G` is injective almost everywhere
+(`TauCeti.ker_jetOperator_comp_comp`), and when `G` has essentially bounded pointwise
 two-sided inverses they have the same index (`TauCeti.index_jetOperator_comp_comp`) and the second
 is Fredholm when the first is (`TauCeti.isFredholm_jetOperator_comp_comp`). It depends
 Lipschitz-continuously on `M` in `L^∞` (`TauCeti.norm_jetOperator_sub_le`): a measurable change
@@ -250,14 +250,13 @@ theorem index_jetOperator_comp_comp {μ : Measure (ℝ × ℝ)}
   rw [jetOperator_comp_eq_operatorMultiplication_comp hG hN, ← he, ContinuousLinearMap.comp_assoc,
     ContinuousLinearMap.index_equiv_comp]
 
-/-- **The kernel after a field of injective maps.** If the essentially bounded field `G` of maps
-has essentially bounded pointwise left inverses `G'`, then on a space of jets mapped in by `ι` the
-operator of the composite field `G ∘ N` has the same kernel as the operator of `N`. -/
+/-- **The kernel after a field of injective maps.** If the essentially bounded field `G` of maps is
+injective almost everywhere, then on a space of jets mapped in by `ι` the operator of the composite
+field `G ∘ N` has the same kernel as the operator of `N`. -/
 theorem ker_jetOperator_comp_comp {μ : Measure (ℝ × ℝ)}
     {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {G : ℝ × ℝ → W →L[ℝ] U} {G' : ℝ × ℝ → U →L[ℝ] W} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
-    (hG : MemLp G ∞ μ) (hG' : MemLp G' ∞ μ) (hN : MemLp N ∞ μ)
-    (hG'G : ∀ᵐ z ∂μ, (G' z).comp (G z) = ContinuousLinearMap.id ℝ W)
+    {G : ℝ × ℝ → W →L[ℝ] U} {N : ℝ × ℝ → V × V × V →L[ℝ] W}
+    (hG : MemLp G ∞ μ) (hN : MemLp N ∞ μ) (hGinj : ∀ᵐ z ∂μ, Function.Injective (G z))
     (ι : X →L[ℝ] Lp (V × V × V) p μ) :
     ((jetOperator p μ fun z ↦ (G z).comp (N z)).comp ι).ker =
       ((jetOperator p μ N).comp ι).ker := by
@@ -265,12 +264,13 @@ theorem ker_jetOperator_comp_comp {μ : Measure (ℝ × ℝ)}
   ext f
   simp only [LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ContinuousLinearMap.comp_apply]
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
-  -- Multiplication by `G'` undoes multiplication by `G`.
-  have key := DFunLike.congr_fun
-    (Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id (p := p) hG hG'
-      hG'G) (jetOperator p μ N (ι f))
-  rw [ContinuousLinearMap.comp_apply, h, map_zero, ContinuousLinearMap.id_apply] at key
-  exact key.symm
+  -- Pointwise, `G z` sends the value of the operator of `N` to `0`, so that value vanishes.
+  refine Lp.ext ?_
+  filter_upwards [Lp.operatorMultiplication_ae (hG.toLp G) (jetOperator p μ N (ι f)),
+    hG.coeFn_toLp, hGinj, h ▸ Lp.coeFn_zero U p μ, Lp.coeFn_zero W p μ] with z h₁ h₂ h₃ h₄ h₅
+  rw [h₅]
+  refine h₃ ?_
+  rw [Pi.zero_apply, map_zero, ← h₂, ← h₁, h₄, Pi.zero_apply]
 
 /-- **Fredholm operators after an invertible field of maps.** If the essentially bounded field `G`
 of maps has essentially bounded pointwise two-sided inverses `G'` and the operator of `N` on a

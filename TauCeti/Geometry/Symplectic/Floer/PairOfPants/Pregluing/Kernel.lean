@@ -173,7 +173,8 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd
       (ω.floerSobolevOperator 2 (fun p y ↦ (Jq p.2 y).toLinearMap.toContinuousLinearMap)
         (fun _ _ ↦ 0) (fun p ↦ positiveEndHamiltonian H q p.2) v).ker := by
     rw [floerSobolevOperator_def]
-    exact ker_jetOperator_comp_comp hRot hRot' hFv hG'G _
+    exact ker_jetOperator_comp_comp hRot hFv
+      (hG'G.mono fun ζ h ↦ Function.LeftInverse.injective (DFunLike.congr_fun h)) _
   have : FiniteDimensional ℝ ((jetOperator 2 (volume.restrict thricePuncturedSphereReal)
       (ω.floerConformalJetCoeff cylindricalWeight
         (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u)).comp
