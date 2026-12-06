@@ -353,8 +353,9 @@ commutes with fibrewise multiplication by `i` on the Sobolev sections of the tri
 fibre `F` (`TauCeti.SobolevSection.almostComplexStructure`). -/
 theorem compDiffeomorphL_almostComplexStructure (w : SobolevSection B μ p k) :
     compDiffeomorphL A B φ μ p k (almostComplexStructure B μ p k w) =
-      almostComplexStructure A μ p k (compDiffeomorphL A B φ μ p k w) :=
-  compLocalDiffeomorphL_almostComplexStructure w
+      almostComplexStructure A μ p k (compDiffeomorphL A B φ μ p k w) := by
+  rw [compDiffeomorphL_eq_compLocalDiffeomorphL]
+  exact compLocalDiffeomorphL_almostComplexStructure w
 
 end SobolevSection
 
