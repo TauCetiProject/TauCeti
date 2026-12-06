@@ -81,10 +81,11 @@ noncomputable def IsAlgClosed.algHomEquiv : (R →ₐ[R₀] K) ≃ (R →ₐ[R�
     left_inv δ := by
       ext r
       simp only [AlgHom.comp_apply, AlgEquiv.coe_toAlgHom, AlgEquiv.symm_apply_eq]
-      exact Subtype.ext (by simp [he, AlgHom.codRestrict, RingHom.codRestrict])
+      exact Subtype.ext <| by
+        simpa [he] using AlgHom.coe_codRestrict ((IsScalarTower.toAlgHom R₀ K L).comp δ) _ _ r
     right_inv γ := by
       ext r
-      simp [← he, AlgHom.codRestrict, RingHom.codRestrict] }
+      simpa [← he] using AlgHom.coe_codRestrict γ _ _ r }
 
 @[simp]
 theorem IsAlgClosed.algHomEquiv_apply (δ : R →ₐ[R₀] K) (r : R) :
