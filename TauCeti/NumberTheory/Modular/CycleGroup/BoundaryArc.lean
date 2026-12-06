@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Complex.UpperHalfPlane.Geodesic.Segment
 public import TauCeti.NumberTheory.Modular.CycleGroup.BoundaryWord
 public import TauCeti.NumberTheory.Modular.CycleGroup.Polygon
 import TauCeti.Algebra.Order.BigOperators.Group.List
-import TauCeti.Analysis.Complex.NormSq
 import TauCeti.NumberTheory.Modular.Stabilizer
 
 /-!
@@ -35,7 +34,8 @@ circles about `N_k` and `N_(k+1)`. For `0 ≤ k < ℓ`:
   that point (`TauCeti.ModularGroup.normSq_sub_eq_one_iff_eq_boundaryArcStart`,
   `TauCeti.ModularGroup.normSq_sub_eq_one_iff_eq_boundaryArcEnd`).
 * The part of `A_k` inside the polygon is exactly the retained arc `[a_k, b_k]`
-  (`TauCeti.ModularGroup.range_geodesicLine_inter_cyclePolygon_eq_geodesicSegment_boundaryArc`).
+  (`range_geodesicLine_inter_cyclePolygon_eq_geodesicSegment_boundaryArcStart_boundaryArcEnd`
+  in `TauCeti.ModularGroup`).
 * The side pairings glue the retained arcs end to end: `S_(k+1) b_k = a_(k+1)`
   (`TauCeti.ModularGroup.halfTurn_smul_boundaryArcEnd`), and the last end point is glued to the
   translate `a_ℓ = Tᵐ a_0` of the first start point
@@ -425,7 +425,7 @@ theorem geodesicSegment_boundaryArcStart_boundaryArcEnd_subset_cyclePolygon
 /-- **The semicircle `A_k` meets the Ford polygon exactly in the retained arc `[a_k, b_k]`**, for
 `k < ℓ`: the part of `A_k` before `a_k` lies inside the unit disc about `N_k`, and the part after
 `b_k` inside the unit disc about `N_(k+1)`. -/
-theorem range_geodesicLine_inter_cyclePolygon_eq_geodesicSegment_boundaryArc
+theorem range_geodesicLine_inter_cyclePolygon_eq_geodesicSegment_boundaryArcStart_boundaryArcEnd
     (hn : AdmissibleCycle n) {k : ℕ} (hk : k < n.length)
     (h₀ : g • ((0 : ℝ) : OnePoint ℝ) =
       (((n.take k).sum + hjPeriodicEvalConj (n.rotate k) : ℝ) : OnePoint ℝ))
