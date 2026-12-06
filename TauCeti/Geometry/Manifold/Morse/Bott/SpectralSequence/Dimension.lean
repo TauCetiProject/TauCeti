@@ -12,14 +12,15 @@ import TauCeti.Algebra.Homology.SpectralSequence.Degeneration
 /-!
 # Dimensions of the Morse–Bott critical-band spectral sequence
 
-Let a compact boundaryless manifold carry a Morse–Bott function. A monotone sequence
+Let a boundaryless manifold carry a Morse–Bott function. A monotone sequence
 of sublevel sets gives a filtered space. Over a division ring `K`, the dimension of its first page
 at a critical band is the dimension of the relative homology across that band.
 We use the cohomological indexing of `filteredSpaceSpectralSequence`, where this page is
 numbered `2` and bidegree `(p, q)` has homological degree `-(p + q)`.
 
-With coefficients in a field `K` of characteristic two, such as `𝔽₂`, the first page is computed
-by the critical submanifolds themselves. If the piece `S j` has index `r j`, the object at `(p, q)`
+On a compact manifold, with coefficients in a field `K` of characteristic two such as `𝔽₂`,
+the first page is computed by the critical submanifolds themselves. If the piece `S j` has index
+`r j`, the object at `(p, q)`
 with `p + q = -n` has dimension `∑ b_{n - r j}(S j; K)` over the pieces in the `q`th band of index
 at most `n` (`TauCeti.IsMorseBottFamily.finrank_filteredSpaceSpectralSequence_page_two_X`): each
 negative disc bundle contributes the homology of its Thom pair, which over `K` is that of its base
@@ -65,7 +66,8 @@ In both the characteristic-two and the twisted case the statements are instances
 corresponding ones for any division ring `K` and any contributions `d j` of the pieces to the
 dimensions of the homology of the critical bands
 (`IsMorseBottFamily.finrank_filteredSpaceSpectralSequence_page_two_X_of_finrank_sublevelPair` and
-its companions).
+its companions). Properness of `f` suffices for degeneration. For the graded dimensions the cut
+starts below and ends above all values, so its finitely many intervening compact bands cover `M`.
 
 ## Main results
 
@@ -109,6 +111,23 @@ universe u
 
 namespace TauCeti
 
+/-- A critical-band cut bounded at both ends covers the whole manifold by finitely many
+compact bands. This supplies compactness for the abutment dimension formulas. -/
+private theorem IsCriticalBandCut.compactSpace_of_bounds {E H M : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [TopologicalSpace M]
+    [ChartedSpace H M] {f : M → ℝ} {a : ℤ → ℝ} (ha : IsCriticalBandCut I f a)
+    {q₀ q₁ : ℤ} (hq₀ : ∀ x, a q₀ < f x) (hq₁ : ∀ x, f x ≤ a q₁) : CompactSpace M := by
+  have hsub : ∀ q, q₀ ≤ q → IsCompact (f ⁻¹' Iic (a q)) := by
+    apply Int.leInduction
+    · have hempty : f ⁻¹' Iic (a q₀) = ∅ := eq_empty_of_forall_notMem fun x hx ↦ (hq₀ x).not_ge hx
+      exact hempty ▸ isCompact_empty
+    · intro q _ ih
+      rw [← Iic_union_Icc_eq_Iic (ha.isCriticalBand q).lt.le, preimage_union]
+      exact ih.union (ha.isCriticalBand q).isCompact
+  have htop : f ⁻¹' Iic (a (max q₀ q₁)) = univ :=
+    eq_univ_of_forall fun x ↦ (hq₁ x).trans (ha.monotone (le_max_right ..))
+  exact isCompact_univ_iff.mp (htop ▸ hsub _ (le_max_left ..))
+
 section Dimension
 
 open _root_.Module (finrank)
@@ -130,6 +149,8 @@ namespace IsMorseBottFamily
 
 section Contribution
 
+omit [CompactSpace M]
+
 /- In this section the piece `S j` contributes `d j (n - r j)` to the dimension of the homology in
 degree `n` of a band with a single critical value, whenever it lies on that level and `r j ≤ n`. The
 statements of characteristic two and with twisted coefficients below are the instances in which
@@ -147,7 +168,7 @@ variable (hband : open scoped Classical in
 include h hband
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [T2Space M]
-  [CompactSpace M] [∀ j, FiniteDimensional ℝ (E' j)]
+  [∀ j, FiniteDimensional ℝ (E' j)]
   [∀ j, IsManifold (J j) ∞ (S j)] [∀ j, (J j).Boundaryless] in
 open scoped Classical in
 /-- **The first page of the critical-band spectral sequence of a Morse–Bott function from the
@@ -174,6 +195,10 @@ theorem finrank_filteredSpaceSpectralSequence_page_two_X_of_finrank_sublevelPair
     hband hc.1 hc.2 hcrit n]
   simp only [h.forall_mem_Ioc_iff_forall_eq hc hcrit]
 
+variable (hp : IsProperMap f)
+
+include hp
+
 omit [∀ j, FiniteDimensional ℝ (E' j)]
   [∀ j, IsManifold (J j) ∞ (S j)] [∀ j, (J j).Boundaryless] in
 open scoped Classical in
@@ -194,7 +219,7 @@ private theorem exists_sum_ne_zero_of_not_isZero_page_two_X
   let e := filteredSpaceSpectralSequenceFirstPageXIso (Y := TopCat.of M) (ModuleCat.of K K)
     ((sublevel_mono f).comp ha) pq pq.2 (pq.2 + 1) rfl rfl _ rfl n hn
   have := finite_singularHomology_sublevelPair_of_criticalValue (ModuleCat.of K K) h.contMDiff
-    h.contMDiff.continuous.isProperMap hc.1 hc.2 hcrit n
+    hp hc.1 hc.2 hcrit n
   have := Module.Finite.equiv e.symm.toLinearEquiv
   -- Its dimension is a part of the vanishing count.
   have hle : finrank K (((filteredSpaceSpectralSequence (Y := TopCat.of M) (ModuleCat.of K K)
@@ -227,9 +252,9 @@ private theorem isZero_or_isZero_page_two_X
         ((sublevel_mono f).comp ha.monotone)).page 2).X pq') := by
   by_contra hne
   rw [not_or] at hne
-  obtain ⟨n, hn, hcn⟩ := h.exists_sum_ne_zero_of_not_isZero_page_two_X K hband ha.monotone
+  obtain ⟨n, hn, hcn⟩ := h.exists_sum_ne_zero_of_not_isZero_page_two_X K hband hp ha.monotone
     (ha.isCriticalBand _) hne.1
-  obtain ⟨n', hn', hcn'⟩ := h.exists_sum_ne_zero_of_not_isZero_page_two_X K hband ha.monotone
+  obtain ⟨n', hn', hcn'⟩ := h.exists_sum_ne_zero_of_not_isZero_page_two_X K hband hp ha.monotone
     (ha.isCriticalBand _) hne.2
   obtain rfl : n = n' + 1 := by lia
   exact (hlac n').elim hcn' hcn
@@ -238,7 +263,7 @@ omit [∀ j, FiniteDimensional ℝ (E' j)]
   [∀ j, IsManifold (J j) ∞ (S j)] [∀ j, (J j).Boundaryless] in
 open scoped Classical in
 /-- **Lacunary degeneration from the dimensions of the bands.** Let the family `i j : S j → M`
-exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, let `K` be a division ring,
+exhibit `f` as a proper Morse–Bott function on a boundaryless manifold, let `K` be a division ring,
 and suppose the piece `S j` contributes `d j (n - r j)` to the dimension of the relative homology
 in degree `n` of a band with a single critical value, for the pieces on that level with `r j ≤ n`.
 Let `a : ℤ → ℝ` be a critical-band cut of `f`, and write `cₙ = ∑ d j (n - r j)` over the pieces
@@ -251,13 +276,13 @@ theorem filteredSpaceSpectralSequence_page_d_eq_zero_of_finrank_sublevelPair
     ((filteredSpaceSpectralSequence (Y := TopCat.of M) (ModuleCat.of K K)
       ((sublevel_mono f).comp ha.monotone)).page r').d pq pq' = 0 :=
   SpectralSequence.page_d_eq_zero_of_isZero_or_isZero _
-    (fun _ _ ↦ h.isZero_or_isZero_page_two_X K hband hlac ha) r' hr' pq pq'
+    (fun _ _ ↦ h.isZero_or_isZero_page_two_X K hband hp hlac ha) r' hr' pq pq'
 
-omit [∀ j, FiniteDimensional ℝ (E' j)]
+omit hp [∀ j, FiniteDimensional ℝ (E' j)]
   [∀ j, IsManifold (J j) ∞ (S j)] [∀ j, (J j).Boundaryless] in
 open scoped Classical in
 /-- **The graded homology of a lacunary Morse–Bott function from the dimensions of the bands.** Let
-the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold,
+the family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold,
 let `K` be a division ring, and suppose the piece `S j` contributes `d j (n - r j)` to the dimension
 of the relative homology in degree `n` of a band with a single critical value, for the pieces on
 that level with `r j ≤ n`. Let `a : ℤ → ℝ` be a critical-band cut of `f` starting below and ending
@@ -277,11 +302,13 @@ theorem finrank_cokernel_abutmentFiltrationMap_of_finrank_sublevelPair
       ∑ j with (∀ s, f (i j s) ∈ Ioc (a pq.2) (a (pq.2 + 1))) ∧ r j ≤ n, d j (n - r j) := by
   rw [← h.finrank_filteredSpaceSpectralSequence_page_two_X_of_finrank_sublevelPair K hband
     ha.monotone (ha.isCriticalBand _) pq rfl n hn]
+  have := ha.compactSpace_of_bounds hq₀ hq₁
+  have hp := h.contMDiff.continuous.isProperMap
   obtain ⟨e⟩ := nonempty_cokernel_abutmentFiltrationMap_iso_page_two_X_of_isZero_or_isZero
     (Y := TopCat.of M) (ModuleCat.of K K) ((sublevel_mono f).comp ha.monotone)
     (eq_empty_of_forall_notMem fun x hx ↦ (hq₀ x).not_ge hx) (eq_univ_of_forall hq₁)
-    (fun _ hpq' ↦ hpq'.elim (h.isZero_or_isZero_page_two_X K hband hlac ha)
-      fun h' ↦ (h.isZero_or_isZero_page_two_X K hband hlac ha h').symm)
+    (fun _ hpq' ↦ hpq'.elim (h.isZero_or_isZero_page_two_X K hband hp hlac ha)
+      fun h' ↦ (h.isZero_or_isZero_page_two_X K hband hp hlac ha h').symm)
   exact e.toLinearEquiv.finrank_eq
 
 end Contribution
@@ -355,11 +382,12 @@ theorem filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_twistedBettiNumbe
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   h.filteredSpaceSpectralSequence_page_d_eq_zero_of_finrank_sublevelPair K
     (h.finrank_singularHomology_sublevelPair_eq_sum_twistedBettiNumber (by simp) hdim g hV K)
-    hlac ha r' hr' pq pq'
+    h.contMDiff.continuous.isProperMap hlac ha r' hr' pq pq'
 
+omit [CompactSpace M] in
 open scoped Classical in
 /-- **The graded homology of a lacunary Morse–Bott function with twisted coefficients.** Let the
-family `i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, let
+family `i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold, let
 `g j` be smooth fibre metrics on the normal bundles of the pieces, and let the negative normal
 spaces relative to `g j` have local frames of size `r j`, so that they form the negative normal
 bundle `ν⁻ j` of rank `r j`. Let `K` be any field, such as `ℚ`, and let
@@ -378,6 +406,7 @@ theorem finrank_cokernel_abutmentFiltrationMap_of_forall_twistedBettiNumber_eq_z
         ModuleCat K) =
       ∑ j with (∀ s, f (i j s) ∈ Ioc (a pq.2) (a (pq.2 + 1))) ∧ r j ≤ n,
         h.twistedBettiNumber (by simp) hdim g hV K j (n - r j) :=
+  have := ha.compactSpace_of_bounds hq₀ hq₁
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   h.finrank_cokernel_abutmentFiltrationMap_of_finrank_sublevelPair K
@@ -452,11 +481,13 @@ theorem filteredSpaceSpectralSequence_page_d_eq_zero_of_forall_eq_zero_or_eq_zer
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   h.filteredSpaceSpectralSequence_page_d_eq_zero_of_finrank_sublevelPair K
-    (h.finrank_singularHomology_sublevelPair_eq_sum K h2 hr) hlac ha r' hr' pq pq'
+    (h.finrank_singularHomology_sublevelPair_eq_sum K h2 hr)
+    h.contMDiff.continuous.isProperMap hlac ha r' hr' pq pq'
 
+omit [CompactSpace M] in
 open scoped Classical in
 /-- **The graded homology of a lacunary Morse–Bott function in characteristic two.** Let the family
-`i j : S j → M` exhibit `f` as a Morse–Bott function on a compact boundaryless manifold, the piece
+`i j : S j → M` exhibit `f` as a Morse–Bott function on a boundaryless manifold, the piece
 `S j` having index `r j`, let `K` be a field of characteristic two, such as `ZMod 2`, and let
 `a : ℤ → ℝ` be a critical-band cut of `f` starting below and ending above all values of `f`.
 Filter `Hₙ(M; K)` by the images `F_q Hₙ` of the homology of the sublevels `{f ≤ a q}`. If of any
@@ -473,6 +504,7 @@ theorem finrank_cokernel_abutmentFiltrationMap_of_forall_eq_zero_or_eq_zero
         ModuleCat K) =
       ∑ j with (∀ s, f (i j s) ∈ Ioc (a pq.2) (a (pq.2 + 1))) ∧ r j ≤ n,
         bettiNumber K (S j) (n - r j) :=
+  have := ha.compactSpace_of_bounds hq₀ hq₁
   have := I.secondCountableTopology
   have := ChartedSpace.secondCountable_of_sigmaCompact H M
   h.finrank_cokernel_abutmentFiltrationMap_of_finrank_sublevelPair K
