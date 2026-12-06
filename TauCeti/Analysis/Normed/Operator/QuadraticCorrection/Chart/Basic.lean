@@ -103,6 +103,7 @@ theorem mem_chartSolutions {Q : ∀ p, G p} {D N : ∀ p, X → Y p} {e : ∀ p,
 variable {Q : ∀ p, G p} {D N : ∀ p, X → Y p} {e : ∀ p, Y p} {Φ : P → X → V} {Ψ : P → X → Z}
 
 /-- The solutions seen by a chart grow with the parameter set and the radius. -/
+@[gcongr]
 theorem chartSolutions_mono {U U' : Set P} {r r' : ℝ} (hU : U ⊆ U') (hr : r ≤ r') :
     chartSolutions Q D N e Φ Ψ U r ⊆ chartSolutions Q D N e Φ Ψ U' r' := by
   intro z hz

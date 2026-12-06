@@ -34,7 +34,7 @@ vortices, and gauge transformations acting on a slice. The laws that do not ment
   `g '' U` (`TauCeti.image_chartSolutions_subset`). No uniqueness is needed for this.
 * In the uniqueness ball it commutes with the corrections: if `x p` is the correction at every
   `p ∈ U`, then `x (g p) = A p (x p)` whenever `p` and `g p` lie in `U`
-  (`TauCeti.ChartSymmetry.apply_apply_eq_apply_of_add_add_eq_zero`). If moreover
+  (`TauCeti.ChartSymmetry.apply_apply_eq_apply_apply_of_add_add_eq_zero`). If moreover
   `Φ (g p) (A p y) = T p (Φ p y)`, the reduced section is equivariant, `F (g p) = T p (F p)`
   (`TauCeti.ChartSymmetry.apply_apply_eq_apply_apply_of_forall_apply_apply_eq`). A zero `p` of
   `F` in `U` with `g p ∈ U` is mapped to a zero of `F` in `U`
@@ -54,12 +54,12 @@ every `γ`, and a `Γ`-invariant parameter set `U`, the solutions seen by the ch
 `Γ`-invariant set (`TauCeti.smul_chartSolutions`), the correction at `p` is fixed by the maps
 `A γ p` of the stabilizer of `p` (`TauCeti.ChartSymmetry.apply_eq_self_of_mem_stabilizer`), and
 the reduced section is equivariant
-(`TauCeti.ChartSymmetry.apply_smul_eq_apply_apply_of_forall_apply_apply_eq`).
+(`TauCeti.ChartSymmetry.apply_apply_eq_apply_apply_of_forall_apply_apply_eq` with `g := (γ • ·)`).
 
 ## Main results
 
 * `TauCeti.image_chartSolutions_subset`: a symmetry of a chart carries its solutions to solutions.
-* `TauCeti.ChartSymmetry.apply_apply_eq_apply_of_add_add_eq_zero`: the corrections are
+* `TauCeti.ChartSymmetry.apply_apply_eq_apply_apply_of_add_add_eq_zero`: the corrections are
   equivariant.
 * `TauCeti.ChartSymmetry.apply_eq_self_of_apply_eq_of_add_add_eq_zero`,
   `TauCeti.ChartSymmetry.apply_eq_self_of_mem_stabilizer`: the stabilizer of a parameter fixes
@@ -163,7 +163,7 @@ include hAQ hA hS hDQ hQ hN hrδ hr hx in
 correction at every `p ∈ U`. If a symmetry of the chart maps `p ∈ U` to `g p ∈ U`, then
 `x (g p) = A p (x p)`: the image of the correction at `p` is a solution at `g p` in the uniqueness
 ball, so it is the correction there. -/
-theorem apply_apply_eq_apply_of_add_add_eq_zero {p : P} (hp : p ∈ U) (hgp : g p ∈ U) :
+theorem apply_apply_eq_apply_apply_of_add_add_eq_zero {p : P} (hp : p ∈ U) (hgp : g p ∈ U) :
     x (g p) = A p (x p) := by
   obtain ⟨hxQ, hxr, hxe⟩ := hx p hp
   obtain ⟨hgQ, hgr, hge⟩ := hx (g p) hgp
@@ -175,7 +175,8 @@ include hAQ hA hS hDQ hQ hN hrδ hr hx in
 `p ∈ U`, then `A p` fixes the correction at `p`. -/
 theorem apply_eq_self_of_apply_eq_of_add_add_eq_zero {p : P} (hp : p ∈ U) (hgp : g p = p) :
     A p (x p) = x p := by
-  have h := apply_apply_eq_apply_of_add_add_eq_zero hAQ hA hS hDQ hQ hN hrδ hr hx hp (by rwa [hgp])
+  have h := apply_apply_eq_apply_apply_of_add_add_eq_zero hAQ hA hS hDQ hQ hN hrδ hr hx hp
+    (by rwa [hgp])
   rw [hgp] at h
   exact h.symm
 
@@ -187,7 +188,7 @@ maps `p ∈ U` to `g p ∈ U`, then `F (g p) = T p (F p)`. -/
 theorem apply_apply_eq_apply_apply_of_forall_apply_apply_eq {T : P → V → V} {F : P → V}
     (hΦT : ∀ p y, Φ (g p) (A p y) = T p (Φ p y)) (hF : ∀ p ∈ U, F p = Φ p (x p)) {p : P}
     (hp : p ∈ U) (hgp : g p ∈ U) : F (g p) = T p (F p) := by
-  rw [hF _ hgp, apply_apply_eq_apply_of_add_add_eq_zero hAQ hA hS hDQ hQ hN hrδ hr hx hp hgp,
+  rw [hF _ hgp, apply_apply_eq_apply_apply_of_add_add_eq_zero hAQ hA hS hDQ hQ hN hrδ hr hx hp hgp,
     hΦT, hF p hp]
 
 include hAQ hA hS hDQ hQ hN hrδ hr hx in
@@ -200,7 +201,7 @@ theorem apply_mem_preimage_zero_inter {F : P → V}
     (hp : p ∈ F ⁻¹' {0} ∩ U) (hgp : g p ∈ U) : g p ∈ F ⁻¹' {0} ∩ U := by
   refine ⟨?_, hgp⟩
   rw [mem_preimage, mem_singleton_iff, hF _ hgp,
-    apply_apply_eq_apply_of_add_add_eq_zero hAQ hA hS hDQ hQ hN hrδ hr hx hp.2 hgp]
+    apply_apply_eq_apply_apply_of_add_add_eq_zero hAQ hA hS hDQ hQ hN hrδ hr hx hp.2 hgp]
   exact hΦ p _ ((hF p hp.2).symm.trans hp.1)
 
 include hAQ hA hS hDQ hQ hN hrδ hr hx in
@@ -225,7 +226,7 @@ theorem apply_eq_self_of_injOn_of_add_add_eq_zero {F : P → V}
     (hp : p ∈ F ⁻¹' {0} ∩ U) (hgp : g p ∈ U) : g p = p := by
   refine hinj (apply_mem_preimage_zero_inter hAQ hA hS hDQ hQ hN hrδ hr hx hΦ hF hp hgp) hp ?_
   dsimp only
-  rw [apply_apply_eq_apply_of_add_add_eq_zero hAQ hA hS hDQ hQ hN hrδ hr hx hp.2 hgp, hΨ]
+  rw [apply_apply_eq_apply_apply_of_add_add_eq_zero hAQ hA hS hDQ hQ hN hrδ hr hx hp.2 hgp, hΨ]
 
 end Symmetry
 
@@ -257,18 +258,6 @@ theorem apply_eq_self_of_mem_stabilizer {p : P} (hp : p ∈ U) {γ : Γ}
     (hγ : γ ∈ MulAction.stabilizer Γ p) : A γ p (x p) = x p :=
   apply_eq_self_of_apply_eq_of_add_add_eq_zero (hAQ γ) (hA γ) (hS γ) hDQ hQ hN hrδ hr hx hp
     (MulAction.mem_stabilizer_iff.1 hγ)
-
-omit [Zero V] in
-include hAQ hA hS hDQ hQ hN hrδ hr hx in
-/-- **The reduced section is equivariant for a group of symmetries.** In the uniqueness ball,
-with a group `Γ` of symmetries of the chart and `Φ (γ • p) (A γ p y) = T γ p (Φ p y)`, a map `F`
-agreeing on `U` with the reduced section satisfies `F (γ • p) = T γ p (F p)` whenever `p` and
-`γ • p` lie in `U`. -/
-theorem apply_smul_eq_apply_apply_of_forall_apply_apply_eq {T : Γ → P → V → V} {F : P → V}
-    (hΦT : ∀ γ p y, Φ (γ • p) (A γ p y) = T γ p (Φ p y)) (hF : ∀ p ∈ U, F p = Φ p (x p)) (γ : Γ)
-    {p : P} (hp : p ∈ U) (hγp : γ • p ∈ U) : F (γ • p) = T γ p (F p) :=
-  apply_apply_eq_apply_apply_of_forall_apply_apply_eq (hAQ γ) (hA γ) (hS γ) hDQ hQ hN hrδ hr hx
-    (hΦT γ) hF hp hγp
 
 end Group
 
