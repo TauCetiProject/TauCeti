@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Basis.Defs
+public import TauCeti.RepresentationTheory.PeriodRing.Admissible
 public import TauCeti.RepresentationTheory.PeriodRing.Regular
 import TauCeti.LinearAlgebra.Basis.FixedBySemilinear
+import TauCeti.RepresentationTheory.PeriodRing.Filter.Basis
 
 /-!
 # Bases of invariant vectors over a regular period ring
@@ -22,6 +24,10 @@ field `E`, so in particular `c ∣ b`; this is the hypothesis of
 ## Main results
 
 * `TauCeti.IsRegularPeriodRing.exists_basis_forall_apply_eq`: a basis of invariant vectors.
+* `Representation.exists_basis_mem_periodInvariants`,
+  `Representation.periodComparison_surjective_iff_exists_basis`: for a regular period ring `B`,
+  global `B`-admissibility is equivalent to `B ⊗[F] V` admitting a `B`-basis of `G`-invariant
+  periods.
 
 ## References
 
@@ -58,3 +64,37 @@ theorem exists_basis_forall_apply_eq (h : IsRegularPeriodRing F E G B)
   exact ⟨algebraMap E B e, by rw [← he, mul_comm]⟩
 
 end TauCeti.IsRegularPeriodRing
+
+open scoped TensorProduct
+
+namespace Representation
+
+variable {F G B E V : Type*} [Field F] [CommRing B] [Algebra F B] [AddCommGroup V] [Module F V]
+  [Monoid G] [MulSemiringAction G B] [SMulCommClass G F B] [Field E] [Algebra E B]
+  [SMulCommClass F E B] [SMulCommClass G E B] (ρ : Representation F G V)
+
+/-- For a regular period ring `B`, if `periodComparison B E` is surjective then `B ⊗[F] V` has a
+`B`-basis of elements of `periodInvariants B E`. -/
+theorem exists_basis_mem_periodInvariants (h : TauCeti.IsRegularPeriodRing F E G B)
+    (hsurj : Function.Surjective (ρ.periodComparison B E)) :
+    ∃ (s : Set (B ⊗[F] V)) (b : Basis s B (B ⊗[F] V)), ∀ i, b i ∈ ρ.periodInvariants B E := by
+  have := h.isDomain
+  have hfrac : ∀ ⦃b c : B⦄, c ≠ 0 → (∀ᶠ g in (⊤ : Filter G), (g • b) * c = b * (g • c)) →
+      c ∣ b := fun b c hc hbc ↦ by
+    obtain ⟨e, he⟩ := h.exists_algebraMap_mul_eq hc (Filter.eventually_top.mp hbc)
+    exact ⟨algebraMap E B e, by rw [← he, mul_comm]⟩
+  obtain ⟨s, b, hb⟩ := ρ.exists_basis_mem_periodInvariantsFilter ⊤ hfrac
+    ((ρ.periodComparisonFilter_surjective_top_iff (B := B) (E := E)).mpr hsurj)
+  exact ⟨s, b, fun i ↦ (ρ.periodInvariantsFilter_top (B := B) (E := E)) ▸ hb i⟩
+
+/-- For a regular period ring `B`, `periodComparison B E` is surjective if and only if `B ⊗[F] V`
+admits a `B`-basis of elements of `periodInvariants B E`. -/
+theorem periodComparison_surjective_iff_exists_basis (h : TauCeti.IsRegularPeriodRing F E G B) :
+    Function.Surjective (ρ.periodComparison B E) ↔
+      ∃ (s : Set (B ⊗[F] V)) (b : Basis s B (B ⊗[F] V)), ∀ i, b i ∈ ρ.periodInvariants B E :=
+  ⟨ρ.exists_basis_mem_periodInvariants h, fun ⟨_, b, hb⟩ ↦
+    (ρ.periodComparisonFilter_surjective_top_iff (B := B) (E := E)).mp <|
+      ρ.periodComparisonFilter_surjective_of_basis ⊤ b fun i ↦
+        (ρ.periodInvariantsFilter_top (B := B) (E := E)).symm ▸ hb i⟩
+
+end Representation
