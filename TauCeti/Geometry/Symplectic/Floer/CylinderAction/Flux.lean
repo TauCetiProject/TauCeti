@@ -29,8 +29,9 @@ Since `J ∂_s u = ∂_t u - X`, it is
 `σ(J ∂_s u, ∂_s u) = -(σ(∂_s u, ∂_t u) + θ_t(∂_s u))`
 
 (`TauCeti.AlmostComplexStructure.apply_apply_self_eq_neg_of_add_apply_sub_eq_zero`), minus the sum
-of the area density and the flux density. Over a rectangle `[a₁, b₁] × [a₂, b₂]` the energy is
-therefore minus the area `∫ u^* σ` minus the flux `∫ ∫ θ_t(∂_s u) ds dt`
+of the area density and the flux density; in particular it is continuous whatever the regularity
+of `J` (`TauCeti.continuousOn_apply_apply_self`). Over a rectangle `[a₁, b₁] × [a₂, b₂]` the energy
+is therefore minus the area `∫ u^* σ` minus the flux `∫ ∫ θ_t(∂_s u) ds dt`
 (`TauCeti.setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add`); on the strip
 `[s₀, s₁] × [0, 1]` it is minus the action with a flux term `TauCeti.cylinderFluxAction` of the
 cylinder `u` rescaled to `[0, 1] × [0, 1]`
@@ -54,6 +55,7 @@ particular, when `σ(J ·, ·)` is nonnegative this integral is nonpositive
 
 * `TauCeti.AlmostComplexStructure.apply_apply_self_eq_neg_of_add_apply_sub_eq_zero`: the energy
   density of the Floer equation with a flux term.
+* `TauCeti.continuousOn_apply_apply_self`: the energy density of a Floer cylinder is continuous.
 * `TauCeti.setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add`: the energy over a rectangle
   is minus the area minus the flux.
 * `TauCeti.setIntegral_apply_apply_self_eq_neg_cylinderFluxAction`: the energy over a strip is
@@ -112,6 +114,70 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I 1 M]
   {σ : RoughForm I M ℝ 2} {X : ℝ → (x : M) → TangentSpace I x} {u : ℝ × ℝ → M}
 
+/-- The flux density `θ_t(∂_s u)` of a `C¹` map is continuous on a rectangle `[a₁, b₁] × [a₂, b₂]`
+over whose times the one-forms `θ_t = ι_(X_t) σ` are jointly continuous in the time and the
+point. -/
+private theorem continuousOn_fluxDensity {a b : ℝ × ℝ} (hθ : ∀ x, ∀ t ∈ Icc a.2 b.2,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (RoughForm.interior (X q.1) σ q.2)) (t, x))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u) :
+    ContinuousOn (fun z : ℝ × ℝ ↦ RoughForm.interior (X z.2) σ (u z)
+      fun _ ↦ Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1) (Icc a b) := by
+  intro z hz
+  have h := ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family
+    (hθ (u (z.1, z.2)) z.2 ⟨hz.1.2, hz.2.2⟩)
+    (θ := fun t ↦ RoughForm.interior (X t) σ) (γ := fun t s ↦ u (s, t)) (s := z.2) (t := z.1)
+    ((contMDiff_prod_modelWithCornersSelf_iff.2
+      (hu.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) (z.2, z.1))
+  exact (h.comp_of_eq continuous_swap.continuousAt rfl).continuousWithinAt
+
+omit [IsManifold I 1 M] in
+/-- Where a `C¹` map solves the Floer equation `∂_s u + J (∂_t u - X_t(u)) = 0`, its energy density
+`σ(J ∂_s u, ∂_s u)` is minus the area density `σ(∂_s u, ∂_t u)` minus the flux density
+`θ_t(∂_s u)`. -/
+private theorem apply_apply_self_eq_neg_add_fluxDensity (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z))) {z : ℝ × ℝ}
+    (hJ : mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0) :
+    σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
+      -(σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] +
+        RoughForm.interior (X z.2) σ (u z)
+          fun _ ↦ Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1) := by
+  have hvel : Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1 =
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) :=
+    Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t)) (t := z.2)
+      ((hu z).mdifferentiableAt one_ne_zero)
+  rw [(J z).apply_apply_self_eq_neg_of_add_apply_sub_eq_zero (σ (u z)) hJ]
+  simp only [RoughForm.interior_apply, hvel]
+  -- The interior product inserts `X` in front of `![∂_s u]`, which is `![X, ∂_s u]` entrywise.
+  congr 3
+  funext i
+  fin_cases i <;> rfl
+
+/-- **The energy density of a Floer cylinder with a flux term is continuous.** Let `σ` be a
+continuous two-form and `X_t` a time-dependent vector field whose one-forms `θ_t = ι_(X_t) σ` are
+jointly continuous in the time and the point. If a `C¹` map `u` solves the Floer equation
+`∂_s u + J (∂_t u - X_t(u)) = 0` on the rectangle `[a₁, b₁] × [a₂, b₂]`, for any almost complex
+structures `J`, not necessarily continuous in `z`, then its energy density `σ(J ∂_s u, ∂_s u)` is
+continuous on the rectangle. -/
+theorem continuousOn_apply_apply_self (hσ : IsSmoothForm I 0 σ) {a b : ℝ × ℝ}
+    (hθ : ∀ x, ∀ t ∈ Icc a.2 b.2,
+      ContMDiffAt (𝓘(ℝ, ℝ).prod I) (I.prod 𝓘(ℝ, E [⋀^Fin 1]→L[ℝ] ℝ)) 0
+        (fun q : ℝ × M ↦ Bundle.TotalSpace.mk' (E [⋀^Fin 1]→L[ℝ] ℝ)
+          (E := fun y : M ↦ TangentSpace I y [⋀^Fin 1]→L[ℝ] Bundle.Trivial M ℝ y) q.2
+          (RoughForm.interior (X q.1) σ q.2)) (t, x))
+    (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
+    (J : (z : ℝ × ℝ) → AlmostComplexStructure (TangentSpace I (u z)))
+    (hJ : ∀ z ∈ Icc a b, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) +
+      J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1) - X z.2 (u z)) = 0) :
+    ContinuousOn (fun z ↦ σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)]) (Icc a b) :=
+  ((hσ.continuous_apply_mfderiv hu (1, 0) (0, 1)).continuousOn.add
+    (continuousOn_fluxDensity hθ hu)).neg.congr fun z hz ↦
+      apply_apply_self_eq_neg_add_fluxDensity hu J (hJ z hz)
+
 /-- **The energy of a Floer cylinder with a flux term over a rectangle.** Let `σ` be a continuous
 two-form and `X_t` a time-dependent vector field whose one-forms `θ_t = ι_(X_t) σ` are jointly
 continuous in the time and the point. If a `C¹` map `u` solves the Floer equation
@@ -134,35 +200,13 @@ theorem setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add (hσ : IsSmoot
         ∫ t in a.2..b.2, pathIntegral (RoughForm.interior (X t) σ) (fun s ↦ u (s, t)) a.1 b.1) := by
   -- The flux density `θ_t(∂_s u)`, written with the velocity of the curve `s ↦ u (s, t)`.
   set F : ℝ × ℝ → ℝ := fun z ↦ RoughForm.interior (X z.2) σ (u z)
-    fun _ ↦ Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1 with hF
-  have hvel (z : ℝ × ℝ) : Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1 =
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0) :=
-    Manifold.curveVelocity_eq_mfderiv_fst (f := fun s t ↦ u (s, t)) (t := z.2)
-      ((hu z).mdifferentiableAt one_ne_zero)
-  -- Pointwise, the energy density is minus the area density minus the flux density.
-  have hpt : ∀ z ∈ Icc a b, σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
-      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
-      -(σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] + F z) := by
-    intro z hz
-    rw [(J z).apply_apply_self_eq_neg_of_add_apply_sub_eq_zero (σ (u z)) (hJ z hz), hF]
-    simp only [RoughForm.interior_apply, hvel]
-    -- The interior product inserts `X` in front of `![∂_s u]`, which is `![X, ∂_s u]` entrywise.
-    congr 3
-    funext i
-    fin_cases i <;> rfl
+    fun _ ↦ Manifold.curveVelocity I (fun s ↦ u (s, z.2)) z.1
   -- Both densities are continuous on the rectangle, hence integrable there.
   have hA : IntegrableOn (fun z ↦ σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0),
       mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)]) (Icc a b) :=
     (hσ.continuous_apply_mfderiv hu (1, 0) (0, 1)).continuousOn.integrableOn_compact isCompact_Icc
-  have hFc : ContinuousOn F (Icc a b) := by
-    intro z hz
-    have h := ContMDiffAt.continuousAt_apply_curveVelocity_family_of_family
-      (hθ (u (z.1, z.2)) z.2 ⟨hz.1.2, hz.2.2⟩)
-      (θ := fun t ↦ RoughForm.interior (X t) σ) (γ := fun t s ↦ u (s, t)) (s := z.2) (t := z.1)
-      ((contMDiff_prod_modelWithCornersSelf_iff.2
-        (hu.comp (contDiff_snd.prodMk contDiff_fst).contMDiff)) (z.2, z.1))
-    exact (h.comp_of_eq continuous_swap.continuousAt rfl).continuousWithinAt
-  have hFi : IntegrableOn F (Icc a b) := hFc.integrableOn_compact isCompact_Icc
+  have hFi : IntegrableOn F (Icc a b) :=
+    (continuousOn_fluxDensity hθ hu).integrableOn_compact isCompact_Icc
   -- The flux density integrates, by Fubini, to the time integral of the line integrals.
   have hflux : ∫ z in Icc a b, F z =
       ∫ t in a.2..b.2, pathIntegral (RoughForm.interior (X t) σ) (fun s ↦ u (s, t)) a.1 b.1 := by
@@ -171,6 +215,11 @@ theorem setIntegral_apply_apply_self_eq_neg_rectangleIntegral_add (hσ : IsSmoot
       intervalIntegral.integral_of_le hab.2, ← integral_Icc_eq_integral_Ioc]
     refine setIntegral_congr_fun measurableSet_Icc fun t _ ↦ ?_
     rw [pathIntegral_def, intervalIntegral.integral_of_le hab.1, ← integral_Icc_eq_integral_Ioc]
+  -- Pointwise, the energy density is minus the area density minus the flux density.
+  have hpt : ∀ z ∈ Icc a b, σ (u z) ![J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)),
+      mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0)] =
+      -(σ (u z) ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)] + F z) :=
+    fun z hz ↦ apply_apply_self_eq_neg_add_fluxDensity hu J (hJ z hz)
   rw [setIntegral_congr_fun measurableSet_Icc hpt, integral_neg, integral_add hA hFi,
     hσ.setIntegral_eq_rectangleIntegral hu hab, hflux]
 

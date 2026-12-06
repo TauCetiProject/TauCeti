@@ -503,14 +503,9 @@ theorem exists_isComassBounded_setOf_exists_isCurveClass {ι : Type*} [Fintype �
       (closedFormHomologyPeriod σ) K {A | ∃ p, (J p).IsCurveClass I' A} := by
   choose K hK hζ using fun i ↦
     exists_abs_closedFormHomologyPeriod_le_mul_of_mem_closure_isCurveClass I' hJ hσ (ζ i)
-  refine ⟨∑ i, K i, fun A ⟨p, hA⟩ ↦ hA.closedFormHomologyPeriod_pos (hσ p), fun A hA ↦ ?_⟩
-  have hAc := AddSubmonoid.subset_closure hA
-  have harea := closedFormHomologyPeriod_nonneg_of_mem_closure_isCurveClass I' hσ hAc
-  refine (pi_norm_le_iff_of_nonneg
-    (mul_nonneg (Finset.sum_nonneg fun i _ ↦ hK i) harea)).2 fun i ↦ ?_
-  rw [AddMonoidHom.coe_toIntLinearMap, AddMonoidHom.pi_apply, Real.norm_eq_abs]
-  have hKi : K i ≤ ∑ i, K i := Finset.single_le_sum (fun i _ ↦ hK i) (Finset.mem_univ i)
-  exact (hζ i A hAc).trans (mul_le_mul_of_nonneg_right hKi harea)
+  exact ⟨∑ i, K i, IsComassBounded.pi_of_abs_le_mul
+    (fun A ⟨p, hA⟩ ↦ hA.closedFormHomologyPeriod_pos (hσ p)) hK
+    fun i A hA ↦ hζ i A (AddSubmonoid.subset_closure hA)⟩
 
 variable [I.Boundaryless]
 

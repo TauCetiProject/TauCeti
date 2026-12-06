@@ -17,7 +17,8 @@ The sine of `x * π / l` is positive for real `0 < x < l` (in particular `sin (�
 `x > 1`), the sine of `π * x` is positive for `0 < x < 1`, and the cosine of `π / x` is positive for
 real `x > 2`.
 The sine of `π * x` is nonzero for nonzero `x ∈ (-1, 1)`, a criterion used to detect nonflat
-Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`. The sine is nonpositive
+Schwarz–Christoffel turns. The sine exceeds `1/2` on `(π/6, 5π/6)`, and the cosine is at least
+`1/2` on `[-π/3, π/3]` (`TauCeti.two_inv_le_cos_of_abs_le`). The sine is nonpositive
 on `[π, 2π]` and negative on `(π, 2π)`. For real `a < 1` the quantity `1 - a sin² θ` is
 positive, a bound `a sin² φ < 1` with `φ ≤ π / 2` gives `a sin² θ < 1` for `|θ| ≤ φ`, and
 `1 - k² ≤ 1 - k² sin² θ ≤ 1` for every real `k`. Jordan's inequality gives `θ ≤ π / 2 * sin θ` on
@@ -223,6 +224,11 @@ theorem two_inv_lt_sin_of_mem_Ioo {θ : ℝ} (hθ : θ ∈ Set.Ioo (π / 6) (5 *
   have := sin_sub_sin θ (π / 6)
   rw [sin_pi_div_six] at this
   nlinarith [mul_pos hs hc]
+
+/-- On `[-π/3, π/3]`, `cos x ≥ 1/2`. -/
+theorem two_inv_le_cos_of_abs_le {x : ℝ} (hx : |x| ≤ π / 3) : 2⁻¹ ≤ cos x := by
+  rw [← cos_abs x, ← one_div, ← cos_pi_div_three]
+  exact cos_le_cos_of_nonneg_of_le_pi (abs_nonneg x) (by linarith [pi_pos]) hx
 
 /-- For a real denominator greater than one, the sine of `π / x` is positive. -/
 theorem sin_pi_div_pos {x : ℝ} (hx : 1 < x) : 0 < sin (π / x) := by
