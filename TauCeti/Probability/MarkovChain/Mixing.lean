@@ -50,6 +50,8 @@ of `ℕ∞`, with value `⊤` if there is no such time.
   space with measurable singletons.
 * `Kernel.tvBetweenStarts_add_le`: the bound `D(s + t) ≤ D(s) D(t)`.
 * `Kernel.mixingTime`: the mixing time `t_mix(ε)`.
+* `Kernel.mixingTime_eq_of_map_apply`: conjugating a kernel by a measurable equivalence does not
+  change the mixing time with respect to the transported reference measure.
 * `Kernel.mixingTime_le_iff`: for a Markov kernel on a finite space with measurable
   singletons, `t_mix(ε) ≤ t` exactly when `κ.tvToStationary π t ≤ ε`.
 * `Kernel.tvBetweenStarts_mul_le` and `Kernel.tvToStationary_mul_le`: the bounds
@@ -262,6 +264,14 @@ noncomputable def mixingTime (κ : Kernel α α) (π : Measure α) (ε : ℝ) : 
 /-- The infimum formula for the mixing time. -/
 theorem mixingTime_def (κ : Kernel α α) (π : Measure α) (ε : ℝ) :
     κ.mixingTime π ε = ⨅ (t : ℕ) (_ : κ.tvToStationary π t ≤ ε), (t : ℕ∞) := (rfl)
+
+/-- **Mixing time under a change of state space.** If a measurable equivalence `e` sends every
+row `κ x` to the row `η (e x)`, then the mixing time of `κ` with respect to `π` equals that of
+`η` with respect to the pushforward of `π` along `e`. -/
+theorem mixingTime_eq_of_map_apply {β : Type*} [MeasurableSpace β] {κ : Kernel α α}
+    {η : Kernel β β} (e : α ≃ᵐ β) (h : ∀ x, (κ x).map e = η (e x)) (π : Measure α) (ε : ℝ) :
+    κ.mixingTime π ε = η.mixingTime (π.map e) ε := by
+  simp only [mixingTime_def, tvToStationary_eq_of_map_apply e h]
 
 /-- The mixing time is at most `t` exactly when the distance to the reference measure is at
 most `ε` at some time `s ≤ t`. -/

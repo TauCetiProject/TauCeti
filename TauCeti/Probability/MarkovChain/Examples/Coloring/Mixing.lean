@@ -71,7 +71,8 @@ private theorem tvDist_uniformOn_allowedColors_div_two_le (hq : G.maxDegree < q)
         (uniformOn (G.allowedColors y w : Set (Fin q))) / 2 ≤
       if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0 := by
   split_ifs with hadj
-  · have hdeg : G.degree w < q := (G.degree_le_maxDegree w).trans_lt hq
+  · have hdeg : G.degree w < Fintype.card (Fin q) :=
+      (G.degree_le_maxDegree w).trans_lt (hq.trans_eq (Fintype.card_fin q).symm)
     rw [tvDist_uniformOn_coe_finset (allowedColors_nonempty x hdeg)
       (allowedColors_nonempty y hdeg)]
     set a := #(G.allowedColors x w)
@@ -82,8 +83,8 @@ private theorem tvDist_uniformOn_allowedColors_div_two_le (hq : G.maxDegree < q)
     have hb : b ≤ i + 1 := by
       have := card_allowedColors_le_card_inter_add_one (G := G) (fun u hu ↦ (h u hu).symm) w
       rwa [inter_comm] at this
-    have hqa : q - G.maxDegree ≤ a :=
-      (Nat.sub_le_sub_left (G.degree_le_maxDegree w) q).trans
+    have hqa : q - G.maxDegree ≤ a := by
+      simpa using (Nat.sub_le_sub_left (G.degree_le_maxDegree w) _).trans
         (sub_degree_le_card_allowedColors x w)
     have hm : ((q : ℝ) - G.maxDegree) ≤ (max a b : ℕ) := by
       rw [← Nat.cast_sub hq.le]
@@ -168,7 +169,8 @@ private theorem wassersteinEDist_map_update_le (hq : G.maxDegree < q) {x y : V �
         ((uniformOn (G.allowedColors y w : Set (Fin q))).map
           (MeasurableEquiv.toHamming ∘ Function.update y w)) ≤
       1 + ENNReal.ofReal (if G.Adj w v then ((q : ℝ) - G.maxDegree)⁻¹ else 0) := by
-  have hdeg : G.degree w < q := (G.degree_le_maxDegree w).trans_lt hq
+  have hdeg : G.degree w < Fintype.card (Fin q) :=
+    (G.degree_le_maxDegree w).trans_lt (hq.trans_eq (Fintype.card_fin q).symm)
   have := isProbabilityMeasure_uniformOn (G.allowedColors x w).finite_toSet
     (coe_nonempty.2 (allowedColors_nonempty x hdeg))
   have := isProbabilityMeasure_uniformOn (G.allowedColors y w).finite_toSet
@@ -335,10 +337,7 @@ theorem mixingTime_coloringGlauber_le (hq : 2 * G.maxDegree < q) {π : Measure (
   set α : ℝ := (q - 2 * G.maxDegree) / ((q - G.maxDegree) * Fintype.card V) with hα
   -- Transport the dynamics to Hamming space and apply path coupling there.
   obtain ⟨η, _, hη⟩ := exists_map_coloringGlauber_eq (G := G) (q := q)
-  have hmix : (G.coloringGlauber q).mixingTime π ε =
-      η.mixingTime (π.map MeasurableEquiv.toHamming) ε := by
-    simp only [Kernel.mixingTime_def, Kernel.tvToStationary_eq_of_map_apply _ hη]
-  rw [hmix]
+  rw [Kernel.mixingTime_eq_of_map_apply _ hη]
   refine (Kernel.mixingTime_le_ceil_log_diam_sub_log_div η
     (hπ.map_of_map_apply (MeasurableEquiv.measurable _) hη) (fun _ _ ↦ one_le_dist_of_ne)
     (wassersteinEDist_le_mul_edist (by omega) hη) (α := α) (by positivity) ?_ hε).trans ?_

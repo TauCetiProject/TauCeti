@@ -106,8 +106,8 @@ always recolors the chosen vertex. -/
 theorem coloringGlauber_apply_of_maxDegree_lt (hq : G.maxDegree < q) (x : V → Fin q) :
     G.coloringGlauber q x = (Fintype.card V : ℝ≥0∞)⁻¹ • ∑ w,
       (uniformOn (G.allowedColors x w : Set (Fin q))).map (Function.update x w) := by
-  simp only [coloringGlauber_apply,
-    allowedColors_nonempty x ((G.degree_le_maxDegree _).trans_lt hq), ↓reduceIte]
+  simp only [coloringGlauber_apply, allowedColors_nonempty x
+    ((G.degree_le_maxDegree _).trans_lt (hq.trans_eq (Fintype.card_fin q).symm)), ↓reduceIte]
 
 /-- With at least one vertex, the coloring dynamics is a Markov kernel. -/
 instance isMarkovKernel_coloringGlauber [Nonempty V] : IsMarkovKernel (G.coloringGlauber q) := by
