@@ -168,9 +168,15 @@ theorem _root_.IsCompactOperator.ballMeasureNoncompactness_eq_zero {T : E →L[�
   obtain ⟨K, hK, hTK⟩ := hT.image_closedBall_subset_compact 1
   exact Set.ballMeasureNoncompactness_eq_zero_iff.mpr (hK.totallyBounded.subset hTK)
 
+/-- Adding a compact operator does not change the measure of noncompactness. -/
+theorem ballMeasureNoncompactness_add_of_isCompactOperator (T : E →L[𝕜] F) {K : E →L[𝕜] F}
+    (hK : IsCompactOperator K) :
+    (T + K).ballMeasureNoncompactness = T.ballMeasureNoncompactness :=
+  T.ballMeasureNoncompactness_add_of_eq_zero hK.ballMeasureNoncompactness_eq_zero
+
 /-- Into a complete space, the operators of zero measure of noncompactness are exactly the
 compact operators. -/
-theorem ballMeasureNoncompactness_eq_zero_iff [CompleteSpace F] {T : E →L[𝕜] F} :
+@[simp] theorem ballMeasureNoncompactness_eq_zero_iff [CompleteSpace F] {T : E →L[𝕜] F} :
     T.ballMeasureNoncompactness = 0 ↔ IsCompactOperator T := by
   refine ⟨fun h ↦ ?_, IsCompactOperator.ballMeasureNoncompactness_eq_zero⟩
   have hT := Set.ballMeasureNoncompactness_eq_zero_iff.mp h
@@ -205,7 +211,8 @@ theorem ballMeasureNoncompactness_image_le_of_lt_nnNorm (T : E →L[𝕜] F) {A 
           Set.ballMeasureNoncompactness_smul, ballMeasureNoncompactness_def]
 
 /-- The noncompactness radius `r_χ(T) = inf_{n ≥ 1} χ(T ^ n) ^ (1 / n)` of an endomorphism; by
-`tendsto_ballNoncompactnessRadius` it is also the limit of `χ(T ^ n) ^ (1 / n)`. -/
+`ballMeasureNoncompactness_pow_rpow_inv_tendsto_nhds_ballNoncompactnessRadius`
+it is also the limit of `χ(T ^ n) ^ (1 / n)`. -/
 noncomputable def ballNoncompactnessRadius (T : E →L[𝕜] E) : ℝ≥0∞ :=
   ⨅ (n : ℕ) (_ : n ≠ 0), (T ^ n).ballMeasureNoncompactness ^ (n⁻¹ : ℝ)
 
@@ -230,6 +237,20 @@ theorem ballNoncompactnessRadius_le (T : E →L[𝕜] E) :
 theorem ballNoncompactnessRadius_lt_top (T : E →L[𝕜] E) : T.ballNoncompactnessRadius < ⊤ :=
   T.ballNoncompactnessRadius_le.trans_lt T.ballMeasureNoncompactness_lt_top
 
+/-- An operator of zero measure of noncompactness has zero noncompactness radius. -/
+theorem ballNoncompactnessRadius_eq_zero_of_eq_zero {T : E →L[𝕜] E}
+    (hT : T.ballMeasureNoncompactness = 0) : T.ballNoncompactnessRadius = 0 :=
+  le_antisymm (T.ballNoncompactnessRadius_le.trans_eq hT) bot_le
+
+/-- The zero operator has zero noncompactness radius. -/
+@[simp] theorem ballNoncompactnessRadius_zero :
+    (0 : E →L[𝕜] E).ballNoncompactnessRadius = 0 :=
+  ballNoncompactnessRadius_eq_zero_of_eq_zero ballMeasureNoncompactness_zero
+
+/-- A compact operator has zero noncompactness radius. -/
+theorem _root_.IsCompactOperator.ballNoncompactnessRadius_eq_zero {T : E →L[𝕜] E}
+    (hT : IsCompactOperator T) : T.ballNoncompactnessRadius = 0 :=
+  ballNoncompactnessRadius_eq_zero_of_eq_zero hT.ballMeasureNoncompactness_eq_zero
 
 /-- The noncompactness radius is homogeneous. -/
 @[simp] theorem ballNoncompactnessRadius_smul (c : 𝕜) (T : E →L[𝕜] E) :
@@ -268,8 +289,7 @@ theorem ballMeasureNoncompactness_image_le (T : E →L[𝕜] F) {A : Set E} (hA 
   rw [mul_comm]
   refine hclosed.closure_subset_iff.mpr (fun t ht ↦ ?_) hmem
   obtain ⟨r, har, hrt⟩ := ENNReal.lt_iff_exists_nnreal_btwn.mp (mem_Ioi.mp ht)
-  obtain ⟨a, ha⟩ := WithTop.ne_top_iff_exists.mp hAt.ne
-  rw [← ha] at har
+  lift A.ballMeasureNoncompactness to ℝ≥0 using hAt.ne with a ha
   obtain ⟨c, hac, hcr⟩ := NormedField.exists_lt_nnNorm_lt 𝕜 (ENNReal.coe_lt_coe.mp har)
   refine (T.ballMeasureNoncompactness_image_le_of_lt_nnNorm (c := c)
     (by rw [← ha]; exact ENNReal.coe_lt_coe.mpr hac)).trans ?_
@@ -296,6 +316,28 @@ theorem ballMeasureNoncompactness_pow_add_le (T : E →L[𝕜] E) (m n : ℕ) :
   rw [pow_add]
   exact ballMeasureNoncompactness_mul_le _ _
 
+/-- Composing with an operator of zero measure of noncompactness on the right gives zero measure
+of noncompactness. -/
+theorem ballMeasureNoncompactness_comp_eq_zero_of_right (S : F →L[𝕜] G) {K : E →L[𝕜] F}
+    (hK : K.ballMeasureNoncompactness = 0) : (S.comp K).ballMeasureNoncompactness = 0 :=
+  le_antisymm ((ballMeasureNoncompactness_comp_le S K).trans_eq (by rw [hK, mul_zero])) bot_le
+
+/-- Composing with an operator of zero measure of noncompactness on the left gives zero measure
+of noncompactness. -/
+theorem ballMeasureNoncompactness_comp_eq_zero_of_left {K : F →L[𝕜] G} (T : E →L[𝕜] F)
+    (hK : K.ballMeasureNoncompactness = 0) : (K.comp T).ballMeasureNoncompactness = 0 :=
+  le_antisymm ((ballMeasureNoncompactness_comp_le K T).trans_eq (by rw [hK, zero_mul])) bot_le
+
+/-- Endomorphisms of zero measure of noncompactness form a right ideal. -/
+theorem ballMeasureNoncompactness_mul_eq_zero_of_right (S : E →L[𝕜] E) {K : E →L[𝕜] E}
+    (hK : K.ballMeasureNoncompactness = 0) : (S * K).ballMeasureNoncompactness = 0 :=
+  ballMeasureNoncompactness_comp_eq_zero_of_right S hK
+
+/-- Endomorphisms of zero measure of noncompactness form a left ideal. -/
+theorem ballMeasureNoncompactness_mul_eq_zero_of_left {K : E →L[𝕜] E} (T : E →L[𝕜] E)
+    (hK : K.ballMeasureNoncompactness = 0) : (K * T).ballMeasureNoncompactness = 0 :=
+  ballMeasureNoncompactness_comp_eq_zero_of_left T hK
+
 /-- Adding an operator of zero measure of noncompactness does not change the measure of
 noncompactness of any power. -/
 theorem ballMeasureNoncompactness_add_pow_of_eq_zero (T : E →L[𝕜] E) {K : E →L[𝕜] E}
@@ -309,18 +351,15 @@ theorem ballMeasureNoncompactness_add_pow_of_eq_zero (T : E →L[𝕜] E) {K : E
   | zero => exact ⟨0, ballMeasureNoncompactness_zero, by simp⟩
   | succ n ih =>
     obtain ⟨L, hL, h⟩ := ih
-    refine ⟨T ^ n * K + L * (T + K), le_antisymm ?_ bot_le,
-      by rw [pow_succ, h, pow_succ]; noncomm_ring⟩
-    refine (ballMeasureNoncompactness_add_le _ _).trans ?_
-    have h₁ := ballMeasureNoncompactness_mul_le (T ^ n) K
-    have h₂ := ballMeasureNoncompactness_mul_le L (T + K)
-    rw [hK, mul_zero] at h₁
-    rw [hL, zero_mul] at h₂
-    simpa using add_le_add h₁ h₂
+    refine ⟨T ^ n * K + L * (T + K), ?_, by rw [pow_succ, h, pow_succ]; noncomm_ring⟩
+    rw [ballMeasureNoncompactness_add_of_eq_zero _
+      (ballMeasureNoncompactness_mul_eq_zero_of_left _ hL)]
+    exact ballMeasureNoncompactness_mul_eq_zero_of_right _ hK
 
 /-- **Fekete's lemma** for the measure of noncompactness: `χ(T ^ n) ^ (1 / n)` converges to the
 noncompactness radius. -/
-theorem tendsto_ballNoncompactnessRadius (T : E →L[𝕜] E) :
+theorem ballMeasureNoncompactness_pow_rpow_inv_tendsto_nhds_ballNoncompactnessRadius
+    (T : E →L[𝕜] E) :
     Tendsto (fun n : ℕ ↦ (T ^ n).ballMeasureNoncompactness ^ (n⁻¹ : ℝ)) atTop
       (𝓝 T.ballNoncompactnessRadius) := by
   let u : ℕ → ℝ := fun n ↦ (T ^ n).ballMeasureNoncompactness.toReal
@@ -370,7 +409,8 @@ theorem ballMeasureNoncompactness_one (hE : ¬FiniteDimensional 𝕜 E) :
 noncompactness radius `1`. -/
 theorem ballNoncompactnessRadius_one (hE : ¬FiniteDimensional 𝕜 E) :
     (1 : E →L[𝕜] E).ballNoncompactnessRadius = 1 := by
-  refine tendsto_nhds_unique (1 : E →L[𝕜] E).tendsto_ballNoncompactnessRadius ?_
+  refine tendsto_nhds_unique
+    (1 : E →L[𝕜] E).ballMeasureNoncompactness_pow_rpow_inv_tendsto_nhds_ballNoncompactnessRadius ?_
   simp [ballMeasureNoncompactness_one hE]
 
 end Identity
@@ -379,7 +419,8 @@ end Identity
 theorem ballNoncompactnessRadius_le_spectralRadius [NormedAddCommGroup E] [NormedSpace ℂ E]
     [CompleteSpace E] (T : E →L[ℂ] E) :
     T.ballNoncompactnessRadius ≤ spectralRadius ℂ T := by
-  refine le_of_tendsto_of_tendsto' T.tendsto_ballNoncompactnessRadius
+  refine le_of_tendsto_of_tendsto'
+    T.ballMeasureNoncompactness_pow_rpow_inv_tendsto_nhds_ballNoncompactnessRadius
     (spectrum.pow_nnNorm_pow_one_div_tendsto_nhds_spectralRadius T) fun n ↦ ?_
   rw [one_div]
   exact ENNReal.rpow_le_rpow (ballMeasureNoncompactness_le_nnNorm _) (by positivity)
