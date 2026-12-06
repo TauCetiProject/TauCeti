@@ -128,8 +128,9 @@ bounds on `Φ_a^* J`, which are not treated here.
 * `TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le`: the comparison
   for a single field, in terms of `∫_K |1 - |α|²|` and `∫_K |∂bar_a α|`.
 * `TauCeti.SeibergWitten.exists_abs_integral_cutoffCurrent_add_extDeriv_wedge_le_of_contDiff`: the
-  comparison for a `C¹` family of almost complex structures, with constants depending on the
-  bounds of the family and of its derivative.
+  comparison for a `C¹` family of almost complex structures, with a constant depending only on the
+  basis and explicit factors `M ^ (n + 1)` and `(n + 1) M ^ n M'` from the bounds `‖J‖ ≤ M`,
+  `‖DJ‖ ≤ M'` on `K`.
 * `TauCeti.SeibergWitten.integrableOn_and_setIntegral_abs_modulusPotential_le_div`,
   `TauCeti.SeibergWitten.integrableOn_and_setIntegral_norm_cutoffDBarForm_sq_le_div`: under the
   coarse bounds, `‖H(|α|²)‖₁ = O(h²)` and `‖E‖₂ = O(h)`.

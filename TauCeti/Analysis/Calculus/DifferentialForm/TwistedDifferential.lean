@@ -317,7 +317,7 @@ theorem exists_abs_integral_twistedDifferential_wedge_le_of_contDiff [Measurable
   have hM₀ : 0 ≤ M := (norm_nonneg _).trans (hJM x₀ hx₀)
   have hnorm (x) (hx : x ∈ K) :
       ‖extDeriv η' x‖ ≤ (m + 1) * (M ^ m * A + m * M ^ (m - 1) * M' * A₀) := by
-    have hD := ContinuousAlternatingMap.norm_fderiv_compContinuousLinearMap_le
+    have hD := norm_fderiv_continuousAlternatingMapCompContinuousLinearMap_le
       (hη.differentiable one_ne_zero x) (hJ.differentiable one_ne_zero x).neg
     simp only [Fintype.card_fin, Pi.neg_apply, norm_neg, fderiv_neg] at hD
     refine (norm_alternatizeUncurryFin_le _).trans (mul_le_mul_of_nonneg_left (hD.trans ?_)
