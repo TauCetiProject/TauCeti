@@ -7,12 +7,11 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Continuation.LongNeck
 public import TauCeti.Geometry.Symplectic.Floer.Trajectory.Compactness.Neck
-import TauCeti.Analysis.SpecialFunctions.SmoothLowerTruncation
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Germ
 import TauCeti.Geometry.Symplectic.Floer.Manifold.Pullback
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Integral
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pullback
-import TauCeti.Geometry.Symplectic.Floer.Tameness
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Reading
 
 /-!
 # Floer cylinders breaking off along the ends at the long-neck end of the continuation family
@@ -209,43 +208,6 @@ private theorem floerEnergyDensity_comp_positiveEndChart_add_eq_perturbationPull
       perturbationPullback_positiveEndChart_stdComplexLineImag_of_le hKH hHb h2 y, Prod.snd_add,
       add_zero]
 
-/-- The energy density of the reading `z ↦ u(φ'_q(z + (ρ, 0)))` of a map `u` of class `C¹` on `S`,
-for the cylindrical datum `H'_q(t) dt` of a `C¹` Hamiltonian, is integrable over every band
-`[a', b'] × [0, 1)` of heights above `-ρ`, where the reading lies in `S`. -/
-private theorem integrableOn_floerEnergyDensity_comp_positiveEndChart_add
-    (hω : σ.IsNondegenerate) {q : Puncture} {Hb : Puncture → ℝ → M → ℝ}
-    (hHbs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb q))) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {ρ a' b' : ℝ}
-    (ha' : 0 < a' + ρ) :
-    IntegrableOn (σ.floerEnergyDensity (fun _ _ ↦ 0) (fun z ↦ positiveEndHamiltonian Hb q z.2)
-      (fun z ↦ u (positiveEndChart q (z + (ρ, 0))))) (Icc a' b' ×ˢ Ico 0 1) := by
-  -- The reading is `C¹` on the open half-plane `s > -ρ`, and the Hamiltonian vector fields of the
-  -- data `0` and `H'_q(t) dt` are continuous, so the energy density is continuous there.
-  have hU : IsOpen {z : ℝ × ℝ | 0 < z.1 + ρ} :=
-    isOpen_lt continuous_const (continuous_fst.add continuous_const)
-  have hw : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 (fun z ↦ u (positiveEndChart q (z + (ρ, 0))))
-      {z | 0 < z.1 + ρ} :=
-    hu.comp ((contDiff_positiveEndChart q 1).comp
-      (contDiff_id.add contDiff_const)).contMDiff.contMDiffOn fun z hz ↦
-        positiveEndChart_mem_thricePuncturedSphereReal (by
-          rw [Prod.fst_add]
-          exact Set.mem_ofPred_eq.mp hz)
-  have hX₀ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
-      (uncurry fun (_ : ℝ × ℝ) (_ : M) ↦ (0 : ℝ)) := contMDiff_const
-  have hX₁ : ContMDiff (𝓘(ℝ, ℝ × ℝ).prod I) 𝓘(ℝ) (0 + 1)
-      (uncurry fun w : ℝ × ℝ ↦ positiveEndHamiltonian Hb q w.2) := by
-    rw [zero_add]
-    exact (contMDiff_uncurry_positiveEndHamiltonian hHbs).comp
-      ((contDiff_snd.contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
-  have hcont := σ.continuousOn_floerEnergyDensity (Ks := fun _ _ ↦ 0)
-    (Kt := fun z ↦ positiveEndHamiltonian Hb q z.2) hU hw
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₀).continuous.continuousOn
-    (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₁).continuous.continuousOn
-  refine ((hcont.mono fun z hz ↦ ?_).integrableOn_compact
-    (isCompact_Icc.prod isCompact_Icc)).mono_set (prod_mono subset_rfl Ico_subset_Icc_self)
-  rw [Set.mem_ofPred_eq]
-  linarith [hz.1.1]
-
 /-- **The energy on a band of an end of the continuation family.** Let `u` be a `C¹` solution of the
 continuation family at the neck positions `L`, for the structures of the family, with converging
 end loops, integrable symplectic area density and topological energy at most `A`. Let `[a, b]` with
@@ -294,7 +256,7 @@ private theorem integrableOn_and_setIntegral_le_comp_positiveEndChart_add_pantsC
         A + ∑ q, (B q + Δ q) := by
   have hS (z : ℝ × ℝ) (hz : z.1 ∈ Icc (a - ρ) (b - ρ)) :=
     (mem_Icc_and_positiveEndChart_add_mem (q := q) ha hz).2
-  refine ⟨integrableOn_floerEnergyDensity_comp_positiveEndChart_add h₀.isNondegenerate hHbs hu
+  refine ⟨h₀.isNondegenerate.integrableOn_floerEnergyDensity_comp_positiveEndChart_add hHbs hu
     (by linarith), ?_⟩
   -- Change variables along `z ↦ φ'_q(z + (ρ, 0))`: the energy over the band is the energy of `u`
   -- over its image, which the energy identity of the family bounds.
@@ -322,87 +284,13 @@ private theorem integrableOn_and_setIntegral_le_comp_positiveEndChart_add_pantsC
   exact setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le h₀ J₁ J₂ hJ₁ hJ₂
     hG hH hGs hHs hGB hHB hΔ hu hx harea hfl htop (by rintro _ ⟨w, hw, rfl⟩; exact hS w hw.1)
 
-omit [FiniteDimensional ℝ E] [IsManifold I ⊤ M] in
-/-- **Smoothing a reading of an end.** The reading `z ↦ u(φ'_q(z + (ρ, 0)))` of a map `u` smooth on
-`S` agrees, near every point at a height above `2 - ρ`, with a map smooth on the whole cylinder
-and of period one in `t`: the reading at the height truncated smoothly below at `1`
-(`TauCeti.smoothLowerTruncation`). -/
-private theorem exists_contMDiff_eventuallyEq_comp_positiveEndChart_add {q : Puncture}
-    {u : ℝ × ℝ → M} (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) u thricePuncturedSphereReal)
-    (ρ : ℝ) :
-    ∃ w : ℝ × ℝ → M, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) w ∧ (∀ s t, w (s, t + 1) = w (s, t)) ∧
-      ∀ z : ℝ × ℝ, 2 < z.1 + ρ → w =ᶠ[𝓝 z] fun z ↦ u (positiveEndChart q (z + (ρ, 0))) := by
-  refine ⟨fun z ↦ u (positiveEndChart q (smoothLowerTruncation 1 2 (z.1 + ρ), z.2)),
-    (hu.comp_contMDiff ((contDiff_positiveEndChart q _).comp
-      (((contDiff_smoothLowerTruncation 1 2).comp (contDiff_fst.add contDiff_const)).prodMk
-        contDiff_snd)).contMDiff fun z ↦ positiveEndChart_mem_thricePuncturedSphereReal
-          (zero_lt_one.trans_le (le_smoothLowerTruncation one_le_two _))),
-    fun s t ↦ by simp only [positiveEndChart_add_one], fun z hz ↦ ?_⟩
-  filter_upwards [(isOpen_lt continuous_const (continuous_fst.add continuous_const)).mem_nhds
-    (Set.mem_ofPred_eq.mpr hz)] with ⟨s, t⟩ hy
-  have hy' : 2 ≤ s + ρ := le_of_lt hy
-  simp only [smoothLowerTruncation_of_right_le one_lt_two hy', Prod.mk_add_mk, add_zero]
-
-omit [FiniteDimensional ℝ E] [TopologicalSpace M] in
-/-- **Readings and their smoothings have the same locally uniform limits.** If maps `w k` agree near
-every point at a height above `2 - ρ k` with the readings `z ↦ u k (φ'_q(z + (ρ k, 0)))`, and
-`ρ k → ∞`, then along every subsequence along which the `w k` converge locally uniformly after `e`
-on a set, so do the readings. -/
-private theorem tendstoLocallyUniformlyOn_comp_positiveEndChart_add_of_eventuallyEq
-    [NormedAddCommGroup F] {e : M → F} {q : Puncture} {u w : ℕ → ℝ × ℝ → M} {ρ : ℕ → ℝ}
-    (hρ : Tendsto ρ atTop atTop)
-    (hev : ∀ k (z : ℝ × ℝ), 2 < z.1 + ρ k →
-      w k =ᶠ[𝓝 z] fun z ↦ u k (positiveEndChart q (z + (ρ k, 0))))
-    {φ : ℕ → ℕ} (hφ : StrictMono φ) {g : ℝ × ℝ → F} {s : Set (ℝ × ℝ)}
-    (h : TendstoLocallyUniformlyOn (fun n ↦ e ∘ w (φ n)) g atTop s) :
-    TendstoLocallyUniformlyOn
-      (fun n ↦ e ∘ fun z ↦ u (φ n) (positiveEndChart q (z + (ρ (φ n), 0)))) g atTop s := by
-  rw [tendstoLocallyUniformlyOn_iff_filter] at h ⊢
-  intro y hy
-  refine (h y hy).congr ?_
-  -- Near `y` and for `n` large, the height `z.1 + ρ (φ n)` exceeds `2`.
-  filter_upwards [((hρ.comp hφ.tendsto_atTop).eventually_gt_atTop (3 - y.1)).prod_mk
-    (nhdsWithin_le_nhds (continuous_fst.continuousAt.eventually
-      (lt_mem_nhds (sub_one_lt y.1))))] with ⟨n, z⟩ ⟨hn, hz⟩
-  simp only [comp_apply] at hn hz ⊢
-  exact congrArg e ((hev (φ n) z (by linarith)).eq_of_nhds)
+/-- A fixed height `c` lies at relative heights `c - ρₖ → -∞` below readings at heights
+`ρₖ → ∞`. -/
+private theorem tendsto_const_sub_atBot {ρ : ℕ → ℝ} (hρ : Tendsto ρ atTop atTop) (c : ℝ) :
+    Tendsto (fun k ↦ c - ρ k) atTop atBot :=
+  tendsto_atBot_add_const_left _ c (tendsto_neg_atTop_atBot.comp hρ)
 
 variable [I.Boundaryless] [CompactSpace M] [NormedAddCommGroup F] [NormedSpace ℝ F] {e : M → F}
-
-omit [I.Boundaryless] in
-/-- The structures `t ↦ Jb(±t)` of the positive end of `q`, for `C³` structures `Jb` of period one
-tamed by `σ`, read `C³` in the charts of the closed manifold `M`, and they are uniformly tame with
-respect to a `C¹` map `e : M → F`. -/
-private theorem contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le
-    (hω : σ.IsNondegenerate) (q : Puncture) {Jb : ℝ → SmoothAlmostComplexStructure I M}
-    (hJb : ∀ t, σ.Tames (Jb t)) (hJbp : Periodic Jb 1)
-    (hJbs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((Jb p.1).toEndomorphism p.2)))
-    (he : ContMDiff I 𝓘(ℝ, F) 1 e) :
-    (∀ α : M, ContDiffOn ℝ 3
-      (almostComplexInChartAt I α fun t ↦ (Jb (q.endSign * t)).almostComplexStructureAt)
-      (univ ×ˢ (extChartAt I α).target)) ∧
-    ∃ c > 0, ∀ t x (v : TangentSpace I x), c * ‖mvfderiv I e x v‖ ^ 2 ≤
-      hω.symplecticFormAt x v ((Jb (q.endSign * t)).almostComplexStructureAt x v) := by
-  have hJqs : ContMDiff (𝓘(ℝ).prod I) (I.prod 𝓘(ℝ, E →L[ℝ] E)) 3
-      (fun p : ℝ × M ↦ TotalSpace.mk' (E →L[ℝ] E)
-        (E := fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
-        p.2 ((Jb (q.endSign * p.1)).toEndomorphism p.2)) :=
-    hJbs.comp (((contDiff_const.mul contDiff_id).contMDiff.comp contMDiff_fst).prodMk contMDiff_snd)
-  have hJt (α : M) : ContDiffOn ℝ 3
-      (almostComplexInChartAt I α fun t ↦ (Jb (q.endSign * t)).almostComplexStructureAt)
-      (univ ×ˢ (extChartAt I α).target) :=
-    contDiffOn_almostComplexInChartAt_almostComplexStructureAt (U := univ)
-      (fun _ _ _ ↦ hJqs.contMDiffAt) α
-  -- Uniform tameness on the period window, which periodicity spreads to every `t`.
-  obtain ⟨c, hc, hJc⟩ := hω.exists_pos_forall_mul_norm_mvfderiv_sq_le_of_periodic one_pos
-    (fun t ↦ congrArg SmoothAlmostComplexStructure.almostComplexStructureAt
-      (periodic_comp_endSign_mul (q := q) hJbp t)) isCompact_univ
-    (fun α _ ↦ (hJt α).continuousOn.mono (prod_mono (subset_univ _) subset_rfl))
-    (fun t _ y _ ↦ hω.tames_iff.1 (hJb _) y) he
-  exact ⟨hJt, c, hc, fun t y ↦ hJc t y (mem_univ y)⟩
 
 /-- **Bands of the ends of solutions of the continuation family break off Floer cylinders.** The
 common form of the two theorems below: on bands `[aₖ, bₖ]` of heights of the end `q`, with
@@ -485,7 +373,7 @@ private theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_pa
             ∀ t, Tendsto (fun s ↦ v (s, t)) atTop (𝓝 (x t)) := by
   have hω := h₀.isNondegenerate
   obtain ⟨hJt, c, hc, hJc⟩ :=
-    contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le hω q hJb hJbp hJbs he
+    hω.contDiffOn_almostComplexInChartAt_and_exists_pos_forall_mul_norm_le q hJb hJbp hJbs he
   -- The theorem on long necks for the cylindrical data `H'_q(t) dt` and `Jb(±t)`.
   obtain ⟨δ, hδ, hneck⟩ :=
     hω.exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_Icc_cylindrical
@@ -543,11 +431,11 @@ family at neck positions `Lₖ`, for the structures of the family, with convergi
 integrable symplectic area density and topological energy at most `A`, and read them along the end
 `q` at heights `ρₖ` of its positive end chart, `wₖ(z) = uₖ(φ'_q(z + (ρₖ, 0)))`, with `ρₖ → ∞` and
 `Lₖ q - ρₖ → ∞`. Then there are a subsequence `φ`, a finite set `Z` in the strip `ℝ × [0, 1)` with
-`#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v` of period one in `t` such that, writing `G` for the
-complement of the translates `Z + (0, n)` of `Z`,
+`#Z * δ ≤ A + ∑ q, (B_q + Δ_q)` and a map `v` of period one in `t` such that, writing `U` for the
+complement `{y | (y.1, Int.fract y.2) ∉ Z}` of the translates `Z + (0, n)` of `Z`,
 
-* `v` is `C¹` on `G` and solves there the Floer equation of `G'_q(t) dt` and `J₁ q (±t)`;
-* along `φ` the `wₖ` converge to `v` on `G`, locally uniformly after applying `e`;
+* `v` is `C¹` on `U` and solves there the Floer equation of `G'_q(t) dt` and `J₁ q (±t)`;
+* along `φ` the `wₖ` converge to `v` on `U`, locally uniformly after applying `e`;
 * the energy density of `v` is integrable over the strip `ℝ × [0, 1)`, with energy at most
   `A + ∑ q, (B_q + Δ_q)`;
 * there are `1`-periodic orbits `x₋` and `x₊` of `G'_q` such that the loops `t ↦ v(s, t)` converge
@@ -625,9 +513,7 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pan
   refine ⟨δ, hδ, fun L ρ u x A hρ hLρ hu hfl hx harea htop ↦ ?_⟩
   -- Between the height `3` and the neck at `Lₖ q`, the datum is the pair-of-pants datum of `G` and
   -- the structure is the inner end structure.
-  refine hbreak (L := L) (a := fun _ ↦ 3) (b := fun k ↦ L k q)
-    (by simpa only [sub_eq_add_neg, Function.comp_def] using
-      tendsto_atBot_add_const_left _ 3 (tendsto_neg_atTop_atBot.comp hρ))
+  refine hbreak (L := L) (a := fun _ ↦ 3) (b := fun k ↦ L k q) (tendsto_const_sub_atBot hρ 3)
     hLρ (fun _ ↦ le_rfl) (fun k ζ hζ y ↦ ?_) (fun k ζ hζS hζ ↦ ?_) hu hfl hx harea htop
   · refine pairOfPantsContinuationPerturbation_eq_pairOfPantsPerturbation_of_mem_Icc (r := q) ?_ y
     rw [← fst_positiveEndCoord, fst_positiveEndCoord_positiveEndChart]
@@ -726,18 +612,9 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pan
   -- pair-of-pants datum of `H` and the structure is the outer end structure. The bands end at the
   -- heights `ρₖ + k`.
   have hlow : Tendsto (fun k ↦ max 3 (L k q + 1) - ρ k) atTop atBot := by
-    have h3 : Tendsto (fun k ↦ 3 - ρ k) atTop atBot := by
-      simpa only [sub_eq_add_neg, Function.comp_def] using
-        tendsto_atBot_add_const_left _ 3 (tendsto_neg_atTop_atBot.comp hρ)
-    have hL : Tendsto (fun k ↦ L k q + 1 - ρ k) atTop atBot := by
-      have h := tendsto_atBot_add_const_left _ 1 (tendsto_neg_atTop_atBot.comp hρL)
-      refine h.congr fun k ↦ ?_
-      simp only [comp_apply]
-      ring
-    refine tendsto_atBot.2 fun c ↦ ?_
-    filter_upwards [tendsto_atBot.1 h3 c, tendsto_atBot.1 hL c] with k h1 h2
-    rw [← max_sub_sub_right]
-    exact max_le h1 h2
+    simp only [← max_sub_sub_right]
+    exact tendsto_sup_atBot _ (tendsto_const_sub_atBot hρ 3)
+      ((tendsto_const_sub_atBot hρL 1).congr fun k ↦ by ring)
   refine hbreak (L := L) (a := fun k ↦ max 3 (L k q + 1)) (b := fun k ↦ ρ k + k) hlow
     (by simpa only [add_sub_cancel_left] using tendsto_natCast_atTop_atTop)
     (fun _ ↦ le_max_left _ _) (fun k ζ hζ y ↦ ?_) (fun k ζ hζS hζ ↦ ?_) hu hfl hx harea htop
