@@ -189,10 +189,11 @@ end MulField
 
 variable {x y₁ y₂ : ℂ → EuclideanSpace ℝ (Fin 4)}
 
-/-- **The zeros of a vortex with divisor `D₁ + D₂` against the two clusters.** Let `x`, `y₁`, `y₂`
-be fields on the plane with `C^k` connection and differentiable section components (`1 ≤ k`),
-solving the holomorphicity rows, with zero multiplicities `m₁ + m₂`, `m₁` and `m₂`. Then
-`α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C^k` function `h`. -/
+/-- **Factoring a section through the product field.** Suppose the plane fields `y₁`, `y₂` and a
+third field `x` satisfy the two holomorphicity rows, with `C^k` connections (`1 ≤ k`) and
+differentiable section components. If the zero multiplicities of their sections are `m₁`, `m₂`
+and `m₁ + m₂`, respectively, then `α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing `C^k`
+function `h`. -/
 theorem exists_contDiff_sectionValue_eq_mul_mul_of_add {k : ℕ∞} (hk : 1 ≤ k) {m₁ m₂ : ℂ → ℕ}
     (hxb₁ : ContDiff ℝ k (fun w ↦ x w 0)) (hxb₂ : ContDiff ℝ k (fun w ↦ x w 1))
     (hxp : Differentiable ℝ (fun w ↦ x w 2)) (hxq : Differentiable ℝ (fun w ↦ x w 3))

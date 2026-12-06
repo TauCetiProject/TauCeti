@@ -29,9 +29,11 @@ In the coordinates of `TauCeti.Vortex.equation`, a field `x = (b₁, b₂, p, q)
 compares a plane vortex whose zero divisor splits as `D₁ + D₂` with the vortices of the two
 clusters `D₁` and `D₂`.
 
-The product field and its factorization theorem are in `TauCeti.Analysis.PDE.Vortex.Product`.
-For vortices `x`, `y₁`, `y₂` with divisors `D₁ + D₂`, `D₁`, `D₂`, the theorem gives
-`α_x = h α_{y₁} α_{y₂}` for a nowhere-vanishing factor `h` of class `C²`.
+For vortices `x`, `y₁`, `y₂` with divisors `D₁ + D₂`, `D₁`, `D₂`, the factorization theorem
+`TauCeti.Vortex.exists_contDiff_sectionValue_eq_mul_mul_of_add` in
+`TauCeti.Analysis.PDE.Vortex.Product` gives `α_x = h α_{y₁} α_{y₂}` with `h` nowhere vanishing
+and of class `C^k` when the connections are `C^k`, `1 ≤ k`, and the sections are differentiable.
+For the `C²` fields in the comparison below, taking `k = 2` gives a `C²` factor.
 
 **The pointwise comparison.** Write `s = |α|²`. Off the zeros, the scalar equations
 `Δ log s = (s - 1) / 4` of the three vortices give, for `w = log |h|²`,
