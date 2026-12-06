@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.Irreducible
 public import TauCeti.RepresentationTheory.Smooth.UOperator.Basic
+import TauCeti.RepresentationTheory.Subrepresentation.Orthogonal
 import TauCeti.Topology.Algebra.Group.OpenSubgroup.Basic
 
 /-!
@@ -24,35 +25,38 @@ Hecke operators `[C g C]`). Then:
 
 * Every `v` in the cyclic subrepresentation `V_x = ρ.cyclicSubrepresentation x` satisfies
   `e_C v ∈ A ∙ x`, so the `C`-invariants of `V_x` are exactly `A ∙ x`
-  (`Representation.inf_invariants_cyclicSubrepresentation_eq_span`,
+  (`Representation.cyclicSubrepresentation_inf_invariants_eq_span`,
   `Representation.invariants_toRepresentation_cyclicSubrepresentation_eq_span`).
 * Over a field `A`, every proper subrepresentation `M < V_x` misses `x`, hence has trivial
   `C`-invariants `M ∩ V^C = ⊥` and `e_C v = 0` for all `v ∈ M`
   (`Representation.inf_invariants_eq_bot_of_lt_cyclicSubrepresentation`,
-  `Representation.smoothAverage_eq_zero_of_lt_cyclicSubrepresentation`).
+  `Representation.smoothAverage_apply_eq_zero_of_lt_cyclicSubrepresentation`).
 * If in addition `x ≠ 0`, `A` is a field with a `⋆`-ring structure, and `B : V →ₗ⋆[A] V →ₗ[A] A`
   is a `ρ`-invariant sesquilinear form that is anisotropic on `V_x` (for example, a positive
   definite invariant hermitian form over `ℂ`), then for any proper subrepresentation `M < V_x`,
   self-adjointness of `e_C` gives `B x v = B (e_C x) v = B x (e_C v) = 0` for every `v ∈ M`. Since
-  the left orthogonal of `M` is a subrepresentation containing `x`, it contains `V_x`, forcing
-  `B v v = 0` and hence `v = 0` for all `v ∈ M`. Thus `V_x` is an atom in the lattice of
-  subrepresentations (`Representation.isAtom_cyclicSubrepresentation`) and carries an irreducible
-  representation of `G` (`Representation.isIrreducible_cyclicSubrepresentation`).
+  the left orthogonal `M.leftOrthogonal B hB` is a subrepresentation containing `x`, it contains
+  `V_x`, forcing `B v v = 0` and hence `v = 0` for all `v ∈ M`. Thus `V_x` is an atom in the
+  lattice of subrepresentations
+  (`Representation.isAtom_cyclicSubrepresentation_of_uOperator_mem_span`) and carries an irreducible
+  representation of `G`
+  (`Representation.isIrreducible_cyclicSubrepresentation_of_uOperator_mem_span`).
 
 ## Main results
 
-* `Representation.smoothAverage_mem_span_of_mem_cyclicSubrepresentation`: `e_C v ∈ A ∙ x` for every
-  `v ∈ V_x` whenever `U_g x ∈ A ∙ x` for all `g : G`.
-* `Representation.inf_invariants_cyclicSubrepresentation_eq_span`,
+* `Representation.smoothAverage_apply_mem_span_of_mem_cyclicSubrepresentation`: `e_C v ∈ A ∙ x` for
+  every `v ∈ V_x` whenever `U_g x ∈ A ∙ x` for all `g : G`.
+* `Representation.cyclicSubrepresentation_inf_invariants_eq_span`,
   `Representation.invariants_toRepresentation_cyclicSubrepresentation_eq_span`: `V_x^C = A ∙ x`.
-* `Representation.uOperator_mem_span_of_doubleCosetOperator_mem_span`: for `C` compact open and
-  `x ∈ V^C`, `[C g C] x ∈ A ∙ x` implies `U_g x ∈ A ∙ x`.
+* `Representation.uOperator_mem_span_of_doubleCosetOperator_mem_span`: when `C ∩ g C g⁻¹` is open
+  in `C` and `x ∈ V^C`, `[C g C] x ∈ A ∙ x` implies `U_g x ∈ A ∙ x`.
 * `Representation.inf_invariants_eq_bot_of_lt_cyclicSubrepresentation`,
-  `Representation.smoothAverage_eq_zero_of_lt_cyclicSubrepresentation`: over a field, any proper
-  subrepresentation `M < V_x` satisfies `M ∩ V^C = ⊥` and `e_C v = 0` for all `v ∈ M`.
-* `Representation.isAtom_cyclicSubrepresentation`,
-  `Representation.isIrreducible_cyclicSubrepresentation`: over a `⋆`-field with a `ρ`-invariant
-  sesquilinear form anisotropic on `V_x`, if `x ≠ 0` then `V_x` is an atom and irreducible.
+  `Representation.smoothAverage_apply_eq_zero_of_lt_cyclicSubrepresentation`: over a field, any
+  proper subrepresentation `M < V_x` satisfies `M ∩ V^C = ⊥` and `e_C v = 0` for all `v ∈ M`.
+* `Representation.isAtom_cyclicSubrepresentation_of_uOperator_mem_span`,
+  `Representation.isIrreducible_cyclicSubrepresentation_of_uOperator_mem_span`: over a `⋆`-field
+  with a `ρ`-invariant sesquilinear form anisotropic on `V_x`, if `x ≠ 0` then `V_x` is an atom and
+  irreducible.
 * `Representation.isIrreducible_cyclicSubrepresentation_of_doubleCosetOperator_mem_span`: the same
   for a compact open subgroup `C` and a joint eigenvector of all double-coset operators `[C g C]`.
 
@@ -66,6 +70,8 @@ Hecke operators `[C g C]`). Then:
 
 public section
 
+open scoped Pointwise
+
 namespace Representation
 
 section CommRing
@@ -77,7 +83,7 @@ variable {A G V : Type*} [CommRing A] [Group G] [TopologicalSpace G]
 
 /-- If every averaged translate `U_g x = e_C (ρ g x)` lies in `A ∙ x`, then `e_C v ∈ A ∙ x` for
 every `v` in the cyclic subrepresentation `ρ.cyclicSubrepresentation x`. -/
-theorem smoothAverage_mem_span_of_mem_cyclicSubrepresentation {x : V}
+theorem smoothAverage_apply_mem_span_of_mem_cyclicSubrepresentation {x : V}
     (hx : ∀ g : G, ρ.uOperator C hC g x ∈ Submodule.span A {x}) {v : V}
     (hv : v ∈ ρ.cyclicSubrepresentation x) :
     smoothAverage (ρ.comp C.subtype) hC v ∈ Submodule.span A {x} := by
@@ -95,7 +101,7 @@ theorem smoothAverage_mem_span_of_mem_cyclicSubrepresentation {x : V}
       simpa [uOperator_apply] using hx g
 
 /-- If `x ∈ V^C` and `U_g x ∈ A ∙ x` for every `g : G`, then `V_x ∩ V^C = A ∙ x`. -/
-theorem inf_invariants_cyclicSubrepresentation_eq_span {x : V}
+theorem cyclicSubrepresentation_inf_invariants_eq_span {x : V}
     (hxC : x ∈ invariants (ρ.comp C.subtype))
     (hx : ∀ g : G, ρ.uOperator C hC g x ∈ Submodule.span A {x}) :
     (ρ.cyclicSubrepresentation x).toSubmodule ⊓ invariants (ρ.comp C.subtype) =
@@ -103,7 +109,7 @@ theorem inf_invariants_cyclicSubrepresentation_eq_span {x : V}
   refine le_antisymm ?_ ?_
   · intro v ⟨hv, hvC⟩
     rw [← smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC hvC]
-    exact smoothAverage_mem_span_of_mem_cyclicSubrepresentation hx hv
+    exact smoothAverage_apply_mem_span_of_mem_cyclicSubrepresentation hx hv
   · rw [Submodule.span_singleton_le_iff_mem]
     exact ⟨mem_cyclicSubrepresentation_self x, hxC⟩
 
@@ -122,23 +128,19 @@ theorem invariants_toRepresentation_cyclicSubrepresentation_eq_span {x : V}
     simp only [mem_invariants, MonoidHom.comp_apply, Subgroup.coe_subtype,
       Subrepresentation.toRepresentation_apply, Subtype.ext_iff, Submodule.mem_inf]
     exact ⟨fun h ↦ ⟨hv, h⟩, fun ⟨_, h⟩ ↦ h⟩
-  rw [hv_iff, inf_invariants_cyclicSubrepresentation_eq_span hxC hx]
+  rw [hv_iff, cyclicSubrepresentation_inf_invariants_eq_span hxC hx]
   simp [Submodule.mem_span_singleton, Subtype.ext_iff]
 
-/-- For a compact open subgroup `C` of invertible pro-order and `x ∈ V^C`, if `[C g C] x ∈ A ∙ x`
-then `U_g x ∈ A ∙ x`. -/
-theorem uOperator_mem_span_of_doubleCosetOperator_mem_span (hopen : IsOpen (C : Set G)) {x : V}
+/-- For a compact subgroup `C` of invertible pro-order with `C ∩ g C g⁻¹` open in `C` and
+`x ∈ V^C`, if `[C g C] x ∈ A ∙ x` then `U_g x ∈ A ∙ x`. -/
+theorem uOperator_mem_span_of_doubleCosetOperator_mem_span {x : V}
     (hxC : x ∈ invariants (ρ.comp C.subtype)) {g : G}
+    (hopen : IsOpen (((ConjAct.toConjAct g • C).subgroupOf C : Subgroup C) : Set C))
     (hT : ρ.doubleCosetOperator C g x ∈ Submodule.span A {x}) :
     ρ.uOperator C hC g x ∈ Submodule.span A {x} := by
-  have hopen_conj := Subgroup.isOpen_conjAct_smul_subgroupOf C hopen g
-  have hrel := ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator C hC hopen_conj hxC
-  obtain ⟨u, hu⟩ := hC.isUnit_index hopen_conj
-  have hsmul : ((u⁻¹ : Aˣ) : A) • ρ.doubleCosetOperator C g x = ρ.uOperator C hC g x := by
-    rw [hrel, Subgroup.relIndex, ← Nat.cast_smul_eq_nsmul A, ← hu, ← mul_smul, ← Units.val_mul,
-      inv_mul_cancel, Units.val_one, one_smul]
-  rw [← hsmul]
-  exact Submodule.smul_mem _ _ hT
+  have hrel := ρ.doubleCosetOperator_apply_eq_relIndex_smul_uOperator C hC hopen hxC
+  rw [hrel, ← Nat.cast_smul_eq_nsmul A] at hT
+  exact (Submodule.smul_mem_iff_of_isUnit _ (hC.isUnit_index hopen)).mp hT
 
 end CommRing
 
@@ -159,7 +161,7 @@ theorem inf_invariants_eq_bot_of_lt_cyclicSubrepresentation {x : V}
   intro v ⟨hvM, hvC⟩
   have hv_span : v ∈ Submodule.span A {x} := by
     rw [← smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC hvC]
-    exact smoothAverage_mem_span_of_mem_cyclicSubrepresentation hx (hM.le hvM)
+    exact smoothAverage_apply_mem_span_of_mem_cyclicSubrepresentation hx (hM.le hvM)
   obtain ⟨c, rfl⟩ := Submodule.mem_span_singleton.mp hv_span
   by_cases hc : c = 0
   · simp [hc]
@@ -171,7 +173,7 @@ theorem inf_invariants_eq_bot_of_lt_cyclicSubrepresentation {x : V}
 
 /-- Over a field, if `U_g x ∈ A ∙ x` for all `g : G`, then the averaging projector `e_C` vanishes on
 every proper subrepresentation `M < V_x`. -/
-theorem smoothAverage_eq_zero_of_lt_cyclicSubrepresentation {x : V}
+theorem smoothAverage_apply_eq_zero_of_lt_cyclicSubrepresentation {x : V}
     (hx : ∀ g : G, ρ.uOperator C hC g x ∈ Submodule.span A {x})
     {M : Subrepresentation ρ} (hM : M < ρ.cyclicSubrepresentation x)
     {v : V} (hv : v ∈ M) :
@@ -186,7 +188,7 @@ theorem smoothAverage_eq_zero_of_lt_cyclicSubrepresentation {x : V}
 Over a `⋆`-field `A`, if `x ≠ 0` lies in `V^C` with `U_g x ∈ A ∙ x` for all `g : G`, and `B` is a
 `ρ`-invariant sesquilinear form that is anisotropic on `V_x`, then `ρ.cyclicSubrepresentation x` is
 an atom in the lattice of subrepresentations of `ρ`. -/
-theorem isAtom_cyclicSubrepresentation [StarRing A] {x : V} (hx0 : x ≠ 0)
+theorem isAtom_cyclicSubrepresentation_of_uOperator_mem_span [StarRing A] {x : V} (hx0 : x ≠ 0)
     (hxC : x ∈ invariants (ρ.comp C.subtype))
     (hx : ∀ g : G, ρ.uOperator C hC g x ∈ Submodule.span A {x})
     (B : V →ₗ⋆[A] V →ₗ[A] A) (hB : ∀ g u v, B (ρ g u) (ρ g v) = B u v)
@@ -195,40 +197,31 @@ theorem isAtom_cyclicSubrepresentation [StarRing A] {x : V} (hx0 : x ≠ 0)
   refine ⟨fun hbot ↦ hx0 ?_, fun M hM ↦ ?_⟩
   · have hx_bot : x ∈ (⊥ : Subrepresentation ρ) := hbot ▸ mem_cyclicSubrepresentation_self x
     exact Subrepresentation.mem_bot.mp hx_bot
-  · let M_perp : Subrepresentation ρ :=
-      { toSubmodule :=
-          { carrier := {w : V | ∀ v ∈ M, B w v = 0}
-            zero_mem' := fun v _ ↦ by simp
-            add_mem' := fun {w₁ w₂} h₁ h₂ v hv ↦ by simp [h₁ v hv, h₂ v hv]
-            smul_mem' := fun a {w} hw v hv ↦ by simp [hw v hv] }
-        apply_mem_toSubmodule := fun g {w} hw v hv ↦ by
-          have hg : B (ρ g w) v = B w (ρ g⁻¹ v) := by
-            rw [← hB g w (ρ g⁻¹ v), self_inv_apply]
-          rw [hg]
-          exact hw _ (M.apply_mem_toSubmodule g⁻¹ hv) }
-    have hx_perp : x ∈ M_perp := fun v hv ↦ by
+  · have hx_perp : x ∈ M.leftOrthogonal B hB :=
+      Subrepresentation.mem_leftOrthogonal.mpr fun v hv ↦ by
       have hsa := isSelfAdjoint_smoothAverage (ρ.comp C.subtype) hC B (fun c ↦ hB c.val) v x
       simp only [LinearMap.flip_apply] at hsa
       rw [← smoothAverage_apply_of_mem_invariants (ρ.comp C.subtype) hC hxC, ← hsa,
-        smoothAverage_eq_zero_of_lt_cyclicSubrepresentation hx hM hv, map_zero]
-    have hVx_le : ρ.cyclicSubrepresentation x ≤ M_perp :=
+        smoothAverage_apply_eq_zero_of_lt_cyclicSubrepresentation hx hM hv, map_zero]
+    have hVx_le : ρ.cyclicSubrepresentation x ≤ M.leftOrthogonal B hB :=
       cyclicSubrepresentation_le_iff.mpr hx_perp
     rw [eq_bot_iff]
     intro v hv
-    exact Subrepresentation.mem_bot.mpr (hB_aniso v (hM.le hv) (hVx_le (hM.le hv) v hv))
+    exact Subrepresentation.mem_bot.mpr
+      (hB_aniso v (hM.le hv) (Subrepresentation.mem_leftOrthogonal.mp (hVx_le (hM.le hv)) v hv))
 
 /-- **Irreducibility of the cyclic subrepresentation generated by a `U`-eigenvector.**
 Over a `⋆`-field `A`, if `x ≠ 0` lies in `V^C` with `U_g x ∈ A ∙ x` for all `g : G`, and `B` is a
 `ρ`-invariant sesquilinear form anisotropic on `V_x`, then
 `(ρ.cyclicSubrepresentation x).toRepresentation` is irreducible. -/
-theorem isIrreducible_cyclicSubrepresentation [StarRing A] {x : V} (hx0 : x ≠ 0)
-    (hxC : x ∈ invariants (ρ.comp C.subtype))
+theorem isIrreducible_cyclicSubrepresentation_of_uOperator_mem_span [StarRing A] {x : V}
+    (hx0 : x ≠ 0) (hxC : x ∈ invariants (ρ.comp C.subtype))
     (hx : ∀ g : G, ρ.uOperator C hC g x ∈ Submodule.span A {x})
     (B : V →ₗ⋆[A] V →ₗ[A] A) (hB : ∀ g u v, B (ρ g u) (ρ g v) = B u v)
     (hB_aniso : ∀ v ∈ ρ.cyclicSubrepresentation x, B v v = 0 → v = 0) :
     ((ρ.cyclicSubrepresentation x).toRepresentation).IsIrreducible :=
   isIrreducible_toRepresentation_of_isAtom
-    (isAtom_cyclicSubrepresentation hx0 hxC hx B hB hB_aniso)
+    (isAtom_cyclicSubrepresentation_of_uOperator_mem_span hx0 hxC hx B hB hB_aniso)
 
 /-- **Irreducibility from double-coset Hecke eigenvectors.**
 For a compact open subgroup `C` of invertible pro-order, if `x ≠ 0` in `V^C` is a joint eigenvector
@@ -242,8 +235,9 @@ theorem isIrreducible_cyclicSubrepresentation_of_doubleCosetOperator_mem_span [S
     (B : V →ₗ⋆[A] V →ₗ[A] A) (hB : ∀ g u v, B (ρ g u) (ρ g v) = B u v)
     (hB_aniso : ∀ v ∈ ρ.cyclicSubrepresentation x, B v v = 0 → v = 0) :
     ((ρ.cyclicSubrepresentation x).toRepresentation).IsIrreducible :=
-  isIrreducible_cyclicSubrepresentation hx0 hxC
-    (fun g ↦ uOperator_mem_span_of_doubleCosetOperator_mem_span (hC := hC) hopen hxC (hT g))
+  isIrreducible_cyclicSubrepresentation_of_uOperator_mem_span hx0 hxC
+    (fun g ↦ uOperator_mem_span_of_doubleCosetOperator_mem_span (hC := hC) hxC
+      (Subgroup.isOpen_conjAct_smul_subgroupOf C hopen g) (hT g))
     B hB hB_aniso
 
 end Field
