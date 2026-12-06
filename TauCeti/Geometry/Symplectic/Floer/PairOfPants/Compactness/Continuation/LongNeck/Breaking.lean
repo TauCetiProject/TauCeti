@@ -64,12 +64,13 @@ structure is the outer end structure `J₂ q (±t)`. Both structures come from
 In the namespace `TauCeti.SmoothTwoForm.Compatible`:
 
 * `exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pantsContinuation_inner`:
-  for heights `ρₖ → ∞` with `Lₖ q - ρₖ → ∞`, a subsequence of the readings converges in `C¹`, off
-  the translates `Z + (0, n)` of a finite set `Z` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`, to a Floer
-  cylinder of `G'_q(t) dt` and `J₁ q (±t)` which runs between two orbits of `G'_q`.
+  for heights `ρₖ → ∞` with `Lₖ q - ρₖ → ∞`, a subsequence of the readings converges locally
+  uniformly after applying a `C¹` embedding `e : M → F` into a normed space (in `C⁰`, not in
+  `C¹`), off the translates `Z + (0, n)` of a finite set `Z` with `#Z * δ ≤ A + ∑ q, (B_q + Δ_q)`,
+  to a `C¹` Floer cylinder of `G'_q(t) dt` and `J₁ q (±t)` which runs between two orbits of `G'_q`.
 * `exists_pos_forall_exists_mem_periodicSolutions_subseq_off_translates_pantsContinuation_outer`:
-  the same for heights `ρₖ → ∞` with `ρₖ - Lₖ q → ∞`, with a Floer cylinder of `H'_q(t) dt` and
-  `J₂ q (±t)` running between two orbits of `H'_q`.
+  the same for heights `ρₖ → ∞` with `ρₖ - Lₖ q → ∞`, with a `C¹` Floer cylinder of
+  `H'_q(t) dt` and `J₂ q (±t)` running between two orbits of `H'_q`.
 
 The limit may be stationary, when no energy is caught at the chosen heights. Matching its orbits
 with the end orbits of the pair-of-pants limit and of the continuation cylinders on the necks,
