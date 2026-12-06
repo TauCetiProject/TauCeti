@@ -358,8 +358,10 @@ the windows `B j`, where `nⱼ` is the number of indices assigned to `B j` and `
 falling factorial `a (a - 1) ⋯ (a - k + 1)`. For disjoint windows it counts the ordered tuples
 of points of `ξ` whose `i`th point lies in `B (c i)`, where a point of mass `m` is counted as `m`
 separate points and no separate point is used twice; for simple `ξ` these are the tuples of
-distinct points. A window with infinitely many points contributes the junk value `0`; on
-relatively compact windows every count is finite (`TauCeti.PointMeasure.count_lt_top`). -/
+distinct points. A window with infinitely many points has its count read as `0` (the junk
+value of `ENat.toNat ⊤`), so its factor is `0` whenever some index is assigned to it and `1`
+otherwise; on relatively compact windows every count is finite
+(`TauCeti.PointMeasure.count_lt_top`). -/
 def factorialCountMoment (ξ : PointMeasure S) {ι κ : Type*} [Fintype ι] [Fintype κ]
     [DecidableEq κ] (B : κ → Set S) (c : ι → κ) : ℝ≥0∞ :=
   ∏ j, ((ξ.count (B j)).toNat.descFactorial #{i | c i = j} : ℝ≥0∞)
