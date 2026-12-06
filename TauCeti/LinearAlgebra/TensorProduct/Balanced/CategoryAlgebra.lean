@@ -96,20 +96,22 @@ private theorem leftCorner_leftVal (x : C) (n : (leftFunctor N).obj.obj (op x)) 
     leftCorner x (leftVal x n) = n :=
   LinearMap.congr_fun ((isIdempotentElem_single_id x).smulTopRetraction_comp_subtype (S := ℤ)) n
 
+-- The next three are the public `smulTopRetraction_single_id_*` lemmas, restated for
+-- `leftCorner` and `leftFunctor N`: these are definitionally `smulTopRetraction` and
+-- `(toModCat C).obj N` (`moduleCatEquivModCat_functor`). `leftCorner` gives its values the type of
+-- the pieces of `leftFunctor N`; written with `smulTopRetraction`, the pure tensors below are not
+-- type-correct at the transparency `rw` uses.
 private theorem leftCorner_leftVal_of_ne {x y : C} (h : y ≠ x)
     (n : (leftFunctor N).obj.obj (op x)) : leftCorner y (leftVal x n) = 0 :=
-  leftVal_injective y ((leftVal_leftCorner y _).trans
-    (smul_eq_zero_of_ne_of_mem_smul_top orthogonalIdempotents_single_id h n.property))
+  smulTopRetraction_single_id_coe_of_ne h n
 
 private theorem map_leftCorner {y z : C} (f : y ⟶ z) (n : N) :
     (leftFunctor N).obj.map f.op (leftCorner z n) = leftCorner y (single y z f • n) :=
-  leftVal_injective y (by
-    simp [leftVal_map, leftVal_leftCorner, smul_smul, single_mul_single_same])
+  (smulTopRetraction_single_id_single_smul f n).symm
 
 private theorem leftCorner_single_smul_of_ne {x y z : C} (h : x ≠ y) (f : y ⟶ z) (n : N) :
     leftCorner x (single y z f • n) = 0 :=
-  leftVal_injective x (by
-    simp [leftVal_leftCorner, smul_smul, single_mul_single_of_ne h])
+  smulTopRetraction_single_id_single_smul_of_ne h f n
 
 /-- The bilinear maps `(m, n) ↦ m ⊗ n` on the pieces `M e_x` and `e_x N`. -/
 private def fromCoendBilinear (x : C) : (rightFunctor M).obj.obj (op (op x)) →ₗ[ℤ]

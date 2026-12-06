@@ -90,6 +90,18 @@ theorem smul_eq_finsum_of_mem_smul_top (a : CategoryAlgebra C) {y : C} {m : M}
           (isIdempotentElem_single_id y).smul_eq_self_of_mem_smul_top hm]
     _ = _ := by simp [finsum_eq_sum_of_fintype, Finset.sum_mul, Finset.sum_smul]
 
+/-- Left multiplication by `e_y` kills the piece `e_x M` for `y ≠ x`. -/
+theorem smulTopRetraction_single_id_coe_of_ne {x y : C} (h : y ≠ x)
+    (m : ↥(single x x (𝟙 x) • (⊤ : Submodule ℤ M))) :
+    smulTopRetraction (S := ℤ) (single y y (𝟙 y)) (m : M) = 0 :=
+  Subtype.ext ((coe_smulTopRetraction_apply _ _).trans
+    (smul_eq_zero_of_ne_of_mem_smul_top orthogonalIdempotents_single_id h m.property))
+
+/-- Left multiplication by the matrix unit of `f : y ⟶ z` kills the piece `e_x M` for `x ≠ y`. -/
+theorem smulTopRetraction_single_id_single_smul_of_ne {x y z : C} (h : x ≠ y) (f : y ⟶ z)
+    (m : M) : smulTopRetraction (S := ℤ) (single x x (𝟙 x)) (single y z f • m) = 0 :=
+  Subtype.ext (by simp [smul_smul, single_mul_single_of_ne h])
+
 end Pieces
 
 /-! ### Mitchell's functor -/
@@ -146,6 +158,13 @@ theorem coe_toModCat_map_app_apply (φ : M ⟶ N) (X : Cᵒᵖ)
     Subtype.val ((((toModCat C).map φ).hom.app X).hom m) = φ m :=
   coe_smulTopMap_apply _ φ.hom m
 
+/-- Left multiplication by the matrix unit of `f : y ⟶ z` sends `M` into the piece `e_y M`, as
+`f` acts on the pieces of `(toModCat C).obj M`. -/
+theorem smulTopRetraction_single_id_single_smul {y z : C} (f : y ⟶ z) (m : M) :
+    smulTopRetraction (S := ℤ) (single y y (𝟙 y)) (single y z f • m) =
+      ((toModCat C).obj M).obj.map f.op (smulTopRetraction (S := ℤ) (single z z (𝟙 z)) m) :=
+  Subtype.ext (by simp [smul_smul, single_mul_single_same])
+
 /-- The components of a morphism `η : toModCat M ⟶ toModCat N`, as maps of pieces. -/
 private def appHom (η : (toModCat C).obj M ⟶ (toModCat C).obj N) (x : C) :
     ↥(single x x (𝟙 x) • (⊤ : Submodule ℤ M)) →+ ↥(single x x (𝟙 x) • (⊤ : Submodule ℤ N)) :=
@@ -197,10 +216,7 @@ private theorem preimageAddHom_of_mem_smul_top (η : (toModCat C).obj M ⟶ (toM
     exact Subtype.ext ((coe_smulTopRetraction_apply _ _).trans
       ((isIdempotentElem_single_id x).smul_eq_self_of_mem_smul_top m.property))
   · intro y _ hy
-    have h0 : smulTopRetraction (S := ℤ) (single y y (𝟙 y)) (m : M) = 0 :=
-      Subtype.ext ((coe_smulTopRetraction_apply _ _).trans
-        (smul_eq_zero_of_ne_of_mem_smul_top orthogonalIdempotents_single_id hy m.property))
-    rw [h0, map_zero, ZeroMemClass.coe_zero]
+    rw [smulTopRetraction_single_id_coe_of_ne hy, map_zero, ZeroMemClass.coe_zero]
   · simp
 
 /-- The preimage of `η : toModCat M ⟶ toModCat N` is the linear map `m ↦ ∑_x η_x(e_x m)`. -/
