@@ -20,26 +20,28 @@ A triangular array of real random variables `X n j`, `j < m n`, on probability s
 functions `φ_{n j}` of the laws of `X n j` satisfy `max_j |1 - φ_{n j}(t)| → 0` for every `t`
 (`TauCeti.isInfinitesimalArray_iff_charFun`, Kallenberg, Lemma 6.6).
 
-One direction is the bound `|1 - φ(t)| ≤ |t| ε + 2 P(|X| > ε)`, the modulus of continuity of a
-characteristic function at frequency `0`. For the other, the tail bound
+One direction is the bound `|1 - φ(t)| ≤ ε |t| + 2 P(|X| > ε)`, the modulus of continuity of a
+characteristic function (Tau Ceti's `MeasureTheory.Measure.norm_charFun_sub_charFun_le`, at the
+frequencies `0` and `t`); it holds for laws on any real inner product space. For the other, the
+tail bound
 `P(|X| > ε) ≤ (ε / 2) |∫_{-2/ε}^{2/ε} (1 - φ(t)) dt|` of `measureReal_abs_gt_le_integral_charFun`
 is applied to every `X n j`, and the integrals of `max_j |1 - φ_{n j}|` tend to `0` by dominated
 convergence. A row may be empty, and then both maxima are `0`.
 
-The file also defines the truncation `x 1{|x| ≤ 1}` (`TauCeti.truncOne`) used with infinitesimal
-arrays and Lévy–Khintchine triplets.
+The truncation `x 1{|x| ≤ 1}` used with infinitesimal arrays is `TauCeti.truncOne`, in
+`TauCeti.Probability.InfinitelyDivisible.Truncation`.
 
 ## Main definitions
 
 * `TauCeti.IsInfinitesimalArray μ X`: the array `X` is infinitesimal.
-* `TauCeti.truncOne x`: the truncation `x 1{|x| ≤ 1}`.
 
 ## Main results
 
-* `TauCeti.tendsto_iSup_norm_one_sub_charFun_of_tendsto_iSup_measure` and
-  `TauCeti.tendsto_iSup_measure_of_tendsto_iSup_norm_one_sub_charFun`: the two directions of
-  the criterion for arrays of probability laws on `ℝ` with rows of any index type, along any
-  filter (countably generated for the second).
+* `TauCeti.tendsto_iSup_norm_one_sub_charFun_of_tendsto_iSup_measure_norm_gt`: for arrays of
+  probability laws on a real inner product space, with rows of any index type and along any
+  filter, uniformly small tails give `sup_i |1 - φ_{a i}(t)| → 0`.
+* `TauCeti.tendsto_iSup_measure_abs_gt_of_tendsto_iSup_norm_one_sub_charFun`: the converse for
+  probability laws on `ℝ`, along a countably generated filter.
 * `TauCeti.isInfinitesimalArray_iff_charFun`: the characteristic-function form of
   infinitesimality for arrays of almost everywhere measurable variables.
 
@@ -59,38 +61,6 @@ open MeasureTheory Filter Set
 open scoped Topology ENNReal
 
 namespace TauCeti
-
-/-! ### The truncation `x 1{|x| ≤ 1}` -/
-
-/-- The truncation `x 1{|x| ≤ 1}`: `x` on `[-1, 1]` and `0` outside. -/
-def truncOne (x : ℝ) : ℝ := (Icc (-1 : ℝ) 1).indicator id x
-
-/-- The defining formula of `truncOne`. -/
-theorem truncOne_def (x : ℝ) : truncOne x = (Icc (-1 : ℝ) 1).indicator id x := (rfl)
-
-/-- `truncOne x` is `x` if `|x| ≤ 1` and `0` otherwise. -/
-theorem truncOne_eq_ite (x : ℝ) : truncOne x = if |x| ≤ 1 then x else 0 := by
-  simp [truncOne_def, indicator_apply, abs_le]
-
-/-- `truncOne x = x` for `|x| ≤ 1`. -/
-theorem truncOne_of_abs_le_one {x : ℝ} (hx : |x| ≤ 1) : truncOne x = x := by
-  simp [truncOne_eq_ite, hx]
-
-/-- `truncOne x = 0` for `1 < |x|`. -/
-theorem truncOne_of_one_lt_abs {x : ℝ} (hx : 1 < |x|) : truncOne x = 0 := by
-  simp [truncOne_eq_ite, hx.not_ge]
-
-/-- The truncation is bounded by `1`: `|truncOne x| ≤ 1`. -/
-theorem abs_truncOne_le_one (x : ℝ) : |truncOne x| ≤ 1 := by
-  rw [truncOne_eq_ite]
-  split_ifs with hx
-  · exact hx
-  · simp
-
-/-- The truncation is measurable. -/
-@[fun_prop]
-theorem measurable_truncOne : Measurable truncOne :=
-  measurable_id.indicator measurableSet_Icc
 
 /-! ### Infinitesimal arrays -/
 
@@ -112,39 +82,41 @@ theorem isInfinitesimalArray_iff {μ : ∀ n, Measure (Ω n)} {X : ∀ n, Fin (m
 section Laws
 
 variable {α : Type*} {l : Filter α} {ι : α → Type*}
-  {ν : ∀ a, ι a → Measure ℝ} [∀ a i, IsProbabilityMeasure (ν a i)]
 
-/-- If the probability laws `ν a i` on `ℝ` satisfy `sup_i ν a i {|x| > ε} → 0` along a filter for
-every `ε > 0`, then their characteristic functions satisfy `sup_i |1 - φ_{a i}(t)| → 0` for
-every `t`. -/
-theorem tendsto_iSup_norm_one_sub_charFun_of_tendsto_iSup_measure
-    (h : ∀ ε > 0, Tendsto (fun a ↦ ⨆ i, ν a i {x | ε < |x|}) l (𝓝 0)) (t : ℝ) :
+/-- If the probability laws `ν a i` on a real inner product space satisfy
+`sup_i ν a i {‖x‖ > ε} → 0` along a filter for every `ε > 0`, then their characteristic functions
+satisfy `sup_i ‖1 - φ_{a i}(t)‖ → 0` for every `t`. -/
+theorem tendsto_iSup_norm_one_sub_charFun_of_tendsto_iSup_measure_norm_gt {E : Type*}
+    [SeminormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+    [OpensMeasurableSpace E] {ν : ∀ a, ι a → Measure E} [∀ a i, IsProbabilityMeasure (ν a i)]
+    (h : ∀ ε > 0, Tendsto (fun a ↦ ⨆ i, ν a i {x | ε < ‖x‖}) l (𝓝 0)) (t : E) :
     Tendsto (fun a ↦ ⨆ i, ‖1 - charFun (ν a i) t‖) l (𝓝 0) := by
   refine tendsto_order.2 ⟨fun b hb ↦ Eventually.of_forall fun a ↦
     hb.trans_le (Real.iSup_nonneg fun i ↦ norm_nonneg _), fun δ hδ ↦ ?_⟩
-  -- with `ε = δ / (2 (|t| + 1))`, eventually `ν a i {|x| > ε} < δ / 4` for every `i`
-  set ε := δ / (2 * (|t| + 1)) with hε
+  -- with `ε = δ / (2 (‖t‖ + 1))`, eventually `ν a i {‖x‖ > ε} < δ / 4` for every `i`
+  set ε := δ / (2 * (‖t‖ + 1)) with hε
   have hε0 : 0 < ε := by positivity
-  have hεt : ε * |t| < δ / 2 := by
+  have hεt : ε * ‖t‖ < δ / 2 := by
     rw [hε, div_mul_eq_mul_div, div_lt_iff₀ (by positivity)]
-    nlinarith [abs_nonneg t]
+    nlinarith [norm_nonneg t]
   filter_upwards [(h ε hε0).eventually (gt_mem_nhds (ENNReal.ofReal_pos.2 (by positivity :
     0 < δ / 4)))] with a ha
   refine lt_of_le_of_lt (Real.iSup_le (fun i ↦ ?_) (by positivity)) (by linarith :
-    ε * |t| + 2 * (δ / 4) < δ)
-  -- `|1 - φ(t)| ≤ ε |t| + 2 ν {|x| > ε}`, the modulus of continuity of `φ` at `0`
+    ε * ‖t‖ + 2 * (δ / 4) < δ)
+  -- `‖1 - φ(t)‖ ≤ ε ‖t‖ + 2 ν {‖x‖ > ε}`, the modulus of continuity of `φ` at `0`
   have hb := (ν a i).norm_charFun_sub_charFun_le hε0.le 0 t
   simp only [charFun_zero, probReal_univ, Complex.ofReal_one, zero_sub, norm_neg,
-    Real.norm_eq_abs, mul_one] at hb
-  have hi : (ν a i).real {x | ε < |x|} ≤ δ / 4 :=
+    mul_one] at hb
+  have hi : (ν a i).real {x | ε < ‖x‖} ≤ δ / 4 :=
     ENNReal.toReal_le_of_le_ofReal (by positivity)
-      ((le_iSup (fun i ↦ ν a i {x | ε < |x|}) i).trans ha.le)
+      ((le_iSup (fun i ↦ ν a i {x | ε < ‖x‖}) i).trans ha.le)
   linarith
 
 /-- If the characteristic functions of the probability laws `ν a i` on `ℝ` satisfy
 `sup_i |1 - φ_{a i}(t)| → 0` along a countably generated filter for every `t`, then
 `sup_i ν a i {|x| > ε} → 0` for every `ε > 0`. -/
-theorem tendsto_iSup_measure_of_tendsto_iSup_norm_one_sub_charFun [l.IsCountablyGenerated]
+theorem tendsto_iSup_measure_abs_gt_of_tendsto_iSup_norm_one_sub_charFun
+    {ν : ∀ a, ι a → Measure ℝ} [∀ a i, IsProbabilityMeasure (ν a i)] [l.IsCountablyGenerated]
     (h : ∀ t, Tendsto (fun a ↦ ⨆ i, ‖1 - charFun (ν a i) t‖) l (𝓝 0)) {ε : ℝ} (hε : 0 < ε) :
     Tendsto (fun a ↦ ⨆ i, ν a i {x | ε < |x|}) l (𝓝 0) := by
   set g : α → ℝ → ℝ := fun a t ↦ ⨆ i, ‖1 - charFun (ν a i) t‖
@@ -201,7 +173,8 @@ theorem isInfinitesimalArray_iff_charFun {μ : ∀ n, Measure (Ω n)} [∀ n, Is
     Measure.map_apply_of_aemeasurable (hX n j)
       (measurableSet_lt measurable_const continuous_abs.measurable)
   simp only [IsInfinitesimalArray, ← hm]
-  exact ⟨tendsto_iSup_norm_one_sub_charFun_of_tendsto_iSup_measure,
-    fun h ε hε ↦ tendsto_iSup_measure_of_tendsto_iSup_norm_one_sub_charFun h hε⟩
+  exact ⟨fun h ↦ tendsto_iSup_norm_one_sub_charFun_of_tendsto_iSup_measure_norm_gt
+      (by simpa only [Real.norm_eq_abs] using h),
+    fun h ε hε ↦ tendsto_iSup_measure_abs_gt_of_tendsto_iSup_norm_one_sub_charFun h hε⟩
 
 end TauCeti
