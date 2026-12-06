@@ -257,7 +257,7 @@ theorem adicLift_teichmuller [CharP (A ⧸ I) p] (φ : k →+* A ⧸ I) (x : k) 
 omit [IsAdicComplete I A] in
 /-- The reduction modulo `I` of a ring homomorphism `f : 𝕎 k →+* A`, which factors through the
 `0`-th Witt coordinate since its kernel is `(p)`. -/
-private def residueHom (hpI : (p : A) ∈ I) (f : 𝕎 k →+* A) : k →+* A ⧸ I :=
+def residueHom (hpI : (p : A) ∈ I) (f : 𝕎 k →+* A) : k →+* A ⧸ I :=
   RingHom.liftOfSurjective constantCoeff (constantCoeff_surjective p)
     ⟨(Ideal.Quotient.mk I).comp f, fun x hx ↦ by
       obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.mp <|
@@ -266,12 +266,16 @@ private def residueHom (hpI : (p : A) ∈ I) (f : 𝕎 k →+* A) : k →+* A �
         Ideal.Quotient.eq_zero_iff_mem.mpr hpI, mul_zero]⟩
 
 omit [IsAdicComplete I A] in
-private theorem residueHom_comp_constantCoeff (hpI : (p : A) ∈ I) (f : 𝕎 k →+* A) :
+/-- Precomposing `residueHom hpI f` with `WittVector.constantCoeff` recovers `f` reduced modulo
+`I`. -/
+theorem residueHom_comp_constantCoeff (hpI : (p : A) ∈ I) (f : 𝕎 k →+* A) :
     (residueHom hpI f).comp constantCoeff = (Ideal.Quotient.mk I).comp f :=
   RingHom.liftOfSurjective_comp ..
 
 omit [IsAdicComplete I A] in
-private theorem residueHom_apply (hpI : (p : A) ∈ I) (f : 𝕎 k →+* A) (x : k) :
+/-- Evaluating `residueHom hpI f` on `x : k` agrees with applying `f` to the Teichmüller
+representative `[x]` and reducing modulo `I`. -/
+theorem residueHom_apply (hpI : (p : A) ∈ I) (f : 𝕎 k →+* A) (x : k) :
     residueHom hpI f x = Ideal.Quotient.mk I (f (teichmuller p x)) := by
   have hx : constantCoeff (teichmuller p x) = x := by
     rw [constantCoeff_apply, teichmuller_coeff_zero]
