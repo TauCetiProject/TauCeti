@@ -119,6 +119,16 @@ theorem total_cone_apply (x : (S : Finset ι) → C S × C' S) (T : Finset ι) :
       F.total (fun S ↦ (x S).1) T + H'.total (fun S ↦ (x S).2) T) := by
   refine Prod.ext ?_ ?_ <;> simp [Finset.sum_add_distrib, Prod.fst_sum, Prod.snd_sum]
 
+/-- The identity of the mapping cone is the product of the identities of `H` and `H'`. -/
+@[simp]
+theorem arrow_id_cone_apply [DecidableEq ι] (S T : Finset ι) (x : C S × C' S) :
+    (Hom.id F.cone).arrow S T x = ((Hom.id H).arrow S T x.1, (Hom.id H').arrow S T x.2) := by
+  by_cases h : S = T
+  · subst h
+    simp
+  · simp only [Hom.arrow_id_of_ne h, LinearMap.zero_apply]
+    rfl
+
 end Hom
 
 /-! ### Homotopy equivalences of hypercubes -/
@@ -153,6 +163,18 @@ def refl : HomotopyEquiv H H where
 
 @[simp] theorem refl_inv : (refl H).inv = Hom.id H := (rfl)
 
+/-- The homotopy `homotopyHomInvId` of the identity equivalence vanishes. -/
+@[simp]
+theorem arrow_refl_homotopyHomInvId (S T : Finset ι) :
+    (refl H).homotopyHomInvId.arrow S T = 0 := by
+  simp [refl]
+
+/-- The homotopy `homotopyInvHomId` of the identity equivalence vanishes. -/
+@[simp]
+theorem arrow_refl_homotopyInvHomId (S T : Finset ι) :
+    (refl H).homotopyInvHomId.arrow S T = 0 := by
+  simp [refl]
+
 /-- The inverse homotopy equivalence, exchanging the maps and the homotopies. -/
 def symm (e : HomotopyEquiv H H') : HomotopyEquiv H' H where
   hom := e.inv
@@ -164,6 +186,18 @@ def symm (e : HomotopyEquiv H H') : HomotopyEquiv H' H where
 
 @[simp] theorem symm_inv (e : HomotopyEquiv H H') : e.symm.inv = e.hom := (rfl)
 
+/-- The inverse equivalence exchanges the two homotopies. -/
+@[simp]
+theorem arrow_symm_homotopyHomInvId (e : HomotopyEquiv H H') (S T : Finset ι) :
+    e.symm.homotopyHomInvId.arrow S T = e.homotopyInvHomId.arrow S T :=
+  (rfl)
+
+/-- The inverse equivalence exchanges the two homotopies. -/
+@[simp]
+theorem arrow_symm_homotopyInvHomId (e : HomotopyEquiv H H') (S T : Finset ι) :
+    e.symm.homotopyInvHomId.arrow S T = e.homotopyHomInvId.arrow S T :=
+  (rfl)
+
 @[simp] theorem symm_symm (e : HomotopyEquiv H H') : e.symm.symm = e := (rfl)
 
 /-- **The total maps of a homotopy equivalence of hypercubes form a homotopy equivalence of the
@@ -171,20 +205,32 @@ total complexes**, with the total homotopies. -/
 def total (e : HomotopyEquiv H H') : LinearHomotopyEquiv H.total H'.total where
   hom := e.hom.total
   inv := e.inv.total
-  dN_comp_hom := e.hom.total_comm
-  dM_comp_inv := e.inv.total_comm
   homotopyHomInvId := e.homotopyHomInvId.total
   homotopyInvHomId := e.homotopyInvHomId.total
-  inv_comp_hom_sub_id := by
+  hom_comm := e.hom.total_comm.symm
+  inv_comm := e.inv.total_comm.symm
+  homotopyHomInvId_comm := by
     rw [← Hom.total_comp, ← Hom.total_id (H := H)]
     exact e.homotopyHomInvId.total_sub_total
-  hom_comp_inv_sub_id := by
+  homotopyInvHomId_comm := by
     rw [← Hom.total_comp, ← Hom.total_id (H := H')]
     exact e.homotopyInvHomId.total_sub_total
 
 @[simp] theorem total_hom (e : HomotopyEquiv H H') : e.total.hom = e.hom.total := (rfl)
 
 @[simp] theorem total_inv (e : HomotopyEquiv H H') : e.total.inv = e.inv.total := (rfl)
+
+/-- The homotopy `homotopyHomInvId` of the total equivalence is the total homotopy. -/
+@[simp]
+theorem total_homotopyHomInvId (e : HomotopyEquiv H H') :
+    e.total.homotopyHomInvId = e.homotopyHomInvId.total :=
+  (rfl)
+
+/-- The homotopy `homotopyInvHomId` of the total equivalence is the total homotopy. -/
+@[simp]
+theorem total_homotopyInvHomId (e : HomotopyEquiv H H') :
+    e.total.homotopyInvHomId = e.homotopyInvHomId.total :=
+  (rfl)
 
 /-- **The vertex components of a homotopy equivalence of hypercubes form a homotopy equivalence of
 the vertex complexes**: at a vertex `S`, the components `hom_{S,S}` and `inv_{S,S}`, with the
@@ -193,15 +239,15 @@ def vertex (e : HomotopyEquiv H H') (S : Finset ι) :
     LinearHomotopyEquiv (H.arrow S S) (H'.arrow S S) where
   hom := e.hom.arrow S S
   inv := e.inv.arrow S S
-  dN_comp_hom := e.hom.arrow_comp_arrow_self S
-  dM_comp_inv := e.inv.arrow_comp_arrow_self S
   homotopyHomInvId := e.homotopyHomInvId.arrow S S
   homotopyInvHomId := e.homotopyInvHomId.arrow S S
-  inv_comp_hom_sub_id := by
+  hom_comm := (e.hom.arrow_comp_arrow_self S).symm
+  inv_comm := (e.inv.arrow_comp_arrow_self S).symm
+  homotopyHomInvId_comm := by
     have h := e.homotopyHomInvId.arrow_sub_arrow_self S
     rwa [Hom.arrow_comp, sum_comp_self e.hom.arrow_eq_zero e.inv.arrow_eq_zero,
       Hom.arrow_id_self] at h
-  hom_comp_inv_sub_id := by
+  homotopyInvHomId_comm := by
     have h := e.homotopyInvHomId.arrow_sub_arrow_self S
     rwa [Hom.arrow_comp, sum_comp_self e.inv.arrow_eq_zero e.hom.arrow_eq_zero,
       Hom.arrow_id_self] at h
@@ -211,6 +257,18 @@ def vertex (e : HomotopyEquiv H H') (S : Finset ι) :
 
 @[simp] theorem vertex_inv (e : HomotopyEquiv H H') (S : Finset ι) :
     (e.vertex S).inv = e.inv.arrow S S := (rfl)
+
+/-- The homotopy `homotopyHomInvId` of the vertex equivalence is the component at the vertex. -/
+@[simp]
+theorem vertex_homotopyHomInvId (e : HomotopyEquiv H H') (S : Finset ι) :
+    (e.vertex S).homotopyHomInvId = e.homotopyHomInvId.arrow S S :=
+  (rfl)
+
+/-- The homotopy `homotopyInvHomId` of the vertex equivalence is the component at the vertex. -/
+@[simp]
+theorem vertex_homotopyInvHomId (e : HomotopyEquiv H H') (S : Finset ι) :
+    (e.vertex S).homotopyInvHomId = e.homotopyInvHomId.arrow S S :=
+  (rfl)
 
 /-! ### Vertexwise homotopy equivalences -/
 
@@ -246,27 +304,6 @@ private theorem coneHomotopy_eq (S T : Finset ι) (x : C S × C' S) :
   rw [h₀, sub_zero] at h
   simpa using h
 
-private theorem fst_arrow_id_cone_inr (S T : Finset ι) (y : C' S) :
-    ((Hom.id F.cone).arrow S T (0, y)).1 = 0 := by
-  by_cases h : S = T
-  · subst h
-    simp
-  · simp [Hom.arrow_id_of_ne h]
-
-private theorem fst_arrow_id_cone_inl (S T : Finset ι) (x : C S) :
-    ((Hom.id F.cone).arrow S T (x, 0)).1 = (Hom.id H).arrow S T x := by
-  by_cases h : S = T
-  · subst h
-    simp
-  · simp [Hom.arrow_id_of_ne h]
-
-private theorem snd_arrow_id_cone_inr (S T : Finset ι) (y : C' S) :
-    ((Hom.id F.cone).arrow S T (0, y)).2 = (Hom.id H').arrow S T y := by
-  by_cases h : S = T
-  · subst h
-    simp
-  · simp [Hom.arrow_id_of_ne h]
-
 /-- The homotopy inverse: the block of the contracting homotopy of the cone from `C' S` to `C T`. -/
 private noncomputable def coneInv : Hom H' H where
   arrow S T := LinearMap.fst R (C T) (C' T) ∘ₗ (coneHomotopy F e he).arrow S T ∘ₗ
@@ -275,7 +312,7 @@ private noncomputable def coneInv : Hom H' H where
   sum_comp_arrow_eq_sum_arrow_comp_of_subset S T _ := by
     refine LinearMap.ext fun y ↦ ?_
     have h := congrArg Prod.fst (coneHomotopy_eq F e he S T (0, y))
-    simp only [fst_arrow_id_cone_inr, Prod.fst_add, Prod.fst_sum, Hom.arrow_cone_apply,
+    simp only [Hom.arrow_id_cone_apply, Prod.fst_add, Prod.fst_sum, Hom.arrow_cone_apply,
       map_zero, zero_add, neg_zero, Finset.sum_neg_distrib] at h
     simp only [LinearMap.sum_apply, LinearMap.comp_apply, LinearMap.inr_apply,
       LinearMap.fst_apply]
@@ -295,7 +332,7 @@ private noncomputable def coneHomotopyHomInvId :
         (coneHomotopy F e he).arrow U T (0, F.arrow S U x) -
           (coneHomotopy F e he).arrow U T (H.arrow S U x, 0) := fun U ↦ by
       rw [← map_sub, Prod.mk_sub_mk, sub_zero, zero_sub]
-    simp only [fst_arrow_id_cone_inl, Prod.fst_add, Prod.fst_sum, Hom.arrow_cone_apply,
+    simp only [Hom.arrow_id_cone_apply, Prod.fst_add, Prod.fst_sum, Hom.arrow_cone_apply,
       map_zero, add_zero, Finset.sum_neg_distrib, hs, Prod.fst_sub, Finset.sum_sub_distrib] at h
     simp only [LinearMap.sub_apply, LinearMap.add_apply, Hom.arrow_comp, LinearMap.sum_apply,
       LinearMap.comp_apply, LinearMap.inl_apply, LinearMap.inr_apply, LinearMap.fst_apply,
@@ -312,7 +349,7 @@ private noncomputable def coneHomotopyInvHomId :
   arrow_sub_arrow_of_subset S T _ := by
     refine LinearMap.ext fun y ↦ ?_
     have h := congrArg Prod.snd (coneHomotopy_eq F e he S T (0, y))
-    simp only [snd_arrow_id_cone_inr, Prod.snd_add, Prod.snd_sum, Hom.arrow_cone_apply,
+    simp only [Hom.arrow_id_cone_apply, Prod.snd_add, Prod.snd_sum, Hom.arrow_cone_apply,
       map_zero, zero_add, neg_zero, Finset.sum_add_distrib] at h
     simp only [LinearMap.sub_apply, LinearMap.add_apply, Hom.arrow_comp, LinearMap.sum_apply,
       LinearMap.comp_apply, LinearMap.neg_apply, LinearMap.inr_apply, LinearMap.fst_apply,
@@ -325,8 +362,10 @@ hypercubes.** Given homotopy equivalences `e S` of the vertex complexes with for
 vertex maps `F_{S,S}`, this is a homotopy equivalence of hypercubes with forward map `F`. Its
 inverse and homotopies are the blocks of a contracting homotopy of the mapping cone of `F`, obtained
 by transferring the cone along the contractions of the mapping cones of the `e S`
-(`TauCeti.LinearHomotopyEquiv.coneContraction`); their components between distinct vertices are
-not the given vertex data, which are only used through these contractions. -/
+(`TauCeti.LinearHomotopyEquiv.coneContraction`). Only the forward map is the given data: in
+general no component of the inverse or of the homotopies equals the corresponding map of `e S`,
+not even at a single vertex, since the contractions of the vertex cones are normalized. The
+equivalences `e S` are only used through these contractions. -/
 noncomputable def ofVertex : HomotopyEquiv H H' where
   hom := F
   inv := coneInv F e he
