@@ -11,7 +11,6 @@ public import TauCeti.Algebra.TypeAHeckeAlgebra.Young.SubmoduleTheorem
 import TauCeti.Algebra.TypeAHeckeAlgebra.Seminormal.Split
 import TauCeti.Algebra.TypeAHeckeAlgebra.Symmetrizer.Eigenline
 import TauCeti.Algebra.TypeAHeckeAlgebra.Young.ColumnAntisymmetrizer
-import Mathlib.RingTheory.SimpleModule.WedderburnArtin
 
 /-!
 # The Hecke Specht module in the semisimple case
