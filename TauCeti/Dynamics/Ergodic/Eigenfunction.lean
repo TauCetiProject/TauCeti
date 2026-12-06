@@ -28,7 +28,8 @@ For an ergodic map the eigenfunctions, with values in an `RCLike` field, are rig
 
 * An eigenfunction has constant nonzero modulus
   (`Ergodic.exists_ae_eq_const_norm_of_hasEigenvector`): its modulus is invariant under `T`, hence
-  almost everywhere constant.
+  almost everywhere constant. In particular it is almost everywhere nonzero
+  (`Ergodic.ae_ne_zero_of_hasEigenvector`).
 * Every eigenvalue is simple (`Ergodic.eigenspace_eq_span_singleton`,
   `Ergodic.finrank_eigenspace_eq_one`): the quotient of two eigenfunctions for the same eigenvalue
   is invariant, hence constant. For a finite measure the eigenfunctions for `1` are the constants
@@ -97,11 +98,9 @@ theorem hasEigenvector_compMeasurePreservingₗᵢ_star {𝕜 : Type*} [RCLike �
       (mem_eigenspace_compMeasurePreservingₗᵢ_iff hT).1 hfc] with x h₁ h₂ h₃
     simp only [comp_apply, Pi.star_apply, Pi.smul_apply, smul_eq_mul] at h₁ h₂ h₃ ⊢
     rw [h₁, h₂, h₃, star_mul', RCLike.star_def]
-  · refine Lp.ext ?_
-    filter_upwards [coeFn_star f, Lp.coeFn_zero 𝕜 p μ,
-      (Lp.ext_iff.1 h).trans (Lp.coeFn_zero 𝕜 p μ)] with x h₁ h₂ h₃
-    rw [h₂]
-    simpa [h₁] using h₃
+  · refine Lp.eq_zero_iff_ae_eq_zero.2 ?_
+    filter_upwards [coeFn_star f, Lp.eq_zero_iff_ae_eq_zero.1 h] with x h₁ h₂
+    simpa [h₁] using h₂
 
 end MeasureTheory.Lp
 
@@ -125,12 +124,22 @@ theorem exists_ae_eq_const_norm_of_hasEigenvector {c : 𝕜} {f : Lp 𝕜 p μ}
       (hasEigenvector_iff.1 hf).1] with x hx
     simp only [comp_apply, Pi.smul_apply, smul_eq_mul] at hx ⊢
     rw [hx, norm_mul, hc, one_mul]
-  refine ⟨r, lt_of_not_ge fun hr0 ↦ (hasEigenvector_iff.1 hf).2 (Lp.ext ?_), hr⟩
+  refine ⟨r, lt_of_not_ge fun hr0 ↦ (hasEigenvector_iff.1 hf).2
+    (Lp.eq_zero_iff_ae_eq_zero.2 ?_), hr⟩
   -- A nonpositive constant modulus forces `f = 0`.
-  filter_upwards [hr, Lp.coeFn_zero 𝕜 p μ] with x hx h0
+  filter_upwards [hr] with x hx
   rw [const_apply] at hx
-  rw [h0, Pi.zero_apply, ← norm_eq_zero]
+  rw [Pi.zero_apply, ← norm_eq_zero]
   exact le_antisymm (hx.trans_le hr0) (norm_nonneg _)
+
+/-- An eigenfunction of the Koopman operator of an ergodic map is almost everywhere nonzero. -/
+theorem ae_ne_zero_of_hasEigenvector {c : 𝕜} {f : Lp 𝕜 p μ}
+    (hf : HasEigenvector (Lp.compMeasurePreservingₗᵢ 𝕜 T h.toMeasurePreserving).toLinearMap c f) :
+    ∀ᵐ x ∂μ, f x ≠ 0 := by
+  obtain ⟨r, hr0, hr⟩ := h.exists_ae_eq_const_norm_of_hasEigenvector hf
+  filter_upwards [hr] with x hx
+  rw [← norm_ne_zero_iff, hx, const_apply]
+  exact hr0.ne'
 
 /-- **Eigenvalues of an ergodic map are simple.** If `f` is an eigenfunction for `c` of the Koopman
 operator of an ergodic map, then the eigenspace for `c` is the line spanned by `f`. -/
@@ -143,11 +152,7 @@ theorem eigenspace_eq_span_singleton {c : 𝕜} {f : Lp 𝕜 p μ}
   have hc : c ≠ 0 := by
     rintro rfl
     simpa using LinearIsometry.norm_eq_one_of_hasEigenvalue _ (hasEigenvalue_of_hasEigenvector hf)
-  obtain ⟨r, hr0, hr⟩ := h.exists_ae_eq_const_norm_of_hasEigenvector hf
-  have hf0 : ∀ᵐ x ∂μ, f x ≠ 0 := by
-    filter_upwards [hr] with x hx
-    rw [← norm_ne_zero_iff, hx, const_apply]
-    exact hr0.ne'
+  have hf0 := h.ae_ne_zero_of_hasEigenvector hf
   -- The quotient `g / f` is invariant under `T`, hence almost everywhere a constant `a`.
   obtain ⟨a, ha⟩ := h.ae_eq_const_of_ae_eq_comp_ae
     ((Lp.aestronglyMeasurable g).div₀ (Lp.aestronglyMeasurable f)) <| by
@@ -192,7 +197,7 @@ theorem hasEigenvalue_mul {c d : 𝕜}
       h.toMeasurePreserving).toLinearMap (c * d) := by
   obtain ⟨f, hf⟩ := hc.exists_hasEigenvector
   obtain ⟨g, hg⟩ := hd.exists_hasEigenvector
-  obtain ⟨s, hs0, hgs⟩ := h.exists_ae_eq_const_norm_of_hasEigenvector hg
+  obtain ⟨s, -, hgs⟩ := h.exists_ae_eq_const_norm_of_hasEigenvector hg
   -- `g` has constant modulus `s`, so `f * g` is dominated by `s * |f|` and lies in `Lᵖ(μ)`.
   have hmem : MemLp (fun x ↦ f x * g x) p μ := by
     refine (Lp.memLp f).of_le_mul (c := s)
@@ -209,13 +214,10 @@ theorem hasEigenvalue_mul {c d : 𝕜}
     rw [h₁, h₂, hfx, hgx]
     ring
   · -- If `f * g` vanished, then `f` would vanish, since `g` has nonzero constant modulus.
-    refine fun h0 ↦ (hasEigenvector_iff.1 hf).2 (Lp.ext ?_)
-    filter_upwards [hmem.coeFn_toLp, (Lp.ext_iff.1 h0).trans (Lp.coeFn_zero 𝕜 p μ),
-      Lp.coeFn_zero 𝕜 p μ, hgs] with x h₁ h₂ h₃ hx
-    rw [const_apply] at hx
-    rw [h₃, Pi.zero_apply]
-    refine (mul_eq_zero.1 (h₁.symm.trans h₂)).resolve_right fun hgx ↦ hs0.ne' ?_
-    rw [← hx, hgx, norm_zero]
+    refine fun h0 ↦ (hasEigenvector_iff.1 hf).2 (Lp.eq_zero_iff_ae_eq_zero.2 ?_)
+    filter_upwards [hmem.coeFn_toLp, Lp.eq_zero_iff_ae_eq_zero.1 h0,
+      h.ae_ne_zero_of_hasEigenvector hg] with x h₁ h₂ hgx
+    exact (mul_eq_zero.1 (h₁.symm.trans h₂)).resolve_right hgx
 
 end Ergodic
 

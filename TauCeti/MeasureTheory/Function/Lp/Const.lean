@@ -120,10 +120,11 @@ theorem const_smul {𝕜 : Type*} [NormedRing 𝕜] [Module 𝕜 F] [IsBoundedSM
 
 /-- Composition with a measure-preserving map fixes the constant classes. -/
 @[simp]
-theorem compMeasurePreserving_const {T : α → α} (hT : MeasurePreserving T μ μ) (c : F) :
-    compMeasurePreserving T hT (Lp.const p μ c) = Lp.const p μ c :=
+theorem compMeasurePreserving_const {β : Type*} [MeasurableSpace β] {ν : Measure β}
+    [IsFiniteMeasure ν] {T : α → β} (hT : MeasurePreserving T μ ν) (c : F) :
+    compMeasurePreserving T hT (Lp.const p ν c) = Lp.const p μ c :=
   Lp.ext <| (coeFn_compMeasurePreserving _ hT).trans <|
-    (hT.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_const p μ c)).trans (Lp.coeFn_const p μ c).symm
+    (hT.quasiMeasurePreserving.ae_eq_comp (Lp.coeFn_const p ν c)).trans (Lp.coeFn_const p μ c).symm
 
 end MeasureTheory.Lp
 

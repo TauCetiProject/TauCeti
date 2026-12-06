@@ -55,7 +55,7 @@ theorem neg_one_mem_koopmanEigenvalues_not_count :
     rw [h₁, h₂]
     cases b <;> simp [signFun]
   · have h := Measure.ae_count_iff.1 (hmem.coeFn_toLp.symm.trans
-      ((Lp.ext_iff.1 h0).trans (Lp.coeFn_zero ℂ p _))) true
+      (Lp.eq_zero_iff_ae_eq_zero.1 h0)) true
     simp [signFun] at h
 
 /-- **The eigenvalues of the swap.** The Koopman eigenvalues of the swap of two points of equal
@@ -71,8 +71,8 @@ theorem koopmanEigenvalues_not_count :
     ((Lp.mem_eigenspace_compMeasurePreservingₗᵢ_iff _).1 (hasEigenvector_iff.1 hf).1)
   obtain ⟨b, hb⟩ : ∃ b, f b ≠ 0 := by
     by_contra! hzero
-    exact (hasEigenvector_iff.1 hf).2 (Lp.ext (Measure.ae_count_iff.2 fun b ↦ by
-      rw [hzero b, Measure.ae_count_iff.1 (Lp.coeFn_zero ℂ p _) b, Pi.zero_apply]))
+    exact (hasEigenvector_iff.1 hf).2 (Lp.eq_zero_iff_ae_eq_zero.2
+      (Measure.ae_count_iff.2 hzero))
   -- The swap is an involution, so `z ^ 2 = 1`.
   have hsq : (z : ℂ) ^ 2 = 1 := by
     have h := heq (!b)
