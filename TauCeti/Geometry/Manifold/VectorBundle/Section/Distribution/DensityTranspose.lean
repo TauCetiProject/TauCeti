@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.ChartComponent
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Distribution.OfSection.DoubleDual
 public import TauCeti.Topology.Algebra.Module.Spaces.CompactConvergenceCLM
 
@@ -40,7 +39,7 @@ criterion that `T ↦ T ∘ Aᵗ` sends the distributional section of `u` to tha
 `∫ (Aᵗ φ) (u) = ∫ φ (v)` for every `φ`
 (`ContinuousLinearMap.extendBundleDistributionCLM_ofSection_of_integralDensity_eq`). The kernel of a
 density transpose is the transposed kernel of `A`
-(`ContinuousLinearMap.sectionSchwartzKernel_apply_eq_transposeKernel`).
+(`ContinuousLinearMap.IsDensityTranspose.sectionSchwartzKernel_apply_eq_transposeKernel`).
 
 ## Main definitions
 
@@ -204,38 +203,20 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
   {W : N → Type*} [∀ y, AddCommGroup (W y)] [∀ y, Module ℝ (W y)] [∀ y, TopologicalSpace (W y)]
   [TopologicalSpace (TotalSpace F' W)] [FiberBundle F' W] [VectorBundle ℝ F' W]
   [ContMDiffVectorBundle ∞ F' W J]
+  {E'' H'' : Type*} [NormedAddCommGroup E''] [InnerProductSpace ℝ E''] [FiniteDimensional ℝ E'']
+  [MeasurableSpace E''] [BorelSpace E''] [TopologicalSpace H''] {K : ModelWithCorners ℝ E'' H''}
+  [K.Boundaryless] {L : Type*} [TopologicalSpace L] [ChartedSpace H'' L] [IsManifold K ∞ L]
+  [T2Space L] [SigmaCompactSpace L]
   {F'' : Type*} [NormedAddCommGroup F''] [NormedSpace ℝ F''] [FiniteDimensional ℝ F'']
-  {U : N → Type*} [∀ y, AddCommGroup (U y)] [∀ y, Module ℝ (U y)] [∀ y, TopologicalSpace (U y)]
+  {U : L → Type*} [∀ z, AddCommGroup (U z)] [∀ z, Module ℝ (U z)] [∀ z, TopologicalSpace (U z)]
   [TopologicalSpace (TotalSpace F'' U)] [FiberBundle F'' U] [VectorBundle ℝ F'' U]
-  [ContMDiffVectorBundle ∞ F'' U J]
+  [ContMDiffVectorBundle ∞ F'' U K]
   {A : BundleTest J F' W →L[ℝ] BundleTest I F V}
   {B B₁ B₂ : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F' W}
-  {A₀ : BundleTest J F' W →L[ℝ] BundleTest J F'' U}
-  {B₀ : DualDensityTest J N F'' U →L[ℝ] DualDensityTest J N F' W}
-  {A' : BundleTest J F'' U →L[ℝ] BundleTest I F V}
-  {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest J N F'' U}
-
-/-- **Dual-density tests are determined by their pairings with tests.** On a σ-compact Hausdorff
-manifold without boundary, two dual-density tests `σ₁` and `σ₂` of `W` with `∫ σ₁ (t) = ∫ σ₂ (t)`
-for every test `t` of `W` are equal. -/
-theorem _root_.TauCeti.DualDensityTest.ext_integralDensity
-    {σ₁ σ₂ : DualDensityTest J N F' W}
-    (h : ∀ t : BundleTest J F' W,
-      integralDensity (fun y ↦ σ₁ y (t y)) = integralDensity fun y ↦ σ₂ y (t y)) :
-    σ₁ = σ₂ := by
-  -- As sections of `Hom(W, |Λ|)`, `σ₁` and `σ₂` have the same distributional section, since the
-  -- tests of `W` are the dual-density tests of `Hom(W, |Λ|)`.
-  have hT : BundleDistribution.ofSection J (F' →L[ℝ] ℝ) (⇑σ₁) =
-      BundleDistribution.ofSection J (F' →L[ℝ] ℝ) (⇑σ₂) := by
-    refine DFunLike.ext _ _ fun ψ ↦ ?_
-    obtain ⟨t, rfl⟩ := DualDensityTest.doubleDualEquiv.symm.surjective ψ
-    have hi := t.contMDiff.continuous.locallyIntegrableSection J
-    refine (BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm t σ₁).symm.trans
-      ((BundleDistribution.ofSection_apply hi σ₁).trans ((h t).trans ?_))
-    exact ((BundleDistribution.ofSection_apply hi σ₂).symm.trans
-      (BundleDistribution.ofSection_apply_eq_ofSection_doubleDualEquiv_symm t σ₂))
-  exact BundleTest.ext fun y ↦ congrFun (BundleDistribution.ofSection_injective_of_continuous
-    σ₁.contMDiff.continuous σ₂.contMDiff.continuous hT) y
+  {A₀ : BundleTest J F' W →L[ℝ] BundleTest K F'' U}
+  {B₀ : DualDensityTest K L F'' U →L[ℝ] DualDensityTest J N F' W}
+  {A' : BundleTest K F'' U →L[ℝ] BundleTest I F V}
+  {B' : DualDensityTest I M F V →L[ℝ] DualDensityTest K L F'' U}
 
 /-- **Uniqueness of density transposes.** A continuous linear map from the tests over a σ-compact
 Hausdorff manifold without boundary has at most one density transpose. -/
@@ -263,7 +244,8 @@ theorem densityTranspose_id :
   isDensityTranspose_id.densityTranspose_eq
 
 /-- **Density transposition reverses composition**, for the chosen density transposes:
-`(A' ∘ A₀)ᵗ = A₀ᵗ ∘ A'ᵗ` when `A₀` and `A'` have density transposes. -/
+`(A' ∘ A₀)ᵗ = A₀ᵗ ∘ A'ᵗ` when `A₀ : Γ_c(W) → Γ_c(U)` and `A' : Γ_c(U) → Γ_c(V)` have density
+transposes, for a bundle `U` over a third manifold `L`. -/
 theorem densityTranspose_comp (h' : A'.IsDensityTranspose B') (h : A₀.IsDensityTranspose B₀) :
     (A'.comp A₀).densityTranspose = A₀.densityTranspose.comp A'.densityTranspose := by
   rw [h.densityTranspose_eq, h'.densityTranspose_eq]
@@ -278,7 +260,8 @@ theorem extendBundleDistributionCLM_id :
   simp
 
 /-- **The action on distributional sections of a composite** is the composite of the actions, when
-both operators have density transposes. -/
+both operators have density transposes. The operators may pass through bundle tests over a third
+manifold. -/
 theorem extendBundleDistributionCLM_comp (h' : A'.IsDensityTranspose B')
     (h : A₀.IsDensityTranspose B₀) :
     (A'.comp A₀).extendBundleDistributionCLM =

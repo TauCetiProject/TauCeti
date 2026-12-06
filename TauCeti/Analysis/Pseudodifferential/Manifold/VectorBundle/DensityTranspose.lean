@@ -99,16 +99,20 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
 
 /-! ### Reading tests as dual-density tests through a fibre metric -/
 
+-- A smooth Riemannian metric on `M` is continuous.
+local instance [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
+    [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)] :
+    IsContinuousRiemannianBundle (CoordinateSpace n)
+      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
+  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
+    (n := ∞)
+
 section Riemannian
 
 variable [RiemannianBundle (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
   [IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ (CoordinateSpace n)
     (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x)]
-
-local instance : IsContinuousRiemannianBundle (CoordinateSpace n)
-    (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-  IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-    (n := ∞)
 
 variable [MeasurableSpace M] [BorelSpace M]
 
@@ -189,10 +193,6 @@ private theorem exists_forall_integralDensity_apply_eq_of_inner [NeZero n]
       ∀ φ (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯),
         integralDensity (fun x ↦ φ x (P u x)) = integralDensity fun x ↦ B φ x (u x) := by
   refine of_forall_riemannianBundle (I := 𝓘(ℝ, CoordinateSpace n)) (M := M) fun {_ _} ↦ ?_
-  have : IsContinuousRiemannianBundle (CoordinateSpace n)
-      (fun x : M ↦ TangentSpace 𝓘(ℝ, CoordinateSpace n) x) :=
-    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := 𝓘(ℝ, CoordinateSpace n))
-      (n := ∞)
   borelize M
   obtain ⟨Q, hQ, hPQ⟩ := exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint
     hasSmoothPositiveDensity_riemannianVolume hE hF hP
@@ -251,6 +251,8 @@ private theorem exists_isDensityTranspose_forall_integralDensity_apply_eq
     Bundle.instIsContMDiffRiemannianBundle gE
   have : IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ W F :=
     Bundle.instIsContMDiffRiemannianBundle gF
+  -- The fibre inner products are those of the `RiemannianBundle` instances just installed from
+  -- `gE` and `gF`, so `gE.inner x v w = ⟪v, w⟫` holds by definition.
   obtain ⟨B, hB⟩ := exists_forall_integralDensity_apply_eq_of_inner gE gF (fun _ _ _ ↦ rfl)
     (fun _ _ _ ↦ rfl) hgE hgF hP
   refine ⟨B, ContinuousLinearMap.isDensityTranspose_iff.2 fun φ u ↦ ?_, hB⟩
@@ -334,8 +336,7 @@ theorem sectionSchwartzKernel_densityTranspose_sectionPseudodifferentialCLM
         (doubleDualExternalTensorEquiv 𝓘(ℝ, CoordinateSpace n) 𝓘(ℝ, CoordinateSpace n) V E
           (fun x ↦ F x →L[ℝ] DensityBundle 𝓘(ℝ, CoordinateSpace n) M x) Φ) := by
   rw [sectionPseudodifferentialKernel_eq_sectionSchwartzKernel]
-  exact ContinuousLinearMap.sectionSchwartzKernel_apply_eq_transposeKernel _ _
-    (ContinuousLinearMap.isDensityTranspose_iff.1
-      (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP))
+  exact (isDensityTranspose_densityTranspose_sectionPseudodifferentialCLM hP)
+    |>.sectionSchwartzKernel_apply_eq_transposeKernel
 
 end TauCeti.BundleTest
