@@ -346,43 +346,6 @@ variable {K U V W : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K]
   [AddCommGroup U] [Module K U] [AddCommGroup V] [Module K V] [AddCommGroup W] [Module K W]
   {a c : ℕ}
 
-/-- Moving the first vector of `v, y 0, …, y (a + c - 1)` to position `a` puts the first `a`
-vectors of `y` in front: this is the entry of the family read through `cycleRange` at a position
-before `a`. -/
-private theorem cons_cycleRange_castAdd {X : Type*} (v : X) (y : Fin (a + c) → X) (i : Fin a) :
-    (Fin.cons v y : Fin (a + c + 1) → X)
-      ((⟨a, by omega⟩ : Fin (a + c + 1)).cycleRange (Fin.castAdd (c + 1) i)) =
-      y (Fin.castAdd c i) := by
-  have h : (⟨a, by omega⟩ : Fin (a + c + 1)).cycleRange (Fin.castAdd (c + 1) i) =
-      (Fin.castAdd c i).succ :=
-    Fin.ext (by rw [Fin.coe_cycleRange_of_lt (by simp [Fin.lt_def])]; simp)
-  rw [h, Fin.cons_succ]
-
-/-- Moving the first vector of `v, y 0, …` to position `a` puts `v` at position `a`. -/
-private theorem cons_cycleRange_natAdd_zero {X : Type*} (v : X) (y : Fin (a + c) → X) :
-    (Fin.cons v y : Fin (a + c + 1) → X)
-      ((⟨a, by omega⟩ : Fin (a + c + 1)).cycleRange (Fin.natAdd a (0 : Fin (c + 1)))) = v := by
-  rw [Fin.cycleRange_of_eq (Fin.ext (by simp)), Fin.cons_zero]
-
-/-- Moving the first vector of `v, y 0, …` to position `a` leaves the vectors after position `a`
-in place. -/
-private theorem cons_cycleRange_natAdd_succ {X : Type*} (v : X) (y : Fin (a + c) → X) (j : Fin c) :
-    (Fin.cons v y : Fin (a + c + 1) → X)
-      ((⟨a, by omega⟩ : Fin (a + c + 1)).cycleRange (Fin.natAdd a j.succ)) =
-      y (Fin.natAdd a j) := by
-  have h : (Fin.natAdd a j.succ : Fin (a + c + 1)) = (Fin.natAdd a j).succ :=
-    Fin.ext (by simp; omega)
-  rw [Fin.cycleRange_of_gt (by simp [Fin.lt_def]), h, Fin.cons_succ]
-
-/-- Moving the first vector of a basis to position `i` multiplies its orientation by
-`(-1) ^ i`. -/
-private theorem orientation_reindex_cycleRange_symm {n : ℕ} (B : Basis (Fin (n + 1)) K V)
-    (i : Fin (n + 1)) :
-    (B.reindex i.cycleRange.symm).orientation = (-1 : Kˣ) ^ (i : ℕ) • B.orientation := by
-  rw [Basis.orientation_reindex, Orientation.reindex_perm, Equiv.Perm.sign_symm,
-    Fin.sign_cycleRange]
-  simp
-
 /-- `Orientation.transverse_shortExact_right` when the orientations of `U` and `W'` are those of
 bases `b` and `e'`. -/
 private theorem transverse_shortExact_right_of_basis {V' W' : Type*} [AddCommGroup V'] [Module K V']
@@ -426,24 +389,26 @@ private theorem transverse_shortExact_right_of_basis {V' W' : Type*} [AddCommGro
   set i₀ : Fin (a + c + 1) := ⟨a, by omega⟩
   set D := B.reindex i₀.cycleRange.symm
   have hD₁ (i : Fin a) : D (Fin.castAdd (c + 1) i) = f (b i) := by
-    rw [Basis.reindex_apply, Equiv.symm_symm, hB, cons_cycleRange_castAdd]
+    rw [Basis.reindex_apply, Equiv.symm_symm, hB, Fin.cons_apply_cycleRange,
+      show Fin.castAdd (c + 1) i = i₀.succAbove (Fin.castAdd c i) from
+        Fin.ext (by simp [Fin.succAbove_of_castSucc_lt, Fin.lt_def, i₀]),
+      Fin.insertNth_apply_succAbove]
     simpa [eJ, hB'₁] using LinearMap.congr_fun hfJ (b i)
   have hD₂ (j : Fin (c + 1)) : g (D (Fin.natAdd a j)) = cW j := by
-    rw [Basis.reindex_apply, Equiv.symm_symm, hB, hcW]
+    rw [Basis.reindex_apply, Equiv.symm_symm, hB, hcW, Fin.cons_apply_cycleRange]
     induction j using Fin.cases with
-    | zero => rw [cons_cycleRange_natAdd_zero, Fin.cons_zero]
+    | zero =>
+      rw [show Fin.natAdd a (0 : Fin (c + 1)) = i₀ from Fin.ext (by simp [i₀]),
+        Fin.insertNth_apply_same, Fin.cons_zero]
     | succ j =>
-      rw [cons_cycleRange_natAdd_succ, Fin.cons_succ]
+      rw [show Fin.natAdd a j.succ = i₀.succAbove (Fin.natAdd a j) from
+          Fin.ext (by simp [Fin.succAbove_of_le_castSucc, Fin.le_def, i₀]; omega),
+        Fin.insertNth_apply_succAbove, Fin.cons_succ]
       simpa [eJ, eι, hB'₂] using LinearMap.congr_fun hgJ (B' (Fin.natAdd a j))
-  have hsq : ((-1 : Kˣ) ^ a) * (-1 : Kˣ) ^ a = 1 := by
-    rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
-  have hDB : B.orientation = (-1 : Kˣ) ^ a • D.orientation := by
-    rw [orientation_reindex_cycleRange_symm, smul_smul, hsq, one_smul]
+  -- Moving `v` to position `a` costs `(-1) ^ a`.
   rw [shortExact_basis_orientation hf hfg hg hU hW b cW D hD₁ hD₂,
     shortExact_basis_orientation hf' hfg' hg' hU hW' b e' B' hB'₁ hB'₂, ← Basis.orientation_map,
-    show D.orientation = (-1 : Kˣ) ^ a • B.orientation by
-      rw [hDB, smul_smul, hsq, one_smul],
-    transverse_units_smul]
+    Basis.orientation_reindex_cycleRange_symm B i₀, transverse_units_smul]
   congr 1
   exact (transverse_eq_orientation_iff _ hV hVJ hv (B'.map eJ) B hB).2 rfl
 
@@ -528,15 +493,17 @@ theorem transverse_shortExact_singleton [FiniteDimensional K U] {f : U →ₗ[K]
     rw [Basis.orientation_unitsSMul]
     exact Module.Ray.units_smul_of_pos _ (by simpa using hgv) _
   have hD₁ (i : Fin a) : D (Fin.castAdd 1 i) = f (b i) := by
-    rw [Basis.reindex_apply, Equiv.symm_symm, hB]
-    refine (cons_cycleRange_castAdd (c := 0) v _ i).trans ?_
+    rw [Basis.reindex_apply, Equiv.symm_symm, hB, Fin.cons_apply_cycleRange,
+      show Fin.castAdd 1 i = i₀.succAbove i from
+        Fin.ext (by simp [Fin.succAbove_of_castSucc_lt, Fin.lt_def, i₀]),
+      Fin.insertNth_apply_succAbove]
     simp [ef]
   have hD₂ (j : Fin 1) : g (D (Fin.natAdd a j)) = e j := by
-    rw [Basis.reindex_apply, Equiv.symm_symm, hB, Fin.fin_one_eq_zero j]
-    refine (congrArg g (cons_cycleRange_natAdd_zero (c := 0) v _)).trans ?_
+    rw [Basis.reindex_apply, Equiv.symm_symm, hB, Fin.fin_one_eq_zero j, Fin.cons_apply_cycleRange,
+      show Fin.natAdd a (0 : Fin 1) = i₀ from Fin.ext (by simp [i₀]), Fin.insertNth_apply_same]
     simp [e, Basis.unitsSMul_apply]
   rw [← he, shortExact_basis_orientation hf hfg hg hU (finrank_self K) b e D hD₁ hD₂,
-    orientation_reindex_cycleRange_symm, transverse_units_smul, ← Basis.orientation_map]
+    Basis.orientation_reindex_cycleRange_symm, transverse_units_smul, ← Basis.orientation_map]
   congr 1
   exact (transverse_eq_orientation_iff _ hV hUf hv (b.map ef) B hB).2 rfl
 
@@ -663,9 +630,8 @@ theorem transverse_prod_right {p : Submodule K F} {v : E × F} (hv₂ : v.2 ∉ 
   have hvv₀ : v - (0, v.2) ∈ LinearMap.range J := ⟨(v.1, 0), by ext <;> simp [J]⟩
   -- `P` is `(-1) ^ m` times the product basis.
   have hsign : P.orientation =
-      (-1 : Kˣ) ^ m • ((eE.prod cF).reindex finSumFinEquiv).orientation := by
-    rw [Basis.orientation_reindex, Orientation.reindex_perm, Fin.sign_cycleRange]
-    simp [i₀]
+      (-1 : Kˣ) ^ m • ((eE.prod cF).reindex finSumFinEquiv).orientation :=
+    Basis.orientation_reindex_cycleRange _ i₀
   have hsq : ((-1 : Kˣ) ^ m) * (-1 : Kˣ) ^ m = 1 := by
     rw [← mul_pow, neg_one_mul, neg_neg, one_pow]
   rw [(transverse_eq_orientation_iff cF.orientation hF hp hv₂ eP cF hcF).2 rfl,

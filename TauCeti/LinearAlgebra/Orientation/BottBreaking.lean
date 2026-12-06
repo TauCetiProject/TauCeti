@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Orientation.Breaking
 public import TauCeti.LinearAlgebra.Orientation.FiberProduct
 import TauCeti.LinearAlgebra.Exact
-import TauCeti.LinearAlgebra.Ray
 
 /-!
 # Orientations at broken Morse–Bott trajectories
@@ -52,10 +51,11 @@ unstable manifold of `E` has the tangent space `M₂` of `𝓜(E, D)` as kernel,
   (`Orientation.shortExactLeft_ker_prodMap_comp_ker_prod_eq_shortExact_endpointOfProdMapFst`).
 
 **The sign of the broken face.** The vectors `g ∈ ker G` with `A g = (0, w)` and `w ∈ M₂` form the
-hyperplane `H = ker ((id × B) ∘ A)` of `ker G` (`LinearMap.ker_id_prodMap_comp_mono`) that the
-broken stratum `𝓜(C, E) ×_E 𝓜(E, D)` spans. Like `M₁ ×_T M₂`, it is an extension
-`0 → ker A → H → M₂ → 0`, and any lift `σ : N → P` of `n ↦ (0, n, 0)` along `A` identifies the
-two compatibly with these extensions, by `(m, w) ↦ m + σ w_N` (`LinearMap.fiberProductEquivKer`).
+hyperplane `H = ker ((id × B) ∘ A)` of `ker G` (`LinearMap.ker_id_prodMap_comp_mono`,
+`LinearMap.finrank_range_inclusion_ker_id_prodMap_comp_eq`) that the broken stratum
+`𝓜(C, E) ×_E 𝓜(E, D)` spans. Like `M₁ ×_T M₂`, it is an extension `0 → ker A → H → M₂ → 0`, and
+any lift `σ : N → P` of `n ↦ (0, n, 0)` along `A` identifies the two compatibly with these
+extensions, by `(m, w) ↦ m + σ w_N` (`LinearMap.fiberProductEquivKerIdProdMapComp`).
 Such an identification carries the fibre product orientation, which is the extension orientation
 `[ker A][M₂]` by the second item, to the extension orientation `[ker A][M₂]` of `H`. With
 `m_CE = dim M₁ = dim ker A + dim T`, `e = dim T` and `λ_E = dim N`, moving the line of `w₀` in
@@ -90,8 +90,8 @@ at `u`; without it the kernel of `G` need not have the dimension of `𝓜(C, D)`
 
 * `LinearMap.endpointOfProdMapFst`: the `T`-component of `A : P → L × N × T` on the kernel of its
   `L × N`-component.
-* `LinearMap.fiberProductEquivKer`: the identification of the fibre product `M₁ ×_T ker B` with
-  the kernel of `(id × B) ∘ A`, given a lift of `n ↦ (0, n, 0)` along `A`.
+* `LinearMap.fiberProductEquivKerIdProdMapComp`: the identification of the fibre product
+  `M₁ ×_T ker B` with the kernel of `(id × B) ∘ A`, given a lift of `n ↦ (0, n, 0)` along `A`.
 
 ## Main results
 
@@ -209,30 +209,30 @@ theorem finrank_ker_prodMap_fst_comp_eq {K P L N T : Type*} [DivisionRing K] [Ad
     finrank K (ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A)) = k + e := by
   rw [finrank_ker_prodMap_fst_comp A hA, hk, he]
 
+/-- If `A : P → L × M` is onto and `ker g ≤ ker g'`, the kernel of `(id × g) ∘ A`, included in the
+kernel of `(id × g') ∘ A`, has dimension `dim (ker A) + dim (ker g)`. -/
+theorem finrank_range_inclusion_ker_id_prodMap_comp_eq {K P L M N N' : Type*} [DivisionRing K]
+    [AddCommGroup P] [Module K P] [AddCommGroup L] [Module K L] [AddCommGroup M] [Module K M]
+    [AddCommGroup N] [Module K N] [AddCommGroup N'] [Module K N'] [FiniteDimensional K P]
+    {A : P →ₗ[K] L × M} (hA : Function.Surjective A) {g : M →ₗ[K] N} {g' : M →ₗ[K] N'}
+    (h : ker g ≤ ker g') {k m : ℕ} (hk : finrank K (ker A) = k) (hm : finrank K (ker g) = m) :
+    finrank K (range (Submodule.inclusion (ker_id_prodMap_comp_mono A h))) = k + m := by
+  rw [finrank_range_of_inj (Submodule.inclusion_injective _), finrank_ker_comp_of_surjective _ hA,
+    ← (kerEquivKerIdProdMap L g).finrank_eq, hk, hm]
+
+/-- If `A : P → K × M` and `(f, g) : M → K × N` are onto, the kernel of `(id × g) ∘ A` has
+dimension `dim (ker A) + dim (ker (f, g)) + 1`. -/
+theorem finrank_ker_id_prodMap_comp_eq_of_surjective_prod {K P M N : Type*} [DivisionRing K]
+    [AddCommGroup P] [Module K P] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
+    [FiniteDimensional K P] [FiniteDimensional K M] {A : P →ₗ[K] K × M}
+    (hA : Function.Surjective A) {f : M →ₗ[K] K} {g : M →ₗ[K] N}
+    (hfg : Function.Surjective (f.prod g)) {k m : ℕ} (hk : finrank K (ker A) = k)
+    (hm : finrank K (ker (f.prod g)) = m) :
+    finrank K (ker ((LinearMap.id : K →ₗ[K] K).prodMap g ∘ₗ A)) = k + m + 1 := by
+  rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K g).finrank_eq,
+    finrank_ker_eq_of_surjective_prod hfg, hk, hm, finrank_self, Nat.add_assoc]
+
 /-! ### The broken hyperplane and the fibre product -/
-
-section KerIdProdMap
-
-variable {R P L M N : Type*} [Semiring R] [AddCommMonoid P] [Module R P] [AddCommMonoid L]
-  [Module R L] [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-
-/-- A vector lies in the kernel of `(id × g) ∘ A` exactly when `A` sends it to `(0, y)` with
-`g y = 0`. -/
-theorem mem_ker_id_prodMap_comp_iff (A : P →ₗ[R] L × M) (g : M →ₗ[R] N) {x : P} :
-    x ∈ ker ((LinearMap.id : L →ₗ[R] L).prodMap g ∘ₗ A) ↔ (A x).1 = 0 ∧ g (A x).2 = 0 := by
-  simp
-
-/-- If `ker g ≤ ker g'`, then the kernel of `(id × g) ∘ A` lies in that of `(id × g') ∘ A`. For
-the comparison maps at a broken Morse–Bott trajectory, with `g = (B₁, B₂)` and `g' = B₂`, this is
-the inclusion of the hyperplane spanned by the broken stratum in the limiting tangent space. -/
-theorem ker_id_prodMap_comp_mono {N' : Type*} [AddCommMonoid N'] [Module R N'] (A : P →ₗ[R] L × M)
-    {g : M →ₗ[R] N} {g' : M →ₗ[R] N'} (h : ker g ≤ ker g') :
-    ker ((LinearMap.id : L →ₗ[R] L).prodMap g ∘ₗ A) ≤
-      ker ((LinearMap.id : L →ₗ[R] L).prodMap g' ∘ₗ A) := fun x hx ↦ by
-  rw [mem_ker_id_prodMap_comp_iff] at hx ⊢
-  exact ⟨hx.1, h hx.2⟩
-
-end KerIdProdMap
 
 section BrokenHyperplane
 
@@ -240,52 +240,62 @@ variable {K P L N T R : Type*} [Ring K] [AddCommGroup P] [Module K P] [AddCommGr
   [Module K L] [AddCommGroup N] [Module K N] [AddCommGroup T] [Module K T] [AddCommGroup R]
   [Module K R] {A : P →ₗ[K] L × N × T} {B : N × T →ₗ[K] R}
 
-/-- The map underlying `LinearMap.fiberProductEquivKer`: a pair `(m, w)` of the fibre product goes
-to `m + σ w_N`, where `w_N` is the `N`-component of `w`. -/
-private def fiberProductToKer (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0)) :
+/-- A pair `(m, w)` of the fibre product of the endpoint map `τ` and the projection `ker B → T`
+has `τ m = w_T`. -/
+theorem endpointOfProdMapFst_eq_of_mem_ker_coprod
+    {m : ker ((LinearMap.id : L →ₗ[K] L).prodMap (fst K N T) ∘ₗ A)} {w : ker B}
+    (h : (m, w) ∈ ker (A.endpointOfProdMapFst.coprod (-(snd K N T ∘ₗ (ker B).subtype)))) :
+    A.endpointOfProdMapFst m = (w : N × T).2 :=
+  add_neg_eq_zero.1 (by simpa using mem_ker.1 h)
+
+/-- The map underlying `LinearMap.fiberProductEquivKerIdProdMapComp`: a pair `(m, w)` of the fibre
+product goes to `m + σ w_N`, where `w_N` is the `N`-component of `w`. -/
+private def fiberProductToKerIdProdMapComp (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0)) :
     ker (A.endpointOfProdMapFst.coprod (-(snd K N T ∘ₗ (ker B).subtype))) →ₗ[K]
       ker ((LinearMap.id : L →ₗ[K] L).prodMap B ∘ₗ A) :=
   ((((ker _).subtype ∘ₗ fst K _ _) + σ ∘ₗ fst K N T ∘ₗ (ker B).subtype ∘ₗ snd K _ _) ∘ₗ
     (ker _).subtype).codRestrict _ fun z ↦ by
       obtain ⟨⟨m, w⟩, hz⟩ := z
-      have hmw : A.endpointOfProdMapFst m = (w : N × T).2 :=
-        add_neg_eq_zero.1 (by simpa using mem_ker.1 hz)
       have hA : A (m + σ (w : N × T).1) = (0, (w : N × T)) := by
-        rw [map_add, apply_eq_endpointOfProdMapFst, hσ, hmw]
+        rw [map_add, apply_eq_endpointOfProdMapFst, hσ,
+          endpointOfProdMapFst_eq_of_mem_ker_coprod hz]
         simp
       rw [mem_ker_id_prodMap_comp_iff]
       simp [hA]
 
-private theorem coe_fiberProductToKer_apply (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0))
+private theorem coe_fiberProductToKerIdProdMapComp_apply (σ : N →ₗ[K] P)
+    (hσ : ∀ n, A (σ n) = (0, n, 0))
     (z : ker (A.endpointOfProdMapFst.coprod (-(snd K N T ∘ₗ (ker B).subtype)))) :
-    (fiberProductToKer σ hσ z : P) = (z.val.1 : P) + σ ((z.val.2 : N × T).1) := (rfl)
+    (fiberProductToKerIdProdMapComp σ hσ z : P) = (z.val.1 : P) + σ ((z.val.2 : N × T).1) := (rfl)
 
-/-- `A` sends the image of `(m, w)` under `fiberProductToKer` to `(0, w)`. -/
-private theorem apply_coe_fiberProductToKer (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0))
+/-- `A` sends the image of `(m, w)` under `fiberProductToKerIdProdMapComp` to `(0, w)`. -/
+private theorem apply_coe_fiberProductToKerIdProdMapComp (σ : N →ₗ[K] P)
+    (hσ : ∀ n, A (σ n) = (0, n, 0))
     (z : ker (A.endpointOfProdMapFst.coprod (-(snd K N T ∘ₗ (ker B).subtype)))) :
-    A (fiberProductToKer σ hσ z) = (0, (z.val.2 : N × T)) := by
+    A (fiberProductToKerIdProdMapComp σ hσ z) = (0, (z.val.2 : N × T)) := by
   obtain ⟨⟨m, w⟩, hz⟩ := z
-  have hmw : A.endpointOfProdMapFst m = (w : N × T).2 :=
-    add_neg_eq_zero.1 (by simpa using mem_ker.1 hz)
-  rw [coe_fiberProductToKer_apply, map_add, apply_eq_endpointOfProdMapFst, hσ, hmw]
+  rw [coe_fiberProductToKerIdProdMapComp_apply, map_add, apply_eq_endpointOfProdMapFst, hσ,
+    endpointOfProdMapFst_eq_of_mem_ker_coprod hz]
   simp
 
-private theorem fiberProductToKer_injective (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0)) :
-    Function.Injective (fiberProductToKer (B := B) σ hσ) := by
+private theorem fiberProductToKerIdProdMapComp_injective (σ : N →ₗ[K] P)
+    (hσ : ∀ n, A (σ n) = (0, n, 0)) :
+    Function.Injective (fiberProductToKerIdProdMapComp (B := B) σ hσ) := by
   -- `A` recovers `w` from the image, and then `m = -σ w_N`.
   refine (injective_iff_map_eq_zero _).2 fun z hz ↦ ?_
   have hz₀ := congrArg Subtype.val hz
   have hw : (z.val.2 : N × T) = 0 := by
-    have := apply_coe_fiberProductToKer σ hσ z
+    have := apply_coe_fiberProductToKerIdProdMapComp σ hσ z
     rw [hz₀, ZeroMemClass.coe_zero, map_zero] at this
     exact (Prod.mk_eq_zero.1 this.symm).2
   have hm : (z.val.1 : P) = 0 := by
-    rw [coe_fiberProductToKer_apply, hw] at hz₀
+    rw [coe_fiberProductToKerIdProdMapComp_apply, hw] at hz₀
     simpa using hz₀
   exact Subtype.ext (Prod.ext (Subtype.ext hm) (Subtype.ext hw))
 
-private theorem fiberProductToKer_surjective (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0)) :
-    Function.Surjective (fiberProductToKer (B := B) σ hσ) := by
+private theorem fiberProductToKerIdProdMapComp_surjective (σ : N →ₗ[K] P)
+    (hσ : ∀ n, A (σ n) = (0, n, 0)) :
+    Function.Surjective (fiberProductToKerIdProdMapComp (B := B) σ hσ) := by
   -- Given `x` with `A x = (0, w)`, the vector `m = x - σ w_N` lies in `M₁` with `τ m = w_T`.
   intro x
   obtain ⟨hx₁, hx₂⟩ := (mem_ker_id_prodMap_comp_iff A B).1 x.property
@@ -298,7 +308,7 @@ private theorem fiberProductToKer_surjective (σ : N →ₗ[K] P) (hσ : ∀ n, 
   have hτ : A.endpointOfProdMapFst ⟨_, hm⟩ = w.2 := by
     rw [endpointOfProdMapFst_apply, hAm]
   refine ⟨⟨(⟨_, hm⟩, ⟨w, hx₂⟩), by simp [hτ]⟩, Subtype.ext ?_⟩
-  rw [coe_fiberProductToKer_apply]
+  rw [coe_fiberProductToKerIdProdMapComp_apply]
   simp
 
 /-- **The broken stratum as a hyperplane.** Let `M₁` be the kernel of the `L × N`-component of
@@ -306,41 +316,63 @@ private theorem fiberProductToKer_surjective (σ : N →ₗ[K] P) (hσ : ∀ n, 
 `σ : N → P` lift `n ↦ (0, n, 0)` along `A`. The fibre product `M₁ ×_T ker B` of `τ` and the
 projection `ker B → T` is isomorphic to the kernel of `(id × B) ∘ A` by `(m, w) ↦ m + σ w_N`, where
 `w_N` is the `N`-component of `w`: `A` sends `m + σ w_N` to `(0, w)`
-(`LinearMap.apply_coe_fiberProductEquivKer`). The isomorphism restricts to the identity of
-`ker A`, embedded in both sides (`LinearMap.coe_fiberProductEquivKer_fiberProductInlOfComp`).
+(`LinearMap.apply_coe_fiberProductEquivKerIdProdMapComp`). The isomorphism restricts to the
+identity of `ker A`, embedded in both sides
+(`LinearMap.coe_fiberProductEquivKerIdProdMapComp_fiberProductInlOfComp`).
 
 For a broken Morse–Bott trajectory, with `L = K` the flow line, `N` and `T` the negative normal
 fibre and tangent space of the middle critical submanifold and `B = (B₁, B₂)` the comparison map of
 the second component, the fibre product is the tangent space of the broken stratum
 `𝓜(C, E) ×_E 𝓜(E, D)`, and the kernel of `(id × B) ∘ A` is the hyperplane of the limiting tangent
 space `ker ((id × B₂) ∘ A)` that it spans. -/
-noncomputable def fiberProductEquivKer (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0)) :
+noncomputable def fiberProductEquivKerIdProdMapComp (σ : N →ₗ[K] P)
+    (hσ : ∀ n, A (σ n) = (0, n, 0)) :
     ker (A.endpointOfProdMapFst.coprod (-(snd K N T ∘ₗ (ker B).subtype))) ≃ₗ[K]
       ker ((LinearMap.id : L →ₗ[K] L).prodMap B ∘ₗ A) :=
-  LinearEquiv.ofBijective (fiberProductToKer σ hσ)
-    ⟨fiberProductToKer_injective σ hσ, fiberProductToKer_surjective σ hσ⟩
+  LinearEquiv.ofBijective (fiberProductToKerIdProdMapComp σ hσ)
+    ⟨fiberProductToKerIdProdMapComp_injective σ hσ,
+      fiberProductToKerIdProdMapComp_surjective σ hσ⟩
 
-/-- `LinearMap.fiberProductEquivKer` sends `(m, w)` to `m + σ w_N`. -/
-theorem coe_fiberProductEquivKer_apply (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0))
+/-- `LinearMap.fiberProductEquivKerIdProdMapComp` sends `(m, w)` to `m + σ w_N`. -/
+theorem coe_fiberProductEquivKerIdProdMapComp_apply (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0))
     (z : ker (A.endpointOfProdMapFst.coprod (-(snd K N T ∘ₗ (ker B).subtype)))) :
-    (fiberProductEquivKer σ hσ z : P) = (z.val.1 : P) + σ ((z.val.2 : N × T).1) :=
+    (fiberProductEquivKerIdProdMapComp σ hσ z : P) = (z.val.1 : P) + σ ((z.val.2 : N × T).1) :=
   (rfl)
 
-/-- `A` sends the image of `(m, w)` under `LinearMap.fiberProductEquivKer` to `(0, w)`. -/
+/-- `A` sends the image of `(m, w)` under `LinearMap.fiberProductEquivKerIdProdMapComp` to
+`(0, w)`. -/
 @[simp]
-theorem apply_coe_fiberProductEquivKer (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0))
+theorem apply_coe_fiberProductEquivKerIdProdMapComp (σ : N →ₗ[K] P) (hσ : ∀ n, A (σ n) = (0, n, 0))
     (z : ker (A.endpointOfProdMapFst.coprod (-(snd K N T ∘ₗ (ker B).subtype)))) :
-    A (fiberProductEquivKer σ hσ z) = (0, (z.val.2 : N × T)) :=
-  apply_coe_fiberProductToKer σ hσ z
+    A (fiberProductEquivKerIdProdMapComp σ hσ z) = (0, (z.val.2 : N × T)) :=
+  apply_coe_fiberProductToKerIdProdMapComp σ hσ z
 
-/-- `LinearMap.fiberProductEquivKer` restricts to the identity of `ker A`, embedded in the fibre
-product as the pairs `(x, 0)`. -/
+/-- `LinearMap.fiberProductEquivKerIdProdMapComp` restricts to the identity of `ker A`, embedded in
+the fibre product as the pairs `(x, 0)`. -/
 @[simp]
-theorem coe_fiberProductEquivKer_fiberProductInlOfComp (σ : N →ₗ[K] P)
+theorem coe_fiberProductEquivKerIdProdMapComp_fiberProductInlOfComp (σ : N →ₗ[K] P)
     (hσ : ∀ n, A (σ n) = (0, n, 0)) (x : ker A) :
-    (fiberProductEquivKer σ hσ (fiberProductInlOfComp (snd K N T ∘ₗ (ker B).subtype)
+    (fiberProductEquivKerIdProdMapComp σ hσ (fiberProductInlOfComp (snd K N T ∘ₗ (ker B).subtype)
       (exact_inclusion_endpointOfProdMapFst A).linearMap_comp_eq_zero x) : P) = x := by
-  simp [coe_fiberProductEquivKer_apply]
+  simp [coe_fiberProductEquivKerIdProdMapComp_apply]
+
+/-- The inverse of `LinearMap.fiberProductEquivKerIdProdMapComp` sends `x` to a pair whose
+`ker B`-component is the `N × T`-component of `A x`. -/
+@[simp]
+theorem coe_fiberProductEquivKerIdProdMapComp_symm_apply_snd (σ : N →ₗ[K] P)
+    (hσ : ∀ n, A (σ n) = (0, n, 0)) (x : ker ((LinearMap.id : L →ₗ[K] L).prodMap B ∘ₗ A)) :
+    (((fiberProductEquivKerIdProdMapComp σ hσ).symm x).val.2 : N × T) = (A x).2 := by
+  conv_rhs => rw [← (fiberProductEquivKerIdProdMapComp σ hσ).apply_symm_apply x,
+    apply_coe_fiberProductEquivKerIdProdMapComp]
+
+/-- The inverse of `LinearMap.fiberProductEquivKerIdProdMapComp` sends `x` to a pair whose
+`M₁`-component is `x - σ w_N`, where `w_N` is the `N`-component of `A x`. -/
+@[simp]
+theorem coe_fiberProductEquivKerIdProdMapComp_symm_apply_fst (σ : N →ₗ[K] P)
+    (hσ : ∀ n, A (σ n) = (0, n, 0)) (x : ker ((LinearMap.id : L →ₗ[K] L).prodMap B ∘ₗ A)) :
+    (((fiberProductEquivKerIdProdMapComp σ hσ).symm x).val.1 : P) = x - σ (A x).2.1 := by
+  rw [← coe_fiberProductEquivKerIdProdMapComp_symm_apply_snd σ hσ x, eq_sub_iff_add_eq,
+    ← coe_fiberProductEquivKerIdProdMapComp_apply σ hσ, LinearEquiv.apply_symm_apply]
 
 end BrokenHyperplane
 
@@ -562,18 +594,10 @@ private theorem transverse_shortExact_kerCompToKer_prodMap (hA : Function.Surjec
             (Basis.singleton (Fin 1) K).orientation hm₂ (finrank_self K)))
         hk (by rw [← (kerEquivKerIdProdMap K B₂).finrank_eq, finrank_ker_eq_of_surjective_prod hB,
           hm₂, finrank_self])).transverse (k := k + m₂)
-        (by
-          rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K B₂).finrank_eq,
-            finrank_ker_eq_of_surjective_prod hB, hk, hm₂, finrank_self, Nat.add_assoc])
-        (by
-          rw [finrank_range_of_inj (Submodule.inclusion_injective _),
-            finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K _).finrank_eq, hk, hm₂])
-        (v := v)
-        (by
-          rintro ⟨x, hx⟩
-          have h := ((mem_ker_id_prodMap_comp_iff A _).1 x.property).2
-          rw [← hx] at hv
-          exact hv.ne (congrArg Prod.fst h)) =
+        (finrank_ker_id_prodMap_comp_eq_of_surjective_prod hA hB hk hm₂)
+        (finrank_range_inclusion_ker_id_prodMap_comp_eq hA
+          ((ker_prod B₁ B₂).trans_le inf_le_right) hk hm₂)
+        (notMem_range_inclusion_ker_id_prodMap_comp A hv.ne) =
       (-1 : Kˣ) ^ (k + (m₂ + 1)) • map (Fin (k + m₂)) (LinearEquiv.ofInjective _
           (Submodule.inclusion_injective (ker_id_prodMap_comp_mono A
             ((ker_prod B₁ B₂).trans_le inf_le_right))))
@@ -650,24 +674,14 @@ theorem transverse_shortExactLeft_ker_prodMap_comp_eq_shortExact (hA : Function.
     (shortExactLeft (Submodule.injective_subtype _) (exact_subtype_ker_map _)
         (surjective_comp (surjective_prodMap Function.surjective_id
           (surjective_of_surjective_prod_right hB)) hA)
-        (by
-          rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K B₂).finrank_eq,
-            finrank_ker_eq_of_surjective_prod hB, hk, hm₂, finrank_self, Nat.add_assoc])
+        (finrank_ker_id_prodMap_comp_eq_of_surjective_prod hA hB hk hm₂)
         (by rw [finrank_prod, finrank_self, hc])
         (reindex K P (finCongr (by omega)) op)
         ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc)).transverse
-        (by
-          rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K B₂).finrank_eq,
-            finrank_ker_eq_of_surjective_prod hB, hk, hm₂, finrank_self, Nat.add_assoc])
-        (by
-          rw [finrank_range_of_inj (Submodule.inclusion_injective _),
-            finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K _).finrank_eq, hk, hm₂])
-        (v := v)
-        (by
-          rintro ⟨x, hx⟩
-          have h := ((mem_ker_id_prodMap_comp_iff A _).1 x.property).2
-          rw [← hx] at hv
-          exact hv.ne (congrArg Prod.fst h)) =
+        (finrank_ker_id_prodMap_comp_eq_of_surjective_prod hA hB hk hm₂)
+        (finrank_range_inclusion_ker_id_prodMap_comp_eq hA
+          ((ker_prod B₁ B₂).trans_le inf_le_right) hk hm₂)
+        (notMem_range_inclusion_ker_id_prodMap_comp A hv.ne) =
       (-1 : Kˣ) ^ (k + e + e * ν) • map (Fin (k + m₂)) (LinearEquiv.ofInjective _
           (Submodule.inclusion_injective (ker_id_prodMap_comp_mono A
             ((ker_prod B₁ B₂).trans_le inf_le_right))))
@@ -706,14 +720,17 @@ theorem transverse_shortExactLeft_ker_prodMap_comp_eq_shortExact (hA : Function.
 `M₂ → T` with the hyperplane `H = ker ((id × B) ∘ A)` of `ker G`, `G = (id × B₂) ∘ A`, compatibly
 with the two extensions of `M₂` by `ker A`: `φ (x, 0) = x` for `x ∈ ker A`, and `A (φ z)` has
 `N × T`-component the `M₂`-component of `z`. Such an identification exists
-(`LinearMap.fiberProductEquivKer`). For `v ∈ ker G` with `B₁ (A v)_{N × T} < 0`, the orientation of
-`H` induced by `[P] = [ker G][K][Q]` and the outward vector `v` is `(-1) ^ (m_CE + e λ_E)` times the
-image under `φ` of the fibre product orientation of `M₁ ×_T M₂`, where `m_CE = dim M₁ =
-dim ker A + dim T`, `e = dim T` and `λ_E = dim N`.
+(`LinearMap.fiberProductEquivKerIdProdMapComp`). For `v ∈ ker G` with `B₁ (A v)_{N × T} < 0`, the
+orientation of `H` induced by `[P] = [ker G][K][Q]` and the vector `v` is `(-1) ^ (m_CE + e λ_E)`
+times the image under `φ` of the fibre product orientation of `M₁ ×_T M₂`, where
+`m_CE = dim M₁ = dim ker A + dim T`, `e = dim T` and `λ_E = dim N`.
 
-For a broken Morse–Bott trajectory through `E`, with the flow line `K` oriented by the negative
-flow, the vector `v` with `B₁ (A v)_{N × T} < 0` points along the gluing direction, and this is the
-sign `(-1) ^ (m_CE + e λ_E)` of the face `𝓜(C, E) ×_E 𝓜(E, D)` in the outward-first boundary
+For a broken Morse–Bott trajectory through `E`, with the flow line `K` oriented by the flow
+(through the coordinate `-df`), the outward direction is `-w₀`, which a vector `v` with
+`B₁ (A v)_{N × T} < 0` represents modulo `H`. Conditionally on the comparison of the outward
+direction with the lift of the gluing vector and on the collar charts identifying `H` with the
+tangent space of the broken stratum, neither of which is formalized here, this is the sign
+`(-1) ^ (m_CE + e λ_E)` of the face `𝓜(C, E) ×_E 𝓜(E, D)` in the outward-first boundary
 orientation of the compactified trajectory space, the outward-first summand of
 `TauCeti.bottBrokenFaceExponent`. -/
 theorem transverse_shortExactLeft_ker_prodMap_comp_eq_map_fiberProduct
@@ -732,24 +749,14 @@ theorem transverse_shortExactLeft_ker_prodMap_comp_eq_map_fiberProduct
     (shortExactLeft (Submodule.injective_subtype _) (exact_subtype_ker_map _)
         (surjective_comp (surjective_prodMap Function.surjective_id
           (surjective_of_surjective_prod_right hB)) hA)
-        (by
-          rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K B₂).finrank_eq,
-            finrank_ker_eq_of_surjective_prod hB, hk, hm₂, finrank_self, Nat.add_assoc])
+        (finrank_ker_id_prodMap_comp_eq_of_surjective_prod hA hB hk hm₂)
         (by rw [finrank_prod, finrank_self, hc])
         (reindex K P (finCongr (by omega)) op)
         ((Basis.singleton (Fin 1) K).orientation.prod oq (finrank_self K) hc)).transverse
-        (by
-          rw [finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K B₂).finrank_eq,
-            finrank_ker_eq_of_surjective_prod hB, hk, hm₂, finrank_self, Nat.add_assoc])
-        (by
-          rw [finrank_range_of_inj (Submodule.inclusion_injective _),
-            finrank_ker_comp_of_surjective _ hA, ← (kerEquivKerIdProdMap K _).finrank_eq, hk, hm₂])
-        (v := v)
-        (by
-          rintro ⟨x, hx⟩
-          have h := ((mem_ker_id_prodMap_comp_iff A _).1 x.property).2
-          rw [← hx] at hv
-          exact hv.ne (congrArg Prod.fst h)) =
+        (finrank_ker_id_prodMap_comp_eq_of_surjective_prod hA hB hk hm₂)
+        (finrank_range_inclusion_ker_id_prodMap_comp_eq hA
+          ((ker_prod B₁ B₂).trans_le inf_le_right) hk hm₂)
+        (notMem_range_inclusion_ker_id_prodMap_comp A hv.ne) =
       (-1 : Kˣ) ^ (k + e + e * ν) • map (Fin (k + m₂)) (LinearEquiv.ofInjective _
           (Submodule.inclusion_injective (ker_id_prodMap_comp_mono A
             ((ker_prod B₁ B₂).trans_le inf_le_right))))
