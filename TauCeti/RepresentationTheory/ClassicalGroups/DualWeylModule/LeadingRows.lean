@@ -353,17 +353,7 @@ theorem kroneckerPi_leadingWedgeMatrix_apply [Fintype Φ] {R : Type*} [CommSemir
     (T₀ : ∀ τ, ColumnStrictFilling (M τ) ((μ τ).dropRows (q τ))) :
     kroneckerPi (fun τ ↦ leadingWedgeMatrix R (q τ) (M τ) (μ τ)) S T₀ =
       if S = leadingWedgePi q T₀ then 1 else 0 := by
-  rw [kroneckerPi_apply]
-  by_cases h : S = leadingWedgePi q T₀
-  · subst h
-    simp [leadingWedgePi]
-  · simp only [h, ↓reduceIte]
-    have hex : ∃ τ, S τ ≠ leadingWedge (q τ) (T₀ τ) := by
-      by_contra hall
-      push Not at hall
-      exact h (funext hall)
-    rcases hex with ⟨τ, hτ⟩
-    exact Finset.prod_eq_zero (Finset.mem_univ τ) (by simp [leadingWedgeMatrix_apply, hτ])
+  simp [kroneckerPi_apply, Finset.prod_boole, funext_iff, leadingWedgePi]
 
 /-- **Multi-place evaluation compatibility:** for a finite family of places `τ : Φ` with
 independent row cutoffs `q τ` and matrices `y τ`, `kroneckerPi` of `leadingWedgeMatrix` intertwines
