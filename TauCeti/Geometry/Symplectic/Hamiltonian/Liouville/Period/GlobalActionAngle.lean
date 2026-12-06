@@ -567,7 +567,10 @@ theorem periodLattice_eq_closure_developingForm (ha : ContMDiff J 𝓘(ℝ, ι �
   congr 2
   funext j
   ext v
-  -- Both covectors take the value `p * (da_b v)_j`.
+  -- Both covectors take the value `p * (da_b v)_j`. The left side `(p • proj j ∘L da_b) v` is
+  -- matched with `p * da_b v j` by definitional unfolding in `exact`: the covector is read through
+  -- the definitional identification `TangentSpace J b = F`, so rewriting it with `smul_apply` or
+  -- `comp_apply` (by `rw` or `simp`) produces a motive that is not type-correct.
   exact (degreeOneEquiv_developingForm_apply p ⟨a, ha⟩ j b v).symm
 
 omit [DecidableEq ι] [Fact (0 < p)] in

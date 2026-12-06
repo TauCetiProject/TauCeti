@@ -219,18 +219,6 @@ theorem exists_isLagrangianMap_iff_lagrangianClass_eq_zero :
   rw [h.lagrangianClass_eq_zero_iff hσc hsm hs hL hU]
   exact h.exists_isLagrangianMap_iff_toHomology_torsorCocycle_eq_zero hσc hsm hs hL hU.exists_mem
 
-/-- **The Lagrangian class is the obstruction to a section pulling `σ` back to zero.** A regular
-Lagrangian torus fibration `π` has a smooth section `s` with `s^* σ = 0` exactly when its
-Lagrangian class in `H¹(B; Z¹/Λ)` vanishes. -/
-theorem exists_lagrangian_section_iff_lagrangianClass_eq_zero :
-    (∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
-        SmoothForm.mpullback s hsm σ = 0) ↔
-      h.lagrangianClass hσc = 0 := by
-  rw [← h.exists_isLagrangianMap_iff_lagrangianClass_eq_zero hσc]
-  exact ⟨fun ⟨s, hsm, hs, hsσ⟩ ↦
-      ⟨s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).2 hsσ⟩,
-    fun ⟨s, hsm, hs, hL⟩ ↦ ⟨s, hsm, hs, (h.isLagrangianMap_iff_mpullback_eq_zero hs hsm).1 hL⟩⟩
-
 /-- **The Lagrangian class vanishes exactly when the fibration is its model `T*B/Λ`.** The
 Lagrangian class of `π` in `H¹(B; Z¹/Λ)` vanishes if and only if there is a diffeomorphism
 `T*B/Λ ≃ M` over `B` from the period torus bundle pulling `σ` back to the symplectic form of
@@ -247,6 +235,16 @@ theorem exists_periodTorusBundle_iff_lagrangianClass_eq_zero :
   rw [h.lagrangianClass_eq_zero_iff hσc hsm hs hL hU]
   exact h.exists_periodTorusBundle_iff_toHomology_torsorCocycle_eq_zero hσc hsm hs hL
     hU.exists_mem
+
+/-- **The Lagrangian class is the obstruction to a section pulling `σ` back to zero.** A regular
+Lagrangian torus fibration `π` has a smooth section `s` with `s^* σ = 0` exactly when its
+Lagrangian class in `H¹(B; Z¹/Λ)` vanishes: both conditions say that `π` is its model `T*B/Λ`. -/
+theorem exists_lagrangian_section_iff_lagrangianClass_eq_zero :
+    (∃ (s : B → M) (hsm : ContMDiff J I ∞ s), (∀ b, π (s b) = b) ∧
+        SmoothForm.mpullback s hsm σ = 0) ↔
+      h.lagrangianClass hσc = 0 :=
+  (h.exists_lagrangian_section_iff_periodTorusBundle hσc).trans
+    (h.exists_periodTorusBundle_iff_lagrangianClass_eq_zero hσc)
 
 /-- **The Lagrangian class of a fibration with a section.** If `π` has a smooth section `s₀`, its
 Lagrangian class is the class `[s₀^* σ]_Λ` of the closed two-form `s₀^* σ` in `H¹(B; Z¹/Λ)`: for
