@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Normed.Operator.Extend
 public import TauCeti.Analysis.Sobolev.Conformal
+public import TauCeti.MeasureTheory.Function.MemLpLoc
 import Mathlib.Topology.ContinuousMap.CompactlySupported
 import TauCeti.Analysis.Calculus.FDeriv.Measurable
 import TauCeti.Analysis.Normed.Operator.Prod
@@ -32,6 +33,15 @@ the quasilinear section `TauCeti.quasilinearSection` of the nonlinear Floer oper
   `Lᵖ(U, ρ ds dt; V × V × V)` of the orthonormal jets of the test sections
   `TauCeti.ConformalSobolev.testSection`, a complete space. The jets of test sections
   (`TauCeti.ConformalSobolev.toW1p`) are dense in it (`TauCeti.ConformalSobolev.denseRange_toW1p`).
+* **The area measure and Lebesgue measure.** On a compact subset of `U` the weight is bounded
+  above and below by positive constants, so every function in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on
+  `U` for Lebesgue measure (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`), Lebesgue
+  measure on `U` is absolutely continuous with respect to the area measure
+  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), and the Lebesgue
+  integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
+  (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`). A function continuous on `U` with
+  compact support in `U` lies in every `Lᵖ` of the area measure
+  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`).
 * **Bounded geometry.** The weight has bounded geometry
   (`TauCeti.ConformalSobolev.HasBoundedGeometry`) when for some `c > 0` and `C` the ball of radius
   `c / √(ρ z)` about every point `z` of `U` lies in `U` and `ρ` stays within the factor `C` of `ρ z`
@@ -220,6 +230,59 @@ theorem memLp_orthonormalJet (hρ : IsWeight U ρ) (hξ : ξ ∈ testSection V U
   rw [memLp_iff, ← eLpNorm_restrict_eq_of_support_subset hc.aestronglyMeasurable
     (support_orthonormalJet_subset ρ ξ)]
   exact MemLp.of_bound hc.aestronglyMeasurable M (Eventually.of_forall hM)
+
+/-! ### The area measure and Lebesgue measure -/
+
+/-- **`Lᵖ` of the area measure is locally `Lᵖ` for Lebesgue measure.** A function in
+`Lᵖ(U, ρ ds dt)` lies in `Lᵖ` of Lebesgue measure on every compact subset of `U`, on which the
+weight is bounded above and below by positive constants. -/
+theorem memLpLoc_of_memLp_areaMeasure (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
+    {p : ℝ≥0∞} {f : ℝ × ℝ → E} (hf : MemLp f p (areaMeasure U ρ)) : MemLpLoc p U f := by
+  have h := (hf.restrict U).memLpLoc
+  rwa [areaMeasure_def, memLpLoc_withDensity_iff hρ.continuousOn hρ.pos,
+    memLpLoc_restrict_iff] at h
+
+/-- Lebesgue measure on `U` is absolutely continuous with respect to the area measure, whose
+density is positive on `U`. -/
+theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
+    volume.restrict U ≪ areaMeasure U ρ := by
+  rw [areaMeasure_def]
+  exact withDensity_absolutelyContinuous'
+    ((hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).ennreal_ofReal)
+    ((ae_restrict_iff' hρ.isOpen.measurableSet).2
+      (Eventually.of_forall fun z hz ↦ ENNReal.ofReal_pos.2 (hρ.pos z hz) |>.ne'))
+
+/-- **Lebesgue integrals against the area measure.** For `h` vanishing outside `U`, the integral
+of `ρ⁻¹ h` against the area measure `ρ ds dt` is the Lebesgue integral of `h`. -/
+theorem integral_inv_smul_areaMeasure (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {h : ℝ × ℝ → E} (hh : ∀ z ∉ U, h z = 0) :
+    ∫ z, (ρ z)⁻¹ • h z ∂areaMeasure U ρ = ∫ z, h z := by
+  have hU := hρ.isOpen.measurableSet
+  rw [areaMeasure_def, integral_withDensity_eq_integral_toReal_smul₀
+    ((hρ.continuousOn.aemeasurable hU).ennreal_ofReal)
+    (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero hh]
+  refine setIntegral_congr_fun hU fun z hz ↦ ?_
+  rw [ENNReal.toReal_ofReal (hρ.pos z hz).le, smul_smul, mul_inv_cancel₀ (hρ.pos z hz).ne',
+    one_smul]
+
+/-- A function continuous on `U` and vanishing outside a compact subset of `U` lies in every `Lᵖ`
+of the area measure. -/
+theorem memLp_areaMeasure_of_continuousOn (hρ : IsWeight U ρ) {E : Type*}
+    [NormedAddCommGroup E] {g : ℝ × ℝ → E} (hg : ContinuousOn g U) {K : Set (ℝ × ℝ)}
+    (hK : IsCompact K) (hKU : K ⊆ U) (hgK : ∀ z ∉ K, g z = 0) (q : ℝ≥0∞) :
+    MemLp g q (areaMeasure U ρ) := by
+  have hgm : AEStronglyMeasurable g (areaMeasure U ρ) := by
+    refine (hg.aestronglyMeasurable (μ := volume) hρ.isOpen.measurableSet).mono_ac ?_
+    rw [areaMeasure_def]
+    exact withDensity_absolutelyContinuous _ _
+  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hg.mono hKU)
+  have : IsFiniteMeasure ((areaMeasure U ρ).restrict K) :=
+    isFiniteMeasure_restrict.2 (hρ.areaMeasure_lt_top hK hKU).ne
+  have hsupp : Function.support g ⊆ K := fun z hz ↦ by_contra fun h ↦ hz (hgK z h)
+  rw [memLp_iff, ← eLpNorm_restrict_eq_of_support_subset hgm hsupp]
+  exact MemLp.of_bound hgm.restrict M ((ae_restrict_iff' hK.measurableSet).2
+    (Eventually.of_forall hM))
 
 /-! ### Weights of bounded geometry and Morrey's estimate -/
 

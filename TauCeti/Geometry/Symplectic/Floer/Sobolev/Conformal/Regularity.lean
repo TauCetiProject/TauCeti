@@ -66,25 +66,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 variable {U : Set (ℝ × ℝ)} {ρ : ℝ × ℝ → ℝ} {ω : SymplecticForm V} {J : ℝ × ℝ → V → V →L[ℝ] V}
   {Ks Kt : ℝ × ℝ → V → ℝ} {w : ℝ × ℝ → V}
 
-/-- **Smoothness of the zeroth-order term on an open set.** If `J` is `Cⁿ` and the Hamiltonians
-`K_s` and `K_t` are `Cⁿ⁺¹` jointly in `(z, y)` on `U × V`, `U` open, then the zeroth-order term
-`G = -X_Ks - J X_Kt` of the Floer operator is `Cⁿ` jointly in `(z, y)` there. This is the local
-form of `TauCeti.SymplecticForm.contDiff_uncurry_floerZerothOrder`, for data such as those of a
-pair of pants, smooth away from the punctures only. -/
-theorem contDiffOn_uncurry_floerZerothOrder (ω : SymplecticForm V) (hU : IsOpen U)
-    {n : WithTop ℕ∞} (hJ : ContDiffOn ℝ n (uncurry J) (U ×ˢ Set.univ))
-    (hKs : ContDiffOn ℝ (n + 1) (uncurry Ks) (U ×ˢ Set.univ))
-    (hKt : ContDiffOn ℝ (n + 1) (uncurry Kt) (U ×ˢ Set.univ)) :
-    ContDiffOn ℝ n (uncurry (ω.floerZerothOrder J Ks Kt)) (U ×ˢ Set.univ) := by
-  have hW : IsOpen (U ×ˢ (Set.univ : Set V)) := hU.prod isOpen_univ
-  have hX {K : ℝ × ℝ → V → ℝ} (hK : ContDiffOn ℝ (n + 1) (uncurry K) (U ×ˢ Set.univ)) :
-      ContDiffOn ℝ n (fun y : (ℝ × ℝ) × V ↦ ω.hamiltonianVectorField (K y.1) y.2)
-        (U ×ˢ Set.univ) := fun y hy ↦
-    (ω.contDiffAt_hamiltonianVectorField_uncurry (hK.contDiffAt (hW.mem_nhds hy)))
-      |>.contDiffWithinAt
-  exact ((hX hKs).neg.sub (hJ.clm_apply (hX hKt))).congr fun y _ ↦
-    ω.floerZerothOrder_def J Ks Kt y.1 y.2
-
 /-- The zeros of the conformal Floer section solve the Floer equation weakly almost everywhere on
 `U` for Lebesgue measure, with the weak derivatives `√ρ ξ_s`, `√ρ ξ_t` of the increment: the
 statement of `TauCeti.SymplecticForm.floerConformalSection_eq_zero_iff` for data regular on `U`. -/

@@ -22,15 +22,6 @@ sense of `TauCeti.HasWeakFDerivOn` used by the local Sobolev classes and by inte
 regularity. This is the conformal counterpart of
 `TauCeti.Analysis.Sobolev.Strip.WeakDeriv`.
 
-* **The area measure and Lebesgue measure.** On a compact subset of `U` the weight is bounded
-  above and below by positive constants, so every function in `Lᵖ(U, ρ ds dt)` is locally `Lᵖ` on
-  `U` for Lebesgue measure (`TauCeti.ConformalSobolev.memLpLoc_of_memLp_areaMeasure`), Lebesgue
-  measure on `U` is absolutely continuous with respect to the area measure
-  (`TauCeti.ConformalSobolev.IsWeight.volume_restrict_absolutelyContinuous`), and the Lebesgue
-  integral of a function vanishing off `U` is the area integral of its product with `ρ⁻¹`
-  (`TauCeti.ConformalSobolev.integral_inv_smul_areaMeasure`). A function continuous on `U` with
-  compact support in `U` lies in every `Lᵖ` of the area measure
-  (`TauCeti.ConformalSobolev.memLp_areaMeasure_of_continuousOn`).
 * **Weak derivatives of the value.** For every `1 ≤ p`,
   `z ↦ ds ⊗ √(ρ z) ξ_s z + dt ⊗ √(ρ z) ξ_t z` is the weak derivative of `ξ` on `U`
   (`TauCeti.ConformalSobolev.hasWeakFDerivOn_of_mem_W1p`). Against a test function `φ` supported in
@@ -69,59 +60,6 @@ namespace TauCeti.ConformalSobolev
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {U : Set (ℝ × ℝ)}
   {ρ : ℝ × ℝ → ℝ} {p : ℝ≥0∞}
-
-/-! ### Local integrability -/
-
-/-- **`Lᵖ` of the area measure is locally `Lᵖ` for Lebesgue measure.** A function in
-`Lᵖ(U, ρ ds dt)` lies in `Lᵖ` of Lebesgue measure on every compact subset of `U`, on which the
-weight is bounded above and below by positive constants. -/
-theorem memLpLoc_of_memLp_areaMeasure (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
-    {f : ℝ × ℝ → E} (hf : MemLp f p (areaMeasure U ρ)) : MemLpLoc p U f := by
-  have h := (hf.restrict U).memLpLoc
-  rwa [areaMeasure_def, memLpLoc_withDensity_iff hρ.continuousOn hρ.pos,
-    memLpLoc_restrict_iff] at h
-
-/-- Lebesgue measure on `U` is absolutely continuous with respect to the area measure, whose
-density is positive on `U`. -/
-theorem IsWeight.volume_restrict_absolutelyContinuous (hρ : IsWeight U ρ) :
-    volume.restrict U ≪ areaMeasure U ρ := by
-  rw [areaMeasure_def]
-  exact withDensity_absolutelyContinuous'
-    ((hρ.continuousOn.aemeasurable hρ.isOpen.measurableSet).ennreal_ofReal)
-    ((ae_restrict_iff' hρ.isOpen.measurableSet).2
-      (Eventually.of_forall fun z hz ↦ ENNReal.ofReal_pos.2 (hρ.pos z hz) |>.ne'))
-
-/-- **Lebesgue integrals against the area measure.** For `h` vanishing outside `U`, the integral
-of `ρ⁻¹ h` against the area measure `ρ ds dt` is the Lebesgue integral of `h`. -/
-theorem integral_inv_smul_areaMeasure (hρ : IsWeight U ρ) {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] {h : ℝ × ℝ → E} (hh : ∀ z ∉ U, h z = 0) :
-    ∫ z, (ρ z)⁻¹ • h z ∂areaMeasure U ρ = ∫ z, h z := by
-  have hU := hρ.isOpen.measurableSet
-  rw [areaMeasure_def, integral_withDensity_eq_integral_toReal_smul₀
-    ((hρ.continuousOn.aemeasurable hU).ennreal_ofReal)
-    (Eventually.of_forall fun _ ↦ ENNReal.ofReal_lt_top),
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero hh]
-  refine setIntegral_congr_fun hU fun z hz ↦ ?_
-  rw [ENNReal.toReal_ofReal (hρ.pos z hz).le, smul_smul, mul_inv_cancel₀ (hρ.pos z hz).ne',
-    one_smul]
-
-/-- A function continuous on `U` and vanishing outside a compact subset of `U` lies in every `Lᵖ`
-of the area measure. -/
-theorem memLp_areaMeasure_of_continuousOn (hρ : IsWeight U ρ) {E : Type*}
-    [NormedAddCommGroup E] {g : ℝ × ℝ → E} (hg : ContinuousOn g U) {K : Set (ℝ × ℝ)}
-    (hK : IsCompact K) (hKU : K ⊆ U) (hgK : ∀ z ∉ K, g z = 0) (q : ℝ≥0∞) :
-    MemLp g q (areaMeasure U ρ) := by
-  have hgm : AEStronglyMeasurable g (areaMeasure U ρ) := by
-    refine (hg.aestronglyMeasurable (μ := volume) hρ.isOpen.measurableSet).mono_ac ?_
-    rw [areaMeasure_def]
-    exact withDensity_absolutelyContinuous _ _
-  obtain ⟨M, hM⟩ := hK.exists_bound_of_continuousOn (hg.mono hKU)
-  have : IsFiniteMeasure ((areaMeasure U ρ).restrict K) :=
-    isFiniteMeasure_restrict.2 (hρ.areaMeasure_lt_top hK hKU).ne
-  have hsupp : Function.support g ⊆ K := fun z hz ↦ by_contra fun h ↦ hz (hgK z h)
-  rw [memLp_iff, ← eLpNorm_restrict_eq_of_support_subset hgm hsupp]
-  exact MemLp.of_bound hgm.restrict M ((ae_restrict_iff' hK.measurableSet).2
-    (Eventually.of_forall hM))
 
 /-! ### Weak derivatives of the value -/
 
@@ -174,16 +112,6 @@ variable [CompleteSpace V]
 /-- The open set `U` of a conformal weight, as an element of `TopologicalSpace.Opens`. -/
 private abbrev opens (hρ : IsWeight U ρ) : TopologicalSpace.Opens (ℝ × ℝ) := ⟨U, hρ.isOpen⟩
 
-omit [Fact (1 ≤ p)] [CompleteSpace V] in
-/-- Where `r > 0`, `(r^(-1/2) c) v = r⁻¹ (c (√r v))`. -/
-private theorem inv_sqrt_mul_smul_eq {r : ℝ} (hr : 0 < r) (c : ℝ) (v : V) :
-    ((√r)⁻¹ * c) • v = r⁻¹ • (c • (√r • v)) := by
-  have hs : √r ≠ 0 := (Real.sqrt_pos.2 hr).ne'
-  rw [smul_smul, smul_smul, show r⁻¹ = (√r)⁻¹ * (√r)⁻¹ by
-    rw [← mul_inv, Real.mul_self_sqrt hr.le]]
-  congr 1
-  field_simp
-
 omit [Fact (1 ≤ p)] in
 /-- **Integration by parts against the area measure.** For a test section `ξ`, a test function
 `φ` supported in `U`, a coordinate direction `e` and the component `P` of the orthonormal jet
@@ -218,8 +146,11 @@ private theorem integral_smul_add_integral_smul_orthonormalJet_eq_zero (hρ : Is
     dsimp only
     by_cases hz : z ∈ tsupport (φ : ℝ × ℝ → ℝ)
     · have hρz := hρ.pos z (hKU hz)
-      rw [hP, inv_sqrt_mul_smul_eq hρz, smul_smul (√(ρ z)), mul_inv_cancel₀
-        (Real.sqrt_pos.2 hρz).ne', one_smul]
+      have hs : (√(ρ z))⁻¹ * (√(ρ z))⁻¹ = (ρ z)⁻¹ := by
+        rw [← mul_inv, Real.mul_self_sqrt hρz.le]
+      rw [hP, smul_smul, smul_smul, ← hs]
+      congr 1
+      ring
     · simp [hφ0 z hz]
   rw [e₁, e₂, hibp, neg_add_cancel]
 
@@ -264,8 +195,14 @@ private theorem integral_fderiv_smul_eq_neg_of_mem_W1p (hρ : IsWeight U ρ) (x 
       ∫ z, (φ : ℝ × ℝ → ℝ) z • (√(ρ z) • P ((x : Lp (V × V × V) p (areaMeasure U ρ)) z)) := by
     rw [← integral_inv_smul_areaMeasure hρ fun z hz ↦ by rw [hφ0 z fun h ↦ hz (hKU h), zero_smul]]
     refine integral_congr_ae (Eventually.of_forall fun z ↦ ?_)
+    dsimp only
     by_cases hz : z ∈ K
-    · exact inv_sqrt_mul_smul_eq (hρ.pos z (hKU hz)) _ _
+    · have hρz := hρ.pos z (hKU hz)
+      have hs : (√(ρ z))⁻¹ * (√(ρ z))⁻¹ = (ρ z)⁻¹ := by
+        rw [← mul_inv, Real.mul_self_sqrt hρz.le]
+      rw [smul_smul, smul_smul, ← hs]
+      congr 1
+      field_simp [(Real.sqrt_pos.2 hρz).ne']
     · simp [hφ0 z hz]
   rw [e₁, e₂] at h
   exact eq_neg_of_add_eq_zero_left h
