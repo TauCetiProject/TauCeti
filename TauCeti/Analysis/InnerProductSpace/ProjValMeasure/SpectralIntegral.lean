@@ -10,6 +10,7 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.DominatedConverg
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Map
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.MatrixElement
 public import TauCeti.Topology.Algebra.Module.LinearPMap.GraphCore
+import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
 import Mathlib.MeasureTheory.Function.L2Space
 import TauCeti.LinearAlgebra.LinearPMap.Basic
 import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
@@ -942,6 +943,18 @@ theorem isSelfAdjoint_spectralIntegral_ofReal (P : ProjValMeasure X H) {f : X �
       (Complex.continuous_ofReal.measurable.comp hf)) :=
   (P.isSelfAdjoint_spectralIntegral_iff _).2
     (Eventually.of_forall fun t => Complex.conj_ofReal (f t))
+
+/-- A nonnegative real spectral multiplier has nonnegative diagonal forms on its full domain. -/
+theorem re_inner_spectralIntegral_ofReal_nonneg (P : ProjValMeasure X H)
+    {f : X → ℝ} (hf : Measurable f)
+    (x : (P.spectralIntegral (fun t ↦ (f t : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf)).domain)
+    (hpos : ∀ᵐ t ∂P.diag x, 0 ≤ f t) :
+    0 ≤ (inner ℂ (x : H) (P.spectralIntegral (fun t ↦ (f t : ℂ))
+      (Complex.continuous_ofReal.measurable.comp hf) x)).re := by
+  rw [P.inner_spectralIntegral_apply, P.integral_polarizedComplexMeasure_self,
+    integral_complex_ofReal, Complex.ofReal_re]
+  exact integral_nonneg_of_ae hpos
 
 /-- **Existence and uniqueness of the unbounded spectral integral.** For a normalized
 projection-valued measure `P` on an arbitrary measurable space `X` and a measurable symbol

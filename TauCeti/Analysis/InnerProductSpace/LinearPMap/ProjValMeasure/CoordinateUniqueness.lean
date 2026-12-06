@@ -14,9 +14,15 @@ import Mathlib.Tactic.Ring
 /-!
 # Uniqueness from the full coordinate spectral integral
 
-A PVM whose coordinate spectral integral is a self-adjoint operator is its
-canonical spectral PVM. The resolvent identity is derived with the original
-coordinate domain, rather than supplied as an additional hypothesis.
+A representing PVM with coordinate integral equal to a self-adjoint operator
+is the operator's canonical spectral PVM. The equality includes the entire
+coordinate domain.
+
+## References
+
+* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*,
+  Graduate Texts in Mathematics 265, Springer (2012), §5.2, pp. 89–90
+  (spectral theorem for unbounded self-adjoint operators).
 -/
 
 public noncomputable section
@@ -26,31 +32,6 @@ open MeasureTheory Filter Topology TauCeti
 namespace LinearPMap
 
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℂ H] [CompleteSpace H]
-
-private theorem spectralIntegral_mem_graph_of_bounded_product (P : ProjValMeasure ℝ H)
-    {f : ℝ → ℂ} (hf : Measurable f) (r g : BoundedBorelFunction ℝ)
-    (hfg : ∀ t, f t * r t = g t) (x : H) :
-    (P.integral r x, P.integral g x) ∈ (P.spectralIntegral f hf).graph := by
-  have hr : x ∈ (P.spectralIntegral r r.measurable).domain :=
-    P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction (g := r) r.measurable
-      (Eventually.of_forall fun _ ↦ rfl)
-  have hprod : f * ⇑r =ᵐ[P.diag x] g := Eventually.of_forall hfg
-  have hx : x ∈ (P.spectralIntegral (f * ⇑r) (hf.mul r.measurable)).domain :=
-    P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction
-      (hf.mul r.measurable) hprod
-  have hm := (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
-    hf r.measurable ⟨x, hr⟩).2 hx
-  have hv := (P.spectralIntegral_apply_spectralIntegral_apply
-    hf r.measurable ⟨x, hr⟩ hm).trans
-      (P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
-        (hf.mul r.measurable) hprod)
-  have hR : P.spectralIntegral r r.measurable ⟨x, hr⟩ = P.integral r x :=
-    P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction (g := r) r.measurable
-      (Eventually.of_forall fun _ ↦ rfl)
-  have hm' : P.integral r x ∈ (P.spectralIntegral f hf).domain := hR ▸ hm
-  apply (exists_apply_eq_iff_mem_graph _).1
-  refine ⟨hm', ?_⟩
-  simpa only [hR] using hv
 
 /-- A PVM representing the entire coordinate operator is the canonical spectral PVM.
 The whole-map premise includes the coordinate's domain. -/
@@ -72,7 +53,7 @@ theorem _root_.IsSelfAdjoint.eq_spectralPVM_of_coordinate {A : H →ₗ.[ℂ] H}
       exact hz.ne' hi
     field_simp [hd]
     ring
-  have hp := spectralIntegral_mem_graph_of_bounded_product P
+  have hp := P.integral_mem_graph_spectralIntegral_of_mul_eq
     Complex.continuous_ofReal.measurable r g hfg x
   rw [hcoord] at hp
   have hm := mem_domain_of_mem_graph hp

@@ -9,10 +9,15 @@ public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.SpectralIntegral
 public import TauCeti.MeasureTheory.VectorMeasure.WithDensity
 public import Mathlib.MeasureTheory.Measure.WithDensity
 public import TauCeti.Analysis.InnerProductSpace.LinearPMap.AdjointComp
-import Mathlib.Tactic.Linarith
+import Mathlib.MeasureTheory.Function.L2Space
+import Mathlib.MeasureTheory.Function.LpSeminorm.CompareExp
+import Mathlib.Tactic.NormNum
 
 /-!
 # Products of unbounded spectral integrals
+
+The adjoint product of a complex spectral integral is the integral of `star f * f`
+on its full fourth-moment domain. Bounded-product identities give graph points.
 
 The composition of two spectral integrals has domain equal to the domain of the
 right factor intersected with the domain of their product symbol. Its action there equals
@@ -21,7 +26,9 @@ the spectral integral of the product symbol.
 ## References
 
 * W. Rudin, *Functional Analysis*, 2nd ed., McGraw–Hill (1991), Theorem 13.24.
-* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, Theorem 4.16.
+* K. Schmüdgen, *Unbounded Self-adjoint Operators on Hilbert Space*, GTM 265,
+  Springer (2012), §§4.3.2–4.3.3, pp. 75–83 (unbounded spectral integrals and
+  their properties).
 -/
 
 public noncomputable section
@@ -66,49 +73,72 @@ theorem spectralIntegral_apply_spectralIntegral_apply (P : ProjValMeasure X H)
     (P.inner_spectralIntegral_apply (hf.mul hg)
       ⟨x, (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hf hg x).mp hx⟩ y).symm
 
-private theorem spectralIntegral_mul_self_domain_le (P : ProjValMeasure X H)
+/-- The full fourth-moment domain of `star f * f` is contained in the second-moment
+domain of `f`. -/
+theorem spectralIntegral_star_mul_self_domain_le (P : ProjValMeasure X H)
     {f : X → ℂ} (hf : Measurable f) :
-    (P.spectralIntegral (f * f) (hf.mul hf)).domain ≤ (P.spectralIntegral f hf).domain := by
+    (P.spectralIntegral (star f * f) (hf.star.mul hf)).domain ≤
+      (P.spectralIntegral f hf).domain := by
   intro x hx
   apply (P.mem_spectralIntegral_domain_iff_integrable_norm_sq hf x).2
-  have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq (hf.mul hf) x).1 hx
-  refine ((integrable_const (1 : ℝ)).add hi).mono'
-    (hf.norm.pow_const 2).aestronglyMeasurable (ae_of_all _ fun t ↦ ?_)
-  simp only [Real.norm_of_nonneg (sq_nonneg _), Pi.add_apply, Pi.mul_apply, norm_mul]
-  nlinarith [sq_nonneg (‖f t‖ ^ 2 - 1 / 2)]
+  have hi := (P.mem_spectralIntegral_domain_iff_integrable_norm_sq (hf.star.mul hf) x).1 hx
+  have hg : MemLp (fun t ↦ ‖f t‖ ^ 2) 2 (P.diag x) :=
+    (memLp_two_iff_integrable_sq (hf.norm.pow_const 2).aestronglyMeasurable).2 (by
+      simpa only [Pi.mul_apply, Pi.star_apply, norm_mul, norm_star, pow_two] using hi)
+  exact memLp_one_iff_integrable.1 (hg.mono_exponent (by norm_num))
 
-/-- The natural square of a real spectral multiplier is its squared-symbol multiplier
-on the full fourth-moment domain. Finite diagonal measure mass makes the additional
-second-moment condition automatic. -/
-theorem adjointComp_spectralIntegral_ofReal (P : ProjValMeasure X H)
-    {f : X → ℝ} (hf : Measurable f) :
-    (P.spectralIntegral (fun t ↦ (f t : ℂ))
-      (Complex.continuous_ofReal.measurable.comp hf)).adjointComp =
-    P.spectralIntegral ((fun t ↦ (f t : ℂ)) * (fun t ↦ (f t : ℂ)))
-      ((Complex.continuous_ofReal.measurable.comp hf).mul
-        (Complex.continuous_ofReal.measurable.comp hf)) := by
-  let g : X → ℂ := fun t ↦ (f t : ℂ)
-  have hg : Measurable g := Complex.continuous_ofReal.measurable.comp hf
-  let S := P.spectralIntegral g hg
-  have hs : S.adjoint = S := LinearPMap.isSelfAdjoint_def.1
-    (P.isSelfAdjoint_spectralIntegral_ofReal hf)
-  have hd := spectralIntegral_mul_self_domain_le P hg
+/-- The adjoint product of a complex spectral integral equals the spectral integral
+of `star f * f` on its full natural domain. -/
+@[simp]
+theorem adjointComp_spectralIntegral (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) :
+    (P.spectralIntegral f hf).adjointComp =
+      P.spectralIntegral (star f * f) (hf.star.mul hf) := by
+  let S := P.spectralIntegral f hf
+  let R := P.spectralIntegral (star f) hf.star
+  have hs : S.adjoint = R := P.adjoint_spectralIntegral hf
+  have hd := P.spectralIntegral_star_mul_self_domain_le hf
   refine LinearPMap.ext (Submodule.ext fun x ↦ ?_) fun x hx hy ↦ ?_
   · rw [LinearPMap.mem_adjointComp_domain, hs]
     constructor
     · rintro ⟨hx, hy⟩
-      exact (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hg hg ⟨x, hx⟩).1 hy
+      exact (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hf.star hf ⟨x, hx⟩).1 hy
     · intro hx
       exact ⟨hd hx,
-        (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hg hg ⟨x, hd hx⟩).2 hx⟩
-  · have hm : S ⟨x, S.adjointComp_domain_le hx⟩ ∈ S.domain := by
-      exact hs.le.1 (LinearPMap.mem_adjointComp_domain.1 hx).choose_spec
-    change S.adjointComp ⟨x, hx⟩ = P.spectralIntegral (g * g) (hg.mul hg) ⟨x, hy⟩
+        (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff hf.star hf ⟨x, hd hx⟩).2 hx⟩
+  · obtain ⟨hx₁, hx₂⟩ := LinearPMap.mem_adjointComp_domain.1 hx
+    have hm : S ⟨x, hx₁⟩ ∈ R.domain := by
+      rw [← hs]
+      exact hx₂
     rw [LinearPMap.adjointComp_apply]
-    exact (LinearPMap.apply_comp_inclusion hs.le
-      ⟨S ⟨x, S.adjointComp_domain_le hx⟩,
-        (LinearPMap.mem_adjointComp_domain.1 hx).choose_spec⟩).trans
-      (P.spectralIntegral_apply_spectralIntegral_apply hg hg
-        ⟨x, S.adjointComp_domain_le hx⟩ hm)
+    exact (LinearPMap.congr_fun hs hx₂ hm).trans
+      (P.spectralIntegral_apply_spectralIntegral_apply hf.star hf ⟨x, hx₁⟩ hm)
+
+/-- Bounded symbols `r` and `g` with `f * r = g` give graph points of the full
+unbounded spectral integral: `(r(P) x, g(P) x) ∈ graph(f(P))`. -/
+theorem integral_mem_graph_spectralIntegral_of_mul_eq (P : ProjValMeasure X H)
+    {f : X → ℂ} (hf : Measurable f) (r g : BoundedBorelFunction X)
+    (hfg : ∀ t, f t * r t = g t) (x : H) :
+    (P.integral r x, P.integral g x) ∈ (P.spectralIntegral f hf).graph := by
+  have hr : x ∈ (P.spectralIntegral r r.measurable).domain :=
+    P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction (g := r) r.measurable
+      (Eventually.of_forall fun _ ↦ rfl)
+  have hprod : f * ⇑r =ᵐ[P.diag x] g := Eventually.of_forall hfg
+  have hx : x ∈ (P.spectralIntegral (f * ⇑r) (hf.mul r.measurable)).domain :=
+    P.mem_spectralIntegral_domain_of_ae_eq_boundedBorelFunction
+      (hf.mul r.measurable) hprod
+  have hm := (P.spectralIntegral_apply_mem_spectralIntegral_domain_iff
+    hf r.measurable ⟨x, hr⟩).2 hx
+  have hv := (P.spectralIntegral_apply_spectralIntegral_apply
+    hf r.measurable ⟨x, hr⟩ hm).trans
+      (P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction
+        (hf.mul r.measurable) hprod)
+  have hR : P.spectralIntegral r r.measurable ⟨x, hr⟩ = P.integral r x :=
+    P.spectralIntegral_apply_of_ae_eq_boundedBorelFunction (g := r) r.measurable
+      (Eventually.of_forall fun _ ↦ rfl)
+  have hm' : P.integral r x ∈ (P.spectralIntegral f hf).domain := hR ▸ hm
+  apply (exists_apply_eq_iff_mem_graph _).1
+  refine ⟨hm', ?_⟩
+  simpa only [hR] using hv
 
 end TauCeti.ProjValMeasure
