@@ -201,8 +201,8 @@ open scoped Finset in
 /-- **Shearer's inequality for set functions.** Let `f` be a monotone submodular function on the
 finite subsets of `α` with `f ∅ = 0`, and let `F j`, for `j ∈ s`, be finite sets. If every element
 of `U` lies in at least `k` of the sets `F j`, then `k • f U ≤ ∑ j ∈ s, f (F j)`. -/
-theorem nsmul_le_sum_of_le_card_filter_mem [AddCommGroup K] [PartialOrder K]
-    [IsOrderedAddMonoid K] {α ι : Type*} [DecidableEq α] {f : Finset α → K}
+theorem nsmul_le_sum_of_le_card_filter_mem [AddCommGroup K] [Preorder K]
+    [AddLeftMono K] {α ι : Type*} [DecidableEq α] {f : Finset α → K}
     (hf : IsSubmodular f) (hmono : Monotone f) (h0 : f ∅ = 0) (s : Finset ι)
     (F : ι → Finset α) {U : Finset α} {k : ℕ}
     (hk : ∀ x ∈ U, k ≤ #{j ∈ s | x ∈ F j}) :
@@ -220,6 +220,8 @@ theorem nsmul_le_sum_of_le_card_filter_mem [AddCommGroup K] [PartialOrder K]
         f (F j ∩ insert a U) := by
       split_ifs with haF
       · have h := hf.apply (F j ∩ insert a U) U
+        -- Since `a ∈ F j`, the join and meet of `F j ∩ insert a U` with `U` are `insert a U` and
+        -- `F j ∩ U`; `IsSubmodular.apply` states them as lattice operations, so rewrite them.
         rw [show F j ∩ insert a U ⊔ U = insert a U by grind,
           show F j ∩ insert a U ⊓ U = F j ∩ U by grind] at h
         calc f (F j ∩ U) + (f (insert a U) - f U) = f (insert a U) + f (F j ∩ U) - f U := by

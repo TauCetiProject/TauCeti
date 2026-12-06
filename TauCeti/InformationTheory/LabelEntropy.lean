@@ -423,23 +423,14 @@ theorem labelEntropy_restrict_eq_pair [DecidableEq ι] [∀ i, Fintype (L i)]
     (labelEntropy_comp_of_injective (μ := μ) (fun ω ↦ R.restrict (fun i ↦ X i ω))
       (Finset.restrict₂_pair_injective hP hQ hR))
 
-/-- The joint label of a finite subfamily has measurable fibres if every member of the family
-does. -/
-theorem measurableSet_preimage_restrict_singleton (X : (i : ι) → Ω → L i)
-    (hX : ∀ i a, MeasurableSet (X i ⁻¹' {a})) (S : Finset ι) (a : (i : S) → L i) :
-    MeasurableSet ((fun ω ↦ S.restrict (fun i ↦ X i ω)) ⁻¹' {a}) := by
-  have h : (fun ω ↦ S.restrict (fun i ↦ X i ω)) ⁻¹' {a} = ⋂ i : S, X i ⁻¹' {a i} := by
-    ext ω
-    simp [funext_iff]
-  rw [h]
-  exact MeasurableSet.iInter fun i ↦ hX i (a i)
-
 /-- The joint label of the empty subfamily is constant, so it has entropy zero under a probability
 (or zero) measure. -/
 @[simp]
 theorem labelEntropy_restrict_empty [∀ i, Fintype (L i)] [IsZeroOrProbabilityMeasure μ]
     (X : (i : ι) → Ω → L i) :
     labelEntropy μ (fun ω ↦ (∅ : Finset ι).restrict (fun i ↦ X i ω)) = 0 := by
+  -- A family indexed by the empty set `(∅ : Finset ι)` is unique, so the label is the constant
+  -- `isEmptyElim`, which puts it in the form of `labelEntropy_const`.
   rw [show (fun ω ↦ (∅ : Finset ι).restrict (fun i ↦ X i ω)) = fun _ ↦ isEmptyElim from
     funext fun _ ↦ Subsingleton.elim _ _]
   exact labelEntropy_const _

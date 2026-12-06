@@ -9,6 +9,7 @@ public import TauCeti.InformationTheory.LabelEntropy
 public import TauCeti.Order.Lattice.Submodular
 import Mathlib.Probability.UniformOn
 import TauCeti.InformationTheory.PartitionEntropy.Finite
+import TauCeti.MeasureTheory.MeasurableSpace.Restrict
 
 /-!
 # Shearer's lemma
@@ -37,7 +38,7 @@ has entropy `log #T`, and the restriction to `F j` takes at most `#T_j` values.
 * `TauCeti.isSubmodular_labelEntropy_restrict`: `S ↦ H(X_S)` is submodular under a finite
   measure.
 * `TauCeti.mul_labelEntropy_le_sum_labelEntropy_restrict`: Shearer's lemma, entropy form.
-* `TauCeti.card_pow_le_prod_card_image_restrict`: Shearer's lemma, counting form.
+* `Finset.card_pow_le_prod_card_image_restrict`: Shearer's lemma, counting form.
 
 ## References
 
@@ -64,8 +65,8 @@ theorem isSubmodular_labelEntropy_restrict [DecidableEq ι] [∀ i, Fintype (L i
     [IsFiniteMeasure μ] (X : (i : ι) → Ω → L i) (hX : ∀ i a, MeasurableSet (X i ⁻¹' {a})) :
     IsSubmodular fun S : Finset ι ↦ labelEntropy μ (fun ω ↦ S.restrict (fun i ↦ X i ω)) :=
   (isSubmodular_def _).mpr fun S T ↦ labelEntropy_restrict_union_add_inter_le X S T
-    (measurableSet_preimage_restrict_singleton X hX _)
-    (measurableSet_preimage_restrict_singleton X hX _)
+    (MeasureTheory.measurableSet_preimage_restrict_singleton X hX _)
+    (MeasureTheory.measurableSet_preimage_restrict_singleton X hX _)
 
 /-- **Shearer's lemma.** Let `X` be a family of labels into finite types with measurable fibres,
 indexed by a finite type, under a probability (or zero) measure. If every index lies in at least
@@ -79,7 +80,7 @@ theorem mul_labelEntropy_le_sum_labelEntropy_restrict [Fintype ι] [DecidableEq 
       ∑ j ∈ s, labelEntropy μ (fun ω ↦ (F j).restrict (fun i ↦ X i ω)) := by
   have h := (isSubmodular_labelEntropy_restrict X hX).nsmul_le_sum_of_le_card_filter_mem
     (fun _ _ hST ↦ labelEntropy_restrict_mono (μ := μ) X hST
-      (measurableSet_preimage_restrict_singleton X hX _))
+      (MeasureTheory.measurableSet_preimage_restrict_singleton X hX _))
     (labelEntropy_restrict_empty (μ := μ) X) s F (U := Finset.univ) fun i _ ↦ hk i
   rwa [nsmul_eq_mul, labelEntropy_restrict_univ] at h
 
@@ -127,11 +128,15 @@ private theorem labelEntropy_restrict_coord_le (μ : Measure T) [IsProbabilityMe
 
 end Counting
 
+end TauCeti
+
+open TauCeti
+
 /-- **Shearer's lemma, counting form.** Let `F j`, `j ∈ s`, be finite sets of indices such that
 every index lies in at least `k ≥ 1` of them. A finite set `T` of families `(i : ι) → A i` has
 at most `∏ j ∈ s, #T_j` elements to the power `k`, where `T_j` is the set of restrictions of the
 members of `T` to `F j`. -/
-theorem card_pow_le_prod_card_image_restrict [DecidableEq ι] {A : ι → Type*}
+theorem Finset.card_pow_le_prod_card_image_restrict [DecidableEq ι] {A : ι → Type*}
     [∀ i, DecidableEq (A i)] (T : Finset ((i : ι) → A i)) (s : Finset J) (F : J → Finset ι)
     {k : ℕ} (hk₀ : k ≠ 0) (hk : ∀ i, k ≤ #{j ∈ s | i ∈ F j}) :
     #T ^ k ≤ ∏ j ∈ s, #(T.image (F j).restrict) := by
@@ -158,5 +163,3 @@ theorem card_pow_le_prod_card_image_restrict [DecidableEq ι] {A : ι → Type*}
   have hcast := (log_le_log_iff (by exact_mod_cast pow_pos hT.card_pos k)
     (by exact_mod_cast Finset.prod_pos fun j _ ↦ hpos j)).mp hmain
   exact_mod_cast hcast
-
-end TauCeti
