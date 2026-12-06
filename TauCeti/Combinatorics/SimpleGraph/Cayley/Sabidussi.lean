@@ -33,6 +33,10 @@ subgroup acting regularly on the vertices.
 ## Main results
 
 * `TauCeti.existsUnique_mulLeftHom_apply_eq`: the left regular action is regular.
+* `SimpleGraph.inv_cayleySet`, `SimpleGraph.one_notMem_cayleySet`,
+  `SimpleGraph.mulCayley_cayleySet_adj`: for an action by automorphisms, `cayleySet Γ G v` is
+  symmetric and avoids `1`, and `g`, `h` are adjacent in its Cayley graph exactly when `g • v`
+  and `h • v` are adjacent in `G`.
 * `SimpleGraph.nonempty_iso_mulCayley_of_regular` (Sabidussi's theorem): a graph with a regular
   group `Γ` of automorphisms is isomorphic to `mulCayley (cayleySet Γ G v)` by `g ↦ g • v`, and
   `cayleySet Γ G v` is symmetric and avoids `1`.
@@ -118,6 +122,32 @@ theorem mem_cayleySet_iff {V : Type*} (G : SimpleGraph V) [MulAction Γ V] (v : 
     g ∈ cayleySet Γ G v ↔ G.Adj (g • v) v :=
   Iff.rfl
 
+/-- The connection set `cayleySet Γ G v` never contains `1`, since `G` has no loops. -/
+theorem one_notMem_cayleySet {V : Type*} (G : SimpleGraph V) [MulAction Γ V] (v : V) :
+    (1 : Γ) ∉ cayleySet Γ G v := by
+  simp
+
+/-- If `Γ` acts on the vertices of `G` by automorphisms, the connection set `cayleySet Γ G v` is
+symmetric. -/
+theorem inv_cayleySet {V : Type*} (G : SimpleGraph V) [MulAction Γ V]
+    (hact : ∀ (g : Γ) ⦃x y : V⦄, G.Adj x y → G.Adj (g • x) (g • y)) (v : V) :
+    (cayleySet Γ G v)⁻¹ = cayleySet Γ G v := by
+  ext g
+  simp only [Set.mem_inv, mem_cayleySet_iff]
+  exact ⟨fun h ↦ by simpa [adj_comm] using hact g h, fun h ↦ by simpa [adj_comm] using hact g⁻¹ h⟩
+
+/-- If `Γ` acts on the vertices of `G` by automorphisms, two group elements are adjacent in the
+Cayley graph `mulCayley (cayleySet Γ G v)` exactly when they move `v` to adjacent vertices. -/
+theorem mulCayley_cayleySet_adj {V : Type*} (G : SimpleGraph V) [MulAction Γ V]
+    (hact : ∀ (g : Γ) ⦃x y : V⦄, G.Adj x y → G.Adj (g • x) (g • y)) (v : V) (g h : Γ) :
+    (mulCayley (cayleySet Γ G v)).Adj g h ↔ G.Adj (g • v) (h • v) := by
+  have hmem (g h : Γ) : g⁻¹ * h ∈ cayleySet Γ G v ↔ G.Adj (h • v) (g • v) := by
+    rw [mem_cayleySet_iff, mul_smul]
+    exact ⟨fun hadj ↦ by simpa using hact g hadj, fun hadj ↦ by simpa using hact g⁻¹ hadj⟩
+  simp only [mulCayley_adj, hmem]
+  exact ⟨fun ⟨_, h'⟩ ↦ h'.elim Adj.symm id,
+    fun hadj ↦ ⟨fun hgh ↦ hadj.ne (by rw [hgh]), Or.inr hadj⟩⟩
+
 /-- **Sabidussi's theorem.** If `Γ` acts regularly on the vertices of `G` by automorphisms, then
 for every vertex `v` the set `cayleySet Γ G v` is symmetric and avoids `1`, and `g ↦ g • v` is
 an isomorphism from the Cayley graph `mulCayley (cayleySet Γ G v)` to `G`. -/
@@ -125,20 +155,11 @@ theorem nonempty_iso_mulCayley_of_regular {V : Type*} (G : SimpleGraph V) [MulAc
     (hact : ∀ (g : Γ) ⦃x y : V⦄, G.Adj x y → G.Adj (g • x) (g • y))
     [MulAction.IsPretransitive Γ V] [IsCancelSMul Γ V] (v : V) :
     (cayleySet Γ G v)⁻¹ = cayleySet Γ G v ∧ (1 : Γ) ∉ cayleySet Γ G v ∧
-      ∃ e : mulCayley (cayleySet Γ G v) ≃g G, ∀ g, e g = g • v := by
-  have hiff (g : Γ) (x y : V) : G.Adj (g • x) (g • y) ↔ G.Adj x y :=
-    ⟨fun h ↦ by simpa using hact g⁻¹ h, fun h ↦ hact g h⟩
-  have hmem (g h : Γ) : g⁻¹ * h ∈ cayleySet Γ G v ↔ G.Adj (h • v) (g • v) := by
-    rw [mem_cayleySet_iff, ← hiff g, smul_smul, mul_inv_cancel_left]
-  refine ⟨?_, fun h1 ↦ by simp at h1, ?_⟩
-  · ext g
-    simp only [Set.mem_inv, mem_cayleySet_iff]
-    simpa only [smul_inv_smul, adj_comm] using (hiff g (g⁻¹ • v) v).symm
-  refine ⟨⟨MulAction.regularEquiv Γ v, fun {g h} ↦ ?_⟩,
+      ∃ e : mulCayley (cayleySet Γ G v) ≃g G, ∀ g, e g = g • v :=
+  ⟨inv_cayleySet G hact v, one_notMem_cayleySet G v,
+    ⟨MulAction.regularEquiv Γ v, fun {g h} ↦ by
+      simpa only [MulAction.regularEquiv_apply] using (mulCayley_cayleySet_adj G hact v g h).symm⟩,
     fun g ↦ MulAction.regularEquiv_apply v g⟩
-  simp only [MulAction.regularEquiv_apply, mulCayley_adj, hmem]
-  exact ⟨fun hadj ↦ ⟨fun hgh ↦ hadj.ne (by rw [hgh]), Or.inr hadj⟩,
-    fun ⟨_, h'⟩ ↦ h'.elim Adj.symm id⟩
 
 /-- **Recognition of Cayley graphs.** A graph on a nonempty vertex type is isomorphic to a Cayley
 graph of some group in the same universe exactly when its automorphism group has a subgroup
