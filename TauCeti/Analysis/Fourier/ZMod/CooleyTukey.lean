@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Kronecker
 public import TauCeti.Analysis.Fourier.ZMod.Matrix
 import TauCeti.Analysis.SpecialFunctions.Complex.CircleAddChar
+import TauCeti.Data.ZMod.AddMulEquiv
 
 /-!
 # The Cooley–Tukey splitting of the discrete Fourier transform
@@ -36,16 +37,21 @@ Fourier matrix of length `2ᵗ` into sparse butterfly and twiddle matrices.
 * `TauCeti.cooleyTukeyInputIndex N₁ N₂`: the input map `(j₂, j₁) ↦ j₁ + N₁ j₂`.
 * `TauCeti.cooleyTukeyOutputIndex N₁ N₂`: the output map `(k₂, k₁) ↦ N₂ k₁ + k₂`.
 * `TauCeti.cooleyTukeyTwiddle N₁ N₂`: the twiddle factors `(k₂, j₁) ↦ w_N^{j₁ k₂}`.
+* `TauCeti.cooleyTukeyInputEquiv N₁ N₂`, `TauCeti.cooleyTukeyOutputEquiv N₁ N₂`: the index maps
+  as equivalences, built from `TauCeti.zmodAddMulEquiv`.
 
 ## Main results
 
 * `TauCeti.cooleyTukeyTwiddle_eq_exp`: the twiddle factor is `exp (-2πi j₁ k₂ / N)`.
-* `TauCeti.bijective_cooleyTukeyInputIndex`, `TauCeti.bijective_cooleyTukeyOutputIndex`: the
+* `TauCeti.cooleyTukeyInputEquiv_symm_apply`, `TauCeti.cooleyTukeyOutputEquiv_symm_apply`: the
+  inverse index maps read off the digits `(j.val / N₁, j.val % N₁)` and `(k.val % N₂, k.val / N₂)`.
+* `TauCeti.cooleyTukeyInputIndex_bijective`, `TauCeti.cooleyTukeyOutputIndex_bijective`: the
   index maps are bijections.
 * `TauCeti.dftMatrix_cooleyTukeyOutputIndex_cooleyTukeyInputIndex`: the factorization of an
   entry of the Fourier matrix.
 * `TauCeti.dftMatrix_submatrix_cooleyTukeyOutputIndex_cooleyTukeyInputIndex`: the matrix
-  identity `F(N₁ N₂) = (Id(N₂) ⊗ F(N₁)) D (F(N₂) ⊗ Id(N₁))` after reindexing.
+  identity `F(N₁ N₂) = (Id(N₂) ⊗ F(N₁)) D (F(N₂) ⊗ Id(N₁))` after reindexing, and
+  `TauCeti.reindex_dftMatrix_cooleyTukey`, the same identity with `Matrix.reindex`.
 * `TauCeti.dft_cooleyTukeyOutputIndex`: the transform of length `N₁ N₂` as transforms of
   length `N₁` of twiddled transforms of length `N₂`.
 * `TauCeti.dftMatrix_submatrix_cooleyTukey`: **the Cooley–Tukey splitting**, the bijectivity
@@ -118,35 +124,75 @@ theorem cooleyTukeyTwiddle_eq_exp (k₂ : ZMod N₂) (j₁ : ZMod N₁) :
   push_cast
   ring_nf
 
-/-- The residue of `a + m b` modulo `c = m n` determines the digits `a < m` and `b < n`. -/
-private theorem eq_and_eq_of_natCast_add_mul_eq {c m n a b a' b' : ℕ} (hc : c = m * n)
-    (ha : a < m) (hb : b < n) (ha' : a' < m) (hb' : b' < n)
-    (h : ((a + m * b : ℕ) : ZMod c) = ((a' + m * b' : ℕ) : ZMod c)) : a = a' ∧ b = b' := by
-  subst hc
-  rw [ZMod.natCast_eq_natCast_iff', Nat.mod_eq_of_lt (by nlinarith),
-    Nat.mod_eq_of_lt (by nlinarith)] at h
-  have hm : 0 < m := by omega
-  have h₁ := (Nat.div_mod_unique (a := a + m * b) (d := b) hm).2 ⟨rfl, ha⟩
-  have h₂ := (Nat.div_mod_unique (a := a' + m * b') (d := b') hm).2 ⟨rfl, ha'⟩
-  rw [h] at h₁
-  exact ⟨h₁.2.symm.trans h₂.2, h₁.1.symm.trans h₂.1⟩
+variable (N₁ N₂) in
+/-- The Cooley–Tukey input map `(j₂, j₁) ↦ j₁ + N₁ j₂` as an equivalence
+`ZMod N₂ × ZMod N₁ ≃ ZMod (N₁ * N₂)` (`TauCeti.coe_cooleyTukeyInputEquiv`). -/
+def cooleyTukeyInputEquiv : ZMod N₂ × ZMod N₁ ≃ ZMod (N₁ * N₂) :=
+  (Equiv.prodComm _ _).trans (zmodAddMulEquiv N₁ N₂)
+
+variable (N₁ N₂) in
+/-- The Cooley–Tukey output map `(k₂, k₁) ↦ N₂ k₁ + k₂` as an equivalence
+`ZMod N₂ × ZMod N₁ ≃ ZMod (N₁ * N₂)` (`TauCeti.coe_cooleyTukeyOutputEquiv`). -/
+def cooleyTukeyOutputEquiv : ZMod N₂ × ZMod N₁ ≃ ZMod (N₁ * N₂) :=
+  (zmodAddMulEquiv N₂ N₁).trans (ZMod.ringEquivCongr (mul_comm N₂ N₁)).toEquiv
+
+/-- The equivalence `TauCeti.cooleyTukeyInputEquiv` is the input map. -/
+@[simp]
+theorem coe_cooleyTukeyInputEquiv :
+    ⇑(cooleyTukeyInputEquiv N₁ N₂) = cooleyTukeyInputIndex N₁ N₂ := by
+  ext j
+  rw [cooleyTukeyInputEquiv, Equiv.trans_apply, Equiv.prodComm_apply, zmodAddMulEquiv_apply,
+    Prod.fst_swap, Prod.snd_swap, cooleyTukeyInputIndex]
+
+/-- The equivalence `TauCeti.cooleyTukeyOutputEquiv` is the output map. -/
+@[simp]
+theorem coe_cooleyTukeyOutputEquiv :
+    ⇑(cooleyTukeyOutputEquiv N₁ N₂) = cooleyTukeyOutputIndex N₁ N₂ := by
+  ext k
+  rw [cooleyTukeyOutputEquiv, Equiv.trans_apply, zmodAddMulEquiv_apply, RingEquiv.toEquiv_eq_coe,
+    EquivLike.coe_coe, map_natCast, cooleyTukeyOutputIndex, add_comm]
+
+/-- The canonical representative of the input index of `(j₂, j₁)` is `j₁.val + N₁ * j₂.val`. -/
+@[simp]
+theorem val_cooleyTukeyInputIndex (j : ZMod N₂ × ZMod N₁) :
+    (cooleyTukeyInputIndex N₁ N₂ j).val = j.2.val + N₁ * j.1.val := by
+  rw [← coe_cooleyTukeyInputEquiv, cooleyTukeyInputEquiv, Equiv.trans_apply,
+    val_zmodAddMulEquiv, Equiv.prodComm_apply, Prod.fst_swap, Prod.snd_swap]
+
+/-- The canonical representative of the output index of `(k₂, k₁)` is `N₂ * k₁.val + k₂.val`. -/
+@[simp]
+theorem val_cooleyTukeyOutputIndex (k : ZMod N₂ × ZMod N₁) :
+    (cooleyTukeyOutputIndex N₁ N₂ k).val = N₂ * k.2.val + k.1.val := by
+  rw [← coe_cooleyTukeyOutputEquiv, cooleyTukeyOutputEquiv, Equiv.trans_apply,
+    RingEquiv.toEquiv_eq_coe, EquivLike.coe_coe, ZMod.ringEquivCongr_val, val_zmodAddMulEquiv,
+    add_comm]
+
+/-- The inverse of the input map reads off the digits `(j.val / N₁, j.val % N₁)` of the canonical
+representative. -/
+@[simp]
+theorem cooleyTukeyInputEquiv_symm_apply (j : ZMod (N₁ * N₂)) :
+    (cooleyTukeyInputEquiv N₁ N₂).symm j =
+      (((j.val / N₁ : ℕ) : ZMod N₂), ((j.val % N₁ : ℕ) : ZMod N₁)) := by
+  rw [cooleyTukeyInputEquiv, Equiv.symm_trans_apply, zmodAddMulEquiv_symm_apply,
+    Equiv.prodComm_symm, Equiv.prodComm_apply, Prod.swap_prod_mk]
+
+/-- The inverse of the output map reads off the digits `(k.val % N₂, k.val / N₂)` of the canonical
+representative. -/
+@[simp]
+theorem cooleyTukeyOutputEquiv_symm_apply (k : ZMod (N₁ * N₂)) :
+    (cooleyTukeyOutputEquiv N₁ N₂).symm k =
+      (((k.val % N₂ : ℕ) : ZMod N₂), ((k.val / N₂ : ℕ) : ZMod N₁)) := by
+  rw [cooleyTukeyOutputEquiv, Equiv.symm_trans_apply, zmodAddMulEquiv_symm_apply,
+    RingEquiv.toEquiv_eq_coe, RingEquiv.coe_coe_toEquiv_symm, ZMod.ringEquivCongr_symm,
+    ZMod.ringEquivCongr_val]
 
 /-- The input map `(j₂, j₁) ↦ j₁ + N₁ j₂` is a bijection onto `ZMod (N₁ * N₂)`. -/
-theorem bijective_cooleyTukeyInputIndex : Bijective (cooleyTukeyInputIndex N₁ N₂) := by
-  rw [Fintype.bijective_iff_injective_and_card]
-  refine ⟨fun ⟨j₂, j₁⟩ ⟨j₂', j₁'⟩ h ↦ ?_, by simp [ZMod.card, mul_comm]⟩
-  obtain ⟨h₁, h₂⟩ := eq_and_eq_of_natCast_add_mul_eq rfl j₁.val_lt j₂.val_lt j₁'.val_lt
-    j₂'.val_lt h
-  rw [ZMod.val_injective _ h₁, ZMod.val_injective _ h₂]
+theorem cooleyTukeyInputIndex_bijective : Bijective (cooleyTukeyInputIndex N₁ N₂) :=
+  coe_cooleyTukeyInputEquiv (N₁ := N₁) (N₂ := N₂) ▸ (cooleyTukeyInputEquiv N₁ N₂).bijective
 
 /-- The output map `(k₂, k₁) ↦ N₂ k₁ + k₂` is a bijection onto `ZMod (N₁ * N₂)`. -/
-theorem bijective_cooleyTukeyOutputIndex : Bijective (cooleyTukeyOutputIndex N₁ N₂) := by
-  rw [Fintype.bijective_iff_injective_and_card]
-  refine ⟨fun ⟨k₂, k₁⟩ ⟨k₂', k₁'⟩ h ↦ ?_, by simp [ZMod.card, mul_comm]⟩
-  simp only [cooleyTukeyOutputIndex_apply, add_comm (N₂ * _)] at h
-  obtain ⟨h₂, h₁⟩ := eq_and_eq_of_natCast_add_mul_eq (mul_comm N₁ N₂) k₂.val_lt k₁.val_lt
-    k₂'.val_lt k₁'.val_lt h
-  rw [ZMod.val_injective _ h₁, ZMod.val_injective _ h₂]
+theorem cooleyTukeyOutputIndex_bijective : Bijective (cooleyTukeyOutputIndex N₁ N₂) :=
+  coe_cooleyTukeyOutputEquiv (N₁ := N₁) (N₂ := N₂) ▸ (cooleyTukeyOutputEquiv N₁ N₂).bijective
 
 /-- **The Cooley–Tukey factorization of the kernel.** At the output index of `(k₂, k₁)` and
 the input index of `(j₂, j₁)`, the entry of the Fourier matrix of length `N₁ N₂` is
@@ -178,17 +224,17 @@ theorem dftMatrix_cooleyTukeyOutputIndex_cooleyTukeyInputIndex (k₂ j₂ : ZMod
 /-- **The Cooley–Tukey algorithm.** The transform of length `N₁ N₂` at the output index of
 `(k₂, k₁)` is the transform of length `N₁`, at `k₁`, of `j₁ ↦ w_N^{j₁ k₂} b_{j₁}(k₂)`, where
 `b_{j₁}` is the transform of length `N₂` of the subsequence `j₂ ↦ a (j₁ + N₁ j₂)`. -/
-theorem dft_cooleyTukeyOutputIndex (a : ZMod (N₁ * N₂) → ℂ) (k₂ : ZMod N₂) (k₁ : ZMod N₁) :
+theorem dft_cooleyTukeyOutputIndex {E : Type*} [AddCommGroup E] [Module ℂ E]
+    (a : ZMod (N₁ * N₂) → E) (k₂ : ZMod N₂) (k₁ : ZMod N₁) :
     ZMod.dft a (cooleyTukeyOutputIndex N₁ N₂ (k₂, k₁)) =
-      ZMod.dft (fun j₁ ↦ cooleyTukeyTwiddle N₁ N₂ (k₂, j₁) *
+      ZMod.dft (fun j₁ ↦ cooleyTukeyTwiddle N₁ N₂ (k₂, j₁) •
         ZMod.dft (fun j₂ ↦ a (cooleyTukeyInputIndex N₁ N₂ (j₂, j₁))) k₂) k₁ := by
-  simp only [ZMod.dft_apply, smul_eq_mul, Finset.mul_sum]
-  rw [← bijective_cooleyTukeyInputIndex.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
+  simp only [ZMod.dft_apply, Finset.smul_sum, smul_smul]
+  rw [← cooleyTukeyInputIndex_bijective.sum_comp, Fintype.sum_prod_type, Finset.sum_comm]
   refine Finset.sum_congr rfl fun j₁ _ ↦ Finset.sum_congr rfl fun j₂ _ ↦ ?_
   have h := dftMatrix_cooleyTukeyOutputIndex_cooleyTukeyInputIndex k₂ j₂ k₁ j₁
   simp only [dftMatrix_apply] at h
-  rw [h]
-  ring
+  rw [h, mul_assoc]
 
 /-- **The Cooley–Tukey factorization.** After reindexing the rows by the output map and the
 columns by the input map, the Fourier matrix of length `N₁ N₂` is
@@ -221,7 +267,19 @@ theorem dftMatrix_submatrix_cooleyTukey :
         ((1 : Matrix (ZMod N₂) (ZMod N₂) ℂ) ⊗ₖ dftMatrix N₁) *
             diagonal (cooleyTukeyTwiddle N₁ N₂) *
           (dftMatrix N₂ ⊗ₖ (1 : Matrix (ZMod N₁) (ZMod N₁) ℂ)) :=
-  ⟨bijective_cooleyTukeyInputIndex, bijective_cooleyTukeyOutputIndex,
+  ⟨cooleyTukeyInputIndex_bijective, cooleyTukeyOutputIndex_bijective,
     dftMatrix_submatrix_cooleyTukeyOutputIndex_cooleyTukeyInputIndex⟩
+
+/-- **The Cooley–Tukey factorization** with `Matrix.reindex`: reindexing the Fourier matrix of
+length `N₁ N₂` along the inverses of the output and input equivalences gives
+`(Id(N₂) ⊗ F(N₁)) D (F(N₂) ⊗ Id(N₁))`. -/
+theorem reindex_dftMatrix_cooleyTukey :
+    reindex (cooleyTukeyOutputEquiv N₁ N₂).symm (cooleyTukeyInputEquiv N₁ N₂).symm
+        (dftMatrix (N₁ * N₂)) =
+      ((1 : Matrix (ZMod N₂) (ZMod N₂) ℂ) ⊗ₖ dftMatrix N₁) *
+          diagonal (cooleyTukeyTwiddle N₁ N₂) *
+        (dftMatrix N₂ ⊗ₖ (1 : Matrix (ZMod N₁) (ZMod N₁) ℂ)) := by
+  rw [reindex_apply, Equiv.symm_symm, Equiv.symm_symm, coe_cooleyTukeyOutputEquiv,
+    coe_cooleyTukeyInputEquiv, dftMatrix_submatrix_cooleyTukeyOutputIndex_cooleyTukeyInputIndex]
 
 end TauCeti
