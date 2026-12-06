@@ -8,6 +8,7 @@ module
 public import TauCeti.Combinatorics.Young.HookLength.BetaNumbers
 public import TauCeti.Combinatorics.Young.StandardTableau.Corner.Basic
 -- Non-public: these appear only inside proofs, never in the type of an exported declaration.
+import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Combinatorics.Young.StandardTableau.Reading
 import Mathlib.Tactic.LinearCombination
 import TauCeti.LinearAlgebra.Vandermonde
@@ -294,16 +295,6 @@ theorem standardCount_mul_prod_factorial_betaNumber (μ : YoungDiagram) {r : ℕ
 
 /-! ### The contents of the erased corners -/
 
-/-- Twice the sum `0 + 1 + ⋯ + (n - 1)`, over the integers. -/
-private theorem sum_range_intCast_mul_two (n : ℕ) :
-    (∑ i ∈ range n, (i : ℤ)) * 2 = n * (n - 1) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    rw [Finset.sum_range_succ]
-    push_cast
-    linear_combination ih
-
 /-- Twice the content sum of a Young diagram, read off its beta-numbers `βᵢ` relative to a bound
 `r` on its number of rows: the row `i` contributes `(βᵢ - r) (βᵢ - r + 1) - i (i + 1)`, and these
 add up to `∑ βᵢ² - (2r - 1) ∑ βᵢ + r² (r - 1) - ∑ i² - ∑ i`. -/
@@ -322,7 +313,7 @@ private theorem two_mul_sum_cellContent_eq_sum_betaNumber (μ : YoungDiagram) {r
       rw [betaNumber_def]
       omega
     rw [hβ, Finset.sum_sub_distrib, Finset.sum_const, Finset.card_range, nsmul_eq_mul]
-    linear_combination sum_range_intCast_mul_two (μ.rowLen i)
+    linear_combination sum_range_natCast_mul_two (R := ℤ) (μ.rowLen i)
   rw [sum_cellContent_eq_sum_range μ hr, Finset.mul_sum, Finset.sum_congr rfl hrow]
   simp only [Finset.sum_sub_distrib, Finset.sum_add_distrib, ← Finset.mul_sum, Finset.sum_const,
     Finset.card_range, nsmul_eq_mul]
@@ -402,7 +393,8 @@ theorem card_mul_sum_cellContent_mul_standardCount_erase (μ : YoungDiagram) :
   push_cast
   linear_combination ((n : ℤ) + 1) * (n ! : ℤ) *
     (∏ k ∈ range r, ∏ l ∈ Ico (k + 1) r, ((μ.betaNumber r k : ℤ) - μ.betaNumber r l)) *
-    ((r : ℤ) * sum_range_intCast_mul_two r - two_mul_sum_cellContent_eq_sum_betaNumber μ hr)
+    ((r : ℤ) * sum_range_natCast_mul_two (R := ℤ) r -
+      two_mul_sum_cellContent_eq_sum_betaNumber μ hr)
 
 /-! ### The hook-length formula -/
 

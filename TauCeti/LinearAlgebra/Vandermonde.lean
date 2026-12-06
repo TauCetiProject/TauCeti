@@ -17,6 +17,7 @@ import Mathlib.Algebra.Order.BigOperators.Ring.Finset
 import Mathlib.LinearAlgebra.Lagrange
 import Mathlib.Order.SuccPred.Int
 import TauCeti.LinearAlgebra.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Adjugate.Basic
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -94,8 +95,10 @@ it weights each erased corner by its content, which is the beta-number of its ro
 of rows.  Its proof multiplies the row of the first identity by `yᵢ` once more:
 `x · x^{underline j} = x^{underline (j+1)} + j · x^{underline j}`, so beside the `j²`-weighted rows,
 which Jacobi's formula sums, there appear rows in which each entry is moved up one degree.
-Replacing rows by columns (`Matrix.sum_det_updateRow_eq_sum_det_updateCol`), every column but the
-last of the moved matrix repeats its successor, so only the column of `x^{underline m}` survives,
+Replacing rows by columns (both sums are `trace (adj A * B)`,
+`Matrix.sum_det_updateRow_eq_trace_adjugate_mul` and
+`Matrix.sum_det_updateCol_eq_trace_adjugate_mul`), every column but the last of the moved matrix
+repeats its successor, so only the column of `x^{underline m}` survives,
 and the first identity evaluates it.
 
 Mathlib's `monic_descPochhammer` and `descPochhammer_natDegree` assume the coefficient ring is a
@@ -328,14 +331,6 @@ theorem sum_mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ
     det_vandermonde_eq_det_descPochhammer]
   ring
 
-/-- Multiplying a row of the falling-factorial matrix by its node, entry by entry:
-`x · x^{underline j} = x^{underline (j+1)} + j · x^{underline j}`. -/
-private theorem mul_descPochhammer_eval {R : Type*} [CommRing R] (j : ℕ) (x : R) :
-    x * (descPochhammer R j).eval x
-      = (descPochhammer R (j + 1)).eval x + (j : R) * (descPochhammer R j).eval x := by
-  rw [descPochhammer_succ_eval]
-  ring
-
 /-- Replacing each column `j` of the falling-factorial matrix by the column of the next falling
 factorial, with weight `w j`, and summing the determinants: every column but the last now repeats
 its successor, so only the last one survives. -/
@@ -363,8 +358,9 @@ private theorem sum_det_updateRow_mul_descPochhammer_succ {R : Type*} [CommRing 
       j.castSucc_lt_succ.ne fun a => by
         rw [Matrix.updateCol_self, Matrix.updateCol_ne j.castSucc_lt_succ.ne', hNdef,
           Matrix.of_apply, Fin.val_succ, Fin.val_castSucc]
-  have hrow := Matrix.sum_det_updateRow_eq_sum_det_updateCol N
-    fun i j => w j * (descPochhammer R ((j : ℕ) + 1)).eval (y i)
+  have hrow := (Matrix.sum_det_updateRow_eq_trace_adjugate_mul N
+    fun i j => w j * (descPochhammer R ((j : ℕ) + 1)).eval (y i)).trans
+      (Matrix.sum_det_updateCol_eq_trace_adjugate_mul N _).symm
   beta_reduce at hrow
   rw [hrow, Finset.sum_congr rfl fun j _ => hcol j, Fin.sum_univ_castSucc,
     Finset.sum_eq_zero fun j _ => by rw [hzero j, mul_zero], zero_add, Fin.val_last]
@@ -373,7 +369,7 @@ private theorem sum_det_updateRow_mul_descPochhammer_succ {R : Type*} [CommRing 
 and weighting by the square of that node, then summing over the nodes, multiplies the Vandermonde
 determinant by `∑ yᵢ² - ∑ i² - (m - 1) (∑ yᵢ - ∑ i)`, the sums of `i` running over
 `0, 1, …, m - 1`.  Together with `TauCeti.sum_mul_det_vandermonde_update_sub_one` it computes the
-lowering sum for any weight polynomial of degree at most two. -/
+lowering sum for the weights `yᵢ`, `yᵢ²` and their linear combinations. -/
 theorem sum_sq_mul_det_vandermonde_update_sub_one {R : Type*} [CommRing R] {m : ℕ}
     (y : Fin m → R) :
     (∑ i, y i ^ 2 * (Matrix.vandermonde (Function.update y i (y i - 1))).det)
@@ -741,7 +737,7 @@ end Finset
 
 namespace Matrix
 
-open Polynomial Module
+open Polynomial _root_.Module
 
 /-- The Vandermonde determinant on concatenated nodes factors into the two within-block
 Vandermonde determinants and all differences from the first block to the second. -/
