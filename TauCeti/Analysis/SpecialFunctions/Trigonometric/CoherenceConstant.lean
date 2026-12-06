@@ -21,6 +21,14 @@ Here `d` is the number of positions, and every system in the family is finite. T
 governs each axis of a cube with `d` positions per side. The limit `d → ∞` means `d` large: a
 limit of finite systems, never an infinite or unbounded system at `d = ∞`.
 
+Origin. `C_N(d)` is the Robertson ratio of the open tight binding chain of `d` positions,
+whose Hamiltonian is `E0` minus `t` times the adjacency matrix of the path: a discrete
+Sturm-Liouville (Jacobi) operator. In `PhyslibAlpha` (merged in `leanprover-community/physlib`,
+the `CondensedMatter/TightBindingChain` code by Eduardo Nava) this is `TightBindingChain.openHamiltonian`, its energy-position uncertainty relation is
+`robertson_schrodinger_openHamiltonian_position`, and the ratio is `uncertaintyRatio`, with
+`C = √(Var H · Var X) / |a t cos (π / (N + 1))|` (`robertson_schrodinger_uncertaintyRatio`).
+This file states the closed form, strictness and limit of that constant as pure real analysis.
+
 1. **Positivity** (`geometricGap_pos_of_four_le`): `geometricGap d > 0` for `d ≥ 4`; `d = 4, 5`
    in closed form, `d ≥ 6` by certified Taylor bounds and `Real.pi_gt_d2`, `Real.pi_lt_d2`.
 2. **Szegő limit** (`tendsto_CoherenceConstant`): `C_N(d) → C_N^∞ = √(π²/3 − 2)` along
