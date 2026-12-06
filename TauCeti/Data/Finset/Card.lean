@@ -42,6 +42,8 @@ import Mathlib.Data.Rat.Cast.Order
   `S.image f` and `B` are disjoint and `f` is injective on `S`.
 * `Finset.card_filter_lt_lt_of_lt`: lowering the threshold of `{i ∈ s | x < f i}` below `f k`
   (`k ∈ s`) strictly increases its cardinality.
+* `Finset.card_filter_le_card_filter_of_subset_union`: trading elements of `s` for elements of a
+  set `u` lying below all of `s` leaves at least as many elements in every lower set.
 -/
 
 public section
@@ -131,6 +133,40 @@ theorem disjoint_and_injOn_of_add_le_card_image_union {α β : Type*} [Decidable
   have hle : #(S.image f) ≤ #S := card_image_le
   refine ⟨disjoint_iff_inter_eq_empty.2 (card_eq_zero.1 (by omega)),
     card_image_iff.1 (by omega)⟩
+
+/-- Trading elements for smaller ones keeps them in a lower set: if `t ⊆ s ∪ u` has at least as
+many elements as `s`, and every element of `u` lies below every element of `s`, then for every
+predicate `p` closed under passing to smaller elements, such as `· < m`, at least as many elements
+of `t` as of `s` satisfy `p`. -/
+theorem card_filter_le_card_filter_of_subset_union {α : Type*} [Preorder α] [DecidableEq α]
+    {s t u : Finset α} (hts : t ⊆ s ∪ u) (hcard : #s ≤ #t) (hle : ∀ a ∈ s, ∀ b ∈ u, b ≤ a)
+    (p : α → Prop) [DecidablePred p] (hp : ∀ ⦃x y⦄, x ≤ y → p y → p x) :
+    #{x ∈ s | p x} ≤ #{x ∈ t | p x} := by
+  by_cases h : ∀ a ∈ s \ t, ¬ p a
+  · -- Every element of `s` satisfying `p` already lies in `t`.
+    refine card_le_card fun x hx => ?_
+    obtain ⟨hxs, hxp⟩ := mem_filter.mp hx
+    exact mem_filter.mpr ⟨by_contra fun hxt => h x (mem_sdiff.mpr ⟨hxs, hxt⟩) hxp, hxp⟩
+  · -- Some element of `s \ t` satisfies `p`, hence so does all of `u ⊇ t \ s`.
+    push Not at h
+    obtain ⟨a, ha, hap⟩ := h
+    have htu : t \ s ⊆ u := fun x hx => by
+      obtain ⟨hxt, hxs⟩ := mem_sdiff.mp hx
+      simpa [hxs] using hts hxt
+    have hs : #{x ∈ s | p x} ≤ #{x ∈ s ∩ t | p x} + #(s \ t) :=
+      (card_le_card fun x hx => by
+        obtain ⟨hxs, hxp⟩ := mem_filter.mp hx
+        by_cases hxt : x ∈ t <;> simp [hxs, hxt, hxp]).trans (card_union_le _ _)
+    have hge : #{x ∈ s ∩ t | p x} + #(t \ s) ≤ #{x ∈ t | p x} := by
+      rw [← card_union_of_disjoint (disjoint_left.mpr fun x hx hx' =>
+        (mem_sdiff.mp hx').2 (mem_inter.mp (mem_filter.mp hx).1).1)]
+      refine card_le_card fun x hx => ?_
+      rcases mem_union.mp hx with hx | hx
+      · exact mem_filter.mpr ⟨(mem_inter.mp (mem_filter.mp hx).1).2, (mem_filter.mp hx).2⟩
+      · exact mem_filter.mpr ⟨(mem_sdiff.mp hx).1,
+          hp (hle a (mem_sdiff.mp ha).1 x (htu hx)) hap⟩
+    have := card_sdiff_le_card_sdiff_iff.mpr hcard
+    omega
 
 end Finset
 
