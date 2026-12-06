@@ -623,31 +623,6 @@ variable (hm : 0 < m) {X : Type*} [TopologicalSpace X]
   (hPe : ∀ y, IsSectionClassicalElliptic m (P y))
 
 omit [TopologicalSpace X] in
-include hpos hker hP hPe in
-/-- `A_y^{-k} P_y^k u = u` for a smooth section `u` and `k : ℕ`. -/
-private theorem negPow_toLp_pow_apply (y : X) (k : ℕ) (u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯) :
-    (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
-        hm.le).negPow (hA y) (h y) k (ContMDiffSection.toLp 2 μ ((P y ^ k) u)) =
-      ContMDiffSection.toLp 2 μ u :=
-  ((LinearPMap.posPow_apply_eq_iff (hpos y) (hker y) _ _ _).1
-    ((hPe y).posPow_natCast_sectionChartSobolevRealization_toLp (hP y) hm.le (hA y) (h y) (hpos y)
-      (hker y) k u)).symm
-
-omit [TopologicalSpace X] in
-include hpos hker hP hPe in
-/-- If `w = A_y^{-k} u` for smooth sections `w` and `u` and `k : ℕ`, then `P_y^k w = u`. -/
-private theorem pow_apply_eq_of_toLp_eq_negPow (y : X) (k : ℕ)
-    {w u : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯}
-    (hwu : ContMDiffSection.toLp 2 μ w =
-      (sectionChartSobolevRealization hμ he ψ t ρ hρ b hψ hρψ he ψ t ρ hρ b hψ hρψ (P y)
-        hm.le).negPow (hA y) (h y) k (ContMDiffSection.toLp 2 μ u)) :
-    (P y ^ k) w = u := by
-  have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
-  exact ContMDiffSection.toLp_injective (p := 2) (μ := μ) <| by
-    rwa [← (hPe y).posPow_natCast_sectionChartSobolevRealization_toLp (hP y) hm.le (hA y) (h y)
-      (hpos y) (hker y) k w, LinearPMap.posPow_apply_eq_iff (hpos y) (hker y)]
-
-omit [TopologicalSpace X] in
 include hpos hker in
 /-- The estimate behind `exists_eventually_norm_toSectionChartSobolevSpace_sub_le`, in `L²(E, μ)`:
 let `N = A_y^{-θ}`, `N₀ = A_{y₀}^{-θ}` and `S = A_{y₀}^{-θ/2}`, with
@@ -745,13 +720,12 @@ private theorem exists_eventually_norm_toSectionChartSobolevSpace_sub_le {y₀ :
     (h y₀) (hpos y₀) (hker y₀) (hP y₀) (θ / 2) (v - w)
   have h₁ : ‖toSectionChartSobolevSpace he ψ t ρ hρ b (((θ / 2 : ℝ≥0) : ℝ) * m) (v - w)‖ ≤
       C₁ * ‖ContMDiffSection.toLp 2 μ z‖ := by
-    have key (g : LpSection ℂ V E 2 μ) (hg : g ∈ (A₀.posPow (hA y₀) (h y₀) (θ / 2)).domain)
-        (hgw : g = ContMDiffSection.toLp 2 μ (v - w)) :
-        A₀.posPow (hA y₀) (h y₀) (θ / 2) ⟨g, hg⟩ = ContMDiffSection.toLp 2 μ z := by
-      subst hgw
-      exact hz.symm
-    exact (hC₁ _).1.trans_eq (by
-      rw [key _ _ (sectionChartSobolevToLpSection_toSectionChartSobolevSpace ..)])
+    -- Both sides apply `A_{y₀}^{θ/2}` to the class of `v - w`, with different proofs that it lies
+    -- in the domain, so they agree by `Subtype.ext`.
+    refine (hC₁ _).1.trans_eq ?_
+    rw [hz]
+    exact congrArg _ (congrArg _ (congrArg _ (Subtype.ext
+      (sectionChartSobolevToLpSection_toSectionChartSobolevSpace ..))))
   -- `S z = (N - N₀) f`, where `S = A_{y₀}^{-θ/2}`, so `‖z‖ ≤ ε ‖S f‖`.
   have hSz : A₀.negPow (hA y₀) (h y₀) (θ / 2) (ContMDiffSection.toLp 2 μ z) = (N - N₀) f := by
     rw [hz, LinearPMap.negPow_posPow (hpos y₀) (hker y₀), hBf]
@@ -848,9 +822,11 @@ private theorem eq_inverse_comp_comp_sectionChartSobolevExtension_pow (s : ℝ�
   obtain ⟨w, hw⟩ := (hPe y).exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm (hA y)
     (h y) (hpos y) (hker y) (hP y) s ((P y ^ k) u)
   -- `P^k v = w`, since `A^{-k} w = A^{-s} A^{-k} P^k u = A^{-s} u = v`.
-  have hvw : (P y ^ k) v = w := pow_apply_eq_of_toLp_eq_negPow hm hA h hpos hker hP hPe y k <| by
+  have hvw : (P y ^ k) v = w := (hPe y).pow_apply_eq_of_toLp_eq_negPow_natCast (hP y) hm.le (hA y)
+      (h y) (hpos y) (hker y) k <| by
     rw [hw, ← mul_apply_eq_comp, (LinearPMap.commute_negPow_negPow (hpos y) _ _).eq,
-      mul_apply_eq_comp, negPow_toLp_pow_apply hm hA h hpos hker hP hPe, hv]
+      mul_apply_eq_comp, (hPe y).negPow_natCast_toLp_pow_apply (hP y) hm.le (hA y) (h y) (hpos y)
+        (hker y), hv]
   rw [hL' y u v hv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
     sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hPk hψ hρψ
       (by rw [ha']; linarith) u, hL y _ w hw, eq_comm, hinv.inverse_apply_eq,
@@ -892,8 +868,10 @@ private theorem eq_comp_comp_inverse_sectionChartSobolevExtension_pow (s : ℝ�
     (h y) (hpos y) (hker y) (hP y) k u
   obtain ⟨w₁, hw₁⟩ := (hPe y).exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm (hA y)
     (h y) (hpos y) (hker y) (hP y) s w₀
-  have hw₀u : (P y ^ k) w₀ = u := pow_apply_eq_of_toLp_eq_negPow hm hA h hpos hker hP hPe y k hw₀
-  have hw₁v : (P y ^ k) w₁ = v := pow_apply_eq_of_toLp_eq_negPow hm hA h hpos hker hP hPe y k <| by
+  have hw₀u : (P y ^ k) w₀ = u := (hPe y).pow_apply_eq_of_toLp_eq_negPow_natCast (hP y) hm.le
+    (hA y) (h y) (hpos y) (hker y) k hw₀
+  have hw₁v : (P y ^ k) w₁ = v := (hPe y).pow_apply_eq_of_toLp_eq_negPow_natCast (hP y) hm.le
+      (hA y) (h y) (hpos y) (hker y) k <| by
     rw [hw₁, hw₀, ← mul_apply_eq_comp, (LinearPMap.commute_negPow_negPow (hpos y) _ _).eq,
       mul_apply_eq_comp, ← hv]
   have hinvu : (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y ^ k) a a').inverse
@@ -904,16 +882,6 @@ private theorem eq_comp_comp_inverse_sectionChartSobolevExtension_pow (s : ℝ�
   rw [hL' y u v hv, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, hinvu,
     hL y _ w₁ hw₁, sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem hPk hψ hρψ
       (by rw [hc']) w₁, hw₁v]
-
-omit [TopologicalSpace X] hpos in
-include hA h hker hP hPe in
-/-- The extension of `P_y^k` from `H^p(M; E)` to `H^q(M; E)`, `q = p - k m`, is invertible. -/
-private theorem isInvertible_sectionChartSobolevExtension_pow (y : X) (k : ℕ) {p q : ℝ}
-    (hpq : q = p - k * m) :
-    (sectionChartSobolevExtension he ψ t ρ hρ b he ψ t ρ hρ b (P y ^ k) p q).IsInvertible := by
-  subst hpq
-  exact ContinuousLinearMap.isInvertible_iff_bijective.2
-    ((hPe y).sectionChartSobolevExtension_pow_bijective (hP y) hm.le (hA y) (h y) (hker y) k p)
 
 include hA h hpos hker hP hPe in
 /-- At the orders `a = -θ m / 2 + j m`, `j ∈ ℤ`, for `0 ≤ θ ≤ 1`, a family of operators
@@ -946,34 +914,35 @@ private theorem continuousAt_of_eq_neg_half_mul_add_intCast_mul
     have hF := continuous_sectionChartSobolevExtension_pow hψ hρψ hP hc k a a₀ (by rw [ha']; ring)
     have hG := (continuous_sectionChartSobolevExtension_pow hψ hρψ hP hc k c (a₀ + θ * m)
       (by rw [hc'']; ring)).clm_inverse fun y ↦
-        isInvertible_sectionChartSobolevExtension_pow hm hA h hker hP hPe y k
+        (hPe y).isInvertible_sectionChartSobolevExtension_pow (hP y) hm.le (hA y) (h y) (hker y) k
           (by rw [hc'']; ring)
     exact (hG.continuousAt.clm_comp (h₀.clm_comp hF.continuousAt)).congr
       (Eventually.of_forall fun y ↦ (eq_inverse_comp_comp_sectionChartSobolevExtension_pow hm hA h
         hpos hker hP hPe θ k ha' hc'' (L := D₀) (fun y ↦ hL₀ y) hL y
-        (isInvertible_sectionChartSobolevExtension_pow hm hA h hker hP hPe y k
+        ((hPe y).isInvertible_sectionChartSobolevExtension_pow (hP y) hm.le (hA y) (h y) (hker y) k
           (by rw [hc'']; ring))).symm)
   · have ha' : a = a₀ - k * m := by rw [ha]; push_cast; ring
     have hc'' : c = a₀ + θ * m - k * m := by rw [hc', ha']; ring
     have hF := (continuous_sectionChartSobolevExtension_pow hψ hρψ hP hc k a₀ a
       (by rw [ha'])).clm_inverse fun y ↦
-        isInvertible_sectionChartSobolevExtension_pow hm hA h hker hP hPe y k (by rw [ha'])
+        (hPe y).isInvertible_sectionChartSobolevExtension_pow (hP y) hm.le (hA y) (h y) (hker y) k
+          (by rw [ha'])
     have hG := continuous_sectionChartSobolevExtension_pow hψ hρψ hP hc k (a₀ + θ * m) c
       (by rw [hc''])
     exact (hG.continuousAt.clm_comp (h₀.clm_comp hF.continuousAt)).congr
       (Eventually.of_forall fun y ↦ (eq_comp_comp_inverse_sectionChartSobolevExtension_pow hm hA h
         hpos hker hP hPe θ k ha' hc'' (L := D₀) (fun y ↦ hL₀ y) hL y
-        (isInvertible_sectionChartSobolevExtension_pow hm hA h hker hP hPe y k
+        ((hPe y).isInvertible_sectionChartSobolevExtension_pow (hP y) hm.le (hA y) (h y) (hker y) k
           (by rw [ha']))).symm)
 
 include hA h hpos hker hP hPe in
-/-- **Interpolation of the continuity.** Let `a₀ ≤ a₁`, `0 ≤ l ≤ 1`, `a = (1 - l) a₀ + l a₁` and
+/-- **Interpolation of the continuity.** Let `0 ≤ l ≤ 1`, `a = (1 - l) a₀ + l a₁` and
 `c = (1 - l) c₀ + l c₁`. If families of operators `L₀ y : H^{a₀}(M; E) → H^{c₀}(M; E)`,
 `L₁ y : H^{a₁}(M; E) → H^{c₁}(M; E)` and `L y : H^a(M; E) → H^c(M; E)` extend the spectral powers
 `A_y^{-s}` from smooth sections, and `L₀`, `L₁` are continuous at `y₀` in the operator norm, then so
 is `L`. -/
 private theorem continuousAt_of_continuousAt_of_continuousAt (s : ℝ≥0) {a₀ a₁ a c₀ c₁ c l : ℝ}
-    (ha₀₁ : a₀ ≤ a₁) (hl : l ∈ Icc (0 : ℝ) 1) (ha : a = (1 - l) * a₀ + l * a₁)
+    (hl : l ∈ Icc (0 : ℝ) 1) (ha : a = (1 - l) * a₀ + l * a₁)
     (hc : c = (1 - l) * c₀ + l * c₁)
     {L₀ : X →
       sectionChartSobolevSpace he ψ t ρ hρ b a₀ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b c₀}
@@ -1003,21 +972,24 @@ private theorem continuousAt_of_continuousAt_of_continuousAt (s : ℝ≥0) {a₀
     ContinuousAt L y₀ := by
   -- Interpolate the differences `L y - L y₀` between the orders `a₀` and `a₁`.
   obtain ⟨C, hC⟩ := exists_opNorm_le_mul_rpow_mul_rpow_of_toSectionChartSobolevSpace he ψ t ρ hρ b
-    hψ hρψ ha₀₁ hl ha hc
+    hψ hρψ hl ha hc
   have hD (y : X) : ‖L y - L y₀‖ ≤ max C 0 *
       ((1 - l) * ‖L₀ y - L₀ y₀‖ + l * ‖L₁ y - L₁ y₀‖) := by
-    refine (hC (L₀ y - L₀ y₀) (L₁ y - L₁ y₀) (L y - L y₀) fun u ↦ ?_).trans ?_
-    · obtain ⟨v, hv⟩ := (hPe y).exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm (hA y)
-        (h y) (hpos y) (hker y) (hP y) s u
-      obtain ⟨w, hw⟩ := (hPe y₀).exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm
-        (hA y₀) (h y₀) (hpos y₀) (hker y₀) (hP y₀) s u
-      refine ⟨v - w, ?_, ?_, ?_⟩ <;>
-        simp only [_root_.sub_apply, hL₀ y u v hv, hL₀ y₀ u w hw, hL₁ y u v hv, hL₁ y₀ u w hw,
-          hL y u v hv, hL y₀ u w hw, map_sub]
+    refine (hC (L₀ y - L₀ y₀) (L₁ y - L₁ y₀) (L y - L y₀) ?_ ?_).trans ?_
+    pick_goal 3
     · refine (mul_le_mul_of_nonneg_right (le_max_left C 0) (by positivity)).trans ?_
       gcongr
       exact Real.geom_mean_le_arith_mean2_weighted (sub_nonneg.2 hl.2) hl.1
         (norm_nonneg (L₀ y - L₀ y₀)) (norm_nonneg (L₁ y - L₁ y₀)) (sub_add_cancel 1 l)
+    -- On a smooth section `u`, all three differences give `v - w`, `v = A_y^{-s} u`,
+    -- `w = A_{y₀}^{-s} u`.
+    all_goals
+      intro u
+      obtain ⟨v, hv⟩ := (hPe y).exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm (hA y)
+        (h y) (hpos y) (hker y) (hP y) s u
+      obtain ⟨w, hw⟩ := (hPe y₀).exists_toLp_eq_negPow_sectionChartSobolevRealization_toLp hm
+        (hA y₀) (h y₀) (hpos y₀) (hker y₀) (hP y₀) s u
+      simp [hL₀ y u v hv, hL₀ y₀ u w hw, hL₁ y u v hv, hL₁ y₀ u w hw, hL y u v hv, hL y₀ u w hw]
   refine (tendsto_iff_norm_sub_tendsto_zero (f := L)).2
     (squeeze_zero (f := fun y ↦ ‖L y - L y₀‖) (fun y ↦ norm_nonneg (L y - L y₀)) hD ?_)
   simpa using ((((tendsto_iff_norm_sub_tendsto_zero (f := L₀)).1 h₀).const_mul (1 - l)).add
@@ -1066,8 +1038,8 @@ private theorem continuousAt_of_le_one
       sectionChartSobolevSpace he ψ t ρ hρ b (a₀ + θ * m))
   set D₁ := fun y ↦ (L₁ y : sectionChartSobolevSpace he ψ t ρ hρ b a₁ →L[ℂ]
       sectionChartSobolevSpace he ψ t ρ hρ b (a₁ + θ * m))
-  exact continuousAt_of_continuousAt_of_continuousAt hm hA h hpos hker hP hPe θ
-    (by simp only [a₀, a₁]; push_cast; linarith) hl ha (by rw [hc']; linear_combination ha)
+  exact continuousAt_of_continuousAt_of_continuousAt hm hA h hpos hker hP hPe θ hl ha
+    (by rw [hc']; linear_combination ha)
     (L₀ := D₀) (fun y ↦ hL₀ y) (L₁ := D₁) (fun y ↦ hL₁ y) hL
     (continuousAt_of_eq_neg_half_mul_add_intCast_mul hm hA h hpos hker hP hPe hc hθ j rfl rfl
       (L := D₀) (fun y ↦ hL₀ y) y₀)
@@ -1119,8 +1091,8 @@ theorem IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_o
       sectionChartSobolevSpace he ψ t ρ hρ b (r + s * m)) :=
     continuous_iff_continuousAt.2 fun y₀ ↦ continuousAt_of_le_one hm hA h hpos hker hP hPe hc hθ
       (by rw [← hs]; push_cast; ring) (fun y ↦ hLθ y) y₀
-  have hinv (y : X) := isInvertible_sectionChartSobolevExtension_pow hm hA h hker hP hPe y k
-    (p := r + k * m) (q := r) (by ring)
+  have hinv (y : X) := (hPe y).isInvertible_sectionChartSobolevExtension_pow (hP y) hm.le (hA y)
+    (h y) (hker y) k (p := r + k * m) (q := r) (by ring)
   have hG := (continuous_sectionChartSobolevExtension_pow hψ hρψ hP hc k (r + k * m) r
     (by ring)).clm_inverse hinv
   refine (hθc.clm_comp hG).congr fun y ↦ (LinearMap.rangeClosure_ext _ fun u ↦ ?_)
@@ -1135,7 +1107,8 @@ theorem IsSectionClassicalElliptic.continuous_of_toSectionChartSobolevSpace_eq_o
         toSectionChartSobolevSpace he ψ t ρ hρ b (r + k * m) w₀ := by
     rw [(hinv y).inverse_apply_eq, sectionChartSobolevExtension_toSectionChartSobolevSpace_of_mem
       hPk hψ hρψ (by linarith) w₀,
-      pow_apply_eq_of_toLp_eq_negPow hm hA h hpos hker hP hPe y k hw₀]
+      (hPe y).pow_apply_eq_of_toLp_eq_negPow_natCast (hP y) hm.le (hA y) (h y) (hpos y) (hker y) k
+        hw₀]
   rw [ContinuousLinearMap.comp_apply, hG₀, ContinuousLinearEquiv.coe_coe, hLθ y w₀ w₁ hw₁,
     hL y u w₁ (by rw [hw₁, hw₀, ← mul_apply_eq_comp, ← LinearPMap.negPow_add (hpos y), hs])]
 

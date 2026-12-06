@@ -34,7 +34,7 @@ Through the interpolation of operators (`TauCeti.CompatibleCouple.ComplexMethodS
 passes bounds proved at two orders, for instance at the integer orders of the powers of an
 elliptic operator between bundles, to every intermediate real order: an operator
 `T : H^{r_θ}(M; E) → H^{c_θ}(M; E)` agreeing on smooth sections with operators `T₀` and `T₁` at the
-orders `r₀ ≤ r₁` and `c₀`, `c₁` satisfies `‖T‖ ≤ C ‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ` with `C` depending only
+orders `r₀`, `r₁` and `c₀`, `c₁` satisfies `‖T‖ ≤ C ‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ` with `C` depending only
 on the orders (`TauCeti.exists_opNorm_le_mul_rpow_mul_rpow_of_toSectionChartSobolevSpace`). It is
 the bundle form of `TauCeti.chartSobolevComplexMethodEquiv`, the case of functions.
 
@@ -130,6 +130,53 @@ theorem sectionChartSobolevCouple_embed₁_apply (x : sectionChartSobolevSpace h
     (sectionChartSobolevCouple he ψ t ρ hρ b s₀ s₁).embed₁ x =
       sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_right s₀ s₁) x :=
   besselPotentialRangeClosure_embed₁_apply _ _ x
+
+/-- Operators `T₀ : H^{r₀}(M; E) → H^{c₀}(M; E)` and `T₁ : H^{r₁}(M; E) → H^{c₁}(M; E)` that agree
+on smooth sections after inclusion into `H^{min c₀ c₁}(M; E)` agree on the intersection of the
+couple `(H^{r₀}(M; E), H^{r₁}(M; E))`. This is the compatibility hypothesis of the interpolated
+operator `TauCeti.CompatibleCouple.ComplexMethodSpace.map`. -/
+theorem sectionChartSobolevCouple_fstToSum_eq_sndToSum_of_toSectionChartSobolevSpace
+    {r₀ r₁ c₀ c₁ : ℝ}
+    {T₀ : sectionChartSobolevSpace he ψ t ρ hρ b r₀ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b c₀}
+    {T₁ : sectionChartSobolevSpace he ψ t ρ hρ b r₁ →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b c₁}
+    (hT : ∀ u, sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_left c₀ c₁)
+        (T₀ (toSectionChartSobolevSpace he ψ t ρ hρ b r₀ u)) =
+      sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_right c₀ c₁)
+        (T₁ (toSectionChartSobolevSpace he ψ t ρ hρ b r₁ u)))
+    (x : (sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).inter) :
+    (sectionChartSobolevCouple he ψ t ρ hρ b c₀ c₁).fstToSum
+        (T₀ ((sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interFst x)) =
+      (sectionChartSobolevCouple he ψ t ρ hρ b c₀ c₁).sndToSum
+        (T₁ ((sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interSnd x)) := by
+  refine (sectionChartSobolevCouple he ψ t ρ hρ b c₀ c₁).sumSpace_ext ?_
+  rw [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, sectionChartSobolevCouple_embed₀_apply,
+    sectionChartSobolevCouple_embed₁_apply]
+  have hx := (sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).embed₀_interFst x
+  simp only [sectionChartSobolevCouple_embed₀_apply, sectionChartSobolevCouple_embed₁_apply] at hx
+  -- `x` comes from the space of larger order, in which the smooth sections are dense.
+  rcases le_total r₀ r₁ with hr | hr
+  · have hx₀ : (sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interFst x =
+        sectionChartSobolevInclusion he ψ t ρ hρ b hr
+          ((sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interSnd x) :=
+      sectionChartSobolevInclusion_injective he ψ t ρ hρ b (min_le_left r₀ r₁) (by
+        rw [hx, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply])
+    rw [hx₀]
+    exact DFunLike.congr_fun (LinearMap.rangeClosure_ext (f :=
+      sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_left c₀ c₁) ∘L T₀ ∘L
+        sectionChartSobolevInclusion he ψ t ρ hρ b hr)
+      (g := sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_right c₀ c₁) ∘L T₁) _
+      fun u ↦ by simp [hT u]) _
+  · have hx₁ : (sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interSnd x =
+        sectionChartSobolevInclusion he ψ t ρ hρ b hr
+          ((sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interFst x) :=
+      sectionChartSobolevInclusion_injective he ψ t ρ hρ b (min_le_right r₀ r₁) (by
+        rw [← hx, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply])
+    rw [hx₁]
+    exact DFunLike.congr_fun (LinearMap.rangeClosure_ext
+      (f := sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_left c₀ c₁) ∘L T₀)
+      (g := sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_right c₀ c₁) ∘L T₁ ∘L
+        sectionChartSobolevInclusion he ψ t ρ hρ b hr) _
+      fun u ↦ by simp [hT u]) _
 
 end Couple
 
@@ -235,63 +282,41 @@ theorem exists_complexMethodSpace_toSum_eq_iff_mem_range_sectionChartSobolevIncl
     (sectionChartSobolevInclusion_sectionChartSobolevRetraction he ψ t ρ hρ b)
     (sectionChartSobolevRetraction_coe he ψ t ρ hρ b hψ hρψ) hθ
 
-/-- **Interpolation of operators on the Sobolev scale of a vector bundle.** Let `r₀ ≤ r₁`, `c₀`,
+/-- **Interpolation of operators on the Sobolev scale of a vector bundle.** Let `r₀`, `r₁`, `c₀`,
 `c₁` be real orders, `0 ≤ θ ≤ 1`, `r = (1 - θ) r₀ + θ r₁` and `c = (1 - θ) c₀ + θ c₁`. There is a
-constant `C`, depending only on these orders and the chart data, such that every operator
-`T : H^r(M; E) → H^c(M; E)` that agrees on smooth sections with operators
-`T₀ : H^{r₀}(M; E) → H^{c₀}(M; E)` and `T₁ : H^{r₁}(M; E) → H^{c₁}(M; E)`, in the sense that all
-three send each smooth section to the same smooth section, satisfies
-`‖T‖ ≤ C ‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ`. -/
+constant `C`, depending only on these orders and the chart data, such that
+`‖T‖ ≤ C ‖T₀‖ ^ (1 - θ) ‖T₁‖ ^ θ` for all operators `T₀ : H^{r₀}(M; E) → H^{c₀}(M; E)`,
+`T₁ : H^{r₁}(M; E) → H^{c₁}(M; E)` and `T : H^r(M; E) → H^c(M; E)` that agree on smooth sections:
+`T₀` and `T₁` after inclusion into `H^{min c₀ c₁}(M; E)`, and `T₀` and `T` after inclusion into
+`H^{min c₀ c}(M; E)`. -/
 theorem exists_opNorm_le_mul_rpow_mul_rpow_of_toSectionChartSobolevSpace
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
     (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) {r₀ r₁ c₀ c₁ r c : ℝ}
-    (hr₀₁ : r₀ ≤ r₁) (hθ : θ ∈ Icc 0 1) (hr : r = (1 - θ) * r₀ + θ * r₁)
-    (hc : c = (1 - θ) * c₀ + θ * c₁) :
+    (hθ : θ ∈ Icc 0 1) (hr : r = (1 - θ) * r₀ + θ * r₁) (hc : c = (1 - θ) * c₀ + θ * c₁) :
     ∃ C, ∀ (T₀ : sectionChartSobolevSpace he ψ t ρ hρ b r₀ →L[ℂ]
         sectionChartSobolevSpace he ψ t ρ hρ b c₀)
       (T₁ : sectionChartSobolevSpace he ψ t ρ hρ b r₁ →L[ℂ]
         sectionChartSobolevSpace he ψ t ρ hρ b c₁)
       (T : sectionChartSobolevSpace he ψ t ρ hρ b r →L[ℂ] sectionChartSobolevSpace he ψ t ρ hρ b c),
-      (∀ u, ∃ v, T₀ (toSectionChartSobolevSpace he ψ t ρ hρ b r₀ u) =
-          toSectionChartSobolevSpace he ψ t ρ hρ b c₀ v ∧
-        T₁ (toSectionChartSobolevSpace he ψ t ρ hρ b r₁ u) =
-          toSectionChartSobolevSpace he ψ t ρ hρ b c₁ v ∧
-        T (toSectionChartSobolevSpace he ψ t ρ hρ b r u) =
-          toSectionChartSobolevSpace he ψ t ρ hρ b c v) →
+      (∀ u, sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_left c₀ c₁)
+          (T₀ (toSectionChartSobolevSpace he ψ t ρ hρ b r₀ u)) =
+        sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_right c₀ c₁)
+          (T₁ (toSectionChartSobolevSpace he ψ t ρ hρ b r₁ u))) →
+      (∀ u, sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_left c₀ c)
+          (T₀ (toSectionChartSobolevSpace he ψ t ρ hρ b r₀ u)) =
+        sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_right c₀ c)
+          (T (toSectionChartSobolevSpace he ψ t ρ hρ b r u))) →
       ‖T‖ ≤ C * (‖T₀‖ ^ (1 - θ) * ‖T₁‖ ^ θ) := by
   subst hr hc
   set es := sectionChartSobolevComplexMethodEquiv he ψ t ρ hρ b r₀ r₁ hψ hρψ hθ
   set et := sectionChartSobolevComplexMethodEquiv he ψ t ρ hρ b c₀ c₁ hψ hρψ hθ
-  refine ⟨‖et.toContinuousLinearMap‖ * ‖es.symm.toContinuousLinearMap‖, fun T₀ T₁ T hT ↦ ?_⟩
-  -- `T₀` and `T₁` agree on the intersection `H^{r₁}(M; E)`: they agree on smooth sections.
-  have hcompat (x : (sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).inter) :
-      (sectionChartSobolevCouple he ψ t ρ hρ b c₀ c₁).fstToSum
-          (T₀ ((sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interFst x)) =
-        (sectionChartSobolevCouple he ψ t ρ hρ b c₀ c₁).sndToSum
-          (T₁ ((sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interSnd x)) := by
-    have hx := (sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).embed₀_interFst x
-    simp only [sectionChartSobolevCouple_embed₀_apply, sectionChartSobolevCouple_embed₁_apply]
-      at hx
-    have hx₀ : (sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interFst x =
-        sectionChartSobolevInclusion he ψ t ρ hρ b hr₀₁
-          ((sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).interSnd x) :=
-      sectionChartSobolevInclusion_injective he ψ t ρ hρ b (min_le_left r₀ r₁) (by
-        rw [hx, sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply])
-    have hT₀₁ : sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_left c₀ c₁) ∘L T₀ ∘L
-        sectionChartSobolevInclusion he ψ t ρ hρ b hr₀₁ =
-          sectionChartSobolevInclusion he ψ t ρ hρ b (min_le_right c₀ c₁) ∘L T₁ :=
-      LinearMap.rangeClosure_ext _ fun u ↦ by
-        obtain ⟨v, h₀, h₁, -⟩ := hT u
-        simp [h₀, h₁]
-    refine (sectionChartSobolevCouple he ψ t ρ hρ b c₀ c₁).sumSpace_ext ?_
-    rw [sumSpaceEmbed_fstToSum, sumSpaceEmbed_sndToSum, sectionChartSobolevCouple_embed₀_apply,
-      sectionChartSobolevCouple_embed₁_apply, hx₀]
-    exact DFunLike.congr_fun hT₀₁ _
+  refine ⟨‖et.toContinuousLinearMap‖ * ‖es.symm.toContinuousLinearMap‖, fun T₀ T₁ T h₀₁ hT ↦ ?_⟩
+  have hcompat := sectionChartSobolevCouple_fstToSum_eq_sndToSum_of_toSectionChartSobolevSpace he ψ
+    t ρ hρ b h₀₁
   -- `T` is the interpolated map read through the two complex interpolation isomorphisms.
   have hTeq : T = et.toContinuousLinearMap ∘L
       ComplexMethodSpace.map θ T₀ T₁ hcompat ∘L es.symm.toContinuousLinearMap := by
     refine LinearMap.rangeClosure_ext _ fun u ↦ ?_
-    obtain ⟨v, h₀, -, h⟩ := hT u
     have hs : ComplexMethodSpace.toSum (es.symm (toSectionChartSobolevSpace he ψ t ρ hρ b _ u)) =
         (sectionChartSobolevCouple he ψ t ρ hρ b r₀ r₁).fstToSum
           (toSectionChartSobolevSpace he ψ t ρ hρ b r₀ u) :=
@@ -306,13 +331,16 @@ theorem exists_opNorm_le_mul_rpow_mul_rpow_of_toSectionChartSobolevSpace
             (T₀ (toSectionChartSobolevSpace he ψ t ρ hρ b r₀ u)) := by
       rw [ComplexMethodSpace.toSum_map, hs]
       exact sumLift_fstToSum _ _ _ _ _
-    refine sectionChartSobolevInclusion_injective he ψ t ρ hρ b
-      (Convex.min_le_combo c₀ c₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ)) ?_
-    rw [h, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
+    -- Compare both sides in `H^{min c₀ c₁}(M; E)`, where `T u` and `T₀ u` agree.
+    have hc : min c₀ c₁ ≤ min c₀ ((1 - θ) * c₀ + θ * c₁) := le_min (min_le_left c₀ c₁)
+      (Convex.min_le_combo c₀ c₁ (sub_nonneg.2 hθ.2) hθ.1 (sub_add_cancel 1 θ))
+    have hu := congrArg (sectionChartSobolevInclusion he ψ t ρ hρ b hc) (hT u)
+    simp only [sectionChartSobolevInclusion_sectionChartSobolevInclusion_apply] at hu
+    refine sectionChartSobolevInclusion_injective he ψ t ρ hρ b (hc.trans (min_le_right _ _)) ?_
+    rw [← hu, ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply,
       ContinuousLinearEquiv.coe_coe, ContinuousLinearEquiv.coe_coe,
-      sectionChartSobolevInclusion_sectionChartSobolevComplexMethodEquiv, hm, h₀,
+      sectionChartSobolevInclusion_sectionChartSobolevComplexMethodEquiv, hm,
       sumSpaceEmbed_fstToSum, sectionChartSobolevCouple_embed₀_apply]
-    simp
   rw [hTeq]
   calc _ ≤ ‖et.toContinuousLinearMap‖ *
         (‖ComplexMethodSpace.map θ T₀ T₁ hcompat‖ *
