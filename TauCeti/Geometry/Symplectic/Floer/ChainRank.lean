@@ -112,7 +112,7 @@ theorem eq_of_coefficientComparison_ne_zero_of_chern_eq_zero (hc : ∀ s, c s = 
   simpa [chern_eq_zero hc] using ha A hA
 
 /-- The Floer image of a matrix of constant series is the same matrix of constant series. -/
-private theorem map_algebraMap_coefficientComparison {ι : Type*} (M : Matrix ι ι R) :
+theorem map_algebraMap_coefficientComparison {ι : Type*} (M : Matrix ι ι R) :
     (M.map (algebraMap R (NovikovSeries R G ωG))).map (coefficientComparison q hq) =
       M.map (algebraMap R (NovikovRing R ω c)) := by
   ext i k
