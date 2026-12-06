@@ -51,7 +51,6 @@ All statements assume `S*M` nonempty, as the manifold structure of the annihilat
 
 ## Main definitions
 
-* `TauCeti.CotangentBundle.cosphereContactDistribution`: the contact structure `ker α_b` of `S*M`.
 * `TauCeti.CotangentBundle.cosphereContactLineDiffeomorph`: the radial diffeomorphism from the
   half of `ξ⁰ ∖ 0` of positive multiples of `α_b` onto `T*M ∖ 0`.
 * `TauCeti.CotangentBundle.cosphereContactLineNegDiffeomorph`: the radial diffeomorphism from the
@@ -92,42 +91,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-/-! ### The contact structure of the unit cosphere bundle -/
-
-variable (I M) in
-/-- The **contact structure of the unit cosphere bundle** `S*M`: the kernel of the contact form
-`α_b = -λ|S*M`, equivalently of `α_g = λ|S*M`
-(`TauCeti.CotangentBundle.kerDistribution_mpullback_liouvilleForm_cosphereBundle`). -/
-def cosphereContactDistribution :
-    Π z : cosphereBundle I M,
-      Submodule ℝ (TangentSpace 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) z) :=
-  (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
-    isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm I M)).kerDistribution
-
-variable (I M) in
-/-- The contact structure of the unit cosphere bundle is the kernel of `α_b = -λ|S*M`. -/
-theorem kerDistribution_mpullback_neg_liouvilleForm_cosphereBundle :
-    (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
-        isSmoothEmbedding_coe_cosphereBundle.contMDiff (-liouvilleForm I M)).kerDistribution =
-      cosphereContactDistribution I M :=
-  (rfl)
-
-variable (I M) in
-/-- The contact form `α_g = λ|S*M` has the same kernel as `α_b = -λ|S*M`. -/
-theorem kerDistribution_mpullback_liouvilleForm_cosphereBundle :
-    (SmoothForm.mpullback (Subtype.val : cosphereBundle I M → CotangentBundle I M)
-        isSmoothEmbedding_coe_cosphereBundle.contMDiff (liouvilleForm I M)).kerDistribution =
-      cosphereContactDistribution I M := by
-  rw [cosphereContactDistribution, map_neg, SmoothForm.kerDistribution_neg]
-
-variable (I M) in
-/-- The kernel of `α_b = -λ|S*M` is a contact structure on the unit cosphere bundle. -/
-theorem isContactDistribution_cosphereContactDistribution :
-    IsContactDistribution 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ) ∞
-      (cosphereContactDistribution I M) :=
-  SmoothForm.isContactForm_iff_isContactDistribution_kerDistribution.1
-    isContactForm_mpullback_neg_liouvilleForm_cosphereBundle
-
 /-! ### The annihilator line of the unit cosphere bundle -/
 
 variable [Nonempty (cosphereBundle I M)]
@@ -140,7 +103,7 @@ local instance : IsManifold 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) 
 
 /-- The annihilator line `ξ⁰` of the contact structure of `S*M`, as a fibre bundle of rank one
 (`TauCeti.IsContMDiffDistribution.annihilatorFiberBundle`). -/
-local instance instFiberBundleAnnihilatorSpaceCosphereContactDistribution :
+instance instFiberBundleAnnihilatorSpaceCosphereContactDistribution :
     FiberBundle (Fin 1 → ℝ) fun z : cosphereBundle I M ↦
       annihilatorSpace 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ)
         (cosphereContactDistribution I M) z :=
@@ -150,7 +113,7 @@ local instance instFiberBundleAnnihilatorSpaceCosphereContactDistribution :
 
 /-- The annihilator line `ξ⁰` of the contact structure of `S*M` is a vector bundle
 (`TauCeti.IsContMDiffDistribution.annihilatorVectorBundle`). -/
-local instance instVectorBundleAnnihilatorSpaceCosphereContactDistribution :
+instance instVectorBundleAnnihilatorSpaceCosphereContactDistribution :
     VectorBundle ℝ (Fin 1 → ℝ) fun z : cosphereBundle I M ↦
       annihilatorSpace 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ)
         (cosphereContactDistribution I M) z :=
@@ -160,7 +123,7 @@ local instance instVectorBundleAnnihilatorSpaceCosphereContactDistribution :
 
 /-- The annihilator line `ξ⁰` of the contact structure of `S*M` is a smooth vector bundle
 (`TauCeti.IsContMDiffDistribution.annihilatorContMDiffVectorBundle`). -/
-local instance instContMDiffVectorBundleAnnihilatorSpaceCosphereContactDistribution :
+instance instContMDiffVectorBundleAnnihilatorSpaceCosphereContactDistribution :
     ContMDiffVectorBundle ∞ (Fin 1 → ℝ) (fun z : cosphereBundle I M ↦
       annihilatorSpace 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ)
         (cosphereContactDistribution I M) z)
@@ -170,7 +133,7 @@ local instance instContMDiffVectorBundleAnnihilatorSpaceCosphereContactDistribut
       (isContactDistribution_cosphereContactDistribution I M).finrank_sub_one_add_one
 
 /-- The total space of the annihilator line `ξ⁰` of `S*M` is a smooth manifold. -/
-local instance instIsManifoldTotalSpaceAnnihilatorSpaceCosphereContactDistribution :
+instance instIsManifoldTotalSpaceAnnihilatorSpaceCosphereContactDistribution :
     IsManifold (𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ).prod 𝓘(ℝ, Fin 1 → ℝ)) ∞
       (TotalSpace (Fin 1 → ℝ) fun z : cosphereBundle I M ↦
         annihilatorSpace 𝓘(ℝ, Fin (finrank ℝ (E × (E →L[ℝ] ℝ)) - 1) → ℝ)
@@ -235,6 +198,7 @@ theorem cosphereContactLineDiffeomorph_symplectizationAnnihilatorDiffeomorph
   simp [cosphereContactLineDiffeomorph]
 
 /-- The inverse of the radial map sends a nonzero covector `q` to `‖q‖ (α_b)_(q / ‖q‖)`. -/
+@[simp]
 theorem coe_cosphereContactLineDiffeomorph_symm_apply (q : punctured I M) :
     ((cosphereContactLineDiffeomorph I M).symm q :
         TotalSpace (Fin 1 → ℝ) fun z ↦ annihilatorSpace _ (cosphereContactDistribution I M) z) =
@@ -318,6 +282,7 @@ theorem cosphereContactLineNegDiffeomorph_symplectizationAnnihilatorDiffeomorph
   simp [cosphereContactLineNegDiffeomorph]
 
 /-- The inverse of the radial map sends a nonzero covector `q` to `‖q‖ (α_g)_(q / ‖q‖)`. -/
+@[simp]
 theorem coe_cosphereContactLineNegDiffeomorph_symm_apply (q : punctured I M) :
     ((cosphereContactLineNegDiffeomorph I M).symm q :
         TotalSpace (Fin 1 → ℝ) fun z ↦ annihilatorSpace _ (cosphereContactDistribution I M) z) =
