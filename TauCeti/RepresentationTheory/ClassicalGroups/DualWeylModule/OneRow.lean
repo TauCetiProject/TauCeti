@@ -71,19 +71,9 @@ theorem bideterminant_of_colLen_le_one {N : ℕ} {μ : YoungDiagram} (hμ : μ.c
     ← Finset.prod_fiberwise_of_maps_to (t := Finset.univ) (g := BoundedSSYT.rowEntry T)
       (fun _ _ ↦ Finset.mem_univ _)]
   refine Finset.prod_congr rfl fun s _ ↦ ?_
-  rw [Finset.prod_congr rfl (fun j hj ↦ by rw [(Finset.mem_filter.mp hj).right]), Finset.prod_const]
-  congr 1
-  rw [BoundedSSYT.weight_apply, SemistandardYoungTableau.content_apply]
-  refine Finset.card_bij (fun j _ ↦ (0, j.val)) (fun j hj ↦ ?_) (fun _ _ _ _ h ↦ Fin.ext
-    (Prod.mk.inj h).right) (fun c hc ↦ ?_)
-  · simp only [Finset.mem_filter, Finset.mem_univ, true_and, YoungDiagram.mem_cells,
-      YoungDiagram.mem_iff_of_colLen_le_one hμ] at hj ⊢
-    exact ⟨j.isLt, by simpa using congrArg Fin.val hj⟩
-  · rcases c with ⟨i, j⟩
-    simp only [Finset.mem_filter, Finset.mem_univ, true_and, YoungDiagram.mem_cells,
-      YoungDiagram.mem_iff_of_colLen_le_one hμ] at hc ⊢
-    obtain ⟨⟨rfl, hj⟩, hval⟩ := hc
-    exact ⟨⟨j, hj⟩, Fin.ext (by simpa using hval), rfl⟩
+  rw [Finset.prod_congr rfl (fun j hj ↦ by rw [(Finset.mem_filter.mp hj).right]), Finset.prod_const,
+    BoundedSSYT.weight_apply_eq_count hμ T s, BoundedSSYT.rowMultiset_def, Multiset.count_map]
+  simp [Finset.card, Finset.filter_val, eq_comm]
 
 /-- **One-row Schur matrix as a symmetric power.** Over every commutative ring `R`, for any
 Young diagram `μ` with `μ.colLen 0 ≤ 1`, any rectangular matrix `z : Matrix (Fin N') (Fin N) R`,
@@ -118,11 +108,8 @@ theorem schurMatrix_of_colLen_le_one {N' N : ℕ} {μ : YoungDiagram} (hμ : μ.
   rw [coeff_sum, Finset.sum_eq_single U] at hcoeff
   · simpa [smul_eq_C_mul, coeff_C_mul] using hcoeff.symm
   · intro V _ hVU
-    have hw : V.weight ≠ U.weight := fun hw ↦ hVU <| (BoundedSSYT.rowMultisetEquiv hμ).injective <|
-      Sym.ext <| Multiset.toFinsupp.injective <| by
-        simpa only [BoundedSSYT.rowMultisetEquiv_apply_coe,
-          ← BoundedSSYT.weight_eq_toFinsupp hμ] using hw
-    rw [smul_eq_C_mul, coeff_C_mul, coeff_monomial, ite_eq_right hw, mul_zero]
+    rw [smul_eq_C_mul, coeff_C_mul, coeff_monomial,
+      ite_eq_right (fun hw ↦ hVU (BoundedSSYT.weight_injective_of_colLen_le_one hμ hw)), mul_zero]
   · intro hU
     exact absurd (Finset.mem_univ U) hU
 
