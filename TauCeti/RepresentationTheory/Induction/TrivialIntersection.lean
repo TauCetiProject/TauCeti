@@ -44,6 +44,9 @@ terms all equal `f x`.
 * `TauCeti.characterPairing_ind_ind_of_isTISet` and `TauCeti.isometry_ind_of_isTISet`: the same,
   for a class function supported on a trivial-intersection set of a proper trivial-intersection
   subgroup, which is the form Frobenius's theorem uses (applied there to a Frobenius complement).
+* `Subgroup.indClassFun_apply_coe_of_isTISet`: a class function supported on a
+  trivial-intersection set `S` of `H` induces to a function agreeing with it on `S`, for any
+  subgroup `H`.
 
 ## Implementation notes
 
@@ -165,5 +168,35 @@ theorem isometry_ind_of_isTISet [Fintype G] (hG : IsUnit (Nat.card G : k))
     ClassFunction.characterPairing (Subgroup.indClassFunction H f) (Subgroup.indClassFunction H f) =
       ClassFunction.characterPairing f f :=
   characterPairing_ind_ind_of_isTISet hG hH hne_top hS f f hf
+
+/-- **Induction from the subgroup of a trivial-intersection set extends functions supported on the
+set.**  If `f` is a class function on `H` vanishing off the trivial-intersection set `S`, then
+`Ind_H^G f` agrees with `f` on `S`: a coset representative `t` with `t⁻¹ x t ∈ S` for some `x ∈ S`
+lies in `H`, so only the coset `H` itself contributes to the coset formula, with the value
+`f x`.  Unlike `Subgroup.indClassFun_apply_coe`, this asks nothing of `H` and nothing of the
+coefficients beyond a semiring structure. -/
+theorem _root_.Subgroup.indClassFun_apply_coe_of_isTISet {R : Type*} [Semiring R]
+    (H : Subgroup G) [H.FiniteIndex] (hS : IsTISet S H) {f : H → R} (hf : f ∈ ClassFunction R H)
+    (hfS : ∀ y : H, (y : G) ∉ S → f y = 0) {x : H} (hx : (x : G) ∈ S) :
+    Subgroup.indClassFun H f x = f x := by
+  classical
+  let := Fintype.ofFinite (G ⧸ H)
+  rw [Subgroup.indClassFun_apply, Fintype.sum_eq_single (QuotientGroup.mk 1 : G ⧸ H)]
+  · -- The representative of the coset `H` lies in `H`.
+    have hq : (QuotientGroup.mk 1 : G ⧸ H).out ∈ H := by simp
+    set q : H := ⟨_, hq⟩
+    have hmem : (q : G)⁻¹ * x * q ∈ H := H.mul_mem (H.mul_mem (H.inv_mem hq) x.property) hq
+    rw [dite_eq_left hmem]
+    have hconj : (⟨(q : G)⁻¹ * x * q, hmem⟩ : H) = q⁻¹ * x * q⁻¹⁻¹ := Subtype.ext (by simp)
+    rw [hconj, ClassFunction.mem_iff.mp hf]
+  · -- Any other representative conjugates `x` out of `S`, where `f` vanishes.
+    intro t ht
+    split_ifs with h
+    · refine hfS _ fun hxS => ht ?_
+      have htH : t.out⁻¹ ∈ H :=
+        not_not.1 fun htH => hS.disjoint_conj _ htH x hx (by simpa using hxS)
+      rw [← QuotientGroup.out_eq' t, QuotientGroup.eq]
+      simpa using htH
+    · rfl
 
 end TauCeti
