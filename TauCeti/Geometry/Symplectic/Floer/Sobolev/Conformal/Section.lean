@@ -49,7 +49,9 @@ Sard–Smale theorems are applied for Floer solutions on surfaces with cylindric
   integrability of the defect, they are the points where the section is `-ρ^(-1/2) F(w)`
   (`TauCeti.SymplecticForm.floerConformalSection_ae_eq_neg_iff`). These are identities in the
   components only: they make `w + ξ` a weak solution once `fderiv ℝ w` is the weak derivative of
-  `w`, for instance for `w` continuously differentiable on `U`, which is not assumed here.
+  `w`, for instance for `w` continuously differentiable on `U`, which is not assumed here, and the
+  jet components of `x` are the orthonormal weak derivatives of its value `e x`, as on
+  `TauCeti.ConformalSobolev.W1p`; a general `X` need not consist of such jets.
 * **Regularity.** For coefficients with bounded, uniformly continuous derivatives in the value, the
   section is strictly differentiable, with derivative the linearization
   `TauCeti.quasilinearLinearization` of its coefficients
@@ -264,7 +266,8 @@ around `w` at `x = (ξ, ξ_s, ξ_t)` is almost everywhere `-ρ^(-1/2) F(w)` exac
 with `ξ` read through `e x`, solves the Floer equation almost everywhere in the orthonormal frame,
 `ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u) = 0`, with `∂s w`, `∂t w` the
 pointwise derivative `fderiv ℝ w`. No integrability of the defect `ρ^(-1/2) F(w)` and no regularity
-of `w` are assumed; this is a weak solution when `fderiv ℝ w` is the weak derivative of `w`. -/
+of `w` are assumed; this is a weak solution when `fderiv ℝ w` is the weak derivative of `w` and
+`ξ_s`, `ξ_t` are the orthonormal weak derivatives of `e x`, as on `TauCeti.ConformalSobolev.W1p`. -/
 theorem floerConformalSection_ae_eq_neg_iff
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hU : ∀ᵐ z ∂μ, z ∈ U)
@@ -298,7 +301,8 @@ frame, `ρ^(-1/2) ∂s w + ξ_s + J(u) (ρ^(-1/2) ∂t w + ξ_t) + ρ^(-1/2) G(u
 `ρ^(-1/2) ∂s w + ξ_s` and `ρ^(-1/2) ∂t w + ξ_t` in place of `ρ^(-1/2) ∂s u` and `ρ^(-1/2) ∂t u`.
 Here `∂s w`, `∂t w` are the pointwise derivative `fderiv ℝ w`, and no regularity of `w` is assumed:
 this is a weak solution only when `fderiv ℝ w` is the weak derivative of `w`, for instance for `w`
-continuously differentiable on `U`. -/
+continuously differentiable on `U`, and `ξ_s`, `ξ_t` are the orthonormal weak derivatives of `ξ`, as
+on `TauCeti.ConformalSobolev.W1p`. -/
 theorem add_floerConformalSection_eq_zero_iff
     (he : ∀ x : X, ∀ᵐ z ∂μ, ((x : Lp (V × V × V) p μ) z).1 = e x z)
     (hU : ∀ᵐ z ∂μ, z ∈ U)
