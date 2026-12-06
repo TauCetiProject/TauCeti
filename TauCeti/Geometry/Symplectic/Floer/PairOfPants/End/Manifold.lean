@@ -51,8 +51,7 @@ reading fixes `t = 0`, `1`-periodic orbits of `H_q` isolated at `t = 0` give `1`
 of `H'_q` isolated at `t = 0`
 (`TauCeti.SmoothTwoForm.forall_mem_periodicSolutions_positiveEndHamiltonian_eventually_eq`).
 Read in the charts of `M`, the data `H'_q` and `J_q(±t)` of the positive end chart are as smooth as
-those of the end (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul`, for families
-indexed by the time `TauCeti.Floer.contDiffOn_almostComplexInChartAt_comp_endSign_mul`, and in the
+those of the end (`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul`, and in the
 namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `contDiffOn_hamiltonianVectorFieldInChartAt_positiveEndHamiltonian`).
 
@@ -286,19 +285,6 @@ theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul {n : 
     (s := univ ×ˢ (extChartAt I α).target) fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
       almostComplexInChartAt_comp (J := fun z : ℝ × ℝ ↦ J z.2)
         (fun z : ℝ × ℝ ↦ (z.1, q.endSign * z.2)) p
-
-/-- Reading a family of structures `J(t)` indexed by the time with the time `±t` of the end `q`
-keeps it `Cⁿ` in the charts of `M`. This is the form of
-`TauCeti.Floer.contDiffOn_almostComplexInChartAt_endSign_mul` for families indexed by `t` itself,
-as in the theorems on Floer cylinders with cylindrical data `J(t)`. -/
-theorem _root_.TauCeti.Floer.contDiffOn_almostComplexInChartAt_comp_endSign_mul
-    {n : WithTop ℕ∞} {J : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} (q : Puncture)
-    {α : M} (hJ : ContDiffOn ℝ n (almostComplexInChartAt I α J) (univ ×ˢ (extChartAt I α).target)) :
-    ContDiffOn ℝ n (almostComplexInChartAt I α fun t ↦ J (q.endSign * t))
-      (univ ×ˢ (extChartAt I α).target) :=
-  (hJ.comp ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd).contDiffOn
-    (s := univ ×ˢ (extChartAt I α).target) fun _ hp ↦ ⟨mem_univ _, hp.2⟩).congr fun p _ ↦
-      almostComplexInChartAt_comp (fun t ↦ q.endSign * t) p
 
 namespace IsNondegenerate
 

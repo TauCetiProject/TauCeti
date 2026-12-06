@@ -10,6 +10,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Capping.Perturbation
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Positive
 import TauCeti.Geometry.Symplectic.Floer.Compactness.Manifold
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Manifold
+import TauCeti.MeasureTheory.Measure.Lebesgue.Basic
 
 /-!
 # Floer cylinders breaking off along the ends of the capping family in a closed manifold
@@ -88,16 +89,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I (⊤ : ℕ∞) M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] {ω : SmoothTwoForm I M} {Hb : Puncture → ℝ → M → ℝ} {e : M → F}
   {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-
-/-- The positive end chart of an end `q ≠ 1` lands in the capped plane `ℂ ∖ {0}`, since it avoids
-the center `0` of the end. -/
-private theorem equivRealProdCLM_symm_positiveEndChart_ne_zero {q : Puncture} (hq : q ≠ one)
-    (z : ℝ × ℝ) : equivRealProdCLM.symm (positiveEndChart q z) ≠ 0 := by
-  have h := equivRealProdCLM_symm_positiveEndChart_ne_endCenter q z
-  cases q
-  · rwa [endCenter_zero] at h
-  · exact absurd rfl hq
-  · rwa [endCenter_inf] at h
 
 omit [I.Boundaryless] [CompactSpace M] in
 /-- **An end of a solution of the capping family is a Floer half-cylinder.** Let `u` be a `C¹`
@@ -181,14 +172,58 @@ private theorem floer_and_integrableOn_and_setIntegral_le_comp_positiveEndChart_
     (hω.contMDiff_hamiltonianVectorField_uncurry (n := 0) (by simp) hX₁).continuous.continuousOn
     hnn hE0 hlin
   -- The half-strip `[a + 1, ∞) × [0, 1)` lies in the half-band up to a null set.
-  have hsub : Ici (a + 1) ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume] Ioi a ×ˢ Ioo (0 : ℝ) 1 := by
-    have h : Ici (a + 1) ×ˢ Ico (0 : ℝ) 1 ≤ᵐ[volume] Ioi a ×ˢ Ico (0 : ℝ) 1 :=
-      Eventually.of_forall fun y (hy : y ∈ Ici (a + 1) ×ˢ Ico (0 : ℝ) 1) ↦
-        ⟨mem_Ioi.2 (by linarith [mem_Ici.1 hy.1]), hy.2⟩
-    exact h.trans (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico.symm).subset
+  have hsub := Ici_prod_Ico_ae_le_Ioi_prod_Ioo (lt_add_one a) (0 : ℝ) 1
   exact ⟨hfl', hint.mono_set_ae hsub,
     (setIntegral_mono_set hint ((ae_restrict_iff' hΩ.measurableSet).2 (ae_of_all _ hnn))
       hsub).trans hle⟩
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **The ends of a family of solutions of the capping family are Floer half-cylinders.** For
+smooth solutions `uₖ` of the Floer equations of the capping data `K_{Lₖ}`, `2 < Lₖ ≤ Λ`, for
+structures `Jₖ` which on the end `q ≠ 1` beyond `T₀` are end structures `J_q(t)` tamed by `ω`,
+with energy at most `E₀ ≥ 0`, the readings `uₖ ∘ φ'_q` in the positive end chart are smooth, of
+period one in `t`, solve the Floer equation of `H'_q(t) dt` and `J_q(±t)` beyond the height
+`max T₀ Λ + 1`, and have integrable energy density over the half-strip beyond that height, with
+integral at most `E₀`. These are the hypotheses of the breaking of Floer half-cylinders. -/
+private theorem halfCylinder_comp_positiveEndChart_capping
+    (hω : ω.IsNondegenerate) {q : Puncture} (hq : q ≠ one) (hH : Periodic (Hb q) 1)
+    (hHs : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb q)))
+    (hJqt : ∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) {Λ T₀ : ℝ} {L : ℕ → ℝ}
+    (hL2 : ∀ k, 2 < L k) (hLΛ : ∀ k, L k ≤ Λ)
+    {J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    (hJe : ∀ k s t x, T₀ ≤ s → J k (endChart q (q.endSign * s, t)) x = Jq t x)
+    {u : ℕ → ℝ × ℝ → M}
+    (hu : ∀ k, ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k) {z | equivRealProdCLM.symm z ≠ 0})
+    (hfl : ∀ k z, equivRealProdCLM.symm z ≠ 0 →
+      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J k z (u k z))
+        (ω.perturbedMFDeriv
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+            (equivRealProdCLM.symm z) x 1)
+          (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+            (equivRealProdCLM.symm z) x Complex.I) (u k) z).toLinearMap)
+    {E₀ : ℝ} (hE0 : 0 ≤ E₀)
+    (hE : ∀ k, ∫⁻ z in {z | equivRealProdCLM.symm z ≠ 0}, ENNReal.ofReal (ω.floerEnergyDensity
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+        (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one (L k)
+        (equivRealProdCLM.symm z) x Complex.I) (u k) z) ≤ ENNReal.ofReal E₀) :
+    (∀ k, ContMDiff 𝓘(ℝ, ℝ × ℝ) I (⊤ : ℕ∞) (u k ∘ positiveEndChart q)) ∧
+      (∀ k s t, (u k ∘ positiveEndChart q) (s, t + 1) = (u k ∘ positiveEndChart q) (s, t)) ∧
+      (∀ k z, max T₀ Λ + 1 ≤ z.1 → IsComplexLinearMap (AlmostComplexStructure.product ℝ)
+        (Jq (q.endSign * z.2) ((u k ∘ positiveEndChart q) z))
+        (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ positiveEndHamiltonian Hb q w.2)
+          (u k ∘ positiveEndChart q) z).toLinearMap) ∧
+      (∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian Hb q w.2) (u k ∘ positiveEndChart q))
+        (Ici (max T₀ Λ + 1) ×ˢ Ico 0 1)) ∧
+      ∀ k, ∫ z in Ici (max T₀ Λ + 1) ×ˢ Ico 0 1, ω.floerEnergyDensity (fun _ _ ↦ 0)
+        (fun w ↦ positiveEndHamiltonian Hb q w.2) (u k ∘ positiveEndChart q) z ≤ E₀ := by
+  have hend (k : ℕ) := floer_and_integrableOn_and_setIntegral_le_comp_positiveEndChart_capping hω hq
+    hH hHs hJqt (hL2 k) (hLΛ k) (hJe k) ((hu k).of_le (by norm_num)) (hfl k) hE0 (hE k)
+  exact ⟨fun k ↦ (hu k).comp_contMDiff (contDiff_positiveEndChart q _).contMDiff
+      (equivRealProdCLM_symm_positiveEndChart_ne_zero hq),
+    fun k s t ↦ by simp only [comp_apply, positiveEndChart_add_one],
+    fun k z hz ↦ (hend k).1 z (by linarith), fun k ↦ (hend k).2.1, fun k ↦ (hend k).2.2⟩
 
 /-- **The translated ends of solutions of the capping family in a closed manifold converge in `C¹`
 to a Floer cylinder of finite energy.** Let `ω` be a nondegenerate two-form on a closed manifold
@@ -267,18 +302,14 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_positi
   -- Breaking of Floer half-cylinders for the data `H'_q(t) dt` and `J_q(±t)` of the positive end.
   obtain ⟨δ, hδ, h1⟩ := exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_off_translates_add_Ici
     hω (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH)
-    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_comp_endSign_mul q (hJq α))
+    (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := (q.endSign * ·)) (hJq α)
+      (contDiff_const.mul contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
     (fun t x ↦ hJqt _ x) (periodic_comp_endSign_mul hJqp) he he_inj
   refine ⟨δ, hδ, fun Λ T₀ L u J R E₀ hL2 hLΛ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- The readings are half-cylinders of these data beyond `max T₀ Λ + 1`.
-  have hend (k : ℕ) := floer_and_integrableOn_and_setIntegral_le_comp_positiveEndChart_capping hω hq
-    hH (hHs.of_le (by norm_num)) hJqt (hL2 k) (hLΛ k) (hJe k) ((hu k).of_le (by norm_num))
-    (hfl k) hE0 (hE k)
-  exact h1 hR (u := fun k ↦ u k ∘ positiveEndChart q)
-    (fun k ↦ (hu k).comp_contMDiff (contDiff_positiveEndChart q _).contMDiff
-      (equivRealProdCLM_symm_positiveEndChart_ne_zero hq))
-    (fun k s t ↦ by simp only [comp_apply, positiveEndChart_add_one])
-    (fun k z hz ↦ (hend k).1 z (by linarith)) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2
+  obtain ⟨hs, hp, hfl', hint, hle⟩ := halfCylinder_comp_positiveEndChart_capping hω hq hH
+    (hHs.of_le (by norm_num)) hJqt hL2 hLΛ hJe hu hfl hE0 hE
+  exact h1 hR hs hp hfl' hint hle
 
 /-- **The translated ends of solutions of the capping family in a closed manifold converge to a
 Floer cylinder between two orbits.** Under the hypotheses of
@@ -352,17 +383,13 @@ theorem exists_pos_forall_exists_mem_periodicSolutions_off_translates_positiveEn
   -- Breaking of Floer half-cylinders for the data `H'_q(t) dt` and `J_q(±t)` of the positive end.
   obtain ⟨δ, hδ, h1⟩ := exists_pos_forall_exists_mem_periodicSolutions_off_translates_add_Ici
     hω (contMDiff_uncurry_positiveEndHamiltonian hHs) (periodic_positiveEndHamiltonian hH)
-    (fun α ↦ Floer.contDiffOn_almostComplexInChartAt_comp_endSign_mul q (hJq α))
+    (fun α ↦ contDiffOn_almostComplexInChartAt_comp (f := (q.endSign * ·)) (hJq α)
+      (contDiff_const.mul contDiff_id) fun _ hp ↦ ⟨mem_univ _, hp.2⟩)
     (fun t x ↦ hJqt _ x) (periodic_comp_endSign_mul hJqp) he he_inj hde hnd
   refine ⟨δ, hδ, fun Λ T₀ L u J R E₀ hL2 hLΛ hJe hR hu hfl hE0 hE ↦ ?_⟩
   -- The readings are half-cylinders of these data beyond `max T₀ Λ + 1`.
-  have hend (k : ℕ) := floer_and_integrableOn_and_setIntegral_le_comp_positiveEndChart_capping hω hq
-    hH (hHs.of_le (by norm_num)) hJqt (hL2 k) (hLΛ k) (hJe k) ((hu k).of_le (by norm_num))
-    (hfl k) hE0 (hE k)
-  exact h1 hR (u := fun k ↦ u k ∘ positiveEndChart q)
-    (fun k ↦ (hu k).comp_contMDiff (contDiff_positiveEndChart q _).contMDiff
-      (equivRealProdCLM_symm_positiveEndChart_ne_zero hq))
-    (fun k s t ↦ by simp only [comp_apply, positiveEndChart_add_one])
-    (fun k z hz ↦ (hend k).1 z (by linarith)) (fun k ↦ (hend k).2.1) fun k ↦ (hend k).2.2
+  obtain ⟨hs, hp, hfl', hint, hle⟩ := halfCylinder_comp_positiveEndChart_capping hω hq hH
+    (hHs.of_le (by norm_num)) hJqt hL2 hLΛ hJe hu hfl hE0 hE
+  exact h1 hR hs hp hfl' hint hle
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

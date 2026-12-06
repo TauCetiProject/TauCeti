@@ -43,6 +43,8 @@ rectangles of unbounded length have uniform constants. In the other direction, t
 `[a, b]` in the interval of radius `r` about `y` has length `min b (y + r) - max a (y - r)`
 (`TauCeti.volume_Icc_inter_ball`). Two closed intervals `[s, s + y]` and `[t, t + y]` of the same
 length overlap in an interval of length `(y - |s - t|)⁺` (`TauCeti.volume_Icc_max_min_add_add`).
+For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a, ∞) × (c, d)` up to a
+null set (`TauCeti.Ici_prod_Ico_ae_le_Ioi_prod_Ioo`).
 
 A set in `atTop` contains a ray `[a, ∞)`, and a set in `atBot` a ray `(-∞, a]`, so both have
 infinite Lebesgue measure (`TauCeti.volume_eq_top_of_mem_atTop`,
@@ -191,6 +193,15 @@ theorem ofReal_mul_ofReal_le_volume_Ioo_prod_Ioo_inter_ball {a b c d r ℓ ℓ' 
   rw [← ball_prod_same, prod_inter_prod, Measure.volume_eq_prod, Measure.prod_prod]
   exact mul_le_mul' (ofReal_le_volume_Ioo_inter_ball hℓr hℓ hz.1)
     (ofReal_le_volume_Ioo_inter_ball hℓ'r hℓ' hz.2)
+
+/-- For `a < b`, the half-strip `[b, ∞) × [c, d)` lies in the open half-band `(a, ∞) × (c, d)` up
+to a null set. -/
+theorem Ici_prod_Ico_ae_le_Ioi_prod_Ioo {a b : ℝ} (hab : a < b) (c d : ℝ) :
+    Ici b ×ˢ Ico c d ≤ᵐ[volume] Ioi a ×ˢ Ioo c d := by
+  have h : Ici b ×ˢ Ico c d ≤ᵐ[volume] Ioi a ×ˢ Ico c d :=
+    Filter.Eventually.of_forall fun y (hy : y ∈ Ici b ×ˢ Ico c d) ↦
+      ⟨hab.trans_le (mem_Ici.1 hy.1), hy.2⟩
+  exact h.trans (Measure.set_prod_ae_eq .rfl Ioo_ae_eq_Ico.symm).subset
 
 open Filter in
 /-- A set in `atTop` contains a ray `[a, ∞)`, so it has infinite volume. -/
