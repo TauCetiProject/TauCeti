@@ -29,7 +29,7 @@ number above `x` is an integral multiple of `quantum x`.
 
 ## Main results
 
-* `TauCeti.FloatingPointFormat.exists_eq_intCast_mul_quantum`: a number whose exponent is at
+* `TauCeti.FloatingPointFormat.exists_int_mul_quantum`: a number whose exponent is at
   least that of `x` is an integral multiple of `quantum x`.
 * `TauCeti.FloatingPointFormat.succ_eq_add_quantum`: the successor of a positive number below
   `Ω` is `x + quantum x`; `TauCeti.FloatingPointFormat.eq_add_quantum_of_adjacent`: a positive
@@ -60,7 +60,7 @@ variable {F : FloatingPointFormat}
 
 /-- A number whose canonical exponent is at least that of `x` is an integral multiple of
 `quantum x`. -/
-theorem exists_eq_intCast_mul_quantum {x y : ℝ} (hy : y ∈ F.numbers)
+theorem exists_int_mul_quantum {x y : ℝ} (hy : y ∈ F.numbers)
     (h : F.exponent x ≤ F.exponent y) : ∃ N : ℤ, y = N * F.quantum x := by
   obtain ⟨d, hd⟩ : ∃ d : ℕ, F.exponent y = F.exponent x + d :=
     ⟨(F.exponent y - F.exponent x).toNat, by omega⟩
@@ -112,7 +112,7 @@ theorem succ_eq_add_quantum {x : ℝ} (hx : x ∈ F.numbers) (h₀ : 0 < x) (hΩ
     rw [abs_of_nonneg (pow_nonneg (by positivity) _)]
     exact pow_lt_pow_right₀ (by exact_mod_cast F.one_lt_radix_nat)
       (by have := F.two_le_precision; omega)
-  · obtain ⟨N, rfl⟩ := exists_eq_intCast_mul_quantum hy
+  · obtain ⟨N, rfl⟩ := exists_int_mul_quantum hy
       (exponent_mono h₀.ne' (by rw [abs_of_pos h₀, abs_of_pos (h₀.trans hxy)]; exact hxy.le))
     have hlt : (M : ℝ) * F.quantum x < N * F.quantum x := by rw [← hxM]; exact hxy
     have hMN : M < N := by exact_mod_cast (mul_lt_mul_iff_left₀ (F.quantum_pos x)).1 hlt
@@ -173,13 +173,9 @@ private theorem abs_sub_le_of_adjacent_of_pos {x y : ℝ} (hx : x ∈ F.numbers)
     simpa only [abs_of_pos hx0] using quantum_le_mul_abs (x := x) (by rwa [abs_of_pos hx0])
   -- multiplying `x ≤ β ^ p * q` by `β ^ (-p)` gives the lower bound
   have hlow {q : ℝ} (hq : x ≤ (F.radix : ℝ) ^ F.precision * q) :
-      (F.radix : ℝ) ^ (-(F.precision : ℤ)) * x ≤ q :=
-    calc (F.radix : ℝ) ^ (-(F.precision : ℤ)) * x
-        ≤ (F.radix : ℝ) ^ (-(F.precision : ℤ)) * ((F.radix : ℝ) ^ F.precision * q) :=
-          mul_le_mul_of_nonneg_left hq (zpow_pos F.radix_pos _).le
-      _ = q := by
-          rw [← mul_assoc, ← zpow_natCast, ← zpow_add₀ F.radix_pos.ne', neg_add_cancel,
-            zpow_zero, one_mul]
+      (F.radix : ℝ) ^ (-(F.precision : ℤ)) * x ≤ q := by
+    rw [zpow_neg, zpow_natCast, inv_mul_le_iff₀ (pow_pos F.radix_pos _)]
+    exact hq
   rcases lt_or_gt_of_ne hxy with h | h
   · have hb := eq_add_quantum_of_adjacent hx hy hx0 h
       (by simpa only [min_eq_left h.le, max_eq_right h.le] using hadj)
