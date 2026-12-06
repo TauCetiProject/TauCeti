@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.AdicCompletion.SaturatedExtension
 
 import Mathlib.RingTheory.Ideal.Operations
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 
 /-!
 # Endomorphism extension algebra from `r`-saturated dense submodules
@@ -53,11 +54,8 @@ theorem exists_apply_eq_smul_of_ideal_smul_iff {S A M : Type*} [CommSemiring S] 
     [Module S A] [AddCommMonoid M] [Module S M] {s : S} {J : Ideal S} {i : A →ₗ[S] M}
     (hJ : ∀ a : A, (∃ x : M, i a = s • x) ↔ a ∈ (J • ⊤ : Submodule S A))
     (f : Module.End S A) {a : A} {x : M} (ha : i a = s • x) :
-    ∃ z : M, i (f a) = s • z := by
-  have hmem : f a ∈ Submodule.map f (J • (⊤ : Submodule S A)) :=
-    Submodule.mem_map_of_mem ((hJ a).mp ⟨x, ha⟩)
-  rw [Submodule.map_smul''] at hmem
-  exact (hJ (f a)).mpr (Submodule.smul_mono le_rfl le_top hmem)
+    ∃ z : M, i (f a) = s • z :=
+  (hJ (f a)).mpr (Submodule.smul_top_le_comap_smul_top J f ((hJ a).mp ⟨x, ha⟩))
 
 section ExtendEnd
 
@@ -140,12 +138,12 @@ noncomputable def extendEnd : Module.End S A →ₐ[S] Module.End S Mᵣ :=
     (fun f g ↦ map_comp' (.powers r) l l l g f)).comp (TauCeti.extendEnd hr hdense hpow)
 
 /-- On `Set.range l`, `IsLocalizedModule.extendEnd` agrees with `TauCeti.extendEnd`. -/
+@[simp]
 theorem extendEnd_apply_localized (f : Module.End S A) (x : M) :
     extendEnd l hr hdense hpow f (l x) = l (TauCeti.extendEnd hr hdense hpow f x) :=
   map_apply (.powers r) l l (TauCeti.extendEnd hr hdense hpow f) x
 
 /-- `IsLocalizedModule.extendEnd` agrees with `f` on `l(i(A))`. -/
-@[simp]
 theorem extendEnd_apply (f : Module.End S A) (a : A) :
     extendEnd l hr hdense hpow f (l (i a)) = l (i (f a)) := by
   rw [extendEnd_apply_localized, TauCeti.extendEnd_apply]

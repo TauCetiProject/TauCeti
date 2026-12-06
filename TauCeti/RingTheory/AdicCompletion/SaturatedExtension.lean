@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Module.LocalizedModule.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 import Mathlib.Algebra.Module.LocalizedModule.Away
+import TauCeti.Algebra.Module.LocalizedModule.Away.Basic
 import TauCeti.Algebra.Module.Submodule.Saturation
 import TauCeti.RingTheory.AdicCompletion.Map
 
@@ -29,8 +30,6 @@ of the graph of `(i, g)`. Localizing `M` and `C` at `Submonoid.powers r` gives t
 * `TauCeti.eq_zero_of_comp_eq_zero_of_saturated_dense`: additive density vanishing on `M →+ C`.
 * `TauCeti.ext_of_comp_eq_of_saturated_dense`: uniqueness of `S`-linear extensions `M →ₗ[S] C`.
 * `TauCeti.existsUnique_linearMap_comp_eq_of_saturated_dense`: unique extension `M →ₗ[S] C`.
-* `IsLocalizedModule.injective_of_isSMulRegular_powers`: `l : M →ₗ[S] Mᵣ` is injective when `r`
-  is `M`-regular.
 * `IsLocalizedModule.eq_zero_of_mapsTo_range_of_comp_eq_zero_of_saturated_dense`: localized
   density vanishing.
 * `IsLocalizedModule.eq_zero_of_mapsTo_range_of_comp_eq_zero_of_natCast`: localized density
@@ -152,15 +151,6 @@ namespace IsLocalizedModule
 variable {S A M C Mᵣ Cᵣ : Type*} [CommRing S] [AddCommGroup A] [Module S A]
   [AddCommGroup M] [Module S M] [AddCommGroup C] [Module S C]
   [AddCommGroup Mᵣ] [Module S Mᵣ] [AddCommGroup Cᵣ] [Module S Cᵣ]
-
-/-- If `r : S` is `M`-regular, then the localization map `l : M →ₗ[S] Mᵣ` at `Submonoid.powers r`
-is injective. -/
-theorem injective_of_isSMulRegular_powers {r : S} (l : M →ₗ[S] Mᵣ)
-    [IsLocalizedModule (.powers r) l] (hr : IsSMulRegular M r) : Function.Injective l :=
-  (injective_iff_isRegular (.powers r) l).mpr fun s _ _ hxy ↦ by
-    obtain ⟨d, hd⟩ := (Submonoid.mem_powers_iff (s : S) r).mp s.property
-    simp only [Submonoid.smul_def, ← hd] at hxy
-    exact hr.pow d hxy
 
 /-- Localized density principle: for `r`-localizations `lM`, `lC` with `C` `(r)`-adically separated
 and `r`-torsion-free, any `H : Mᵣ →+ Cᵣ` commuting with `r • ·` that maps `Set.range lM` into
