@@ -29,14 +29,16 @@ the weighted projective space `ℙ(1, w₁, …, wₙ)`: the quotient of the non
 `ℂ^(Option κ)` by the weighted scaling `c • z = (c z_none, c ^ (w k) z_k)` of `ℂˣ`
 (`TauCeti.WeightedProjectiveSpace ℂ (weightedSimplexWeight w)`).
 
-* **One circle orbit on each weighted line.** For a nonzero vector `v` the function
-  `t ↦ ∑ o, W o (t ^ W o)² |v_o|²`, with `W = (1, w)`, is strictly increasing on `t ≥ 0`, vanishes
-  at `0` and is unbounded. So exactly one positive real scaling of `v` lies on the level
-  (`TauCeti.Toric.existsUnique_pos_sum_weightedSimplexWeight_eq`), and it depends continuously on
-  `v`. Two points of the level related by a weighted scaling `c` therefore have `|c| = 1`, and the
-  scaling by `c = e^(iφ)` is the action of the element of the kernel torus with angle `-φ`. Hence
-  two points of the level have the same class in the Delzant quotient exactly when they span the
-  same weighted line (`TauCeti.Toric.DelzantQuotient.mk_eq_mk_iff_weightedProjectiveSpace_mk_eq`).
+* **One circle orbit on each weighted line.** For any finite family of positive weights `W` and
+  a nonzero vector `v`, the function `t ↦ ∑ i, W i (t ^ W i)² |v_i|²` is strictly increasing on
+  `t ≥ 0`, vanishes at `0` and is unbounded. So exactly one positive real scaling of `v` lies on
+  each weighted sphere (`TauCeti.Toric.existsUnique_pos_sum_natCast_mul_pow_sq_mul_norm_sq_eq`),
+  and it depends continuously on `v`. For `W = (1, w)` and the sphere of radius `√(2a)` this is
+  the level. Two points of the level related by a weighted scaling `c` therefore have `|c| = 1`,
+  and the scaling by `c = e^(iφ)` is the action of the element of the kernel torus with angle
+  `-φ`. Hence two points of the level have the same class in the Delzant quotient exactly when
+  they span the same weighted line
+  (`TauCeti.Toric.DelzantQuotient.mk_eq_mk_iff_weightedProjectiveSpace_mk_eq`).
 * **The quotient is `ℙ(1, w)`.** So `z ↦ [z]` descends to a homeomorphism from the Delzant quotient
   onto the weighted projective space, whose inverse sends `[v]` to the class of the positive real
   scaling of `v` lying on the level
@@ -69,8 +71,8 @@ The convention is the one of `TauCeti.Toric.DelzantQuotient`: the torus acts by
 
 * `TauCeti.Toric.mem_delzantLevel_weightedSimplex_iff_sum_norm_sq`: the level in complex
   coordinates.
-* `TauCeti.Toric.existsUnique_pos_sum_weightedSimplexWeight_eq`: each nonzero vector has exactly
-  one positive real scaling on the level.
+* `TauCeti.Toric.existsUnique_pos_sum_natCast_mul_pow_sq_mul_norm_sq_eq`: for positive weights,
+  each nonzero vector has exactly one positive real scaling on each weighted sphere.
 * `TauCeti.Toric.DelzantQuotient.mk_eq_mk_iff_weightedProjectiveSpace_mk_eq`: two points of the
   level have the same class exactly when they span the same weighted line.
 * `TauCeti.Toric.DelzantQuotient.weightedSimplexHomeomorph_mk`: the homeomorphism sends the class of
@@ -119,162 +121,163 @@ theorem weightedSimplexWeight_ne_zero {w : κ → ℕ} (hw : ∀ k, w k ≠ 0) (
   | none => exact one_ne_zero
   | some k => exact hw k
 
-variable [Fintype κ] {w : κ → ℕ} {a : ℝ}
+/-! ### Positive real scalings onto a weighted sphere -/
 
-/-! ### Positive real scalings onto the level -/
+section Normalization
 
-/-- The weighted norm `∑ o, W o (t ^ W o)² |v_o|²` of the real scaling of `v` by `t`, for the
-weights `W = (1, w)`. -/
-private def scaledNormSq (w : κ → ℕ) (v : Option κ → ℂ) (t : ℝ) : ℝ :=
-  ∑ o, (weightedSimplexWeight w o : ℝ) * (t ^ weightedSimplexWeight w o) ^ 2 * ‖v o‖ ^ 2
+variable {ι : Type*} [Fintype ι] {W : ι → ℕ} {b : ℝ}
+
+/-- The weighted norm `∑ i, W i (t ^ W i)² |v_i|²` of the real scaling of `v` by `t`. -/
+private def scaledNormSq (W : ι → ℕ) (v : ι → ℂ) (t : ℝ) : ℝ :=
+  ∑ i, (W i : ℝ) * (t ^ W i) ^ 2 * ‖v i‖ ^ 2
 
 private theorem continuous_scaledNormSq_left (t : ℝ) :
-    Continuous fun v : Option κ → ℂ ↦ scaledNormSq w v t := by
+    Continuous fun v : ι → ℂ ↦ scaledNormSq W v t := by
   unfold scaledNormSq
   fun_prop
 
-private theorem continuous_scaledNormSq_right (v : Option κ → ℂ) :
-    Continuous (scaledNormSq w v) := by
+private theorem continuous_scaledNormSq_right (v : ι → ℂ) :
+    Continuous (scaledNormSq W v) := by
   unfold scaledNormSq
   fun_prop
 
-private theorem scaledNormSq_zero (hw : ∀ k, w k ≠ 0) (v : Option κ → ℂ) :
-    scaledNormSq w v 0 = 0 := by
+private theorem scaledNormSq_zero (hW : ∀ i, W i ≠ 0) (v : ι → ℂ) :
+    scaledNormSq W v 0 = 0 := by
   unfold scaledNormSq
-  simp [zero_pow (weightedSimplexWeight_ne_zero hw _)]
+  simp [zero_pow (hW _)]
 
 /-- If `v` has a nonzero coordinate of positive weight, the weighted norm of its real scaling by
 `t` is strictly increasing in `t ≥ 0`. -/
-private theorem strictMonoOn_scaledNormSq {v : Option κ → ℂ} {o : Option κ}
-    (hW : weightedSimplexWeight w o ≠ 0) (ho : v o ≠ 0) :
-    StrictMonoOn (scaledNormSq w v) (Ici 0) := by
+private theorem strictMonoOn_scaledNormSq {v : ι → ℂ} {i : ι} (hW : W i ≠ 0) (hi : v i ≠ 0) :
+    StrictMonoOn (scaledNormSq W v) (Ici 0) := by
   intro r hr s _ hrs
   have hr : 0 ≤ r := hr
-  refine Finset.sum_lt_sum (fun j _ ↦ ?_) ⟨o, Finset.mem_univ o, ?_⟩
-  · have := pow_nonneg hr (weightedSimplexWeight w j)
+  refine Finset.sum_lt_sum (fun j _ ↦ ?_) ⟨i, Finset.mem_univ i, ?_⟩
+  · have := pow_nonneg hr (W j)
     gcongr
-  have hpow : r ^ weightedSimplexWeight w o < s ^ weightedSimplexWeight w o :=
-    pow_lt_pow_left₀ hrs hr hW
+  have hpow : r ^ W i < s ^ W i := pow_lt_pow_left₀ hrs hr hW
   exact mul_lt_mul_of_pos_right (mul_lt_mul_of_pos_left
     (pow_lt_pow_left₀ hpow (pow_nonneg hr _) two_ne_zero) (Nat.cast_pos.2 (Nat.pos_of_ne_zero hW)))
-    (pow_pos (norm_pos_iff.2 ho) 2)
+    (pow_pos (norm_pos_iff.2 hi) 2)
 
 /-- For positive weights and a nonzero vector, the weighted norm of its real scaling by `t` is
 strictly increasing in `t ≥ 0`. -/
-private theorem strictMonoOn_scaledNormSq_of_ne_zero (hw : ∀ k, w k ≠ 0) {v : Option κ → ℂ}
-    (hv : v ≠ 0) : StrictMonoOn (scaledNormSq w v) (Ici 0) :=
-  have ho := (Function.ne_iff.1 hv).choose_spec
-  strictMonoOn_scaledNormSq (weightedSimplexWeight_ne_zero hw _) ho
+private theorem strictMonoOn_scaledNormSq_of_ne_zero (hW : ∀ i, W i ≠ 0) {v : ι → ℂ}
+    (hv : v ≠ 0) : StrictMonoOn (scaledNormSq W v) (Ici 0) :=
+  have hi := (Function.ne_iff.1 hv).choose_spec
+  strictMonoOn_scaledNormSq (hW _) hi
 
 /-- For `t ≥ 1` the weighted norm of the real scaling of `v` by `t` is at least `t²` times the
 weighted norm of `v`. -/
-private theorem mul_scaledNormSq_one_le (hw : ∀ k, w k ≠ 0) (v : Option κ → ℂ) {t : ℝ}
-    (ht : 1 ≤ t) : t ^ 2 * scaledNormSq w v 1 ≤ scaledNormSq w v t := by
+private theorem mul_scaledNormSq_one_le (hW : ∀ i, W i ≠ 0) (v : ι → ℂ) {t : ℝ}
+    (ht : 1 ≤ t) : t ^ 2 * scaledNormSq W v 1 ≤ scaledNormSq W v t := by
   unfold scaledNormSq
   rw [Finset.mul_sum]
-  refine Finset.sum_le_sum fun o _ ↦ ?_
-  have h : t ≤ t ^ weightedSimplexWeight w o := le_self_pow₀ ht (weightedSimplexWeight_ne_zero hw o)
+  refine Finset.sum_le_sum fun i _ ↦ ?_
+  have h : t ≤ t ^ W i := le_self_pow₀ ht (hW i)
   simp only [one_pow, mul_one]
-  have : t ^ 2 ≤ (t ^ weightedSimplexWeight w o) ^ 2 := by gcongr
-  nlinarith [sq_nonneg ‖v o‖, (Nat.cast_nonneg (weightedSimplexWeight w o) : (0 : ℝ) ≤ _),
-    mul_nonneg (Nat.cast_nonneg (weightedSimplexWeight w o) : (0 : ℝ) ≤ _) (sq_nonneg ‖v o‖)]
+  have : t ^ 2 ≤ (t ^ W i) ^ 2 := by gcongr
+  nlinarith [sq_nonneg ‖v i‖, (Nat.cast_nonneg (W i) : (0 : ℝ) ≤ _),
+    mul_nonneg (Nat.cast_nonneg (W i) : (0 : ℝ) ≤ _) (sq_nonneg ‖v i‖)]
 
-private theorem scaledNormSq_one_pos (hw : ∀ k, w k ≠ 0) {v : Option κ → ℂ} (hv : v ≠ 0) :
-    0 < scaledNormSq w v 1 := by
-  rw [← scaledNormSq_zero hw v]
-  exact strictMonoOn_scaledNormSq_of_ne_zero hw hv (mem_Ici.2 le_rfl)
+private theorem scaledNormSq_one_pos (hW : ∀ i, W i ≠ 0) {v : ι → ℂ} (hv : v ≠ 0) :
+    0 < scaledNormSq W v 1 := by
+  rw [← scaledNormSq_zero hW v]
+  exact strictMonoOn_scaledNormSq_of_ne_zero hW hv (mem_Ici.2 le_rfl)
     (show (0 : ℝ) ≤ 1 by norm_num) one_pos
 
-/-- **Each nonzero vector has exactly one positive real scaling on the level.** For positive
-weights, a nonzero vector `v` of `ℂ^(Option κ)` and `a > 0`, there is exactly one `t > 0` with
-`∑ o, W o (t ^ W o)² |v_o|² = 2a`, for the weights `W = (1, w)`. -/
-theorem existsUnique_pos_sum_weightedSimplexWeight_eq (hw : ∀ k, w k ≠ 0) (ha : 0 < a)
-    {v : Option κ → ℂ} (hv : v ≠ 0) :
-    ∃! t : ℝ, 0 < t ∧ ∑ o, (weightedSimplexWeight w o : ℝ) * (t ^ weightedSimplexWeight w o) ^ 2 *
-      ‖v o‖ ^ 2 = 2 * a := by
-  -- The sum in the statement is the private weighted norm `scaledNormSq w v t`.
-  change ∃! t : ℝ, 0 < t ∧ scaledNormSq w v t = 2 * a
-  have hS := scaledNormSq_one_pos hw hv
-  -- Scaling by `R = max 1 (2a / S)` overshoots the level, since `R² S ≥ R S ≥ 2a`.
-  set R := max 1 (2 * a / scaledNormSq w v 1)
+/-- **Each nonzero vector has exactly one positive real scaling on a weighted sphere.** For a
+finite family of positive weights `W`, a nonzero vector `v : ι → ℂ` and `b > 0`, there is exactly
+one `t > 0` with `∑ i, W i (t ^ W i)² |v_i|² = b`. -/
+theorem existsUnique_pos_sum_natCast_mul_pow_sq_mul_norm_sq_eq (hW : ∀ i, W i ≠ 0) (hb : 0 < b)
+    {v : ι → ℂ} (hv : v ≠ 0) :
+    ∃! t : ℝ, 0 < t ∧ ∑ i, (W i : ℝ) * (t ^ W i) ^ 2 * ‖v i‖ ^ 2 = b := by
+  -- The sum in the statement is the private weighted norm `scaledNormSq W v t`.
+  change ∃! t : ℝ, 0 < t ∧ scaledNormSq W v t = b
+  have hS := scaledNormSq_one_pos hW hv
+  -- Scaling by `R = max 1 (b / S)` overshoots the sphere, since `R² S ≥ R S ≥ b`.
+  set R := max 1 (b / scaledNormSq W v 1)
   have hR : 1 ≤ R := le_max_left _ _
-  have hRS : 2 * a ≤ scaledNormSq w v R := by
-    refine le_trans ?_ (mul_scaledNormSq_one_le hw v hR)
-    have h1 : 2 * a / scaledNormSq w v 1 * scaledNormSq w v 1 ≤ R * scaledNormSq w v 1 :=
+  have hRS : b ≤ scaledNormSq W v R := by
+    refine le_trans ?_ (mul_scaledNormSq_one_le hW v hR)
+    have h1 : b / scaledNormSq W v 1 * scaledNormSq W v 1 ≤ R * scaledNormSq W v 1 :=
       mul_le_mul_of_nonneg_right (le_max_right _ _) hS.le
     rw [div_mul_cancel₀ _ hS.ne'] at h1
     nlinarith
   obtain ⟨t, ⟨ht₀, -⟩, ht⟩ := intermediate_value_Icc (zero_le_one.trans hR)
     (continuous_scaledNormSq_right v).continuousOn
-    ⟨by rw [scaledNormSq_zero hw]; positivity, hRS⟩
+    ⟨by rw [scaledNormSq_zero hW]; exact hb.le, hRS⟩
   have htpos : 0 < t := by
     refine ht₀.lt_of_ne fun h ↦ ?_
-    rw [← h, scaledNormSq_zero hw] at ht
+    rw [← h, scaledNormSq_zero hW] at ht
     linarith
   refine ⟨t, ⟨htpos, ht⟩, fun t' ⟨ht', ht'eq⟩ ↦ ?_⟩
-  exact (strictMonoOn_scaledNormSq_of_ne_zero hw hv).injOn ht'.le htpos.le (ht'eq.trans ht.symm)
+  exact (strictMonoOn_scaledNormSq_of_ne_zero hW hv).injOn ht'.le htpos.le (ht'eq.trans ht.symm)
 
 /-- The weighted norm of a weighted scaling of `v` by `c` is that of the real scaling of `v` by
 `|c|`. -/
-private theorem scaledNormSq_weightedScale (c : ℂˣ) (v : Option κ → ℂ) (t : ℝ) :
-    scaledNormSq w (weightedScale (weightedSimplexWeight w) c v) t =
-      scaledNormSq w v (t * ‖(c : ℂ)‖) := by
+private theorem scaledNormSq_weightedScale (c : ℂˣ) (v : ι → ℂ) (t : ℝ) :
+    scaledNormSq W (weightedScale W c v) t = scaledNormSq W v (t * ‖(c : ℂ)‖) := by
   unfold scaledNormSq
-  refine Finset.sum_congr rfl fun o _ ↦ ?_
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [weightedScale_apply, norm_mul, norm_pow]
   ring
 
-/-- The positive real scaling of a nonzero vector onto the level of the weighted simplex. -/
-private def levelScale (hw : ∀ k, w k ≠ 0) (ha : 0 < a) (v : {v : Option κ → ℂ // v ≠ 0}) : ℝ :=
-  (existsUnique_pos_sum_weightedSimplexWeight_eq hw ha v.property).exists.choose
+/-- The positive real scaling of a nonzero vector onto the weighted sphere of radius `√b`. -/
+private def levelScale (hW : ∀ i, W i ≠ 0) (hb : 0 < b) (v : {v : ι → ℂ // v ≠ 0}) : ℝ :=
+  (existsUnique_pos_sum_natCast_mul_pow_sq_mul_norm_sq_eq hW hb v.property).exists.choose
 
-private theorem levelScale_pos (hw : ∀ k, w k ≠ 0) (ha : 0 < a) (v : {v : Option κ → ℂ // v ≠ 0}) :
-    0 < levelScale hw ha v :=
-  (existsUnique_pos_sum_weightedSimplexWeight_eq hw ha v.property).exists.choose_spec.1
+private theorem levelScale_pos (hW : ∀ i, W i ≠ 0) (hb : 0 < b) (v : {v : ι → ℂ // v ≠ 0}) :
+    0 < levelScale hW hb v :=
+  (existsUnique_pos_sum_natCast_mul_pow_sq_mul_norm_sq_eq hW hb v.property).exists.choose_spec.1
 
-private theorem scaledNormSq_levelScale (hw : ∀ k, w k ≠ 0) (ha : 0 < a)
-    (v : {v : Option κ → ℂ // v ≠ 0}) : scaledNormSq w v (levelScale hw ha v) = 2 * a :=
-  (existsUnique_pos_sum_weightedSimplexWeight_eq hw ha v.property).exists.choose_spec.2
+private theorem scaledNormSq_levelScale (hW : ∀ i, W i ≠ 0) (hb : 0 < b)
+    (v : {v : ι → ℂ // v ≠ 0}) : scaledNormSq W v (levelScale hW hb v) = b :=
+  (existsUnique_pos_sum_natCast_mul_pow_sq_mul_norm_sq_eq hW hb v.property).exists.choose_spec.2
 
-private theorem levelScale_eq (hw : ∀ k, w k ≠ 0) (ha : 0 < a) (v : {v : Option κ → ℂ // v ≠ 0})
-    {t : ℝ} (ht : 0 < t) (htv : scaledNormSq w v t = 2 * a) : levelScale hw ha v = t :=
-  (existsUnique_pos_sum_weightedSimplexWeight_eq hw ha v.property).unique
-    ⟨levelScale_pos hw ha v, scaledNormSq_levelScale hw ha v⟩ ⟨ht, htv⟩
+private theorem levelScale_eq (hW : ∀ i, W i ≠ 0) (hb : 0 < b) (v : {v : ι → ℂ // v ≠ 0})
+    {t : ℝ} (ht : 0 < t) (htv : scaledNormSq W v t = b) : levelScale hW hb v = t :=
+  (existsUnique_pos_sum_natCast_mul_pow_sq_mul_norm_sq_eq hW hb v.property).unique
+    ⟨levelScale_pos hW hb v, scaledNormSq_levelScale hW hb v⟩ ⟨ht, htv⟩
 
-/-- The positive real scaling onto the level, as a unit of `ℂ`. -/
-private def levelUnit (hw : ∀ k, w k ≠ 0) (ha : 0 < a) (v : {v : Option κ → ℂ // v ≠ 0}) : ℂˣ :=
-  Units.mk0 ((levelScale hw ha v : ℝ) : ℂ) (Complex.ofReal_ne_zero.2 (levelScale_pos hw ha v).ne')
+/-- The positive real scaling onto the weighted sphere, as a unit of `ℂ`. -/
+private def levelUnit (hW : ∀ i, W i ≠ 0) (hb : 0 < b) (v : {v : ι → ℂ // v ≠ 0}) : ℂˣ :=
+  Units.mk0 ((levelScale hW hb v : ℝ) : ℂ) (Complex.ofReal_ne_zero.2 (levelScale_pos hW hb v).ne')
 
-/-- The positive real scaling onto the level depends continuously on the vector: it is the root of
-a family of strictly increasing functions depending continuously on the vector. -/
-private theorem continuous_levelScale (hw : ∀ k, w k ≠ 0) (ha : 0 < a) :
-    Continuous (levelScale (κ := κ) hw ha) := by
+/-- The positive real scaling onto the weighted sphere depends continuously on the vector: it is
+the root of a family of strictly increasing functions depending continuously on the vector. -/
+private theorem continuous_levelScale (hW : ∀ i, W i ≠ 0) (hb : 0 < b) :
+    Continuous (levelScale (ι := ι) hW hb) := by
   refine continuous_iff_continuousAt.2 fun v₀ ↦ tendsto_order.2 ⟨fun l hl ↦ ?_, fun u hu ↦ ?_⟩
-  · -- Below the root of `v₀` the weighted norm is less than `2a`, and stays so nearby.
+  · -- Below the root of `v₀` the weighted norm is less than `b`, and stays so nearby.
     rcases lt_or_ge l 0 with hl₀ | hl₀
-    · exact Eventually.of_forall fun v ↦ hl₀.trans (levelScale_pos hw ha v)
-    have hlt : scaledNormSq w v₀ l < 2 * a := by
-      rw [← scaledNormSq_levelScale hw ha v₀]
-      exact strictMonoOn_scaledNormSq_of_ne_zero hw v₀.property hl₀ (levelScale_pos hw ha v₀).le hl
+    · exact Eventually.of_forall fun v ↦ hl₀.trans (levelScale_pos hW hb v)
+    have hlt : scaledNormSq W v₀ l < b := by
+      rw [← scaledNormSq_levelScale hW hb v₀]
+      exact strictMonoOn_scaledNormSq_of_ne_zero hW v₀.property hl₀ (levelScale_pos hW hb v₀).le hl
     filter_upwards [((continuous_scaledNormSq_left l).comp continuous_subtypeVal).continuousAt
       |>.eventually (gt_mem_nhds hlt)] with v hv
     by_contra! hle
-    have := (strictMonoOn_scaledNormSq_of_ne_zero hw v.property).monotoneOn
-      (levelScale_pos hw ha v).le hl₀ hle
+    have := (strictMonoOn_scaledNormSq_of_ne_zero hW v.property).monotoneOn
+      (levelScale_pos hW hb v).le hl₀ hle
     rw [scaledNormSq_levelScale] at this
     exact (this.trans_lt hv).false
-  · -- Above the root of `v₀` the weighted norm is greater than `2a`, and stays so nearby.
-    have hu₀ : 0 ≤ u := (levelScale_pos hw ha v₀).le.trans hu.le
-    have hgt : 2 * a < scaledNormSq w v₀ u := by
-      rw [← scaledNormSq_levelScale hw ha v₀]
-      exact strictMonoOn_scaledNormSq_of_ne_zero hw v₀.property (levelScale_pos hw ha v₀).le hu₀ hu
+  · -- Above the root of `v₀` the weighted norm is greater than `b`, and stays so nearby.
+    have hu₀ : 0 ≤ u := (levelScale_pos hW hb v₀).le.trans hu.le
+    have hgt : b < scaledNormSq W v₀ u := by
+      rw [← scaledNormSq_levelScale hW hb v₀]
+      exact strictMonoOn_scaledNormSq_of_ne_zero hW v₀.property (levelScale_pos hW hb v₀).le hu₀ hu
     filter_upwards [((continuous_scaledNormSq_left u).comp continuous_subtypeVal).continuousAt
       |>.eventually (lt_mem_nhds hgt)] with v hv
     by_contra! hle
-    have := (strictMonoOn_scaledNormSq_of_ne_zero hw v.property).monotoneOn hu₀
-      (levelScale_pos hw ha v).le hle
+    have := (strictMonoOn_scaledNormSq_of_ne_zero hW v.property).monotoneOn hu₀
+      (levelScale_pos hW hb v).le hle
     rw [scaledNormSq_levelScale] at this
     exact (hv.trans_le this).false
+
+end Normalization
+
+variable [Fintype κ] {w : κ → ℕ} {a : ℝ}
 
 variable [DecidableEq κ]
 
@@ -357,7 +360,8 @@ private theorem scaledNormSq_one_of_mem_delzantLevel
     {x : EuclideanSpace ℝ (Option κ) × EuclideanSpace ℝ (Option κ)}
     (hx : x ∈ delzantLevel ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w)
       (simplexSupport a)) :
-    scaledNormSq w ⇑((complexEuclideanEquivRealProd (Option κ)).symm x) 1 = 2 * a := by
+    scaledNormSq (weightedSimplexWeight w) ⇑((complexEuclideanEquivRealProd (Option κ)).symm x) 1 =
+      2 * a := by
   rw [mem_delzantLevel_weightedSimplex_iff_sum_norm_sq] at hx
   simpa [scaledNormSq] using hx
 
@@ -401,7 +405,7 @@ theorem mk_eq_mk_iff_weightedProjectiveSpace_mk_eq (ha : 0 < a)
     have hW : weightedSimplexWeight w o ≠ 0 := fun h ↦ ho (by simp [h])
     have hyo : (complexEuclideanEquivRealProd (Option κ)).symm y o ≠ 0 := fun h ↦ ho (by simp [h])
     have hnorm : ‖(c : ℂ)‖ = 1 := by
-      have h := scaledNormSq_weightedScale (w := w) c
+      have h := scaledNormSq_weightedScale (W := weightedSimplexWeight w) c
         (⇑((complexEuclideanEquivRealProd (Option κ)).symm y)) 1
       rw [hc, scaledNormSq_one_of_mem_delzantLevel x.property, one_mul,
         ← scaledNormSq_one_of_mem_delzantLevel y.property] at h
@@ -421,12 +425,13 @@ real scaling of `v` lying on the level. -/
 private def levelPoint (hw : ∀ k, w k ≠ 0) (ha : 0 < a) (v : {v : Option κ → ℂ // v ≠ 0}) :
     delzantLevel ((Int.castAddHom ℝ).compLeft κ) (weightedSimplexNormal w) (simplexSupport a) :=
   ⟨complexEuclideanEquivRealProd (Option κ) (WithLp.toLp 2 fun o ↦
-      ((levelScale hw ha v : ℝ) : ℂ) ^ weightedSimplexWeight w o * v.val o), by
-    rw [mem_delzantLevel_weightedSimplex_iff_sum_norm_sq, ContinuousLinearEquiv.symm_apply_apply,
-      ← scaledNormSq_levelScale hw ha v]
-    refine Finset.sum_congr rfl fun o _ ↦ ?_
+      ((levelScale (weightedSimplexWeight_ne_zero hw) (mul_pos two_pos ha) v : ℝ) : ℂ) ^
+        weightedSimplexWeight w o * v.val o), by
+    rw [mem_delzantLevel_weightedSimplex_iff_sum_norm_sq, ContinuousLinearEquiv.symm_apply_apply]
+    refine .trans (Finset.sum_congr rfl fun o _ ↦ ?_)
+      (scaledNormSq_levelScale (weightedSimplexWeight_ne_zero hw) (mul_pos two_pos ha) v)
     rw [PiLp.toLp_apply, norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg
-      (levelScale_pos hw ha v).le]
+      (levelScale_pos (weightedSimplexWeight_ne_zero hw) (mul_pos two_pos ha) v).le]
     ring⟩
 
 /-- The complex coordinates of `levelPoint v` are the weighted scaling of `v` by its positive
@@ -434,13 +439,15 @@ real scaling onto the level. -/
 private theorem complexEuclideanEquivRealProd_symm_levelPoint (hw : ∀ k, w k ≠ 0) (ha : 0 < a)
     (v : {v : Option κ → ℂ // v ≠ 0}) :
     ⇑((complexEuclideanEquivRealProd (Option κ)).symm (levelPoint hw ha v)) =
-      weightedScale (weightedSimplexWeight w) (levelUnit hw ha v) v.val := by
+      weightedScale (weightedSimplexWeight w)
+        (levelUnit (weightedSimplexWeight_ne_zero hw) (mul_pos two_pos ha) v) v.val := by
   funext o
   simp [levelPoint, levelUnit]
 
 private theorem continuous_levelPoint (hw : ∀ k, w k ≠ 0) (ha : 0 < a) :
     Continuous (levelPoint (κ := κ) (w := w) hw ha) := by
-  have hs := continuous_levelScale (κ := κ) (w := w) hw ha
+  have hs := continuous_levelScale (ι := Option κ) (weightedSimplexWeight_ne_zero hw)
+    (mul_pos two_pos ha)
   refine Continuous.subtype_mk ((complexEuclideanEquivRealProd (Option κ)).continuous.comp
     ((PiLp.continuous_toLp 2 _).comp (continuous_pi fun o ↦ ?_))) _
   exact ((Complex.continuous_ofReal.comp hs).pow _).mul
@@ -452,8 +459,9 @@ private theorem mk_levelPoint_weightedScale (hw : ∀ k, w k ≠ 0) (ha : 0 < a)
     mk (levelPoint hw ha ⟨weightedScale (weightedSimplexWeight w) c v,
       weightedScale_ne_zero _ v.property⟩) = mk (levelPoint hw ha v) := by
   rw [mk_eq_mk_iff_weightedProjectiveSpace_mk_eq ha, WeightedProjectiveSpace.mk_eq_mk_iff]
-  refine ⟨levelUnit hw ha ⟨weightedScale (weightedSimplexWeight w) c v,
-      weightedScale_ne_zero _ v.property⟩ * c * (levelUnit hw ha v)⁻¹, ?_⟩
+  refine ⟨levelUnit (weightedSimplexWeight_ne_zero hw) (mul_pos two_pos ha)
+      ⟨weightedScale (weightedSimplexWeight w) c v, weightedScale_ne_zero _ v.property⟩ * c *
+      (levelUnit (weightedSimplexWeight_ne_zero hw) (mul_pos two_pos ha) v)⁻¹, ?_⟩
   rw [complexEuclideanEquivRealProd_symm_levelPoint, complexEuclideanEquivRealProd_symm_levelPoint,
     ← weightedScale_mul, ← weightedScale_mul, inv_mul_cancel_right]
 
@@ -519,7 +527,7 @@ theorem weightedSimplexHomeomorph_symm_mk (hw : ∀ k, w k ≠ 0) (ha : 0 < a)
 the residual torus sends the weighted line `[v]` to the covector with coordinates
 `(t ^ w k)² |v_(some k)|² / 2`, where `t > 0` is the real scaling of `v` onto the weighted sphere:
 `∑ o, W o (t ^ W o)² |v_o|² = 2a` for the weights `W = (1, w)`. Such a `t` exists and is unique
-(`TauCeti.Toric.existsUnique_pos_sum_weightedSimplexWeight_eq`). -/
+(`TauCeti.Toric.existsUnique_pos_sum_natCast_mul_pow_sq_mul_norm_sq_eq`). -/
 theorem reducedMomentMap_weightedSimplexHomeomorph_symm_mk_apply (hw : ∀ k, w k ≠ 0)
     (ha : 0 < a) {v : Option κ → ℂ} (hv : v ≠ 0) {t : ℝ} (ht : 0 < t)
     (hvt : ∑ o, (weightedSimplexWeight w o : ℝ) * (t ^ weightedSimplexWeight w o) ^ 2 *
@@ -540,7 +548,8 @@ theorem reducedMomentMap_weightedSimplexHomeomorph_symm_mk_apply (hw : ∀ k, w 
     Int.cast_one, simplexSupport_some, add_zero] at hk
   rw [hk]
   -- The coordinates of `levelPoint v` are the weighted scaling of `v` by `t`.
-  have hs : levelScale hw ha ⟨v, hv⟩ = t := levelScale_eq hw ha _ ht hvt
+  have hs : levelScale (weightedSimplexWeight_ne_zero hw) (mul_pos two_pos ha) ⟨v, hv⟩ = t :=
+    levelScale_eq (weightedSimplexWeight_ne_zero hw) (mul_pos two_pos ha) _ ht hvt
   have h := congrArg (‖·‖ ^ 2)
     (congrFun (complexEuclideanEquivRealProd_symm_levelPoint hw ha ⟨v, hv⟩) (some k))
   simp only [complexEuclideanEquivRealProd_symm_apply, Complex.sq_norm, Complex.normSq_add_mul_I,

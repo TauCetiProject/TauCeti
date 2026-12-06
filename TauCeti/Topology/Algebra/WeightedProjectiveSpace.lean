@@ -19,15 +19,17 @@ weighted scaling
 
 (`TauCeti.weightedScale w c z`), which preserves the nonzero vectors. The *weighted projective
 space* `ℙ_w(K)` (`TauCeti.WeightedProjectiveSpace K w`) is the quotient of the nonzero vectors by
-this action, with the quotient topology when `K` is a topological field. For `ι = Fin (n + 1)` and
-`K = ℂ` this is the weighted projective space `ℙ(w₀, …, wₙ)`. For unit weights the action is the
-scalar action, and the quotient is homeomorphic to the projective space `ℙ K (ι → K)` with its
-quotient topology (`TauCeti.WeightedProjectiveSpace.homeomorphProjectivization`).
+this action, with the quotient topology when `K` is a topological field. The definition accepts
+any field and any weights, including zero weights, and is then just this orbit quotient. For unit
+weights the action is the scalar action, and the quotient is homeomorphic to the projective space
+`ℙ K (ι → K)` with its quotient topology
+(`TauCeti.WeightedProjectiveSpace.homeomorphProjectivization`).
 
-Weighted projective spaces are the basic examples of toric orbifolds: a point whose nonzero
-coordinates have weights with a common factor `d > 1` is fixed by the `d`-th roots of unity, so
-it is an orbifold point. The quotient here records only the topology; finite stabilizers are not
-erased from the action, and are recorded separately where they are needed.
+The classical case is `K = ℂ`, `ι = Fin (n + 1)` and positive weights `w i > 0`: then the quotient
+is the weighted projective space `ℙ(w₀, …, wₙ)`, a basic example of a toric orbifold. There a
+point whose nonzero coordinates have weights with a common factor `d > 1` is fixed by the `d`-th
+roots of unity, so it is an orbifold point. The quotient here records only the topology; finite
+stabilizers are not erased from the action, and are recorded separately where they are needed.
 
 ## Main definitions
 
