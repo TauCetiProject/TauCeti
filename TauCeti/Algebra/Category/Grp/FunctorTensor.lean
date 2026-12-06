@@ -134,7 +134,6 @@ noncomputable def assoc (M N K : C ⥤ AddCommGrpCat.{w}) :
       (TensorProduct.ext_threefold fun _ _ _ ↦ rfl))
 
 /-- Evaluation of `(assoc M N K).hom` on a pure triple tensor. -/
--- The `show` annotations specify the wrapped `AddCommGrpCat` object types for `simpNF` matching.
 @[simp]
 lemma assoc_hom_app_tmul (M N K : C ⥤ AddCommGrpCat.{w}) (c : C)
     (m : M.obj c) (n : N.obj c) (k : K.obj c) :
@@ -146,7 +145,6 @@ lemma assoc_hom_app_tmul (M N K : C ⥤ AddCommGrpCat.{w}) (c : C)
   TensorProduct.assoc_tmul m n k
 
 /-- Evaluation of `(assoc M N K).inv` on a pure triple tensor. -/
--- The `show` annotations specify the wrapped `AddCommGrpCat` object types for `simpNF` matching.
 @[simp]
 lemma assoc_inv_app_tmul (M N K : C ⥤ AddCommGrpCat.{w}) (c : C)
     (m : M.obj c) (n : N.obj c) (k : K.obj c) :
@@ -156,6 +154,28 @@ lemma assoc_inv_app_tmul (M N K : C ⥤ AddCommGrpCat.{w}) (c : C)
       (show (((objectwiseTensor C).obj (((objectwiseTensor C).obj M).obj N)).obj K).obj c
         from (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) ⊗ₜ k) :=
   TensorProduct.assoc_symm_tmul m n k
+
+/-- Normalize compositions of `objectwiseTensor` maps on pure tensors at default transparency.
+`simp` does not fire on `m ⊗ₜ n` under `(((objectwiseTensor C).obj M).obj N).obj c` at reducible
+transparency because `objectwiseTensor` is semireducible; centralizing the `rw` loop here avoids
+repeating it across naturality and coherence proofs. -/
+scoped macro "objectwiseTensor_tmul_rw" : tactic =>
+  `(tactic| repeat first
+    | rw [NatTrans.comp_app]
+    | rw [ConcreteCategory.comp_apply]
+    | rw [objectwiseTensor.map_app_app_tmul]
+    | rw [objectwiseTensor.obj_map_app_tmul]
+    | rw [objectwiseTensor.assoc_hom_app_tmul])
+
+/-- Variant of `objectwiseTensor_tmul_rw` that also rewrites with an extra pure-tensor rule `r`. -/
+scoped macro "objectwiseTensor_tmul_rw" "[" r:Lean.Parser.Tactic.rwRule "]" : tactic =>
+  `(tactic| repeat first
+    | rw [NatTrans.comp_app]
+    | rw [ConcreteCategory.comp_apply]
+    | rw [objectwiseTensor.map_app_app_tmul]
+    | rw [objectwiseTensor.obj_map_app_tmul]
+    | rw [objectwiseTensor.assoc_hom_app_tmul]
+    | rw [$r])
 
 /-- Naturality of `assoc` in all three variables. -/
 @[reassoc]
@@ -167,16 +187,7 @@ lemma assoc_naturality {K' : C ⥤ AddCommGrpCat.{w}} (α : M ⟶ M') (β : N �
       (assoc M N K).hom ≫ ((objectwiseTensor C).map α).app (((objectwiseTensor C).obj N).obj K) ≫
         ((objectwiseTensor C).obj M').map (((objectwiseTensor C).map β).app K ≫
           ((objectwiseTensor C).obj N').map γ) :=
-  hom_ext₃ fun c m n k ↦ by
-    -- `simp` rejects applications to `m ⊗ₜ n ⊗ₜ k` under `implicit` transparency because
-    -- `objectwiseTensor` is semireducible; `repeat first | rw [...]` normalizes order-independently
-    -- at default transparency.
-    repeat first
-      | rw [NatTrans.comp_app]
-      | rw [ConcreteCategory.comp_apply]
-      | rw [map_app_app_tmul]
-      | rw [obj_map_app_tmul]
-      | rw [assoc_hom_app_tmul]
+  hom_ext₃ fun _ _ _ _ ↦ by objectwiseTensor_tmul_rw
 
 /-- The symmetry isomorphism `M ⊗ N ≅ N ⊗ M` for objectwise tensor products. -/
 noncomputable def comm (M N : C ⥤ AddCommGrpCat.{w}) :
@@ -188,7 +199,6 @@ noncomputable def comm (M N : C ⥤ AddCommGrpCat.{w}) :
     fun _ ↦ AddCommGrpCat.tensor_hom_ext fun _ _ ↦ rfl
 
 /-- Evaluation of `(comm M N).hom` on a pure tensor. -/
--- The `show` annotations specify the wrapped `AddCommGrpCat` object types for `simpNF` matching.
 @[simp]
 lemma comm_hom_app_tmul (M N : C ⥤ AddCommGrpCat.{w}) (c : C) (m : M.obj c) (n : N.obj c) :
     ((comm M N).hom.app c) (show (((objectwiseTensor C).obj M).obj N).obj c from m ⊗ₜ n) =
@@ -196,7 +206,6 @@ lemma comm_hom_app_tmul (M N : C ⥤ AddCommGrpCat.{w}) (c : C) (m : M.obj c) (n
   TensorProduct.comm_tmul ℤ (M.obj c) (N.obj c) m n
 
 /-- Evaluation of `(comm M N).inv` on a pure tensor. -/
--- The `show` annotations specify the wrapped `AddCommGrpCat` object types for `simpNF` matching.
 @[simp]
 lemma comm_inv_app_tmul (M N : C ⥤ AddCommGrpCat.{w}) (c : C) (n : N.obj c) (m : M.obj c) :
     ((comm M N).inv.app c) (show (((objectwiseTensor C).obj N).obj M).obj c from n ⊗ₜ m) =
@@ -216,13 +225,7 @@ lemma comm_naturality (α : M ⟶ M') (β : N ⟶ N') :
         (comm M' N').hom =
       (comm M N).hom ≫ ((objectwiseTensor C).map β).app M ≫
         ((objectwiseTensor C).obj N').map α :=
-  hom_ext fun c m n ↦ by
-    repeat first
-      | rw [NatTrans.comp_app]
-      | rw [ConcreteCategory.comp_apply]
-      | rw [map_app_app_tmul]
-      | rw [obj_map_app_tmul]
-      | rw [comm_hom_app_tmul]
+  hom_ext fun _ _ _ ↦ by objectwiseTensor_tmul_rw [comm_hom_app_tmul]
 
 /-- The two ways of tensoring a pair of maps agree. -/
 lemma map_app_comp_map (α : M ⟶ M') (β : N ⟶ N') :
