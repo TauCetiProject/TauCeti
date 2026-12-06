@@ -245,12 +245,12 @@ lemma spectralObjectMap_filtrationFunctorMap_hom_app_comp_filtrationAbutmentIso_
     ((spectralObjectMap (filtrationFunctorMap hF hG f hf)).hom n).app
         (mk₁ (homOfLE (bot_le : (⊥ : EInt) ≤ ⊤))) ≫ (filtrationAbutmentIso G hG n).hom =
       (filtrationAbutmentIso F hF n).hom ≫ HomologicalComplex.homologyMap f n := by
-  rw [filtrationAbutmentIso_hom, filtrationAbutmentIso_hom, ← Category.assoc,
-    spectralObjectMap_hom_app_spectralObjectHIsoCokernel_hom, Category.assoc, Category.assoc,
-    ← HomologicalComplex.homologyMap_comp, ← HomologicalComplex.homologyMap_comp]
-  congr 2
-  refine coequalizer.hom_ext ?_
-  simp [filtrationFunctorArrow]
+  rw [filtrationAbutmentIso_def, filtrationAbutmentIso_def, Iso.trans_hom, Iso.trans_hom,
+    spectralObjectMap_hom_app_spectralObjectHBotIso_hom_assoc
+      (isZero_filtrationFunctor_obj_bot F hF) (isZero_filtrationFunctor_obj_bot G hG)]
+  simp only [HomologicalComplex.homologyMapIso_hom, asIso_hom,
+    ← HomologicalComplex.homologyMap_comp, filtrationFunctorArrow, filtrationFunctorMap_app_comp,
+    Category.assoc]
 
 end FiltrationMap
 

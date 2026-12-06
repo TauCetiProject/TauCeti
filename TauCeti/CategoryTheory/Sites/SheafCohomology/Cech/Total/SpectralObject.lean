@@ -98,7 +98,8 @@ omit [HasFiniteProducts C] [HasProducts.{w} A] [HasCoproducts.{0} A] in
 /-- The piece at `⊥` of the filtration of a presheaf of complexes by internal degree is zero. -/
 lemma isZero_presheafStupidFiltration_obj_bot (P : Cᵒᵖ ⥤ CochainComplex A ℤ) :
     IsZero ((presheafStupidFiltration P).obj ⊥) :=
-  Functor.isZero _ fun X ↦ CochainComplex.isZero_stupidFiltrationFunctor_obj_obj_bot (P.obj X)
+  Functor.isZero _ fun X ↦
+    CochainComplex.isZero_filtrationFunctor_obj_bot _ (P.obj X).monotone_stupidFiltration
 
 /-! ### Spectral objects -/
 

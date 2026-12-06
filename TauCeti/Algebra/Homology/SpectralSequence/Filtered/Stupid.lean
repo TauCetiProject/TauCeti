@@ -752,11 +752,6 @@ lemma stupidFiltrationFunctor_map (f : K ⟶ L) :
       filtrationFunctorMap _ _ f (stupidFiltration_factors f) :=
   (rfl)
 
-/-- The piece at `⊥` of the brutal filtration of a complex is zero. -/
-lemma isZero_stupidFiltrationFunctor_obj_obj_bot (K : CochainComplex C ℤ) :
-    IsZero (((stupidFiltrationFunctor C).obj K).obj ⊥) :=
-  isZero_filtrationFunctor_obj_bot _ _
-
 end Functoriality
 
 end CochainComplex

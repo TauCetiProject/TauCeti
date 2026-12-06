@@ -58,6 +58,14 @@ noncomputable def filtrationAbutmentIso (n : ℤ) :
   spectralObjectHBotIso _ (isZero_filtrationFunctor_obj_bot F hF) ⊤ n ≪≫
     HomologicalComplex.homologyMapIso (asIso (filtrationFunctorArrow F hF ⊤)) n
 
+/-- The isomorphism `filtrationAbutmentIso` is `spectralObjectHBotIso` at `⊤` followed by the
+isomorphism in cohomology induced by the identification of the stage at `⊤` with `K`. -/
+lemma filtrationAbutmentIso_def (n : ℤ) :
+    filtrationAbutmentIso F hF n =
+      spectralObjectHBotIso _ (isZero_filtrationFunctor_obj_bot F hF) ⊤ n ≪≫
+        HomologicalComplex.homologyMapIso (asIso (filtrationFunctorArrow F hF ⊤)) n :=
+  (rfl)
+
 /-- The isomorphism `filtrationAbutmentIso` is induced by the map from the cokernel of
 `F_⊥ ⟶ K`, which is zero, to `K`. -/
 lemma filtrationAbutmentIso_hom (n : ℤ) :
