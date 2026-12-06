@@ -41,7 +41,16 @@ theorem rowStack_apply (K : ι → Matrix m n R) (p : m × ι) (j : n) :
     rowStack K p j = K p.2 p.1 j :=
   (rfl)
 
+/-- Right multiplication of a row stack multiplies every row block by the same matrix. -/
+@[simp]
+theorem rowStack_mul [AddCommMonoid R] [Mul R] [Fintype n]
+    (K : ι → Matrix m n R) (B : Matrix n k R) :
+    rowStack K * B = rowStack (fun j ↦ K j * B) := by
+  ext i j
+  simp only [Matrix.mul_apply, rowStack_apply]
+
 /-- Left multiplication by a block diagonal matrix acts on each row block separately. -/
+@[simp]
 theorem blockDiagonal_mul_rowStack [NonUnitalNonAssocSemiring R]
     [Fintype k] [Fintype ι] [DecidableEq ι] (A : ι → Matrix m k R) (K : ι → Matrix k n R) :
     blockDiagonal A * rowStack K = rowStack (fun j ↦ A j * K j) := by
