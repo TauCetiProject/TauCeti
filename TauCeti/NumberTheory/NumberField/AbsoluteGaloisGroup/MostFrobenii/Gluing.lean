@@ -10,7 +10,7 @@ public import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.
 public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.Topology.Instances.Matrix
 -- Non-public: used only inside proofs.
-import Mathlib.GroupTheory.Subgroup.Simple
+import TauCeti.GroupTheory.QuotientGroup.Extension
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Charpoly
 import TauCeti.NumberTheory.NumberField.AbsoluteGaloisGroup.MostFrobenii.Density
 import TauCeti.RepresentationTheory.BrauerNesbitt
@@ -27,33 +27,31 @@ semisimple representation `ρ₀ : N₀ →* GL n K` on an open normal subgroup 
 `N t ≤ G_F`, all satisfying fiberwise characteristic-polynomial approximation by a common
 polynomial family `P : FrobeniusDatum F → K[X]` along `mostFrobenii F`.
 
-Suppose further that a set `I ⊆ G_F` meets every coset of `N₀` inside every subgroup containing it
-(`I ⊆ H → N₀ ⊔ H = ⊤`), that every conjugate of an element of `I` lies in `ker (ρ t)` for every `t`,
-and that every Frobenius datum `y : FrobeniusDatum F` has `y.frob ∈ N t` for some `t`. Then `ρ₀`
-extends to a continuous semisimple representation `R : G_F →* GL n K` that is conjugate to `ρ t` on
-each `N t` and satisfies characteristic-polynomial approximation by `P` along `mostFrobenii F`
+Suppose further that `N₀` together with a set `I ⊆ G_F` generates `G_F` (equivalently
+`N₀ ⊔ Subgroup.closure I = ⊤`, stated here as `∀ H, I ⊆ H → N₀ ⊔ H = ⊤`), that every conjugate of
+an element of `I` lies in `ker (ρ t)` for every `t`, and that every Frobenius datum
+`y : FrobeniusDatum F` has `y.frob ∈ N t` for some `t`. Then `ρ₀` extends to a continuous
+semisimple representation `R : G_F →* GL n K` that is conjugate to `ρ t` on each `N t` and
+satisfies characteristic-polynomial approximation by `P` along `mostFrobenii F`
 (`TauCeti.GaloisRep.exists_glued_of_open_subgroups`).
 
 The proof proceeds in three modular steps:
-1. `TauCeti.GaloisRep.existsUnique_extend_of_sup_eq_top`: a group homomorphism `ρ₀ : N₀ →* M` that
-   vanishes on `N₀ ⊓ K` for a normal subgroup `K` with `N₀ ⊔ K = ⊤` extends uniquely to a
-   homomorphism `R : G →* M` killing `K`.
+1. `MonoidHom.existsUnique_extend_of_sup_eq_top` (in `TauCeti.GroupTheory.QuotientGroup.Extension`):
+   a homomorphism `ρ₀ : N₀ →* M` that vanishes on `N₀ ⊓ K` for a normal subgroup `K` with
+   `N₀ ⊔ K = ⊤` extends uniquely to `R : G →* M` killing `K`.
 2. `TauCeti.GaloisRep.exists_conj_on_inf_of_mostFrobenii_approx`: two continuous semisimple
    representations on open normal subgroups of `G_F` sharing characteristic-polynomial approximation
    along `mostFrobenii F` have equal characteristic polynomials on the intersection (by
    `TauCeti.GaloisRep.charpoly_eq_of_mostFrobeniiAt_approx`) and are therefore conjugate there by
-   Clifford's theorem (`Representation.isSemisimpleRepresentation_comp_subtype`) and Brauer–Nesbitt
-   (`Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation`).
+   Clifford's theorem (`Representation.isSemisimpleRepresentation_comp_subtype`), Brauer–Nesbitt
+   (`Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation`), and
+   `Representation.exists_conj_of_ofGL_equiv`.
 3. `TauCeti.GaloisRep.eventually_mostFrobenii_approx_of_locally_conj`: local conjugacy on a
    covering family of open subgroups transfers fiberwise characteristic-polynomial approximation
    along `mostFrobenii F` via Chebotarev existence (`IsOpen.exists_frobeniusDatum_mem`).
 
 ## Main results
 
-* `TauCeti.GaloisRep.existsUnique_extend_of_sup_eq_top`: unique extension of a homomorphism across
-  a normal subgroup `K` with `N₀ ⊔ K = ⊤` and `N₀ ⊓ K ≤ ker ρ₀`.
-* `TauCeti.GaloisRep.isSemisimpleRepresentation_ofGL_iff_comp_subtype`: a representation killing a
-  normal subgroup `K` with `N₀ ⊔ K = ⊤` is semisimple iff its restriction to `N₀` is semisimple.
 * `TauCeti.GaloisRep.exists_conj_on_inf_of_mostFrobenii_approx`: conjugacy on `N₀ ⊓ N₁` of two
   continuous semisimple representations on open normal subgroups sharing characteristic-polynomial
   approximation along `mostFrobenii F`.
@@ -80,67 +78,6 @@ open Filter Topology NumberField
 open scoped Polynomial Pointwise
 
 namespace TauCeti.GaloisRep
-
-section Extension
-
-/-- If `N₀` and a normal subgroup `K` of `G` satisfy `N₀ ⊔ K = ⊤`, then any group homomorphism
-`ρ₀ : N₀ →* M` vanishing on `N₀ ⊓ K` extends uniquely to a homomorphism `R : G →* M` with
-`R.comp N₀.subtype = ρ₀` and `K ≤ R.ker`. -/
-theorem existsUnique_extend_of_sup_eq_top {G M : Type*} [Group G] [Group M]
-    {N₀ K : Subgroup G} [K.Normal] (ρ₀ : N₀ →* M) (h_sup : N₀ ⊔ K = ⊤)
-    (h_ker : ∀ y : N₀, (y : G) ∈ K → ρ₀ y = 1) :
-    ∃! R : G →* M, R.comp N₀.subtype = ρ₀ ∧ K ≤ R.ker := by
-  have h_mem (g : G) : ∃ x ∈ N₀, ∃ k ∈ K, x * k = g :=
-    Set.mem_mul.mp ((Subgroup.mul_normal N₀ K).symm ▸ h_sup.symm ▸ Subgroup.mem_top g)
-  choose x hx k hk hxk using h_mem
-  have hmk (g : G) : (QuotientGroup.mk (x g) : G ⧸ K) = QuotientGroup.mk g := by
-    nth_rw 2 [← hxk g]
-    rw [QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr (hk g), mul_one]
-  have h_eq {a b : N₀} (h : (a : G)⁻¹ * b ∈ K) : ρ₀ a = ρ₀ b :=
-    (ρ₀.eq_iff.mpr (h_ker (a⁻¹ * b) h)).symm
-  refine ⟨MonoidHom.mk' (fun g ↦ ρ₀ ⟨x g, hx g⟩) fun a b ↦ ?_, ⟨?_, ?_⟩, ?_⟩
-  · rw [← ρ₀.map_mul]
-    refine h_eq (QuotientGroup.eq.mp ?_)
-    rw [hmk (a * b), QuotientGroup.mk_mul, ← hmk a, ← hmk b, Subgroup.coe_mul,
-      QuotientGroup.mk_mul]
-  · ext a
-    exact h_eq (QuotientGroup.eq.mp (hmk a))
-  · intro g hg
-    refine h_ker ⟨x g, hx g⟩ ?_
-    simp only [eq_mul_inv_of_mul_eq (hxk g)]
-    exact K.mul_mem hg (K.inv_mem (hk g))
-  · rintro R' ⟨hR'_comp, hR'_ker⟩
-    ext g
-    nth_rw 1 [← hxk g]
-    rw [R'.map_mul, MonoidHom.mem_ker.mp (hR'_ker (hk g)), mul_one]
-    exact DFunLike.congr_fun hR'_comp ⟨x g, hx g⟩
-
-/-- If `N₀ ⊔ K = ⊤` with `K` normal and `R : G →* GL n A` kills `K`, then `Representation.ofGL R`
-is semisimple if and only if its restriction to `N₀` is semisimple. -/
-theorem isSemisimpleRepresentation_ofGL_iff_comp_subtype {G A n : Type*} [Group G] [Field A]
-    [Fintype n] [DecidableEq n] {N₀ K : Subgroup G} [K.Normal] (R : G →* GL n A)
-    (h_sup : N₀ ⊔ K = ⊤) (h_ker : K ≤ R.ker) :
-    (Representation.ofGL R).IsSemisimpleRepresentation ↔
-      (Representation.ofGL (R.comp N₀.subtype)).IsSemisimpleRepresentation := by
-  let Rbar : (G ⧸ K) →* GL n A := QuotientGroup.lift K R h_ker
-  have h_surj : Function.Surjective ((QuotientGroup.mk' K).comp N₀.subtype) := fun q ↦ by
-    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
-    have hg : g ∈ (N₀ : Set G) * (K : Set G) := by
-      rw [← Subgroup.mul_normal, h_sup]; exact Subgroup.mem_top g
-    obtain ⟨x, hx, k, hk, hxk⟩ := Set.mem_mul.mp hg
-    refine ⟨⟨x, hx⟩, ?_⟩
-    simp only [MonoidHom.comp_apply, Subgroup.coe_subtype, QuotientGroup.mk'_apply]
-    rw [← hxk, QuotientGroup.mk_mul, (QuotientGroup.eq_one_iff _).mpr hk, mul_one]
-  have h_eq : (Representation.ofGL Rbar).comp (QuotientGroup.mk' K) = Representation.ofGL R := by
-    ext g v i; simp [Rbar]
-  have h_eq₀ : (Representation.ofGL Rbar).comp ((QuotientGroup.mk' K).comp N₀.subtype) =
-      Representation.ofGL (R.comp N₀.subtype) := by
-    ext x v i; simp [Rbar]
-  rw [← h_eq, ← h_eq₀,
-    MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ (QuotientGroup.mk'_surjective K),
-    MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ h_surj]
-
-end Extension
 
 section Gluing
 
@@ -197,20 +134,7 @@ theorem exists_conj_on_inf_of_mostFrobenii_approx {K n : Type*} [Field K]
       (fun i U hU ↦ (hρ₁_approx i U hU).filter_mono (mostFrobeniiAt_le_mostFrobenii _)) rfl
   obtain ⟨e⟩ := Representation.nonempty_equiv_of_charpoly_eq_of_isSemisimpleRepresentation
     (Representation.ofGL (ρ₀.comp ι₀)) (Representation.ofGL (ρ₁.comp ι₁)) h_cp
-  let Q : GL n K := ⟨LinearMap.toMatrix' e.toLinearEquiv.symm.toLinearMap,
-    LinearMap.toMatrix' e.toLinearEquiv.toLinearMap,
-    by rw [← LinearMap.toMatrix'_comp, LinearEquiv.comp_coe,
-         LinearEquiv.self_trans_symm, LinearEquiv.refl_toLinearMap, LinearMap.toMatrix'_id],
-    by rw [← LinearMap.toMatrix'_comp, LinearEquiv.comp_coe,
-         LinearEquiv.symm_trans_self, LinearEquiv.refl_toLinearMap, LinearMap.toMatrix'_id]⟩
-  refine ⟨Q, fun g ↦ Units.ext (Matrix.toLinAlgEquiv'.injective (LinearMap.ext fun v ↦ ?_))⟩
-  have hQ_val (w) : Q.val.mulVec w = e.symm w :=
-    congrArg (· w) (LinearMap.mulVecLin_toMatrix' e.toLinearEquiv.symm.toLinearMap)
-  have hQ_inv (w) : (↑Q⁻¹ : Matrix n n K).mulVec w = e w :=
-    congrArg (· w) (LinearMap.mulVecLin_toMatrix' e.toLinearEquiv.toLinearMap)
-  simp only [Units.val_mul, map_mul, mul_apply_eq_comp, Matrix.toLinAlgEquiv'_apply, hQ_inv, hQ_val]
-  simpa [Representation.ofGL_apply, ι₀, ι₁] using
-    congrArg e.symm (Representation.IntertwiningMap.isIntertwining _ _ e.toIntertwiningMap g v)
+  exact Representation.exists_conj_of_ofGL_equiv e
 
 /-- If `R : G_F →* GL n K` is conjugate on each open subgroup `N t` to a representation `ρ t`
 satisfying fiberwise approximation by `P` at coefficient index `i` along `mostFrobenii F`, and
@@ -255,12 +179,12 @@ theorem eventually_mostFrobenii_approx_of_locally_conj {K n ι : Type*} [CommRin
 Let `ρ₀` on an open normal subgroup `N₀ ≤ G_F` and `ρ t` (`t : ι`) on open normal
 subgroups `N t ≤ G_F` be continuous semisimple representations into `GL n K` over a Hausdorff
 topological field `K` (of arbitrary characteristic), all satisfying fiberwise
-characteristic-polynomial approximation by `P` along `mostFrobenii F`. Suppose `I ⊆ G_F` generates
-coset representatives of `N₀` inside every subgroup containing it (`I ⊆ H → N₀ ⊔ H = ⊤`), every
-conjugate of an element of `I` lies in `ker (ρ t)` for all `t`, and every Frobenius datum has its
-Frobenius element in some `N t`. Then `ρ₀` extends to a continuous semisimple representation
-`R : G_F →* GL n K` conjugate to `ρ t` on each `N t` and satisfying characteristic-polynomial
-approximation by `P` along `mostFrobenii F`. -/
+characteristic-polynomial approximation by `P` along `mostFrobenii F`. Suppose `N₀` together with
+`I ⊆ G_F` generates `G_F` (equivalently `N₀ ⊔ Subgroup.closure I = ⊤`, stated as
+`∀ H, I ⊆ H → N₀ ⊔ H = ⊤`), every conjugate of an element of `I` lies in `ker (ρ t)` for all `t`,
+and every Frobenius datum has its Frobenius element in some `N t`. Then `ρ₀` extends to a
+continuous semisimple representation `R : G_F →* GL n K` conjugate to `ρ t` on each `N t` and
+satisfying characteristic-polynomial approximation by `P` along `mostFrobenii F`. -/
 theorem exists_glued_of_open_subgroups {K n ι : Type*} [Field K]
     [TopologicalSpace K] [IsTopologicalRing K] [T2Space K] [Fintype n] [DecidableEq n]
     {P : FrobeniusDatum F → K[X]}
@@ -310,12 +234,12 @@ theorem exists_glued_of_open_subgroups {K n ι : Type*} [Field K]
     obtain ⟨t₀, -⟩ := h_frob y₀
     simpa [Subtype.ext (one_mul (y : Field.absoluteGaloisGroup F))] using
       h_conj t₀ 1 y hy (by simp [y.prop])
-  obtain ⟨R, ⟨hR_comp, hR_ker⟩, -⟩ := existsUnique_extend_of_sup_eq_top ρ₀ h_sup h_ker
+  obtain ⟨R, ⟨hR_comp, hR_ker⟩, -⟩ := ρ₀.existsUnique_extend_of_sup_eq_top h_sup h_ker
   have hR_cont : Continuous R :=
     continuous_of_continuousAt_one R fun W hW ↦ hN₀_open.isOpenMap_subtypeVal.nhds_le 1
       ((hρ₀_cont.congr (DFunLike.congr_fun hR_comp.symm)).tendsto 1 hW)
   have hR_ss : (Representation.ofGL R).IsSemisimpleRepresentation :=
-    (isSemisimpleRepresentation_ofGL_iff_comp_subtype R h_sup hR_ker).mpr (hR_comp.symm ▸ hρ₀_ss)
+    (R.isSemisimpleRepresentation_ofGL_iff_comp_subtype h_sup hR_ker).mpr (hR_comp.symm ▸ hρ₀_ss)
   have hR_conj (t : ι) (g : N t) : R g = Q t * ρ t g * (Q t)⁻¹ := by
     obtain ⟨x, hx, k, hk, hxk⟩ := h_decomp g
     have hg_inv : (g : Field.absoluteGaloisGroup F) * k⁻¹ ∈ N₀ := by

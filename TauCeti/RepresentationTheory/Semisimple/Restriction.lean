@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Induction.Clifford.Basic
+public import TauCeti.RepresentationTheory.OfGL
 public import TauCeti.RepresentationTheory.Subrepresentation.RelativeMaschke
 public import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
+import Mathlib.GroupTheory.QuotientGroup.Basic
 
 /-!
 # Semisimplicity under restriction to normal and finite-index subgroups
@@ -30,6 +32,9 @@ indices that occur are finite.
   (`Representation.isSemisimpleRepresentation_comp_subtype_of_normal_le`): restrict to `N`, then
   apply the relative Maschke theorem (`Representation.isSemisimpleRepresentation_of_comp_subtype`)
   to `N ≤ H`.
+* **Restriction across a complementary normal kernel.** If `N₀ ⊔ K = ⊤` with `K` normal and
+  `R : G →* GL n k` kills `K`, then `Representation.ofGL R` is semisimple if and only if its
+  restriction to `N₀` is semisimple (`MonoidHom.isSemisimpleRepresentation_ofGL_iff_comp_subtype`).
 
 ## References
 
@@ -85,3 +90,28 @@ theorem isSemisimpleRepresentation_comp_subtype_of_normal_le (ρ : Representatio
   exact isSemisimpleRepresentation_of_comp_subtype _ (N.subgroupOf H)
 
 end Representation
+
+/-- If `N₀ ⊔ K = ⊤` with `K` normal and `R : G →* GL n A` kills `K`, then `Representation.ofGL R`
+is semisimple if and only if its restriction to `N₀` is semisimple. -/
+theorem MonoidHom.isSemisimpleRepresentation_ofGL_iff_comp_subtype {G A n : Type*} [Group G]
+    [Field A] [Fintype n] [DecidableEq n] {N₀ K : Subgroup G} [K.Normal] (R : G →* GL n A)
+    (h_sup : N₀ ⊔ K = ⊤) (h_ker : K ≤ R.ker) :
+    (Representation.ofGL R).IsSemisimpleRepresentation ↔
+      (Representation.ofGL (R.comp N₀.subtype)).IsSemisimpleRepresentation := by
+  let Rbar : (G ⧸ K) →* GL n A := QuotientGroup.lift K R h_ker
+  have h_surj : Function.Surjective ((QuotientGroup.mk' K).comp N₀.subtype) := by
+    intro q
+    obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective q
+    have hg : g ∈ ((N₀ ⊔ K : Subgroup G) : Set G) := h_sup ▸ Subgroup.mem_top g
+    rw [Subgroup.mul_normal] at hg
+    obtain ⟨x, hx, k, hk, rfl⟩ := Set.mem_mul.mp hg
+    refine ⟨⟨x, hx⟩, ?_⟩
+    simp [(QuotientGroup.eq_one_iff k).mpr hk]
+  have h_eq : (Representation.ofGL Rbar).comp (QuotientGroup.mk' K) = Representation.ofGL R := by
+    ext g v i; simp [Rbar]
+  have h_eq₀ : (Representation.ofGL Rbar).comp ((QuotientGroup.mk' K).comp N₀.subtype) =
+      Representation.ofGL (R.comp N₀.subtype) := by
+    ext x v i; simp [Rbar]
+  rw [← h_eq, ← h_eq₀,
+    MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ (QuotientGroup.mk'_surjective K),
+    MonoidHom.isSemisimpleRepresentation_comp_surjective_iff _ h_surj]
