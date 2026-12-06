@@ -242,7 +242,8 @@ theorem range_algebraMap_lt_regularSubring_zero_inf_integers_infty :
         simpa [add_comm] using RatFunc.algebraMap_ne_zero hne
       have h1' : (1 + RatFunc.X ^ 2 : RatFunc K) ≠ 0 := by rwa [add_comm]
       rw [hf]
-      simp
+      simp only [RatFunc.algebraMap_X, map_add, map_one, map_pow, map_mul,
+        RatFunc.branchPointAut_swap_zero_two_X, map_inv₀, inv_pow]
       field_simp
       ring
     have h0 : f ∈ regularSubring 0 := by

@@ -126,6 +126,7 @@ theorem mapRingHom_T (f : A →+* B) (n : ℤ) :
   simp only [T, AddMonoidAlgebra.mapRingHom_single, map_one]
 
 /-- A map of Laurent coefficient rings commutes with the inversion `T ↦ T⁻¹`. -/
+@[simp]
 theorem mapRingHom_invert {A B : Type*} [CommSemiring A] [CommSemiring B] (f : A →+* B)
     (p : A[T;T⁻¹]) :
     AddMonoidAlgebra.mapRingHom ℤ f (invert p) = invert (AddMonoidAlgebra.mapRingHom ℤ f p) :=

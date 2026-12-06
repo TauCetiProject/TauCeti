@@ -147,16 +147,12 @@ theorem X_sub_C_pow_dvd_of_mem_regularSubring {t : K} {f : RatFunc K}
     (hf : f ∈ regularSubring t) {n : ℕ} {g : K[X]}
     (h : f * algebraMap K[X] (RatFunc K) ((X - C t) ^ n) = algebraMap K[X] (RatFunc K) g) :
     (X - C t) ^ n ∣ g := by
-  have hden : algebraMap K[X] (RatFunc K) f.denom ≠ 0 :=
-    RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero f)
+  have hne : (X - C t) ^ n ≠ 0 := pow_ne_zero n (X_sub_C_ne_zero t)
   -- Clearing the reduced denominator gives `num(f) · (T - t)ⁿ = g · denom(f)` in `K[T]`, and
   -- `(T - t)ⁿ` is coprime to `denom(f)`, which does not vanish at `t`.
-  have key : f.num * (X - C t) ^ n = g * f.denom := by
-    apply RatFunc.algebraMap_injective K
-    have hnum : algebraMap K[X] (RatFunc K) f.num = f * algebraMap K[X] (RatFunc K) f.denom := by
-      rw [← div_eq_iff hden, RatFunc.num_div_denom]
-    rw [map_mul, map_mul, hnum, ← h]
-    ring
+  have key : f.num * (X - C t) ^ n = g * f.denom :=
+    (RatFunc.num_mul_eq_mul_denom_iff hne).mpr
+      (by rw [← h, mul_div_cancel_right₀ _ (RatFunc.algebraMap_ne_zero hne)])
   have hcop : IsCoprime ((X - C t) ^ n) f.denom :=
     ((irreducible_X_sub_C t).coprime_iff_not_dvd.mpr
       (by rw [dvd_iff_isRoot]; exact mem_regularSubring_iff.mp hf)).pow_left
@@ -230,7 +226,6 @@ theorem algebraMap_regularEval (t : K) (f : regularSubring t) :
 theorem isUnit_iff_regularEval_ne_zero {t : K} {f : regularSubring t} :
     IsUnit f ↔ regularEval t f ≠ 0 := by
   refine ⟨fun hf ↦ (hf.map (regularEval t)).ne_zero, fun hf ↦ ?_⟩
-  have hden := mem_regularSubring_iff.mp f.property
   rw [regularEval_apply, RatFunc.eval_id_eq_div, div_ne_zero_iff] at hf
   have hnum : (f : RatFunc K).num ≠ 0 := fun h ↦ hf.1 (by rw [h, eval_zero])
   -- The inverse `denom(f) / num(f)` is regular at `t`, since `num(f)` does not vanish there.
@@ -242,12 +237,9 @@ theorem isUnit_iff_regularEval_ne_zero {t : K} {f : regularSubring t} :
     rw [h, RatFunc.num_zero, eval_zero]
   exact IsUnit.of_mul_eq_one ⟨_, hinv⟩ (Subtype.ext (mul_inv_cancel₀ hf0))
 
-/-- `Rₜ` is a local ring: a sum of two nonunits has value `0 + 0 = 0` at `t`. -/
+/-- `Rₜ` is a local ring, being the valuation ring of the place `T = t`. -/
 instance (t : K) : IsLocalRing (regularSubring t) :=
-  .of_isUnit_or_isUnit_one_sub_self fun f ↦ by
-    simp only [isUnit_iff_regularEval_ne_zero, map_sub, map_one]
-    by_contra! h
-    simp [h.1] at h
+  inferInstanceAs (IsLocalRing (Place.adicOfIrreducible (irreducible_X_sub_C t)).integers)
 
 /-- **The kernel of evaluation.** The functions regular at `t` that vanish at `t` are the
 multiples of `T - t` in `Rₜ`. -/
@@ -264,16 +256,10 @@ theorem ker_regularEval (t : K) :
         (algebraMap K[X] (RatFunc K) (f : RatFunc K).denom)⁻¹ ∈ regularSubring t :=
       mul_mem (algebraMap_mem_regularSubring t h)
         ((inv_algebraMap_mem_regularSubring_iff (RatFunc.denom_ne_zero _)).mpr hden)
-    have hden' : algebraMap K[X] (RatFunc K) (f : RatFunc K).denom ≠ 0 :=
-      RatFunc.algebraMap_ne_zero (RatFunc.denom_ne_zero _)
-    have hnum : algebraMap K[X] (RatFunc K) (f : RatFunc K).num =
-        f * algebraMap K[X] (RatFunc K) (f : RatFunc K).denom := by
-      rw [← div_eq_iff hden', RatFunc.num_div_denom]
     refine Ideal.mem_span_singleton'.mpr ⟨⟨_, hmem⟩, Subtype.ext ?_⟩
-    rw [hh, map_mul] at hnum
     rw [Subring.coe_mul]
-    field_simp
-    linear_combination hnum
+    conv_rhs => rw [← RatFunc.num_div_denom (f : RatFunc K), hh, map_mul]
+    ring
   · rw [Ideal.span_le, Set.singleton_subset_iff, SetLike.mem_coe, RingHom.mem_ker,
       regularEval_algebraMap]
     simp
