@@ -204,17 +204,17 @@ theorem tendsto_sqrt_mul_jacobiTheta_neg_intCast_div_add_I_mul (m : ℤ) (N : �
     (fun r : Fin N ↦ cexp (-m * π * I * (r : ℕ) ^ 2 / N)) (fun r ↦ (r : ℕ) / N)
 
 /-- The inverted rational cusp and its transformed theta argument. -/
-private theorem theta_cusp_inversion (m n : ℕ) [NeZero m] [NeZero n] {t : ℝ} (ht : 0 < t)
+private theorem theta_cusp_inversion (m n : ℕ) [NeZero m] [NeZero n] {t : ℝ} (ht : t ≠ 0)
     {τ δ : ℂ} (hτ : τ = -(m : ℂ) / n + I * t) (hδ : δ = -1 / τ - n / m) :
     (m : ℂ) ^ 2 * δ = -((m : ℂ) * n) * I * t / τ ∧
       -1 / ((m : ℂ) ^ 2 * δ) =
         1 / ((m : ℂ) * n) + I / ((((n : ℝ) ^ 2 : ℝ) : ℂ) * (t : ℝ)) := by
   have hmC : (m : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne m)
   have hnC : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (NeZero.ne n)
-  have htC : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht.ne'
+  have htC : (t : ℂ) ≠ 0 := ofReal_ne_zero.2 ht
   have hτ0 : τ ≠ 0 := fun h ↦ by
     have himτ : τ.im = t := by simp [hτ, Complex.div_im]
-    exact ht.ne' (by simpa only [himτ, Complex.zero_im] using congrArg im h)
+    exact ht (by simpa only [himτ, Complex.zero_im] using congrArg im h)
   have hq : -(m : ℂ) + I * n * t ≠ 0 := fun h ↦ hmC <| by
     simpa using congrArg re h
   obtain ⟨h₁, h₂⟩ := Complex.neg_inv_div_add_I_mul (neg_ne_zero.2 hmC) hnC htC hq
@@ -261,7 +261,7 @@ private theorem eventually_sqrt_mul_jacobiTheta_neg_div_add_I_mul_eq (m n : ℕ)
     exact ht.ne' (by simpa only [himτ, Complex.zero_im] using him)
   -- `-1/τ = n/m + δ` with `m²δ = -mnit/τ`.
   set δ : ℂ := -1 / τ - n / m with hδ
-  obtain ⟨hδ', harg⟩ := theta_cusp_inversion m n ht hτ hδ
+  obtain ⟨hδ', harg⟩ := theta_cusp_inversion m n ht.ne' hτ hδ
   clear_value δ τ
   have hroot_arg : -I * (-((m : ℂ) * n) * I * t / τ) =
       (t : ℂ) * (-((m : ℂ) * n) / τ) := by
