@@ -37,6 +37,8 @@ interpolant is `I_M g = ∑ᵢ g(tᵢ) ℓᵢ`, and the Lebesgue constant `Λ_M`
 * `TauCeti.apply_mem_eimSpace`: `ρⱼ ∈ X_M` for `j < M`.
 * `TauCeti.eimMatrix_spec`: `B_M` is unit lower triangular with entries of modulus at most `1`.
 * `TauCeti.eimCardinal_apply`: `ℓᵢ(t_k) = δᵢₖ`.
+* `TauCeti.IsEIMData.eimInterp_apply`, `TauCeti.IsEIMData.eimInterp_eq_self`: the interpolant
+  matches `g` at the points and reproduces `X_M`.
 * `TauCeti.eimInterp_spec`: the interpolant matches `g` at the points, lies in `X_M` and
   reproduces `X_M`.
 * `TauCeti.lebesgueConst_le`: `Λ_M ≤ 2^M − 1` and `‖I_M g‖ ≤ Λ_M ‖g‖`.
@@ -44,7 +46,8 @@ interpolant is `I_M g = ∑ᵢ g(tᵢ) ℓᵢ`, and the Lebesgue constant `Λ_M`
   `‖g − I_M g‖ ≤ (1 + Λ_M) dist(g, X_M)`.
 
 The cardinal property and the interpolation statements hold whenever `B_M` is invertible
-(`eimCardinal_apply_of_isUnit`, `eimInterp_spec_of_isUnit`).
+(`eimCardinal_apply_of_isUnit`, `eimInterp_apply_of_isUnit`, `eimInterp_eq_self_of_isUnit`,
+`eimInterp_spec_of_isUnit`).
 
 ## References
 
@@ -196,20 +199,29 @@ theorem eimInterp_apply_self_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (j :
   rw [sum_comm]
   simp [← sum_smul, h]
 
+/-- For an invertible interpolation matrix, the interpolant matches `g` at the points. -/
+theorem eimInterp_apply_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (g : C(X, ℝ))
+    (k : Fin M) : eimInterp ρ t M g (t k) = g (t k) := by
+  simp [eimInterp_def, eimCardinal_apply_of_isUnit hB]
+
+/-- For an invertible interpolation matrix, the interpolant reproduces `X_M`. -/
+theorem eimInterp_eq_self_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) {g : C(X, ℝ)}
+    (hg : g ∈ eimSpace ρ M) : eimInterp ρ t M g = g := by
+  induction hg using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨j, hj, rfl⟩ := hx
+    exact eimInterp_apply_self_of_isUnit hB ⟨j, hj⟩
+  | zero => exact eimInterp_zero
+  | add x y _ _ hx hy => rw [eimInterp_add, hx, hy]
+  | smul c x _ hx => rw [eimInterp_smul, hx]
+
 /-- **Interpolation for an invertible interpolation matrix.** The interpolant matches `g` at the
 points, lies in `X_M`, and reproduces `X_M`. -/
 theorem eimInterp_spec_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (g : C(X, ℝ)) :
     (∀ k : Fin M, eimInterp ρ t M g (t k) = g (t k)) ∧ eimInterp ρ t M g ∈ eimSpace ρ M ∧
-      (g ∈ eimSpace ρ M → eimInterp ρ t M g = g) := by
-  refine ⟨fun k ↦ ?_, eimInterp_mem_eimSpace g, fun hg ↦ ?_⟩
-  · simp [eimInterp_def, eimCardinal_apply_of_isUnit hB]
-  · induction hg using Submodule.span_induction with
-    | mem x hx =>
-      obtain ⟨j, hj, rfl⟩ := hx
-      exact eimInterp_apply_self_of_isUnit hB ⟨j, hj⟩
-    | zero => exact eimInterp_zero
-    | add x y _ _ hx hy => rw [eimInterp_add, hx, hy]
-    | smul c x _ hx => rw [eimInterp_smul, hx]
+      (g ∈ eimSpace ρ M → eimInterp ρ t M g = g) :=
+  ⟨eimInterp_apply_of_isUnit hB g, eimInterp_mem_eimSpace g,
+    fun hg ↦ eimInterp_eq_self_of_isUnit hB hg⟩
 
 variable [CompactSpace X]
 
@@ -240,6 +252,16 @@ theorem IsEIMData.isUnit_det (h : IsEIMData ρ t M) : IsUnit (eimMatrix ρ t M).
 theorem eimCardinal_apply (h : IsEIMData ρ t M) (i k : Fin M) :
     eimCardinal ρ t M i (t k) = if k = i then 1 else 0 :=
   eimCardinal_apply_of_isUnit h.isUnit_det i k
+
+/-- For empirical interpolation data, the interpolant matches `g` at the points. -/
+theorem IsEIMData.eimInterp_apply (h : IsEIMData ρ t M) (g : C(X, ℝ)) (k : Fin M) :
+    eimInterp ρ t M g (t k) = g (t k) :=
+  eimInterp_apply_of_isUnit h.isUnit_det g k
+
+/-- For empirical interpolation data, the interpolant reproduces `X_M`. -/
+theorem IsEIMData.eimInterp_eq_self (h : IsEIMData ρ t M) {g : C(X, ℝ)}
+    (hg : g ∈ eimSpace ρ M) : eimInterp ρ t M g = g :=
+  eimInterp_eq_self_of_isUnit h.isUnit_det hg
 
 /-- The interpolant matches `g` at the points, lies in `X_M`, and reproduces `X_M`. -/
 theorem eimInterp_spec (h : IsEIMData ρ t M) (g : C(X, ℝ)) :
@@ -314,10 +336,9 @@ theorem norm_sub_eimInterp_le_of_isUnit (hB : IsUnit (eimMatrix ρ t M).det) (g 
       (1 + lebesgueConst ρ t M) * infDist g (eimSpace ρ M : Set C(X, ℝ)) := by
   have key (f : C(X, ℝ)) (hf : f ∈ eimSpace ρ M) :
       ‖g - eimInterp ρ t M g‖ ≤ (1 + lebesgueConst ρ t M) * dist g f := by
-    have hfix := (eimInterp_spec_of_isUnit hB f).2.2 hf
     rw [dist_eq_norm]
     calc ‖g - eimInterp ρ t M g‖ = ‖(g - f) - eimInterp ρ t M (g - f)‖ := by
-          rw [eimInterp_sub, hfix, sub_sub_sub_cancel_right]
+          rw [eimInterp_sub, eimInterp_eq_self_of_isUnit hB hf, sub_sub_sub_cancel_right]
       _ ≤ ‖g - f‖ + lebesgueConst ρ t M * ‖g - f‖ := by
           refine (norm_sub_le _ _).trans ?_
           gcongr
