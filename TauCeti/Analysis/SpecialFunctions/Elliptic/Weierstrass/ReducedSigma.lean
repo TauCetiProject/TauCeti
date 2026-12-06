@@ -241,4 +241,17 @@ theorem hasDerivAt_logDeriv_reducedSigma {z : ℂ} (hz : z ∉ L.lattice) :
   filter_upwards [L.isClosed_lattice.isOpen_compl.mem_nhds hz] with w hw using
     L.logDeriv_reducedSigma hw
 
+/-- **Complex conjugation of reduced sigma**: `(star L).reducedSigma (conj z) =
+conj (L.reducedSigma z)` for every `z : ℂ`. -/
+@[simp]
+theorem reducedSigma_star (z : ℂ) :
+    (star L).reducedSigma (conj z) = conj (L.reducedSigma z) := by
+  simp [reducedSigma_def, ← Complex.exp_conj, map_ofNat]
+
+/-- **Reduced sigma of a conjugation-stable lattice commutes with complex conjugation**:
+`L.reducedSigma (conj z) = conj (L.reducedSigma z)`. -/
+theorem reducedSigma_conj (h : ∀ z ∈ L.lattice, conj z ∈ L.lattice) (z : ℂ) :
+    L.reducedSigma (conj z) = conj (L.reducedSigma z) := by
+  rw [← L.reducedSigma_star, reducedSigma_eq_of_lattice_eq (L.lattice_star_eq_of_conj_mem h)]
+
 end PeriodPair
