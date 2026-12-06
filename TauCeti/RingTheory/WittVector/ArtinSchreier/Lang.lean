@@ -24,11 +24,11 @@ import TauCeti.RingTheory.WittVector.Units
 # Lang's equation and unramified periods over Witt vectors
 
 Let `k` be a perfect, absolutely integrally closed ring of characteristic `p`, and let `T` be a
-finite projective `ℤ_[p]`-algebra. Equipping `W(k)` with a `ℤ_[p]`-algebra structure given by
-`padicConstants p k`, we solve the rank-one multiplicative Lang equation `(1 ⊗ a) * φ(y) = y` in
-`(W(k) ⊗[ℤ_[p]] T)ˣ` whenever `1 - a` is nilpotent modulo `p`, and deduce stability of the
-`T`-line of `y` under `φ^n ∘ W(f)` for ring endomorphisms `f` of `k` (for `k` a domain), together
-with the Weil-pair action.
+finite projective `ℤ_[p]`-algebra. Equipping `W(k)` with its unique `ℤ_[p]`-algebra structure
+(given by `padicConstants p k`), we solve the rank-one multiplicative Lang equation
+`(1 ⊗ a) * φ(y) = y` in `(W(k) ⊗[ℤ_[p]] T)ˣ` whenever `1 - a` is nilpotent modulo `p`, and deduce
+stability of the `T`-line of `y` under `φ^n ∘ W(f)` for ring endomorphisms `f` of `k` (for `k` a
+domain), together with the Weil-pair action.
 
 ## Main results
 
@@ -86,36 +86,35 @@ variable {p : ℕ} [Fact p.Prime] {k : Type*} [CommRing k] [CharP k p]
 local notation "𝕎" => _root_.WittVector p
 
 /-- The Witt Frobenius extended to a `ℤ_[p]`-algebra endomorphism `φ ⊗ id` of `W(k) ⊗[ℤ_[p]] T`. -/
-def frobeniusTensor [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
+def frobeniusTensor [Algebra ℤ_[p] (𝕎 k)]
     (T : Type*) [CommRing T] [Algebra ℤ_[p] T] :
     𝕎 k ⊗[ℤ_[p]] T →ₐ[ℤ_[p]] 𝕎 k ⊗[ℤ_[p]] T :=
-  Algebra.TensorProduct.rTensor T (frobeniusAlgHom hAlg)
+  Algebra.TensorProduct.rTensor T (frobeniusAlgHom (p := p) (k := k))
 
 @[simp]
 theorem frobeniusTensor_tmul [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (w : 𝕎 k) (t : T) :
-    frobeniusTensor hAlg T (w ⊗ₜ[ℤ_[p]] t) = _root_.WittVector.frobenius w ⊗ₜ[ℤ_[p]] t := by
+    frobeniusTensor (p := p) (k := k) T (w ⊗ₜ[ℤ_[p]] t) =
+      _root_.WittVector.frobenius w ⊗ₜ[ℤ_[p]] t := by
   simp [frobeniusTensor]
 
 @[simp]
 theorem frobeniusTensor_pow_tmul [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (r : ℕ) (w : 𝕎 k) (t : T) :
-    (frobeniusTensor hAlg T ^ r) (w ⊗ₜ[ℤ_[p]] t) =
+    (frobeniusTensor (p := p) (k := k) T ^ r) (w ⊗ₜ[ℤ_[p]] t) =
       (_root_.WittVector.frobenius^[r] w) ⊗ₜ[ℤ_[p]] t := by
   rw [AlgHom.coe_pow]
   have hsc : Function.Semiconj (· ⊗ₜ[ℤ_[p]] t)
-      _root_.WittVector.frobenius (frobeniusTensor hAlg T) :=
-    fun w' ↦ (frobeniusTensor_tmul hAlg w' t).symm
+      _root_.WittVector.frobenius (frobeniusTensor (p := p) (k := k) T) :=
+    fun w' ↦ (frobeniusTensor_tmul w' t).symm
   exact (hsc.iterate_right r w).symm
 
 /-- The base-changed linear map `(φ - id) ⊗ id` acts on `W(k) ⊗[ℤ_[p]] T` as
 `frobeniusTensor - id`. -/
 theorem rTensor_frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (z : 𝕎 k ⊗[ℤ_[p]] T) :
-    (frobeniusSubId hAlg).rTensor T z = frobeniusTensor hAlg T z - z := by
+    (frobeniusSubId (p := p) (k := k)).rTensor T z =
+      frobeniusTensor (p := p) (k := k) T z - z := by
   induction z using TensorProduct.inductionOn with
   | tmul w t => simp [TensorProduct.sub_tmul]
   | add x y hx hy => simp only [map_add, hx, hy]; ring
@@ -123,72 +122,63 @@ theorem rTensor_frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)]
 /-- The `ℤ_[p]`-algebra map `W(f) ⊗ id` from `W(k) ⊗[ℤ_[p]] T` to `W(k') ⊗[ℤ_[p]] T` induced by
 a ring homomorphism `f : k →+* k'`. -/
 def mapTensor {k' : Type*} [CommRing k'] [CharP k' p] [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) [Algebra ℤ_[p] (𝕎 k')]
-    (hAlg' : algebraMap ℤ_[p] (𝕎 k') = padicConstants p k')
-    (T : Type*) [CommRing T] [Algebra ℤ_[p] T] (f : k →+* k') :
+    [Algebra ℤ_[p] (𝕎 k')] (T : Type*) [CommRing T] [Algebra ℤ_[p] T] (f : k →+* k') :
     𝕎 k ⊗[ℤ_[p]] T →ₐ[ℤ_[p]] 𝕎 k' ⊗[ℤ_[p]] T :=
   Algebra.TensorProduct.rTensor T
     { toRingHom := _root_.WittVector.map f
-      commutes' := fun z ↦ by simp [hAlg, hAlg'] }
+      commutes' := fun z ↦ by simp }
 
 @[simp]
 theorem mapTensor_tmul {k' : Type*} [CommRing k'] [CharP k' p] [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) [Algebra ℤ_[p] (𝕎 k')]
-    (hAlg' : algebraMap ℤ_[p] (𝕎 k') = padicConstants p k')
-    {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (f : k →+* k') (w : 𝕎 k) (t : T) :
-    mapTensor hAlg hAlg' T f (w ⊗ₜ[ℤ_[p]] t) = _root_.WittVector.map f w ⊗ₜ[ℤ_[p]] t := by
+    [Algebra ℤ_[p] (𝕎 k')] {T : Type*} [CommRing T] [Algebra ℤ_[p] T]
+    (f : k →+* k') (w : 𝕎 k) (t : T) :
+    mapTensor (p := p) T f (w ⊗ₜ[ℤ_[p]] t) = _root_.WittVector.map f w ⊗ₜ[ℤ_[p]] t := by
   simp [mapTensor]
 
 @[simp]
-theorem mapTensor_id [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
-    (T : Type*) [CommRing T] [Algebra ℤ_[p] T] :
-    mapTensor hAlg hAlg T (RingHom.id k) = AlgHom.id ℤ_[p] (𝕎 k ⊗[ℤ_[p]] T) := by
+theorem mapTensor_id [Algebra ℤ_[p] (𝕎 k)] (T : Type*) [CommRing T] [Algebra ℤ_[p] T] :
+    mapTensor (p := p) (k := k) T (RingHom.id k) = AlgHom.id ℤ_[p] (𝕎 k ⊗[ℤ_[p]] T) := by
   apply Algebra.TensorProduct.ext'
   intro w t
   simp [_root_.WittVector.map_id]
 
 theorem mapTensor_comp {k' k'' : Type*} [CommRing k'] [CharP k' p] [CommRing k''] [CharP k'' p]
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
-    [Algebra ℤ_[p] (𝕎 k')] (hAlg' : algebraMap ℤ_[p] (𝕎 k') = padicConstants p k')
-    [Algebra ℤ_[p] (𝕎 k'')] (hAlg'' : algebraMap ℤ_[p] (𝕎 k'') = padicConstants p k'')
+    [Algebra ℤ_[p] (𝕎 k)] [Algebra ℤ_[p] (𝕎 k')] [Algebra ℤ_[p] (𝕎 k'')]
     (T : Type*) [CommRing T] [Algebra ℤ_[p] T] (g : k' →+* k'') (f : k →+* k') :
-    mapTensor hAlg hAlg'' T (g.comp f) =
-      (mapTensor hAlg' hAlg'' T g).comp (mapTensor hAlg hAlg' T f) := by
+    mapTensor (p := p) T (g.comp f) =
+      (mapTensor (p := p) T g).comp (mapTensor (p := p) T f) := by
   apply Algebra.TensorProduct.ext'
   intro w t
   simp [_root_.WittVector.map_comp]
 
 /-- `frobeniusTensor` commutes with `mapTensor`. -/
 theorem frobeniusTensor_comp_mapTensor {k' : Type*} [CommRing k'] [CharP k' p]
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
-    [Algebra ℤ_[p] (𝕎 k')] (hAlg' : algebraMap ℤ_[p] (𝕎 k') = padicConstants p k')
+    [Algebra ℤ_[p] (𝕎 k)] [Algebra ℤ_[p] (𝕎 k')]
     (T : Type*) [CommRing T] [Algebra ℤ_[p] T] (f : k →+* k') :
-    (frobeniusTensor hAlg' T).comp (mapTensor hAlg hAlg' T f) =
-      (mapTensor hAlg hAlg' T f).comp (frobeniusTensor hAlg T) := by
+    (frobeniusTensor (p := p) (k := k') T).comp (mapTensor (p := p) T f) =
+      (mapTensor (p := p) T f).comp (frobeniusTensor (p := p) (k := k) T) := by
   ext x <;> simp [map_frobenius]
 
 @[simp]
 theorem frobeniusTensor_mapTensor {k' : Type*} [CommRing k'] [CharP k' p]
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
-    [Algebra ℤ_[p] (𝕎 k')] (hAlg' : algebraMap ℤ_[p] (𝕎 k') = padicConstants p k')
+    [Algebra ℤ_[p] (𝕎 k)] [Algebra ℤ_[p] (𝕎 k')]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] (f : k →+* k') (z : 𝕎 k ⊗[ℤ_[p]] T) :
-    frobeniusTensor hAlg' T (mapTensor hAlg hAlg' T f z) =
-      mapTensor hAlg hAlg' T f (frobeniusTensor hAlg T z) :=
-  AlgHom.congr_fun (frobeniusTensor_comp_mapTensor hAlg hAlg' T f) z
+    frobeniusTensor (p := p) (k := k') T (mapTensor (p := p) T f z) =
+      mapTensor (p := p) T f (frobeniusTensor (p := p) (k := k) T z) :=
+  AlgHom.congr_fun (frobeniusTensor_comp_mapTensor T f) z
 
 /-- Over a domain `k` of characteristic `p` and a flat `ℤ_[p]`-algebra `T`, every element of
 `W(k) ⊗[ℤ_[p]] T` fixed by `φ ⊗ id` has the form `1 ⊗ o` for some `o : T`. -/
-theorem exists_one_tmul_eq_of_frobeniusTensor_eq [IsDomain k]
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
+theorem exists_one_tmul_eq_of_frobeniusTensor_eq [IsDomain k] [Algebra ℤ_[p] (𝕎 k)]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] [Module.Flat ℤ_[p] T]
-    {z : 𝕎 k ⊗[ℤ_[p]] T} (hz : frobeniusTensor hAlg T z = z) :
+    {z : 𝕎 k ⊗[ℤ_[p]] T} (hz : frobeniusTensor (p := p) (k := k) T z = z) :
     ∃ o : T, (1 : 𝕎 k) ⊗ₜ[ℤ_[p]] o = z := by
-  have hexact : Function.Exact (Algebra.linearMap ℤ_[p] (𝕎 k)) (frobeniusSubId hAlg) := fun c ↦ by
-    refine ⟨fun hc ↦ ?_, fun ⟨r, hr⟩ ↦ by subst hr; simp [hAlg]⟩
+  have hexact : Function.Exact (Algebra.linearMap ℤ_[p] (𝕎 k))
+      (frobeniusSubId (p := p) (k := k)) := fun c ↦ by
+    refine ⟨fun hc ↦ ?_, fun ⟨r, hr⟩ ↦ by subst hr; simp⟩
     rw [frobeniusSubId_apply, sub_eq_zero] at hc
     obtain ⟨r, hr⟩ := (frobenius_eq_self_iff (p := p) (k := k)).mp hc
-    exact ⟨r, by rw [Algebra.linearMap_apply, hAlg, hr]⟩
+    exact ⟨r, by rw [Algebra.linearMap_apply, algebraMap_eq_padicConstants, hr]⟩
   obtain ⟨u, hu⟩ := (Module.Flat.rTensor_exact T hexact z).mp
     (by rw [rTensor_frobeniusSubId_apply, hz, sub_self])
   obtain ⟨o, rfl⟩ := (TensorProduct.lid ℤ_[p] T).symm.surjective u
@@ -197,16 +187,15 @@ theorem exists_one_tmul_eq_of_frobeniusTensor_eq [IsDomain k]
 /-- A Weil pair `(f, n)` (meaning `(π (f x)) ^ (p ^ n) = π x` for all `x ∈ k`) acts trivially on
 `W(k) ⊗[ℤ_[p]] T` after base-changing `W(π) : W(k) → W(k₀)`. -/
 theorem mapTensor_frobeniusTensor_pow_mapTensor_eq [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T]
-    {k₀ : Type*} [CommRing k₀] [CharP k₀ p] [Algebra ℤ_[p] (𝕎 k₀)]
-    (hAlg₀ : algebraMap ℤ_[p] (𝕎 k₀) = padicConstants p k₀) (π : k →+* k₀)
+    {k₀ : Type*} [CommRing k₀] [CharP k₀ p] [Algebra ℤ_[p] (𝕎 k₀)] (π : k →+* k₀)
     {f : k →+* k} {n : ℕ} (hweil : ∀ x : k, (π (f x)) ^ (p ^ n) = π x) (z : 𝕎 k ⊗[ℤ_[p]] T) :
-    mapTensor hAlg hAlg₀ T π ((frobeniusTensor hAlg T ^ n) (mapTensor hAlg hAlg T f z)) =
-      mapTensor hAlg hAlg₀ T π z := by
-  suffices h : (mapTensor hAlg hAlg₀ T π).comp
-      ((frobeniusTensor hAlg T ^ n).comp (mapTensor hAlg hAlg T f)) =
-      mapTensor hAlg hAlg₀ T π from AlgHom.congr_fun h z
+    mapTensor (p := p) T π
+        ((frobeniusTensor (p := p) (k := k) T ^ n) (mapTensor (p := p) T f z)) =
+      mapTensor (p := p) T π z := by
+  suffices h : (mapTensor (p := p) T π).comp
+      ((frobeniusTensor (p := p) (k := k) T ^ n).comp (mapTensor (p := p) T f)) =
+      mapTensor (p := p) T π from AlgHom.congr_fun h z
   apply Algebra.TensorProduct.ext'
   intro w t
   simp only [AlgHom.comp_apply, mapTensor_tmul, frobeniusTensor_pow_tmul]
@@ -216,42 +205,44 @@ theorem mapTensor_frobeniusTensor_pow_mapTensor_eq [Algebra ℤ_[p] (𝕎 k)]
 
 /-- Any solution `y` of `(1 ⊗ a) * φ(y) = y` satisfies `(1 ⊗ a)^n * φ^n(W(f) y) = W(f) y`. -/
 theorem one_tmul_pow_mul_frobeniusTensor_pow_mapTensor_eq_of_mul_frobeniusTensor_eq
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
+    [Algebra ℤ_[p] (𝕎 k)]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] {a : T} {y : 𝕎 k ⊗[ℤ_[p]] T}
-    (hy_eq : ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor hAlg T y = y) (f : k →+* k) (n : ℕ) :
-    ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) ^ n * (frobeniusTensor hAlg T ^ n) (mapTensor hAlg hAlg T f y) =
-      mapTensor hAlg hAlg T f y := by
-  let φ := frobeniusTensor hAlg T
+    (hy_eq : ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor (p := p) (k := k) T y = y)
+    (f : k →+* k) (n : ℕ) :
+    ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) ^ n *
+        (frobeniusTensor (p := p) (k := k) T ^ n) (mapTensor (p := p) T f y) =
+      mapTensor (p := p) T f y := by
+  let φ := frobeniusTensor (p := p) (k := k) T
   let α : 𝕎 k ⊗[ℤ_[p]] T := 1 ⊗ₜ[ℤ_[p]] a
-  let y' := mapTensor hAlg hAlg T f y
+  let y' := mapTensor (p := p) T f y
   have hφα : φ α = α := by simp [φ, α]
   have hcomm : Function.Commute (α * ·) φ := fun x ↦ by simp [map_mul, hφα]
   have hfix : Function.IsFixedPt ((α * ·) ∘ φ) y' := by
     rw [Function.IsFixedPt, Function.comp_apply]
-    simpa [φ, α, y', map_mul] using congrArg (mapTensor hAlg hAlg T f) hy_eq
+    simpa [φ, α, y', map_mul] using congrArg (mapTensor (p := p) T f) hy_eq
   simpa only [Function.IsFixedPt, hcomm.comp_iterate n, Function.comp_apply, mul_left_iterate,
     ← AlgHom.coe_pow] using hfix.iterate n
 
 /-- Any unit solution `y` of `(1 ⊗ a) * φ(y) = y` over a domain `k` and flat `ℤ_[p]`-algebra `T`
 has its `T`-line preserved by `φ^n ∘ W(f)`: `φ^n(W(f) y) ∈ (1 ⊗ T) · y`. -/
-theorem exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq [IsDomain k]
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
+theorem exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq [IsDomain k] [Algebra ℤ_[p] (𝕎 k)]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] [Module.Flat ℤ_[p] T]
     {a : T} {y : 𝕎 k ⊗[ℤ_[p]] T} (hy : IsUnit y)
-    (hy_eq : ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor hAlg T y = y) (f : k →+* k) (n : ℕ) :
-    ∃ o : T, (frobeniusTensor hAlg T ^ n) (mapTensor hAlg hAlg T f y) =
+    (hy_eq : ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor (p := p) (k := k) T y = y)
+    (f : k →+* k) (n : ℕ) :
+    ∃ o : T, (frobeniusTensor (p := p) (k := k) T ^ n) (mapTensor (p := p) T f y) =
       ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] o) * y := by
-  let φ := frobeniusTensor hAlg T; let α : 𝕎 k ⊗[ℤ_[p]] T := 1 ⊗ₜ[ℤ_[p]] a
-  obtain ⟨z, hz⟩ : y ∣ (φ ^ n) (mapTensor hAlg hAlg T f y) := hy.dvd
+  let φ := frobeniusTensor (p := p) (k := k) T; let α : 𝕎 k ⊗[ℤ_[p]] T := 1 ⊗ₜ[ℤ_[p]] a
+  obtain ⟨z, hz⟩ : y ∣ (φ ^ n) (mapTensor (p := p) T f y) := hy.dvd
   have hz_fix : φ z = z := by
-    have hstep1 : α * φ (mapTensor hAlg hAlg T f y) = mapTensor hAlg hAlg T f y := by
+    have hstep1 : α * φ (mapTensor (p := p) T f y) = mapTensor (p := p) T f y := by
       simpa [φ, α] using
-        one_tmul_pow_mul_frobeniusTensor_pow_mapTensor_eq_of_mul_frobeniusTensor_eq hAlg hy_eq f 1
+        one_tmul_pow_mul_frobeniusTensor_pow_mapTensor_eq_of_mul_frobeniusTensor_eq hy_eq f 1
     have hcomm_pow (x : 𝕎 k ⊗[ℤ_[p]] T) : (φ ^ n) (φ x) = φ ((φ ^ n) x) := by
       rw [AlgHom.coe_pow]
       exact (Function.Commute.iterate_right (Function.Commute.refl φ) n x).symm
-    have hiter : α * φ ((φ ^ n) (mapTensor hAlg hAlg T f y)) =
-        (φ ^ n) (mapTensor hAlg hAlg T f y) := by
+    have hiter : α * φ ((φ ^ n) (mapTensor (p := p) T f y)) =
+        (φ ^ n) (mapTensor (p := p) T f y) := by
       have h := congrArg (φ ^ n) hstep1
       rw [map_mul, hcomm_pow] at h
       simpa [φ, α] using h
@@ -259,7 +250,7 @@ theorem exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq [IsDomain k]
       calc y * φ z = (α * φ y) * φ z := by rw [hy_eq]
         _ = α * φ (y * z) := by rw [map_mul, mul_assoc]
         _ = y * z := by rw [← hz, hiter]
-  obtain ⟨o, ho⟩ := exists_one_tmul_eq_of_frobeniusTensor_eq hAlg hz_fix
+  obtain ⟨o, ho⟩ := exists_one_tmul_eq_of_frobeniusTensor_eq hz_fix
   exact ⟨o, by rw [hz, ho, mul_comm]⟩
 
 /-- If `T` is a finite `ℤ_[p]`-algebra and `1 - a` is nilpotent modulo `p`, then `1 - 1 ⊗ a` lies
@@ -287,27 +278,27 @@ variable [PerfectRing k p]
 /-- The map `φ ⊗ id - id` is surjective on `W(k) ⊗[ℤ_[p]] T` whenever `k` is perfect and
 absolutely integrally closed. -/
 theorem surjective_frobeniusTensor_sub_id [IsAbsolutelyIntegrallyClosed k]
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
-    (T : Type*) [CommRing T] [Algebra ℤ_[p] T] :
-    Function.Surjective fun z : 𝕎 k ⊗[ℤ_[p]] T ↦ frobeniusTensor hAlg T z - z := by
-  have hd : Function.Surjective (frobeniusSubId hAlg) := fun c ↦ by
+    [Algebra ℤ_[p] (𝕎 k)] (T : Type*) [CommRing T] [Algebra ℤ_[p] T] :
+    Function.Surjective fun z : 𝕎 k ⊗[ℤ_[p]] T ↦
+      frobeniusTensor (p := p) (k := k) T z - z := by
+  have hd : Function.Surjective (frobeniusSubId (p := p) (k := k)) := fun c ↦ by
     simpa only [frobeniusSubId_apply, one_mul] using
       _root_.WittVector.surjective_frobenius_sub_mul (1 : 𝕎 k) c
-  intro v; obtain ⟨x, hx⟩ := (frobeniusSubId hAlg).rTensor_surjective T hd v
+  intro v; obtain ⟨x, hx⟩ := (frobeniusSubId (p := p) (k := k)).rTensor_surjective T hd v
   exact ⟨x, by simpa only [← rTensor_frobeniusSubId_apply] using hx⟩
 
 /-- If `k` is perfect and absolutely integrally closed, `T` is a finite projective `ℤ_[p]`-algebra,
 and `1 - a` is nilpotent modulo `p`, then `x ↦ (1 ⊗ a) * φ(x) - x` is surjective on
 `W(k) ⊗[ℤ_[p]] T`. -/
 theorem surjective_mul_frobeniusTensor_sub_id [IsAbsolutelyIntegrallyClosed k]
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
+    [Algebra ℤ_[p] (𝕎 k)]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] [Module.Projective ℤ_[p] T]
     [Module.Finite ℤ_[p] T] (a : T) (h_nilp : ∃ e : ℕ, (p : T) ∣ (1 - a) ^ e) :
     Function.Surjective fun x : 𝕎 k ⊗[ℤ_[p]] T ↦
-      ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor hAlg T x - x := by
+      ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor (p := p) (k := k) T x - x := by
   let _ : Algebra T (𝕎 k ⊗[ℤ_[p]] T) := Algebra.TensorProduct.rightAlgebra
   obtain ⟨e, he⟩ := h_nilp
-  let φ := frobeniusTensor hAlg T
+  let φ := frobeniusTensor (p := p) (k := k) T
   let α : 𝕎 k ⊗[ℤ_[p]] T := 1 ⊗ₜ[ℤ_[p]] a
   have hφ_smul (t : T) (x : 𝕎 k ⊗[ℤ_[p]] T) : φ (t • x) = t • φ x := by
     simp [Algebra.smul_def, Algebra.TensorProduct.right_algebraMap_apply, φ, map_mul]
@@ -321,7 +312,7 @@ theorem surjective_mul_frobeniusTensor_sub_id [IsAbsolutelyIntegrallyClosed k]
       LinearMap.range P ⊔ Ideal.span {1 - a} • (⊤ : Submodule T (𝕎 k ⊗[ℤ_[p]] T)) = ⊤ := by
     rw [eq_top_iff]
     intro v _
-    obtain ⟨x, hx⟩ := surjective_frobeniusTensor_sub_id hAlg T v
+    obtain ⟨x, hx⟩ := surjective_frobeniusTensor_sub_id (p := p) (k := k) T v
     have hv : v = P x + (1 - a) • φ x := by
       rw [hPz, Algebra.smul_def, Algebra.TensorProduct.right_algebraMap_apply, ← hx]
       simp only [φ, α, TensorProduct.tmul_sub, ← Algebra.TensorProduct.one_def]
@@ -354,13 +345,13 @@ theorem surjective_mul_frobeniusTensor_sub_id [IsAbsolutelyIntegrallyClosed k]
 `T` is a finite projective `ℤ_[p]`-algebra, and `1 - a` is nilpotent modulo `p`, then there exists
 a unit `y ∈ (W(k) ⊗[ℤ_[p]] T)ˣ` such that `(1 ⊗ a) * φ(y) = y`. -/
 theorem exists_isUnit_mul_frobeniusTensor_eq [IsAbsolutelyIntegrallyClosed k]
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
+    [Algebra ℤ_[p] (𝕎 k)]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] [Module.Projective ℤ_[p] T]
     [Module.Finite ℤ_[p] T] (a : T) (h_nilp : ∃ e : ℕ, (p : T) ∣ (1 - a) ^ e) :
     ∃ y : 𝕎 k ⊗[ℤ_[p]] T, IsUnit y ∧
-      ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor hAlg T y = y := by
+      ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor (p := p) (k := k) T y = y := by
   let α : 𝕎 k ⊗[ℤ_[p]] T := 1 ⊗ₜ[ℤ_[p]] a
-  obtain ⟨x, hx⟩ := surjective_mul_frobeniusTensor_sub_id hAlg a h_nilp 1
+  obtain ⟨x, hx⟩ := surjective_mul_frobeniusTensor_sub_id (p := p) (k := k) a h_nilp 1
   refine ⟨(1 - α) * x + 1, ?_, ?_⟩
   · exact Ring.mem_jacobson_iff.mp
       (Ideal.jacobson_bot.le (one_sub_one_tmul_mem_jacobson a h_nilp)) x
@@ -374,37 +365,35 @@ characteristic `p`, there is a unit `y ∈ (W(k) ⊗[ℤ_[p]] T)ˣ` such that `(
 every `(n, g) ∈ ℕ × G` preserves the `T`-line `(1 ⊗ T) · y`, and every Weil pair `(g, n)` satisfies
 `φ^n (g • y) = y` and `g • y = (1 ⊗ a^n) * y`. -/
 theorem exists_unramified_period [IsDomain k] [IsAbsolutelyIntegrallyClosed k]
-    [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k)
+    [Algebra ℤ_[p] (𝕎 k)]
     {T : Type*} [CommRing T] [Algebra ℤ_[p] T] [Module.Projective ℤ_[p] T]
     [Module.Finite ℤ_[p] T] (a : T) (h_nilp : ∃ e : ℕ, (p : T) ∣ (1 - a) ^ e)
     {G : Type*} [Monoid G] [MulSemiringAction G k]
     {k₀ : Type*} [CommRing k₀] [CharP k₀ p] (π : k →+* k₀) :
     ∃ y : 𝕎 k ⊗[ℤ_[p]] T,
       IsUnit y ∧
-      ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor hAlg T y = y ∧
+      ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] a) * frobeniusTensor (p := p) (k := k) T y = y ∧
       (∀ (n : ℕ) (g : G), ∃ o : T,
-        (frobeniusTensor hAlg T ^ n)
-          (mapTensor hAlg hAlg T (MulSemiringAction.toRingHom G k g) y) =
+        (frobeniusTensor (p := p) (k := k) T ^ n)
+          (mapTensor (p := p) T (MulSemiringAction.toRingHom G k g) y) =
           ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] o) * y) ∧
       (∀ (g : G) (n : ℕ), (∀ x : k, (π (g • x)) ^ (p ^ n) = π x) →
-        (frobeniusTensor hAlg T ^ n)
-          (mapTensor hAlg hAlg T (MulSemiringAction.toRingHom G k g) y) = y ∧
-        mapTensor hAlg hAlg T (MulSemiringAction.toRingHom G k g) y =
+        (frobeniusTensor (p := p) (k := k) T ^ n)
+          (mapTensor (p := p) T (MulSemiringAction.toRingHom G k g) y) = y ∧
+        mapTensor (p := p) T (MulSemiringAction.toRingHom G k g) y =
           ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] (a ^ n)) * y) := by
-  obtain ⟨y, hy, hy_eq⟩ := exists_isUnit_mul_frobeniusTensor_eq hAlg a h_nilp
+  obtain ⟨y, hy, hy_eq⟩ := exists_isUnit_mul_frobeniusTensor_eq (p := p) (k := k) a h_nilp
   refine ⟨y, hy, hy_eq, fun n g ↦
-    exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq hAlg hy hy_eq _ n, fun g n hweil ↦ ?_⟩
+    exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq hy hy_eq _ n, fun g n hweil ↦ ?_⟩
   let f := MulSemiringAction.toRingHom G k g
   have hstep := one_tmul_pow_mul_frobeniusTensor_pow_mapTensor_eq_of_mul_frobeniusTensor_eq
-    hAlg hy_eq f n
-  obtain ⟨o, ho⟩ := exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq hAlg hy hy_eq f n
+    hy_eq f n
+  obtain ⟨o, ho⟩ := exists_one_tmul_mul_eq_of_mul_frobeniusTensor_eq hy hy_eq f n
   let _ : Algebra ℤ_[p] (𝕎 k₀) := (padicConstants p k₀).toAlgebra
-  have hAlg₀ : algebraMap ℤ_[p] (𝕎 k₀) = padicConstants p k₀ :=
-    RingHom.algebraMap_toAlgebra (padicConstants p k₀)
   have := CharP.nontrivial_of_char_ne_one (R := k₀) (Fact.out : p.Prime).ne_one
-  let red := mapTensor hAlg hAlg₀ T π
-  have hweil_fix : (frobeniusTensor hAlg T ^ n) (mapTensor hAlg hAlg T f y) = y := by
-    have hred_y := mapTensor_frobeniusTensor_pow_mapTensor_eq hAlg hAlg₀ π (f := f) hweil y
+  let red := mapTensor (p := p) T π
+  have hweil_fix : (frobeniusTensor (p := p) (k := k) T ^ n) (mapTensor (p := p) T f y) = y := by
+    have hred_y := mapTensor_frobeniusTensor_pow_mapTensor_eq π (f := f) hweil y
     rw [ho, map_mul] at hred_y
     have h1 : red ((1 : 𝕎 k) ⊗ₜ[ℤ_[p]] o) = 1 :=
       (hy.map red).mul_right_cancel (by simpa [red, mul_one] using hred_y)
@@ -412,7 +401,7 @@ theorem exists_unramified_period [IsDomain k] [IsAbsolutelyIntegrallyClosed k]
         Algebra.TensorProduct.includeRight (R := ℤ_[p]) (A := 𝕎 k₀) (1 : T) := by
       simpa [red, Algebra.TensorProduct.includeRight_apply, Algebra.TensorProduct.one_def] using h1
     have hinj : Function.Injective (algebraMap ℤ_[p] (𝕎 k₀)) := by
-      rw [hAlg₀]
+      rw [algebraMap_eq_padicConstants]
       exact padicConstants_injective (p := p) (k := k₀)
     rw [ho, Algebra.TensorProduct.includeRight_injective hinj h2,
       ← Algebra.TensorProduct.one_def, one_mul]

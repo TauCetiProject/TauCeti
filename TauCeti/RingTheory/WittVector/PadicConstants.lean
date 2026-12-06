@@ -37,7 +37,9 @@ polynomial of `F^a` has coefficients in `ℤ_p`.
 ## Main definitions and results
 
 * `TauCeti.WittVector.padicConstants p k`: the homomorphism `ι_k : ℤ_[p] →+* W(k)`, with
-  `TauCeti.WittVector.padicConstants_injective`, the naturality
+  `TauCeti.WittVector.padicConstants_injective`, uniqueness
+  (`TauCeti.WittVector.ringHom_eq_padicConstants`,
+  `TauCeti.WittVector.algebraMap_eq_padicConstants`), naturality
   `TauCeti.WittVector.map_padicConstants` and the identification
   `TauCeti.WittVector.padicConstants_zmod` of `ι_{𝔽_p}` with `W(𝔽_p) ≅ ℤ_[p]`.
 * `TauCeti.WittVector.frobeniusAlgHom` and `TauCeti.WittVector.frobeniusSubId`: the Witt-vector
@@ -125,26 +127,49 @@ theorem frobenius_padicConstants (z : ℤ_[p]) :
   intro n
   rw [padicConstants_apply, map_coeff, ← map_pow, ZMod.pow_card]
 
+/-- Any ring homomorphism `ℤ_[p] →+* W(k)` equals `padicConstants p k`, because both agree modulo
+`p ^ (n + 1)` for every `n` and `W(k)` is `p`-adically separated in characteristic `p`. -/
+theorem ringHom_eq_padicConstants (f : ℤ_[p] →+* 𝕎 k) : f = padicConstants p k := by
+  ext z : 1
+  refine sub_eq_zero.mp (ext fun n ↦ ?_)
+  set m : ℕ := (PadicInt.toZModPow (n + 1) z).val
+  have hm : z - m ∈ RingHom.ker (PadicInt.toZModPow (n + 1)) := by
+    rw [RingHom.mem_ker, map_sub, map_natCast, ZMod.natCast_zmod_val, sub_self]
+  rw [PadicInt.ker_toZModPow, Ideal.mem_span_singleton] at hm
+  have h1 : (p : 𝕎 k) ^ (n + 1) ∣ f z - m := by
+    simpa only [map_pow, map_natCast, map_sub] using map_dvd f hm
+  have h2 : (p : 𝕎 k) ^ (n + 1) ∣ padicConstants p k z - m := by
+    simpa only [map_pow, map_natCast, map_sub] using map_dvd (padicConstants p k) hm
+  have hsub : (p : 𝕎 k) ^ (n + 1) ∣ f z - padicConstants p k z := by
+    simpa only [sub_sub_sub_cancel_right] using dvd_sub h1 h2
+  obtain ⟨u, hu⟩ := hsub
+  rw [hu, mul_comm, zero_coeff]
+  exact mul_pow_charP_coeff_zero u (Nat.lt_succ_self n)
+
+/-- Every `ℤ_[p]`-algebra structure on `W(k)` has structure map equal to `padicConstants p k`. -/
+@[simp]
+theorem algebraMap_eq_padicConstants [Algebra ℤ_[p] (𝕎 k)] :
+    algebraMap ℤ_[p] (𝕎 k) = padicConstants p k :=
+  ringHom_eq_padicConstants (algebraMap ℤ_[p] (𝕎 k))
+
 /-- The Witt Frobenius as a `ℤ_[p]`-algebra endomorphism of `W(k)`. -/
-def frobeniusAlgHom [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) :
+def frobeniusAlgHom [Algebra ℤ_[p] (𝕎 k)] :
     𝕎 k →ₐ[ℤ_[p]] 𝕎 k where
   toRingHom := _root_.WittVector.frobenius
-  commutes' z := by simp [hAlg]
+  commutes' z := by simp
 
 @[simp]
-theorem frobeniusAlgHom_apply [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) (w : 𝕎 k) :
-    frobeniusAlgHom hAlg w = _root_.WittVector.frobenius w := by rfl
+theorem frobeniusAlgHom_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
+    frobeniusAlgHom w = _root_.WittVector.frobenius w := by rfl
 
 /-- The `ℤ_[p]`-linear endomorphism `φ - id` on `W(k)`. -/
-def frobeniusSubId [Algebra ℤ_[p] (𝕎 k)] (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) :
+def frobeniusSubId [Algebra ℤ_[p] (𝕎 k)] :
     𝕎 k →ₗ[ℤ_[p]] 𝕎 k :=
-  (frobeniusAlgHom hAlg).toLinearMap - LinearMap.id
+  (frobeniusAlgHom (p := p) (k := k)).toLinearMap - LinearMap.id
 
 @[simp]
-theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)]
-    (hAlg : algebraMap ℤ_[p] (𝕎 k) = padicConstants p k) (w : 𝕎 k) :
-    frobeniusSubId hAlg w = _root_.WittVector.frobenius w - w := by
+theorem frobeniusSubId_apply [Algebra ℤ_[p] (𝕎 k)] (w : 𝕎 k) :
+    frobeniusSubId w = _root_.WittVector.frobenius w - w := by
   rfl
 
 section FiniteConstants
