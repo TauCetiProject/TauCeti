@@ -326,7 +326,7 @@ theorem DescendsTo.indClassFun_parabolic [Finite k₀] {ι : Type*} [Fintype ι]
   let e : GL n k₀ ≃* fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom :=
     fixedSubgroupGlMapMulAutEquiv (n := n) (G := k' ≃ₐ[k] k') hσ'
   have he (g : GL n k₀) : (e g : GL n k') = g.map (algebraMap k₀ k') :=
-    coe_fixedSubgroupGlMapMulAutEquiv (n := n) hσ' g
+    coe_fixedSubgroupGlMapMulAutEquiv_apply (n := n) hσ' g
   have hρ_mem (δ : fixedSubgroup (glMapMulAut n k' (k' ≃ₐ[k] k') σ).toMonoidHom)
       (hδ : (δ : GL n k') ∈ blockTriangularGroup k' b) : ρ δ ∈ blockTriangularGroup k' b :=
     mem_blockTriangularGroup_iff.mpr (Matrix.mem_blockTriangularSubalgebra.mp
@@ -389,8 +389,8 @@ theorem LiftsTo.mul (hF : LiftsTo Z F F') (hG : LiftsTo Z G G') :
     refine Finset.sum_congr rfl fun r hr ↦ ?_
     have hrm : r ≤ m := Nat.lt_succ_iff.mp (Finset.mem_range.mp hr)
     have hd := DescendsTo.indClassFun_parabolic (twoBlockPartition m r)
-      (fun a ↦ span_character_apply_conj (hΦ r a)) (by first | exact hΦk r | exact hΦk' r)
-      σ hσ s γ hs hγ
+      (fun a ↦ apply_conj_of_mem_span_character (hΦ r a))
+      (by first | exact hΦk r | exact hΦk' r) σ hσ s γ hs hγ
     simpa [Fin.prod_univ_two, card_twoBlockPartition_zero hrm,
       card_twoBlockPartition_one hrm] using hd
 

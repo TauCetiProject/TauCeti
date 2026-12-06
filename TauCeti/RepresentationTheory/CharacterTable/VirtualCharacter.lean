@@ -60,9 +60,9 @@ complex character that is an integer combination of characters of representation
   closed under the pointwise product and contains the constant `1`.
 * `TauCeti.one_mem_span_character`, `TauCeti.comp_mem_span_character`,
   `TauCeti.mul_mem_span_character`, `TauCeti.prod_mem_span_character`, and
-  `TauCeti.span_character_apply_conj`: closure of the `Z`-span of characters under `1`, pullback,
-  pointwise products, finite products, and conjugation invariance for any coefficient semiring `Z`
-  with `[Algebra Z k]`, from which the `ℤ`-lattice results specialize.
+  `TauCeti.apply_conj_of_mem_span_character`: closure of the `Z`-span of characters under `1`,
+  pullback, pointwise products, finite products, and conjugation invariance for any coefficient
+  semiring `Z` with `[Algebra Z k]`, from which the `ℤ`-lattice results specialize.
 * `TauCeti.neg_one_pow_smul_mem_virtualCharacters`: the lattice is closed under multiplication by
   the signs `(-1) ^ n`.
 * `TauCeti.comp_mem_virtualCharacters`: pulling back along a monoid homomorphism preserves virtual
@@ -303,7 +303,7 @@ section ClassFunctions
 variable {k : Type u} {G : Type v} [Field k] [Group G]
 
 /-- Every function in the `Z`-span of characters of a group `G` is conjugation-invariant. -/
-theorem span_character_apply_conj {Z : Type*} [CommSemiring Z] [Algebra Z k] {f : G → k}
+theorem apply_conj_of_mem_span_character {Z : Type*} [CommSemiring Z] [Algebra Z k] {f : G → k}
     (hf : f ∈ Submodule.span Z (Set.range (FDRep.character : FDRep k G → G → k))) (y c : G) :
     f (c * y * c⁻¹) = f y := by
   induction hf using Submodule.span_induction with
@@ -319,7 +319,7 @@ Applied to a hypothesis `hf : f ∈ virtualCharacters k G` this gives `f ∈ Cla
 theorem virtualCharacters_le_classFunction :
     virtualCharacters k G ≤ (ClassFunction k G).toAddSubgroup := fun _ hf ↦ by
   rw [virtualCharacters_eq_span_int] at hf
-  exact ClassFunction.mem_iff.mpr fun y c ↦ span_character_apply_conj (Z := ℤ) hf y c
+  exact ClassFunction.mem_iff.mpr fun y c ↦ apply_conj_of_mem_span_character (Z := ℤ) hf y c
 
 /-- **The class function of a representation is a virtual character**: for a finite-dimensional
 representation it is the character of `FDRep.ofShrink ρ`, and otherwise it is `0`. The carrier may

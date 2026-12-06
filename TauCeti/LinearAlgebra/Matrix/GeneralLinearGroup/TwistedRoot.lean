@@ -198,7 +198,7 @@ noncomputable def fixedSubgroupGlMapMulAutEquiv {k₀ : Type*} [Field k₀] [Alg
 
 /-- Evaluation of `fixedSubgroupGlMapMulAutEquiv` on `g : GL n k₀`. -/
 @[simp]
-theorem coe_fixedSubgroupGlMapMulAutEquiv {k₀ : Type*} [Field k₀] [Algebra k₀ L]
+theorem coe_fixedSubgroupGlMapMulAutEquiv_apply {k₀ : Type*} [Field k₀] [Algebra k₀ L]
     {σ : G} (hσ : Set.range (algebraMap k₀ L) = Function.fixedPoints (σ • ·)) (g : GL n k₀) :
     ((fixedSubgroupGlMapMulAutEquiv (n := n) hσ g : GL n L)) = g.map (algebraMap k₀ L) :=
   congrArg Subtype.val (MulEquiv.ofBijective_apply _ _ g)
