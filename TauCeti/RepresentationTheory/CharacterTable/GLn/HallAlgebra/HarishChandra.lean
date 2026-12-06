@@ -30,14 +30,14 @@ Harish-Chandra convolution:
 * `TauCeti.HallAlgebra.blockUpperGL` and `TauCeti.HallAlgebra.coe_blockUpperGL`: the invertible
   block upper-triangular matrix `fromBlocks a M 0 b` in `GL (n₁ ⊕ n₂) k`.
 * `TauCeti.HallAlgebra.harishChandraInd`, `TauCeti.HallAlgebra.harishChandraInd_apply`,
-  `TauCeti.HallAlgebra.harishChandraRes`, `TauCeti.HallAlgebra.harishChandraRes_def`,
-  `TauCeti.HallAlgebra.harishChandraRes_conj`, and
+  `TauCeti.HallAlgebra.harishChandraIndFin`, `TauCeti.HallAlgebra.harishChandraRes`,
+  `TauCeti.HallAlgebra.harishChandraRes_def`, `TauCeti.HallAlgebra.harishChandraRes_conj`, and
   `TauCeti.HallAlgebra.harishChandraResClassFunction`: two-block Harish-Chandra induction and
   restriction.
 * `TauCeti.HallAlgebra.toClassFunction_rankPart_mul_rankPart_eq_harishChandraInd` and
   `TauCeti.HallAlgebra.toClassFunction_mul_eq_sum_harishChandraInd`: restriction sends the
   Hall-algebra product `F * H` in rank `n` to the sum over `a + b = n` of
-  `harishChandraInd (F|_{GL_a}) (H|_{GL_b})`.
+  `harishChandraIndFin a (F|_{GL_a}) (H|_{GL_b})`.
 * `TauCeti.HallAlgebra.GLClassFunctionSeq`, `TauCeti.HallAlgebra.toClassFunctionRingHom`,
   `TauCeti.HallAlgebra.toClassFunctionRingHom_surjective`, and
   `TauCeti.HallAlgebra.mem_ker_toClassFunctionRingHom_iff`: the commutative ring of sequences of
@@ -92,19 +92,17 @@ theorem coe_blockUpperGL {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
 variable [Fintype k]
 
 /-- Harish-Chandra induction of a pair of class functions on `GL n₁ k` and `GL n₂ k` to
-`GL (n₁ ⊕ n₂) k`, induced from the two-block upper-triangular parabolic subgroup. -/
+`GL (n₁ ⊕ n₂) k`, induced from the two-block upper-triangular parabolic subgroup via
+`TauCeti.sumIsRightLeviEquiv`. -/
 noncomputable def harishChandraInd {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n₁]
     [Fintype n₂] [DecidableEq n₂] (f₁ : ClassFunction ℂ (GL n₁ k))
     (f₂ : ClassFunction ℂ (GL n₂ k)) : ClassFunction ℂ (GL (n₁ ⊕ n₂) k) :=
-  let e₁ : {i : n₁ ⊕ n₂ // Sum.isRight i = false} ≃ n₁ :=
-    (Equiv.subtypeEquivRight fun x ↦ by cases x <;> simp).trans Equiv.sumIsLeft
-  let e₂ : {i : n₁ ⊕ n₂ // Sum.isRight i = true} ≃ n₂ :=
-    (Equiv.subtypeEquivRight fun x ↦ by cases x <;> simp).trans Equiv.sumIsRight
+  let φ := (sumIsRightLeviEquiv n₁ n₂ k).toMonoidHom.comp
+    (MonoidHom.pi (BlockTriangularGroup.diagBlock (R := k) (Sum.isRight : n₁ ⊕ n₂ → Bool)))
   (blockTriangularGroup k (Sum.isRight : n₁ ⊕ n₂ → Bool)).indClassFunction
-    ⟨fun p ↦ f₁.val (e₁.reindexGL k (BlockTriangularGroup.diagBlock Sum.isRight false p)) *
-        f₂.val (e₂.reindexGL k (BlockTriangularGroup.diagBlock Sum.isRight true p)),
+    ⟨fun p ↦ f₁.val (φ p).fst * f₂.val (φ p).snd,
       ClassFunction.mem_iff.mpr fun p q ↦ by
-        simp only [map_mul, map_inv]
+        simp only [map_mul, map_inv, Prod.fst_mul, Prod.snd_mul, Prod.fst_inv, Prod.snd_inv]
         exact congrArg₂ (· * ·) (ClassFunction.apply_conj f₁ _ _)
           (ClassFunction.apply_conj f₂ _ _)⟩
 
@@ -116,13 +114,32 @@ theorem harishChandraInd_apply {n₁ n₂ : Type*} [Fintype n₁] [DecidableEq n
     (harishChandraInd f₁ f₂).val g =
       (blockTriangularGroup k (Sum.isRight : n₁ ⊕ n₂ → Bool)).indClassFun
         (fun p ↦
-          f₁.val (((Equiv.subtypeEquivRight fun x : n₁ ⊕ n₂ ↦ by cases x <;> simp).trans
-            Equiv.sumIsLeft).reindexGL k
-              (BlockTriangularGroup.diagBlock Sum.isRight false p)) *
-          f₂.val (((Equiv.subtypeEquivRight fun x : n₁ ⊕ n₂ ↦ by cases x <;> simp).trans
-            Equiv.sumIsRight).reindexGL k
-              (BlockTriangularGroup.diagBlock Sum.isRight true p))) g := by
-  rw [harishChandraInd, Subgroup.indClassFunction_apply]
+          let uv := sumIsRightLeviEquiv n₁ n₂ k
+            (fun a ↦ BlockTriangularGroup.diagBlock Sum.isRight a p)
+          f₁.val uv.fst * f₂.val uv.snd) g := by
+  simp only [harishChandraInd, Subgroup.indClassFunction_apply, MonoidHom.comp_apply,
+    MulEquiv.coe_toMonoidHom]
+  rfl
+
+/-- The Harish-Chandra convolution summand in rank `n` for split `a : Fin (n + 1)`, transporting
+`harishChandraInd f₁ f₂` along `Fin a ⊕ Fin (n - a) ≃ Fin n`. -/
+noncomputable def harishChandraIndFin {n : ℕ} (a : Fin (n + 1))
+    (f₁ : ClassFunction ℂ (GL (Fin a.val) k)) (f₂ : ClassFunction ℂ (GL (Fin (n - a.val)) k)) :
+    ClassFunction ℂ (GL (Fin n) k) :=
+  ClassFunction.comap
+    ((finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel'
+      (Nat.le_of_lt_succ a.isLt)))).symm.reindexGL k).toMonoidHom
+    (harishChandraInd f₁ f₂)
+
+/-- Evaluation of `harishChandraIndFin a f₁ f₂` at `g : GL (Fin n) k`. -/
+theorem harishChandraIndFin_apply {n : ℕ} (a : Fin (n + 1))
+    (f₁ : ClassFunction ℂ (GL (Fin a.val) k)) (f₂ : ClassFunction ℂ (GL (Fin (n - a.val)) k))
+    (g : GL (Fin n) k) :
+    (harishChandraIndFin a f₁ f₂).val g =
+      (harishChandraInd f₁ f₂).val
+        (((finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel'
+          (Nat.le_of_lt_succ a.isLt)))).symm.reindexGL k) g) := by
+  rw [harishChandraIndFin, ClassFunction.comap_apply, MulEquiv.coe_toMonoidHom]
 
 /-- Harish-Chandra restriction of a class function on `GL (n₁ ⊕ n₂) k` to `GL n₁ k × GL n₂ k`,
 defined as the mean over the upper-right unipotent block `Matrix n₁ n₂ k`. -/
@@ -182,13 +199,11 @@ theorem toClassFunction_rankPart_mul_rankPart_eq_harishChandraInd {n₁ n₂ : T
     (rankPart (Fintype.card n₁) F * rankPart (Fintype.card n₂) H).toClassFunction (n₁ ⊕ n₂) =
       harishChandraInd (F.toClassFunction n₁) (H.toClassFunction n₂) := by
   let e₁ : {i : n₁ ⊕ n₂ // Sum.isRight i = false} ≃ n₁ :=
-    (Equiv.subtypeEquivRight fun x ↦ by cases x <;> simp).trans Equiv.sumIsLeft
-  let e₂ : {i : n₁ ⊕ n₂ // Sum.isRight i = true} ≃ n₂ :=
-    (Equiv.subtypeEquivRight fun x ↦ by cases x <;> simp).trans Equiv.sumIsRight
+    (Equiv.subtypeEquivRight fun _ ↦ Sum.isRight_eq_false).trans Equiv.sumIsLeft
   have hc₁ : Fintype.card {i : n₁ ⊕ n₂ // Sum.isRight i = false} = Fintype.card n₁ :=
     Fintype.card_congr e₁
   have hc₂ : Fintype.card {i : n₁ ⊕ n₂ // Sum.isRight i = true} = Fintype.card n₂ :=
-    Fintype.card_congr e₂
+    Fintype.card_congr Equiv.sumIsRight
   have hprod := toClassFunction_prod_rankPart_eq_indClassFun (Sum.isRight : n₁ ⊕ n₂ → Bool)
     (fun t : Bool ↦ if t then H else F) (s := Finset.univ) (fun _ ↦ Finset.mem_univ _)
   simp only [Fintype.prod_bool, ↓reduceIte, Bool.false_eq_true, hc₁, hc₂] at hprod
@@ -196,29 +211,39 @@ theorem toClassFunction_rankPart_mul_rankPart_eq_harishChandraInd {n₁ n₂ : T
   refine Subtype.ext (funext fun g ↦ (congrFun hprod g).trans ?_)
   rw [harishChandraInd_apply]
   refine congrFun (congrArg _ (funext fun p ↦ ?_)) g
-  rw [toClassFunction_reindexGL F e₁, toClassFunction_reindexGL H e₂, mul_comm]
+  have h₁ : (sumIsRightLeviEquiv n₁ n₂ k
+      (fun a ↦ BlockTriangularGroup.diagBlock Sum.isRight a p)).fst =
+      e₁.reindexGL k (BlockTriangularGroup.diagBlock Sum.isRight false p) := by
+    ext i j
+    rw [coe_sumIsRightLeviEquiv_apply_fst, Equiv.coe_reindexGL, Matrix.submatrix_apply]
+    rfl
+  have h₂ : (sumIsRightLeviEquiv n₁ n₂ k
+      (fun a ↦ BlockTriangularGroup.diagBlock Sum.isRight a p)).snd =
+      Equiv.sumIsRight.reindexGL k (BlockTriangularGroup.diagBlock Sum.isRight true p) := by
+    ext i j
+    rw [coe_sumIsRightLeviEquiv_apply_snd, Equiv.coe_reindexGL, Matrix.submatrix_apply]
+    rfl
+  dsimp only
+  rw [h₁, h₂, toClassFunction_reindexGL F e₁, toClassFunction_reindexGL H Equiv.sumIsRight,
+    mul_comm]
 
 /-- Restricting the Hall-algebra product `F * H` to `GL (Fin n) k` gives the sum over `a + b = n`
-of the Harish-Chandra inductions `harishChandraInd (F|_{GL_a}) (H|_{GL_b})`. -/
+of the Harish-Chandra inductions `harishChandraIndFin a (F|_{GL_a}) (H|_{GL_b})`. -/
 theorem toClassFunction_mul_eq_sum_harishChandraInd (F H : HallAlgebra k) (n : ℕ) :
     (F * H).toClassFunction (Fin n) =
-      ∑ a : Fin (n + 1), ClassFunction.comap
-        ((finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel'
-          (Nat.le_of_lt_succ a.isLt)))).symm.reindexGL k).toMonoidHom
-        (harishChandraInd (F.toClassFunction (Fin a.val))
-          (H.toClassFunction (Fin (n - a.val)))) := by
+      ∑ a : Fin (n + 1), harishChandraIndFin a
+        (F.toClassFunction (Fin a.val)) (H.toClassFunction (Fin (n - a.val))) := by
   rw [← toClassFunction_rankPart (F * H) (Fin n), Fintype.card_fin, rankPart_mul,
     toClassFunction_sum, ← Fin.sum_univ_eq_sum_range]
   refine Finset.sum_congr rfl fun a _ ↦ ?_
   let e : Fin a.val ⊕ Fin (n - a.val) ≃ Fin n :=
     finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel' (Nat.le_of_lt_succ a.isLt)))
   refine Subtype.ext (funext fun g ↦ ?_)
-  rw [toClassFunction_reindexGL _ e.symm]
+  rw [toClassFunction_reindexGL _ e.symm, harishChandraIndFin_apply]
   have h := toClassFunction_rankPart_mul_rankPart_eq_harishChandraInd
     (n₁ := Fin a.val) (n₂ := Fin (n - a.val)) F H
   simp only [Fintype.card_fin] at h
-  simpa only [ClassFunction.comap_apply, MulEquiv.coe_toMonoidHom] using
-    congrFun (congrArg Subtype.val h) (e.symm.reindexGL k g)
+  exact congrFun (congrArg Subtype.val h) (e.symm.reindexGL k g)
 
 /-! ### The commutative ring of class functions under Harish-Chandra convolution -/
 
@@ -242,10 +267,8 @@ noncomputable instance : One (GLClassFunctionSeq k) :=
   ⟨⟨fun n ↦ (1 : HallAlgebra k).toClassFunction (Fin n)⟩⟩
 
 noncomputable instance : Mul (GLClassFunctionSeq k) :=
-  ⟨fun f g ↦ ⟨fun n ↦ ∑ a : Fin (n + 1), ClassFunction.comap
-    ((finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel'
-      (Nat.le_of_lt_succ a.isLt)))).symm.reindexGL k).toMonoidHom
-    (harishChandraInd (f.toFun a.val) (g.toFun (n - a.val)))⟩⟩
+  ⟨fun f g ↦ ⟨fun n ↦ ∑ a : Fin (n + 1),
+    harishChandraIndFin a (f.toFun a.val) (g.toFun (n - a.val))⟩⟩
 
 noncomputable instance : Pow (GLClassFunctionSeq k) ℕ := ⟨fun f m ↦ npowRec m f⟩
 noncomputable instance : NatCast (GLClassFunctionSeq k) :=
@@ -273,57 +296,70 @@ noncomputable instance : IntCast (GLClassFunctionSeq k) :=
 
 /-- Componentwise value of the Harish-Chandra convolution `f * g` in `GLClassFunctionSeq k`. -/
 @[simp] theorem mul_toFun (f g : GLClassFunctionSeq k) (n : ℕ) :
-    (f * g).toFun n = ∑ a : Fin (n + 1), ClassFunction.comap
-      ((finSumFinEquiv.trans (finCongr (Nat.add_sub_cancel'
-        (Nat.le_of_lt_succ a.isLt)))).symm.reindexGL k).toMonoidHom
-      (harishChandraInd (f.toFun a.val) (g.toFun (n - a.val))) := (rfl)
+    (f * g).toFun n = ∑ a : Fin (n + 1),
+      harishChandraIndFin a (f.toFun a.val) (g.toFun (n - a.val)) := (rfl)
 
-/-- The restriction map from `HallAlgebra k` to `GLClassFunctionSeq k` is surjective. -/
-theorem surjective_mk_toClassFunction :
-    Function.Surjective (fun F : HallAlgebra k ↦
-      (⟨fun n ↦ F.toClassFunction (Fin n)⟩ : GLClassFunctionSeq k)) := fun f ↦
+/-- The restriction map from `HallAlgebra k` to `GLClassFunctionSeq k`. -/
+@[expose]
+noncomputable def ofHallAlgebra (F : HallAlgebra k) : GLClassFunctionSeq k :=
+  ⟨fun n ↦ F.toClassFunction (Fin n)⟩
+
+/-- Componentwise value of `ofHallAlgebra F`. -/
+@[simp] theorem ofHallAlgebra_toFun (F : HallAlgebra k) (n : ℕ) :
+    (ofHallAlgebra F).toFun n = F.toClassFunction (Fin n) := (rfl)
+
+/-- `ofHallAlgebra` maps `0` to `0`. -/
+theorem ofHallAlgebra_zero : ofHallAlgebra (0 : HallAlgebra k) = 0 :=
+  GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_zero (Fin n))
+
+/-- `ofHallAlgebra` preserves addition. -/
+theorem ofHallAlgebra_add (F H : HallAlgebra k) :
+    ofHallAlgebra (F + H) = ofHallAlgebra F + ofHallAlgebra H :=
+  GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_add F H (Fin n))
+
+/-- `ofHallAlgebra` preserves multiplication (Hall product maps to Harish-Chandra convolution). -/
+theorem ofHallAlgebra_mul (F H : HallAlgebra k) :
+    ofHallAlgebra (F * H) = ofHallAlgebra F * ofHallAlgebra H :=
+  GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_mul_eq_sum_harishChandraInd F H n)
+
+/-- `ofHallAlgebra` is surjective. -/
+theorem ofHallAlgebra_surjective : Function.Surjective (ofHallAlgebra (k := k)) := fun f ↦
   ⟨ofClassFunction f.toFun, GLClassFunctionSeq.ext (funext fun n ↦
     toClassFunction_ofClassFunction f.toFun n)⟩
 
 noncomputable instance : CommRing (GLClassFunctionSeq k) :=
-  let φ : HallAlgebra k → GLClassFunctionSeq k := fun F ↦ ⟨fun n ↦ F.toClassFunction (Fin n)⟩
   let fAdd (n : ℕ) : HallAlgebra k →+ ClassFunction ℂ (GL (Fin n) k) :=
     { toFun := fun F ↦ F.toClassFunction (Fin n)
       map_zero' := toClassFunction_zero (Fin n)
       map_add' := fun F H ↦ toClassFunction_add F H (Fin n) }
-  have h0 : φ 0 = 0 := GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_zero)
-  have hadd (F H : HallAlgebra k) : φ (F + H) = φ F + φ H :=
-    GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_add F H)
-  have hmul (F H : HallAlgebra k) : φ (F * H) = φ F * φ H :=
-    GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_mul_eq_sum_harishChandraInd F H n)
-  have hneg (F : HallAlgebra k) : φ (-F) = -φ F :=
+  have hneg (F : HallAlgebra k) : ofHallAlgebra (-F) = -ofHallAlgebra F :=
     GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_neg F)
-  have hsub (F H : HallAlgebra k) : φ (F - H) = φ F - φ H :=
+  have hsub (F H : HallAlgebra k) : ofHallAlgebra (F - H) = ofHallAlgebra F - ofHallAlgebra H :=
     GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_sub F H)
-  have hnsmul (m : ℕ) (F : HallAlgebra k) : φ (m • F) = m • φ F :=
+  have hnsmul (m : ℕ) (F : HallAlgebra k) : ofHallAlgebra (m • F) = m • ofHallAlgebra F :=
     GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_nsmul m F)
-  have hzsmul (m : ℤ) (F : HallAlgebra k) : φ (m • F) = m • φ F :=
+  have hzsmul (m : ℤ) (F : HallAlgebra k) : ofHallAlgebra (m • F) = m • ofHallAlgebra F :=
     GLClassFunctionSeq.ext (funext fun n ↦ (fAdd n).map_zsmul m F)
-  have hpow (F : HallAlgebra k) (m : ℕ) : φ (F ^ m) = (φ F) ^ m := by
+  have hpow (F : HallAlgebra k) (m : ℕ) : ofHallAlgebra (F ^ m) = (ofHallAlgebra F) ^ m := by
     induction m with
     | zero => rfl
     | succ m ih =>
-      rw [pow_succ, hmul, ih]
+      -- `Pow (GLClassFunctionSeq k) ℕ` is defined via `npowRec`, so `x ^ (m + 1) = x ^ m * x`.
+      rw [pow_succ, ofHallAlgebra_mul, ih]
       rfl
-  surjective_mk_toClassFunction.commRing φ h0 rfl hadd hmul hneg hsub hnsmul hzsmul hpow
-    (fun _ ↦ rfl) (fun _ ↦ rfl)
+  ofHallAlgebra_surjective.commRing ofHallAlgebra ofHallAlgebra_zero rfl
+    ofHallAlgebra_add ofHallAlgebra_mul hneg hsub hnsmul hzsmul hpow (fun _ ↦ rfl) (fun _ ↦ rfl)
 
 end GLClassFunctionSeq
 
 /-- Restriction from `HallAlgebra k` to the ring `GLClassFunctionSeq k` of class functions on all
 `GL (Fin n) k` with Harish-Chandra convolution. -/
 noncomputable def toClassFunctionRingHom : HallAlgebra k →+* GLClassFunctionSeq k where
-  toFun F := ⟨fun n ↦ F.toClassFunction (Fin n)⟩
+  toFun := GLClassFunctionSeq.ofHallAlgebra
   map_one' := rfl
-  map_mul' F H :=
-    GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_mul_eq_sum_harishChandraInd F H n)
-  map_zero' := GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_zero (Fin n))
-  map_add' F H := GLClassFunctionSeq.ext (funext fun n ↦ toClassFunction_add F H (Fin n))
+  map_mul' F H := GLClassFunctionSeq.ofHallAlgebra_mul F H
+  map_zero' := GLClassFunctionSeq.ofHallAlgebra_zero
+  map_add' F H := GLClassFunctionSeq.ofHallAlgebra_add F H
 
 /-- The `n`-th component of `toClassFunctionRingHom F` is `F.toClassFunction (Fin n)`. -/
 @[simp]
@@ -334,7 +370,7 @@ theorem toClassFunctionRingHom_apply (F : HallAlgebra k) (n : ℕ) :
 /-- `toClassFunctionRingHom` is surjective. -/
 theorem toClassFunctionRingHom_surjective :
     Function.Surjective (toClassFunctionRingHom (k := k)) :=
-  GLClassFunctionSeq.surjective_mk_toClassFunction
+  GLClassFunctionSeq.ofHallAlgebra_surjective
 
 /-- The kernel of `toClassFunctionRingHom` consists of the functions vanishing on every invertible
 similarity class. -/
