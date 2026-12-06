@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Gram.Poly
 public import TauCeti.RepresentationTheory.ClassicalGroups.DualWeylModule.Multiplication
+import TauCeti.Algebra.BigOperators.Ring.Finset
 
 /-!
 # Weight vectors of dual Weyl modules
@@ -32,9 +33,10 @@ multiplying the `T`-th coordinate by `∏ a, x a ^ BoundedSSYT.weight T a`
 * `TauCeti.DualWeylModule.weight_add_eq_of_mulMatrix_mulVec_ne_zero`: if `ν` has row lengths
   `μ.rowLen + μ'.rowLen` and `ζ` has weight `w`, then every pair `(T, T')` in the support of
   `mulMatrix R N h *ᵥ ζ` satisfies `BoundedSSYT.weight T a + BoundedSSYT.weight T' a = w a`.
-* `TauCeti.DualWeylModule.le_weight_of_mulMatrix_mulVec_ne_zero`: since each letter occurs at most
-  `μ'.rowLen 0` times in any semistandard tableau of shape `μ'`, every pair `(T, T')` in the
-  support of `mulMatrix R N h *ᵥ ζ` satisfies `w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0`.
+* `TauCeti.DualWeylModule.le_weight_add_rowLen_of_mulMatrix_mulVec_ne_zero`: since each letter
+  occurs at most `μ'.rowLen 0` times in any semistandard tableau of shape `μ'`, every pair
+  `(T, T')` in the support of `mulMatrix R N h *ᵥ ζ` satisfies
+  `w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0`.
 
 ## Provenance
 
@@ -80,17 +82,9 @@ theorem weight_eq_of_schurMatrix_diagonal_mulVec_eq_smul [IsAddTorsionFree R]
     {T : BoundedSSYT N μ} (hT : ζ T ≠ 0) (a : Fin N) :
     BoundedSSYT.weight T a = w a := by
   classical
-  let x : Fin N → R := fun b ↦ if b = a then 2 else 1
-  have hprod (v : Fin N → ℕ) : ∏ b : Fin N, x b ^ v b = (2 : R) ^ v a := by
-    rw [Finset.prod_eq_single a (fun b _ hb ↦ by simp [x, hb]) (by simp)]; simp [x]
-  have heq : ((2 : ℤ) ^ BoundedSSYT.weight T a - (2 : ℤ) ^ w a) • ζ T = 0 := by
-    have h := congrFun (hζ x) T
-    simp only [schurMatrix_diagonal, mulVec_diagonal, hprod, Pi.smul_apply, smul_eq_mul] at h
-    rw [zsmul_eq_mul, Int.cast_sub, Int.cast_pow, Int.cast_pow, Int.cast_ofNat, sub_mul, h,
-      sub_self]
-  have hpow : (2 : ℤ) ^ BoundedSSYT.weight T a = (2 : ℤ) ^ w a :=
-    sub_eq_zero.mp (by_contra fun hne ↦ hT ((IsAddTorsionFree.zsmul_eq_zero_iff_right hne).mp heq))
-  exact pow_right_injective₀ (by norm_num : (0 : ℤ) < 2) (by norm_num) hpow
+  refine Finset.eq_of_prod_pow_mul_eq hT (fun x ↦ ?_) a
+  simpa only [schurMatrix_diagonal, mulVec_diagonal, Pi.smul_apply, smul_eq_mul] using
+    congrFun (hζ x) T
 
 /-- Over an additively torsion-free commutative ring, a vector `ζ : BoundedSSYT N μ → R` is a
 weight vector of weight `w` for the diagonal Schur action if and only if every tableau in its
@@ -123,55 +117,29 @@ theorem weight_add_eq_of_mulMatrix_mulVec_ne_zero [IsAddTorsionFree R]
     (hT : (mulMatrix R N h *ᵥ ζ) (T, T') ≠ 0) (a : Fin N) :
     BoundedSSYT.weight T a + BoundedSSYT.weight T' a = w a := by
   classical
-  let x : Fin N → R := fun b ↦ if b = a then 2 else 1
-  have hprod (v : Fin N → ℕ) : ∏ b : Fin N, x b ^ v b = (2 : R) ^ v a := by
-    rw [Finset.prod_eq_single a (fun b _ hb ↦ by simp [x, hb]) (by simp)]; simp [x]
+  refine Finset.eq_of_prod_pow_mul_eq
+    (u := fun b ↦ BoundedSSYT.weight T b + BoundedSSYT.weight T' b) hT (fun x ↦ ?_) a
   have hcomm : ((schurMatrix μ (diagonal x) ⊗ₖ schurMatrix μ' (diagonal x)) *ᵥ
       (mulMatrix R N h *ᵥ ζ)) (T, T') =
       (mulMatrix R N h *ᵥ (schurMatrix ν (diagonal x) *ᵥ ζ)) (T, T') := by
     rw [mulVec_mulVec, mulVec_mulVec,
       schurMatrix_kronecker_schurMatrix_mul_mulMatrix h (diagonal x)]
-  have heq : ((2 : ℤ) ^ (BoundedSSYT.weight T a + BoundedSSYT.weight T' a) - (2 : ℤ) ^ w a) •
-      (mulMatrix R N h *ᵥ ζ) (T, T') = 0 := by
-    rw [hζ x, mulVec_smul, Pi.smul_apply, smul_eq_mul, schurMatrix_diagonal, schurMatrix_diagonal,
-      diagonal_kronecker_diagonal, mulVec_diagonal] at hcomm
-    simp only [hprod, ← pow_add] at hcomm
-    rw [zsmul_eq_mul, Int.cast_sub, Int.cast_pow, Int.cast_pow, Int.cast_ofNat, sub_mul, hcomm,
-      sub_self]
-  have hpow : (2 : ℤ) ^ (BoundedSSYT.weight T a + BoundedSSYT.weight T' a) = (2 : ℤ) ^ w a :=
-    sub_eq_zero.mp (by_contra fun hne ↦ hT ((IsAddTorsionFree.zsmul_eq_zero_iff_right hne).mp heq))
-  exact pow_right_injective₀ (by norm_num : (0 : ℤ) < 2) (by norm_num) hpow
+  rw [hζ x] at hcomm
+  simpa only [schurMatrix_diagonal, diagonal_kronecker_diagonal, mulVec_diagonal, mulVec_smul,
+    Pi.smul_apply, smul_eq_mul, ← Finset.prod_mul_distrib, ← pow_add] using hcomm
 
 /-- Over an additively torsion-free commutative ring, if `ζ` is a weight vector of weight `w` for
 `ν = μ + μ'` and `(mulMatrix R N h *ᵥ ζ) (T, T') ≠ 0`, then
 `w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0` for every letter `a`. -/
-theorem le_weight_of_mulMatrix_mulVec_ne_zero [IsAddTorsionFree R]
+theorem le_weight_add_rowLen_of_mulMatrix_mulVec_ne_zero [IsAddTorsionFree R]
     (h : ∀ i, ν.rowLen i = μ.rowLen i + μ'.rowLen i)
     {ζ : BoundedSSYT N ν → R} {w : Fin N → ℕ}
     (hζ : ∀ x : Fin N → R, schurMatrix ν (diagonal x) *ᵥ ζ = (∏ a : Fin N, x a ^ w a) • ζ)
     {T : BoundedSSYT N μ} {T' : BoundedSSYT N μ'}
     (hT : (mulMatrix R N h *ᵥ ζ) (T, T') ≠ 0) (a : Fin N) :
     w a ≤ BoundedSSYT.weight T a + μ'.rowLen 0 := by
-  have hle : BoundedSSYT.weight T' a ≤ μ'.rowLen 0 := by
-    rw [BoundedSSYT.weight_apply, SemistandardYoungTableau.content_apply,
-      ← Finset.card_range (μ'.rowLen 0)]
-    refine Finset.card_le_card_of_injOn Prod.snd ?_ ?_
-    · rintro ⟨i, j⟩ hc
-      rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc
-      rw [Finset.mem_coe, Finset.mem_range]
-      exact (YoungDiagram.mem_iff_lt_rowLen.mp hc.left).trans_le
-        (μ'.rowLen_anti 0 i (Nat.zero_le i))
-    · rintro ⟨i₁, j₁⟩ hc₁ ⟨i₂, j₂⟩ hc₂ hcol
-      dsimp only at hcol; subst hcol
-      rw [Finset.mem_coe, Finset.mem_filter, YoungDiagram.mem_cells] at hc₁ hc₂
-      refine Prod.ext (by_contra fun hne ↦ ?_) rfl
-      rcases lt_or_gt_of_ne hne with hlt | hgt
-      · have hc := T'.val.col_strict hlt hc₂.left
-        rw [hc₁.right, hc₂.right] at hc; exact lt_irrefl _ hc
-      · have hc := T'.val.col_strict hgt hc₁.left
-        rw [hc₁.right, hc₂.right] at hc; exact lt_irrefl _ hc
   rw [← weight_add_eq_of_mulMatrix_mulVec_ne_zero h hζ hT a]
-  exact Nat.add_le_add_left hle _
+  exact Nat.add_le_add_left (BoundedSSYT.weight_le_rowLen_zero T' a) _
 
 end DualWeylModule
 
