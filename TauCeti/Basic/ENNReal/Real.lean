@@ -21,7 +21,8 @@ With `p = 1` and `q = θ`, this says that the interpolation weights `1 - θ` and
 `0 < a * q.toReal` is finite, and `ENNReal.toReal` of `min 1 p` is positive for `p ≠ 0`; its
 inverse minus one is the exponent `(1 / p - 1)₊`, written `(p⁻¹ - 1).toReal`. For finite `x` and
 `y`, the sum `x - y + (y - x)` of the two truncated differences, one of which vanishes, is read in
-`ℝ` as `|x.toReal - y.toReal|`.
+`ℝ` as `|x.toReal - y.toReal|`. Apart from `∞` and `0`, every `y : ℝ≥0∞` is `ENNReal.ofReal b` for
+some `b > 0`, which gives a case split for statements about `y` (`ENNReal.cases_top_zero_ofReal`).
 
 For a class `P` of functions `α → ℝ`, the quantity
 `⨆ (F : α → ℝ) (_ : P F), ENNReal.ofReal (⨆ x, F x)` in `ℝ≥0∞` is the supremum of the maxima of
@@ -43,6 +44,8 @@ reparametrization of the class along surjections.
   finite `x` and `y`.
 * `ENNReal.iSup_ofReal_min_natCast`:
   `⨆ n : ℕ, ENNReal.ofReal (min x n) = ENNReal.ofReal x`.
+* `ENNReal.cases_top_zero_ofReal`: a statement about every `y : ℝ≥0∞` follows from the cases
+  `y = ∞`, `y = 0` and `y = ENNReal.ofReal b` with `b > 0`.
 * `TauCeti.ofReal_sub_add_ofReal`: `ENNReal.ofReal (p - q) + ENNReal.ofReal q = ENNReal.ofReal p`
   for `0 ≤ q ≤ p`.
 * `TauCeti.le_ofReal_inv_add_mul_of_add_le`: if `a + b ≤ V` and `b ≥ ω V`, then
@@ -118,6 +121,19 @@ theorem iSup_ofReal_min_natCast (x : ℝ) :
   refine le_antisymm (iSup_le fun _ ↦ ENNReal.ofReal_le_ofReal (min_le_left _ _)) ?_
   obtain ⟨n, hn⟩ := exists_nat_ge x
   exact le_iSup_of_le n (by rw [min_eq_left hn])
+
+/-- A statement about every `y ∈ [0, ∞]` follows from the cases `y = ∞`, `y = 0` and
+`y = ENNReal.ofReal b` with `b > 0`. This is the case split of integrals in a real height
+variable whose integrand changes form at `y`. -/
+@[elab_as_elim]
+theorem cases_top_zero_ofReal {P : ℝ≥0∞ → Prop} (top : P ∞) (zero : P 0)
+    (ofReal : ∀ b : ℝ, 0 < b → P (ENNReal.ofReal b)) (y : ℝ≥0∞) : P y := by
+  rcases eq_or_ne y ∞ with rfl | hy
+  · exact top
+  rw [← ofReal_toReal hy]
+  rcases toReal_nonneg.eq_or_lt with h | h
+  · rwa [← h, ofReal_zero]
+  · exact ofReal _ h
 
 end ENNReal
 

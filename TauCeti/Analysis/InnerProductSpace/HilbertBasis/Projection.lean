@@ -50,8 +50,9 @@ built from finitely many eigenvectors.
   `HilbertBasis.projection_eq_starProjection`: in a complete space it is the star projection
   onto the closure of the span of `b '' s`, and onto the span itself for finite `s`
   (`HilbertBasis.projection_eq_starProjection_of_finite`).
-* `HilbertBasis.hasSum_norm_projection_sq`, `HilbertBasis.norm_projection_le`: the norm of the
-  projection of a vector, and the bound `‖b.projection s‖ ≤ 1`.
+* `HilbertBasis.hasSum_norm_projection_sq`, `HilbertBasis.norm_projection_le`,
+  `HilbertBasis.norm_projection`: the norm of the projection of a vector, the bound
+  `‖b.projection s‖ ≤ 1`, and equality for nonempty `s`.
 * `HilbertBasis.hasFiniteRange_projection`: the projection has finite rank for finite `s`.
 * `HilbertBasis.mul_norm_projection_sq_le`, `HilbertBasis.mul_norm_apply_projection_sq_le`: the
   weighted bounds above.
@@ -207,6 +208,14 @@ theorem norm_projection_le : ‖b.projection s‖ ≤ 1 :=
     rw [one_mul, ← sq_le_sq₀ (norm_nonneg _) (norm_nonneg _)]
     refine hasSum_le (fun i ↦ ?_) (b.hasSum_norm_projection_sq s x) (b.hasSum_norm_inner_sq x)
     by_cases hi : i ∈ s <;> simp [hi]
+
+/-- The coordinate projection onto a nonempty set of indices has norm exactly one: it is a
+contraction, and it fixes the basis vectors `b i` with `i ∈ s`. -/
+theorem norm_projection {s : Set ι} (hs : s.Nonempty) : ‖b.projection s‖ = 1 := by
+  obtain ⟨i, hi⟩ := hs
+  refine le_antisymm (b.norm_projection_le s) ?_
+  have h := (b.projection s).le_opNorm (b i)
+  rwa [projection_apply_self, Set.indicator_of_mem hi, b.orthonormal.1, mul_one] at h
 
 /-- The coordinate projection onto a finite set of indices has finite rank. -/
 theorem hasFiniteRange_projection (hs : s.Finite) :

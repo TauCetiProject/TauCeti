@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.NonsingularInverse
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Pi
 public import Mathlib.LinearAlgebra.Span.Basic
+public import TauCeti.Algebra.Module.Equiv.Basic
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.Tactic.FinCases
@@ -70,6 +71,9 @@ two vectors whose determinant is nonzero is the identity.
 
 When `C = ρ * M.map g` for a ring homomorphism `g`, any right kernel vector `a` of `M` transports
 to a right kernel vector `g ∘ a` of `C` (`Matrix.mulVec_comp_eq_zero_of_eq_mul_map`).
+
+An entrywise ring isomorphism `σ : R₁ ≃+* R₂` intertwines `M.mulVecLin` with
+`(M.map σ).mulVecLin` via `LinearEquiv.piCongrRightₛₗ` (`Matrix.piCongrRightₛₗ_mulVecLin`).
 
 ## Main definitions
 
@@ -442,5 +446,21 @@ theorem mulVec_comp_eq_zero_of_eq_mul_map {l R S : Type*} [Fintype m] [Semiring 
   have hma : M.map g *ᵥ (g ∘ a) = 0 :=
     funext fun i ↦ by simp [← g.map_mulVec, ha]
   rw [hC, ← mulVec_mulVec, hma, mulVec_zero]
+
+
+section PiCongrRight
+
+attribute [local instance] RingHomInvPair.of_ringEquiv RingHomInvPair.of_ringEquiv_symm
+
+/-- The entrywise `σ`-semilinear equivalence `LinearEquiv.piCongrRightₛₗ` intertwines
+`M.mulVecLin` and `(M.map σ).mulVecLin`. -/
+theorem piCongrRightₛₗ_mulVecLin {R₁ R₂ m n : Type*} [CommSemiring R₁] [CommSemiring R₂]
+    [Fintype n] (σ : R₁ ≃+* R₂) (M : Matrix m n R₁) (x : n → R₁) :
+    LinearEquiv.piCongrRightₛₗ (fun _ : m ↦ σ.toSemilinearEquiv) (M.mulVecLin x) =
+      (M.map σ).mulVecLin (LinearEquiv.piCongrRightₛₗ (fun _ : n ↦ σ.toSemilinearEquiv) x) := by
+  funext i
+  simp [Matrix.mulVec, dotProduct]
+
+end PiCongrRight
 
 end Matrix

@@ -29,7 +29,8 @@ regularity (`TauCeti.IsWeakPseudoholomorphicOn.contMDiffOn`), then composing bac
 
 * `TauCeti.IsPseudoholomorphicOn.contMDiffOn`, `TauCeti.IsPseudoholomorphic.contMDiff`: a `C¹`
   pseudoholomorphic map from an open subset (or all) of an almost complex surface `(M, j)` into a
-  finite-dimensional smooth almost complex manifold without boundary is smooth.
+  finite-dimensional smooth almost complex manifold without boundary is smooth. In particular it
+  is `C²` (`TauCeti.IsPseudoholomorphic.contMDiff_two`).
 * `TauCeti.IsPseudoholomorphicOn.contDiffOn`, `TauCeti.IsPseudoholomorphic.contDiff`: the planar
   specializations for maps `ℂ → V` into a finite-dimensional real normed space `V`.
 * `TauCeti.contMDiffOn_of_mfderiv_stdComplexLineImag_eq`,
@@ -99,6 +100,21 @@ theorem IsPseudoholomorphic.contMDiff
     ContMDiff 𝓘(ℝ, ℂ) I' ∞ u :=
   contMDiffOn_univ.1 <|
     (h.isPseudoholomorphicOn univ).contMDiffOn isOpen_univ hu.contMDiffOn
+
+/-- A global `C¹` pseudoholomorphic curve from an almost complex surface is `C²`. This is the
+form of `TauCeti.IsPseudoholomorphic.contMDiff` used by constructions that require `C²`
+regularity. -/
+theorem IsPseudoholomorphic.contMDiff_two
+    {M : Type*} [TopologicalSpace M] [ChartedSpace ℂ M] [IsManifold 𝓘(ℝ, ℂ) ∞ M]
+    {j : SmoothAlmostComplexStructure 𝓘(ℝ, ℂ) M}
+    {E' H' M' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [FiniteDimensional ℝ E']
+    [TopologicalSpace H'] {I' : ModelWithCorners ℝ E' H'} [I'.Boundaryless]
+    [TopologicalSpace M'] [ChartedSpace H' M'] [IsManifold I' ∞ M']
+    {J : SmoothAlmostComplexStructure I' M'}
+    {u : M → M'}
+    (h : IsPseudoholomorphic j J u) (hu : ContMDiff 𝓘(ℝ, ℂ) I' 1 u) :
+    ContMDiff 𝓘(ℝ, ℂ) I' 2 u :=
+  (h.contMDiff hu).of_le (WithTop.coe_le_coe.2 le_top)
 
 section Planar
 

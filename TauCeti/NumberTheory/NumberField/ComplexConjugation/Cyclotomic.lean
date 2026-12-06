@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.FieldTheory.Galois.AbsoluteGaloisGroup.Cyclotomic.Character
+public import TauCeti.FieldTheory.IntermediateField.Adjoin.AddInv
 public import TauCeti.NumberTheory.NumberField.ComplexConjugation.Basic
 public import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
+import TauCeti.Algebra.Field.Basic
 
 /-!
 # Complex conjugation and the cyclotomic character
@@ -20,6 +22,8 @@ complex-conjugation element when a character on modular units is used to cut out
 More generally, let `φ : L →+* ℂ` be an embedding of a field and `σ` an automorphism of `L` with
 `φ ∘ σ = conj ∘ φ` (Mathlib's `NumberField.ComplexEmbedding.IsConj φ σ`). Every root of unity `ζ`
 of `L` has `|φ ζ| = 1`, so `σ ζ = ζ⁻¹`, and the `p`-adic cyclotomic character of `σ` is `-1`.
+Likewise, for a primitive `n`-th root of unity `ζ` with `n > 2`, the quadratic character `δ` of
+`L / k(ζ + ζ⁻¹)` (`TauCeti.IntermediateField.addInvCharacter`) is `-1` at `σ`, since `ζ⁻¹ ≠ ζ`.
 
 ## Main results
 
@@ -27,6 +31,8 @@ of `L` has `|φ ζ| = 1`, so `σ ζ = ζ⁻¹`, and the `p`-adic cyclotomic char
   inverts every root of unity.
 * `IsPrimitiveRoot.autToPow_complexConjugationAt`: the cyclotomic exponent of the conjugation at
   a ramified infinite place is `-1`.
+* `IsPrimitiveRoot.addInvCharacter_apply_eq_neg_one_of_isConj`: for `n > 2`, complex conjugation
+  has value `-1` under the quadratic character of `L / k(ζ + ζ⁻¹)`.
 * `TauCeti.cyclotomicCharacter_eq_neg_one_of_isConj`,
   `TauCeti.localCyclotomicCharacter_eq_neg_one_of_isConj`: complex conjugation has `p`-adic
   cyclotomic character `-1`.
@@ -75,6 +81,28 @@ theorem autToPow_complexConjugationAt (hζ : IsPrimitiveRoot ζ m)
   apply Units.ext
   rw [hζ.coe_autToPow_eq_natCast_iff.2 hc, Nat.cast_sub (NeZero.pos m), ZMod.natCast_self]
   simp
+
+end IsPrimitiveRoot
+
+/-! ### The quadratic character of `L / k(ζ + ζ⁻¹)` at complex conjugation -/
+
+namespace IsPrimitiveRoot
+
+open NumberField.ComplexEmbedding IntermediateField TauCeti.IntermediateField
+
+variable {n : ℕ} {k L : Type*} [Field k] [Field L] [Algebra k L] {ζ : L}
+
+/-- **`δ` is `-1` at complex conjugation.** For `n > 2`, an automorphism of `L` fixing
+`k(ζ + ζ⁻¹)` that is complex conjugation for a complex embedding `φ` of `L` has character `-1`:
+it sends `ζ` to the complex conjugate `ζ⁻¹ ≠ ζ`. -/
+theorem addInvCharacter_apply_eq_neg_one_of_isConj (hn : 2 < n) (hζ : IsPrimitiveRoot ζ n)
+    {φ : L →+* ℂ} {σ : L ≃ₐ[k⟮ζ + ζ⁻¹⟯] L} (hσ : IsConj φ σ) :
+    addInvCharacter k ζ σ = -1 := by
+  rw [addInvCharacter_apply_eq_neg_one_iff,
+    hσ.apply_eq_inv_of_pow_eq_one (by omega) hζ.pow_eq_one]
+  intro h
+  exact hζ.pow_ne_one_of_pos_of_lt two_ne_zero hn
+    ((TauCeti.sub_inv_eq_zero_iff (hζ.ne_zero (by omega))).1 (sub_eq_zero.2 h.symm))
 
 end IsPrimitiveRoot
 

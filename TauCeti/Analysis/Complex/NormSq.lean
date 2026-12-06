@@ -19,7 +19,8 @@ file also records on which side of a second circle the points of such a circle l
 real point of a circle centred at a real point `m` lies on the sphere of the same centre and
 radius in `ℝ` (`Real.mem_sphere_of_normSq_sub_eq`). Finally, it expresses the square of the
 extended norm `‖w‖ₑ` through `normSq` (`Complex.eNorm_sq_eq_ofReal_normSq`), and its fourth power
-as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`).
+as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`), and records that a
+nonnegative real number `r` has extended norm `ENNReal.ofReal r` in `ℂ` (`Complex.eNorm_of_nonneg`).
 
 ## Main results
 
@@ -28,6 +29,7 @@ as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`).
 * `Complex.one_lt_norm_div_sub_one_iff`: the modulus of `z / (z - 1)` exceeds one precisely
   to the right of the line `re z = 1 / 2`, except at the pole.
 * `Complex.norm_div_sub_one_lt_one_of_re_lt_half`: the corresponding bound in the left half-plane.
+* `Real.norm_div_sub_one_lt_one_of_lt_half`: the same bound for a real argument.
 * `Complex.normSq_sub_ofReal_sub_normSq_sub_ofReal`: the radical-line identity.
 * `Complex.norm_sq_add_I_mul_div_sqrt_two`: the squared norm of a normalized complex pair.
 * `Complex.lt_normSq_sub_of_le_normSq_sub`: if the second of two circles has its centre to the
@@ -45,6 +47,7 @@ as the square of that (`Complex.eNorm_pow_four_eq_ofReal_normSq_sq`).
   margin at a fixed imaginary height.
 * `Complex.eNorm_sq_eq_ofReal_normSq`: `‖w‖ₑ ^ 2 = ENNReal.ofReal (normSq w)`.
 * `Complex.eNorm_pow_four_eq_ofReal_normSq_sq`: `‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2`.
+* `Complex.eNorm_of_nonneg`: `‖(r : ℂ)‖ₑ = ENNReal.ofReal r` for `0 ≤ r`.
 -/
 
 public section
@@ -186,9 +189,20 @@ theorem eNorm_pow_four_eq_ofReal_normSq_sq (w : ℂ) :
     ‖w‖ₑ ^ 4 = ENNReal.ofReal (normSq w) ^ 2 := by
   rw [← eNorm_sq_eq_ofReal_normSq, ← pow_mul]
 
+/-- A nonnegative real number cast to `ℂ` has extended norm `ENNReal.ofReal r`: the extended-norm
+counterpart of `Complex.norm_of_nonneg`. -/
+theorem eNorm_of_nonneg {r : ℝ} (hr : 0 ≤ r) : ‖(r : ℂ)‖ₑ = ENNReal.ofReal r := by
+  rw [← ofReal_norm, Complex.norm_of_nonneg hr]
+
 end Complex
 
 namespace Real
+
+/-- The modulus of `x / (x - 1)` is less than one for a real `x < 1 / 2`. -/
+theorem norm_div_sub_one_lt_one_of_lt_half {x : ℝ} (hx : x < 1 / 2) : ‖x / (x - 1)‖ < 1 := by
+  simpa only [← Complex.ofReal_one, ← Complex.ofReal_sub, ← Complex.ofReal_div,
+    Complex.norm_real] using
+    Complex.norm_div_sub_one_lt_one_of_re_lt_half (z := x) (by rwa [Complex.ofReal_re])
 
 /-- A real point `x` on the circle of centre `m` and radius `ρ ≥ 0` in `ℂ` lies on the sphere of
 centre `m` and radius `ρ` in `ℝ`, since the inclusion `ℝ → ℂ` is an isometry. -/

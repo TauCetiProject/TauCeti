@@ -350,7 +350,7 @@ private theorem ae_intervalIntegrable_oseenConvolutionW1pL (hE : finrank ℝ E =
   exact ae_intervalIntegrable_clm_apply_bilin (q := 4) (B := -tensorW1pL s hr hexp)
     (S := fun t ↦ oseenConvolutionW1pL (E := E) hs (ENNReal.HolderTriple.le 2 r s) (ν * t))
     (P₁ := weakFDerivL _) (P₂ := .id ℝ _) (by norm_num)
-    (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν) (hb hν).1 hu hu
+    (continuousOn_oseenConvolutionW1pL_mul_apply hs _ hν) (fun t ht ↦ (hb hν).1 t ht.1) hu hu
 
 /-- The image under the Sobolev embedding of the right-hand side of the integral equation in `H¹`,
 whose free term represents the heat flow of `u₀`, is the right-hand side of the mild equation in

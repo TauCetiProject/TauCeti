@@ -31,8 +31,9 @@ representation theory of `p`-adic groups.
   `G(R) / G(R)_I → G(R ⧸ I)`, an isomorphism `quotientCongruenceSubgroupEquiv` when points lift
   along `R → R ⧸ I`.
 * `TauCeti.HopfAlgebra.mem_congruenceSubgroup_iff`: `x` lies in `G(R)_I` exactly when `x` and the
-  identity point agree modulo `I`; `mem_congruenceSubgroup_iff_of_adjoin_eq_top` checks this on a
-  generating set of `H`.
+  identity point agree modulo `I`, that is, when `x - 1` has values in `I` in the convolution
+  algebra (`mem_congruenceSubgroup_iff_toLinearMap_sub_one`);
+  `mem_congruenceSubgroup_iff_of_adjoin_eq_top` checks this on a generating set of `H`.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_mono`, `congruenceSubgroup_top`,
   `congruenceSubgroup_bot`, `congruenceSubgroup_inf` and `congruenceSubgroup_iInf`: the level map
   `I ↦ G(R)_I` is monotone and preserves the top element, the bottom element and infima.
@@ -41,6 +42,8 @@ representation theory of `p`-adic groups.
 * `TauCeti.HopfAlgebra.congruenceSubgroup_le_comap_mapDomain` and
   `congruenceSubgroup_le_comap_mapValue`: homomorphisms of groups and compatible maps of coefficient
   rings preserve congruence subgroups.
+* `TauCeti.HopfAlgebra.comap_mapValue_congruenceSubgroup`: a map of coefficient rings `ψ` pulls
+  the congruence subgroup of level `J` back to that of level `ψ⁻¹(J)`.
 * `TauCeti.HopfAlgebra.ker_mapValue_eq_congruenceSubgroup`: the kernel of the map of points induced
   by a map of coefficient rings `ψ` is the congruence subgroup of level `ker ψ`.
 
@@ -82,6 +85,12 @@ theorem mem_congruenceSubgroup_iff {I : Ideal R} {x : WithConv (H →ₐ[k] R)} 
   refine forall_congr' fun h ↦ ?_
   rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, AlgHom.convOne_apply,
     ← Ideal.Quotient.mk_algebraMap, Ideal.Quotient.eq]
+
+/-- A point `x` lies in the congruence subgroup of level `I` exactly when `x - 1`, computed in the
+convolution algebra of linear maps `H → R`, has values in `I`. -/
+theorem mem_congruenceSubgroup_iff_toLinearMap_sub_one {I : Ideal R} {x : WithConv (H →ₐ[k] R)} :
+    x ∈ congruenceSubgroup k H I ↔ ∀ h, (toConv x.ofConv.toLinearMap - 1).ofConv h ∈ I := by
+  simp [mem_congruenceSubgroup_iff]
 
 /-- Membership in a congruence subgroup can be tested on a set of algebra generators of `H`. -/
 theorem mem_congruenceSubgroup_iff_of_adjoin_eq_top {s : Set H} (hs : Algebra.adjoin k s = ⊤)
@@ -221,6 +230,15 @@ theorem congruenceSubgroup_le_comap_mapValue {R' : Type*} [CommRing R'] [Algebra
   intro h
   rw [AlgHom.mapValue_apply, ofConv_toConv, AlgHom.comp_apply, ← AlgHom.commutes ψ, ← map_sub]
   exact hIJ (mem_congruenceSubgroup_iff.1 hx h)
+
+/-- A map of coefficient rings `ψ : R →ₐ[k] R'` pulls the congruence subgroup of level `J` back to
+the congruence subgroup of level `ψ⁻¹(J)`. -/
+theorem comap_mapValue_congruenceSubgroup {R' : Type*} [CommRing R'] [Algebra k R']
+    (ψ : R →ₐ[k] R') (J : Ideal R') :
+    (congruenceSubgroup k H J).comap (AlgHom.mapValue ψ) = congruenceSubgroup k H (J.comap ψ) := by
+  ext x
+  simp only [Subgroup.mem_comap, mem_congruenceSubgroup_iff, Ideal.mem_comap, map_sub,
+    AlgHom.commutes, AlgHom.mapValue_apply, AlgHom.comp_apply]
 
 /-- The kernel of the map of points induced by a map of coefficient rings `ψ : R →ₐ[k] R'` is the
 congruence subgroup of level `ker ψ`. -/
